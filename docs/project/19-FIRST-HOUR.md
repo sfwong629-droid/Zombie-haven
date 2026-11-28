@@ -1,6 +1,6 @@
 # Zombie Haven: the first hour, "it's your phone" (Planning chat, 28 Nov 2026)
 
-**A plan and mockups. Nothing is built. Waiting on the owner: W280.** Owner, 28 Nov: "think of a way to immerse the player from the start of the game and give it a tutorial that help ... utilized the UI to put the player as if he is part of the zombie apocalypse. If we should add feature to make this happen, show me what it should be. Mock up and plan before pushing anything."
+**Approved 28 Nov (W280, owner: "Yea that's fine. Do as per your suggestion"): built in the UI chat, each build shown first. Nothing is built yet. Open: the battery and found phones (section 4, items 8 and 9).** Owner, 28 Nov: "think of a way to immerse the player from the start of the game and give it a tutorial that help ... utilized the UI to put the player as if he is part of the zombie apocalypse. If we should add feature to make this happen, show me what it should be. Mock up and plan before pushing anything."
 
 Pictures: `runs/ui_samples/immersion_1.png` to `immersion_8.png`, sheets `immersion_sheet_1.png` and `_2.png`, made by `tools/qa/immersion_mock.js` over the real game.
 
@@ -60,3 +60,4 @@ Today: the logo over a town and a list of buttons (New game, Zombie test, Surviv
 
 **Claude's pick: C the first time, then B.** A new player has no town, so the game opens on the found phone and picking it up runs into the opening with no menu at all. After that the game opens on B, the lock screen of the town last played. A long press on B (or a small button) opens D for the other towns, a new town, Settings and the test pages, so "Save Slots" and the test buttons leave the front. A is a nice two seconds before B, but it is one more tap every time the game opens.
 
+**Decided (owner, 28 Nov, 17:42: "Yea that's fine. Do as per your suggestion"):** C the first time, then B, with D behind a long press; A is left out.
