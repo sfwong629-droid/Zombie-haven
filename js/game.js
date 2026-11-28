@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.400', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.401', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -5444,7 +5444,7 @@ function ui() {
   {   /* 3D.159 the UX study: a visible countdown to night. From 17:00 "Night in 3h", amber at dusk (19:00), blue through the night */
     const ck = $('clock'), h = S.hour, sub = h >= 17 && h < 20 ? `🌙 Night in ${20 - h}h` : isNight() ? `☀ Dawn in ${(30 - h) % 24}h` : '', ph = h === 19 ? 'dusk' : isNight() ? 'night' : '';
     if (ck.dataset.sub !== sub || ck.dataset.ph !== ph) { const re = !ck.dataset.sub !== !sub; ck.dataset.sub = sub; ck.dataset.ph = ph; if (re) requestAnimationFrame(layoutTop); } }
-  if (phoneOn()) { stripUpdate(); dockBadges(); liveUpdate(); ccWire(); holdWire(); }   /* 3D.383; 3D.393 badges; 3D.395 the live pill; 3D.396 Control Center; 3D.398 press and hold */
+  if (phoneOn()) { stripUpdate(); dockBadges(); liveUpdate(); ccWire(); holdWire(); srWire(); }   /* 3D.383; 3D.393 badges; 3D.395 the live pill; 3D.396 Control Center; 3D.398 press and hold */
   $('qt').textContent = S.stage === 0 ? 'Build a Rain Barrel' : S.stage === 1 ? `Defeat 3 Walkers (${Math.min(S.kills, 3)}/3)` : guideActive() ? `▶ ${GUIDE[S.guide].desc}` : (S.mission ? `${S.mission.name}: ${Math.floor(S.mission.progress)}/${S.mission.goal}` : 'Grow the Haven!');
 }
 
@@ -5601,6 +5601,77 @@ function showHold(id) {
 }
 function closeHold() { const b = $('holdBox'); if (b) b.remove(); }
 let HOLD_ON = false;
+/* 3D.401 (W249, idea 10, Search; owner, 28 Nov: "Do search", then "Yes looks goods so it's for the search": A with C): like the phone's search.
+   A pull down (or a tap) on the left of the status strip, or the small Search pill above the dock, opens it: the town blurs, a field on top with Cancel;
+   before typing, Suggestions (four apps), Needs you (the hurt, the mission) and Recent searches; typing finds people, buildings in town, buildings to
+   build, items in the stash, Guide pages, messages, places and the apps, a Top hit first. A tap opens it. The game waits while it is open. */
+const SR_MAG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>';
+const srT = (k, px) => `<span class="srT" style="width:${px}px;height:${px}px">${appTile(k, px)}</span>`;
+const srOpen = () => !!(typeof document !== 'undefined' && document.getElementById('srBox'));
+const SR_APPS = () => [['explore', 'Explore', () => $('mExp').click()], ['people', 'People', () => showSurvivors()], ['town', 'Town', () => showTown()], ['build', 'Build', () => showBuild()],
+  ['moMsg', 'Messages', () => showMessages()], ['moFm', 'Moth FM', () => showFM(null)], ['moJobs', 'Jobs', () => showJobs()], ['moGuide', 'Guide', () => showGuide()], ['moMem', 'Memories', () => showMemories()],
+  ['moWal', 'Wallet', () => showWallet()], ['moLog', 'Event log', () => showLog()], ['moSet', 'Settings', () => showSettings()]];
+function srIndex() {   /* everything Search can find: { k (kind), t, sub, ic, go } */
+  const o = [], add = (k, t, sub, ic, go) => o.push({ k, t, sub, ic, go });
+  for (const q of S.sv) add('People', q.name, `${q.job || ''} · ${Math.max(0, Math.round(q.hp))}/${Math.round(q.max || 100)}`, `<span class="srF">${pplFace(q)}</span>`, () => { uTab = 'stats'; unitPanel(q); });
+  const seen = {}; for (const b of world.buildings) { const d = DEFS[b.type]; if (!d || seen[b.type]) continue; seen[b.type] = 1; const n = world.buildings.filter((x) => x.type === b.type).length; add('In town', d.name, n > 1 ? `${n} in town` : 'In town', srT('town', 36), () => showBuildingInfo(b)); }
+  for (const [, , ks] of BFOLD) for (const t of ks) if (DEFS[t] && !seen[t]) add('Build', DEFS[t].name, 'Build', srT('build', 36), () => buildDetail(t));
+  for (const id of Object.keys(S.inv || {})) if (S.inv[id] > 0 && ITEMS[id]) add('Items', ITEMS[id].name, S.inv[id] > 1 ? `In the stash · ×${S.inv[id]}` : 'In the stash', `<span class="srI">${itemIcon(id)}</span>`, () => showInvItem(id));
+  GUIDE_TXT.forEach(([t], i) => add('Guide', t, 'Guide', srT('moGuide', 36), () => { showGuide(); const r = $('ib').querySelector(`[data-topic="${i}"]`); if (r) r.click(); }));
+  for (const k of Object.keys(S.fac || {})) if ((S.fac[k].msgs || []).length && FACTIONS[k]) add('Messages', FACTIONS[k].name, 'Messages', srT('moMsg', 36), () => showThread(k));
+  for (const id of Object.keys(S.known || {})) if (EXP_DEFS[id]) add('Places', EXP_DEFS[id].name, 'On the map', srT('explore', 36), () => $('mExp').click());
+  for (const [k, t, go] of SR_APPS()) add('Apps', t, 'App', srT(k, 36), go);
+  return o;
+}
+function srFind(q) {   /* names that start with it first, then a word that starts with it, then anywhere */
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const sc = (t) => { t = t.toLowerCase(); return t.startsWith(q) ? 3 : t.split(/[\s\-']+/).some((w) => w.startsWith(q)) ? 2 : t.includes(q) ? 1 : 0; };
+  return srIndex().map((x) => ({ ...x, s: sc(x.t) })).filter((x) => x.s).sort((a, b) => b.s - a.s || (a.k === 'People' ? -1 : b.k === 'People' ? 1 : 0));
+}
+function srRow(x, i, big) { return `<div class="srR${big ? ' big' : ''}" role="button" data-sr="${i}">${x.ic}<span class="t"><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span></div>`; }
+function srRender() {
+  const box = $('srBox'); if (!box) return; const q = $('srQ').value, R = $('srRes'); let L = [];
+  if (!q.trim()) {   /* before typing: Suggestions, Needs you, Recent */
+    const A = SR_APPS(), pick = ['people', 'build', 'moMsg', 'explore'].map((k) => A.find((a) => a[0] === k));
+    const hurt = S.sv.filter((p) => p.hp <= 0 || p.bleed != null || p.hp < (p.max || 100) * .5).sort((a, b) => a.hp - b.hp).slice(0, 2);
+    hurt.forEach((p) => L.push({ t: p.hp <= 0 || p.bleed != null ? `${p.name} is down` : `${p.name} is hurt`, sub: `Health ${Math.max(0, Math.round(p.hp))}/${Math.round(p.max || 100)}`, ic: `<span class="srF">${pplFace(p)}</span>`, go: () => swAct(p.id, 'find') }));
+    const o = currentObjective(); if (o) { const m = /^Build an? (.+)$/i.exec(o.desc || ''), t = m && Object.keys(DEFS).find((k) => DEFS[k].name.toLowerCase() === m[1].toLowerCase());
+      L.push({ t: o.desc || o.name, sub: 'Your mission', ic: srT(t ? 'build' : 'town', 36), go: () => (t ? buildDetail(t) : showGoals()) }); }
+    const rec = (S.srRecent || []).slice(0, 4);
+    R.innerHTML = `<div class="srH">Suggestions</div><div class="srApps">${pick.map(([k, t], i) => `<button class="srA" data-app="${i}">${srT(k, 56)}<span>${t}</span></button>`).join('')}</div>`
+      + (L.length ? `<div class="srH">Needs you</div><div class="srC">${L.map((x, i) => srRow(x, i)).join('')}</div>` : '')
+      + (rec.length ? `<div class="srH">Recent<button class="srClr" id="srClr">Clear</button></div><div class="srC">${rec.map((r) => `<div class="srR rec" role="button" data-rec="${esc(r)}"><span class="srM">${SR_MAG}</span><span class="t"><b>${esc(r)}</b></span></div>`).join('')}</div>` : '');
+    R.querySelectorAll('[data-app]').forEach((e) => { e.onclick = () => { closeSearch(); pick[+e.dataset.app][2](); }; });
+    R.querySelectorAll('[data-rec]').forEach((e) => { e.onclick = () => { $('srQ').value = e.dataset.rec; srRender(); }; });
+    if ($('srClr')) $('srClr').onclick = () => { S.srRecent = []; srRender(); };
+  } else {
+    L = srFind(q).slice(0, 30);
+    if (!L.length) R.innerHTML = `<div class="srNone">No results for “${esc(q.trim())}”</div>`;
+    else { const top = L[0], g = {}; L.slice(1).forEach((x, i) => (g[x.k] = g[x.k] || []).push([x, i + 1]));
+      R.innerHTML = `<div class="srH">Top hit</div><div class="srC">${srRow(top, 0, true)}</div>` + Object.entries(g).map(([k, a]) => `<div class="srH">${k}</div><div class="srC">${a.slice(0, 5).map(([x, i]) => srRow(x, i)).join('')}</div>`).join(''); }
+  }
+  R.querySelectorAll('[data-sr]').forEach((e) => { e.onclick = () => { const x = L[+e.dataset.sr]; if (!x) return; const qq = $('srQ').value.trim();
+    if (qq) { S.srRecent = [qq].concat((S.srRecent || []).filter((r) => r.toLowerCase() !== qq.toLowerCase())).slice(0, 6); } closeSearch(); x.go(); }; });
+}
+function showSearch() {
+  if (!phoneOn() || cardOpen()) return; endBuildMode(true); closeP(); closeCC(); let box = $('srBox'); if (box) box.remove();
+  box = document.createElement('div'); box.id = 'srBox';
+  box.innerHTML = `<div class="srDim"></div><div class="srIn"><div class="srTop"><label class="srF0">${SR_MAG}<input id="srQ" type="search" placeholder="Search the Haven" autocomplete="off" enterkeyhint="search" aria-label="Search"></label><button id="srX">Cancel</button></div><div id="srRes"></div></div>`;
+  document.body.appendChild(box);
+  $('srQ').oninput = srRender; $('srX').onclick = closeSearch; box.querySelector('.srDim').onclick = closeSearch;
+  $('srQ').onkeydown = (e) => { if (e.key === 'Enter') { const f = $('srRes').querySelector('[data-sr]'); if (f) f.click(); } if (e.key === 'Escape') closeSearch(); };
+  srRender(); setTimeout(() => { try { $('srQ').focus(); } catch (e) { /* no keyboard */ } }, 60);
+}
+function closeSearch() { const b = $('srBox'); if (b) { b.classList.add('out'); b.id = 'srBoxOut'; setTimeout(() => b.remove(), 180); } }
+function srWire() {   /* the left of the strip opens Search (a tap or a pull down), like the right opens Control Center; and the pill above the dock */
+  const st = $('stStrip'); if (st && !st.dataset.sr) { st.dataset.sr = 1; let y0 = null; const z = document.createElement('span'); z.className = 'stSR'; z.setAttribute('aria-label', 'Search'); z.setAttribute('role', 'button'); st.appendChild(z);
+    z.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); z.addEventListener('pointerup', () => { if (y0 != null) showSearch(); y0 = null; });
+    window.addEventListener('pointermove', (e) => { if (y0 != null && e.clientY - y0 > 30) { y0 = null; showSearch(); } }); }
+  let pill = $('srPill'); if (!pill) { pill = document.createElement('button'); pill.id = 'srPill'; pill.innerHTML = `${SR_MAG}<span>Search</span>`; pill.onclick = showSearch; document.body.appendChild(pill); }
+  const nb = $('nBot'), busy = !!(nb && [...nb.children].some((e) => e.offsetParent && e.getBoundingClientRect().height > 4 && +getComputedStyle(e).opacity > .1));
+  const dk = $('lmenu'); if (dk) { const t = dk.getBoundingClientRect().top; if (t > 0) pill.style.bottom = Math.round(innerHeight - t + 10) + 'px'; }   /* 10 px over the dock, whatever its size */
+  pill.classList.toggle('hide', busy || !!$('infoPanel') && $('infoPanel').classList.contains('show') || !!sel || !!moving);
+}
 function holdWire() {   /* 0.45 s on a dock icon opens its shortcuts; the click that follows is swallowed. One listener on the page, wired once. */
   if (HOLD_ON) return; HOLD_ON = true; const H = { t: null, fired: false, x: 0, y: 0, id: null };
   const ids = ['mExp', 'mSurv', 'mTown', 'mGuide', 'mBuild'], btnOf = (e) => { const b = e.target && e.target.closest && e.target.closest('#lmenu .lm'); return b && ids.includes(b.id) ? b : null; };
@@ -9795,7 +9866,7 @@ function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two si
   try { draw(); } finally { for (const [o, w] of moved) o.w = w; }
 }
 /* 3D.159 owner: People, Build, Town and a survivor's details pause the game (a "Paused" chip shows); map pop-ups, news and the radio do not */
-let menuEl = null; const menuPaused = () => { if (ccPaused()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
+let menuEl = null; const menuPaused = () => { if (ccPaused() || srOpen()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
 /* 3D.160 the UX study: nights never become waiting. Once every walker is down, a "Skip to dawn" button fast-forwards to 06:00;
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is
    "Fast-forward to the next wave" and stops when that wave arrives. */
