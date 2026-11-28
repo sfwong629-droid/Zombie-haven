@@ -199,7 +199,7 @@ function lockScreen(ms, hours, got, built, gate) {
   if (S.lvUp) n('town', `Haven level ${S.lvUp.to}`, `Ready in ${lvLeftText()}`);
   const wg = (v, l) => `<div class="lkWg"><b>${v}</b><small>${l}</small></div>`;
   let box = $('lkBox'); if (box) box.remove(); box = document.createElement('div'); box.id = 'lkBox';
-  box.innerHTML = `<div class="lkBg"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
+  box.innerHTML = `<div class="lkBg"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}${(() => { const w = wxLine(); return w ? ` · <span class="lkWx">${w}</span>` : ''; })()}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
     + `<div class="lkWgs">${wg(Math.floor(S.food), 'Food')}${wg(Math.floor(S.water), 'Water')}${wg(S.sv.length, 'People')}${wg(mx ? Math.round(hp / mx * 100) + '%' : '–', 'Walls')}</div>`
     + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="Moth FM">${appTile('moFm', 22)}</button><button class="lkSw" id="lkSw">Swipe up to play</button>`;
   document.body.appendChild(box);

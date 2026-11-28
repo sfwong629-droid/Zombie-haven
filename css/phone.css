@@ -570,3 +570,6 @@ html.phone .wlStack .wlPass:active { transform: translateY(-4px); }
 html.phone .wlPass.big { padding: 18px 16px 26px; cursor: default; } html.phone .wlPass.big .wlHow { font-size: 15px; margin-top: 20px; }
 html.phone .wlBack { margin-top: 12px; border-radius: 16px; background: rgba(255,255,255,.08); padding: 14px 16px; font-size: 14px; line-height: 1.45; color: rgba(255,255,255,.88); }
 html.phone .wlBack b { display: block; font-size: 12px; text-transform: uppercase; opacity: .6; margin-bottom: 4px; letter-spacing: .02em; }
+
+/* 3D.400 weather: the lock screen's few words */
+html.phone .lkWx { display: inline-flex; align-items: center; gap: 4px; vertical-align: -2px; } html.phone .lkWx svg { width: 19px; height: 19px; }

@@ -639,6 +639,16 @@ let upTab = 'rank';
    never reads as the phone's clock. Right: Moth FM's signal bars (lit while a message is on air or waiting) and a daylight bar where a phone
    has its battery: full at dawn, empty at 20:00; at night it fills back toward dawn in blue. The clock capsule under the top bar goes. */
 const ST_SUN = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#ffcf5a"/><g stroke="#ffcf5a" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></svg>';
+/* 3D.400 (W249, idea 7, Weather; owner, 28 Nov: "Way too detailed the weather does not effect the game", then "For weather, do what you suggested": A with B):
+   the strip's sign is the rain or snow while it falls; the lock screen's date line says "Rain now" or "Rain later". Nothing more. */
+const ST_RAIN = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" class="stWx" data-wx="rain"><path d="M7 14.6h10.5a3.6 3.6 0 0 0 .4-7.2 5.2 5.2 0 0 0-10-.9A4 4 0 0 0 7 14.6z" fill="#e8eef6"/><path d="M8.6 17.4l-1 2.8M12.4 17.4l-1 2.8M16.2 17.4l-1 2.8" stroke="#6cb8ff" stroke-width="2" stroke-linecap="round"/></svg>';
+const ST_SNOW = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" class="stWx" data-wx="snow"><path d="M7 14.6h10.5a3.6 3.6 0 0 0 .4-7.2 5.2 5.2 0 0 0-10-.9A4 4 0 0 0 7 14.6z" fill="#e8eef6"/><g fill="#fff"><circle cx="8.4" cy="18.6" r="1.3"/><circle cx="12.2" cy="20.4" r="1.3"/><circle cx="16" cy="18.6" r="1.3"/></g></svg>';
+const wxSign = () => (S.weather ? (S.weather.kind.startsWith('snow') ? ST_SNOW : ST_RAIN) : null);
+function wxLine() {   /* the lock screen's few words: "Rain now", "Snow later", or nothing when dry */
+  if (S.weather) return `${wxSign()}${S.weather.kind.startsWith('snow') ? 'Snow' : 'Rain'} now`;
+  const o = (S.fc && S.fc[S.day] || []).find((x) => x.h0 > S.hour); if (!o) return '';
+  return `${o.kind.startsWith('snow') ? ST_SNOW : ST_RAIN}${o.kind.startsWith('snow') ? 'Snow' : 'Rain'} later`;
+}
 const ST_MOON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="#c9d6ff"/></svg>';
 /* 3D.395 (W249, idea 3; owner, 28 Nov: "Do it like you suggested"): the live pill, like the phone's Dynamic Island. A small black island in the
    middle of the status strip with the sign and the time of what is running: tonight's horde (from the morning of a boss day), the squad out,
@@ -680,8 +690,8 @@ function liveUpdate() {
 function stripUpdate() {
   let st = $('stStrip');
   if (!st) { st = document.createElement('div'); st.id = 'stStrip'; st.innerHTML = '<span class="stDay"><i class="stIc"></i><span class="stTx"></span></span><span class="stSp"></span><span class="stFm" title="Moth FM"><i></i><i></i><i></i><i></i><small>FM</small></span><span class="stDl" title="Daylight left"><i></i></span>'; document.body.appendChild(st); }
-  const h = S.hour, night = isNight(), key = `${S.day}|${h}|${night}|${radioOn || radioUnread ? 1 : 0}`; if (st.dataset.k === key) return; st.dataset.k = key;
-  st.querySelector('.stIc').innerHTML = night ? ST_MOON : ST_SUN;
+  const h = S.hour, night = isNight(), key = `${S.day}|${h}|${night}|${radioOn || radioUnread ? 1 : 0}|${S.weather ? S.weather.kind : ''}`; if (st.dataset.k === key) return; st.dataset.k = key;
+  st.querySelector('.stIc').innerHTML = wxSign() || (night ? ST_MOON : ST_SUN);
   st.querySelector('.stTx').innerHTML = `<b>Day ${S.day}</b> · ${String(h).padStart(2, '0')}:00`;
   st.querySelector('.stFm').classList.toggle('on', !!(radioOn || radioUnread));
   const dl = st.querySelector('.stDl'), left = night ? ((h + 24 - 20) % 24) / 10 : Math.max(0, Math.min(1, (20 - h) / 14));   /* day 06:00 to 20:00; night 20:00 to 06:00 */
