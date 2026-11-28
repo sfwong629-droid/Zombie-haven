@@ -50,3 +50,13 @@ Later, only if the owner wants them:
 
 ## 6. Who would build it
 Story chat: the words of every text and the two prologue screens. UI chat: builds 1 to 5 and 7. Features chat: the scene player and W273's parts, and build 6. One change per build, each shown as a picture first.
+
+## 7. The starting screen (owner, 28 Nov, 17:35: "Can we rework the starting screen to make it immerse too? Right not with the start game knew game etc, is not good")
+Today: the logo over a town and a list of buttons (New game, Zombie test, Survivor test, Gear test, Test towns), then "Save Slots" 1 to 3 (`title_today_sheet.png`). Four mockups, nothing built (`runs/ui_samples/title_sheet.png`, `title_A.png` to `title_D.png`; `tools/qa/title_mock.js`):
+- **A, the phone is off.** Black cracked glass, "Hold to turn on". It boots (a buzz, the screen lights), then the lock screen of B.
+- **B, the lock screen is the title.** Your own town, as you left it, is the wallpaper; its day and hour large, three widgets (people, food, walls); "Haven · They held the night · Swipe up to go back" is Continue; "Start a new town" is a second notification.
+- **C, a found phone.** A cracked phone lying among Forever Fresh tins, Lena's "where are you??" on it, 4%. "Tap to pick it up" starts the opening (section 2).
+- **D, a home screen.** Every saved town is an app (name and day under it), a + for a new town, Test towns, Settings and the Wallet as apps, Continue in the dock.
+
+**Claude's pick: C the first time, then B.** A new player has no town, so the game opens on the found phone and picking it up runs into the opening with no menu at all. After that the game opens on B, the lock screen of the town last played. A long press on B (or a small button) opens D for the other towns, a new town, Settings and the test pages, so "Save Slots" and the test buttons leave the front. A is a nice two seconds before B, but it is one more tap every time the game opens.
+
