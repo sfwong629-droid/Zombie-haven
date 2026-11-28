@@ -1,6 +1,6 @@
 # Zombie Haven: the first hour, "it's your phone" (Planning chat, 28 Nov 2026)
 
-**Approved 28 Nov (W280, owner: "Yea that's fine. Do as per your suggestion"): built in the UI chat, each build shown first. Nothing is built yet. Open: the battery and found phones (section 4, items 8 and 9).** Owner, 28 Nov: "think of a way to immerse the player from the start of the game and give it a tutorial that help ... utilized the UI to put the player as if he is part of the zombie apocalypse. If we should add feature to make this happen, show me what it should be. Mock up and plan before pushing anything."
+**Approved 28 Nov (W280, owner: "Yea that's fine. Do as per your suggestion"): built in the UI chat, each build shown first. Nothing is built yet.** Owner, 28 Nov: "think of a way to immerse the player from the start of the game and give it a tutorial that help ... utilized the UI to put the player as if he is part of the zombie apocalypse. If we should add feature to make this happen, show me what it should be. Mock up and plan before pushing anything."
 
 Pictures: `runs/ui_samples/immersion_1.png` to `immersion_8.png`, sheets `immersion_sheet_1.png` and `_2.png`, made by `tools/qa/immersion_mock.js` over the real game.
 
@@ -38,7 +38,7 @@ Pictures: 4 (the first text and one app), 5 (the group chat), 6 (an app installi
 6. **Moth's first call** on the call screen the game already has.
 7. **"You made it"** at the first 06:00, with the Haven report behind it.
 
-Later, only if the owner wants them:
+Owner, 28 Nov, 18:30: **"Yes on W280"**: both are in; the battery with the first-hour builds, found phones later with "Who it was":
 8. **The battery tells the story**: 4% on the run, it climbs once the town has power. Dressing only, it changes nothing in play.
 9. **Found phones**: now and then a zombie drops a phone with one photo or one last text: its "Who it was" (W206).
 
