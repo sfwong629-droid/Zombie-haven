@@ -30,11 +30,94 @@ const TUT = {
   'More Land': ['Feeling cramped? Tap Town, then Expand territory.', 'More room to build. More directions for trouble to come from, too.'],
 };
 const guideLock = (g) => (g && g.name === 'Grow the Camp' && S.rank < (DEFS.hq2.rank || 1) ? ` It opens at Haven level ${lvlOfRank(DEFS.hq2.rank)}: get there first.` : '');   /* 3D.169 round 2 (four testers): the radio sent them to upgrade before they could */
-function guideIntro() { const g = GUIDE[S.guide]; if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint }); }   /* 3D.135 was a pop-up in the middle of the screen */
+function guideIntro() { const g = GUIDE[S.guide]; if (g && phoneOn() && !S.introOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint }); }   /* 3D.135 was a pop-up in the middle of the screen */
 function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || {};   /* the first two steps come before the goal list */
-  if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
+  if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn()) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
   else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ['Got company at the fence? Here is a trick.', 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off and the dead go and argue with it instead of your walls.'], { key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
-  else if (S.stage === 1 && !S.tut.fight) { S.tut.fight = 1; radio('dj', TUT.fight, { key: 'tut', title: 'First blood', more: 'Guards, Police and Scavengers fight walkers on their own. Defeat 3 to finish this goal. Everyone else runs inside when zombies come close.' }); } }   /* 3D.135 was a pop-up in the middle of the screen */
+  else if (S.stage === 1 && !S.tut.fight) { S.tut.fight = 1; if (phoneOn()) hvSend('fight'); else radio('dj', TUT.fight, { key: 'tut', title: 'First blood', more: 'Guards, Police and Scavengers fight walkers on their own. Defeat 3 to finish this goal. Everyone else runs inside when zombies come close.' }); } }   /* 3D.135 was a pop-up in the middle of the screen */
+/* 3D.405 (W280 step 4, the Haven group chat that teaches; owner, 29 Nov: "Ok do it. If teaching something it should be send snip also.
+   Show picture to teach"; B with D's "how?"). In the phone look the four text the first goals in a group chat, The Haven, in place of
+   DJ Moth's radio lines (TUT): a chat head over the town above the dock with the line, Show me and how?; how? (or a tap on the line) opens
+   the thread, where the steps come as texts with a picture of what to tap (a snip: the app icon, then the building, ringed); Show me puts one
+   lime ring on the thing to tap, the rest dimmed, and follows into the Build menu to the building. Every text is kept in Messages. The words
+   are stand-ins for the Story chat (one short line each, W270). */
+const HV_CAST = { Marcus: '#3b78d9', Lena: '#d9483b', Amy: '#9a5bd6', Ben: '#4a9d4f' };
+const HV = {
+  start: { who: 'Ben', t: 'water first. a rain barrel.', how: ['Build, then Rain Barrel.', 'put it inside the fence. we carry the wood.'], snip: ['build', 'barrel', 'inside the fence'], show: ['build', 'barrel'] },
+  fight: { who: 'Lena', t: "walkers at the edge. we've got them.", how: ['fighters go by themselves.', 'keep the rest near the camp. three down.'] },
+  'Grow Food': { who: 'Ben', t: 'we need food. a garden.', how: ['Build, then Garden Plot.', 'a farmer works it.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'A Second Garden': { who: 'Ben', t: "one garden won't feed us.", how: ['Build another Garden Plot.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'A Place to Rest': { who: 'Amy', t: 'people sleep in the dirt. tents?', how: ['Build, then Tent. two beds each.'], snip: ['build', 'tent'], show: ['build', 'tent'] },
+  'Scrap Economy': { who: 'Marcus', t: 'buildings eat scrap. a scrapyard.', how: ['Build, then Scrapyard.', 'a scavenger works it.'], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
+  'Grow the Camp': { who: 'Marcus', t: 'time to grow. upgrade the camp.', how: ['tap Town, then Upgrade.', 'it needs wood and scrap.'], snip: ['town', 'Upgrade'], show: ['town'] },
+  'Gear Up': { who: 'Lena', t: 'jackets stop teeth. an armory.', how: ['Build, then Armory.', 'they buy basic gear there.'], snip: ['build', 'armory'], show: ['build', 'armory'] },
+  'Train Up': { who: 'Amy', t: "we're getting rusty. a gym.", how: ['Build a Gym, a Library or a Lounge.', 'we train in our free time.'], snip: ['build', 'gym'], show: ['build', 'gym'] },
+  Research: { who: 'Amy', t: "a workbench. let's learn things.", how: ['Build, then Workbench.', 'tap it to pick a project.'], snip: ['build', 'bench'], show: ['build', 'bench'] },
+  'Hold the Line': { who: 'Marcus', t: 'they come from the north. fence it.', how: ['Build, then Wood Fence.', 'drag along the lines, then Confirm.'], snip: ['build', 'wall:wood'], show: ['build', 'wall:wood'] },
+  'Go Out There': { who: 'Lena', t: "there's loot out there.", how: ['tap Explore, pick a place.', 'leave a fighter at home.'], snip: ['explore', 'a place'], show: ['explore'] },
+  'More Land': { who: 'Marcus', t: "we're cramped. more land.", how: ['tap Town, then Expand territory.'], snip: ['town', 'Expand'], show: ['town'] },
+};
+const HV_DOCK = { build: ['mBuild', 'Build'], town: ['mTown', 'Town'], explore: ['mExp', 'Explore'], people: ['mSurv', 'People'] };
+const hv = () => (S.hv = S.hv || { msgs: [], sent: {}, asked: {} });
+function hvLog(w, t, k) { const H = hv(); S.txN = (S.txN || 0) + 1; H.msgs.push({ n: S.txN, d: S.day, h: Math.floor(S.hour || 0), w, t, k }); if (H.msgs.length > 80) H.msgs.splice(0, H.msgs.length - 80); }
+function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.pics !== false) return `<span class="hvF" style="width:${z}px;height:${z}px">${pplFace(p)}</span>`; return `<span class="hvF hvL" style="width:${z}px;height:${z}px;background:${HV_CAST[n] || '#777'};font-size:${Math.round(z * .45)}px">${(n || '?')[0]}</span>`; }
+function hvSend(k, extra) {
+  const H = hv(), T = HV[k]; if (!T || H.sent[k]) return; H.sent[k] = 1;
+  if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur);
+  if (!H.msgs.length) hvLog('Marcus', 'ok. we live here now.');
+  hvLog(T.who, T.t + (extra ? ' ' + extra.trim() : ''), k); H.cur = k; H.head = 1; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop');
+}
+function hvDone(k, gift) { const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; hvLog('sys', '✓ ' + (k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '')); if (H.cur === k) { H.head = 0; S.hvShow = null; hvHead(); hvRing(); } }
+function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the building (its own picture), the last step ringed */
+  const st = sn.map((x, i) => { const last = i === sn.length - 1; let pic = '', lb = x;
+    if (HV_DOCK[x]) { pic = `<span class="srT" style="width:44px;height:44px">${appTile(x, 44)}</span>`; lb = HV_DOCK[x][1]; }
+    else if (DEFS[x] || x.startsWith('wall:')) { const it = bItem(x); pic = `<span class="hvPic">${it && it.pic ? it.pic : ''}</span>`; lb = it ? it.name : x; }
+    else pic = `<span class="hvPic hvTx">${esc(x)}</span>`, lb = '';
+    return `<span class="hvSt${last ? ' on' : ''}">${pic}${lb ? `<b>${esc(lb)}</b>` : ''}</span>`; });
+  return `<div class="hvSnip" data-snip="${esc(sn.join('|'))}">${st.join('<i class="hvArr">›</i>')}</div>`;
+}
+function hvHead() {   /* the chat head over the town, above the dock */
+  let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
+  if (!phoneOn() || !H || !H.head || !T || titleOn) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
+  const last = [...H.msgs].reverse().find((m) => m.k === H.cur);
+  el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace(T.who, 40)}<span class="t">${esc(last ? last.t : T.t)}<small>${T.who} · The Haven</small></span></button><span class="hvBs">${T.how ? '<button id="hvHow">how?</button>' : ''}${T.show ? '<button class="go" id="hvShowB">Show me</button>' : '<button id="hvOk">ok</button>'}</span>`;
+  $('hvOpen').onclick = () => showHaven(); if ($('hvHow')) $('hvHow').onclick = () => { hvAsk(); showHaven(); };
+  if ($('hvShowB')) $('hvShowB').onclick = () => hvShowMe(); if ($('hvOk')) $('hvOk').onclick = () => { H.head = 0; hvHead(); };
+  const d = $('lmenu'); if (d) { const t = d.getBoundingClientRect().top; if (t > 0) el.style.bottom = Math.round(innerHeight - t + 10) + 'px'; }
+}
+function hvAsk() { const H = hv(), k = H.cur, T = HV[k]; if (!T || H.asked[k]) return; H.asked[k] = 1; hvLog('me', 'how?'); T.how.forEach((l) => hvLog(T.who, l, k)); if (T.snip) hvLog('snip', T.snip.join('|'), k); }
+function hvShowMe() { const H = hv(), T = HV[H.cur]; if (!T || !T.show) return; S.hvShow = T.show.slice(); H.head = 0; hvHead(); closeP(); hvRing(); }
+function hvRing() {   /* one lime ring on the thing to tap; the dock icon first, then the building inside Build */
+  let r = $('hvRing'); const sh = S.hvShow; if (!phoneOn() || !sh || titleOn || cardOpen()) { if (r) r.remove(); return; }   /* a card on top: no ring until it goes */
+  let el = null; const open = $('infoPanel') && $('infoPanel').classList.contains('show');
+  if (open && sh[1]) { el = $('ib').querySelector(sh[1].startsWith('wall:') ? `[data-wall="${sh[1].slice(5)}"]` : `[data-b="${sh[1]}"]`); if (!el) { const chip = $('ib').querySelector('[data-chip]'); } }
+  else if (open) { S.hvShow = null; if (r) r.remove(); return; }   /* the menu it pointed at is open: done */
+  else if (typeof sel !== 'undefined' && sel) { S.hvShow = null; if (r) r.remove(); return; }   /* placing it now */
+  else { const b = $((HV_DOCK[sh[0]] || [])[0]); el = b && (b.querySelector('.dkI') || b); }
+  if (!el) { if (r) r.remove(); return; }
+  if (!r) { r = document.createElement('div'); r.id = 'hvRing'; document.body.appendChild(r); }
+  const q = el.getBoundingClientRect(); Object.assign(r.style, { left: q.left - 5 + 'px', top: q.top - 5 + 'px', width: q.width + 10 + 'px', height: q.height + 10 + 'px' });
+}
+function hvRows() {
+  const H = hv(); let o = '', d = null, prev = '';
+  for (const m of H.msgs) { if (m.d !== d) { d = m.d; o += `<div class="txDay">${d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : 'Day ' + d}</div>`; prev = ''; }
+    if (m.w === 'sys') { o += `<div class="txGain">${esc(m.t)}</div>`; prev = ''; continue; }
+    if (m.w === 'me') { o += `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
+    if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
+    o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}<div class="txB them">${esc(m.t)}</div></div>`; prev = m.w; }
+  return o;
+}
+function showHaven(back) {
+  endBuildMode(true); closeP(); hvRing(); const H = hv(), T = HV[H.cur], open = T && H.head !== 0 || (T && !H.doneK?.[H.cur]);
+  const chips = T && !(H.doneK || {})[H.cur] ? `<div class="hvReply">${T.how && !H.asked[H.cur] ? '<button id="hvHow2">how?</button>' : ''}${T.show ? '<button class="go" id="hvShow2">Show me</button>' : ''}<button id="hvOn">on it</button></div>` : '';
+  $('ib').innerHTML = `<div class="msThread hvThread"><div class="txHd"><span class="hvGrp">${['Marcus', 'Lena', 'Amy', 'Ben'].map((n) => hvFace(n, 22)).join('')}</span><div class="txWho"><b>The Haven</b><small>Marcus, Lena, Amy, Ben, you</small></div></div><div class="txList">${hvRows()}</div>${chips}</div>`;
+  if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); showHaven(back); };
+  if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
+  if ($('hvOn')) $('hvOn').onclick = () => { if (H.msgs[H.msgs.length - 1].t !== 'on it') hvLog('me', 'on it'); H.head = 0; hvHead(); closeP(); };
+  H.head = 0; hvHead();
+  showPanel('Messages', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight;
+}
 /* 3D.295 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 1 in 13-LONG-GAME 3a: a reward for each of the first goals, so
    something pays out every few minutes, as Fallout Shelter's lunchboxes do). The first goals already paid a little scrap, wood and renown;
    now each of the first six also hands over one thing you can see and use: supplies, a weapon, gear. It goes to the stash and is named on
@@ -47,7 +130,7 @@ function firstGift(k) { const g = FIRST_GIFTS[k]; S.gifts = S.gifts || {}; if (!
   note('important', '🎁 ' + g.line.charAt(0).toUpperCase() + g.line.slice(1), { log: 'A gift for the goal: ' + g.line + (g.item ? ' (in the stash).' : '.') }); return g.line; }
 function guideProgress() {
   const g = GUIDE[S.guide || 0]; if (!g || !g.done()) return;
-  S.mat += g.parts; S.wood = Math.min(matCap(), (S.wood || 0) + g.parts * 2); renownGain(g.ren, g.name); SFX('reward'); const gift = firstGift(g.name); banner('✔ GOAL COMPLETE · ' + g.name.toUpperCase() + (gift ? ' · 🎁' : '')); questFlash(); say(`Goal complete: ${g.name} (+${g.parts} scrap).`, true);
+  S.mat += g.parts; S.wood = Math.min(matCap(), (S.wood || 0) + g.parts * 2); renownGain(g.ren, g.name); SFX('reward'); const gift = firstGift(g.name); if (phoneOn() && S.hv) hvDone(g.name, gift); banner('✔ GOAL COMPLETE · ' + g.name.toUpperCase() + (gift ? ' · 🎁' : '')); questFlash(); say(`Goal complete: ${g.name} (+${g.parts} scrap).`, true);
   S.guide = (S.guide || 0) + 1; if (S.guide < GUIDE.length && !GUIDE[S.guide].done()) guideIntro(); else if (S.guide >= GUIDE.length) { say('All guide goals done — missions from here on.'); beginMission(); }
   ui();
 }

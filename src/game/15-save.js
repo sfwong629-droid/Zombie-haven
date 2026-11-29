@@ -48,8 +48,10 @@ function showMessages(back) {
   const th = Object.keys(S.fac || {}).filter((k) => FACTIONS[k] && (S.fac[k].msgs || []).length).map((k) => ({ k, m: S.fac[k].msgs[S.fac[k].msgs.length - 1] })).sort((a, b) => (b.m.n || 0) - (a.m.n || 0) || (b.m.d - a.m.d) || (b.m.h - a.m.h));
   const when = (r) => r.d === S.day ? String(r.h).padStart(2, '0') + ':00' : r.d === S.day - 1 ? 'Yesterday' : 'Day ' + r.d;
   const rows = th.map(({ k, m }) => { const V = RADIO_V[k] || {}, FX = FACTIONS[k]; return `<div class="phR msRow" role="button" data-k="${k}"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon}</span><span class="tx"><b>${esc(FX.name)}</b><small>${m.w === 'me' ? 'You: ' : ''}${esc(m.t)}</small></span><span class="v">${when(m)}</span>${ch}</div>`; }).join('');
-  $('ib').innerHTML = `<div class="phSet msSheet">${rows ? `<div class="phCard">${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
-  $('ib').querySelectorAll('.msRow').forEach((r) => { r.onclick = () => showThread(r.dataset.k, back); });
+  const hm = S.hv && S.hv.msgs && S.hv.msgs.length ? S.hv.msgs[S.hv.msgs.length - 1] : null;   /* 3D.405: The Haven group chat on top */
+  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
+  $('ib').innerHTML = `<div class="phSet msSheet">${rows || hrow ? `<div class="phCard">${hrow}${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
+  $('ib').querySelectorAll('.msRow').forEach((r) => { r.onclick = () => (r.dataset.k === 'haven' ? showHaven(() => showMessages(back)) : showThread(r.dataset.k, back)); });
   showPanel('Messages', back || null); if (back) $('pBack').dataset.t = 'More';
 }
 function showThread(k, back) {
