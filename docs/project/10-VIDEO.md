@@ -182,3 +182,8 @@ All three are 720×1280, 30 fps, H.264, 15 s, no sound. Sent to the owner in the
 - In the opening, V1 plays first and ends in 0.4 s of static, which cuts to V8 (the channel changing to the news); V8 ends in its own static.
 - No sound yet: the jingle and the newsreader's bed come from the Music chat.
 - This page (`10-VIDEO.md`) is now kept in the repo too, at `docs/project/10-VIDEO.md`, the same as the Project copy.
+- **29 Nov: V2, V3 and V4 pushed too** (owner: "When one is approved, push it to assets/video/"): `assets/video/V2_army_training_film_phone.mp4` (the approved `_v2`, W194), `V3_amys_flashback_phone.mp4` (the approved sepia `_v2`, W195), `V4_sunnyside_from_the_road_phone.mp4` (W197). Commit 74b4216. From now on each clip goes to `assets/video/` as soon as the owner approves it. V5 stays out until its rework (W198).
+
+## 12. V6, the cure ending (29 Nov)
+- **V6: finished, waiting on W281.** `V6_the_cure_lie_down_phone.mp4`, 15.0 s, 2.4 MB. Script: `video/finish/v6.py`. V6a (rain over the valley), V6b (the dead kneel and lie down, face down in the grass), V6c take 2 (the fly lands on the lamp glass, camera pushes in), straight cuts. Clean picture, fade in 0.6 s, fade out 1.0 s. No subtitles: K4 gives V6 no lines; Moth's radio lines follow it. In K4 the hand-made V29 (the weir, `video/CLIPS-BATCH-5.md`) plays just before it.
+- Checked at full size: the four zombies stay whole while kneeling and lying down; the fly is clear.
