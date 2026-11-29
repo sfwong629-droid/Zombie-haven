@@ -25,9 +25,9 @@ const sizes = (r) => r.evaluate(() => { const B = document.getElementById('ptBox
     let z = await sizes(p); ok(!z.small.length && !z.out.length, `${n}: found phone sizes: ${JSON.stringify(z)}`);
     await p.screenshot({ path: path.join(out, `start_found_${n}.png`) });
     await p.click('#ptPick'); await p.waitForTimeout(500); ok(await p.evaluate(() => !!document.getElementById('plBox')), `${n}: picking it up starts the prologue (3D.403)`); await p.click('#plSkip'); await p.waitForTimeout(500);
-    ok(await p.evaluate(() => !document.getElementById('ptBox') && !!document.getElementById('sName') && getComputedStyle(document.getElementById('slots')).display !== 'none'), `${n}: picking it up opens the new-town form`);
+    ok(await p.evaluate(() => !document.getElementById('ptBox') && !!document.getElementById('hlName')), `${n}: picking it up opens the new-town setup (Hello, 3D.404)`);
     // play a town, then come back to the title
-    await p.fill('#sName', 'Pine Hollow'); await p.getByRole('button', { name: 'Start', exact: true }).click({ noWaitAfter: true, timeout: 90000 });
+    await p.fill('#hlName', 'Pine Hollow'); await p.click('#hlSkip', { noWaitAfter: true });   /* 3D.404: Hello */
     await p.waitForFunction(() => window.ZH3D && window.ZH && ZH.S.sv.length && ZH3D.people().size, null, { timeout: 150000 }); await p.waitForTimeout(2500);
     await p.evaluate(() => { const k = document.getElementById('cutSkip'); if (k) k.click(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => { ZH.S.day = 4; ZH.S.hour = 19; ZH.saveGame(); });

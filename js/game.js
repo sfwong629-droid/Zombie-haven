@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.403', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.404', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -10187,7 +10187,43 @@ function ptNew() {   /* a new town in the first empty slot, after the prologue (
   prologue(() => ptNewForm(e));
 }
 function ptNewForm(e) {
+  if (phoneOn()) { helloSetup(e); return; }   /* 3D.404: Hello */
   $('title').style.display = 'none'; const box = $('slots'); box.style.display = 'flex'; box.querySelector('.sHead').textContent = 'New town'; newSlot(e);
+}
+/* 3D.404 (W280 step 3, Hello; owner, 29 Nov: of four mockups B, "Look good but just center the name symbol please"). In the phone look the
+   new-town form is a phone's first setup, one question a page with dots: Name this place (the four under it, their letters centred), the land,
+   the difficulty, the twists (and the legacy start when one is saved), then Start. Back on every page but the first (Cancel there),
+   Skip setup starts at once with the name typed and the defaults (Roadside, Survivor, no twists). Same choices and same start as the old form. */
+const HL_FOUR = [['Marcus', '#3b78d9'], ['Lena', '#d9483b'], ['Amy', '#9a5bd6'], ['Ben', '#4a9d4f']];
+function helloSetup(slot, pg, nm) {
+  pg = pg || 0; nm = nm == null ? 'Zombie Haven' : nm; const old = $('hlBox'); if (old) old.remove(); $('slots').style.display = 'none'; $('title').style.display = 'none';
+  const box = document.createElement('div'); box.id = 'hlBox'; box.dataset.pg = pg; document.body.appendChild(box);
+  const mods = modList(newOpt.mods), map = newOpt.map || 'road', ck = '<span class="hlCk" aria-label="Chosen">✓</span>';
+  const row = (attr, ic, b, sub, right) => `<button class="hlR" ${attr}><span class="hlIc">${ic}</span><span class="t"><b>${esc(b)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${right || ''}</button>`;
+  const name = () => { const i = $('hlName'); return ((i ? i.value : nm) || '').trim() || 'Zombie Haven'; };
+  let body = '', title = '', next = 'Continue';
+  if (pg === 0) { title = 'Name this place';
+    body = `<div class="hlSub">The farm off Route 9.</div><input id="hlName" class="hlField" maxlength="22" value="${esc(nm)}" autocomplete="off" enterkeyhint="next" aria-label="Town name"><div class="hlFour">${HL_FOUR.map(([n, c]) => `<span><i style="background:${c}">${n[0]}</i>${n}</span>`).join('')}</div>`;
+  } else if (pg === 1) { title = 'Choose the land';
+    body = `<div class="hlList">${Object.entries(MAPS).map(([k, v]) => row(`data-mp="${k}"`, v.icon, v.name, v.desc, k === map ? ck : '')).join('')}</div>`;
+  } else if (pg === 2) { title = 'How rough?';
+    body = `<div class="hlList">${Object.entries(DIFFS).map(([k, v]) => row(`data-df="${k}"`, v.icon, v.name, v.desc, k === newOpt.diff ? ck : '')).join('')}</div>`;
+  } else { title = 'Twists'; next = 'Start';
+    const ms = modScore(mods) * DIFFS[newOpt.diff].score, lg = legacySaved();
+    body = `<div class="hlSub">Any mix. ${mods.length ? `Score ×${ms.toFixed(2)}.` : 'None: the game as designed.'}</div><div class="hlList">${Object.entries(MODS).map(([k, v]) => row(`data-md="${k}"`, v.icon, v.name, v.desc, `<span class="hlSw${mods.includes(k) ? ' on' : ''}"></span>`)).join('')}</div>`
+      + (lg ? `<div class="hlList" style="margin-top:12px">${row('id="hlLeg"', '🌳', 'Legacy start', `${lg.from} · ${(lg.vets || []).map((v) => v.name).join(', ')}`, `<span class="hlSw${newOpt.legacy ? ' on' : ''}"></span>`)}</div>` : '');
+  }
+  box.innerHTML = `<div class="hlBg"></div><div class="hlTop">${pg ? '<button id="hlBack">‹ Back</button>' : '<button id="hlCancel">Cancel</button>'}<button id="hlSkip">Skip setup</button></div>
+    <div class="hlDots">${[0, 1, 2, 3].map((k) => `<i class="${k === pg ? 'on' : ''}"></i>`).join('')}</div><h1 class="hlH1">${title}</h1><div class="hlBody">${body}</div><button class="hlGo" id="hlGo">${next}</button>`;
+  const go = (p2) => helloSetup(slot, p2, name());
+  if ($('hlBack')) $('hlBack').onclick = () => go(pg - 1); if ($('hlCancel')) $('hlCancel').onclick = () => { box.remove(); phTitle(); };
+  $('hlSkip').onclick = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'road' }); };
+  $('hlGo').onclick = () => { if (pg < 3) go(pg + 1); else { const n = name(); box.remove(); playSlot(slot, n, { ...newOpt }); } };
+  box.querySelectorAll('[data-mp]').forEach((e) => { e.onclick = () => { newOpt.map = e.dataset.mp; go(pg); }; });
+  box.querySelectorAll('[data-df]').forEach((e) => { e.onclick = () => { newOpt.diff = e.dataset.df; go(pg); }; });
+  box.querySelectorAll('[data-md]').forEach((e) => { e.onclick = () => { const k = e.dataset.md, cur = modList(newOpt.mods), clash = { quiet: 'bandit', bandit: 'quiet', plenty: 'lean', lean: 'plenty' }[k]; newOpt.mods = cur.includes(k) ? cur.filter((q) => q !== k) : cur.filter((q) => q !== clash).concat(k); go(pg); }; });
+  if ($('hlLeg')) $('hlLeg').onclick = () => { newOpt.legacy = !newOpt.legacy; go(pg); };
+  if (pg === 0) { const i = $('hlName'); i.onkeydown = (e) => { if (e.key === 'Enter') go(1); }; }
 }
 /* 3D.403 (W280 step 2, the two opening lock screens; owner, 28 Nov: "Ok do what you guess": B with D's photo). Before a new town, the phone
    a year ago: notifications drop in one at a time, the newest glowing until tapped; Forever Fresh plays V1, Channel 6 plays V8 (the clip from

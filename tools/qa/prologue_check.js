@@ -40,11 +40,11 @@ const swipe = async (p, w, h) => { await p.mouse.move(w / 2, h - 80); await p.mo
     ok(v && !v.small.length && !v.out.length, `${n}: step 4 sizes: ${JSON.stringify(v && { small: v.small, out: v.out })}`);
     await p.screenshot({ path: path.join(out, `prologue_built_4_${n}.png`) });
     await swipe(p, w, h);
-    ok(await p.evaluate(() => !document.getElementById('plBox') && !!document.getElementById('sName')), `${n}: swipe up to run opens the new-town form`);
+    ok(await p.evaluate(() => !document.getElementById('plBox') && !!(document.getElementById('sName') || document.getElementById('hlName'))), `${n}: swipe up to run opens the new-town form`);
     // Skip from the first screen
     await p.goto(T); await p.waitForFunction(() => document.getElementById('ptPick'), null, { timeout: 60000 }); await p.waitForTimeout(800);
     await p.click('#ptPick'); await p.waitForTimeout(400); await p.click('#plSkip'); await p.waitForTimeout(400);
-    ok(await p.evaluate(() => !document.getElementById('plBox') && !!document.getElementById('sName')), `${n}: Skip opens the new-town form`);
+    ok(await p.evaluate(() => !document.getElementById('plBox') && !!(document.getElementById('sName') || document.getElementById('hlName'))), `${n}: Skip opens the new-town form`);
     ok(!p.errs.length, `${n}: page errors: ${p.errs.join(' | ')}`);
     await p.close();
   }
