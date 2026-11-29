@@ -110,7 +110,8 @@ function morningCard() {
   { const sad = S.sv.filter((q) => q.resident && (q.sat || 0) < 15).sort((a, b) => (a.sat || 0) - (b.sat || 0)); if (sad.length) rows.push(`💔 Unhappy: ${sad.slice(0, 2).map((q) => `${q.name} ${moodLine(q)}`).join('; ')}${sad.length > 2 ? ` and ${sad.length - 2} more` : ''}`); }   /* 3D.168 */
   const quip = lost ? 'We light a candle and get back to work.' : hurt.length ? 'Bandages first, breakfast second.' : dmgB ? 'Grab a hammer, the fence has opinions.' : k === 0 ? 'Quiet night. Suspiciously quiet. Enjoy it.' : 'Not a scratch. The coffee is still terrible.';   /* 3D.161 it said "Not a scratch" under a list of hurt people */
   memMorning(L, k, lost, joined);   /* 3D.392: the night's moments for Memories */
-  if (phoneOn()) { showEventPopup({ title: 'Last night', report: morningReport(L, k, lost, joined, hurt, dmgB, quip), buttons: [{ label: 'Good morning' }] }); memWeek(); return; }   /* 3D.381; 3D.392 a week's Memories after the report */
+  const made = phoneOn() && madeIt(k);   /* 3D.407: the first morning, "You made it" first */
+  if (phoneOn()) { showEventPopup({ title: 'Last night', report: morningReport(L, k, lost, joined, hurt, dmgB, quip), buttons: [{ label: made ? 'Open the map' : 'Good morning', rec: !!made, fn: made ? () => setTimeout(() => { const b = $('mExp'); if (b) b.click(); }, 200) : undefined }] }); memWeek(); return; }   /* 3D.381; 3D.392 a week's Memories after the report */
   showEventPopup({ title: `🌅 MORNING · DAY ${S.day}`, text: rows.map(esc).join('<br>') + `<br><br><i>${quip}</i>`, buttons: [{ label: 'Good morning' }] });
 }
 /* 3D.392 (W249, fun idea 11, Memories; owner, 23 Nov: "I like 1 to 6"; 27 Nov: "Yes ok push and next"): the town keeps its moments

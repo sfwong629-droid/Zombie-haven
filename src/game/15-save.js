@@ -222,7 +222,7 @@ function srWire() {   /* the left of the strip opens Search (a tap or a pull dow
   let pill = $('srPill'); if (!pill) { pill = document.createElement('button'); pill.id = 'srPill'; pill.innerHTML = `${SR_MAG}<span>Search</span>`; pill.onclick = showSearch; document.body.appendChild(pill); }
   const nb = $('nBot'), busy = !!(nb && [...nb.children].some((e) => e.offsetParent && e.getBoundingClientRect().height > 4 && +getComputedStyle(e).opacity > .1));
   const dk = $('lmenu'); if (dk) { const t = dk.getBoundingClientRect().top; if (t > 0) pill.style.bottom = Math.round(innerHeight - t + 10) + 'px'; }   /* 10 px over the dock, whatever its size */
-  pill.classList.toggle('hide', busy || !!$('infoPanel') && $('infoPanel').classList.contains('show') || !!sel || !!moving);
+  pill.classList.toggle('hide', busy || cardOpen() || !!$('infoPanel') && $('infoPanel').classList.contains('show') || !!sel || !!moving);
 }
 function holdWire() {   /* 0.45 s on a dock icon opens its shortcuts; the click that follows is swallowed. One listener on the page, wired once. */
   if (HOLD_ON) return; HOLD_ON = true; const H = { t: null, fired: false, x: 0, y: 0, id: null };

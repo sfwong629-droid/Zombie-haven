@@ -706,7 +706,7 @@ html.phone .hlGo { margin: 8px 18px 18px; min-height: 52px; border-radius: 14px 
 
 /* 3D.405 W280 step 4: the Haven group chat that teaches */
 #hvHead, #hvRing { display: none; }
-html.phone #hvHead { display: flex; align-items: center; gap: 8px; position: fixed; left: 10px; right: 10px; z-index: 65; border-radius: 22px; padding: 8px 10px; background: rgba(28, 28, 32, .86); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); color: #fff; font-family: -apple-system, system-ui, sans-serif; animation: plIn .3s ease-out; }
+html.phone #hvHead { display: flex; align-items: center; gap: 8px; position: fixed; left: 10px; right: 10px; z-index: 65; border-radius: 22px; padding: 8px 10px; background: rgba(28, 28, 32, .86); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); color: #fff; font-family: -apple-system, system-ui, sans-serif; }
 html.phone #hvHead button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 html.phone .hvHt { flex: 1; min-width: 0; display: flex !important; align-items: center; gap: 10px; text-align: left; padding: 0 !important; min-height: 44px; }
 html.phone .hvHt .t { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.25; } html.phone .hvHt small { display: block; font-size: 12px; opacity: .6; font-weight: 500; }
@@ -736,3 +736,12 @@ html.phone .instR .p { stroke-dashoffset: 70; animation: instP 1.3s ease-out for
 html.phone .hvApp { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; border: 0; background: rgba(50, 52, 60, .95); color: #fff; font: inherit; text-align: left; min-height: 56px; max-width: 82%; }
 html.phone .hvApp .t b { display: block; font-size: 15px; } html.phone .hvApp .t small { display: block; font-size: 12px; opacity: .65; } html.phone .hvApp .ok { margin-left: 8px; font-size: 12.5px; font-weight: 700; color: #c8f04a; white-space: nowrap; }
 html.phone body:has(#infoPanel.show) #srPill, html.phone body:has(#infoPanel.show) #hvHead { display: none !important; }   /* 3D.406: nothing over an open sheet, even while the game is paused */
+
+/* 3D.407 W280 step 6: "You made it" at the first 06:00 */
+html.phone .mdBox { text-align: left; } html.phone .mdTick { width: 64px; height: 64px; border-radius: 50%; margin: 2px auto 8px; background: #c8f04a; display: grid; place-items: center; }
+html.phone .mdWhen { text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 1px; opacity: .6; } html.phone .mdH { text-align: center; font-size: 30px; font-weight: 700; margin: 2px 0 10px; }
+html.phone .mdCk { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, .09); }
+html.phone .mdCk i { width: 24px; height: 24px; flex: none; border-radius: 50%; background: #c8f04a; display: grid; place-items: center; }
+html.phone .mdApp { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, .08); } html.phone .mdApp b { display: block; font-size: 16px; } html.phone .mdApp small { font-size: 13px; opacity: .65; }
+html.phone .hvPhoto { width: 240px; max-width: 76%; border-radius: 18px; overflow: hidden; line-height: 0; } html.phone .hvPhoto svg { width: 100%; height: auto; }
+html.phone body:has(#eventModal:not(:empty):not(.live)) #srPill, html.phone body:has(#eventModal:not(:empty):not(.live)) #hvHead, html.phone body:has(#eventModal:not(:empty):not(.live)) #hvRing { display: none !important; }   /* 3D.407: a card on top hides the Search pill, the chat head and the ring */

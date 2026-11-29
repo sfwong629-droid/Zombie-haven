@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.406', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.407', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -1297,7 +1297,8 @@ function morningCard() {
   { const sad = S.sv.filter((q) => q.resident && (q.sat || 0) < 15).sort((a, b) => (a.sat || 0) - (b.sat || 0)); if (sad.length) rows.push(`💔 Unhappy: ${sad.slice(0, 2).map((q) => `${q.name} ${moodLine(q)}`).join('; ')}${sad.length > 2 ? ` and ${sad.length - 2} more` : ''}`); }   /* 3D.168 */
   const quip = lost ? 'We light a candle and get back to work.' : hurt.length ? 'Bandages first, breakfast second.' : dmgB ? 'Grab a hammer, the fence has opinions.' : k === 0 ? 'Quiet night. Suspiciously quiet. Enjoy it.' : 'Not a scratch. The coffee is still terrible.';   /* 3D.161 it said "Not a scratch" under a list of hurt people */
   memMorning(L, k, lost, joined);   /* 3D.392: the night's moments for Memories */
-  if (phoneOn()) { showEventPopup({ title: 'Last night', report: morningReport(L, k, lost, joined, hurt, dmgB, quip), buttons: [{ label: 'Good morning' }] }); memWeek(); return; }   /* 3D.381; 3D.392 a week's Memories after the report */
+  const made = phoneOn() && madeIt(k);   /* 3D.407: the first morning, "You made it" first */
+  if (phoneOn()) { showEventPopup({ title: 'Last night', report: morningReport(L, k, lost, joined, hurt, dmgB, quip), buttons: [{ label: made ? 'Open the map' : 'Good morning', rec: !!made, fn: made ? () => setTimeout(() => { const b = $('mExp'); if (b) b.click(); }, 200) : undefined }] }); memWeek(); return; }   /* 3D.381; 3D.392 a week's Memories after the report */
   showEventPopup({ title: `🌅 MORNING · DAY ${S.day}`, text: rows.map(esc).join('<br>') + `<br><br><i>${quip}</i>`, buttons: [{ label: 'Good morning' }] });
 }
 /* 3D.392 (W249, fun idea 11, Memories; owner, 23 Nov: "I like 1 to 6"; 27 Nov: "Yes ok push and next"): the town keeps its moments
@@ -4507,11 +4508,11 @@ const TUT = {
   'More Land': ['Feeling cramped? Tap Town, then Expand territory.', 'More room to build. More directions for trouble to come from, too.'],
 };
 const guideLock = (g) => (g && g.name === 'Grow the Camp' && S.rank < (DEFS.hq2.rank || 1) ? ` It opens at Haven level ${lvlOfRank(DEFS.hq2.rank)}: get there first.` : '');   /* 3D.169 round 2 (four testers): the radio sent them to upgrade before they could */
-function guideIntro() { const g = GUIDE[S.guide]; if (g && phoneOn() && !S.introOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint }); }   /* 3D.135 was a pop-up in the middle of the screen */
+function guideIntro() { const g = GUIDE[S.guide]; if (g && phoneOn() && !S.introOff && !S.hvOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint }); }   /* 3D.135 was a pop-up in the middle of the screen */
 function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || {};   /* the first two steps come before the goal list */
-  if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn()) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
+  if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn() && !S.hvOff) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
   else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ['Got company at the fence? Here is a trick.', 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off and the dead go and argue with it instead of your walls.'], { key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
-  else if (S.stage === 1 && !S.tut.fight) { S.tut.fight = 1; if (phoneOn()) hvSend('fight'); else radio('dj', TUT.fight, { key: 'tut', title: 'First blood', more: 'Guards, Police and Scavengers fight walkers on their own. Defeat 3 to finish this goal. Everyone else runs inside when zombies come close.' }); } }   /* 3D.135 was a pop-up in the middle of the screen */
+  else if (S.stage === 1 && !S.tut.fight) { S.tut.fight = 1; if (phoneOn() && !S.hvOff) hvSend('fight'); else radio('dj', TUT.fight, { key: 'tut', title: 'First blood', more: 'Guards, Police and Scavengers fight walkers on their own. Defeat 3 to finish this goal. Everyone else runs inside when zombies come close.' }); } }   /* 3D.135 was a pop-up in the middle of the screen */
 /* 3D.405 (W280 step 4, the Haven group chat that teaches; owner, 29 Nov: "Ok do it. If teaching something it should be send snip also.
    Show picture to teach"; B with D's "how?"). In the phone look the four text the first goals in a group chat, The Haven, in place of
    DJ Moth's radio lines (TUT): a chat head over the town above the dock with the line, Show me and how?; how? (or a tap on the line) opens
@@ -4557,7 +4558,9 @@ function hvHead() {   /* the chat head over the town, above the dock */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
   if (!phoneOn() || !H || !H.head || !T || titleOn) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
-  const last = [...H.msgs].reverse().find((m) => m.k === H.cur);
+  const last = [...H.msgs].reverse().find((m) => m.k === H.cur), sig = H.cur + '|' + (last ? last.n : '');
+  const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }
+  if (el.dataset.sig === sig) return; el.dataset.sig = sig;   /* only redraw when the text changes */
   el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace(T.who, 40)}<span class="t">${esc(last ? last.t : T.t)}<small>${T.who} · The Haven</small></span></button><span class="hvBs">${T.how ? '<button id="hvHow">how?</button>' : ''}${T.show ? '<button class="go" id="hvShowB">Show me</button>' : '<button id="hvOk">ok</button>'}</span>`;
   $('hvOpen').onclick = () => showHaven(); if ($('hvHow')) $('hvHow').onclick = () => { hvAsk(); showHaven(); };
   if ($('hvShowB')) $('hvShowB').onclick = () => hvShowMe(); if ($('hvOk')) $('hvOk').onclick = () => { H.head = 0; hvHead(); };
@@ -4601,11 +4604,27 @@ function appInstall(k) {
   if (typeof notif === 'function') { notif({ t: `${nm} installed · ${line}`, who: null }); if (NF.list[0]) { NF.list[0].app = { more: 'more', people: 'people', town: 'town', explore: 'explore' }[k]; nfRender(); } } else banner(`${nm} installed`);   /* the notification wears the new app's own icon */
   if (S.hv || phoneOn()) hvLog('app', [k, who, line].join('|'));
 }
+/* 3D.407 (W280 step 6, "You made it" at the first 06:00; owner, 29 Nov: "Yes do that": A, then C's texts and photo). A town that started
+   through the phone's first hour (The Haven or apps arriving) gets, on its first morning, a card like a phone finishing its setup: a lime
+   tick, Day 2 · 06:00, "You made it.", a tick for each first step done with its number, New app · Explore; then the night's report, whose
+   button opens the map. The four text it in The Haven with a photo of them at dawn. Once per town. */
+const MADE_PHOTO = `<svg class="hvPh" viewBox="0 0 240 170"><defs><linearGradient id="hvDawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b36b"/><stop offset=".55" stop-color="#e07a52"/><stop offset="1" stop-color="#5a3a2a"/></linearGradient></defs><rect width="240" height="170" fill="url(#hvDawn)"/><circle cx="170" cy="70" r="26" fill="#ffe3a0" opacity=".9"/>${[[40, 1], [90, 1.1], [140, 1.05], [190, 0.95]].map(([x, k]) => `<g transform="translate(${x} 170) scale(${k})" fill="#2a1a14"><circle cy="-86" r="13"/><path d="M-23 0 Q-22 -60 0 -66 Q22 -60 23 0z"/></g>`).join('')}</svg>`;
+function madeIt(nightKills) {
+  if (!(S.hv || S.apps) || S.hvOff || S.made || (S.day || 1) > 3) return false; S.made = 1;
+  const first = Math.max(0, (S.kills || 0) - (nightKills || 0)), jobs = S.sv.length && S.sv.every((q) => q.job);
+  const T = [(S.stage || 0) >= 1 ? 'Water' : null, first ? `First blood · ${first} put down` : null, jobs ? 'Everyone has a job' : null, `The first night · ${nightKills || 0} put down`].filter(Boolean);
+  if (!hasApp('explore')) appInstall('explore');
+  const ck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#1c2408" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  showEventPopup({ title: 'You made it', report: `<div class="mdBox"><div class="mdTick">${ck.replace('width="14" height="14"', 'width="34" height="34"')}</div><div class="mdWhen">DAY ${S.day} · 06:00</div><div class="mdH">You made it.</div>${T.map((t) => `<div class="mdCk"><i>${ck}</i>${esc(t)}</div>`).join('')}<div class="mdApp"><span class="srT" style="width:44px;height:44px">${appTile('explore', 44)}</span><span><b>New app · Explore</b><small>Amy found a road map.</small></span></div></div>`, buttons: [{ label: "The night's report", rec: true }] });
+  hvLog('Lena', 'we made it.'); hvLog('photo', 'dawn'); hvLog('Marcus', 'night one. done.');
+  return true;
+}
 function hvRows() {
   const H = hv(); let o = '', d = null, prev = '';
   for (const m of H.msgs) { if (m.d !== d) { d = m.d; o += `<div class="txDay">${d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : 'Day ' + d}</div>`; prev = ''; }
     if (m.w === 'sys') { o += `<div class="txGain">${esc(m.t)}</div>`; prev = ''; continue; }
     if (m.w === 'me') { o += `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
+    if (m.w === 'photo') { o += `<div class="hvRow"><span class="hvF0"></span><div class="hvPhoto">${MADE_PHOTO}</div></div>`; continue; }
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
     o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}<div class="txB them">${esc(m.t)}</div></div>`; prev = m.w; }
@@ -5782,7 +5801,7 @@ function srWire() {   /* the left of the strip opens Search (a tap or a pull dow
   let pill = $('srPill'); if (!pill) { pill = document.createElement('button'); pill.id = 'srPill'; pill.innerHTML = `${SR_MAG}<span>Search</span>`; pill.onclick = showSearch; document.body.appendChild(pill); }
   const nb = $('nBot'), busy = !!(nb && [...nb.children].some((e) => e.offsetParent && e.getBoundingClientRect().height > 4 && +getComputedStyle(e).opacity > .1));
   const dk = $('lmenu'); if (dk) { const t = dk.getBoundingClientRect().top; if (t > 0) pill.style.bottom = Math.round(innerHeight - t + 10) + 'px'; }   /* 10 px over the dock, whatever its size */
-  pill.classList.toggle('hide', busy || !!$('infoPanel') && $('infoPanel').classList.contains('show') || !!sel || !!moving);
+  pill.classList.toggle('hide', busy || cardOpen() || !!$('infoPanel') && $('infoPanel').classList.contains('show') || !!sel || !!moving);
 }
 function holdWire() {   /* 0.45 s on a dock icon opens its shortcuts; the click that follows is swallowed. One listener on the page, wired once. */
   if (HOLD_ON) return; HOLD_ON = true; const H = { t: null, fired: false, x: 0, y: 0, id: null };
@@ -10026,7 +10045,7 @@ async function init() {
   const restored = titleOn || ZOO ? null : loadGame();
   if (!restored) {
     let o = {}; if (!titleOn) { try { o = JSON.parse(localStorage.getItem('zhNewOpts') || '{}') || {}; localStorage.removeItem('zhNewOpts'); } catch (e) { o = {}; } } const tq = (k) => QS.get(k);   /* V2.46: chosen on the new-game screen (?start=&diff= for testing) */
-    S.diff = DIFFS[tq('diff') || o.diff] ? (tq('diff') || o.diff) : 'normal'; S.mods = modList(tq('mods') ? tq('mods').split(',') : o.mods); setMap(tq('map') || o.map || 'road'); applyStart(tq('start') || o.start || 'camp'); if (o.legacy) applyLegacy(); if (Array.isArray(o.apps)) S.apps = o.apps.slice();   /* 3D.112; 3D.406 apps arrive */
+    S.diff = DIFFS[tq('diff') || o.diff] ? (tq('diff') || o.diff) : 'normal'; S.mods = modList(tq('mods') ? tq('mods').split(',') : o.mods); setMap(tq('map') || o.map || 'road'); applyStart(tq('start') || o.start || 'camp'); if (o.legacy) applyLegacy(); if (Array.isArray(o.apps)) S.apps = o.apps.slice(); if (o.hvOff) S.hvOff = 1;   /* 3D.112; 3D.406 apps arrive */
     cutFence(); if ((!titleOn && !ZOO) && !QS.get('nocut')) S.cutPending = true; else { spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker'); }   /* 3D.102 the broken farm fence; the opening cutscene (the zombies come after it) */
   } else { for (let i = 0; i < 3; i++) spawn(); if (restored.cam && restored.cam.z) { cam.z = restored.cam.z; cam.x = restored.cam.x; cam.y = restored.cam.y; clampCam(); } }
   if (!restored || !restored.cam) centerOn(7.5 + OFF, 10 + OFF, Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25)));
@@ -10329,7 +10348,7 @@ function helloSetup(slot, pg, nm) {
     <div class="hlDots">${[0, 1, 2, 3].map((k) => `<i class="${k === pg ? 'on' : ''}"></i>`).join('')}</div><h1 class="hlH1">${title}</h1><div class="hlBody">${body}</div><button class="hlGo" id="hlGo">${next}</button>`;
   const go = (p2) => helloSetup(slot, p2, name());
   if ($('hlBack')) $('hlBack').onclick = () => go(pg - 1); if ($('hlCancel')) $('hlCancel').onclick = () => { box.remove(); phTitle(); };
-  $('hlSkip').onclick = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'road' }); };
+  $('hlSkip').onclick = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'road', hvOff: true }); };   /* 3D.407: Skip setup, no texts (W280 rule) */
   $('hlGo').onclick = () => { if (pg < 3) go(pg + 1); else { const n = name(); box.remove(); playSlot(slot, n, { ...newOpt, apps: ['build'] }); } };   /* 3D.406: a new town set up through Hello starts with Build only */
   box.querySelectorAll('[data-mp]').forEach((e) => { e.onclick = () => { newOpt.map = e.dataset.mp; go(pg); }; });
   box.querySelectorAll('[data-df]').forEach((e) => { e.onclick = () => { newOpt.diff = e.dataset.df; go(pg); }; });
