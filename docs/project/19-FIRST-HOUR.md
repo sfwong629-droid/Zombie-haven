@@ -39,7 +39,7 @@ Pictures: 4 (the first text and one app), 5 (the group chat), 6 (an app installi
 7. **"You made it"** at the first 06:00, with the Haven report behind it.
 
 Owner, 28 Nov, 18:30: **"Yes on W280"**: both are in; the battery with the first-hour builds, found phones later with "Who it was":
-8. **The battery tells the story**: 4% on the run, it climbs once the town has power. Dressing only, it changes nothing in play.
+8. ~~**The battery tells the story**~~: dropped (owner, 29 Nov, 14:09: "Do 1"; a phone near empty through the early levels made no sense). The 4% stays only in the opening's one-year-later screen (3D.403).
 9. **Found phones**: now and then a zombie drops a phone with one photo or one last text: its "Who it was" (W206).
 
 ## 5. Rules
