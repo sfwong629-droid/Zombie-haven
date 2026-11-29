@@ -1,6 +1,6 @@
 # Zombie Haven: the first hour, "it's your phone" (Planning chat, 28 Nov 2026)
 
-**Approved 28 Nov (W280, owner: "Yea that's fine. Do as per your suggestion"): built in the UI chat, each build shown first. Nothing is built yet.** Owner, 28 Nov: "think of a way to immerse the player from the start of the game and give it a tutorial that help ... utilized the UI to put the player as if he is part of the zombie apocalypse. If we should add feature to make this happen, show me what it should be. Mock up and plan before pushing anything."
+**Approved 28 Nov (W280, owner: "Yea that's fine. Do as per your suggestion"): built in the UI chat, each build shown first. Step 1, the starting screen, is built and waiting as 3D.402 (`start-wip`, `runs/ui_samples/start_built_sheet.png`).** Owner, 28 Nov: "think of a way to immerse the player from the start of the game and give it a tutorial that help ... utilized the UI to put the player as if he is part of the zombie apocalypse. If we should add feature to make this happen, show me what it should be. Mock up and plan before pushing anything."
 
 Pictures: `runs/ui_samples/immersion_1.png` to `immersion_8.png`, sheets `immersion_sheet_1.png` and `_2.png`, made by `tools/qa/immersion_mock.js` over the real game.
 
