@@ -172,7 +172,7 @@ function srIndex() {   /* everything Search can find: { k (kind), t, sub, ic, go
   GUIDE_TXT.forEach(([t], i) => add('Guide', t, 'Guide', srT('moGuide', 36), () => { showGuide(); const r = $('ib').querySelector(`[data-topic="${i}"]`); if (r) r.click(); }));
   for (const k of Object.keys(S.fac || {})) if ((S.fac[k].msgs || []).length && FACTIONS[k]) add('Messages', FACTIONS[k].name, 'Messages', srT('moMsg', 36), () => showThread(k));
   for (const id of Object.keys(S.known || {})) if (EXP_DEFS[id]) add('Places', EXP_DEFS[id].name, 'On the map', srT('explore', 36), () => $('mExp').click());
-  for (const [k, t, go] of SR_APPS()) add('Apps', t, 'App', srT(k, 36), go);
+  for (const [k, t, go] of SR_APPS()) if (!APP_BTN[k] || hasApp(k)) add('Apps', t, 'App', srT(k, 36), go);   /* 3D.406: only apps the town has */
   return o;
 }
 function srFind(q) {   /* names that start with it first, then a word that starts with it, then anywhere */

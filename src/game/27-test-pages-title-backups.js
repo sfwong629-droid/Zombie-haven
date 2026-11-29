@@ -259,7 +259,7 @@ function helloSetup(slot, pg, nm) {
   const go = (p2) => helloSetup(slot, p2, name());
   if ($('hlBack')) $('hlBack').onclick = () => go(pg - 1); if ($('hlCancel')) $('hlCancel').onclick = () => { box.remove(); phTitle(); };
   $('hlSkip').onclick = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'road' }); };
-  $('hlGo').onclick = () => { if (pg < 3) go(pg + 1); else { const n = name(); box.remove(); playSlot(slot, n, { ...newOpt }); } };
+  $('hlGo').onclick = () => { if (pg < 3) go(pg + 1); else { const n = name(); box.remove(); playSlot(slot, n, { ...newOpt, apps: ['build'] }); } };   /* 3D.406: a new town set up through Hello starts with Build only */
   box.querySelectorAll('[data-mp]').forEach((e) => { e.onclick = () => { newOpt.map = e.dataset.mp; go(pg); }; });
   box.querySelectorAll('[data-df]').forEach((e) => { e.onclick = () => { newOpt.diff = e.dataset.df; go(pg); }; });
   box.querySelectorAll('[data-md]').forEach((e) => { e.onclick = () => { const k = e.dataset.md, cur = modList(newOpt.mods), clash = { quiet: 'bandit', bandit: 'quiet', plenty: 'lean', lean: 'plenty' }[k]; newOpt.mods = cur.includes(k) ? cur.filter((q) => q !== k) : cur.filter((q) => q !== clash).concat(k); go(pg); }; });

@@ -87,7 +87,7 @@ function hvHead() {   /* the chat head over the town, above the dock */
   const d = $('lmenu'); if (d) { const t = d.getBoundingClientRect().top; if (t > 0) el.style.bottom = Math.round(innerHeight - t + 10) + 'px'; }
 }
 function hvAsk() { const H = hv(), k = H.cur, T = HV[k]; if (!T || H.asked[k]) return; H.asked[k] = 1; hvLog('me', 'how?'); T.how.forEach((l) => hvLog(T.who, l, k)); if (T.snip) hvLog('snip', T.snip.join('|'), k); }
-function hvShowMe() { const H = hv(), T = HV[H.cur]; if (!T || !T.show) return; S.hvShow = T.show.slice(); H.head = 0; hvHead(); closeP(); hvRing(); }
+function hvShowMe() { const H = hv(), T = HV[H.cur]; if (!T || !T.show) return; if (!hasApp(T.show[0])) appInstall(T.show[0]); S.hvShow = T.show.slice(); H.head = 0; hvHead(); closeP(); hvRing(); }
 function hvRing() {   /* one lime ring on the thing to tap; the dock icon first, then the building inside Build */
   let r = $('hvRing'); const sh = S.hvShow; if (!phoneOn() || !sh || titleOn || cardOpen()) { if (r) r.remove(); return; }   /* a card on top: no ring until it goes */
   let el = null; const open = $('infoPanel') && $('infoPanel').classList.contains('show');
@@ -99,11 +99,37 @@ function hvRing() {   /* one lime ring on the thing to tap; the dock icon first,
   if (!r) { r = document.createElement('div'); r.id = 'hvRing'; document.body.appendChild(r); }
   const q = el.getBoundingClientRect(); Object.assign(r.style, { left: q.left - 5 + 'px', top: q.top - 5 + 'px', width: q.width + 10 + 'px', height: q.height + 10 + 'px' });
 }
+/* 3D.406 (W280 step 5, apps arrive; owner, 29 Nov: "Do what you recommend": A with D's card). A town set up through Hello starts with Build
+   only; the rest are dashed empty places in the dock. Each app installs when the town needs it (a ring fills over its icon, then a
+   notification), and whoever asked sends it in The Haven as a card: More (Messages) once the water is in, People for the first walkers,
+   Town when the first goal comes, Explore the first morning. One at a time. Towns from before (no S.apps) and Skip setup keep every app. */
+const APP_BTN = { explore: 'mExp', people: 'mSurv', town: 'mTown', more: 'mGuide', build: 'mBuild' };
+const APP_IN = { more: ['More', 'Marcus', 'the chat lives in Messages.', () => (S.stage || 0) >= 1],
+  people: ['People', 'Lena', 'see who does what.', () => (S.stage || 0) >= 1 && (S.kills || 0) >= 1 || (S.stage || 0) >= 2],
+  town: ['Town', 'Marcus', 'how the Haven is doing.', () => (S.stage || 0) >= 2],
+  explore: ['Explore', 'Amy', 'Amy found a road map.', () => (S.day || 1) >= 2 && (S.hour || 0) >= 6] };
+const hasApp = (k) => !S.apps || S.apps.includes(k);
+function appsDock() { for (const [k, id] of Object.entries(APP_BTN)) { const b = $(id); if (b) b.classList.toggle('noApp', !hasApp(k)); } }
+let appT = 0;
+function appsTick() {   /* one app at a time, at least 12 s apart */
+  if (!S.apps || titleOn || S.cut) return; const now = performance.now(); if (now - appT < 12000) return;
+  for (const k of ['more', 'people', 'town', 'explore']) if (!hasApp(k) && APP_IN[k][3]()) { appInstall(k); appT = now; break; }
+}
+function appInstall(k) {
+  if (hasApp(k)) return; const [nm, who, line] = APP_IN[k]; S.apps.push(k); appsDock();
+  const b = $(APP_BTN[k]), d = b && b.querySelector('.dkI');
+  if (d) { const r = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); r.setAttribute('viewBox', '0 0 50 50'); r.setAttribute('class', 'instR');
+    r.innerHTML = '<rect width="50" height="50" fill="rgba(0,0,0,.45)"/><circle cx="25" cy="25" r="11" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3.5"/><circle class="p" cx="25" cy="25" r="11" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="70" transform="rotate(-90 25 25)"/>';
+    d.appendChild(r); setTimeout(() => r.remove(), 1500); }
+  if (typeof notif === 'function') { notif({ t: `${nm} installed · ${line}`, who: null }); if (NF.list[0]) { NF.list[0].app = { more: 'more', people: 'people', town: 'town', explore: 'explore' }[k]; nfRender(); } } else banner(`${nm} installed`);   /* the notification wears the new app's own icon */
+  if (S.hv || phoneOn()) hvLog('app', [k, who, line].join('|'));
+}
 function hvRows() {
   const H = hv(); let o = '', d = null, prev = '';
   for (const m of H.msgs) { if (m.d !== d) { d = m.d; o += `<div class="txDay">${d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : 'Day ' + d}</div>`; prev = ''; }
     if (m.w === 'sys') { o += `<div class="txGain">${esc(m.t)}</div>`; prev = ''; continue; }
     if (m.w === 'me') { o += `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
+    if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
     o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}<div class="txB them">${esc(m.t)}</div></div>`; prev = m.w; }
   return o;
@@ -114,6 +140,7 @@ function showHaven(back) {
   $('ib').innerHTML = `<div class="msThread hvThread"><div class="txHd"><span class="hvGrp">${['Marcus', 'Lena', 'Amy', 'Ben'].map((n) => hvFace(n, 22)).join('')}</span><div class="txWho"><b>The Haven</b><small>Marcus, Lena, Amy, Ben, you</small></div></div><div class="txList">${hvRows()}</div>${chips}</div>`;
   if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); showHaven(back); };
   if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
+  $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
   if ($('hvOn')) $('hvOn').onclick = () => { if (H.msgs[H.msgs.length - 1].t !== 'on it') hvLog('me', 'on it'); H.head = 0; hvHead(); closeP(); };
   H.head = 0; hvHead();
   showPanel('Messages', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight;
