@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.402', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.403', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -10181,9 +10181,64 @@ const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio
 const PT_TIN = '<svg viewBox="0 0 40 52" width="100%" height="100%"><rect x="4" y="6" width="32" height="40" rx="3" fill="#b8bcc2"/><rect x="4" y="16" width="32" height="20" fill="#c9412f"/><text x="20" y="30" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FF</text><ellipse cx="20" cy="6" rx="16" ry="4" fill="#d9dce0" stroke="#8f949a"/><path d="M4 46a16 4 0 0 0 32 0" fill="none" stroke="#8f949a"/></svg>';
 const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
-function ptNew() {   /* a new town in the first empty slot (Hello replaces the form in a later build); all full: the Saves list */
+function ptNew() {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
-  if (e == null) { showSlots(); return; } const box = $('slots'); box.style.display = 'flex'; box.querySelector('.sHead').textContent = 'New town'; newSlot(e);
+  if (e == null) { showSlots(); return; }
+  prologue(() => ptNewForm(e));
+}
+function ptNewForm(e) {
+  $('title').style.display = 'none'; const box = $('slots'); box.style.display = 'flex'; box.querySelector('.sHead').textContent = 'New town'; newSlot(e);
+}
+/* 3D.403 (W280 step 2, the two opening lock screens; owner, 28 Nov: "Ok do what you guess": B with D's photo). Before a new town, the phone
+   a year ago: notifications drop in one at a time, the newest glowing until tapped; Forever Fresh plays V1, Channel 6 plays V8 (the clip from
+   assets/video/ when it is there, else its subtitles on a dark screen), the clock jumping on; then the emergency alert and Mum's missed calls and
+   Swipe up. Then ONE YEAR LATER: the same phone, cracked, 4%, no service, the four's photo as the wallpaper, 31 older notifications, Lena's text
+   glowing; Swipe up to run. Skip on every screen. */
+const PL_CLIPS = {
+  v1: { src: 'assets/video/V1_forever_fresh_advert_phone.mp4', badge: ['#e8b23a', '🥫', 'Forever Fresh'], subs: ['Forever Fresh!', 'One tin a day. FREE FOR A YEAR!', "It'll outlast you."] },
+  v8: { src: 'assets/video/V8_channel6_day_one_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', 'Reports tonight from Sunnyside of people getting up at their own funerals.', "Doctors are calling it 'unusual'.", "The families are calling it 'awkward'.", 'The north-east highway is busy tonight.', "If you're leaving, leave now."] } };
+const PL_FOUR = `<svg class="plFour" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" fill="#1b1410">${[[70, 1], [150, 1.12], [235, 1.04], [312, 0.94]].map(([x, k]) => `<g transform="translate(${x} 300) scale(${k})"><circle cx="0" cy="-170" r="26"/><path d="M-46 0 Q-44 -120 0 -132 Q44 -120 46 0z"/></g>`).join('')}</svg>`;
+function plClip(k, done) {   /* the phone's video player: the clip if it is there, else its subtitles one by one */
+  const C = PL_CLIPS[k], box = document.createElement('div'); box.id = 'plVid'; document.body.appendChild(box); let end = false, tm = [];
+  const close = () => { if (end) return; end = true; tm.forEach(clearTimeout); box.remove(); done(); };
+  box.innerHTML = `<button class="plX" id="plVX" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="plVf"><video id="plV" playsinline autoplay preload="auto"></video><div class="plVs"><span class="plVb" style="background:${C.badge[0]}">${C.badge[1]}</span><b>${C.badge[2]}</b><p id="plVt"></p></div></div>`;
+  $('plVX').onclick = close; const v = $('plV');
+  const subs = () => { box.classList.add('subs'); let t = 300; C.subs.forEach((w) => { tm.push(setTimeout(() => { const e = $('plVt'); if (e) e.textContent = w; }, t)); t += Math.max(1500, w.length * 55); }); tm.push(setTimeout(close, t + 600)); };
+  v.onended = close; v.onerror = subs; v.src = C.src; v.play && v.play().catch(() => { if (v.readyState < 2) subs(); });
+  tm.push(setTimeout(() => { if (v.readyState < 2 && !box.classList.contains('subs')) { v.removeAttribute('src'); subs(); } }, 1500));
+}
+function prologue(done) {
+  if (!phoneOn()) { done(); return; }
+  const old = $('plBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'plBox'; document.body.appendChild(box);
+  let fin = false; const finish = () => { if (fin) return; fin = true; const v = $('plVid'); if (v) v.remove(); box.remove(); done(); };
+  const nf = (id, bg, ic, app, when, b, sub) => `<button class="ptN plN" id="${id}"><span class="ptT" style="background:${bg}">${ic}</span><span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${b}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
+  const PLAY = '<i class="plPl">▶</i>', st = (l, pct, red) => `<div class="ptSt"${red ? ' style="color:#ff6b5e"' : ''}><span>${l}</span><span>${Math.round(pct * 100)}%<span class="plBat"><i style="width:${Math.max(2, Math.round(18 * pct))}px"></i></span></span></div>`;
+  const glow = (id) => { box.querySelectorAll('.plN').forEach((e) => e.classList.toggle('glow', e.id === id)); };
+  /* a year ago */
+  const step = (n) => {
+    box.dataset.step = n;
+    if (n <= 3) {
+      const T = ['18:42', '18:42', '21:05', '23:40'][n], L = [];
+      if (n >= 3) { L.push(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (4)')); L.push(nf('plEm', '#7d1f1f', '!', 'Emergency alert', '2 min ago', 'Do not bring your dead to hospital')); }
+      if (n >= 2) L.push(nf('pl6', '#c0392b', '6', 'Channel 6', n === 2 ? 'now' : '2 h ago', 'Breaking: stay indoors', 'Tap to watch' + PLAY));
+      L.push(nf('plFF', '#e8b23a', '🥫', 'Forever Fresh', n === 1 ? 'now' : n === 2 ? '2 h ago' : '5 h ago', 'FREE FOR A YEAR!', 'Tap to watch' + PLAY));
+      box.className = 'pl then';
+      box.innerHTML = `${st('Valley Mobile · LTE', [0, .87, .64, .41][n])}<div class="ptD">Friday, 14 October</div><div class="ptTm">${T}</div><div class="plNs">${L.join('')}</div><button class="ptSw${n === 3 ? ' glow' : ' off'}" id="plSw">Swipe up</button><button class="plSkip" id="plSkip">Skip</button>`;
+      if (n === 1) glow('plFF'); if (n === 2) glow('pl6');
+      $('plFF').onclick = () => plClip('v1', () => { if (box.dataset.step === '1') step(2); });
+      if ($('pl6')) $('pl6').onclick = () => plClip('v8', () => { if (box.dataset.step === '2') step(3); });
+      $('plSw').onclick = () => { if (n === 3) step(4); };
+    } else {   /* one year later */
+      box.className = 'pl later';
+      box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}${st('No service', .04, true)}<div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
+        <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', 'run. now.')}</div><button class="ptSw glow" id="plSw">Swipe up to run</button><button class="plSkip" id="plSkip">Skip</button>`;
+      glow('plLena'); $('plLena').onclick = finish; $('plSw').onclick = finish;
+    }
+    $('plSkip').onclick = finish;
+  };
+  let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; });
+  box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 60) { if (box.dataset.step === '3') step(4); else if (box.dataset.step === '4') finish(); } y0 = null; });
+  step(1);
 }
 function ptClose() { const b = $('ptBox'); if (b) b.remove(); }
 const ptTile = (bg, sign) => `<span class="ptT" style="background:${bg}">${sign}</span>`;

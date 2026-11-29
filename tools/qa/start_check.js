@@ -2,7 +2,7 @@
 // player with no town, the lock screen of the last town otherwise, the home screen of towns behind a long press").
 // At three phone sizes, phone look:
 //  - no town saved: the found phone (a phone on the road, Lena's text, 4%, "Tap to pick it up"); no old title buttons, no Save Slots;
-//    a tap on it opens the new-town form; the old title is hidden;
+//    a tap on it starts the prologue (3D.403), whose Skip opens the new-town form; the old title is hidden;
 //  - a town saved (made by playing one): back on the title, the lock screen of that town: its day and season, hour, People / Food / Water,
 //    a notification with its name and "Swipe up to go back", "Start a new town", the round Towns button; everything inside the screen, taps 44 px+;
 //  - a long press opens the home screen: the town as an app with its day, New town, Saves, Test towns and the three tests, Continue in the dock;
@@ -24,7 +24,7 @@ const sizes = (r) => r.evaluate(() => { const B = document.getElementById('ptBox
     ok(f && f.mode === 'found' && /Tap to pick it up/.test(f.txt) && /where are you\?\?/.test(f.txt) && /4% left/.test(f.txt) && f.title === 'none' && f.slots === 'none', `${n}: no town: the found phone: ${JSON.stringify(f)}`);
     let z = await sizes(p); ok(!z.small.length && !z.out.length, `${n}: found phone sizes: ${JSON.stringify(z)}`);
     await p.screenshot({ path: path.join(out, `start_found_${n}.png`) });
-    await p.click('#ptPick'); await p.waitForTimeout(800);
+    await p.click('#ptPick'); await p.waitForTimeout(500); ok(await p.evaluate(() => !!document.getElementById('plBox')), `${n}: picking it up starts the prologue (3D.403)`); await p.click('#plSkip'); await p.waitForTimeout(500);
     ok(await p.evaluate(() => !document.getElementById('ptBox') && !!document.getElementById('sName') && getComputedStyle(document.getElementById('slots')).display !== 'none'), `${n}: picking it up opens the new-town form`);
     // play a town, then come back to the title
     await p.fill('#sName', 'Pine Hollow'); await p.getByRole('button', { name: 'Start', exact: true }).click({ noWaitAfter: true, timeout: 90000 });
