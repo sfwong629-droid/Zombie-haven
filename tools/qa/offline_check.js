@@ -36,7 +36,7 @@ const srv = http.createServer((q, r) => {
   await p.goto(BASE);
   try { await p.waitForFunction(() => window.ZH3D && ZH3D.ready, null, { timeout: 240000 }); } catch (e) { bad.push('offline: the 3D world did not load'); }
   await p.waitForTimeout(2000);
-  const a = await p.evaluate(() => ({ title: getComputedStyle(document.getElementById('title')).display !== 'none', loading: getComputedStyle(document.getElementById('loading')).display !== 'none', lp: window.ZH3D && ZH3D.loadProgress(), sw: !!navigator.serviceWorker.controller }));
+  const a = await p.evaluate(() => ({ title: getComputedStyle(document.getElementById('title')).display !== 'none' || !!document.getElementById('ptBox'),   /* 3D.402: the phone look's starting screen */ loading: getComputedStyle(document.getElementById('loading')).display !== 'none', lp: window.ZH3D && ZH3D.loadProgress(), sw: !!navigator.serviceWorker.controller }));
   console.log('offline, reopened:', JSON.stringify(a));
   if (!a.sw) bad.push('offline: the page is not served by the saver');
   if (!a.title) bad.push('offline: no title screen');
