@@ -193,7 +193,7 @@ function zooStart() {
 function slotRaw(i) { const k = SLOT_KEYS[i]; return readKey(k) || readKey(BAK(k)) || (i === 0 && (readKey(PREV_KEY) || readKey(OLD_KEY))) || null; }
 function slotInfo(i) {   /* V2.42: a damaged slot shows its day backup if there is one */
   const k = SLOT_KEYS[i], main = readKey(k), bak = readKey(BAK(k)), raw = main || (i === 0 && (readKey(PREV_KEY) || readKey(OLD_KEY))) || bak; if (!raw) return null;
-  const info = (r) => { try { const d = JSON.parse(r); if (!validSave(d, !d.sv)) return null; const st = d.S || {}; return { name: st.townName || 'Zombie Haven', day: st.day || 1, rank: st.rank || 1, pop: (d.sv || st.sv || []).length, mat: Math.floor(st.mat || 0), time: d.time || 0, ver: d.version || '', diff: st.diff || 'normal', start: st.start || 'camp', won: !!st.won, finale: !!st.finale, test: !!st.testTown }; } catch (e) { return null; } };
+  const info = (r) => { try { const d = JSON.parse(r); if (!validSave(d, !d.sv)) return null; const st = d.S || {}; return { name: st.townName || 'Zombie Haven', day: st.day || 1, rank: st.rank || 1, pop: (d.sv || st.sv || []).length, mat: Math.floor(st.mat || 0), time: d.time || 0, ver: d.version || '', diff: st.diff || 'normal', start: st.start || 'camp', won: !!st.won, finale: !!st.finale, test: !!st.testTown, hour: st.hour == null ? 8 : st.hour, food: Math.floor(st.food || 0), water: Math.floor(st.water || 0) }; } catch (e) { return null; } };
   const x = info(raw); if (x) return main || raw !== bak ? x : { ...x, fromBak: true };
   const y = bak && raw !== bak && info(bak); return y ? { ...y, fromBak: true } : { broken: true };
 }
@@ -211,6 +211,68 @@ function showTitle() {
   if (document.documentElement.classList.contains('cozy')) { const t = document.querySelector('.tLogo .tsub'); if (t) t.textContent = 'a cozy end of the world'; $('tStart').textContent = 'New game'; }
   ttButton();   /* 3D.379 W274 */
   $('tStart').onclick = showSlots; { const zb = $('tZoo'); if (zb) zb.onclick = () => { const q = new URLSearchParams(location.search); q.set('zoo', '1'); location.search = q.toString(); }; } { const sb = $('tSvt'); if (sb) sb.onclick = () => { const q = new URLSearchParams(location.search); q.set('svt', '1'); location.search = q.toString(); }; } { const gb = $('tGear'); if (gb) gb.onclick = () => { const q = new URLSearchParams(location.search); q.set('gear', '1'); location.search = q.toString(); }; }   /* 3D.151 */   /* 3D.32 */ { const R = Object.entries(records()).sort((a, b) => b[1].score - a[1].score)[0]; $('tVer').textContent = 'ver ' + VERSION + ((' · ' + BUILD_TAG)) + (R ? ` · 🏆 ${R[1].score} (${(STARTS[R[0].split('/')[0]] || STARTS.camp).name}, ${(DIFFS[R[0].split('/')[1]] || DIFFS.normal).name})` : ''); }
+  if (phoneOn()) phTitle();   /* 3D.402 W280: the starting screen as a phone */
+}
+/* 3D.402 (W280 step 1, the starting screen; owner, 28 Nov: "C the first time, then B, with D behind a long press"; then "Start with the starting screen"):
+   in the phone look the title is a phone. No town yet: a phone lying on the road among the tins, Lena's "where are you??" on it, "Tap to pick it up"
+   (it starts a new town). A town saved: the lock screen of the town last played (its day, hour, people, food and water), "Swipe up to go back"
+   continues it, "Start a new town" is a second notification. A long press (or the round Towns button) opens the home screen: every town is an app,
+   New town, Saves, Test towns and the three test pages, Continue in the dock. The old title stays for the Glass look. */
+const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-width="1.6"><path d="M318 0l-22 96 34 58-58 92 22 70M296 96l-70 44-40-12M330 154l60 22M272 246l-96 30-44 78M272 246l40 120 78 30M176 276l-88-40-88 12"/></svg>';
+const PT_TIN = '<svg viewBox="0 0 40 52" width="100%" height="100%"><rect x="4" y="6" width="32" height="40" rx="3" fill="#b8bcc2"/><rect x="4" y="16" width="32" height="20" fill="#c9412f"/><text x="20" y="30" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FF</text><ellipse cx="20" cy="6" rx="16" ry="4" fill="#d9dce0" stroke="#8f949a"/><path d="M4 46a16 4 0 0 0 32 0" fill="none" stroke="#8f949a"/></svg>';
+const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
+const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
+function ptNew() {   /* a new town in the first empty slot (Hello replaces the form in a later build); all full: the Saves list */
+  const e = [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
+  if (e == null) { showSlots(); return; } const box = $('slots'); box.style.display = 'flex'; box.querySelector('.sHead').textContent = 'New town'; newSlot(e);
+}
+function ptClose() { const b = $('ptBox'); if (b) b.remove(); }
+const ptTile = (bg, sign) => `<span class="ptT" style="background:${bg}">${sign}</span>`;
+function phTitle(mode) {
+  ptClose(); $('title').style.display = 'none'; $('slots').style.display = 'none';
+  const L = ptLatest(), box = document.createElement('div'); box.id = 'ptBox'; box.className = 'pt'; document.body.appendChild(box);
+  mode = mode || (L ? 'lock' : 'found'); box.dataset.mode = mode;
+  const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
+  if (mode === 'found') {
+    box.innerHTML = `<div class="ptDim ptRoad"></div><span class="ptTin" style="left:11%;top:66%;--r:-64deg;width:40px">${PT_TIN}</span><span class="ptTin" style="right:10%;top:25%;--r:40deg;width:32px">${PT_TIN}</span><span class="ptTin" style="right:18%;top:76%;--r:100deg;width:28px">${PT_TIN}</span>`
+      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">23:17</span><span class="ptFn"><b>LENA</b>where are you??</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
+      + `<div class="ptTap">Tap to pick it up</div><div class="ptBrand">ZOMBIE HAVEN</div>`;
+    $('ptPick').onclick = ptNew;
+  } else if (mode === 'lock') {
+    const [i, x] = L, se = seasonOf(x.day), hh = String(x.hour).padStart(2, '0');
+    const nf = (id, tile, app, when, b, sub) => `<button class="ptN" id="${id}">${tile}<span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${esc(b)}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
+    box.innerHTML = `<div class="ptDim"></div><div class="ptSt"><span>No service</span><span>${bars}FM</span></div><div class="ptD">Day ${x.day} · ${se ? se.name : ''}</div><div class="ptTm">${hh}:00</div>`
+      + `<div class="ptWs"><span class="ptW">${x.pop}<small>People</small></span><span class="ptW">${x.food}<small>Food</small></span><span class="ptW">${x.water}<small>Water</small></span></div>`
+      + `<div class="ptNs">${nf('ptGo', srT('town', 40), esc(x.name), ago(x.time) || 'now', `Day ${x.day} · ${x.pop} people`, 'Swipe up to go back')}${nf('ptNew', ptTile('rgba(255,255,255,.16)', '+'), 'Another phone', '', 'Start a new town')}</div>`
+      + `<button class="ptRound" id="ptHome" aria-label="All towns"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></button>`
+      + `<button class="ptSw" id="ptSw">Swipe up</button><div class="ptBrand l">ZOMBIE HAVEN</div>`;
+    const go = () => { box.classList.add('out'); playSlot(i); };
+    $('ptGo').onclick = go; $('ptSw').onclick = go; $('ptNew').onclick = ptNew; $('ptHome').onclick = () => phTitle('home');
+    let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 60) go(); y0 = null; });
+  } else {
+    const app = (id, tile, n, sub) => `<button class="ptA" id="${id}">${tile}<span>${esc(n)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+    const towns = ptTowns().map(([i, x]) => app('ptS' + i, srT('town', 62), x.name, (x.test ? 'Test · ' : '') + 'Day ' + x.day)).join('');
+    const sg = (d) => `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    box.innerHTML = `<div class="ptDim h"></div><div class="ptSt"><span>${L ? String(L[1].hour).padStart(2, '0') + ':00' : ''}</span><span>${bars}FM</span></div><div class="ptHd"><span>ZOMBIE HAVEN</span><button id="ptDone">Done</button></div>`
+      + `<div class="ptGrid">${towns}${app('ptNw', ptTile('rgba(255,255,255,.16)', '<b class="ptPlus">+</b>'), 'New town')}${app('ptSv', ptTile('linear-gradient(180deg,#8f979f,#5e666e)', sg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>')), 'Saves')}`
+      + `${app('ptTT', ptTile('linear-gradient(180deg,#8a6fd0,#5a3fa3)', sg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/>')), 'Test towns')}`
+      + `${app('ptZoo', ptTile('linear-gradient(180deg,#7aa35a,#4f7a36)', sg('<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/><path d="M9 7l1 1M15 7l-1 1"/>')), 'Zombie test')}`
+      + `${app('ptSvt', ptTile('linear-gradient(180deg,#c75f80,#93405c)', sg('<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>')), 'Survivor test')}`
+      + `${app('ptGear', ptTile('linear-gradient(180deg,#cb7a42,#9a5528)', sg('<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>')), 'Gear test')}</div>`
+      + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}</div>` : '')
+      + `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;
+    ptTowns().forEach(([i]) => { $('ptS' + i).onclick = () => playSlot(i); });
+    $('ptNw').onclick = ptNew; $('ptSv').onclick = () => { ptClose(); showSlots(); }; $('ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); };
+    $('ptZoo').onclick = () => $('tZoo').click(); $('ptSvt').onclick = () => $('tSvt').click(); $('ptGear').onclick = () => $('tGear').click();
+    if (L) $('ptCont').onclick = () => playSlot(L[0]); $('ptDone').onclick = () => phTitle();
+  }
+  if (mode !== 'home') {   /* a long press anywhere opens the home screen */
+    let t = null, t0 = 0; const stop = () => { clearTimeout(t); t = null; }, fire = () => { stop(); box.dataset.held = 1; phTitle('home'); };
+    box.addEventListener('pointerdown', () => { stop(); t0 = performance.now(); t = setTimeout(fire, 600); });
+    box.addEventListener('pointerup', () => { if (t && performance.now() - t0 >= 600) fire(); else stop(); });   /* a slow timer still counts the hold */ box.addEventListener('pointercancel', stop); box.addEventListener('pointermove', (e) => { if (Math.abs(e.movementY) > 3) stop(); });
+    box.addEventListener('click', (e) => { if (box.dataset.held) { e.stopPropagation(); e.preventDefault(); } }, true);
+    box.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
 }
 let slotDel = null;
 function showSlots() {

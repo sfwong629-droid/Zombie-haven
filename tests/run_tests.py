@@ -296,7 +296,7 @@ async def t_title(br, port, t):   # V2.40: title screen and save slots
     ctx = await br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(f'http://127.0.0.1:{port}/index.html?test=prep&nocut=1'); await pg.wait_for_function('window.ZH && ZH.S && ZH.S.sv.length>0')
-    await pg.evaluate("()=>{localStorage.clear();ZH.S.townName='Old Town';ZH.S.day=9;ZH.saveGame()}")
+    await pg.evaluate("()=>{localStorage.clear();localStorage.setItem('zombieHavenOpts',JSON.stringify({look:'glass'}));ZH.S.townName='Old Town';ZH.S.day=9;ZH.saveGame()}")   # 3D.402: the old title is the Glass look's; the phone look's is checked at the end
     base = f'http://127.0.0.1:{port}/index.html'
     await pg.goto(base); await pg.wait_for_selector('#title', state='visible')
     r = await pg.evaluate("()=>({hud:getComputedStyle(document.getElementById('plaque')).display,cont:document.getElementById('tCont').textContent})")
@@ -317,6 +317,12 @@ async def t_title(br, port, t):   # V2.40: title screen and save slots
     t.ok(still and gone, 'deleting a slot takes two taps')
     await pg.click('.slot[data-i="0"]'); await pg.wait_for_function('window.ZH && ZH.S && ZH.S.townName'); r = await pg.evaluate("()=>({slot:ZH.SLOT,name:ZH.S.townName,day:ZH.S.day})")
     t.ok(r['slot'] == 1 and r['name'] == 'Old Town', f"tapping a saved slot loads it {r}")
+    await pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('zombieHavenOpts')||'{}');o.look='';localStorage.setItem('zombieHavenOpts',JSON.stringify(o))}")   # 3D.402 (W280): the phone look's starting screen
+    await pg.goto(base); await pg.wait_for_selector('#ptBox', state='visible')
+    r = await pg.evaluate("()=>({mode:document.getElementById('ptBox').dataset.mode,txt:document.getElementById('ptBox').innerText,title:getComputedStyle(document.getElementById('title')).display})")
+    t.ok(r['mode'] == 'lock' and 'OLD TOWN' in r['txt'].upper() and 'Day 9' in r['txt'] and r['title'] == 'none', f"the phone look opens on the last town's lock screen {r['mode']}")
+    await pg.click('#ptHome'); r = await pg.evaluate("()=>[...document.querySelectorAll('#ptBox .ptA')].map(e=>e.innerText.replace(/\\s+/g,' '))")
+    t.ok(any('Old Town' in a for a in r) and any('Saves' in a for a in r), f"its home screen lists the town and Saves {r}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_menu(br, port, t):   # V2.41: Demolish inside Build, home button
@@ -327,7 +333,7 @@ async def t_menu(br, port, t):   # V2.41: Demolish inside Build, home button
     await pg.evaluate("()=>ZH.showBuild()"); await pg.click('#bDemo')
     t.ok(await pg.evaluate("()=>ZH.sel&&ZH.sel.kind==='demolish'"), 'Demolish inside the Build menu starts the demolish tool')
     await pg.evaluate("()=>{ZH.endBuildMode(true);ZH.S.townName='Home Test';ZH.saveGame()}")
-    await pg.evaluate("()=>{document.getElementById('mGuide').click();document.getElementById('moSet').click();document.getElementById('stMenu').click()}"); await pg.wait_for_selector('#title', state='visible')   # More → Settings → Main menu
+    await pg.evaluate("()=>{document.getElementById('mGuide').click();document.getElementById('moSet').click();document.getElementById('stMenu').click()}"); await pg.wait_for_function("()=>{const t=document.getElementById('title');return !!document.getElementById('ptBox')||(t&&getComputedStyle(t).display!=='none')}")   # More → Settings → Main menu (3D.402: the phone look's starting screen)
     r = await pg.evaluate("()=>({home:getComputedStyle(document.getElementById('btnHome')).display,cont:document.getElementById('tCont').textContent})")
     t.ok('Home Test' in r['cont'], f"going back to the main screen keeps the save ({r['cont']})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
@@ -383,7 +389,7 @@ async def t_saves(br, port, t):   # V2.42: slot isolation, day backup, damaged s
     ctx = await br.new_context(viewport={'width': 320, 'height': 568}, device_scale_factor=2, is_mobile=True, has_touch=True)
     await ctx.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1'," + json.dumps(good) + ")}")
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.goto(base); await pg.wait_for_selector('#title', state='visible'); await pg.click('#tStart'); await pg.click('#sBak')
+    await pg.goto(base); await pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('zombieHavenOpts')||'{}');o.look='glass';localStorage.setItem('zombieHavenOpts',JSON.stringify(o))}"); await pg.goto(base); await pg.wait_for_selector('#title', state='visible'); await pg.click('#tStart'); await pg.click('#sBak')   # 3D.402: the old title is the Glass look's
     t.ok(await pg.locator('[data-ex]').count() == 3 and await pg.locator('[data-imp]').count() == 3, 'Backups lists export for the saved slot and import for every slot')
     await pg.click('[data-imp="1"]'); await pg.fill('#impText', good.replace('Bak Town', 'Pasted Town')); await pg.click('#impGo')
     r = await pg.evaluate("()=>({s2:JSON.parse(localStorage.getItem('zombieHavenR1_s2')||'{}').S?.townName,msg:(document.getElementById('bakMsg')||{}).textContent})")
@@ -523,7 +529,7 @@ async def t_replay(br, port, t):   # V2.46: starts, difficulty, legacy goals, th
     t.ok(r['won'] and r['score'] > 0 and 'camp/normal' in r['rec'], f"surviving the third night wins, scores and records the best {r}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
     ctx = await br.new_context(viewport={'width': 320, 'height': 568}, device_scale_factor=2, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.goto(base); await pg.wait_for_selector('#title', state='visible'); await pg.click('#tStart'); await pg.click('.slot[data-i="2"]')
+    await pg.goto(base); await pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('zombieHavenOpts')||'{}');o.look='glass';localStorage.setItem('zombieHavenOpts',JSON.stringify(o))}"); await pg.goto(base); await pg.wait_for_selector('#title', state='visible'); await pg.click('#tStart'); await pg.click('.slot[data-i="2"]')   # 3D.402: the old title is the Glass look's
     await pg.click('[data-df="easy"]'); sw = await pg.evaluate("()=>document.documentElement.scrollWidth"); await pg.fill('#sName', 'Hayfield'); await pg.click('#sGo')
     await pg.wait_for_function('window.ZH && ZH.S && ZH.S.sv.length>0'); await pg.wait_for_timeout(300)
     r = await pg.evaluate("()=>{ZH.saveGame();return [ZH.S.start,ZH.S.diff,ZH.S.townName,ZH.SLOT]}")
