@@ -676,6 +676,8 @@ html.phone .plVf { position: relative; width: min(100vw, calc(100vh * 9 / 16)); 
 html.phone #plV { width: 100%; height: 100%; object-fit: cover; }
 html.phone .plVs { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 28px; text-align: center; background: radial-gradient(80% 60% at 50% 45%, #2a2622, #000); }
 html.phone #plVid.subs .plVs { display: flex; } html.phone #plVid.subs #plV { display: none; }
+html.phone #plVid.wait .plVf::after { content: ""; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); border-top-color: #fff; animation: plSpin .8s linear infinite; pointer-events: none; }
+@keyframes plSpin { to { transform: rotate(360deg); } }
 html.phone .plVb { width: 72px; height: 72px; border-radius: 18px; display: grid; place-items: center; font-size: 36px; font-weight: 800; }
 html.phone .plVs b { font-size: 15px; letter-spacing: 1px; text-transform: uppercase; opacity: .7; }
 html.phone .plVs p { margin: 18px 0 0; min-height: 3.2em; font-size: 20px; font-weight: 700; line-height: 1.35; background: rgba(255, 255, 255, .95); color: #222; border-radius: 16px; padding: 10px 16px; }

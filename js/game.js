@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.408', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.409', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -10367,17 +10367,23 @@ const PL_CLIPS = {
   v1: { src: 'assets/video/V1_forever_fresh_advert_phone.mp4', badge: ['#e8b23a', '🥫', 'Forever Fresh'], subs: ['Forever Fresh!', 'One tin a day. FREE FOR A YEAR!', "It'll outlast you."] },
   v8: { src: 'assets/video/V8_channel6_day_one_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', 'Reports tonight from Sunnyside of people getting up at their own funerals.', "Doctors are calling it 'unusual'.", "The families are calling it 'awkward'.", 'The north-east highway is busy tonight.', "If you're leaving, leave now."] } };
 const PL_FOUR = `<svg class="plFour" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" fill="#1b1410">${[[70, 1], [150, 1.12], [235, 1.04], [312, 0.94]].map(([x, k]) => `<g transform="translate(${x} 300) scale(${k})"><circle cx="0" cy="-170" r="26"/><path d="M-46 0 Q-44 -120 0 -132 Q44 -120 46 0z"/></g>`).join('')}</svg>`;
+function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
+  try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
+}
 function plClip(k, done) {   /* the phone's video player: the clip if it is there, else its subtitles one by one */
   const C = PL_CLIPS[k], box = document.createElement('div'); box.id = 'plVid'; document.body.appendChild(box); let end = false, tm = [];
   const close = () => { if (end) return; end = true; tm.forEach(clearTimeout); box.remove(); done(); };
   box.innerHTML = `<button class="plX" id="plVX" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="plVf"><video id="plV" playsinline autoplay preload="auto"></video><div class="plVs"><span class="plVb" style="background:${C.badge[0]}">${C.badge[1]}</span><b>${C.badge[2]}</b><p id="plVt"></p></div></div>`;
-  $('plVX').onclick = close; const v = $('plV');
+  $('plVX').onclick = close; const v = $('plV'); let got = false;
   const subs = () => { box.classList.add('subs'); let t = 300; C.subs.forEach((w) => { tm.push(setTimeout(() => { const e = $('plVt'); if (e) e.textContent = w; }, t)); t += Math.max(1500, w.length * 55); }); tm.push(setTimeout(close, t + 600)); };
-  v.onended = close; v.onerror = subs; v.src = C.src; v.play && v.play().catch(() => { if (v.readyState < 2) subs(); });
-  tm.push(setTimeout(() => { if (v.readyState < 2 && !box.classList.contains('subs')) { v.removeAttribute('src'); subs(); } }, 1500));
+  v.onended = close; v.onerror = () => { if (!got) { box.classList.remove('wait'); subs(); } }; v.src = C.src; v.play && v.play().catch((e) => { if (e && e.name === 'NotAllowedError') { v.muted = true; v.play().catch(() => {}); } });
+  /* 3D.409: the clip has 8 s to start (a phone loads it over the network); once it has started it is never swapped for the subtitles; a spinner while it loads */
+  v.addEventListener('loadeddata', () => { got = true; box.classList.remove('wait'); }); v.addEventListener('playing', () => { got = true; box.classList.remove('wait'); }); box.classList.add('wait');
+  tm.push(setTimeout(() => { if (!got && v.readyState < 2 && !box.classList.contains('subs')) { v.removeAttribute('src'); box.classList.remove('wait'); subs(); } }, 8000));
 }
 function prologue(done) {
   if (!phoneOn()) { done(); return; }
+  plWarm();
   const old = $('plBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'plBox'; document.body.appendChild(box);
   let fin = false; const finish = () => { if (fin) return; fin = true; const v = $('plVid'); if (v) v.remove(); box.remove(); done(); };
   const nf = (id, bg, ic, app, when, b, sub) => `<button class="ptN plN" id="${id}"><span class="ptT" style="background:${bg}">${ic}</span><span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${b}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
