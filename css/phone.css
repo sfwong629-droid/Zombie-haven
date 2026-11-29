@@ -745,3 +745,6 @@ html.phone .mdCk i { width: 24px; height: 24px; flex: none; border-radius: 50%; 
 html.phone .mdApp { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, .08); } html.phone .mdApp b { display: block; font-size: 16px; } html.phone .mdApp small { font-size: 13px; opacity: .65; }
 html.phone .hvPhoto { width: 240px; max-width: 76%; border-radius: 18px; overflow: hidden; line-height: 0; } html.phone .hvPhoto svg { width: 100%; height: auto; }
 html.phone body:has(#eventModal:not(:empty):not(.live)) #srPill, html.phone body:has(#eventModal:not(:empty):not(.live)) #hvHead, html.phone body:has(#eventModal:not(:empty):not(.live)) #hvRing { display: none !important; }   /* 3D.407: a card on top hides the Search pill, the chat head and the ring */
+
+/* 3D.408: the lock screen's wallpaper is the town as it was left */
+html.phone .ptDim.wp { background-size: cover !important; background-position: center !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.407', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.408', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -5857,7 +5857,8 @@ function showSettings(back) {
   $('stMenu').onclick = () => { closeP(); if (!titleOn) backToTitle(); }; $('stResume').onclick = closeP;
   showPanel(phoneOn() ? 'Settings' : 'SETTINGS', back);
 }
-function saveGame() {
+let shotAt = 0;
+function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
   if (titleOn || saveBlocked) return false;
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
@@ -5867,6 +5868,7 @@ function saveGame() {
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   if (saveErr) { saveErr = ''; renderAlerts(); }
   S.lastSave = tick; savedAtMs = Date.now(); S.savedAt = savedAtMs; if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
+  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || Date.now() - shotAt > 60000)) { const u = ZH3D.townShot(240); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper, at most once a minute */
   return true;
 }
 function saveFail(why) { const first = !saveErr; saveErr = why; if (first) note('critical', `Saving failed: ${why}`, { key: 'savefail', icon: '💾', live: () => !!saveErr, dyn: () => `Saving failed: ${saveErr}. Export a backup now.`, acts: [{ label: 'Backup', fn: () => showBackup() }] }); }
@@ -10287,13 +10289,13 @@ function slotInfo(i) {   /* V2.42: a damaged slot shows its day backup if there 
   const x = info(raw); if (x) return main || raw !== bak ? x : { ...x, fromBak: true };
   const y = bak && raw !== bak && info(bak); return y ? { ...y, fromBak: true } : { broken: true };
 }
-function clearSlot(i) { try { const k = SLOT_KEYS[i]; [k, BAK(k), BAD(k)].forEach((q) => localStorage.removeItem(q)); if (i === 0) { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } } catch (e) { /* ignore */ } }
+function clearSlot(i) { try { const k = SLOT_KEYS[i]; [k, BAK(k), BAD(k), k + '_shot'].forEach((q) => localStorage.removeItem(q)); if (i === 0) { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } } catch (e) { /* ignore */ } }
 const ago = (t) => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 function playSlot(i, newName, opts) {
   try { localStorage.setItem('zhSlot', String(i + 1)); if (newName != null) { clearSlot(i); localStorage.setItem('zhNewName', newName || 'Zombie Haven'); localStorage.setItem('zhNewOpts', JSON.stringify(opts || {})); } } catch (e) { /* storage blocked: play without saving */ }
   location.href = location.pathname + '?play=1' + location.hash;   // V3D.19: keep #v2 (test character) when the game starts
 }
-function backToTitle() { saveGame(); location.href = location.pathname + location.hash; }
+function backToTitle() { saveGame(true); location.href = location.pathname + location.hash; }
 function showTitle() {
   $('title').style.display = 'flex'; $('slots').style.display = 'none';
   const latest = [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken).sort((a, b) => b[1].time - a[1].time)[0];
@@ -10422,7 +10424,8 @@ function phTitle(mode) {
   } else if (mode === 'lock') {
     const [i, x] = L, se = seasonOf(x.day), hh = String(x.hour).padStart(2, '0');
     const nf = (id, tile, app, when, b, sub) => `<button class="ptN" id="${id}">${tile}<span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${esc(b)}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
-    box.innerHTML = `<div class="ptDim"></div><div class="ptSt"><span>No service</span><span>${bars}FM</span></div><div class="ptD">Day ${x.day} · ${se ? se.name : ''}</div><div class="ptTm">${hh}:00</div>`
+    let shot = null; try { shot = localStorage.getItem(SLOT_KEYS[i] + '_shot'); } catch (e) { /* none */ }   /* 3D.408 (owner: "C is ok"): the town as it was left */
+    box.innerHTML = `<div class="ptDim${shot ? ' wp' : ''}"${shot ? ` style="background-image:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 52%,rgba(0,0,0,.62) 100%),url(${shot})"` : ''}></div><div class="ptSt"><span>No service</span><span>${bars}FM</span></div><div class="ptD">Day ${x.day} · ${se ? se.name : ''}</div><div class="ptTm">${hh}:00</div>`
       + `<div class="ptWs"><span class="ptW">${x.pop}<small>People</small></span><span class="ptW">${x.food}<small>Food</small></span><span class="ptW">${x.water}<small>Water</small></span></div>`
       + `<div class="ptNs">${nf('ptGo', srT('town', 40), esc(x.name), ago(x.time) || 'now', `Day ${x.day} · ${x.pop} people`, 'Swipe up to go back')}${nf('ptNew', ptTile('rgba(255,255,255,.16)', '+'), 'Another phone', '', 'Start a new town')}</div>`
       + `<button class="ptRound" id="ptHome" aria-label="All towns"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></button>`

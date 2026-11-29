@@ -349,7 +349,7 @@ async def t_saves(br, port, t):   # V2.42: slot isolation, day backup, damaged s
     await pg.goto(base + '?test=iso&nocut=1'); await pg.wait_for_function('window.ZH && ZH.S && ZH.S.sv.length>0')
     r = await pg.evaluate("()=>{const ok=ZH.saveGame();return {ok,slot:ZH.SLOT,keys:Object.keys(localStorage).filter(k=>k.startsWith('zombieHaven')).sort(),s1:localStorage.getItem('zombieHavenR1'),s3:localStorage.getItem('zombieHavenR1_s3')}}")
     t.ok(r['ok'] and r['slot'] == 2 and r['s1'] == 'SLOT1' and r['s3'] == 'SLOT3', f'playing slot 2 never touches slots 1 and 3 {r}')
-    t.ok(set(r['keys']) - {'zombieHavenOpts'} == {'zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s2_bak', 'zombieHavenR1_s3'}, f"slot 2 keeps its own day backup {r['keys']}")
+    t.ok(set(r['keys']) - {'zombieHavenOpts', 'zombieHavenR1_s2_shot'} == {'zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s2_bak', 'zombieHavenR1_s3'}, f"slot 2 keeps its own day backup {r['keys']}")
     # 5. a second tab on the same slot stops this one from saving
     pg2 = await ctx.new_page(); await pg2.goto(base + '?test=iso2&nocut=1'); await pg2.wait_for_function('window.ZH && ZH.S && ZH.S.sv.length>0')
     await pg2.evaluate("()=>ZH.saveGame()"); await pg.wait_for_timeout(200)
