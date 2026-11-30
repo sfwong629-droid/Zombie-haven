@@ -190,3 +190,9 @@ All three are 720×1280, 30 fps, H.264, 15 s, no sound. Sent to the owner in the
 
 ## 13. The raw Luma clips on a branch, `video-raw` (30 Nov)
 - Asked by the owner, 30 Nov, for the Story chat's re-finishes (`21-STORY-ON-THE-PHONE.md`, section 5): every raw Luma clip, unchanged, is on branch **`video-raw`** in `video/raw/` (commit ac81517; made from `art-direction-b`, never to be merged into it or main). 52 files: the owner's zip (51) and V2a take 2 (HTQlkzoi, made 21 Nov after the zip, fetched from Luma, unchanged). `video/raw/LIST.md` gives each file's clip, Luma ID, take and whether it is the kept take (40 kept, one per clip). No kept clip is missing.
+
+## 14. Re-finishing for the phone (30 Nov; W283)
+- The plan (`21-STORY-ON-THE-PHONE.md` sections 2 and 5, approved 30 Nov; `22-STORY-TEXTS.md` approved the same day): each clip's finish follows where it came from: **clean** for files on drives (V2, V9, V10, V11, V13, V14, V18) and for notification videos before the fall (V1, V8, done: 3D.410, `video/finish/v1v8_phone.py`); **filmed off a TV** for V12 and V17; **an old phone video** for V3, V16 and V19 (the words go in the thread as texts, not on the video); **a live call** for V4 and V20 (vertical, hand-held); **phone videos** sent in threads for V5a, V5c, V5d; **Memories** for V6 and V7b (V7a: the squad's hand-held video). V5b and V27 to V30 are dropped. Raw clips: branch `video-raw` (section 13).
+- One at a time, each shown first (W284); approved files replace the old ones in `assets/video/`. Order: V2, V3, V4, V5, V6, V7, then V9 to V20.
+- **V2, the army's training film (C13 drive): sent, waiting on W284.** `video/finish/v2_phone.py`: the approved footage and contract (V2a take 2, V2b with `v2_paper.py`'s words), `tv=False, static_tail=0, fade=(0.25,0.4)` like V1 and V8; the three narrator captions kept (a company film's own captions). 10.0 s, 1.1 MB.
+- Still to make (V26, V21 to V25): Luma or by hand, waiting on W285.
