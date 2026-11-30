@@ -187,3 +187,6 @@ All three are 720×1280, 30 fps, H.264, 15 s, no sound. Sent to the owner in the
 ## 12. V6, the cure ending (29 Nov)
 - **V6: finished, waiting on W281.** `V6_the_cure_lie_down_phone.mp4`, 15.0 s, 2.4 MB. Script: `video/finish/v6.py`. V6a (rain over the valley), V6b (the dead kneel and lie down, face down in the grass), V6c take 2 (the fly lands on the lamp glass, camera pushes in), straight cuts. Clean picture, fade in 0.6 s, fade out 1.0 s. No subtitles: K4 gives V6 no lines; Moth's radio lines follow it. In K4 the hand-made V29 (the weir, `video/CLIPS-BATCH-5.md`) plays just before it.
 - Checked at full size: the four zombies stay whole while kneeling and lying down; the fly is clear.
+
+## 13. The raw Luma clips on a branch, `video-raw` (30 Nov)
+- Asked by the owner, 30 Nov, for the Story chat's re-finishes (`21-STORY-ON-THE-PHONE.md`, section 5): every raw Luma clip, unchanged, is on branch **`video-raw`** in `video/raw/` (commit ac81517; made from `art-direction-b`, never to be merged into it or main). 52 files: the owner's zip (51) and V2a take 2 (HTQlkzoi, made 21 Nov after the zip, fetched from Luma, unchanged). `video/raw/LIST.md` gives each file's clip, Luma ID, take and whether it is the kept take (40 kept, one per clip). No kept clip is missing.
