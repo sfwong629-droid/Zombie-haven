@@ -225,3 +225,5 @@ Owner, 30 Nov, 09:25, on V2 for the phone: "It doesn't make sense that these tra
 **The look (a question for the owner):** today every clip is the 1950s cartoon (look D). In the new world only Sunnyside's own films (Fresh Pictures: V1, V2, V9, V10, V11, V13, V14, V18, and V15 the station promo) are retro on purpose. What people film on their phones (V3, V4, V5, V6, V7, V16, V19, V20) shows the world as it is today, yet it is drawn in the same 1950s style (hats, cardigans, old radios). Either (a) keep the cartoon for everything (the plan approved 30 Nov: "Look D stays the game's drawing style for all footage"), or (b) the cartoon only for Sunnyside's films, and phone footage redrawn in the game's own look (the town's 3D, the survivors as they are in the game): about ten clips made again.
 
 New footage (V2's new shot, V3's window, and (b) if chosen) needs Luma renewed or Claude by hand (W285).
+
+- **Owner, 30 Nov, 10:15: "I think we should redo the clips."** Every clip as a list (what you see, the words, how it reaches you, keep or make): `video/CLIPS-PHONE.md` (Project). Waiting on W284.
