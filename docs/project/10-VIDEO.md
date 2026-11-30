@@ -196,3 +196,32 @@ All three are 720×1280, 30 fps, H.264, 15 s, no sound. Sent to the owner in the
 - One at a time, each shown first (W284); approved files replace the old ones in `assets/video/`. Order: V2, V3, V4, V5, V6, V7, then V9 to V20.
 - **V2, the army's training film (C13 drive): sent, waiting on W284.** `video/finish/v2_phone.py`: the approved footage and contract (V2a take 2, V2b with `v2_paper.py`'s words), `tv=False, static_tail=0, fade=(0.25,0.4)` like V1 and V8; the three narrator captions kept (a company film's own captions). 10.0 s, 1.1 MB.
 - Still to make (V26, V21 to V25): Luma or by hand, waiting on W285.
+
+## 15. Every clip against the new direction (30 Nov, Claude's review for W284)
+Owner, 30 Nov, 09:25, on V2 for the phone: "It doesn't make sense that these training video will show a contract and the title is not right. These video doesn't look like it match our new direction anymore. If we need to do it from scratch to make it make sense we should". Re-finishing is paused until the owner picks from this review. The test for each clip: would that person really have this footage, and would it look like this?
+
+| Clip | Where it comes from now | Does the footage make sense? | Proposal |
+|---|---|---|---|
+| V1, V8 | notifications a year ago | yes | done (3D.410) |
+| **V2** | a drive on a dead soldier (C13) | **no**: a film nobody would make (soldiers eat, then a hand signs the contract); "training" is the wrong word | **rebuild** as "Ration Pack Forever", a Fresh Pictures film made for Quarantine Command's troops: the mess tent (V2a, kept), one new shot (a soldier on watch opens a pack, thumbs up), an end card ("One meal, any war. A ten-year field trial for Quarantine Command"). The contract leaves the film: it is the paper in the same pocket, Recall Notice 6, scanned, Proof 1 of 3. Drive label: "RATION PACK FOREVER · TROOP FILM" (the Story chat's words) |
+| **V3** | Amy's old phone (C14) | **partly**: the lab yes (she filmed her work); the memo is two hands writing, filmed from above by nobody; the town going dark is a view from the sky | the lab kept; **the memo as a photo** she took (a still of the sheet with "Probably fine."); **the street from her window** (a new shot, or the lights going out in V3c cropped to look out of a window) |
+| V4 | Marcus's live call (C21) | yes | keep, hand-held call finish |
+| V5a, V5c, V5d | June's, Hale's, Rook's own phones (C26) | yes (each filmed their own table or fire) | keep, phone-video finish |
+| V6 | a Memory (K4) | mostly (the valley in rain is a view from the sky) | keep, Memories finish; or open on the lying-down shot |
+| V7a, V7b | the squad's video, a Memory (S3) | yes | keep |
+| V9 | Okafor's drive (C10) | yes (an army public film) | keep, clean |
+| V10 | a drive in Bob's apron (C6) | yes (a staff film) | keep, clean |
+| V11 | a drive behind the gas station's TV | yes (the shop's advert loop) | keep, clean |
+| V12 | a soldier's phone, filmed off a TV (P1) | yes | keep, filmed-off-a-TV finish |
+| V13 | Voss's drive (C18) | yes (a sales film) | keep, clean |
+| V14 | the advert team's drive (P4) | yes (raw takes) | keep, clean, the lamp flash cut |
+| V15 | Moth FM's picture (C19) | yes (an old promo) | keep, clean |
+| V16 | Rook's phone (C16) | yes | keep, old-phone finish |
+| V17 | on Moth's TV, through a live call (C25) | yes | keep, TV in the call |
+| V18 | the Records Office drive (C24) | yes (staff training) | keep, clean |
+| V19 | June's old phone (C17) | yes | keep, old-phone finish |
+| V20 | Lena's live call (C26) | yes | keep, hand-held call finish |
+
+**The look (a question for the owner):** today every clip is the 1950s cartoon (look D). In the new world only Sunnyside's own films (Fresh Pictures: V1, V2, V9, V10, V11, V13, V14, V18, and V15 the station promo) are retro on purpose. What people film on their phones (V3, V4, V5, V6, V7, V16, V19, V20) shows the world as it is today, yet it is drawn in the same 1950s style (hats, cardigans, old radios). Either (a) keep the cartoon for everything (the plan approved 30 Nov: "Look D stays the game's drawing style for all footage"), or (b) the cartoon only for Sunnyside's films, and phone footage redrawn in the game's own look (the town's 3D, the survivors as they are in the game): about ten clips made again.
+
+New footage (V2's new shot, V3's window, and (b) if chosen) needs Luma renewed or Claude by hand (W285).
