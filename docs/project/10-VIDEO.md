@@ -227,3 +227,4 @@ Owner, 30 Nov, 09:25, on V2 for the phone: "It doesn't make sense that these tra
 New footage (V2's new shot, V3's window, and (b) if chosen) needs Luma renewed or Claude by hand (W285).
 
 - **Owner, 30 Nov, 10:15: "I think we should redo the clips."** Every clip as a list (what you see, the words, how it reaches you, keep or make): `video/CLIPS-PHONE.md` (Project). Waiting on W284.
+- Owner, 30 Nov, 11:52, reviewed the list: hints must be subtle; every clip darker and scarier, more gore, the dead like the game's zombie models, no cartoon zombies; V18 deleted. Revised list marked "REVIEW 11:52" in `video/CLIPS-PHONE.md` (W284).
