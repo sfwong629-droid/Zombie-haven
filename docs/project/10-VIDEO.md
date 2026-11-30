@@ -228,3 +228,4 @@ New footage (V2's new shot, V3's window, and (b) if chosen) needs Luma renewed o
 
 - **Owner, 30 Nov, 10:15: "I think we should redo the clips."** Every clip as a list (what you see, the words, how it reaches you, keep or make): `video/CLIPS-PHONE.md` (Project). Waiting on W284.
 - Owner, 30 Nov, 11:52, reviewed the list: hints must be subtle; every clip darker and scarier, more gore, the dead like the game's zombie models, no cartoon zombies; V18 deleted. Revised list marked "REVIEW 11:52" in `video/CLIPS-PHONE.md` (W284).
+- Owner, 30 Nov, 14:14, asked for the whole story as one list with a logic check: `23-STORY-WALKTHROUGH.md` (W286). It carries the clip list of `video/CLIPS-PHONE.md` in story order and adds: V17 ends on a scream off screen; V21 to V24 each end on something wrong; V15 dropped.
