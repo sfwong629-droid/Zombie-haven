@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.409', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.410', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -10364,8 +10364,8 @@ function helloSetup(slot, pg, nm) {
    Swipe up. Then ONE YEAR LATER: the same phone, cracked, 4%, no service, the four's photo as the wallpaper, 31 older notifications, Lena's text
    glowing; Swipe up to run. Skip on every screen. */
 const PL_CLIPS = {
-  v1: { src: 'assets/video/V1_forever_fresh_advert_phone.mp4', badge: ['#e8b23a', '🥫', 'Forever Fresh'], subs: ['Forever Fresh!', 'One tin a day. FREE FOR A YEAR!', "It'll outlast you."] },
-  v8: { src: 'assets/video/V8_channel6_day_one_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', 'Reports tonight from Sunnyside of people getting up at their own funerals.', "Doctors are calling it 'unusual'.", "The families are calling it 'awkward'.", 'The north-east highway is busy tonight.', "If you're leaving, leave now."] } };
+  v1: { src: 'assets/video/V1_forever_fresh_advert_phone.mp4', badge: ['#e8b23a', '🥫', 'Forever Fresh'], subs: ['♪ Fresh for ever, fresh for you! ♪', 'Forever Fresh. FREE FOR A YEAR!'] },   /* 3D.410: the words of the clean re-finish (30 Nov) */
+  v8: { src: 'assets/video/V8_channel6_day_one_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', 'Reports tonight, from all over the valley, of people getting up at their own funerals.', "Doctors are calling it 'unusual'.", "The families are calling it 'awkward'.", 'Hospitals are asking people not to bring their dead in.', 'The north-east highway is busy tonight.', "If you're leaving, leave now.", 'And now, the weather.'] } };
 const PL_FOUR = `<svg class="plFour" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" fill="#1b1410">${[[70, 1], [150, 1.12], [235, 1.04], [312, 0.94]].map(([x, k]) => `<g transform="translate(${x} 300) scale(${k})"><circle cx="0" cy="-170" r="26"/><path d="M-46 0 Q-44 -120 0 -132 Q44 -120 46 0z"/></g>`).join('')}</svg>`;
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}

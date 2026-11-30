@@ -15,7 +15,7 @@ const waitN = async (p, id) => { for (let i = 0; i < 40 && !(await p.$('#' + id)
     if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 409, 'build before 3D.409');
     await p.click('#ptPick'); await p.waitForTimeout(600);
     ok(got.some((u) => /^V1_/.test(u)) && got.some((u) => /^V8_/.test(u)), `${n}: both clips are fetched as the lock screen opens: ${got}`);
-    for (const [id, k, re, d0] of [['plFF', 'v1', /^V1_forever/, 10.5], ['pl6', 'v8', /^V8_channel6/, 15.4]]) {
+    for (const [id, k, re, d0] of [['plFF', 'v1', /^V1_forever/, 10.0], ['pl6', 'v8', /^V8_channel6/, 15.0]]) {
       await waitN(p, id); await p.click('#' + id); await p.waitForTimeout(400);
       const a = await vid(p); ok(a && !a.subs, `${n} ${k}: no subtitles while it loads: ${JSON.stringify(a)}`);
       await p.waitForTimeout(5500); const c = await vid(p);
