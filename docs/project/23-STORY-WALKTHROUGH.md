@@ -2,6 +2,8 @@
 
 > **Proposal for the owner. Nothing is built from this page.** Owner, 30 Nov, 14:14: "I need a whole list showing all the stories element. Show me how the story is being told step by step from beginning to the end. Show me what and where the video are going how they are obtain. If there are items that the player get, show me what it is, how it is obtain and the description. If there are live broadcast show me how it is shown on the interface etc and what is being show. If it's dialogue of the characters, show me the dialogue and where and when it Happens… Run a logic check three times and keep in mind of the rules. All hint must be subtle that the player not sure what it is yet in the beginning. All delivery method of the story element must be appropriate for the UI and gameplay."
 >
+> **Owner, 30 Nov, 22:53, after reading to C18:** "there are still Major logic loopholes. The language sounds very robotic and AI like. At least check the internet for some reference dialogue. It should be more human." **Section 4 is rewritten up to C18 (version 2); every point the owner raised is answered in section 9.**
+>
 > It is built from the approved plan (`21-STORY-ON-THE-PHONE.md`), the approved texts (`22-STORY-TEXTS.md`) and the owner's review of the clips (30 Nov, 11:52, `video/CLIPS-PHONE.md`). **Every line that differs from the approved texts is marked CHANGED**, with the reason; the Story chat owns the words and has to agree. Each step has a box to tick: ☐.
 
 ---
@@ -13,7 +15,7 @@
 |---|---|---|---|
 | 🔔 | Notification video (only before the fall) | A banner drops on the lock screen. A tap plays the video full screen with captions | Files → Photos → "A year ago" |
 | 💬 Town | Speech in town | The view glides to the people; a speech bubble over each, at most four, one line each | The same lines stay in The Haven chat |
-| ✉️ Haven | Text in the group chat "The Haven" | A chat head above the dock, then the thread in Messages | Messages → The Haven |
+| ✉️ Haven | Text in the group chat "The Haven", **from someone who is away from town** | A chat head above the dock, then the thread in Messages | Messages → The Haven |
 | ✉️ Private | Text in one founder's own thread with you | A new thread in Messages | Messages → that founder |
 | ✉️ Thread | Text in a faction leader's thread | The thread in Messages | Messages → that faction |
 | 📷 | Photo sent in a thread | A picture in the chat; a tap opens it full screen | Files → Photos |
@@ -21,7 +23,7 @@
 | 📄 | Paper | A **Scan** card. The phone's document scanner (yellow frame), then the clean page with the line that matters marked yellow | Files → Papers |
 | 📞 | Live video call from the squad | Incoming call screen ("Marcus · Video", Decline / Accept). Then their camera full screen, shaky, upright; what they say as captions; ✕ to hang up | Saved as a video in The Haven |
 | 📻 | Moth FM (radio) | The radio player: station name, LIVE, the words appear sentence by sentence. **Sound and words only, no picture** | Moth FM → earlier broadcasts |
-| 📱 | Found phone | A dead zombie drops a phone. It is flat, so it is put on charge in town; next morning it opens: its lock-screen photo, its last text, sometimes one video | Files → Phones |
+| 📱 | Found phone | A dead zombie drops a phone. It opens to its lock screen only: a photo, its last text, sometimes one video | Files → Phones |
 | ✨ | Memory | Full screen like the phone's photo memories: a title, then the film; Done | More → Memories |
 | 🚨 | Emergency alert | The phone's red alert over the town | (not kept) |
 | ↩︎ | Your reply | One or two reply bubbles to tap; never typed | The thread |
@@ -60,184 +62,252 @@
 
 ---
 
-## 4. The story, step by step
+## 4. The story, step by step (version 2, 30 Nov, 22:53: rewritten up to C18 after the owner's review)
 
-### The opening (before the first town)
+**How the words were rewritten.** References read first: a mobile-game writer's ten tips (keep lines short, let the art and the screen do the explaining, one clear voice per person), game-dialogue guides (people rarely say what they mean: they dodge, change the subject, joke), and the Oxenfree writer's trick (never talk about only one thing at once). Rules used below:
+- Nobody explains. People notice a thing, react to it, and move on.
+- Someone who is hiding something dodges the question.
+- Each person sounds like themselves: Marcus plain and short; Lena lowercase and blunt; Amy exact; Ben warm.
+- People in town **talk** (bubbles). Only someone who is **away** (on patrol, on a trip, another town) texts.
+- Plain words: food "goes bad", bodies "rot", people "die" or "turn". "Go off" is gone everywhere. "Lorry" is "truck".
 
-**☐ Step 1 · A year ago: the advert** · 🔔 notification video **V1** · 🟢
-- When: starting a new town, the phone's lock screen "a year ago".
-- You see: a banner from Forever Fresh. Tap: an everyday family at dinner, laughing; the food comes from a tin on the counter, out of focus; the brand small at the end.
-- Words (captions): "Dinner's ready." / "Forever Fresh. Good food, no fuss." **CHANGED** (the old advert pushed the tin and "fresh for ever" in your face).
+### The opening
 
-**☐ Step 2 · A year ago: the news** · 🔔 notification video **V8** · no hint
-- When: right after, 21:05 on the same lock screen.
-- You see: Hal the newsreader, pale. Phone footage the news shows: a hospital corridor, a body bag starts to move; a grey man bites a woman's neck in the street, blood, the phone drops; the jammed highway at night.
-- Words (captions): "Good evening." / "We are getting reports from St. Mary's Hospital tonight. We don't know yet what we are seeing." / "Police are asking people to stay indoors." / "If you're leaving, leave now." **CHANGED** (darker; no coffin hand, no jokes).
-- Then on the lock screen: Mum's missed calls, 🚨 the emergency alert, "Swipe up".
+**☐ Step 1 · A year ago, an ordinary evening** · lock screen, 20:41 · no hint
+- You see: your phone on a normal night. Full signal. Three notifications, one at a time:
+  - Mum: "Sunday dinner? Dad's doing the grill"
+  - Groceries: "Your order was delivered 🛒" (no brand name)
+  - Group chat: "is anyone else seeing what's going on at st mary's??"
+- **CHANGED: no advert.** V1 is out of the opening. Forever Fresh is not named here at all.
 
-**☐ Step 3 · One year later** · lock screen, then the town
-- You see: the phone cracked, 4%, No service, the four's photo as wallpaper, Lena's text: "where are you??" Swipe up to run.
-- Then, in the game's own 3D: the highway camp falls; the run past an overturned lorry; the fight; the farm.
-- 💬 Town, one line each at the camp (W273, the Story chat's words). At the lorry, Marcus: "...Route 9." 🟢 (he knows that lorry; nobody asks.)
-- Then **Hello**: you name the town.
+**☐ Step 2 · The same evening, 21:05: the news** · 🔔 notification video **V8** · no hint
+- You see: a Channel 6 banner. Tap: Hal the newsreader, pale. Phone footage: a hospital corridor, a body bag starts to move; a man bites a woman's neck in the street, the phone drops; the jammed highway.
+- Captions: "Good evening." / "We're getting reports from St. Mary's Hospital. We don't know yet what we're looking at." / "Police are asking everyone to stay inside." / "If you're leaving, leave now."
+- Then: Mum, 4 missed calls. 🚨 Emergency alert. Swipe up.
+
+**☐ Step 3 · Today, one year later** · lock screen, then the game
+- You see: the same phone, cracked. No service. 4%. Lena: "where are you??" Swipe up to run.
+- **Timeline:** steps 1 and 2 are the night it began, a year ago. Step 3 onward is now.
+
+**☐ Step 3b · The escape, played (proposal: redo the 3D opening)** · the game's own 3D
+The opening today is watched. Proposal: it is played, and it teaches. About three minutes:
+1. **Run.** The highway camp at dusk. The dead come through the fence. Other campers are pulled down around you (blood, screaming). Tap the ground: the four run with you. *Teaches: moving.*
+2. **Grab what you can.** An overturned Forever Fresh truck blocks the road. Marcus stops dead: "...That's a Route 9 truck." Tap the crates: each of the four carries one. *Teaches: gathering. This is where the town's first food comes from: 14 tins.*
+3. **Clear the farm.** An empty farm. Three walkers in the yard. *Teaches: fighting.*
+4. **Make camp.** You place the Camp (the fire and a tarp) yourself, then a Rain Barrel. *Teaches: building.*
+5. **Hello:** you name the place.
+- For the Features, UI and Art chats to plan. Nothing changes until the owner says yes.
 
 ### Day 1
 
-**☐ Step 4 · The four teach you** · ✉️ Haven (live in the game)
-- The four text the first jobs (water, the first walker, the fence), each with **how?** and **Show me**.
+**☐ Step 4 · The four tell you what's needed** · 💬 Town (they are standing next to you) with **Show me**
+- The first missions, each from one of the four with a reason. See "The missions" below.
 
-**☐ Step 5 · Moth's first call** · 📞 voice call from an unknown number, at dusk
-- You see: the incoming call screen, "Unknown · 98.6 FM". Words as captions: Moth: "They come at dinner time." (W273.) Afterwards Moth FM appears in More.
-- You learn: someone out there is alive and helping; the dead come at night.
+**☐ Step 5 · A radio signal at dusk** · 📻 · **CHANGED: not a phone call**
+- You see: a notification, "Radio · 98.6 FM · signal found". The Moth FM app installs. It is live: a tired man talking to anyone who might be listening.
+- 📻 Moth: "...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet."
+- 📻 Moth: "This is Dusk Radio. I'll be here all night. I'm always here all night."
+- He doesn't know you exist. (Texts start working the same evening: the status strip shows "DuskNet". His mast carries both.)
 
 **☐ Step 6 · You made it** · the first 06:00 (live in the game)
-- The setup-complete card, the night's report, Lena: "we made it."
+
+### The missions (owner: "Redo the game mission to match the gameplay and stories")
+Same goals and rewards as today, so the balance doesn't move. New names, and each is asked for by one of the four for a reason.
+| ☐ | Mission | What you do | Who asks, and why |
+|---|---|---|---|
+| ☐ | Water first | Build a Rain Barrel | Ben: "Well's dry. A barrel under the gutter would do." |
+| ☐ | Three in the yard | Put down 3 walkers | Lena: "three by the fence. I'll take two" |
+| ☐ | Fourteen tins | Build a Garden Plot | Ben: "Fourteen tins, five of us. I'm planting something." |
+| ☐ | More mouths | A second Garden Plot | Ben: "One bed of beans won't do it." |
+| ☐ | Off the ground | Build a Tent | Amy: "Nobody sleeps on the dirt again. Please." |
+| ☐ | Scrap | Build a Scrapyard | Marcus: "Everything here is held together with wire. We need more wire." |
+| ☐ | A real roof | Camp → Lodge | Marcus: "If we're staying, let's stay." |
+| ☐ | Thicker sleeves | Give someone armour | Lena: "a jacket stops more teeth than you'd think" |
+| ☐ | Stay sharp | Gym, Library or Lounge | Amy: "We need something to do besides wait for dark." |
+| ☐ | Work it out | Finish a research project | Amy: "Give me a bench and I'll stop guessing." |
+| ☐ | A fence that holds | 10 wall pieces | Marcus: "They come from the north. Let's make that harder." |
+| ☐ | See what's left | Send an expedition | Lena: "we can't live on what's in this yard" |
+| ☐ | Room to grow | Expand the land | Marcus: "We're tripping over each other." |
+
+**New: story missions** (they sit in the same mission row and move the plot):
+| ☐ | Mission | When | What you do |
+|---|---|---|---|
+| ☐ | Neighbours | Level 1 | Trade once with Greenwater (C2) |
+| ☐ | The big one | When the first Bloated comes | Kill it (C6) |
+| ☐ | The first Banner | Level 5 | Raise it (C8) |
+| ☐ | **Off the tins** | Level 6 (C9) | Grow enough that nobody eats a tin for 3 days. After it, tins are never eaten again: they are only sold |
+| ☐ | Proof (1, 2, 3 of 3) | Levels 10, 17, 18 | C13, C22, C24 |
+| ☐ | The Mast | Level 19 | C25 |
+| ☐ | The Loudest Night | Level 20 | C26 |
+
+**How the game shows they eat tins** (owner's question)
+- The town starts with **14 tins**, carried from the truck in step 3b. The food counter shows them as tins.
+- **Proposal for the Balance and Features chats:** the food stock has two parts, 🥫 tins (found on trips, traded) and 🥕 fresh (grown). People eat fresh first, then tins. A person eating a tin holds a tin (Art chat).
+- Item, **Forever Fresh tin**: "Beans. Best before: never."
+- After "Off the tins" (C9), tins found on trips go to a shed and can only be traded.
 
 ### Era 1, levels 1 to 5: odd things
 
-**☐ C1 · Best before: never** · day 2, morning · 💬 Town → ✉️ Haven · 🟢
-1. 💬 Ben: "Breakfast: beans. Lunch: beans."
-2. 💬 Lena: "Dinner's a surprise. It's beans."
-3. 💬 Marcus: "A year in that camp and it's still breakfast."
-4. ✉️ Haven · Amy: 📷 the tin's label, "Best before: never" · "Huh. It just says never."
-- You get: 📷 **the label** (Files → Photos). It's only a strange label. **CHANGED:** the photo no longer shows "Contains Freshlock™" up close; that word first matters at level 8.
-- Item: **Forever Fresh tins** are the town's food from the start (found on trips, in wrecks). Description: "Beans. Still good. Always good."
+**☐ C1 · Beans again** · day 2, breakfast at the fire · 💬 Town · 🟢
+1. 💬 Ben: "Beans again."
+2. 💬 Lena: "you say that like there's a menu"
+3. 💬 Amy (turning the tin over): "There's no date on this. It just says 'never'."
+4. 💬 Lena: "great. it'll outlive us"
+- Nothing to open. The label is on the item in your stock.
 
-**☐ C2 · No tins in Greenwater** · Greenwater's first visit · 💬 Town → ✉️ June's thread · 🟢
-1. 💬 June (her cart at the gate): "Not those, love. We don't keep tins."
-2. 💬 June: "We grow our own. Always have." **CHANGED** (was: "Grandmother never trusted food that won't die").
-3. ✉️ June: "Pickles, for your wounded 🥒 Don't ask why. They work."
-4. (today's trade follows) **CHANGED:** "Our dead stayed in the ground, you know." is taken out; it gave the answer away at level 1.
-- Item: **Greenwater Pickles** (a healing item, traded by Greenwater). Description: "June's. For the wounded. Nobody knows why they work."
+**☐ C2 · June** · Greenwater's first trade (the trade the game already has) · ✉️ June's thread · 🟢
+- **How it's triggered:** it is the trade. June's cart arrives; her thread opens with the trade. In your list of things to offer, the tins are greyed out: "June won't take these."
+1. ✉️ June: "Hi neighbors 👋 June, from Greenwater. We've got extra this week. What've you got?"
+2. ✉️ June (when you open your offer): "Oh, keep the tins, hon. We don't eat those."
+3. ↩︎ You: "Why not?" → ✉️ June: "Just never have 🤷‍♀️"
+4. ✉️ June (after the trade): "Threw in a jar of pickles. Put them on anything that's bleeding."
+- Item, **Greenwater Pickles**: "June's pickles. Somehow, wounds heal faster with them." **CHANGED**
 
-**☐ C3 · They don't go off** · level 2, the morning after kills · ✉️ Haven · 🟢
-1. ✉️ Lena: 📷 last week's heap of bodies outside the fence · "should stink by now"
-2. ✉️ Ben: "No flies. Not one."
-3. ✉️ Lena: "and only the dump dogs turned. farm dogs are fine"
-4. ✉️ Ben: "Odd." **CHANGED** (was: "Dump dogs lived on what spilled from the drums." That explained it.)
-- You get: 📷 **the heap** (Files → Photos).
+**☐ C3 · They don't rot** · level 2, Lena on patrol outside the fence · ✉️ Haven · 🟢
+1. ✉️ Lena: 📷 last week's pile of bodies · "last week's pile. look"
+2. ✉️ Lena: "no flies. no smell. nothing"
+3. ✉️ Ben: "Crows won't go near them either."
+4. ✉️ Marcus: "Burn them anyway."
+- **CHANGED:** the "dump dogs" line is gone. (It meant the stray dogs from the town dump, which are the game's Infected Dogs. Too much to explain in a text.)
 
-**☐ C3b · The first bite** · the morning after someone is first bitten (Greenwater met) · ✉️ Haven · 🟢
-1. ✉️ Amy: "{bitten} has a fever. From one bite."
-2. ✉️ Ben: "Giving her June's pickles 🥒 humour me"
-3. (next morning) ✉️ {bitten}: "fever's gone"
-4. ✉️ Amy: "That is not how medicine works."
-- Gameplay: from here pickles heal a bite's fever.
+**☐ C3b · The first bite** · the morning after someone is first bitten (after C2) · 💬 Town · 🟢
+1. 💬 Amy: "{bitten}'s burning up. And the bite's barely a scratch."
+2. 💬 Ben: "June said put pickles on anything bleeding. I'm trying it."
+3. (next morning) 💬 {bitten}: "I feel fine. Starving, though."
+4. 💬 Amy: one of these, **owner's pick:**
+   - (a) "Fevers break on their own sometimes. Don't read into it."
+   - (b) "Could be luck. Give her another one anyway."
+   - (c) "Huh."
+   - Claude's pick: (a). She waves it away, so the player isn't told it matters.
 
 **☐ C4 · The toll** · the Toll Kings' first visit · 💬 Town → ✉️ their thread · 🟢
-1. 💬 Collector (three bikes at the gate): "Highway's ours. Toll's in scrap, not tins."
-2. 💬 Lena: "Warehouse full of tins? You must eat like kings."
-3. 💬 Collector: "We don't eat them, girl." **CHANGED** (the "old King got up at his wake" half is kept for C16).
-4. ✉️ Collector (after the toll): "nice to meet you, girl" (the seed for Rook)
+- You see: three bikes at the gate, **crates of tins strapped to each one**. That's how Lena knows.
+1. 💬 Collector (masked): "This road's ours. You use it, you pay. Scrap."
+2. 💬 Lena: "You've got a hundred tins tied to that bike and you're shaking us down for scrap?"
+3. 💬 Collector: "Those are for selling."
+4. ✉️ Collector (after the toll): "see you next week, girl"
 
-**☐ C5 · Marcus's lorry** · level 3 · ✉️ Private · Marcus (a new thread) · 🟢
-1. ✉️ Marcus: 📷 a logbook from the lorry's cab, "Route 9 · Driver: M. Reyes" · 📄 Scan
-2. ✉️ Marcus: "That's me. Eleven years."
-3. ✉️ Marcus: "Every town in the valley." **CHANGED** (was: "I drove that food to every town"; the player shouldn't know yet why it matters).
-4. ✉️ Marcus: "Don't tell the others. Not yet." · ↩︎ You: 🤐
-- You get: 📄 **Marcus's logbook** (Files → Papers). Description: "Route 9. Eleven years of deliveries. He asked you to keep it quiet."
-- If Marcus has died: his phone comes to you with the same photo (rule 5).
+**☐ C5 · Marcus's truck** · level 3, Marcus out salvaging the wreck from the opening · ✉️ Haven · 🟢
+1. ✉️ Marcus: 📷 a logbook, "Route 9 · Driver: M. Reyes" · "Went back to that truck."
+2. ✉️ Marcus: "It's mine. Was mine. I drove that route eleven years."
+3. ✉️ Ben: "You okay?"
+4. ✉️ Marcus: "Fine. Got the toolbox out."
+- **CHANGED: no secret, no "don't tell the others".** He says it to everyone and changes the subject. It still pays off at C14.
+- You get: 📄 **Marcus's logbook**: "Route 9. Eleven years of deliveries, every town in the valley."
 
-**☐ C6 · The Taste Team** · the morning after the first Bloated is killed · ✉️ Haven · 🟡
-1. ✉️ Amy: 📷 a name badge off the body, "SUNNYSIDE TASTE TEAM · 10 YEARS"
-2. ✉️ Lena: "they ate for a living?"
-3. ✉️ Amy: "Every flavour, every day. This was in his apron." 💾 "SUNNYSIDE · STAFF" → **V10 "A Day at Sunnyside"**
-4. ✉️ Lena: "that's Bob"
-- **V10** (a company film, bright on purpose): round, happy workers taste stew off a little belt; a manager pins a 10-year badge on Bob. Captions: "Meet the Sunnyside Taste Team! Every flavour, every day." / "Ten years, and Bob has never missed a meal."
-- You get: 📷 **the badge**, 💾 **the staff drive**. Why it's dark: the huge dead thing they killed last night is the smiling man in the film.
+**☐ C6 · Bob** · the morning after the first Bloated is killed, Lena checking the body · ✉️ Haven · 🟡
+1. ✉️ Lena: 📷 a name tag · "big guy from last night had a name tag. TASTE TEAM, 10 YEARS. what's a taste team"
+2. ✉️ Amy: "People who eat the product all day. Quality control."
+3. ✉️ Lena: "this was in his apron" 💾 "SUNNYSIDE · STAFF" → **V10**
+4. ✉️ Lena: "oh no. that's him. that's bob"
+- **V10 "A Day at Sunnyside"** (bright staff film): happy workers taste stew off a belt; a manager pins a 10-year badge on Bob. Captions: "Meet the Taste Team! Every flavor, every day." / "Ten years, and Bob's never missed a meal."
 
-**☐ C7 · Fresh off the line** · the Foundry's first visit, level 5 · 💬 Town → ✉️ Hale's thread · 🟢
-1. 💬 Hale: "The Foundry. Hammers, armour, and the best tins on the highway."
-2. 💬 Marcus: "The factories are dead."
-3. 💬 Hale: "Ours isn't. Fresh off the line, every week."
-4. ✉️ Hale: (today's Foundry trade)
+**☐ C7 · The Foundry** · the Foundry's first visit, level 5 · 💬 Town → ✉️ Hale · 🟢
+1. 💬 Hale: "Hale. Foundry. Tools, armor. Tins, if you're short."
+2. 💬 Marcus: "We're good on tins."
+3. 💬 Hale: "Everybody's good on tins. Till winter."
+- **CHANGED:** Hale no longer says the tins are made fresh. That is C11's discovery.
 
-**☐ C8 · Banner 1: the guess** · the evening after the first Banner · 💬 Town → ✉️ Haven · 🟡
-1. 💬 Lena (at the fire): "Greenwater won't eat them. The Kings won't. The dead don't rot."
-2. 💬 Ben: "And everyone ate the same thing."
-3. ✉️ Amy: 💾 "HELIX · STAFF ONLY" · "You should all see this." → **V26**
-4. ✉️ Marcus: "Where did you get that, Amy?" · ✉️ Amy: "...found it." **CHANGED** (was Lena: "so we're not fighting a disease. we're fighting lunch", which told everything at level 5).
-- **V26 "Subject 14"** (a cold Helix lab video, a date in the corner, no narrator): a man eats at a table, "Month 1"; the same man heavier and grey, "Year 6"; still in a chair, eyes open, "Year 9"; a covered body on a steel table, and the sheet moves. The light goes out. **CHANGED** (was a cartoon that explained the whole cause).
-- The player now has a guess. Nobody has said it.
+**☐ C8 · Banner 1: the drive** · the evening after the first Banner, Lena back from a trip · 💬 Town · 🟡
+1. 💬 Lena: "Dead guy in a lab coat out by the highway. Helix badge. He had this." 💾 → **V26**
+2. (after the video) 💬 Ben: "...What did we just watch?"
+3. 💬 Amy: "Turn it off."
+4. 💬 Lena: "June won't eat tins. The Kings won't either. I'm just saying." · 💬 Marcus: "We don't know anything yet."
+- **CHANGED:** the drive is found on a body, not "found" by Amy. Amy's part is how she reacts.
+- **V26 "Subject 14"** (a cold lab recording, dates only, no voice): a man eating at a table, "Month 1"; the same man, grey and heavy, "Year 6"; sitting still, eyes open, "Year 9"; a covered body on a steel table; the sheet moves.
 
 ### Era 2, levels 6 to 10: who is tied to it
 
-**☐ C9 · Just in case** · level 6 · ✉️ Haven, then 📻 · 🟡
-1. ✉️ Lena: "how many tins have WE eaten"
-2. ✉️ Amy: "If it is the tins, that man took years. We stop now. Just in case." **CHANGED** (was: "Ten years to turn… We're fine if we stop", stated as a fact).
-3. ✉️ Ben: "Then we grow our own 🌱"
-4. 📻 Moth: "A listener by the river says eat your greens. So do I. Trust me on this one."
-- Gameplay: this is why the town now grows its own food.
-- **Moved:** Amy's photo of the "FREE FOR A YEAR!" crate ("Everyone started on the same day") goes to C14, where she explains everything.
+**☐ C9 · Off the tins** · level 6 · 💬 Town, then 📻 · 🟡
+1. 💬 Lena: "ok I'll say it. what if it's the tins"
+2. 💬 Amy: "Then we stop. Today. It costs us nothing to be careful."
+3. 💬 Ben: "Garden feeds half of us already. Give me two more plots and it's all of us."
+4. 💬 Marcus: "Do it. Tins go in the shed. We sell them, we don't eat them."
+- Starts the mission **Off the tins**. (This fixes the loophole: the garden has been there since day 1; what changes here is that the tins stop.)
+- 📻 Moth, the same morning: "Listener up the river swears by eating fresh. Can't hurt, can it."
 
-**☐ C10 · The clipboard** · Quarantine Command's first visit, level 7 · 💬 Town → ✉️ Okafor's thread · 🟡
-1. 💬 Okafor (an army truck): "Quarantine Command. Inspection. Sleeves up."
-2. ✉️ Okafor: 📷 her clipboard, columns "Name · Bites · Tins a week" · "Numbers look clean. Keep them that way."
-3. ✉️ Haven · Lena: "why would the army count our tins"
-4. ✉️ Okafor: 💾 "COMMAND · PUBLIC INFORMATION" · "Mandatory viewing." → **V9**
-- **V9 "Stay In, Stock Up"** (the army's public film from the first weeks, bright): a sergeant mascot bolts a front door; a family stacks tins in the cellar. Captions: "Rule one: stay in. Rule two: stay quiet." / "Rule three: stock up! Long-life rations will see you through." **The cartoon zombie at the window is cut.**
+**☐ C10 · The inspection** · Quarantine Command's first visit, level 7 · 💬 Town → ✉️ Okafor's thread · 🟡
+1. 💬 Okafor: "Major Okafor, Quarantine Command. Routine check. Line up, sleeves up."
+2. 💬 Lena: "And if we say no?" · 💬 Okafor: "Then I write that down too."
+3. ✉️ Okafor: 📷 a form, "Bites: __ · Tins per person, per week: __" · "Fill it in by Friday. Every settlement gets one." 💾 "COMMAND · PUBLIC INFORMATION" → **V9**
+4. ✉️ Okafor: "And nobody crosses the wire. The valley is closed."
+- **Who gets it:** you. Every thread on this phone is with you; Okafor's soldier takes the town's number at the gate.
+- Afterwards, 💬 Lena: "why does the army care how many tins we eat"
+- **"The wire"** is the army's fence round the whole valley. It is named here so C13 makes sense.
+- **V9 "Stay In, Stock Up"** (the army's film from the first weeks): a family bolts the door and stacks tins in the cellar. Captions: "Stay in. Stay quiet. Stock up."
 
-**☐ C11 · Still canning** · level 8, the Foundry met · ✉️ Haven → ✉️ Hale · 🟡
-1. ✉️ Ben: 📷 a drum under the Foundry's tins, "FRESHLOCK CONCENTRATE · SUNNYSIDE · DO NOT DILUTE"
-2. ✉️ Ben: "They're not selling old stock. They're making it."
-3. ✉️ Hale: "Found our little drum? Tins sell. Nothing personal."
-4. ✉️ Lena: "everyone says that right before"
-- The word "Freshlock" matters here for the first time.
+**☐ C11 · Packed twelve days ago** · level 8, Ben trading at the Foundry · ✉️ Haven → ✉️ Hale · 🟡
+1. ✉️ Ben: 📷 the bottom of a tin, "PACKED: 12 days ago" · "Marcus. Look at the date."
+2. ✉️ Marcus: "That's a misprint."
+3. ✉️ Ben: 📷 a steel drum, "FRESHLOCK CONCENTRATE · SUNNYSIDE" · "There's a line running out back. I can hear it."
+4. ✉️ Hale: "Your farmer's nosy. Yes, we can them. People are hungry. You're welcome."
 
-**☐ C12 · Nothing to do with it** · Helix's first visit, level 9 · 💬 Town → ✉️ Voss → ✉️ Private · Amy · 🟡
-1. 💬 Voss (a white van): "Dr. Voss, Helix Biotech. Helix had nothing to do with it."
-2. 💬 Marcus: "Nobody asked." · 💬 Voss: "Everybody asks."
-3. ✉️ Voss: "Your {immune} is special! A tiny sample? Very reasonable terms 😊"
-4. ✉️ Private · Amy (a new thread): "If he asks, you've never heard my name."
+**☐ Before C12 · the white vans** · 📻, one line each, levels 7 and 8 **(new, so Helix doesn't come from nowhere)**
+- 📻 Moth: "White vans on the east road, offering free check-ups. Nothing's free, folks."
+- 📻 Moth: "Caller says the van people took blood. From everybody. Kids too."
 
-**☐ C13 · Ration Pack Forever** · the morning after the first Soldier zombie (or level 10) · ✉️ Haven · 🟡
-1. ✉️ Lena: 📷 a ration pack off the body, "RATION PACK FOREVER · ONE MEAL, ANY WAR"
-2. ✉️ Lena: "these were in his pocket" 💾 "RATION PACK FOREVER · TROOP FILM" → **V2**, and 📄 Scan: a folded paper **CHANGED** (new drive label; the paper added)
-3. ✉️ Amy: "The army had it first. A trial, years before the shops."
-4. ✉️ Lena: "that cordon isn't keeping the dead in. it's keeping the story in"
-- **V2 "Ration Pack Forever"** (a film made for the troops): soldiers eat in a mess tent, thumbs up; a soldier on watch opens a pack. Captions: "Ration Pack Forever. One meal, any war." / end card "A ten-year field trial for Quarantine Command." **CHANGED:** the contract is not in the film.
-- You get: 📄 **the supply contract, signed by General Ashby** = **Proof 1 of 3** (Recall Notice 6). Description: "One pack per soldier, per day. Term: ten years. Not to be shown to the troops."
+**☐ C12 · The white van** · Helix's first visit, level 9 · 💬 Town → ✉️ Voss → ✉️ Private · Amy · 🟡
+1. 💬 Voss (lab coat, tablet, big smile): "Dr. Voss, Helix Biotech! Free health checks. One small blood sample each, and I leave you a box of antibiotics."
+2. 💬 Marcus: "What's the blood for?" · 💬 Voss: "Research! We're working on a treatment."
+3. ✉️ Voss (that evening): "One of your samples is unusual. {immune}. I'd pay very well for a second visit 😊"
+4. ✉️ Private · Amy (she stayed in the barn the whole visit): "Is the van gone? Don't mention me to her. Please."
+- What Helix wants: blood, and above all the blood of the one survivor a bite doesn't hurt.
 
-**☐ C14 · Banner 2: Amy's pit** · the morning after the second Banner · ✉️ Haven → 💬 Town → ✉️ Haven · 🔴 **the truth is told here**
-1. ✉️ Marcus: "Forty tins missing. Again." · ✉️ Ben: "Small footprints. To the old fence."
-2. 💬 Amy (kneeling by a pit of tins at the old fence): "The strong batch. I've been burying it since day one."
-3. ✉️ Amy: "I worked at Helix, on Freshlock. It's in every tin. I didn't find that drive. I helped make it." ▶ **V3** (three files from her old phone) **CHANGED** ("It's in every tin." added: this is now where the cause is said)
-4. ✉️ Marcus: "And I drove it to every town." (his secret is now everyone's)
-- **V3, Amy's old phone:** (1) a short video she took at work: the lab, staff at the monitors; (2) a 📷 photo of a memo on her desk: "No data past 8 years. Long-term risk: Probably fine."; (3) from her window on Day One, at night: the street's lights going out, a neighbour dragged down in the road.
-- (2 texts later, the same morning) ✉️ Amy: 📷 a crate on her doorstep, "FREE FOR A YEAR!" · "Everyone started the same week. So everyone went the same week."
-- Now the player knows: it's the food; it takes about ten years; a bite passes it on.
+**☐ C13 · Army rations** · the morning after the first Soldier zombie, Lena on patrol · ✉️ Haven · 🟡
+1. ✉️ Lena: 📷 a ration pack · "last night's soldier. army rations. same farmer on the pack as our tins"
+2. ✉️ Lena: "this was on him too" 💾 "RATION PACK FOREVER · TROOP FILM" → **V2** · 📄 Scan: a folded paper
+3. ✉️ Amy: "That contract is dated eleven years ago."
+4. ✉️ Lena: "so the army ate it before anybody. and now the army's got us fenced in"
+- **V2:** soldiers eating in a mess tent, thumbs up. Captions: "Ration Pack Forever. One meal, any war."
+- You get: 📄 **the supply contract** = **Proof 1 of 3**: "One pack per soldier, per day. Term: ten years."
+
+**☐ C14 · Banner 2: the pit** · the morning after the second Banner · 💬 Town · 🔴 **the cause is told here**
+1. 💬 Marcus: "We're forty tins short in the shed. Third time." · 💬 Ben: "Tracks go out to the old fence. Small boots."
+2. 💬 Amy (kneeling by a pit of buried tins): "The ones with the red stamp. They're the strongest. I've been burying them."
+3. 💬 Marcus: "How would you know that?" · 💬 Amy: "Because I worked at Helix. I helped make what's in them."
+4. 💬 Amy: "It builds up in you. About ten years. Then when you die, you don't stay down." ▶ **V3** · 💬 Marcus: "...I delivered it. Eleven years. Every town."
+- **V3, Amy's old phone:** a clip of the lab where she worked; a 📷 photo of a memo, "No data past 8 years. Long-term risk: probably fine."; her street on the first night, filmed from her window: a neighbour pulled down in the road.
+- From here the squad says "Freshlock".
 
 ### Era 3, levels 11 to 15: who keeps it going, and the cure
 
-**☐ C15 · Farmer Fresh** · the Hollow's first night, 19:00, the game paused · 💬 Town · 🔴
-1. 💬 Ben (on the wall, fog outside): "That's the farmer. From the tin." **CHANGED** (was "From the advert"; the new advert doesn't show him, the tin's label does)
-2. 💬 Shepherd (a robed man among the dead, untouched, eating from a tin, singing): "♪ Fresh for ever, fresh for you ♪"
-3. 💬 Shepherd: "My flock never goes off."
-4. 💬 Shepherd: "Eat with us, and they'll walk past you too." → 🚨 the night's alert
+**☐ C15 · The man in the fog** · the Hollow's first night, 19:00 · 💬 Town · 🔴
+1. 💬 Ben: "There's a man out there. Walking with them."
+2. 💬 Lena: "they're not touching him"
+3. 💬 Shepherd (calling up to the wall, eating from a tin): "Evening! There's plenty for everyone. Come down and eat with us."
+4. 💬 Marcus: "Is that... the farmer off the label?" → 🚨 the night's alert
 
-**☐ C16 · Take off the mask** · level 12, the Kings around · 💬 Town → ✉️ Rook's thread · 🔴
-1. 💬 Lena (alone at the gate): "Take off the mask, Rook."
-2. The Toll Kings' thread is renamed **Rook**. ✉️ Rook: "hello lena. we buried the old King twice. course I knew" ▶ **V16**
-3. ✉️ Rook: "whoever holds the last food that keeps holds the valley. come home"
-4. ✉️ Lena: "I am home." · ↩︎ **Your choice:** "Let him ride away" / "Call the fighters"
-- **V16, Rook's phone:** a garage at night, bikers round a coffin on crates, candles; the lid creaks open; a grey rotting hand grips the edge; everyone scrambles back; the phone falls.
-- You get: 📷 **Lena and Rook as kids** (sent by Lena after). If the Kings are gone: the same texts from an unknown number, signed "R".
+**☐ Before C16 and C18** · 📻, one line, level 11 **(new)**
+- 📻 Moth: "The white vans have a name for their treatment now. 'Cleanse.' Monthly payments. I'll stick with tea."
 
-**☐ C17 · The Old Brine** · level 13, Greenwater not hostile · 💬 Town → ✉️ June · 🔴
-1. 💬 June (lifting the lid of an old barrel): "The Old Brine. A hundred years, never let die."
-2. 💬 Amy: "Living microbes. They eat what's in the tins." (beat) "The cure is pickles."
-3. ✉️ June: ▶ **V19** · "found this. Gran's barrel. still going 💚" **CHANGED** (was: "Pickles every day. Our dead stayed down").
-4. ✉️ June: "For the walking dead you'd need it a thousand times stronger."
-- **V19, June's old phone:** a porch in warm light; an old woman's hands and a child's hands pack cucumbers into an iron-bound barrel.
-- Item: **the Old Brine** (the barrel, kept in town). Description: "A hundred years old and alive. It eats what the tins leave in you." It opens the **Brewery** (the cure, steps K1 to K5).
+**☐ C16 · Rook** · level 12, the Toll Kings at the gate · 💬 Town → ✉️ Rook's thread · 🔴
+- What this scene says, plainly: the Toll Kings' masked leader is Lena's brother. He knows the tins are poison and sells them anyway, because food that never goes bad is the most valuable thing left.
+1. 💬 Lena (walking out alone): "I know that walk. Take the mask off, Rook."
+2. The Toll Kings' thread is renamed **Rook**. ✉️ Rook: "hey sis" ▶ **V16** · "that's why we don't eat them. saw it myself"
+3. ✉️ Lena: "you know what's in them and you still sell them" · ✉️ Rook: "food that never goes bad. everybody needs it and I've got it. that's just business"
+4. ✉️ Rook: "there's a bed for you here" · ✉️ Lena: "got one." · ↩︎ **Your choice:** "Let him ride off" / "Call the fighters"
+- **V16, Rook's phone:** a garage at night, bikers round a coffin on crates; the lid lifts; a grey hand grips the edge; the phone falls.
 
-**☐ C18 · The barrel** · the morning after Helix's night raid (level 14) · ✉️ Voss · 🔴
-1. ✉️ Voss: "That wasn't my order. The board wants your brine, bottled, sold by the month."
-2. ✉️ Voss: "I've resigned. Amy, the plans are on the road." 📄 Scan: the plant's plans
-3. ✉️ Voss: 💾 "HELIX · SALES" · "So you know what they'd sell you." → **V13**
-4. ✉️ Voss: "Unlock never worked. Your brine is alive. We can't make that."
-- **V13, Helix's pitch to investors** (modern, slick): a boardroom screen, the valley's map turning red; a small bottle, "UNLOCK", on a pharmacy shelf; men in suits shake hands. Captions: "The problem: every one of them." / "The answer: Unlock. One bottle a month. For life." / "Helix. We made it. We can fix it." **CHANGED** (no locks and keys on bellies).
-- You get: 📄 **the plant's plans** (Files → Papers; they open Shut the Line later).
+**☐ C17 · The barrel** · level 13, June visiting · 💬 Town → ✉️ June · 🔴
+1. 💬 June (lifting the lid of an old barrel): "This barrel's a hundred years old. My family's kept it going the whole time."
+2. 💬 June: "Gran's rule: never eat anything that can't spoil."
+3. 💬 Amy: "It's alive. It's bacteria... it's breaking the Freshlock down. That's why the pickles work."
+4. 💬 Amy: "Would it work on the ones already walking?" · 💬 June: "Not like this, hon. You'd need it far stronger."
+- ✉️ June, that evening: ▶ **V19** · "Gran and me. I was six 💚"
+- Item, **the Old Brine**: "A hundred years old and still alive." Opens the Brewery (the cure).
+
+**☐ C18 · Voss quits** · level 14, the morning after Helix's men try to steal the barrel at night · ✉️ Voss · 🔴
+1. ✉️ Voss: "Last night wasn't me. The board wants your barrel."
+2. ✉️ Voss: "They've sold Cleanse for months. It doesn't work. Yours does."
+3. ✉️ Voss: "I quit this morning. I'm sending you two things." 💾 "HELIX · INVESTORS" → **V13** · 📄 Scan: the plant's plans
+4. ✉️ Voss: "Tell Amy I'm sorry. For all of it."
+- **CHANGED: "Unlock" is renamed "Cleanse"** (other names to pick from: "Renew", "Clear"). It is heard twice on Moth FM and once from Voss before this scene.
+- **V13, Helix's video for investors** (clean, corporate): a map of the valley; a small bottle on a pharmacy shelf; a handshake. Captions: "Everyone in the valley has eaten it." / "Helix has the only treatment." / "One dose a month. For life." / "A customer who never leaves."
+
+---
+
+### From C19 to the end: **not rewritten yet**
+The steps below still have the first version's wording. They get the same rewrite once the owner is happy with the voice above. Known fixes already owed there: "Unlock" → "Cleanse"; "go off" out of K2, K5, C15 and P5; people in town talk, people away text; C21's and C22's calls.
 
 **☐ C19 · Moth's confession** · level 15, the morning show · 📻 → ✉️ Haven · 🔴
 1. 📻 Moth: "Confession time. Before the end, this was Forever Fresh Radio. Every hour, that was me."
@@ -363,7 +433,7 @@ Found **in this order by level**, so no paper tells the cause before C14 **(new 
 | ☐ | 13 Fort Harlan incident report | "Exercise accident. Contain. Do not cancel the contract." | C23 |
 
 ### Found phones, "Who it was" (📱)
-- How: now and then a fallen zombie drops a phone. It's flat. It goes on charge in town and opens the next morning (**new: a year-old phone has no battery**; the town needs power, so the first one can't open before the first generator).
+- How: now and then a fallen zombie drops a phone. It opens straight away. (The first version made it charge first; dropped, because the owner already ruled on 29 Nov that the phone's battery is not part of play.)
 - You see: its lock-screen photo and the last text it sent, nothing else (it's locked). Four have one video that plays from the lock screen's "last recorded" tile.
 - Kept in Files → Phones; fills that zombie kind's "Who it was" line.
 - The full list of photos and last texts (26 kinds) is in `22-STORY-TEXTS.md`, unchanged. The four with a video (to be made; **CHANGED**, each now ends on something wrong):
@@ -424,41 +494,46 @@ Unchanged from `22-STORY-TEXTS.md`, with one check: level 3's "who keeps eating 
 
 ---
 
-## 9. The logic check, three passes
+## 9. The owner's points of 30 Nov, 22:53, and what changed
+| Owner | Change |
+|---|---|
+| V1 shows Forever Fresh too early | No advert in the opening. Step 1 is an ordinary evening: Mum, a grocery delivery, a group chat. The brand is not named |
+| Is step 1 a year ago and step 2 the present? | Steps 1 and 2 are the same night a year ago. Step 3 is now |
+| Enhance the 3D opening? People going down? Build the camp as the tutorial? | Step 3b: a played escape (run while others are pulled down, grab crates from the truck, clear the farm, place the Camp). Proposal for Features, UI, Art |
+| Moth FM is radio, not a call | Step 5: "Radio · 98.6 FM · signal found"; he talks to anyone listening |
+| Redo the missions | "The missions": same goals, new names, each asked by one of the four; plus story missions |
+| How do we show they eat tins? | The town's first 14 food are tins from the truck; proposal: the stock shows tins and fresh apart |
+| C2: how is June's line triggered? | By the trade itself: tins are greyed out in your offer |
+| Pickles: not "nobody knows why" | "Somehow, wounds heal faster with them." |
+| Don't say "go off" | Gone everywhere: "goes bad", "rot", "die", "turn" |
+| C3: dump dog? | Line removed |
+| C3b: Amy's line | Three samples to pick from |
+| C4: how would Lena know? | The bikes carry crates of tins in plain sight |
+| C5: eleven years; "don't tell the others" | "I drove that route eleven years." No secret: he tells everyone and changes the subject |
+| C8: Amy "found it" | Lena finds the drive on a dead Helix man. Amy only says "Turn it off." |
+| C9: we already farm | The garden is there from day 1 (mission "Fourteen tins"). C9 is the day the tins stop: mission "Off the tins" |
+| C10: who gets Okafor's drive? | You. Every thread on this phone is with you |
+| C11 repeats C7 | C7: Hale only sells tins. C11: a tin stamped "PACKED: 12 days ago" |
+| C12 is sudden | Two Moth FM lines about white vans first; Voss comes for blood samples; Amy hides in the barn |
+| C13: what is the cordon? | "The wire", the army's fence round the valley, named by Okafor in C10 |
+| C16 is all over the place | Rewritten: he's her brother, he knows, he sells them anyway, he asks her to come with him |
+| C17: "never let die" | "My family's kept it going the whole time." |
+| C18: "Unlock" from nowhere | Renamed "Cleanse"; heard on Moth FM and from Voss first |
+| Helix's pitch | Four plain captions |
 
-**Pass 1: is every hint subtle, and is anything told too early?**
-Found and changed: C1's label close-up of "Contains Freshlock"; C2's "food that won't die" and "our dead stayed in the ground"; C3's "what spilled from the drums"; C4's "got up at his wake"; C5's "that food"; C8's "we're fighting lunch" and the cartoon that explained the cause; C9's "ten years to turn" stated as fact; V1's advert; V19's "our dead stayed down"; C21's "ten years from now". Result: levels 1 to 5 hold only odd things; level 5 is a guess; **the cause is first said at level 10 (C14), with proof**. Recall Notices and first visits are put in an order so that no paper beats C14 to it.
-Still a little strong, left in on purpose (owner to judge): C6, the badge and "that's Bob" (level 4); C3b, pickles ending a fever (level 2).
-
-**Pass 2: does each thing arrive in a way a phone and the game can really do?**
-Found and changed:
-- Moth FM is radio: no picture. V15 dropped.
-- A year-old found phone is flat: it charges in town first, and needs a generator.
-- A found phone is locked: only the lock screen (photo, last text, one "last recorded" video) shows.
-- Hal's last broadcast on Moth's TV after the fall: there is no TV signal, so it is Moth's own recording ("I taped it").
-- The Memories films (V6, V7b) have to be footage someone's phone took: both are filmed by the squad (from the wall; from the hill).
-- V26 and V13 are company files, so they come on drives; V2's contract is a paper, not part of a film.
-- C22's and C24's calls show the game's own stronghold through the caller's camera; no made clip is needed.
-- C26: a faction that is gone or hostile sends no video.
-- V12 is a TV filmed on Day Nine: TV still worked in the first weeks. Fine.
-- Every scene is four lines or fewer with one thing to open; C14 has one follow-up text and photo the same morning.
-
-**Pass 3: does it hold together from start to end (who knows what, and when)?**
-- Amy's "...found it" (C8) pays off in "I didn't find that drive" (C14). ✔
-- Marcus's "...Route 9." (opening), the logbook (C5), the delivery note (Recall Notice 2) and "I drove it to every town" (C14) line up. ✔
-- The Collector's "nice to meet you, girl" (C4) pays off in Rook (C16); the wake is now shown only there. ✔
-- June refuses tins (C2), pickles end a fever (C3b), the brine is explained (C17), Moth tells the valley (C26), the cure (K4). ✔
-- The three proofs: contract (C13, level 10), memo (C22, level 17), files (C24, level 18 or 19); C23 needs Proof 1; C25 needs all three; Moth names all three in C20 before the trip. ✔
-- Moth knows what the Haven has found because the Haven calls his show ("I pass your tips on"); he is a contact only from C25. ✔
-- The town grows its own food from C9 on a guess, so the gameplay rule doesn't need the truth yet. ✔
-- V18 gone: nothing else refers to it; "Say product issue" lives on in Proof 3. ✔
-- K4 needs Shut the Line done first (approved); V6 no longer needs rain. ✔
-- One thing open: "funny, not grim" (`01-VISION.md`, `09-STORY.md`) against "dark, scary, more gore". This page keeps the four's dry jokes in their texts and takes every joke out of the clips. The Planning and Story chats should confirm.
+**More loopholes found on this pass (Claude)**
+1. People standing in the same yard were texting each other. Now: in town they talk; only someone away texts.
+2. "Found phones charge first" went against the owner's own ruling of 29 Nov (no battery in play). Dropped.
+3. `19-FIRST-HOUR.md` calls yours "the group's only working phone", yet the four text you. They need their own handsets. For the Story and UI chats: say each of the four has a phone, and all of them work only on DuskNet.
+4. Lena's "where are you??" arrives with "No service" on the screen. Either it is an old text, or DuskNet should show from the start. For the UI chat.
+5. The food stock is one number, so "they eat tins" could not be seen or stopped. See "How the game shows they eat tins".
+6. The Shepherd sang the advert's jingle, but the advert is gone from the opening. The jingle is out of C15.
 
 ## 10. What needs a yes
-1. The cause is only guessed at level 5 and told at level 10 (C14).
-2. The changed lines (every **CHANGED** above).
-3. Drop V14 and V15.
-4. Found phones charge first.
-5. Recall Notices and first visits in the order given.
-Then the Story chat puts the changed words into `22-STORY-TEXTS.md`, and the Video chat makes the clips one at a time (how: W285).
+1. The voice of the new lines (opening to C18). If it's right, C19 to the end is rewritten the same way.
+2. C3b: (a), (b) or (c).
+3. The played opening (step 3b).
+4. The missions.
+5. Tins and fresh shown apart, and "Off the tins".
+6. "Cleanse" (or "Renew", "Clear").
+7. Still open from before: the cause guessed at level 5 and told at level 10; drop V14 and V15.
