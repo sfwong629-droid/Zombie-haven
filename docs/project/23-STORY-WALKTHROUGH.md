@@ -544,6 +544,23 @@ Unchanged from `22-STORY-TEXTS.md`, with one check: level 3's "who keeps eating 
 | ☐ | C26, before the switch | 💬 Amy: "If we use the horns, every dead thing in the valley hears it too." · 💬 Marcus: "Then we hold the wall till he's done." |
 - Then the night makes sense: the horns start, Lena sees the hills turn (V20), and the town has to hold until Moth has read all three proofs. The longer the wall holds, the more of the valley hears.
 
+### 11b. Said more plainly (owner, 1 Dec, 17:35: "Yes to sound rule but I still don't understand how the radio broadcast is drawing them in. Radio tower by itself is not noisy from my understanding.")
+The owner is right: **a radio tower makes no sound.** A signal is silent. Only a loudspeaker is loud. So the story has to put loudspeakers there, for a reason, and show them.
+
+**The reason:** a year after the fall, almost nobody in the valley has a working radio. No batteries, no power. A silent signal would reach Greenwater, the Foundry, the Kings and a few others, and nobody else: not the small camps, not the people on the roads, not the thousands behind Sunnyside's wall. To reach *them*, the truth has to be heard out loud.
+
+**So the Haven builds the horns** (new, a mission before C26, "Fit the horns"): four big horn loudspeakers, the kind on a storm-warning siren, bolted to the top of the Radio Tower and pointed out over the valley. They carry for miles. The Foundry sells them if friendly; otherwise they are pulled off the old fire station on a trip.
+
+**What happens on the night, in order:**
+1. Moth's voice comes down his signal to the Haven's tower (silent).
+2. The tower sends it on by radio to whoever has one (silent).
+3. **The horns play it out loud over the valley** (very loud). This is the only noisy part.
+4. Every living person within miles hears it. So does every dead one. The dead walk toward the sound, which is the Haven.
+5. The town holds the wall until Moth has finished reading.
+
+**How the player sees it:** the horns are a thing you build and can see on the tower. In C26 Amy throws a switch and rings of sound spread from the horns over the map. The alert reads: "The horns are on. Everything within five miles can hear the Haven."
+- Lines: 💬 Amy: "Radio's silent. Most of the valley doesn't have one anyway. If we want everyone to hear, it has to be the horns." · 💬 Lena: "and everything dead for five miles hears it too" · 💬 Marcus: "Then we hold the wall till he's done."
+
 ## 12. Paths and endings (owner, 1 Dec, 14:30: "I also want to see a pathway chart, like if you don't defeat certain people what would happen, if someone is hostile what would happen etc. like maybe we will get different endings?")
 **The chart:** `runs/story/paths.png` (made by `tools/story/paths.html`). **Proposal; the Story, Features and Balance chats would have to agree.** What is already in the approved story is marked (approved); the rest is new.
 
