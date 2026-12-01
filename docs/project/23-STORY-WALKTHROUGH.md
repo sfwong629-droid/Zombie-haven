@@ -527,3 +527,43 @@ Unchanged from `22-STORY-TEXTS.md`, with one check: level 3's "who keeps eating 
 - **Rewritten after that yes, for the owner to read:** C19 to the end, Shut the Line, the cure, the first visits.
 - **Still to tidy:** the quiet-morning texts (the ones said in town become bubbles; no "go off").
 - **Next:** the Story chat moves these words into `22-STORY-TEXTS.md`; the Features, UI, Art and Balance chats plan the played opening, the missions and the two-part food stock; the Video chat makes the clips one at a time (W285).
+
+## 11. Why the broadcast brings the Loudest Night (owner, 1 Dec, 14:30: "how does the loudest night happen? Why does moth broadcast draw all of them at all?")
+**The rule: the dead follow sound.** The game already works this way (a car alarm pulls walkers to a wreck; the Screamer calls others; the Listener kind), and `09-STORY.md` already has a ring of the dead round Moth's mast, "drawn by years of noise". The first walkthrough never said it, so the Loudest Night came from nowhere. Fix: say the rule early, in small ways, and make the broadcast loud for a reason.
+
+**Why the broadcast is loud.** Most people in the valley have no radio left. So the Haven's tower doesn't only send a signal: it plays Moth through its old storm-warning horns, loud enough to carry across the valley. That is the price of everybody hearing it, and the four know it before they switch it on.
+
+**Where the player learns it, before level 20** (all small; **new** lines):
+| ☐ | When | What |
+|---|---|---|
+| ☐ | Step 5, day 1 | 📻 Moth: "Get behind a wall. Stay quiet." |
+| ☐ | Level 1, the first car alarm (in the game today) | 💬 Lena: "every one of them just turned its head" |
+| ☐ | Level 4 | 📻 Moth: "Keep me turned down low after dark. I mean it." |
+| ☐ | Level 9, the first Screamer | 💬 Amy: "It isn't screaming at us. It's calling the rest." |
+| ☐ | C25, the Mast (a stronghold: the squad fights up through the dead that ring it) | 📞 Lena: "why are there so many up here" · Moth: "I've been talking for a year. They like the company." |
+| ☐ | C26, before the switch | 💬 Amy: "If we use the horns, every dead thing in the valley hears it too." · 💬 Marcus: "Then we hold the wall till he's done." |
+- Then the night makes sense: the horns start, Lena sees the hills turn (V20), and the town has to hold until Moth has read all three proofs. The longer the wall holds, the more of the valley hears.
+
+## 12. Paths and endings (owner, 1 Dec, 14:30: "I also want to see a pathway chart, like if you don't defeat certain people what would happen, if someone is hostile what would happen etc. like maybe we will get different endings?")
+**The chart:** `runs/story/paths.png` (made by `tools/story/paths.html`). **Proposal; the Story, Features and Balance chats would have to agree.** What is already in the approved story is marked (approved); the rest is new.
+
+**The rule:** the spine never breaks. Every player can reach the broadcast, whatever they did. What changes is who stands with you, how hard it is, and what the valley looks like after.
+
+| Who | Friendly | Hostile | Beaten (their leader defeated) |
+|---|---|---|---|
+| **Greenwater** (June) | Pickles by trade; June brings the barrel at level 13 (approved) | No pickles by trade, so bite fevers last longer; the barrel is taken in a raid on Greenwater (approved); no V19, no "is this true?" | The barrel is found in June's cellar with her note; nobody grows food for the valley |
+| **The Foundry** (Hale) | Hale admits the cannery (C11); fights beside you at the plant (approved) | The cannery is found on a raid; no help at the plant | The cannery stops: fewer tins on the highway |
+| **The Toll Kings** (Rook) | After "Let him ride off": Rook's video on broadcast night; he fights at the plant (approved) | After "Call the fighters": a fight at the gate, then toll raids; Rook's texts stop | Rook's texts come from an unknown number, signed "R" (approved); their tins are yours to sell |
+| **Helix** (Voss) | No raid; Voss brings the plans in person (approved) | A night raid on the barrel (approved). Win: Voss quits. Lose: the barrel is taken and won back at the Helix field lab | |
+| **Quarantine Command** (Okafor) | She stands down; the road to Sunnyside is open; she opens the plant gate (approved) | Vance replaces her (approved); checkpoints on the road to Sunnyside are fights; the plant gate is a fight | |
+| **A founder dies early** | Their phone comes to you with the same proof on it (approved, rule 5) | | |
+
+**The Loudest Night by friends:** 3 or more friendly factions send fighters to the wall; 1 or 2, only those come; none, the Haven holds alone. If the wall falls, the tower goes quiet half way; no game over: Greenwater's truck pulls people out as today, and the broadcast is tried again another night.
+
+**Four endings, each a Memory on the phone**
+1. **The valley stands together:** the main ending with 3 or more factions friendly. Everybody knows, and most stop eating the tins.
+2. **The Haven stands alone:** the main ending with few or no friends. Everybody knows, but the Kings still sell and Sunnyside still eats.
+3. **The chimneys go dark** (optional, after 1 or 2): the plant is taken. Nobody new will rise.
+4. **The night nobody came** (optional, needs 3): the cure in the river.
+- And a last Memory, **"The valley, after"**: one slide per faction and per founder, chosen by what the player did.
+
