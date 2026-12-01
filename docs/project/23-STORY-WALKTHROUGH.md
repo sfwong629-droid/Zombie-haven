@@ -51,7 +51,7 @@
 | The player knows | When | How sure |
 |---|---|---|
 | The dead walk; nobody knows why | Opening | |
-| Odd things: tins never go off, the dead don't rot, some people won't eat tins, pickles help a bite | Levels 1 to 5 | 🟢 |
+| Odd things: tins never go bad, the dead don't rot, some people won't eat tins, pickles help a bite | Levels 1 to 5 | 🟢 |
 | **A guess:** "is it something we all ate?" | Level 5 (Banner 1) | 🟡 **CHANGED: was told outright here** |
 | The four stop eating tins, just in case | Level 6 | 🟡 |
 | The army and the Foundry are tied to it | Levels 7 to 10 | 🟡 |
@@ -62,7 +62,7 @@
 
 ---
 
-## 4. The story, step by step (version 2, 30 Nov, 22:53: rewritten up to C18 after the owner's review)
+## 4. The story, step by step (version 2: rewritten after the owner's review of 30 Nov, 22:53; **owner, 1 Dec, 05:55: "Yes all good. For c3b use c."**; C19 to the end rewritten the same way, 1 Dec)
 
 **How the words were rewritten.** References read first: a mobile-game writer's ten tips (keep lines short, let the art and the screen do the explaining, one clear voice per person), game-dialogue guides (people rarely say what they mean: they dodge, change the subject, joke), and the Oxenfree writer's trick (never talk about only one thing at once). Rules used below:
 - Nobody explains. People notice a thing, react to it, and move on.
@@ -174,11 +174,7 @@ Same goals and rewards as today, so the balance doesn't move. New names, and eac
 1. 💬 Amy: "{bitten}'s burning up. And the bite's barely a scratch."
 2. 💬 Ben: "June said put pickles on anything bleeding. I'm trying it."
 3. (next morning) 💬 {bitten}: "I feel fine. Starving, though."
-4. 💬 Amy: one of these, **owner's pick:**
-   - (a) "Fevers break on their own sometimes. Don't read into it."
-   - (b) "Could be luck. Give her another one anyway."
-   - (c) "Huh."
-   - Claude's pick: (a). She waves it away, so the player isn't told it matters.
+4. 💬 Amy: "Huh." (owner's pick, 1 Dec)
 
 **☐ C4 · The toll** · the Toll Kings' first visit · 💬 Town → ✉️ their thread · 🟢
 - You see: three bikes at the gate, **crates of tins strapped to each one**. That's how Lena knows.
@@ -301,78 +297,75 @@ Same goals and rewards as today, so the balance doesn't move. New names, and eac
 2. ✉️ Voss: "They've sold Cleanse for months. It doesn't work. Yours does."
 3. ✉️ Voss: "I quit this morning. I'm sending you two things." 💾 "HELIX · INVESTORS" → **V13** · 📄 Scan: the plant's plans
 4. ✉️ Voss: "Tell Amy I'm sorry. For all of it."
-- **CHANGED: "Unlock" is renamed "Cleanse"** (other names to pick from: "Renew", "Clear"). It is heard twice on Moth FM and once from Voss before this scene.
+- **CHANGED: "Unlock" is renamed "Cleanse"** (other names to pick from: "Renew", "Clear"). Voss mentions "a treatment" in C12 and Moth FM names it at level 11, before this scene.
 - **V13, Helix's video for investors** (clean, corporate): a map of the valley; a small bottle on a pharmacy shelf; a handshake. Captions: "Everyone in the valley has eaten it." / "Helix has the only treatment." / "One dose a month. For life." / "A customer who never leaves."
 
 ---
 
-### From C19 to the end: **not rewritten yet**
-The steps below still have the first version's wording. They get the same rewrite once the owner is happy with the voice above. Known fixes already owed there: "Unlock" → "Cleanse"; "go off" out of K2, K5, C15 and P5; people in town talk, people away text; C21's and C22's calls.
+**☐ C19 · Moth owns up** · level 15, the morning show · 📻 → 💬 Town · 🔴
+- Small slips before it, one each from level 4: "Brought to you by Forev... by nobody. Sorry." · (he hums three notes and stops) · "Caller wants to know what I did before. Next caller."
+1. 📻 Moth: "Somebody asked what I did before all this. I've been ducking that one for a year."
+2. 📻 Moth: "This was Forever Fresh Radio. I read their ads. Every hour, on the hour."
+3. 📻 Moth: "Never ate the stuff myself. Didn't stop me selling it to you."
+4. 💬 Lena: "him too?" · 💬 Marcus: "He's been making up for it longer than we have."
+- Radio only: no video (V15 dropped).
 
-**☐ C19 · Moth's confession** · level 15, the morning show · 📻 → ✉️ Haven · 🔴
-1. 📻 Moth: "Confession time. Before the end, this was Forever Fresh Radio. Every hour, that was me."
-2. 📻 Moth: "I sold it to every one of you. Never ate it. Couldn't stand the stuff."
-3. 📻 Moth: "So I pass your tips on. It's the least I can do. It's also all I can do."
-4. ✉️ Lena: "moth too" · ✉️ Marcus: "He's been paying it back longer than us."
-- **CHANGED: no video.** Radio has no picture (rule 9), so **V15 is dropped**.
-- Small slips before it, one each on Moth FM from level 4: "Brought to you by Forev... by scrap." · (he hums three notes of a jingle and stops) · "A listener asks what I did before. Next question."
-
-**☐ C20 · Banner 3: fresh for ever** · the evening after the third Banner · 💬 Town → 📻 · 🔴
-1. 💬 Amy (at the beacon): "The plant still feeds Sunnyside. Thousands, eating it every day."
-2. 💬 Ben: "Then we shut it down." · 💬 Amy: "First people have to know. With proof."
-3. 📻 Moth: "Bring me the proof, Haven. The army's contract, Helix's memo, Sunnyside's files. I'll read them to the valley."
-4. 💬 Marcus: "Load the trucks. We're going to Sunnyside."
-- Files → Papers now shows "Proofs · 1 of 3".
+**☐ C20 · Banner 3: we need paper** · the evening after the third Banner · 💬 Town → 📻 · 🔴
+1. 💬 Amy: "The plant in Sunnyside is still running. Thousands of people in there, eating it every day."
+2. 💬 Ben: "So we tell them." · 💬 Amy: "They won't believe us. I wouldn't. We need paper."
+3. 💬 Marcus: "We've got the army contract. What else is there?" · 💬 Amy: "The memo I signed. And Sunnyside's own files."
+4. 📻 Moth, that night: "People keep asking me if it's the tins. I don't read rumors on air. Bring me proof and I'll read every word."
+- Files → Papers now shows "Proof · 1 of 3". (Moth isn't answering the Haven; he says it to everyone. The four decide to take him up on it.)
 
 ### Levels 16 to 20: Sunnyside and the broadcast
 
-**☐ C21 · Welcome to Sunnyside** · level 16, the first trip there · 📞 video call from Marcus → ✉️ Penhallow
+**☐ C21 · Sunnyside** · level 16, the first trip there · 📞 video call from Marcus → ✉️ Penhallow
 1. 📞 Marcus: "You seeing this?" (**V4** is what his camera shows)
-2. 📞 (a loudspeaker): "Welcome to Sunnyside! Dinner is served at six." **CHANGED**
-3. ✉️ Haven · Amy (after the call): "They're still eating it." **CHANGED** (was: "Ten years from now, every one gets up.")
-4. ✉️ Penhallow (a new thread): "Take a free meal. Or take the road. Have a sunny day! ☀️"
-- **V4, the call:** through the truck's windscreen: a wall of shipping containers, a giant smiling farmer billboard, chimneys smoking; a queue of families at a hatch in the wall, each handed a tin, children too.
+2. 📞 (a loudspeaker on the wall): "Welcome to Sunnyside! Dinner is served at six."
+3. 📞 Marcus: "There's kids in that line."
+4. ✉️ Penhallow (a new thread, an hour later): "Hello! Dolores Penhallow, Sunnyside Community Relations ☀️ Visitors are welcome to a free meal. Visitors who'd rather not are welcome to leave."
+- **V4, the call:** through the truck's windscreen: a wall of shipping containers, a giant smiling farmer on a billboard, chimneys smoking; a line of families at a hatch in the wall, each handed a tin.
+- In town after the call, 💬 Amy: "They're still eating it."
 
 **☐ C22 · Lab 7** · level 17 · 📞 video call from Amy → ✉️ Voss
-1. 📞 Amy (a white lab; the dead in lab coats press against the glass): "Lab 7. I parked here for six years."
-2. 📞 Lena: "who's in there" · 📞 Amy: "The night shift."
-3. ✉️ Voss: "The tables are in the basement safe. Your name and mine."
-4. (the stronghold is won) 📄 Scan → **Proof 2 of 3: the signed Helix memo** (Recall Notice 7). ✉️ Amy: "Good. People should see both."
-- The call is the game's own stronghold view through her camera (no made clip).
+1. 📞 Amy (a white lab; the dead in lab coats press against the glass): "This is where I worked. Lab 7."
+2. 📞 Lena: "who's that behind the glass" · 📞 Amy: "...Night shift. I know them."
+3. ✉️ Voss: "Basement safe. The memo's in there. Both our signatures are on it."
+4. (the stronghold is won) 📄 Scan → **Proof 2 of 3: the signed Helix memo.** ✉️ Amy: "Got it. My name's on this. Good."
+- The call shows the game's own stronghold through her camera; no made clip.
 
-**☐ C23 · The contract** · level 17 or 18, Proof 1 in hand · ✉️ Okafor
-1. ✉️ Okafor: "We counted your tins because we fed ours to every soldier. Nobody told me."
-2. ✉️ Okafor: 📄 "Fort Harlan. Incident report." (Recall Notice 13) · "We'd already buried a platoon. Twice."
-3. If friendly: ✉️ Okafor: "Get your proof, Haven. My people won't stop you."
-4. If not: ✉️ Vance (her thread changes hands): "The Major has been relieved. Orders are orders."
+**☐ C23 · Okafor reads the contract** · level 17 or 18, Proof 1 in hand · ✉️ Okafor
+1. ✉️ Okafor: "Your man showed me that contract."
+2. ✉️ Okafor: "I was told those rations were tested. I handed them to my own people."
+3. ✉️ Okafor: 📄 "Fort Harlan. Incident report." · "We buried a platoon there. Twice. Now I know why."
+4. If friendly: ✉️ Okafor: "Go get the rest. Nobody of mine will stop you." · If not: ✉️ Vance (her thread changes hands): "Major Okafor has been relieved. Stay away from Sunnyside."
 
 **☐ C24 · The Records Office** · level 18 or 19 · 📞 video call from Lena
-1. 📞 Lena (a tower of filing windows; a loudspeaker): "STAFF ONLY. STAFF ONLY."
-2. ✉️ Voss: "Sunnyside never threw a single paper away."
-3. 📞 Lena: "then we'll take all of it"
-4. (the stronghold is won) 📄 Scan → **Proof 3 of 3: Sunnyside's files** (Recall Notice 8: "Do not say 'zombie'. Say 'product issue'.")
-- **CHANGED: V18 is deleted** (owner, 30 Nov). Proof 3 is the paper alone.
+1. 📞 (a tower of filing cabinets; a loudspeaker): "Staff only. Staff only."
+2. 📞 Lena: "they kept everything. every complaint. every body"
+3. ✉️ Voss: "Sunnyside never threw a paper away. Third floor."
+4. (the stronghold is won) 📄 Scan → **Proof 3 of 3: Sunnyside's files.** ✉️ Lena: "got it. 'do not say zombie. say product issue.' unreal"
 
 **☐ C25 · The Mast** · level 19 or 20, all three proofs · 📞 video call from Marcus → Moth joins Messages
-1. 📞 Marcus (a shed door opens: an old man, a cardigan, a mug, a grey cat) · Moth: "You're taller than you sound."
-2. 📞 (behind him an old TV plays a recording: **V17**): "Whoever is out there, I hope you're safe." · Moth: "Hal said that first. I taped it. I just kept saying it." **CHANGED** ("I taped it." added: there is no TV signal now)
-3. 📞 Moth: "My mast reaches these hills. Your tower reaches the valley. Patch me through tomorrow."
-4. **New contact: Moth.** ✉️ Moth: "98.6, your tower, tomorrow night. Biscuit says hi."
-- **V17, on Moth's TV inside the call:** Hal in the dark studio, one lamp, a beard, empty tins; he looks at the door: "There's someone at the studio door. One moment."; he walks out; a scream off screen; the chair turns slowly. **CHANGED** (was: "Probably the weather man").
+1. 📞 (a shed door opens: an old man, a cardigan, a mug, a grey cat) · Moth: "Huh. You're taller than you sound. Come in. Mind the cat."
+2. 📞 (an old TV behind him plays a tape: **V17**) · Moth: "That's Hal, Channel 6. His last night. I taped it. 'I hope you're safe.' He said it first. I just kept saying it."
+3. 📞 Marcus: "We've got the proof. All three." · Moth: "My mast only reaches these hills. Your tower would reach everybody. Tomorrow night?"
+4. **New contact: Moth.** ✉️ Moth: "It's Moth. So this is texting. Biscuit says hi."
+- **V17, on Moth's TV:** Hal in the dark studio, one lamp, a beard, empty tins. "I don't know who's still watching. I hope you're safe." He looks at the door: "There's someone at the door. One moment." He walks out. A scream off screen. The chair turns slowly.
 
-**☐ C26 · The broadcast (the main ending)** · level 20, the next evening · 💬 Town, 📻, the threads, 📞 Lena
-1. 📻 Moth (on every speaker in town): "Good evening. Tonight, through the Haven's tower, the whole valley can hear. I'm going to read you something." (each proof lights up in Files as he reads it)
-2. While he reads, one at a time: ✉️ June ▶ **V5a** "is it true?" · ✉️ Hale ▶ **V5c** "...is it true" · ✉️ Rook ▶ **V5d** "is this real" (a faction that is gone or hostile sends nothing)
-3. 📻 Moth: "Stop eating the tins. Eat anything fresh. Greenwater has something in a barrel that helps."
-4. 📞 Lena (from the top of the tower; **V20**): "they can HEAR it" → 🚨 **The Loudest Night**
-- **V5a / V5c / V5d** (each filmed on their own phone): a kitchen table round a radio, hands gone still; workers at a furnace lowering their hammers; riders round a fire, one turns the radio up.
-- **V20, the call:** the moonlit hills black with the dead; the tower's red light pulses; every head turns toward it.
-- After the night: 💬 Lena: "Everybody knows now." · 💬 Amy: "Nobody has to wonder any more."
+**☐ C26 · The broadcast (the main ending)** · level 20, the next evening · 📻 on every speaker in town, the threads, 📞 Lena
+1. 📻 Moth: "Evening. Tonight I'm coming to you through the Haven's tower, so the whole valley can hear this. I'm going to read you three pieces of paper." (each proof lights up in Files as he reads it)
+2. While he reads, one at a time, each with a short video from their own phone: ✉️ June ▶ **V5a** "is this true?" · ✉️ Hale ▶ **V5c** "tell me he's lying" · ✉️ Rook ▶ **V5d** "lena. is this real" (a faction that is gone or hostile sends nothing)
+3. 📻 Moth: "So stop eating the tins. All of you. Greenwater's pickles help. I'm sorry it took me this long."
+4. 📞 Lena (from the top of the tower; **V20**): "they can hear it. all of them. they're coming" → 🚨 **The Loudest Night**
+- **V5a / V5c / V5d:** a kitchen table round a radio, hands gone still; workers at a furnace lowering their hammers; riders round a fire, one turning the radio up.
+- **V20:** the moonlit hills black with the dead; the tower's red light pulses; every head turns toward it.
+- After the night, 💬 Lena: "well. everybody knows now" · 💬 Amy: "Good."
 
-**☐ C27 · Morning, valley** · the morning after · 📻 → ✉️ Haven → ✨
-1. 📻 Moth: "Morning. Day {day}. I'm hoarse, Biscuit's sulking, and the phone hasn't stopped."
-2. 📻 (a caller): "Brookfield here, past the wire. We heard you. We put the tins away."
-3. ✉️ Ben: "One day we shut that plant down."
+**☐ C27 · The morning after** · 📻 → 💬 Town → ✨
+1. 📻 Moth: "Morning. I've got no voice left and the phone hasn't stopped."
+2. 📻 (a caller): "This is Brookfield, other side of the wire. We heard it. We're done with the tins."
+3. 💬 Ben: "That plant's still running, though." · 💬 Marcus: "One thing at a time."
 4. ✨ Memory: **"The Loudest Night"** (the game's own pictures of that night).
 
 ---
@@ -380,20 +373,20 @@ The steps below still have the first version's wording. They get the same rewrit
 ## 5. After the main ending (optional)
 
 ### Shut the Line (three strongholds at the plant; the squad is there, so it plays on the map)
-- **☐ S1 · The plant gate.** Okafor friendly: 💬 Okafor: "My orders were written by the man who signed that contract." (she steps aside) · Not: 💬 Vance: "Turn back, Haven. Orders are orders."
-- **☐ S2 · The line.** Foundry friendly: 💬 Hale: "We built half this line. We know where it's weak." · Rook let go: 💬 Rook: "can't let my sister have all the fun" · Speakers · Penhallow: "Attention, shoppers..." · 💬 Amy: "Main valve, then the tanks."
-- **☐ S3 · The last tin.** ✉️ Haven · Marcus: ▶ **V7a** "Done." · 💬 Penhallow: "Do you know what the refunds will cost?" · 📻 Moth: "The chimneys are out. Nobody new will ever get up." · ✨ Memory: **V7b "The chimneys go dark"**
+- **☐ S1 · The gate.** Okafor friendly: 💬 Okafor: "The man who signed that contract wrote my orders. Go on through." · Not: 💬 Vance: "Turn around, Haven."
+- **☐ S2 · The line.** Foundry friendly: 💬 Hale: "We built half this line. I'll show you where it breaks." · Rook let go: 💬 Rook: "couldn't let you have all the fun, sis" · Speakers · Penhallow: "Attention, shoppers. The store is now closed." · 💬 Amy: "Main valve first. Then the tanks."
+- **☐ S3 · The last tin.** ✉️ Haven · Marcus: ▶ **V7a** "It's off." · ✉️ Penhallow: "Do you have any idea what the refunds will cost?" · 📻 Moth: "Chimneys are dark over Sunnyside. Nobody new is going to get up." · ✨ Memory: **V7b "The chimneys go dark"**
   - **V7a** (Marcus's phone, inside the plant): a long belt of tins grinds to a stop; the steam dies.
   - **V7b** (filmed from the hill at dusk): the smoke stops; the red lights go out one by one.
 
 ### The cure (the Brewery, about three months)
-- **☐ K1** · the Brewery is built · 💬 Ben: "A thousand times stronger, she said." · 💬 Amy: "Feed it Freshlock. Like a sourdough starter."
-- **☐ K2** · stage 4 · ✉️ Ben: 📷 a jar, a grey scrap of a walker gone soft · "It's going off 😭" · ✉️ Ben: "Best thing I ever saw go off."
-- **☐ K3** · stage 8 · 💬 Lena (a Crawler in a pen; she splashes it; it lies still): "...Do it again. I want to see it again." · 💬 Amy: "It works. It isn't strong enough yet."
-  - Item: **brine jars** (thrown; a small group of walkers drops). Description: "Old Brine, stage 8. Throw it. Watch them lie down."
-- **☐ K4 · Lie down (the cure ending)** · stage 12, after Shut the Line · ✉️ Ben: 📷 the barrels tipped in at the weir · "Into the river. All of it." · 📻 Moth: "Greenwater: lying down. The highway: lying down." · ✨ Memory: **V6 "The night nobody came"** · 💬 Marcus (that night, no horde): "Nobody's coming tonight."
-  - **V6** (filmed from the Haven's wall that night, and at dawn): the dead wading across the river toward the town stop in the water, sink to their knees and fall face down; more lie still along the bank; morning, bodies in the shallows, a fly lands on one. **CHANGED: no rain.** The dead cross the river every night to reach the town; that is where the brine meets them.
-- **☐ K5 · Off** · the morning after · 💬 Ben: "Smell that? Everything's going off!" · 📻 Moth: "Weather: smelly. Forecast: wonderful."
+- **☐ K1** · the Brewery is built · 💬 Ben: "June said far stronger. How do you make a pickle stronger?" · 💬 Amy: "Feed it what it eats. A little Freshlock at a time."
+- **☐ K2** · stage 4 · 💬 Ben (at the Brewery, holding up a jar with a grey scrap in it): "Come look at this. It's rotting. It's actually rotting." · 💬 Lena: "never seen a man so happy about mold"
+- **☐ K3** · stage 8 · 💬 Lena (a Crawler in a pen; she splashes it; it lies still): "...do that again" · 💬 Amy: "It works. It's not strong enough for a whole valley. Not yet."
+  - Item, **brine jars** (thrown; a small group of walkers drops): "Old Brine, stage 8. Throw it and step back."
+- **☐ K4 · The river (the cure ending)** · stage 12, after Shut the Line · ✉️ Ben (at the weir): 📷 barrels tipped into the water · "That's the last barrel. It's all in the river." · 📻 Moth: "Getting calls from all over. Greenwater says they're lying down. Highway too. Just... lying down." · ✨ Memory: **V6 "The night nobody came"** · 💬 Marcus (that night, no horde): "Nobody's coming." · 💬 Lena: "say that again"
+  - **V6** (filmed from the Haven's wall that night, and at dawn): the dead wading across the river toward the town stop in the water, sink to their knees and fall face down; more lie still along the bank; morning, bodies in the shallows, a fly lands on one.
+- **☐ K5 · The smell** · the morning after · 💬 Ben: "You smell that? Something's rotting out there." · 💬 Lena: "best thing I ever smelled" · 📻 Moth: "Weather today: it stinks. Enjoy it."
 
 ---
 
@@ -402,17 +395,17 @@ The steps below still have the first version's wording. They get the same rewrit
 ### First visits (the first time the squad enters a place; on that place's map)
 | ☐ | Place | Words (bubbles) | You get |
 |---|---|---|---|
-| ☐ | P1 Checkpoint Bravo (raid) | Lena: "At all costs. Never their costs." | 📄 Recall Notice 9, the standing order; 📱 **a soldier's phone** on the sandbags: ▶ **V12**, last text "they're still saying stay in" |
-| ☐ | P2 The Larder (raid) | Marcus: "Not one open." · Lena: "They sell them. They don't eat them." | 📄 Recall Notice 11, the Larder ledger |
-| ☐ | P3 Aisle Seven (raid) | Ben: "They turned a supermarket into a church." · Lena: "Some people already had." | |
-| ☐ | P4 The Harvest Fair (autumn) | Amy: "Two shows a day. Eating it on stage." | 📄 Recall Notice 10, the farmer actor's contract. **V14 suggested dropped** (if kept: 💾 "FRESH PICTURES · TAKES") |
-| ☐ | P5 The Freshlock Works (summer) | Amy: "This is where they made it." · Ben: "Best thing that ever happened to it." | |
-| ☐ | P6 Cage 1 (raid) | Lena: "That's where the Stalker came from." | 📷 the cage sign, "SUBJECT 1 · DO NOT FEED" |
+| ☐ | P1 Checkpoint Bravo (raid) | Lena: "'protect the plant at all costs.' not the people. the plant" | 📄 Recall Notice 9, the standing order; 📱 **a soldier's phone** on the sandbags: ▶ **V12**, last text "they keep telling us to stay put" |
+| ☐ | P2 The Larder (raid) | Marcus: "Thousands of tins. Not one opened." | 📄 Recall Notice 11, the Larder ledger |
+| ☐ | P3 Aisle Seven (raid) | Ben: "It's a supermarket. They're praying in a supermarket." | |
+| ☐ | P4 The Harvest Fair (autumn) | Amy: "He ate it on stage. Twice a day, for years." | 📄 Recall Notice 10, the farmer actor's contract |
+| ☐ | P5 The Freshlock Works (summer) | Amy: "This is where it was made." · Ben: "Burning suits it." | |
+| ☐ | P6 Cage 1 (raid) | Lena: "so this is where that thing came from" | 📷 the cage sign, "SUBJECT 1 · DO NOT FEED" |
 | ☐ | A trip to the gas station | | 💾 "behind the shop TV" → **V11** |
 
-- **V12, a soldier's phone, Day Nine:** a TV in a guard hut, filmed by a shaking phone. Hal, unshaven, eats from a tin: "Day nine. Quarantine Command has closed the valley, for our safety." / "Nobody in, nobody out." Soldiers roll wire across a road. (TV still worked in the first weeks.)
-- **V11, the Go-Bars advert** (the shop's advert loop, bright): a jogger bites a bar and runs faster and faster. Caption: "Forever Fresh Go-Bars. Keep going. And going. And going." 🟢 (a small hint about the Runners; nobody remarks on it).
-- **The papers and the phone at P1, P2 and P4 are only there on a visit after C14 (level 10)**; an earlier visit plays the bubble alone. So no paper gives the cause away early. **(new rule)**
+- **V12, a soldier's phone, Day Nine:** a TV in a guard hut, filmed by a shaking phone. Hal, unshaven, eating from a tin: "Day nine. Quarantine Command has closed the valley. For our safety." / "Nobody in, nobody out." Soldiers roll wire across a road. (TV still worked in the first weeks.)
+- **V11, the shop's advert loop** (bright): a jogger bites a bar and runs faster and faster. Caption: "Go-Bars. Keep going. And going. And going." 🟢
+- **The papers and the phone at P1, P2 and P4 are only there on a visit after C14 (level 10)**; an earlier visit plays the bubble alone.
 
 ### Recall Notices (papers found on trips and raids; each a 📄 Scan; Files → Papers)
 Found **in this order by level**, so no paper tells the cause before C14 **(new rule)**. The words for 1 to 5 and 12 are examples **(new)**; notice 1 was "Fresh for ever." and now matches the new advert:
@@ -451,16 +444,16 @@ Unchanged from `22-STORY-TEXTS.md`, with one check: level 3's "who keeps eating 
 ## 7. Every video on one list
 | Clip | What | Step | How you get it | Status |
 |---|---|---|---|---|
-| V1 | An ordinary advert | Opening | 🔔 notification | remake |
+| V1 | (the advert) | | | **out of the opening**; not used |
 | V8 | Channel 6, Day One | Opening | 🔔 notification | remake |
 | V10 | A Day at Sunnyside | C6 | 💾 in the Bloated's apron | footage kept |
-| V26 | Subject 14 | C8 | 💾 from Amy | make |
+| V26 | Subject 14 | C8 | 💾 Lena finds it on a dead Helix man | make |
 | V9 | Stay In, Stock Up | C10 | 💾 from Okafor | footage kept, one shot cut |
 | V2 | Ration Pack Forever | C13 | 💾 on a dead soldier | rebuild |
 | V3 | Amy's old phone (video, photo, video) | C14 | ▶ in The Haven | make |
 | V16 | The old King's wake | C16 | ▶ in Rook's thread | make |
 | V19 | Grandmother's barrel | C17 | ▶ in June's thread | make |
-| V13 | Helix's pitch | C18 | 💾 from Voss | remake |
+| V13 | Helix's video for investors ("Cleanse") | C18 | 💾 from Voss | remake |
 | V4 | Sunnyside from the road | C21 | 📞 Marcus | make |
 | V17 | Hal's last broadcast | C25 | 📞 on Moth's TV | footage kept, new ending |
 | V5a, V5c, V5d | "is it true?" | C26 | ▶ in June's, Hale's, Rook's threads | make |
@@ -471,7 +464,7 @@ Unchanged from `22-STORY-TEXTS.md`, with one check: level 3's "who keeps eating 
 | V12 | Channel 6, Day Nine | P1 | 📱 a soldier's phone | footage kept, new finish |
 | V11 | Go-Bars | gas station | 💾 behind the shop TV | footage kept |
 | V21 to V24 | Who it was | any time | 📱 found phones | make |
-| V14 | Farmer outtakes | P4 | 💾 | **suggested dropped** |
+| V14 | Farmer outtakes | P4 | | **dropped** |
 | V15 | Radio promo | C19 | | **dropped** (radio has no picture) |
 | V18 | Product Issues and You | C24 | | **deleted** (owner) |
 | V5b, V27 to V30 | | | | dropped earlier |
@@ -479,14 +472,14 @@ Unchanged from `22-STORY-TEXTS.md`, with one check: level 3's "who keeps eating 
 ## 8. Every item on one list
 | Item | What it is | How you get it | Description shown |
 |---|---|---|---|
-| Forever Fresh tins | Food | Trips, wrecks, trade | "Beans. Still good. Always good." |
-| Greenwater Pickles | Healing; cures a bite's fever | Trade with Greenwater (C2) | "June's. For the wounded. Nobody knows why they work." |
+| Forever Fresh tins | Food until C9, then only for trade | 14 from the truck in the opening; trips, wrecks | "Beans. Best before: never." |
+| Greenwater Pickles | Healing; cures a bite's fever | Trade with Greenwater (C2) | "June's pickles. Somehow, wounds heal faster with them." |
 | The Old Brine | The barrel; opens the Brewery | June brings it (C17) | "A hundred years old and alive." |
 | The Brewery | A building; the 12 cure stages | Built after C17 | "Feed the brine. Wait a week. Feed it again." |
-| Brine jars | Thrown; walkers lie down | Cure stage 8 (K3) | "Throw it. Watch them lie down." |
+| Brine jars | Thrown; walkers lie down | Cure stage 8 (K3) | "Old Brine, stage 8. Throw it and step back." |
 | 6 drives (V10, V26, V9, V2, V13, V11) | Videos (list above) | Sent in a thread or found | The drive's own label |
 | 13 Recall Notices | Papers | Trips, raids, scenes | Each one's marked line |
-| Marcus's logbook | A paper | C5, his private thread | "He asked you to keep it quiet." |
+| Marcus's logbook | A paper | C5, in The Haven | "Route 9. Eleven years of deliveries, every town in the valley." |
 | The plant's plans | A paper; opens Shut the Line | C18, from Voss | "The Sunnyside plant. Every door." |
 | The three proofs | Papers 6, 7, 8 | C13, C22, C24 | "Proof 1 / 2 / 3 of 3" |
 | Photos | The label, the heap, the badge, the clipboard, the drum, the ration pack, the crate, Lena and Rook, the cage sign, the jar, the weir | Sent in threads | (the sender's text) |
@@ -529,11 +522,8 @@ Unchanged from `22-STORY-TEXTS.md`, with one check: level 3's "who keeps eating 
 5. The food stock is one number, so "they eat tins" could not be seen or stopped. See "How the game shows they eat tins".
 6. The Shepherd sang the advert's jingle, but the advert is gone from the opening. The jingle is out of C15.
 
-## 10. What needs a yes
-1. The voice of the new lines (opening to C18). If it's right, C19 to the end is rewritten the same way.
-2. C3b: (a), (b) or (c).
-3. The played opening (step 3b).
-4. The missions.
-5. Tins and fresh shown apart, and "Off the tins".
-6. "Cleanse" (or "Renew", "Clear").
-7. Still open from before: the cause guessed at level 5 and told at level 10; drop V14 and V15.
+## 10. Where it stands (1 Dec)
+- **Approved by the owner, 1 Dec, 05:55 ("Yes all good"):** the voice, C3b line (c), the played opening, the missions, tins and fresh shown apart with "Off the tins", "Cleanse", the cause guessed at level 5 and told at level 10, V14 and V15 dropped.
+- **Rewritten after that yes, for the owner to read:** C19 to the end, Shut the Line, the cure, the first visits.
+- **Still to tidy:** the quiet-morning texts (the ones said in town become bubbles; no "go off").
+- **Next:** the Story chat moves these words into `22-STORY-TEXTS.md`; the Features, UI, Art and Balance chats plan the played opening, the missions and the two-part food stock; the Video chat makes the clips one at a time (W285).
