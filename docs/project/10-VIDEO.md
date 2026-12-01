@@ -229,3 +229,10 @@ New footage (V2's new shot, V3's window, and (b) if chosen) needs Luma renewed o
 - **Owner, 30 Nov, 10:15: "I think we should redo the clips."** Every clip as a list (what you see, the words, how it reaches you, keep or make): `video/CLIPS-PHONE.md` (Project). Waiting on W284.
 - Owner, 30 Nov, 11:52, reviewed the list: hints must be subtle; every clip darker and scarier, more gore, the dead like the game's zombie models, no cartoon zombies; V18 deleted. Revised list marked "REVIEW 11:52" in `video/CLIPS-PHONE.md` (W284).
 - Owner, 30 Nov, 14:14, asked for the whole story as one list with a logic check: `23-STORY-WALKTHROUGH.md` (W286). It carries the clip list of `video/CLIPS-PHONE.md` in story order and adds: V17 ends on a scream off screen; V21 to V24 each end on something wrong; V15 dropped.
+
+## 16. The clips made by hand, from the game's own models (1 Dec; W285)
+- Owner, 1 Dec, 06:02: "W285 you can make them all by hand for now. Remember the rules that was given for the video. Do it one at a time for review. Give me some picture mock up before generating the whole video".
+- **How:** each shot is a small three.js scene that loads the game's own models (`assets/characters/ai3d_v2/*.glb`: the zombies and survivors with their own animation clips, gear meshes hidden), lit dark, with blood, and shot through the checks' browser (`tools/qa/lib.js`, `ZH_NOSERVER=1`). So the dead in the clips are exactly the game's zombies. Pictures first; the video is the same scenes moved frame by frame.
+- **Order:** the story's order in `23-STORY-WALKTHROUGH.md`: V8, V10 (kept footage), V26, V9, V2, V3, V16, V19, V13, V4, V17, V5a/c/d, V20, V7a, V7b, V6, V12, V11, V21 to V24.
+- **V8, Channel 6 Day One: four stills sent, waiting (W287).** `tools/video/v8_mock.html` (`?shot=1..4`), `tools/video/v8_mock.js`; pictures `runs/video/v8_mock_1..4.png`, `v8_mock_sheet.jpg`. 1 Hal at the desk; 2 the hospital corridor, a body bag on a trolley, something pushing up inside; 3 the street, a walker over a woman, blood; 4 the highway at night, people running between the cars, the dead behind them.
+
