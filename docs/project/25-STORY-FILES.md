@@ -29,52 +29,80 @@
 ## 3. The sample: thread 1, "The Dawsons", in full
 Six papers. A family of four: Karen and Mike, their son Tyler (8), and Mike's father Walt, who lives with them.
 
+> **Owner, 2 Dec, 07:19: "a little more detail like the shopping list should show other items like milk egg or something and then show the no bean comment".** Every paper below now has the ordinary detail of a real one, with the telling line sitting among it. This is the rule for all twelve threads: **mostly ordinary, one line that matters.**
+
 **☐ Paper 1 · A shopping list on a fridge** · a house on a trip, from level 2 · 🟢
-> Milk
+> **THIS WEEK** *(a magnetic notepad with a sunflower on it)*
+> Milk x2
 > Eggs
-> Bread (the good one)
-> Dog food
+> Bread (the good one, not the cheap one Mike)
+> Butter
+> Apples for Tyler's lunch
+> Coffee!!!
+> Dog food (big bag)
+> Dish soap
+> Dad's pills — pick up Thurs
 > ~~Beans~~ NO MORE BEANS, we still have 40 tins from the free box!! — K
+> Birthday candles (8)
 >
-> *(in a child's pencil, underneath)* cookys
+> *(in a child's pencil, underneath)* cookys. and a dinasor
 
 **☐ Paper 2 · A letter from school, with the reply slip** · a schoolbag on a trip, from level 3 · 🟢
-> **Valley Elementary**
-> Dear parents, good news! From Monday, school lunch is free for every child, thanks to our new partner. No packed lunches needed.
+> **Valley Elementary · Home of the Otters**
+> Dear parents,
+> A few reminders for October:
+> • Picture day is the 14th. Please, no costumes this year.
+> • The book fair needs two more volunteers.
+> • Lost property is overflowing. Come and get your coats.
+> • **Good news!** From Monday, school lunch is free for every child, thanks to our new partner. No packed lunches needed.
+> Mrs. Alvarez, Principal
 > ✂ - - - - - - - - - - - - - - -
-> Child: **Tyler Dawson**, Grade 3
-> ☐ Yes please ☑ Other: *Does he have to? He says it all tastes the same. I'll keep packing his. — Karen Dawson*
+> Child: **Tyler Dawson**, Grade 3 · Teacher: Mr. Boyd
+> Free lunch: ☐ Yes please ☑ Other:
+> *Does he have to? He says it all tastes the same. I'll keep packing his. Also he lost a blue coat. — Karen Dawson*
 
 **☐ Paper 3 · A clinic note** · a doctor's office on a trip, from level 5 · 🟢
-> **Riverside Family Clinic**
-> Patient: **Walter Dawson**, 81
-> Son reports patient is "always hungry". Eating five to six meals a day. No weight change. Bloods normal.
-> Patient says he feels fine. "Never better."
-> Advised smaller portions. Review in six months.
+> **Riverside Family Clinic** · Dr. P. Nair
+> Patient: **Walter Dawson**, 81 · brought in by son (Michael)
+> Blood pressure 128/82. Weight 174 lb, unchanged since March.
+> Knee: still stiff in the mornings. Continue as before.
+> Hearing: declined the test again.
+> Son reports patient is "always hungry". Five to six meals a day, mostly tinned. No weight gain. Bloods normal.
+> Patient says he feels fine. "Never better. Tell him to stop fussing."
+> Advised smaller portions. Flu shot given. Review in six months.
 
 **☐ Paper 4 · A funeral home invoice** · the funeral home on a trip, from level 7 · 🟡
-> **Hartley & Sons**
-> For: the family of **Walter Dawson**
-> Viewing, Room 2 ........ ~~$400~~
-> Service ................ ~~$1,150~~
-> **Refunded in full.** Service could not be completed.
-> *(by hand)* Mr. Dawson, I am so sorry for what your family saw. I have no explanation. I have closed Room 2. — M. Hartley
+> **Hartley & Sons · Serving the valley since 1961**
+> For: the family of **Walter J. Dawson**
+> Collection and care ............ $350
+> Casket, oak ............................ $1,900
+> Flowers (white lilies) ............ $120
+> Viewing, Room 2 .................... ~~$400~~
+> Service and organist ............ ~~$1,150~~
+> **Viewing and service refunded in full.** Service could not be completed.
+> Balance due: $0
+> *(by hand)* Mr. Dawson, I am so sorry for what your family saw on Saturday. In forty years I have never had it happen and I have no explanation. I have closed Room 2. Please don't worry about the rest of the bill. — M. Hartley
 
 **☐ Paper 5 · A note taped inside a front door** · the Dawsons' house, from level 9 · 🟡
 > Mike,
-> Your dad is in the garage. DO NOT open it. He doesn't know us.
-> I've taken Tyler to my sister's in Brookfield. The roads are bad so I'm going now, tonight.
-> Come when you see this. Don't stop for anything.
+> I tried your phone nine times. Nothing's going through.
+> Your dad is in the garage. DO NOT open it. He doesn't know us. He went for the dog and I got the door shut.
+> I've taken Tyler to my sister's in Brookfield. The news says the north road is still open so I'm going now, tonight.
+> I took the blue bag and the photos. The dog's with us. I left your boots by the door.
+> Come when you see this. Don't stop for anything. Don't stop for anyone.
 > I love you. — K
 >
 > *(the garage door, when the squad finds it, is bolted from outside. Something inside is still moving.)*
 
 **☐ Paper 6 · A page from the army's crossing log** · Checkpoint Bravo, from level 12 (after C14) · 🔴
-> **QUARANTINE COMMAND · North Road · Day 8**
+> **QUARANTINE COMMAND · North Road Checkpoint · Day 8** · Sgt. Pruitt on the gate
+> 22:40 · Hartley, M. · on foot · turned back
+> 22:55 · church bus, 14 aboard · turned back
 > 23:10 · Okoye, B. · turned back
-> 23:25 · Reyes family (4) · turned back
-> 23:40 · **Dawson, K. + 1 minor** · passed north
-> 23:55 · ROAD CLOSED. No further crossings.
+> 23:25 · Reyes family (4), one with a fever · turned back
+> 23:40 · **Dawson, K. + 1 minor + dog** · passed north
+> 23:55 · **ROAD CLOSED by order of Gen. Ashby. No further crossings.**
+> 00:20 · pickup, driver would not stop · *(the line ends there)*
 - Thread complete. 💬 Lena: "fifteen minutes. she made it by fifteen minutes"
 - **The pay-off:** Brookfield is the town past the wire that calls Moth the morning after the broadcast ("Brookfield here... We're done with the tins"). A player who read this thread knows who might be on that call.
 - **A choice it could carry (optional):** the garage. Leave Walt bolted in, or open it and put him down. Mike is never found; his phone can be one of the found phones ("on my way. don't wait up").
