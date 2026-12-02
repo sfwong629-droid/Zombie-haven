@@ -107,9 +107,132 @@ Six papers. A family of four: Karen and Mike, their son Tyler (8), and Mike's fa
 - **The pay-off:** Brookfield is the town past the wire that calls Moth the morning after the broadcast ("Brookfield here... We're done with the tins"). A player who read this thread knows who might be on that call.
 - **A choice it could carry (optional):** the garage. Leave Walt bolted in, or open it and put him down. Mike is never found; his phone can be one of the found phones ("on my way. don't wait up").
 
+> **Owner, 2 Dec, 07:34, on the Dawsons with more detail: "Yes that's right".** The sample is approved; the same rule (mostly ordinary, one line that matters) is used for threads 2 and 3 below.
+
+## 3b. Thread 2, "Route 9", in full
+Six papers. Marcus's old delivery route: fourteen towns, eleven years, every Tuesday.
+
+**☐ Paper 1 · A delivery sheet** · the cab of the truck from the opening, from level 2 · 🟢
+> **SUNNYSIDE FOODS · DELIVERY SHEET** · Route **9** · Tuesday · Driver: **M. Reyes** · Truck 114
+> 1. Millbrook · Hadley's Market · 40 cases · ✔
+> 2. Hollis · Hollis Co-op · 55 cases · ✔
+> 3. Dot's Diner (Route 9, mile 31) · 12 cases · ✔ *coffee*
+> 4. Pine Ford · school kitchen · 30 cases · ✔
+> 5. Greenwater · general store · 20 cases · ✘ **REFUSED**
+> 6. Carver's Gas & Go · 15 cases · ✔
+> … *(eight more stops, all ticked)*
+> Driver's notes: *Greenwater sent it back again. Third month. Lady at the gate gave me a jar of pickles for my trouble. Left rear tire needs looking at.*
+
+**☐ Paper 2 · A notice from the depot wall** · the truck depot on a trip, from level 3 · 🟢
+> **TO ALL DRIVERS**
+> • Loads are doubling from the 1st for the big promotion. Overtime is approved. Sign up with Carol.
+> • Returns: we are **not** taking product back. If a store refuses, leave it on the dock anyway.
+> • Canteen reminder: it's a product canteen. Please don't bring outside food on site.
+> • Truck 114's radio is fixed. Truck 109's is not. Stop asking.
+> • Whoever parks the red pickup across two spaces: we know it's you, Gary.
+> — Dispatch
+
+**☐ Paper 3 · A card from a diner** · Dot's Diner on a trip, from level 4 · 🟢
+> *(a thank-you card, a cartoon truck drawn by a child on the front)*
+> Marcus,
+> Eleven years and never once late. Not even the winter the bridge was out.
+> Coffee's on the house for life. Pie too, if you ever sit down long enough.
+> Half my regulars don't even cook at home now. Why would you, they say. I say that's bad for business, mine.
+> See you Tuesday.
+> — Dot, and everybody at the counter
+
+**☐ Paper 4 · The dispatcher's radio log** · the depot office, from level 6 · 🟡
+> **DISPATCH LOG · Tuesday** · on the desk: Carol
+> 06:10 · R9 Reyes out, full load.
+> 08:45 · R4 back early, driver sick. Sent home.
+> 09:30 · Reyes: Millbrook, Hadley's is open but nobody's inside. Left the cases on the dock.
+> 11:15 · Reyes: Hollis. "There's people standing in the road. They're not moving right."
+> 11:20 · Told him to go round.
+> 12:40 · Told him to come back in. He says he has six stops left.
+> 13:05 · Phones are out.
+> 14:02 · Reyes, come in. *(nothing after this)*
+
+**☐ Paper 5 · The same route sheet, a year on** · given by Marcus after C5, from level 8 · 🟡
+> *(a delivery sheet gone soft from a year in a pocket. Every stop has been written over by hand.)*
+> ~~Millbrook~~ · gone, week 1
+> ~~Hollis~~ · gone, week 1
+> ~~Dot's~~ · gone. Looked for her. Didn't find her.
+> ~~Pine Ford~~ · gone, week 2
+> **Greenwater** · fine?? How.
+> ~~Carver's~~ · gone
+> … *(the other eight, all crossed out)*
+- 💬 Marcus (handing it over): "Thirteen out of fourteen. I've been trying to work out what the fourteenth did different."
+
+**☐ Paper 6 · A letter never sent** · Marcus's bunk, after C14 (from level 11) · 🔴
+> To whoever ran the co-op in Hollis,
+> I never got your name. You always signed with a squiggle and gave me a hard time about the Tuesday traffic.
+> I brought it to you. Every week, eleven years. I carried it in on my own shoulder when your dock was iced up.
+> I didn't know. That's true, and it doesn't fix one thing.
+> If any of you are still out there, I'm on a farm off Route 9 now. There's room.
+> — Marcus Reyes, Truck 114
+- Thread complete. 💬 Marcus: "Fourteen stops. I knew every one of them by name. Except Hollis."
+
+## 3c. Thread 3, "St. Mary's, the first night", in full
+Six papers. The hospital from the news clip (V8), hour by hour. Found in ambulances and nurses' bags on trips at first; the last two inside the hospital itself (a new place, later).
+
+**☐ Paper 1 · A ward handover sheet** · an ambulance wreck, from level 4 · 🟢
+> **ST. MARY'S · WARD 3 · Handover, day to night** · from: J. Mercer · to: B. Okoye
+> Bed 2 · Mrs. Pell · hip, day 3 · wants to go home, is not going home
+> Bed 4 · Mr. Dunn · asleep since lunch, leave him
+> Bed 6 · **Mr. Alder, 79** · passed at 18:40, peaceful · family told · porter called
+> Bed 9 · Mr. Voss sr. · asking for supper again. That's his third tray. Where is he putting it
+> Bed 11 · empty, needs making up
+> Also: the vending machine ate my money again. Tea's in the top cupboard. Quiet one tonight, lucky you.
+
+**☐ Paper 2 · The mortuary log** · a porter's trolley, from level 5 · 🟢
+> **MORTUARY · IN / OUT** · Thursday
+> 14:20 · IN · Baker, R. · drawer 2
+> 19:05 · IN · **Alder, E.** · drawer 4 · porter: Sam
+> 20:30 · OUT · Baker, R. · collected, Hartley & Sons
+> 21:50 · Sam says he heard knocking from the drawers. Checked. Nothing. Told him to lay off the coffee.
+> 22:15 · Drawer 4 is open. **Drawer 4 is empty.** Called security.
+
+**☐ Paper 3 · A security incident form** · the security hut in the car park, from level 6 · 🟡
+> **INCIDENT REPORT** · Officer: T. Banks · Thursday, 22:20 · B corridor, lower ground
+> What happened: *Elderly male in a gown walking the corridor. No shoes. Did not answer me. Cold to the touch, I thought he'd been outside. Took him for a confused patient and walked him back toward the lifts.*
+> *Nurse Okoye came to help. He bit her on the forearm. Would not let go. It took two of us.*
+> Injuries: *Nurse Okoye, left forearm, bleeding. Me, scratched.*
+> Police called: *22:31*
+> Anything else: *I've done this job nineteen years. He had a tag on his toe.*
+
+**☐ Paper 4 · A note from the staff room** · a nurse's bag on the highway, from level 7 · 🟡
+> *(torn from a notepad shaped like a tooth, from a dentist's promotion)*
+> Bea,
+> Go home. I mean it. Get that arm seen by someone who isn't us.
+> You look grey and you're burning up. I'll cover the rest of your shift, you can owe me a Sunday.
+> Don't drive if you feel faint. Call your sister.
+> — J
+> PS it's bedlam down in A&E, go out the back way.
+- *(B. Okoye is on the army's crossing log in "The Dawsons": Day 8, 23:10, turned back.)*
+
+**☐ Paper 5 · The A&E whiteboard, copied down** · St. Mary's, the front desk (the new place), from level 9 · 🟡
+> *(someone copied the board onto the back of a menu, in a hurry)*
+> 23:00 · waiting: 12 · beds: 3
+> 00:00 · waiting: 41 · beds: 0 · "bites??"
+> 01:00 · STOP ADMITTING
+> 01:30 · police on the doors
+> 02:00 · doors locked. **From the outside.**
+> 02:10 · there's a film crew in the car park
+> *(below, different pen)* the canteen is still serving. why is the canteen still serving
+
+**☐ Paper 6 · A doctor's last entry** · St. Mary's, the on-call room, after C14 (from level 11) · 🔴
+> For whoever reads this.
+> I've had four hours and every chart I could reach, so here is what I can say for certain.
+> None of the first six were infectious. Nothing on any test. A heart, a stroke, old age, a fall. Ordinary deaths on an ordinary Thursday.
+> They didn't catch something here. They died of what people die of. Then they didn't stop.
+> So it wasn't the hospital. It was already in them when they came through the door. In all of us, I'd think.
+> I don't know what. I'd look at whatever every one of them had in common. Start with their kitchens.
+> — Dr. S. Whitlock, on call
+- Thread complete. 💬 Amy: "It didn't start at the hospital. That's just where people happened to be dying that night."
+
 ## 4. What comes next, step by step
 1. **The owner reads the sample.** Is this the right kind of paper: the length, the voice, how much is left unsaid?
-2. Then the next threads, two at a time, each shown first: Route 9 and St. Mary's; then the rest in the order of the table.
+2. Then the next threads, two at a time, each shown first. **Route 9 and St. Mary's are written (sections 3b, 3c), waiting for the owner.** Next: Greenwater's parish book and Channel 6's running orders.
 3. Then **You**: your own old messages. One decision is needed first: who were you a year ago? (For example: on Sunnyside's customer helpline; a delivery cyclist; a student. Options with samples come with that step.)
 4. Then the **timeline** page.
 5. The UI chat's part (thread folders in Files, grey pages) and the Art chat's (a picture per kind of paper) can be planned once the sample is approved.
