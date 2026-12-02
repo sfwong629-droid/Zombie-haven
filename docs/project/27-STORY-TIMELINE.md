@@ -1,5 +1,7 @@
 # Zombie Haven: the timeline (depth step 1, part 3) (Video chat, 2 Dec 2026, W289)
 
+> **Approved by the owner, 2 Dec, 09:28: "Yes to the fix. Yes to time line."** The rule is now: it is how much, not how long (section 2). Nothing is built; the Story chat puts the fix into `09-STORY.md`.
+>
 > **Proposal, shown first. Nothing is built.** Part of depth step 1 (`24-STORY-DEPTH-MAP.md`). The files are approved (`25-STORY-FILES.md`). "You" (`26-STORY-YOU.md`) is **dropped**: owner, 2 Dec, 09:19: "Let's not do 'you' i want the player to feel like they are part of the game. Do the next idea". This is the next idea.
 
 ## 1. What the player gets
