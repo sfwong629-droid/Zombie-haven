@@ -1,5 +1,7 @@
 # Zombie Haven: you (depth step 1, part 2) (Video chat, 2 Dec 2026, W289)
 
+> **DROPPED. Owner, 2 Dec, 09:19: "Let's not do 'you' i want the player to feel like they are part of the game."** The player keeps no written past. Kept only as a record.
+>
 > **Proposal, shown first. Nothing is built.** Part of depth step 1 (`24-STORY-DEPTH-MAP.md`; the files are `25-STORY-FILES.md`, all twelve threads approved by the owner on 2 Dec, the last at 09:59: "Yes now it's better"). This page needs **one decision from the owner: who were you a year ago?** Three options, each with a sample.
 
 ## 1. The idea

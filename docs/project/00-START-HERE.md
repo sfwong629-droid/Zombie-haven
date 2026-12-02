@@ -31,7 +31,8 @@ The same pages are kept in the repo under `docs/project/`, so they can be copied
 | `23-STORY-WALKTHROUGH.md` | The whole story step by step for the owner to confirm (W286): each step's when, where on the phone, what you see, the words, what you get; every video and item; three logic passes; changes to the approved texts marked CHANGED | proposal, 30 Nov (Video chat); waits for the owner and the Story chat |
 | `24-STORY-DEPTH-MAP.md` | How deep the story could go (W288): nine layers, what each has today and could be, three steps; picture `runs/story/depth.png` | approved by the owner 2 Dec as the plan for more depth, step by step |
 | `25-STORY-FILES.md` | Depth step 1: the files (W289): twelve file threads, 72 papers, written in full | approved by the owner 2 Dec (Video chat); for the Story chat to take over |
-| `26-STORY-YOU.md` | Depth step 1: you (W289): last year's messages still on the phone; three options for who the player was, with samples | proposal, 2 Dec (Video chat); waits for the owner's pick |
+| `26-STORY-YOU.md` | Depth step 1: you, the player's own past | **dropped by the owner, 2 Dec**; kept as a record |
+| `27-STORY-TIMELINE.md` | Depth step 1: the timeline (W289): a page in Files that fills in as things are found; every date in one table; a fix to "ten years" | proposal, 2 Dec (Video chat); waits for the owner |
 | `15-STRONGHOLDS.md` | Strongholds and raid maps: how they played, the kit every map is built from, each place's shape, house rule, goal and size by level, the checks, what is not done, the Art chat's list | approved and built 22 Nov (Strongholds chat): 3D.277, 3D.278 (live), 3D.280 to 3D.283 (pushed); waiting on W222, W223 |
 
 The older docs under `claude/` are an archive in the **Game Development** project (they are not in the repo). Their decisions are already merged into `02-DECISIONS.md`; open the archive only for detail such as exact numbers of an old build.

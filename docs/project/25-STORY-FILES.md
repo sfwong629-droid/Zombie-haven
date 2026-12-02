@@ -432,7 +432,7 @@ Six papers. The army ate it first. One young soldier's letters home, and the rep
 > — Danny
 
 **☐ Paper 2 · A card from the mess hall** · the same camp, from level 10 · 🟡
-> **FORT HARLAN MESS · Field trial, year 9 · Weekly card**
+> **FORT HARLAN MESS · Field trial, year 10 · Weekly card**
 > Name: *Ruiz, D., Pvt.*
 > Meals eaten this week: *21 of 21*
 > Menu: ☑ A (beef) ☑ B (chicken) ☑ C (beans) · Fresh fruit: **discontinued under the supply contract**
@@ -803,7 +803,7 @@ Six papers. What the army's fence round the valley is really for, and what is on
 
 ## 4. What comes next, step by step
 1. ~~The sample.~~ Approved 2 Dec.
-2. ~~The twelve threads.~~ Written 2 Dec; threads 1 to 9 approved, 10 to 12 waiting for the owner.
-3. **You**: your own old messages. One decision is needed first: who were you a year ago? Options with a sample of each come with that step.
-4. The **timeline** page.
+2. ~~The twelve threads.~~ Written 2 Dec; all twelve approved (the last at 09:59: "Yes now it's better").
+3. ~~You: your own old messages.~~ **Dropped** (owner, 2 Dec, 09:19: "Let's not do 'you' i want the player to feel like they are part of the game").
+4. The **timeline** page: written, `27-STORY-TIMELINE.md`, waiting for the owner.
 5. Then the Story chat takes these pages over; the UI chat plans thread folders in Files ("3 of 6", grey pages); the Art chat a picture per kind of paper; the Balance chat how often papers drop.
