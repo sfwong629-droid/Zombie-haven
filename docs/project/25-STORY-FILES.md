@@ -354,9 +354,135 @@ Six papers. The local news, from the first evening to the last, through the news
 > — H.
 - Thread complete. 💬 Lena: "he just went to answer the door" · ✉️ Moth: "I've got one of his tapes. I'd like the rest, if they're still there."
 
+> **Owner, 2 Dec, 08:30, on threads 4 and 5 and June's secret: "That's ok".** Approved.
+
+## 3f. Thread 6, "The Larder ledger", in full
+Six papers. The Toll Kings: a bikers' club that holds the highway and a fort full of tins it sells and never eats. Rook leads them; he is Lena's brother.
+
+**☐ Paper 1 · A toll receipt** · handed over at a toll, from level 8 · 🟢
+> *(torn from a duplicate book, a crown stamped in red)*
+> **TOLL KINGS · PAID** · Route 9, mile 22
+> From: *the farm lot* · For: *one cart, two people*
+> Paid: *20 scrap* · Good for: *7 days*
+> **RULES** (read them):
+> 1. Toll is scrap, fuel or parts. **No tins.** We've got tins.
+> 2. No credit.
+> 3. Don't touch the bikes.
+> 4. Lose this and you pay twice.
+
+**☐ Paper 2 · The clubhouse chore board, copied down** · the Kings' old clubhouse on a trip, from level 8 · 🟢
+> **KINGS MC · THIS WEEK**
+> Bar: Deke · Bins: Tiny (it's your turn, Tiny) · Bikes washed by Saturday, all of them
+> Sunday ride: **cancelled**, the 9 is blocked past Hollis
+> Whoever borrowed the socket set, put it back
+> **Friday: the King's birthday.** 70. Bring a dish. Something cooked. He says he's sick of everything coming out of a tin and I'm not arguing with him on his birthday. — R
+> Tab owed: Deke $40 · Mouse $12 · Tiny $0 (how)
+
+**☐ Paper 3 · A page of the ledger** · the Larder (the Kings' fort), from level 9 · 🟡
+> **LARDER** · week 31 · kept by Mouse
+> **IN:** depot on Mill Road, 310 cases · Carver's back room, 44 · a truck on the 9, 96
+> **OUT:** the Foundry, 120 cases (paid in steel) · the chapel lot, 80 (paid in fuel) · Pine Ford camp, 30 · walk-ups, 22
+> **EATEN:** 0
+> **IN STORE:** 6,412 cases
+> Notes: *Price goes up Monday. Pine Ford can't pay. R says give them the 30 anyway and write it down. Since when do we write it down.*
+> *One page is torn out here, close to the spine.*
+
+**☐ Paper 4 · The torn-out page** · Rook gives it to Lena (or it is found in his saddlebag), after C16 (from level 12) · 🔴
+> **LARDER** · week 2
+> **IN:** everything from the Hollis co-op, 400 cases
+> **OUT:** 0
+> Friday. The King's wake. Three kegs, the good whiskey, everybody in colours.
+> He sat up at eleven.
+> We buried him at one. We buried him again at four.
+> **From today nobody wearing a crown eats from a tin.** Not one bite. I don't know why it's the tins. I know it's the tins.
+> We still sell. People need to eat something and they'll buy it off somebody.
+> I'm taking this page out. — R
+
+**☐ Paper 5 · A letter never sent** · the Larder's office, after C16 (from level 12) · 🔴
+> Lena,
+> I saw you at a gate off the 9 in the spring. You had Mum's coat on. I had the mask on so you didn't know me, and I let you not know me.
+> I've written this four times. They all start "I can explain" and then I can't.
+> I've got Mum's ring. I've got the dog, he's fat now. I've got six thousand cases of something I won't let my own people eat and a line of hungry folk at my gate every morning.
+> If I stop selling, somebody worse sells it. That's what I tell myself. It's a good line. I've nearly worn it out.
+> Come and shout at me. I'd take that.
+> — R
+
+**☐ Paper 6 · The last page of the ledger** · after the broadcast (C26), from level 20 · 🔴
+- *If Lena let him ride off:*
+> **LARDER** · the week of the broadcast
+> **IN:** 0 · **OUT:** 0 · **EATEN:** 0
+> Took all of it to the quarry. Six thousand cases. Burned for two days and smelled of nothing at all.
+> Pine Ford's debt: paid. Everybody's debt: paid.
+> Mouse wants to know what we sell now. I said we'll think of something.
+> — R
+- *If the Kings are hostile or beaten:* the page is blank except "IN STORE: 6,412", and the tins are still there. What happens to them is the player's choice (sell, or burn).
+- Thread complete. 💬 Lena: "he burned the lot. idiot." *(beat)* "good."
+
+## 3g. Thread 7, "Fort Harlan", in full
+Six papers. The army ate it first. One young soldier's letters home, and the report his letters could not mention. (The sergeant is the one on the gate in the Dawsons' crossing log.)
+
+**☐ Paper 1 · A letter home** · an army camp on a trip, from level 10 · 🟡
+> Mom,
+> Got here fine. Fort Harlan is mostly mud and a flagpole. My bunk's by the window so I get the draft, lucky me.
+> Sergeant Pruitt says I march like a shopping cart. He's not wrong.
+> Food's the new ration packs. Same three meals, every day. The guys call it "the forever". It's not bad. It's not anything.
+> Tell Ana I want pictures of the quinceañera, ALL of them, even the ones where she's making the face.
+> Please send socks. The thick ones.
+> Love you. Don't worry.
+> — Danny
+
+**☐ Paper 2 · A card from the mess hall** · the same camp, from level 10 · 🟡
+> **FORT HARLAN MESS · Field trial, year 9 · Weekly card**
+> Name: *Ruiz, D., Pvt.*
+> Meals eaten this week: *21 of 21*
+> Menu: ☑ A (beef) ☑ B (chicken) ☑ C (beans) · Fresh fruit: **discontinued under the supply contract**
+> How full do you feel after a meal? 1 (not at all) to 5 (very): *2*
+> How hungry are you between meals? 1 to 5: *5*
+> Comments: *Cpl. Hayes ate mine too and he's still hungry. Is that normal?*
+> *(stamped)* **NOTED. NO ACTION.**
+
+**☐ Paper 3 · A second letter home** · a soldier's footlocker at the checkpoint, from level 11 · 🟡
+> Mom,
+> Thank you for the socks. Pruitt says I'm the best-dressed feet in the platoon.
+> Bad week. We lost Corporal Hayes on the night exercise Tuesday. They're saying accident. He was a good one, he showed me how to fold a shirt so it passes inspection.
+> Funeral's Friday, full honours. I'm one of the six carrying him. I've been practising with a bench.
+> I'm okay. I'm eating fine, before you ask. Everybody is, that's all anybody does here.
+> Tell Ana happy birthday from her favorite brother.
+> — Danny
+
+**☐ Paper 4 · An incident report** · Okafor sends it (C23), from level 17 · 🔴 *(this is Recall Notice 13)*
+> **FORT HARLAN · INCIDENT REPORT · RESTRICTED**
+> Cpl. R. Hayes, deceased Tuesday (training accident, see file).
+> Friday, 03:10. Chapel of rest. Cpl. Hayes observed **upright**. Did not respond to orders.
+> Two of the honour guard injured (bites, hands and forearm). Subject restrained and reinterred under guard.
+> Six further cases in the same platoon within the month.
+> **Classification:** exercise accident.
+> **Action:** Contain. Transfer witnesses to cordon duty. **Do not cancel the contract.**
+> — Gen. W. Ashby
+
+**☐ Paper 5 · A third letter, censored** · the checkpoint, from level 12 · 🔴
+> Mom,
+> I can't say what happened at the funeral. They told us ████████████ and ██████ and that it was ██████.
+> My hand's healing. It's nothing.
+> They've moved our whole platoon to a checkpoint on the north road. Pruitt says we're keeping people safe. I asked from what and he told me to check my boots.
+> I don't eat the packs any more. I trade mine for cigarettes and I don't even smoke.
+> If you and Ana can go to Tía Rosa's in Brookfield, go. I can't say why. Go this week.
+> — Danny
+
+**☐ Paper 6 · A page from a pocket notebook** · Checkpoint Bravo, the gun position, from level 12 · 🔴
+> Day 8.
+> We turned back a church bus tonight. Fourteen people. One of them waved at me.
+> Closed the road at 23:55, the General's order.
+> 00:20 a pickup came up fast and didn't stop. I was on the gun. I didn't fire.
+> Pruitt did.
+> There was a kid's car seat in the back. It was empty. I checked. I keep telling myself I checked.
+> I'm leaving my rifle on the sandbags. I'm walking north in the morning.
+> Mom, if this gets to you, I'm sorry about the socks. I left them.
+- Thread complete. 💬 Lena: "he was nineteen" · *if Okafor is friendly,* ✉️ Okafor: "Ruiz. I signed that transfer. I'll find out if he made it."
+
 ## 4. What comes next, step by step
 1. **The owner reads the sample.** Is this the right kind of paper: the length, the voice, how much is left unsaid?
-2. Then the next threads, two at a time, each shown first. **Route 9 and St. Mary's are written (sections 3b, 3c), waiting for the owner.** **Greenwater's parish book and Channel 6's running orders are written (sections 3d, 3e), waiting for the owner.** Next: the Larder ledger and Fort Harlan.
+2. Then the next threads, two at a time, each shown first. **Route 9 and St. Mary's are written (sections 3b, 3c), waiting for the owner.** **Greenwater's parish book and Channel 6's running orders are written (sections 3d, 3e), waiting for the owner.** **The Larder ledger and Fort Harlan are written (sections 3f, 3g), waiting for the owner.** Next: Night shift at Lab 7 and Take 212.
 3. Then **You**: your own old messages. One decision is needed first: who were you a year ago? (For example: on Sunnyside's customer helpline; a delivery cyclist; a student. Options with samples come with that step.)
 4. Then the **timeline** page.
 5. The UI chat's part (thread folders in Files, grey pages) and the Art chat's (a picture per kind of paper) can be planned once the sample is approved.
