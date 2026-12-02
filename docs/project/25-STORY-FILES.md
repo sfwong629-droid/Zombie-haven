@@ -610,9 +610,198 @@ Six papers. Gideon Pell, the actor who played the smiling farmer on the tin, and
 - Thread complete. 💬 Ben: "He was a farmer. A real one. Fourteen cows." · 💬 Lena: "and then they put him in a hat"
 - *(Tyler D. is Tyler Dawson from thread 1. Dr. Nair is the Dawsons' doctor.)*
 
+> **Owner, 2 Dec, 09:16, on threads 8 and 9: "Yes it's right next".** Approved.
+
+## 3j. Thread 10, "Complaint 4471", in full
+Six papers. Months before the first night, a widow writes to Sunnyside about something she saw at her husband's viewing. Found in Sunnyside (the Records Office and around it), from level 16.
+
+**☐ Paper 1 · Her first letter** · the Records Office, from level 16 · 🔴
+> *(blue notepaper, neat handwriting)*
+> Dear Sir or Madam,
+> My husband Frank Kessler worked in your staff canteen for twelve years and was on the Taste Team for nine of them. He passed in March, his heart, at home in his chair.
+> I am writing about the viewing. I was sitting with him, and his hand moved. Then his eyes opened. Your undertaker said it happens, it's gases. I was married to Frank for forty-one years. I know when Frank is looking at me.
+> I would like someone to explain it, please.
+> Also his last pay slip has the wrong tax code and I'd be grateful if that could be put right.
+> Yours faithfully,
+> Ruth Kessler (Mrs.)
+
+**☐ Paper 2 · The reply** · the same file, from level 16 · 🔴
+> **Forever Fresh · Customer Care** · Ref: **4471**
+> Dear Valued Customer,
+> Thank you for getting in touch! We're sorry to hear your recent experience didn't meet our high standards.
+> Your feedback helps us keep every tin as fresh as the day it was made.
+> Please enjoy the enclosed **6 coupons** with our compliments.
+> Have a sunny day! ☀️
+> D. Penhallow, Community Relations
+> *(stamped)* TAX CODE: REFER TO PAYROLL
+
+**☐ Paper 3 · Her second letter** · the same file, from level 16 · 🔴
+> Dear Mrs. Penhallow,
+> I am returning your coupons.
+> Since I wrote, I have learned that the company doctor signed Frank's certificate in ten minutes without taking his coat off, and that Frank was cremated two days early "as a courtesy". Nobody asked me. I had picked a hymn.
+> Mrs. Hendricks at number 12 tells me the very same thing happened with her Bill in January. He was Taste Team too.
+> I am not a woman who makes a fuss. I taught second grade for thirty years.
+> If I do not have a proper answer by the end of the month I shall take both letters to the newspaper and to Channel 6.
+> Ruth Kessler
+
+**☐ Paper 4 · An internal routing slip** · the Records Office, a manager's tray, from level 18 · 🔴 *(this is Recall Notice 8, part of Proof 3)*
+> **CUSTOMER CARE · ESCALATION** · Ref 4471 → Legal
+> Category: **P** ("product issue")
+> Reminder to all staff handling Category P:
+> • Do **not** write or say: dead, died, moved, woke, sat up, zombie.
+> • **Do** say: "product issue", "an unexpected experience", "we're looking into it".
+> • Offer Tier 2 (settlement and a signed confidentiality form).
+> Note: that is the 37th Category P this quarter. Can we get a bigger tray. — DP
+
+**☐ Paper 5 · A lawyer's letter** · the same tray, from level 18 · 🔴
+> **Brandt, Leigh & Marsh · Attorneys**
+> Dear Mrs. Kessler,
+> We act for Sunnyside Foods. Without any admission of liability, and as a gesture of goodwill toward a valued former employee's family, our client offers the sum of **$18,000**.
+> The offer is conditional on your signing the enclosed undertaking not to discuss this matter with any person, publication or broadcaster.
+> We should mention that our client enjoys a long and friendly relationship with Channel 6 as its principal sponsor.
+> The offer lapses in fourteen days.
+> The tax code matter has been passed to Payroll.
+
+**☐ Paper 6 · The form, sent back** · the same tray, from level 18 · 🔴
+> *(the confidentiality form, unsigned, a line through all of it. On the back, in blue ink:)*
+> No.
+> Keep your money. Frank would have been ashamed of me.
+> I went to see Hal at Channel 6 myself. He was kind. He said he believes me, and that he can't run it until he has a second source. I told him he'll have one soon enough.
+> I am going to stay with Frank's sister in Greenwater. She says they don't have any of this trouble there.
+> You still haven't fixed the tax code.
+> Ruth Kessler
+- Thread complete. 💬 Lena: "thirty-seven that quarter. they were counting" · *if Greenwater is friendly,* ✉️ June: "Ruth? She does our accounts. Terrifying woman. I'll tell her you found her letters."
+- *(Hal's note on the first evening, "not till we have a second source", is thread 5, paper 1.)*
+
+## 3k. Thread 11, "Free for a Year", in full
+Six papers. The top floor: how every home in the valley came to start eating it in the same week, and who signed. Found in the plant's offices, from level 18 and in Shut the Line.
+
+**☐ Paper 1 · A marketing brief** · the plant's offices, from level 18 · 🔴
+> **PROJECT DOORSTEP** · Marketing · Confidential
+> **The idea:** a free crate on every doorstep in the valley, every week, for a year.
+> **Why:** people buy us for the cupboard. We want every meal. *When it's free, nobody cooks. After a year, nobody remembers how.*
+> **Also:** free school lunches · the Farmer on tour, two shows a day · every hour on Forever Fresh Radio
+> **Launch party:** the car park, noon. 400 balloons (cream and green). Bouncy castle. Catering: see separate sheet.
+> **Cost:** large. **Year two sales forecast:** larger.
+> **Risks:** none identified.
+
+**☐ Paper 2 · An email chain** · the same office, from level 18 · 🔴
+> **From:** Voss, Dr. (Helix) · **To:** Sunnyside, Launch Team · **Subject:** FW: accumulation, year 8
+> Forwarding from one of my team. Short version: it builds up in the body and we don't see it levelling off. We have no data past eight years. I'd be more comfortable launching after the ten-year readout. Probably fine! But wanted it on your radar.
+>
+> **From:** Launch Team · **Subject:** RE: FW: accumulation, year 8
+> Thanks Doc. The date's locked, the trucks are booked and the balloons are ordered.
+> Is anyone actually ill?
+>
+> **From:** Voss, Dr. · **Subject:** RE: RE: FW: accumulation, year 8
+> No. Nobody's ill.
+>
+> **From:** Launch Team
+> Then we're good. See you at the party. Wear green!
+
+**☐ Paper 3 · Minutes of the board** · the boardroom (Shut the Line), after the main ending · 🔴
+> **SUNNYSIDE FOODS · BOARD** · Mr. A. Fenn in the chair · 7 present
+> 1. Third-quarter results. Good.
+> 2. Resurfacing the staff car park. Deferred again.
+> 3. **Project Doorstep.** Dr. Voss of Helix attended by invitation. The Chairman asked whether anyone was ill. Dr. Voss said no. The Chairman asked what "accumulation" meant in plain words. Dr. Voss said it was probably fine. The Chairman said that was good enough for him.
+> **Approved, 6 to 1.** Mr. Lindqvist asked that his vote against be recorded.
+> 4. The Chairman's portrait. To hang in reception.
+> Lunch was served.
+
+**☐ Paper 4 · A resignation letter** · the boardroom, after the main ending · 🔴
+> Arthur,
+> I am resigning from the board today.
+> I asked on Tuesday what happens to a person in year ten. I was told that year ten is a long way off.
+> It is not a long way off. The army has been eating it for nine years. The Taste Team for nearly ten. For them year ten is next spring.
+> We are about to put it on every doorstep in the valley without knowing what happens to the people who started first. A year from now we will know, and so will everyone else.
+> I hope very much that I am a fool.
+> — Nils Lindqvist
+
+**☐ Paper 5 · The launch day menu card** · the Chairman's office, after the main ending · 🔴
+> **PROJECT DOORSTEP · LAUNCH DAY · Directors' table**
+> Chilled pea soup
+> Poached salmon, new potatoes, garden salad
+> Lemon tart
+> Wines as selected
+> *(across it, in fountain pen)* Marvellous day. 41,000 crates out by sundown and not a cloud in the sky. Had the salmon twice. — A.F.
+- *(There is no tin anywhere on the directors' menu.)*
+
+**☐ Paper 6 · A flight list** · the helipad on the plant's roof, after the main ending · 🔴
+> **DAY 3 · DEPARTURE** · Sunnyside helipad → Brookfield airfield
+> **Fenn, A.** · Fenn, Mrs. · Fenn, Miss C. · two dogs · 14 cases (wine)
+> Brandt (legal) · one seat empty (Lindqvist: did not come)
+> Standing instructions left with D. Penhallow:
+> 1. The plant is to keep running.
+> 2. Orders for outside the valley are to ship as normal. See the attached schedule.
+> 3. Hang the portrait.
+- Thread complete. 💬 Marcus: "He had the salmon." · 💬 Amy: "...What orders outside the valley?"
+
+## 3l. Thread 12, "The wire", in full
+Six papers. What the army's fence round the valley is really for, and what is on the other side. Found after the main ending (level 20), mostly at checkpoints. This is the thread that leaves the door open for more.
+
+**☐ Paper 1 · The order that built the fence** · Quarantine Command's headquarters, after the main ending · 🔴
+> **QUARANTINE COMMAND · ORDER 1** · Gen. W. Ashby
+> **Stated purpose** (for release): to contain an outbreak of infectious illness in the valley.
+> **Purpose:** 1. No person leaves. 2. No telephone, mail or broadcast leaves. 3. Commercial freight under contract is **not to be delayed**.
+> Units will be drawn first from Fort Harlan.
+> The word "infection" is to be used in all public statements.
+
+**☐ Paper 2 · A checkpoint duty sheet** · Checkpoint Bravo, after the main ending · 🔴
+> **NORTH ROAD CHECKPOINT · STANDING DUTIES**
+> • Two on the gate, one on the gun, at all times.
+> • Civilians approaching from inside: turn back. Do not discuss.
+> • Civilians approaching from outside: there won't be any.
+> • **Vehicles with Sunnyside plates, outbound, Tuesdays: wave through. Do not inspect. Do not log.**
+> • The tea urn is for everyone. Rinse your mug.
+> • Lost a glove? There's a box.
+
+**☐ Paper 3 · A freight schedule** · a truck stopped at the wire, after the main ending · 🔴
+> **SUNNYSIDE FOODS · OUTBOUND · Tuesdays**
+> Brookfield distribution · 600 cases
+> Carrow · 450 cases
+> Port Ellis · 900 cases
+> Three Rivers · 300 cases
+> **Label: EVERGOOD** (do not ship valley labels outside the valley)
+> Driver's note: *same tins. they just peel the farmer off and stick a sunrise on.*
+
+**☐ Paper 4 · A newspaper from outside** · wrapped round a part in a crate of army supplies, after the main ending · 🔴
+> **THE BROOKFIELD COURIER**
+> **VALLEY QUARANTINE ENTERS SECOND YEAR**
+> Officials say the flu-like illness in the neighbouring valley remains "fully contained". Relatives are asked to be patient.
+> **Inside:** Council approves new roundabout · Otters to rebuild next season · Missing cat found in organ loft
+> *(a quarter-page advert at the foot of the page)*
+> **EVERGOOD. Good food, no fuss.**
+> **FREE FOR A YEAR — coming to every Brookfield doorstep this spring!**
+
+**☐ Paper 5 · A letter thrown over the wire** · the fence line near the north road, after the main ending · 🔴
+> *(in a sandwich bag, weighted with a stone)*
+> Mike,
+> I throw one of these over every month. I don't know if anyone picks them up.
+> We're at my sister's. Tyler's eight now. He's in the school play, he's a tree.
+> They started free lunches at his school this term. A new brand, a sunrise on the tin.
+> He came home and said, Mum, it tastes the same.
+> I've been packing his lunch again. The other mothers think I'm strange.
+> If you're alive, I'm at 14 Larch Street.
+> — K
+
+**☐ Paper 6 · A message taken down by hand** · it comes in on Moth FM after the broadcast, after the main ending · 🔴
+> *(Moth's handwriting, on the back of a playlist)*
+> Call from Brookfield, 6:40 a.m. Woman. Wouldn't give a name at first.
+> "We heard you. Larch Street's stopped eating it. Half the town has."
+> "The trucks still come every Tuesday."
+> "Carrow didn't hear you. Port Ellis didn't hear you. Your tower doesn't reach that far."
+> "Somebody is going to have to drive it there."
+> Asked her name again. She said, "Tell the Haven it's Karen. Ask them if they found a note on a door."
+- Thread complete. 💬 Marcus: "I know those roads." · 💬 Lena: "course you do"
+
+## 3m. All twelve threads are written (2 Dec)
+72 papers. They cross on purpose: the Dawsons (1) meet the hospital's nurse (3), the funeral director (1, 3), the checkpoint and its soldier (7), the farmer (9) and Brookfield (12); Hal's "second source" (5) is the widow (10); Tobi's logs (8) are the data in the launch emails (11); Marcus's refused stop (2) is Greenwater's vote (4).
+- **Places these papers ask for that the game does not have yet:** St. Mary's Hospital, the Channel 6 studio, the plant's boardroom and helipad, Quarantine Command's headquarters. Until they exist, those papers can come from trips or raids.
+- **New names:** the Dawsons, Dot, Carol, Dr. Nair, M. Hartley, Nurse Bea Okoye, Dr. Whitlock, Will Abbott, Jenny, Pvt. Danny Ruiz, Sgt. Pruitt, Cpl. Hayes, Tobi Osei, Martha Pell, Ruth Kessler, Arthur Fenn (the Chairman), Nils Lindqvist. **New label:** Evergood (the same tins, sold outside the valley).
+
 ## 4. What comes next, step by step
-1. **The owner reads the sample.** Is this the right kind of paper: the length, the voice, how much is left unsaid?
-2. Then the next threads, two at a time, each shown first. **Route 9 and St. Mary's are written (sections 3b, 3c), waiting for the owner.** **Greenwater's parish book and Channel 6's running orders are written (sections 3d, 3e), waiting for the owner.** **The Larder ledger and Fort Harlan are written (sections 3f, 3g), waiting for the owner.** **Night shift at Lab 7 and Take 212 are written (sections 3h, 3i), waiting for the owner.** Next, the last three: Complaint 4471, Free for a Year, and The wire.
-3. Then **You**: your own old messages. One decision is needed first: who were you a year ago? (For example: on Sunnyside's customer helpline; a delivery cyclist; a student. Options with samples come with that step.)
-4. Then the **timeline** page.
-5. The UI chat's part (thread folders in Files, grey pages) and the Art chat's (a picture per kind of paper) can be planned once the sample is approved.
+1. ~~The sample.~~ Approved 2 Dec.
+2. ~~The twelve threads.~~ Written 2 Dec; threads 1 to 9 approved, 10 to 12 waiting for the owner.
+3. **You**: your own old messages. One decision is needed first: who were you a year ago? Options with a sample of each come with that step.
+4. The **timeline** page.
+5. Then the Story chat takes these pages over; the UI chat plans thread folders in Files ("3 of 6", grey pages); the Art chat a picture per kind of paper; the Balance chat how often papers drop.
