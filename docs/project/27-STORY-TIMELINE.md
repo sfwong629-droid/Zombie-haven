@@ -21,6 +21,13 @@ Putting every date in a row showed one thing that didn't add up.
 - This keeps every line already approved ("ten years" is still what Amy says, because that is what the lab saw), and it makes the launch the reason for the first night.
 - One paper is corrected to fit: Danny's mess card in "Fort Harlan" said "Field trial, year 9"; it is year 10.
 
+### 2b. A correction from Claude (2 Dec, after re-reading `09-STORY.md`)
+The "hole" in section 2 was partly Claude's own making. The approved story (`09-STORY.md`, section 2) says two things this timeline changed without flagging them:
+- **Free for a Year was ten years ago**, and that is why everyone "reached ten years together". (This timeline puts it **one year** before the first night, because file thread 11 was written that way.)
+- **Fort Harlan's dead got up two years before the first night.** (This timeline puts it three weeks before, because Danny Ruiz's letters run straight into the cordon.)
+
+Both versions hold together. The owner approved this page's version on 2 Dec, and file threads 7, 10, 11 and 12 are built on it. **For the owner to confirm: keep the new dates** (the Story chat then corrects `09-STORY.md`, section 2), **or go back to the old ones** (Claude then rewrites thread 11, part of thread 7 and this table).
+
 ## 3. The timeline, complete (what a player who found everything would see)
 "Year −10" means ten years before the first night. Days are counted from the first night (a Thursday).
 

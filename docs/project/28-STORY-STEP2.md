@@ -95,6 +95,16 @@ The Foundry buys its Freshlock from Sunnyside. In C11 Ben photographs the drum a
 - No boss gets easier or harder. The trail changes what the fight means, not how it plays.
 - Same rule as the files: mostly ordinary, one line that matters.
 
+### Why some of the dead are so changed (owner, 2 Dec, 09:56: "Some of these zombie model are really disfigured and modified. Like Gatling boss, how do you explain that?")
+The approved story (`09-STORY.md`, 10.2, 21 Nov) already has a reason for each kind. Put as three plain rules, so every model has an answer:
+1. **Freshlock stops flesh from breaking down, so after death it also can't heal the normal way.** A wound doesn't rot and doesn't close: it grows over, thick and stiff, and it grows over whatever is in it. The more Freshlock, the more growth. That is the ordinary dead after a year: grey, patched, lumpy, still whole.
+2. **How they lived is how they look.** The Bloated never digested ten years of stew. The Brute had double rations for heavy work. The Burnt were in the Freshlock Works fire. The Bile Spewers breathed concentrate for years. The Souphead is still in his costume.
+3. **The really wrong shapes are Helix's.** Its treatment trial (Cleanse) loosened what Freshlock had locked, and things kept growing: the Lasher's arms, the Splitter's two halves, the Mutant (concentrate and Cleanse at once), the Stalker (pure Freshlock, then the first Cleanse dose).
+
+**The Gatling Boss by these rules:** he is rule 1 and rule 2. He was a heavy gunner on army rations for ten years (the army's packs were the strong mix, made to keep twenty years), so he is big. He died at his post strapped into the gun's harness, about day 200, and has stood there five months since. The straps, the buckles and the gun's mount have **grown into his arm and shoulder**. Nobody fused a gun to him; nobody was there to take it off. (Approved line, 21 Nov: "The gun was strapped to his arm when he went down, and nobody has got it off him since.")
+- **Added to his trail, find 2** (his duty log), two more lines: *"Day 140 · Harness is rubbing my shoulder raw. Can't get the buckle to open any more, the skin's gone hard round it. Leaving it on. Easier."* and *"Day 198 · Cold. Tired. Still holding."*
+- **Each boss's page gets one more line, "Why it looks like that"**, filled in with find 2. The Bloater Queen: *twenty-two years of every batch, none of it ever digested.* The Butcher: *two years of Base B, the oldest product in the building.* The Alpha: *nothing special. He just looks like a man who never went home.* The Stalker: *pure Freshlock in his first month, then Helix's first dose of Cleanse.*
+
 ### 1. The Bloater Queen · Margaret "Peg" Sloane, Chief Taster
 The biggest of the Bloated. She tasted every batch Sunnyside made for twenty-two years.
 - **☐ Find 1 · 📷 a gold spoon** on a chain round her neck (seen in the fight; photographed by Amy after any Bloated is killed, from level 6). Engraved: *"P. SLOANE · CHIEF TASTER · Every batch since day one."*
@@ -150,6 +160,8 @@ The soldier with the gun, at the checkpoint. He is the sergeant in "Fort Harlan"
   > Day 30 · Relief was due. No relief. Holding.
   > Day 60 · Radio's dead. The order was hold the road. Nobody has told me different.
   > Day 112 · Just me. Tea's gone. Holding.
+  > Day 140 · Harness is rubbing my shoulder raw. Can't get the buckle to open any more, the skin's gone hard round it. Leaving it on. Easier.
+  > Day 198 · Cold. Tired. Still holding.
 - **☐ Find 3 · 📱 his phone** (at the gun position, from level 11). Lock screen: a mess tent, a birthday cake made of ration packs. Last text, to "COMMAND": *"never standing down"*. Above it, the same word sent every morning for two hundred days: *"holding"*. None delivered.
 - **☐ Find 4 · the pay-off** (after he is down, with 1 to 3 found): *Okafor friendly:* ✉️ Okafor: *"Pruitt. I gave that order and never came back to lift it. Tell me where he is. I'll stand him down myself."* A small scene at the checkpoint: she salutes; the gun is taken off the road. *Not friendly:* the squad does it: 💬 Marcus: "Stand down, Sergeant. Road's open."
 - **When he goes down, trail complete:** 💬 Lena: "two hundred days. nobody told him he could stop"
@@ -167,7 +179,7 @@ The thin fast one that hunts by sound. The first person Helix ever tested Freshl
   > Anything we should know? *I'm allergic to cats. That's it. Easy money!*
 - **☐ Find 3 · 📄 a note in the night technician's hand** (Lab 7 or the field lab, from level 12):
   > S1 got the undiluted batch in his first month. A labelling mistake. I reported it.
-  > Dr. V says keep him in the study, he's "the most interesting one we have".
+  > Dr. V says keep him in the study, he's "the most interesting one we have". Last spring they gave him the first dose of the new treatment as well, to see.
   > He hasn't slept since year two. He doesn't eat. He doesn't look at the trays or at me.
   > He follows the sound of my keys from one end of the cage to the other.
   > I asked if he could leave, since the form says he can. Dr. V said he hasn't asked to.
