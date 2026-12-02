@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- tools/story/flow_penhallow.html — Video chat, 2 Dec (W289): Penhallow's eight beats as a decision flow chart. Shot with tools/story/paths.js flow_penhallow -->
+<style>body{margin:0;background:#fff;width:1080px;font-family:Arial,Helvetica,sans-serif}
+.t{font:700 30px Arial;padding:24px 30px 0;color:#12324f}.s{font:400 18px Arial;padding:4px 30px 0;color:#52657a}
+foreignObject div{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font:700 17px/1.25 Arial;box-sizing:border-box;padding:6px 12px}
+foreignObject div small{font-weight:400;font-size:15px;display:block;margin-top:3px}
+.lb{font:700 17px Arial;fill:#12324f}</style></head><body>
+<div class="t">How Sunnyside reacts to the Haven: decision flow</div><div class="s">Rectangles are things that happen. Diamonds are questions the game asks. Follow Yes or No.</div>
+<svg id="s" width="1080" height="2480" xmlns="http://www.w3.org/2000/svg"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#12324f"/></marker></defs></svg>
+<script>
+const S=document.getElementById('s'),NS='http://www.w3.org/2000/svg',MX=380,SX=830,BW=440,BH=84,SW=380;
+const el=(n,a,h)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(h)e.innerHTML=h;S.appendChild(e);return e};
+const txt=(x,y,w,h,html)=>el('foreignObject',{x:x-w/2,y:y-h/2,width:w,height:h},`<div xmlns="http://www.w3.org/1999/xhtml">${html}</div>`);
+const box=(x,y,html,w=BW,h=BH,c='#2f7fc1',r=6)=>{el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:r,fill:c,stroke:'#12324f','stroke-width':2});txt(x,y,w,h,html)};
+const dia=(x,y,html,w=400,h=130)=>{el('polygon',{points:`${x},${y-h/2} ${x+w/2},${y} ${x},${y+h/2} ${x-w/2},${y}`,fill:'#3d8fd1',stroke:'#12324f','stroke-width':2});txt(x,y,w*.62,h*.7,html)};
+const line=(pts,lab,lx,ly)=>{el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#12324f','stroke-width':2.5,'marker-end':'url(#a)'});if(lab)el('text',{x:lx,y:ly,class:'lb'},lab)};
+const down=(y1,y2,lab)=>line([[MX,y1],[MX,y2]],lab,MX-44,y1+22);
+// side effect: diamond at y -> box on the right -> rejoin the main line at joinY
+const side=(y,html,joinY,lab='No')=>{line([[MX+200,y],[SX-SW/2,y]],lab,MX+212,y-8);box(SX,y,html,SW,BH,'#5b6f84');line([[SX,y+BH/2],[SX,joinY],[MX+4,joinY]])};
+let y=70; box(MX,y,'START · Level 9<small>Ben photographs the Freshlock drum. Hale tells his supplier.</small>',BW,BH,'#12324f',40); down(y+42,188);
+y=230; box(MX,y,'1 · A courtesy text<small>"We love questions! ☀️"</small>'); down(y+42,308);
+y=350; box(MX,y,'2 · Level 10 · "Company property"<small>She offers to collect the drive and the paper</small>'); down(y+42,428);
+y=470; box(MX,y,'3 · Level 11 · The buyer<small>400 scrap, 10 medicine, 6 fuel for every paper, drive and phone</small>'); down(y+42,555);
+y=620; dia(MX,y,'Do you sell?'); line([[MX+200,y],[SX-SW/2,y]],'Yes',MX+212,y-8); box(SX,y,'Papers gone. You keep the scrap.<small>She leaves the Haven alone. Proof 1 has to be found again (Checkpoint Bravo).</small>',SW,104,'#5b6f84');
+line([[SX+SW/2,y],[1050,y],[1050,1345],[MX+4,1345]]); down(y+65,728,'No');
+y=770; box(MX,y,'4 · Level 12 · "Many friends"<small>She asks the other factions to squeeze you</small>'); down(y+42,845);
+y=910; dia(MX,y,'Is the Foundry your friend?'); side(y,'Foundry prices up a third<small>for two weeks</small>',1000); down(y+65,1035,'Yes'); el('text',{x:MX-215,y:y+87,class:'lb'},'(Hale refuses her)');
+y=1100; dia(MX,y,'Are the Toll Kings your friends?'); side(y,'The toll doubles, once',1190); down(y+65,1225,'Yes');
+y=1290-0; 
+y=1280; dia(MX,y,'Is the army your friend?',400,110); side(y,'Vance searches your stock<small>nothing is taken</small>',1370); down(y+55,1405,'Yes');
+y=1470; dia(MX,y,'Level 14: does the Haven hold a proof?'); side(y,'Nothing happens yet<small>She waits until you find one</small>',2040); down(y+65,1595,'Yes');
+y=1640; box(MX,y,'5 · The break-in<small>Six men come over the wall at night, for the papers only</small>'); down(y+42,1715);
+y=1780; dia(MX,y,'Did you win the raid?'); side(y,'One proof is stolen<small>Taken back later inside the Records Office</small>',1960); down(y+65,1868,'Yes');
+y=1910; box(MX,y,'Papers safe<small>A dropped phone: "Nobody is to be hurt. It\'s bad for the brand."</small>'); down(y+42,2058);
+y=2100; box(MX,y,'6 · Level 16 · At Sunnyside\'s wall<small>"Hello again! ☀️"</small>'); down(y+42,2178);
+y=2220; box(MX,y,'7 · Level 18 · The offer<small>Houses for silence. You refuse: "No." or "You\'ll hear it on the radio."</small>'); down(y+42,2298);
+y=2340; box(MX,y,'8 · Level 20 · Broadcast night<small>"I\'ve eaten in that canteen for eleven." No ☀️.</small>',BW,BH,'#12324f',40);
+// note: the sold path joins above "holds a proof?"
+el('text',{x:640,y:1337,class:'lb'},'if sold: step 4 is skipped');
+</script></body></html>

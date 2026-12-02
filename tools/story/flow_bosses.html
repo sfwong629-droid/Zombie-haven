@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- tools/story/flow_bosses.html — Video chat, 2 Dec (W289): how a boss trail works, as a decision flow chart. Shot with tools/story/paths.js flow_bosses -->
+<style>body{margin:0;background:#fff;width:1080px;font-family:Arial,Helvetica,sans-serif}
+.t{font:700 30px Arial;padding:24px 30px 0;color:#12324f}.s{font:400 18px Arial;padding:4px 30px 0;color:#52657a}
+foreignObject div{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font:700 17px/1.25 Arial;box-sizing:border-box;padding:6px 12px}
+foreignObject div small{font-weight:400;font-size:15px;display:block;margin-top:3px}
+.lb{font:700 17px Arial;fill:#12324f}</style></head><body>
+<div class="t">Every boss was someone: decision flow</div><div class="s">The same logic for each boss. Example in small print: the Bloater Queen.</div>
+<svg id="s" width="1080" height="1560" xmlns="http://www.w3.org/2000/svg"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#12324f"/></marker></defs></svg>
+<script>
+const S=document.getElementById('s'),NS='http://www.w3.org/2000/svg',MX=380,SX=830,BW=440,BH=84,SW=380;
+const el=(n,a,h)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(h)e.innerHTML=h;S.appendChild(e);return e};
+const txt=(x,y,w,h,html)=>el('foreignObject',{x:x-w/2,y:y-h/2,width:w,height:h},`<div xmlns="http://www.w3.org/1999/xhtml">${html}</div>`);
+const box=(x,y,html,w=BW,h=BH,c='#2f7fc1',r=6)=>{el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:r,fill:c,stroke:'#12324f','stroke-width':2});txt(x,y,w,h,html)};
+const dia=(x,y,html,w=400,h=130)=>{el('polygon',{points:`${x},${y-h/2} ${x+w/2},${y} ${x},${y+h/2} ${x-w/2},${y}`,fill:'#3d8fd1',stroke:'#12324f','stroke-width':2});txt(x,y,w*.62,h*.7,html)};
+const line=(pts,lab,lx,ly)=>{el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#12324f','stroke-width':2.5,'marker-end':'url(#a)'});if(lab)el('text',{x:lx,y:ly,class:'lb'},lab)};
+const down=(y1,y2,lab)=>line([[MX,y1],[MX,y2]],lab,MX-44,y1+22);
+let y=70; box(MX,y,'START · A boss appears<small>a monster with a nickname ("the Bloater Queen")</small>',BW,BH,'#12324f',40); down(y+42,178);
+y=220; box(MX,y,'Finds 1 to 3 turn up while you play, in any order<small>a photo (her gold spoon) · a paper (her tasting log) · a phone (her last text)</small>',BW,96); down(y+48,315);
+y=380; dia(MX,y,'Three finds collected?'); line([[MX+200,y],[SX-SW/2,y]],'Yes',MX+212,y-8); box(SX,y,'The Guide shows her real name<small>"Margaret Sloane, Chief Taster"</small>',SW,BH,'#5b6f84'); line([[SX,y+42],[SX,470],[MX+4,470]]); down(y+65,495,'No');
+y=540; box(MX,y,'The boss fight<small>plays the same either way</small>'); down(y+42,615);
+y=680; dia(MX,y,'Was the trail complete when she went down?');
+line([[MX+200,y],[SX-SW/2,y]],'No',MX+212,y-8); box(SX,y,'She dies as a monster<small>Lena: "that\'s the biggest one yet"</small>',SW,BH,'#5b6f84'); down(y+65,800,'Yes');
+y=842; box(MX,y,'One of the four says who she was<small>Amy: "Twenty-two years. Every batch."</small>'); down(y+42,1010);
+line([[SX,722],[SX,860]]); dia(SX,925,'Do you find the rest later?',360,130);
+line([[SX,990],[SX,1090]],'No',SX+10,1040); box(SX,1132,'She stays a monster<small>nothing is lost; the page stays "2 of 4"</small>',SW,BH,'#5b6f84');
+line([[SX-180,925],[MX+4,925]],'Yes',MX+90,917);
+y=1055; box(MX,y,'Find 4 · the pay-off arrives<small>a text from her daughter, alive inside Sunnyside</small>'); down(y+42,1140);
+y=1205; dia(MX,y,'Does the pay-off ask you something?'); line([[MX+200,y],[SX-SW/2,y+60]],'No',MX+212,y+8); box(SX,y+60,'It is a paper or a photo<small>kept in Files (the Butcher, the Stalker, the Alpha)</small>',SW,BH,'#5b6f84'); down(y+65,1330,'Yes');
+y=1372; box(MX,y,'You answer, and it changes something small<small>the daughter becomes a contact · Okafor stands the sergeant down</small>',BW,96,'#12324f',40);
+</script></body></html>

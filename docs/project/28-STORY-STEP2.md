@@ -2,6 +2,8 @@
 
 > **Proposal, shown first, one part at a time. Nothing is built.** Owner, 2 Dec, 09:28: "Yes to the fix. Yes to time line. Do step 2". Step 2 of `24-STORY-DEPTH-MAP.md` has three parts: **(1) a villain who reacts, (2) every boss was someone, (3) a side story for each of the four.** Part 1 is written in full below. Parts 2 and 3 follow once the owner has read it. The Story chat owns the story's words and takes this over afterwards.
 
+> **Owner, 2 Dec, 09:34, on part 1: "Yes that part is right. Sell should stay. I also want flow chart with decision logic similar to the attached. Do part 2".** Part 1 is approved with Sell. **The decision flow chart:** `runs/story/flow_penhallow.png` (`tools/story/flow_penhallow.html`): rectangles for what happens, diamonds for what the game asks, Yes and No on the arrows. Every part from here on gets one.
+
 ## Part 1 · A villain who reacts: Dolores Penhallow
 
 ### Who she is
@@ -37,6 +39,7 @@ The Foundry buys its Freshlock from Sunnyside. In C11 Ben photographs the drum a
 - **Your choice:** Refuse, or Sell.
   - **Refuse:** he tips his cap. "Offer stands. For now."
   - **Sell:** the scrap is real and so is the cost: Files → Papers empties except what the four keep on their own phones, and Proof 1 has to be found again (a second copy at Checkpoint Bravo). 💬 Lena: "we just sold the only thing we had"
+  - **After a sale she leaves the Haven alone:** no squeeze (R4), and no break-in (R5) until the Haven holds a proof again. Then R5 comes.
 - *(Brandt is the law firm in "Complaint 4471".)*
 
 **☐ R4 · "Many friends"** · level 12, a few days after R3 · ✉️ Penhallow, then the game squeezes
@@ -81,8 +84,108 @@ The Foundry buys its Freshlock from Sunnyside. In C11 Ben photographs the drum a
 - **Balance chat:** R3's price, R4's squeeze, R5's strength.
 - **UI chat:** nothing new (threads, the trader card, the alert and found phones are planned or live).
 
-## Part 2 · Every boss was someone (next)
-A trail of three or four finds for each boss, so putting one down means something: the Bloater Queen, the Butcher, the Alpha, the Gatling Boss, the Stalker (Subject 1), and the Shepherd (his trail is "Take 212").
+## Part 2 · Every boss was someone
+**Flow chart:** `runs/story/flow_bosses.png`.
 
-## Part 3 · A side story for each of the four (after that)
+### How a boss trail works
+- A boss is one person. Before the story meets them, they are only a monster with a nickname.
+- Each boss has a **trail of four finds**: three that can turn up in any order before or after the fight (a photo, a paper, a found phone), and a fourth that only appears **when the boss is down and the first three are found**: the pay-off.
+- The boss's page in the Guide shows "Who it was · 2 of 4" and fills in a real name at 3.
+- If the trail is complete when the boss goes down, one of the four says a different line, and the pay-off arrives. If it isn't, the boss dies as a monster; the finds can still be collected after, and the pay-off comes when the third is found.
+- No boss gets easier or harder. The trail changes what the fight means, not how it plays.
+- Same rule as the files: mostly ordinary, one line that matters.
+
+### 1. The Bloater Queen · Margaret "Peg" Sloane, Chief Taster
+The biggest of the Bloated. She tasted every batch Sunnyside made for twenty-two years.
+- **☐ Find 1 · 📷 a gold spoon** on a chain round her neck (seen in the fight; photographed by Amy after any Bloated is killed, from level 6). Engraved: *"P. SLOANE · CHIEF TASTER · Every batch since day one."*
+- **☐ Find 2 · 📄 her tasting log** (the Taste Team canteen on a trip, from level 8):
+  > **TASTING LOG · P. Sloane** · Line 2, stew
+  > Batch 40109 · salt fine, carrots soft · **approved**
+  > Batch 40110 · same · **approved**
+  > Batch 40111 · same · **approved**
+  > Batch 40112 · can't taste any difference between these any more. Haven't for a while. Approved anyway, nobody upstairs has ever sent one back.
+  > Batch 40113 · **approved**
+  > Note to self: Carrie's bringing the kids Sunday. Buy a chicken. A real one.
+- **☐ Find 3 · 📱 her phone** (dropped by any Bloated near the canteen, from level 9). Lock screen: two grandchildren on a swing. Last text sent, to "Carrie": *"Don't bring the kids Sunday love. I'm not myself. I ate the whole chicken before it was cooked and I'm still hungry. Mum x"*
+- **☐ Find 4 · the pay-off** (after she is down, with 1 to 3 found): a text from an unknown number: *"is this the farm off route 9? someone at the wall said you found a phone with a swing on it. that's my mum's. I'm carrie sloane, I'm inside sunnyside. is she"* · ↩︎ Your reply: "She's at rest now." / "I'm sorry." · ✉️ Carrie: *"thank you for telling me. nobody in here tells anyone anything"* She becomes a contact inside the wall (useful in C21 to C24: she texts when the gate guards change).
+- **When she goes down, trail complete:** 💬 Amy: "Twenty-two years. Every batch." *(not complete:* 💬 Lena: "that's the biggest one yet"*)*
+
+### 2. The Butcher · Len Kowalczyk, foreman of Line 4
+The one in the apron. He ran Sunnyside's beef stew line.
+- **☐ Find 1 · 📷 the tag on his apron** (from level 8): *"LINE 4 · BEEF STEW · L. KOWALCZYK, Foreman · 3,112 days without an accident"*
+- **☐ Find 2 · 📄 a memo from upstairs** (a depot on a trip, from level 9):
+  > To: L. Kowalczyk, Line 4 · From: Purchasing
+  > Len, the beef contract ended on the 1st and won't be renewed. Line 4 carries on with **Protein Base B** until further notice.
+  > Do not change the label. Do not change the picture of the cow.
+  > Thanks for your flexibility!
+  > *(in pen, his)* What is Base B. I've asked three times.
+- **☐ Find 3 · 📱 his phone** (from level 10). Lock screen: a bowling team, him holding the trophy. Last text, to "Bev": *"they want the old recipe back by Friday. I told them there's no beef in the building. they said make it anyway. don't wait up"*
+- **☐ Find 4 · the pay-off** (in the plant, Shut the Line, or after he is down with 1 to 3 found; a paper in his locker):
+  > **PROTEIN BASE B · spec sheet**
+  > Source: returned and unsold product, any age.
+  > It doesn't spoil. There is no reason to waste it.
+  > *(his hand, across the bottom)* I put this in the stew for two years and signed my name on every pallet. Bev, I'm sorry about Friday.
+- **When he goes down, trail complete:** 💬 Marcus: "Three thousand days without an accident."
+
+### 3. The Alpha · Dennis Vole, store manager
+The one the others follow. He ran the Forever Fresh supermarket on Mill Road.
+- **☐ Find 1 · 📷 a plaque** from the store's wall (a trip to the supermarket, from level 7): *"MANAGER OF THE MONTH"* with the same photo under it thirty-one times.
+- **☐ Find 2 · 📄 the staff rota** (the same store, from level 8):
+  > **MILL ROAD · WEEK 40** · D. Vole, Store Manager
+  > Tills: Sandra, Kyle, Moh · Shelves: Pete, both Lisas · Trolleys: Kyle (again, sorry Kyle)
+  > **7:45 huddle at Aisle 7, every morning, everybody. No exceptions. We do the chant.**
+  > Reminder: smiles are free!
+  > Whoever is leaving tuna in the microwave: I will find you.
+- **☐ Find 3 · 📱 his phone** (from level 9). Lock screen: the whole staff in green aprons outside the store. Last message, in the group chat "Mill Road Team 💚": *"Head office says we stay open. Business as usual. Doors unlocked at 8. I know some of you are scared. Everyone follow me."*
+- **☐ Find 4 · the pay-off** (after he is down, with 1 to 3 found): 📷 Lena photographs the walkers that were with him. Green aprons. Name badges: Sandra. Kyle. Moh. Pete. Lisa. Lisa. *"they all came in. he asked and every one of them came in"*
+- **When he goes down, trail complete:** 💬 Lena: "they're still following him" · *(the walkers who followed him stop and stand still for a moment before they come on.)*
+
+### 4. The Gatling Boss · Sergeant Ray Pruitt
+The soldier with the gun, at the checkpoint. He is the sergeant in "Fort Harlan" and on the Dawsons' crossing log.
+- **☐ Find 1 · 📷 a gun crew photo** (an army camp, from level 10): four soldiers squinting in the sun; on the back, *"Pruitt, Hayes, Okoro, the new kid (Ruiz). Fort Harlan."*
+- **☐ Find 2 · 📄 his duty log** (Checkpoint Bravo, from level 11):
+  > **NORTH ROAD · Sgt. R. Pruitt**
+  > Day 9 · Road closed, as ordered. Holding.
+  > Day 15 · Ruiz walked off in the night. Left his rifle. Not reporting it. He's a kid.
+  > Day 30 · Relief was due. No relief. Holding.
+  > Day 60 · Radio's dead. The order was hold the road. Nobody has told me different.
+  > Day 112 · Just me. Tea's gone. Holding.
+- **☐ Find 3 · 📱 his phone** (at the gun position, from level 11). Lock screen: a mess tent, a birthday cake made of ration packs. Last text, to "COMMAND": *"never standing down"*. Above it, the same word sent every morning for two hundred days: *"holding"*. None delivered.
+- **☐ Find 4 · the pay-off** (after he is down, with 1 to 3 found): *Okafor friendly:* ✉️ Okafor: *"Pruitt. I gave that order and never came back to lift it. Tell me where he is. I'll stand him down myself."* A small scene at the checkpoint: she salutes; the gun is taken off the road. *Not friendly:* the squad does it: 💬 Marcus: "Stand down, Sergeant. Road's open."
+- **When he goes down, trail complete:** 💬 Lena: "two hundred days. nobody told him he could stop"
+
+### 5. The Stalker · Owen Tate, Subject 1
+The thin fast one that hunts by sound. The first person Helix ever tested Freshlock on.
+- **☐ Find 1 · 📷 a wristband** (taken off him, or found at Cage 1, from level 10): *"HELIX · S-01 · DO NOT FEED"*
+- **☐ Find 2 · 📄 his consent form** (Helix's field lab, from level 10):
+  > **HELIX BIOTECH · VOLUNTEER AGREEMENT**
+  > Name: **Owen Tate** · Age: 24 · Occupation: *between things*
+  > I understand the study lasts ten years. ☑
+  > I understand I may leave at any time. ☑
+  > I understand all meals are provided. ☑
+  > Payment: $200 a week, to be paid to: *Mrs. D. Tate (my mum), she needs it more*
+  > Anything we should know? *I'm allergic to cats. That's it. Easy money!*
+- **☐ Find 3 · 📄 a note in the night technician's hand** (Lab 7 or the field lab, from level 12):
+  > S1 got the undiluted batch in his first month. A labelling mistake. I reported it.
+  > Dr. V says keep him in the study, he's "the most interesting one we have".
+  > He hasn't slept since year two. He doesn't eat. He doesn't look at the trays or at me.
+  > He follows the sound of my keys from one end of the cage to the other.
+  > I asked if he could leave, since the form says he can. Dr. V said he hasn't asked to.
+- **☐ Find 4 · the pay-off** (after he is down, with 1 to 3 found; a paper in Lab 7's office):
+  > **HELIX · PAYMENTS · Volunteer S-01**
+  > Paid weekly, by standing order, to Mrs. D. Tate.
+  > Weeks paid: 574. Last payment: this Friday. Next payment: next Friday.
+  > *(the standing order was never stopped. It is still paying.)*
+- **When he goes down, trail complete:** 💬 Amy: "He signed up to cover his mother's rent." *(beat)* "I walked past that cage every day."
+
+### 6. The Shepherd · Gideon Pell
+His trail is already written: the six papers of "Take 212" (`25-STORY-FILES.md`, thread 9). When he goes down with the thread complete: 💬 Ben: "Fourteen cows. He knew all their names."
+
+### What part 2 needs
+- **Story chat:** the words; which bosses get trails first.
+- **Features chat:** a find that waits for three others and for the boss to be down; a boss's name appearing in the Guide.
+- **Art chat:** each boss already has a model; the finds are photos and papers.
+- **Balance chat:** where and how often the finds drop.
+
+## Part 3 · A side story for each of the four (next)
 Three beats and a choice each: Marcus and the town he delivered to; Amy and whether she hands herself to Okafor; Lena and Rook's place; Ben, who grew the beans. And the leak: someone in the town texting Helix.
