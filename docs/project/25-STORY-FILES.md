@@ -230,9 +230,133 @@ Six papers. The hospital from the news clip (V8), hour by hour. Found in ambulan
 > — Dr. S. Whitlock, on call
 - Thread complete. 💬 Amy: "It didn't start at the hospital. That's just where people happened to be dying that night."
 
+> **Owner, 2 Dec, 08:07, on threads 2 and 3: "Generally ok make sure to as detail similar to what we talked about previously".** Approved; the same level of ordinary detail is kept in every paper from here on.
+
+## 3d. Thread 4, "Greenwater's parish book", in full
+Six papers. A small farming town that never ate tins, and what it knew and didn't say.
+
+**☐ Paper 1 · A chapel newsletter** · wrapped round a jar in June's first trade, from level 4 · 🟢
+> **GREENWATER CHAPEL NOTES** · October
+> • **Harvest supper**, Saturday at six. Bring a dish. Home-made only, please, you know who you are.
+> • **Pickling bee** at the Abbotts' barn, Sunday after service. Bring your own jars. Children welcome if they wash their hands.
+> • The roof fund stands at $212 of $3,000. Every little helps.
+> • Thank you to the Miller boys for mending the churchyard gate, and to whoever returned the ladder.
+> • The gentleman from Sunnyside called again about the free samples. The committee voted to send them back, 11 to 2. Thank you, Harold, for carrying the boxes down to the road.
+> • Choir practice is moved to Wednesday. Yes, again.
+
+**☐ Paper 2 · A recipe card** · tucked in a crate of Greenwater vegetables, from level 5 · 🟢
+> *(an index card gone brown at the edges, a ring from a jar on one corner)*
+> **GRAN'S PICKLES**
+> Small cucumbers, picked that morning
+> Spring water. NOT from the tap
+> Salt, a good handful to the gallon
+> Dill, garlic, a few peppercorns, a bay leaf if you have one
+> One cup from the old barrel. **Never skip this. Never start fresh.**
+> Three weeks in the cold cellar. Don't peek.
+> *(in newer ink)* And never wash the barrel out, June. I mean never. — Gran
+
+**☐ Paper 3 · A page from the burial register** · Greenwater's chapel on a visit, from level 7 · 🟡
+> **REGISTER OF BURIALS · Greenwater Chapel**
+> Edith Abbott, 91 · in her sleep · buried Tuesday · hymn 23 · fine weather
+> Thomas Miller, 67 · heart · buried Saturday · good turnout · rain
+> Harold Finch, 84 · a fall from the barn ladder · buried Friday · the choir sang
+> A stranger, man, about 40 · found on the road, bitten · buried by the east wall · no name
+> Baby Ruth Carey, 3 days · buried Sunday · the whole town came
+> *(in the margin, in pencil)* Sexton says the Pine Ford man asked him why we still only dig each grave once. He didn't know what to tell him.
+
+**☐ Paper 4 · Minutes of a town meeting** · Greenwater's hall on a visit, from level 9 · 🟡
+> **GREENWATER TOWN MEETING** · in the chapel hall · 31 present · June Carey in the chair
+> 1. **The east fence.** Posts are rotten. The Millers will cut new ones. Agreed.
+> 2. **The Abbotts' goat** is in the Careys' beans again. The Abbotts will tie it up. The Abbotts say they have heard this before.
+> 3. **Families at the gate.** Nine people from Pine Ford asking to come in. Agreed, 24 to 7, provided they hand over any tins at the gate. The tins to be buried, not stored.
+> 4. **Motion from Will Abbott:** that we send word to the other towns about what we think it is. Long talk. June against: "We don't *know*. And if we're right, every hungry soul in the valley comes here for what's in our cellars." **Tabled.**
+> 5. **Seed potatoes.** We are short. See Ben at the new farm off Route 9, he's said to be fair.
+> Meeting closed with a hymn.
+
+**☐ Paper 5 · A letter slid under June's door** · given by a Greenwater trader once Greenwater is friendly, after C14 (from level 12) · 🔴
+> June,
+> I'm writing because I can't say it to your face at meeting.
+> We knew. By the second week we knew. Not the why of it, but we knew it was the tins, and we knew ours stayed in the ground.
+> My brother was in Millbrook. I could have walked there in a day and told him.
+> You said keep quiet and keep the gate shut and we'd come through, and we have. Every one of us. I count them in chapel.
+> I count the others too.
+> I'll be at the pickling bee as usual. I just wanted it written down somewhere.
+> — Will
+
+**☐ Paper 6 · The last page of the parish book** · June hands you the book, after C17 (from level 13) · 🔴
+> *(June's handwriting, under a pressed sprig of dill)*
+> For the Haven.
+> You never asked what we knew. You just traded fair and sent the cart back full.
+> We kept quiet for a year so we'd be left alone. It worked. I am not proud of how well it worked.
+> Gran used to say the barrel isn't ours, we only mind it. So mind it with us.
+> There's a cup for you in the cellar whenever you want one.
+> — June Carey
+- Thread complete. 💬 Ben: "She was scared. Everybody was scared. She's the one who wrote it down."
+
+## 3e. Thread 5, "Channel 6, running orders", in full
+Six papers. The local news, from the first evening to the last, through the newsreader's own scripts. (Hal is the man in V8, V12 and V17.)
+
+**☐ Paper 1 · A running order, the six o'clock news** · a Channel 6 news van on the highway, from level 6 · 🟢
+> **CHANNEL 6 · SIX O'CLOCK · Thursday** · Anchor: Hal · Producer: Jenny
+> 1. County fair: the results (pumpkin: 412 lb, a record)
+> 2. Route 9 roadworks, delays till the 20th
+> 3. Free school lunches start Monday (sponsor read, 20 sec)
+> 4. Council votes on the new car park. Again.
+> 5. Weather: Dale
+> 6. Sport: the Otters lost
+> *(by hand, at the top)* ADD?? Something at St. Mary's. Jenny's on the phone with a porter. **Hal says not till we have a second source.**
+> *(at the bottom)* Hal: tie.
+
+**☐ Paper 2 · A script page, the eleven o'clock news** · the same van, from level 7 · 🟡
+> **ELEVEN O'CLOCK · Thursday · PAGE 1** *(typed, then gone over hard in blue pen)*
+> Good evening.
+> We are getting reports tonight from St. Mary's Hospital of ~~patients who had died getting up~~ ~~the dead~~ *an incident. We don't know yet what we're looking at.*
+> ~~Doctors describe it as unusual.~~ *cut. Nobody there is describing anything.*
+> Police are asking everyone to stay inside.
+> *(margin)* **I am not saying "the dead" on air, Jenny. Find me another word.**
+> *(margin, different hand)* There isn't one. — J
+> *(bottom)* Dale hasn't come in. Do the weather yourself or skip it.
+
+**☐ Paper 3 · A notice on the newsroom door** · a cameraman's bag at an army camp, from level 8 · 🟡
+> **WHO'S STILL COMING IN** · Day 4
+> ~~Dale~~ · ~~Priya~~ · ~~both Steves~~ · Jenny · Marco (camera) · Hal
+> • The canteen is shut. The sponsor sent six pallets, they're stacked in Studio B. Help yourselves, it's all there is.
+> • Generator: nine days of fuel if we turn the big lights off between bulletins.
+> • The army is sending a man to "help with scripts". Be polite.
+> • If you need to go to your family, go. Leave your pass on the desk. No hard feelings, I mean that.
+> — Hal
+
+**☐ Paper 4 · A running order, Day Nine** · a soldier's kit at Checkpoint Bravo, from level 9 · 🟡
+> **CHANNEL 6 · BULLETIN · Day 9** · Anchor: Hal · Producer: —
+> 1. Statement from Quarantine Command. **Read as written.** *(they're standing in the room)*
+> 2. The valley is closed. Nobody in, nobody out.
+> 3. Stay-in advice: stay in, stay quiet, stock up
+> 4. Sponsor read. *(by hand)* I'm eating it on camera. What more do they want.
+> 5. Weather: look out of a window
+> *(across the bottom)* Marco's gone. I'm working the camera with a broom handle.
+- *(This is the bulletin in V12, the clip on the soldier's phone at the same checkpoint.)*
+
+**☐ Paper 5 · Hal's desk diary** · the Channel 6 studio (a new place), after C14 (from level 12) · 🔴
+> *(a week-to-view diary. Most pages are blank. A few are not.)*
+> **Day 31.** Just me and Jenny now. She reads the cards, I read the news. Nobody's told us to stop.
+> **Day 40.** Jenny's gone to find her mother. I gave her the van keys and the good torch.
+> **Day 58.** Hungry all the time. Odd. I'm eating plenty, there's a whole studio of the stuff.
+> **Day 71.** Somebody up on a hill is repeating my sign-off on the radio. Word for word. Good for him.
+> **Day 90.** Fuel for a week. I'll do one more and tape it.
+> **Day 96.** Last one tonight. I hope somebody's safe.
+
+**☐ Paper 6 · A note on the studio door** · the Channel 6 studio, after C25 (from level 19) · 🔴
+> *(the back of a script page, taped at eye level)*
+> Gone to see who's at the door.
+> Back in a moment.
+> If I'm not: the tapes are in the blue cabinet, labelled by day. Somebody ought to keep them.
+> And turn the lamp off, it's the last bulb.
+> — H.
+- Thread complete. 💬 Lena: "he just went to answer the door" · ✉️ Moth: "I've got one of his tapes. I'd like the rest, if they're still there."
+
 ## 4. What comes next, step by step
 1. **The owner reads the sample.** Is this the right kind of paper: the length, the voice, how much is left unsaid?
-2. Then the next threads, two at a time, each shown first. **Route 9 and St. Mary's are written (sections 3b, 3c), waiting for the owner.** Next: Greenwater's parish book and Channel 6's running orders.
+2. Then the next threads, two at a time, each shown first. **Route 9 and St. Mary's are written (sections 3b, 3c), waiting for the owner.** **Greenwater's parish book and Channel 6's running orders are written (sections 3d, 3e), waiting for the owner.** Next: the Larder ledger and Fort Harlan.
 3. Then **You**: your own old messages. One decision is needed first: who were you a year ago? (For example: on Sunnyside's customer helpline; a delivery cyclist; a student. Options with samples come with that step.)
 4. Then the **timeline** page.
 5. The UI chat's part (thread folders in Files, grey pages) and the Art chat's (a picture per kind of paper) can be planned once the sample is approved.
