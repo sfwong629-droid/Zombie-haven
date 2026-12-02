@@ -544,6 +544,8 @@ Unchanged from `22-STORY-TEXTS.md`, with one check: level 3's "who keeps eating 
 | ☐ | C26, before the switch | 💬 Amy: "If we use the horns, every dead thing in the valley hears it too." · 💬 Marcus: "Then we hold the wall till he's done." |
 - Then the night makes sense: the horns start, Lena sees the hills turn (V20), and the town has to hold until Moth has read all three proofs. The longer the wall holds, the more of the valley hears.
 
+> **Owner, 2 Dec, 07:05: "Yes that's ok for sound".** Sections 11 and 11b are approved. The paths and endings (section 12): owner, 1 Dec, 16:08, "That sounds fine".
+
 ### 11b. Said more plainly (owner, 1 Dec, 17:35: "Yes to sound rule but I still don't understand how the radio broadcast is drawing them in. Radio tower by itself is not noisy from my understanding.")
 The owner is right: **a radio tower makes no sound.** A signal is silent. Only a loudspeaker is loud. So the story has to put loudspeakers there, for a reason, and show them.
 
