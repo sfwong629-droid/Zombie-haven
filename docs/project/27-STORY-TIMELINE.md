@@ -21,6 +21,8 @@ Putting every date in a row showed one thing that didn't add up.
 - This keeps every line already approved ("ten years" is still what Amy says, because that is what the lab saw), and it makes the launch the reason for the first night.
 - One paper is corrected to fit: Danny's mess card in "Fort Harlan" said "Field trial, year 9"; it is year 10.
 
+> **Owner, 2 Dec, 13:20: "Keep the new date".** Decided: Free for a Year began one year before the first night, and Fort Harlan was three weeks before. The Story chat corrects `09-STORY.md`, section 2, to match.
+
 ### 2b. A correction from Claude (2 Dec, after re-reading `09-STORY.md`)
 The "hole" in section 2 was partly Claude's own making. The approved story (`09-STORY.md`, section 2) says two things this timeline changed without flagging them:
 - **Free for a Year was ten years ago**, and that is why everyone "reached ten years together". (This timeline puts it **one year** before the first night, because file thread 11 was written that way.)

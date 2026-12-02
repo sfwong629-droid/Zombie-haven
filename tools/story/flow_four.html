@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- tools/story/flow_four.html — Video chat, 2 Dec (W289): the four's side stories and the leak as decision flow charts. Shot with tools/story/paths.js flow_four -->
+<style>body{margin:0;background:#fff;width:1080px;font-family:Arial,Helvetica,sans-serif}
+.t{font:700 30px Arial;padding:24px 30px 0;color:#12324f}.s{font:400 18px Arial;padding:4px 30px 0;color:#52657a}
+foreignObject div{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font:700 16px/1.22 Arial;box-sizing:border-box;padding:5px 10px}
+foreignObject div small{font-weight:400;font-size:14px;display:block;margin-top:2px}
+.lb{font:700 16px Arial;fill:#12324f}.h{font:700 24px Arial;fill:#12324f}</style></head><body>
+<div class="t">The four's side stories, and the leak: decision flow</div><div class="s">Each story: three beats, then one choice that is yours. Neither answer blocks the main story.</div>
+<svg id="s" width="1080" height="10" xmlns="http://www.w3.org/2000/svg"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#12324f"/></marker></defs></svg>
+<script>
+const S=document.getElementById('s'),NS='http://www.w3.org/2000/svg',MX=540;
+const el=(n,a,h)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(h)e.innerHTML=h;S.appendChild(e);return e};
+const txt=(x,y,w,h,html)=>el('foreignObject',{x:x-w/2,y:y-h/2,width:w,height:h},`<div xmlns="http://www.w3.org/1999/xhtml">${html}</div>`);
+const box=(x,y,html,w=460,h=72,c='#2f7fc1',r=6)=>{el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:r,fill:c,stroke:'#12324f','stroke-width':2});txt(x,y,w,h,html)};
+const dia=(x,y,html,w=380,h=112)=>{el('polygon',{points:`${x},${y-h/2} ${x+w/2},${y} ${x},${y+h/2} ${x-w/2},${y}`,fill:'#3d8fd1',stroke:'#12324f','stroke-width':2});txt(x,y,w*.62,h*.72,html)};
+const line=(pts,lab,lx,ly)=>{el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#12324f','stroke-width':2.5,'marker-end':'url(#a)'});if(lab)el('text',{x:lx,y:ly,class:'lb'},lab)};
+let Y=20;
+function story(title,gateQ,gateNo,beats,q,a1,o1,a2,o2){
+  el('text',{x:30,y:Y+26,class:'h'},title); let y=Y+84;
+  dia(MX,y,gateQ); line([[MX+190,y],[MX+250,y]],'No',MX+196,y-8); box(MX+385,y,gateNo,270,104,'#5b6f84'); line([[MX,y+56],[MX,y+96]],'Yes',MX-40,y+80); y+=132;
+  beats.forEach((b,i)=>{box(MX,y,b); line([[MX,y+36],[MX,y+66]]); y+=102;});
+  y+=22; dia(MX,y,q,400,124);
+  line([[MX-200,y],[MX-270,y],[MX-270,y+104]],a1,MX-266,y-10); line([[MX+200,y],[MX+270,y],[MX+270,y+104]],a2,MX+212,y-10);
+  box(MX-270,y+150,o1,470,92,'#12324f',14); box(MX+270,y+150,o2,470,92,'#12324f',14);
+  Y=y+230; el('line',{x1:30,y1:Y,x2:1050,y2:Y,stroke:'#c5d0dc','stroke-width':2}); Y+=16;
+}
+story('1 · Marcus · "Hollis"','Level 11: is Marcus alive?','His route sheet is on the phone he left. Nobody goes to Hollis.',
+ ['Beat 1 · "I want to take a truck up to Hollis."<small>a new place on the map</small>','Beat 2 · The trip (video call)<small>nine people in the co-op\'s cellar, living on tins. "You\'re the Tuesday man."</small>','Beat 3 · He asks you (private text)<small>"If I tell them, I take away the only food in that cellar."</small>'],
+ 'What do you tell him?','"Tell them."','Four come back to the Haven with him<small>five stay and shut the hatch</small>','"Say nothing yet."','He leaves seed and tools<small>all nine walk to the Haven after the broadcast</small>');
+story('2 · Amy · "Both names"','Level 12: is Amy alive?','Her statement is on the phone she left. Moth reads both names.',
+ ['Beat 1 · She writes down everything she did<small>a paper: Amy\'s statement</small>','Beat 2 · At the fire: "I did. Some of it. I\'m sorry."<small>a mother whose father got up asks who made it</small>','Beat 3 · The day before the broadcast (private text)<small>the memo has two signatures; Moth asks whether to read hers</small>'],
+ 'Should Moth read her name?','"Both names."','A hard week at the gate, then respect<small>June opens the cellar to her; the Brewery works faster</small>','"Leave yours out."','Nothing changes outside<small>"Then I\'ll go on telling them one at a time."</small>');
+story('3 · Lena · "Mum\'s coat"','Level 13: are the Toll Kings still standing?','She finds the ring in the old house with a note. No choice.',
+ ['Beat 1 · Rook: "mum\'s ring is yours. not at a toll gate"<small>a new place on the map: the house on Cutter Lane</small>','Beat 2 · The trip (video call)<small>their old kitchen. "The Kings would follow you."</small>','Beat 3 · That night (private text)<small>"he wants me to take the crown… I would do it better. that\'s the annoying part"</small>'],
+ 'What do you tell her?','"Stay."','She keeps the ring and stays on the wall<small>the Kings stay as they are</small>','"Go. Come back."','Lena is away two weeks<small>then the Kings are friends for good, the toll ends, four riders join</small>');
+story('4 · Ben · "What\'s in the loft"','Level 11: is Ben alive?','The sacks are found by whoever tends the garden. Marcus asks you.',
+ ['Beat 1 · A sack from the loft: "SUNNYSIDE FRESHSEED · treated"<small>"I\'ve been planting out of these since day two."</small>','Beat 2 · The windowsill test<small>the Greenwater tomato has gone soft. The bean hasn\'t changed.</small>','Beat 3 · At the fire, Ben asks you<small>two plots, a third of the town\'s food</small>'],
+ 'What happens to the two plots?','"Pull them up."','Food is short for about a week<small>"Best empty field I ever dug."</small>','"Sell them."','A good price in scrap<small>Rook: "welcome 😉". Marcus says nothing all day.</small>');
+story('5 · The leak · "Somebody\'s phone"','Level 13: is Helix hostile or neutral?','Helix is a friend: nobody is spying, and this story never starts.',
+ ['Beat 1 · A text in The Haven, deleted a second later<small>"moved to the cellar under the brewery. same price as before?"</small>','Beat 2 · Amy: "Helix pays in medicine."<small>one survivor\'s page: "Has a brother inside Sunnyside. He\'s sick."</small>','Beat 3 · At the fire. Marcus: "Your call."<small>"They said one message a week and he gets his insulin."</small>'],
+ 'What happens to them?','"They leave tonight."','The town loses one survivor<small>mood rises a little; Helix\'s raid comes as planned</small>','"They stay, and keep texting."','They send Helix the wrong building<small>the raid hits an empty shed; some of the town is angry for a while</small>');
+S.setAttribute('height',Y+10);
+</script></body></html>

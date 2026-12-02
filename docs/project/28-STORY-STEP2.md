@@ -199,5 +199,81 @@ His trail is already written: the six papers of "Take 212" (`25-STORY-FILES.md`,
 - **Art chat:** each boss already has a model; the finds are photos and papers.
 - **Balance chat:** where and how often the finds drop.
 
-## Part 3 · A side story for each of the four (next)
-Three beats and a choice each: Marcus and the town he delivered to; Amy and whether she hands herself to Okafor; Lena and Rook's place; Ben, who grew the beans. And the leak: someone in the town texting Helix.
+## Part 3 · A side story for each of the four, and the leak
+**Flow chart:** `runs/story/flow_four.png`.
+
+### How a side story works
+- Each of the four gets **three short beats and one choice**, spread over several levels. They start only after that person's part of the main story is out, so nothing is given away early.
+- The choice is **yours**: they ask you, by text or at the fire, and you answer with one of two replies. Both answers are defensible. Neither blocks the main story.
+- Each choice changes something small and real in the town, and one slide of the last Memory, "The valley, after".
+- **If that founder has died,** their side story does not play. Its first find is on the phone they left you, and one of the others says a line about what they never got to do.
+
+### 1. Marcus · "Hollis" (from level 11, after C14)
+The second stop on his route. The co-op whose manager he never knew by name (file thread "Route 9", paper 6).
+- **☐ Beat 1 · level 11 · 💬 Town.** 💬 Marcus: "I want to take a truck up to Hollis." · 💬 Lena: "there's nothing in hollis" · 💬 Marcus: "Probably not. I'd like to see nothing for myself." → a new place on the map: **Hollis (Marcus asks)**.
+- **☐ Beat 2 · the trip · 📞 video call from Marcus.** The co-op's shutters are down. A hatch opens in the floor. Nine people have lived in the cellar for a year. On the shelves behind them: tins, to the ceiling.
+  - 📞 (an old woman, squinting up at him): "I know you. You're the Tuesday man. You're late."
+  - 📞 Marcus: "...Yes, ma'am. About a year."
+  - 📞 (her): "Well. Have you brought the order?"
+- **☐ Beat 3 · the same evening · ✉️ Private · Marcus.**
+  - ✉️ Marcus: "They've eaten nothing else for a year. It's all they have. If I tell them, I take away the only food in that cellar."
+  - ✉️ Marcus: "If I don't, I've delivered it to them twice."
+  - ↩︎ **Your choice:** "Tell them." · or · "Leave them seed and tools. Say nothing yet."
+- **Tell them:** four come back to the Haven with him (new survivors). Five stay and shut the hatch. ✉️ Marcus: "She called me a liar. Then she asked if we had room for her grandson. Not her. Just him."
+- **Say nothing yet:** nobody comes. He leaves seed potatoes, a spade, two jars of June's pickles "for cuts". They hear the truth with everyone else on broadcast night; afterwards all nine walk to the Haven. ✉️ Marcus: "She said, you could have told me in the spring. She's right."
+- **Then, either way:** his unsent letter ("Route 9", paper 6) is marked *delivered*.
+
+### 2. Amy · "Both names" (from level 12, after C14)
+The memo has two signatures: Voss's and hers.
+- **☐ Beat 1 · level 12 · 💬 Town, at night.** She is at the Workbench with a lamp, writing. 💬 Ben: "It's two in the morning." · 💬 Amy: "I'm writing down what I did. All of it, with dates. In case I'm not here to say it." → 📄 **Amy's statement** (Files → Papers), four plain paragraphs, signed with her full name.
+- **☐ Beat 2 · level 15 · 💬 Town.** A family the Haven took in that week has a grandfather who "got up". The mother asks at the fire who made the stuff. Nobody answers. Amy puts her bowl down. 💬 Amy: "I did. Some of it. I'm sorry." The mother doesn't speak to her again. 💬 Lena (later): "you didn't have to say it" · 💬 Amy: "I did, actually."
+- **☐ Beat 3 · level 19 or 20, the day before the broadcast · ✉️ Private · Amy.**
+  - ✉️ Amy: "Moth will read the memo tomorrow. It has two names at the bottom."
+  - ✉️ Amy: "He's asked me whether he should read both, or say 'and a technician'. He says it's my call. I'm making it yours, because I'm not sure I can be trusted with it."
+  - ↩︎ **Your choice:** "Both names." · or · "Leave yours out."
+- **Both names:** Moth reads it. For a week, newcomers at the gate ask if "the Helix woman" lives here; a few turn away. Then: ✉️ June: "Tell Amy the cellar's open to her. Takes a spine, that." The Brewery works a little faster from then on: people bring her things.
+- **Leave yours out:** nothing changes outside. 💬 Amy: "Then I'll go on telling them one at a time. That's fair too."
+
+### 3. Lena · "Mum's coat" (from level 13, after C16)
+Rook kept their mother's ring. Lena kept her coat.
+- **☐ Beat 1 · level 13 · ✉️ Rook's thread** *(if Lena let him ride off; if not, the same words are on a note pinned to the gate)*. ✉️ Rook: "the old house is still standing. I check on it" · ✉️ Rook: "mum's ring is yours if you want it. I'm not giving it to you at a toll gate" → a new place on the map: **The house on Cutter Lane**.
+- **☐ Beat 2 · the trip · 📞 video call from Lena.** A small kitchen, dust, two heights pencilled on a door frame. Rook is sitting on the stairs with his mask off.
+  - 📞 Lena: "you kept the kettle"
+  - 📞 Rook: "I kept everything. I just can't be in here."
+  - 📞 Rook: "The Kings would follow you, you know. They put up with me. They'd *like* you."
+- **☐ Beat 3 · that night · ✉️ Private · Lena.**
+  - ✉️ Lena: "he wants me to take the crown. says he's tired of being the bad guy. says I'd do it better"
+  - ✉️ Lena: "I would do it better. that's the annoying part"
+  - ↩︎ **Your choice:** "Stay." · or · "Go. Come back."
+- **Stay:** she keeps the ring and stays on the wall. The Kings stay as they are. ✉️ Lena: "good. I hate motorbikes"
+- **Go. Come back:** Lena is away for two weeks of game time (she can't fight or work). When she rides back, the Toll Kings are friendly for good, the toll ends, and four riders stay as fighters. ✉️ Rook: "she changed the rules in a week. nobody argued. I'm furious"
+- *If the Kings are beaten:* beat 2 is Lena alone in the house; the ring is on the kitchen table with a note, "L. — R." There is no choice; 💬 Lena: "he always left before the end of things"
+
+### 4. Ben · "What's in the loft" (from level 11, after C14)
+Ben has no secret. The farm has one.
+- **☐ Beat 1 · level 11 · 💬 Town.** Ben comes down from the barn loft with a sack. Stamped on it: **"SUNNYSIDE FRESHSEED · contract grower no. 212 · treated · do not save seed"**. 💬 Ben: "This farm grew beans for them. Under contract." *(beat)* "I've been planting out of these sacks since day two." → 📄 the old farmer's **grower's contract** (Files → Papers).
+- **☐ Beat 2 · three days later · 💬 Town.** Ben has put one bean pod from the first plot on the kitchen windowsill, next to a tomato from Greenwater seed. 💬 Ben: "Tomato's gone soft. Got a spot of mold on it. Lovely." · 💬 Ben: "The bean looks the same as the day I picked it." · 💬 Amy: "...How many plots are from the sacks?" · 💬 Ben: "The first two."
+- **☐ Beat 3 · that evening · 💬 Town, at the fire. Ben asks you.**
+  - 💬 Ben: "Those two plots are a third of what we eat. I can pull them up tonight and we go hungry for a week or two."
+  - 💬 Lena: "or we sell them. the kings'd pay. plenty of camps would" · 💬 Marcus: "Lena." · 💬 Lena: "I'm saying what everyone's thinking"
+  - ↩︎ **Your choice:** "Pull them up." · or · "Sell them."
+- **Pull them up:** the two plots are cleared (food is short for about a week; Greenwater, if friendly, sends seed). 💬 Ben: "Best empty field I ever dug."
+- **Sell them:** a good price in scrap. ✉️ Rook, the next morning: "heard you're in the business now. welcome 😉" · 💬 Marcus says nothing to anyone that day. The last Memory's slide for the Haven changes.
+
+### 5. The leak · "Somebody's phone" (from level 13, after C17; only if Helix is not friendly)
+Helix knew which building the barrel was in. Somebody told them.
+- **☐ Beat 1 · level 13 · ✉️ Haven.** A text arrives in The Haven from one of the town's own people, **{name}** (one of the survivors who joined after level 9, picked by the game): *"moved to the cellar under the brewery. same price as before?"* A second later: *This message was deleted.* · ✉️ Lena: "did anyone else see that"
+- **☐ Beat 2 · the next night · 💬 Town.** 💬 Amy: "Helix pays in medicine. Ask who in this town needs medicine and hasn't asked us for any." → in People, {name}'s page has a new line: *"Has a brother inside Sunnyside. He's sick."*
+- **☐ Beat 3 · 💬 Town. {name} is brought to the fire.** 💬 {name}: "They said one message a week and he gets his insulin. I didn't think it mattered. It's a *barrel*." · 💬 Marcus: "Your call."
+  - ↩︎ **Your choice:** "They leave tonight." · or · "They stay, and keep texting."
+- **They leave tonight:** the town loses that survivor. Mood rises a little. Helix's raid (C18) comes as planned.
+- **They stay, and keep texting:** {name} sends Helix the wrong building. When the raid comes, it hits an empty shed and is easier. A few people in town are angry for some days (mood dips). After Voss quits, he sends the brother's insulin anyway: ✉️ Voss: "Tell {name} it's paid for. By me, this time."
+
+### What part 3 needs
+- **Story chat:** the words; whether Lena can really be away two weeks.
+- **Features chat:** a place on the map that one founder asks for; a founder away for a time; a survivor picked as {name}; two plots that can be cleared or sold.
+- **Balance chat:** the cost of "Pull them up", the price of "Sell them", the riders Lena brings.
+- **UI chat:** nothing new (private threads, reply choices and calls are planned).
+
+## Step 2 is written (2 Dec)
+Part 1 (approved), part 2 and part 3. Step 3 of the depth map is the large one: places that hold a mystery (the hospital, the Channel 6 studio, Fort Harlan) and the company's top floors.
