@@ -275,5 +275,7 @@ Helix knew which building the barrel was in. Somebody told them.
 - **Balance chat:** the cost of "Pull them up", the price of "Sell them", the riders Lena brings.
 - **UI chat:** nothing new (private threads, reply choices and calls are planned).
 
+> **Owner, 2 Dec, 13:27: "It's ok for part 2 and 3".** Step 2 is approved, all three parts.
+
 ## Step 2 is written (2 Dec)
 Part 1 (approved), part 2 and part 3. Step 3 of the depth map is the large one: places that hold a mystery (the hospital, the Channel 6 studio, Fort Harlan) and the company's top floors.

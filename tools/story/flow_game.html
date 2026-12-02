@@ -1,0 +1,101 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- tools/story/flow_game.html?part=1..5 — Video chat, 2 Dec (W289): the whole game's story as decision flow charts, five parts. Shot with tools/story/flow_game.js -->
+<style>body{margin:0;background:#fff;width:1080px;font-family:Arial,Helvetica,sans-serif}
+.t{font:700 30px Arial;padding:24px 30px 0;color:#12324f}.s{font:400 18px Arial;padding:4px 30px 0;color:#52657a}
+foreignObject div{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font:700 17px/1.22 Arial;box-sizing:border-box;padding:5px 12px}
+foreignObject div small{font-weight:400;font-size:14.5px;display:block;margin-top:3px}
+.lb{font:700 17px Arial;fill:#12324f}</style></head><body>
+<div class="t" id="t"></div><div class="s">Rectangles: what happens. Diamonds: what the game asks, or what you choose. Dark boxes: endings. Grey boxes: the other way it can go.</div>
+<svg id="s" width="1080" height="10" xmlns="http://www.w3.org/2000/svg"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#12324f"/></marker></defs></svg>
+<script>
+const S=document.getElementById('s'),NS='http://www.w3.org/2000/svg',MX=350,SX=830,BW=500,BH=86,SW=400;
+const el=(n,a,h)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(h)e.innerHTML=h;S.appendChild(e);return e};
+const txt=(x,y,w,h,html)=>el('foreignObject',{x:x-w/2,y:y-h/2,width:w,height:h},`<div xmlns="http://www.w3.org/1999/xhtml">${html}</div>`);
+const box=(x,y,html,w,h,c,r=6)=>{el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:r,fill:c,stroke:'#12324f','stroke-width':2});txt(x,y,w,h,html)};
+const dia=(x,y,html,w=430,h=128)=>{el('polygon',{points:`${x},${y-h/2} ${x+w/2},${y} ${x},${y+h/2} ${x-w/2},${y}`,fill:'#3d8fd1',stroke:'#12324f','stroke-width':2});txt(x,y,w*.62,h*.72,html)};
+const line=(pts,lab,lx,ly)=>{el('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#12324f','stroke-width':2.5,'marker-end':'url(#a)'});if(lab)el('text',{x:lx,y:ly,class:'lb'},lab)};
+// B: a step · E: an ending or start (dark, rounded) · D: [question, label to the side, side box, label down, 'end' if the side box is an ending]
+const B=(h,c)=>({k:'b',h,c}),E=(h)=>({k:'e',h}),D=(q,sl,sh,dl,se,skip=1)=>({k:'d',q,sl,sh,dl,se,skip});   // skip: how many of the next steps the side path misses
+const P={
+1:['Part 1 of 5 · The opening and levels 1 to 5: odd things',[
+ E('A YEAR AGO<small>An ordinary evening on your phone. Then the news: St. Mary\'s Hospital.</small>'),
+ B('TODAY · The escape (played)<small>The camp falls. Run, grab crates from the truck (14 tins), clear the farm, build the camp, name it.</small>'),
+ B('Day 1<small>Water, three walkers, a garden. At dusk the phone finds a radio signal: 98.6 FM.</small>'),
+ B('Day 2 · "Beans again"<small>The tin has no date. It just says "never".</small>'),
+ D('Do you trade with Greenwater?','No','No pickles by trade<small>bite fevers last longer; June\'s hints come later, from papers</small>','Yes'),
+ B('June won\'t take your tins<small>She throws in a jar of pickles "for anything that\'s bleeding".</small>'),
+ B('Level 2 · The dead don\'t rot<small>No flies, no smell. A first bite: fever. Pickles: the fever goes.</small>'),
+ B('The Toll Kings\' toll<small>A hundred tins on the bike. "Those are for selling."</small>'),
+ D('Level 3: is Marcus alive?','No','His phone comes to you<small>the Route 9 logbook is on it</small>','Yes'),
+ B('Marcus\'s truck<small>"I drove that route eleven years." He changes the subject.</small>'),
+ B('The first Bloated is killed · "Bob"<small>A Taste Team badge and a staff drive: the big dead thing is the smiling man in the film.</small>'),
+ B('Level 5 · The Foundry visits<small>"Everybody\'s good on tins. Till winter."</small>'),
+ E('BANNER 1 · The drive<small>A lab film found on a dead Helix man. Lena: "June won\'t eat tins. The Kings won\'t either." A guess. Nobody says it.</small>')]],
+2:['Part 2 of 5 · Levels 6 to 10: who is tied to it',[
+ E('Level 6 · "Off the tins"<small>"What if it\'s the tins." A mission: grow enough that nobody eats one. After it, tins are only sold.</small>'),
+ B('Level 7 · The army inspects<small>A form: "Tins per person, per week". And: nobody crosses the wire.</small>'),
+ D('Level 8: is the Foundry your friend?','No','The cannery is found on a raid<small>Hale says nothing</small>','Yes'),
+ B('A tin "PACKED: 12 days ago"<small>The Foundry is still making it. Hale tells his supplier about your "nosy farmer".</small>'),
+ B('Level 9 · Sunnyside notices<small>"We love questions! ☀️" Then the white van: Helix wants blood samples. Amy hides in the barn.</small>'),
+ B('A Soldier zombie · Army rations<small>A troop film and a folded paper: the army\'s contract. PROOF 1 of 3.</small>'),
+ D('Level 10: is Amy alive?','No','Her phone comes to you<small>the lab video and the memo are on it; Marcus says the words</small>','Yes','',0),
+ B('BANNER 2 · Amy\'s pit<small>"I worked at Helix. I helped make what\'s in them." Marcus: "I delivered it." The cause is told.</small>'),
+ B('Sunnyside: "company property"<small>Then a buyer at the gate: 400 scrap for every paper, drive and phone.</small>'),
+ D('Do you sell the papers?','Yes','Papers gone, scrap kept<small>Sunnyside leaves you alone. Proof 1 must be found again at Checkpoint Bravo.</small>','No'),
+ E('Sunnyside starts to squeeze<small>Whichever factions are not your friends raise prices, double the toll, search your stock.</small>')]],
+3:['Part 3 of 5 · Levels 11 to 15: who keeps it going, and the cure',[
+ E('Level 11 · Side stories open<small>Marcus asks to drive to Hollis. Ben finds Sunnyside seed in the loft. Each ends in a choice of yours.</small>'),
+ B('The Hollow\'s first night<small>A man walks among the dead, eating from a tin. "Is that the farmer off the label?"</small>'),
+ B('Level 12 · "Take the mask off, Rook."<small>The Toll Kings\' leader is Lena\'s brother. He knows, and sells them anyway.</small>'),
+ D('Do you let Rook ride off?','No','A fight at the gate<small>the Kings turn hostile; his texts stop</small>','Yes'),
+ B('The Kings warm to you<small>Later: Lena can take his crown for two weeks (your choice).</small>'),
+ D('Level 13: is Greenwater your friend?','No','The old barrel is taken in a raid<small>June\'s words are on a note in her cellar</small>','Yes'),
+ B('June brings the old barrel<small>"It\'s alive. That\'s why the pickles work." The Brewery opens: the cure, 12 stages.</small>'),
+ D('Level 14: is Helix your friend?','Yes','No spy, no raid<small>Voss brings the plant\'s plans in person</small>','No','',2),
+ B('The leak, then Helix\'s night raid<small>One of your own has been texting Helix. Send them away, or keep them as a double agent.</small>'),
+ D('Do you win the raid?','No','The barrel is taken<small>won back at the Helix field lab</small>','Yes','',0),
+ B('Voss quits<small>He sends the plant\'s plans and Helix\'s video for investors: "One dose a month. For life."</small>'),
+ D('Does the Haven hold a proof?','No','Sunnyside waits','Yes'),
+ B('The break-in<small>Six men come over the wall for the papers. "Nobody is to be hurt. It\'s bad for the brand."</small>'),
+ B('Level 15 · Moth owns up<small>"This was Forever Fresh Radio. I read their ads."</small>'),
+ E('BANNER 3 · "We need paper"<small>Three proofs: the army\'s contract, Helix\'s memo, Sunnyside\'s files. Moth: "Bring me proof and I\'ll read every word."</small>')]],
+4:['Part 4 of 5 · Levels 16 to 20: Sunnyside, the proofs, the broadcast',[
+ E('Level 16 · Sunnyside from the road<small>A video call: the wall, the billboard, families queuing for tins. "There\'s kids in that line."</small>'),
+ D('Is the army your friend?','No','Vance replaces Okafor<small>checkpoints on the road to Sunnyside are fights</small>','Yes'),
+ B('Okafor reads the contract<small>"I handed them to my own people." She stands down and sends the Fort Harlan report.</small>'),
+ B('Level 17 · Lab 7 (a stronghold)<small>The night shift is behind the glass. PROOF 2 of 3: the signed memo.</small>'),
+ B('Level 18 · The Records Office (a stronghold)<small>PROOF 3 of 3: "Do not say zombie. Say product issue."</small>'),
+ B('Sunnyside\'s offer<small>A house inside the wall for everyone, for the papers and a quiet tower. You refuse.</small>'),
+ D('Do you hold all three proofs?','No','Keep looking<small>Files shows which is missing and where</small>','Yes','',0),
+ B('Level 19 · The Mast (a stronghold)<small>You meet Moth. "Your tower would reach everybody. Tomorrow night?"</small>'),
+ B('Fit the horns · Amy\'s question<small>The tower gets storm horns. Amy asks: should Moth read her name? (your choice)</small>'),
+ B('Level 20 · THE BROADCAST<small>The horns carry Moth\'s voice over the valley. The dead hear it too, and turn.</small>'),
+ D('Are 3 or more factions your friends?','No','Few or none come<small>the Haven holds the wall almost alone</small>','Yes'),
+ B('Their fighters come to your wall<small>Greenwater\'s medics, the Foundry\'s armor, the Kings\' riders, Okafor\'s squad.</small>'),
+ D('THE LOUDEST NIGHT: does the wall hold?','No','The tower goes quiet<small>Greenwater\'s truck pulls people out. No game over: try again another night.</small>','Yes','',0),
+ D('Did 3 or more factions stand with you?','No','ENDING 2<small>The Haven stands alone. Everybody knows, but the Kings still sell and Sunnyside still eats.</small>','Yes','end'),
+ E('ENDING 1 · The valley stands together<small>Everybody knows, and most stop eating the tins.</small>')]],
+5:['Part 5 of 5 · After the main ending (optional)',[
+ E('The morning after<small>A call from past the wire: "Brookfield here. We\'re done with the tins." The plant is still running.</small>'),
+ D('Do you go for the plant?','No','Play goes on<small>the town keeps growing; the plant can be taken any time</small>','Yes','stop'),
+ D('The gate: is the army your friend?','No','Vance holds the gate<small>a fight</small>','Yes'),
+ B('Okafor opens the gate<small>"The man who signed that contract wrote my orders. Go on through."</small>'),
+ B('The line<small>Hale and Rook fight beside you if they are friends. Without them it is all fighting.</small>'),
+ B('The boardroom and the roof<small>The Chairman\'s menu with no tin on it. His flight out on day 3.</small>'),
+ E('ENDING 3 · The chimneys go dark<small>The line stops. Nobody new will ever get up.</small>'),
+ D('Is the brine at stage 12?','No','Keep brewing<small>twelve stages, about a week each, one special thing per stage</small>','Yes','',0),
+ B('The river<small>Every barrel goes in at the weir. The dead wading toward the town stop, kneel, and lie down.</small>'),
+ E('ENDING 4 · The night nobody came<small>Morning: a fly lands. They can rot now.</small>'),
+ B('The last Memory: "The valley, after"<small>One slide for each faction and each founder, chosen by what you did.</small>'),
+ E('THE WIRE<small>The same tins are sold outside as "Evergood". Karen: "Somebody is going to have to drive it there." Marcus: "I know those roads."</small>')]]};
+const part=+(new URLSearchParams(location.search).get('part')||1),[title,items]=P[part]; document.getElementById('t').textContent='The whole game · '+title;
+let y=30; const tp=[];
+items.forEach((it)=>{tp.push(y); y+= it.k==='d' ? 240 : (it.k==='e'?94:BH)+36;});
+items.forEach((it,i)=>{const last=i===items.length-1, y0=tp[i];
+ if(it.k==='d'){const cy=y0+64; dia(MX,cy,it.q); line([[MX+215,cy],[SX-SW/2,cy]],it.sl,MX+224,cy-9); box(SX,cy,it.sh,SW,96,it.se==='end'?'#12324f':'#5b6f84',it.se==='end'?16:6);
+   if(!last){ line([[MX,cy+64],[MX,tp[i+1]]],it.dl,MX-44,cy+88);
+     if(!it.se){ const j=Math.min(i+1+it.skip,items.length-1), ty=tp[j]-16; if(it.skip===0) line([[SX,cy+48],[SX,ty],[MX+4,ty]]); else line([[SX+SW/2,cy],[1058,cy],[1058,ty],[MX+4,ty]]); } } }
+ else{const h=it.k==='e'?94:BH, cy=y0+h/2; box(MX,cy,it.h,BW,h,it.k==='e'?'#12324f':'#2f7fc1',it.k==='e'?44:6); if(!last) line([[MX,cy+h/2],[MX,tp[i+1]]]); }
+});
+S.setAttribute('height',y+10);
+</script></body></html>

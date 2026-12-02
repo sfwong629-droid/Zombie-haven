@@ -586,3 +586,6 @@ The owner is right: **a radio tower makes no sound.** A signal is silent. Only a
 4. **The night nobody came** (optional, needs 3): the cure in the river.
 - And a last Memory, **"The valley, after"**: one slide per faction and per founder, chosen by what the player did.
 
+## 13. The whole game as a decision flow chart (owner, 2 Dec, 13:27: "I do need a flow chart for the entire game")
+Five pictures, made by `tools/story/flow_game.html` (`node tools/story/flow_game.js`): `runs/story/flow_game_1.png` (the opening and levels 1 to 5), `_2` (levels 6 to 10), `_3` (levels 11 to 15), `_4` (levels 16 to 20, the broadcast, endings 1 and 2), `_5` (after the ending: the plant, the cure, endings 3 and 4, the wire). Rectangles are what happens; diamonds are what the game asks or the player chooses; grey boxes are the other way it can go; dark boxes are endings. They include the depth steps approved on 2 Dec (Sunnyside reacting, the side stories, the leak). The smaller charts: `flow_penhallow.png`, `flow_bosses.png`, `flow_four.png`.
+
