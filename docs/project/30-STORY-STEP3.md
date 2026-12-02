@@ -2,6 +2,8 @@
 
 > **Proposal, shown first, one part at a time. Nothing is built.** Owner, 2 Dec, 14:23: "Yes do step 3". Step 3 of `24-STORY-DEPTH-MAP.md` is the large one: **(1) places that hold a mystery, (2) the company's top floors.** Part 1 is below. It follows the rule of `29-STORY-CONSEQUENCES.md`: every choice gives something and costs something. As cards: the "Places" tab of https://claude.ai/artifact/A2WD7SJmbt3BuMUnM6p2Rw, and `runs/story/places_1.png`. The maps themselves are the Strongholds chat's work (`15-STRONGHOLDS.md`); new models are the Art chat's.
 
+> **Owner, 2 Dec, 16:30, on part 1: "They seems right. Put them in the story review choices."** Approved. On the review page the places are cards in Story 2 and 3, and their choices are the tab "Choices 3".
+
 ## Part 1 · Places that hold a mystery
 
 ### How a mystery place works

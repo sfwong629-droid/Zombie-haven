@@ -19,6 +19,10 @@ html,body{margin:0;background:#f3f5f8;overflow-x:hidden}
 #nav button.on{background:#c8f04a;color:#16202c}
 #cnt{font:700 13px Arial;color:#b8c4d4;padding:6px 14px;background:#16202c}
 .hd i,.an i{cursor:pointer}.hd i.t,.an i.t{background:#c8f04a;border-color:#c8f04a;position:relative}
+.nt{padding:0 14px 12px}.nt button{border:0;background:#eef1f5;color:#2459a0;font:700 19px Arial;border-radius:10px;padding:9px 14px}.nt button.has{background:#fff3c4;color:#7a5a00}
+.nt textarea{display:block;width:100%;box-sizing:border-box;margin-top:8px;font:400 27px/1.3 Arial;padding:12px;border:2px solid #9aa7b8;border-radius:12px;min-height:150px;color:#16202c;background:#fffdf3}
+.nt small{display:block;font:400 17px Arial;color:#5a6779;margin-top:5px}
+#cp{margin-left:6px;background:#c8f04a!important;color:#16202c!important}
 .hd i.t:after,.an i.t:after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#16202c;font:900 19px Arial;font-style:normal}
 ''' + css('story_cards.html') + css('cards.html') + '''
 .end .n{background:none;border:0}
@@ -31,15 +35,32 @@ table{width:592px!important}td:first-child{width:120px!important}
 const story=(function(){''' + story + '''return P;})();
 const choices=(function(){''' + choices + '''return P;})();
 const places=(function(){const C=(t,lv,q,a,b)=>`<div class="card"><div class="hd">${t}<small>${lv}</small></div><div class="q">${q}</div><div class="ab">${[a,b].map(x=>`<div><div class="an"><i></i>${x[0]}</div><div class="l g"><b>YOU GAIN</b>${x[1]}</div><div class="l r"><b>YOU LOSE</b>${x[2]}</div><div class="l b"><b>IT LEADS TO</b>${x[3]}</div></div>`).join('')}</div></div>`;''' + places + '''return P;})();
-const TABS=[['Story 1','s1',story[1]],['Story 2','s2',story[2]],['Story 3','s3',story[3]],['Story 4','s4',story[4]],['Story 5','s5',story[5]],['Choices 1','c1',choices[1]],['Choices 2','c2',choices[2]],['Factions and endings','c3',choices[3]],['Places','p1',places[1]]];
+const TABS=[['Story 1','s1',story[1]],['Story 2','s2',story[2]],['Story 3','s3',story[3]],['Story 4','s4',story[4]],['Story 5','s5',story[5]],['Choices 1','c1',choices[1]],['Choices 2','c2',choices[2]],['Choices 3','c4',places[2]],['Factions and endings','c3',choices[3]],['Places','p1',places[1]]];
 const nav=document.getElementById('nav'),o=document.getElementById('o'),wrap=document.getElementById('wrap'),cnt=document.getElementById('cnt');
-let ticks={}; try{ticks=JSON.parse(localStorage.getItem('zh-review-ticks')||'{}')}catch(e){}
+let ticks={},notes={},db=null,cur='s1'; try{ticks=JSON.parse(localStorage.getItem('zh-review-ticks')||'{}');notes=JSON.parse(localStorage.getItem('zh-review-notes')||'{}')}catch(e){}
+const keep=()=>{try{localStorage.setItem('zh-review-ticks',JSON.stringify(ticks));localStorage.setItem('zh-review-notes',JSON.stringify(notes))}catch(e){}};
+const busy={},again={};   // one write at a time per document
+async function put(path,data){ if(!db)return; if(busy[path]){again[path]=data;return;} busy[path]=1; try{ if(data===null) await db.doc(path).delete(); else await db.doc(path).set(data); }catch(e){} busy[path]=0; if(path in again){const d=again[path];delete again[path];put(path,d);} }
 function fit(){const k=Math.min(1.5,document.documentElement.clientWidth/640);wrap.style.transform='scale('+k+')';document.body.style.height=(wrap.offsetHeight*k+nav.offsetHeight+cnt.offsetHeight)+'px';}
-function count(){const all=o.querySelectorAll('.hd i,.an i').length,on=o.querySelectorAll('.hd i.t,.an i.t').length;cnt.textContent=all?('Ticked on this page: '+on+' of '+all+' · tap a box to tick it'):'';}
-function show(id){const t=TABS.find(x=>x[1]===id)||TABS[0];o.innerHTML=t[2];[...nav.children].forEach(b=>b.classList.toggle('on',b.dataset.id===t[1]));
-  o.querySelectorAll('.hd i,.an i').forEach((el,n)=>{const key=t[1]+'-'+n;if(ticks[key])el.classList.add('t');el.addEventListener('click',()=>{el.classList.toggle('t');ticks[key]=el.classList.contains('t');try{localStorage.setItem('zh-review-ticks',JSON.stringify(ticks))}catch(e){}count();});});
+function count(){const all=o.querySelectorAll('.hd i,.an i').length,on=o.querySelectorAll('.hd i.t,.an i.t').length,n=Object.keys(notes).filter(k=>notes[k]&&notes[k].note).length;
+  cnt.textContent='Ticked here: '+on+' of '+all+' · Notes: '+n+(db?' · saved for Claude to read':' · saved on this phone (use Copy notes)');}
+const titleOf=(card)=>{const h=card.querySelector('.hd').cloneNode(true);h.querySelectorAll('small,i').forEach(x=>x.remove());return h.textContent.trim();};
+function show(id){const t=TABS.find(x=>x[1]===id)||TABS[0];cur=t[1];o.innerHTML=t[2];[...nav.children].forEach(b=>b.dataset.id&&b.classList.toggle('on',b.dataset.id===t[1]));
+  o.querySelectorAll('.hd i,.an i').forEach((el,n)=>{const key=t[1]+'-'+n;if(ticks[key])el.classList.add('t');el.addEventListener('click',()=>{el.classList.toggle('t');ticks[key]=el.classList.contains('t');keep();const mine={};Object.keys(ticks).forEach(k=>{if(k.startsWith(t[1]+'-')&&ticks[k])mine[k]=true});put('ticks/'+t[1],{tab:t[0],ticked:mine,at:new Date().toISOString()});count();});});
+  o.querySelectorAll('.card').forEach((card,n)=>{ if(!card.querySelector('.hd'))return; const key=t[1]+'-n'+n, title=titleOf(card);
+    const box=document.createElement('div');box.className='nt';const btn=document.createElement('button');const ta=document.createElement('textarea');const st=document.createElement('small');ta.style.display='none';ta.placeholder='What should change on this card?';
+    const have=()=>notes[key]&&notes[key].note; const lab=()=>{btn.textContent=have()?'✎ Your note':'✎ Add a note';btn.classList.toggle('has',!!have());};
+    if(have()){ta.value=notes[key].note;ta.style.display='block';} lab();
+    btn.addEventListener('click',()=>{ta.style.display=ta.style.display==='none'?'block':'none';if(ta.style.display==='block')ta.focus();fit();});
+    let tm=null; const save=()=>{const v=ta.value.trim(); if((have()||'')===v)return; if(v){notes[key]={tab:t[0],card:title,note:v,at:new Date().toISOString()};put('notes/'+key,notes[key]);}else{delete notes[key];put('notes/'+key,null);} keep();lab();count();st.textContent=v?'Saved.':'';};
+    ta.addEventListener('input',()=>{st.textContent='';clearTimeout(tm);tm=setTimeout(save,1500);});ta.addEventListener('blur',()=>{clearTimeout(tm);save();});
+    box.append(btn,ta,st);card.appendChild(box);});
   count();fit();window.scrollTo(0,0);}
+function allNotes(){const ks=Object.keys(notes).filter(k=>notes[k]&&notes[k].note).sort();return ks.length?ks.map(k=>notes[k].tab+' · '+notes[k].card+': '+notes[k].note).join('\\n'):'';}
 TABS.forEach(t=>{const b=document.createElement('button');b.textContent=t[0];b.dataset.id=t[1];b.addEventListener('click',()=>{location.hash=t[1];show(t[1])});nav.appendChild(b);});
+const cp=document.createElement('button');cp.id='cp';cp.textContent='Copy notes';cp.addEventListener('click',()=>{const txt=allNotes();if(!txt){cp.textContent='No notes yet';setTimeout(()=>cp.textContent='Copy notes',1500);return;}navigator.clipboard.writeText(txt).then(()=>{cp.textContent='Copied';},()=>{cp.textContent='Could not copy';}).finally(()=>setTimeout(()=>cp.textContent='Copy notes',1500));});nav.appendChild(cp);
 addEventListener('resize',fit);addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1)||'s1');
+(async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null} if(!db){count();return;}
+  try{const [ns,ts]=await Promise.all([db.collection('notes').get(),db.collection('ticks').get()]);ns.docs.forEach(d=>{const v=d.data();if(v&&typeof v.note==='string')notes[d.id]={tab:String(v.tab||''),card:String(v.card||''),note:v.note,at:String(v.at||'')}});ts.docs.forEach(d=>{const v=d.data();if(v&&v.ticked)Object.keys(v.ticked).forEach(k=>{ticks[k]=true})});keep();show(cur);}catch(e){count();}})();
 </script></body></html>'''
 pathlib.Path('runs/story/review/index.html').write_text(html); print(len(html))
