@@ -589,3 +589,6 @@ The owner is right: **a radio tower makes no sound.** A signal is silent. Only a
 ## 13. The whole game as a decision flow chart (owner, 2 Dec, 13:27: "I do need a flow chart for the entire game")
 Five pictures, made by `tools/story/flow_game.html` (`node tools/story/flow_game.js`): `runs/story/flow_game_1.png` (the opening and levels 1 to 5), `_2` (levels 6 to 10), `_3` (levels 11 to 15), `_4` (levels 16 to 20, the broadcast, endings 1 and 2), `_5` (after the ending: the plant, the cure, endings 3 and 4, the wire). Rectangles are what happens; diamonds are what the game asks or the player chooses; grey boxes are the other way it can go; dark boxes are endings. They include the depth steps approved on 2 Dec (Sunnyside reacting, the side stories, the leak). The smaller charts: `flow_penhallow.png`, `flow_bosses.png`, `flow_four.png`.
 
+## 14. The whole story as review cards (owner, 2 Dec, 13:45)
+For a quick check without reading this page: `runs/story/story_1.png` to `story_5.png` (`tools/story/story_cards.html`), one card per step with what happens, what you learn, what you get and what it leads to. The player's choices as cards: `runs/story/cards_1.png` to `cards_3.png` (`29-STORY-CONSEQUENCES.md`).
+

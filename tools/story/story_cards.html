@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- tools/story/story_cards.html?part=1..5 — Video chat, 2 Dec (W289): the whole story from the beginning as review cards. Shot with tools/story/story_cards.js -->
+<style>
+body{margin:0;background:#f3f5f8;width:1080px;font-family:Arial,Helvetica,sans-serif;color:#16202c}
+h1{font-size:36px;margin:0;padding:26px 32px 4px}p.s{margin:0;padding:0 32px 12px;color:#5a6779;font-size:21px}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0 32px 14px;font-size:19.5px;font-weight:700}.key span:before{content:'';display:inline-block;width:17px;height:17px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.k1:before{background:#8b97a8}.k2:before{background:#e0a11b}.k3:before{background:#1f9d57}.k4:before{background:#2f6fc1}.k5:before{background:#7a3fc1}
+.card{margin:0 24px 16px;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.hd{background:#16202c;color:#fff;padding:11px 18px;font-size:25px;font-weight:800;display:flex;align-items:center;gap:12px}.hd i{width:24px;height:24px;border:3px solid #9aa7b8;border-radius:6px;flex:none}
+.hd small{margin-left:auto;font-size:18px;font-weight:400;color:#b8c4d4;white-space:nowrap}.hd.big{background:#7a1f2b}.hd.end{background:#1f5f3f}
+.bd{padding:10px 14px 6px;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.l{font-size:20.5px;line-height:1.28;padding:7px 11px;border-radius:9px;margin-bottom:8px}.w{grid-column:1/3}
+.l b{display:block;font-size:14px;letter-spacing:1px;margin-bottom:1px}
+.h{background:#eef1f5;border-left:7px solid #8b97a8}.h b{color:#5a6779}
+.n{background:#fdf3d9;border-left:7px solid #e0a11b}.n b{color:#9a6c06}
+.g{background:#e4f6ec;border-left:7px solid #1f9d57}.g b{color:#167a43}
+.b{background:#e6effb;border-left:7px solid #2f6fc1}.b b{color:#2459a0}
+.c{background:#efe6fb;border-left:7px solid #7a3fc1}.c b{color:#5b2a99}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+</style></head><body><div id="o"></div><script>
+const dot={g:'<span class="dot" style="background:#2fae62"></span>Something odd: ',y:'<span class="dot" style="background:#e0a11b"></span>A guess: ',r:'<span class="dot" style="background:#d1453b"></span>Told, with proof: ','':''};
+// S(title, when, happens, [hint, learn], get, leads, choice, kind)
+const S=(t,w,h,n,g,l,c,k)=>`<div class="card"><div class="hd ${k||''}"><i></i>${t}<small>${w}</small></div><div class="bd"><div class="l h w"><b>WHAT HAPPENS</b>${h}</div>${n?`<div class="l n ${g?'':'w'}"><b>YOU LEARN</b>${dot[n[0]]}${n[1]}</div>`:''}${g?`<div class="l g ${n?'':'w'}"><b>YOU GET</b>${g}</div>`:''}${l?`<div class="l b ${c?'':'w'}"><b>IT LEADS TO</b>${l}</div>`:''}${c?`<div class="l c ${l?'':'w'}"><b>YOUR CHOICE</b>${c}</div>`:''}</div></div>`;
+const KEY='<div class="key"><span class="k1">what happens</span><span class="k2">what you learn</span><span class="k3">what you get</span><span class="k4">what it leads to</span><span class="k5">a choice of yours</span></div>';
+const H=(n,t)=>`<h1>The story, step by step · ${n} of 5</h1><p class="s">${t} · tick each card you agree with</p>`+KEY;
+const P={
+1:H(1,'The opening and levels 1 to 5: odd things')+
+ S('A year ago','the opening','An ordinary evening on your phone: Mum, a grocery delivery. Then the news from St. Mary\'s Hospital.',['','The dead got up. Nobody knows why.'],'The news clip, kept in Photos','One year later')+
+ S('The escape','today · played','The highway camp falls. You run, grab crates from an overturned Sunnyside truck, clear a farm and build the camp.',['','How to move, gather, fight and build. Marcus knows that truck.'],'Your town, and 14 tins','Day 1')+
+ S('Day 1','day 1','Water, three walkers, a garden. At dusk the phone finds a radio signal.',['','They come at night. Someone out there is still talking.'],'Moth FM (98.6)','The first night')+
+ S('"Beans again"','day 2','Breakfast at the fire. Amy turns the tin over: no date. It just says "never".',['g','the tins never go bad.'],'','')+
+ S('June','level 1 · first trade','Greenwater\'s trader won\'t take your tins. She throws in a jar of pickles.',['g','some people won\'t eat tins. Pickles help wounds.'],'Greenwater Pickles','Greenwater as a friend or an enemy')+
+ S('They don\'t rot','level 2','Lena photographs last week\'s pile of bodies. No flies, no smell.',['g','the dead don\'t rot.'],'A photo. The first papers of "The Dawsons" and "Route 9"','')+
+ S('The first bite','level 2','Someone is bitten and runs a fever. Ben tries June\'s pickles. Next morning: fine. Amy: "Huh."',['g','a bite makes you sick. Pickles fix it.'],'','Pickles cure bite fevers from now on')+
+ S('The toll','level 3','Bikers at the gate with a hundred tins strapped on. They want scrap. "Those are for selling."',['g','the Toll Kings sell tins and never eat them.'],'','Rook, at level 12')+
+ S('Marcus\'s truck','level 3','Marcus goes back to the wreck. "I drove that route eleven years." He changes the subject.',['g','Marcus delivered for Sunnyside.'],'His logbook (a paper)','Hollis, at level 11')+
+ S('Bob','level 4 · first Bloated killed','A name badge on the big one: Taste Team, 10 years. A staff film in his apron shows him smiling.',['y','the biggest dead ate the most.'],'A drive: "A Day at Sunnyside"','The Bloater Queen\'s trail')+
+ S('The Foundry','level 5','Hale sells tools, armor, and tins "if you\'re short".',['g','someone always has tins to sell.'],'','The Foundry as a friend or an enemy')+
+ S('BANNER 1 · The drive','level 5','Lena brings a drive off a dead Helix man. A lab film: one man, year by year, then a sheet that moves. Amy: "Turn it off."',['y','is it the tins? Nobody says it out loud.'],'A drive: "Subject 14"','"Off the tins"','','big'),
+2:H(2,'Levels 6 to 10: who is tied to it')+
+ S('Off the tins','level 6','Lena: "what if it\'s the tins". They stop eating them, just in case.',['y','they act on a guess.'],'A mission. After it, tins are only sold','Your gardens have to feed everyone')+
+ S('The inspection','level 7','The army lines everyone up. Its form asks how many tins each person eats. Nobody may cross the wire.',['y','the army is counting tins. The valley is fenced in.'],'A drive: "Stay In, Stock Up"','The army as a friend or an enemy')+
+ S('Packed 12 days ago','level 8','Ben finds a fresh date on a Foundry tin, and a drum marked Freshlock.',['y','it is still being made.'],'Two photos','Hale tells his supplier: Sunnyside hears about you')+
+ S('Sunnyside notices','level 9','A text from Customer Care: "We love questions! ☀️"',['','A company is watching the Haven.'],'A new thread: Dolores Penhallow','The buyer, the squeeze, the break-in')+
+ S('The white van','level 9','Helix offers free check-ups for blood samples. Amy hides in the barn.',['y','Helix wants the one survivor a bite doesn\'t hurt. Amy knows them.'],'','Helix as a friend or an enemy')+
+ S('Army rations','level 10 · first Soldier killed','On the body: a ration pack, a troop film and a folded paper.',['y','the army ate it first, eleven years ago.'],'PROOF 1 of 3: the army\'s contract','')+
+ S('BANNER 2 · Amy\'s pit','level 10','Amy has been burying the strongest tins. "I worked at Helix. I helped make what\'s in them." Marcus: "I delivered it."',['r','it is Freshlock, in every tin. Eat enough and when you die you don\'t stay down.'],'Amy\'s old phone: the lab, the memo, her street on the first night','Everything after is: who knew, and how to stop it','','big')+
+ S('The buyer','level 11','Sunnyside asks for its "company property". Then a man offers a fortune for every paper you hold.','','','','Refuse or Sell · see the card "Sunnyside\'s buyer"'),
+3:H(3,'Levels 11 to 15: who keeps it going, and the cure')+
+ S('Side stories open','level 11','Marcus asks to drive to Hollis. Ben finds Sunnyside seed sacks in the barn loft.','','','','See the cards "Marcus · Hollis" and "Ben · the two plots"')+
+ S('The farmer in the fog','level 11 · the Hollow\'s first night','A man walks among the dead, untouched, eating from a tin. He is the farmer off the label.',['r','eat enough and the dead take you for one of theirs.'],'','The papers of "Take 212"')+
+ S('Rook','level 12','Lena: "Take the mask off, Rook." The Toll Kings\' leader is her brother. He knows, and sells them anyway.',['r','the Kings saw their old King get up at his own wake.'],'His phone video of the wake','','Let him ride off or fight · see the card "Rook at the gate"')+
+ S('The barrel','level 13','June brings a hundred-year-old pickle barrel. "It\'s alive." Amy: it breaks the Freshlock down.',['r','why the pickles work. A cure is possible.'],'The Old Brine, and the Brewery','The cure: twelve stages, about a week each')+
+ S('The leak, and Helix\'s raid','levels 13 to 14','One of your own has been texting Helix where the barrel is. Then Helix\'s men come at night.','','','','Send them away or keep them · see the card "The leak"')+
+ S('Voss quits','level 14','"They\'ve sold Cleanse for months. It doesn\'t work. Yours does."',['r','Helix planned to sell the fix for what it made.'],'The plant\'s plans, and Helix\'s video for investors','The plant can be taken after the main ending')+
+ S('The break-in','level 14 or 15','Six men come over the wall for your papers and nothing else. (Not if you sold them.)',['','Sunnyside will use force, politely.'],'A dropped phone with her order','')+
+ S('Moth owns up','level 15','"This was Forever Fresh Radio. I read their ads. Every hour."',['r','Moth sold it too. He never ate it.'],'','')+
+ S('BANNER 3 · "We need paper"','level 15','Thousands in Sunnyside still eat it. They won\'t believe talk. Moth, on air: "Bring me proof and I\'ll read every word."',['','The goal: three proofs, then the broadcast.'],'Files shows "Proof · 1 of 3"','Sunnyside','','big'),
+4:H(4,'Levels 16 to 20: Sunnyside, the proofs, the broadcast')+
+ S('Sunnyside from the road','level 16','A video call from Marcus: the wall, the billboard, families queuing for tins. "There\'s kids in that line."',['r','they are still eating it.'],'','The strongholds inside')+
+ S('Okafor reads the contract','level 17','Army your friend: she stands down and sends a report. Army your enemy: she is replaced, and the road is a fight.',['r','the army buried its own soldiers twice, three weeks before the first night.'],'The Fort Harlan report','The plant\'s gate, later')+
+ S('Lab 7','level 17 · a stronghold','Amy\'s old lab. The night shift is still behind the glass.','','PROOF 2 of 3: the memo, "probably fine", signed by Voss and Amy','The papers of "Night shift, Lab 7"')+
+ S('The Records Office','level 18 · a stronghold','Sunnyside never threw a paper away.','','PROOF 3 of 3: "Do not say zombie. Say product issue."','')+
+ S('The offer','level 18 or 19','Penhallow: a house inside the wall for every one of your people, for the papers and a quiet tower.','','','You refuse. She has one move left')+
+ S('The Mast','level 19 · a stronghold','You fight up the hill and meet Moth: a cardigan, a mug, a cat. "Your tower would reach everybody."',['','His words were the newsreader\'s first. He kept the tape.'],'Moth as a contact','Tomorrow night')+
+ S('The horns, and Amy\'s question','level 19 or 20','Radio is silent and few have one, so storm horns go on the tower. The dead will hear them too. Amy asks whether Moth should read her name.','','The horns (a mission)','','Both names or not · see the card "Amy · her name"')+
+ S('THE BROADCAST','level 20','Moth reads the three proofs over the valley. June, Hale and Rook text: "is this true?" On the hills, every head turns.',['r','now everybody knows.'],'','The Loudest Night','','big')+
+ S('The Loudest Night','level 20','The biggest horde of the story. Your friends\' fighters come to the wall, if you have friends.','','','If the wall falls: real losses, and you earn the broadcast again')+
+ S('ENDING 1 or ENDING 2','after the night','Three or more factions with you: the valley stands together. Fewer: the Haven stands alone.','','A Memory: "The Loudest Night"','Hordes shrink (1) or stay as they were (2)','','end'),
+5:H(5,'After the main ending, and what you find along the way')+
+ S('The morning after','the next day','A caller from past the wire: "Brookfield here. We\'re done with the tins." The plant is still running.',['','The truth got out of the valley.'],'','The plant, if you want it')+
+ S('The plant','optional · three strongholds','The gate (opened by Okafor, or fought for), the line (Hale and Rook help if friends), the boardroom.',['r','the Chairman never ate it. He flew out on day 3 and left orders to keep shipping.'],'The papers of "Free for a Year"','ENDING 3')+
+ S('ENDING 3 · The chimneys go dark','after the plant','The line stops. Nobody new will ever get up.','','A Memory','Hordes shrink for good','','end')+
+ S('The cure','optional · about three months','The Brewery grows the brine stronger, stage by stage. At stage 8 a crawler lies down. At stage 12 every barrel goes into the river.','','Brine jars at stage 8','ENDING 4')+
+ S('ENDING 4 · The night nobody came','after the river','The dead wading toward the town stop, kneel and lie down. In the morning, a fly lands. They can rot now.','','A Memory','No hordes at all. The town is at peace','','end')+
+ S('"The valley, after"','the last Memory','One slide for each faction and each founder.','','','Every slide is the result of a choice you made')+
+ S('The wire','after the ending','The same tins are sold outside the valley under a new label, Evergood. Karen Dawson calls: "Somebody is going to have to drive it there."',['r','the fence was never about the dead.'],'The papers of "The wire"','Marcus: "I know those roads." The door to a sequel')+
+ '<h1 style="padding-top:6px">Found along the way, in any order</h1><p class="s">None of these change the path. They make it deeper.</p>'+
+ S('The files','from level 2','72 papers in twelve threads: a family, a hospital, a newsreader, a soldier, a widow.',['','The same story from twelve other lives.'],'Folders in Files: "The Dawsons · 2 of 6"','')+
+ S('Boss trails','from level 6','Three finds for each boss, then a last one when it is down.',['','Every boss was someone.'],'A name, and sometimes a contact or an ally\'s respect','')+
+ S('The timeline','from the start','A page that fills in a row for each thing you find.',['','Three lies you can catch by the dates.'],'','')};
+document.getElementById('o').innerHTML=P[+(new URLSearchParams(location.search).get('part')||1)];
+</script></body></html>
