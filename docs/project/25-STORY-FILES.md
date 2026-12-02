@@ -480,9 +480,139 @@ Six papers. The army ate it first. One young soldier's letters home, and the rep
 > Mom, if this gets to you, I'm sorry about the socks. I left them.
 - Thread complete. 💬 Lena: "he was nineteen" · *if Okafor is friendly,* ✉️ Okafor: "Ruiz. I signed that transfer. I'll find out if he made it."
 
+> **Owner, 2 Dec, 08:46, on threads 6 and 7: "Yea it's right".** Approved.
+
+## 3h. Thread 8, "Night shift, Lab 7", in full
+Six papers. The Helix lab where Freshlock was tested on people for ten years, through the night technician's log. All found after C14 (Amy has told the truth), from level 10. The handwriting gets worse from paper 5.
+
+**☐ Paper 1 · A night log, year 6** · Helix's field lab (a raid), from level 10 · 🔴
+> **LAB 7 · NIGHT LOG** · Tech: T. Osei
+> 22:00 · Subjects 9 to 16 fed. All trays cleared. S14 finished his and asked for S12's.
+> 23:30 · Temps normal, all eight.
+> 01:10 · Freezer 2 alarm. It's the door seal again. Third request to maintenance.
+> 03:00 · Weights. S14: 81.2 kg. Same as last month. Same as last year.
+> 05:45 · Coffee machine is out of cups. Used a beaker. Don't tell anyone.
+> Handover note from days: *"Tobi, don't round the weights. Write what the scale says. — Amy"*
+> Wrote what the scale says.
+
+**☐ Paper 2 · Notes on a clipboard, day shift to night shift** · the same lab, from level 10 · 🔴
+> *(three hands, on sticky notes down the edge of a feeding chart)*
+> **Days (Amy):** S14 has had a double ration for six years and hasn't gained a gram. I'm flagging it to Dr. V. Again.
+> **Nights (Tobi):** He watches me eat. Not his tray. My sandwich. Through the glass, the whole time.
+> **Days (Amy):** Which sandwich?
+> **Nights (Tobi):** Chicken. From home.
+> **Dr. V:** Noted, both of you! Appetite is a known effect. Let's not over-read it 😊 Also who is using the beakers for coffee.
+
+**☐ Paper 3 · A night log, year 9** · Lab 7 in Sunnyside (the stronghold, C22), from level 17 · 🔴
+> **LAB 7 · NIGHT LOG** · Tech: T. Osei
+> 22:00 · Subjects fed. S14 did not eat. First time in nine years.
+> 23:00 · S14 seated. Eyes open. Does not answer to his name or his number.
+> 00:30 · Pulse 31. Checked the cuff. Checked it again on myself. The cuff is fine.
+> 02:00 · Ate my dinner at the desk. S14 turned his head to follow the fork.
+> 04:15 · Dr. V by phone: "keep observing." Asked observing for what. Line was bad.
+> 06:00 · Car park barrier is broken again, had to walk round by the bins.
+
+**☐ Paper 4 · An email, printed out** · Lab 7, the office, from level 17 · 🔴
+> **From:** Osei, T. · **To:** Voss, Dr. · **Subject:** S14, request to stop
+> Dr. Voss, I'm asking in writing so it's on file. S14 hasn't eaten in eleven days and isn't losing weight. He isn't sleeping. I don't think he's ill. I don't know what he is. I'd like the study paused and someone senior to look at him.
+> Also the freezer seal still isn't fixed.
+> — Tobi
+>
+> **From:** Voss, Dr. · **Subject:** RE: S14, request to stop
+> Tobi, thank you, this is exactly the diligence we value!
+> The study runs to year ten under the client's terms and can't be paused. The retail launch isn't waiting on it in any case, so there's no pressure on us at all.
+> I'll chase the freezer.
+> V
+
+**☐ Paper 5 · A night log, the last week** · Lab 7, under the desk, from level 17 · 🔴
+> **LAB 7 · NIGHT LOG** *(the lines begin to slope)*
+> 22:00 · Fed. Nobody ate.
+> 02:14 · S14 died. Quietly. Logged it. Covered him.
+> 02:51 · S14 is standing up.
+> 02:53 · Called Dr V. No answer. Called days. No answer. It's three in the morning Tobi who would answer
+> 03:20 · He got my hand through the feeding hatch. Small. Cleaned it. Wrote it down like you're supposed to.
+> 04:40 · Hot in here. Is it hot in here
+> 05:30 · weights. cant read the scale. wrote what I think it says
+
+**☐ Paper 6 · The last entry** · Lab 7, taped to the cage controls, from level 17 · 🔴
+> *(large, uneven letters, no times)*
+> hungry
+> not for the trays
+> opened the cages so they dont starve in there. thats all. thats the only reason
+> amy i wrote what the scale said. every time
+> turn the freezer off when you go its been beeping for six years
+- Thread complete. 💬 Amy: "Tobi. He wrote down what the scale said, every night." *(beat)* "I'm the one who rounded."
+- *(The dead in lab coats behind the glass in C22 are "the night shift". One of them wears a badge that says T. OSEI.)*
+
+## 3i. Thread 9, "Take 212", in full
+Six papers. Gideon Pell, the actor who played the smiling farmer on the tin, and how he became the man who walks among the dead (C15). All from level 11, after he has been seen. (This thread carries what the dropped clip V14 would have shown.)
+
+**☐ Paper 1 · A casting sheet** · the Harvest Fair, the dressing room, from level 11 · 🔴
+> **FRESH PICTURES · CASTING · "THE FARMER"**
+> Wanted: male, 50s to 60s. Warm. Trustworthy. A grandfather you'd buy a truck from.
+> Must be able to wink on cue. Must be willing to eat the product on camera, repeatedly.
+> Own hat a plus.
+> **No. 31 · PELL, Gideon.** Community theatre (Our Town, twice). Was an actual farmer until the bank took the farm. Hands look right. Laughs like he means it.
+> Ate four tins at the audition and asked if there was more.
+> **HIRED.** *Get him a better hat.*
+
+**☐ Paper 2 · His contract** · the same dressing room, from level 11 · 🔴 *(this is Recall Notice 10)*
+> **AGREEMENT** between Sunnyside Foods and **G. Pell** ("the Farmer")
+> 4. The Farmer will appear at fairs, stores and schools, two shows a day, six days a week.
+> 5. The Farmer will eat the product on stage at every show, with visible enjoyment.
+> 6. The Farmer **will not be seen eating any other food in public.** A supply of product is provided for the home.
+> 7. The hat, shirt and dungarees remain the property of Sunnyside Foods.
+> 9. Bonus: 2 cents for every tin sold in the valley.
+> 11. Term: ten years.
+> *Signed:* G. Pell · *(in the margin, his hand)* "ten years of beans. Martha will laugh."
+
+**☐ Paper 3 · A letter from a child, and his answer** · a box of fan mail at the fair, from level 11 · 🔴
+> *(lined paper, crayon, a drawing of a man in a hat next to a cow with five legs)*
+> Dear Farmer Fresh,
+> I eat my beans like you said. Are your cows real? My grandpa says you are just a man in a hat.
+> from Tyler D., age 6
+>
+> *(clipped to it, typed, unsigned, never posted)*
+> Dear Tyler,
+> The cows are painted on a board, I'm sorry to say. But I was a real farmer once, with real cows. Fourteen of them. I knew all their names.
+> Your grandpa sounds like a sensible man.
+> Eat some carrots too. Don't tell them I said so.
+
+**☐ Paper 4 · A doctor's letter** · his trailer at the fair, from level 11 · 🔴
+> **Dr. P. Nair · Riverside Family Clinic**
+> Re: **Mr. Gideon Pell**, 63
+> Mr. Pell tells me he eats between nine and twelve tins a day in the course of his work, and has done for some years.
+> Weight unchanged. Bloods unremarkable. He describes his appetite as "constant" and says he no longer feels full.
+> Mrs. Pell reports he hums in his sleep. The same tune. She was good-humoured about it.
+> I advised a varied diet. He says his contract does not permit it.
+> I have asked him to come back in three months. I would be surprised if he does.
+
+**☐ Paper 5 · The director's shooting notes** · the film set behind the fair, from level 11 · 🔴
+> **FOREVER FRESH · AUTUMN ADVERT · Shooting notes**
+> Take 12 · Too much wink.
+> Take 41 · Lovely. That's the one. Shoot a few more for safety.
+> Take 88 · G. asked to keep eating between takes. Props are running low on product.
+> Take 150 · Crew broke for lunch. G. stayed on the hay bale. Said he wasn't hungry for lunch.
+> Take 190 · He's not acting the smile any more. I can't tell you how I know.
+> Take 212 · We wrapped an hour ago. He's still on the bale, eating, smiling at where the camera was.
+> I said, "Gideon, go home." He said, "Fresh for ever."
+> I turned the work light off and left him there. I'm not proud of that.
+
+**☐ Paper 6 · A sermon, in his hand** · the Hollow's chapel (the old supermarket, Aisle Seven), from level 12 · 🔴
+> *(the back of a price list, pinned to a shelf of tins like a notice)*
+> **FOR THE FLOCK**
+> They walk past me. You have all seen it. They do not turn their heads.
+> I asked why, and nobody answered, so I'll tell you what I think. We are the same inside now, they and I. I have eaten enough that they know me for one of theirs.
+> So eat. Eat with me and they will know you too. Then there is nothing left to be afraid of, is there.
+> I am only waiting to lie down and get up again.
+> Martha went first. She's by the dairy case. She hasn't looked at me once.
+> Service at dusk. Bring a spoon.
+- Thread complete. 💬 Ben: "He was a farmer. A real one. Fourteen cows." · 💬 Lena: "and then they put him in a hat"
+- *(Tyler D. is Tyler Dawson from thread 1. Dr. Nair is the Dawsons' doctor.)*
+
 ## 4. What comes next, step by step
 1. **The owner reads the sample.** Is this the right kind of paper: the length, the voice, how much is left unsaid?
-2. Then the next threads, two at a time, each shown first. **Route 9 and St. Mary's are written (sections 3b, 3c), waiting for the owner.** **Greenwater's parish book and Channel 6's running orders are written (sections 3d, 3e), waiting for the owner.** **The Larder ledger and Fort Harlan are written (sections 3f, 3g), waiting for the owner.** Next: Night shift at Lab 7 and Take 212.
+2. Then the next threads, two at a time, each shown first. **Route 9 and St. Mary's are written (sections 3b, 3c), waiting for the owner.** **Greenwater's parish book and Channel 6's running orders are written (sections 3d, 3e), waiting for the owner.** **The Larder ledger and Fort Harlan are written (sections 3f, 3g), waiting for the owner.** **Night shift at Lab 7 and Take 212 are written (sections 3h, 3i), waiting for the owner.** Next, the last three: Complaint 4471, Free for a Year, and The wire.
 3. Then **You**: your own old messages. One decision is needed first: who were you a year ago? (For example: on Sunnyside's customer helpline; a delivery cyclist; a student. Options with samples come with that step.)
 4. Then the **timeline** page.
 5. The UI chat's part (thread folders in Files, grey pages) and the Art chat's (a picture per kind of paper) can be planned once the sample is approved.
