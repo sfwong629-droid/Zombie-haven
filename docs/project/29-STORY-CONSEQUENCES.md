@@ -2,6 +2,8 @@
 
 > **Proposal. Nothing is built.** Owner, 2 Dec, 13:35: "Is there different ending and does the choice that the player make have consequences positive or negative? If it doesn't impact the stories or game play, there is no point". Claude's check of what was written so far: **there are four endings, but several choices were too soft** (one answer was simply better, or the only difference was a line of text). This page fixes that. **Rule from now on: every choice gives something and costs something, in play and in the story, and the player can see both before they answer.** Numbers are for the Balance chat.
 
+**The same content as pictures, for a quick check:** `runs/story/cards_1.png`, `cards_2.png` (one card per choice: gain, cost, what it leads to), `cards_3.png` (factions and endings). Made by `tools/story/cards.html`.
+
 ## 1. The rule
 1. **Both answers have a plus and a minus.** If one answer is plainly better, it is not a choice.
 2. **The plus and the minus are things you feel in play:** people, food, scrap, a fight, a fighter away, bigger or smaller hordes, a faction's help.
