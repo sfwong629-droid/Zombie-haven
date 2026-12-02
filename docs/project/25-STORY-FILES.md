@@ -685,25 +685,26 @@ Six papers. The top floor: how every home in the valley came to start eating it 
 > **Cost:** large. **Year two sales forecast:** larger.
 > **Risks:** none identified.
 
+> **Owner, 2 Dec, 09:56: "Would helix warns sunny side that there is no data past eight years?"** No: it went against Helix's own plan (it means to sell the treatment). Papers 2 to 4 are rewritten: **Helix tells Sunnyside it is safe and keeps its doubts in the lab; Sunnyside's own warning comes from its own complaints tray, and it launches anyway.** Each company hid what it knew from the other.
+
 **☐ Paper 2 · An email chain** · the same office, from level 18 · 🔴
-> **From:** Voss, Dr. (Helix) · **To:** Sunnyside, Launch Team · **Subject:** FW: accumulation, year 8
-> Forwarding from one of my team. Short version: it builds up in the body and we don't see it levelling off. We have no data past eight years. I'd be more comfortable launching after the ten-year readout. Probably fine! But wanted it on your radar.
+> **From:** Launch Team (Sunnyside) · **To:** Voss, Dr. (Helix) · **Subject:** safety sign-off for Doorstep
+> Hi Doc! Legal wants one line from Helix before we go valley-wide. Is Freshlock safe to eat every day, every meal, long term? A yes will do.
 >
-> **From:** Launch Team · **Subject:** RE: FW: accumulation, year 8
-> Thanks Doc. The date's locked, the trucks are booked and the balloons are ordered.
-> Is anyone actually ill?
->
-> **From:** Voss, Dr. · **Subject:** RE: RE: FW: accumulation, year 8
-> No. Nobody's ill.
+> **From:** Voss, Dr. · **Subject:** RE: safety sign-off for Doorstep
+> Yes! Freshlock is safe at every level of use we have tested. Certificate attached.
+> Exciting times. Save me a balloon 😊
+> V
 >
 > **From:** Launch Team
-> Then we're good. See you at the party. Wear green!
+> Perfect. Wear green!
+- *(What Voss leaves out: "every level we have tested" stops at eight years. Amy's note saying so never left the lab: thread 8, paper 2; the signed memo is Proof 2.)*
 
 **☐ Paper 3 · Minutes of the board** · the boardroom (Shut the Line), after the main ending · 🔴
 > **SUNNYSIDE FOODS · BOARD** · Mr. A. Fenn in the chair · 7 present
 > 1. Third-quarter results. Good.
 > 2. Resurfacing the staff car park. Deferred again.
-> 3. **Project Doorstep.** Dr. Voss of Helix attended by invitation. The Chairman asked whether anyone was ill. Dr. Voss said no. The Chairman asked what "accumulation" meant in plain words. Dr. Voss said it was probably fine. The Chairman said that was good enough for him.
+> 3. **Project Doorstep.** Helix's safety certificate was tabled. Mr. Lindqvist raised the Customer Care figures: 37 "Category P" complaints this quarter, up from 4, every one of them about a long-serving member of staff. He asked what Category P was. Mrs. Penhallow said it was a filing category. The Chairman observed that long-serving staff are, by their nature, old, and that old people die.
 > **Approved, 6 to 1.** Mr. Lindqvist asked that his vote against be recorded.
 > 4. The Chairman's portrait. To hang in reception.
 > Lunch was served.
@@ -711,9 +712,10 @@ Six papers. The top floor: how every home in the valley came to start eating it 
 **☐ Paper 4 · A resignation letter** · the boardroom, after the main ending · 🔴
 > Arthur,
 > I am resigning from the board today.
-> I asked on Tuesday what happens to a person in year ten. I was told that year ten is a long way off.
-> It is not a long way off. The army has been eating it for nine years. The Taste Team for nearly ten. For them year ten is next spring.
-> We are about to put it on every doorstep in the valley without knowing what happens to the people who started first. A year from now we will know, and so will everyone else.
+> I went down to Customer Care after the meeting and read the tray myself. Thirty-seven letters. Widows, mostly. They all describe the same thing, and we have a rule against writing down the word for it.
+> Every one of them worked here nine years or more and ate in our canteen every day. The army has been eating it nearly as long. For those people something happens around year ten, and we have decided not to find out what.
+> Now we are putting it on every doorstep in the valley.
+> Helix says it is safe. Helix is paid by the tin. I notice nobody at Helix eats in our canteen.
 > I hope very much that I am a fool.
 > — Nils Lindqvist
 
@@ -795,7 +797,7 @@ Six papers. What the army's fence round the valley is really for, and what is on
 - Thread complete. 💬 Marcus: "I know those roads." · 💬 Lena: "course you do"
 
 ## 3m. All twelve threads are written (2 Dec)
-72 papers. They cross on purpose: the Dawsons (1) meet the hospital's nurse (3), the funeral director (1, 3), the checkpoint and its soldier (7), the farmer (9) and Brookfield (12); Hal's "second source" (5) is the widow (10); Tobi's logs (8) are the data in the launch emails (11); Marcus's refused stop (2) is Greenwater's vote (4).
+72 papers. They cross on purpose: the Dawsons (1) meet the hospital's nurse (3), the funeral director (1, 3), the checkpoint and its soldier (7), the farmer (9) and Brookfield (12); Hal's "second source" (5) is the widow (10); Tobi's logs (8) are what Helix kept from Sunnyside (11), and the widow's tray (10) is what Sunnyside's board waved through (11); Marcus's refused stop (2) is Greenwater's vote (4).
 - **Places these papers ask for that the game does not have yet:** St. Mary's Hospital, the Channel 6 studio, the plant's boardroom and helipad, Quarantine Command's headquarters. Until they exist, those papers can come from trips or raids.
 - **New names:** the Dawsons, Dot, Carol, Dr. Nair, M. Hartley, Nurse Bea Okoye, Dr. Whitlock, Will Abbott, Jenny, Pvt. Danny Ruiz, Sgt. Pruitt, Cpl. Hayes, Tobi Osei, Martha Pell, Ruth Kessler, Arthur Fenn (the Chairman), Nils Lindqvist. **New label:** Evergood (the same tins, sold outside the valley).
 
