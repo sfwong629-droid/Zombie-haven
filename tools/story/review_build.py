@@ -36,16 +36,16 @@ const story=(function(){''' + story + '''return P;})();
 const choices=(function(){''' + choices + '''return P;})();
 const places=(function(){const C=(t,lv,q,a,b)=>`<div class="card"><div class="hd">${t}<small>${lv}</small></div><div class="q">${q}</div><div class="ab">${[a,b].map(x=>`<div><div class="an"><i></i>${x[0]}</div><div class="l g"><b>YOU GAIN</b>${x[1]}</div><div class="l r"><b>YOU LOSE</b>${x[2]}</div><div class="l b"><b>IT LEADS TO</b>${x[3]}</div></div>`).join('')}</div></div>`;''' + places + '''return P;})();
 const fresh=(function(){''' + fresh + '''return P;})();
-const TABS=[['New player check 2','f2',fresh[2]],['New player check 1','f1',fresh[1]],['Story 1','s1',story[1]],['Story 2','s2',story[2]],['Story 3','s3',story[3]],['Story 4','s4',story[4]],['Story 5','s5',story[5]],['Choices 1','c1',choices[1]],['Choices 2','c2',choices[2]],['Choices 3','c4',places[2]],['Factions and endings','c3',choices[3]],['Places','p1',places[1]]];
+const TABS=[['Rules','r0',story[0]],['Story 1','a1',story[1]],['Story 2','a2',story[2]],['Story 3','a3',story[3]],['Story 4','a4',story[4]],['Story 5','a5',story[5]],['Choices 1','b1',choices[1]],['Choices 2','b2',choices[2]],['Choices 3','b3',places[2]],['Factions and endings','b4',choices[3]],['Places','q1',places[1]]];
 const nav=document.getElementById('nav'),o=document.getElementById('o'),wrap=document.getElementById('wrap'),cnt=document.getElementById('cnt');
-let ticks={},notes={},db=null,cur='s1'; try{ticks=JSON.parse(localStorage.getItem('zh-review-ticks')||'{}');notes=JSON.parse(localStorage.getItem('zh-review-notes')||'{}')}catch(e){}
+let ticks={},notes={},db=null,cur='r0'; try{ticks=JSON.parse(localStorage.getItem('zh-review-ticks')||'{}');notes=JSON.parse(localStorage.getItem('zh-review-notes')||'{}')}catch(e){}
 const keep=()=>{try{localStorage.setItem('zh-review-ticks',JSON.stringify(ticks));localStorage.setItem('zh-review-notes',JSON.stringify(notes))}catch(e){}};
 const busy={},again={};   // one write at a time per document
 async function put(path,data){ if(!db)return; if(busy[path]){again[path]=data;return;} busy[path]=1; try{ if(data===null) await db.doc(path).delete(); else await db.doc(path).set(data); }catch(e){} busy[path]=0; if(path in again){const d=again[path];delete again[path];put(path,d);} }
 function fit(){const k=Math.min(1.5,document.documentElement.clientWidth/640);wrap.style.transform='scale('+k+')';document.body.style.height=(wrap.offsetHeight*k+nav.offsetHeight+cnt.offsetHeight)+'px';}
-function count(){const all=o.querySelectorAll('.hd i,.an i').length,on=o.querySelectorAll('.hd i.t,.an i.t').length,n=Object.keys(notes).filter(k=>notes[k]&&notes[k].note).length;
+function count(){const all=o.querySelectorAll('.hd i,.an i').length,on=o.querySelectorAll('.hd i.t,.an i.t').length,n=Object.keys(notes).filter(k=>notes[k]&&notes[k].note&&TABS.some(t=>k.startsWith(t[1]+'-'))).length;
   cnt.textContent='Ticked here: '+on+' of '+all+' · Notes: '+n+(db?' · saved for Claude to read':' · saved on this phone (use Copy notes)');}
-const titleOf=(card)=>{const h=card.querySelector('.hd').cloneNode(true);h.querySelectorAll('small,i').forEach(x=>x.remove());return h.textContent.trim();};
+const titleOf=(card)=>{const h=card.querySelector('.hd').cloneNode(true);h.querySelectorAll('small,i,em').forEach(x=>x.remove());return h.textContent.trim();};
 function show(id){const t=TABS.find(x=>x[1]===id)||TABS[0];cur=t[1];o.innerHTML=t[2];[...nav.children].forEach(b=>b.dataset.id&&b.classList.toggle('on',b.dataset.id===t[1]));
   o.querySelectorAll('.hd i,.an i').forEach((el,n)=>{const key=t[1]+'-'+n;if(ticks[key])el.classList.add('t');el.addEventListener('click',()=>{el.classList.toggle('t');ticks[key]=el.classList.contains('t');keep();const mine={};Object.keys(ticks).forEach(k=>{if(k.startsWith(t[1]+'-')&&ticks[k])mine[k]=true});put('ticks/'+t[1],{tab:t[0],ticked:mine,at:new Date().toISOString()});count();});});
   o.querySelectorAll('.card').forEach((card,n)=>{ if(!card.querySelector('.hd'))return; const key=t[1]+'-n'+n, title=titleOf(card);
@@ -57,10 +57,10 @@ function show(id){const t=TABS.find(x=>x[1]===id)||TABS[0];cur=t[1];o.innerHTML=
     ta.addEventListener('input',()=>{st.textContent='';clearTimeout(tm);tm=setTimeout(save,1500);});ta.addEventListener('blur',()=>{clearTimeout(tm);save();});
     box.append(btn,ta,st);card.appendChild(box);});
   count();fit();window.scrollTo(0,0);}
-function allNotes(){const ks=Object.keys(notes).filter(k=>notes[k]&&notes[k].note).sort();return ks.length?ks.map(k=>notes[k].tab+' · '+notes[k].card+': '+notes[k].note).join('\\n'):'';}
+function allNotes(){const ks=Object.keys(notes).filter(k=>notes[k]&&notes[k].note&&TABS.some(t=>k.startsWith(t[1]+'-'))).sort();return ks.length?ks.map(k=>notes[k].tab+' · '+notes[k].card+': '+notes[k].note).join('\\n'):'';}
 TABS.forEach(t=>{const b=document.createElement('button');b.textContent=t[0];b.dataset.id=t[1];b.addEventListener('click',()=>{location.hash=t[1];show(t[1])});nav.appendChild(b);});
 const cp=document.createElement('button');cp.id='cp';cp.textContent='Copy notes';cp.addEventListener('click',()=>{const txt=allNotes();if(!txt){cp.textContent='No notes yet';setTimeout(()=>cp.textContent='Copy notes',1500);return;}navigator.clipboard.writeText(txt).then(()=>{cp.textContent='Copied';},()=>{cp.textContent='Could not copy';}).finally(()=>setTimeout(()=>cp.textContent='Copy notes',1500));});nav.appendChild(cp);
-addEventListener('resize',fit);addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1)||'s1');
+addEventListener('resize',fit);addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1)||'r0');
 (async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null} if(!db){count();return;}
   try{const [ns,ts]=await Promise.all([db.collection('notes').get(),db.collection('ticks').get()]);ns.docs.forEach(d=>{const v=d.data();if(v&&typeof v.note==='string')notes[d.id]={tab:String(v.tab||''),card:String(v.card||''),note:v.note,at:String(v.at||'')}});ts.docs.forEach(d=>{const v=d.data();if(v&&v.ticked)Object.keys(v.ticked).forEach(k=>{ticks[k]=true})});keep();show(cur);}catch(e){count();}})();
 </script></body></html>'''

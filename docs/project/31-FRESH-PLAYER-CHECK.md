@@ -77,3 +77,5 @@ Claude played the story through five ways: as a friend to everyone, as a raider,
 25. What the hospital's survivors ate. *Fix:* the canteen's tins; they are past the line.
 26. "A week": game days or real days. *Fix:* one unit, shown on the choice.
 
+## 3 Dec: both rounds built into the cards
+Owner, 3 Dec, 05:30: **"Combine check 1 and check 2 into the cards. I will do another review of them all"**. Round 1: the owner had answered four by note and ticked the other thirteen. Round 2: not yet ticked. All 43 fixes are now in the story, choice and place cards (version 3), with a new first tab "Rules"; the two check tabs are removed from the page. What changed, card by card: `23-STORY-WALKTHROUGH.md`, section 15. The earlier ticks do not carry over (every card is to be reviewed again).
