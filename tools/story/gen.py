@@ -61,7 +61,7 @@ cflush()
 for ln in (T / 'more.txt').read_text().split('#choices')[1].strip().split('\n'):
     k, v = ln.split(' :: ', 1); why.setdefault(k, v)
 p = T / 'cards.html'; s = p.read_text()
-a, b = s.index("1:'<h1>Your choices"), s.index("3:'<h1>Friends")
+a, b = re.search(r"1:['\"]<h1>Your choices", s).start(), re.search(r"3:['\"]<h1>Friends", s).start()
 blk = ''
 for n in (1, 2):
     blk += str(n) + ':' + J('<h1>' + ct[n]['h'] + '</h1><p class="s">Every choice gives something and costs something. Version 4.</p>') + '+KEY+\n ' + '+\n '.join(ct[n]['body']) + ',\n'
