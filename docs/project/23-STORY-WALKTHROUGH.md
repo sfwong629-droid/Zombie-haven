@@ -148,12 +148,11 @@ Same goals and rewards as today, so the balance doesn't move. New names, and eac
 
 ### Era 1, levels 1 to 5: odd things
 
-**☐ C1 · Beans again** · day 2, breakfast at the fire · 💬 Town · 🟢
+**☐ C1 · Beans again** · day 2, breakfast at the fire · 💬 Town (speech bubbles over the four; not a cut scene) · 🟢
 1. 💬 Ben: "Beans again."
 2. 💬 Lena: "you say that like there's a menu"
-3. 💬 Amy (turning the tin over): "There's no date on this. It just says 'never'."
-4. 💬 Lena: "great. it'll outlive us"
-- Nothing to open. The label is on the item in your stock.
+3. 💬 Marcus: "A year of beans. I've stopped tasting them."
+- **CHANGED (owner, 2 Dec, 21:53: "Agree"):** nobody mentions the date. They have eaten these tins for a year, and Amy made the stuff. The hint is only on the tin in your stock, for a player who looks: "Beans. Best before: never."
 
 **☐ C2 · June** · Greenwater's first trade (the trade the game already has) · ✉️ June's thread · 🟢
 - **How it's triggered:** it is the trade. June's cart arrives; her thread opens with the trade. In your list of things to offer, the tins are greyed out: "June won't take these."
@@ -164,17 +163,19 @@ Same goals and rewards as today, so the balance doesn't move. New names, and eac
 - Item, **Greenwater Pickles**: "June's pickles. Somehow, wounds heal faster with them." **CHANGED**
 
 **☐ C3 · They don't rot** · level 2, Lena on patrol outside the fence · ✉️ Haven · 🟢
-1. ✉️ Lena: 📷 last week's pile of bodies · "last week's pile. look"
-2. ✉️ Lena: "no flies. no smell. nothing"
-3. ✉️ Ben: "Crows won't go near them either."
+1. ✉️ Lena: 📷 last week's pile of bodies · "burn pile's ready"
+2. ✉️ Lena: "a year and they still don't smell. I'll never get used to it"
+3. ✉️ Ben: "Crows still won't go near them."
 4. ✉️ Marcus: "Burn them anyway."
+- **CHANGED (owner, 2 Dec, 21:53: "Ok"):** after a year the four know the dead don't rot. It is habit to them and news only to the player.
 - **CHANGED:** the "dump dogs" line is gone. (It meant the stray dogs from the town dump, which are the game's Infected Dogs. Too much to explain in a text.)
 
 **☐ C3b · The first bite** · the morning after someone is first bitten (after C2) · 💬 Town · 🟢
-1. 💬 Amy: "{bitten}'s burning up. And the bite's barely a scratch."
+1. 💬 Amy: "Bite fever. {bitten}'s burning up." · 💬 Marcus: "We lost two at the camp to less than that."
 2. 💬 Ben: "June said put pickles on anything bleeding. I'm trying it."
 3. (next morning) 💬 {bitten}: "I feel fine. Starving, though."
 4. 💬 Amy: "Huh." (owner's pick, 1 Dec)
+- **CHANGED (owner, 2 Dec):** they know what a bite does. What is new to them is the fever breaking.
 
 **☐ C4 · The toll** · the Toll Kings' first visit · 💬 Town → ✉️ their thread · 🟢
 - You see: three bikes at the gate, **crates of tins strapped to each one**. That's how Lena knows.
@@ -203,6 +204,9 @@ Same goals and rewards as today, so the balance doesn't move. New names, and eac
 2. 💬 Marcus: "We're good on tins."
 3. 💬 Hale: "Everybody's good on tins. Till winter."
 - **CHANGED:** Hale no longer says the tins are made fresh. That is C11's discovery.
+
+**☐ The first Banner goes up** · level 5 · 💬 Town
+- 💬 Marcus (as it is raised): "Something they can see from the road. So people know somebody's still here." **(new; owner, 2 Dec, 21:53: "I like the first one")**
 
 **☐ C8 · Banner 1: the drive** · the evening after the first Banner, Lena back from a trip · 💬 Town · 🟡
 1. 💬 Lena: "Dead guy in a lab coat out by the highway. Helix badge. He had this." 💾 → **V26**
@@ -246,7 +250,7 @@ Same goals and rewards as today, so the balance doesn't move. New names, and eac
 1. 💬 Voss (lab coat, tablet, big smile): "Dr. Voss, Helix Biotech! Free health checks. One small blood sample each, and I leave you a box of antibiotics."
 2. 💬 Marcus: "What's the blood for?" · 💬 Voss: "Research! We're working on a treatment."
 3. ✉️ Voss (that evening): "One of your samples is unusual. {immune}. I'd pay very well for a second visit 😊"
-4. ✉️ Private · Amy (she stayed in the barn the whole visit): "Is the van gone? Don't mention me to her. Please."
+4. ✉️ Private · Amy (she stayed in the barn the whole visit): "Is the van gone? Don't mention me to him. Please."
 - What Helix wants: blood, and above all the blood of the one survivor a bite doesn't hurt.
 
 **☐ C13 · Army rations** · the morning after the first Soldier zombie, Lena on patrol · ✉️ Haven · 🟡

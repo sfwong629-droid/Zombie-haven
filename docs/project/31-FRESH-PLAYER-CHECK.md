@@ -28,3 +28,52 @@
 
 ## What happens next
 The owner ticks or notes each card. Claude then changes the walkthrough, the story cards and the files to match, and lists what changed. Fix 3 and fix 4 touch gameplay (a survivor's load, the dead rising inside the walls): for the Balance and Features chats.
+
+## Owner's answers, 2 Dec, 21:53 (applied the same night)
+- **1, the year gap: "Ok".** C3 and C3b rewritten as habit ("a year and they still don't smell"; "We lost two at the camp to less than that").
+- **2, "Beans again": "Agree".** Nobody mentions the date; the label is on the tin in the stock.
+- **9, a Banner: "I like the first one".** Marcus, as the first is raised: "Something they can see from the road. So people know somebody's still here."
+- **16, Voss: "He".** Fixed everywhere.
+The other thirteen still wait for a tick or a note.
+
+## Round 2 (owner, 2 Dec, 21:53: "Do another deep review to check for all logic holes or things that doesn't make sense. Make it like a newer player to playing through all the different story and options.")
+Claude played the story through five ways: as a friend to everyone, as a raider, losing people, doing things out of order, and reaching each ending. **26 more findings**, each a card with a fix on the review page, tab "New player check 2". Nothing is changed until the owner ticks it.
+
+**Doing things out of order**
+1. Story moments can arrive in the wrong order (some wait for a level, some for a kill, some for a Banner the player times). *Fix:* one fixed order; each moment also waits for the one before it.
+2. The first papers are "from level 2", before trips open. *Fix:* "from your first trip"; two on the farm itself.
+
+**Playing as a raider**
+3. The Toll Kings' leader can be killed before he is revealed as Rook. *Fix:* he always gets away on his bike.
+4. Greenwater can be wiped out while a dozen later scenes need June. *Fix:* a broken faction's leader survives; every later line has a cold version.
+5. Whether the army can be beaten is never said. *Fix:* only its checkpoints.
+6. After "Sell", Proof 1 is won back by raiding a friend's checkpoint. *Fix:* another Soldier zombie carries a copy.
+7. "Sell" takes every paper ever found. *Fix:* only company papers and drives.
+8. Sunnyside's first text assumes Hale is a friend. *Fix:* a second wording.
+9. The best ending counts the Foundry, the army and Helix as friends with nothing asked of them. *Fix:* after the broadcast each friend does one thing to count; Helix counts only as Voss.
+
+**Losing people**
+10. The story assumes all four are alive. *Fix:* a speaker rule, and three scenes with their own version.
+11. Bosses come back, but each is one named person. *Fix:* the named one is the first; later ones are lesser and nameless.
+12. The Gatling Boss "held his post" and also attacks the town. *Fix:* Pruitt is only at the checkpoint.
+
+**Still not understood**
+13. Amy let them eat it for a year. *Fix:* Lena asks; Amy answers.
+14. A bite with no pickles. *Fix:* the rule on the bite: three days of fever; some don't wake.
+15. Heavy eaters are "always hungry" in every paper; the game doesn't use it. *Fix:* people on tins eat more; Marcus always wants seconds.
+16. Video calls over a weak link from far away. *Fix:* far calls are stills with captions.
+17. Nothing shows how many friends the player has. *Fix:* Contacts: "Friends: 3 of 5".
+18. Sunnyside's offer is not a choice (both replies refuse). *Fix:* a real deal: weekly supplies for a quiet tower, breakable at a cost.
+19. Amy's name: the town already knows from level 15. *Fix:* Penhallow tells the factions; one pulls its fighters.
+
+**The endings**
+20. Shutting the plant leaves four thousand people with no food. *Fix:* Greenwater feeds them, or they come to the gate.
+21. The river only reaches the dead who wade into it. *Fix:* the horns call them all through it.
+22. Whether the cure helps the living. *Fix:* yes; it ends Marcus's story.
+
+**The deep layers**
+23. The bad seed was eaten for five levels after "Off the tins". *Fix:* someone who dies after level 6 still gets up, unexplained until the loft.
+24. Fort Harlan's armory untouched for a year. *Fix:* the General sealed the fort.
+25. What the hospital's survivors ate. *Fix:* the canteen's tins; they are past the line.
+26. "A week": game days or real days. *Fix:* one unit, shown on the choice.
+
