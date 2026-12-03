@@ -1,0 +1,143 @@
+@ people | Amy says nothing for a year
+W: She knows what is in the tins and watches her friends eat them for a year. "There was nothing else" explains the eating. It does not explain the silence. Nobody keeps that quiet without a reason.
+F: Give her the reason, and show it. At the highway camp a man admitted he had worked at Sunnyside, and the camp put him outside the fence. She watched. Small tells before level 10: she gives her portion away, she trades for anything fresh, she can't look at the Helix film. At the pit: "I saw what they did to the man from Sunnyside. I wanted to live."
+
+@ people | Nobody throws food away on a hunch
+W: At level 6 Lena says "what if it's the tins" and four hungry people stop eating their main food the same day. Real people who have been hungry for a year would not.
+F: They don't stop on a guess. Amy pushes for it harder than a guess deserves (that is a tell). The four agree on "fresh first, tins when the garden runs short". Giving tins up for good becomes your decision (see "Off the tins is not a choice").
+
+@ people | They sell tins they believe are poison
+W: After level 10 the four know what tins do, and the cards say "tins are only sold". That is exactly what Rook does, and Lena hates him for it.
+F: After Banner 2 it is a choice. Keep selling: steady scrap, but Lena has nothing to say to Rook, and the camps that bought from you come back later as dead. Bury them: no income from tins, and Greenwater trusts you more.
+
+@ people | Marcus hears he will get up, and carries on as before
+W: A man who learns he will rise and attack his friends when he dies would change how he lives that same night.
+F: He moves his bed into the truck and locks it from the inside. He asks Lena for a promise: "If it happens, it's you. Not Ben." It is one short scene, and it sets up his ending.
+
+@ people | The rest of your town is never told
+W: Your other survivors ate tins for a year too. The four know that any of them could get up in the bunkhouse. Decent people would argue about telling them.
+F: A choice after Banner 2. Tell the town: mood drops, a few leave, but the sick are watched at night and nobody is caught by surprise. Keep it among the four: the town stays calm until someone dies in their sleep and gets up indoors; after that, trust falls further than the truth would have cost.
+
+@ people | They know for ten levels and warn no neighbour
+W: From level 10 the four know the tins are doing it. They have June's, Hale's and Rook's numbers. Real people would text them that night, not wait ten levels for a broadcast.
+F: They do, the same night. The answers are what make the rest of the story needed. June: "We know, hon. We tried telling people the first month." Hale: "Prove it." Rook: "everybody dies of something". Okafor: read, no reply. So Amy says: "They won't take our word. We need paper."
+
+@ people | June knows and smiles
+W: Greenwater worked it out early. June watches neighbours eat tins and says "Just never have". A kind person who knew would say something.
+F: Greenwater did warn people, in the first weeks. They were laughed at, and then the army came and counted their barrels. June now: "Gran's rule. I don't push it on folks any more." She says more once you stop eating tins yourself.
+
+@ people | A major does not stand down because of a paper
+W: Okafor reads an old contract brought by civilians and takes her soldiers off the road. A real officer would check it and send it up first. Standing down is mutiny.
+F: She copies it and sends it up. The answer comes back: "Contain. Continue." Then she chooses. She can't order the army away. She can leave one road unwatched for one night, and bring the handful of soldiers who will follow her. Smaller, and it costs her.
+
+@ people | Hale shuts the business that feeds his town
+W: After the broadcast the Foundry "shuts its cannery". Hale has sixty people who live off that line. A boss would ask what they eat instead.
+F: He asks exactly that: "And my sixty eat what?" He stops the line only if there is other work. If Greenwater is your friend too, the Foundry cans pickles instead. If not, he keeps canning "till spring" and does not count as a friend who acted.
+
+@ people | Rook burns his fortune because he is asked to
+W: The tin store is everything the Kings own. No gang leader burns it on a radio voice.
+F: He doesn't burn it. If Lena is alive and you let him ride off, he drives the whole store to Sunnyside's gate and dumps it there: "refund." If not, he keeps selling, outside the valley.
+
+@ people | Voss changes sides for no reason when Helix is your friend
+W: Voss quits because of Helix's night raid on the barrel. With Helix as your friend there is no raid, but he still quits.
+F: Friend path: the board orders him to bring in your immune survivor, by force if needed. He refuses, and walks to your gate with the plant's plans. "They wanted me to take {immune}. I've done enough taking."
+
+@ people | Why does Penhallow stay polite?
+W: A company with a wall and guards is being threatened by a farm. Why does it send texts and one small break-in instead of flattening the place? And why does it never go after Moth, one old man with a mast?
+F: Say what she really has: forty guards and a wall, both busy keeping four thousand people in. The army guards the plant's gate and takes no orders from her. So her weapons are prices, favours and other people. And she does try Moth: a letter offering his old job back. Moth, on air: "Had a letter from my old employer. Very generous. It's under the cat's dish."
+
+@ people | Marcus sees children eating it and drives home
+W: At Sunnyside he says "There's kids in that line" and the call ends. A man like Marcus would get out of the truck.
+F: He does. He tells a mother in the queue. She says: "My kids are fed. Are yours?" A guard walks him back to the truck. That one exchange shows why talking is not enough and paper is needed.
+
+@ people | Lena does not know her own brother for nine levels
+W: The Kings' masked leader is at your gate at level 3. Lena only recognises him at level 12.
+F: Until level 12 only collectors come. Rook comes himself once, masked, and she knows his walk at once.
+
+@ people | The leak has no reason
+W: One of your own secretly texts Helix. Nobody betrays the people keeping them alive for nothing.
+F: Give them one. They ate tins for twenty years, or their child has the fever, and Helix promised them Cleanse. When caught: "They said it would fix me."
+
+@ people | Moth read the adverts but never ate it
+W: It sounds as if he knew. Then he is a villain, not a friend.
+F: He didn't know. His wife cooked, and she ate the free crates while he worked nights at the station. She is one of the dead that stand round his hill. That is why he is "always here all night", and why he won't read rumor: he has to be sure.
+
+@ people | A stranger reads three papers and the valley believes him
+W: Listeners can't see paper. "He could be reading anything."
+F: Paper alone convinces nobody; voices people know do. Amy reads her own memo and says her name. Okafor, if she is your friend, confirms the contract in her own voice. Hal's last tape plays. Every voice you have brought makes more of the valley believe, so who you kept as a friend changes the broadcast itself.
+
+@ logic | After a year, everyone knows the dead get up without a bite
+W: The cards treat "someone gets up inside your walls" as news. But in a year, everyone alive has seen someone die of cold or illness and get up. It can't be a surprise.
+F: Make it common knowledge from day 1: whoever dies gets up, so you see to your dead quickly. The odd thing is the other way round: Greenwater buries its dead and they stay down (you pass an ordinary graveyard with fresh flowers at level 1). And the card "Someone still gets up" becomes sharper: a newcomer raised in Greenwater, who never ate a tin in her life, dies in your town and gets up. Ben: "She only ever ate what I grew."
+
+@ logic | What a bite actually is
+W: If getting up comes from the food, what does a bite do, and why do pickles stop its fever?
+F: One line from Amy at the barrel: a dead mouth is full of Freshlock, so a bite is a huge dose at once, and the body burns with it. The brine breaks Freshlock down. Same cause, same cure.
+
+@ logic | A soldier with a contract in his pocket
+W: Proof 1, an eleven-year-old supply contract, is found on an ordinary dead soldier. And after "Sell", another soldier happens to carry a copy.
+F: It is on a dead quartermaster with a document case, beside a supply truck. The copy: every ration crate carries a delivery note that quotes the contract's number and terms.
+
+@ logic | Why is anyone still making tins?
+W: A year into the end of the world a factory is running at full speed. The Chairman is gone. Nobody says why.
+F: One plain answer, in a paper at the Records Office and in Penhallow's own words: tins are the only money left, they keep four thousand people fed and quiet, and trucks still leave through the wire to be sold outside as Evergood.
+
+@ logic | The morning after: what do Sunnyside's people do?
+W: Four thousand people hear the truth and have nothing else to eat. The cards skip them until the plant is shut.
+F: Show it. The queue at the hatch is half as long. A few families stand at your gate asking for seed. Penhallow on the loudspeaker: "Dinner is still served at six."
+
+@ logic | Twelve barrels in a whole river
+W: A river would wash the brine thin in minutes.
+F: The brine is alive. It grows wherever there is Freshlock to eat, and the dead standing in the water are full of it. Amy: "We're not pouring medicine in. We're planting it."
+
+@ logic | What does Sunnyside's deal pay you in?
+W: "Supplies every week" from a food company whose food you won't touch.
+F: Medicine, fuel and ammunition. Never food.
+
+@ logic | Can Sunnyside hear the horns?
+W: The broadcast is meant for Sunnyside's people above all, and nothing says the horns reach them.
+F: Put it on the alert: Sunnyside is four miles off, the horns carry five.
+
+@ choice | You cannot say no to Moth
+W: Every road to an ending runs through his broadcast. If you don't trust a man who sold the stuff for years, the game gives you nothing else to do.
+F: Three roads at Banner 3, each with its own last night and ending. A · Moth reads it (as now): the horns, the Loudest Night, the most people reached. B · Your own voice: Amy reads it from your tower without him. No trip to the Mast. Fewer believe a stranger, so you need four friends, not three. Moth, next morning: "Should have been me." C · Door to door: no broadcast, no horns, no great horde. You carry copies to each faction yourself and each asks something for listening. Sunnyside's people never hear. A new ending, "The quiet valley": your friends stop eating it, Sunnyside doesn't, the hordes stay as they are, and the plant is still there to take.
+
+@ choice | Leaders cannot die, so raiding them changes little
+W: In the last check Claude added "a faction's leader always lives", to protect later scenes. It means that attacking June or Hale costs you nothing in the story.
+F: Let them die, and put someone different in their place. June dead: her nephew Will leads Greenwater, bitter; no barrel as a gift, no medics, ever. Hale dead: the workers run the Foundry; they shut the cannery at once but won't sell you armor. Rook dead: the Kings break into road gangs, toll raids never end, and Lena leaves for a week to bury him. Voss dead: nobody inside Helix; the plant's plans have to be taken from Lab 7. Okafor can't be killed, only replaced by Vance.
+
+@ choice | Losing one of the four changes only who speaks
+W: Also from the last check: "their lines pass to the next person". Then nobody is really missed.
+F: Each of the four can do one thing nobody else can. Without Amy: the cure takes twice as long, from her notebook, and needs Voss. Without Marcus: nobody knows the back roads; the drive to Sunnyside is three fights, and Hollis is never found. Without Lena: Rook comes for her and is shown a grave; the Kings can't be friends unless you hand him her phone. Without Ben: the bad seed isn't found until a second person rises, and gardens give less.
+
+@ choice | "Off the tins" is not a choice
+W: The game makes you stop. But tins are in your stock and your people are hungry.
+F: From level 6, a setting for the town's food: Eat tins / Fresh first / No tins. Eat tins: food is easy, people are always hungry, nobody ever clears. No tins: your gardens must feed everyone, and with pickles your people clear over about ten levels. It can be changed at any time, and June, Hale and the four react to it.
+
+@ choice | Marcus's fate is the same whatever you do
+W: He is past the line and only the last ending saves him.
+F: Pickles every day clear him by about level 18. That costs pickles, so it needs Greenwater as a friend or a raided stock. If he is not cleared and he dies, he is a named walker inside your walls, and Lena keeps her promise.
+
+@ choice | "Three friends": any three will do
+W: Ending 1 only counts heads. Which factions stood with you doesn't matter.
+F: Each friend leaves its own mark on the game after the ending, and each enemy leaves a thorn. Greenwater: pickles for the valley, bites stop killing. The Foundry: the cannery cans pickles, gear is cheaper. The Kings: the roads are free and trips are faster. The army: the wire opens for trade with Brookfield. Voss: the cure takes half the time. As enemies: road raids for good, checkpoints that stay, a lab that keeps coming for the barrel.
+
+@ choice | Whether a friend acts is not up to you
+W: After the broadcast a friend "acts or doesn't", and nothing says what decides it.
+F: Tie each one to something you did. Hale acts if Greenwater is your friend too. Rook, if you let him ride off and Lena is alive. Okafor, if you gave her Fort Harlan's witness list or the day 9 tape. June, if you stopped selling tins. Voss, if you refused to hand over your immune survivor.
+
+@ choice | Hollis has no face later
+W: "Tell them or not" pays out in numbers of people. The nine never come back as people you know.
+F: Told: the five who shut the hatch come with the horde on the Loudest Night. Marcus: "That's the Tuesday lady." Not told: after the broadcast all nine walk in, alive and furious with him: "You knew in spring."
+
+@ choice | Your immune survivor is never your decision
+W: Voss asks for a second sample and the story moves on.
+F: A choice at level 9. Give blood: medicine now, and Voss trusts you later; but Helix learns faster and comes for the barrel sooner. Refuse: nothing now, and Helix plants the leak in your town.
+
+@ choice | Penhallow ends the same whatever you do
+W: She is the villain who reacts to you, but her last scene never changes.
+F: Three ends. Default: exposed, still at her desk, still writing memos. If you sold, took the deal and then broke it: she leads the raid on your town herself. If you shut the plant: she is in the queue of hungry people at your gate, and letting her in is yours to decide.
+
+@ choice | You can never side with Sunnyside
+W: Every ending is some version of beating them. If choices are real, the worst one should be possible too.
+F: Only if you want a dark ending: keep the deal for good. Ending 5, "Dinner is served at six": your town is safe, supplied and silent. The last picture: a family in Brookfield opens its first crate of Evergood. Yes or no is yours.
