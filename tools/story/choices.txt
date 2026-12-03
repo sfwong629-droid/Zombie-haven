@@ -10,8 +10,8 @@ A: Refuse | You keep your scrap | They come back with more bikes, and your trips
 Q: Nobody can prove the tins are the cause yet. How far do you go?
 W: Tins are easy food and your people are hungry. This is the choice that decides whether your town can ever bury its dead. June, Hale and the four all react to what you pick.
 P: Ben, with the day's count of food: "It's your town. How do we eat?"
-S: Eat tins: Marcus opens two at breakfast. No tins: the tins are stacked in the shed, and the plates are smaller.
-A: Eat tins | Food is never short | People stay always hungry and eat more. Nobody ever clears | June says less to you. Your dead always get up. After level 10 the four refuse to eat tins, unless the food runs out and you open the shed
+S: Eat tins: Marcus opens two at breakfast. No tins: the tins are stacked in the store, and the plates are smaller.
+A: Eat tins | Food is never short | People stay always hungry and eat more. Nobody ever clears | June says less to you. Your dead always get up. After level 10 the four refuse to eat tins, unless the food runs out and you open the store
 A: Fresh first | A middle road: the garden first, tins when it runs short | Clearing is slow | This is what the four agree on at level 6. It stays until you change it
 A: No tins | With pickles, your people clear in about five levels | Your gardens must feed everyone | June opens up. "The first grave" can happen
 
@@ -21,10 +21,10 @@ W: Helix is looking for people like this one. Helping makes a friend inside the 
 P: Amy, from the barn door, where Voss can't see her: "It's their blood, and it's your town. You decide."
 S: Give: a box of antibiotics on the table, and a plaster on an arm. Refuse: the white van idles at your gate for an hour, then leaves.
 A: Give the blood | Medicine now. Voss trusts you, and later hands over Helix's files | Helix learns faster | Helix's raid on the barrel comes a level sooner. No leak in your town
-A: Refuse | Helix learns nothing from you | No medicine. Voss keeps his distance | Helix finds someone in your town to tell it things: the leak
+A: Refuse | Helix learns nothing from you | No medicine. Voss keeps his distance | Helix finds someone in your town to tell it things: the leak. As in the game today, its teams come for your survivor; kill the hunter it sends and you win a vaccine
 
-# The tins in the shed [new] | level 10
-Q: You now know what tins do. Your shed is full of them, and they sell.
+# The tins in the store [changed] | level 10
+Q: You now know what tins do. Your store is full of them, and they sell.
 W: This is the thing Lena hates her brother for. Whatever you pick, she and June remember it.
 P: Lena, looking at the stacks: "so do we sell them? like rook does? your call."
 S: Keep selling: a trader loads crates at your gate, and Lena watches from the wall without a word. Bury them: a long trench behind the barn, and Ben plants over it.
@@ -33,7 +33,7 @@ A: Bury them | Greenwater trusts you more. Lena can look her brother in the eye 
 
 # Tell the town [new] | levels 10 to 12 · after the first death
 Q: Your other survivors ate tins for a year too. Any of them may get up when they die. Do they hear it from you?
-W: The truth is frightening and may cost you people now. A secret costs more if it comes out the wrong way.
+W: The truth is frightening and may cost you people now. Some of them have children in your town, who ate the same tins. A secret costs more if it comes out the wrong way.
 P: Marcus, after the first death: "They ate the same as me. Do we tell them?"
 S: Tell them: a meeting at the fire, and two tents empty in the morning. Keep it: the meeting never happens, and Amy starts sitting up at night with the sick.
 A: Tell them | The sick are watched at night. Nobody is caught by surprise | Mood drops. A few people leave | On the Loudest Night your people already know, and stand
@@ -45,13 +45,13 @@ W: Sunnyside wants the evidence gone without a fight. Refuse, and you have an en
 P: Marcus, holding the man's written offer: "That's more scrap than we've seen in a year. Your call."
 S: Refuse: the next trader's prices are up. Sell: crates of medicine at the gate, and an empty folder in Files.
 A: Refuse | You keep them all | Sunnyside squeezes you: prices up, toll doubled, a search | A night break-in for the papers (level 14)
-A: Sell | 400 scrap, medicine, fuel. Sunnyside leaves you alone | The army's contract and the films are gone | You need the contract again: every army ration crate carries a delivery note that quotes it
+A: Sell | 80 scrap, medicine, fuel. Sunnyside leaves you alone | The army's contract and the films are gone | You need the contract again: every army ration crate carries a delivery note that quotes it
 
 # Marcus · Hollis [changed] | level 11
 Q: Nine people live in a cellar on tins. Does he tell them?
 W: These nine people trust Marcus. The truth may save them, or frighten them into shutting the door.
 P: Marcus, at the cellar hatch: "They trust me. Do I tell them what I brought them all those years?"
-S: Tell them: four strangers at your fire, and a hatch that won't open again. Say nothing: Marcus leaves a crate of your own vegetables on the hatch and walks home without a word.
+S: Tell them: four strangers at your fire, and a hatch that won't open again. Say nothing: Marcus leaves a crate of your own vegetables on the hatch and goes home without a word.
 A: Tell them | Four new people join now | The other five shut the hatch and are lost | The five come with the horde on the Loudest Night. Marcus: "That's the woman who called me the Tuesday man."
 A: Say nothing yet | All nine survive | No new hands for nine levels. Marcus works slower | After the truth is out, all nine walk in, alive and furious with him: "You knew in spring."
 
@@ -70,7 +70,7 @@ W: Rook is Lena's brother and the gang's leader. Letting him go keeps a door ope
 P: Lena, not looking at you: "he's my brother. but it's your gate."
 S: Let him ride off: one bike waits on the hill a long while, then goes. Fight: bikes burning on the road, and Lena cleaning her blade alone.
 A: Let him ride off | The Kings warm up | The toll goes on. Hordes a little bigger (they keep selling tins) | Riders on the Loudest Night · Rook helps at the plant · the crown story
-A: Call the fighters | The toll ends now. Their tin store is yours | The Kings become enemies and raid you. Lena fights worse for a week | No riders. If Rook dies in the fight, the gang breaks into road gangs for good
+A: Call the fighters | The toll ends now. Their tin store is yours | The Kings become enemies and raid you. Lena fights worse for a week. If Rook falls you get a Victory Banner and their best gear, as the game gives today | No riders. If Rook dies in the fight, the gang breaks into road gangs for good
 
 # The leak [changed] | level 13
 Q: One of your own has been texting Helix. They ate tins for twenty years and Helix promised them its treatment. "They said it would fix me."
@@ -78,15 +78,15 @@ W: One of your own people has been telling Helix about the barrel, out of fear. 
 P: Amy: "They did it because they're afraid of what's inside them. So was I, for a year. But it's your town."
 S: They leave: an empty bunk. They stay: they sit apart at meals, with a jar of pickles nobody else touches.
 A: They leave tonight | Mood goes up. No risk | You lose that survivor | Helix's raid comes at full strength
-A: They stay, and keep texting | You keep them, and they get a jar a day like Marcus. They send Helix the wrong building | Mood drops for some days | Helix's raid hits an empty shed · later Helix doubles its prices
+A: They stay, and keep texting | You keep them, and they get a jar a day like Marcus. They send Helix the wrong building | Mood drops for some days | Helix's raid hits an empty tent · later Helix doubles its prices
 
 # Lena · the crown | levels 13 to 15
 Q: Rook offers her the Toll Kings. (Only if you let him ride off.)
 W: The Toll Kings want Lena. She can stay with you, or leave for a while and try to turn the gang into allies.
-P: Lena: "if I go, you're a fighter short for two weeks. say the word and I stay."
+P: Lena: "if I go, you're a fighter short for three days, and there's a boss night in them. say the word and I stay."
 S: Stay: Rook's messenger rides off alone. Go: her bunk is made, and her knife is gone from the rack.
 A: Stay | Your best fighter stays on the wall | The Kings stay as they are, toll and all | The Toll Kings remain what they were: neither friend nor enemy, still charging for the road
-A: Go. Come back | The Kings are friends for good. Toll ends. Four riders join | Lena is away two weeks, with a boss night inside them | The Kings count as a friend for the ending
+A: Go. Come back | The Kings are friends for good. Toll ends. Four riders join | Lena is away three days, with one boss night inside them | The Kings count as a friend for the ending
 
 # How the valley hears [new] | level 15 · decided for good at level 19
 Q: Moth says: "Bring me proof and I'll read every word." He also sold the stuff for years. Whose voice carries the truth? (If Amy is dead, it is Moth or nobody.)

@@ -80,10 +80,10 @@ for blk in (T / 'gamecheck.txt').read_text().split('\n@ '):
     if not blk: continue
     h, rest = blk.split('\n', 1); sev, ttl = h.split(' | ', 1)
     finds.append((sev, ttl) + tuple(re.search(r'^' + k + r': (.*)$', rest, re.M).group(1) for k in 'SGF'))
-GL = {'wrong': 'to put right', 'have': 'already there', 'missing': 'to build', 'differs': 'to decide', 'balance': 'balance'}
-GH = {'have': 'Already in the game', 'missing': 'In the story, not in the game', 'differs': 'Where the story and the game disagree', 'balance': 'Do the consequences really bite?'}
+GL = {'features': 'Features chat', 'balance': 'Balance chat', 'ui': 'UI chat', 'art': 'Art chat', 'story': 'Story chat', 'strong': 'Strongholds chat'}
+GH = {'features': 'For the Features chat', 'strong': 'For the Strongholds chat', 'balance': 'For the Balance chat', 'ui': 'For the UI chat', 'art': 'For the Art chat', 'story': 'For the Story chat'}
 p = T / 'fresh.html'; s = p.read_text(); head = s[:s.index('const LAB=')]
-out = head + 'const LAB=' + J(GL) + ";\nconst F=(t,sev,a,b,c)=>`<div class=\"card\"><div class=\"hd ${(sev==='differs'||sev==='wrong')?'big':''}\" ${sev==='have'?'style=\"background:#1f5c3d\"':''}><i></i>${t}<small>${LAB[sev]}</small></div><div class=\"bd\"><div class=\"l h w\"><b>THE STORY SAYS</b>${a}</div><div class=\"l r w\"><b>THE GAME TODAY</b>${b}</div><div class=\"l g w\"><b>WHAT TO DO</b>${c}</div></div></div>`;\n"
+out = head + 'const LAB=' + J(GL) + ";\nconst F=(t,sev,a,b,c)=>`<div class=\"card\"><div class=\"hd\"><i></i>${t}<small>${LAB[sev]}</small></div><div class=\"bd\"><div class=\"l h w\"><b>WHAT THE STORY NEEDS</b>${a}</div><div class=\"l r w\"><b>WHAT THE GAME HAS TODAY</b>${b}</div><div class=\"l g w\"><b>THE JOB</b>${c}</div></div></div>`;\n"
 out += 'const P={1:' + J((T / 'gamecheck_intro.html').read_text())
 last = None
 for f in finds:
