@@ -41,7 +41,7 @@ P = P.rstrip(',\n') + '};\n'
 p = T / 'story_cards.html'; s = p.read_text()
 s = s[:s.index('const P={')] + P + s[s.index("document.getElementById('o').innerHTML"):]
 s = re.sub(r'const MORE=.*?;\n', lambda m: 'const MORE=' + J(more) + ';\n', s, count=1, flags=re.S)
-s = re.sub(r'· version \d[^·]*·', '· version 4 (3 Dec), with check 3 built in ·', s)
+s = re.sub(r'· version \d[^·]*·', '· version 5 (3 Dec), after nine checks ·', s)
 s = s.replace("${n?`<div class=\"l n", "${n&&n[1]?`<div class=\"l n")
 p.write_text(s)
 # ---- choices
@@ -49,14 +49,14 @@ ct, why, cur, card = {}, {}, None, None
 def cflush():
     global card
     if card:
-        t, m = title(card['t']); why[t] = card.get('W', '')
+        t, m = title(card['t']); why[t] = card.get('W', '') + ''.join('</div><div class="why"><b>' + lab + '</b>' + card[k] for k, lab in (('P', 'WHO ASKS YOU'), ('S', 'WHAT YOU SEE WITHIN A DAY')) if k in card)
         ct[cur]['body'].append('C(' + ','.join([J(t + m), J(card['w']), J(card['Q'])] + [J(a.split(' | ')) for a in card['A']]) + ')')
     card = None
 for ln in (T / 'choices.txt').read_text().split('\n'):
     if ln.startswith('== '): cflush(); p = ln[3:].split(' | '); cur = int(p[0]); ct[cur] = {'h': p[1], 'body': []}
     elif ln.startswith('# '): cflush(); p = ln[2:].split(' | '); card = {'t': p[0], 'w': p[1], 'A': []}
     elif ln.startswith('A: '): card['A'].append(ln[3:])
-    elif re.match(r'^[QW]: ', ln): card[ln[0]] = ln[3:]
+    elif re.match(r'^[QWPS]: ', ln): card[ln[0]] = ln[3:]
 cflush()
 for ln in (T / 'more.txt').read_text().split('#choices')[1].strip().split('\n'):
     k, v = ln.split(' :: ', 1); why.setdefault(k, v)
@@ -64,7 +64,7 @@ p = T / 'cards.html'; s = p.read_text()
 a, b = re.search(r"1:['\"]<h1>Your choices", s).start(), re.search(r"3:['\"]<h1>Friends", s).start()
 blk = ''
 for n in (1, 2):
-    blk += str(n) + ':' + J('<h1>' + ct[n]['h'] + '</h1><p class="s">Every choice gives something and costs something. Version 4.</p>') + '+KEY+\n ' + '+\n '.join(ct[n]['body']) + ',\n'
+    blk += str(n) + ':' + J('<h1>' + ct[n]['h'] + '</h1><p class="s">Every choice gives something and costs something. Version 5: each card now says who asks you, and what you see within a day.</p>') + '+KEY+\n ' + '+\n '.join(ct[n]['body']) + ',\n'
 s = s[:a] + blk + s[b:]
 s = re.sub(r'const WHY=.*?;const wk', lambda m: 'const WHY=' + J(why) + ';const wk', s, count=1, flags=re.S)
 s = s.replace('const C=(t,lv,q,a,b)=>', 'const C=(t,lv,q,...xs)=>').replace('<div class="ab">${[a,b].map(', '<div class="ab${xs.length>2?\' one\':\'\'}">${xs.map(')
@@ -73,19 +73,20 @@ p.write_text(s)
 p = T / 'review_build.py'; s = p.read_text()
 s = re.sub(r'const WHY=.*?;const wk', lambda m: 'const WHY=' + J(why).replace('\\', '\\\\') + ';const wk', s, count=1, flags=re.S)
 p.write_text(s)
-# ---- check 4
+# ---- the checks log (checks 4 to 9, all already in the cards)
 finds = []
-for blk in (T / 'check4.txt').read_text().split('\n@ '):
+for blk in (T / 'checks.txt').read_text().split('\n@ '):
     blk = blk.lstrip('@ ').strip()
     if not blk: continue
     h, rest = blk.split('\n', 1); sev, ttl = h.split(' | ', 1)
     finds.append((sev, ttl, re.search(r'^W: (.*)$', rest, re.M).group(1), re.search(r'^F: (.*)$', rest, re.M).group(1)))
-LAB = {'you': 'your note, answered', 'fixed': 'already changed', 'people': 'not how a real person acts', 'logic': 'a hole in the logic', 'choice': 'your choice changes too little'}
-p = T / 'fresh.html'; s = p.read_text(); head = s[:s.index('const LAB=') if 'const LAB=' in s else s.index('const F=')]
-out = head + 'const LAB=' + J(LAB) + ";\nconst F=(t,sev,why,fix)=>`<div class=\"card\"><div class=\"hd ${sev==='logic'?'big':(sev==='fixed'||sev==='you')?'end':''}\"><i></i>${t}<small>${LAB[sev]}</small></div><div class=\"bd\"><div class=\"l r w\"><b>WHAT IS WRONG</b>${why}</div><div class=\"l g w\"><b>${(sev==='fixed'||sev==='you')?'WHAT CLAUDE DID':'PROPOSED FIX'}</b>${fix}</div></div></div>`;\n"
-n_open = sum(1 for f in finds if f[0] in ('people', 'logic', 'choice'))
-out += 'const P={1:' + J('<h1>Check 4 · 3 Dec</h1><p class="s"><b>Check 3 is now in the cards:</b> you ticked 35 of its 36 fixes, and they are built into the Rules, Story and Choices tabs (version 4; changed and new cards are marked). The 36th was your note about Marcus, answered below. Then Claude read the new version again, start to end, on every road. <b>' + str(n_open) + ' new findings</b>, each with a fix, are not in the cards yet: tick or note them. Green headers are things already done.</p>')
-for f in finds: out += '+\n F(' + ','.join(J(x) for x in (f[1], f[0], f[2], f[3])) + ')'
+p = T / 'fresh.html'; s = p.read_text(); head = s[:s.index('const LAB=')]
+out = head + "const LAB={};\nconst F=(t,sev,why,fix)=>`<div class=\"card\"><div class=\"hd ${sev==='9'?'end':''}\"><i></i>${t}<small>check ${sev}</small></div><div class=\"bd\"><div class=\"l r w\"><b>WHAT WAS WRONG</b>${why}</div><div class=\"l g w\"><b>WHAT CLAUDE CHANGED</b>${fix}</div></div></div>`;\n"
+out += 'const P={1:' + J((T / 'checks_intro.html').read_text())
+last = None
+for f in finds:
+    if f[0] != last: last = f[0]; out += '+\n ' + J('<h1 style="font-size:24px!important;padding-top:4px">Check ' + f[0] + ' · ' + str(sum(1 for x in finds if x[0] == f[0] and f[0] != '9')) + (' finding' if sum(1 for x in finds if x[0] == f[0]) == 1 and f[0] != '9' else ' findings') + '</h1>')
+    out += '+\n F(' + ','.join(J(x) for x in (f[1], f[0], f[2], f[3])) + ')'
 out += '};\n</script></body></html>\n'
 p.write_text(out)
-print('story cards', sum(len(t['body']) for t in tabs.values()), 'choices', sum(len(t['body']) for t in ct.values()), 'check 4', len(finds), 'open', n_open)
+print('story cards', sum(len(t['body']) for t in tabs.values()), 'choices', sum(len(t['body']) for t in ct.values()), 'log', len(finds))
