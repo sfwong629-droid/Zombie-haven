@@ -1,0 +1,426 @@
+== 0 | The rules of this world | Eleven plain rules that the whole story follows. Version 4: rules 3 to 7 changed with check 3. Tick each you agree with.
+R: 1 · One order | The main story always happens in the same order. Each moment has its own trigger (a level, a kill, a Banner) and also waits for the moment before it. Nothing is skipped, and nothing comes early.
+R: 2 · How much, not how long | Freshlock is in every Forever Fresh tin. It builds up in whoever eats it. About ten years of a tin now and then, or about one year of eating nothing else, and you are past the line.
+R: 3 · What it does [changed] | While you are alive it does one thing: you are always hungry and never full. People who eat tins eat more food. When someone past the line dies, of anything, they get up. Everyone alive has known that for a year, so you see to your dead quickly. What nobody knows is why, or that it can be stopped.
+R: 4 · Bites [changed] | A dead mouth is full of Freshlock, so a bite is a huge dose at once: a fever for three days, and some don't wake. The four have known the fever for a year. Greenwater's pickles break it overnight: that is the new thing.
+R: 5 · The way back [changed] | A jar of pickles a day slowly clears Freshlock from the living: about five levels for someone past the line. The proof is the first of your people who dies and stays down.
+R: 6 · If one of the four dies [changed] | Each of the four can do one thing nobody else can, so each is really missed. Without Amy: the cure takes twice as long, from her notebook, and needs Voss. Without Marcus: nobody knows the back roads, so the drive to Sunnyside is three fights, and Hollis is never found. Without Lena: Rook comes for her and is shown a grave; the Toll Kings can't be friends unless you hand him her phone. Without Ben: the bad seed isn't found until much later, and gardens give less.
+R: 7 · Friends and enemies [changed] | Greenwater, the Foundry, the Toll Kings, the army and Helix are each your friend or your enemy. If you raid them, their leader can die, and someone harder takes over. June dead: her nephew Will, who never forgives. Hale dead: the workers, who shut the cannery but sell you no armor. Rook dead: the gang breaks into road gangs that raid for good. Voss dead: nobody inside Helix. Okafor can't be killed, only replaced by Vance. Contacts shows the count: "Friends: 3 of 5".
+R: 8 · Bosses | The first one of each kind you put down is the named person, with a trail to find. Any that come later are lesser and have no name. Sergeant Pruitt is only ever at his checkpoint.
+R: 9 · The phone | Ben finds a hand-crank charger on day 1. After the fall the only network is DuskNet, from one man's radio mast: texts and his voice. Nearby video calls move; far ones are a still picture every few seconds with captions. The man on the radio can't be texted: his mast only sends.
+R: 10 · Names | Forever Fresh is the tin. Sunnyside is the company, and the town built round its plant. Freshlock is what is in the tin. Helix is the lab that made it. The station is Dusk Radio. Your town is called whatever you named it.
+R: 11 · Choices | Every choice gives something and costs something, and shows both before you answer. Nothing ends the game. Times ("a week", "two weeks") are one unit everywhere, set by the Balance chat and shown on the choice.
+
+== 1 | The opening and levels 1 to 5: odd things
+# A year ago | the opening
+H: An ordinary evening on your phone: Mum, a grocery delivery. Then the news from St. Mary's Hospital.
+L: - | The dead got up. Nobody knows why.
+G: The news clip, kept in Photos
+T: One year later
+M: This is the night everything went wrong, seen on your own phone as it happened. You are an ordinary person at home. Nothing here points at food or at any company.
+
+# The escape | today · played
+H: The highway camp falls. Each of the four gets a name over their head and one line: Marcus, who drives; Lena, who fights; Amy, who patches people up; Ben, who grows things. You run, grab crates from an overturned Forever Fresh truck, clear a farm and build the camp. Marcus: "You got us out. You call it."
+L: - | Who the four are, why they follow you, and how to move, gather, fight and build.
+G: Your town (you name it), and 14 tins
+T: Day 1
+M: It is now a year later. You have spent that year in a camp on the highway with these four people. Tonight the camp is overrun and you lead them out. The tins you grab from the truck are the only food you have, which matters later.
+
+# Day 1 | day 1
+H: Water, three walkers, a garden. Ben finds a hand-crank charger in the barn, so the phone lives. At dusk it finds a radio signal: "If your phone says DuskNet, that's my mast. Texts and my voice. That's all it does."
+L: - | They come at night. One man is still on the air. Why your phone works.
+G: The Radio app (Dusk Radio, 98.6)
+T: The first night
+M: Your first day on the farm. The voice on the radio is an old man with a radio mast on a hill, the only broadcaster left. He talks every night to anyone listening and doesn't know you exist yet. His mast is also the reason your phone can send texts.
+
+# "Beans again" [changed] | day 2 · speech bubbles in town
+H: Breakfast at the fire. "Beans again." "you say that like there's a menu". Marcus is on his second tin. Amy scrapes half of hers into Ben's bowl.
+L: g | they live on tins. Marcus is always hungry. Amy hardly eats. The tin in your stock says "Best before: never", if you look.
+M: Just the four being themselves at breakfast. The things to notice are small: tins are all anyone has eaten for a year, Marcus is never full, and Amy gives hers away. Nobody finds any of that strange yet.
+
+# June [changed] | level 1 · first trade
+H: Greenwater's trader won't take your tins. "Oh, keep those, hon. We don't eat them. Gran's rule. I don't push it on folks any more." She throws in a jar of pickles.
+L: g | some people won't eat tins, and have stopped saying why. Pickles help wounds.
+G: Greenwater Pickles
+T: Greenwater as a friend or an enemy
+M: Greenwater is a small farming village up the river. Its people grow and pickle their own food and have never eaten tins. In the first weeks they tried to warn their neighbours; they were laughed at, and then the army came and counted their barrels. So June is friendly, and careful.
+
+# They don't rot | level 2
+H: Lena photographs the burn pile. "a year and they still don't smell. I'll never get used to it"
+L: g | the dead don't rot. The four have known it for a year.
+G: A photo
+M: A normal body rots. These don't, even after weeks in the sun. Everyone is used to it by now. Much later you learn it is the same thing that keeps the tins fresh.
+
+# The first bite | level 2
+H: Bite fever: three days, and some don't wake. They lost two at the camp to it. Ben tries June's pickles. Next morning the fever is gone. Amy: "Huh."
+L: g | what a bite does. Pickles break the fever, and that is new to them too.
+T: Pickles cure bite fevers. With no pickles, a bite can kill
+M: A bite does not turn you into one of them. It gives a fever that can kill. June's pickles stopping that fever is the first sign that Greenwater has something special.
+
+# The one who didn't get sick | level 3 or 4
+H: One of your people is bitten and never gets the fever at all. Amy: "That shouldn't happen."
+L: g | one person is different. Nobody knows why.
+T: Helix wants them (level 9). The barrel explains it (level 13)
+M: One of your ordinary survivors turns out to be different: a bite does nothing to them. For now it is a small mystery. (The reason, told at level 13: they grew up in Greenwater, eating pickles every day.)
+
+# The toll [changed] | level 3
+H: Bikers at the gate with a hundred tins strapped on. They are collectors: their boss never comes himself. They want scrap. "Those are for selling."
+L: g | the Toll Kings sell tins and never eat them.
+T: Rook, at level 12
+M: The Toll Kings are a biker gang who charge everyone for using the road. They carry hundreds of tins to sell and never eat one themselves. They know something they aren't saying.
+
+# Marcus's truck | level 3
+H: Marcus goes back to the wreck on the highway. "I drove that route eleven years." He changes the subject.
+L: g | Marcus delivered for Sunnyside.
+G: His logbook (a paper)
+T: Hollis, at level 11
+M: Before all this, Marcus drove a Sunnyside delivery truck for eleven years and ate in the company canteen every day. He isn't hiding it. He just doesn't like talking about it. (The truck is the wreck from the opening, out on the highway. It is not in your town.)
+
+# Your first trip | when trips open
+H: The squad searches a house. On the fridge: a shopping list. "NO MORE BEANS, we still have 40 tins from the free box!!"
+L: g | every home had these tins, for free.
+G: The first paper of "The Dawsons"
+T: 72 papers in twelve stories
+M: Papers you find in empty houses tell small stories of ordinary families. This one shows that Sunnyside gave every home in the valley free tins for a whole year. That free year is what pushed the valley over the edge all at once.
+
+# Greenwater's graveyard [new] | level 4 · on a trip
+H: The squad passes Greenwater's chapel. A churchyard with fresh flowers and three new graves. Nobody is guarding it. Lena: "they just... bury them?"
+L: g | everywhere else, the dead are burned before they get up. Greenwater buries its dead, and they stay down.
+G: A photo
+M: After a year everybody knows that whoever dies gets up, so every camp burns its dead fast. Greenwater doesn't have to. Nobody in your town can explain that yet. It is the strongest early clue, and nobody says a word about food.
+
+# Bob | level 4 · first Bloated killed
+H: A name badge on the big one: Taste Team, 10 years. A staff film in his apron shows him smiling.
+L: y | the biggest dead ate the most.
+G: A drive: "A Day at Sunnyside"
+T: The Bloater Queen's trail
+M: The Bloated are the huge, swollen dead. This one was a factory taster who ate tins all day for ten years. It is the first hint that how much you ate decides what you become.
+
+# The Foundry | level 5
+H: Hale sells tools, armor, and tins "if you're short".
+L: g | someone always has tins to sell.
+T: The Foundry as a friend or an enemy
+M: The Foundry is a town of metalworkers in an old steelworks. Hale runs it and will sell you anything. The odd part: a year on, he still never runs out of tins.
+
+# BANNER 1 · The drive | level 5 | big
+H: The first Banner goes up. Marcus: "Something they can see from the road. So people know somebody's still here." That evening Lena brings a drive off a dead Helix man. A lab film: one man, year by year, then a sheet that moves. Amy: "Turn it off."
+L: y | is it the tins? Nobody says it out loud.
+G: A drive: "Subject 14"
+T: "Fresh first"
+M: A Banner is the flag you raise when your town reaches a new size (levels 5, 10 and 15). Each one brings a big story moment. Helix is a medical lab. Its film shows one man watched for ten years, until he dies and gets up. The four begin to suspect the food. Amy's reaction is too strong: she knows more than she says.
+
+== 2 | Levels 6 to 10: who is tied to it
+# Fresh first [changed] | level 6
+H: Lena: "what if it's the tins". Nobody throws food away on a guess. But Amy argues for it harder than a guess deserves. They settle on "fresh first": the garden's food, and tins only when it runs short.
+L: y | a guess, treated as a guess. And Amy cares too much.
+G: The town's food setting
+T: Your gardens matter more
+C: Eat tins, fresh first, or no tins at all · card "The town's food"
+M: They can't prove anything, and they have been hungry for a year, so they don't do anything drastic. How far to go is left to you. (This card was "Off the tins".)
+
+# The inspection | level 7
+H: The army lines everyone up. Its form asks how many tins each person eats. Nobody may cross the wire. Behind Major Okafor stands her second, Vance: "Major. We're behind schedule."
+L: y | the army is counting tins. The valley is fenced in.
+G: A drive: "Stay In, Stock Up"
+T: The army as a friend or an enemy
+M: The army ("Quarantine Command") fenced off the whole valley a year ago and lets nobody leave. Major Okafor runs its checkpoints: strict, but fair. A form that asks how many tins you eat shows the army knows more than it tells.
+
+# Packed 12 days ago | level 8
+H: Ben finds a fresh date on a Foundry tin, and a drum marked Freshlock. (Foundry your enemy: you find the cannery on a raid.)
+L: y | it is still being made.
+G: Two photos
+T: Sunnyside hears about you
+M: Everyone assumed the tins were leftovers from before. This one was made twelve days ago. The Foundry is canning new ones, with Freshlock delivered from Sunnyside. Somebody is keeping this going on purpose.
+
+# The crows won't land [new] | level 8 or 9 · in your garden
+H: Crows strip every garden plot but two. Ben: "Fussy birds."
+L: g | the crows that won't go near the dead won't touch two of your plots.
+T: Ben's loft, at level 11
+M: A small odd thing in your own garden. Back at level 2, Ben said the crows won't go near the dead. Now they won't touch some of his beans. He doesn't connect the two yet. (This replaces the card "Someone still gets up".)
+
+# Sunnyside notices | level 9
+H: A text from Customer Care: "We love questions! ☀️" (Foundry your enemy: "We hear you paid our supplier a visit.")
+L: - | A company is watching you.
+G: A new thread: Dolores Penhallow
+T: The buyer, the squeeze, the break-in
+M: Sunnyside is the food company, and also the walled town round its factory, where thousands still live. Dolores Penhallow speaks for it: always polite, always cheerful. She has forty guards and a wall, and both are busy keeping four thousand people in. The army guards the plant's gate and takes no orders from her. So she fights with prices, favours and other people, never openly.
+
+# The white van [changed] | level 9
+H: The radio has warned of white vans taking blood. Helix offers free check-ups. Dr. Voss wants a second sample from the one who didn't get sick. Amy hides in the barn: "Don't mention me to him."
+L: y | Helix wants the immune one. Amy knows them.
+C: Give the blood or refuse · card "Voss's second visit"
+M: Helix is the lab that invented Freshlock for Sunnyside. Dr. Voss is its friendly field doctor. He is collecting blood to find people like your immune survivor. Amy used to work beside him and is afraid he will know her.
+
+# St. Mary's Hospital | level 9 · a place to explore
+H: Where the first night began. The dead lie still in the ward beds, so you go quietly. In the mortuary, thirteen drawers are open from the inside. Upstairs, a nurse and six patients have lived a year on the canteen's tins.
+L: y | it didn't start at the hospital. People were simply dying there that night.
+G: Papers of "St. Mary's, the first night"
+C: Bring them home or leave them supplied · card "The nurse and her six patients"
+M: A place you may explore or skip. It answers "did it start here?". It didn't: the people who died in hospital that evening were simply the first to get up.
+
+# Army rations [changed] | level 10 · after your first Soldier zombie
+H: Beside a wrecked supply truck: a dead quartermaster with a document case. In it, a ration pack, a troop film and a folded contract.
+L: y | the army ate it first, eleven years ago.
+G: A paper, filed as "The army's contract"
+T: It becomes Proof 1 at level 15
+M: For ten years before anyone else, soldiers ate a stronger version of the same food. So the army was first, and it knew first. A quartermaster is the officer in charge of supplies, which is why he carries the paperwork.
+
+# BANNER 2 · Amy's pit [changed] | level 10 | big
+H: Amy has been burying the strongest tins. "I worked at Helix. I helped make what's in them." Lena: "you watched us eat it." Amy: "There was nothing else. I buried the worst and gave you the rest." Marcus: "A year. You said nothing for a year." Amy: "I saw what the camp did to the man from Sunnyside. I wanted to live." She asks each of them how much they ate. Marcus: eleven years of canteen lunches. He is past the line.
+L: r | it is Freshlock. It is why the dead get up. "It doesn't hurt you while you're alive. It's what you become after." And Marcus will get up when he dies, unless something clears it.
+G: Amy's old phone: the lab, the memo, her street on the first night
+T: Who knew, how to stop it, and how to save Marcus
+M: The big reveal. Amy was a scientist at Helix. Freshlock, the thing that keeps a tin fresh for ever, stays in whoever eats it and keeps the body going after death. She kept quiet because, at the highway camp, a man who admitted he had worked for Sunnyside was put outside the fence, and she watched.
+
+# The texts nobody believed [new] | level 10 · the same night
+H: They warn everyone they know. June: "We know, hon. We tried telling people the first month." Hale: "Prove it." The Toll Kings: "everybody dies of something". Major Okafor: read, no reply.
+L: r | telling people is not enough. Greenwater knew all along.
+T: Amy: "They won't take our word. We need paper."
+M: The first thing decent people would do is warn the neighbours, so they do. The answers show why the rest of the story is needed: nobody acts on a text from a farm.
+
+# Marcus moves out [new] | level 10 · that night
+H: Marcus carries his bedding to the tool shed by the gate and has Ben fit a bar across the outside of the door. Then he finds Lena. "If I die in my sleep, I get up. If that happens, you put me down. Don't let it be Ben. He'd never get over it."
+L: r | what being past the line means for one man.
+T: A jar of pickles a day from level 13 clears him by about level 18. If he dies first, he is a walker inside your walls with his name over his head, and Lena keeps her promise
+M: Marcus now knows he will get up and attack his friends if he dies. So he sleeps where he can be locked in, and he asks the fighter of the group to be the one who deals with him, because his friend Ben is too gentle to live with having done it. (Your note asked where the truck is: there is no truck in town, so he uses the shed.)
+
+# What now? [new] | level 10 · the next morning
+H: The shed is full of tins that could be sold. And everyone else in your town ate tins for a year too, and none of them know what that means.
+C: Two decisions, both yours · cards "The tins in the shed" and "Tell the town"
+M: Knowing the truth brings two hard questions straight away: do you keep selling something you know is poison, and do you tell your own people that any of them may get up when they die.
+
+# The buyer | level 11
+H: Sunnyside asks for its "company property". Then a man offers a fortune for your company papers and films. Family papers don't interest him.
+C: Refuse or Sell · card "Sunnyside's buyer"
+M: Sunnyside's first real move against you: make the evidence disappear quietly, with money.
+
+== 3 | Levels 11 to 15: who keeps it going, and the cure
+# Ben's loft [changed] | level 11
+H: Ben finds Sunnyside seed sacks in the barn loft. He has planted from them since day 2. They are the two plots the crows wouldn't touch. A bean from them doesn't spoil on the windowsill.
+L: r | a third of your food was never clean. It has been slowing everyone's way back.
+G: The old farmer's contract (a paper)
+C: Pull them up or sell them · card "Ben · the two plots"
+M: Your farm used to grow crops for Sunnyside, and its seed was treated with Freshlock too. So part of your "clean" garden never was.
+
+# Hollis | level 11
+H: Marcus asks to drive to the second stop on his old route. Nine people have lived in a cellar on tins for a year. "You're the Tuesday man. You're late."
+C: Tell them or not · card "Marcus · Hollis"
+M: Marcus's own side story. People he delivered to are still alive, still eating what he brought them, and still waiting for him. He has to decide whether to tell them what it is.
+
+# The farmer in the fog | level 11 · the Hollow's first night
+H: The radio has warned of people in robes who walk with the dead and leave tins on doorsteps. Tonight their leader walks among the horde, untouched, eating from a tin. He is the farmer off the label.
+L: r | eat enough and the dead take you for one of theirs.
+T: The papers of "Take 212"
+M: The Hollow are people who believe the tins are a blessing and the dead are family. Their leader is the actor from the Forever Fresh label. He has eaten so much of it that the dead take him for one of their own.
+
+# Rook [changed] | level 12
+H: The Toll Kings' boss comes himself for the first time, masked. Lena knows the walk before he is off the bike. "Take the mask off, Rook." He is her brother. He knows, and sells them anyway. (If he died when you raided their fort: Lena finds his phone on the body. The lock screen is the two of them as children.)
+L: r | the Kings saw their old King get up at his own wake.
+G: His phone video of the wake
+C: Let him ride off or fight · card "Rook at the gate"
+M: Lena's own side story. The gang's leader is her brother. The Kings watched their old leader get up at his own funeral, so they know the truth. He sells the tins anyway.
+
+# The Channel 6 studio | level 12 · a place to explore
+H: Hal read the news alone for ninety-six days. Who was at the door? His producer, three months dead. He opened it. Hal is the boss.
+L: r | on day 9 the army wrote the news: "Read as written."
+G: Hal's diary, his last note, and ninety-six tapes
+C: The tapes to the radio, or day 9 to Okafor · card "The ninety-six tapes"
+M: A place you may explore or skip. The newsreader from the opening carried on alone for ninety-six days. It shows the army was writing the news from day 9.
+
+# The barrel [changed] | level 13
+H: June brings a hundred-year-old pickle barrel. "It's alive." Amy: it breaks Freshlock down. "A dead mouth is full of the stuff. A bite is a huge dose at once. That's the fever, and that's why the pickles stop it." The one who never got sick grew up in Greenwater, on pickles every day. Marcus starts on a jar a day. (Greenwater your enemy: you take the barrel in a raid; June's words are on a note. June dead: her nephew Will won't sell it.)
+L: r | why the pickles work, why one person is immune, and that Marcus can be saved.
+G: The Old Brine, and the Brewery
+T: The cure: twelve stages, about a week each
+M: The cure. Greenwater's old pickle brine is alive, and the living thing in it eats Freshlock. That explains every pickle hint so far. Made much stronger, it could work on the dead as well.
+
+# The leak, and Helix's raid [changed] | levels 13 to 14
+H: One of your own has been texting Helix where the barrel is. They ate tins for twenty years, and Helix promised them its treatment: "They said it would fix me." Then Helix's men come at night. (No leak if you gave Voss the blood. No raid if Helix is your friend.)
+C: Send them away or keep them · card "The leak"
+M: Helix wants the barrel for itself. A real cure would ruin its plan to sell a treatment that doesn't work. The person who betrays you is frightened, not wicked.
+
+# Voss quits [changed] | level 14
+H: "They've sold Cleanse for months. It doesn't work. Yours does." (Helix your friend: the board orders him to bring in your immune survivor by force. He walks to your gate instead: "They wanted me to take them. I've done enough taking.")
+L: r | Helix planned to sell the fix for what it made.
+G: The plant's plans, and Helix's video for investors
+T: The plant can be taken after the main ending
+M: The Helix doctor changes sides and hands you the plans of Sunnyside's factory. Either way he has a reason: the raid on you, or an order he won't follow.
+
+# Fort Harlan | level 14 · a place to explore
+H: The General sealed it a year ago: "Nobody goes to Harlan." Dead soldiers still walk their rounds. In the chapel: seven coffins strapped shut with ammunition belts, six of them thumping.
+L: r | the army buried its own, three weeks before the first night, and answered with a fence.
+G: The mess cards, the General's order, the list of witnesses
+C: The armory · card "The armory"
+M: A place you may explore or skip. Three weeks before the first night, a whole platoon died in an exercise and got up. The army hid it and went on buying the rations.
+
+# The break-in | level 14 or 15
+H: Six men come over the wall for your company papers and nothing else. (Not if you sold them.)
+L: - | Sunnyside will use force, politely.
+G: A dropped phone with her order
+M: Buying the papers failed, so Sunnyside sends people to steal them. Still no open attack: that is not how she works, and she doesn't have the fighters for it.
+
+# The radio man owns up [changed] | level 15
+H: "This was Forever Fresh Radio. I read their ads. Every hour." He says his name for the first time: Moth. "I never ate it. My wife cooked. She ate the free crates while I worked nights. She's out there on the hill with the rest of them."
+L: r | Moth sold it without knowing. His wife is one of the dead round his mast.
+M: The voice you have trusted since day 1 used to read Forever Fresh's adverts. He didn't know what it was. He lost his wife to it, and she still stands outside his door. That is why he is "always here all night", and why he won't read rumor: he has to be sure.
+
+# BANNER 3 · "We need paper" [changed] | level 15 | big
+H: Thousands in Sunnyside still eat it. They won't believe talk. Moth, on air: "Bring me proof and I'll read every word." Amy names three papers. The army's contract is now filed as Proof 1 of 3. Lena: "and we trust the ad man with it?"
+L: - | The goal: three proofs. How the valley hears them is up to you.
+G: Files shows "Proof · 1 of 3"
+T: Sunnyside
+C: Moth reads it, Amy reads it, or nobody broadcasts · card "How the valley hears"
+M: This sets the goal for the last part of the game: collect three documents that prove it. You don't have to give them to Moth. There are three ways to use them, and each leads to a different last night and ending.
+
+== 4 | Levels 16 to 20: Sunnyside, the proofs, and how the valley hears
+# Sunnyside from the road [changed] | level 16
+H: A call from Marcus, far away, so it comes as still pictures with his words under them: the wall, the billboard, families queuing for tins. He gets out and tells a mother in the queue. "My kids are fed. Are yours?" A guard walks him back to the truck.
+L: r | they are still eating it, and they won't take a stranger's word.
+T: The strongholds inside
+M: Your first sight of the enemy's home. No monsters: ordinary families queuing for dinner. Marcus trying, and failing, shows why talking is not enough.
+
+# Okafor reads the contract [changed] | level 17
+H: Army your friend: she copies it and sends it up. The answer: "Contain. Continue." So she chooses. She can't order the army away. She leaves one road unwatched, and tells you which. Army your enemy: Vance replaces her, and the road is a fight.
+L: r | the army buried its own soldiers twice, and its orders haven't changed.
+G: The Fort Harlan report
+T: Six of her soldiers will follow her, no more
+M: The major finds out that her own army lied to her and fed this to her soldiers. A real officer can't simply stand down, so what she does is small, and it could cost her everything.
+
+# Lab 7 | level 17 · a stronghold
+H: Amy's old lab. The night shift is still behind the glass.
+G: PROOF 2 of 3: the memo, "probably fine", signed by Voss and Amy
+T: The papers of "Night shift, Lab 7"
+M: A stronghold is a place your squad fights through for a prize. This one is where Amy used to work, and the prize is the memo she signed.
+
+# The Records Office [changed] | level 18 · a stronghold
+H: Sunnyside never threw a paper away. One of them answers a question nobody has asked aloud: why are they still making it? "Stock is currency. Stock keeps the town calm. Outside sales continue under the Evergood label."
+L: r | tins are the only money left, they keep four thousand people quiet, and they are still sold outside the fence.
+G: PROOF 3 of 3: "Do not say zombie. Say product issue."
+M: Sunnyside's own files, which show the company knew, chose its words to hide it, and has plain business reasons to keep the factory running.
+
+# The first grave [new] | about level 18 · when someone cleared dies
+H: One of your people dies, and doesn't get up. They wait all night to be sure. In the morning they dig a grave instead of building a fire. If Marcus has had his jar a day, he asks for a spade.
+L: r | the way back is real. Your town can bury its dead, like Greenwater.
+G: A graveyard in your town
+M: For a year, every death has ended in a fire. This is the first one that ends in a grave. It is the proof, in your own town, that pickles and clean food work.
+
+# The offer [changed] | level 18 or 19
+H: Penhallow: medicine, fuel and ammunition every week, for the papers and a quiet tower. She writes to Moth too. Moth, on air: "Had a letter from my old employer. Very generous. It's under the cat's dish."
+C: Refuse, take the deal, or keep it for good · card "Sunnyside's offer"
+M: Penhallow's last try before force: pay you to stay silent. She never offers food, because she knows you won't eat it.
+
+# The Mast [changed] | level 19 · a stronghold · only if Moth reads it
+H: Moth can't be texted, and he won't read copies: "I've read enough rumors. I want the paper in my hand." You fight up the hill through the dead that ring it. One of them wears a wedding ring he knows. He gives you the part that links his signal to your tower.
+L: - | His words were the newsreader's first. He kept the tape.
+G: Moth as a contact, and the link
+T: Tomorrow night
+M: You finally meet the voice from the radio, and get the part that lets his voice come out of your tower. If you chose not to use Moth, you never climb this hill and he stays a voice.
+
+# The horns, and Amy's question [changed] | level 19 or 20 · if anyone broadcasts
+H: Radio is silent and few have one, so storm horns go on the tower. Sunnyside is four miles off; the horns carry five. The dead will hear them too. Amy asks whether her name should be read.
+G: The horns (a mission)
+C: Both names or not · card "Amy · her name"
+M: A radio signal makes no sound, and hardly anyone has a radio left. For everyone to hear, it has to be loudspeakers. The price: the dead hear them too, and the dead walk toward sound.
+
+# THE BROADCAST [changed] | level 20 | big
+H: Paper alone convinces nobody; voices do. Moth reads the contract. Major Okafor, if she is your friend, says in her own voice that it is real. Amy reads her own memo. Hal's last tape plays, if you gave Moth the tapes. June, Hale and Rook text: "is this true?" On the hills, every head turns. (If Amy reads it all from your tower without Moth: the same, in a voice nobody knows.)
+L: r | now everybody knows. How many believe depends on whose voices you brought.
+T: The Loudest Night
+M: The moment the whole story builds to. The truth is said out loud to everyone at once, by the people whose names are on it.
+
+# The Loudest Night [changed] | level 20
+H: The biggest horde of the story. Contacts has shown you all along who will come: "Friends: 3 of 5". Their fighters arrive at your wall. (If you never told your town: they learn it from the horns, with the dead at the wall.)
+T: If the wall falls: real losses, and you earn the broadcast again
+M: The price of the broadcast: every dead thing within miles walks to your town. Who stands on your wall depends on who you made friends with.
+
+# Door to door [new] | levels 19 to 20 · only if nobody broadcasts
+H: No horns, no horde. You carry copies yourself. June reads hers at her kitchen table. Hale wants a week of your scrap before he will look. Rook reads his on the bike and rides off without a word. Okafor won't take it at the gate; she takes it after dark. Then Penhallow learns who has been walking the valley, and her forty guards come to your wall: a fight against people, not the dead.
+L: r | your neighbours know. Sunnyside's four thousand never hear.
+T: Ending 3, "The quiet valley"
+M: The road for a player who won't trust the radio, or won't risk the horde. It is slower and safer, and it leaves the biggest group of victims in the dark.
+
+# What your friends do next [changed] | the days after
+H: Being your friend is not enough. Each one acts only if you gave them a reason. June opens Greenwater's gate, if you stopped selling tins. Hale turns his cannery over to pickles, if Greenwater is your friend too; otherwise: "And my sixty eat what?" Rook dumps his whole tin store at Sunnyside's gate ("refund"), if you let him ride off and Lena is alive. Okafor stops the trucks at the wire, if you gave her Fort Harlan's witness list or the day 9 tape. Voss hands over Helix's files, if you gave him the blood. One who doesn't act doesn't count.
+L: r | who meant it, and what you did to earn it.
+T: Ending 1 or ending 2
+M: Hearing the truth is one thing. This is whether each neighbour actually changes, and each one depends on something you chose earlier.
+
+# ENDING 1, 2 or 3 [changed] | after the night | end
+H: Moth read it and three or more friends acted (four, if Amy read it): the valley stands together. Fewer: your town stands alone. Nobody broadcast: the quiet valley.
+G: A Memory
+T: Hordes shrink (1), stay as they were (2 and 3)
+M: The main story ends here, in one of three ways. Everything after this is optional.
+
+== 5 | After the main ending, and what you find along the way
+# The morning after [changed] | the next day
+H: A caller from past the wire: "Brookfield here. We're done with the tins." At Sunnyside, the queue at the hatch is half as long. A few families stand at your gate asking for seed. Penhallow, on the loudspeaker: "Dinner is still served at six." The plant is still running.
+L: - | The truth got out. Half of Sunnyside has nothing else to eat and keeps queuing.
+T: The plant, if you want it
+M: Proof that it worked, and proof of what it didn't fix: people who have no other food keep eating this one.
+
+# The plant [changed] | optional · three strongholds
+H: The gate (Okafor's six open a side door, or you fight for it), the line (Hale and Rook help if friends), the boardroom.
+L: r | the Chairman never ate it. He flew out on day 3 and left orders to keep shipping.
+G: The papers of "Free for a Year"
+T: Ending 4
+M: Optional. Three strongholds inside Sunnyside's factory, to stop the tins being made at all.
+
+# ENDING 4 · The chimneys go dark | after the plant | end
+H: The line stops. Nobody new will ever get up. And four thousand people in Sunnyside now have nothing to eat.
+G: A Memory
+T: Hordes shrink for good
+C: Open your gate or send food · card "Sunnyside's people"
+M: No more tins will ever be made. But the people who lived on them now have no food, and that becomes your problem. (This was ending 3.)
+
+# Penhallow, at the end [new] | after the plant
+H: Usually: she is still at her desk in an empty office, writing memos nobody will read. If you sold, took her deal and then broke it: she led the raid on your town herself. If you shut the plant: she is in the line of hungry people at your gate, in her work shoes. She has eaten in that canteen for eleven years.
+C: Let her in or not · card "Penhallow at your gate"
+M: The villain gets an ending that depends on how you dealt with her. She was never a monster: she is a company woman who has eaten more of it than almost anyone.
+
+# The cure [changed] | optional · about three months
+H: The Brewery grows the brine stronger, stage by stage. At stage 8 a crawler lies down. At stage 12 every barrel goes into the river. Amy: "We're not pouring medicine in. We're planting it." The brine grows wherever there is Freshlock to feed on. The horns are switched on one last time: they call every dead thing in the valley to your town, and the only way there is through the water.
+G: Brine jars at stage 8
+T: Ending 5
+M: Optional, and long. You grow the brine stronger until it can put down the dead across the whole valley. A river would wash medicine away, but this is alive and spreads by itself.
+
+# ENDING 5 · The night nobody came | after the river | end
+H: The dead wading toward the town stop, kneel and lie down. In the morning, a fly lands. The valley drinks from that river now. Marcus: "First time in a year I'm not hungry."
+G: A Memory
+T: No hordes at all. The town is at peace
+M: The best ending. The dead lie down for good, and the living are cleared as well. (This was ending 4.)
+
+# ENDING 6 · Dinner is served at six [new] | only if you keep Sunnyside's deal for good | end
+H: Your town is safe, supplied and silent. The proofs are in Penhallow's safe. The last picture: a kitchen in Brookfield, outside the wire, and a family opening its first crate of Evergood.
+G: A Memory
+T: No raids from Sunnyside or the army. The hordes grow a little every week, for ever
+M: The dark ending, for a player who chooses comfort over the truth. Nothing punishes you for it except what the last picture shows.
+
+# "The valley, after" [changed] | the last Memory
+H: One slide for each faction and each of the four. Each friend leaves its own mark on the game: Greenwater, pickles for the whole valley, so bites stop killing. The Foundry, cheaper gear. The Kings, free roads and faster trips. The army, trade with Brookfield through the wire. Voss, the cure in half the time. Each enemy leaves a thorn: road gangs, checkpoints, a lab that keeps coming for the barrel.
+T: Every slide is the result of a choice you made
+M: A last slideshow that shows what became of everyone. Which friends you kept changes how the game plays from here on, so no two valleys end the same.
+
+# The wire | after the ending
+H: The same tins are sold outside the valley under a new label, Evergood. Karen Dawson calls: "Somebody is going to have to drive it there."
+L: r | the fence was never about the dead.
+G: The papers of "The wire"
+T: Marcus: "I know those roads." The door to a sequel
+M: A door left open for a sequel: outside the fence, the same food is still on sale under another name.
+
+= Found along the way, in any order | None of these change the path. They make it deeper.
+# The files | from your first trip
+H: 72 papers in twelve stories: a family, a hospital, a newsreader, a soldier, a widow. Two are on the farm itself.
+L: - | The same story from twelve other lives.
+G: Folders in Files: "The Dawsons · 2 of 6"
+M: Extra reading for those who want it. None of it is needed to follow the main story.
+
+# Boss trails | from level 6
+H: Three finds for the first boss of each kind, then a last one when it is down. Bosses that come later have no name. Sergeant Pruitt is only at his checkpoint.
+L: - | Every boss was someone.
+G: A name, and sometimes a contact or an ally's respect
+M: Each big monster was once a person. If you look, you can find out who.
+
+# The timeline | from the start
+H: A page that fills in a row for each thing you find.
+L: - | Three lies you can catch by the dates.
+M: A page that slowly fills in the history, for players who like to piece things together.

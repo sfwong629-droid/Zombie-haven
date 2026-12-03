@@ -1,0 +1,59 @@
+@ you | Your note: where is the truck, and what does "it's you, not Ben" mean?
+W: You are right to ask. There is no truck in your town: the only truck is the wreck on the highway from the opening. And the line was too short to follow.
+F: Now in the cards (Story 2, "Marcus moves out"). He sleeps in the tool shed by the gate with a bar across the outside of the door. And he says it in full: "If I die in my sleep, I get up. If that happens, you put me down. Don't let it be Ben. He'd never get over it." He asks Lena because she is the fighter, and he is sparing his gentle friend from having to do it.
+
+@ fixed | Changed from what you ticked: "the Greenwater girl who gets up"
+W: Check 3 proposed that a newcomer raised in Greenwater, who never ate a tin, dies in your town and gets up, to point at the bad seed. On a fourth read that breaks the rule "how much, not how long": a few weeks of beans from two plots could never put a clean person past the line. It would also clash with your immune survivor, who is from Greenwater too.
+F: Replaced by something small that fits: at level 8 or 9 the crows strip every garden plot but two (Story 2, "The crows won't land"). At level 2 Ben said crows won't go near the dead. At level 11, in the loft, he finds out why. The bad seed's real cost is that it slows everyone's way back.
+
+@ fixed | Changed from what you ticked: when Voss acts
+W: Check 3 said two things that can't both be true: giving Voss the blood makes him trust you, and he acts for you only if you refused him.
+F: One rule: Voss hands over Helix's files after the broadcast if you gave him the blood at level 9. Refusing keeps Helix ignorant but costs you him.
+
+@ people | You are never spoken to
+W: You wanted the player to feel part of the game. But after the escape, every scene is the four talking to each other. You decide everything and nobody ever turns to you.
+F: At every choice, one of the four turns to you: "Your call." And within a day, someone answers to you for it, by name of what you did: thanks, blame, or silence. Lena after you keep selling tins: "so we're rook now. your call, right?" Faction leaders' texts are to you, and your replies are yours.
+
+@ people | Would the four stay if you keep Sunnyside's deal for good?
+W: Ending 6 has the four living quietly on Penhallow's crates. Amy buried tins in secret to protect people. Lena hates her brother for less. They would not just stay.
+F: Keeping the deal costs you people. After two weeks Amy is gone in the night, with a note and her own copy of the memo; she is next heard of in Greenwater. After four, Lena. Marcus stays ("I've got nowhere to drive to") and Ben stays for the garden. You reach the dark ending with whoever is left, and the breakfast fire is quiet.
+
+@ people | Ben has no story of his own
+W: Marcus has his route, Lena her brother, Amy her guilt. Ben only finds things. And nobody says why they ran to this farm.
+F: It was his uncle's farm. In the escape: "I know a place." In the loft, the Sunnyside contract has his uncle's signature on it, and the first payment bought the tractor Ben learned to drive on. His choice about the two plots becomes personal.
+
+@ people | Your town finds out from the horns
+W: If you never told your people, the broadcast tells them: that they may get up when they die, and that the four knew for ten levels.
+F: Make that the cost. Not told: on the Loudest Night your fighters fight worse, and two walk off the wall. Told at level 10: they have had time, and they stand.
+
+@ people | Marcus's promise, if Lena is dead
+W: He asked Lena to be the one. If she has died, nobody holds the promise.
+F: Then he asks you. If he gets up, the game stops and asks who goes into the shed: you choose, and the one you send remembers it.
+
+@ logic | Your immune survivor can die like anyone else
+W: They are an ordinary survivor. If they die at level 6, Voss's visit, the barrel's explanation and Voss's order to take them have nobody to be about.
+F: A fallback for each. Voss asks for the blood you kept from their check-up. At the barrel, June says it of her own people: "Nobody in Greenwater ever took the fever." And the board's order becomes "bring in the barrel".
+
+@ logic | Rook killed before he is unmasked
+W: With leaders able to die, you can kill the Kings' boss in a raid at level 8 without knowing who he is. The cards now say Lena finds his phone on the body. That is a hard scene: she helped kill her brother without knowing.
+F: Keep it, as the price of raiding first. Lena leaves for a week to bury him, fights worse for a level, and never speaks of the Kings again. Or soften it: he is hurt, not dead, and she finds him. Tick for the hard version; leave a note for the soft one.
+
+@ logic | The quiet valley has no horns for the cure
+W: The cure's last step uses the horns to call the dead through the river. On the door-to-door road you never built them.
+F: Then "Fit the horns" becomes part of the cure's last stage. The Loudest Night you avoided comes once after all, as the last night there ever is.
+
+@ logic | A faction whose leader you killed
+W: If June is dead and Will "never forgives", can Greenwater ever count as a friend? The cards don't say, and it changes whether ending 1 is still possible.
+F: One rule: a faction whose leader you killed can never be your friend. So every leader you kill lowers the best ending you can still reach, and Contacts shows it: "Friends: 2 of 4 left".
+
+@ choice | Five decisions in two levels, none in the first five
+W: With check 3 in, levels 10 and 11 hold five choices (the tins, telling the town, the buyer, Hollis, the plots). Levels 1 to 5 hold none. A new player meets the idea that choices cost far too late, and then all at once.
+F: Spread them: the tins at 10, telling the town at 11 (when the first of your people dies after the pit), the buyer at 11, Hollis at 12, the plots at 12, Rook at 13. And one small early choice to teach it: at level 3, pay the Toll Kings' collectors or refuse. Pay: scrap gone, quiet road. Refuse: scrap kept, and they come back with more bikes.
+
+@ choice | After you choose, nothing shows that it mattered
+W: A choice's result may come ten levels later. By then nobody remembers what they chose, so it feels as if the game just happened.
+F: Two things. Each choice gives one small visible result within a day (a grave, an empty shed, a face missing at breakfast). And Files gets a page, "What you decided": each choice, what you picked, and under it, in time, what came of it.
+
+@ choice | When does the dark ending actually happen?
+W: "Keep the deal for good" has no moment. The game can't know you will never break it.
+F: After four weeks of the deal, Penhallow sends a contract to sign: "Permanent Community Partner". Sign it: ending 6 plays, and the proofs leave your Files for good. Don't sign: the deal ends and her raid comes.
