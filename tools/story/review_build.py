@@ -8,7 +8,7 @@ def js(name, cut):
     return b[:b.rindex(cut)] if cut else b
 def css(name): return re.search(r'<style>\n(.*?)</style>', (T / name).read_text(), re.S).group(1).replace('body{margin:0;background:#f3f5f8;width:1080px;', '.pg{')
 CUT = "document.getElementById('o').innerHTML"
-story, choices, places = js('story_cards.html', CUT), js('cards.html', CUT), js('places.html', None)
+story, choices, places, fresh = js('story_cards.html', CUT), js('cards.html', CUT), js('places.html', None), js('fresh.html', None)
 html = '''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zombie Haven: the story and its choices, review cards</title>
 <style>
@@ -35,7 +35,8 @@ table{width:592px!important}td:first-child{width:120px!important}
 const story=(function(){''' + story + '''return P;})();
 const choices=(function(){''' + choices + '''return P;})();
 const places=(function(){const C=(t,lv,q,a,b)=>`<div class="card"><div class="hd">${t}<small>${lv}</small></div><div class="q">${q}</div><div class="ab">${[a,b].map(x=>`<div><div class="an"><i></i>${x[0]}</div><div class="l g"><b>YOU GAIN</b>${x[1]}</div><div class="l r"><b>YOU LOSE</b>${x[2]}</div><div class="l b"><b>IT LEADS TO</b>${x[3]}</div></div>`).join('')}</div></div>`;''' + places + '''return P;})();
-const TABS=[['Story 1','s1',story[1]],['Story 2','s2',story[2]],['Story 3','s3',story[3]],['Story 4','s4',story[4]],['Story 5','s5',story[5]],['Choices 1','c1',choices[1]],['Choices 2','c2',choices[2]],['Choices 3','c4',places[2]],['Factions and endings','c3',choices[3]],['Places','p1',places[1]]];
+const fresh=(function(){''' + fresh + '''return P;})();
+const TABS=[['New player check','f1',fresh[1]],['Story 1','s1',story[1]],['Story 2','s2',story[2]],['Story 3','s3',story[3]],['Story 4','s4',story[4]],['Story 5','s5',story[5]],['Choices 1','c1',choices[1]],['Choices 2','c2',choices[2]],['Choices 3','c4',places[2]],['Factions and endings','c3',choices[3]],['Places','p1',places[1]]];
 const nav=document.getElementById('nav'),o=document.getElementById('o'),wrap=document.getElementById('wrap'),cnt=document.getElementById('cnt');
 let ticks={},notes={},db=null,cur='s1'; try{ticks=JSON.parse(localStorage.getItem('zh-review-ticks')||'{}');notes=JSON.parse(localStorage.getItem('zh-review-notes')||'{}')}catch(e){}
 const keep=()=>{try{localStorage.setItem('zh-review-ticks',JSON.stringify(ticks));localStorage.setItem('zh-review-notes',JSON.stringify(notes))}catch(e){}};
