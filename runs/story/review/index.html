@@ -245,9 +245,9 @@ const P={1:"<h1>Checks 4 to 9 · 3 Dec</h1><p class=\"s\">You asked: run the che
  "<h1 style=\"font-size:24px!important;padding-top:4px\">Check 9 · 0 findings</h1>"+
  F("Nothing new","9","A full read of the rules, all five story tabs, every choice, the places, the factions and the six endings, on each of the three roads, with each of the four dead in turn and each faction as friend, enemy and leaderless.","No new hole, no out-of-character act, and no choice without a result. Checking stopped here, at nine.")};
 return P;})();
-const TABS=[['Checks 4 to 9','k9',fresh[1]],['Rules','r0',story[0]],['Story 1','a1',story[1]],['Story 2','a2',story[2]],['Story 3','a3',story[3]],['Story 4','a4',story[4]],['Story 5','a5',story[5]],['Choices 1','b1',choices[1]],['Choices 2','b2',choices[2]],['Choices 3','b3',places[2]],['Factions and endings','b4',choices[3]],['Places','q1',places[1]]];
+const TABS=[['Rules','r0',story[0]],['Story 1','a1',story[1]],['Story 2','a2',story[2]],['Story 3','a3',story[3]],['Story 4','a4',story[4]],['Story 5','a5',story[5]],['Choices 1','b1',choices[1]],['Choices 2','b2',choices[2]],['Choices 3','b3',places[2]],['Factions and endings','b4',choices[3]],['Places','q1',places[1]]];
 const nav=document.getElementById('nav'),o=document.getElementById('o'),wrap=document.getElementById('wrap'),cnt=document.getElementById('cnt');
-let ticks={},notes={},db=null,cur='k9'; try{ticks=JSON.parse(localStorage.getItem('zh-review-ticks')||'{}');notes=JSON.parse(localStorage.getItem('zh-review-notes')||'{}')}catch(e){}
+let ticks={},notes={},db=null,cur='r0'; try{ticks=JSON.parse(localStorage.getItem('zh-review-ticks')||'{}');notes=JSON.parse(localStorage.getItem('zh-review-notes')||'{}')}catch(e){}
 const keep=()=>{try{localStorage.setItem('zh-review-ticks',JSON.stringify(ticks));localStorage.setItem('zh-review-notes',JSON.stringify(notes))}catch(e){}};
 const busy={},again={};   // one write at a time per document
 async function put(path,data){ if(!db)return; if(busy[path]){again[path]=data;return;} busy[path]=1; try{ if(data===null) await db.doc(path).delete(); else await db.doc(path).set(data); }catch(e){} busy[path]=0; if(path in again){const d=again[path];delete again[path];put(path,d);} }
@@ -269,7 +269,7 @@ function show(id){const t=TABS.find(x=>x[1]===id)||TABS[0];cur=t[1];o.innerHTML=
 function allNotes(){const ks=Object.keys(notes).filter(k=>notes[k]&&notes[k].note&&TABS.some(t=>k.startsWith(t[1]+'-'))).sort();return ks.length?ks.map(k=>notes[k].tab+' · '+notes[k].card+': '+notes[k].note).join('\n'):'';}
 TABS.forEach(t=>{const b=document.createElement('button');b.textContent=t[0];b.dataset.id=t[1];b.addEventListener('click',()=>{location.hash=t[1];show(t[1])});nav.appendChild(b);});
 const cp=document.createElement('button');cp.id='cp';cp.textContent='Copy notes';cp.addEventListener('click',()=>{const txt=allNotes();if(!txt){cp.textContent='No notes yet';setTimeout(()=>cp.textContent='Copy notes',1500);return;}navigator.clipboard.writeText(txt).then(()=>{cp.textContent='Copied';},()=>{cp.textContent='Could not copy';}).finally(()=>setTimeout(()=>cp.textContent='Copy notes',1500));});nav.appendChild(cp);
-addEventListener('resize',fit);addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1)||'k9');
+addEventListener('resize',fit);addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1)||'r0');
 (async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null} if(!db){count();return;}
   try{const [ns,ts]=await Promise.all([db.collection('notes').get(),db.collection('ticks').get()]);ns.docs.forEach(d=>{const v=d.data();if(v&&typeof v.note==='string')notes[d.id]={tab:String(v.tab||''),card:String(v.card||''),note:v.note,at:String(v.at||'')}});ts.docs.forEach(d=>{const v=d.data();if(v&&v.ticked)Object.keys(v.ticked).forEach(k=>{ticks[k]=true})});keep();show(cur);}catch(e){count();}})();
 </script></body></html>
