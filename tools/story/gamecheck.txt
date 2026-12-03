@@ -1,0 +1,144 @@
+@ wrong | Claude's mistake: the game does have vehicles
+S: In the last check Claude wrote "the game has no vehicle for your town" and changed the story so that nobody drives.
+G: That was wrong. The game has a Hand Cart, a Pickup Truck and an Armored Van. The pickup is found as a wreck on trips from level 3, towed home and restored in a Garage, and a trip can take it.
+F: Put the driving back. Marcus drives the Pickup Truck once you have found and restored one: the trip to Hollis and to Sunnyside is by pickup if you have it, on foot if you don't (slower, and more fights). His bed by the gate stays as it is (see the card on the shed below), because the truck lives in the Garage.
+
+@ have | Already in the game: the factions and their leaders
+S: Greenwater (June), the Foundry (Hale), the Toll Kings, the army (Major Okafor, with Vance), Helix (Dr. Voss), the Hollow (the Shepherd), and Moth on the radio.
+G: All seven exist with these names, radio voices, visits by text, raids on your town and a camp of their own to raid. Each already has a number from "At war" to "Friendly" that moves with what you do.
+F: Nothing to build. The story's "friend or enemy" can read this number.
+
+@ have | Already in the game: the toll, the blood sample, the immune survivor
+S: Pay the Toll Kings or refuse (level 3). Dr. Voss wants blood from the one survivor a bite doesn't hurt (level 9).
+G: Both are in the game today as choices by text. The toll comes from day 5: pay scrap, or refuse and be raided. Helix arrives at level 9 and wants "one survivor who shrugged off a bite": give blood for gear, or refuse and its teams come for that person.
+F: Only the words change. These two are the cheapest story choices to finish.
+
+@ have | Already in the game: the last strongholds and the proofs
+S: Lab 7, the Records Office, the Mast, the three parts of the plant, and proofs 1, 2 and 3.
+G: All six strongholds are built with maps. The three proofs, the Old Brine and the cure's ingredients exist as things the squad brings home. They are kept in a list until there is somewhere to show them.
+F: Nothing to build for the places. See the cards on Files and the Brewery for where the things go.
+
+@ have | Already in the game: a way to ask you things
+S: Seventeen choices, each asked by one of the four, with a result within a day and another later.
+G: The game already asks questions as a text thread with reply buttons, and can continue a story some days later. About thirty such events exist.
+F: The story's choices can be built on this. What is missing is memory: the game has to remember each answer until the ending (see "What you decided").
+
+@ missing | Not in the game: tins, fresh food and pickles
+S: The whole story rests on what your people eat: tins or fresh food, the "town's food" setting, pickles from Greenwater, and tins that can be sold or buried.
+G: Food is one number. There are no tins, no pickles, and nothing to choose about what people eat.
+F: The biggest piece of new work. Split food into tins and fresh, add Pickles as a thing you trade for, and add the setting. Until this exists, most story choices have nothing to act on. For the Features and Balance chats.
+
+@ missing | Not in the game: getting up after death
+S: Whoever dies gets up unless the body is seen to. Marcus is "past the line". Pickles clear people over about five levels. "The first grave" is the proof.
+G: When one of your people dies they are simply removed, and the town holds a vigil. Nothing tracks how much each person has eaten.
+F: Each person needs a hidden amount of Freshlock that tins raise and pickles lower. A death above the line leaves a body that becomes a walker inside your walls unless someone reaches it in time. For the Features chat; it will change how dangerous a death is, so the Balance chat must test it.
+
+@ missing | Not in the game: bite fever
+S: A bite gives three days of fever and can kill. Pickles break it overnight.
+G: People get wounded and are treated in medical buildings. There is no bite fever. The army does count how "sick" your town is, which is close.
+F: Add fever as a state a wound can turn into, and tie it to the army's sickness count that already exists. Then "no pickles" finally costs something.
+
+@ missing | Not in the game: a shed for Marcus
+S: Marcus sleeps in the tool shed by the gate, barred from outside.
+G: There is no shed. The buildings a person can sleep in are the Camp, Tent, Cabin and Stone House.
+F: No new building needed: Marcus moves into a Tent of his own that you place by the gate, and Ben fits a bar across its frame. If you have no spare Tent, the game asks you to build one. The cards will say "a tent by the gate".
+
+@ missing | Not in the game: a graveyard
+S: "The first grave": your town buries someone who stays down, and gets a graveyard.
+G: Nothing of the kind. There is a Campfire, which could stand in as the place the dead are burned.
+F: One small new thing to place, with a model from the Art chat. Until then the scene can play as speech only.
+
+@ missing | Not in the game: the Brewery
+S: The cure is grown in the Brewery over twelve stages.
+G: The ingredients exist (four seasonal "feeds", salt from the Larder, Helix lab glass, a Foundry steel vat, the Old Brine) but the Brewery itself was never built; the code says it is waiting.
+F: Build it. Note what the ingredients mean for the story: the cure needs things from the Toll Kings' Larder, from Helix and from the Foundry, by friendship or by raid. The cards should say so, because it makes every faction matter for ending 5.
+
+@ missing | Not in the game: the horns
+S: Storm horns are fitted to the Radio Tower for the broadcast.
+G: The Radio Tower exists and needs power. No horns.
+F: A small add-on to the tower with its own mission, and a model for the Art chat.
+
+@ missing | Not in the game: five places
+S: St. Mary's Hospital, the Channel 6 studio, Fort Harlan, the cellar at Hollis, and Sunnyside seen from the road. Also Greenwater's graveyard and the Foundry's cannery.
+G: None of these are built. The nearest things: "The Overrun Clinic" (a stronghold that gives your first Banner), "Blackgate Prison" (it has an army seal on one room), the "Military Checkpoint" trip, and the raid camps of Greenwater and the Foundry.
+F: Three are optional in the story, so they can come last. To save work: make the Overrun Clinic a wing of St. Mary's, so one map serves both; show Hollis and the Sunnyside road as trip events with text and a picture, not as new maps; and put the graveyard and the cannery inside the Greenwater and Foundry camps that already exist.
+
+@ missing | Not in the game: Files, papers, drives and found phones
+S: 72 papers in twelve folders, drives with films, found phones, the timeline, "What you decided".
+G: Messages, Memories and the radio's old broadcasts exist. There is no Files app, and the things the squad brings home sit in a hidden list.
+F: For the UI chat: the Files app (it was already planned). "What you decided" is one more page in it.
+
+@ missing | Not in the game: someone who takes over when a leader dies
+S: June dead: her nephew Will. Hale dead: the workers. Rook dead: road gangs.
+G: A beaten faction goes quiet for some days and then comes back weaker under the same leader. Nobody replaces anybody.
+F: New work for the Features chat: a "leader is dead" state per faction with its own texts.
+
+@ differs | The story and the game disagree: how the game ends
+S: One broadcast, one Loudest Night, then one of six endings. Nobody may leave the valley.
+G: Today's ending is "The Signal": with a Radio Tower and four long-term goals done, you call a convoy, hold out three nights of growing hordes, and the convoy arrives and scores your town.
+F: Keep the frame, change the meaning. "The Signal" becomes "The Broadcast"; the three nights become one long Loudest Night in three waves; the convoy goes (it cannot cross the army's fence anyway) and the score stays. The door-to-door road and the deal need their own last night.
+
+@ differs | The story and the game disagree: killing a leader is rewarded
+S: Killing a leader costs you: someone harder takes over and that faction can never be your friend.
+G: Beating a faction's leader gives you a Victory Banner (one of the ways to pass levels 5, 10 and 15), a trophy, and their best gear starts turning up in loot.
+F: Both can be true, but it has to be said: the reward comes now, the cost comes at the ending. The choice cards should show the Banner and the gear as the gain. Otherwise the cards lie about what the game does.
+
+@ differs | The story and the game disagree: the Foundry turns on you by itself
+S: Whether the Foundry is your friend is your choice.
+G: The Foundry keeps score. When your town's renown passes its own, it turns jealous, sends saboteurs, and at the bottom goes to war, whatever you chose.
+F: Keep the jealousy (it is a good rule), and give the story a way to answer it: the same things that earn Hale's friendship in the story (work for his sixty people, Bob's badge) also cool the jealousy.
+
+@ differs | The story and the game disagree: who can be an ally
+S: Five possible friends, counted as "Friends: 3 of 5", including the Toll Kings.
+G: Four factions can become allies (Greenwater, the Foundry, the army, Helix). The Toll Kings cannot: the best they get is quiet.
+F: Add an alliance for the Toll Kings, reached only through Lena (letting Rook ride off, or the crown).
+
+@ differs | The story and the game disagree: who Greenwater's leader is
+S: June leads Greenwater. If you raid it, June can die.
+G: June is the voice on the radio and in texts. But the boss of the raid on Greenwater is "Elder Maren", in the Meeting House.
+F: Keep both: Elder Maren leads, and June, her granddaughter, is the one who trades and talks. "Gran's rule" then has a face. A raid kills Maren; June takes over and never forgives. No nephew Will needed.
+
+@ differs | The story and the game disagree: the four's jobs
+S: Marcus knows the roads, Lena is the fighter, Amy patches people up, Ben grows things.
+G: Marcus starts as a Guard, Amy as a Medic, Lena as a Scavenger, Ben as a Farmer.
+F: Close enough, with one change in the words: Marcus and Lena both fight (the opening already has the two of them turn and put down the runners). Lena is "the one who goes out": the scavenger. Marcus asks her for the promise because she is the hard one, not because she is the only fighter.
+
+@ differs | The story and the game disagree: the third part of the plant
+S: The gate, the line, the boardroom.
+G: The gate, the line, the tanks.
+F: The cards will say "the tanks". The Chairman's papers are found in the foreman's office on the way.
+
+@ differs | The story and the game disagree: Moth's voice
+S: A tired, guilty man who lost his wife and won't read rumor.
+G: Today's radio lines are jokes: "Weather for day 12: cloudy, with a chance of teeth."
+F: He can be both: a man who jokes because he can't stop talking. But about half of today's lines would need rewriting to fit, and your rule from 30 Nov was "darker". For the Story chat.
+
+@ balance | Does it bite? The Foundry as an enemy
+S: "High prices, no help, sells you no armor."
+G: It hardly hurts. Armor comes from four other places: your own Armory (up to a riot vest), your Workshop once you research Body Armor (kevlar, plate, military and SWAT armor), loot from trips, and passing traders. As a friend the Foundry gives one piece of gear and 6 scrap every five days. And beating Hale gives a Banner and his best kit. So today the enemy road is the better deal.
+F: Give the Foundry something only it has. The best armor (plate, military, SWAT) and the cure's steel vat should need "Foundry steel", which you get by trade as a friend or by raiding their yard, at a price in wounded. Then friend means a steady supply and enemy means a hard raid each time.
+
+@ balance | Does it bite? Greenwater as an enemy
+S: "No pickles: a bite can kill, and Marcus can't be cleared."
+G: Not at all today, because pickles and fever don't exist. As a friend, Greenwater gives 6 food and 6 water every four days and sends its rescue truck when your people are down.
+F: Once pickles and fever are built this becomes the heaviest consequence in the game, perhaps too heavy. Suggest: a raid on Greenwater yields a fixed number of jars, enough for Marcus or for the wounded, not both.
+
+@ balance | Does it bite? The Toll Kings, the army and Helix as enemies
+S: Toll raids; checkpoints to fight; a night raid and a spy.
+G: These already bite. Refusing the toll brings a raid. A "sick" town gets no trips at all from the army, and then a burned building. Refusing Helix brings teams who carry your survivor off, then a hunter for three nights; but killing it gives a vaccine, so the enemy road has a prize too.
+F: Fine as they are. The cards should mention Helix's prize, so that the enemy road is shown honestly.
+
+@ balance | Numbers on the cards that don't fit the game
+S: "Sell: 400 scrap." "Lena is away two weeks, with a boss night inside them."
+G: A toll is about 28 scrap at level 11 and most buildings cost 10 to 30, so 400 scrap would buy the whole late game. And a boss comes every third night, so two weeks holds four or five boss nights, not one.
+F: Sell pays about 80 scrap plus medicine and fuel. Lena is away three days, which holds exactly one boss night. All other times on the cards ("a week") become game days, set by the Balance chat's bot.
+
+@ balance | "Hordes shrink", "fights worse", "mood drops"
+S: Many gains and costs are written in these words.
+G: Horde size follows your town's level, and mood and unhappy people already exist (the Hollow feeds on them). There is no "fights worse".
+F: Each such phrase needs one real number behind it. Proposal for the Balance chat: "hordes shrink" is the horde of two levels lower; "fights worse" is damage down a quarter for that night; "mood drops" uses the mood the game has. Until the bot has run them, the cards' gains and costs are words, not tested balance.
+
+@ balance | Is any road simply the best?
+S: Six endings and three roads.
+G: Not testable yet: none of it is built.
+F: On paper, one road looks too good: give Voss the blood, bury the tins, tell the town, let Rook go. It makes every friend act and costs little beyond scrap. Suggest each "good" answer costs something you feel that same week (food, a fighter, a building's worth of scrap), and the Balance chat's bot plays all roads before any of it is published.

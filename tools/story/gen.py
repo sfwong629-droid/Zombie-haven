@@ -73,20 +73,22 @@ p.write_text(s)
 p = T / 'review_build.py'; s = p.read_text()
 s = re.sub(r'const WHY=.*?;const wk', lambda m: 'const WHY=' + J(why).replace('\\', '\\\\') + ';const wk', s, count=1, flags=re.S)
 p.write_text(s)
-# ---- the checks log (checks 4 to 9, all already in the cards)
+# ---- the story against the game (W291): gamecheck.txt -> fresh.html
 finds = []
-for blk in (T / 'checks.txt').read_text().split('\n@ '):
+for blk in (T / 'gamecheck.txt').read_text().split('\n@ '):
     blk = blk.lstrip('@ ').strip()
     if not blk: continue
     h, rest = blk.split('\n', 1); sev, ttl = h.split(' | ', 1)
-    finds.append((sev, ttl, re.search(r'^W: (.*)$', rest, re.M).group(1), re.search(r'^F: (.*)$', rest, re.M).group(1)))
+    finds.append((sev, ttl) + tuple(re.search(r'^' + k + r': (.*)$', rest, re.M).group(1) for k in 'SGF'))
+GL = {'wrong': 'to put right', 'have': 'already there', 'missing': 'to build', 'differs': 'to decide', 'balance': 'balance'}
+GH = {'have': 'Already in the game', 'missing': 'In the story, not in the game', 'differs': 'Where the story and the game disagree', 'balance': 'Do the consequences really bite?'}
 p = T / 'fresh.html'; s = p.read_text(); head = s[:s.index('const LAB=')]
-out = head + "const LAB={};\nconst F=(t,sev,why,fix)=>`<div class=\"card\"><div class=\"hd ${sev==='9'?'end':''}\"><i></i>${t}<small>check ${sev}</small></div><div class=\"bd\"><div class=\"l r w\"><b>WHAT WAS WRONG</b>${why}</div><div class=\"l g w\"><b>WHAT CLAUDE CHANGED</b>${fix}</div></div></div>`;\n"
-out += 'const P={1:' + J((T / 'checks_intro.html').read_text())
+out = head + 'const LAB=' + J(GL) + ";\nconst F=(t,sev,a,b,c)=>`<div class=\"card\"><div class=\"hd ${(sev==='differs'||sev==='wrong')?'big':''}\" ${sev==='have'?'style=\"background:#1f5c3d\"':''}><i></i>${t}<small>${LAB[sev]}</small></div><div class=\"bd\"><div class=\"l h w\"><b>THE STORY SAYS</b>${a}</div><div class=\"l r w\"><b>THE GAME TODAY</b>${b}</div><div class=\"l g w\"><b>WHAT TO DO</b>${c}</div></div></div>`;\n"
+out += 'const P={1:' + J((T / 'gamecheck_intro.html').read_text())
 last = None
 for f in finds:
-    if f[0] != last: last = f[0]; out += '+\n ' + J('<h1 style="font-size:24px!important;padding-top:4px">Check ' + f[0] + ' · ' + str(sum(1 for x in finds if x[0] == f[0] and f[0] != '9')) + (' finding' if sum(1 for x in finds if x[0] == f[0]) == 1 and f[0] != '9' else ' findings') + '</h1>')
-    out += '+\n F(' + ','.join(J(x) for x in (f[1], f[0], f[2], f[3])) + ')'
+    if f[0] != last and f[0] in GH: last = f[0]; out += '+\n ' + J('<h1 style="font-size:24px!important;padding-top:4px">' + GH[f[0]] + ' (' + str(sum(1 for x in finds if x[0] == f[0])) + ')</h1>')
+    out += '+\n F(' + ','.join(J(x) for x in (f[1], f[0], f[2], f[3], f[4])) + ')'
 out += '};\n</script></body></html>\n'
 p.write_text(out)
 print('story cards', sum(len(t['body']) for t in tabs.values()), 'choices', sum(len(t['body']) for t in ct.values()), 'log', len(finds))
