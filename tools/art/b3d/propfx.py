@@ -1,6 +1,8 @@
 # propfx.py -- an optional loose prop for preview renders (animvid.py, closeup.py): PROP = path of a JSON {"r": radius, "pos": [[x, y, z] or null, ...]},
 # the prop's world place sampled evenly over the clip (null hides it). Made for the Thrower's rock: a lumpy grey-brown stone made here in code.
 # With "kind": "balloon" (the Fizzbomb's extra move) each sample is {knot, ax, s} or null, and red shreds fly for a few frames after the pop.
+# With "kind": "stream" (the Bile Spewer) each sample is {m: mouth, d: direction, v: speed, a: 0..1 how much} or null: a falling arc of
+# yellow-green blobs from the mouth, splashing flat where it meets the ground.
 import os, json, random, bpy
 from mathutils import Vector
 def _mat(o, c):
@@ -33,11 +35,36 @@ def place_balloon(o, u):
         return
     o.hide_render = False; s = q['s']; zs = s * (1 + 1.6 * max(0., 1 - s / .12))   # a limp balloon is long and thin
     o.location = Vector(q['knot']); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(Vector(q['ax'])); o.scale = (s, s, zs)
+NB = 22
+def make_stream(d):   # the Bile Spewer's stream (kind "stream"): NB blobs along the arc and NB flat splashes on the ground
+    m = bpy.data.materials.new('bile'); m.diffuse_color = (.78, .86, .12, 1)
+    root = bpy.data.objects.new('stream', None); bpy.context.scene.collection.objects.link(root); bl = []
+    for i in range(NB * 2):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=1); b = bpy.context.object
+        b.data.materials.append(m); b.color = (.78, .86, .12, 1); b.hide_render = True; bl.append(b.name)
+    root['_bl'] = json.dumps(bl); root['_pos'] = json.dumps(d['pos']); root['_kind'] = 'stream'; root['_r'] = d.get('r', .03); return root
+def place_stream(o, u):
+    pos = json.loads(o['_pos']); i = min(len(pos) - 1, max(0, int(round(u * (len(pos) - 1))))); q = pos[i]; bl = [bpy.data.objects[n] for n in json.loads(o['_bl'])]
+    for b in bl: b.hide_render = True
+    if not q: return
+    m, dd, v, a = Vector(q['m']), Vector(q['d']).normalized(), q.get('v', 1.6), q['a']; r = o['_r']; g = Vector((0, 0, -4.9))
+    T = None
+    for k in range(NB):   # the arc, up to where it meets the ground
+        s_ = .45 * (k + .5) / NB; p = m + dd * v * s_ + g * s_ * s_
+        if p.z <= .005: T = p; break
+        if (k + .5) / NB > a: break
+        b = bl[k]; b.hide_render = False; b.location = p; w = r * (1.1 - .4 * k / NB) * (.6 + .4 * a); b.scale = (w, w, w * 1.5)
+    if T is not None and a > .3:
+        rnd = random.Random(int(u * 997))
+        for k in range(NB // 2):
+            b = bl[NB + k]; b.hide_render = False; b.location = T + Vector((rnd.uniform(-1, 1) * .08, rnd.uniform(-1, 1) * .08, .003)); w = r * rnd.uniform(1.2, 2.4)
+            b.scale = (w, w, w * .15)
 def make():
     p = os.environ.get('PROP')
     if not p: return None
     d = json.load(open(p))
     if d.get('kind') == 'balloon': return make_balloon(d)
+    if d.get('kind') == 'stream': return make_stream(d)
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=d.get('r', .05)); o = bpy.context.object; rnd = random.Random(3)
     for v in o.data.vertices: v.co *= 1 + rnd.uniform(-.22, .18)
     o.scale = (1.15, 1, .85); m = bpy.data.materials.new('rock'); m.diffuse_color = (.45, .41, .36, 1); o.data.materials.append(m); o.color = (.45, .41, .36, 1)
@@ -46,6 +73,7 @@ def make():
 def place(o, u):
     if o is None: return
     if o.get('_kind') == 'balloon': return place_balloon(o, u)
+    if o.get('_kind') == 'stream': return place_stream(o, u)
     pos = json.loads(o['_pos']); i = min(len(pos) - 1, max(0, int(round(u * (len(pos) - 1))))); q = pos[i]
     if q is None: o.hide_render = True
     else: o.hide_render = False; o.location = Vector(q); o.rotation_euler = (u * 9, u * 5, 0)
