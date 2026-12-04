@@ -44,7 +44,7 @@ Their tricks were approved on 17 Nov; the move shows the trick.
 |---|---|---|
 | Leaper | A Sunnyside street kid: free school meals from a tin, every day | **Jump**: crouches, springs over a fence or low wall, lands in a crouch; attack: a **pounce** onto the target. `zmove_leaper.py pounce` approved 25 Nov; the jump `zmove_leaper.py jump` v2 (the trailing leg tucked under, not out to the side), approved 28 Nov |
 | Digger | A quarry man who ate his lunch tin underground for ten years | **Dig**: both arms scoop, the body sinks into the ground; **burst**: comes up through the mound with both arms overhead and brings them down. `zmove_digger.py dig` (v2, a shallower squat) and `burst`, approved 4 Dec |
-| Splitter | A Helix subject given two different doses, one down each side | **Splits in half** when killed: the body tears along the seam and the two halves hop and drag themselves on (needs the model cut into two); alive, the two arms strike out of time with each other. Preview `zmove_splitter.py flail`, 4 Dec; the split next |
+| Splitter | A Helix subject given two different doses, one down each side | **Splits in half** when killed: the body tears along the seam and the two halves hop and drag themselves on (needs the model cut into two); alive, the two arms strike out of time with each other. `zmove_splitter.py flail` approved 4 Dec; the split, preview `split_preview.py` (two half copies, the model file unchanged), 4 Dec |
 | Stag | A deer that dug up the tins people buried | **Charge**: head down, a straight run, a toss of the antlers; its run is the Dog's gallop (3D.256). `zmove_stag.py charge`, approved 25 Nov |
 | Bile Spewer | A vat cleaner at the plant, who breathed concentrate for years | **Spray**: bends double, hands on the belly, a stream swept from side to side |
 | Lineman | Kept the plant's lights on; still goes to the power | **Tear down**: grips a cable or a fence with both hands and wrenches it |
@@ -103,7 +103,7 @@ One move that is not an attack for every zombie, played every now and then or be
 - Stag (new kind): scrapes the ground twice with a front hoof, then snorts and tosses its head (`zmove_stag.py scrape`; approved 25 Nov).
 - Leaper (new kind): a gargoyle crouch, knuckles on the ground, the head darting, two small hops (`zmove_leaper.py perch`; approved 25 Nov).
 - Digger (new kind): brushes the dirt off each shoulder, then shakes his head hard like a wet dog (`zmove_digger.py brush`; approved 4 Dec).
-- Splitter (new kind): its two sides fight, the left hand grabbing the right arm and shoving it down, the head jerking from side to side (preview `zmove_splitter.py fight`, 4 Dec).
+- Splitter (new kind): its two sides fight, the left hand grabbing the right arm and shoving it down, the head jerking from side to side (`zmove_splitter.py fight`; approved 4 Dec).
 
 ## The Alpha's blade (23 Nov, W265 to W267)
 The Alpha is the second zombie allowed a weapon: a big rusted blade (`tools/art/b3d/alpha_blade.py`, approved W266). He stands with it hanging, tip on the ground; walks and runs dragging it behind, the left arm swinging at his side; his attack lifts it slowly from the drag and swings it quickly across; he waves the others on with it. Previews in `tools/art/b3d/zmove_alpha.py`; **approved 23 Nov** (owner: "Looks good").
