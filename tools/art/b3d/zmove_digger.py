@@ -86,7 +86,7 @@ def plant2(off, lift):   # plant(), each foot moved by off[s] and its knee led f
 def belly(dx, dz):   # a point on the front of the belly within reach: dx to the side, dz below the shoulders (arm lengths; the arms are short)
     z = wpos('upperarm.L').z - dz * L; return Vector((dx * L, front_y(z, .05) + .015, z))
 if MODE == 'dig':     # (w, crouch, lean, scoop, sink)
-    K = [(0, (0, 0, 0, 0, 0)), (.12, (1, 1.8, 48, 1, 0)), (.60, (1, 1.8, 48, 1, 0)), (.66, (1, 1.8, 40, 1, .15)), (.95, (1, 1.8, 30, 1, 1)), (1, (1, 1.8, 30, 1, 1))]
+    K = [(0, (0, 0, 0, 0, 0)), (.12, (1, 1.0, 66, 1, 0)), (.60, (1, 1.0, 66, 1, 0)), (.66, (1, 1.0, 58, 1, .15)), (.95, (1, 1.0, 46, 1, 1)), (1, (1, 1.0, 46, 1, 1))]   # a shallower squat, more bend at the hips (owner, 4 Dec: the feet looked folded)
 elif MODE == 'burst':  # (w, crouch, lean, arms up, sink, slam)
     K = [(0, (1, 1.6, 0, 1, 1, 0)), (.10, (1, 1.6, 0, 1, 1, 0)), (.38, (1, .4, -6, 1, 0, 0)), (.46, (1, 0, -10, 1, 0, 0)), (.52, (1, .5, 28, 1, 0, 0)),
          (.60, (1, .7, 38, 0, 0, 1)), (.70, (1, .7, 34, 0, 0, 1)), (1, (0, 0, 0, 0, 0, 0))]
