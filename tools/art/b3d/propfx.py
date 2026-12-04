@@ -2,8 +2,8 @@
 # the prop's world place sampled evenly over the clip (null hides it). Made for the Thrower's rock: a lumpy grey-brown stone made here in code.
 # With "kind": "balloon" (the Fizzbomb's extra move) each sample is {knot, ax, s} or null, and red shreds fly for a few frames after the pop.
 # With "kind": "stream" (the Bile Spewer) each sample is {m: mouth, d: direction, v: speed, a: 0..1 how much} or null: a falling arc of
-# yellow-green blobs from the mouth, splashing flat where it meets the ground.
-import os, json, random, bpy
+# yellow-green blobs from the mouth, splashing flat where it meets the ground. v2 (4 Dec): one continuous wobbling tube, droplets and a puddle.
+import os, json, random, math, bpy
 from mathutils import Vector
 def _mat(o, c):
     m = bpy.data.materials.new('p'); m.diffuse_color = c; o.data.materials.append(m); o.color = c
@@ -36,29 +36,53 @@ def place_balloon(o, u):
     o.hide_render = False; s = q['s']; zs = s * (1 + 1.6 * max(0., 1 - s / .12))   # a limp balloon is long and thin
     o.location = Vector(q['knot']); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(Vector(q['ax'])); o.scale = (s, s, zs)
 NB = 22
-def make_stream(d):   # the Bile Spewer's stream (kind "stream"): NB blobs along the arc and NB flat splashes on the ground
-    m = bpy.data.materials.new('bile'); m.diffuse_color = (.78, .86, .12, 1)
-    root = bpy.data.objects.new('stream', None); bpy.context.scene.collection.objects.link(root); bl = []
-    for i in range(NB * 2):
+def make_stream(d):   # the Bile Spewer's stream (kind "stream", v2): one continuous tube along the arc (a curve with a bevel, its thickness wobbling
+    # and tapering), droplets flung off it, and a splash puddle that spreads where it lands (owner, 4 Dec: the beads "doesn't look good")
+    m = bpy.data.materials.new('bile'); m.diffuse_color = (.72, .82, .1, 1)
+    cu = bpy.data.curves.new('streamc', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1.; cu.bevel_resolution = 4; cu.use_fill_caps = True
+    sp = cu.splines.new('POLY'); sp.points.add(NB - 1)
+    tube = bpy.data.objects.new('stream', cu); bpy.context.scene.collection.objects.link(tube); tube.data.materials.append(m); tube.color = (.72, .82, .1, 1)
+    bl = []
+    for i in range(36):   # 18 droplets, 18 puddle pieces
         bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=1); b = bpy.context.object
-        b.data.materials.append(m); b.color = (.78, .86, .12, 1); b.hide_render = True; bl.append(b.name)
-    root['_bl'] = json.dumps(bl); root['_pos'] = json.dumps(d['pos']); root['_kind'] = 'stream'; root['_r'] = d.get('r', .03); return root
+        b.data.materials.append(m); b.color = (.72, .82, .1, 1); b.hide_render = True; bl.append(b.name)
+    tube['_bl'] = json.dumps(bl); tube['_pos'] = json.dumps(d['pos']); tube['_kind'] = 'stream'; tube['_r'] = d.get('r', .03); tube.hide_render = True; return tube
 def place_stream(o, u):
-    pos = json.loads(o['_pos']); i = min(len(pos) - 1, max(0, int(round(u * (len(pos) - 1))))); q = pos[i]; bl = [bpy.data.objects[n] for n in json.loads(o['_bl'])]
+    pos = json.loads(o['_pos']); n = len(pos); i = min(n - 1, max(0, int(round(u * (n - 1))))); q = pos[i]; bl = [bpy.data.objects[nm] for nm in json.loads(o['_bl'])]
     for b in bl: b.hide_render = True
-    if not q: return
-    m, dd, v, a = Vector(q['m']), Vector(q['d']).normalized(), q.get('v', 1.6), q['a']; r = o['_r']; g = Vector((0, 0, -4.9))
-    T = None
-    for k in range(NB):   # the arc, up to where it meets the ground
-        s_ = .45 * (k + .5) / NB; p = m + dd * v * s_ + g * s_ * s_
-        if p.z <= .005: T = p; break
-        if (k + .5) / NB > a: break
-        b = bl[k]; b.hide_render = False; b.location = p; w = r * (1.1 - .4 * k / NB) * (.6 + .4 * a); b.scale = (w, w, w * 1.5)
-    if T is not None and a > .3:
-        rnd = random.Random(int(u * 997))
-        for k in range(NB // 2):
-            b = bl[NB + k]; b.hide_render = False; b.location = T + Vector((rnd.uniform(-1, 1) * .08, rnd.uniform(-1, 1) * .08, .003)); w = r * rnd.uniform(1.2, 2.4)
-            b.scale = (w, w, w * .15)
+    o.hide_render = True
+    if not q or q['a'] <= 0:   # no stream now: the puddle stays where the last one landed
+        last = next((pos[j] for j in range(i, -1, -1) if pos[j] and pos[j]['a'] > .25), None)
+        if last is None: return
+        q = dict(last); q['_puddle_only'] = True
+    m, dd, v, a = Vector(q['m']), Vector(q['d']).normalized(), q.get('v', 1.6), q['a']; r = o['_r']; g = Vector((0, 0, -4.9)); ph = u * 40
+    pts, T = [], None
+    for k in range(NB):
+        s_ = .5 * k / (NB - 1) * max(.15, a); p = m + dd * v * s_ + g * s_ * s_
+        if p.z <= .004: p.z = .004; T = p; pts.append(p); break
+        pts.append(p)
+    while len(pts) < NB: pts.append(pts[-1].copy())
+    only = q.get('_puddle_only', False)
+    sp = o.data.splines[0]
+    for k, p in enumerate(pts):
+        f = k / (NB - 1); wob = 1 + .28 * math.sin(ph * 1.7 + k * 1.3) + .15 * math.sin(ph * 3.1 - k * 2.1)
+        sp.points[k].co = (p.x, p.y, p.z, 1); sp.points[k].radius = r * (.45 + .45 * a) * (.45 + 1.1 * min(1., f * 2.2) - .35 * f) * wob
+    o.hide_render = only
+    rnd = random.Random(int(u * 997) + 7)
+    for k in range(0 if only else (18 if a > .25 else 6)):   # droplets flung off the stream
+        b = bl[k]; f = rnd.uniform(.05, .9); idx = min(len(pts) - 1, int(f * (len(pts) - 1))); p = pts[idx]
+        off = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-.6, 1))) * r * rnd.uniform(1.5, 4)
+        b.hide_render = False; b.location = p + off; w = r * rnd.uniform(.25, .55); b.scale = (w, w, w * 1.6)
+    if T is not None:
+        grow = 1. if only else min(1., a * 1.4)
+        for k in range(18):   # the puddle: flat, uneven blobs round where it lands, and a few splashes jumping up
+            b = bl[18 + k]; ang = k * 2.4 + rnd.uniform(-.3, .3)
+            if k < 13:
+                d_ = r * rnd.uniform(.5, 4.2) * grow; b.location = T + Vector((math.cos(ang) * d_, math.sin(ang) * d_ * 1.2, .002)); w = r * rnd.uniform(1.3, 2.8) * (.5 + .5 * grow); b.scale = (w, w * rnd.uniform(.8, 1.4), w * .12)
+            elif only: continue
+            else:
+                h = abs(math.sin(ph * 2.3 + k)) * r * 4; d_ = r * rnd.uniform(1, 3); b.location = T + Vector((math.cos(ang) * d_, math.sin(ang) * d_, h)); w = r * .35; b.scale = (w, w, w * 1.4)
+            b.hide_render = False
 def make():
     p = os.environ.get('PROP')
     if not p: return None
