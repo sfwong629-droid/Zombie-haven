@@ -55,3 +55,18 @@
 ### Story chat
 21. **The words.** *Needs:* Version 6 of the cards. *Has:* The walkthrough's dialogue is still the old version. The approved story page still has the old dates. About half of Moth's radio lines today are jokes ("cloudy, with a chance of teeth"), and he is now a man who lost his wife. *Job:* Rewrite the walkthrough to version 6; correct the story page; go through Moth's lines and keep the jokes that a tired man would still make.
 22. **June and Elder Maren.** *Needs:* Elder Maren leads Greenwater; June, her granddaughter, trades and talks. "Gran's rule" is hers. *Has:* June is the voice in texts and on the radio. Elder Maren is the boss of the raid on Greenwater. Nothing connects them. *Job:* A few lines in June's texts, and Maren's name on the barrel.
+
+## 4 Dec: approved, and the order (owner, 05:44: "I am ok with all of them start them give me mock up if need for approval")
+All 22 jobs are approved to start. Each is still shown as a picture first where it has a screen, and built one change per build. **Order, by what depends on what:**
+1. **Two kinds of food, pickles, the town's food setting** (Features, UI). Everything else acts on it. **Mockups sent 4 Dec:** `runs/ui_samples/story1_sheet.png` (`tools/qa/story1_mock.js`): A the stock (fresh food, tins, pickles, what was eaten today); B the setting (Eat tins, Fresh first, No tins); C a story choice in a Messages thread, each reply showing what it gives and what it costs, asked by one of the four.
+2. **Remembering your choices**, and the first two choices, which the game already half has: the toll (level 3) and Voss's blood sample (level 9).
+3. **Bite fever**, tied to the army's count of how sick the town is.
+4. **Getting up after death, and clearing** (the Balance chat's bot tests it before it is switched on).
+5. **Factions:** a dead leader's successor, the Toll Kings as allies through Lena, "Friends: 3 of 5" in Messages, Foundry steel, the Foundry's jealousy.
+6. **Sunnyside answers what you do** (the buyer, the squeeze, the break-in, the offer).
+7. **The four as special people**, story moments on trips, the reworded "convoy".
+8. **The Brewery**, then **the horns**.
+9. **The last night three ways, and the six endings.**
+10. **The three new places** (Strongholds chat), last.
+Alongside, not blocking: the Files app (UI); the barn, graveyard, horns and icons (Art); the words and Moth's lines (Story); the numbers and the bot run of every road (Balance).
+
