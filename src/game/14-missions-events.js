@@ -105,7 +105,7 @@ function facBack(k, att) { const F = (S.fac || {})[k]; if (F && F.goneUntil && F
 
 /* ---- Quarantine Command ---- */
 function infectionNow() {
-  const hurt = S.sv.filter((q) => q.wounded).length, low = S.sv.filter((q) => !q.wounded && q.hp < q.max * .5).length, F = fac('quar'), dead = Math.max(0, (S.fallen || []).length - (F.dead0 || 0));
+  const hurt = S.sv.filter((q) => q.wounded || q.fever).length, low = S.sv.filter((q) => !q.wounded && q.hp < q.max * .5).length, F = fac('quar'), dead = Math.max(0, (S.fallen || []).length - (F.dead0 || 0));
   const med = world.buildings.reduce((a, b) => a + ({ medic: 6, clinic: 10, hospital: 16 }[b.type] || 0), 0) + 3 * S.sv.filter((q) => q.job === 'Medic').length;
   return { hurt, low, dead, med, target: Math.max(0, Math.min(100, 8 + 12 * hurt + 6 * low + 18 * dead - med)) };
 }

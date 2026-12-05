@@ -752,3 +752,11 @@ html.phone body:has(#eventModal:not(:empty):not(.live)) #srPill, html.phone body
 
 /* 3D.408: the lock screen's wallpaper is the town as it was left */
 html.phone .ptDim.wp { background-size: cover !important; background-position: center !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* story job 3 (W291): bite fever on a person's page */
+.fvBox { margin: 10px 14px 0; border-radius: 16px; background: rgba(229, 72, 77, .16); padding: 11px 12px; font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; color: #fff; }
+.fvT { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: #ff8f85; } .fvT i { margin-left: auto; font-style: normal; color: #fff; font-weight: 600; font-size: 14px; }
+.fvBar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); margin: 9px 0 8px; overflow: hidden; } .fvBar u { display: block; height: 100%; background: #E5484D; }
+.fvP { font-size: 14px; line-height: 1.35; color: #e6e8ec; } .fvS { margin-top: 4px; font-size: 13px; line-height: 1.35; color: #aeb4bd; }
+.fvB { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% - 28px); margin: 10px 14px 0; min-height: 48px; border: 0; border-radius: 14px; font: 700 16px -apple-system, "SF Pro Text", system-ui, sans-serif; background: rgba(255, 255, 255, .12); color: #fff; padding: 6px 10px; flex-wrap: wrap; }
+.fvB.go { background: #c6f24e; color: #1d2a05; } .fvB small { font-weight: 600; opacity: .8; font-size: 13px; color: inherit !important; } .fvB.off { opacity: .45; }

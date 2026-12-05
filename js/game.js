@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.418', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.419', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -2671,7 +2671,8 @@ function ai(s) {
   /* 3D.284 healing, part 1 (owner, 20 Nov, W130): "a slow mend with no zombie about". Once a game hour everyone on their feet in town gets MEND_PCT of
      their health back while no zombie is inside the town. Not while starving or dying of thirst; a field wound still stops at its limit (below). */
   if (tick % 1000 === (s.i * 53) % 1000 && s.hp > 0 && s.hp < s.max && !['down', 'hospital', 'away', 'errand'].includes(s.mode) && s.hunger < 100 && s.thirst < 100 && !zInTown()) s.hp = Math.min(s.max, s.hp + Math.max(1, Math.round(s.max * MEND_PCT)));
-  if (s.hp <= 0 && s.mode !== 'down') { s.bark = null; barkSomeone('help', {}, { pri: 2, line: s.name + ' is down! Help!', style: 'shout' }, s.w, s); s.hp = 0; s.mode = 'down'; s.target = null; s.dest = null; s.path = null; s.facility = null; s.activity = null; s.moving = false; s.rescuer = null; s.rescuing = null; s.carrying = null; s.why = 'Collapsed — needs rescue'; s.stable = false; s.ordered = false; if (s.downD !== S.day) { s.downD = S.day; s.downN = 0; } s.downN = (s.downN || 0) + 1; endAid(s); if (s.aidBy) { const m = s.aidBy; if (m.aidTo === s && m.aidKind === 'patch') { endAid(m); enterFree(m, 30); } } SFX(isFem(s) ? 'down_f' : 'down_m'); s.bleed = bleedMax(); s.warned = false; downAlert(s); return; }
+  if (s.hp <= 0 && s.mode !== 'down') { if (feverRoll(s)) s.bit = true;   /* story job 3: this one was a bite */
+    s.bark = null; barkSomeone('help', {}, { pri: 2, line: s.name + ' is down! Help!', style: 'shout' }, s.w, s); s.hp = 0; s.mode = 'down'; s.target = null; s.dest = null; s.path = null; s.facility = null; s.activity = null; s.moving = false; s.rescuer = null; s.rescuing = null; s.carrying = null; s.why = 'Collapsed — needs rescue'; s.stable = false; s.ordered = false; if (s.downD !== S.day) { s.downD = S.day; s.downN = 0; } s.downN = (s.downN || 0) + 1; endAid(s); if (s.aidBy) { const m = s.aidBy; if (m.aidTo === s && m.aidKind === 'patch') { endAid(m); enterFree(m, 30); } } SFX(isFem(s) ? 'down_f' : 'down_m'); s.bleed = bleedMax(); s.warned = false; downAlert(s); return; }
   if (s.mode === 'down') { s.moving = false; if (tick % 60 === s.i % 60) { const gx = Math.floor(s.w.x), gy = Math.floor(s.w.y); if (!Wd.walkable(world, gx, gy)) { const t = Wd.nearestWalkable(world, gx, gy); if (t) { s.w = { x: t.x + .5, y: t.y + .5 }; s.path = null; } } }   /* 3D.169 round 2 (Lena down for 70 h): someone who went down inside a building that fell, or on a wall tile, lay where no rescuer can walk. They are dragged to the nearest open tile */
     bleedTick(s); return; }
   if (s.wounded && s.mode !== 'hospital' && !(s.mode === 'useFacility' && injuryTrip(s)) && s.hp > Math.round(s.max * FIELD_CAP)) s.hp = Math.round(s.max * FIELD_CAP);   /* 3D.67: a field wound heals no further until treated */
@@ -2704,6 +2705,7 @@ function ai(s) {
     if (s.stateTicks <= 0) { const dn = isFighter(s) && canFight(s) && S.sv.some((q) => q.mode === 'down' && !q.rescuer);   /* 3D.64 balance study: 'hiding' was the commonest state just before going down: non-fighters came out early to help someone who was down and were caught 3 tiles from the door; now only fit fighters come out early */ if (zombieNear(Wd.doorPoint(b), lastStand() ? 8 : dn ? 3.2 : 6.5) ||   /* 3D.66: in a last stand they stay in until nothing is within 8 tiles (they popped out, saw a zombie further off, and ran back in) */ (dn && S.z.some((z) => z.hp > 0 && !z.zoo && ['zchase', 'zattack', 'zrecover'].includes(z.mode) && dist(z.w, Wd.doorPoint(b)) < 7))) s.stateTicks = 120;   /* 3D.48: someone is down: come out as soon as nothing is right outside or hunting */ else { s.hideAt = null; s.wary = tick + 900; enterFree(s, 30); s.why = 'Coming out — area clear'; } } return;
   }   // being attacked beats lunch
   if (s.mode === 'hospital') { s.moving = false; if (s.stateTicks <= 0 && isNight() && S.z.some((z) => z.hp > 0 && !z.human && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) { s.stateTicks = 120; s.why = 'Well again: staying in bed until the walkers are gone'; return; }   /* 3D.172 round 3: discharged at 02:00 into a town full of walkers, down again within the hour (Lena 10 times) */
+    if (s.fever) { s.stateTicks = Math.max(s.stateTicks, 600); s.why = 'Bite fever: in bed'; return; }   /* story job 3: nobody is discharged with a fever */
     if (s.stateTicks <= 0) { const cb = s.careAt; s.wounded = false; s.stable = false; s.hp = Math.round(s.max * (isCamp(cb) || !cb ? .55 : cb.type === 'hospital' ? 1 : cb.type === 'clinic' ? .85 : .7)); s.fatigue = Math.max(0, s.fatigue - 35); enterFree(s, 420); s.why = 'Recovered'; note('routine', s.name + ' recovered and returned.'); } return; }
   if (s.mode === 'rescueTo') {
     const q = s.rescuing; if (!q || q.mode !== 'down') { s.rescuing = null; enterPost(s); return; }
@@ -4362,6 +4364,7 @@ function endOfDay() {            // rations: every survivor eats half food, half
   for (const q of S.sv) if (hasT(q, 'scrounger') && q.hp > 0 && q.mode !== 'down' && rnd() < .5) { S.mat += 1; flow('mat', 'Scrounged (trait)', 1); note('routine', `${q.name} scrounged some scrap.`, { at: q.w, float: '🔍 +1 PART', col: '#9fe0ff' }); }   /* V2.43 */
   if (!S.wk) weekStart(); if (S.day > 1 && (S.day - 1) % 7 === 0) havenReview();
   let nf = 0, nw = 0; for (const q of S.sv) { nf += ration(q) / 2; nw += ration(q) / 2; } for (const k of S.kids || []) { nf += .25; nw += .25; }   /* children eat half a ration */ nf *= tinHunger();   /* story job 1, change 3 */
+  feverMorning();   /* story job 3: bite fevers start, run and end with the morning */
   mealSigns();   /* story job 1, change 4: at the morning rations, each person shows what they ate */
   const ef = Math.min(S.food, nf), ew = Math.min(S.water, nw); S.food -= ef; S.water -= ew; flow('food', 'Rations', -ef); flow('water', 'Rations', -ew);
   const ff = nf ? ef / nf : 1, fw = nw ? ew / nw : 1; hardshipCheck();
@@ -4961,7 +4964,7 @@ function facBack(k, att) { const F = (S.fac || {})[k]; if (F && F.goneUntil && F
 
 /* ---- Quarantine Command ---- */
 function infectionNow() {
-  const hurt = S.sv.filter((q) => q.wounded).length, low = S.sv.filter((q) => !q.wounded && q.hp < q.max * .5).length, F = fac('quar'), dead = Math.max(0, (S.fallen || []).length - (F.dead0 || 0));
+  const hurt = S.sv.filter((q) => q.wounded || q.fever).length, low = S.sv.filter((q) => !q.wounded && q.hp < q.max * .5).length, F = fac('quar'), dead = Math.max(0, (S.fallen || []).length - (F.dead0 || 0));
   const med = world.buildings.reduce((a, b) => a + ({ medic: 6, clinic: 10, hospital: 16 }[b.type] || 0), 0) + 3 * S.sv.filter((q) => q.job === 'Medic').length;
   return { hurt, low, dead, med, target: Math.max(0, Math.min(100, 8 + 12 * hurt + 6 * low + 18 * dead - med)) };
 }
@@ -8499,6 +8502,33 @@ function bleedTick(s) {
   if (!s.warned && s.bleed <= 1800) { s.warned = true; note('routine', s.name + ' is bleeding out!'); }
   if (s.bleed <= 0) killSurvivor(s, 'bled out');
 }
+/* ---- Story job 3 (W291; owner, 5 Dec: "That's good next"): bite fever ----
+   A person brought down in town may have been bitten (1 in 4; never the immune one; not in a town's first two days). The next morning the fever starts:
+   three days in bed, no work, no fighting. A jar of pickles breaks it overnight. Otherwise, on the third morning, 1 in 3 don't wake (1 in 6 with medicine).
+   A fever counts as a wounded person in the army's tally (infectionNow). The numbers are placeholders for the Balance chat. */
+const FEVER = { p: .25, die: 1 / 3, dieMed: 1 / 6, days: 3, from: 3 };
+function feverRoll(s) { return !s.immune && !s.fever && !s.bit && S.day >= FEVER.from && s.hunger < 100 && s.thirst < 100 && rnd() < FEVER.p; }
+function feverBed(q) { const b = careDest(); q.careAt = b; if (b) q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.moving = false; q.dest = null; q.path = null; q.facility = null; q.activity = null; q.target = null; q.stateTicks = 99999; q.careTotal = 99999; q.why = 'Bite fever: in bed'; }
+function feverStart(q) { q.bit = false; q.fever = { d: 1, day: S.day }; emote(q, '🌡️', 200, true); feverBed(q); const amy = S.sv.find((x) => /^Amy\b/.test(x.name) && x !== q && x.hp > 0); banner(`The Haven · ${amy ? 'Amy: ' : ''}${q.name.split(' ')[0]} has bite fever. Three days`, q); logEvent(`${q.name} has bite fever.`, 'important'); }
+function feverEnd(q, how) { delete q.fever; q.stateTicks = 0; q.hunger = Math.max(q.hunger || 0, 60); if (how === 'pick') banner(`The Haven · ${q.name.split(' ')[0]}: I feel fine. Starving, though`, q); else banner(`The Haven · ${q.name.split(' ')[0]}'s fever broke on its own`, q); logEvent(`${q.name}'s fever broke${how === 'pick' ? ' overnight: a jar of pickles' : ''}.`, 'important'); }
+function feverGive(what, id) { const q = S.sv.find((x) => x.id === id && x.fever); if (!q) return false; const f = q.fever;
+  if (what === 'pick') { if (f.pick) return false; if ((S.pickles || 0) < 1) { say('No pickles. Greenwater sells them once they are warm to you.'); return false; } S.pickles -= 1; f.pick = true; SFX('build'); say(`${q.name.split(' ')[0]} gets a jar of pickles. The fever should break by morning.`); }
+  else { if (f.med || f.pick) return false; if ((S.meds || 0) < 1) { say('No medicine.'); return false; } S.meds -= 1; flow('meds', 'Bite fever', -1); f.med = true; SFX('build'); say(`${q.name.split(' ')[0]} gets medicine. It helps. It does not break the fever.`); }
+  ui(); return true; }
+function feverMorning() {   /* once each morning, with the rations */
+  for (const q of S.sv.slice()) { const f = q.fever; if (!f || f.day === S.day) continue; f.day = S.day;
+    if (f.pick) { feverEnd(q, 'pick'); continue; }
+    f.d++; if (q.mode === 'hospital') q.stateTicks = 99999; else if (q.hp > 0 && q.mode !== 'down' && q.mode !== 'away') feverBed(q);
+    if (f.d < FEVER.days) continue;
+    if (rnd() < (f.med ? FEVER.dieMed : FEVER.die)) { killSurvivor(q, 'did not wake from bite fever'); }
+    else feverEnd(q, 'own'); }
+  for (const q of S.sv) if (q.bit && !q.fever && q.hp > 0 && !['down', 'away'].includes(q.mode)) feverStart(q);
+}
+function feverLine(u) { const f = u.fever, ic = (k) => window.ZHIcons ? ZHIcons.svg(k, 20) : ''; if (!f) return '';
+  const can = !f.pick, pk = Math.floor(S.pickles || 0), md = Math.floor(S.meds || 0);
+  return `<div class="fvBox"><div class="fvT">${ic('fever')} Bite fever<i>Day ${Math.min(f.d, FEVER.days)} of ${FEVER.days}</i></div><div class="fvBar"><u style="width:${Math.round(Math.min(f.d, FEVER.days) / FEVER.days * 100)}%"></u></div><div class="fvP">In bed. Can't work or fight.</div><div class="fvS">${f.pick ? 'A jar of pickles given. The fever should break by morning.' : f.med ? `Medicine given: 1 in ${Math.round(1 / FEVER.dieMed)} don't wake on the third morning.` : `Without help, 1 in ${Math.round(1 / FEVER.die)} don't wake on the third morning.`}</div></div>`
+    + (can ? `<button class="fvB go${pk < 1 ? ' off' : ''}" data-fv="pick" data-id="${u.id}">Give a jar of pickles <small>· you have ${pk}</small></button>` + (f.med ? '' : `<button class="fvB${md < 1 ? ' off' : ''}" data-fv="med" data-id="${u.id}">Give medicine <small>· 1 in ${Math.round(1 / FEVER.dieMed)} instead · you have ${md}</small></button>`) : ''); }
+document.addEventListener('click', (e) => { const t = e.target && e.target.closest && e.target.closest('[data-fv]'); if (!t) return; if (feverGive(t.dataset.fv, isNaN(+t.dataset.id) ? t.dataset.id : +t.dataset.id)) { const n = document.getElementById('phNow'), u = S.sv.find((x) => String(x.id) === String(t.dataset.id)); if (n && u) { const box = n.querySelector('.fvWrap'); if (box) box.innerHTML = feverLine(u); } } });
 function killSurvivor(s, cause) {
   if (!S.sv.includes(s)) return;
   S.sv = S.sv.filter((q) => q !== s); bondsOnDeath(s); endAid(s); for (const q of S.sv) if (q.aidTo === s) { endAid(q); if (q.mode === 'fieldAid') enterFree(q, 60); }
@@ -8519,7 +8549,7 @@ function killSurvivor(s, cause) {
       note('important', `🧟 ${s.name} rose again as a zombie`, { at: z.w, float: '🧟 TURNED', col: '#a8e07a' }); }
   }
   autoStaff();
-  showEventPopup({ stage: { scene: 'sad', head: 'Farewell', icon: '🕯️', badge: s.job + ' Lv.' + s.l, hero: s, crowd: others(s) }, short: `${s.name} has died.`, chips: [S.sv.length + ' survivors remain'], title: 'LOST: ' + s.name.toUpperCase(), text: `${s.name}, a level ${s.l} ${s.job}, ${cause}. ${near ? near + ' survivors are shaken.' : ''} Their name is added to the memorial in the Town panel.`, gains: S.sv.length + ' survivors remain' });
+  showEventPopup({ stage: { scene: 'sad', head: 'Farewell', icon: '🕯️', badge: s.job + ' Lv.' + s.l, hero: s, crowd: others(s) }, short: /bite fever/.test(cause) ? `${s.name.split(' ')[0]} didn't wake. Bite fever, the third morning.` : `${s.name} has died.`, chips: /bite fever/.test(cause) ? ['A jar of pickles breaks it overnight', S.sv.length + ' survivors remain'] : [S.sv.length + ' survivors remain'], title: 'LOST: ' + s.name.toUpperCase(), text: `${s.name}, a level ${s.l} ${s.job}, ${cause}. ${near ? near + ' survivors are shaken.' : ''} Their name is added to the memorial in the Town panel.`, gains: S.sv.length + ' survivors remain' });
   ui();
 }
 
@@ -9080,6 +9110,7 @@ function unitNow(u) {
 function activityText(u) { return u.mode === 'down' ? 'Bleeding out!' : u.mode === 'hospital' ? 'In care' : u.mode === 'away' ? 'On expedition' : u.why || u.mode; }
 const bar = (f, col) => `<div style="height:7px;background:#1d242b;border-radius:4px;margin:3px 0;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.round(100 * Math.max(0, Math.min(1, f)))}%;background:${col};border-radius:4px"></i></div>`;
 function careLine(u) {   /* V2.36: rescue and treatment progress, from the real timers */
+  if (u.fever) return `<div class="fvWrap">${feverLine(u)}</div>`;   /* story job 3 */
   if (u.wounded && !['down', 'hospital'].includes(u.mode)) return `<div style="color:var(--warn,#f0b44c)">🩹 Wounded: patched up in the field. Heals no further than ${Math.round(FIELD_CAP * 100)}% until treated at a medical building.</div>`;
   if (u.mode === 'down') { const left = Math.max(0, Math.ceil((u.bleed || 0) / 60)), r = u.rescuer; return `<div style="color:var(--bad)">Bleeding out: ${left} s left</div>${bar((u.bleed || 0) / bleedMax(), '#d84d48')}<div class="sm">${r ? (r.carrying === u ? `${esc(r.name)} is wheeling them to ${medSite() ? 'the ' + DEFS[medSite().type].name : 'safety'}` : `${esc(r.name)} is on the way`) : 'No rescuer: ' + esc(noRescueWhy(u))}</div>`; }
   if (u.mode === 'hospital') { const tot = u.careTotal || careTicks(), f = 1 - (u.stateTicks || 0) / tot, m = u.careAt || medSite(); return `<div>Recovering${m ? ' at the ' + DEFS[m.type].name : ''}: ${Math.round(f * 100)}% · about ${Math.ceil((u.stateTicks || 0) / 1000 * 10) / 10} h left</div>${bar(f, '#7fd35a')}<div class="sm">${m && isWorking(m) ? `${esc(m.staff.name)} is treating patients (faster)` : m && DEFS[m.type].slot ? 'No medic on duty: slower recovery' : ''}</div>`; }

@@ -77,6 +77,33 @@ function bleedTick(s) {
   if (!s.warned && s.bleed <= 1800) { s.warned = true; note('routine', s.name + ' is bleeding out!'); }
   if (s.bleed <= 0) killSurvivor(s, 'bled out');
 }
+/* ---- Story job 3 (W291; owner, 5 Dec: "That's good next"): bite fever ----
+   A person brought down in town may have been bitten (1 in 4; never the immune one; not in a town's first two days). The next morning the fever starts:
+   three days in bed, no work, no fighting. A jar of pickles breaks it overnight. Otherwise, on the third morning, 1 in 3 don't wake (1 in 6 with medicine).
+   A fever counts as a wounded person in the army's tally (infectionNow). The numbers are placeholders for the Balance chat. */
+const FEVER = { p: .25, die: 1 / 3, dieMed: 1 / 6, days: 3, from: 3 };
+function feverRoll(s) { return !s.immune && !s.fever && !s.bit && S.day >= FEVER.from && s.hunger < 100 && s.thirst < 100 && rnd() < FEVER.p; }
+function feverBed(q) { const b = careDest(); q.careAt = b; if (b) q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.moving = false; q.dest = null; q.path = null; q.facility = null; q.activity = null; q.target = null; q.stateTicks = 99999; q.careTotal = 99999; q.why = 'Bite fever: in bed'; }
+function feverStart(q) { q.bit = false; q.fever = { d: 1, day: S.day }; emote(q, '🌡️', 200, true); feverBed(q); const amy = S.sv.find((x) => /^Amy\b/.test(x.name) && x !== q && x.hp > 0); banner(`The Haven · ${amy ? 'Amy: ' : ''}${q.name.split(' ')[0]} has bite fever. Three days`, q); logEvent(`${q.name} has bite fever.`, 'important'); }
+function feverEnd(q, how) { delete q.fever; q.stateTicks = 0; q.hunger = Math.max(q.hunger || 0, 60); if (how === 'pick') banner(`The Haven · ${q.name.split(' ')[0]}: I feel fine. Starving, though`, q); else banner(`The Haven · ${q.name.split(' ')[0]}'s fever broke on its own`, q); logEvent(`${q.name}'s fever broke${how === 'pick' ? ' overnight: a jar of pickles' : ''}.`, 'important'); }
+function feverGive(what, id) { const q = S.sv.find((x) => x.id === id && x.fever); if (!q) return false; const f = q.fever;
+  if (what === 'pick') { if (f.pick) return false; if ((S.pickles || 0) < 1) { say('No pickles. Greenwater sells them once they are warm to you.'); return false; } S.pickles -= 1; f.pick = true; SFX('build'); say(`${q.name.split(' ')[0]} gets a jar of pickles. The fever should break by morning.`); }
+  else { if (f.med || f.pick) return false; if ((S.meds || 0) < 1) { say('No medicine.'); return false; } S.meds -= 1; flow('meds', 'Bite fever', -1); f.med = true; SFX('build'); say(`${q.name.split(' ')[0]} gets medicine. It helps. It does not break the fever.`); }
+  ui(); return true; }
+function feverMorning() {   /* once each morning, with the rations */
+  for (const q of S.sv.slice()) { const f = q.fever; if (!f || f.day === S.day) continue; f.day = S.day;
+    if (f.pick) { feverEnd(q, 'pick'); continue; }
+    f.d++; if (q.mode === 'hospital') q.stateTicks = 99999; else if (q.hp > 0 && q.mode !== 'down' && q.mode !== 'away') feverBed(q);
+    if (f.d < FEVER.days) continue;
+    if (rnd() < (f.med ? FEVER.dieMed : FEVER.die)) { killSurvivor(q, 'did not wake from bite fever'); }
+    else feverEnd(q, 'own'); }
+  for (const q of S.sv) if (q.bit && !q.fever && q.hp > 0 && !['down', 'away'].includes(q.mode)) feverStart(q);
+}
+function feverLine(u) { const f = u.fever, ic = (k) => window.ZHIcons ? ZHIcons.svg(k, 20) : ''; if (!f) return '';
+  const can = !f.pick, pk = Math.floor(S.pickles || 0), md = Math.floor(S.meds || 0);
+  return `<div class="fvBox"><div class="fvT">${ic('fever')} Bite fever<i>Day ${Math.min(f.d, FEVER.days)} of ${FEVER.days}</i></div><div class="fvBar"><u style="width:${Math.round(Math.min(f.d, FEVER.days) / FEVER.days * 100)}%"></u></div><div class="fvP">In bed. Can't work or fight.</div><div class="fvS">${f.pick ? 'A jar of pickles given. The fever should break by morning.' : f.med ? `Medicine given: 1 in ${Math.round(1 / FEVER.dieMed)} don't wake on the third morning.` : `Without help, 1 in ${Math.round(1 / FEVER.die)} don't wake on the third morning.`}</div></div>`
+    + (can ? `<button class="fvB go${pk < 1 ? ' off' : ''}" data-fv="pick" data-id="${u.id}">Give a jar of pickles <small>· you have ${pk}</small></button>` + (f.med ? '' : `<button class="fvB${md < 1 ? ' off' : ''}" data-fv="med" data-id="${u.id}">Give medicine <small>· 1 in ${Math.round(1 / FEVER.dieMed)} instead · you have ${md}</small></button>`) : ''); }
+document.addEventListener('click', (e) => { const t = e.target && e.target.closest && e.target.closest('[data-fv]'); if (!t) return; if (feverGive(t.dataset.fv, isNaN(+t.dataset.id) ? t.dataset.id : +t.dataset.id)) { const n = document.getElementById('phNow'), u = S.sv.find((x) => String(x.id) === String(t.dataset.id)); if (n && u) { const box = n.querySelector('.fvWrap'); if (box) box.innerHTML = feverLine(u); } } });
 function killSurvivor(s, cause) {
   if (!S.sv.includes(s)) return;
   S.sv = S.sv.filter((q) => q !== s); bondsOnDeath(s); endAid(s); for (const q of S.sv) if (q.aidTo === s) { endAid(q); if (q.mode === 'fieldAid') enterFree(q, 60); }
@@ -97,7 +124,7 @@ function killSurvivor(s, cause) {
       note('important', `🧟 ${s.name} rose again as a zombie`, { at: z.w, float: '🧟 TURNED', col: '#a8e07a' }); }
   }
   autoStaff();
-  showEventPopup({ stage: { scene: 'sad', head: 'Farewell', icon: '🕯️', badge: s.job + ' Lv.' + s.l, hero: s, crowd: others(s) }, short: `${s.name} has died.`, chips: [S.sv.length + ' survivors remain'], title: 'LOST: ' + s.name.toUpperCase(), text: `${s.name}, a level ${s.l} ${s.job}, ${cause}. ${near ? near + ' survivors are shaken.' : ''} Their name is added to the memorial in the Town panel.`, gains: S.sv.length + ' survivors remain' });
+  showEventPopup({ stage: { scene: 'sad', head: 'Farewell', icon: '🕯️', badge: s.job + ' Lv.' + s.l, hero: s, crowd: others(s) }, short: /bite fever/.test(cause) ? `${s.name.split(' ')[0]} didn't wake. Bite fever, the third morning.` : `${s.name} has died.`, chips: /bite fever/.test(cause) ? ['A jar of pickles breaks it overnight', S.sv.length + ' survivors remain'] : [S.sv.length + ' survivors remain'], title: 'LOST: ' + s.name.toUpperCase(), text: `${s.name}, a level ${s.l} ${s.job}, ${cause}. ${near ? near + ' survivors are shaken.' : ''} Their name is added to the memorial in the Town panel.`, gains: S.sv.length + ' survivors remain' });
   ui();
 }
 

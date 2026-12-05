@@ -20,6 +20,7 @@
     food: `<path fill="O" d="M19 5.5c5 0 8.3 3.6 7.9 8.4-.4 4.7-4.5 8.1-9.2 8.3l-3.3.2-4 4.2a2.4 2.4 0 1 1-3.4-3.3l.2-.2a2.4 2.4 0 1 1 3-3.6l4.1-4c-.4-6 .7-10 4.7-10z"/><path class="h" d="M19.5 10c2 0 3.5 1.5 3.4 3.4"/>`,
     /* 3D story job 1 (W291): food in two kinds, and Greenwater's pickles. Owner, 4 Dec: "It shouldn't be a chicken leg icon"; "the same style as the other" */
     fresh: `<path fill="O" d="M20.6 10.2c2.7 2.7 1.9 6.2-1.2 8.6L7.6 27.6 4.4 24.4l8.8-11.8c2.4-3.1 5.4-4.4 7.4-2.4z"/><path fill="G" d="M20.4 10.6c-.6-3.2.6-5.9 3.4-7.4 1.1 3 .1 5.8-3.4 7.4z"/><path fill="G" d="M21.2 11.4c2.5-2 5.5-2.1 7.6-.2-2 2.3-5 2.5-7.6.2z"/><path class="l" sw="1.6" d="M12.5 21.5l2 2M15.8 17.6l2 2"/><path class="h" d="M15.5 13.2l-3.2 4.2"/>`,
+    fever: `<path fill="P" d="M13 5.5a3 3 0 0 1 6 0v12.2a5.6 5.6 0 1 1-6 0z"/><circle fill="R" cx="16" cy="22.3" r="3.6"/><rect fill="R" x="14.6" y="9" width="2.8" height="12" rx="1.4"/><path class="h" d="M14.6 6.2v2"/>`,
     tins: `<rect fill="S" x="6.5" y="8" width="19" height="18" rx="2.5"/><rect fill="Y" x="6.5" y="13.5" width="19" height="8"/><ellipse fill="P" cx="16" cy="8" rx="9.5" ry="3.2"/><path class="h" d="M10.5 15.8v3.4"/>`,
     pickles: `<rect fill="L" x="7.5" y="10.5" width="17" height="17" rx="4.5"/><rect fill="N" x="10" y="4.5" width="12" height="6" rx="1.8"/><path fill="G" d="M14 15.5c-1.3 0-2 1-2 2.5v4c0 1.5.7 2.5 2 2.5s2-1 2-2.5v-4c0-1.5-.7-2.5-2-2.5z"/><path fill="G" d="M19.5 14c-1.2 0-1.9.9-1.9 2.3v5.4c0 1.4.7 2.3 1.9 2.3s1.9-.9 1.9-2.3v-5.4c0-1.4-.7-2.3-1.9-2.3z"/><path class="h" d="M10.8 15v5"/>`,
     parts: `<path fill="S" d="M16 3.5l2.4 3 3.8-.7.7 3.8 3 2.4-1.8 3.3 1.8 3.3-3 2.4-.7 3.8-3.8-.7-2.4 3-2.4-3-3.8.7-.7-3.8-3-2.4L7.9 16l-1.8-3.3 3-2.4.7-3.8 3.8.7z"/><circle fill="P" cx="16" cy="16" r="3.8"/>`,
@@ -172,7 +173,7 @@
   const cache = {};
   function img(n) { if (!P[n] || typeof Image === 'undefined') return null; if (cache[n]) return cache[n]; const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(standalone(n)); return (cache[n] = im); }
   if (typeof Image !== 'undefined') for (const n in P) img(n);   // decode early so the first draw has them
-  const EMOJI = { '💧': 'water', '🍖': 'food', '🥕': 'fresh', '🥒': 'pickles', '⚙️': 'parts', '⚙': 'parts', '🪵': 'wood', '🪨': 'stone', '🧵': 'cloth', '⛽': 'fuel', '🎒': 'stash', '⚡': 'power',
+  const EMOJI = { '💧': 'water', '🍖': 'food', '🥕': 'fresh', '🥒': 'pickles', '🌡️': 'fever', '🌡': 'fever', '⚙️': 'parts', '⚙': 'parts', '🪵': 'wood', '🪨': 'stone', '🧵': 'cloth', '⛽': 'fuel', '🎒': 'stash', '⚡': 'power',
     '❤️': 'heart', '♥': 'heart', '❤': 'heart', '★': 'star', '⭐': 'star', '🔬': 'research', '✔': 'check', '✅': 'check', '✓': 'check', '✕': 'cross', '✗': 'cross', '✘': 'cross', '✖': 'cross',
     '⚠️': 'warn', '⚠': 'warn', '🔥': 'fire', '👷': 'worker', '☠️': 'skull', '☠': 'skull', '💀': 'skull', '🏴': 'flag', '🛡️': 'shield', '🛡': 'shield',
     '🏠': 'home', '🏡': 'home', '🏚': 'ruin', '🏚️': 'ruin', '🔒': 'lock', '🔓': 'unlock', '⚔️': 'fight', '⚔': 'fight', '🌙': 'moon', '☀️': 'sun', '☀': 'sun', '🌤': 'cloud', '☔': 'rain', '🌧': 'rain', '⛈': 'storm', '❄️': 'snow', '🌨': 'snow',
