@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.414', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.415', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -5593,6 +5593,14 @@ function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = ti
   return `<div class="card" id="eatCard"><b>The town's food</b><div class="sm" style="margin:2px 0 6px">${fr} fresh · ${tn} ${tn === 1 ? 'tin' : 'tins'}</div>${['tins', 'fresh', 'none'].map((k) => `<div class="row eatRow" data-eat="${k}" style="gap:10px;align-items:center;cursor:pointer;min-height:48px"><span style="flex:none;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:2px solid ${k === m ? 'var(--good)' : '#8a949c'};display:flex;align-items:center;justify-content:center">${k === m ? '<i style="display:block;width:11px;height:11px;border-radius:50%;background:var(--good)"></i>' : ''}</span><span class="sp"><b>${EAT[k][0]}</b><div class="sm">${EAT[k][1]}</div></span></div>`).join('')}<div class="sm" style="margin-top:6px">You can change this at any time.</div></div>`; }
 /* Story job 1, change 2 (W291; owner, 4 Dec: "it should show C when you click on it"): a tap on the fresh food or the tins opens a small card under them:
    fresh food, tins, what the town is eating. A tap anywhere else, or on the card's Details, closes it. */
+/* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
+   They sell two jars a day once they are warm to you (25 or more), for parts. The jars do nothing yet: bite fever and
+   clearing the tins out of a person (jobs 2 and 3 of the build list) are what will use them. */
+const PICKLE_COST = { parts: 3 }, PICKLE_DAY = 2;
+function pickleOk() { const F = (S.fac || {}).green; return S.tins != null && !!F && F.met && F.att >= 25 && facOk('green'); }
+function pickleLeft() { const F = fac('green'); return F.pkDay === S.day ? Math.max(0, PICKLE_DAY - (F.pkN || 0)) : PICKLE_DAY; }
+function buyPickles() { if (!pickleOk()) return false; if (pickleLeft() <= 0) { say('Greenwater has no more jars today.'); return false; } if (!canPay(PICKLE_COST)) { say('A jar of pickles costs ' + PICKLE_COST.parts + ' parts.'); return false; }
+  const F = fac('green'); S.parts -= PICKLE_COST.parts; if (F.pkDay !== S.day) { F.pkDay = S.day; F.pkN = 0; } F.pkN++; S.pickles = (S.pickles || 0) + 1; SFX('build'); say('A jar of pickles from Greenwater.'); ui(); return true; }
 function foodPop() {
   const old = $('foodPop'); if (old) { old.remove(); return; }
   if (!$('foodPopCss')) document.head.insertAdjacentHTML('beforeend', `<style id="foodPopCss">#foodPop{position:fixed;z-index:60;width:236px;border-radius:18px;padding:10px 12px;background:rgba(28,30,36,.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:#fff;font:600 15px/1.2 -apple-system,"SF Pro Text",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -5601,7 +5609,7 @@ function foodPop() {
 #foodPop .fpF{margin-top:6px;padding-top:8px;border-top:.5px solid rgba(255,255,255,.2);display:flex;align-items:center;font-size:13px;font-weight:500;color:#d6d9df}#foodPop .fpF b{margin-left:auto;color:#6cb6ff;font-weight:600;padding:4px 0 4px 10px}</style>`);
   const tn = tinsNow(), ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 24) : ''), chip = $('food').parentNode.getBoundingClientRect(), tc = $('tinsS').getBoundingClientRect();
   const el = document.createElement('div'); el.id = 'foodPop';
-  el.innerHTML = `<div class="fpR">${ic('fresh')} Fresh food<i>${Math.floor(S.food) - (S.eat === 'none' ? 0 : tn)}</i></div><div class="fpR">${ic('tins')} Tins<i>${tn}</i></div><div class="fpF">Eating: ${EAT[eatMode()][2]}<b id="fpMore">Change ›</b></div>`;
+  el.innerHTML = `<div class="fpR">${ic('fresh')} Fresh food<i>${Math.floor(S.food) - (S.eat === 'none' ? 0 : tn)}</i></div><div class="fpR">${ic('tins')} Tins<i>${tn}</i></div>${(S.pickles || 0) > 0 || pickleOk() ? `<div class="fpR" id="fpPk">${ic('pickles')} Pickles<i>${Math.floor(S.pickles || 0)}</i></div>` : ''}<div class="fpF">Eating: ${EAT[eatMode()][2]}<b id="fpMore">Change ›</b></div>`;
   document.body.appendChild(el); const mid = (chip.left + tc.right) / 2, left = Math.max(8, Math.min(innerWidth - 244, mid - 118)); el.style.left = left + 'px'; el.style.top = (Math.max(chip.bottom, tc.bottom) + 12) + 'px'; el.style.setProperty('--ax', Math.round(mid - left - 7) + 'px');
   const shut = (e) => { if (e && e.target.closest && e.target.closest('#foodPop')) return; el.remove(); document.removeEventListener('pointerdown', shut, true); };
   $('fpMore').onclick = () => { shut(); showResource('food'); };
@@ -7001,7 +7009,7 @@ function shEnd(won, fled) {
   const unseen = H.camp && fled && !H.alarm && !H.kills && !H.blds.some((b) => b.dead || b.looted || (b.hp != null && b.max && b.hp < b.max));   /* 3D.169 round 2: walking away unseen without touching anything is not a raid (it cost the Raider the Greenwater alliance) */
   if (unseen) lines0.push(`🤫 The squad slipped away unseen. ${(FACTIONS[H.raid] || {}).name || 'They'} never knew they were there.`);
   if (H.camp && !unseen) { const F = fac(H.raid), down = H.blds.filter((b) => b.dead).length; F.att = Math.max(-100, (F.att || 0) - (H.raid === 'green' ? 120 : 15 + 4 * down)); F.raided = (F.raided || 0) + 1;
-    if (H.raid === 'green') { F.ally = false; F.revenge = S.day + 3; lines0.push('🌿 Greenwater will never forgive this. The alliance is over, and they will hit back.'); }
+    if (H.raid === 'green') { F.ally = false; F.revenge = S.day + 3; lines0.push('🌿 Greenwater will never forgive this. The alliance is over, and they will hit back.'); if (S.tins != null && !H.practice && H.blds.some((b) => b.looted)) { S.pickles = (S.pickles || 0) + 12; lines0.push('🥒 Twelve jars of pickles from their cellar.'); }   /* 3D.415, story job 1, change 5 (W291) */ }
     if (H.raid === 'toll') { F.next = Math.min(F.next || 1e9, S.day + 2); F.revenge = S.day + 2; lines0.push('👑 The Toll Kings will come for revenge.'); }
     if (FAC_RAID[H.raid]) { F.revenge = S.day + 2; F.ally = false; lines0.push(`${FACTIONS[H.raid].icon} ${FACTIONS[H.raid].name} will hit back.`); }
     if (H.raid === 'helix' && F.taken && H.blds.some((b) => b.type === 'kennel' && (b.looted || b.dead)) && (fled || won)) { const q = helixFree(entry); if (q) { H.found = Math.max(0, (H.found || 0) - 1); lines0.push(`🧬 ${q.name} was in the cages, and is home.`); } }
@@ -9414,7 +9422,8 @@ function outTherePhone(sec, grp, row, ch) {   /* 3D.371 (W249, W270): the Defens
   const raid = (k) => { const lk = expLocked(k); return `<div class="phR${lk ? ' off' : ''}"${lk ? '' : ` data-raid="${k}" role="button"`}><span class="em">${EXP_DEFS[k].icon}</span><span class="k">${esc(EXP_DEFS[k].name.replace('Raid: ', '').replace(/^./, (x) => x.toUpperCase()))}</span><span class="v">${lk ? esc(lk) : ''}</span>${lk ? '' : ch}</div>`; };
   const fac = ([k, F]) => { const f = (S.fac || {})[k], met = f && f.met, more = met ? [f.ally ? 'Ally' : '', f.goneUntil > S.day ? `Beaten, back day ${f.goneUntil}` : '', k === 'foundry' && !f.ally ? `Renown: them ${Math.round(f.ren || 0)}, you ${Math.round(S.ren)}` : '', k === 'quar' ? `Infection ${Math.round(f.inf || 0)}%${S.cordon > S.day ? `, cordon until day ${S.cordon}` : ''}` : '', k === 'helix' && f.immune ? `They want ${esc(f.immune)}${f.taken ? ' (taken)' : ''}` : '', k === 'hollow' ? `Their interest ${Math.round(f.int || 0)}%` : ''].filter(Boolean).join(' · ') : '';
     return `<div class="phR fac" role="button"><span class="em">${F.icon}</span><span class="tx"><b>${esc(F.name)}</b><small class="dt">${more ? more + '<br>' : ''}${esc(F.desc)}</small></span><span class="v">${met ? `<span class="fm">${vmFace(vmMood(f), 22)}</span>${VM_MOODS[vmMood(f)][1]}` : 'Not met'}</span></div>`
-      + (k === 'quar' && met && (f.inf || 0) >= 20 ? `<div class="phR"><span class="k bad">Infection ${Math.round(f.inf || 0)}%</span><button class="act phMini${(S.meds || 0) < 3 ? ' off' : ' go'}" id="quarClean" ${(S.meds || 0) < 3 ? 'disabled' : ''}>Clean up · 💊 3</button></div>` : ''); };
+      + (k === 'quar' && met && (f.inf || 0) >= 20 ? `<div class="phR"><span class="k bad">Infection ${Math.round(f.inf || 0)}%</span><button class="act phMini${(S.meds || 0) < 3 ? ' off' : ' go'}" id="quarClean" ${(S.meds || 0) < 3 ? 'disabled' : ''}>Clean up · 💊 3</button></div>` : '')
+      + (k === 'green' && pickleOk() ? `<div class="phR"><span class="em">${window.ZHIcons ? ZHIcons.svg('pickles', 22) : ''}</span><span class="k">Pickles · you have ${Math.floor(S.pickles || 0)}</span><button class="act phMini${pickleLeft() > 0 && canPay(PICKLE_COST) ? ' go' : ' off'}" id="pkBuy" ${pickleLeft() > 0 && canPay(PICKLE_COST) ? '' : 'disabled'}>${pickleLeft() > 0 ? `A jar · ${PICKLE_COST.parts} parts` : 'None left today'}</button></div>` : ''); };
   return sec('Crisis · medals ' + (S.medals || 0)) + grp(crisis) + sec('Practice') + grp(row('Stronghold practice', '', 'shPrac'))
     + sec('Raids') + grp(raids.map(raid).join('')) + sec('Factions') + grp(Object.entries(FACTIONS).map(fac).join(''));
 }
@@ -9503,7 +9512,7 @@ function showTown(tab) {
   const tt = $('tTrade'); if (tt) tt.onclick = showTrader;
   const tx = $('tExpand'); if (tx) tx.onclick = () => { if (expandTerritory()) showTown(); };
   { const ea = $('tExAuto'); if (ea) ea.onclick = () => { S.exAuto = S.exAuto === false; showTown('defense'); }; }
-  { const pr = $('shPrac'); if (pr) pr.onclick = () => showShPractice(() => showTown('defense')); const qc = $('quarClean'); if (qc) qc.onclick = () => { quarClean(); showTown('factions'); }; $('ib').querySelectorAll('[data-raid]').forEach((b) => { b.onclick = () => { expSel.force = b.dataset.raid; expSel.ids = null; showExpedition(); }; }); }
+  { const pr = $('shPrac'); if (pr) pr.onclick = () => showShPractice(() => showTown('defense')); const qc = $('quarClean'); if (qc) qc.onclick = () => { quarClean(); showTown('factions'); }; const pk = $('pkBuy'); if (pk) pk.onclick = () => { buyPickles(); showTown('defense'); }; $('ib').querySelectorAll('[data-raid]').forEach((b) => { b.onclick = () => { expSel.force = b.dataset.raid; expSel.ids = null; showExpedition(); }; }); }
   { const ca = $('crisisAct'); if (ca) ca.onclick = () => { const c = S.crisis; if (c && CRISES[c.k].act && CRISES[c.k].act()) showTown('defense'); }; }
   { const w = $('tDefHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; if (o) hw.scrollIntoView({ block: 'nearest' }); }; $('ib').querySelectorAll('.phR.fac').forEach((r) => { r.onclick = () => r.classList.toggle('open'); }); }   /* 3D.371 */
   const tu = $('tUpg'); if (tu) tu.onclick = () => showUpgrade('rank');

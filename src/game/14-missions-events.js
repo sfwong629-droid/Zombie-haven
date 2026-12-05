@@ -737,6 +737,14 @@ function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = ti
   return `<div class="card" id="eatCard"><b>The town's food</b><div class="sm" style="margin:2px 0 6px">${fr} fresh · ${tn} ${tn === 1 ? 'tin' : 'tins'}</div>${['tins', 'fresh', 'none'].map((k) => `<div class="row eatRow" data-eat="${k}" style="gap:10px;align-items:center;cursor:pointer;min-height:48px"><span style="flex:none;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:2px solid ${k === m ? 'var(--good)' : '#8a949c'};display:flex;align-items:center;justify-content:center">${k === m ? '<i style="display:block;width:11px;height:11px;border-radius:50%;background:var(--good)"></i>' : ''}</span><span class="sp"><b>${EAT[k][0]}</b><div class="sm">${EAT[k][1]}</div></span></div>`).join('')}<div class="sm" style="margin-top:6px">You can change this at any time.</div></div>`; }
 /* Story job 1, change 2 (W291; owner, 4 Dec: "it should show C when you click on it"): a tap on the fresh food or the tins opens a small card under them:
    fresh food, tins, what the town is eating. A tap anywhere else, or on the card's Details, closes it. */
+/* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
+   They sell two jars a day once they are warm to you (25 or more), for parts. The jars do nothing yet: bite fever and
+   clearing the tins out of a person (jobs 2 and 3 of the build list) are what will use them. */
+const PICKLE_COST = { parts: 3 }, PICKLE_DAY = 2;
+function pickleOk() { const F = (S.fac || {}).green; return S.tins != null && !!F && F.met && F.att >= 25 && facOk('green'); }
+function pickleLeft() { const F = fac('green'); return F.pkDay === S.day ? Math.max(0, PICKLE_DAY - (F.pkN || 0)) : PICKLE_DAY; }
+function buyPickles() { if (!pickleOk()) return false; if (pickleLeft() <= 0) { say('Greenwater has no more jars today.'); return false; } if (!canPay(PICKLE_COST)) { say('A jar of pickles costs ' + PICKLE_COST.parts + ' parts.'); return false; }
+  const F = fac('green'); S.parts -= PICKLE_COST.parts; if (F.pkDay !== S.day) { F.pkDay = S.day; F.pkN = 0; } F.pkN++; S.pickles = (S.pickles || 0) + 1; SFX('build'); say('A jar of pickles from Greenwater.'); ui(); return true; }
 function foodPop() {
   const old = $('foodPop'); if (old) { old.remove(); return; }
   if (!$('foodPopCss')) document.head.insertAdjacentHTML('beforeend', `<style id="foodPopCss">#foodPop{position:fixed;z-index:60;width:236px;border-radius:18px;padding:10px 12px;background:rgba(28,30,36,.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:#fff;font:600 15px/1.2 -apple-system,"SF Pro Text",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -745,7 +753,7 @@ function foodPop() {
 #foodPop .fpF{margin-top:6px;padding-top:8px;border-top:.5px solid rgba(255,255,255,.2);display:flex;align-items:center;font-size:13px;font-weight:500;color:#d6d9df}#foodPop .fpF b{margin-left:auto;color:#6cb6ff;font-weight:600;padding:4px 0 4px 10px}</style>`);
   const tn = tinsNow(), ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 24) : ''), chip = $('food').parentNode.getBoundingClientRect(), tc = $('tinsS').getBoundingClientRect();
   const el = document.createElement('div'); el.id = 'foodPop';
-  el.innerHTML = `<div class="fpR">${ic('fresh')} Fresh food<i>${Math.floor(S.food) - (S.eat === 'none' ? 0 : tn)}</i></div><div class="fpR">${ic('tins')} Tins<i>${tn}</i></div><div class="fpF">Eating: ${EAT[eatMode()][2]}<b id="fpMore">Change ›</b></div>`;
+  el.innerHTML = `<div class="fpR">${ic('fresh')} Fresh food<i>${Math.floor(S.food) - (S.eat === 'none' ? 0 : tn)}</i></div><div class="fpR">${ic('tins')} Tins<i>${tn}</i></div>${(S.pickles || 0) > 0 || pickleOk() ? `<div class="fpR" id="fpPk">${ic('pickles')} Pickles<i>${Math.floor(S.pickles || 0)}</i></div>` : ''}<div class="fpF">Eating: ${EAT[eatMode()][2]}<b id="fpMore">Change ›</b></div>`;
   document.body.appendChild(el); const mid = (chip.left + tc.right) / 2, left = Math.max(8, Math.min(innerWidth - 244, mid - 118)); el.style.left = left + 'px'; el.style.top = (Math.max(chip.bottom, tc.bottom) + 12) + 'px'; el.style.setProperty('--ax', Math.round(mid - left - 7) + 'px');
   const shut = (e) => { if (e && e.target.closest && e.target.closest('#foodPop')) return; el.remove(); document.removeEventListener('pointerdown', shut, true); };
   $('fpMore').onclick = () => { shut(); showResource('food'); };
