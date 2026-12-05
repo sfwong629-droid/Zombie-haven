@@ -2,7 +2,7 @@
 // At three phone sizes, phone look: a bitten person starts a fever the next morning (in bed, a notification, counted in the army's tally); their page shows
 // "Bite fever · Day 1 of 3" with Give a jar of pickles and Give medicine, inside the screen; pickles cost a jar and break it the next morning; with nothing,
 // the day counts up and on the third morning they wake or don't (both forced here); medicine costs one and halves the odds; the immune one never takes it;
-// no fevers before day 3. Picture: runs/ui_samples/fever_built_sheet.png.
+// no fevers before day 3; only a zombie up close can bite (3D.422). Picture: runs/ui_samples/fever_built_sheet.png.
 const Q = require('./lib'); const path = require('path'); const fs = require('fs'); const out = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
 (async () => { const b = await Q.launch(); const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE);
@@ -10,7 +10,9 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     const p = await Q.page(b, { w, h, look: '', expose: 'feverMorning, feverRoll, feverGive, infectionNow, unitPanel, fac, ui, FEVER, closeP' }); await Q.newGame(p);
     for (let k = 0; k < 8; k++) { await p.evaluate(() => { try { ZH.S.introOff = true; } catch (e) {} const x = document.querySelector('#eventModal button:not(.tipMb)'); if (x) x.click(); }); await Q.clearCards(p); await p.waitForTimeout(150); }
     await p.waitForTimeout(1500);
-    let r = await p.evaluate(() => { const S = ZH.S, q = S.sv[3]; S.day = 2; let early = 0; for (let i = 0; i < 400; i++) if (ZH.feverRoll(q)) early++; S.day = 6; let hit = 0; for (let i = 0; i < 4000; i++) if (ZH.feverRoll(q)) hit++; q.immune = true; let im = 0; for (let i = 0; i < 400; i++) if (ZH.feverRoll(q)) im++; q.immune = false; return { early, hit, im }; });
+    let r = await p.evaluate(() => { const S = ZH.S, q = S.sv[3]; S.day = 6; const roll = (hb) => { q.hitBy = hb; let k = 0; for (let i = 0; i < 400; i++) if (ZH.feverRoll(q)) k++; return k; }; const o = { none: roll(null), raider: roll({ k: 'raider', h: true, d: 1, t: 1e12 }), far: roll({ k: 'thrower', h: false, d: 4.5, t: 1e12 }), old: roll({ k: 'walker', h: false, d: 1, t: -1e9 }) }; q.hitBy = { k: 'walker', h: false, d: 1, t: 1e12 }; return o; });
+    ok(r.none === 0 && r.raider === 0 && r.far === 0 && r.old === 0, `${n}: only a zombie up close can bite: not a raider, not from a distance, not an old blow: ${JSON.stringify(r)}`);
+    r = await p.evaluate(() => { const S = ZH.S, q = S.sv[3]; S.day = 2; let early = 0; for (let i = 0; i < 400; i++) if (ZH.feverRoll(q)) early++; S.day = 6; let hit = 0; for (let i = 0; i < 4000; i++) if (ZH.feverRoll(q)) hit++; q.immune = true; let im = 0; for (let i = 0; i < 400; i++) if (ZH.feverRoll(q)) im++; q.immune = false; return { early, hit, im }; });
     ok(r.early === 0 && r.im === 0 && r.hit > 800 && r.hit < 1200, `${n}: 1 in 4, never before day 3, never the immune one: ${JSON.stringify(r)}`);
     await p.evaluate(() => { ZH.S.day = 6; }); await p.waitForTimeout(n === 'phone' ? 6000 : 1500); await p.evaluate(() => { const x = document.getElementById('nfBox'); if (x) x.innerHTML = ''; });
     r = await p.evaluate(() => { const S = ZH.S, q = S.sv[3]; S.pickles = 2; S.meds = 2; const h0 = ZH.infectionNow().hurt; q.bit = true; ZH.feverMorning(); return { f: q.fever, mode: q.mode, why: q.why, hurt: ZH.infectionNow().hurt - h0, nf: (document.getElementById('nfBox') || {}).innerText || '', name: q.name.split(' ')[0] }; });

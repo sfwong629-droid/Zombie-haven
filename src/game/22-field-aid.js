@@ -82,7 +82,9 @@ function bleedTick(s) {
    three days in bed, no work, no fighting. A jar of pickles breaks it overnight. Otherwise, on the third morning, 1 in 3 don't wake (1 in 6 with medicine).
    A fever counts as a wounded person in the army's tally (infectionNow). The numbers are placeholders for the Balance chat. */
 const FEVER = { p: .25, die: 1 / 3, dieMed: 1 / 6, days: 3, from: 3 };
-function feverRoll(s) { return !s.immune && !s.fever && !s.bit && S.day >= FEVER.from && s.hunger < 100 && s.thirst < 100 && rnd() < FEVER.p; }
+/* 3D.422 (owner, 5 Dec: "So all zombie has bite attack?" "Yes to what you suggested"): only a zombie that attacks up close can bite: not a human raider, not a spit, a rock, a bullet, fire or a blast */
+function bitBy(s) { const b = s.hitBy; return !!b && tick - b.t < 900 && !b.h && b.d <= 1.8; }
+function feverRoll(s) { return bitBy(s) && !s.immune && !s.fever && !s.bit && S.day >= FEVER.from && s.hunger < 100 && s.thirst < 100 && rnd() < FEVER.p; }
 function feverBed(q) { const b = careDest(); q.careAt = b; if (b) q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.moving = false; q.dest = null; q.path = null; q.facility = null; q.activity = null; q.target = null; q.stateTicks = 99999; q.careTotal = 99999; q.why = 'Bite fever: in bed'; }
 function feverStart(q) { q.bit = false; q.fever = { d: 1, day: S.day }; if (S.fl) q.fl = Math.min(100, flOf(q) + FL.bite); emote(q, '🌡️', 200, true); feverBed(q); const amy = S.sv.find((x) => /^Amy\b/.test(x.name) && x !== q && x.hp > 0); banner(`The Haven · ${amy ? 'Amy: ' : ''}${q.name.split(' ')[0]} has bite fever. Three days`, q); logEvent(`${q.name} has bite fever.`, 'important'); }
 function feverEnd(q, how) { delete q.fever; if (S.fl && how === 'pick') q.fl = Math.max(0, flOf(q) - FL.bite); q.stateTicks = 0; q.hunger = Math.max(q.hunger || 0, 60); if (how === 'pick') banner(`The Haven · ${q.name.split(' ')[0]}: I feel fine. Starving, though`, q); else banner(`The Haven · ${q.name.split(' ')[0]}'s fever broke on its own`, q); logEvent(`${q.name}'s fever broke${how === 'pick' ? ' overnight: a jar of pickles' : ''}.`, 'important'); }
