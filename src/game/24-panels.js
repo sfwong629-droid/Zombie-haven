@@ -1,7 +1,7 @@
 /* ---------------- panels (V2.27: DV2-style, big text, less clutter) ---------------- */
 let panelBack = null;
 function showPanel(title, back) {
-  $('infoPanel').classList.remove('phPerson', 'scr'); $('ib').onscroll = null; $('pBack').dataset.t = 'Back'; $('say').style.opacity = 0; if (title) $('it').textContent = title; panelBack = back || null; $('pBack').style.display = panelBack ? 'block' : 'none';
+  $('infoPanel').classList.remove('phPerson', 'scr', 'flLong'); $('ib').onscroll = null; $('pBack').dataset.t = 'Back'; $('say').style.opacity = 0; if (title) $('it').textContent = title; panelBack = back || null; $('pBack').style.display = panelBack ? 'block' : 'none';
   $('infoPanel').classList.add('show'); $('ib').scrollTop = 0; tabTop();
 }
 /* 3D.222 (owner, 19 Nov; W118): a tab row at the top of a menu sits outside the scrolling list, on the menu's own glass, so nothing

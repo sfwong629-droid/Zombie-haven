@@ -1,0 +1,31 @@
+"""Makes assets/story/papers.json from docs/project/25-STORY-FILES.md (the twelve file threads, 72 papers; approved 2 Dec).
+UI chat, 3D.420 (the Files app). Each paper: title, where it is found, and its text as small HTML. Run after the page changes."""
+import re, json, html, os
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+s = open(os.path.join(R, 'docs/project/25-STORY-FILES.md')).read()
+KEYS = ['dawsons', 'route9', 'stmarys', 'parish', 'ch6', 'larder', 'harlan', 'lab7', 'take212', 'c4471', 'free', 'wire']
+secs = re.split(r'^## 3[a-m]?\. ', s, flags=re.M)[1:]
+def inline(t):
+    t = html.escape(t, quote=False)
+    t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t); t = re.sub(r'~~(.+?)~~', r'<s>\1</s>', t); t = re.sub(r'\*(.+?)\*', r'<i>\1</i>', t)
+    return t
+out = []
+for sec in secs:
+    m = re.match(r'(?:The sample: thread 1|Thread \d+), "(.*?)"', sec)
+    if not m: continue
+    th = {'k': KEYS[len(out)], 'n': m.group(1), 'p': []}
+    for pm in re.finditer(r'^\*\*☐ Paper (\d) · (.*?)\*\* · (.*?) · \S+(?: \*\((.*?)\)\*)?\s*$', sec, re.M):
+        rest = sec[pm.end():].split('\n')[1:]; body = []
+        for ln in rest:
+            if ln.startswith('**☐') or ln.startswith('## ') or ln.startswith('---') or ln.startswith('### '): break
+            if ln.startswith('>'): body.append(inline(ln[1:].strip()) or '')
+            elif ln.startswith('- '): body.append('<i class="fpNote">' + inline(ln[2:].strip()) + '</i>')
+            elif ln.strip() == '' and body and body[-1] != '': body.append('')
+        while body and body[-1] == '': body.pop()
+        d = {'t': pm.group(2), 'w': pm.group(3).split(', from level')[0].split(' (')[0], 'h': '<br>'.join(body)}
+        if pm.group(4): d['x'] = pm.group(4)[0].upper() + pm.group(4)[1:]
+        th['p'].append(d)
+    out.append(th)
+assert len(out) == 12 and all(len(t['p']) == 6 for t in out), [(t['n'], len(t['p'])) for t in out]
+p = os.path.join(R, 'assets/story/papers.json'); json.dump(out, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
+print(p, os.path.getsize(p), 'bytes,', sum(len(t['p']) for t in out), 'papers')

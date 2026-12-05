@@ -785,3 +785,28 @@ html.phone .ptDim.wp { background-size: cover !important; background-position: c
 .fcH { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; } .fcH .txAv { width: 54px; height: 54px; font-size: 26px; flex: none; } .fcH b { font-size: 20px; display: block; } .fcH small { font-size: 13px; color: #aeb4bd; } .fcH .fcSt { margin-left: auto; }
 .fcB { border-radius: 16px; padding: 11px 12px; margin-top: 10px; font-size: 14px; line-height: 1.5; } .fcB b { display: block; font-size: 13px; margin-bottom: 2px; } .fcB.g { background: rgba(139, 226, 143, .12); } .fcB.g b { color: #8be28f; } .fcB.r { background: rgba(229, 72, 77, .14); } .fcB.r b { color: #ff8f85; } .fcB.n { background: rgba(255, 255, 255, .07); } .fcB.n b { color: #d6d9df; } .fcB.now { box-shadow: 0 0 0 2px #c6f24e; } .fcB i { float: right; font-style: normal; font-size: 11px; font-weight: 700; color: #1d2a05; background: #c6f24e; border-radius: 7px; padding: 1px 6px; }
 .fcHd { margin: 18px 4px 0; font-size: 12px; letter-spacing: .06em; color: #8e94a0; text-transform: uppercase; }
+
+/* 3D.420: More → Files (W282, story job 19): the paper folders, a folder's pages, a paper */
+html.phone .flRow .flFold { flex: none; margin-right: 2px; }
+html.phone .flRow .tx { flex: 1; min-width: 0; }
+html.phone .flRow.flOff b { color: rgba(255,255,255,.45); }
+html.phone .flBar { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); margin-top: 6px; overflow: hidden; }
+html.phone .flBar i { display: block; height: 100%; background: #8fb8ff; border-radius: 3px; }
+html.phone .flNew, html.phone .flDot { background: #ff3b30; color: #fff; font: 700 12px -apple-system, system-ui, sans-serif; border-radius: 10px; padding: 1px 7px; margin: 0 4px; font-style: normal; }
+html.phone .flCount { font: 600 14px -apple-system, system-ui, sans-serif; color: rgba(255,255,255,.55); margin: 0 6px 10px; }
+html.phone .flGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+html.phone .flTile { position: relative; display: block; min-height: 44px; padding: 0; border: 0; background: none; color: #fff; text-align: center; font-family: inherit; }
+html.phone .flTile .flPg { display: block; height: 128px; overflow: hidden; border-radius: 6px; background: #f4efe1; color: #2c2a26; font: 8.5px/1.45 Georgia, serif; text-align: left; padding: 7px 6px; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+html.phone .flTile.flMiss .flPg { background: rgba(255,255,255,.06); border: 1.5px dashed rgba(255,255,255,.2); box-shadow: none; display: grid; place-items: center; color: rgba(255,255,255,.35); font: 700 26px -apple-system, system-ui, sans-serif; }
+html.phone .flTile > b { display: block; font: 600 12.5px/1.2 -apple-system, system-ui, sans-serif; margin-top: 5px; }
+html.phone .flTile > small { display: block; font-size: 11.5px; color: rgba(255,255,255,.5); }
+html.phone .flTile.flMiss > b { color: rgba(255,255,255,.4); }
+html.phone .flTile .flDot { position: absolute; top: -5px; right: -3px; width: 12px; height: 12px; padding: 0; margin: 0; }
+html.phone .flPaper { background: #f4efe1; color: #2c2a26; border-radius: 4px; padding: 18px 16px 20px; font: 14.5px/1.55 Georgia, serif; box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+html.phone .flPaper .fpNote { display: block; color: #7a6a52; font-size: 12.5px; margin: 4px 0; }
+html.phone .flFoot { margin: 14px 4px 6px; }
+html.phone .flFoot b { display: block; font: 700 16px -apple-system, system-ui, sans-serif; }
+html.phone .flFoot small { display: block; font-size: 13px; color: rgba(255,255,255,.55); margin-top: 2px; }
+html.glass.phone #infoPanel.flLong .ph h3 { font-size: 21px; white-space: normal; line-height: 1.15; }
+html.phone .flPaper b, html.phone .flPaper i, html.phone .flPaper s, html.phone .flTile .flPg b, html.phone .flTile .flPg i { color: inherit !important; text-shadow: none !important; }
+html.phone .flPaper b, html.phone .flTile .flPg b { font-weight: 700; }
