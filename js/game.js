@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.413', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.414', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -2631,7 +2631,8 @@ function gearUpgrade(s) { if (s.dummy) return null;   /* best improvement for an
 function finishFacility(s) {
   const b = s.facility; if (!b) { s.activity = null; enterFree(s, 110); return; } const r = facilityRules[b.type]; if (!r) { s.facility = null; enterFree(s, 110); return; }
   { const dv = (r.sat + combos(b).sat) * Math.max(.6, sMod(s, 'cha', .05)); s.sat += dv; moodAdd(s, dv, 'the ' + DEFS[b.type].name); } floats.push({ w: { ...s.w }, t: '♥+' + r.sat, col: '#ff9fbd', a: 70 });
-  if (r.need === 'hunger') { if (S.food >= .5) s.hunger = Math.max(0, s.hunger - r.benefit * (hasSkill(s, 'fieldRations') ? 1.25 : 1) * (b && isWorking(b) && b.staff.job === 'Cook' ? 1.5 : 1) * (b && isWorking(b) && gearFx(b.staff, 'cook') ? 1.25 : 1) * (b && isWorking(b) && hasSkill(b.staff, 'headChef') ? 1.3 : 1) * (b && isWorking(b) ? Math.max(.8, sMod(b.staff, 'cha', .03)) : 1) * (1 + combos(b).meal) * (b.unpaid ? .5 : 1)); else floats.push({ w: { ...s.w }, t: 'No 🍖', col: '#ff8a7a', a: 70 }); }
+  if (r.need === 'hunger') { if (S.food >= .5 && S.tins != null) emote(s, eatsTin() ? '🥫' : '🥕', 130);   /* story job 1, change 4 (W291; owner, 4 Dec: "indicate it there also to show what the survivor are eating"): whoever eats shows a tin or a carrot */
+    if (S.food >= .5) s.hunger = Math.max(0, s.hunger - r.benefit * (hasSkill(s, 'fieldRations') ? 1.25 : 1) * (b && isWorking(b) && b.staff.job === 'Cook' ? 1.5 : 1) * (b && isWorking(b) && gearFx(b.staff, 'cook') ? 1.25 : 1) * (b && isWorking(b) && hasSkill(b.staff, 'headChef') ? 1.3 : 1) * (b && isWorking(b) ? Math.max(.8, sMod(b.staff, 'cha', .03)) : 1) * (1 + combos(b).meal) * (b.unpaid ? .5 : 1)); else floats.push({ w: { ...s.w }, t: 'No 🍖', col: '#ff8a7a', a: 70 }); }
   if (r.need === 'thirst') { if (S.water >= .5) s.thirst = Math.max(0, s.thirst - r.benefit * (hasSkill(s, 'fieldRations') ? 1.25 : 1)); else floats.push({ w: { ...s.w }, t: 'No 💧', col: '#ff8a7a', a: 70 }); }
   if (rnd() < .2 && bark(s, { hunger: 'eat', thirst: 'drink', fatigue: 'sleep' }[r.need] || 'happy')) {} else
   if (r.need === 'hunger' && rnd() < .6) emote(s, '😋', 80); if (r.need === 'thirst' && rnd() < .5) emote(s, '😌', 80); if (r.need === 'fatigue' && rnd() < .4) emote(s, '🥱', 70);
@@ -4361,6 +4362,7 @@ function endOfDay() {            // rations: every survivor eats half food, half
   for (const q of S.sv) if (hasT(q, 'scrounger') && q.hp > 0 && q.mode !== 'down' && rnd() < .5) { S.mat += 1; flow('mat', 'Scrounged (trait)', 1); note('routine', `${q.name} scrounged some scrap.`, { at: q.w, float: '🔍 +1 PART', col: '#9fe0ff' }); }   /* V2.43 */
   if (!S.wk) weekStart(); if (S.day > 1 && (S.day - 1) % 7 === 0) havenReview();
   let nf = 0, nw = 0; for (const q of S.sv) { nf += ration(q) / 2; nw += ration(q) / 2; } for (const k of S.kids || []) { nf += .25; nw += .25; }   /* children eat half a ration */ nf *= tinHunger();   /* story job 1, change 3 */
+  mealSigns();   /* story job 1, change 4: at the morning rations, each person shows what they ate */
   const ef = Math.min(S.food, nf), ew = Math.min(S.water, nw); S.food -= ef; S.water -= ew; flow('food', 'Rations', -ef); flow('water', 'Rations', -ew);
   const ff = nf ? ef / nf : 1, fw = nw ? ew / nw : 1; hardshipCheck();
   for (const q of S.sv) { q.hunger = ff < 1 ? Math.min(100, q.hunger + 28 * (1 - ff)) : Math.max(0, q.hunger - 35); q.thirst = fw < 1 ? Math.min(100, q.thirst + 28 * (1 - fw)) : Math.max(0, q.thirst - 35); } /* a full ration relieves the meters; a shortfall raises them */
@@ -5581,6 +5583,11 @@ function setEat(m) { if (S.tins == null || !EAT[m] || m === eatMode()) return; t
 function tinsNow() { if (S.tins == null) return 0; if (S.eat === 'none') { S.fPrev = S.food; return Math.floor(S.tinStore || 0); }
   if (S.eat === 'tins' && S.fPrev != null && S.fPrev > S.food) S.tins -= S.fPrev - S.food;   /* tins first: what was eaten since the last look came off the tins */
   S.fPrev = S.food; S.tins = Math.max(0, Math.min(+S.tins || 0, S.food || 0)); return Math.floor(S.tins + 1e-6); }
+/* Change 4: what the next meal is made of. Tins first: a tin while any are left. Fresh first: a carrot while any fresh food is left, then a tin. No tins: always fresh. */
+function eatsTin() { if (S.tins == null) return false; const m = eatMode(), tn = tinsNow(); return m === 'tins' ? tn > 0 : m === 'fresh' ? Math.floor(S.food) - tn < 1 && tn > 0 : false; }
+/* The morning rations: the fresh food goes round first (or the tins, on "Eat tins"), so the first people get a carrot and the rest a tin. */
+function mealSigns() { if (S.tins == null || S.food < .5) return; const m = eatMode(), tn = tinsNow(), hun = tinHunger(); let fr = m === 'none' ? S.food : m === 'tins' ? (tn > 0 ? 0 : S.food) : S.food - S.tins, left = S.food;
+  for (const q of S.sv) { if (q.hp <= 0 || q.mode === 'down' || left < .05) continue; const need = ration(q) / 2 * hun, tin = fr + 1e-6 < need && m !== 'none'; if (!tin) fr -= need; left -= need; emote(q, tin ? '🥫' : '🥕', 150, true); } }
 /* the card of three rows on the food page, and what a tap does */
 function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = tinsNow(), fr = Math.floor(S.food) - (m === 'none' ? 0 : tn);
   return `<div class="card" id="eatCard"><b>The town's food</b><div class="sm" style="margin:2px 0 6px">${fr} fresh · ${tn} ${tn === 1 ? 'tin' : 'tins'}</div>${['tins', 'fresh', 'none'].map((k) => `<div class="row eatRow" data-eat="${k}" style="gap:10px;align-items:center;cursor:pointer;min-height:48px"><span style="flex:none;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:2px solid ${k === m ? 'var(--good)' : '#8a949c'};display:flex;align-items:center;justify-content:center">${k === m ? '<i style="display:block;width:11px;height:11px;border-radius:50%;background:var(--good)"></i>' : ''}</span><span class="sp"><b>${EAT[k][0]}</b><div class="sm">${EAT[k][1]}</div></span></div>`).join('')}<div class="sm" style="margin-top:6px">You can change this at any time.</div></div>`; }

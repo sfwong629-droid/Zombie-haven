@@ -172,13 +172,13 @@
   const cache = {};
   function img(n) { if (!P[n] || typeof Image === 'undefined') return null; if (cache[n]) return cache[n]; const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(standalone(n)); return (cache[n] = im); }
   if (typeof Image !== 'undefined') for (const n in P) img(n);   // decode early so the first draw has them
-  const EMOJI = { '💧': 'water', '🍖': 'food', '⚙️': 'parts', '⚙': 'parts', '🪵': 'wood', '🪨': 'stone', '🧵': 'cloth', '⛽': 'fuel', '🎒': 'stash', '⚡': 'power',
+  const EMOJI = { '💧': 'water', '🍖': 'food', '🥕': 'fresh', '🥒': 'pickles', '⚙️': 'parts', '⚙': 'parts', '🪵': 'wood', '🪨': 'stone', '🧵': 'cloth', '⛽': 'fuel', '🎒': 'stash', '⚡': 'power',
     '❤️': 'heart', '♥': 'heart', '❤': 'heart', '★': 'star', '⭐': 'star', '🔬': 'research', '✔': 'check', '✅': 'check', '✓': 'check', '✕': 'cross', '✗': 'cross', '✘': 'cross', '✖': 'cross',
     '⚠️': 'warn', '⚠': 'warn', '🔥': 'fire', '👷': 'worker', '☠️': 'skull', '☠': 'skull', '💀': 'skull', '🏴': 'flag', '🛡️': 'shield', '🛡': 'shield',
     '🏠': 'home', '🏡': 'home', '🏚': 'ruin', '🏚️': 'ruin', '🔒': 'lock', '🔓': 'unlock', '⚔️': 'fight', '⚔': 'fight', '🌙': 'moon', '☀️': 'sun', '☀': 'sun', '🌤': 'cloud', '☔': 'rain', '🌧': 'rain', '⛈': 'storm', '❄️': 'snow', '🌨': 'snow',
     '🏆': 'trophy', '🏅': 'renown', '🎖️': 'renown', '🔨': 'build', '🛠': 'build', '⚒️': 'build', '📜': 'log', '📦': 'box', '🎁': 'gift', '🎉': 'party', '🥳': 'party', '💤': 'sleep', '💊': 'pill',
     '🔧': 'wrench', '🧰': 'toolbox', '🪓': 'axe', '⛏': 'pick', '🔍': 'search', '💾': 'save', '📻': 'radio', '🛏': 'bed', '🛏️': 'bed', '📈': 'train', '👤': 'person', '🧑': 'person', '🐕': 'pet', '👶': 'baby', '🧒': 'baby',
-    '💑': 'couple', '🤒': 'sick', '🕯️': 'candle', '🕯': 'candle', '🧟': 'zombie', '🧱': 'wall', '👥': 'people', '🧭': 'explore', '📖': 'guide', '🥫': 'meal', '🍲': 'meal', '✚': 'medic', '🚑': 'medic', '🏥': 'medic', '🩺': 'medic',
+    '💑': 'couple', '🤒': 'sick', '🕯️': 'candle', '🕯': 'candle', '🧟': 'zombie', '🧱': 'wall', '👥': 'people', '🧭': 'explore', '📖': 'guide', '🥫': 'tins', '🍲': 'meal', '✚': 'medic', '🚑': 'medic', '🏥': 'medic', '🩺': 'medic',
     '🛒': 'shop', '💪': 'strong', '🎶': 'music', '🌱': 'sprout', '❓': 'question', '❔': 'question', '🚪': 'door', '⏸': 'pause', '💬': 'chat', '💭': 'chat', '⏰': 'clock', '🗺️': 'map', '🗺': 'map',
     '📣': 'alarm', '📢': 'alarm', '🩸': 'blood', '⛺': 'tent', '🏕': 'tent', '🏰': 'fort', '🔊': 'sound', '🔉': 'soundLow', '🔇': 'soundOff', '⌖': 'locate',
     '😊': 'happy', '🙂': 'happy', '😄': 'happy', '😌': 'happy', '👍': 'happy', '🙏': 'happy', '👌': 'happy', '😂': 'laugh', '😅': 'laugh', '😤': 'angry', '😠': 'angry', '😰': 'scared', '😱': 'scared', '😨': 'scared', '🆘': 'bang',

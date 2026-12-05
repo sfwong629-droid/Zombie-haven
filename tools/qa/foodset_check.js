@@ -26,7 +26,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     await p.click('[data-eat="tins"]'); await p.waitForTimeout(400); s = await st(); ok(s.eat === 'tins' && Math.abs(s.need - need0 * 1.2) < 1e-6, `${n}: on tins a day's rations are a fifth more: ${s.need} against ${need0}`);
     s = await p.evaluate(() => { const S = ZH.S; S.food -= 3; ZH.ui(); return { food: S.food, tins: S.tins, bf: +document.getElementById('food').textContent, bt: +document.getElementById('tins').textContent }; });
     ok(Math.abs(s.tins - 11) < 1e-6 && s.bf === 8 && s.bt === 11, `${n}: Eat tins takes the tins first: ${JSON.stringify(s)}`);
-    s = await p.evaluate(() => { const S = ZH.S; ZH.setEat('fresh'); S.food -= 3; ZH.ui(); return { tins: S.tins, bf: +document.getElementById('food').textContent, bt: +document.getElementById('tins').textContent, need: ZH.rationNeed().f, saved: JSON.parse(JSON.stringify(S)).eat }; });
+    s = await p.evaluate(() => { const S = ZH.S; ZH.setEat('fresh'); S.food -= 3; ZH.ui(); return { tins: S.tins, bf: +document.getElementById('food').textContent, bt: +document.getElementById('tins').textContent, need: ZH.rationNeed().f, saved: S.eat }; });
     ok(Math.abs(s.tins - 11) < 1e-6 && s.bf === 5 && s.bt === 11 && Math.abs(s.need - need0) < 1e-6 && s.saved === 'fresh', `${n}: back on Fresh first: ${JSON.stringify(s)}`);
     s = await p.evaluate(() => { const S = ZH.S; delete S.tins; delete S.eat; ZH.showResource('food'); return { card: !!document.getElementById('eatCard'), need: ZH.rationNeed().f }; }); ok(!s.card && Math.abs(s.need - need0) < 1e-6, `${n}: a town from before has no such card`);
     await p.close();
