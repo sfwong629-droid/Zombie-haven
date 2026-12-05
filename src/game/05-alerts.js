@@ -214,7 +214,7 @@ function shortageCheck() {
   }
   const up = upkeepTotal(); if (S.hour === 18 && S.mat + (S.wood || 0) < up && (S.warnDay || {}).up !== day) { S.warnDay = { ...(S.warnDay || {}), up: day }; note('important', `⚙ UPKEEP TONIGHT: ${f1(up)} WOOD + SCRAP, YOU HAVE ${Math.floor(S.mat + (S.wood || 0))}`, { log: `Upkeep at midnight is ${f1(up)} scrap and you have ${Math.floor(S.mat)}: some buildings will run at half output tomorrow (water, food and medical are paid first).` }); }
 }
-function rationNeed() { let f = 0; for (const q of S.sv) f += ration(q) / 2; for (const k of S.kids || []) f += .25; return { f, w: f }; }   // a day of rations: half food, half water
+function rationNeed() { let f = 0; for (const q of S.sv) f += ration(q) / 2; for (const k of S.kids || []) f += .25; return { f: f * tinHunger(), w: f }; }   /* story job 1, change 3: a town that eats tins first eats a fifth more */   // a day of rations: half food, half water
 /* 3D.167 play-test round 1 (New player, Defender, Raider): when someone lies down with nobody coming, say why in one line and what would fix it.
    It mirrors the checks in assignRescue */
 /* 3D.168 play-test round 1 (Caretaker): mood (♥, 0-100) had no number and no reason anywhere. moodAdd keeps what moved it, per day, so the

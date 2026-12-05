@@ -1,6 +1,6 @@
 // tools/qa/foodcard_check.js — Video chat, story job 1, change 2 (W291; owner, 4 Dec: "I like a and d but it should show C when you click on it").
-// At three phone sizes, phone look: a tap on the fresh food or on the tins opens one small card under them (fresh food, tins, "Eating: fresh first", Details);
-// its numbers are the bar's; it stays inside the screen; a tap outside closes it; Details opens the food page; a town from before (no tins) opens the food page as it always did.
+// At three phone sizes, phone look: a tap on the fresh food or on the tins opens one small card under them (fresh food, tins, "Eating: fresh first", Change);
+// its numbers are the bar's; it stays inside the screen; a tap outside closes it; Change opens the food page; a town from before (no tins) opens the food page as it always did.
 // Picture: runs/ui_samples/foodcard_built_<size>.png, foodcard_built_sheet.png.
 const Q = require('./lib'); const path = require('path'); const fs = require('fs'); const out = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
@@ -16,7 +16,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     await p.screenshot({ path: path.join(out, `foodcard_built_${n}.png`), clip: { x: 0, y: 0, width: w, height: 260 } });
     await p.mouse.click(w / 2, h * 0.6); await p.waitForTimeout(200); ok(!(await card()), `${n}: a tap outside closes the card`);
     await p.click('#tins'); await p.waitForTimeout(250); c = await card(); ok(!!c, `${n}: a tap on the tins opens the same card`);
-    await p.click('#fpMore'); await p.waitForTimeout(400); const pg = await p.evaluate(() => ({ card: !!document.getElementById('foodPop'), panel: (document.getElementById('panel') || document.body).innerText.slice(0, 4000) })); ok(!pg.card && /food/i.test(pg.panel), `${n}: Details closes the card and opens the food page`);
+    await p.click('#fpMore'); await p.waitForTimeout(400); const pg = await p.evaluate(() => ({ card: !!document.getElementById('foodPop'), panel: (document.getElementById('panel') || document.body).innerText.slice(0, 4000) })); ok(!pg.card && /food/i.test(pg.panel), `${n}: Change closes the card and opens the food page`);
     await p.evaluate(() => { try { ZH.closeP && ZH.closeP(); } catch (e) {} document.querySelectorAll('#panel .x, .pX').forEach((x) => x.click()); const S = ZH.S; delete S.tins; ZH.ui(); }); await p.waitForTimeout(300);
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     const old = await p.evaluate(() => { document.getElementById('food').click(); return !!document.getElementById('foodPop'); }); ok(!old, `${n}: a town from before gets no card (the food page opens as before)`);

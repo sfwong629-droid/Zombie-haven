@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.412', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.413', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -1656,7 +1656,7 @@ function shortageCheck() {
   }
   const up = upkeepTotal(); if (S.hour === 18 && S.mat + (S.wood || 0) < up && (S.warnDay || {}).up !== day) { S.warnDay = { ...(S.warnDay || {}), up: day }; note('important', `⚙ UPKEEP TONIGHT: ${f1(up)} WOOD + SCRAP, YOU HAVE ${Math.floor(S.mat + (S.wood || 0))}`, { log: `Upkeep at midnight is ${f1(up)} scrap and you have ${Math.floor(S.mat)}: some buildings will run at half output tomorrow (water, food and medical are paid first).` }); }
 }
-function rationNeed() { let f = 0; for (const q of S.sv) f += ration(q) / 2; for (const k of S.kids || []) f += .25; return { f, w: f }; }   // a day of rations: half food, half water
+function rationNeed() { let f = 0; for (const q of S.sv) f += ration(q) / 2; for (const k of S.kids || []) f += .25; return { f: f * tinHunger(), w: f }; }   /* story job 1, change 3: a town that eats tins first eats a fifth more */   // a day of rations: half food, half water
 /* 3D.167 play-test round 1 (New player, Defender, Raider): when someone lies down with nobody coming, say why in one line and what would fix it.
    It mirrors the checks in assignRescue */
 /* 3D.168 play-test round 1 (Caretaker): mood (♥, 0-100) had no number and no reason anywhere. moodAdd keeps what moved it, per day, so the
@@ -4360,7 +4360,7 @@ function endOfDay() {            // rations: every survivor eats half food, half
   for (const b of world.buildings) if (b.rushes) b.rushes--; petDaily(); exDaily(); kennelDaily(); vehDaily(); crisisDaily(); cityDaily(); allyDaily(); hybDaily(); bondsDaily(); try { legacyCheck(); } catch (e) { /* never block the day */ }
   for (const q of S.sv) if (hasT(q, 'scrounger') && q.hp > 0 && q.mode !== 'down' && rnd() < .5) { S.mat += 1; flow('mat', 'Scrounged (trait)', 1); note('routine', `${q.name} scrounged some scrap.`, { at: q.w, float: '🔍 +1 PART', col: '#9fe0ff' }); }   /* V2.43 */
   if (!S.wk) weekStart(); if (S.day > 1 && (S.day - 1) % 7 === 0) havenReview();
-  let nf = 0, nw = 0; for (const q of S.sv) { nf += ration(q) / 2; nw += ration(q) / 2; } for (const k of S.kids || []) { nf += .25; nw += .25; }   /* children eat half a ration */
+  let nf = 0, nw = 0; for (const q of S.sv) { nf += ration(q) / 2; nw += ration(q) / 2; } for (const k of S.kids || []) { nf += .25; nw += .25; }   /* children eat half a ration */ nf *= tinHunger();   /* story job 1, change 3 */
   const ef = Math.min(S.food, nf), ew = Math.min(S.water, nw); S.food -= ef; S.water -= ew; flow('food', 'Rations', -ef); flow('water', 'Rations', -ew);
   const ff = nf ? ef / nf : 1, fw = nw ? ew / nw : 1; hardshipCheck();
   for (const q of S.sv) { q.hunger = ff < 1 ? Math.min(100, q.hunger + 28 * (1 - ff)) : Math.max(0, q.hunger - 35); q.thirst = fw < 1 ? Math.min(100, q.thirst + 28 * (1 - fw)) : Math.max(0, q.thirst - 35); } /* a full ration relieves the meters; a shortfall raises them */
@@ -4750,6 +4750,7 @@ function showResource(k) {
   const grp = (list) => { const g = new Map(); for (const q of list) { if (q.group) { const o = g.get(q.group) || { name: q.group + ` (${list.filter((x) => x.group === q.group).length} buildings)`, v: 0 }; o.v += q.v; g.set(q.group, o); } else g.set(Symbol(), q); } return [...g.values()]; };
   const last = Object.entries(L.by).filter(([, v]) => Math.abs(v) > .05).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   $('ib').innerHTML = tabBar([['food', 'Food'], ['water', 'Water'], ['wood', 'Wood'], ['stone', 'Stone'], ['mat', 'Scrap']], rTab)
+    + (rTab === 'food' ? eatCard() : '')   /* story job 1, change 3: the town's food */
     + `<div class="card"><div class="kv"><div><span>In stock</span><span><b>${Math.floor(e.stock)}</b>${e.cap ? ' / ' + e.cap : ''}</span></div><div><span>Produced / day</span><span style="color:var(--good)">${sgn(e.prod)}</span></div><div><span>Used / day</span><span style="color:#ffb36b">−${f1(e.use)}</span></div><div><span><b>Net / day</b></span><span style="color:${e.net >= 0 ? 'var(--good)' : 'var(--bad)'}"><b>${sgn(e.net)}</b></span></div></div>`
     + (e.cap ? `<div style="height:8px;background:#1d242b;border-radius:4px;margin:5px 0;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, 100 * e.stock / e.cap)}%;background:${e.full ? 'var(--gold)' : '#6fb3e0'};border-radius:4px"></i></div>` : '')
     + `<div style="color:${fc.c}">${fc.t}</div>` + (rTab === 'wood' || rTab === 'stone' ? `<div class="card row gTog" style="gap:10px;align-items:center"><span class="sp"><b>${rTab === 'wood' ? 'Chop trees' : 'Break rocks'}</b><div class="sm">${S.gatherPause && S.gatherPause[rTab] ? `Paused: nobody ${rTab === 'wood' ? 'chops trees' : 'breaks rocks'} (a Lumber Camp or Quarry keeps working)` : `Idle survivors ${rTab === 'wood' ? 'chop trees' : 'break rocks'} when the town needs ${rTab}`}</div></span><button class="tgl${S.gatherPause && S.gatherPause[rTab] ? '' : ' on'}" id="gPause" role="switch" aria-label="${rTab === 'wood' ? 'Chop trees' : 'Break rocks'}"></button></div>` : '') + (rTab === 'mat' ? '<div class="sm">Scrap also comes from zombie kills, missions and expeditions, and goes to repairs, gear and building. Those swing day to day, so they are in "Last 24 h" below, not in the daily rate.</div>' : rTab === 'stone' ? '<div class="sm">Stone comes from rock outcrops around the town (survivors break them with a pick) and from a staffed Quarry. Rocks you tap get mined first. Broken rocks come back after about 4 days. Stone builds the stone tier (Fort, Stone House, Stone Well…).</div>' : rTab === 'wood' ? '<div class="sm">Wood comes from chopping trees: idle survivors chop on their own in the daytime, and you can tap a tree to mark it (marked trees go first, even far ones). Chopped trees leave a stump that grows back in about 3 days. Storage holds more.</div>' : '') + '</div>'
@@ -4760,6 +4761,7 @@ function showResource(k) {
     + `<div class="sm">Rates are per game day and use each worker's measured share of the day on the job.</div>`;
   showPanel();
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showResource(b.dataset.tab); });
+  $('ib').querySelectorAll('[data-eat]').forEach((el) => { el.onclick = () => { setEat(el.dataset.eat); showResource('food'); }; });
   { const gp = $('gPause'); if (gp) gp.onclick = () => { const r = rTab; S.gatherPause = S.gatherPause || {}; S.gatherPause[r] = !S.gatherPause[r]; if (S.gatherPause[r]) for (const q of S.sv) if (q.gatherAt && q.gatherK && NODE[q.gatherK] && NODE[q.gatherK].res === r && !q.carriedLoot) { q.gatherAt = null; enterFree(q, 10); } say(S.gatherPause[r] ? (r === 'wood' ? 'Chopping paused.' : 'Mining paused.') : (r === 'wood' ? 'Chopping back on.' : 'Mining back on.')); saveGame(); showResource(r); }; }
   $('ib').querySelectorAll('[data-b]').forEach((el) => { const b = world.buildings[+el.dataset.b]; if (b) { el.style.cursor = 'pointer'; el.onclick = () => showBuildingInfo(b); } });
 }
@@ -5567,7 +5569,21 @@ function dockBadges() {
 }
 /* Story job 1 (W291; owner, 4 Dec: "I like a and d but it should show C when you click on it"). Food is still one number, S.food. S.tins says how many of it are tins;
    the rest is fresh. Whatever eats food takes the fresh first: the tins only go down when the food falls below them. A town saved before has S.tins undefined: all fresh. */
-function tinsNow() { if (S.tins == null) return 0; S.tins = Math.max(0, Math.min(Math.floor(S.tins) || 0, Math.floor(S.food || 0))); return S.tins; }
+/* Change 3 (W291): the setting "The town's food". S.eat: 'fresh' (the start: the garden's food first, tins when it runs short), 'tins' (tins first: food is never short, but people who live
+   on tins are always hungry and eat a fifth more), 'none' (no tins: they are taken out of the food and kept in the store, S.tinStore, so only fresh food feeds anyone). */
+const EAT = { tins: ['Eat tins', 'Tins first. Food is never short, but people on tins are always hungry and eat more.', 'tins first'], fresh: ['Fresh first', 'The garden first. Tins only when it runs short.', 'fresh first'], none: ['No tins', "Only fresh food. The tins stay in the store. If the gardens can't feed everyone, people go hungry.", 'no tins'] };
+function eatMode() { return S.tins == null ? 'fresh' : (EAT[S.eat] ? S.eat : 'fresh'); }
+function tinHunger() { return S.tins != null && S.eat === 'tins' && tinsNow() > 0 ? 1.2 : 1; }
+function setEat(m) { if (S.tins == null || !EAT[m] || m === eatMode()) return; tinsNow();
+  if (eatMode() === 'none') { S.food = (S.food || 0) + (S.tinStore || 0); S.tins = S.tinStore || 0; S.tinStore = 0; }
+  if (m === 'none') { S.tinStore = S.tins; S.food = Math.max(0, (S.food || 0) - S.tins); S.tins = 0; }
+  S.eat = m; S.fPrev = S.food; ui(); }
+function tinsNow() { if (S.tins == null) return 0; if (S.eat === 'none') { S.fPrev = S.food; return Math.floor(S.tinStore || 0); }
+  if (S.eat === 'tins' && S.fPrev != null && S.fPrev > S.food) S.tins -= S.fPrev - S.food;   /* tins first: what was eaten since the last look came off the tins */
+  S.fPrev = S.food; S.tins = Math.max(0, Math.min(+S.tins || 0, S.food || 0)); return Math.floor(S.tins + 1e-6); }
+/* the card of three rows on the food page, and what a tap does */
+function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = tinsNow(), fr = Math.floor(S.food) - (m === 'none' ? 0 : tn);
+  return `<div class="card" id="eatCard"><b>The town's food</b><div class="sm" style="margin:2px 0 6px">${fr} fresh · ${tn} ${tn === 1 ? 'tin' : 'tins'}</div>${['tins', 'fresh', 'none'].map((k) => `<div class="row eatRow" data-eat="${k}" style="gap:10px;align-items:center;cursor:pointer;min-height:48px"><span style="flex:none;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:2px solid ${k === m ? 'var(--good)' : '#8a949c'};display:flex;align-items:center;justify-content:center">${k === m ? '<i style="display:block;width:11px;height:11px;border-radius:50%;background:var(--good)"></i>' : ''}</span><span class="sp"><b>${EAT[k][0]}</b><div class="sm">${EAT[k][1]}</div></span></div>`).join('')}<div class="sm" style="margin-top:6px">You can change this at any time.</div></div>`; }
 /* Story job 1, change 2 (W291; owner, 4 Dec: "it should show C when you click on it"): a tap on the fresh food or the tins opens a small card under them:
    fresh food, tins, what the town is eating. A tap anywhere else, or on the card's Details, closes it. */
 function foodPop() {
@@ -5578,7 +5594,7 @@ function foodPop() {
 #foodPop .fpF{margin-top:6px;padding-top:8px;border-top:.5px solid rgba(255,255,255,.2);display:flex;align-items:center;font-size:13px;font-weight:500;color:#d6d9df}#foodPop .fpF b{margin-left:auto;color:#6cb6ff;font-weight:600;padding:4px 0 4px 10px}</style>`);
   const tn = tinsNow(), ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 24) : ''), chip = $('food').parentNode.getBoundingClientRect(), tc = $('tinsS').getBoundingClientRect();
   const el = document.createElement('div'); el.id = 'foodPop';
-  el.innerHTML = `<div class="fpR">${ic('fresh')} Fresh food<i>${Math.floor(S.food) - tn}</i></div><div class="fpR">${ic('tins')} Tins<i>${tn}</i></div><div class="fpF">Eating: fresh first<b id="fpMore">Details ›</b></div>`;
+  el.innerHTML = `<div class="fpR">${ic('fresh')} Fresh food<i>${Math.floor(S.food) - (S.eat === 'none' ? 0 : tn)}</i></div><div class="fpR">${ic('tins')} Tins<i>${tn}</i></div><div class="fpF">Eating: ${EAT[eatMode()][2]}<b id="fpMore">Change ›</b></div>`;
   document.body.appendChild(el); const mid = (chip.left + tc.right) / 2, left = Math.max(8, Math.min(innerWidth - 244, mid - 118)); el.style.left = left + 'px'; el.style.top = (Math.max(chip.bottom, tc.bottom) + 12) + 'px'; el.style.setProperty('--ax', Math.round(mid - left - 7) + 'px');
   const shut = (e) => { if (e && e.target.closest && e.target.closest('#foodPop')) return; el.remove(); document.removeEventListener('pointerdown', shut, true); };
   $('fpMore').onclick = () => { shut(); showResource('food'); };
@@ -5586,7 +5602,7 @@ function foodPop() {
 }
 function ui() {
   if (performance.now() - (ui.adv || 0) > 1500) { ui.adv = performance.now(); try { advisorUpdate(); } catch (e) { /* never block the HUD */ } }
-  { const n = rankRules[S.rank], pv = rankRules[S.rank - 1] || { ren: 0 }, bar = $('renBar'); if (bar) { const rc = rankConds(); bar.style.width = (rc && rc.length ? Math.round(100 * rc.reduce((a, r) => a + (r.ok ? 1 : Math.min(1, (+r.have || 0) / Math.max(1, +r.need || 1))), 0) / rc.length) : 100) + '%'; }   /* audit: the bar fills toward the next rank's conditions (people + buildings), not old Renown thresholds */ if (bar) $('gauge').style.setProperty('--p', parseFloat(bar.style.width) || 0); } { const tn = tinsNow(), ts = $('tinsS'); $('food').textContent = Math.floor(S.food) - tn; if (ts) { ts.style.display = S.tins == null ? 'none' : ''; $('tins').textContent = tn; } }   /* story job 1 (W291): fresh food and tins shown apart; a town from before has no tins */ $('water').textContent = Math.floor(S.water); $('mat').textContent = Math.floor(S.mat); { const rr = $('rare'); if (rr) supplyChip(rr); } { const w = $('wood'); if (w) w.textContent = Math.floor(S.wood || 0); const sn = $('stone'); if (sn) { sn.textContent = Math.floor(S.stone || 0); sn.parentNode.style.display = (S.stone || 0) > 0 || hqTier() >= 2 ? '' : 'none'; } } $('ren').textContent = S.ren; $('rank').textContent = 'Lv ' + (S.lvl || 1); $('gauge').classList.toggle('ready', !!S.rankReady); $('threat').textContent = S.threat;
+  { const n = rankRules[S.rank], pv = rankRules[S.rank - 1] || { ren: 0 }, bar = $('renBar'); if (bar) { const rc = rankConds(); bar.style.width = (rc && rc.length ? Math.round(100 * rc.reduce((a, r) => a + (r.ok ? 1 : Math.min(1, (+r.have || 0) / Math.max(1, +r.need || 1))), 0) / rc.length) : 100) + '%'; }   /* audit: the bar fills toward the next rank's conditions (people + buildings), not old Renown thresholds */ if (bar) $('gauge').style.setProperty('--p', parseFloat(bar.style.width) || 0); } { const tn = tinsNow(), ts = $('tinsS'); $('food').textContent = Math.floor(S.food) - (S.eat === 'none' ? 0 : tn); if (ts) { ts.style.display = S.tins == null ? 'none' : ''; $('tins').textContent = tn; } }   /* story job 1 (W291): fresh food and tins shown apart; a town from before has no tins */ $('water').textContent = Math.floor(S.water); $('mat').textContent = Math.floor(S.mat); { const rr = $('rare'); if (rr) supplyChip(rr); } { const w = $('wood'); if (w) w.textContent = Math.floor(S.wood || 0); const sn = $('stone'); if (sn) { sn.textContent = Math.floor(S.stone || 0); sn.parentNode.style.display = (S.stone || 0) > 0 || hqTier() >= 2 ? '' : 'none'; } } $('ren').textContent = S.ren; $('rank').textContent = 'Lv ' + (S.lvl || 1); $('gauge').classList.toggle('ready', !!S.rankReady); $('threat').textContent = S.threat;
   { const mb = $('mExp'); if (mb) { leadsTidy(); const n = (S.leads || []).length; mb.classList.toggle('dim', !n && !S.trip); mb.dataset.badge = !S.trip && n ? n : ''; } }
   $('clock').textContent = (`${S.weather ? WX_ICON[S.weather.kind] || "🌧" : seasonOf().icon} DAY ${S.day} · ${String(S.hour).padStart(2, '0')}:00`);
   {   /* 3D.159 the UX study: a visible countdown to night. From 17:00 "Night in 3h", amber at dusk (19:00), blue through the night */

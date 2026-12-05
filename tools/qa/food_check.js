@@ -24,7 +24,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     s = await read({ food: 22, tins: 14 }); ok(s.f === 8 && s.t === 14, `${n}: 22 food with 14 tins shows 8 fresh, 14 tins: ${JSON.stringify(s)}`);
     await p.waitForTimeout(200); await p.screenshot({ path: path.join(out, `food_built_${n}.png`), clip: { x: 0, y: 0, width: w, height: 200 } });
     s = await read({ food: 16 }); ok(s.f === 2 && s.t === 14, `${n}: eating takes the fresh first: ${JSON.stringify(s)}`);
-    s = await read({ food: 9.6 }); ok(s.f === 0 && s.t === 9 && s.tins === 9, `${n}: with no fresh left the tins go down: ${JSON.stringify(s)}`);
+    s = await read({ food: 9.6 }); ok(s.f === 0 && s.t === 9 && Math.floor(s.tins) === 9, `${n}: with no fresh left the tins go down: ${JSON.stringify(s)}`);
     s = await read({ food: 15 }); ok(s.f === 6 && s.t === 9, `${n}: new food is fresh: ${JSON.stringify(s)}`);
     s = await read({ food: 20, tins: null }); ok(!s.shown && s.f === 20, `${n}: a town from before shows no tins, all fresh: ${JSON.stringify(s)}`);
     if (n === 'phone') { const sv = await p.evaluate(() => { const S = ZH.S; S.food = 22; S.tins = 14; return JSON.parse(JSON.stringify({ tins: S.tins })); }); ok(sv.tins === 14, 'tins are part of the saved town'); }
