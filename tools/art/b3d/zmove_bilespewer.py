@@ -98,7 +98,7 @@ _cand = [p for p in _cand if abs(p.x) < .03 * H and _hz0 + .15 * (_hz1 - _hz0) <
 _ev.to_mesh_clear()
 _mw = min(_cand, key=lambda p: p.y) if _cand else wpos('head') + Vector((0, -.08 * H, .03 * H))
 MOUTH = _HM.inverted() @ (_mw + Vector((0, -.01 * H, 0))); FWD = _HM.to_3x3().inverted() @ Vector((0, -1, -.35)).normalized()
-STREAM = []
+STREAM = []; PEAK = 0.
 for i in range(nf + 1):
     t = i / nf; goto(); k = keys(K, t); w = k[0]
     if MODE == 'spray':
@@ -130,7 +130,12 @@ for i in range(nf + 1):
     lo = lowest()
     if lo < base_low - .002: move_pelvis(Vector((0, 0, base_low - lo)))
     HMt = W @ PB['head'].matrix
-    STREAM.append({'m': list(HMt @ MOUTH), 'd': list((HMt.to_3x3() @ FWD).normalized()), 'v': 2.3 if MODE == 'spray' else 1.1, 'a': round(min(1., amt), 3)} if amt > .02 else None)
+    # once out, the bile never goes back in (owner, 5 Dec: "he was able to suck it back up somehow"): past the peak the stream keeps its
+    # length and breaks off at the mouth instead, its last part falling to the puddle ('cut' 0..1)
+    PEAK = max(PEAK, amt); cut = 0.
+    if PEAK > .05 and amt < PEAK: cut = min(1., 1 - amt / PEAK) ** .7
+    STREAM.append({'m': list(HMt @ MOUTH), 'd': list((HMt.to_3x3() @ FWD).normalized()), 'v': 2.3 if MODE == 'spray' else 1.1, 'a': round(min(1., PEAK), 3), 'cut': round(cut, 3)}
+                  if PEAK > .02 and cut < .98 else None)
     for b in order:
         q = PB[b].rotation_quaternion; KEY[b]['rot'].append([q.x, q.y, q.z, q.w])
         if b == 'pelvis': KEY[b]['loc'].append(list(PB[b].location))

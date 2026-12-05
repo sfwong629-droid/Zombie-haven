@@ -52,13 +52,15 @@ def place_stream(o, u):
     for b in bl: b.hide_render = True
     o.hide_render = True
     if not q or q['a'] <= 0:   # no stream now: the puddle stays where the last one landed
-        last = next((pos[j] for j in range(i, -1, -1) if pos[j] and pos[j]['a'] > .25), None)
+        last = next((pos[j] for j in range(i, -1, -1) if pos[j] and pos[j]['a'] > .25 and pos[j].get('cut', 0) > 0), None)
         if last is None: return
         q = dict(last); q['_puddle_only'] = True
     m, dd, v, a = Vector(q['m']), Vector(q['d']).normalized(), q.get('v', 1.6), q['a']; r = o['_r']; g = Vector((0, 0, -4.9)); ph = u * 40
     pts, T = [], None
+    bz = dd.z * v; sg_ = (bz + math.sqrt(bz * bz + 4 * 4.9 * max(.01, m.z))) / (2 * 4.9)   # when the arc meets the ground
     for k in range(NB):
-        s_ = .5 * k / (NB - 1) * max(.15, a); p = m + dd * v * s_ + g * s_ * s_
+        c_ = q.get('cut', 0.) if not q.get('_puddle_only') else 0.; L_ = sg_ * 1.02 if (c_ > 0 or q.get('_puddle_only')) else .5 * max(.15, a)
+        s_ = L_ * (c_ + (1 - c_) * k / (NB - 1)); p = m + dd * v * s_ + g * s_ * s_
         if p.z <= .004: p.z = .004; T = p; pts.append(p); break
         pts.append(p)
     while len(pts) < NB: pts.append(pts[-1].copy())
