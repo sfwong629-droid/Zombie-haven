@@ -1,0 +1,52 @@
+// tools/qa/rise_mock.js — Video chat, 5 Dec (W291, story job 4, getting up after death and clearing; owner, 15:00: "Yes next"). Mockup only, nothing built.
+// Four moments over the real town: 1 a death (the body, a ring counting down, See to the body); 2 nobody came in time (they got up, inside the walls);
+// 3 a person's page once the town knows (how much is in them, the line, a jar of pickles a day); 4 the first grave (someone cleared dies and stays down).
+// Pictures: runs/ui_samples/rise_sheet.png.
+const Q = require('./lib'); const path = require('path'); const fs = require('fs'); const out = path.join(__dirname, '../../runs/ui_samples');
+const zi = (z, fills, lines, hi) => `<svg class="zi" viewBox="0 0 32 32" width="${z}" height="${z}" aria-hidden="true" style="display:inline-block;vertical-align:-6px;flex:none"><g filter="url(#zhMaskk)" transform="translate(16 16) scale(.88) translate(-16 -16)"><g>${fills}</g><g stroke-linejoin="round" stroke-linecap="round" fill="none" stroke="#22313A" stroke-width="2.1">${lines}<path d="${hi}" stroke="#FFFDF4" stroke-width="2.2"/></g></g></svg>`;
+// a thermometer in the game's sticker style: a glass tube, a red bulb, the red most of the way up
+const TB = 'M13 5.5a3 3 0 0 1 6 0v12.2a5.6 5.6 0 1 1-6 0z';
+const fever = (z) => zi(z, `<path d="${TB}" fill="#F4F6F8"/><circle cx="16" cy="22.3" r="3.6" fill="#E5484D"/><rect x="14.6" y="9" width="2.8" height="12" rx="1.4" fill="#E5484D"/>`, `<path d="${TB}"/><path d="M21.5 8h2.5M21.5 11.5h2.5M21.5 15h2.5" stroke-width="1.6"/>`, 'M14.6 6.2v2');
+const jar = (z) => `<span style="display:inline-flex">${'<svg class="zi" viewBox="0 0 32 32" width="' + z + '" height="' + z + '"></svg>'}</span>`;
+const CSS = `.srPill,#lpIsl{display:none!important}.fm{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif}
+.fmSign{position:fixed;z-index:9998;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 2px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}.fmSign:after{content:'';position:absolute;bottom:-5px;left:11px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(255,255,255,.95)}
+.fmDim{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.fmCard{position:fixed;left:10px;right:10px;bottom:96px;z-index:9999;border-radius:26px;padding:16px 16px 14px;background:rgba(30,32,38,.92);color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.fmH{display:flex;align-items:center;gap:12px}.fmP{width:52px;height:52px;border-radius:50%;background:#6f8f5a;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex:none;overflow:hidden}.fmP img{width:100%;height:100%;object-fit:cover}
+.fmH b{font-size:19px;display:block}.fmH small{font-size:13px;color:#aeb4bd}
+.fmS{margin-top:14px;border-radius:16px;background:rgba(229,72,77,.16);padding:11px 12px}.fmS .t{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:#ff8f85}.fmS .t i{margin-left:auto;font-style:normal;color:#fff;font-weight:600;font-size:14px}
+.fmBar{height:6px;border-radius:3px;background:rgba(255,255,255,.16);margin:9px 0 8px;overflow:hidden}.fmBar u{display:block;height:100%;width:33%;background:#E5484D}
+.fmS p{margin:0;font-size:14px;line-height:1.35;color:#e6e8ec}.fmS p+p{margin-top:4px;color:#aeb4bd;font-size:13px}
+.fmB{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:14px;font-size:16px;font-weight:700}.fmB.go{background:#c6f24e;color:#1d2a05}.fmB.gy{background:rgba(255,255,255,.12);color:#fff}.fmB small{font-weight:600;opacity:.75;font-size:13px}
+.fmBig{text-align:center;padding:6px 4px 2px}.fmBig h3{margin:10px 0 6px;font-size:21px}.fmBig p{margin:0 0 4px;font-size:15px;line-height:1.4;color:#d6d9df}.fmBig p.s{font-size:13px;color:#aeb4bd}`;
+
+const CSS2 = `.rmBody{position:fixed;z-index:9998;width:46px;height:46px;border-radius:50%;background:conic-gradient(#E5484D 0 62%,rgba(255,255,255,.25) 0);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}.rmBody i{width:36px;height:36px;border-radius:50%;background:#1e2026;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:19px}
+.rmT{position:fixed;z-index:9998;font:700 12px -apple-system,system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.6);border-radius:8px;padding:2px 6px}
+.rmZ{position:fixed;z-index:9998;font:800 13px -apple-system,system-ui,sans-serif;color:#b8f08a;text-shadow:0 1px 3px #000}
+.rmL{margin-top:14px;border-radius:16px;background:rgba(255,255,255,.08);padding:12px}.rmL .t{display:flex;font-size:15px;font-weight:700}.rmL .t i{margin-left:auto;font-style:normal;color:#ff8f85}
+.rmM{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#8be28f 0 55%,#E5484D 55% 100%);margin:12px 0 30px;opacity:.9}.rmM u{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #1e2026}.rmM b{position:absolute;top:13px;font-size:11px;font-weight:600;color:#aeb4bd;transform:translateX(-50%)}
+.rmL p{margin:0;font-size:13px;line-height:1.35;color:#aeb4bd}
+.rmSw{margin-top:10px;display:flex;align-items:center;gap:10px;min-height:52px;border-radius:14px;background:rgba(255,255,255,.08);padding:0 14px;font-size:16px;font-weight:600}.rmSw small{display:block;font-size:12px;font-weight:500;color:#aeb4bd}.rmSw em{margin-left:auto;width:50px;height:30px;border-radius:15px;background:#34c759;position:relative;flex:none}.rmSw em:after{content:'';position:absolute;right:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff}`;
+(async () => { const b = await Q.launch(); const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'banner, ui' }); await Q.newGame(p);
+  for (let k = 0; k < 8; k++) { await p.evaluate(() => { try { ZH.S.introOff = true; } catch (e) {} const x = document.querySelector('#eventModal button:not(.tipMb)'); if (x) x.click(); }); await Q.clearCards(p); await p.waitForTimeout(150); }
+  await p.waitForTimeout(7000); await p.addStyleTag({ content: CSS + CSS2 });
+  const who = await p.evaluate(() => { const S = ZH.S; S.food = 22; S.tins = 14; S.pickles = 4; ZH.ui(); const s = S.sv.find((q) => /Ben/.test(q.name)) || S.sv[3]; let xy = null; try { const q = ZH3D.screenOf(s.w.x, s.w.y, 0.4); xy = [q.x * innerWidth, q.y * innerHeight]; } catch (e) {} return { name: s.name.split(' ')[0], xy }; });
+  const xy = who.xy && who.xy[0] > 40 && who.xy[0] < 350 && who.xy[1] > 160 && who.xy[1] < 640 ? who.xy : [250, 420];
+  const clear = () => p.evaluate(() => { document.querySelectorAll('.fmSign,.fmDim,.fmCard,.rmBody,.rmT,.rmZ').forEach((e) => e.remove()); const n = document.getElementById('nfBox'); if (n) n.innerHTML = ''; });
+  const put = (h) => p.evaluate((h) => document.body.insertAdjacentHTML('beforeend', h), h);
+  const note = async (t) => { await p.evaluate((t) => ZH.banner(t), t); await p.waitForTimeout(900); };
+  const card = (h, dim = true) => put(`${dim ? '<div class="fmDim"></div>' : ''}<div class="fmCard fm">${h}</div>`);
+  const shot = (k) => p.screenshot({ path: path.join(out, `rise_${k}.png`) });
+  // 1 a death: the body, a ring counting down, See to the body
+  await clear(); await put(`<div class="rmBody" style="left:${xy[0] - 23}px;top:${xy[1] - 50}px"><i>🕯️</i></div><div class="rmT" style="left:${xy[0] - 20}px;top:${xy[1]}px">2 h left</div>`);
+  await card(`<div class="fmBig"><h3 style="margin-top:0">${who.name} is dead</h3><p>See to the body before it gets up.</p><p class="s">Someone has to carry it to the fire. About an hour's work. 2 hours left.</p></div><div class="fmB go">See to it now <small>· sends whoever is nearest</small></div><div class="fmB gy">Later</div>`, false); await shot(1);
+  // 2 nobody came in time
+  await clear(); await put(`<div class="rmZ" style="left:${xy[0] - 16}px;top:${xy[1] - 34}px">${who.name}</div>`); await note(`The Haven · Lena: ${who.name} got up. he's inside the walls`);
+  await card(`<div class="fmBig"><div style="font-size:42px;line-height:1">🧟</div><h3>${who.name} got up</h3><p>Nobody saw to the body in time. He is a walker inside your walls, with his name over his head.</p><p class="s">Your people fight worse against someone they knew.</p></div><div class="fmB gy">OK</div>`, false); await shot(2);
+  // 3 a person's page, once the town knows (after Amy's pit)
+  await clear(); await card(`<div class="fmH"><div class="fmP">M</div><div><b>Marcus</b><small>Guard · eleven years of canteen lunches</small></div></div><div class="rmL"><div class="t">Freshlock<i>Past the line</i></div><div class="rmM"><u style="left:82%"></u><b style="left:55%">the line</b></div><p>If he dies, he gets up. A jar of pickles a day brings it down: clear in about 24 days.</p></div><div class="rmSw"><span>A jar of pickles a day<small>You have 4 · one is used each morning</small></span><em></em></div>`); await shot(3);
+  // 4 the first grave
+  await clear(); await card(`<div class="fmBig"><div style="font-size:42px;line-height:1">🪦</div><h3>She didn't get up</h3><p>They waited all night to be sure. In the morning they dug a grave instead of building a fire.</p><p class="s">Your town has a graveyard now. Anyone who dies below the line is buried there, and stays down.</p></div><div class="fmB go">OK</div>`); await shot(4);
+  fs.writeFileSync(path.join(out, 'rs.html'), `<meta charset="utf-8"><body style="margin:0;background:#15181d;font-family:system-ui;color:#fff"><div style="display:grid;grid-template-columns:390px 390px;gap:26px 22px;padding:22px">${[['1 · A death: the body is marked, with the time left', 1], ['2 · Nobody came in time: they get up inside the walls', 2], ['3 · A person\'s page, once the town knows (level 10)', 3], ['4 · The first grave: someone cleared dies and stays down', 4]].map((x) => `<div><div style="font-size:18px;font-weight:700;margin:0 0 10px;min-height:44px">${x[0]}</div><img src="rise_${x[1]}.png" style="width:390px;border-radius:18px;display:block"></div>`).join('')}</div></body>`);
+  const s = await Q.page(b, { w: 846, h: 1890, look: '' }); await s.goto(Q.BASE + '/runs/ui_samples/rs.html'); await s.waitForTimeout(500); await s.screenshot({ path: path.join(out, 'rise_sheet.png') }); fs.unlinkSync(path.join(out, 'rs.html')); for (const k of [1, 2, 3, 4]) fs.unlinkSync(path.join(out, `rise_${k}.png`));
+  await b.close(); console.log('rise_mock: done'); })();
