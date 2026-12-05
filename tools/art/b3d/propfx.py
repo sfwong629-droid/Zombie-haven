@@ -85,12 +85,39 @@ def place_stream(o, u):
             else:
                 h = abs(math.sin(ph * 2.3 + k)) * r * 4; d_ = r * rnd.uniform(1, 3); b.location = T + Vector((math.cos(ang) * d_, math.sin(ang) * d_, h)); w = r * .35; b.scale = (w, w, w * 1.4)
             b.hide_render = False
+def make_cable(d):   # the Lineman's cable (kind "cable"): a black tube through the sample's points, an optional wooden post, and sparks
+    # (each sample {p: points, s: spark point or null, sa: 0..1, post: [bottom, top] or null}; the number of points stays the same)
+    n = len(d['pos'][0]['p']); m = bpy.data.materials.new('cable'); m.diffuse_color = (.07, .07, .08, 1)
+    cu = bpy.data.curves.new('cablec', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = d.get('r', .01); cu.bevel_resolution = 3; cu.use_fill_caps = True
+    sp = cu.splines.new('NURBS'); sp.points.add(n - 1); sp.use_endpoint_u = True; sp.order_u = 3; cu.resolution_u = 8
+    o = bpy.data.objects.new('cable', cu); bpy.context.scene.collection.objects.link(o); o.data.materials.append(m); o.color = (.07, .07, .08, 1)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=1, depth=1); po = bpy.context.object; mp = bpy.data.materials.new('post')
+    mp.diffuse_color = (.36, .25, .15, 1); po.data.materials.append(mp); po.color = (.36, .25, .15, 1); po.hide_render = True
+    sl = []
+    for i in range(14):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1); b = bpy.context.object; ms = bpy.data.materials.new('spark')
+        ms.diffuse_color = (1, .93, .35, 1); b.data.materials.append(ms); b.color = (1, .93, .35, 1); b.hide_render = True; sl.append(b.name)
+    o['_post'] = po.name; o['_sl'] = json.dumps(sl); o['_pos'] = json.dumps(d['pos']); o['_kind'] = 'cable'; o['_H'] = d.get('H', 1.); return o
+def place_cable(o, u):
+    pos = json.loads(o['_pos']); i = min(len(pos) - 1, max(0, int(round(u * (len(pos) - 1))))); q = pos[i]; H = o['_H']
+    for k, p in enumerate(q['p']): o.data.splines[0].points[k].co = (p[0], p[1], p[2], 1)
+    po = bpy.data.objects[o['_post']]
+    if q.get('post'):
+        a, b = Vector(q['post'][0]), Vector(q['post'][1]); po.location = (a + b) / 2; po.scale = (.03 * H, .03 * H, (b - a).length); po.hide_render = False
+    else: po.hide_render = True
+    rnd = random.Random(i * 7 + 1)
+    for b in [bpy.data.objects[n] for n in json.loads(o['_sl'])]:
+        b.hide_render = True
+        if q.get('s') and q.get('sa', 0) > .05 and rnd.random() < .4 + .6 * q['sa']:
+            d_ = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-.6, 1))) * .10 * H * q['sa']
+            b.location = Vector(q['s']) + d_; s_ = .009 * H * rnd.uniform(.6, 1.6); b.scale = (s_, s_, s_); b.hide_render = False
 def make():
     p = os.environ.get('PROP')
     if not p: return None
     d = json.load(open(p))
     if d.get('kind') == 'balloon': return make_balloon(d)
     if d.get('kind') == 'stream': return make_stream(d)
+    if d.get('kind') == 'cable': return make_cable(d)
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=d.get('r', .05)); o = bpy.context.object; rnd = random.Random(3)
     for v in o.data.vertices: v.co *= 1 + rnd.uniform(-.22, .18)
     o.scale = (1.15, 1, .85); m = bpy.data.materials.new('rock'); m.diffuse_color = (.45, .41, .36, 1); o.data.materials.append(m); o.color = (.45, .41, .36, 1)
@@ -100,6 +127,7 @@ def place(o, u):
     if o is None: return
     if o.get('_kind') == 'balloon': return place_balloon(o, u)
     if o.get('_kind') == 'stream': return place_stream(o, u)
+    if o.get('_kind') == 'cable': return place_cable(o, u)
     pos = json.loads(o['_pos']); i = min(len(pos) - 1, max(0, int(round(u * (len(pos) - 1))))); q = pos[i]
     if q is None: o.hide_render = True
     else: o.hide_render = False; o.location = Vector(q); o.rotation_euler = (u * 9, u * 5, 0)
