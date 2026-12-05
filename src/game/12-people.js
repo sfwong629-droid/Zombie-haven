@@ -268,6 +268,7 @@ function endOfDay() {            // rations: every survivor eats half food, half
   for (const q of S.sv) if (hasT(q, 'scrounger') && q.hp > 0 && q.mode !== 'down' && rnd() < .5) { S.mat += 1; flow('mat', 'Scrounged (trait)', 1); note('routine', `${q.name} scrounged some scrap.`, { at: q.w, float: '🔍 +1 PART', col: '#9fe0ff' }); }   /* V2.43 */
   if (!S.wk) weekStart(); if (S.day > 1 && (S.day - 1) % 7 === 0) havenReview();
   let nf = 0, nw = 0; for (const q of S.sv) { nf += ration(q) / 2; nw += ration(q) / 2; } for (const k of S.kids || []) { nf += .25; nw += .25; }   /* children eat half a ration */ nf *= tinHunger();   /* story job 1, change 3 */
+  flMorning();   /* story job 4: tins add, a jar of pickles a day takes off */
   feverMorning();   /* story job 3: bite fevers start, run and end with the morning */
   mealSigns();   /* story job 1, change 4: at the morning rations, each person shows what they ate */
   const ef = Math.min(S.food, nf), ew = Math.min(S.water, nw); S.food -= ef; S.water -= ew; flow('food', 'Rations', -ef); flow('water', 'Rations', -ew);
