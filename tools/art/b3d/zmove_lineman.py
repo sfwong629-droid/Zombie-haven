@@ -7,6 +7,10 @@
 # MODE scan (clip lineman_scan, 3.2 s, the extra move, W239: he still goes to the power): taps his hard hat twice, shades his eyes and looks
 #   up, traces an overhead line across the sky with a pointing finger from his left to his right, then points ahead and nods.
 #   Starts and ends on idle; feet planted.
+# v3 options for the attack (owner, 5 Dec, 15:09: the wrench "looks a bit weird still"; it gripped empty air):
+# MODE butt (clip lineman_butt, 1.6 s): grabs the target by both shoulders, pulls it in, draws his head back and slams his hard hat into it.
+# MODE shake (clip lineman_shake, 1.8 s): grabs the target by both shoulders, shakes it hard side to side, then shoves it away with both hands.
+#   Both start and end on today's attack's first pose; feet planted.
 # Rig: +X its left, -Y forward, +Z up.
 import bpy, sys, os, math, json
 from mathutils import Matrix, Vector, Quaternion
@@ -15,13 +19,13 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(file
 ao = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); body = bpy.data.objects['body']; PB = ao.pose.bones; W = ao.matrix_world; sc = bpy.context.scene
 ad = ao.animation_data
 for tr in ad.nla_tracks: tr.mute = True
-base = bpy.data.actions['zombie_attack' if MODE == 'wrench' else 'idle']; ad.action = base
+base = bpy.data.actions['zombie_attack' if MODE in ('wrench', 'butt', 'shake') else 'idle']; ad.action = base
 try:
     if base.slots: ad.action_slot = base.slots[0]
 except Exception: pass
 for pb in PB: pb.rotation_mode = 'QUATERNION'
 f0 = base.frame_range[0]; FPS = 30; SC = W.to_scale().x
-SECS = float(os.environ.get('ZH_SECS', {'wrench': 2.0, 'scan': 3.2}[MODE]))
+SECS = float(os.environ.get('ZH_SECS', {'wrench': 2.0, 'scan': 3.2, 'butt': 1.6, 'shake': 1.8}[MODE]))
 def upd(): bpy.context.view_layer.update()
 def goto(): sc.frame_set(int(f0)); upd()
 def sst(a_, b_, x): t = min(1., max(0., (x - a_) / max(1e-6, b_ - a_))); return t * t * (3 - 2 * t)
@@ -93,6 +97,14 @@ if MODE == 'wrench':   # (w, reach, grip, lean, pull, twist, crouch)
     K = [(0, (0, 0, 0, 0, 0, 0, 0)), (.16, (1, 1, 0, 2, 0, 0, .2)), (.22, (1, 1, 1, 4, 0, 0, .4)), (.38, (1, 1, 1, -14, 1, -24, .5)),
          (.48, (1, 1, 1, 2, .2, 0, .5)), (.64, (1, 1, 1, -16, 1.3, 28, .7)), (.76, (1, 1, 1, -12, 1.2, 24, .6)), (.88, (1, .5, 0, -2, .4, 6, .2)), (1, (0, 0, 0, 0, 0, 0, 0))]
     G0 = SM + Vector((0, -.95 * L, -.2 * L))
+elif MODE in ('butt', 'shake'):
+    if MODE == 'butt':  # (w, reach, grip, pullin, cock, butt, shake, shove)
+        K = [(0, (0,) * 8), (.18, (1, 1, 0, 0, 0, 0, 0, 0)), (.24, (1, 1, 1, 0, 0, 0, 0, 0)), (.40, (1, 1, 1, 1, 1, 0, 0, 0)), (.50, (1, 1, 1, 1.1, 0, 1, 0, 0)),
+             (.62, (1, 1, 1, 1, 0, .8, 0, 0)), (.80, (1, .6, 0, .3, 0, .1, 0, 0)), (1, (0,) * 8)]
+    else:
+        K = [(0, (0,) * 8), (.16, (1, 1, 0, 0, 0, 0, 0, 0)), (.22, (1, 1, 1, .3, 0, 0, 0, 0)), (.28, (1, 1, 1, .4, 0, 0, 1, 0)), (.66, (1, 1, 1, .4, 0, 0, 1, 0)),
+             (.72, (1, 1, 1, .6, 0, 0, 0, 0)), (.80, (1, 1, 0, 0, 0, 0, 0, 1)), (.88, (1, 1, 0, 0, 0, 0, 0, 1)), (1, (0,) * 8)]
+    G0 = SM + Vector((0, -.95 * L, -.12 * L))
 else:                  # (w, tap, shade, trace, point)
     K = [(0, (0, 0, 0, 0, 0)), (.10, (1, 1, 0, 0, 0)), (.26, (1, 1, 0, 0, 0)), (.32, (1, 0, 1, 0, 0)), (.54, (1, 0, 1, 0, 0)), (.60, (1, 0, 0, 1, 0)),
          (.80, (1, 0, 0, 1, 0)), (.85, (1, 0, 0, 0, 1)), (.93, (1, 0, 0, 0, 1)), (1, (0, 0, 0, 0, 0))]
@@ -109,6 +121,18 @@ for i in range(nf + 1):
         for s, sg in (('L', 1), ('R', -1)):
             tg = Gt + Vector((sg * .12 * H, 0, 0))
             arm_to(s, sg, tg, reach * w, Vector((sg * .9, .3, -.4))); claw(s, (1 - grip) * reach * w); fist(s, grip * w)
+    elif MODE in ('butt', 'shake'):
+        reach, grip, pin, cock, butt, shk, shove = k[1:]
+        sh_ = math.sin(2 * math.pi * 4.2 * t * SECS) * shk
+        move_pelvis(Vector((0, -.02 * H * butt * w, -.015 * H * butt * w)))   # forward and a little down, so the back leg still reaches its planted foot
+        turn('pelvis', (1, 0, 0), (6 * butt - 3 * cock + 6 * shove) * w, wpos('pelvis')); plant()
+        turn('chest', (1, 0, 0), (-12 * cock + 26 * butt + 14 * shove) * w, wpos('chest')); turn('chest', (0, 0, 1), 18 * sh_ * w, wpos('chest'))
+        turn('neck', (1, 0, 0), (-22 * cock + 24 * butt) * w, wpos('neck')); turn('head', (1, 0, 0), (-10 * cock + 16 * butt) * w)
+        turn('head', (0, 0, 1), -14 * sh_ * w); turn('head', (0, 1, 0), 8 * sh_ * w)
+        Gt = G0 + Vector((.26 * L * sh_, .30 * L * pin + .08 * L * abs(sh_), 0)) + Vector((0, -.70 * L * shove, .08 * L * shove))
+        for s, sg in (('L', 1), ('R', -1)):
+            tg = Gt + Vector((sg * .15 * H, 0, 0))
+            arm_to(s, sg, tg, reach * w, Vector((sg * .9, .3, -.3))); fist(s, grip * w * .8); claw(s, shove * w)
     else:
         tap, shade, trace, point = k[1:]
         plant()
