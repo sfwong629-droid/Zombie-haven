@@ -716,6 +716,22 @@ function dockBadges() {
 /* Story job 1 (W291; owner, 4 Dec: "I like a and d but it should show C when you click on it"). Food is still one number, S.food. S.tins says how many of it are tins;
    the rest is fresh. Whatever eats food takes the fresh first: the tins only go down when the food falls below them. A town saved before has S.tins undefined: all fresh. */
 function tinsNow() { if (S.tins == null) return 0; S.tins = Math.max(0, Math.min(Math.floor(S.tins) || 0, Math.floor(S.food || 0))); return S.tins; }
+/* Story job 1, change 2 (W291; owner, 4 Dec: "it should show C when you click on it"): a tap on the fresh food or the tins opens a small card under them:
+   fresh food, tins, what the town is eating. A tap anywhere else, or on the card's Details, closes it. */
+function foodPop() {
+  const old = $('foodPop'); if (old) { old.remove(); return; }
+  if (!$('foodPopCss')) document.head.insertAdjacentHTML('beforeend', `<style id="foodPopCss">#foodPop{position:fixed;z-index:60;width:236px;border-radius:18px;padding:10px 12px;background:rgba(28,30,36,.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:#fff;font:600 15px/1.2 -apple-system,"SF Pro Text",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#foodPop:before{content:"";position:absolute;top:-7px;left:var(--ax,60px);border:7px solid transparent;border-top:0;border-bottom-color:rgba(28,30,36,.88)}
+#foodPop .fpR{display:flex;align-items:center;gap:8px;padding:3px 0}#foodPop .fpR i{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums}#foodPop .fpR svg{flex:none}
+#foodPop .fpF{margin-top:6px;padding-top:8px;border-top:.5px solid rgba(255,255,255,.2);display:flex;align-items:center;font-size:13px;font-weight:500;color:#d6d9df}#foodPop .fpF b{margin-left:auto;color:#6cb6ff;font-weight:600;padding:4px 0 4px 10px}</style>`);
+  const tn = tinsNow(), ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 24) : ''), chip = $('food').parentNode.getBoundingClientRect(), tc = $('tinsS').getBoundingClientRect();
+  const el = document.createElement('div'); el.id = 'foodPop';
+  el.innerHTML = `<div class="fpR">${ic('fresh')} Fresh food<i>${Math.floor(S.food) - tn}</i></div><div class="fpR">${ic('tins')} Tins<i>${tn}</i></div><div class="fpF">Eating: fresh first<b id="fpMore">Details ›</b></div>`;
+  document.body.appendChild(el); const mid = (chip.left + tc.right) / 2, left = Math.max(8, Math.min(innerWidth - 244, mid - 118)); el.style.left = left + 'px'; el.style.top = (Math.max(chip.bottom, tc.bottom) + 12) + 'px'; el.style.setProperty('--ax', Math.round(mid - left - 7) + 'px');
+  const shut = (e) => { if (e && e.target.closest && e.target.closest('#foodPop')) return; el.remove(); document.removeEventListener('pointerdown', shut, true); };
+  $('fpMore').onclick = () => { shut(); showResource('food'); };
+  setTimeout(() => document.addEventListener('pointerdown', shut, true), 0);
+}
 function ui() {
   if (performance.now() - (ui.adv || 0) > 1500) { ui.adv = performance.now(); try { advisorUpdate(); } catch (e) { /* never block the HUD */ } }
   { const n = rankRules[S.rank], pv = rankRules[S.rank - 1] || { ren: 0 }, bar = $('renBar'); if (bar) { const rc = rankConds(); bar.style.width = (rc && rc.length ? Math.round(100 * rc.reduce((a, r) => a + (r.ok ? 1 : Math.min(1, (+r.have || 0) / Math.max(1, +r.need || 1))), 0) / rc.length) : 100) + '%'; }   /* audit: the bar fills toward the next rank's conditions (people + buildings), not old Renown thresholds */ if (bar) $('gauge').style.setProperty('--p', parseFloat(bar.style.width) || 0); } { const tn = tinsNow(), ts = $('tinsS'); $('food').textContent = Math.floor(S.food) - tn; if (ts) { ts.style.display = S.tins == null ? 'none' : ''; $('tins').textContent = tn; } }   /* story job 1 (W291): fresh food and tins shown apart; a town from before has no tins */ $('water').textContent = Math.floor(S.water); $('mat').textContent = Math.floor(S.mat); { const rr = $('rare'); if (rr) supplyChip(rr); } { const w = $('wood'); if (w) w.textContent = Math.floor(S.wood || 0); const sn = $('stone'); if (sn) { sn.textContent = Math.floor(S.stone || 0); sn.parentNode.style.display = (S.stone || 0) > 0 || hqTier() >= 2 ? '' : 'none'; } } $('ren').textContent = S.ren; $('rank').textContent = 'Lv ' + (S.lvl || 1); $('gauge').classList.toggle('ready', !!S.rankReady); $('threat').textContent = S.threat;

@@ -160,13 +160,13 @@ async def t_economy(br, port, t):   # V2.35: resource panels, building status, s
     r = await pg.evaluate("""()=>{const S=ZH.S;S.mat=60;S.food=S.water=30;for(let k=0;k<25000;k+=500){ZH.step(500);for(const b of ZH.world.buildings)if(b.bonus)ZH.collectBonus(b);}const E=ZH.econ(),out={};   /* 3D.58: production waits in trays until the player collects it */
       for(const k of ['food','water']){const L=ZH.ecoLast24(k),fam=k==='food'?['Garden Plot']:['Rain Collector'];const act=fam.reduce((a,n)=>a+(L.by[n]||0),0)+(L.by['Wasted: storage full']||0)*0;out[k]={exp:E[k].prod,act,hours:L.hours,net:E[k].net,p:E[k].prod,u:E[k].use,days:E[k].days,stock:E[k].stock}}
       const st=ZH.supplyStats();out.same=Math.abs(st.fNet-E.food.net)<1e-9&&Math.abs(st.wNet-E.water.net)<1e-9;
-      document.querySelector('#food').parentElement.click();out.title=document.getElementById('it').textContent;out.hasNet=/Net . day/.test(document.getElementById('ib').textContent);
+      document.querySelector('#food').parentElement.click();{const m=document.getElementById('fpMore');if(m)m.click()}/* 3D story job 1: a new town's food opens the food card first; Details opens the panel */out.title=document.getElementById('it').textContent;out.hasNet=/Net . day/.test(document.getElementById('ib').textContent);
       return out}""")
     for k in ['food', 'water']:
         e = r[k]; t.ok(e['hours'] == 24 and abs(e['exp'] - e['act']) <= .2 * max(1, e['act']), f"{k}: expected production {e['exp']:.2f}/day matches the last 24 h ({e['act']:.2f})")
         t.ok(abs(e['net'] - (e['p'] - e['u'])) < 1e-9 and (e['net'] >= 0 or abs(e['days'] - e['stock'] / -e['net']) < 1e-6), f"{k}: net = produced - used, days left = stock / net")
     t.ok(r['same'], 'Town panel / rank conditions use the same numbers as the resource panel')
-    t.ok(r['title'] == 'FOOD' and r['hasNet'], 'tapping food at the top opens the food panel')
+    t.ok(r['title'] == 'FOOD' and r['hasNet'], 'tapping food at the top (then Details on its card) opens the food panel')
     r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,out={};const farm=W.buildings.find(b=>b.type==='farm');
       for(const q of S.sv)if(q.job==='Farmer'||q.job==='Civilian'){q.job='Guard';}ZH.autoStaff();ZH.showBuildingInfo(farm);   /* 3D.67: a Civilian would cover the farm, so nobody is left who can */const tx=document.getElementById('ib').textContent;
       out.noFarmer=/No Farmer assigned/.test(tx)&&/base output/.test(tx)&&!/needs Farmer/.test(tx);
