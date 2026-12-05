@@ -30,7 +30,7 @@ const box = (p) => p.evaluate(() => { const b = document.querySelector('#eventMo
     ok(/The Toll Kings/.test(t.head) && /the Collector/.test(t.head) && t.face && /Neutral|Wary|Hostile|Friendly/.test(t.head), `${n}: the top: ${t.head.replace(/\n/g, ' | ')}`);
     ok(t.ctx.some((x) => /road-sign armour/.test(x)), `${n}: what happens is not a grey line: ${t.ctx}`);
     ok(t.them.length === 4 && /Toll Kings here/.test(t.them[0].t) && /scrap and your people/.test(t.them[1].t) && /pressure actually/.test(t.them[3].t) && t.them.every((x) => x.l < 20), `${n}: their texts, several short ones: ${JSON.stringify(t.them)}`);
-    ok(t.rep.length === 2 && /^Fine\. \d+ scrap, coming over\.[\s\S]{0,4}−\d+$/.test(t.rep[0].t) && /^It's a public road\.\n?They will attack$/.test(t.rep[1].t) && t.rep.every((x) => x.h >= 44 && x.in), `${n}: the replies say what you text, the cost under it: ${JSON.stringify(t.rep)}`);
+    ok(t.rep.length === 2 && /^Fine\. \d+ scrap, coming over\.\n?\+ No raids for 4 days\n?− \d+ scrap\./.test(t.rep[0].t) && /^It's a public road\.\n?\+ You keep your scrap\n?− They attack now/.test(t.rep[1].t) && t.rep.every((x) => x.h >= 44 && x.in), `${n}: the replies say what you text, with what each gives and costs under it (3D.416, W291): ${JSON.stringify(t.rep)}`);
     if (n === 'phone') {
       const mat0 = await p.evaluate(() => ZH.S.mat);
       await p.click('.txO[data-i="0"]'); await p.waitForTimeout(150);
