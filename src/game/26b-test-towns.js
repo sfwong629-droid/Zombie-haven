@@ -43,21 +43,57 @@ const TT_JUMPS = [
 const ttGuest = () => guest;   /* for the check */
 function ttJump(k) { const j = TT_JUMPS.find((q) => q.k === k); if (!j || !testTown()) return ''; ttSheetClose(); const m = j.go(); say(m, true); ui(); return m; }
 function ttSheetClose() { const o = $('ttSheet'); if (o) o.remove(); }
-function ttSheet() {
-  ttSheetClose(); const o = document.createElement('div'); o.id = 'ttSheet';
+/* 3D.424 W274 step 3: tester tools, on the same sheet (Jump to | Tools) and from Settings → Test town tools. Skip an hour or a day runs the
+   real game fast (fights, meals, building and the level timer all happen), a frame at a time with a progress line; Fill the stock tops
+   every store up to its cap; Level up finishes the next level at once (no conditions); Spawn zombies puts three of any kind (one of a boss)
+   just outside the town, north side. Test towns only. */
+let ttBusy = false;
+const ttKinds = () => Object.keys(zombieTypes).filter((k) => zombieTypes[k] && zombieTypes[k].name).sort((a, b) => zombieTypes[a].name.localeCompare(zombieTypes[b].name));
+function ttRun(hours) {   /* the real game, fast, for this many game hours */
+  if (ttBusy) return 'Already skipping.'; ttBusy = true; const abs = () => S.day * 24 + S.hour, goal = abs() + hours, total = hours * 1000 + 5, d0 = S.day; let done = 0;   /* to the top of the hour: an hour from 10:40 lands on 11:00 */
+  const frame = () => { if (!testTown()) { ttBusy = false; return; } const t0 = performance.now(); while (abs() < goal && done < total && performance.now() - t0 < 30) { simTick(); done++; }
+    if (abs() < goal && done < total) { say(`⏩ Skipping ${hours === 1 ? 'an hour' : 'a day'}… ${Math.min(99, Math.floor(done / (hours * 1000) * 100))}%`); requestAnimationFrame(frame); return; }
+    ttBusy = false; ui(); say(`⏩ Day ${S.day} · ${String(S.hour).padStart(2, '0')}:00. ${S.sv.filter((q) => q.hp > 0).length} standing, ${S.z.filter((z) => z.hp > 0).length} zombies about.`, true); };
+  requestAnimationFrame(frame); return `⏩ Skipping ${hours === 1 ? 'an hour' : 'a day'}…`;
+}
+const TT_TOOLS = [
+  { k: 'hour', ic: '⏩', t: 'Skip an hour', s: 'The game runs fast for one hour', go: () => ttRun(1) },
+  { k: 'day', ic: '⏭', t: 'Skip a day', s: 'The game runs fast for 24 hours', go: () => ttRun(24) },
+  { k: 'fill', ic: '📦', t: 'Fill the stock', s: 'Every store up to its cap', go() { S.food = supplyCap(); S.water = supplyCap(); S.wood = matCap(); S.stone = matCap(); S.mat = scrapCap(); S.cloth = rareCap(); S.meds = rareCap(); S.fuel = rareCap(); S.ammo = ammoCap(); return 'The stores are full.'; } },
+  { k: 'level', ic: '⬆', t: 'Level up', s: 'The next level now, no conditions', go() { if ((S.lvl || 1) >= LV_MAX) return 'Already at the top level.'; const to = (S.lvUp && S.lvUp.to) || (S.lvl || 1) + 1; S.lvUp = { to, left: 1, total: 1, rt: true, banner: false }; levelUpDone(); return `The Haven is level ${S.lvl}.`; } },
+  { k: 'spawn', ic: '🧟', t: 'Spawn zombies', s: 'Any kind, just outside the town', sub: true },
+];
+const ttOne = (k) => k === 'boss' || (zombieTypes[k].hp || 0) >= 200;   /* a boss or an alpha comes alone */
+function ttSpawn(kind) {
+  const Z = Wd.WALLZONE, x0 = Math.floor((Z.x0 + Z.x1) / 2), y0 = Math.max(1, Z.y0 - 3), boss = ttOne(kind), n = boss ? 1 : 3; let made = 0;
+  for (let i = 0; i < n; i++) { const t = Wd.nearestWalkable(world, x0 - 1 + i, y0) || { x: x0, y: y0 }; spawn(t.x, t.y, kind); made++; }
+  return `🧟 ${zombieTypes[kind].name} ×${made}, just north of the town.`;
+}
+function ttTool(k, kind) { if (!testTown()) return ''; let m; if (k === 'spawn') m = ttSpawn(kind); else { const t = TT_TOOLS.find((q) => q.k === k); if (!t || t.sub) return ''; m = t.go(); } ttSheetClose(); say(m, true); ui(); return m; }
+function ttSheet(tab = 'jump', sub = null) {
+  ttSheetClose(); const o = document.createElement('div'); o.id = 'ttSheet'; o.dataset.tab = tab;
   o.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0006;display:flex;align-items:flex-end;justify-content:center';
-  o.innerHTML = `<div style="width:min(100%,460px);background:#1b2430ee;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff30;border-radius:22px 22px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));color:#eef4f8;font:600 15px Manrope,Nunito,sans-serif">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 4px 10px"><b style="font-size:22px">Jump to</b><button id="ttX" aria-label="Close" style="width:44px;height:44px;border-radius:22px;border:0;background:#ffffff1a;color:#cfd8df;font-size:20px">✕</button></div>
-    <div style="font-size:12px;color:#9fb0bd;margin:0 6px 6px;text-transform:uppercase;letter-spacing:.06em">Test town · Level ${(S.testTown || {}).lvl || S.lvl}</div>
-    <div style="background:#ffffff10;border-radius:14px;overflow:hidden">${TT_JUMPS.map((j, i) => `<button data-ttj="${j.k}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;${i ? 'border-top:1px solid #ffffff14;' : ''}background:none;color:inherit;font:inherit;text-align:left"><span style="width:34px;height:34px;border-radius:9px;background:#8a6fd0;display:grid;place-items:center;font-size:18px">${j.ic}</span><span style="flex:1"><span style="display:block">${j.t}</span><small style="color:#9fb0bd;font-weight:600">${j.s}</small></span><span style="color:#6f8090">›</span></button>`).join('')}</div></div>`;
-  document.body.appendChild(o); o.onclick = (e) => { if (e.target === o) ttSheetClose(); }; $('ttX').onclick = ttSheetClose;
+  const row = (attr, ic, t, sub2, i) => `<button ${attr} style="display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;${i ? 'border-top:1px solid #ffffff14;' : ''}background:none;color:inherit;font:inherit;text-align:left"><span style="width:34px;height:34px;border-radius:9px;background:#8a6fd0;display:grid;place-items:center;font-size:18px">${ic}</span><span style="flex:1"><span style="display:block">${t}</span>${sub2 ? `<small style="color:#9fb0bd;font-weight:600">${sub2}</small>` : ''}</span><span style="color:#6f8090">›</span></button>`;
+  const seg = (k, t) => `<button data-tttab="${k}" style="flex:1;height:34px;border:0;border-radius:9px;font:700 14px inherit;font-family:inherit;${tab === k ? 'background:#ffffff2e;color:#fff' : 'background:none;color:#9fb0bd'}">${t}</button>`;
+  const list = sub === 'spawn' ? ttKinds().map((k, i) => row(`data-ttz="${k}"`, '🧟', zombieTypes[k].name, ttOne(k) ? 'Just one' : 'Three of them', i)).join('')
+    : (tab === 'tools' ? TT_TOOLS.map((j, i) => row(j.sub ? 'data-ttsub="spawn"' : `data-ttt="${j.k}"`, j.ic, j.t, j.s, i)) : TT_JUMPS.map((j, i) => row(`data-ttj="${j.k}"`, j.ic, j.t, j.s, i))).join('');
+  o.innerHTML = `<div style="width:min(100%,460px);max-height:86vh;overflow:auto;background:#1b2430ee;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #ffffff30;border-radius:22px 22px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));color:#eef4f8;font:600 15px Manrope,Nunito,sans-serif">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 4px 10px">${sub ? `<button id="ttBack" style="border:0;background:none;color:#7fb4ff;font:600 16px inherit;font-family:inherit;min-height:44px">‹ Tools</button>` : `<b style="font-size:22px">${tab === 'tools' ? 'Tools' : 'Jump to'}</b>`}<button id="ttX" aria-label="Close" style="width:44px;height:44px;border-radius:22px;border:0;background:#ffffff1a;color:#cfd8df;font-size:20px">✕</button></div>
+    ${sub ? '<div style="font-size:22px;font-weight:800;margin:0 6px 8px">Spawn zombies</div>' : `<div style="display:flex;gap:4px;padding:3px;margin:0 2px 10px;background:#ffffff12;border-radius:11px">${seg('jump', 'Jump to')}${seg('tools', 'Tools')}</div>`}
+    <div style="font-size:12px;color:#9fb0bd;margin:0 6px 6px;text-transform:uppercase;letter-spacing:.06em">Test town · Level ${(S.testTown || {}).lvl || S.lvl}${S.lvl && (S.testTown || {}).lvl !== S.lvl ? ' · now ' + S.lvl : ''}</div>
+    <div style="background:#ffffff10;border-radius:14px;overflow:hidden">${list}</div></div>`;
+  document.body.appendChild(o); o.onclick = (e) => { if (e.target === o) ttSheetClose(); }; $('ttX').onclick = ttSheetClose; if ($('ttBack')) $('ttBack').onclick = () => ttSheet('tools');
+  o.querySelectorAll('[data-tttab]').forEach((b) => { b.onclick = () => ttSheet(b.dataset.tttab); });
   o.querySelectorAll('[data-ttj]').forEach((b) => { b.onclick = () => ttJump(b.dataset.ttj); });
+  o.querySelectorAll('[data-ttt]').forEach((b) => { b.onclick = () => ttTool(b.dataset.ttt); });
+  o.querySelectorAll('[data-ttsub]').forEach((b) => { b.onclick = () => ttSheet('tools', b.dataset.ttsub); });
+  o.querySelectorAll('[data-ttz]').forEach((b) => { b.onclick = () => ttTool('spawn', b.dataset.ttz); });
 }
 function ttJumpBtn() {   /* every half second: the button shows in a test town, while playing, with no menu or sheet open */
   let b = $('ttJump'); const show = testTown() && /[?&]play=1/.test(location.search) && !menuOpenNow() && !$('ttSheet') && !(S.sh);
   if (!b) { if (!show) return; b = document.createElement('button'); b.id = 'ttJump'; b.textContent = '🧪 Test'; b.setAttribute('aria-label', 'Test town: jump to a moment');
     b.style.cssText = 'position:fixed;z-index:30;left:10px;top:calc(env(safe-area-inset-top) + 262px);min-width:64px;height:44px;padding:0 12px;border-radius:22px;border:1px solid #ffffff40;background:#5a3fa3e6;color:#fff;font:700 14px Manrope,Nunito,sans-serif;box-shadow:0 4px 14px #0006';
-    b.onclick = ttSheet; document.body.appendChild(b); }
+    b.onclick = () => ttSheet(); document.body.appendChild(b); }
   b.style.display = show ? '' : 'none';
 }
 setInterval(() => { try { ttJumpBtn(); } catch (e) { /* the game is still starting */ } }, 500);
