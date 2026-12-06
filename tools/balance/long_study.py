@@ -43,7 +43,7 @@ DAY = """(H)=>{const S=ZH.S,L=__L,W=ZH.world,t0=performance.now();const day={day
   for(const k of ['food','water','wood','stone','mat','fuel','meds','ammo','cloth','ren','rp'])if(S[k]!=null&&(!isFinite(S[k])||S[k]<-0.01))flag('stock is negative or not a number',k+' = '+S[k]+' day '+S.day);
   for(const j of (S.sites||[])){const d0=L.site.get(j)||(L.site.set(j,S.day),S.day);if(S.day-d0===10)flag('building site unfinished after 10 game days',((j.b&&j.b.type)||j.type||'?')+' day '+S.day);}
   day.autoHelp=(S.help&&S.help.auto)||0;if(day.raidAt)day.raidAt=[...new Set(day.raidAt)];day.zLeft=S.z.filter(z=>z.hp>0&&!z.human).length;day.zAll=S.z.length;
-  const snap=AP.snap();Object.assign(day,snap);
+  const snap=AP.snap();Object.assign(day,snap);if(AP.extra)day.st=AP.extra();
   day.downs=AP.downs.length-L.downs0;L.downs0=AP.downs.length;L.deaths0=L.deaths0||0;day.deathsDay=AP.deaths.length-L.deaths0;L.deaths0=AP.deaths.length;day.dayEnd=S.day;day.lvLeft=S.lvUp?Math.round((S.lvUp.left||0)/60000):null;day.unmet=ZH.rankConds?(ZH.rankConds()||[]).filter(c=>!c.ok&&c.have<c.need).map(c=>c.name+' '+c.have+'/'+c.need).join('; '):'';
   day.lvl=S.lvl||1;day.banners=(S.banners||[]).map(b=>b.route).join(',');day.cloth=Math.round(S.cloth||0);day.inv=(S.inv||[]).length;
   day.cap=ZH.supplyCap?ZH.supplyCap():null;day.mcap=ZH.matCap?ZH.matCap():null;day.scap=ZH.scrapCap?ZH.scrapCap():null;
