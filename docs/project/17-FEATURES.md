@@ -9,8 +9,8 @@ The Features chat builds what the other chats decided, one change per build, eac
 | Job | Decided | State |
 |---|---|---|
 | Healing (W130) | 20 Nov, `02-DECISIONS.md`, "Nights and survival" | **Built: 3D.284 to 3D.287. Pushed 22 Nov. Owner, 22 Nov: "yes the tent worked" (W227)** |
-| The radio rescue truck (W129) | 19 Nov; look C (W228, 22 Nov) | **Built: 3D.288** (the truck leads the zombies out), **3D.306** (the medics carry the fallen in), **3D.308** (the words). Waiting on the owner's look (W229) |
-| The daytime threat | 16 Nov, `01-VISION.md` | **Part 1 built: 3D.310** (roaming groups outside the walls). Next: part 2, the warned daytime horde |
+| The radio rescue truck (W129) | 19 Nov; look C (W228, 22 Nov) | **Built: 3D.288** (the truck leads the zombies out), **3D.306** (the medics carry the fallen in), **3D.308** (the words). **Owner, 6 Dec: "that fine." (W229, done)** |
+| The daytime threat | 16 Nov, `01-VISION.md` | **Part 1 built: 3D.310** (roaming groups outside the walls). **Owner, 6 Dec: "that fine." (W244, done)** Next: part 2, the warned daytime horde |
 | Take command | 16 Nov | After the daytime threat |
 
 **W226, push access: done.** The first try was refused; the owner asked again and the second try was granted (22 Nov, 08:57). The nine commits went on top of two newer ones from other chats (`d95cbf3`, `80d3026`; docs and an art tool, no game code), so nothing had to be redone.
