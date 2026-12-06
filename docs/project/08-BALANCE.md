@@ -436,6 +436,46 @@ What it says:
 - The deaths in A12's bad runs were people bleeding out while a few others still stood, so the old truck never came.
 - **The last row is in the game: merged 23 Nov as 3D.332** (owner: "W248, merge"; pushed, not published). Test suite and the four A12 checks pass on top of 3D.331.
 
+**Overnight check on 3D.422, 5 to 6 Dec (owner, 5 Dec, 23:24: "run some balancing tests base on the latest version"; "Go, and try fixes too"; the bot plays "Fresh first, pickles").** Nothing in the game was changed; the fixes were measured on side branches.
+
+*The bot brought up to date* (branch `balance-dec5`, tools and test hooks only; check `tools/balance/story_bot_check.py`): walls on the lines between tiles (the ring on the build zone's border lines, gates where roads cross), fresh food first, a jar of pickles for bite fever (bought from Greenwater) or medicine when there are none, daily jars for the people furthest past the Freshlock line from level 10, and bodies seen to once the fight near them is over. The day line now records death causes, fevers, pickles, Freshlock, building steps, job levels, training sessions and broken walls. `long_study.py` takes `AP_INIT` to switch one thing for an A/B run.
+
+*Today's game, three daily-player towns (seeds 5, 7, 13):*
+
+| What | Range wanted | 3D.422 |
+|---|---|---|
+| Level 5, real day | 2 to 3 | 3 to 10 |
+| Level 10, real day | 10 to 14 | 8 to 19 |
+| Level 15, real day | 21 to 28 | 28 to 31 |
+| Deaths before level 15 | 3 to 8 | 10 to 18 |
+| Of those, bite fever / trips | - | 8 to 12 / 1 to 6 |
+| Ordinary nights with nobody down | 65 to 85% | 12 to 34% |
+| Most zombies standing at once | 60 or fewer | 70 to 76 (boss nights from level 11) |
+| Bite fevers by level 15 | - | 38 to 68 a town |
+| Pickles bought | - | 0 (none can be bought: bug below) |
+| People past the Freshlock line at level 15 | - | 19 to 20 of 21 to 25 |
+| Boss night deaths | - | 0 to 2 a night |
+
+- **Bug: pickles can never be bought.** `PICKLE_COST` is 3 `parts` (`S.parts`), and nothing in the game ever adds to `S.parts` (everywhere else "parts" is the scrap icon). So no fever can be broken with pickles and nobody can be cleared of Freshlock; medicine is spent on fevers instead (24 to 59 doses a town) and the medicine store sits near 0.
+- **Bite fever is the main killer.** A town brings someone down most nights, a quarter of those are bites, and each fever is three days in bed: a level 10 town of 15 to 18 has several people in bed at any time, which makes the nights harder and the downs more frequent.
+- **Bug: the big horde ignores who already stands.** `hordeStart()` sends its first group up to the limit (`mobCap()`) without counting the zombies already standing (every later group has counted them since 3D.274), so boss nights from level 11 stand 70 to 76.
+- **Busy nights are older than the story systems.** The same towns on 3D.332 (A12 just merged, before walls on lines and bite fever) were also downing 3.5 to 8 people a check-in in era 2, but nobody died: a down only became deadly with bite fever. Walls switched back to tiles on 3D.422 (`AP_INIT`) changed nothing either. So walls on lines are not the cause (W278); the cause of the busy nights since 21 Nov (73 to 76% quiet then) is not found yet: candidates are A12's leftovers by day, the daytime roamers joining at dusk (3D.310), and the healing changes.
+- **Trips:** the bot sends three people on a trip at nearly every check-in (seed 5: 141 medium and 49 low trips in 47 check-ins); a medium trip loses someone 1 time in 11 (seed 5) to 1 in 88 (seed 7). 1 to 13 trip deaths a town over the whole run.
+- **Pace:** seed 7 is stuck early with **no wood**: 0 wood and scrap full at 200 for weeks, so it cannot rebuild what it loses ("Buildings standing 6 of 10", level 3 from real day 2 to 8; on the F2 branch the same seed sat at level 4 from real day 3 to 31). Then the first Banner holds it at level 5 for 4 more days. Levels 10 to 15 take 12 to 20 real days. Whether a player would escape the wood trap (the trader, the Pallet Yard) is not checked: the bot builds the Pallet Yard late.
+- **Game left open:** a game day is about 7 real minutes, so a player who leaves the game open lives about 200 game days a real day; the town sat at level 4 for 63 game days with one death. This follows rule 1 (levels on real time).
+- **Upgrades and people:** step 3 buildings from about level 11 (13 to 16 at level 15); job levels average 3 to 4 at level 15 with 0 to 2 people at 10; training 55 to 59 sessions by level 15 for 6 to 9 stat points (people spread sessions over several stats, a third of a point each).
+- **Getting up after death:** 8 bodies, all seen to in time by the bot; nobody got up. Two stuck-worker flags in "fix" mode (wall repair on the lines) and three stuck zombies, for the Bugs chat.
+
+*The fixes, measured (daily player, same seeds, to real day 15; side branches, not merged):*
+
+| Run | Deaths | Fever deaths | Trip deaths | Bite fevers |
+|---|---|---|---|---|
+| 3D.422 | 19 | 11 | 8 | 68 |
+| F1: A pickles in scrap + C the horde counts who stands (`balance-dec5-fixes`) | 12 | 2 | 10 | 48 |
+| F2: F1 + B 1 in 10 bitten when brought down, was 1 in 4 (`balance-dec5-fixB`) | 6 | 0 | 6 | 20 |
+
+With F2, ordinary nights with nobody down were 35 to 91% (12 to 34% before): fewer people in fever beds means more fighters at night. Fix C keeps boss nights at about 60 standing (one town at 61); its check, `tools/qa/horde_cap_check.py`, fails on 3D.422 (80 standing) and passes with the fix. Fix A's check: `tools/qa/pickle_price_check.py`. Three towns each, so the numbers are a direction, not a measurement to two figures; and F2's seed 7 sat at level 4 short of wood (above), seeing few fights, which flatters F2's total. Compared level for level, bite fever deaths up to level 10 were 1, 8 and 2 on 3D.422 and 0 in every F1 and F2 town; trip deaths did not change. Decision: W292.
+
 ## 13. Research plan (approved 20 Nov: "I like the research")
 Owner, 18 Nov: no building is locked behind research, and research should last the whole game. Today the 8 projects cost 245 points and the bot finishes them by game day 25 to 30, and the best gear (katana, SWAT armour, magnum) can be crafted from then on.
 
