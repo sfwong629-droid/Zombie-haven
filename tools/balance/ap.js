@@ -36,7 +36,31 @@
     for (let y = Zn.y0 + 1; y < Zn.y1; y++) out.push([Zn.x0, y], [Zn.x1, y]);
     return out;
   }
+  /* Balance chat, 5 Dec: since 3D.375 every town's walls stand on the lines between tiles (W269). The ring is the build zone's border lines,
+     a gate where a road crosses; built with the game's own one-tap placing (tryEdgeWall). The old tile ring below stays for towns switched back. */
+  function edgeRing() {   /* the build zone's own border lines (a wall on a line takes no land, so the ring hugs the land it guards) */
+    const Zn = Wd.BUILD, out = [];
+    for (let x = Zn.x0; x <= Zn.x1; x++) { out.push({ s: 'h', x, y: Zn.y0, t: [x, Zn.y0], o: [x, Zn.y0 - 1] }); out.push({ s: 'h', x, y: Zn.y1 + 1, t: [x, Zn.y1], o: [x, Zn.y1 + 1] }); }
+    for (let y = Zn.y0; y <= Zn.y1; y++) { out.push({ s: 'v', x: Zn.x0, y, t: [Zn.x0, y], o: [Zn.x0 - 1, y] }); out.push({ s: 'v', x: Zn.x1 + 1, y, t: [Zn.x1, y], o: [Zn.x1 + 1, y] }); }
+    return out;
+  }
+  function edgeWalls(reserve) {
+    let n = 0; const r = edgeRing(), set = new Set(r.map((e) => Wd.ekey(e.s, e.x, e.y))); if (!W.edges) W.edges = new Map(); const E = W.edges;
+    if ((S.wood || 0) >= 30 && [...E.values()].some((e) => !set.has(Wd.ekey(e.s, e.x, e.y)))) { for (const e of [...E.values()]) if (!set.has(Wd.ekey(e.s, e.x, e.y))) E.delete(Wd.ekey(e.s, e.x, e.y)); Wd.bump(W); }   /* the land grew: the old inner ring comes down once the new one can be afforded */
+    r.sort((a, b) => a.t[1] - b.t[1]);   /* north side first */
+    for (const e of r) {
+      if (S.mat < reserve || (S.wood || 0) < 4 + Math.min(10, AP.saveW || 0)) break;
+      const ex = Wd.edgeAt(W, e.s, e.x, e.y); if (ex && ex.type !== 'wood') continue;
+      const gate = Wd.isRoad(W, e.t[0], e.t[1]) || Wd.isRoad(W, e.o[0], e.o[1]), m0 = S.mat + (S.wood || 0) + (S.stone || 0);
+      if (!ex) Z.tryEdgeWall(e, gate ? 'gate' : 'wood'); else if (S.rank >= 2 && S.mat > reserve + 20) Z.tryEdgeWall(e, 'metal');
+      if (S.mat + (S.wood || 0) + (S.stone || 0) < m0) n++;
+    }
+    return n;
+  }
+  AP.walls = (r) => walls(r);   /* for tools/balance/story_bot_check.py */
+  const allWalls = () => [...W.walls.values()].concat(W.edges ? [...W.edges.values()] : []);
   function walls(reserve) {
+    if (Z.edgeOn && Z.edgeOn()) return edgeWalls(reserve);
     let n = 0; const r = ring(), set = new Set(r.map(([x, y]) => x + ',' + y));
     if ((S.wood || 0) >= 30 && [...W.walls.values()].some((wl) => !set.has(wl.x + ',' + wl.y))) {   /* 3D.128: only once the new ring can be afforded (a player would not tear the fence down with nothing to replace it) */ for (const wl of [...W.walls.values()]) if (!set.has(wl.x + ',' + wl.y)) W.walls.delete(wl.x + ',' + wl.y); Wd.bump(W); AP.ringDone = false; }   /* old inner ring after expanding: removed */
     r.sort((a, b) => a[1] - b[1]);   /* north side first: most zombies come from the north */
@@ -55,13 +79,44 @@
     const xo = AP.xoff || new Set();
     if (!xo.has('policy') && Z.policy() !== want && (S.polT || 0) + 600 < Z.tick) { Z.setPolicy(want); S.polT = Z.tick; }
     AP.xt = (AP.xt || 0) + 1;
-    if (!xo.has('breach')) for (const wl of W.walls.values()) if (wl.broken && S.z.some((z) => z.hp > 0 && !z.human && Math.hypot(z.w.x - wl.x - .5, z.w.y - wl.y - .5) < 6) && !(wl.sentT > Z.tick - 900)) { if (Z.sendDefender({ x: wl.x + .5, y: wl.y + .5 })) wl.sentT = Z.tick; }   /* answers every breach alert */
+    if (!xo.has('breach')) for (const wl of allWalls()) { const cx = wl.edge ? wl.cx : wl.x + .5, cy = wl.edge ? wl.cy : wl.y + .5; if (wl.broken && S.z.some((z) => z.hp > 0 && !z.human && Math.hypot(z.w.x - cx, z.w.y - cy) < 6) && !(wl.sentT > Z.tick - 900)) { if (Z.sendDefender({ x: cx, y: cy })) wl.sentT = Z.tick; }   /* answers every breach alert */ }
     if (!xo.has('rescue') && Z.orderRescue) for (const q of S.sv) if (q.mode === 'down' && !q.ordered && !q.rescuer) Z.orderRescue(q);   /* taps Send rescue on every down alert */
     if (!xo.has('focus') && Z.focusBoss && S.z.some((z) => z.type === 'boss' && z.hp > 0) && !(S.focusT > Z.tick)) Z.focusBoss();   /* taps Focus the boss */
     if (!xo.has('militia') && Z.militia && AP.xt % 2 === 0 && S.sv.some((q) => q.mode === 'down')) Z.militia();
   }
   AP.deaths = []; AP.nf = 0; AP.downs = []; const last = new Map();
+  /* Balance chat, 5 Dec: the story systems of 3D.411 to 3D.422, played the way the owner chose ("Fresh first, pickles"):
+     the food setting stays on fresh first; a person with bite fever gets a jar of pickles (bought from Greenwater when they sell),
+     or medicine when there are no pickles; from level 10, when the Freshlock bar shows, the one or two people furthest past the line
+     get a jar a day while two jars are kept back for fevers; a body is seen to once the fighting near it is over, or with an hour left.
+     X counts what happened, for the day line. */
+  const X = AP.x = { pkBought: 0, pkFever: 0, medFever: 0, feverStart: 0, feverDied: 0, feverBroke: 0, bodies: 0, bodiesSeen: 0, risen: 0, train: {}, trainN: 0, causes: {} };
+  const xFever = new WeakSet(), xRisen = new WeakSet(), xBody = new Set(), xTrain = new WeakMap();
+  function storyTick() {
+    if (Z.bodyTick) Z.bodyTick();   /* the game runs this on a real-time interval; the bot steps game time, so it runs it every step */
+    if (on('food') && Z.eatMode && S.tins != null && Z.eatMode() !== 'fresh') Z.setEat('fresh');
+    const pkOk = Z.pickleOk && Z.pickleOk(), buy = () => { if (!pkOk || Z.pickleLeft() <= 0 || (S.parts || 0) < Z.PICKLE_COST.parts + 2) return false; const n0 = S.pickles || 0; Z.buyPickles(); if ((S.pickles || 0) > n0) { X.pkBought++; return true; } return false; };
+    for (const q of S.sv) {
+      if (q.fever && !xFever.has(q)) { xFever.add(q); X.feverStart++; }
+      if (q.fever && !q.fever.pick && on('pickles')) {
+        if ((S.pickles || 0) < 1) buy();
+        if ((S.pickles || 0) >= 1) { if (Z.feverGive('pick', q.id)) X.pkFever++; }
+        else if (!q.fever.med && (S.meds || 0) >= 1) { if (Z.feverGive('med', q.id)) X.medFever++; }
+      }
+    }
+    if (on('pickles') && S.fl && (S.lvl || 1) >= Z.FL.show && S.hour === 9 && AP.pkDay !== S.day) { AP.pkDay = S.day;
+      while ((S.pickles || 0) < 4 && buy()) {}
+      const past = S.sv.filter((q) => Z.flOf(q) >= Z.FL.line).sort((a, b) => Z.flOf(b) - Z.flOf(a)), room = Math.max(0, Math.min(2, Math.floor((S.pickles || 0) - 2)));
+      S.sv.forEach((q) => { q.jar = false; }); past.slice(0, room).forEach((q) => { q.jar = true; }); }
+    for (const b of (S.bodies || [])) { if (!xBody.has(b.id)) { xBody.add(b.id); X.bodies++; }
+      if (!b.by && on('bodies')) { const near = S.z.some((z) => z.hp > 0 && !z.human && Math.hypot(z.w.x - b.w.x, z.w.y - b.w.y) < 8), left = b.t - (S.day * 24 + S.hour);
+        if ((!near || left < 1.2) && Z.bodySee(b.id)) X.bodiesSeen++; } }
+    for (const z of S.z) if (z.turned && !xRisen.has(z)) { xRisen.add(z); if (S.fl) X.risen++; }
+    for (const q of S.sv) if (q.trainDay === S.day) { const was = xTrain.get(q) || { d: -1, n: 0 }, n0 = was.d === S.day ? was.n : 0;
+      if ((q.trainN || 0) > n0) { const k = (q.facility || q.lastFacility || {}).type || '?'; X.train[k] = (X.train[k] || 0) + (q.trainN - n0); X.trainN += q.trainN - n0; } xTrain.set(q, { d: S.day, n: q.trainN || 0 }); }
+  }
   AP.tick = function () {
+    storyTick();
     if (AP.expert) expertTick();
     if (S.sh && on('stronghold')) { const H = S.sh, D = Z.SH_DEFS[H.dest]; if (H.woke && H.woke.B && !H.focus) Z.shCall('focus'); const low = H.units.find((q) => q.hp > 0 && q.hp < q.max * .3) || H.units.find((q) => q.hp <= 0); if (low && (S.meds || 0) > 0 && !(AP.medT > Z.tick)) { Z.shCall('med'); AP.medT = Z.tick + 300; }
       if (!AP.shSeen) { AP.shSeen = true; } } else if (AP.shSeen) { AP.shSeen = false; AP.events.push((S.shCleared && Object.values(S.shCleared).reduce((a, b) => a + b, 0) > (AP.shWins || 0) ? 'stronghold WON' : 'stronghold lost') + '@d' + S.day); AP.shWins = S.shCleared ? Object.values(S.shCleared).reduce((a, b) => a + b, 0) : 0; }
@@ -86,7 +141,7 @@
     // answer story popups with a random choice (and close plain ones)
     for (let i = 0; i < 8; i++) { const bs = [...document.querySelectorAll('#eventModal button')]; if (!bs.length) break; bs[Math.floor(Math.random() * bs.length)].click(); }
     if ((S.fallen || []).length > AP.nf) { const zs = S.z.filter((z) => z.hp > 0); const ty = {}; zs.forEach((z) => ty[z.type] = (ty[z.type] || 0) + 1);
-      for (const f of S.fallen.slice(AP.nf)) AP.deaths.push({ d: S.day, h: S.hour, who: f.job + ' L' + f.l, trait: f.trait, z: ty, broken: [...W.walls.values()].filter((w) => w.broken).length, down: S.sv.filter((q) => q.mode === 'down').length, med: S.sv.filter((q) => q.mode === 'hospital').length });
+      for (const f of S.fallen.slice(AP.nf)) { const c = /fever/.test(f.cause || '') ? 'fever' : /bled/.test(f.cause || '') ? 'bled' : (f.cause || '?').slice(0, 30); X.causes[c] = (X.causes[c] || 0) + 1; if (c === 'fever') X.feverDied++; } for (const f of S.fallen.slice(AP.nf)) AP.deaths.push({ d: S.day, h: S.hour, who: f.job + ' L' + f.l, cause: f.cause, trait: f.trait, z: ty, broken: allWalls().filter((w) => w.broken).length, down: S.sv.filter((q) => q.mode === 'down').length, med: S.sv.filter((q) => q.mode === 'hospital').length });
       AP.nf = S.fallen.length; }
     // accept move-in requests (a player would)
     let g = 0; while (S.requests.length && document.getElementById('acceptReq') && g++ < 10) document.getElementById('acceptReq').click();
@@ -170,10 +225,19 @@
       if (S.food > Z.supplyCap() * .8) Z.traderTrade(0); if (S.water > Z.supplyCap() * .8) Z.traderTrade(1);
     }
   };
+  AP.extra = function () {   /* Balance chat, 5 Dec: the new measurements for the day line */
+    const F = (q) => (Z.flOf ? Z.flOf(q) : 0), sv = S.sv, fams = {}, up = { t1: 0, t2: 0, t3: 0 };
+    for (const b of W.buildings) { const d = D[b.type]; if (!d || !d.fam) continue; const ladder = Object.values(D).filter((x) => x.fam === d.fam).length; if (ladder < 2) continue; up['t' + Math.min(3, d.tier || 1)]++; }
+    const lv = sv.map((q) => q.l || 1), broken = allWalls().filter((w) => w.broken).length;
+    return { tins: Z.tinsNow ? Z.tinsNow() : null, eat: Z.eatMode ? Z.eatMode() : null, pickles: +(S.pickles || 0).toFixed(1), parts: Math.round(S.parts || 0), pkOk: !!(Z.pickleOk && Z.pickleOk()),
+      fl: sv.length ? Math.round(sv.reduce((a, q) => a + F(q), 0) / sv.length) : 0, flPast: sv.filter((q) => F(q) >= (Z.FL ? Z.FL.line : 55)).length, jars: sv.filter((q) => q.jar).length, fever: sv.filter((q) => q.fever).length, graves: S.graves || 0,
+      x: JSON.parse(JSON.stringify(X)), up, lvAvg: lv.length ? +(lv.reduce((a, b) => a + b, 0) / lv.length).toFixed(1) : 0, lv5: lv.filter((l) => l >= 5).length, lv10: lv.filter((l) => l >= 10).length,
+      trainPts: S.trainPts || 0, wBroken: broken, edges: W.edges ? W.edges.size : 0, tileWalls: W.walls.size, meds: +(S.meds || 0).toFixed(1), cloth: +(S.cloth || 0).toFixed(1) };
+  };
   AP.seen = new Set(S.sv); AP.joins = {};
   AP.snap = function () {
     for (const q of S.sv) if (!AP.seen.has(q)) { AP.seen.add(q); { const k = q.src || 'other'; AP.joins[k] = (AP.joins[k] || 0) + 1; } }
-    const sv = S.sv, per = Wd.perimeter(W), wl = [...W.walls.values()];
+    const sv = S.sv, per = Wd.perimeter(W), wl = allWalls();
     return { d: S.day, sv: sv.length, fallen: (S.fallen || []).length, down: sv.filter((q) => q.mode === 'down' || q.mode === 'hospital').length,
       food: Math.round(S.food), water: Math.round(S.water), sup: Z.supplyCap ? Z.supplyCap() : null, need: Z.rationNeed ? Z.rationNeed() : null, ffam: W.buildings.filter((b) => D[b.type].fam === 'food' && !b.burnt).map((b) => b.type).join('+'), wfam: W.buildings.filter((b) => D[b.type].fam === 'water' && !b.burnt).map((b) => b.type).join('+'), mat: Math.round(S.mat), wood: Math.round(S.wood || 0), stumps: Object.values(S.nodes || {}).filter((n) => n.left <= 0).length, rp: Math.round(S.rp || 0), ren: S.ren, rank: S.rank, terr: S.terr || 0,
       leg: Z.legacyDone ? Z.legacyDone() : 0, fin: S.finale ? S.finale.night : null, won: S.won ? S.won.day : null, score: S.won ? S.won.score : null,
