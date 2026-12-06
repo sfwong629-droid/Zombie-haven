@@ -4,7 +4,7 @@
 # With "kind": "stream" (the Bile Spewer) each sample is {m: mouth, d: direction, v: speed, a: 0..1 how much} or null: a falling arc of
 # yellow-green blobs from the mouth, splashing flat where it meets the ground. v2 (4 Dec): one continuous wobbling tube, droplets and a puddle.
 import os, json, random, math, bpy
-from mathutils import Vector
+from mathutils import Vector, Quaternion
 def _mat(o, c):
     m = bpy.data.materials.new('p'); m.diffuse_color = c; o.data.materials.append(m); o.color = c
 def make_balloon(d):   # the Fizzbomb's balloon (kind "balloon"): knot at the origin, the body along +Z, radius 1; red, with a tied knot
@@ -111,6 +111,22 @@ def place_cable(o, u):
         if q.get('s') and q.get('sa', 0) > .05 and rnd.random() < .4 + .6 * q['sa']:
             d_ = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-.6, 1))) * .10 * H * q['sa']
             b.location = Vector(q['s']) + d_; s_ = .009 * H * rnd.uniform(.6, 1.6); b.scale = (s_, s_, s_); b.hide_render = False
+def make_body(d):   # the Nurse's fallen walker (kind "body"): another model, imported, lying in front, posed bone by bone per sample
+    # (each sample {bone: [quaternion wxyz, location]}; d: glb, yaw in degrees, loc)
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=d['glb'])
+    new = set(bpy.data.objects) - before; aw = next(o for o in new if o.type == 'ARMATURE')
+    if aw.animation_data:
+        aw.animation_data.action = None
+        for tr in aw.animation_data.nla_tracks: tr.mute = True
+    for o in new:
+        if o.type == 'MESH' and (o.name.startswith('weapon_') or o.name.startswith('armor')): o.hide_render = True
+    for pb in aw.pose.bones: pb.rotation_mode = 'QUATERNION'
+    aw.rotation_mode = 'XYZ'; aw.rotation_euler = (0, 0, math.radians(d.get('yaw', 0))); aw.location = Vector(d['loc'])
+    aw['_pos'] = json.dumps(d['pos']); aw['_kind'] = 'body'; return aw
+def place_body(o, u):
+    pos = json.loads(o['_pos']); i = min(len(pos) - 1, max(0, int(round(u * (len(pos) - 1))))); q = pos[i]
+    for pb in o.pose.bones:
+        if pb.name in q: pb.rotation_quaternion = Quaternion(q[pb.name][0]); pb.location = Vector(q[pb.name][1])
 def make():
     p = os.environ.get('PROP')
     if not p: return None
@@ -118,6 +134,7 @@ def make():
     if d.get('kind') == 'balloon': return make_balloon(d)
     if d.get('kind') == 'stream': return make_stream(d)
     if d.get('kind') == 'cable': return make_cable(d)
+    if d.get('kind') == 'body': return make_body(d)
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=d.get('r', .05)); o = bpy.context.object; rnd = random.Random(3)
     for v in o.data.vertices: v.co *= 1 + rnd.uniform(-.22, .18)
     o.scale = (1.15, 1, .85); m = bpy.data.materials.new('rock'); m.diffuse_color = (.45, .41, .36, 1); o.data.materials.append(m); o.color = (.45, .41, .36, 1)
@@ -128,6 +145,7 @@ def place(o, u):
     if o.get('_kind') == 'balloon': return place_balloon(o, u)
     if o.get('_kind') == 'stream': return place_stream(o, u)
     if o.get('_kind') == 'cable': return place_cable(o, u)
+    if o.get('_kind') == 'body': return place_body(o, u)
     pos = json.loads(o['_pos']); i = min(len(pos) - 1, max(0, int(round(u * (len(pos) - 1))))); q = pos[i]
     if q is None: o.hide_render = True
     else: o.hide_render = False; o.location = Vector(q); o.rotation_euler = (u * 9, u * 5, 0)
