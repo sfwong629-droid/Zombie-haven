@@ -63,7 +63,8 @@ The older docs under `claude/` are an archive in the **Game Development** projec
 3. **One change per build**, each with a scripted check. No patch on a patch: if a fix needs a second fix, stop and rework.
 4. **Check every change against `01-VISION.md` and `04-UI.md`.** If it isn't covered, ask the owner before building.
 5. **Testing, cheapest first:** scripted checks → balance bot → ChatGPT screenshot review → one Claude tester on one question → a full 8-tester round only at milestones, on the owner's say.
-6. **Every chat ends by updating this folder** (project and repo): bugs, decisions, NOW. Nothing important lives only in a chat.
+6. **Every "play it and check" item names its test town and button** (W274 step 4): when a check needs a moment or a level (a boss night, someone down, raiders, level 12), the item in `05-NOW.md` ends with **Try it:** Test towns → Level N → 🧪 Test → the jump or tool (Jump to: Boss night, Everyone down, Daytime roamers, Raiders, Newcomer, Stronghold ready; Tools: Skip an hour or a day, Fill the stock, Level up, Spawn zombies). Only level 20 has a full wall and gate. If no test town has what it needs, say so.
+7. **Every chat ends by updating this folder** (project and repo): bugs, decisions, NOW. Nothing important lives only in a chat.
 
 ## One chat per job
 Keep chats short and single-purpose, so nothing floats:

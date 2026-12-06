@@ -138,4 +138,4 @@ Owner, 25 Nov: "A large part of the game I am not able to test because it will t
 
 **Publishing:** upload `assets/testtowns/` with the game (the published page reads them; without them the list says the towns could not be loaded). The iPhone offline copy takes every file under `assets/`.
 
-Next: step 4, every "play build X and check" item names its test town and button.
+**Step 4, done 6 Dec (docs, no build):** every owner item in `05-NOW.md` that needs a moment or a level ends with a **Try it:** line (W121, W143, W147, W161, W164, W229, W231, W241, W244, W259, W262, W271), and the rule is in `00-START-HERE.md`, How we work, 6. What the towns hold: level 3 (day 4, 7 people: Tents, a Medical Tent, Canteen, two Garden Plots), 5 (day 5, 9 people, a Gym and Scrapyard), 9 (day 70, 18 people, six Tents, a Kennel), 12 (day 147, 25 people, a Trading Post), 15 (day 203, 28 people), 17 (day 229, 27 people, Armory, Garage, Library, Quarry), 20 (day 233, 33 people, the only one with a full wall ring and a gate, School, Solar, Turbine). Only the farm fence stands in the others. **W274 is built.**
