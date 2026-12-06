@@ -63,6 +63,7 @@ async def main():
         ctx, pg, errs = await R.open_game(br, port, 'long%d' % seed, init)
         if init: print('start: day', await pg.evaluate('ZH.S.day'), 'level', await pg.evaluate('ZH.S.lvl'), 'people', await pg.evaluate('ZH.S.sv.length'), flush=True)
         await pg.evaluate(SETUP, seed); await pg.evaluate(AP); await pg.evaluate("(v)=>{window.__fastLv=v}", os.environ.get('FAST_LVL') == '1'); await pg.evaluate("(v)=>{AP.exp=true;AP.long=v}", os.environ.get('AP_LONG', '1') == '1')
+        if os.environ.get('AP_INIT'): print('AP_INIT', await pg.evaluate(os.environ['AP_INIT']), flush=True)   # Balance chat, 5 Dec: one change switched for an A/B run, e.g. "()=>{ZH.S.edgeWalls=false;return 'edges off'}" 
         f = open(os.path.join(out, 's%d.jsonl' % seed), 'a'); n = 0
         checkin = float(os.environ.get('CHECKIN_MIN', '0')); first = float(os.environ.get('FIRST_MIN', '0')); away_h = float(os.environ.get('AWAY_H', '24'))   # a player profile: CHECKIN_MIN real minutes of play, then AWAY_H real hours away (the game's own away credit), MAX_DAYS check-ins
         while n < maxd and time.time() - t0 < budget:
