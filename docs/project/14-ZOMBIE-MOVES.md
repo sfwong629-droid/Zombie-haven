@@ -107,7 +107,7 @@ One move that is not an attack for every zombie, played every now and then or be
 - Bile Spewer (new kind): his belly rumbles, he rubs it, hiccups twice, then burps with a small splash (`zmove_bilespewer.py gurgle`; approved 5 Dec: "Look fine now. Next").
 - Lineman (new kind): ~~grabs a fallen live wire and shrugs off the shock~~ (turned down 5 Dec: no wire is around him all the time) looks for the power: taps his hard hat twice, shades his eyes and looks up, traces an overhead line across the sky with a pointing finger, then points ahead and nods (`zmove_lineman.py scan`; approved 5 Dec).
 - Listener (new kind): one hand cupped to its ear as if to a radio, it sways to a tune only it hears, head bobbing, the other hand tapping its thigh (`zmove_listener.py sway`; approved 5 Dec).
-- Hazmat (new kind): the decontamination drill: brushes down each arm with the other glove, then pats down his chest and thighs (preview `zmove_hazmat.py scrub`, 5 Dec).
+- Hazmat (new kind): the decontamination drill: both gloves brush down the front of the suit twice, flick the dirt off, pat the thighs (v2, preview `zmove_hazmat.py scrub`, 5 Dec; v1 brushed one arm with the other glove, and the arm went through the body).
 
 ## The Alpha's blade (23 Nov, W265 to W267)
 The Alpha is the second zombie allowed a weapon: a big rusted blade (`tools/art/b3d/alpha_blade.py`, approved W266). He stands with it hanging, tip on the ground; walks and runs dragging it behind, the left arm swinging at his side; his attack lifts it slowly from the drag and swings it quickly across; he waves the others on with it. Previews in `tools/art/b3d/zmove_alpha.py`; **approved 23 Nov** (owner: "Looks good").

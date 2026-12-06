@@ -5,8 +5,9 @@
 #   attack's first pose; feet planted.
 # MODE walk (clip hazmat_walk, 1.4 s, a loop of two steps): the stiff walk in the suit: legs swung with little bend at the knee, the body
 #   rocking from side to side, the arms held a little out from the body. On the spot (the game moves him); the planted foot slides back.
-# MODE scrub (clip hazmat_scrub, 3.2 s, the extra move, W239): the decontamination drill he still remembers: brushes down his left arm with
-#   the right glove, then his right arm with the left, then pats down his chest and both thighs. Starts and ends on idle; feet planted.
+# MODE scrub (clip hazmat_scrub, 3.2 s, the extra move, W239): the decontamination drill he still remembers: both gloves brush down the
+#   front of the suit, chest to thighs, twice, flick the dirt off out to the sides, then pat both thighs. v2: each glove stays on its own
+#   side, out from the suit (v1 brushed one arm with the other glove and the arms went through the body). Starts and ends on idle; feet planted.
 # Rig: +X its left, -Y forward, +Z up.
 import bpy, sys, os, math, json
 from mathutils import Matrix, Vector, Quaternion
@@ -91,8 +92,8 @@ goto(); S0 = {s: wpos('upperarm.' + s) for s in 'LR'}; SM = (S0['L'] + S0['R']) 
 def lerp(a_, b_, x): return a_ * (1 - x) + b_ * x
 if MODE == 'shove':    # (w, arms up, tip, push)
     K = [(0, (0, 0, 0, 0)), (.18, (1, 1, 0, 0)), (.36, (1, 1, -.3, 0)), (.50, (1, 1, 1, 1)), (.62, (1, 1, .8, 1)), (.74, (1, 1, -.25, .3)), (.84, (1, .6, .1, 0)), (1, (0, 0, 0, 0))]
-elif MODE == 'scrub':  # (w, brush left arm, brush right arm, pat)
-    K = [(0, (0, 0, 0, 0)), (.08, (1, 1, 0, 0)), (.34, (1, 1, 0, 0)), (.40, (1, 0, 1, 0)), (.64, (1, 0, 1, 0)), (.70, (1, 0, 0, 1)), (.92, (1, 0, 0, 1)), (1, (0, 0, 0, 0))]
+elif MODE == 'scrub':  # (w, brush, flick, pat)
+    K = [(0, (0, 0, 0, 0)), (.08, (1, 1, 0, 0)), (.60, (1, 1, 0, 0)), (.65, (1, 0, 1, 0)), (.75, (1, 0, 1, 0)), (.80, (1, 0, 0, 1)), (.92, (1, 0, 0, 1)), (1, (0, 0, 0, 0))]
 else:
     K = [(0, (1,)), (1, (1,))]
 A = .11 * H
@@ -122,22 +123,27 @@ for i in range(nf + 1):
             c = math.cos(2 * math.pi * (p + (.5 if s == 'L' else 0)))
             arm_to(s, sg, S0[s] + Vector((sg * .30 * L, -.18 * L + .10 * L * c, -.80 * L)), 1., Vector((sg * .9, .2, .2)))
     else:
-        bl, br, pat = k[1:]
+        brush, flick, pat = k[1:]
         plant()
-        for s, sg, o, b in (('R', -1, 'L', bl), ('L', 1, 'R', br)):   # glove s brushes down arm o
-            if b <= 0: continue
-            u = (2.2 * t * SECS) % 1
-            ua, fa = wpos('upperarm.' + o), wpos('forearm.' + o, True)
-            tg = lerp(ua, fa, .15 + .7 * sst(0, .7, u) if u < .7 else .85 - .7 * sst(.7, 1, u)) + Vector((-sg * .035 * H, -.05 * H, .03 * H))
-            arm_to(s, sg, tg, b * w, Vector((sg * .6, .2, -1)))
-            turn('head', (0, 0, 1), -sg * 22 * b * w); turn('head', (1, 0, 0), 16 * b * w)
-        if pat > 0:
-            u = (2.4 * t * SECS) % 1; down = sst(.70, .90, t)
+        # v2 (5 Dec, owner: "the arm is going through the body"): no arm crosses the body any more; each glove stays on its own
+        # side, a hand's width out from the puffy suit
+        def front(s, sg, z, out=.11): return Vector((sg * out * H, front_y(z, .09) - .02 * H, z))
+        ztop, zlow = wpos('chest').z + .06 * H, (wpos('thigh.L').z + wpos('shin.L').z) / 2
+        if brush > 0:   # both gloves brush down the front of the suit, chest to thighs, twice
+            u = (2 * sst(.08, .60, t)) % 1; d_ = sst(0, .75, u) if u < .75 else 1 - sst(.75, 1, u)
             for s, sg in (('L', 1), ('R', -1)):
-                z = lerp(wpos('chest').z + .05 * H, (wpos('thigh.' + s).z + wpos('shin.' + s).z) / 2, down)
-                tg = Vector((sg * .09 * H, front_y(z, .05) - .01 * H - .03 * H * abs(math.sin(2 * math.pi * u)), z))
+                arm_to(s, sg, front(s, sg, lerp(ztop, zlow, d_)), brush * w, Vector((sg * .9, .2, -.4)))
+            turn('chest', (1, 0, 0), 10 * d_ * brush * w, wpos('chest')); turn('head', (1, 0, 0), 18 * brush * w)
+        if flick > 0:   # flicks the dirt off both gloves, out to the sides
+            for s, sg in (('L', 1), ('R', -1)):
+                arm_to(s, sg, S0[s] + Vector((sg * .55 * L, -.35 * L, -.55 * L)), flick * w, Vector((sg * .6, .3, -1)))
+                turn('hand.' + s, (1, 0, 0), 35 * flick * w * jit(t, 7, sg)); claw(s, -.6 * flick * w)
+        if pat > 0:     # pats both thighs, twice
+            u = (2.4 * t * SECS) % 1
+            for s, sg in (('L', 1), ('R', -1)):
+                tg = front(s, sg, zlow + .03 * H * abs(math.sin(2 * math.pi * u)), .12)
                 arm_to(s, sg, tg, pat * w, Vector((sg * .9, .2, -.4)))
-            turn('chest', (1, 0, 0), 14 * down * pat * w, wpos('chest')); turn('head', (1, 0, 0), 14 * pat * w)
+            turn('chest', (1, 0, 0), 12 * pat * w, wpos('chest')); turn('head', (1, 0, 0), 14 * pat * w)
     upd()
     lo = lowest()                                    # never below the ground (in the walk too)
     if lo < base_low - .002: move_pelvis(Vector((0, 0, base_low - lo)))
