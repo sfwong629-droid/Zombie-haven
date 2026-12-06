@@ -95,7 +95,7 @@
   function storyTick() {
     if (Z.bodyTick) Z.bodyTick();   /* the game runs this on a real-time interval; the bot steps game time, so it runs it every step */
     if (on('food') && Z.eatMode && S.tins != null && Z.eatMode() !== 'fresh') Z.setEat('fresh');
-    const pkOk = Z.pickleOk && Z.pickleOk(), buy = () => { if (!pkOk || Z.pickleLeft() <= 0 || (S.parts || 0) < Z.PICKLE_COST.parts + 2) return false; const n0 = S.pickles || 0; Z.buyPickles(); if ((S.pickles || 0) > n0) { X.pkBought++; return true; } return false; };
+    const pkOk = Z.pickleOk && Z.pickleOk(), buy = () => { if (!pkOk || Z.pickleLeft() <= 0 || !Z.canPay(Object.fromEntries(Object.entries(Z.PICKLE_COST).map(([k, v]) => [k, v + 2])))) return false; const n0 = S.pickles || 0; Z.buyPickles(); if ((S.pickles || 0) > n0) { X.pkBought++; return true; } return false; };
     for (const q of S.sv) {
       if (q.fever && !xFever.has(q)) { xFever.add(q); X.feverStart++; }
       if (q.fever && !q.fever.pick && on('pickles')) {
