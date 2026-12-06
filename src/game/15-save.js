@@ -43,20 +43,41 @@ function showMorePhone() {
   $('moLog').onclick = () => { showLog(); panelBack = showMore; $('pBack').style.display = 'block'; }; $('moMsg').onclick = () => showMessages(showMore); $('moMem').onclick = () => showMemories(showMore); $('moWal').onclick = () => showWallet(showMore);
   showPanel('More');
 }
+/* Story build list, the factions, change 1 (W291; owner, 5 Dec: "Yes it's right"): each faction's standing in words (friend, neutral, enemy),
+   "Friends: N of 5" on top of Messages, and a page per faction that says what it gives or costs you today. Only what the game really does is listed;
+   the new effects (the Foundry's prices, the Kings' roads, a dead leader, the Kings as friends) are added to FAC_FX as each is built. */
+const FAC5 = ['green', 'foundry', 'toll', 'quar', 'helix'], FAC_EN = { green: -25, foundry: -25, toll: -25, quar: -50, helix: -20 };
+function facStand(k) { const F = (S.fac || {})[k]; if (!F || !F.met) return ''; if (F.goneUntil > S.day) return 'beaten'; if (F.ally || F.att >= 50) return 'friend'; if (F.war || F.att <= (FAC_EN[k] != null ? FAC_EN[k] : -25)) return 'enemy'; return 'neutral'; }
+const FAC_ST = { friend: 'Friend', neutral: 'Neutral', enemy: 'Enemy', beaten: 'Beaten', '': 'Not met' };
+const FAC_FX = {
+  green: { f: ['Sells you pickles, two jars a day', 'Offers an alliance, and a Banner with it'], n: ['Trades food for water', 'Sells pickles once they are warm to you (25)'], e: ['No pickles by trade', 'No trades'], m: ['Trade, share a meal, send medicine: warmer', 'Turn them away, raid them: colder. A raid on an ally is never forgiven'] },
+  foundry: { f: ['A piece of Foundry gear with every order you fill', 'Offers to be your sister town, and a Banner with it'], n: ['Sells you steel for scrap', 'Sends orders for wood and stone'], e: ['Sabotage at night, every three days', 'At war (−60): armoured raids every four days'], m: ['Buy their steel, fill their orders: warmer', 'Charge them double, outgrow them, raid them: colder'] },
+  toll: { f: ['Leaves your gate alone'], n: ['Asks a toll in scrap. Paid: no raids for four days'], e: ['Raids your gate when you refuse the toll', 'Refuse again and again: the Collector comes himself'], m: ['Pay the toll: warmer', 'Refuse it: colder'] },
+  quar: { f: ['A supply drop every four days, twice the size', 'Safe Zone status, a soldier, and a Banner with it'], n: ['A supply drop every five days: medicine, ammo, food', 'Inspections. Infection of 60% or more: a building firebombed'], e: ['Raids every five days (−50)', 'No supply drops you can count on'], m: ['Pass inspections, keep your people healthy: warmer', 'Shut the gate on them, let infection climb: colder'] },
+  helix: { f: ['Every six days: 2 medicine, 6 research and a piece of Helix gear', 'The vaccine: field wounds half as often'], n: ['Dr. Voss calls for blood: research and medicine for a sample'], e: ['A hunter team every five days, for the one who is immune (−20)'], m: ['Give samples: warmer', 'Send the van away: colder'] }
+};
+function showFaction(k, back) { const FX = FACTIONS[k] || {}, V = RADIO_V[k] || {}, st = facStand(k), X = FAC_FX[k]; if (!X) return; endBuildMode(true); closeP();
+  const box = (c, key, title, L) => `<div class="fcB ${c}${st === key ? ' now' : ''}">${st === key ? '<i>NOW</i>' : ''}<b>${title}</b>${L.map(esc).join('<br>')}</div>`;
+  $('ib').innerHTML = `<div class="fcPg"><div class="fcH"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}</small></div><em class="fcSt ${st}">${FAC_ST[st]}</em></div>${st === 'beaten' ? `<div class="fcB n now"><i>NOW</i><b>Beaten</b>Scattered until day ${fac(k).goneUntil}. They come back weaker, and colder.</div>` : ''}${box('g', 'friend', 'As your friend', X.f)}${box('n', 'neutral', 'Neutral', X.n)}${box('r', 'enemy', 'As your enemy', X.e)}<div class="fcHd">What moves it</div><div class="fcB n">${X.m.map(esc).join('<br>')}</div></div>`;
+  showPanel(FX.name || 'Faction', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; }
+function facStrip() { const met = FAC5.filter((k) => facStand(k)); if (!met.length) return ''; const n = FAC5.filter((k) => facStand(k) === 'friend').length;
+  return `<div class="phCard fcF"><div class="fcT">Friends<i>${n} of ${FAC5.length}</i></div><div class="fcD">${FAC5.map((k) => { const st = facStand(k), FX = FACTIONS[k], V = RADIO_V[k] || {}; return `<span class="fcDot ${st || 'no'}" ${st ? `role="button" data-fc="${k}"` : ''}><u class="txAv" style="--txc:${st ? V.col || '#888' : '#555'}">${st ? FX.icon : '?'}</u>${st ? ({ green: 'Greenwater', foundry: 'Foundry', toll: 'Kings', quar: 'Army', helix: 'Helix' })[k] : '???'}</span>`; }).join('')}</div></div>`; }
 function showMessages(back) {
   endBuildMode(true); closeP(); const ch = `<i class="phChv">${phG('ch', 14)}</i>`;
   const th = Object.keys(S.fac || {}).filter((k) => FACTIONS[k] && (S.fac[k].msgs || []).length).map((k) => ({ k, m: S.fac[k].msgs[S.fac[k].msgs.length - 1] })).sort((a, b) => (b.m.n || 0) - (a.m.n || 0) || (b.m.d - a.m.d) || (b.m.h - a.m.h));
   const when = (r) => r.d === S.day ? String(r.h).padStart(2, '0') + ':00' : r.d === S.day - 1 ? 'Yesterday' : 'Day ' + r.d;
-  const rows = th.map(({ k, m }) => { const V = RADIO_V[k] || {}, FX = FACTIONS[k]; return `<div class="phR msRow" role="button" data-k="${k}"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon}</span><span class="tx"><b>${esc(FX.name)}</b><small>${m.w === 'me' ? 'You: ' : ''}${esc(m.t)}</small></span><span class="v">${when(m)}</span>${ch}</div>`; }).join('');
+  const rows = th.map(({ k, m }) => { const V = RADIO_V[k] || {}, FX = FACTIONS[k]; return `<div class="phR msRow" role="button" data-k="${k}"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon}</span><span class="tx"><b>${esc(FX.name)}</b><small>${m.w === 'me' ? 'You: ' : ''}${esc(m.t)}</small></span><span class="v">${facStand(k) ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]}</em>` : when(m)}</span>${ch}</div>`; }).join('');
   const hm = S.hv && S.hv.msgs && S.hv.msgs.length ? S.hv.msgs[S.hv.msgs.length - 1] : null;   /* 3D.405: The Haven group chat on top */
   const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
-  $('ib').innerHTML = `<div class="phSet msSheet">${rows || hrow ? `<div class="phCard">${hrow}${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
+  $('ib').innerHTML = `<div class="phSet msSheet">${facStrip()}${rows || hrow ? `<div class="phCard">${hrow}${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
+  $('ib').querySelectorAll('[data-fc]').forEach((r) => { r.onclick = () => showFaction(r.dataset.fc, () => showMessages(back)); });
   $('ib').querySelectorAll('.msRow').forEach((r) => { r.onclick = () => (r.dataset.k === 'haven' ? showHaven(() => showMessages(back)) : showThread(r.dataset.k, back)); });
   showPanel('Messages', back || null); if (back) $('pBack').dataset.t = 'More';
 }
 function showThread(k, back) {
   endBuildMode(true); closeP(); const V = RADIO_V[k] || {}, FX = FACTIONS[k] || {};
-  $('ib').innerHTML = `<div class="msThread"><div class="txHd"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}<span class="txMood">${txMood(k)}</span></small></div></div><div class="txList">${txRows(fac(k).msgs || [])}</div></div>`;
+  $('ib').innerHTML = `<div class="msThread"><div class="txHd"${FAC_FX[k] ? ' role="button" id="txHdGo"' : ''}><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}<span class="txMood">${txMood(k)}</span></small></div>${FAC_FX[k] ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]} ›</em>` : ''}</div><div class="txList">${txRows(fac(k).msgs || [])}</div></div>`;
+  { const g = $('txHdGo'); if (g) g.onclick = () => showFaction(k, () => showThread(k, back)); }
   showPanel('Messages', () => showMessages(back)); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight;
 }
 function showMore() {
