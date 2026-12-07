@@ -50,9 +50,9 @@ Their tricks were approved on 17 Nov; the move shows the trick.
 | Lineman | Kept the plant's lights on; still goes to the power | **Tear down**: grips a cable or a fence with both hands and wrenches it. v2 `zmove_lineman.py wrench` (5 Dec, no props: the cable and post version was turned down, owner: "there isn't any electrical wire around the zombie all the time"): both hands clamp on the target at chest height, he wrenches it down to his right, regrips, then tears it down hard to his left ("looks a bit weird still", 5 Dec). v3: A `zmove_lineman.py butt`, grabs by the shoulders and slams his hard hat, approved 5 Dec (B `shake` not used) |
 | Listener | A Forever Fresh Radio fan who never switched it off; blind now, it turns to any sound | **Listen**: the head tilts, an ear turns to the noise, the hands feel the air; then a **frantic two-handed flurry** when it finds someone. `zmove_listener.py listen` and `flurry`, approved 5 Dec |
 | Hazmat | The clean-up crew sent into Sunnyside in the first week | **Stiff shove**: a clumsy two-glove push, walking stiff in the suit. `zmove_hazmat.py shove` and `walk` (a stiff walk loop), approved 6 Dec |
-| Nurse | Staff of Sunnyside's clinic, who treated the "product issue" first | **Raise**: kneels by a fallen zombie, pumps its chest, pulls it up by the arm; her own attack is a weak scratch. Previews `zmove_nurse.py raise` (the walker in the preview from `walker_down.py`) and `scratch`, 6 Dec |
-| Soldier (male) | Quarantine Command troops on Ration Pack Forever (`09-STORY.md`, C13) | **March and barge**: advances in step, shoulder first, then bites. No gun |
-| Soldier (female) | The squad's medic | **Tend**: drags a wounded zombie back and pats it down; a short shove as attack. No gun |
+| Nurse | Staff of Sunnyside's clinic, who treated the "product issue" first | **Raise**: kneels by a fallen zombie, pumps its chest, pulls it up by the arm; her own attack is a weak scratch. Previews `zmove_nurse.py raise` (the walker in the preview from `walker_down.py`) and `scratch`, 6 Dec; approved 7 Dec |
+| Soldier (male) | Quarantine Command troops on Ration Pack Forever (`09-STORY.md`, C13) | **March and barge**: advances in step, shoulder first, then bites. No gun. Previews `zmove_soldier.py barge`, `march`, 7 Dec |
+| Soldier (female) | The squad's medic | **Tend**: drags a wounded zombie back and pats it down; a short shove as attack. No gun. Previews `zmove_soldier.py tend`, `shove`, 7 Dec |
 | Delivery Driver | A Route 9 driver still on his round (`09-STORY.md`) | **Ram**: runs the trolley into the target |
 
 ## Order (owner, 21 Nov, W196: "keep the order")
@@ -108,7 +108,9 @@ One move that is not an attack for every zombie, played every now and then or be
 - Lineman (new kind): ~~grabs a fallen live wire and shrugs off the shock~~ (turned down 5 Dec: no wire is around him all the time) looks for the power: taps his hard hat twice, shades his eyes and looks up, traces an overhead line across the sky with a pointing finger, then points ahead and nods (`zmove_lineman.py scan`; approved 5 Dec).
 - Listener (new kind): one hand cupped to its ear as if to a radio, it sways to a tune only it hears, head bobbing, the other hand tapping its thigh (`zmove_listener.py sway`; approved 5 Dec).
 - Hazmat (new kind): the decontamination drill: both gloves brush down the front of the suit twice, flick the dirt off, pat the thighs (v2, `zmove_hazmat.py scrub`; approved 6 Dec; v1 brushed one arm with the other glove, and the arm went through the body).
-- Nurse (new kind): takes her own pulse, two fingers on her wrist, waits, shakes her head and shrugs (preview `zmove_nurse.py pulse`, 6 Dec).
+- Nurse (new kind): takes her own pulse, two fingers on her wrist, waits, shakes her head and shrugs (preview `zmove_nurse.py pulse`, 6 Dec); approved 7 Dec).
+- Soldier (male): stands to attention and salutes, hand to the helmet's brim, then a twitch of the head (preview `zmove_soldier.py salute`, 7 Dec).
+- Soldier (female, the medic): winds a bandage round her own forearm and pats it (preview `zmove_soldier.py bandage`, 7 Dec).
 
 ## The Alpha's blade (23 Nov, W265 to W267)
 The Alpha is the second zombie allowed a weapon: a big rusted blade (`tools/art/b3d/alpha_blade.py`, approved W266). He stands with it hanging, tip on the ground; walks and runs dragging it behind, the left arm swinging at his side; his attack lifts it slowly from the drag and swings it quickly across; he waves the others on with it. Previews in `tools/art/b3d/zmove_alpha.py`; **approved 23 Nov** (owner: "Looks good").

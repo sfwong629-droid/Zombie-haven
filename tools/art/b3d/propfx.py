@@ -127,6 +127,7 @@ def place_body(o, u):
     pos = json.loads(o['_pos']); i = min(len(pos) - 1, max(0, int(round(u * (len(pos) - 1))))); q = pos[i]
     for pb in o.pose.bones:
         if pb.name in q: pb.rotation_quaternion = Quaternion(q[pb.name][0]); pb.location = Vector(q[pb.name][1])
+    if '_loc' in q: o.location = Vector(q['_loc'])          # a body that is dragged (the female Soldier's tend)
 def make():
     p = os.environ.get('PROP')
     if not p: return None
