@@ -68,7 +68,7 @@ function showMessages(back) {
   const when = (r) => r.d === S.day ? String(r.h).padStart(2, '0') + ':00' : r.d === S.day - 1 ? 'Yesterday' : 'Day ' + r.d;
   const rows = th.map(({ k, m }) => { const V = RADIO_V[k] || {}, FX = FACTIONS[k]; return `<div class="phR msRow" role="button" data-k="${k}"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon}</span><span class="tx"><b>${esc(FX.name)}</b><small>${m.w === 'me' ? 'You: ' : ''}${esc(m.t)}</small></span><span class="v">${facStand(k) ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]}</em>` : when(m)}</span>${ch}</div>`; }).join('');
   const hm = S.hv && S.hv.msgs && S.hv.msgs.length ? S.hv.msgs[S.hv.msgs.length - 1] : null;   /* 3D.405: The Haven group chat on top */
-  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'paper' ? 'Photo' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' || hm.w === 'paper' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
+  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'paper' || hm.w === 'phone' ? 'Photo' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' || hm.w === 'paper' || hm.w === 'phone' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
   $('ib').innerHTML = `<div class="phSet msSheet">${facStrip()}${rows || hrow ? `<div class="phCard">${hrow}${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
   $('ib').querySelectorAll('[data-fc]').forEach((r) => { r.onclick = () => showFaction(r.dataset.fc, () => showMessages(back)); });
   $('ib').querySelectorAll('.msRow').forEach((r) => { r.onclick = () => (r.dataset.k === 'haven' ? showHaven(() => showMessages(back)) : showThread(r.dataset.k, back)); });
@@ -100,9 +100,9 @@ function showFiles(back) {
     const rest = D.length - got.length;
     const more = [['Drives', 'drv', 'Videos on drives you plugged in'], ['Phones', 'phn', 'Phones found on the dead'], ['Photos', 'pho', 'Photos the four send you']];
     filesBox(`<div class="phSec">Papers · ${all} of ${tot}</div><div class="phCard">${rows}${rest ? `<div class="phR flRow flOff">${fold('#3a3d46')}<span class="tx"><b>${got.length ? rest + ' more folders' : 'No papers yet'}</b><small>${got.length ? 'not found yet' : 'Papers you find on trips are kept here'}</small></span></div>` : ''}</div>
-      <div class="phSec">More</div><div class="phCard">${more.map(([n, k, s]) => `<div class="phR flRow" role="button" data-m="${n}">${fold({ drv: '#6b7180', phn: '#c9533f', pho: '#e09a32' }[k])}<span class="tx"><b>${n}</b><small>None yet</small></span>${ch}</div>`).join('')}</div>`, 'Files', back);
+      <div class="phSec">More</div><div class="phCard">${more.map(([n, k, s]) => `<div class="phR flRow" role="button" data-m="${n}">${fold({ drv: '#6b7180', phn: '#c9533f', pho: '#e09a32' }[k])}<span class="tx"><b>${n}</b><small>${k === 'phn' && phonesN() ? 'Who it was · ' + phonesN() + ' of ' + Object.keys(PHONE_KIND).length : 'None yet'}</small></span>${ch}</div>`).join('')}</div>`, 'Files', back);
     $('ib').querySelectorAll('.flRow[data-k]').forEach((r) => { r.onclick = () => showFolder(r.dataset.k, back); });
-    $('ib').querySelectorAll('.flRow[data-m]').forEach((r) => { const m = more.find((x) => x[0] === r.dataset.m); r.onclick = () => filesBox(`<div class="phCard"><div class="phR msEmpty">Nothing here yet. ${m[2]} are kept here.</div></div>`, m[0], () => showFiles(back), 'Files'); });
+    $('ib').querySelectorAll('.flRow[data-m]').forEach((r) => { const m = more.find((x) => x[0] === r.dataset.m); r.onclick = m[1] === 'phn' ? () => showPhones(back) : () => filesBox(`<div class="phCard"><div class="phR msEmpty">Nothing here yet. ${m[2]} are kept here.</div></div>`, m[0], () => showFiles(back), 'Files'); });
   });
 }
 function showFolder(k, back) {
@@ -176,6 +176,84 @@ function scanPaper(id, back) {   /* the phone's document scanner */
     $('scAuto').onclick = () => { auto = !auto; $('scAuto').classList.toggle('on', auto); if (found && !took) $('scTop').textContent = auto ? 'Page found · hold still' : 'Page found · tap the shutter'; if (auto && found) setTimeout(() => { if (auto && box.isConnected) take(); }, 900); };
   });
 }
+/* 3D.428 (W282, found phones, "Who it was"; owner, 8 Dec: "Do what you suggested for the phone"): a zombie put down in town now and then
+   leaves its phone where it fell (A): a glinting marker, "A phone · Walker"; a tap opens the phone on its own lock screen (C): cracked, No service,
+   the day and the time it stopped, the last text it sent, its photo; Keep puts it in Files → Phones (E, "Who it was · N of 16"). Not tapped by
+   06:00, someone picks it up and sends it in The Haven (B), with Look. One kind, one phone; at most one lying in town; from day 3; the odds are
+   for the Balance chat. Words from 22-STORY-TEXTS.md ("Who it was"); the photos are stand-ins (a sign on the colour) until the Art chat draws
+   them; the four with a video (V21 to V24) get their "Last recorded" tile when the Video chat has made them. */
+const PHONE_KIND = {
+  walker: { e: '🧊', c: '#7f8c93', w: 'a fridge door with a shopping list', to: 'Mum', t: 'beans beans beans. did we get milk' },
+  runner: { e: '⌚', c: '#45707f', w: 'a running watch, 10 km', to: 'Run club', t: 'one more lap' },
+  crawler: { e: '🚗', c: '#2c3550', w: 'a jammed highway at night', to: 'Dad', t: 'not moving at all. stay home' },
+  bloated: { e: '🥫', c: '#8f6247', w: 'a Taste Team group photo', to: 'Taste Team', t: 'stew again' },
+  spitter: { e: '🥤', c: '#6f7d5e', w: 'a row of paper cups', to: 'Tasting room', t: 'never swallow' },
+  thrower: { e: '⚾', c: '#456a38', w: 'the Sunnyside Canners, a team photo', to: 'Coach', t: 'pitching tonight' },
+  brute: { e: '📦', c: '#6a5a4a', w: "the Foundry's loading bay", to: 'Shift lead', t: 'double shift double rations' },
+  screamer: { e: '🎙️', c: '#3a3946', w: 'a recording booth', to: 'Studio B', t: 'one more take of the jingle' },
+  riot: { e: '🛡️', c: '#2e3b4e', w: 'a riot shield', to: 'Sarge', t: 'crowd control. why are they so slow' },
+  burnt: { e: '🏭', c: '#6a3a2a', w: 'the Freshlock Works sign', to: 'Station 4', t: "fire's out. don't think it's out" },
+  alpha: { e: '🏆', c: '#76663a', w: 'a "Manager of the Month" plaque', to: 'All staff', t: 'everyone follow me' },
+  sporehead: { e: '🎩', c: '#58496a', w: 'a mascot changing room', to: 'Events team', t: "the hat won't come off" },
+  rotbomb: { e: '🎈', c: '#a05a74', w: 'a birthday party', to: 'Party 🎂', t: 'who wants a balloon 🎈' },
+  bloater: { e: '🥄', c: '#9c7f36', w: 'a gold spoon', to: 'The board', t: 'approved. approved. approved.' },
+  butcher: { e: '🍲', c: '#7a3a32', w: 'the Beef Stew line', to: 'Line 4', t: 'old recipe. back by demand' },
+  gatling: { e: '🎖️', c: '#4a5a3a', w: 'a gun crew photo', to: 'Crew', t: 'never standing down' } };
+const PHONE_ODDS = 1 / 25, PHONE_BOSS = 1 / 2;
+const phoneName = (k) => (BOSS_KINDS[k] || zombieTypes[k] || { name: k }).name.replace(/ Zombie$/, '').replace(/^The /, '');
+const PH_DAYS = ['Monday 11 March', 'Tuesday 12 March', 'Tuesday 12 March', 'Wednesday 13 March', 'Thursday 14 March', 'Friday 15 March', 'Saturday 16 March'];
+function phoneWhen(k) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 9973; return { d: PH_DAYS[h % 7], t: String(17 + (h % 6)).padStart(2, '0') + ':' + String((h * 7) % 60).padStart(2, '0') }; }
+const PH_CRACK = '<svg class="fpCr" viewBox="0 0 390 844" preserveAspectRatio="none"><g fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"><path d="M300 120 L250 210 L262 300 L210 420 L230 520 L180 700"/><path d="M250 210 L330 260 L390 250"/><path d="M262 300 L120 330 L0 310"/><path d="M210 420 L320 470 L390 520"/><path d="M230 520 L90 600 L0 640"/><path d="M300 120 L340 40 L360 0"/><path d="M250 210 L200 150 L140 90"/></g></svg>';
+function phoneLock(k, extra) {   /* the found phone's lock screen; the same markup full screen or shrunk in a thumbnail */
+  const P = PHONE_KIND[k], W = phoneWhen(k);
+  return `<div class="fpL"><div class="fpWall" style="background:radial-gradient(ellipse at 50% 58%,${P.c},#0d0e11 88%)"><span>${P.e}</span></div><div class="fpTint"></div>${PH_CRACK}<div class="fpTop"><span>No service</span><span>▮▯▯</span></div><div class="fpDate">${W.d}</div><div class="fpTime">${W.t}</div><div class="fpN"><div class="fpNh"><span>Messages · Sent</span><span>a year ago</span></div><b>To ${esc(P.to)}</b><span>${esc(P.t)}</span></div>${extra || ''}</div>`;
+}
+function phoneStore() { const F = fileStore(); F.ph = F.ph || {}; return F.ph; }
+const phonesN = () => Object.keys(phoneStore()).filter((k) => PHONE_KIND[k]).length;
+function phoneDrop(z) {   /* from the main loop: a zombie just put down */
+  if (!phoneOn() || z.human || z.zoo || z.escaped || z.type === 'raider' || (S.day || 1) < 3 || !z.w) return;
+  const k = z.type === 'boss' ? z.bk : z.type; if (!PHONE_KIND[k] || phoneStore()[k]) return; S.phones = S.phones || [];
+  if (S.phones.length || (S.hv && (S.hv.msgs || []).some((m) => m.w === 'phone' && m.t.split('|')[0] === k))) return;
+  if (!Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)) || Math.random() >= (z.boss ? PHONE_BOSS : PHONE_ODDS)) return;
+  S.phones.push({ k, w: { x: z.w.x, y: z.w.y }, d: S.day });
+}
+function phonePickUp() {   /* at 06:00 a phone still lying in town is picked up and sent in The Haven */
+  const L = S.phones || []; if (!L.length || !((S.hour || 0) >= 6 && (S.hour || 0) < 20)) return;
+  for (const p of L.splice(0)) { if (p.d >= S.day) { L.push(p); continue; } const alive = Object.keys(HV_CAST).filter((n) => S.sv.some((q) => q.name === n && q.hp > 0)), who = alive[Math.floor(Math.random() * alive.length)] || 'Lena', n = phoneName(p.k).toLowerCase();
+    hvLog(who, `the ${n} by the wall last night had a phone on it`); hvLog('phone', p.k + '|' + who); hvLog(who, 'locked. still works');
+    NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }
+}
+function phoneCard(k) {   /* the phone in The Haven, with Look until it is kept */
+  if (!PHONE_KIND[k]) return ''; const kept = !!phoneStore()[k];
+  return `<div class="scCard fpCard" data-ph="${k}"><div class="fpPh">${phoneLock(k)}</div><div class="row"><span><b>A phone</b><small>${esc(phoneName(k))}</small></span>${kept ? '<button class="scGo off">Kept ✓</button>' : '<button class="scGo">Look</button>'}</div></div>`;
+}
+const phoneOpen_ = () => !!(typeof document !== 'undefined' && document.getElementById('fpBox'));
+function phoneOpen(k, from, back) {   /* the found phone, full screen; from: 'ground', 'chat' or 'files' */
+  const old = $('fpBox'); if (old) old.remove(); closeP(); const kept = !!phoneStore()[k], name = phoneName(k);
+  const box = document.createElement('div'); box.id = 'fpBox';
+  box.innerHTML = phoneLock(k, `<div class="fpBar"><div class="fpBt"><b>${kept ? esc(name) : 'Found phone'}</b><small>${kept ? 'Who it was · ' + esc(PHONE_KIND[k].w) : esc(name) + " · it's locked"}</small></div><div class="fpBb">${kept ? '<button id="fpClose" class="go">Done</button>' : '<button id="fpClose">Close</button><button id="fpKeep" class="go">Keep</button>'}</div></div>`);
+  document.body.appendChild(box);
+  const done = () => { box.remove(); if (from === 'chat') showHaven(back); else if (from === 'files') showPhones(back); };
+  $('fpClose').onclick = done;
+  if ($('fpKeep')) $('fpKeep').onclick = () => { phoneStore()[k] = { d: S.day }; S.phones = (S.phones || []).filter((p) => p.k !== k); saveGame();
+    const bar = box.querySelector('.fpBar'); bar.innerHTML = `<span class="tk">✓</span><div class="fpBt"><b>Kept in Files</b><small>Phones · Who it was · ${phonesN()} of ${Object.keys(PHONE_KIND).length}</small></div><div class="fpBb"><button id="fpDone" class="go">Done</button></div>`; $('fpDone').onclick = done; ui(); };
+}
+function showPhones(back) {   /* Files → Phones */
+  closeP(); const K = Object.keys(PHONE_KIND), have = phoneStore();
+  const kept = K.filter((k) => have[k]).sort((a, b) => have[a].d - have[b].d), miss = K.length - kept.length;
+  filesBox(`<div class="flCount">Who it was · ${kept.length} of ${K.length}</div><div class="fpGrid">${kept.map((k) => `<button class="fpT" data-k="${k}"><span class="fpTh">${phoneLock(k)}</span><b>${esc(phoneName(k))}</b><small>Day ${have[k].d}</small></button>`).join('')}${Array.from({ length: Math.min(miss, Math.max(3, 6 - kept.length)) }, () => '<div class="fpT miss"><span class="fpTh">?</span><small>not found yet</small></div>').join('')}</div>`, 'Phones', () => showFiles(back), 'Files');
+  $('ib').querySelectorAll('.fpTh').forEach((t) => { const L = t.querySelector('.fpL'); if (L) L.style.transform = `scale(${t.offsetWidth / 390})`; });   /* each thumbnail is the whole lock screen, shrunk to its tile */
+  $('ib').querySelectorAll('.fpT[data-k]').forEach((b) => { b.onclick = () => phoneOpen(b.dataset.k, 'files', back); });
+}
+function phoneDraw() {   /* the phones lying in town, like the bodies' markers */
+  let box = document.getElementById('fpMks'); const L = (typeof S === 'object' && S && S.phones) || [];
+  if (!L.length || !phoneOn()) { if (box) box.innerHTML = ''; return; } if (!window.ZH3D || !ZH3D.screenOf) return;
+  if (!box) { box = document.createElement('div'); box.id = 'fpMks'; document.body.appendChild(box); box.addEventListener('click', (e) => { const t = e.target.closest('[data-fp]'); if (t) phoneOpen(t.dataset.fp, 'ground'); }); }
+  const ibR = ($('ib') || document.body).getBoundingClientRect(), open = (typeof modalOpen !== 'undefined' && modalOpen) || ($('ib') && ibR.height > 40 && ibR.top < innerHeight - 40) || phoneOpen_() || (typeof cardOpen === 'function' && cardOpen()); let o = '';
+  if (!open) for (const p of L) { let q; try { q = ZH3D.screenOf(p.w.x, p.w.y, .2); } catch (e) { continue; } o += `<button class="fpMk" data-fp="${p.k}" style="left:${Math.round(q.x * innerWidth)}px;top:${Math.round(q.y * innerHeight)}px" aria-label="A phone"><i><svg width="20" height="26" viewBox="0 0 22 28"><rect x="2" y="1" width="18" height="26" rx="4" fill="#33363d" stroke="#fff" stroke-width="1.6"/><path d="M6 6l6 5-3 4 6 6" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/></svg></i><b>A phone · ${esc(phoneName(p.k))}</b></button>`; }
+  if (box.innerHTML !== o) box.innerHTML = o;
+}
+setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(); phoneDraw(); } } catch (e) {} }, 250);
 function showMore() {
   if (phoneOn()) return showMorePhone();
   endBuildMode(true); closeP(); const I = (n) => (window.ZHIcons ? ZHIcons.svg(n, 30) : '');
