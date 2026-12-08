@@ -476,6 +476,13 @@ What it says:
 
 With F2, ordinary nights with nobody down were 35 to 91% (12 to 34% before): fewer people in fever beds means more fighters at night. Fix C keeps boss nights at about 60 standing (one town at 61); its check, `tools/qa/horde_cap_check.py`, fails on 3D.422 (80 standing) and passes with the fix. Fix A's check: `tools/qa/pickle_price_check.py`. Three towns each, so the numbers are a direction, not a measurement to two figures; and F2's seed 7 sat at level 4 short of wood (above), seeing few fights, which flatters F2's total. Compared level for level, bite fever deaths up to level 10 were 1, 8 and 2 on 3D.422 and 0 in every F1 and F2 town; trip deaths did not change. Decision: W292.
 
+**W292 built, and the busy nights looked at, 8 Dec (owner: "Yes to all three / Make the trip safer / Yes do it.").** In the game, pushed, not published: 3D.430 pickles paid in scrap, 3D.431 the big horde counts who stands, 3D.432 bite fever 1 in 10, 3D.433 trips safer (a person lost 0.5% a stage on medium, was 1%; 1.5% on high, was 2.5%). The bot of `balance-dec5` is on `art-direction-b` too.
+
+- **Correction: the nights did not get busier since 21 Nov.** The 73 to 76% quiet nights of 21 Nov was the quick check of 3D.253: two towns, 14 real days, stopping at level 5 to 7. Measured the same way, 3D.422 had 39 to 71% (three towns). The full scorecard of the same day (3D.243, to level 15) already had 23 to 33%, near today's 12 to 34%. What changed is that bite fever made the downs deadly. The note above ("busy nights are older than the story systems") stands; "busier than before 21 Nov" was wrong.
+- **3D.433, quick check (three daily towns, 15 check-ins):** era 1 nights mostly quiet (0 to 2.4 people down a check-in); era 2 still 1 quiet night in 6 or fewer, about 5 people down a check-in; 0 to 4 deaths by real day 15 (19 in the same three towns on 3D.422).
+- **Who goes down in era 2:** fighters (Guards about 45%, Scavengers about 30%), mostly by ordinary Walkers, at night; about half outside the walls, often cornered or carrying someone home, not only chasing.
+- **Tried, not kept:** fighters kept inside the walls at night (they may chase 3 tiles past the edge today). Three towns: no clear change (era 2, 0 to 1 quiet night in 2 to 5, 1.5 to 7 people down a check-in); people still went down outside, while cornered or carrying the fallen. Nothing changed in the game. Next: W295.
+
 ## 13. Research plan (approved 20 Nov: "I like the research")
 Owner, 18 Nov: no building is locked behind research, and research should last the whole game. Today the 8 projects cost 245 points and the bot finishes them by game day 25 to 30, and the best gear (katana, SWAT armour, magnum) can be crafted from then on.
 
