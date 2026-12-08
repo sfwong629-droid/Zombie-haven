@@ -1,6 +1,6 @@
 // tools/qa/pickles_check.js — Video chat, story job 1, change 5 (W291): Pickles, a thing you trade for with Greenwater.
 // At three phone sizes, phone look: no Pickles row and nothing to buy before Greenwater is warm to you (25); once warm, the card shows Pickles 0 and
-// Greenwater's row in Factions sells a jar for 3 parts, two a day; the jar is counted on the card; a town from before (no tins) has none of it.
+// Greenwater's row in Factions sells a jar for 3 parts (paid in scrap, the resource the parts icon stands for, since 3D.430), two a day; the jar is counted on the card; a town from before (no tins) has none of it.
 // A raid on Greenwater that loots a building brings twelve jars; one that takes nothing brings none.
 // Picture: runs/ui_samples/pickles_built_sheet.png.
 const Q = require('./lib'); const path = require('path'); const fs = require('fs'); const out = path.join(__dirname, '../../runs/ui_samples');
@@ -9,7 +9,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
   for (const [n, w, h] of sizes) {
     const p = await Q.page(b, { w, h, look: '', expose: 'BUILD_TAG, ui, buyPickles, pickleOk, pickleLeft, foodPop, fac, showTown, startStronghold, shEnd' }); await Q.newGame(p);
     for (let k = 0; k < 8; k++) { await p.evaluate(() => { try { ZH.S.introOff = true; } catch (e) {} const x = document.querySelector('#eventModal button:not(.tipMb)'); if (x) x.click(); }); await Q.clearCards(p); await p.waitForTimeout(150); }
-    await p.waitForTimeout(2500); await p.evaluate(() => { const nf = document.getElementById('nfBox'); if (nf) nf.style.display = 'none'; const S = ZH.S; S.food = 22; S.tins = 14; S.parts = 7; ZH.ui(); });
+    await p.waitForTimeout(2500); await p.evaluate(() => { const nf = document.getElementById('nfBox'); if (nf) nf.style.display = 'none'; const S = ZH.S; S.food = 22; S.tins = 14; S.mat = 7; ZH.ui(); });
     const cardT = async () => { await p.evaluate(() => { const c = document.getElementById('foodPop'); if (c) c.remove(); ZH.foodPop(); }); await p.waitForTimeout(200); return p.evaluate(() => { const c = document.getElementById('foodPop'); const r = c.getBoundingClientRect(); return { t: c.innerText.replace(/\s+/g, ' ').trim(), l: r.left, r: r.right, W: innerWidth, icons: c.querySelectorAll('svg.zi').length }; }); };
     let c = await cardT(); ok(!/Pickles/.test(c.t) && !(await p.evaluate(() => ZH.pickleOk() || ZH.buyPickles())), `${n}: before Greenwater is warm there are no pickles: ${c.t}`);
     await p.evaluate(() => { const F = ZH.fac('green'); F.met = true; F.att = 30; });
@@ -19,9 +19,9 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     ok(r && /A jar · 3 parts/.test(r.t) && /you have 0/.test(r.row) && !r.dis && r.l >= 0 && r.r <= r.W, `${n}: Greenwater's row sells a jar for 3 parts: ${JSON.stringify(r)}`);
     await p.waitForTimeout(200); if (n === 'phone') await p.screenshot({ path: path.join(out, 'pickles_built_fac.png') });
     await p.click('#pkBuy'); await p.waitForTimeout(400); await p.click('#pkBuy'); await p.waitForTimeout(400);
-    r = await p.evaluate(() => { const x = document.getElementById('pkBuy'), S = ZH.S; return { t: x && x.innerText, dis: x && x.disabled, pk: S.pickles, parts: S.parts, left: ZH.pickleLeft() }; });
+    r = await p.evaluate(() => { const x = document.getElementById('pkBuy'), S = ZH.S; return { t: x && x.innerText, dis: x && x.disabled, pk: S.pickles, parts: S.mat, left: ZH.pickleLeft() }; });
     ok(r.pk === 2 && r.parts === 1 && r.left === 0 && r.dis && /None left today/.test(r.t), `${n}: two jars a day, 3 parts each: ${JSON.stringify(r)}`);
-    r = await p.evaluate(() => { const S = ZH.S; S.day++; S.parts = 2; const a = ZH.pickleLeft(), bought = ZH.buyPickles(); return { a, bought, pk: S.pickles }; }); ok(r.a === 2 && !r.bought && r.pk === 2, `${n}: next day two more, but not without the parts: ${JSON.stringify(r)}`);
+    r = await p.evaluate(() => { const S = ZH.S; S.day++; S.mat = 2; const a = ZH.pickleLeft(), bought = ZH.buyPickles(); return { a, bought, pk: S.pickles }; }); ok(r.a === 2 && !r.bought && r.pk === 2, `${n}: next day two more, but not without the parts: ${JSON.stringify(r)}`);
     await p.evaluate(() => { const x = document.querySelector('#ib .close, #infoClose, .phBack'); if (x) x.click(); }); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     c = await cardT(); ok(/Pickles ?2/.test(c.t), `${n}: the jars are counted on the card: ${c.t}`);
     if (n === 'phone') await p.screenshot({ path: path.join(out, 'pickles_built_card.png'), clip: { x: 0, y: 0, width: w, height: 300 } });

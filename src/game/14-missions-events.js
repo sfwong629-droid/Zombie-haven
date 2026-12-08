@@ -752,11 +752,11 @@ function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = ti
 /* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
    They sell two jars a day once they are warm to you (25 or more), for parts. The jars do nothing yet: bite fever and
    clearing the tins out of a person (jobs 2 and 3 of the build list) are what will use them. */
-const PICKLE_COST = { parts: 3 }, PICKLE_DAY = 2;
+const PICKLE_COST = { mat: 3 }, PICKLE_DAY = 2;   /* Balance chat, 5 Dec (fix A): paid in scrap, the resource the parts icon stands for; S.parts was never earned anywhere, so no jar could be bought */
 function pickleOk() { const F = (S.fac || {}).green; return S.tins != null && !!F && F.met && F.att >= 25 && facOk('green'); }
 function pickleLeft() { const F = fac('green'); return F.pkDay === S.day ? Math.max(0, PICKLE_DAY - (F.pkN || 0)) : PICKLE_DAY; }
-function buyPickles() { if (!pickleOk()) return false; if (pickleLeft() <= 0) { say('Greenwater has no more jars today.'); return false; } if (!canPay(PICKLE_COST)) { say('A jar of pickles costs ' + PICKLE_COST.parts + ' parts.'); return false; }
-  const F = fac('green'); S.parts -= PICKLE_COST.parts; if (F.pkDay !== S.day) { F.pkDay = S.day; F.pkN = 0; } F.pkN++; S.pickles = (S.pickles || 0) + 1; SFX('build'); say('A jar of pickles from Greenwater.'); ui(); return true; }
+function buyPickles() { if (!pickleOk()) return false; if (pickleLeft() <= 0) { say('Greenwater has no more jars today.'); return false; } if (!canPay(PICKLE_COST)) { say('A jar of pickles costs ' + PICKLE_COST.mat + ' scrap.'); return false; }
+  const F = fac('green'); payCost(PICKLE_COST); flow('mat', 'Pickles', -PICKLE_COST.mat); if (F.pkDay !== S.day) { F.pkDay = S.day; F.pkN = 0; } F.pkN++; S.pickles = (S.pickles || 0) + 1; SFX('build'); say('A jar of pickles from Greenwater.'); ui(); return true; }
 function foodPop() {
   const old = $('foodPop'); if (old) { old.remove(); return; }
   if (!$('foodPopCss')) document.head.insertAdjacentHTML('beforeend', `<style id="foodPopCss">#foodPop{position:fixed;z-index:60;width:236px;border-radius:18px;padding:10px 12px;background:rgba(28,30,36,.88);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:#fff;font:600 15px/1.2 -apple-system,"SF Pro Text",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
