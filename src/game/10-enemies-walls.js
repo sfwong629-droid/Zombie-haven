@@ -319,7 +319,7 @@ function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5)
    A boss that is not the level's boss night (a crisis, a faction's boss, the last stand) still arrives with its group, as before. */
 const BOSS_LAST = { share: 2 / 3, hours: 2 };
 function hordeStart() {
-  const a = spawnPoint(), mob = bossMob(), first = Math.max(1, Math.min(mobCap(), Math.round(mob * BIG_HORDE.first))); S.mobAt = [a[0], a[1]]; for (let i = 0; i < first; i++) mobZombie(a);
+  const a = spawnPoint(), mob = bossMob(), first = Math.max(1, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* Balance chat, 5 Dec (fix C): the first group counts who already stands, as every later one has since 3D.274 (boss nights stood 70 to 76 at level 11 and up) */ S.mobAt = [a[0], a[1]]; for (let i = 0; i < first; i++) mobZombie(a);
   S.vanguard = { mob, left: mob - first, until: nowD() + BOSS_LAST.hours / 24 }; S.mobLeft0 = mob - first; S.mobLeft = 0; lureFire(); SFX('boss'); banner('☠ THE HORDE IS HERE');
   note('critical', `A horde of ${mob} zombies is at the walls. Something big walks behind it.`, { key: 'boss', icon: '☠', log: `A horde of ${mob} zombies reaches the Haven. Its leader walks behind it.`, threats: true, live: () => !!S.vanguard }); S.alert = 2400;
 }
