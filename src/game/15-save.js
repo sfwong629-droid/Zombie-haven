@@ -68,7 +68,7 @@ function showMessages(back) {
   const when = (r) => r.d === S.day ? String(r.h).padStart(2, '0') + ':00' : r.d === S.day - 1 ? 'Yesterday' : 'Day ' + r.d;
   const rows = th.map(({ k, m }) => { const V = RADIO_V[k] || {}, FX = FACTIONS[k]; return `<div class="phR msRow" role="button" data-k="${k}"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon}</span><span class="tx"><b>${esc(FX.name)}</b><span class="msSub"><small>${m.w === 'me' ? 'You: ' : ''}${esc(m.t)}</small>${facStand(k) ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]}</em>` : ''}</span></span>${facStand(k) ? '' : `<span class="v">${when(m)}</span>`}${ch}</div>`; }).join('');   /* the standing sits on the second line, so a long name ("Quarantine Command") is never cut short */
   const hm = S.hv && S.hv.msgs && S.hv.msgs.length ? S.hv.msgs[S.hv.msgs.length - 1] : null;   /* 3D.405: The Haven group chat on top */
-  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'paper' || hm.w === 'phone' ? 'Photo' : hm.w === 'pic' ? esc(hm.t.split('|')[0]) + ': Photo' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' || hm.w === 'paper' || hm.w === 'phone' || hm.w === 'pic' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
+  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'call' ? 'Video call' : hm.w === 'paper' || hm.w === 'phone' ? 'Photo' : hm.w === 'pic' ? esc(hm.t.split('|')[0]) + ': Photo' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' || hm.w === 'paper' || hm.w === 'phone' || hm.w === 'pic' || hm.w === 'call' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
   $('ib').innerHTML = `<div class="phSet msSheet">${facStrip()}${rows || hrow ? `<div class="phCard">${hrow}${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
   $('ib').querySelectorAll('[data-fc]').forEach((r) => { r.onclick = () => showFaction(r.dataset.fc, () => showMessages(back)); });
   $('ib').querySelectorAll('.msRow').forEach((r) => { r.onclick = () => (r.dataset.k === 'haven' ? showHaven(() => showMessages(back)) : showThread(r.dataset.k, back)); });
@@ -254,6 +254,55 @@ function phoneDraw() {   /* the phones lying in town, like the bodies' markers *
   if (box.innerHTML !== o) box.innerHTML = o;
 }
 setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(); phoneDraw(); } } catch (e) {} }, 250);
+/* 3D.455 (W282 way 3, the squad's live video call; owner, 8 Dec: "Yes that ok next", on Claude's pick): what the squad sees right now comes
+   as a video call. It rings over the town (A: "The Haven · Live video", the caller's picture, a small preview, Decline and a lime Answer; the
+   game waits); answered, full screen (B: LIVE, the caller, the time, the words as captions, mute, end, small); small, a window over the town
+   while the game goes on (C), a tap makes it big again; after it, or missed, the call stays in The Haven (D: "Video call · 0:08", where, Watch
+   again). The story jobs call liveCall('V4') (C21; the Features chat); V20, V29, V30 are added when the Video chat has made them. Until a clip
+   is made the call shows a drawn stand-in and its captions. */
+const LV_SUNNY = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="lvSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".55" stop-color="#2a2340"/><stop offset="1" stop-color="#0c0c10"/></linearGradient><radialGradient id="lvGl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><rect width="390" height="700" fill="url(#lvSk)"/><g fill="#121218"><rect x="40" y="250" width="300" height="140"/><rect x="250" y="190" width="40" height="70"/><rect x="90" y="210" width="26" height="45"/></g>' + Array.from({ length: 24 }, (_, i) => `<rect x="${55 + (i % 8) * 34}" y="${272 + Math.floor(i / 8) * 34}" width="18" height="12" fill="${i % 5 === 2 ? '#1c1c22' : '#ffcf6a'}" opacity=".9"/>`).join('') + '<ellipse cx="195" cy="320" rx="230" ry="110" fill="url(#lvGl)"/><rect x="120" y="226" width="150" height="22" rx="3" fill="#e9e2c8"/><text x="195" y="242" text-anchor="middle" font-family="Georgia" font-size="14" font-weight="700" fill="#b8352b">SUNNYSIDE</text><path d="M0 700 L170 400 L220 400 L390 700 Z" fill="#17171c"/><path d="M195 410 L195 440 M195 470 L195 510 M195 550 L195 610" stroke="#c9c2a0" stroke-width="4"/></svg>';
+const LIVE_CALLS = {
+  V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY,
+    cap: [{ at: .4, t: 'You seeing this?' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating it."]] } };
+let LV = null;
+const lvOpen = () => !!(LV && (LV.st === 'ring' || LV.st === 'full'));
+const lvTime = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+function lvPic(C, cls) { return C.src ? `<video class="lvV ${cls || ''}" src="${C.src}?v=${BUILD_TAG}" playsinline muted preload="auto"></video>` : `<div class="lvV lvSc ${cls || ''}">${C.sc || ''}</div>`; }
+function liveCall(id) {   /* an incoming video call from the squad; false if it can't ring now */
+  const C = LIVE_CALLS[id]; if (!C || !phoneOn() || LV) return false; closeP();
+  LV = { id, st: 'ring' }; const box = document.createElement('div'); box.id = 'lvBox'; box.className = 'lvF lvRing';
+  box.innerHTML = `<div class="lvWho"><small>The Haven · Live video</small><b>${esc(C.who)}</b>${hvFace(C.who, 104)}</div><div class="lvPrev">${lvPic(C)}</div><div class="lvBtns"><button id="lvNo"><i class="no"><svg viewBox="0 0 24 24" width="28" height="28" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></i>Decline</button><button id="lvYes"><i class="yes"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1d2a05"/></svg></i>Answer</button></div>`;
+  document.body.appendChild(box); const pv = box.querySelector('video'); if (pv) { pv.loop = true; pv.play && pv.play().catch(() => {}); }
+  if (typeof SFX === 'function') SFX('radio');
+  const miss = () => { if (!LV || LV.st !== 'ring') return; box.remove(); LV = null; hvLog(C.who, 'call me back when you can'); hvLog('call', id + '|missed'); saveGame(); ui(); };
+  LV.miss = setTimeout(miss, 30000); $('lvNo').onclick = () => { clearTimeout(LV.miss); miss(); };
+  $('lvYes').onclick = () => { clearTimeout(LV.miss); lvPlay(id, false); };
+  return true;
+}
+function lvPlay(id, rec, back) {   /* the call full screen (B); rec: watching it again from The Haven */
+  const C = LIVE_CALLS[id]; if (!C) return; const old = $('lvBox'); if (old) old.remove(); closeP();
+  LV = { id, st: 'full', rec, t0: performance.now(), back }; const box = document.createElement('div'); box.id = 'lvBox'; box.className = 'lvF lvFull';
+  box.innerHTML = `${lvPic(C)}<div class="lvTop"><span class="lvLive${rec ? ' rec' : ''}">${rec ? 'VIDEO' : 'LIVE'}</span><b>${esc(C.who)}</b><small id="lvT">0:00</small></div><div class="lvCap" id="lvCap"></div><div class="lvCtl"><button id="lvMute" aria-label="Mute"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button><button id="lvEnd" class="end" aria-label="End"><svg viewBox="0 0 24 24" width="26" height="26" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="lvSmall" aria-label="Make it small"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M14 10l6-6M20 9V4h-5M10 14l-6 6M4 15v5h5"/></svg></button></div><div class="lvPipT"><span class="lvLive${rec ? ' rec' : ''}">${rec ? 'VIDEO' : 'LIVE'}</span><b>${esc(C.who)}</b></div>`;
+  document.body.appendChild(box); const v = box.querySelector('video');
+  if (v) { v.muted = false; v.currentTime = 0; v.play && v.play().catch((e) => { if (e && e.name === 'NotAllowedError') { v.muted = true; v.play().catch(() => {}); } }); v.onended = () => lvEnd(); }
+  let muted = false; $('lvMute').onclick = () => { muted = !muted; if (v) v.muted = muted; $('lvMute').classList.toggle('on', muted); };
+  $('lvEnd').onclick = () => lvEnd(); $('lvSmall').onclick = (e) => { e.stopPropagation(); box.className = 'lvF lvPip'; LV.st = 'pip'; };
+  box.onclick = () => { if (LV && LV.st === 'pip') { box.className = 'lvF lvFull'; LV.st = 'full'; } };
+  const tick = () => { if (!LV || !box.isConnected) return; const t = v && v.readyState >= 1 ? v.currentTime : (performance.now() - LV.t0) / 1000;
+    const tl = $('lvT'); if (tl) tl.textContent = lvTime(t); const c = C.cap.filter((k) => k.at <= t).pop(), cp = $('lvCap');
+    if (cp) { const h = c ? `<span>${c.by ? `<i>${esc(c.by)}:</i> ` : ''}${esc(c.t)}</span>` : ''; if (cp.innerHTML !== h) cp.innerHTML = h; }
+    if (!v && t >= C.len) return lvEnd(); LV.raf = requestAnimationFrame(tick); };
+  tick();
+}
+function lvEnd() {   /* the call is over: kept in The Haven */
+  if (!LV) return; const { id, rec, back } = LV, C = LIVE_CALLS[id]; cancelAnimationFrame(LV.raf); const box = $('lvBox'); if (box) box.remove(); LV = null;
+  if (rec) { showHaven(back); return; }
+  S.calls = S.calls || {}; S.calls[id] = { d: S.day }; hvLog('call', id); (C.after || []).forEach(([w, t]) => hvLog(w, t)); saveGame(); ui();
+}
+function callCard(t) {   /* the call in The Haven (D) */
+  const [id, how] = t.split('|'), C = LIVE_CALLS[id]; if (!C) return ''; const missed = how === 'missed';
+  return `<div class="scCard lvCard" data-lv="${id}"><div class="lvTh">${lvPic(C)}<i>▶</i><em>${lvTime(C.len)}</em></div><div class="row"><span><b>${missed ? 'Missed video call' : 'Video call'}</b><small>${esc(C.where)}</small></span><button class="scGo${missed ? '' : ' off'}">Watch</button></div></div>`;
+}
 function showMore() {
   if (phoneOn()) return showMorePhone();
   endBuildMode(true); closeP(); const I = (n) => (window.ZHIcons ? ZHIcons.svg(n, 30) : '');

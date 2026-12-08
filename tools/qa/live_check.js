@@ -1,4 +1,4 @@
-// tools/qa/live_check.js — UI chat, 3D.429 (W282 way 3, the squad's live video call; owner, 8 Dec: "Yes that ok next"). Three sizes:
+// tools/qa/live_check.js — UI chat, 3D.455 (W282 way 3, the squad's live video call; owner, 8 Dec: "Yes that ok next"). Three sizes:
 // liveCall('V4') rings over the town (A; the game waits; Decline and Answer 44 px+); answered, full screen (B: LIVE, Marcus, the time, the
 // captions in order); small (C: a window over the town, the game goes on; a tap makes it big); at the end it is kept in The Haven (D, Amy's line after, Watch plays it again as VIDEO); a declined call is "Missed video call"; a second call can't ring over the
 // first; with a clip file the call plays it. Pictures: runs/ui_samples/live_built_<size>_<A|B|C|D>.png, live_built_sheet.png.
@@ -10,7 +10,7 @@ const big = (sel) => `[...document.querySelectorAll('${sel}')].every((e) => { co
   for (const [n, w, h] of sizes) {
     const p = await Q.page(b, { w, h, look: '', expose: 'BUILD_TAG, liveCall, lvPlay, lvOpen, LIVE_CALLS, showHaven, menuPaused, closeP' }); await Q.newGame(p); await p.waitForTimeout(1500);
     for (let k = 0; k < 6; k++) { await Q.clearCards(p); await p.waitForTimeout(200); }
-    if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 429, 'build before 3D.429');
+    if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 455, 'build before 3D.455');
     ok(await p.evaluate(() => ZH.LIVE_CALLS.V4.len === 8), `${n}: V4 is 8 s`);
     await p.evaluate(() => { ZH.LIVE_CALLS.V4.len = 14; });   /* room for the pictures in the stand-in's time */
     ok(await p.evaluate(() => ZH.liveCall('V4') === true && ZH.liveCall('V4') === false), `${n}: it rings, and a second can't ring over it`);
