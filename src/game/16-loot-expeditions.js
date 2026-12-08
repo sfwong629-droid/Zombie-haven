@@ -168,7 +168,7 @@ const EXP_DEFS = {
 };
 const seasonIdx = () => Math.floor((S.day - 1) / SEASON_DAYS);
 function seasonLock(id) { if ((S.lvl || 1) < 15 && !QS.get('season')) return 'Needs Haven level 15'; if (seasonOf().id !== id) return `Only in ${SEASONS.find((x) => x.id === id).name}`; if ((S.shSeason || {})['sh_' + id] === seasonIdx()) return 'Cleared this season'; return ''; }
-const EXP_RISK = { low: { label: 'Low', min: 5, mult: 1, death: 0, hurt: .10 }, medium: { label: 'Medium', min: 15, mult: 2.5, death: .01, hurt: .22 }, high: { label: 'High', min: 30, mult: 5, death: .025, hurt: .38 } };   /* 3D.169 owner: losses lowered once the trip check showed whole-trip odds (medium .017 → .01, high .04 → .025); 3D.171 owner: low risk never kills */
+const EXP_RISK = { low: { label: 'Low', min: 5, mult: 1, death: 0, hurt: .10 }, medium: { label: 'Medium', min: 15, mult: 2.5, death: .005, hurt: .22 }, high: { label: 'High', min: 30, mult: 5, death: .015, hurt: .38 } };   /* 3D.433 (Balance chat, W292; owner, 8 Dec: "Make the trip safer"): medium .01 to .005, high .025 to .015 a person a stage; the bot's towns lost someone on 1 medium trip in 11 to 88 */   /* 3D.169 owner: losses lowered once the trip check showed whole-trip odds (medium .017 → .01, high .04 → .025); 3D.171 owner: low risk never kills */
 /* V3D.18 DV2-style exploration: trips run on game time (pause and speed apply) and are short: 2 / 3 / 5 game hours.
    They are only possible when a lead comes in (mornings and afternoons, each lasts ~10 hours); the squad walks a bar at the bottom of the screen. */
 const EXP_HMS = 1000 * 1000 / 60, expNow = () => S.expClock || 0, EXP_HOURS = { low: 2, medium: 3, high: 5 };
