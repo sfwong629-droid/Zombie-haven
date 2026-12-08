@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.426', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.427', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -4704,6 +4704,7 @@ function hvRows() {
   for (const m of H.msgs) { if (m.d !== d) { d = m.d; o += `<div class="txDay">${d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : 'Day ' + d}</div>`; prev = ''; }
     if (m.w === 'sys') { o += `<div class="txGain">${esc(m.t)}</div>`; prev = ''; continue; }
     if (m.w === 'me') { o += `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
+    if (m.w === 'paper') { o += `<div class="hvRow"><span class="hvF0"></span>${paperCard(m.t.split('|')[0])}</div>`; continue; }
     if (m.w === 'photo') { o += `<div class="hvRow"><span class="hvF0"></span><div class="hvPhoto">${MADE_PHOTO}</div></div>`; continue; }
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
@@ -4711,10 +4712,12 @@ function hvRows() {
   return o;
 }
 function showHaven(back) {
+  if (!FILES_D && (S.hv && S.hv.msgs || []).some((m) => m.w === 'paper')) return filesData().then(() => showHaven(back));
   endBuildMode(true); closeP(); hvRing(); const H = hv(), T = HV[H.cur], open = T && H.head !== 0 || (T && !H.doneK?.[H.cur]);
   const chips = T && !(H.doneK || {})[H.cur] ? `<div class="hvReply">${T.how && !H.asked[H.cur] ? '<button id="hvHow2">how?</button>' : ''}${T.show ? '<button class="go" id="hvShow2">Show me</button>' : ''}<button id="hvOn">on it</button></div>` : '';
   $('ib').innerHTML = `<div class="msThread hvThread"><div class="txHd"><span class="hvGrp">${['Marcus', 'Lena', 'Amy', 'Ben'].map((n) => hvFace(n, 22)).join('')}</span><div class="txWho"><b>The Haven</b><small>Marcus, Lena, Amy, Ben, you</small></div></div><div class="txList">${hvRows()}</div>${chips}</div>`;
   if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); showHaven(back); };
+  $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (fileStore().p[id] ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
   if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
   $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
   if ($('hvOn')) $('hvOn').onclick = () => { if (H.msgs[H.msgs.length - 1].t !== 'on it') hvLog('me', 'on it'); H.head = 0; hvHead(); closeP(); };
@@ -5787,7 +5790,7 @@ function showMessages(back) {
   const when = (r) => r.d === S.day ? String(r.h).padStart(2, '0') + ':00' : r.d === S.day - 1 ? 'Yesterday' : 'Day ' + r.d;
   const rows = th.map(({ k, m }) => { const V = RADIO_V[k] || {}, FX = FACTIONS[k]; return `<div class="phR msRow" role="button" data-k="${k}"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon}</span><span class="tx"><b>${esc(FX.name)}</b><small>${m.w === 'me' ? 'You: ' : ''}${esc(m.t)}</small></span><span class="v">${facStand(k) ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]}</em>` : when(m)}</span>${ch}</div>`; }).join('');
   const hm = S.hv && S.hv.msgs && S.hv.msgs.length ? S.hv.msgs[S.hv.msgs.length - 1] : null;   /* 3D.405: The Haven group chat on top */
-  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
+  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'paper' ? 'Photo' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' || hm.w === 'paper' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
   $('ib').innerHTML = `<div class="phSet msSheet">${facStrip()}${rows || hrow ? `<div class="phCard">${hrow}${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
   $('ib').querySelectorAll('[data-fc]').forEach((r) => { r.onclick = () => showFaction(r.dataset.fc, () => showMessages(back)); });
   $('ib').querySelectorAll('.msRow').forEach((r) => { r.onclick = () => (r.dataset.k === 'haven' ? showHaven(() => showMessages(back)) : showThread(r.dataset.k, back)); });
@@ -5836,6 +5839,63 @@ function showPaper(k, i, back) {
   closeP(); filesData().then((D) => { const T = D.find((t) => t.k === k), p = T && T.p[i], f = fileStore().p[k + '.' + i]; if (!p || !f) return showFiles(back);
     f.n = 0;
     filesBox(`<div class="flPaper">${p.h}</div><div class="flFoot"><b>${esc(p.t)}</b><small>${esc(T.n)} · paper ${i + 1} of ${T.p.length}${p.x ? ' · ' + esc(p.x) : ''}</small><small>Found: ${esc(p.w)} · Day ${f.d}</small></div>`, 'Paper ' + (i + 1) + ' of ' + T.p.length, () => showFolder(k, back), T.n);
+  });
+}
+/* 3D.427 (W282, story job 19; owner, 7 Dec: "Yes scanner looks fine, rules are ok also"): papers come home from trips and you scan them.
+   A finished trip (not called back, someone standing) brings home one paper about 1 time in 3: the next paper of a thread (in order) whose
+   Haven level is reached and whose place fits where the trip went (PAPER_AT; papers tied to a story scene come from that scene instead,
+   when the Features chat builds it). Whoever led the squad sends a photo of it in The Haven with a lime Scan; the scanner finds the page in a
+   yellow frame and takes it by itself (Auto) or on the shutter; the clean page shows "Saved to Files · thread · N of 6" with Done and Open.
+   A paper not scanned waits in the thread (S.files.w). */
+const PAPER_PL = { town: ['lumberyard', 'gasstation', 'warehouse', 'quarrysite', 'military'], road: ['gasstation', 'warehouse', 'military'], army: ['military', 'raid_quar'], fair: ['sh_autumn'], lab: ['raid_helix'] };
+const PAPER_AT = { 'dawsons.0': 'town', 'dawsons.1': 'town', 'dawsons.2': 'town', 'dawsons.3': 'town', 'dawsons.4': 'town',
+  'route9.0': ['gasstation'], 'route9.1': 'road', 'route9.2': ['gasstation'], 'route9.3': ['warehouse', 'gasstation'],
+  'stmarys.0': 'road', 'stmarys.1': 'road', 'stmarys.2': 'road', 'stmarys.3': 'road',
+  'ch6.0': 'road', 'ch6.1': 'road', 'ch6.2': ['military'], 'ch6.3': 'army', 'larder.1': 'road',
+  'harlan.0': ['military'], 'harlan.1': ['military'], 'harlan.2': 'army', 'harlan.4': 'army', 'harlan.5': 'army',
+  'lab7.0': 'lab', 'lab7.1': 'lab', 'take212.0': 'fair', 'take212.1': 'fair', 'take212.2': 'fair', 'take212.3': 'fair', 'take212.4': 'fair' };
+const PAPER_ODDS = 1 / 3;
+const paperFits = (id, dest) => { const a = PAPER_AT[id]; return !!a && (Array.isArray(a) ? a : PAPER_PL[a] || []).includes(dest); };
+const paperWhere = (w) => String(w || '').replace(/ on a trip$/, '').replace(/ on the highway$/, '');
+function paperPick(D, dest) {   /* the next paper of each thread, in order; the first that fits this trip and this level */
+  const F = fileStore(), wait = (F.w || []).map((x) => x.id), L = S.lvl || 1, ok = [];
+  for (const T of D) { const i = T.p.findIndex((p, j) => !F.p[T.k + '.' + j] && !wait.includes(T.k + '.' + j) && PAPER_AT[T.k + '.' + j]); if (i < 0) continue;
+    const id = T.k + '.' + i; if (T.p[i].l <= L && paperFits(id, dest)) ok.push({ T, i, id }); }
+  return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
+}
+function paperTrip(dest, names, force) {   /* from expFinish: maybe a paper came home with the squad */
+  if (!phoneOn() || (!force && Math.random() >= PAPER_ODDS)) return; const d = EXP_DEFS[dest] || { name: 'the trip' };
+  filesData().then((D) => { const pk = paperPick(D, dest); if (!pk) return; const F = fileStore(); F.w = F.w || [];
+    const who = names.find((n) => HV_CAST[n]) || names[0] || 'Lena', p = pk.T.p[pk.i];
+    F.w.push({ id: pk.id, who, d: S.day });
+    hvLog(who, `back from ${d.name.replace(/^Raid: /, '')}.`); hvLog(who, `this was in ${paperWhere(p.w)}`); hvLog('paper', pk.id + '|' + who); hvLog(who, 'scan it. might be nothing');
+    const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); };
+    setTimeout(go, 600); });
+}
+function paperCard(id) {   /* the photo in the thread, with Scan until it is scanned */
+  const [k, j] = id.split('.'), i = +j, T = FILES_D && FILES_D.find((t) => t.k === k), p = T && T.p[i], done = !!fileStore().p[id];
+  if (!p) return '';
+  return `<div class="scCard" data-pp="${id}"><div class="scPhoto"><div class="scPg" style="width:150px;font-size:7px;transform:rotate(-5deg)">${p.h}</div></div><div class="row"><span><b>A paper</b><small>${esc(paperWhere(p.w))}</small></span>${done ? '<button class="scGo off" data-open="1">Scanned ✓</button>' : '<button class="scGo" data-scan="1">Scan</button>'}</div></div>`;
+}
+const scanOpen = () => !!(typeof document !== 'undefined' && document.getElementById('scBox'));
+function scanPaper(id, back) {   /* the phone's document scanner */
+  const [k, j] = id.split('.'), i = +j; filesData().then((D) => { const T = D.find((t) => t.k === k), p = T && T.p[i]; if (!p) return;
+    closeP(); const old = $('scBox'); if (old) old.remove(); let auto = true, found = false, took = false;
+    const box = document.createElement('div'); box.id = 'scBox'; box.className = 'scF scCam';
+    box.innerHTML = `<div class="top" id="scTop">Hold still · finding the page</div><div class="cam"><div class="scPg scBig" style="transform:rotate(-4deg)">${p.h}</div><div class="frm" id="scFrm"></div></div><div class="bot"><button id="scCancel">Cancel</button><button class="sh" id="scShot" aria-label="Take the scan"><i></i></button><button id="scAuto" class="on">Auto</button></div>`;
+    document.body.appendChild(box);
+    const frm = $('scFrm'), pg = box.querySelector('.scBig'), cam = box.querySelector('.cam');
+    const fit = () => { frm.style.left = (pg.offsetLeft - 3) + 'px'; frm.style.top = (pg.offsetTop - 3) + 'px'; frm.style.width = pg.offsetWidth + 'px'; frm.style.height = pg.offsetHeight + 'px'; };   /* the page's own box, turned with it */
+    frm.style.left = '6%'; frm.style.top = '4%'; frm.style.width = '88%'; frm.style.height = '92%';
+    const take = () => { if (took) return; took = true; fileAdd(k, i); const F = fileStore(); F.w = (F.w || []).filter((x) => x.id !== id);
+      if (typeof SFX === 'function') SFX('pop'); box.className = 'scF scDone';
+      box.innerHTML = `<div class="flash"></div><div class="pg"><div class="scPg">${p.h}</div></div><div class="scTst"><span class="tk">✓</span><span><b>Saved to Files</b><small>${esc(T.n)} · ${i + 1} of ${T.p.length}</small></span><span class="btns"><button id="scDone">Done</button><button class="go" id="scOpen">Open</button></span></div>`;
+      $('scDone').onclick = () => { box.remove(); showHaven(back); }; $('scOpen').onclick = () => { box.remove(); showPaper(k, i, () => showHaven(back)); }; saveGame(); ui(); };
+    setTimeout(() => { if (!box.isConnected || took) return; fit(); found = true; $('scTop').textContent = auto ? 'Page found · hold still' : 'Page found · tap the shutter'; box.classList.add('found');
+      setTimeout(() => { if (auto && box.isConnected) take(); }, 1100); }, 900);
+    $('scCancel').onclick = () => { box.remove(); showHaven(back); };
+    $('scShot').onclick = () => { if (!found) fit(); take(); };
+    $('scAuto').onclick = () => { auto = !auto; $('scAuto').classList.toggle('on', auto); if (found && !took) $('scTop').textContent = auto ? 'Page found · hold still' : 'Page found · tap the shutter'; if (auto && found) setTimeout(() => { if (auto && box.isConnected) take(); }, 900); };
   });
 }
 function showMore() {
@@ -6638,6 +6698,7 @@ function expFinish(recalled) {
   const body = t.log.map((l) => esc(l)).join('<br>') + `<br><b>Returned:</b> ${t.members.map((m) => esc(m.name)).join(', ') || 'nobody'}.` + (t.lost.length ? `<br><b style="color:#ff8a7a">Lost:</b> ${t.lost.map(esc).join(', ')}.` : '');
   note('routine', `Squad back from ${d.name}: ${tot.length ? tot.join(', ') : 'nothing found'}` + (t.lost.length ? ` · lost ${t.lost.join(', ')}` : '') + (t.members.some((m) => m.hp <= 0) ? ` · ${t.members.filter((m) => m.hp <= 0).map((m) => m.name).join(', ')} carried home` : '') + '.');
   S.lastTrip = { dest: t.dest, risk: t.risk, loot: t.loot, lost: t.lost.slice(), recalled: !!recalled, recruit: recruit && recruit.name };
+  if (!recalled && t.stage >= EXP_STAGES && t.members.some((m) => m.hp > 0)) paperTrip(t.dest, t.members.map((m) => m.name));   /* 3D.427: maybe a paper came home (W282) */
   vehReturn(t); S.trip = null; autoStaff(); if ((!window.ZH_NO_REVEAL)) lootReveal({ title: 'EXPEDITION BACK', sub: `${d.icon} ${d.name} · ${rk.label} risk`, entries: lootEntries(t.loot, t.items), note: body }); else showEventPopup({ title: 'EXPEDITION REPORT', text: `<b>${d.name}</b> · ${rk.label} risk<br>${body}`, gains: tot.length ? '+' + tot.join(' · +') : 'Nothing found' }); saveGame(); ui(); expTick();
 }
 /* ---- 3D.113 Endgame A: the City stage. Levels 16-20 (Era IV), a Banner to enter it, City Limits territory at 16, +3 people a level,
@@ -10271,7 +10332,7 @@ function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two si
   try { draw(); } finally { for (const [o, w] of moved) o.w = w; }
 }
 /* 3D.159 owner: People, Build, Town and a survivor's details pause the game (a "Paused" chip shows); map pop-ups, news and the radio do not */
-let menuEl = null; const menuPaused = () => { if (ccPaused() || srOpen()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
+let menuEl = null; const menuPaused = () => { if (ccPaused() || srOpen() || scanOpen()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
 /* 3D.160 the UX study: nights never become waiting. Once every walker is down, a "Skip to dawn" button fast-forwards to 06:00;
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is
    "Fast-forward to the next wave" and stops when that wave arrives. */

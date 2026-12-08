@@ -1,5 +1,5 @@
 """Makes assets/story/papers.json from docs/project/25-STORY-FILES.md (the twelve file threads, 72 papers; approved 2 Dec).
-UI chat, 3D.420 (the Files app). Each paper: title, where it is found, and its text as small HTML. Run after the page changes."""
+UI chat, 3D.420 (the Files app); 3D.427 adds each paper's level (l). Each paper: title, where it is found, and its text as small HTML. Run after the page changes."""
 import re, json, html, os
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 s = open(os.path.join(R, 'docs/project/25-STORY-FILES.md')).read()
@@ -23,6 +23,7 @@ for sec in secs:
             elif ln.strip() == '' and body and body[-1] != '': body.append('')
         while body and body[-1] == '': body.pop()
         d = {'t': pm.group(2), 'w': pm.group(3).split(', from level')[0].split(' (')[0], 'h': '<br>'.join(body)}
+        lv = re.search(r'from level (\d+)', pm.group(3)); d['l'] = int(lv.group(1)) if lv else 21   # 3D.427: the Haven level it can be found from (after the main ending: 21)
         if pm.group(4): d['x'] = pm.group(4)[0].upper() + pm.group(4)[1:]
         th['p'].append(d)
     out.append(th)

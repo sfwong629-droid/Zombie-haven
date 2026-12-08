@@ -810,3 +810,35 @@ html.phone .flFoot small { display: block; font-size: 13px; color: rgba(255,255,
 html.glass.phone #infoPanel.flLong .ph h3 { font-size: 21px; white-space: normal; line-height: 1.15; }
 html.phone .flPaper b, html.phone .flPaper i, html.phone .flPaper s, html.phone .flTile .flPg b, html.phone .flTile .flPg i { color: inherit !important; text-shadow: none !important; }
 html.phone .flPaper b, html.phone .flTile .flPg b { font-weight: 700; }
+
+/* 3D.427: the scanner (W282): a paper's photo in The Haven with Scan, the phone's document scanner, "Saved to Files" */
+.scF { font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; color: #fff; }
+.scPg { background: #f2ead2; color: #2c2a26; font: 11px/1.45 Georgia, serif; padding: 12px 12px 14px; border-radius: 2px; box-shadow: 0 8px 20px rgba(0, 0, 0, .5); text-align: left; }
+.scPg b, .scPg i, .scPg s { color: inherit !important; }
+.scCard { width: 236px; max-width: 72%; border-radius: 18px; padding: 10px; background: #2a2c33; color: #fff; }
+.scPhoto { height: 230px; border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 40% 30%, #7d5d3d, #3a2817); display: grid; place-items: center; position: relative; }
+.scPhoto:after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255, 240, 200, .08), transparent 45%, rgba(0, 0, 0, .25)); }
+.scPhoto .scPg { max-height: 200px; overflow: hidden; }
+.scCard .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; } .scCard b { font-size: 15px; display: block; } .scCard small { display: block; font-size: 12px; color: #aeb4bd !important; }
+.scGo { flex: none; min-height: 44px; border: 0; white-space: nowrap; background: #c6f24e; color: #1d2a05; font: 800 15px -apple-system, system-ui, sans-serif; border-radius: 14px; padding: 0 16px; }
+.scGo.off { background: rgba(255, 255, 255, .12); color: #fff; font-weight: 600; }
+#scBox { position: fixed; inset: 0; z-index: 9993; }
+.scCam { background: #0b0b0c; }
+.scCam .cam { position: absolute; left: 0; right: 0; top: calc(60px + env(safe-area-inset-top)); bottom: calc(150px + env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 45% 40%, #76583a, #2b1d10); display: grid; place-items: center; overflow: hidden; }
+.scCam .scBig { width: min(78%, 330px); max-height: 92%; overflow: hidden; }
+.scCam .frm { position: absolute; border: 3px solid #ffd60a; background: rgba(255, 214, 10, .12); border-radius: 4px; transition: all .5s ease; box-sizing: content-box; }
+.scCam.found .frm { transform: rotate(-4deg); }
+.scCam .top { position: absolute; top: calc(22px + env(safe-area-inset-top)); left: 0; right: 0; text-align: center; font: 600 15px -apple-system, system-ui, sans-serif; color: #ffd60a; }
+.scCam .bot { position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: 150px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; }
+.scCam .bot button { min-width: 64px; min-height: 44px; border: 0; background: none; color: #fff; font: 500 17px -apple-system, system-ui, sans-serif; }
+.scCam .bot #scAuto.on { color: #ffd60a; }
+.scCam .sh { width: 76px; height: 76px; border-radius: 50% !important; border: 4px solid #fff !important; display: grid; place-items: center; padding: 0; }
+.scCam .sh i { width: 60px; height: 60px; border-radius: 50%; background: #fff; }
+.scDone { background: #1c1c1f; overflow: auto; }
+.scDone .pg { padding: calc(64px + env(safe-area-inset-top)) 20px 120px; } .scDone .pg .scPg { font-size: 13.5px; padding: 18px 16px; }
+.scDone .flash { position: fixed; inset: 0; background: #fff; pointer-events: none; animation: scFl .45s ease-out forwards; }
+@keyframes scFl { from { opacity: .9; } to { opacity: 0; } }
+.scDone .scTst { position: fixed; left: 14px; right: 14px; bottom: calc(24px + env(safe-area-inset-bottom)); max-width: 440px; margin: 0 auto; border-radius: 18px; padding: 12px 12px 12px 14px; background: #2a2b30; display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.scDone .scTst b { display: block; font: 700 16px -apple-system, system-ui, sans-serif; } .scDone .scTst small { display: block; font-size: 13px; color: #aeb4bd !important; margin-top: 2px; }
+.scDone .tk { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #34c759; display: grid; place-items: center; font-weight: 800; }
+.scDone .btns { display: flex; gap: 8px; margin-left: auto; } .scDone .btns button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .12); color: #fff; font: 600 15px -apple-system, system-ui, sans-serif; white-space: nowrap; } .scDone .btns button.go { background: #c6f24e; color: #1d2a05; }

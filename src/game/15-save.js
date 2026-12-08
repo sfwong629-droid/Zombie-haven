@@ -68,7 +68,7 @@ function showMessages(back) {
   const when = (r) => r.d === S.day ? String(r.h).padStart(2, '0') + ':00' : r.d === S.day - 1 ? 'Yesterday' : 'Day ' + r.d;
   const rows = th.map(({ k, m }) => { const V = RADIO_V[k] || {}, FX = FACTIONS[k]; return `<div class="phR msRow" role="button" data-k="${k}"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon}</span><span class="tx"><b>${esc(FX.name)}</b><small>${m.w === 'me' ? 'You: ' : ''}${esc(m.t)}</small></span><span class="v">${facStand(k) ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]}</em>` : when(m)}</span>${ch}</div>`; }).join('');
   const hm = S.hv && S.hv.msgs && S.hv.msgs.length ? S.hv.msgs[S.hv.msgs.length - 1] : null;   /* 3D.405: The Haven group chat on top */
-  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
+  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'paper' ? 'Photo' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' || hm.w === 'paper' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
   $('ib').innerHTML = `<div class="phSet msSheet">${facStrip()}${rows || hrow ? `<div class="phCard">${hrow}${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
   $('ib').querySelectorAll('[data-fc]').forEach((r) => { r.onclick = () => showFaction(r.dataset.fc, () => showMessages(back)); });
   $('ib').querySelectorAll('.msRow').forEach((r) => { r.onclick = () => (r.dataset.k === 'haven' ? showHaven(() => showMessages(back)) : showThread(r.dataset.k, back)); });
@@ -117,6 +117,63 @@ function showPaper(k, i, back) {
   closeP(); filesData().then((D) => { const T = D.find((t) => t.k === k), p = T && T.p[i], f = fileStore().p[k + '.' + i]; if (!p || !f) return showFiles(back);
     f.n = 0;
     filesBox(`<div class="flPaper">${p.h}</div><div class="flFoot"><b>${esc(p.t)}</b><small>${esc(T.n)} · paper ${i + 1} of ${T.p.length}${p.x ? ' · ' + esc(p.x) : ''}</small><small>Found: ${esc(p.w)} · Day ${f.d}</small></div>`, 'Paper ' + (i + 1) + ' of ' + T.p.length, () => showFolder(k, back), T.n);
+  });
+}
+/* 3D.427 (W282, story job 19; owner, 7 Dec: "Yes scanner looks fine, rules are ok also"): papers come home from trips and you scan them.
+   A finished trip (not called back, someone standing) brings home one paper about 1 time in 3: the next paper of a thread (in order) whose
+   Haven level is reached and whose place fits where the trip went (PAPER_AT; papers tied to a story scene come from that scene instead,
+   when the Features chat builds it). Whoever led the squad sends a photo of it in The Haven with a lime Scan; the scanner finds the page in a
+   yellow frame and takes it by itself (Auto) or on the shutter; the clean page shows "Saved to Files · thread · N of 6" with Done and Open.
+   A paper not scanned waits in the thread (S.files.w). */
+const PAPER_PL = { town: ['lumberyard', 'gasstation', 'warehouse', 'quarrysite', 'military'], road: ['gasstation', 'warehouse', 'military'], army: ['military', 'raid_quar'], fair: ['sh_autumn'], lab: ['raid_helix'] };
+const PAPER_AT = { 'dawsons.0': 'town', 'dawsons.1': 'town', 'dawsons.2': 'town', 'dawsons.3': 'town', 'dawsons.4': 'town',
+  'route9.0': ['gasstation'], 'route9.1': 'road', 'route9.2': ['gasstation'], 'route9.3': ['warehouse', 'gasstation'],
+  'stmarys.0': 'road', 'stmarys.1': 'road', 'stmarys.2': 'road', 'stmarys.3': 'road',
+  'ch6.0': 'road', 'ch6.1': 'road', 'ch6.2': ['military'], 'ch6.3': 'army', 'larder.1': 'road',
+  'harlan.0': ['military'], 'harlan.1': ['military'], 'harlan.2': 'army', 'harlan.4': 'army', 'harlan.5': 'army',
+  'lab7.0': 'lab', 'lab7.1': 'lab', 'take212.0': 'fair', 'take212.1': 'fair', 'take212.2': 'fair', 'take212.3': 'fair', 'take212.4': 'fair' };
+const PAPER_ODDS = 1 / 3;
+const paperFits = (id, dest) => { const a = PAPER_AT[id]; return !!a && (Array.isArray(a) ? a : PAPER_PL[a] || []).includes(dest); };
+const paperWhere = (w) => String(w || '').replace(/ on a trip$/, '').replace(/ on the highway$/, '');
+function paperPick(D, dest) {   /* the next paper of each thread, in order; the first that fits this trip and this level */
+  const F = fileStore(), wait = (F.w || []).map((x) => x.id), L = S.lvl || 1, ok = [];
+  for (const T of D) { const i = T.p.findIndex((p, j) => !F.p[T.k + '.' + j] && !wait.includes(T.k + '.' + j) && PAPER_AT[T.k + '.' + j]); if (i < 0) continue;
+    const id = T.k + '.' + i; if (T.p[i].l <= L && paperFits(id, dest)) ok.push({ T, i, id }); }
+  return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
+}
+function paperTrip(dest, names, force) {   /* from expFinish: maybe a paper came home with the squad */
+  if (!phoneOn() || (!force && Math.random() >= PAPER_ODDS)) return; const d = EXP_DEFS[dest] || { name: 'the trip' };
+  filesData().then((D) => { const pk = paperPick(D, dest); if (!pk) return; const F = fileStore(); F.w = F.w || [];
+    const who = names.find((n) => HV_CAST[n]) || names[0] || 'Lena', p = pk.T.p[pk.i];
+    F.w.push({ id: pk.id, who, d: S.day });
+    hvLog(who, `back from ${d.name.replace(/^Raid: /, '')}.`); hvLog(who, `this was in ${paperWhere(p.w)}`); hvLog('paper', pk.id + '|' + who); hvLog(who, 'scan it. might be nothing');
+    const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); };
+    setTimeout(go, 600); });
+}
+function paperCard(id) {   /* the photo in the thread, with Scan until it is scanned */
+  const [k, j] = id.split('.'), i = +j, T = FILES_D && FILES_D.find((t) => t.k === k), p = T && T.p[i], done = !!fileStore().p[id];
+  if (!p) return '';
+  return `<div class="scCard" data-pp="${id}"><div class="scPhoto"><div class="scPg" style="width:150px;font-size:7px;transform:rotate(-5deg)">${p.h}</div></div><div class="row"><span><b>A paper</b><small>${esc(paperWhere(p.w))}</small></span>${done ? '<button class="scGo off" data-open="1">Scanned ✓</button>' : '<button class="scGo" data-scan="1">Scan</button>'}</div></div>`;
+}
+const scanOpen = () => !!(typeof document !== 'undefined' && document.getElementById('scBox'));
+function scanPaper(id, back) {   /* the phone's document scanner */
+  const [k, j] = id.split('.'), i = +j; filesData().then((D) => { const T = D.find((t) => t.k === k), p = T && T.p[i]; if (!p) return;
+    closeP(); const old = $('scBox'); if (old) old.remove(); let auto = true, found = false, took = false;
+    const box = document.createElement('div'); box.id = 'scBox'; box.className = 'scF scCam';
+    box.innerHTML = `<div class="top" id="scTop">Hold still · finding the page</div><div class="cam"><div class="scPg scBig" style="transform:rotate(-4deg)">${p.h}</div><div class="frm" id="scFrm"></div></div><div class="bot"><button id="scCancel">Cancel</button><button class="sh" id="scShot" aria-label="Take the scan"><i></i></button><button id="scAuto" class="on">Auto</button></div>`;
+    document.body.appendChild(box);
+    const frm = $('scFrm'), pg = box.querySelector('.scBig'), cam = box.querySelector('.cam');
+    const fit = () => { frm.style.left = (pg.offsetLeft - 3) + 'px'; frm.style.top = (pg.offsetTop - 3) + 'px'; frm.style.width = pg.offsetWidth + 'px'; frm.style.height = pg.offsetHeight + 'px'; };   /* the page's own box, turned with it */
+    frm.style.left = '6%'; frm.style.top = '4%'; frm.style.width = '88%'; frm.style.height = '92%';
+    const take = () => { if (took) return; took = true; fileAdd(k, i); const F = fileStore(); F.w = (F.w || []).filter((x) => x.id !== id);
+      if (typeof SFX === 'function') SFX('pop'); box.className = 'scF scDone';
+      box.innerHTML = `<div class="flash"></div><div class="pg"><div class="scPg">${p.h}</div></div><div class="scTst"><span class="tk">✓</span><span><b>Saved to Files</b><small>${esc(T.n)} · ${i + 1} of ${T.p.length}</small></span><span class="btns"><button id="scDone">Done</button><button class="go" id="scOpen">Open</button></span></div>`;
+      $('scDone').onclick = () => { box.remove(); showHaven(back); }; $('scOpen').onclick = () => { box.remove(); showPaper(k, i, () => showHaven(back)); }; saveGame(); ui(); };
+    setTimeout(() => { if (!box.isConnected || took) return; fit(); found = true; $('scTop').textContent = auto ? 'Page found · hold still' : 'Page found · tap the shutter'; box.classList.add('found');
+      setTimeout(() => { if (auto && box.isConnected) take(); }, 1100); }, 900);
+    $('scCancel').onclick = () => { box.remove(); showHaven(back); };
+    $('scShot').onclick = () => { if (!found) fit(); take(); };
+    $('scAuto').onclick = () => { auto = !auto; $('scAuto').classList.toggle('on', auto); if (found && !took) $('scTop').textContent = auto ? 'Page found · hold still' : 'Page found · tap the shutter'; if (auto && found) setTimeout(() => { if (auto && box.isConnected) take(); }, 900); };
   });
 }
 function showMore() {
