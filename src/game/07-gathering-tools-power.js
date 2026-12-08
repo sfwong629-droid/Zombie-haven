@@ -73,7 +73,7 @@ function resWant(r) {   // how badly the town wants more of r right now (0 = not
   return have < 8 ? 1.8 : have < 15 ? 1 : .5;
 }
 function tryGather(s) {
-  if (isNight() || s.job === 'Guard') return false;   /* 3D.64 owner: Guards don't chop wood; they patrol */
+  if (isNight() || s.job === 'Guard' || dhCalled()) return false;   /* 3D.426: nobody sets out while the day horde is called in */   /* 3D.64 owner: Guards don't chop wood; they patrol */
   const busy = new Set(S.sv.filter((q) => q !== s && q.gatherAt).map((q) => q.gatherAt)), town = { x: (Wd.BUILD.x0 + Wd.BUILD.x1 + 1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1 + 1) / 2 };
   const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), 6); });
   const near = (l) => l.sort((a, b) => dist(s.w, tc(a.x, a.y)) - dist(s.w, tc(b.x, b.y)))[0];

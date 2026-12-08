@@ -44,6 +44,10 @@
   "starts": "/* ---------------- 3D.351 W269: town walls on the lines between tiles ---------------- */"
  },
  {
+  "file": "10c-day-horde.js",
+  "starts": "/* ---------------- 3D.426 the daytime threat, part 2: the warned daytime horde ---------------- */"
+ },
+ {
   "file": "11-town.js",
   "starts": "/* ---------------- town systems ---------------- */"
  },

@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.425', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.426', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -1784,7 +1784,7 @@ const strolling = (o) => !o.carrying && !zLive() && (STROLL_MODE.has(o.mode) || 
 function followPath(o, goal, sp) {
   { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y), same = o.arrG && Math.abs(o.arrG.x - goal.x) < .01 && Math.abs(o.arrG.y - goal.y) < .01; o.nearT = dG < .5 ? (o.nearT || 0) + 1 : 0;
     if (dG < .03 || o.nearT > 45 || (same && dG < 1.3)) { o.path = null; o.pathGoal = null; o.moving = false; o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } }   /* 3D.59 owner's tracker log (Maya): someone already on their goal never re-paths, and someone kept off it by another person standing there (the anti-overlap push) stops at arm's length instead of walking in place forever */   /* 3D.59 owner's tracker log: someone already standing on their goal never re-paths (a goal on a building footprint sent them out to the door and back in, forever: the chat moonwalk) */
-  const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !isNight()) sp *= DAY_SLOW;   /* 3D.297 A12 tuning: zombies are slow in daylight */
+  const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !isNight()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
   const curvy = o.job !== undefined, go = (p) => curvy ? steer(o, p, sp) : stepToward(o, p, sp);
   if (o.job !== undefined) sp *= Math.max(.8, sMod(o, 'agi', .02)) * (hasSkill(o, 'lightFeet') ? 1.15 : 1) * (o.carrying ? (hasSkill(o, 'steadyHands') ? 1.3 : 1) * (hasSkill(o, 'strongBack') ? 1.2 : 1) : 1);   /* survivor skills */
   const gt = tileOf(goal), gk = gt.x + ',' + gt.y;
@@ -1943,7 +1943,7 @@ function resWant(r) {   // how badly the town wants more of r right now (0 = not
   return have < 8 ? 1.8 : have < 15 ? 1 : .5;
 }
 function tryGather(s) {
-  if (isNight() || s.job === 'Guard') return false;   /* 3D.64 owner: Guards don't chop wood; they patrol */
+  if (isNight() || s.job === 'Guard' || dhCalled()) return false;   /* 3D.426: nobody sets out while the day horde is called in */   /* 3D.64 owner: Guards don't chop wood; they patrol */
   const busy = new Set(S.sv.filter((q) => q !== s && q.gatherAt).map((q) => q.gatherAt)), town = { x: (Wd.BUILD.x0 + Wd.BUILD.x1 + 1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1 + 1) / 2 };
   const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), 6); });
   const near = (l) => l.sort((a, b) => dist(s.w, tc(a.x, a.y)) - dist(s.w, tc(b.x, b.y)))[0];
@@ -2945,7 +2945,7 @@ const isNight = () => S.hour >= 20 || S.hour < 6;   /* V2.12: dangerous nights, 
    slow and weak: half speed (06-movement-survivors.js followPath) and half the hit on people, walls and buildings, so the town's fighters
    can clear the streets and people can mend. Raiders (people) are not affected. */
 const DAY_SLOW = .5, DAY_WEAK = .5;
-const zPw = (z) => (z.pw || 1) * (!z.human && !isNight() ? DAY_WEAK : 1);
+const zPw = (z) => (z.pw || 1) * (!z.human && !z.dh && !isNight() ? DAY_WEAK : 1);   /* 3D.426: not the day horde */
 /* 3D.68 boss-night balance. The boss probe showed the boss rarely downs anyone itself: what broke towns was that every zombie killed on a
    boss night was replaced within a second, so the fighters wore down until everyone was hiding or down and nobody could reach the downed
    for hours. Now nothing new joins while the boss lives, killing the boss breaks the horde (its followers flee and the rest of the night is
@@ -2959,7 +2959,7 @@ function bossWatch() {
 const NIGHT_WAVES = [1, .25, .25];   /* 3D.70: share of the night's horde in each wave (1.5x the night cap in all) */
 const nightWave = () => (S.hour >= 23 || (S.hour >= 2 && S.hour < 6) ? (S.hour >= 23 ? 1 : 2) : S.hour >= 20 ? 0 : 1);   /* dusk 20:00, 23:00, 02:00 */
 function monsterGeneration() {
-  bossWatch(); crisisTick(); finaleTick();
+  bossWatch(); crisisTick(); finaleTick(); dayHordeTick();   /* 3D.426 */
   const night = isNight(); if (night !== S.wasNight) { S.wasNight = night; S.nightSpawned = 0; S.waveN = 0; S.nightCap = 0; }
   if (S.vanguard) {   /* 3D.269 (owner, 21 Nov, W201): the horde comes first and its boss last */
     const v = S.vanguard;
@@ -2987,7 +2987,7 @@ function monsterGeneration() {
    never bash a building or a wall, and any still out at dusk join the night as ordinary zombies. The first time a group comes near
    someone outside, the player is warned. (Part 2, the warned daytime horde, is its own build.) */
 const ROAM = { day: 2, min: 2, max: 4, hours: [3, 5], near: [4, 9], band: 7, warn: 9 };
-const roamOn = () => S.day >= ROAM.day && (S.stage || 0) >= 2 && !S.won;
+const roamOn = () => S.day >= ROAM.day && (S.stage || 0) >= 2 && !S.won && !dhToday();   /* 3D.426: no roamers on a day horde's day */
 const inTownW = (w) => Wd.inWallZone(Math.floor(w.x), Math.floor(w.y));
 const roamGap = (x, y) => { const Z = Wd.WALLZONE; return Math.max(Z.x0 - x, x - Z.x1, Z.y0 - y, y - Z.y1, 0); };
 let roamTownKey = '', roamTown = null;
@@ -3194,7 +3194,7 @@ function breatherWatch() {
 /* 3D.298 (overnight, W183 first-30-minute fix 4): the first sitting (levels 1 and 2) has no roaming raiders. Raids also still wait for game day 4. */
 const FIRST_RAID_LVL = 3, raidsOpen = () => (S.lvl || 1) >= FIRST_RAID_LVL;
 function eventSchedule() {   /* called every game hour */
-  const now = S.day + S.hour / 24; breatherWatch(); finaleHour(); crisisHour(); comebackConvoy();
+  const now = S.day + S.hour / 24; breatherWatch(); finaleHour(); crisisHour(); comebackConvoy(); dayHordeHour();   /* 3D.426 */
   if (!fac('toll').met && facOk('toll') && S.hour === 10 && !guest && !S.finale && (S.day >= 7 || (S.day >= 5 && rnd() < .5))) { S.lastStory = 'toll1'; STORY.toll1.run(); }   /* 3D.173 owner: the Toll Kings find the town by day 5-7 (round 3: first met on day 12-18, nothing to raid) */
   if (S.day >= 4 && now >= S.nextRaid) {   /* 3D.64 balance: raiders from day 4 (was 2) */
   if (!raidsOpen()) S.nextRaid = now + 1 + rnd() * .5;   /* 3D.298 (overnight, W183 fix 4): no raiders before level 3, the first sitting; the first comes within 1.5 days of it */
@@ -3627,6 +3627,80 @@ function edgeBeside(z, goal) {   /* a shut line on a side of z's tile, close to 
 function edgeFixSpot(e, s) {   /* where a worker stands to repair a piece on a line: on the town's side if it can, just short of the line */
   const ts = Wd.edgeTiles(e).filter((t) => Wd.inMap(t.x, t.y) && Wd.walkable(world, t.x, t.y) && !Wd.buildingAt(world, t.x, t.y)).sort((a, b) => (Wd.inTown(b.x, b.y) - Wd.inTown(a.x, a.y)) || dist(s.w, { x: a.x + .5, y: a.y + .5 }) - dist(s.w, { x: b.x + .5, y: b.y + .5 }));
   if (!ts.length) return null; const t = ts[0], m = wc(e); return { x: t.x + .5 + (m.x - t.x - .5) * .55, y: t.y + .5 + (m.y - t.y - .5) * .55 };
+}
+/* ---------------- 3D.426 the daytime threat, part 2: the warned daytime horde ---------------- */
+/* Vision (16 Nov): "every few days a daytime horde comes that the radio warns about hours ahead"; 08-BALANCE: about half the level's big
+   horde. Mockups W293 (owner, 7 Dec, 23:43: "Yes use 1a"): at 08:00 an emergency alert names the hour (14:00), the side and how many; the
+   live pill counts down; at 13:00 everyone working outside comes in; at 14:00 they come from that side over about an hour; beaten, a card
+   with renown and scrap. Rules (proposed with the mockups): from level 3, about every 4 game days, never on a boss day, the day before or
+   the day after, not in a breather, a crisis or the finale; half the level's boss horde, no boss; these are not slowed or weakened by
+   daylight (the night's leftovers still are); no roamers that day; any still standing at 20:00 join the night as ordinary zombies. */
+const DH = { lvl: 3, every: 4, warn: 8, inH: 13, at: 14, share: .5, first: .4, spread: 1000, ren: .8, scrap: .35 };
+const dhToday = () => !!(S.dh && S.dh.day === S.day);
+const dhSideName = { n: 'north', s: 'south', e: 'east', w: 'west' };
+function dhBlocked() {
+  return (S.lvl || 1) < DH.lvl || S.won || graceOn() || bossNear() || S.bossDay === S.day - 1 || !!S.crisis || !!S.finale;
+}
+function dhPoint(side) {   /* a walkable tile on that side's map edge, outside the town (as spawnPoint, one side) */
+  const B = Wd.BUILD;
+  for (let t = 0; t < 40; t++) {
+    const x = side === 'w' ? 0 : side === 'e' ? Math.min(COLS - 1, B.x1 + 2 + Math.floor(rnd() * Math.max(1, COLS - B.x1 - 2))) : Math.floor(rnd() * COLS);
+    const y = side === 'n' ? Math.floor(rnd() * Math.max(1, B.y0 - 1)) : side === 's' ? Math.min(ROWS - 1, B.y1 + 2 + Math.floor(rnd() * Math.max(1, ROWS - B.y1 - 2))) : Math.floor(rnd() * ROWS);
+    if (!Wd.inWallZone(x, y) && Wd.walkable(world, x, y, true)) return [x, y];
+  }
+  return spawnPoint();
+}
+function dhSide() { const w = [['n', .5], ['w', .15], ['e', .15 + .12 * (S.terr || 0)], ['s', .15 + .12 * (S.terr || 0)]]; let r = rnd() * w.reduce((a, q) => a + q[1], 0); for (const [k, v] of w) { r -= v; if (r <= 0) return k; } return 'n'; }
+function dhWarn(at) {   /* the warning: the boss night's emergency alert in the phone look (1A), DJ Moth on the radio in the Glass look */
+  const D = S.dh, side = dhSideName[D.side], hh = String(at).padStart(2, '0') + ':00', inH = String(Math.max(S.hour, at - 1)).padStart(2, '0') + ':00';
+  if (phoneOn()) showEventPopup({ title: 'Day horde', alert: { title: `Day horde · ${hh}`, line: `About ${D.n} zombies are coming down the ${side} road. Daylight won't slow these.`, sub: `Bring everyone in by ${inH}. Patch the ${side} fence.` }, buttons: [{ label: 'Show me', fn: () => showTown('defense') }, { label: 'OK' }] });
+  else radio('dj', `Big crowd on the ${side} road, moving in broad daylight. About ${D.n}. At your fence by ${hh}, give or take.`, { key: 'dayhorde', level: 'important', more: `A daytime horde of about ${D.n} reaches the Haven from the ${side} at ${hh}. Daylight won't slow these.<br><br>Bring everyone in by ${inH} and patch the ${side} fence.` });
+  logEvent && logEvent(`📻 A daytime horde of about ${D.n} is coming from the ${side}; it reaches the Haven at ${hh}.`);
+}
+function dhStart(at) {   /* at: the hour it arrives (14:00 normally; sooner from a test town's jump) */
+  S.dh = { day: S.day, side: dhSide(), n: Math.max(6, Math.round(bossMob() * DH.share)), at, inH: Math.max(S.hour, at - 1), left: 0, came: false, called: false, out: 0, t0: 0 };
+  for (const z of S.z) if (z.hp > 0 && z.roam) z.roam.until = 0;   /* roamers already out move off: no roamers on a day horde's day */
+  S.nextDH = S.day + DH.every; dhWarn(at); ui();
+}
+function dayHordeHour() {   /* called every game hour from eventSchedule */
+  if ((S.lvl || 1) < DH.lvl) return;
+  if (S.nextDH == null) S.nextDH = S.day + 1;   /* a town that reaches level 3 (or a town from before) gets its first one tomorrow at the soonest */
+  if (S.dh && S.dh.day !== S.day && !S.dh.came) S.dh = null;   /* a warning from a day that never came (a jump, a reload): drop it */
+  if (S.day >= S.nextDH && S.hour === DH.warn && !S.dh) { if (dhBlocked()) S.nextDH = S.day + 1; else dhStart(DH.at); }
+  const D = S.dh; if (!D || D.day !== S.day) return;
+  if (!D.called && S.hour >= D.inH) dhCallIn();
+  if (!D.came && S.hour >= D.at) dhArrive();
+  if (D.came && S.hour >= 20) dhDusk();
+}
+function dhCallIn() {   /* everyone working outside stops and comes in; nobody sets out again until it is over */
+  const D = S.dh; D.called = true; let n = 0;
+  for (const s of S.sv) { if (s.hp <= 0 || !s.w || ['down', 'hospital', 'away'].includes(s.mode) || inTownW(s.w)) continue; if (s.gatherAt || s.mode === 'gather' || s.purpose === 'gath-out') { s.gatherAt = null; s.activity = null; } enterFree(s, 0); n++; }
+  const who = S.sv.find((q) => q.hp > 0 && /^(Lena|Marcus|Amy|Ben)\b/.test(q.name));
+  note('important', `🧟 ${who ? who.name.split(' ')[0] + ': ' : ''}Everyone in. They're close`, { log: `The day horde is an hour out: ${n ? n + (n > 1 ? ' people working outside come' : ' person working outside comes') + ' in' : 'nobody is out'}.` });
+}
+const dhCalled = () => !!(S.dh && S.dh.day === S.day && S.dh.called && !S.dh.over);   /* no gathering outside while it is on */
+function dhArrive() {
+  const D = S.dh; D.came = true; D.at0 = D.at; D.pt = dhPoint(D.side); D.out = 0; D.kill0 = S.kills || 0;
+  const first = Math.max(1, Math.min(Math.round(D.n * DH.first), Math.max(1, mobCap() - activeZ())));
+  for (let i = 0; i < first; i++) dhZombie(); D.left = D.n - first; D.gap = Math.max(20, Math.floor(DH.spread / Math.max(1, D.left)));
+  SFX('alarm'); note('critical', `🧟 Day horde at the ${dhSideName[D.side]} fence · ${D.n}`, { key: 'dayhorde', log: `The day horde reaches the Haven from the ${dhSideName[D.side]}: ${first} at the fence, ${D.left} still on the road.`, threats: true, live: () => !!(S.dh && S.dh.came && !S.dh.over) }); S.alert = Math.max(S.alert || 0, 1200);
+}
+function dhZombie() { mobZombie(S.dh.pt); const z = S.z[S.z.length - 1]; z.dh = true; z.mob = false; S.dh.out++; }   /* z.dh: not slowed or weakened by daylight (zPw, followPath) */
+function dayHordeTick() {   /* every tick, from monsterGeneration */
+  const D = S.dh; if (!D || !D.came || D.over) return;
+  if (D.left > 0 && tick % D.gap === 0 && activeZ() < mobCap()) { dhZombie(); D.left--; }
+  if (D.left <= 0 && !S.z.some((z) => z.dh && z.hp > 0)) dhWon();
+}
+function dhWon() {
+  const D = S.dh; D.over = true; const ren = Math.round(D.out * DH.ren), scrap = Math.round(D.out * DH.scrap), hurt = S.sv.filter((q) => q.hp > 0 && q.hp < q.max * .6).length;
+  renownGain(ren, 'Day horde beaten'); S.mat = Math.min(scrapCap(), (S.mat || 0) + scrap);
+  const hh = `${String(S.hour).padStart(2, '0')}:00`, lost = (S.fallen || []).filter((f) => f.day === S.day).length;
+  showEventPopup({ title: 'Day horde beaten', text: `${D.out} down by ${hh}. ${lost ? lost + (lost > 1 ? ' people' : ' person') + ' lost.' : 'Nobody lost.'}<br><small>They came at lunch. Nobody's offering them dessert.</small>`, gains: `+${ren} renown · +${scrap} scrap${hurt ? ` · ${hurt} hurt` : ''}`, buttons: [{ label: 'OK' }] });
+  logEvent && logEvent(`🛡️ The day horde is beaten: ${D.out} down. +${ren} renown, +${scrap} scrap.`); ui();
+}
+function dhDusk() {   /* still standing at dusk: they join the night as ordinary zombies */
+  const D = S.dh; if (D.over) return; D.over = true; D.left = 0; let n = 0; for (const z of S.z) if (z.dh && z.hp > 0) { z.dh = false; n++; }
+  if (n) note('important', `🌒 ${n} of the day horde still standing`, { log: `${n} from the day horde are still about at dusk. They join the night.` });
 }
 /* ---------------- town systems ---------------- */
 const xpNeed = (s) => { const p = professions[s.job]; const b = (p && p.master) || 60, l = s.l || 1; return Math.round(l < 5 ? b : b * (1 + (l - 4) * .6)); };
@@ -5528,6 +5602,7 @@ const ST_MOON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="tr
 function liveItems() {
   const o = [], hr = S.hour + (S.min || 0) / 60;
   if (S.nextBoss === S.day && !S.bossOn && hr < 21) o.push({ k: 'horde', sign: 'horde', col: '#ff6961', left: 21 - hr, unit: 'h', title: 'Boss night', sub: 'The horde comes at 21:00', bar: Math.min(1, hr / 21), go: () => showTown('defense') });
+  const D = S.dh; if (D && D.day === S.day && !D.came && hr < D.at) o.push({ k: 'dayhorde', sign: 'horde', col: '#ff6961', left: D.at - hr, unit: 'h', title: 'Day horde', sub: `About ${D.n} · from the ${dhSideName[D.side]}`, bar: Math.max(0, Math.min(1, (hr - DH.warn) / Math.max(1, D.at - DH.warn))), go: () => showTown('defense') });   /* 3D.426 */
   const t = S.trip; if (t) { const now = expNow(), end = t.phase === 'back' ? (t.backAt || now) : t.t0 + t.dur + t.dur * .3, left = Math.max(0, (end - now) / EXP_HMS), D = EXP_DEFS[t.dest] || {};
     o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'} · ${t.members.length} ${t.members.length === 1 ? 'person' : 'people'}`,
       faces: t.members, bar: Math.max(0, Math.min(1, 1 - left / Math.max(.1, (end - t.t0) / EXP_HMS))), ends: [D.name || 'Out', 'Haven'], go: () => $('mExp').click() }); }
@@ -10256,6 +10331,7 @@ const TT_JUMPS = [
   { k: 'boss', ic: '💀', t: 'Boss night', s: 'The horde comes in about a minute', go() { S.nextBoss = S.day; S.bossWaits = 0; S.bossOn = null; if (S.hour < 18 || S.hour >= 21) S.hour = 18; return 'Boss night: the horde comes at 21:00, in about a minute. The boss walks in behind it.'; } },
   { k: 'down', ic: '🚑', t: 'Everyone down', s: "Greenwater's truck comes for them", go() { S.help = { ...(S.help || {}), auto: 0, coming: 0 }; let n = 0; for (const q of S.sv) if (ttInTown(q) && Wd.inTown(Math.floor(q.w.x), Math.floor(q.w.y))) { q.hp = 0; n++; } if (n && S.sv.some((q) => q.hp > 0)) S.help = { ...S.help, coming: tick + 300, auto: S.day + AUTO_HELP_DAYS, self: true };   /* someone is away on a trip, so the game's own 'nobody left standing' never fires: call the truck the same way */ return n ? `Everyone in town is down (${n}). Greenwater's truck should come off the highway in a few seconds.` : 'Nobody is in town to knock down.'; } },
   { k: 'roam', ic: '🧟', t: 'Daytime roamers', s: 'A group wanders outside the walls', go() { if (S.hour < 7 || S.hour >= 18) S.hour = 10; const n = roamGroup(4); return n ? `${n} zombies are roaming outside the walls. A banner says which side.` : 'No room for a roaming group right now (too many zombies about).'; } },
+  { k: 'dayhorde', ic: '☀️', t: 'Day horde', s: 'Warned now, at the fence in an hour', go() { if (S.hour < 7 || S.hour >= 18) S.hour = 8; S.dh = null; S.z = S.z.filter((z) => !z.dh); dhStart(S.hour + 1); return `Day horde: about ${S.dh.n} from the ${dhSideName[S.dh.side]} at ${String(S.dh.at).padStart(2, '0')}:00.`; } },
   { k: 'raid', ic: '🏴', t: 'Raiders', s: 'Toll Kings at the gate', go() { spawnRaid('toll'); return 'Raiders are coming in off the highway.'; } },
   { k: 'guest', ic: '👋', t: 'Newcomer', s: 'Someone walks up and waves', go() { if (guest) return 'Someone is already at the gate.'; if (zInTown()) return 'Not while zombies are in town: newcomers wait for a clear street.'; if (popNow() >= popCap()) return `The town is full (${popNow()} of ${popCap()}): nobody new can come until there is a bed.`; S.food = Math.max(S.food || 0, 5); S.water = Math.max(S.water || 0, 5); visitorArrival(true); return guest ? `${guest.name} is walking up the highway. Their card shows when they reach the town.` : 'Nobody came this time.'; } },
   { k: 'strong', ic: '⚔', t: 'Stronghold ready', s: 'A lead on the map, ready to plan', go() { const d = ttStrong(); if (!d) return 'No stronghold this town can reach.'; leadsTidy(); S.leads = (S.leads || []).filter((l) => l.dest !== d); S.leads.push({ id: 'tt' + Date.now(), dest: d, risk: 'high', text: 'Test town: a way in.', untilH: nowH() + 48 }); setTimeout(() => showExplore(), 50); return `${EXP_DEFS[d].name} is on the map as a lead: tap it, then Plan a trip.`; } },
@@ -10310,7 +10386,7 @@ function ttSheet(tab = 'jump', sub = null) {
   o.querySelectorAll('[data-ttz]').forEach((b) => { b.onclick = () => ttTool('spawn', b.dataset.ttz); });
 }
 function ttJumpBtn() {   /* every half second: the button shows in a test town, while playing, with no menu or sheet open */
-  let b = $('ttJump'); const show = testTown() && /[?&]play=1/.test(location.search) && !menuOpenNow() && !$('ttSheet') && !(S.sh);
+  let b = $('ttJump'); const show = testTown() && /[?&]play=1/.test(location.search) && !menuOpenNow() && !$('ttSheet') && !(S.sh) && !($('eventModal') && $('eventModal').innerHTML);   /* 3D.426: not over a card */
   if (!b) { if (!show) return; b = document.createElement('button'); b.id = 'ttJump'; b.textContent = '🧪 Test'; b.setAttribute('aria-label', 'Test town: jump to a moment');
     b.style.cssText = 'position:fixed;z-index:30;left:10px;top:calc(env(safe-area-inset-top) + 262px);min-width:64px;height:44px;padding:0 12px;border-radius:22px;border:1px solid #ffffff40;background:#5a3fa3e6;color:#fff;font:700 14px Manrope,Nunito,sans-serif;box-shadow:0 4px 14px #0006';
     b.onclick = () => ttSheet(); document.body.appendChild(b); }
