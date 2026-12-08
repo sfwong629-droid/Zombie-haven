@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.431', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.432', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -8786,7 +8786,7 @@ function bleedTick(s) {
    A person brought down in town may have been bitten (1 in 4; never the immune one; not in a town's first two days). The next morning the fever starts:
    three days in bed, no work, no fighting. A jar of pickles breaks it overnight. Otherwise, on the third morning, 1 in 3 don't wake (1 in 6 with medicine).
    A fever counts as a wounded person in the army's tally (infectionNow). The numbers are placeholders for the Balance chat. */
-const FEVER = { p: .25, die: 1 / 3, dieMed: 1 / 6, days: 3, from: 3 };
+const FEVER = { p: .10, die: 1 / 3, dieMed: 1 / 6, days: 3, from: 3 };   /* 3D.432 (Balance chat, W292 fix B): 1 in 10 bitten when brought down up close (was 1 in 4); the overnight bot runs had 38 to 68 fevers a town by level 15 */
 /* 3D.422 (owner, 5 Dec: "So all zombie has bite attack?" "Yes to what you suggested"): only a zombie that attacks up close can bite: not a human raider, not a spit, a rock, a bullet, fire or a blast */
 function bitBy(s) { const b = s.hitBy; return !!b && tick - b.t < 900 && !b.h && b.d <= 1.8; }
 function feverRoll(s) { return bitBy(s) && !s.immune && !s.fever && !s.bit && S.day >= FEVER.from && s.hunger < 100 && s.thirst < 100 && rnd() < FEVER.p; }
@@ -11049,5 +11049,5 @@ Object.assign(window.ZH, { rankRoom, bedCount, orderRescue, focusBoss, ai, });  
 Object.assign(window.ZH, { forecastFor, STORY, BOSS_KINDS, quarDaily, quarClean, helixDaily, helixFree, helixStalkerDown, hollowDaily, facHour, foundryDaily });   /* V3D.17 test hooks */
 Object.assign(window.ZH, { CLASS_LIST, EXP_ENC, FIELD_CAP, GOALS_DAILY, Iso, MISSION_DEFS, OPTS, SLOT, TILE_PX, TRAITS, TWs, advisorTips, advisorUpdate, alertsTick, assignRescue, atPost, autoRepair, awayCredit, backupText, beginMission, bestDefender, bleedMax, bondsDaily, burnDown, careTicks, claimGoal, comebackConvoy, confirmPreview, currentObjective, dayKey, ecoLast24, encChoose, encDefault, encPopup, encResolve, endBuildMode, engaged, eventQueue, eventSchedule, bossNear, bossGap, expEncounter, expTraitLoot, fieldNotesHtml, findGaps, fitBoost, genFuel, goalsHtml, goalsTick, hDay, hardshipCheck, hitBuilding, hungryPen, importBackup, legacyCheck, lureFire, medicFindPatient, missionProgress, moveBuilding, newPet, newProduce, parseBackup, patrolDest, postsAssign, prodMult, pushUnitsOut, rally, rangeOf, ration, reloadGun, removePost, retreatCheck, retreatPct, rollTrait, rush, rushCheck, showPost, slotInfo, startAid, startFire, townAppeal, traderLeave, traitRange, trapOkTile, tryRoad, wallBroken, weaponOf });   /* test hooks read only by tests/run_tests.py (they had been pruned from the list above; when running tools/dce/prune.js, pass tests/run_tests.py as a user file) */
 init();
-Object.assign(window.ZH, { tryEdgeWall, edgeOn, setEat, eatMode, tinsNow, buyPickles, pickleOk, pickleLeft, feverGive, bodySee, bodyTick, flOf, FL, FEVER, PICKLE_COST });   /* Balance chat, 5 Dec: hooks for the balance bot (food, pickles, bite fever, bodies); read only by tools/balance */
+Object.assign(window.ZH, { feverRoll, tryEdgeWall, edgeOn, setEat, eatMode, tinsNow, buyPickles, pickleOk, pickleLeft, feverGive, bodySee, bodyTick, flOf, FL, FEVER, PICKLE_COST });   /* Balance chat, 5 Dec: hooks for the balance bot (food, pickles, bite fever, bodies); read only by tools/balance */
 })();

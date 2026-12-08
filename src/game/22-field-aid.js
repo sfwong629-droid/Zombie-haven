@@ -81,7 +81,7 @@ function bleedTick(s) {
    A person brought down in town may have been bitten (1 in 4; never the immune one; not in a town's first two days). The next morning the fever starts:
    three days in bed, no work, no fighting. A jar of pickles breaks it overnight. Otherwise, on the third morning, 1 in 3 don't wake (1 in 6 with medicine).
    A fever counts as a wounded person in the army's tally (infectionNow). The numbers are placeholders for the Balance chat. */
-const FEVER = { p: .25, die: 1 / 3, dieMed: 1 / 6, days: 3, from: 3 };
+const FEVER = { p: .10, die: 1 / 3, dieMed: 1 / 6, days: 3, from: 3 };   /* 3D.432 (Balance chat, W292 fix B): 1 in 10 bitten when brought down up close (was 1 in 4); the overnight bot runs had 38 to 68 fevers a town by level 15 */
 /* 3D.422 (owner, 5 Dec: "So all zombie has bite attack?" "Yes to what you suggested"): only a zombie that attacks up close can bite: not a human raider, not a spit, a rock, a bullet, fire or a blast */
 function bitBy(s) { const b = s.hitBy; return !!b && tick - b.t < 900 && !b.h && b.d <= 1.8; }
 function feverRoll(s) { return bitBy(s) && !s.immune && !s.fever && !s.bit && S.day >= FEVER.from && s.hunger < 100 && s.thirst < 100 && rnd() < FEVER.p; }
