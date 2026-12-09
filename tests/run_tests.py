@@ -1191,8 +1191,19 @@ async def t_anjob(br, port, t):   # bug B12 (ChatGPT tester): "Lena is now a Eng
     t.ok(any(' is now a ' + j + ' ' in r.get(j, '') for j in ('Medic', 'Guard')), f"a Medic, a Guard ({r.get('Medic')}, {r.get('Guard')})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_babydown(br, port, t):   # bug B15 (round 4): a couple's baby was announced while one parent lay downed
+    ctx, pg, errs = await open_game(br, port, 'babydown')
+    r = await pg.evaluate("""() => { const S = ZH.S; S.z.length = 0; S.kids = []; const a = S.sv[0], b = S.sv[1]; a.partner = b.id; b.partner = a.id; const set = () => { a.sat = b.sat = 100; S.food = S.water = 200; };
+      const hp = b.hp; b.mode = 'down'; b.hp = 0; let n = 0; for (let i = 0; i < 60; i++) { set(); ZH.bondsDaily(); n += S.kids.length; S.kids = []; } const whileDown = n;
+      b.mode = 'hospital'; b.hp = hp; n = 0; for (let i = 0; i < 60; i++) { set(); ZH.bondsDaily(); n += S.kids.length; S.kids = []; } const inHospital = n;
+      b.mode = 'free'; n = 0; for (let i = 0; i < 60 && !n; i++) { set(); ZH.bondsDaily(); n += S.kids.length; } return { whileDown, inHospital, after: n, pop: S.sv.length }; }""")
+    print('      babydown:', r)
+    t.ok(r['whileDown'] == 0 and r['inHospital'] == 0, f"60 days with one parent down, 60 with them in hospital: no baby ({r['whileDown']}, {r['inHospital']}; before: about 27 in 60)")
+    t.ok(r['after'] == 1, "once both are on their feet the baby comes")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
