@@ -325,6 +325,7 @@ const zombieTypes = {
   sporehead: { name: 'Sporehead', hp: 70, atk: 4, aggro: 2.8, chase: .011, reward: 40, ren: 3, weight: 3, alert: 5, desc: 'Every attack is claw, claw, headbutt: keep your distance or wall it off. Mushroom where the brain was.' },   /* 3D.37 the user's model; in waves from day 4 */
   lasher: { name: 'Lasher', hp: 34, atk: 5, aggro: 3.6, chase: .012, reward: 34, ren: 3, weight: 2, alert: 6, isNew: 1, desc: 'Hooks a shooter from 2 tiles and paralyses them for about 8 s. Kill it first; Guards often brace and hold. Arms too long, grudge against archers.' },   /* 3D.80 the user's model; from day 8 */
   rotbomb: { name: 'Rotbomb', hp: 45, atk: 5, aggro: 2.2, chase: .0095, reward: 30, ren: 3, weight: 2, alert: 4, isNew: 1, desc: 'Bursts on death, hurting everyone and every wall within 2 tiles, zombies too. Kill it at range or outside the walls. A clown full of rot.' },   /* 3D.80 the user's model; from day 9 */
+  leaper: { name: 'Leaper', hp: 24, atk: 5, aggro: 3.4, chase: .024, reward: 28, ren: 2, weight: 3, alert: 6, isNew: 1, desc: 'Jumps Wood Fences and Gates and lands inside; a Log Palisade or stronger stops it. Weak and fast. Still going for a personal best.' },   /* 3D.453 the first of the eleven new kinds (10e-leaper.js) */
   raider: { name: 'Raider', hp: 55, atk: 7, aggro: 2.6, chase: .019, reward: 0, ren: 3, weight: 0, alert: 0 },   /* V2.13: human raiders */
   boss: { name: 'Mutant Boss', hp: 260, atk: 14, aggro: 7.5, chase: .0085, reward: 0, ren: 25, weight: 0, alert: 7 },   /* V2.13: boss every 3rd night */
 };

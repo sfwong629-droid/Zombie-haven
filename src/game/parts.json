@@ -56,6 +56,10 @@
   "starts": "/* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */"
  },
  {
+  "file": "10e-leaper.js",
+  "starts": "/* ---------------- 3D.453 the Leaper (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 25 and 28 Nov) ----------------"
+ },
+ {
   "file": "11-town.js",
   "starts": "/* ---------------- town systems ---------------- */"
  },

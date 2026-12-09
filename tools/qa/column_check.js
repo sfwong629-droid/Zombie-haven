@@ -8,7 +8,7 @@
 //  5. the rest of the horde still comes in behind (the trickle) and the boss walks in behind it.
 // Pictures runs/features/column_march.png, column_fence.png. ZH_NOSERVER=1 to serve itself. Exit 0 ok, 1 failed.
 const Q = require('./lib'), TT = +(process.env.TT || 12);   /* the test town: 12 (cap 60, roads of 10+ tiles); level 20's town fills the map, its roads are 5 to 7 tiles */
-(async () => { const b = await Q.launch(); const p = await Q.page(b, { expose: 'allWalls, OPTS, applyLook, saveOpts, liveItems, mobCap, activeZ, bcSide, bossMob, Wd, get world() { return world; }' }); const res = {}, bad = [];
+(async () => { const b = await Q.launch(); const p = await Q.page(b, { expose: 'zombieTypes, allWalls, OPTS, applyLook, saveOpts, liveItems, mobCap, activeZ, bcSide, bossMob, Wd, get world() { return world; }' }); const res = {}, bad = [];
   await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForTimeout(7000);
   await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('zombieHavenR1_s3')) localStorage.removeItem(k); });
   await p.click('#tTT'); await p.waitForTimeout(1200); await p.click('[data-tt="' + TT + '"]', { noWaitAfter: true });
@@ -17,6 +17,7 @@ const Q = require('./lib'), TT = +(process.env.TT || 12);   /* the test town: 12
   await p.waitForTimeout(2500); await Q.clearCards(p); for (let i = 0; i < 3; i++) { const g = p.locator('button:visible', { hasText: 'No more tips' }); if (await g.count()) await g.first().click().catch(() => {}); await p.waitForTimeout(500); }
   await p.evaluate(() => { ZH.OPTS.look = 'phone'; ZH.saveOpts(); ZH.applyLook(); const S = ZH.S; S.z.length = 0; S.trader = null; S.crisis = null; S.graceUntil = 0; S.nextDH = S.day + 9; S.dh = null; S.bossWaits = 0; S.bossOn = null; S.calmUntil = 0;
     for (const w of ZH.allWalls()) if (w.broken) { w.broken = false; w.hp = w.max = w.max || ZH.Wd.WALL_DEFS[w.type].hp; }   /* the ring closed (the test town has one broken piece) */ ZH.Wd.bump(ZH.world);
+    S.intro = S.intro || {}; for (const k of Object.keys(ZH.zombieTypes)) S.intro['z:' + k] = 1;   /* no first-sighting notes over the alert (a Leaper can turn up at level 12) */
     S.nextBoss = S.day; S.hour = 11; });
   /* 1. the side is named: noon alert and the pill */
   await p.evaluate(() => { let n = 0; while (ZH.S.hour < 12 && n < 3000) { ZH.step(10); n += 10; } });
