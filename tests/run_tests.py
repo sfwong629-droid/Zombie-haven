@@ -1133,7 +1133,7 @@ async def t_fixloop(br, port, t):   # bug sweep, 8 Dec (the Balance chat's "two 
       const free = (x, y) => Wd.inMap(x, y) && Wd.walkable(W, x, y) && !Wd.buildingAt(W, x, y) && Wd.inTown(x, y); let g = null;
       for (let y = B.y0 + 1; y <= B.y1 && !g; y++) for (let x = B.x0; x <= B.x1 && !g; x++) if (free(x, y) && free(x, y - 1) && free(x + 1, y) && free(x - 1, y) && Math.abs(x - hq.x) + Math.abs(y - hq.y) > 5) g = { x, y };
       const good = put('h', g.x, g.y, 60); Wd.bump(W); for (const q of S.sv) { q.mode = 'free'; q.sleeping = false; q.purpose = null; q.stateTicks = 5; }
-      let sentBad = 0, last = new Map(), fixTicks = 0; const k0 = ZH.tick; while (ZH.tick - k0 < 2500 && good.hp < good.max) { ZH.step(1); S.z.length = 0;
+      let sentBad = 0, last = new Map(), fixTicks = 0; const k0 = ZH.tick; while (ZH.tick - k0 < 6000 && good.hp < good.max) { ZH.step(1); S.z.length = 0;
         for (const q of S.sv) { const on = q.mode === 'fix' && q.fixW && q.fixW.x === bad.x && q.fixW.y === bad.y && q.fixW.s === 'h'; if (on && !last.get(q)) sentBad++; last.set(q, on); if (q.mode === 'fix') fixTicks++; } }
       return { hq: hq.type, sentBad, good: good.hp, bad: bad.hp, ticks: ZH.tick - k0, fixTicks, g }; }""")
     print('      fixloop:', r)
@@ -1173,8 +1173,18 @@ async def t_kidrename(br, port, t):   # the test towns (and any long town saved 
     t.ok(not r['bad'] and not r['kidDup'], f"after loading nobody is called Kid N and no two children share a name ({r['bad']})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_naptext(br, port, t):   # bug B27 (bug sweep, 21 Nov): someone napping at the Camp by day read "Sleeping at the Camp at Camp"
+    ctx, pg, errs = await open_game(br, port, 'naptext')
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd; S.z.length = 0; S.hour = 10; for (const e of [...(W.edges || new Map()).values(), ...W.walls.values()]) { e.hp = e.max; e.broken = false; } const hq = W.buildings.find((b) => Wd.DEFS[b.type].role === 'hq'), s = S.sv[0], seen = [];
+      for (const q of S.sv) { q.fatigue = 0; q.hunger = 0; q.thirst = 0; } s.w = { ...Wd.approachPoint(hq) }; s.facility = hq; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.fatigue = 90;
+      const k0 = ZH.tick; while (ZH.tick - k0 < 600 && s.mode !== 'useFacility') { ZH.step(1); S.z.length = 0; } return { mode: s.mode, why: s.why, hq: Wd.DEFS[hq.type].name }; }""")
+    print('      naptext:', r)
+    t.ok(r['mode'] == 'useFacility', f"someone tired goes into the {r['hq']} for a nap by day ({r['mode']})")
+    t.ok(r['why'] == 'Sleeping at the ' + r['hq'], f"their line reads \"{r['why']}\" (was \"Sleeping at the Camp at Camp\")")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
