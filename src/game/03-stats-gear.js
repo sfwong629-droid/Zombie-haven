@@ -236,7 +236,7 @@ function supPop() {   /* tap the bag: a small list of the supplies with names, c
 document.addEventListener('click', (e) => { if (document.getElementById('supPop') && !e.target.closest('#supPop, #plaque .bagChip')) supClose(); }, { capture: true });
 function ammoAlert(dry) {
   const g = gunners().length; if (!g) return;
-  if (dry) note('critical', '🔸 Out of ammo: gunners are clubbing with empty guns. Make rounds at an Ammo Bench or loot the Military Checkpoint.', { key: 'dryammo', icon: '🔸' });
+  if (dry) note('critical', '🔸 Out of ammo: gunners are clubbing with empty guns. Make rounds at an Ammo Bench or loot the Military Checkpoint.', { key: 'dryammo', icon: '🔸', live: () => gunners().some((q) => q.dry) });   /* W147's extra: the row goes by itself once no gunner is clubbing with an empty gun (rounds came in, or they changed weapon) */
   else if ((S.ammo || 0) < 8 * g) note('important', `🔸 Low ammo: ${Math.floor(S.ammo || 0)} rounds for ${g} gunner${g > 1 ? 's' : ''}. Tonight could run dry.`, { key: 'lowammo', icon: '🔸' });
 }
 const RANGE = { pistol: 4, revolver: 4.2, shotgun: 3, smg: 4.2, rifle: 6, assault: 5.2, bow: 5, crossbow: 5.5 };   /* V2.33: ranged weapons fire from a distance (tiles) */

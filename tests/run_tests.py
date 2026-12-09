@@ -1091,8 +1091,28 @@ async def t_beds(br, port, t):   # bug B11 (3D.238): every Tent adds room at onc
     t.ok(r['two']['room'] == 12, f"a second Tent adds 2 more, up to the rank limit of 12 ({r['two']})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_rowsgo(br, port, t):   # W147's extra (owner's item; 8 Dec overnight): the "Out of ammo" and "X left the Haven" rows in Needs you go by themselves, like the "slipped out" rows (3D.233)
+    ctx, pg, errs = await open_game(br, port, 'rowsgo')
+    r = await pg.evaluate("""() => { const S = ZH.S, A = ZH.alerts; S.z.length = 0; const s = S.sv[0]; const gun = Object.keys(ZH.ITEMS).find((k) => ZH.ITEMS[k].mag && ZH.ITEMS[k].kind !== 'bow');
+      s.eq = s.eq || {}; s.eq.weapon = gun; s.ammo = 0; s.dry = false; S.ammo = 0; ZH.reloadGun(s); ZH.alertsTick(); const made = A.has('dryammo'), dry0 = !!s.dry;
+      ZH.step(300); ZH.alertsTick(); const stays = A.has('dryammo');
+      S.ammo = 60; ZH.step(260); ZH.alertsTick(); const gone = !A.has('dryammo'), dry1 = !!s.dry;
+      S.ammo = 0; s.ammo = 0; s.dryNote = -99999; ZH.reloadGun(s); ZH.alertsTick(); const again = A.has('dryammo'); s.eq.weapon = null; ZH.alertsTick(); const goneSwap = !A.has('dryammo');
+      S.food = 0; S.hardship = 5; const n0 = S.sv.length; for (let i = 0; i < 60 && S.sv.length === n0; i++) ZH.hardshipCheck();
+      const k = [...A.keys()].find((x) => / left the Haven$/.test(x)); const a = k && A.get(k); let early = null, late = null;
+      if (a) { a.t0 = ZH.tick - 11000; ZH.alertsTick(); early = A.has(k); a.t0 = ZH.tick - 12001; ZH.alertsTick(); late = A.has(k); }
+      const inLog = (S.log || []).some((e) => /left to find somewhere better/.test(e.t || e.text || e));
+      return { gun, made, dry0, stays, gone, dry1, again, goneSwap, left: n0 - S.sv.length, k, early, late, inLog }; }""")
+    print('      rowsgo:', r)
+    t.ok(r['made'] and r['dry0'] and r['stays'], f"a gunner with no rounds left: the Out of ammo row appears and stays while the gun is empty ({r})")
+    t.ok(r['gone'] and not r['dry1'], "rounds come in: the gunner reloads and the row goes by itself")
+    t.ok(r['again'] and r['goneSwap'], "the row also goes when the last empty gun is put away")
+    t.ok(r['left'] == 1 and r['k'] and r['early'] is True, f"someone leaves after days without food: the row is there and still there 11 game hours later ({r['k']})")
+    t.ok(r['late'] is False and r['inLog'], "after 12 game hours the row has gone by itself; the event log still says who left and why")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
