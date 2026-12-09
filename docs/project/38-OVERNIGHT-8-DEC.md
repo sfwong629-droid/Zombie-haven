@@ -146,3 +146,28 @@ Jobs 1, 2, 3 and 5 done; job 4 (the rest of section B) three of sixteen done. Ni
 - B27, B12, B15: any town. Change someone's job to Engineer (People → the person → Job): "is now an Engineer".
 
 **Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `03-BUGS.md`, `05-NOW.md`, `00-START-HERE.md`.
+
+### Features chat (first report 9 Dec, about 01:10; still working, the end of this section says where it stopped)
+**How this session ran:** the `add_repo` tool was not among its tools; the repo was already attached and cloned, so it fetched `art-direction-b` and worked there. It published with the Artifact tool (the published page with the tag bumped, plus only the changed files) and pushed the offline copy (`offline_check.js` ok). Picks are Claude's, by the owner's permission of 8 Dec, to change after test play if he wants.
+
+**Live (version 380 = 3D.449):**
+1. **3D.449, Take command, first build (W294).** While zombies or raiders are in the town or breaking its walls, a red **⚔ Take command · N fighters** pill sits over the dock, and the live pill shows the attack with the same button on its card (1A and 1B). With command on, the dock gives way to the raid bar (teams A and B, All, Squad, Hand back) and every fighter wears a ring in the team's colour. Tap a fighter (or a chip), then the ground to send them there or a zombie to mark it. Stances: Attack, Hold, Guard, Pull back. Hand back any time; it ends by itself about 3 seconds after the last zombie. Check `tools/qa/command_check.js` on three phone sizes; the suite passed but for the flaky `sound` (below) and `economy`, which passed alone.
+
+**One thing the owner must know: there are now two builds of Take command.** At 23:52 on 8 Dec the older Features chat wrote in `05-NOW.md` that it had built part 1 as **3D.434 on its own unpushed branch `command-wip`** (with ¼ speed), waiting for a yes to push. This session could not reach that branch and built its own from the mockups, which is the one that is live. **Do not let the older chat push `command-wip` on top of 3D.449**: the two would clash. If you like the older one better after seeing both, say so in that chat and one replaces the other.
+
+**Decided while building (all to change after test play if he wants; full list in `17-FEATURES.md`, section 9):**
+- **No slow-motion.** The mockup said ¼ speed while someone is picked, "as in raids"; raids have had none since 3D.117 (owner: "match normal speed, no slow-down") and the standing rule says the emergency slow-down stays off. With command on the game runs at 1x whatever the speed button says.
+- A fighter with an order, a stance or a place to stand is not called away to carry someone who is down (others still are); one already carrying someone finishes first. The town's retreat rule still pulls a badly hurt fighter back, whatever the order.
+- A spot walled off from the fighter is refused; in a scrum a tap that could be the picked fighter or the zombie beside them counts as the zombie.
+- On the live pill the number is how many zombies are in or at the walls, not the clock.
+
+**Pictures to look at:** `runs/ui_samples/cmd_built_sheet.png` (the four moments on a 390 px phone); `cmd_built_phoneN_A.png` to `_D.png` (the smallest phone).
+
+**Known rough edges:** the fighters' rings are drawn flat on the ground, so a ring shows through a building in front of it; no Medkit, Throw or job abilities yet (the second build).
+
+**For the Music chat:** the suite's `sound` test fails about every other run on the `breach` sound alone (its loudest point comes out between 0.99 and 1.05; the test wants under 0.99), with or without this build.
+
+**W items:** W294 stays open as a play check (its work is live). Opened: none. Closed: none.
+
+**Try it:**
+- Take command (3D.449): Test towns → Level 9 → 🧪 Test → Jump to: Boss night (or Raiders). When the red pill appears over the dock, tap it; tap a fighter, then the ground, then a zombie; try the stance button; Hand back. Also tap the black pill at the top during the attack: its card has the same button.
