@@ -147,11 +147,14 @@ Jobs 1, 2, 3 and 5 done; job 4 (the rest of section B) three of sixteen done. Ni
 
 **Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `03-BUGS.md`, `05-NOW.md`, `00-START-HERE.md`.
 
-### Features chat (first report 9 Dec, about 01:10; still working, the end of this section says where it stopped)
+### Features chat (stopped 9 Dec, about 09:55)
 **How this session ran:** the `add_repo` tool was not among its tools; the repo was already attached and cloned, so it fetched `art-direction-b` and worked there. It published with the Artifact tool (the published page with the tag bumped, plus only the changed files) and pushed the offline copy (`offline_check.js` ok). Picks are Claude's, by the owner's permission of 8 Dec, to change after test play if he wants.
 
-**Live (version 380 = 3D.449):**
+Job 1 (Take command) is done, both builds live. **Job 2, the eleven new kinds of zombie, was not started**: the two Take command builds and their checks took the night (the check alone runs about 20 minutes).
+
+**Live (version 382 = 3D.452; the first build went live as version 380):**
 1. **3D.449, Take command, first build (W294).** While zombies or raiders are in the town or breaking its walls, a red **⚔ Take command · N fighters** pill sits over the dock, and the live pill shows the attack with the same button on its card (1A and 1B). With command on, the dock gives way to the raid bar (teams A and B, All, Squad, Hand back) and every fighter wears a ring in the team's colour. Tap a fighter (or a chip), then the ground to send them there or a zombie to mark it. Stances: Attack, Hold, Guard, Pull back. Hand back any time; it ends by itself about 3 seconds after the last zombie. Check `tools/qa/command_check.js` on three phone sizes; the suite passed but for the flaky `sound` (below) and `economy`, which passed alone.
+2. **3D.452, Take command, second build (W294)** (built by a helper session this one started, checked and published by this one). On the bar: **✚ Medkit** (the most hurt picked fighter, or the most hurt of all, gets half their health back for 1 medicine; it does not raise someone who is down), **💣 Throw** (tap it, then tap the town: the nearest picked fighter within 6 tiles throws the best explosive in stock; our own people in the blast lose a quarter but never go down from it), and each fighter's ability with its wait shown in seconds: **Guard: Taunt** (zombies within 4 tiles go for him, he takes half damage for 6 seconds), **Police Officer: Aimed Shot** (the next hit does triple), **Scavenger: Rally** (every led fighter hits a fifth harder for 6 seconds). 👥 Squad has a medkit and the ability on each row. Check: the same `tools/qa/command_check.js`, three phone sizes; `pill_check.js` passed; the suite passed but for `sound`. The check passed on all three sizes before the last pull and renumbering and was not run again after it (the pull brought a story scene and one line of `phone.css`).
 
 **One thing the owner must know: there are now two builds of Take command.** At 23:52 on 8 Dec the older Features chat wrote in `05-NOW.md` that it had built part 1 as **3D.434 on its own unpushed branch `command-wip`** (with ¼ speed), waiting for a yes to push. This session could not reach that branch and built its own from the mockups, which is the one that is live. **Do not let the older chat push `command-wip` on top of 3D.449**: the two would clash. If you like the older one better after seeing both, say so in that chat and one replaces the other.
 
@@ -160,10 +163,13 @@ Jobs 1, 2, 3 and 5 done; job 4 (the rest of section B) three of sixteen done. Ni
 - A fighter with an order, a stance or a place to stand is not called away to carry someone who is down (others still are); one already carrying someone finishes first. The town's retreat rule still pulls a badly hurt fighter back, whatever the order.
 - A spot walled off from the fighter is refused; in a scrum a tap that could be the picked fighter or the zombie beside them counts as the zombie.
 - On the live pill the number is how many zombies are in or at the walls, not the clock.
+- Second build: the Scavenger gets Rally (the raid's Search makes no sense in town); no specialist bonus on Taunt or Rally in town; an ability's wait carries over a Hand back; the line of words ("Tap where to throw.") now sits above the bar.
 
-**Pictures to look at:** `runs/ui_samples/cmd_built_sheet.png` (the four moments on a 390 px phone); `cmd_built_phoneN_A.png` to `_D.png` (the smallest phone).
+**Pictures to look at:** `runs/ui_samples/cmd_built_sheet.png` (the four moments on a 390 px phone); `cmd_built_phoneN_A.png` to `_D.png` (the smallest phone). Second build: `runs/ui_samples/cmd2_built_sheet.png` (the bar with Medkit and Throw; one picked with the ability; throw mode).
 
-**Known rough edges:** the fighters' rings are drawn flat on the ground, so a ring shows through a building in front of it; no Medkit, Throw or job abilities yet (the second build).
+**Known rough edges:** the fighters' rings are drawn flat on the ground, so a ring shows through a building in front of it; Throw shows no ring on the ground for how far it reaches; raiders may pick a new target after a Taunt by their own rules; on phones 360 px wide or less the picked fighter's name sits on its own line, so the bar is a little taller.
+
+**Not done:** job 2, the new zombies (Leaper first). What was found for whoever builds it: every model is in the game already and a zombie wears one with `z.mk = 'leaper'` (`js/render3d.js`, `ZMODEL`); a kind is one row in `zombieTypes` (`src/game/03-stats-gear.js`) and an arrival level; the approved moves (the Leaper's jump and pounce) are Blender previews (`tools/art/b3d/zmove_leaper.py`) that still have to be put into the model file the way the Walker's grab was (`tools/art/b3d/build_grabbite.sh`).
 
 **For the Music chat:** the suite's `sound` test fails about every other run on the `breach` sound alone (its loudest point comes out between 0.99 and 1.05; the test wants under 0.99), with or without this build.
 
@@ -171,6 +177,9 @@ Jobs 1, 2, 3 and 5 done; job 4 (the rest of section B) three of sixteen done. Ni
 
 **Try it:**
 - Take command (3D.449): Test towns → Level 9 → 🧪 Test → Jump to: Boss night (or Raiders). When the red pill appears over the dock, tap it; tap a fighter, then the ground, then a zombie; try the stance button; Hand back. Also tap the black pill at the top during the attack: its card has the same button.
+- Medkit, Throw and abilities (3D.452): in the same fight, pick a Guard and tap Taunt, a Police Officer and Aimed Shot, a Scavenger and Rally; tap 💣 Throw, then a crowd within 6 tiles of a fighter; when someone is hurt tap ✚ Medkit; open 👥 Squad for the buttons on each row.
+
+**Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `17-FEATURES.md`, `05-NOW.md`, `02-DECISIONS.md`, `00-START-HERE.md`.
 
 ### Story build chat (stopped 9 Dec, about 09:05)
 Job 1 is done and live. Job 2 is started: the approved words, the way scenes play, and the first three scenes are live; eight scenes of levels 2 to 5 are still to build. The session ran out of room before the night's list did.
