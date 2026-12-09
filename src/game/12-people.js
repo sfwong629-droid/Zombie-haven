@@ -67,7 +67,10 @@ const rankRoom = () => 8 + 4 * Math.max(0, (S.rank || 1) - 1) + 2 * (S.terr || 0
 const popCap = () => Math.max(8, Math.min(28 + 3 * cityL(), bedCount(), rankRoom()));   /* V3D.23 beds; 3D.72 capped by rank, so growing the town means upgrading it */   /* V3D.23: beds in Tents / Cabins / Stone Houses */   /* V3D.12: an Inn makes room for 4 */
 const waitingCouples = () => S.sv.filter((q) => q.partner && q.id < q.partner && !(S.kids || []).some((k) => k.parents.includes(q.id))).length;
 const popNow = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.kids || []).length;
-const KID_NAMES = ['Ivy', 'Finn', 'Nora', 'Kai', 'Wren', 'Juno', 'Milo', 'Pip', 'Remy', 'Tess', 'Zane', 'Bea', 'Ash', 'Lux', 'Rio', 'Sage', 'Cole', 'Dot', 'Fern', 'Hugo'];
+const KID_NAMES = ['Ivy', 'Finn', 'Nora', 'Kai', 'Wren', 'Juno', 'Milo', 'Pip', 'Remy', 'Tess', 'Zane', 'Bea', 'Ash', 'Lux', 'Rio', 'Sage', 'Cole', 'Dot', 'Fern', 'Hugo', 'Otis', 'Lark', 'Bram', 'Cleo', 'Dex', 'Elsa', 'Gus', 'Hazel', 'Ike', 'Jade', 'Kit', 'Lola', 'Moss', 'Nell', 'Olive', 'Pax', 'Quinn', 'Rue', 'Sol', 'Tam', 'Uma', 'Vic', 'Wes', 'Yara', 'Zeke', 'Bo', 'Cass', 'Drew', 'Etta', 'Flo'];
+/* long towns ran out of the 20 names (grown children keep theirs) and babies were called "Kid 3", "Kid 4" (long-run finding 14; bug sweep, 8 Dec): 50 names now, and when
+   every one is in use a baby takes a name no other child has (a grown-up may share it: they have a last name) */
+const kidName = () => { const kid = (n) => S.kids.some((k) => k.name === n), free = KID_NAMES.filter((n) => !kid(n)); return free.find((n) => !S.sv.some((q) => q.name === n)) || free[(S.born || 0) % Math.max(1, free.length)] || KID_NAMES[(S.born || 0) % KID_NAMES.length]; };
 function bondsDaily() {
   S.kids = S.kids || []; bondDay.clear();
   for (const s of S.sv) if (s.rel) for (const id in s.rel) if (+id !== s.partner && s.rel[id] < 90) s.rel[id] = Math.max(0, s.rel[id] - 1);   /* bonds fade a little unless kept up */
@@ -81,7 +84,7 @@ function bondsDaily() {
   // new babies
   for (const a of S.sv) { if (!a.partner || a.id > a.partner) continue; const b = S.sv.find((q) => q.id === a.partner); if (!b) continue;
     if (S.kids.some((k) => k.parents.includes(a.id)) || popNow() >= popCap() || (a.sat || 0) < 40 || (b.sat || 0) < 40 || S.food < 10 || S.water < 10 || rnd() > .45) continue;
-    const name = KID_NAMES.find((n) => !S.sv.some((q) => q.name === n) && !S.kids.some((k) => k.name === n)) || 'Kid ' + (S.kids.length + 1);
+    const name = kidName();
     barkSomeone('baby', {}, { pri: 2 }); S.born = (S.born || 0) + 1; S.kids.push({ name, age: 0, parents: [a.id, b.id], st: Object.fromEntries(STATS.map((k) => [k, Math.round((((a.st && a.st[k]) || 5) + ((b.st && b.st[k]) || 5)) / 2)])) });
     SFX('reward'); renownGain(5, 'A baby is born'); showEventPopup({ title: '👶 A BABY IS BORN', text: `${a.name} and ${b.name} welcome little ${name}. ${name} will grow up in the Houses and join the Haven in 5 days.`, gains: `Inherits the parents' stats · eats half a ration until grown` });
   }

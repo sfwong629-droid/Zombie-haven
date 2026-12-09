@@ -1111,8 +1111,22 @@ async def t_rowsgo(br, port, t):   # W147's extra (owner's item; 8 Dec overnight
     t.ok(r['late'] is False and r['inLog'], "after 12 game hours the row has gone by itself; the event log still says who left and why")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_kidnames(br, port, t):   # long-run finding 14, seen again in the bug sweep of 8 Dec: babies in long towns were called "Kid 3", "Kid 4" once the 20 names ran out
+    ctx, pg, errs = await open_game(br, port, 'kidnames')
+    r = await pg.evaluate("""() => { const S = ZH.S; S.z.length = 0; S.kids = S.kids || []; const got = [];
+      for (let i = 0; i < 70; i++) { const n = ZH.kidName(); got.push(n); S.born = (S.born || 0) + 1; if (i % 2) S.kids.push({ name: n, age: 0, parents: [], st: {} }); else { const v = { ...S.sv[0], id: 9000 + i, name: n, partner: null }; S.sv.push(v); } if (i >= 50 && S.kids.length > 12) S.kids.shift(); }
+      const kidDup = S.kids.some((k, i) => S.kids.findIndex((q) => q.name === k.name) !== i);
+      S.sv = S.sv.filter((q) => q.id < 9000); S.kids = []; const a = S.sv[0], b = S.sv[1]; a.partner = b.id; b.partner = a.id; a.sat = b.sat = 100; S.food = S.water = 200; let tries = 0; while (!S.kids.length && tries++ < 80) { ZH.bondsDaily(); for (const k of S.kids) k.age = 0; }
+      return { got, bad: got.filter((n) => /^Kid \\d|undefined|null/.test(String(n))), first50: new Set(got.slice(0, 50)).size, kidDup, born: S.kids.map((k) => k.name), tries }; }""")
+    print('      kidnames:', {k: v for k, v in r.items() if k != 'got'}, r['got'][48:54])
+    t.ok(not r['bad'], f"70 babies in a row: nobody is called Kid N ({r['bad']})")
+    t.ok(r['first50'] == 50, f"the first 50 names are all different ({r['first50']})")
+    t.ok(not r['kidDup'], "with every name in use, no two children share a name")
+    t.ok(len(r['born']) == 1 and not r['born'][0].startswith('Kid '), f"a couple's real baby gets a name from the list ({r['born']})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
