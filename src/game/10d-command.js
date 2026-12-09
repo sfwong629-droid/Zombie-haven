@@ -58,6 +58,42 @@ function cmdLive(o) {   /* 1B: the live pill shows the attack; its card holds Ta
   o.unshift({ k: 'attack', sign: 'horde', col: '#ff6961', txt: String(n), title: S.bossOn ? 'Boss night' : raid ? 'Raiders' : dhToday() && S.dh.came && !isNight() ? 'Day horde' : 'Under attack', sub: `${n} in or at the walls · ${f} fighter${f === 1 ? '' : 's'}`,
     bar: cmdPeak ? Math.max(0, Math.min(1, 1 - n / cmdPeak)) : 0, go: () => (CMD ? cmdEnd(false) : cmdStart()), act: CMD ? 'Hand back' : '⚔ Take command', red: !CMD });
 }
+/* 3D.452 Take command, second build (W294): Medkit, Throw and each fighter's ability on the bar, as in raids (19-strongholds.js).
+   Medkit: 1 medicine heals the most hurt picked fighter (or the most hurt led fighter with nobody picked) by half their health; it does not
+   raise someone who is down (the town's rescue does that). Throw: the next tap throws the best explosive in stock (grenade, pipe bomb,
+   molotov) from the nearest picked fighter within 6 tiles; the blast is the town's own (boom, as when a fighter throws by themselves), and our
+   own people in it are hurt by a quarter, as in raids, but never below 1 health. Abilities: Guard Taunt, Police Officer Aimed Shot.
+   Decided by the owner's permission of 8 Dec, to change after test play if he wants: "Search" makes no sense in town, so the Scavenger
+   gets the raid's Rally (every led fighter hits 20% harder for 6 s). Cooldowns are the raid's (SH_ABIL), counted on the game's tick,
+   kept for the session by fighter (so Hand back and Take command again does not reset them), never saved. */
+let cmdCd = {};
+const cmdAbil = (q) => (q.job === 'Guard' || q.job === 'Police Officer' ? SH_ABIL[q.job] : SH_ABIL._);
+const cmdCdLeft = (q) => { const t = (cmdCd[q.id] || 0) - tick; return t > 0 && t <= cmdAbil(q).cd ? t : 0; };
+const cmdExN = () => ['grenade', 'pipebomb', 'molotov'].reduce((a, k) => a + ((S.ex || {})[k] || 0), 0);
+const cmdHit = (s) => { const c = s.cmd; if (!c || !CMD) return 1; let m = c.rallyT > tick ? 1.2 : 1; if (c.aim) { c.aim = false; m *= 3; floats.push({ w: { ...s.w }, t: '🎯', col: '#ffd56b', a: 45 }); } return m; };   /* a led fighter's hit: Rally, and Aimed Shot once */
+const cmdHurt = (t) => (CMD && t && t.cmd && t.cmd.tauntT > tick ? .5 : 1);   /* a taunting Guard takes half */
+const cmdAbLabel = (q, short) => { const A = cmdAbil(q), cd = cmdCdLeft(q), s = Math.ceil(cd / 60); return short ? A.icon + (cd ? `<i>${s}</i>` : '') : `${A.icon} ${A.name}${cd ? ` ${s}s` : ''}`; };
+function cmdUseAbil(q) {
+  if (!CMD || !q || !q.cmd || !cmdAble(q)) return false; const A = cmdAbil(q), left = cmdCdLeft(q); if (left) { say(`${A.name} is ready in ${Math.ceil(left / 60)} s.`); return false; }
+  cmdCd[q.id] = tick + A.cd; const fx = (t, col) => floats.push({ w: { ...q.w }, t, col, a: 70 });
+  if (A.k === 'taunt') { q.cmd.tauntT = tick + 360; for (const z of S.z) if (z.hp > 0 && !z.zoo && !['zleave', 'appear', 'rsneak', 'rflee'].includes(z.mode) && dist(z.w, q.w) < 4) { z.target = q; if (!['zattack', 'zrecover'].includes(z.mode)) { z.mode = 'zchase'; z.path = null; z.blocked = 0; } } fx('🛡 TAUNT', '#9fd8ff'); }
+  else if (A.k === 'aim') { q.cmd.aim = true; fx('🎯 AIM', '#ffd56b'); }
+  else { for (const o of cmdFighters()) if (o.cmd) o.cmd.rallyT = tick + 360; fx('📣 RALLY!', '#ffd56b'); }
+  SFX('click'); return true;
+}
+function cmdMed(id) {
+  if (!CMD) return false; if ((S.meds || 0) < 1) { say('No medicine left in the stash.'); return false; }
+  const one = id != null ? cmdFighters().filter((q) => q.id === id) : null, pool = one || (cmdSel().length ? cmdSel() : cmdFighters()), q = pool.filter((o) => o.hp < o.max).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+  if (!q) { say(one && one[0] ? `${one[0].name} is not hurt.` : 'Nobody is hurt.'); return false; }
+  const add = Math.round(q.max * .5); S.meds--; q.hp = Math.min(q.max, q.hp + add); floats.push({ w: { ...q.w }, t: '+' + add, col: '#7be08a', a: 60 }); say(`${q.name} used a medkit.`, true); ui(); return true;
+}
+function cmdThrow(at) {
+  if (!CMD) return false; const k = ['grenade', 'pipebomb', 'molotov'].find((x) => (S.ex || {})[x] > 0); if (!k) { CMD.throwMode = false; say('No explosives in stock.'); return false; }
+  const L = cmdSel(), thr = (L.length ? L : cmdFighters()).filter((q) => !insideBuilding(q)).sort((a, b) => dist(a.w, at) - dist(b.w, at))[0]; if (!thr || dist(thr.w, at) > 6) { say('Too far: get someone within 6 tiles.'); return false; }
+  const E = EX_DEFS[k]; S.ex[k]--; S.exCD = tick + 240; const n = boom(at, E.dmg, E.r, E.burn);   /* the town's own blast: the same numbers, effects and bookkeeping as a fighter's own throw */
+  for (const s of S.sv) if (s.hp > 0 && s.w && !insideBuilding(s) && !['away', 'errand', 'hospital', 'down'].includes(s.mode) && dist(s.w, at) < E.r * .8) { const kk = Math.min(Math.round(E.dmg * .25), Math.max(0, Math.ceil(s.hp) - 1)); if (kk > 0) { s.hp -= kk; s.hitT = 9; floats.push({ w: { ...s.w }, t: '-' + kk, col: '#ff6e62', a: 50 }); } }
+  CMD.throwMode = false; bark(thr, 'kill', {}, { pri: 2, line: k === 'molotov' ? 'Light them up!' : 'Fire in the hole!', style: 'shout' }); say(`${E.icon} ${thr.name} threw a ${E.name}: ${n} hit.`, true); return true;
+}
 /* orders */
 function cmdCall(k) {
   if (!CMD) return; const F = cmdFighters(), ks = Object.keys(CMD_STANCE);
@@ -70,11 +106,15 @@ function cmdCall(k) {
   else if (k.startsWith('sel:')) { const id = +k.slice(4); CMD.sel = CMD.sel.length === 1 && CMD.sel[0] === id ? [] : [id]; }
   else if (k === 'st') { const L = cmdSel(); if (L.length) setSt(L, ks[(ks.indexOf(L[0].cmd.st) + 1) % ks.length]); }
   else if (k.startsWith('st:')) { const q = F.find((x) => x.id === +k.slice(3)); if (q) setSt([q], ks[(ks.indexOf(q.cmd.st) + 1) % ks.length]); }
+  else if (k === 'med') cmdMed(null); else if (k.startsWith('med:')) cmdMed(+k.slice(4));
+  else if (k === 'throw') { if (!CMD.throwMode && !cmdExN()) say('No explosives in stock.'); else { CMD.throwMode = !CMD.throwMode; if (CMD.throwMode) say('Tap where to throw.'); } }
+  else if (k.startsWith('ab:')) cmdUseAbil(F.find((x) => x.id === +k.slice(3)));
   cmdPanel();
 }
 function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter picks, a zombie is attacked, the ground is walked to */
   const r = Math.max(26, .45 * TWs()), body = (o) => { const p = project(o.w.x, o.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); };
   const near = (L) => L.map((o) => [o, body(o)]).filter(([, d]) => d < r).sort((a, b) => a[1] - b[1]).map(([o]) => o)[0];
+  if (CMD.throwMode) { cmdThrow(unproject(px, py)); cmdPanel(); return true; }   /* 3D.452: the tap is where the throw lands */
   const u = near(cmdFighters().filter((q) => !insideBuilding(q))), L = cmdSel(), z0 = near(S.z.filter((q) => q.hp > 0 && !q.zoo));
   const z = z0 && L.length && (!u || body(z0) < body(u) || CMD.sel.includes(u.id)) ? z0 : null;   /* in a scrum the zombie wins the tap over the fighter already picked */
   if (u && !z) { CMD.sel = CMD.sel.length === 1 && CMD.sel[0] === u.id ? [] : [u.id]; SFX('click'); cmdPanel(); return true; }
@@ -125,15 +165,17 @@ function cmdPanel() {
   let el = $('cmdPanel'); if (!CMD) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'cmdPanel'; el.className = 'shPanel cmdPanel'; document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { e.stopPropagation(); cmdCall(b.dataset.c); } }); cmdSig = ''; }
   const F = cmdFighters(), L = cmdSel(), pc = (q) => Math.max(0, Math.round(q.hp / q.max * 20) * 5), St = (q) => CMD_STANCE[q.cmd.st || 'attack'];
-  const sig = [CMD.list ? 1 : 0, CMD.sel.join(','), F.map((q) => q.id + q.cmd.st + q.cmd.tm).join('|')].join('/');
-  if (sig === cmdSig) { for (const e of el.querySelectorAll('[data-hp]')) { const k = e.dataset.hp, T = k[0] === 't' ? cmdTeam(+k.slice(1)) : F.filter((q) => q.id === +k), v = T.length ? Math.round(T.reduce((a, q) => a + q.hp / q.max, 0) / T.length * 100) + '%' : '0%'; if (e.style.width !== v) e.style.width = v; } return; }   /* only the health bars move: a rebuilt button would lose the tap on it */
+  const exN = cmdExN(), sig = [CMD.list ? 1 : 0, CMD.throwMode ? 1 : 0, S.meds || 0, exN, CMD.sel.join(','), F.map((q) => q.id + q.cmd.st + q.cmd.tm).join('|')].join('/');
+  if (sig === cmdSig) { for (const e of el.querySelectorAll('[data-hp]')) { const k = e.dataset.hp, T = k[0] === 't' ? cmdTeam(+k.slice(1)) : F.filter((q) => q.id === +k), v = T.length ? Math.round(T.reduce((a, q) => a + q.hp / q.max, 0) / T.length * 100) + '%' : '0%'; if (e.style.width !== v) e.style.width = v; }
+    for (const e of el.querySelectorAll('[data-cd]')) { const q = F.find((x) => x.id === +e.dataset.cd); if (!q) continue; const t = cmdAbLabel(q, e.classList.contains('ab')), off = cmdCdLeft(q) > 0; if (e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = t; } if (e.disabled !== off) e.disabled = off; } return; }   /* only the health bars move: a rebuilt button would lose the tap on it */
   cmdSig = sig;
   let ctx0 = '';
-  if (L.length === 1) { const q = L[0]; ctx0 = `<div class="shSel"><span class="nm">${esc(q.name)}<em><b data-hp="${q.id}" style="width:${pc(q)}%"></b></em></span><button data-c="st" title="Stance">${St(q).icon} ${St(q).name}</button><button data-c="clear" class="x" aria-label="Let go">✕</button></div>`; }
+  if (L.length === 1) { const q = L[0]; ctx0 = `<div class="shSel"><span class="nm">${esc(q.name)}<em><b data-hp="${q.id}" style="width:${pc(q)}%"></b></em></span><button data-c="st" title="Stance">${St(q).icon} ${St(q).name}</button><button data-c="ab:${q.id}" data-cd="${q.id}" data-t="${esc(cmdAbLabel(q))}" ${cmdCdLeft(q) ? 'disabled' : ''} title="${cmdAbil(q).desc}">${cmdAbLabel(q)}</button><button data-c="med:${q.id}" class="med" title="Use a medkit on ${esc(q.name)}">💊</button><button data-c="clear" class="x" aria-label="Let go">✕</button></div>`; }
   else if (L.length > 1) ctx0 = `<div class="shSel"><span class="nm">${L.length} picked</span><button data-c="st" title="Stance">${St(L[0]).icon} ${St(L[0]).name}</button><button data-c="clear" class="x" aria-label="Let go">✕</button></div>`;
-  const list = CMD.list ? `<div class="shList"><div class="shLHead"><b>Fighters</b><small class="shPairTip">Tap a name to pick</small><button data-c="all">${L.length > 1 && L.length === F.length ? 'Let go' : 'Pick all'}</button><button data-c="list" class="x" aria-label="Close">✕</button></div>${F.map((q) => `<div class="shU ${CMD.sel.includes(q.id) ? 'sel' : ''}" data-c="sel:${q.id}" data-id="${q.id}"><button class="shPair" style="--tc:${CMD_COL[q.cmd.tm]}" tabindex="-1">${'AB'[q.cmd.tm]}</button><span class="nm">${esc(q.name)}<small>${esc(q.job)}</small></span><em><b data-hp="${q.id}" style="width:${pc(q)}%"></b></em><span class="ctl"><button data-c="st:${q.id}" title="Stance: ${St(q).name}">${St(q).icon}</button></span></div>`).join('')}</div>` : '';
+  const list = CMD.list ? `<div class="shList"><div class="shLHead"><b>Fighters</b><small class="shPairTip">Tap a name to pick</small><button data-c="all">${L.length > 1 && L.length === F.length ? 'Let go' : 'Pick all'}</button><button data-c="list" class="x" aria-label="Close">✕</button></div>${F.map((q) => `<div class="shU ${CMD.sel.includes(q.id) ? 'sel' : ''}" data-c="sel:${q.id}" data-id="${q.id}"><button class="shPair" style="--tc:${CMD_COL[q.cmd.tm]}" tabindex="-1">${'AB'[q.cmd.tm]}</button><span class="nm">${esc(q.name)}<small>${esc(q.job)}</small></span><em><b data-hp="${q.id}" style="width:${pc(q)}%"></b></em><span class="ctl"><button data-c="st:${q.id}" title="Stance: ${St(q).name}">${St(q).icon}</button><button data-c="ab:${q.id}" class="ab" data-cd="${q.id}" data-t="${esc(cmdAbLabel(q, true))}" ${cmdCdLeft(q) ? 'disabled' : ''} title="${cmdAbil(q).name}: ${cmdAbil(q).desc}">${cmdAbLabel(q, true)}</button><button data-c="med:${q.id}" class="med" title="Use a medkit on ${esc(q.name)}">💊</button></span></div>`).join('')}</div>` : '';
   const chips = CMD.list ? '' : `<div class="shTeams">${[0, 1].map((i) => { const T = cmdTeam(i); if (!T.length) return ''; const on = T.length === L.length && T.every((q) => CMD.sel.includes(q.id)); return `<button data-c="team:${i}" class="shT ${on ? 'on' : ''}" style="--tc:${CMD_COL[i]}"><b>${'AB'[i]}</b><span><i><u>${T.length === 1 ? esc(T[0].name.split(' ')[0]) : T.length + ' fighters'}</u><em><s data-hp="t${i}" style="width:${Math.round(T.reduce((a, q) => a + q.hp / q.max, 0) / T.length * 100)}%"></s></em></i></span></button>`; }).join('')}${F.length > 1 ? `<button data-c="all" class="shT all ${L.length > 1 && L.length === F.length ? 'on' : ''}"><b>All</b></button>` : ''}</div>`;
-  el.innerHTML = list + (CMD.list ? '' : ctx0) + chips + `<div class="shBtns"><button data-c="list" class="${CMD.list ? 'on' : ''}">👥 Squad</button><button data-c="back" class="cmdBack">Hand back</button></div>`;
+  el.innerHTML = list + (CMD.list ? '' : ctx0) + chips + `<div class="shBtns"><button data-c="list" class="${CMD.list ? 'on' : ''}">👥 Squad</button><button data-c="med">✚ Medkit <small>${S.meds || 0}</small></button><button data-c="throw" class="${CMD.throwMode ? 'on' : ''}" ${exN ? '' : 'disabled'}>💣 Throw <small>${exN}</small></button><button data-c="back" class="cmdBack">Hand back</button></div>`;
+  document.documentElement.style.setProperty('--cmdH', Math.round((innerHeight - el.getBoundingClientRect().top + 8) / (typeof UI_U === 'number' && UI_U > 0 ? UI_U : 1)) + 'px');   /* 3D.452: the line of text ("Tap where to throw.") sits above the bar, not under it */
 }
 /* on the town: a ring in the team's colour under every led fighter, the letter beside it; for the picked: where they go and what they attack */
 function drawCmd() {

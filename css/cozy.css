@@ -352,3 +352,8 @@ body:has(#infoPanel.show) #cmdPanel { display: none !important; }
 .cmdPanel .shBtns button.cmdBack, html.glass .cmdPanel .shBtns button.cmdBack { background: #c6f24e; color: #1d2a05; border-color: transparent; }
 .cmdPanel .shU .shPair { pointer-events: none; }
 #lpCard .lpBt button.lpRed, html.phone #lpCard .lpBt button.lpRed { background: #d93a2b; color: #fff; }
+/* 3D.452 Take command, second build: Medkit, Throw and each fighter's ability. Every button a full 44 px, the Squad list's too. */
+.cmdPanel .shList .ctl button { width: 44px; height: 44px; font-size: 17px; } .cmdPanel .shLHead button { min-height: 44px; min-width: 44px; }
+.cmdPanel .shSel button.med { min-width: 44px; padding-left: 0; padding-right: 0; } .cmdPanel .shBtns button[data-c="throw"].on, html.glass .cmdPanel .shBtns button[data-c="throw"].on { background: #f7b267; color: #2a1a05; }
+html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bottom: var(--cmdH, 200px); }
+@media (max-width: 360px) { .cmdPanel .shSel { flex-wrap: wrap; } .cmdPanel .shSel .nm { flex: 1 0 100%; } .cmdPanel .shSel button:not(.x):not(.med) { flex: 1 1 auto; } }
