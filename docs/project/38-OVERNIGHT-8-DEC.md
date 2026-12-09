@@ -109,4 +109,4 @@ All four jobs done. Two numbers changed, both live; everything else is measureme
 
 **For other chats:** Strongholds chat: W300 (2) and (3), and `sh_probe2.js` for any new map. Features chat: `NIGHT_ERA2` sits beside `NIGHT_WAVES` in `src/game/10-enemies-walls.js` (one line and one factor on the `desired` line), in case a merge touches it. Planning chat: `00-START-HERE.md`'s build line and live version were last right at version 376; later sessions' numbers are in their own reports.
 
-**Mirrored to the Project:** see the end of this session's reply; if a page is missing there, it is listed here as "to mirror": `38-OVERNIGHT-8-DEC.md`, `08-BALANCE.md`, `05-NOW.md`, `00-START-HERE.md`, `15-STRONGHOLDS.md`.
+**Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `08-BALANCE.md`, `05-NOW.md`, `00-START-HERE.md`, `15-STRONGHOLDS.md`.
