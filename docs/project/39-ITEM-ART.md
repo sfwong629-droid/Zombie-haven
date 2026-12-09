@@ -230,6 +230,8 @@ The other 60 or so items use the same block; the Art chat writes each `ITEM:` li
 Counts: **32 lock-screen and found-thing photos** (16 in the game now, 10 for kinds the Features chat is adding, 6 for the kinds with no phone), **13 photos sent in threads**, **5 stills for the two calls**. 50 pictures in all.
 
 ## 2.2 The look (pick)
+
+> **Changed 9 Dec (owner, 10:17):** the first trial (L1, L4, T2) came out "too 3D". The owner: "They should be match the thick line style of the game. Not the 3D look. Maybe match the pictures style of the poster, just not 1950s." The phone pictures are now **flat illustrations**: thick clean outlines, flat colour with at most one shadow tone, a light print grain, present-day. The style block below is updated; where the bullets under it say "stylised, painted", read "flat, thick-lined". Also decided the same morning: the **items** keep the painted style of 1.2, and the **poster style** (1950s print) is for everything Sunnyside made: labels, Farmer Fresh, the billboard, posters, signs.
 `video/CLIPS-PHONE.md` (approved 8 Dec) sets two kinds of footage: Sunnyside's own films in the 1950s cartoon, and **what people film with their phones: the world as it is today**. Photos follow the second kind.
 
 - **A phone snapshot, not an illustration:** slightly off-level, a little soft, ordinary indoor light or flash, sometimes a thumb at the edge. Drawn in the game's own world (a stylised, slightly chunky, painted look, like a still from the game's 3D town seen close up), **not** the 1950s cartoon and **not** a real photograph of real people.
@@ -245,7 +247,7 @@ Counts: **32 lock-screen and found-thing photos** (16 in the game now, 10 for ki
 
 ```
 I am making the photos that appear on phones inside a mobile survival game. Keep this style for every picture in this chat.
-STYLE: each picture is a snapshot somebody took on their phone, inside the game's world. The world is stylised: slightly chunky shapes, painted surfaces, like a close-up still from a stylised 3D game, in ordinary present-day small-town America. It is not a real photograph of real people, not a 1950s cartoon, not pixel art.
+STYLE: each picture is a snapshot somebody took on their phone, drawn as a flat illustration, like a printed poster or a modern graphic-novel panel. Thick, clean dark outlines on everything. Flat areas of colour with at most one flat shadow tone, no soft 3D shading, no depth-of-field blur, no glossy highlights. Simple, chunky shapes. A light printed paper grain over the colours. Warm, slightly muted colours. Present-day small-town America: not 1950s, no retro advert styling, no halftone sunbursts. Not 3D, not a photo, not painterly, not pixel art.
 CAMERA: a casual phone photo. Slightly off-level, a little soft, ordinary room light, daylight or phone flash. Nothing posed like an advert.
 PEOPLE: strangers, invented. Keep faces small, turned away or cropped. No real people, no celebrities.
 WORDS: no readable words, logos or brand names anywhere unless I give the exact words. Other signs and labels are blank or too small to read.
