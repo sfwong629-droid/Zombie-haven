@@ -112,7 +112,7 @@ All four jobs done. Two numbers changed, both live; everything else is measureme
 **Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `08-BALANCE.md`, `05-NOW.md`, `00-START-HERE.md`, `15-STRONGHOLDS.md`.
 
 ### Bugs chat (stopped 9 Dec, about 00:55)
-Jobs 1, 2, 3 and 5 done; job 4 (the rest of section B) three of sixteen done. Ten builds, all live.
+Jobs 1, 2, 3 and 5 done; job 4 (the rest of section B) three of sixteen done. Nine fixes, all live (ten build numbers: 3D.435 only renumbers the first).
 
 **How this session ran:** the `add_repo` tool was not among its tools; the repo was already attached and cloned. The first build took 3D.434 in the same minute as the Story build chat, so it got a number-only build, 3D.435; after that the number was claimed after the suite, just before the commit. Published three times with the Artifact tool (the published page with the tag raised, `js/game.js`, and `css/phone.css` the last time), the offline copy each time (`offline_check.js` ok, `sw.js` says 3D.448). Each read of the live page is costly for a session, so builds were published in groups, not one by one: every build was pushed at once and went live with the next publish (some with another session's). The suite passed for every build; `sound` fails every time in this cloud, alone too (the `breach` effect peaks at 1.006: for the Music chat); `geometry`, `fixloop` and `expchoices` each failed once in a full run and passed alone.
 
@@ -140,7 +140,7 @@ Jobs 1, 2, 3 and 5 done; job 4 (the rest of section B) three of sixteen done. Te
 
 **Try it:**
 - The Needs you list (3D.448): Test towns → Level 12 → 🧪 Test → Boss night, then tap the ⚠ button: each row's words beside its own icon.
-- Out of ammo (3D.435): Test towns → Level 15 → 🧪 Test → Spawn zombies a few times until the row "Out of ammo" shows, then Tools → Fill the stock: the row goes within a few seconds.
+- Out of ammo (3D.435): no test-town button makes it happen for sure (not tried by hand). In a town with gunners, when the row "Out of ammo" shows after a long fight, it should go by itself a few seconds after rounds come in (an Ammo Bench, loot), where it used to stay for good. "X left the Haven" rows go after 12 game hours: Tools → Skip a day clears them.
 - Names (3D.444): Test towns → Level 20 → People: nobody is called "Kid 1" to "Kid 5" any more.
 - The stuck repair worker (3D.438) and the walled-in door (3D.440): no test town has them ready. In your own town: put fences on all the open sides of the tile in front of a Rain Barrel's door; within 6 game hours (🧪 Test → Skip an hour in a test town) the row "No way to the Rain Barrel's door" shows, and goes after you take a fence away.
 - B27, B12, B15: any town. Change someone's job to Engineer (People → the person → Job): "is now an Engineer".
