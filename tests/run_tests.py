@@ -1160,8 +1160,21 @@ async def t_workwall(br, port, t):   # bug sweep, 8 Dec: a workplace whose door 
     t.ok(r['worked'] and not r['rowAfter'], "walls gone: the worker gets in at the next try and the row goes by itself")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_kidrename(br, port, t):   # the test towns (and any long town saved before tonight) hold people called "Kid 1" to "Kid 6", some names twice: on load each gets a real name
+    town = json.load(open(os.path.join(ROOT, 'assets', 'testtowns', 'L20.json'))); sv = town.get('save') or town
+    old = [q['name'] for q in sv['sv'] + (sv['S'].get('kids') or []) if q['name'].startswith('Kid ')]
+    init = "try{if(!sessionStorage.getItem('zhPut')){localStorage.setItem('zombieHavenR1'," + json.dumps(json.dumps({**sv, 'sid': 'import'})) + ");sessionStorage.setItem('zhPut','1');}}catch(e){}"
+    ctx, pg, errs = await open_game(br, port, 'kidrename', init=init)
+    r = await pg.evaluate("""() => { const S = ZH.S, all = [...S.sv, ...(S.kids || [])], names = all.map((q) => q.name); const kidNames = (S.kids || []).map((k) => k.name);
+      return { n: S.sv.length, kids: kidNames.length, bad: names.filter((n) => !n || /^Kid \\d/.test(n)), kidDup: kidNames.some((n, i) => kidNames.indexOf(n) !== i), day: S.day }; }""")
+    print('      kidrename:', r, 'in the file:', old)
+    t.ok(len(old) >= 5, f"the level 20 test town's file holds people called Kid N ({len(old)})")
+    t.ok(r['n'] == len(sv['sv']) and r['day'] == sv['S']['day'], f"the town loads whole ({r['n']} people, day {r['day']})")
+    t.ok(not r['bad'] and not r['kidDup'], f"after loading nobody is called Kid N and no two children share a name ({r['bad']})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('fixloop', t_fixloop), ('workwall', t_workwall), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
