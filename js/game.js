@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.442', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.443', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -4718,6 +4718,7 @@ function hvRows() {
     if (m.w === 'me') { o += `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
     if (m.w === 'phone') { o += `<div class="hvRow"><span class="hvF0"></span>${phoneCard(m.t.split('|')[0])}</div>`; continue; }
     if (m.w === 'paper') { o += `<div class="hvRow"><span class="hvF0"></span>${paperCard(m.t.split('|')[0])}</div>`; continue; }
+    if (m.w === 'pic') { const [by, cap] = m.t.split('|'); o += `${prev !== by ? `<div class="hvWho">${esc(by)}</div>` : ''}<div class="hvRow">${prev !== by ? hvFace(by, 28) : '<span class="hvF0"></span>'}<div class="hvPic"><i>📷</i><span>${esc(cap)}</span></div></div>`; prev = by; continue; }   /* a photo from the story, a stand-in with its caption */
     if (m.w === 'photo') { o += `<div class="hvRow"><span class="hvF0"></span><div class="hvPhoto">${MADE_PHOTO}</div></div>`; continue; }
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
@@ -5709,6 +5710,29 @@ function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = ti
   return `<div class="card" id="eatCard"><b>The town's food</b><div class="sm" style="margin:2px 0 6px">${fr} fresh · ${tn} ${tn === 1 ? 'tin' : 'tins'}</div>${['tins', 'fresh', 'none'].map((k) => `<div class="row eatRow" data-eat="${k}" style="gap:10px;align-items:center;cursor:pointer;min-height:48px"><span style="flex:none;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:2px solid ${k === m ? 'var(--good)' : '#8a949c'};display:flex;align-items:center;justify-content:center">${k === m ? '<i style="display:block;width:11px;height:11px;border-radius:50%;background:var(--good)"></i>' : ''}</span><span class="sp"><b>${EAT[k][0]}</b><div class="sm">${EAT[k][1]}</div></span></div>`).join('')}<div class="sm" style="margin-top:6px">You can change this at any time.</div></div>`; }
 /* Story job 1, change 2 (W291; owner, 4 Dec: "it should show C when you click on it"): a tap on the fresh food or the tins opens a small card under them:
    fresh food, tins, what the town is eating. A tap anywhere else, or on the card's Details, closes it. */
+/* Era 1 playing in a town: the story's scenes (Story build chat, overnight run of 8 Dec 2026; owner: "Push and publish, I test after").
+   The words are those of docs/project/22-STORY-TEXTS.md, word for word; tools/qa/scene_check.js reads that page and compares.
+   A scene is a short run of lines. A 'say' line is said in town: a speech bubble over the person, and it is kept in The Haven. A 'tx' line is a
+   text in The Haven from someone out of town; a 'pic' line is a photo they send (a stand-in picture with its caption until the Art chat draws it).
+   One scene plays at a time, a line every few seconds; it waits while a card is open. A line whose speaker is dead or gone is left out.
+   Each scene has its level (lv: from, to), so an old town or a test town does not replay the whole story at once.
+   S.sc = { done: { id: day }, cur: { id, i, w } }. Only in the phone look, where The Haven is. */
+const SC_GAP = 7;   /* scTick runs every 60 ticks: seven of them between lines, so one bubble is nearly gone before the next */
+const SCENES = {
+  beans: { lv: [1, 1], when: () => S.day === 2 && S.hour >= 7 && S.hour < 12, L: [['say', 'Ben', 'Beans again.'], ['say', 'Lena', "you say that like there's a menu"], ['say', 'Marcus', "A year of beans. I've stopped tasting them. Doesn't stop me being hungry."]] },
+};
+function scStore() { const C = S.sc || (S.sc = { done: {} }); if (!C.done) C.done = {}; return C; }
+function scWho(n) { return S.sv.find((q) => q.name.split(' ')[0] === n && q.hp > 0 && q.mode !== 'away'); }
+function scLine(L) { const [kind, who, t] = L; if (kind !== 'pic' && !scWho(who) && HV_CAST[who]) return false;
+  if (kind === 'say') { const q = scWho(who); if (q) bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); hvLog(who, t); }
+  else if (kind === 'pic') hvLog('pic', who + '|' + t); else hvLog(who, t);
+  return true; }
+function scStart(id) { const C = scStore(), T = SCENES[id]; if (!T || C.done[id] || C.cur) return false; C.cur = { id, i: 0, w: 0 }; return true; }
+function scTick() { const C = S.sc; if (!C || !C.cur) return; const T = SCENES[C.cur.id]; if (!T) { C.cur = null; return; } if (cardOpen()) return; if (C.cur.w > 0) { C.cur.w--; return; }
+  while (C.cur.i < T.L.length && !scLine(T.L[C.cur.i++])) { /* a line nobody is there to say */ } C.cur.w = SC_GAP;
+  if (C.cur.i >= T.L.length) { const id = C.cur.id; C.done[id] = S.day; C.cur = null; if (T.end) T.end(); if (T.L.some((l) => l[0] !== 'say')) scPing(T); } }
+function scPing(T) { const l = T.L.find((x) => x[0] !== 'say'); if (!l || typeof NF === 'undefined') return; const who = l[0] === 'pic' ? l[1] : l[1]; const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': ' + (l[0] === 'pic' ? 'sent a photo' : l[2]), who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }; go(); }
+function scHour() { if (!phoneOn() || S.won) return; const C = scStore(), lv = S.lvl || 1; if (C.cur) return; for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
 /* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
    They sell two jars a day once they are warm to you (25 or more), for parts. The jars do nothing yet: bite fever and
    clearing the tins out of a person (jobs 2 and 3 of the build list) are what will use them. */
@@ -5813,7 +5837,7 @@ function showMessages(back) {
   const when = (r) => r.d === S.day ? String(r.h).padStart(2, '0') + ':00' : r.d === S.day - 1 ? 'Yesterday' : 'Day ' + r.d;
   const rows = th.map(({ k, m }) => { const V = RADIO_V[k] || {}, FX = FACTIONS[k]; return `<div class="phR msRow" role="button" data-k="${k}"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon}</span><span class="tx"><b>${esc(FX.name)}</b><span class="msSub"><small>${m.w === 'me' ? 'You: ' : ''}${esc(m.t)}</small>${facStand(k) ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]}</em>` : ''}</span></span>${facStand(k) ? '' : `<span class="v">${when(m)}</span>`}${ch}</div>`; }).join('');   /* the standing sits on the second line, so a long name ("Quarantine Command") is never cut short */
   const hm = S.hv && S.hv.msgs && S.hv.msgs.length ? S.hv.msgs[S.hv.msgs.length - 1] : null;   /* 3D.405: The Haven group chat on top */
-  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'paper' || hm.w === 'phone' ? 'Photo' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' || hm.w === 'paper' || hm.w === 'phone' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
+  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'paper' || hm.w === 'phone' ? 'Photo' : hm.w === 'pic' ? esc(hm.t.split('|')[0]) + ': Photo' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' || hm.w === 'paper' || hm.w === 'phone' || hm.w === 'pic' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
   $('ib').innerHTML = `<div class="phSet msSheet">${facStrip()}${rows || hrow ? `<div class="phCard">${hrow}${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
   $('ib').querySelectorAll('[data-fc]').forEach((r) => { r.onclick = () => showFaction(r.dataset.fc, () => showMessages(back)); });
   $('ib').querySelectorAll('.msRow').forEach((r) => { r.onclick = () => (r.dataset.k === 'haven' ? showHaven(() => showMessages(back)) : showThread(r.dataset.k, back)); });
@@ -10077,7 +10101,7 @@ function cutEnd(skip) {
 }
 const INTRO_B = ['generator', 'fuelstill', 'ammobench', 'ammofactory', 'pump', 'greenhouse', 'coldstore', 'radio', 'armory', 'workshop', 'barracks', 'hospital', 'quarry', 'lumber', 'pallet'];
 function introTick() {   /* every few seconds: what is new on screen? */
-  if (tick % 60) return; S.intro = S.intro || {}; if (tick % 240 === 120) tutTick();
+  if (tick % 60) return; try { scTick(); } catch (e) { /* a scene never stops the game */ } S.intro = S.intro || {}; if (tick % 240 === 120) tutTick();
   if (S.day <= 1 && S.hour < 9) for (const q of S.sv) S.intro['job:' + q.job] = S.intro['job:' + q.job] || 1;   /* the starting crew needs no introduction */
   for (const z of S.z) if (z.hp > 0 && !z.zoo && z.mode !== 'appear') { if (z.type === 'boss') { if (intro('boss:' + (z.bk || 'mutant'))) return; } else if (intro('z:' + z.type)) return; }
   for (const q of S.sv) if (intro('job:' + q.job)) return;
@@ -10422,7 +10446,7 @@ function simTick() { Wd.touch();
   if (tick % 60 === 30 && window.SND) { if (S.z.some((z) => z.hp > 0 && !z.zoo && ['zchase', 'zattack', 'zbash', 'zmarch'].includes(z.mode) && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) S.musDanger = tick + 1500; SND.music(isNight(), S.day); SND.danger((S.musDanger || 0) > tick, S.z.some((z) => z.boss && z.hp > 0 && !z.zoo) || S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human).length >= 25); }   /* 3D.255: a boss or a big crowd plays The Tide */   /* 3D.50 music follows the clock and the fighting */
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
   if (tick % 60 === 40) helpTick();
-  if (tick % 1000 === 0) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) morningCard(); if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
+  if (tick % 1000 === 0) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); try { scHour(); } catch (e) { /* a scene never stops the clock */ } if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) morningCard(); if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */

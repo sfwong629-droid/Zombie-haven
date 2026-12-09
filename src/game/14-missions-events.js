@@ -758,6 +758,29 @@ function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = ti
   return `<div class="card" id="eatCard"><b>The town's food</b><div class="sm" style="margin:2px 0 6px">${fr} fresh · ${tn} ${tn === 1 ? 'tin' : 'tins'}</div>${['tins', 'fresh', 'none'].map((k) => `<div class="row eatRow" data-eat="${k}" style="gap:10px;align-items:center;cursor:pointer;min-height:48px"><span style="flex:none;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:2px solid ${k === m ? 'var(--good)' : '#8a949c'};display:flex;align-items:center;justify-content:center">${k === m ? '<i style="display:block;width:11px;height:11px;border-radius:50%;background:var(--good)"></i>' : ''}</span><span class="sp"><b>${EAT[k][0]}</b><div class="sm">${EAT[k][1]}</div></span></div>`).join('')}<div class="sm" style="margin-top:6px">You can change this at any time.</div></div>`; }
 /* Story job 1, change 2 (W291; owner, 4 Dec: "it should show C when you click on it"): a tap on the fresh food or the tins opens a small card under them:
    fresh food, tins, what the town is eating. A tap anywhere else, or on the card's Details, closes it. */
+/* Era 1 playing in a town: the story's scenes (Story build chat, overnight run of 8 Dec 2026; owner: "Push and publish, I test after").
+   The words are those of docs/project/22-STORY-TEXTS.md, word for word; tools/qa/scene_check.js reads that page and compares.
+   A scene is a short run of lines. A 'say' line is said in town: a speech bubble over the person, and it is kept in The Haven. A 'tx' line is a
+   text in The Haven from someone out of town; a 'pic' line is a photo they send (a stand-in picture with its caption until the Art chat draws it).
+   One scene plays at a time, a line every few seconds; it waits while a card is open. A line whose speaker is dead or gone is left out.
+   Each scene has its level (lv: from, to), so an old town or a test town does not replay the whole story at once.
+   S.sc = { done: { id: day }, cur: { id, i, w } }. Only in the phone look, where The Haven is. */
+const SC_GAP = 7;   /* scTick runs every 60 ticks: seven of them between lines, so one bubble is nearly gone before the next */
+const SCENES = {
+  beans: { lv: [1, 1], when: () => S.day === 2 && S.hour >= 7 && S.hour < 12, L: [['say', 'Ben', 'Beans again.'], ['say', 'Lena', "you say that like there's a menu"], ['say', 'Marcus', "A year of beans. I've stopped tasting them. Doesn't stop me being hungry."]] },
+};
+function scStore() { const C = S.sc || (S.sc = { done: {} }); if (!C.done) C.done = {}; return C; }
+function scWho(n) { return S.sv.find((q) => q.name.split(' ')[0] === n && q.hp > 0 && q.mode !== 'away'); }
+function scLine(L) { const [kind, who, t] = L; if (kind !== 'pic' && !scWho(who) && HV_CAST[who]) return false;
+  if (kind === 'say') { const q = scWho(who); if (q) bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); hvLog(who, t); }
+  else if (kind === 'pic') hvLog('pic', who + '|' + t); else hvLog(who, t);
+  return true; }
+function scStart(id) { const C = scStore(), T = SCENES[id]; if (!T || C.done[id] || C.cur) return false; C.cur = { id, i: 0, w: 0 }; return true; }
+function scTick() { const C = S.sc; if (!C || !C.cur) return; const T = SCENES[C.cur.id]; if (!T) { C.cur = null; return; } if (cardOpen()) return; if (C.cur.w > 0) { C.cur.w--; return; }
+  while (C.cur.i < T.L.length && !scLine(T.L[C.cur.i++])) { /* a line nobody is there to say */ } C.cur.w = SC_GAP;
+  if (C.cur.i >= T.L.length) { const id = C.cur.id; C.done[id] = S.day; C.cur = null; if (T.end) T.end(); if (T.L.some((l) => l[0] !== 'say')) scPing(T); } }
+function scPing(T) { const l = T.L.find((x) => x[0] !== 'say'); if (!l || typeof NF === 'undefined') return; const who = l[0] === 'pic' ? l[1] : l[1]; const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': ' + (l[0] === 'pic' ? 'sent a photo' : l[2]), who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }; go(); }
+function scHour() { if (!phoneOn() || S.won) return; const C = scStore(), lv = S.lvl || 1; if (C.cur) return; for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
 /* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
    They sell two jars a day once they are warm to you (25 or more), for parts. The jars do nothing yet: bite fever and
    clearing the tins out of a person (jobs 2 and 3 of the build list) are what will use them. */
