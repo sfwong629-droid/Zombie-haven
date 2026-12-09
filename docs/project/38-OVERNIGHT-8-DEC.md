@@ -179,7 +179,7 @@ Job 1 (Take command) is done, both builds live. **Job 2, the eleven new kinds of
 - Take command (3D.449): Test towns → Level 9 → 🧪 Test → Jump to: Boss night (or Raiders). When the red pill appears over the dock, tap it; tap a fighter, then the ground, then a zombie; try the stance button; Hand back. Also tap the black pill at the top during the attack: its card has the same button.
 - Medkit, Throw and abilities (3D.452): in the same fight, pick a Guard and tap Taunt, a Police Officer and Aimed Shot, a Scavenger and Rally; tap 💣 Throw, then a crowd within 6 tiles of a fighter; when someone is hurt tap ✚ Medkit; open 👥 Squad for the buttons on each row.
 
-**Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `17-FEATURES.md`, `05-NOW.md`, `02-DECISIONS.md`, `00-START-HERE.md`.
+**Mirrored to the Project:** `17-FEATURES.md`, `02-DECISIONS.md`, `00-START-HERE.md`. **To mirror (for the Planning chat):** `38-OVERNIGHT-8-DEC.md` and `05-NOW.md`: both had been changed in the Project by other sessions since this one last read them, and this session had no room left to read them whole again; the repo copies are complete (pulled first, so they hold the other sessions' lines).
 
 ### Story build chat (stopped 9 Dec, about 09:05)
 Job 1 is done and live. Job 2 is started: the approved words, the way scenes play, and the first three scenes are live; eight scenes of levels 2 to 5 are still to build. The session ran out of room before the night's list did.
