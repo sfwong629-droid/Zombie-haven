@@ -1,0 +1,24 @@
+== open k=1: ordinary nights 47, quiet 23%, downs/night 1.94, boss nights 22 (8.0 downs), deaths 4
+    s13: 17 nights, quiet 3, downs/night 2.6, boss nights 6 downs 7.8, deaths 1, fevers 8, z/night 21, lvl 9-9, pop 19, all downs 140 outside 41
+    s5: 15 nights, quiet 4, downs/night 1.5, boss nights 8 downs 6.4, deaths 3, fevers 7, z/night 22, lvl 9-9, pop 19, all downs 95 outside 40
+    s7: 15 nights, quiet 4, downs/night 1.7, boss nights 8 downs 9.6, deaths 0, fevers 7, z/night 23, lvl 9-9, pop 17, all downs 123 outside 34
+== open k=0.8: ordinary nights 45, quiet 36%, downs/night 1.40, boss nights 24 (5.9 downs), deaths 4
+    s13: 14 nights, quiet 6, downs/night 0.9, boss nights 9 downs 4.8, deaths 1, fevers 4, z/night 16, lvl 9-9, pop 17, all downs 76 outside 19
+    s5: 15 nights, quiet 4, downs/night 1.7, boss nights 8 downs 7.0, deaths 2, fevers 7, z/night 17, lvl 9-9, pop 18, all downs 115 outside 44
+    s7: 16 nights, quiet 6, downs/night 1.5, boss nights 7 downs 6.1, deaths 1, fevers 4, z/night 16, lvl 9-9, pop 18, all downs 99 outside 28
+== open k=0.65: ordinary nights 46, quiet 54%, downs/night 0.78, boss nights 23 (7.4 downs), deaths 7
+    s13: 15 nights, quiet 8, downs/night 0.6, boss nights 8 downs 7.2, deaths 1, fevers 7, z/night 12, lvl 9-9, pop 18, all downs 80 outside 18
+    s5: 15 nights, quiet 8, downs/night 1.1, boss nights 8 downs 6.6, deaths 2, fevers 6, z/night 14, lvl 9-9, pop 20, all downs 90 outside 27
+    s7: 16 nights, quiet 9, downs/night 0.7, boss nights 7 downs 8.4, deaths 4, fevers 8, z/night 11, lvl 9-9, pop 19, all downs 98 outside 21
+== daily k=1: ordinary nights 6, quiet 0%, downs/night 2.17, boss nights 2 (8.0 downs), deaths 1
+    s13: 6 nights, quiet 0, downs/night 2.2, boss nights 2 downs 8.0, deaths 1, fevers 4, z/night 36, lvl 5-10, pop 14, all downs 42 outside 16
+    s5: 0 nights, quiet 0, downs/night 0.0, boss nights 0 downs 0.0, deaths 0, fevers 0, z/night 0, lvl 5-5, pop 11, all downs 5 outside 3
+    s7: 0 nights, quiet 0, downs/night 0.0, boss nights 0 downs 0.0, deaths 0, fevers 0, z/night 0, lvl 5-5, pop 10, all downs 11 outside 4
+== daily k=0.8: ordinary nights 7, quiet 43%, downs/night 2.14, boss nights 2 (5.5 downs), deaths 1
+    s13: 0 nights, quiet 0, downs/night 0.0, boss nights 0 downs 0.0, deaths 0, fevers 1, z/night 0, lvl 5-5, pop 11, all downs 17 outside 3
+    s5: 5 nights, quiet 2, downs/night 2.8, boss nights 1 downs 7.0, deaths 0, fevers 3, z/night 22, lvl 5-10, pop 14, all downs 37 outside 10
+    s7: 2 nights, quiet 1, downs/night 0.5, boss nights 1 downs 4.0, deaths 1, fevers 2, z/night 24, lvl 5-7, pop 14, all downs 38 outside 13
+== daily k=0.65: ordinary nights 6, quiet 83%, downs/night 0.33, boss nights 2 (4.5 downs), deaths 1
+    s13: 0 nights, quiet 0, downs/night 0.0, boss nights 0 downs 0.0, deaths 0, fevers 0, z/night 0, lvl 5-5, pop 8, all downs 2 outside 0
+    s5: 0 nights, quiet 0, downs/night 0.0, boss nights 0 downs 0.0, deaths 0, fevers 1, z/night 0, lvl 5-5, pop 9, all downs 5 outside 0
+    s7: 6 nights, quiet 5, downs/night 0.3, boss nights 2 downs 4.5, deaths 1, fevers 1, z/night 14, lvl 5-10, pop 17, all downs 22 outside 7

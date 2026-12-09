@@ -80,7 +80,7 @@ Story things go into `S.keyItems` and are named on the result card; the Story ta
 - Both need no web server (`tools/qa/sh_lib.js` serves the repo from disk inside the browser). Pictures: `runs/strongholds/` in the repo.
 
 ## 6. Not done, and limits to know
-- **Not balanced.** Counts and health are first guesses scaled from the old maps; no balance-bot run yet (Balance chat, `tools/balance/sh_probe.js`).
+- **Balance: first probe run 9 Dec** (Balance chat, `tools/balance/sh_probe2.js`; table in `08-BALANCE.md`, section 12, end). Blackgate Prison could not be won by a squad left to itself and was fixed (3D.442: its enemies have half the health and damage). Still off, waiting on W300: the Records Office and the Mast are too easy, the Refinery is won in half a minute, Lab 7 mostly does not finish with 6 people. Counts and health elsewhere are still the first guesses.
 - **New kinds of zombie are stand-ins** until the Features chat builds them: the Mast's Listeners are Walkers that behave as listeners; Lab 7's night shift and the Hazmat crews are Walkers and Riot zombies; Soldiers are Riot zombies; the Delivery Driver is not on the Line yet.
 - **The camps' goal pick** (stockpile, prisoners, leader) is not back; each camp holds its story things instead.
 - **A carried thing is not drawn on the carrier** (only its name over them); the ram is pushed the same way.

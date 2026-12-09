@@ -80,3 +80,33 @@ No game code changed, no build, nothing published: only `docs/project/`, `tools/
 **For other chats:** UI chat: `ITEM_ART` and the descriptions (`39-ITEM-ART.md`, 1.5) when the pictures arrive; `assets/phone/` does not exist yet. Story chat: lines marked **(new)** in `video/CLIPS-PHONE.md` still wait for you; rule 3 there ("more gore") changes "funny, not grim". Features chat: the Driver has no game model; the preview's clip data is in `tools/art/b3d/previews/driver/*.json`.
 
 **Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `39-ITEM-ART.md`, `05-NOW.md`, `10-VIDEO.md`, `00-START-HERE.md`, `video/CLIPS-PHONE.md`.
+
+### Balance chat (stopped 9 Dec, about 00:40)
+All four jobs done. Two numbers changed, both live; everything else is measurements and three questions.
+
+**How this session ran:** the `add_repo` tool was not among its tools; the repo was already attached and cloned, so it fetched `art-direction-b` and worked there. It published with the Artifact tool (the published page with the tag bumped, plus only the changed files) and pushed the offline copy each time (`offline_check.js` ok). Picks are Claude's, by the owner's permission of 8 Dec, to change after test play if he wants.
+
+**Live (version 376 = 3D.442):**
+1. **3D.439, W295: ordinary nights at levels 6 to 10 are about a third smaller** (went live as version 375, with the Bugs chat's 3D.438). Claude's pick on the item was "play first, then a fifth smaller". Nobody could play, so the bot measured three sizes on three level 9 towns each (about 46 ordinary nights a size): nights with nobody down 23% as it was, 36% a fifth smaller, **54% a third smaller** (wanted 65 to 85%); people down a night 1.9, 1.4, **0.8**. A fifth could not be told from no change in play, so a third was built. Check `tools/qa/night_era2_check.py`.
+2. **3D.442: Blackgate Prison can be won** (version 376, with the Bugs chat's 3D.440 and the Story build chat's 3D.441). The stronghold probe found that a squad left to itself was wiped every time (48 in 48) once the lever let every cell out, at every town level. Its enemies now have half the health and damage (`tough` 0.75, was 1.5): 13 wins in 16 at the recommended power, 16 in 16 with three medkits. Check `tools/qa/prison_tough_check.py`. (The commit says 3D.441: the Story build chat took that number in the same minute, so a number-only commit made it 3D.442.)
+
+**Measured, nothing changed (all in `08-BALANCE.md`, section 12, end; raw files in `runs/balance-8dec/`):**
+- **Boss nights are where era 2's downs are:** 6 to 8 of 17 to 20 people down on every boss night, half of all downs; ordinary nights a quarter. 3D.439 does not touch that. Opened W299.
+- **The stronghold probe, all twelve places at four town levels** (new tool `tools/balance/sh_probe2.js`; the old probe only knows the old room plan). Besides the Prison: the Records Office and the Mast are too easy, the Burning Refinery is won in half a minute, Helix Lab 7 mostly does not finish with 6 people; the plant and the seasonal places look right. Opened W300.
+- **The seed 7 town with 0 wood and full scrap was not seen again:** three new seed 7 towns and three towns put into that state by hand all got going. The likely cause on 5 Dec was bite fever at 1 in 4 (nobody free to chop), gone since 3D.432. Wood is still the short stock through eras 1 and 2 and scrap sits near its limit in era 2: a question for the test play, on W295's line.
+
+**Tests:** the suite passed for both builds; `sound`, `fixloop` and `expchoices` each failed once in a full run and passed alone (bot towns were running beside the suite).
+
+**W items:** W295 stays open as a play check (its work is live). Opened W299 (boss nights in era 2) and W300 (strongholds after the probe). Closed: none. The Strongholds chat's line in `05-NOW.md` says the probe is done.
+
+**Pictures:** none: both builds are numbers, nothing looks different.
+
+**Try it:**
+- Smaller nights (3D.439): Test towns → Level 9 → 🧪 Test → Tools → Skip an hour until 20:00, then play the night. Does it feel right, or too quiet?
+- Boss night (W299): Test towns → Level 9 → 🧪 Test → Jump to: Boss night. Is a third of the town on the ground too much?
+- The Prison (3D.442): Town → Defense → Stronghold practice → Blackgate Prison at Level 5, then Level 10: pull the lever in the control room.
+- The Refinery (W300): the same page → Burning Refinery, any level: is half a minute a stronghold?
+
+**For other chats:** Strongholds chat: W300 (2) and (3), and `sh_probe2.js` for any new map. Features chat: `NIGHT_ERA2` sits beside `NIGHT_WAVES` in `src/game/10-enemies-walls.js` (one line and one factor on the `desired` line), in case a merge touches it. Planning chat: `00-START-HERE.md`'s build line and live version were last right at version 376; later sessions' numbers are in their own reports.
+
+**Mirrored to the Project:** see the end of this session's reply; if a page is missing there, it is listed here as "to mirror": `38-OVERNIGHT-8-DEC.md`, `08-BALANCE.md`, `05-NOW.md`, `00-START-HERE.md`, `15-STRONGHOLDS.md`.

@@ -73,3 +73,13 @@ minutes, then is away 24 real hours (the game's own `awayCredit`), CHECKINS time
 `tools/balance/check.sh quick|full OUT_DIR` plays the three test players and prints the scorecard (`scorecard.py`); `KNOBS.md` lists every balance
 number, where it is and which scorecard line it moves. The routine is in `docs/project/13-LONG-GAME.md`, section 9: check before, change one number, check after.
 `FIRST_MIN=30` gives a player a longer first sitting.
+
+## The stronghold probe for the plan maps (9 Dec 2026, Balance chat)
+```
+node tools/balance/sh_probe2.js OUT.jsonl [TRIALS] [MAP:LV:N ...]     # default: every redone stronghold at town level 5, 10, 15, 20, squad of 6
+ZH_TOUGH='{"prison":1.0}' node tools/balance/sh_probe2.js OUT.jsonl 8 prison:5:6     # a what-if for a place's 'tough'
+ZH_NOORDERS=1 ...                                                       # not even the orders a map needs
+```
+`sh_probe.js` knows only the old room plan and the camps. `sh_probe2.js` starts the practice page's own run (its squad, level = town level) with the squad
+left to itself plus the plan's `botOrders`, once with no medkits and once with three, and writes won, seconds, people down, power against the
+recommended power. Needs no server. First results: `docs/project/08-BALANCE.md`, section 12, end; `runs/balance-8dec/`.

@@ -483,6 +483,59 @@ With F2, ordinary nights with nobody down were 35 to 91% (12 to 34% before): few
 - **Who goes down in era 2:** fighters (Guards about 45%, Scavengers about 30%), mostly by ordinary Walkers, at night; about half outside the walls, often cornered or carrying someone home, not only chasing.
 - **Tried, not kept:** fighters kept inside the walls at night (they may chase 3 tiles past the edge today). Three towns: no clear change (era 2, 0 to 1 quiet night in 2 to 5, 1.5 to 7 people down a check-in); people still went down outside, while cornered or carrying the fallen. Nothing changed in the game. Next: W295.
 
+**The overnight run of 8 Dec (owner, 8 Dec, 22:55: "I want to close all item and start test play"; "Push and publish, I test after"; "Yes, use Claude's picks").** Three jobs. Two numbers changed, both live (version 376). Raw results: `runs/balance-8dec/`.
+
+*1. Era 2 nights (W295): ordinary nights at levels 6 to 10 are about a third smaller. Build 3D.439, live.*
+
+Measured first, with one number switched (`ZH_BAL.night2`), on the level 9 test town with the game open: three towns (seeds 5, 7, 13) for each size, 24 game days each, so about 46 ordinary nights and 23 boss nights a size.
+
+| Ordinary night's size | Nights with nobody down (wanted 65 to 85%) | People down a night | Zombies arriving a night |
+|---|---|---|---|
+| As it was | 23% (11 of 47) | 1.9 | 21 to 23 |
+| A fifth smaller (the example on W295) | 36% (16 of 45) | 1.4 | 16 to 17 |
+| **A third smaller (0.65): built** | **54% (25 of 46)** | **0.8** | 11 to 14 |
+
+- A fifth smaller was not enough to see in play; a third smaller more than doubles the quiet nights. It is still under the range wanted, on purpose: the bot is a poor player (the level 9 test town has 13 wall pieces, not a ring), so a real town should do better than the bot. To change after test play if the owner wants (decided by the owner's permission of 8 Dec).
+- One number, `NIGHT_ERA2` in `src/game/10-enemies-walls.js`. Levels 1 to 5 and 11 up, boss nights, raids and the day are as they were. A level 10 night is now smaller than a level 11 night by more than before (a crowd of about 17 against 29 at once in a big town): era 3's ordinary nights were not measured tonight.
+- Check: `tools/qa/night_era2_check.py`. The daily player from the level 5 test town (8 check-ins, three towns a size) reached only 6 or 7 era 2 nights a size: too few to count (0 of 6 quiet as it was, 3 of 7, 5 of 6).
+- **Where the downs really are: boss nights (W299).** In the same towns a boss night came every third game day and put 6 to 8 of the 17 to 20 people down, whatever the ordinary night's size. Of every 100 people downed in era 2 as it was, about 50 went down on boss nights, 25 on ordinary nights and 25 by day. Deaths did not change with the ordinary night's size (4, 4 and 7 in 72 game days a size). So "about 5 people down a check-in" is mostly the boss night, and 3D.439 does not touch it.
+
+*2. The stronghold probe on the maps of 3D.277 to 3D.283. One number changed: Blackgate Prison, build 3D.442, live.*
+
+`tools/balance/sh_probe.js` only knows the old room plan, so there is a new probe, `tools/balance/sh_probe2.js`: it starts the practice page's own run (its squad of 6: jobs, weapons, armour by level) on every plan map, with the squad left to itself and only the orders a map needs to be finished at all (its lever, its thing to carry). Each cell below is wins in 6 with no medkits / wins in 6 with three medkits. The target (3D.130): a squad left to itself at the recommended power wins about 7 in 10, and nearly always with three medkits.
+
+| Place | Recommended power | Level 5 (power 395) | Level 10 (635) | Level 15 (875) | Level 20 (1,115) | A win takes |
+|---|---|---|---|---|---|---|
+| Overrun Clinic | 175 | 6 / 6 | 6 / 6 | 6 / 6 | 6 / 6 | 83 to 176 s |
+| Blackgate Prison | 350 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | never won |
+| Drowned Greenhouse | 450 | 6 / 6 | 6 / 6 | 6 / 6 | 6 / 6 | 102 to 183 s |
+| Burning Refinery | 450 | 5 / 6 (1 stuck) | 6 / 6 | 6 / 6 | 6 / 6 | 27 to 39 s |
+| Harvest Fair | 450 | 0 / 5 | 6 / 6 | 5 / 6 (1 stuck) | 6 / 6 | 85 to 144 s |
+| Frozen Depot | 450 | 0 / 5 | 6 / 6 | 6 / 6 | 6 / 6 | 57 to 148 s |
+| Helix Lab 7 | 900 | 0 / 2 | 1 / 4 (1 stuck) | 0 / 2 (4 stuck) | 0 / 2 (6 stuck) | 89 to 171 s |
+| Records Office | 950 | 6 / 6 | 6 / 6 | 6 / 6 | 6 / 6 | 51 to 59 s |
+| Dusk Radio Mast | 1000 | 6 / 6 | 6 / 6 | 6 / 6 | 6 / 6 | 121 to 187 s |
+| The plant: the Gate | 1100 | 0 / 0 (4 stuck) | 0 / 0 | 1 / 6 | 5 / 5 | 63 to 104 s |
+| The plant: the Line | 1200 | 0 / 0 | 3 / 6 | 6 / 6 | 6 / 6 | 66 to 92 s |
+| The plant: the Tanks | 1300 | 0 / 0 | 0 / 0 | 0 / 2 | 0 / 4 | 108 to 151 s |
+
+- **Blackgate Prison could not be won** by a squad left to itself, at any level, with or without medkits: the control room's lever lets every cell out at once and the squad was wiped in about 40 seconds (48 runs in 48). Its `tough` (enemy health and damage) was 1.5, set for the old room plan. Tried: 1.2 (1 win in 48), 1.0 (12 in 48), 0.8 (4 in 8 at the recommended power, 8 in 8 with medkits), 0.7 (15 in 16), 0.6 (16 in 16). **Built: 0.75 (3D.442).** After, 16 runs a cell: 13 in 16 at about the recommended power (level 5), 16 in 16 with medkits, 16 in 16 at levels 10, 15 and 20. Check: `tools/qa/prison_tough_check.py`. Without the lever the squad cannot get through the Warden's gate at all (it needs the lever or a bomb), which is as designed.
+- **Not changed, for the owner (W300):**
+  - **The Records Office and the Dusk Radio Mast are too easy for their numbers:** a level 5 squad (power 395) won 12 in 12 at places that recommend 950 and 1,000. Neither has a boss.
+  - **The Burning Refinery is over in half a minute:** the squad carries the recipe out in 27 to 39 seconds, at every level (a visit should be 3 to 5 minutes).
+  - **Helix Lab 7 mostly does not finish** with a squad of 6 left to itself: it was wiped, or the last two stood about with the tables not carried out until the 9 minutes ran out (11 of 24 runs "stuck"). With 8 people and medkits it won 5 in 6. This may be the squad's own carrying, not the numbers: for the Strongholds chat to look at.
+  - **The plant** is about right at the top: the Gate 5 in 6 and the Line 6 in 6 at level 20; the Tanks 0 in 6 with 6 people (power 1,115 against 1,300) and 6 in 6 with 8 people (1,497), 2 to 3 of them down.
+  - The Clinic and the Greenhouse are won every time at every level; the Harvest Fair and the Frozen Depot are lost at level 5 without medkits (power 395 against 450) and won from level 10. Those look as intended.
+- No visit by a squad left to itself took more than 3 minutes; most take 1 to 2.
+- The faction camps were not run again: `sh_probe.js` covers them and their numbers did not change in 3D.277 to 3D.283 except their size by level.
+
+*3. The town with 0 wood and full scrap (seed 7): not seen again on today's game.*
+
+- Three new seed 7 towns played by the daily player on 3D.439 to 3D.442 (5 to 14 check-ins): none sat at a level with 0 wood and its scrap at the limit. One reached level 10 on real day 11 and one level 7 on real day 5; one sat at level 4 for four check-ins with 1 to 23 wood but far from full scrap (51 to 91 of 240).
+- The trap made by hand: the level 3 test town with five buildings taken away, wood at 0 and scrap at its limit, three towns. All three were rebuilding inside the first check-in (7 buildings left, 14 to 17 at the end of it) and reached level 5 to 8 in 6 to 10 check-ins.
+- The likely cause on 5 Dec (3D.422) was bite fever, not wood: with 1 bite in 4 and three days in bed, a small town had almost nobody free to chop. Since 3D.432 (1 in 10) that does not happen. Not proven: the old run's files are not in the repo.
+- What is still true: **wood is the short stock all through eras 1 and 2** (0 to 7 at most check-ins up to level 9 in every town) and **scrap sits near its limit in era 2** (283 of 315, 333 of 340, 371 of 380, 399 of 430). The bot builds its first Lumber Camp at level 10 and its Pallet Yard (scrap into wood) at level 5 to 6. And upkeep takes its wood half first even when wood is at 0 and scrap is full (`payUpkeep()` in `src/game/11-town.js`: half wood, half scrap, either covers the other). Nothing changed tonight: it fits "always short of one thing", and whether scrap at its limit bothers a player is a question for the test play (noted on W295's line).
+
 ## 13. Research plan (approved 20 Nov: "I like the research")
 Owner, 18 Nov: no building is locked behind research, and research should last the whole game. Today the 8 projects cost 245 points and the bot finishes them by game day 25 to 30, and the best gear (katana, SWAT armour, magnum) can be crafted from then on.
 
