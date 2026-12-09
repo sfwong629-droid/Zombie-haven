@@ -426,6 +426,7 @@ html.phone .msThread .txHd { border-radius: 16px; margin-bottom: 6px; } html.pho
 html.phone #ib .msRow .tx small, html.phone #ib .msRow .tx b { display: block; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset; }
 /* 3D.390: one set of app icons (appTile) for the dock and More */
 html.phone .apT { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: inherit; }
+html.phone .alertPop .apRow .apT { position: static; inset: auto; display: block; flex: 1; min-width: 0; border-radius: 0; }   /* Bugs chat, 9 Dec: the Needs you list's row text has the same class name as the app tiles above (3D.390), so since then every row's words sat on top of each other in the middle of the list */
 html.phone .moTile { overflow: visible; } html.phone .moTile .apT { border-radius: 14px; }
 html.glass.phone #lmenu .lm .dkI .apT svg, html.phone .moTile .apT svg { display: block; }
 /* 3D.391 (W249, fun idea 10): a level-up as a software update */
