@@ -36,7 +36,7 @@ const SH_DEFS = {
     { name: 'The Wards', spawn: [['walker', 6], ['runner', 2], ['bloated', 1], ['spitter', 1]] },
     { name: 'The Operating Theatre', spawn: [['walker', 3]], boss: { type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011 } } ],
     floor: ['#cfd6d2', '#d9d4c4', '#c9d3d6'], wall: '#e6ece6', props: 'clinic', side: 'A supply closet', wings: ['The East Ward', 'The Storerooms'] },
-  prison: { tough: .75,   /* 3D.441 (Balance chat, stronghold probe, tools/balance/sh_probe2.js): was 1.5, set for the old room plan. On the map of 3D.278 the control room's lever lets every cell out at once, and a squad left to itself at the recommended power was wiped 12 times in 12 (at every town level); at .75 it wins about 7 in 10 */ rec: 350, areas: [
+  prison: { tough: .75,   /* 3D.442 (Balance chat, stronghold probe, tools/balance/sh_probe2.js): was 1.5, set for the old room plan. On the map of 3D.278 the control room's lever lets every cell out at once, and a squad left to itself at the recommended power was wiped 12 times in 12 (at every town level); at .75 it wins about 7 in 10 */ rec: 350, areas: [
     { name: 'The Outer Yard', spawn: [['walker', 7], ['runner', 2], ['riot', 1]] },
     { name: 'Cell Block C', spawn: [['walker', 6], ['riot', 2], ['brute', 1]] },
     { name: "The Warden's Yard", spawn: [['riot', 1], ['walker', 3]], boss: { type: 'riot', name: 'The Warden', hp: 860, atk: 14, big: 1.55, spd: .012 } } ],
