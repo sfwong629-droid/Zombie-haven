@@ -48,7 +48,7 @@ const box = (p) => p.evaluate(() => { const b = document.querySelector('#eventMo
       ok(s3.days.join() === 'Yesterday,Today' && s3.them.length === 11 && s3.me.length === 1, `phone: earlier messages: ${JSON.stringify(s3.days)} ${JSON.stringify(s3)}`);
       await p.click('.txO[data-i="1"]'); await waitO(p); await p.click('.txOk').catch(() => ok(false, 'phone: Refuse got no answer')); await clear(p);
       /* a reply with no answer closes by itself */
-      await p.evaluate(() => { ZH.fac('green').att = 0; ZH.STORY.green1.run(); }); await p.waitForFunction(() => document.querySelector('.txO'), null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
+      await p.evaluate(() => { ZH.fac('green').att = 0; ZH.fac('green').met = true;   /* an ordinary visit; the first one is the scene "June" (june_check.js) */ ZH.STORY.green1.run(); }); await p.waitForFunction(() => document.querySelector('.txO'), null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(300);
       const g = await box(p); ok(!!g && /Greenwater/.test(g.head) && /Sister June/.test(g.head) && g.rep.length === 3, `phone: Greenwater thread: ${JSON.stringify(g)}`);
       await p.click('.txO[data-i="2"]'); await waitO(p);
       const g2 = await box(p); ok(g2 && /^Not today, sorry\.$/.test(g2.me[g2.me.length - 1].t) && /safe travels/.test(g2.them[g2.them.length - 1].t), `phone: Greenwater answers a no: ${g2 && JSON.stringify(g2.them.slice(-1))}`);
