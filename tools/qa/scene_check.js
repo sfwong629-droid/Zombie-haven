@@ -15,6 +15,9 @@ function docLines(title) { const i = doc.indexOf('**' + title); if (i < 0) retur
 const LIST = {
   beans: { title: 'Beans again', set: 'S.day = 2; S.hour = 8; S.lvl = 1;', wrong: 'S.day = 3; S.hour = 8;' },
   rot: { title: "They don't rot", set: 'S.day = 5; S.hour = 10; S.lvl = 2;', wrong: 'S.day = 5; S.hour = 10; S.lvl = 1;' },
+  // "The first bite" is started by a bite fever, not by the hour (trig): its words are compared here; tools/qa/bite_check.js plays it
+  bite: { title: 'The first bite', take: (L) => L.slice(0, 3), trig: true },
+  bite2: { title: 'The first bite', take: (L) => L.slice(3), trig: true },
 };
 (async () => { const b = await Q.launch(); const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE);
   const ids = Object.keys(LIST).filter((k) => !process.env.ONLY || process.env.ONLY.split(',').includes(k));
@@ -25,7 +28,7 @@ const LIST = {
     const all = await p.evaluate(() => Object.fromEntries(Object.entries(ZH.SCENES).map(([k, T]) => [k, T.L.map((l) => l[0] === 'pic' ? ['pic:' + l[1], l[2]] : [l[1], l[2]])])));
     if (n === sizes[0][0]) ok(Object.keys(all).every((k) => LIST[k]), `every scene in the game is checked here: ${Object.keys(all).filter((k) => !LIST[k])}`);
     for (const id of ids) { const D = LIST[id]; let want = docLines(D.title); if (want && D.take) want = D.take(want);
-      ok(want && want.length && JSON.stringify(all[id]) === JSON.stringify(want), `${n}: "${D.title}" has the page's words, in order:\n     game ${JSON.stringify(all[id])}\n     page ${JSON.stringify(want)}`); if (!want) continue;
+      ok(want && want.length && JSON.stringify(all[id]) === JSON.stringify(want), `${n}: "${D.title}" has the page's words, in order:\n     game ${JSON.stringify(all[id])}\n     page ${JSON.stringify(want)}`); if (!want || D.trig) continue;
       // the wrong moment: nothing starts
       let r = await p.evaluate(([id, wrong]) => { const S = ZH.S; S.sc = { done: {} }; const keep = { day: S.day, hour: S.hour, lvl: S.lvl }; new Function('S', 'ZH', wrong)(S, ZH); for (const k in ZH.SCENES) if (k !== id) S.sc.done[k] = 1; ZH.scHour(); const cur = S.sc.cur; Object.assign(S, keep); S.sc = { done: {} }; return !cur; }, [id, D.wrong]);
       ok(r, `${n}: "${D.title}" does not start at the wrong moment`);
