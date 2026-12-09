@@ -770,6 +770,7 @@ function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = ti
 const SC_GAP = 7;   /* scTick runs every 60 ticks: seven of them between lines, so one bubble is nearly gone before the next */
 const SCENES = {
   beans: { lv: [1, 1], when: () => S.day === 2 && S.hour >= 7 && S.hour < 12, L: [['say', 'Ben', 'Beans again.'], ['say', 'Lena', "you say that like there's a menu"], ['say', 'Marcus', "A year of beans. I've stopped tasting them. Doesn't stop me being hungry."]] },
+  rot: { lv: [2, 2], when: () => S.hour >= 9 && S.hour < 17, L: [['pic', 'Lena', "last week's pile"], ['tx', 'Lena', "burn pile's ready"], ['tx', 'Lena', "a year and they still don't smell. I'll never get used to it"], ['tx', 'Ben', "Crows still won't go near them."], ['tx', 'Marcus', 'Burn them anyway.']] },   /* "They don't rot", level 2 */
 };
 /* The scene "June" (level 1, Greenwater's first trade; ✉️ June's thread): the first time Greenwater comes to a town that has tins, June writes the
    approved lines in place of the commune's stand-in ones. She will not take tins: the trade and the meal need fresh food. "Why not?" gets her answer

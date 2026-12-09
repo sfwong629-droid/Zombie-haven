@@ -14,6 +14,7 @@ function docLines(title) { const i = doc.indexOf('**' + title); if (i < 0) retur
 // id: the scene's title on the page, how the test sets the moment, and (take) which of the page's lines this scene plays (default: all)
 const LIST = {
   beans: { title: 'Beans again', set: 'S.day = 2; S.hour = 8; S.lvl = 1;', wrong: 'S.day = 3; S.hour = 8;' },
+  rot: { title: "They don't rot", set: 'S.day = 5; S.hour = 10; S.lvl = 2;', wrong: 'S.day = 5; S.hour = 10; S.lvl = 1;' },
 };
 (async () => { const b = await Q.launch(); const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE);
   const ids = Object.keys(LIST).filter((k) => !process.env.ONLY || process.env.ONLY.split(',').includes(k));
@@ -39,7 +40,7 @@ const LIST = {
       ok(r.said.every((x, i) => r.kinds[i] !== 'say' || x.bub), `${n}: "${D.title}": each line said in town is a bubble over its person: ${JSON.stringify(r.said.map((x) => x.bub))}`);
       if (n === 'phone' && r.kinds.includes('say')) { await p.waitForTimeout(700); await p.screenshot({ path: path.join(out, `scene_${id}_town.png`) }); }
       await p.evaluate(() => ZH.showHaven()); await p.waitForTimeout(500);
-      r = await p.evaluate((want) => { const B = [...document.querySelectorAll('#ib .txB.them, #ib .hvPic')].slice(-want.length); return { t: B.map((x) => x.classList.contains('hvPic') ? x.querySelector('span').innerText : x.innerText), in: B.every((x) => { const q = x.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.width > 20; }) }; }, want);
+      r = await p.evaluate((want) => { const B = [...document.querySelectorAll('#ib .txB.them, #ib .hvPic')].slice(-want.length); return { t: B.map((x) => x.classList.contains('hvPic') ? x.querySelector('.hvPicC').innerText : x.innerText), in: B.every((x) => { const q = x.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.width > 20 && (!x.classList.contains('hvPic') || (q.height >= 120 && x.querySelector('.hvPicC').getBoundingClientRect().height >= 14)); }) }; }, want);
       ok(JSON.stringify(r.t) === JSON.stringify(want.map((x) => x[1])) && r.in, `${n}: "${D.title}" reads in The Haven's thread, inside the screen: ${JSON.stringify(r)}`);
       if (n === 'phone') await p.screenshot({ path: path.join(out, `scene_${id}.png`) });
       await p.evaluate(() => ZH.closeP()); await p.waitForTimeout(200);
