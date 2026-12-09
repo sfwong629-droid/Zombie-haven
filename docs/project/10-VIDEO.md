@@ -185,7 +185,7 @@ All three are 720×1280, 30 fps, H.264, 15 s, no sound. Sent to the owner in the
 - **29 Nov: V2, V3 and V4 pushed too** (owner: "When one is approved, push it to assets/video/"): `assets/video/V2_army_training_film_phone.mp4` (the approved `_v2`, W194), `V3_amys_flashback_phone.mp4` (the approved sepia `_v2`, W195), `V4_sunnyside_from_the_road_phone.mp4` (W197). Commit 74b4216. From now on each clip goes to `assets/video/` as soon as the owner approves it. V5 stays out until its rework (W198).
 
 ## 12. V6, the cure ending (29 Nov)
-- **V6: finished, waiting on W281.** `V6_the_cure_lie_down_phone.mp4`, 15.0 s, 2.4 MB. Script: `video/finish/v6.py`. V6a (rain over the valley), V6b (the dead kneel and lie down, face down in the grass), V6c take 2 (the fly lands on the lamp glass, camera pushes in), straight cuts. Clean picture, fade in 0.6 s, fade out 1.0 s. No subtitles: K4 gives V6 no lines; Moth's radio lines follow it. In K4 the hand-made V29 (the weir, `video/CLIPS-BATCH-5.md`) plays just before it.
+- **V6: approved 8 Dec (W281 closed; by the owner's permission of 8 Dec, "Yes, use Claude's picks") and in `assets/video/` since 8 Dec.** The finished file had never been pushed, so it was made again from the raw clips on branch `video-raw` (V6a hF8hX0Ap, V6b YqqMCoSx, V6c take 2 1VT-FUjv) with the same steps written out as plain ffmpeg, `video/finish/v6_rebuild.sh`: 15.0 s, 360 frames, 2.4 MB, the same as before; six moments in `video/previews/V6_the_cure_lie_down_sheet.png`. No game code plays it yet. The approved clip list (section 15) asks for a new V6 at the river, with no rain: this version stands in until that one is made. Was: **V6: finished, waiting on W281.** `V6_the_cure_lie_down_phone.mp4`, 15.0 s, 2.4 MB. Script: `video/finish/v6.py`. V6a (rain over the valley), V6b (the dead kneel and lie down, face down in the grass), V6c take 2 (the fly lands on the lamp glass, camera pushes in), straight cuts. Clean picture, fade in 0.6 s, fade out 1.0 s. No subtitles: K4 gives V6 no lines; Moth's radio lines follow it. In K4 the hand-made V29 (the weir, `video/CLIPS-BATCH-5.md`) plays just before it.
 - Checked at full size: the four zombies stay whole while kneeling and lying down; the fly is clear.
 
 ## 13. The raw Luma clips on a branch, `video-raw` (30 Nov)
@@ -214,8 +214,8 @@ Owner, 30 Nov, 09:25, on V2 for the phone: "It doesn't make sense that these tra
 | V11 | a drive behind the gas station's TV | yes (the shop's advert loop) | keep, clean |
 | V12 | a soldier's phone, filmed off a TV (P1) | yes | keep, filmed-off-a-TV finish |
 | V13 | Voss's drive (C18) | yes (a sales film) | keep, clean |
-| V14 | the advert team's drive (P4) | yes (raw takes) | keep, clean, the lamp flash cut |
-| V15 | Moth FM's picture (C19) | yes (an old promo) | keep, clean |
+| V14 | the advert team's drive (P4) | yes (raw takes) | ~~keep, clean, the lamp flash cut~~ **dropped, 8 Dec** |
+| V15 | Moth FM's picture (C19) | yes (an old promo) | ~~keep, clean~~ **dropped, 8 Dec** |
 | V16 | Rook's phone (C16) | yes | keep, old-phone finish |
 | V17 | on Moth's TV, through a live call (C25) | yes | keep, TV in the call |
 | V18 | the Records Office drive (C24) | yes (staff training) | keep, clean |
@@ -229,6 +229,7 @@ New footage (V2's new shot, V3's window, and (b) if chosen) needs Luma renewed o
 - **Owner, 30 Nov, 10:15: "I think we should redo the clips."** Every clip as a list (what you see, the words, how it reaches you, keep or make): `video/CLIPS-PHONE.md` (Project). Waiting on W284.
 - Owner, 30 Nov, 11:52, reviewed the list: hints must be subtle; every clip darker and scarier, more gore, the dead like the game's zombie models, no cartoon zombies; V18 deleted. Revised list marked "REVIEW 11:52" in `video/CLIPS-PHONE.md` (W284).
 - Owner, 30 Nov, 14:14, asked for the whole story as one list with a logic check: `23-STORY-WALKTHROUGH.md` (W286). It carries the clip list of `video/CLIPS-PHONE.md` in story order and adds: V17 ends on a scream off screen; V21 to V24 each end on something wrong; V15 dropped.
+- **8 Dec: the revised list is approved, and V14 and V15 are dropped** (W284 closed). Decided by the owner's permission of 8 Dec ("Yes, use Claude's picks", `38-OVERNIGHT-8-DEC.md`), to change after test play if he wants. Marked at the top of `video/CLIPS-PHONE.md`, which is now in the repo as well as the Project (Art and video chat, overnight run, 8 Dec). In the table above, V14 and V15 read "dropped". The Harvest Fair's dressing room keeps its paper (Recall Notice 10); Moth FM stays sound and words only.
 
 ## 16. The clips made by hand, from the game's own models (1 Dec; W285)
 - Owner, 1 Dec, 06:02: "W285 you can make them all by hand for now. Remember the rules that was given for the video. Do it one at a time for review. Give me some picture mock up before generating the whole video".

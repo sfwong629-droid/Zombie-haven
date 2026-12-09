@@ -60,3 +60,23 @@ Area: `docs/project/`, `tools/art/`, `assets/video/`, `video/`. No game code.
 ## Morning reports
 Each session adds its own section below when it stops: what went live (build numbers), what is waiting and why, the pictures to look at, the W items closed or opened, and a **Try it:** line for each thing to test play.
 
+### Art and video chat (stopped 8 Dec, about 23:51)
+No game code changed, no build, nothing published: only `docs/project/`, `tools/art/b3d/`, `video/` and `assets/video/`. All five jobs done.
+
+**How this session ran:** the `add_repo` tool was not among its tools; the repo was already attached and cloned, so it fetched `art-direction-b` and worked there. Decisions marked "pick" are Claude's, by the owner's permission of 8 Dec, to change after test play if he wants.
+
+1. **W284 closed.** The revised clip list is marked approved and V14 and V15 dropped, at the top of `video/CLIPS-PHONE.md` and in `10-VIDEO.md`, section 15. `video/CLIPS-PHONE.md` was only in the Project; it is now in the repo too.
+2. **W281 closed: V6 is in `assets/video/V6_the_cure_lie_down_phone.mp4`** (15.0 s, 2.4 MB). The finished file was never in the repo, so it was made again from the three raw clips on branch `video-raw` with the same steps (`video/finish/v6_rebuild.sh`). It is the same footage, cuts and fades as the one described on W281, but not the same file byte for byte. Picture: `video/previews/V6_the_cure_lie_down_sheet.png`. Nothing plays it yet (K4 is not built). **One thing to know:** the clip list approved in job 1 says V6 is to be made new at the river, with no rain (the owner, 30 Nov: "How does the rain cured?"). So this rain version is a stand-in, noted in both pages.
+3. **Item pictures written: `39-ITEM-ART.md`, part 1.** The style sheet (one painted object, see-through background, 1024 square), a style block to paste once, the trial of three and the next twenty most-seen items (the cheapest gear, spread over weapons, clothing, hats and accessories), each with a prompt, a file name and a description, facts first, the joke last. **Waiting on the owner (W296):** make the three in ChatGPT.
+4. **The phone's pictures written: `39-ITEM-ART.md`, part 2.** What stands in today (the 16 found phones show an emoji on a colour; the "You made it" photo is a small drawing; the live call's stand-in is on the UI chat's unpushed branch and could not be seen), and 50 pictures with a prompt each: 32 lock screens and found things, 13 photos sent in threads, 5 stills for the two calls. **Waiting on the owner (W297):** yes to the look, and a trial of three.
+5. **The Delivery Driver, previews only** (Blender installed fine: `bpy` 5.3.1). Scripts: `tools/art/b3d/build_driver.sh` (runs everything, about 5 minutes), `driver_model.py`, `zmove_driver.py`, `unmeshopt.mjs`. **Pictures to look at:** `tools/art/b3d/previews/driver/driver_turnaround.png`, `driver_walk_sheet.png`, `driver_ram_sheet.png`, and the videos `driver_walk.mp4`, `driver_ram.mp4`. The model is the game's Walker re-dressed (cream and green Forever Fresh jacket and cap, torn), pushing a flat-bed trolley of cases; the two moves are his walk and the Ram. The sheets and one frame of the Ram video were looked at; the two videos were not watched playing. Faults seen: lumpy jacket, the cap sits like a lid, the Ram reaches only as far as his arms, the stack lifts off the bed a little on impact. **Waiting on the owner (W298):** flat-bed trolley or sack truck, and whether to go on.
+
+**W items:** closed W284, W281. Opened W296 (item pictures, trial of three), W297 (the phone's pictures), W298 (the Delivery Driver previews). Updated in `05-NOW.md`: the Art chat's item-pictures line and W283's part 6.
+
+**Pictures were saved beside the work** (`video/previews/`, `tools/art/b3d/previews/driver/`), not in `runs/ui_samples/`, because this session was told to change only its four folders.
+
+**Try it:** nothing to play from this session. To look: open the five files named in job 5, and `assets/video/V6_the_cure_lie_down_phone.mp4`.
+
+**For other chats:** UI chat: `ITEM_ART` and the descriptions (`39-ITEM-ART.md`, 1.5) when the pictures arrive; `assets/phone/` does not exist yet. Story chat: lines marked **(new)** in `video/CLIPS-PHONE.md` still wait for you; rule 3 there ("more gore") changes "funny, not grim". Features chat: the Driver has no game model; the preview's clip data is in `tools/art/b3d/previews/driver/*.json`.
+
+**Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `39-ITEM-ART.md`, `05-NOW.md`, `10-VIDEO.md`, `00-START-HERE.md`, `video/CLIPS-PHONE.md`.
