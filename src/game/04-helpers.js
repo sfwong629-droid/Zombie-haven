@@ -236,9 +236,10 @@ function radioBtn() {   /* 3D.159 a small radio under the ⚠ button: plays the 
     b.onclick = (e) => { e.stopPropagation(); if (phoneOn()) { const c = radioOn || radioUnread || radioLast; if (!c) return; if (radioOn) { clearTimeout(radioNext.t); const el = $('radioCard'); if (el) el.classList.remove('in', 'talk'); radioOn = null; } radioOpen(c); return; } if (radioOn || !radioLast) return; radioQ.unshift({ ...radioLast, urgent: true, key: null }); radioNext(); }; }
   b.style.display = 'flex'; alertHub();
 }
+const DUSK_1 = ["...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet.", "This is Dusk Radio. If your phone says DuskNet, that's my mast. It carries texts, and it carries me. That's about all it does.", "I'll be here all night. I'm always here all night."];
 function radioHour() {   /* the morning show (08:00) and the sign-off at dusk (19:00) */
   if (S.hour === 8 && S.day > 1) { const t = OPTS.advisor && !S.introOff ? advisorTips()[0] : null; radio('dj', rLine('morning', { day: S.day }) + (t ? ` ${rLine('tip')} ${t.text.charAt(0).toLowerCase() + t.text.slice(1)}.` : ''), { key: 'morning', act: t && t.act ? t.act : null }); }
-  if (S.hour === 19) radio('dj', rLine('dusk'), { key: 'dusk' });
+  if (S.hour === 19) radio('dj', S.day === 1 ? DUSK_1 : rLine('dusk'), { key: 'dusk' });   /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
 }
 /* 3D.159 owner (UI check: the radio, the speech line and the top notifications overlapped): two layers that stack their messages instead of
    each one sitting at its own fixed spot. nTop hangs under the Mission / Day row (the small news, newest on top, two at a time);

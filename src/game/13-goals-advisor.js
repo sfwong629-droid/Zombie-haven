@@ -39,23 +39,24 @@ function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || 
    Show picture to teach"; B with D's "how?"). In the phone look the four text the first goals in a group chat, The Haven, in place of
    DJ Moth's radio lines (TUT): a chat head over the town above the dock with the line, Show me and how?; how? (or a tap on the line) opens
    the thread, where the steps come as texts with a picture of what to tap (a snip: the app icon, then the building, ringed); Show me puts one
-   lime ring on the thing to tap, the rest dimmed, and follows into the Build menu to the building. Every text is kept in Messages. The words
-   are stand-ins for the Story chat (one short line each, W270). */
+   lime ring on the thing to tap, the rest dimmed, and follows into the Build menu to the building. Every text is kept in Messages.
+   Story build chat, overnight run of 8 Dec: the line that asks (t) and the two lines before the first one are the approved words of
+   22-STORY-TEXTS.md ("The missions", "The opening" Hello, "Day 1" step 4), word for word; the how-to steps (how) are still teaching stand-ins. */
 const HV_CAST = { Marcus: '#3b78d9', Lena: '#d9483b', Amy: '#9a5bd6', Ben: '#4a9d4f' };
 const HV = {
-  start: { who: 'Ben', t: 'water first. a rain barrel.', how: ['Build, then Rain Barrel.', 'put it inside the fence. we carry the wood.'], snip: ['build', 'barrel', 'inside the fence'], show: ['build', 'barrel'] },
-  fight: { who: 'Lena', t: "walkers at the edge. we've got them.", how: ['fighters go by themselves.', 'keep the rest near the camp. three down.'] },
-  'Grow Food': { who: 'Ben', t: 'we need food. a garden.', how: ['Build, then Garden Plot.', 'a farmer works it.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
-  'A Second Garden': { who: 'Ben', t: "one garden won't feed us.", how: ['Build another Garden Plot.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
-  'A Place to Rest': { who: 'Amy', t: 'people sleep in the dirt. tents?', how: ['Build, then Tent. two beds each.'], snip: ['build', 'tent'], show: ['build', 'tent'] },
-  'Scrap Economy': { who: 'Marcus', t: 'buildings eat scrap. a scrapyard.', how: ['Build, then Scrapyard.', 'a scavenger works it.'], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
-  'Grow the Camp': { who: 'Marcus', t: 'time to grow. upgrade the camp.', how: ['tap Town, then Upgrade.', 'it needs wood and scrap.'], snip: ['town', 'Upgrade'], show: ['town'] },
-  'Gear Up': { who: 'Lena', t: 'jackets stop teeth. an armory.', how: ['Build, then Armory.', 'they buy basic gear there.'], snip: ['build', 'armory'], show: ['build', 'armory'] },
-  'Train Up': { who: 'Amy', t: "we're getting rusty. a gym.", how: ['Build a Gym, a Library or a Lounge.', 'we train in our free time.'], snip: ['build', 'gym'], show: ['build', 'gym'] },
-  Research: { who: 'Amy', t: "a workbench. let's learn things.", how: ['Build, then Workbench.', 'tap it to pick a project.'], snip: ['build', 'bench'], show: ['build', 'bench'] },
-  'Hold the Line': { who: 'Marcus', t: 'they come from the north. fence it.', how: ['Build, then Wood Fence.', 'drag along the lines, then Confirm.'], snip: ['build', 'wall:wood'], show: ['build', 'wall:wood'] },
-  'Go Out There': { who: 'Lena', t: "there's loot out there.", how: ['tap Explore, pick a place.', 'leave a fighter at home.'], snip: ['explore', 'a place'], show: ['explore'] },
-  'More Land': { who: 'Marcus', t: "we're cramped. more land.", how: ['tap Town, then Expand territory.'], snip: ['town', 'Expand'], show: ['town'] },
+  start: { who: 'Ben', t: "Well's dry. A barrel under the gutter would do.", how: ['Build, then Rain Barrel.', 'put it inside the fence. we carry the wood.'], snip: ['build', 'barrel', 'inside the fence'], show: ['build', 'barrel'] },
+  fight: { who: 'Lena', t: "three by the fence. I'll take two", how: ['fighters go by themselves.', 'keep the rest near the camp. three down.'] },
+  'Grow Food': { who: 'Ben', t: "Fourteen tins, five of us. I'm planting something.", how: ['Build, then Garden Plot.', 'a farmer works it.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'A Second Garden': { who: 'Ben', t: "One bed of beans won't do it.", how: ['Build another Garden Plot.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'A Place to Rest': { who: 'Amy', t: 'Nobody sleeps on the dirt again. Please.', how: ['Build, then Tent. two beds each.'], snip: ['build', 'tent'], show: ['build', 'tent'] },
+  'Scrap Economy': { who: 'Marcus', t: 'Everything here is held together with wire. We need more wire.', how: ['Build, then Scrapyard.', 'a scavenger works it.'], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
+  'Grow the Camp': { who: 'Marcus', t: "If we're staying, let's stay.", how: ['tap Town, then Upgrade.', 'it needs wood and scrap.'], snip: ['town', 'Upgrade'], show: ['town'] },
+  'Gear Up': { who: 'Lena', t: "a jacket stops more teeth than you'd think", how: ['Build, then Armory.', 'they buy basic gear there.'], snip: ['build', 'armory'], show: ['build', 'armory'] },
+  'Train Up': { who: 'Amy', t: 'We need something to do besides wait for dark.', how: ['Build a Gym, a Library or a Lounge.', 'we train in our free time.'], snip: ['build', 'gym'], show: ['build', 'gym'] },
+  Research: { who: 'Amy', t: "Give me a bench and I'll stop guessing.", how: ['Build, then Workbench.', 'tap it to pick a project.'], snip: ['build', 'bench'], show: ['build', 'bench'] },
+  'Hold the Line': { who: 'Marcus', t: "They come from the north. Let's make that harder.", how: ['Build, then Wood Fence.', 'drag along the lines, then Confirm.'], snip: ['build', 'wall:wood'], show: ['build', 'wall:wood'] },
+  'Go Out There': { who: 'Lena', t: "we can't live on what's in this yard", how: ['tap Explore, pick a place.', 'leave a fighter at home.'], snip: ['explore', 'a place'], show: ['explore'] },
+  'More Land': { who: 'Marcus', t: "We're tripping over each other.", how: ['tap Town, then Expand territory.'], snip: ['town', 'Expand'], show: ['town'] },
 };
 const HV_DOCK = { build: ['mBuild', 'Build'], town: ['mTown', 'Town'], explore: ['mExp', 'Explore'], people: ['mSurv', 'People'] };
 const hv = () => (S.hv = S.hv || { msgs: [], sent: {}, asked: {} });
@@ -64,7 +65,7 @@ function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.
 function hvSend(k, extra) {
   const H = hv(), T = HV[k]; if (!T || H.sent[k]) return; H.sent[k] = 1;
   if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur);
-  if (!H.msgs.length) hvLog('Marcus', 'ok. we live here now.');
+  if (!H.msgs.length) { hvLog('Marcus', 'You got us out. You call it.'); hvLog('Ben', 'Uncle never threw anything out. Hand me your phone. It winds up.'); }
   hvLog(T.who, T.t + (extra ? ' ' + extra.trim() : ''), k); H.cur = k; H.head = 1; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop');
 }
 function hvDone(k, gift) { const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; hvLog('sys', '✓ ' + (k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '')); if (H.cur === k) { H.head = 0; S.hvShow = null; hvHead(); hvRing(); } }
