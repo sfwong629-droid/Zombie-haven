@@ -15,7 +15,7 @@ const card = (p) => p.evaluate(() => { const c = document.getElementById('lpCard
     const p = await Q.page(b, { w, h, look: '', expose: 'BUILD_TAG, ui, liveUpdate, expNow, EXP_HMS, EXP_DEFS, OPTS, saveOpts, applyLook, closeP' });
     await Q.newGame(p); await clear(p);
     if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 395, 'build before 3D.395');
-    await p.evaluate(() => { ZH.S.lvUp = null; ZH.S.trip = null; ZH.S.nextBoss = ZH.S.day + 5; ZH.liveUpdate(); });
+    await p.evaluate(() => { ZH.ARRIVE.low = ZH.ARRIVE.high = 1e9; ZH.S.z.length = 0;   /* 3D.449: no zombie in town, or the island shows the attack first (Take command) */ ZH.S.lvUp = null; ZH.S.trip = null; ZH.S.nextBoss = ZH.S.day + 5; ZH.liveUpdate(); });
     ok(!(await isl(p)), `${n}: an island with nothing running`);
     await p.evaluate(() => { ZH.S.lvUp = { to: 2, left: 65 * 60000 + 30000, total: 2 * 3600000, rt: true }; ZH.liveUpdate(); }); await p.waitForTimeout(200);
     let I = await isl(p); ok(I && /^1:0[56]$/.test(I.t) && I.inStrip && I.clearDay && I.right <= I.w && I.signs === 1, `${n}: the level-up island: ${JSON.stringify(I)}`);

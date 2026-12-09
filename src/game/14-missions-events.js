@@ -682,9 +682,11 @@ function liveItems() {
     o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'} · ${t.members.length} ${t.members.length === 1 ? 'person' : 'people'}`,
       faces: t.members, bar: Math.max(0, Math.min(1, 1 - left / Math.max(.1, (end - t.t0) / EXP_HMS))), ends: [D.name || 'Out', 'Haven'], go: () => $('mExp').click() }); }
   if (S.lvUp) { lvFix(); o.push({ k: 'level', sign: 'town', col: '#ffd54a', ms: S.lvUp.left, title: `Haven level ${S.lvUp.to}`, sub: 'Upgrading', bar: 1 - S.lvUp.left / Math.max(1, S.lvUp.total), go: () => showUpgrade('rank') }); }
+  cmdLive(o);   /* 3D.449 Take command: an attack on the town comes first */
   return o;
 }
 function liveTime(x) {
+  if (x.txt != null) return x.txt;
   if (x.ms != null) { const m = Math.ceil(x.ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : `${m}m`; }
   const m = Math.ceil(x.left * 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : `${m}m`;
 }
@@ -705,7 +707,7 @@ function liveUpdate() {
   const faces = (x.faces || []).slice(0, 5).map((m) => { const q = S.sv.find((s) => s.id === m.id || s.name === m.name); return q ? pplFace(q) : ''; }).join('');
   card.innerHTML = `<div class="r1"><span class="lpI">${liveSign(x, 22)}</span><span class="t"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="tm" style="color:${x.col}">${liveTime(x)}</span></div>`
     + (faces ? `<div class="fc">${faces}</div>` : '') + `<div class="bar"><i style="width:${Math.round(x.bar * 100)}%;background:${x.col}"></i></div>` + (x.ends ? `<div class="ends"><span>${esc(x.ends[0])}</span><span>${esc(x.ends[1])}</span></div>` : '')
-    + `<div class="lpBt"><button class="lpX">Close</button><button class="act go lpGo">Show me</button></div>`;
+    + `<div class="lpBt"><button class="lpX">Close</button><button class="act go lpGo${x.red ? ' lpRed' : ''}">${x.act || 'Show me'}</button></div>`;
   card.querySelector('.lpX').onclick = () => { LIVE.open = null; liveUpdate(); }; card.querySelector('.lpGo').onclick = () => { LIVE.open = null; liveUpdate(); x.go(); };
 }
 function stripUpdate() {
