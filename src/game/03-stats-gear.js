@@ -297,7 +297,7 @@ function changeProfession(s, job) {   // keeps every class level and every learn
   if (!s || s.job === job || !professions[job]) return false;
   syncClass(s); const c = s.cls[job] || { l: 1, xp: 0 }; s.job = job; s.l = c.l; s.mastery = c.xp; s.mastered = c.l >= LEVEL_CAP;
   if (s.post && s.post.staff === s) { s.post.staff = null; } s.post = null; setMaxHp(s); syncClass(s);
-  say(`${s.name} is now a ${job} (Lv.${s.l}).`, true); if (typeof autoStaff === 'function') autoStaff(); return true;
+  say(`${s.name} is now ${/^[AEIOU]/.test(job) ? 'an' : 'a'} ${job} (Lv.${s.l}).`, true);   /* bug B12: "Lena is now a Engineer" */ if (typeof autoStaff === 'function') autoStaff(); return true;
 }
 let cookT = -1, cookV = 1; const cookSave = () => { if (cookT !== tick) { cookT = tick; cookV = world.buildings.some((b) => DEFS[b.type] && DEFS[b.type].fam === 'kitchen' && !b.burnt && b.staff && b.staff.job === 'Cook') ? .85 : 1; } return cookV; };   /* 3D.67: a Cook running a kitchen makes the town's food go 15% further */
 const ration = (s) => cookSave() * TUNE.eat * (RATION_BASE[s.job] || 1) * (1 + .06 * (Math.min(LEVEL_CAP, s.l || 1) - 1)) * (hasT(s, 'eater') ? 1.3 : 1);   // rations per day (half food, half water)

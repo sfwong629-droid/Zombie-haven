@@ -1183,8 +1183,16 @@ async def t_naptext(br, port, t):   # bug B27 (bug sweep, 21 Nov): someone nappi
     t.ok(r['why'] == 'Sleeping at the ' + r['hq'], f"their line reads \"{r['why']}\" (was \"Sleeping at the Camp at Camp\")")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_anjob(br, port, t):   # bug B12 (ChatGPT tester): "Lena is now a Engineer"
+    ctx, pg, errs = await open_game(br, port, 'anjob')
+    r = await pg.evaluate("""() => { const S = ZH.S, s = S.sv[0], out = {}; for (const job of ['Engineer', 'Medic', 'Engineer', 'Guard']) { if (s.job === job) continue; ZH.changeProfession(s, job); out[job] = document.getElementById('say').textContent; } return out; }""")
+    print('      anjob:', r)
+    t.ok(' is now an Engineer ' in r.get('Engineer', ''), f"an Engineer ({r.get('Engineer')})")
+    t.ok(any(' is now a ' + j + ' ' in r.get(j, '') for j in ('Medic', 'Guard')), f"a Medic, a Guard ({r.get('Medic')}, {r.get('Guard')})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
