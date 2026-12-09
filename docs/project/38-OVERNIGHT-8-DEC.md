@@ -110,3 +110,39 @@ All four jobs done. Two numbers changed, both live; everything else is measureme
 **For other chats:** Strongholds chat: W300 (2) and (3), and `sh_probe2.js` for any new map. Features chat: `NIGHT_ERA2` sits beside `NIGHT_WAVES` in `src/game/10-enemies-walls.js` (one line and one factor on the `desired` line), in case a merge touches it. Planning chat: `00-START-HERE.md`'s build line and live version were last right at version 376; later sessions' numbers are in their own reports.
 
 **Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `08-BALANCE.md`, `05-NOW.md`, `00-START-HERE.md`, `15-STRONGHOLDS.md`.
+
+### Bugs chat (stopped 9 Dec, about 00:55)
+Jobs 1, 2, 3 and 5 done; job 4 (the rest of section B) three of sixteen done. Ten builds, all live.
+
+**How this session ran:** the `add_repo` tool was not among its tools; the repo was already attached and cloned. The first build took 3D.434 in the same minute as the Story build chat, so it got a number-only build, 3D.435; after that the number was claimed after the suite, just before the commit. Published three times with the Artifact tool (the published page with the tag raised, `js/game.js`, and `css/phone.css` the last time), the offline copy each time (`offline_check.js` ok, `sw.js` says 3D.448). Each read of the live page is costly for a session, so builds were published in groups, not one by one: every build was pushed at once and went live with the next publish (some with another session's). The suite passed for every build; `sound` fails every time in this cloud, alone too (the `breach` effect peaks at 1.006: for the Music chat); `geometry`, `fixloop` and `expchoices` each failed once in a full run and passed alone.
+
+**Live (version 379 = 3D.448):**
+1. **3D.435 (job 3, W147's extra):** the "Out of ammo" row goes once no gunner has an empty gun; "X left the Haven" goes after 12 game hours (Claude's pick; the event log keeps it). Check `rowsgo`.
+2. **3D.436 and 3D.444:** babies always get a real name (50 names, were 20; long towns had "Kid 3", "Kid 4"), and anyone called "Kid N" in an older save, the Test towns too, gets a real name on load. Checks `kidnames`, `kidrename`.
+3. **3D.438 (job 2, the stuck workers):** found the cause. A damaged piece on the line between two buildings has nowhere to stand beside it; the most handy worker was sent to it every second, for days, and no other piece was repaired. Such a piece is now left for 3 game hours and the next one is taken. Check `fixloop`.
+4. **3D.440:** a workplace whose door is walled in: the worker tried every 2 game minutes for ever (350 times in 8 game days in a sweep town). Now 3 game hours between tries, and from the second miss a Needs you row: "No way to the Rain Barrel's door" (Claude's pick). Check `workwall`.
+5. **3D.445, 3D.446, 3D.447 (job 4):** B27 "Sleeping at the Camp" (was "... at the Camp at Camp"), B12 "is now an Engineer", B15 no baby announced while a parent is down or in hospital. Checks `naptext`, `anjob`, `babydown`.
+6. **3D.448:** **the Needs you list could not be read in the phone look**: every row's words were drawn on top of each other in the middle of the list, since 3D.390 (27 Nov; a style meant for the app tiles also caught the rows). Found while taking the picture of build 4's new row. Fixed; check `needrows` on three phone sizes.
+
+**Job 1, the sweep:** `bug_sweep.py` on four towns, about 330 game days (a new town to level 5; the Test towns of level 12, 17 and 20 carried on). No crash, no page error, no broken number, every save and load the same. What it found is builds 1 to 4 above; the rest is in `03-BUGS.md`, "Bug sweep of the overnight run".
+
+**Job 2, the three stuck zombies:** not seen in any sweep town (B32, can't reproduce). The sweep keeps checking.
+
+**Job 5, W274's question (does a town survive an update?):** yes, as far as the game goes. A town made in each of 3D.233, 280, 330, 351, 375, 402 and 428 loads whole in today's build and plays on (new tool `tools/qa/old_builds_save_check.py`); so do the seven Test towns and the 21 Nov town of 40 people. If the owner's town really was gone, the cause is outside the game's saving (for example the browser clearing the page's storage). W274 stays open with that question.
+
+**Waiting, and why:**
+- Section B's other open bugs (B3 to B10, B13, B14, B16): each needs a decision or a rework bigger than one small fix (what the Armory may swap, what the weekly grade counts, what "no room" should offer); not started.
+- B33 (rough sleepers while the count says beds are free: the count includes a wrecked Camp) and B34 (one Cook at a blocked door, once): written up, not fixed.
+
+**W items:** opened W301 (the play check of these builds, with the two picks). Closed: none. W147 and W274 got their findings and stay open for the owner's answers.
+
+**Pictures:** `runs/ui_samples/needs_you_rows_before.png` (the list as it was) and `runs/ui_samples/needs_you_rows_fixed.png` (3D.448, with the new "No way to the Rain Barrel's door" row).
+
+**Try it:**
+- The Needs you list (3D.448): Test towns → Level 12 → 🧪 Test → Boss night, then tap the ⚠ button: each row's words beside its own icon.
+- Out of ammo (3D.435): Test towns → Level 15 → 🧪 Test → Spawn zombies a few times until the row "Out of ammo" shows, then Tools → Fill the stock: the row goes within a few seconds.
+- Names (3D.444): Test towns → Level 20 → People: nobody is called "Kid 1" to "Kid 5" any more.
+- The stuck repair worker (3D.438) and the walled-in door (3D.440): no test town has them ready. In your own town: put fences on all the open sides of the tile in front of a Rain Barrel's door; within 6 game hours (🧪 Test → Skip an hour in a test town) the row "No way to the Rain Barrel's door" shows, and goes after you take a fence away.
+- B27, B12, B15: any town. Change someone's job to Engineer (People → the person → Job): "is now an Engineer".
+
+**Mirrored to the Project:** `38-OVERNIGHT-8-DEC.md`, `03-BUGS.md`, `05-NOW.md`, `00-START-HERE.md`.

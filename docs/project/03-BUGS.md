@@ -69,12 +69,13 @@ Status: **open** · **reproduced** (Claude can make it happen on demand) · **fi
 | B32 | Three zombies in one spot for 24 game hours (the Balance chat's note, W278). | Balance chat, 5 Dec | **can't reproduce** (9 Dec): not seen in about 330 game days of tonight's sweeps (levels 1 to 5, 12, 17 and 20). The sweep keeps checking for it. |
 | B33 | People sleep rough while the count says beds are free (34 nights in two sweep towns). | bug sweep, 8 Dec | **open, not confirmed as a bug**: in the towns looked at, the Camp or Tents were wrecked on those nights and the bed count (`bedCount`) still counts a wrecked Camp's 8 beds. To look at: should the People screen's bed count leave out wrecked shelters? |
 | B34 | One Cook stood 3 game hours with a load at a blocked door ("That door is blocked: taking the load round to another"), level 20 town. | bug sweep, 8 Dec | open (seen once; not looked at yet). |
+| B35 | **The Needs you list could not be read in the phone look**: every row's words were drawn on top of each other in the middle of the list. Since 3D.390 (27 Nov) the app tiles' style (class `apT`) also caught the rows' text, which has the same class name. | found by Claude while photographing B31's new row, 9 Dec | **fixed in 3D.448** (9 Dec, live): each row's words sit in their own row beside its icon. Check: `tests/run_tests.py needrows` (320, 390 and 430 wide). Pictures: `runs/ui_samples/needs_you_rows_before.png`, `needs_you_rows_fixed.png`. |
 
 UI problems are listed in `04-UI.md`, not here.
 
 ### Bug sweep of the overnight run (Bugs chat, 8 to 9 Dec)
 `tools/qa/bug_sweep.py` on four towns, about 330 game days: a new town (seed 21, 99 days, to level 5) and the Test towns of level 12 (120 days), 17 (51 days) and 20 (48 days) carried on with `RESUME=`. No crash, no page error, no broken number; every save and load came back the same (9 round trips).
-- **Fixed from it, one build each:** B28 (3D.435), B29 (3D.436, 3D.444), B30 (3D.438), B31 (3D.440). From the old list: B27 (3D.445), B12 (3D.446), B15 (3D.447).
+- **Fixed from it, one build each:** B28 (3D.435), B29 (3D.436, 3D.444), B30 (3D.438), B31 (3D.440), and B35 (3D.448), found while taking B31's picture. From the old list: B27 (3D.445), B12 (3D.446), B15 (3D.447).
 - **Rows that stay 48 game hours and are right to stay** (the town really is in that state, or the bot never acts on them): gaps in the wall, jobs need a worker, No backup this week, Ready to level up, Research ready, Out of food or water, a wrecked building, Rain Barrel is full, buildings are full.
 - **Not confirmed or left:** B32 (stuck zombies, not seen), B33 (rough sleepers: the bed count includes a wrecked Camp), B34 (one Cook at a blocked door, once).
 - **Old saves (W274's question):** `tools/qa/old_builds_save_check.py` made a town in 3D.233, 280, 330, 351, 375, 402 and 428 and loaded each in 3D.440: all seven came back whole and played on 2 game days with no error (saves from before 3D.375 gain one wall piece and 2 wood: the move to walls on the lines, as designed). The seven Test towns (saved by 3D.379) and the 21 Nov town of 40 people (`runs/long-run-21nov/town_s7_day254_backup.json`) load whole too. So the game does not lose a town on an update; if the owner's town was gone, the cause is outside the game's own save code (for example the browser clearing the page's storage), and the Backups button is the guard.
@@ -110,6 +111,7 @@ The owner: "Can you do a bugs test for the whole game during the whole game play
 - **One real bug:** B17, found by `profession`. That test stays failing until B17 is fixed (owner, 16 Nov: fix the bugs first, no "known bug" marking).
 
 ## Fixed (last 10)
+- 3D.448: B35 the Needs you list is readable again in the phone look (every row's words sat on top of each other since 3D.390). Check: `tests/run_tests.py needrows`.
 - 3D.447: B15 no baby is announced while a parent is down or in hospital. Check: `tests/run_tests.py babydown`.
 - 3D.446: B12 "is now an Engineer". Check: `tests/run_tests.py anjob`.
 - 3D.445: B27 "Sleeping at the Camp" (was "... at the Camp at Camp"). Check: `tests/run_tests.py naptext`.
