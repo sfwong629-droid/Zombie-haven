@@ -171,3 +171,41 @@ Jobs 1, 2, 3 and 5 done; job 4 (the rest of section B) three of sixteen done. Ni
 
 **Try it:**
 - Take command (3D.449): Test towns → Level 9 → 🧪 Test → Jump to: Boss night (or Raiders). When the red pill appears over the dock, tap it; tap a fighter, then the ground, then a zombie; try the stance button; Hand back. Also tap the black pill at the top during the attack: its card has the same button.
+
+### Story build chat (stopped 9 Dec, about 09:05)
+Job 1 is done and live. Job 2 is started: the approved words, the way scenes play, and the first three scenes are live; eight scenes of levels 2 to 5 are still to build. The session ran out of room before the night's list did.
+
+**Live (version 381 = 3D.451, the offline copy in step):**
+- **3D.434** · Messages: a faction's name is never cut short; the standing chip sits on the second line. Check `tools/qa/thread_names_check.js`. Picture `runs/ui_samples/thread_names_built.png` (small phone: `thread_names_built_small.png`).
+- **3D.437** (first pushed as 3D.436, a number two sessions took in the same minutes) · **the Foundry's prices**: the Foundry's row in Town · Defense sells a piece of Foundry gear for scrap, one piece every three days: a friend pays 10, neutral 16, an enemy 28; no sale at war or beaten; buying warms them by 2. The faction's page says the prices. Check `tools/qa/foundry_price_check.js`. Pictures `foundry_price_built.png`, `foundry_price_page.png`.
+- **3D.441** · **Day 1 and the missions in the approved words**: the thirteen lines that ask for a mission, Marcus's "You got us out. You call it." and Ben's charger line at the start of The Haven, the radio's three lines at dusk on day 1. On a narrow phone the chat head's buttons go under the line, so a full sentence is not squeezed. Check `tools/qa/story_words_check.js` (it reads `22-STORY-TEXTS.md` and compares). Pictures `story_words_built.png`, `story_words_thread.png`.
+- **3D.443** · **scenes play in a town**, and the first: **Beans again** (day 2, breakfast): speech bubbles over Ben, Lena and Marcus, kept in The Haven. Check `tools/qa/scene_check.js` (reads the page, compares, then plays the scene). Pictures `scene_beans_town.png`, `scene_beans.png`.
+- **3D.450** · **June**: Greenwater's first visit is June's thread in the approved words; "Why not?" gets her answer; after the trade she throws in a jar of pickles. Check `tools/qa/june_check.js`. Pictures `scene_june.png`, `scene_june_after.png`.
+- **3D.451** · **They don't rot** (level 2): Lena's photo of the burn pile and three texts in The Haven. A story photo is a stand-in card (a camera and its caption) until it is drawn. Picture `scene_rot.png`.
+- My publishes also put live other sessions' pushed builds: 3D.430 to 3D.433 (Balance, with version 372), 3D.435 and 3D.436 (Bugs, with 374), 3D.438 to 3D.442 and 3D.444 (with 377).
+
+**Decided by the owner's permission of 8 Dec, to change after test play if he wants:**
+- The Foundry's three prices (10, 16, 28 scrap), one piece every three days, +2 standing a purchase. The Balance chat has not run the bot on it.
+- June takes no tins, so her first trade needs 6 fresh food (the meal 5). A town living on its fourteen tins on day 3 cannot trade yet; the game's rule before was any food.
+- "Why not?" shows no gain and cost (it is a question, not a choice).
+- A scene plays only at its own level, so an old town or a test town does not replay the story at once. A line whose speaker is dead is left out.
+- Left as they were, because the page has no words for them: the how-to steps under "how?", the replies you tap in June's thread, June's lines when you have nothing to trade, and the small grey line "June, from Greenwater, stops at the gate with a handcart."
+- Beans again: Amy scraping half her bowl into Ben's (no words) is not shown.
+
+**Waiting, and why:**
+- Scenes not built, in order: The first bite, The one who didn't get sick, Marcus's truck, Your first trip, Greenwater's graveyard, Bob, The Foundry (Hale's first visit still says the old words), Banner 1. The first two need the bite-fever code to start a scene and a name put into a line ({bitten}, {immune}), and the immune survivor picked at level 3 or 4 (build list job 9). Bob and Banner 1 need a "drive" card whose clip (V10, V26) is a stand-in.
+- The radio man still shows the name "DJ Moth" before level 15; the page says he has no name until then. Not touched.
+- Seen, not fixed (the UI chat's): three bubbles at once overlap when the game runs fast; the pickles button says "3 parts" though it is paid in scrap.
+
+**W items:** W302 opened (test play of the above). None closed.
+
+**Try it:**
+- Thread names: Test towns → Level 12 → More → Messages.
+- The Foundry's prices: Test towns → Level 12 → Town → Defense → Factions → the Foundry's row ("Foundry gear"); the page: Messages → the Foundry's ring.
+- The approved words: a new town; the first texts in The Haven, each mission's line in the chat head, the radio at 19:00 on day 1.
+- Beans again: a new town, day 2, between 07:00 and 12:00, watch the camp.
+- June: a new town, from day 3, when Greenwater first comes (have 6 fresh food from a Garden Plot). No test town has it: they have all met Greenwater.
+- They don't rot: a new town at level 2, in the daytime; then Messages → The Haven. No test town has it (the lowest is level 3).
+
+**To mirror:** done by this session (`38-OVERNIGHT-8-DEC.md`, `05-NOW.md`, `00-START-HERE.md`), unless the notes at the end of the session say a write was refused.
+
