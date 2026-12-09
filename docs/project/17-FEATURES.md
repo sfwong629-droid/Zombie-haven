@@ -142,6 +142,8 @@ Owner, 25 Nov: "A large part of the game I am not able to test because it will t
 **Step 4, done 6 Dec (docs, no build):** every owner item in `05-NOW.md` that needs a moment or a level ends with a **Try it:** line (W121, W143, W147, W161, W164, W229, W231, W241, W244, W259, W262, W271), and the rule is in `00-START-HERE.md`, How we work, 6. What the towns hold: level 3 (day 4, 7 people: Tents, a Medical Tent, Canteen, two Garden Plots), 5 (day 5, 9 people, a Gym and Scrapyard), 9 (day 70, 18 people, six Tents, a Kennel), 12 (day 147, 25 people, a Trading Post), 15 (day 203, 28 people), 17 (day 229, 27 people, Armory, Garage, Library, Quarry), 20 (day 233, 33 people, the only one with a full wall ring and a gate, School, Solar, Turbine). Only the farm fence stands in the others. **W274 is built.**
 
 ## 9. Take command (W294)
+**Owner, 9 Dec, 17:05: "its ok, take command works".** W294 is done.
+
 Decided 16 Nov (`01-VISION.md`; `02-DECISIONS.md`): a Take command button when the town is attacked, fighters only, the same controls as raids, optional. Mockups 8 Dec (`runs/ui_samples/command_sheet.png`). Owner, 8 Dec, about 23:00, for the overnight run: **"Yes, use Claude's picks"** and **"Push and publish, I test after"**: 1A (the red pill over the dock) and 1B (the button on the live pill's card), the rules as proposed. Code: `src/game/10d-command.js`.
 
 | Build | What | Check |
