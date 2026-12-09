@@ -2,7 +2,7 @@
 
 The Features chat builds what the other chats decided, one change per build, each with a scripted check. Order: `15-REVIEW.md`, section 6. This page says what is built, how it is checked and what is next.
 
-**Numbers taken by this chat:** builds **3D.284 to 3D.288**, **3D.306**, **3D.308**, **3D.310**, **3D.351**, **3D.359**, **3D.361** and **3D.366** (3D.289 to 3D.301, 3D.303 and 3D.305 are the Balance chat's, 3D.302 and 3D.304 the Strongholds chat's; this build was first pushed as a second 3D.303 in the same minute as the Balance chat's, then renumbered past the builds the other chats pushed meanwhile); waiting items **W226**, **W227** (both done), **W228** (done), **W229** (first written as W224 and W225, numbers the Story chat had already taken), **W244** (W243 was the Strongholds chat's the same night).
+**Numbers taken by this chat:** builds **3D.284 to 3D.288**, **3D.306**, **3D.308**, **3D.310**, **3D.351**, **3D.359**, **3D.361** **3D.366** and **3D.449** (3D.289 to 3D.301, 3D.303 and 3D.305 are the Balance chat's, 3D.302 and 3D.304 the Strongholds chat's; this build was first pushed as a second 3D.303 in the same minute as the Balance chat's, then renumbered past the builds the other chats pushed meanwhile); waiting items **W226**, **W227** (both done), **W228** (done), **W229** (first written as W224 and W225, numbers the Story chat had already taken), **W244** (W243 was the Strongholds chat's the same night).
 
 ## 1. Where things stand
 
@@ -11,7 +11,7 @@ The Features chat builds what the other chats decided, one change per build, eac
 | Healing (W130) | 20 Nov, `02-DECISIONS.md`, "Nights and survival" | **Built: 3D.284 to 3D.287. Pushed 22 Nov. Owner, 22 Nov: "yes the tent worked" (W227)** |
 | The radio rescue truck (W129) | 19 Nov; look C (W228, 22 Nov) | **Built: 3D.288** (the truck leads the zombies out), **3D.306** (the medics carry the fallen in), **3D.308** (the words). **Owner, 6 Dec: "that fine." (W229, done)** |
 | The daytime threat | 16 Nov, `01-VISION.md` | **Part 1 built: 3D.310** (roaming groups outside the walls). **Part 2 built: 3D.426** (the warned daytime horde, live, version 369). **Owner, 6 Dec: "that fine." (W244, done)** Next: Take command |
-| Take command | 16 Nov | After the daytime threat |
+| Take command (W294) | 16 Nov; the owner's permission of 8 Dec (Claude's picks 1A and 1B, the rules as proposed) | **First build: 3D.449** (picking, moving, attacking, stances, Hand back; live, version 380). Section 9 |
 
 **W226, push access: done.** The first try was refused; the owner asked again and the second try was granted (22 Nov, 08:57). The nine commits went on top of two newer ones from other chats (`d95cbf3`, `80d3026`; docs and an art tool, no game code), so nothing had to be redone.
 
@@ -140,3 +140,26 @@ Owner, 25 Nov: "A large part of the game I am not able to test because it will t
 **Publishing:** upload `assets/testtowns/` with the game (the published page reads them; without them the list says the towns could not be loaded). The iPhone offline copy takes every file under `assets/`.
 
 **Step 4, done 6 Dec (docs, no build):** every owner item in `05-NOW.md` that needs a moment or a level ends with a **Try it:** line (W121, W143, W147, W161, W164, W229, W231, W241, W244, W259, W262, W271), and the rule is in `00-START-HERE.md`, How we work, 6. What the towns hold: level 3 (day 4, 7 people: Tents, a Medical Tent, Canteen, two Garden Plots), 5 (day 5, 9 people, a Gym and Scrapyard), 9 (day 70, 18 people, six Tents, a Kennel), 12 (day 147, 25 people, a Trading Post), 15 (day 203, 28 people), 17 (day 229, 27 people, Armory, Garage, Library, Quarry), 20 (day 233, 33 people, the only one with a full wall ring and a gate, School, Solar, Turbine). Only the farm fence stands in the others. **W274 is built.**
+
+## 9. Take command (W294)
+Decided 16 Nov (`01-VISION.md`; `02-DECISIONS.md`): a Take command button when the town is attacked, fighters only, the same controls as raids, optional. Mockups 8 Dec (`runs/ui_samples/command_sheet.png`). Owner, 8 Dec, about 23:00, for the overnight run: **"Yes, use Claude's picks"** and **"Push and publish, I test after"**: 1A (the red pill over the dock) and 1B (the button on the live pill's card), the rules as proposed. Code: `src/game/10d-command.js`.
+
+| Build | What | Check |
+|---|---|---|
+| **3D.449** | **First build: picking, moving, attacking, stances, Hand back** (live, version 380). While zombies or raiders are in the town or breaking its walls and a fighter is in town, a red **⚔ Take command · N fighters** pill sits over the dock (the Search pill makes room), and the live pill shows the attack (how many are in or at the walls) with **Take command** on its card. With command on: the dock gives way to the raid bar (team chips **A** and **B**, **All**, **👥 Squad**, **Hand back**), every fighter wears a ring in their team's colour with the letter beside it. A tap on a fighter (or a chip, or a name in Squad) picks; a tap on the ground sends the picked there (a lime marker and a dotted line; they walk past whatever is near); a tap on a zombie marks it (a red dashed ring) and they stay on it until it is down. Stances, on the picked one's button: **Attack**, **Hold** (keeps to the spot, fights what comes in reach), **Guard** (stays by the nearest person who is down or does not fight), **Pull back** (to the middle of town, fights only what reaches them). **Hand back** any time; command ends by itself about 3 seconds after the last zombie; a notification says "They fight on their own again". | `tools/qa/command_check.js`, three phone sizes, the level 9 test town at night with 14 zombies inside the north fence: no button with no zombie; the pill 44 px and above the dock; the card's button; the bar's buttons 44 px; every fighter led and nobody else, two even teams; a tap picks; a tap on the ground walks them there without stopping to fight; Hold keeps the spot; a tap on a zombie is followed until it is down; chips and All; nothing in the save; Hand back; ends by itself. Pictures `runs/ui_samples/cmd_built_sheet.png` (and `cmd_built_<size>_<A to D>.png`). `pill_check.js` now starts with no zombie in town. |
+
+**Rules as built** (the proposed ones, plus what had to be decided while building; all "decided by the owner's permission of 8 Dec, to change after test play if he wants"):
+- Fighters are Guards, Police Officers and Scavengers who are on their feet and in town. Two teams, split evenly in the order they joined the town; someone who gets back up joins the smaller team.
+- An order comes first: a fighter sent somewhere stops repairing a wall and is not called away to carry someone who is down (the people without orders still are). One who is already carrying someone finishes that first. **The town's own retreat rule still applies:** a badly hurt fighter falls back whatever the order.
+- A fighter left on Attack with no order behaves exactly as before (guard posts, rescues, repairs). After a move order they stay around the spot (about 6 tiles) and take on what comes near.
+- A spot walled off from the fighter is refused ("They can't get there"); so is a spot more than 4 tiles outside the town. A walk that takes more than 40 seconds stops where they got to.
+- In a scrum, a tap that could be the picked fighter or a zombie beside them counts as the zombie.
+- **No slow-motion.** The mockup said "¼ speed while someone is picked, as in raids", but raids have had no slow-motion since 3D.117 (owner: "match normal speed, no slow-down") and the standing rule says the emergency slow-down stays off. So with command on the game runs at **1x**, whatever the town's speed button says; it goes back to the town's speed on Hand back.
+- The live pill shows the attack only in the phone look; the red pill shows in every look. On the live pill the number is how many zombies are in or at the walls (the mockup showed the clock, which is already in the status strip).
+- Nothing is saved: a town loaded again has command off.
+
+**Two builds of the same thing:** the older Features chat built part 1 too, as its 3D.434 on its own unpushed branch `command-wip` (`05-NOW.md` said so at 23:52 on 8 Dec; with ¼ speed while commanding). The overnight session could not reach that branch and built this one from the mockups. `command-wip` must not be pushed on top of 3D.449; if the owner likes that one better, one replaces the other.
+
+**Not in this build:** Medkit, Throw and each job's ability (the second build). The fighters' rings are drawn flat on the ground, so one behind a building shows through it.
+
+**Seen while testing, for the Music chat:** the test suite's `sound` test fails about every other run on the `breach` sound alone: its loudest point comes out between 0.99 and 1.05 (the test wants under 0.99), with or without this build.
