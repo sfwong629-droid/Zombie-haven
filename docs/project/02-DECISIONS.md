@@ -305,7 +305,7 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
   - Nurse: gets a fallen zombie near her back on its feet every few seconds. Beat her by killing her first. Weak, stays at the back. Day 24.
   - Soldier (male): helmet and vest: bullets and arrows do half damage (the reverse of the Riot Zombie). Beat it with melee. Tough. Day 27. No gun.
   - Soldier (female, red crosses): the squad's medic: wounded zombies near her slowly heal. Comes with male Soldiers. Beat her by killing her first. Medium. Day 27. No gun.
-  - Delivery Driver (Story chat, 19 Nov): a Route 9 driver still pushing a loaded trolley; the trolley takes hits from the front (hit it from the side or behind, or knock the trolley over); drops a few tins (food). Medium, slow. Day 8 (estimate). No weapon.
+  - Delivery Driver (Story chat, 19 Nov): a Route 9 driver still pushing a loaded trolley; the trolley takes hits from the front (hit it from the side or behind, or knock the trolley over); drops a few tins (food). Medium, slow. Day 8 (estimate). No weapon. Owner, 9 Dec (W298): his trolley is a **flat-bed push trolley** stacked with cases (Claude's pick, "YOUR PICK"); moves: the walk leaning on the bar, and the Ram (previews in `tools/art/b3d/previews/driver/`).
 
 ## Music and sound
 - 18 Nov (Music chat): The Music chat owns the game's music and sound effects. Everything works offline: music and sounds are made by the game (`js/sound.js`) or are files in the repo with a licence we can use. One change per build, and the owner hears a sample before it goes in.
