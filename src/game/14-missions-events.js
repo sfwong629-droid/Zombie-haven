@@ -43,6 +43,15 @@ function allyDaily() { for (const k of ['toll', 'green', 'foundry', 'quar', 'hel
    gate or in their yard) for a Victory Banner; or buy a truce; or stay behind them on purpose. */
 const FOUNDRY_GEAR = ['kevlar', 'riot', 'military', 'plate', 'riothelm', 'hardhat', 'shotgun', 'rifle', 'sledge', 'katana'];
 const foundryGear = () => facGear('foundry');   /* 3D.147 tiered */
+/* Story build list, the factions (W291): the Foundry's prices. Hale sells a piece of Foundry gear for scrap, one piece every three days, and the price
+   follows the standing: a friend pays 10 scrap, neutral 16, an enemy 28 ("high prices"). At war or beaten there is no sale. Buying warms them a little (+2).
+   The numbers are Claude's pick, by the owner's permission of 8 Dec ("Yes, use Claude's picks"); to change after test play if he wants. */
+const STEEL_PRICE = { friend: 10, neutral: 16, enemy: 28 }, STEEL_DAYS = 3;
+function steelPrice() { return STEEL_PRICE[facStand('foundry')] || 0; }
+function steelOk() { const F = (S.fac || {}).foundry; return !!F && F.met && !F.war && facOk('foundry') && steelPrice() > 0; }
+function steelWait() { return Math.max(0, (fac('foundry').stNext || 0) - S.day); }
+function buySteel() { if (!steelOk()) return false; const c = steelPrice(), w = steelWait(); if (w > 0) { say(`The Foundry's next piece is ready in ${w} day${w === 1 ? '' : 's'}.`); return false; } if (!canPay({ mat: c })) { say(`A piece of Foundry gear costs ${c} scrap.`); return false; }
+  const F = fac('foundry'), id = foundryGear(); payCost({ mat: c }); flow('mat', 'Foundry gear', -c); F.stNext = S.day + STEEL_DAYS; stashAdd(id); facAdd('foundry', 2); SFX('build'); say(`${ITEMS[id].name} from the Foundry, in the stash.`); ui(); return id; }
 const facAdd = (k, n) => { const F = fac(k); F.att = Math.max(-100, Math.min(100, (F.att || 0) + n)); return F; };
 function foundryDaily() {
   const F = (S.fac || {}).foundry; if (!F || !F.met) return; if (F.goneUntil && F.goneUntil === S.day) { F.goneUntil = 0; F.att = -30; F.war = false; F.ren = Math.round(S.ren * .7); radio('foundry', rLine('foundryBack'), { level: 'important' }); } if (F.goneUntil > S.day) return;
