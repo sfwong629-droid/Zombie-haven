@@ -5870,11 +5870,21 @@ function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = ti
    text in The Haven from someone out of town; a 'pic' line is a photo they send (a stand-in picture with its caption until the Art chat draws it).
    One scene plays at a time, a line every few seconds; it waits while a card is open. A line whose speaker is dead or gone is left out.
    Each scene has its level (lv: from, to), so an old town or a test town does not replay the whole story at once.
-   S.sc = { done: { id: day }, cur: { id, i, w } }. Only in the phone look, where The Haven is. */
+   S.sc = { done: { id: day }, cur: { id, i, w } }. Only in the phone look, where The Haven is.
+   A scene the game starts by itself (not by the hour) has when: () => false and is started with scStart; if another scene is playing it waits its
+   turn (S.sc.q). A scene may have skip(i) (leave line i out) and said(i) (line i has just been said).
+   "The first bite" is two such scenes: bite (the morning the town's first bite fever starts, levels 1 to 5: Amy, Marcus, and Ben if there is a jar of
+   pickles to try; when Ben has said his line the jar is given) and bite2 (the next morning, when that jar has broken the fever). S.sc.bid and
+   S.sc.bitten are the bitten person's id and first name: {bitten} in a line is their name, and a speaker {bitten} is them. S.sc.jar: Ben tried the pickles. */
 const SC_GAP = 7;   /* scTick runs every 60 ticks: seven of them between lines, so one bubble is nearly gone before the next */
 const SCENES = {
   beans: { lv: [1, 1], when: () => S.day === 2 && S.hour >= 7 && S.hour < 12, L: [['say', 'Ben', 'Beans again.'], ['say', 'Lena', "you say that like there's a menu"], ['say', 'Marcus', "A year of beans. I've stopped tasting them. Doesn't stop me being hungry."]] },
   rot: { lv: [2, 2], when: () => S.hour >= 9 && S.hour < 17, L: [['pic', 'Lena', "last week's pile"], ['tx', 'Lena', "burn pile's ready"], ['tx', 'Lena', "a year and they still don't smell. I'll never get used to it"], ['tx', 'Ben', "Crows still won't go near them."], ['tx', 'Marcus', 'Burn them anyway.']] },   /* "They don't rot", level 2 */
+  bite: { lv: [1, 5], when: () => false, L: [['say', 'Amy', "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake."], ['say', 'Marcus', 'We lost two at the camp to it.'], ['say', 'Ben', "June said put pickles on anything bleeding. I'm trying it."]],   /* "The first bite", lines 1 and 2 */
+    skip: (i) => { const q = scBitten(); return !q || !q.fever || scWho(SCENES.bite.L[i][1]) === q || (i === 2 && !q.fever.pick && (S.pickles || 0) < 1); },   /* nobody says it once the fever is over; the one in bed says nothing; Ben only if there is a jar to try */
+    said: (i) => { if (i !== 2) return; const q = scBitten(); if (q && q.fever && !q.fever.pick) feverGive('pick', q.id); S.sc.jar = 1; } },
+  bite2: { lv: [1, 5], when: () => false, L: [['say', '{bitten}', 'I feel fine. Starving, though.'], ['say', 'Amy', 'Huh.']],   /* "The first bite", lines 3 and 4: the next morning */
+    skip: (i) => { const q = scBitten(); return !q || (i === 1 && scWho('Amy') === q); } },
 };
 /* The scene "June" (level 1, Greenwater's first trade; ✉️ June's thread): the first time Greenwater comes to a town that has tins, June writes the
    approved lines in place of the commune's stand-in ones. She will not take tins: the trade and the meal need fresh food. "Why not?" gets her answer
@@ -5888,15 +5898,20 @@ function juneFirst(asked) { const F = fac('green'), fresh = () => Math.floor(S.f
   if (!asked) B.unshift({ id: 'why', label: 'Why not?', say: 'Why not?', fn: () => juneFirst(true) });
   showEventPopup({ ask: 'green1', thread: 'green', ctx: asked ? '' : 'June, from Greenwater, stops at the gate with a handcart.', msgs: asked ? [JUNE[2]] : [JUNE[0], JUNE[1]], title: '🌿 GREENWATER COMMUNE', text: `June, from Greenwater, stops at the gate with a handcart. "${JUNE[0]}"`, stage: { scene: 'arrive', head: 'Greenwater Commune', icon: '🌿', badge: 'Visitors', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: 'June, from Greenwater, wants to trade.', buttons: B }); }
 function scStore() { const C = S.sc || (S.sc = { done: {} }); if (!C.done) C.done = {}; return C; }
-function scWho(n) { return S.sv.find((q) => q.name.split(' ')[0] === n && q.hp > 0 && q.mode !== 'away'); }
-function scLine(L) { const [kind, who, t] = L; if (kind !== 'pic' && !scWho(who) && HV_CAST[who]) return false;
-  if (kind === 'say') { const q = scWho(who); if (q) bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); hvLog(who, t); }
+function scBitten() { const C = S.sc || {}; return C.bid == null ? null : S.sv.find((q) => q.id === C.bid && q.hp > 0 && q.mode !== 'away'); }
+function scWho(n) { if (n === '{bitten}') return scBitten(); return S.sv.find((q) => q.name.split(' ')[0] === n && q.hp > 0 && q.mode !== 'away'); }
+function scLine(L) { const kind = L[0], C = S.sc || {}, me = L[1] === '{bitten}', who = me ? C.bitten || '' : L[1], t = C.bitten ? L[2].split('{bitten}').join(C.bitten) : L[2]; if (kind !== 'pic' && !scWho(L[1]) && (HV_CAST[who] || me)) return false;
+  if (kind === 'say') { const q = scWho(L[1]); if (q) bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); hvLog(who, t); }
   else if (kind === 'pic') hvLog('pic', who + '|' + t); else hvLog(who, t);
   return true; }
-function scStart(id) { const C = scStore(), T = SCENES[id]; if (!T || C.done[id] || C.cur) return false; C.cur = { id, i: 0, w: 0 }; return true; }
+function scStart(id) { const C = scStore(), T = SCENES[id]; if (!T || C.done[id]) return false; if (C.cur) { if (C.cur.id === id) return false; C.q = C.q || []; if (!C.q.includes(id)) C.q.push(id); return true; }   /* one at a time: it waits its turn */ C.cur = { id, i: 0, w: 0 }; return true; }
+/* the first bite fever of the town: the scene starts that morning (from feverStart). An old town, or a town past level 5, plays nothing. */
+function scBite(q) { if (!phoneOn() || S.won) return; const C = scStore(); if (C.done.bite || C.bid != null || (S.lvl || 1) > 5) return; C.bid = q.id; C.bitten = q.name.split(' ')[0]; scStart('bite'); }
+/* the morning the pickles broke that fever: lines 3 and 4. True when the scene carries "I feel fine. Starving, though.", so the notification does not say it a second time. */
+function scBiteEnd(q) { const C = S.sc; if (!C || C.bid !== q.id || !C.jar || C.done.bite2 || !phoneOn()) return false; if (!scStart('bite2')) return false; if (C.cur && C.cur.id === 'bite2') C.cur.w = 1;   /* a moment to get out of bed */ return true; }
 function scTick() { const C = S.sc; if (!C || !C.cur) return; const T = SCENES[C.cur.id]; if (!T) { C.cur = null; return; } if (cardOpen()) return; if (C.cur.w > 0) { C.cur.w--; return; }
-  while (C.cur.i < T.L.length && !scLine(T.L[C.cur.i++])) { /* a line nobody is there to say */ } C.cur.w = SC_GAP;
-  if (C.cur.i >= T.L.length) { const id = C.cur.id; C.done[id] = S.day; C.cur = null; if (T.end) T.end(); if (T.L.some((l) => l[0] !== 'say')) scPing(T); } }
+  while (C.cur.i < T.L.length) { const i = C.cur.i++; if (T.skip && T.skip(i)) continue; if (!scLine(T.L[i])) continue;   /* a line nobody is there to say */ if (T.said) T.said(i); break; } C.cur.w = SC_GAP;
+  if (C.cur.i >= T.L.length) { const id = C.cur.id; C.done[id] = S.day; C.cur = null; if (T.end) T.end(); if (T.L.some((l) => l[0] !== 'say')) scPing(T); while (C.q && C.q.length && !C.cur) { if (scStart(C.q.shift()) && C.cur) C.cur.w = SC_GAP; } } }
 function scPing(T) { const l = T.L.find((x) => x[0] !== 'say'); if (!l || typeof NF === 'undefined') return; const who = l[0] === 'pic' ? l[1] : l[1]; const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': ' + (l[0] === 'pic' ? 'sent a photo' : l[2]), who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }; go(); }
 function scHour() { if (!phoneOn() || S.won) return; const C = scStore(), lv = S.lvl || 1; if (C.cur) return; for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
 /* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
@@ -9002,8 +9017,8 @@ const FEVER = { p: .10, die: 1 / 3, dieMed: 1 / 6, days: 3, from: 3 };   /* 3D.4
 function bitBy(s) { const b = s.hitBy; return !!b && tick - b.t < 900 && !b.h && b.d <= 1.8; }
 function feverRoll(s) { return bitBy(s) && !s.immune && !s.fever && !s.bit && S.day >= FEVER.from && s.hunger < 100 && s.thirst < 100 && rnd() < FEVER.p; }
 function feverBed(q) { const b = careDest(); q.careAt = b; if (b) q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.moving = false; q.dest = null; q.path = null; q.facility = null; q.activity = null; q.target = null; q.stateTicks = 99999; q.careTotal = 99999; q.why = 'Bite fever: in bed'; }
-function feverStart(q) { q.bit = false; q.fever = { d: 1, day: S.day }; if (S.fl) q.fl = Math.min(100, flOf(q) + FL.bite); emote(q, '🌡️', 200, true); feverBed(q); const amy = S.sv.find((x) => /^Amy\b/.test(x.name) && x !== q && x.hp > 0); banner(`The Haven · ${amy ? 'Amy: ' : ''}${q.name.split(' ')[0]} has bite fever. Three days`, q); logEvent(`${q.name} has bite fever.`, 'important'); }
-function feverEnd(q, how) { delete q.fever; if (S.fl && how === 'pick') q.fl = Math.max(0, flOf(q) - FL.bite); q.stateTicks = 0; q.hunger = Math.max(q.hunger || 0, 60); if (how === 'pick') banner(`The Haven · ${q.name.split(' ')[0]}: I feel fine. Starving, though`, q); else banner(`The Haven · ${q.name.split(' ')[0]}'s fever broke on its own`, q); logEvent(`${q.name}'s fever broke${how === 'pick' ? ' overnight: a jar of pickles' : ''}.`, 'important'); }
+function feverStart(q) { q.bit = false; q.fever = { d: 1, day: S.day }; if (S.fl) q.fl = Math.min(100, flOf(q) + FL.bite); emote(q, '🌡️', 200, true); feverBed(q); const amy = S.sv.find((x) => /^Amy\b/.test(x.name) && x !== q && x.hp > 0); banner(`The Haven · ${amy ? 'Amy: ' : ''}${q.name.split(' ')[0]} has bite fever. Three days`, q); logEvent(`${q.name} has bite fever.`, 'important'); scBite(q);   /* the scene "The first bite": the town's first fever */ }
+function feverEnd(q, how) { delete q.fever; if (S.fl && how === 'pick') q.fl = Math.max(0, flOf(q) - FL.bite); q.stateTicks = 0; q.hunger = Math.max(q.hunger || 0, 60); if (how === 'pick') { if (!scBiteEnd(q)) banner(`The Haven · ${q.name.split(' ')[0]}: I feel fine. Starving, though`, q); }   /* the first bite: the scene says it, as a bubble and in The Haven */ else banner(`The Haven · ${q.name.split(' ')[0]}'s fever broke on its own`, q); logEvent(`${q.name}'s fever broke${how === 'pick' ? ' overnight: a jar of pickles' : ''}.`, 'important'); }
 function feverGive(what, id) { const q = S.sv.find((x) => x.id === id && x.fever); if (!q) return false; const f = q.fever;
   if (what === 'pick') { if (f.pick) return false; if ((S.pickles || 0) < 1) { say('No pickles. Greenwater sells them once they are warm to you.'); return false; } S.pickles -= 1; f.pick = true; SFX('build'); say(`${q.name.split(' ')[0]} gets a jar of pickles. The fever should break by morning.`); }
   else { if (f.med || f.pick) return false; if ((S.meds || 0) < 1) { say('No medicine.'); return false; } S.meds -= 1; flow('meds', 'Bite fever', -1); f.med = true; SFX('build'); say(`${q.name.split(' ')[0]} gets medicine. It helps. It does not break the fever.`); }
