@@ -274,7 +274,7 @@ function chooseLifePurpose(s) {
     const u = urgentNeed(s), b = u && chooseFacility(s, true, URGENT_FOR[u]);
     if (b) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${u}: a quick break, then back to the ${postName(gp)}`; return; }
     s.dest = postPt(gp); s.mode = 'walk'; s.purpose = 'post'; s.path = null; s.stateTicks = 900; s.why = `Heading to the ${postName(gp)} (${(POST_SCHED[gp.sched] || POST_SCHED.night).name.toLowerCase()})`; return; } }
-  if (onShift(s)) {   /* V2.36: on shift → back to work unless something urgent comes first */
+  if (onShift(s) && !(s.noWork && s.noWork.b === s.post && s.noWork.t > tick)) {   /* V2.36: on shift → back to work unless something urgent comes first */
     const u = urgentNeed(s), b = u && chooseFacility(s, true, URGENT_FOR[u]);
     if (b) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${u}: quick break at the ${DEFS[b.type].name}, then back to work`; s.returnToWork = true; return; }
     if (!u && s.chop === true && rnd() < .3 && tryGather(s)) { s.why = 'Gathering for a while, then back to the ' + DEFS[s.post.type].name; return; }   /* 3D.30: Gather on = part of the shift goes to gathering */
@@ -417,8 +417,10 @@ function ai(s) {
     if (!s.post || !world.buildings.includes(s.post) || s.post.staff !== s) { s.post = null; enterFree(s, 30); return; }
     if (acquireEnemy(s)) return;   /* 3D.63: any fighter who picked a fight stops heading to work this tick */
     const r = followPath(s, Wd.doorPoint(s.post), WALK * 1.1);
-    if (r === 'arrived') { if (!OPEN_AIR.has(s.post.type)) s.w = { ...Wd.doorPoint(s.post) }; s.mode = 'work'; s.activity = 'Working'; s.stateTicks = shiftLeft() || 600; s.path = null; s.returnToWork = false; s.why = `Working at the ${DEFS[s.post.type].name}` + (shiftLeft() ? ` until ${shifts().find(([a, z]) => S.hour >= a && S.hour < z)[1]}:00` : ''); }
-    else if (r === 'fail') { enterFree(s, 120); s.why = "Couldn't reach work — trying later"; } return;
+    if (r === 'arrived') { s.noWork = null; if (!OPEN_AIR.has(s.post.type)) s.w = { ...Wd.doorPoint(s.post) }; s.mode = 'work'; s.activity = 'Working'; s.stateTicks = shiftLeft() || 600; s.path = null; s.returnToWork = false; s.why = `Working at the ${DEFS[s.post.type].name}` + (shiftLeft() ? ` until ${shifts().find(([a, z]) => S.hour >= a && S.hour < z)[1]}:00` : ''); }
+    else if (r === 'fail') {   /* bug sweep, 8 Dec: a workplace whose door is walled in was tried again every 2 game minutes for ever ("Couldn't reach work" 350 times in 8 days, one worker). Now the worker waits 3 game hours between tries (as for a building they use, 3D.260), and from the second miss a Needs you row says which door has no way to it; the row goes when they get in */
+      const b = s.post, n = s.noWork && s.noWork.b === b ? s.noWork.n + 1 : 1; s.noWork = { b, t: tick + 3000, n }; enterFree(s, 120); s.why = "Couldn't reach work — trying later";
+      if (n >= 2) note('critical', `No way to the ${DEFS[b.type].name}'s door: ${s.name} can't get to work`, { key: 'nodoor' + b.x + ',' + b.y, icon: '🚧', at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => world.buildings.includes(b) && b.staff === s && S.sv.includes(s) && !!s.noWork && s.noWork.b === b }); } return;
   }
   if (s.mode === 'work') {
     s.moving = false; if (!s.post || !world.buildings.includes(s.post) || s.post.staff !== s) { s.post = null; s.activity = null; enterFree(s, 30); return; }

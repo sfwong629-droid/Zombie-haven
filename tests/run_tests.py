@@ -1141,8 +1141,27 @@ async def t_fixloop(br, port, t):   # bug sweep, 8 Dec (the Balance chat's "two 
     t.ok(r['good'] >= 100, f"the next damaged piece is repaired meanwhile ({r['good']} of 100; before: never)")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_workwall(br, port, t):   # bug sweep, 8 Dec: a workplace whose door is walled in: its worker tried again every 2 game minutes for ever ("Couldn't reach work" 350 times in 8 days), and nothing told the player
+    ctx, pg, errs = await open_game(br, port, 'workwall')
+    await pg.evaluate(PLACE, 'barrel')
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd; S.z.length = 0; S.hour = 8; if (!W.edges) W.edges = new Map(); const b = W.buildings.find((o) => o.type === 'barrel'); if (!b.staff) { b.staff = S.sv[0]; S.sv[0].post = b; }
+      for (const e of [...W.edges.values(), ...W.walls.values()]) { e.hp = e.max; e.broken = false; }
+      const s = b.staff, d = Wd.approachPoint(b), dx = Math.floor(d.x), dy = Math.floor(d.y), put = [];   /* the tile in front of the door, shut in on its three open sides */
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = dx + ax, ny = dy + ay; if (nx >= b.x && nx < b.x + b.w && ny >= b.y && ny < b.y + b.h) continue; const o = Wd.edgeOf(dx, dy, nx, ny), e = { s: o.s, x: o.x, y: o.y, type: 'wood', hp: 100, max: 100, broken: false, edge: true }, m = Wd.edgeMid(e); e.cx = m.x; e.cy = m.y; W.edges.set(Wd.ekey(o.s, o.x, o.y), e); put.push(Wd.ekey(o.s, o.x, o.y)); }
+      Wd.bump(W); s.w = { x: dx + 4.5, y: dy + 3.5 }; s.mode = 'free'; s.stateTicks = 1; s.sleeping = false; s.fatigue = 0; s.hunger = 0; s.thirst = 0;
+      let miss = 0, last = '', rowAt = null; const row = () => [...ZH.alerts.keys()].some((k) => k.startsWith('nodoor')); const k0 = ZH.tick;
+      while (ZH.tick - k0 < 7000) { ZH.step(5); S.z.length = 0; if (S.hour >= 16) S.hour = 8; s.fatigue = 0; s.hunger = 0; s.thirst = 0; const w = s.why || ''; if (w !== last) { last = w; if (/Couldn.t reach work/.test(w)) miss++; } if (rowAt == null && row()) rowAt = miss; }
+      ZH.alertsTick(); const rowOn = row(); for (const k of put) W.edges.delete(k); Wd.bump(W);
+      let worked = false; const k1 = ZH.tick; while (ZH.tick - k1 < 5000 && !worked) { ZH.step(5); S.z.length = 0; if (S.hour >= 16) S.hour = 8; s.fatigue = 0; s.hunger = 0; s.thirst = 0; worked = s.mode === 'work'; }
+      ZH.alertsTick(); return { walls: put.length, miss, rowAt, rowOn, worked, rowAfter: row(), saved: JSON.stringify(ZH.backupText ? 1 : 0) }; }""")
+    print('      workwall:', r)
+    t.ok(r['walls'] == 3 and 1 <= r['miss'] <= 4, f"the tile in front of the door walled in for 7 game hours: the worker tries {r['miss']} times, 3 game hours apart (before: about 40 times)")
+    t.ok(r['rowAt'] == 2 and r['rowOn'], f"from the second miss, a Needs you row says there is no way to the door (row at miss {r['rowAt']})")
+    t.ok(r['worked'] and not r['rowAfter'], "walls gone: the worker gets in at the next try and the row goes by itself")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('fixloop', t_fixloop), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('fixloop', t_fixloop), ('workwall', t_workwall), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
