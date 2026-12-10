@@ -44,6 +44,13 @@ How: the owner's ChatGPT project "Zombie Haven testing". Claude types the messag
 |---|---|---|---|---|
 | 15 Nov | 3D.170 | 24 | 6/10 | U1–U8 |
 | 18 Nov | 3D.212 | 21 | 6.5/10 ("looks more finished; information priority hardly better") | U22–U38, U39 after W109 (health stays a count, W108). Two findings were corrected on checking (U26, U37) |
+| 10 Dec | 3D.455 | agent playtest, not screenshots | playability 6, logic 6, bugs 5, UI 6 | B36–B42, U59–U65, W305 (Needs you pausing); B33 seen again. All checked in the code or screenshots first |
+
+### ChatGPT playing the game itself (10 Dec)
+ChatGPT's agent mode can play the game in its own browser: the prompt is in the ChatGPT chat (playability, logic, bugs, UI; a first hour as a new player, then Test towns and their jumps, then edge cases). Three lessons:
+- **Its browser cannot draw 3D** ("Error creating WebGL context"): the town is invisible, so it tests menus, text, numbers, saves and logic only. Ask it to mark anything that needs the town as "not testable here".
+- **Give it a checklist and say it is not done until each line is done or explained**; with only "a day and a night" it stopped there.
+- It plays the public offline copy (https://sfwong629-droid.github.io/Zombie-haven/), so that copy must be on the live build (it was 3D.367 on 10 Dec until rebuilt).
 
 ## History
 | Round | Build | Average | Deaths | Notes |
