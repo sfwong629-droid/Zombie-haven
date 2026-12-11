@@ -77,3 +77,11 @@ Owner, 11 Dec, 11:09: **"there shot need to match where it is suppose to shot fr
 
 **Clips made so far, to bring into line:** V8's four shots (now, before V8 is joined); V6 (the rain version in `assets/video/`) gets the Memory framing when K4 is built; V1 and the old V8 in the game are replaced by the remakes.
 
+## 8. Lessons from V8's phone shots (11 Dec, W306)
+
+Owner, 11:54: **"too much zooming in and out and lot of smudge and cut in picture. zombie are way too detailed. It should match the character. They don't looks like recorded video at all."**
+- **Attach the cast sheet of every dead person in every picture request**, even a redraw from a new angle (the Walker, `style_bite_v2.png`; the highway zombies). Without it ChatGPT draws them far more detailed than the cast.
+- **No zooming** in or out inside a shot.
+- **Prefer smooth bends to cut-out layers**: a soft round region of the picture moves (`bend()` in `video/motion/v8_phone_shots2.py`), so there is no edge to smudge. Cut-outs only where the cut is clean and the move is small.
+- **Phone footage goes through `video/motion/phonecam.py`**: uneven frame rate, a frightened hand's drift and tremor with motion blur, lifted blacks, grain and colour noise, bloom on lights, dark corners, the phone's sharpening and compression.
+
