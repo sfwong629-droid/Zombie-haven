@@ -349,7 +349,7 @@ function unitExtra(u, picking = false, gearPick = null, tab = null) {
   box.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => unitExtra(u, false, null, b.dataset.tab); });
   const cj = $('chgJob'); if (cj && !busy) cj.onclick = () => unitExtra(u, true);
   box.querySelectorAll('[data-slot]').forEach((b) => { b.onclick = () => unitExtra(u, false, b.dataset.slot); });
-  box.querySelectorAll('[data-equip]').forEach((b) => { b.onclick = () => { if (equip(u, b.dataset.equip)) { saveGame(); unitPanel(u); } }; });
+  box.querySelectorAll('[data-equip]').forEach((b) => { b.onclick = () => { if (pickGear(u, b.dataset.equip)) { saveGame(); unitPanel(u); } }; });
   box.querySelectorAll('[data-unequip]').forEach((b) => { b.onclick = () => { if (unequip(u, gearPick)) { saveGame(); unitPanel(u); } }; });
   box.querySelectorAll('[data-pet]').forEach((b) => { b.onclick = () => { if (givePet(u, +b.dataset.pet)) { saveGame(); unitPanel(u); } }; });
   box.querySelectorAll('[data-petoff]').forEach((b) => { b.onclick = () => { if (takePet(u)) { saveGame(); unitPanel(u); } }; });

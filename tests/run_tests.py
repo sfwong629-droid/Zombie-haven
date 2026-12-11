@@ -1318,8 +1318,22 @@ async def t_upgroom(br, port, t):   # 3D.463 bug B6: a bigger upgrade with no ro
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_mygear(br, port, t):   # 3D.464 bug B4: the Armory swapped gear the player had chosen by hand
+    ctx, pg, errs = await open_game(br, port, 'mygear')
+    r = await pg.evaluate("""() => { const S = ZH.S, I = ZH.ITEMS; S.inv = {}; S.mat = 0;
+      const ws = Object.keys(I).filter((k) => I[k].slot === 'weapon' && I[k].atk > 0).sort((a, b) => I[a].atk - I[b].atk); const weak = ws[0], strong = ws[ws.length - 1];
+      const [a, b] = S.sv; for (const q of [a, b]) { q.eq = q.eq || {}; q.eq.weapon = null; q.mine = null; }
+      ZH.stashAdd(weak); ZH.pickGear(a, weak); ZH.stashAdd(strong); const ga = ZH.gearUpgrade(a);
+      ZH.stashAdd(weak); ZH.equip(b, weak); const gb = ZH.gearUpgrade(b);
+      return { weak, strong, a: ga && ga.slot + ':' + ga.id, b: gb && gb.slot + ':' + gb.id, mine: a.mine }; }""")
+    print('      mygear:', r)
+    t.ok(not (r['a'] or '').startswith('weapon:'), f"a weapon the player picked is not swapped by the Armory ({r['a']}; before the fix: weapon:{r['strong']})")
+    t.ok((r['b'] or '') == 'weapon:' + r['strong'], f"gear nobody picked by hand is still upgraded ({r['b']})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()

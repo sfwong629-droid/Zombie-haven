@@ -93,7 +93,7 @@ function invItemPhone(id) {
     + `<div class="phStat"><b style="color:${R.c}">${R.n}</b> · ${SLOT_NAME[it.slot]}${S.inv[id] > 1 ? ` · ×${S.inv[id]}` : ''}</div>`
     + (stats.length ? grp(stats.map((s) => `<div class="phR"><span class="k">${s}</span></div>`).join('')) : '') + (IQUIP[id] ? `<div class="phFootN">${IQUIP[id]}</div>` : '')
     + sec('Give to') + (who.length ? grp(who.map((w, i) => `<div class="phR tall">${pplFace(w.q)}<span class="tx"><b>${esc(w.q.name)}</b></span><span class="v">${short(w.g)}${w.g.d > 0 ? ` <b class="up">+${w.g.d}</b>` : ''}</span><button class="act phMini${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('')) : '<div class="phFootN">Nobody can take it now.</div>') + '</div>';
-  $('ib').querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => { const q = S.sv.find((v) => String(v.id) === b.dataset.give); if (q && equip(q, id)) { say(`${q.name} takes the ${it.name}.`); ui(); } if ((S.inv || {})[id]) showInvItem(id); else showInventory(); }; });
+  $('ib').querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => { const q = S.sv.find((v) => String(v.id) === b.dataset.give); if (q && pickGear(q, id)) { say(`${q.name} takes the ${it.name}.`); ui(); } if ((S.inv || {})[id]) showInvItem(id); else showInventory(); }; });
   showPanel(it.name, () => showInventory());
 }
 function showInventory(tab) {
@@ -138,7 +138,7 @@ function showInvItem(id) {
     + `<div class="reName">${esc(it.name)}${S.inv[id] > 1 ? ` <span class="sm">×${S.inv[id]}</span>` : ''}</div><div class="reMeta"><b style="color:${R.c}">${R.n}</b> · ${SLOT_NAME[it.slot]} · ${itemText(it)}</div>`
     + `<div class="reQuip">${iQuip(id).replace(/^<br>/, '')}</div>`
     + `<div class="invSec">GIVE TO · BEST FIRST</div>` + (who.length ? who.map((w, i) => `<div class="card giveR"><div class="sp"><b>${esc(w.q.name)}</b> <span class="sm">${esc(w.q.job)}</span><div class="sm">${w.g.txt} ${up(w.g.d)}</div></div><button class="act${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('') : '<p class="sm">Nobody in town can take it right now.</p>');
-  $('ib').querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => { const q = S.sv.find((v) => String(v.id) === b.dataset.give); if (q && equip(q, id)) { say(`${q.name} takes the ${it.name}.`); ui(); } if ((S.inv || {})[id]) showInvItem(id); else showInventory(); }; });
+  $('ib').querySelectorAll('[data-give]').forEach((b) => { b.onclick = () => { const q = S.sv.find((v) => String(v.id) === b.dataset.give); if (q && pickGear(q, id)) { say(`${q.name} takes the ${it.name}.`); ui(); } if ((S.inv || {})[id]) showInvItem(id); else showInventory(); }; });
   showPanel(it.name, () => showInventory());
 }
 /* ---------------- expeditions (V2.8): a squad leaves the map for a timed trip in real time ---------------- */

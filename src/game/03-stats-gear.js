@@ -255,6 +255,7 @@ const stashTake = (id) => { if (!S.inv || !S.inv[id]) return false; S.inv[id]--;
 function equip(s, id) {   // move an item from the stash into its slot; the old item goes back to the stash
   const it = ITEMS[id]; if (!it || !stashTake(id)) return false; s.eq = s.eq || {}; const old = s.eq[it.slot]; if (old && old !== 'pipe') stashAdd(old); s.eq[it.slot] = id; if (it.mag) { s.ammo = 0; s.dry = false; reloadGun(s, it); s.reloadT = 0; } setMaxHp(s); return true;
 }
+function pickGear(s, id) { if (!equip(s, id)) return false; (s.mine = s.mine || {})[ITEMS[id].slot] = id; return true; }   /* 3D.464 bug B4: gear the player put on by hand; the Armory leaves that slot alone while it is still worn */
 function unequip(s, slot) { s.eq = s.eq || {}; const old = s.eq[slot]; if (!old || old === 'pipe') return false; stashAdd(old); s.eq[slot] = null; setMaxHp(s); return true; }
 const FIGHTERS = new Set(['Guard', 'Police Officer', 'Scavenger']);   // everyone else hides from zombies unless cornered
 const isFighter = (s) => FIGHTERS.has(s.job);
