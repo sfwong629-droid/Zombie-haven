@@ -190,7 +190,12 @@ function useBandage(s) {
 }
 const routing = () => { const d = S.sv.filter((q) => q.mode === 'down').length; return d >= 3 || (d >= 2 && S.z.some((z) => z.type === 'boss' && z.hp > 0)); };   /* V2.37: the fight is being lost */
 function retreatCheck(s) {
-  if (s.fleeT > 0) return false;
+  if (s.fleeT > 0) {   /* 3D.459 bug B14: cornered while badly hurt, she fought back, then went on chasing it for the rest of the flee time (an officer at 12% under Recover & Heal). Once nothing is on her, back to hiding */
+    if (tick % 15 !== s.i % 15 || lastStand() || s.hp >= s.max * Math.max(5, Math.min(95, retreatPct() + traitRetreat(s))) / 100) return false;
+    const z = s.target, onMe = z && z.hp > 0 && z.target === s && dist(z.w, s.w) < .9 && ['zattack', 'zrecover'].includes(z.mode); if (onMe) return false;
+    const n = nearestZombie(s); s.target = null; s.path = null;
+    if (n) { startHide(s, n); if (s.mode === 'hide') { s.why = 'Badly hurt — ' + s.why; return true; } return false; }
+    s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; return true; }
   if (routing() && s.hp < s.max * .7 && !s.rescuing) { const z = nearestZombie(s); if (z) { s.fleeT = 900; s.target = null; s.path = null; startHide(s, z); if (s.mode === 'hide') { s.why = 'The fight is lost: sheltering until it is safe'; return true; } } }
   const on = S.z.filter((z) => z.hp > 0 && z.target === s && ['zchase', 'zattack', 'zrecover'].includes(z.mode) && dist(z.w, s.w) < 2.5).length;
   if ((on >= 3 && s.hp < s.max * .6) || (on >= 2 && s.hp < s.max * .45)) {   /* V2.37: two on you and under 45% is enough to fall back */ const keep = S.retreat; S.retreat = 100; const r = retreatCheck2(s); S.retreat = keep; if (r) s.why = 'Outnumbered — falling back to ' + (medSite() ? DEFS[medSite().type].name : 'cover'); return r; }

@@ -1245,8 +1245,20 @@ async def t_squadhp(br, port, t):   # 3D.458 bug B16: squad power ignored curren
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_hurtfight(br, port, t):   # 3D.459 bug B14: a Police Officer at 12% health kept fighting under Recover & Heal (cornered once, then she chased it for 25 s)
+    ctx, pg, errs = await open_game(br, port, 'hurtfight')
+    r = await pg.evaluate("""() => { const S = ZH.S; S.policy = 'recover'; S.z.length = 0; S.hour = 11; const s = S.sv.find((q) => q.w); s.job = 'Police Officer'; s.hp = Math.round(s.max * .12);
+      ZH.spawn(Math.floor(s.w.x) + 3, Math.floor(s.w.y), 'walker'); const z = S.z[S.z.length - 1];
+      s.fleeT = 1500; s.target = z; s.mode = 'chase'; s.stateTicks = 9999; s.path = null; s.why = 'Cornered by a Walker';   /* just broke free of a corner: the walker is 3 tiles off */
+      let atk = 0; const ev = []; let last = ''; for (let k = 0; k < 600; k++) { ZH.step(1); if (s.hp <= 0) break; if (['chase', 'attack'].includes(s.mode)) atk++; const m = s.mode + '|' + s.why; if (m !== last && ev.length < 8) { ev.push(k + ' ' + m); last = m; } }
+      return { atk, ev, hp: s.hp }; }""")
+    print('      hurtfight:', r)
+    t.ok(r['atk'] < 60, f"a badly hurt officer stops fighting once the walker is off her ({r['atk']} ticks in chase or attack of 600; before the fix: all of them) {r['ev'][:4]}")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
