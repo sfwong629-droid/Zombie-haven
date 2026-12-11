@@ -37,7 +37,7 @@ def load(pic, names, ldir):
     return b, plate, L, fz, fza
 
 A = load('base.png', ['zhead', 'whead', 'hand'], 'L')
-B = load('f2.png', ['zhead', 'whead', 'arm'], 'L2')
+B = load('f2.png', ['zhead_h', 'whead', 'fore'], 'L2')   # her hand rides on his head; the forearm follows the wrist
 H, W = A[0].shape[:2]
 
 def place(canvas, src, alpha, ang, dx, dy, pivot):
@@ -119,9 +119,14 @@ def render(i):
         paste(f, fz, fza, 465 + 6 * math.sin(2 * math.pi * .9 * t), 560 + 55 * walk, 1 + .45 * walk)
         # he tears at her neck: hard jerks of the head, her clawing hand rides on it
         tear = jerk(tb, 1.0) * (1 if tb > .4 else tb / .4)
-        f = place(f, src, L['zhead'], 6 * tear + 0.8 * noise(tb, 2.5, 1), 2 * tear, 0, (545, 895))
+        ha, hx = 6 * tear + 0.8 * noise(tb, 2.5, 1), 2 * tear
+        f = place(f, src, L['zhead_h'], ha, hx, 0, (545, 895))
+        # where his head carries her wrist; the forearm turns about the elbow to meet it
+        M = cv2.getRotationMatrix2D((545, 895), ha, 1.0); M[0, 2] += hx
+        wx, wy = M @ np.array([470, 780, 1.0])
+        ea = math.degrees(math.atan2(780 - 884, 470 - 307) - math.atan2(wy - 884, wx - 307))
+        f = place(f, src, L['fore'], ea, 0, 0, (307, 884))
         f = place(f, src, L['whead'], -3.5 * tear - 1.5 * math.sin(2 * math.pi * .7 * tb), 0, 0, (650, 880))
-        f = place(f, src, L['arm'], 5 * tear + 1.5 * math.sin(2 * math.pi * 1.4 * tb), 0, 0, (305, 880))
         f = overlay(f, blood(tb))
     # phone glow
     g = .5 + .5 * math.sin(2 * math.pi * .8 * t)
