@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.465', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.466', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -2765,8 +2765,8 @@ function ai(s) {
   if (['chase', 'attack', 'recover'].includes(s.mode)) {
     if (!s.target || s.target.hp <= 0) { enterPost(s); return; }
     if (retreatCheck(s)) return;
-    { const t = s.target, tt = tileOf(t.w);   /* 3D.64 owner: no chasing a zombie that is leaving, or out past the edge of town */
-      if (t.mode === 'zleave' || (s.mode === 'chase' && !t.human && !nearTown(t.w) && dist(s.w, t.w) > 1.5 && !(t.target && S.sv.includes(t.target)))) { s.skipZ = { z: t, t: tick + 600 }; s.target = null; s.why = 'Let it go'; enterPost(s); return; } }
+    { const t = s.target, tt = tileOf(t.w);   /* 3D.64 owner: no chasing a zombie that is leaving, or out past the edge of town */   /* 3D.466 bug B3: by day the sweep (3D.299) picks zombies up to 6 tiles past the edge, and this rule let them go at once: a Guard spent most of the day 'Catching breath after a fight' without fighting. Both now use the same edge */
+      if (t.mode === 'zleave' || (s.mode === 'chase' && !t.human && !(sweepOn(s) ? nearTown(t.w, SWEEP_EDGE) : nearTown(t.w)) && dist(s.w, t.w) > 1.5 && !(t.target && S.sv.includes(t.target)))) { s.skipZ = { z: t, t: tick + 600 }; s.target = null; s.why = 'Let it go'; enterPost(s); return; } }
     if (tick % 30 === s.i % 30 && !(s.cmd && s.cmd.order === s.target) && !(s.target.mode === 'zattack' && s.target.target && S.sv.includes(s.target.target))) {   /* 3D.449: not while on a zombie the player marked */   /* 3D.64 owner: break off to save someone being eaten close by */
       const z2 = S.z.filter((z) => z.hp > 0 && !z.human && z !== s.target && z.mode === 'zattack' && z.target && z.target !== s && S.sv.includes(z.target) && dist(z.w, s.w) < 4).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
       if (z2) { s.target = z2; s.mode = 'chase'; s.path = null; s.comboQ = 0; s.why = 'Helping ' + z2.target.name; if (rnd() < .4) emote(s, '❗', 60, true); return; } }

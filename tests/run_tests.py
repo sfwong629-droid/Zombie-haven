@@ -1352,8 +1352,22 @@ async def t_rescuewait(br, port, t):   # 3D.465 bug B2 (bug sweep, 6 Dec): a sen
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_sweepgo(br, port, t):   # 3D.466 bug B3 (bug sweep, 6 Dec): by day a Guard picked a walker past the town's edge and let it go at once, all day ('Catching breath after a fight')
+    ctx, pg, errs = await open_game(br, port, 'sweepgo')
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, B = Wd.BUILD; S.z.length = 0; S.hour = 10;
+      const g = S.sv.find((q) => q.w); for (const o of S.sv) if (o !== g) o.mode = 'away'; g.job = 'Guard'; g.hp = g.max; g.mode = 'free'; g.stateTicks = 0; g.fleeT = 0; g.skipZ = null;
+      const y = Math.floor((B.y0 + B.y1) / 2); let x = B.x0 - 6; while (x < B.x0 - 3 && !Wd.walkable(W, x, y)) x++; ZH.spawn(x, y, 'walker'); const z = S.z[S.z.length - 1]; const home = { x: x + .5, y: y + .5 };
+      let letgo = 0, post = 0, hit = false, last = ''; for (let k = 0; k < 3000 && !hit; k++) { if (Math.hypot(g.w.x - z.w.x, g.w.y - z.w.y) > 1.6) { z.w = { ...home }; z.target = null; z.path = null; }
+        for (const o of S.sv) if (o !== g) o.mode = 'away'; S.hour = 10; ZH.step(1); if (g.why === 'Let it go' && last !== 'Let it go') letgo++; if (g.mode === 'postCombat') post++; last = g.why; if (g.mode === 'attack' && g.target === z) hit = true; }
+      return { x, edge: B.x0, letgo, post, hit, end: g.mode + '/' + g.why }; }""")
+    print('      sweepgo:', r)
+    t.ok(r['hit'], f"a fit Guard goes out by day and fights a walker 3 to 6 tiles past the edge ({r}; before the fix: never reached it)")
+    t.ok(r['post'] < 50, f"no 'Catching breath after a fight' loop without a fight ({r['post']} ticks; before the fix: 270, then off to repair a fence)")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
