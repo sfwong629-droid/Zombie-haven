@@ -1,0 +1,41 @@
+# Zombie Haven: the video style, locked
+
+The look of every story clip people filmed (V8 and the others in `video/CLIPS-PHONE.md` that are "made new"), and how each clip is made so the style stays the same. Locked by the owner, 10 Dec, 23:22: **"can you please find a way to lock down the style to be consistent. save the style somehow in our documents for future reference"** (W306).
+
+Pictures for the phone (found phones, thread photos, call stills) and item pictures keep their own look (`02-DECISIONS.md`, Art and assets, 9 Dec; `39-ITEM-ART.md`). This page is only for the clips.
+
+## 1. The style in one line
+A detailed 2D animated horror look: hand-drawn, clean dark ink outlines, flat colour with one simple shadow tone, expressive faces, full hands with fingers, dark grim night atmosphere with harsh light and long shadows, gore shown plainly. Not 3D, not CGI, not painterly, not 1950s.
+
+## 2. The reference pictures (attach these, never describe them in words alone)
+- **The style reference:** the approved bite picture, `docs/ref/video/style_bite.png` (1536 × 2720, made in Kling 10 Dec; owner, 22:08: "the second is a little better"; the clip from it, 22:27: "That clip is really dark but i like it"). It is the **only** style picture attached when making a clip's picture. No other style picture goes in.
+- **The cast** (character sheets, each approved by the owner; files in `docs/ref/video/cast/` once downloaded from ChatGPT, chat "Create Hal Character Sheet"):
+  - **The Walker** (the zombie in the bite picture): grey-green skin, messy grey hair, blank white eyes, broken teeth, torn blue shirt, blue trousers, brown boots, bloody hands with long nails. Drawn from the game's Walker model, for look and size only.
+  - **The bitten woman** (the bite picture): blonde hair in a bun, mustard yellow T-shirt, jeans, brown boots.
+  - **Hal**, the Channel 6 anchor (owner, 23:15: "the first one is ok. Its only a little more details which is needed"): living man about 50, short brown hair grey at the sides, light stubble, a few face lines, dark grey suit, white shirt, dark red tie pulled loose, pale and sweating, papers in both hands. `cast/hal.png`.
+  - **The night nurse** (owner, 23:19: "yes looks good"): living woman about 30, warm brown skin, dark curly hair tied back, blue scrubs, white sneakers, a blank ID badge, a small watch pinned to her top; terrified, both hands over her mouth. `cast/nurse.png`.
+  - **The father and his daughter** (owner, 23:22: "yes"): living man about 35, short black hair, stubble, dark green zip-up jacket, grey T-shirt, jeans, brown work boots, running and shouting; the girl about 5, brown pigtails, red pyjamas with white stars, one pink sock and one bare foot, a worn teddy bear, clinging to his neck, crying. `cast/father_daughter.png`.
+- **The level of detail** is Hal's first version: a little more than the woman in the bite picture (light stubble, a few lines), never more.
+
+## 3. How a clip is made (the steps, in order)
+1. **Cast first.** Any new person gets a character sheet in ChatGPT (alone, full body, plain dark grey background, 9:16), with the style reference attached. The owner approves it before any scene uses that person.
+2. **The scene's start picture in ChatGPT**, with the style reference and the sheets of everyone in it attached. Pictures in ChatGPT cost no Kling credits, so they are redone until right.
+3. **Claude checks the picture** against section 4 before showing it; the owner approves it.
+4. **Kling makes the clip** from the approved picture only: Video Generation → Kling 4.0 → Keyframes, the picture as First frame, 720p, 5 s, ratio Adaptive, 1 clip (**50 credits**, 10 Dec). The motion prompt says to keep the exact 2D style of the picture, "no 3D", and asks for no dialogue, no words, no text.
+5. **Finishing:** Kling's own sound is removed (no generated voices); the clip is shrunk for phones and kept on `video-raw`; it goes in the game only after the owner's yes.
+
+Kling's own picture making (Kling Image O1, 2 credits for two) is used only if ChatGPT's daily picture limit has run out, and with the same references and checks.
+
+## 4. The check on every prompt and picture (before sending, and again before showing)
+- **Style:** "match the attached style picture exactly: the same 2D look, outlines, flat colour with one shadow tone, the same level of detail as Hal's first version"; "not 3D, no CGI".
+- **Alive or dead, said for every person:** a living person is "NOT a zombie: normal human skin (say the colour), normal human eyes with dark pupils, no wounds, nothing green or grey on the skin". A zombie is described as the Walker. Never leave it to Kling or ChatGPT to guess (the nurse with human hands and a zombie face, 10 Dec).
+- **Nothing copied by mistake:** "do not copy the people in the style picture" unless the shot is meant to show them (Kling put the bite couple into the highway shot, 10 Dec).
+- **No 3D pictures attached**, not even for the layout (they pulled the look to 3D, 10 Dec).
+- **Frame and words:** vertical 9:16; "no text, no words, no logo" (a channel's small "6" only where the shot needs it).
+- **Looking at the result:** faces and hands read at phone size; who is alive and who is dead is clear at a glance; the detail matches the cast sheets; nothing from another shot has crept in.
+
+## 5. The shots of V8 (Channel 6, Day One), first clip made this way
+1. Hal at the news desk (cast: Hal). Start picture: to make.
+2. The hospital corridor: a body bag on a trolley moving, the nurse frozen at the far end (cast: the nurse). Start picture: to make.
+3. The street bite (cast: the Walker, the woman). **Clip made** in Kling 10 Dec (5 s; owner: "That clip is really dark but i like it").
+4. The highway: stuck cars, people running, zombies between the cars (cast: the father and daughter, a running woman, Walkers). Start picture: to make.
