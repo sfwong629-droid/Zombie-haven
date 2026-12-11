@@ -85,3 +85,9 @@ Owner, 11:54: **"too much zooming in and out and lot of smudge and cut in pictur
 - **Prefer smooth bends to cut-out layers**: a soft round region of the picture moves (`bend()` in `video/motion/v8_phone_shots2.py`), so there is no edge to smudge. Cut-outs only where the cut is clean and the move is small.
 - **Phone footage goes through `video/motion/phonecam.py`**: uneven frame rate, a frightened hand's drift and tremor with motion blur, lifted blacks, grain and colour noise, bloom on lights, dark corners, the phone's sharpening and compression.
 
+## 9. Kling, the cheap way (decided 11 Dec, W306)
+
+Owner, 14:38: "lets go back to Kling" and "limit the amount of credit usage". After the motion study (`41-MOTION-STUDY.md`) the clips are made in Kling from **two approved pictures**: **Video Generation → Kling 3.0 → Keyframes**, the first picture as **First Frame**, the next approved picture as **Last frame**, 720p, 5 s, 9:16, 1 output, **Native Audio off** = **30 credits** (sound on is 45; Kling 4.0 is 50; Kling 4.0 Flash is cheaper but has no last frame). Native Audio switches itself back on after a page reload: check the price reads 30 before pressing Generate. The last frame keeps Kling on-model (V8: hospital, street, highway all stayed in the 2D style; the street bite read as a bite). One test clip first; more only once the owner has seen it.
+
+Every clip then gets the **same finish** (owner, 14:55: "you need to maintain consistence of how the video appears in the game"): the recorded-phone look (`video/motion/phonecam.py`) for phone footage and the framing of where it was filmed from (`video/motion/broadcast.py`, section 7), so every clip of one kind looks the same in the game.
+
