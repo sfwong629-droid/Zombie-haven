@@ -329,10 +329,24 @@ function upgradeCheck(b) {   /* V3D.23: an upgrade is a construction job on the 
 }
 const hqName = (t) => DEFS[['hq', 'hq', 'hq2', 'hq3'][t] || 'hq3'].name;
 const grows = (b, n) => n.w * n.h !== b.w * b.h;   /* 3D.41: the next tier has a bigger (or different) footprint */
+/* 3D.463 bug B6: a bigger next tier with nowhere to go only said why each spot failed while you dragged it about, with no hint how to make
+   room. Now, before the placing starts, every spot over the old building is tried; if none fits, it names what is in the way and says
+   buildings move for free. */
+function upgradeSpots(b, n) {
+  const hit = new Map(); let other = '';
+  for (let r = 0; r < 4; r++) { const d = Wd.rotDef(n, r);
+    for (let x = b.x - d.w + 1; x <= b.x + b.w - 1; x++) for (let y = b.y - d.h + 1; y <= b.y + b.h - 1; y++) {
+      const c = Wd.placementCheck(world, x, y, d, b); if (c.ok) return { ok: true };
+      let any = false; for (let i = x; i < x + d.w; i++) for (let j = y; j < y + d.h; j++) { const o = Wd.buildingAt(world, i, j); if (o && o !== b) { hit.set(o, (hit.get(o) || 0) + 1); any = true; } }
+      if (!any && !other) other = c.why || ''; } }
+  const byT = new Map(); for (const [o, k] of hit) { const e = byT.get(o.type) || { k: 0, n: 0 }; e.k += k; e.n++; byT.set(o.type, e); }
+  const top = [...byT.entries()].sort((p, q) => q[1].k - p[1].k).slice(0, 2).map(([t, e]) => 'the ' + DEFS[t].name + (e.n > 1 ? 's' : '')), many = top.length > 1 || [...byT.values()].some((e) => e.n > 1);
+  return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear round it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
+}
 function upgradeBuilding(b, place) {
   const c = upgradeCheck(b); if (!c.ok) { say(c.why); return false; }
   const n = DEFS[DEFS[b.type].next];
-  if (!place && grows(b, n)) { closeP(); startTool({ kind: 'building', type: n.key, rot: b.rot | 0, upgFrom: b }); updatePreview(b.x, b.y); say(`The ${n.name} is ${n.w}×${n.h}: place it (turn it with ↻), then Build.`, true); return false; }
+  if (!place && grows(b, n)) { const sp = upgradeSpots(b, n); if (!sp.ok) { say(sp.why, true); return false; } closeP(); startTool({ kind: 'building', type: n.key, rot: b.rot | 0, upgFrom: b }); updatePreview(b.x, b.y); say(`The ${n.name} is ${n.w}×${n.h}: place it (turn it with ↻), then Build.`, true); return false; }
   b.upg = newJob({ to: n.key, place: place || null }, bCost(n)); SFX('build');
   say(`${DEFS[b.type].name} → ${n.name}: ` + (canPay(bCost(n)) ? 'builders are bringing the materials.' : `still missing ${missText(bCost(n))}; survivors will gather it.`), true); saveGame(); ui(); return true;
 }
