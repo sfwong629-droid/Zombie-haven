@@ -39,3 +39,7 @@ Kling's own picture making (Kling Image O1, 2 credits for two) is used only if C
 2. The hospital corridor: a body bag on a trolley moving, the nurse frozen at the far end (cast: the nurse). Start picture: to make.
 3. The street bite (cast: the Walker, the woman). Start picture: **approved** (the new style reference, 23:35). The Kling test clip of 10 Dec (from the first picture) is made again from it.
 4. The highway: stuck cars, people running, zombies between the cars (cast: the father and daughter, a running woman, Walkers). Start picture: to make.
+
+## 6. Motion comic (decided 11 Dec, W306)
+
+The story clips are **layered motion comics**, not Kling clips (owner, 11 Dec: "this is the right direction"; shot 3 approved 09:54, "ok thats better"). For each shot: one or two approved ChatGPT pictures of the same moment (the second shows the key action, such as the bite itself); Claude cuts the moving parts into layers (heads, hands, arms) and fills the plate behind them; each layer turns from its own joint (neck, wrist, elbow). A hand that holds something moves with it as one piece, and an arm bends smoothly to the elbow; never cut a limb into two layers that meet at a joint (it looks broken or doubled). Movement is slow: about one pull a second, not two (owner: "a little too rapid"). On top: a slow push-in with depth, a little handheld shake, light flicker, a hard cut with a jolt and a short red flash on the key moment. Made in code (`video-raw`, `video/motion/`); no Kling credits.
