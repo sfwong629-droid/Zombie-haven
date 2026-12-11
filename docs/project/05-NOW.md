@@ -121,7 +121,7 @@ Later:
 - W93. Claude Code on the PC, first report (18 Nov): everything installed (Playwright for Node and Python, Chromium, the `tools/art` packages; not Pillow, numpy or bpy). The repo is at `C:\Users\User\OneDrive\Desktop\Zombie Haven\repo`. **Test suite: 39 of 39 in 106 s** (about 120 s in the cloud: the suite starts its own browser and does not use the graphics card, so it gains little). **Browser check not run:** Claude Code's auto mode refused to start the local web server the check needs. To measure it, the owner types in Claude Code: `! cd "C:\Users\User\OneDrive\Desktop\Zombie Haven\repo"; Start-Process python -ArgumentList "-m","http.server","8765" -WindowStyle Hidden`, then "run ui_check.js with ZH_GPU=1 and time it". On Windows the Node checks need NODE_PATH set to `C:\Users\User\AppData\Roaming\npm\node_modules`. Waiting: measure the browser check (Claude's recommendation: yes, one try), or stop here and keep all checks in the cloud.
 
 ChatGPT chat:
-- W305. **Should Needs you pause the game?** (ChatGPT playtest, 10 Dec: Needs you was open during the first night's attack and the clock went from 03:00 to 04:00.) Today only People, Build, Town and a survivor's details pause (rule in `04-UI.md` B); Needs you is a list, like map pop-ups, and does not. Claude: yes, pause it, since it is where you decide what to do in an emergency. Waiting: yes or no.
+- ~~W305. Should Needs you pause the game?~~ Owner, 10 Dec, 19:53: **"Yes"**. Needs you pauses the game like People, Build and Town (rule in `04-UI.md` B and `02-DECISIONS.md`, UI). Not built: U66, for the UI chat.
 
 ## Parked
 - Round 4 play-test: stopped half way. 4 of 8 sheets are in the repo under `runs/round4/` (commit 2df273c); no comparison was written.
