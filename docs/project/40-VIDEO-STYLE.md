@@ -32,6 +32,7 @@ Kling's own picture making (Kling Image O1, 2 credits for two) is used only if C
 - **Nothing copied by mistake:** "do not copy the people in the style picture" unless the shot is meant to show them (Kling put the bite couple into the highway shot, 10 Dec).
 - **No 3D pictures attached**, not even for the layout (they pulled the look to 3D, 10 Dec).
 - **Frame and words:** vertical 9:16; "no text, no words, no logo" (a channel's small "6" only where the shot needs it).
+- **Where the camera stands:** someone filming on a phone stands where a real person could be and would dare to be: behind a door, at a window across the street, in a stuck car; never right beside the dead or inside the action (owner, 11 Dec, 11:16: "it looks like the person is filiming right next to the zombie body bag, same with the bite and the other one"). Say in the prompt who is filming and from where. A closer view is a second picture as the phone zooms in, not the filmer walking up.
 - **Looking at the result:** faces and hands read at phone size; who is alive and who is dead is clear at a glance; the detail matches the cast sheets; nothing from another shot has crept in.
 
 ## 5. The shots of V8 (Channel 6, Day One), first clip made this way
