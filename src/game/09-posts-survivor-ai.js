@@ -452,7 +452,12 @@ function ai(s) {
     if (tick % 30 === s.i % 30 && !(s.cmd && s.cmd.order === s.target) && !(s.target.mode === 'zattack' && s.target.target && S.sv.includes(s.target.target))) {   /* 3D.449: not while on a zombie the player marked */   /* 3D.64 owner: break off to save someone being eaten close by */
       const z2 = S.z.filter((z) => z.hp > 0 && !z.human && z !== s.target && z.mode === 'zattack' && z.target && z.target !== s && S.sv.includes(z.target) && dist(z.w, s.w) < 4).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
       if (z2) { s.target = z2; s.mode = 'chase'; s.path = null; s.comboQ = 0; s.why = 'Helping ' + z2.target.name; if (rnd() < .4) emote(s, '❗', 60, true); return; } }
-    if (s.mode === 'chase') { const d = dist(s.w, s.target.w), rng = rangeOf(s) - (weaponOf(s).ranged ? .3 : 0); if (d > rng) {
+    if (s.mode === 'chase') { const d = dist(s.w, s.target.w), rng = rangeOf(s) - (weaponOf(s).ranged ? .3 : 0);
+      /* 3D.467 (bug sweep, 6 Dec): a thief raider sneaking off as fast as they could run kept six people chasing round the edge of town for
+         3 game hours. A chase that has not closed in by half a tile in 10 game minutes is given up, unless the target is on someone or is the one the player marked in Take command */
+      { const P = s.chP; if (!P || P.z !== s.target) s.chP = { z: s.target, d, t: tick }; else if (d < P.d - .5 || d <= rng) { P.d = d; P.t = tick; }   /* in reach counts as closing in */
+        else if (tick - P.t > 600 && !(s.cmd && s.cmd.order === s.target) && !(s.target.target && S.sv.includes(s.target.target) && dist(s.target.w, s.target.target.w) < 2.5)) { s.skipZ = { z: s.target, t: tick + 1500 }; s.chP = null; s.target = null; s.why = "Couldn't catch it"; enterFree(s, 30); return; } }
+      if (d > rng) {
       /* V3D.21: close in on a target others are already fighting through your own spot around it (evenly spaced round the
          target from the first fighter's side), instead of queuing behind the one who is swinging */
       const mates = d < 2.4 ? S.sv.filter((q) => q.target === s.target && q.hp > 0 && (q.mode === 'chase' || q.mode === 'attack')).sort((a, b) => a.id - b.id) : [];
