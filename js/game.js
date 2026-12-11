@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.459', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.460', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -1031,13 +1031,13 @@ function helpReady() { const h = S.help || {}; return !h.coming && !(h.owe) && (
 function lastStandNote() {
   if ((S.help || {}).offered === S.day + ':' + Math.floor(S.hour)) return; (S.help = S.help || {}).offered = S.day + ':' + Math.floor(S.hour);
   const downN = S.sv.filter((q) => q.mode === 'down').length; note('critical', '🫣 The last ones standing are hiding', { key: 'laststand', live: () => lastStand(), log: `${downN} down, too few left to fight. They hide until the zombies move on, then go for the fallen.` });
-  if (helpReady() && !modalOpen) { if (phoneOn()) { helpCall(downN); return; } showEventPopup({ title: '📻 CALL FOR HELP?', text: `${downN} of your people are down and the rest are hiding. Greenwater is on the radio: "We can have the truck there in ${bOf('radio').length ? 'half an hour' : 'an hour'}. Two medics in the back, a horn on the roof that the dead can't resist. In two days we'll ask a favour: ${HELP_COST.food} food and ${HELP_COST.water} water."`,
+  if (helpReady() && !modalOpen) { if (phoneOn()) { helpCall(downN); return; } showEventPopup({ valid: () => S.sv.some((q) => q.mode === 'down'), title: '📻 CALL FOR HELP?', text: `${downN} of your people are down and the rest are hiding. Greenwater is on the radio: "We can have the truck there in ${bOf('radio').length ? 'half an hour' : 'an hour'}. Two medics in the back, a horn on the roof that the dead can't resist. In two days we'll ask a favour: ${HELP_COST.food} food and ${HELP_COST.water} water."`,
     buttons: [{ label: '📻 Call them', fn: () => radioHelp() }, { label: 'We can manage', fn: () => {} }] }); }
 }
 /* 3D.386 (W249, fun idea 1): in the phone look Greenwater's offer comes as an incoming call; declined, it waits in Needs you as a missed call
    with Call back while the last ones are still hiding and the truck can still come */
 function helpCall(downN) {
-  showEventPopup({ title: 'Greenwater is calling', call: { who: RADIO_V.green.who, from: 'Greenwater', icon: '🌿', col: RADIO_V.green.col, via: 'Radio call',
+  showEventPopup({ valid: () => S.sv.some((q) => q.mode === 'down'), title: 'Greenwater is calling',   /* 3D.460 bug B13: a call still waiting in the queue after everyone is back up is dropped */ call: { who: RADIO_V.green.who, from: 'Greenwater', icon: '🌿', col: RADIO_V.green.col, via: 'Radio call',
     line: `"${downN} of yours are down. We can have the truck there in ${bOf('radio').length ? 'half an hour' : 'an hour'}: two medics, and a horn the dead can't resist."`,
     sub: `A favour in two days: ${HELP_COST.food} 🍖 ${HELP_COST.water} 💧`,
     missed: { key: 'greenHelp', live: () => helpReady() && lastStand(), again: () => radioHelp() } },
@@ -1119,8 +1119,9 @@ function helpTick() {
   if (h.arrived) { h.arrived = false; const led = S.truck ? truckFollowers().length : truckLead();   /* 3D.306: they follow when it drives off; until then the horn holds them round the truck */
     let saved = 0; if (S.truck) { saved = S.sv.filter((q) => q.mode === 'down').length; truckMedics(); }   /* 3D.306: their medics get out and carry the fallen in */
     else for (const q of S.sv) if (q.mode === 'down') { admitRescued(q); saved++; }   /* no truck (no road in): as before */
-    h.owe = { day: S.day + 2, ...HELP_COST }; SFX('rescued');
     const self = h.self; h.self = false;
+    if (!saved && !led) { SFX('chime'); showEventPopup({ title: '🚚 GREENWATER\'S TRUCK ARRIVED', text: 'The streets were clear and nobody was down by the time they got here. "Looks like you managed. No charge this time." They turn the truck round.' }); return; }   /* 3D.460 bug B13: help that found nothing to do still asked for the favour */
+    h.owe = { day: S.day + 2, ...HELP_COST }; SFX('rescued');
     showEventPopup({ title: '🚚 GREENWATER\'S TRUCK ARRIVED', text: `${self ? 'Nobody answered the radio, so they came anyway. ' : ''}${led ? `Horn blaring, they are leading ${led} zombie${led === 1 ? '' : 's'} out of town down the highway` : 'The streets were clear'}, and their medics ${S.truck ? 'are carrying' : 'carried'} ${saved} of your people into care. "Two days from now, we'll come by for that favour."` });
   }
   if (h.owe && S.day >= h.owe.day && !modalOpen) { const o = h.owe; h.owe = null;

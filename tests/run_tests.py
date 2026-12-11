@@ -1257,8 +1257,20 @@ async def t_hurtfight(br, port, t):   # 3D.459 bug B14: a Police Officer at 12% 
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_helpnone(br, port, t):   # 3D.460 bug B13: Greenwater's help came with nobody down, then demanded the favour anyway
+    ctx, pg, errs = await open_game(br, port, 'helpnone')
+    r = await pg.evaluate("""() => { const S = ZH.S; S.z.length = 0; S.truck = null; const m = document.getElementById('eventModal');
+      const run = (down) => { const q = S.sv[0]; if (down) { q.mode = 'down'; q.hp = 0; } S.help = { arrived: true }; for (let k = 0; k < 400 && S.help.arrived; k++) ZH.step(1); const txt = m.textContent; const owe = !!(S.help && S.help.owe);
+        for (let k = 0; k < 5 && m.innerHTML; k++) { const bx = m.querySelectorAll('button'); if (!bx.length) break; bx[bx.length - 1].click(); } return { owe, txt: txt.slice(0, 160) }; };
+      return { none: run(false), one: run(true) }; }""")
+    print('      helpnone:', r)
+    t.ok(not r['none']['owe'], f"nothing to do on arrival: no favour asked ({r['none']}; before the fix: favour of 15 food and 10 water)")
+    t.ok(r['one']['owe'], f"with someone down they carry them in and the favour stands ({r['one']})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
