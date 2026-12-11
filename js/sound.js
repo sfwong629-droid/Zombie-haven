@@ -10,7 +10,14 @@
   const GAP = { shot: 60, shot_pistol: 60, shot_smg: 50, shot_magnum: 90, shot_auto: 50, shot_rifle: 120, shot_bow: 120, shot_arrow: 120, shot_shotgun: 150, chop: 150, hammer: 150, rescued2: 1200, rescued3: 1200, rescued4: 1200, rescued5: 1200, rescued6: 1200, hit: 90, hurt: 140, kill: 120, click: 60, groan: 2500, crackle: 900, down: 400, chime: 300, reward: 400, build: 250, breach: 600, alarm: 3000, caralarm: 3400, radio: 1500, scream: 1500, gatling: 2900, down_f: 400, down_m: 400, night: 5000, dawn: 5000, boss: 6000, coin: 200, woof: 900, rescued: 1200, rankup: 4000, event: 3000 };
 
   function build(c) {   // the graph for a given context (a live one, or an OfflineAudioContext for previews)
-    const m = c.createGain(); m.gain.value = .9; m.connect(c.destination);
+    const m = c.createGain(); m.gain.value = .9;
+    /* 3D.456: a safety limiter after everything. The compressor lets short peaks through, so effects built from random samples (the wall
+       crumbling, chopping, building) now and then went past full scale and clipped (the sound test failed about one run in ten, 0.995 to 1.03).
+       Below 0.8 the signal is untouched; above it the peaks are rounded off towards 0.98, so nothing can clip (25 renders of each effect: top 0.94). */
+    const lim = c.createWaveShaper(), N = 4096, cv = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const x = (i / (N - 1)) * 4 - 2, a = Math.abs(x); cv[i] = Math.sign(x) * (a <= .8 ? a : .8 + .18 * Math.tanh((a - .8) / .18)); }
+    const pre = c.createGain(); pre.gain.value = .5;   /* the shaper reads its input as -1..1: halve it so peaks up to 2 are shaped, not cut */
+    lim.curve = cv; m.connect(pre); pre.connect(lim); lim.connect(c.destination);
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; comp.knee.value = 6; comp.connect(m);
     const s = c.createGain(); s.gain.value = 3.2; s.connect(comp);
     const mu = c.createGain(); mu.gain.value = 1.0; mu.connect(comp);
