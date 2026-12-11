@@ -259,7 +259,7 @@ function classHtml(u) {   /* profession level → Specialist → Hybrid, as thre
 }
 function hybDaily() {   /* the town perks of Hybrids */
   if (townHyb('gunsmith')) S.ammo = Math.min(ammoCap(), (S.ammo || 0) + 16); if (townHyb('salvager')) { S.mat += 3; if (rnd() < .3) S.fuel = (S.fuel || 0) + 1; }
-  if (townHyb('homesteader')) S.food = keepCap(supplyCap(), S.food, 4); if (townHyb('herbalist')) S.meds = Math.min(rareCap(), (S.meds || 0) + 1);
+  if (townHyb('homesteader')) S.food = keepCap(supplyCap(), S.food, 4, 'food', 'the homestead'); if (townHyb('herbalist')) S.meds = Math.min(rareCap(), (S.meds || 0) + 1);
   if (townHyb('caretaker') || S.sv.some((q) => q.hp > 0 && hasSpec(q, 'leader'))) for (const q of S.sv) { q.sat = Math.min(100, (q.sat || 0) + 3); moodAdd(q, 3, 'a good leader'); if (townHyb('caretaker') && q.hp > 0 && q.mode !== 'down') q.hp = Math.min(q.max, q.hp + Math.round(q.max * .05)); }
   if (townHyb('sapper') && S.day % 7 === 0) exAdd('pipebomb', 1);
 }

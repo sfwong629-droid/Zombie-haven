@@ -129,7 +129,7 @@ function comebackConvoy() {   /* Phase 1 (approved): a town down to its last few
   if (S.finale || S.hour !== 8 || !S.sv.length) return; const few = S.sv.length <= 3 || (S.sv.length <= 4 && (S.food < 2 || S.water < 2)) || (S.sv.length <= 6 && S.food < 1 && supplyStats().fNet < 0);   /* 3D.104: no food and few people also brings the convoy */
   if (!few || (S.convoyNext || 0) > S.day) return; S.convoyNext = S.day + 6; S.convoys = (S.convoys || 0) + 1;
   const got = []; for (const j of ['Farmer', rnd() < .5 ? 'Guard' : 'Scavenger']) { const v = newcomer(j, 1); if (v) { v.src = 'convoy'; got.push(`${v.name} (${j})`); } }
-  S.food = keepCap(supplyCap(), S.food, 15); S.water = keepCap(supplyCap(), S.water, 15); S.mat += 6;
+  S.food = keepCap(supplyCap(), S.food, 15, 'food', 'a newcomer'); S.water = keepCap(supplyCap(), S.water, 15, 'water', 'a newcomer'); S.mat += 6;
   showEventPopup({ title: '🚚 A CONVOY FOUND THE HAVEN', text: `A battered truck rolls up at dawn. ${got.length ? got.join(' and ') + ' climb down to stay, and they' : 'They'} unload 15 food, 15 water and some scrap.<br><br>“Heard there were people still holding out here. Don't waste it.”` });
   radio('dj', rLine('convoy'), { key: 'convoy', level: 'important', more: `The convoy brought ${got.length} survivors, 🍖 15, 💧 15 and ⚙ 6.` });
 }

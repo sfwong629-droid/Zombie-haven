@@ -208,7 +208,12 @@ function econ() {   // expected per-day flows for food, water and scrap, with th
   }
   return out;
 }
-const keepCap = (cap, cur, add) => Math.max(cur, Math.min(cap, cur + add));   /* audit: a cap that shrinks (Cold Store loses power) never deletes what is stored */
+const keepCap = (cap, cur, add, k, why) => { const v = Math.max(cur, Math.min(cap, cur + add)); if (k) spill(k, cur + add - v, why); return v; };
+/* 3D.461 bug B8: supplies over the cap were thrown away with no word. Now the first loss of each resource in a day says so (banner and log),
+   with the day's total kept in S.spill; the event log gets every later one. Passive hourly output (a full Well) is left out: its bar shows FULL. */
+function spill(k, lost, why) { if (!(lost >= .5)) return; const sp = S.spill && S.spill.day === S.day ? S.spill : (S.spill = { day: S.day }); const first = !sp[k]; sp[k] = (sp[k] || 0) + lost;
+  const t = `📦 ${RES_TITLE[k] || k} storage full: ${Math.round(lost)} ${RES_ICON[k] || ''}${why ? ' from ' + why : ''} went to waste`;
+  if (first) note('important', t + (k === 'food' || k === 'water' ? '. A Storehouse or Cold Store holds more.' : '. Build more storage.'), { log: t }); else logEvent(t, 'routine'); }   /* audit: a cap that shrinks (Cold Store loses power) never deletes what is stored */
 const FAMRES = (fam) => fam === 'pallet' ? 'wood' : fam === 'water' || fam === 'pump' ? 'water' : fam === 'farm' || fam === 'greenhouse' ? 'food' : fam === 'fuel' ? 'fuel' : fam === 'ammo' || fam === 'ammo2' ? 'ammo' : fam === 'scrap' ? 'mat' : fam === 'lumber' ? 'wood' : fam === 'quarry' ? 'stone' : null;
 function supplyStats() {         // per-day picture for the Town panel and the rank conditions (V2.35: from econ(), so every screen shows the same numbers)
   const e = econ(), need = rationNeed().f * 2, wUse = e.water.consumers.filter((q) => q.b).reduce((a, q) => a + q.v, 0);

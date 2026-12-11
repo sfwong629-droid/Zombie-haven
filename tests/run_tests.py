@@ -1269,8 +1269,24 @@ async def t_helpnone(br, port, t):   # 3D.460 bug B13: Greenwater's help came wi
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_spill(br, port, t):   # 3D.461 bug B8: supplies over the cap were thrown away with no word
+    ctx, pg, errs = await open_game(br, port, 'spill')
+    r = await pg.evaluate("""() => { const S = ZH.S, cap = ZH.supplyCap(); S.food = cap - 2; S.spill = null; const n0 = (S.log || []).length;
+      ZH.addLoot({ food: 12 }, 'Zombie drops'); const b1 = (document.getElementById('banner') || {}).textContent || '';
+      S.water = cap; S.water = ZH.keepCap(cap, S.water, 8, 'water', 'the storm');
+      ZH.addLoot({ food: 5 }, 'Zombie drops');
+      const log = (S.log || []).slice(n0).map((e) => (e.t || e.text || JSON.stringify(e))).join(' | ');
+      return { food: S.food, cap, spill: S.spill, log: log.slice(0, 400) }; }""")
+    print('      spill:', r)
+    sp = r['spill'] or {}
+    t.ok(r['food'] == r['cap'], f"food still stops at the cap ({r['food']}/{r['cap']})")
+    t.ok(round(sp.get('food', 0)) == 15 and round(sp.get('water', 0)) == 8, f"the day's waste is counted: 10 + 5 food, 8 water ({sp}; before the fix: nothing)")
+    t.ok('storage full' in r['log'] and 'Zombie drops' in r['log'], f"the log says what went to waste and from where ({r['log'][:200]})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
