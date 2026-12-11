@@ -398,7 +398,7 @@ function ai(s) {
     const q = s.rescuing; if (!q || q.mode !== 'down') { s.rescuing = null; enterPost(s); return; }
     if (tick % 15 === s.i % 15) { const zb = S.z.find((z) => z.hp > 0 && !z.human && dist(z.w, q.w) < 2.2); if (zb && dist(s.w, q.w) < 4 && isFighter(s) && s.hp > s.max * .4) { q.rescuer = null; s.rescuing = null; engage(s, zb); s.why = `Clearing the way to ${q.name}`; return; } }   /* V2.37: clear first, then pick up */
     if (q.ordered && !isFighter(s)) { const crowd = S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 2.5).length;   /* 3D.75 skill study: a sent rescuer waits a few steps back until the escorts have thinned the crowd (it used to walk straight in: the expert lost 8 a town) */
-      if (crowd >= 2 && dist(s.w, q.w) < 6) { s.moving = false; s.path = null; s.why = `Waiting for the way to ${q.name} to clear`; if (tick % 120 === 0) orderEscorts(q); return; } }
+      if (crowd >= 2 && dist(s.w, q.w) < 6) { s.moving = false; s.path = null; s.rsProg = null; s.why = `Waiting for the way to ${q.name} to clear`;   /* 3D.465 bug B2: waiting is not being stuck (the 3-second no-progress check below fired the moment the way cleared) */ if (tick % 120 === 0) orderEscorts(q); return; } }
     { /* 3D.163 play-test (three testers, 9-15 deaths each): a rescuer who cannot move (trapped by a doorway onto a fence, or wedged) stood in
          'rescueTo' for hours while the downed person bled out, and nobody else was sent. No progress for 3 seconds: step out to open ground,
          hand the rescue to someone else, and keep out of rescues for a while. */

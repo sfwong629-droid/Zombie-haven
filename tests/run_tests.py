@@ -1332,8 +1332,28 @@ async def t_mygear(br, port, t):   # 3D.464 bug B4: the Armory swapped gear the 
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_rescuewait(br, port, t):   # 3D.465 bug B2 (bug sweep, 6 Dec): a sent rescuer who waited for the way to clear was struck off rescues the moment it cleared
+    ctx, pg, errs = await open_game(br, port, 'rescuewait')
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd; S.z.length = 0; S.hour = 11;
+      const [q, r] = S.sv.filter((x) => x.w); let spot = null;
+      for (let y = Wd.BUILD.y0; y <= Wd.BUILD.y1 && !spot; y++) for (let x = Wd.BUILD.x0; x <= Wd.BUILD.x1 - 9 && !spot; x++) { let ok = true; for (let i = 0; i <= 9; i++) for (let j = 0; j <= 0; j++) if (!Wd.walkable(W, x + i, y + j) || Wd.buildingAt(W, x + i, y + j)) ok = false; if (ok) spot = { x, y }; }
+      for (const o of S.sv) if (o !== q && o !== r) o.mode = 'away';
+      q.w = { x: spot.x + 9.5, y: spot.y + .5 }; q.mode = 'down'; q.hp = 0; q.bleed = 99999; q.ordered = true; q.stable = true;
+      r.job = 'Farmer'; r.w = { x: spot.x + 1.5, y: spot.y + .5 }; r.hp = r.max; r.mode = 'rescueTo'; r.rescuing = q; q.rescuer = r; r.path = null; r.rsProg = null; r.noRescueT = 0; r.stateTicks = 0;
+      for (let i = 0; i < 2; i++) ZH.spawn(spot.x + 9, spot.y, 'walker'); const zs = S.z.slice(-2);
+      const pin = () => { zs.forEach((z, i) => { z.w = { x: q.w.x + (i ? .6 : -.6), y: q.w.y }; z.target = null; z.mode = 'zwander'; z.path = null; }); for (const o of S.sv) if (o !== q && o !== r) o.mode = 'away'; };
+      let waited = 0; for (let k = 0; k < 600; k++) { pin(); ZH.step(1); if (/Waiting for the way/.test(r.why || '')) waited++; }
+      zs.forEach((z) => { z.hp = 0; }); S.z = S.z.filter((z) => z.hp > 0);
+      let got = false; for (let k = 0; k < 900 && !got; k++) { for (const o of S.sv) if (o !== q && o !== r) o.mode = 'away'; ZH.step(1); if (r.carrying === q || r.mode === 'rescueCarry') got = true; }
+      return { waited, got, why: r.why, banned: (r.noRescueT || 0) > ZH.tick, mode: r.mode }; }""")
+    print('      rescuewait:', r)
+    t.ok(r['waited'] > 200, f"the rescuer waits while two zombies stand over the downed person ({r['waited']} ticks)")
+    t.ok(r['got'] and not r['banned'], f"once the way clears she walks in and picks them up ({r}; before the fix: 'Couldn't reach', kept out of rescues for 1.8 game hours)")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
