@@ -91,3 +91,10 @@ Owner, 14:38: "lets go back to Kling" and "limit the amount of credit usage". Af
 
 Every clip then gets the **same finish** (owner, 14:55: "you need to maintain consistence of how the video appears in the game"): the recorded-phone look (`video/motion/phonecam.py`) for phone footage and the framing of where it was filmed from (`video/motion/broadcast.py`, section 7), so every clip of one kind looks the same in the game.
 
+## 10. Voices and screams (changed 11 Dec, W306)
+
+Owner, 11 Dec, 15:31: **"these audio is no good. I would prefer some speaking voice for hal and some screaming voice etc for the nurse."** This replaces the clip rule "no generated voices" for the story clips: people may speak and scream. Made in Kling, cheaply:
+- **Speech:** Kling **Lip Sync** on the clip with Kling's text-to-speech (Hal: the voice *Michael*, emotion *Fearful*, 1.1×); 5 credits per 5 s of video. It redraws the mouth to match. Lines over footage (an anchor's voice-over) are made the same way and only the sound is kept.
+- **Screams, groans and the place's sound:** Kling **Video to Audio** on the clip, with a written description of the sounds (who screams, what breaks, the rain); 4 credits for four takes; the owner picks the take by ear.
+- Claude's own made-in-code sound (`video/motion/v8_sound.py`) was turned down ("no good").
+
