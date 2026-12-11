@@ -37,7 +37,7 @@ def load(pic, names, ldir):
     return b, plate, L, fz, fza
 
 A = load('base.png', ['zhead', 'whead', 'hand'], 'L')
-B = load('f2.png', ['zhead_h', 'whead', 'fore'], 'L2')   # her hand rides on his head; the forearm follows the wrist
+B = load('f2.png', ['headarm', 'whead'], 'L2')   # his head, her hand and forearm: one piece that bends at her elbow
 H, W = A[0].shape[:2]
 
 def place(canvas, src, alpha, ang, dx, dy, pivot):
@@ -52,6 +52,25 @@ def paste(canvas, patch, alpha, cx, bottom, s):
     x0, y0 = int(cx - pw / 2), int(bottom - ph)
     roi = canvas[y0:y0 + ph, x0:x0 + pw].astype(np.float32)
     canvas[y0:y0 + ph, x0:x0 + pw] = (roi * (1 - a) + p.astype(np.float32) * a).astype(np.uint8)
+
+# how much of his head's movement each pixel of the head-and-arm piece takes:
+# all of it on his head and her hand, fading along her forearm to none at the elbow
+_gx, _gy = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+_ex, _ey, _wx, _wy = 307., 884., 462., 790.
+_ramp = np.clip(((_gx - _ex) * (_wx - _ex) + (_gy - _ey) * (_wy - _ey)) / ((_wx - _ex) ** 2 + (_wy - _ey) ** 2), 0, 1)
+_ramp = _ramp * _ramp * (3 - 2 * _ramp)
+_hm = cv2.imread(os.path.join(WD, 'L2', 'a_zhead_h.png'), 0).astype(np.float32) / 255
+BEND_W = np.maximum(cv2.GaussianBlur(_hm, (0, 0), 12), _ramp).astype(np.float32)
+
+def bend(canvas, src, alpha, ang, dx):
+    M = cv2.getRotationMatrix2D((545, 895), ang, 1.0); M[0, 2] += dx
+    Mi = cv2.invertAffineTransform(M)
+    sx = Mi[0, 0] * _gx + Mi[0, 1] * _gy + Mi[0, 2]
+    sy = Mi[1, 0] * _gx + Mi[1, 1] * _gy + Mi[1, 2]
+    mx = (_gx + BEND_W * (sx - _gx)).astype(np.float32); my = (_gy + BEND_W * (sy - _gy)).astype(np.float32)
+    s = cv2.remap(src, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    a = cv2.remap(alpha, mx, my, cv2.INTER_LINEAR)[..., None]
+    return (canvas.astype(np.float32) * (1 - a) + s.astype(np.float32) * a).astype(np.uint8)
 
 def noise(t, f, k):
     return (math.sin(2 * math.pi * f * t + k) * .6 + math.sin(2 * math.pi * f * 2.13 * t + k * 1.7) * .3
@@ -120,12 +139,7 @@ def render(i):
         # he tears at her neck: hard jerks of the head, her clawing hand rides on it
         tear = jerk(tb, 1.0) * (1 if tb > .4 else tb / .4)
         ha, hx = 6 * tear + 0.8 * noise(tb, 2.5, 1), 2 * tear
-        f = place(f, src, L['zhead_h'], ha, hx, 0, (545, 895))
-        # where his head carries her wrist; the forearm turns about the elbow to meet it
-        M = cv2.getRotationMatrix2D((545, 895), ha, 1.0); M[0, 2] += hx
-        wx, wy = M @ np.array([470, 780, 1.0])
-        ea = math.degrees(math.atan2(780 - 884, 470 - 307) - math.atan2(wy - 884, wx - 307))
-        f = place(f, src, L['fore'], ea, 0, 0, (307, 884))
+        f = bend(f, src, L['headarm'], ha, hx)
         f = place(f, src, L['whead'], -3.5 * tear - 1.5 * math.sin(2 * math.pi * .7 * tb), 0, 0, (650, 880))
         f = overlay(f, blood(tb))
     # phone glow
