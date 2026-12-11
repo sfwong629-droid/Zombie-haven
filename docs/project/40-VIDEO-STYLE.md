@@ -8,7 +8,7 @@ Pictures for the phone (found phones, thread photos, call stills) and item pictu
 A detailed 2D animated horror look: hand-drawn, clean dark ink outlines, flat colour with one simple shadow tone, expressive faces, full hands with fingers, dark grim night atmosphere with harsh light and long shadows, gore shown plainly. Not 3D, not CGI, not painterly, not 1950s.
 
 ## 2. The reference pictures (attach these, never describe them in words alone)
-- **The style reference:** the approved bite picture, `docs/ref/video/style_bite.png` (1536 × 2720, made in Kling 10 Dec; owner, 22:08: "the second is a little better"; the clip from it, 22:27: "That clip is really dark but i like it"). It is the **only** style picture attached when making a clip's picture. No other style picture goes in.
+- **The style reference:** the bite picture redrawn in ChatGPT to match the cast sheets (owner, 10 Dec, 23:27: "maybe redo the bite image to match these three new one"; 23:35: "looks good"), `docs/ref/video/style_bite_v2.png` once downloaded from ChatGPT (chat "Create Hal Character Sheet"). It is the **only** style picture attached when making a clip's picture. No other style picture goes in. The first bite picture, made in Kling (`docs/ref/video/style_bite.png`; owner, 22:08: "the second is a little better"), is kept only as history; its clip (22:27: "That clip is really dark but i like it") is a test and is made again from the new picture.
 - **The cast** (character sheets, each approved by the owner; files in `docs/ref/video/cast/` once downloaded from ChatGPT, chat "Create Hal Character Sheet"):
   - **The Walker** (the zombie in the bite picture): grey-green skin, messy grey hair, blank white eyes, broken teeth, torn blue shirt, blue trousers, brown boots, bloody hands with long nails. Drawn from the game's Walker model, for look and size only.
   - **The bitten woman** (the bite picture): blonde hair in a bun, mustard yellow T-shirt, jeans, brown boots.
@@ -37,5 +37,5 @@ Kling's own picture making (Kling Image O1, 2 credits for two) is used only if C
 ## 5. The shots of V8 (Channel 6, Day One), first clip made this way
 1. Hal at the news desk (cast: Hal). Start picture: to make.
 2. The hospital corridor: a body bag on a trolley moving, the nurse frozen at the far end (cast: the nurse). Start picture: to make.
-3. The street bite (cast: the Walker, the woman). **Clip made** in Kling 10 Dec (5 s; owner: "That clip is really dark but i like it").
+3. The street bite (cast: the Walker, the woman). Start picture: **approved** (the new style reference, 23:35). The Kling test clip of 10 Dec (from the first picture) is made again from it.
 4. The highway: stuck cars, people running, zombies between the cars (cast: the father and daughter, a running woman, Walkers). Start picture: to make.
