@@ -1217,8 +1217,25 @@ async def t_needrows(br, port, t):   # Bugs chat, 9 Dec: in the phone look every
         t.ok(all(x['row'][2] <= r['pop'][2] + 1 and x['row'][0] >= r['pop'][0] - 1 for x in rows) and r['pop'][2] <= w + 1, f"{w}x{h}: the rows stay inside the list and the list inside the screen")
         t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_favourpay(br, port, t):   # 3D.457 bug B7: Greenwater's favour with one food short: Pay was greyed out with no reason, so it looked broken
+    ctx, pg, errs = await open_game(br, port, 'favourpay')
+    out = {}
+    for look in ('phone', 'glass'):
+        r = await pg.evaluate("""(look) => { const S = ZH.S; ZH.OPTS.look = look; S.z.length = 0; const m = document.getElementById('eventModal'); m.innerHTML = ''; m.className = ''; ZH.closeEvent && ZH.closeEvent();
+          S.help = { owe: { day: S.day, food: 30, water: 20 } }; S.food = 29; S.water = 50;
+          for (let k = 0; k < 400 && !/favour/i.test(m.textContent); k++) { ZH.step(1); const bx = m.querySelectorAll('button'); if (m.innerHTML && !/favour/i.test(m.textContent) && bx.length) bx[bx.length - 1].click(); }   /* other cards first (a start-of-game card) are closed */
+          const bs = [...m.querySelectorAll('button')].map((b) => ({ t: (b.getAttribute('aria-label') || b.textContent).trim(), d: b.disabled }));
+          const pay = bs.find((b) => /^Pay/.test(b.t)); const txt = m.textContent;
+          const no = [...m.querySelectorAll('button')].find((x) => /Refuse/.test(x.getAttribute('aria-label') || x.textContent)); if (no) no.click(); for (let k = 0; k < 5 && m.innerHTML; k++) { const bx = m.querySelectorAll('button'); if (!bx.length) break; bx[bx.length - 1].click(); } return { pay, short: /short/i.test(txt), txt: txt.slice(0, 260) }; }""", look)
+        out[look] = r; print('      favourpay', look, r)
+    for look, r in out.items():
+        t.ok(r['pay'] and r['pay']['d'], f"{look}: Pay is locked while one food short ({r['pay']})")
+        t.ok(r['short'] and '1' in (r['pay'] or {}).get('t', ''), f"{look}: the card says what's missing (short 🍖 1) ({r['pay']}; before the fix: no reason given)")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
