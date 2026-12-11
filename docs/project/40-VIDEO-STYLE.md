@@ -35,10 +35,10 @@ Kling's own picture making (Kling Image O1, 2 credits for two) is used only if C
 - **Looking at the result:** faces and hands read at phone size; who is alive and who is dead is clear at a glance; the detail matches the cast sheets; nothing from another shot has crept in.
 
 ## 5. The shots of V8 (Channel 6, Day One), first clip made this way
-1. Hal at the news desk (cast: Hal). Start picture: to make.
-2. The hospital corridor: a body bag on a trolley moving, the nurse frozen at the far end (cast: the nurse). Start picture: to make.
-3. The street bite (cast: the Walker, the woman). Start picture: **approved** (the new style reference, 23:35). The Kling test clip of 10 Dec (from the first picture) is made again from it.
-4. The highway: stuck cars, people running, zombies between the cars (cast: the father and daughter, a running woman, Walkers). Start picture: to make.
+1. Hal at the news desk (cast: Hal). Start picture: **approved** (the simpler monitor, 10 Dec).
+2. The hospital corridor: a body bag on a trolley moving, the nurse frozen at the far end (cast: the nurse). Start picture: **approved** (walls with some detail, owner: "maybe not plain wall, at least add some detail").
+3. The street bite (cast: the Walker, the woman). Start picture: **approved** (the new style reference, 23:35). Kling clip from it rejected (11 Dec: "the zombie is like kissing the woman"); **made as a layered motion comic with a second picture of the bite, approved 11 Dec, 09:54** (`video-raw`, `video/motion/V8_3_bite_layers.mp4`).
+4. The highway: stuck cars, people running, zombies between the cars (cast: the father and daughter, a running woman, Walkers). Start picture: **approved** (no camera overlay).
 
 ## 6. Motion comic (decided 11 Dec, W306)
 
