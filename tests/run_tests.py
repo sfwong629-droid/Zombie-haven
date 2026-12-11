@@ -1285,8 +1285,23 @@ async def t_spill(br, port, t):   # 3D.461 bug B8: supplies over the cap were th
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_review(br, port, t):   # 3D.462 bug B5: the weekly review graded a collapsing town S (half its people lost that week)
+    ctx, pg, errs = await open_game(br, port, 'review')
+    r = await pg.evaluate("""() => { const S = ZH.S; const m = document.getElementById('eventModal');
+      const week = (die) => { ZH.weekStart(); S.kills += 400; S.produced += 400; S.resWeek = 6; S.bossKills = (S.bossKills || 0) + 3; for (const q of S.sv) q.sat = 100; S.food = 40; S.water = 40;
+        const gone = die ? S.sv.splice(0, Math.ceil(S.sv.length / 2)) : []; S.fallen = (S.fallen || []).concat(gone.map((q) => ({ name: q.name }))); ZH.havenReview(); const txt = m.textContent; S.sv.push(...gone);
+        for (let k = 0; k < 5 && m.innerHTML; k++) { const bx = m.querySelectorAll('button'); if (!bx.length) break; bx[bx.length - 1].click(); } return { ...S.lastReview, sc: null, txt: txt.slice(0, 260) }; };
+      return { fine: week(false), lost: week(true) }; }""")
+    print('      review:', r)
+    order = 'SABCD'
+    t.ok(order.index(r['lost']['grade']) >= order.index('C'), f"losing half the town that week holds the grade to C or lower ({r['lost']['grade']}, total {r['lost']['total']}; before the fix: graded on the total alone)")
+    t.ok('held to' in r['lost']['txt'] and 'lost' in r['lost']['txt'], f"the card says why ({r['lost']['txt'][-120:]})")
+    t.ok(order.index(r['fine']['grade']) <= order.index('B'), f"the same week with nobody lost keeps its grade ({r['fine']['grade']}, total {r['fine']['total']})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
