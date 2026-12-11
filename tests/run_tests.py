@@ -1234,8 +1234,19 @@ async def t_favourpay(br, port, t):   # 3D.457 bug B7: Greenwater's favour with 
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_squadhp(br, port, t):   # 3D.458 bug B16: squad power ignored current health (240 shown with the squad hurt)
+    ctx, pg, errs = await open_game(br, port, 'squadhp')
+    r = await pg.evaluate("""() => { const S = ZH.S, ms = S.sv.slice(0, 4); for (const q of ms) q.hp = q.max;
+      const fresh = ZH.shPower(ms); for (const q of ms) q.hp = Math.round(q.max * .25); const hurt = ZH.shPower(ms), full = ZH.shPower(ms, true);
+      for (const q of ms) q.hp = q.max; return { fresh, hurt, full }; }""")
+    print('      squadhp:', r)
+    t.ok(r['hurt'] < r['fresh'] * .4, f"a squad at a quarter health shows far less power ({r['hurt']} vs {r['fresh']} fresh; before the fix: the same)")
+    t.ok(r['full'] == r['fresh'], f"the full-health figure is kept for the hint ({r['full']})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()

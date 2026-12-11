@@ -66,7 +66,8 @@ Object.assign(SH_DEFS, {
     { name: 'The Meeting House', spawn: [['raiderB', 2], ['raider', 1]], boss: { type: 'raider', name: 'Elder Maren', hp: 360, atk: 11, big: 1.15, spd: .015, wpn: 'bow' } } ], floor: ['#8fa36a', '#9cb07a', '#a3946c'], wall: '#8a6038', props: 'camp', side: 'A tool shed', wings: ['The granary', 'The stockade'] },
 });
 const RAID_GOALS = { loot: { icon: '📦', name: 'Steal their stockpile', room: 'A', desc: 'Reach their stockpile (north wing) and load it up: triple loot.' }, free: { icon: '🔓', name: 'Free the prisoners', room: 'C', desc: 'Open the cages (south wing): the prisoners join the Haven.' }, leader: { icon: '👑', name: 'Take out their leader', room: 'B', desc: 'Defeat the leader in the last hall: the faction is driven off for 60 days.' } };
-const shPower = (ms) => Math.round(ms.reduce((a, s) => a + 8 * (s.l || 1) + ((weaponOf(s) || {}).atk || 0), 0));
+const shHf = (s) => (s.max > 0 ? Math.max(0, Math.min(1, (s.hp || 0) / s.max)) : 1);   /* 3D.458 bug B16: a hurt squad is weaker than a fresh one */
+const shPower = (ms, full) => Math.round(ms.reduce((a, s) => a + (8 * (s.l || 1) + ((weaponOf(s) || {}).atk || 0)) * (full ? 1 : shHf(s)), 0));
 const shCap = (raid) => Math.min(raid ? 8 : 6, 4 + (bOf('barracks').some((b) => !b.unpaid) ? 1 : 0) + ((S.lvl || 1) >= 12 ? 1 : 0) + (raid ? (vehOf('van') && !vehOf('van').broken ? 2 : vehOf('pickup') && !vehOf('pickup').broken ? 1 : vehOf('cart') ? 1 : 0) : 0));
 /* the grid */
 var SHG = null;
