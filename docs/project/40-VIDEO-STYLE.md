@@ -43,3 +43,36 @@ Kling's own picture making (Kling Image O1, 2 credits for two) is used only if C
 ## 6. Motion comic (decided 11 Dec, W306)
 
 The story clips are **layered motion comics**, not Kling clips (owner, 11 Dec: "this is the right direction"; shot 3 approved 09:54, "ok thats better"). For each shot: as many approved ChatGPT pictures of the same shot as it needs (owner, 11 Dec, 10:05: "2 is not the limit. You can do multiple picture and stack them"), each a later moment, such as the bite itself, cut together hard; made from the approved picture as the base, in a fresh ChatGPT chat if an old one has too much gore in it (ChatGPT refused Hal's in the bite chat); Claude cuts the moving parts into layers (heads, hands, arms) and fills the plate behind them; each layer turns from its own joint (neck, wrist, elbow). A hand that holds something moves with it as one piece, and an arm bends smoothly to the elbow; never cut a limb into two layers that meet at a joint (it looks broken or doubled). Movement is slow: about one pull a second, not two (owner: "a little too rapid"). On top: a slow push-in with depth, a little handheld shake, light flicker, a hard cut with a jolt and a short red flash on the key moment. Made in code (`video-raw`, `video/motion/`); no Kling credits.
+
+## 7. Every clip shows where it was filmed from (decided 11 Dec, W306)
+
+Owner, 11 Dec, 11:09: **"there shot need to match where it is suppose to shot from. If its shotting from someone's phone maybe show the phone UI. Review that for all the created clip and future clips"**. So every clip, and every shot inside a clip, is framed as the thing it really is: a TV broadcast has the channel's graphics, a phone video has the phone camera's screen, a video call has the call's screen, a file from a drive plays in the phone's video player. The framing is drawn by Claude in code over the finished shot (`video-raw`, `video/motion/broadcast.py`), never asked of ChatGPT or Kling (rule: no text in their pictures). Captions sit clear of the framing.
+
+**The framings:**
+- **TV, studio:** LIVE pill, the 6 bug, a lower third (BREAKING NEWS and one line), the news ticker.
+- **TV, a viewer's video:** the phone camera's screen as it was recorded (REC timer, frame corners, a low battery), a yellow VIEWER VIDEO tag, plus the channel's bug, lower third and ticker on top.
+- **TV, live from the road:** LIVE, the place and time, lower third, ticker.
+- **A phone video** (in a thread, or a phone's camera roll): the phone's video player: who sent it or the date it was filmed, a scrubber, the length.
+- **A live video call:** the call's screen: the caller's name, LIVE and the call time, mute and end buttons, a small picture of you.
+- **A file from a flash drive:** the phone's player with the file name (ch6_day9.mov) and a scrubber; inside it the film's own look (Sunnyside's 1950s film with grain; Helix's lab camera with CAM 2, the date and REC).
+- **A Memory:** the phone's Memories look: a title and date over the first picture, soft slow movement, no player controls.
+- **A found phone's last video:** the found phone's cracked screen around its player.
+
+**Every clip, where it comes from and its framing** (from `video/CLIPS-PHONE.md`):
+| Clip | Where it comes from | Framing |
+|---|---|---|
+| V1 an ordinary advert | a TV advert, a notification a year ago | TV advert: full frame, a small "Ad" tag, the end card |
+| V8 Channel 6, Day One | Channel 6's broadcast | Hal: TV studio; the hospital and the street: viewer videos; the highway: live from the road |
+| V10, V9, V2, V11 | Sunnyside's and Command's films on flash drives | file from a drive; the 1950s film inside |
+| V26 Subject 14, V13 Unlock | Helix's files on drives | file from a drive; the lab camera inside (V26), a sales film (V13) |
+| V12 Channel 6, Day Nine | a TV in a guard hut, filmed on a soldier's phone (found phone) | found phone's last video: a phone filming a TV screen |
+| V17 the last broadcast | on Moth's TV, inside Marcus's live call | live video call, the TV behind Marcus |
+| V3 Amy's old phone, V16 Rook's phone, V19 June's phone | old phone videos sent in a thread | phone video, with the date it was filmed |
+| V5a, V5c, V5d "is it true?" | videos sent in threads | phone video, with who sent it |
+| V7a the line stops | sent to The Haven | phone video |
+| V4 Sunnyside from the road, V20 the hills turn | live video calls | live video call |
+| V6 the night nobody came, V7b the chimneys go dark | Memories | Memory |
+| V21 to V24, who it was | found phones | found phone's last video |
+
+**Clips made so far, to bring into line:** V8's four shots (now, before V8 is joined); V6 (the rain version in `assets/video/`) gets the Memory framing when K4 is built; V1 and the old V8 in the game are replaced by the remakes.
+
