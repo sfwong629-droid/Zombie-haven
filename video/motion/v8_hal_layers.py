@@ -142,7 +142,7 @@ def render(i):
         f = cv2.copyMakeBorder(f, pad // 2, pad - pad // 2, 0, 0, cv2.BORDER_REPLICATE)
     f = f[:OH]
     cap = caption(t)
-    if cap: f = draw_caption(f, cap)
+    if cap and not os.environ.get('ZH_NOCAP'): f = draw_caption(f, cap)
     return f
 
 def draw_caption(f, text):
