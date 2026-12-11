@@ -20,7 +20,7 @@ WD, OUT = sys.argv[1], sys.argv[2]
 STILLS = sys.argv[sys.argv.index('--stills') + 1] if '--stills' in sys.argv else None
 FPS, DUR, OW, OH = 24, 5.0, 720, 1280
 N = int(FPS * DUR)
-CUT = 1.45                                   # the bite lands here
+CUT = 1.8                                   # the bite lands here
 
 def load(pic, names, ldir):
     b = cv2.imread(os.path.join(WD, pic)); H, W = b.shape[:2]
@@ -84,9 +84,9 @@ def blood(t):  # t: seconds since the bite
             ctx.set_source_rgba(.10, .02, .03, .6); ctx.set_line_width(8); ctx.stroke_preserve()
             ctx.set_source_rgba(.52, .05, .06, .95); ctx.set_line_width(5.5); ctx.stroke()
             ctx.arc(x + 1, y + L, 4, 0, 2 * math.pi); ctx.fill()
-        if t < .6:  # spatter flying out of the bite
+        if t < .9:  # spatter flying out of the bite
             for vx, vy, r in SPRAY:
-                k = t / .6
+                k = t / .9
                 px = 545 + vx * 260 * k; py = 895 + vy * 220 * k + 380 * k * k
                 ctx.arc(px, py, r * (1 - .5 * k), 0, 2 * math.pi)
                 ctx.set_source_rgba(.55, .04, .05, 1 - k * k); ctx.fill()
@@ -106,11 +106,11 @@ def render(i):
         walk = t / DUR
         paste(f, fz, fza, 465 + 6 * math.sin(2 * math.pi * .9 * t), 560 + 55 * walk, 1 + .45 * walk)
         # he pulls back, then lunges at her neck just before the cut
-        lunge = ease(min(1, max(0, (t - 1.05) / .35)))
-        za = 4 * jerk(t, 2.6) * (1 - lunge) - 9 * lunge
+        lunge = ease(min(1, max(0, (t - 1.2) / .6)))
+        za = 3.5 * jerk(t, 1.2) * (1 - lunge) - 9 * lunge
         f = place(f, src, L['zhead'], za, -4 * lunge, 4 * lunge, (505, 850))
-        f = place(f, src, L['whead'], 4.5 * math.sin(2 * math.pi * 2.9 * t + 1) + 4 * lunge, 0, 0, (630, 865))
-        f = place(f, src, L['hand'], -7 * jerk(t + .15, 2.6) * (1 - lunge) + 6 * lunge, 0, 0, (415, 895))
+        f = place(f, src, L['whead'], 3.5 * math.sin(2 * math.pi * 1.3 * t + 1) + 4 * lunge, 0, 0, (630, 865))
+        f = place(f, src, L['hand'], -6 * jerk(t + .25, 1.2) * (1 - lunge) + 6 * lunge, 0, 0, (415, 895))
     else:
         tb = t - CUT
         src, plate, L, fz, fza = B
@@ -118,24 +118,24 @@ def render(i):
         walk = t / DUR
         paste(f, fz, fza, 465 + 6 * math.sin(2 * math.pi * .9 * t), 560 + 55 * walk, 1 + .45 * walk)
         # he tears at her neck: hard jerks of the head, her clawing hand rides on it
-        tear = jerk(tb, 2.2) * (1 if tb > .25 else tb / .25)
-        f = place(f, src, L['zhead'], 6 * tear + 1.2 * noise(tb, 6, 1), 2 * tear, 0, (545, 895))
-        f = place(f, src, L['whead'], -3.5 * tear - 2 * math.sin(2 * math.pi * 1.6 * tb), 0, 0, (650, 880))
-        f = place(f, src, L['arm'], 5 * tear + 2.5 * math.sin(2 * math.pi * 3.1 * tb), 0, 0, (305, 880))
+        tear = jerk(tb, 1.0) * (1 if tb > .4 else tb / .4)
+        f = place(f, src, L['zhead'], 6 * tear + 0.8 * noise(tb, 2.5, 1), 2 * tear, 0, (545, 895))
+        f = place(f, src, L['whead'], -3.5 * tear - 1.5 * math.sin(2 * math.pi * .7 * tb), 0, 0, (650, 880))
+        f = place(f, src, L['arm'], 5 * tear + 1.5 * math.sin(2 * math.pi * 1.4 * tb), 0, 0, (305, 880))
         f = overlay(f, blood(tb))
     # phone glow
     g = .5 + .5 * math.sin(2 * math.pi * .8 * t)
     f = np.clip(f.astype(np.float32) + (PHONE * (.10 + .08 * g))[..., None] * np.array([255, 190, 120], np.float32), 0, 255).astype(np.uint8)
     # streetlight flicker
-    fl = next((v for a, b, v in ((3.10, 3.25, .45), (3.32, 3.38, .7), (3.46, 3.60, .35)) if a <= t < b), 1)
+    fl = next((v for a, b, v in ((3.40, 3.55, .45), (3.62, 3.68, .7), (3.76, 3.90, .35)) if a <= t < b), 1)
     if fl < 1:
         f = (f.astype(np.float32) * (1 - (1 - fl) * (.25 + .75 * LAMP))[..., None]).astype(np.uint8)
     # camera: push in with depth, handheld shake, a hard jolt at the bite
     p = ease(t / DUR)
-    j = math.exp(-(t - CUT) * 7) if t >= CUT else 0
+    j = math.exp(-(t - CUT) * 5) if t >= CUT else 0
     s = 1 + p * (.035 + .06 * depth) + .05 * j
-    shx = 5 * noise(t, .9, 6) + 14 * j * math.sin(t * 90)
-    shy = 4 * noise(t, .7, 7) + 10 * j * math.cos(t * 77)
+    shx = 5 * noise(t, .9, 6) + 10 * j * math.sin(t * 40)
+    shy = 4 * noise(t, .7, 7) + 7 * j * math.cos(t * 34)
     ang = math.radians(.5 * noise(t, .5, 8) + 1.2 * j)
     ca, sa = math.cos(ang), math.sin(ang)
     cx, cy = 560, 880
@@ -144,8 +144,8 @@ def render(i):
     my = (cy + (-sa * ux + ca * uy) / s).astype(np.float32)
     f = cv2.remap(f, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     # red flash on the bite
-    if CUT <= t < CUT + .25:
-        k = 1 - (t - CUT) / .25
+    if CUT <= t < CUT + .35:
+        k = 1 - (t - CUT) / .35
         f = cv2.addWeighted(f, 1 - .45 * k, np.full_like(f, (20, 10, 150)), .45 * k, 0)
     f = cv2.resize(f, (OW, int(H * OW / W)), interpolation=cv2.INTER_AREA)
     pad = OH - f.shape[0]
@@ -155,7 +155,7 @@ def render(i):
 
 if STILLS:
     os.makedirs(STILLS, exist_ok=True)
-    for t in (0.6, 1.3, 1.5, 2.2, 3.5, 4.8):
+    for t in (0.8, 1.7, 1.9, 2.8, 4.0, 4.8):
         cv2.imwrite(os.path.join(STILLS, f'still_{t:.1f}.png'), render(int(round(t * FPS))))
     sys.exit(0)
 
