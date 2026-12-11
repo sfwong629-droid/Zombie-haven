@@ -97,4 +97,7 @@ Owner, 11 Dec, 15:31: **"these audio is no good. I would prefer some speaking vo
 - **Speech:** Kling **Lip Sync** on the clip with Kling's text-to-speech (Hal: the voice *Michael*, emotion *Fearful*, 1.1×); 5 credits per 5 s of video. It redraws the mouth to match. Lines over footage (an anchor's voice-over) are made the same way and only the sound is kept.
 - **Screams, groans and the place's sound:** Kling **Video to Audio** on the clip, with a written description of the sounds (who screams, what breaks, the rain); 4 credits for four takes; the owner picks the take by ear.
 - Claude's own made-in-code sound (`video/motion/v8_sound.py`) was turned down ("no good").
+- **Free speech:** Kling makes the text-to-speech before charging for Lip Sync (Lip Sync → type the line → Audio Track Adjustment). That sound file can be kept on its own at **0 credits**, for anyone too small on screen to lip sync (the nurse, the street woman) and for voice-overs. Voices: Michael (Hal), Mary (nurse), Diana (street woman), David (a man on the highway); emotion Fearful, 1.1×.
+- **Every moment of fear has a sound** (owner, 15:45: "no noise or voice when he do the side turn scared face"): a gasp or a line, never silence.
+- **Sound matches where it is filmed from** (owner, 15:45: "The noise should be muffled too if its film through a window"): through a window = heavily muffled; inside a car = lightly muffled; behind a door = a little muffled and echoing; the studio and the anchor's voice-over = clear.
 
