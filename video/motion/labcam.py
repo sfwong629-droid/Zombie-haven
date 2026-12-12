@@ -51,14 +51,14 @@ def overlay(label, day, hh, mm, ss, rec_on, label_a):
         if align == 'c': x -= w / 2
         c.set_source_rgba(0, 0, 0, 0.6 * a); c.move_to(x + 2, y + 2); c.show_text(txt)
         c.set_source_rgba(0.92, 0.95, 0.95, a); c.move_to(x, y); c.show_text(txt)
-    t(34, 52, 'CAM 2', 30)
+    t(34, 62, 'CAM 2', 42)
     if rec_on:
-        c.set_source_rgba(0.9, 0.1, 0.1, 0.95); c.arc(W - 150, 42, 10, 0, 2 * math.pi); c.fill()
-    t(W - 130, 52, 'REC', 30)
-    t(34, H - 34, 'HELIX · LONG-TERM STUDY · SUBJECT 14', 24, 0.85)
-    t(W - 34, H - 34, 'DAY %04d  %02d:%02d:%02d' % (day, hh, mm, ss), 24, 0.85, 'r')
+        c.set_source_rgba(0.9, 0.1, 0.1, 0.95); c.arc(W - 190, 48, 14, 0, 2 * math.pi); c.fill()
+    t(W - 166, 62, 'REC', 42)
+    t(34, H - 34, 'HELIX \u00b7 SUBJECT 14', 34, 0.9)
+    t(W - 34, H - 34, 'DAY %04d  %02d:%02d:%02d' % (day, hh, mm, ss), 34, 0.9, 'r')
     if label and label_a > 0:
-        t(W / 2, 120, label, 56, label_a, 'c')
+        t(W / 2, 150, label, 84, label_a, 'c')
     buf = np.frombuffer(s.get_data(), np.uint8).reshape(H, W, 4)
     return buf[:, :, :3].astype(np.float32), (buf[:, :, 3:4].astype(np.float32) / 255.0)
 
