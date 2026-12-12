@@ -300,6 +300,8 @@ html.cozy .lm { position: relative; }
 /* 3D.115 stronghold controls, slimmed down (owner: too crowded): a pill on top, one bar at the bottom */
 .shPanel { background: none; border: 0; box-shadow: none; padding: 0; gap: 6px; max-height: none; overflow: visible; width: min(520px, calc(100vw - 16px)); }
 .shPanel.town { width: auto; }
+/* 3D.485 bug B52: nothing of a stronghold or practice floats over an open menu (Messages, Town...): the bar, the drawer and the pill on top hide while a menu shows */
+html:has(#infoPanel.show) .shPanel, html:has(#infoPanel.show) .shTop, html:has(#infoPanel.show) #shCoach { display: none !important; }
 .shPanel.town .shSel, .shPanel.town .shBtns button:not([data-c="view"]) { display: none; }
 .shBtns { flex-wrap: nowrap; gap: 5px; }
 .shBtns button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 0 rgba(90, 63, 49, .3); }
