@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.468', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.469', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -2973,11 +2973,11 @@ const NIGHT_ERA2 = .65;   /* W295: ordinary nights at levels 6 to 10 are about a
 const nightK = () => ((S.lvl || 1) >= 6 && (S.lvl || 1) <= 10 ? ((window.ZH_BAL || {}).night2 ?? NIGHT_ERA2) : 1);
 const nightWave = () => (S.hour >= 23 || (S.hour >= 2 && S.hour < 6) ? (S.hour >= 23 ? 1 : 2) : S.hour >= 20 ? 0 : 1);   /* dusk 20:00, 23:00, 02:00 */
 function monsterGeneration() {
-  bossWatch(); crisisTick(); finaleTick(); dayHordeTick();   /* 3D.426 */
+  bossWatch(); crisisTick(); finaleTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
   const night = isNight(); if (night !== S.wasNight) { S.wasNight = night; S.nightSpawned = 0; S.waveN = 0; S.nightCap = 0; }
   if (S.vanguard) {   /* 3D.269 (owner, 21 Nov, W201): the horde comes first and its boss last */
     const v = S.vanguard;
-    if (v.left > 0 && tick % mobGap() === 0 && activeZ() < mobCap()) { mobZombie(S.mobAt || spawnPoint()); v.left--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
+    if (v.left > 0 && tick % mobGap() === 0 && activeZ() < mobCap() && !(S.col && S.col.open && S.col.q > 0)) {   /* W307: the rest wait until the column is on the road */ mobZombie(S.mobAt || spawnPoint()); v.left--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
     if (v.mob - v.left >= Math.ceil(v.mob * BOSS_LAST.share) || nowD() >= v.until) { S.vanguard = null; spawnBoss(null, false, v); } }
   if ((S.mobLeft || 0) > 0) {   /* 3D.199: the rest of the big horde streams in behind the boss */
     if (!night || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
@@ -3150,9 +3150,9 @@ function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5)
    A boss that is not the level's boss night (a crisis, a faction's boss, the last stand) still arrives with its group, as before. */
 const BOSS_LAST = { share: 2 / 3, hours: 2 };
 function hordeStart() {
-  const a = spawnPoint(), mob = bossMob(), first = Math.max(1, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* Balance chat, 5 Dec (fix C): the first group counts who already stands, as every later one has since 3D.274 (boss nights stood 70 to 76 at level 11 and up) */ S.mobAt = [a[0], a[1]]; for (let i = 0; i < first; i++) mobZombie(a);
+  const side = bcSide(), col = bcStart(side), a = col || dhPoint(side), mob = bossMob(), first = Math.max(1, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* W307 step 1: from the named side, as one packed column (10f-boss-column.js) */   /* Balance chat, 5 Dec (fix C): the first group counts who already stands, as every later one has since 3D.274 (boss nights stood 70 to 76 at level 11 and up) */ S.mobAt = [a[0], a[1]]; if (col) bcQueue(first); else for (let i = 0; i < first; i++) mobZombie(a);
   S.vanguard = { mob, left: mob - first, until: nowD() + BOSS_LAST.hours / 24 }; S.mobLeft0 = mob - first; S.mobLeft = 0; lureFire(); SFX('boss'); banner('☠ THE HORDE IS HERE');
-  note('critical', `A horde of ${mob} zombies is at the walls. Something big walks behind it.`, { key: 'boss', icon: '☠', log: `A horde of ${mob} zombies reaches the Haven. Its leader walks behind it.`, threats: true, live: () => !!S.vanguard }); S.alert = 2400;
+  note('critical', `A horde of ${mob} zombies is coming down the ${bcSideName[side]} road. Something big walks behind it.`, { key: 'boss', icon: '☠', log: `A horde of ${mob} zombies comes at the Haven from the ${bcSideName[side]}. Its leader walks behind it.`, threats: true, live: () => !!S.vanguard }); S.alert = 2400;
 }
 /* 3D.291 (overnight branch; owner, 21 Nov, W176: zombies grow with the level, never with the count of game days): the last danger numbers
    that followed the game day now follow the level. The boss's gentler start (a 40% weaker boss with a 25% softer hit) was for game days
@@ -3220,8 +3220,8 @@ function eventSchedule() {   /* called every game hour */
   else if (S.day === S.nextBoss && S.hour === 12) S.bossWaits = 0;
   /* 3D.380 (W249): in the phone look the noon warning of a boss night is an emergency alert, said once (W270 rule 3): no radio message and no Field Note card with it */
   if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn() && phoneOn()) { S.intro = S.intro || {}; if (!S.intro['f:boss']) S.intro['f:boss'] = S.day;
-    showEventPopup({ title: 'Boss night', alert: { title: 'Boss night · 21:00', line: 'A boss leads tonight\'s horde to the Haven.', sub: 'Re-arm the traps, set a Noise Lure, heal the hurt.' }, buttons: [{ label: 'Show me', fn: () => showTown('defense') }, { label: 'OK' }] }); } else
-  if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn()) radio('dj', rLine('boss'), { key: 'boss', level: 'important', more: 'Scouts saw a huge mutant gathering a horde. It will hit the Haven at 21:00.<br><br>Re-arm traps, set a Noise Lure, heal up.' });   /* 3D.76: time to prepare */
+    showEventPopup({ title: 'Boss night', alert: { title: 'Boss night · 21:00', line: `A boss leads tonight's horde down the ${bcSideName[bcSide()]} road.`, sub: `Patch the ${bcSideName[bcSide()]} fence. Re-arm the traps, heal the hurt.` }, buttons: [{ label: 'Show me', fn: () => showTown('defense') }, { label: 'OK' }] }); } else
+  if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn()) radio('dj', rLine('boss'), { key: 'boss', level: 'important', more: `Scouts saw a huge mutant gathering a horde on the ${bcSideName[bcSide()]} road. It will hit the Haven at 21:00.<br><br>Patch the ${bcSideName[bcSide()]} fence, re-arm traps, heal up.` });   /* 3D.76: time to prepare */
   if (S.day === S.nextBoss && S.hour === 21) { hordeStart(); S.bossDay = S.day; S.nextBoss += bossGap(); }   /* 3D.269: the horde first, its boss behind it */
   incidentRoll();
   if (!S.trader && S.day >= (S.nextTrader || 2) && S.hour === 9) traderArrive();
@@ -3287,7 +3287,8 @@ function zai0(z) {
   if (z.mode === 'zmarch') {            // mobs head for the nearest survivor or building; elites aim for the weakest wall segment or the gate
     { const lu = (S.posts || []).length ? postLure(z) : null; if (lu) { z.target = lu; z.mode = 'zchase'; z.path = null; z.blocked = 0; alertPack(z, lu); return; } }   /* V2.45 */
     let best = null, bd = 1e9; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
-    if (best && bd < d.aggro) { z.target = best; z.mode = 'zchase'; z.path = null; z.blocked = 0; alertPack(z, best); SFX('groan'); return; }
+    if (best && bd < d.aggro) { z.col = null; z.target = best; z.mode = 'zchase'; z.path = null; z.blocked = 0; alertPack(z, best); SFX('groan'); return; }
+    if (z.col && bcStep(z)) return;   /* W307: in the column it keeps its place */
     if (tick % 20 === (z.phase | 0) % 20) { const b = bashTarget(z, d, true); if (b && startBash(z, b)) return; }   /* V3D.17 */
     if (--z.goalT <= 0) { z.goal = siegeGoal(z); z.goalT = 90; }
     zMarchStep(z, z.goal, d.chase * .8); return;
@@ -3718,6 +3719,57 @@ function dhWon() {
 function dhDusk() {   /* still standing at dusk: they join the night as ordinary zombies */
   const D = S.dh; if (D.over) return; D.over = true; D.left = 0; let n = 0; for (const z of S.z) if (z.dh && z.hp > 0) { z.dh = false; n++; }
   if (n) note('important', `🌒 ${n} of the day horde still standing`, { log: `${n} from the day horde are still about at dusk. They join the night.` });
+}
+/* ---------------- W307 step 1: the boss night's horde as one packed column from the named side ----------------
+   Owner, 11 Dec, 23:47 ("Do D"; 02-DECISIONS, Zombies): a boss night's horde is one packed column, from the side the warning names. Step 1
+   keeps today's numbers (the first group up to mobCap(), the rest refilling as they fall); steps 2 and 3 are the cheap drawing and the cap.
+   How it works: at noon the boss night picks a side (dhSide(), the day horde's odds) and the warning names it. At 21:00 a leader point
+   walks one path from that side's map edge to the town (walls cost, so it walks up to the fence); the first group appears at the path's
+   start row by row, BC.wide abreast, and each zombie holds its slot behind the leader (row r, file c), so the crowd moves as one block at a
+   walker's pace. Where the path meets the fence (or its end) the column breaks: everyone goes back to the usual siege (break the wall,
+   chase, bash). Anyone who sees a survivor close leaves the column at once, as before. The rest of the horde comes in behind, one by one,
+   at the same spot, as today. */
+const BC = { wide: 4, row: .62, file: .55, catch: 1.7, near: 1.6, maxT: 60 * 300 };
+const bcSideName = { n: 'north', s: 'south', e: 'east', w: 'west' };
+function bcSide() { if (!S.bossSide || S.bossSideDay !== S.nextBoss) { S.bossSide = dhSide(); S.bossSideDay = S.nextBoss; } return S.bossSide; }
+function bcPace() { return zombieTypes.walker.chase * .8 * TUNE.move; }   /* a walker's march, for every kind in the column */
+function bcStart(side) {   /* the column's road: returns its start [x, y], or null (then the horde comes as before) */
+  S.col = null; const c = { x: (Wd.BUILD.x0 + Wd.BUILD.x1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1) / 2 };
+  let a = null; for (let i = 0; i < 24 && !a; i++) { const o = (i % 2 ? 1 : -1) * Math.ceil(i / 2) + Math.round((rnd() - .5) * 4), x = side === 'w' ? 0 : side === 'e' ? COLS - 1 : Math.round(c.x) + o, y = side === 'n' ? 0 : side === 's' ? ROWS - 1 : Math.round(c.y) + o;
+    if (Wd.inMap(x, y) && !Wd.inWallZone(x, y) && Wd.walkable(world, x, y, true)) a = [x, y]; }   /* on the map's edge, across from the town's middle */
+  if (!a) return null; const goal = siegeGoal({ w: tc(a[0], a[1]), type: 'walker' }); if (!goal) return null;
+  const p = Wd.findPath(world, { x: a[0], y: a[1] }, tileOf(goal), true, 160); if (!p || p.length < 4) return null;
+  const pts = p.map((q) => tc(q.x, q.y)); let stop = pts.length - 1;
+  for (let i = 1; i < pts.length; i++) { const t = p[i]; if (wallAtTile(t.x, t.y) || (world.edges && world.edges.size && Wd.edgeShuts(Wd.edgeBetween(world, p[i - 1].x, p[i - 1].y, t.x, t.y), true))) { stop = i - 1; break; } }   /* the first shut piece on the road */
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + dist(pts[i - 1], pts[i]));
+  S.col = { side, a, pts, L, end: Math.max(0, L[stop] - BC.near), t: 0, q: 0, n: 0, open: true, t0: tick }; return a;   /* t: how far the column's head has come (it goes on past the fence: each row leaves the column there) */
+}
+function bcAt(s) {   /* the point s tiles along the road, and the road's direction there */
+  const C = S.col, P = C.pts, L = C.L; s = Math.max(0, Math.min(L[L.length - 1], s)); let i = 1; while (i < L.length - 1 && L[i] < s) i++;
+  const a = P[i - 1], b = P[i], seg = Math.max(1e-6, L[i] - L[i - 1]), k = (s - L[i - 1]) / seg, dx = (b.x - a.x) / seg, dy = (b.y - a.y) / seg;
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, dx, dy };
+}
+function bcSlot(r, f) {   /* where row r, file f stands now: r rows behind the head, f across the road (never onto a tile it can't walk) */
+  const C = S.col, p = bcAt(Math.min(C.end, C.t - r * BC.row)), off = (f - (BC.wide - 1) / 2) * BC.file, x = p.x - p.dy * off, y = p.y + p.dx * off;
+  return Wd.walkable(world, Math.floor(x), Math.floor(y), true) && !wallAtTile(Math.floor(x), Math.floor(y)) ? { x, y } : { x: p.x, y: p.y };
+}
+function bcQueue(n) { if (S.col) S.col.q += n; }   /* hordeStart: the first group walks in as the column instead of appearing in a heap */
+function bcTick() {   /* every tick from monsterGeneration: the leader walks, new rows appear at the road's start, the column breaks at the fence */
+  const C = S.col; if (!C || !C.open) return;
+  if (!isNight() || tick - C.t0 > BC.maxT) { bcBreak(); return; }
+  C.t += bcPace();
+  while (C.q > 0 && C.t >= Math.floor(C.n / BC.wide) * BC.row && activeZ() < mobCap()) {   /* the next row steps onto the road */
+    const r = Math.floor(C.n / BC.wide), f = C.n % BC.wide, at = bcSlot(r, f); const z = mobZombie([at.x, at.y]); z.w = { x: at.x, y: at.y }; z.col = { r, f }; z.mode = 'zmarch'; z.stateTicks = 0; C.n++; C.q--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
+  if (C.q > 0 && activeZ() >= mobCap()) { if (S.vanguard) S.vanguard.left += C.q; C.q = 0; }   /* no room under the limit: the rest come one by one behind, as before */
+  if (C.q <= 0 && !S.z.some((z) => z.col && z.hp > 0)) bcBreak();   /* everyone has reached the fence (or left the line) */
+}
+function bcBreak() { const C = S.col; if (!C) return; C.open = false; for (const z of S.z) if (z.col) { z.col = null; z.goalT = 0; z.path = null; } if (C.q > 0 && S.vanguard) S.vanguard.left += C.q; C.q = 0; }
+function bcStep(z) {   /* called in zmarch for a member: keep its slot; true when it did (the usual march is skipped) */
+  const C = S.col; if (!z.col || !C || !C.open) { z.col = null; return false; }
+  if (C.t - z.col.r * BC.row >= C.end && dist(z.w, bcSlot(z.col.r, z.col.f)) < .5) { z.col = null; z.path = null; z.goalT = 0; return false; }   /* its row has reached the fence: on its own from here (break the wall, as before) */
+  const s = bcSlot(z.col.r, z.col.f), d = dist(z.w, s), sp = bcPace() * BC.catch; z.moving = d > .03;
+  if (d > 4) { z.col = null; z.path = null; return false; }   /* knocked far out of line (a lure, a shove): it marches on its own */
+  const k = d <= sp ? 1 : sp / d; z.w.x += (s.x - z.w.x) * k; z.w.y += (s.y - z.w.y) * k; if (z.moving) z.faceB = null; return true;
 }
 /* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */
 /* Vision and decisions (16 Nov): "a Take command button when the town is attacked, fighters only, the same controls as raids, optional".
@@ -5855,7 +5907,7 @@ const ST_MOON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="tr
    it grows by itself for a few seconds when something enters its last hour; a tap outside or the ✕ shrinks it. */
 function liveItems() {
   const o = [], hr = S.hour + (S.min || 0) / 60;
-  if (S.nextBoss === S.day && !S.bossOn && hr < 21) o.push({ k: 'horde', sign: 'horde', col: '#ff6961', left: 21 - hr, unit: 'h', title: 'Boss night', sub: 'The horde comes at 21:00', bar: Math.min(1, hr / 21), go: () => showTown('defense') });
+  if (S.nextBoss === S.day && !S.bossOn && hr < 21) o.push({ k: 'horde', sign: 'horde', col: '#ff6961', left: 21 - hr, unit: 'h', title: 'Boss night', sub: `From the ${bcSideName[bcSide()]} · 21:00`, bar: Math.min(1, hr / 21), go: () => showTown('defense') });
   const D = S.dh; if (D && D.day === S.day && !D.came && hr < D.at) o.push({ k: 'dayhorde', sign: 'horde', col: '#ff6961', left: D.at - hr, unit: 'h', title: 'Day horde', sub: `About ${D.n} · from the ${dhSideName[D.side]}`, bar: Math.max(0, Math.min(1, (hr - DH.warn) / Math.max(1, D.at - DH.warn))), go: () => showTown('defense') });   /* 3D.426 */
   const t = S.trip; if (t) { const now = expNow(), end = t.phase === 'back' ? (t.backAt || now) : t.t0 + t.dur + t.dur * .3, left = Math.max(0, (end - now) / EXP_HMS), D = EXP_DEFS[t.dest] || {};
     o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'} · ${t.members.length} ${t.members.length === 1 ? 'person' : 'people'}`,

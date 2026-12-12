@@ -48,6 +48,10 @@
   "starts": "/* ---------------- 3D.426 the daytime threat, part 2: the warned daytime horde ---------------- */"
  },
  {
+  "file": "10f-boss-column.js",
+  "starts": "/* ---------------- W307 step 1: the boss night's horde as one packed column from the named side ----------------"
+ },
+ {
   "file": "10d-command.js",
   "starts": "/* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */"
  },
