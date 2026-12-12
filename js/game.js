@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.470', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.471', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
@@ -10730,8 +10730,12 @@ function showBuildingInfo(b, tab) {
   }
   $('ib').innerHTML = ph ? `<div class="phBld">${h}</div>` : h; showPanel(d.name);
   $('ib').querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => showBuildingInfo(b, x.dataset.tab); });
-  $('ib').querySelectorAll('[data-res]').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); if (doResearch(x.dataset.res)) showBuildingInfo(b); }; });
-  $('ib').querySelectorAll('[data-craft]').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); if (craft(x.dataset.craft)) showBuildingInfo(b); }; });
+  /* 3D.471 bug B36: after a craft the panel was drawn again and the list jumped to the top, so a quick second tap bought whatever was then
+     under the finger (School Backpack, then a Scrap Spear). The list now keeps its place, and a tap within half a second of the redraw is ignored */
+  const keep = (fn) => (e) => { e.stopPropagation(); if (Date.now() - (window.__bldRedrawT || 0) < 500) return; const sc = []; for (let el = $('ib'); el; el = el.parentElement) if (el.scrollTop) sc.push([el, el.scrollTop]);
+    if (fn()) { showBuildingInfo(b); sc.forEach(([el, t]) => { el.scrollTop = t; }); window.__bldRedrawT = Date.now(); } };
+  $('ib').querySelectorAll('[data-res]').forEach((x) => { x.onclick = keep(() => doResearch(x.dataset.res)); });
+  $('ib').querySelectorAll('[data-craft]').forEach((x) => { x.onclick = keep(() => craft(x.dataset.craft)); });
   $('ib').querySelectorAll('.phWs .trO').forEach((r) => { r.onclick = () => r.classList.toggle('open'); });
   $('ib').querySelectorAll('.phWs .phMini.off').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); x.closest('.trO').classList.toggle('open'); }; });
   { const w = $('ib').querySelector('.bHow'), hw = $('ib').querySelector('.phWs .phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; if (o) hw.scrollIntoView({ block: 'nearest' }); }; }

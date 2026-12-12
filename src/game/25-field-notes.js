@@ -394,8 +394,12 @@ function showBuildingInfo(b, tab) {
   }
   $('ib').innerHTML = ph ? `<div class="phBld">${h}</div>` : h; showPanel(d.name);
   $('ib').querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => showBuildingInfo(b, x.dataset.tab); });
-  $('ib').querySelectorAll('[data-res]').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); if (doResearch(x.dataset.res)) showBuildingInfo(b); }; });
-  $('ib').querySelectorAll('[data-craft]').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); if (craft(x.dataset.craft)) showBuildingInfo(b); }; });
+  /* 3D.471 bug B36: after a craft the panel was drawn again and the list jumped to the top, so a quick second tap bought whatever was then
+     under the finger (School Backpack, then a Scrap Spear). The list now keeps its place, and a tap within half a second of the redraw is ignored */
+  const keep = (fn) => (e) => { e.stopPropagation(); if (Date.now() - (window.__bldRedrawT || 0) < 500) return; const sc = []; for (let el = $('ib'); el; el = el.parentElement) if (el.scrollTop) sc.push([el, el.scrollTop]);
+    if (fn()) { showBuildingInfo(b); sc.forEach(([el, t]) => { el.scrollTop = t; }); window.__bldRedrawT = Date.now(); } };
+  $('ib').querySelectorAll('[data-res]').forEach((x) => { x.onclick = keep(() => doResearch(x.dataset.res)); });
+  $('ib').querySelectorAll('[data-craft]').forEach((x) => { x.onclick = keep(() => craft(x.dataset.craft)); });
   $('ib').querySelectorAll('.phWs .trO').forEach((r) => { r.onclick = () => r.classList.toggle('open'); });
   $('ib').querySelectorAll('.phWs .phMini.off').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); x.closest('.trO').classList.toggle('open'); }; });
   { const w = $('ib').querySelector('.bHow'), hw = $('ib').querySelector('.phWs .phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; if (o) hw.scrollIntoView({ block: 'nearest' }); }; }

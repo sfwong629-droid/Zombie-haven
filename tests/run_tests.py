@@ -1401,8 +1401,28 @@ async def t_rescuefail(br, port, t):   # 3D.468 bug B2 (bug sweep, 6 Dec): a res
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_crafttap(br, port, t):   # 3D.471 bug B36 (ChatGPT playtest, 10 Dec): a double tap on a recipe also bought the item that jumped under the finger
+    ctx, pg, errs = await open_game(br, port, 'crafttap')
+    await pg.set_viewport_size({'width': 390, 'height': 760})
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd; S.z.length = 0; S.mat = 900; S.res = Object.assign(S.res || {}, { blades: 1, firearms: 1, bodyArmor: 1, gadgets: 1 });
+      const b = { type: 'workshop', x: 0, y: 0, w: 2, h: 1, q: 1, a: 1, staff: null }; W.buildings.push(b); ZH.showBuildingInfo(b, 'craft');
+      const btns = [...document.querySelectorAll('#ib [data-craft]')]; if (btns.length < 6) return { err: 'few recipes ' + btns.length };
+      let sc = null; for (let el = btns[0]; el; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 40 && getComputedStyle(el).overflowY !== 'visible') { sc = el; break; }
+      if (!sc) return { err: 'no scroller' }; const tgt = btns[Math.floor(btns.length * .7)]; tgt.scrollIntoView({ block: 'center' }); const top0 = sc.scrollTop;
+      const rc = tgt.getBoundingClientRect(), px = rc.x + rc.width / 2, py = rc.y + rc.height / 2; const cnt = () => Object.values(S.inv || {}).reduce((a, v) => a + (typeof v === 'number' ? v : (v && v.n) || 1), 0), inv0 = cnt(), mat0 = S.mat;
+      const hit = (x, y) => { const el = document.elementFromPoint(x, y); const c = el && el.closest('[data-craft]'); if (c) c.click(); return c && c.dataset.craft; };
+      const first = hit(px, py), second = hit(px, py);
+      const sc2 = (() => { const bb = document.querySelector('#ib [data-craft]'); for (let el = bb; el; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 40 && getComputedStyle(el).overflowY !== 'visible') return el; })();
+      return { first, second, spent: mat0 - S.mat, top0, top1: sc2 ? sc2.scrollTop : -1, made: cnt() - inv0 }; }""")
+    print('      crafttap:', r)
+    t.ok(not r.get('err'), f"set up ({r.get('err')})")
+    t.ok(r.get('made') == 1, f"a double tap buys one item ({r}; before: a second, different item)")
+    t.ok(abs(r.get('top1', -9) - r.get('top0', 0)) < 4, f"the list keeps its place after a craft ({r.get('top0')} → {r.get('top1')}; before: back to the top)")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
