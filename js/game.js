@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.481', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.482', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -3680,7 +3680,7 @@ function dhPoint(side) {   /* a walkable tile on that side's map edge, outside t
 function dhSide() { const w = [['n', .5], ['w', .15], ['e', .15 + .12 * (S.terr || 0)], ['s', .15 + .12 * (S.terr || 0)]]; let r = rnd() * w.reduce((a, q) => a + q[1], 0); for (const [k, v] of w) { r -= v; if (r <= 0) return k; } return 'n'; }
 function dhWarn(at) {   /* the warning: the boss night's emergency alert in the phone look (1A), DJ Moth on the radio in the Glass look */
   const D = S.dh, side = dhSideName[D.side], hh = String(at).padStart(2, '0') + ':00', inH = String(Math.max(S.hour, at - 1)).padStart(2, '0') + ':00';
-  if (phoneOn()) showEventPopup({ title: 'Day horde', alert: { title: `Day horde · ${hh}`, line: `About ${D.n} zombies are coming down the ${side} road. Daylight won't slow these.`, sub: `Bring everyone in by ${inH}. Patch the ${side} fence.` }, buttons: [{ label: 'Show me', fn: () => showTown('defense') }, { label: 'OK' }] });
+  if (phoneOn()) showEventPopup({ title: 'Day horde', alert: { title: `Day horde · ${hh}`, line: `About ${D.n} zombies are coming down the ${side} road. Daylight won't slow these.`, sub: `${at - 1 <= S.hour ? 'Bring everyone in now' : 'Bring everyone in by ' + inH}. Patch the ${side} fence.` }   /* 3D.482 bug B49: it said "in by 13:00" at 13:00 when the horde was under an hour off */, buttons: [{ label: 'Show me', fn: () => showTown('defense') }, { label: 'OK' }] });
   else radio('dj', `Big crowd on the ${side} road, moving in broad daylight. About ${D.n}. At your fence by ${hh}, give or take.`, { key: 'dayhorde', level: 'important', more: `A daytime horde of about ${D.n} reaches the Haven from the ${side} at ${hh}. Daylight won't slow these.<br><br>Bring everyone in by ${inH} and patch the ${side} fence.` });
   logEvent && logEvent(`📻 A daytime horde of about ${D.n} is coming from the ${side}; it reaches the Haven at ${hh}.`);
 }
