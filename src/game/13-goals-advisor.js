@@ -138,9 +138,9 @@ function madeIt(nightKills) {
   if (!(S.hv || S.apps) || S.hvOff || S.made || (S.day || 1) > 3) return false; S.made = 1;
   const first = Math.max(0, (S.kills || 0) - (nightKills || 0)), jobs = S.sv.length && S.sv.every((q) => q.job);
   const T = [(S.stage || 0) >= 1 ? 'Water' : null, first ? `First blood · ${first} put down` : null, jobs ? 'Everyone has a job' : null, `The first night · ${nightKills || 0} put down`].filter(Boolean);
-  if (!hasApp('explore')) appInstall('explore');
+  const newApp = !hasApp('explore') && !((S.stat || {}).exp > 0); if (!hasApp('explore')) appInstall('explore');   /* 3D.476 bug B41: only announce Explore when it is new to the player (not after a trip on day 1) */
   const ck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#1c2408" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  showEventPopup({ title: 'You made it', report: `<div class="mdBox"><div class="mdTick">${ck.replace('width="14" height="14"', 'width="34" height="34"')}</div><div class="mdWhen">DAY ${S.day} · 06:00</div><div class="mdH">You made it.</div>${T.map((t) => `<div class="mdCk"><i>${ck}</i>${esc(t)}</div>`).join('')}<div class="mdApp"><span class="srT" style="width:44px;height:44px">${appTile('explore', 44)}</span><span><b>New app · Explore</b><small>Amy found a road map.</small></span></div></div>`, buttons: [{ label: "The night's report", rec: true }] });
+  showEventPopup({ title: 'You made it', report: `<div class="mdBox"><div class="mdTick">${ck.replace('width="14" height="14"', 'width="34" height="34"')}</div><div class="mdWhen">DAY ${S.day} · 06:00</div><div class="mdH">You made it.</div>${T.map((t) => `<div class="mdCk"><i>${ck}</i>${esc(t)}</div>`).join('')}${newApp ? `<div class="mdApp"><span class="srT" style="width:44px;height:44px">${appTile('explore', 44)}</span><span><b>New app · Explore</b><small>Amy found a road map.</small></span></div>` : ''}</div>`, buttons: [{ label: "The night's report", rec: true }] });
   hvLog('Lena', 'we made it.'); hvLog('photo', 'dawn'); hvLog('Marcus', 'night one. done.');
   return true;
 }
