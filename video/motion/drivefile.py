@@ -94,6 +94,19 @@ def title_card():
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, VW, VH); c = cairo.Context(s)
     c.set_source_rgb(0.97, 0.94, 0.86); c.paint()
     cx, cy, r = VW / 2, 140, 60
+    if opt('--logo') == 'shield':                                        # Quarantine Command: an olive shield with a star
+        c.set_source_rgb(0.90, 0.88, 0.80); c.paint()
+        c.move_to(cx - 55, cy - 60); c.line_to(cx + 55, cy - 60); c.line_to(cx + 55, cy + 5)
+        c.curve_to(cx + 55, cy + 45, cx + 20, cy + 60, cx, cy + 75); c.curve_to(cx - 20, cy + 60, cx - 55, cy + 45, cx - 55, cy + 5)
+        c.close_path(); c.set_source_rgb(0.33, 0.37, 0.22); c.fill()
+        c.set_source_rgb(0.95, 0.92, 0.80)
+        for k in range(10):
+            an = -math.pi / 2 + k * math.pi / 5; rr = 30 if k % 2 == 0 else 12
+            (c.move_to if k == 0 else c.line_to)(cx + math.cos(an) * rr, cy + 5 + math.sin(an) * rr)
+        c.close_path(); c.fill()
+        text(c, TITLE, cx, 268, 44, (0.20, 0.22, 0.14), True, 'c')
+        text(c, SUB, cx, 312, 24, (0.33, 0.37, 0.22), True, 'c')
+        return surf_to_bgr(s, VW, VH)
     c.set_source_rgb(0.95, 0.62, 0.20); c.arc(cx, cy + 15, r * 0.6, math.pi, 2 * math.pi); c.close_path(); c.fill()
     c.set_line_width(6)
     for k in range(5):
