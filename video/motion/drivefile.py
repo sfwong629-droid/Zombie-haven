@@ -123,7 +123,7 @@ def film_look(f):
     return np.clip(f, 0, 255).astype(np.uint8)
 
 
-frames = [title_card()] * int(TCARD * FPS)
+frames = [title_card()] * int(TCARD * FPS) if TITLE else []
 for cl in CLIPS:
     cap = cv2.VideoCapture(cl)
     while True:
@@ -137,7 +137,7 @@ ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fm
 for i, f in enumerate(frames):
     t = i / FPS
     img = player(t, dur)
-    img[VY:VY + VH] = film_look(f)
+    img[VY:VY + VH] = f if '--plain' in a else film_look(f)
     ff.stdin.write(img.tobytes())
 ff.stdin.close()
 if ff.wait() == 0: os.replace(tmp, OUT)
