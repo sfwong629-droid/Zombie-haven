@@ -3,11 +3,11 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.483', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.484', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
-let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +localStorage.getItem('zhSlot') || 1)); } catch (e) { /* storage blocked */ }
+let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +(sessionStorage.getItem('zhSlot') || localStorage.getItem('zhSlot')) || 1)); } catch (e) { /* storage blocked */ }   /* 3D.484 bug B51: this tab's own town first (sessionStorage is per tab and survives a reload); with two tabs open, reloading one opened the other's town, the last one saved */
 let titleOn = false; const SAVE_KEY = SLOT_KEYS[SLOT - 1], SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), ZOO = QS.has('zoo') || GEAR || SVT;   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
 /* V2.42 save safety: a day backup per slot (<key>_bak), a copy of a save that would not load (<key>_bad), a session id so a second tab on the same slot is noticed */
 const BAK = (k) => k + '_bak', BAD = (k) => k + '_bad', SID = Math.random().toString(36).slice(2, 10);
@@ -11259,7 +11259,7 @@ function slotInfo(i) {   /* V2.42: a damaged slot shows its day backup if there 
 function clearSlot(i) { try { const k = SLOT_KEYS[i]; [k, BAK(k), BAD(k), k + '_shot'].forEach((q) => localStorage.removeItem(q)); if (i === 0) { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } } catch (e) { /* ignore */ } }
 const ago = (t) => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 function playSlot(i, newName, opts) {
-  try { localStorage.setItem('zhSlot', String(i + 1)); if (newName != null) { clearSlot(i); localStorage.setItem('zhNewName', newName || 'Zombie Haven'); localStorage.setItem('zhNewOpts', JSON.stringify(opts || {})); } } catch (e) { /* storage blocked: play without saving */ }
+  try { localStorage.setItem('zhSlot', String(i + 1)); try { sessionStorage.setItem('zhSlot', String(i + 1)); } catch (e) { /* this tab only */ } if (newName != null) { clearSlot(i); localStorage.setItem('zhNewName', newName || 'Zombie Haven'); localStorage.setItem('zhNewOpts', JSON.stringify(opts || {})); } } catch (e) { /* storage blocked: play without saving */ }
   location.href = location.pathname + '?play=1' + location.hash;   // V3D.19: keep #v2 (test character) when the game starts
 }
 function backToTitle() { saveGame(true); location.href = location.pathname + location.hash; }
