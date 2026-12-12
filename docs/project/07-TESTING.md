@@ -45,6 +45,7 @@ How: the owner's ChatGPT project "Zombie Haven testing". Claude types the messag
 | 15 Nov | 3D.170 | 24 | 6/10 | U1–U8 |
 | 18 Nov | 3D.212 | 21 | 6.5/10 ("looks more finished; information priority hardly better") | U22–U38, U39 after W109 (health stays a count, W108). Two findings were corrected on checking (U26, U37) |
 | 10 Dec | 3D.455 | agent playtest, not screenshots | playability 6, logic 6, bugs 5, UI 6 | B36–B42, U59–U65, W305 (Needs you pausing); B33 seen again. All checked in the code or screenshots first |
+| 12 Dec | 3D.470 | agent playtest, every app and Test town jump | friendliness 7, fun 8, logic 6, bugs 6, UI 6, pace 6, story 9, progress 8 | B45–B54, U67–U80; no new blocker or high bug. Prompt in the ChatGPT chat (a checklist of every function, eight scores, a top-10 list); its browser still had no 3D |
 
 ### ChatGPT playing the game itself (10 Dec)
 ChatGPT's agent mode can play the game in its own browser: the prompt is in the ChatGPT chat (playability, logic, bugs, UI; a first hour as a new player, then Test towns and their jumps, then edge cases). Three lessons:
