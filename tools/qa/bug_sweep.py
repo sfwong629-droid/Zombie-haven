@@ -73,7 +73,8 @@ BUG = r"""() => {
     for (const k of [...B.hub.keys()]) if (!seen.has(k)) B.hub.delete(k);
     /* sleeping rough while beds are free (night hours) */
     if (S.hour === 1) { const rough = S.sv.filter((s) => s.sleeping === 'rough' && !['away', 'errand'].includes(s.mode)), inTown = S.sv.filter((s) => !['away', 'errand'].includes(s.mode)).length, beds = Z.bedCount ? Z.bedCount() : 0;
-      if (rough.length && beds >= inTown) flag('people sleep rough while there are free beds', rough.length + ' rough, ' + inTown + ' people, ' + beds + ' beds day ' + S.day); B.day.rough = rough.length; }
+      const wrecked = Z.world.buildings.some((b) => b.burnt && ['camp', 'lodge', 'tent', 'cabin', 'stonehouse', 'inn', 'shelter'].some((k) => b.type === k || (D[b.type] || {}).like === k));   /* B33, owner 12 Dec: a wrecked shelter's beds still count as room, so rough nights then are expected */
+      if (rough.length && beds >= inTown && !wrecked) flag('people sleep rough while there are free beds', rough.length + ' rough, ' + inTown + ' people, ' + beds + ' beds day ' + S.day); B.day.rough = rough.length; }
     /* buildings */
     if (S.hour === 3) { const occ = new Map(); for (const b of W.buildings) { const r = b.rot ? Wd.rotDef(D[b.type], b.rot) : D[b.type], w = b.w || (r && r.w) || 1, h = b.h || (r && r.h) || 1;
         for (let y = b.y; y < b.y + h; y++) for (let x = b.x; x < b.x + w; x++) { const k = x + ',' + y; if (occ.has(k) && occ.get(k) !== b) flag('two buildings on one tile', occ.get(k).type + ' and ' + b.type + ' at ' + k + ' day ' + S.day); occ.set(k, b); if (solid(x + .5, y + .5)) flag('a building on a wall tile', b.type + ' at ' + k + ' day ' + S.day); } } }

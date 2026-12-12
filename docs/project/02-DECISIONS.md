@@ -148,6 +148,7 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 15 Nov: Scrap → wood through the **Pallet Yard** building.
 - 15 Nov: "Sealed" means the HQ and at least 3 in 4 buildings are inside the wall.
 - 15 Nov: Add a Banner route that isn't a fight (built as the Founders' Festival).
+- 12 Dec (B33): A wrecked Camp or Tent still counts as room for newcomers, so people can still join; it can be repaired later (owner: "it should count so that new comer can [join]. The camp can be repaired later anyway"). Its people sleep rough until then.
 - 16 Nov: When the land grows, existing walls do **not** move out for free: the player rebuilds or moves them.
 - 16 Nov (Balance chat): Building rules (in full in `08-BALANCE.md`): one clear job each; build more and upgrade, with land as the limit; a building job is done by the next check-in; people run production buildings; fighters are the stars and defences help; placement matters a little, by rules shown before placing.
 - 16 Nov (Balance chat): Building looks: readable by shape plus one signature feature; every upgrade level looks different; era 1 is a scrap camp, era 2 a patched-up village, era 3 a solid fortified town.
