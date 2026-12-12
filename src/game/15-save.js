@@ -62,13 +62,22 @@ function showFaction(k, back) { const FX = FACTIONS[k] || {}, V = RADIO_V[k] || 
   showPanel(FX.name || 'Faction', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; }
 function facStrip() { const met = FAC5.filter((k) => facStand(k)); if (!met.length) return ''; const n = FAC5.filter((k) => facStand(k) === 'friend').length;
   return `<div class="phCard fcF"><div class="fcT">Friends<i>${n} of ${FAC5.length}</i></div><div class="fcD">${FAC5.map((k) => { const st = facStand(k), FX = FACTIONS[k], V = RADIO_V[k] || {}; return `<span class="fcDot ${st || 'no'}" ${st ? `role="button" data-fc="${k}"` : ''}><u class="txAv" style="--txc:${st ? V.col || '#888' : '#555'}">${st ? FX.icon : '?'}</u>${st ? ({ green: 'Greenwater', foundry: 'Foundry', toll: 'Kings', quar: 'Army', helix: 'Helix' })[k] : '???'}</span>`; }).join('')}</div></div>`; }
+/* 3D.483 bug B50: the Haven's row showed raw code for an app-installed card ("app: town|Marcus|how the Haven is doing.") and for the dawn photo.
+   Every kind of message now has its own short preview */
+function hvPrev(hm) {
+  const w = hm.w, t = String(hm.t || '');
+  if (w === 'me') return 'You: ' + esc(t); if (w === 'sys') return esc(t); if (w === 'snip') return 'Picture'; if (w === 'call') return 'Video call';
+  if (w === 'paper' || w === 'phone' || w === 'photo') return 'Photo'; if (w === 'pic') return esc(t.split('|')[0]) + ': Photo';
+  if (w === 'app') { const [ak, by] = t.split('|'), A = (typeof APP_IN !== 'undefined' && APP_IN[ak]) || [ak]; return esc(by || 'The Haven') + ': ' + esc(A[0]) + ' installed'; }
+  if (t.includes('|')) return esc(w) + ': ' + esc(t.split('|').pop());
+  return esc(w) + ': ' + esc(t); }
 function showMessages(back) {
   endBuildMode(true); closeP(); const ch = `<i class="phChv">${phG('ch', 14)}</i>`;
   const th = Object.keys(S.fac || {}).filter((k) => FACTIONS[k] && (S.fac[k].msgs || []).length).map((k) => ({ k, m: S.fac[k].msgs[S.fac[k].msgs.length - 1] })).sort((a, b) => (b.m.n || 0) - (a.m.n || 0) || (b.m.d - a.m.d) || (b.m.h - a.m.h));
   const when = (r) => r.d === S.day ? String(r.h).padStart(2, '0') + ':00' : r.d === S.day - 1 ? 'Yesterday' : 'Day ' + r.d;
   const rows = th.map(({ k, m }) => { const V = RADIO_V[k] || {}, FX = FACTIONS[k]; return `<div class="phR msRow" role="button" data-k="${k}"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon}</span><span class="tx"><b>${esc(FX.name)}</b><span class="msSub"><small>${m.w === 'me' ? 'You: ' : ''}${esc(m.t)}</small>${facStand(k) ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]}</em>` : ''}</span></span>${facStand(k) ? '' : `<span class="v">${when(m)}</span>`}${ch}</div>`; }).join('');   /* the standing sits on the second line, so a long name ("Quarantine Command") is never cut short */
   const hm = S.hv && S.hv.msgs && S.hv.msgs.length ? S.hv.msgs[S.hv.msgs.length - 1] : null;   /* 3D.405: The Haven group chat on top */
-  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hm.w === 'me' ? 'You: ' : hm.w === 'snip' ? 'Picture' : hm.w === 'call' ? 'Video call' : hm.w === 'paper' || hm.w === 'phone' ? 'Photo' : hm.w === 'pic' ? esc(hm.t.split('|')[0]) + ': Photo' : hm.w === 'sys' ? '' : esc(hm.w) + ': '}${hm.w === 'snip' || hm.w === 'paper' || hm.w === 'phone' || hm.w === 'pic' || hm.w === 'call' ? '' : esc(hm.t)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
+  const hrow = hm ? `<div class="phR msRow" role="button" data-k="haven"><span class="txAv hvGrpAv">${hvFace('Ben', 22)}${hvFace('Lena', 22)}</span><span class="tx"><b>The Haven</b><small>${hvPrev(hm)}</small></span><span class="v">${when(hm)}</span>${ch}</div>` : '';
   $('ib').innerHTML = `<div class="phSet msSheet">${facStrip()}${rows || hrow ? `<div class="phCard">${hrow}${rows}</div>` : '<div class="phCard"><div class="phR msEmpty">No messages yet. Factions text you when they visit.</div></div>'}</div>`;
   $('ib').querySelectorAll('[data-fc]').forEach((r) => { r.onclick = () => showFaction(r.dataset.fc, () => showMessages(back)); });
   $('ib').querySelectorAll('.msRow').forEach((r) => { r.onclick = () => (r.dataset.k === 'haven' ? showHaven(() => showMessages(back)) : showThread(r.dataset.k, back)); });
