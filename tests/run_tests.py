@@ -1488,8 +1488,22 @@ async def t_madeapp(br, port, t):   # 3D.476 bug B41 (ChatGPT playtest, 10 Dec):
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_ttpause(br, port, t):   # 3D.477 bug B42 (ChatGPT playtest, 10 Dec): the Test towns' Skip an hour ran on while a menu was open
+    ctx, pg, errs = await open_game(br, port, 'ttpause')
+    await pg.evaluate("() => { window.requestAnimationFrame = (f) => setTimeout(f, 16); const S = ZH.S; S.z.length = 0; S.testTown = 1; S.hour = 10; window.__h0 = S.day * 24 + S.hour; ZH.ttRun(1); ZH.showResource('food'); }")
+    await pg.wait_for_timeout(1500)
+    a = await pg.evaluate("() => ({ paused: ZH.menuPaused(), moved: ZH.S.day * 24 + ZH.S.hour - window.__h0, tick: ZH.tick })")
+    await pg.evaluate("() => { document.getElementById('closeInfo') && document.getElementById('closeInfo').click(); ZH.closeP && ZH.closeP(); }")
+    await pg.wait_for_timeout(2500)
+    b = await pg.evaluate("() => ({ paused: ZH.menuPaused(), moved: ZH.S.day * 24 + ZH.S.hour - window.__h0, tick: ZH.tick, say: (document.getElementById('say') || {}).textContent })")
+    print('      ttpause:', a, b)
+    t.ok(a['paused'] and a['moved'] == 0, f"with a menu open the skip waits ({a}; before: the hour went by behind the menu)")
+    t.ok(not b['paused'] and b['moved'] == 1, f"once it is closed the skip finishes the hour ({b})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()

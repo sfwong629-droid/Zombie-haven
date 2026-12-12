@@ -52,7 +52,9 @@ let ttBusy = false;
 const ttKinds = () => Object.keys(zombieTypes).filter((k) => zombieTypes[k] && zombieTypes[k].name).sort((a, b) => zombieTypes[a].name.localeCompare(zombieTypes[b].name));
 function ttRun(hours) {   /* the real game, fast, for this many game hours */
   if (ttBusy) return 'Already skipping.'; ttBusy = true; const abs = () => S.day * 24 + S.hour, goal = abs() + hours, total = hours * 1000 + 5, d0 = S.day; let done = 0;   /* to the top of the hour: an hour from 10:40 lands on 11:00 */
-  const frame = () => { if (!testTown()) { ttBusy = false; return; } const t0 = performance.now(); while (abs() < goal && done < total && performance.now() - t0 < 30) { simTick(); done++; }
+  const frame = () => { if (!testTown()) { ttBusy = false; return; }
+    if (menuPaused()) { say('⏸ Skipping waits while a menu is open.'); requestAnimationFrame(frame); return; }   /* 3D.477 bug B42: the skip ran on behind an open menu (the clock crossed midnight, a boss card opened over Messages); menus stop the clock in play */
+    const t0 = performance.now(); while (abs() < goal && done < total && performance.now() - t0 < 30) { simTick(); done++; }
     if (abs() < goal && done < total) { say(`⏩ Skipping ${hours === 1 ? 'an hour' : 'a day'}… ${Math.min(99, Math.floor(done / (hours * 1000) * 100))}%`); requestAnimationFrame(frame); return; }
     ttBusy = false; ui(); say(`⏩ Day ${S.day} · ${String(S.hour).padStart(2, '0')}:00. ${S.sv.filter((q) => q.hp > 0).length} standing, ${S.z.filter((z) => z.hp > 0).length} zombies about.`, true); };
   requestAnimationFrame(frame); return `⏩ Skipping ${hours === 1 ? 'an hour' : 'a day'}…`;
