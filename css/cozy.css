@@ -347,7 +347,8 @@ html.glass .shPair { border: 1px solid var(--edge); } html.glass .shPair.on { bo
 /* 3D.449 Take command (W294): 1A the red pill over the dock while the town is attacked; with command on, the dock gives way to the raid bar */
 #cmdPill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); z-index: 39; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 24px; background: #d93a2b; color: #fff; font: 700 16px -apple-system, "SF Pro Text", system-ui, sans-serif; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, .45), 0 0 0 3px rgba(255, 255, 255, .18); cursor: pointer; }
 #cmdPill small { font-weight: 600; font-size: 14px; opacity: .85; } #cmdPill:active { transform: translateX(-50%) scale(.96); }
-body:has(#infoPanel.show) #cmdPill, body:has(#eventModal:not(:empty):not(.live)) #cmdPill, html.shView #cmdPill, #app.cutMode ~ #cmdPill, #app.titleMode ~ #cmdPill { display: none !important; }
+/* 3D.487 bug B54: the pill covered the bottom row of an open Needs you list (#alertPop); it hides while the list is open, as under every menu */
+body:has(#alertPop) #cmdPill, body:has(#infoPanel.show) #cmdPill, body:has(#eventModal:not(:empty):not(.live)) #cmdPill, html.shView #cmdPill, #app.cutMode ~ #cmdPill, #app.titleMode ~ #cmdPill { display: none !important; }
 body:has(#cmdPill) #srPill, html.cmdOn #srPill, html.cmdOn #lmenu, html.cmdOn #bottom, html.cmdOn #dock { display: none !important; }
 body:has(#infoPanel.show) #cmdPanel { display: none !important; }
 .cmdPanel .shBtns button, .cmdPanel .shSel button, .cmdPanel .shT { min-height: 44px; } .cmdPanel .shSel button.x { min-width: 44px; }
