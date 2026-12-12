@@ -1512,8 +1512,23 @@ async def t_lvready(br, port, t):   # 3D.478 bug B45 (ChatGPT playtest, 12 Dec):
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_roomwhy(br, port, t):   # 3D.479 bug B46 (ChatGPT playtest, 12 Dec): "nobody new can come until there is a bed" with 8 of 8 people and 12 beds
+    ctx, pg, errs = await open_game(br, port, 'roomwhy')
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world; S.lvl = 3; S.rank = 1; S.terr = 0;
+      const tents = []; for (let i = 0; i < 4; i++) { const b = { type: 'tent', x: 1 + i, y: 1, w: 1, h: 1, q: 1, a: 1, staff: null }; W.buildings.push(b); tents.push(b); }
+      const lv = { cap: ZH.popCap(), beds: ZH.bedCount(), why: ZH.roomWhy() };
+      for (const b of tents) W.buildings.splice(W.buildings.indexOf(b), 1); S.rank = 3; S.lvl = 7; const bd = { cap: ZH.popCap(), beds: ZH.bedCount(), why: ZH.roomWhy() };
+      S.testTown = 1; S.rank = 1; S.lvl = 3; for (const b of tents) W.buildings.push(b); while (S.sv.length < ZH.popCap()) S.sv.push(Object.assign({}, S.sv[0], { id: 700 + S.sv.length, w: { ...S.sv[0].w } }));
+      const msg = ZH.ttJump ? ZH.ttJump('guest') : ''; return { lv, bd, msg }; }""")
+    print('      roomwhy:', r)
+    t.ok(r['lv']['why']['k'] == 'level' and 'level 4' in r['lv']['why']['t'], f"8 of 8 with more beds: the level is the limit, and level 4 makes more room ({r['lv']}; before: 'build beds')")
+    t.ok(r['bd']['why']['k'] == 'beds', f"with the level allowing more, beds are the limit ({r['bd']})")
+    t.ok('until there is a bed' not in (r['msg'] or '') and 'level' in (r['msg'] or ''), f"the Newcomer jump says it is the level ({r['msg']!r}; before: 'until there is a bed')")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()

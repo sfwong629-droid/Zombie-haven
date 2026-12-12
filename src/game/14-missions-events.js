@@ -538,7 +538,7 @@ function rankConds() {
   if ((S.lvl || 1) >= LV_MAX) return null; const q = LV_REQ[S.lvl || 1]; if (!q) return null;
   const pe = popNow(), nb = world.buildings.filter((b) => !b.burnt).length;   /* 3D.74 owner: the town grows by people and buildings; the player still presses Upgrade */
   const c = [
-    { ic: 'rating', name: 'People living here', need: q.people, have: pe, ok: pe >= q.people, sub: `room for ${popCap()} now: build beds, keep everyone fed and newcomers will come` },
+    { ic: 'rating', name: 'People living here', need: q.people, have: pe, ok: pe >= q.people, sub: `room for ${popCap()} now (${roomWhy().t}); keep everyone fed and newcomers will come` },
     { ic: 'living', name: 'Buildings standing', need: q.bld, have: nb, ok: nb >= q.bld, sub: 'any building counts; burnt ones don\'t until repaired' },
   ];
   if (needsBanner()) c.push({ ic: 'rating', name: 'A Banner over the Haven', need: 1, have: bannersFree(), ok: bannersFree() > 0, sub: 'opens the next era: ' + Object.values(BANNER_ROUTES).map((r) => r.icon + ' ' + r.how).join(' · ') });

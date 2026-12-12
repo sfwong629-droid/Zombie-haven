@@ -65,6 +65,11 @@ const bedCount = () => 8 + bOf('inn')   /* 3D.238 bug B11: the Camp or Lodge cou
 const cityL = () => Math.max(0, (S.lvl || 1) - 15);
 const rankRoom = () => 8 + 4 * Math.max(0, (S.rank || 1) - 1) + 2 * (S.terr || 0) + 3 * cityL();   /* 3D.113 the City: +3 people a city level */   /* 3D.72: the town's standing limits how many it can take in: 8 at rank 1, +4 a rank, +2 per territory */
 const popCap = () => Math.max(8, Math.min(28 + 3 * cityL(), bedCount(), rankRoom()));   /* V3D.23 beds; 3D.72 capped by rank, so growing the town means upgrading it */   /* V3D.23: beds in Tents / Cabins / Stone Houses */   /* V3D.12: an Inn makes room for 4 */
+/* 3D.479 bug B46: "no room" always blamed beds, also when the level's limit was the reason (8 of 8 with 12 beds). Says which limit it is */
+const roomWhy = () => { const c = popCap(), beds = bedCount(), rr = rankRoom(), top = 28 + 3 * cityL();
+  if (c >= top && beds >= top && rr >= top) return { k: 'top', t: `${c} is the most a Haven can hold` };
+  if (rr <= beds) { const rk = S.rank || 1, nx = 3 * rk + 1; return { k: 'level', t: `Haven level ${S.lvl || 1} makes room for ${Math.max(8, rr)}` + (rk < 5 ? `; level ${nx} makes room for ${Math.max(8, rr) + 4}` : '; more ground (territory) makes room') }; }
+  return { k: 'beds', t: `${beds} beds: build Tents or Cabins for more` }; };
 const waitingCouples = () => S.sv.filter((q) => q.partner && q.id < q.partner && !(S.kids || []).some((k) => k.parents.includes(q.id))).length;
 const popNow = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.kids || []).length;
 const KID_NAMES = ['Ivy', 'Finn', 'Nora', 'Kai', 'Wren', 'Juno', 'Milo', 'Pip', 'Remy', 'Tess', 'Zane', 'Bea', 'Ash', 'Lux', 'Rio', 'Sage', 'Cole', 'Dot', 'Fern', 'Hugo', 'Otis', 'Lark', 'Bram', 'Cleo', 'Dex', 'Elsa', 'Gus', 'Hazel', 'Ike', 'Jade', 'Kit', 'Lola', 'Moss', 'Nell', 'Olive', 'Pax', 'Quinn', 'Rue', 'Sol', 'Tam', 'Uma', 'Vic', 'Wes', 'Yara', 'Zeke', 'Bo', 'Cass', 'Drew', 'Etta', 'Flo'];
