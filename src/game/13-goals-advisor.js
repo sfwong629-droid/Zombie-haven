@@ -42,11 +42,13 @@ function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || 
    lime ring on the thing to tap, the rest dimmed, and follows into the Build menu to the building. Every text is kept in Messages.
    Story build chat, overnight run of 8 Dec: the line that asks (t) and the two lines before the first one are the approved words of
    22-STORY-TEXTS.md ("The missions", "The opening" Hello, "Day 1" step 4), word for word; the how-to steps (how) are still teaching stand-ins. */
+const HV_NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+const hvNum = (n, cap) => { const w = n >= 0 && n <= 20 ? HV_NUM[n] : String(n); return cap ? w[0].toUpperCase() + w.slice(1) : w; };
 const HV_CAST = { Marcus: '#3b78d9', Lena: '#d9483b', Amy: '#9a5bd6', Ben: '#4a9d4f' };
 const HV = {
   start: { who: 'Ben', t: "Well's dry. A barrel under the gutter would do.", how: ['Build, then Rain Barrel.', 'put it inside the fence. we carry the wood.'], snip: ['build', 'barrel', 'inside the fence'], show: ['build', 'barrel'] },
   fight: { who: 'Lena', t: "three by the fence. I'll take two", how: ['fighters go by themselves.', 'keep the rest near the camp. three down.'] },
-  'Grow Food': { who: 'Ben', t: "Fourteen tins, five of us. I'm planting something.", how: ['Build, then Garden Plot.', 'a farmer works it.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'Grow Food': { who: 'Ben', get t() { return `${hvNum(Math.floor(S.tins || 0), true)} tins, ${hvNum(S.sv.length + 1)} of us. I'm planting something.`; },   /* 3D.475 bug B40: the approved line with the town's own counts (it said fourteen and five whatever the town had); at the start it reads as approved */ how: ['Build, then Garden Plot.', 'a farmer works it.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
   'A Second Garden': { who: 'Ben', t: "One bed of beans won't do it.", how: ['Build another Garden Plot.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
   'A Place to Rest': { who: 'Amy', t: 'Nobody sleeps on the dirt again. Please.', how: ['Build, then Tent. two beds each.'], snip: ['build', 'tent'], show: ['build', 'tent'] },
   'Scrap Economy': { who: 'Marcus', t: 'Everything here is held together with wire. We need more wire.', how: ['Build, then Scrapyard.', 'a scavenger works it.'], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
