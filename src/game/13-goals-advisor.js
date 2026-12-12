@@ -269,6 +269,8 @@ function showObjMarks(spots) { objMarks = { spots, until: performance.now() + 12
 const f1 = (n) => (Math.abs(n) < .05 ? 0 : Math.round(n * 10) / 10).toFixed(1), sgn = (n) => (n >= 0 ? '+' : '−') + f1(Math.abs(n));
 function resForecast(e) {   // one plain-language line about where the stock is heading
   if (e.cap && e.full && e.net > 0) return { t: 'Storage full: extra production is wasted. Build Storage to hold more.', c: 'var(--gold)' };
+  if (e.stock < 1 && (e.net < -1e-6 || e.k === 'food' || e.k === 'water')) { const p = (e.producers || [])[0];   /* 3D.474 bug B39: at 0 it said "Runs out in under a day (1 h)" while Needs you said "Out of food" */
+    return { t: 'Empty now' + (p ? ` · the next comes from the ${p.name}` : ` · nothing is making any: ${e.k === 'food' ? 'build a Garden Plot or send a trip' : e.k === 'water' ? 'build a Rain Barrel' : 'build what makes it'}`), c: 'var(--bad)' }; }
   if (e.net < -1e-6) { const d = e.days; return { t: d < 1 ? `Runs out in under a day (${Math.max(1, Math.round(d * 24))} h)` : `Runs out in about ${d < 10 ? d.toFixed(1) : Math.round(d)} days`, c: d < 2 ? 'var(--bad)' : '#ffb36b' }; }
   if (e.fullIn) return { t: `Storage full in about ${e.fullIn < 10 ? e.fullIn.toFixed(1) : Math.round(e.fullIn)} days`, c: 'var(--good)' };
   return { t: e.net > 1e-6 ? 'Growing' : 'Steady', c: 'var(--good)' };
