@@ -18,7 +18,7 @@ function careRoom(s) { const b = chooseFacility(s, false, 'injury'); return b &&
 function goCare(s) { if (!wantsCare(s) || zInTown()) return false; const b = careRoom(s); if (!b) return false; s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.stays = 0; s.why = `${s.wounded ? 'Wounded' : 'Hurt'} → ${DEFS[b.type].name}`; return true; }
 const MEND_PCT = .02;   /* 3D.284: the slow mend: this share of full health each game hour with no zombie in town */
 const zNear = (p, r) => S.z.some((z) => z.hp > 0 && !z.human && dist(z.w, p) < r);
-function patchSupply(dry) { if ((S.cloth || 0) >= 1) { if (!dry) { S.cloth -= 1; flow('cloth', 'Field aid', -1); } return true; } if ((S.meds || 0) >= .1) { if (!dry) { S.meds -= .1; flow('meds', 'Field aid', -.1); } return true; } return false; }
+function patchSupply(dry) { if ((S.cloth || 0) >= 1) { if (!dry) { S.cloth -= 1; flow('cloth', 'Field aid', -1); } return true; } if ((S.meds || 0) >= .1) { if (!dry) { S.meds = Math.round((S.meds - .1) * 1000) / 1000; flow('meds', 'Field aid', -.1); } return true; } return false; }
 const injuryTrip = (q) => ['goFacility', 'useFacility'].includes(q.mode) && q.facility && facilityRules[q.facility.type] && facilityRules[q.facility.type].need === 'injury';
 /* 3D.287 healing, part 4 (owner, 20 Nov, W130): the Medic on shift at a medical building. They stay while someone is in it, in care there, or on the
    way to it (walking or being carried); when it is empty they do rounds. With two or more Medics one always stays: a Medic with no medical shift does

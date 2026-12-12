@@ -1421,8 +1421,23 @@ async def t_crafttap(br, port, t):   # 3D.471 bug B36 (ChatGPT playtest, 10 Dec)
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_medspeck(br, port, t):   # 3D.472 bug B37 (ChatGPT playtest, 10 Dec): "✚ Medkit 1.2434497875801753e-14" on the command bar, and a tap said there was none
+    ctx, pg, errs = await open_game(br, port, 'medspeck')
+    r = await pg.evaluate("""() => { const S = ZH.S; S.z.length = 0; S.hour = 11; const f = S.sv.find((q) => q.w); f.job = 'Guard'; f.hp = f.max;
+      ZH.spawn(Math.floor(f.w.x) + 3, Math.floor(f.w.y), 'walker'); for (let k = 0; k < 90 && S.z[S.z.length - 1].mode === 'appear'; k++) ZH.step(1); const out = {};
+      for (const m of [1.2434497875801753e-14, 2.75, 1.25 - .25 - .25 - .25 - .25 - .1 - .1 + .2]) { S.meds = m; ZH.cmdEnd && ZH.cmdEnd(); ZH.cmdStart(); ZH.cmdPanel();
+        const b = document.querySelector('#cmdPanel [data-c="med"]'); out[String(m)] = b ? { txt: b.textContent.trim(), off: b.disabled } : null; }
+      ZH.cmdEnd && ZH.cmdEnd(); return out; }""")
+    print('      medspeck:', r)
+    v = list(r.values())
+    t.ok(v[0] and v[0]['txt'].endswith(' 0') and v[0]['off'], f"a speck of medicine shows 0 and the button is off ({v[0]}; before: 'Medkit 1.2434497875801753e-14', on)")
+    t.ok(v[1] and v[1]['txt'].endswith(' 2') and not v[1]['off'], f"2.75 shows 2 whole medkits ({v[1]})")
+    t.ok(all('e-' not in (x or {}).get('txt', '') and '.' not in (x or {}).get('txt', '') for x in v), f"never a fraction or float on the bar ({v})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
