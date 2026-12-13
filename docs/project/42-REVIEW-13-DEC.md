@@ -4,7 +4,7 @@
 >
 > 00:18: "Run any long term test like from level  1 to 20 while I go to sleep." 00:19: "Don't ask me any question until 7am. Just do something that will help improve the game and progress the game."
 
-Nothing in the game was changed. This page is a review; the bugs it found are in `03-BUGS.md` (B55 to B60) and the UI points in `04-UI.md` (U81 to U96).
+Nothing in the game was changed. This page is a review; the bugs it found are in `03-BUGS.md` (B55 to B61) and the UI points in `04-UI.md` (U81 to U96).
 
 ## How it was done, and what it can't tell you
 - **The real 3D game, build 3D.487, phone size (390 by 844), phone look.** ChatGPT's two playtests could not draw 3D, so this review looked mostly at what they could not: the town, the opening scene, fights, pictures.
@@ -149,18 +149,19 @@ The **Wallet** makes it worse. It hides factions the player has not met ("???"),
 `tools/qa/bug_sweep.py`, seed 13: one bot town from day 1, with bug checks every game hour and a save-and-load check every 15 game days.
 
 - **Run 1, as the game is:** day 1 to day 81. The town reached **level 5 and stopped there**, because levels now take real time (level 6 needs a real day). No bot can play to level 20 in a night any more. 25 findings.
-- **Run 2, level waits skipped** (`FAST_LVL=1`, added to the tool tonight): carried on from day 71. <!--r2-->It reached **level 20 on day 119** and was at day 129 when this was written, with 43 people, 4 dead and 6,417 zombies put down. It sent the Signal at level 15 and met the convoy on day 101 (score 6,022). 64 findings.<!--/r2-->
-<!--r3-->- **Run 3, a second town (seed 7) with the waits skipped from day 1:** at day 71 and level 10 when this was written (level 5 on day 15, level 10 on day 56), 19 people, 0 dead. 30 findings.<!--/r3-->
+- **Run 2, level waits skipped** (`FAST_LVL=1`, added to the tool tonight): carried on from day 71. It reached **level 20 on day 119** and was at day 175 when the night ended, with 43 people, 10 dead and 10,995 zombies put down. It sent the Signal at level 15 and met the convoy on day 101 (score 6,022). 123 findings.
+- **Run 3, a second town (seed 7) with the waits skipped from day 1:** at day 125 and level 10 when the night ended (level 5 on day 15, level 10 on day 56), 24 people, 2 dead. 136 findings.
 - **No crash, no page error, no broken number** in either run.
 - **What it flagged** (each needs a look by the Bugs chat before it counts as a bug; B59, B60 and the list in `03-BUGS.md`):
-<!--sl-->  - two buildings on one tile, the Workshop over the Kennel (B59: the overlap is in the save);
-  - a rescuer carrying someone, stopped for 3 game hours, twice at the same tile (B60); in the second town three more stuck walkers: a Guard taking a load "round to another" door, and a Guard on the way to a Rain Barrel for a drink, twice at the same tile (14,18);
+  - two buildings on one tile, the Workshop over the Kennel (B59: the overlap is in the save);
+  - a rescuer carrying someone, stopped for 3 game hours, eight times at the same spot in the first town (B60); a survivor at 0 health still fighting, four times (B61); in the second town three more stuck walkers: a Guard taking a load "round to another" door, and a Guard on the way to a Rain Barrel for a drink, twice at the same tile (14,18);
   - after a save and load some hurt people come back changed, in both towns (the same four at every check in the first);
   - 4 to 9 people sleeping rough with 28 beds for 27 people (days 102 to 104); one in the second town;
   - people "in one spot and one state for 48 game hours" while free (seven people in the first town);
   - a Blackgate Prison fight longer than a game day, in both towns;
-  - Needs you rows that stayed 48 game hours ("10 jobs need a worker", "No backup this week"): 12 and 9;
-  - "couldn't reach" the same thing six times in a day: 29 and 15 (it was 19 in run 1).<!--/sl-->
+  - Needs you rows that stayed 48 game hours ("10 jobs need a worker", "No backup this week"): 16 and 23;
+  - "couldn't reach" the same thing six times in a day: 62 and 73 (it was 19 in run 1).
+- **The second town did not get past level 10** in 124 game days: it never earned the Banner that level 11 asks for ("A Banner over the Haven 0/1"). The first town earned its Banners. Worth a look: a player can sit there too.
 - **A note for the Balance chat:** with the waits skipped the town's level runs ahead of its people and walls, so its nights are harder than a real player's. From level 10 the clock sat at dawn for two to four game days at a time while zombies were still inside. Treat run 2 as a bug hunt, not as a balance result.
 
 ## 7. What I would do next, in order
