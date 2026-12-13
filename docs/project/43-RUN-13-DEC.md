@@ -87,3 +87,27 @@ Job 2 of "From the review of 13 Dec" (`05-NOW.md`): B55 to B58 (`03-BUGS.md`). F
 - B57: the tip's own colon becomes a full stop rather than changing the three lead-ins ("Word is:", "A little bird says:", "Between you and me:"), so every tip reads the same way.
 
 **Not done:** B57's second point, the same tip read out four mornings running (days 74 to 77), is left as it is: it was not in the job, and a repeat is right while the problem stands. Nothing published, so the live game (version 390) and the offline copy are still 3D.487; publishing waits on the owner. Repo: https://github.com/sfwong629-droid/Zombie-haven/tree/art-direction-b
+
+## UI chat
+
+Jobs 1 and 4 of the review (U91, U92, U93), one change per build, on branch **`ui-review-wip`** (on top of `art-direction-b`; not merged, not published). Each build has its own scripted check at three phone sizes; the test suite passed after each one (`tests/run_tests.py`, all passed). Before-and-after pictures come from the real build, at phone size.
+
+| Build | What changed | Commit on `ui-review-wip` | Sheet | Check |
+|---|---|---|---|---|
+| **3D.492** | **The pictures already in the repo, shown** (job 1, U93): found phones show their own lock-screen photo (`assets/phone/lock/<kind>.webp`, all 16 kinds, in the chat card, Files → Phones and full screen); the dawn photo "we made it." is `made_it.webp`; Lena's "last week's pile" ("They don't rot") is `burn_pile.webp` with its caption; the V4 call (Sunnyside, from the road) shows its three stills in turn (the wall, the billboard, the queue) under the captions; `ITEM_ART` gets the Crowbar and the Riot Vest; ONE YEAR LATER shows the four's photo; "Name this place" shows the four's faces | [c80559dc](https://github.com/sfwong629-droid/Zombie-haven/commit/c80559dc) | `runs/ui_samples/pics_sheet.png` | `tools/qa/phone_pics_check.js` |
+| **3D.493** | **Papers and phones are filed when found** (job 4, U92): a paper's photo or a phone that reaches The Haven is in Files at once (Papers · N of 72, its folder; Files → Phones). Scan and Look stay in the chat; Scan still reads the paper and then says Scanned ✓; Look opens the phone with "In Files" and the card says Kept ✓. Older saves file whatever was still waiting on load | [699806f7](https://github.com/sfwong629-droid/Zombie-haven/commit/699806f7) | `runs/ui_samples/filed_sheet.png` | `tools/qa/filed_check.js` (`scan_check.js` and `phones_check.js` updated to the new rule) |
+| **3D.495** | **The Wallet hides the ending and the leaders** (job 4, U91): the ending's card shows "???" ("Not yet") until the convoy has come. A leader's card names the leader only once that faction is an enemy (or beaten). A faction you have met that is not an enemy shows its name with "???" ("Not your enemy"); a faction not met stays all "???" | [3aa177b6](https://github.com/sfwong629-droid/Zombie-haven/commit/3aa177b6) | `runs/ui_samples/walsec_sheet.png` | `tools/qa/wallet_secret_check.js` (`wallet_check.js` updated) |
+
+(3D.494 was taken by another session in the meantime, so it is not used here.)
+
+**What I decided myself (the owner was away):**
+- **The four's faces on "Name this place"** are their own 3D portraits, the same ones People shows, because there is no approved drawing of the four's faces. Each face uses the id, name and job the new town will give them, so it is the same person the player then meets. The letter shows for a moment until the 3D view has loaded.
+- **The four's picture on ONE YEAR LATER** is the approved dawn photo (`made_it.webp`, T0). It is a wide picture on an upright screen, so it sits as a band across the middle with soft edges, on a dark lock screen, where the black shapes were. It is not cropped to fill the screen, because filling would cut two of the four out.
+- **The call stills** are counted in "the 51 phone pictures" in `05-NOW.md`, so V4 uses its three. V20's two stills wait until the V20 call is built.
+- **Lock pictures for the 10 newer kinds** (Leaper, Nurse and the rest) and Rook's are in the repo but not used yet. `PHONE_KIND` keeps its 16 kinds, so "Who it was · N of 16" is unchanged. Adding a kind needs its last text from `22-STORY-TEXTS.md`, which belongs to a separate build.
+- **Story photos** go by their caption (`PIC_ART`). Only "They don't rot" sends a photo in the game today. The other 12 thread photos (logbook, fridge list, name tag…) are matched when the Story build chat builds their scenes, one line each.
+- **The Farmer Fresh poster is not shown.** No paper in `papers.json` is the poster, so there is no page to put it on yet.
+- **"Scan may reveal something extra"** was left out: Scan reads the same page as before. What extra a scan could show belongs to the Story chat.
+- **The leader rule** "shows once that faction is an enemy" is read as the faction's standing being Enemy (or Beaten, or the leader already beaten once). Factions you have not met keep the owner's "???" of 28 Nov.
+
+**For the Planning chat at merge and publish:** the live page must also serve `assets/phone/` (lock, photo, call) and `assets/items/art/`. The offline copy already takes all of `assets/`.
