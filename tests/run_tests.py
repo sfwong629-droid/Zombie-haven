@@ -1649,8 +1649,34 @@ async def t_storynames(br, port, t):   # 3D.488 bug B55 (review of 13 Dec): a ne
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_tipsoff(br, port, t):   # 3D.489 bug B56 (review of 13 Dec): "No more tips" on day 1 left Ben's first line ("Well's dry...") over the dock for good
+    ctx, pg, errs = await open_game(br, port, 'tipsoff', init='window.ZH_INTRO = 1')
+    head = "() => { const e = document.getElementById('hvHead'); return e ? e.innerText.replace(/\\s+/g, ' ').slice(0, 60) : null; }"
+    await pg.evaluate("() => { const S = ZH.S; ZH.OPTS.look = 'phone'; S.z.length = 0; S.introOff = false; S.hvOff = false; S.stage = 0; S.hv = null; S.tut = { start: 1 }; S.intro = {}; ZH.hvSend('start'); }")
+    a = await pg.evaluate(head)
+    await pg.evaluate("() => ZH.intro('z:brute')"); await pg.wait_for_timeout(500)
+    nb = await pg.evaluate("() => { const n = [...document.querySelectorAll('#eventModal button')].find((x) => /No more tips/.test(x.textContent)); if (n) n.click(); return !!n; }")
+    await pg.wait_for_timeout(200)
+    b = await pg.evaluate(head); kept = await pg.evaluate("() => ZH.S.hv.msgs.some((m) => /Well's dry/.test(m.t))")
+    await pg.evaluate("() => { const S = ZH.S; S.introOff = false; S.hv = null; ZH.hvSend('start'); ZH.S.mat = ZH.S.wood = 99; }")
+    c0 = await pg.evaluate(head)
+    placed = await pg.evaluate("""() => { const W = ZH.world, D = ZH.DEFS.barrel, B = ZH.Wd.BUILD; ZH.startTool({ kind: 'building', type: 'barrel' });
+      for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) if (ZH.Wd.placementCheck(W, x, y, D, null).ok) { const p = ZH.project(x + .5, y + .5); ZH.tapAt(p.x, p.y); if (ZH.preview && ZH.preview.ok) { const n = (ZH.S.sites || []).length; ZH.confirmPreview(); return (ZH.S.sites || []).length > n; } }
+      return false; }""")
+    c = await pg.evaluate(head)
+    await pg.evaluate("() => { const S = ZH.S; S.introOff = true; S.hv = null; ZH.hvSend('start'); S.hv.head = 1; S.stage = 1; }")   # a town saved stuck: water built, tips off, the line still up
+    d0 = await pg.evaluate(head); await pg.evaluate("() => { ZH.step(480); }")
+    d = await pg.evaluate(head); done = await pg.evaluate("() => ({ k: !!(ZH.S.hv.doneK && ZH.S.hv.doneK.start), log: ZH.S.hv.msgs.some((m) => m.w === 'sys' && /Water/.test(m.t)) })")
+    print('      tipsoff:', {'a': a, 'nb': nb, 'b': b, 'kept': kept, 'c0': c0, 'placed': placed, 'c': c, 'd0': d0, 'd': d, 'done': done})
+    t.ok(a and "Well's dry" in a, f"Ben's first line shows over the dock ({a})")
+    t.ok(nb and b is None and kept, f"No more tips puts it away; it stays in Messages ({nb}, {b}, {kept}; before: it stayed for good)")
+    t.ok(c0 and placed and c is None, f"placing a Rain Barrel puts Ben's line away ({c0}, {placed}, {c})")
+    t.ok(d0 and d is None and done['k'] and done['log'], f"with water secured, a stuck line closes by itself, ✓ Water in the thread ({d0}, {d}, {done})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()

@@ -58,11 +58,11 @@ function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;  
     const one = String(d[3]).split(/(?<=\.)\s/)[0], kind = key.startsWith('boss:') ? 'New boss' : key === 'z:raider' ? 'New enemy' : 'New zombie';
     showEventPopup({ title: '', text: `<div class="tipP">${pic || `<div class="tipEm">${d[0]}</div>`}<small class="tipK">${kind}</small><b class="tipN">${esc(d[1])}</b><div class="tipL">${one}</div>`
       + `<div class="tipMore"><button class="tipMb" type="button" onclick="this.parentNode.classList.toggle('open')">More <i>›</i></button><div class="tipF"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div></div></div>`,
-      buttons: [{ label: 'Got it', rec: true }, { label: 'No more tips', fn: () => { S.introOff = true; say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
+      buttons: [{ label: 'Got it', rec: true }, { label: 'No more tips', fn: () => { S.introOff = true; hvQuiet(); say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
     return true;
   }
   showEventPopup({ title: `${d[0]} NEW: ${d[1].toUpperCase()}`, text: `${pic}<div style="text-align:left"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div><div class="sm" style="margin-top:8px">Field Notes keeps every note: Guide → Field Notes.</div>`,
-    buttons: [{ label: 'Got it' }, { label: 'No more tips', fn: () => { S.introOff = true; say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
+    buttons: [{ label: 'Got it' }, { label: 'No more tips', fn: () => { S.introOff = true; hvQuiet(); say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
   return true;
 }
 /* 3D.102 the opening cutscene of a new game (owner): four survivors run off the north-east highway with two zombies on their heels,
@@ -174,7 +174,7 @@ function cutEnd(skip) {
 }
 const INTRO_B = ['generator', 'fuelstill', 'ammobench', 'ammofactory', 'pump', 'greenhouse', 'coldstore', 'radio', 'armory', 'workshop', 'barracks', 'hospital', 'quarry', 'lumber', 'pallet'];
 function introTick() {   /* every few seconds: what is new on screen? */
-  if (tick % 60) return; try { scTick(); } catch (e) { /* a scene never stops the game */ } S.intro = S.intro || {}; if (tick % 240 === 120) tutTick();
+  if (tick % 60) return; try { scTick(); } catch (e) { /* a scene never stops the game */ } S.intro = S.intro || {}; if (tick % 240 === 120) { hvStartCheck(); tutTick(); }
   if (S.day <= 1 && S.hour < 9) for (const q of S.sv) S.intro['job:' + q.job] = S.intro['job:' + q.job] || 1;   /* the starting crew needs no introduction */
   for (const z of S.z) if (z.hp > 0 && !z.zoo && z.mode !== 'appear') { if (z.type === 'boss') { if (intro('boss:' + (z.bk || 'mutant'))) return; } else if (intro('z:' + z.type)) return; }
   for (const q of S.sv) if (intro('job:' + q.job)) return;
@@ -232,7 +232,7 @@ function guidePhone() {
   showPanel('Guide');
   $('gGoals').onclick = () => { showGoals(); panelBack = showGuide; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Guide'; };
   $('gLog2').onclick = () => { showLog(); panelBack = showGuide; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Guide'; };
-  $('gTips').onclick = () => { S.introOff = !S.introOff; showGuide(); };
+  $('gTips').onclick = () => { S.introOff = !S.introOff; if (S.introOff) hvQuiet(); showGuide(); };
   $('ib').querySelectorAll('[data-topic]').forEach((e) => { e.onclick = () => { const [t, x] = GUIDE_TXT[+e.dataset.topic]; $('ib').innerHTML = `<div class="phSet phGuide"><div class="gHero">${window.ZHIcons ? ZHIcons.svg(GUIDE_IC[+e.dataset.topic] || 'question', 64) : ''}</div><div class="phCard"><div class="phPad">${x}</div></div></div>`; showPanel(t, showGuide); }; });
   $('ib').querySelectorAll('[data-note]').forEach((e) => { e.onclick = () => { const d = note(e.dataset.note); $('ib').innerHTML = `<div class="phSet phGuide"><div class="gHero"><span class="gEmBig">${d[0]}</span></div><div class="phCard"><div class="phPad">${d[2]}${d[3] ? `<div class="phFootN in">${d[3]}</div>` : ''}</div></div></div>`; showPanel(d[1], showGuide); }; });
 }
@@ -240,7 +240,7 @@ function showGuide() {
   endBuildMode(true); closeP();
   if (phoneOn()) return guidePhone();
   $('ib').innerHTML = `<details class="card"><summary style="font-size:21px;color:var(--gold)">📓 Field Notes</summary><div style="margin-top:6px">${fieldNotesHtml()}</div></details>` + GUIDE_TXT.map(([t, x], i) => `<details class="card"${i === 0 ? ' open' : ''}><summary style="font-size:21px;color:var(--gold)">${t}</summary><div style="margin-top:4px">${x}</div></details>`).join('') + `<button class="act" id="gGoals">🎯 Goals</button><button class="act" id="gLog2">📜 Event log</button><div class="sm" style="margin-top:8px">V${VERSION}</div>`;
-  showPanel('Guide'); $('gGoals').onclick = showGoals; $('gLog2').onclick = showLog; { const tb = $('gTips'); if (tb) tb.onclick = () => { S.introOff = !S.introOff; showGuide(); }; }
+  showPanel('Guide'); $('gGoals').onclick = showGoals; $('gLog2').onclick = showLog; { const tb = $('gTips'); if (tb) tb.onclick = () => { S.introOff = !S.introOff; if (S.introOff) hvQuiet(); showGuide(); }; }
 }
 /* V2.20 tabbed panels */
 let UIM = null; const uiIconCache = {};

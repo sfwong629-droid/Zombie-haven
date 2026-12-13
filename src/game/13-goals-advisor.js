@@ -71,6 +71,11 @@ function hvSend(k, extra) {
   hvLog(T.who, T.t + (extra ? ' ' + extra.trim() : ''), k); H.cur = k; H.head = 1; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop');
 }
 function hvDone(k, gift) { const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; hvLog('sys', '✓ ' + (k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '')); if (H.cur === k) { H.head = 0; S.hvShow = null; hvHead(); hvRing(); } }
+/* 3D.489 bug B56 (review of 13 Dec): with "No more tips" no later line was sent, so Ben's first line ("Well's dry...") stayed over the dock for good,
+   with how? and Show me. Switching tips off now puts the open line away (it stays in Messages), placing a water building puts Ben's away, and
+   once water is secured 'start' is closed (also in a town saved stuck). Check: tests/run_tests.py tipsoff */
+function hvQuiet(k) { const H = S.hv; if (!H || !H.head || (k && H.cur !== k)) return; H.head = 0; S.hvShow = null; hvHead(); hvRing(); }
+function hvStartCheck() { const H = S.hv; if (H && H.cur === 'start' && !(H.doneK && H.doneK.start) && (S.stage || 0) >= 1) hvDone('start'); }
 function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the building (its own picture), the last step ringed */
   const st = sn.map((x, i) => { const last = i === sn.length - 1; let pic = '', lb = x;
     if (HV_DOCK[x]) { pic = `<span class="srT" style="width:44px;height:44px">${appTile(x, 44)}</span>`; lb = HV_DOCK[x][1]; }
