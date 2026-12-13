@@ -164,9 +164,9 @@ function memPlay(m, W, close) {   /* the player, inside #eventModal */
   m.querySelector('.mmX').onclick = end; done.onclick = end; m.querySelector('.mmR').onclick = () => (i < n - 1 ? show(i + 1) : null); m.querySelector('.mmL').onclick = () => show(i - 1);
   show(0); SFX('chime');
 }
-function showMemories(back) {   /* More → Memories: every week kept, newest first */
+function showMemories(back) {   /* More → Memories: every week kept, newest first. 3D.491 bug B58 (review of 13 Dec): "1 moments"; check: tests/run_tests.py memcount */
   endBuildMode(true); closeP(); const ch = `<i class="phChv">${phG('ch', 14)}</i>`, wk = Math.floor((S.day - 1) / 7), rows = [];
-  for (let w = wk; w >= 1; w--) { const W = memSlides(w); const first = W.sl.find((x) => x.id != null && S.sv.some((s) => s.id === x.id)); rows.push(`<div class="phR msRow mmRow" role="button" data-w="${w}">${first ? pplFace(S.sv.find((s) => s.id === first.id)) : `<span class="txAv" style="--txc:#8373bd">📷</span>`}<span class="tx"><b>Week ${w}</b><small>Day ${(w - 1) * 7 + 1} to ${w * 7} · ${W.sl.length - 2} moments</small></span>${ch}</div>`); }
+  for (let w = wk; w >= 1; w--) { const W = memSlides(w), mn = W.sl.length - 2; const first = W.sl.find((x) => x.id != null && S.sv.some((s) => s.id === x.id)); rows.push(`<div class="phR msRow mmRow" role="button" data-w="${w}">${first ? pplFace(S.sv.find((s) => s.id === first.id)) : `<span class="txAv" style="--txc:#8373bd">📷</span>`}<span class="tx"><b>Week ${w}</b><small>Day ${(w - 1) * 7 + 1} to ${w * 7} · ${mn} moment${mn === 1 ? '' : 's'}</small></span>${ch}</div>`); }
   const thisW = (S.mem || []).filter((m) => m.d > wk * 7).length;
   $('ib').innerHTML = `<div class="phSet msSheet">${rows.length ? `<div class="phCard">${rows.join('')}</div>` : ''}<div class="phFootN">${rows.length ? '' : 'Your first week plays on the morning of day 8. '}This week so far: ${thisW} moment${thisW === 1 ? '' : 's'}.</div></div>`;
   $('ib').querySelectorAll('.mmRow').forEach((r) => { r.onclick = () => { closeP(); showEventPopup({ title: 'Memories', mem: memSlides(+r.dataset.w), buttons: [{ label: 'Close' }] }); }; });
