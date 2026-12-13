@@ -322,7 +322,7 @@ async def t_title(br, port, t):   # V2.40: title screen and save slots
     r = await pg.evaluate("()=>({mode:document.getElementById('ptBox').dataset.mode,txt:document.getElementById('ptBox').innerText,title:getComputedStyle(document.getElementById('title')).display})")
     t.ok(r['mode'] == 'lock' and 'OLD TOWN' in r['txt'].upper() and 'Day 9' in r['txt'] and r['title'] == 'none', f"the phone look opens on the last town's lock screen {r['mode']}")
     await pg.click('#ptHome'); r = await pg.evaluate("()=>[...document.querySelectorAll('#ptBox .ptA')].map(e=>e.innerText.replace(/\\s+/g,' '))")
-    t.ok(any('Old Town' in a for a in r) and any('Saves' in a for a in r), f"its home screen lists the town and Saves {r}")
+    t.ok(any('Old Town' in a for a in r) and any(a == 'Tests' for a in r) and not any('Saves' in a for a in r), f"its home screen lists the town and a Tests folder, no Saves {r}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_menu(br, port, t):   # V2.41: Demolish inside Build, home button
