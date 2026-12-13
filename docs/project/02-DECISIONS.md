@@ -94,6 +94,7 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - Chat bubbles: red = a shout, white = normal talk.
 
 ## UI
+- 13 Dec, W314 (owner, 13:29: "Yeah, let's go with B."): **the start menu** is the lock screen of the last town (swipe up to play) and, behind its round button, one home screen: each save place an app (town picture and day, or + New town), the tests in one Tests folder, no Saves app or old Save Slots box; press and hold a town for Open, Rename, Back up, Delete. The first start stays the found phone.
 - 5 Nov: Style **Glass · Sticker icons**. Icons fill 80–90% of their button, no empty boxes.
 - 14 Nov: Keep the phone shape (no desktop layout). HUD scales with the phone column; buttons never under 44 px.
 - 14 Nov: Menus (People, Build, Town, survivor details) pause the game; map pop-ups, news and radio don't.
