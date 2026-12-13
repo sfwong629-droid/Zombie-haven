@@ -240,8 +240,15 @@ function radioBtn() {   /* 3D.159 a small radio under the ⚠ button: plays the 
   b.style.display = 'flex'; alertHub();
 }
 const DUSK_1 = ["...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet.", "This is Dusk Radio. If your phone says DuskNet, that's my mast. It carries texts, and it carries me. That's about all it does.", "I'll be here all night. I'm always here all night."];
+/* 3D.490 bug B57 (review of 13 Dec): Moth read "Word is: rain Collector has no Farmer: change someone's profession." The tip's first letter was
+   lower-cased, a building's or a person's name too, and the tip's own colon followed the lead-in's. A name keeps its capital; the tip's colons
+   become full stops. Check: tests/run_tests.py radiotip */
+function radioTip(text) { let s = String(text).trim().replace(/[.:]+$/, '');
+  const proper = Object.values(DEFS).some((d) => d && d.name && s.startsWith(d.name)) || S.sv.some((q) => s.startsWith(q.name + ' ') || s.startsWith(q.name + "'"));
+  if (!proper) s = s.charAt(0).toLowerCase() + s.slice(1);
+  return s.replace(/:\s+(\S)/g, (m, c) => '. ' + c.toUpperCase()) + '.'; }
 function radioHour() {   /* the morning show (08:00) and the sign-off at dusk (19:00) */
-  if (S.hour === 8 && S.day > 1) { const t = OPTS.advisor && !S.introOff ? advisorTips()[0] : null; radio('dj', rLine('morning', { day: S.day }) + (t ? ` ${rLine('tip')} ${t.text.charAt(0).toLowerCase() + t.text.slice(1)}.` : ''), { key: 'morning', act: t && t.act ? t.act : null }); }
+  if (S.hour === 8 && S.day > 1) { const t = OPTS.advisor && !S.introOff ? advisorTips()[0] : null; radio('dj', rLine('morning', { day: S.day }) + (t ? ` ${rLine('tip')} ${radioTip(t.text)}` : ''), { key: 'morning', act: t && t.act ? t.act : null }); }
   if (S.hour === 19) radio('dj', S.day === 1 ? DUSK_1 : rLine('dusk'), { key: 'dusk' });   /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
 }
 /* 3D.159 owner (UI check: the radio, the speech line and the top notifications overlapped): two layers that stack their messages instead of
