@@ -2,7 +2,7 @@
 
 > Owner, 13 Dec, 11:01: "All these chats is ok to divide the work but I feel like it is still a bit disorganized... Sometime the work between chat is overlapping. And it's a hassle to keep switching between text especially when I am on the phone." 11:12: "I prefer to not use my weekly limit that quickly." 11:15: "Yes that works for me... Morning probably around 7 and evening at 1215."
 
-Waiting for the owner's yes on this page (the plan in section 3 and the map in section 4). The routine in section 1 starts now.
+**Approved.** Owner, 13 Dec, 11:44, after the PC jobs were explained: "Ok that's fine" (Claude's reading: yes to the whole page, the plan in section 3 and the map in section 4 included). The routine started the same day.
 
 ## 1. The routine
 - **The owner talks to the Planning chat only.** The other chats are no longer places the owner visits: the Planning chat starts their work as workers and brings the results back.
