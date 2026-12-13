@@ -152,6 +152,7 @@ async def main():
         await pg.evaluate(SETUP, seed)
         if res: await pg.evaluate("()=>{__awayMs=-ZH.tick*1000/60}")   # keep the clock where the save left it
         await pg.evaluate("()=>0"); await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true;AP.long=true;AP.expert=true}"); await pg.evaluate(BUG)
+        await pg.evaluate("(v)=>{window.__fastLv=v}", os.environ.get('FAST_LVL') == '1')   # FAST_LVL=1 (13 Dec): no real-time wait for a level once it is started, so one run can reach level 20
         f = open(os.path.join(out, 's%d.jsonl' % seed), 'a' if res else 'w'); n = 0; rts = []
         while n < maxd and time.time() - t0 < budget:
             d = await pg.evaluate(DAY, 24); d['bug'] = await pg.evaluate("()=>BUG.dayOut()")

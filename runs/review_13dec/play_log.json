@@ -1,0 +1,418 @@
+[
+ {
+  "f": "play_001_after_the_opening.jpg",
+  "day": 1,
+  "hour": 8,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_002_first_seconds.jpg",
+  "day": 1,
+  "hour": 8,
+  "lvl": 1,
+  "card": "NEW ZOMBIE\nWalker\nFighters handle them.\nMore ›\nGot itNo more tips",
+  "notif": ""
+ },
+ {
+  "f": "play_003_card.jpg",
+  "day": 1,
+  "hour": 8,
+  "lvl": 1,
+  "card": "NEW ZOMBIE\nWalker\nFighters handle them.\nMore ›\nGot itNo more tips",
+  "notif": ""
+ },
+ {
+  "f": "play_004_notif.jpg",
+  "day": 1,
+  "hour": 9,
+  "lvl": 1,
+  "card": "NEW ZOMBIE\nWalker\nFighters handle them.\nMore ›\nGot itNo more tips",
+  "notif": ""
+ },
+ {
+  "f": "play_005_town_d1_9h.jpg",
+  "day": 1,
+  "hour": 9,
+  "lvl": 1,
+  "card": "NEW ZOMBIE\nWalker\nFighters handle them.\nMore ›\nGot itNo more tips",
+  "notif": ""
+ },
+ {
+  "f": "play_006_card.jpg",
+  "day": 1,
+  "hour": 11,
+  "lvl": 1,
+  "card": "Noah Nyberg wants in\nScavenger Lv.1\n Big Eater\n Ex mail carrier: knows every road\nWelcome\nGive food (3 \n)\nTurn away",
+  "notif": ""
+ },
+ {
+  "f": "play_007_town_d1_12h.jpg",
+  "day": 1,
+  "hour": 12,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_008_notif.jpg",
+  "day": 1,
+  "hour": 12,
+  "lvl": 1,
+  "card": "",
+  "notif": "BUILD\nNOW\nRenown +6\nBonfire Night"
+ },
+ {
+  "f": "play_009_notif.jpg",
+  "day": 1,
+  "hour": 13,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nA Baseball Bat for your best fighter\nTOWN\nNOW\nGarden plot complete\nTOWN\nNOW\nGarden Plot\nVegetables that never asked to be here\n4 more"
+ },
+ {
+  "f": "play_010_notif.jpg",
+  "day": 1,
+  "hour": 13,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nA Straw Hat for the farmer\nTOWN\nNOW\nGoal complete\nGrow food · \n1 more"
+ },
+ {
+  "f": "play_011_notif.jpg",
+  "day": 1,
+  "hour": 14,
+  "lvl": 1,
+  "card": "",
+  "notif": "PEOPLE\nNOW\nPeople installed\nsee who does what.\nTOWN\nNOW\nHeavy rain\ncollectors fill faster\nTOWN\nNOW\nDaily goal\nRaise something\n2 more"
+ },
+ {
+  "f": "play_012_notif.jpg",
+  "day": 1,
+  "hour": 15,
+  "lvl": 1,
+  "card": "",
+  "notif": "EXPLORE\nNOW\nNew lead\nAbandoned Houses"
+ },
+ {
+  "f": "play_013_notif.jpg",
+  "day": 1,
+  "hour": 15,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nTown installed\nhow the Haven is doing."
+ },
+ {
+  "f": "play_014_notif.jpg",
+  "day": 1,
+  "hour": 17,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nThe rain stops\nTOWN\nNOW\nTap the bubbles to collect\n1 more"
+ },
+ {
+  "f": "play_015_notif.jpg",
+  "day": 1,
+  "hour": 17,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_016_card.jpg",
+  "day": 1,
+  "hour": 18,
+  "lvl": 1,
+  "card": "June Larsen wants in\nMedic Lv.1\n Brave\n Talks to the chickens\nWelcome\nGive food (3 \n)\nTurn away",
+  "notif": ""
+ },
+ {
+  "f": "play_017_notif.jpg",
+  "day": 1,
+  "hour": 18,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nRain barrel complete\nTOWN\nNOW\nRain Barrel\nIt rains, you drink\n1 more"
+ },
+ {
+  "f": "play_018_notif.jpg",
+  "day": 1,
+  "hour": 19,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nNight in 1 hour — more zombies"
+ },
+ {
+  "f": "play_019_notif.jpg",
+  "day": 1,
+  "hour": 20,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_020_town_d1_20h.jpg",
+  "day": 1,
+  "hour": 20,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_021_town_d1_22h.jpg",
+  "day": 1,
+  "hour": 22,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_022_notif.jpg",
+  "day": 1,
+  "hour": 23,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nCanteen complete\nTOWN\nNOW\nCanteen\nToday's special: whatever we found\n1 more"
+ },
+ {
+  "f": "play_023_card.jpg",
+  "day": 2,
+  "hour": 0,
+  "lvl": 1,
+  "card": "Eli Garza wants in\nMedic Lv.1\n Caring\n Writes everything down\nWelcome\nGive food (3 \n)\nTurn away",
+  "notif": ""
+ },
+ {
+  "f": "play_024_notif.jpg",
+  "day": 2,
+  "hour": 1,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nTent complete"
+ },
+ {
+  "f": "play_025_town_d2_2h.jpg",
+  "day": 2,
+  "hour": 2,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_026_card.jpg",
+  "day": 2,
+  "hour": 6,
+  "lvl": 1,
+  "card": "DAY 2 · 06:00\nYou made it.\nWater\nFirst blood · 11 put down\nEveryone has a job\nThe first night · 2 put down\nNew app · Explore\nAmy found a road map.\nThe night's report",
+  "notif": "TOWN\nNOW\n Autumn\ndry all day\nEXPLORE\nNOW\nExplore installed\nAmy found a road map.\n1 more"
+ },
+ {
+  "f": "play_027_town_d2_6h.jpg",
+  "day": 2,
+  "hour": 6,
+  "lvl": 1,
+  "card": "DAY 2 · 06:00\nYou made it.\nWater\nFirst blood · 11 put down\nEveryone has a job\nThe first night · 2 put down\nNew app · Explore\nAmy found a road map.\nThe night's report",
+  "notif": ""
+ },
+ {
+  "f": "play_028_town_d2_8h.jpg",
+  "day": 2,
+  "hour": 8,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_029_town_d2_11h.jpg",
+  "day": 2,
+  "hour": 11,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_030_notif.jpg",
+  "day": 2,
+  "hour": 12,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nMedical Tent complete"
+ },
+ {
+  "f": "play_031_notif.jpg",
+  "day": 2,
+  "hour": 15,
+  "lvl": 1,
+  "card": "",
+  "notif": "EXPLORE\nNOW\nNew lead\nLumber Yard"
+ },
+ {
+  "f": "play_032_notif.jpg",
+  "day": 2,
+  "hour": 19,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nNight in 1 hour — more zombies"
+ },
+ {
+  "f": "play_033_notif.jpg",
+  "day": 2,
+  "hour": 19,
+  "lvl": 1,
+  "card": "",
+  "notif": "BUILD\nNOW\n2 roamers outside the walls, to the north"
+ },
+ {
+  "f": "play_034_notif.jpg",
+  "day": 2,
+  "hour": 20,
+  "lvl": 1,
+  "card": "",
+  "notif": "PEOPLE\nNOW\nNight falls — the dead are restless"
+ },
+ {
+  "f": "play_035_town_d2_21h.jpg",
+  "day": 2,
+  "hour": 21,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_036_notif.jpg",
+  "day": 2,
+  "hour": 23,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nWave 2 of 3"
+ },
+ {
+  "f": "play_037_notif.jpg",
+  "day": 3,
+  "hour": 2,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nWave 3 of 3"
+ },
+ {
+  "f": "play_038_notif.jpg",
+  "day": 3,
+  "hour": 6,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\n Autumn\ndry all day"
+ },
+ {
+  "f": "play_039_notif.jpg",
+  "day": 3,
+  "hour": 7,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_040_notif.jpg",
+  "day": 3,
+  "hour": 8,
+  "lvl": 1,
+  "card": "",
+  "notif": "PEOPLE\nNOW\nMarcus reached Lv.4"
+ },
+ {
+  "f": "play_041_town_d3_9h.jpg",
+  "day": 3,
+  "hour": 9,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_042_notif.jpg",
+  "day": 3,
+  "hour": 15,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_043_notif.jpg",
+  "day": 3,
+  "hour": 19,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_044_notif.jpg",
+  "day": 3,
+  "hour": 19,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_045_notif.jpg",
+  "day": 3,
+  "hour": 20,
+  "lvl": 1,
+  "card": "",
+  "notif": "PEOPLE\nNOW\nNight falls — the dead are restless"
+ },
+ {
+  "f": "play_046_town_d3_22h.jpg",
+  "day": 3,
+  "hour": 22,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_047_notif.jpg",
+  "day": 4,
+  "hour": 5,
+  "lvl": 1,
+  "card": "",
+  "notif": "PEOPLE\nNOW\nLena reached Lv.3"
+ },
+ {
+  "f": "play_048_notif.jpg",
+  "day": 4,
+  "hour": 6,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\n Light rain 07:00–10:00\nMESSAGES\nNOW\nThe Haven\nLena: sent a photo\n1 more"
+ },
+ {
+  "f": "play_049_notif.jpg",
+  "day": 4,
+  "hour": 6,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ },
+ {
+  "f": "play_050_notif.jpg",
+  "day": 4,
+  "hour": 7,
+  "lvl": 1,
+  "card": "",
+  "notif": "EXPLORE\nNOW\nNew lead\nLumber Yard\nTOWN\nNOW\nLight rain\ncollectors fill faster\n1 more"
+ },
+ {
+  "f": "play_051_notif.jpg",
+  "day": 4,
+  "hour": 10,
+  "lvl": 1,
+  "card": "",
+  "notif": "TOWN\nNOW\nThe rain stops"
+ },
+ {
+  "f": "play_052_town_d4_10h.jpg",
+  "day": 4,
+  "hour": 10,
+  "lvl": 1,
+  "card": "",
+  "notif": ""
+ }
+]

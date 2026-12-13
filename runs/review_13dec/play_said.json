@@ -1,0 +1,209 @@
+{
+ "log": [
+  "d1 Rain Barrel: It rains, you drink",
+  "d1 Rain Barrel built.",
+  "d1 📻 Dusk Radio: ...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet. This is Dusk Radio. If your phone says DuskNet, that's my mast. It carries texts, and it carries me. That's about all it does. I'll be here all night. I'm always here all night.",
+  "d1 Night falls at 20:00: more zombies, and they come for the town.",
+  "d1 Night falls: more zombies, and they come for the town.",
+  "d1 Canteen: all materials are in, building now.",
+  "d1 📻 Dusk Radio: Somebody's walking up your road. Two legs, normal speed. Promising.",
+  "d1 Canteen: Today's special: whatever we found",
+  "d1 Canteen built.",
+  "d1 Tent: all materials are in, building now.",
+  "d2 Day 1 · Food +2.3 −4.0 · Water +1.0 −4.0 · Upkeep −0.8 scrap · Open staff slot: Garden Plot, Rain Barrel, Canteen",
+  "d2 Eli got food for the road and walked on, grateful. +2 Renown.",
+  "d2 Eli waves thanks and walks on.",
+  "d2 Tent: Two beds and one zipper that sticks",
+  "d2 Tent built.",
+  "d2 Marcus moved into a free bed in the Tent.",
+  "d2 Amy moved into a free bed in the Tent.",
+  "d2 📻 Dusk Radio: Somebody's walking up your road. Two legs, normal speed. Promising.",
+  "d2 Weather report: 🍂 Autumn: dry all day. Tomorrow: Autumn: dry all day.",
+  "d2 Dawn: fewer zombies until nightfall.",
+  "d2 📻 Dusk Radio: Good morning. Check your boots for spiders and your yard for uncles.",
+  "d2 Amy and Ben are now friends.",
+  "d2 📻 Dusk Radio: Trader on the highway, heading your way. Hide the good stuff. No, wait. Show the good stuff.",
+  "d2 Medical Tent: all materials are in, building now.",
+  "d2 Amy will staff the Medical Tent.",
+  "d2 Medical Tent: Bandages, tape and optimism",
+  "d2 Medical Tent built.",
+  "d2 New lead: Lumber Yard (Medium risk, 3 h trip). Open Explore to send a squad. It's gone in about 10 hours.",
+  "d2 📻 Dusk Radio: Getting dark. Now's a bad time to remember you left the gate open.",
+  "d2 Night falls at 20:00: more zombies, and they come for the town.",
+  "d2 2 zombies are roaming outside the walls to the north. Anyone working out there can get chased; fighters can see them off. They don't try the walls by day.",
+  "d2 Night falls: more zombies, and they come for the town.",
+  "d2 More of them are coming out of the dark.",
+  "d3 Lena scrounged some scrap.",
+  "d3 Day 2 · Food +6.5 −4.0 · Water +7.7 −4.0 · Upkeep −1.2 scrap · Open staff slot: Garden Plot, Rain Barrel, Canteen",
+  "d3 More of them are coming out of the dark.",
+  "d3 A zombie broke into the Camp! Fighters are on their way.",
+  "d3 Amy is trapped in the Tent while a walker breaks in. Fighters are answering.",
+  "d3 Weather report: 🍂 Autumn: dry all day. Tomorrow: Light rain 07:00–10:00.",
+  "d3 Dawn: fewer zombies until nightfall.",
+  "d3 New lead: Abandoned Houses (Low risk, 2 h trip). Open Explore to send a squad. It's gone in about 10 hours.",
+  "d3 Produce 20 food and water: done! Claim the reward from the alert or the Goals screen.",
+  "d3 📻 Dusk Radio: Rise and shine. If the rooster's quiet, check on the rooster.",
+  "d3 Ben became a resident!",
+  "d3 Marcus and Amy are now friends.",
+  "d3 New lead: Abandoned Houses (Low risk, 2 h trip). Open Explore to send a squad. It's gone in about 10 hours.",
+  "d3 📻 Dusk Radio: That's the sun done for today. Try to be here when it comes back.",
+  "d3 Night falls at 20:00: more zombies, and they come for the town.",
+  "d3 2 zombies are roaming outside the walls to the north. Anyone working out there can get chased; fighters can see them off. They don't try the walls by day.",
+  "d3 Night falls: more zombies, and they come for the town.",
+  "d3 Amy became a resident!",
+  "d4 Lena scrounged some scrap.",
+  "d4 Day 3 · Food +6.6 −4.1 · Water +7.7 −4.1 · Upkeep −1.2 scrap · Open staff slot: Garden Plot, Rain Barrel, Canteen",
+  "d4 A zombie broke into the Camp! Fighters are on their way.",
+  "d4 Lena learned Light Feet (kept in every profession).",
+  "d4 Weather report: 🍂 Light rain 07:00–10:00. Tomorrow: Light rain 21:00–00:00.",
+  "d4 Dawn: fewer zombies until nightfall.",
+  "d4 Lena and Ben are now friends.",
+  "d4 New lead: Lumber Yard (Low risk, 2 h trip). Open Explore to send a squad. It's gone in about 10 hours.",
+  "d4 📻 Dusk Radio: Up you get. That fence won't stare nervously at itself."
+ ],
+ "hv": {
+  "msgs": [
+   {
+    "n": 1,
+    "d": 1,
+    "h": 8,
+    "w": "Marcus",
+    "t": "You got us out. You call it."
+   },
+   {
+    "n": 2,
+    "d": 1,
+    "h": 8,
+    "w": "Ben",
+    "t": "Uncle never threw anything out. Hand me your phone. It winds up."
+   },
+   {
+    "n": 3,
+    "d": 1,
+    "h": 8,
+    "w": "Ben",
+    "t": "Well's dry. A barrel under the gutter would do.",
+    "k": "start"
+   },
+   {
+    "n": 4,
+    "d": 1,
+    "h": 13,
+    "w": "app",
+    "t": "more|Marcus|the chat lives in Messages."
+   },
+   {
+    "n": 5,
+    "d": 1,
+    "h": 13,
+    "w": "sys",
+    "t": "✓ Grow Food · a Straw Hat for the farmer"
+   },
+   {
+    "n": 6,
+    "d": 1,
+    "h": 13,
+    "w": "app",
+    "t": "people|Lena|see who does what."
+   },
+   {
+    "n": 7,
+    "d": 1,
+    "h": 15,
+    "w": "app",
+    "t": "town|Marcus|how the Haven is doing."
+   },
+   {
+    "n": 8,
+    "d": 2,
+    "h": 6,
+    "w": "app",
+    "t": "explore|Amy|Amy found a road map."
+   },
+   {
+    "n": 9,
+    "d": 2,
+    "h": 6,
+    "w": "Lena",
+    "t": "we made it."
+   },
+   {
+    "n": 10,
+    "d": 2,
+    "h": 6,
+    "w": "photo",
+    "t": "dawn"
+   },
+   {
+    "n": 11,
+    "d": 2,
+    "h": 6,
+    "w": "Marcus",
+    "t": "night one. done."
+   },
+   {
+    "n": 12,
+    "d": 2,
+    "h": 7,
+    "w": "Ben",
+    "t": "Beans again."
+   },
+   {
+    "n": 13,
+    "d": 2,
+    "h": 7,
+    "w": "Lena",
+    "t": "you say that like there's a menu"
+   },
+   {
+    "n": 14,
+    "d": 2,
+    "h": 7,
+    "w": "Marcus",
+    "t": "A year of beans. I've stopped tasting them. Doesn't stop me being hungry."
+   },
+   {
+    "n": 15,
+    "d": 4,
+    "h": 6,
+    "w": "Lena",
+    "t": "the runner by the wall last night had a phone on it"
+   },
+   {
+    "n": 16,
+    "d": 4,
+    "h": 6,
+    "w": "phone",
+    "t": "runner|Lena"
+   },
+   {
+    "n": 17,
+    "d": 4,
+    "h": 6,
+    "w": "Lena",
+    "t": "locked. still works"
+   }
+  ],
+  "sent": {
+   "start": 1
+  },
+  "asked": {},
+  "cur": "start",
+  "head": 1,
+  "doneK": {
+   "Grow Food": 1
+  }
+ },
+ "nf": [],
+ "day": 4,
+ "lvl": 1,
+ "pop": 4,
+ "built": [
+  "barrel@d1",
+  "farm@d1",
+  "barrel@d1",
+  "canteen@d1",
+  "tent@d1",
+  "medic@d2"
+ ]
+}
