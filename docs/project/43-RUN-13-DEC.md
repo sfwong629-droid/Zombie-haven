@@ -69,3 +69,21 @@ Bob is the first dead person the four can put a name to, and the drive (V10) sho
 
 ### What the owner is asked
 One yes for each part: (1) the question, Lena in "They don't rot" (or 2 or 3); (2) the first-week line, the radio that evening (or 2 or 3). On a yes the Story chat writes them into `22-STORY-TEXTS.md` (marked **new**), and the Story build chat adds them to the two scenes. Each is one more line in a list that is already built.
+
+## Bugs chat
+
+Job 2 of "From the review of 13 Dec" (`05-NOW.md`): B55 to B58 (`03-BUGS.md`). Four builds, one bug each, each with a check in `tests/run_tests.py`. **Pushed to `art-direction-b`, not published.** The whole suite passed before each push (93 tests).
+
+| Build | Bug | What changed | Check | Commit |
+|---|---|---|---|---|
+| 3D.488 | B55, June and Rook as newcomers | Both out of `FIRST_NAMES` and the two short lists (now Nadia and Rhys). A new `STORY_NAMES` list (June, Rook, Maren, Hale, Voss, Moth, Hollis, Okafor, Vance) that the check holds every name list to. Also found and fixed: Okafor and Vance were last names (now Adeyemi and Vale); the Scrapyard Outpost start had a June; the Level 5 and Level 9 test towns each had a survivor called June (now Iris) | `storynames` | [04bd3f35](https://github.com/sfwong629-droid/Zombie-haven/commit/04bd3f35) |
+| 3D.489 | B56, Ben's first line stays after "No more tips" | Switching tips off puts the open line away (it stays in Messages); placing a water building puts Ben's line away; once water is secured 'start' closes with ✓ Water, so a town already saved with the line stuck is fixed when it loads. `tools/qa/b56_repro.js`: no line from the first card on, day 3, four water buildings | `tipsoff` | [902a3ed0](https://github.com/sfwong629-droid/Zombie-haven/commit/902a3ed0) |
+| 3D.490 | B57, "Word is: rain Collector has no Farmer: change..." | A building's or a person's name keeps its capital, plain words still read on in lower case, the tip's colons become full stops: "Word is: Rain Collector has no Farmer. Change someone's profession." | `radiotip` | [5363e4be](https://github.com/sfwong629-droid/Zombie-haven/commit/5363e4be) |
+| 3D.491 | B58, "1 moments" | 1 moment, 2 moments | `memcount` | [3a28f767](https://github.com/sfwong629-droid/Zombie-haven/commit/3a28f767) |
+
+**The readings taken** (the owner is away, so no questions were asked):
+- B55: "keep them out for good" read as any name of the story's people, first or last, and also a start's crew and the test towns, not only the newcomer lists. The new names (Nadia, Rhys, Adeyemi, Vale, Iris) appear nowhere in the story docs.
+- B56: "close 'start' when the first water building is placed" read as: placing the site puts the line away at once, and the thread's ✓ Water comes when the barrel is built (as it would have before). Turning tips back on does not bring the line back; it is in Messages.
+- B57: the tip's own colon becomes a full stop rather than changing the three lead-ins ("Word is:", "A little bird says:", "Between you and me:"), so every tip reads the same way.
+
+**Not done:** B57's second point, the same tip read out four mornings running (days 74 to 77), is left as it is: it was not in the job, and a repeat is right while the problem stands. Nothing published, so the live game (version 390) and the offline copy are still 3D.487; publishing waits on the owner. Repo: https://github.com/sfwong629-droid/Zombie-haven/tree/art-direction-b
