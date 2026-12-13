@@ -68,6 +68,8 @@ The older docs under `claude/` are an archive in the **Game Development** projec
 7. **Every chat ends by updating this folder** (project and repo): bugs, decisions, NOW. Nothing important lives only in a chat.
 
 ## One chat per job
+**From 13 Dec the owner talks to the Planning chat only** (owner: "it's a hassle to keep switching between text especially when I am on the phone"): the Planning chat starts the other chats' work as workers (07:00) and brings the results and decisions back in one round-up (00:15). The areas below stay as they are; who owns which files, the plan and the models used per job are in `44-HOW-WE-WORK-NOW.md`.
+
 Keep chats short and single-purpose, so nothing floats:
 - **Bugs**: fix items from `03-BUGS.md`.
 - **Code clean-up**: the test suite and splitting `game.js`.
