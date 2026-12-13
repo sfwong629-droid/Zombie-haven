@@ -1630,8 +1630,27 @@ async def t_pillhub(br, port, t):   # 3D.487 bug B54 (ChatGPT playtest, 12 Dec):
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_storynames(br, port, t):   # 3D.488 bug B55 (review of 13 Dec): a newcomer could be called June or Rook, the names of Greenwater's voice and the Toll Kings' leader
+    import re
+    src = open(os.path.join(ROOT, 'js', 'game.js')).read()
+    short = [n for m in re.findall(r"const names = \[([^\]]*)\]", src) for n in re.findall(r"'([A-Za-z]+)'", m)]
+    ctx, pg, errs = await open_game(br, port, 'storynames')
+    r = await pg.evaluate("""() => { const st = ZH.STORY_NAMES, bad = (a) => a.filter((n) => st.includes(String(n).split(' ')[0]));
+      const starts = Object.values(ZH.STARTS).flatMap((s) => (s.sv || []).map((q) => q[0])); const made = [];
+      ZH.S.z.length = 0; for (let i = 0; i < 200; i++) { const v = ZH.newcomer('Civilian', 1); if (v) { made.push(v.name, v.last); ZH.S.sv.splice(ZH.S.sv.indexOf(v), 1); } }
+      return { st, first: bad(ZH.FIRST_NAMES), last: bad(ZH.LAST_NAMES), starts: bad(starts), made: bad(made), n: made.length / 2 }; }""")
+    st = set(r['st']); sh = [n for n in short if n in st]
+    print('      storynames:', {k: v for k, v in r.items() if k != 'st'}, 'short lists:', len(short))
+    t.ok({'June', 'Rook', 'Maren', 'Voss', 'Moth', 'Okafor'} <= st, f"the story's names are listed ({sorted(st)})")
+    t.ok(not r['first'] and not r['last'], f"no story name among the first and last names ({r['first']}, {r['last']}; before: June and Rook, and Okafor and Vance as last names)")
+    t.ok(not sh and len(short) >= 8, f"nor in the short name lists of the newcomer and the expedition's stray ({sh})")
+    t.ok(not r['starts'], f"nor in a start's crew ({r['starts']}; before: the Scrapyard Outpost started with a June)")
+    t.ok(r['n'] >= 100 and not r['made'], f"{r['n']} newcomers made: none has a story name ({r['made']})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('sim', t_sim)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
