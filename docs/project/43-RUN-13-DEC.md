@@ -1,0 +1,71 @@
+# Zombie Haven: the review's jobs, run of 13 Dec
+
+## Story chat
+
+Job 3 of "From the review of 13 Dec" (`05-NOW.md`; `42-REVIEW-13-DEC.md`, section 1, "What is unclear in that stretch", point 1), and the Art chat's line from W309 (12 Dec). **Options only, waiting on the owner's yes. `22-STORY-TEXTS.md` is not changed.** Each option is one new line set into a scene that already exists in version 6; no approved line is changed or moved.
+
+**The reading taken** (the owner is away, so no questions were asked):
+- "Once, at levels 1 to 2" means one line in one scene that plays at level 1 or 2, not a line repeated in several places.
+- The question to ask is **why the dead don't rot**, not "what is in the tins". The dead are something the player sees every night, so asking about them puts the question in plain sight without pointing at the answer. Asking about the tins on day 2 points straight at the cause three levels before Lena guesses it (level 6) and seven before it is told (Banner 2, level 10). That is why the tins version is offered last, as the bolder choice.
+- The W309 line has no level of its own. It is placed at level 2, beside the question, because both say "look at the dead". It can go elsewhere if the owner wants them apart.
+- The word "rot" is kept out of the lines themselves. Since 19 Nov the story avoids it (`02-DECISIONS.md`), and it is saved for the cure, where Ben says "It's rotting. It's actually rotting." (K2). That line is the answer to this question, nine levels later.
+
+### 1. The mystery's question, asked once
+
+**Pick: Lena, in "They don't rot"** (level 2, ✉️ Haven, Lena on patrol; already built: `rot` in `src/game/14-missions-events.js`, line 780)
+- Line before: ✉️ Ben: "Crows still won't go near them."
+- **New:** ✉️ Lena: "ok but why. they should be bones by now"
+- Then, as approved: ✉️ Marcus: "Burn them anyway."
+
+Why it is the pick: Lena is the one who "says what the others won't", and at level 6 she is the one who says "ok I'll say it. what if it's the tins". This line sets that up: she asks first, and four levels later she answers herself. Marcus's approved line stops being a plain order and becomes an answer that refuses the question, which is Marcus all over ("We don't know anything yet", Banner 1). Amy is in the group chat and says nothing. Nobody will notice that the first time. After Banner 2, a player who looks back will. One tap to build: a fifth entry in the scene's list, between Ben and Marcus.
+
+**Option 2: Amy, in the same place** (the review's example, reworded)
+- Line before: ✉️ Ben: "Crows still won't go near them."
+- **New:** ✉️ Amy: "A year in the open. They should be bones."
+- Then: ✉️ Marcus: "Burn them anyway."
+
+Exact and medical, in Amy's voice. The catch: Amy is the one who knows and dodges (she worked on Freshlock in Lab 7). If she raises the question herself, she stops dodging two levels in. It can read on a second play as her checking whether the others have noticed, but it weakens her silence at "Fresh first" (level 6), where she "argues harder than a guess deserves". It is a statement, not a question, so the player has to put the question together from "should".
+
+**Option 3: Ben, in "Beans again"** (day 2, level 1, 💬 at the fire; the tins version)
+- Line before: 💬 Marcus, opening a second tin: "A year of beans. I've stopped tasting them. Doesn't stop me being hungry."
+- **New:** 💬 Ben, turning the tin over: "A year in a hot truck, and not one tin's gone bad. What do they put in these?"
+- Then, as approved: *(no words)* Amy scrapes half of hers into Ben's bowl.
+
+The earliest spot in the game, and Amy's silent scrape right after it becomes her answer, on a second play. The risk is the one above: it points at the cause on day 2, so Lena's "what if it's the tins" at level 6 lands as something the player was told to think, not something they worked out. It is also longer than any other line in the scene. Keep it only if the owner wants the question to be about the tins.
+
+**Checked against the story:**
+- None of the three names Freshlock, the line, Helix or Sunnyside, or says that eating has anything to do with it. Options 1 and 2 don't mention food at all. Option 3 asks about the tins but gives no answer.
+- "A year" matches the story: the first night was a year ago (the opening, step 3).
+- It doesn't clash with "Greenwater's graveyard" (level 4): the dead that stay down are buried, the dead that walk are burned. That is the next clue, so the question gets one more odd fact to land on.
+- The burn pile stays: everyone has known for a year that the dead get up (`09-STORY.md`, section 2). The question is why they *last*, not why they walk.
+
+### 2. The dead looked different at first (the Art chat's line, W309)
+
+Why it is needed (`02-DECISIONS.md`, Art and assets, 12 Dec): the clips show the first nights' dead grey, like real corpses (V8 on Channel 6, in the opening). The town's dead are a year on, greener and lumpier. The story's reason (Freshlock grows the dead flesh over) is part of the cause, so the line may only *notice* the change, never explain it.
+
+**Pick: the radio man, that evening** (level 2, 📻, the night "They don't rot" plays; no name, as before level 15)
+- Line before: ✉️ Marcus: "Burn them anyway." (the afternoon's chat)
+- **New:** 📻 "First week, they still looked like whoever they'd been. Grey. Pyjamas, some of them. They didn't stay like that."
+
+Why it is the pick: the radio is the one voice that talks about the whole valley, so it can speak for everyone who saw the first nights. "Pyjamas" ties back to the opening (people dying at home, in hospital, at their own funerals; V8). "They didn't stay like that" says they changed over the year without saying how. For the job 21 rewrite (he lost his wife), "whoever they'd been" is a kind, tired line that turns heavy once the player meets her grave below the mast, and gives nothing away before that. It also answers the afternoon's question with a second odd fact on the same day, so the two lines work as a pair.
+
+**Option 2: Amy, in "They don't rot"** (level 2, ✉️ Haven)
+- Line before: ✉️ Lena: 📷 last week's pile · "burn pile's ready"
+- **New:** ✉️ Amy: "They didn't look like that at first. They were grey."
+- Then, as approved: ✉️ Lena: "a year and they still don't smell. I'll never get used to it"
+
+The Art chat's own wording, in Amy's voice, looking at Lena's photo. The catch: with the pick of part 1 the scene grows from five lines to six and turns into a lecture on the dead, which is against "nobody explains". Use it only if part 1 goes to the Beans again option, or if the radio line is not wanted.
+
+**Option 3: Amy, in "Bob"** (level 5, ✉️ Haven)
+- Line before: ✉️ Lena: "oh no. that's him. that's bob"
+- **New:** ✉️ Amy: "You'd have known him straight away, the first week."
+
+Bob is the first dead person the four can put a name to, and the drive (V10) shows him alive. So the change in the dead hits hardest here: the man in the video and the thing at the wall don't match. The catch: level 5 is the level of the guess, and the Taste Team is the people who ate the product all day, so a player could join "he changed" to "he ate it". That is a guess at the right level (🟡), not a giveaway, but it is the most pointed of the three.
+
+**Checked against the story:**
+- None of the three says why the dead changed (no "grown over", no "full of", no food), so the Freshlock reason is still Amy's to tell at Banner 2.
+- It agrees with the clips (`40-VIDEO-STYLE.md`, section 11): grey in V8, the game's own kinds in town. No clip has to change.
+- The radio man has no name and says nothing of his wife (the rules of 5 Dec).
+
+### What the owner is asked
+One yes for each part: (1) the question, Lena in "They don't rot" (or 2 or 3); (2) the first-week line, the radio that evening (or 2 or 3). On a yes the Story chat writes them into `22-STORY-TEXTS.md` (marked **new**), and the Story build chat adds them to the two scenes. Each is one more line in a list that is already built.
