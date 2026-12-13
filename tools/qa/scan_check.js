@@ -47,7 +47,7 @@ const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]]
     await p.evaluate(() => ZH.showHaven()); await p.waitForFunction(() => document.querySelector('#ib [data-scan]'), null, { timeout: 8000 });
     await p.evaluate(() => document.querySelector('#ib [data-scan]').click()); await p.waitForSelector('#scBox.scCam');
     await p.evaluate(() => document.getElementById('scCancel').click()); await p.waitForTimeout(300);
-    ok(await p.evaluate(() => !document.getElementById('scBox') && (ZH.fileStore().w || []).length === 1 && !ZH.fileStore().p['dawsons.1'] && !!document.querySelector('#ib [data-scan]')), `${n}: Cancel leaves it waiting`);
+    ok(await p.evaluate(() => !document.getElementById('scBox') && (ZH.fileStore().w || []).length === 1 && (ZH.fileStore().p['dawsons.1'] || {}).u === 1 && !!document.querySelector('#ib [data-scan]')), `${n}: Cancel leaves it waiting (in Files, not scanned: review of 13 Dec, U92)`);
     await p.evaluate(() => document.querySelector('#ib [data-scan]').click());
     await p.waitForSelector('#scBox.scDone', { timeout: 8000 });
     ok(await p.evaluate(() => /2 of 6/.test(document.getElementById('scBox').innerText) && !!ZH.fileStore().p['dawsons.1']), `${n}: Auto takes it by itself`);

@@ -173,7 +173,7 @@ function showHaven(back) {
   if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); showHaven(back); };
   $('ib').querySelectorAll('[data-lv]').forEach((c) => { c.onclick = () => lvPlay(c.dataset.lv, true, back); });
   $('ib').querySelectorAll('[data-ph]').forEach((c) => { c.querySelector('button').onclick = () => phoneOpen(c.dataset.ph, 'chat', back); });
-  $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (fileStore().p[id] ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
+  $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (paperScanned(id) ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
   if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
   $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
   if ($('hvOn')) $('hvOn').onclick = () => { if (H.msgs[H.msgs.length - 1].t !== 'on it') hvLog('me', 'on it'); H.head = 0; hvHead(); closeP(); };
