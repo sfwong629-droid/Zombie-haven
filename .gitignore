@@ -29,3 +29,7 @@ tools/balance/density.json
 kits_work/
 tools/**/node_modules
 runs/*/*.jsonl
+
+# tools/qa/opening_check.js: the single frames and their notes (the committed sheets opening_<tag>_sheet.jpg hold them)
+runs/ui_samples/opening_*_[0-9]*.png
+runs/ui_samples/opening_*_last.json
