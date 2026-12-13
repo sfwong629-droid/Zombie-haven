@@ -16,7 +16,7 @@ Waiting for the owner's yes on this page (the plan in section 3 and the map in s
 - Show-first: anything judged by looking is built on its own branch (`<job>-wip`) with pictures from the real build, and reaches `art-direction-b` only after the owner's yes. Nothing is published without the owner's word.
 - Never push to main. Never paste API keys. Never delete scheduled tasks without permission. The game works offline; no AI service for characters.
 - One change per build, each with a scripted check. Docs live twice (repo `docs/project/`, Project `zombie-haven/`); the Planning chat mirrors them.
-- Workers cannot reach the owner's computer or ChatGPT: pictures and clips made there still need the owner for that step.
+- **PC jobs.** Pictures made in ChatGPT and clips made in Kling go through the owner's own accounts, in the browser pane of the Claude desktop app on the owner's PC (as on 9 Dec). Workers run in the cloud and cannot reach it, so the Planning chat does PC jobs itself, at a time the owner has the PC on with the desktop app open (or in a free hour). Workers prepare everything first (prompts, the reference pictures to attach, the file names and sizes), so the PC time is only making and saving the pictures; the files then come into the repo through the app. The round-up says when a PC job is ready and roughly how long it takes.
 
 ## 3. The plan to a finished game (in order; workers take the next job)
 1. **The review's jobs** (started 13 Dec, `05-NOW.md`, "From the review of 13 Dec"): pictures already made, B55 to B58, the mystery's question, papers filed when found, the Wallet, the opening at dawn.
