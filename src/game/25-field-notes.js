@@ -102,6 +102,7 @@ function cutStart() {
   const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) C.hq = world.buildings.splice(hi, 1)[0]; Wd.bump(world);
   const crew = S.sv.slice(0, 4), y = Wd.HWY_Y + .5;
   crew.forEach((q, i) => { q.w = { x: 33.2 + i * .55, y: y + (i % 2 ? .95 : .15) }; q.mode = 'cutRun'; q.path = null; q.dest = null; q.moving = true; q.cutWp = 0; q.pv = { ...q.w }; });
+  C.props = { truck: { x: 15.5, y: 11.4, ry: .5 }, barn: { x: 11.2, y: 13.4, ry: 0 } };   /* W313: the Route 9 truck where the four leave the ramp, the barn just north of the farm (js/render3d.js, syncOpening) */
   C.hr = CUT_HR0; S.hour = Math.floor(CUT_HR0); if (window.SND) SND.music(true, S.day);
   C.zs = [36.3, 37.0, 37.8, 38.7, 39.5].map((x, k) => { const yy = y + .5 + CUT_ZY[k]; spawn(x, yy, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y: yy }; z.pv = { ...z.w }; z.mode = 'zchase'; z.stateTicks = 0; z.cut = true; z.siege = false; z.cutK = k; return z; });
   C.cx = 34.2; C.cy = y + .5; centerOn(C.cx, C.cy, C.z0 * 1.5);
@@ -149,7 +150,7 @@ function cutTick() {
   cutClock(); cutWalkers(crew, rampTop);
   /* camera: follows the middle of the group, a little ahead of them; zooms back out at the end */
   const cx = crew.reduce((a, q) => a + q.w.x, 0) / crew.length, cy = crew.reduce((a, q) => a + q.w.y, 0) / crew.length, k = C.ph === 'run' ? .06 : .03;
-  const lx = C.ph === 'run' ? .35 : 0, ly = C.ph === 'run' ? .4 : .5; C.cx += (cx + lx - C.cx) * k; C.cy += (cy + ly - C.cy) * k;
+  const lx = C.ph === 'run' ? .35 : C.ph === 'farm' ? -.8 : 0, ly = C.ph === 'run' ? .4 : C.ph === 'farm' ? 0 : .5;   /* the farm: the frame takes in the barn's door and Ben */ C.cx += (cx + lx - C.cx) * k; C.cy += (cy + ly - C.cy) * k;
   const zt = C.ph === 'out' ? C.z0 : C.ph === 'run' ? C.z0 * 1.5 : C.z0 * 1.9; cam.z += (zt - cam.z) * (C.ph === 'out' ? .08 : .02); centerOn(C.cx, C.cy);
 }
 function cutClock() {   /* W313: 04:40 to sunrise. The light follows C.hr (js/render3d.js); the rooster and the day's music come with the last line */

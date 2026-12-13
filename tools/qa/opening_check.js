@@ -9,6 +9,8 @@
 //    sunrise; then the clock reads 06:00 of day 1;
 //  - the walkers: at least four chase the four on the road and are on screen in most looks of the run, none of the four loses health during the
 //    scene, and none of the scene's walkers is left after it;
+//  - the props (build 3): the overturned truck is on screen when Marcus says "...That's a Route 9 truck.", the barn's door and the boots when
+//    Ben says "Those are my uncle's."; they are in the 3D scene only while the scene plays;
 //  - Skip: jumps to the built camp at 06:00, day 1, with none of the scene's walkers left;
 //  - after the scene: the camp is up, no page errors.
 // Pictures from the real build, one every few seconds through the scene: runs/ui_samples/opening_<tag>_<n>.png and the sheet
@@ -26,7 +28,7 @@ const JOBS = { Marcus: 'guard', Lena: 'scavenger', Amy: 'medic', Ben: 'farmer' }
   await p.click('#ptPick'); await p.waitForTimeout(400); await p.click('#plSkip'); await p.waitForTimeout(400); for (let k = 0; k < 4; k++) { await p.click('#hlGo', { noWaitAfter: true }); await p.waitForTimeout(300); }
   await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.cut && window.ZH3D && ZH3D.people().size, null, { timeout: 240000 });
   // the recorder: runs inside the page every 50 ms while the scene plays
-  await p.evaluate(() => { const R = window.__op = { subs: [], dup: [], pill: 0, head: 0, n: 0, ph: [], t0: performance.now(), end: null, hours: [], hp0: null, hurt: 0, zsee: 0, zrun: 0, zmax: 0, zids: null };
+  await p.evaluate(() => { const R = window.__op = { subs: [], dup: [], pill: 0, head: 0, n: 0, ph: [], t0: performance.now(), end: null, hours: [], hp0: null, hurt: 0, zsee: 0, zrun: 0, zmax: 0, zids: null, truckSeen: 0, truckLooks: 0, bootsSeen: 0, bootsLooks: 0, propsIn: 0 };
     const vis = (id) => { const e = document.getElementById(id); return !!(e && e.offsetParent !== null && e.getBoundingClientRect().height > 2 && getComputedStyle(e).visibility !== 'hidden'); };
     const iv = setInterval(() => { const S = ZH.S, C = S.cut; if (!C) { R.end = performance.now(); clearInterval(iv); return; } R.n++;
       const sb = document.getElementById('cutSub'), h = sb ? sb.innerHTML : ''; const last = R.subs[R.subs.length - 1];
@@ -36,6 +38,10 @@ const JOBS = { Marcus: 'guard', Lena: 'scavenger', Amy: 'medic', Ben: 'farmer' }
       if (vis('srPill')) R.pill++; if (vis('hvHead')) R.head++;
       if (R.ph[R.ph.length - 1] !== C.ph) R.ph.push(C.ph);
       R.hours.push(C.hr != null ? C.hr : null);
+      const inF = (x, y) => { const s = ZH.project(x, y), H = innerHeight; return s.x > 10 && s.x < innerWidth - 10 && s.y > H * .12 && s.y < H * .84; };
+      if (window.ZH3D && ZH3D.scene && (typeof ZH3D.scene === 'function' ? ZH3D.scene() : ZH3D.scene).getObjectByName('opening')) R.propsIn++;
+      if (C.props && /route 9 truck/.test(words)) { R.truckLooks++; if (inF(C.props.truck.x, C.props.truck.y)) R.truckSeen++; }
+      if (C.props && /my uncle's\./.test(words)) { R.bootsLooks++; if (inF(C.props.barn.x + 1.3 / 2.4, C.props.barn.y + 2.6 / 2.4)) R.bootsSeen++; }
       const crew = S.sv.slice(0, 4); if (!R.hp0) R.hp0 = crew.map((q) => q.hp); if (crew.some((q, i) => q.hp < R.hp0[i])) R.hurt++;
       if (!R.zids && C.zs) { R.zids = 1; window.__opZs = C.zs.slice(); }
       const zs = S.z.filter((z) => z.cut && z.hp > 0); R.zmax = Math.max(R.zmax, zs.length);
@@ -56,9 +62,10 @@ const JOBS = { Marcus: 'guard', Lena: 'scavenger', Amy: 'medic', Ben: 'farmer' }
   const H = R.hours.filter((h) => h != null), mono = H.every((h, i) => !i || h >= H[i - 1] - 1e-9);
   ok(H.length > 50 && H[0] >= 4.6 && H[0] <= 4.8 && mono && H[H.length - 1] >= 5.95, `the scene runs from about 04:40 to sunrise, forward only: first ${H[0] && H[0].toFixed(3)}, last ${H[H.length - 1] && H[H.length - 1].toFixed(3)}, forward ${mono}`);
   ok(R.zmax >= 4 && R.zrun > 20 && R.zsee / R.zrun >= .6, `walkers chase the four and are on screen: ${R.zmax} walkers; 2+ on screen in ${R.zsee} of ${R.zrun} looks of the run`);
+  ok(R.propsIn > 50 && R.truckLooks > 3 && R.truckSeen >= R.truckLooks * .8 && R.bootsLooks > 3 && R.bootsSeen >= R.bootsLooks * .8, `the truck is on screen at Marcus's truck line, the boots at Ben's line: ${JSON.stringify({ props: R.propsIn, truck: [R.truckSeen, R.truckLooks], boots: [R.bootsSeen, R.bootsLooks] })}`);
   ok(!R.hurt, `nobody is hurt during the scene (${R.hurt} looks with less health)`);
-  const after = await p.evaluate(() => ({ cut: !!ZH.S.cut, hq: ZH.world.buildings.some((b) => b.type === 'hq'), day: ZH.S.day, hour: ZH.S.hour, clock: (document.getElementById('clock') || {}).textContent, left: (window.__opZs || []).filter((z) => ZH.S.z.includes(z)).length, cutZ: ZH.S.z.filter((z) => z.cut).length, light: ZH.S.hour + (ZH.tick % 1000) / 1000 }));
-  ok(after.day === 1 && after.hour === 6 && after.light < 6.2 && !after.left && !after.cutZ, `after the scene: 06:00 of day 1, the scene's walkers gone: ${JSON.stringify(after)}`);
+  const after = await p.evaluate(() => ({ cut: !!ZH.S.cut, hq: ZH.world.buildings.some((b) => b.type === 'hq'), day: ZH.S.day, hour: ZH.S.hour, clock: (document.getElementById('clock') || {}).textContent, left: (window.__opZs || []).filter((z) => ZH.S.z.includes(z)).length, cutZ: ZH.S.z.filter((z) => z.cut).length, light: ZH.S.hour + (ZH.tick % 1000) / 1000, props: !!(window.ZH3D && ZH3D.scene && (typeof ZH3D.scene === 'function' ? ZH3D.scene() : ZH3D.scene).getObjectByName('opening')) }));
+  ok(after.day === 1 && after.hour === 6 && after.light < 6.2 && !after.left && !after.cutZ && !after.props, `after the scene: 06:00 of day 1, the scene's walkers gone: ${JSON.stringify(after)}`);
   ok(!after.cut && after.hq, `the scene ends and the camp is up: ${JSON.stringify(after)}`);
   fs.writeFileSync(path.join(out, `opening_${TAG}_last.json`), JSON.stringify({ R, shots }, null, 1));
   // the sheet: every picture, with its moment
