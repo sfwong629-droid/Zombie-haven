@@ -30,7 +30,10 @@ const JOBS = { Marcus: 'guard', Lena: 'scavenger', Amy: 'medic', Ben: 'farmer' }
   // the recorder: runs inside the page every 50 ms while the scene plays
   await p.evaluate(() => { const R = window.__op = { subs: [], dup: [], pill: 0, head: 0, n: 0, ph: [], t0: performance.now(), end: null, hours: [], hp0: null, hurt: 0, zsee: 0, zrun: 0, zmax: 0, zids: null, truckSeen: 0, truckLooks: 0, bootsSeen: 0, bootsLooks: 0, propsIn: 0 };
     const vis = (id) => { const e = document.getElementById(id); return !!(e && e.offsetParent !== null && e.getBoundingClientRect().height > 2 && getComputedStyle(e).visibility !== 'hidden'); };
-    const iv = setInterval(() => { const S = ZH.S, C = S.cut; if (!C) { R.end = performance.now(); clearInterval(iv); return; } R.n++;
+    const iv = setInterval(() => { const S = ZH.S, C = S.cut; if (!C) { if (!R.end) { R.end = performance.now(); R.after = { line: 0, pill: 0, ov: 0, n: 0 }; }   /* 3D.499: the last screen: the "Day 1." line and the Search pill, looked at for 4 s */
+        const vis = (e) => !!(e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none'), sy = document.getElementById('say'), pl = document.getElementById('srPill'), A = R.after;
+        const line = sy && vis(sy) && +getComputedStyle(sy).opacity > .1 && /Day 1/.test(sy.textContent) ? sy.getBoundingClientRect() : null, pill = pl && vis(pl) ? pl.getBoundingClientRect() : null;
+        if (line) A.line++; if (pill) A.pill++; if (line && pill && line.left < pill.right && pill.left < line.right && line.top < pill.bottom && pill.top < line.bottom) A.ov++; if (++A.n > 80) clearInterval(iv); return; } R.n++;
       const sb = document.getElementById('cutSub'), h = sb ? sb.innerHTML : ''; const last = R.subs[R.subs.length - 1];
       if (h && (!last || last.h !== h)) R.subs.push({ h, txt: sb.innerText, ph: C.ph, at: performance.now() - R.t0 });
       const words = sb ? sb.innerText.toLowerCase() : '';
@@ -64,6 +67,15 @@ const JOBS = { Marcus: 'guard', Lena: 'scavenger', Amy: 'medic', Ben: 'farmer' }
   ok(R.zmax >= 4 && R.zrun > 20 && R.zsee / R.zrun >= .6, `walkers chase the four and are on screen: ${R.zmax} walkers; 2+ on screen in ${R.zsee} of ${R.zrun} looks of the run`);
   ok(R.propsIn > 50 && R.truckLooks > 3 && R.truckSeen >= R.truckLooks * .8 && R.bootsLooks > 3 && R.bootsSeen >= R.bootsLooks * .8, `the truck is on screen at Marcus's truck line, the boots at Ben's line: ${JSON.stringify({ props: R.propsIn, truck: [R.truckSeen, R.truckLooks], boots: [R.bootsSeen, R.bootsLooks] })}`);
   ok(!R.hurt, `nobody is hurt during the scene (${R.hurt} looks with less health)`);
+  // 3D.499: the light and the last screen. The scene's first picture (04:40) must be much darker than the screen after it (06:00); the Search pill must not sit on the "Day 1." line
+  const lum = async (f) => { const b64 = fs.readFileSync(path.join(out, f)).toString('base64'); return p.evaluate(async (b64) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const y0 = Math.round(im.height * .12), h = Math.round(im.height * .68), d = g.getImageData(0, y0, im.width, h).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; return t / (d.length / 4) / 255; }, b64); };
+  const lastShot = shots.length ? shots[shots.length - 1] : null;
+  const O = await p.evaluate(() => window.__op.after || { line: 0, pill: 0, ov: 0 }); const seenLine = O.line, seenPill = O.pill, overlap = O.ov;
+  await p.screenshot({ path: path.join(out, `opening_${TAG}_after.png`), timeout: 200000 });
+  const lum0 = shots.length ? await lum(shots[0].f) : 1, lum1 = await lum(`opening_${TAG}_after.png`);
+  console.log('  brightness: 04:40 ' + lum0.toFixed(3) + ', 06:00 ' + lum1.toFixed(3) + ', ratio ' + (lum0 / lum1).toFixed(2) + `; the Day 1 line seen in ${seenLine} looks, the Search pill in ${seenPill}, overlapping in ${overlap}`);
+  ok(lum0 < .45 * lum1, `the scene is dark at 04:40 (brightness ${lum0.toFixed(3)}) next to 06:00 (${lum1.toFixed(3)}): under 45% of it`);
+  ok(seenLine >= 1 && !overlap, `the Search pill does not sit on the "Day 1. Build up..." line: line seen ${seenLine} looks, overlap ${overlap}`);
   const after = await p.evaluate(() => ({ cut: !!ZH.S.cut, hq: ZH.world.buildings.some((b) => b.type === 'hq'), day: ZH.S.day, hour: ZH.S.hour, clock: (document.getElementById('clock') || {}).textContent, left: (window.__opZs || []).filter((z) => ZH.S.z.includes(z)).length, cutZ: ZH.S.z.filter((z) => z.cut).length, light: ZH.S.hour + (ZH.tick % 1000) / 1000, props: !!(window.ZH3D && ZH3D.scene && (typeof ZH3D.scene === 'function' ? ZH3D.scene() : ZH3D.scene).getObjectByName('opening')) }));
   ok(after.day === 1 && after.hour === 6 && after.light < 6.2 && !after.left && !after.cutZ && !after.props, `after the scene: 06:00 of day 1, the scene's walkers gone: ${JSON.stringify(after)}`);
   ok(!after.cut && after.hq, `the scene ends and the camp is up: ${JSON.stringify(after)}`);

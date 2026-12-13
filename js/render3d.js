@@ -62,11 +62,14 @@ const KEYS = [   // hour: sky, hemi colour, hemi intensity, sun colour, sun inte
   [8.8, 0x9fb2bc, 0xfff0d8, 1.12, 0xffe8c4, 1.55, 0], [10.5, 0x9db8c6, 0xfff4dc, 1.22, 0xfff0d6, 1.85, 0], [13, 0x9cbac9, 0xfff6e2, 1.3, 0xfff4e0, 2.05, 0], [15.5, 0x9fb7c2, 0xfff2da, 1.24, 0xfff0d0, 1.85, 0],   /* 3D.58: the light climbs to noon and eases off through the afternoon */
   [17, 0xb4b2a8, 0xffe8c8, 1.12, 0xffd8a8, 1.6, .1], [18.4, 0xd2a080, 0xffd0a6, 1.06, 0xffb27a, 1.45, .3], [19.4, 0xc8906c, 0xf8c09a, 1.02, 0xf4a070, 1.2, .6],
   [20.5, 0x6a5e70, 0xb0a6bc, 1.1, 0xc8b0b4, .9, .85], [21.6, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1], [24, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1]];   // V3D.15: nights brighter again (.95 / .55 -> 1.18 / .72)   // V3D.12: nights brighter (were .7 / .35)
+const CUTKEYS = [   // 3D.499 the opening, 04:40 to sunrise: deep blue night (the four's torches are the main light), grey-blue by 05:45, the warm sunrise only at the very end (6.0 = the game's own 06:00)
+  [4.5, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [4.67, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [5.2, 0x0e1730, 0x40507e, .56, 0x6072a8, .3, 1], [5.55, 0x222e4a, 0x66769c, .62, 0x8094bc, .38, 1],
+  [5.8, 0x445068, 0x8a9abc, .8, 0x9aa8c8, .55, .9], [5.93, 0x8a7a84, 0xc8b0b4, 1.02, 0xe0b0a0, .92, .75], [6, 0x8b7070, 0xcca8a2, 1.06, 0xdeb09c, .99, .75], [6.6, 0xb98a72, 0xf0bc9a, 1.02, 0xf4a070, 1.12, .6]];
 const cA = new THREE.Color(), cB = new THREE.Color();
 let glowNow = -1, sunH = -1;
-function light(h) {
-  let i = 0; while (i < KEYS.length - 2 && h >= KEYS[i + 1][0]) i++;
-  const a = KEYS[i], b = KEYS[i + 1], u = Math.max(0, Math.min(1, (h - a[0]) / (b[0] - a[0] || 1)));
+function light(h, K = KEYS) {
+  let i = 0; while (i < K.length - 2 && h >= K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1], u = Math.max(0, Math.min(1, (h - a[0]) / (b[0] - a[0] || 1)));
   const mix = (k) => cA.set(a[k]).lerp(cB.set(b[k]), u).clone(), num = (k) => a[k] + (b[k] - a[k]) * u;
   scene.background = mix(1); hemi.color.copy(mix(2)); hemi.intensity = num(3); sun.color.copy(mix(4)); sun.intensity = num(5);
   { const ss = (a, b) => { const x = Math.max(0, Math.min(1, (h - a) / (b - a))); return x * x * (3 - 2 * x); }, dw = ss(4.5, 7) * (1 - ss(19.5, 21.6));   /* 3D.100: the sun slides into the night light (was a jump at 5:30 and 20:30) */
@@ -2568,7 +2571,7 @@ function frame() {
   let dirty = buildGround(); dirty = buildWalls() || dirty; dirty = buildTraps() || dirty; dirty = buildPosts() || dirty; dirty = buildHighway() || dirty; dirty = syncBuildings() || dirty; dirty = buildForest() || dirty;
   if (dirty) { renderer.shadowMap.needsUpdate = true; nrmSkipT = 0; }   /* 3D.58: rebuilt grass is left out of the ink pass at once (it flashed an outline for up to 20 frames) */
   dirty = buildArena() || dirty; syncVehicles(); syncOpening();
-  light(G.S.sh && G.S.sh.view ? (G.S.sh.night ? 22.5 : 12.5) : G.S.cut && G.S.cut.hr != null ? G.S.cut.hr : ((G.S.hour || 12) % 24) + (G.tick ? (G.tick() % 1000) / 1000 : 0));   // W313: the opening runs on its own clock, 04:40 to sunrise   // V3D.13: fractional hour, so dusk and dawn fade smoothly
+  light(G.S.sh && G.S.sh.view ? (G.S.sh.night ? 22.5 : 12.5) : G.S.cut && G.S.cut.hr != null ? G.S.cut.hr : ((G.S.hour || 12) % 24) + (G.tick ? (G.tick() % 1000) / 1000 : 0), !(G.S.sh && G.S.sh.view) && G.S.cut && G.S.cut.hr != null ? CUTKEYS : KEYS);   // W313: the opening runs on its own clock, 04:40 to sunrise   // V3D.13: fractional hour, so dusk and dawn fade smoothly
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
