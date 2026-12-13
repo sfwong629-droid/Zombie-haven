@@ -20,7 +20,7 @@ Nothing in the game was changed. This page is a review; the bugs it found are in
 ## The short answers
 | Your question | Answer |
 |---|---|
-| Is the story told in a good way? | **The first hour and the first three weeks: yes, very.** The found phone, the group chat and the Dawson family's papers are the best thing in the game. **After about day 21 the story stops**, and the ending is still the old one. |
+| Is the story told in a good way? | **The first hour and the first three weeks: yes, very.** The found phone, the group chat and the Dawson family's papers are the best thing in the game. **From level 6 nobody talks about it any more:** the story shrinks to a paper or a phone now and then, and the ending is still the old one. |
 | Does it make sense? | Mostly. Four things break it: the opening scene is in daylight after a prologue at 23:17; newcomers can be called June or Rook; the ending is a convoy, which the approved story says can't happen; the Wallet names the ending and the leaders you can kill before you meet them. |
 | Is it clear to the player? | The clues are clear. **The question is not.** Nobody ever asks out loud "why don't they rot?" or "what is in the tins?", so a player can read every clue and not know there is a mystery to solve. |
 | Is the UI friendly? | Yes for menus: clean, consistent, easy to read. The first five minutes are busy, and a few things sit on top of each other on the town screen. |
@@ -70,19 +70,27 @@ This is excellent. Nobody explains anything; a family appears out of scraps and 
 
 ### What is unclear in that stretch
 1. **The mystery is never asked.** The clues answer a question the game has not put: the dead don't rot, the crows won't touch them, everyone ate the free tins. One line would do it, early, from the one who would say it. For example Amy, the medic, after the burn pile: "A year. They should be bones." Then every later clue lands on that.
-2. **Papers and phones wait for a tap that looks optional.** A paper in the chat ends with "Scan" and "scan it. might be nothing". The bot never tapped it, and after 76 days Files said "PAPERS · 0 OF 72 · No papers yet" and "Phones · None yet" with two papers and two phones sitting in the chat. A real player who reads the paper in the chat and moves on has the same empty Files. The story's main collection should not depend on a button that says it might be nothing. **Suggestion:** file every paper and phone when it is found, and let "Scan" be the thing that reveals something extra.
+2. **Papers and phones wait for a tap that looks optional.** A paper in the chat ends with "Scan" and "scan it. might be nothing". The bot never tapped it, and after 76 days Files said "PAPERS · 0 OF 72 · No papers yet" and "Phones · None yet" with six papers and four phones sitting in the chat. A real player who reads the paper in the chat and moves on has the same empty Files. The story's main collection should not depend on a button that says it might be nothing. **Suggestion:** file every paper and phone when it is found, and let "Scan" be the thing that reveals something extra.
 3. **A newcomer can be called June, or Rook.** `FIRST_NAMES` (`src/game/06-movement-survivors.js` line 103) and two shorter lists hold both. On day 1 of the review's town "June Larsen wants in"; in the long test's town a survivor called June got the first bite, so the approved scene would read "Bite fever. June's burning up." followed by "Ben: June said put pickles on anything bleeding." June is Greenwater's voice and Rook leads the Toll Kings. Bug B55.
 4. **The radio has two names:** the app is "Moth FM", the station is "Dusk Radio".
 5. **Moth's morning line carries a machine's tip:** "Morning. Coffee ran out years ago. We are all just like this now. Word is: rain Collector has no Farmer: change someone's profession." The same tip came four mornings running. It makes the story's most human voice talk like a status screen (and "rain" has lost its capital: bug B57). **Suggestion:** keep tips out of Moth's mouth, or let him say them as himself, once ("Somebody's rain collector is standing idle. Not naming names.").
 6. **Moth is still mostly jokes.** The story now makes him a man who lost his wife (build list, job 21, Story chat). Every broadcast on the level 10 town's radio page is a joke, or a notice told as one.
 
 ### Levels 6 to 20: the story goes quiet
-In the long test's town the last story message in the chat was on day 21. From then to day 76, **55 game days, the chat got nothing**, and Memories shows weeks 6 to 10 with one moment each. The scenes that exist are for levels 1 to 5 ("Beans again", "They don't rot", "The first bite", "June"). From level 6 the player has the faction threads (the Toll Kings, Greenwater, the Foundry, Quarantine Command, Helix), which are well written but are the older, separate stories: none of them mentions the tins.
+The scenes, where the four talk about what they are living through, exist for levels 1 to 5 only ("Beans again", "They don't rot", "The first bite", "June"). After that the story reaches the player in one way: a paper or a phone found now and then, with the same two lines each time ("this was in a doctor's office" / "scan it. might be nothing") and nobody saying what it means.
 
-This is where the game needs the most story and has the least, because the levels now take real time: a day each from level 6, a day and a half from 11, two and a half from 16. **Levels 6 to 20 are about 25 real days of waiting** (`LV_MIN`, `src/game/14-missions-events.js` line 487). The approved story has what is needed for that stretch (the Clipboard, Count the Tins, Amy's Pit, the Barrel, Moth's Confession); none of it is in the game yet.
+In the long test's town the chat got:
+- days 22 to 30: the last goal lines and one phone;
+- **days 31 to 70: nothing at all, 40 game days**, while the town sat at level 5;
+- days 71 to 76 (level 10, new places on the map): a phone and four papers, from a doctor's office, an ambulance wreck, the funeral home and a Channel 6 news van. These are good, and they are the Dawsons and the hospital again;
+- days 77 to 123 (levels 10 to 20): two phones, nothing else.
+
+By level 20 the town had found **6 of the 72 papers**. Memories shows weeks 6 to 10 with one moment each. The faction threads (the Toll Kings, Greenwater, the Foundry, Quarantine Command, Helix) carry on and are well written, but they are the older, separate stories: none of them mentions the tins.
+
+This is where the game needs the most story and has the least, because the levels now take real time: a day each from level 6, a day and a half from 11, two and a half from 16. **Levels 6 to 20 are about 25 real days of waiting** (`LV_MIN`, `src/game/14-missions-events.js` line 487). The approved story has what is needed for that stretch (the Clipboard, Count the Tins, Amy's Pit, the Barrel, Moth's Confession); none of it is in the game yet. And a paper lands much harder when someone reacts to it: one line from Amy under the funeral home's paper would do more than the paper alone.
 
 ### The ending: still the old one
-At the top level the Upgrade page says "The Haven is at the highest level." The ending in the game is the Signal: build the Radio Tower, hold three nights, and "THE CONVOY ARRIVES" with a score. The approved story (version 6) ends with the Broadcast on one Loudest Night and says nobody can cross the army's fence, so no convoy can come. Until the new ending is built (build list, job 5), the game's last scene contradicts its own story, and the truth about the tins is never told to the player at all.
+At the top level the Upgrade page says "The Haven is at the highest level." The ending in the game is the Signal, and it can come as early as level 15: the long test's town sent it on day 98 at level 15, held three nights and met the convoy on day 101 (score 6,022, nobody lost), then played on to level 20 with nothing left to aim at. The Signal: build the Radio Tower, hold three nights, and "THE CONVOY ARRIVES" with a score. The approved story (version 6) ends with the Broadcast on one Loudest Night and says nobody can cross the army's fence, so no convoy can come. Until the new ending is built (build list, job 5), the game's last scene contradicts its own story, and the truth about the tins is never told to the player at all.
 
 The **Wallet** makes it worse. It hides factions the player has not met ("???"), which is right. But for every faction they have met it shows a card to earn by killing its leader, friendly Greenwater included ("Elder Maren · Beat the leader of Greenwater Commune"), and it names the ending from the start: "The Convoy · The ending · Call the convoy and hold out". **Suggestion:** show the ending as "???" until it happens, and show a leader's card only once that faction is an enemy.
 
@@ -92,7 +100,7 @@ The **Wallet** makes it worse. It hides factions the player has not met ("???"),
 3. **Fix the opening scene's time of day and show the chasers.** Small to medium, Story chat with the Features chat.
 4. **File papers and phones when found.** Small, UI chat.
 5. **Hide the ending in the Wallet, and a friendly faction's "beat the leader" card.** Small, UI chat.
-6. **Fill levels 6 to 10 first:** the next four or five scenes of the approved story as chat scenes, the way "Beans again" was done. This is the biggest gain for the least work, because the system exists and the words are approved. Story build chat.
+6. **Fill levels 6 to 10 first:** the next four or five scenes of the approved story as chat scenes, the way "Beans again" was done. This is the biggest gain for the least work, because the system exists and the words are approved. With it: one line from one of the four under each paper that matters. Story build chat.
 7. **The new ending** replaces the convoy (build list, job 5). Large; it needs the choices and the three proofs first.
 
 ## 2. Is it friendly to use?
@@ -127,20 +135,32 @@ The **Wallet** makes it worse. It hides factions the player has not met ("???"),
 - **The three trial pictures** (Crowbar, Riot Vest, Farmer Fresh poster; `assets/items/art/`) are in the repo and **not shown**: `ITEM_ART` in `src/game/16-loot-expeditions.js` (line 50) is still empty. They look good. The poster is exactly right and belongs to the story. The crowbar and the vest are painted more realistically than anything else in the game, which is flat and chunky; on a phone's item page that reads as "a photo of the thing" and is fine, as long as every item gets one in the same hand. A half-and-half Inventory (some painted, some dark models) would look worse than either.
 - **Suggestion:** wire the three in now so you can judge them on the page (W296 is waiting on exactly that look), then do the twenty most-seen items in one batch, and until an item has its picture, give the 3D model a light background so it can at least be seen.
 
+### Mockups made the same night (nothing built)
+- **The two trial pictures on their item pages** beside today's Crossbow: `runs/ui_samples/itemart_sheet.png` (`tools/qa/item_art_mock.js`). Both read well, and far better than the model.
+- **The opening scene before dawn, with walkers behind the four:** `runs/ui_samples/opening_dawn_sheet.png` (`tools/qa/opening_dawn_mock.js`). The game already gives the four torches in the dark, so the scene looks right with no new art: the clock is the only change, plus walkers that chase. W313.
+
 ## 5. Does it seem fun?
 - **The first day is.** There is always one clear next thing, something new arrives every few minutes, the night is a real threat and the morning card pays it off.
-- **The first three weeks have the story pulling you on.**
-- **The middle has two problems together:** the level timers (a real day or more each) and the silent story. In the long test's town, level 5 took 6 real hours and the Upgrade page offered "2 h sooner · 25 renown" and "Finish now · 50 renown" with 1,832 renown in hand, so a player can skip it; but what they skip to is the next wait. The game needs something to look forward to each real day from level 6: the next scene, the next paper, the next person.
+- **The first three weeks have the story pulling you on.** So do the days when a new place opens and papers come home.
+- **The middle has two problems together:** the level timers (a real day or more each) and a story nobody talks about. In the long test's town, level 5 took 6 real hours and the Upgrade page offered "2 h sooner · 25 renown" and "Finish now · 50 renown" with 1,832 renown in hand, so a player can skip it; but what they skip to is the next wait. The game needs something to look forward to each real day from level 6: the next scene, the next paper, the next person.
 - **Late on,** the level 20 town's boss night looked the part (a packed crowd at the fence), and "The Haven is at the highest level." is where the game stops giving goals. The ending needs to be the thing level 20 opens.
 
 ## 6. The long test (level 1 to 20)
 `tools/qa/bug_sweep.py`, seed 13: one bot town from day 1, with bug checks every game hour and a save-and-load check every 15 game days.
 
 - **Run 1, as the game is:** day 1 to day 81. The town reached **level 5 and stopped there**, because levels now take real time (level 6 needs a real day). No bot can play to level 20 in a night any more. 25 findings.
-- **Run 2, level waits skipped** (`FAST_LVL=1`, added to the tool tonight): carried on from day 71. RUN2_LINE
+- **Run 2, level waits skipped** (`FAST_LVL=1`, added to the tool tonight): carried on from day 71. <!--r2-->It reached **level 20 on day 119** and was at day 129 when this was written, with 43 people, 4 dead and 6,417 zombies put down. It sent the Signal at level 15 and met the convoy on day 101 (score 6,022). 64 findings.<!--/r2-->
+<!--r3-->- **Run 3, a second town (seed 7) with the waits skipped from day 1:** at day 71 and level 10 when this was written (level 5 on day 15, level 10 on day 56), 19 people, 0 dead. 30 findings.<!--/r3-->
 - **No crash, no page error, no broken number** in either run.
 - **What it flagged** (each needs a look by the Bugs chat before it counts as a bug; B59, B60 and the list in `03-BUGS.md`):
-SWEEP_LIST
+<!--sl-->  - two buildings on one tile, the Workshop over the Kennel (B59: the overlap is in the save);
+  - a rescuer carrying someone, stopped for 3 game hours, twice at the same tile (B60); in the second town three more stuck walkers: a Guard taking a load "round to another" door, and a Guard on the way to a Rain Barrel for a drink, twice at the same tile (14,18);
+  - after a save and load some hurt people come back changed, in both towns (the same four at every check in the first);
+  - 4 to 9 people sleeping rough with 28 beds for 27 people (days 102 to 104); one in the second town;
+  - people "in one spot and one state for 48 game hours" while free (seven people in the first town);
+  - a Blackgate Prison fight longer than a game day, in both towns;
+  - Needs you rows that stayed 48 game hours ("10 jobs need a worker", "No backup this week"): 12 and 9;
+  - "couldn't reach" the same thing six times in a day: 29 and 15 (it was 19 in run 1).<!--/sl-->
 - **A note for the Balance chat:** with the waits skipped the town's level runs ahead of its people and walls, so its nights are harder than a real player's. From level 10 the clock sat at dawn for two to four game days at a time while zombies were still inside. Treat run 2 as a bug hunt, not as a balance result.
 
 ## 7. What I would do next, in order
