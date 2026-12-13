@@ -213,9 +213,10 @@ const phoneName = (k) => (BOSS_KINDS[k] || zombieTypes[k] || { name: k }).name.r
 const PH_DAYS = ['Monday 11 March', 'Tuesday 12 March', 'Tuesday 12 March', 'Wednesday 13 March', 'Thursday 14 March', 'Friday 15 March', 'Saturday 16 March'];
 function phoneWhen(k) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 9973; return { d: PH_DAYS[h % 7], t: String(17 + (h % 6)).padStart(2, '0') + ':' + String((h * 7) % 60).padStart(2, '0') }; }
 const PH_CRACK = '<svg class="fpCr" viewBox="0 0 390 844" preserveAspectRatio="none"><g fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"><path d="M300 120 L250 210 L262 300 L210 420 L230 520 L180 700"/><path d="M250 210 L330 260 L390 250"/><path d="M262 300 L120 330 L0 310"/><path d="M210 420 L320 470 L390 520"/><path d="M230 520 L90 600 L0 640"/><path d="M300 120 L340 40 L360 0"/><path d="M250 210 L200 150 L140 90"/></g></svg>';
-function phoneLock(k, extra) {   /* the found phone's lock screen; the same markup full screen or shrunk in a thumbnail */
+function phoneLock(k, extra) {   /* the found phone's lock screen; the same markup full screen or shrunk in a thumbnail. Review of 13 Dec (U93, W297):
+     its photo is the approved picture assets/phone/lock/<kind>.webp; the sign on the colour stays under it, shown only if the file is missing */
   const P = PHONE_KIND[k], W = phoneWhen(k);
-  return `<div class="fpL"><div class="fpWall" style="background:radial-gradient(ellipse at 50% 58%,${P.c},#0d0e11 88%)"><span>${P.e}</span></div><div class="fpTint"></div>${PH_CRACK}<div class="fpTop"><span>No service</span><span>▮▯▯</span></div><div class="fpDate">${W.d}</div><div class="fpTime">${W.t}</div><div class="fpN"><div class="fpNh"><span>Messages · Sent</span><span>a year ago</span></div><b>To ${esc(P.to)}</b><span>${esc(P.t)}</span></div>${extra || ''}</div>`;
+  return `<div class="fpL"><div class="fpWall" style="background:radial-gradient(ellipse at 50% 58%,${P.c},#0d0e11 88%)"><span>${P.e}</span><img src="assets/phone/lock/${k}.webp" alt="" draggable="false" onerror="this.remove()"></div><div class="fpTint"></div>${PH_CRACK}<div class="fpTop"><span>No service</span><span>▮▯▯</span></div><div class="fpDate">${W.d}</div><div class="fpTime">${W.t}</div><div class="fpN"><div class="fpNh"><span>Messages · Sent</span><span>a year ago</span></div><b>To ${esc(P.to)}</b><span>${esc(P.t)}</span></div>${extra || ''}</div>`;
 }
 function phoneStore() { const F = fileStore(); F.ph = F.ph || {}; return F.ph; }
 const phonesN = () => Object.keys(phoneStore()).filter((k) => PHONE_KIND[k]).length;
@@ -271,12 +272,13 @@ setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(
    is made the call shows a drawn stand-in and its captions. */
 const LV_SUNNY = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="lvSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".55" stop-color="#2a2340"/><stop offset="1" stop-color="#0c0c10"/></linearGradient><radialGradient id="lvGl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><rect width="390" height="700" fill="url(#lvSk)"/><g fill="#121218"><rect x="40" y="250" width="300" height="140"/><rect x="250" y="190" width="40" height="70"/><rect x="90" y="210" width="26" height="45"/></g>' + Array.from({ length: 24 }, (_, i) => `<rect x="${55 + (i % 8) * 34}" y="${272 + Math.floor(i / 8) * 34}" width="18" height="12" fill="${i % 5 === 2 ? '#1c1c22' : '#ffcf6a'}" opacity=".9"/>`).join('') + '<ellipse cx="195" cy="320" rx="230" ry="110" fill="url(#lvGl)"/><rect x="120" y="226" width="150" height="22" rx="3" fill="#e9e2c8"/><text x="195" y="242" text-anchor="middle" font-family="Georgia" font-size="14" font-weight="700" fill="#b8352b">SUNNYSIDE</text><path d="M0 700 L170 400 L220 400 L390 700 Z" fill="#17171c"/><path d="M195 410 L195 440 M195 470 L195 510 M195 550 L195 610" stroke="#c9c2a0" stroke-width="4"/></svg>';
 const LIVE_CALLS = {
-  V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY,
+  V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY, still: [[0, 'v4_wall'], [2.7, 'v4_billboard'], [5.4, 'v4_queue']],   /* review of 13 Dec (W297): the three approved stills in turn, "a far call: still pictures, his words under them" */
     cap: [{ at: .4, t: 'You seeing this?' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating it."]] } };
 let LV = null;
 const lvOpen = () => !!(LV && (LV.st === 'ring' || LV.st === 'full'));
 const lvTime = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
-function lvPic(C, cls) { return C.src ? `<video class="lvV ${cls || ''}" src="${C.src}?v=${BUILD_TAG}" playsinline muted preload="auto"></video>` : `<div class="lvV lvSc ${cls || ''}">${C.sc || ''}</div>`; }
+function lvPic(C, cls) { return C.src ? `<video class="lvV ${cls || ''}" src="${C.src}?v=${BUILD_TAG}" playsinline muted preload="auto"></video>` : C.still ? `<div class="lvV lvSc lvSt ${cls || ''}">${C.still.map(([, f], i) => `<img src="assets/phone/call/${f}.webp" alt="" draggable="false"${i ? '' : ' class="on"'}>`).join('')}</div>` : `<div class="lvV lvSc ${cls || ''}">${C.sc || ''}</div>`; }
+const lvStill = (C, box, t) => { if (!C.still) return; let k = 0; C.still.forEach(([at], i) => { if (t >= at) k = i; }); box.querySelectorAll('.lvSt img').forEach((im, i) => { const on = i === k; if (im.classList.contains('on') !== on) im.classList.toggle('on', on); }); };
 function liveCall(id) {   /* an incoming video call from the squad; false if it can't ring now */
   const C = LIVE_CALLS[id]; if (!C || !phoneOn() || LV) return false; closeP();
   LV = { id, st: 'ring' }; const box = document.createElement('div'); box.id = 'lvBox'; box.className = 'lvF lvRing';
@@ -299,7 +301,7 @@ function lvPlay(id, rec, back) {   /* the call full screen (B); rec: watching it
   box.onclick = () => { if (LV && LV.st === 'pip') { box.className = 'lvF lvFull'; LV.st = 'full'; } };
   const tick = () => { if (!LV || !box.isConnected) return; const t = v && v.readyState >= 1 ? v.currentTime : (performance.now() - LV.t0) / 1000;
     const tl = $('lvT'); if (tl) tl.textContent = lvTime(t); const c = C.cap.filter((k) => k.at <= t).pop(), cp = $('lvCap');
-    if (cp) { const h = c ? `<span>${c.by ? `<i>${esc(c.by)}:</i> ` : ''}${esc(c.t)}</span>` : ''; if (cp.innerHTML !== h) cp.innerHTML = h; }
+    if (cp) { const h = c ? `<span>${c.by ? `<i>${esc(c.by)}:</i> ` : ''}${esc(c.t)}</span>` : ''; if (cp.innerHTML !== h) cp.innerHTML = h; } lvStill(C, box, t);
     if (!v && t >= C.len) return lvEnd(); LV.raf = requestAnimationFrame(tick); };
   tick();
 }
