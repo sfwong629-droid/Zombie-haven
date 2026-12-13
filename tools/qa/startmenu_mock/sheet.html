@@ -1,0 +1,114 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#e9e6df;font-family:-apple-system,"SF Pro Text","Inter",Helvetica,Arial,sans-serif;padding:28px;width:2620px}
+h1{font-size:34px;margin-bottom:6px;color:#222}
+.sub{font-size:20px;color:#555;margin-bottom:22px}
+.row{display:flex;gap:26px;align-items:flex-start;margin-bottom:34px}
+.lab{width:360px;font-size:19px;color:#333;line-height:1.35}
+.lab b{font-size:26px;display:block;margin-bottom:6px}
+.ph{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;background:#000 url(blur.jpg) center/cover;color:#fff;box-shadow:0 8px 24px #0004;flex:none}
+.cap{width:390px;text-align:center;font-size:18px;color:#444;margin-top:8px}
+.strip{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:16px;font-weight:600}
+.dim{position:absolute;inset:0;background:#0006}
+.z{position:relative}
+.ttl{font-size:13px;letter-spacing:3px;color:#fffa;font-weight:700;text-align:center;margin-top:6px}
+.card{margin:14px 16px;border-radius:22px;overflow:hidden;background:#1d1d1fcc;backdrop-filter:blur(10px)}
+.hero img{width:100%;height:190px;object-fit:cover;display:block}
+.hero .in{padding:12px 16px 16px}
+.nm{font-size:24px;font-weight:700}
+.mt{font-size:15px;color:#fffb;margin-top:2px}
+.btn{display:block;text-align:center;border-radius:14px;padding:14px;font-size:18px;font-weight:700;margin-top:12px}
+.lime{background:#b8e04a;color:#16210a}
+.grey{background:#ffffff22;color:#fff}
+.list .it{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #ffffff14}
+.list .it:first-child{border-top:0}
+.th{width:62px;height:62px;border-radius:14px;object-fit:cover;flex:none}
+.plus{width:62px;height:62px;border-radius:14px;border:2px dashed #ffffff66;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fffc;flex:none}
+.it .t{flex:1}.it .t div:first-child{font-size:18px;font-weight:600}.it .t div+div{font-size:14px;color:#fffa}
+.chev{color:#fff7;font-size:22px}
+.sec{font-size:13px;color:#fff9;letter-spacing:1px;text-transform:uppercase;margin:16px 26px 0}
+.small{font-size:15px;color:#fffa;text-align:center;margin-top:10px}
+.menu{position:absolute;left:30px;right:30px;border-radius:16px;background:#2a2a2cee;overflow:hidden}
+.menu div{padding:15px 18px;font-size:18px;border-top:1px solid #ffffff14;display:flex;justify-content:space-between}
+.menu div:first-child{border-top:0}
+.red{color:#ff6b5e}
+.big{font-size:96px;font-weight:700;text-align:center;line-height:1;letter-spacing:-2px}
+.day{font-size:24px;font-weight:600;text-align:center;margin-top:18px}
+.wall{position:absolute;inset:0;background:url(wall.jpg) center/cover}
+.notif{margin:8px 16px;border-radius:20px;background:#1d1d1fcc;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.notif .th{width:46px;height:46px;border-radius:11px}
+.notif .plus{width:46px;height:46px;font-size:24px;border-radius:11px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 10px;padding:18px 18px}
+.app{text-align:center;font-size:13px}
+.app .ic{width:64px;height:64px;border-radius:16px;margin:0 auto 6px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:30px}
+.app .ic img{width:100%;height:100%;object-fit:cover}
+.app small{display:block;color:#fffa;font-size:11px}
+.folder{background:#ffffff30;display:grid!important;grid-template-columns:1fr 1fr;gap:4px;padding:8px}
+.folder i{border-radius:5px;display:block;width:22px;height:22px}
+.dock{position:absolute;left:12px;right:12px;bottom:14px;height:108px;border-radius:30px;background:#ffffff26;display:flex;align-items:center;justify-content:center}
+.hl{outline:3px solid #b8e04a;outline-offset:3px;border-radius:16px}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#fff}
+.x{position:absolute;inset:0;border:5px solid #e0524a;border-radius:44px;pointer-events:none}
+.tag{position:absolute;background:#e0524a;color:#fff;font-size:15px;font-weight:700;padding:4px 9px;border-radius:9px}
+</style></head><body>
+<h1>W314 · The start menu: three ways to tidy it</h1>
+<div class="sub">Mockups only, nothing built. Pictures are the real game (3D.491), at phone size. Names, days and the second and third towns are examples.</div>
+
+<!-- NOW -->
+<div class="row">
+ <div class="lab"><b>Today</b>Your towns are spread over <b style="display:inline;font-size:19px">four places</b>: the lock screen shows only the last town, with "Start a new town" under it; a separate Towns home screen has New town, Saves and the tests mixed together; and Saves opens the old glass Save Slots box from before the phone look. "New town" appears three times, and a town can be opened three ways (swipe up, the notification, Continue).</div>
+ <div><div class="ph" style="background:url(/home/claude/zombie-haven/runs/ui_samples/start_lock_phone.png) center/cover"><span class="tag" style="left:20px;top:690px">New town #1</span></div><div class="cap">Lock screen</div></div>
+ <div><div class="ph" style="background:url(/home/claude/zombie-haven/runs/ui_samples/start_home_phone.png) center/cover"><span class="tag" style="left:150px;top:70px">#2</span><span class="tag" style="left:260px;top:180px">Saves →</span></div><div class="cap">Long press: towns home screen</div></div>
+ <div><div class="ph" style="background:url(/home/claude/zombie-haven/runs/ui_samples/start_saves_phone.png) center/cover"><span class="tag" style="left:200px;top:400px">#3 (old look)</span></div><div class="cap">Saves: the old Save Slots box</div></div>
+</div>
+
+<!-- A -->
+<div class="row">
+ <div class="lab"><b>A · One Towns screen</b>No lock screen, no hidden home screen. The game opens on one screen: your last town big with <b style="display:inline;font-size:19px">Continue</b>, your other towns under it, the empty places as <b style="display:inline;font-size:19px">+ New town</b>. Tests sit at the bottom. Press and hold a town for Rename, Back up, Delete. Simplest, but it loses the phone feel at the start.</div>
+ <div><div class="ph"><div class="dim"></div><div class="z"><div class="strip"><span>19:00</span><span>FM</span></div><div class="ttl">ZOMBIE HAVEN</div>
+  <div class="card hero"><img src="town.jpg"><div class="in"><div class="nm">Pine Hollow</div><div class="mt">Day 4 · Autumn · 4 people · saved just now</div><span class="btn lime">▶ Continue</span></div></div>
+  <div class="sec">Your towns</div>
+  <div class="card list"><div class="it"><img class="th" src="town_n.jpg"><div class="t"><div>Ashford</div><div>Day 31 · Haven 6 · 14 people</div></div><span class="chev">›</span></div>
+  <div class="it"><div class="plus">+</div><div class="t"><div>New town</div><div>Empty place 3 of 3</div></div><span class="chev">›</span></div></div>
+  <div class="small">Test towns · Zombie test · Survivor test · Gear test</div></div></div><div class="cap">A1 · the only start screen</div></div>
+ <div><div class="ph"><div class="dim" style="background:#000a"></div><div class="z"><div class="strip"><span>19:00</span><span>FM</span></div>
+  <div class="card list" style="margin-top:250px"><div class="it hl" style="background:#1d1d1f"><img class="th" src="town_n.jpg"><div class="t"><div>Ashford</div><div>Day 31 · Haven 6 · 14 people</div></div></div></div>
+  <div class="menu" style="top:350px"><div>Open <span>▶</span></div><div>Rename <span>✎</span></div><div>Back up <span>⬇</span></div><div class="red">Delete town <span>🗑</span></div></div></div></div><div class="cap">A2 · press and hold a town</div></div>
+ <div style="width:390px"></div>
+</div>
+
+<!-- B -->
+<div class="row">
+ <div class="lab"><b>B · Lock screen, then one home screen</b> <span style="color:#3d7a14;font-weight:700">Claude's pick</span><br>Keeps today's phone feel. The lock screen only shows your last town: swipe up to play, that's all. Its one round button opens the home screen, where <b style="display:inline;font-size:19px">every save place is an app</b>: your towns with their own picture, empty places as + New town. The tests go in a <b style="display:inline;font-size:19px">Tests folder</b>. The Saves app and the old box are gone: press and hold a town icon for Rename, Back up, Delete (like deleting a phone app).</div>
+ <div><div class="ph"><div class="wall"></div><div class="z"><div class="strip"><span>No service</span><span>FM</span></div><div class="day">Day 4 · Autumn</div><div class="big">19:00</div></div>
+   <div class="notif" style="position:absolute;left:0;right:0;bottom:120px"><img class="th" src="town.jpg"><div class="t" style="flex:1"><div style="font-size:12px;color:#fffa;letter-spacing:1px">PINE HOLLOW</div><div style="font-weight:600">Day 4 · 4 people</div><div style="font-size:14px;color:#fffb">Swipe up to go back</div></div></div>
+   <div class="hl" style="position:absolute;left:24px;bottom:30px;width:52px;height:52px;border-radius:26px;background:#0007;display:flex;align-items:center;justify-content:center;font-size:20px">▦</div>
+   <div style="position:absolute;left:0;right:0;bottom:44px;text-align:center;font-weight:600;font-size:18px">Swipe up</div><div class="home"></div></div><div class="cap">B1 · lock screen: no "Start a new town" here</div></div>
+ <div><div class="ph"><div class="dim" style="background:#0005"></div><div class="z"><div class="strip"><span>19:00</span><span>FM</span></div><div class="ttl" style="text-align:left;padding-left:26px;display:flex;justify-content:space-between;padding-right:26px">ZOMBIE HAVEN<span style="color:#7cc4ff;letter-spacing:0">Done</span></div>
+  <div class="grid">
+   <div class="app"><div class="ic"><img src="town.jpg"></div>Pine Hollow<small>Day 4</small></div>
+   <div class="app"><div class="ic"><img src="town_n.jpg"></div>Ashford<small>Day 31</small></div>
+   <div class="app"><div class="ic" style="border:2px dashed #fff8;background:#ffffff12">+</div>New town<small>place 3</small></div>
+   <div class="app"><div class="ic folder"><i style="background:#9b6ad6"></i><i style="background:#5aa04a"></i><i style="background:#c75b8a"></i><i style="background:#c8743c"></i></div>Tests</div>
+  </div></div>
+  <div class="dock"><div class="app"><div class="ic" style="background:linear-gradient(#cdea6a,#9fc93a);color:#1b2a0b;font-size:26px">▶</div>Continue<small>Pine Hollow</small></div></div><div class="home"></div></div><div class="cap">B2 · home screen: towns, empty places, one Tests folder</div></div>
+ <div><div class="ph"><div class="dim" style="background:#000b"></div><div class="z"><div class="strip"><span>19:00</span><span>FM</span></div>
+  <div style="position:absolute;left:112px;top:112px" class="app"><div class="ic hl"><img src="town_n.jpg"></div>Ashford</div></div>
+  <div class="menu" style="top:210px;left:40px;right:110px"><div>Open <span>▶</span></div><div>Rename <span>✎</span></div><div>Back up <span>⬇</span></div><div class="red">Delete town <span>🗑</span></div></div>
+  <div class="menu" style="top:520px;left:30px;right:30px;background:#2a2a2cf4"><div style="display:block"><div style="font-weight:700">Tests</div><div style="font-size:15px;color:#fffa;margin-top:4px">Test towns · Zombie test · Survivor test · Gear test</div></div></div>
+  <div class="home"></div></div><div class="cap">B3 · hold a town; the Tests folder opened</div></div>
+</div>
+
+<!-- C -->
+<div class="row">
+ <div class="lab"><b>C · Every town on the lock screen</b>One screen like the phone's lock screen, with each town as a notification you tap to open, the empty place as "+ New town", and the tests behind the round button. Nothing hidden behind a long press. Cramped once you have three towns plus the tests, and the big clock and town picture belong to only one of them.</div>
+ <div><div class="ph"><div class="wall"></div><div class="z"><div class="strip"><span>No service</span><span>FM</span></div><div class="day">Day 4 · Autumn</div><div class="big">19:00</div></div>
+  <div style="position:absolute;left:0;right:0;bottom:96px">
+   <div class="notif"><img class="th" src="town.jpg"><div style="flex:1"><div style="font-weight:600">Pine Hollow · Day 4</div><div style="font-size:14px;color:#fffb">4 people · tap to go back</div></div></div>
+   <div class="notif"><img class="th" src="town_n.jpg"><div style="flex:1"><div style="font-weight:600">Ashford · Day 31</div><div style="font-size:14px;color:#fffb">14 people · Haven 6</div></div></div>
+   <div class="notif"><div class="plus">+</div><div style="flex:1"><div style="font-weight:600">New town</div><div style="font-size:14px;color:#fffb">Empty place 3 of 3</div></div></div></div>
+   <div style="position:absolute;left:24px;bottom:30px;width:52px;height:52px;border-radius:26px;background:#0007;display:flex;align-items:center;justify-content:center;font-size:18px">🧪</div><div class="home"></div></div><div class="cap">C1 · towns as notifications</div></div>
+ <div style="width:390px"></div><div style="width:390px"></div>
+</div>
+<div class="sub" style="margin-top:4px">In A, B and C: the first time (no town yet) stays the found phone on the road. Test towns keep loading into their own place and never take one of your three.</div>
+</body></html>
