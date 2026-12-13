@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.493', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.495', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -7333,8 +7333,17 @@ function walWon(t) {   /* the days we know; otherwise the count */
   if (t.k === 'convoy' && S.won) return 'Day ' + S.won.day + ' · score ' + S.won.score;
   return '×' + t.n;
 }
-function walOrder() { const L = trophyList(); return L.filter((t) => t.n).concat(L.filter((t) => !t.n)); }
-function walPass(t, i, cls) { const c = WAL_COL[t.k] || '#555'; if (FACTIONS[t.k] && !((S.fac || {})[t.k] || {}).met) t = { ...t, name: '???', sub: '???' };   /* owner, 28 Nov: "Yes show ???" for factions not met */
+/* Review of 13 Dec (U91): the Wallet keeps the story's secrets. The ending is "???" until it happens; a faction leader's card names the leader
+   only once that faction is an enemy (or beaten); a faction met but not an enemy shows its name and "???"; one not met stays all "???" */
+function walMask(t) {
+  if (t.n) return t;
+  if (t.k === 'convoy') return { ...t, name: '???', sub: '???', how: 'Not yet' };
+  if (FACTIONS[t.k]) { const F = (S.fac || {})[t.k] || {}; if (!F.met) return { ...t, name: '???', sub: '???' };   /* owner, 28 Nov: "Yes show ???" for factions not met */
+    if (!['enemy', 'beaten'].includes(facStand(t.k))) return { ...t, name: '???', how: 'Not your enemy' }; }
+  return t;
+}
+function walOrder() { const L = trophyList().map(walMask); return L.filter((t) => t.n).concat(L.filter((t) => !t.n)); }
+function walPass(t, i, cls) { const c = WAL_COL[t.k] || '#555';
   return `<div class="wlPass${t.n ? '' : ' lock'}${cls ? ' ' + cls : ''}" role="button" data-i="${i}" style="--wc:${c}"><div class="wlTop"><span class="wlIc">${t.icon}</span><span class="wlNm"><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span><span class="wlN">${t.n ? '×' + t.n : WAL_LOCK}</span></div><div class="wlHow">${esc(t.how)}</div></div>`; }
 function showWallet(back) {
   endBuildMode(true); closeP(); const L = walOrder(), got = L.filter((t) => t.n).length;
