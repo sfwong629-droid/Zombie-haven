@@ -131,3 +131,13 @@ Job 5 of the review (W313) and the opening's builds on the story build list: thr
 - **Build numbers.** This branch first pushed 3D.492 and 3D.494; 3D.492 was also taken by the UI chat on `ui-review-wip`, so my three builds were renumbered 3D.496 to 3D.498 and `opening-wip` was rewritten (it is only my branch). 3D.494 is not used.
 
 **For the Planning chat at merge and publish:** the build changes `js/render3d.js` as well as `js/game.js` (both must be published). `opening-wip` and `ui-review-wip` both change `BUILD_TAG` in `src/game/01-core.js` and `js/game.js`: merging the second needs the higher tag kept and `python3 tools/build/game.py` run again.
+
+### Fix of 13 Dec, evening
+
+The owner looked at `runs/ui_samples/opening_before_after.jpg` and said the opening was not dark enough for before dawn, and that the Search pill sat on the "Day 1. Build up the camp before night falls." line on the last screen (owner, 13 Dec, 16:55: "Ok go with your pick"). One build on `opening-wip`, which was first rebased onto `art-direction-b` (3D.495; conflicts only in `BUILD_TAG` and `js/game.js`, rebuilt). Builds 3D.496 to 3D.498 keep their numbers.
+
+| Build | What changed | Commit | Sheet | Check |
+|---|---|---|---|---|
+| **3D.499** | **Darker before dawn.** The opening has its own light keys (`CUTKEYS`, `js/render3d.js`) driven by the scene's clock: deep blue night at 04:40 (the four's torch cones are the main light, walkers show as shapes beside them), grey-blue by about 05:45, the warm sunrise only at the end with Marcus's last line, and 06:00 matches the game's own light. **Search pill off the Day 1 line:** `say()` marks the page `sayOn` while a line shows and fades; the pill is hidden then (`css/phone.css`). | [0ea1c530](https://github.com/sfwong629-droid/Zombie-haven/commit/0ea1c530) | `runs/ui_samples/opening_dark_sheet.jpg` (top: before, bottom: after, 04:40, 04:58, 05:15, 05:27, 05:46, 06:00) | `tools/qa/opening_check.js`: the 04:40 picture is under 45% as bright as the screen after the scene (0.074 against 0.309, 24%; the old build 0.247 against 0.310, 80%); the pill never overlaps the Day 1 line (the old build did) |
+
+Checks: `opening_check.js`, `prologue_check.js`, `scene_check.js` pass, `start_check.js` passes at all three phone sizes (it failed once at two sizes while another session loaded the machine, and passed when run alone), `tests/run_tests.py` ALL PASSED (221 s). The pill rule hides it during any `say()` line, not only this one (about two seconds), so it never covers a line.

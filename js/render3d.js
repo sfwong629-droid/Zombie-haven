@@ -62,11 +62,14 @@ const KEYS = [   // hour: sky, hemi colour, hemi intensity, sun colour, sun inte
   [8.8, 0x9fb2bc, 0xfff0d8, 1.12, 0xffe8c4, 1.55, 0], [10.5, 0x9db8c6, 0xfff4dc, 1.22, 0xfff0d6, 1.85, 0], [13, 0x9cbac9, 0xfff6e2, 1.3, 0xfff4e0, 2.05, 0], [15.5, 0x9fb7c2, 0xfff2da, 1.24, 0xfff0d0, 1.85, 0],   /* 3D.58: the light climbs to noon and eases off through the afternoon */
   [17, 0xb4b2a8, 0xffe8c8, 1.12, 0xffd8a8, 1.6, .1], [18.4, 0xd2a080, 0xffd0a6, 1.06, 0xffb27a, 1.45, .3], [19.4, 0xc8906c, 0xf8c09a, 1.02, 0xf4a070, 1.2, .6],
   [20.5, 0x6a5e70, 0xb0a6bc, 1.1, 0xc8b0b4, .9, .85], [21.6, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1], [24, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1]];   // V3D.15: nights brighter again (.95 / .55 -> 1.18 / .72)   // V3D.12: nights brighter (were .7 / .35)
+const CUTKEYS = [   // 3D.499 the opening, 04:40 to sunrise: deep blue night (the four's torches are the main light), grey-blue by 05:45, the warm sunrise only at the very end (6.0 = the game's own 06:00)
+  [4.5, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [4.67, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [5.2, 0x0e1730, 0x40507e, .56, 0x6072a8, .3, 1], [5.55, 0x222e4a, 0x66769c, .62, 0x8094bc, .38, 1],
+  [5.8, 0x445068, 0x8a9abc, .8, 0x9aa8c8, .55, .9], [5.93, 0x8a7a84, 0xc8b0b4, 1.02, 0xe0b0a0, .92, .75], [6, 0x8b7070, 0xcca8a2, 1.06, 0xdeb09c, .99, .75], [6.6, 0xb98a72, 0xf0bc9a, 1.02, 0xf4a070, 1.12, .6]];
 const cA = new THREE.Color(), cB = new THREE.Color();
 let glowNow = -1, sunH = -1;
-function light(h) {
-  let i = 0; while (i < KEYS.length - 2 && h >= KEYS[i + 1][0]) i++;
-  const a = KEYS[i], b = KEYS[i + 1], u = Math.max(0, Math.min(1, (h - a[0]) / (b[0] - a[0] || 1)));
+function light(h, K = KEYS) {
+  let i = 0; while (i < K.length - 2 && h >= K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1], u = Math.max(0, Math.min(1, (h - a[0]) / (b[0] - a[0] || 1)));
   const mix = (k) => cA.set(a[k]).lerp(cB.set(b[k]), u).clone(), num = (k) => a[k] + (b[k] - a[k]) * u;
   scene.background = mix(1); hemi.color.copy(mix(2)); hemi.intensity = num(3); sun.color.copy(mix(4)); sun.intensity = num(5);
   { const ss = (a, b) => { const x = Math.max(0, Math.min(1, (h - a) / (b - a))); return x * x * (3 - 2 * x); }, dw = ss(4.5, 7) * (1 - ss(19.5, 21.6));   /* 3D.100: the sun slides into the night light (was a jump at 5:30 and 20:30) */
@@ -2010,6 +2013,24 @@ function vehModel(k) {
   P.build(g, .026); VEHM[k] = g; return g.clone();
 }
 const vehShown = new Map();
+/* W313 (Story build chat, 13 Dec; step 3b of 22-STORY-TEXTS.md): the opening's props, shown only while the scene plays (G.S.cut.props, tile
+   places set by the scene). The overturned Route 9 truck is the game's Armored Van model tipped on its side, made bigger, with five crates
+   spilled beside it; the farm's old barn is the barn of the stronghold maps, with a pair of boots by its door. Stand-ins until real models. */
+let openG = null;
+function syncOpening() {
+  const P0 = G.S.cut && G.S.cut.props;
+  if (!P0) { if (openG) { scene.remove(openG); openG = null; } return; } if (openG) return;
+  openG = new THREE.Group(); openG.name = 'opening'; scene.add(openG); const Q = new Parts();
+  if (P0.truck) { const t = P0.truck, cx = t.x * T, cz = t.y * T, v = vehModel('van'); v.scale.setScalar(1.5); v.rotation.order = 'YXZ'; v.rotation.set(Math.PI / 2, t.ry || 0, 0); v.position.set(cx, .62 * 1.5, cz); openG.add(v);
+    const cr = [[-1.4, 1.5, .3, 0], [-.6, 2.1, -.4, 0], [.5, 1.8, .9, 0], [1.5, 2.4, .2, .7], [-2.2, 2.6, 1.1, 1.2]];
+    for (const [dx, dz, r, tip] of cr) { const m = M4(cx, 0, cz, t.ry || 0).multiply(M4(dx, .28, dz, r, 0, tip ? Math.PI / 2 * (tip > 1 ? 1 : .5) : 0)); Q.put(box(.75, .55, .6), '#a0743c', m.clone()); Q.put(box(.78, .08, .62), '#5a3b23', m.multiply(M4(0, .3, 0))); } }
+  if (P0.barn) { const t = P0.barn, cx = t.x * T, cz = t.y * T, ry = t.ry || 0, WHITE = '#f2ead8';
+    const b = (w, h, d, col, x, y, z, r = 0, rx = 0, rz = 0) => Q.put(box(w, h, d), col, M4(cx, 0, cz, ry).multiply(M4(x, y, z, r, rx, rz)));
+    b(6.6, 2.4, 4.2, '#a33a2e', 0, 1.2, 0); for (const x of [-3.3, 3.3]) { for (const z of [-2.1, 2.1]) b(.14, 2.4, .14, WHITE, x, 1.2, z); b(.1, .5, 3.2, '#a33a2e', x, 2.65, 0); b(.1, .5, 2.0, '#a33a2e', x, 3.15, 0); b(.1, .4, .9, '#a33a2e', x, 3.6, 0); b(.12, .5, .5, WHITE, x * 1.005, 2.9, 0); }
+    b(7.0, .1, 2.75, '#5a4a40', 0, 3.12, -1.15, 0, -.547); b(7.0, .1, 2.75, '#63524a', 0, 3.12, 1.15, 0, .547); b(7.04, .14, .2, '#4a3c34', 0, 3.86, 0); b(1.9, 1.9, .06, '#7a2a22', 0, .95, 2.12); b(2.1, .1, .08, WHITE, 0, 1.95, 2.13); for (const x of [-1.0, 1.0]) b(.1, 1.95, .08, WHITE, x, .97, 2.13); b(2.5, .08, .08, WHITE, 0, .95, 2.14, 0, 0, .78); b(2.5, .08, .08, WHITE, 0, .95, 2.14, 0, 0, -.78); for (const x of [-2.3, 2.3]) b(.6, .6, .06, WHITE, x, 1.4, 2.12);
+    for (const s of [-1, 1]) { b(.2, .44, .2, '#6a4528', 1.3 + s * .15, .22, 2.55, .25 * s); b(.22, .14, .44, '#4a2e1c', 1.3 + s * .15, .07, 2.67, .25 * s); } }   /* the boots, just right of the door */
+  Q.build(openG, .02);
+}
 function syncVehicles() {
   const V = G.S.veh || {}, D = G.S.drive, gs = G.world.buildings.filter((b) => b.type === 'garage' && !b.unpaid), want = new Map();
   const motors = ['van', 'pickup'].filter((k) => V[k] && !V[k].waiting), trip = G.S.trip;
@@ -2549,8 +2570,8 @@ function frame() {
   placeCamera();
   let dirty = buildGround(); dirty = buildWalls() || dirty; dirty = buildTraps() || dirty; dirty = buildPosts() || dirty; dirty = buildHighway() || dirty; dirty = syncBuildings() || dirty; dirty = buildForest() || dirty;
   if (dirty) { renderer.shadowMap.needsUpdate = true; nrmSkipT = 0; }   /* 3D.58: rebuilt grass is left out of the ink pass at once (it flashed an outline for up to 20 frames) */
-  dirty = buildArena() || dirty; syncVehicles();
-  light(G.S.sh && G.S.sh.view ? (G.S.sh.night ? 22.5 : 12.5) : ((G.S.hour || 12) % 24) + (G.tick ? (G.tick() % 1000) / 1000 : 0));   // V3D.13: fractional hour, so dusk and dawn fade smoothly
+  dirty = buildArena() || dirty; syncVehicles(); syncOpening();
+  light(G.S.sh && G.S.sh.view ? (G.S.sh.night ? 22.5 : 12.5) : G.S.cut && G.S.cut.hr != null ? G.S.cut.hr : ((G.S.hour || 12) % 24) + (G.tick ? (G.tick() % 1000) / 1000 : 0), !(G.S.sh && G.S.sh.view) && G.S.cut && G.S.cut.hr != null ? CUTKEYS : KEYS);   // W313: the opening runs on its own clock, 04:40 to sunrise   // V3D.13: fractional hour, so dusk and dawn fade smoothly
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
