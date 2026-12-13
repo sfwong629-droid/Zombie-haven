@@ -334,3 +334,26 @@ Owner, 23 Nov: "yea i should be able to choose who to pair for sure. Also make t
 - **Choosing the pairs:** open 👥 Squad: every row has its team letter in the team's colour. Tap one person's letter, then another's: the two swap places, so the pairs change. The chips above the bar follow at once. The order is remembered for the next trip (not from practice runs).
 - **For the other chats:** the checks, the balance bot and the playtest tool still drive the old self-led squad (`startStronghold(dest, ids, { auto: true })`, or `window.ZH_SH_AUTO`); every number measured so far ("an unled squad wins about 7 in 10") is for that squad, not for a player. **With the Town button the squad can still be left alone, and now it just stands and defends itself.**
 - Check: `tools/qa/sh_teams_check.js` (swapping, and that a squad left alone for 25 seconds stays in the room it came in by).
+
+
+## 12. Check of 12 Dec (game at 3D.487; owner: "The stories and the games has progress a bit. Run a check to see if all the stronghold and map needs any improvement")
+Nothing changed in the game. All six map checks pass (maps, look, story locks, memory, camps, teams). The maps themselves have not changed since 3D.339; the story (version 6, the papers and Files) and the game (tins, pickles, the phone look, the Leaper) moved on around them. Pictures at phone size in the phone look: `/tmp` only, sent in the chat.
+
+**Bugs found (not fixed):**
+1. **Seven papers can never be found.** "Take 212" (all five, `take212.*`) is set to come from the Harvest Fair and the first two Lab 7 night logs (`lab7.0`, `lab7.1`) from the Helix camp (`PAPER_AT`/`PAPER_PL` in `src/game/15-save.js`), but only a trip's end hands out papers (`paperTrip` from `expFinish`); a stronghold or raid ends in `shEnd` (`src/game/19-strongholds.js`), which never calls it. Fix: `shEnd` gives the same paper chance on a win, or on getting out of a camp.
+2. **The Haven chat head shows inside a stronghold.** On the phone look Ben's "Well's dry..." head sits over the team chips and the bar, and its Show me points at the town. `hvHead()` (`src/game/13-goals-advisor.js`) does not check `S.sh`. Fix: hide it while a squad is inside.
+3. **Food from strongholds and raids comes home as fresh food.** `addLoot` only adds to `S.food`; tins (`S.tins`) are never gained after the start. The Larder ("thousands of tins") and the plant's Line should bring tins. For the Features and Balance chats.
+
+**Balance, still waiting (W300):** the Records Office (13 dead at level 10, won in 53 s) and the Mast are too easy for their numbers; the Burning Refinery is won in 30 s; Lab 7's carrying gets stuck; the Tanks were 0 in 6 with six people at level 20.
+
+**The story against the maps (each would be one build, pictures first):**
+4. **Lab 7:** the dead in lab coats pressed against glass (the night shift, stand-in Walkers until the Art model), Voss's basement safe, and night logs 3 to 6 placed where the story puts them (the office, under the desk, taped to the cage controls).
+5. **The Records Office:** the loudspeaker ("Staff only. Staff only."), the tower of filing cabinets, the Chairman's papers in the Board Room, and the six "Complaint 4471" papers (the office, a manager's tray); more dead (W300).
+6. **The Dusk Radio Mast:** the dead standing in a ring round the mast, faces up; Moth's shed with the old TV (V17), Biscuit, the dead man with the wedding ring "third from the left"; the visit only if Moth reads it (the gate is the Features chat's).
+7. **First visits:** Checkpoint Bravo, the Larder, Aisle Seven, the Harvest Fair, the Freshlock Works and Cage 1 each get their line and their paper or phone, picked up on the map. Names to settle: the story's "Aisle Seven" is the Hollow's camp (since 3D.339 it is dressed as a supermarket, which fits), "Cage 1" the Helix field lab, "the Freshlock Works" the Burning Refinery.
+8. **The Larder:** the Toll Kings' place in the story (the ledger papers, Mouse, the office letter after C16) is still a hut in their camp. The rework's step 3 (town and keep on one map, the Larder first) was next when this chat stopped on 23 Nov.
+9. **New kinds of zombie:** the Leaper is in the game (3D.470) and could join the Harvest Fair and the Prison; the Listeners, the night shift, Hazmats, Soldiers and the Delivery Driver stay stand-ins until each kind is built.
+10. **The three new places** (St. Mary's with the Clinic as its wing, Channel 6, Fort Harlan): story job 13, approved 4 Dec and ordered last. Their file threads exist; today those papers come from road trips.
+11. Small: Greenwater's cellar (the twelve jars) and the Foundry's cannery line ("Cannery line 2") could be seen in their camps.
+
+**Claude's order:** 1 and 2 first (small, one build each); then W300; then 4 to 7, one place per build with its papers; then 8; then 10. The checks still run on the Glass look; on the phone look everything draws, apart from bug 2.

@@ -123,6 +123,7 @@ Features chat (started 22 Nov; page `17-FEATURES.md`):
 - ~~W244. The daytime roamers.~~ Owner, 6 Dec, 11:09: **"that fine."** Played in a test town (Level 9 → 🧪 Test → Daytime roamers): right as built (3D.310); groups of 2 to 4, 3 to 5 game hours, one warning per group stay. Done.
 
 Strongholds chat (started 22 Nov; page `15-STRONGHOLDS.md`):
+- W311. **Check of the strongholds and maps against today's story and game** (owner, 12 Dec; `15-STRONGHOLDS.md`, section 12). All checks pass; nothing changed. Found: three bugs (seven papers can never be found because a stronghold's end never hands out papers; the Haven chat head covers the stronghold's bar on the phone; raids bring home fresh food, never tins), W300's balance still waiting, and seven places the story now describes that the maps don't show yet (Lab 7, the Records Office, the Mast, six first visits, the Larder, the new zombies, the three new places). Claude's order: the two small bugs, W300, then one place per build with its papers. Waiting: which to start, or all in that order.
 - W222. **Review the maps** on the Stronghold practice page (Town → Defense → Stronghold practice): try each place at a low and a high town level (the level row sets the size). What should change? Pictures of every map at level 5 and 15: `runs/strongholds/` in the repo.
 
 Later:
