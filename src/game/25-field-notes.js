@@ -72,13 +72,17 @@ const CUT_FENCE = (() => { const o = [], x0 = 12, y0 = 15;   /* around the camp 
 const CUT_GAP = new Set(['14,15', '15,15', '16,17']);   /* the way in (north, facing the highway) and a section blown out on the east */
 const CUT_RUBBLE = new Set(['12,18', '13,19']);   /* fallen panels: rubble anyone can cross */
 const CUT_SPOT = [[14.6, 16.4], [13.5, 16.5], [15.6, 16.2], [13.4, 17.6]].map(([x, y]) => ({ x, y }));   /* Marcus, Amy, Lena, Ben: just north of the camp site */
+/* W313 (the story build list, 22-STORY-TEXTS.md, step 3b "The escape, played"): the approved words in place of the old lines of 3D.102.
+   Each line is [job, words]: the speaker is found by job among the four. Each line is shown once, as the subtitle with the speaker's name and
+   job; over the speaker's head only a name tag (no speech bubble, so the words are never on screen twice). */
 const CUT_LINES = {
-  run: [[2, "Don't stop! They're right behind us!", 'shout'], [0, 'Keep moving! We need a place to hide!', 'shout'], [3, "I can't... my legs are done!", 'talk'], [1, "The whole world's turning to shit...", 'talk'], [2, "Off the road! Maybe they hate grass!", 'shout']],
-  fight: [[3, "They do NOT hate grass!", 'shout'], [0, "Then we stop running. Lena, with me!", 'shout'], [2, "Finally. I've been wanting to hit something all day.", 'talk']],
-  won: [[1, "Is it... dead-dead? Somebody poke it.", 'talk'], [0, "You poke it.", 'talk']],
-  farm: [[2, "Look! An old farm. The fence is half down, but it's something.", 'talk'], [0, "A fence, open ground, a road out... we can settle here.", 'talk'], [3, "Soil's still good. I could grow something here.", 'talk'], [1, "And there's scrap lying all over the place. Enough to build a camp.", 'talk'], [0, "Then this is it. Let's build.", 'shout']],
-  done: [[1, 'Home. For now.', 'talk'], [0, "Rest while you can. They'll come at night.", 'talk']],
+  run: [['Guard', 'North fence is down. I know these roads. Stay on me.'], ['Scavenger', 'got two packs. no time for more'], ['Medic', "Don't stop for anyone who's been bitten. I'm sorry. Don't."], ['Farmer', "I know a place. My uncle's farm. It's not far."]],
+  truck: [['Guard', "...That's a Route 9 truck."]],
+  farm: [['Farmer', "Those are my uncle's."]],
+  done: [['Guard', 'You got us out. You call it.']],
 };
+const CUT_JOB0 = { Guard: 0, Medic: 1, Scavenger: 2, Farmer: 3 };   /* Marcus, Amy, Lena, Ben: the camp start's order, if a job is not found */
+const cutWho = (job) => { const crew = S.sv.slice(0, 4); return crew.find((q) => q.job === job) || crew[CUT_JOB0[job]]; };
 function clearDoorways() {   /* 3D.120 owner's video: the old farm fence ran across the Camp's doorway, so tired people walked up, failed to get in, and shuffled in front of it forever. Nothing but a gate may stand on a building's doorway */
   let n = 0; for (const b of world.buildings) { const t = Wd.approachTile(b), k = t.x + ',' + t.y, w = world.walls.get(k); if (w && w.type !== 'gate') { world.walls.delete(k); n++; } } if (n) Wd.bump(world); return n; }
 function cutFence() {   /* the broken farm fence: placed on any new game (with or without the cutscene) */
@@ -103,20 +107,21 @@ function cutUi(on) {
   if (!on) { if (el) el.remove(); document.getElementById('app').classList.remove('cutMode'); return; }
   if (!document.getElementById('cutCss')) { const st = document.createElement('style'); st.id = 'cutCss'; st.textContent = `#app.cutMode #plaque,#app.cutMode #quest,#app.cutMode #adv,#app.cutMode #lmenu,#app.cutMode #gauge,#app.cutMode #btnHome,#app.cutMode #zoom,#app.cutMode #alerts,#app.cutMode #bottom,#app.cutMode #requestBox,#app.cutMode #nudge{display:none!important}
 #cutBox{position:fixed;inset:0;z-index:60;pointer-events:auto;touch-action:none}#cutBox .bar{position:absolute;left:0;right:0;height:calc(11% + 120px + env(safe-area-inset-top,0px));background:#0d0a07;border-radius:0;transition:height .6s}/* 3D.376 (W277): the black bars run 120 px above and 200 px below the box, so on the iPhone's Home Screen copy (where iOS reports a shorter screen) nothing shows past them */ #cutBox .bar.t{top:-120px}#cutBox .bar.b{bottom:-200px;height:calc(15% + 200px + env(safe-area-inset-bottom,0px))}
-#cutBox .sub{position:absolute;left:0;right:0;bottom:calc(3% + env(safe-area-inset-bottom,0px));padding:0 max(16px,env(safe-area-inset-left,0px));text-align:center;font:600 clamp(15px,2.4vw,21px)/1.3 system-ui,sans-serif;color:#f3e6c8;text-shadow:0 2px 0 #000;min-height:2.6em}#cutBox .sub b{color:#f0b84a}
+#cutBox .sub{position:absolute;left:0;right:0;bottom:calc(3% + env(safe-area-inset-bottom,0px));padding:0 max(16px,env(safe-area-inset-left,0px));text-align:center;font:600 clamp(15px,2.4vw,21px)/1.3 system-ui,sans-serif;color:#f3e6c8;text-shadow:0 2px 0 #000;min-height:2.6em}#cutBox .sub b{color:#f0b84a}#cutBox .sub i{font-style:normal;font-weight:500;color:#bfae8a;font-size:.8em}body:has(#cutBox) #srPill,body:has(#cutBox) #hvHead,body:has(#cutBox) #hvRing{display:none!important}/* W313: the Search pill (and the chat head) stay hidden during the scene */
 #cutBox .ttl{position:absolute;top:calc(2.6% + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font:800 clamp(14px,2vw,18px)/1 system-ui,sans-serif;letter-spacing:.2em;color:#bfae8a;text-transform:uppercase}
 #cutBox .skip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(11% + env(safe-area-inset-top,0px) + 10px);background:rgba(13,10,7,.75);color:#f3e6c8;border:1.5px solid #6d5a3c;border-radius:8px;padding:7px 14px;font:700 14px system-ui,sans-serif;cursor:pointer}
 #cutBox.out .bar{height:0}#cutBox.out .sub,#cutBox.out .ttl,#cutBox.out .skip{opacity:0;transition:opacity .4s}`; document.head.appendChild(st); }
   if (!el) { el = document.createElement('div'); el.id = 'cutBox'; el.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div class="ttl">${esc(S.townName || 'Zombie Haven')} · Day 1</div><div class="sub" id="cutSub"></div><button class="skip" id="cutSkip">Skip ▸▸</button>`; document.body.appendChild(el); el.querySelector('#cutSkip').onclick = (e) => { e.stopPropagation(); cutEnd(true); }; }
 }
 function cutSay(set) {   /* the next line of this phase, once the last one has had time to be read; returns true when the phase's lines are done */
-  const C = S.cut, L = CUT_LINES[set]; if (C.lineT > 0) { C.lineT--; return false; } if (C.line >= L.length) return true;
-  const [who, t, st] = L[C.line++], q = S.sv[who]; for (const o of S.sv) if (o.bark && o.bark.pri === 3) o.bark = null; if (q) { const f = Math.min(250, 100 + t.length * 2.5); q.bark = { t: GLASS ? t : t.toUpperCase(), st, f, f0: f, pri: 3 }; q.emo = null; C.lineT = f - 30; const sb = document.getElementById('cutSub'); if (sb) sb.innerHTML = `<b>${esc(q.name)}:</b> ${esc(t)}`; }
+  const C = S.cut, L = CUT_LINES[set]; if (C.set !== set) { C.set = set; C.line = 0; } if (C.lineT > 0) { C.lineT--; return false; } if (C.line >= L.length) return true;
+  const [job, t] = L[C.line++], q = cutWho(job); for (const o of S.sv) { o.cutTag = null; if (o.bark && o.bark.pri === 3) o.bark = null; }
+  if (q) { const f = Math.min(250, 100 + t.length * 2.5); q.cutTag = q.name.split(' ')[0]; q.cutTagF = f; C.lineT = f - 30; const sb = document.getElementById('cutSub'); if (sb) sb.innerHTML = `<b>${esc(q.name.split(' ')[0])}</b> <i>the ${esc(String(q.job || job).toLowerCase())}</i><br>${esc(t)}`; }
   return false;
 }
 function cutTick() {
   const C = S.cut; C.t++; const crew = S.sv.slice(0, 4);
-  for (const q of S.sv) if (q.bark && --q.bark.f <= 0) q.bark = null;
+  for (const q of S.sv) { if (q.bark && --q.bark.f <= 0) q.bark = null; if (q.cutTag && --q.cutTagF <= 0) { q.cutTag = null; const sb = document.getElementById('cutSub'); if (sb) sb.innerHTML = ''; } }   /* a line leaves with its name tag */
   const rampTop = { x: Wd.HWY_RAMP_X + 1, y: Wd.HWY_Y + 1.5 }, rampBot = { x: Wd.HWY_RAMP_X + .9, y: Wd.HWY_Y + 5.4 };
   if (C.ph === 'run') {
     let home = 0;
@@ -126,15 +131,16 @@ function cutTick() {
       if (r === 'arrived' || (q.cutWp < 2 && dist(q.w, wp[q.cutWp]) < .25)) q.cutWp++; else if (r === 'fail') { q.w = { ...wp[2] }; q.cutWp = 3; } });
     const lead = crew.reduce((a, q) => (q.w.x < a.w.x ? a : q), crew[0]), back = crew.reduce((a, q) => (q.w.x > a.w.x ? a : q), crew[0]), off = crew.every((q) => q.cutWp >= 2);
     for (const z of C.zs) { if (z.hp <= 0) continue; if (!off) { z.mode = 'zchase'; z.target = back; stepToward(z, { x: back.w.x + 1.3, y: back.w.y + (z === C.zs[0] ? -.2 : .5) }, .022 + (z === C.zs[0] ? .002 : 0)); } else cutZCome(z, .034); }
-    cutSay('run'); if (home === crew.length) { C.ph = 'fight'; C.line = 0; C.lineT = 20; C.t = 0; C.said = false; }
+    if (!C.runDone) C.runDone = cutSay('run'); else if (off && !C.truckDone) C.truckDone = cutSay('truck');
+    if (home === crew.length && C.truckDone) { C.ph = 'fight'; C.lineT = 20; C.t = 0; }   /* the fight has no lines of its own (step 3b gives it none) */
   } else if (C.ph === 'fight') { cutFight(crew);
   } else if (C.ph === 'farm') { crew.forEach((q) => { q.moving = false; }); if (cutSay('farm')) { C.ph = 'build'; C.t = 0; crew.forEach((q, i) => { q.mode = 'hammer'; q.path = null; q.cutGo = i; }); SFX('build'); } }
   else if (C.ph === 'build') {
     const b = C.hq, site = b ? [{ x: b.x - .45, y: b.y + .5 }, { x: b.x + b.w + .45, y: b.y + 1 }, { x: b.x + 1, y: b.y - .45 }, { x: b.x + .3, y: b.y + b.h + .45 }] : CUT_SPOT;
     crew.forEach((q, i) => { const r = followPath(q, site[i], CHASE); if (r !== 'moving') q.moving = false; });
     if (C.t % 50 === 0 && b) floats.push({ w: { x: b.x + 1, y: b.y + 1 }, t: '🔨', col: '#f0d9a0', a: 50 });
-    const sb = document.getElementById('cutSub'); if (sb && C.t === 1) sb.innerHTML = '<b>Building the camp…</b>';
-    if (C.t >= 330) { cutPlaceHq(); C.ph = 'done'; C.t = 0; C.line = 0; C.lineT = 50; crew.forEach((q) => { q.mode = 'cutIdle'; q.moving = false; q.path = null; }); }
+    const sb = document.getElementById('cutSub'); if (sb && C.t === 1) sb.innerHTML = '';   /* W313: only step 3b's lines are shown (the hammers say the rest) */
+    if (C.t >= 330) { cutPlaceHq(); C.ph = 'done'; C.t = 0; C.lineT = 50; crew.forEach((q) => { q.mode = 'cutIdle'; q.moving = false; q.path = null; }); }
   } else if (C.ph === 'done') { if (cutSay('done') && C.t > 60) { C.ph = 'out'; C.t = 0; const bx = document.getElementById('cutBox'); if (bx) bx.classList.add('out'); } }
   else if (C.ph === 'out') { if (C.t >= 70) return cutEnd(false); }
   /* camera: follows the middle of the group, a little ahead of them; zooms back out at the end */
@@ -148,17 +154,16 @@ const CUT_ZSPOT = [{ x: 14.7, y: 15.8 }, { x: 15.75, y: 15.6 }];
 function cutZCome(z, sp) { const i = S.cut.zs.indexOf(z), to = CUT_ZSPOT[i]; if (dist(z.w, to) < .2) { z.moving = false; return true; } const r = followPath(z, to, sp); z.mode = 'zchase'; z.moving = r === 'moving'; if (r === 'fail') { z.w = { ...to }; z.pv = { ...to }; } return r !== 'moving'; }
 function cutFight(crew) {
   const C = S.cut, pair = [[crew[0], C.zs[0]], [crew[2], C.zs[1]]]; let alive = 0;
-  if (!C.said) C.said = cutSay('fight');
   crew.forEach((q) => { q.moving = false; });
   for (const [q, z] of pair) {
     if (!S.z.includes(z)) { if (q.mode === 'attack') { q.mode = 'cutIdle'; q.target = null; } continue; } alive++;
     const there = cutZCome(z, .04); q.faceW = z.w;
-    if (!there || (!C.said && C.line < 2)) { if (there) { z.mode = 'idle'; z.moving = false; } continue; }
+    if (!there) continue;
     z.mode = 'zattack'; z.target = q; z.moving = false; q.target = z;
     q.cutSw = (q.cutSw || 0) - 1; if (q.cutSw <= 0) { q.cutSw = 46; q.mode = 'attack'; q.stateTicks = 14; q.swingN = (q.swingN || 0) + 1; }
     if (q.mode === 'attack') { q.stateTicks--; if (q.stateTicks === 3) { SFX('hit'); z.cutHits = (z.cutHits || 0) + 1; if (z.cutHits >= 4) { z.hp = 0; const k = S.z.indexOf(z); if (k >= 0) S.z.splice(k, 1); q.target = null; } } if (q.stateTicks <= -8) q.mode = 'cutIdle'; }
   }
-  if (!alive) { if (!C.wonT) { C.wonT = 1; C.line = 0; C.lineT = 35; } crew.forEach((q) => { if (q.mode === 'attack') q.mode = 'cutIdle'; q.target = null; q.faceW = null; }); if (cutSay('won')) { C.ph = 'farm'; C.line = 0; C.lineT = 30; C.t = 0; } }
+  if (!alive) { C.wonT = (C.wonT || 0) + 1; crew.forEach((q) => { if (q.mode === 'attack') q.mode = 'cutIdle'; q.target = null; q.faceW = null; }); if (C.wonT > 60) { C.ph = 'farm'; C.lineT = 30; C.t = 0; } }
 }
 function cutPlaceHq() {
   const C = S.cut; if (!C || !C.hq) return; if (!world.buildings.includes(C.hq)) world.buildings.push(C.hq); Wd.bump(world);
@@ -166,7 +171,7 @@ function cutPlaceHq() {
 }
 function cutEnd(skip) {
   const C = S.cut; if (!C) return; cutPlaceHq(); const crew = S.sv.slice(0, 4);
-  crew.forEach((q, i) => { if (skip || !Wd.walkable(world, Math.floor(q.w.x), Math.floor(q.w.y))) q.w = { ...CUT_SPOT[i] }; q.pv = { ...q.w }; q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.bark = null; q.cutWp = undefined; q.target = null; q.faceW = null; q.cutSw = undefined; q.stateTicks = 30 + i * 20; });
+  crew.forEach((q, i) => { if (skip || !Wd.walkable(world, Math.floor(q.w.x), Math.floor(q.w.y))) q.w = { ...CUT_SPOT[i] }; q.pv = { ...q.w }; q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.bark = null; q.cutTag = null; q.cutWp = undefined; q.target = null; q.faceW = null; q.cutSw = undefined; q.stateTicks = 30 + i * 20; });
   for (const z of C.zs || []) if (z.hp > 0) { z.cut = false; z.mode = 'zleave'; z.retreat = true; z.target = null; z.path = null; z.leaveTo = tc(Wd.COLS - 1, Wd.HWY_Y + (z === C.zs[0] ? 0 : 1)); if (skip) z.hp = 0; }
   S.cut = null; cutUi(false); cam.z = C.z0; centerOn(7.5 + OFF, 10 + OFF); updateZoomLabel();
   spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker');
