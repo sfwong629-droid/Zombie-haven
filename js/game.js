@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.495', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.501', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -11315,9 +11315,9 @@ const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio
 const PT_TIN = '<svg viewBox="0 0 40 52" width="100%" height="100%"><rect x="4" y="6" width="32" height="40" rx="3" fill="#b8bcc2"/><rect x="4" y="16" width="32" height="20" fill="#c9412f"/><text x="20" y="30" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FF</text><ellipse cx="20" cy="6" rx="16" ry="4" fill="#d9dce0" stroke="#8f949a"/><path d="M4 46a16 4 0 0 0 32 0" fill="none" stroke="#8f949a"/></svg>';
 const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
-function ptNew() {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
-  const e = [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
-  if (e == null) { showSlots(); return; }
+function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
+  const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
+  if (e == null) { phTitle('home'); return; }
   prologue(() => ptNewForm(e));
 }
 function ptNewForm(e) {
@@ -11422,6 +11422,46 @@ function prologue(done) {
   step(1);
 }
 function ptClose() { const b = $('ptBox'); if (b) b.remove(); }
+const ptPlaces = () => [0, 1, 2].filter((i) => i !== TT_SLOT || (slotInfo(i) && !slotInfo(i).broken && !slotInfo(i).test)).map((i) => { const x = slotInfo(i); return [i, x && !x.broken && !x.test ? x : null]; });
+function ptToast(m) { const b = $('ptBox'); if (!b) return; let t = $('ptToast'); if (!t) { t = document.createElement('div'); t.id = 'ptToast'; b.appendChild(t); } t.textContent = m; clearTimeout(t._t); t._t = setTimeout(() => t.remove(), 3500); }
+function ptSheet(html, wire) { const b = $('ptBox'); ptSheetClose(); const s = document.createElement('div'); s.id = 'ptSheet'; s.innerHTML = `<div class="ptSD"></div><div class="ptSB">${html}</div>`; b.appendChild(s); s.querySelector('.ptSD').onclick = ptSheetClose; wire(s); return s; }
+function ptSheetClose() { const s = $('ptSheet'); if (s) s.remove(); }
+function ptTestsSheet() {
+  const row = (id, bg, n, d) => `<button class="ptR" id="${id}"><span class="ptT" style="background:${bg};width:40px;height:40px;border-radius:10px"></span><span><b>${n}</b><small>${d}</small></span></button>`;
+  ptSheet(`<h3>Tests</h3>${row('ptTT', 'linear-gradient(180deg,#8a6fd0,#5a3fa3)', 'Test towns', 'Ready-made towns, up to level 20')}${row('ptZoo', 'linear-gradient(180deg,#7aa35a,#4f7a36)', 'Zombie test', 'Every zombie, one at a time')}${row('ptSvt', 'linear-gradient(180deg,#c75f80,#93405c)', 'Survivor test', 'A survivor and their moves')}${row('ptGear', 'linear-gradient(180deg,#cb7a42,#9a5528)', 'Gear test', 'Gear on a survivor')}`, (s) => {
+    s.querySelector('#ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); }; s.querySelector('#ptZoo').onclick = () => $('tZoo').click(); s.querySelector('#ptSvt').onclick = () => $('tSvt').click(); s.querySelector('#ptGear').onclick = () => $('tGear').click(); });
+}
+function ptRename(i, name) {   /* the town's name in its save (and the day backup, so a damaged save keeps it) */
+  const k = SLOT_KEYS[i]; name = String(name || '').trim().slice(0, 22); if (!name) return false;
+  for (const q of [k, BAK(k)]) { const raw = readKey(q); if (!raw) continue; try { const d = JSON.parse(raw); if (d && d.S) { d.S.townName = name; writeKey(q, JSON.stringify(d)); } } catch (e) { /* leave it */ } }
+  return true;
+}
+function ptHoldWire(el, i) {   /* a tap opens the town; a hold of about 0.45 s opens its menu */
+  let t = null, t0 = 0, x0 = 0, y0 = 0; const stop = () => { clearTimeout(t); t = null; }, fire = () => { stop(); el.dataset.held = 1; ptTownMenu(i, el); };
+  el.addEventListener('pointerdown', (e) => { stop(); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); delete el.dataset.held; t = setTimeout(fire, 450); });
+  el.addEventListener('pointerup', () => { if (t && performance.now() - t0 >= 450) fire(); else stop(); });   /* a slow timer still counts the hold */ el.addEventListener('pointercancel', stop); el.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stop(); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('click', (e) => { if (el.dataset.held) { delete el.dataset.held; e.stopPropagation(); e.preventDefault(); return; } playSlot(i); });
+}
+function ptTownMenu(i, el) {
+  const x = slotInfo(i); if (!x) return; closeHold(); ptSheetClose(); const ic = el.firstElementChild, r = ic.getBoundingClientRect(), W = 250, vw = innerWidth, vh = innerHeight;
+  const L = [['Open', '', () => playSlot(i), '<path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/>'], ['Rename', '', () => ptRenameSheet(i), '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'], ['Back up', '', () => ptBackup(i), '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'], ['Delete town', '', () => ptDeleteSheet(i), '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>', 1]];
+  const box = document.createElement('div'); box.id = 'holdBox'; box.className = 'ptHold';
+  box.innerHTML = `<div class="hDim"></div><div class="hM" style="left:${Math.min(vw - W - 10, Math.max(10, r.left + r.width / 2 - W / 2))}px;top:${Math.min(vh - 200, r.bottom + 34)}px;width:${W}px;transform-origin:50% 0">${L.map((q, n) => `<button class="hR${q[4] ? ' red' : ''}" data-i="${n}"><span><b>${q[0]}</b></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${q[3]}</svg></button>`).join('')}</div>`
+    + `<div class="hIc" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic.outerHTML}</div><div class="ptHn" style="left:${r.left - 10}px;top:${r.bottom + 4}px;width:${r.width + 20}px">${esc(x.name)}</div>`;
+  document.body.appendChild(box); box.querySelector('.hDim').onclick = closeHold; box.querySelector('.hIc').onclick = closeHold;
+  box.querySelectorAll('.hR').forEach((b) => { b.onclick = () => { const q = L[+b.dataset.i]; closeHold(); q[2](); }; });
+}
+async function ptBackup(i) { const m = await exportBackup(i, 'share'); ptToast(m); }
+function ptRenameSheet(i) {
+  const x = slotInfo(i); if (!x) return;
+  ptSheet(`<h3>Rename town</h3><input id="ptRn" maxlength="22" value="${esc(x.name)}" autocomplete="off"><div class="ptBt"><button id="ptRc">Cancel</button><button id="ptRs" class="go">Save</button></div>`, (s) => {
+    const inp = s.querySelector('#ptRn'), save = () => { if (ptRename(i, inp.value)) phTitle('home'); }; s.querySelector('#ptRc').onclick = ptSheetClose; s.querySelector('#ptRs').onclick = save; inp.onkeydown = (e) => { if (e.key === 'Enter') save(); }; setTimeout(() => { inp.focus(); inp.select(); }, 60); });
+}
+function ptDeleteSheet(i) {
+  const x = slotInfo(i); if (!x) return;
+  ptSheet(`<h3 id="ptDq">Delete ${esc(x.name)}?</h3><p>This can't be undone.</p><div class="ptBt"><button id="ptDc">Cancel</button><button id="ptDx" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptDc').onclick = ptSheetClose; s.querySelector('#ptDx').onclick = () => { clearSlot(i); phTitle('home'); }; });
+}
 const ptTile = (bg, sign) => `<span class="ptT" style="background:${bg}">${sign}</span>`;
 function phTitle(mode) {
   ptClose(); $('title').style.display = 'none'; $('slots').style.display = 'none';
@@ -11432,34 +11472,33 @@ function phTitle(mode) {
     box.innerHTML = `<div class="ptDim ptRoad"></div><span class="ptTin" style="left:11%;top:66%;--r:-64deg;width:40px">${PT_TIN}</span><span class="ptTin" style="right:10%;top:25%;--r:40deg;width:32px">${PT_TIN}</span><span class="ptTin" style="right:18%;top:76%;--r:100deg;width:28px">${PT_TIN}</span>`
       + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">23:17</span><span class="ptFn"><b>LENA</b>where are you??</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
       + `<div class="ptTap">Tap to pick it up</div><div class="ptBrand">ZOMBIE HAVEN</div>`;
-    $('ptPick').onclick = ptNew;
+    $('ptPick').onclick = () => ptNew();
   } else if (mode === 'lock') {
     const [i, x] = L, se = seasonOf(x.day), hh = String(x.hour).padStart(2, '0');
     const nf = (id, tile, app, when, b, sub) => `<button class="ptN" id="${id}">${tile}<span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${esc(b)}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
     let shot = null; try { shot = localStorage.getItem(SLOT_KEYS[i] + '_shot'); } catch (e) { /* none */ }   /* 3D.408 (owner: "C is ok"): the town as it was left */
     box.innerHTML = `<div class="ptDim${shot ? ' wp' : ''}"${shot ? ` style="background-image:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 52%,rgba(0,0,0,.62) 100%),url(${shot})"` : ''}></div><div class="ptSt"><span>No service</span><span>${bars}FM</span></div><div class="ptD">Day ${x.day} · ${se ? se.name : ''}</div><div class="ptTm">${hh}:00</div>`
       + `<div class="ptWs"><span class="ptW">${x.pop}<small>People</small></span><span class="ptW">${x.food}<small>Food</small></span><span class="ptW">${x.water}<small>Water</small></span></div>`
-      + `<div class="ptNs">${nf('ptGo', srT('town', 40), esc(x.name), ago(x.time) || 'now', `Day ${x.day} · ${x.pop} people`, 'Swipe up to go back')}${nf('ptNew', ptTile('rgba(255,255,255,.16)', '+'), 'Another phone', '', 'Start a new town')}</div>`
+      + `<div class="ptNs">${nf('ptGo', srT('town', 40), esc(x.name), ago(x.time) || 'now', `Day ${x.day} · ${x.pop} people`, 'Swipe up to go back')}</div>`
       + `<button class="ptRound" id="ptHome" aria-label="All towns"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></button>`
       + `<button class="ptSw" id="ptSw">Swipe up</button><div class="ptBrand l">ZOMBIE HAVEN</div>`;
     const go = () => { box.classList.add('out'); playSlot(i); };
-    $('ptGo').onclick = go; $('ptSw').onclick = go; $('ptNew').onclick = ptNew; $('ptHome').onclick = () => phTitle('home');
+    $('ptGo').onclick = go; $('ptSw').onclick = go; $('ptHome').onclick = () => phTitle('home');
     let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 60) go(); y0 = null; });
   } else {
     const app = (id, tile, n, sub) => `<button class="ptA" id="${id}">${tile}<span>${esc(n)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
-    const towns = ptTowns().map(([i, x]) => app('ptS' + i, srT('town', 62), x.name, (x.test ? 'Test · ' : '') + 'Day ' + x.day)).join('');
-    const sg = (d) => `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    /* 3D.501 (W314, B; owner, 13 Dec, 13:29: "Yeah, let's go with B."): one app per save place of the player (slots 1 and 2; slot 3 is the test slot, TT_SLOT,
+       and shows here only while it holds a real town of the player's), a saved town with its own picture, an empty place as "+ New town", one Tests folder. */
+    const places = ptPlaces(), shotOf = (i) => { try { return localStorage.getItem(SLOT_KEYS[i] + '_shot'); } catch (e) { return null; } };
+    const tiles = places.map(([i, x]) => { if (!x) return app('ptP' + i, '<span class="ptT ptEmpty"><b class="ptPlus">+</b></span>', 'New town', 'place ' + (i + 1)); const s = shotOf(i);
+      return app('ptS' + i, s ? `<span class="srT ptShot" style="background-image:url(${s})"></span>` : srT('town', 62), x.name, 'Day ' + x.day); }).join('');
+    const folder = `<span class="ptT ptFolder"><i style="background:#8a6fd0"></i><i style="background:#7aa35a"></i><i style="background:#c75f80"></i><i style="background:#cb7a42"></i></span>`;
     box.innerHTML = `<div class="ptDim h"></div><div class="ptSt"><span>${L ? String(L[1].hour).padStart(2, '0') + ':00' : ''}</span><span>${bars}FM</span></div><div class="ptHd"><span>ZOMBIE HAVEN</span><button id="ptDone">Done</button></div>`
-      + `<div class="ptGrid">${towns}${app('ptNw', ptTile('rgba(255,255,255,.16)', '<b class="ptPlus">+</b>'), 'New town')}${app('ptSv', ptTile('linear-gradient(180deg,#8f979f,#5e666e)', sg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>')), 'Saves')}`
-      + `${app('ptTT', ptTile('linear-gradient(180deg,#8a6fd0,#5a3fa3)', sg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/>')), 'Test towns')}`
-      + `${app('ptZoo', ptTile('linear-gradient(180deg,#7aa35a,#4f7a36)', sg('<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/><path d="M9 7l1 1M15 7l-1 1"/>')), 'Zombie test')}`
-      + `${app('ptSvt', ptTile('linear-gradient(180deg,#c75f80,#93405c)', sg('<circle cx="12" cy="8" r="4"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>')), 'Survivor test')}`
-      + `${app('ptGear', ptTile('linear-gradient(180deg,#cb7a42,#9a5528)', sg('<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>')), 'Gear test')}</div>`
+      + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}</div>`
       + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}</div>` : '')
       + `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;
-    ptTowns().forEach(([i]) => { $('ptS' + i).onclick = () => playSlot(i); });
-    $('ptNw').onclick = ptNew; $('ptSv').onclick = () => { ptClose(); showSlots(); }; $('ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); };
-    $('ptZoo').onclick = () => $('tZoo').click(); $('ptSvt').onclick = () => $('tSvt').click(); $('ptGear').onclick = () => $('tGear').click();
+    places.forEach(([i, x]) => { if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => ptNew(i); });
+    $('ptTests').onclick = ptTestsSheet;
     if (L) $('ptCont').onclick = () => playSlot(L[0]); $('ptDone').onclick = () => phTitle();
   }
   if (mode !== 'home') {   /* a long press anywhere opens the home screen */
