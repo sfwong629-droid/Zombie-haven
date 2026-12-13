@@ -5,6 +5,11 @@
 //    docs/project/22-STORY-TEXTS.md, word for word and in order, each one shown once, with the speaker's name and job;
 //  - each line is shown once on screen: no speech bubble of the four carries a line while the subtitle shows it (a name tag over the head only);
 //  - the Search pill (and the chat head) are never visible during the scene;
+//  - the clock (W313): the scene starts at about 04:40 (the light follows the scene's clock), the clock only runs forward, and the scene ends at
+//    sunrise; then the clock reads 06:00 of day 1;
+//  - the walkers: at least four chase the four on the road and are on screen in most looks of the run, none of the four loses health during the
+//    scene, and none of the scene's walkers is left after it;
+//  - Skip: jumps to the built camp at 06:00, day 1, with none of the scene's walkers left;
 //  - after the scene: the camp is up, no page errors.
 // Pictures from the real build, one every few seconds through the scene: runs/ui_samples/opening_<tag>_<n>.png and the sheet
 // runs/ui_samples/opening_<tag>_sheet.jpg (TAG=<tag>, default "built"). Run: ZH_NOSERVER=1 node tools/qa/opening_check.js
@@ -16,12 +21,12 @@ function docLines(title) { const i = doc.indexOf('**' + title); if (i < 0) retur
   for (const row of sec.split('\n').slice(1)) { const re = /💬 ([\w]+)[^:"]*: "([^"]*)"/g; let m; while ((m = re.exec(row))) L.push([m[1], m[2]]); } return L; }
 const JOBS = { Marcus: 'guard', Lena: 'scavenger', Amy: 'medic', Ben: 'farmer' };
 (async () => { const want = docLines('Step 3b · The escape, played'); ok(want && want.length === 7, `the page has step 3b's seven lines: ${JSON.stringify(want)}`);
-  const b = await Q.launch(); const p = await Q.page(b, { w: 390, h: 844, look: '' });
+  const b = await Q.launch(); const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'project' });
   await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForFunction(() => document.getElementById('ptPick'), null, { timeout: 90000 }); await p.waitForTimeout(900);
   await p.click('#ptPick'); await p.waitForTimeout(400); await p.click('#plSkip'); await p.waitForTimeout(400); for (let k = 0; k < 4; k++) { await p.click('#hlGo', { noWaitAfter: true }); await p.waitForTimeout(300); }
   await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.cut && window.ZH3D && ZH3D.people().size, null, { timeout: 240000 });
   // the recorder: runs inside the page every 50 ms while the scene plays
-  await p.evaluate(() => { const R = window.__op = { subs: [], dup: [], pill: 0, head: 0, n: 0, ph: [], t0: performance.now(), end: null, hours: [] };
+  await p.evaluate(() => { const R = window.__op = { subs: [], dup: [], pill: 0, head: 0, n: 0, ph: [], t0: performance.now(), end: null, hours: [], hp0: null, hurt: 0, zsee: 0, zrun: 0, zmax: 0, zids: null };
     const vis = (id) => { const e = document.getElementById(id); return !!(e && e.offsetParent !== null && e.getBoundingClientRect().height > 2 && getComputedStyle(e).visibility !== 'hidden'); };
     const iv = setInterval(() => { const S = ZH.S, C = S.cut; if (!C) { R.end = performance.now(); clearInterval(iv); return; } R.n++;
       const sb = document.getElementById('cutSub'), h = sb ? sb.innerHTML : ''; const last = R.subs[R.subs.length - 1];
@@ -30,6 +35,11 @@ const JOBS = { Marcus: 'guard', Lena: 'scavenger', Amy: 'medic', Ben: 'farmer' }
       for (const q of S.sv) if (q.bark && q.bark.t && words.includes(q.bark.t.toLowerCase())) R.dup.push(q.name + ': ' + q.bark.t);
       if (vis('srPill')) R.pill++; if (vis('hvHead')) R.head++;
       if (R.ph[R.ph.length - 1] !== C.ph) R.ph.push(C.ph);
+      R.hours.push(C.hr != null ? C.hr : null);
+      const crew = S.sv.slice(0, 4); if (!R.hp0) R.hp0 = crew.map((q) => q.hp); if (crew.some((q, i) => q.hp < R.hp0[i])) R.hurt++;
+      if (!R.zids && C.zs) { R.zids = 1; window.__opZs = C.zs.slice(); }
+      const zs = S.z.filter((z) => z.cut && z.hp > 0); R.zmax = Math.max(R.zmax, zs.length);
+      if (C.ph === 'run' && !crew.every((q) => q.cutWp >= 2)) { R.zrun++; const H = innerHeight; if (zs.filter((z) => { const s = ZH.project(z.w.x, z.w.y); return s.x > 0 && s.x < innerWidth && s.y > H * .12 && s.y < H * .84; }).length >= 2) R.zsee++; }
     }, 50); });
   // pictures every few seconds while it plays
   const shots = []; for (let i = 0; i < 40; i++) { const live = await p.evaluate(() => !!ZH.S.cut); if (!live) break; const f = `opening_${TAG}_${shots.length + 1}.png`;
@@ -43,7 +53,12 @@ const JOBS = { Marcus: 'guard', Lena: 'scavenger', Amy: 'medic', Ben: 'farmer' }
   ok(shown.every((x) => x[2] === x[0] + ' the ' + JOBS[x[0]]), `each line has the speaker's name and job: ${JSON.stringify(shown.map((x) => x[2]))}`);
   ok(!R.dup.length, `no line is also a speech bubble (each line shown once): ${JSON.stringify(R.dup.slice(0, 3))}`);
   ok(R.n > 100 && !R.pill && !R.head, `the Search pill and the chat head stay hidden during the scene (${R.n} looks; pill seen ${R.pill}, head ${R.head})`);
-  const after = await p.evaluate(() => ({ cut: !!ZH.S.cut, hq: ZH.world.buildings.some((b) => b.type === 'hq') }));
+  const H = R.hours.filter((h) => h != null), mono = H.every((h, i) => !i || h >= H[i - 1] - 1e-9);
+  ok(H.length > 50 && H[0] >= 4.6 && H[0] <= 4.8 && mono && H[H.length - 1] >= 5.95, `the scene runs from about 04:40 to sunrise, forward only: first ${H[0] && H[0].toFixed(3)}, last ${H[H.length - 1] && H[H.length - 1].toFixed(3)}, forward ${mono}`);
+  ok(R.zmax >= 4 && R.zrun > 20 && R.zsee / R.zrun >= .6, `walkers chase the four and are on screen: ${R.zmax} walkers; 2+ on screen in ${R.zsee} of ${R.zrun} looks of the run`);
+  ok(!R.hurt, `nobody is hurt during the scene (${R.hurt} looks with less health)`);
+  const after = await p.evaluate(() => ({ cut: !!ZH.S.cut, hq: ZH.world.buildings.some((b) => b.type === 'hq'), day: ZH.S.day, hour: ZH.S.hour, clock: (document.getElementById('clock') || {}).textContent, left: (window.__opZs || []).filter((z) => ZH.S.z.includes(z)).length, cutZ: ZH.S.z.filter((z) => z.cut).length, light: ZH.S.hour + (ZH.tick % 1000) / 1000 }));
+  ok(after.day === 1 && after.hour === 6 && after.light < 6.2 && !after.left && !after.cutZ, `after the scene: 06:00 of day 1, the scene's walkers gone: ${JSON.stringify(after)}`);
   ok(!after.cut && after.hq, `the scene ends and the camp is up: ${JSON.stringify(after)}`);
   fs.writeFileSync(path.join(out, `opening_${TAG}_last.json`), JSON.stringify({ R, shots }, null, 1));
   // the sheet: every picture, with its moment
@@ -51,5 +66,13 @@ const JOBS = { Marcus: 'guard', Lena: 'scavenger', Amy: 'medic', Ben: 'farmer' }
   fs.writeFileSync(path.join(out, 'oc.html'), html); const rows = Math.ceil(shots.length / cols);
   const s = await Q.page(b, { w: 36 + cols * 316, h: 36 + rows * (650 + 56) }); await s.goto(Q.BASE + '/runs/ui_samples/oc.html'); await s.waitForTimeout(1200); await s.screenshot({ path: path.join(out, `opening_${TAG}_sheet.jpg`), fullPage: true, quality: 80 }); fs.unlinkSync(path.join(out, 'oc.html'));
   ok(!p.errs.length, `no page errors: ${p.errs.slice(0, 3).join(' | ')}`);
+  // Skip, a few seconds in
+  const k = await Q.page(b, { w: 390, h: 844, look: '' }); await k.goto(Q.BASE + '/index.html?3d=1'); await k.waitForFunction(() => document.getElementById('ptPick'), null, { timeout: 90000 }); await k.waitForTimeout(900);
+  await k.click('#ptPick'); await k.waitForTimeout(400); await k.click('#plSkip'); await k.waitForTimeout(400); for (let i = 0; i < 4; i++) { await k.click('#hlGo', { noWaitAfter: true }); await k.waitForTimeout(300); }
+  await k.waitForFunction(() => window.ZH && ZH.S && ZH.S.cut && window.ZH3D && ZH3D.people().size, null, { timeout: 240000 }); await k.waitForTimeout(3000);
+  const zs0 = await k.evaluate(() => { window.__kz = ZH.S.cut.zs.slice(); return { n: window.__kz.length, hr: ZH.S.cut.hr }; }); await k.click('#cutSkip'); await k.waitForTimeout(1500);
+  const sk = await k.evaluate(() => ({ cut: !!ZH.S.cut, day: ZH.S.day, hour: ZH.S.hour, left: window.__kz.filter((z) => ZH.S.z.includes(z)).length, hq: ZH.world.buildings.some((b) => b.type === 'hq') }));
+  ok(zs0.n >= 4 && !sk.cut && sk.hq && sk.day === 1 && sk.hour === 6 && !sk.left, `Skip: the camp at 06:00 of day 1, the walkers gone: ${JSON.stringify({ zs0, sk })}`);
+  ok(!k.errs.length, `Skip: no page errors: ${k.errs.slice(0, 3).join(' | ')}`);
   await b.close(); console.log(bad ? `opening_check: ${bad} FAILED` : 'opening_check: all passed'); process.exit(bad ? 1 : 0);
 })();
