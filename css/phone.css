@@ -904,3 +904,12 @@ html.phone .hvPic { flex: none; min-height: 128px; width: 200px; max-width: 70%;
 .lvPip .lvTop, .lvPip .lvCtl, .lvPip .lvCap { display: none; }
 .lvPip .lvPipT { display: flex; position: absolute; left: 8px; right: 8px; top: 8px; bottom: 8px; flex-direction: column; justify-content: space-between; align-items: flex-start; text-shadow: 0 1px 3px #000; } .lvPip .lvPipT .lvLive { font-size: 11px; } .lvPip .lvPipT b { font-size: 12px; align-self: center; color: #fff !important; }
 .lvCard { cursor: pointer; } .lvTh { position: relative; height: 140px; border-radius: 12px; overflow: hidden; } .lvTh > em { position: absolute; right: 8px; bottom: 6px; font: 600 12px -apple-system, system-ui, sans-serif; font-style: normal; background: rgba(0, 0, 0, .55); border-radius: 6px; padding: 2px 6px; } .lvTh > i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 34px; text-shadow: 0 2px 8px #000; }
+
+/* review of 13 Dec (U93, W297, W296): the approved pictures in place of the stand-ins */
+.fpWall img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }   /* a found phone's own lock-screen photo, over the sign on the colour */
+html.phone .hvPhoto img.hvPh { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }   /* the dawn photo, "we made it." */
+html.phone .hvPic img.hvPicP { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }   /* a story photo, its caption under it */
+html.phone #plBox.later { background: #1d1712; }
+html.phone #plBox img.plFour { left: 0; right: 0; bottom: auto; top: 50%; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; transform: translateY(-38%); opacity: 1; -webkit-mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent); }
+html.phone .hlFour i.face { overflow: hidden; } html.phone .hlFour i.face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lvSt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; } .lvSt img.on { opacity: 1; }   /* a far call: its stills in turn */

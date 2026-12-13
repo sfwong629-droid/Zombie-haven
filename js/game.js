@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.491', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.495', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -5046,7 +5046,8 @@ function appInstall(k) {
    through the phone's first hour (The Haven or apps arriving) gets, on its first morning, a card like a phone finishing its setup: a lime
    tick, Day 2 · 06:00, "You made it.", a tick for each first step done with its number, New app · Explore; then the night's report, whose
    button opens the map. The four text it in The Haven with a photo of them at dawn. Once per town. */
-const MADE_PHOTO = `<svg class="hvPh" viewBox="0 0 240 170"><defs><linearGradient id="hvDawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b36b"/><stop offset=".55" stop-color="#e07a52"/><stop offset="1" stop-color="#5a3a2a"/></linearGradient></defs><rect width="240" height="170" fill="url(#hvDawn)"/><circle cx="170" cy="70" r="26" fill="#ffe3a0" opacity=".9"/>${[[40, 1], [90, 1.1], [140, 1.05], [190, 0.95]].map(([x, k]) => `<g transform="translate(${x} 170) scale(${k})" fill="#2a1a14"><circle cy="-86" r="13"/><path d="M-23 0 Q-22 -60 0 -66 Q22 -60 23 0z"/></g>`).join('')}</svg>`;
+const MADE_PHOTO = '<img class="hvPh" src="assets/phone/photo/made_it.webp" alt="The four at dawn" draggable="false">';   /* review of 13 Dec (U93, W297): the approved picture (T0) in place of the drawn stand-in */
+const PIC_ART = { "last week's pile": 'burn_pile' };   /* review of 13 Dec (W297): a story photo's caption -> its approved picture in assets/phone/photo/; a caption with none keeps the stand-in */
 function madeIt(nightKills) {
   if (!(S.hv || S.apps) || S.hvOff || S.made || (S.day || 1) > 3) return false; S.made = 1;
   const first = Math.max(0, (S.kills || 0) - (nightKills || 0)), jobs = S.sv.length && S.sv.every((q) => q.job);
@@ -5065,7 +5066,7 @@ function hvRows() {
     if (m.w === 'call') { o += `<div class="hvRow"><span class="hvF0"></span>${callCard(m.t)}</div>`; continue; }
     if (m.w === 'phone') { o += `<div class="hvRow"><span class="hvF0"></span>${phoneCard(m.t.split('|')[0])}</div>`; continue; }
     if (m.w === 'paper') { o += `<div class="hvRow"><span class="hvF0"></span>${paperCard(m.t.split('|')[0])}</div>`; continue; }
-    if (m.w === 'pic') { const [by, cap] = m.t.split('|'); o += `${prev !== by ? `<div class="hvWho">${esc(by)}</div>` : ''}<div class="hvRow">${prev !== by ? hvFace(by, 28) : '<span class="hvF0"></span>'}<div class="hvPic"><div class="hvPicI">📷</div><div class="hvPicC">${esc(cap)}</div></div></div>`; prev = by; continue; }   /* a photo from the story, a stand-in with its caption */
+    if (m.w === 'pic') { const [by, cap] = m.t.split('|'); o += `${prev !== by ? `<div class="hvWho">${esc(by)}</div>` : ''}<div class="hvRow">${prev !== by ? hvFace(by, 28) : '<span class="hvF0"></span>'}<div class="hvPic">${PIC_ART[cap] ? `<img class="hvPicP" src="assets/phone/photo/${PIC_ART[cap]}.webp" alt="" draggable="false">` : '<div class="hvPicI">📷</div>'}<div class="hvPicC">${esc(cap)}</div></div></div>`; prev = by; continue; }   /* a photo from the story, a stand-in with its caption */
     if (m.w === 'photo') { o += `<div class="hvRow"><span class="hvF0"></span><div class="hvPhoto">${MADE_PHOTO}</div></div>`; continue; }
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
@@ -5080,7 +5081,7 @@ function showHaven(back) {
   if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); showHaven(back); };
   $('ib').querySelectorAll('[data-lv]').forEach((c) => { c.onclick = () => lvPlay(c.dataset.lv, true, back); });
   $('ib').querySelectorAll('[data-ph]').forEach((c) => { c.querySelector('button').onclick = () => phoneOpen(c.dataset.ph, 'chat', back); });
-  $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (fileStore().p[id] ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
+  $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (paperScanned(id) ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
   if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
   $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
   if ($('hvOn')) $('hvOn').onclick = () => { if (H.msgs[H.msgs.length - 1].t !== 'on it') hvLog('me', 'on it'); H.head = 0; hvHead(); closeP(); };
@@ -6244,8 +6245,11 @@ function showThread(k, back) {
    S.files.p['dawsons.0'] = { d: day found, n: 1 while unread }. Nothing gives papers yet: the story's finds (the scanner, trips) call fileAdd(). */
 let FILES_D = null, FILES_P = null;
 function filesData() { if (FILES_D) return Promise.resolve(FILES_D); if (!FILES_P) FILES_P = fetch('assets/story/papers.json?v=' + BUILD_TAG).then((r) => r.json()).then((d) => (FILES_D = d)).catch(() => { FILES_P = null; return []; }); return FILES_P; }
-function fileStore() { if (!S.files) S.files = { p: {} }; if (!S.files.p) S.files.p = {}; return S.files; }
-function fileAdd(k, i) { const F = fileStore(), id = k + '.' + i; if (F.p[id]) return false; F.p[id] = { d: S.day, n: 1 }; return true; }
+/* Review of 13 Dec (U92): a paper is in Files as soon as its photo reaches The Haven (u: 1, not scanned yet); Scan still reads it and clears u.
+   A town saved before this files the papers still waiting (F.w) on load, the first time Files is touched. */
+function fileStore() { if (!S.files) S.files = { p: {} }; const F = S.files; if (!F.p) F.p = {}; if (!F.wf) { F.wf = 1; (F.w || []).forEach((x) => { if (!F.p[x.id]) F.p[x.id] = { d: x.d || S.day, n: 1, u: 1 }; }); } return F; }
+function fileAdd(k, i, u) { const F = fileStore(), id = k + '.' + i; if (F.p[id]) return false; F.p[id] = u ? { d: S.day, n: 1, u: 1 } : { d: S.day, n: 1 }; return true; }
+const paperScanned = (id) => { const f = fileStore().p[id]; return !!(f && !f.u); };
 function fileNew(k) { const P = (S.files && S.files.p) || {}; return Object.keys(P).filter((id) => P[id].n && (!k || id.split('.')[0] === k)).length; }
 function filesBox(html, title, back, bt) { $('ib').innerHTML = `<div class="phSet flSheet">${html}</div>`; showPanel(title, back || null); if (back) $('pBack').dataset.t = bt || 'More'; if (title.length > 9) $('infoPanel').classList.add('flLong'); }
 function showFiles(back) {
@@ -6304,13 +6308,13 @@ function paperTrip(dest, names, force) {   /* from expFinish: maybe a paper came
   if (!phoneOn() || (!force && Math.random() >= PAPER_ODDS)) return; const d = EXP_DEFS[dest] || { name: 'the trip' };
   filesData().then((D) => { const pk = paperPick(D, dest); if (!pk) return; const F = fileStore(); F.w = F.w || [];
     const who = names.find((n) => HV_CAST[n]) || names[0] || 'Lena', p = pk.T.p[pk.i];
-    F.w.push({ id: pk.id, who, d: S.day });
+    F.w.push({ id: pk.id, who, d: S.day }); fileAdd(pk.T.k, pk.i, 1);   /* U92: in Files at once; still waiting for its Scan */
     hvLog(who, `back from ${d.name.replace(/^Raid: /, '')}.`); hvLog(who, `this was in ${paperWhere(p.w)}`); hvLog('paper', pk.id + '|' + who); hvLog(who, 'scan it. might be nothing');
     const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); };
     setTimeout(go, 600); });
 }
 function paperCard(id) {   /* the photo in the thread, with Scan until it is scanned */
-  const [k, j] = id.split('.'), i = +j, T = FILES_D && FILES_D.find((t) => t.k === k), p = T && T.p[i], done = !!fileStore().p[id];
+  const [k, j] = id.split('.'), i = +j, T = FILES_D && FILES_D.find((t) => t.k === k), p = T && T.p[i], done = paperScanned(id);
   if (!p) return '';
   return `<div class="scCard" data-pp="${id}"><div class="scPhoto"><div class="scPg" style="width:150px;font-size:7px;transform:rotate(-5deg)">${p.h}</div></div><div class="row"><span><b>A paper</b><small>${esc(paperWhere(p.w))}</small></span>${done ? '<button class="scGo off" data-open="1">Scanned ✓</button>' : '<button class="scGo" data-scan="1">Scan</button>'}</div></div>`;
 }
@@ -6324,7 +6328,7 @@ function scanPaper(id, back) {   /* the phone's document scanner */
     const frm = $('scFrm'), pg = box.querySelector('.scBig'), cam = box.querySelector('.cam');
     const fit = () => { frm.style.left = (pg.offsetLeft - 3) + 'px'; frm.style.top = (pg.offsetTop - 3) + 'px'; frm.style.width = pg.offsetWidth + 'px'; frm.style.height = pg.offsetHeight + 'px'; };   /* the page's own box, turned with it */
     frm.style.left = '6%'; frm.style.top = '4%'; frm.style.width = '88%'; frm.style.height = '92%';
-    const take = () => { if (took) return; took = true; fileAdd(k, i); const F = fileStore(); F.w = (F.w || []).filter((x) => x.id !== id);
+    const take = () => { if (took) return; took = true; fileAdd(k, i); const F = fileStore(); F.w = (F.w || []).filter((x) => x.id !== id); delete F.p[id].u;
       if (typeof SFX === 'function') SFX('pop'); box.className = 'scF scDone';
       box.innerHTML = `<div class="flash"></div><div class="pg"><div class="scPg">${p.h}</div></div><div class="scTst"><span class="tk">✓</span><span><b>Saved to Files</b><small>${esc(T.n)} · ${i + 1} of ${T.p.length}</small></span><span class="btns"><button id="scDone">Done</button><button class="go" id="scOpen">Open</button></span></div>`;
       $('scDone').onclick = () => { box.remove(); showHaven(back); }; $('scOpen').onclick = () => { box.remove(); showPaper(k, i, () => showHaven(back)); }; saveGame(); ui(); };
@@ -6363,11 +6367,15 @@ const phoneName = (k) => (BOSS_KINDS[k] || zombieTypes[k] || { name: k }).name.r
 const PH_DAYS = ['Monday 11 March', 'Tuesday 12 March', 'Tuesday 12 March', 'Wednesday 13 March', 'Thursday 14 March', 'Friday 15 March', 'Saturday 16 March'];
 function phoneWhen(k) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 9973; return { d: PH_DAYS[h % 7], t: String(17 + (h % 6)).padStart(2, '0') + ':' + String((h * 7) % 60).padStart(2, '0') }; }
 const PH_CRACK = '<svg class="fpCr" viewBox="0 0 390 844" preserveAspectRatio="none"><g fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"><path d="M300 120 L250 210 L262 300 L210 420 L230 520 L180 700"/><path d="M250 210 L330 260 L390 250"/><path d="M262 300 L120 330 L0 310"/><path d="M210 420 L320 470 L390 520"/><path d="M230 520 L90 600 L0 640"/><path d="M300 120 L340 40 L360 0"/><path d="M250 210 L200 150 L140 90"/></g></svg>';
-function phoneLock(k, extra) {   /* the found phone's lock screen; the same markup full screen or shrunk in a thumbnail */
+function phoneLock(k, extra) {   /* the found phone's lock screen; the same markup full screen or shrunk in a thumbnail. Review of 13 Dec (U93, W297):
+     its photo is the approved picture assets/phone/lock/<kind>.webp; the sign on the colour stays under it, shown only if the file is missing */
   const P = PHONE_KIND[k], W = phoneWhen(k);
-  return `<div class="fpL"><div class="fpWall" style="background:radial-gradient(ellipse at 50% 58%,${P.c},#0d0e11 88%)"><span>${P.e}</span></div><div class="fpTint"></div>${PH_CRACK}<div class="fpTop"><span>No service</span><span>▮▯▯</span></div><div class="fpDate">${W.d}</div><div class="fpTime">${W.t}</div><div class="fpN"><div class="fpNh"><span>Messages · Sent</span><span>a year ago</span></div><b>To ${esc(P.to)}</b><span>${esc(P.t)}</span></div>${extra || ''}</div>`;
+  return `<div class="fpL"><div class="fpWall" style="background:radial-gradient(ellipse at 50% 58%,${P.c},#0d0e11 88%)"><span>${P.e}</span><img src="assets/phone/lock/${k}.webp" alt="" draggable="false" onerror="this.remove()"></div><div class="fpTint"></div>${PH_CRACK}<div class="fpTop"><span>No service</span><span>▮▯▯</span></div><div class="fpDate">${W.d}</div><div class="fpTime">${W.t}</div><div class="fpN"><div class="fpNh"><span>Messages · Sent</span><span>a year ago</span></div><b>To ${esc(P.to)}</b><span>${esc(P.t)}</span></div>${extra || ''}</div>`;
 }
-function phoneStore() { const F = fileStore(); F.ph = F.ph || {}; return F.ph; }
+/* Review of 13 Dec (U92): a phone is in Files → Phones as soon as it reaches The Haven (u: 1, not looked at yet); Look opens it and clears u.
+   A town saved before this files the phones already in its chat, once. */
+function phoneStore() { const F = fileStore(); F.ph = F.ph || {}; if (!F.phf) { F.phf = 1; ((S.hv && S.hv.msgs) || []).forEach((m) => { const k = m.w === 'phone' && m.t.split('|')[0]; if (k && PHONE_KIND[k] && !F.ph[k]) F.ph[k] = { d: m.d || S.day, u: 1 }; }); } return F.ph; }
+const phoneSeen = (k) => { const P = phoneStore()[k]; return !!(P && !P.u); };
 const phonesN = () => Object.keys(phoneStore()).filter((k) => PHONE_KIND[k]).length;
 function phoneDrop(z) {   /* from the main loop: a zombie just put down */
   if (!phoneOn() || z.human || z.zoo || z.escaped || z.type === 'raider' || (S.day || 1) < 3 || !z.w) return;
@@ -6379,18 +6387,19 @@ function phoneDrop(z) {   /* from the main loop: a zombie just put down */
 function phonePickUp() {   /* at 06:00 a phone still lying in town is picked up and sent in The Haven */
   const L = S.phones || []; if (!L.length || !((S.hour || 0) >= 6 && (S.hour || 0) < 20)) return;
   for (const p of L.splice(0)) { if (p.d >= S.day) { L.push(p); continue; } const alive = Object.keys(HV_CAST).filter((n) => S.sv.some((q) => q.name === n && q.hp > 0)), who = alive[Math.floor(Math.random() * alive.length)] || 'Lena', n = phoneName(p.k).toLowerCase();
-    hvLog(who, `the ${n} by the wall last night had a phone on it`); hvLog('phone', p.k + '|' + who); hvLog(who, 'locked. still works');
+    hvLog(who, `the ${n} by the wall last night had a phone on it`); hvLog('phone', p.k + '|' + who); if (PHONE_KIND[p.k] && !phoneStore()[p.k]) phoneStore()[p.k] = { d: S.day, u: 1 }; hvLog(who, 'locked. still works');
     NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }
 }
 function phoneCard(k) {   /* the phone in The Haven, with Look until it is kept */
-  if (!PHONE_KIND[k]) return ''; const kept = !!phoneStore()[k];
+  if (!PHONE_KIND[k]) return ''; const kept = phoneSeen(k);
   return `<div class="scCard fpCard" data-ph="${k}"><div class="fpPh">${phoneLock(k)}</div><div class="row"><span><b>A phone</b><small>${esc(phoneName(k))}</small></span>${kept ? '<button class="scGo off">Kept ✓</button>' : '<button class="scGo">Look</button>'}</div></div>`;
 }
 const phoneOpen_ = () => !!(typeof document !== 'undefined' && document.getElementById('fpBox'));
 function phoneOpen(k, from, back) {   /* the found phone, full screen; from: 'ground', 'chat' or 'files' */
-  const old = $('fpBox'); if (old) old.remove(); closeP(); const kept = !!phoneStore()[k], name = phoneName(k);
+  const old = $('fpBox'); if (old) old.remove(); closeP(); const st = phoneStore()[k], fresh = !!(st && st.u), kept = !!st, name = phoneName(k);
+  if (fresh) { delete st.u; saveGame(); }   /* U92: already in Files; looking at it is what clears its dot */
   const box = document.createElement('div'); box.id = 'fpBox';
-  box.innerHTML = phoneLock(k, `<div class="fpBar"><div class="fpBt"><b>${kept ? esc(name) : 'Found phone'}</b><small>${kept ? 'Who it was · ' + esc(PHONE_KIND[k].w) : esc(name) + " · it's locked"}</small></div><div class="fpBb">${kept ? '<button id="fpClose" class="go">Done</button>' : '<button id="fpClose">Close</button><button id="fpKeep" class="go">Keep</button>'}</div></div>`);
+  box.innerHTML = phoneLock(k, `<div class="fpBar">${fresh ? '<span class="tk">✓</span>' : ''}<div class="fpBt"><b>${fresh ? 'In Files' : kept ? esc(name) : 'Found phone'}</b><small>${fresh ? `Phones · Who it was · ${phonesN()} of ${Object.keys(PHONE_KIND).length}` : kept ? 'Who it was · ' + esc(PHONE_KIND[k].w) : esc(name) + " · it's locked"}</small></div><div class="fpBb">${kept ? '<button id="fpClose" class="go">Done</button>' : '<button id="fpClose">Close</button><button id="fpKeep" class="go">Keep</button>'}</div></div>`);
   document.body.appendChild(box);
   const done = () => { box.remove(); if (from === 'chat') showHaven(back); else if (from === 'files') showPhones(back); };
   $('fpClose').onclick = done;
@@ -6421,12 +6430,13 @@ setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(
    is made the call shows a drawn stand-in and its captions. */
 const LV_SUNNY = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="lvSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".55" stop-color="#2a2340"/><stop offset="1" stop-color="#0c0c10"/></linearGradient><radialGradient id="lvGl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><rect width="390" height="700" fill="url(#lvSk)"/><g fill="#121218"><rect x="40" y="250" width="300" height="140"/><rect x="250" y="190" width="40" height="70"/><rect x="90" y="210" width="26" height="45"/></g>' + Array.from({ length: 24 }, (_, i) => `<rect x="${55 + (i % 8) * 34}" y="${272 + Math.floor(i / 8) * 34}" width="18" height="12" fill="${i % 5 === 2 ? '#1c1c22' : '#ffcf6a'}" opacity=".9"/>`).join('') + '<ellipse cx="195" cy="320" rx="230" ry="110" fill="url(#lvGl)"/><rect x="120" y="226" width="150" height="22" rx="3" fill="#e9e2c8"/><text x="195" y="242" text-anchor="middle" font-family="Georgia" font-size="14" font-weight="700" fill="#b8352b">SUNNYSIDE</text><path d="M0 700 L170 400 L220 400 L390 700 Z" fill="#17171c"/><path d="M195 410 L195 440 M195 470 L195 510 M195 550 L195 610" stroke="#c9c2a0" stroke-width="4"/></svg>';
 const LIVE_CALLS = {
-  V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY,
+  V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY, still: [[0, 'v4_wall'], [2.7, 'v4_billboard'], [5.4, 'v4_queue']],   /* review of 13 Dec (W297): the three approved stills in turn, "a far call: still pictures, his words under them" */
     cap: [{ at: .4, t: 'You seeing this?' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating it."]] } };
 let LV = null;
 const lvOpen = () => !!(LV && (LV.st === 'ring' || LV.st === 'full'));
 const lvTime = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
-function lvPic(C, cls) { return C.src ? `<video class="lvV ${cls || ''}" src="${C.src}?v=${BUILD_TAG}" playsinline muted preload="auto"></video>` : `<div class="lvV lvSc ${cls || ''}">${C.sc || ''}</div>`; }
+function lvPic(C, cls) { return C.src ? `<video class="lvV ${cls || ''}" src="${C.src}?v=${BUILD_TAG}" playsinline muted preload="auto"></video>` : C.still ? `<div class="lvV lvSc lvSt ${cls || ''}">${C.still.map(([, f], i) => `<img src="assets/phone/call/${f}.webp" alt="" draggable="false"${i ? '' : ' class="on"'}>`).join('')}</div>` : `<div class="lvV lvSc ${cls || ''}">${C.sc || ''}</div>`; }
+const lvStill = (C, box, t) => { if (!C.still) return; let k = 0; C.still.forEach(([at], i) => { if (t >= at) k = i; }); box.querySelectorAll('.lvSt img').forEach((im, i) => { const on = i === k; if (im.classList.contains('on') !== on) im.classList.toggle('on', on); }); };
 function liveCall(id) {   /* an incoming video call from the squad; false if it can't ring now */
   const C = LIVE_CALLS[id]; if (!C || !phoneOn() || LV) return false; closeP();
   LV = { id, st: 'ring' }; const box = document.createElement('div'); box.id = 'lvBox'; box.className = 'lvF lvRing';
@@ -6449,7 +6459,7 @@ function lvPlay(id, rec, back) {   /* the call full screen (B); rec: watching it
   box.onclick = () => { if (LV && LV.st === 'pip') { box.className = 'lvF lvFull'; LV.st = 'full'; } };
   const tick = () => { if (!LV || !box.isConnected) return; const t = v && v.readyState >= 1 ? v.currentTime : (performance.now() - LV.t0) / 1000;
     const tl = $('lvT'); if (tl) tl.textContent = lvTime(t); const c = C.cap.filter((k) => k.at <= t).pop(), cp = $('lvCap');
-    if (cp) { const h = c ? `<span>${c.by ? `<i>${esc(c.by)}:</i> ` : ''}${esc(c.t)}</span>` : ''; if (cp.innerHTML !== h) cp.innerHTML = h; }
+    if (cp) { const h = c ? `<span>${c.by ? `<i>${esc(c.by)}:</i> ` : ''}${esc(c.t)}</span>` : ''; if (cp.innerHTML !== h) cp.innerHTML = h; } lvStill(C, box, t);
     if (!v && t >= C.len) return lvEnd(); LV.raf = requestAnimationFrame(tick); };
   tick();
 }
@@ -6827,7 +6837,7 @@ function lootReveal(o) {   // { title, sub, entries, note, best }: cards flip in
    3D.227), the numbers, the joke, then Give to: everyone who could use it, best first, with what they would gain. The Combat, Tools and
    Story tabs come in later builds (one tab per build). Pictures come from each item's own 3D model (ZH3D.snapItem). */
 let invTab = 'gear', invFilt = 'all';
-const ITEM_ART = {};   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); empty until the trial pictures arrive */
+const ITEM_ART = { crowbar: 'crowbar.webp', riot: 'riot.webp' };   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest */
 const INV_FILT = [['all', 'All'], ['weapon', 'Weapons'], ['armor', 'Clothing'], ['head', 'Hats'], ['acc', 'Extras']];
 const invPic = (id, W, yaw) => { try { return window.ZH3D && ZH3D.snapItem ? ZH3D.snapItem(id, { W, H: W, yaw }) : null; } catch (e) { return null; } };
 function showStash() { showInventory(); }   /* the old name: anything that opened the Stash opens the Inventory */
@@ -7323,8 +7333,17 @@ function walWon(t) {   /* the days we know; otherwise the count */
   if (t.k === 'convoy' && S.won) return 'Day ' + S.won.day + ' · score ' + S.won.score;
   return '×' + t.n;
 }
-function walOrder() { const L = trophyList(); return L.filter((t) => t.n).concat(L.filter((t) => !t.n)); }
-function walPass(t, i, cls) { const c = WAL_COL[t.k] || '#555'; if (FACTIONS[t.k] && !((S.fac || {})[t.k] || {}).met) t = { ...t, name: '???', sub: '???' };   /* owner, 28 Nov: "Yes show ???" for factions not met */
+/* Review of 13 Dec (U91): the Wallet keeps the story's secrets. The ending is "???" until it happens; a faction leader's card names the leader
+   only once that faction is an enemy (or beaten); a faction met but not an enemy shows its name and "???"; one not met stays all "???" */
+function walMask(t) {
+  if (t.n) return t;
+  if (t.k === 'convoy') return { ...t, name: '???', sub: '???', how: 'Not yet' };
+  if (FACTIONS[t.k]) { const F = (S.fac || {})[t.k] || {}; if (!F.met) return { ...t, name: '???', sub: '???' };   /* owner, 28 Nov: "Yes show ???" for factions not met */
+    if (!['enemy', 'beaten'].includes(facStand(t.k))) return { ...t, name: '???', how: 'Not your enemy' }; }
+  return t;
+}
+function walOrder() { const L = trophyList().map(walMask); return L.filter((t) => t.n).concat(L.filter((t) => !t.n)); }
+function walPass(t, i, cls) { const c = WAL_COL[t.k] || '#555';
   return `<div class="wlPass${t.n ? '' : ' lock'}${cls ? ' ' + cls : ''}" role="button" data-i="${i}" style="--wc:${c}"><div class="wlTop"><span class="wlIc">${t.icon}</span><span class="wlNm"><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span><span class="wlN">${t.n ? '×' + t.n : WAL_LOCK}</span></div><div class="wlHow">${esc(t.how)}</div></div>`; }
 function showWallet(back) {
   endBuildMode(true); closeP(); const L = walOrder(), got = L.filter((t) => t.n).length;
@@ -11309,7 +11328,12 @@ function ptNewForm(e) {
    new-town form is a phone's first setup, one question a page with dots: Name this place (the four under it, their letters centred), the land,
    the difficulty, the twists (and the legacy start when one is saved), then Start. Back on every page but the first (Cancel there),
    Skip setup starts at once with the name typed and the defaults (Roadside, Survivor, no twists). Same choices and same start as the old form. */
-const HL_FOUR = [['Marcus', '#3b78d9'], ['Lena', '#d9483b'], ['Amy', '#9a5bd6'], ['Ben', '#4a9d4f']];
+const HL_FOUR = [['Marcus', '#3b78d9', 1, 'Guard'], ['Lena', '#d9483b', 3, 'Scavenger'], ['Amy', '#9a5bd6', 2, 'Medic'], ['Ben', '#4a9d4f', 4, 'Farmer']];
+/* review of 13 Dec (U93): the four's faces in the circles, their own 3D portraits (the same id, name and job as the town will give them, so the
+   same look as in People); the letter shows until the 3D view is ready, then the faces replace it */
+const hlFace = ([n, , id, job]) => { try { return OPTS.pics !== false && window.ZH3D && ZH3D.ready && ZH3D.portrait ? ZH3D.portrait({ id, name: n, job, eq: {} }) : null; } catch (e) { return null; } };
+function hlFaces() { const B = $('hlBox'); if (!B || B.dataset.pg !== '0') return; const I = B.querySelectorAll('.hlFour i'); if (!I.length || I[0].querySelector('img')) return;
+  const u = HL_FOUR.map(hlFace); if (u.some((x) => !x)) { setTimeout(hlFaces, 500); return; } I.forEach((e, k) => { e.classList.add('face'); e.innerHTML = `<img src="${u[k]}" alt="">`; }); }
 function helloSetup(slot, pg, nm) {
   pg = pg || 0; nm = nm == null ? 'Zombie Haven' : nm; const old = $('hlBox'); if (old) old.remove(); $('slots').style.display = 'none'; $('title').style.display = 'none';
   const box = document.createElement('div'); box.id = 'hlBox'; box.dataset.pg = pg; document.body.appendChild(box);
@@ -11318,7 +11342,7 @@ function helloSetup(slot, pg, nm) {
   const name = () => { const i = $('hlName'); return ((i ? i.value : nm) || '').trim() || 'Zombie Haven'; };
   let body = '', title = '', next = 'Continue';
   if (pg === 0) { title = 'Name this place';
-    body = `<div class="hlSub">The farm off Route 9.</div><input id="hlName" class="hlField" maxlength="22" value="${esc(nm)}" autocomplete="off" enterkeyhint="next" aria-label="Town name"><div class="hlFour">${HL_FOUR.map(([n, c]) => `<span><i style="background:${c}">${n[0]}</i>${n}</span>`).join('')}</div>`;
+    body = `<div class="hlSub">The farm off Route 9.</div><input id="hlName" class="hlField" maxlength="22" value="${esc(nm)}" autocomplete="off" enterkeyhint="next" aria-label="Town name"><div class="hlFour">${HL_FOUR.map((F) => { const u = hlFace(F); return `<span><i${u ? ' class="face"' : ''} style="background:${F[1]}">${u ? `<img src="${u}" alt="">` : F[0][0]}</i>${F[0]}</span>`; }).join('')}</div>`;
   } else if (pg === 1) { title = 'Choose the land';
     body = `<div class="hlList">${Object.entries(MAPS).map(([k, v]) => row(`data-mp="${k}"`, v.icon, v.name, v.desc, k === map ? ck : '')).join('')}</div>`;
   } else if (pg === 2) { title = 'How rough?';
@@ -11338,7 +11362,7 @@ function helloSetup(slot, pg, nm) {
   box.querySelectorAll('[data-df]').forEach((e) => { e.onclick = () => { newOpt.diff = e.dataset.df; go(pg); }; });
   box.querySelectorAll('[data-md]').forEach((e) => { e.onclick = () => { const k = e.dataset.md, cur = modList(newOpt.mods), clash = { quiet: 'bandit', bandit: 'quiet', plenty: 'lean', lean: 'plenty' }[k]; newOpt.mods = cur.includes(k) ? cur.filter((q) => q !== k) : cur.filter((q) => q !== clash).concat(k); go(pg); }; });
   if ($('hlLeg')) $('hlLeg').onclick = () => { newOpt.legacy = !newOpt.legacy; go(pg); };
-  if (pg === 0) { const i = $('hlName'); i.onkeydown = (e) => { if (e.key === 'Enter') go(1); }; }
+  if (pg === 0) { const i = $('hlName'); i.onkeydown = (e) => { if (e.key === 'Enter') go(1); }; hlFaces(); }
 }
 /* 3D.403 (W280 step 2, the two opening lock screens; owner, 28 Nov: "Ok do what you guess": B with D's photo). Before a new town, the phone
    a year ago: notifications drop in one at a time, the newest glowing until tapped; Forever Fresh plays V1, Channel 6 plays V8 (the clip from
@@ -11348,7 +11372,7 @@ function helloSetup(slot, pg, nm) {
 const PL_CLIPS = {
   v1: { src: 'assets/video/V1_forever_fresh_advert_phone.mp4', badge: ['#e8b23a', '🥫', 'Forever Fresh'], subs: ['♪ Fresh for ever, fresh for you! ♪', 'Forever Fresh. FREE FOR A YEAR!'] },   /* 3D.410: the words of the clean re-finish (30 Nov) */
   v8: { src: 'assets/video/V8_channel6_day_one_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', 'Reports tonight, from all over the valley, of people getting up at their own funerals.', "Doctors are calling it 'unusual'.", "The families are calling it 'awkward'.", 'Hospitals are asking people not to bring their dead in.', 'The north-east highway is busy tonight.', "If you're leaving, leave now.", 'And now, the weather.'] } };
-const PL_FOUR = `<svg class="plFour" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" fill="#1b1410">${[[70, 1], [150, 1.12], [235, 1.04], [312, 0.94]].map(([x, k]) => `<g transform="translate(${x} 300) scale(${k})"><circle cx="0" cy="-170" r="26"/><path d="M-46 0 Q-44 -120 0 -132 Q44 -120 46 0z"/></g>`).join('')}</svg>`;
+const PL_FOUR = '<img class="plFour" src="assets/phone/photo/made_it.webp" alt="" draggable="false">';   /* review of 13 Dec (U93, W297): the four's approved photo (T0, at dawn) as the wallpaper, in place of four black shapes */
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
 }

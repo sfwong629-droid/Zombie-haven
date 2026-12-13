@@ -1,7 +1,7 @@
 // tools/qa/phones_check.js — UI chat, 3D.428 (W282, found phones, "Who it was"; owner, 8 Dec: "Do what you suggested for the phone"). Three sizes:
 // the rules (not before day 3; one phone per kind; one lying at a time; no phone on a raider or a kind with none); the phone in town (A), a tap
 // opens its lock screen (C: No service, the time it stopped, the last text it sent; the game waits); Close leaves it lying, Keep puts it in
-// Files; not tapped by 06:00 it comes in The Haven (B) with a notification and Look; Files → Phones (E) shows the kept ones and "?".
+// Files; not tapped by 06:00 it comes in The Haven (B) with a notification and Look, and is in Files at once (review of 13 Dec, U92); Files → Phones (E) shows the kept ones and "?".
 // Pictures: runs/ui_samples/phones_built_<size>_<A|B|C|E>.png, phones_built_sheet.png.
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
@@ -46,7 +46,8 @@ const btn44 = (sel) => `[...document.querySelectorAll('${sel}')].every((e) => { 
     await p.screenshot({ path: path.join(out, `phones_built_${n}_B.png`) });
     await p.evaluate(() => document.querySelector('#ib [data-ph] button').click()); await p.waitForSelector('#fpBox');
     ok(await p.evaluate(() => /one more take of the jingle/.test(document.getElementById('fpBox').innerText)), `${n}: Look opens it`);
-    await p.evaluate(() => document.getElementById('fpKeep').click()); await p.evaluate(() => document.getElementById('fpDone').click());
+    ok(await p.evaluate(() => /In Files/.test(document.getElementById('fpBox').innerText) && !document.getElementById('fpKeep')), `${n}: review of 13 Dec (U92): a phone from The Haven is already in Files, no Keep`);
+    await p.evaluate(() => document.getElementById('fpClose').click());
     await p.waitForFunction(() => document.querySelector('#ib [data-ph]'), null, { timeout: 6000 });
     ok(await p.evaluate(() => /Kept/.test(document.querySelector('#ib [data-ph]').innerText)), `${n}: back in The Haven, the card says Kept`);
     // Files → Phones

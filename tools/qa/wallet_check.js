@@ -17,7 +17,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     for (let k = 0; k < 8; k++) { await p.evaluate(() => { try { ZH.S.introOff = true; } catch (e) {} const x = document.querySelector('#eventModal button:not(.tipMb)'); if (x) x.click(); }); await Q.clearCards(p); await p.waitForTimeout(150); }
     if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 399, 'build before 3D.399');
     const M = await p.evaluate(() => { const S = ZH.S; S.fac = S.fac || {}; (S.fac.toll = S.fac.toll || {}).beaten = 1; S.fac.toll.met = true; S.trophies = [{ k: 'sh_autumn', day: 21 }]; S.bossKills = 2; S.medals = 3; S.banners = [{ route: 'stronghold', day: 9 }, { route: 'ally', day: 14 }];
-      return ZH.trophyList().map((t) => ({ name: ZH.FACTIONS[t.k] && !(S.fac[t.k] || {}).met ? '???' : t.name, n: t.n })); });
+      return ZH.trophyList().map((t) => ({ name: (ZH.FACTIONS[t.k] && !(S.fac[t.k] || {}).met) || (t.k === 'convoy' && !t.n) ? '???' : t.name, n: t.n })); });   /* review of 13 Dec (U91): the ending is ??? until it happens */
     await p.evaluate(() => { ZH.closeP(); ZH.showMore(); }); await p.waitForTimeout(300);
     const app = await p.evaluate(() => { const a = document.getElementById('moWal'); return a ? { t: a.innerText.trim(), tile: !!a.querySelector('.apT svg'), h: a.getBoundingClientRect().height } : null; });
     ok(app && app.t === 'Wallet' && app.tile && app.h >= 44, `${n}: the Wallet app in More: ${JSON.stringify(app)}`);
@@ -45,7 +45,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     /* a locked card */
     const li = s.lock.indexOf(true); await p.evaluate((i) => document.querySelectorAll('.wlStack .wlPass')[i].click(), li); await p.waitForTimeout(300);
     const lc = await p.evaluate(() => [...document.querySelectorAll('#ib .wlBack')].map((x) => x.innerText));
-    ok(lc.length === 1 && /not met yet|Clear it|Kill|Come through|Earn|Call/.test(lc[0]), `${n}: a locked card: ${JSON.stringify(lc)}`);
+    ok(lc.length === 1 && /not met yet|Clear it|Kill|Come through|Earn|Not yet|Not your enemy/.test(lc[0]), `${n}: a locked card: ${JSON.stringify(lc)}`);
     await p.close();
   }
   await b.close(); console.log(bad ? `wallet_check: ${bad} FAIL` : 'wallet_check: all ok'); process.exit(bad ? 1 : 0);

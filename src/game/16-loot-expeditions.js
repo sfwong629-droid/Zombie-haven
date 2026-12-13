@@ -47,7 +47,7 @@ function lootReveal(o) {   // { title, sub, entries, note, best }: cards flip in
    3D.227), the numbers, the joke, then Give to: everyone who could use it, best first, with what they would gain. The Combat, Tools and
    Story tabs come in later builds (one tab per build). Pictures come from each item's own 3D model (ZH3D.snapItem). */
 let invTab = 'gear', invFilt = 'all';
-const ITEM_ART = {};   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); empty until the trial pictures arrive */
+const ITEM_ART = { crowbar: 'crowbar.webp', riot: 'riot.webp' };   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest */
 const INV_FILT = [['all', 'All'], ['weapon', 'Weapons'], ['armor', 'Clothing'], ['head', 'Hats'], ['acc', 'Extras']];
 const invPic = (id, W, yaw) => { try { return window.ZH3D && ZH3D.snapItem ? ZH3D.snapItem(id, { W, H: W, yaw }) : null; } catch (e) { return null; } };
 function showStash() { showInventory(); }   /* the old name: anything that opened the Stash opens the Inventory */

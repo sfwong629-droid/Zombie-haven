@@ -235,7 +235,12 @@ function ptNewForm(e) {
    new-town form is a phone's first setup, one question a page with dots: Name this place (the four under it, their letters centred), the land,
    the difficulty, the twists (and the legacy start when one is saved), then Start. Back on every page but the first (Cancel there),
    Skip setup starts at once with the name typed and the defaults (Roadside, Survivor, no twists). Same choices and same start as the old form. */
-const HL_FOUR = [['Marcus', '#3b78d9'], ['Lena', '#d9483b'], ['Amy', '#9a5bd6'], ['Ben', '#4a9d4f']];
+const HL_FOUR = [['Marcus', '#3b78d9', 1, 'Guard'], ['Lena', '#d9483b', 3, 'Scavenger'], ['Amy', '#9a5bd6', 2, 'Medic'], ['Ben', '#4a9d4f', 4, 'Farmer']];
+/* review of 13 Dec (U93): the four's faces in the circles, their own 3D portraits (the same id, name and job as the town will give them, so the
+   same look as in People); the letter shows until the 3D view is ready, then the faces replace it */
+const hlFace = ([n, , id, job]) => { try { return OPTS.pics !== false && window.ZH3D && ZH3D.ready && ZH3D.portrait ? ZH3D.portrait({ id, name: n, job, eq: {} }) : null; } catch (e) { return null; } };
+function hlFaces() { const B = $('hlBox'); if (!B || B.dataset.pg !== '0') return; const I = B.querySelectorAll('.hlFour i'); if (!I.length || I[0].querySelector('img')) return;
+  const u = HL_FOUR.map(hlFace); if (u.some((x) => !x)) { setTimeout(hlFaces, 500); return; } I.forEach((e, k) => { e.classList.add('face'); e.innerHTML = `<img src="${u[k]}" alt="">`; }); }
 function helloSetup(slot, pg, nm) {
   pg = pg || 0; nm = nm == null ? 'Zombie Haven' : nm; const old = $('hlBox'); if (old) old.remove(); $('slots').style.display = 'none'; $('title').style.display = 'none';
   const box = document.createElement('div'); box.id = 'hlBox'; box.dataset.pg = pg; document.body.appendChild(box);
@@ -244,7 +249,7 @@ function helloSetup(slot, pg, nm) {
   const name = () => { const i = $('hlName'); return ((i ? i.value : nm) || '').trim() || 'Zombie Haven'; };
   let body = '', title = '', next = 'Continue';
   if (pg === 0) { title = 'Name this place';
-    body = `<div class="hlSub">The farm off Route 9.</div><input id="hlName" class="hlField" maxlength="22" value="${esc(nm)}" autocomplete="off" enterkeyhint="next" aria-label="Town name"><div class="hlFour">${HL_FOUR.map(([n, c]) => `<span><i style="background:${c}">${n[0]}</i>${n}</span>`).join('')}</div>`;
+    body = `<div class="hlSub">The farm off Route 9.</div><input id="hlName" class="hlField" maxlength="22" value="${esc(nm)}" autocomplete="off" enterkeyhint="next" aria-label="Town name"><div class="hlFour">${HL_FOUR.map((F) => { const u = hlFace(F); return `<span><i${u ? ' class="face"' : ''} style="background:${F[1]}">${u ? `<img src="${u}" alt="">` : F[0][0]}</i>${F[0]}</span>`; }).join('')}</div>`;
   } else if (pg === 1) { title = 'Choose the land';
     body = `<div class="hlList">${Object.entries(MAPS).map(([k, v]) => row(`data-mp="${k}"`, v.icon, v.name, v.desc, k === map ? ck : '')).join('')}</div>`;
   } else if (pg === 2) { title = 'How rough?';
@@ -264,7 +269,7 @@ function helloSetup(slot, pg, nm) {
   box.querySelectorAll('[data-df]').forEach((e) => { e.onclick = () => { newOpt.diff = e.dataset.df; go(pg); }; });
   box.querySelectorAll('[data-md]').forEach((e) => { e.onclick = () => { const k = e.dataset.md, cur = modList(newOpt.mods), clash = { quiet: 'bandit', bandit: 'quiet', plenty: 'lean', lean: 'plenty' }[k]; newOpt.mods = cur.includes(k) ? cur.filter((q) => q !== k) : cur.filter((q) => q !== clash).concat(k); go(pg); }; });
   if ($('hlLeg')) $('hlLeg').onclick = () => { newOpt.legacy = !newOpt.legacy; go(pg); };
-  if (pg === 0) { const i = $('hlName'); i.onkeydown = (e) => { if (e.key === 'Enter') go(1); }; }
+  if (pg === 0) { const i = $('hlName'); i.onkeydown = (e) => { if (e.key === 'Enter') go(1); }; hlFaces(); }
 }
 /* 3D.403 (W280 step 2, the two opening lock screens; owner, 28 Nov: "Ok do what you guess": B with D's photo). Before a new town, the phone
    a year ago: notifications drop in one at a time, the newest glowing until tapped; Forever Fresh plays V1, Channel 6 plays V8 (the clip from
@@ -274,7 +279,7 @@ function helloSetup(slot, pg, nm) {
 const PL_CLIPS = {
   v1: { src: 'assets/video/V1_forever_fresh_advert_phone.mp4', badge: ['#e8b23a', '🥫', 'Forever Fresh'], subs: ['♪ Fresh for ever, fresh for you! ♪', 'Forever Fresh. FREE FOR A YEAR!'] },   /* 3D.410: the words of the clean re-finish (30 Nov) */
   v8: { src: 'assets/video/V8_channel6_day_one_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', 'Reports tonight, from all over the valley, of people getting up at their own funerals.', "Doctors are calling it 'unusual'.", "The families are calling it 'awkward'.", 'Hospitals are asking people not to bring their dead in.', 'The north-east highway is busy tonight.', "If you're leaving, leave now.", 'And now, the weather.'] } };
-const PL_FOUR = `<svg class="plFour" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" fill="#1b1410">${[[70, 1], [150, 1.12], [235, 1.04], [312, 0.94]].map(([x, k]) => `<g transform="translate(${x} 300) scale(${k})"><circle cx="0" cy="-170" r="26"/><path d="M-46 0 Q-44 -120 0 -132 Q44 -120 46 0z"/></g>`).join('')}</svg>`;
+const PL_FOUR = '<img class="plFour" src="assets/phone/photo/made_it.webp" alt="" draggable="false">';   /* review of 13 Dec (U93, W297): the four's approved photo (T0, at dawn) as the wallpaper, in place of four black shapes */
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
 }

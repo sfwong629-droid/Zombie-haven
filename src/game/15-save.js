@@ -94,8 +94,11 @@ function showThread(k, back) {
    S.files.p['dawsons.0'] = { d: day found, n: 1 while unread }. Nothing gives papers yet: the story's finds (the scanner, trips) call fileAdd(). */
 let FILES_D = null, FILES_P = null;
 function filesData() { if (FILES_D) return Promise.resolve(FILES_D); if (!FILES_P) FILES_P = fetch('assets/story/papers.json?v=' + BUILD_TAG).then((r) => r.json()).then((d) => (FILES_D = d)).catch(() => { FILES_P = null; return []; }); return FILES_P; }
-function fileStore() { if (!S.files) S.files = { p: {} }; if (!S.files.p) S.files.p = {}; return S.files; }
-function fileAdd(k, i) { const F = fileStore(), id = k + '.' + i; if (F.p[id]) return false; F.p[id] = { d: S.day, n: 1 }; return true; }
+/* Review of 13 Dec (U92): a paper is in Files as soon as its photo reaches The Haven (u: 1, not scanned yet); Scan still reads it and clears u.
+   A town saved before this files the papers still waiting (F.w) on load, the first time Files is touched. */
+function fileStore() { if (!S.files) S.files = { p: {} }; const F = S.files; if (!F.p) F.p = {}; if (!F.wf) { F.wf = 1; (F.w || []).forEach((x) => { if (!F.p[x.id]) F.p[x.id] = { d: x.d || S.day, n: 1, u: 1 }; }); } return F; }
+function fileAdd(k, i, u) { const F = fileStore(), id = k + '.' + i; if (F.p[id]) return false; F.p[id] = u ? { d: S.day, n: 1, u: 1 } : { d: S.day, n: 1 }; return true; }
+const paperScanned = (id) => { const f = fileStore().p[id]; return !!(f && !f.u); };
 function fileNew(k) { const P = (S.files && S.files.p) || {}; return Object.keys(P).filter((id) => P[id].n && (!k || id.split('.')[0] === k)).length; }
 function filesBox(html, title, back, bt) { $('ib').innerHTML = `<div class="phSet flSheet">${html}</div>`; showPanel(title, back || null); if (back) $('pBack').dataset.t = bt || 'More'; if (title.length > 9) $('infoPanel').classList.add('flLong'); }
 function showFiles(back) {
@@ -154,13 +157,13 @@ function paperTrip(dest, names, force) {   /* from expFinish: maybe a paper came
   if (!phoneOn() || (!force && Math.random() >= PAPER_ODDS)) return; const d = EXP_DEFS[dest] || { name: 'the trip' };
   filesData().then((D) => { const pk = paperPick(D, dest); if (!pk) return; const F = fileStore(); F.w = F.w || [];
     const who = names.find((n) => HV_CAST[n]) || names[0] || 'Lena', p = pk.T.p[pk.i];
-    F.w.push({ id: pk.id, who, d: S.day });
+    F.w.push({ id: pk.id, who, d: S.day }); fileAdd(pk.T.k, pk.i, 1);   /* U92: in Files at once; still waiting for its Scan */
     hvLog(who, `back from ${d.name.replace(/^Raid: /, '')}.`); hvLog(who, `this was in ${paperWhere(p.w)}`); hvLog('paper', pk.id + '|' + who); hvLog(who, 'scan it. might be nothing');
     const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); };
     setTimeout(go, 600); });
 }
 function paperCard(id) {   /* the photo in the thread, with Scan until it is scanned */
-  const [k, j] = id.split('.'), i = +j, T = FILES_D && FILES_D.find((t) => t.k === k), p = T && T.p[i], done = !!fileStore().p[id];
+  const [k, j] = id.split('.'), i = +j, T = FILES_D && FILES_D.find((t) => t.k === k), p = T && T.p[i], done = paperScanned(id);
   if (!p) return '';
   return `<div class="scCard" data-pp="${id}"><div class="scPhoto"><div class="scPg" style="width:150px;font-size:7px;transform:rotate(-5deg)">${p.h}</div></div><div class="row"><span><b>A paper</b><small>${esc(paperWhere(p.w))}</small></span>${done ? '<button class="scGo off" data-open="1">Scanned ✓</button>' : '<button class="scGo" data-scan="1">Scan</button>'}</div></div>`;
 }
@@ -174,7 +177,7 @@ function scanPaper(id, back) {   /* the phone's document scanner */
     const frm = $('scFrm'), pg = box.querySelector('.scBig'), cam = box.querySelector('.cam');
     const fit = () => { frm.style.left = (pg.offsetLeft - 3) + 'px'; frm.style.top = (pg.offsetTop - 3) + 'px'; frm.style.width = pg.offsetWidth + 'px'; frm.style.height = pg.offsetHeight + 'px'; };   /* the page's own box, turned with it */
     frm.style.left = '6%'; frm.style.top = '4%'; frm.style.width = '88%'; frm.style.height = '92%';
-    const take = () => { if (took) return; took = true; fileAdd(k, i); const F = fileStore(); F.w = (F.w || []).filter((x) => x.id !== id);
+    const take = () => { if (took) return; took = true; fileAdd(k, i); const F = fileStore(); F.w = (F.w || []).filter((x) => x.id !== id); delete F.p[id].u;
       if (typeof SFX === 'function') SFX('pop'); box.className = 'scF scDone';
       box.innerHTML = `<div class="flash"></div><div class="pg"><div class="scPg">${p.h}</div></div><div class="scTst"><span class="tk">✓</span><span><b>Saved to Files</b><small>${esc(T.n)} · ${i + 1} of ${T.p.length}</small></span><span class="btns"><button id="scDone">Done</button><button class="go" id="scOpen">Open</button></span></div>`;
       $('scDone').onclick = () => { box.remove(); showHaven(back); }; $('scOpen').onclick = () => { box.remove(); showPaper(k, i, () => showHaven(back)); }; saveGame(); ui(); };
@@ -213,11 +216,15 @@ const phoneName = (k) => (BOSS_KINDS[k] || zombieTypes[k] || { name: k }).name.r
 const PH_DAYS = ['Monday 11 March', 'Tuesday 12 March', 'Tuesday 12 March', 'Wednesday 13 March', 'Thursday 14 March', 'Friday 15 March', 'Saturday 16 March'];
 function phoneWhen(k) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 9973; return { d: PH_DAYS[h % 7], t: String(17 + (h % 6)).padStart(2, '0') + ':' + String((h * 7) % 60).padStart(2, '0') }; }
 const PH_CRACK = '<svg class="fpCr" viewBox="0 0 390 844" preserveAspectRatio="none"><g fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"><path d="M300 120 L250 210 L262 300 L210 420 L230 520 L180 700"/><path d="M250 210 L330 260 L390 250"/><path d="M262 300 L120 330 L0 310"/><path d="M210 420 L320 470 L390 520"/><path d="M230 520 L90 600 L0 640"/><path d="M300 120 L340 40 L360 0"/><path d="M250 210 L200 150 L140 90"/></g></svg>';
-function phoneLock(k, extra) {   /* the found phone's lock screen; the same markup full screen or shrunk in a thumbnail */
+function phoneLock(k, extra) {   /* the found phone's lock screen; the same markup full screen or shrunk in a thumbnail. Review of 13 Dec (U93, W297):
+     its photo is the approved picture assets/phone/lock/<kind>.webp; the sign on the colour stays under it, shown only if the file is missing */
   const P = PHONE_KIND[k], W = phoneWhen(k);
-  return `<div class="fpL"><div class="fpWall" style="background:radial-gradient(ellipse at 50% 58%,${P.c},#0d0e11 88%)"><span>${P.e}</span></div><div class="fpTint"></div>${PH_CRACK}<div class="fpTop"><span>No service</span><span>▮▯▯</span></div><div class="fpDate">${W.d}</div><div class="fpTime">${W.t}</div><div class="fpN"><div class="fpNh"><span>Messages · Sent</span><span>a year ago</span></div><b>To ${esc(P.to)}</b><span>${esc(P.t)}</span></div>${extra || ''}</div>`;
+  return `<div class="fpL"><div class="fpWall" style="background:radial-gradient(ellipse at 50% 58%,${P.c},#0d0e11 88%)"><span>${P.e}</span><img src="assets/phone/lock/${k}.webp" alt="" draggable="false" onerror="this.remove()"></div><div class="fpTint"></div>${PH_CRACK}<div class="fpTop"><span>No service</span><span>▮▯▯</span></div><div class="fpDate">${W.d}</div><div class="fpTime">${W.t}</div><div class="fpN"><div class="fpNh"><span>Messages · Sent</span><span>a year ago</span></div><b>To ${esc(P.to)}</b><span>${esc(P.t)}</span></div>${extra || ''}</div>`;
 }
-function phoneStore() { const F = fileStore(); F.ph = F.ph || {}; return F.ph; }
+/* Review of 13 Dec (U92): a phone is in Files → Phones as soon as it reaches The Haven (u: 1, not looked at yet); Look opens it and clears u.
+   A town saved before this files the phones already in its chat, once. */
+function phoneStore() { const F = fileStore(); F.ph = F.ph || {}; if (!F.phf) { F.phf = 1; ((S.hv && S.hv.msgs) || []).forEach((m) => { const k = m.w === 'phone' && m.t.split('|')[0]; if (k && PHONE_KIND[k] && !F.ph[k]) F.ph[k] = { d: m.d || S.day, u: 1 }; }); } return F.ph; }
+const phoneSeen = (k) => { const P = phoneStore()[k]; return !!(P && !P.u); };
 const phonesN = () => Object.keys(phoneStore()).filter((k) => PHONE_KIND[k]).length;
 function phoneDrop(z) {   /* from the main loop: a zombie just put down */
   if (!phoneOn() || z.human || z.zoo || z.escaped || z.type === 'raider' || (S.day || 1) < 3 || !z.w) return;
@@ -229,18 +236,19 @@ function phoneDrop(z) {   /* from the main loop: a zombie just put down */
 function phonePickUp() {   /* at 06:00 a phone still lying in town is picked up and sent in The Haven */
   const L = S.phones || []; if (!L.length || !((S.hour || 0) >= 6 && (S.hour || 0) < 20)) return;
   for (const p of L.splice(0)) { if (p.d >= S.day) { L.push(p); continue; } const alive = Object.keys(HV_CAST).filter((n) => S.sv.some((q) => q.name === n && q.hp > 0)), who = alive[Math.floor(Math.random() * alive.length)] || 'Lena', n = phoneName(p.k).toLowerCase();
-    hvLog(who, `the ${n} by the wall last night had a phone on it`); hvLog('phone', p.k + '|' + who); hvLog(who, 'locked. still works');
+    hvLog(who, `the ${n} by the wall last night had a phone on it`); hvLog('phone', p.k + '|' + who); if (PHONE_KIND[p.k] && !phoneStore()[p.k]) phoneStore()[p.k] = { d: S.day, u: 1 }; hvLog(who, 'locked. still works');
     NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }
 }
 function phoneCard(k) {   /* the phone in The Haven, with Look until it is kept */
-  if (!PHONE_KIND[k]) return ''; const kept = !!phoneStore()[k];
+  if (!PHONE_KIND[k]) return ''; const kept = phoneSeen(k);
   return `<div class="scCard fpCard" data-ph="${k}"><div class="fpPh">${phoneLock(k)}</div><div class="row"><span><b>A phone</b><small>${esc(phoneName(k))}</small></span>${kept ? '<button class="scGo off">Kept ✓</button>' : '<button class="scGo">Look</button>'}</div></div>`;
 }
 const phoneOpen_ = () => !!(typeof document !== 'undefined' && document.getElementById('fpBox'));
 function phoneOpen(k, from, back) {   /* the found phone, full screen; from: 'ground', 'chat' or 'files' */
-  const old = $('fpBox'); if (old) old.remove(); closeP(); const kept = !!phoneStore()[k], name = phoneName(k);
+  const old = $('fpBox'); if (old) old.remove(); closeP(); const st = phoneStore()[k], fresh = !!(st && st.u), kept = !!st, name = phoneName(k);
+  if (fresh) { delete st.u; saveGame(); }   /* U92: already in Files; looking at it is what clears its dot */
   const box = document.createElement('div'); box.id = 'fpBox';
-  box.innerHTML = phoneLock(k, `<div class="fpBar"><div class="fpBt"><b>${kept ? esc(name) : 'Found phone'}</b><small>${kept ? 'Who it was · ' + esc(PHONE_KIND[k].w) : esc(name) + " · it's locked"}</small></div><div class="fpBb">${kept ? '<button id="fpClose" class="go">Done</button>' : '<button id="fpClose">Close</button><button id="fpKeep" class="go">Keep</button>'}</div></div>`);
+  box.innerHTML = phoneLock(k, `<div class="fpBar">${fresh ? '<span class="tk">✓</span>' : ''}<div class="fpBt"><b>${fresh ? 'In Files' : kept ? esc(name) : 'Found phone'}</b><small>${fresh ? `Phones · Who it was · ${phonesN()} of ${Object.keys(PHONE_KIND).length}` : kept ? 'Who it was · ' + esc(PHONE_KIND[k].w) : esc(name) + " · it's locked"}</small></div><div class="fpBb">${kept ? '<button id="fpClose" class="go">Done</button>' : '<button id="fpClose">Close</button><button id="fpKeep" class="go">Keep</button>'}</div></div>`);
   document.body.appendChild(box);
   const done = () => { box.remove(); if (from === 'chat') showHaven(back); else if (from === 'files') showPhones(back); };
   $('fpClose').onclick = done;
@@ -271,12 +279,13 @@ setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(
    is made the call shows a drawn stand-in and its captions. */
 const LV_SUNNY = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="lvSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".55" stop-color="#2a2340"/><stop offset="1" stop-color="#0c0c10"/></linearGradient><radialGradient id="lvGl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><rect width="390" height="700" fill="url(#lvSk)"/><g fill="#121218"><rect x="40" y="250" width="300" height="140"/><rect x="250" y="190" width="40" height="70"/><rect x="90" y="210" width="26" height="45"/></g>' + Array.from({ length: 24 }, (_, i) => `<rect x="${55 + (i % 8) * 34}" y="${272 + Math.floor(i / 8) * 34}" width="18" height="12" fill="${i % 5 === 2 ? '#1c1c22' : '#ffcf6a'}" opacity=".9"/>`).join('') + '<ellipse cx="195" cy="320" rx="230" ry="110" fill="url(#lvGl)"/><rect x="120" y="226" width="150" height="22" rx="3" fill="#e9e2c8"/><text x="195" y="242" text-anchor="middle" font-family="Georgia" font-size="14" font-weight="700" fill="#b8352b">SUNNYSIDE</text><path d="M0 700 L170 400 L220 400 L390 700 Z" fill="#17171c"/><path d="M195 410 L195 440 M195 470 L195 510 M195 550 L195 610" stroke="#c9c2a0" stroke-width="4"/></svg>';
 const LIVE_CALLS = {
-  V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY,
+  V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY, still: [[0, 'v4_wall'], [2.7, 'v4_billboard'], [5.4, 'v4_queue']],   /* review of 13 Dec (W297): the three approved stills in turn, "a far call: still pictures, his words under them" */
     cap: [{ at: .4, t: 'You seeing this?' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating it."]] } };
 let LV = null;
 const lvOpen = () => !!(LV && (LV.st === 'ring' || LV.st === 'full'));
 const lvTime = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
-function lvPic(C, cls) { return C.src ? `<video class="lvV ${cls || ''}" src="${C.src}?v=${BUILD_TAG}" playsinline muted preload="auto"></video>` : `<div class="lvV lvSc ${cls || ''}">${C.sc || ''}</div>`; }
+function lvPic(C, cls) { return C.src ? `<video class="lvV ${cls || ''}" src="${C.src}?v=${BUILD_TAG}" playsinline muted preload="auto"></video>` : C.still ? `<div class="lvV lvSc lvSt ${cls || ''}">${C.still.map(([, f], i) => `<img src="assets/phone/call/${f}.webp" alt="" draggable="false"${i ? '' : ' class="on"'}>`).join('')}</div>` : `<div class="lvV lvSc ${cls || ''}">${C.sc || ''}</div>`; }
+const lvStill = (C, box, t) => { if (!C.still) return; let k = 0; C.still.forEach(([at], i) => { if (t >= at) k = i; }); box.querySelectorAll('.lvSt img').forEach((im, i) => { const on = i === k; if (im.classList.contains('on') !== on) im.classList.toggle('on', on); }); };
 function liveCall(id) {   /* an incoming video call from the squad; false if it can't ring now */
   const C = LIVE_CALLS[id]; if (!C || !phoneOn() || LV) return false; closeP();
   LV = { id, st: 'ring' }; const box = document.createElement('div'); box.id = 'lvBox'; box.className = 'lvF lvRing';
@@ -299,7 +308,7 @@ function lvPlay(id, rec, back) {   /* the call full screen (B); rec: watching it
   box.onclick = () => { if (LV && LV.st === 'pip') { box.className = 'lvF lvFull'; LV.st = 'full'; } };
   const tick = () => { if (!LV || !box.isConnected) return; const t = v && v.readyState >= 1 ? v.currentTime : (performance.now() - LV.t0) / 1000;
     const tl = $('lvT'); if (tl) tl.textContent = lvTime(t); const c = C.cap.filter((k) => k.at <= t).pop(), cp = $('lvCap');
-    if (cp) { const h = c ? `<span>${c.by ? `<i>${esc(c.by)}:</i> ` : ''}${esc(c.t)}</span>` : ''; if (cp.innerHTML !== h) cp.innerHTML = h; }
+    if (cp) { const h = c ? `<span>${c.by ? `<i>${esc(c.by)}:</i> ` : ''}${esc(c.t)}</span>` : ''; if (cp.innerHTML !== h) cp.innerHTML = h; } lvStill(C, box, t);
     if (!v && t >= C.len) return lvEnd(); LV.raf = requestAnimationFrame(tick); };
   tick();
 }

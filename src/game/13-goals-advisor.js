@@ -138,7 +138,8 @@ function appInstall(k) {
    through the phone's first hour (The Haven or apps arriving) gets, on its first morning, a card like a phone finishing its setup: a lime
    tick, Day 2 · 06:00, "You made it.", a tick for each first step done with its number, New app · Explore; then the night's report, whose
    button opens the map. The four text it in The Haven with a photo of them at dawn. Once per town. */
-const MADE_PHOTO = `<svg class="hvPh" viewBox="0 0 240 170"><defs><linearGradient id="hvDawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b36b"/><stop offset=".55" stop-color="#e07a52"/><stop offset="1" stop-color="#5a3a2a"/></linearGradient></defs><rect width="240" height="170" fill="url(#hvDawn)"/><circle cx="170" cy="70" r="26" fill="#ffe3a0" opacity=".9"/>${[[40, 1], [90, 1.1], [140, 1.05], [190, 0.95]].map(([x, k]) => `<g transform="translate(${x} 170) scale(${k})" fill="#2a1a14"><circle cy="-86" r="13"/><path d="M-23 0 Q-22 -60 0 -66 Q22 -60 23 0z"/></g>`).join('')}</svg>`;
+const MADE_PHOTO = '<img class="hvPh" src="assets/phone/photo/made_it.webp" alt="The four at dawn" draggable="false">';   /* review of 13 Dec (U93, W297): the approved picture (T0) in place of the drawn stand-in */
+const PIC_ART = { "last week's pile": 'burn_pile' };   /* review of 13 Dec (W297): a story photo's caption -> its approved picture in assets/phone/photo/; a caption with none keeps the stand-in */
 function madeIt(nightKills) {
   if (!(S.hv || S.apps) || S.hvOff || S.made || (S.day || 1) > 3) return false; S.made = 1;
   const first = Math.max(0, (S.kills || 0) - (nightKills || 0)), jobs = S.sv.length && S.sv.every((q) => q.job);
@@ -157,7 +158,7 @@ function hvRows() {
     if (m.w === 'call') { o += `<div class="hvRow"><span class="hvF0"></span>${callCard(m.t)}</div>`; continue; }
     if (m.w === 'phone') { o += `<div class="hvRow"><span class="hvF0"></span>${phoneCard(m.t.split('|')[0])}</div>`; continue; }
     if (m.w === 'paper') { o += `<div class="hvRow"><span class="hvF0"></span>${paperCard(m.t.split('|')[0])}</div>`; continue; }
-    if (m.w === 'pic') { const [by, cap] = m.t.split('|'); o += `${prev !== by ? `<div class="hvWho">${esc(by)}</div>` : ''}<div class="hvRow">${prev !== by ? hvFace(by, 28) : '<span class="hvF0"></span>'}<div class="hvPic"><div class="hvPicI">📷</div><div class="hvPicC">${esc(cap)}</div></div></div>`; prev = by; continue; }   /* a photo from the story, a stand-in with its caption */
+    if (m.w === 'pic') { const [by, cap] = m.t.split('|'); o += `${prev !== by ? `<div class="hvWho">${esc(by)}</div>` : ''}<div class="hvRow">${prev !== by ? hvFace(by, 28) : '<span class="hvF0"></span>'}<div class="hvPic">${PIC_ART[cap] ? `<img class="hvPicP" src="assets/phone/photo/${PIC_ART[cap]}.webp" alt="" draggable="false">` : '<div class="hvPicI">📷</div>'}<div class="hvPicC">${esc(cap)}</div></div></div>`; prev = by; continue; }   /* a photo from the story, a stand-in with its caption */
     if (m.w === 'photo') { o += `<div class="hvRow"><span class="hvF0"></span><div class="hvPhoto">${MADE_PHOTO}</div></div>`; continue; }
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
@@ -172,7 +173,7 @@ function showHaven(back) {
   if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); showHaven(back); };
   $('ib').querySelectorAll('[data-lv]').forEach((c) => { c.onclick = () => lvPlay(c.dataset.lv, true, back); });
   $('ib').querySelectorAll('[data-ph]').forEach((c) => { c.querySelector('button').onclick = () => phoneOpen(c.dataset.ph, 'chat', back); });
-  $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (fileStore().p[id] ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
+  $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (paperScanned(id) ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
   if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
   $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
   if ($('hvOn')) $('hvOn').onclick = () => { if (H.msgs[H.msgs.length - 1].t !== 'on it') hvLog('me', 'on it'); H.head = 0; hvHead(); closeP(); };
