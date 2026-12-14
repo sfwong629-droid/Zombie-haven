@@ -139,7 +139,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   garden: { name: "Garden Overalls", slot: "armor", def: 2, cost: 4, fx: "farm" },
   hivis: { name: "Builder's Hi-Vis", slot: "armor", def: 3, cost: 5, fx: "hivis" },
   pillow: { name: "Pillow Armour", slot: "armor", def: 3, cost: 3, fx: "blunt" },
-  skisuit: { name: "Ski Suit", slot: "armor", def: 4, cost: 4, st: { end: 1 }, fx: "rain" },
+  skisuit: { name: "Winter Parka", slot: "armor", def: 4, cost: 4, st: { end: 1 }, fx: "rain" },
   ducttape: { name: "Duct Tape Suit", slot: "armor", def: 6, cost: 7, fx: "regen" },
   barrel: { name: "Barrel Armour", slot: "armor", def: 8, cost: 9, st: { agi: -2 }, fx: "rubble" },
   goalie: { name: "Goalie Pads", slot: "armor", def: 9, cost: 10, st: { agi: -2 }, fx: "wall" },

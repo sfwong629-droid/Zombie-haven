@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.516', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.517', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -808,7 +808,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   garden: { name: "Garden Overalls", slot: "armor", def: 2, cost: 4, fx: "farm" },
   hivis: { name: "Builder's Hi-Vis", slot: "armor", def: 3, cost: 5, fx: "hivis" },
   pillow: { name: "Pillow Armour", slot: "armor", def: 3, cost: 3, fx: "blunt" },
-  skisuit: { name: "Ski Suit", slot: "armor", def: 4, cost: 4, st: { end: 1 }, fx: "rain" },
+  skisuit: { name: "Winter Parka", slot: "armor", def: 4, cost: 4, st: { end: 1 }, fx: "rain" },
   ducttape: { name: "Duct Tape Suit", slot: "armor", def: 6, cost: 7, fx: "regen" },
   barrel: { name: "Barrel Armour", slot: "armor", def: 8, cost: 9, st: { agi: -2 }, fx: "rubble" },
   goalie: { name: "Goalie Pads", slot: "armor", def: 9, cost: 10, st: { agi: -2 }, fx: "wall" },

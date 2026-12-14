@@ -104,7 +104,7 @@ All 27 are **in game**. Each is `assets/characters/ai3d_v2/armor_<id>_m3.glb`, m
 | Phone Book Armour | `phonebook` | 2 | phonebook |
 | Tyre Armour | `tyre` | 2 | tyre |
 | Pillow Armour | `pillow` | 3 (3D.150) | pillow |
-| Ski Suit | `skisuit` | 3 | skisuit |
+| Winter Parka | `skisuit` | 3 | skisuit |
 | Duct Tape Suit | `ducttape` | 3, refitted 3D.156 | ducttape2 |
 | Barrel Armour | `barrel` | 3 | barrel |
 | Goalie Pads | `goalie` | 3, refitted 3D.156 | goalie2 |
