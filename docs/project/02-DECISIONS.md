@@ -344,3 +344,4 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 
 ## Open questions (not decided)
 - None on 17 Nov.
+- **Armour, new way (W319, 13 Dec).** Owner 23:35: "lets redo the whole list of armors"; 23:39: "knight and samurai should stay. I like that. Do the firefighter test item". Outfits are made on our own survivor body and bound to its skeleton (skin weights copied from the body), not cut from a pink mannequin and pinned to bones. The silly armours go; Knight and Samurai stay as rare finds. First test: Firefighter Turnout Gear.
