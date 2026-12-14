@@ -1,3 +1,8 @@
+armfix.py: strips arm weight from panels hanging beside the arm.
+cut_seams.py: cuts faces where glove and skirt were fused.
+prune_stretch.py: removes faces that still stretch when the arm moves.
+stretch_check.py: counts stretched points in a swing.
+
 # Outfits on the survivor's own body (W319)
 
 The new armour way (owner, 13 Dec, 23:39; list approved 14 Dec, 00:22).
