@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.502', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.503', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -6838,7 +6838,7 @@ function lootReveal(o) {   // { title, sub, entries, note, best }: cards flip in
    3D.227), the numbers, the joke, then Give to: everyone who could use it, best first, with what they would gain. The Combat, Tools and
    Story tabs come in later builds (one tab per build). Pictures come from each item's own 3D model (ZH3D.snapItem). */
 let invTab = 'gear', invFilt = 'all';
-const ITEM_ART = { crowbar: 'crowbar.webp', riot: 'riot.webp' };   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest */
+const ITEM_ART = Object.fromEntries(['crowbar', 'riot', 'pipe', 'knife', 'bat', 'golf', 'hatchet', 'cleaver', 'machete', 'pistol', 'jacket', 'hoodie', 'leather', 'hockey', 'bandana', 'beanie', 'cap', 'hardhat', 'gloves', 'belt', 'shoes', 'charm'].map((k) => [k, k + '.webp']));   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest; 3D.503 (W296, owner, 13 Dec: "the items picture is okay"): all 22 in the flat thick-line look, each drawn from its own 3D model, the Crowbar and Riot Vest redone to match */
 const INV_FILT = [['all', 'All'], ['weapon', 'Weapons'], ['armor', 'Clothing'], ['head', 'Hats'], ['acc', 'Extras']];
 const invPic = (id, W, yaw) => { try { return window.ZH3D && ZH3D.snapItem ? ZH3D.snapItem(id, { W, H: W, yaw }) : null; } catch (e) { return null; } };
 function showStash() { showInventory(); }   /* the old name: anything that opened the Stash opens the Inventory */
