@@ -1,7 +1,7 @@
-// tools/qa/ink_check.js [ids=mattress,hawaii] — close-ups of armour on the gear test page with the ink outline on and off
+// tools/qa/ink_check.js [ids=ghillie,hazmat] — close-ups of armour on the gear test page with the ink outline on and off
 // (3D.157: speckle on gear came from the ink pass). Writes ink1_<id>.png and ink0_<id>.png.
 const Q = require('./lib');
-(async () => { const b = await Q.launch(); const ids = (process.argv[2] || 'mattress,hawaii').split(',');
+(async () => { const b = await Q.launch(); const ids = (process.argv[2] || 'ghillie,hazmat').split(',');
   for (const ink of ['1', '0']) { const p = await Q.page(b, { w: 420, h: 860 });
     await p.goto(Q.BASE + '/index.html?gear=1&ink=' + ink + '&v=' + Date.now()); await p.waitForSelector('#gearRow .zc', { timeout: 120000 }); await p.waitForTimeout(30000);
     await p.evaluate(() => document.querySelector('#gmHide').click());

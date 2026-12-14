@@ -100,12 +100,12 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   crossbow: { name: "Crossbow", slot: "weapon", kind: "bow", atk: 34, rate: 2.5, range: 4.6, mag: 1, reload: 2.4, cost: 11, ranged: true },
   jacket: { name: "Work Jacket", slot: "armor", def: 2, cost: 2 },
   leather: { name: "Leather Jacket", slot: "armor", def: 4, cost: 4 },
-  hockey: { name: "Sports Pads", slot: "armor", def: 5, cost: 5, st: { agi: -1 } },
+  hockey: { name: "Sports Pads", slot: "armor", def: 5, cost: 5, st: { agi: -1 }, fx: "wall" },
   biker: { name: "Biker Leathers", slot: "armor", def: 5, cost: 6, st: { cha: 1 } },
   riot: { name: "Riot Gear", slot: "armor", def: 7, cost: 7, st: { agi: -1 } },
   kevlar: { name: "Kevlar Vest", slot: "armor", def: 8, cost: 10 },
   military: { name: "Military Armor", slot: "armor", def: 11, cost: 14, st: { agi: -1 } },
-  plate: { name: "Scrap Plate", slot: "armor", def: 10, cost: 11, st: { agi: -2 } },
+  plate: { name: "Scrap Plate", slot: "armor", def: 10, cost: 11, st: { agi: -2 }, fx: "rubble" },
   gloves: { name: "Lifting Gloves", slot: "acc", cost: 3, st: { str: 2 } },
   belt: { name: "Back Brace", slot: "acc", cost: 3, st: { end: 2 } },
   shoes: { name: "Running Shoes", slot: "acc", cost: 3, st: { agi: 2 } },
@@ -138,31 +138,16 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   mechanic: { name: "Mechanic's Coveralls", slot: "armor", def: 3, cost: 5, fx: "fix" },
   garden: { name: "Garden Overalls", slot: "armor", def: 2, cost: 4, fx: "farm" },
   hivis: { name: "Builder's Hi-Vis", slot: "armor", def: 3, cost: 5, fx: "hivis" },
-  pillow: { name: "Pillow Armour", slot: "armor", def: 3, cost: 3, fx: "blunt" },
   skisuit: { name: "Winter Parka", slot: "armor", def: 4, cost: 4, st: { end: 1 }, fx: "rain" },
-  ducttape: { name: "Duct Tape Suit", slot: "armor", def: 6, cost: 7, fx: "regen" },
-  barrel: { name: "Barrel Armour", slot: "armor", def: 8, cost: 9, st: { agi: -2 }, fx: "rubble" },
-  goalie: { name: "Goalie Pads", slot: "armor", def: 9, cost: 10, st: { agi: -2 }, fx: "wall" },
-  bubblewrap: { name: "Bubble Wrap", slot: "armor", def: 2, cost: 2, fx: "pop" },
-  cardboard: { name: "Cardboard Box Armour", slot: "armor", def: 3, cost: 3, st: { agi: 1 }, fx: "hide" },
-  mattress: { name: "Mattress Vest", slot: "armor", def: 5, cost: 4, st: { agi: -1 }, fx: "rest" },
-  phonebook: { name: "Phone Book Armour", slot: "armor", def: 6, cost: 5, st: { agi: -1 }, fx: "bite" },
-  tyre: { name: "Tyre Armour", slot: "armor", def: 6, cost: 5, st: { agi: -1 }, fx: "bounce" },
-  lifejacket: { name: "Life Jacket", slot: "armor", def: 3, cost: 3, fx: "float" },
-  footpads: { name: "Football Pads", slot: "armor", def: 7, cost: 8, st: { str: 1 }, fx: "charge" },
-  hawaii: { name: "Hawaiian Shirt", slot: "armor", def: 1, cost: 2, st: { cha: 2 }, fx: "aloha" },
-  beekeeper: { name: "Beekeeper Suit", slot: "armor", def: 4, cost: 6, fx: "gas" },
-  cookware: { name: "Cookware Cuirass", slot: "armor", def: 8, cost: 9, st: { agi: -1 }, fx: "clang" },
   raincoat: { name: "Raincoat", slot: "armor", def: 1, cost: 2, fx: "rain" },
   firecoat: { name: "Firefighter Turnout Gear", slot: "armor", def: 5, cost: 6, fx: "fire" },
   hazmat: { name: "Hazmat Suit", slot: "armor", def: 3, cost: 6, fx: "gas" },
-  ghillie: { name: "Ghillie Suit", slot: "armor", def: 2, cost: 6, st: { agi: 2 } },
+  ghillie: { name: "Ghillie Suit", slot: "armor", def: 2, cost: 6, st: { agi: 2 }, fx: "hide" },
   tactical: { name: "Tactical Plate Carrier", slot: "armor", def: 9, cost: 12, st: { per: 1 } },
   swatarmor: { name: "SWAT Armor", slot: "armor", def: 12, cost: 16, st: { agi: -1 } },
   // ---- 3D.505 owner's Tripo models, 13 Dec: three rare armour finds
   knight: { name: "Knight Armor", slot: "armor", def: 10, cost: 11, st: { agi: -2 }, fx: "bite" },
   samurai: { name: "Samurai Armor", slot: "armor", def: 9, cost: 11, st: { str: 1, agi: -1 }, fx: "charge" },
-  cardoor: { name: "Car Door", slot: "armor", def: 9, cost: 9, st: { agi: -2 }, fx: "rubble" },
   headlamp: { name: "Headlamp", slot: "head", def: 0, cost: 3, fx: "night", shape: "headlamp" },
   gasmask: { name: "Gas Mask", slot: "head", def: 1, cost: 4, fx: "gas", shape: "gasmask" },
   tactcap: { name: "Tactical Cap", slot: "head", def: 2, cost: 4, st: { per: 1 }, shape: "tactcap" },
@@ -175,16 +160,25 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   kneepads: { name: "Knee Pads", slot: "acc", def: 2, cost: 3 },
   walkie: { name: "Walkie-Talkie", slot: "acc", cost: 4, st: { cha: 2 }, fx: "radio" },
 };
+const ARMOR_CONVERT = { pillow: 'hivis', bubblewrap: 'jacket', cardboard: 'ghillie', mattress: 'hockey', phonebook: 'firecoat', tyre: 'riot', barrel: 'plate', ducttape: 'biker', cookware: 'kevlar', hawaii: 'hoodie', lifejacket: 'mechanic', cardoor: 'plate', goalie: 'hockey', footpads: 'hockey', beekeeper: 'hazmat' };   /* W319: the armours that were removed, and the kept armour each one becomes (closest in defence). Old saves, stock, trips and test towns are converted on load. */
+const convItemId = (id) => (typeof id === 'string' && Object.prototype.hasOwnProperty.call(ARMOR_CONVERT, id) ? ARMOR_CONVERT[id] : id);
+function convertItemIds(o, depth) {   /* walks a loaded save: equipped gear (eq), stock (inv), item lists (items) and trader/crate entries ({k:'item', id}) */
+  if (!o || typeof o !== 'object' || (depth || 0) > 9) return;
+  if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { if (o[i] && typeof o[i] === 'object') convertItemIds(o[i], (depth || 0) + 1); } return; }
+  if (o.k === 'item' && typeof o.id === 'string') o.id = convItemId(o.id);
+  if (o.eq && typeof o.eq === 'object') for (const k of Object.keys(o.eq)) if (typeof o.eq[k] === 'string') o.eq[k] = convItemId(o.eq[k]);
+  if (Array.isArray(o.items)) o.items = o.items.map((x) => (typeof x === 'string' ? convItemId(x) : x));
+  if (o.inv && typeof o.inv === 'object' && !Array.isArray(o.inv)) for (const k of Object.keys(o.inv)) { const n = convItemId(k); if (n !== k) { o.inv[n] = (o.inv[n] || 0) + (o.inv[k] || 0); delete o.inv[k]; } }
+  for (const k of Object.keys(o)) { const v = o[k]; if (v && typeof v === 'object') convertItemIds(v, (depth || 0) + 1); }
+}
 const IQUIP = {   /* 3D.146 owner: funny first, facts second. One line of character per item, shown above its numbers */
   chef: "Yes, chef.", medic: "Walk it off. No, really, stop walking.", mechanic: "Have you tried turning the apocalypse off and on again?", garden: "Grows on you.", hivis: "Highly visible. To zombies too.",
-  pillow: "Pillow fight, championship level.", skisuit: "Après-ski, après-world.", ducttape: "Fixes everything. Including you.", barrel: "Roll out.", goalie: "The wall that skates.",
-  knight: "Polished plate with hinges at every joint. Every step announces you, which is rude after dark.", samurai: "Red lacquered plates laced with yellow cord. The honour is not included, the cord is.", cardoor: "One car door on a belt. The window still works, so roll it down for air.",
-  bubblewrap: "Fragile: handle with care.", cardboard: "Totally not a person.", mattress: "Memory foam. It remembers every bite.", phonebook: "Let your fingers do the blocking.", tyre: "Michelin-starred.",
-  lifejacket: "Keeps you afloat. Metaphorically.", footpads: "Blitz.", hawaii: "Aloha, undead.", beekeeper: "Not the bees. Something worse.", cookware: "Pots, pans and pure confidence.",
+  skisuit: "Après-ski, après-world.",
+  knight: "Polished plate with hinges at every joint. Every step announces you, which is rude after dark.", samurai: "Red lacquered plates laced with yellow cord. The honour is not included, the cord is.",
   pipe: "Plumbing, repurposed.", knife: "Still smells of onions.", bat: "Batter up.", crowbar: "Opens doors and arguments.", nailbat: "A bat with opinions.", machete: "Gardening, but angrier.", spear: "Pointy stick, version two.", axe: "In case of zombie, break glass.", sledge: "For when subtle has failed.", katana: "Someone's mall-ninja dream came true.", pistol: "Small, loud, hungry for ammo.", revolver: "Six chances to be right.", shotgun: "Aiming is optional.", smg: "Eats ammo like popcorn.", rifle: "For conversations at a distance.", assault: "Very loud. Very thirsty.", bow: "Quiet, reusable, judgemental.", crossbow: "A bow that went to the gym.", jacket: "Pockets for days.", leather: "Cool, and a bit bite-proof.", hockey: "Body-checks the dead.", biker: "Loud fashion.", riot: "Previously owned by the law.", kevlar: "Stops a lot. Not everything.", military: "Heavy, ugly, alive.", plate: "Bin lids, but hopeful.", gloves: "Grip it and rip it.", belt: "Lift with your legs anyway.", shoes: "Not running away. Running towards safety.", goggles: "See them before they see you.", glasses: "Read the manual. Finally.", charm: "Luck you can wear.", dogtags: "Somebody's story. Wear it well.", bandana: "Instant charm, no washing required.", cap: "Shade for the eyes, focus for the aim.", beanie: "Warm head, warm heart.", strawhat: "Farmer chic.", hardhat: "Safety first. Zombies second.", bikehelm: "Brain bucket.", football: "Huddle up.", army: "Standard issue, non-standard times.", riothelm: "A visor between you and drool.", golf: "Fore!", hatchet: "Small axe, big plans.", cleaver: "The butcher's best friend.", shovel: "Digs graves. Fills them too.", roadsign: "STOP. It means it.", spiked: "Medieval, but make it scrap.", magnum: "Six shots of very bad news.", hoodie: "Hood up, problems down.", raincoat: "Dry outside, scared inside.", firecoat: "Hot stuff, handled.", hazmat: "Fashionably airtight.", ghillie: "Is that a bush? Yes. Definitely.", tactical: "So many pouches.", swatarmor: "Kicks in doors for you.", headlamp: "Hands free, nights brighter.", gasmask: "Breathe easy. Look terrifying.", tactcap: "Looks like it knows something.", swathelm: "Built for bad days.", backpack: "Still has a maths book in it.", hikerpack: "The trail is long. The pack is longer.", toolbelt: "A place for every wrench.", medpouch: "Bandages within reach.", watch: "Knows when dinner is.", kneepads: "Crawl with confidence.", walkie: "Over. Over? Hello?" };
 const iQuip = (id) => (IQUIP[id] ? `<br><i style="opacity:.75">${IQUIP[id]}</i>` : '');   /* owner: numbers first, the joke last */
 const SLOTS = ['head', 'acc', 'armor', 'weapon'], SLOT_NAME = { weapon: 'Weapon', armor: 'Clothing', head: 'Hat', acc: 'Accessory' };   /* 3D.28: four gear slots: hat, accessory, clothing (the old armour slot, key kept for saves), weapon; all show on the 3D model */
-const ARMORY_STOCK = { weapon: ['knife', 'golf', 'hatchet', 'cleaver', 'bat', 'crowbar', 'machete', 'pistol', 'bow'], armor: ['hoodie', 'raincoat', 'hawaii', 'lifejacket', 'jacket', 'leather', 'hockey', 'beekeeper', 'riot'], head: ['bandana', 'cap', 'beanie', 'strawhat', 'hardhat', 'headlamp', 'tactcap', 'bikehelm'], acc: ['gloves', 'belt', 'shoes', 'glasses', 'charm', 'backpack', 'watch', 'kneepads', 'toolbelt'] };   // what survivors can buy at an Armory with parts
+const ARMORY_STOCK = { weapon: ['knife', 'golf', 'hatchet', 'cleaver', 'bat', 'crowbar', 'machete', 'pistol', 'bow'], armor: ['hoodie', 'raincoat', 'jacket', 'leather', 'hockey', 'hazmat', 'riot'], head: ['bandana', 'cap', 'beanie', 'strawhat', 'hardhat', 'headlamp', 'tactcap', 'bikehelm'], acc: ['gloves', 'belt', 'shoes', 'glasses', 'charm', 'backpack', 'watch', 'kneepads', 'toolbelt'] };   // what survivors can buy at an Armory with parts
 const itemOf = (s, slot) => (s.eq && s.eq[slot] && ITEMS[s.eq[slot]]) || null;
 /* V3D.25 extra drops per zombie type: [chance, resource, amount] */
 const ZDROP = { runner: [[.3, 'cloth', 1]], brute: [[.4, 'cloth', 1], [.15, 'meds', 1]], bloated: [[.35, 'meds', 1]], spitter: [[.3, 'meds', 1]], crawler: [[.15, 'cloth', 1]], raider: [[.45, 'fuel', 1], [.3, 'meds', 1], [.3, 'cloth', 1], [.5, 'ammo', 6]], walker: [[.04, 'ammo', 2]] };   /* 3D.77: rounds from raiders and the odd dead cop */
@@ -249,7 +243,7 @@ const MELEE_R = (.45), ZREACH = (.45);   /* V3D.12: 3D bodies are bigger than th
 const rangeOf = (s) => { const w = weaponOf(s); return weaponRange(w) + (w && w.ranged && s.job === 'Police Officer' ? 1.5 : 0); };   /* 3D.67: Police Officers shoot 1.5 tiles further */
 const weaponRange = (w) => (w && w.ranged ? w.range || RANGE[Object.keys(ITEMS).find((k) => ITEMS[k] === w)] || 4 : MELEE_R);
 const gearFx = (s, fx) => !!s && SLOTS.some((sl) => { const it = itemOf(s, sl); return it && it.fx === fx; });   /* 3D.28 special gear effects */
-const boxHid = (s) => gearFx(s, 'hide') && !s.moving && !['attack', 'chase', 'recover'].includes(s.mode);   /* 3D.149 Cardboard Box: zombies walk past a survivor standing still */
+const boxHid = (s) => gearFx(s, 'hide') && !s.moving && !['attack', 'chase', 'recover'].includes(s.mode);   /* 3D.149 Ghillie Suit: zombies walk past a survivor standing still */
 const carryBonus = (s) => (gearFx(s, 'carry2') ? 2 : gearFx(s, 'carry1') ? 1 : 0);
 function stat(s, k) { let v = ((s.st && s.st[k]) || 5) + (hasSkill(s, 'jackOfAll') ? 1 : 0); for (const sl of SLOTS) { const it = itemOf(s, sl); if (it && it.st && it.st[k]) v += it.st[k]; } if (s.pet && PETS[s.pet.kind] && PETS[s.pet.kind].st[k]) v += PETS[s.pet.kind].st[k]; if (k === 'per' && gearFx(s, 'night') && isNight()) v += 2; return Math.max(1, v); }
 const sMod = (s, k, per) => 1 + (stat(s, k) - 5) * per;   // 5 = average; each point above/below changes the effect by `per`

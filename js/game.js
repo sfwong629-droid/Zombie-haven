@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.517', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.518', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -769,12 +769,12 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   crossbow: { name: "Crossbow", slot: "weapon", kind: "bow", atk: 34, rate: 2.5, range: 4.6, mag: 1, reload: 2.4, cost: 11, ranged: true },
   jacket: { name: "Work Jacket", slot: "armor", def: 2, cost: 2 },
   leather: { name: "Leather Jacket", slot: "armor", def: 4, cost: 4 },
-  hockey: { name: "Sports Pads", slot: "armor", def: 5, cost: 5, st: { agi: -1 } },
+  hockey: { name: "Sports Pads", slot: "armor", def: 5, cost: 5, st: { agi: -1 }, fx: "wall" },
   biker: { name: "Biker Leathers", slot: "armor", def: 5, cost: 6, st: { cha: 1 } },
   riot: { name: "Riot Gear", slot: "armor", def: 7, cost: 7, st: { agi: -1 } },
   kevlar: { name: "Kevlar Vest", slot: "armor", def: 8, cost: 10 },
   military: { name: "Military Armor", slot: "armor", def: 11, cost: 14, st: { agi: -1 } },
-  plate: { name: "Scrap Plate", slot: "armor", def: 10, cost: 11, st: { agi: -2 } },
+  plate: { name: "Scrap Plate", slot: "armor", def: 10, cost: 11, st: { agi: -2 }, fx: "rubble" },
   gloves: { name: "Lifting Gloves", slot: "acc", cost: 3, st: { str: 2 } },
   belt: { name: "Back Brace", slot: "acc", cost: 3, st: { end: 2 } },
   shoes: { name: "Running Shoes", slot: "acc", cost: 3, st: { agi: 2 } },
@@ -807,31 +807,16 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   mechanic: { name: "Mechanic's Coveralls", slot: "armor", def: 3, cost: 5, fx: "fix" },
   garden: { name: "Garden Overalls", slot: "armor", def: 2, cost: 4, fx: "farm" },
   hivis: { name: "Builder's Hi-Vis", slot: "armor", def: 3, cost: 5, fx: "hivis" },
-  pillow: { name: "Pillow Armour", slot: "armor", def: 3, cost: 3, fx: "blunt" },
   skisuit: { name: "Winter Parka", slot: "armor", def: 4, cost: 4, st: { end: 1 }, fx: "rain" },
-  ducttape: { name: "Duct Tape Suit", slot: "armor", def: 6, cost: 7, fx: "regen" },
-  barrel: { name: "Barrel Armour", slot: "armor", def: 8, cost: 9, st: { agi: -2 }, fx: "rubble" },
-  goalie: { name: "Goalie Pads", slot: "armor", def: 9, cost: 10, st: { agi: -2 }, fx: "wall" },
-  bubblewrap: { name: "Bubble Wrap", slot: "armor", def: 2, cost: 2, fx: "pop" },
-  cardboard: { name: "Cardboard Box Armour", slot: "armor", def: 3, cost: 3, st: { agi: 1 }, fx: "hide" },
-  mattress: { name: "Mattress Vest", slot: "armor", def: 5, cost: 4, st: { agi: -1 }, fx: "rest" },
-  phonebook: { name: "Phone Book Armour", slot: "armor", def: 6, cost: 5, st: { agi: -1 }, fx: "bite" },
-  tyre: { name: "Tyre Armour", slot: "armor", def: 6, cost: 5, st: { agi: -1 }, fx: "bounce" },
-  lifejacket: { name: "Life Jacket", slot: "armor", def: 3, cost: 3, fx: "float" },
-  footpads: { name: "Football Pads", slot: "armor", def: 7, cost: 8, st: { str: 1 }, fx: "charge" },
-  hawaii: { name: "Hawaiian Shirt", slot: "armor", def: 1, cost: 2, st: { cha: 2 }, fx: "aloha" },
-  beekeeper: { name: "Beekeeper Suit", slot: "armor", def: 4, cost: 6, fx: "gas" },
-  cookware: { name: "Cookware Cuirass", slot: "armor", def: 8, cost: 9, st: { agi: -1 }, fx: "clang" },
   raincoat: { name: "Raincoat", slot: "armor", def: 1, cost: 2, fx: "rain" },
   firecoat: { name: "Firefighter Turnout Gear", slot: "armor", def: 5, cost: 6, fx: "fire" },
   hazmat: { name: "Hazmat Suit", slot: "armor", def: 3, cost: 6, fx: "gas" },
-  ghillie: { name: "Ghillie Suit", slot: "armor", def: 2, cost: 6, st: { agi: 2 } },
+  ghillie: { name: "Ghillie Suit", slot: "armor", def: 2, cost: 6, st: { agi: 2 }, fx: "hide" },
   tactical: { name: "Tactical Plate Carrier", slot: "armor", def: 9, cost: 12, st: { per: 1 } },
   swatarmor: { name: "SWAT Armor", slot: "armor", def: 12, cost: 16, st: { agi: -1 } },
   // ---- 3D.505 owner's Tripo models, 13 Dec: three rare armour finds
   knight: { name: "Knight Armor", slot: "armor", def: 10, cost: 11, st: { agi: -2 }, fx: "bite" },
   samurai: { name: "Samurai Armor", slot: "armor", def: 9, cost: 11, st: { str: 1, agi: -1 }, fx: "charge" },
-  cardoor: { name: "Car Door", slot: "armor", def: 9, cost: 9, st: { agi: -2 }, fx: "rubble" },
   headlamp: { name: "Headlamp", slot: "head", def: 0, cost: 3, fx: "night", shape: "headlamp" },
   gasmask: { name: "Gas Mask", slot: "head", def: 1, cost: 4, fx: "gas", shape: "gasmask" },
   tactcap: { name: "Tactical Cap", slot: "head", def: 2, cost: 4, st: { per: 1 }, shape: "tactcap" },
@@ -844,16 +829,25 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   kneepads: { name: "Knee Pads", slot: "acc", def: 2, cost: 3 },
   walkie: { name: "Walkie-Talkie", slot: "acc", cost: 4, st: { cha: 2 }, fx: "radio" },
 };
+const ARMOR_CONVERT = { pillow: 'hivis', bubblewrap: 'jacket', cardboard: 'ghillie', mattress: 'hockey', phonebook: 'firecoat', tyre: 'riot', barrel: 'plate', ducttape: 'biker', cookware: 'kevlar', hawaii: 'hoodie', lifejacket: 'mechanic', cardoor: 'plate', goalie: 'hockey', footpads: 'hockey', beekeeper: 'hazmat' };   /* W319: the armours that were removed, and the kept armour each one becomes (closest in defence). Old saves, stock, trips and test towns are converted on load. */
+const convItemId = (id) => (typeof id === 'string' && Object.prototype.hasOwnProperty.call(ARMOR_CONVERT, id) ? ARMOR_CONVERT[id] : id);
+function convertItemIds(o, depth) {   /* walks a loaded save: equipped gear (eq), stock (inv), item lists (items) and trader/crate entries ({k:'item', id}) */
+  if (!o || typeof o !== 'object' || (depth || 0) > 9) return;
+  if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { if (o[i] && typeof o[i] === 'object') convertItemIds(o[i], (depth || 0) + 1); } return; }
+  if (o.k === 'item' && typeof o.id === 'string') o.id = convItemId(o.id);
+  if (o.eq && typeof o.eq === 'object') for (const k of Object.keys(o.eq)) if (typeof o.eq[k] === 'string') o.eq[k] = convItemId(o.eq[k]);
+  if (Array.isArray(o.items)) o.items = o.items.map((x) => (typeof x === 'string' ? convItemId(x) : x));
+  if (o.inv && typeof o.inv === 'object' && !Array.isArray(o.inv)) for (const k of Object.keys(o.inv)) { const n = convItemId(k); if (n !== k) { o.inv[n] = (o.inv[n] || 0) + (o.inv[k] || 0); delete o.inv[k]; } }
+  for (const k of Object.keys(o)) { const v = o[k]; if (v && typeof v === 'object') convertItemIds(v, (depth || 0) + 1); }
+}
 const IQUIP = {   /* 3D.146 owner: funny first, facts second. One line of character per item, shown above its numbers */
   chef: "Yes, chef.", medic: "Walk it off. No, really, stop walking.", mechanic: "Have you tried turning the apocalypse off and on again?", garden: "Grows on you.", hivis: "Highly visible. To zombies too.",
-  pillow: "Pillow fight, championship level.", skisuit: "Après-ski, après-world.", ducttape: "Fixes everything. Including you.", barrel: "Roll out.", goalie: "The wall that skates.",
-  knight: "Polished plate with hinges at every joint. Every step announces you, which is rude after dark.", samurai: "Red lacquered plates laced with yellow cord. The honour is not included, the cord is.", cardoor: "One car door on a belt. The window still works, so roll it down for air.",
-  bubblewrap: "Fragile: handle with care.", cardboard: "Totally not a person.", mattress: "Memory foam. It remembers every bite.", phonebook: "Let your fingers do the blocking.", tyre: "Michelin-starred.",
-  lifejacket: "Keeps you afloat. Metaphorically.", footpads: "Blitz.", hawaii: "Aloha, undead.", beekeeper: "Not the bees. Something worse.", cookware: "Pots, pans and pure confidence.",
+  skisuit: "Après-ski, après-world.",
+  knight: "Polished plate with hinges at every joint. Every step announces you, which is rude after dark.", samurai: "Red lacquered plates laced with yellow cord. The honour is not included, the cord is.",
   pipe: "Plumbing, repurposed.", knife: "Still smells of onions.", bat: "Batter up.", crowbar: "Opens doors and arguments.", nailbat: "A bat with opinions.", machete: "Gardening, but angrier.", spear: "Pointy stick, version two.", axe: "In case of zombie, break glass.", sledge: "For when subtle has failed.", katana: "Someone's mall-ninja dream came true.", pistol: "Small, loud, hungry for ammo.", revolver: "Six chances to be right.", shotgun: "Aiming is optional.", smg: "Eats ammo like popcorn.", rifle: "For conversations at a distance.", assault: "Very loud. Very thirsty.", bow: "Quiet, reusable, judgemental.", crossbow: "A bow that went to the gym.", jacket: "Pockets for days.", leather: "Cool, and a bit bite-proof.", hockey: "Body-checks the dead.", biker: "Loud fashion.", riot: "Previously owned by the law.", kevlar: "Stops a lot. Not everything.", military: "Heavy, ugly, alive.", plate: "Bin lids, but hopeful.", gloves: "Grip it and rip it.", belt: "Lift with your legs anyway.", shoes: "Not running away. Running towards safety.", goggles: "See them before they see you.", glasses: "Read the manual. Finally.", charm: "Luck you can wear.", dogtags: "Somebody's story. Wear it well.", bandana: "Instant charm, no washing required.", cap: "Shade for the eyes, focus for the aim.", beanie: "Warm head, warm heart.", strawhat: "Farmer chic.", hardhat: "Safety first. Zombies second.", bikehelm: "Brain bucket.", football: "Huddle up.", army: "Standard issue, non-standard times.", riothelm: "A visor between you and drool.", golf: "Fore!", hatchet: "Small axe, big plans.", cleaver: "The butcher's best friend.", shovel: "Digs graves. Fills them too.", roadsign: "STOP. It means it.", spiked: "Medieval, but make it scrap.", magnum: "Six shots of very bad news.", hoodie: "Hood up, problems down.", raincoat: "Dry outside, scared inside.", firecoat: "Hot stuff, handled.", hazmat: "Fashionably airtight.", ghillie: "Is that a bush? Yes. Definitely.", tactical: "So many pouches.", swatarmor: "Kicks in doors for you.", headlamp: "Hands free, nights brighter.", gasmask: "Breathe easy. Look terrifying.", tactcap: "Looks like it knows something.", swathelm: "Built for bad days.", backpack: "Still has a maths book in it.", hikerpack: "The trail is long. The pack is longer.", toolbelt: "A place for every wrench.", medpouch: "Bandages within reach.", watch: "Knows when dinner is.", kneepads: "Crawl with confidence.", walkie: "Over. Over? Hello?" };
 const iQuip = (id) => (IQUIP[id] ? `<br><i style="opacity:.75">${IQUIP[id]}</i>` : '');   /* owner: numbers first, the joke last */
 const SLOTS = ['head', 'acc', 'armor', 'weapon'], SLOT_NAME = { weapon: 'Weapon', armor: 'Clothing', head: 'Hat', acc: 'Accessory' };   /* 3D.28: four gear slots: hat, accessory, clothing (the old armour slot, key kept for saves), weapon; all show on the 3D model */
-const ARMORY_STOCK = { weapon: ['knife', 'golf', 'hatchet', 'cleaver', 'bat', 'crowbar', 'machete', 'pistol', 'bow'], armor: ['hoodie', 'raincoat', 'hawaii', 'lifejacket', 'jacket', 'leather', 'hockey', 'beekeeper', 'riot'], head: ['bandana', 'cap', 'beanie', 'strawhat', 'hardhat', 'headlamp', 'tactcap', 'bikehelm'], acc: ['gloves', 'belt', 'shoes', 'glasses', 'charm', 'backpack', 'watch', 'kneepads', 'toolbelt'] };   // what survivors can buy at an Armory with parts
+const ARMORY_STOCK = { weapon: ['knife', 'golf', 'hatchet', 'cleaver', 'bat', 'crowbar', 'machete', 'pistol', 'bow'], armor: ['hoodie', 'raincoat', 'jacket', 'leather', 'hockey', 'hazmat', 'riot'], head: ['bandana', 'cap', 'beanie', 'strawhat', 'hardhat', 'headlamp', 'tactcap', 'bikehelm'], acc: ['gloves', 'belt', 'shoes', 'glasses', 'charm', 'backpack', 'watch', 'kneepads', 'toolbelt'] };   // what survivors can buy at an Armory with parts
 const itemOf = (s, slot) => (s.eq && s.eq[slot] && ITEMS[s.eq[slot]]) || null;
 /* V3D.25 extra drops per zombie type: [chance, resource, amount] */
 const ZDROP = { runner: [[.3, 'cloth', 1]], brute: [[.4, 'cloth', 1], [.15, 'meds', 1]], bloated: [[.35, 'meds', 1]], spitter: [[.3, 'meds', 1]], crawler: [[.15, 'cloth', 1]], raider: [[.45, 'fuel', 1], [.3, 'meds', 1], [.3, 'cloth', 1], [.5, 'ammo', 6]], walker: [[.04, 'ammo', 2]] };   /* 3D.77: rounds from raiders and the odd dead cop */
@@ -918,7 +912,7 @@ const MELEE_R = (.45), ZREACH = (.45);   /* V3D.12: 3D bodies are bigger than th
 const rangeOf = (s) => { const w = weaponOf(s); return weaponRange(w) + (w && w.ranged && s.job === 'Police Officer' ? 1.5 : 0); };   /* 3D.67: Police Officers shoot 1.5 tiles further */
 const weaponRange = (w) => (w && w.ranged ? w.range || RANGE[Object.keys(ITEMS).find((k) => ITEMS[k] === w)] || 4 : MELEE_R);
 const gearFx = (s, fx) => !!s && SLOTS.some((sl) => { const it = itemOf(s, sl); return it && it.fx === fx; });   /* 3D.28 special gear effects */
-const boxHid = (s) => gearFx(s, 'hide') && !s.moving && !['attack', 'chase', 'recover'].includes(s.mode);   /* 3D.149 Cardboard Box: zombies walk past a survivor standing still */
+const boxHid = (s) => gearFx(s, 'hide') && !s.moving && !['attack', 'chase', 'recover'].includes(s.mode);   /* 3D.149 Ghillie Suit: zombies walk past a survivor standing still */
 const carryBonus = (s) => (gearFx(s, 'carry2') ? 2 : gearFx(s, 'carry1') ? 1 : 0);
 function stat(s, k) { let v = ((s.st && s.st[k]) || 5) + (hasSkill(s, 'jackOfAll') ? 1 : 0); for (const sl of SLOTS) { const it = itemOf(s, sl); if (it && it.st && it.st[k]) v += it.st[k]; } if (s.pet && PETS[s.pet.kind] && PETS[s.pet.kind].st[k]) v += PETS[s.pet.kind].st[k]; if (k === 'per' && gearFx(s, 'night') && isNight()) v += 2; return Math.max(1, v); }
 const sMod = (s, k, per) => 1 + (stat(s, k) - 5) * per;   // 5 = average; each point above/below changes the effect by `per`
@@ -2817,7 +2811,7 @@ function ai(s) {
   if (s.mode === 'postCombat') { s.moving = false; if (downedUnassigned().length) { assignRescue(); if (s.mode === 'rescueTo') return; }
     if (s.hp < s.max * .5 && medSite() && facilityUsers(medSite()) < cap(medSite())) { const m = medSite(); s.facility = m; s.mode = 'goFacility'; s.stateTicks = 9999; s.path = null; s.why = 'Hurt after the fight → ' + DEFS[m.type].name; return; }   /* V2.18: patch up before the next one */ if (s.stateTicks <= 0) enterFree(s, 20); return; }
   if (s.mode === 'wait' && s.purpose === 'post-hold') { s.moving = false; const gp = myPost(s); if (!gp || !postActive(gp)) { s.purpose = null; enterFree(s, 20); return; } if (downedUnassigned().length && tick % 30 === 0) { assignRescue(); if (s.mode === 'rescueTo') return; } if (tick % 15 === s.i % 15 && acquireEnemy(s)) { s.purpose = null; return; } if (s.stateTicks <= 0) { s.purpose = null; s.mode = 'free'; s.stateTicks = 0; } return; }
-  if (s.mode === 'wait') { s.moving = false; if (s.sleeping === 'rough' && ((s.thirst >= 92 && S.water >= 1) || (s.hunger >= 92 && S.food >= 1))) s.stateTicks = 0; if (s.stateTicks <= 0) { if (s.sleeping === 'rough') { const mt = gearFx(s, 'rest'); s.fatigue = mt ? 0 : Math.max(0, s.fatigue - 50); s.sleeping = false; s.why = mt ? 'Slept on the Mattress Vest. Fully rested' : 'Woke up stiff (slept rough)'; }   /* 3D.149 Mattress Vest */ s.mode = 'free'; s.stateTicks = 0; scavWait(s); } return; }
+  if (s.mode === 'wait') { s.moving = false; if (s.sleeping === 'rough' && ((s.thirst >= 92 && S.water >= 1) || (s.hunger >= 92 && S.food >= 1))) s.stateTicks = 0; if (s.stateTicks <= 0) { if (s.sleeping === 'rough') { s.fatigue = Math.max(0, s.fatigue - 50); s.sleeping = false; s.why = 'Woke up stiff (slept rough)'; } s.mode = 'free'; s.stateTicks = 0; scavWait(s); } return; }
   if (s.mode === 'walk') {
     if (acquireEnemy(s)) return;
     const r = s.dest ? followPath(s, s.dest, WALK) : 'arrived';
@@ -3376,7 +3370,7 @@ function zai0(z) {
   if (z.mode === 'zattack' && z.type === 'sporehead') { z.moving = false; if ([91, 63, 30].includes(z.stateTicks) && z.target && z.target.hp > 0 && !insideBuilding(z.target) && dist(z.w, z.target.w) < ZREACH + .5) { const dmg = zHitDmg(z, d, z.target); z.target.hp -= dmg; z.target.hitT = 9; SFX('hurt'); callHelp(z.target, z); impactFx(z, z.target.w); floats.push({ w: { ...z.target.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); }
     if (z.stateTicks <= 0) { z.mode = 'zrecover'; z.stateTicks = z.recDur = 70 + rnd() * 20; } return; }   /* 3D.37 three-hit combo, in time with spore_combo */
   if (z.mode === 'zattack') { z.moving = false; if (z.type === 'spitter' && z.stateTicks === 14 && z.target && z.target.w) spits.push({ a: { ...z.w }, b: { ...z.target.w }, t0: tick, dur: 14, seed: rnd() }); if (z.type === 'thrower' && z.stateTicks === 22 && z.target && z.target.w) spits.push({ a: { ...z.w }, b: { ...z.target.w }, t0: tick, dur: 22, seed: rnd(), rock: true });   /* 3D.35: the glob leaves the mouth, lands when the hit does */
-    if (z.stateTicks <= 0) { if (z.target && z.target.hp > 0 && !insideBuilding(z.target) && !(z.type === 'thrower' && dist(z.w, z.target.w) > 5.6)) { const popd = gearFx(z.target, 'pop') && tick - (z.target.popAt || -1e9) > 1800 && (z.target.popAt = tick), dmg = popd ? 0 : Math.max(1, fairRound((d.atk + (z.type === 'brute' ? 2 : 0)) * zPw(z) * (hasSkill(z.target, 'armored') ? .8 : 1) * (hasSkill(z.target, 'bulwark') ? .85 : 1) * (atPost(z.target) ? .8 : 1) * ((z.type === 'spitter' || z.type === 'bloated') && gearFx(z.target, 'gas') ? .4 : 1) * (gearFx(z.target, 'bite') ? .8 : 1) * (z.type === 'brute' && gearFx(z.target, 'blunt') ? .7 : 1) * (z.type === 'thrower' && gearFx(z.target, 'rubble') ? .5 : 1) * (1 - dmgReduce(z.target))));   /* 3D.28 gas mask / hazmat; 3D.149 Phone Book: bites 20% less; Bubble Wrap: the first hit in 30 s pops a bubble instead */ if (popd) floats.push({ w: { ...z.target.w }, t: 'pop!', col: '#bfe3ff', a: 55 }); const hq0 = Math.floor(4 * z.target.hp / z.target.max); z.target.hp -= dmg; z.target.hitBy = { k: z.type, h: !!z.human, d: dist(z.w, z.target.w), t: tick };   /* story job 3: who landed the last blow, for bites */ z.target.hitT = 9; SFX('hurt'); impactFx(z, z.target.w); callHelp(z.target, z); if (Math.floor(4 * z.target.hp / z.target.max) < hq0) emote(z.target, '😣', 60);   /* 3D.265 emoji rule: the hurt face when a hit takes them past a quarter of their health */ floats.push({ w: { ...z.target.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); } z.mode = 'zrecover'; z.stateTicks = z.recDur = (z.type === 'runner' ? 38 : z.type === 'brute' ? 82 : z.type === 'thrower' ? 96 : 58) + rnd() * 22 + (z.target && gearFx(z.target, 'clang') && z.type !== 'boss' ? 30 : 0) + (z.target && gearFx(z.target, 'bounce') && z.type !== 'boss' ? 24 : 0) + (z.target && gearFx(z.target, 'wall') && atPost(z.target) && z.type !== 'boss' ? 40 : 0); if (z.target && gearFx(z.target, 'clang')) SFX('hit'); } return; }   /* 3D.148 Cookware Cuirass: a clang stuns the zombie half a second */
+    if (z.stateTicks <= 0) { if (z.target && z.target.hp > 0 && !insideBuilding(z.target) && !(z.type === 'thrower' && dist(z.w, z.target.w) > 5.6)) { const dmg = Math.max(1, fairRound((d.atk + (z.type === 'brute' ? 2 : 0)) * zPw(z) * (hasSkill(z.target, 'armored') ? .8 : 1) * (hasSkill(z.target, 'bulwark') ? .85 : 1) * (atPost(z.target) ? .8 : 1) * ((z.type === 'spitter' || z.type === 'bloated') && gearFx(z.target, 'gas') ? .4 : 1) * (gearFx(z.target, 'bite') ? .8 : 1) * (z.type === 'thrower' && gearFx(z.target, 'rubble') ? .5 : 1) * (1 - dmgReduce(z.target))));   /* 3D.28 gas mask / hazmat; Knight Armor: bites 20% less */ const hq0 = Math.floor(4 * z.target.hp / z.target.max); z.target.hp -= dmg; z.target.hitBy = { k: z.type, h: !!z.human, d: dist(z.w, z.target.w), t: tick };   /* story job 3: who landed the last blow, for bites */ z.target.hitT = 9; SFX('hurt'); impactFx(z, z.target.w); callHelp(z.target, z); if (Math.floor(4 * z.target.hp / z.target.max) < hq0) emote(z.target, '😣', 60);   /* 3D.265 emoji rule: the hurt face when a hit takes them past a quarter of their health */ floats.push({ w: { ...z.target.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); } z.mode = 'zrecover'; z.stateTicks = z.recDur = (z.type === 'runner' ? 38 : z.type === 'brute' ? 82 : z.type === 'thrower' ? 96 : 58) + rnd() * 22 + (z.target && gearFx(z.target, 'wall') && atPost(z.target) && z.type !== 'boss' ? 40 : 0); } return; }
   if (z.mode === 'zrecover') { if (z.stateTicks <= 0) z.mode = z.target && z.target.hp > 0 ? 'zchase' : (z.siege ? 'zmarch' : 'idle'); }
 }
 /* ---------------- walls: zombies march, break segments, repairs, breach alert ---------------- */
@@ -4086,7 +4080,7 @@ const RESEARCH = {
   bodyArmor: { name: 'Body Armor', rp: 35, mat: 10, desc: 'Craft the Riot Gear and Scrap Plate. Wear the scrap.' },
   gadgets: { name: 'Gadgets', rp: 30, mat: 8, desc: 'Craft stat accessories. Gizmos with stats.' },
 };
-const RECIPES = { blades: ['machete', 'nailbat', 'spear', 'shovel', 'axe', 'roadsign', 'sledge', 'spiked', 'katana'], firearms: ['pistol', 'revolver', 'rifle', 'shotgun', 'crossbow', 'smg', 'magnum'], bodyArmor: ['biker', 'riot', 'firecoat', 'hazmat', 'ghillie', 'kevlar', 'plate', 'tactical', 'military', 'swatarmor', 'footpads', 'cookware', 'football', 'army', 'riothelm', 'gasmask', 'swathelm'], gadgets: ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie'] };
+const RECIPES = { blades: ['machete', 'nailbat', 'spear', 'shovel', 'axe', 'roadsign', 'sledge', 'spiked', 'katana'], firearms: ['pistol', 'revolver', 'rifle', 'shotgun', 'crossbow', 'smg', 'magnum'], bodyArmor: ['biker', 'riot', 'firecoat', 'hazmat', 'ghillie', 'kevlar', 'plate', 'tactical', 'military', 'swatarmor', 'football', 'army', 'riothelm', 'gasmask', 'swathelm'], gadgets: ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie'] };
 const researched = (k) => !k || !!(S.res && S.res[k]);
 /* 3D.300 (overnight, W183 first-30-minute fix 6): a guided first research. The first project costs no scrap (the research points are
    enough), and the first Workshop's starter notes cover the cheapest project (12-people.js rpStarter), so it can start the moment it is built. */
@@ -4506,7 +4500,7 @@ const bondOf = (a, b) => (a.rel && a.rel[b.id]) || 0;
 const bondName = (v) => (v >= BOND.close ? 'Close friend' : v >= BOND.friend ? 'Friend' : v >= BOND.acq ? 'Acquaintance' : 'Stranger');
 function addBond(a, b, n) {
   if (!a || !b || a === b) return; a.rel = a.rel || {}; b.rel = b.rel || {}; const pk = Math.min(a.id, b.id) + '-' + Math.max(a.id, b.id), today = bondDay.get(pk) || 0; if (today >= 20) return; bondDay.set(pk, today + n);   /* at most ~20 a day per pair */
-  const before = bondOf(a, b), m = n * (hasT(a, 'caring') || hasT(b, 'caring') ? 1.5 : 1) * (gearFx(a, 'aloha') || gearFx(b, 'aloha') ? 1.25 : 1) * (hasT(a, 'loner') || hasT(b, 'loner') ? .5 : 1) * Math.max(.6, (sMod(a, 'cha', .04) + sMod(b, 'cha', .04)) / 2) * ageBondMul(a, b) * Math.max(.25, 1 - before / 150), v = Math.min(100, before + m);   /* each step up is harder */
+  const before = bondOf(a, b), m = n * (hasT(a, 'caring') || hasT(b, 'caring') ? 1.5 : 1) * (hasT(a, 'loner') || hasT(b, 'loner') ? .5 : 1) * Math.max(.6, (sMod(a, 'cha', .04) + sMod(b, 'cha', .04)) / 2) * ageBondMul(a, b) * Math.max(.25, 1 - before / 150), v = Math.min(100, before + m);   /* each step up is harder */
   a.rel[b.id] = v; b.rel[a.id] = v;
   for (const [k, lvl] of [['friend', BOND.friend], ['close', BOND.close]]) if (before < lvl && v >= lvl) { if (k === 'friend') S.friendsMade = (S.friendsMade || 0) + 1; floats.push({ w: { x: (a.w.x + b.w.x) / 2, y: (a.w.y + b.w.y) / 2 }, t: k === 'close' ? '♥ CLOSE FRIENDS' : '♥ FRIENDS', col: '#ff9ac8', a: 90 }); note('routine', `${a.name} and ${b.name} are now ${k === 'close' ? 'close friends' : 'friends'}.`); }
 }
@@ -5529,7 +5523,7 @@ function dropCrate() {   /* the crate lands outside the walls, inside the map */
   for (let i = 0; i < 6; i++) { const nx = Math.round(x + Math.sign(cx - x)), ny = Math.round(y + Math.sign(cy - y)); if (Wd.inWallZone && Wd.inWallZone(nx, ny)) break; if (!Wd.walkable(world, nx, ny)) break; x = nx; y = ny; }
   const k = ['food', 'water', 'mat'][Math.floor(rnd() * 3)], r = rnd(), rar = r < .55 ? 'common' : r < .83 ? 'uncommon' : r < .96 ? 'rare' : 'epic';   /* V3D.25: crates come in rarities */
   const loot = { [k]: 8 + Math.floor(rnd() * 5) }; if (rar !== 'common') { loot.wood = 6 + Math.floor(rnd() * 5); loot.cloth = 1 + Math.floor(rnd() * 2); } if (rar === 'rare' || rar === 'epic') { loot.meds = 1 + Math.floor(rnd() * 2); loot.fuel = 1 + Math.floor(rnd() * 2); }
-  const items = rar === 'epic' ? [['kevlar', 'rifle', 'crossbow', 'katana', 'riot', 'knight', 'samurai', 'cardoor'][Math.floor(rnd() * 8)]] : [];
+  const items = rar === 'epic' ? [['kevlar', 'rifle', 'crossbow', 'katana', 'riot', 'knight', 'samurai', 'plate'][Math.floor(rnd() * 8)]] : [];
   const c = { id: 'c' + tick, w: tc(x, y), t0: tick, k, n: loot[k], loot, items, rar, until: tick + 9000 }; (S.crates ||= []).push(c); SFX('event'); return c;
 }
 function homeSpot() { const cx = Math.round((Wd.BUILD.x0 + Wd.BUILD.x1) / 2), cy = Math.round((Wd.BUILD.y0 + Wd.BUILD.y1) / 2), g = Wd.nearestWalkable(world, cx, cy) || { x: cx, y: cy }; return tc(g.x, g.y); }
@@ -6786,6 +6780,7 @@ function applySave(raw, legacy, prev) {
     if (S.shHome) { for (const m of S.shHome) { m.w = tc(7 + OFF, 10 + OFF); m.mode = 'free'; m.hp = Math.max(1, Math.round((m.hp || 1) * .5)); m.target = null; S.sv.push(m); }   /* 3D.125 review bug 3: leaving mid-fight is a rout, not a free escape: they come home hurt, with nothing, and the place is on guard */
       const L = S.shLeft; if (L && L.raid) { const F = fac(L.raid); F.att = Math.max(-100, (F.att || 0) - 15); F.raidUntil = S.day + 4; } else if (L) S.shTryDay = { ...(S.shTryDay || {}), [L.dest]: S.day };
       setTimeout(() => say('Left without orders, the squad broke and ran home hurt. Whatever they carried was lost.'), 1500); delete S.shHome; delete S.shLeft; }   /* 3D.108 */
+    convertItemIds(S); convertItemIds(S.sv);   /* W319: removed armours become the kept armour closest in defence (equipped, stock, trips, trader) */
     S.z = []; S.requests = []; setMap(S.map); S.sv.forEach(relinkSurvivor); kidsRename();   /* a town saved before the babies' names were fixed: anyone called "Kid 3" gets a real name on load */ if (S.ammo === undefined) S.ammo = 24; S.terr = S.terr || 0; if (!S.lvl) S.lvl = 1 + 3 * Math.max(0, (S.rank || 1) - 1); S.banners = S.banners || []; S.terr = Math.max(S.terr, terrOfLvl(S.lvl)); Wd.setTerritory(S.terr); edgesSwitch();   /* 3D.351 */   /* 3D.104 old saves: each old star = 3 levels */ S.inv = S.inv || {}; for (const w of (S.spare || [])) { const id = Object.keys(ITEMS).find((k) => ITEMS[k].name === (w && w[0])); if (id && id !== 'pipe') stashAdd(id); } S.spare = []; if (S.nextRaid === undefined) S.nextRaid = S.day + 1.6; if (S.nextBoss === undefined) S.nextBoss = Math.max(3, Math.ceil(S.day / 3) * 3); S.pets = S.pets || []; S.posts = (S.posts || []).filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)); S.log = S.log || []; S.kids = S.kids || []; if (S.nextTrader === undefined) S.nextTrader = S.day + 1; if (S.trader) { S.trader.path = null; S.trader.ex = S.trader.ex || [0, 0, 0, 0]; } if (S.trip) S.trip.members.forEach((m) => { if (!TRAITS[m.trait]) m.trait = rollTrait(m); });
     for (const b of world.buildings) { if (b._staffId) { const q = S.sv.find((x) => x.id === b._staffId); if (q) { b.staff = q; q.post = b; } } delete b._staffId; }
     genRun = S.power ? gens() : []; powerGrid();   /* audit: power after staff are relinked */
@@ -7216,7 +7211,7 @@ function encResolve(t, i, roll = Math.random()) {   /* i = player's choice (null
     for (const k of ['food', 'water', 'mat', 'wood', 'stone', 'fuel', 'meds', 'cloth', 'ammo']) if (o.win[k]) { const n = r(o.win[k]); t.loot[k] = (t.loot[k] || 0) + n; got.push(`${RES_ICON[k] || k} ${n}`); }
     if (o.win.mood) { encLive(t).forEach((m) => { m.sat = Math.min(100, (m.sat || 50) + o.win.mood); }); got.push(`(♥ +${o.win.mood} for the squad)`); }
     if (o.win.lead) { const opts = Object.keys(EXP_DEFS).filter((k) => k !== t.dest && !expLocked(k) && !EXP_DEFS[k].raid && !EXP_DEFS[k].stronghold && !(S.leads || []).some((l) => l.dest === k)); if (opts.length && (S.leads || []).length < 3) { const dk = opts[Math.floor(rnd() * opts.length)], D = EXP_DEFS[dk]; (S.leads ||= []).push({ id: 'l' + S.day + '_' + S.hour + '_e', dest: dk, risk: D.risks[0], text: 'Spotted on the last trip', untilH: nowH() + 16 }); got.push(`New lead: ${D.name}.`); } else got.push('Nothing new to see.'); }
-    if (o.win.item) { const pool = ['crowbar', 'machete', 'leather', 'hockey', 'goggles', 'charm', 'spear', 'axe', 'riot', 'revolver', 'kevlar', 'shotgun', 'strawhat', 'army', 'football', 'lifejacket', 'hawaii', 'beekeeper', 'footpads', 'cookware', 'bubblewrap', 'cardboard', 'mattress', 'phonebook', 'tyre', 'pillow', 'skisuit', 'ducttape', 'barrel', 'goalie', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'knight', 'samurai', 'cardoor'], id = pool[Math.floor(Math.random() * Math.min(pool.length, 4 + Math.round(rk.mult * 1.6)))]; t.items = (t.items || []).concat(id); got.push(ITEMS[id].name); }
+    if (o.win.item) { const pool = ['crowbar', 'machete', 'leather', 'hockey', 'goggles', 'charm', 'spear', 'axe', 'riot', 'revolver', 'kevlar', 'shotgun', 'strawhat', 'army', 'football', 'skisuit', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'knight', 'samurai'], id = pool[Math.floor(Math.random() * Math.min(pool.length, 4 + Math.round(rk.mult * 1.6)))]; t.items = (t.items || []).concat(id); got.push(ITEMS[id].name); }
     if (o.win.recruit) { if (popNow() < popCap()) { t.recruitNow = true; got.push('The survivor will follow the squad home.'); } else { const n = r([1, 2]); t.loot.food += n; t.ren = (t.ren || 0) + 3; got.push(`The Haven has no room, so the survivor gave them ${n} food (+3 Renown)`); } }
     if (o.win.gift) { const n = r([1, 2]); t.loot.food += n; t.loot.water += n; got.push(`They threw down ${n} food and ${n} water in thanks.`); }
     if (o.win.ren) { t.ren = (t.ren || 0) + o.win.ren; got.push(`(+${o.win.ren} Renown)`); }
@@ -9288,7 +9283,7 @@ function beingCarried(s) { const r = s.rescuer; return !!(r && r.carrying === s 
 function bleedTick(s) {
   if (s.bleed == null) { s.bleed = bleedMax(); s.warned = false; }
   if (beingCarried(s) || s.stable) return;   /* 3D.67: a Medic stabilised them */
-  if (!(townHyb('combatmedic') && tick % 2) && !(gearFx(s, 'float') && tick % 3 === 0)) s.bleed--;   /* 3D.148 Life Jacket: two ticks in three */   /* 3D.104 a Combat Medic in town: downed friends bleed out half as fast */
+  if (!(townHyb('combatmedic') && tick % 2)) s.bleed--;   /* 3D.104 a Combat Medic in town: downed friends bleed out half as fast */
   if (!s.warned && s.bleed <= 1800) { s.warned = true; note('routine', s.name + ' is bleeding out!'); }
   if (s.bleed <= 0) killSurvivor(s, 'bled out');
 }

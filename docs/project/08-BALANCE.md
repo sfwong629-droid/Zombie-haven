@@ -548,7 +548,7 @@ The draft splits today's four recipe sets by era, so better gear opens with each
 | Field Medicine | 25 | Cheaper, longer-lasting bandages (as today) |
 | Reinforced Walls | 30 | Walls get 30% more health (as today) |
 | Basic Blades | 20 | Craft: Machete, Nail Bat |
-| Scrap Armour | 25 | Craft: Biker Leathers, Football Pads, Cookware Cuirass, Football Helmet, Knee Pads |
+| Scrap Armour | 25 | Craft: Biker Leathers, Football Helmet, Knee Pads |
 | Simple Gadgets | 25 | Craft: Lifting Gloves, Back Brace, Running Shoes, Reading Glasses, Lucky Charm, School Backpack, Tool Belt |
 
 **Era 2, after the first Banner (6 projects, about 360 points)**
@@ -580,3 +580,6 @@ Crafting with parts (`11-CRAFTING.md`, approved 20 Nov) sits on top of this: res
 
 Not checked yet: whether traders, loot or the Armory already hand out era 3 and City gear early, which would undercut this. A town that already crafted or found an item keeps it.
 
+
+
+**Armour clean-up (14 Dec, W319).** 15 armours removed (Pillow, Bubble Wrap, Cardboard Box, Mattress Vest, Phone Book, Tyre, Barrel, Duct Tape Suit, Cookware Cuirass, Hawaiian Shirt, Life Jacket, Car Door, Goalie Pads, Football Pads, Beekeeper Suit). Effects kept by moving: `hide` to Ghillie Suit, `rubble` to Scrap Plate, `wall` to Sports Pads; `gas` stays on Hazmat; `charge` stays on Samurai, `bite` on Knight. Dropped: blunt, regen (armour only; Medic Pouch keeps it), pop, rest, bounce, float, aloha, clang. The Football Pads and Cookware Cuirass recipes are gone from the Scrap Armour research.

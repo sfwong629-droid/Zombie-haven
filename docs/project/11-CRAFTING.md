@@ -81,8 +81,6 @@ One recipe per craftable item (the 47 items of the research plan; the Armory's o
 | Machete | 2 scrap, 1 Leather, 1 Duct Tape |
 | Nail Bat | 2 wood, 4 Nails, 1 Duct Tape |
 | Biker Leathers | 3 Leather, 1 Rope, 1 cloth |
-| Football Pads | 2 Leather, 2 Duct Tape, 2 cloth |
-| Cookware Cuirass | 4 scrap, 2 Rope, 1 Leather |
 | Football Helmet | 2 scrap, 1 Leather, 1 Duct Tape |
 | Knee Pads | 1 Leather, 1 Duct Tape |
 | Lifting Gloves | 1 Leather, 1 cloth |

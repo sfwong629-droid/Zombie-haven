@@ -73,7 +73,7 @@ function beingCarried(s) { const r = s.rescuer; return !!(r && r.carrying === s 
 function bleedTick(s) {
   if (s.bleed == null) { s.bleed = bleedMax(); s.warned = false; }
   if (beingCarried(s) || s.stable) return;   /* 3D.67: a Medic stabilised them */
-  if (!(townHyb('combatmedic') && tick % 2) && !(gearFx(s, 'float') && tick % 3 === 0)) s.bleed--;   /* 3D.148 Life Jacket: two ticks in three */   /* 3D.104 a Combat Medic in town: downed friends bleed out half as fast */
+  if (!(townHyb('combatmedic') && tick % 2)) s.bleed--;   /* 3D.104 a Combat Medic in town: downed friends bleed out half as fast */
   if (!s.warned && s.bleed <= 1800) { s.warned = true; note('routine', s.name + ' is bleeding out!'); }
   if (s.bleed <= 0) killSurvivor(s, 'bled out');
 }

@@ -89,25 +89,11 @@ All 27 are **in game**. Each is `assets/characters/ai3d_v2/armor_<id>_m3.glb`, m
 | The Foundry | `foundry` | 3D.141, replaced by v2 in 3D.144 |
 | The Hollow | `hollow` | 3D.144 |
 
-**Armour the player can wear:**
+**Armour the player can wear:** (14 Dec, W319: Life Jacket, Football Pads, Hawaiian Shirt, Beekeeper Suit, Cookware Cuirass, Bubble Wrap, Cardboard Box, Mattress Vest, Phone Book, Tyre, Pillow, Duct Tape Suit, Barrel and Goalie Pads, and the Car Door, were removed; their `armor_<id>_m3.glb` models are deleted. Old saves convert, see `runs/ui_samples/armor_cleanup.md`.)
 | Item | id | Batch | Tripo source name |
 |---|---|---|---|
 | Riot Vest | `riot` | first one (3D.99) | riot |
-| Life Jacket | `lifejacket` | 1 (3D.148) | lifejacket |
-| Football Pads | `footpads` | 1 | football |
-| Hawaiian Shirt | `hawaii` | 1 | hawaii |
-| Beekeeper Suit | `beekeeper` | 1 | beekeeper |
-| Cookware Cuirass | `cookware` | 1, refitted 3D.156 | cookware2 |
-| Bubble Wrap | `bubblewrap` | 2 (3D.149), refitted 3D.156 | bubblewrap2 |
-| Cardboard Box Armour | `cardboard` | 2 | cardboard |
-| Mattress Vest | `mattress` | 2 | mattress |
-| Phone Book Armour | `phonebook` | 2 | phonebook |
-| Tyre Armour | `tyre` | 2 | tyre |
-| Pillow Armour | `pillow` | 3 (3D.150) | pillow |
 | Winter Parka | `skisuit` | 3 | skisuit |
-| Duct Tape Suit | `ducttape` | 3, refitted 3D.156 | ducttape2 |
-| Barrel Armour | `barrel` | 3 | barrel |
-| Goalie Pads | `goalie` | 3, refitted 3D.156 | goalie2 |
 | Chef's Whites | `chef` | 4 (3D.154, items in 3D.155) | chef |
 | Field Medic Vest | `medic` | 4 | medic |
 | Mechanic's Coveralls | `mechanic` | 4 | mechanic |
@@ -127,7 +113,7 @@ These 14 are in the game and can be found and worn, but have no model of their o
 | Scrap Plate | `plate` | hard pieces: Tripo model |
 | Tactical Plate Carrier | `tactical` | hard pieces: Tripo model |
 | SWAT Armor | `swatarmor` | hard pieces: Tripo model |
-| Hazmat Suit | `hazmat` | full suit (like the Beekeeper Suit): Tripo model for the hard parts, the suit painted |
+| Hazmat Suit | `hazmat` | full suit (like the Winter Parka): Tripo model for the hard parts, the suit painted |
 | Firefighter Coat | `firecoat` | coat painted; Tripo model only if it gets hard parts (air tank, buckles) |
 | Ghillie Suit | `ghillie` | shaggy shape: Tripo model |
 | Work Jacket | `jacket` | soft clothing: Tripo model later (owner, 16 Nov) |

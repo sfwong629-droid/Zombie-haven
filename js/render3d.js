@@ -1378,7 +1378,7 @@ function setOutfit(a, id, mode) {   // 3D.94 compare: mode 'rigid' | 'shell' | '
   else for (const [bn, g] of clothRigid(a, col)) { const b = boneOf(a, bn); if (b) a.outfit.push(attachTo(a, b, g)); }
   a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.updateMatrixWorld(true);
 }
-const CLOTHES = { footpads: '#c8242c', hawaii: '#17a58c', foundry: '#a4553a', toll: '#3a3a40', quar: '#5d6b44', helix: '#e6eaec', green: '#d8c9a0', hollow: '#4a3f52', jacket: '#3d5f91', leather: '#6b4226', hockey: '#e6e1d4', biker: '#2c2c31', riot: '#3b4a5a', kevlar: '#4b5540', military: '#5d6b44', plate: '#5a5a55',
+const CLOTHES = { foundry: '#a4553a', toll: '#3a3a40', quar: '#5d6b44', helix: '#e6eaec', green: '#d8c9a0', hollow: '#4a3f52', jacket: '#3d5f91', leather: '#6b4226', hockey: '#e6e1d4', biker: '#2c2c31', riot: '#3b4a5a', kevlar: '#4b5540', military: '#5d6b44', plate: '#5a5a55',
   hoodie: '#8a8f96', raincoat: '#f2c230', firecoat: '#b8432f', hazmat: '#c9d34a', ghillie: '#6b7a3a', tactical: '#3f4636', swatarmor: '#262a30' };   // 3D.28 new clothing
 /* 3D.31 looks: skin tone, hair colour and hairstyle per survivor (v2 models), together with the Clothing shirt colour.
    One shader on the v2 texture: skin = the peach areas scaled to the new tone (shading kept), hair = the near-black brown
@@ -1394,8 +1394,8 @@ function headZone(a) {   // 3D.31: where the face is, in the model's rest space,
   a.o.updateMatrixWorld(true); const M = new THREE.Matrix4().copy(a.o.matrixWorld).invert().multiply(m.matrixWorld);
   const z = { M, brow: f.hb + (f.top - f.hb) * .46, cz: f.z, cx: f.x, hw: f.hw }; headZones.set(a.src, z); return z;
 }
-const SHORTS3D = { hawaii: .33 }, SLEEVE3D = { hawaii: .59, footpads: .66 },   /* short sleeves painted on the upper arm, down to this height */
-   FLORAL3D = { hawaii: 1 };   /* 3D.148 soft clothes are painted on the survivor's own clothes: shorts turn the legs below this height to skin, a floral shirt gets flowers */
+const SHORTS3D = {}, SLEEVE3D = {},   /* short sleeves painted on the upper arm, down to this height */
+   FLORAL3D = {};   /* 3D.148 soft clothes are painted on the survivor's own clothes: shorts turn the legs below this height to skin, a floral shirt gets flowers */
 /* 3D.154 the painted layer. Cloth (shirt, sleeves, trousers, gloves, boots) is painted on the survivor's own body by body part
    (read from the skin weights), so it cannot tear and follows every clip; only the chunky hard pieces stay a 3D model.
    top/legs/hand/foot: colours. sleeve: 'long' | 'short' | 'none' (bare arms). shorts: bare shins. pat: 'check' | 'stripe' on the legs, 'flower' | 'hoop' on the top (pat2 = its second colour). arm: sleeve colour when not the top's. */
@@ -1403,19 +1403,10 @@ const PAINT3D = {
   hivis: { top: '#adaba6', sleeve: 'short', legs: '#e3c88f', hand: '#e8c97f', foot: '#b98d4c' },
   chef: { top: '#f4f2ee', sleeve: 'short', waist: .5, legs: '#f0f0f0', pat: 'check', pat2: '#55555a', hand: '#d9444a', foot: '#3c3c40' },
   garden: { top: '#f5d51f', sleeve: 'short', legs: '#adb26f', hand: '#bd9e6e', foot: '#9a7b52' },
-  goalie: { top: '#f2f2f2', sleeve: 'long', legs: '#d9505f', shin: '#55555a', hand: '#f5f5f5', foot: '#444448' },
-  pillow: { top: '#dfe1e6', sleeve: 'short', legs: '#dfe1e6', foot: '#a6b8d6' },
-  bubblewrap: { top: '#bababc', sleeve: 'none', legs: '#bababc', foot: '#f0f0f0' },
-  cookware: { top: '#7a5c40', sleeve: 'short', legs: '#8f7355', foot: '#5a4a40' },
   medic: { top: '#57bdb0', sleeve: 'short', legs: '#57bdb0', hand: '#1fcff7', foot: '#e3e3e3' },
   mechanic: { top: '#7587ad', sleeve: 'short', legs: '#7587ad', hand: '#fabd12', foot: '#9a744a' },
-  cardboard: { top: '#b99b6b', sleeve: 'none', legs: '#ba9c6b', foot: '#7d6f5e' },
-  barrel: { top: '#8a7355', sleeve: 'short', legs: '#b09473', foot: '#7d736b' },
-  footpads: { top: '#d94d4d', sleeve: 'short', legs: '#f5f5f5', shin: '#d94f4f', foot: '#55555a' },
-  hawaii: { top: '#4dd1bd', sleeve: 'short', pat: 'flower', pat2: '#ffd21a', legs: '#e0c998', shorts: true },
-  ducttape: { top: '#d6d6d6', sleeve: 'long', legs: '#d6d6d6', hand: '#b4b4b6', foot: '#98989c' },
 };
-const PANTS3D = { footpads: '#ecebe6', hawaii: '#c9b07a', toll: '#1d1f24', foundry: '#3b3836', quar: '#5d6b44', green: '#7a5a3c', hollow: '#2e2833' }, CAMO3D = { quar: 1 };   /* 3D.144 owner: a shirt and a trouser colour per faction; Quarantine Command in green-and-brown camouflage; the Toll Kings dark */
+const PANTS3D = { toll: '#1d1f24', foundry: '#3b3836', quar: '#5d6b44', green: '#7a5a3c', hollow: '#2e2833' }, CAMO3D = { quar: 1 };   /* 3D.144 owner: a shirt and a trouser colour per faction; Quarantine Command in green-and-brown camouflage; the Toll Kings dark */
 function clothMaterial(fem, id, lk, zone, suit = null) {   // the v2 texture with skin, hair and (Clothing) shirt recoloured; suit: everything below the neck that isn't skin in one colour (under a 3D armour set)
   const col = CLOTHES[id], sk = lk ? lk.sk : -1, hr = lk ? lk.hr : -1, pt = PANTS3D[id] || null, cm = CAMO3D[id] ? 1 : FLORAL3D[id] ? 2 : 0, shy = SHORTS3D[id] || 0, sly = SLEEVE3D[id] || 0, pn = (suit === 'paint' && PAINT3D[id]) || null, key = (pn ? 'P' + id + '|' : '') + (fem ? 'f' : 'm') + (col || '') + '|' + sk + '|' + hr + (zone ? 'z' : '') + (suit || '') + (suit && SUITSKIN3D[id] ? 'k' : '') + (pt || '') + cm + (shy ? 'h' : '') + (sly ? 'v' + sly : ''); if (clothMats[key]) return clothMats[key];
   const src = fem ? FEMALE3D : MALE, m = new THREE.MeshToonMaterial({ map: src.body.material.map, gradientMap: grad });
@@ -1462,7 +1453,7 @@ function clothMaterial(fem, id, lk, zone, suit = null) {   // the v2 texture wit
 /* 3D.96 converter-made armour sets, fitted to the male rig by tools/art/b3d/fit_armor.py. Bound to the wearer's own skeleton
    (bones matched by name, the set's bind pose), so they bend with every clip. */
 let ARMOR3D_DONE = false;   /* 3D.151 the Gear test page waits for every fitted armour */
-const HEAD3D = { quar: 1, helix: 1, foundry: 1, green: 1, hollow: 1 }, ARMOR3D = {}, SUIT3D = { riot: '#262b35', helix: '#e6eaec', beekeeper: '#efede6', lifejacket: '#2b3550', cookware: '#6b4a30', mattress: '#7088c2', cardboard: '#8a6242', phonebook: '#4a4a4c', tyre: '#77743f', bubblewrap: '#8b8d92', pillow: '#b9bdc6', barrel: '#5c4029', goalie: '#e8e6e1', skisuit: '#f07a12', ducttape: '#a9adb2', chef: '#efece4', medic: '#25978a', mechanic: '#2f4170', garden: '#5f7a35', hivis: '#c9a46a', swatarmor: '#262a30', military: '#5d6b44', knight: '#3c3f47', samurai: '#2b2b3d', cardoor: '#55595f' }, SUITSKIN3D = { beekeeper: 1, skisuit: 1, ducttape: 1 }, FAC_GEAR3D = { foundry: 'foundry', toll: 'toll', quar: 'quar', helix: 'helix', green: 'green', hollow: 'hollow' };   /* 3D.142 the owner's Tripo kits, one per faction (Helix: a white suit under the hood and harness) */   // the undersuit colour: shirt, trousers and boots under the set
+const HEAD3D = { quar: 1, helix: 1, foundry: 1, green: 1, hollow: 1 }, ARMOR3D = {}, SUIT3D = { riot: '#262b35', helix: '#e6eaec', skisuit: '#f07a12', chef: '#efece4', medic: '#25978a', mechanic: '#2f4170', garden: '#5f7a35', hivis: '#c9a46a', swatarmor: '#262a30', military: '#5d6b44', knight: '#3c3f47', samurai: '#2b2b3d' }, SUITSKIN3D = { skisuit: 1 }, FAC_GEAR3D = { foundry: 'foundry', toll: 'toll', quar: 'quar', helix: 'helix', green: 'green', hollow: 'hollow' };   /* 3D.142 the owner's Tripo kits, one per faction (Helix: a white suit under the hood and harness) */   // the undersuit colour: shirt, trousers and boots under the set
 function setArmor3D(a, id) {
   const key = id && ARMOR3D[id] && (a.src === MALE || a.src === FEMALE3D) ? id : '';
   if ((a.arm3dKey || '') === key) return; if (a.arm3d) { a.arm3d.parent && a.arm3d.parent.remove(a.arm3d); a.arm3d = null; } a.arm3dKey = key; if (!key) return;
@@ -2810,7 +2801,7 @@ inkButton();
   /* 3D.126 the old survivor bases (survivor_v2, survivor_v2_f) and their zombie skins are no longer loaded: every zombie type has its own model */
   if (CHAR_V2) { try { const f = await load('assets/characters/ai3d_v2/survivor_f3.glb'); f.body = null; f.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body') f.body = o; }); if (!f.body) f.scene.traverse((o) => { if (o.isSkinnedMesh && !f.body) f.body = o; }); toonScene(f.scene, null, true); f.v2 = true; f.m3 = true; f.stride = STRIDE.f3; FEMALE3D = f; } catch (e) { console.warn('female model', e); FEMALE3D = ZFEMALE; } }   /* 3D.124 the owner's original female (rigged like the original male, with finger bones) */
   if (CHAR_V2) { try { const gr = await load('assets/characters/ai3d_v2/gear_weapons.glb'); toonScene(gr.scene, null, true); fitGear(gr, [MALE, FEMALE3D]); } catch (e) { console.warn('gear models', e); } }   /* 3D.94 */
-  if (CHAR_V2) for (const id of ['riot', 'foundry', 'toll', 'quar', 'helix', 'green', 'hollow', 'beekeeper', 'lifejacket', 'cookware', 'footpads', 'hawaii', 'mattress', 'cardboard', 'phonebook', 'tyre', 'bubblewrap', 'pillow', 'barrel', 'goalie', 'skisuit', 'ducttape', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'swatarmor', 'military', 'knight', 'samurai', 'cardoor']) { try { const g = await load(`assets/characters/ai3d_v2/armor_${id}_m3.glb`); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) ARMOR3D[id] = n; }); } catch (e) { console.warn('armor model', id, e); } }   /* 3D.96 */ for (const [id, od] of Object.entries(OUTFIT3D)) { try { const g = await load(od.url); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) OUTFIT_SRC[id] = n; }); } catch (e) { console.warn('outfit model', id, e); } }   /* 3D.508 */ ARMOR3D_DONE = true;
+  if (CHAR_V2) for (const id of ['riot', 'foundry', 'toll', 'quar', 'helix', 'green', 'hollow', 'skisuit', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'swatarmor', 'military', 'knight', 'samurai']) { try { const g = await load(`assets/characters/ai3d_v2/armor_${id}_m3.glb`); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) ARMOR3D[id] = n; }); } catch (e) { console.warn('armor model', id, e); } }   /* 3D.96 */ for (const [id, od] of Object.entries(OUTFIT3D)) { try { const g = await load(od.url); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) OUTFIT_SRC[id] = n; }); } catch (e) { console.warn('outfit model', id, e); } }   /* 3D.508 */ ARMOR3D_DONE = true;
   const il = new THREE.ImageLoader();
   await Promise.all(['angry', 'hurt', 'ko', 'happy'].map((e) => il.loadAsync(base + 'male_mid_face_' + e + '.png').then((img) => { FACE_OVL[e] = imgTex(img); }).catch(() => {})));
   if (CHAR_V2) await Promise.all(ZFIRST.map((k) => zLoad(k)));   /* 3D.126 the rest load on first sight */
