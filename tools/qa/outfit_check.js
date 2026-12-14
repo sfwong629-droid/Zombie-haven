@@ -6,7 +6,7 @@
 const Q = require('./lib'), fs = require('fs'), path = require('path');
 const OUT = path.resolve(__dirname, '..', '..', 'runs', 'ui_samples'), TMP = path.join(OUT, 'outfit_tmp'); fs.mkdirSync(TMP, { recursive: true });
 const SIZES = [[360, 640], [390, 844], [430, 932]], fails = []; const ck = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails.push(msg); };
-const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['leather', false], ['kevlar', false], ['riot', true], ['biker', true], ['hazmat', true], ['tactical', false, true], ['swatarmor', true], ['military', true], ['raincoat', false, true], ['hivis', false], ['chef', false, true], ['mechanic', false], ['garden', false, true], ['medic', false], ['hockey', false], ['ghillie', false], ['plate', false], ['skisuit', false, true]];   // [id, has its own gloves + boots, (tactical) boots only: a gloves item still shows]   // [armour id, has its own gloves + boots]
+const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['leather', false], ['kevlar', false], ['riot', true], ['biker', true], ['hazmat', true], ['tactical', false, true], ['swatarmor', true], ['military', true], ['raincoat', false, true], ['hivis', false], ['chef', false, true], ['mechanic', false], ['garden', false, true], ['medic', false], ['hockey', false], ['ghillie', false], ['plate', false], ['skisuit', false, true], ['knight', true], ['samurai', true]];   // [id, has its own gloves + boots, (tactical) boots only: a gloves item still shows]   // [armour id, has its own gloves + boots]
 (async () => {
   const b = await Q.launch(), shots = [];
   for (const [w, h] of SIZES) {
