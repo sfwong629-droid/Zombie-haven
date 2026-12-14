@@ -89,6 +89,7 @@ Serve the game while testing: `python3 -m http.server 8765` from the repo root (
 
 1. **Sheet:** ChatGPT image with `tools/chatgpt/armor_sheet_prompt.md`. Show the owner the whole sheet first. Split with
    `python3 tools/art/sheets/cutloc.py sheet.png <item> OUTDIR` (or `dataurls.py` for images copied out of the browser, see `tools/chatgpt/helpers.js`).
+2. **Tripo settings (owner, 13 Dec, 22:23: "make sure to not waste any tripo credit if we can go with a lower model")**: Multi-view (Front, Right, Back; Left empty), Private, Ultra Mesh Quality OFF, texture 2K, PBR OFF, Remove Lighting ON, polycount 500,000: **40 credits** a model (it was 70 with Ultra, 4K and PBR on; 140 without the December sale). The game cuts every model to about 16,000 triangles, so more is wasted. The settings are saved in the owner's Tripo. The Planning chat can do this through the browser pane (views uploaded from the `tripo-sheets` branch on GitHub; the GLB taken from the viewer's meshopt file, decoded with gltf-transform).
 2. **Owner makes the Tripo model** and sends `<Kit>.glb`. Put it in the kit work folder (`$ZH_KITS`, default `kits_work/`, not committed).
 3. **Inspect:** `python3 tools/art/b3d/kit/insp.py <Kit>` (in the work folder) -> `<Kit>_fc.npy`.
 4. **Spec:** add the item to `tools/art/b3d/fits/specs.json` (vpose, drop / keep / splitat / core / solid / rigid options; see `gear_strip_pink.py`).
