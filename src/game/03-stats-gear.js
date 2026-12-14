@@ -160,7 +160,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   tactical: { name: "Tactical Vest", slot: "armor", def: 9, cost: 12, st: { per: 1 } },
   swatarmor: { name: "SWAT Armor", slot: "armor", def: 12, cost: 16, st: { agi: -1 } },
   // ---- 3D.505 owner's Tripo models, 13 Dec: three rare armour finds
-  knight: { name: "Knight Armour", slot: "armor", def: 10, cost: 11, st: { agi: -2 }, fx: "bite" },
+  knight: { name: "Knight Armor", slot: "armor", def: 10, cost: 11, st: { agi: -2 }, fx: "bite" },
   samurai: { name: "Samurai Armor", slot: "armor", def: 9, cost: 11, st: { str: 1, agi: -1 }, fx: "charge" },
   cardoor: { name: "Car Door", slot: "armor", def: 9, cost: 9, st: { agi: -2 }, fx: "rubble" },
   headlamp: { name: "Headlamp", slot: "head", def: 0, cost: 3, fx: "night", shape: "headlamp" },
