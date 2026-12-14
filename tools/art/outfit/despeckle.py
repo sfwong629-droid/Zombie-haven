@@ -20,7 +20,7 @@ pa=j['accessors'][p['attributes']['POSITION']];pbv=j['bufferViews'][pa['bufferVi
 P=np.frombuffer(d,'f4',pa['count']*3,po).reshape(-1,3).astype(float);tr=cKDTree(P);root=-np.ones(len(P),int)
 for i in range(len(P)):   # greedy clusters: a vertex joins the first centre within 4 mm, else is a centre (nobody moves more than 4 mm)
     if root[i]>=0:continue
-    for k in tr.query_ball_point(P[i],0.004):
+    for k in tr.query_ball_point(P[i],float(__import__("os").environ.get("ZH_WELD","0.004"))):
         if root[k]<0:root[k]=i
 Q=P.copy()
 for r in set(root.tolist()):
