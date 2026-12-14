@@ -286,14 +286,28 @@
   function sfx(c, out, t, k, vol, rate = 1) { const b = SFXB[k]; if (!b) return false; const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate * (1 + (Math.random() - .5) * .05); const g = c.createGain(); g.gain.value = vol; s.connect(g); g.connect(out); s.start(t); return true; }
   const NOTES = [['C', 0], ['Eb', 3], ['Gb', 6], ['A', 9]], BANK = {}, KITB = {}; let bankP = null;
   const AUDIO_BASE = (window.ZH_AUDIO_BASE || 'assets/audio/');
-  async function loadBank(c) {
+  function loadBank(c) {
     if (bankP) return bankP; const dec = (ab) => new Promise((ok, no) => { const p = c.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
     const get = (u) => fetch(AUDIO_BASE + u).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(u))).then(dec);
-    const jobs = [];
-    for (const [k, [a, b]] of Object.entries(INST)) { BANK[k] = []; for (let o = a; o <= b; o++) for (const [n, off] of NOTES) jobs.push(get(`${k}/${n}${o}.mp3`).then((buf) => BANK[k].push({ m: 12 * (o + 1) + off, buf })).catch(() => {})); }
-    for (const k of KIT) jobs.push(get(`kit/${k}.mp3`).then((buf) => { KITB[k] = buf; }).catch(() => {}));
-    for (const k of SFXN) jobs.push(get(`sfx/${k}.mp3`).then((buf) => { SFXB[k] = buf; }).catch(() => {}));
-    return (bankP = Promise.all(jobs));
+    /* 3D.504 packs: each instrument's notes are in ONE file (assets/audio/<folder>.pack.mp3, offsets in packs.json, made by tools/audio/pack.py), decoded once and cut
+       into one AudioBuffer per note, so the rest of this file is unchanged. If packs.json (or a pack) is missing, the old per-note files load as before. */
+    const slice = (big, [st, du]) => { const r = big.sampleRate, a = Math.round(st * r), n = Math.max(1, Math.min(Math.round(du * r), big.length - a)), b = c.createBuffer(1, n, r); b.getChannelData(0).set(big.getChannelData(0).subarray(a, a + n)); return b; };
+    return (bankP = (async () => {
+      const PK = await fetch(AUDIO_BASE + 'packs.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const jobs = [], group = (folder, names, put) => {   // names: the notes in that folder; put(name, buffer)
+        const single = (n) => get(`${folder}/${n}.mp3`).then((buf) => put(n, buf)).catch(() => {}), T = PK && PK[folder];
+        if (!T) { for (const n of names) jobs.push(single(n)); return; }
+        jobs.push(get(folder + '.pack.mp3').then((big) => { const cut = names.map((n) => (T[n] ? [n, slice(big, T[n])] : null)); cut.forEach((x, i) => (x ? put(x[0], x[1]) : jobs.push(single(names[i])))); }, () => Promise.all(names.map(single))));
+      };
+      for (const [k, [a, b]] of Object.entries(INST)) {
+        BANK[k] = []; const M = {};
+        for (let o = a; o <= b; o++) for (const [n, off] of NOTES) M[`${n}${o}`] = 12 * (o + 1) + off;
+        group(k, Object.keys(M), (n, buf) => BANK[k].push({ m: M[n], buf }));
+      }
+      group('kit', KIT, (k, buf) => { KITB[k] = buf; });
+      group('sfx', SFXN, (k, buf) => { SFXB[k] = buf; });
+      for (let i = 0; i < jobs.length; i++) await jobs[i];   /* single-note jobs added while a pack decodes (a note missing from it) are waited for too */
+    })());
   }
   const LEVEL = { fid: .8, gtr: 1, nyl: 1.1, bass: 1.6, banjo: .9, harp: .7, vibes: 1, tpt: .8, str: .9, mbox: .8, whis: .7, ep: 1, cello: 1.1, brass: .8, timp: 1.2, piano: 1, flu: .8, glk: .6, acc: .7, pz: 1.2, obo: .8, cel: .8, hrn: .9, tub: .7 };
   function samp(c, out, t, k, f, vol, dur = 1.5, pan = 0, att = .004, rel = .25) {   // play instrument k at frequency f; false if not loaded
@@ -566,6 +580,7 @@
       const buf = await c.startRendering(); return buf.getChannelData(0);
     },
     names: Object.keys(FX),
+    bank() { return loadBank(new OfflineAudioContext(1, 1, 44100)).then(() => ({ BANK, KITB, SFXB, INST, KIT, SFXN, NOTES })); },   /* for tools/qa/audio_pack_check.js */
   };
   window.SND = SND;
 })();
