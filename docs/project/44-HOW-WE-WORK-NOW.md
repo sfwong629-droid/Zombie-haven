@@ -47,3 +47,6 @@ Two jobs that touch the same files never run at the same time; the second waits 
 - **Haiku** for small word fixes and tidying lists.
 - One or two workers at a time; small jobs (one build, then stop); no overnight runs unless asked; before anything big the Planning chat says roughly how heavy it is.
 - Scheduled sessions take the model the Planning chat is on when they are made, so the routine uses workers inside the Planning chat's own session, where the model is chosen per job. (The four sessions of 13 Dec, 11:02 to 11:08, run on Opus 5.5.)
+
+## Asking the owner
+- **Downloads and other yes or no asks come as buttons**, not a question to type an answer to (owner, 14 Dec, 00:01: "when you ask if you can download, just generate a yes button so i dont need to type yes out"). The ask still names the file, where it comes from and its size.
