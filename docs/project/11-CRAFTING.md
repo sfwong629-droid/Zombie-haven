@@ -126,7 +126,7 @@ One recipe per craftable item (the 47 items of the research plan; the Armory's o
 | Magnum (Forge) | 2 Gun Parts, 1 Steel Plate, 2 Springs |
 | Kevlar Vest (Forge) | 3 Kevlar Fibre, 2 cloth, 1 Glue |
 | Scrap Plate (Forge) | 3 Steel Plate, 2 Leather, 2 Rope |
-| Tactical Vest (Forge) | 2 Kevlar Fibre, 3 cloth, 2 Duct Tape |
+| Tactical Plate Carrier (Forge) | 2 Kevlar Fibre, 3 cloth, 2 Duct Tape |
 | SWAT Helmet (Forge) | 2 Steel Plate, 1 Kevlar Fibre, 1 Rubber, 1 Glue |
 | Dog Tags | 1 Steel Plate, 1 Wire |
 

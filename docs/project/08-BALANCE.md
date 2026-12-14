@@ -565,7 +565,7 @@ The draft splits today's four recipe sets by era, so better gear opens with each
 | Project | Points | What it gives |
 |---|---|---|
 | Heavy Weapons (Forge) | 130 | Craft: Sledgehammer, Spiked Club, Shotgun, Magnum |
-| Hard Armour (Forge) | 130 | Craft: Kevlar Vest, Scrap Plate, Tactical Vest, SWAT Helmet |
+| Hard Armour (Forge) | 130 | Craft: Kevlar Vest, Scrap Plate, Tactical Plate Carrier, SWAT Helmet |
 | Veteran Kit | 80 | Craft: Dog Tags |
 | Generator Tuning (new) | 100 | Generators burn 25% less fuel |
 | Field Surgery (new) | 120 | A downed survivor holds on 50% longer before dying |

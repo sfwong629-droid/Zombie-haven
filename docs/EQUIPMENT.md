@@ -124,7 +124,7 @@ Hats show on the head in 3D. Soft hats give a stat; helmets give DEF.
 
 ## New gear (3D.29) — inspired by Last Day on Earth
 
-25 new items, picked from Last Day on Earth's weapon and armour lists (golf club, cleaver, shovel, road sign, spiked club, magnum; hazmat suit, firefighter coat, ghillie suit, tactical vest, SWAT gear, gas mask, backpacks). All passed the same balance test.
+25 new items, picked from Last Day on Earth's weapon and armour lists (golf club, cleaver, shovel, road sign, spiked club, magnum; hazmat suit, firefighter coat, ghillie suit, tactical plate carrier, SWAT gear, gas mask, backpacks). All passed the same balance test.
 
 - **Weapons:** −7% to +9% of the cost curve (rule is ±10%).
 - **Hats and accessories:** 0.3–1.1% combat gain per part, the same range as the existing ones. Most of their value is a special effect, not fighting.
@@ -150,7 +150,7 @@ Hats show on the head in 3D. Soft hats give a stat; helmets give DEF.
 | Firefighter Coat | 5 | 6 | Puts out fires 60% faster |
 | Hazmat Suit | 3 | 6 | Spitter and bloated damage −60% |
 | Ghillie Suit | 2 | 6 | +2 AGI |
-| Tactical Vest | 9 | 12 | +1 PER |
+| Tactical Plate Carrier | 9 | 12 | +1 PER |
 | SWAT Armor | 12 | 16 | −1 AGI |
 
 ### Hats
@@ -177,14 +177,14 @@ Hats show on the head in 3D. Soft hats give a stat; helmets give DEF.
 ### Where they come from
 
 - **Armory:** golf club, hatchet, cleaver, hoodie, raincoat, headlamp, tactical cap, backpack, watch, knee pads, tool belt.
-- **Crafting:** Blades adds shovel, road sign and spiked club. Firearms adds the magnum. Body Armor adds the firefighter coat, hazmat, ghillie, tactical vest, SWAT armour, gas mask and SWAT helmet. Gadgets adds the hiking pack, medic pouch and walkie.
+- **Crafting:** Blades adds shovel, road sign and spiked club. Firearms adds the magnum. Body Armor adds the firefighter coat, hazmat, ghillie, tactical plate carrier, SWAT armour, gas mask and SWAT helmet. Gadgets adds the hiking pack, medic pouch and walkie.
 - **Loot:** accessory finds and expedition loot can drop the packs, watch, walkie, medic pouch, headlamp, gas mask, the new coats, shovel and road sign.
 - **Trader:** sells anything costing 4 or more, as before.
 
 ### Looks
 
 Each item shows on the 3D model and in the portrait:
-- Clothing recolours the shirt. The tactical vest and SWAT armour also add plates.
+- Clothing recolours the shirt. The tactical plate carrier and SWAT armour also add plates.
 - Hats are new toon shapes: a lamp band, a mask with lenses and a filter, a cap, and a helmet with a visor.
 - Accessories are small pieces on the bones: a pack on the back, pouches on the belt, a watch, knee pads, and a radio on the chest.
 

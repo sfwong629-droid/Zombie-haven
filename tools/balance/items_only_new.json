@@ -102,7 +102,7 @@
   }
  },
  "tactical": {
-  "name": "Tactical Vest",
+  "name": "Tactical Plate Carrier",
   "slot": "armor",
   "def": 9,
   "cost": 12,

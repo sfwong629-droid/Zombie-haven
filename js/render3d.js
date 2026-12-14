@@ -1475,7 +1475,9 @@ function setArmor3D(a, id) {
 const OUTFIT3D = { firecoat: { url: 'assets/characters/ai3d_v2/outfit_firecoat_m3.glb', gloves: true, boots: true },
   jacket: { url: 'assets/characters/ai3d_v2/outfit_workjacket_m3.glb', gloves: false, boots: false }, hoodie: { url: 'assets/characters/ai3d_v2/outfit_hoodie_m3.glb', gloves: false, boots: false },
   leather: { url: 'assets/characters/ai3d_v2/outfit_leather_m3.glb', gloves: false, boots: false }, kevlar: { url: 'assets/characters/ai3d_v2/outfit_kevlar_m3.glb', gloves: false, boots: false },
-  riot: { url: 'assets/characters/ai3d_v2/outfit_riot_m3.glb', gloves: true, boots: true } }   /* 3D.511 (W319 batch 1) five more */   /* 3D.509 an outfit with its own gloves / boots hides the gloves / shoes item's look (stats still count) */, OUTFIT_SRC = {}, OUTFIT_HEAD = new Map();
+  riot: { url: 'assets/characters/ai3d_v2/outfit_riot_m3.glb', gloves: true, boots: true },
+  biker: { url: 'assets/characters/ai3d_v2/outfit_biker_m3.glb', gloves: true, boots: true }, hazmat: { url: 'assets/characters/ai3d_v2/outfit_hazmat_m3.glb', gloves: true, boots: true }, tactical: { url: 'assets/characters/ai3d_v2/outfit_tactical_m3.glb', gloves: false, boots: true },
+  swatarmor: { url: 'assets/characters/ai3d_v2/outfit_swatarmor_m3.glb', gloves: true, boots: true }, military: { url: 'assets/characters/ai3d_v2/outfit_military_m3.glb', gloves: true, boots: true } }   /* 3D.513 (W319 batch 2) five more */   /* 3D.511 (W319 batch 1) five more */   /* 3D.509 an outfit with its own gloves / boots hides the gloves / shoes item's look (stats still count) */, OUTFIT_SRC = {}, OUTFIT_HEAD = new Map();
 function headOnlyGeo(src) {   // triangles whose three vertices are above the neck cut (neck bone + .01) in bind pose; cached per body geometry
   if (OUTFIT_HEAD.has(src.geometry)) return OUTFIT_HEAD.get(src.geometry);
   const g0 = src.geometry, P = g0.attributes.position, sk = src.skeleton, ni = sk.bones.findIndex((b) => b.name === 'neck'); if (ni < 0) return null;
