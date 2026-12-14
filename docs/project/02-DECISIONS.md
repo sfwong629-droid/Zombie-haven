@@ -235,6 +235,7 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 15 Nov: The Toll Kings find the town by day 5–7.
 
 ## Art and assets
+- 13 Dec (owner, 20:53, "3 use (C)"): the Police Tripo model is SWAT Armor, Bomb Squad is Military Armor; Knight, Samurai and Car Door are three new rare armour finds. Hairstyles: "few styles per suvivior" (a few per survivor, picked when they join).
 - 12 Nov: Faction uniforms: draw the **gear only** and fit it to our survivor; no whole new characters.
 - 12 Nov ("please don't forget that"): Tripo needs one file per view. Never hand over a turnaround sheet as one picture: separate square files, same scale, delivered as files.
 - 13 Nov: Armour sheets: three views (front, right side, back). Bright magenta-pink mannequin. Armour never covers the head (helmets are separate items). Add trousers or leg pieces where they fit. Sleeved armour in a V pose.
