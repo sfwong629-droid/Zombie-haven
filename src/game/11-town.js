@@ -56,7 +56,7 @@ const RESEARCH = {
   medicine: { name: 'Field Medicine', rp: 25, mat: 6, desc: 'Bandages cost less scrap and last longer. Less screaming.' },
   blades: { name: 'Bladesmithing', rp: 20, mat: 5, desc: 'Craft the Machete and Fire Axe. Sharp ideas.' },
   firearms: { name: 'Firearms', rp: 40, mat: 12, need: 'blades', desc: 'Craft the Pistol and Hunting Rifle. Loud ideas.' },
-  bodyArmor: { name: 'Body Armor', rp: 35, mat: 10, desc: 'Craft the Riot Vest and Scrap Plate. Wear the scrap.' },
+  bodyArmor: { name: 'Body Armor', rp: 35, mat: 10, desc: 'Craft the Riot Gear and Scrap Plate. Wear the scrap.' },
   gadgets: { name: 'Gadgets', rp: 30, mat: 8, desc: 'Craft stat accessories. Gizmos with stats.' },
 };
 const RECIPES = { blades: ['machete', 'nailbat', 'spear', 'shovel', 'axe', 'roadsign', 'sledge', 'spiked', 'katana'], firearms: ['pistol', 'revolver', 'rifle', 'shotgun', 'crossbow', 'smg', 'magnum'], bodyArmor: ['biker', 'riot', 'firecoat', 'hazmat', 'ghillie', 'kevlar', 'plate', 'tactical', 'military', 'swatarmor', 'footpads', 'cookware', 'football', 'army', 'riothelm', 'gasmask', 'swathelm'], gadgets: ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie'] };

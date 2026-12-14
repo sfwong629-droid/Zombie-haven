@@ -557,7 +557,7 @@ The draft splits today's four recipe sets by era, so better gear opens with each
 | Bigger Stockpiles | 60 | +30 storage (as today, moved here) |
 | Heavy Blades | 60 | Craft: Scrap Spear, Shovel, Fire Axe, Road Sign |
 | Firearms | 70 | Craft: Pistol, Revolver, Hunting Rifle, Crossbow |
-| Protective Gear | 60 | Craft: Riot Vest, Firefighter Coat, Hazmat Suit, Ghillie Suit, Gas Mask, Army Helmet, Riot Helmet |
+| Protective Gear | 60 | Craft: Riot Gear, Firefighter Coat, Hazmat Suit, Ghillie Suit, Gas Mask, Army Helmet, Riot Helmet |
 | Field Gear | 50 | Craft: Scope Goggles, Walkie-Talkie, Wristwatch, Medic Pouch, Hiking Backpack |
 | Trap Making (new) | 60 | Traps hit 25% harder |
 

@@ -104,7 +104,7 @@ One recipe per craftable item (the 47 items of the research plan; the Armory's o
 | Revolver | 3 Springs, 1 Pipes, 3 scrap, 2 Nails |
 | Hunting Rifle | 2 Springs, 2 Pipes, 3 wood, 2 Nails |
 | Crossbow | 2 wood, 2 Wire, 2 Springs, 1 Rope |
-| Riot Vest | 2 Rubber, 3 cloth, 2 Duct Tape, 1 scrap |
+| Riot Gear | 2 Rubber, 3 cloth, 2 Duct Tape, 1 scrap |
 | Firefighter Coat | 3 cloth, 2 Rubber, 1 Glue |
 | Hazmat Suit | 3 Rubber, 2 Glue, 1 Duct Tape |
 | Ghillie Suit | 4 Rope, 3 Branches, 2 cloth |

@@ -102,7 +102,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   leather: { name: "Leather Jacket", slot: "armor", def: 4, cost: 4 },
   hockey: { name: "Hockey Pads", slot: "armor", def: 5, cost: 5, st: { agi: -1 } },
   biker: { name: "Biker Leathers", slot: "armor", def: 5, cost: 6, st: { cha: 1 } },
-  riot: { name: "Riot Vest", slot: "armor", def: 7, cost: 7, st: { agi: -1 } },
+  riot: { name: "Riot Gear", slot: "armor", def: 7, cost: 7, st: { agi: -1 } },
   kevlar: { name: "Kevlar Vest", slot: "armor", def: 8, cost: 10 },
   military: { name: "Military Armor", slot: "armor", def: 11, cost: 14, st: { agi: -1 } },
   plate: { name: "Scrap Plate", slot: "armor", def: 10, cost: 11, st: { agi: -2 } },
