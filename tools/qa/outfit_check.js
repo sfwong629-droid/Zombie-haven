@@ -2,11 +2,11 @@
 // Serve the repo (python3 -m http.server 8765, or ZH_NOSERVER=1); three.js: npm i three@0.160.0 --no-save in tools/qa.
 // Per outfit: mesh exists and is bound to the survivor's bones, body geometry is the head-only copy, toon material, no old rigid armour pieces, swaps back, nothing throws.
 // Gloves / shoes items: hidden when the outfit has its own (firecoat, riot), still shown when it has not (the other four); a belt is never hidden.
-// Pictures at three phone sizes (idle in town, walking, swinging) -> runs/ui_samples/b3_outfits_game_sheet.png (rows: outfits, columns: 3 sizes x idle/walk/swing)
+// Pictures at three phone sizes (idle in town, walking, swinging) -> runs/ui_samples/b4_outfits_game_sheet.png (rows: outfits, columns: 3 sizes x idle/walk/swing)
 const Q = require('./lib'), fs = require('fs'), path = require('path');
 const OUT = path.resolve(__dirname, '..', '..', 'runs', 'ui_samples'), TMP = path.join(OUT, 'outfit_tmp'); fs.mkdirSync(TMP, { recursive: true });
 const SIZES = [[360, 640], [390, 844], [430, 932]], fails = []; const ck = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ') + msg); if (!ok) fails.push(msg); };
-const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['leather', false], ['kevlar', false], ['riot', true], ['biker', true], ['hazmat', true], ['tactical', false, true], ['swatarmor', true], ['military', true], ['raincoat', false, true], ['hivis', false], ['chef', false, true], ['mechanic', false], ['garden', false, true]];   // [id, has its own gloves + boots, (tactical) boots only: a gloves item still shows]   // [armour id, has its own gloves + boots]
+const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['leather', false], ['kevlar', false], ['riot', true], ['biker', true], ['hazmat', true], ['tactical', false, true], ['swatarmor', true], ['military', true], ['raincoat', false, true], ['hivis', false], ['chef', false, true], ['mechanic', false], ['garden', false, true], ['medic', false], ['hockey', false], ['ghillie', false], ['plate', false]];   // [id, has its own gloves + boots, (tactical) boots only: a gloves item still shows]   // [armour id, has its own gloves + boots]
 (async () => {
   const b = await Q.launch(), shots = [];
   for (const [w, h] of SIZES) {
@@ -50,9 +50,9 @@ const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['lea
   await b.close();
   // the sheet: rows = the five new outfits, columns = per phone size: idle in town, walking, swinging
   const p2 = await (await Q.launch()).newPage({ viewport: { width: 1700, height: 1200 } }), cell = 180;
-  const rows = OUTFITS.slice(+process.env.OC_FROM || 11).map(([o]) => o).filter((o) => shots.some((x) => x.tag.startsWith(o + '_'))), cells = (o) => SIZES.flatMap(([w]) => [[w, o + '_idle'], [w, o + '_walk'], [w, o + '_swing']]);
+  const rows = OUTFITS.slice(+process.env.OC_FROM || 16).map(([o]) => o).filter((o) => shots.some((x) => x.tag.startsWith(o + '_'))), cells = (o) => SIZES.flatMap(([w]) => [[w, o + '_idle'], [w, o + '_walk'], [w, o + '_swing']]);
   const html = `<body style="margin:0;background:#222;color:#fff;font:13px sans-serif">${rows.map((o) => `<div style="display:flex;gap:4px;margin:4px;align-items:flex-start"><div style="width:60px">${o}</div>${cells(o).map(([w, t]) => { const s = shots.find((x) => x.w === w && x.tag === t); return s ? `<div style="width:${cell}px;height:${Math.round(cell * 1.3) + 16}px;overflow:hidden"><div style="height:16px">${w}px ${t.split('_')[1]}</div><img src="data:image/png;base64,${fs.readFileSync(s.f).toString('base64')}" style="display:block;height:${Math.round(cell * 1.3)}px"></div>` : ''; }).join('')}</div>`).join('')}</body>`;
-  await p2.setContent(html); await p2.screenshot({ path: path.join(OUT, 'b3_outfits_game_sheet.png'), fullPage: true }); await p2.context().browser().close();
+  await p2.setContent(html); await p2.screenshot({ path: path.join(OUT, 'b4_outfits_game_sheet.png'), fullPage: true }); await p2.context().browser().close();
   fs.rmSync(TMP, { recursive: true, force: true });
   console.log(fails.length ? 'FAILED: ' + fails.length : 'ALL OK'); process.exit(fails.length ? 1 : 0);
 })();
