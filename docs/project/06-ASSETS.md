@@ -125,7 +125,7 @@ These 14 are in the game and can be found and worn, but have no model of their o
 | Kevlar Vest | `kevlar` | hard pieces: Tripo model |
 | Military Armor | `military` | hard pieces: Tripo model |
 | Scrap Plate | `plate` | hard pieces: Tripo model |
-| Tactical Vest | `tactical` | hard pieces: Tripo model |
+| Tactical Plate Carrier | `tactical` | hard pieces: Tripo model |
 | SWAT Armor | `swatarmor` | hard pieces: Tripo model |
 | Hazmat Suit | `hazmat` | full suit (like the Beekeeper Suit): Tripo model for the hard parts, the suit painted |
 | Firefighter Coat | `firecoat` | coat painted; Tripo model only if it gets hard parts (air tank, buckles) |
