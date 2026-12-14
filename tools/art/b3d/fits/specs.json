@@ -589,5 +589,122 @@
     "thigh"
    ]
   ]
+ },
+ "swatarmor": {
+  "islands": true,
+  "solid": true,
+  "rigid": [
+   "upperarm",
+   "forearm",
+   "hand",
+   "thigh",
+   "shin",
+   "foot",
+   "head"
+  ],
+  "crumb": 500,
+  "vpose": true,
+  "K": {
+   "chest": 1.24,
+   "pelvis": 1.2,
+   "upperarm": 1.1,
+   "forearm": 1.1,
+   "thigh": 1.1,
+   "shin": 1.1
+  },
+  "src": "police"
+ },
+ "military": {
+  "islands": false,
+  "solid": true,
+  "rigid": [
+   "upperarm",
+   "forearm",
+   "hand",
+   "thigh",
+   "shin",
+   "foot",
+   "head"
+  ],
+  "crumb": 500,
+  "vpose": true,
+  "K": {
+   "chest": 1.24,
+   "pelvis": 1.2,
+   "upperarm": 1.1,
+   "forearm": 1.1,
+   "thigh": 1.1,
+   "shin": 1.1
+  },
+  "src": "bomb"
+ },
+ "knight": {
+  "islands": true,
+  "solid": true,
+  "rigid": [
+   "upperarm",
+   "forearm",
+   "hand",
+   "thigh",
+   "shin",
+   "foot",
+   "head"
+  ],
+  "crumb": 500,
+  "vpose": true,
+  "K": {
+   "chest": 1.24,
+   "pelvis": 1.2,
+   "upperarm": 1.1,
+   "forearm": 1.1,
+   "thigh": 1.1,
+   "shin": 1.1
+  }
+ },
+ "samurai": {
+  "islands": true,
+  "solid": true,
+  "rigid": [
+   "upperarm",
+   "forearm",
+   "hand",
+   "thigh",
+   "shin",
+   "foot",
+   "head"
+  ],
+  "crumb": 500,
+  "vpose": true,
+  "K": {
+   "chest": 1.24,
+   "pelvis": 1.2,
+   "upperarm": 1.1,
+   "forearm": 1.1,
+   "thigh": 1.1,
+   "shin": 1.1
+  }
+ },
+ "cardoor": {
+  "islands": true,
+  "solid": true,
+  "rigid": [
+   "upperarm",
+   "forearm",
+   "hand",
+   "thigh",
+   "shin",
+   "foot",
+   "head"
+  ],
+  "crumb": 500,
+  "vpose": true,
+  "K": {
+   "chest": 1.24,
+   "pelvis": 1.2,
+   "upperarm": 1.1,
+   "forearm": 1.1,
+   "thigh": 1.1,
+   "shin": 1.1
+  }
  }
 }
