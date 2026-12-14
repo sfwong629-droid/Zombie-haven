@@ -154,7 +154,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   beekeeper: { name: "Beekeeper Suit", slot: "armor", def: 4, cost: 6, fx: "gas" },
   cookware: { name: "Cookware Cuirass", slot: "armor", def: 8, cost: 9, st: { agi: -1 }, fx: "clang" },
   raincoat: { name: "Raincoat", slot: "armor", def: 1, cost: 2, fx: "rain" },
-  firecoat: { name: "Firefighter Coat", slot: "armor", def: 5, cost: 6, fx: "fire" },
+  firecoat: { name: "Firefighter Turnout Gear", slot: "armor", def: 5, cost: 6, fx: "fire" },
   hazmat: { name: "Hazmat Suit", slot: "armor", def: 3, cost: 6, fx: "gas" },
   ghillie: { name: "Ghillie Suit", slot: "armor", def: 2, cost: 6, st: { agi: 2 } },
   tactical: { name: "Tactical Vest", slot: "armor", def: 9, cost: 12, st: { per: 1 } },

@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.506', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.508', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -823,7 +823,7 @@ const ITEMS = {   // V3D.16 balanced set (tools/balance: sim of the game's own c
   beekeeper: { name: "Beekeeper Suit", slot: "armor", def: 4, cost: 6, fx: "gas" },
   cookware: { name: "Cookware Cuirass", slot: "armor", def: 8, cost: 9, st: { agi: -1 }, fx: "clang" },
   raincoat: { name: "Raincoat", slot: "armor", def: 1, cost: 2, fx: "rain" },
-  firecoat: { name: "Firefighter Coat", slot: "armor", def: 5, cost: 6, fx: "fire" },
+  firecoat: { name: "Firefighter Turnout Gear", slot: "armor", def: 5, cost: 6, fx: "fire" },
   hazmat: { name: "Hazmat Suit", slot: "armor", def: 3, cost: 6, fx: "gas" },
   ghillie: { name: "Ghillie Suit", slot: "armor", def: 2, cost: 6, st: { agi: 2 } },
   tactical: { name: "Tactical Vest", slot: "armor", def: 9, cost: 12, st: { per: 1 } },
@@ -10410,7 +10410,7 @@ const INTRO = {
   'z:sporehead': ['🍄', 'Sporehead', 'Every attack is a three-hit combo: claw, claw, headbutt. Has a mushroom where the brain was.', 'Keep your distance between its combos, or fight it with ranged weapons.'],
   'z:screamer': ['😱', 'Screamer', 'The shriek hurts everyone close and calls more zombies. Knows one note and uses it.', 'Kill it from range before it screams, and don\'t let your people bunch up near it.'],
   'z:riot': ['🛡️', 'Riot Zombie', 'Blades and knives do half damage. Still on duty. Still in riot gear.', 'Use blunt weapons or guns on it.'],
-  'z:burnt': ['🔥', 'Burnt Zombie', 'Sets any building it hits on fire. Still smouldering, still cranky.', 'Keep it away from buildings. A Firefighter Coat puts fires out faster, and rain helps.'],
+  'z:burnt': ['🔥', 'Burnt Zombie', 'Sets any building it hits on fire. Still smouldering, still cranky.', 'Keep it away from buildings. A Firefighter Turnout Gear puts fires out faster, and rain helps.'],
   'z:lasher': ['🪢', 'Lasher', 'Hooks anyone with a gun, bow or crossbow from 2 tiles, drags them in and paralyses them for about 8 seconds. Arms far too long and a grudge against archers.', 'Kill it first. Keep melee fighters near your shooters; Guards often brace and hold their ground.'],
   'z:rotbomb': ['💥', 'Rotbomb', 'It bursts on death and hurts everyone and every wall close by, zombies too. A clown full of rot. Nobody laughs when it pops.', 'Shoot it at range or let it die outside the walls. Gas masks halve the damage.'],
   'z:dog': ['🐕', 'Infected Dog', 'Fast and low; goes for workers out at the trees and rocks. Still a good boy at heart. The heart is not in charge.', 'Gather in pairs, keep a fighter nearby, and walls keep it out.'],
@@ -10442,7 +10442,7 @@ const INTRO = {
   'f:ammo': ['🔸', 'Ammo', 'Guns now use rounds from the town stock (the 🔸 count). Out of ammo, a gunner clubs with the empty gun.', 'A Mechanic at an Ammo Bench makes about 16 rounds a day. Crossbows and melee never need ammo.'],
   'f:traps': ['🔺', 'Traps', 'Spike Strips, Barbed Wire and (rank 3) the Noise Lure go on any open ground, inside or outside the walls: best on the paths zombies come along.', 'They wear out: re-arm them with scrap before the night, especially on boss days.'],
   'f:convoy': ['🚚', 'The comeback convoy', 'When the town is down to its last few people, a convoy sometimes finds it with help and supplies.', 'Use the second chance: food and water first, then beds.'],
-  'f:fire': ['🔥', 'Fire', 'A burning building spreads fire and stops working.', 'People rush to put it out; a Firefighter Coat helps. Burnt buildings can be repaired.'],
+  'f:fire': ['🔥', 'Fire', 'A burning building spreads fire and stops working.', 'People rush to put it out; Firefighter Turnout Gear helps. Burnt buildings can be repaired.'],
   'f:trader': ['🛒', 'The trader', 'A travelling trader visits by day with goods to swap.', 'Trade spare food or water for what you lack. They leave at dusk.'],
 };
 const introOff = () => !!S.introOff || (/[?&]test=/.test(location.search) && !window.ZH_INTRO);
