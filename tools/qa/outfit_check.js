@@ -19,8 +19,11 @@ const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['lea
       for (let i = 0; i < 4; i++) { await Q.clearCards(p); await p.waitForTimeout(500); }
       const f = path.join(TMP, `${w}_${tag}.png`); const sp = await p.evaluate((id) => { const q = ZH.S.sv.find((v) => v.id === id); return ZH3D.screenOf(q.w.x, q.w.y, .8); }, who.id), cx = Math.round(sp.x * w), cy = Math.round(sp.y * h), cw = 170, ch = 220;
       await p.screenshot({ path: f, timeout: 200000, clip: { x: Math.max(0, Math.min(w - cw, cx - cw / 2)), y: Math.max(0, Math.min(h - ch, cy - ch / 2)), width: cw, height: ch } }); shots.push({ w, tag, f }); };
-    const poses = async (tag, armor, acc) => { const urls = await p.evaluate(({ id, armor, acc }) => { const q = ZH.S.sv.find((v) => v.id === id); const s = { ...q, eq: { ...q.eq, armor, acc: acc || null, weapon: 'bat' } };
-        return ZH3D.snapSeq(s, { W: 170, H: 220, half: .78, dy: .62, yaw: -.55, frames: [['walk', .2], ['run', .3], ['melee_swing_a', .35]] }); }, { id: who.id, armor, acc });
+    const rendered = {};   // mean colour of the survivor's torso and legs in the walking picture, per armour id
+    const poses = async (tag, armor, acc) => { const r = await p.evaluate(async ({ id, armor, acc }) => { const q = ZH.S.sv.find((v) => v.id === id); const s = { ...q, eq: { ...q.eq, armor, acc: acc || null, weapon: 'bat' } };
+        const urls = ZH3D.snapSeq(s, { W: 170, H: 220, half: .78, dy: .62, yaw: -.55, frames: [['walk', .2], ['run', .3], ['melee_swing_a', .35]] });
+        const im = new Image(); im.src = urls[0]; await im.decode(); const c = document.createElement('canvas'); c.width = 170; c.height = 220; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 90, 170, 90).data; let R = 0, G = 0, B = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; } return { urls, mean: n ? [R / n, G / n, B / n] : null }; }, { id: who.id, armor, acc }); const urls = r.urls; if (!acc) rendered[armor || 'bare'] = r.mean;
       ['walk', 'run', 'swing'].forEach((n, k) => { const f = path.join(TMP, `${w}_${tag}_${n}.png`); fs.writeFileSync(f, Buffer.from(urls[k].split(',')[1], 'base64')); shots.push({ w, tag: tag + '_' + n, f }); }); };
     const setAcc = async (a, armor) => { await p.evaluate(({ id, a, armor }) => { const q = ZH.S.sv.find((v) => v.id === id); q.eq.acc = a; q.eq.armor = armor; }, { id: who.id, a, armor }); await p.waitForTimeout(1800); return get(); };
     for (const [oid, own] of OUTFITS) {
@@ -28,8 +31,10 @@ const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['lea
       await p.evaluate(({ id, oid }) => { const q = ZH.S.sv.find((v) => v.id === id); q.eq.acc = null; q.eq.armor = oid; }, { id: who.id, oid }); await p.waitForTimeout(2500);
       const st = await get();
       ck(st && st.has, T + 'outfit mesh exists on the survivor'); ck(st && st.bound && st.bones >= 19, T + 'bound to a skeleton (' + (st && st.bones) + ' bones)'); ck(st && st.sameSkel, T + "outfit bones are the survivor's own bones");
-      ck(st && st.headOnly, T + 'body geometry is the head-only copy'); ck(st && st.mat === 'MeshToonMaterial', T + 'toon material (' + (st && st.mat) + ')'); ck(st && !st.arm3d, T + 'no old rigid armour pieces drawn');
+      ck(st && st.headOnly, T + 'body geometry is the head-only copy'); ck(st && st.mat === 'MeshToonMaterial', T + 'toon material (' + (st && st.mat) + ')'); ck(st && !st.arm3d && !st.rigid, T + 'no old rigid armour pieces drawn (arm3d ' + (st && st.arm3d) + ', plates ' + (st && st.rigid) + ')');
       await look(oid + '_idle'); await poses(oid, oid);
+      { const lum = (c) => .3 * c[0] + .59 * c[1] + .11 * c[2], t = st && st.texMean, m = rendered[oid];   // the picture must look like the glb's own texture: nothing grey or gold drawn over it
+        const ratio = t && m ? lum(m) / lum(t) : 0; ck(ratio > .55 && ratio < 1.3, T + 'rendered colour matches the glb texture (texture lum ' + (t ? lum(t).toFixed(0) : '?') + ', picture lum ' + (m ? lum(m).toFixed(0) : '?') + ', ratio ' + ratio.toFixed(2) + ')'); }
       let o = await setAcc('gloves', oid); const gStat = await p.evaluate((id) => ZH.S.sv.find((v) => v.id === id).eq.acc === 'gloves', who.id);
       ck(gStat, T + 'the gloves item is still equipped (stats count)'); ck(own ? o.has && o.accParts === 0 : o.has && o.accParts > 0, T + (own ? 'gloves item hidden' : 'gloves item still shown') + ' (parts ' + o.accParts + ')');
       o = await setAcc('shoes', oid); ck(own ? o.has && o.accParts === 0 : o.has && o.accParts > 0, T + (own ? 'shoes item hidden' : 'shoes item still shown') + ' (parts ' + o.accParts + ')');
