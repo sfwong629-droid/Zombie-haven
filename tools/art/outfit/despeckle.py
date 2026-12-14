@@ -53,11 +53,12 @@ sm=ndi.binary_dilation(sm,iterations=1)&(med>90)
 medrgb=np.stack([ndi.median_filter(out[...,c],size=9) for c in range(3)],-1)
 out=np.where(sm[...,None],medrgb,out)
 print('used',used.mean(),'despeckled',sm.sum())
+ORIG=j['bufferViews'][j['images'][0]['bufferView']]['byteLength']   # keep the texture about as big as it was
 res=Image.fromarray(out.round().astype('uint8'))
 for q in range(95,60,-3):
     b=io.BytesIO();res.save(b,'JPEG',quality=q,optimize=True)
-    if b.tell()<=77386*1.05:break
-print(q,b.tell());new=b.getvalue();res.save('/tmp/fire_tex_after.png')
+    if b.tell()<=ORIG*1.05:break
+print(q,b.tell());new=b.getvalue();res.save('/tmp/'+sys.argv[2].split('/')[-1]+'_tex_after.png')
 # rewrite glb
 bi=j['images'][0]['bufferView'];bv=j['bufferViews'][bi]
 start=bv['byteOffset'];bl=bv['byteLength']
