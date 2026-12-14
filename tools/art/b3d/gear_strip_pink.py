@@ -69,7 +69,7 @@ if dr:
     dm=np.isin(_own,dr.get('bones',[]))
     for sp in dr.get('keep',[]): dm&=~_near(sp)
     for sp in dr.get('also',[]): dm|=_near(sp)
-    for x0,x1,z0,z1 in dr.get('keepbox',[]): dm&=~((C[:,0]>x0)&(C[:,0]<x1)&(C[:,2]>z0)&(C[:,2]<z1))
+    for bx in dr.get('keepbox',[]): x0,x1,z0,z1=bx[:4]; dm&=~((C[:,0]>x0)&(C[:,0]<x1)&(C[:,2]>z0)&(C[:,2]<z1)&((C[:,1]>bx[4])&(C[:,1]<bx[5]) if len(bx)>4 else True))   # an optional 5th and 6th item limit the box in depth (front is -y)
     print('dropped cloth faces',int((dm&~pink).sum())); pink|=dm
 K={"upperarm":1.1,"forearm":1.05,"hand":.95,"chest":1.08,"pelvis":1.02,"thigh":1.05,"shin":1.12,"head":1.28,"neck":1.1,"foot":1.3}; K.update(opt.get('K',{}))
 json.dump({"J":J,"K":K,"rigid":opt.get('rigid',["shin","head","hand"]),"islands":opt.get("islands",True),"core":opt.get("core",[]),"solid":opt.get("solid",False),"force":opt.get("force",[])},open(k+'.json','w'))
@@ -87,6 +87,22 @@ if sp:
         hit=[b_ for a_,b_ in sp if b_ in u and ((len(u)>1) if a_=='*' else a_ in u)]
         if hit and _own[f.index]==hit[0]: pink[f.index]=True; ns+=1   # the limb's own faces along the seam go; ['*', limb] cuts the limb from everything it touches
     print('split faces',ns)
+rg=opt.get('regions')   # Nov 13 (armour 8): disjoint boxes [x0,x1,z0,z1(,y0,y1)], the first box that holds a face centre wins. Faces outside every box are dropped (the mannequin's outline ring and limbs), and faces whose corners touch two boxes are cut, so every box is its own separate piece (a shoulder pad no longer drags the chest into the arm pose)
+if rg:
+    reg=-np.ones(len(pink),int)
+    for i_,bx in enumerate(rg):
+        m_=(C[:,0]>bx[0])&(C[:,0]<bx[1])&(C[:,2]>bx[2])&(C[:,2]<bx[3])
+        if len(bx)>4: m_&=(C[:,1]>bx[4])&(C[:,1]<bx[5])
+        reg[m_&(reg<0)]=i_
+    pink|=reg<0
+    vr={}
+    for f in bm.faces:
+        if not pink[f.index]:
+            for v in f.verts: vr.setdefault(v.index,set()).add(int(reg[f.index]))
+    nc=0
+    for f in bm.faces:
+        if not pink[f.index] and any(len(vr[v.index])>1 for v in f.verts): pink[f.index]=True; nc+=1
+    print('region cut faces',nc)
 pv=set()
 for f in bm.faces:
     if pink[f.index]:
@@ -104,6 +120,14 @@ for v in bm.verts:
             if w.index not in lab: lab[w.index]=n; st.append(w)
     sizes.append(c); n+=1
 print('islands',n,'largest',sorted(sizes)[-16:])
+if opt.get('thin',True):   # Nov 13 (armour 8): a left-over strip of the mannequin's outline (long in one direction, a few cm in the other two) is not armour
+    import collections
+    bb=collections.defaultdict(lambda:[np.full(3,9.),np.full(3,-9.)])
+    for v in bm.verts:
+        b_=bb[lab[v.index]]; b_[0]=np.minimum(b_[0],v.co); b_[1]=np.maximum(b_[1],v.co)
+    thin={k_ for k_,(lo,hi) in bb.items() if (lambda d: d[2]>.10 and d[1]<.03)(np.sort(hi-lo))}
+    print('thin islands dropped',len(thin))
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if lab[v.index] in thin], context='VERTS')
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if sizes[lab[v.index]]<opt.get('crumb',1200)], context='VERTS')
 bm.to_mesh(o.data); o.data.update(); bm.free(); print('left', len(o.data.polygons))
 bpy.ops.export_scene.gltf(filepath=k+'_gear.glb', export_format='GLB', use_selection=True, export_animations=False, export_yup=True)
