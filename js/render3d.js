@@ -1463,17 +1463,18 @@ function setArmor3D(a, id) {
   m.parent.add(sm); sm.updateMatrixWorld(true); sm.bind(new THREE.Skeleton(bones, src.skeleton.boneInverses), src.bindMatrix); sm.frustumCulled = false; a.arm3d = sm;
 }
 /* 3D.508 (W319) an outfit = a full skinned mesh made on the survivor's own body, bound to its skeleton by bone name; the body under it is swapped for a head-and-neck-only copy */
-const OUTFIT3D = { firecoat: { url: 'assets/characters/ai3d_v2/outfit_firecoat_m3.glb', gloves: true, boots: true },
-  jacket: { url: 'assets/characters/ai3d_v2/outfit_workjacket_m3.glb', gloves: false, boots: false }, hoodie: { url: 'assets/characters/ai3d_v2/outfit_hoodie_m3.glb', gloves: false, boots: false },
-  leather: { url: 'assets/characters/ai3d_v2/outfit_leather_m3.glb', gloves: false, boots: false }, kevlar: { url: 'assets/characters/ai3d_v2/outfit_kevlar_m3.glb', gloves: false, boots: false },
-  riot: { url: 'assets/characters/ai3d_v2/outfit_riot_m3.glb', gloves: true, boots: true },
-  biker: { url: 'assets/characters/ai3d_v2/outfit_biker_m3.glb', gloves: true, boots: true }, hazmat: { url: 'assets/characters/ai3d_v2/outfit_hazmat_m3.glb', gloves: true, boots: true }, tactical: { url: 'assets/characters/ai3d_v2/outfit_tactical_m3.glb', gloves: false, boots: true },
-  swatarmor: { url: 'assets/characters/ai3d_v2/outfit_swatarmor_m3.glb', gloves: true, boots: true }, military: { url: 'assets/characters/ai3d_v2/outfit_military_m3.glb', gloves: true, boots: true },
-  raincoat: { url: 'assets/characters/ai3d_v2/outfit_raincoat_m3.glb', gloves: false, boots: true }, hivis: { url: 'assets/characters/ai3d_v2/outfit_hivis_m3.glb', gloves: false, boots: false }, chef: { url: 'assets/characters/ai3d_v2/outfit_chef_m3.glb', gloves: false, boots: true },
-  mechanic: { url: 'assets/characters/ai3d_v2/outfit_mechanic_m3.glb', gloves: false, boots: false }, garden: { url: 'assets/characters/ai3d_v2/outfit_garden_m3.glb', gloves: false, boots: true },
-  medic: { url: 'assets/characters/ai3d_v2/outfit_medic_m3.glb', gloves: false, boots: false }, hockey: { url: 'assets/characters/ai3d_v2/outfit_sportspads_m3.glb', gloves: false, boots: false }, ghillie: { url: 'assets/characters/ai3d_v2/outfit_ghillie_m3.glb', gloves: false, boots: false }, plate: { url: 'assets/characters/ai3d_v2/outfit_scrapplate_m3.glb', gloves: false, boots: false },
-  skisuit: { url: 'assets/characters/ai3d_v2/outfit_parka_m3.glb', gloves: false, boots: true },
-  knight: { url: 'assets/characters/ai3d_v2/outfit_knight_m3.glb', gloves: true, boots: true }, samurai: { url: 'assets/characters/ai3d_v2/outfit_samurai_m3.glb', gloves: true, boots: true } }   /* 3D.518+ (W319) Knight and Samurai */   /* 3D.517 (W319) the Winter Parka */   /* 3D.516 (W319 batch 4) four more */   /* 3D.515 (W319 batch 3) five more */   /* 3D.513 (W319 batch 2) five more */   /* 3D.511 (W319 batch 1) five more */   /* 3D.509 an outfit with its own gloves / boots hides the gloves / shoes item's look (stats still count) */, OUTFIT_SRC = {}, OUTFIT_HEAD = new Map();
+const OUTFIT3D = { firecoat: { url: 'assets/characters/ai3d_v2/outfit_firecoat_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_firecoat_f3.glb', gloves: true, boots: true },
+  jacket: { url: 'assets/characters/ai3d_v2/outfit_workjacket_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_workjacket_f3.glb', gloves: false, boots: false }, hoodie: { url: 'assets/characters/ai3d_v2/outfit_hoodie_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hoodie_f3.glb', gloves: false, boots: false },
+  leather: { url: 'assets/characters/ai3d_v2/outfit_leather_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_leather_f3.glb', gloves: false, boots: false }, kevlar: { url: 'assets/characters/ai3d_v2/outfit_kevlar_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_kevlar_f3.glb', gloves: false, boots: false },
+  riot: { url: 'assets/characters/ai3d_v2/outfit_riot_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_riot_f3.glb', gloves: true, boots: true },
+  biker: { url: 'assets/characters/ai3d_v2/outfit_biker_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_biker_f3.glb', gloves: true, boots: true }, hazmat: { url: 'assets/characters/ai3d_v2/outfit_hazmat_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hazmat_f3.glb', gloves: true, boots: true }, tactical: { url: 'assets/characters/ai3d_v2/outfit_tactical_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_tactical_f3.glb', gloves: false, boots: true },
+  swatarmor: { url: 'assets/characters/ai3d_v2/outfit_swatarmor_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_swatarmor_f3.glb', gloves: true, boots: true }, military: { url: 'assets/characters/ai3d_v2/outfit_military_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_military_f3.glb', gloves: true, boots: true },
+  raincoat: { url: 'assets/characters/ai3d_v2/outfit_raincoat_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_raincoat_f3.glb', gloves: false, boots: true }, hivis: { url: 'assets/characters/ai3d_v2/outfit_hivis_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_hivis_f3.glb', gloves: false, boots: false }, chef: { url: 'assets/characters/ai3d_v2/outfit_chef_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_chef_f3.glb', gloves: false, boots: true },
+  mechanic: { url: 'assets/characters/ai3d_v2/outfit_mechanic_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_mechanic_f3.glb', gloves: false, boots: false }, garden: { url: 'assets/characters/ai3d_v2/outfit_garden_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_garden_f3.glb', gloves: false, boots: true },
+  medic: { url: 'assets/characters/ai3d_v2/outfit_medic_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_medic_f3.glb', gloves: false, boots: false }, hockey: { url: 'assets/characters/ai3d_v2/outfit_sportspads_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_sportspads_f3.glb', gloves: false, boots: false }, ghillie: { url: 'assets/characters/ai3d_v2/outfit_ghillie_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_ghillie_f3.glb', gloves: false, boots: false }, plate: { url: 'assets/characters/ai3d_v2/outfit_scrapplate_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_scrapplate_f3.glb', gloves: false, boots: false },
+  skisuit: { url: 'assets/characters/ai3d_v2/outfit_parka_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_parka_f3.glb', gloves: false, boots: true },
+  knight: { url: 'assets/characters/ai3d_v2/outfit_knight_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_knight_f3.glb', gloves: true, boots: true }, samurai: { url: 'assets/characters/ai3d_v2/outfit_samurai_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_samurai_f3.glb', gloves: true, boots: true } }   /* 3D.518+ (W319) Knight and Samurai */   /* 3D.517 (W319) the Winter Parka */   /* 3D.516 (W319 batch 4) four more */   /* 3D.515 (W319 batch 3) five more */   /* 3D.513 (W319 batch 2) five more */   /* 3D.511 (W319 batch 1) five more */   /* 3D.509 an outfit with its own gloves / boots hides the gloves / shoes item's look (stats still count) */, OUTFIT_SRC = {}, OUTFIT_SRCF = {}, OUTFIT_HEAD = new Map();   /* 3D.520 OUTFIT_SRCF = the same outfits fitted on the female body (outfit_<k>_f3.glb); an id without one keeps the old female look */
+const hasOutfit = (id, fem) => !!(id && OUTFIT3D[id] && (!fem || OUTFIT_SRCF[id])), outfitOf = (a, id) => a.src === MALE ? hasOutfit(id, false) : !!FEMALE3D && a.src === FEMALE3D && hasOutfit(id, true);
 function headOnlyGeo(src) {   // triangles whose three vertices are above the neck cut (neck bone + .01) in bind pose; cached per body geometry
   if (OUTFIT_HEAD.has(src.geometry)) return OUTFIT_HEAD.get(src.geometry);
   const g0 = src.geometry, P = g0.attributes.position, sk = src.skeleton, ni = sk.bones.findIndex((b) => b.name === 'neck'); if (ni < 0) return null;
@@ -1486,20 +1487,20 @@ function headOnlyGeo(src) {   // triangles whose three vertices are above the ne
   g.userData.headOnly = true; OUTFIT_HEAD.set(g0, g); return g;
 }
 function wearOutfit(a, id) {
-  const key = id && OUTFIT_SRC[id] && a.src === MALE ? id : '';
+  const key = id && outfitOf(a, id) && (a.src === MALE ? OUTFIT_SRC[id] : OUTFIT_SRCF[id]) ? id : '';
   if ((a.outKey || '') === key) return; a.outKey = key;
   if (a.outfit) { a.outfit.parent && a.outfit.parent.remove(a.outfit); a.outfit = null; }
   for (const n of a.skin) if (n.userData.fullGeo) { n.geometry = n.userData.fullGeo; delete n.userData.fullGeo; }
   if (!key) return;
-  const m = a.skin[0]; if (!m || !m.skeleton) return; const src = OUTFIT_SRC[key], by = {}; for (const b of m.skeleton.bones) by[b.name] = b;
+  const fem = a.src !== MALE, m = a.skin[0]; if (!m || !m.skeleton) return; const src = (fem ? OUTFIT_SRCF : OUTFIT_SRC)[key], by = {}; for (const b of m.skeleton.bones) by[b.name] = b;
   const bones = src.skeleton.bones.map((b) => by[b.name]); if (bones.some((b) => !b)) return;
   const sm = new THREE.SkinnedMesh(src.geometry, src.material); sm.position.copy(src.position); sm.quaternion.copy(src.quaternion); sm.scale.copy(src.scale);
   m.parent.add(sm); sm.updateMatrixWorld(true); sm.bind(new THREE.Skeleton(bones, src.skeleton.boneInverses), src.bindMatrix); sm.frustumCulled = false; sm.castShadow = false; a.outfit = sm;
-  const ho = headOnlyGeo(MALE.body); if (ho) for (const n of a.skin) if (n.geometry === MALE.body.geometry) { n.userData.fullGeo = n.geometry; n.geometry = ho; }
+  const bs = fem ? FEMALE3D.body : MALE.body, ho = headOnlyGeo(bs); if (ho) for (const n of a.skin) if (n.geometry === bs.geometry) { n.userData.fullGeo = n.geometry; n.geometry = ho; }
 }
 function setClothing(a, s) {   // 3D.28 shirt colour from the Clothing slot; 3D.31 plus skin and hair colour (v2 models only)
   const id = (s.eq && s.eq.armor) || null, lk = s.id ? look2(s) : null, sig = id + '|' + (lk ? lk.sk + '.' + lk.hr : ''); if (a.clothSig === sig || !MALE || !MALE.v2) return; a.clothSig = sig; a.clothId = id;
-  const of = !!(id && a.src === MALE && OUTFIT3D[id]);   /* 3D.511 a male survivor in a full outfit: no painted shirt / suit colour and no rigid armour pieces (the female survivors keep today's look) */
+  const of = !!(id && outfitOf(a, id));   /* 3D.511 a male survivor in a full outfit: no painted shirt / suit colour and no rigid armour pieces (the female survivors keep today's look) */
   const mat = clothMaterial(a.src === FEMALE3D, of ? null : id, lk, lk ? headZone(a) : null, !of && id && (a.src === MALE || a.src === FEMALE3D) ? (PAINT3D[id] ? 'paint' : ARMOR3D[id] ? SUIT3D[id] : null) : null); for (const n of a.skin) n.material = mat; a.faces = () => mat;
   setArmor3D(a, of ? null : id); wearOutfit(a, id);
 }
@@ -1548,7 +1549,7 @@ function everyday(a, s, anim, hold) {   // returns a clip name when one of the e
 function personAnim(a, s, dt) {
   const wid = s.mode === 'work' ? null : s.eq && s.eq.weapon, model = wid ? WMODEL[wid] || 'bat' : null, cls = model ? (s.dry && WCLASS[model] === 'gun' ? 'melee' : WCLASS[model]) : null;   /* 3D.77: out of ammo, they swing the gun */
   a.setWeapon(model);
-  const arm = s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !(OUTFIT3D[s.eq.armor] && a.src === MALE); a.setArmor(!!arm && !a.arm3d);   /* 3D.148 a fitted 3D armour never gets the old grey plates too */
+  const arm = s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !outfitOf(a, s.eq.armor); a.setArmor(!!arm && !a.arm3d);   /* 3D.148 a fitted 3D armour never gets the old grey plates too */
   let [anim] = G.humanAnim(s, G.facing(s));
   if (anim === 'walk' && a.last && a.spd < .06 && !a.isMov()) anim = 'idle';   // V3D.21: the sim can say 'walking' while they wait in place: no walking on the spot
   if (anim !== 'walk' && anim !== 'run' && anim !== 'carry' && anim !== 'collapse' && !ATTACK.has(anim) && a.isMov() && !(a.attacking && a.cur && a.cur.isRunning() && STRIKE_RE.test(a.name) && performance.now() - (a.atkT || 0) < 600)) anim = 'walk';
@@ -2646,7 +2647,7 @@ function inkEdge(d, W, H, r) {   // a dark outline r px wide just outside the op
 function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a transparent PNG of the survivor in a pose
   if (!ready || !MALE) return null;
   const wid = s.eq && s.eq.weapon, model = o.noWeapon ? null : wid ? WMODEL[wid] || 'bat' : null, cls = model ? WCLASS[model] : null;
-  const arm = !!(s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !(OUTFIT3D[s.eq.armor] && !(s.id && isFemale(s)))), lk = s.id ? look2(s) : { sk: 0, hr: 0, hs: 0 }, key = o.zt ? 'z|' + o.key : [o.key, s.job, model, arm ? 1 : 0, (s.eq && s.eq.head) || '', (s.eq && s.eq.armor) || '', (s.eq && s.eq.acc) || '', o.face || '', lk.sk, lk.hr, lk.hs, s.id && isFemale(s) ? 'f' : 'm'].join('|');
+  const arm = !!(s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !hasOutfit(s.eq.armor, !!(s.id && isFemale(s)))), lk = s.id ? look2(s) : { sk: 0, hr: 0, hs: 0 }, key = o.zt ? 'z|' + o.key : [o.key, s.job, model, arm ? 1 : 0, (s.eq && s.eq.head) || '', (s.eq && s.eq.armor) || '', (s.eq && s.eq.acc) || '', o.face || '', lk.sk, lk.hr, lk.hs, s.id && isFemale(s) ? 'f' : 'm'].join('|');
   if (portraits.has(key)) return portraits.get(key);
   const zStandIn = !!o.zt && !(ZVAR[o.zt] || [o.zt]).some((k) => ZSRC[k]);   /* 3D.179 bug A7: a picture taken with the stand-in model is not kept, so the real one replaces it once its file has loaded */
   const W = o.W || 256, H = o.H || 256;
@@ -2671,7 +2672,7 @@ function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a tran
 }
 function snapSeq(s, o) {   // 3D.94 gear board: like snapActor but builds the survivor once and renders a list of poses o.frames = [[clip, t], ...] -> data URLs
   if (!ready || !MALE) return [];
-  const wid = s.eq && s.eq.weapon, model = wid ? WMODEL[wid] || 'bat' : null, arm = !!(s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !(OUTFIT3D[s.eq.armor] && !(s.id && isFemale(s)))), W = o.W || 256, H = o.H || 256;
+  const wid = s.eq && s.eq.weapon, model = wid ? WMODEL[wid] || 'bat' : null, arm = !!(s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !hasOutfit(s.eq.armor, !!(s.id && isFemale(s)))), W = o.W || 256, H = o.H || 256;
   if (!pRig) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a44, 1.35)); const kl = new THREE.DirectionalLight(0xfff0d8, 1.7); kl.position.set(1.4, 2.2, 2.6); sc.add(kl); pRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!pRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; pRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
   const R = pRig.rts[rk], a = s.id && MALE.v2 && FEMALE3D && isFemale(s) ? newPerson(s) : new Actor(MALE, jobMaterial(s.job, 'neutral', s.id ? lookOf(s) : null), false, null);
@@ -2704,7 +2705,7 @@ function snapItem(id, o = {}) {
     if (it.slot === 'weapon') { const m = WMODEL[id]; if (m) { a.setWeapon(m); if (a.w[m]) keep = [a.w[m]]; } }
     else if (it.slot === 'head') { const sh = it.shape && HAT_SHAPE[it.shape]; if (sh) { addHat(a, sh, true); if (a.hat) keep = [a.hat]; } }
     else if (it.slot === 'acc') { setAccessory(a, id); keep = (a.accParts || []).slice(); }
-    else if (it.slot === 'armor') { setClothing(a, s); if (a.arm3d) keep = [a.arm3d]; else if (a.outfit) keep = [a.outfit]; else if ((it.def || 0) >= 7 && !(OUTFIT3D[s.eq.armor] && a.src === MALE)) { a.setArmor(true); keep = a.arm.slice(); } }
+    else if (it.slot === 'armor') { setClothing(a, s); if (a.arm3d) keep = [a.arm3d]; else if (a.outfit) keep = [a.outfit]; else if ((it.def || 0) >= 7 && !outfitOf(a, s.eq.armor)) { a.setArmor(true); keep = a.arm.slice(); } }
   } catch (e) { keep = []; }
   if (!keep.length) { iRig.sc.remove(a.o); iShots.set(key, null); return null; }
   a.play(it.slot === 'weapon' ? 'melee_hold_idle' : 'idle'); a.mixer.update(.35); a.o.updateMatrixWorld(true);
@@ -2802,7 +2803,8 @@ inkButton();
   /* 3D.126 the old survivor bases (survivor_v2, survivor_v2_f) and their zombie skins are no longer loaded: every zombie type has its own model */
   if (CHAR_V2) { try { const f = await load('assets/characters/ai3d_v2/survivor_f3.glb'); f.body = null; f.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body') f.body = o; }); if (!f.body) f.scene.traverse((o) => { if (o.isSkinnedMesh && !f.body) f.body = o; }); toonScene(f.scene, null, true); f.v2 = true; f.m3 = true; f.stride = STRIDE.f3; FEMALE3D = f; } catch (e) { console.warn('female model', e); FEMALE3D = ZFEMALE; } }   /* 3D.124 the owner's original female (rigged like the original male, with finger bones) */
   if (CHAR_V2) { try { const gr = await load('assets/characters/ai3d_v2/gear_weapons.glb'); toonScene(gr.scene, null, true); fitGear(gr, [MALE, FEMALE3D]); } catch (e) { console.warn('gear models', e); } }   /* 3D.94 */
-  if (CHAR_V2) for (const id of ['riot', 'foundry', 'toll', 'quar', 'helix', 'green', 'hollow', 'skisuit', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'swatarmor', 'military', 'knight', 'samurai']) { try { const g = await load(`assets/characters/ai3d_v2/armor_${id}_m3.glb`); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) ARMOR3D[id] = n; }); } catch (e) { console.warn('armor model', id, e); } }   /* 3D.96 */ for (const [id, od] of Object.entries(OUTFIT3D)) { try { const g = await load(od.url); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) OUTFIT_SRC[id] = n; }); } catch (e) { console.warn('outfit model', id, e); } }   /* 3D.508 */ ARMOR3D_DONE = true;
+  if (CHAR_V2) for (const id of ['riot', 'foundry', 'toll', 'quar', 'helix', 'green', 'hollow', 'skisuit', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'swatarmor', 'military', 'knight', 'samurai']) { try { const g = await load(`assets/characters/ai3d_v2/armor_${id}_m3.glb`); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) ARMOR3D[id] = n; }); } catch (e) { console.warn('armor model', id, e); } }   /* 3D.96 */ for (const [id, od] of Object.entries(OUTFIT3D)) { try { const g = await load(od.url); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) OUTFIT_SRC[id] = n; }); } catch (e) { console.warn('outfit model', id, e); }
+    if (od.furl && FEMALE3D) try { const g = await load(od.furl); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) OUTFIT_SRCF[id] = n; }); } catch (e) { console.warn('female outfit model', id, e); } }   /* 3D.508, 3D.520 */ ARMOR3D_DONE = true;
   const il = new THREE.ImageLoader();
   await Promise.all(['angry', 'hurt', 'ko', 'happy'].map((e) => il.loadAsync(base + 'male_mid_face_' + e + '.png').then((img) => { FACE_OVL[e] = imgTex(img); }).catch(() => {})));
   if (CHAR_V2) await Promise.all(ZFIRST.map((k) => zLoad(k)));   /* 3D.126 the rest load on first sight */
