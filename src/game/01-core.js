@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.523', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.525', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -64,6 +64,14 @@ const world = Wd.createWorld();
 const FIRST_BOSS_DAY = 4;
 const S = { lvl: 1, lvStep: 0, lvUp: null, banners: [], diff: 'normal', start: 'camp', legacy: {}, finale: null, won: null, posts: [], kids: [], guide: 0, log: [], expCount: 0, pets: [], nextTrader: 2, incidents: 0, inv: {}, rp: 0, res: {}, terr: 0, nextRaid: 4.5, nextBoss: FIRST_BOSS_DAY, produced: 0, food: 14, water: 14, mat: 30, alert: 0, sealed: false, retreat: 35, fallen: [], spare: [], ren: 0, rank: 1, threat: 1, day: 1, hour: 8, kills: 0, stage: 0, sv: [], z: [], spawnClock: 0, eventClock: 0, arrivalClock: 0, requests: [], builtCount: 0, mission: null, missionStart: { kills: 0, produced: 0, built: 0 }, lastSave: 0, seq: 0 };
 const floats = [];
+/* W310 fewer numbers in a crowd: a hit number over a zombie only from the selected fighter or on a boss/Alpha; hits on the same one within 0.5 s add up; at most 12 hit numbers on screen */
+const capHitNums = () => { let n = 0; for (const f of floats) if (f.num) n++; while (n-- > 12) floats.splice(floats.findIndex((f) => f.num), 1); };
+function zNum(z, s, dmg, pre, col, a) {
+  const big = z.type === 'boss' || z.type === 'alpha', sel = s && selected && selected.kind === 'unit' && selected.ref === s; if (!big && !sel) return;
+  const o = z._nf; if (o && floats.includes(o) && o.a > a - 30 && o.pre === pre) { o.n += dmg; o.t = pre + '-' + o.n; return; }
+  const f = { w: { ...z.w }, t: pre + '-' + dmg, col, a, n: dmg, pre, num: 1 }; z._nf = f; floats.push(f); capHitNums(); }
+function wallNum(b, dmg) { const o = b._nf; if (o && floats.includes(o) && o.a > 15) { o.n += dmg; o.t = '-' + o.n; return; }
+  const f = { w: { x: b.x + b.w / 2 + (rnd() - .5) * .6, y: b.y + b.h / 2 }, t: '-' + dmg, col: '#ffb27a', a: 45, n: dmg, num: 1 }; b._nf = f; floats.push(f); capHitNums(); }
 let sel = null;            // active build tool: {kind:'building',type} | {kind:'road'}
 let preview = null;        // {x,y,w,h,type,ok,why}
 let selected = null;       // {kind:'building'|'unit', ref}
