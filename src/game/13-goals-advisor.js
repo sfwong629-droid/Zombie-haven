@@ -86,7 +86,7 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
 }
 function hvHead() {   /* the chat head over the town, above the dock */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
-  if (!phoneOn() || !H || !H.head || !T || titleOn) { if (el) el.remove(); return; }
+  if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
   const last = [...H.msgs].reverse().find((m) => m.k === H.cur), sig = H.cur + '|' + (last ? last.n : '');
   const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }
