@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.529', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.530', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -11242,19 +11242,30 @@ const SVT_PART = new Set(['carry_idle', 'talk', 'wave', 'melee_hold_idle', 'gun_
 const SVT_TWO = new Set(['melee2h_swing_a', 'melee2h_swing_b', 'melee2h_swing_c', 'spear_stab']);   /* 3D.207 the body from a recording of a real person, both hands on the weapon; 3D.208: A a baseball swing, B the same swing mirrored (the backhand), C (3D.209) a real overhead chop, arms and weapon both from the recording, the stab a boxer's lunge */
 const SVT_FIST = new Set(['punch', 'shove', 'hurt', 'melee_hold_hurt', 'gun_hold_hurt', 'grabbed', 'knockdown', 'collapse', 'work_chop', 'work_hammer', 'work_dig', 'work_tinker', 'work_barricade', 'cheer', 'pickup', 'limp_walk', 'rescue', 'sit', 'sit_f', 'eat', 'sleep']);   /* 3D.243 the everyday group too */   /* 3D.242 the work group too */   /* 3D.239 the hurt group too */   /* 3D.237 the old hand-made punch and shove, corrected (owner, 19 Nov: the recorded ones of 3D.236 were not good): feet on the ground; the shove's arms come in, then push out straight */
 const SVT_SWING = new Set(['melee_swing_a', 'melee_swing_b', 'melee_swing_c']);   /* 3D.205: Swing 4 (overhead) taken out of the one-handed set (owner, 18 Nov); its clip stays in the model file, unused, for the two-handed set (W84). Swing 3 is a new rising cut. */   /* 3D.201 the old hand-made swings, corrected by tools/art/b3d/fixswing.py (owner, 18 Nov: the recorded swings of 3D.198 looked weak) */
-let svtClip = 'walk', svtTurn = true, svtFem = false, svtList = [];
+let svtClip = 'walk', svtTurn = true, svtFem = false, svtList = [], svtTab = 0, svtFounder = null, svtBeside = false, svtArm = null, svtHat = null;
+/* 3D.530 W319 (owner, 15 Dec: "Put the character into the character test in the game"): the four founders on this page. Who: a newcomer or Marcus, Lena, Ben, Amy
+   (their own heads and looks, as in a town); Outfits and Hats tabs next to the animation groups; Beside puts a newcomer next to them, in the same clothes, for comparison. */
+const SVT_FOUNDERS = { Marcus: ['Guard', 1, false], Lena: ['Scavenger', 3, true], Amy: ['Medic', 2, true], Ben: ['Farmer', 4, false] };
+const SVT_WEAR = [['Outfits', 'armor'], ['Hats', 'head']];
+const svtTabs = () => [...SVT_GROUPS.map((g) => g[0]), ...SVT_WEAR.map((w) => w[0])];
+const svtAll = () => S.sv.filter((q) => q.svt || q.svt2);
 const svtWho = () => S.sv.find((q) => q.svt);
-function svtPut() {   /* (re)make the one survivor: a new person object, so the renderer builds the right body */
-  const old = svtWho(), yaw = old && old.show ? old.show.yaw : null; S.sv = S.sv.filter((q) => !q.svt); S.z = [];
-  const S0 = 11 - 2 * 2.1, x = (S0 - 3) / 2 + OFF + .25, y = (S0 + 3) / 2 + OFF - .25, q = mk(svtFem ? 'Maya' : 'Sam', 'Civilian', 1, x, y, 0);   /* the Zombie test's open spot north of the town */
-  for (const [tx, ty] of [...TREE_SPOTS, ...ROCK_SPOTS]) if (Math.abs(tx - x) < 3 && Math.abs(ty - y) < 3) { const n = treeNode(tx, ty); if (n.left) { n.left = 0; n.regrow = 1e9; if (window.ZH3D && ZH3D.dirty) ZH3D.dirty(); } }
-  q.look = { sex: svtFem ? 'f' : 'm', skin: 1, hair: 2 }; q.eq = { weapon: null, armor: null, head: null, acc: null }; q.dummy = true; q.svt = true; q.resident = true; q.tag = svtFem ? 'Woman' : 'Man';
-  q.show = { clip: svtClip, turn: svtTurn, yaw }; S.sv.push(q); svtAim();
+const svtWearIds = (sl) => { const a3 = (id) => !!(window.ZH3D && ZH3D.armor3d && ZH3D.armor3d(id)); return Object.keys(ITEMS).filter((k) => ITEMS[k].slot === sl).sort((a, b) => (a3(b) ? 1 : 0) - (a3(a) ? 1 : 0) || (ITEMS[a].cost || 0) - (ITEMS[b].cost || 0)); };
+function svtPut() {   /* (re)make the survivor (and the newcomer beside, if asked): new person objects, so the renderer builds the right body */
+  const old = svtWho(), yaw = old && old.show ? old.show.yaw : null; S.sv = S.sv.filter((q) => !q.svt && !q.svt2); S.z = [];
+  const S0 = 11 - 2 * 2.1, x = (S0 - 3) / 2 + OFF + .25, y = (S0 + 3) / 2 + OFF - .25, two = svtFounder && svtBeside, d = two ? .26 : 0;   /* the Zombie test's open spot north of the town */
+  for (const [tx, ty] of [...TREE_SPOTS, ...ROCK_SPOTS]) if (Math.abs(tx - x) < 4 && Math.abs(ty - y) < 4) { const n = treeNode(tx, ty); if (n.left) { n.left = 0; n.regrow = 1e9; if (window.ZH3D && ZH3D.dirty) ZH3D.dirty(); } }
+  const eq = () => ({ weapon: null, armor: svtArm, head: svtHat, acc: null });
+  const nc = (px, py, mark) => { const q = mk(svtFem ? 'Maya' : 'Sam', 'Civilian', 1, px, py, 0); q.look = { sex: svtFem ? 'f' : 'm', skin: 1, hair: 2 }; q.eq = eq(); q.dummy = true; q[mark] = true; q.resident = true; q.tag = svtFem ? 'Newcomer (woman)' : 'Newcomer (man)'; q.show = { clip: svtClip, turn: svtTurn, yaw }; S.sv.push(q); };
+  if (svtFounder) { const [job, i] = SVT_FOUNDERS[svtFounder], q = mk(svtFounder, job, 1, x - d, y + d, i); q.founder = svtFounder; q.eq = eq(); q.dummy = true; q.svt = true; q.resident = true; q.tag = svtFounder; q.show = { clip: svtClip, turn: svtTurn, yaw }; S.sv.push(q); if (two) nc(x + d, y - d, 'svt2'); }
+  else nc(x, y, 'svt');
+  svtAim();
 }
 /* 3D.200 the survivor stands in the middle of the part of the screen the panel leaves free (owner, 18 Nov: on the phone the menu covered the whole screen and the character could not be seen) */
 let svtAimN = 0;
 function svtAim() {
-  const q = svtWho(), d = $('zooPanel'); if (!q) return; centerOn(q.w.x + .3, q.w.y + .3, ZOOM_MAX * 1.5); if (!d || !(window.ZH3D && ZH3D.screenOf)) return;   /* closer than the game allows: this page is for looking at one person */
+  const A = svtAll(), d = $('zooPanel'); if (!A.length) return; const q = { w: { x: A.reduce((t, v) => t + v.w.x, 0) / A.length, y: A.reduce((t, v) => t + v.w.y, 0) / A.length } };
+  centerOn(q.w.x + .3, q.w.y + .3, ZOOM_MAX * (A.length > 1 ? 1.35 : 1.5)); if (!d || !(window.ZH3D && ZH3D.screenOf)) return;   /* closer than the game allows: this page is for looking at one person */
   /* where the survivor is on screen is measured (the 3D camera is tilted), then the view is slid until the survivor's middle sits a little below the middle of the free part */
   const my = ++svtAimN, mid = () => { const wr = $('world').getBoundingClientRect(); return (ZH3D.screenOf(q.w.x, q.w.y, 0).y + ZH3D.screenOf(q.w.x, q.w.y, 1.15).y) / 2 * wr.height; };
   const want = () => { const wr = $('world').getBoundingClientRect(); return Math.max(120, d.getBoundingClientRect().top - wr.top) * .55; };
@@ -11263,25 +11274,37 @@ function svtAim() {
     let n = 0; const fix = () => { if (my !== svtAimN) return; const e = want() - mid(); if (Math.abs(e) > 4 && n++ < 5) { cam.y += e / k; wait(fix); } }; fix(); }); });
 }
 function svtApply(again) {
-  const q = svtWho(); if (q) q.show = { clip: svtClip, turn: svtTurn, yaw: q.show ? q.show.yaw : null, again: !!again };
+  const q = svtWho(); for (const v of svtAll()) v.show = { clip: svtClip, turn: svtTurn, yaw: q && q.show ? q.show.yaw : null, again: !!again };
   const d = $('zooPanel'); if (!d) return; const i = svtList.indexOf(svtClip), info = (window.ZH3D && ZH3D.survivorClips ? ZH3D.survivorClips(svtFem) : []).find((c) => c.name === svtClip);
-  const g = SVT_GROUPS.findIndex((x) => x[1].includes(svtClip));
-  d.querySelectorAll('.zt').forEach((b) => b.classList.toggle('on', +b.dataset.g === g));
-  $('svtRow').innerHTML = SVT_GROUPS[g][1].map((c) => `<button class="zc${c === svtClip ? ' on' : ''}" data-c="${c}"><b>${esc(SVT_NAME[c] || c)}</b>${SVT_REAL.has(c) || SVT_TWO.has(c) ? '<i>REAL</i>' : SVT_SWING.has(c) || SVT_FIST.has(c) ? '<i>FIXED</i>' : ''}</button>`).join('');
-  $('svtRow').querySelectorAll('.zc').forEach((b) => { b.onclick = () => { svtClip = b.dataset.c; svtApply(true); }; if (b.dataset.c === svtClip) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
-  $('svtTurn').classList.toggle('on', svtTurn); $('svtSex').textContent = svtFem ? 'Woman' : 'Man';
-  $('zooInfo').innerHTML = `<b>${esc(SVT_NAME[svtClip] || svtClip)}</b> · ${i + 1} of ${svtList.length}${info ? ' · ' + info.dur.toFixed(1) + ' s' : ''} · ${SVT_TWO.has(svtClip) ? 'new: the body of a real person, both hands on the weapon' : /^melee2h|^spear/.test(svtClip) ? 'new: ready stance, both hands on the weapon' : SVT_FIST.has(svtClip) ? 'the old one, corrected: feet on the ground' : SVT_SWING.has(svtClip) ? 'the old swing, corrected: nothing passes through the head' : SVT_REAL.has(svtClip) ? (SVT_PART.has(svtClip) ? 'new: recorded body, old arms' : 'a real recording') : 'old, still to replace'}`;
+  const g = svtTab, wear = g - SVT_GROUPS.length;
+  d.querySelectorAll('.zt[data-g]').forEach((b) => b.classList.toggle('on', +b.dataset.g === g));
+  d.querySelectorAll('.zt[data-w]').forEach((b) => b.classList.toggle('on', b.dataset.w === (svtFounder || '')));
+  $('svtBeside').classList.toggle('on', svtBeside); $('svtBeside').style.display = svtFounder ? '' : 'none';
+  if (wear < 0) {
+    $('svtRow').innerHTML = SVT_GROUPS[g][1].map((c) => `<button class="zc${c === svtClip ? ' on' : ''}" data-c="${c}"><b>${esc(SVT_NAME[c] || c)}</b>${SVT_REAL.has(c) || SVT_TWO.has(c) ? '<i>REAL</i>' : SVT_SWING.has(c) || SVT_FIST.has(c) ? '<i>FIXED</i>' : ''}</button>`).join('');
+    $('svtRow').querySelectorAll('.zc').forEach((b) => { b.onclick = () => { svtClip = b.dataset.c; svtApply(true); }; if (b.dataset.c === svtClip) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  } else {
+    const sl = SVT_WEAR[wear][1], cur = sl === 'armor' ? svtArm : svtHat, a3 = (id) => !!(window.ZH3D && ZH3D.armor3d && ZH3D.armor3d(id));
+    $('svtRow').innerHTML = [null, ...svtWearIds(sl)].map((id) => `<button class="zc${id === cur ? ' on' : ''}" data-id="${id || ''}"><b>${id ? esc(ITEMS[id].name) : 'None'}</b>${sl === 'armor' && id && a3(id) ? '<i>3D</i>' : ''}</button>`).join('');
+    $('svtRow').querySelectorAll('.zc').forEach((b) => { b.onclick = () => { if (sl === 'armor') svtArm = b.dataset.id || null; else svtHat = b.dataset.id || null; for (const v of svtAll()) v.eq = { weapon: null, armor: svtArm, head: svtHat, acc: null }; svtApply(); }; if (b.dataset.id === (cur || '')) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  }
+  $('svtTurn').classList.toggle('on', svtTurn); $('svtSex').textContent = svtFem ? 'Woman' : 'Man'; $('svtSex').style.display = !svtFounder || svtBeside ? '' : 'none';
+  const who = svtFounder ? `<b>${svtFounder}</b>${svtBeside ? ' with a newcomer' : ''} · ` : '', worn = [svtArm && ITEMS[svtArm].name, svtHat && ITEMS[svtHat].name].filter(Boolean).join(', ');
+  if (wear >= 0) { $('zooInfo').innerHTML = `${who}${worn ? 'wearing ' + esc(worn) : 'no outfit or hat'} · ${esc(SVT_NAME[svtClip] || svtClip)}`; return; }
+  $('zooInfo').innerHTML = `${who}<b>${esc(SVT_NAME[svtClip] || svtClip)}</b> · ${i + 1} of ${svtList.length}${info ? ' · ' + info.dur.toFixed(1) + ' s' : ''} · ${SVT_TWO.has(svtClip) ? 'new: the body of a real person, both hands on the weapon' : /^melee2h|^spear/.test(svtClip) ? 'new: ready stance, both hands on the weapon' : SVT_FIST.has(svtClip) ? 'the old one, corrected: feet on the ground' : SVT_SWING.has(svtClip) ? 'the old swing, corrected: nothing passes through the head' : SVT_REAL.has(svtClip) ? (SVT_PART.has(svtClip) ? 'new: recorded body, old arms' : 'a real recording') : 'old, still to replace'}`;
 }
 function svtStart() {
   S.mission = null; simSpeed = 1; zooLine(); S.z = []; svtList = SVT_GROUPS.flatMap((g) => g[1]);
   const d = document.createElement('div'); d.id = 'zooPanel'; d.className = 'zooPanel svt';
   /* 3D.200 a short panel: one row of group tabs, one row with that group's animations, one line of facts, one row of buttons */
   d.innerHTML = `<div class="zh"><b>Survivor test</b><span class="sm">${svtList.length} animations</span><button class="act zs" id="svtSex">Man</button><button class="act zs" id="zooExit">Exit</button></div>` +
-    `<div class="zrow ztabs">${SVT_GROUPS.map(([g], k) => `<button class="zt" data-g="${k}">${g}</button>`).join('')}</div><div class="zrow" id="svtRow"></div>` +
+    `<div class="zrow ztabs">${['Newcomer', ...Object.keys(SVT_FOUNDERS)].map((n) => `<button class="zt" data-w="${n === 'Newcomer' ? '' : n}">${n}</button>`).join('')}<button class="zt" id="svtBeside">+ Beside</button></div><div class="zrow ztabs">${svtTabs().map((g, k) => [g, k]).sort((a, b) => (b[1] >= SVT_GROUPS.length) - (a[1] >= SVT_GROUPS.length)).map(([g, k]) => `<button class="zt" data-g="${k}">${g}</button>`).join('')}</div><div class="zrow" id="svtRow"></div>` +
     `<div class="zinfo" id="zooInfo"></div><div class="zbtns zact"><button class="act" id="svtPrev">◀ Back</button><button class="act" id="svtNext">Next ▶</button><button class="act" id="svtAgain">Again</button><button class="act" id="svtTurn">Turn</button></div>`;
-  $('world').appendChild(d); $('app').classList.add('svtOn');   /* 3D.200 nothing but the survivor and this panel: the game's own bars and buttons are hidden here */
-  d.querySelectorAll('.zt').forEach((b) => { b.onclick = () => { svtClip = SVT_GROUPS[+b.dataset.g][1][0]; svtApply(true); }; });
-  const step = (k) => { svtClip = svtList[(svtList.indexOf(svtClip) + k + svtList.length) % svtList.length]; svtApply(true); };
+  $('world').appendChild(d); $('app').classList.add('svtOn'); document.documentElement.classList.add('svtOn');   /* 3D.530 the radio card and the search pill stay off this page too */   /* 3D.200 nothing but the survivor and this panel: the game's own bars and buttons are hidden here */
+  d.querySelectorAll('.zt[data-g]').forEach((b) => { b.onclick = () => { svtTab = +b.dataset.g; if (svtTab < SVT_GROUPS.length) svtClip = SVT_GROUPS[svtTab][1][0]; svtApply(true); }; });
+  d.querySelectorAll('.zt[data-w]').forEach((b) => { b.onclick = () => { svtFounder = b.dataset.w || null; if (svtFounder) svtFem = SVT_FOUNDERS[svtFounder][2]; svtPut(); svtApply(true); }; });
+  $('svtBeside').onclick = () => { svtBeside = !svtBeside; svtPut(); svtApply(true); };
+  const step = (k) => { svtClip = svtList[(svtList.indexOf(svtClip) + k + svtList.length) % svtList.length]; svtTab = SVT_GROUPS.findIndex((x) => x[1].includes(svtClip)); svtApply(true); };
   $('svtPrev').onclick = () => step(-1); $('svtNext').onclick = () => step(1); $('svtAgain').onclick = () => svtApply(true);
   $('svtTurn').onclick = () => { svtTurn = !svtTurn; svtApply(); }; $('svtSex').onclick = () => { svtFem = !svtFem; svtPut(); svtApply(); };
   $('zooExit').onclick = () => { const q = new URLSearchParams(location.search); q.delete('svt'); location.search = q.toString(); };
