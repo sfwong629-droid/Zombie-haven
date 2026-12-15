@@ -3,7 +3,7 @@
 import bpy,sys,mathutils,bmesh
 a=sys.argv[sys.argv.index('--')+1:]; OUT_IN,OUT=a[0],a[1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath='/home/claude/fire/m3.glb')
+bpy.ops.import_scene.gltf(filepath=__import__('os').environ.get('BODY','/home/claude/fire/m3.glb'))
 for o in list(bpy.data.objects):
     if o.type=='MESH' and o.name!='body': bpy.data.objects.remove(o)
     elif o.type=='EMPTY': bpy.data.objects.remove(o)
@@ -50,7 +50,8 @@ print('fit after',bb(fit))
 neck=rig.matrix_world@rig.data.bones['neck'].head_local; head=rig.matrix_world@rig.data.bones['head'].head_local
 cut=neck.z+(head.z-neck.z)*float(a[2]) if len(a)>2 else head.z
 bm=bmesh.new(); bm.from_mesh(fit.data)
-dl=[v for v in bm.verts if v.co.z>cut]; bmesh.ops.delete(bm,geom=dl,context='VERTS'); bm.to_mesh(fit.data); bm.free()
+MODE=a[4] if len(a)>4 else 'outfit'
+dl=[v for v in bm.verts if (v.co.z>cut if MODE=='outfit' else v.co.z<cut-0.02)]; bmesh.ops.delete(bm,geom=dl,context='VERTS'); bm.to_mesh(fit.data); bm.free()
 print('neck',neck.z,'head',head.z,'cut',cut,'verts',len(fit.data.vertices))
 # game size: about 16k faces, 1024 texture
 TF=int(a[3]) if len(a)>3 else 16000
@@ -70,7 +71,7 @@ bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
 bpy.ops.object.vertex_group_smooth(group_select_mode='ALL',factor=0.5,repeat=4)
 bpy.ops.object.vertex_group_limit_total(limit=4); bpy.ops.object.vertex_group_normalize_all()
 bpy.ops.object.mode_set(mode='OBJECT')
-fit.name='outfit'; fit.parent=rig
+fit.name='outfit' if MODE=='outfit' else 'headpiece'; fit.parent=rig
 am=fit.modifiers.new('arm','ARMATURE'); am.object=rig
 bpy.ops.wm.save_as_mainfile(filepath=OUT.replace('.glb','.blend'))
 bpy.ops.object.select_all(action='DESELECT'); fit.select_set(True); rig.select_set(True)

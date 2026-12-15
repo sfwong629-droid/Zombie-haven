@@ -2,14 +2,24 @@ import bpy,math,mathutils,bmesh,sys
 a=sys.argv[sys.argv.index('--')+1:]; BL=a[0]; OUT=a[1]
 bpy.ops.wm.open_mainfile(filepath=BL)
 keep=set(bpy.data.objects.keys())
-bpy.ops.import_scene.gltf(filepath='/home/claude/fire/m3.glb')
+bpy.ops.import_scene.gltf(filepath=__import__('os').environ.get('BODY','/home/claude/fire/m3.glb'))
 for A in bpy.data.actions: A.use_fake_user=True
 for o in list(bpy.data.objects):
     if o.name not in keep: bpy.data.objects.remove(o)
-sc=bpy.context.scene; body=bpy.data.objects['body']; rig=bpy.data.objects['rig']; fit=bpy.data.objects['outfit']
+sc=bpy.context.scene; body=bpy.data.objects['body']; rig=bpy.data.objects['rig']; fit=bpy.data.objects.get('outfit') or bpy.data.objects.get('headpiece')
+HEADMODE=fit.name=='headpiece'
+EXTRA=a[2] if len(a)>2 else None
+if EXTRA:
+    k2=set(bpy.data.objects.keys()); bpy.ops.wm.append(filepath=EXTRA+'/Object/headpiece',directory=EXTRA+'/Object/',filename='headpiece')
+    hp=bpy.data.objects['headpiece']; hp.parent=rig
+    for m in hp.modifiers: m.object=rig
+    HEADMODE=False; BOTH=True
+else: BOTH=False
 # hide body below the cut (keep head/neck)
 neck=(rig.matrix_world@rig.data.bones['neck'].head_local).z
-bm=bmesh.new(); bm.from_mesh(body.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z<neck+0.01],context='VERTS'); bm.to_mesh(body.data); bm.free()
+hz=(rig.matrix_world@rig.data.bones['head'].head_local).z
+CUT=neck+(hz-neck)*0.6
+bm=bmesh.new(); bm.from_mesh(body.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if ((v.co.z>CUT+0.004) if HEADMODE else ((v.co.z<neck+0.01) or (BOTH and v.co.z>CUT+0.004)))],context='VERTS'); bm.to_mesh(body.data); bm.free()
 sc.render.engine='BLENDER_WORKBENCH'; sh=sc.display.shading; sh.light='STUDIO'; sh.color_type='TEXTURE'; sh.show_object_outline=True
 sh.background_type='VIEWPORT'; sh.background_color=(0.83,0.83,0.83)
 sc.render.resolution_x=360; sc.render.resolution_y=420
