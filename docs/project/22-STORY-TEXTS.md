@@ -109,9 +109,11 @@
 
 **They don't rot** · level 2, Lena on patrol outside · ✉️ Haven · 🟢
 1. ✉️ Lena: 📷 last week's pile · "burn pile's ready"
-2. ✉️ Lena: "a year and they still don't smell. I'll never get used to it"
-3. ✉️ Ben: "Crows still won't go near them."
-4. ✉️ Marcus: "Burn them anyway."
+2. ✉️ Amy: "They didn't look like that at first. They were grey." *(new, owner 13 Dec: "2B")*
+3. ✉️ Lena: "a year and they still don't smell. I'll never get used to it"
+4. ✉️ Ben: "Crows still won't go near them."
+5. ✉️ Amy: "A year in the open. They should be bones." *(new, owner 13 Dec: "1B")*
+6. ✉️ Marcus: "Burn them anyway."
 
 **The first bite** · level 2, the morning after someone is first bitten · 💬 · 🟢
 1. 💬 Amy: "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake." · 💬 Marcus: "We lost two at the camp to it."

@@ -46,6 +46,7 @@ const LIST = {
       r = await p.evaluate((want) => { const B = [...document.querySelectorAll('#ib .txB.them, #ib .hvPic')].slice(-want.length); return { t: B.map((x) => x.classList.contains('hvPic') ? x.querySelector('.hvPicC').innerText : x.innerText), in: B.every((x) => { const q = x.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.width > 20 && (!x.classList.contains('hvPic') || (q.height >= 120 && x.querySelector('.hvPicC').getBoundingClientRect().height >= 14)); }) }; }, want);
       ok(JSON.stringify(r.t) === JSON.stringify(want.map((x) => x[1])) && r.in, `${n}: "${D.title}" reads in The Haven's thread, inside the screen: ${JSON.stringify(r)}`);
       if (n === 'phone') await p.screenshot({ path: path.join(out, `scene_${id}.png`) });
+      if (n === 'phone' && id === 'rot') { await p.evaluate(() => { for (const e of document.querySelectorAll('#ib, #ib *')) if (e.scrollHeight > e.clientHeight + 20) e.scrollTop = e.scrollHeight; }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(out, 'scene_rot_end.png') }); }
       await p.evaluate(() => ZH.closeP()); await p.waitForTimeout(200);
     }
     ok(!p.errs.length, `${n}: no page errors: ${p.errs[0]}`); await p.close();
