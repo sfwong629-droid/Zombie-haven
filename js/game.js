@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.532', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.533', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -200,12 +200,14 @@ function bleedRing(s, p, dy = 0, dx = 0) {   /* 3D.531 (W320; owner, 15 Dec: "A:
   if (beingCarried(s)) { delete HEART_LOG[s.id]; return; }   /* picked up: the timer is gone */
   const tw = TWs(), f = bleedFrac(s), last = s.bleed <= 1800, sz = 28 * hudU(), k = sz / 40, cx = p.x + dx, cy = p.y - CHAR_H * tw * .45 + dy - 6 * hudU();
   const per = bleedBeat(s), ph = (performance.now() / 1000 / per) % 1, beat = ph < .18 ? 1 + .18 * ph / .18 : ph < .34 ? 1.18 - .22 * (ph - .18) / .16 : ph < .5 ? .96 + .14 * (ph - .34) / .16 : ph < .7 ? 1.1 - .1 * (ph - .5) / .2 : 1;
-  HEART_LOG[s.id] = { x: cx, y: cy, sz, f, beat, per };
+  const flash = last && ph < .5;
+  HEART_LOG[s.id] = { x: cx, y: cy, sz, f, beat, per, flash };
   ctx.save(); ctx.translate(cx, cy); ctx.scale(beat, beat); ctx.translate(0, sz * .1); ctx.scale(k, k); ctx.translate(-20, -20); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   ctx.save(); ctx.translate(0, 2.5 / k); ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.strokeStyle = 'rgba(0,0,0,.32)'; ctx.lineWidth = 7.4; ctx.fill(HEART_D); ctx.stroke(HEART_D); ctx.restore();
   ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 7.4; ctx.fill(HEART_D); ctx.stroke(HEART_D);
   ctx.fillStyle = '#F6ECD2'; ctx.fill(HEART_D);
-  if (f > 0) { ctx.save(); ctx.beginPath(); const top = 35.5 - 28.5 * f; ctx.rect(0, top, 40, 40 - top); ctx.clip(); ctx.fillStyle = last ? '#EA3A22' : '#E0482F'; ctx.fill(HEART_D); ctx.restore(); }
+  if (last && flash) { ctx.fillStyle = '#E0482F'; ctx.fill(HEART_D); }   /* 3D.533: the last 30 s the whole heart blinks red on each beat and back to cream between beats */
+  else if (f > 0) { ctx.save(); ctx.beginPath(); const top = 35.5 - 28.5 * f; ctx.rect(0, top, 40, 40 - top); ctx.clip(); ctx.fillStyle = '#E0482F'; ctx.fill(HEART_D); ctx.restore(); }
   ctx.strokeStyle = '#161616'; ctx.lineWidth = 3; ctx.stroke(HEART_D);
   ctx.globalAlpha = f > .12 ? 1 : .3; ctx.strokeStyle = '#FFFDF4'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(11, 13.6); ctx.quadraticCurveTo(12.6, 11.4, 15.2, 11.2); ctx.quadraticCurveTo(16.2, 11.2, 17, 12.4); ctx.stroke();
   ctx.restore(); }
