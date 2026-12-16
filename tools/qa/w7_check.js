@@ -37,5 +37,11 @@ const Q = require('./sh_lib');
     Object.defineProperty(window, 'SND', { configurable: true, get() { if (!hit) { hit = true; s.hp = 0; } return undefined; } });
     for (let i = 0; i < 120 && !hit; i++) ZH.step(1); const mode = s.mode, hp = s.hp; Object.defineProperty(window, 'SND', { configurable: true, writable: true, value: SND0 }); return { hit, mode, hp }; });
   if (!r3.hit || r3.mode !== 'down') bad.push(`B61: a survivor hit to 0 after their turn is still "${r3.mode}" at the end of the tick`);
-  console.log(JSON.stringify({ ...r, ...r2, r3 }));
+  /* B60: a rescuer carrying someone who is pushed back to the same spot every step (walking, going nowhere) gets them to care within a game hour */
+  const r5 = await p.evaluate(() => { const live = ZH.S.sv.filter((q) => q.hp > 0 && q.mode !== 'down'); const s = live[0], q = live[1]; if (!s || !q) return { err: 'need two people' };
+    q.hp = 0; ZH.step(1); s.mode = 'rescueCarry'; s.carrying = q; q.rescuer = s; s.rescuing = q; s.careTo = null; s.path = null; const B = ZH.Wd.BUILD, at = { x: B.x1 - .5, y: B.y1 - .5 }; s.w = { ...at };
+    let n = 0; for (; n < 1000 && q.mode === 'down'; n++) { ZH.step(1); const ph = (n % 90) / 90, off = .4 * (ph < .5 ? ph * 2 : 2 - ph * 2); if (q.mode === 'down' && s.mode === 'rescueCarry') s.w = { x: at.x - off, y: at.y }; }   /* pushed back and forth over the same 0.4 tiles, as the long test's carriers were */
+    return { ticks: n, mode: q.mode, carrier: s.mode }; });
+  if (r5.err || r5.mode === 'down') bad.push(`B60: a wedged carrier still holds ${JSON.stringify(r5)}`);
+  console.log(JSON.stringify({ ...r, ...r2, r3, r5 }));
   console.log(bad.length ? 'FAIL\n- ' + bad.join('\n- ') : 'PASS'); await b.close(); process.exit(bad.length ? 1 : 0); })();
