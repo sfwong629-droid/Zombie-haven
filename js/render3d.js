@@ -1505,7 +1505,7 @@ function accFor(a, id) {   // -> [[bone, group], ...]
   if (id === 'walkie') { const T = torso(); if (T) { const g = new THREE.Group(), x = T.p.x + (T.t.x1 - T.t.x0) * .26, y = T.y + (T.n.y - T.y) * .35, z = T.t.z1 + r * .08; g.add(mesh(new THREE.BoxGeometry(r * .26, r * .42, r * .14), '#2b2f35', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .025, r * .025, r * .35, 6), '#1a1a1a', x + r * .07, y + r * .36, z, 0)); g.add(mesh(new THREE.BoxGeometry(r * .07, r * .05, r * .02), '#ffb347', x - r * .05, y + r * .12, z + r * .075, 0)); out.push(['chest', g]); } }
   return out;
 }
-/* 3D.558 Denny Marsh as a Walker (45-STORY-OPENING-SLOWER.md §9, Path A): a hairnet, a lunch-cook's apron and a name tag, DENNY, on the
+/* 3D.560 Denny Marsh as a Walker (45-STORY-OPENING-SLOWER.md §9, Path A): a hairnet, a lunch-cook's apron and a name tag, DENNY, on the
    ordinary Walker model. Low detail like the accessories: a net cap over the hair, the apron's bib on the chest and its skirt on the hips, the tag pinned on the bib. */
 let DN_TAG = null;
 function dennyTagMat() { if (DN_TAG) return DN_TAG; const c = document.createElement('canvas'); c.width = 128; c.height = 48; const x = c.getContext('2d');
@@ -1943,7 +1943,7 @@ function syncPeople(dt, vis) {
     setClothing(a, s); setAccessory(a, s.eq && s.eq.acc);   /* 3D.28 */
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
-    if (s.denny && !a.dennyOn && s.w) dennyLook(a);   /* 3D.558 Denny Marsh in the Haven (Path B): his hairnet, apron and name tag, as at Greenwater */
+    if (s.denny && !a.dennyOn && s.w) dennyLook(a);   /* 3D.560 Denny Marsh in the Haven (Path B): his hairnet, apron and name tag, as at Greenwater */
     if (s.show) survivorShow(a, s); else personAnim(a, s, dt); a.setMood(s.emo && s.emo.face);
     { const pushing = s.mode === 'rescueCarry' && s.carrying; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer
       if (a.cart) { a.cart.visible = pushing; if (pushing) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
@@ -2062,7 +2062,7 @@ function syncZombies(dt, vis) {
       else { const v = (Math.random() * 4) | 0; a = (MALE.v2 && (z.turned ? zombieV2(z.type, !!(FEMALE3D && z.turned.fem), v, true) : zombieV2(z.type, FEMALE3D && Math.random() < .4, v))) || new Actor(LITE, zombieMaterial(z.type, v), true); a.setWeapon(null); a.setArmor(false); }
       a.yaw = Math.random() * 6; zeds.set(z, a);
     }
-    if (z.denny && !a.dennyOn) dennyLook(a);   /* 3D.558 */
+    if (z.denny && !a.dennyOn) dennyLook(a);   /* 3D.560 */
     const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : (z.mode === 'zbash' && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */

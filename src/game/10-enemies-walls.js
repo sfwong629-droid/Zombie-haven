@@ -119,7 +119,7 @@ function danger() {   /* adaptive: tracks how strong the Haven's people are righ
 function spawn(x = null, y = null, type = null) {
   const a = spawnPoint(), kind = type || weightedZombie(), d = zombieTypes[kind], dm = danger(), hp = Math.round(d.hp * dm * DF().z);
   S.z.push({ type: kind, pw: (1 + (dm - 1) * .6) * DF().z, w: tc(x ?? a[0], y ?? a[1]), hp, max: hp, cool: 35 + rnd() * 40, phase: rnd() * 100, dest: null, mode: 'appear', stateTicks: 45 + rnd() * 30, target: null, path: null, siege: rnd() < Math.min(.85, .08 + .12 * (S.rank - 1) + (world.walls.size ? .15 : 0) + (isNight() ? .25 : 0) + .05 * (S.terr || 0)), blocked: 0, goal: null, goalT: 0, wallT: null });
-  dennyTag(S.z[S.z.length - 1]);   /* 3D.558: one Walker in a night wave may be Denny */
+  dennyTag(S.z[S.z.length - 1]);   /* 3D.560: one Walker in a night wave may be Denny */
 }
 const nowD = () => S.day + S.hour / 24;
 const graceOn = () => (S.graceUntil || 0) > nowD();   /* V2.24 mourning: the horde pulls back after heavy losses */

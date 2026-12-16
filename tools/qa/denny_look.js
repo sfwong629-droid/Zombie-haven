@@ -1,4 +1,4 @@
-// tools/qa/denny_look.js — 3D.558: pictures of Denny as a Walker (hairnet, apron, name tag DENNY) on the Zombie test page, beside a survivor for size.
+// tools/qa/denny_look.js — 3D.560: pictures of Denny as a Walker (hairnet, apron, name tag DENNY) on the Zombie test page, beside a survivor for size.
 // Writes runs/ui_samples/denny_look_front.png and denny_look_side.png, and a close-up. Checks: his pieces are on the model, no page errors.
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples');
 (async () => { const b = await Q.launch(); { const nb = b.newPage.bind(b); b.newPage = (o) => nb({ ...o, deviceScaleFactor: 4 }); }   /* sharp close-ups */ const p = await Q.page(b, { w: 390, h: 844, expose: 'centerOn, ZOOM_MAX, project' }); let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + m); };
