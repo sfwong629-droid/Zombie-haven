@@ -2172,9 +2172,29 @@ const vehShown = new Map();
    spilled beside it; the farm's old barn is the barn of the stronghold maps, with a pair of boots by its door. Stand-ins until real models. */
 let openG = null;
 function syncOpening() {
-  const P0 = G.S.cut && G.S.cut.props;
-  if (!P0) { if (openG) { scene.remove(openG); openG = null; } return; } if (openG) return;
-  openG = new THREE.Group(); openG.name = 'opening'; scene.add(openG); const Q = new Parts();
+  const P0 = G.S.cut && G.S.cut.props, key = P0 ? Object.keys(P0).sort().map((k) => k + (P0[k] && P0[k].lit ? '*' : '')).join(',') : '';
+  if (!P0) { if (openG) { scene.remove(openG); openG = null; } return; }
+  if (openG && openG.userData.key === key) { const t = performance.now() / 1000; for (const f of openG.userData.fl || []) { const k = .8 + .25 * Math.sin(t * 9 + f.ph) + .12 * Math.sin(t * 23 + f.ph * 2); if (f.m.isSprite || f.flame) f.m.scale.set(f.s * .6 * k, f.s * k, 1); else f.m.material.opacity = f.o * (.8 + .2 * k); } return; }   /* W321: the props are rebuilt when a scene adds or drops one; the flames flicker */
+  if (openG) { scene.remove(openG); openG = null; }
+  openG = new THREE.Group(); openG.name = 'opening'; openG.userData.key = key; openG.userData.fl = []; scene.add(openG); const Q = new Parts();
+  const flame = (x, z, s, glowR) => { const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.4, 7), new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: .92 })); m.position.set(x, s * .7, z); m.scale.set(s * .6, s, s * .6); m.renderOrder = 3; openG.add(m); openG.userData.fl.push({ m, ph: x * 3 + z, s, flame: 1 });
+    if (!window.__glowTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,150,60,1)'); gr.addColorStop(.45, 'rgba(255,110,30,.4)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); window.__glowTex = new THREE.CanvasTexture(cv); }
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(glowR * 1.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(x, .06, z); pool.renderOrder = 2; openG.add(pool); openG.userData.fl.push({ m: pool, ph: z * 5, s: 1, o: .5 }); };
+  if (P0.camp) { const c = P0.camp, X = (dx) => (c.x + dx) * T, Z = (dz) => (c.y + dz) * T;   /* W321 Act 2 (stand-in): the highway camp: wrecks, tents, a burning barrel, crates of tins and the wire */
+    const car = (dx, dz, ry, col, tilt = 0) => { const m = M4(X(dx), 0, Z(dz), ry, 0, tilt); Q.put(box(2.3, .5, 1.0), col, m.clone().multiply(M4(0, .42, 0))); Q.put(box(1.2, .42, .9), '#3c4650', m.clone().multiply(M4(-.1, .85, 0))); Q.put(box(1.25, .06, .95), col, m.clone().multiply(M4(-.1, 1.07, 0))); for (const sx of [-.8, .8]) for (const sz of [-.5, .5]) Q.put(cyl(.22, .22, .14, 10), '#1c1c20', m.clone().multiply(M4(sx, .22, sz, 0, Math.PI / 2))); };
+    car(-3.2, -.5, .1, '#7d3b34'); car(1.0, -1.1, -.35, '#4a6a82'); car(4.8, -.4, .25, '#9a8a58', .05); car(-1.2, 4.4, 1.4, '#58665a');
+    const tent = (dx, dz, ry, col) => { Q.put(new THREE.ConeGeometry(1.35, 1.15, 4).rotateY(Math.PI / 4).scale(1.25, 1, 1), col, M4(X(dx), .58, Z(dz), ry)); Q.put(box(.4, .02, .3), '#2a2a24', M4(X(dx), .02, Z(dz), ry)); };
+    tent(-2.6, 3.0, .15, '#6d7a4a'); tent(-4.4, 2.4, -.2, '#a8683a'); tent(3.4, 3.4, .3, '#56677a'); tent(5.4, 2.6, -.1, '#7a6a52');
+    Q.put(cyl(.28, .26, .62, 12), '#7a3a2a', M4(X(0), .31, Z(.3))); for (const y of [.12, .5]) Q.put(cyl(.29, .29, .05, 12), '#4e555c', M4(X(0), y, Z(.3)));
+    for (const [dx, dz, ry] of [[-1.6, 1.7, .3], [-1.0, 2.1, -.2], [2.2, 1.9, .1]]) { Q.put(box(.8, .5, .6), '#a0743c', M4(X(dx), .25, Z(dz), ry)); Q.put(box(.82, .06, .62), '#5a3b23', M4(X(dx), .52, Z(dz), ry)); }
+    for (let i = 0; i < 6; i++) Q.put(cyl(.09, .09, .16, 8), i % 2 ? '#b8bcc2' : '#c9412f', M4(X(-1.2 + (i % 3) * .22), .6, Z(1.8 + (i >> 1) * .14)));   /* tins on the crate */
+    const fx = (x0, z0, x1, z1) => { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, z1 - z0) / .7)), ry = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i <= n; i++) Q.put(box(.07, 1.15, .07), '#6a5640', M4(X(x0 + (x1 - x0) * i / n), .57, Z(z0 + (z1 - z0) * i / n)));
+      for (const y of [.35, .7, 1.05]) Q.put(box(Math.hypot(x1 - x0, z1 - z0) * T, .025, .025), '#9aa0a6', M4(X((x0 + x1) / 2), y, Z((z0 + z1) / 2), ry)); };
+    fx(8.4, -2.4, 8.4, 6.2); fx(-6.2, 6.2, 8.4, 6.2);
+    flame(X(0), Z(.3), 1.0, 3.4); }
+  if (P0.pit) { const c = P0.pit, X = c.x * T, Z = c.y * T; const R = new Parts();   /* W321 Act 4: the uncle's fire pit: a ring of stones and his last fire in it, still laid */
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; R.put(new THREE.DodecahedronGeometry(.17, 0), i % 2 ? '#8c8478' : '#7a7368', M4(X + Math.cos(a) * .55, .1, Z + Math.sin(a) * .55, a)); }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI + .3; R.put(cyl(.06, .07, .6, 6), '#5a3b23', M4(X + Math.cos(a) * .06, .2, Z + Math.sin(a) * .06, a, 0, .9)); } R.put(new THREE.CircleGeometry(.45, 12).rotateX(-Math.PI / 2), '#2a201a', M4(X, .02, Z)); R.build(openG, .02); if (c.lit) flame(X, Z, .8, 2.6); }
   if (P0.truck) { const t = P0.truck, cx = t.x * T, cz = t.y * T, v = vehModel('van'); v.scale.setScalar(1.5); v.rotation.order = 'YXZ'; v.rotation.set(Math.PI / 2, t.ry || 0, 0); v.position.set(cx, .62 * 1.5, cz); openG.add(v);
     const cr = [[-1.4, 1.5, .3, 0], [-.6, 2.1, -.4, 0], [.5, 1.8, .9, 0], [1.5, 2.4, .2, .7], [-2.2, 2.6, 1.1, 1.2]];
     for (const [dx, dz, r, tip] of cr) { const m = M4(cx, 0, cz, t.ry || 0).multiply(M4(dx, .28, dz, r, 0, tip ? Math.PI / 2 * (tip > 1 ? 1 : .5) : 0)); Q.put(box(.75, .55, .6), '#a0743c', m.clone()); Q.put(box(.78, .08, .62), '#5a3b23', m.multiply(M4(0, .3, 0))); } }

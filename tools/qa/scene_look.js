@@ -7,9 +7,9 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
 const st = (p) => p.evaluate(() => window.ZHCUT && ZHCUT.state());
 const until = async (p, who, ms = 90000) => { const t0 = Date.now(); for (;;) { const s = await st(p); if (s && s.cur && s.cur.k === 'line' && s.cur.who === who && s.typed >= s.cur.text.length) return s; if (Date.now() - t0 > ms) return null; await p.waitForTimeout(150); } };
 (async () => { const b = await Q.launch();
-  for (const look of (process.env.LOOKS || 'AB').split('')) {
+  for (const look of (process.env.LOOKS || 'A').split('')) {
     const p = await Q.page(b, { w: 390, h: 844, look: '' });
-    await p.goto(Q.BASE + '/index.html?3d=1&cut=test&cutlook=' + look); await p.waitForFunction(() => window.ZHCUT && ZHCUT.state() && window.ZH3D && ZH3D.people().size >= 4, null, { timeout: 150000 }); await p.waitForTimeout(2500);
+    await p.goto(Q.BASE + '/index.html?3d=1&cut=test'); await p.waitForFunction(() => window.ZHCUT && ZHCUT.state() && window.ZH3D && ZH3D.people().size >= 4, null, { timeout: 150000 }); await p.evaluate((l) => ZHCUT.look(l), look); await p.waitForTimeout(2500);
     ok(await p.evaluate(() => !!document.getElementById('cutSkip') && !document.getElementById('plaque').offsetParent), look + ': Skip shown, HUD hidden');
     for (const [i, who] of [[1, 'Marcus'], [2, 'Amy']]) {
       const s = await until(p, who); ok(!!s, `${look}: ${who}'s line comes by itself`); if (!s) break; await p.waitForTimeout(300);
