@@ -126,6 +126,7 @@ function cutSay(set) {   /* the next line of this phase, once the last one has h
   return false;
 }
 function cutTick() {
+  if (S.cut.scene) return sceneTick();   /* W321: a scene of the player (25b-scenes.js) */
   const C = S.cut; C.t++; const crew = S.sv.slice(0, 4);
   for (const q of S.sv) { if (q.bark && --q.bark.f <= 0) q.bark = null; if (q.cutTag && --q.cutTagF <= 0) { q.cutTag = null; const sb = document.getElementById('cutSub'); if (sb) sb.innerHTML = ''; } }   /* a line leaves with its name tag */
   const rampTop = { x: Wd.HWY_RAMP_X + 1, y: Wd.HWY_Y + 1.5 }, rampBot = { x: Wd.HWY_RAMP_X + .9, y: Wd.HWY_Y + 5.4 };
@@ -176,6 +177,7 @@ function cutPlaceHq() {
   (window.ZH_BURSTS ||= []).push({ x: C.hq.x + C.hq.w / 2, y: C.hq.y + C.hq.h / 2, t: performance.now() }); SFX('reward'); banner('⛺ THE CAMP IS UP'); C.hq = null;
 }
 function cutEnd(skip) {
+  if (S.cut && S.cut.scene) return sceneEnd(skip);   /* W321 */
   const C = S.cut; if (!C) return; cutPlaceHq(); const crew = S.sv.slice(0, 4);
   crew.forEach((q, i) => { if (skip || !Wd.walkable(world, Math.floor(q.w.x), Math.floor(q.w.y))) q.w = { ...CUT_SPOT[i] }; q.pv = { ...q.w }; q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.bark = null; q.cutTag = null; q.cutWp = undefined; q.target = null; q.faceW = null; q.cutSw = undefined; q.stateTicks = 30 + i * 20; });
   for (const z of C.zs || []) { const k = S.z.indexOf(z); if (k >= 0) S.z.splice(k, 1); }   /* W313: the scene's walkers never stay in town */
