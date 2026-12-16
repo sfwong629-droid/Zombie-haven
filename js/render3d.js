@@ -1561,8 +1561,8 @@ function applyBody(a) {   /* 3D.523 which part of the survivor's own body shows:
 }
 /* 3D.523 W319 (owner, 14 Dec: "We should be 4 to start out first"): Marcus, Lena, Ben and Amy have their own 3D heads (Tripo, cut at the neck, skinned to
    the survivor rig). The body is drawn without its own head, the toon hair is not added, hats are fitted to the new head. */
-const FOUNDER_HEAD = { Marcus: { url: 'assets/characters/ai3d_v2/head_marcus_m3.glb', fem: false, brow: 1.025, sk: 2 }, Ben: { url: 'assets/characters/ai3d_v2/head_ben_m3.glb', fem: false, brow: 1.005, sk: 1 },
-  Lena: { url: 'assets/characters/ai3d_v2/head_lena_f3.glb', fem: true, brow: 1.005, sk: 1 }, Amy: { url: 'assets/characters/ai3d_v2/head_amy_f3.glb', fem: true, brow: 1.005, sk: 0 } }, HEAD_SRC = {}, HEAD_MAT = {}, NOHEAD = new Map();
+const FOUNDER_HEAD = { Marcus: { url: 'assets/characters/ai3d_v2/head_marcus_m3.glb', fem: false, brow: 1.06, sk: 2 }, Ben: { url: 'assets/characters/ai3d_v2/head_ben_m3.glb', fem: false, brow: 1.04, sk: 1 },
+  Lena: { url: 'assets/characters/ai3d_v2/head_lena_f3.glb', fem: true, brow: 1.04, sk: 1 }, Amy: { url: 'assets/characters/ai3d_v2/head_amy_f3.glb', fem: true, brow: 1.04, sk: 0 } }, HEAD_SRC = {}, HEAD_MAT = {}, NOHEAD = new Map();
 function founderOf(s) {   /* the key of the founder this survivor is, or null: the start sets .founder; older saves: the first four people with that exact name */
   if (!s || !s.name) return null; const k = s.founder || (s.id && s.id <= 4 ? s.name : null), d = k && FOUNDER_HEAD[k]; if (!d || s.name !== k) return null;
   let fem = false; try { fem = isFemale(s); } catch (e) {} return fem === d.fem ? k : null;
@@ -2759,7 +2759,7 @@ function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a tran
   const R = pRig.rts[rk], a = o.zt ? ((MALE.v2 && (zombieOwn(o.zt) || zombieV2(o.zt, false, 0))) || new Actor(LITE, zombieMaterial(o.zt, 0), true)) : (s.id && MALE.v2 && FEMALE3D && isFemale(s) ? newPerson(s) : new Actor(MALE, jobMaterial(s.job, o.face || 'neutral', s.id ? lookOf(s) : null), false, null)); if (!o.zt && s.id) founderHead(a, s); if (!o.zt) { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; addHat(a, shape ? HAT_SHAPE[shape] : s.job, !!shape); } if (!o.zt && !o.plain) { setClothing(a, s); setAccessory(a, s.eq && s.eq.acc); setHair(a, s); }   /* 3D.28: the equipped hat shows in the picture */ scene.remove(a.o); scene.remove(a.sh); pRig.sc.add(a.o);
   a.setWeapon(o.zt ? null : model); a.setArmor(o.zt ? false : arm); a.play(o.clip ? o.clip(cls) : cls === 'gun' ? 'gun_hold_idle' : cls ? 'melee_hold_idle' : 'idle'); a.mixer.update(o.t ?? .35); a.hands(); a.o.rotation.y = o.yaw ?? -.5; if (o.bend) { const B = {}; a.o.traverse((n) => { if (n.isBone) B[n.name] = n; }); o.bend(B); } a.o.updateMatrixWorld(true);
   let head = null; a.o.traverse((n) => { if (n.isBone && n.name === 'head') head = n; }); const hp = new THREE.Vector3(); head.getWorldPosition(hp);
-  const c = pRig.cam, hh = o.half, hw = hh * W / H, tgt = new THREE.Vector3(0, o.dy === undefined ? hp.y - .03 : o.dy, 0); if (o.dy === undefined) { tgt.x = hp.x; tgt.z = hp.z; }
+  const c = pRig.cam, hh = o.half, hw = hh * W / H, tgt = new THREE.Vector3(0, o.dy === undefined ? hp.y - .03 + (a.fhKey ? .035 : 0) : o.dy, 0);   /* 3D.534 a founder's head sits 3.5 cm higher: the portrait frames the face as before */ if (o.dy === undefined) { tgt.x = hp.x; tgt.z = hp.z; }
   c.left = -hw; c.right = hw; c.top = hh; c.bottom = -hh; c.updateProjectionMatrix(); c.position.copy(tgt).add(new THREE.Vector3(0, o.elev ?? .25, 5)); c.lookAt(tgt);
   if (o.fit) {   // 3D.102 frame the whole figure (posed bounds) from this camera angle, with a small margin
     const bb = new THREE.Box3().setFromObject(a.o, true), ctr = bb.getCenter(new THREE.Vector3()); c.position.copy(ctr).add(new THREE.Vector3(0, o.elev ?? .25, 5)); c.lookAt(ctr); c.updateMatrixWorld(true);
