@@ -52,8 +52,8 @@ const fails = []; const ck = (ok, msg) => { console.log((ok ? 'ok   ' : 'FAIL ')
   // newcomers called like a founder: unchanged (own toon hair, full body, no head mesh)
   await p.evaluate(() => { for (const [n, job] of [['Ben', 'Farmer'], ['Amy', 'Medic']]) { const q = ZH.mk(n, job, 1, 12, 12, 7); q.id = 900 + ZH.S.sv.length; ZH.S.sv.push(q); } }); await p.waitForTimeout(2500);
   const ids = await p.evaluate(() => ZH.S.sv.filter((q) => q.id > 100).map((q) => q.name));
-  for (const n of ids) { const i = await p.evaluate((n) => { const s = ZH.S.sv.filter((q) => q.id > 100).find((q) => q.name === n), a = ZH3D.people().get(s); return a ? { head: !!a.fhead, noHead: a.skin.some((x) => x.geometry.userData.noHead), vis: a.skin[0].visible, hair: (a.hair || []).length, f: s.founder || null } : null; }, n);
-    ck(i && !i.head && !i.noHead && i.vis && !i.f, 'newcomer ' + n + ' is unchanged (no founder head, full body' + (i ? ', hair pieces ' + i.hair : '') + ')'); }
+  for (const n of ids) { const i = await p.evaluate((n) => { const s = ZH.S.sv.filter((q) => q.id > 100).find((q) => q.name === n), a = ZH3D.people().get(s); return a ? { k: a.fhKey || '', f: s.founder || null } : null; }, n);
+    ck(i && /^n[mw][1-8]$/.test(i.k) && !i.f, 'newcomer ' + n + ' gets a newcomer head, not the founder\'s (' + (i && i.k) + ')'); }   // 3D.5xx: newcomers wear one of the 16 newcomer heads
   ck(!p.errs.length, 'no page errors' + (p.errs.length ? ' ' + p.errs[0] : ''));
   if (process.env.HC_SHEET) { fs.mkdirSync(process.env.HC_SHEET, { recursive: true }); const portraits = await p.evaluate(() => ZH.S.sv.filter((q) => q.id <= 4).map((s) => [s.name, ZH3D.portrait(s)])); for (const [n, u] of portraits) fs.writeFileSync(path.join(process.env.HC_SHEET, 'portrait_' + n + '.png'), Buffer.from(u.split(',')[1], 'base64')); }
   await b.close(); console.log(fails.length ? fails.length + ' FAILED' : 'all ok'); process.exit(fails.length ? 1 : 0);
