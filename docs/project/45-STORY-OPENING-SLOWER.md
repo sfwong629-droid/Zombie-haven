@@ -61,7 +61,7 @@ They share one quiet exchange at the barrel (new lines from the Story chat). The
 
 The Story chat writes Act 2's lines, the farm's lines and the morning lines; the owner approves the words before step 3.
 
-## 7. Questions for the owner (W321)
+## 7. Questions for the owner (W321) · answered 15 Dec, 22:36: "Yes, go"; line look "Show me both first"; the choice "Yes, include it"
 1. Length: about 4 to 5 minutes (this plan), or shorter?
 2. Line look: A (bubbles) or B (bottom box with the speaker's face)? Pictures of both come first.
 3. The choice in Act 3: in or out?
