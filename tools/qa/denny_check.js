@@ -1,4 +1,4 @@
-// tools/qa/denny_check.js — 3D.553 "The bitten man returns: Denny Marsh" (45-STORY-OPENING-SLOWER.md §9; owner, 16 Dec: "Yes, as drafted").
+// tools/qa/denny_check.js — 3D.554 "The bitten man returns: Denny Marsh" (45-STORY-OPENING-SLOWER.md §9; owner, 16 Dec: "Yes, as drafted").
 // The lines first (the Walker's hairnet and Denny's Greenwater figure come later):
 //  - Path A (S.bittenMan 'left'): at level 3 or 4 the first Walker put down in town at night drops his phone, always, and only once; the morning
 //    after, Lena's photo and the five texts, then his phone in the chat with Look (not the usual "had a phone on it" texts); looking at it brings

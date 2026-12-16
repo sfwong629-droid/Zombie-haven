@@ -784,7 +784,7 @@ const SCENES = {
     said: (i) => { if (i !== 2) return; const q = scBitten(); if (q && q.fever && !q.fever.pick) feverGive('pick', q.id); S.sc.jar = 1; S.sc.ben = 1; } },
   bite2: { lv: [1, 5], when: () => false, L: [['say', '{bitten}', 'I feel fine. Starving, though.'], ['say', 'Amy', 'Huh.'], ['tx', 'Lena', 'PICKLES'], ['tx', 'Ben', 'Told you 🥒'], ['tx', 'Marcus', 'Amy. Write that down.'], ['tx', 'Amy', 'I am.']],   /* "The first bite", lines 3 and 4: the next morning (3D.539: and four texts after) */
     skip: (i) => { const q = scBitten(); return !q || (i === 1 && scWho('Amy') === q) || (i > 1 && scWho(SCENES.bite2.L[i][1]) === q); } },
-  /* 3D.553 "The bitten man returns: Denny Marsh" (45-STORY-OPENING-SLOWER.md §9; owner, 16 Dec: "Yes, as drafted"). The lines first; the Walker's
+  /* 3D.554 "The bitten man returns: Denny Marsh" (45-STORY-OPENING-SLOWER.md §9; owner, 16 Dec: "Yes, as drafted"). The lines first; the Walker's
      hairnet and Denny's Greenwater figure come later, shown first. S.denny = { k: 'A' or 'B', d: the night he fell (A), open: his phone looked at (A),
      b1: the day of the man at the well (B), pick: 'come' or 'stay', pd: the day of the pick, in: he has come to the Haven, jl: the level of the last jar }.
      Path A (the run kept going): the morning after his phone fell at the gate, then the phone. */
@@ -827,8 +827,8 @@ function scBitten() { const C = S.sc || {}; return C.bid == null ? null : S.sv.f
 function scWho(n) { if (n === '{bitten}') return scBitten(); return S.sv.find((q) => q.name.split(' ')[0] === n && q.hp > 0 && q.mode !== 'away'); }
 function scLine(L) { const kind = L[0], C = S.sc || {}, me = L[1] === '{bitten}', who = me ? C.bitten || '' : L[1], t = C.bitten ? L[2].split('{bitten}').join(C.bitten) : L[2]; if (kind !== 'pic' && !scWho(L[1]) && (HV_CAST[who] || me)) return false;
   if (kind === 'say') { const q = scWho(L[1]); if (q) bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); hvLog(who, t); }
-  else if (kind === 'aside') { const q = scWho(L[1]); if (!q) return false; bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); }   /* 3D.553: said in town, to you, not in the chat ("Private") */
-  else if (kind === 'phone') hvLog('phone', t + '|' + who);   /* 3D.553: a found phone in the chat, with Look */
+  else if (kind === 'aside') { const q = scWho(L[1]); if (!q) return false; bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); }   /* 3D.554: said in town, to you, not in the chat ("Private") */
+  else if (kind === 'phone') hvLog('phone', t + '|' + who);   /* 3D.554: a found phone in the chat, with Look */
   else if (kind === 'pic') hvLog('pic', who + '|' + t); else hvLog(who, t);
   return true; }
 function scStart(id) { const C = scStore(), T = SCENES[id]; if (!T || C.done[id]) return false; if (C.cur) { if (C.cur.id === id) return false; C.q = C.q || []; if (!C.q.includes(id)) C.q.push(id); return true; }   /* one at a time: it waits its turn */ C.cur = { id, i: 0, w: 0 }; return true; }
