@@ -28,7 +28,7 @@ for sec in secs:
         th['p'].append(d)
     out.append(th)
 assert len(out) == 12 and all(len(t['p']) == 6 for t in out), [(t['n'], len(t['p'])) for t in out]
-# 3D.550: one more folder that no trip finds: Denny Marsh (45-STORY-OPENING-SLOWER.md §9). Paper 1 is Path A's, paper 2 Path B's.
+# 3D.551: one more folder that no trip finds: Denny Marsh (45-STORY-OPENING-SLOWER.md §9). Paper 1 is Path A's, paper 2 Path B's.
 # The name tag's words are from the page; the recipe's are a draft (the page names it but does not write it).
 out.append({'k': 'denny', 'n': 'Denny Marsh', 'p': [
     {'t': "Denny's name tag", 'w': 'his phone, at the gate', 'h': '<b>DENNY</b><br>Millbrook Elementary · Kitchen<br><br><i class="fpNote">Day 1, the camp road: Denny Marsh</i>', 'l': 3},

@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.550', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.551', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -993,7 +993,7 @@ function changeProfession(s, job) {   // keeps every class level and every learn
   if (s.post && s.post.staff === s) { s.post.staff = null; } s.post = null; setMaxHp(s); syncClass(s);
   say(`${s.name} is now ${/^[AEIOU]/.test(job) ? 'an' : 'a'} ${job} (Lv.${s.l}).`, true);   /* bug B12: "Lena is now a Engineer" */ if (typeof autoStaff === 'function') autoStaff(); return true;
 }
-let cookT = -1, cookV = 1; const cookSave = () => { if (cookT !== tick) { cookT = tick; cookV = world.buildings.some((b) => DEFS[b.type] && DEFS[b.type].fam === 'kitchen' && !b.burnt && b.staff && b.staff.job === 'Cook') ? .85 : 1; if (S.denny && S.denny.soup > S.day) cookV *= .95; } return cookV; };   /* 3D.67: a Cook running a kitchen makes the town's food go 15% further; 3D.550: Denny's soup recipe, 5% more for a week (a draft number for the Balance chat) */
+let cookT = -1, cookV = 1; const cookSave = () => { if (cookT !== tick) { cookT = tick; cookV = world.buildings.some((b) => DEFS[b.type] && DEFS[b.type].fam === 'kitchen' && !b.burnt && b.staff && b.staff.job === 'Cook') ? .85 : 1; if (S.denny && S.denny.soup > S.day) cookV *= .95; } return cookV; };   /* 3D.67: a Cook running a kitchen makes the town's food go 15% further; 3D.551: Denny's soup recipe, 5% more for a week (a draft number for the Balance chat) */
 const ration = (s) => cookSave() * TUNE.eat * (RATION_BASE[s.job] || 1) * (1 + .06 * (Math.min(LEVEL_CAP, s.l || 1) - 1)) * (hasT(s, 'eater') ? 1.3 : 1);   // rations per day (half food, half water)
 /* 3D.67 profession balance: the worker bonus checks the profession. Matching: +50% (+8% a level); a Civilian: +25% anywhere;
    anyone else is in the wrong job: -25% (owner: a small penalty). It used to give the full bonus to anyone. */
@@ -5237,7 +5237,7 @@ function hvDone(k, gift, quiet) {
 /* 3D.539: Day 2, the four answer the choice of the run (S.story.bittenMan, 'left' or 'helped', set by the opening; unset: neither is sent). Marcus answers Lena. */
 const HV_ECHO = { left: [['Ben', 'I keep hearing that man on the road.'], ['Ben', 'We did what we had to.'], ['Amy', "We did. It doesn't make it quiet."], ['Marcus', 'Eat something. All of you.']],
   helped: [['Lena', "you stopped for that man. i'd have kept running"], ['Lena', "don't tell marcus"], ['Marcus', "I'm in this chat, Lena."], ['Lena', 'yeah i know. hi marcus 🙃'], ['Marcus', 'Ten seconds. It was ten seconds.']] };
-function hvEchoTick() { const H = S.hv, pick = S.bittenMan || (S.story && S.story.bittenMan);   /* 3D.550: the opening keeps the pick in S.bittenMan; S.story was never set, so neither was sent */ if (!H || H.echo || !HV_ECHO[pick] || (S.day || 1) < 2 || (S.hour || 0) < 8 || S.hvOff || cardOpen() || (S.sc && S.sc.cur) || (H.pend && H.pend.length)) return; H.echo = 1; hvBurst(HV_ECHO[pick], { notif: true }); }
+function hvEchoTick() { const H = S.hv, pick = S.bittenMan || (S.story && S.story.bittenMan);   /* 3D.551: the opening keeps the pick in S.bittenMan; S.story was never set, so neither was sent */ if (!H || H.echo || !HV_ECHO[pick] || (S.day || 1) < 2 || (S.hour || 0) < 8 || S.hvOff || cardOpen() || (S.sc && S.sc.cur) || (H.pend && H.pend.length)) return; H.echo = 1; hvBurst(HV_ECHO[pick], { notif: true }); }
 /* 3D.539: dusk of day 1, after Moth's first call (the opening's scene calls this): the approved two, then the other two */
 function hvDusk() { const H = hv(); if (H.dusk) return; H.dusk = 1; hvBurst([['Lena', 'who talks like that? ...i kind of like him.'], ['Marcus', "He's right about the dark. Walls up."], ['Ben', "Sounds like Uncle's old radio. Same hum."], ['Amy', "He can't hear us. He talks anyway."], ['Lena', 'that\'s sad. i like him more']], { notif: true }); }
 /* 3D.539: the first time a faction texts, one of the four says what they think of it, a little later */
@@ -6360,7 +6360,7 @@ const SCENES = {
     said: (i) => { if (i !== 2) return; const q = scBitten(); if (q && q.fever && !q.fever.pick) feverGive('pick', q.id); S.sc.jar = 1; S.sc.ben = 1; } },
   bite2: { lv: [1, 5], when: () => false, L: [['say', '{bitten}', 'I feel fine. Starving, though.'], ['say', 'Amy', 'Huh.'], ['tx', 'Lena', 'PICKLES'], ['tx', 'Ben', 'Told you 🥒'], ['tx', 'Marcus', 'Amy. Write that down.'], ['tx', 'Amy', 'I am.']],   /* "The first bite", lines 3 and 4: the next morning (3D.539: and four texts after) */
     skip: (i) => { const q = scBitten(); return !q || (i === 1 && scWho('Amy') === q) || (i > 1 && scWho(SCENES.bite2.L[i][1]) === q); } },
-  /* 3D.550 "The bitten man returns: Denny Marsh" (45-STORY-OPENING-SLOWER.md §9; owner, 16 Dec: "Yes, as drafted"). The lines first; the Walker's
+  /* 3D.551 "The bitten man returns: Denny Marsh" (45-STORY-OPENING-SLOWER.md §9; owner, 16 Dec: "Yes, as drafted"). The lines first; the Walker's
      hairnet and Denny's Greenwater figure come later, shown first. S.denny = { k: 'A' or 'B', d: the night he fell (A), open: his phone looked at (A),
      b1: the day of the man at the well (B), pick: 'come' or 'stay', pd: the day of the pick, in: he has come to the Haven, jl: the level of the last jar }.
      Path A (the run kept going): the morning after his phone fell at the gate, then the phone. */
@@ -6403,8 +6403,8 @@ function scBitten() { const C = S.sc || {}; return C.bid == null ? null : S.sv.f
 function scWho(n) { if (n === '{bitten}') return scBitten(); return S.sv.find((q) => q.name.split(' ')[0] === n && q.hp > 0 && q.mode !== 'away'); }
 function scLine(L) { const kind = L[0], C = S.sc || {}, me = L[1] === '{bitten}', who = me ? C.bitten || '' : L[1], t = C.bitten ? L[2].split('{bitten}').join(C.bitten) : L[2]; if (kind !== 'pic' && !scWho(L[1]) && (HV_CAST[who] || me)) return false;
   if (kind === 'say') { const q = scWho(L[1]); if (q) bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); hvLog(who, t); }
-  else if (kind === 'aside') { const q = scWho(L[1]); if (!q) return false; bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); }   /* 3D.550: said in town, to you, not in the chat ("Private") */
-  else if (kind === 'phone') hvLog('phone', t + '|' + who);   /* 3D.550: a found phone in the chat, with Look */
+  else if (kind === 'aside') { const q = scWho(L[1]); if (!q) return false; bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); }   /* 3D.551: said in town, to you, not in the chat ("Private") */
+  else if (kind === 'phone') hvLog('phone', t + '|' + who);   /* 3D.551: a found phone in the chat, with Look */
   else if (kind === 'pic') hvLog('pic', who + '|' + t); else hvLog(who, t);
   return true; }
 function scStart(id) { const C = scStore(), T = SCENES[id]; if (!T || C.done[id]) return false; if (C.cur) { if (C.cur.id === id) return false; C.q = C.q || []; if (!C.q.includes(id)) C.q.push(id); return true; }   /* one at a time: it waits its turn */ C.cur = { id, i: 0, w: 0 }; return true; }
@@ -6674,7 +6674,7 @@ const PHONE_KIND = {
   bloater: { e: '🥄', c: '#9c7f36', w: 'a gold spoon', to: 'The board', t: 'approved. approved. approved.' },
   butcher: { e: '🍲', c: '#7a3a32', w: 'the Beef Stew line', to: 'Line 4', t: 'old recipe. back by demand' },
   gatling: { e: '🎖️', c: '#4a5a3a', w: 'a gun crew photo', to: 'Crew', t: 'never standing down' },
-  /* 3D.550: one man's phone, not a kind (45 §9, Path A). It does not count in "N of 16"; "To Home" is a draft (the page gives the text, not who it went to) */
+  /* 3D.551: one man's phone, not a kind (45 §9, Path A). It does not count in "N of 16"; "To Home" is a draft (the page gives the text, not who it went to) */
   denny: { e: '🍽️', c: '#8a7a5a', w: 'a school tray with a face made of peas', to: 'Home', t: "400 trays done. i'm not even hungry. weird", story: 1 } };
 const PHONE_KINDS = Object.keys(PHONE_KIND).filter((k) => !PHONE_KIND[k].story), PHONE_ALL = PHONE_KINDS.length;
 const PHONE_ODDS = 1 / 25, PHONE_BOSS = 1 / 2;
@@ -6700,7 +6700,7 @@ function phoneDrop(z) {   /* from the main loop: a zombie just put down */
   if (!Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)) || Math.random() >= (z.boss ? PHONE_BOSS : PHONE_ODDS)) return;
   S.phones.push({ k, w: { x: z.w.x, y: z.w.y }, d: S.day });
 }
-/* 3D.550 (45 §9, Path A): the run kept going past the bitten man. At level 3 or 4, the first Walker put down in town at night is Denny,
+/* 3D.551 (45 §9, Path A): the run kept going past the bitten man. At level 3 or 4, the first Walker put down in town at night is Denny,
    and his phone always falls. It is picked up in the morning by his scene (dennyA1), not by the usual texts. */
 function dennyDrop(z) { const lv = S.lvl || 1, h = S.hour || 0;
   if (S.bittenMan !== 'left' || S.denny || z.type !== 'walker' || lv < 3 || lv > 4 || (h >= 6 && h < 20) || !Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))) return false;
@@ -6717,7 +6717,7 @@ function phoneCard(k) {   /* the phone in The Haven, with Look until it is kept 
 }
 const phoneOpen_ = () => !!(typeof document !== 'undefined' && document.getElementById('fpBox'));
 function phoneOpen(k, from, back) {   /* the found phone, full screen; from: 'ground', 'chat' or 'files' */
-  const old = $('fpBox'); if (old) old.remove(); closeP(); if (k === 'denny' && S.denny) { S.denny.open = 1; if (scStore().done.dennyA1) scStart('dennyA2'); }   /* 3D.550: his phone, looked at */ const st = phoneStore()[k], fresh = !!(st && st.u), kept = !!st, name = phoneName(k);
+  const old = $('fpBox'); if (old) old.remove(); closeP(); if (k === 'denny' && S.denny) { S.denny.open = 1; if (scStore().done.dennyA1) scStart('dennyA2'); }   /* 3D.551: his phone, looked at */ const st = phoneStore()[k], fresh = !!(st && st.u), kept = !!st, name = phoneName(k);
   if (fresh) { delete st.u; saveGame(); }   /* U92: already in Files; looking at it is what clears its dot */
   const box = document.createElement('div'); box.id = 'fpBox';
   box.innerHTML = phoneLock(k, `<div class="fpBar">${fresh ? '<span class="tk">✓</span>' : ''}<div class="fpBt"><b>${fresh ? 'In Files' : kept ? esc(name) : 'Found phone'}</b><small>${fresh ? `Phones · Who it was · ${phonesN()} of ${PHONE_ALL}` : kept ? 'Who it was · ' + esc(PHONE_KIND[k].w) : esc(name) + " · it's locked"}</small></div><div class="fpBb">${kept ? '<button id="fpClose" class="go">Done</button>' : '<button id="fpClose">Close</button><button id="fpKeep" class="go">Keep</button>'}</div></div>`);

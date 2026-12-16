@@ -221,7 +221,7 @@ const PHONE_KIND = {
   bloater: { e: '🥄', c: '#9c7f36', w: 'a gold spoon', to: 'The board', t: 'approved. approved. approved.' },
   butcher: { e: '🍲', c: '#7a3a32', w: 'the Beef Stew line', to: 'Line 4', t: 'old recipe. back by demand' },
   gatling: { e: '🎖️', c: '#4a5a3a', w: 'a gun crew photo', to: 'Crew', t: 'never standing down' },
-  /* 3D.550: one man's phone, not a kind (45 §9, Path A). It does not count in "N of 16"; "To Home" is a draft (the page gives the text, not who it went to) */
+  /* 3D.551: one man's phone, not a kind (45 §9, Path A). It does not count in "N of 16"; "To Home" is a draft (the page gives the text, not who it went to) */
   denny: { e: '🍽️', c: '#8a7a5a', w: 'a school tray with a face made of peas', to: 'Home', t: "400 trays done. i'm not even hungry. weird", story: 1 } };
 const PHONE_KINDS = Object.keys(PHONE_KIND).filter((k) => !PHONE_KIND[k].story), PHONE_ALL = PHONE_KINDS.length;
 const PHONE_ODDS = 1 / 25, PHONE_BOSS = 1 / 2;
@@ -247,7 +247,7 @@ function phoneDrop(z) {   /* from the main loop: a zombie just put down */
   if (!Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)) || Math.random() >= (z.boss ? PHONE_BOSS : PHONE_ODDS)) return;
   S.phones.push({ k, w: { x: z.w.x, y: z.w.y }, d: S.day });
 }
-/* 3D.550 (45 §9, Path A): the run kept going past the bitten man. At level 3 or 4, the first Walker put down in town at night is Denny,
+/* 3D.551 (45 §9, Path A): the run kept going past the bitten man. At level 3 or 4, the first Walker put down in town at night is Denny,
    and his phone always falls. It is picked up in the morning by his scene (dennyA1), not by the usual texts. */
 function dennyDrop(z) { const lv = S.lvl || 1, h = S.hour || 0;
   if (S.bittenMan !== 'left' || S.denny || z.type !== 'walker' || lv < 3 || lv > 4 || (h >= 6 && h < 20) || !Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))) return false;
@@ -264,7 +264,7 @@ function phoneCard(k) {   /* the phone in The Haven, with Look until it is kept 
 }
 const phoneOpen_ = () => !!(typeof document !== 'undefined' && document.getElementById('fpBox'));
 function phoneOpen(k, from, back) {   /* the found phone, full screen; from: 'ground', 'chat' or 'files' */
-  const old = $('fpBox'); if (old) old.remove(); closeP(); if (k === 'denny' && S.denny) { S.denny.open = 1; if (scStore().done.dennyA1) scStart('dennyA2'); }   /* 3D.550: his phone, looked at */ const st = phoneStore()[k], fresh = !!(st && st.u), kept = !!st, name = phoneName(k);
+  const old = $('fpBox'); if (old) old.remove(); closeP(); if (k === 'denny' && S.denny) { S.denny.open = 1; if (scStore().done.dennyA1) scStart('dennyA2'); }   /* 3D.551: his phone, looked at */ const st = phoneStore()[k], fresh = !!(st && st.u), kept = !!st, name = phoneName(k);
   if (fresh) { delete st.u; saveGame(); }   /* U92: already in Files; looking at it is what clears its dot */
   const box = document.createElement('div'); box.id = 'fpBox';
   box.innerHTML = phoneLock(k, `<div class="fpBar">${fresh ? '<span class="tk">✓</span>' : ''}<div class="fpBt"><b>${fresh ? 'In Files' : kept ? esc(name) : 'Found phone'}</b><small>${fresh ? `Phones · Who it was · ${phonesN()} of ${PHONE_ALL}` : kept ? 'Who it was · ' + esc(PHONE_KIND[k].w) : esc(name) + " · it's locked"}</small></div><div class="fpBb">${kept ? '<button id="fpClose" class="go">Done</button>' : '<button id="fpClose">Close</button><button id="fpKeep" class="go">Keep</button>'}</div></div>`);
