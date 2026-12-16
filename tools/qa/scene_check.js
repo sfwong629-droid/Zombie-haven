@@ -4,6 +4,7 @@
 // bubble over its person and is kept in The Haven, texts and photos arrive in The Haven inside the screen, it plays once, and it does not play at
 // the wrong level. ONLY=<id> plays one scene. Pictures: runs/ui_samples/scene_<id>.png (the bubble or the thread, from the real build).
 const Q = require('./lib'); const path = require('path'); const fs = require('fs'); const out = path.join(__dirname, '../../runs/ui_samples');
+const nz = (a) => a.map((x) => x.replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').trim());   /* the game swaps some emoji for its own icons (icons.js), which have no text */
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
 const doc = fs.readFileSync(path.join(__dirname, '../../docs/project/22-STORY-TEXTS.md'), 'utf8');
 // the quoted lines of one scene of the page, in order: [who, words]; a 📷 photo gives ['pic:who', caption]
@@ -16,8 +17,8 @@ const LIST = {
   beans: { title: 'Beans again', set: 'S.day = 2; S.hour = 8; S.lvl = 1;', wrong: 'S.day = 3; S.hour = 8;' },
   rot: { title: "They don't rot", set: 'S.day = 5; S.hour = 10; S.lvl = 2;', wrong: 'S.day = 5; S.hour = 10; S.lvl = 1;' },
   // "The first bite" is started by a bite fever, not by the hour (trig): its words are compared here; tools/qa/bite_check.js plays it
-  bite: { title: 'The first bite', take: (L) => L.slice(0, 3), trig: true },
-  bite2: { title: 'The first bite', take: (L) => L.slice(3), trig: true },
+  bite: { title: 'The first bite', take: (L) => L.slice(0, 6), trig: true },
+  bite2: { title: 'The first bite', take: (L) => L.slice(6), trig: true },
 };
 (async () => { const b = await Q.launch(); const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE);
   const ids = Object.keys(LIST).filter((k) => !process.env.ONLY || process.env.ONLY.split(',').includes(k));
@@ -44,7 +45,7 @@ const LIST = {
       if (n === 'phone' && r.kinds.includes('say')) { await p.waitForTimeout(700); await p.screenshot({ path: path.join(out, `scene_${id}_town.png`) }); }
       await p.evaluate(() => ZH.showHaven()); await p.waitForTimeout(500);
       r = await p.evaluate((want) => { const B = [...document.querySelectorAll('#ib .txB.them, #ib .hvPic')].slice(-want.length); return { t: B.map((x) => x.classList.contains('hvPic') ? x.querySelector('.hvPicC').innerText : x.innerText), in: B.every((x) => { const q = x.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.width > 20 && (!x.classList.contains('hvPic') || (q.height >= 120 && x.querySelector('.hvPicC').getBoundingClientRect().height >= 14)); }) }; }, want);
-      ok(JSON.stringify(r.t) === JSON.stringify(want.map((x) => x[1])) && r.in, `${n}: "${D.title}" reads in The Haven's thread, inside the screen: ${JSON.stringify(r)}`);
+      ok(JSON.stringify(nz(r.t)) === JSON.stringify(nz(want.map((x) => x[1]))) && r.in, `${n}: "${D.title}" reads in The Haven's thread, inside the screen: ${JSON.stringify(r).replace(/[^\x00-\x7f]/g, (c) => '\\u' + c.charCodeAt(0).toString(16))}`);
       if (n === 'phone') await p.screenshot({ path: path.join(out, `scene_${id}.png`) });
       if (n === 'phone' && id === 'rot') { await p.evaluate(() => { for (const e of document.querySelectorAll('#ib, #ib *')) if (e.scrollHeight > e.clientHeight + 20) e.scrollTop = e.scrollHeight; }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(out, 'scene_rot_end.png') }); }
       await p.evaluate(() => ZH.closeP()); await p.waitForTimeout(200);

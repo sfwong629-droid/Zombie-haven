@@ -11,7 +11,7 @@ const Q = require('./sh_lib'), L = require('./lib');
   let f0 = await files();
   await run('sh_autumn', { practice: true, won: true }); let f = await files(); if (f.length !== f0.length) bad.push('a practice win handed out a paper');
   await run('sh_autumn', { won: false, fled: false }); f = await files(); if (f.length !== f0.length) bad.push('a lost stronghold handed out a paper');
-  const bf = () => p.evaluate(() => ((ZH.S.hv && ZH.S.hv.msgs) || []).filter((m) => /^back from The Harvest Fair/.test(m.t)).length); const b0 = await bf();
+  const bf = () => p.evaluate(() => ((ZH.S.hv && ZH.S.hv.msgs) || []).filter((m) => /^back from The Harvest Fair/i.test(m.t)).length); const b0 = await bf();
   await run('sh_autumn', { won: true }); if ((await bf()) - b0 !== 1) bad.push('one Fair win should send exactly one "back from" line, got ' + ((await bf()) - b0));
   f = await files(); const t1 = f.filter((x) => x.startsWith('take212.') && !f0.includes(x)); if (t1.join() !== 'take212.0') bad.push('first Fair win should give take212.0, got ' + t1);
   await run('sh_autumn', { won: true }); f = await files(); if (f.filter((x) => x.startsWith('take212.')).join() !== 'take212.0,take212.1') bad.push('second Fair win should add take212.1 (thread order), got ' + f.filter((x) => x.startsWith('take212.')));
