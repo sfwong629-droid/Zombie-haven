@@ -65,3 +65,32 @@ The Story chat writes Act 2's lines, the farm's lines and the morning lines; the
 1. Length: about 4 to 5 minutes (this plan), or shorter?
 2. Line look: A (bubbles) or B (bottom box with the speaker's face)? Pictures of both come first.
 3. The choice in Act 3: in or out?
+
+## 8. The new lines (approved, owner, 15 Dec: "Yes, use them")
+Written by the Story worker, 15 Dec; one change by Planning (Ben's fire-pit line). Earlier approved lines are marked (approved before).
+
+**Act 2, the highway camp.** Moments without words: Marcus walks the fence and tests the wire with his boot; Lena counts tins into two packs, counts again, one is short; Amy re-wraps a stranger's bandage and looks at what is under it a second too long; Ben turns a twist of seeds over in his pocket.
+- Lena: "one tin short. i counted twice."
+- Marcus: "We stretch it. Eat slow."
+- Ben: "When this is over, I'm planting something."
+- Lena: "amy, do you miss your old job?"
+- Amy: "Not one day. Eat something."
+- The bell. Marcus (shout): "That's the bell. Packs. Now." Lena (shout): "they're through the wire!"
+
+**Act 3, the choice.**
+- Bitten man: "I'm not turned! Please, wait for me!"
+- Amy (approved before): "Don't stop for anyone who's been bitten. I'm sorry. Don't."
+- Marcus: "Your call. Be quick." Buttons: **Keep running** / **Help him**.
+- Keep running: Amy, quiet: "That was right. It doesn't feel right." Day 2 echo, Ben in the Haven chat: "I keep hearing that man on the road. We did what we had to."
+- Help him: Marcus: "Ten seconds. Then we go." Day 2 echo, Lena: "you stopped for that man. i'd have kept running. don't tell marcus."
+- The truck (approved before): Marcus: "...That's a Route 9 truck."
+
+**Act 4, the farm at sunrise.**
+- Lena: "that was the whole camp. now it's us."
+- Ben: "Uncle's fire pit. Still has his last fire in it."
+- Amy: "Four is enough to start with."
+- Marcus (approved before): "You got us out. You call it."
+
+**Day 1.** Dusk, after Moth's lines: Lena: "who talks like that? ...i kind of like him." Marcus: "He's right about the dark. Walls up." The first 06:00: Marcus: "Still standing. Good." Lena: "i hate mornings. this one's ok." Amy: "Everyone breathing. Count again anyway." Ben: "Kettle's on. No hurry."
+
+**The bitten man** (owner, 15 Dec: "He shows up later"). He comes back later in the story whichever way the player chose; the Story chat writes when and how (for example as a zombie carrying a found phone, "Who it was", or alive if helped). To be written and approved before it is built.
