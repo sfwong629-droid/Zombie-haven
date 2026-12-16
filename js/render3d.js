@@ -603,7 +603,7 @@ function buildHighway() {
 }
 // ---------------------------------------------------------------- 3D.436 the farm: county road, mailbox, driveway, farmyard, fields
 // Everything is built from Wd.FARM (js/world.js): the two-lane county road with its faded centre line, gravel shoulders, telephone poles and the stop
-// sign at the ramp's foot; the mailbox and gravel driveway; the burned farmhouse, the sagging red barn with its gutter, the windmill over
+// sign at the ramp's foot; the mailbox and gravel driveway; the burned farmhouse, the collapsed red barn with its gutter, the windmill over
 // the dry well, the shed with a rusted tractor, broken post-and-wire fences, the cold fire pit; and the fields (crop rows gone to seed, round bales).
 // Stand-in shapes (toon boxes and cylinders) like the rest of the map until real models come.
 let farmGroup = null, farmKey = '';
@@ -627,18 +627,28 @@ function farmHouse(P, F) {   // 3D.542: the burned farmhouse is a 2x2 ruin (abou
   for (let i = 0; i < 4; i++) { const a = hash(i, 91) * 3.1, x = (hash(i * 3, 17) - .5) * W * .7, z = (hash(i, 5) - .5) * D * .6; b(.12, .14, 1.6 + hash(i, 9) * 1.0, i % 3 ? '#1d1a18' : '#2c2622', x, .4 + hash(i, 3) * .4, z, a, (hash(i, 6) - .5) * .7, (hash(i, 8) - .5) * .7); }   // charred rafters
   b(.4, .6, .45, '#5a2f22', -W * .3, .5, D * .22); L(cyl(.24, .26, .5, 8), '#4a4a4c', W * .05, .45, D * .15);   // a rusted stove and a drum
 }
-function farmBarn(P, F) {   // the red barn: faded paint, bare patches, a sagging roof and ridge, the hayloft door, a gutter on the south eave
+function farmBarn(P, F) {   // 3D.544: the barn is a collapsed ruin nobody can shelter in: the front wall still stands with its doors hanging and the gutter on its eave, the roof lies in the rooms, a side wall is down, weeds grow through it
   const k = F.barn, cx = (k.x + k.w / 2) * T, cz = (k.y + k.h / 2) * T + .75, S = .72, M = (x, y, z, r = 0, rx = 0, rz = 0) => M4(cx, 0, cz).multiply(M4(x * S, y * S, z * S, r, rx, rz, 1)), b = (w, h, d, c, x, y, z, r, rx, rz) => P.put(box(w * S, h * S, d * S), c, M(x, y, z, r, rx, rz));
-  const RED = '#9a3a2e', RED2 = '#8a3328', WHITE = '#e6dec8', WOOD = '#8a6a50';
-  b(6.6, 2.4, 4.2, RED, 0, 1.2, 0); b(.6, 1.0, 4.22, WOOD, -2.3, .55, 0); b(.9, 1.1, .02, WOOD, 1.3, 1.5, -2.12); b(.7, .8, 4.24, RED2, 1.2, .5, 0);   // bare boards where the paint is gone
-  for (const x of [-3.3, 3.3]) { for (const z of [-2.1, 2.1]) b(.14, 2.4, .14, WHITE, x, 1.2, z); b(.1, .5, 3.2, RED, x, 2.65, 0); b(.1, .5, 2.0, RED, x, 3.15, 0); b(.1, .4, .9, RED, x, 3.6, 0); }
-  b(7.0, .1, 2.8, '#5a4a40', 0, 3.02, -1.17, 0, -.5, .03); b(7.0, .1, 2.8, '#63524a', 0, 2.9, 1.2, 0, .6, -.02); b(7.04, .14, .2, '#4a3c34', 0, 3.8, 0, 0, 0, .035);   // the roof planes dip toward the south and the ridge sags
-  b(2.4, .08, 1.1, '#3a2e28', .9, 3.3, -1.0, 0, -.5, .0); b(1.4, .3, .2, '#241c18', -1.2, 3.3, -.6);   // a hole in the north roof
-  b(1.9, 1.9, .06, '#7a2a22', 0, .95, 2.12); b(2.1, .1, .08, WHITE, 0, 1.95, 2.13); for (const x of [-1.0, 1.0]) b(.1, 1.95, .08, WHITE, x, .97, 2.13); b(2.5, .08, .08, WHITE, 0, .95, 2.14, 0, 0, .78); b(2.5, .08, .08, WHITE, 0, .95, 2.14, 0, 0, -.78);   // the big door (one leaf ajar)
-  b(.9, 1.7, .05, '#7a2a22', -1.25, .9, 2.55, .9); b(.8, .7, .06, '#241c18', 0, 2.55, 2.12); b(.9, .1, .1, WHITE, 0, 2.95, 2.14); for (const x of [-2.3, 2.3]) b(.6, .6, .06, WHITE, x, 1.4, 2.12);   // the hayloft door and two windows
-  b(6.9, .1, .12, '#8a8f94', 0, 2.55, 2.22, 0, 0, -.02); b(.1, 2.4, .1, '#8a8f94', 3.3, 1.25, 2.26, 0, 0, .03);   // THE GUTTER: along the south eave, solid, and its downspout at the east corner
-  for (const x of [-3.3, 3.3]) b(.1, .1, .5, '#8a8f94', x, 2.55, 2.0);
-  for (const s of [-1, 1]) { P.put(box(.2 * S, .44 * S, .2 * S), '#6a4528', M(1.3 + s * .15, .22, 2.55, .25 * s)); P.put(box(.22 * S, .14 * S, .44 * S), '#4a2e1c', M(1.3 + s * .15, .07, 2.67, .25 * s)); }   // the uncle's boots, just right of the door
+  const RED = '#8f3a30', RED2 = '#7a3128', WHITE = '#cfc7b0', WOOD = '#6a5240', CHAR = '#2f2824', ROT = '#52443a', TIN = '#7d6f66';
+  b(6.8, .05, 4.6, '#2c2824', 0, .03, 0);   // the scorched, rotten floor
+  b(6.6, .1, 4.2, '#3a2f28', 0, .1, 0.05);
+  // the front (south) wall: still standing, a gap where the big doors were, the eave and gutter still on it
+  b(2.2, 2.4, .2, RED, -2.25, 1.2, 2.12); b(2.0, 2.0, .2, RED2, 2.3, 1.0, 2.12); b(6.6, .32, .2, RED, 0, 2.5, 2.12, 0, 0, -.012); b(.2, 2.4, .2, WHITE, -1.15, 1.2, 2.12); b(.2, 2.4, .2, WHITE, 1.2, 1.2, 2.12, 0, 0, .04);
+  b(1.4, .9, .06, '#3a2a22', -2.25, 1.55, 2.24); b(.8, .6, .06, WOOD, 2.3, 1.45, 2.24); b(.5, 1.0, .06, WOOD, 3.15, 1.4, 2.24, 0, 0, .05);   // bare boards where the paint is gone; the hayloft window is a black hole
+  b(6.9, .1, .12, '#8a8f94', 0, 2.75, 2.28, 0, 0, -.02); b(.1, 2.7, .1, '#8a8f94', 3.35, 1.4, 2.3, 0, 0, .03);   // THE GUTTER along the eave, solid, and its downspout
+  for (const x of [-3.3, 0, 3.3]) b(.1, .1, .5, '#8a8f94', x, 2.75, 2.1);
+  b(.9, 2.2, .08, RED2, -1.0, 1.0, 2.27, .0, 0, .03); b(.8, 1.6, .08, RED, 1.05, .75, 2.33, .7, .12, 0);   // the two door leaves: one hanging by a hinge, one fallen outward off its rail
+  b(.08, .1, .8, '#6f7478', -1.05, 2.0, 2.2);
+  // a side wall stub (east) and a leaning post; the west side and the back are down
+  b(.2, 1.3, 1.7, ROT, 3.3, .75, 1.0); b(.2, .8, 1.0, CHAR, 3.3, .5, -.5); b(.16, 2.1, .16, CHAR, 3.3, 1.1, -1.7, 0, .0, .18); b(.16, 1.2, .16, ROT, -3.3, .7, 1.2, 0, 0, -.2);
+  b(2.0, .14, .22, ROT, -.6, .12, -2.0, .1); b(1.4, .14, .2, CHAR, 1.6, .12, -2.1, -.2); b(1.8, .18, .24, ROT, -3.5, .14, -.2, 1.55);   // fallen wall boards on the ground
+  // the roof: a sheet still hangs from the front eave to the floor, the rest lies in the rooms
+  b(6.5, .1, 2.8, TIN, 0, 1.4, 1.0, 0, -.78, 0); b(3.3, .1, 2.2, '#6a5b52', -1.7, .55, -.5, .2, .28, .22); b(2.6, .1, 2.0, '#74645a', 1.7, .4, -.6, -.3, -.22, -.18); b(1.8, .08, 1.3, '#5a4a40', .2, .8, -1.5, .6, .35, .1);
+  for (let i = 0; i < 6; i++) { const x = -2.6 + i * 1.05, r = hash(i, 71); b(.16, .2, 3.4 + r, i % 2 ? CHAR : '#4a3a2e', x, .55 + r * .8, -.1 + (r - .5) * .6, (r - .5) * .5, -.5 - r * .4, (r - .5) * .4); }   // the rafters, down in the rubble
+  b(.16, .2, 2.6, ROT, -2.0, 1.6, .9, 0, -.9, .1);   // a rafter still hanging from the front wall
+  b(1.0, .5, 1.0, '#4a3a2e', -.4, .3, .5); b(.8, .3, .7, CHAR, 1.3, .2, -.2, .4);   // collapsed beams
+  for (const [x, z, h] of [[-2.2, -1.2, .8], [-.3, .0, .6], [1.1, -1.4, .9], [2.3, .6, .7], [-3.0, 1.4, .6], [.3, 1.5, .5], [-1.5, -.2, .7], [3.0, -1.7, .5]]) P.put(new THREE.ConeGeometry(.2 * S * 1.4, h * S * 1.3, 5), hash(x * 7, z * 5) > .5 ? '#6f8a36' : '#7d8a34', M(x, h / 2 + .1, z));   // weeds through the floor
+  for (const s2 of [-1, 1]) { P.put(box(.2 * S, .44 * S, .2 * S), '#6a4528', M(1.9 + s2 * .15, .22, 2.65, .25 * s2)); P.put(box(.22 * S, .14 * S, .44 * S), '#4a2e1c', M(1.9 + s2 * .15, .07, 2.77, .25 * s2)); }   // the uncle's boots, just outside the doors
 }
 function farmWell(P, F) { const k = F.well, cx = (k.x + .5) * T, cz = (k.y + .5) * T, S = .7;
   P.put(cyl(.62, .66, .5, 10), '#8a857a', M4(cx, .25, cz)); P.put(cyl(.42, .42, .06, 10), '#1c1a18', M4(cx, .5, cz));   // the dry well: a stone ring and a black hole

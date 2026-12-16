@@ -17,7 +17,7 @@ G, L, TOP = 24, 56, 90
 r1 = [(load(n, h), t) for n, t, h in ROW1]; r2 = [(load(n), t) for n, t in ROW2]
 W = max(sum(i.width for i, _ in r) + G * (len(r) + 1) for r in (r1, r2)); H = TOP + 844 + L + 844 + L + G
 S = Image.new('RGB', (W, H), '#1b2227'); d = ImageDraw.Draw(S)
-d.text((G, 20), 'Zombie Haven: the starting map is the farm (3D.543)', fill='#f2e8c8', font=font(36))
+d.text((G, 20), 'Zombie Haven: the starting map is the farm (3D.544)', fill='#f2e8c8', font=font(36))
 for row, y in ((r1, TOP), (r2, TOP + 844 + L)):
     x = G
     for im, t in row:
