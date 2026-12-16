@@ -66,7 +66,7 @@ function facStrip() { const met = FAC5.filter((k) => facStand(k)); if (!met.leng
    Every kind of message now has its own short preview */
 function hvPrev(hm) {
   const w = hm.w, t = String(hm.t || '');
-  if (w === 'me') return 'You: ' + esc(t); if (w === 'sys') return esc(t); if (w === 'snip') return 'Picture'; if (w === 'call') return 'Video call';
+  if (w === 'me') return 'You: ' + esc(t); if (w === 'sys' || w === 'note') return esc(t); if (w === 'snip') return 'Picture'; if (w === 'call') return 'Video call';
   if (w === 'paper' || w === 'phone' || w === 'photo') return 'Photo'; if (w === 'pic') return esc(t.split('|')[0]) + ': Photo';
   if (w === 'app') { const [ak, by] = t.split('|'), A = (typeof APP_IN !== 'undefined' && APP_IN[ak]) || [ak]; return esc(by || 'The Haven') + ': ' + esc(A[0]) + ' installed'; }
   if (t.includes('|')) return esc(w) + ': ' + esc(t.split('|').pop());
@@ -153,12 +153,22 @@ function paperPick(D, dest) {   /* the next paper of each thread, in order; the 
     const id = T.k + '.' + i; if (T.p[i].l <= L && paperFits(id, dest)) ok.push({ T, i, id }); }
   return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
 }
+/* 3D.539: the game-made texts in the four voices (Lena all lower-case, Marcus short with full stops, Amy whole sentences, Ben warm), and an answer from someone else about
+   every other time (chosen from the day and the text count, so a test town is the same every run) */
+const HV_PAPER = { Lena: [(p) => `back from ${p}`, (w) => `this was in ${w}`, 'scan it. might be nothing'], Marcus: [(p) => `Back from ${p}. Everyone's in one piece.`, (w) => `This was in ${w}.`, 'Scan it. Could be nothing.'],
+  Amy: [(p) => `We're back from ${p}. No one's hurt.`, (w) => `This was in ${w}. I thought you should see it.`, 'Scan it when you can. It may be nothing.'], Ben: [(p) => `Back from ${p}! Everyone's fine.`, (w) => `Found this in ${w}.`, "Scan it? Might be nothing, I don't know."] };
+const HV_PHONE = { Lena: [(n) => `the ${n} by the wall had a phone on it`, 'locked. still turns on'], Marcus: [(n) => `The ${n} by the wall last night had a phone on it.`, 'Locked. Still works.'],
+  Amy: [(n) => `The ${n} by the wall had a phone. I have it.`, "It's locked. It still works. Don't read it without me."], Ben: [(n) => `The ${n} by the wall had a phone on it. Poor soul.`, 'Locked but it still turns on.'] };
+const HV_PAPER_RE = [['Marcus', 'Good. Bring it in.'], ['Amy', 'Careful with it.'], ['Lena', 'ooh'], ['Ben', 'Is anyone hungry? I\'m making soup']];
+const HV_PHONE_RE = [['Amy', 'Keep it safe. Someone loved them.'], ['Lena', "creepy. i'm looking anyway"], ['Marcus', 'Noted.']];
+const hvVoice = (T, who) => T[who] || T.Lena;
+function hvAnswer(P, who) { const n = (S.day || 0) + (S.txN || 0); if (n % 2) return []; const o = P.filter((x) => x[0] !== who && hvLive(x[0])); return o.length ? [o[(S.day || 0) % o.length]] : []; }
 function paperTrip(dest, names, force) {   /* from expFinish: maybe a paper came home with the squad */
   if (!phoneOn() || (!force && Math.random() >= PAPER_ODDS)) return; const d = EXP_DEFS[dest] || { name: 'the trip' };
   filesData().then((D) => { const pk = paperPick(D, dest); if (!pk) return; const F = fileStore(); F.w = F.w || [];
     const who = names.find((n) => HV_CAST[n]) || names[0] || 'Lena', p = pk.T.p[pk.i];
     F.w.push({ id: pk.id, who, d: S.day }); fileAdd(pk.T.k, pk.i, 1);   /* U92: in Files at once; still waiting for its Scan */
-    hvLog(who, `back from ${d.name.replace(/^Raid: /, '')}.`); hvLog(who, `this was in ${paperWhere(p.w)}`); hvLog('paper', pk.id + '|' + who); hvLog(who, 'scan it. might be nothing');
+    const V = hvVoice(HV_PAPER, who), pl = d.name.replace(/^Raid: /, ''); hvBurst([[who, V[0](pl)], [who, V[1](paperWhere(p.w))], { w: 'paper', t: pk.id + '|' + who }, [who, V[2]], ...hvAnswer(HV_PAPER_RE, who)]);   /* 3D.539: each of the four in their own voice, and sometimes another answers */
     const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); };
     setTimeout(go, 600); });
 }
@@ -236,7 +246,7 @@ function phoneDrop(z) {   /* from the main loop: a zombie just put down */
 function phonePickUp() {   /* at 06:00 a phone still lying in town is picked up and sent in The Haven */
   const L = S.phones || []; if (!L.length || !((S.hour || 0) >= 6 && (S.hour || 0) < 20)) return;
   for (const p of L.splice(0)) { if (p.d >= S.day) { L.push(p); continue; } const alive = Object.keys(HV_CAST).filter((n) => S.sv.some((q) => q.name === n && q.hp > 0)), who = alive[Math.floor(Math.random() * alive.length)] || 'Lena', n = phoneName(p.k).toLowerCase();
-    hvLog(who, `the ${n} by the wall last night had a phone on it`); hvLog('phone', p.k + '|' + who); if (PHONE_KIND[p.k] && !phoneStore()[p.k]) phoneStore()[p.k] = { d: S.day, u: 1 }; hvLog(who, 'locked. still works');
+    const V = hvVoice(HV_PHONE, who); if (PHONE_KIND[p.k] && !phoneStore()[p.k]) phoneStore()[p.k] = { d: S.day, u: 1 }; hvBurst([[who, V[0](n)], { w: 'phone', t: p.k + '|' + who }, [who, V[1]], ...hvAnswer(HV_PHONE_RE, who)]);
     NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }
 }
 function phoneCard(k) {   /* the phone in The Haven, with Look until it is kept */
@@ -280,7 +290,7 @@ setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(
 const LV_SUNNY = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="lvSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".55" stop-color="#2a2340"/><stop offset="1" stop-color="#0c0c10"/></linearGradient><radialGradient id="lvGl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><rect width="390" height="700" fill="url(#lvSk)"/><g fill="#121218"><rect x="40" y="250" width="300" height="140"/><rect x="250" y="190" width="40" height="70"/><rect x="90" y="210" width="26" height="45"/></g>' + Array.from({ length: 24 }, (_, i) => `<rect x="${55 + (i % 8) * 34}" y="${272 + Math.floor(i / 8) * 34}" width="18" height="12" fill="${i % 5 === 2 ? '#1c1c22' : '#ffcf6a'}" opacity=".9"/>`).join('') + '<ellipse cx="195" cy="320" rx="230" ry="110" fill="url(#lvGl)"/><rect x="120" y="226" width="150" height="22" rx="3" fill="#e9e2c8"/><text x="195" y="242" text-anchor="middle" font-family="Georgia" font-size="14" font-weight="700" fill="#b8352b">SUNNYSIDE</text><path d="M0 700 L170 400 L220 400 L390 700 Z" fill="#17171c"/><path d="M195 410 L195 440 M195 470 L195 510 M195 550 L195 610" stroke="#c9c2a0" stroke-width="4"/></svg>';
 const LIVE_CALLS = {
   V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY, still: [[0, 'v4_wall'], [2.7, 'v4_billboard'], [5.4, 'v4_queue']],   /* review of 13 Dec (W297): the three approved stills in turn, "a far call: still pictures, his words under them" */
-    cap: [{ at: .4, t: 'You seeing this?' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating it."]] } };
+    cap: [{ at: .4, t: 'You seeing this?' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating it."], ['Ben', 'Eating what?'], ['Amy', 'The product.'], ['Marcus', 'Back on the road in ten.']] } };
 let LV = null;
 const lvOpen = () => !!(LV && (LV.st === 'ring' || LV.st === 'full'));
 const lvTime = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
@@ -292,7 +302,7 @@ function liveCall(id) {   /* an incoming video call from the squad; false if it 
   box.innerHTML = `<div class="lvWho"><small>The Haven · Live video</small><b>${esc(C.who)}</b>${hvFace(C.who, 104)}</div><div class="lvPrev">${lvPic(C)}</div><div class="lvBtns"><button id="lvNo"><i class="no"><svg viewBox="0 0 24 24" width="28" height="28" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></i>Decline</button><button id="lvYes"><i class="yes"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1d2a05"/></svg></i>Answer</button></div>`;
   document.body.appendChild(box); const pv = box.querySelector('video'); if (pv) { pv.loop = true; pv.play && pv.play().catch(() => {}); }
   if (typeof SFX === 'function') SFX('radio');
-  const miss = () => { if (!LV || LV.st !== 'ring') return; box.remove(); LV = null; hvLog(C.who, 'call me back when you can'); hvLog('call', id + '|missed'); saveGame(); ui(); };
+  const miss = () => { if (!LV || LV.st !== 'ring') return; box.remove(); LV = null; hvBurst([[C.who, C.who === 'Lena' ? 'call me back when you can' : 'Call me back when you can.'], { w: 'call', t: id + '|missed' }]); saveGame(); ui(); };
   LV.miss = setTimeout(miss, 30000); $('lvNo').onclick = () => { clearTimeout(LV.miss); miss(); };
   $('lvYes').onclick = () => { clearTimeout(LV.miss); lvPlay(id, false); };
   return true;
@@ -315,7 +325,7 @@ function lvPlay(id, rec, back) {   /* the call full screen (B); rec: watching it
 function lvEnd() {   /* the call is over: kept in The Haven */
   if (!LV) return; const { id, rec, back } = LV, C = LIVE_CALLS[id]; cancelAnimationFrame(LV.raf); const box = $('lvBox'); if (box) box.remove(); LV = null;
   if (rec) { showHaven(back); return; }
-  S.calls = S.calls || {}; S.calls[id] = { d: S.day }; hvLog('call', id); (C.after || []).forEach(([w, t]) => hvLog(w, t)); saveGame(); ui();
+  S.calls = S.calls || {}; S.calls[id] = { d: S.day }; hvLog('call', id); hvBurst(C.after || []); saveGame(); ui();
 }
 function callCard(t) {   /* the call in The Haven (D) */
   const [id, how] = t.split('|'), C = LIVE_CALLS[id]; if (!C) return ''; const missed = how === 'missed';

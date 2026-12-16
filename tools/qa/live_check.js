@@ -44,7 +44,7 @@ const big = (sel) => `[...document.querySelectorAll('${sel}')].every((e) => { co
     ok(await p.evaluate(() => ZH.S.hv.msgs.filter((m) => m.w === 'call').length === 1), `${n}: watching again adds nothing`);
     // declined: missed
     await p.evaluate(() => { ZH.closeP(); ZH.liveCall('V4'); document.getElementById('lvNo').click(); ZH.showHaven(); }); await p.waitForTimeout(500);
-    ok(await p.evaluate(() => /call me back/.test(ZH.S.hv.msgs.slice(-2)[0].t) && [...document.querySelectorAll('#ib [data-lv]')].some((c) => /Missed video call/.test(c.innerText) && /Watch/.test(c.innerText))), `${n}: declined, a missed call`);
+    ok(await p.evaluate(() => /call me back/i.test(ZH.S.hv.msgs.slice(-2)[0].t) && [...document.querySelectorAll('#ib [data-lv]')].some((c) => /Missed video call/.test(c.innerText) && /Watch/.test(c.innerText))), `${n}: declined, a missed call`);
     if (n === 'phone') {   // with a clip file the call plays it
       await p.evaluate(() => { ZH.closeP(); ZH.LIVE_CALLS.V4.src = 'assets/video/V8_channel6_day_one_phone.mp4'; ZH.liveCall('V4'); document.getElementById('lvYes').click(); });
       await p.waitForFunction(() => { const v = document.querySelector('#lvBox video'); return v && v.currentTime > .5; }, null, { timeout: 10000 }).catch(() => {});

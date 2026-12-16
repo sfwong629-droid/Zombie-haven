@@ -2,7 +2,7 @@
 // At three phone sizes, phone look, a town set up through Hello (Start):
 //  - the first morning: a card "You made it." (DAY 2 · 06:00, a tick for each first step done with its number, New app · Explore) with
 //    The night's report; Explore is installed; the report follows, its button "Open the map" (lime) opens the valley map;
-//  - The Haven gets Lena's "we made it.", a photo of the four at dawn and Marcus's "night one. done.";
+//  - The Haven gets Lena's "we made it.", a photo of the four at dawn and Marcus's "Still standing. Good." (3D.539: with the others' answers);
 //  - only once; a town started with Skip setup gets the plain report.
 // Pictures: runs/ui_samples/made_built_<card|report|chat>_<size>.png.
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples');
@@ -31,8 +31,8 @@ const card = (p) => p.evaluate(() => { const m = document.getElementById('eventM
     await p.click('#eventModal button'); await p.waitForTimeout(900);
     ok(await p.evaluate(() => document.getElementById('infoPanel').classList.contains('show') && !!document.querySelector('#ib .vmMap, #ib svg, #ib canvas')), `${n}: Open the map opens Explore`);
     await p.evaluate(() => { ZH.closeP(); ZH.showHaven(); const L = document.querySelector('#ib .txList'); if (L) L.scrollTop = L.scrollHeight; }); await p.waitForTimeout(400);
-    const ch = await p.evaluate(() => ({ b: [...document.querySelectorAll('#ib .txB')].map((e) => e.innerText), ph: !!document.querySelector('#ib .hvPhoto svg') }));
-    ok(ch.b.includes('we made it.') && ch.b.includes('night one. done.') && ch.ph, `${n}: The Haven: ${JSON.stringify(ch)}`);
+    const ch = await p.evaluate(() => ({ b: [...document.querySelectorAll('#ib .txB')].map((e) => e.innerText), ph: !!document.querySelector('#ib .hvPhoto img, #ib .hvPhoto svg') }));
+    ok(ch.b.includes('we made it.') && ch.b.includes('Still standing. Good.') && ch.ph, `${n}: The Haven: ${JSON.stringify(ch)}`);
     await p.screenshot({ path: path.join(out, `made_built_chat_${n}.png`) });
     await p.evaluate(() => ZH.closeP()); await night(p); await p.waitForTimeout(400); c = await card(p);
     ok(c && !c.made && c.rp && c.bt.join() === 'Good morning', `${n}: only once: ${JSON.stringify(c)}`);

@@ -248,7 +248,7 @@ const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
   if (e == null) { phTitle('home'); return; }
-  prologue(() => ptNewForm(e));
+  prologue((skipped) => { if (skipped) ptNewForm(e); else playSlot(e, 'Zombie Haven', { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }); });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
 }
 function ptNewForm(e) {
   if (phoneOn()) { helloSetup(e); return; }   /* 3D.404: Hello */
@@ -264,6 +264,7 @@ const HL_FOUR = [['Marcus', '#3b78d9', 1, 'Guard'], ['Lena', '#d9483b', 3, 'Scav
 const hlFace = ([n, , id, job]) => { try { return OPTS.pics !== false && window.ZH3D && ZH3D.ready && ZH3D.portrait ? ZH3D.portrait({ id, name: n, job, eq: {} }) : null; } catch (e) { return null; } };
 function hlFaces() { const B = $('hlBox'); if (!B || B.dataset.pg !== '0') return; const I = B.querySelectorAll('.hlFour i'); if (!I.length || I[0].querySelector('img')) return;
   const u = HL_FOUR.map(hlFace); if (u.some((x) => !x)) { setTimeout(hlFaces, 500); return; } I.forEach((e, k) => { e.classList.add('face'); e.innerHTML = `<img src="${u[k]}" alt="">`; }); }
+const hlOpen = () => ({ opened: 1, ...(S.bittenMan ? { bitten: S.bittenMan } : {}) });   /* W321: the town started through the new opening; the pick of Act 3 travels with it */
 function helloSetup(slot, pg, nm) {
   /* 3D.436 (owner, 16 Dec: "no more land to choose from, no more difficult or different catch. Just one game mode."): Hello is one page now. Name this place,
      Start. Every new town gets the farm, the Survivor mode and no twists (the legacy start, when one is saved, is still a switch under the name). */
@@ -275,8 +276,8 @@ function helloSetup(slot, pg, nm) {
   const body = `<div class="hlSub">The farm off Route 9.</div><input id="hlName" class="hlField" maxlength="22" value="${esc(nm)}" autocomplete="off" enterkeyhint="done" aria-label="Town name"><div class="hlFour">${HL_FOUR.map((F) => { const u = hlFace(F); return `<span><i${u ? ' class="face"' : ''} style="background:${F[1]}">${u ? `<img src="${u}" alt="">` : F[0][0]}</i>${F[0]}</span>`; }).join('')}</div>`
     + (lg ? `<div class="hlList" style="margin-top:12px">${row('id="hlLeg"', '🌳', 'Legacy start', `${lg.from} · ${(lg.vets || []).map((v) => v.name).join(', ')}`, `<span class="hlSw${newOpt.legacy ? ' on' : ''}"></span>`)}</div>` : '');
   box.innerHTML = `<div class="hlBg"></div><div class="hlTop"><button id="hlCancel">Cancel</button></div><h1 class="hlH1">Name this place</h1><div class="hlBody">${body}</div><button class="hlGo" id="hlGo">Start</button>`;
-  const start = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'farm', legacy: !!(lg && newOpt.legacy), apps: ['build'] }); };   /* 3D.406: a new town set up through Hello starts with Build only */
-  $('hlCancel').onclick = () => { box.remove(); phTitle(); };
+  const start = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'farm', legacy: !!(lg && newOpt.legacy), apps: ['build', 'more', 'people', 'town'], ...hlOpen() });   /* 16 Dec (owner: "People, more should not have to wait for unlock. These seems like normal function on a phone"): only Explore still arrives (Amy's road map) */ };   /* 3D.406: a new town set up through Hello starts with Build only */
+  $('hlCancel').onclick = () => { if (S.stageOpen) { location.href = location.pathname; return; } box.remove(); phTitle(); };
   $('hlGo').onclick = start;
   if ($('hlLeg')) $('hlLeg').onclick = () => { newOpt.legacy = !newOpt.legacy; helloSetup(slot, 0, name()); };
   { const i = $('hlName'); i.onkeydown = (e) => { if (e.key === 'Enter') start(); }; hlFaces(); }
@@ -304,39 +305,51 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
   v.addEventListener('loadeddata', () => { got = true; box.classList.remove('wait'); }); v.addEventListener('playing', () => { got = true; box.classList.remove('wait'); }); box.classList.add('wait');
   tm.push(setTimeout(() => { if (!got && v.readyState < 2 && !box.classList.contains('subs')) { v.removeAttribute('src'); box.classList.remove('wait'); subs(); } }, 8000));
 }
+/* W321 (owner, 15 Dec: "Yes, go"; docs/project/45-STORY-OPENING-SLOWER.md, Act 1): the prologue plays itself, about 60 s, nobody has to tap. A year ago, an ordinary evening:
+   Mum, the groceries and the school's group chat arrive one by one with their sounds, Forever Fresh plays V1 on the phone, Channel 6 cuts in with V8, the missed calls stack,
+   the phone buzzes, the glass cracks, black. Then ONE YEAR LATER, cracked, Lena's text. A tap hurries what is on screen (never needed); Skip is always there.
+   done(true) = Skip (Hello at once, as before); done(false) = the whole prologue was seen: the game starts and Acts 2 to 4 play in 3D (25b-scenes.js). */
 function prologue(done) {
-  if (!phoneOn()) { done(); return; }
+  if (!phoneOn()) { done(true); return; }
   plWarm();
   const old = $('plBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'plBox'; document.body.appendChild(box);
-  let fin = false; const finish = () => { if (fin) return; fin = true; const v = $('plVid'); if (v) v.remove(); box.remove(); done(); };
+  let fin = false; const finish = (skip) => { if (fin) return; fin = true; if (box._wake) box._wake(); const v = $('plVid'); if (v) v.remove(); if (skip) { box.remove(); done(true); } else { box.classList.add('plOutNow'); setTimeout(() => { box.remove(); done(false); }, 450); } };
   const nf = (id, bg, ic, app, when, b, sub) => `<button class="ptN plN" id="${id}"><span class="ptT" style="background:${bg}">${ic}</span><span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${b}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
-  const PLAY = '<i class="plPl">▶</i>', st = (l, pct, red) => `<div class="ptSt"${red ? ' style="color:#ff6b5e"' : ''}><span>${l}</span><span>${Math.round(pct * 100)}%<span class="plBat"><i style="width:${Math.max(2, Math.round(18 * pct))}px"></i></span></span></div>`;
-  const glow = (id) => { box.querySelectorAll('.plN').forEach((e) => e.classList.toggle('glow', e.id === id)); };
-  /* a year ago */
-  const step = (n) => {
-    box.dataset.step = n;
-    if (n <= 3) {
-      const T = ['18:42', '18:42', '21:05', '23:40'][n], L = [];
-      if (n >= 3) { L.push(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (4)')); L.push(nf('plEm', '#7d1f1f', '!', 'Emergency alert', '2 min ago', 'Do not bring your dead to hospital')); }
-      if (n >= 2) L.push(nf('pl6', '#c0392b', '6', 'Channel 6', n === 2 ? 'now' : '2 h ago', 'Breaking: stay indoors', 'Tap to watch' + PLAY));
-      L.push(nf('plFF', '#e8b23a', '🥫', 'Forever Fresh', n === 1 ? 'now' : n === 2 ? '2 h ago' : '5 h ago', 'FREE FOR A YEAR!', 'Tap to watch' + PLAY));
-      box.className = 'pl then';
-      box.innerHTML = `${st('Valley Mobile · LTE', [0, .87, .64, .41][n])}<div class="ptD">Friday, 14 October</div><div class="ptTm">${T}</div><div class="plNs">${L.join('')}</div><button class="ptSw${n === 3 ? ' glow' : ' off'}" id="plSw">Swipe up</button><button class="plSkip" id="plSkip">Skip</button>`;
-      if (n === 1) glow('plFF'); if (n === 2) glow('pl6');
-      $('plFF').onclick = () => plClip('v1', () => { if (box.dataset.step === '1') step(2); });
-      if ($('pl6')) $('pl6').onclick = () => plClip('v8', () => { if (box.dataset.step === '2') step(3); });
-      $('plSw').onclick = () => { if (n === 3) step(4); };
-    } else {   /* one year later */
-      box.className = 'pl later';
-      box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}${st('No service', .04, true)}<div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
-        <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', 'run. now.')}</div><button class="ptSw glow" id="plSw">Swipe up to run</button><button class="plSkip" id="plSkip">Skip</button>`;
-      glow('plLena'); $('plLena').onclick = finish; $('plSw').onclick = finish;
-    }
-    $('plSkip').onclick = finish;
-  };
-  let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; });
-  box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 60) { if (box.dataset.step === '3') step(4); else if (box.dataset.step === '4') finish(); } y0 = null; });
-  step(1);
+  const PLAY = '<i class="plPl">▶</i>', st = (l, pct, red) => `<span${red ? ' style="color:#ff6b5e"' : ''}>${l}</span><span${red ? ' style="color:#ff6b5e"' : ''}>${Math.round(pct * 100)}%<span class="plBat"><i style="width:${Math.max(2, Math.round(18 * pct))}px"></i></span></span>`;
+  const sleep = (ms) => new Promise((r) => { const t = setTimeout(r, ms); box._wake = () => { clearTimeout(t); r(); }; });   /* a tap wakes the wait early */
+  const clip = (k) => new Promise((r) => plClip(k, r));
+  const sfx = (n) => { try { SFX(n); } catch (e) { /* silent */ } };
+  const glow = (id) => box.querySelectorAll('.plN').forEach((e) => e.classList.toggle('glow', e.id === id));
+  const ns = () => box.querySelector('.plNs'), add = (html, snd) => { const t = document.createElement('div'); t.innerHTML = html; ns().prepend(t.firstElementChild); sfx(snd || 'ping'); };
+  const clock = (tm, pct) => { box.querySelector('.ptTm').textContent = tm; box.querySelector('.ptSt').innerHTML = st('Valley Mobile · LTE', pct); };
+  box.className = 'pl then';
+  box.innerHTML = `<div class="ptSt"></div><div class="ptD">Friday, 14 October</div><div class="ptTm"></div><div class="plNs"></div><div class="plBlack"></div><button class="plSkip" id="plSkip">Skip</button>`;
+  clock('18:42', .87);
+  $('plSkip').onclick = () => finish(true);
+  box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
+  (async () => {
+    await sleep(1800); if (fin) return;
+    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', 'you coming? i’m doing the roast')); await sleep(3200); if (fin) return;
+    add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(3200); if (fin) return;
+    add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(3200); if (fin) return;
+    add(nf('plFF', '#e8b23a', '🥫', 'Forever Fresh', 'now', 'FREE FOR A YEAR!', 'Tap to watch' + PLAY)); glow('plFF'); await sleep(2600); if (fin) return;
+    await clip('v1'); if (fin) return;
+    clock('21:05', .64); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; });
+    add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(2600); if (fin) return;
+    await clip('v8'); if (fin) return;
+    clock('23:40', .41); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; glow(''); });
+    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(1200); if (fin) return; }
+    add(nf('plEm', '#7d1f1f', '!', 'Emergency alert', 'now', 'Do not bring your dead to hospital'), 'event'); await sleep(1500); if (fin) return;
+    ns().classList.add('plBuzz'); sfx('buzz'); await sleep(900); if (fin) return; sfx('buzz'); await sleep(1000); if (fin) return;
+    box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
+    box.querySelector('.plBlack').classList.add('on'); await sleep(1900); if (fin) return;
+    box.className = 'pl later';
+    box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}<div class="ptSt">${st('No service', .04, true)}</div><div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
+      <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', 'run. now.')}</div><div class="plBlack on"></div><button class="plSkip" id="plSkip">Skip</button>`;
+    $('plSkip').onclick = () => finish(true); await sleep(60); box.querySelector('.plBlack').classList.remove('on'); await sleep(1400); if (fin) return;
+    glow('plLena'); sfx('buzz'); await sleep(6500); if (fin) return;
+    finish(false);
+  })();
 }
 function ptClose() { const b = $('ptBox'); if (b) b.remove(); }
 const ptPlaces = () => [0, 1, 2].filter((i) => i !== TT_SLOT || (slotInfo(i) && !slotInfo(i).broken && !slotInfo(i).test)).map((i) => { const x = slotInfo(i); return [i, x && !x.broken && !x.test ? x : null]; });
@@ -513,7 +526,7 @@ function showBackup(msg) {   /* in game (event log → Backup): export this town
 }
 // test / debug hook (no effect on gameplay)
 window.ZH = { BUILD_TAG, bleedBeat, bleedFrac, HEART_LOG, ORD_FX, ordFx, FIRST_NAMES, LAST_NAMES, STORY_NAMES, emote, carAlarm: (x, y) => carAlarm(x, y), alarmCands: (x, y) => alarmCands(x, y), facTier: (k) => facTier(k), facGear: (k) => facGear(k),  showGoals: () => showGoals(), showTrophies: () => showTrophies(), DF: () => DF(),  ARRIVE, TUNE,   /* balance knobs (tools/balance/README.md) */ shBot: { act: (c) => shAct(c), move: (at) => shMoveTo(at), call: (k) => shCall(k) },   /* 3D.130 orders without the screen, for the balance bot (tools/balance/sh_probe.py) */ CAMP_PLAN, get SH_ROOMS() { return SH_ROOMS; }, get SH_DOORS() { return SH_DOORS; }, SH_AX, SH_AY, shGridOf: () => shGrid(), shWorldOf: (x, y) => shWorld(x, y), showShPractice, shTap, showLegacy, legSel, crisisDaily, promoteSpec, promoteHyb, hybOptions, specWhy, needsBanner, setExpVeh: (k) => { expSel.veh = k || null; }, vehReady, VEH, vehArrive, vehBuildCart, vehRepair, vehDrive, unitPanel, raiderDown, spawn, spawnRaid, startStronghold, shCall, shEnd, shTick, SH_DEFS, shPower, STORY, fac, boom, upgradeTown, levelUpDone, earnBanner, rankConds, showUpgrade, showTown, supplyCap, matCap, scrapCap, zombieTypes, intro, INTRO, danger, powerTick, powered, gunners, tryTrap, trapAt, trapMap, trapMax, rearmAll, trapsSpent, helpReady, facilityRules, newJob, collectBonus, autoStaff, ECO, supplyCap, rationNeed, radioHelp, triggerTownEvent, foundryHour, allyDaily, threatNow, rollRaider, breatherWatch, graceOn, raidsOpen, FIRST_RAID_LVL, FIRST_BOSS_DAY, resMat, rpStarter, RP_STARTER, setHerbs, herbOn, HERB_RATE, collectBonus, BLEED_CALL, zPw, DAY_SLOW, DAY_WEAK, followPath, streetsFull, BOSS_WAIT_MAX, sweepOn, acquireEnemy, nearTown, townHurt, lvMs, lvTick, lvRush, rtText, LV_MIN, sitesAway, arriveGap, visitorArrival, firstGift, stageCheck, guideProgress, FIRST_GIFTS, earlyWood, STARTS, finaleTick, finaleHour, crisisTick, CRISES, crisisHour, hordeStart, helpTick, ageOf, newcomer, mk, impactFx, note, downAlert, alertHub, bark, barkSomeone, craftTool, TOOLS, radioOk, lootReveal, lootEntries, showStash, dropBag, openBag, hqTier, canPay, bCost, upgradeBuilding, upgradeCheck, jobList: () => jobList(), newSite: (t, x, y) => { const d = DEFS[t], nb = { type: t, x, y, rot: 0, w: d.w, h: d.h, q: d.q, a: d.a, staff: null }; (S.sites ||= []).push(newJob(nb, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); return nb; }, upgradeTown, holdEvent, showUpgrade, rankConds, TOWN_EVENTS, RANK_REQ, ui, showBuildingInfo, showBuild, showTown, showSurvivors, STORY, bondOf, popCap, popNow, BANDAGE: () => BANDAGE_COST, repairBurnt, traderArrive, traderBuy, traderTrade, givePet, S, world, Wd, cam, project, unproject, insideBuilding, tapAt, unitPanel, doResearch, craft, RESEARCH, researched, upkeepTotal, equip, stat, ITEMS, stashAdd, expandTerritory, spawnRaid, spawnBoss, changeProfession, gainXp, SKILLS, isNight, startTool, updatePreview, centerOn, draw, simTick, step(n) { for (let i = 0; i < n; i++) simTick(); }, spawn, mk, get sel() { return sel; }, get preview() { return preview; }, get selected() { return selected; }, get tick() { return tick; }, serialize, saveGame, closeP, expAutoSquad, startExpedition, tripUpdate, showExpedition, expLocked, EXP_DEFS, showEventPopup, autoStaff, tryWall, killSurvivor, useBandage, upgradeBuilding, upgradeCheck, hourlyProduction, supplyStats, isWorking, supplyCap, DEFS, setDebug(v) { debug = v; }, finaleTest: () => finaleHour(), legacyDone, signalReady, startFinale, scoreOf, tryPost, postMax, encOdds, get saveBlocked() { return saveBlocked; }, get saveErr() { return saveErr; }, get loadedFrom() { return loadedFrom; }, get advShown() { return advShown; }, militia, setPolicy, policy, onShift, wreckSpots, pixelCacheSize: () => pixelCache.size, pixelCacheMB: () => Math.round([...pixelCache.values()].reduce((t, c) => t + c.width * c.height * 4, 0) / 1e5) / 10, econ, showResource, ECO, get objMarks() { return objMarks; }, alerts, note, sendDefender, get simSpeed() { return simSpeed; }, get repairFirst() { return repairFirst; }, demolish, BASE_TW, get groundChunks() { return groundChunks; } };
-Object.assign(window.ZH, { showMemories, radioTip, radioHour, hvSend, hvQuiet, hvStartCheck, rankRoom, bedCount, orderRescue, focusBoss, ai, cmdPill, showInventory, hvPrev, showMessages, openMapSoon, ttJump, roomWhy, popCap, ttRun, menuPaused, madeIt, hasApp, appInstall, HV, resForecast, econ, expSel, cmdStart, cmdPanel, cmdEnd, medkits, engage, pickGear, gearUpgrade, upgradeSpots, havenReview, weekStart, addLoot, keepCap, });   /* 3D.67 test hooks */
+Object.assign(window.ZH, { showMemories, radioTip, radioHour, hvSend, hvOpen, hvDusk, hvBurst, hvReact, hvFlush, hvLog, hvQuiet, hvStartCheck, rankRoom, bedCount, orderRescue, focusBoss, ai, cmdPill, showInventory, hvPrev, showMessages, openMapSoon, ttJump, roomWhy, popCap, ttRun, menuPaused, madeIt, hasApp, appInstall, HV, resForecast, econ, expSel, cmdStart, cmdPanel, cmdEnd, medkits, engage, pickGear, gearUpgrade, upgradeSpots, havenReview, weekStart, addLoot, keepCap, });   /* 3D.67 test hooks */
 Object.assign(window.ZH, { forecastFor, STORY, BOSS_KINDS, quarDaily, quarClean, helixDaily, helixFree, helixStalkerDown, hollowDaily, facHour, foundryDaily });   /* V3D.17 test hooks */
 Object.assign(window.ZH, { CLASS_LIST, EXP_ENC, FIELD_CAP, GOALS_DAILY, Iso, MISSION_DEFS, OPTS, SLOT, TILE_PX, TRAITS, TWs, advisorTips, advisorUpdate, alertsTick, assignRescue, atPost, autoRepair, awayCredit, backupText, beginMission, bestDefender, bleedMax, bondsDaily, burnDown, careTicks, claimGoal, comebackConvoy, confirmPreview, currentObjective, dayKey, ecoLast24, encChoose, encDefault, encPopup, encResolve, endBuildMode, engaged, eventQueue, eventSchedule, bossNear, bossGap, expEncounter, expTraitLoot, fieldNotesHtml, findGaps, fitBoost, genFuel, goalsHtml, goalsTick, hDay, hardshipCheck, hitBuilding, hungryPen, importBackup, legacyCheck, lureFire, medicFindPatient, missionProgress, moveBuilding, newPet, newProduce, parseBackup, patrolDest, postsAssign, prodMult, pushUnitsOut, rally, rangeOf, ration, reloadGun, kidName, removePost, retreatCheck, retreatPct, rollTrait, rush, rushCheck, showPost, slotInfo, startAid, startFire, townAppeal, traderLeave, traitRange, trapOkTile, tryRoad, wallBroken, weaponOf });   /* test hooks read only by tests/run_tests.py (they had been pruned from the list above; when running tools/dce/prune.js, pass tests/run_tests.py as a user file) */
 init();

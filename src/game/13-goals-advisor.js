@@ -45,32 +45,111 @@ function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || 
 const HV_NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const hvNum = (n, cap) => { const w = n >= 0 && n <= 20 ? HV_NUM[n] : String(n); return cap ? w[0].toUpperCase() + w.slice(1) : w; };
 const HV_CAST = { Marcus: '#3b78d9', Lena: '#d9483b', Amy: '#9a5bd6', Ben: '#4a9d4f' };
+/* 3D.539 (W322; owner, 15 Dec: "I want you to enhance and review the texting in the group chat too. They don't sound natural or sound like normal text.
+   You can alwaus add more text to make it natural if needed." then "Yes, build it"): the Haven chat reads like a group chat. Every job is a short exchange: the
+   line before it (pre), the approved ask (t, one message on its own: it is what the chat head shows), the answers after it (post), how? in the asker's own
+   voice (how: a line is the asker's, or [who, line]) and a reaction when you finish (done). The words are those of /home/claude/fire/haven_chat_review.md
+   (docs/project/22-STORY-TEXTS.md, "The Haven chat", v7, owner 15 Dec). Banter is around the ask, never in it, and never carries the instruction. */
 const HV = {
-  start: { who: 'Ben', t: "Well's dry. A barrel under the gutter would do.", how: ['Build, then Rain Barrel.', 'put it inside the fence. we carry the wood.'], snip: ['build', 'barrel', 'inside the fence'], show: ['build', 'barrel'] },
-  fight: { who: 'Lena', t: "three by the fence. I'll take two", how: ['fighters go by themselves.', 'keep the rest near the camp. three down.'] },
-  'Grow Food': { who: 'Ben', get t() { return `${hvNum(Math.floor(S.tins || 0), true)} tins, ${hvNum(S.sv.length + 1)} of us. I'm planting something.`; },   /* 3D.475 bug B40: the approved line with the town's own counts (it said fourteen and five whatever the town had); at the start it reads as approved */ how: ['Build, then Garden Plot.', 'a farmer works it.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
-  'A Second Garden': { who: 'Ben', t: "One bed of beans won't do it.", how: ['Build another Garden Plot.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
-  'A Place to Rest': { who: 'Amy', t: 'Nobody sleeps on the dirt again. Please.', how: ['Build, then Tent. two beds each.'], snip: ['build', 'tent'], show: ['build', 'tent'] },
-  'Scrap Economy': { who: 'Marcus', t: 'Everything here is held together with wire. We need more wire.', how: ['Build, then Scrapyard.', 'a scavenger works it.'], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
-  'Grow the Camp': { who: 'Marcus', t: "If we're staying, let's stay.", how: ['tap Town, then Upgrade.', 'it needs wood and scrap.'], snip: ['town', 'Upgrade'], show: ['town'] },
-  'Gear Up': { who: 'Lena', t: "a jacket stops more teeth than you'd think", how: ['Build, then Armory.', 'they buy basic gear there.'], snip: ['build', 'armory'], show: ['build', 'armory'] },
-  'Train Up': { who: 'Amy', t: 'We need something to do besides wait for dark.', how: ['Build a Gym, a Library or a Lounge.', 'we train in our free time.'], snip: ['build', 'gym'], show: ['build', 'gym'] },
-  Research: { who: 'Amy', t: "Give me a bench and I'll stop guessing.", how: ['Build, then Workbench.', 'tap it to pick a project.'], snip: ['build', 'bench'], show: ['build', 'bench'] },
-  'Hold the Line': { who: 'Marcus', t: "They come from the north. Let's make that harder.", how: ['Build, then Wood Fence.', 'drag along the lines, then Confirm.'], snip: ['build', 'wall:wood'], show: ['build', 'wall:wood'] },
-  'Go Out There': { who: 'Lena', t: "we can't live on what's in this yard", how: ['tap Explore, pick a place.', 'leave a fighter at home.'], snip: ['explore', 'a place'], show: ['explore'] },
-  'More Land': { who: 'Marcus', t: "We're tripping over each other.", how: ['tap Town, then Expand territory.'], snip: ['town', 'Expand'], show: ['town'] },
+  start: { who: 'Ben', t: "Well's dry. A barrel under the gutter would do.", pre: [['Marcus', 'First job. Water.']], post: [['Lena', 'gutter on the barn is solid. i leaned on it'], ['Lena', 'it held. mostly']], how: ['Tap Build, then Rain Barrel.', "Put it inside the fence. We'll carry the wood."], done: [['Ben', "Barrel's up! Now we wait for rain 😅"], ['Marcus', 'Good. Next.']], snip: ['build', 'barrel', 'inside the fence'], show: ['build', 'barrel'] },
+  fight: { who: 'Lena', t: "three by the fence. i'll take two", pre: [['Lena', 'guys']], post: [['Marcus', "Third one's mine."]], how: ["we go by ourselves. you don't need to do anything", "just keep everyone else near the camp until it's three down"], done: [['Lena', "that's three 😎"], ['Amy', 'Anyone scratched? Tell me.'], ['Lena', 'no'], ['Lena', '...a bit'], ['Amy', 'Lena.']] },
+  'Grow Food': { who: 'Ben', get t() { return `${hvNum(Math.floor(S.tins || 0), true)} tins, ${hvNum(S.sv.length + 1)} of us. I'm planting something.`; },   /* 3D.475 bug B40: the approved line with the town's own counts (it said fourteen and five whatever the town had); at the start it reads as approved */
+    pre: [['Lena', 'dinner?']], post: [['Lena', 'planting what'], ['Ben', "There's a bag of seeds in Uncle's shed. Beans, mostly."], ['Lena', 'ben'], ['Ben', 'I know. I KNOW.']], how: ['Tap Build, then Garden Plot.', "Anyone can work it, but a farmer grows more. That's me 🙋"], done: [['Ben', "First bed's in 🌱"], { rx: ['Marcus', '👍'] }, ['Lena', "ben looks so happy it's weird"]], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'A Second Garden': { who: 'Ben', t: "One bed of beans won't do it.", pre: [['Amy', 'Ben, how long until we eat from it?'], ['Ben', 'Weeks.'], ['Ben', '...Months.'], ['Amy', 'I see.']], how: ['Another Garden Plot. Same as before.'], done: [['Ben', 'Two beds! Look at us'], ['Lena', 'farm life 😭']], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'A Place to Rest': { who: 'Amy', t: 'Nobody sleeps on the dirt again. Please.', pre: [['Lena', 'my back'], ['Amy', 'I know, Lena.'], ['Lena', 'im not complaining. im reporting']], how: ['Build, then Tent. Two beds each.', 'Tired people sleep badly. It matters.'], done: [['Amy', 'Thank you. Real beds make a difference.'], ['Ben', 'Two beds each, Lena. Share.'], ['Lena', 'no']], snip: ['build', 'tent'], show: ['build', 'tent'] },
+  'Scrap Economy': { who: 'Marcus', t: 'Everything here is held together with wire. We need more wire.', post: [['Lena', 'the barn is held together with wire'], ['Marcus', "That's my point."]], how: ['Build, then Scrapyard.', ['Lena', "scavenger's me. i'll work it"]], done: [['Lena', "scrapyard's open. i have a system"], ['Marcus', 'What system.'], ['Lena', "it's a pile"]], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
+  'Grow the Camp': { who: 'Marcus', t: "If we're staying, let's stay.", pre: [['Ben', 'So are we staying? Just asking']], how: ['Town. Then Upgrade.', "It needs wood and scrap. We'll fetch it."], done: [['Lena', 'we have a LODGE'], ['Marcus', "It's a roof. Don't get used to it."]], snip: ['town', 'Upgrade'], show: ['town'] },
+  'Gear Up': { who: 'Lena', t: "a jacket stops more teeth than you'd think", pre: [['Amy', 'Who got scratched at the fence?'], ['Lena', 'me. sleeve took it']], how: ['build an armory', 'we buy basic gear there ourselves. or tap one of us and pick something'], done: [['Lena', 'ok i look good in this'], ['Amy', "You look like you'll live. Better."]], snip: ['build', 'armory'], show: ['build', 'armory'] },
+  'Train Up': { who: 'Amy', t: 'We need something to do besides wait for dark.', pre: [['Lena', 'im so bored i counted the tins. twice']], how: ['Build a Gym, a Library or a Lounge. Any one will do.', 'We train in our free time. It adds up.'], done: [['Lena', "gym. finally. i'll beat marcus at pushups"], ['Marcus', 'No.'], ['Lena', '😭']], snip: ['build', 'gym'], show: ['build', 'gym'] },
+  Research: { who: 'Amy', t: "Give me a bench and I'll stop guessing.", pre: [['Ben', "Amy's labelling the jars again"], ['Amy', 'Someone has to.']], how: ['Build, then Workbench. Tap it to pick a project.'], done: [['Amy', "First project done. It works. I'm... pleased."], ['Lena', 'amy is pleased. mark the calendar'], ['Amy', 'Lena.']], snip: ['build', 'bench'], show: ['build', 'bench'] },
+  'Hold the Line': { who: 'Marcus', t: "They come from the north. Let's make that harder.", how: ['Build. Wood Fence.', 'Drag along the lines, then Confirm. Ten pieces for now.'], done: [['Marcus', 'Ten pieces. It holds.'], ['Ben', 'Can I still reach the barn?'], ['Marcus', "There's a gate."]], snip: ['build', 'wall:wood'], show: ['build', 'wall:wood'] },
+  'Go Out There': { who: 'Lena', t: "we can't live on what's in this yard", pre: [['Lena', "i've picked this yard clean"]], how: ['tap Explore, pick a place', ['Marcus', 'Leave a fighter at home.']], done: [['Lena', "bag's packed 🎒"], ['Amy', 'Be careful. Please.'], ['Marcus', 'Back before dark.']], snip: ['explore', 'a place'], show: ['explore'] },
+  'More Land': { who: 'Marcus', t: "We're tripping over each other.", pre: [['Ben', 'Ow.'], ['Lena', 'sorry!!'], ['Ben', 'That was my foot']], how: ['Town. Expand territory.', 'It costs renown, wood and scrap.'], done: [['Ben', 'Room! ...and more fence to watch']], snip: ['town', 'Expand'], show: ['town'] },
 };
+/* the chat opens (3D.539): Ben hands the phone back and makes the group. hvOpen(true) when the charger scene has already said the first two lines aloud. */
+const HV_OPEN = [['Marcus', 'You got us out. You call it.'], ['Ben', 'Uncle never threw anything out. Hand me your phone. It winds up.'], { w: 'note', t: 'Ben created the group "The Haven"' },
+  ['Ben', 'There. Forty percent. Try not to drop it again 🙂'], ['Lena', 'wait it works??'], ['Lena', 'no bars but it works'], ['Marcus', 'Short range. Reaches the whole farm. Good enough.'], ['Lena', 'ok so now i can yell at you from the roof'], ['Marcus', 'Keep it short. Battery.'], ['Amy', 'Roll call. Marcus, Lena, Ben, me. And you.'], ['Lena', 'here'], ['Ben', 'Here! Barn.'], ['Marcus', 'Here.']];
 const HV_DOCK = { build: ['mBuild', 'Build'], town: ['mTown', 'Town'], explore: ['mExp', 'Explore'], people: ['mSurv', 'People'] };
 const hv = () => (S.hv = S.hv || { msgs: [], sent: {}, asked: {} });
-function hvLog(w, t, k) { const H = hv(); S.txN = (S.txN || 0) + 1; H.msgs.push({ n: S.txN, d: S.day, h: Math.floor(S.hour || 0), w, t, k }); if (H.msgs.length > 80) H.msgs.splice(0, H.msgs.length - 80); }
+function hvLog(w, t, k) { const H = hv(); S.txN = (S.txN || 0) + 1; const m = { n: S.txN, d: S.day, h: Math.floor(S.hour || 0), w, t, k }; H.msgs.push(m); if (H.msgs.length > 240) H.msgs.splice(0, H.msgs.length - 240); return m; }   /* 3D.539: 240 (it was 80), with about three times the texts */
 function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.pics !== false) return `<span class="hvF" style="width:${z}px;height:${z}px">${pplFace(p)}</span>`; return `<span class="hvF hvL" style="width:${z}px;height:${z}px;background:${HV_CAST[n] || '#777'};font-size:${Math.round(z * .45)}px">${(n || '?')[0]}</span>`; }
+/* 3D.539 bursts: a person sends two or three short texts in a row, with typing dots before each (the faction threads' seq/typing, 3D.389), then the next
+   person answers. hvBurst([[who, text], {w, t, k, a, hd}, {rx: [who, emoji], on: 'prev'}, {w: 'sys' | 'note' | 'me' | 'app' | ..., t}, {wait: ms}], { notif })
+   puts the items in the queue S.hv.pend (it is saved: a town closed in the middle goes on from there); hvPump lands one at a time. Opened later from Messages
+   a past burst is simply there. A speaker who has died or is away says nothing. One notification per burst, not one per text. Under a webdriver (the
+   tests) every burst lands at once; window.ZH_HVSLOW = 1 keeps the real timing there. hvReact adds a small emoji tag under a message. */
+let hvTm = 0, hvTy = null, hvLast = null, hvBack = null;
+const HV_RAW = { sys: 1, note: 1, me: 1, app: 1, pic: 1, photo: 1, snip: 1, paper: 1, phone: 1, call: 1 };
+const hvFast = () => typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_HVSLOW;
+const hvLive = (n) => { const q = S.sv.filter((x) => (x.name || '').split(' ')[0] === n); return !q.length || q.some((x) => x.hp > 0 && x.mode !== 'away'); };
+const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
+function hvBurst(items, o) {
+  const H = hv(), L = (items || []).map((x) => (Array.isArray(x) ? { w: x[0], t: x[1] } : x)).filter((x) => x && (x.w || x.rx || x.wait));
+  const T = L.filter((x) => x.w && !HV_RAW[x.w]); if (o && o.notif && T.length) T[0].nf = T.length;
+  H.pend = (H.pend || []).concat(L); hvPump();
+}
+function hvReact(m, who, emoji) { if (!m || !hvLive(who)) return; m.r = m.r || []; if (!m.r.some((x) => x[0] === who && x[1] === emoji)) m.r.push([who, emoji]); }
+function hvWait(it) {
+  if (it.wait) return it.wait; if (it.rx) return 650; if (!it.w || HV_RAW[it.w]) return it.w === 'snip' ? 450 : it.w === 'me' ? 250 : 350;
+  const n = String(it.t || '').length; return hvLast === it.w ? Math.min(1500, 350 + 10 * n) : hvLast ? Math.min(1200, 500 + 8 * n) : Math.min(2400, 900 + 14 * n);   /* the first text of a burst: 0.9 s and 14 ms a letter; an answer from someone else: 0.5 to 1.2 s */
+}
+function hvNote(n, w, t) {   /* the one notification of a burst: the first line, or "3 new messages" */
+  if (hvIsOpen() || typeof NF === 'undefined') return; let tries = 0;
+  const go = () => { if (cardOpen() && tries++ < 12) return setTimeout(go, 700); if (hvIsOpen()) return; NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: n >= 3 ? n + ' new messages' : w + ': ' + t, who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); if (typeof SFX === 'function') SFX('pop'); }; go();
+}
+function hvPut(it) {
+  const H = hv(); if (it.wait) return; hvLast = it.w && !HV_RAW[it.w] ? it.w : hvLast;
+  if (it.rx) { const m = H.msgs[H.msgs.length - 1]; if (m && m.w !== 'sys') hvReact(m, it.rx[0], it.rx[1]); return hvThreadUpd(); }
+  if (it.w && !HV_RAW[it.w] && !it.a && !hvLive(it.w)) return;   /* nobody there to say it (the ask is always sent) */
+  const m = hvLog(it.w, it.t, it.k); if (it.a) m.a = 1;
+  if (it.hd && H.cur === it.k && !(H.doneK && H.doneK[it.k])) { H.head = hvIsOpen() ? 0 : 1; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop'); }
+  if (it.nf) hvNote(it.nf, it.w, it.t); hvThreadUpd();
+}
+function hvPump() {
+  const H = S.hv; if (!H || !H.pend || !H.pend.length || hvTm) return;
+  if (hvFast()) { while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; return; }
+  while (H.pend.length && H.pend[0].w && !HV_RAW[H.pend[0].w] && !H.pend[0].a && !hvLive(H.pend[0].w)) H.pend.shift();
+  if (!H.pend.length) { hvTy = null; hvLast = null; hvThreadUpd(); return; }
+  const it = H.pend[0]; hvTy = it.w && !HV_RAW[it.w] ? it.w : null; hvThreadUpd();
+  hvTm = setTimeout(() => { hvTm = 0; const G = S.hv; if (!G || !G.pend || G.pend[0] !== it) return hvPump(); G.pend.shift(); hvTy = null; hvPut(it); if (!G.pend.length) hvLast = null; hvPump(); }, hvWait(it));
+}
+function hvFlush() { clearTimeout(hvTm); hvTm = 0; const H = S.hv; if (H && H.pend) while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; hvThreadUpd(); }
+const hvScroller = (L) => { for (let e = L; e && e !== document.body; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 2) return e; } return L; };   /* in the thread the list itself does not scroll: its sheet does */
+let hvCore = '';   /* the rows the open thread shows now, so a new text is only added at the end (the rest does not flash again) */
+function hvThreadUpd() {   /* the open thread follows the queue: new rows, the dots of whoever is typing, the chips of the ask now up */
+  if (!hvIsOpen()) return; const L = $('ib').querySelector('.txList'); if (!L) return; const sc = hvScroller(L), bottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 90, core = hvRows(true), ty = hvRows().slice(core.length);
+  const t0 = L.querySelector('.hvTyW'); if (t0) t0.remove();
+  if (hvCore && core.startsWith(hvCore)) { if (core.length > hvCore.length) L.insertAdjacentHTML('beforeend', `<div class="hvNew">${core.slice(hvCore.length)}</div>`); } else L.innerHTML = core;
+  hvCore = core; if (ty) L.insertAdjacentHTML('beforeend', `<div class="hvTyW">${ty}</div>`); if (bottom) sc.scrollTop = sc.scrollHeight;
+  const th = $('ib').querySelector('.hvThread'), old = th.querySelector('.hvReply'), n = hvChips(); if ((old ? old.outerHTML : '') !== n.trim()) { if (old) old.remove(); if (n) th.insertAdjacentHTML('beforeend', n); hvWire(); }
+}
+function hvOpen(spoken) {   /* the chat opens, once; spoken: the charger scene has already said the first two lines out loud */
+  const H = hv(); if (H.opened) return; H.opened = 1; hvBurst(HV_OPEN.slice(spoken ? 2 : 0), { notif: true });
+}
 function hvSend(k, extra) {
   const H = hv(), T = HV[k]; if (!T || H.sent[k]) return; H.sent[k] = 1;
-  if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur);
-  if (!H.msgs.length) { hvLog('Marcus', 'You got us out. You call it.'); hvLog('Ben', 'Uncle never threw anything out. Hand me your phone. It winds up.'); }
-  hvLog(T.who, T.t + (extra ? ' ' + extra.trim() : ''), k); H.cur = k; H.head = 1; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop');
+  if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur, null, true);
+  if (!H.opened) { if (!H.msgs.length) hvOpen(!!(S.sc2 && S.sc2.charger)); else H.opened = 1; }   /* 16 Dec: a town that came through the new opening has heard Marcus's and Ben's first two lines out loud (the opening's end, the charger scene) */
+  const lv = extra && /level (\d+)/.exec(extra), L = (T.pre || []).map((x) => ({ w: x[0], t: x[1] }));
+  H.cur = k; H.head = 0; S.hvShow = null; hvHead();
+  L.push({ w: T.who, t: T.t, k, a: 1, hd: 1 }); (T.post || []).forEach((x) => L.push({ w: x[0], t: x[1] })); if (lv) L.push({ w: T.who, t: `Not yet. Haven level ${lv[1]} first.` });   /* the level lock is its own message: the ask stays clean */
+  hvBurst(L);
 }
-function hvDone(k, gift) { const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; hvLog('sys', '✓ ' + (k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '')); if (H.cur === k) { H.head = 0; S.hvShow = null; hvHead(); hvRing(); } }
+function hvDone(k, gift, quiet) {
+  const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; const T = HV[k], L = [];
+  if (T && T.done && !quiet && !S.hvOff) T.done.forEach((x) => L.push(Array.isArray(x) ? { w: x[0], t: x[1] } : x));
+  L.push({ w: 'sys', t: '✓ ' + (k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
+  if (H.cur === k) { H.head = 0; S.hvShow = null; hvHead(); hvRing(); } hvBurst(L);
+}
+/* 3D.539: Day 2, the four answer the choice of the run (S.story.bittenMan, 'left' or 'helped', set by the opening; unset: neither is sent). Marcus answers Lena. */
+const HV_ECHO = { left: [['Ben', 'I keep hearing that man on the road.'], ['Ben', 'We did what we had to.'], ['Amy', "We did. It doesn't make it quiet."], ['Marcus', 'Eat something. All of you.']],
+  helped: [['Lena', "you stopped for that man. i'd have kept running"], ['Lena', "don't tell marcus"], ['Marcus', "I'm in this chat, Lena."], ['Lena', 'yeah i know. hi marcus 🙃'], ['Marcus', 'Ten seconds. It was ten seconds.']] };
+function hvEchoTick() { const H = S.hv, pick = S.story && S.story.bittenMan; if (!H || H.echo || !HV_ECHO[pick] || (S.day || 1) < 2 || (S.hour || 0) < 8 || S.hvOff || cardOpen() || (S.sc && S.sc.cur) || (H.pend && H.pend.length)) return; H.echo = 1; hvBurst(HV_ECHO[pick], { notif: true }); }
+/* 3D.539: dusk of day 1, after Moth's first call (the opening's scene calls this): the approved two, then the other two */
+function hvDusk() { const H = hv(); if (H.dusk) return; H.dusk = 1; hvBurst([['Lena', 'who talks like that? ...i kind of like him.'], ['Marcus', "He's right about the dark. Walls up."], ['Ben', "Sounds like Uncle's old radio. Same hum."], ['Amy', "He can't hear us. He talks anyway."], ['Lena', 'that\'s sad. i like him more']], { notif: true }); }
+/* 3D.539: the first time a faction texts, one of the four says what they think of it, a little later */
+const HV_FAC = { toll: ['Lena', "did the bikers just text us. 'lots of pressure actually'"], green: ['Ben', "June texted! She's lovely. I'd marry her cart"], quar: ['Marcus', 'Cooperate. Say nothing extra.'], helix: ['Amy', 'Do not answer that one.'], foundry: ['Lena', 'hale texts like he talks. in capitals'] };
+function hvFacFirst(k) { const H = S.hv, T = HV_FAC[k]; if (!H || !T || S.hvOff) return; H.fac = H.fac || {}; if (H.fac[k]) return; H.fac[k] = 1; hvBurst([{ wait: 7000 }, T]); }
 /* 3D.489 bug B56 (review of 13 Dec): with "No more tips" no later line was sent, so Ben's first line ("Well's dry...") stayed over the dock for good,
    with how? and Show me. Switching tips off now puts the open line away (it stays in Messages), placing a water building puts Ben's away, and
    once water is secured 'start' is closed (also in a town saved stuck). Check: tests/run_tests.py tipsoff */
@@ -88,7 +167,7 @@ function hvHead() {   /* the chat head over the town, above the dock */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
   if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
-  const last = [...H.msgs].reverse().find((m) => m.k === H.cur), sig = H.cur + '|' + (last ? last.n : '');
+  const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '');   /* 3D.539: the ask, not the last text */
   const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }
   if (el.dataset.sig === sig) return; el.dataset.sig = sig;   /* only redraw when the text changes */
   el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace(T.who, 40)}<span class="t">${esc(last ? last.t : T.t)}<small>${T.who} · The Haven</small></span></button><span class="hvBs">${T.how ? '<button id="hvHow">how?</button>' : ''}${T.show ? '<button class="go" id="hvShowB">Show me</button>' : '<button id="hvOk">ok</button>'}</span>`;
@@ -96,7 +175,8 @@ function hvHead() {   /* the chat head over the town, above the dock */
   if ($('hvShowB')) $('hvShowB').onclick = () => hvShowMe(); if ($('hvOk')) $('hvOk').onclick = () => { H.head = 0; hvHead(); };
   const d = $('lmenu'); if (d) { const t = d.getBoundingClientRect().top; if (t > 0) el.style.bottom = Math.round(innerHeight - t + 10) + 'px'; }
 }
-function hvAsk() { const H = hv(), k = H.cur, T = HV[k]; if (!T || H.asked[k]) return; H.asked[k] = 1; hvLog('me', 'how?'); T.how.forEach((l) => hvLog(T.who, l, k)); if (T.snip) hvLog('snip', T.snip.join('|'), k); }
+function hvAsk() { const H = hv(), k = H.cur, T = HV[k]; if (!T || H.asked[k]) return; H.asked[k] = 1; const L = [{ w: 'me', t: 'how?' }];
+  T.how.forEach((l) => L.push(typeof l === 'string' ? { w: T.who, t: l, k } : { w: l[0], t: l[1], k })); if (T.snip) L.push({ w: 'snip', t: T.snip.join('|'), k }); hvBurst(L); }
 function hvShowMe() { const H = hv(), T = HV[H.cur]; if (!T || !T.show) return; if (!hasApp(T.show[0])) appInstall(T.show[0]); S.hvShow = T.show.slice(); H.head = 0; hvHead(); closeP(); hvRing(); }
 function hvRing() {   /* one lime ring on the thing to tap; the dock icon first, then the building inside Build */
   let r = $('hvRing'); const sh = S.hvShow; if (!phoneOn() || !sh || titleOn || cardOpen()) { if (r) r.remove(); return; }   /* a card on top: no ring until it goes */
@@ -112,12 +192,13 @@ function hvRing() {   /* one lime ring on the thing to tap; the dock icon first,
 /* 3D.406 (W280 step 5, apps arrive; owner, 29 Nov: "Do what you recommend": A with D's card). A town set up through Hello starts with Build
    only; the rest are dashed empty places in the dock. Each app installs when the town needs it (a ring fills over its icon, then a
    notification), and whoever asked sends it in The Haven as a card: More (Messages) once the water is in, People for the first walkers,
-   Town when the first goal comes, Explore the first morning. One at a time. Towns from before (no S.apps) and Skip setup keep every app. */
+   Town when the first goal comes, Explore the first morning. One at a time. Towns from before (no S.apps) and Skip setup keep every app.
+   16 Dec (owner): Build, More, People and Town are on the phone from the start; only Explore arrives now. */
 const APP_BTN = { explore: 'mExp', people: 'mSurv', town: 'mTown', more: 'mGuide', build: 'mBuild' };
-const APP_IN = { more: ['More', 'Marcus', 'the chat lives in Messages.', () => (S.stage || 0) >= 1],
-  people: ['People', 'Lena', 'see who does what.', () => (S.stage || 0) >= 1 && (S.kills || 0) >= 1 || (S.stage || 0) >= 2],
-  town: ['Town', 'Marcus', 'how the Haven is doing.', () => (S.stage || 0) >= 2],
-  explore: ['Explore', 'Amy', 'Amy found a road map.', () => (S.day || 1) >= 2 && (S.hour || 0) >= 6] };
+const APP_IN = { more: ['More', 'Marcus', 'the chat lives in Messages.', () => (S.stage || 0) >= 1, [['Marcus', "Added a shortcut. The chat's in Messages now."]], []],   /* 3D.539: [name, who, card line, when, texts before the card, texts after it] */
+  people: ['People', 'Lena', 'see who does what.', () => (S.stage || 0) >= 1 && (S.kills || 0) >= 1 || (S.stage || 0) >= 2, [['Lena', "put 'people' on your phone. see who does what"], ['Lena', 'so you stop asking where marcus is']], [['Marcus', "I'm at the fence."]]],
+  town: ['Town', 'Marcus', 'how the Haven is doing.', () => (S.stage || 0) >= 2, [['Marcus', "Town's on there. How the Haven is doing."]], []],
+  explore: ['Explore', 'Amy', 'Amy found a road map.', () => (S.day || 1) >= 2 && (S.hour || 0) >= 6, [['Amy', "I found a road map in the house. It's on your phone now."]], [['Lena', 'ooh. adventure']]] };
 const hasApp = (k) => !S.apps || S.apps.includes(k);
 function appsDock() { for (const [k, id] of Object.entries(APP_BTN)) { const b = $(id); if (b) b.classList.toggle('noApp', !hasApp(k)); } }
 let appT = 0;
@@ -132,7 +213,7 @@ function appInstall(k) {
     r.innerHTML = '<rect width="50" height="50" fill="rgba(0,0,0,.45)"/><circle cx="25" cy="25" r="11" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3.5"/><circle class="p" cx="25" cy="25" r="11" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="70" transform="rotate(-90 25 25)"/>';
     d.appendChild(r); setTimeout(() => r.remove(), 1500); }
   if (typeof notif === 'function') { notif({ t: `${nm} installed · ${line}`, who: null }); if (NF.list[0]) { NF.list[0].app = { more: 'more', people: 'people', town: 'town', explore: 'explore' }[k]; nfRender(); } } else banner(`${nm} installed`);   /* the notification wears the new app's own icon */
-  if (S.hv || phoneOn()) hvLog('app', [k, who, line].join('|'));
+  if (S.hv || phoneOn()) { const A = APP_IN[k]; hvBurst([...(A[4] || []), { w: 'app', t: [k, who, line].join('|') }, ...(A[5] || [])]); }
 }
 /* 3D.407 (W280 step 6, "You made it" at the first 06:00; owner, 29 Nov: "Yes do that": A, then C's texts and photo). A town that started
    through the phone's first hour (The Haven or apps arriving) gets, on its first morning, a card like a phone finishing its setup: a lime
@@ -147,14 +228,16 @@ function madeIt(nightKills) {
   const newApp = !hasApp('explore') && !((S.stat || {}).exp > 0); if (!hasApp('explore')) appInstall('explore');   /* 3D.476 bug B41: only announce Explore when it is new to the player (not after a trip on day 1) */
   const ck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#1c2408" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   showEventPopup({ title: 'You made it', report: `<div class="mdBox"><div class="mdTick">${ck.replace('width="14" height="14"', 'width="34" height="34"')}</div><div class="mdWhen">DAY ${S.day} · 06:00</div><div class="mdH">You made it.</div>${T.map((t) => `<div class="mdCk"><i>${ck}</i>${esc(t)}</div>`).join('')}${newApp ? `<div class="mdApp"><span class="srT" style="width:44px;height:44px">${appTile('explore', 44)}</span><span><b>New app · Explore</b><small>Amy found a road map.</small></span></div>` : ''}</div>`, buttons: [{ label: "The night's report", rec: true }] });
-  hvLog('Lena', 'we made it.'); hvLog('photo', 'dawn'); hvLog('Marcus', 'night one. done.');
+  hvBurst([['Lena', 'we made it.'], { w: 'photo', t: 'dawn' }, ['Lena', 'dont look at my hair'], ['Marcus', 'Still standing. Good.'], ['Lena', "i hate mornings. this one's ok."], ['Amy', 'Everyone breathing. Count again anyway.'], ['Ben', "Kettle's on. No hurry."], ['Lena', 'ben is it coffee'], ['Ben', "Tea. Don't get excited."]]);
   return true;
 }
-function hvRows() {
+const hvRx = (m) => `<span class="hvRx">${m.r.map((x) => `${x[1]}<b>${esc(x[0][0])}</b>`).join('')}</span>`;   /* a small tag under a text: the emoji and the first letter of who gave it */
+function hvRows(noTy) {
   const H = hv(); let o = '', d = null, prev = '';
   for (const m of H.msgs) { if (m.d !== d) { d = m.d; o += `<div class="txDay">${d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : 'Day ' + d}</div>`; prev = ''; }
     if (m.w === 'sys') { o += `<div class="txGain">${esc(m.t)}</div>`; prev = ''; continue; }
-    if (m.w === 'me') { o += `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
+    if (m.w === 'note') { o += `<div class="hvNote">${esc(m.t)}</div>`; prev = ''; continue; }   /* 3D.539: "Ben created the group" */
+    if (m.w === 'me') { o += m.r && m.r.length ? `<div class="hvMe"><div class="txB me">${esc(m.t)}</div>${hvRx(m)}</div>` : `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
     if (m.w === 'call') { o += `<div class="hvRow"><span class="hvF0"></span>${callCard(m.t)}</div>`; continue; }
     if (m.w === 'phone') { o += `<div class="hvRow"><span class="hvF0"></span>${phoneCard(m.t.split('|')[0])}</div>`; continue; }
     if (m.w === 'paper') { o += `<div class="hvRow"><span class="hvF0"></span>${paperCard(m.t.split('|')[0])}</div>`; continue; }
@@ -162,23 +245,28 @@ function hvRows() {
     if (m.w === 'photo') { o += `<div class="hvRow"><span class="hvF0"></span><div class="hvPhoto">${MADE_PHOTO}</div></div>`; continue; }
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
-    o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}<div class="txB them">${esc(m.t)}</div></div>`; prev = m.w; }
+    o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}${m.r && m.r.length ? `<div class="hvBub"><div class="txB them">${esc(m.t)}</div>${hvRx(m)}</div>` : `<div class="txB them">${esc(m.t)}</div>`}</div>`; prev = m.w; }
+  if (!noTy && hvTy && hv().pend && hv().pend.length) o += `${prev !== hvTy ? `<div class="hvWho">${esc(hvTy)}</div>` : ''}<div class="hvRow">${prev !== hvTy ? hvFace(hvTy, 28) : '<span class="hvF0"></span>'}<div class="txB them txTy"><i></i><i></i><i></i></div></div>`;   /* the dots of whoever is typing */
   return o;
+}
+function hvChips() { const H = hv(), T = HV[H.cur]; return T && !(H.doneK || {})[H.cur] && (H.msgs.some((m) => m.k === H.cur && m.a) || !(H.pend || []).some((m) => m.a && m.k === H.cur)) ?   /* no how? and Show me until the ask has come in */ `<div class="hvReply">${T.how && !H.asked[H.cur] ? '<button id="hvHow2">how?</button>' : ''}${T.show ? '<button class="go" id="hvShow2">Show me</button>' : ''}<button id="hvOn">on it</button></div>` : ''; }
+function hvWire() {
+  const H = hv(), back = hvBack;
+  if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); if (!hvFast()) hvThreadUpd(); else showHaven(back); };
+  if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
+  if ($('hvOn')) $('hvOn').onclick = () => { const m = H.msgs[H.msgs.length - 1]; if (!m || m.t !== 'on it') { hvBurst([{ w: 'me', t: 'on it' }, { rx: ['Marcus', '👍'] }]); } H.head = 0; hvHead(); closeP(); };   /* 3D.539: Marcus puts a thumb on it */
 }
 function showHaven(back) {
   if (!FILES_D && (S.hv && S.hv.msgs || []).some((m) => m.w === 'paper')) return filesData().then(() => showHaven(back));
-  endBuildMode(true); closeP(); hvRing(); const H = hv(), T = HV[H.cur], open = T && H.head !== 0 || (T && !H.doneK?.[H.cur]);
-  const chips = T && !(H.doneK || {})[H.cur] ? `<div class="hvReply">${T.how && !H.asked[H.cur] ? '<button id="hvHow2">how?</button>' : ''}${T.show ? '<button class="go" id="hvShow2">Show me</button>' : ''}<button id="hvOn">on it</button></div>` : '';
-  $('ib').innerHTML = `<div class="msThread hvThread"><div class="txHd"><span class="hvGrp">${['Marcus', 'Lena', 'Amy', 'Ben'].map((n) => hvFace(n, 22)).join('')}</span><div class="txWho"><b>The Haven</b><small>Marcus, Lena, Amy, Ben, you</small></div></div><div class="txList">${hvRows()}</div>${chips}</div>`;
-  if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); showHaven(back); };
+  endBuildMode(true); closeP(); hvRing(); const H = hv(), core = hvRows(true), ty = hvRows().slice(core.length); hvBack = back;
+  $('ib').innerHTML = `<div class="msThread hvThread"><div class="txHd"><span class="hvGrp">${['Marcus', 'Lena', 'Amy', 'Ben'].map((n) => hvFace(n, 22)).join('')}</span><div class="txWho"><b>The Haven</b><small>Marcus, Lena, Amy, Ben, you</small></div></div><div class="txList">${core}${ty ? `<div class="hvTyW">${ty}</div>` : ''}</div>${hvChips()}</div>`; hvCore = core;
   $('ib').querySelectorAll('[data-lv]').forEach((c) => { c.onclick = () => lvPlay(c.dataset.lv, true, back); });
   $('ib').querySelectorAll('[data-ph]').forEach((c) => { c.querySelector('button').onclick = () => phoneOpen(c.dataset.ph, 'chat', back); });
   $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (paperScanned(id) ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
-  if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
   $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
-  if ($('hvOn')) $('hvOn').onclick = () => { if (H.msgs[H.msgs.length - 1].t !== 'on it') hvLog('me', 'on it'); H.head = 0; hvHead(); closeP(); };
   H.head = 0; hvHead();
-  showPanel('Messages', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight;
+  showPanel('Messages', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; hvWire(); const L = $('ib').querySelector('.txList'), down = () => { if (L && L.isConnected) { const sc = hvScroller(L); sc.style.scrollBehavior = 'auto'; sc.scrollTop = sc.scrollHeight; } };
+  down(); requestAnimationFrame(down); setTimeout(down, 150); setTimeout(down, 450);   /* 3D.539: a long thread opens at its end (the sheet is not laid out on the first try) */
 }
 /* 3D.295 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 1 in 13-LONG-GAME 3a: a reward for each of the first goals, so
    something pays out every few minutes, as Fallout Shelter's lunchboxes do). The first goals already paid a little scrap, wood and renown;

@@ -666,7 +666,8 @@ function farmFence(P, pts, seed) {   // a broken post-and-wire fence: posts ever
 }
 function buildFarm() {
   const Wd = G.Wd, on = Wd.farmIsOn(), W = G.world, B = Wd.BUILD, hq = W.buildings.some((b) => b.type === 'hq' && !b.cut);
-  const key = on ? [B.x0, B.y0, B.x1, B.y1, W.buildings.length, hq ? 1 : 0, season(), W.ver].join(',') : 'off';
+  const cutPit = !!(G.S.cut && G.S.cut.props && G.S.cut.props.pit);   /* 16 Dec: while the opening shows its own fire pit there, the farm's cold one stays hidden */
+  const key = on ? [B.x0, B.y0, B.x1, B.y1, W.buildings.length, hq ? 1 : 0, season(), W.ver, cutPit ? 1 : 0].join(',') : 'off';
   if (key === farmKey) return false; farmKey = key;
   if (farmGroup) { scene.remove(farmGroup); freeTree(farmGroup); farmGroup = null; }
   if (!on) return true;
@@ -697,7 +698,7 @@ function buildFarm() {
   // ---- the buildings
   farmHouse(P, F); farmBarn(P, F); farmWell(P, F);
   // ---- the cold fire pit (the Camp is built over it)
-  if (!hq) { const px = (F.pit.x + 1) * T, pz = (F.pit.y + 1) * T; PF.put(cyl(.75, .75, .03, 12), '#2a2622', M4(px, .03, pz)); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .2; P.put(new THREE.DodecahedronGeometry(.2 + hash(i, 4) * .06, 0), '#8c8478', M4(px + Math.cos(a) * .72, .12, pz + Math.sin(a) * .72, a)); }
+  if (!hq && !cutPit) { const px = (F.pit.x + 1) * T, pz = (F.pit.y + 1) * T; PF.put(cyl(.75, .75, .03, 12), '#2a2622', M4(px, .03, pz)); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .2; P.put(new THREE.DodecahedronGeometry(.2 + hash(i, 4) * .06, 0), '#8c8478', M4(px + Math.cos(a) * .72, .12, pz + Math.sin(a) * .72, a)); }
     P.put(cyl(.06, .08, .7, 5), '#2a2420', M4(px, .1, pz, .5, 0, 1.3)); P.put(cyl(.06, .08, .6, 5), '#332a24', M4(px + .1, .1, pz - .1, 2.1, 0, 1.4)); P.put(cyl(.13, .15, .2, 8), '#3a3a3c', M4(px + 1.15, .1, pz + .4)); }
   // ---- the mailbox and the stop sign
   { const m = F.mailbox, mx = m.x * T, mz = m.y * T; P.put(cyl(.05, .06, 1.15, 5), '#6a5238', M4(mx, .57, mz, 0, 0, .06)); P.put(box(.7, .08, .1), '#6a5238', M4(mx, .95, mz));
@@ -2357,9 +2358,35 @@ const vehShown = new Map();
    spilled beside it; the farm's old barn is the barn of the stronghold maps, with a pair of boots by its door. Stand-ins until real models. */
 let openG = null;
 function syncOpening() {
-  const P0 = G.S.cut && G.S.cut.props;
-  if (!P0) { if (openG) { scene.remove(openG); openG = null; } return; } if (openG) return;
-  openG = new THREE.Group(); openG.name = 'opening'; scene.add(openG); const Q = new Parts();
+  const P0 = G.S.cut && G.S.cut.props, key = P0 ? Object.keys(P0).sort().map((k) => k + (P0[k] && P0[k].lit ? '*' : '')).join(',') : '';
+  if (!P0) { if (openG) { scene.remove(openG); openG = null; } return; }
+  if (openG && openG.userData.key === key) { const t = performance.now() / 1000; for (const f of openG.userData.fl || []) { const k = .8 + .25 * Math.sin(t * 9 + f.ph) + .12 * Math.sin(t * 23 + f.ph * 2); if (f.m.isSprite || f.flame) f.m.scale.set(f.s * .6 * k, f.s * k, 1); else f.m.material.opacity = f.o * (.8 + .2 * k); } return; }   /* W321: the props are rebuilt when a scene adds or drops one; the flames flicker */
+  if (openG) { scene.remove(openG); openG = null; }
+  openG = new THREE.Group(); openG.name = 'opening'; openG.userData.key = key; openG.userData.fl = []; scene.add(openG); const Q = new Parts();
+  const flame = (x, z, s, glowR, y0 = 0) => { const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.4, 7), new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: .92 })); m.position.set(x, y0 + s * .7, z); m.scale.set(s * .6, s, s * .6); m.renderOrder = 3; openG.add(m); openG.userData.fl.push({ m, ph: x * 3 + z, s, flame: 1 });
+    if (!window.__glowTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,150,60,1)'); gr.addColorStop(.45, 'rgba(255,110,30,.4)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); window.__glowTex = new THREE.CanvasTexture(cv); }
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(glowR * 1.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(x, .06, z); pool.renderOrder = 2; openG.add(pool); openG.userData.fl.push({ m: pool, ph: z * 5, s: 1, o: .5 }); };
+  if (P0.camp) { const c = P0.camp, X = (dx) => (c.x + dx) * T, Z = (dz) => (c.y + dz) * T, AX = ZH.SH_AX, AY = ZH.SH_AY;   /* W321 Act 2: the highway camp, from the game's own pieces: the town's canvas tents, the maps' car wrecks and the strongholds' drums, crates, tyres and sandbags, the town's wood fence and the razor wire */
+    const D = [], at = (dx, dz) => ({ x: c.x + dx - AX - .5, y: c.y + dz - AY - .5 });   /* a deco piece sits where its centre is (tile units from the camp's middle) */
+    const car = (dx, dz, r, col, k = 'car') => D.push({ k, ...at(dx, dz), r, col, wreck: 1 });
+    car(-3.6, -.7, .02, '#7d3b34'); car(-1.7, 0.9, .45, '#4a6a82'); car(1.8, -1.3, .98, '#9a8a58'); car(4.6, -.6, .03, '#58665a'); car(-5.8, .4, .5, '#6a5a7a'); car(6.8, 1.4, .52, '#8a8a8e');
+    D.push({ k: 'jeep', ...at(-.4, 6.2), r: .08 }, { k: 'bus', ...at(5.0, -3.4), r: .0, col: '#8a8a7a' });
+    D.push({ k: 'drums', ...at(0, .3), r: .1 });
+    for (const [dx, dz, r] of [[-1.7, 1.9, .1], [-1.1, 2.2, .25], [2.4, 1.9, .05]]) D.push({ k: 'crate', ...at(dx, dz), r });
+    D.push({ k: 'crate', ...at(-1.35, 1.95), r: .2 }, { k: 'sandbags', ...at(3.2, 5.6), r: 0 }, { k: 'tyres', ...at(-4.6, 4.8), r: .1 }, { k: 'tyres', ...at(5.6, 3.9), r: .3 }, { k: 'razor', ...at(8.7, 5.0), r: .25, n: 3 }, { k: 'lamp', ...at(-2.5, 1.2), r: 0 }, { k: 'lamp', ...at(2.6, 2.4), r: .5 });
+    openG.add(shLookGroup({ camp: true, plan: { deco: D, look: { mess: 0 } } }));
+    for (const [dx, dz, rot, w, h] of [[-3.2, 2.7, 0, 2, 2], [-5.2, 3.9, 1, 2, 2], [3.5, 3.5, 0, 2, 2], [5.9, 2.6, 3, 2, 2], [-.2, 4.0, 1, 2, 2]]) { const tx = Math.round(c.x + dx - w / 2), ty = Math.round(c.y + dz - h / 2); openG.add(makeBuilding({ type: 'tent', x: tx, y: ty, w, h, rot })); }
+    const FP = new Parts(), wl = new Set(), tiles = [];   /* the town's wood fence: the east side (open where the dead come through) and the south side */
+    for (let y = 1; y <= 9; y++) tiles.push([40, y, y === 3 || y === 4]); for (let x = 25; x <= 39; x++) tiles.push([x, 10, false]);
+    for (const [x, y] of tiles) wl.add(x + ',' + y); const has = (x, y) => wl.has(x + ',' + y);
+    for (const [x, y, br] of tiles) wallPiece(FP, { x, y, type: 'wood', hp: 100, max: 100, broken: br }, has, (x + .5) * T, (y + .5) * T); FP.build(openG, .03);
+    const pool = (x, z, r, o) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, .07, z); m.renderOrder = 2; openG.add(m); };
+    flame(X(0) + .12, Z(.3) + .1, .8, 3.6, .7);
+    for (const [dx, dz] of [[-2.5, 1.2], [2.6, 2.4]]) pool(X(dx), Z(dz), 3.2, .32);   /* the lamps' light, so the tents read in the dark */
+    for (const [dx, dz] of [[-3.2, 2.7], [3.5, 3.5], [5.9, 2.6]]) pool(X(dx), Z(dz), 2.4, .2); }
+  if (P0.pit) { const c = P0.pit, X = c.x * T, Z = c.y * T; const R = new Parts();   /* W321 Act 4: the uncle's fire pit: a ring of stones and his last fire in it, still laid */
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; R.put(new THREE.DodecahedronGeometry(.17, 0), i % 2 ? '#8c8478' : '#7a7368', M4(X + Math.cos(a) * .55, .1, Z + Math.sin(a) * .55, a)); }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI + .3; R.put(cyl(.06, .07, .6, 6), '#5a3b23', M4(X + Math.cos(a) * .06, .2, Z + Math.sin(a) * .06, a, 0, .9)); } R.put(new THREE.CircleGeometry(.45, 12).rotateX(-Math.PI / 2), '#2a201a', M4(X, .02, Z)); R.build(openG, .02); if (c.lit) flame(X, Z, .8, 2.6); }
   if (P0.truck) { const t = P0.truck, cx = t.x * T, cz = t.y * T, v = vehModel('van'); v.scale.setScalar(1.5); v.rotation.order = 'YXZ'; v.rotation.set(Math.PI / 2, t.ry || 0, 0); v.position.set(cx, .62 * 1.5, cz); openG.add(v);
     const cr = [[-1.4, 1.5, .3, 0], [-.6, 2.1, -.4, 0], [.5, 1.8, .9, 0], [1.5, 2.4, .2, .7], [-2.2, 2.6, 1.1, 1.2]];
     for (const [dx, dz, r, tip] of cr) { const m = M4(cx, 0, cz, t.ry || 0).multiply(M4(dx, .28, dz, r, 0, tip ? Math.PI / 2 * (tip > 1 ? 1 : .5) : 0)); Q.put(box(.75, .55, .6), '#a0743c', m.clone()); Q.put(box(.78, .08, .62), '#5a3b23', m.multiply(M4(0, .3, 0))); } }
@@ -2521,7 +2548,14 @@ function shLookGroup(H) { const g = new THREE.Group(), Q = new Parts(), QF = new
     else if (k === 'jumpsuit') { b(.5, .03, .9, '#d9772e', 0, .07, 0, t.a || .4); b(.9, .03, .3, '#d9772e', .1, .071, -.3, t.a || .4); }
     /* 3D.313 the ground outside */
     else if (k === 'road') { const len = (t.len || 20) * T, wd = (t.w || 4) * T; QF.put(box(len, .03, wd), '#5a5d61', M4(cx, .002, cz, ry)); for (const z of [-wd / 2 + .25, wd / 2 - .25]) b(len, .034, .1, '#e8e4d4', 0, .003, z); for (let i = 0; i < (t.len || 20) / 2; i++) b(T * .9, .034, .12, '#e0b23a', -len / 2 + (i * 2 + 1) * T, .003, 0); if (!t.nokerb) for (const z of [-wd / 2 - .2, wd / 2 + .2]) b(len, .16, .3, '#c4c0b4', 0, .06, z); }
-    else if (k === 'car') { const col = t.col || '#7a8fa3'; b(3.4, .55, 1.6, col, 0, .6, 0); b(1.8, .5, 1.45, col, -.15, 1.1, 0); b(1.84, .36, 1.3, '#56707c', -.15, 1.12, 0); b(.1, .34, 1.5, '#56707c', .76, 1.1, 0); for (const [dx, dz] of [[-1.05, -.8], [-1.05, .8], [1.1, -.8], [1.1, .8]]) c(.32, .32, .22, '#22252a', dx, .32, dz, 10, PI2); b(.08, .14, 1.2, '#e8e4d4', 1.72, .62, 0); if (t.wreck) { b(1.3, .08, 1.5, '#3a3d42', 1.1, .92, 0, 0, 0, .3); b(.8, .02, .8, '#2a2c30', 2.2, .02, .4); } }
+    else if (k === 'car') { const col = t.col || '#7a8fa3'; b(3.4, .55, 1.6, col, 0, .6, 0); b(1.8, .5, 1.45, col, -.15, 1.1, 0); b(1.84, .36, 1.3, '#56707c', -.15, 1.12, 0); b(.1, .34, 1.5, '#56707c', .76, 1.1, 0); for (const [dx, dz] of [[-1.05, -.8], [-1.05, .8], [1.1, -.8], [1.1, .8]]) c(.32, .32, .22, '#22252a', dx, .32, dz, 10, PI2); b(.08, .14, 1.2, '#e8e4d4', 1.72, .62, 0); if (t.wreck) { b(1.3, .08, 1.5, '#3a3d42', 1.1, .92, 0, 0, 0, .3); b(.8, .02, .8, '#2a2c30', 2.2, .02, .4);   /* 16 Dec: a year on the road: rust through the paint, the glass gone, a door hanging, a wheel off and that corner down on its rim, a flat */
+        const h = hash(t.x * 3 + 1, t.y * 5 + 2), RU = ['#6a3f26', '#7a4a2a', '#5a3a28'];
+        for (let i = 0; i < 4; i++) b(.5 + hash(i, h * 9) * .6, .02, .4 + hash(h * 7, i) * .4, RU[i % 3], -1.2 + i * .8, .88 + (i % 2) * .005, (hash(i, h) - .5) * .9);   /* rust on the roof and the bonnet */
+        for (const z of [-.81, .81]) { b(1.0, .3, .02, RU[(h * 3) | 0], .2 + (h - .5) * .6, .55, z); b(.55, .3, .022, '#1c1e22', -.55, 1.1, z * .9); }   /* rusted sills, the side windows black holes */
+        b(.06, .32, 1.36, '#1c1e22', .77, 1.1, 0);   /* the windscreen gone */
+        b(.9, .5, .06, col, -.4 + h * .4, .62, .95 + h * .25, h * 1.2 - .6);   /* a door hanging open */
+        b(.36, .36, .26, '#2a2c30', h > .5 ? -1.05 : 1.1, .14, h > .5 ? -.95 : .95, 0, Math.PI / 2, 0);   /* a wheel off, lying flat */
+        b(.08, .12, .12, '#4a3a30', -1.74, .5, (h - .5) * .8); } }
     else if (k === 'lamp') { c(.06, .08, 3.4, '#5d6570', 0, 1.7, 0, 6); b(.9, .07, .1, '#5d6570', .4, 3.4, 0); b(.4, .1, .22, '#33373c', .8, 3.36, 0); b(.34, .03, .18, '#fff6c8', .8, 3.3, 0); }
     else if (k === 'hedge') { b(n * T, .7, .8, '#4d7f4a', 0, .35, 0); b(n * T * .98, .2, .7, '#5f9558', 0, .78, 0); }
     else if (k === 'helipad') { c(4.6, 4.6, .04, '#6a6d70', 0, .01, 0, 28); c(4.2, 4.2, .045, '#e8e4d4', 0, .012, 0, 28); c(3.9, 3.9, .05, '#6a6d70', 0, .014, 0, 28); for (const x of [-1.0, 1.0]) b(.5, .06, 2.8, '#e8e4d4', x, .02, 0); b(2.0, .06, .5, '#e8e4d4', 0, .02, 0); for (let i = 0; i < 4; i++) c(.12, .12, .1, RED, Math.cos(i * PI2 + .78) * 4.4, .06, Math.sin(i * PI2 + .78) * 4.4, 8); }
@@ -2911,6 +2945,7 @@ function frame() {
   if (dirty) { renderer.shadowMap.needsUpdate = true; nrmSkipT = 0; }   /* 3D.58: rebuilt grass is left out of the ink pass at once (it flashed an outline for up to 20 frames) */
   dirty = buildArena() || dirty; syncVehicles(); syncOpening();
   light(G.S.sh && G.S.sh.view ? (G.S.sh.night ? 22.5 : 12.5) : G.S.cut && G.S.cut.hr != null ? G.S.cut.hr : ((G.S.hour || 12) % 24) + (G.tick ? (G.tick() % 1000) / 1000 : 0), !(G.S.sh && G.S.sh.view) && G.S.cut && G.S.cut.hr != null ? CUTKEYS : KEYS);   // W313: the opening runs on its own clock, 04:40 to sunrise   // V3D.13: fractional hour, so dusk and dawn fade smoothly
+  { const LF = G.S.cut && G.S.cut.lift || 0; if (LF > 0) { hemi.intensity += LF; sun.intensity += LF * .8; hemi.color.lerp(cB.set(0xb8c4e0), Math.min(.5, LF)); } }   /* W321: a scene may lift the night a little so the people and the camp can be seen (C.lift) */
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;

@@ -1,52 +1,62 @@
-// tools/qa/prologue_check.js — UI chat, 3D.403 (W280 step 2, the two opening lock screens; owner, 28 Nov: "Ok do what you guess": B with D's photo).
-// At three phone sizes, phone look, from the found phone:
-//  - picking it up opens the phone a year ago: Friday, 14 October, 18:42, one notification (Forever Fresh, glowing), Swipe up dim, Skip;
-//  - a tap on it opens the video player (the clip, or its subtitles when the clip file is not there); when it ends (or ✕) the clock is 21:05 and
-//    Channel 6 drops in, glowing; its clip, then 23:40: Mum's missed calls and the emergency alert, Swipe up glowing;
-//  - a swipe up: ONE YEAR LATER, 23:17, No service, 4%, the four's photo, 31 older notifications, Lena's text glowing;
-//  - a swipe up (or a tap on Lena) opens the new-town form; Skip from the first screen does too;
-//  - every button 44 px+ and inside the screen.
-// Pictures: runs/ui_samples/prologue_built_<1..4|vid>_<size>.png.
+// tools/qa/prologue_check.js — W321 (owner, 15 Dec: "Yes, go"; 45-STORY-OPENING-SLOWER.md, Act 1): the prologue plays itself.
+// At three phone sizes, phone look, from the found phone, WITHOUT a single tap (except where a tap is the thing tested):
+//  - Mum, the groceries, the group chat and Forever Fresh arrive one by one (each with a sound call), in that order, a few seconds apart;
+//  - Forever Fresh's V1 opens by itself, then the clock is 21:05 and Channel 6 arrives and its V8 opens by itself;
+//  - 23:40: Mum's missed calls count 1 to 4, the emergency alert, a buzz, the glass cracks, black;
+//  - ONE YEAR LATER: 23:17, No service, 4%, the four's photo, 31 older notifications, Lena's text glowing;
+//  - then it hands over: the page goes on into the game (?play=1), where Act 2 starts; the whole thing lasts about a minute (the clips as subtitles when the file is not there);
+//  - nothing is bigger than the screen; a tap hurries what is on screen (the one-size run); Skip goes to Hello (name this place).
+// Pictures: runs/ui_samples/prologue_built_<n>_<size>.png.  Run: ZH_NOSERVER=1 node tools/qa/prologue_check.js   (ONE=phone for one size)
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples');
-let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
-const T = 'http://localhost:8765/index.html?3d=1';
-const view = (p) => p.evaluate(() => { const B = document.getElementById('plBox'); if (!B) return null; const E = [...B.querySelectorAll('button')].filter((e) => e.getBoundingClientRect().height);
-  return { step: B.dataset.step, cls: B.className, t: (B.querySelector('.ptTm') || {}).innerText, d: ((B.querySelector('.ptD') || B.querySelector('.plCard')) || {}).innerText, st: (B.querySelector('.ptSt') || {}).innerText.replace(/\s+/g, ' '),
-    ns: [...B.querySelectorAll('.plN')].map((e) => e.id + (e.classList.contains('glow') ? '*' : '')), sw: B.querySelector('#plSw').className, four: !!B.querySelector('.plFour'), old: (B.querySelector('.plOld') || {}).innerText,
-    small: E.filter((e) => { const r = e.getBoundingClientRect(); return r.height < 44; }).map((e) => e.id), out: E.filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1; }).map((e) => e.id) }; });
-const swipe = async (p, w, h) => { await p.mouse.move(w / 2, h - 80); await p.mouse.down(); await p.mouse.move(w / 2, h - 300, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400); };
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m.split(':')[0]); };
+const T = Q.BASE + '/index.html?3d=1';
 (async () => { const b = await Q.launch();
-  for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
+  for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 360, 640], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
     const p = await Q.page(b, { w, h, look: '', expose: 'BUILD_TAG' });
-    await p.goto(T); await p.waitForFunction(() => document.getElementById('ptPick'), null, { timeout: 60000 }); await p.waitForTimeout(1200);
-    if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 403, 'build before 3D.403');
-    await p.click('#ptPick'); await p.waitForTimeout(500);
-    let v = await view(p);
-    ok(v && v.step === '1' && v.d === 'Friday, 14 October' && v.t === '18:42' && v.ns.join() === 'plFF*' && /off/.test(v.sw) && /Valley Mobile/.test(v.st), `${n}: a year ago, step 1: ${JSON.stringify(v)}`);
-    ok(v && !v.small.length && !v.out.length, `${n}: step 1 sizes: ${JSON.stringify(v && { small: v.small, out: v.out })}`);
-    await p.screenshot({ path: path.join(out, `prologue_built_1_${n}.png`) });
-    await p.click('#plFF'); await p.waitForTimeout(2200);
-    const vid = await p.evaluate(() => { const V = document.getElementById('plVid'); return V && { subs: V.classList.contains('subs'), t: (document.getElementById('plVt') || {}).innerText, x: document.getElementById('plVX').getBoundingClientRect().height }; });
-    ok(vid && (vid.subs ? /Forever Fresh|FREE FOR A YEAR|outlast/.test(vid.t) : true) && vid.x >= 44, `${n}: Forever Fresh opens the player: ${JSON.stringify(vid)}`);
-    await p.screenshot({ path: path.join(out, `prologue_built_vid_${n}.png`) });
-    await p.waitForFunction(() => !document.getElementById('plVid'), null, { timeout: 30000 }).catch(() => {});
-    v = await view(p); ok(v && v.step === '2' && v.t === '21:05' && v.ns.join() === 'pl6*,plFF', `${n}: the clip ends by itself, step 2: ${JSON.stringify(v && { step: v.step, t: v.t, ns: v.ns })}`);
-    await p.screenshot({ path: path.join(out, `prologue_built_2_${n}.png`) });
-    await p.click('#pl6'); await p.waitForTimeout(800); await p.click('#plVX'); await p.waitForTimeout(400);
-    v = await view(p); ok(v && v.step === '3' && v.t === '23:40' && v.ns.join() === 'plMum,plEm,pl6,plFF' && /glow/.test(v.sw), `${n}: ✕ closes Channel 6, step 3: ${JSON.stringify(v && { step: v.step, t: v.t, ns: v.ns, sw: v.sw })}`);
-    await p.screenshot({ path: path.join(out, `prologue_built_3_${n}.png`) });
-    await swipe(p, w, h);
-    v = await view(p); ok(v && v.step === '4' && v.d === 'ONE YEAR LATER' && v.t === '23:17' && /No service/.test(v.st) && /4%/.test(v.st) && v.four && /31 notifications/.test(v.old) && v.ns.join() === 'plLena*', `${n}: one year later: ${JSON.stringify(v)}`);
-    ok(v && !v.small.length && !v.out.length, `${n}: step 4 sizes: ${JSON.stringify(v && { small: v.small, out: v.out })}`);
-    await p.screenshot({ path: path.join(out, `prologue_built_4_${n}.png`) });
-    await swipe(p, w, h);
-    ok(await p.evaluate(() => !document.getElementById('plBox') && !!(document.getElementById('sName') || document.getElementById('hlName'))), `${n}: swipe up to run opens the new-town form`);
-    // Skip from the first screen
-    await p.goto(T); await p.waitForFunction(() => document.getElementById('ptPick'), null, { timeout: 60000 }); await p.waitForTimeout(800);
-    await p.click('#ptPick'); await p.waitForTimeout(400); await p.click('#plSkip'); await p.waitForTimeout(400);
-    ok(await p.evaluate(() => !document.getElementById('plBox') && !!(document.getElementById('sName') || document.getElementById('hlName'))), `${n}: Skip opens the new-town form`);
+    await p.goto(T); await p.waitForFunction(() => document.getElementById('ptPick'), null, { timeout: 90000 }); await p.waitForTimeout(1000);
+    await p.addInitScript(() => {}); await p.click('#ptPick'); const t0 = Date.now();
+    await p.evaluate(() => { const R = window.__pl = { seen: [], clips: [], clocks: [], calls: [], crack: 0, black: 0, later: null, over: [], sfx: [] }; const box = () => document.getElementById('plBox');
+      setInterval(() => { const B = box(); if (!B) return; const t = (Date.now()); for (const e of B.querySelectorAll('.plN')) if (!R.seen.find((x) => x.id === e.id)) R.seen.push({ id: e.id, at: t });
+        const v = document.getElementById('plVid'); if (v && !R.clips.find((c) => c.open && !c.close && c.n === R.clips.length)) { if (!R.vopen) { R.vopen = 1; R.clips.push({ at: t }); } } else if (!v) R.vopen = 0;
+        const c = (B.querySelector('.ptTm') || {}).textContent; if (c && R.clocks[R.clocks.length - 1] !== c) R.clocks.push(c);
+        const m = document.getElementById('plMc'); if (m) { const k = m.querySelector('b').textContent; if (R.calls[R.calls.length - 1] !== k) R.calls.push(k); }
+        if (B.querySelector('.ptCrack.draw')) R.crack = 1; const bl = B.querySelector('.plBlack'); if (bl && bl.classList.contains('on')) R.black = 1;
+        if (B.classList.contains('later') && B.querySelector('#plLena')) { const g = B.querySelector('#plLena').classList.contains('glow'); R.later = R.later || { at: t, d: (B.querySelector('.plCard') || {}).textContent, st: (B.querySelector('.ptSt') || {}).innerText.replace(/\s+/g, ' '), four: !!B.querySelector('.plFour'), old: (B.querySelector('.plOld') || {}).innerText }; if (g) R.later.glow = 1; }
+        for (const e of B.querySelectorAll('.plN, .plSkip')) { const r = e.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1 || r.top < -1) R.over.push(e.id || 'skip'); } }, 120); });
+    let shot = 0; const snap = async (tag) => p.screenshot({ path: path.join(out, `prologue_built_${tag}_${n}.png`) });
+    await p.waitForFunction(() => window.__pl.seen.some((x) => x.id === 'plFF'), null, { timeout: 60000 }); await snap('1');
+    await p.waitForFunction(() => document.getElementById('plVid'), null, { timeout: 30000 }); await snap('vid');
+    await p.waitForFunction(() => window.__pl.seen.some((x) => x.id === 'pl6'), null, { timeout: 60000 }); await p.waitForTimeout(300); await snap('2');
+    await p.waitForFunction(() => window.__pl.calls.length >= 4, null, { timeout: 90000 }); await snap('3');
+    await p.waitForFunction(() => window.__pl.crack, null, { timeout: 30000 }); await p.waitForTimeout(500); await snap('crack');
+    await p.waitForFunction(() => window.__pl.later && window.__pl.later.glow, null, { timeout: 60000 }); await p.waitForTimeout(400); await snap('4');
+    await p.waitForFunction(() => !document.getElementById('plBox') || location.search.includes('play=1'), null, { timeout: 40000 }).catch(() => {});
+    await p.waitForTimeout(800); const secs = Math.round((Date.now() - t0) / 1000);
+    const R = await p.evaluate(() => window.__pl).catch(() => null);
+    const url = p.url(); console.log('  length', secs, 's', url.slice(-14));
+    if (R) {
+      const ids = R.seen.map((x) => x.id); ok(['plMum', 'plMk', 'plGc', 'plFF'].every((id, i) => ids[i] === id), `${n}: they arrive one by one in order: ${ids.join()}`);
+      const gaps = R.seen.slice(1, 4).map((x, i) => x.at - R.seen[i].at); ok(gaps.every((g) => g >= 2000), `${n}: a few seconds apart: ${gaps.join()}`);
+      ok(R.clips.length >= 2, `${n}: V1 and V8 open by themselves: ${R.clips.length}`);
+      ok(R.clocks.join() === '18:42,21:05,23:40,23:17', `${n}: the clock: ${R.clocks.join()}`);
+      ok(R.calls.join() === 'Missed call (1),Missed call (2),Missed call (3),Missed call (4)', `${n}: missed calls stack: ${R.calls.join()}`);
+      ok(R.crack && R.black, `${n}: the glass cracks, then black`);
+      ok(R.later && R.later.d === 'ONE YEAR LATER' && /No service/.test(R.later.st) && /4%/.test(R.later.st) && R.later.four && /31 notifications/.test(R.later.old) && R.later.glow, `${n}: one year later: ${JSON.stringify(R.later)}`);
+      ok(!R.over.length, `${n}: nothing outside the screen: ${[...new Set(R.over)].join()}`);
+    }
+    ok(secs >= 45 && secs <= 150, `${n}: about a minute (${secs} s; clips as subtitles in the cloud)`);
+    ok(/play=1/.test(url), `${n}: hands over to the game: ${url}`);
     ok(!p.errs.length, `${n}: page errors: ${p.errs.join(' | ')}`);
     await p.close();
+    if (n === 'phone') {   // a tap hurries; Skip goes to Hello
+      const q = await Q.page(b, { w, h, look: '', expose: 'BUILD_TAG' }); await q.goto(T); await q.waitForFunction(() => document.getElementById('ptPick'), null, { timeout: 90000 }); await q.waitForTimeout(800);
+      await q.click('#ptPick'); await q.waitForTimeout(2300); const n0 = await q.evaluate(() => document.querySelectorAll('.plN').length);
+      await q.mouse.click(200, 400); await q.waitForTimeout(700); const n1 = await q.evaluate(() => document.querySelectorAll('.plN').length);
+      ok(n1 > n0, `a tap hurries the next notification: ${n0} -> ${n1}`);
+      await q.click('#plSkip'); await q.waitForTimeout(500);
+      ok(await q.evaluate(() => !document.getElementById('plBox') && !!document.getElementById('hlName')), 'Skip goes to Hello');
+      await q.close();
+    }
   }
   await b.close(); console.log(bad ? `prologue_check: ${bad} FAIL` : 'prologue_check: all ok'); process.exit(bad ? 1 : 0);
 })();

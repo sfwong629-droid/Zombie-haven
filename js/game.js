@@ -3,12 +3,12 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.548', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.549', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +(sessionStorage.getItem('zhSlot') || localStorage.getItem('zhSlot')) || 1)); } catch (e) { /* storage blocked */ }   /* 3D.484 bug B51: this tab's own town first (sessionStorage is per tab and survives a reload); with two tabs open, reloading one opened the other's town, the last one saved */
-let titleOn = false; const SAVE_KEY = SLOT_KEYS[SLOT - 1], SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), ZOO = QS.has('zoo') || GEAR || SVT;   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
+let titleOn = false; const SAVE_KEY = SLOT_KEYS[SLOT - 1], SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), ZOO = QS.has('zoo') || GEAR || SVT;   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
 /* V2.42 save safety: a day backup per slot (<key>_bak), a copy of a save that would not load (<key>_bad), a session id so a second tab on the same slot is noticed */
 const BAK = (k) => k + '_bak', BAD = (k) => k + '_bad', SID = Math.random().toString(36).slice(2, 10);
 let saveBlocked = '', saveErr = '', loadedFrom = '';
@@ -158,7 +158,8 @@ function statusTag(x, y, txt, col) {   /* V2.25: DV2-style status plate above a 
     if (tagCache.size > 120) tagCache.clear(); c = { cv, w, h }; tagCache.set(key, c); }
   ctx.imageSmoothingEnabled = !!c.smooth; ctx.drawImage(c.cv, Math.round((x - c.w / 2) * DPR) / DPR, Math.round((y - c.h) * DPR) / DPR, c.cv.width / DPR, c.cv.height / DPR); ctx.imageSmoothingEnabled = true;
 }
-function bubble(p, txt) { const ic = (window.ZHIcons) && ZHIcons.EMOJI[txt.replace(/\uFE0F/g, '')] , im = ic && ZHIcons.img(ic); if (im && im.complete) { const u = hudU() * HUD_SMALL, r = 10 * u; ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y - r, r, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#161616'; ctx.stroke(); ctx.drawImage(im, p.x - 7 * u, p.y - r - 7 * u, 14 * u, 14 * u); ctx.restore(); return; } stampText(txt, p.x, p.y, `${Math.round(Math.max(11, 13 * cam.z))}px sans-serif`, '#fff'); }
+function bubble(p, txt) { if (S.cut) return;   /* W321: no icon bubbles while a scene plays */
+  const ic = (window.ZHIcons) && ZHIcons.EMOJI[txt.replace(/\uFE0F/g, '')] , im = ic && ZHIcons.img(ic); if (im && im.complete) { const u = hudU() * HUD_SMALL, r = 10 * u; ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y - r, r, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#161616'; ctx.stroke(); ctx.drawImage(im, p.x - 7 * u, p.y - r - 7 * u, 14 * u, 14 * u); ctx.restore(); return; } stampText(txt, p.x, p.y, `${Math.round(Math.max(11, 13 * cam.z))}px sans-serif`, '#fff'); }
 const FACE = new WeakMap();   // per-unit facing, kept out of save data: { lx, ly, right, up }
 function facing(o) {   // screen-space facing from movement (or from the target while fighting)
   let st = FACE.get(o); if (!st) { st = { lx: o.w.x, ly: o.w.y, right: false, up: false }; FACE.set(o, st); }
@@ -344,10 +345,10 @@ function drawHuman(s) {
     hudText(String(w.mag || ''), cx, cy + 4 * u, `600 ${Math.round(10 * u)}px Fredoka, sans-serif`, '#5a3f31'); ctx.restore(); }
   if (S.cut && s.cutTag) { statusTag(p.x, tagY, s.cutTag, '#f0b84a'); return; }   /* W313 the opening: the speaker's name over the head; the words are the subtitle */
   if ((s.bark) && !s._lvT) drawBark(s, p, tagT ? tagY - 26 * hudU() * HUD_SMALL : tagY);
-  else if ((s.emo) && !s._lvT) drawEmote(s, p, tagT ? tagY - 26 * hudU() * HUD_SMALL : tagY);
+  else if ((s.emo) && !s._lvT && !S.cut) drawEmote(s, p, tagT ? tagY - 26 * hudU() * HUD_SMALL : tagY);
   if (s._lvT > 0) { /* the LEVEL UP burst takes the space above the head */ }
   else if (tagT && ((selU) || near || s.mode === 'goFire')) statusTag(p.x, tagY, tagT, s.mode === 'chase' || s.mode === 'attack' || s.mode === 'recover' || s.mode === 'goFire' ? '#e8603a' : '#cfe08a');
-  else if (ic && s.mode !== 'down' && !(ic === '⚔️' && !selU) && !((s.emo || s.bark))) bubble({ x: p.x, y: tagY - 1 }, ic);
+  else if (ic && s.mode !== 'down' && !S.cut && !(ic === '⚔️' && !selU) && !((s.emo || s.bark))) bubble({ x: p.x, y: tagY - 1 }, ic);
   if ((selected && selected.ref === s) || hit0) spinArrow(p.x, tagY - 24 * hudU(), selected && selected.ref === s ? '#ffe145' : '#ff5a4a', hudU() * .9);
   if (selected && selected.ref === s) { stampText(s.name, p.x, p.y + .36 * tw, `600 ${Math.round(15 * .95 * hudU())}px Fredoka, Nunito, sans-serif`, '#fff0b0'); }
 }
@@ -616,7 +617,7 @@ function drawPostRange(p, strong) {   /* the watch radius: zombies inside it go 
 }
 const FAM_ICON = { water: ['💧', '#6fb3e0'], farm: ['🍖', '#e0b84a'], scrap: ['⚙', '#8fc6d8'], research: ['🔬', '#a993e8'] };
 const FAC_ICON = { medical: 'medic', kitchen: 'meal' }, TYPE_ICON = aliasT({ inn: 'bed', house: 'home', gym: 'train', library: 'guide', lounge: 'couple', range: 'train', track: 'train', sparring: 'train', armory: 'shield', storage: 'box', bonfire: 'fire', barracks: 'shield' });
-function clayBadge(cx, cy, z, icon, dot, count) {   /* V3D.14 Clay marker: cream disc, cocoa outline, icon, optional status dot and count chip */
+function clayBadge(cx, cy, z, icon, dot, count) { if (S.cut) return;   /* W321: no icon badges while a scene plays */   /* V3D.14 Clay marker: cream disc, cocoa outline, icon, optional status dot and count chip */
   const R2 = 10.5 * z, im = window.ZHIcons && ZHIcons.img(icon);
   ctx.beginPath(); ctx.arc(cx, cy + 2 * z, R2, 0, 7); ctx.fillStyle = 'rgba(79,61,51,.4)'; ctx.fill();
   ctx.beginPath(); ctx.arc(cx, cy, R2, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2.4 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke();
@@ -637,11 +638,11 @@ function drawStaffBadge(b) {   /* V2.36 building status: producers get a ring th
       if (inside) clayBadge(cx - (dmg ? 13 : 0) * z, by, z, 'people', null, inside);
       if (dmg) clayBadge(cx + (inside ? 13 : 0) * z, by, z, 'wrench', hp < b.max * .5 ? '#e8584a' : '#f2c14e', 0); }
     if (hit && occupied(b)) { const pulse = 1 + .08 * Math.sin(tick / 5), w = 40 * z * pulse, h = 20 * z * pulse, y = cy - 50 * z; ctx.save(); ctx.beginPath(); ctx.roundRect(cx - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = '#e8584a'; ctx.fill(); ctx.lineWidth = 2.4 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke(); hudText('SOS', cx, y + 5 * z * pulse, `800 ${Math.round(13 * z * pulse)}px Nunito, sans-serif`, '#fff8ec'); ctx.restore(); return; }
-    if ((!hit) && !b.burnt) drawBonus(b, cx, cy, z);   /* 3D.28 tap-to-collect bubble */
+    if ((!hit) && !b.burnt && !S.cut) drawBonus(b, cx, cy, z);   /* 3D.28 tap-to-collect bubble */
     if (hit || (!sel && !prob && cam.z < 1.7)) return;
   }
   ctx.save();
-  if ((fi) && window.ZHIcons) {   /* V3D.14 Clay badge: cream disc, cocoa outline, a progress ring in the resource colour, a status dot */
+  if ((fi) && window.ZHIcons && !S.cut) {   /* V3D.14 Clay badge: cream disc, cocoa outline, a progress ring in the resource colour, a status dot */
     const on = isWorking(b), R2 = 11 * z, im = ZHIcons.img({ water: 'water', farm: 'food', scrap: 'parts', research: 'research' }[d.fam]);
     ctx.beginPath(); ctx.arc(cx, cy + 2 * z, R2, 0, 7); ctx.fillStyle = 'rgba(79,61,51,.4)'; ctx.fill();
     ctx.beginPath(); ctx.arc(cx, cy, R2, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2.4 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke();
@@ -1323,6 +1324,7 @@ function nightStart() { S.nightLog = { day: S.day, kills: S.kills || 0, dmg: 0, 
 function openMapSoon(n = 0) { const m = $('eventModal'); if ((m && m.innerHTML.trim()) || S.cut) { if (n < 100) setTimeout(() => openMapSoon(n + 1), 200); return; } showExplore(); }
 function morningCard() {
   const L = S.nightLog; S.nightLog = null; if (!L || S.cut || titleOn) return;
+  if (scDawn(() => morningCard())) { S.nightLog = L; return; }   /* W321: the four by the fire, then the card */
   const k = (S.kills || 0) - L.kills, lost = Math.max(0, (S.fallen || []).length - (L.fallen || 0));   /* 3D.161 play-test: squads coming home were counted as "Joined" and squads out as "Lost" */
   const joined = S.sv.filter((q) => !L.ids.includes(q.id)).map((q) => q.name), hurt = S.sv.filter((q) => q.hp < q.max * .6).map((q) => q.name);
   const dmgB = world.buildings.filter((b) => b.max && b.hp < b.max).length;
@@ -5136,32 +5138,111 @@ function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || 
 const HV_NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 const hvNum = (n, cap) => { const w = n >= 0 && n <= 20 ? HV_NUM[n] : String(n); return cap ? w[0].toUpperCase() + w.slice(1) : w; };
 const HV_CAST = { Marcus: '#3b78d9', Lena: '#d9483b', Amy: '#9a5bd6', Ben: '#4a9d4f' };
+/* 3D.539 (W322; owner, 15 Dec: "I want you to enhance and review the texting in the group chat too. They don't sound natural or sound like normal text.
+   You can alwaus add more text to make it natural if needed." then "Yes, build it"): the Haven chat reads like a group chat. Every job is a short exchange: the
+   line before it (pre), the approved ask (t, one message on its own: it is what the chat head shows), the answers after it (post), how? in the asker's own
+   voice (how: a line is the asker's, or [who, line]) and a reaction when you finish (done). The words are those of /home/claude/fire/haven_chat_review.md
+   (docs/project/22-STORY-TEXTS.md, "The Haven chat", v7, owner 15 Dec). Banter is around the ask, never in it, and never carries the instruction. */
 const HV = {
-  start: { who: 'Ben', t: "Well's dry. A barrel under the gutter would do.", how: ['Build, then Rain Barrel.', 'put it inside the fence. we carry the wood.'], snip: ['build', 'barrel', 'inside the fence'], show: ['build', 'barrel'] },
-  fight: { who: 'Lena', t: "three by the fence. I'll take two", how: ['fighters go by themselves.', 'keep the rest near the camp. three down.'] },
-  'Grow Food': { who: 'Ben', get t() { return `${hvNum(Math.floor(S.tins || 0), true)} tins, ${hvNum(S.sv.length + 1)} of us. I'm planting something.`; },   /* 3D.475 bug B40: the approved line with the town's own counts (it said fourteen and five whatever the town had); at the start it reads as approved */ how: ['Build, then Garden Plot.', 'a farmer works it.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
-  'A Second Garden': { who: 'Ben', t: "One bed of beans won't do it.", how: ['Build another Garden Plot.'], snip: ['build', 'farm'], show: ['build', 'farm'] },
-  'A Place to Rest': { who: 'Amy', t: 'Nobody sleeps on the dirt again. Please.', how: ['Build, then Tent. two beds each.'], snip: ['build', 'tent'], show: ['build', 'tent'] },
-  'Scrap Economy': { who: 'Marcus', t: 'Everything here is held together with wire. We need more wire.', how: ['Build, then Scrapyard.', 'a scavenger works it.'], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
-  'Grow the Camp': { who: 'Marcus', t: "If we're staying, let's stay.", how: ['tap Town, then Upgrade.', 'it needs wood and scrap.'], snip: ['town', 'Upgrade'], show: ['town'] },
-  'Gear Up': { who: 'Lena', t: "a jacket stops more teeth than you'd think", how: ['Build, then Armory.', 'they buy basic gear there.'], snip: ['build', 'armory'], show: ['build', 'armory'] },
-  'Train Up': { who: 'Amy', t: 'We need something to do besides wait for dark.', how: ['Build a Gym, a Library or a Lounge.', 'we train in our free time.'], snip: ['build', 'gym'], show: ['build', 'gym'] },
-  Research: { who: 'Amy', t: "Give me a bench and I'll stop guessing.", how: ['Build, then Workbench.', 'tap it to pick a project.'], snip: ['build', 'bench'], show: ['build', 'bench'] },
-  'Hold the Line': { who: 'Marcus', t: "They come from the north. Let's make that harder.", how: ['Build, then Wood Fence.', 'drag along the lines, then Confirm.'], snip: ['build', 'wall:wood'], show: ['build', 'wall:wood'] },
-  'Go Out There': { who: 'Lena', t: "we can't live on what's in this yard", how: ['tap Explore, pick a place.', 'leave a fighter at home.'], snip: ['explore', 'a place'], show: ['explore'] },
-  'More Land': { who: 'Marcus', t: "We're tripping over each other.", how: ['tap Town, then Expand territory.'], snip: ['town', 'Expand'], show: ['town'] },
+  start: { who: 'Ben', t: "Well's dry. A barrel under the gutter would do.", pre: [['Marcus', 'First job. Water.']], post: [['Lena', 'gutter on the barn is solid. i leaned on it'], ['Lena', 'it held. mostly']], how: ['Tap Build, then Rain Barrel.', "Put it inside the fence. We'll carry the wood."], done: [['Ben', "Barrel's up! Now we wait for rain 😅"], ['Marcus', 'Good. Next.']], snip: ['build', 'barrel', 'inside the fence'], show: ['build', 'barrel'] },
+  fight: { who: 'Lena', t: "three by the fence. i'll take two", pre: [['Lena', 'guys']], post: [['Marcus', "Third one's mine."]], how: ["we go by ourselves. you don't need to do anything", "just keep everyone else near the camp until it's three down"], done: [['Lena', "that's three 😎"], ['Amy', 'Anyone scratched? Tell me.'], ['Lena', 'no'], ['Lena', '...a bit'], ['Amy', 'Lena.']] },
+  'Grow Food': { who: 'Ben', get t() { return `${hvNum(Math.floor(S.tins || 0), true)} tins, ${hvNum(S.sv.length + 1)} of us. I'm planting something.`; },   /* 3D.475 bug B40: the approved line with the town's own counts (it said fourteen and five whatever the town had); at the start it reads as approved */
+    pre: [['Lena', 'dinner?']], post: [['Lena', 'planting what'], ['Ben', "There's a bag of seeds in Uncle's shed. Beans, mostly."], ['Lena', 'ben'], ['Ben', 'I know. I KNOW.']], how: ['Tap Build, then Garden Plot.', "Anyone can work it, but a farmer grows more. That's me 🙋"], done: [['Ben', "First bed's in 🌱"], { rx: ['Marcus', '👍'] }, ['Lena', "ben looks so happy it's weird"]], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'A Second Garden': { who: 'Ben', t: "One bed of beans won't do it.", pre: [['Amy', 'Ben, how long until we eat from it?'], ['Ben', 'Weeks.'], ['Ben', '...Months.'], ['Amy', 'I see.']], how: ['Another Garden Plot. Same as before.'], done: [['Ben', 'Two beds! Look at us'], ['Lena', 'farm life 😭']], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'A Place to Rest': { who: 'Amy', t: 'Nobody sleeps on the dirt again. Please.', pre: [['Lena', 'my back'], ['Amy', 'I know, Lena.'], ['Lena', 'im not complaining. im reporting']], how: ['Build, then Tent. Two beds each.', 'Tired people sleep badly. It matters.'], done: [['Amy', 'Thank you. Real beds make a difference.'], ['Ben', 'Two beds each, Lena. Share.'], ['Lena', 'no']], snip: ['build', 'tent'], show: ['build', 'tent'] },
+  'Scrap Economy': { who: 'Marcus', t: 'Everything here is held together with wire. We need more wire.', post: [['Lena', 'the barn is held together with wire'], ['Marcus', "That's my point."]], how: ['Build, then Scrapyard.', ['Lena', "scavenger's me. i'll work it"]], done: [['Lena', "scrapyard's open. i have a system"], ['Marcus', 'What system.'], ['Lena', "it's a pile"]], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
+  'Grow the Camp': { who: 'Marcus', t: "If we're staying, let's stay.", pre: [['Ben', 'So are we staying? Just asking']], how: ['Town. Then Upgrade.', "It needs wood and scrap. We'll fetch it."], done: [['Lena', 'we have a LODGE'], ['Marcus', "It's a roof. Don't get used to it."]], snip: ['town', 'Upgrade'], show: ['town'] },
+  'Gear Up': { who: 'Lena', t: "a jacket stops more teeth than you'd think", pre: [['Amy', 'Who got scratched at the fence?'], ['Lena', 'me. sleeve took it']], how: ['build an armory', 'we buy basic gear there ourselves. or tap one of us and pick something'], done: [['Lena', 'ok i look good in this'], ['Amy', "You look like you'll live. Better."]], snip: ['build', 'armory'], show: ['build', 'armory'] },
+  'Train Up': { who: 'Amy', t: 'We need something to do besides wait for dark.', pre: [['Lena', 'im so bored i counted the tins. twice']], how: ['Build a Gym, a Library or a Lounge. Any one will do.', 'We train in our free time. It adds up.'], done: [['Lena', "gym. finally. i'll beat marcus at pushups"], ['Marcus', 'No.'], ['Lena', '😭']], snip: ['build', 'gym'], show: ['build', 'gym'] },
+  Research: { who: 'Amy', t: "Give me a bench and I'll stop guessing.", pre: [['Ben', "Amy's labelling the jars again"], ['Amy', 'Someone has to.']], how: ['Build, then Workbench. Tap it to pick a project.'], done: [['Amy', "First project done. It works. I'm... pleased."], ['Lena', 'amy is pleased. mark the calendar'], ['Amy', 'Lena.']], snip: ['build', 'bench'], show: ['build', 'bench'] },
+  'Hold the Line': { who: 'Marcus', t: "They come from the north. Let's make that harder.", how: ['Build. Wood Fence.', 'Drag along the lines, then Confirm. Ten pieces for now.'], done: [['Marcus', 'Ten pieces. It holds.'], ['Ben', 'Can I still reach the barn?'], ['Marcus', "There's a gate."]], snip: ['build', 'wall:wood'], show: ['build', 'wall:wood'] },
+  'Go Out There': { who: 'Lena', t: "we can't live on what's in this yard", pre: [['Lena', "i've picked this yard clean"]], how: ['tap Explore, pick a place', ['Marcus', 'Leave a fighter at home.']], done: [['Lena', "bag's packed 🎒"], ['Amy', 'Be careful. Please.'], ['Marcus', 'Back before dark.']], snip: ['explore', 'a place'], show: ['explore'] },
+  'More Land': { who: 'Marcus', t: "We're tripping over each other.", pre: [['Ben', 'Ow.'], ['Lena', 'sorry!!'], ['Ben', 'That was my foot']], how: ['Town. Expand territory.', 'It costs renown, wood and scrap.'], done: [['Ben', 'Room! ...and more fence to watch']], snip: ['town', 'Expand'], show: ['town'] },
 };
+/* the chat opens (3D.539): Ben hands the phone back and makes the group. hvOpen(true) when the charger scene has already said the first two lines aloud. */
+const HV_OPEN = [['Marcus', 'You got us out. You call it.'], ['Ben', 'Uncle never threw anything out. Hand me your phone. It winds up.'], { w: 'note', t: 'Ben created the group "The Haven"' },
+  ['Ben', 'There. Forty percent. Try not to drop it again 🙂'], ['Lena', 'wait it works??'], ['Lena', 'no bars but it works'], ['Marcus', 'Short range. Reaches the whole farm. Good enough.'], ['Lena', 'ok so now i can yell at you from the roof'], ['Marcus', 'Keep it short. Battery.'], ['Amy', 'Roll call. Marcus, Lena, Ben, me. And you.'], ['Lena', 'here'], ['Ben', 'Here! Barn.'], ['Marcus', 'Here.']];
 const HV_DOCK = { build: ['mBuild', 'Build'], town: ['mTown', 'Town'], explore: ['mExp', 'Explore'], people: ['mSurv', 'People'] };
 const hv = () => (S.hv = S.hv || { msgs: [], sent: {}, asked: {} });
-function hvLog(w, t, k) { const H = hv(); S.txN = (S.txN || 0) + 1; H.msgs.push({ n: S.txN, d: S.day, h: Math.floor(S.hour || 0), w, t, k }); if (H.msgs.length > 80) H.msgs.splice(0, H.msgs.length - 80); }
+function hvLog(w, t, k) { const H = hv(); S.txN = (S.txN || 0) + 1; const m = { n: S.txN, d: S.day, h: Math.floor(S.hour || 0), w, t, k }; H.msgs.push(m); if (H.msgs.length > 240) H.msgs.splice(0, H.msgs.length - 240); return m; }   /* 3D.539: 240 (it was 80), with about three times the texts */
 function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.pics !== false) return `<span class="hvF" style="width:${z}px;height:${z}px">${pplFace(p)}</span>`; return `<span class="hvF hvL" style="width:${z}px;height:${z}px;background:${HV_CAST[n] || '#777'};font-size:${Math.round(z * .45)}px">${(n || '?')[0]}</span>`; }
+/* 3D.539 bursts: a person sends two or three short texts in a row, with typing dots before each (the faction threads' seq/typing, 3D.389), then the next
+   person answers. hvBurst([[who, text], {w, t, k, a, hd}, {rx: [who, emoji], on: 'prev'}, {w: 'sys' | 'note' | 'me' | 'app' | ..., t}, {wait: ms}], { notif })
+   puts the items in the queue S.hv.pend (it is saved: a town closed in the middle goes on from there); hvPump lands one at a time. Opened later from Messages
+   a past burst is simply there. A speaker who has died or is away says nothing. One notification per burst, not one per text. Under a webdriver (the
+   tests) every burst lands at once; window.ZH_HVSLOW = 1 keeps the real timing there. hvReact adds a small emoji tag under a message. */
+let hvTm = 0, hvTy = null, hvLast = null, hvBack = null;
+const HV_RAW = { sys: 1, note: 1, me: 1, app: 1, pic: 1, photo: 1, snip: 1, paper: 1, phone: 1, call: 1 };
+const hvFast = () => typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_HVSLOW;
+const hvLive = (n) => { const q = S.sv.filter((x) => (x.name || '').split(' ')[0] === n); return !q.length || q.some((x) => x.hp > 0 && x.mode !== 'away'); };
+const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
+function hvBurst(items, o) {
+  const H = hv(), L = (items || []).map((x) => (Array.isArray(x) ? { w: x[0], t: x[1] } : x)).filter((x) => x && (x.w || x.rx || x.wait));
+  const T = L.filter((x) => x.w && !HV_RAW[x.w]); if (o && o.notif && T.length) T[0].nf = T.length;
+  H.pend = (H.pend || []).concat(L); hvPump();
+}
+function hvReact(m, who, emoji) { if (!m || !hvLive(who)) return; m.r = m.r || []; if (!m.r.some((x) => x[0] === who && x[1] === emoji)) m.r.push([who, emoji]); }
+function hvWait(it) {
+  if (it.wait) return it.wait; if (it.rx) return 650; if (!it.w || HV_RAW[it.w]) return it.w === 'snip' ? 450 : it.w === 'me' ? 250 : 350;
+  const n = String(it.t || '').length; return hvLast === it.w ? Math.min(1500, 350 + 10 * n) : hvLast ? Math.min(1200, 500 + 8 * n) : Math.min(2400, 900 + 14 * n);   /* the first text of a burst: 0.9 s and 14 ms a letter; an answer from someone else: 0.5 to 1.2 s */
+}
+function hvNote(n, w, t) {   /* the one notification of a burst: the first line, or "3 new messages" */
+  if (hvIsOpen() || typeof NF === 'undefined') return; let tries = 0;
+  const go = () => { if (cardOpen() && tries++ < 12) return setTimeout(go, 700); if (hvIsOpen()) return; NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: n >= 3 ? n + ' new messages' : w + ': ' + t, who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); if (typeof SFX === 'function') SFX('pop'); }; go();
+}
+function hvPut(it) {
+  const H = hv(); if (it.wait) return; hvLast = it.w && !HV_RAW[it.w] ? it.w : hvLast;
+  if (it.rx) { const m = H.msgs[H.msgs.length - 1]; if (m && m.w !== 'sys') hvReact(m, it.rx[0], it.rx[1]); return hvThreadUpd(); }
+  if (it.w && !HV_RAW[it.w] && !it.a && !hvLive(it.w)) return;   /* nobody there to say it (the ask is always sent) */
+  const m = hvLog(it.w, it.t, it.k); if (it.a) m.a = 1;
+  if (it.hd && H.cur === it.k && !(H.doneK && H.doneK[it.k])) { H.head = hvIsOpen() ? 0 : 1; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop'); }
+  if (it.nf) hvNote(it.nf, it.w, it.t); hvThreadUpd();
+}
+function hvPump() {
+  const H = S.hv; if (!H || !H.pend || !H.pend.length || hvTm) return;
+  if (hvFast()) { while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; return; }
+  while (H.pend.length && H.pend[0].w && !HV_RAW[H.pend[0].w] && !H.pend[0].a && !hvLive(H.pend[0].w)) H.pend.shift();
+  if (!H.pend.length) { hvTy = null; hvLast = null; hvThreadUpd(); return; }
+  const it = H.pend[0]; hvTy = it.w && !HV_RAW[it.w] ? it.w : null; hvThreadUpd();
+  hvTm = setTimeout(() => { hvTm = 0; const G = S.hv; if (!G || !G.pend || G.pend[0] !== it) return hvPump(); G.pend.shift(); hvTy = null; hvPut(it); if (!G.pend.length) hvLast = null; hvPump(); }, hvWait(it));
+}
+function hvFlush() { clearTimeout(hvTm); hvTm = 0; const H = S.hv; if (H && H.pend) while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; hvThreadUpd(); }
+const hvScroller = (L) => { for (let e = L; e && e !== document.body; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 2) return e; } return L; };   /* in the thread the list itself does not scroll: its sheet does */
+let hvCore = '';   /* the rows the open thread shows now, so a new text is only added at the end (the rest does not flash again) */
+function hvThreadUpd() {   /* the open thread follows the queue: new rows, the dots of whoever is typing, the chips of the ask now up */
+  if (!hvIsOpen()) return; const L = $('ib').querySelector('.txList'); if (!L) return; const sc = hvScroller(L), bottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 90, core = hvRows(true), ty = hvRows().slice(core.length);
+  const t0 = L.querySelector('.hvTyW'); if (t0) t0.remove();
+  if (hvCore && core.startsWith(hvCore)) { if (core.length > hvCore.length) L.insertAdjacentHTML('beforeend', `<div class="hvNew">${core.slice(hvCore.length)}</div>`); } else L.innerHTML = core;
+  hvCore = core; if (ty) L.insertAdjacentHTML('beforeend', `<div class="hvTyW">${ty}</div>`); if (bottom) sc.scrollTop = sc.scrollHeight;
+  const th = $('ib').querySelector('.hvThread'), old = th.querySelector('.hvReply'), n = hvChips(); if ((old ? old.outerHTML : '') !== n.trim()) { if (old) old.remove(); if (n) th.insertAdjacentHTML('beforeend', n); hvWire(); }
+}
+function hvOpen(spoken) {   /* the chat opens, once; spoken: the charger scene has already said the first two lines out loud */
+  const H = hv(); if (H.opened) return; H.opened = 1; hvBurst(HV_OPEN.slice(spoken ? 2 : 0), { notif: true });
+}
 function hvSend(k, extra) {
   const H = hv(), T = HV[k]; if (!T || H.sent[k]) return; H.sent[k] = 1;
-  if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur);
-  if (!H.msgs.length) { hvLog('Marcus', 'You got us out. You call it.'); hvLog('Ben', 'Uncle never threw anything out. Hand me your phone. It winds up.'); }
-  hvLog(T.who, T.t + (extra ? ' ' + extra.trim() : ''), k); H.cur = k; H.head = 1; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop');
+  if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur, null, true);
+  if (!H.opened) { if (!H.msgs.length) hvOpen(!!(S.sc2 && S.sc2.charger)); else H.opened = 1; }   /* 16 Dec: a town that came through the new opening has heard Marcus's and Ben's first two lines out loud (the opening's end, the charger scene) */
+  const lv = extra && /level (\d+)/.exec(extra), L = (T.pre || []).map((x) => ({ w: x[0], t: x[1] }));
+  H.cur = k; H.head = 0; S.hvShow = null; hvHead();
+  L.push({ w: T.who, t: T.t, k, a: 1, hd: 1 }); (T.post || []).forEach((x) => L.push({ w: x[0], t: x[1] })); if (lv) L.push({ w: T.who, t: `Not yet. Haven level ${lv[1]} first.` });   /* the level lock is its own message: the ask stays clean */
+  hvBurst(L);
 }
-function hvDone(k, gift) { const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; hvLog('sys', '✓ ' + (k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '')); if (H.cur === k) { H.head = 0; S.hvShow = null; hvHead(); hvRing(); } }
+function hvDone(k, gift, quiet) {
+  const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; const T = HV[k], L = [];
+  if (T && T.done && !quiet && !S.hvOff) T.done.forEach((x) => L.push(Array.isArray(x) ? { w: x[0], t: x[1] } : x));
+  L.push({ w: 'sys', t: '✓ ' + (k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
+  if (H.cur === k) { H.head = 0; S.hvShow = null; hvHead(); hvRing(); } hvBurst(L);
+}
+/* 3D.539: Day 2, the four answer the choice of the run (S.story.bittenMan, 'left' or 'helped', set by the opening; unset: neither is sent). Marcus answers Lena. */
+const HV_ECHO = { left: [['Ben', 'I keep hearing that man on the road.'], ['Ben', 'We did what we had to.'], ['Amy', "We did. It doesn't make it quiet."], ['Marcus', 'Eat something. All of you.']],
+  helped: [['Lena', "you stopped for that man. i'd have kept running"], ['Lena', "don't tell marcus"], ['Marcus', "I'm in this chat, Lena."], ['Lena', 'yeah i know. hi marcus 🙃'], ['Marcus', 'Ten seconds. It was ten seconds.']] };
+function hvEchoTick() { const H = S.hv, pick = S.story && S.story.bittenMan; if (!H || H.echo || !HV_ECHO[pick] || (S.day || 1) < 2 || (S.hour || 0) < 8 || S.hvOff || cardOpen() || (S.sc && S.sc.cur) || (H.pend && H.pend.length)) return; H.echo = 1; hvBurst(HV_ECHO[pick], { notif: true }); }
+/* 3D.539: dusk of day 1, after Moth's first call (the opening's scene calls this): the approved two, then the other two */
+function hvDusk() { const H = hv(); if (H.dusk) return; H.dusk = 1; hvBurst([['Lena', 'who talks like that? ...i kind of like him.'], ['Marcus', "He's right about the dark. Walls up."], ['Ben', "Sounds like Uncle's old radio. Same hum."], ['Amy', "He can't hear us. He talks anyway."], ['Lena', 'that\'s sad. i like him more']], { notif: true }); }
+/* 3D.539: the first time a faction texts, one of the four says what they think of it, a little later */
+const HV_FAC = { toll: ['Lena', "did the bikers just text us. 'lots of pressure actually'"], green: ['Ben', "June texted! She's lovely. I'd marry her cart"], quar: ['Marcus', 'Cooperate. Say nothing extra.'], helix: ['Amy', 'Do not answer that one.'], foundry: ['Lena', 'hale texts like he talks. in capitals'] };
+function hvFacFirst(k) { const H = S.hv, T = HV_FAC[k]; if (!H || !T || S.hvOff) return; H.fac = H.fac || {}; if (H.fac[k]) return; H.fac[k] = 1; hvBurst([{ wait: 7000 }, T]); }
 /* 3D.489 bug B56 (review of 13 Dec): with "No more tips" no later line was sent, so Ben's first line ("Well's dry...") stayed over the dock for good,
    with how? and Show me. Switching tips off now puts the open line away (it stays in Messages), placing a water building puts Ben's away, and
    once water is secured 'start' is closed (also in a town saved stuck). Check: tests/run_tests.py tipsoff */
@@ -5179,7 +5260,7 @@ function hvHead() {   /* the chat head over the town, above the dock */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
   if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
-  const last = [...H.msgs].reverse().find((m) => m.k === H.cur), sig = H.cur + '|' + (last ? last.n : '');
+  const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '');   /* 3D.539: the ask, not the last text */
   const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }
   if (el.dataset.sig === sig) return; el.dataset.sig = sig;   /* only redraw when the text changes */
   el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace(T.who, 40)}<span class="t">${esc(last ? last.t : T.t)}<small>${T.who} · The Haven</small></span></button><span class="hvBs">${T.how ? '<button id="hvHow">how?</button>' : ''}${T.show ? '<button class="go" id="hvShowB">Show me</button>' : '<button id="hvOk">ok</button>'}</span>`;
@@ -5187,7 +5268,8 @@ function hvHead() {   /* the chat head over the town, above the dock */
   if ($('hvShowB')) $('hvShowB').onclick = () => hvShowMe(); if ($('hvOk')) $('hvOk').onclick = () => { H.head = 0; hvHead(); };
   const d = $('lmenu'); if (d) { const t = d.getBoundingClientRect().top; if (t > 0) el.style.bottom = Math.round(innerHeight - t + 10) + 'px'; }
 }
-function hvAsk() { const H = hv(), k = H.cur, T = HV[k]; if (!T || H.asked[k]) return; H.asked[k] = 1; hvLog('me', 'how?'); T.how.forEach((l) => hvLog(T.who, l, k)); if (T.snip) hvLog('snip', T.snip.join('|'), k); }
+function hvAsk() { const H = hv(), k = H.cur, T = HV[k]; if (!T || H.asked[k]) return; H.asked[k] = 1; const L = [{ w: 'me', t: 'how?' }];
+  T.how.forEach((l) => L.push(typeof l === 'string' ? { w: T.who, t: l, k } : { w: l[0], t: l[1], k })); if (T.snip) L.push({ w: 'snip', t: T.snip.join('|'), k }); hvBurst(L); }
 function hvShowMe() { const H = hv(), T = HV[H.cur]; if (!T || !T.show) return; if (!hasApp(T.show[0])) appInstall(T.show[0]); S.hvShow = T.show.slice(); H.head = 0; hvHead(); closeP(); hvRing(); }
 function hvRing() {   /* one lime ring on the thing to tap; the dock icon first, then the building inside Build */
   let r = $('hvRing'); const sh = S.hvShow; if (!phoneOn() || !sh || titleOn || cardOpen()) { if (r) r.remove(); return; }   /* a card on top: no ring until it goes */
@@ -5203,12 +5285,13 @@ function hvRing() {   /* one lime ring on the thing to tap; the dock icon first,
 /* 3D.406 (W280 step 5, apps arrive; owner, 29 Nov: "Do what you recommend": A with D's card). A town set up through Hello starts with Build
    only; the rest are dashed empty places in the dock. Each app installs when the town needs it (a ring fills over its icon, then a
    notification), and whoever asked sends it in The Haven as a card: More (Messages) once the water is in, People for the first walkers,
-   Town when the first goal comes, Explore the first morning. One at a time. Towns from before (no S.apps) and Skip setup keep every app. */
+   Town when the first goal comes, Explore the first morning. One at a time. Towns from before (no S.apps) and Skip setup keep every app.
+   16 Dec (owner): Build, More, People and Town are on the phone from the start; only Explore arrives now. */
 const APP_BTN = { explore: 'mExp', people: 'mSurv', town: 'mTown', more: 'mGuide', build: 'mBuild' };
-const APP_IN = { more: ['More', 'Marcus', 'the chat lives in Messages.', () => (S.stage || 0) >= 1],
-  people: ['People', 'Lena', 'see who does what.', () => (S.stage || 0) >= 1 && (S.kills || 0) >= 1 || (S.stage || 0) >= 2],
-  town: ['Town', 'Marcus', 'how the Haven is doing.', () => (S.stage || 0) >= 2],
-  explore: ['Explore', 'Amy', 'Amy found a road map.', () => (S.day || 1) >= 2 && (S.hour || 0) >= 6] };
+const APP_IN = { more: ['More', 'Marcus', 'the chat lives in Messages.', () => (S.stage || 0) >= 1, [['Marcus', "Added a shortcut. The chat's in Messages now."]], []],   /* 3D.539: [name, who, card line, when, texts before the card, texts after it] */
+  people: ['People', 'Lena', 'see who does what.', () => (S.stage || 0) >= 1 && (S.kills || 0) >= 1 || (S.stage || 0) >= 2, [['Lena', "put 'people' on your phone. see who does what"], ['Lena', 'so you stop asking where marcus is']], [['Marcus', "I'm at the fence."]]],
+  town: ['Town', 'Marcus', 'how the Haven is doing.', () => (S.stage || 0) >= 2, [['Marcus', "Town's on there. How the Haven is doing."]], []],
+  explore: ['Explore', 'Amy', 'Amy found a road map.', () => (S.day || 1) >= 2 && (S.hour || 0) >= 6, [['Amy', "I found a road map in the house. It's on your phone now."]], [['Lena', 'ooh. adventure']]] };
 const hasApp = (k) => !S.apps || S.apps.includes(k);
 function appsDock() { for (const [k, id] of Object.entries(APP_BTN)) { const b = $(id); if (b) b.classList.toggle('noApp', !hasApp(k)); } }
 let appT = 0;
@@ -5223,7 +5306,7 @@ function appInstall(k) {
     r.innerHTML = '<rect width="50" height="50" fill="rgba(0,0,0,.45)"/><circle cx="25" cy="25" r="11" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3.5"/><circle class="p" cx="25" cy="25" r="11" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="70" transform="rotate(-90 25 25)"/>';
     d.appendChild(r); setTimeout(() => r.remove(), 1500); }
   if (typeof notif === 'function') { notif({ t: `${nm} installed · ${line}`, who: null }); if (NF.list[0]) { NF.list[0].app = { more: 'more', people: 'people', town: 'town', explore: 'explore' }[k]; nfRender(); } } else banner(`${nm} installed`);   /* the notification wears the new app's own icon */
-  if (S.hv || phoneOn()) hvLog('app', [k, who, line].join('|'));
+  if (S.hv || phoneOn()) { const A = APP_IN[k]; hvBurst([...(A[4] || []), { w: 'app', t: [k, who, line].join('|') }, ...(A[5] || [])]); }
 }
 /* 3D.407 (W280 step 6, "You made it" at the first 06:00; owner, 29 Nov: "Yes do that": A, then C's texts and photo). A town that started
    through the phone's first hour (The Haven or apps arriving) gets, on its first morning, a card like a phone finishing its setup: a lime
@@ -5238,14 +5321,16 @@ function madeIt(nightKills) {
   const newApp = !hasApp('explore') && !((S.stat || {}).exp > 0); if (!hasApp('explore')) appInstall('explore');   /* 3D.476 bug B41: only announce Explore when it is new to the player (not after a trip on day 1) */
   const ck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#1c2408" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   showEventPopup({ title: 'You made it', report: `<div class="mdBox"><div class="mdTick">${ck.replace('width="14" height="14"', 'width="34" height="34"')}</div><div class="mdWhen">DAY ${S.day} · 06:00</div><div class="mdH">You made it.</div>${T.map((t) => `<div class="mdCk"><i>${ck}</i>${esc(t)}</div>`).join('')}${newApp ? `<div class="mdApp"><span class="srT" style="width:44px;height:44px">${appTile('explore', 44)}</span><span><b>New app · Explore</b><small>Amy found a road map.</small></span></div>` : ''}</div>`, buttons: [{ label: "The night's report", rec: true }] });
-  hvLog('Lena', 'we made it.'); hvLog('photo', 'dawn'); hvLog('Marcus', 'night one. done.');
+  hvBurst([['Lena', 'we made it.'], { w: 'photo', t: 'dawn' }, ['Lena', 'dont look at my hair'], ['Marcus', 'Still standing. Good.'], ['Lena', "i hate mornings. this one's ok."], ['Amy', 'Everyone breathing. Count again anyway.'], ['Ben', "Kettle's on. No hurry."], ['Lena', 'ben is it coffee'], ['Ben', "Tea. Don't get excited."]]);
   return true;
 }
-function hvRows() {
+const hvRx = (m) => `<span class="hvRx">${m.r.map((x) => `${x[1]}<b>${esc(x[0][0])}</b>`).join('')}</span>`;   /* a small tag under a text: the emoji and the first letter of who gave it */
+function hvRows(noTy) {
   const H = hv(); let o = '', d = null, prev = '';
   for (const m of H.msgs) { if (m.d !== d) { d = m.d; o += `<div class="txDay">${d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : 'Day ' + d}</div>`; prev = ''; }
     if (m.w === 'sys') { o += `<div class="txGain">${esc(m.t)}</div>`; prev = ''; continue; }
-    if (m.w === 'me') { o += `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
+    if (m.w === 'note') { o += `<div class="hvNote">${esc(m.t)}</div>`; prev = ''; continue; }   /* 3D.539: "Ben created the group" */
+    if (m.w === 'me') { o += m.r && m.r.length ? `<div class="hvMe"><div class="txB me">${esc(m.t)}</div>${hvRx(m)}</div>` : `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
     if (m.w === 'call') { o += `<div class="hvRow"><span class="hvF0"></span>${callCard(m.t)}</div>`; continue; }
     if (m.w === 'phone') { o += `<div class="hvRow"><span class="hvF0"></span>${phoneCard(m.t.split('|')[0])}</div>`; continue; }
     if (m.w === 'paper') { o += `<div class="hvRow"><span class="hvF0"></span>${paperCard(m.t.split('|')[0])}</div>`; continue; }
@@ -5253,23 +5338,28 @@ function hvRows() {
     if (m.w === 'photo') { o += `<div class="hvRow"><span class="hvF0"></span><div class="hvPhoto">${MADE_PHOTO}</div></div>`; continue; }
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
-    o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}<div class="txB them">${esc(m.t)}</div></div>`; prev = m.w; }
+    o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}${m.r && m.r.length ? `<div class="hvBub"><div class="txB them">${esc(m.t)}</div>${hvRx(m)}</div>` : `<div class="txB them">${esc(m.t)}</div>`}</div>`; prev = m.w; }
+  if (!noTy && hvTy && hv().pend && hv().pend.length) o += `${prev !== hvTy ? `<div class="hvWho">${esc(hvTy)}</div>` : ''}<div class="hvRow">${prev !== hvTy ? hvFace(hvTy, 28) : '<span class="hvF0"></span>'}<div class="txB them txTy"><i></i><i></i><i></i></div></div>`;   /* the dots of whoever is typing */
   return o;
+}
+function hvChips() { const H = hv(), T = HV[H.cur]; return T && !(H.doneK || {})[H.cur] && (H.msgs.some((m) => m.k === H.cur && m.a) || !(H.pend || []).some((m) => m.a && m.k === H.cur)) ?   /* no how? and Show me until the ask has come in */ `<div class="hvReply">${T.how && !H.asked[H.cur] ? '<button id="hvHow2">how?</button>' : ''}${T.show ? '<button class="go" id="hvShow2">Show me</button>' : ''}<button id="hvOn">on it</button></div>` : ''; }
+function hvWire() {
+  const H = hv(), back = hvBack;
+  if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); if (!hvFast()) hvThreadUpd(); else showHaven(back); };
+  if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
+  if ($('hvOn')) $('hvOn').onclick = () => { const m = H.msgs[H.msgs.length - 1]; if (!m || m.t !== 'on it') { hvBurst([{ w: 'me', t: 'on it' }, { rx: ['Marcus', '👍'] }]); } H.head = 0; hvHead(); closeP(); };   /* 3D.539: Marcus puts a thumb on it */
 }
 function showHaven(back) {
   if (!FILES_D && (S.hv && S.hv.msgs || []).some((m) => m.w === 'paper')) return filesData().then(() => showHaven(back));
-  endBuildMode(true); closeP(); hvRing(); const H = hv(), T = HV[H.cur], open = T && H.head !== 0 || (T && !H.doneK?.[H.cur]);
-  const chips = T && !(H.doneK || {})[H.cur] ? `<div class="hvReply">${T.how && !H.asked[H.cur] ? '<button id="hvHow2">how?</button>' : ''}${T.show ? '<button class="go" id="hvShow2">Show me</button>' : ''}<button id="hvOn">on it</button></div>` : '';
-  $('ib').innerHTML = `<div class="msThread hvThread"><div class="txHd"><span class="hvGrp">${['Marcus', 'Lena', 'Amy', 'Ben'].map((n) => hvFace(n, 22)).join('')}</span><div class="txWho"><b>The Haven</b><small>Marcus, Lena, Amy, Ben, you</small></div></div><div class="txList">${hvRows()}</div>${chips}</div>`;
-  if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); showHaven(back); };
+  endBuildMode(true); closeP(); hvRing(); const H = hv(), core = hvRows(true), ty = hvRows().slice(core.length); hvBack = back;
+  $('ib').innerHTML = `<div class="msThread hvThread"><div class="txHd"><span class="hvGrp">${['Marcus', 'Lena', 'Amy', 'Ben'].map((n) => hvFace(n, 22)).join('')}</span><div class="txWho"><b>The Haven</b><small>Marcus, Lena, Amy, Ben, you</small></div></div><div class="txList">${core}${ty ? `<div class="hvTyW">${ty}</div>` : ''}</div>${hvChips()}</div>`; hvCore = core;
   $('ib').querySelectorAll('[data-lv]').forEach((c) => { c.onclick = () => lvPlay(c.dataset.lv, true, back); });
   $('ib').querySelectorAll('[data-ph]').forEach((c) => { c.querySelector('button').onclick = () => phoneOpen(c.dataset.ph, 'chat', back); });
   $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (paperScanned(id) ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
-  if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
   $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
-  if ($('hvOn')) $('hvOn').onclick = () => { if (H.msgs[H.msgs.length - 1].t !== 'on it') hvLog('me', 'on it'); H.head = 0; hvHead(); closeP(); };
   H.head = 0; hvHead();
-  showPanel('Messages', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight;
+  showPanel('Messages', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; hvWire(); const L = $('ib').querySelector('.txList'), down = () => { if (L && L.isConnected) { const sc = hvScroller(L); sc.style.scrollBehavior = 'auto'; sc.scrollTop = sc.scrollHeight; } };
+  down(); requestAnimationFrame(down); setTimeout(down, 150); setTimeout(down, 450);   /* 3D.539: a long thread opens at its end (the sheet is not laid out on the first try) */
 }
 /* 3D.295 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 1 in 13-LONG-GAME 3a: a reward for each of the first goals, so
    something pays out every few minutes, as Fallout Shelter's lunchboxes do). The first goals already paid a little scrap, wood and renown;
@@ -5761,7 +5851,8 @@ const STORY = {
     { label: `Pay ${toll} scrap`, say: `Fine. ${toll} scrap, coming over.`, gain: 'No raids for 4 days', lose: `${toll} scrap. They will be back for more`, fn: () => { tollChose('pay'); if (!pay({ mat: toll })) { F.att -= 10; F.defied = (F.defied || 0) + 1; spawnRaid('toll'); return result('👑 THEY ATTACK', 'You couldn\'t pay. The Toll Kings ride in!', '', ['you said you\'d pay', 'you did not pay', 'we\'re coming over 🐎']); } F.att = Math.min(100, F.att + 6); S.nextRaid = Math.max(S.nextRaid, S.day + S.hour / 24 + 4); result('👑 TOLL PAID', 'They take the scrap and leave. No raids for 4 days.', '', ['got it. pleasure doing business', 'no raids for 4 days. tell your friends', 'actually don\'t, we\'d have to charge them too']); } },
     { label: 'Refuse', say: 'It\'s a public road.', gain: 'You keep your scrap', lose: 'They attack now, and they remember', fn: () => { tollChose('refuse'); F.att = Math.max(-100, F.att - 15); F.defied = (F.defied || 0) + 1; spawnRaid('toll'); if (F.defied >= 2 && !F.leaderDue) { F.leaderDue = true; storyLater('toll3', 2); } result('👑 THEY ATTACK', F.defied >= 2 ? 'The riders charge. One of them shouts back: "The Collector will hear of this!"' : 'The riders charge the Haven!', '', F.defied >= 2 ? ['twice??', 'riders are on their way 🐎', 'and the Collector WILL hear about this'] : ['wrong answer', 'riders are on their way 🐎', 'it was a public road. past tense']); } }] }); } },
   /* story job 2: the morning after your first answer to the toll, Lena tells you what it did */
-  tollAfter: { chain: true, run: () => banner(chose('toll') === 'pay' ? "The Haven · Lena: road's quiet this morning. so is the scrap pile" : 'The Haven · Lena: bikes on the ridge this morning. they are counting us') },
+  tollAfter: { chain: true, run: () => { const pay = chose('toll') === 'pay'; banner(pay ? "The Haven · Lena: road's quiet this morning. so is the scrap pile" : 'The Haven · Lena: bikes on the ridge this morning. they are counting us');
+    if (phoneOn()) hvBurst(pay ? [['Lena', "road's quiet this morning. so is the scrap pile"], ['Ben', "Quiet's worth something."], ['Marcus', "We'll see."]] : [['Lena', "bikes on the ridge this morning. they're counting us"], ['Marcus', 'I see them. Eyes up.'], ['Amy', 'Everyone inside the wall tonight.']]); } },   /* 3D.539: kept in The Haven, with the answers */
   /* story job 2, change 2: the morning after your first answer to Dr. Voss */
   vossAfter: { chain: true, run: () => { const c = (S.ch || {}).voss || {}, w = c.who || 'They'; banner(c.first === 'give' ? `The Haven · ${w}: he took three tubes. he said one` : c.first === 'sell' ? "The Haven · Lena: nobody's talking at breakfast. you know why" : 'Helix · Dr. Voss: A pity. The offer stands. We are very patient 😊'); } },
   toll3: { chain: true, run: () => { const F = fac('toll'); spawnRaid('toll', true); showEventPopup({ title: '👑 THE TOLL COLLECTOR', text: 'The leader of the Toll Kings rides in himself, a road sign for a shield, with his best riders. Beat him and the Toll Kings are finished on this road.', stage: { scene: 'danger', head: 'The Toll Collector', icon: '👑', badge: 'Leader', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: 'The Toll Collector attacks!' }); F.leaderDue = false; } },
@@ -5894,7 +5985,7 @@ function nextEventPopup() {
   }
   if (e.mem && phoneOn()) { memPlay(m, e.mem, () => { m.innerHTML = ''; modalOpen = false; nextEventPopup(); }); return; }   /* 3D.392 Memories */
   if (e.thread && phoneOn()) {   /* 3D.388 a faction texts you (txSplit, txLog above) */
-    const k = e.thread, V = RADIO_V[k] || {}, FX = FACTIONS[k] || {}, sp = txSplit(e.text), old = (fac(k).msgs || []).slice(-14); m.classList.add('txA');
+    const k = e.thread, V = RADIO_V[k] || {}, FX = FACTIONS[k] || {}, sp = txSplit(e.text), old = (fac(k).msgs || []).slice(-14); m.classList.add('txA'); if (!old.length) hvFacFirst(k);
     m.innerHTML = `<div class="txWash"></div><div class="txBox" role="dialog"><div class="txHd"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || '✉'}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}<span class="txMood">${txMood(k)}</span></small></div></div>`
       + `<div class="txList">${txRows(old)}${old.length && old[old.length - 1].d === S.day ? '' : `<div class="txDay">Today</div>`}</div><div class="txRep"></div></div>`;
     const L = m.querySelector('.txList'), R = m.querySelector('.txRep'), down = () => { L.scrollTop = L.scrollHeight; };
@@ -6262,13 +6353,13 @@ function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = ti
    S.sc.bitten are the bitten person's id and first name: {bitten} in a line is their name, and a speaker {bitten} is them. S.sc.jar: Ben tried the pickles. */
 const SC_GAP = 7;   /* scTick runs every 60 ticks: seven of them between lines, so one bubble is nearly gone before the next */
 const SCENES = {
-  beans: { lv: [1, 1], when: () => S.day === 2 && S.hour >= 7 && S.hour < 12, L: [['say', 'Ben', 'Beans again.'], ['say', 'Lena', "you say that like there's a menu"], ['say', 'Marcus', "A year of beans. I've stopped tasting them. Doesn't stop me being hungry."]] },
-  rot: { lv: [2, 2], when: () => S.hour >= 9 && S.hour < 17, L: [['pic', 'Lena', "last week's pile"], ['tx', 'Lena', "burn pile's ready"], ['tx', 'Amy', "They didn't look like that at first. They were grey."], ['tx', 'Lena', "a year and they still don't smell. I'll never get used to it"], ['tx', 'Ben', "Crows still won't go near them."], ['tx', 'Amy', "A year in the open. They should be bones."], ['tx', 'Marcus', 'Burn them anyway.']] },   /* "They don't rot", level 2 */
-  bite: { lv: [1, 5], when: () => false, L: [['say', 'Amy', "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake."], ['say', 'Marcus', 'We lost two at the camp to it.'], ['say', 'Ben', "June said put pickles on anything bleeding. I'm trying it."]],   /* "The first bite", lines 1 and 2 */
-    skip: (i) => { const q = scBitten(); return !q || !q.fever || scWho(SCENES.bite.L[i][1]) === q || (i === 2 && !q.fever.pick && (S.pickles || 0) < 1); },   /* nobody says it once the fever is over; the one in bed says nothing; Ben only if there is a jar to try */
-    said: (i) => { if (i !== 2) return; const q = scBitten(); if (q && q.fever && !q.fever.pick) feverGive('pick', q.id); S.sc.jar = 1; } },
-  bite2: { lv: [1, 5], when: () => false, L: [['say', '{bitten}', 'I feel fine. Starving, though.'], ['say', 'Amy', 'Huh.']],   /* "The first bite", lines 3 and 4: the next morning */
-    skip: (i) => { const q = scBitten(); return !q || (i === 1 && scWho('Amy') === q); } },
+  beans: { lv: [1, 1], when: () => S.day === 2 && S.hour >= 7 && S.hour < 12, L: [['say', 'Ben', 'Beans again.'], ['say', 'Lena', "you say that like there's a menu"], ['say', 'Marcus', "A year of beans. I've stopped tasting them. Doesn't stop me being hungry."], ['tx', 'Ben', 'Amy gave me half of hers again'], ['tx', 'Amy', "I wasn't hungry."], ['tx', 'Marcus', 'Eat it.']] },   /* 3D.539: the three texts after the fire are new (22, "Haven chat", v7) */
+  rot: { lv: [2, 2], when: () => S.hour >= 9 && S.hour < 17, L: [['pic', 'Lena', "last week's pile"], ['tx', 'Lena', "burn pile's ready"], ['tx', 'Ben', "Oh. That's... a lot."], ['tx', 'Amy', "They didn't look like that at first. They were grey."], ['tx', 'Lena', "a year and they still don't smell. i'll never get used to it"], ['tx', 'Ben', "Crows still won't go near them."], ['tx', 'Amy', "A year in the open. They should be bones."], ['tx', 'Marcus', 'Burn them anyway.'], ['tx', 'Lena', 'on it 🔥'], ['tx', 'Ben', 'Upwind of the garden, please 🌱']] },   /* "They don't rot", level 2 */
+  bite: { lv: [1, 5], when: () => false, L: [['say', 'Amy', "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake."], ['say', 'Marcus', 'We lost two at the camp to it.'], ['say', 'Ben', "June said put pickles on anything bleeding. I'm trying it."], ['tx', 'Lena', 'pickles??'], ['tx', 'Ben', "June's gran swears by it"], ['tx', 'Lena', "that's a salad ben not medicine"]],   /* "The first bite", lines 1 and 2 (3D.539: and the three texts after Ben's) */
+    skip: (i) => { const q = scBitten(); return !q || !q.fever || scWho(SCENES.bite.L[i][1]) === q || (i === 2 && !q.fever.pick && (S.pickles || 0) < 1) || (i > 2 && !S.sc.ben); },   /* nobody says it once the fever is over; the one in bed says nothing; Ben only if there is a jar to try */
+    said: (i) => { if (i !== 2) return; const q = scBitten(); if (q && q.fever && !q.fever.pick) feverGive('pick', q.id); S.sc.jar = 1; S.sc.ben = 1; } },
+  bite2: { lv: [1, 5], when: () => false, L: [['say', '{bitten}', 'I feel fine. Starving, though.'], ['say', 'Amy', 'Huh.'], ['tx', 'Lena', 'PICKLES'], ['tx', 'Ben', 'Told you 🥒'], ['tx', 'Marcus', 'Amy. Write that down.'], ['tx', 'Amy', 'I am.']],   /* "The first bite", lines 3 and 4: the next morning (3D.539: and four texts after) */
+    skip: (i) => { const q = scBitten(); return !q || (i === 1 && scWho('Amy') === q) || (i > 1 && scWho(SCENES.bite2.L[i][1]) === q); } },
 };
 /* The scene "June" (level 1, Greenwater's first trade; ✉️ June's thread): the first time Greenwater comes to a town that has tins, June writes the
    approved lines in place of the commune's stand-in ones. She will not take tins: the trade and the meal need fresh food. "Why not?" gets her answer
@@ -6290,14 +6381,14 @@ function scLine(L) { const kind = L[0], C = S.sc || {}, me = L[1] === '{bitten}'
   return true; }
 function scStart(id) { const C = scStore(), T = SCENES[id]; if (!T || C.done[id]) return false; if (C.cur) { if (C.cur.id === id) return false; C.q = C.q || []; if (!C.q.includes(id)) C.q.push(id); return true; }   /* one at a time: it waits its turn */ C.cur = { id, i: 0, w: 0 }; return true; }
 /* the first bite fever of the town: the scene starts that morning (from feverStart). An old town, or a town past level 5, plays nothing. */
-function scBite(q) { if (!phoneOn() || S.won) return; const C = scStore(); if (C.done.bite || C.bid != null || (S.lvl || 1) > 5) return; C.bid = q.id; C.bitten = q.name.split(' ')[0]; scStart('bite'); }
+function scBite(q) { if (!phoneOn() || S.won) return; const C = scStore(); if (C.done.bite || C.bid != null || (S.lvl || 1) > 5) return; C.ben = 0; C.bid = q.id; C.bitten = q.name.split(' ')[0]; scStart('bite'); }
 /* the morning the pickles broke that fever: lines 3 and 4. True when the scene carries "I feel fine. Starving, though.", so the notification does not say it a second time. */
 function scBiteEnd(q) { const C = S.sc; if (!C || C.bid !== q.id || !C.jar || C.done.bite2 || !phoneOn()) return false; if (!scStart('bite2')) return false; if (C.cur && C.cur.id === 'bite2') C.cur.w = 1;   /* a moment to get out of bed */ return true; }
 function scTick() { const C = S.sc; if (!C || !C.cur) return; const T = SCENES[C.cur.id]; if (!T) { C.cur = null; return; } if (cardOpen()) return; if (C.cur.w > 0) { C.cur.w--; return; }
   while (C.cur.i < T.L.length) { const i = C.cur.i++; if (T.skip && T.skip(i)) continue; if (!scLine(T.L[i])) continue;   /* a line nobody is there to say */ if (T.said) T.said(i); break; } C.cur.w = SC_GAP;
   if (C.cur.i >= T.L.length) { const id = C.cur.id; C.done[id] = S.day; C.cur = null; if (T.end) T.end(); if (T.L.some((l) => l[0] !== 'say')) scPing(T); while (C.q && C.q.length && !C.cur) { if (scStart(C.q.shift()) && C.cur) C.cur.w = SC_GAP; } } }
 function scPing(T) { const l = T.L.find((x) => x[0] !== 'say'); if (!l || typeof NF === 'undefined') return; const who = l[0] === 'pic' ? l[1] : l[1]; const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': ' + (l[0] === 'pic' ? 'sent a photo' : l[2]), who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }; go(); }
-function scHour() { if (!phoneOn() || S.won) return; const C = scStore(), lv = S.lvl || 1; if (C.cur) return; for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
+function scHour() { if (!phoneOn() || S.won) return; const C = scStore(), lv = S.lvl || 1; if (C.cur) return; if (S.hv && S.hv.pend && S.hv.pend.length) return;   /* 16 Dec: a scene waits until the chat's texts have all landed, so its lines never land in the middle of a burst */ for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
 /* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
    They sell two jars a day once they are warm to you (25 or more), for parts. The jars do nothing yet: bite fever and
    clearing the tins out of a person (jobs 2 and 3 of the build list) are what will use them. */
@@ -6328,7 +6419,7 @@ function ui() {
   {   /* 3D.159 the UX study: a visible countdown to night. From 17:00 "Night in 3h", amber at dusk (19:00), blue through the night */
     const ck = $('clock'), h = S.hour, sub = h >= 17 && h < 20 ? `🌙 Night in ${20 - h}h` : isNight() ? `☀ Dawn in ${(30 - h) % 24}h` : '', ph = h === 19 ? 'dusk' : isNight() ? 'night' : '';
     if (ck.dataset.sub !== sub || ck.dataset.ph !== ph) { const re = !ck.dataset.sub !== !sub; ck.dataset.sub = sub; ck.dataset.ph = ph; if (re) requestAnimationFrame(layoutTop); } }
-  if (phoneOn()) { stripUpdate(); dockBadges(); liveUpdate(); ccWire(); holdWire(); srWire(); hvHead(); hvRing(); appsDock(); appsTick(); }   /* 3D.383; 3D.393 badges; 3D.395 the live pill; 3D.396 Control Center; 3D.398 press and hold */
+  if (phoneOn()) { stripUpdate(); dockBadges(); liveUpdate(); ccWire(); holdWire(); srWire(); hvHead(); hvRing(); appsDock(); appsTick(); hvPump(); hvEchoTick(); }   /* 3D.383; 3D.393 badges; 3D.395 the live pill; 3D.396 Control Center; 3D.398 press and hold */
   $('qt').textContent = S.stage === 0 ? 'Build a Rain Barrel' : S.stage === 1 ? `Defeat 3 Walkers (${Math.min(S.kills, 3)}/3)` : guideActive() ? `▶ ${GUIDE[S.guide].desc}` : (S.mission ? `${S.mission.name}: ${Math.floor(S.mission.progress)}/${S.mission.goal}` : 'Grow the Haven!');
 }
 
@@ -6400,7 +6491,7 @@ function facStrip() { const met = FAC5.filter((k) => facStand(k)); if (!met.leng
    Every kind of message now has its own short preview */
 function hvPrev(hm) {
   const w = hm.w, t = String(hm.t || '');
-  if (w === 'me') return 'You: ' + esc(t); if (w === 'sys') return esc(t); if (w === 'snip') return 'Picture'; if (w === 'call') return 'Video call';
+  if (w === 'me') return 'You: ' + esc(t); if (w === 'sys' || w === 'note') return esc(t); if (w === 'snip') return 'Picture'; if (w === 'call') return 'Video call';
   if (w === 'paper' || w === 'phone' || w === 'photo') return 'Photo'; if (w === 'pic') return esc(t.split('|')[0]) + ': Photo';
   if (w === 'app') { const [ak, by] = t.split('|'), A = (typeof APP_IN !== 'undefined' && APP_IN[ak]) || [ak]; return esc(by || 'The Haven') + ': ' + esc(A[0]) + ' installed'; }
   if (t.includes('|')) return esc(w) + ': ' + esc(t.split('|').pop());
@@ -6487,12 +6578,22 @@ function paperPick(D, dest) {   /* the next paper of each thread, in order; the 
     const id = T.k + '.' + i; if (T.p[i].l <= L && paperFits(id, dest)) ok.push({ T, i, id }); }
   return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
 }
+/* 3D.539: the game-made texts in the four voices (Lena all lower-case, Marcus short with full stops, Amy whole sentences, Ben warm), and an answer from someone else about
+   every other time (chosen from the day and the text count, so a test town is the same every run) */
+const HV_PAPER = { Lena: [(p) => `back from ${p}`, (w) => `this was in ${w}`, 'scan it. might be nothing'], Marcus: [(p) => `Back from ${p}. Everyone's in one piece.`, (w) => `This was in ${w}.`, 'Scan it. Could be nothing.'],
+  Amy: [(p) => `We're back from ${p}. No one's hurt.`, (w) => `This was in ${w}. I thought you should see it.`, 'Scan it when you can. It may be nothing.'], Ben: [(p) => `Back from ${p}! Everyone's fine.`, (w) => `Found this in ${w}.`, "Scan it? Might be nothing, I don't know."] };
+const HV_PHONE = { Lena: [(n) => `the ${n} by the wall had a phone on it`, 'locked. still turns on'], Marcus: [(n) => `The ${n} by the wall last night had a phone on it.`, 'Locked. Still works.'],
+  Amy: [(n) => `The ${n} by the wall had a phone. I have it.`, "It's locked. It still works. Don't read it without me."], Ben: [(n) => `The ${n} by the wall had a phone on it. Poor soul.`, 'Locked but it still turns on.'] };
+const HV_PAPER_RE = [['Marcus', 'Good. Bring it in.'], ['Amy', 'Careful with it.'], ['Lena', 'ooh'], ['Ben', 'Is anyone hungry? I\'m making soup']];
+const HV_PHONE_RE = [['Amy', 'Keep it safe. Someone loved them.'], ['Lena', "creepy. i'm looking anyway"], ['Marcus', 'Noted.']];
+const hvVoice = (T, who) => T[who] || T.Lena;
+function hvAnswer(P, who) { const n = (S.day || 0) + (S.txN || 0); if (n % 2) return []; const o = P.filter((x) => x[0] !== who && hvLive(x[0])); return o.length ? [o[(S.day || 0) % o.length]] : []; }
 function paperTrip(dest, names, force) {   /* from expFinish: maybe a paper came home with the squad */
   if (!phoneOn() || (!force && Math.random() >= PAPER_ODDS)) return; const d = EXP_DEFS[dest] || { name: 'the trip' };
   filesData().then((D) => { const pk = paperPick(D, dest); if (!pk) return; const F = fileStore(); F.w = F.w || [];
     const who = names.find((n) => HV_CAST[n]) || names[0] || 'Lena', p = pk.T.p[pk.i];
     F.w.push({ id: pk.id, who, d: S.day }); fileAdd(pk.T.k, pk.i, 1);   /* U92: in Files at once; still waiting for its Scan */
-    hvLog(who, `back from ${d.name.replace(/^Raid: /, '')}.`); hvLog(who, `this was in ${paperWhere(p.w)}`); hvLog('paper', pk.id + '|' + who); hvLog(who, 'scan it. might be nothing');
+    const V = hvVoice(HV_PAPER, who), pl = d.name.replace(/^Raid: /, ''); hvBurst([[who, V[0](pl)], [who, V[1](paperWhere(p.w))], { w: 'paper', t: pk.id + '|' + who }, [who, V[2]], ...hvAnswer(HV_PAPER_RE, who)]);   /* 3D.539: each of the four in their own voice, and sometimes another answers */
     const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); };
     setTimeout(go, 600); });
 }
@@ -6570,7 +6671,7 @@ function phoneDrop(z) {   /* from the main loop: a zombie just put down */
 function phonePickUp() {   /* at 06:00 a phone still lying in town is picked up and sent in The Haven */
   const L = S.phones || []; if (!L.length || !((S.hour || 0) >= 6 && (S.hour || 0) < 20)) return;
   for (const p of L.splice(0)) { if (p.d >= S.day) { L.push(p); continue; } const alive = Object.keys(HV_CAST).filter((n) => S.sv.some((q) => q.name === n && q.hp > 0)), who = alive[Math.floor(Math.random() * alive.length)] || 'Lena', n = phoneName(p.k).toLowerCase();
-    hvLog(who, `the ${n} by the wall last night had a phone on it`); hvLog('phone', p.k + '|' + who); if (PHONE_KIND[p.k] && !phoneStore()[p.k]) phoneStore()[p.k] = { d: S.day, u: 1 }; hvLog(who, 'locked. still works');
+    const V = hvVoice(HV_PHONE, who); if (PHONE_KIND[p.k] && !phoneStore()[p.k]) phoneStore()[p.k] = { d: S.day, u: 1 }; hvBurst([[who, V[0](n)], { w: 'phone', t: p.k + '|' + who }, [who, V[1]], ...hvAnswer(HV_PHONE_RE, who)]);
     NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }
 }
 function phoneCard(k) {   /* the phone in The Haven, with Look until it is kept */
@@ -6614,7 +6715,7 @@ setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(
 const LV_SUNNY = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="lvSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".55" stop-color="#2a2340"/><stop offset="1" stop-color="#0c0c10"/></linearGradient><radialGradient id="lvGl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs><rect width="390" height="700" fill="url(#lvSk)"/><g fill="#121218"><rect x="40" y="250" width="300" height="140"/><rect x="250" y="190" width="40" height="70"/><rect x="90" y="210" width="26" height="45"/></g>' + Array.from({ length: 24 }, (_, i) => `<rect x="${55 + (i % 8) * 34}" y="${272 + Math.floor(i / 8) * 34}" width="18" height="12" fill="${i % 5 === 2 ? '#1c1c22' : '#ffcf6a'}" opacity=".9"/>`).join('') + '<ellipse cx="195" cy="320" rx="230" ry="110" fill="url(#lvGl)"/><rect x="120" y="226" width="150" height="22" rx="3" fill="#e9e2c8"/><text x="195" y="242" text-anchor="middle" font-family="Georgia" font-size="14" font-weight="700" fill="#b8352b">SUNNYSIDE</text><path d="M0 700 L170 400 L220 400 L390 700 Z" fill="#17171c"/><path d="M195 410 L195 440 M195 470 L195 510 M195 550 L195 610" stroke="#c9c2a0" stroke-width="4"/></svg>';
 const LIVE_CALLS = {
   V4: { who: 'Marcus', where: 'Sunnyside, from the road', len: 8, src: null, sc: LV_SUNNY, still: [[0, 'v4_wall'], [2.7, 'v4_billboard'], [5.4, 'v4_queue']],   /* review of 13 Dec (W297): the three approved stills in turn, "a far call: still pictures, his words under them" */
-    cap: [{ at: .4, t: 'You seeing this?' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating it."]] } };
+    cap: [{ at: .4, t: 'You seeing this?' }, { at: 3.2, by: 'the loudspeaker', t: 'Welcome to Sunnyside! Dinner is served at six.' }], after: [['Amy', "They're still eating it."], ['Ben', 'Eating what?'], ['Amy', 'The product.'], ['Marcus', 'Back on the road in ten.']] } };
 let LV = null;
 const lvOpen = () => !!(LV && (LV.st === 'ring' || LV.st === 'full'));
 const lvTime = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
@@ -6626,7 +6727,7 @@ function liveCall(id) {   /* an incoming video call from the squad; false if it 
   box.innerHTML = `<div class="lvWho"><small>The Haven · Live video</small><b>${esc(C.who)}</b>${hvFace(C.who, 104)}</div><div class="lvPrev">${lvPic(C)}</div><div class="lvBtns"><button id="lvNo"><i class="no"><svg viewBox="0 0 24 24" width="28" height="28" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></i>Decline</button><button id="lvYes"><i class="yes"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1d2a05"/></svg></i>Answer</button></div>`;
   document.body.appendChild(box); const pv = box.querySelector('video'); if (pv) { pv.loop = true; pv.play && pv.play().catch(() => {}); }
   if (typeof SFX === 'function') SFX('radio');
-  const miss = () => { if (!LV || LV.st !== 'ring') return; box.remove(); LV = null; hvLog(C.who, 'call me back when you can'); hvLog('call', id + '|missed'); saveGame(); ui(); };
+  const miss = () => { if (!LV || LV.st !== 'ring') return; box.remove(); LV = null; hvBurst([[C.who, C.who === 'Lena' ? 'call me back when you can' : 'Call me back when you can.'], { w: 'call', t: id + '|missed' }]); saveGame(); ui(); };
   LV.miss = setTimeout(miss, 30000); $('lvNo').onclick = () => { clearTimeout(LV.miss); miss(); };
   $('lvYes').onclick = () => { clearTimeout(LV.miss); lvPlay(id, false); };
   return true;
@@ -6649,7 +6750,7 @@ function lvPlay(id, rec, back) {   /* the call full screen (B); rec: watching it
 function lvEnd() {   /* the call is over: kept in The Haven */
   if (!LV) return; const { id, rec, back } = LV, C = LIVE_CALLS[id]; cancelAnimationFrame(LV.raf); const box = $('lvBox'); if (box) box.remove(); LV = null;
   if (rec) { showHaven(back); return; }
-  S.calls = S.calls || {}; S.calls[id] = { d: S.day }; hvLog('call', id); (C.after || []).forEach(([w, t]) => hvLog(w, t)); saveGame(); ui();
+  S.calls = S.calls || {}; S.calls[id] = { d: S.day }; hvLog('call', id); hvBurst(C.after || []); saveGame(); ui();
 }
 function callCard(t) {   /* the call in The Haven (D) */
   const [id, how] = t.split('|'), C = LIVE_CALLS[id]; if (!C) return ''; const missed = how === 'missed';
@@ -10649,7 +10750,7 @@ function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;  
    camp up there. The camera follows them zoomed in; the HUD is hidden behind letterbox bars; Skip jumps straight to the built camp.
    W313 (owner, 13 Dec: "W313 yes"): the run starts before dawn, at 04:40, and ends at sunrise; five walkers chase the four along the road and
    down to the ramp, and turn back as the sky lightens (staged: they hurt nobody and are gone when the scene ends). Then the clock reads 06:00, day 1. */
-const CUT_HR0 = 4 + 40 / 60, CUT_HR_RATE = .00075, CUT_HR_HOLD = 5.93;   /* the scene's clock: 04:40, then about 1.3 game hours over the run; it waits just short of sunrise for the last line */
+const CUT_HR0 = 4 + 40 / 60, CUT_HR_RATE = .0004, CUT_HR_HOLD = 5.93;   /* the scene's clock: 04:40, then about 1.3 game hours over the run; it waits just short of sunrise for the last line */
 const CUT_ZY = [-.3, .55, .1, .75, -.1];   /* the walkers' places across the road, behind the last of the four */
 const CUT_FENCE = (() => { const o = [], x0 = 11, y0 = 14, N = 8;   /* 16 Dec (owner: "maybe the fence shouldn't be in that shape"): the uncle's old stock pen, a plain 8 x 8 square (two tiles clear round the Camp, so people can pass each other and build beside it) with the Camp in the middle (STARTS hq 8,11 + OFF = 14,17) */ for (let i = 0; i < N; i++) { o.push([x0 + i, y0], [x0 + i, y0 + N - 1]); if (i > 0 && i < N - 1) o.push([x0, y0 + i], [x0 + N - 1, y0 + i]); } return o; })();
 const CUT_GAP = new Set(['14,14', '15,14']);   /* the pen's open gateway, north, facing the yard and the driveway */
@@ -10658,12 +10759,24 @@ const CUT_SPOT = [[14.6, 16.4], [13.5, 16.5], [15.6, 16.2], [13.4, 17.6]].map(([
 /* W313 (the story build list, 22-STORY-TEXTS.md, step 3b "The escape, played"): the approved words in place of the old lines of 3D.102.
    Each line is [job, words]: the speaker is found by job among the four. Each line is shown once, as the subtitle with the speaker's name and
    job; over the speaker's head only a name tag (no speech bubble, so the words are never on screen twice). */
-const CUT_LINES = {
-  run: [['Guard', 'North fence is down. I know these roads. Stay on me.'], ['Scavenger', 'got two packs. no time for more'], ['Medic', "Don't stop for anyone who's been bitten. I'm sorry. Don't."], ['Farmer', "I know a place. My uncle's farm. It's not far."]],
+const CUT_LINES = {   /* W321: Act 3 and Act 4 (owner, 15 Dec: "Yes, use them", 45-STORY-OPENING-SLOWER.md section 8). '@bm' = the bitten man */
+  run1: [['Guard', 'North fence is down. I know these roads. Stay on me.'], ['Scavenger', 'got two packs. no time for more']],
+  bit: [['@bm', "I'm not turned! Please, wait for me!", { shout: 1, hold: 5600 }]],
+  amy: [['Medic', "Don't stop for anyone who's been bitten. I'm sorry. Don't."]],
+  call: [['Guard', 'Your call. Be quick.']],
+  keepR: [['Medic', "That was right. It doesn't feel right."]],
+  helpR: [['Guard', 'Ten seconds. Then we go.']],
+  ben: [['Farmer', "I know a place. My uncle's farm. It's not far."]],
   truck: [['Guard', "...That's a Route 9 truck."]],
   farm: [['Farmer', "Those are my uncle's."]],
+  pit: [['Scavenger', 'that was the whole camp. now it\'s us.'], ['Farmer', "Uncle's fire pit. Still has his last fire in it."], ['Medic', 'Four is enough to start with.']],
   done: [['Guard', 'You got us out. You call it.']],
 };
+const CUT_PIT0 = { x: 14.6, y: 17.6 };   /* the uncle's fire pit, inside the old fence */
+const cutPit = () => (Wd.farmIsOn() ? { x: Wd.FARM.pit.x + 1, y: Wd.FARM.pit.y + 1 } : CUT_PIT0);   /* 16 Dec: on the farm, the farm's own pit (Wd.FARM.pit, where the Camp goes up), in the middle of the stock pen */
+const CUT_BOOTS = [[12.3, 11.3], [12.9, 11.8], [13.7, 11.5], [13.5, 11.0]];   /* 16 Dec: on the farm the four stop in the yard in front of the barn ruin, Ben nearest the boots (Wd.FARM.barn.boots) */
+const CUT_TRUCK = [[20.3, 9.1], [20.9, 9.6], [20.0, 9.9], [20.7, 8.8]];   /* 16 Dec: and at the ramp's foot they stop beside the Route 9 truck (Wd.FARM.truck) for Marcus's line */
+const CUT_RS = .011;   /* the run's pace (tiles a tick): a jog, so the words keep up with the road */
 const CUT_JOB0 = { Guard: 0, Medic: 1, Scavenger: 2, Farmer: 3 };   /* Marcus, Amy, Lena, Ben: the camp start's order, if a job is not found */
 const cutWho = (job) => { const crew = S.sv.slice(0, 4); return crew.find((q) => q.job === job) || crew[CUT_JOB0[job]]; };
 function clearDoorways() {   /* 3D.120 owner's video: the old farm fence ran across the Camp's doorway, so tired people walked up, failed to get in, and shuffled in front of it forever. Nothing but a gate may stand on a building's doorway */
@@ -10676,16 +10789,22 @@ function cutFence() {   /* the broken farm fence: placed on any new game (with o
   Wd.bump(world); for (const q of S.sv) if (q.w && solidWall(q.w.x, q.w.y)) { const t = Wd.nearestWalkable(world, Math.floor(q.w.x), Math.floor(q.w.y)); if (t) q.w = { x: t.x + .5, y: t.y + .5 }; }   /* 3D.106: nobody starts inside the fence line */
 }
 const cutZoom = () => Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25));
-function cutStart() {
-  const C = S.cut = { ph: 'run', t: 0, line: 0, lineT: 0, cx: 0, cy: 0, hq: null, z0: cutZoom() };
-  const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) C.hq = world.buildings.splice(hi, 1)[0]; Wd.bump(world);
+function cutStart(mode) {
+  const run = mode === 'run', C = S.cut = { lift: 0, ph: run ? 'run' : 'build', t: 0, line: 0, lineT: 0, cx: 0, cy: 0, hq: null, z0: cutZoom(), build: !run };
   const crew = S.sv.slice(0, 4), y = Wd.HWY_Y + .5;
+  if (!run) {   /* the real game after Hello: the camp is raised, then Day 1 */
+    const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) C.hq = world.buildings.splice(hi, 1)[0]; Wd.bump(world);
+    crew.forEach((q, i) => { q.w = { ...CUT_SPOT[i] }; q.mode = 'hammer'; q.path = null; q.dest = null; q.moving = false; q.pv = { ...q.w }; q.cutGo = i; });
+    S.hour = 6; C.hr = null; if (window.SND) SND.music(false, S.day); SFX('build'); centerOn(CUT_SPOT[0].x - .5, CUT_SPOT[0].y + .2, C.z0 * 1.9); C.cx = CUT_SPOT[0].x - .5; C.cy = CUT_SPOT[0].y + .2;
+    document.getElementById('app').classList.add('cutMode'); cutUi(true); return;
+  }
   crew.forEach((q, i) => { q.w = { x: 33.2 + i * .55, y: y + (i % 2 ? .95 : .15) }; q.mode = 'cutRun'; q.path = null; q.dest = null; q.moving = true; q.cutWp = 0; q.pv = { ...q.w }; });
-  C.props = Wd.farmIsOn() ? { truck: { ...Wd.FARM.truck } } : { truck: { x: 15.5, y: 11.4, ry: .5 }, barn: { x: 11.2, y: 13.4, ry: 0 } };   /* 3D.436 on the farm the barn is the real one (Wd.FARM.barn: door tile and boots), only the truck is still a prop */   /* W313: the Route 9 truck where the four leave the ramp, the barn just north of the farm (js/render3d.js, syncOpening) */
+  C.props = { camp: { x: SC_C.x, y: SC_C.y }, truck: Wd.farmIsOn() ? { ...Wd.FARM.truck } : { x: 15.5, y: 11.4, ry: .5 }, ...(Wd.farmIsOn() ? {} : { barn: { x: 11.2, y: 13.4, ry: 0 } }), pit: { ...cutPit() } };   /* W313 / 3D.436: on the farm the barn is the real one (Wd.FARM.barn) and the truck sits at the ramp's foot (Wd.FARM.truck); the highway camp and the fire pit are the opening's own props (js/render3d.js, syncOpening) */
   C.hr = CUT_HR0; S.hour = Math.floor(CUT_HR0); if (window.SND) SND.music(true, S.day);
-  C.zs = [36.3, 37.0, 37.8, 38.7, 39.5].map((x, k) => { const yy = y + .5 + CUT_ZY[k]; spawn(x, yy, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y: yy }; z.pv = { ...z.w }; z.mode = 'zchase'; z.stateTicks = 0; z.cut = true; z.siege = false; z.cutK = k; return z; });
+  C.zs = [36.3, 37.0, 37.8, 38.7, 39.5].map((x, k) => { const yy = y + .5 + CUT_ZY[k]; spawn(x, yy, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y: yy }; z.pv = { ...z.w }; z.mode = 'zchase'; z.stateTicks = 0; z.siege = false; z.cut = true; z.cutK = k; return z; });
+  { const x = 35.4, yy = y + .6; spawn(x, yy, 'raider'); const m = S.z[S.z.length - 1]; m.w = { x, y: yy }; m.pv = { ...m.w }; m.human = true; m.mode = 'cutIdle'; m.stateTicks = 0; m.siege = false; m.cut = true; m.target = null; m.hp = m.max = 30; C.bm = m; }   /* the bitten man: runs with them, then falls behind */
   C.cx = 34.2; C.cy = y + .5; centerOn(C.cx, C.cy, C.z0 * 1.5);
-  document.getElementById('app').classList.add('cutMode'); cutUi(true);
+  document.getElementById('app').classList.add('cutMode'); cutUi(true); sceneUi({ title: 'The run' }); const t = document.querySelector('#cutBox .ttl'); if (t) t.textContent = 'The run';
 }
 function cutUi(on) {
   let el = document.getElementById('cutBox');
@@ -10698,43 +10817,75 @@ function cutUi(on) {
 #cutBox.out .bar{height:0}#cutBox.out .sub,#cutBox.out .ttl,#cutBox.out .skip{opacity:0;transition:opacity .4s}`; document.head.appendChild(st); }
   if (!el) { el = document.createElement('div'); el.id = 'cutBox'; el.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div class="ttl">${esc(S.townName || 'Zombie Haven')} · Day 1</div><div class="sub" id="cutSub"></div><button class="skip" id="cutSkip">Skip ▸▸</button>`; document.body.appendChild(el); el.querySelector('#cutSkip').onclick = (e) => { e.stopPropagation(); cutEnd(true); }; }
 }
-function cutSay(set) {   /* the next line of this phase, once the last one has had time to be read; returns true when the phase's lines are done */
-  const C = S.cut, L = CUT_LINES[set]; if (C.set !== set) { C.set = set; C.line = 0; } if (C.lineT > 0) { C.lineT--; return false; } if (C.line >= L.length) return true;
-  const [job, t] = L[C.line++], q = cutWho(job); for (const o of S.sv) { o.cutTag = null; if (o.bark && o.bark.pri === 3) o.bark = null; }
-  if (q) { const f = Math.min(250, 100 + t.length * 2.5); q.cutTag = q.name.split(' ')[0]; q.cutTagF = f; C.lineT = f - 30; const sb = document.getElementById('cutSub'); if (sb) sb.innerHTML = `<b>${esc(q.name.split(' ')[0])}</b> <i>the ${esc(String(q.job || job).toLowerCase())}</i><br>${esc(t)}`; }
+function cutSay(set) {   /* the next line of this set (a bubble over the speaker's head, the name above the words, look A), once the last one has had time to be read; true when the set is done */
+  const C = S.cut, L = CUT_LINES[set]; if (C.set !== set) { C.set = set; C.line = 0; C.lineT = 0; }
+  if (C.lineT > 0) { C.lineT--; if (C.lineT < 14) C.cur = null; return false; } if (C.line >= L.length) return true;
+  const [job, t, o] = L[C.line++], bm = job === '@bm', q = bm ? C.bm : cutWho(job);
+  if (q) { C.cur = { k: 'line', who: bm ? 'Bitten man' : q.name.split(' ')[0], text: t, q: bm ? q : null, shout: !!(o && o.shout) }; C.typed = t.length; C.lineT = Math.round(((o && o.hold) || (2500 + 45 * t.length)) / 16.67) + 60; }
   return false;
 }
 function cutTick() {
-  const C = S.cut; C.t++; const crew = S.sv.slice(0, 4);
-  for (const q of S.sv) { if (q.bark && --q.bark.f <= 0) q.bark = null; if (q.cutTag && --q.cutTagF <= 0) { q.cutTag = null; const sb = document.getElementById('cutSub'); if (sb) sb.innerHTML = ''; } }   /* a line leaves with its name tag */
+  if (S.cut.scene) return sceneTick();   /* W321: a scene of the player (25b-scenes.js) */
+  const C = S.cut; if (C.ph === 'hello') return; C.t++; const crew = S.sv.slice(0, 4);
   const rampTop = { x: Wd.HWY_RAMP_X + 1, y: Wd.HWY_Y + 1.5 }, rampBot = { x: Wd.HWY_RAMP_X + .9, y: Wd.HWY_Y + 5.4 };
   if (C.ph === 'run') {
-    let home = 0;
-    crew.forEach((q, i) => { const wp = [{ x: rampTop.x + (i % 2) * .5 + i * .15, y: rampTop.y - (i % 2) * .7 }, { x: rampBot.x + (i % 2) * .5, y: rampBot.y + i * .2 }, CUT_SPOT[i]];
+    let home = 0; const off = crew.every((q) => q.cutWp >= 2);
+    const FM = Wd.farmIsOn(); crew.forEach((q, i) => { const p3 = FM ? (C.truckDone ? { x: CUT_BOOTS[i][0], y: CUT_BOOTS[i][1] } : { x: CUT_TRUCK[i][0], y: CUT_TRUCK[i][1] }) : CUT_SPOT[i], wp = [{ x: rampTop.x + (i % 2) * .5 + i * .15, y: rampTop.y - (i % 2) * .7 }, { x: rampBot.x + (i % 2) * .5, y: rampBot.y + i * .2 }, p3];   /* 16 Dec: on the farm, the truck first, then the barn */
+      if (FM && q.cutWp >= 3 && !C.truckDone) { q.moving = false; q.mode = 'cutIdle'; return; }   /* by the truck until Marcus has said it */
+      if (FM && C.truckDone && q.cutWp >= 3 && !q.cutBarn) { q.cutBarn = 1; q.cutWp = 2; }
       if (q.cutWp >= wp.length) { q.moving = false; q.mode = 'cutIdle'; home++; return; }
-      const r = q.cutWp < 2 ? (stepToward(q, wp[q.cutWp], .03 - i * .0004) ? 'arrived' : 'moving') : followPath(q, wp[2], .05 - (i === 3 ? .002 : 0));
+      if (C.hold) { if (C.beat === 4 && !C.pick) { const bk = crew.reduce((a, r) => (r.w.x > a.w.x ? r : a), crew[0]); if (q !== bk) { const o = [[-1.3, -.5], [-.9, .8], [-.4, -.9], [-1.6, .3]][i % 4]; q.moving = !stepToward(q, { x: bk.w.x + o[0], y: bk.w.y + o[1] }, .04); q.pv = { ...q.w }; return; } } q.moving = false; return; }   /* at the choice the four close up, so they are seen together */   /* W321: the choice, and the truck: they stop */
+      const r = q.cutWp < 2 ? (stepToward(q, wp[q.cutWp], CUT_RS - i * .0004) ? 'arrived' : 'moving') : followPath(q, wp[2], .026 - (i === 3 ? .002 : 0));
       if (r === 'arrived' || (q.cutWp < 2 && dist(q.w, wp[q.cutWp]) < .25)) q.cutWp++; else if (r === 'fail') { q.w = { ...wp[2] }; q.cutWp = 3; } });
-    const lead = crew.reduce((a, q) => (q.w.x < a.w.x ? a : q), crew[0]), back = crew.reduce((a, q) => (q.w.x > a.w.x ? a : q), crew[0]), off = crew.every((q) => q.cutWp >= 2);
-    if (!C.runDone) C.runDone = cutSay('run'); else if (off && !C.truckDone) C.truckDone = cutSay('truck');
-    if (home === crew.length && C.truckDone) { C.ph = 'farm'; C.lineT = 30; C.t = 0; }   /* W313: no fight any more (step 3b has none): the walkers fall behind */
-  } else if (C.ph === 'farm') { crew.forEach((q) => { q.moving = false; }); if (cutSay('farm')) { C.ph = 'build'; C.t = 0; crew.forEach((q, i) => { q.mode = 'hammer'; q.path = null; q.cutGo = i; }); SFX('build'); } }
-  else if (C.ph === 'build') {
+    /* the beats: Marcus and Lena on the road, the bitten man falls behind and calls, Amy, "Your call", the choice, the reaction, Ben, the truck */
+    const b = C.beat || 0;
+    if (b === 0) { if (C.t >= 560 && cutSay('run1')) C.beat = 1; }   /* W321: first a few seconds of the run with no words */
+    else if (b === 1) { if (C.t >= 600 && cutSay('bit')) C.beat = 2; }
+    else if (b === 2) { if (cutSay('amy')) C.beat = 3; }
+    else if (b === 3) { if (cutSay('call')) { C.beat = 4; C.hold = true; C.chT = 0; C.pickFn = cutChoice((k) => { C.pick = k; S.bittenMan = k === 'help' ? 'helped' : 'left'; C.beat = 5; C.hold = k === 'help'; C.pickT = C.t; }); } }
+    else if (b === 4) { if (!C.pick && C.pickFn && ++C.chT > 600) C.pickFn('keep'); }   /* ten seconds of game time with no answer: Keep running */
+    else if (b === 5) { if (C.pick === 'help' && C.t - C.pickT > 200) C.hold = false; if (cutSay(C.pick === 'help' ? 'helpR' : 'keepR') && (C.pick !== 'help' || !C.hold)) { C.hold = false; C.beat = 6; } }
+    else if (b === 6) { if (cutSay('ben')) C.beat = 7; }
+    else if (b === 7 && (FM ? crew.every((q) => q.cutWp >= 3) : off) && !C.truckDone) { if (!C.focus) { C.focus = cutWho('Guard'); C.hold = true; } if (cutSay('truck')) { C.beat = 8; C.holdT = C.t; } }
+    else if (b === 8 && C.t - C.holdT > 300) { C.hold = false; C.focus = null; C.truckDone = true; C.beat = 9; }
+    if (home === crew.length && C.truckDone) { crew.forEach((q) => { delete q.cutBarn; }); C.ph = 'farm'; C.lineT = 30; C.t = 0; C.set = null; }   /* W313: no fight any more (step 3b has none): the walkers fall behind */
+  } else if (C.ph === 'farm') { crew.forEach((q) => { q.moving = false; }); if (cutSay('farm')) { C.ph = 'rise'; C.t = 0; } }
+  else if (C.ph === 'rise') { crew.forEach((q) => { q.moving = false; }); if (C.t >= 960) { C.ph = 'pit'; C.t = 0; C.set = null; C.lineT = 0; } }   /* the camera rises over the farm while the sun comes up */
+  else if (C.ph === 'pit') {
+    const PT = cutPit(), spot = (i) => ({ x: PT.x + Math.cos([3.6, 2.2, 5.2, .9][i]) * 1.1, y: PT.y + Math.sin([3.6, 2.2, 5.2, .9][i]) * 1.1 }); let seated = 0;
+    crew.forEach((q, i) => { if (C.t > (Wd.farmIsOn() ? 1100 : 300)) { q.mode = 'campfire';   /* on the farm the walk from the barn round to the pen's gateway is longer */ q.moving = false; seated++; return; } const r = Wd.farmIsOn() ? followPath(q, spot(i), .03 + i * .0005) === 'arrived' || dist(q.w, spot(i)) < .2 : stepToward(q, spot(i), .02 + i * .0005); q.mode = 'cutIdle'; if (r) {   /* on the farm they walk round by the pen's gateway */ q.mode = 'campfire'; q.moving = false; seated++; } });
+    if (seated === 4 && !C.lit) { C.lit = 1; C.props = { ...C.props, pit: { ...cutPit(), lit: 1 } }; SFX('reward'); C.lineT = 40; }
+    if (C.lit && cutSay('pit')) { C.ph = 'done'; C.t = 0; C.lineT = 20; C.set = null; }
+  } else if (C.ph === 'build') {
     const b = C.hq, site = b ? [{ x: b.x - .45, y: b.y + .5 }, { x: b.x + b.w + .45, y: b.y + 1 }, { x: b.x + 1, y: b.y - .45 }, { x: b.x + .3, y: b.y + b.h + .45 }] : CUT_SPOT;
     crew.forEach((q, i) => { const r = followPath(q, site[i], CHASE); if (r !== 'moving') q.moving = false; });
     if (C.t % 50 === 0 && b) floats.push({ w: { x: b.x + 1, y: b.y + 1 }, t: '🔨', col: '#f0d9a0', a: 50 });
-    const sb = document.getElementById('cutSub'); if (sb && C.t === 1) sb.innerHTML = '';   /* W313: only step 3b's lines are shown (the hammers say the rest) */
     if (C.t >= 330) { cutPlaceHq(); C.ph = 'done'; C.t = 0; C.lineT = 50; crew.forEach((q) => { q.mode = 'cutIdle'; q.moving = false; q.path = null; }); }
-  } else if (C.ph === 'done') { if (cutSay('done') && C.t > 60) { C.ph = 'out'; C.t = 0; const bx = document.getElementById('cutBox'); if (bx) bx.classList.add('out'); } }
-  else if (C.ph === 'out') { if (C.t >= 70) return cutEnd(false); }
-  cutClock(); cutWalkers(crew, rampTop);
+  } else if (C.ph === 'done') { if ((C.build || cutSay('done')) && C.t > 240) { C.ph = 'out'; C.t = 0; C.cur = null; const bx = document.getElementById('cutBox'); if (bx) bx.classList.add('out'); } }
+  else if (C.ph === 'out') { if (C.t >= 70) { if (S.stageOpen) return openingToHello(); return cutEnd(false); } }
+  cutClock(); cutBitten(crew); cutWalkers(crew, rampTop); if (document.getElementById('scBub')) sceneShow();
   /* camera: follows the middle of the group, a little ahead of them; zooms back out at the end */
-  const cx = crew.reduce((a, q) => a + q.w.x, 0) / crew.length, cy = crew.reduce((a, q) => a + q.w.y, 0) / crew.length, k = C.ph === 'run' ? .06 : .03;
-  const lx = C.ph === 'run' ? .35 : C.ph === 'farm' ? -.8 : 0, ly = C.ph === 'run' ? .4 : C.ph === 'farm' ? 0 : .5;   /* the farm: the frame takes in the barn's door and Ben */ C.cx += (cx + lx - C.cx) * k; C.cy += (cy + ly - C.cy) * k;
-  const zt = C.ph === 'out' ? C.z0 : C.ph === 'run' ? C.z0 * 1.5 : C.z0 * 1.9; cam.z += (zt - cam.z) * (C.ph === 'out' ? .08 : .02); centerOn(C.cx, C.cy);
+  const choosing = C.ph === 'run' && C.beat === 4 && !C.pick;
+  const bm = C.bm && !C.bmGone && (C.beat || 0) <= 5 ? C.bm : null, n = crew.length + (bm ? 1 : 0), foc = C.focus;
+  const cx = foc ? foc.w.x : choosing && C.bm ? (crew.reduce((a, q) => a + q.w.x, 0) / crew.length + C.bm.w.x) / 2 : (crew.reduce((a, q) => a + q.w.x, 0) + (bm ? bm.w.x : 0)) / n, cy = foc ? foc.w.y : choosing && C.bm ? (crew.reduce((a, q) => a + q.w.y, 0) / crew.length + C.bm.w.y) / 2 : (crew.reduce((a, q) => a + q.w.y, 0) + (bm ? bm.w.y : 0)) / n, k = foc ? .05 : choosing ? .12 : C.ph === 'run' ? .06 : .03;
+  const lx = foc ? 0 : C.ph === 'run' ? .35 : C.ph === 'farm' ? -.8 : 0, ly = foc ? 0 : choosing ? .9 : C.ph === 'run' ? .4 : C.ph === 'farm' ? 0 : .5;   /* the farm: the frame takes in the barn's door and Ben */ C.cx += (cx + lx - C.cx) * k; C.cy += (cy + ly - C.cy - (C.ph === 'rise' ? Math.min(3, C.t / 310) : 0)) * k;
+  C.lift += ((choosing ? .5 : C.ph === 'run' ? .22 : 0) - C.lift) * .04;   /* W321: at the choice the frame closes in and the night lifts */
+  const zt = choosing ? C.z0 * 2.2 :   /* 16 Dec: closer at the choice, so the four and the bitten man fill the frame and the pines fall outside it */ C.ph === 'out' ? C.z0 : foc ? C.z0 * 2.4 : C.ph === 'rise' ? C.z0 * Math.max(.95, 1.9 - C.t / 940) : C.ph === 'run' ? C.z0 * (bm ? 1.4 : 1.5) : C.z0 * 1.9; cam.z += (zt - cam.z) * (C.ph === 'out' ? .08 : .02); centerOn(C.cx, C.cy);
+}
+function cutBitten(crew) {   /* the man who runs with them, falls behind, and is left or is helped */
+  const C = S.cut, m = C.bm; if (!m || C.bmGone) return; const back = crew.reduce((a, q) => (q.w.x > a.w.x ? q : a), crew[0]), b = C.beat || 0, off = crew.every((q) => q.cutWp >= 2);
+  const kill = () => { const i = S.z.indexOf(m); if (i >= 0) S.z.splice(i, 1); C.bmGone = true; };
+  if (C.pick === 'keep') { if (!C.down) { C.down = C.t; m.moving = false; } if (C.t - C.down > 170) kill(); return; }
+  if (C.pick === 'help' && b >= 7) return kill();   /* he parts from them at the farm road */
+  if (b >= 4 && !C.pick) { if (dist(m.w, back.w) > 3.2) { stepToward(m, { x: back.w.x + 3.0, y: back.w.y + .2 }, .09); m.pv = { ...m.w }; } else m.moving = false; return; }   /* he kneels close enough to be seen with the four */   /* waiting for the answer, on his knees on the road */
+  const spd = C.pick === 'help' ? CUT_RS * 1.8 : b >= 1 ? CUT_RS * .55 : CUT_RS * 1.02, to = { x: back.w.x + (C.pick === 'help' ? 1.3 : 1.1), y: back.w.y - .2 };
+  if (C.pick === 'help' && C.hold) { stepToward(m, { x: back.w.x + 1.0, y: back.w.y + .3 }, spd); return; }
+  if (C.pick === 'help' && dist(m.w, to) < .4) { m.moving = true; m.w.x -= CUT_RS * (back.moving ? 1 : 0); m.pv = { ...m.w }; return; }
+  stepToward(m, b >= 1 && !C.pick ? { x: m.w.x - 5, y: m.w.y } : to, spd); m.pv = { ...m.w };
 }
 function cutClock() {   /* W313: 04:40 to sunrise. The light follows C.hr (js/render3d.js); the rooster and the day's music come with the last line */
   const C = S.cut; if (C.hr == null) return;
-  if (C.ph !== 'done' && C.ph !== 'out') C.hr = Math.min(CUT_HR_HOLD, C.hr + CUT_HR_RATE);
+  if (C.ph !== 'done' && C.ph !== 'out' && C.ph !== 'rise' && C.ph !== 'pit') C.hr = Math.min(CUT_HR_HOLD, C.hr + CUT_HR_RATE);
   else if (C.hr < 6) { C.hr = Math.min(6, C.hr + .0015); if (C.hr >= 6) { SFX('dawn'); if (window.SND) SND.music(false, S.day); S.hour = 6; try { ui(); } catch (e) { /* the clock only */ } } }
   S.hour = Math.floor(C.hr);
 }
@@ -10742,11 +10893,11 @@ function cutClock() {   /* W313: 04:40 to sunrise. The light follows C.hr (js/re
    of the ramp, and from about 05:30 they turn and shamble back east along the road, out of the map. Staged: no zombie AI runs during the
    scene, so they never reach or hurt anyone. */
 function cutWalkers(crew, rampTop) {
-  const C = S.cut; if (!C.zs) return; const back = crew.reduce((a, q) => (q.w.x > a.w.x ? a : q), crew[0]), off = crew.every((q) => q.cutWp >= 2);
+  const C = S.cut; if (!C.zs) return; let back = crew.reduce((a, q) => (q.w.x > a.w.x ? q : a), crew[0]); if (C.bm && !C.bmGone && C.beat >= 1 && !(C.pick === 'help' && C.beat >= 5) && C.bm.w.x > back.w.x) back = C.bm; const off = crew.every((q) => q.cutWp >= 2);
   if (C.hr >= 5.5 && C.ph !== 'run') C.zBack = true;
   for (const z of C.zs) { if (!S.z.includes(z)) continue; const k = z.cutK || 0; z.mode = 'zchase'; z.target = null;
     if (C.zBack) { stepToward(z, { x: Wd.COLS + 2, y: Wd.HWY_Y + .5 + CUT_ZY[k] }, .016 + k * .001); if (z.w.x > Wd.COLS - .6) { const i = S.z.indexOf(z); if (i >= 0) S.z.splice(i, 1); } }
-    else if (!off) { z.target = back; const to = { x: back.w.x + .9 + k * .38, y: back.w.y + CUT_ZY[k] }; stepToward(z, to, dist(z.w, to) > .3 ? .034 : .024 - k * .0005); }   /* close behind: on screen with the four */
+    else if (!off) { z.target = back; const to = { x: back.w.x + .9 + k * .38, y: back.w.y + CUT_ZY[k] }; if (!C.hold || dist(z.w, to) > 1.2) stepToward(z, to, dist(z.w, to) > .3 ? CUT_RS * 1.35 : CUT_RS * .97 - k * .0003); else z.moving = false; }   /* close behind: on screen with the four */
     else { const to = { x: rampTop.x + .7 + k * .45, y: Wd.HWY_Y + .5 + CUT_ZY[k] * .8 }; stepToward(z, to, .022); if (dist(z.w, to) < .05) z.moving = false; }
   }
 }
@@ -10755,6 +10906,8 @@ function cutPlaceHq() {
   (window.ZH_BURSTS ||= []).push({ x: C.hq.x + C.hq.w / 2, y: C.hq.y + C.hq.h / 2, t: performance.now() }); SFX('reward'); banner('⛺ THE CAMP IS UP'); C.hq = null;
 }
 function cutEnd(skip) {
+  if (S.cut && S.cut.scene) return sceneEnd(skip);   /* W321 */
+  if (S.stageOpen && S.cut && S.cut.ph !== 'hello') return openingToHello();   /* W321: Skip in the run or the farm: Hello */
   const C = S.cut; if (!C) return; cutPlaceHq(); const crew = S.sv.slice(0, 4);
   crew.forEach((q, i) => { if (skip || !Wd.walkable(world, Math.floor(q.w.x), Math.floor(q.w.y))) q.w = { ...CUT_SPOT[i] }; q.pv = { ...q.w }; q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.bark = null; q.cutTag = null; q.cutWp = undefined; q.target = null; q.faceW = null; q.cutSw = undefined; q.stateTicks = 30 + i * 20; });
   for (const z of C.zs || []) { const k = S.z.indexOf(z); if (k >= 0) S.z.splice(k, 1); }   /* W313: the scene's walkers never stay in town */
@@ -10762,10 +10915,11 @@ function cutEnd(skip) {
   S.cut = null; cutUi(false); cam.z = C.z0; centerOn(7.5 + OFF, 10 + OFF); updateZoomLabel();
   spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker');
   if (!S.mission) beginMission(); say('Day 1. Build up the camp before night falls.'); saveGame(); ui();
+  if (S.sc2) { if (skip) S.sc2.charger = 1; else scAfterHello(); }   /* W321: Ben and the charger, right after Hello */
 }
 const INTRO_B = ['generator', 'fuelstill', 'ammobench', 'ammofactory', 'pump', 'greenhouse', 'coldstore', 'radio', 'armory', 'workshop', 'barracks', 'hospital', 'quarry', 'lumber', 'pallet'];
 function introTick() {   /* every few seconds: what is new on screen? */
-  if (tick % 60) return; try { scTick(); } catch (e) { /* a scene never stops the game */ } S.intro = S.intro || {}; if (tick % 240 === 120) { hvStartCheck(); tutTick(); }
+  if (tick % 60) return; try { scTick(); scDay1Tick(); } catch (e) { /* a scene never stops the game */ } S.intro = S.intro || {}; if (tick % 240 === 120) { hvStartCheck(); tutTick(); }
   if (S.day <= 1 && S.hour < 9) for (const q of S.sv) S.intro['job:' + q.job] = S.intro['job:' + q.job] || 1;   /* the starting crew needs no introduction */
   for (const z of S.z) if (z.hp > 0 && !z.zoo && z.mode !== 'appear') { if (z.type === 'boss') { if (intro('boss:' + (z.bk || 'mutant'))) return; } else if (intro('z:' + z.type)) return; }
   for (const q of S.sv) if (intro('job:' + q.job)) return;
@@ -11008,6 +11162,157 @@ function showBuildingInfo(b, tab) {
   const mv = $('bMove'); if (mv) mv.onclick = () => moveBuilding(b); const dm = $('bDem'); if (dm) dm.onclick = () => demolish(b);
 }
 
+/* ---------------- W321 step 1 (owner, 15 Dec: "Yes, go"): the scene player for the slower opening (docs/project/45-STORY-OPENING-SLOWER.md).
+   A scene is a row of CUTS: shots (where the camera goes, how long it takes) with lines {who, text} under them. The player plays it by
+   itself: each line stays about 2.5 s + 45 ms a character; a tap hurries the line (never needed); letterbox bars, no HUD, the game paused
+   (it reuses S.cut, which already does all three); Skip is always there. Two looks for a spoken line, to be chosen from pictures:
+   A = a bubble over the speaker's head with the name above the words; B = a glass box at the bottom with the speaker's 3D face, name and
+   the words typing in. ?cut=test plays the test scene at the Camp (?cutlook=A|B picks the look; ZHCUT.look('A') switches it while it plays).
+   The opening of today (cutStart, 3D.102 / W313) is not touched: it is ported in a later step. ---------------- */
+const CUTS = {
+  /* shots: cam {x, y (tiles), z (times the opening's zoom), move (s to get there)}, pre (s of quiet before the first line), post (s after the last);
+     lines: who = a founder's first name (Marcus, Amy, Lena, Ben). The words of this scene are placeholders to look at, not story. */
+  test: { title: 'Scene player · test', hr: 19.2, spots: [[14.35, 14.05], [13.55, 14.45], [15.15, 14.35], [14.6, 14.9]],   /* where Marcus, Amy, Lena and Ben stand: on the open ground in front of the Camp's gate */
+    shots: [
+      { cam: { x: 14.4, y: 14.4, z: 2.3, move: 0 }, pre: 1.2, lines: [{ who: 'Marcus', text: 'Test line one. North fence is holding, for tonight.' }, { who: 'Amy', text: 'Test line two. Everyone is counted and everyone is here.' }] },
+      { cam: { x: 14.2, y: 14.3, z: 3.2, move: 2.2 }, pre: .6, post: 1.2, lines: [{ who: 'Lena', text: 'Test line three. A long one, to see how a longer line wraps and how long it stays on the screen.' }, { who: 'Ben', text: 'Test line four.' }] },
+    ] },
+};
+const CUT_BOY = { Marcus: 0, Amy: 1, Lena: 2, Ben: 3 };   /* the camp start's order */
+let cutLook = 'A';   /* owner, 15 Dec: look A (a bubble over the head, the name above the words) is the only look the scenes use; B's code stays, unused (ZHCUT.look('B') still switches it for a picture) */
+const cutRead = (t) => 2500 + 45 * t.length;   /* ms a line stays: about 2.5 s + 45 ms a character */
+const sceneWho = (n) => { const crew = S.sv.slice(0, 4); return crew.find((q) => (q.name || '').split(' ')[0] === n) || crew[CUT_BOY[n]] || crew[0]; };
+function playCut(id, o) {
+  const D = CUTS[id]; if (!D || (S.cut && !(o && o.chain)) || S.sh) return false; o = o || {};
+  const crew = S.sv.slice(0, 4), ev = [];
+  const C = S.cut = { ph: 'scene', scene: id, t: 0, line: 0, lineT: 0, z0: cutZoom(), cam0: o.cam0 || { x: cam.x, y: cam.y, z: cam.z }, back: o.back || crew.map((q) => ({ w: { ...q.w }, mode: q.mode })), ev, last: 0, timer: 0, cur: null, hr: D.hr != null ? D.hr : null, then: o.then || null, after: o.after || null, props: null, walks: [], zw: [], zs: [] };
+  if (D.setup) D.setup(C, crew);
+  if (D.spots) crew.forEach((q, i) => { q.w = { x: D.spots[i][0], y: D.spots[i][1] }; q.pv = { ...q.w }; q.path = null; q.dest = null; q.moving = false; q.mode = 'cutIdle'; q.bark = null; });
+  else crew.forEach((q) => { q.path = null; q.dest = null; q.moving = false; q.mode = 'cutIdle'; q.bark = null; q.pv = { ...q.w }; });
+  const ctr = () => ({ x: crew.reduce((a, q) => a + q.w.x, 0) / crew.length, y: crew.reduce((a, q) => a + q.w.y, 0) / crew.length });
+  const rc = (c) => { if (c.x !== 'crew') return c; const m = ctr(); return { ...c, x: m.x + (c.dx || 0), y: m.y + (c.dy || 0) }; };
+  D.shots.forEach((sh) => { ev.push({ k: 'cam', cam: rc(sh.cam) }); (sh.do || []).forEach((fn) => ev.push({ k: 'do', fn })); ev.push({ k: 'wait', ms: (sh.pre != null ? sh.pre : .8) * 1000 }); sh.lines.forEach((l, i) => { if (i) ev.push({ k: 'wait', ms: 350 }); ev.push({ k: 'line', ...l }); }); ev.push({ k: 'wait', ms: (sh.post != null ? sh.post : .5) * 1000 }); });
+  const c0 = rc(D.shots[0].cam); C.cx = c0.x; C.cy = c0.y; C.cz = C.z0 * c0.z; centerOn(C.cx, C.cy, C.cz);
+  if (window.SND && !o.chain) SND.music(true, S.day);
+  document.getElementById('app').classList.add('cutMode'); cutUi(true); sceneUi(D); return true;
+}
+function sceneUi(D) {
+  const box = document.getElementById('cutBox'); if (!box) return;
+  if (!document.getElementById('scCss')) { const st = document.createElement('style'); st.id = 'scCss'; st.textContent = `
+#cutBox .scB{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;min-height:98px;padding:10px 16px 10px 10px;border-radius:22px;background:rgba(16,22,28,.66);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.3);color:#fff;font-family:Manrope,system-ui,sans-serif;transition:opacity .25s,transform .25s}
+#cutBox .scB.off,#cutBox .scBub.off{opacity:0;transform:translateY(6px);pointer-events:none}#cutBox .scB .scFace{flex:0 0 78px;width:78px;height:78px;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4a5a5e,#1d2628);border:1px solid rgba(255,255,255,.22)}#cutBox .scFace img{width:100%;height:100%;display:block;object-fit:cover}
+#cutBox .scB .scNm{font:800 13px/1 Manrope,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#C6FF4D;margin-bottom:6px}#cutBox .scB .scNm i{font-style:normal;color:#C9D1D9;font-weight:700;letter-spacing:.04em;margin-left:6px}
+#cutBox .scB .scTx{font:700 16px/1.35 Manrope,system-ui,sans-serif;color:#fff}#cutBox .scTx .h{visibility:hidden}#cutBox .scB .scTxt{flex:1;min-width:0}
+#cutBox .scBub{position:absolute;width:max-content;max-width:min(240px,64vw);padding:8px 12px 9px;border-radius:16px;background:#fff;color:#1b2227;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:Manrope,system-ui,sans-serif;transform:translate(-50%,-100%);transition:opacity .25s;pointer-events:none}
+#cutBox .scBub::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}#cutBox .scBub b{display:block;font:800 11px/1 Manrope,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3f7a12;margin-bottom:4px}#cutBox .scBub span{font:700 14px/1.3 Manrope,system-ui,sans-serif;display:block}
+#cutBox .scBub.shout{background:#E5483A;color:#fff}#cutBox .scBub.shout::after{border-top-color:#E5483A}#cutBox .scBub.shout b{color:#ffe3de}#cutBox .scBub.nm{padding:3px 10px;border-radius:999px;background:rgba(13,10,7,.62);box-shadow:none;transform:translate(-50%,0)}#cutBox .scBub.nm::after{display:none}#cutBox .scBub.nm span{display:none}#cutBox .scBub.nm b{margin:0;color:#f3e6c8}\n#cutBox .scCh{position:absolute;left:18px;right:18px;bottom:calc(46px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}#cutBox .scCh button{min-height:54px;border-radius:16px;border:2px solid #C6FF4D;background:rgba(16,22,28,.86);color:#fff;font:800 17px Manrope,system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.4)}#cutBox .scCh button:first-child{background:#C6FF4D;color:#16200a}\n#cutBox .ttl.sc{opacity:.85}`; document.head.appendChild(st); }
+  const t = box.querySelector('.ttl'); if (t) { t.textContent = D.title || ''; t.classList.add('sc'); } const sub = box.querySelector('#cutSub'); if (sub) sub.remove();
+  if (!document.getElementById('scBub')) box.insertAdjacentHTML('beforeend', `<div class="scB off" id="scB"><div class="scFace"><img alt="" id="scImg"></div><div class="scTxt"><div class="scNm" id="scNm"></div><div class="scTx" id="scTx"></div></div></div><div class="scBub off" id="scBub"><b id="scBn"></b><span id="scBt"></span></div>`);
+  if (!box.dataset.sc) { box.dataset.sc = 1; box.addEventListener('click', (e) => { if (e.target.closest('#cutSkip') || e.target.closest('.scCh')) return; const C = S.cut; if (C && !C.scene) { if (C.cur) C.lineT = Math.min(C.lineT, 20); return; } if (!C || !C.scene) return; if (C.cur && C.cur.k === 'line') { if (C.typed < C.cur.text.length) { C.typed = C.cur.text.length; C.timer = Math.min(C.timer, 900); } else C.timer = 0; } else C.timer = Math.min(C.timer, 0); }); }   /* a tap hurries the line; nobody has to tap */
+  sceneLook();
+}
+function sceneLook() { const b = document.getElementById('scB'), u = document.getElementById('scBub'); if (!b || !u) return; b.style.display = cutLook === 'B' ? '' : 'none'; u.style.display = cutLook === 'A' ? '' : 'none'; sceneShow(); }
+const sceneFace = (q) => { const z = window.ZH3D; if (!z || !z.snap) return ''; try { return z.snap(q, { key: 'scface', half: .2, W: 192, H: 192, yaw: -.25, elev: .08 }) || ''; } catch (e) { return ''; } };
+function sceneShow() {   /* paint the current line in the look that is on */
+  const C = S.cut, L = C && C.cur && C.cur.k === 'line' ? C.cur : null, b = document.getElementById('scB'), u = document.getElementById('scBub'); if (!b || !u) return;
+  b.classList.toggle('off', !L); u.classList.toggle('off', !L); if (!L) return;
+  const q = L.q || sceneWho(L.who), nm = L.q ? L.who : (q.name || L.who).split(' ')[0], n = Math.max(0, Math.min(L.text.length, Math.floor(C.typed || 0)));
+  if (cutLook === 'B') { if (b.dataset.q !== String(q.id)) { b.dataset.q = q.id; document.getElementById('scImg').src = sceneFace(q); document.getElementById('scNm').innerHTML = `${esc(nm)}<i>${esc(q.job || '')}</i>`; }
+    const html = `<span class="v">${esc(L.text.slice(0, n))}</span><span class="h">${esc(L.text.slice(n))}</span>`; const tx = document.getElementById('scTx'); if (tx.dataset.h !== html) { tx.dataset.h = html; tx.innerHTML = html; } }
+  else { document.getElementById('scBn').textContent = nm; document.getElementById('scBt').textContent = L.text; u.classList.toggle('shout', !!L.shout); u.classList.toggle('nm', !L.text);
+    let p = null; const nmOnly = !L.text; try { p = ZH3D.screenOf(q.w.x, q.w.y, nmOnly ? -.12 : 1.3); } catch (e) { /* not drawn yet */ } if (p) { const w = u.offsetWidth || 200, x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, p.x * innerWidth)); const hh = u.offsetHeight || 60, y = nmOnly ? Math.max(.11 * innerHeight + 8, Math.min(.85 * innerHeight - hh - 6, p.y * innerHeight + 2)) : Math.max(.11 * innerHeight + hh + 8, Math.min(.85 * innerHeight - 6, p.y * innerHeight)); u.style.left = Math.round(x) + 'px'; u.style.top = Math.round(y) + 'px'; }   /* inside the picture, between the letterbox bars */ }
+}
+function sceneTick() {
+  const C = S.cut, now = performance.now(), dt = Math.min(120, C.last ? now - C.last : 16); C.last = now; C.t += dt;
+  if (C.camTo) { C.camK = Math.min(1, C.camK + dt / 1000 / C.camTo.move); const k = C.camK * C.camK * (3 - 2 * C.camK), f = C.camFrom, o = C.camTo; C.cx = f.x + (o.x - f.x) * k; C.cy = f.y + (o.y - f.y) * k; C.cz = f.z + (o.z - f.z) * k; if (C.camK >= 1) C.camTo = null; centerOn(C.cx, C.cy, C.cz); }
+  for (const w of C.walks) if (!w.done) { const r = stepToward(w.q, w.to, w.spd * dt / 16.67); w.q.pv = { ...w.q.w }; if (r) { w.done = true; w.q.moving = false; if (w.then) w.then(); } }   /* W321: who is walking where */
+  for (const w of C.zw) if (!w.done && S.z.includes(w.z)) { const r = stepToward(w.z, w.to, w.spd * dt / 16.67); w.z.pv = { ...w.z.w }; w.z.mode = 'zchase'; w.z.target = null; if (r) { w.done = true; w.z.moving = false; } }
+  if (C.ph === 'out') { if ((C.timer -= dt) <= 0) sceneEnd(false); return; }
+  if (C.cur && C.cur.k === 'line') C.typed = Math.min(C.cur.text.length, (C.typed || 0) + dt * .034);   /* about 34 characters a second */
+  if (C.cur && (C.timer -= dt) > 0) { if (C.cur.k === 'line') sceneShow(); return; }
+  C.cur = C.ev.shift(); if (!C.cur) { C.ph = 'out'; C.timer = C.then ? 200 : 700; const bx = document.getElementById('cutBox'); if (bx && !C.then) bx.classList.add('out'); sceneShow(); return; }
+  const e = C.cur;
+  if (e.k === 'cam') { const m = e.cam.move || 0; C.timer = 0; if (m <= 0) { C.cx = e.cam.x; C.cy = e.cam.y; C.cz = C.z0 * e.cam.z; centerOn(C.cx, C.cy, C.cz); } else { C.camFrom = { x: C.cx, y: C.cy, z: C.cz }; C.camTo = { x: e.cam.x, y: e.cam.y, z: C.z0 * e.cam.z, move: m }; C.camK = 0; } }
+  else if (e.k === 'wait') C.timer = e.ms; else if (e.k === 'line') { C.typed = 0; C.timer = e.hold || cutRead(e.text); if (e.text) SFX('click'); }
+  else if (e.k === 'do') { C.timer = 0; try { e.fn(C); } catch (er) { console.warn('scene do', er); } }
+  sceneShow();
+}
+function sceneEnd(skip) {
+  const C = S.cut; if (!C || !C.scene) return; const crew = S.sv.slice(0, 4);
+  if (skip && S.stageOpen) return openingToHello();   /* Skip in Acts 2 to 4: on to Hello */
+  for (const w of C.zs || []) { const k = S.z.indexOf(w); if (k >= 0) S.z.splice(k, 1); }
+  if (C.then && !skip) { const f = C.then; S.cut = null; f(C); return; }   /* the next act, without the bars going away */
+  crew.forEach((q, i) => { const b = C.back[i]; if (b) { q.w = b.w; q.pv = { ...b.w }; } q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.cutTag = null; });
+  S.cut = null; cutUi(false); cam.x = C.cam0.x; cam.y = C.cam0.y; cam.z = C.cam0.z; clampCam(); updateZoomLabel(); if (window.SND) SND.music(false, S.day);
+  if (!S.mission) beginMission(); ui(); if (C.after) C.after(skip);
+}
+
+/* ---------------- W321 the new opening (docs/project/45-STORY-OPENING-SLOWER.md; the words are section 8, approved 15 Dec) ----------------
+   Act 1 is the phone (prologue, 27-test-pages-title-backups.js). The game then starts as a STAGE (S.stageOpen: it is never saved; zhNewOpts.opening):
+   Act 2 the highway camp (a scene here), Act 3 the run (cutStart('run'), 25-field-notes.js: the bitten man, the choice, the truck), Act 4 the farm
+   at sunrise (the same engine), then Hello (naming); Start reloads into the real game (opts.opened, opts.bitten) where the camp is raised and Day 1 begins.
+   The camp and the fire pit are stand-ins drawn from boxes (js/render3d.js, syncOpening). Skip anywhere = Hello. */
+const SC_C = { x: 31, y: 4.6 };   /* the stand-in camp, on the north-east highway */
+const scPose = (who, mode, o) => { const q = sceneWho(who); q.mode = mode; q.moving = false; Object.assign(q, o || {}); return q; };
+const scGo = (C, who, x, y, spd, then) => { const q = sceneWho(who); q.mode = 'cutIdle'; q.moving = true; C.walks = C.walks.filter((w) => w.q !== q); C.walks.push({ q, to: { x, y }, spd, then }); return q; };
+function scHuman(C, x, y) { spawn(x, y, 'raider'); const z = S.z[S.z.length - 1]; z.w = { x, y }; z.pv = { x, y }; z.human = true; z.mode = 'cutIdle'; z.stateTicks = 0; z.siege = false; z.cut = true; z.target = null; z.hp = z.max = 30; C.zs.push(z); return z; }
+function scWalkers(C, xs, y0) { return xs.map((x, k) => { spawn(x, y0 + (k % 3) * .55, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y: y0 + (k % 3) * .55 }; z.pv = { ...z.w }; z.mode = 'zchase'; z.stateTicks = 0; z.siege = false; z.cut = true; z.target = null; C.zs.push(z); return z; }); }
+const scBarrel = [[-.95, .75], [.95, .8], [-.9, -.55], [.95, -.45]];   /* where the four sit round the barrel: Marcus, Amy, Lena, Ben */
+CUTS.camp = { title: 'The highway camp · a year later', hr: 4.7,
+  setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y } }; C.noMusic = 1; C.lift = .4; },
+  spots: [[27.4, 8.6], [33.3, 6.5], [29.2, 6.9], [28.0, 5.7]],
+  shots: [
+    { cam: { x: 28, y: 6.2, z: 1.2, move: 0 }, pre: .3, post: .2, lines: [], do: [(C) => { scWalkers(C, [39.5, 39.9, 39.6], 3.6); C.zs.forEach((z) => { z.mode = 'cutIdle'; }); scPose('Amy', 'fix'); const st = scHuman(C, 34.3, 6.7); C.stranger = st; scPose('Ben', 'cutIdle'); scPose('Lena', 'gather', { gatherK: 'bin' }); }] },
+    { cam: { x: 32, y: 6.2, z: 1.3, move: 10 }, pre: 8, post: 0, lines: [] },
+    { cam: { x: 29.2, y: 8.6, z: 2.5, move: 2.4 }, pre: .5, post: .5, do: [(C) => { scGo(C, 'Marcus', 31.2, 8.7, .017, () => { scPose('Marcus', 'gather', { gatherK: 'wreck' }); }); }], lines: [{ who: 'Marcus', text: '', hold: 5400 }] },
+    { cam: { x: 29.6, y: 6.6, z: 2.7, move: 2 }, pre: .3, post: .4, lines: [{ who: 'Lena', text: '', hold: 4800 }] },
+    { cam: { x: 33.8, y: 6.4, z: 2.7, move: 2 }, pre: .3, post: .4, lines: [{ who: 'Amy', text: '', hold: 4800 }] },
+    { cam: { x: 28.2, y: 5.5, z: 2.8, move: 2 }, pre: .3, post: .4, lines: [{ who: 'Ben', text: '', hold: 4800 }] },
+    { cam: { x: 31, y: 5.0, z: 2.5, move: 2.4 }, pre: .4, post: 2.0, do: [(C) => { ['Marcus', 'Amy', 'Lena', 'Ben'].forEach((n, i) => scGo(C, n, SC_C.x + scBarrel[i][0], SC_C.y + .3 + scBarrel[i][1], .03, () => scPose(n, 'campfire'))); }],
+      lines: [{ who: 'Lena', text: 'one tin short. i counted twice.' }, { who: 'Marcus', text: 'We stretch it. Eat slow.' }, { who: 'Ben', text: "When this is over, I'm planting something." }, { who: 'Lena', text: 'amy, do you miss your old job?' }, { who: 'Amy', text: 'Not one day. Eat something.' }] },
+    { cam: { x: 31, y: 5.0, z: 2.3, move: 1.2 }, pre: .2, post: .3, do: [() => SFX('alarm')], lines: [] },
+    { cam: { x: 31, y: 5.0, z: 2.3, move: 0 }, pre: 1.1, post: .2, do: [(C) => { ['Marcus', 'Amy', 'Lena', 'Ben'].forEach((n) => scPose(n, 'cutIdle')); }], lines: [{ who: 'Marcus', text: "That's the bell. Packs. Now.", shout: true, hold: 2800 }] },
+    { cam: { x: 33.5, y: 5.2, z: 2.0, move: 2.5 }, pre: .2, post: 1.0, do: [(C) => { C.zs.forEach((z, k) => { if (z === C.stranger) return; z.cutK = k; C.zw.push({ z, to: { x: 36.4 + k * .75, y: 4.4 + (k % 3) * .55 }, spd: .03 }); }); const q = C.stranger; if (q) C.zw.push({ z: q, to: { x: 28, y: 9.5 }, spd: .02 }); SFX('groan'); ['Marcus', 'Amy', 'Lena', 'Ben'].forEach((n, i) => scGo(C, n, 33.2 + i * .55, Wd.HWY_Y + .5 + (i % 2 ? .95 : .15), .04)); }], lines: [{ who: 'Lena', text: "they're through the wire!", shout: true, hold: 2600 }] },
+  ] };
+CUTS.charger = { title: '', hr: null, shots: [{ cam: { x: 'crew', y: 0, z: 2.5, move: 0 }, pre: .9, post: 1.0, lines: [{ who: 'Ben', text: 'Uncle never threw anything out. Hand me your phone. It winds up.' }] }] };
+CUTS.dusk = { title: 'Dusk', hr: null, shots: [
+  { cam: { x: 'crew', y: 0, z: 2.4, move: 0 }, pre: .8, post: .3, lines: [{ who: 'Lena', text: 'who talks like that? ...i kind of like him.' }, { who: 'Marcus', text: "He's right about the dark. Walls up." }] },
+  { cam: { x: 22, y: 5.4, z: 1.45, move: 3.2 }, pre: .2, post: 1.4, lines: [] }] };
+CUTS.dawn = { title: 'Day 2 · 06:00', hr: null,
+  setup(C, crew) { const h = world.buildings.find((b) => b.type === 'hq') || { x: 14, y: 17, w: 3, h: 3 }, px = h.x + h.w + 1.3, py = h.y + h.h * .5; C.props = { pit: { x: px, y: py, lit: 1 } };
+    crew.forEach((q, i) => { const a = [3.6, 2.2, 5.2, .9][i]; q.w = { x: px + Math.cos(a) * 1.15, y: py + Math.sin(a) * 1.15 }; q.pv = { ...q.w }; }); C.pit = { x: px, y: py }; },
+  shots: [{ cam: { x: 'crew', y: 0, z: 2.5, move: 0 }, pre: .6, post: 1.0, do: [() => ['Marcus', 'Amy', 'Lena', 'Ben'].forEach((n) => scPose(n, 'campfire'))],
+    lines: [{ who: 'Marcus', text: 'Still standing. Good.' }, { who: 'Lena', text: "i hate mornings. this one's ok." }, { who: 'Amy', text: 'Everyone breathing. Count again anyway.' }, { who: 'Ben', text: "Kettle's on. No hurry." }] }] };
+/* the stage: Act 2 begins, and each act hands over to the next */
+function openingStart() {
+  S.stageOpen = 1; S.hour = 23; const crew = S.sv.slice(0, 4);
+  const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) { S.stageHq = world.buildings.splice(hi, 1)[0]; Wd.bump(world); }
+  playCut('camp', { then: () => cutStart('run') });
+}
+function openingToHello() {   /* Skip, or Act 4's last line: clean the stage, show Hello over the paused view; Start reloads into the real game */
+  const C = S.cut; for (const z of S.z.slice()) if (z.cut) { const k = S.z.indexOf(z); if (k >= 0) S.z.splice(k, 1); }
+  if (C && C.bm) { const k = S.z.indexOf(C.bm); if (k >= 0) S.z.splice(k, 1); }
+  S.cut = { ph: 'hello', t: 0, z0: cutZoom(), props: null }; cutUi(false); document.getElementById('app').classList.add('cutMode'); if (window.SND) SND.music(false, 1);
+  helloSetup(SLOT - 1);
+}
+/* the choice of Act 3: two buttons in the game's style; after 10 s of no answer, Keep running (the run goes on) */
+function cutChoice(cb) {
+  const box = document.getElementById('cutBox'); if (!box) { cb('keep'); return; } let done = false; const el = document.createElement('div'); el.className = 'scCh'; el.id = 'scCh';
+  el.innerHTML = '<button data-k="keep">Keep running</button><button data-k="help">Help him</button>'; box.appendChild(el);
+  const pick = (k) => { if (done) return; done = true; clearTimeout(t); el.remove(); cb(k); }; el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pick(b.dataset.k); }; }); const t = setTimeout(() => pick('keep'), 40000); return pick;
+}
+/* Day 1's scenes: only in a safe moment (nobody of the dead near the four, no card open); once each; only in a town that started through Hello (S.sc2) */
+function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen) return false; if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); return !S.z.some((z) => z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
+function scDay1Tick() {
+  const D = S.sc2; if (!D || S.cut) return;
+  if (!D.dusk && S.day === 1 && S.hour >= 19 && S.hour < 24 && (S.hour > 19 || tick % 1000 > 300) && scSafe()) { D.dusk = 1; playCut('dusk'); }
+  else if (!D.dusk && S.day >= 2) D.dusk = 1;
+}
+function scAfterHello() { const D = S.sc2; if (D && !D.charger) { D.charger = 1; setTimeout(() => { if (!S.cut) playCut('charger', { after: () => hvOpen(true) }); }, 600);   /* 16 Dec: then the chat opens with Ben handing the phone back (W322) */ } }
+function scDawn(again) {   /* the first 06:00: the four by the fire, one line each, then "You made it" (morningCard) */
+  const D = S.sc2; if (!D || D.dawn || S.day < 2 || S.day > 3 || !scSafe()) return false; D.dawn = 1; return playCut('dawn', { after: again }) ;
+}
+window.ZHCUT = { len: (id) => { const D = CUTS[id]; let ms = 0; D.shots.forEach((sh) => { ms += (sh.pre != null ? sh.pre : .8) * 1000; sh.lines.forEach((l, i) => { if (i) ms += 350; ms += l.hold || cutRead(l.text); }); ms += (sh.post != null ? sh.post : .5) * 1000; }); return ms / 1000; }, play: (id) => playCut(id || 'test'), look: (v) => { if (v === 'A' || v === 'B') { cutLook = v; sceneLook(); } return cutLook; }, state: () => S.cut && S.cut.scene ? { scene: S.cut.scene, ph: S.cut.ph, ev: S.cut.ev.length, cur: S.cut.cur, typed: S.cut.typed } : null, hurry: () => { const C = S.cut; if (C && C.scene) C.timer = 0; }, CUTS };
 /* ---------------- input ---------------- */
 const pointers = new Map(); let gesture = null, tapStart = null;
 const local = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -11104,7 +11409,7 @@ $('btnDebug').onclick = () => { debug = !debug; $('btnDebug').classList.toggle('
 
 /* ---------------- loop ---------------- */
 function simTick() { Wd.touch(); cmdTick();
-  if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
+  if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } if (S.sh && S.sh.practice) return; S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y };   /* V2.33: previous position, for smooth drawing between ticks */
   tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); for (const z of S.z) if (z.hp <= 0) nurseFall(z);   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
@@ -11175,14 +11480,14 @@ async function init() {
   const restored = titleOn || ZOO ? null : loadGame();
   if (!restored) {
     let o = {}; if (!titleOn) { try { o = JSON.parse(localStorage.getItem('zhNewOpts') || '{}') || {}; localStorage.removeItem('zhNewOpts'); } catch (e) { o = {}; } } const tq = (k) => QS.get(k);   /* V2.46: chosen on the new-game screen (?start=&diff= for testing) */
-    S.diff = DIFFS[tq('diff') || o.diff] ? (tq('diff') || o.diff) : 'normal'; S.mods = modList(tq('mods') ? tq('mods').split(',') : o.mods); setMap(tq('map') || o.map || 'farm'); applyStart(tq('start') || o.start || 'camp'); if (o.legacy) applyLegacy(); if (Array.isArray(o.apps)) S.apps = o.apps.slice(); if (o.hvOff) S.hvOff = 1;   /* 3D.112; 3D.406 apps arrive */
-    cutFence(); if ((!titleOn && !ZOO) && !QS.get('nocut')) S.cutPending = true; else { spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker'); }   /* 3D.102 the broken farm fence; the opening cutscene (the zombies come after it) */
+    S.diff = DIFFS[tq('diff') || o.diff] ? (tq('diff') || o.diff) : 'normal'; S.mods = modList(tq('mods') ? tq('mods').split(',') : o.mods); setMap(tq('map') || o.map || 'farm'); applyStart(tq('start') || o.start || 'camp'); if (o.legacy) applyLegacy(); if (Array.isArray(o.apps)) S.apps = o.apps.slice(); if (o.hvOff) S.hvOff = 1;   /* 3D.112; 3D.406 apps arrive */ if (o.opened && !o.hvOff) S.sc2 = {}; if (o.bitten === 'left' || o.bitten === 'helped') S.bittenMan = o.bitten;   /* W321: Day 1's scenes only in a town that came through Hello; the pick of Act 3 is remembered */
+    cutFence(); if ((!titleOn && !ZOO) && !QS.get('nocut') && !QS.has('cut')) S.cutPending = o.opening ? 'opening' : true; else { spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker'); }   /* 3D.102 the broken farm fence; the opening cutscene (the zombies come after it) */
   } else { for (let i = 0; i < 3; i++) spawn(); if (restored.cam && restored.cam.z) { cam.z = restored.cam.z; cam.x = restored.cam.x; cam.y = restored.cam.y; clampCam(); } }
   if (!restored || !restored.cam) centerOn(7.5 + OFF, 10 + OFF, Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25)));
   if (titleOn) { $('loading').style.display = 'none'; showTitle(); requestAnimationFrame(frame); return; }
   if (!restored) { let nm = null; try { nm = localStorage.getItem('zhNewName'); localStorage.removeItem('zhNewName'); } catch (e) { /* ignore */ } if (nm) S.townName = nm.slice(0, 22); }
   if (QS.get('shtest')) setTimeout(() => showShPractice(), 1200);   /* 3D.114 the practice page */
-  if (S.cutPending) { delete S.cutPending; cutStart(); } autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.mission && !S.cut) beginMission(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
+  if (S.cutPending) { const cp = S.cutPending; delete S.cutPending; if (cp === 'opening') openingStart(); else cutStart('build'); } else if (QS.get('cut') && CUTS[QS.get('cut')]) playCut(QS.get('cut'));   /* W321 ?cut=test: a scene of the player, in a new game without the opening */ autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.mission && !S.cut) beginMission(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
   if (GEAR) gearStart(); else if (SVT) svtStart(); else if (ZOO) zooStart();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* not supported */ }   /* V2.42: ask the browser not to evict saves */
   if (loadedFrom === 'bak') note('important', '💾 LOADED THE DAY BACKUP', { log: `The latest save of this slot was damaged, so the backup from Day ${S.day} was loaded. The damaged copy was kept.` });
@@ -11540,7 +11845,7 @@ const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
   if (e == null) { phTitle('home'); return; }
-  prologue(() => ptNewForm(e));
+  prologue((skipped) => { if (skipped) ptNewForm(e); else playSlot(e, 'Zombie Haven', { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }); });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
 }
 function ptNewForm(e) {
   if (phoneOn()) { helloSetup(e); return; }   /* 3D.404: Hello */
@@ -11556,6 +11861,7 @@ const HL_FOUR = [['Marcus', '#3b78d9', 1, 'Guard'], ['Lena', '#d9483b', 3, 'Scav
 const hlFace = ([n, , id, job]) => { try { return OPTS.pics !== false && window.ZH3D && ZH3D.ready && ZH3D.portrait ? ZH3D.portrait({ id, name: n, job, eq: {} }) : null; } catch (e) { return null; } };
 function hlFaces() { const B = $('hlBox'); if (!B || B.dataset.pg !== '0') return; const I = B.querySelectorAll('.hlFour i'); if (!I.length || I[0].querySelector('img')) return;
   const u = HL_FOUR.map(hlFace); if (u.some((x) => !x)) { setTimeout(hlFaces, 500); return; } I.forEach((e, k) => { e.classList.add('face'); e.innerHTML = `<img src="${u[k]}" alt="">`; }); }
+const hlOpen = () => ({ opened: 1, ...(S.bittenMan ? { bitten: S.bittenMan } : {}) });   /* W321: the town started through the new opening; the pick of Act 3 travels with it */
 function helloSetup(slot, pg, nm) {
   /* 3D.436 (owner, 16 Dec: "no more land to choose from, no more difficult or different catch. Just one game mode."): Hello is one page now. Name this place,
      Start. Every new town gets the farm, the Survivor mode and no twists (the legacy start, when one is saved, is still a switch under the name). */
@@ -11567,8 +11873,8 @@ function helloSetup(slot, pg, nm) {
   const body = `<div class="hlSub">The farm off Route 9.</div><input id="hlName" class="hlField" maxlength="22" value="${esc(nm)}" autocomplete="off" enterkeyhint="done" aria-label="Town name"><div class="hlFour">${HL_FOUR.map((F) => { const u = hlFace(F); return `<span><i${u ? ' class="face"' : ''} style="background:${F[1]}">${u ? `<img src="${u}" alt="">` : F[0][0]}</i>${F[0]}</span>`; }).join('')}</div>`
     + (lg ? `<div class="hlList" style="margin-top:12px">${row('id="hlLeg"', '🌳', 'Legacy start', `${lg.from} · ${(lg.vets || []).map((v) => v.name).join(', ')}`, `<span class="hlSw${newOpt.legacy ? ' on' : ''}"></span>`)}</div>` : '');
   box.innerHTML = `<div class="hlBg"></div><div class="hlTop"><button id="hlCancel">Cancel</button></div><h1 class="hlH1">Name this place</h1><div class="hlBody">${body}</div><button class="hlGo" id="hlGo">Start</button>`;
-  const start = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'farm', legacy: !!(lg && newOpt.legacy), apps: ['build'] }); };   /* 3D.406: a new town set up through Hello starts with Build only */
-  $('hlCancel').onclick = () => { box.remove(); phTitle(); };
+  const start = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'farm', legacy: !!(lg && newOpt.legacy), apps: ['build', 'more', 'people', 'town'], ...hlOpen() });   /* 16 Dec (owner: "People, more should not have to wait for unlock. These seems like normal function on a phone"): only Explore still arrives (Amy's road map) */ };   /* 3D.406: a new town set up through Hello starts with Build only */
+  $('hlCancel').onclick = () => { if (S.stageOpen) { location.href = location.pathname; return; } box.remove(); phTitle(); };
   $('hlGo').onclick = start;
   if ($('hlLeg')) $('hlLeg').onclick = () => { newOpt.legacy = !newOpt.legacy; helloSetup(slot, 0, name()); };
   { const i = $('hlName'); i.onkeydown = (e) => { if (e.key === 'Enter') start(); }; hlFaces(); }
@@ -11596,39 +11902,51 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
   v.addEventListener('loadeddata', () => { got = true; box.classList.remove('wait'); }); v.addEventListener('playing', () => { got = true; box.classList.remove('wait'); }); box.classList.add('wait');
   tm.push(setTimeout(() => { if (!got && v.readyState < 2 && !box.classList.contains('subs')) { v.removeAttribute('src'); box.classList.remove('wait'); subs(); } }, 8000));
 }
+/* W321 (owner, 15 Dec: "Yes, go"; docs/project/45-STORY-OPENING-SLOWER.md, Act 1): the prologue plays itself, about 60 s, nobody has to tap. A year ago, an ordinary evening:
+   Mum, the groceries and the school's group chat arrive one by one with their sounds, Forever Fresh plays V1 on the phone, Channel 6 cuts in with V8, the missed calls stack,
+   the phone buzzes, the glass cracks, black. Then ONE YEAR LATER, cracked, Lena's text. A tap hurries what is on screen (never needed); Skip is always there.
+   done(true) = Skip (Hello at once, as before); done(false) = the whole prologue was seen: the game starts and Acts 2 to 4 play in 3D (25b-scenes.js). */
 function prologue(done) {
-  if (!phoneOn()) { done(); return; }
+  if (!phoneOn()) { done(true); return; }
   plWarm();
   const old = $('plBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'plBox'; document.body.appendChild(box);
-  let fin = false; const finish = () => { if (fin) return; fin = true; const v = $('plVid'); if (v) v.remove(); box.remove(); done(); };
+  let fin = false; const finish = (skip) => { if (fin) return; fin = true; if (box._wake) box._wake(); const v = $('plVid'); if (v) v.remove(); if (skip) { box.remove(); done(true); } else { box.classList.add('plOutNow'); setTimeout(() => { box.remove(); done(false); }, 450); } };
   const nf = (id, bg, ic, app, when, b, sub) => `<button class="ptN plN" id="${id}"><span class="ptT" style="background:${bg}">${ic}</span><span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${b}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
-  const PLAY = '<i class="plPl">▶</i>', st = (l, pct, red) => `<div class="ptSt"${red ? ' style="color:#ff6b5e"' : ''}><span>${l}</span><span>${Math.round(pct * 100)}%<span class="plBat"><i style="width:${Math.max(2, Math.round(18 * pct))}px"></i></span></span></div>`;
-  const glow = (id) => { box.querySelectorAll('.plN').forEach((e) => e.classList.toggle('glow', e.id === id)); };
-  /* a year ago */
-  const step = (n) => {
-    box.dataset.step = n;
-    if (n <= 3) {
-      const T = ['18:42', '18:42', '21:05', '23:40'][n], L = [];
-      if (n >= 3) { L.push(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (4)')); L.push(nf('plEm', '#7d1f1f', '!', 'Emergency alert', '2 min ago', 'Do not bring your dead to hospital')); }
-      if (n >= 2) L.push(nf('pl6', '#c0392b', '6', 'Channel 6', n === 2 ? 'now' : '2 h ago', 'Breaking: stay indoors', 'Tap to watch' + PLAY));
-      L.push(nf('plFF', '#e8b23a', '🥫', 'Forever Fresh', n === 1 ? 'now' : n === 2 ? '2 h ago' : '5 h ago', 'FREE FOR A YEAR!', 'Tap to watch' + PLAY));
-      box.className = 'pl then';
-      box.innerHTML = `${st('Valley Mobile · LTE', [0, .87, .64, .41][n])}<div class="ptD">Friday, 14 October</div><div class="ptTm">${T}</div><div class="plNs">${L.join('')}</div><button class="ptSw${n === 3 ? ' glow' : ' off'}" id="plSw">Swipe up</button><button class="plSkip" id="plSkip">Skip</button>`;
-      if (n === 1) glow('plFF'); if (n === 2) glow('pl6');
-      $('plFF').onclick = () => plClip('v1', () => { if (box.dataset.step === '1') step(2); });
-      if ($('pl6')) $('pl6').onclick = () => plClip('v8', () => { if (box.dataset.step === '2') step(3); });
-      $('plSw').onclick = () => { if (n === 3) step(4); };
-    } else {   /* one year later */
-      box.className = 'pl later';
-      box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}${st('No service', .04, true)}<div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
-        <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', 'run. now.')}</div><button class="ptSw glow" id="plSw">Swipe up to run</button><button class="plSkip" id="plSkip">Skip</button>`;
-      glow('plLena'); $('plLena').onclick = finish; $('plSw').onclick = finish;
-    }
-    $('plSkip').onclick = finish;
-  };
-  let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; });
-  box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 60) { if (box.dataset.step === '3') step(4); else if (box.dataset.step === '4') finish(); } y0 = null; });
-  step(1);
+  const PLAY = '<i class="plPl">▶</i>', st = (l, pct, red) => `<span${red ? ' style="color:#ff6b5e"' : ''}>${l}</span><span${red ? ' style="color:#ff6b5e"' : ''}>${Math.round(pct * 100)}%<span class="plBat"><i style="width:${Math.max(2, Math.round(18 * pct))}px"></i></span></span>`;
+  const sleep = (ms) => new Promise((r) => { const t = setTimeout(r, ms); box._wake = () => { clearTimeout(t); r(); }; });   /* a tap wakes the wait early */
+  const clip = (k) => new Promise((r) => plClip(k, r));
+  const sfx = (n) => { try { SFX(n); } catch (e) { /* silent */ } };
+  const glow = (id) => box.querySelectorAll('.plN').forEach((e) => e.classList.toggle('glow', e.id === id));
+  const ns = () => box.querySelector('.plNs'), add = (html, snd) => { const t = document.createElement('div'); t.innerHTML = html; ns().prepend(t.firstElementChild); sfx(snd || 'ping'); };
+  const clock = (tm, pct) => { box.querySelector('.ptTm').textContent = tm; box.querySelector('.ptSt').innerHTML = st('Valley Mobile · LTE', pct); };
+  box.className = 'pl then';
+  box.innerHTML = `<div class="ptSt"></div><div class="ptD">Friday, 14 October</div><div class="ptTm"></div><div class="plNs"></div><div class="plBlack"></div><button class="plSkip" id="plSkip">Skip</button>`;
+  clock('18:42', .87);
+  $('plSkip').onclick = () => finish(true);
+  box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
+  (async () => {
+    await sleep(1800); if (fin) return;
+    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', 'you coming? i’m doing the roast')); await sleep(3200); if (fin) return;
+    add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(3200); if (fin) return;
+    add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(3200); if (fin) return;
+    add(nf('plFF', '#e8b23a', '🥫', 'Forever Fresh', 'now', 'FREE FOR A YEAR!', 'Tap to watch' + PLAY)); glow('plFF'); await sleep(2600); if (fin) return;
+    await clip('v1'); if (fin) return;
+    clock('21:05', .64); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; });
+    add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(2600); if (fin) return;
+    await clip('v8'); if (fin) return;
+    clock('23:40', .41); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; glow(''); });
+    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(1200); if (fin) return; }
+    add(nf('plEm', '#7d1f1f', '!', 'Emergency alert', 'now', 'Do not bring your dead to hospital'), 'event'); await sleep(1500); if (fin) return;
+    ns().classList.add('plBuzz'); sfx('buzz'); await sleep(900); if (fin) return; sfx('buzz'); await sleep(1000); if (fin) return;
+    box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
+    box.querySelector('.plBlack').classList.add('on'); await sleep(1900); if (fin) return;
+    box.className = 'pl later';
+    box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}<div class="ptSt">${st('No service', .04, true)}</div><div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
+      <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', 'run. now.')}</div><div class="plBlack on"></div><button class="plSkip" id="plSkip">Skip</button>`;
+    $('plSkip').onclick = () => finish(true); await sleep(60); box.querySelector('.plBlack').classList.remove('on'); await sleep(1400); if (fin) return;
+    glow('plLena'); sfx('buzz'); await sleep(6500); if (fin) return;
+    finish(false);
+  })();
 }
 function ptClose() { const b = $('ptBox'); if (b) b.remove(); }
 const ptPlaces = () => [0, 1, 2].filter((i) => i !== TT_SLOT || (slotInfo(i) && !slotInfo(i).broken && !slotInfo(i).test)).map((i) => { const x = slotInfo(i); return [i, x && !x.broken && !x.test ? x : null]; });
@@ -11805,7 +12123,7 @@ function showBackup(msg) {   /* in game (event log → Backup): export this town
 }
 // test / debug hook (no effect on gameplay)
 window.ZH = { BUILD_TAG, bleedBeat, bleedFrac, HEART_LOG, ORD_FX, ordFx, FIRST_NAMES, LAST_NAMES, STORY_NAMES, emote, carAlarm: (x, y) => carAlarm(x, y), alarmCands: (x, y) => alarmCands(x, y), facTier: (k) => facTier(k), facGear: (k) => facGear(k),  showGoals: () => showGoals(), showTrophies: () => showTrophies(), DF: () => DF(),  ARRIVE, TUNE,   /* balance knobs (tools/balance/README.md) */ shBot: { act: (c) => shAct(c), move: (at) => shMoveTo(at), call: (k) => shCall(k) },   /* 3D.130 orders without the screen, for the balance bot (tools/balance/sh_probe.py) */ CAMP_PLAN, get SH_ROOMS() { return SH_ROOMS; }, get SH_DOORS() { return SH_DOORS; }, SH_AX, SH_AY, shGridOf: () => shGrid(), shWorldOf: (x, y) => shWorld(x, y), showShPractice, shTap, showLegacy, legSel, crisisDaily, promoteSpec, promoteHyb, hybOptions, specWhy, needsBanner, setExpVeh: (k) => { expSel.veh = k || null; }, vehReady, VEH, vehArrive, vehBuildCart, vehRepair, vehDrive, unitPanel, raiderDown, spawn, spawnRaid, startStronghold, shCall, shEnd, shTick, SH_DEFS, shPower, STORY, fac, boom, upgradeTown, levelUpDone, earnBanner, rankConds, showUpgrade, showTown, supplyCap, matCap, scrapCap, zombieTypes, intro, INTRO, danger, powerTick, powered, gunners, tryTrap, trapAt, trapMap, trapMax, rearmAll, trapsSpent, helpReady, facilityRules, newJob, collectBonus, autoStaff, ECO, supplyCap, rationNeed, radioHelp, triggerTownEvent, foundryHour, allyDaily, threatNow, rollRaider, breatherWatch, graceOn, raidsOpen, FIRST_RAID_LVL, FIRST_BOSS_DAY, resMat, rpStarter, RP_STARTER, setHerbs, herbOn, HERB_RATE, collectBonus, BLEED_CALL, zPw, DAY_SLOW, DAY_WEAK, followPath, streetsFull, BOSS_WAIT_MAX, sweepOn, acquireEnemy, nearTown, townHurt, lvMs, lvTick, lvRush, rtText, LV_MIN, sitesAway, arriveGap, visitorArrival, firstGift, stageCheck, guideProgress, FIRST_GIFTS, earlyWood, STARTS, finaleTick, finaleHour, crisisTick, CRISES, crisisHour, hordeStart, helpTick, ageOf, newcomer, mk, impactFx, note, downAlert, alertHub, bark, barkSomeone, craftTool, TOOLS, radioOk, lootReveal, lootEntries, showStash, dropBag, openBag, hqTier, canPay, bCost, upgradeBuilding, upgradeCheck, jobList: () => jobList(), newSite: (t, x, y) => { const d = DEFS[t], nb = { type: t, x, y, rot: 0, w: d.w, h: d.h, q: d.q, a: d.a, staff: null }; (S.sites ||= []).push(newJob(nb, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); return nb; }, upgradeTown, holdEvent, showUpgrade, rankConds, TOWN_EVENTS, RANK_REQ, ui, showBuildingInfo, showBuild, showTown, showSurvivors, STORY, bondOf, popCap, popNow, BANDAGE: () => BANDAGE_COST, repairBurnt, traderArrive, traderBuy, traderTrade, givePet, S, world, Wd, cam, project, unproject, insideBuilding, tapAt, unitPanel, doResearch, craft, RESEARCH, researched, upkeepTotal, equip, stat, ITEMS, stashAdd, expandTerritory, spawnRaid, spawnBoss, changeProfession, gainXp, SKILLS, isNight, startTool, updatePreview, centerOn, draw, simTick, step(n) { for (let i = 0; i < n; i++) simTick(); }, spawn, mk, get sel() { return sel; }, get preview() { return preview; }, get selected() { return selected; }, get tick() { return tick; }, serialize, saveGame, closeP, expAutoSquad, startExpedition, tripUpdate, showExpedition, expLocked, EXP_DEFS, showEventPopup, autoStaff, tryWall, killSurvivor, useBandage, upgradeBuilding, upgradeCheck, hourlyProduction, supplyStats, isWorking, supplyCap, DEFS, setDebug(v) { debug = v; }, finaleTest: () => finaleHour(), legacyDone, signalReady, startFinale, scoreOf, tryPost, postMax, encOdds, get saveBlocked() { return saveBlocked; }, get saveErr() { return saveErr; }, get loadedFrom() { return loadedFrom; }, get advShown() { return advShown; }, militia, setPolicy, policy, onShift, wreckSpots, pixelCacheSize: () => pixelCache.size, pixelCacheMB: () => Math.round([...pixelCache.values()].reduce((t, c) => t + c.width * c.height * 4, 0) / 1e5) / 10, econ, showResource, ECO, get objMarks() { return objMarks; }, alerts, note, sendDefender, get simSpeed() { return simSpeed; }, get repairFirst() { return repairFirst; }, demolish, BASE_TW, get groundChunks() { return groundChunks; } };
-Object.assign(window.ZH, { showMemories, radioTip, radioHour, hvSend, hvQuiet, hvStartCheck, rankRoom, bedCount, orderRescue, focusBoss, ai, cmdPill, showInventory, hvPrev, showMessages, openMapSoon, ttJump, roomWhy, popCap, ttRun, menuPaused, madeIt, hasApp, appInstall, HV, resForecast, econ, expSel, cmdStart, cmdPanel, cmdEnd, medkits, engage, pickGear, gearUpgrade, upgradeSpots, havenReview, weekStart, addLoot, keepCap, });   /* 3D.67 test hooks */
+Object.assign(window.ZH, { showMemories, radioTip, radioHour, hvSend, hvOpen, hvDusk, hvBurst, hvReact, hvFlush, hvLog, hvQuiet, hvStartCheck, rankRoom, bedCount, orderRescue, focusBoss, ai, cmdPill, showInventory, hvPrev, showMessages, openMapSoon, ttJump, roomWhy, popCap, ttRun, menuPaused, madeIt, hasApp, appInstall, HV, resForecast, econ, expSel, cmdStart, cmdPanel, cmdEnd, medkits, engage, pickGear, gearUpgrade, upgradeSpots, havenReview, weekStart, addLoot, keepCap, });   /* 3D.67 test hooks */
 Object.assign(window.ZH, { forecastFor, STORY, BOSS_KINDS, quarDaily, quarClean, helixDaily, helixFree, helixStalkerDown, hollowDaily, facHour, foundryDaily });   /* V3D.17 test hooks */
 Object.assign(window.ZH, { CLASS_LIST, EXP_ENC, FIELD_CAP, GOALS_DAILY, Iso, MISSION_DEFS, OPTS, SLOT, TILE_PX, TRAITS, TWs, advisorTips, advisorUpdate, alertsTick, assignRescue, atPost, autoRepair, awayCredit, backupText, beginMission, bestDefender, bleedMax, bondsDaily, burnDown, careTicks, claimGoal, comebackConvoy, confirmPreview, currentObjective, dayKey, ecoLast24, encChoose, encDefault, encPopup, encResolve, endBuildMode, engaged, eventQueue, eventSchedule, bossNear, bossGap, expEncounter, expTraitLoot, fieldNotesHtml, findGaps, fitBoost, genFuel, goalsHtml, goalsTick, hDay, hardshipCheck, hitBuilding, hungryPen, importBackup, legacyCheck, lureFire, medicFindPatient, missionProgress, moveBuilding, newPet, newProduce, parseBackup, patrolDest, postsAssign, prodMult, pushUnitsOut, rally, rangeOf, ration, reloadGun, kidName, removePost, retreatCheck, retreatPct, rollTrait, rush, rushCheck, showPost, slotInfo, startAid, startFire, townAppeal, traderLeave, traitRange, trapOkTile, tryRoad, wallBroken, weaponOf });   /* test hooks read only by tests/run_tests.py (they had been pruned from the list above; when running tools/dce/prune.js, pass tests/run_tests.py as a user file) */
 init();

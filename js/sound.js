@@ -90,6 +90,9 @@
       for (const [dt, k, v, r] of hits) { sfx(c, o, t + dt, k + rnd3(), v * .36, r); sfx(c, o, t + dt, 'metalL' + rnd3(), v * .19, 1.35); }
     },
     click: (c, o, t) => { pluck(c, o, t, 1400, .12, .08); noise(c, o, t, .012, .08, 4500, 2); },
+    ping: (c, o, t) => { bell(c, o, t, N(24), .09); bell(c, o, t + .13, N(31), .08); },   /* W321: a phone's notification */
+    buzz: (c, o, t) => { for (let i = 0; i < 3; i++) { tone(c, o, t + i * .16, 92, .11, 'sawtooth', .16); noise(c, o, t + i * .16, .1, .09, 180, 1.2, 'lowpass'); } },   /* a phone shaking on a table */
+    glass: (c, o, t) => { noise(c, o, t, .09, .5, 3200, .7, 'highpass'); tone(c, o, t, 90, .25, 'sine', .35, 45); for (let i = 0; i < 9; i++) tone(c, o, t + .03 + i * .045, 2400 + Math.random() * 3600, .07, 'triangle', .07); },   /* the screen cracks */
     chime: (c, o, t) => { bell(c, o, t, N(15), .09); bell(c, o, t + .09, N(22), .08); },
     reward: (c, o, t) => { [12, 16, 19, 24].forEach((s, i) => bell(c, o, t + i * .08, N(s), .08)); pluck(c, o, t, N(0), .2, 1); },
     coin: (c, o, t) => { clang(c, o, t, 1800, .07, .35); clang(c, o, t + .07, 2400, .07, .5); },

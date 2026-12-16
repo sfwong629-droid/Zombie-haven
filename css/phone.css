@@ -933,3 +933,17 @@ html.phone .ptBt { display: flex; gap: 10px; } html.phone .ptBt button { flex: 1
 html.phone .ptBt .go { background: #c8f04a !important; color: #1c2a08; } html.phone .ptBt .red { background: #e5493f !important; color: #fff; }
 html.phone #ptToast { position: absolute; left: 20px; right: 20px; top: calc(70px + env(safe-area-inset-top)); z-index: 40; padding: 10px 14px; border-radius: 14px; background: rgba(40, 40, 44, .92); font-size: 13.5px; text-align: center; }
 html.phone #holdBox .hIc > .ptShot, html.phone #holdBox .hIc > .srT, html.phone #holdBox .hIc > .ptT { width: 100%; height: 100%; }
+/* 3D.539 (W322): the Haven chat as real texts: the grey group line, the emoji tag under a text, a bubble that carries one */
+html.phone .hvNote { align-self: center; margin: 8px 0 6px; font-size: 12px; color: #9aa0a8; text-align: center; max-width: 86%; }
+html.phone .hvBub { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 80%; } html.phone .hvBub .txB { max-width: 100%; }
+html.phone .hvMe { display: flex; flex-direction: column; align-items: flex-end; align-self: flex-end; max-width: 82%; } html.phone .hvMe .txB.me { max-width: 100%; }
+html.phone .hvRx { display: inline-flex; align-items: center; gap: 4px; margin: -7px 0 2px 10px; padding: 1px 7px 1px 6px; border-radius: 11px; background: #3a3f48; border: 2px solid #15181d; font-size: 13px; line-height: 18px; position: relative; z-index: 1; }
+html.phone .hvMe .hvRx { margin: -7px 10px 2px 0; } html.phone .hvRx b { font: 700 9.5px -apple-system, system-ui, sans-serif; opacity: .65; margin-right: 2px; }
+html.phone .hvThread .txB { animation: none; } html.phone .hvThread .hvNew .txB, html.phone .hvThread .hvTyW .txB { animation: txIn .22s ease-out; }   /* 3D.539: only a text that has just come in slides in */
+html.phone .hvNew, html.phone .hvTyW { display: contents; }
+/* W321 the opening's Act 1 plays itself: the black fade, the buzz, the cracking glass */
+html.phone #plBox .plBlack { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .9s; pointer-events: none; z-index: 5; } html.phone #plBox .plBlack.on { opacity: 1; }
+html.phone #plBox.plOutNow { transition: opacity .45s; opacity: 0; }
+html.phone #plBox .plNs.plBuzz { animation: plBuzz .45s linear 2; } @keyframes plBuzz { 0%, 100% { transform: none; } 15% { transform: translateX(-7px) rotate(-.7deg); } 35% { transform: translateX(7px) rotate(.7deg); } 55% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+html.phone #plBox .plN.plBump { animation: plBump .4s ease-out; } @keyframes plBump { 30% { transform: scale(1.04); } }
+html.phone #plBox .ptCrack.draw { opacity: .9; z-index: 4; stroke-width: 2.2; } html.phone #plBox .ptCrack.draw path { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: plCr .8s ease-out forwards; } @keyframes plCr { to { stroke-dashoffset: 0; } }

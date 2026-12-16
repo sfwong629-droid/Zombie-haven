@@ -38,7 +38,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     await p.click('#hvHow2'); await p.waitForTimeout(300); await tips();
     th = await p.evaluate(() => { const s = document.querySelector('#ib .hvSnip'); return { b: [...document.querySelectorAll('#ib .txB')].map((e) => e.innerText), how: !!document.getElementById('hvHow2'),
       snip: s && [...s.querySelectorAll('.hvSt')].map((e) => (e.querySelector('b') || e).innerText.trim() + (e.classList.contains('on') ? '*' : '') + (e.querySelector('img') ? '[img]' : '') + (e.querySelector('.apT') ? '[app]' : '')) }; });
-    ok(th.b.includes('how?') && th.b.includes('Build, then Rain Barrel.') && !th.how && th.snip && th.snip.length === 3 && /^Build.*\[app\]/.test(th.snip[0]) && /Rain Barrel.*\[img\]/.test(th.snip[1]) && /inside the fence\*/.test(th.snip[2]), `${n}: how? gives the steps and a picture: ${JSON.stringify(th)}`);
+    ok(th.b.includes('how?') && th.b.includes('Tap Build, then Rain Barrel.') && !th.how && th.snip && th.snip.length === 3 && /^Build.*\[app\]/.test(th.snip[0]) && /Rain Barrel.*\[img\]/.test(th.snip[1]) && /inside the fence\*/.test(th.snip[2]), `${n}: how? gives the steps and a picture: ${JSON.stringify(th)}`);
     const sz = await p.evaluate(() => [...document.querySelectorAll('.hvReply button')].map((e) => Math.round(e.getBoundingClientRect().height)));
     ok(sz.length && sz.every((x) => x >= 44), `${n}: reply buttons 44 px+: ${sz}`);
     await p.screenshot({ path: path.join(out, `chat_built_thread_${n}.png`) });
