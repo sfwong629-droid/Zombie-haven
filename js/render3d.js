@@ -302,7 +302,7 @@ function buildGround() {
     const r = hash(x, y), inB = x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1;
     const edge = Math.max(0, B.x0 - x, x - B.x1, B.y0 - y, y - B.y1);
     let k; const fa = G.Wd.farmIsOn() ? G.Wd.farmAt(x, y) : null, farmRoadOut = G.Wd.farmIsOn() && x >= 24 && x <= 25 && y >= G.ROWS;
-    if (fa && fa !== 'field' || farmRoadOut) k = fa === 'road' || farmRoadOut ? '#4a4843' : fa === 'drive' ? '#a39a86' : fa === 'yard' ? DIRT[(r * 4) | 0] : '#463e35';   // 3D.436 the county road, the driveway, the yard; what stands on the burnt footprints
+    if (fa && fa !== 'field' || farmRoadOut) k = fa === 'road' || farmRoadOut ? '#4a4843' : fa === 'drive' ? '#8fa045' : fa === 'yard' ? DIRT[(r * 4) | 0] : '#463e35';   // 3D.436 the county road, the driveway, the yard; what stands on the burnt footprints
     else if (fa === 'field' && !inB) k = r < .5 ? '#7a6a42' : '#80703f';   // ploughed ground under the crop rows
     else if (inB && regrow(x, y) && !G.Wd.isRoad(W, x, y)) k = r < .5 ? '#90a046' : '#97a44a';   // V3D.6: grass growing back into the town dirt
     else if (inB || (edge === 1 && r < .55)) k = DIRT[(r * 4) | 0];
@@ -628,7 +628,7 @@ function farmHouse(P, F) {   // 3D.542: the burned farmhouse is a 2x2 ruin (abou
   b(.4, .6, .45, '#5a2f22', -W * .3, .5, D * .22); L(cyl(.24, .26, .5, 8), '#4a4a4c', W * .05, .45, D * .15);   // a rusted stove and a drum
 }
 function farmBarn(P, F) {   // 3D.544: the barn is a collapsed ruin nobody can shelter in: the front wall still stands with its doors hanging and the gutter on its eave, the roof lies in the rooms, a side wall is down, weeds grow through it
-  const k = F.barn, cx = (k.x + k.w / 2) * T, cz = (k.y + k.h / 2) * T + .75, S = .72, M = (x, y, z, r = 0, rx = 0, rz = 0) => M4(cx, 0, cz).multiply(M4(x * S, y * S, z * S, r, rx, rz, 1)), b = (w, h, d, c, x, y, z, r, rx, rz) => P.put(box(w * S, h * S, d * S), c, M(x, y, z, r, rx, rz));
+  const k = F.barn, cx = (k.x + k.w / 2) * T, cz = (k.y + k.h / 2) * T + .6, S = .52,   /* 16 Dec (owner: "the barn still look too big compare to the camp"): .72 -> .52 */ M = (x, y, z, r = 0, rx = 0, rz = 0) => M4(cx, 0, cz).multiply(M4(x * S, y * S, z * S, r, rx, rz, 1)), b = (w, h, d, c, x, y, z, r, rx, rz) => P.put(box(w * S, h * S, d * S), c, M(x, y, z, r, rx, rz));
   const RED = '#8f3a30', RED2 = '#7a3128', WHITE = '#cfc7b0', WOOD = '#6a5240', CHAR = '#2f2824', ROT = '#52443a', TIN = '#7d6f66';
   b(6.8, .05, 4.6, '#2c2824', 0, .03, 0);   // the scorched, rotten floor
   b(6.6, .1, 4.2, '#3a2f28', 0, .1, 0.05);
@@ -689,13 +689,11 @@ function buildFarm() {
     const ns = F.road.ns; for (let y = fy.y1; y <= ROWS_X; y++) { if (y % 2 === 0 && hash(y, 43) > .15) PF.put(box(.1, .012, 1.2), '#bda24a', M4((ns.x0 + 1) * T, .047, (y + .5) * T));
       for (const x of [ns.x0 * T + .2, (ns.x1 + 1) * T - .2]) if (hash(y * 3, x) > .3) PF.put(box(.07, .012, T * .9), '#b4afa2', M4(x, .047, (y + .5) * T)); }
     for (let x = fy.x0 + 2; x < ns.x0; x++) if (hash(x, 47) > .3) PF.put(box(T * .9, .012, .07), '#b4afa2', M4((x + .5) * T, .047, fy.y0 * T + .2)); }
-  // ---- the driveway: gravel with grass in the middle, a flared mouth onto the road
-  { const d = F.drive; for (let x = d.x0; x <= d.x1 + 1; x++) { const cz = (d.y0 + .5) * T, cx = (x + .5) * T, r = hash(x * 5, 3);
-      PF.put(box(T, .035, T * (x > d.x1 - 1 ? 1.5 : .98)), r < .5 ? '#a89f8a' : '#9d9480', M4(cx, .018, cz + (x > d.x1 - 1 ? .3 : 0)));
-      for (let i = 0; i < 3; i++) PF.put(new THREE.DodecahedronGeometry(.07, 0), '#8c8474', M4(cx + (hash(x + i, 8) - .5) * 2, .06, cz + (hash(i, x) - .5) * 1.6));
-      if (hash(x, 21) < .5) PF.put(new THREE.ConeGeometry(.1, .3, 4), '#8a9040', M4(cx + hash(x, 3) * 1.4 - .7, .15, cz + (hash(x, 5) - .5) * .5)); } }
-  // ---- the farmyard: packed dirt and gravel in front of the buildings, oil stains and tyre ruts
-  { const y = F.yard; for (let yy = y.y0; yy <= y.y1; yy++) for (let xx = y.x0; xx <= y.x1; xx++) { if (Wd.farmAt(xx, yy) !== 'yard') continue; const r = hash(xx * 7, yy * 3 + 2); PF.put(box(T, .03, T), r < .4 ? '#a59a82' : r < .7 ? '#9a8f78' : '#aa9f86', M4((xx + .5) * T, .016, (yy + .5) * T)); if (r > .86) PF.put(box(.9, .012, .6), '#7d7464', M4((xx + .3 + r * .4) * T, .04, (yy + .6) * T, r * 9)); } }
+  // ---- the driveway: 16 Dec (owner: "there is a lot of concrete pad"): two worn dirt wheel ruts with grass between, no paving; the farmyard is bare packed earth (the ground itself)
+  { const d = F.drive, cz = (d.y0 + .5) * T; for (let x = d.x0; x <= d.x1 + 1; x++) { const cx = (x + .5) * T, r = hash(x * 5, 3);
+      for (const o of [-.55, .55]) PF.put(box(T * 1.02, .02, .42), r < .5 ? '#8f7650' : '#86704c', M4(cx, .012, cz + o + (hash(x, 7) - .5) * .08));
+      for (let i = 0; i < 2; i++) PF.put(new THREE.DodecahedronGeometry(.06, 0), '#8c8474', M4(cx + (hash(x + i, 8) - .5) * 2, .05, cz + (hash(i, x) > .5 ? .55 : -.55)));
+      if (hash(x, 21) < .6) PF.put(new THREE.ConeGeometry(.1, .3, 4), '#8a9040', M4(cx + hash(x, 3) * 1.4 - .7, .15, cz + (hash(x, 5) - .5) * .3)); } }
   // ---- the buildings
   farmHouse(P, F); farmBarn(P, F); farmWell(P, F);
   // ---- the cold fire pit (the Camp is built over it)
