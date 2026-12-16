@@ -28,5 +28,10 @@ for sec in secs:
         th['p'].append(d)
     out.append(th)
 assert len(out) == 12 and all(len(t['p']) == 6 for t in out), [(t['n'], len(t['p'])) for t in out]
+# 3D.550: one more folder that no trip finds: Denny Marsh (45-STORY-OPENING-SLOWER.md §9). Paper 1 is Path A's, paper 2 Path B's.
+# The name tag's words are from the page; the recipe's are a draft (the page names it but does not write it).
+out.append({'k': 'denny', 'n': 'Denny Marsh', 'p': [
+    {'t': "Denny's name tag", 'w': 'his phone, at the gate', 'h': '<b>DENNY</b><br>Millbrook Elementary · Kitchen<br><br><i class="fpNote">Day 1, the camp road: Denny Marsh</i>', 'l': 3},
+    {'t': "Denny's soup recipe", 'w': 'June, from Greenwater', 'h': '<b>School-kitchen soup, for 40</b> <i>(hand-copied, in pencil)</i><br>2 big onions<br>6 carrots, 6 potatoes<br>A cabbage, and whatever is green<br>Water to the line on the big pot<br>Salt at the end, not the start<br>Simmer till the kids come in<br><br>Pea faces optional. They eat more with them.<br>— D.M.', 'l': 5}]})
 p = os.path.join(R, 'assets/story/papers.json'); json.dump(out, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
 print(p, os.path.getsize(p), 'bytes,', sum(len(t['p']) for t in out), 'papers')

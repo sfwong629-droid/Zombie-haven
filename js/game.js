@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.549', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.550', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -993,7 +993,7 @@ function changeProfession(s, job) {   // keeps every class level and every learn
   if (s.post && s.post.staff === s) { s.post.staff = null; } s.post = null; setMaxHp(s); syncClass(s);
   say(`${s.name} is now ${/^[AEIOU]/.test(job) ? 'an' : 'a'} ${job} (Lv.${s.l}).`, true);   /* bug B12: "Lena is now a Engineer" */ if (typeof autoStaff === 'function') autoStaff(); return true;
 }
-let cookT = -1, cookV = 1; const cookSave = () => { if (cookT !== tick) { cookT = tick; cookV = world.buildings.some((b) => DEFS[b.type] && DEFS[b.type].fam === 'kitchen' && !b.burnt && b.staff && b.staff.job === 'Cook') ? .85 : 1; } return cookV; };   /* 3D.67: a Cook running a kitchen makes the town's food go 15% further */
+let cookT = -1, cookV = 1; const cookSave = () => { if (cookT !== tick) { cookT = tick; cookV = world.buildings.some((b) => DEFS[b.type] && DEFS[b.type].fam === 'kitchen' && !b.burnt && b.staff && b.staff.job === 'Cook') ? .85 : 1; if (S.denny && S.denny.soup > S.day) cookV *= .95; } return cookV; };   /* 3D.67: a Cook running a kitchen makes the town's food go 15% further; 3D.550: Denny's soup recipe, 5% more for a week (a draft number for the Balance chat) */
 const ration = (s) => cookSave() * TUNE.eat * (RATION_BASE[s.job] || 1) * (1 + .06 * (Math.min(LEVEL_CAP, s.l || 1) - 1)) * (hasT(s, 'eater') ? 1.3 : 1);   // rations per day (half food, half water)
 /* 3D.67 profession balance: the worker bonus checks the profession. Matching: +50% (+8% a level); a Civilian: +25% anywhere;
    anyone else is in the wrong job: -25% (owner: a small penalty). It used to give the full bonus to anyone. */
@@ -5237,7 +5237,7 @@ function hvDone(k, gift, quiet) {
 /* 3D.539: Day 2, the four answer the choice of the run (S.story.bittenMan, 'left' or 'helped', set by the opening; unset: neither is sent). Marcus answers Lena. */
 const HV_ECHO = { left: [['Ben', 'I keep hearing that man on the road.'], ['Ben', 'We did what we had to.'], ['Amy', "We did. It doesn't make it quiet."], ['Marcus', 'Eat something. All of you.']],
   helped: [['Lena', "you stopped for that man. i'd have kept running"], ['Lena', "don't tell marcus"], ['Marcus', "I'm in this chat, Lena."], ['Lena', 'yeah i know. hi marcus 🙃'], ['Marcus', 'Ten seconds. It was ten seconds.']] };
-function hvEchoTick() { const H = S.hv, pick = S.story && S.story.bittenMan; if (!H || H.echo || !HV_ECHO[pick] || (S.day || 1) < 2 || (S.hour || 0) < 8 || S.hvOff || cardOpen() || (S.sc && S.sc.cur) || (H.pend && H.pend.length)) return; H.echo = 1; hvBurst(HV_ECHO[pick], { notif: true }); }
+function hvEchoTick() { const H = S.hv, pick = S.bittenMan || (S.story && S.story.bittenMan);   /* 3D.550: the opening keeps the pick in S.bittenMan; S.story was never set, so neither was sent */ if (!H || H.echo || !HV_ECHO[pick] || (S.day || 1) < 2 || (S.hour || 0) < 8 || S.hvOff || cardOpen() || (S.sc && S.sc.cur) || (H.pend && H.pend.length)) return; H.echo = 1; hvBurst(HV_ECHO[pick], { notif: true }); }
 /* 3D.539: dusk of day 1, after Moth's first call (the opening's scene calls this): the approved two, then the other two */
 function hvDusk() { const H = hv(); if (H.dusk) return; H.dusk = 1; hvBurst([['Lena', 'who talks like that? ...i kind of like him.'], ['Marcus', "He's right about the dark. Walls up."], ['Ben', "Sounds like Uncle's old radio. Same hum."], ['Amy', "He can't hear us. He talks anyway."], ['Lena', 'that\'s sad. i like him more']], { notif: true }); }
 /* 3D.539: the first time a faction texts, one of the four says what they think of it, a little later */
@@ -6360,7 +6360,33 @@ const SCENES = {
     said: (i) => { if (i !== 2) return; const q = scBitten(); if (q && q.fever && !q.fever.pick) feverGive('pick', q.id); S.sc.jar = 1; S.sc.ben = 1; } },
   bite2: { lv: [1, 5], when: () => false, L: [['say', '{bitten}', 'I feel fine. Starving, though.'], ['say', 'Amy', 'Huh.'], ['tx', 'Lena', 'PICKLES'], ['tx', 'Ben', 'Told you 🥒'], ['tx', 'Marcus', 'Amy. Write that down.'], ['tx', 'Amy', 'I am.']],   /* "The first bite", lines 3 and 4: the next morning (3D.539: and four texts after) */
     skip: (i) => { const q = scBitten(); return !q || (i === 1 && scWho('Amy') === q) || (i > 1 && scWho(SCENES.bite2.L[i][1]) === q); } },
+  /* 3D.550 "The bitten man returns: Denny Marsh" (45-STORY-OPENING-SLOWER.md §9; owner, 16 Dec: "Yes, as drafted"). The lines first; the Walker's
+     hairnet and Denny's Greenwater figure come later, shown first. S.denny = { k: 'A' or 'B', d: the night he fell (A), open: his phone looked at (A),
+     b1: the day of the man at the well (B), pick: 'come' or 'stay', pd: the day of the pick, in: he has come to the Haven, jl: the level of the last jar }.
+     Path A (the run kept going): the morning after his phone fell at the gate, then the phone. */
+  dennyA1: { lv: [3, 6], when: () => !!(S.denny && S.denny.k === 'A' && S.day > S.denny.d && S.hour >= 6 && S.hour < 13), L: [['pic', 'Lena', 'walker at the gate had a hairnet on. it stopped. it looked right at us'], ['tx', 'Amy', 'I changed his dressing at the camp. He said thank you.'], ['tx', 'Amy', 'I should have said something.'], ['tx', 'Marcus', 'We were all running.'], ['tx', 'Ben', 'He was calling us. I heard him all the way to the road.'], ['tx', 'Lena', "i heard him too. i'd keep running again. i just wanted somebody to say it"], ['tx', 'Marcus', "Nobody's saying it. Put him with the others."], ['phone', 'Lena', 'denny']],
+    skip: (i) => i === 7 && phoneStore().denny && !phoneStore().denny.u && !(S.phones || []).some((p) => p.k === 'denny'),   /* his phone, unless it was kept off the ground already */
+    said: (i) => { if (i !== 7) return; S.phones = (S.phones || []).filter((p) => p.k !== 'denny'); if (!phoneStore().denny) phoneStore().denny = { d: S.day, u: 1 }; } },
+  dennyA2: { lv: [3, 8], when: () => !!(S.denny && S.denny.k === 'A' && S.denny.open && scStore().done.dennyA1), L: [['pic', 'Lena', 'this was his'], ['tx', 'Amy', 'Millbrook Elementary. He cooked for the whole school.'], ['tx', 'Ben', 'Four hundred trays a day. And he ended up on a road with nothing to eat.'], ['aside', 'Marcus', "He gave me his place at the fire once. I didn't know his name."]],
+    end: () => { if (fileAdd('denny', 0)) say("In Files: Denny's name tag."); } },
+  /* Path B (the ten seconds): he lived. Greenwater's pickles broke his fever. */
+  dennyB1: { lv: [4, 6], when: () => { const F = (S.fac || {}).green; return !!(S.bittenMan === 'helped' && !S.denny && F && F.met && facOk('green') && S.hour >= 9 && S.hour < 18); }, L: [['pic', 'Lena', "that's him. the man from the road. i know that apron"], ['tx', 'Amy', "He's standing. He's upright. That was a bite fever on day two."], ['tx', 'Marcus', 'How?'], ['tx', 'Lena', 'june says pickles. he ate a whole jar. she says he cried'], ['tx', 'Ben', 'Told you pickles on anything bleeding.'], ['tx', 'Amy', "...I didn't believe it. I should have."]],
+    said: (i) => { if (i === 0) S.denny = { k: 'B', b1: S.day }; } },
+  dennyB2: { lv: [5, 7], when: () => { const F = (S.fac || {}).green; return !!(S.denny && S.denny.k === 'B' && !S.denny.pick && S.day >= S.denny.b1 + 2 && F && F.met && facOk('green') && S.hour >= 9 && S.hour < 18); }, L: [], end: () => dennyThanks() },
+  dennyB3: { lv: [5, 9], when: () => !!(S.denny && S.denny.in && S.hour >= 6 && S.hour < 13), L: [['say', 'Denny', 'Hello. Is anyone hungry?'], ['say', 'Lena', 'you have no idea']] },
+  dennyB4: { lv: [5, 9], when: () => !!(S.denny && S.denny.pick === 'stay' && S.day > S.denny.pd && S.hour >= 6 && S.hour < 13), L: [],
+    end: () => showEventPopup({ thread: 'green', msgs: ["He's staying, hon. He said that's what he owed Greenwater. A jar's on its way."], title: '🌿 GREENWATER', text: '"He\'s staying, hon. He said that\'s what he owed Greenwater. A jar\'s on its way."', short: 'June: Denny is staying.', buttons: [{ label: 'OK' }] }) },
 };
+/* Denny's thank-you (Path B, scene 2): June's thread. His own line comes through June's phone for now: a thread of his own needs a new contact.
+   Draft for the Balance chat: the recipe makes cooking 5% cheaper for a week; Come costs Greenwater 6 and gives a Cook; Stay gives Greenwater 8 and a jar every 3 levels. */
+function dennyThanks() { const F = fac('green'), D = S.denny, rec = () => { fileAdd('denny', 1); D.soup = S.day + 7; D.pd = S.day; D.jl = S.lvl || 1; };
+  showEventPopup({ ask: 'denny', thread: 'green', msgs: ["Denny's been here a month, hon. Cooks for the whole street 🥒", '📷 He says to tell the lady with the bandages thank you', "Denny: Mr Marsh. Denny. I've got nothing to give you but this."], title: '🌿 A THANK-YOU', text: "June, from Greenwater: Denny's been here a month. He sends a recipe.", short: 'Denny sends a thank-you.',
+    buttons: [{ id: 'come', label: 'Come and cook for us', say: 'Come and cook for us.', gain: 'A cook in the Haven', lose: 'June loses a pair of hands', fn: () => { rec(); D.pick = 'come'; F.att = Math.max(-100, F.att - 6); say("In Files: Denny's soup recipe."); }, ans: ["We'll miss him, hon. You feed him proper."] },
+      { id: 'stay', label: 'Stay where you\'re safe', say: "Stay where you're safe.", gain: 'Greenwater likes you more. A jar of pickles now and then', lose: 'No cook', fn: () => { rec(); D.pick = 'stay'; F.att = Math.min(100, F.att + 8); say("In Files: Denny's soup recipe."); } }] }); }
+/* each hour (from scHour): Denny comes to the Haven the morning after Come; after Stay, a jar every 3 levels */
+function dennyHour() { const D = S.denny; if (!D || D.k !== 'B') return;
+  if (D.pick === 'come' && !D.in && S.day > D.pd && S.hour >= 6) { const v = mk('Denny Marsh', 'Cook', 2, 7 + OFF, 9 + OFF, S.sv.length); clearSpot(v); v.age = 47; v.sat = 40; v.src = 'story'; S.sv.push(v); D.in = 1; ui(); }
+  if (D.pick === 'stay' && (S.lvl || 1) >= (D.jl || 1) + 3) { D.jl = S.lvl; S.pickles = (S.pickles || 0) + 1; say('A jar of pickles from Denny, at Greenwater.'); } }
 /* The scene "June" (level 1, Greenwater's first trade; ✉️ June's thread): the first time Greenwater comes to a town that has tins, June writes the
    approved lines in place of the commune's stand-in ones. She will not take tins: the trade and the meal need fresh food. "Why not?" gets her answer
    and the offer stays. After the trade (or the meal) she throws in a jar of pickles. Later visits are the ordinary ones. */
@@ -6377,6 +6403,8 @@ function scBitten() { const C = S.sc || {}; return C.bid == null ? null : S.sv.f
 function scWho(n) { if (n === '{bitten}') return scBitten(); return S.sv.find((q) => q.name.split(' ')[0] === n && q.hp > 0 && q.mode !== 'away'); }
 function scLine(L) { const kind = L[0], C = S.sc || {}, me = L[1] === '{bitten}', who = me ? C.bitten || '' : L[1], t = C.bitten ? L[2].split('{bitten}').join(C.bitten) : L[2]; if (kind !== 'pic' && !scWho(L[1]) && (HV_CAST[who] || me)) return false;
   if (kind === 'say') { const q = scWho(L[1]); if (q) bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); hvLog(who, t); }
+  else if (kind === 'aside') { const q = scWho(L[1]); if (!q) return false; bark(q, null, {}, { line: t, pri: 3, f: Math.min(420, 220 + t.length * 4) }); }   /* 3D.550: said in town, to you, not in the chat ("Private") */
+  else if (kind === 'phone') hvLog('phone', t + '|' + who);   /* 3D.550: a found phone in the chat, with Look */
   else if (kind === 'pic') hvLog('pic', who + '|' + t); else hvLog(who, t);
   return true; }
 function scStart(id) { const C = scStore(), T = SCENES[id]; if (!T || C.done[id]) return false; if (C.cur) { if (C.cur.id === id) return false; C.q = C.q || []; if (!C.q.includes(id)) C.q.push(id); return true; }   /* one at a time: it waits its turn */ C.cur = { id, i: 0, w: 0 }; return true; }
@@ -6388,7 +6416,7 @@ function scTick() { const C = S.sc; if (!C || !C.cur) return; const T = SCENES[C
   while (C.cur.i < T.L.length) { const i = C.cur.i++; if (T.skip && T.skip(i)) continue; if (!scLine(T.L[i])) continue;   /* a line nobody is there to say */ if (T.said) T.said(i); break; } C.cur.w = SC_GAP;
   if (C.cur.i >= T.L.length) { const id = C.cur.id; C.done[id] = S.day; C.cur = null; if (T.end) T.end(); if (T.L.some((l) => l[0] !== 'say')) scPing(T); while (C.q && C.q.length && !C.cur) { if (scStart(C.q.shift()) && C.cur) C.cur.w = SC_GAP; } } }
 function scPing(T) { const l = T.L.find((x) => x[0] !== 'say'); if (!l || typeof NF === 'undefined') return; const who = l[0] === 'pic' ? l[1] : l[1]; const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': ' + (l[0] === 'pic' ? 'sent a photo' : l[2]), who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }; go(); }
-function scHour() { if (!phoneOn() || S.won) return; const C = scStore(), lv = S.lvl || 1; if (C.cur) return; if (S.hv && S.hv.pend && S.hv.pend.length) return;   /* 16 Dec: a scene waits until the chat's texts have all landed, so its lines never land in the middle of a burst */ for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
+function scHour() { if (!phoneOn() || S.won) return; const C = scStore(), lv = S.lvl || 1; dennyHour(); if (C.cur) return; if (S.hv && S.hv.pend && S.hv.pend.length) return;   /* 16 Dec: a scene waits until the chat's texts have all landed, so its lines never land in the middle of a burst */ for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
 /* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
    They sell two jars a day once they are warm to you (25 or more), for parts. The jars do nothing yet: bite fever and
    clearing the tins out of a person (jobs 2 and 3 of the build list) are what will use them. */
@@ -6537,7 +6565,7 @@ function showFiles(back) {
     const rest = D.length - got.length;
     const more = [['Drives', 'drv', 'Videos on drives you plugged in'], ['Phones', 'phn', 'Phones found on the dead'], ['Photos', 'pho', 'Photos the four send you']];
     filesBox(`<div class="phSec">Papers · ${all} of ${tot}</div><div class="phCard">${rows}${rest ? `<div class="phR flRow flOff">${fold('#3a3d46')}<span class="tx"><b>${got.length ? rest + ' more folders' : 'No papers yet'}</b><small>${got.length ? 'not found yet' : 'Papers you find on trips are kept here'}</small></span></div>` : ''}</div>
-      <div class="phSec">More</div><div class="phCard">${more.map(([n, k, s]) => `<div class="phR flRow" role="button" data-m="${n}">${fold({ drv: '#6b7180', phn: '#c9533f', pho: '#e09a32' }[k])}<span class="tx"><b>${n}</b><small>${k === 'phn' && phonesN() ? 'Who it was · ' + phonesN() + ' of ' + Object.keys(PHONE_KIND).length : 'None yet'}</small></span>${ch}</div>`).join('')}</div>`, 'Files', back);
+      <div class="phSec">More</div><div class="phCard">${more.map(([n, k, s]) => `<div class="phR flRow" role="button" data-m="${n}">${fold({ drv: '#6b7180', phn: '#c9533f', pho: '#e09a32' }[k])}<span class="tx"><b>${n}</b><small>${k === 'phn' && phonesN() ? 'Who it was · ' + phonesN() + ' of ' + PHONE_ALL : 'None yet'}</small></span>${ch}</div>`).join('')}</div>`, 'Files', back);
     $('ib').querySelectorAll('.flRow[data-k]').forEach((r) => { r.onclick = () => showFolder(r.dataset.k, back); });
     $('ib').querySelectorAll('.flRow[data-m]').forEach((r) => { const m = more.find((x) => x[0] === r.dataset.m); r.onclick = m[1] === 'phn' ? () => showPhones(back) : () => filesBox(`<div class="phCard"><div class="phR msEmpty">Nothing here yet. ${m[2]} are kept here.</div></div>`, m[0], () => showFiles(back), 'Files'); });
   });
@@ -6645,9 +6673,12 @@ const PHONE_KIND = {
   rotbomb: { e: '🎈', c: '#a05a74', w: 'a birthday party', to: 'Party 🎂', t: 'who wants a balloon 🎈' },
   bloater: { e: '🥄', c: '#9c7f36', w: 'a gold spoon', to: 'The board', t: 'approved. approved. approved.' },
   butcher: { e: '🍲', c: '#7a3a32', w: 'the Beef Stew line', to: 'Line 4', t: 'old recipe. back by demand' },
-  gatling: { e: '🎖️', c: '#4a5a3a', w: 'a gun crew photo', to: 'Crew', t: 'never standing down' } };
+  gatling: { e: '🎖️', c: '#4a5a3a', w: 'a gun crew photo', to: 'Crew', t: 'never standing down' },
+  /* 3D.550: one man's phone, not a kind (45 §9, Path A). It does not count in "N of 16"; "To Home" is a draft (the page gives the text, not who it went to) */
+  denny: { e: '🍽️', c: '#8a7a5a', w: 'a school tray with a face made of peas', to: 'Home', t: "400 trays done. i'm not even hungry. weird", story: 1 } };
+const PHONE_KINDS = Object.keys(PHONE_KIND).filter((k) => !PHONE_KIND[k].story), PHONE_ALL = PHONE_KINDS.length;
 const PHONE_ODDS = 1 / 25, PHONE_BOSS = 1 / 2;
-const phoneName = (k) => (BOSS_KINDS[k] || zombieTypes[k] || { name: k }).name.replace(/ Zombie$/, '').replace(/^The /, '');
+const phoneName = (k) => k === 'denny' ? 'Denny Marsh' : (BOSS_KINDS[k] || zombieTypes[k] || { name: k }).name.replace(/ Zombie$/, '').replace(/^The /, '');
 const PH_DAYS = ['Monday 11 March', 'Tuesday 12 March', 'Tuesday 12 March', 'Wednesday 13 March', 'Thursday 14 March', 'Friday 15 March', 'Saturday 16 March'];
 function phoneWhen(k) { let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) % 9973; return { d: PH_DAYS[h % 7], t: String(17 + (h % 6)).padStart(2, '0') + ':' + String((h * 7) % 60).padStart(2, '0') }; }
 const PH_CRACK = '<svg class="fpCr" viewBox="0 0 390 844" preserveAspectRatio="none"><g fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.2"><path d="M300 120 L250 210 L262 300 L210 420 L230 520 L180 700"/><path d="M250 210 L330 260 L390 250"/><path d="M262 300 L120 330 L0 310"/><path d="M210 420 L320 470 L390 520"/><path d="M230 520 L90 600 L0 640"/><path d="M300 120 L340 40 L360 0"/><path d="M250 210 L200 150 L140 90"/></g></svg>';
@@ -6660,17 +6691,23 @@ function phoneLock(k, extra) {   /* the found phone's lock screen; the same mark
    A town saved before this files the phones already in its chat, once. */
 function phoneStore() { const F = fileStore(); F.ph = F.ph || {}; if (!F.phf) { F.phf = 1; ((S.hv && S.hv.msgs) || []).forEach((m) => { const k = m.w === 'phone' && m.t.split('|')[0]; if (k && PHONE_KIND[k] && !F.ph[k]) F.ph[k] = { d: m.d || S.day, u: 1 }; }); } return F.ph; }
 const phoneSeen = (k) => { const P = phoneStore()[k]; return !!(P && !P.u); };
-const phonesN = () => Object.keys(phoneStore()).filter((k) => PHONE_KIND[k]).length;
+const phonesN = () => Object.keys(phoneStore()).filter((k) => PHONE_KIND[k] && !PHONE_KIND[k].story).length;
 function phoneDrop(z) {   /* from the main loop: a zombie just put down */
   if (!phoneOn() || z.human || z.zoo || z.escaped || z.type === 'raider' || (S.day || 1) < 3 || !z.w) return;
+  if (dennyDrop(z)) return;
   const k = z.type === 'boss' ? z.bk : z.type; if (!PHONE_KIND[k] || phoneStore()[k]) return; S.phones = S.phones || [];
   if (S.phones.length || (S.hv && (S.hv.msgs || []).some((m) => m.w === 'phone' && m.t.split('|')[0] === k))) return;
   if (!Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)) || Math.random() >= (z.boss ? PHONE_BOSS : PHONE_ODDS)) return;
   S.phones.push({ k, w: { x: z.w.x, y: z.w.y }, d: S.day });
 }
+/* 3D.550 (45 §9, Path A): the run kept going past the bitten man. At level 3 or 4, the first Walker put down in town at night is Denny,
+   and his phone always falls. It is picked up in the morning by his scene (dennyA1), not by the usual texts. */
+function dennyDrop(z) { const lv = S.lvl || 1, h = S.hour || 0;
+  if (S.bittenMan !== 'left' || S.denny || z.type !== 'walker' || lv < 3 || lv > 4 || (h >= 6 && h < 20) || !Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))) return false;
+  S.denny = { k: 'A', d: S.day }; S.phones = (S.phones || []).filter((p) => p.k !== 'walker'); S.phones.push({ k: 'denny', w: { x: z.w.x, y: z.w.y }, d: S.day }); return true; }
 function phonePickUp() {   /* at 06:00 a phone still lying in town is picked up and sent in The Haven */
   const L = S.phones || []; if (!L.length || !((S.hour || 0) >= 6 && (S.hour || 0) < 20)) return;
-  for (const p of L.splice(0)) { if (p.d >= S.day) { L.push(p); continue; } const alive = Object.keys(HV_CAST).filter((n) => S.sv.some((q) => q.name === n && q.hp > 0)), who = alive[Math.floor(Math.random() * alive.length)] || 'Lena', n = phoneName(p.k).toLowerCase();
+  for (const p of L.splice(0)) { if (p.d >= S.day || p.k === 'denny') { L.push(p); continue; }   /* Denny's is picked up by his scene */ const alive = Object.keys(HV_CAST).filter((n) => S.sv.some((q) => q.name === n && q.hp > 0)), who = alive[Math.floor(Math.random() * alive.length)] || 'Lena', n = phoneName(p.k).toLowerCase();
     const V = hvVoice(HV_PHONE, who); if (PHONE_KIND[p.k] && !phoneStore()[p.k]) phoneStore()[p.k] = { d: S.day, u: 1 }; hvBurst([[who, V[0](n)], { w: 'phone', t: p.k + '|' + who }, [who, V[1]], ...hvAnswer(HV_PHONE_RE, who)]);
     NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': sent a photo', who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }
 }
@@ -6680,20 +6717,20 @@ function phoneCard(k) {   /* the phone in The Haven, with Look until it is kept 
 }
 const phoneOpen_ = () => !!(typeof document !== 'undefined' && document.getElementById('fpBox'));
 function phoneOpen(k, from, back) {   /* the found phone, full screen; from: 'ground', 'chat' or 'files' */
-  const old = $('fpBox'); if (old) old.remove(); closeP(); const st = phoneStore()[k], fresh = !!(st && st.u), kept = !!st, name = phoneName(k);
+  const old = $('fpBox'); if (old) old.remove(); closeP(); if (k === 'denny' && S.denny) { S.denny.open = 1; if (scStore().done.dennyA1) scStart('dennyA2'); }   /* 3D.550: his phone, looked at */ const st = phoneStore()[k], fresh = !!(st && st.u), kept = !!st, name = phoneName(k);
   if (fresh) { delete st.u; saveGame(); }   /* U92: already in Files; looking at it is what clears its dot */
   const box = document.createElement('div'); box.id = 'fpBox';
-  box.innerHTML = phoneLock(k, `<div class="fpBar">${fresh ? '<span class="tk">✓</span>' : ''}<div class="fpBt"><b>${fresh ? 'In Files' : kept ? esc(name) : 'Found phone'}</b><small>${fresh ? `Phones · Who it was · ${phonesN()} of ${Object.keys(PHONE_KIND).length}` : kept ? 'Who it was · ' + esc(PHONE_KIND[k].w) : esc(name) + " · it's locked"}</small></div><div class="fpBb">${kept ? '<button id="fpClose" class="go">Done</button>' : '<button id="fpClose">Close</button><button id="fpKeep" class="go">Keep</button>'}</div></div>`);
+  box.innerHTML = phoneLock(k, `<div class="fpBar">${fresh ? '<span class="tk">✓</span>' : ''}<div class="fpBt"><b>${fresh ? 'In Files' : kept ? esc(name) : 'Found phone'}</b><small>${fresh ? `Phones · Who it was · ${phonesN()} of ${PHONE_ALL}` : kept ? 'Who it was · ' + esc(PHONE_KIND[k].w) : esc(name) + " · it's locked"}</small></div><div class="fpBb">${kept ? '<button id="fpClose" class="go">Done</button>' : '<button id="fpClose">Close</button><button id="fpKeep" class="go">Keep</button>'}</div></div>`);
   document.body.appendChild(box);
   const done = () => { box.remove(); if (from === 'chat') showHaven(back); else if (from === 'files') showPhones(back); };
   $('fpClose').onclick = done;
   if ($('fpKeep')) $('fpKeep').onclick = () => { phoneStore()[k] = { d: S.day }; S.phones = (S.phones || []).filter((p) => p.k !== k); saveGame();
-    const bar = box.querySelector('.fpBar'); bar.innerHTML = `<span class="tk">✓</span><div class="fpBt"><b>Kept in Files</b><small>Phones · Who it was · ${phonesN()} of ${Object.keys(PHONE_KIND).length}</small></div><div class="fpBb"><button id="fpDone" class="go">Done</button></div>`; $('fpDone').onclick = done; ui(); };
+    const bar = box.querySelector('.fpBar'); bar.innerHTML = `<span class="tk">✓</span><div class="fpBt"><b>Kept in Files</b><small>Phones · Who it was · ${phonesN()} of ${PHONE_ALL}</small></div><div class="fpBb"><button id="fpDone" class="go">Done</button></div>`; $('fpDone').onclick = done; ui(); };
 }
 function showPhones(back) {   /* Files → Phones */
-  closeP(); const K = Object.keys(PHONE_KIND), have = phoneStore();
-  const kept = K.filter((k) => have[k]).sort((a, b) => have[a].d - have[b].d), miss = K.length - kept.length;
-  filesBox(`<div class="flCount">Who it was · ${kept.length} of ${K.length}</div><div class="fpGrid">${kept.map((k) => `<button class="fpT" data-k="${k}"><span class="fpTh">${phoneLock(k)}</span><b>${esc(phoneName(k))}</b><small>Day ${have[k].d}</small></button>`).join('')}${Array.from({ length: Math.min(miss, Math.max(3, 6 - kept.length)) }, () => '<div class="fpT miss"><span class="fpTh">?</span><small>not found yet</small></div>').join('')}</div>`, 'Phones', () => showFiles(back), 'Files');
+  closeP(); const have = phoneStore(), K = Object.keys(PHONE_KIND).filter((k) => !PHONE_KIND[k].story || have[k]);
+  const kept = K.filter((k) => have[k]).sort((a, b) => have[a].d - have[b].d), miss = PHONE_ALL - kept.filter((k) => !PHONE_KIND[k].story).length;
+  filesBox(`<div class="flCount">Who it was · ${phonesN()} of ${PHONE_ALL}</div><div class="fpGrid">${kept.map((k) => `<button class="fpT" data-k="${k}"><span class="fpTh">${phoneLock(k)}</span><b>${esc(phoneName(k))}</b><small>Day ${have[k].d}</small></button>`).join('')}${Array.from({ length: Math.min(miss, Math.max(3, 6 - kept.length)) }, () => '<div class="fpT miss"><span class="fpTh">?</span><small>not found yet</small></div>').join('')}</div>`, 'Phones', () => showFiles(back), 'Files');
   $('ib').querySelectorAll('.fpTh').forEach((t) => { const L = t.querySelector('.fpL'); if (L) L.style.transform = `scale(${t.offsetWidth / 390})`; });   /* each thumbnail is the whole lock screen, shrunk to its tile */
   $('ib').querySelectorAll('.fpT[data-k]').forEach((b) => { b.onclick = () => phoneOpen(b.dataset.k, 'files', back); });
 }
