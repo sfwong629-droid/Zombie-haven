@@ -42,7 +42,7 @@
 2. The Nurse (next new zombie, after the Digger; one kind per build, show first).
 3. The 16 newcomer heads (after the opening; owner: "2 yes").
 4. Denny's return scenes (approved, `45-STORY-OPENING-SLOWER.md` section 9) once the opening is in.
-5. Earlier queue: Moth's on-air picture (PC job), the boss-night horde step 2 (W307), the Chef coat's grey patch, W300, W7 bugs.
+5. Earlier queue: Moth's on-air picture (PC job), the boss-night horde step 2 (W307), the Chef coat's grey patch (done, 3D.550), W300, W7 bugs.
 
 ## PC jobs
 ChatGPT (chatgpt.com) and Tripo (studio.tripo3d.ai) run in the built-in browser pane of the owner's desktop app; Tripo has about 1,520 credits; one file per view, never one sheet. In the new projects, a thread can run on the owner's computer through Remote Control (desktop app, Settings > Code).
