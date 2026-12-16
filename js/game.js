@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.545', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.548', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -1019,6 +1019,7 @@ const zombieTypes = {
   rotbomb: { name: 'Rotbomb', hp: 45, atk: 5, aggro: 2.2, chase: .0095, reward: 30, ren: 3, weight: 2, alert: 4, isNew: 1, desc: 'Bursts on death, hurting everyone and every wall within 2 tiles, zombies too. Kill it at range or outside the walls. A clown full of rot.' },   /* 3D.80 the user's model; from day 9 */
   leaper: { name: 'Leaper', hp: 24, atk: 5, aggro: 3.4, chase: .024, reward: 28, ren: 2, weight: 3, alert: 6, isNew: 1, desc: 'Jumps Wood Fences and Gates and lands inside; a Log Palisade or stronger stops it. Weak and fast. Still going for a personal best.' },   /* 3D.453 the first of the eleven new kinds (10e-leaper.js) */
   digger: { name: 'Digger', hp: 95, atk: 8, aggro: 2.4, chase: .0085, reward: 55, ren: 4, weight: 3, alert: 5, isNew: 1, desc: 'Digs under a wall instead of breaking it, then bursts up on the far side. A dirt mound shows where, a few seconds before. Tough and slow.' },   /* 3D.540 the second of the eleven new kinds (10g-digger.js) */
+  nurse: { name: 'Nurse', hp: 22, atk: 4, aggro: 1.8, chase: .0095, reward: 45, ren: 3, weight: 2, alert: 4, isNew: 1, desc: 'Gets a fallen zombie near her back on its feet every few seconds. Kill her first. Weak and slow; stays at the back.' },   /* 3D.548 the third of the eleven new kinds (10h-nurse.js) */
   raider: { name: 'Raider', hp: 55, atk: 7, aggro: 2.6, chase: .019, reward: 0, ren: 3, weight: 0, alert: 0 },   /* V2.13: human raiders */
   boss: { name: 'Mutant Boss', hp: 260, atk: 14, aggro: 7.5, chase: .0085, reward: 0, ren: 25, weight: 0, alert: 7 },   /* V2.13: boss every 3rd night */
 };
@@ -2899,7 +2900,7 @@ function lootFind(s) {
 function scavWait(s) { if (s.purpose === 'scav-search' && s.mode === 'free') { s.mode = 'walk'; s.purpose = 'scav-back'; s.dest = tc(7 + OFF, 9 + OFF); s.why = 'Returning with supplies'; s.stateTicks = 900; } }
 
 /* ---------------- zombies ---------------- */
-const Z_ARRIVE = { walker: 1, crawler: 1, runner: 3, dog: 4, bloated: 5, spitter: 6, sporehead: 7, riot: 8, lasher: 8, rotbomb: 9, brute: 10, leaper: 11, thrower: 12, digger: 14 };   /* 3D.453 the Leaper: threat day 11 (level 6) */   /* 3D.80 dog, riot, lasher, rotbomb */
+const Z_ARRIVE = { walker: 1, crawler: 1, runner: 3, dog: 4, bloated: 5, spitter: 6, sporehead: 7, riot: 8, lasher: 8, rotbomb: 9, brute: 10, leaper: 11, thrower: 12, digger: 14, nurse: 24 };   /* 3D.453 the Leaper: threat day 11 (level 6) */   /* 3D.80 dog, riot, lasher, rotbomb */
 function weightedZombie() {
   /* 3D.64 balance study: the strong ones came on day 2-3 (bloated and spitters as soon as the Camp became a Lodge, a boss on night 3)
      and early nights topped out at 15 zombies, so the auto-played town lost 8.5 people in 12 days. Each type now has an arrival day
@@ -3349,6 +3350,7 @@ function zai0(z) {
   if (z.mode === 'zsurface') { surfStep(z, d); return; }
   if (z.mode === 'zbrush') { brushStep(z, d); return; }
   if (z.mode === 'zunder') { z.moving = false; return; }
+  if (nurseStep(z, d)) return;   /* 3D.548 the Nurse: going to a fallen zombie, getting it back up, taking her own pulse */
   if (z.dawn && !isNight() && !['zattack', 'zrecover', 'zleave'].includes(z.mode)) { const p = spawnPoint(); if (p) { z.dawn = false; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); } }   /* 3D.219 bug B1: caught mid-fight at dawn, it finishes that blow and then leaves */
   if (z.mode === 'zleave') {   /* V2.37: bored zombies wander back out of the map in daylight */
     if (!z.retreat) for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * .7) { z.target = s; z.mode = 'zchase'; z.path = null; z.bored = 0; return; }
@@ -3410,7 +3412,7 @@ function zai0(z) {
     if (lq) { z.target = lq; z.mode = 'zattack'; z.lash = true; z.stateTicks = 84; }   /* 3D.80; 3D.83 owner: it only hooks ranged fighters */
     else if (z.bk === 'stalker' && !(z.smashCd > 0) && dd < SMASH_R * .8) { z.mode = 'zattack'; z.smash = true; z.stateTicks = 135; }   /* 3D.87 owner: Stalker hulk smash, an area attack */
     else if (z.bk === 'stalker' && dd <= ZREACH) { z.mode = 'zattack'; z.combo = true; z.stateTicks = 195; }   /* 3D.89 owner: haymaker then a front kick (clip 'haymaker_kick') */
-    else if (z.type === 'thrower' && dd < 4.4) { z.mode = 'zattack'; z.stateTicks = 56; } else if (z.type === 'spitter' && dd < 2.8) { z.mode = 'zattack'; z.stateTicks = 34; } else if (z.type === 'screamer' && dd < SCREAM_R * .8) { z.mode = 'zattack'; z.stateTicks = 96; } else if (dd > ZREACH) { if (followPath(z, z.target.w, d.chase) === 'fail') zWalk(z, z.target.w, d.chase, true); } else { z.mode = 'zattack'; z.stateTicks = z.type === 'leaper' ? 48 : z.type === 'screamer' ? 96 : z.type === 'sporehead' ? 114 : z.type === 'brute' || z.type === 'alpha' ? 38 : 26; if (z.bk === 'gatling') SFX('gatling'); } return;   /* 3D.36: the hammer fist lands later */
+    else if (z.type === 'thrower' && dd < 4.4) { z.mode = 'zattack'; z.stateTicks = 56; } else if (z.type === 'spitter' && dd < 2.8) { z.mode = 'zattack'; z.stateTicks = 34; } else if (z.type === 'screamer' && dd < SCREAM_R * .8) { z.mode = 'zattack'; z.stateTicks = 96; } else if (dd > ZREACH) { if (followPath(z, z.target.w, d.chase) === 'fail') zWalk(z, z.target.w, d.chase, true); } else { z.mode = 'zattack'; z.stateTicks = z.type === 'leaper' ? 48 : z.type === 'nurse' ? 30 : z.type === 'screamer' ? 96 : z.type === 'sporehead' ? 114 : z.type === 'brute' || z.type === 'alpha' ? 38 : 26; if (z.bk === 'gatling') SFX('gatling'); } return;   /* 3D.36: the hammer fist lands later */
   }
   if (z.mode === 'zattack' && z.type === 'screamer') { z.moving = false;   /* 3D.38 AOE shriek: hurts everyone outside within SCREAM_R, calls a walker; in time with the 'scream' clip */
     if (z.stateTicks === 65) { SFX('scream'); impactFx(z, z.w); for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && q.mode !== 'away' && dist(q.w, z.w) < SCREAM_R) { const dmg = zHitDmg(z, d, q); q.hp -= dmg; q.hitT = 9; if (rnd() < .5) emote(q, '😖', 60); floats.push({ w: { ...q.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); callHelp(q, z); }
@@ -4136,6 +4138,64 @@ function brushStep(z, d) {
   let best = null, bd = d.aggro; for (const s of S.sv) if (s.hp > 0 && s.w && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
   if (best) { z.target = best; z.mode = 'zchase'; z.path = null; return; }
   if (z.stateTicks <= 0) { z.mode = 'idle'; z.stateTicks = 30; }
+}
+/* ---------------- 3D.548 the Nurse (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 7 Dec) ----------------
+   The third of the eleven new kinds. Staff of Sunnyside's clinic, still doing her rounds: while she is up, a zombie that falls near her stays lying
+   (fallen, up to NURSE.keep ticks) instead of sinking away, and she walks over, kneels, pumps its chest and pulls it back onto its feet (clip
+   nurse_raise, 5 s; the body plays the second half of its own knockdown clip). It gets up with half its health and goes on; a body is raised at most
+   NURSE.max times. Then she waits NURSE.cool before the next. Weak and slow, so she ends up at the back of the crowd; her own attack is a weak
+   scratch (nurse_scratch). Beat her by killing her first: a raise she has not finished leaves the body down. From threat day 24 (level 12).
+   Extra move: she takes her own pulse, waits, shakes her head and shrugs (nurse_pulse). */
+const NURSE = { look: 5, keep: 900, raise: 300, up: 186, cool: 360, stop: .3, lie: .23, pulse: 192, max: 2, hp: .5 };   /* ticks at 60 a second, in time with the clips; up = ticks left when the body starts to rise */
+const fallen = [];   /* bodies a Nurse can get back up: { z, w, t (ticks left lying), by (the Nurse raising it) }; not saved, like the corpses */
+const NURSE_SKIP = new Set(['nurse', 'rotbomb', 'raider', 'crawler', 'dog', 'stag', 'boss', 'alpha', 'splitter']);
+const nurseUp = (w, r) => S.z.some((q) => q.type === 'nurse' && q.hp > 0 && !q.zoo && !q.escaped && dist(q.w, w) < r);
+function nurseFall(z) {   /* each zombie that has just died: kept lying if a Nurse is about */
+  if (z.zoo || z.human || z.boss || z.escaped || z.burst || z.fuseT > 0 || NURSE_SKIP.has(z.type) || (z.raised || 0) >= NURSE.max || fallen.some((f) => f.z === z) || !nurseUp(z.w, NURSE.look * 2)) return;
+  fallen.push({ z, w: { ...z.w }, t: NURSE.keep, by: null });
+}
+function nurseTick() {   /* every tick, after the zombies: bodies left lying too long, or with no Nurse about, are let go */
+  for (let i = fallen.length - 1; i >= 0; i--) { const f = fallen[i];
+    if (f.by && (f.by.hp <= 0 || f.by.mode !== 'zraise' || f.by.raiseF !== f)) f.by = null;   /* she was put down, or pulled away: it stays down */
+    if (f.by) continue;
+    if (--f.t <= 0 || (tick % 30 === 0 && !nurseUp(f.w, NURSE.look * 2))) fallen.splice(i, 1);
+  }
+}
+function nurseSeek(z) {   /* the nearest body nobody is raising, within her look */
+  let best = null, bd = NURSE.look; for (const f of fallen) if (!f.by && f.t > NURSE.raise) { const dd = dist(f.w, z.w); if (dd < bd) { bd = dd; best = f; } }
+  return best;
+}
+function nurseStep(z, d) {   /* from zai0, for a Nurse: true when this tick is hers */
+  if (z.type !== 'nurse') return false;
+  if (z.mode === 'zraise') { z.moving = false; const f = z.raiseF;
+    if (!f || !fallen.includes(f)) { z.raiseF = null; z.mode = 'idle'; z.stateTicks = 30; z.faceB = null; return true; }
+    if (z.stateTicks <= 0) {   /* back on its feet */
+      fallen.splice(fallen.indexOf(f), 1); const q = f.z; q.hp = Math.max(1, Math.round((q.max || zombieTypes[q.type].hp) * NURSE.hp)); q.raised = (q.raised || 0) + 1;
+      q.w = { ...f.w }; q.mode = q.siege ? 'zmarch' : 'idle'; q.stateTicks = 30; q.target = null; q.path = null; q.wallT = null; q.bldT = null; q.moving = false; q.hitT = 0; q.goalT = 0; q.escaped = false; q.burnT = 0; q.fuseT = undefined; q.nurseUp = tick;
+      S.z.push(q); S.raised = (S.raised || 0) + 1; floats.push({ w: { ...q.w }, t: '✚ Back up!', col: '#9fe8d0', a: 70 });
+      z.raiseF = null; z.faceB = null; z.nurseCd = tick + NURSE.cool; z.mode = z.siege ? 'zmarch' : 'idle'; z.stateTicks = 20; }
+    return true; }
+  if (z.mode === 'znurse') { const f = z.raiseF;
+    if (!f || !fallen.includes(f) || f.by) { z.raiseF = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.stateTicks = 20; return true; }
+    const near = S.sv.find((s) => s.hp > 0 && s.w && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s) && dist(s.w, z.w) < ZREACH);
+    if (near) { z.raiseF = null; z.target = near; z.mode = 'zchase'; z.path = null; return true; }   /* someone right on her: she scratches */
+    const dx = f.w.x - z.w.x, dy = f.w.y - z.w.y, d0 = Math.hypot(dx, dy) || 1; let l = d0;
+    if (!z.nuProg || tick - z.nuProg.t >= 60) { const stuck = z.nuProg && z.nuProg.f === f && z.nuProg.l - l < .05; z.nuProg = { f, l, t: tick };   /* no closer for a second: a fence or a wall between them */
+      if (stuck && l >= 1) { f.t = Math.min(f.t, NURSE.raise); z.raiseF = null; z.nuProg = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.stateTicks = 20; return true; }   /* out of her reach: she leaves it */
+      if (stuck) l = 0; }   /* within a step: she kneels where she is, and it lies in front of her */
+    if (l > NURSE.stop + .08) { const to = { x: f.w.x - dx / d0 * NURSE.stop, y: f.w.y - dy / d0 * NURSE.stop }; if (l < 1.6) moveSlide(z, to, d.chase); else if (followPath(z, to, d.chase) !== 'moving') zWalk(z, to, d.chase, true); return true; }   /* the last steps straight to her spot (a path counts 1.3 tiles off as there) */
+    /* there: she kneels at its side; the body lies across in front of her (NURSE.lie ahead), as in the approved preview */
+    f.by = z; z.nuProg = null; f.w = { x: z.w.x + dx / d0 * NURSE.lie, y: z.w.y + dy / d0 * NURSE.lie }; z.faceB = { ...f.w }; z.mode = 'zraise'; z.stateTicks = NURSE.raise; z.moving = false; z.path = null;
+    S.raises = (S.raises || 0) + 1; return true; }
+  if (z.mode === 'zpulse') { z.moving = false;
+    if (S.sv.some((s) => s.hp > 0 && s.w && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s) && dist(s.w, z.w) < d.aggro) || nurseSeek(z)) { z.mode = 'idle'; z.stateTicks = 10; return true; }
+    if (z.stateTicks <= 0) { z.mode = z.siege ? 'zmarch' : 'idle'; z.stateTicks = 30; } return true; }
+  if (['idle', 'zmarch', 'zchase'].includes(z.mode) && !(z.nurseCd > tick) && tick % 15 === (z.phase | 0) % 15) {
+    const busy = z.mode === 'zchase' && z.target && z.target.w && dist(z.target.w, z.w) < ZREACH + .6;
+    const f = busy ? null : nurseSeek(z); if (f) { z.raiseF = f; z.mode = 'znurse'; z.target = null; z.path = null; z.col = null; return true; }
+  }
+  if (z.mode === 'idle' && !z.siege && !fallen.length && tick % 60 === ((z.phase | 0) + 11) % 60 && rnd() < .08 && !S.sv.some((s) => s.hp > 0 && s.w && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * 1.4)) { z.mode = 'zpulse'; z.stateTicks = NURSE.pulse; z.moving = false; return true; }   /* the extra move: idle, nobody near, now and then */
+  return false;
 }
 /* ---------------- town systems ---------------- */
 const xpNeed = (s) => { const p = professions[s.job]; const b = (p && p.master) || 60, l = s.l || 1; return Math.round(l < 5 ? b : b * (1 + (l - 4) * .6)); };
@@ -10535,6 +10595,7 @@ const INTRO = {
   'z:dog': ['🐕', 'Infected Dog', 'Fast and low; goes for workers out at the trees and rocks. Still a good boy at heart. The heart is not in charge.', 'Gather in pairs, keep a fighter nearby, and walls keep it out.'],
   'z:leaper': ['🦘', 'Leaper', 'Jumps Wood Fences and Gates and lands inside. A Log Palisade or anything stronger stops it. Weak and fast. The hurdler off the Go-Bars wrapper, still going for a personal best.', 'Upgrade the fence where it comes over, and keep a fighter inside the walls.'],
   'z:digger': ['⛏', 'Digger', 'Digs under a wall instead of breaking it, then bursts up out of the ground on the far side. A dirt mound shows where, a few seconds before. Tough and slow. Ate his lunch tin down the quarry for ten years, and still has not come up for air.', 'Post a fighter at the mound before it opens. Walls do not stop it: keep fighters inside, and hit it as it rises.'],
+  'z:nurse': ['✚', 'Nurse', 'Gets a fallen zombie near her back on its feet: she kneels, pumps its chest and pulls it up by the arm, every few seconds. Weak and slow, so she hangs back. Staff of the Sunnyside Rest Home, still doing her rounds; every box on her chart is ticked.', 'Find her at the back and put her down first. A body she has not finished with stays down.'],
   'z:alpha': ['👑', 'The Alpha', 'Zombies near it move 20% faster. Middle management of the dead.', 'Kill it and the horde breaks. Use Focus the boss on it.'],
   'z:raider': ['🏴', 'Raiders', 'They slip in through the gate, steal supplies, start fires and run. The living, and worse company.', 'Police Officers spot and hit raiders best. Keep fighters near the stores and gate; a beaten raider drops what they took.'],
   'boss:mutant': ['☠', 'Boss: Mutant Zombie', 'While it lives, no other zombies join the night. Huge, ugly and in charge tonight.', 'Kill the boss and the night goes quiet. Traps, a Noise Lure and Focus the boss all help. Scouts warn you at noon on boss days.'],
@@ -11046,10 +11107,10 @@ function simTick() { Wd.touch(); cmdTick();
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } if (S.sh && S.sh.practice) return; S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y };   /* V2.33: previous position, for smooth drawing between ticks */
-  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z);   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
+  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); for (const z of S.z) if (z.hp <= 0) nurseFall(z);   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) repelRaid(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); if (tick % 24000 === 0 && tick > 0) triggerTownEvent(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
-  edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   diggerTick();   /* 3D.540 */
+  edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */
   if (tick % 100 === 0) for (const b of world.buildings) if (b.staff) { b.wsN = (b.wsN || 0) + 1; b.wsW = (b.wsW || 0) + (isWorking(b) ? 1 : 0); }
   if (tick % 60 === 30 && window.SND) { if (S.z.some((z) => z.hp > 0 && !z.zoo && ['zchase', 'zattack', 'zbash', 'zmarch'].includes(z.mode) && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) S.musDanger = tick + 1500; SND.music(isNight(), S.day); SND.danger((S.musDanger || 0) > tick, S.z.some((z) => z.boss && z.hp > 0 && !z.zoo) || S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human).length >= 25); }   /* 3D.255: a boss or a big crowd plays The Tide */   /* 3D.50 music follows the clock and the fighting */
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
@@ -11058,7 +11119,7 @@ function simTick() { Wd.touch(); cmdTick();
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
-window.ZHG = { FARM_SALV, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn };
+window.ZHG = { FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn };
 const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); return l; };
 function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two simulation positions, so movement is smooth at any frame rate and at 1x / 2x */
   const moved = [];

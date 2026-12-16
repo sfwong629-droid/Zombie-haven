@@ -64,6 +64,10 @@
   "starts": "/* ---------------- 3D.540 the Digger (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 4 Dec; sound take B, 21 Nov) ----------------"
  },
  {
+  "file": "10h-nurse.js",
+  "starts": "/* ---------------- 3D.548 the Nurse (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 7 Dec) ----------------"
+ },
+ {
   "file": "11-town.js",
   "starts": "/* ---------------- town systems ---------------- */"
  },
