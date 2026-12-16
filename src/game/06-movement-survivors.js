@@ -35,7 +35,14 @@ const STROLL = .63, STROLL_MODE = new Set(['chat', 'campfire', 'goFacility']);
 let zLiveC = { t: -1, n: 0 };
 const zLive = () => { if (zLiveC.t !== tick) zLiveC = { t: tick, n: S.z.some((z) => z.hp > 0 && !z.zoo) ? 1 : 0 }; return zLiveC.n; };
 const strolling = (o) => !o.carrying && !zLive() && (STROLL_MODE.has(o.mode) || (o.mode === 'walk' && o.purpose === 'roam') || (o.tripLen || 9) < 4);
+/* 3D.436 (the farm): o.via = a tile to pass first (the driveway's mouth on the county road), so traders, newcomers and the Greenwater truck come in by the road
+   and the driveway and not straight across the fields. A stop short of it, or no way there, drops it and goes on to the goal. */
 function followPath(o, goal, sp) {
+  if (o.via) { const v = tc(o.via.x, o.via.y); if (Math.hypot(v.x - o.w.x, v.y - o.w.y) < .9) { o.via = null; o.path = null; o.pathGoal = null; }
+    else { const r = followPath0(o, v, sp); if (r === 'moving') return r; o.via = null; o.path = null; o.pathGoal = null; } }
+  return followPath0(o, goal, sp);
+}
+function followPath0(o, goal, sp) {
   { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y), same = o.arrG && Math.abs(o.arrG.x - goal.x) < .01 && Math.abs(o.arrG.y - goal.y) < .01; o.nearT = dG < .5 ? (o.nearT || 0) + 1 : 0;
     if (dG < .03 || o.nearT > 45 || (same && dG < 1.3)) { o.path = null; o.pathGoal = null; o.moving = false; o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } }   /* 3D.59 owner's tracker log (Maya): someone already on their goal never re-paths, and someone kept off it by another person standing there (the anti-overlap push) stops at arm's length instead of walking in place forever */   /* 3D.59 owner's tracker log: someone already standing on their goal never re-paths (a goal on a building footprint sent them out to the door and back in, forever: the chat moonwalk) */
   const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !isNight()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */

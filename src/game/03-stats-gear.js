@@ -391,7 +391,7 @@ const AUTO_HELP_DAYS = 3, BLEED_CALL = 1800;   /* 3D.326: the truck comes by its
    zombie's pace and the zombies follow it off the map (the car-alarm lure, on wheels). S.truck = { path, i, leg: 'in' | 'stop' | 'out', t }. */
 const TRUCK = { inSpd: .05, outSpd: .022, stop: 240, stopMax: 6000, honk: 150, lead: 3.5, wait: 9000 };
 function truckRoute() {   /* from the highway's east end to the Camp (or the middle of town), on the road where it can */
-  const end = { x: COLS - 1, y: Wd.HWY_Y }, c = campB(), to = c ? Wd.approachTile(c) : tileOf(townCentre()), p = Wd.findPath(world, end, to);
+  const end = { x: COLS - 1, y: Wd.HWY_Y }, c = campB(), to = c ? Wd.approachTile(c) : tileOf(townCentre()), p = entryRoute(end, to);   /* 3D.436 on the farm it comes up the county road and turns in at the driveway */
   if (!p || !p.length) return null; const all = [end, ...p]; return all.slice(0, Math.max(2, all.length - 2)).map((q) => ({ x: q.x + .5, y: q.y + .5 })); }   /* it parks two tiles short of the Camp's door, not on top of it */
 function truckStart() {
   for (const q of S.sv) if (q.mode === 'down') { q.stable = true; q.why = 'Help is coming: Greenwater is nearly here'; }   /* the bleed stops: their medic talks the town through it on the radio */

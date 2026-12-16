@@ -102,7 +102,7 @@ function cutStart() {
   const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) C.hq = world.buildings.splice(hi, 1)[0]; Wd.bump(world);
   const crew = S.sv.slice(0, 4), y = Wd.HWY_Y + .5;
   crew.forEach((q, i) => { q.w = { x: 33.2 + i * .55, y: y + (i % 2 ? .95 : .15) }; q.mode = 'cutRun'; q.path = null; q.dest = null; q.moving = true; q.cutWp = 0; q.pv = { ...q.w }; });
-  C.props = { truck: { x: 15.5, y: 11.4, ry: .5 }, barn: { x: 11.2, y: 13.4, ry: 0 } };   /* W313: the Route 9 truck where the four leave the ramp, the barn just north of the farm (js/render3d.js, syncOpening) */
+  C.props = Wd.farmIsOn() ? { truck: { ...Wd.FARM.truck } } : { truck: { x: 15.5, y: 11.4, ry: .5 }, barn: { x: 11.2, y: 13.4, ry: 0 } };   /* 3D.436 on the farm the barn is the real one (Wd.FARM.barn: door tile and boots), only the truck is still a prop */   /* W313: the Route 9 truck where the four leave the ramp, the barn just north of the farm (js/render3d.js, syncOpening) */
   C.hr = CUT_HR0; S.hour = Math.floor(CUT_HR0); if (window.SND) SND.music(true, S.day);
   C.zs = [36.3, 37.0, 37.8, 38.7, 39.5].map((x, k) => { const yy = y + .5 + CUT_ZY[k]; spawn(x, yy, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y: yy }; z.pv = { ...z.w }; z.mode = 'zchase'; z.stateTicks = 0; z.cut = true; z.siege = false; z.cutK = k; return z; });
   C.cx = 34.2; C.cy = y + .5; centerOn(C.cx, C.cy, C.z0 * 1.5);

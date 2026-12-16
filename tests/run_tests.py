@@ -530,10 +530,11 @@ async def t_replay(br, port, t):   # V2.46: starts, difficulty, legacy goals, th
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
     ctx = await br.new_context(viewport={'width': 320, 'height': 568}, device_scale_factor=2, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(base); await pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('zombieHavenOpts')||'{}');o.look='glass';localStorage.setItem('zombieHavenOpts',JSON.stringify(o))}"); await pg.goto(base); await pg.wait_for_selector('#title', state='visible'); await pg.click('#tStart'); await pg.click('.slot[data-i="2"]')   # 3D.402: the old title is the Glass look's
-    await pg.click('[data-df="easy"]'); sw = await pg.evaluate("()=>document.documentElement.scrollWidth"); await pg.fill('#sName', 'Hayfield'); await pg.click('#sGo')
+    npick = await pg.evaluate("()=>document.querySelectorAll('[data-mp],[data-df],[data-md],[data-st]').length")   # 3D.436 (owner, 16 Dec): no land, difficulty or twists to pick: one land, one mode
+    sw = await pg.evaluate("()=>document.documentElement.scrollWidth"); await pg.fill('#sName', 'Hayfield'); await pg.click('#sGo')
     await pg.wait_for_function('window.ZH && ZH.S && ZH.S.sv.length>0'); await pg.wait_for_timeout(300)
     r = await pg.evaluate("()=>{ZH.saveGame();return [ZH.S.start,ZH.S.diff,ZH.S.townName,ZH.SLOT]}")
-    t.ok(r == ['camp', 'easy', 'Hayfield', 3] and sw <= 320, f"the new-game screen sets the name and difficulty and fits 320 px {r} {sw}")
+    t.ok(r == ['camp', 'normal', 'Hayfield', 3] and sw <= 320 and npick == 0, f"the new-game screen sets the name, has no land, difficulty or twist to pick (the farm, Survivor mode) and fits 320 px {r} {sw} {npick}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_rotate(br, port, t):   # V2.47: buildings can be turned so the entrance faces the other wall
@@ -624,8 +625,8 @@ async def t_trader(br, port, t):
 
 async def t_walls(br, port, t):
     ctx, pg, errs = await open_game(br, port, 'walls')
-    r = await pg.evaluate("""()=>{const S=ZH.S;S.mat=50;S.z.length=0;for(let x=8;x<=11;x++)ZH.tryWall(x,11,'wood');const w=ZH.Wd.wallAt(ZH.world,9,11);ZH.wallBroken(w);
-      const walk=ZH.Wd.walkable(ZH.world,9,11,true);const m0=S.mat;for(let i=0;i<400&&w.hp<w.max;i++)ZH.step(30);return {walk,fixed:!w.broken&&w.hp===w.max,cost:m0-S.mat,t:ZH.tick}}""")
+    r = await pg.evaluate("""()=>{const S=ZH.S;S.mat=50;S.z.length=0;for(let x=12;x<=15;x++)ZH.tryWall(x,11,'wood');const w=ZH.Wd.wallAt(ZH.world,13,11);ZH.wallBroken(w);
+      const walk=ZH.Wd.walkable(ZH.world,13,11,true);const m0=S.mat;for(let i=0;i<400&&w.hp<w.max;i++)ZH.step(30);return {walk,fixed:!w.broken&&w.hp===w.max,cost:m0-S.mat,t:ZH.tick}}""")
     t.ok(r['walk'], 'a broken wall is rubble zombies can cross'); t.ok(r['fixed'], f'the repair crew rebuilds it {r}')   # a person walks over and repairs it now, so the test lets time pass; t.ok(r['cost'] <= 1, f"a wood repair costs at most 1 part ({r['cost']})")
     t.ok(not errs, 'no page errors'); await ctx.close()
 

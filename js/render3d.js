@@ -45,7 +45,10 @@ function placeCamera() {
   const ctr = H ? { x: H.cx, y: H.cy } : G.unproject(VW / 2, VH / 2);                          // tile under the screen centre (ground level)
   const tgt = new THREE.Vector3(ctr.x * T, 0, ctr.y * T);
   cam.left = -VW / 2 / ppu; cam.right = VW / 2 / ppu; cam.top = VH / 2 / ppu; cam.bottom = -VH / 2 / ppu;
-  cam.position.copy(tgt).addScaledVector(DIR, 120); cam.lookAt(tgt); cam.updateProjectionMatrix();
+  cam.position.copy(tgt).addScaledVector(DIR, 120); cam.up.set(0, 1, 0); cam.lookAt(tgt);
+  { const TD = window.ZH3D && window.ZH3D.topDown;   // 3D.436 a picture-taking view straight down (the QA pictures of the whole map): ZH3D.topDown = { x, y, ppu } in tiles and pixels per tile
+    if (TD) { const u = TD.ppu / T; cam.left = -VW / 2 / u; cam.right = VW / 2 / u; cam.top = VH / 2 / u; cam.bottom = -VH / 2 / u; cam.position.set(TD.x * T, 120, TD.y * T); cam.up.set(0, 0, -1); cam.lookAt(TD.x * T, 0, TD.y * T); } }
+  cam.updateProjectionMatrix();
 }
 
 // ---------------------------------------------------------------- light
@@ -114,7 +117,7 @@ class Parts {
   build(group, th = .03, shadows = true) {
     for (const [c, list] of Object.entries(this.p)) {
       const g = mergeGeometries(list); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, toon(c)); m.castShadow = shadows; m.receiveShadow = true; group.add(m); addHull(m, th);
+      const m = new THREE.Mesh(g, toon(c)); m.castShadow = shadows; m.receiveShadow = true; group.add(m); if (th > 0) addHull(m, th);
     }
     if (this.glow.length) { const g = mergeGeometries(this.glow); group.add(new THREE.Mesh(g, winMat)); }
     return group;
@@ -133,7 +136,7 @@ function groundH(wx, wz) {
   return (A[j * N + i] * (1 - fu) + A[j * N + i + 1] * fu) * (1 - fv) + (A[(j + 1) * N + i] * (1 - fu) + A[(j + 1) * N + i + 1] * fu) * fv;
 }
 function buildHeights(X0, Y0, NX, NY) {
-  const W = G.world, blk = (x, y) => G.Wd.buildingAt(W, x, y) || G.Wd.wallAt(W, x, y) || (G.Wd.hwyAt && G.Wd.hwyAt(x, y));   // 3D.101: the highway lies on flat ground
+  const W = G.world, blk = (x, y) => G.Wd.buildingAt(W, x, y) || G.Wd.wallAt(W, x, y) || (G.Wd.hwyAt && G.Wd.hwyAt(x, y)) || (G.Wd.farmIsOn() && ((x >= 19 && x <= 25 && y >= 8 && y <= 9) || (x >= 24 && x <= 25 && y >= 8) || (G.Wd.farmAt(x, y) && G.Wd.farmAt(x, y) !== 'field')));   // 3D.101: the highway lies on flat ground
   const D = new Float32Array(NX * NY).fill(9);   // distance (tiles) to the nearest built tile, up to 3
   for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) if (blk(x + X0, y + Y0)) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= NX || yy >= NY) continue; const d = Math.hypot(dx, dy); if (d < D[yy * NX + xx]) D[yy * NX + xx] = d; }
   const sm = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -289,7 +292,7 @@ function syncSnow(dt) {
 }
 function buildGround() {
   const W = G.world, B = G.Wd.BUILD, WZ = G.Wd.WALLZONE;
-  const key = [B.x0, B.y0, B.x1, B.y1, W.roads.size, W.ver, season()].join(',');
+  const key = [B.x0, B.y0, B.x1, B.y1, W.roads.size, W.ver, season(), G.Wd.farmIsOn() ? 'f' : ''].join(',');
   if (key === groundKey) return false; groundKey = key;
   if (groundMesh) { scene.remove(groundMesh); groundMesh.geometry.dispose(); }
   const pos = [], col = [], c = new THREE.Color();
@@ -298,8 +301,10 @@ function buildGround() {
   for (let y = Y0; y < Y0 + NY; y++) for (let x = X0; x < X0 + NX; x++) {   // one colour per tile ...
     const r = hash(x, y), inB = x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1;
     const edge = Math.max(0, B.x0 - x, x - B.x1, B.y0 - y, y - B.y1);
-    let k;
-    if (inB && regrow(x, y) && !G.Wd.isRoad(W, x, y)) k = r < .5 ? '#90a046' : '#97a44a';   // V3D.6: grass growing back into the town dirt
+    let k; const fa = G.Wd.farmIsOn() ? G.Wd.farmAt(x, y) : null, farmRoadOut = G.Wd.farmIsOn() && x >= 24 && x <= 25 && y >= G.ROWS;
+    if (fa && fa !== 'field' || farmRoadOut) k = fa === 'road' || farmRoadOut ? '#4a4843' : fa === 'drive' ? '#a39a86' : fa === 'yard' ? DIRT[(r * 4) | 0] : '#463e35';   // 3D.436 the county road, the driveway, the yard; what stands on the burnt footprints
+    else if (fa === 'field' && !inB) k = r < .5 ? '#7a6a42' : '#80703f';   // ploughed ground under the crop rows
+    else if (inB && regrow(x, y) && !G.Wd.isRoad(W, x, y)) k = r < .5 ? '#90a046' : '#97a44a';   // V3D.6: grass growing back into the town dirt
     else if (inB || (edge === 1 && r < .55)) k = DIRT[(r * 4) | 0];
     else if (G.Wd.hwyAt && G.Wd.hwyAt(x, y)) k = DIRT[(r * 4) | 0];   // 3D.101: packed dirt under the highway (shows in the potholes)
     else if (x >= WZ.x0 && x <= WZ.x1 && y >= WZ.y0 && y <= WZ.y1 && r < .4) k = '#a39150';
@@ -462,16 +467,16 @@ function instD(geo, list, colorFn, shadow) {   // small scatter: no outline, one
   im.castShadow = !!shadow; im.receiveShadow = true; scene.add(im); return im;
 }
 function buildForest() {
-  const W = G.world, wr = G.wreckSpots(), key = groundKey + '|' + W.buildings.length + '|' + W.walls.size + '|' + wr.length + '|' + season() + '|' + (G.nodeVer ? G.nodeVer() : 0) + '|' + (G.S.sites || []).length;
+  const W = G.world, wr = G.wreckSpots(), key = groundKey + '|' + G.FARM_SALV.length + '|' + W.buildings.length + '|' + W.walls.size + '|' + wr.length + '|' + season() + '|' + (G.nodeVer ? G.nodeVer() : 0) + '|' + (G.S.sites || []).length;
   if (key === forestKey) return false; forestKey = key;
   for (const o of forest) { scene.remove(o); } forest = [];
   const pines = [], rounds = [], rubble = [], crates = [];
-  const blocked = (x, y) => G.Wd.buildingAt(W, x, y) || G.Wd.wallAt(W, x, y) || G.Wd.isRoad(W, x, y);
+  const blocked = (x, y) => G.Wd.buildingAt(W, x, y) || G.Wd.wallAt(W, x, y) || G.Wd.isRoad(W, x, y) || (G.Wd.farmIsOn() && ((G.Wd.farmAt(x, y) && G.Wd.farmAt(x, y) !== 'field') || (x >= 24 && x <= 25 && y >= 8) || G.Wd.farmShoulder(x, y)));
   const stumps = [], marks = [];   // marks: orange ribbons (trees) / flags (rocks, wrecks)
   for (const [x, y] of G.TREE_SPOTS) { const st = G.treeState ? G.treeState(x, y) : (blocked(x, y) ? null : 'tree'); if (!st) continue; const r = hash(x, y), t = [(x + .5) * T, (y + .5) * T, .8 + r * .5, r];
     if (st === 'stump') { stumps.push([t[0], t[1], 1.2 + r * .4, r]); continue; } (r < .55 ? pines : rounds).push(t); if (st === 'marked') marks.push(t); }
   for (let y = -PAD + 1; y < G.ROWS + PAD - 1; y++) for (let x = -PAD + 1; x < G.COLS + PAD - 1; x++) {
-    const out = Math.max(-x, x - G.COLS + 1, -y, y - G.ROWS + 1); if (out < 1) continue;
+    const out = Math.max(-x, x - G.COLS + 1, -y, y - G.ROWS + 1); if (out < 1) continue; if (y >= G.ROWS && x >= 22 && x <= 27 && G.Wd.farmIsOn()) continue;   // the county road runs on off the map
     const r = hash(x * 7 + 3, y * 5 + 1); if (r > Math.min(.55, .12 + out * .06)) continue;
     const q = hash(x, y * 3); (q < .55 ? pines : rounds).push([(x + hash(x, y + 9)) * T, (y + hash(x + 9, y)) * T, .75 + q * .6, q]);
   }
@@ -480,6 +485,8 @@ function buildForest() {
   const bins = [], binsE = [];
   for (const [x, y] of G.BIN_SPOTS || []) { const st = G.nodeState(x, y); if (!st) continue; const r = hash(x * 5, y * 3), t = [(x + .5) * T, (y + .5) * T, 1, r]; if (st === 'empty') binsE.push(t); else { bins.push(t); if (st === 'marked') marks.push([t[0], t[1], 1.6, 0]); } }
   for (const [x, y] of G.ROCK_SPOTS || []) { const st = G.nodeState(x, y); if (!st) continue; const r = hash(x * 3, y * 7), t = [(x + .5) * T, (y + .5) * T, 1.2 + r * .5, r]; if (st === 'empty') rubbleE.push([t[0], t[1], 1, r]); else { rocks.push(t); if (st === 'marked') marks.push([t[0], t[1], 1.9, 0]); } }
+  const piles = [];   // 3D.436 the farm's loose boards (wood) and old machines (scrap): stripped once, they stay as flat rubble
+  for (const [x, y, k] of G.FARM_SALV || []) { const st = G.nodeState(x, y); if (!st) continue; const t = [(x + .5) * T, (y + .5) * T, 1.5, hash(x, y)]; if (st === 'empty') rubbleE.push([t[0], t[1], .9, t[3]]); else { (k === 'plank' ? piles : rubble).push(t); if (st === 'marked') marks.push([t[0], t[1], 1.7, 0]); } }
   for (const [x, y] of G.CRATE_SPOTS) if (!blocked(x, y)) crates.push([(x + .5) * T, (y + .5) * T, 1, hash(x, y)]);
   const tufts = [], bushes = [], pebbles = [], planks = [], junk = [], barrels = [], tyres = [], lone = [], B = G.Wd.BUILD;
   for (let y = -PAD + 1; y < G.ROWS + PAD - 1; y++) for (let x = -PAD + 1; x < G.COLS + PAD - 1; x++) {   // V3D.5: grass tufts, autumn bushes, pebbles
@@ -502,6 +509,7 @@ function buildForest() {
   }
   for (const t of [...planks, ...junk, ...barrels, ...tyres, ...lone]) t[2] *= 1.45;   // sized against the survivors
   forest.push(instD(planksG, planks, (r) => ['#8a6a44', '#7a6248', '#9a7a52', '#6e5a44'][(r * 4) | 0], true));
+  forest.push(instD(planksG, piles.map((t) => [t[0], t[1], 2.2, t[3]]), (r) => ['#8a6a44', '#9a7a52', '#6e5a44'][(r * 3) | 0], true)); forest.push(instD(planksG, piles.map((t) => [t[0] + .15, t[1] - .1, 1.8, t[3] + .3]), () => '#7a6248'));
   forest.push(instD(plankG, lone, (r) => ['#8a6a44', '#9a7a52', '#7a6248'][(r * 3) | 0]));
   forest.push(instD(smallCrateG, junk, (r) => ['#9a6d3e', '#8a6038', '#a57a48'][(r * 3) | 0], true));
   forest.push(instD(barrelG, barrels, (r) => ['#5a6e7a', '#7a4a32', '#6a6e58'][(r * 3) | 0], true));
@@ -593,6 +601,148 @@ function buildHighway() {
     P.put(cyl(.05, .05, 2.2, 6), '#8a8f94', M4(sx, 1.0, sz, 0, 0, .18)); P.put(box(1.3, .7, .05), '#2f6b45', M4(sx + .2, 2.05, sz, .3, 0, .18)); P.put(box(1.1, .08, .06), '#e6e2d6', M4(sx + .2, 2.12, sz + .03, .3, 0, .18)); }
   P.build(hwyGroup, .02); return true;
 }
+// ---------------------------------------------------------------- 3D.436 the farm: county road, mailbox, driveway, farmyard, fields
+// Everything is built from Wd.FARM (js/world.js): the two-lane county road with its faded centre line, gravel shoulders, telephone poles and the stop
+// sign at the ramp's foot; the mailbox and gravel driveway; the burned farmhouse, the sagging red barn with its gutter, the silo, the windmill over
+// the dry well, the shed with a rusted tractor, broken post-and-wire fences, the cold fire pit; and the fields (crop rows gone to seed, round bales).
+// Stand-in shapes (toon boxes and cylinders) like the rest of the map until real models come.
+let farmGroup = null, farmKey = '';
+function stopTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#b8322a'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g.lineTo(64 + Math.cos(a) * 62, 64 + Math.sin(a) * 62); } g.closePath(); g.fill();
+  g.strokeStyle = '#efe9dc'; g.lineWidth = 5; g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g.lineTo(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54); } g.closePath(); g.stroke();
+  g.fillStyle = '#efe9dc'; g.font = 'bold 36px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function farmHouse(P, F) {   // burned farmhouse: scorched footprint, charred walls with gaps, a chimney, the roof fallen into the rooms
+  const h = F.house, cx = (h.x + h.w / 2) * T, cz = (h.y + h.h / 2) * T, W = h.w * T * .94, D = h.h * T * .94, L = (g, c, x, y, z, r = 0, rx = 0, rz = 0) => P.put(g, c, M4(cx, 0, cz).multiply(M4(x, y, z, r, rx, rz))), b = (w, hh, d, c, x, y, z, r, rx, rz) => L(box(w, hh, d), c, x, y, z, r, rx, rz);
+  const CH = '#2c2825', CH2 = '#3a342f', SID = '#b7b09f';
+  b(W + 1.2, .05, D + 1.2, '#2a2622', 0, .03, 0);   // scorched ground
+  b(W, .3, D, '#6f6a63', 0, .15, 0);   // the foundation
+  b(W * .95, .03, D * .9, '#1f1c1a', 0, .31, 0);   // burnt floor
+  b(W, 2.5, .22, CH, 0, 1.55, -D / 2 + .1); b(.3, .5, .24, '#7a5a30', -W * .3, 2.2, -D / 2 + .1); b(.3, .5, .24, '#7a5a30', W * .1, 2.2, -D / 2 + .1);   // north wall (gaps = windows)
+  b(W * .35, 1.2, .24, SID, -W * .3, 1.0, -D / 2 + .1, 0, 0, 0);   // a patch of the old white siding
+  b(.22, 2.5, D, CH2, -W / 2 + .1, 1.55, 0); b(.24, 1.4, D * .55, CH, W / 2 - .1, .95, -D * .2); b(.24, 2.8, D * .3, CH2, W / 2 - .1, 1.7, D * .3);   // west wall; the east wall half gone
+  b(W * .3, 2.0, .22, CH, -W * .32, 1.3, D / 2 - .1); b(W * .18, .8, .22, CH2, W * .3, .7, D / 2 - .1); b(.2, 2.3, .2, CH, -W * .12, 1.45, D / 2 - .1);   // the front: a stub of wall, a post of the door
+  b(.18, 2.0, .18, CH, W * .1, 1.3, D / 2 + .9); b(.18, 1.4, .18, CH2, -W * .1, .9, D / 2 + .9); b(W * .55, .1, 1.0, '#4a3a2a', 0, .1, D / 2 + .5);   // the porch: two posts and its burnt boards
+  b(1.0, 5.0, 1.0, '#8a4a3a', -W * .34, 2.7, -D * .2); b(1.1, .22, 1.1, '#2a2522', -W * .34, 5.2, -D * .2); b(.7, 1.6, .06, '#1f1a18', -W * .34, 1.5, -D * .2 + .52);   // the chimney still stands
+  L(box(W * .44, .12, D * .5), '#3d342d', -W * .12, 1.0, -.2, .15, .42, .1); L(box(W * .4, .12, D * .45), '#463b33', W * .16, .85, .5, -.25, -.35, -.18); L(box(W * .3, .1, D * .34), '#2e2824', -W * .05, 1.3, .6, .5, .18, .5);   // the roof, fallen in
+  for (let i = 0; i < 7; i++) { const a = hash(i, 91) * 3.1, x = (hash(i * 3, 17) - .5) * W * .8, z = (hash(i, 5) - .5) * D * .7; b(.14, .16, 2.4 + hash(i, 9) * 1.6, i % 3 ? '#1d1a18' : '#2c2622', x, .5 + hash(i, 3) * .9, z, a, (hash(i, 6) - .5) * .9, (hash(i, 8) - .5) * .9); }   // charred rafters
+  b(.5, .9, .6, '#5a2f22', W * .3, .55, -D * .2); L(cyl(.28, .3, .6, 8), '#4a4a4c', -W * .1, .6, D * .15);   // a rusted stove and a drum
+  L(new THREE.DodecahedronGeometry(.35, 0), '#4a4440', W * .42, .2, D * .4); L(new THREE.DodecahedronGeometry(.3, 0), '#3a3430', W * .46, .15, D * .46);
+}
+function farmBarn(P, F) {   // the red barn: faded paint, bare patches, a sagging roof and ridge, the hayloft door, a gutter on the south eave
+  const k = F.barn, cx = (k.x + k.w / 2) * T, cz = (k.y + k.h / 2) * T, S = 1.44, M = (x, y, z, r = 0, rx = 0, rz = 0) => M4(cx, 0, cz).multiply(M4(x * S, y * S, z * S, r, rx, rz, 1)), b = (w, h, d, c, x, y, z, r, rx, rz) => P.put(box(w * S, h * S, d * S), c, M(x, y, z, r, rx, rz));
+  const RED = '#9a3a2e', RED2 = '#8a3328', WHITE = '#e6dec8', WOOD = '#8a6a50';
+  b(6.6, 2.4, 4.2, RED, 0, 1.2, 0); b(.6, 1.0, 4.22, WOOD, -2.3, .55, 0); b(.9, 1.1, .02, WOOD, 1.3, 1.5, -2.12); b(.7, .8, 4.24, RED2, 1.2, .5, 0);   // bare boards where the paint is gone
+  for (const x of [-3.3, 3.3]) { for (const z of [-2.1, 2.1]) b(.14, 2.4, .14, WHITE, x, 1.2, z); b(.1, .5, 3.2, RED, x, 2.65, 0); b(.1, .5, 2.0, RED, x, 3.15, 0); b(.1, .4, .9, RED, x, 3.6, 0); }
+  b(7.0, .1, 2.8, '#5a4a40', 0, 3.02, -1.17, 0, -.5, .03); b(7.0, .1, 2.8, '#63524a', 0, 2.9, 1.2, 0, .6, -.02); b(7.04, .14, .2, '#4a3c34', 0, 3.8, 0, 0, 0, .035);   // the roof planes dip toward the south and the ridge sags
+  b(2.4, .08, 1.1, '#3a2e28', .9, 3.3, -1.0, 0, -.5, .0); b(1.4, .3, .2, '#241c18', -1.2, 3.3, -.6);   // a hole in the north roof
+  b(1.9, 1.9, .06, '#7a2a22', 0, .95, 2.12); b(2.1, .1, .08, WHITE, 0, 1.95, 2.13); for (const x of [-1.0, 1.0]) b(.1, 1.95, .08, WHITE, x, .97, 2.13); b(2.5, .08, .08, WHITE, 0, .95, 2.14, 0, 0, .78); b(2.5, .08, .08, WHITE, 0, .95, 2.14, 0, 0, -.78);   // the big door (one leaf ajar)
+  b(.9, 1.7, .05, '#7a2a22', -1.25, .9, 2.55, .9); b(.8, .7, .06, '#241c18', 0, 2.55, 2.12); b(.9, .1, .1, WHITE, 0, 2.95, 2.14); for (const x of [-2.3, 2.3]) b(.6, .6, .06, WHITE, x, 1.4, 2.12);   // the hayloft door and two windows
+  b(6.9, .1, .12, '#8a8f94', 0, 2.55, 2.22, 0, 0, -.02); b(.1, 2.4, .1, '#8a8f94', 3.3, 1.25, 2.26, 0, 0, .03);   // THE GUTTER: along the south eave, solid, and its downspout at the east corner
+  for (const x of [-3.3, 3.3]) b(.1, .1, .5, '#8a8f94', x, 2.55, 2.0);
+  for (const s of [-1, 1]) { P.put(box(.2 * S, .44 * S, .2 * S), '#6a4528', M(1.3 + s * .15, .22, 2.55, .25 * s)); P.put(box(.22 * S, .14 * S, .44 * S), '#4a2e1c', M(1.3 + s * .15, .07, 2.67, .25 * s)); }   // the uncle's boots, just right of the door
+}
+function farmSilo(P, F) { const k = F.silo, cx = (k.x + .5) * T, cz = (k.y + .5) * T, S = 1.35, M = (x, y, z) => M4(cx + x, y * S, cz + z);
+  P.put(cyl(1.0 * S, 1.0 * S, 4.6 * S, 14), '#b9bdbe', M(0, 2.3, 0)); for (const y of [.9, 1.8, 2.7, 3.6, 4.5]) P.put(cyl(1.02 * S, 1.02 * S, .06 * S, 14), '#8a9296', M(0, y, 0));
+  P.put(new THREE.SphereGeometry(1.0 * S, 12, 6, 0, 6.283, 0, 1.571), '#9aa2a8', M4(cx + .1, 4.6 * S, cz, 0, 0, .08)); P.put(box(.3 * S, 3.6 * S, .05 * S), '#8a9499', M(0, 2.1, 1.03 * S)); for (let i = 0; i < 8; i++) P.put(box(.3 * S, .04 * S, .08 * S), '#6f7780', M(0, .4 + i * .44, 1.05 * S));
+  P.put(box(.5 * S, 3.0 * S, .05 * S), '#7a5a3c', M(-.6 * S, 2.8, .8 * S));   // rust streaks
+}
+function farmWell(P, F) { const k = F.well, cx = (k.x + .5) * T, cz = (k.y + .5) * T, S = 1.25;
+  P.put(cyl(.62, .66, .5, 10), '#8a857a', M4(cx, .25, cz)); P.put(cyl(.42, .42, .06, 10), '#1c1a18', M4(cx, .5, cz));   // the dry well: a stone ring and a black hole
+  P.put(cyl(.07 * S, .5 * S, 5.0 * S, 4), '#8a9499', M4(cx - .7, 2.5 * S, cz)); for (const y of [1.2, 2.4, 3.6]) P.put(box((.9 - y * .15) * S, .05, (.9 - y * .15) * S), '#6f7780', M4(cx - .7, y * S, cz, .785));
+  P.put(cyl(.9 * S, .9 * S, .03, 12), '#c9ced0', M4(cx - .7, 5.1 * S, cz + .32, 0, Math.PI / 2)); for (let i = 0; i < 4; i++) P.put(box(1.9 * S, .1, .04), '#9aa3a8', M4(cx - .7, 5.1 * S, cz + .36, 0, 0, i * .785 + .2));   // the wheel; a blade is missing at the top
+  P.put(box(.05, .5 * S, .9 * S), '#a33a2e', M4(cx - .7, 5.1 * S, cz - .75 * S)); P.put(box(.05, .05, .6 * S), '#5d6570', M4(cx - .7, 5.1 * S, cz - .1));   // the tail vane
+  P.put(box(.06, .06, 1.0), '#6a4528', M4(cx - .7, 1.05, cz, 0, 0, 0)); P.put(cyl(.15, .17, .26, 8), '#5a6e7a', M4(cx + .08, .7, cz + .1));   // a bucket
+}
+function farmShed(P, F) { const k = F.shed, tr = F.tractor, cx = (k.x + k.w / 2) * T, cz = (k.y + k.h / 2) * T, W = k.w * T * .92, D = k.h * T * .9;
+  const b = (w, h, d, c, x, y, z, r, rx, rz) => P.put(box(w, h, d), c, M4(cx, 0, cz).multiply(M4(x, y, z, r, rx, rz)));
+  b(W, 2.2, .14, '#8a6a4a', 0, 1.1, -D / 2); b(.14, 2.1, D, '#7a5a3c', -W / 2, 1.05, 0); b(.14, 1.7, D * .6, '#7a5a3c', W / 2, .85, -D * .2);
+  for (const [x, z] of [[-W / 2, D / 2], [W / 2, D / 2]]) b(.16, 2.0, .16, '#5a4630', x, 1.0, z);
+  b(W + .5, .08, D + T * 1.0, '#a8542c', 0, 2.3, T * .45, 0, -.23, .04); b(W + .5, .05, 1.0, '#8a4a28', 0, 2.2, -D * .3, 0, -.23);   // the rusted corrugated roof, sloping down and out over the tractor
+  for (let i = 0; i < 6; i++) b(.04, .06, D + T, '#7a3a1e', -W / 2 + .3 + i * (W / 5.5), 2.36, T * .45, 0, -.23, .04);
+  // the tractor in front: rust, one flat tyre
+  const tx = (tr.x + tr.w / 2) * T, tz = (tr.y + .5) * T, t = (w, h, d, c, x, y, z, r, rx, rz) => P.put(box(w, h, d), c, M4(tx, 0, tz).multiply(M4(x, y, z, r, rx, rz))), tc = (rr, h, c, x, y, z) => P.put(cyl(rr, rr, h, 12), c, M4(tx, 0, tz).multiply(M4(x, y, z, 0, Math.PI / 2, 0)));
+  t(1.6, .7, .9, '#8a4a2c', .3, .9, 0); t(.8, .9, .9, '#7a3f26', -.7, 1.3, 0); t(.7, .5, .8, '#4a4a44', -.7, 1.45, 0); t(1.6, .05, .9, '#6a3a22', .3, 1.27, 0, 0, 0, .04);
+  for (const z of [-.6, .6]) { tc(.6, .3, '#26241f', -.7, z > 0 ? .5 : .6, z); tc(.3, .3, '#9a6a2a', -.7, z > 0 ? .5 : .6, z * 1.02); tc(.34, .24, '#26241f', .9, .34, z); }
+  P.put(cyl(.06, .06, .7, 6), '#3d4046', M4(tx + .8, 1.5, tz)); P.put(box(.12, .5, .12), '#6a3a22', M4(tx + 1.2, 1.3, tz, 0, 0, .3));   // exhaust pipe, bent
+}
+function farmFence(P, pts, seed) {   // a broken post-and-wire fence: posts every ~1.3 units, some gone or leaning, the wire sagging and missing in places
+  for (let s = 0; s + 1 < pts.length; s++) { const [x0, y0] = pts[s], [x1, y1] = pts[s + 1], len = Math.hypot(x1 - x0, y1 - y0) * T, n = Math.max(1, Math.round(len / 1.3)), ax = (x1 - x0) * T / n, az = (y1 - y0) * T / n, yaw = Math.atan2(-(y1 - y0), x1 - x0), alive = [];
+    for (let i = 0; i <= n; i++) { const r = hash(seed + s * 13 + i, seed * 7 + i * 3), x = x0 * T + ax * i, z = y0 * T + az * i, gone = r < .14; alive.push(!gone);
+      if (!gone) P.put(cyl(.05, .065, 1.15, 5), '#6a5a48', M4(x, .55, z, 0, r > .85 ? .25 : 0, r > .8 ? .22 : 0)); }
+    for (let i = 0; i < n; i++) { if (!alive[i] || !alive[i + 1]) { if (hash(seed + i, s + 4) < .5) continue; }
+      for (const [y, h] of [[.95, 1], [.55, .9]]) { if (hash(seed * 3 + i, s * 5 + y * 10) < .22) continue; const sag = hash(i, s + 8) * .18; P.put(box(len / n, .018, .018), '#3a3836', M4(x0 * T + ax * (i + .5), y * h - sag, y0 * T + az * (i + .5), yaw, 0, (hash(i, 2) - .5) * .2)); } } }
+}
+function buildFarm() {
+  const Wd = G.Wd, on = Wd.farmIsOn(), W = G.world, B = Wd.BUILD, hq = W.buildings.some((b) => b.type === 'hq' && !b.cut);
+  const key = on ? [B.x0, B.y0, B.x1, B.y1, W.buildings.length, hq ? 1 : 0, season(), W.ver].join(',') : 'off';
+  if (key === farmKey) return false; farmKey = key;
+  if (farmGroup) { scene.remove(farmGroup); freeTree(farmGroup); farmGroup = null; }
+  if (!on) return true;
+  const F = Wd.FARM; farmGroup = new THREE.Group(); farmGroup.name = 'farm'; scene.add(farmGroup);
+  const P = new Parts(), PF = new Parts();   // P: outlined things; PF: flat ground bits (no outline)
+  const isRoad = (x, y) => Wd.farmAt(x, y) === 'road' || (x >= F.road.ns.x0 && x <= F.road.ns.x1 && y >= F.road.ns.y0), ROWS_X = G.ROWS + 5;
+  // ---- the county road: worn asphalt, gravel shoulders, a faded yellow line, cracks and weeds
+  const tiles = []; for (let y = F.road.feeder.y0; y <= ROWS_X; y++) for (let x = F.road.feeder.x0; x <= F.road.feeder.x1; x++) if (isRoad(x, y) && !(y >= G.ROWS && (x < F.road.ns.x0 || x > F.road.ns.x1))) tiles.push([x, y]);
+  for (const [x, y] of tiles) { const cx = (x + .5) * T, cz = (y + .5) * T, r = hash(x * 3 + 7, y * 5 + 1);
+    PF.put(box(T, .04, T), r < .3 ? '#5b5954' : r < .65 ? '#55534e' : '#605e58', M4(cx, .02, cz));
+    if (r > .75) for (let i = 0; i < 1; i++) { const a = hash(x * 7 + i, y * 3) * 3.14; PF.put(box(.035, .012, .5 + hash(i, x * 3 + y) * .8), '#403e3a', M4(cx + (hash(x + i, y + 9) - .5) * 1.4, .045, cz + (hash(x + 9, y + i) - .5) * 1.4, a)); }
+    if (r < .05) PF.put(box(.8 + r * 4, .012, .6), '#47453f', M4(cx + (r - .05) * 6, .045, cz + .3, r * 20));   // a patched pothole
+    // gravel shoulders on the open sides, weeds in them
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (isRoad(nx, ny) || Wd.hwyAt(nx, ny)) continue;
+      const sw = dx ? .6 : T, sd = dx ? T : .6; PF.put(box(sw, .03, sd), hash(x + nx, y + ny) < .5 ? '#a39a86' : '#968d7a', M4(cx + dx * (T / 2 + .3), .015, cz + dy * (T / 2 + .3)));
+      if (hash(x * 5 + dx, y * 7 + dy) < .35) PF.put(new THREE.ConeGeometry(.1, .32, 4), '#7d8a34', M4(cx + dx * (T / 2 + .2) + (hash(x, y) - .5) * .6 * (dy ? 1 : 0), .16, cz + dy * (T / 2 + .2) + (hash(y, x) - .5) * .6 * (dx ? 1 : 0))); }
+  }
+  // lane lines: dashed faded yellow along the middle (between the road's two tiles), faded white edge lines
+  { const fy = F.road.feeder; for (let x = fy.x0; x <= F.road.ns.x0; x++) if (x % 2 === 0 && hash(x, 41) > .15) PF.put(box(1.2, .012, .1), '#bda24a', M4((x + .5) * T, .047, (fy.y0 + 1) * T));
+    const ns = F.road.ns; for (let y = fy.y1; y <= ROWS_X; y++) { if (y % 2 === 0 && hash(y, 43) > .15) PF.put(box(.1, .012, 1.2), '#bda24a', M4((ns.x0 + 1) * T, .047, (y + .5) * T));
+      for (const x of [ns.x0 * T + .2, (ns.x1 + 1) * T - .2]) if (hash(y * 3, x) > .3) PF.put(box(.07, .012, T * .9), '#b4afa2', M4(x, .047, (y + .5) * T)); }
+    for (let x = fy.x0 + 2; x < ns.x0; x++) if (hash(x, 47) > .3) PF.put(box(T * .9, .012, .07), '#b4afa2', M4((x + .5) * T, .047, fy.y0 * T + .2)); }
+  // ---- the driveway: gravel with grass in the middle, a flared mouth onto the road
+  { const d = F.drive; for (let x = d.x0; x <= d.x1 + 1; x++) { const cz = (d.y0 + .5) * T, cx = (x + .5) * T, r = hash(x * 5, 3);
+      PF.put(box(T, .035, T * (x > d.x1 - 1 ? 1.5 : .98)), r < .5 ? '#a89f8a' : '#9d9480', M4(cx, .018, cz + (x > d.x1 - 1 ? .3 : 0)));
+      for (let i = 0; i < 3; i++) PF.put(new THREE.DodecahedronGeometry(.07, 0), '#8c8474', M4(cx + (hash(x + i, 8) - .5) * 2, .06, cz + (hash(i, x) - .5) * 1.6));
+      if (hash(x, 21) < .5) PF.put(new THREE.ConeGeometry(.1, .3, 4), '#8a9040', M4(cx + hash(x, 3) * 1.4 - .7, .15, cz + (hash(x, 5) - .5) * .5)); } }
+  // ---- the farmyard: packed dirt and gravel in front of the buildings, oil stains and tyre ruts
+  { const y = F.yard; for (let yy = y.y0; yy <= y.y1; yy++) for (let xx = y.x0; xx <= y.x1; xx++) { if (Wd.farmAt(xx, yy) !== 'yard') continue; const r = hash(xx * 7, yy * 3 + 2); PF.put(box(T, .03, T), r < .4 ? '#a59a82' : r < .7 ? '#9a8f78' : '#aa9f86', M4((xx + .5) * T, .016, (yy + .5) * T)); if (r > .86) PF.put(box(.9, .012, .6), '#7d7464', M4((xx + .3 + r * .4) * T, .04, (yy + .6) * T, r * 9)); } }
+  // ---- the buildings
+  farmHouse(P, F); farmBarn(P, F); farmSilo(P, F); farmWell(P, F); farmShed(P, F);
+  // ---- the cold fire pit (the Camp is built over it)
+  if (!hq) { const px = (F.pit.x + 1) * T, pz = (F.pit.y + 1) * T; PF.put(cyl(.75, .75, .03, 12), '#2a2622', M4(px, .03, pz)); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .2; P.put(new THREE.DodecahedronGeometry(.2 + hash(i, 4) * .06, 0), '#8c8478', M4(px + Math.cos(a) * .72, .12, pz + Math.sin(a) * .72, a)); }
+    P.put(cyl(.06, .08, .7, 5), '#2a2420', M4(px, .1, pz, .5, 0, 1.3)); P.put(cyl(.06, .08, .6, 5), '#332a24', M4(px + .1, .1, pz - .1, 2.1, 0, 1.4)); P.put(cyl(.13, .15, .2, 8), '#3a3a3c', M4(px + 1.15, .1, pz + .4)); }
+  // ---- the mailbox and the stop sign
+  { const m = F.mailbox, mx = m.x * T, mz = m.y * T; P.put(cyl(.05, .06, 1.15, 5), '#6a5238', M4(mx, .57, mz, 0, 0, .06)); P.put(box(.7, .08, .1), '#6a5238', M4(mx, .95, mz));
+    P.put(box(.62, .24, .3), '#4a5058', M4(mx, 1.15, mz)); P.put(cyl(.15, .15, .62, 8, 1, false), '#4a5058', M4(mx, 1.27, mz, 0, 0, Math.PI / 2)); P.put(box(.05, .28, .04), '#b8322a', M4(mx + .27, 1.34, mz + .17)); P.put(box(.1, .06, .05), '#b8322a', M4(mx + .27, 1.5, mz + .17)); }
+  { const s = F.stop, sx = s.x * T, sz = s.y * T; P.put(cyl(.045, .05, 2.3, 6), '#7d8388', M4(sx, 1.15, sz));
+    for (const f of [1, -1]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95), new THREE.MeshBasicMaterial({ map: stopTexture(), side: THREE.FrontSide })); sg.position.set(sx, 2.3, sz + f * .035); sg.rotation.y = f > 0 ? 0 : Math.PI; farmGroup.add(sg); }
+    P.put(cyl(.5, .5, .05, 8), '#8a8f94', M4(sx, 2.3, sz, Math.PI / 8, Math.PI / 2)); }
+  // ---- the telephone poles and wires
+  { const ps = F.poles, top = (p) => [p[0] * T, p[1] * T]; for (const p of ps) { const [x, z] = top(p); P.put(cyl(.09, .13, 5.2, 6), '#5a4630', M4(x, 2.6, z, 0, 0, (hash(p[0], p[1]) - .5) * .06)); P.put(box(1.5, .09, .12), '#4a3a28', M4(x, 4.75, z)); P.put(box(1.1, .08, .11), '#4a3a28', M4(x, 4.25, z));
+      for (const dx of [-.65, 0, .65]) P.put(cyl(.04, .04, .14, 6), '#cfd6d4', M4(x + dx, 4.88, z)); }
+    for (let i = 0; i + 1 < ps.length; i++) { const [x0, z0] = top(ps[i]), [x1, z1] = top(ps[i + 1]), n = 5, len = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0);
+      for (const o of [-.6, 0, .6]) { const off = ((z1 - z0) !== 0 && Math.abs(z1 - z0) > Math.abs(x1 - x0)) ? [o, 0] : [0, o]; for (let k = 0; k < n; k++) { const u0 = k / n, u1 = (k + 1) / n, sag = (u) => 4.9 - Math.sin(u * Math.PI) * .45, ya = sag(u0), yb = sag(u1), dy = yb - ya, sl = Math.hypot(len / n, dy);
+          P.put(box(sl, .02, .02), '#222426', M4(x0 + (x1 - x0) * (u0 + u1) / 2 + off[0], (ya + yb) / 2, z0 + (z1 - z0) * (u0 + u1) / 2 + off[1], yaw, 0, Math.atan2(dy, len / n))); } } } }
+  // ---- the fences, the hay bales
+  farmFence(P, [[5, 11], [5, 22], [5, 33], [5, 41]], 3); farmFence(P, [[27.8, 12], [27.8, 25], [27.8, 41]], 9); farmFence(P, [[6, 36.9], [14, 36.9], [23, 36.9]], 17); farmFence(P, [[5.8, 6.2], [5.8, 11.4]], 21); farmFence(P, [[10, 11.9], [13.2, 11.9]], 27);
+  { const bale = (x, z, ry = 0, up = 0) => { P.put(cyl(.6, .6, 1.0, 12), up ? '#a8903c' : '#c4a34c', M4(x, .6, z, ry, 0, Math.PI / 2)); P.put(cyl(.605, .605, .02, 12), '#8a7430', M4(x, .6, z, ry, 0, Math.PI / 2)); };
+    for (const [x, y, r] of [[15.4, 6.3, .4], [15.9, 10.4, 1.1], [19.8, 12.4, .2], [4.4, 13.3, 1.0], [2.5, 21.6, .3], [29.7, 15.5, .6], [36.3, 22.8, .9], [31.7, 27.0, .1], [9, 38.5, .5], [21.3, 40.3, 1.2], [36.8, 34.2, .7]]) { if (Wd.farmAt(Math.floor(x), Math.floor(y)) === 'field' || Wd.farmAt(Math.floor(x), Math.floor(y)) === 'yard' || y < 12) bale((x) * T, y * T, r, hash(x, y) > .6 ? 1 : 0); } }
+  P.build(farmGroup, .02); PF.build(farmGroup, 0, false);
+  // ---- the fields: square plots in a grid, crop rows gone to seed. They stop at the town's edge as the territory grows.
+  { const Q = new Parts(), inTown = (x, y) => x >= B.x0 - 0 && x <= B.x1 && y >= B.y0 && y <= B.y1;
+    F.fields.forEach((f, fi) => { const soil = f.crop === 'corn' ? '#7a6540' : f.crop === 'wheat' ? '#80693f' : '#72683d';
+      for (let yy = f.y; yy < f.y + f.h; yy++) for (let xx = f.x; xx < f.x + f.w; xx++) { if (inTown(xx, yy) || W.buildings.some((q) => xx >= q.x && xx < q.x + q.w && yy >= q.y && yy < q.y + q.h)) continue;
+        const cx = (xx + .5) * T, cz = (yy + .5) * T; Q.put(box(T * 1.0, .03, T * 1.0), soil, M4(cx, .012, cz));
+        for (let r = 0; r < 3; r++) { const z = cz - T / 3 + r * T / 3; Q.put(box(T, .08, .5), '#6a5538', M4(cx, .06, z));   // the ridge
+          for (let j = 0; j < 4; j++) { const h0 = hash(xx * 13 + r * 5 + j, yy * 7 + fi * 3 + r); if (h0 < (f.crop === 'wheat' ? .2 : f.crop === 'weeds' ? .05 : .12)) continue; const x = cx - T / 2 + (j + .5) * T / 4 + (h0 - .5) * .3;
+            if (f.crop === 'corn') { const ht = .8 + h0 * .7; Q.put(new THREE.ConeGeometry(.2, ht, 5), h0 > .55 ? '#b8a050' : '#9c8a45', M4(x, ht / 2 + .08, z + (h0 - .5) * .2, 0, (h0 - .5) * .5, (h0 - .5) * .5)); if (h0 > .5) Q.put(box(.08, .3, .08), '#8a7436', M4(x + .05, ht * .6, z, 0, 0, .3)); }
+            else if (f.crop === 'wheat') { const ht = .35 + h0 * .25; Q.put(new THREE.ConeGeometry(.17, ht, 4), h0 > .5 ? '#c9a84c' : '#b39440', M4(x, ht / 2 + .08, z, h0 * 6, (h0 - .5) * .4)); }
+            else { const ht = .3 + h0 * .6; Q.put(new THREE.ConeGeometry(.24, ht, 5), h0 > .6 ? '#8a8f3e' : h0 > .25 ? '#6f8a36' : '#7a7a32', M4(x, ht / 2 + .08, z + (h0 - .5) * .3, h0 * 6, (h0 - .5) * .5, (h0 - .5) * .4)); } } } } });
+    Q.build(farmGroup, 0, false); }
+  return true;
+}
+
 // ---------------------------------------------------------------- 3D.100 guard posts (owner: the old flat pixel sprite looked terrible)
 // A low sandbag nest open at the back, a sloped canvas lean-to over it, an ammo crate, a lantern and a flag on a pole coloured by the watch
 // (blue night, gold day, red both). Low detail, same toon parts as the traps.
@@ -1660,7 +1810,7 @@ function everyday(a, s, anim, hold) {   // returns a clip name when one of the e
   if (a.name === 'pickup' && a.cur && a.cur.isRunning()) return 'pickup';   // let the pick-up finish even after the bag is gone
   let c = null;
   if (still && s.mode === 'work' && s.post && WORK_CLIP[s.post.type]) c = WORK_CLIP[s.post.type];   /* 3D.41: never dig or tinker while walking */
-  else if (still && s.mode === 'gather') c = s.gatherK === 'rock' ? 'work_dig' : s.gatherK === 'wreck' || s.gatherK === 'bin' ? 'work_tinker' : 'work_chop';   // V3D.22/23 gathering
+  else if (still && s.mode === 'gather') c = s.gatherK === 'rock' ? 'work_dig' : s.gatherK === 'wreck' || s.gatherK === 'bin' || s.gatherK === 'junk' ? 'work_tinker' : 'work_chop';   // V3D.22/23 gathering
   else if (still && s.mode === 'hammer') c = 'work_hammer';
   else if (anim === 'carry') c = still ? 'carry_idle' : 'carry_walk';
   else if (still && s.mode === 'chat') c = 'talk';
@@ -2722,7 +2872,7 @@ function frame() {
   const now = performance.now(), dt = lastT ? Math.min(.1, (now - lastT) / 1000) : 0; lastT = now;
   SWAY.uTime.value = now / 1000;
   placeCamera();
-  let dirty = buildGround(); dirty = buildWalls() || dirty; dirty = buildTraps() || dirty; dirty = buildPosts() || dirty; dirty = buildHighway() || dirty; dirty = syncBuildings() || dirty; dirty = buildForest() || dirty;
+  let dirty = buildGround(); dirty = buildWalls() || dirty; dirty = buildTraps() || dirty; dirty = buildPosts() || dirty; dirty = buildHighway() || dirty; dirty = buildFarm() || dirty; dirty = syncBuildings() || dirty; dirty = buildForest() || dirty;
   if (dirty) { renderer.shadowMap.needsUpdate = true; nrmSkipT = 0; }   /* 3D.58: rebuilt grass is left out of the ink pass at once (it flashed an outline for up to 20 frames) */
   dirty = buildArena() || dirty; syncVehicles(); syncOpening();
   light(G.S.sh && G.S.sh.view ? (G.S.sh.night ? 22.5 : 12.5) : G.S.cut && G.S.cut.hr != null ? G.S.cut.hr : ((G.S.hour || 12) % 24) + (G.tick ? (G.tick() % 1000) / 1000 : 0), !(G.S.sh && G.S.sh.view) && G.S.cut && G.S.cut.hr != null ? CUTKEYS : KEYS);   // W313: the opening runs on its own clock, 04:40 to sunrise   // V3D.13: fractional hour, so dusk and dawn fade smoothly
