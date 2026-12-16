@@ -231,6 +231,7 @@
     const cand = { x, y, w: def.w, h: def.h };
     if (w.buildings.some(b => b !== ignore && Iso.rectsOverlap(b, cand))) return { ok: false, why: 'Tile occupied' };
     if ((w.sites || []).some(b => Iso.rectsOverlap(b, cand))) return { ok: false, why: 'Under construction' };
+    for (const b of w.buildings) { const u = b.upg; if (b === ignore || !u || !u.place || !DEFS[u.to]) continue; const r = rotDef(DEFS[u.to], u.place.rot); if (Iso.rectsOverlap({ x: u.place.x, y: u.place.y, w: r.w, h: r.h }, cand)) return { ok: false, why: `Kept free for the ${DEFS[u.to].name}` }; }   // B59: the spot an upgrade will grow into is taken already
     const dt = defApproach(x, y, def);   // the approach tile in front of the door must stay free
     if (!inMap(dt.x, dt.y) || (buildingAt(w, dt.x, dt.y) && buildingAt(w, dt.x, dt.y) !== ignore)) return { ok: false, why: 'Entrance is blocked' };
     { const wl = wallAt(w, dt.x, dt.y); if (wl && wl.type !== 'gate') return { ok: false, why: 'The door would face a fence: turn it or move it (a gate there is fine)' }; }

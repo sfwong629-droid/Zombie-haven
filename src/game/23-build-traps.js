@@ -75,7 +75,12 @@ function sitesTick() {   /* V3D.12/23: work counts down once every material is i
   for (const b of world.buildings) {
     const u = b.upg; if (!u || !jobReady(u) || b.burnt) continue; if (--u.cons > 0) continue;
     const d0 = DEFS[b.type], n = DEFS[u.to]; b.upg = null;
-    if (u.place) { const pd = Wd.rotDef(n, u.place.rot); if (Wd.placementCheck(world, u.place.x, u.place.y, pd, b).ok) { Object.assign(b, { x: u.place.x, y: u.place.y, rot: u.place.rot, w: pd.w, h: pd.h }); pushUnitsOut(b); } else say(`Something was built where the ${n.name} was meant to grow: it kept its old spot.`, true); }   /* 3D.41 */
+    if (u.place || n.w * n.h !== b.w * b.h) {   /* 3D.41 */
+      /* B59 (long test, 13 Dec): when its spot was taken, the building took the new type but kept its old size, and a load gave it the new size on top of its neighbour (the Workshop over the Kennel). Now it grows into another free spot that covers its old one, or waits. */
+      let sp = u.place && Wd.placementCheck(world, u.place.x, u.place.y, Wd.rotDef(n, u.place.rot), b).ok ? u.place : null, moved = false;
+      if (!sp) for (let rot = 0; rot < 4 && !sp; rot++) { const rd = Wd.rotDef(n, rot); for (let y = b.y - rd.h + 1; y <= b.y + b.h - 1 && !sp; y++) for (let x = b.x - rd.w + 1; x <= b.x + b.w - 1 && !sp; x++) if (Wd.placementCheck(world, x, y, rd, b).ok) { sp = { x, y, rot }; moved = true; } }
+      if (!sp) { b.upg = u; u.cons = 250; u.blockedT = (u.blockedT || 0) + 1; if (u.blockedT % 24 === 1) say(`Something was built where the ${n.name} was meant to grow, and there is no room beside the ${d0.name}: clear a spot next to it and it will finish.`, true); continue; }
+      const pd = Wd.rotDef(n, sp.rot); Object.assign(b, { x: sp.x, y: sp.y, rot: sp.rot | 0, w: pd.w, h: pd.h }); pushUnitsOut(b); if (moved) say(`Something was built where the ${n.name} was meant to grow: it grew into the free spot beside it.`, true); }
     b.type = u.to; b.q = n.q; b.a = n.a; if (b.max) { b.max = bMax(b); b.hp = b.max; } Wd.bump(world);
     renownGain(2 + n.tier, n.name); autoStaff(); celebrate(b, n, d0);
     if (n.role === 'hq') { say(`The camp is now a ${n.name}! Tier ${n.tier} buildings unlocked${Wd.TERRITORY[n.tier] ? ', and you can claim more land' : ''}.`, true); showEventPopup({ stage: { scene: 'party', head: n.name + '!', icon: n.tier >= 3 ? '🏰' : '🏡', badge: 'Tier ' + n.tier, here: true }, title: '🏗 ' + n.name.toUpperCase() + ' COMPLETE', text: `Your base grew into a ${n.name}. ${n.tier === 2 ? 'Timber buildings are open: Cabins, Rain Collectors, Fenced Farms, Storehouses, the Workshop, the Lumber Camp and the Quarry.' : 'The stone tier is open: Stone Houses, the Stone Well, Irrigated Farms, the Mess Hall, the Hospital, Barracks and Stone Walls.'}` }); }
