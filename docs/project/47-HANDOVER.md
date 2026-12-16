@@ -26,7 +26,7 @@
 
 | Branch | Build | What | Waiting on |
 |---|---|---|---|
-| `farm-wip` | 3D.543 (+ a fix in progress) | The starting map is Ben's uncle's farm: Route 9, ramp, county road, stop sign, poles, mailbox (no name), gravel driveway, a small burned ruin, a short windmill over the dry well, 3 faint plots; **one land, one mode** (no land, difficulty or twist pickers; old saves keep theirs). Now making the barn a collapsed ruin nobody can shelter in (owner: "if there is a barn why would they build a camp?") | pictures, then the owner's yes |
+| `farm-wip` | 3D.544 | The starting map is Ben's uncle's farm: Route 9, ramp, county road, stop sign, poles, mailbox (no name), gravel driveway, a small burned ruin, a short windmill over the dry well, 3 faint plots; **one land, one mode** (no land, difficulty or twist pickers; old saves keep theirs). The barn is a collapsed ruin nobody can shelter in, only its front wall and gutter standing (owner: "if there is a barn why would they build a camp?"); sheet sent 16 Dec as "The farm map collapsed barn.png" | the owner's yes |
 | `opening2-wip` | 3D.541 | The slower opening (W321, `45-STORY-OPENING-SLOWER.md`): plays itself in four acts, about 4 minutes; look A bubbles; the choice about Denny | to be moved onto the farm map (use `Wd.FARM`), frame 6's tree and the plain-box wrecks fixed, then shown once |
 | `chat-wip` | 3D.539 | The Haven chat rewrite (W322, `46-HAVEN-CHAT-REWRITE.md`), about 185 messages | the owner's yes on the pictures (`Haven chat new texts.png`); merge with the opening; the charger scene calls `hvOpen(true)` |
 
