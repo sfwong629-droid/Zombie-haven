@@ -8,7 +8,7 @@ def font(n):
         if os.path.exists(f): return ImageFont.truetype(f, n)
     return ImageFont.load_default()
 ROW1 = [('top', 'The whole map, straight down (Route 9, the ramp, the county road, the farmyard, the fields)', 844), ('map', 'In the game view, zoomed out', 844), ('setup', 'New game: one page, no land, mode or twists', 844)]
-ROW2 = [('ramp', 'The ramp, the stop sign and the county road'), ('mailbox', 'The mailbox and the gravel driveway'), ('yard', 'The burned ruin and the small red barn'), ('yard2', 'The same at the normal zoom'), ('scale', 'Scale: Camp, Tent, Cabin beside the barn and ruin'), ('fields', 'The few faint plots')]
+ROW2 = [('ramp', 'The ramp, the stop sign and the county road'), ('mailbox', 'The mailbox and the gravel driveway'), ('yard', 'The burned house and the collapsed barn (gutter still on)'), ('yard2', 'The same at the normal zoom'), ('scale', 'Scale: Camp, Tent, Cabin beside the barn ruin'), ('fields', 'The few faint plots')]
 def load(n, h=None):
     im = Image.open(os.path.join(D, f'farm_{n}.png')).convert('RGB')
     if h: im = im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
