@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.537', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.541', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -158,7 +158,8 @@ function statusTag(x, y, txt, col) {   /* V2.25: DV2-style status plate above a 
     if (tagCache.size > 120) tagCache.clear(); c = { cv, w, h }; tagCache.set(key, c); }
   ctx.imageSmoothingEnabled = !!c.smooth; ctx.drawImage(c.cv, Math.round((x - c.w / 2) * DPR) / DPR, Math.round((y - c.h) * DPR) / DPR, c.cv.width / DPR, c.cv.height / DPR); ctx.imageSmoothingEnabled = true;
 }
-function bubble(p, txt) { const ic = (window.ZHIcons) && ZHIcons.EMOJI[txt.replace(/\uFE0F/g, '')] , im = ic && ZHIcons.img(ic); if (im && im.complete) { const u = hudU() * HUD_SMALL, r = 10 * u; ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y - r, r, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#161616'; ctx.stroke(); ctx.drawImage(im, p.x - 7 * u, p.y - r - 7 * u, 14 * u, 14 * u); ctx.restore(); return; } stampText(txt, p.x, p.y, `${Math.round(Math.max(11, 13 * cam.z))}px sans-serif`, '#fff'); }
+function bubble(p, txt) { if (S.cut) return;   /* W321: no icon bubbles while a scene plays */
+  const ic = (window.ZHIcons) && ZHIcons.EMOJI[txt.replace(/\uFE0F/g, '')] , im = ic && ZHIcons.img(ic); if (im && im.complete) { const u = hudU() * HUD_SMALL, r = 10 * u; ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y - r, r, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = '#161616'; ctx.stroke(); ctx.drawImage(im, p.x - 7 * u, p.y - r - 7 * u, 14 * u, 14 * u); ctx.restore(); return; } stampText(txt, p.x, p.y, `${Math.round(Math.max(11, 13 * cam.z))}px sans-serif`, '#fff'); }
 const FACE = new WeakMap();   // per-unit facing, kept out of save data: { lx, ly, right, up }
 function facing(o) {   // screen-space facing from movement (or from the target while fighting)
   let st = FACE.get(o); if (!st) { st = { lx: o.w.x, ly: o.w.y, right: false, up: false }; FACE.set(o, st); }
@@ -344,10 +345,10 @@ function drawHuman(s) {
     hudText(String(w.mag || ''), cx, cy + 4 * u, `600 ${Math.round(10 * u)}px Fredoka, sans-serif`, '#5a3f31'); ctx.restore(); }
   if (S.cut && s.cutTag) { statusTag(p.x, tagY, s.cutTag, '#f0b84a'); return; }   /* W313 the opening: the speaker's name over the head; the words are the subtitle */
   if ((s.bark) && !s._lvT) drawBark(s, p, tagT ? tagY - 26 * hudU() * HUD_SMALL : tagY);
-  else if ((s.emo) && !s._lvT) drawEmote(s, p, tagT ? tagY - 26 * hudU() * HUD_SMALL : tagY);
+  else if ((s.emo) && !s._lvT && !S.cut) drawEmote(s, p, tagT ? tagY - 26 * hudU() * HUD_SMALL : tagY);
   if (s._lvT > 0) { /* the LEVEL UP burst takes the space above the head */ }
   else if (tagT && ((selU) || near || s.mode === 'goFire')) statusTag(p.x, tagY, tagT, s.mode === 'chase' || s.mode === 'attack' || s.mode === 'recover' || s.mode === 'goFire' ? '#e8603a' : '#cfe08a');
-  else if (ic && s.mode !== 'down' && !(S.cut && S.cut.scene) && !(ic === '⚔️' && !selU) && !((s.emo || s.bark))) bubble({ x: p.x, y: tagY - 1 }, ic);
+  else if (ic && s.mode !== 'down' && !S.cut && !(ic === '⚔️' && !selU) && !((s.emo || s.bark))) bubble({ x: p.x, y: tagY - 1 }, ic);
   if ((selected && selected.ref === s) || hit0) spinArrow(p.x, tagY - 24 * hudU(), selected && selected.ref === s ? '#ffe145' : '#ff5a4a', hudU() * .9);
   if (selected && selected.ref === s) { stampText(s.name, p.x, p.y + .36 * tw, `600 ${Math.round(15 * .95 * hudU())}px Fredoka, Nunito, sans-serif`, '#fff0b0'); }
 }
@@ -616,7 +617,7 @@ function drawPostRange(p, strong) {   /* the watch radius: zombies inside it go 
 }
 const FAM_ICON = { water: ['💧', '#6fb3e0'], farm: ['🍖', '#e0b84a'], scrap: ['⚙', '#8fc6d8'], research: ['🔬', '#a993e8'] };
 const FAC_ICON = { medical: 'medic', kitchen: 'meal' }, TYPE_ICON = aliasT({ inn: 'bed', house: 'home', gym: 'train', library: 'guide', lounge: 'couple', range: 'train', track: 'train', sparring: 'train', armory: 'shield', storage: 'box', bonfire: 'fire', barracks: 'shield' });
-function clayBadge(cx, cy, z, icon, dot, count) {   /* V3D.14 Clay marker: cream disc, cocoa outline, icon, optional status dot and count chip */
+function clayBadge(cx, cy, z, icon, dot, count) { if (S.cut) return;   /* W321: no icon badges while a scene plays */   /* V3D.14 Clay marker: cream disc, cocoa outline, icon, optional status dot and count chip */
   const R2 = 10.5 * z, im = window.ZHIcons && ZHIcons.img(icon);
   ctx.beginPath(); ctx.arc(cx, cy + 2 * z, R2, 0, 7); ctx.fillStyle = 'rgba(79,61,51,.4)'; ctx.fill();
   ctx.beginPath(); ctx.arc(cx, cy, R2, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2.4 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke();
@@ -637,11 +638,11 @@ function drawStaffBadge(b) {   /* V2.36 building status: producers get a ring th
       if (inside) clayBadge(cx - (dmg ? 13 : 0) * z, by, z, 'people', null, inside);
       if (dmg) clayBadge(cx + (inside ? 13 : 0) * z, by, z, 'wrench', hp < b.max * .5 ? '#e8584a' : '#f2c14e', 0); }
     if (hit && occupied(b)) { const pulse = 1 + .08 * Math.sin(tick / 5), w = 40 * z * pulse, h = 20 * z * pulse, y = cy - 50 * z; ctx.save(); ctx.beginPath(); ctx.roundRect(cx - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = '#e8584a'; ctx.fill(); ctx.lineWidth = 2.4 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke(); hudText('SOS', cx, y + 5 * z * pulse, `800 ${Math.round(13 * z * pulse)}px Nunito, sans-serif`, '#fff8ec'); ctx.restore(); return; }
-    if ((!hit) && !b.burnt) drawBonus(b, cx, cy, z);   /* 3D.28 tap-to-collect bubble */
+    if ((!hit) && !b.burnt && !S.cut) drawBonus(b, cx, cy, z);   /* 3D.28 tap-to-collect bubble */
     if (hit || (!sel && !prob && cam.z < 1.7)) return;
   }
   ctx.save();
-  if ((fi) && window.ZHIcons) {   /* V3D.14 Clay badge: cream disc, cocoa outline, a progress ring in the resource colour, a status dot */
+  if ((fi) && window.ZHIcons && !S.cut) {   /* V3D.14 Clay badge: cream disc, cocoa outline, a progress ring in the resource colour, a status dot */
     const on = isWorking(b), R2 = 11 * z, im = ZHIcons.img({ water: 'water', farm: 'food', scrap: 'parts', research: 'research' }[d.fam]);
     ctx.beginPath(); ctx.arc(cx, cy + 2 * z, R2, 0, 7); ctx.fillStyle = 'rgba(79,61,51,.4)'; ctx.fill();
     ctx.beginPath(); ctx.arc(cx, cy, R2, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2.4 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke();
@@ -10514,7 +10515,7 @@ const CUT_SPOT = [[14.6, 16.4], [13.5, 16.5], [15.6, 16.2], [13.4, 17.6]].map(([
    job; over the speaker's head only a name tag (no speech bubble, so the words are never on screen twice). */
 const CUT_LINES = {   /* W321: Act 3 and Act 4 (owner, 15 Dec: "Yes, use them", 45-STORY-OPENING-SLOWER.md section 8). '@bm' = the bitten man */
   run1: [['Guard', 'North fence is down. I know these roads. Stay on me.'], ['Scavenger', 'got two packs. no time for more']],
-  bit: [['@bm', "I'm not turned! Please, wait for me!", { shout: 1 }]],
+  bit: [['@bm', "I'm not turned! Please, wait for me!", { shout: 1, hold: 5600 }]],
   amy: [['Medic', "Don't stop for anyone who's been bitten. I'm sorry. Don't."]],
   call: [['Guard', 'Your call. Be quick.']],
   keepR: [['Medic', "That was right. It doesn't feel right."]],
@@ -10526,7 +10527,7 @@ const CUT_LINES = {   /* W321: Act 3 and Act 4 (owner, 15 Dec: "Yes, use them", 
   done: [['Guard', 'You got us out. You call it.']],
 };
 const CUT_PIT = { x: 14.6, y: 17.6 };   /* the uncle's fire pit, inside the old fence */
-const CUT_RS = .018;   /* the run's pace (tiles a tick): a jog, so the words keep up with the road */
+const CUT_RS = .011;   /* the run's pace (tiles a tick): a jog, so the words keep up with the road */
 const CUT_JOB0 = { Guard: 0, Medic: 1, Scavenger: 2, Farmer: 3 };   /* Marcus, Amy, Lena, Ben: the camp start's order, if a job is not found */
 const cutWho = (job) => { const crew = S.sv.slice(0, 4); return crew.find((q) => q.job === job) || crew[CUT_JOB0[job]]; };
 function clearDoorways() {   /* 3D.120 owner's video: the old farm fence ran across the Camp's doorway, so tired people walked up, failed to get in, and shuffled in front of it forever. Nothing but a gate may stand on a building's doorway */
@@ -10540,7 +10541,7 @@ function cutFence() {   /* the broken farm fence: placed on any new game (with o
 }
 const cutZoom = () => Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25));
 function cutStart(mode) {
-  const run = mode === 'run', C = S.cut = { ph: run ? 'run' : 'build', t: 0, line: 0, lineT: 0, cx: 0, cy: 0, hq: null, z0: cutZoom(), build: !run };
+  const run = mode === 'run', C = S.cut = { lift: 0, ph: run ? 'run' : 'build', t: 0, line: 0, lineT: 0, cx: 0, cy: 0, hq: null, z0: cutZoom(), build: !run };
   const crew = S.sv.slice(0, 4), y = Wd.HWY_Y + .5;
   if (!run) {   /* the real game after Hello: the camp is raised, then Day 1 */
     const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) C.hq = world.buildings.splice(hi, 1)[0]; Wd.bump(world);
@@ -10571,7 +10572,7 @@ function cutSay(set) {   /* the next line of this set (a bubble over the speaker
   const C = S.cut, L = CUT_LINES[set]; if (C.set !== set) { C.set = set; C.line = 0; C.lineT = 0; }
   if (C.lineT > 0) { C.lineT--; if (C.lineT < 14) C.cur = null; return false; } if (C.line >= L.length) return true;
   const [job, t, o] = L[C.line++], bm = job === '@bm', q = bm ? C.bm : cutWho(job);
-  if (q) { C.cur = { k: 'line', who: bm ? 'Bitten man' : q.name.split(' ')[0], text: t, q: bm ? q : null, shout: !!(o && o.shout) }; C.typed = t.length; C.lineT = Math.round((2500 + 45 * t.length) / 16.67) + 14; }
+  if (q) { C.cur = { k: 'line', who: bm ? 'Bitten man' : q.name.split(' ')[0], text: t, q: bm ? q : null, shout: !!(o && o.shout) }; C.typed = t.length; C.lineT = Math.round(((o && o.hold) || (2500 + 45 * t.length)) / 16.67) + 60; }
   return false;
 }
 function cutTick() {
@@ -10582,25 +10583,26 @@ function cutTick() {
     let home = 0; const off = crew.every((q) => q.cutWp >= 2);
     crew.forEach((q, i) => { const wp = [{ x: rampTop.x + (i % 2) * .5 + i * .15, y: rampTop.y - (i % 2) * .7 }, { x: rampBot.x + (i % 2) * .5, y: rampBot.y + i * .2 }, CUT_SPOT[i]];
       if (q.cutWp >= wp.length) { q.moving = false; q.mode = 'cutIdle'; home++; return; }
-      if (C.hold) { q.moving = false; return; }   /* W321: the choice, and the truck: they stop */
-      const r = q.cutWp < 2 ? (stepToward(q, wp[q.cutWp], CUT_RS - i * .0004) ? 'arrived' : 'moving') : followPath(q, wp[2], .035 - (i === 3 ? .002 : 0));
+      if (C.hold) { if (C.beat === 4 && !C.pick) { const bk = crew.reduce((a, r) => (r.w.x > a.w.x ? r : a), crew[0]); if (q !== bk) { const o = [[-1.3, -.5], [-.9, .8], [-.4, -.9], [-1.6, .3]][i % 4]; q.moving = !stepToward(q, { x: bk.w.x + o[0], y: bk.w.y + o[1] }, .04); q.pv = { ...q.w }; return; } } q.moving = false; return; }   /* at the choice the four close up, so they are seen together */   /* W321: the choice, and the truck: they stop */
+      const r = q.cutWp < 2 ? (stepToward(q, wp[q.cutWp], CUT_RS - i * .0004) ? 'arrived' : 'moving') : followPath(q, wp[2], .026 - (i === 3 ? .002 : 0));
       if (r === 'arrived' || (q.cutWp < 2 && dist(q.w, wp[q.cutWp]) < .25)) q.cutWp++; else if (r === 'fail') { q.w = { ...wp[2] }; q.cutWp = 3; } });
     /* the beats: Marcus and Lena on the road, the bitten man falls behind and calls, Amy, "Your call", the choice, the reaction, Ben, the truck */
     const b = C.beat || 0;
-    if (b === 0) { if (cutSay('run1')) C.beat = 1; }
-    else if (b === 1) { if (cutSay('bit')) C.beat = 2; }
+    if (b === 0) { if (C.t >= 560 && cutSay('run1')) C.beat = 1; }   /* W321: first a few seconds of the run with no words */
+    else if (b === 1) { if (C.t >= 600 && cutSay('bit')) C.beat = 2; }
     else if (b === 2) { if (cutSay('amy')) C.beat = 3; }
-    else if (b === 3) { if (cutSay('call')) { C.beat = 4; C.hold = true; cutChoice((k) => { C.pick = k; S.bittenMan = k === 'help' ? 'helped' : 'left'; C.beat = 5; C.hold = k === 'help'; C.pickT = C.t; }); } }
+    else if (b === 3) { if (cutSay('call')) { C.beat = 4; C.hold = true; C.chT = 0; C.pickFn = cutChoice((k) => { C.pick = k; S.bittenMan = k === 'help' ? 'helped' : 'left'; C.beat = 5; C.hold = k === 'help'; C.pickT = C.t; }); } }
+    else if (b === 4) { if (!C.pick && C.pickFn && ++C.chT > 600) C.pickFn('keep'); }   /* ten seconds of game time with no answer: Keep running */
     else if (b === 5) { if (C.pick === 'help' && C.t - C.pickT > 200) C.hold = false; if (cutSay(C.pick === 'help' ? 'helpR' : 'keepR') && (C.pick !== 'help' || !C.hold)) { C.hold = false; C.beat = 6; } }
     else if (b === 6) { if (cutSay('ben')) C.beat = 7; }
     else if (b === 7 && off && !C.truckDone) { if (!C.focus) { C.focus = cutWho('Guard'); C.hold = true; } if (cutSay('truck')) { C.beat = 8; C.holdT = C.t; } }
-    else if (b === 8 && C.t - C.holdT > 70) { C.hold = false; C.focus = null; C.truckDone = true; C.beat = 9; }
+    else if (b === 8 && C.t - C.holdT > 300) { C.hold = false; C.focus = null; C.truckDone = true; C.beat = 9; }
     if (home === crew.length && C.truckDone) { C.ph = 'farm'; C.lineT = 30; C.t = 0; C.set = null; }   /* W313: no fight any more (step 3b has none): the walkers fall behind */
   } else if (C.ph === 'farm') { crew.forEach((q) => { q.moving = false; }); if (cutSay('farm')) { C.ph = 'rise'; C.t = 0; } }
-  else if (C.ph === 'rise') { crew.forEach((q) => { q.moving = false; }); if (C.t >= 330) { C.ph = 'pit'; C.t = 0; C.set = null; C.lineT = 0; } }   /* the camera rises over the farm while the sun comes up */
+  else if (C.ph === 'rise') { crew.forEach((q) => { q.moving = false; }); if (C.t >= 960) { C.ph = 'pit'; C.t = 0; C.set = null; C.lineT = 0; } }   /* the camera rises over the farm while the sun comes up */
   else if (C.ph === 'pit') {
     const spot = (i) => ({ x: CUT_PIT.x + Math.cos([3.6, 2.2, 5.2, .9][i]) * 1.1, y: CUT_PIT.y + Math.sin([3.6, 2.2, 5.2, .9][i]) * 1.1 }); let seated = 0;
-    crew.forEach((q, i) => { if (C.t > 200) { q.mode = 'campfire'; q.moving = false; seated++; return; } const r = stepToward(q, spot(i), .02 + i * .0005); q.mode = 'cutIdle'; if (r) { q.mode = 'campfire'; q.moving = false; seated++; } });
+    crew.forEach((q, i) => { if (C.t > 300) { q.mode = 'campfire'; q.moving = false; seated++; return; } const r = stepToward(q, spot(i), .02 + i * .0005); q.mode = 'cutIdle'; if (r) { q.mode = 'campfire'; q.moving = false; seated++; } });
     if (seated === 4 && !C.lit) { C.lit = 1; C.props = { ...C.props, pit: { x: CUT_PIT.x, y: CUT_PIT.y, lit: 1 } }; SFX('reward'); C.lineT = 40; }
     if (C.lit && cutSay('pit')) { C.ph = 'done'; C.t = 0; C.lineT = 20; C.set = null; }
   } else if (C.ph === 'build') {
@@ -10608,21 +10610,23 @@ function cutTick() {
     crew.forEach((q, i) => { const r = followPath(q, site[i], CHASE); if (r !== 'moving') q.moving = false; });
     if (C.t % 50 === 0 && b) floats.push({ w: { x: b.x + 1, y: b.y + 1 }, t: '🔨', col: '#f0d9a0', a: 50 });
     if (C.t >= 330) { cutPlaceHq(); C.ph = 'done'; C.t = 0; C.lineT = 50; crew.forEach((q) => { q.mode = 'cutIdle'; q.moving = false; q.path = null; }); }
-  } else if (C.ph === 'done') { if ((C.build || cutSay('done')) && C.t > 60) { C.ph = 'out'; C.t = 0; C.cur = null; const bx = document.getElementById('cutBox'); if (bx) bx.classList.add('out'); } }
+  } else if (C.ph === 'done') { if ((C.build || cutSay('done')) && C.t > 240) { C.ph = 'out'; C.t = 0; C.cur = null; const bx = document.getElementById('cutBox'); if (bx) bx.classList.add('out'); } }
   else if (C.ph === 'out') { if (C.t >= 70) { if (S.stageOpen) return openingToHello(); return cutEnd(false); } }
   cutClock(); cutBitten(crew); cutWalkers(crew, rampTop); if (document.getElementById('scBub')) sceneShow();
   /* camera: follows the middle of the group, a little ahead of them; zooms back out at the end */
+  const choosing = C.ph === 'run' && C.beat === 4 && !C.pick;
   const bm = C.bm && !C.bmGone && (C.beat || 0) <= 5 ? C.bm : null, n = crew.length + (bm ? 1 : 0), foc = C.focus;
-  const cx = foc ? foc.w.x : (crew.reduce((a, q) => a + q.w.x, 0) + (bm ? bm.w.x : 0)) / n, cy = foc ? foc.w.y : (crew.reduce((a, q) => a + q.w.y, 0) + (bm ? bm.w.y : 0)) / n, k = foc ? .05 : C.ph === 'run' ? .06 : .03;
-  const lx = foc ? 0 : C.ph === 'run' ? .35 : C.ph === 'farm' ? -.8 : 0, ly = foc ? 0 : C.ph === 'run' ? .4 : C.ph === 'farm' ? 0 : .5;   /* the farm: the frame takes in the barn's door and Ben */ C.cx += (cx + lx - C.cx) * k; C.cy += (cy + ly - C.cy - (C.ph === 'rise' ? Math.min(3, C.t / 100) : 0)) * k;
-  const zt = C.ph === 'out' ? C.z0 : foc ? C.z0 * 2.4 : C.ph === 'rise' ? C.z0 * Math.max(.95, 1.9 - C.t / 260) : C.ph === 'run' ? C.z0 * (bm ? 1.4 : 1.5) : C.z0 * 1.9; cam.z += (zt - cam.z) * (C.ph === 'out' ? .08 : .02); centerOn(C.cx, C.cy);
+  const cx = foc ? foc.w.x : choosing && C.bm ? (crew.reduce((a, q) => a + q.w.x, 0) / crew.length + C.bm.w.x) / 2 : (crew.reduce((a, q) => a + q.w.x, 0) + (bm ? bm.w.x : 0)) / n, cy = foc ? foc.w.y : choosing && C.bm ? (crew.reduce((a, q) => a + q.w.y, 0) / crew.length + C.bm.w.y) / 2 : (crew.reduce((a, q) => a + q.w.y, 0) + (bm ? bm.w.y : 0)) / n, k = foc ? .05 : choosing ? .12 : C.ph === 'run' ? .06 : .03;
+  const lx = foc ? 0 : C.ph === 'run' ? .35 : C.ph === 'farm' ? -.8 : 0, ly = foc ? 0 : choosing ? .9 : C.ph === 'run' ? .4 : C.ph === 'farm' ? 0 : .5;   /* the farm: the frame takes in the barn's door and Ben */ C.cx += (cx + lx - C.cx) * k; C.cy += (cy + ly - C.cy - (C.ph === 'rise' ? Math.min(3, C.t / 310) : 0)) * k;
+  C.lift += ((choosing ? .5 : C.ph === 'run' ? .22 : 0) - C.lift) * .04;   /* W321: at the choice the frame closes in and the night lifts */
+  const zt = choosing ? C.z0 * 1.6 : C.ph === 'out' ? C.z0 : foc ? C.z0 * 2.4 : C.ph === 'rise' ? C.z0 * Math.max(.95, 1.9 - C.t / 940) : C.ph === 'run' ? C.z0 * (bm ? 1.4 : 1.5) : C.z0 * 1.9; cam.z += (zt - cam.z) * (C.ph === 'out' ? .08 : .02); centerOn(C.cx, C.cy);
 }
 function cutBitten(crew) {   /* the man who runs with them, falls behind, and is left or is helped */
   const C = S.cut, m = C.bm; if (!m || C.bmGone) return; const back = crew.reduce((a, q) => (q.w.x > a.w.x ? q : a), crew[0]), b = C.beat || 0, off = crew.every((q) => q.cutWp >= 2);
   const kill = () => { const i = S.z.indexOf(m); if (i >= 0) S.z.splice(i, 1); C.bmGone = true; };
   if (C.pick === 'keep') { if (!C.down) { C.down = C.t; m.moving = false; } if (C.t - C.down > 170) kill(); return; }
   if (C.pick === 'help' && b >= 7) return kill();   /* he parts from them at the farm road */
-  if (b >= 4 && !C.pick) { m.moving = false; return; }   /* waiting for the answer, on his knees on the road */
+  if (b >= 4 && !C.pick) { if (dist(m.w, back.w) > 3.2) { stepToward(m, { x: back.w.x + 3.0, y: back.w.y + .2 }, .09); m.pv = { ...m.w }; } else m.moving = false; return; }   /* he kneels close enough to be seen with the four */   /* waiting for the answer, on his knees on the road */
   const spd = C.pick === 'help' ? CUT_RS * 1.8 : b >= 1 ? CUT_RS * .55 : CUT_RS * 1.02, to = { x: back.w.x + (C.pick === 'help' ? 1.3 : 1.1), y: back.w.y - .2 };
   if (C.pick === 'help' && C.hold) { stepToward(m, { x: back.w.x + 1.0, y: back.w.y + .3 }, spd); return; }
   if (C.pick === 'help' && dist(m.w, to) < .4) { m.moving = true; m.w.x -= CUT_RS * (back.moving ? 1 : 0); m.pv = { ...m.w }; return; }
@@ -10950,7 +10954,7 @@ function sceneUi(D) {
 #cutBox .scB .scTx{font:700 16px/1.35 Manrope,system-ui,sans-serif;color:#fff}#cutBox .scTx .h{visibility:hidden}#cutBox .scB .scTxt{flex:1;min-width:0}
 #cutBox .scBub{position:absolute;width:max-content;max-width:min(240px,64vw);padding:8px 12px 9px;border-radius:16px;background:#fff;color:#1b2227;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:Manrope,system-ui,sans-serif;transform:translate(-50%,-100%);transition:opacity .25s;pointer-events:none}
 #cutBox .scBub::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}#cutBox .scBub b{display:block;font:800 11px/1 Manrope,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3f7a12;margin-bottom:4px}#cutBox .scBub span{font:700 14px/1.3 Manrope,system-ui,sans-serif;display:block}
-#cutBox .scBub.shout{background:#E5483A;color:#fff}#cutBox .scBub.shout::after{border-top-color:#E5483A}#cutBox .scBub.shout b{color:#ffe3de}#cutBox .scBub.nm span{display:none}#cutBox .scBub.nm b{margin:0}\n#cutBox .scCh{position:absolute;left:18px;right:18px;bottom:calc(46px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}#cutBox .scCh button{min-height:54px;border-radius:16px;border:2px solid #C6FF4D;background:rgba(16,22,28,.86);color:#fff;font:800 17px Manrope,system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.4)}#cutBox .scCh button:first-child{background:#C6FF4D;color:#16200a}\n#cutBox .ttl.sc{opacity:.85}`; document.head.appendChild(st); }
+#cutBox .scBub.shout{background:#E5483A;color:#fff}#cutBox .scBub.shout::after{border-top-color:#E5483A}#cutBox .scBub.shout b{color:#ffe3de}#cutBox .scBub.nm{padding:3px 10px;border-radius:999px;background:rgba(13,10,7,.62);box-shadow:none;transform:translate(-50%,0)}#cutBox .scBub.nm::after{display:none}#cutBox .scBub.nm span{display:none}#cutBox .scBub.nm b{margin:0;color:#f3e6c8}\n#cutBox .scCh{position:absolute;left:18px;right:18px;bottom:calc(46px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}#cutBox .scCh button{min-height:54px;border-radius:16px;border:2px solid #C6FF4D;background:rgba(16,22,28,.86);color:#fff;font:800 17px Manrope,system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.4)}#cutBox .scCh button:first-child{background:#C6FF4D;color:#16200a}\n#cutBox .ttl.sc{opacity:.85}`; document.head.appendChild(st); }
   const t = box.querySelector('.ttl'); if (t) { t.textContent = D.title || ''; t.classList.add('sc'); } const sub = box.querySelector('#cutSub'); if (sub) sub.remove();
   if (!document.getElementById('scBub')) box.insertAdjacentHTML('beforeend', `<div class="scB off" id="scB"><div class="scFace"><img alt="" id="scImg"></div><div class="scTxt"><div class="scNm" id="scNm"></div><div class="scTx" id="scTx"></div></div></div><div class="scBub off" id="scBub"><b id="scBn"></b><span id="scBt"></span></div>`);
   if (!box.dataset.sc) { box.dataset.sc = 1; box.addEventListener('click', (e) => { if (e.target.closest('#cutSkip') || e.target.closest('.scCh')) return; const C = S.cut; if (C && !C.scene) { if (C.cur) C.lineT = Math.min(C.lineT, 20); return; } if (!C || !C.scene) return; if (C.cur && C.cur.k === 'line') { if (C.typed < C.cur.text.length) { C.typed = C.cur.text.length; C.timer = Math.min(C.timer, 900); } else C.timer = 0; } else C.timer = Math.min(C.timer, 0); }); }   /* a tap hurries the line; nobody has to tap */
@@ -10965,7 +10969,7 @@ function sceneShow() {   /* paint the current line in the look that is on */
   if (cutLook === 'B') { if (b.dataset.q !== String(q.id)) { b.dataset.q = q.id; document.getElementById('scImg').src = sceneFace(q); document.getElementById('scNm').innerHTML = `${esc(nm)}<i>${esc(q.job || '')}</i>`; }
     const html = `<span class="v">${esc(L.text.slice(0, n))}</span><span class="h">${esc(L.text.slice(n))}</span>`; const tx = document.getElementById('scTx'); if (tx.dataset.h !== html) { tx.dataset.h = html; tx.innerHTML = html; } }
   else { document.getElementById('scBn').textContent = nm; document.getElementById('scBt').textContent = L.text; u.classList.toggle('shout', !!L.shout); u.classList.toggle('nm', !L.text);
-    let p = null; try { p = ZH3D.screenOf(q.w.x, q.w.y, 1.3); } catch (e) { /* not drawn yet */ } if (p) { const w = u.offsetWidth || 200, x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, p.x * innerWidth)); const hh = u.offsetHeight || 60, y = Math.max(.11 * innerHeight + hh + 8, Math.min(.85 * innerHeight - 6, p.y * innerHeight)); u.style.left = Math.round(x) + 'px'; u.style.top = Math.round(y) + 'px'; }   /* inside the picture, between the letterbox bars */ }
+    let p = null; const nmOnly = !L.text; try { p = ZH3D.screenOf(q.w.x, q.w.y, nmOnly ? -.12 : 1.3); } catch (e) { /* not drawn yet */ } if (p) { const w = u.offsetWidth || 200, x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, p.x * innerWidth)); const hh = u.offsetHeight || 60, y = nmOnly ? Math.max(.11 * innerHeight + 8, Math.min(.85 * innerHeight - hh - 6, p.y * innerHeight + 2)) : Math.max(.11 * innerHeight + hh + 8, Math.min(.85 * innerHeight - 6, p.y * innerHeight)); u.style.left = Math.round(x) + 'px'; u.style.top = Math.round(y) + 'px'; }   /* inside the picture, between the letterbox bars */ }
 }
 function sceneTick() {
   const C = S.cut, now = performance.now(), dt = Math.min(120, C.last ? now - C.last : 16); C.last = now; C.t += dt;
@@ -11004,16 +11008,16 @@ function scHuman(C, x, y) { spawn(x, y, 'raider'); const z = S.z[S.z.length - 1]
 function scWalkers(C, xs, y0) { return xs.map((x, k) => { spawn(x, y0 + (k % 3) * .55, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y: y0 + (k % 3) * .55 }; z.pv = { ...z.w }; z.mode = 'zchase'; z.stateTicks = 0; z.siege = false; z.cut = true; z.target = null; C.zs.push(z); return z; }); }
 const scBarrel = [[-.95, .75], [.95, .8], [-.9, -.55], [.95, -.45]];   /* where the four sit round the barrel: Marcus, Amy, Lena, Ben */
 CUTS.camp = { title: 'The highway camp · a year later', hr: 4.7,
-  setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y } }; C.noMusic = 1; },
+  setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y } }; C.noMusic = 1; C.lift = .4; },
   spots: [[27.4, 8.6], [33.3, 6.5], [29.2, 6.9], [28.0, 5.7]],
   shots: [
-    { cam: { x: 27, y: 6.4, z: 1.45, move: 0 }, pre: .3, post: .2, lines: [], do: [(C) => { scWalkers(C, [39.5, 39.9, 39.6], 3.6); C.zs.forEach((z) => { z.mode = 'cutIdle'; }); scPose('Amy', 'fix'); const st = scHuman(C, 34.3, 6.7); C.stranger = st; scPose('Ben', 'cutIdle'); scPose('Lena', 'gather', { gatherK: 'bin' }); }] },
-    { cam: { x: 31, y: 6.0, z: 1.5, move: 5.5 }, pre: 3.4, post: 0, lines: [] },
-    { cam: { x: 29.2, y: 8.6, z: 2.5, move: 2.4 }, pre: .5, post: .5, do: [(C) => { scGo(C, 'Marcus', 31.2, 8.7, .017, () => { scPose('Marcus', 'gather', { gatherK: 'wreck' }); }); }], lines: [{ who: 'Marcus', text: '', hold: 4200 }] },
-    { cam: { x: 29.6, y: 6.6, z: 2.7, move: 2 }, pre: .3, post: .4, lines: [{ who: 'Lena', text: '', hold: 3600 }] },
-    { cam: { x: 33.8, y: 6.4, z: 2.7, move: 2 }, pre: .3, post: .4, lines: [{ who: 'Amy', text: '', hold: 3600 }] },
-    { cam: { x: 28.2, y: 5.5, z: 2.8, move: 2 }, pre: .3, post: .4, lines: [{ who: 'Ben', text: '', hold: 3600 }] },
-    { cam: { x: 31, y: 5.0, z: 2.5, move: 2.4 }, pre: .4, post: 1.0, do: [(C) => { ['Marcus', 'Amy', 'Lena', 'Ben'].forEach((n, i) => scGo(C, n, SC_C.x + scBarrel[i][0], SC_C.y + .3 + scBarrel[i][1], .03, () => scPose(n, 'campfire'))); }],
+    { cam: { x: 28, y: 6.2, z: 1.2, move: 0 }, pre: .3, post: .2, lines: [], do: [(C) => { scWalkers(C, [39.5, 39.9, 39.6], 3.6); C.zs.forEach((z) => { z.mode = 'cutIdle'; }); scPose('Amy', 'fix'); const st = scHuman(C, 34.3, 6.7); C.stranger = st; scPose('Ben', 'cutIdle'); scPose('Lena', 'gather', { gatherK: 'bin' }); }] },
+    { cam: { x: 32, y: 6.2, z: 1.3, move: 10 }, pre: 8, post: 0, lines: [] },
+    { cam: { x: 29.2, y: 8.6, z: 2.5, move: 2.4 }, pre: .5, post: .5, do: [(C) => { scGo(C, 'Marcus', 31.2, 8.7, .017, () => { scPose('Marcus', 'gather', { gatherK: 'wreck' }); }); }], lines: [{ who: 'Marcus', text: '', hold: 5400 }] },
+    { cam: { x: 29.6, y: 6.6, z: 2.7, move: 2 }, pre: .3, post: .4, lines: [{ who: 'Lena', text: '', hold: 4800 }] },
+    { cam: { x: 33.8, y: 6.4, z: 2.7, move: 2 }, pre: .3, post: .4, lines: [{ who: 'Amy', text: '', hold: 4800 }] },
+    { cam: { x: 28.2, y: 5.5, z: 2.8, move: 2 }, pre: .3, post: .4, lines: [{ who: 'Ben', text: '', hold: 4800 }] },
+    { cam: { x: 31, y: 5.0, z: 2.5, move: 2.4 }, pre: .4, post: 2.0, do: [(C) => { ['Marcus', 'Amy', 'Lena', 'Ben'].forEach((n, i) => scGo(C, n, SC_C.x + scBarrel[i][0], SC_C.y + .3 + scBarrel[i][1], .03, () => scPose(n, 'campfire'))); }],
       lines: [{ who: 'Lena', text: 'one tin short. i counted twice.' }, { who: 'Marcus', text: 'We stretch it. Eat slow.' }, { who: 'Ben', text: "When this is over, I'm planting something." }, { who: 'Lena', text: 'amy, do you miss your old job?' }, { who: 'Amy', text: 'Not one day. Eat something.' }] },
     { cam: { x: 31, y: 5.0, z: 2.3, move: 1.2 }, pre: .2, post: .3, do: [() => SFX('alarm')], lines: [] },
     { cam: { x: 31, y: 5.0, z: 2.3, move: 0 }, pre: 1.1, post: .2, do: [(C) => { ['Marcus', 'Amy', 'Lena', 'Ben'].forEach((n) => scPose(n, 'cutIdle')); }], lines: [{ who: 'Marcus', text: "That's the bell. Packs. Now.", shout: true, hold: 2800 }] },
@@ -11044,7 +11048,7 @@ function openingToHello() {   /* Skip, or Act 4's last line: clean the stage, sh
 function cutChoice(cb) {
   const box = document.getElementById('cutBox'); if (!box) { cb('keep'); return; } let done = false; const el = document.createElement('div'); el.className = 'scCh'; el.id = 'scCh';
   el.innerHTML = '<button data-k="keep">Keep running</button><button data-k="help">Help him</button>'; box.appendChild(el);
-  const pick = (k) => { if (done) return; done = true; clearTimeout(t); el.remove(); cb(k); }; el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pick(b.dataset.k); }; }); const t = setTimeout(() => pick('keep'), 10000);
+  const pick = (k) => { if (done) return; done = true; clearTimeout(t); el.remove(); cb(k); }; el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pick(b.dataset.k); }; }); const t = setTimeout(() => pick('keep'), 40000); return pick;
 }
 /* Day 1's scenes: only in a safe moment (nobody of the dead near the four, no card open); once each; only in a town that started through Hello (S.sc2) */
 function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen) return false; if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); return !S.z.some((z) => z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
