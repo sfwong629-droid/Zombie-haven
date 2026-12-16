@@ -17,6 +17,7 @@ const INTRO = {
   'z:rotbomb': ['💥', 'Rotbomb', 'It bursts on death and hurts everyone and every wall close by, zombies too. A clown full of rot. Nobody laughs when it pops.', 'Shoot it at range or let it die outside the walls. Gas masks halve the damage.'],
   'z:dog': ['🐕', 'Infected Dog', 'Fast and low; goes for workers out at the trees and rocks. Still a good boy at heart. The heart is not in charge.', 'Gather in pairs, keep a fighter nearby, and walls keep it out.'],
   'z:leaper': ['🦘', 'Leaper', 'Jumps Wood Fences and Gates and lands inside. A Log Palisade or anything stronger stops it. Weak and fast. The hurdler off the Go-Bars wrapper, still going for a personal best.', 'Upgrade the fence where it comes over, and keep a fighter inside the walls.'],
+  'z:digger': ['⛏', 'Digger', 'Digs under a wall instead of breaking it, then bursts up out of the ground on the far side. A dirt mound shows where, a few seconds before. Tough and slow. Ate his lunch tin down the quarry for ten years, and still has not come up for air.', 'Post a fighter at the mound before it opens. Walls do not stop it: keep fighters inside, and hit it as it rises.'],
   'z:alpha': ['👑', 'The Alpha', 'Zombies near it move 20% faster. Middle management of the dead.', 'Kill it and the horde breaks. Use Focus the boss on it.'],
   'z:raider': ['🏴', 'Raiders', 'They slip in through the gate, steal supplies, start fires and run. The living, and worse company.', 'Police Officers spot and hit raiders best. Keep fighters near the stores and gate; a beaten raider drops what they took.'],
   'boss:mutant': ['☠', 'Boss: Mutant Zombie', 'While it lives, no other zombies join the night. Huge, ugly and in charge tonight.', 'Kill the boss and the night goes quiet. Traps, a Noise Lure and Focus the boss all help. Scouts warn you at noon on boss days.'],
@@ -406,7 +407,7 @@ function showBuildingInfo(b, tab) {
   }
   $('ib').innerHTML = ph ? `<div class="phBld">${h}</div>` : h; showPanel(d.name);
   $('ib').querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => showBuildingInfo(b, x.dataset.tab); });
-  /* 3D.471 bug B36: after a craft the panel was drawn again and the list jumped to the top, so a quick second tap bought whatever was then
+  /* 3D.540 bug B36: after a craft the panel was drawn again and the list jumped to the top, so a quick second tap bought whatever was then
      under the finger (School Backpack, then a Scrap Spear). The list now keeps its place, and a tap within half a second of the redraw is ignored */
   const keep = (fn) => (e) => { e.stopPropagation(); if (Date.now() - (window.__bldRedrawT || 0) < 500) return; const sc = []; for (let el = $('ib'); el; el = el.parentElement) if (el.scrollTop) sc.push([el, el.scrollTop]);
     if (fn()) { showBuildingInfo(b); sc.forEach(([el, t]) => { el.scrollTop = t; }); window.__bldRedrawT = Date.now(); } };
