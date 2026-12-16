@@ -11,7 +11,7 @@ const Q = require('./lib'), W = require('../../js/world.js'); const bad = [], ok
   for (let y = 0; y < W.ROWS; y++) for (let x = 0; x < W.COLS; x++) tiles.push([x, y]);
   const kinds = (k) => tiles.filter(([x, y]) => at(x, y) === k);
   for (const k of ['road', 'drive', 'yard']) { const bad2 = kinds(k).filter(([x, y]) => !W.walkable(w, x, y)); ok(kinds(k).length > 0 && !bad2.length, `${k} tiles must be walkable (${bad2.length} are not)`); }
-  for (const k of ['house', 'barn', 'silo', 'well', 'shed', 'tractor']) { const t = kinds(k); ok(t.length > 0 && t.every(([x, y]) => !W.walkable(w, x, y)), `${k} must be solid`); }
+  for (const k of ['house', 'barn', 'well']) { const t = kinds(k); ok(t.length > 0 && t.every(([x, y]) => !W.walkable(w, x, y)), `${k} must be solid`); }
   // joined: walk only on the highway, the road, the driveway and the yard
   const open = (x, y) => W.inMap(x, y) && (W.hwyAt(x, y) || ['road', 'drive', 'yard'].includes(at(x, y))), seen = new Set(), q = [[20, 4]]; seen.add('20,4');
   while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (!seen.has(k) && open(x + dx, y + dy)) { seen.add(k); q.push([x + dx, y + dy]); } } }
@@ -20,13 +20,13 @@ const Q = require('./lib'), W = require('../../js/world.js'); const bad = [], ok
   for (const [n, a] of [['the ramp', { x: 20, y: 6 }], ['the road, south end', { x: 25, y: W.ROWS - 1 }], ['the highway, east end', { x: W.COLS - 1, y: 3 }], ['the highway, west end', { x: 0, y: 4 }]]) { const p = W.findPath(w, a, camp); ok(p && p.length > 0, `no way from ${n} to the Camp`); }
   // placing buildings
   W.setTerritory(4); const def = W.DEFS.tent;
-  for (const [n, x, y] of [['the county road', 24, 20], ['the feeder', 21, 8], ['the driveway', 18, 11], ['the barn', 12, 8], ['the farmhouse', 7, 8], ['the silo', 15, 8], ['the well', 9, 11], ['the shed', 17, 7], ['the tractor', 16, 9]]) ok(!W.footprintCheck(w, x, y, def).ok, `a building could be placed on ${n} (${x},${y})`);
+  for (const [n, x, y] of [['the county road', 24, 20], ['the feeder', 21, 8], ['the driveway', 18, 11], ['the barn', 12, 8], ['the farmhouse', 7, 8], ['the well', 9, 9], ['the house, east half', 8, 9]]) ok(!W.footprintCheck(w, x, y, def).ok, `a building could be placed on ${n} (${x},${y})`);
   ok(W.footprintCheck(w, 10, 14, def).ok, 'a building cannot be placed on open ground in the town');
   W.setTerritory(0);
   const zone = W.TERRITORY[0]; let eaten = 0; for (let y = zone.y0; y <= zone.y1; y++) for (let x = zone.x0; x <= zone.x1; x++) if (at(x, y) && at(x, y) !== 'field') eaten++; ok(eaten === 0, `${eaten} tiles of the first build zone belong to the farm`);
   for (const s of F.salvage) { ok(W.walkable(w, s.x, s.y), `salvage ${s.k} at ${s.x},${s.y} is not on open ground`); ok(!['road', 'drive'].includes(at(s.x, s.y)), `salvage ${s.x},${s.y} is on the road`);
     const b = F[s.of]; ok(Math.abs(s.x - Math.max(b.x, Math.min(b.x + b.w - 1, s.x))) <= 1 && Math.abs(s.y - Math.max(b.y, Math.min(b.y + b.h - 1, s.y))) <= 1, `salvage ${s.x},${s.y} is not next to its ${s.of}`); }
-  const over = tiles.filter(([x, y]) => ['house', 'barn', 'silo', 'well', 'shed', 'tractor'].some((k) => { const r = F[k]; return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }) && (['road', 'drive'].includes(at(x, y)))); ok(!over.length, 'a farm building stands on the road or the driveway');
+  const over = tiles.filter(([x, y]) => ['house', 'barn', 'well'].some((k) => { const r = F[k]; return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }) && (['road', 'drive'].includes(at(x, y)))); ok(!over.length, 'a farm building stands on the road or the driveway');
   W.setFarm(false); ok(W.farmAt(10, 8) === null && W.walkable(w, 12, 8), 'on another land the farm must be gone'); }
 console.log(bad.length ? 'world table: FAIL' : 'world table: ok');
 /* ---- 2 ---- */
