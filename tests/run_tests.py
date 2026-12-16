@@ -530,10 +530,11 @@ async def t_replay(br, port, t):   # V2.46: starts, difficulty, legacy goals, th
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
     ctx = await br.new_context(viewport={'width': 320, 'height': 568}, device_scale_factor=2, is_mobile=True, has_touch=True); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(base); await pg.evaluate("()=>{const o=JSON.parse(localStorage.getItem('zombieHavenOpts')||'{}');o.look='glass';localStorage.setItem('zombieHavenOpts',JSON.stringify(o))}"); await pg.goto(base); await pg.wait_for_selector('#title', state='visible'); await pg.click('#tStart'); await pg.click('.slot[data-i="2"]')   # 3D.402: the old title is the Glass look's
-    await pg.click('[data-df="easy"]'); sw = await pg.evaluate("()=>document.documentElement.scrollWidth"); await pg.fill('#sName', 'Hayfield'); await pg.click('#sGo')
+    npick = await pg.evaluate("()=>document.querySelectorAll('[data-mp],[data-df],[data-md],[data-st]').length")   # 3D.436 (owner, 16 Dec): no land, difficulty or twists to pick: one land, one mode
+    sw = await pg.evaluate("()=>document.documentElement.scrollWidth"); await pg.fill('#sName', 'Hayfield'); await pg.click('#sGo')
     await pg.wait_for_function('window.ZH && ZH.S && ZH.S.sv.length>0'); await pg.wait_for_timeout(300)
     r = await pg.evaluate("()=>{ZH.saveGame();return [ZH.S.start,ZH.S.diff,ZH.S.townName,ZH.SLOT]}")
-    t.ok(r == ['camp', 'easy', 'Hayfield', 3] and sw <= 320, f"the new-game screen sets the name and difficulty and fits 320 px {r} {sw}")
+    t.ok(r == ['camp', 'normal', 'Hayfield', 3] and sw <= 320 and npick == 0, f"the new-game screen sets the name, has no land, difficulty or twist to pick (the farm, Survivor mode) and fits 320 px {r} {sw} {npick}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_rotate(br, port, t):   # V2.47: buildings can be turned so the entrance faces the other wall
@@ -624,8 +625,8 @@ async def t_trader(br, port, t):
 
 async def t_walls(br, port, t):
     ctx, pg, errs = await open_game(br, port, 'walls')
-    r = await pg.evaluate("""()=>{const S=ZH.S;S.mat=50;S.z.length=0;for(let x=8;x<=11;x++)ZH.tryWall(x,11,'wood');const w=ZH.Wd.wallAt(ZH.world,9,11);ZH.wallBroken(w);
-      const walk=ZH.Wd.walkable(ZH.world,9,11,true);const m0=S.mat;for(let i=0;i<400&&w.hp<w.max;i++)ZH.step(30);return {walk,fixed:!w.broken&&w.hp===w.max,cost:m0-S.mat,t:ZH.tick}}""")
+    r = await pg.evaluate("""()=>{const S=ZH.S;S.mat=50;S.z.length=0;for(let x=12;x<=15;x++)ZH.tryWall(x,11,'wood');const w=ZH.Wd.wallAt(ZH.world,13,11);ZH.wallBroken(w);
+      const walk=ZH.Wd.walkable(ZH.world,13,11,true);const m0=S.mat;for(let i=0;i<400&&w.hp<w.max;i++)ZH.step(30);return {walk,fixed:!w.broken&&w.hp===w.max,cost:m0-S.mat,t:ZH.tick}}""")
     t.ok(r['walk'], 'a broken wall is rubble zombies can cross'); t.ok(r['fixed'], f'the repair crew rebuilds it {r}')   # a person walks over and repairs it now, so the test lets time pass; t.ok(r['cost'] <= 1, f"a wood repair costs at most 1 part ({r['cost']})")
     t.ok(not errs, 'no page errors'); await ctx.close()
 
@@ -1013,7 +1014,7 @@ async def t_movein(br, port, t):   # bug B22 (3D.263, owner W203): people move i
 async def t_reroute(br, port, t):   # bug B23 (3D.264, owner: "they should auto try to find another path"): someone blocked by people standing in the way finds a way round instead of "Couldn't reach it"
     ctx, pg, errs = await open_game(br, port, 'reroute')
     await pg.evaluate("()=>{let x=13;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648}}")
-    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, B = Wd.BUILD; S.z.length = 0; S.hour = 12; W.walls.clear(); Wd.bump(W);
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, B = Wd.BUILD; S.z.length = 0; S.hour = 12; W.walls.clear(); if (W.edges) W.edges.clear(); Wd.bump(W);   /* 16 Dec: the farm's stock pen stands on the edge lines; this check is about people in the way, not fences */
       const b = W.buildings.find((q) => Wd.DEFS[q.type].role === 'hq'), at = Wd.approachTile(b), dp = Wd.doorPoint(b);
       const [a, c, d] = S.sv; for (const q of S.sv) if (![a, c, d].includes(q)) { q.mode = 'away'; q.w = { x: .5, y: .5 }; }
       let from = null; for (let r0 = 5; r0 < 9 && !from; r0++) for (let k = 0; k < 24 && !from; k++) { const x = Math.floor(at.x + Math.cos(k / 24 * 6.283) * r0), y = Math.floor(at.y + Math.sin(k / 24 * 6.283) * r0); const p = Wd.walkable(W, x, y, true) && !Wd.buildingAt(W, x, y) && Wd.findPath(W, { x, y }, at); if (p && p.length >= 5) from = { x, y, p }; }

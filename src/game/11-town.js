@@ -406,10 +406,15 @@ function traderSpot(cx, cy) {   /* V3D.17: an open patch for the stall: walkable
     if (Wd.inMap(x, y) && clear(x, y) && !taken.has(x + ',' + y) && !S.sv.some((s) => s.post && s.post.x === x && s.post.y === y)) return { x, y }; }
   return Wd.nearestWalkable(world, cx, cy) || { x: cx, y: cy };
 }
-const hwyEnd = () => [rnd() < .5 ? 0 : COLS - 1, Wd.HWY_Y + (rnd() < .5 ? 0 : 1)];   /* 3D.101: one end of the north-east highway */
+const hwyEnd = () => {   /* 3D.101: one end of the north-east highway; 3D.436 on the farm they also come up the county road from the south, and all of them turn in at the driveway */
+  if (Wd.farmIsOn()) { const r = rnd(); if (r < .5) return [Wd.FARM.road.ns.x0 + (rnd() < .5 ? 0 : 1), ROWS - 1]; return [r < .85 ? COLS - 1 : 0, Wd.HWY_Y + (rnd() < .5 ? 0 : 1)]; }
+  return [rnd() < .5 ? 0 : COLS - 1, Wd.HWY_Y + (rnd() < .5 ? 0 : 1)]; };
+const farmVia = () => (Wd.farmIsOn() ? { x: Wd.FARM.mouth.x, y: Wd.FARM.mouth.y } : null);
+function entryRoute(from, to) {   /* the way in: to the driveway, then to the goal (the plain shortest way off the farm) */
+  const m = farmVia(); if (m) { const a = Wd.findPath(world, from, m), b = Wd.findPath(world, m, to); if (a && b) return [...a, ...b]; } return Wd.findPath(world, from, to, false, 0); }
 function traderArrive() {
   const a = hwyEnd(), cx = Math.round((Wd.BUILD.x0 + Wd.BUILD.x1) / 2), cy = Math.round((Wd.BUILD.y0 + Wd.BUILD.y1) / 2), g = traderSpot(cx, cy);
-  S.trader = { human: true, w: tc(a[0], a[1]), home: tc(a[0], a[1]), goal: tc(g.x, g.y), mode: 'arrive', stock: traderStock(), ex: TRADES.map(() => 0), path: null };
+  S.trader = { human: true, w: tc(a[0], a[1]), home: tc(a[0], a[1]), goal: tc(g.x, g.y), mode: 'arrive', stock: traderStock(), ex: TRADES.map(() => 0), path: null, via: farmVia() };
   S.nextTrader = S.day + (bOf('market').length ? 1 : bOf('tradepost').length ? 1 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * 2));   /* 3D.113 the Market Square: a trader every day */   /* 3D.104 a Trading Post brings traders twice as often */
   barkSomeone('trader', {}, { pri: 1 }); radio('dj', rLine('trader'), { key: 'trader', level: 'important', act: () => { if (S.trader && S.trader.w) centerOn(S.trader.w.x, S.trader.w.y); } });
 }
@@ -418,7 +423,7 @@ function traderTick() {
   if (T.mode === 'arrive') { const r = followPath(T, T.goal, WALK * 1.2); T.moving = r === 'moving'; if (r !== 'moving') { T.mode = 'stay'; T.path = null; } }
   else if (T.mode === 'leave') { const r = followPath(T, T.home, WALK * 1.3); T.moving = r === 'moving'; if (r !== 'moving') S.trader = null; }
 }
-function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
+function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
   for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; SFX('coin');

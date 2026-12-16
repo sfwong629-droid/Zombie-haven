@@ -45,7 +45,10 @@ function placeCamera() {
   const ctr = H ? { x: H.cx, y: H.cy } : G.unproject(VW / 2, VH / 2);                          // tile under the screen centre (ground level)
   const tgt = new THREE.Vector3(ctr.x * T, 0, ctr.y * T);
   cam.left = -VW / 2 / ppu; cam.right = VW / 2 / ppu; cam.top = VH / 2 / ppu; cam.bottom = -VH / 2 / ppu;
-  cam.position.copy(tgt).addScaledVector(DIR, 120); cam.lookAt(tgt); cam.updateProjectionMatrix();
+  cam.position.copy(tgt).addScaledVector(DIR, 120); cam.up.set(0, 1, 0); cam.lookAt(tgt);
+  { const TD = window.ZH3D && window.ZH3D.topDown;   // 3D.436 a picture-taking view straight down (the QA pictures of the whole map): ZH3D.topDown = { x, y, ppu } in tiles and pixels per tile
+    if (TD) { const u = TD.ppu / T; cam.left = -VW / 2 / u; cam.right = VW / 2 / u; cam.top = VH / 2 / u; cam.bottom = -VH / 2 / u; cam.position.set(TD.x * T, 120, TD.y * T); cam.up.set(0, 0, -1); cam.lookAt(TD.x * T, 0, TD.y * T); } }
+  cam.updateProjectionMatrix();
 }
 
 // ---------------------------------------------------------------- light
@@ -114,7 +117,7 @@ class Parts {
   build(group, th = .03, shadows = true) {
     for (const [c, list] of Object.entries(this.p)) {
       const g = mergeGeometries(list); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, toon(c)); m.castShadow = shadows; m.receiveShadow = true; group.add(m); addHull(m, th);
+      const m = new THREE.Mesh(g, toon(c)); m.castShadow = shadows; m.receiveShadow = true; group.add(m); if (th > 0) addHull(m, th);
     }
     if (this.glow.length) { const g = mergeGeometries(this.glow); group.add(new THREE.Mesh(g, winMat)); }
     return group;
@@ -133,7 +136,7 @@ function groundH(wx, wz) {
   return (A[j * N + i] * (1 - fu) + A[j * N + i + 1] * fu) * (1 - fv) + (A[(j + 1) * N + i] * (1 - fu) + A[(j + 1) * N + i + 1] * fu) * fv;
 }
 function buildHeights(X0, Y0, NX, NY) {
-  const W = G.world, blk = (x, y) => G.Wd.buildingAt(W, x, y) || G.Wd.wallAt(W, x, y) || (G.Wd.hwyAt && G.Wd.hwyAt(x, y));   // 3D.101: the highway lies on flat ground
+  const W = G.world, blk = (x, y) => G.Wd.buildingAt(W, x, y) || G.Wd.wallAt(W, x, y) || (G.Wd.hwyAt && G.Wd.hwyAt(x, y)) || (G.Wd.farmIsOn() && ((x >= 19 && x <= 25 && y >= 8 && y <= 9) || (x >= 24 && x <= 25 && y >= 8) || (G.Wd.farmAt(x, y) && G.Wd.farmAt(x, y) !== 'field')));   // 3D.101: the highway lies on flat ground
   const D = new Float32Array(NX * NY).fill(9);   // distance (tiles) to the nearest built tile, up to 3
   for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) if (blk(x + X0, y + Y0)) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= NX || yy >= NY) continue; const d = Math.hypot(dx, dy); if (d < D[yy * NX + xx]) D[yy * NX + xx] = d; }
   const sm = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -289,7 +292,7 @@ function syncSnow(dt) {
 }
 function buildGround() {
   const W = G.world, B = G.Wd.BUILD, WZ = G.Wd.WALLZONE;
-  const key = [B.x0, B.y0, B.x1, B.y1, W.roads.size, W.ver, season()].join(',');
+  const key = [B.x0, B.y0, B.x1, B.y1, W.roads.size, W.ver, season(), G.Wd.farmIsOn() ? 'f' : ''].join(',');
   if (key === groundKey) return false; groundKey = key;
   if (groundMesh) { scene.remove(groundMesh); groundMesh.geometry.dispose(); }
   const pos = [], col = [], c = new THREE.Color();
@@ -298,8 +301,10 @@ function buildGround() {
   for (let y = Y0; y < Y0 + NY; y++) for (let x = X0; x < X0 + NX; x++) {   // one colour per tile ...
     const r = hash(x, y), inB = x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1;
     const edge = Math.max(0, B.x0 - x, x - B.x1, B.y0 - y, y - B.y1);
-    let k;
-    if (inB && regrow(x, y) && !G.Wd.isRoad(W, x, y)) k = r < .5 ? '#90a046' : '#97a44a';   // V3D.6: grass growing back into the town dirt
+    let k; const fa = G.Wd.farmIsOn() ? G.Wd.farmAt(x, y) : null, farmRoadOut = G.Wd.farmIsOn() && x >= 24 && x <= 25 && y >= G.ROWS;
+    if (fa && fa !== 'field' || farmRoadOut) k = fa === 'road' || farmRoadOut ? '#4a4843' : fa === 'drive' ? '#8fa045' : fa === 'yard' ? DIRT[(r * 4) | 0] : '#463e35';   // 3D.436 the county road, the driveway, the yard; what stands on the burnt footprints
+    else if (fa === 'field' && !inB) k = r < .5 ? '#7a6a42' : '#80703f';   // ploughed ground under the crop rows
+    else if (inB && regrow(x, y) && !G.Wd.isRoad(W, x, y)) k = r < .5 ? '#90a046' : '#97a44a';   // V3D.6: grass growing back into the town dirt
     else if (inB || (edge === 1 && r < .55)) k = DIRT[(r * 4) | 0];
     else if (G.Wd.hwyAt && G.Wd.hwyAt(x, y)) k = DIRT[(r * 4) | 0];   // 3D.101: packed dirt under the highway (shows in the potholes)
     else if (x >= WZ.x0 && x <= WZ.x1 && y >= WZ.y0 && y <= WZ.y1 && r < .4) k = '#a39150';
@@ -462,16 +467,16 @@ function instD(geo, list, colorFn, shadow) {   // small scatter: no outline, one
   im.castShadow = !!shadow; im.receiveShadow = true; scene.add(im); return im;
 }
 function buildForest() {
-  const W = G.world, wr = G.wreckSpots(), key = groundKey + '|' + W.buildings.length + '|' + W.walls.size + '|' + wr.length + '|' + season() + '|' + (G.nodeVer ? G.nodeVer() : 0) + '|' + (G.S.sites || []).length;
+  const W = G.world, wr = G.wreckSpots(), key = groundKey + '|' + G.FARM_SALV.length + '|' + W.buildings.length + '|' + W.walls.size + '|' + wr.length + '|' + season() + '|' + (G.nodeVer ? G.nodeVer() : 0) + '|' + (G.S.sites || []).length;
   if (key === forestKey) return false; forestKey = key;
   for (const o of forest) { scene.remove(o); } forest = [];
   const pines = [], rounds = [], rubble = [], crates = [];
-  const blocked = (x, y) => G.Wd.buildingAt(W, x, y) || G.Wd.wallAt(W, x, y) || G.Wd.isRoad(W, x, y);
+  const blocked = (x, y) => G.Wd.buildingAt(W, x, y) || G.Wd.wallAt(W, x, y) || G.Wd.isRoad(W, x, y) || (G.Wd.farmIsOn() && ((G.Wd.farmAt(x, y) && G.Wd.farmAt(x, y) !== 'field') || (x >= 24 && x <= 25 && y >= 8) || G.Wd.farmShoulder(x, y)));
   const stumps = [], marks = [];   // marks: orange ribbons (trees) / flags (rocks, wrecks)
   for (const [x, y] of G.TREE_SPOTS) { const st = G.treeState ? G.treeState(x, y) : (blocked(x, y) ? null : 'tree'); if (!st) continue; const r = hash(x, y), t = [(x + .5) * T, (y + .5) * T, .8 + r * .5, r];
     if (st === 'stump') { stumps.push([t[0], t[1], 1.2 + r * .4, r]); continue; } (r < .55 ? pines : rounds).push(t); if (st === 'marked') marks.push(t); }
   for (let y = -PAD + 1; y < G.ROWS + PAD - 1; y++) for (let x = -PAD + 1; x < G.COLS + PAD - 1; x++) {
-    const out = Math.max(-x, x - G.COLS + 1, -y, y - G.ROWS + 1); if (out < 1) continue;
+    const out = Math.max(-x, x - G.COLS + 1, -y, y - G.ROWS + 1); if (out < 1) continue; if (y >= G.ROWS && x >= 22 && x <= 27 && G.Wd.farmIsOn()) continue;   // the county road runs on off the map
     const r = hash(x * 7 + 3, y * 5 + 1); if (r > Math.min(.55, .12 + out * .06)) continue;
     const q = hash(x, y * 3); (q < .55 ? pines : rounds).push([(x + hash(x, y + 9)) * T, (y + hash(x + 9, y)) * T, .75 + q * .6, q]);
   }
@@ -480,6 +485,8 @@ function buildForest() {
   const bins = [], binsE = [];
   for (const [x, y] of G.BIN_SPOTS || []) { const st = G.nodeState(x, y); if (!st) continue; const r = hash(x * 5, y * 3), t = [(x + .5) * T, (y + .5) * T, 1, r]; if (st === 'empty') binsE.push(t); else { bins.push(t); if (st === 'marked') marks.push([t[0], t[1], 1.6, 0]); } }
   for (const [x, y] of G.ROCK_SPOTS || []) { const st = G.nodeState(x, y); if (!st) continue; const r = hash(x * 3, y * 7), t = [(x + .5) * T, (y + .5) * T, 1.2 + r * .5, r]; if (st === 'empty') rubbleE.push([t[0], t[1], 1, r]); else { rocks.push(t); if (st === 'marked') marks.push([t[0], t[1], 1.9, 0]); } }
+  const piles = [];   // 3D.436 the farm's loose boards (wood) and old machines (scrap): stripped once, they stay as flat rubble
+  for (const [x, y, k] of G.FARM_SALV || []) { const st = G.nodeState(x, y); if (!st) continue; const t = [(x + .5) * T, (y + .5) * T, 1.5, hash(x, y)]; if (st === 'empty') rubbleE.push([t[0], t[1], .9, t[3]]); else { (k === 'plank' ? piles : rubble).push(t); if (st === 'marked') marks.push([t[0], t[1], 1.7, 0]); } }
   for (const [x, y] of G.CRATE_SPOTS) if (!blocked(x, y)) crates.push([(x + .5) * T, (y + .5) * T, 1, hash(x, y)]);
   const tufts = [], bushes = [], pebbles = [], planks = [], junk = [], barrels = [], tyres = [], lone = [], B = G.Wd.BUILD;
   for (let y = -PAD + 1; y < G.ROWS + PAD - 1; y++) for (let x = -PAD + 1; x < G.COLS + PAD - 1; x++) {   // V3D.5: grass tufts, autumn bushes, pebbles
@@ -502,6 +509,7 @@ function buildForest() {
   }
   for (const t of [...planks, ...junk, ...barrels, ...tyres, ...lone]) t[2] *= 1.45;   // sized against the survivors
   forest.push(instD(planksG, planks, (r) => ['#8a6a44', '#7a6248', '#9a7a52', '#6e5a44'][(r * 4) | 0], true));
+  forest.push(instD(planksG, piles.map((t) => [t[0], t[1], 2.2, t[3]]), (r) => ['#8a6a44', '#9a7a52', '#6e5a44'][(r * 3) | 0], true)); forest.push(instD(planksG, piles.map((t) => [t[0] + .15, t[1] - .1, 1.8, t[3] + .3]), () => '#7a6248'));
   forest.push(instD(plankG, lone, (r) => ['#8a6a44', '#9a7a52', '#7a6248'][(r * 3) | 0]));
   forest.push(instD(smallCrateG, junk, (r) => ['#9a6d3e', '#8a6038', '#a57a48'][(r * 3) | 0], true));
   forest.push(instD(barrelG, barrels, (r) => ['#5a6e7a', '#7a4a32', '#6a6e58'][(r * 3) | 0], true));
@@ -593,6 +601,135 @@ function buildHighway() {
     P.put(cyl(.05, .05, 2.2, 6), '#8a8f94', M4(sx, 1.0, sz, 0, 0, .18)); P.put(box(1.3, .7, .05), '#2f6b45', M4(sx + .2, 2.05, sz, .3, 0, .18)); P.put(box(1.1, .08, .06), '#e6e2d6', M4(sx + .2, 2.12, sz + .03, .3, 0, .18)); }
   P.build(hwyGroup, .02); return true;
 }
+// ---------------------------------------------------------------- 3D.436 the farm: county road, mailbox, driveway, farmyard, fields
+// Everything is built from Wd.FARM (js/world.js): the two-lane county road with its faded centre line, gravel shoulders, telephone poles and the stop
+// sign at the ramp's foot; the mailbox and gravel driveway; the burned farmhouse, the collapsed red barn with its gutter, the windmill over
+// the dry well, the shed with a rusted tractor, broken post-and-wire fences, the cold fire pit; and the fields (crop rows gone to seed, round bales).
+// Stand-in shapes (toon boxes and cylinders) like the rest of the map until real models come.
+let farmGroup = null, farmKey = '';
+function stopTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#b8322a'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g.lineTo(64 + Math.cos(a) * 62, 64 + Math.sin(a) * 62); } g.closePath(); g.fill();
+  g.strokeStyle = '#efe9dc'; g.lineWidth = 5; g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g.lineTo(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54); } g.closePath(); g.stroke();
+  g.fillStyle = '#efe9dc'; g.font = 'bold 36px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function farmHouse(P, F) {   // 3D.542: the burned farmhouse is a 2x2 ruin (about a Camp): scorched footprint, a chimney, a few charred wall stubs, a heap of fallen rafters, no roof
+  const h = F.house, cx = (h.x + h.w / 2) * T, cz = (h.y + h.h / 2) * T, W = h.w * T * .86, D = h.h * T * .86, L = (g, c, x, y, z, r = 0, rx = 0, rz = 0) => P.put(g, c, M4(cx, 0, cz).multiply(M4(x, y, z, r, rx, rz))), b = (w, hh, d, c, x, y, z, r, rx, rz) => L(box(w, hh, d), c, x, y, z, r, rx, rz);
+  const CH = '#2c2825', CH2 = '#3a342f', SID = '#b7b09f';
+  b(W + .9, .05, D + .9, '#2a2622', 0, .03, 0);   // scorched ground
+  b(W, .22, D, '#6f6a63', 0, .11, 0); b(W * .94, .03, D * .9, '#1f1c1a', 0, .24, 0);   // the foundation and the burnt floor
+  b(W * .62, 1.5, .18, CH, -W * .17, .97, -D / 2 + .09); b(W * .25, .7, .2, CH2, W * .36, .6, -D / 2 + .09); b(W * .22, .9, .2, SID, -W * .3, .7, -D / 2 + .1);   // north wall: a stub with a gap
+  b(.18, 1.1, D * .55, CH2, -W / 2 + .09, .8, -D * .12); b(.2, .5, D * .3, CH, W / 2 - .1, .5, D * .2);   // west wall stub, a low piece of the east
+  b(W * .3, .45, .18, CH2, -W * .3, .45, D / 2 - .09); b(.16, 1.5, .16, CH, W * .05, .97, D / 2 - .09);   // the front: a low stub and a post of the door
+  b(.7, 3.6, .7, '#8a4a3a', W * .3, 2.0, -D * .18); b(.8, .16, .8, '#2a2522', W * .3, 3.85, -D * .18); b(.45, 1.1, .05, '#1f1a18', W * .3, 1.0, -D * .18 + .36);   // the chimney still stands
+  L(box(W * .4, .08, D * .3), '#3d342d', -W * .12, .5, .1, .2, .3, .1); L(box(W * .3, .08, D * .25), '#463b33', W * .05, .45, .3, -.3, -.25, -.1);   // two fallen roof boards
+  for (let i = 0; i < 4; i++) { const a = hash(i, 91) * 3.1, x = (hash(i * 3, 17) - .5) * W * .7, z = (hash(i, 5) - .5) * D * .6; b(.12, .14, 1.6 + hash(i, 9) * 1.0, i % 3 ? '#1d1a18' : '#2c2622', x, .4 + hash(i, 3) * .4, z, a, (hash(i, 6) - .5) * .7, (hash(i, 8) - .5) * .7); }   // charred rafters
+  b(.4, .6, .45, '#5a2f22', -W * .3, .5, D * .22); L(cyl(.24, .26, .5, 8), '#4a4a4c', W * .05, .45, D * .15);   // a rusted stove and a drum
+}
+function farmBarn(P, F) {   // 3D.544: the barn is a collapsed ruin nobody can shelter in: the front wall still stands with its doors hanging and the gutter on its eave, the roof lies in the rooms, a side wall is down, weeds grow through it
+  const k = F.barn, cx = (k.x + k.w / 2) * T, cz = (k.y + k.h / 2) * T + .6, S = .52,   /* 16 Dec (owner: "the barn still look too big compare to the camp"): .72 -> .52 */ M = (x, y, z, r = 0, rx = 0, rz = 0) => M4(cx, 0, cz).multiply(M4(x * S, y * S, z * S, r, rx, rz, 1)), b = (w, h, d, c, x, y, z, r, rx, rz) => P.put(box(w * S, h * S, d * S), c, M(x, y, z, r, rx, rz));
+  const RED = '#8f3a30', RED2 = '#7a3128', WHITE = '#cfc7b0', WOOD = '#6a5240', CHAR = '#2f2824', ROT = '#52443a', TIN = '#7d6f66';
+  b(6.8, .05, 4.6, '#2c2824', 0, .03, 0);   // the scorched, rotten floor
+  b(6.6, .1, 4.2, '#3a2f28', 0, .1, 0.05);
+  // the front (south) wall: still standing, a gap where the big doors were, the eave and gutter still on it
+  b(2.2, 2.4, .2, RED, -2.25, 1.2, 2.12); b(2.0, 2.0, .2, RED2, 2.3, 1.0, 2.12); b(6.6, .32, .2, RED, 0, 2.5, 2.12, 0, 0, -.012); b(.2, 2.4, .2, WHITE, -1.15, 1.2, 2.12); b(.2, 2.4, .2, WHITE, 1.2, 1.2, 2.12, 0, 0, .04);
+  b(1.4, .9, .06, '#3a2a22', -2.25, 1.55, 2.24); b(.8, .6, .06, WOOD, 2.3, 1.45, 2.24); b(.5, 1.0, .06, WOOD, 3.15, 1.4, 2.24, 0, 0, .05);   // bare boards where the paint is gone; the hayloft window is a black hole
+  b(6.9, .1, .12, '#8a8f94', 0, 2.75, 2.28, 0, 0, -.02); b(.1, 2.7, .1, '#8a8f94', 3.35, 1.4, 2.3, 0, 0, .03);   // THE GUTTER along the eave, solid, and its downspout
+  for (const x of [-3.3, 0, 3.3]) b(.1, .1, .5, '#8a8f94', x, 2.75, 2.1);
+  b(.9, 2.2, .08, RED2, -1.0, 1.0, 2.27, .0, 0, .03); b(.8, 1.6, .08, RED, 1.05, .75, 2.33, .7, .12, 0);   // the two door leaves: one hanging by a hinge, one fallen outward off its rail
+  b(.08, .1, .8, '#6f7478', -1.05, 2.0, 2.2);
+  // a side wall stub (east) and a leaning post; the west side and the back are down
+  b(.2, 1.3, 1.7, ROT, 3.3, .75, 1.0); b(.2, .8, 1.0, CHAR, 3.3, .5, -.5); b(.16, 2.1, .16, CHAR, 3.3, 1.1, -1.7, 0, .0, .18); b(.16, 1.2, .16, ROT, -3.3, .7, 1.2, 0, 0, -.2);
+  b(2.0, .14, .22, ROT, -.6, .12, -2.0, .1); b(1.4, .14, .2, CHAR, 1.6, .12, -2.1, -.2); b(1.8, .18, .24, ROT, -3.5, .14, -.2, 1.55);   // fallen wall boards on the ground
+  // the roof: a sheet still hangs from the front eave to the floor, the rest lies in the rooms
+  b(6.5, .1, 2.8, TIN, 0, 1.4, 1.0, 0, -.78, 0); b(3.3, .1, 2.2, '#6a5b52', -1.7, .55, -.5, .2, .28, .22); b(2.6, .1, 2.0, '#74645a', 1.7, .4, -.6, -.3, -.22, -.18); b(1.8, .08, 1.3, '#5a4a40', .2, .8, -1.5, .6, .35, .1);
+  for (let i = 0; i < 6; i++) { const x = -2.6 + i * 1.05, r = hash(i, 71); b(.16, .2, 3.4 + r, i % 2 ? CHAR : '#4a3a2e', x, .55 + r * .8, -.1 + (r - .5) * .6, (r - .5) * .5, -.5 - r * .4, (r - .5) * .4); }   // the rafters, down in the rubble
+  b(.16, .2, 2.6, ROT, -2.0, 1.6, .9, 0, -.9, .1);   // a rafter still hanging from the front wall
+  b(1.0, .5, 1.0, '#4a3a2e', -.4, .3, .5); b(.8, .3, .7, CHAR, 1.3, .2, -.2, .4);   // collapsed beams
+  for (const [x, z, h] of [[-2.2, -1.2, .8], [-.3, .0, .6], [1.1, -1.4, .9], [2.3, .6, .7], [-3.0, 1.4, .6], [.3, 1.5, .5], [-1.5, -.2, .7], [3.0, -1.7, .5]]) P.put(new THREE.ConeGeometry(.2 * S * 1.4, h * S * 1.3, 5), hash(x * 7, z * 5) > .5 ? '#6f8a36' : '#7d8a34', M(x, h / 2 + .1, z));   // weeds through the floor
+  for (const s2 of [-1, 1]) { P.put(box(.2 * S, .44 * S, .2 * S), '#6a4528', M(1.9 + s2 * .15, .22, 2.65, .25 * s2)); P.put(box(.22 * S, .14 * S, .44 * S), '#4a2e1c', M(1.9 + s2 * .15, .07, 2.77, .25 * s2)); }   // the uncle's boots, just outside the doors
+}
+function farmWell(P, F) { const k = F.well, cx = (k.x + .5) * T, cz = (k.y + .5) * T, S = .7;
+  P.put(cyl(.62, .66, .5, 10), '#8a857a', M4(cx, .25, cz)); P.put(cyl(.42, .42, .06, 10), '#1c1a18', M4(cx, .5, cz));   // the dry well: a stone ring and a black hole
+  P.put(cyl(.07 * S, .5 * S, 5.0 * S, 4), '#8a9499', M4(cx - .45, 2.5 * S, cz)); for (const y of [1.2, 2.4, 3.6]) P.put(box((.9 - y * .15) * S, .05, (.9 - y * .15) * S), '#6f7780', M4(cx - .45, y * S, cz, .785));
+  P.put(cyl(.9 * S, .9 * S, .03, 12), '#c9ced0', M4(cx - .45, 5.1 * S, cz + .32, 0, Math.PI / 2)); for (let i = 0; i < 4; i++) P.put(box(1.9 * S, .1, .04), '#9aa3a8', M4(cx - .45, 5.1 * S, cz + .36, 0, 0, i * .785 + .2));   // the wheel; a blade is missing at the top
+  P.put(box(.05, .5 * S, .9 * S), '#a33a2e', M4(cx - .45, 5.1 * S, cz - .75 * S)); P.put(box(.05, .05, .6 * S), '#5d6570', M4(cx - .45, 5.1 * S, cz - .1));   // the tail vane
+  P.put(box(.06, .06, 1.0), '#6a4528', M4(cx - .45, 1.05, cz, 0, 0, 0)); P.put(cyl(.15, .17, .26, 8), '#5a6e7a', M4(cx + .05, .7, cz + .1));   // a bucket
+}
+function farmFence(P, pts, seed) {   // a broken post-and-wire fence: posts every ~1.3 units, some gone or leaning, the wire sagging and missing in places
+  for (let s = 0; s + 1 < pts.length; s++) { const [x0, y0] = pts[s], [x1, y1] = pts[s + 1], len = Math.hypot(x1 - x0, y1 - y0) * T, n = Math.max(1, Math.round(len / 1.3)), ax = (x1 - x0) * T / n, az = (y1 - y0) * T / n, yaw = Math.atan2(-(y1 - y0), x1 - x0), alive = [];
+    for (let i = 0; i <= n; i++) { const r = hash(seed + s * 13 + i, seed * 7 + i * 3), x = x0 * T + ax * i, z = y0 * T + az * i, gone = r < .14; alive.push(!gone);
+      if (!gone) P.put(cyl(.05, .065, 1.15, 5), '#6a5a48', M4(x, .55, z, 0, r > .85 ? .25 : 0, r > .8 ? .22 : 0)); }
+    for (let i = 0; i < n; i++) { if (!alive[i] || !alive[i + 1]) { if (hash(seed + i, s + 4) < .5) continue; }
+      for (const [y, h] of [[.95, 1], [.55, .9]]) { if (hash(seed * 3 + i, s * 5 + y * 10) < .22) continue; const sag = hash(i, s + 8) * .18; P.put(box(len / n, .018, .018), '#3a3836', M4(x0 * T + ax * (i + .5), y * h - sag, y0 * T + az * (i + .5), yaw, 0, (hash(i, 2) - .5) * .2)); } } }
+}
+function buildFarm() {
+  const Wd = G.Wd, on = Wd.farmIsOn(), W = G.world, B = Wd.BUILD, hq = W.buildings.some((b) => b.type === 'hq' && !b.cut);
+  const key = on ? [B.x0, B.y0, B.x1, B.y1, W.buildings.length, hq ? 1 : 0, season(), W.ver].join(',') : 'off';
+  if (key === farmKey) return false; farmKey = key;
+  if (farmGroup) { scene.remove(farmGroup); freeTree(farmGroup); farmGroup = null; }
+  if (!on) return true;
+  const F = Wd.FARM; farmGroup = new THREE.Group(); farmGroup.name = 'farm'; scene.add(farmGroup);
+  const P = new Parts(), PF = new Parts();   // P: outlined things; PF: flat ground bits (no outline)
+  const isRoad = (x, y) => Wd.farmAt(x, y) === 'road' || (x >= F.road.ns.x0 && x <= F.road.ns.x1 && y >= F.road.ns.y0), ROWS_X = G.ROWS + 5;
+  // ---- the county road: worn asphalt, gravel shoulders, a faded yellow line, cracks and weeds
+  const tiles = []; for (let y = F.road.feeder.y0; y <= ROWS_X; y++) for (let x = F.road.feeder.x0; x <= F.road.feeder.x1; x++) if (isRoad(x, y) && !(y >= G.ROWS && (x < F.road.ns.x0 || x > F.road.ns.x1))) tiles.push([x, y]);
+  for (const [x, y] of tiles) { const cx = (x + .5) * T, cz = (y + .5) * T, r = hash(x * 3 + 7, y * 5 + 1);
+    PF.put(box(T, .04, T), r < .3 ? '#5b5954' : r < .65 ? '#55534e' : '#605e58', M4(cx, .02, cz));
+    if (r > .75) for (let i = 0; i < 1; i++) { const a = hash(x * 7 + i, y * 3) * 3.14; PF.put(box(.035, .012, .5 + hash(i, x * 3 + y) * .8), '#403e3a', M4(cx + (hash(x + i, y + 9) - .5) * 1.4, .045, cz + (hash(x + 9, y + i) - .5) * 1.4, a)); }
+    if (r < .05) PF.put(box(.8 + r * 4, .012, .6), '#47453f', M4(cx + (r - .05) * 6, .045, cz + .3, r * 20));   // a patched pothole
+    // gravel shoulders on the open sides, weeds in them
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (isRoad(nx, ny) || Wd.hwyAt(nx, ny)) continue;
+      const sw = dx ? .6 : T, sd = dx ? T : .6; PF.put(box(sw, .03, sd), hash(x + nx, y + ny) < .5 ? '#a39a86' : '#968d7a', M4(cx + dx * (T / 2 + .3), .015, cz + dy * (T / 2 + .3)));
+      if (hash(x * 5 + dx, y * 7 + dy) < .35) PF.put(new THREE.ConeGeometry(.1, .32, 4), '#7d8a34', M4(cx + dx * (T / 2 + .2) + (hash(x, y) - .5) * .6 * (dy ? 1 : 0), .16, cz + dy * (T / 2 + .2) + (hash(y, x) - .5) * .6 * (dx ? 1 : 0))); }
+  }
+  // lane lines: dashed faded yellow along the middle (between the road's two tiles), faded white edge lines
+  { const fy = F.road.feeder; for (let x = fy.x0; x <= F.road.ns.x0; x++) if (x % 2 === 0 && hash(x, 41) > .15) PF.put(box(1.2, .012, .1), '#bda24a', M4((x + .5) * T, .047, (fy.y0 + 1) * T));
+    const ns = F.road.ns; for (let y = fy.y1; y <= ROWS_X; y++) { if (y % 2 === 0 && hash(y, 43) > .15) PF.put(box(.1, .012, 1.2), '#bda24a', M4((ns.x0 + 1) * T, .047, (y + .5) * T));
+      for (const x of [ns.x0 * T + .2, (ns.x1 + 1) * T - .2]) if (hash(y * 3, x) > .3) PF.put(box(.07, .012, T * .9), '#b4afa2', M4(x, .047, (y + .5) * T)); }
+    for (let x = fy.x0 + 2; x < ns.x0; x++) if (hash(x, 47) > .3) PF.put(box(T * .9, .012, .07), '#b4afa2', M4((x + .5) * T, .047, fy.y0 * T + .2)); }
+  // ---- the driveway: 16 Dec (owner: "there is a lot of concrete pad"): two worn dirt wheel ruts with grass between, no paving; the farmyard is bare packed earth (the ground itself)
+  { const d = F.drive, cz = (d.y0 + .5) * T; for (let x = d.x0; x <= d.x1 + 1; x++) { const cx = (x + .5) * T, r = hash(x * 5, 3);
+      for (const o of [-.55, .55]) PF.put(box(T * 1.02, .02, .42), r < .5 ? '#8f7650' : '#86704c', M4(cx, .012, cz + o + (hash(x, 7) - .5) * .08));
+      for (let i = 0; i < 2; i++) PF.put(new THREE.DodecahedronGeometry(.06, 0), '#8c8474', M4(cx + (hash(x + i, 8) - .5) * 2, .05, cz + (hash(i, x) > .5 ? .55 : -.55)));
+      if (hash(x, 21) < .6) PF.put(new THREE.ConeGeometry(.1, .3, 4), '#8a9040', M4(cx + hash(x, 3) * 1.4 - .7, .15, cz + (hash(x, 5) - .5) * .3)); } }
+  // ---- the buildings
+  farmHouse(P, F); farmBarn(P, F); farmWell(P, F);
+  // ---- the cold fire pit (the Camp is built over it)
+  if (!hq) { const px = (F.pit.x + 1) * T, pz = (F.pit.y + 1) * T; PF.put(cyl(.75, .75, .03, 12), '#2a2622', M4(px, .03, pz)); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .2; P.put(new THREE.DodecahedronGeometry(.2 + hash(i, 4) * .06, 0), '#8c8478', M4(px + Math.cos(a) * .72, .12, pz + Math.sin(a) * .72, a)); }
+    P.put(cyl(.06, .08, .7, 5), '#2a2420', M4(px, .1, pz, .5, 0, 1.3)); P.put(cyl(.06, .08, .6, 5), '#332a24', M4(px + .1, .1, pz - .1, 2.1, 0, 1.4)); P.put(cyl(.13, .15, .2, 8), '#3a3a3c', M4(px + 1.15, .1, pz + .4)); }
+  // ---- the mailbox and the stop sign
+  { const m = F.mailbox, mx = m.x * T, mz = m.y * T; P.put(cyl(.05, .06, 1.15, 5), '#6a5238', M4(mx, .57, mz, 0, 0, .06)); P.put(box(.7, .08, .1), '#6a5238', M4(mx, .95, mz));
+    P.put(box(.62, .24, .3), '#4a5058', M4(mx, 1.15, mz)); P.put(cyl(.15, .15, .62, 8, 1, false), '#4a5058', M4(mx, 1.27, mz, 0, 0, Math.PI / 2)); P.put(box(.05, .28, .04), '#b8322a', M4(mx + .27, 1.34, mz + .17)); P.put(box(.1, .06, .05), '#b8322a', M4(mx + .27, 1.5, mz + .17)); }
+  { const s = F.stop, sx = s.x * T, sz = s.y * T; P.put(cyl(.045, .05, 2.3, 6), '#7d8388', M4(sx, 1.15, sz));
+    for (const f of [1, -1]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95), new THREE.MeshBasicMaterial({ map: stopTexture(), side: THREE.FrontSide })); sg.position.set(sx, 2.3, sz + f * .035); sg.rotation.y = f > 0 ? 0 : Math.PI; farmGroup.add(sg); }
+    P.put(cyl(.5, .5, .05, 8), '#8a8f94', M4(sx, 2.3, sz, Math.PI / 8, Math.PI / 2)); }
+  // ---- the telephone poles and wires
+  { const ps = F.poles, top = (p) => [p[0] * T, p[1] * T]; for (const p of ps) { const [x, z] = top(p); P.put(cyl(.09, .13, 5.2, 6), '#5a4630', M4(x, 2.6, z, 0, 0, (hash(p[0], p[1]) - .5) * .06)); P.put(box(1.5, .09, .12), '#4a3a28', M4(x, 4.75, z)); P.put(box(1.1, .08, .11), '#4a3a28', M4(x, 4.25, z));
+      for (const dx of [-.65, 0, .65]) P.put(cyl(.04, .04, .14, 6), '#cfd6d4', M4(x + dx, 4.88, z)); }
+    for (let i = 0; i + 1 < ps.length; i++) { const [x0, z0] = top(ps[i]), [x1, z1] = top(ps[i + 1]), n = 5, len = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0);
+      for (const o of [-.6, 0, .6]) { const off = ((z1 - z0) !== 0 && Math.abs(z1 - z0) > Math.abs(x1 - x0)) ? [o, 0] : [0, o]; for (let k = 0; k < n; k++) { const u0 = k / n, u1 = (k + 1) / n, sag = (u) => 4.9 - Math.sin(u * Math.PI) * .45, ya = sag(u0), yb = sag(u1), dy = yb - ya, sl = Math.hypot(len / n, dy);
+          P.put(box(sl, .02, .02), '#222426', M4(x0 + (x1 - x0) * (u0 + u1) / 2 + off[0], (ya + yb) / 2, z0 + (z1 - z0) * (u0 + u1) / 2 + off[1], yaw, 0, Math.atan2(dy, len / n))); } } } }
+  // ---- the fences, the hay bales
+  farmFence(P, [[1.5, 5.6], [1.5, 9.2], [2.6, 12.2]], 3); farmFence(P, [[17.6, 5.1], [17.6, 7.9]], 9); farmFence(P, [[6.2, 10.2], [6.2, 11.9]], 21);
+  { const bale = (x, z, ry = 0, up = 0) => { P.put(cyl(.6, .6, 1.0, 12), up ? '#a8903c' : '#c4a34c', M4(x, .6, z, ry, 0, Math.PI / 2)); P.put(cyl(.605, .605, .02, 12), '#8a7430', M4(x, .6, z, ry, 0, Math.PI / 2)); };
+    for (const [x, y, r] of [[17.2, 8.4, .4], [6.2, 10.7, 1.1]]) bale(x * T, y * T, r, hash(x, y) > .6 ? 1 : 0); }
+  P.build(farmGroup, .02); PF.build(farmGroup, 0, false);
+  // ---- the fields: square plots in a grid, crop rows gone to seed. They stop at the town's edge as the territory grows.
+  { const Q = new Parts(), inTown = (x, y) => x >= B.x0 - 0 && x <= B.x1 && y >= B.y0 && y <= B.y1;
+    F.fields.forEach((f, fi) => { const soil = f.crop === 'corn' ? '#7a6540' : f.crop === 'wheat' ? '#80693f' : '#72683d';
+      for (let yy = f.y; yy < f.y + f.h; yy++) for (let xx = f.x; xx < f.x + f.w; xx++) { if (inTown(xx, yy) || W.buildings.some((q) => xx >= q.x && xx < q.x + q.w && yy >= q.y && yy < q.y + q.h)) continue;
+        const cx = (xx + .5) * T, cz = (yy + .5) * T; Q.put(box(T * 1.0, .03, T * 1.0), soil, M4(cx, .012, cz));
+        for (let r = 0; r < 3; r++) { const z = cz - T / 3 + r * T / 3; Q.put(box(T, .08, .5), '#6a5538', M4(cx, .06, z));   // the ridge
+          for (let j = 0; j < 4; j++) { const h0 = hash(xx * 13 + r * 5 + j, yy * 7 + fi * 3 + r); if (h0 < (f.crop === 'wheat' ? .62 : f.crop === 'weeds' ? .45 : .58)) continue; const x = cx - T / 2 + (j + .5) * T / 4 + (h0 - .5) * .3;
+            if (f.crop === 'corn') { const ht = .5 + h0 * .4; Q.put(new THREE.ConeGeometry(.2, ht, 5), h0 > .55 ? '#b8a050' : '#9c8a45', M4(x, ht / 2 + .08, z + (h0 - .5) * .2, 0, (h0 - .5) * .5, (h0 - .5) * .5)); if (h0 > .5) Q.put(box(.08, .3, .08), '#8a7436', M4(x + .05, ht * .6, z, 0, 0, .3)); }
+            else if (f.crop === 'wheat') { const ht = .35 + h0 * .25; Q.put(new THREE.ConeGeometry(.17, ht, 4), h0 > .5 ? '#c9a84c' : '#b39440', M4(x, ht / 2 + .08, z, h0 * 6, (h0 - .5) * .4)); }
+            else { const ht = .3 + h0 * .6; Q.put(new THREE.ConeGeometry(.24, ht, 5), h0 > .6 ? '#8a8f3e' : h0 > .25 ? '#6f8a36' : '#7a7a32', M4(x, ht / 2 + .08, z + (h0 - .5) * .3, h0 * 6, (h0 - .5) * .5, (h0 - .5) * .4)); } } } } });
+    Q.build(farmGroup, 0, false); }
+  return true;
+}
+
 // ---------------------------------------------------------------- 3D.100 guard posts (owner: the old flat pixel sprite looked terrible)
 // A low sandbag nest open at the back, a sloped canvas lean-to over it, an ammo crate, a lantern and a flag on a pole coloured by the watch
 // (blue night, gold day, red both). Low detail, same toon parts as the traps.
@@ -1660,7 +1797,7 @@ function everyday(a, s, anim, hold) {   // returns a clip name when one of the e
   if (a.name === 'pickup' && a.cur && a.cur.isRunning()) return 'pickup';   // let the pick-up finish even after the bag is gone
   let c = null;
   if (still && s.mode === 'work' && s.post && WORK_CLIP[s.post.type]) c = WORK_CLIP[s.post.type];   /* 3D.41: never dig or tinker while walking */
-  else if (still && s.mode === 'gather') c = s.gatherK === 'rock' ? 'work_dig' : s.gatherK === 'wreck' || s.gatherK === 'bin' ? 'work_tinker' : 'work_chop';   // V3D.22/23 gathering
+  else if (still && s.mode === 'gather') c = s.gatherK === 'rock' ? 'work_dig' : s.gatherK === 'wreck' || s.gatherK === 'bin' || s.gatherK === 'junk' ? 'work_tinker' : 'work_chop';   // V3D.22/23 gathering
   else if (still && s.mode === 'hammer') c = 'work_hammer';
   else if (anim === 'carry') c = still ? 'carry_idle' : 'carry_walk';
   else if (still && s.mode === 'chat') c = 'talk';
@@ -1806,6 +1943,7 @@ function zombieAnim(a, z) {
   if (a.dog) { a.play(z.mode); return; }   /* 3D.32 */
   if (a.src && a.src.crawl) { if (z.mode === 'zattack' || z.mode === 'zbreak' || (z.mode === 'zbash' && z.moving === false)) { if (!a.attacking || !a.cur.isRunning()) { a.play('crawl_attack', true, true); a.attacking = true; } return; } a.attacking = false; a.play('crawl'); return; }   /* 3D.34 */
   if (z.turned && z.mode === 'appear' && z.stateTicks > 70) { a.play('collapse', true); return; }
+  if ((z.mode === 'zdig' || z.mode === 'zunder' || z.mode === 'zsurface' || z.mode === 'zbrush') && a.acts) { const c = z.mode === 'zsurface' ? 'digger_burst' : z.mode === 'zbrush' ? 'digger_brush' : 'digger_dig'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.540 the Digger's dig, its burst out of the ground and the brush-off */
   if ((z.mode === 'zleap' || z.mode === 'zperch') && a.acts) { const c = z.mode === 'zleap' ? 'leaper_jump' : 'leaper_perch'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.453 the Leaper's hurdle and gargoyle crouch */   // V3D.21: a survivor who died falls, lies still, then gets up a zombie
   if (z.type === 'raider' && z.mode === 'zattack') { if (!a.attacking || !a.cur.isRunning()) { z.swingN = (z.swingN || 0) + 1; a.play(z.ranged || (a.src && a.src.kind === 'gatling') ? 'gun_fire' : twoSwing(a, a.weapon, z.swingN) || (z.swingN % 2 ? 'melee_swing_a' : 'melee_swing_b'), true, true); a.attacking = true; } return; }   /* 3D.114 raiders fight like people; 3D.207 with both hands on the big weapons */
   if (z.mode === 'zattack' || z.mode === 'zbreak' || z.mode === 'attack' || (z.mode === 'zbash' && z.moving === false)) { if (!a.attacking || !a.cur.isRunning()) { const spit = (a.src && a.src.kind === 'spitter') && a.acts.spit && z.mode === 'zattack'; a.play((a.src && a.src.kind === 'lasher') && z.lash && a.acts.lash ? 'lash' : z.smash && a.acts.smash ? 'smash' : a.src.atkClip && a.acts[a.src.atkClip] ? a.src.atkClip : (a.src && a.src.kind === 'bloated') && a.acts.bloated_attack ? 'bloated_attack' : (a.src && a.src.kind === 'brute') && a.acts.brute_attack ? 'brute_attack' : (a.src && a.src.kind === 'sporehead') && a.acts.spore_combo ? 'spore_combo' : (a.src && a.src.kind === 'screamer') && a.acts.scream ? 'scream' : spit ? 'spit' : z.type !== 'raider' && a.acts.zombie_attack ? 'zombie_attack' : 'punch', true, true); if (spit && a.cur) a.cur.timeScale = 1.65; a.attacking = true; } return; }   /* 3D.35 brute hammer fist (also the Alpha), spitter spit: the glob leaves the mouth ~20 ticks in */   // V3D.20 zombies claw-swipe
@@ -1814,6 +1952,29 @@ function zombieAnim(a, z) {
   if (a.src && a.src.human && a.acts.walk) { const rc = a.acts[a.src.runClip] ? a.src.runClip : 'run', wc = a.acts[a.src.walkClip] ? a.src.walkClip : 'walk'; a.play(a.spd > (a.name === rc ? .6 : .75) ? rc : wc); return; }   /* 3D.82 Lasher and Stalker move like people */
   if (z.type === 'runner' || a.dogM) { a.play(a.spd > (a.name === 'zombie_run' ? .6 : .75) * (a.dogM ? .8 : 1) ? 'zombie_run' : 'zombie_walk'); return; }   /* 3D.80 the dog gallops, the Stalker runs */   /* 3D.45: a runner that is slowing down walks (no slow-motion sprint) */
   a.play((a.src && a.src.kind === 'bloated') && a.acts.bloated_walk ? 'bloated_walk' : 'zombie_walk');   // V3D.20 playback speed follows the ground speed (tickMixer); V3D.21 the bloated model waddles (arms fused to the belly)
+}
+/* 3D.540 the Digger's mound: a heap of dirt where it will come up, growing and shaking over the last seconds (G.S.dig, DIG.show ticks), broken through as it rises */
+const moundMeshes = new Map(), moundMat = new THREE.MeshLambertMaterial({ color: 0xa57d4a, flatShading: true }), moundMat2 = new THREE.MeshLambertMaterial({ color: 0x7d5c37, flatShading: true });   /* the town's packed earth (#b08a52 and #7f5f3b in the ground) */
+const moundG = new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), clodG = new THREE.DodecahedronGeometry(.13, 0);
+const MOUND_LUMPS = [[0, 0, .95, .85, 0], [.8, .3, .62, .55, 1], [-.75, .4, .66, .5, 1], [.3, -.8, .6, .5, 0], [-.55, -.65, .5, .4, 1], [1.1, -.35, .4, .32, 0], [-1.05, -.1, .38, .3, 0]];
+function makeMound() {   /* a lumpy heap about 1.5 tiles across (3.4 units) with loose clods round its foot */
+  const g = new THREE.Group();
+  for (const [x, z, r, h, k] of MOUND_LUMPS) { const m = new THREE.Mesh(moundG, k ? moundMat2 : moundMat); m.position.set(x, -.02, z); m.scale.set(r * 1.15, h, r * 1.15); m.castShadow = true; g.add(m); }
+  const clods = [];
+  for (let i = 0; i < 8; i++) { const c = new THREE.Mesh(clodG, i % 2 ? moundMat : moundMat2), a = i * 2.4 + .5, rr = 1.2 + (i % 3) * .22; c.position.set(Math.cos(a) * rr, .05, Math.sin(a) * rr); c.scale.setScalar(.7 + (i % 4) * .25); c.rotation.set(i, i * 2, 0); g.add(c); clods.push(c); }
+  g.userData.clods = clods; scene.add(g); return g;
+}
+function syncMounds(dt, t) {
+  const want = new Map(), DS = (window.ZH && ZH.DIG) || { show: 300, burst: 96, hit: 38 };
+  for (const e of G.S.dig || []) if (e.t <= DS.show) want.set(e.z, { b: e.b, k: 1 - e.t / DS.show, up: 0 });   /* k: 0 to 1 as it nears */
+  for (const z of G.S.z) if (z.mode === 'zsurface' && z.hp > 0) want.set(z, { b: z.w, k: 1, up: 1 - z.stateTicks / DS.burst });   /* up: 0 to 1 through the burst */
+  for (const [key, w] of want) {
+    let g = moundMeshes.get(key); if (!g) { g = makeMound(); g.userData.next = 0; moundMeshes.set(key, g); }
+    const grow = Math.min(1, .35 + w.k * .65) * (w.up > .45 ? Math.max(.35, 1 - (w.up - .45) * 1.2) : 1), shake = w.up > 0 ? 0 : Math.max(0, w.k - .35) * .05;
+    g.position.set(w.b.x * T + Math.sin(t * 47) * shake, 0, w.b.y * T + Math.cos(t * 53) * shake); g.scale.set(grow, grow * (w.up > 0 ? .85 : 1), grow);
+    g.userData.clods.forEach((c, i) => { c.position.y = .04 + (w.up > 0 ? Math.max(0, Math.sin(Math.min(1, w.up * 2.2) * Math.PI)) * (.35 + (i % 3) * .2) : (w.k > .5 ? Math.max(0, Math.sin(t * 9 + i * 2)) * .04 * w.k : 0)); });
+  }
+  for (const [key, g] of moundMeshes) { if (!want.has(key)) { scene.remove(g); moundMeshes.delete(key); } else g.visible = true; }   /* no dust sprites: the ink outline drew each sprite's quad as a see-through box */
 }
 function syncZombies(dt, vis) {
   const seen = new Set();
@@ -2748,7 +2909,7 @@ function frame() {
   const now = performance.now(), dt = lastT ? Math.min(.1, (now - lastT) / 1000) : 0; lastT = now;
   SWAY.uTime.value = now / 1000;
   placeCamera();
-  let dirty = buildGround(); dirty = buildWalls() || dirty; dirty = buildTraps() || dirty; dirty = buildPosts() || dirty; dirty = buildHighway() || dirty; dirty = syncBuildings() || dirty; dirty = buildForest() || dirty;
+  let dirty = buildGround(); dirty = buildWalls() || dirty; dirty = buildTraps() || dirty; dirty = buildPosts() || dirty; dirty = buildHighway() || dirty; dirty = buildFarm() || dirty; dirty = syncBuildings() || dirty; dirty = buildForest() || dirty;
   if (dirty) { renderer.shadowMap.needsUpdate = true; nrmSkipT = 0; }   /* 3D.58: rebuilt grass is left out of the ink pass at once (it flashed an outline for up to 20 frames) */
   dirty = buildArena() || dirty; syncVehicles(); syncOpening();
   light(G.S.sh && G.S.sh.view ? (G.S.sh.night ? 22.5 : 12.5) : G.S.cut && G.S.cut.hr != null ? G.S.cut.hr : ((G.S.hour || 12) % 24) + (G.tick ? (G.tick() % 1000) / 1000 : 0), !(G.S.sh && G.S.sh.view) && G.S.cut && G.S.cut.hr != null ? CUTKEYS : KEYS);   // W313: the opening runs on its own clock, 04:40 to sunrise   // V3D.13: fractional hour, so dusk and dawn fade smoothly
@@ -2756,7 +2917,7 @@ function frame() {
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
-  syncPeople(adt, true); syncZombies(adt, true); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncRain(dt); syncSnow(dt);
+  syncPeople(adt, true); syncZombies(adt, true); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncRain(dt); syncSnow(dt);
   if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); }
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */
@@ -2764,7 +2925,7 @@ function frame() {
 /* 3D.100 owner: arrows you can see fly (slow enough to read as an arrow, on a shallow arc) and a muzzle flash with a quick
    tracer for guns. The game pushes each shot into G.shots at the moment it lands; this replays it as a projectile. */
 const shotSeen = new WeakSet(), flights = [];
-const arrowProto = (() => { const g = new THREE.Group(), wood = new THREE.MeshBasicMaterial({ color: 0x8a6238 }), tip = new THREE.MeshBasicMaterial({ color: 0x9aa2a8 }), fl = new THREE.MeshBasicMaterial({ color: 0xe8e0cc, side: THREE.DoubleSide });
+const arrowProto = (() => { const g = new THREE.Group(), wood = new THREE.MeshBasicMaterial({ color: 0xa57d4a }), tip = new THREE.MeshBasicMaterial({ color: 0x9aa2a8 }), fl = new THREE.MeshBasicMaterial({ color: 0xe8e0cc, side: THREE.DoubleSide });
   const sh = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .62, 5).rotateX(Math.PI / 2), wood); g.add(sh);
   const hd = new THREE.Mesh(new THREE.ConeGeometry(.034, .09, 6).rotateX(Math.PI / 2), tip); hd.position.z = .35; g.add(hd);
   for (const r of [0, Math.PI / 2]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(.07, .12), fl); f.rotation.set(Math.PI / 2, 0, r); f.position.z = -.26; g.add(f); }
@@ -2945,7 +3106,7 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', 0.62); } catch (e) { return null; }
 }
-window.ZH3D = { headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => ARMOR3D_DONE || !CHAR_V2, wModel: (id) => WMODEL[id] || null, pickBuilding, zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
+window.ZH3D = { sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => ARMOR3D_DONE || !CHAR_V2, wModel: (id) => WMODEL[id] || null, pickBuilding, zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
 /* test hook for tools/qa/swing_check.js: pose a survivor at moments of a swing (with the corrected or the original arm keys) and give the right hand, head and wind-up moment */
 window.ZH3D.swingSet = (orig) => { for (const v of Object.values((window.ZH_SWINGFIX && window.ZH_SWINGFIX.orig) || {})) v.tr.values.set(orig ? v.o : v.n); };
 window.ZH3D.swingProbe = (s, clip, ts, orig) => {

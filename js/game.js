@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.541', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.545', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -507,9 +507,9 @@ const CAR_SPOTS = [[0, 4], [10, 0]].map(SH);
 let wreckKey = '', wreckList = [];
 function wreckSpots() {
   const k = curMap + Wd.BUILD.x0 + ',' + Wd.BUILD.y0 + ',' + Wd.BUILD.x1 + ',' + Wd.BUILD.y1 + '#' + world.roads.size; if (k === wreckKey) return wreckList;
-  const taken = new Set([...TREE_SPOTS, ...CRATE_SPOTS, ...CAR_SPOTS, ...DEBRIS_SPOTS].map(([x, y]) => x + ',' + y)); wreckKey = k; wreckList = [];
+  const taken = new Set([...TREE_SPOTS, ...CRATE_SPOTS, ...CAR_SPOTS, ...DEBRIS_SPOTS, ...(Wd.farmIsOn() ? [...ROCK_SPOTS, ...BIN_SPOTS, ...FARM_SALV] : [])].map(([x, y]) => x + ',' + y)); wreckKey = k; wreckList = [];
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-    if (Wd.inTown(x, y) || Wd.isRoad(world, x, y) || taken.has(x + ',' + y)) continue;
+    if (Wd.inTown(x, y) || Wd.isRoad(world, x, y) || taken.has(x + ',' + y) || (Wd.farmIsOn() && (Wd.farmAt(x, y) || Wd.farmShoulder(x, y) || Wd.hwyAt(x, y)))) continue;
     if (Wd.inTown(x - 1, y) || Wd.inTown(x + 1, y) || Wd.inTown(x, y - 1) || Wd.inTown(x, y + 1)) continue;   // keep a clear strip along the border
     if (hash2(x * 7 + 1, y * 13 + 5) < (MAPS[curMap].wreck ?? .11)) wreckList.push([x, y]);
   }
@@ -1019,6 +1019,7 @@ const zombieTypes = {
   lasher: { name: 'Lasher', hp: 34, atk: 5, aggro: 3.6, chase: .012, reward: 34, ren: 3, weight: 2, alert: 6, isNew: 1, desc: 'Hooks a shooter from 2 tiles and paralyses them for about 8 s. Kill it first; Guards often brace and hold. Arms too long, grudge against archers.' },   /* 3D.80 the user's model; from day 8 */
   rotbomb: { name: 'Rotbomb', hp: 45, atk: 5, aggro: 2.2, chase: .0095, reward: 30, ren: 3, weight: 2, alert: 4, isNew: 1, desc: 'Bursts on death, hurting everyone and every wall within 2 tiles, zombies too. Kill it at range or outside the walls. A clown full of rot.' },   /* 3D.80 the user's model; from day 9 */
   leaper: { name: 'Leaper', hp: 24, atk: 5, aggro: 3.4, chase: .024, reward: 28, ren: 2, weight: 3, alert: 6, isNew: 1, desc: 'Jumps Wood Fences and Gates and lands inside; a Log Palisade or stronger stops it. Weak and fast. Still going for a personal best.' },   /* 3D.453 the first of the eleven new kinds (10e-leaper.js) */
+  digger: { name: 'Digger', hp: 95, atk: 8, aggro: 2.4, chase: .0085, reward: 55, ren: 4, weight: 3, alert: 5, isNew: 1, desc: 'Digs under a wall instead of breaking it, then bursts up on the far side. A dirt mound shows where, a few seconds before. Tough and slow.' },   /* 3D.540 the second of the eleven new kinds (10g-digger.js) */
   raider: { name: 'Raider', hp: 55, atk: 7, aggro: 2.6, chase: .019, reward: 0, ren: 3, weight: 0, alert: 0 },   /* V2.13: human raiders */
   boss: { name: 'Mutant Boss', hp: 260, atk: 14, aggro: 7.5, chase: .0085, reward: 0, ren: 25, weight: 0, alert: 7 },   /* V2.13: boss every 3rd night */
 };
@@ -1085,7 +1086,7 @@ const AUTO_HELP_DAYS = 3, BLEED_CALL = 1800;   /* 3D.326: the truck comes by its
    zombie's pace and the zombies follow it off the map (the car-alarm lure, on wheels). S.truck = { path, i, leg: 'in' | 'stop' | 'out', t }. */
 const TRUCK = { inSpd: .05, outSpd: .022, stop: 240, stopMax: 6000, honk: 150, lead: 3.5, wait: 9000 };
 function truckRoute() {   /* from the highway's east end to the Camp (or the middle of town), on the road where it can */
-  const end = { x: COLS - 1, y: Wd.HWY_Y }, c = campB(), to = c ? Wd.approachTile(c) : tileOf(townCentre()), p = Wd.findPath(world, end, to);
+  const end = { x: COLS - 1, y: Wd.HWY_Y }, c = campB(), to = c ? Wd.approachTile(c) : tileOf(townCentre()), p = entryRoute(end, to);   /* 3D.436 on the farm it comes up the county road and turns in at the driveway */
   if (!p || !p.length) return null; const all = [end, ...p]; return all.slice(0, Math.max(2, all.length - 2)).map((q) => ({ x: q.x + .5, y: q.y + .5 })); }   /* it parks two tiles short of the Camp's door, not on top of it */
 function truckStart() {
   for (const q of S.sv) if (q.mode === 'down') { q.stable = true; q.why = 'Help is coming: Greenwater is nearly here'; }   /* the bleed stops: their medic talks the town through it on the radio */
@@ -1823,7 +1824,14 @@ const STROLL = .63, STROLL_MODE = new Set(['chat', 'campfire', 'goFacility']);
 let zLiveC = { t: -1, n: 0 };
 const zLive = () => { if (zLiveC.t !== tick) zLiveC = { t: tick, n: S.z.some((z) => z.hp > 0 && !z.zoo) ? 1 : 0 }; return zLiveC.n; };
 const strolling = (o) => !o.carrying && !zLive() && (STROLL_MODE.has(o.mode) || (o.mode === 'walk' && o.purpose === 'roam') || (o.tripLen || 9) < 4);
+/* 3D.436 (the farm): o.via = a tile to pass first (the driveway's mouth on the county road), so traders, newcomers and the Greenwater truck come in by the road
+   and the driveway and not straight across the fields. A stop short of it, or no way there, drops it and goes on to the goal. */
 function followPath(o, goal, sp) {
+  if (o.via) { const v = tc(o.via.x, o.via.y); if (Math.hypot(v.x - o.w.x, v.y - o.w.y) < .9) { o.via = null; o.path = null; o.pathGoal = null; }
+    else { const r = followPath0(o, v, sp); if (r === 'moving') return r; o.via = null; o.path = null; o.pathGoal = null; } }
+  return followPath0(o, goal, sp);
+}
+function followPath0(o, goal, sp) {
   { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y), same = o.arrG && Math.abs(o.arrG.x - goal.x) < .01 && Math.abs(o.arrG.y - goal.y) < .01; o.nearT = dG < .5 ? (o.nearT || 0) + 1 : 0;
     if (dG < .03 || o.nearT > 45 || (same && dG < 1.3)) { o.path = null; o.pathGoal = null; o.moving = false; o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } }   /* 3D.59 owner's tracker log (Maya): someone already on their goal never re-paths, and someone kept off it by another person standing there (the anti-overlap push) stops at arm's length instead of walking in place forever */   /* 3D.59 owner's tracker log: someone already standing on their goal never re-paths (a goal on a building footprint sent them out to the door and back in, forever: the chat moonwalk) */
   const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !isNight()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
@@ -1921,7 +1929,11 @@ const NODE = {
   rock:  { res: 'stone', charges: 4, regrow: 96,  ticks: 900, amt: 2, act: 'Mining',     verb: 'mine', icon: '⛏' },
   wreck: { res: 'mat',   charges: 2, regrow: 120, ticks: 800, amt: 2, act: 'Salvaging',  verb: 'salvage', icon: '🔧' },
   bin:   { res: 'cloth', charges: 2, regrow: 96,  ticks: 500, amt: 1, act: 'Searching',  verb: 'search', icon: '🧵' },   /* V3D.25 clothes bins, out past the walls */
+  /* 3D.436 the farm (owner, 16 Dec): loose boards and old machines round the farm buildings. Stripped once; they do not come back (the buildings stay standing). */
+  plank: { res: 'wood',  charges: 3, regrow: 1e6, ticks: 700, amt: 3, act: 'Pulling boards', verb: 'strip', icon: '🪵', why: 'Pulling loose boards off the old farm' },
+  junk:  { res: 'mat',   charges: 2, regrow: 1e6, ticks: 800, amt: 2, act: 'Salvaging',  verb: 'salvage', icon: '🔧', why: 'Stripping scrap from the burned farmhouse and old machines' },
 };
+const FARM_SALV = [];   /* [x, y, 'plank' | 'junk'] of the map (set by setMap) */
 const BIN_SPOTS = [[1, 1], [14, 1], [0, 19], [15, 19], [18, 9], [26, 3], [24, 18], [16, 27], [6, 28], [27, 28]].map(SH);
 const ROCK_SPOTS = [[3, 1], [8, 1], [12, 1], [0, 9], [0, 13], [15, 9], [15, 14], [2, 20], [9, 21], [14, 20], [18, 4], [23, 8], [19, 15], [25, 13], [22, 20], [17, 25], [11, 27], [5, 25], [25, 24], [21, 11]].map(SH);
 /* 3D.101 the new outer ring (the OFF-wide frame added round the old map) gets its own trees, rocks and clothes bins; the highway
@@ -1937,19 +1949,21 @@ const ROCK_SPOTS = [[3, 1], [8, 1], [12, 1], [0, 9], [0, 13], [15, 9], [15, 14],
    comes easily and what has to be fetched or traded for. 'road' is the land every town used until now. The lists are rebuilt in place
    (the 3D view and the node code hold on to the same arrays). Thinning and adding use fixed hashes, so a map is the same every time. */
 const MAPS = {
+  farm:     { name: 'The Farm',     icon: '🚜', desc: "Ben's uncle's farm off Route 9: a burned house, a red barn, fields and a county road. The only land for new games.", wreck: .17 },   /* the road, the yard and the fields take some of the scatter, so a little more of it elsewhere keeps the scrap within reach of the camp about as it was */
   road:     { name: 'Roadside',     icon: '🛣️', desc: 'The usual land: a bit of everything.' },
   pines:    { name: 'Pine Hollow',  icon: '🌲', desc: 'Thick woods. Wood is easy; scrap and stone are scarce.', tree: .1, rockKeep: .5, wreck: .05 },
   ridge:    { name: 'Quarry Ridge', icon: '⛰️', desc: 'Bare rock. Stone is easy; wood is scarce.', rock: .08, treeKeep: .45, wreck: .09 },
   junction: { name: 'The Junction', icon: '🚗', desc: 'A choked crossroads. Wrecks and clothes bins everywhere; few trees.', car: .035, bin: .03, treeKeep: .55, wreck: .2 },
 };
-const MAP_BASE = { tree: TREE_SPOTS.map((p) => [...p]), rock: ROCK_SPOTS.map((p) => [...p]), car: CAR_SPOTS.map((p) => [...p]), bin: BIN_SPOTS.map((p) => [...p]) };
-let curMap = 'road';
+const MAP_BASE = { tree: TREE_SPOTS.map((p) => [...p]), rock: ROCK_SPOTS.map((p) => [...p]), car: CAR_SPOTS.map((p) => [...p]), bin: BIN_SPOTS.map((p) => [...p]), crate: CRATE_SPOTS.map((p) => [...p]), debris: DEBRIS_SPOTS.map((p) => [...p]) };
+let curMap = 'farm';
 /* 3D.296 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 2 in 13-LONG-GAME 3a: wood does not run out on day 1). In every bot
    town wood was at 0 from the end of the first day: the first buildings cost more wood than four people chop. Up to level 3 (about the first
    sitting) a felled load of wood carries EARLY_WOOD more, and the Roadside Camp starts with 20 wood (was 12). */
 const EARLY_WOOD = 2, earlyWood = () => ((S.lvl || 1) <= 3 ? EARLY_WOOD : 0);
 function setMap(k) { k = MAPS[k] ? k : 'road'; const M = MAPS[k]; S.map = k; curMap = k;
-  const L = { tree: TREE_SPOTS, rock: ROCK_SPOTS, car: CAR_SPOTS, bin: BIN_SPOTS }; for (const q in L) { L[q].length = 0; L[q].push(...MAP_BASE[q].map((p) => [...p])); }
+  const L = { tree: TREE_SPOTS, rock: ROCK_SPOTS, car: CAR_SPOTS, bin: BIN_SPOTS, crate: CRATE_SPOTS, debris: DEBRIS_SPOTS }; for (const q in L) { L[q].length = 0; L[q].push(...MAP_BASE[q].map((p) => [...p])); }
+  Wd.setFarm(k === 'farm'); FARM_SALV.length = 0; if (k === 'farm') farmLand();
   if (k !== 'road') { const keep = (list, f, a, b) => { if (f == null) return; for (let i = list.length - 1; i >= 0; i--) if (hash2(list[i][0] * a + 3, list[i][1] * b + 5) >= f) list.splice(i, 1); };
     keep(TREE_SPOTS, M.treeKeep, 11, 17); keep(ROCK_SPOTS, M.rockKeep, 13, 7);
     const used = new Set([...TREE_SPOTS, ...ROCK_SPOTS, ...CAR_SPOTS, ...BIN_SPOTS, ...CRATE_SPOTS, ...DEBRIS_SPOTS].map(([x, y]) => x + ',' + y)), core = (x, y) => x >= OFF + 2 && x <= OFF + 13 && y >= OFF + 5 && y <= OFF + 16,   /* the camp and its first buildings stay clear */
@@ -1958,11 +1972,31 @@ function setMap(k) { k = MAPS[k] ? k : 'road'; const M = MAPS[k]; S.map = k; cur
       if (h < t) TREE_SPOTS.push([x, y]); else if (h < r) ROCK_SPOTS.push([x, y]); else if (h < c) CAR_SPOTS.push([x, y]); else if (h < b) BIN_SPOTS.push([x, y]); } }
   wreckKey = ''; S.nodeVer = (S.nodeVer || 0) + 1; }
 
+
+/* 3D.436 the farm as the land (owner, 16 Dec): the same trees, rocks, wrecks and bins as the Roadside land, minus what stands on the county road,
+   the driveway, the yard, the farm buildings and the fields, plus a windbreak of trees along the margins (gatherable), and the farm's own salvage.
+   The wood, stone and scrap within reach of the camp stay about what they were (checked by tools/qa/farm_map_check.js). */
+function farmLand() {
+  const F = Wd.FARM, gone = (x, y) => !!Wd.farmAt(x, y) || Wd.farmShoulder(x, y), cx = 14, cy = 18;
+  const near = (L) => L.filter(([x, y]) => Math.hypot(x - cx, y - cy) < 12).length, base = { tree: near(TREE_SPOTS), rock: near(ROCK_SPOTS), car: near(CAR_SPOTS) + 0, bin: near(BIN_SPOTS) };
+  for (const L of [TREE_SPOTS, ROCK_SPOTS, CAR_SPOTS, BIN_SPOTS, CRATE_SPOTS, DEBRIS_SPOTS]) for (let i = L.length - 1; i >= 0; i--) if (gone(L[i][0], L[i][1])) L.splice(i, 1);
+  const used = () => new Set([...TREE_SPOTS, ...ROCK_SPOTS, ...CAR_SPOTS, ...BIN_SPOTS, ...CRATE_SPOTS, ...DEBRIS_SPOTS, ...FARM_SALV].map(([x, y]) => x + ',' + y));
+  const add = (L, x, y, u) => { if (!Wd.inMap(x, y) || gone(x, y) || u.has(x + ',' + y) || Wd.hwyAt(x, y)) return; L.push([x, y]); u.add(x + ',' + y); };
+  { const u = used(); for (let y = 11; y <= 40; y += 2) { add(TREE_SPOTS, 5, y, u); add(TREE_SPOTS, 39 - (y % 4 ? 0 : 1), y + 1, u); } for (const [x, y] of [[4, 10], [5, 6], [3, 3 + 3], [17, 5], [12, 5], [8, 5], [14, 5]]) add(TREE_SPOTS, x, y, u); }   /* the windbreak: a tree-line along the west and east margins, a few old shade trees by the yard */
+  for (const q of F.salvage) FARM_SALV.push([q.x, q.y, q.k]);
+  /* top up what the camp can reach: the fields took some of the trees and rocks, and the old frame filled in the rest */
+  const core = (x, y) => x >= OFF + 2 && x <= OFF + 13 && y >= OFF + 5 && y <= OFF + 16;
+  for (const [key, L, salt] of [['tree', TREE_SPOTS, 3], ['rock', ROCK_SPOTS, 5], ['bin', BIN_SPOTS, 7]]) { let n = near(L), u = used();
+    for (let r = 4; r < 12 && n < base[key]; r++) for (let y = cy - r; y <= cy + r && n < base[key]; y++) for (let x = cx - r; x <= cx + r && n < base[key]; x++) {
+      if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r || Math.hypot(x - cx, y - cy) >= 12 || core(x, y) || u.has(x + ',' + y) || gone(x, y) || Wd.hwyAt(x, y) || hash2(x * 17 + salt, y * 13 + 1) > .22) continue;
+      L.push([x, y]); u.add(x + ',' + y); n++; } }
+}
+
 const nodeKey = (x, y) => x + ',' + y;
 function nodeList() {
-  return [...TREE_SPOTS.map(([x, y]) => ({ k: 'tree', x, y })), ...ROCK_SPOTS.map(([x, y]) => ({ k: 'rock', x, y })), ...[...CAR_SPOTS, ...wreckSpots()].map(([x, y]) => ({ k: 'wreck', x, y })), ...BIN_SPOTS.map(([x, y]) => ({ k: 'bin', x, y }))];
+  return [...TREE_SPOTS.map(([x, y]) => ({ k: 'tree', x, y })), ...ROCK_SPOTS.map(([x, y]) => ({ k: 'rock', x, y })), ...[...CAR_SPOTS, ...wreckSpots()].map(([x, y]) => ({ k: 'wreck', x, y })), ...BIN_SPOTS.map(([x, y]) => ({ k: 'bin', x, y })), ...FARM_SALV.map(([x, y, k]) => ({ k, x, y }))];
 }
-function nodeKindAt(x, y) { if (TREE_SPOTS.some(([a, b]) => a === x && b === y)) return 'tree'; if (ROCK_SPOTS.some(([a, b]) => a === x && b === y)) return 'rock'; if ([...CAR_SPOTS, ...wreckSpots()].some(([a, b]) => a === x && b === y)) return 'wreck'; if (BIN_SPOTS.some(([a, b]) => a === x && b === y)) return 'bin'; return null; }
+function nodeKindAt(x, y) { if (TREE_SPOTS.some(([a, b]) => a === x && b === y)) return 'tree'; if (ROCK_SPOTS.some(([a, b]) => a === x && b === y)) return 'rock'; if ([...CAR_SPOTS, ...wreckSpots()].some(([a, b]) => a === x && b === y)) return 'wreck'; if (BIN_SPOTS.some(([a, b]) => a === x && b === y)) return 'bin'; { const f = FARM_SALV.find(([a, b]) => a === x && b === y); if (f) return f[2]; } return null; }
 function treeNode(x, y) { S.nodes ||= {}; const k = nodeKey(x, y); return S.nodes[k] || (S.nodes[k] = { left: NODE[nodeKindAt(x, y) || 'tree'].charges, regrow: 0, mark: false }); }
 function treeBlocked(x, y) { return !!(Wd.buildingAt(world, x, y) || Wd.wallAt(world, x, y) || Wd.isRoad(world, x, y) || (S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h)); }
 function nodeState(x, y) { if (treeBlocked(x, y)) return null; const n = (S.nodes || {})[nodeKey(x, y)]; return !n || n.left > 0 ? (n && n.mark ? 'marked' : 'full') : 'empty'; }
@@ -2001,7 +2035,7 @@ function tryGather(s) {
   if (!t) return false;
   const c = tc(t.x, t.y), dx = s.w.x - c.x, dy = s.w.y - c.y, d = Math.hypot(dx, dy) || 1;
   s.gatherAt = nodeKey(t.x, t.y); s.gatherK = t.k; s.dest = { x: c.x + dx / d * .5, y: c.y + dy / d * .5 }; s.mode = 'walk'; s.purpose = 'gath-out'; s.path = null; s.stateTicks = 2400;
-  s.why = nodeState(t.x, t.y) === 'marked' ? `Off to ${NODE[t.k].verb} the marked ${t.k}` : { tree: 'Chopping wood', rock: 'Breaking rocks for stone', wreck: 'Salvaging scrap from a wreck', bin: 'Searching a clothes bin for cloth' }[t.k]; return true;
+  s.why = nodeState(t.x, t.y) === 'marked' ? `Off to ${NODE[t.k].verb} the marked ${t.k}` : { tree: 'Chopping wood', rock: 'Breaking rocks for stone', wreck: 'Salvaging scrap from a wreck', bin: 'Searching a clothes bin for cloth' }[t.k] || NODE[t.k].why; return true;
 }
 function gatherTick(s) {
   s.moving = false; const [x, y] = (s.gatherAt || '').split(',').map(Number), st = s.gatherAt ? nodeState(x, y) : null, K = NODE[s.gatherK || 'tree'];
@@ -2011,7 +2045,7 @@ function gatherTick(s) {
   const n = treeNode(x, y); n.left--; if (n.left <= 0) { n.regrow = nowH() + K.regrow; n.mark = false; } S.nodeVer = (S.nodeVer || 0) + 1;
   const bonus = (K.res === 'wood' ? (s.job === 'Scavenger' || s.job === 'Farmer' ? 1 : 0) : K.res === 'stone' ? (s.job === 'Engineer' ? 1 : 0) : (s.job === 'Scavenger' ? 1 : 0)) + (stat(s, 'str') >= 7 ? 1 : 0);
   if (s.gatherK === 'wreck' && rnd() < .4) {   /* 3D.131 was .22 */ S.fuel = Math.min(rareCap(), (S.fuel || 0) + 1); flow('fuel', 'Siphoned from wrecks', 1); floats.push({ w: { ...s.w }, t: '+1 ⛽', col: '#ffb36b', a: 80, big: true }); bark(s, 'fuel', {}, { pri: 1 }); }   /* V3D.25: a wreck sometimes still has fuel in the tank */
-  if (rnd() < .2) bark(s, { tree: 'chop', rock: 'mine', wreck: 'wreck', bin: 'bin' }[s.gatherK || 'tree']);
+  if (rnd() < .2) bark(s, { tree: 'chop', rock: 'mine', wreck: 'wreck', bin: 'bin', plank: 'chop', junk: 'wreck' }[s.gatherK || 'tree']);
   s.carriedLoot = K.res; s.carryAmt = (K.res === 'cloth' ? K.amt + (rnd() < .4 ? 1 : 0) : K.amt + bonus + TOOL_AMT[toolLvl(s.gatherK || 'tree', true)] + (K.res === 'wood' ? earlyWood() : 0)) + carryBonus(s);   /* 3D.28 backpacks */ s.gatherAt = null; s.faceW = null; s.activity = null; gainXp(s, 1);
   const jb = jobFor(K.res); s.gjob = null;
   if (jb) { jb.j.inb[K.res] = (jb.j.inb[K.res] || 0) + s.carryAmt; s.gjob = jb.j.id; s.dest = jobPt(jb); s.why = `Bringing ${RES_ICON[K.res]} to the ${jobName(jb)}`; }
@@ -2845,7 +2879,7 @@ function ai(s) {
     if (s.purpose === 'post' && (r === 'arrived' || dist(s.w, s.dest || s.w) < .5)) { s.mode = 'wait'; s.purpose = 'post-hold'; s.stateTicks = 360; s.dest = null; s.path = null; s.idleBubble = '🛡️'; const gp = myPost(s); s.why = gp ? `On guard at the ${postName(gp)}` : 'On guard'; return; }
     if (s.purpose === 'scav-out' && r === 'arrived') { s.mode = 'wait'; s.stateTicks = 160; s.purpose = 'scav-search'; s.why = 'Searching for supplies'; s.dest = null; s.path = null; return; }
     if (s.purpose === 'scav-back' && r === 'arrived') { lootFind(s); gainXp(s, 2); ui(); }
-    if (s.purpose === 'gath-out') { if (r === 'arrived' || dist(s.w, s.dest || s.w) < .35) { s.mode = 'gather'; s.purpose = null; s.dest = null; s.path = null; const K = NODE[s.gatherK || 'tree']; s.activity = K.act; s.stateTicks = Math.round(K.ticks / TUNE.work / TOOL_SPEED[toolLvl(s.gatherK || 'tree', false)]); s.why = { tree: 'Chopping a tree', rock: 'Breaking a rock', wreck: 'Stripping a wreck for scrap', bin: 'Rummaging through a clothes bin' }[s.gatherK || 'tree']; return; } if (r === 'fail') s.gatherAt = null; }
+    if (s.purpose === 'gath-out') { if (r === 'arrived' || dist(s.w, s.dest || s.w) < .35) { s.mode = 'gather'; s.purpose = null; s.dest = null; s.path = null; const K = NODE[s.gatherK || 'tree']; s.activity = K.act; s.stateTicks = Math.round(K.ticks / TUNE.work / TOOL_SPEED[toolLvl(s.gatherK || 'tree', false)]); s.why = { tree: 'Chopping a tree', rock: 'Breaking a rock', wreck: 'Stripping a wreck for scrap', bin: 'Rummaging through a clothes bin' }[s.gatherK || 'tree'] || K.why; return; } if (r === 'fail') s.gatherAt = null; }
     if (s.purpose === 'gath-back' && (r === 'arrived' || r === 'fail' || s.stateTicks <= 0)) { if (!canDeliver(s)) return; dropWood(s); s.purpose = null; }
     if (s.purpose === 'haul-get' && (r === 'arrived' || r === 'fail' || s.stateTicks <= 0)) { const x = s.haul && jobById(s.haul.id); if (!x) { cancelHaul(s); s.purpose = null; } else { s.carriedLoot = s.haul.r; s.carryAmt = s.haul.n; s.purpose = 'haul-put'; s.dest = jobPt(x); s.path = null; s.stateTicks = 2400; s.mode = 'walk'; s.why = `Bringing ${RES_ICON[s.haul.r]} to the ${jobName(x)}`; return; } }
     if (s.purpose === 'haul-put' && (r === 'arrived' || r === 'fail' || s.stateTicks <= 0)) { if (!canDeliver(s)) return; const h = s.haul, x = h && jobById(h.id); s.haul = null; s.carriedLoot = null; s.carryAmt = 0; s.purpose = null;
@@ -2867,7 +2901,7 @@ function lootFind(s) {
 function scavWait(s) { if (s.purpose === 'scav-search' && s.mode === 'free') { s.mode = 'walk'; s.purpose = 'scav-back'; s.dest = tc(7 + OFF, 9 + OFF); s.why = 'Returning with supplies'; s.stateTicks = 900; } }
 
 /* ---------------- zombies ---------------- */
-const Z_ARRIVE = { walker: 1, crawler: 1, runner: 3, dog: 4, bloated: 5, spitter: 6, sporehead: 7, riot: 8, lasher: 8, rotbomb: 9, brute: 10, leaper: 11, thrower: 12 };   /* 3D.453 the Leaper: threat day 11 (level 6) */   /* 3D.80 dog, riot, lasher, rotbomb */
+const Z_ARRIVE = { walker: 1, crawler: 1, runner: 3, dog: 4, bloated: 5, spitter: 6, sporehead: 7, riot: 8, lasher: 8, rotbomb: 9, brute: 10, leaper: 11, thrower: 12, digger: 14 };   /* 3D.453 the Leaper: threat day 11 (level 6) */   /* 3D.80 dog, riot, lasher, rotbomb */
 function weightedZombie() {
   /* 3D.64 balance study: the strong ones came on day 2-3 (bloated and spitters as soon as the Camp became a Lodge, a boss on night 3)
      and early nights topped out at 15 zombies, so the auto-played town lost 8.5 people in 12 days. Each type now has an arrival day
@@ -3301,7 +3335,7 @@ function rotBurst(z) {   /* 3D.80 Rotbomb: bursts when it dies. Hurts survivors 
   for (const o of S.z) if (o !== z && o.hp > 0 && !o.human && dist(o.w, z.w) < ROT_R) { o.hp -= 25; o.hitT = 9; }
   if (hurt) note('important', `💥 A Rotbomb burst and hurt ${hurt} ${hurt === 1 ? 'survivor' : 'survivors'}.`);
 }
-function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if (z.slowT > tick && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !lureStep(z)) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
+function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if (z.slowT > tick && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !lureStep(z)) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && z.mode !== 'zdig' && z.mode !== 'zsurface' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
 function zai0(z) {
   if (z.zoo) { z.moving = false; z.mode = 'zoo'; return; }   /* 3D.32 test page: stand still on display */
   if (z.human && z.para > 0) { z.para--; z.moving = false; return; }   /* 3D.107 hooked by a Lasher */
@@ -3313,6 +3347,10 @@ function zai0(z) {
   if (z.mode === 'appear') { z.moving = false; if (z.stateTicks <= 0) { z.mode = 'idle'; z.stateTicks = 35 + rnd() * 70; } return; }
   if (z.mode === 'zleap') { leapStep(z); return; }   /* 3D.453 the Leaper in the air */
   if (z.mode === 'zperch') { perchStep(z, d); return; }
+  if (z.mode === 'zdig') { digStep(z); return; }   /* 3D.540 the Digger under, coming up, brushing off the dirt */
+  if (z.mode === 'zsurface') { surfStep(z, d); return; }
+  if (z.mode === 'zbrush') { brushStep(z, d); return; }
+  if (z.mode === 'zunder') { z.moving = false; return; }
   if (z.dawn && !isNight() && !['zattack', 'zrecover', 'zleave'].includes(z.mode)) { const p = spawnPoint(); if (p) { z.dawn = false; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); } }   /* 3D.219 bug B1: caught mid-fight at dawn, it finishes that blow and then leaves */
   if (z.mode === 'zleave') {   /* V2.37: bored zombies wander back out of the map in daylight */
     if (!z.retreat) for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * .7) { z.target = s; z.mode = 'zchase'; z.path = null; z.bored = 0; return; }
@@ -3348,6 +3386,7 @@ function zai0(z) {
     const wl = z.wallT; z.moving = false;
     if (!wl || wl.broken || !wallLive(wl)) { z.wallT = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.blocked = 0; z.stateTicks = 20; return; }
     if (leapStart(z, wl)) return;   /* 3D.453 the Leaper clears a Wood Fence or a Gate */
+    if (digStart(z, wl)) return;   /* 3D.540 the Digger goes under it */
     if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = 9; zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
       if (wl.hp <= 0) wallBroken(wl); }
     let best = null, bd = 1.1; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
@@ -3362,6 +3401,7 @@ function zai0(z) {
     let best = null, bd = 1e9; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
     if (best && bd < d.aggro) { z.target = best; z.mode = 'zchase'; z.path = null; alertPack(z, best); return; }
     if (perchMaybe(z, d)) return;   /* 3D.453 */
+    if (brushMaybe(z, d)) return;   /* 3D.540 */
     if (tick % 30 === (z.phase | 0) % 30 && (!best || bd > d.aggro * 1.6)) { const b = bashTarget(z, d, isNight() && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))); if (b) startBash(z, b); }   /* V3D.17: nobody about → go for the building with people in it */
     return;
   }
@@ -4026,14 +4066,14 @@ function drawCmd() {
    about, it squats like a gargoyle and looks round (leaper_perch, 3 s, the extra move). Weak and fast; from threat day 11 (level 6). */
 const LEAP = { dur: 102, up: 33, down: 73, land: .8, perch: 180, lift: .75 };   /* ticks at 60 a second, in time with the clips */
 const leapable = (wl) => !!wl && !wl.broken && (wl.type === 'gate' || (Wd.WALL_DEFS[wl.type] || {}).lvl === 1);
-function leapSpot(z, wl) {   /* where it lands: just past the piece, on the far side from where it stands, on a free walkable tile */
+function leapSpot(z, wl, land = LEAP.land) {   /* where it lands: just past the piece, on the far side from where it stands, on a free walkable tile */
   const m = wc(wl), dx = m.x - z.w.x, dy = m.y - z.w.y, l = Math.hypot(dx, dy) || 1, zt = { x: Math.floor(z.w.x), y: Math.floor(z.w.y) };
   const ok = (t) => Wd.inMap(t.x, t.y) && Wd.walkable(world, t.x, t.y) && !Wd.buildingAt(world, t.x, t.y) && !wallAtTile(t.x, t.y) && !(t.x === zt.x && t.y === zt.y);
   let far = null;
   if (wl.edge) far = Wd.edgeTiles(wl).filter((t) => !(t.x === zt.x && t.y === zt.y)).sort((a, b) => dist(z.w, { x: b.x + .5, y: b.y + .5 }) - dist(z.w, { x: a.x + .5, y: a.y + .5 }))[0];
   else far = { x: Math.floor(m.x + dx / l), y: Math.floor(m.y + dy / l) };
   if (!far || !ok(far)) return null;
-  const p = { x: m.x + dx / l * LEAP.land, y: m.y + dy / l * LEAP.land };
+  const p = { x: m.x + dx / l * land, y: m.y + dy / l * land };
   return Math.floor(p.x) === far.x && Math.floor(p.y) === far.y ? p : { x: far.x + .5, y: far.y + .5 };
 }
 function leapStart(z, wl) {   /* called where it would start breaking a piece: true if it jumps instead */
@@ -4054,6 +4094,46 @@ function perchMaybe(z, d) {   /* the extra move: idle, nobody near, now and then
   z.mode = 'zperch'; z.stateTicks = LEAP.perch; z.moving = false; return true;
 }
 function perchStep(z, d) {
+  z.moving = false;
+  let best = null, bd = d.aggro; for (const s of S.sv) if (s.hp > 0 && s.w && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
+  if (best) { z.target = best; z.mode = 'zchase'; z.path = null; return; }
+  if (z.stateTicks <= 0) { z.mode = 'idle'; z.stateTicks = 30; }
+}
+/* ---------------- 3D.540 the Digger (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 4 Dec; sound take B, 21 Nov) ----------------
+   The second of the eleven new kinds. Where it would start breaking a wall piece (any kind) it digs instead: the dig (clip digger_dig, 2.6 s,
+   both arms scoop and it sinks) takes it under, it is out of the town's reach for a few seconds (S.dig, not in S.z, so nobody can aim at it),
+   and a dirt mound shows on the far side of the wall for the last DIG.show ticks, where it will come up. It rises through the mound (clip
+   digger_burst, 1.6 s: arms overhead, then both brought down on whoever stands there) and goes on from there. The wall is not touched.
+   Beat it by posting a fighter at the mound. Tough and slow; from threat day 14 (level 7). Extra move: it brushes the dirt off (digger_brush). */
+const DIG = { dig: 156, under: 420, show: 300, burst: 96, hit: 38, land: 1.9, reach: 1.7, brush: 170 };   /* ticks at 60 a second, in time with the clips; hit = ticks left when the arms come down */
+function digStart(z, wl) {   /* called where it would start breaking a piece: true if it digs instead */
+  if (z.type !== 'digger' || !wl || wl.broken) return false;
+  const to = leapSpot(z, wl, DIG.land); if (!to) return false;
+  z.dig = { b: to, over: wallId(wl) }; z.mode = 'zdig'; z.stateTicks = DIG.dig; z.moving = false; z.wallT = null; z.path = null; z.blocked = 0; z.faceB = wc(wl);
+  S.digs = (S.digs || 0) + 1; SFX('dig'); return true;
+}
+function digStep(z) {   /* sinking; at the end it is taken out of the town by diggerTick */
+  z.moving = false; if (z.stateTicks <= 0) { z.mode = 'zunder'; z.escaped = true; }
+}
+function surfStep(z, d) {   /* up through the mound; the arms come down at DIG.hit */
+  z.moving = false;
+  if (z.stateTicks === DIG.hit) { impactFx(z, z.w); let n = 0; for (const q of S.sv) if (q.hp > 0 && q.w && !['down', 'hospital', 'away'].includes(q.mode) && !insideBuilding(q) && dist(q.w, z.w) < DIG.reach) { const dmg = zHitDmg(z, d, q); q.hp -= dmg; q.hitT = 9; n++; floats.push({ w: { ...q.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); callHelp(q, z); } }
+  if (z.stateTicks <= 0) { z.mode = z.siege ? 'zmarch' : 'idle'; z.goalT = 0; z.stateTicks = 10; z.path = null; z.faceB = null; z.dig = null; }
+}
+function diggerTick() {   /* every tick, after the zombies: takes a sunk Digger out of the town, counts the underground ones down, brings them up */
+  for (let i = S.z.length - 1; i >= 0; i--) { const z = S.z[i]; if (z.mode === 'zunder' && z.hp > 0) { S.z.splice(i, 1); z.target = null; z.path = null; z.wallT = null; z.faceB = null; (S.dig = S.dig || []).push({ z, b: z.dig.b, t: DIG.under }); } }
+  if (!S.dig || !S.dig.length) return;
+  for (let i = S.dig.length - 1; i >= 0; i--) { const e = S.dig[i], z = e.z; e.t--;
+    if (e.t === DIG.show) floats.push({ w: { ...e.b }, t: '⛏ Digging!', col: '#e0b878', a: 90 });
+    if (e.t > 0) continue;
+    S.dig.splice(i, 1); z.w = { x: e.b.x, y: e.b.y }; z.mode = 'zsurface'; z.stateTicks = DIG.burst; z.escaped = false; z.moving = false; z.hitT = 0; z.cool = 30; S.z.push(z); }
+}
+function brushMaybe(z, d) {   /* the extra move: idle, nobody near, now and then */
+  if (z.type !== 'digger' || z.mode !== 'idle' || z.siege || tick % 60 !== ((z.phase | 0) + 7) % 60 || rnd() > .08) return false;
+  if (S.sv.some((s) => s.hp > 0 && s.w && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * 1.4)) return false;
+  z.mode = 'zbrush'; z.stateTicks = DIG.brush; z.moving = false; return true;
+}
+function brushStep(z, d) {
   z.moving = false;
   let best = null, bd = d.aggro; for (const s of S.sv) if (s.hp > 0 && s.w && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
   if (best) { z.target = best; z.mode = 'zchase'; z.path = null; return; }
@@ -4467,10 +4547,15 @@ function traderSpot(cx, cy) {   /* V3D.17: an open patch for the stall: walkable
     if (Wd.inMap(x, y) && clear(x, y) && !taken.has(x + ',' + y) && !S.sv.some((s) => s.post && s.post.x === x && s.post.y === y)) return { x, y }; }
   return Wd.nearestWalkable(world, cx, cy) || { x: cx, y: cy };
 }
-const hwyEnd = () => [rnd() < .5 ? 0 : COLS - 1, Wd.HWY_Y + (rnd() < .5 ? 0 : 1)];   /* 3D.101: one end of the north-east highway */
+const hwyEnd = () => {   /* 3D.101: one end of the north-east highway; 3D.436 on the farm they also come up the county road from the south, and all of them turn in at the driveway */
+  if (Wd.farmIsOn()) { const r = rnd(); if (r < .5) return [Wd.FARM.road.ns.x0 + (rnd() < .5 ? 0 : 1), ROWS - 1]; return [r < .85 ? COLS - 1 : 0, Wd.HWY_Y + (rnd() < .5 ? 0 : 1)]; }
+  return [rnd() < .5 ? 0 : COLS - 1, Wd.HWY_Y + (rnd() < .5 ? 0 : 1)]; };
+const farmVia = () => (Wd.farmIsOn() ? { x: Wd.FARM.mouth.x, y: Wd.FARM.mouth.y } : null);
+function entryRoute(from, to) {   /* the way in: to the driveway, then to the goal (the plain shortest way off the farm) */
+  const m = farmVia(); if (m) { const a = Wd.findPath(world, from, m), b = Wd.findPath(world, m, to); if (a && b) return [...a, ...b]; } return Wd.findPath(world, from, to, false, 0); }
 function traderArrive() {
   const a = hwyEnd(), cx = Math.round((Wd.BUILD.x0 + Wd.BUILD.x1) / 2), cy = Math.round((Wd.BUILD.y0 + Wd.BUILD.y1) / 2), g = traderSpot(cx, cy);
-  S.trader = { human: true, w: tc(a[0], a[1]), home: tc(a[0], a[1]), goal: tc(g.x, g.y), mode: 'arrive', stock: traderStock(), ex: TRADES.map(() => 0), path: null };
+  S.trader = { human: true, w: tc(a[0], a[1]), home: tc(a[0], a[1]), goal: tc(g.x, g.y), mode: 'arrive', stock: traderStock(), ex: TRADES.map(() => 0), path: null, via: farmVia() };
   S.nextTrader = S.day + (bOf('market').length ? 1 : bOf('tradepost').length ? 1 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * 2));   /* 3D.113 the Market Square: a trader every day */   /* 3D.104 a Trading Post brings traders twice as often */
   barkSomeone('trader', {}, { pri: 1 }); radio('dj', rLine('trader'), { key: 'trader', level: 'important', act: () => { if (S.trader && S.trader.w) centerOn(S.trader.w.x, S.trader.w.y); } });
 }
@@ -4479,7 +4564,7 @@ function traderTick() {
   if (T.mode === 'arrive') { const r = followPath(T, T.goal, WALK * 1.2); T.moving = r === 'moving'; if (r !== 'moving') { T.mode = 'stay'; T.path = null; } }
   else if (T.mode === 'leave') { const r = followPath(T, T.home, WALK * 1.3); T.moving = r === 'moving'; if (r !== 'moving') S.trader = null; }
 }
-function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
+function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
   for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; SFX('coin');
@@ -4920,8 +5005,8 @@ function visitorArrival(force) {   /* force (3D.423, test towns): no wait, and t
   /* 3D.134 owner: you see them come. They walk in off the highway to the edge of town, stop and wave (the real wave clip, on the real map),
      and only then does the card ask. Until the player decides they are a guest: not in the town list, not saved, and zombies ignore them. */
   const a = hwyEnd(), hq = world.buildings.find((b) => b.type === 'hq'), g = traderSpot(hq ? hq.x + 1 : 7 + OFF, hq ? hq.y - 2 : 6 + OFF), v = mk(name, job, lv, a[0], a[1], S.sv.length);
-  v.sat = 3; v.src = 'gate'; v.w = tc(a[0], a[1]); v.pv = { ...v.w }; v.home = tc(a[0], a[1]); v.goal = tc(g.x, g.y); v.mode = 'arrive'; v.path = null; v.guest = true; guest = v;
-  { const P = Wd.findPath(world, tileOf(v.w), { x: g.x, y: g.y }, false, 0); if (P && P.length > 21) { v.w = tc(P[P.length - 21].x, P[P.length - 21].y); v.pv = { ...v.w }; } }   /* 3D.158 owner (Noah sliding): the newcomer walks at an ordinary pace now, so he starts on the highway about 20 tiles out (about half a minute) instead of jogging in from the map's edge */
+  v.sat = 3; v.src = 'gate'; v.w = tc(a[0], a[1]); v.pv = { ...v.w }; v.home = tc(a[0], a[1]); v.goal = tc(g.x, g.y); v.mode = 'arrive'; v.path = null; v.guest = true; v.via = farmVia(); guest = v;
+  { const P = entryRoute(tileOf(v.w), { x: g.x, y: g.y }); if (P && P.length > 21) { v.w = tc(P[P.length - 21].x, P[P.length - 21].y); v.pv = { ...v.w }; if (v.via && P.length - 21 > P.findIndex((q) => q.x === v.via.x && q.y === v.via.y)) v.via = null; } }   /* 3D.158 owner (Noah sliding): the newcomer walks at an ordinary pace now, so he starts on the highway about 20 tiles out (about half a minute) instead of jogging in from the map's edge */
   v.quirk = newcomerQuirk(v);
   radio('dj', rLine('guest'), { key: 'guest', act: () => { if (guest && guest.w) centerOn(guest.w.x, guest.w.y); } });
 }
@@ -4944,7 +5029,7 @@ function guestTick() {
   const v = guest; if (!v) return; v.pv = { x: v.w.x, y: v.w.y }; v.moving = false; if (v.bark && --v.bark.f <= 0) v.bark = null;
   if (v.mode === 'arrive') { const r = followPath(v, v.goal, WALK);   /* 3D.158 owner's log (Noah sliding): 1.5x walking pace was a jog the legs could not keep up with (85%), so he slid all the way in */
     v.moving = r === 'moving'; if (r !== 'moving') { v.mode = 'greet'; v.path = null; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; guestAsk(v); } }
-  else if (v.mode === 'leave') { const r = followPath(v, v.home, WALK); v.moving = r === 'moving'; if (r !== 'moving') guest = null; }
+  else if (v.mode === 'leave') { if (!v.viaL) { v.viaL = 1; v.via = farmVia(); } const r = followPath(v, v.home, WALK); v.moving = r === 'moving'; if (r !== 'moving') guest = null; }
 }
 /* ---------------- V2.19 guided goals (one system at a time, then random missions) + event log ---------------- */
 const GUIDE = [
@@ -7543,7 +7628,7 @@ function vehReturn(t) {
   if (t.found) setTimeout(() => vehArrive(t.found, 'The squad brought home'), 1200);
 }
 function vehDrive(k, back) {   /* the vehicle drives between its Garage and the highway (the renderer shows it) */
-  const g = bOf('garage')[0]; if (!g) return; const at = Wd.approachTile(g), end = { x: COLS - 1, y: Wd.HWY_Y }, p = Wd.findPath(world, at, end); if (!p || !p.length) return;
+  const g = bOf('garage')[0]; if (!g) return; const at = Wd.approachTile(g), end = { x: COLS - 1, y: Wd.HWY_Y }, p = Wd.farmIsOn() ? (() => { const m = farmVia(), a = Wd.findPath(world, at, m), b = Wd.findPath(world, m, end); return a && b ? [...a, ...b] : Wd.findPath(world, at, end); })() : Wd.findPath(world, at, end); if (!p || !p.length) return;
   const path = [at, ...p].map((q) => ({ x: q.x + .5, y: q.y + .5 })); S.drive = { k, path: back ? path.reverse() : path, i: 0 };
 }
 function driveTick() { const d = S.drive; if (!d) return; d.i += .055; if (d.i >= d.path.length - 1) S.drive = null; }
@@ -10451,6 +10536,7 @@ const INTRO = {
   'z:rotbomb': ['💥', 'Rotbomb', 'It bursts on death and hurts everyone and every wall close by, zombies too. A clown full of rot. Nobody laughs when it pops.', 'Shoot it at range or let it die outside the walls. Gas masks halve the damage.'],
   'z:dog': ['🐕', 'Infected Dog', 'Fast and low; goes for workers out at the trees and rocks. Still a good boy at heart. The heart is not in charge.', 'Gather in pairs, keep a fighter nearby, and walls keep it out.'],
   'z:leaper': ['🦘', 'Leaper', 'Jumps Wood Fences and Gates and lands inside. A Log Palisade or anything stronger stops it. Weak and fast. The hurdler off the Go-Bars wrapper, still going for a personal best.', 'Upgrade the fence where it comes over, and keep a fighter inside the walls.'],
+  'z:digger': ['⛏', 'Digger', 'Digs under a wall instead of breaking it, then bursts up out of the ground on the far side. A dirt mound shows where, a few seconds before. Tough and slow. Ate his lunch tin down the quarry for ten years, and still has not come up for air.', 'Post a fighter at the mound before it opens. Walls do not stop it: keep fighters inside, and hit it as it rises.'],
   'z:alpha': ['👑', 'The Alpha', 'Zombies near it move 20% faster. Middle management of the dead.', 'Kill it and the horde breaks. Use Focus the boss on it.'],
   'z:raider': ['🏴', 'Raiders', 'They slip in through the gate, steal supplies, start fires and run. The living, and worse company.', 'Police Officers spot and hit raiders best. Keep fighters near the stores and gate; a beaten raider drops what they took.'],
   'boss:mutant': ['☠', 'Boss: Mutant Zombie', 'While it lives, no other zombies join the night. Huge, ugly and in charge tonight.', 'Kill the boss and the night goes quiet. Traps, a Noise Lure and Focus the boss all help. Scouts warn you at noon on boss days.'],
@@ -10506,9 +10592,9 @@ function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;  
    down to the ramp, and turn back as the sky lightens (staged: they hurt nobody and are gone when the scene ends). Then the clock reads 06:00, day 1. */
 const CUT_HR0 = 4 + 40 / 60, CUT_HR_RATE = .0004, CUT_HR_HOLD = 5.93;   /* the scene's clock: 04:40, then about 1.3 game hours over the run; it waits just short of sunrise for the last line */
 const CUT_ZY = [-.3, .55, .1, .75, -.1];   /* the walkers' places across the road, behind the last of the four */
-const CUT_FENCE = (() => { const o = [], x0 = 12, y0 = 15;   /* around the camp site (STARTS hq 8,11 + OFF = 14,17) */ for (let i = 0; i < 5; i++) { o.push([x0 + i, y0], [x0 + i, y0 + 4]); if (i > 0 && i < 4) o.push([x0, y0 + i], [x0 + 4, y0 + i]); } return o; })();
-const CUT_GAP = new Set(['14,15', '15,15', '16,17']);   /* the way in (north, facing the highway) and a section blown out on the east */
-const CUT_RUBBLE = new Set(['12,18', '13,19']);   /* fallen panels: rubble anyone can cross */
+const CUT_FENCE = (() => { const o = [], x0 = 11, y0 = 14, N = 8;   /* 16 Dec (owner: "maybe the fence shouldn't be in that shape"): the uncle's old stock pen, a plain 8 x 8 square (two tiles clear round the Camp, so people can pass each other and build beside it) with the Camp in the middle (STARTS hq 8,11 + OFF = 14,17) */ for (let i = 0; i < N; i++) { o.push([x0 + i, y0], [x0 + i, y0 + N - 1]); if (i > 0 && i < N - 1) o.push([x0, y0 + i], [x0 + N - 1, y0 + i]); } return o; })();
+const CUT_GAP = new Set(['14,14', '15,14']);   /* the pen's open gateway, north, facing the yard and the driveway */
+const CUT_RUBBLE = new Set();   /* 16 Dec: no fallen panels; the pen reads as one square (some boards still weak, see hp below) */
 const CUT_SPOT = [[14.6, 16.4], [13.5, 16.5], [15.6, 16.2], [13.4, 17.6]].map(([x, y]) => ({ x, y }));   /* Marcus, Amy, Lena, Ben: just north of the camp site */
 /* W313 (the story build list, 22-STORY-TEXTS.md, step 3b "The escape, played"): the approved words in place of the old lines of 3D.102.
    Each line is [job, words]: the speaker is found by job among the four. Each line is shown once, as the subtitle with the speaker's name and
@@ -10550,7 +10636,7 @@ function cutStart(mode) {
     document.getElementById('app').classList.add('cutMode'); cutUi(true); return;
   }
   crew.forEach((q, i) => { q.w = { x: 33.2 + i * .55, y: y + (i % 2 ? .95 : .15) }; q.mode = 'cutRun'; q.path = null; q.dest = null; q.moving = true; q.cutWp = 0; q.pv = { ...q.w }; });
-  C.props = { camp: { x: SC_C.x, y: SC_C.y }, truck: { x: 15.5, y: 11.4, ry: .5 }, barn: { x: 11.2, y: 13.4, ry: 0 }, pit: { x: CUT_PIT.x, y: CUT_PIT.y } };   /* W313: the Route 9 truck where the four leave the ramp, the barn just north of the farm (js/render3d.js, syncOpening) */
+  C.props = { camp: { x: SC_C.x, y: SC_C.y }, truck: Wd.farmIsOn() ? { ...Wd.FARM.truck } : { x: 15.5, y: 11.4, ry: .5 }, ...(Wd.farmIsOn() ? {} : { barn: { x: 11.2, y: 13.4, ry: 0 } }), pit: { x: CUT_PIT.x, y: CUT_PIT.y } };   /* W313 / 3D.436: on the farm the barn is the real one (Wd.FARM.barn) and the truck sits at the ramp's foot (Wd.FARM.truck); the highway camp and the fire pit are the opening's own props (js/render3d.js, syncOpening) */
   C.hr = CUT_HR0; S.hour = Math.floor(CUT_HR0); if (window.SND) SND.music(true, S.day);
   C.zs = [36.3, 37.0, 37.8, 38.7, 39.5].map((x, k) => { const yy = y + .5 + CUT_ZY[k]; spawn(x, yy, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y: yy }; z.pv = { ...z.w }; z.mode = 'zchase'; z.stateTicks = 0; z.siege = false; z.cut = true; z.cutK = k; return z; });
   { const x = 35.4, yy = y + .6; spawn(x, yy, 'raider'); const m = S.z[S.z.length - 1]; m.w = { x, y: yy }; m.pv = { ...m.w }; m.human = true; m.mode = 'cutIdle'; m.stateTicks = 0; m.siege = false; m.cut = true; m.target = null; m.hp = m.max = 30; C.bm = m; }   /* the bitten man: runs with them, then falls behind */
@@ -10888,7 +10974,7 @@ function showBuildingInfo(b, tab) {
   }
   $('ib').innerHTML = ph ? `<div class="phBld">${h}</div>` : h; showPanel(d.name);
   $('ib').querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => showBuildingInfo(b, x.dataset.tab); });
-  /* 3D.471 bug B36: after a craft the panel was drawn again and the list jumped to the top, so a quick second tap bought whatever was then
+  /* 3D.540 bug B36: after a craft the panel was drawn again and the list jumped to the top, so a quick second tap bought whatever was then
      under the finger (School Backpack, then a Scrap Spear). The list now keeps its place, and a tap within half a second of the redraw is ignored */
   const keep = (fn) => (e) => { e.stopPropagation(); if (Date.now() - (window.__bldRedrawT || 0) < 500) return; const sc = []; for (let el = $('ib'); el; el = el.parentElement) if (el.scrollTop) sc.push([el, el.scrollTop]);
     if (fn()) { showBuildingInfo(b); sc.forEach(([el, t]) => { el.scrollTop = t; }); window.__bldRedrawT = Date.now(); } };
@@ -11164,7 +11250,7 @@ function simTick() { Wd.touch(); cmdTick();
   tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z);   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) repelRaid(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); if (tick % 24000 === 0 && tick > 0) triggerTownEvent(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
-  edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */
+  edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   diggerTick();   /* 3D.540 */
   if (tick % 100 === 0) for (const b of world.buildings) if (b.staff) { b.wsN = (b.wsN || 0) + 1; b.wsW = (b.wsW || 0) + (isWorking(b) ? 1 : 0); }
   if (tick % 60 === 30 && window.SND) { if (S.z.some((z) => z.hp > 0 && !z.zoo && ['zchase', 'zattack', 'zbash', 'zmarch'].includes(z.mode) && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) S.musDanger = tick + 1500; SND.music(isNight(), S.day); SND.danger((S.musDanger || 0) > tick, S.z.some((z) => z.boss && z.hp > 0 && !z.zoo) || S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human).length >= 25); }   /* 3D.255: a boss or a big crowd plays The Tide */   /* 3D.50 music follows the clock and the fighting */
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
@@ -11173,7 +11259,7 @@ function simTick() { Wd.touch(); cmdTick();
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
-window.ZHG = { edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn };
+window.ZHG = { FARM_SALV, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn };
 const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); return l; };
 function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two simulation positions, so movement is smooth at any frame rate and at 1x / 2x */
   const moved = [];
@@ -11229,7 +11315,7 @@ async function init() {
   const restored = titleOn || ZOO ? null : loadGame();
   if (!restored) {
     let o = {}; if (!titleOn) { try { o = JSON.parse(localStorage.getItem('zhNewOpts') || '{}') || {}; localStorage.removeItem('zhNewOpts'); } catch (e) { o = {}; } } const tq = (k) => QS.get(k);   /* V2.46: chosen on the new-game screen (?start=&diff= for testing) */
-    S.diff = DIFFS[tq('diff') || o.diff] ? (tq('diff') || o.diff) : 'normal'; S.mods = modList(tq('mods') ? tq('mods').split(',') : o.mods); setMap(tq('map') || o.map || 'road'); applyStart(tq('start') || o.start || 'camp'); if (o.legacy) applyLegacy(); if (Array.isArray(o.apps)) S.apps = o.apps.slice(); if (o.hvOff) S.hvOff = 1;   /* 3D.112; 3D.406 apps arrive */ if (o.opened && !o.hvOff) S.sc2 = {}; if (o.bitten === 'left' || o.bitten === 'helped') S.bittenMan = o.bitten;   /* W321: Day 1's scenes only in a town that came through Hello; the pick of Act 3 is remembered */
+    S.diff = DIFFS[tq('diff') || o.diff] ? (tq('diff') || o.diff) : 'normal'; S.mods = modList(tq('mods') ? tq('mods').split(',') : o.mods); setMap(tq('map') || o.map || 'farm'); applyStart(tq('start') || o.start || 'camp'); if (o.legacy) applyLegacy(); if (Array.isArray(o.apps)) S.apps = o.apps.slice(); if (o.hvOff) S.hvOff = 1;   /* 3D.112; 3D.406 apps arrive */ if (o.opened && !o.hvOff) S.sc2 = {}; if (o.bitten === 'left' || o.bitten === 'helped') S.bittenMan = o.bitten;   /* W321: Day 1's scenes only in a town that came through Hello; the pick of Act 3 is remembered */
     cutFence(); if ((!titleOn && !ZOO) && !QS.get('nocut') && !QS.has('cut')) S.cutPending = o.opening ? 'opening' : true; else { spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker'); }   /* 3D.102 the broken farm fence; the opening cutscene (the zombies come after it) */
   } else { for (let i = 0; i < 3; i++) spawn(); if (restored.cam && restored.cam.z) { cam.z = restored.cam.z; cam.x = restored.cam.x; cam.y = restored.cam.y; clampCam(); } }
   if (!restored || !restored.cam) centerOn(7.5 + OFF, 10 + OFF, Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25)));
@@ -11594,7 +11680,7 @@ const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
   if (e == null) { phTitle('home'); return; }
-  prologue((skipped) => { if (skipped) ptNewForm(e); else playSlot(e, 'Zombie Haven', { start: 'camp', diff: 'normal', map: 'road', opening: 1 }); });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
+  prologue((skipped) => { if (skipped) ptNewForm(e); else playSlot(e, 'Zombie Haven', { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }); });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
 }
 function ptNewForm(e) {
   if (phoneOn()) { helloSetup(e); return; }   /* 3D.404: Hello */
@@ -11612,34 +11698,21 @@ function hlFaces() { const B = $('hlBox'); if (!B || B.dataset.pg !== '0') retur
   const u = HL_FOUR.map(hlFace); if (u.some((x) => !x)) { setTimeout(hlFaces, 500); return; } I.forEach((e, k) => { e.classList.add('face'); e.innerHTML = `<img src="${u[k]}" alt="">`; }); }
 const hlOpen = () => ({ opened: 1, ...(S.bittenMan ? { bitten: S.bittenMan } : {}) });   /* W321: the town started through the new opening; the pick of Act 3 travels with it */
 function helloSetup(slot, pg, nm) {
-  pg = pg || 0; nm = nm == null ? 'Zombie Haven' : nm; const old = $('hlBox'); if (old) old.remove(); $('slots').style.display = 'none'; $('title').style.display = 'none';
+  /* 3D.436 (owner, 16 Dec: "no more land to choose from, no more difficult or different catch. Just one game mode."): Hello is one page now. Name this place,
+     Start. Every new town gets the farm, the Survivor mode and no twists (the legacy start, when one is saved, is still a switch under the name). */
+  pg = 0; nm = nm == null ? 'Zombie Haven' : nm; const old = $('hlBox'); if (old) old.remove(); $('slots').style.display = 'none'; $('title').style.display = 'none';
   const box = document.createElement('div'); box.id = 'hlBox'; box.dataset.pg = pg; document.body.appendChild(box);
-  const mods = modList(newOpt.mods), map = newOpt.map || 'road', ck = '<span class="hlCk" aria-label="Chosen">✓</span>';
   const row = (attr, ic, b, sub, right) => `<button class="hlR" ${attr}><span class="hlIc">${ic}</span><span class="t"><b>${esc(b)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${right || ''}</button>`;
   const name = () => { const i = $('hlName'); return ((i ? i.value : nm) || '').trim() || 'Zombie Haven'; };
-  let body = '', title = '', next = 'Continue';
-  if (pg === 0) { title = 'Name this place';
-    body = `<div class="hlSub">The farm off Route 9.</div><input id="hlName" class="hlField" maxlength="22" value="${esc(nm)}" autocomplete="off" enterkeyhint="next" aria-label="Town name"><div class="hlFour">${HL_FOUR.map((F) => { const u = hlFace(F); return `<span><i${u ? ' class="face"' : ''} style="background:${F[1]}">${u ? `<img src="${u}" alt="">` : F[0][0]}</i>${F[0]}</span>`; }).join('')}</div>`;
-  } else if (pg === 1) { title = 'Choose the land';
-    body = `<div class="hlList">${Object.entries(MAPS).map(([k, v]) => row(`data-mp="${k}"`, v.icon, v.name, v.desc, k === map ? ck : '')).join('')}</div>`;
-  } else if (pg === 2) { title = 'How rough?';
-    body = `<div class="hlList">${Object.entries(DIFFS).map(([k, v]) => row(`data-df="${k}"`, v.icon, v.name, v.desc, k === newOpt.diff ? ck : '')).join('')}</div>`;
-  } else { title = 'Twists'; next = 'Start';
-    const ms = modScore(mods) * DIFFS[newOpt.diff].score, lg = legacySaved();
-    body = `<div class="hlSub">Any mix. ${mods.length ? `Score ×${ms.toFixed(2)}.` : 'None: the game as designed.'}</div><div class="hlList">${Object.entries(MODS).map(([k, v]) => row(`data-md="${k}"`, v.icon, v.name, v.desc, `<span class="hlSw${mods.includes(k) ? ' on' : ''}"></span>`)).join('')}</div>`
-      + (lg ? `<div class="hlList" style="margin-top:12px">${row('id="hlLeg"', '🌳', 'Legacy start', `${lg.from} · ${(lg.vets || []).map((v) => v.name).join(', ')}`, `<span class="hlSw${newOpt.legacy ? ' on' : ''}"></span>`)}</div>` : '');
-  }
-  box.innerHTML = `<div class="hlBg"></div><div class="hlTop">${pg ? '<button id="hlBack">‹ Back</button>' : '<button id="hlCancel">Cancel</button>'}<button id="hlSkip">Skip setup</button></div>
-    <div class="hlDots">${[0, 1, 2, 3].map((k) => `<i class="${k === pg ? 'on' : ''}"></i>`).join('')}</div><h1 class="hlH1">${title}</h1><div class="hlBody">${body}</div><button class="hlGo" id="hlGo">${next}</button>`;
-  const go = (p2) => helloSetup(slot, p2, name());
-  if ($('hlBack')) $('hlBack').onclick = () => go(pg - 1); if ($('hlCancel')) $('hlCancel').onclick = () => { if (S.stageOpen) { location.href = location.pathname; return; } box.remove(); phTitle(); };
-  $('hlSkip').onclick = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'road', hvOff: true, ...hlOpen() }); };   /* 3D.407: Skip setup, no texts (W280 rule) */
-  $('hlGo').onclick = () => { if (pg < 3) go(pg + 1); else { const n = name(); box.remove(); playSlot(slot, n, { ...newOpt, apps: ['build'], ...hlOpen() }); } };   /* 3D.406: a new town set up through Hello starts with Build only */
-  box.querySelectorAll('[data-mp]').forEach((e) => { e.onclick = () => { newOpt.map = e.dataset.mp; go(pg); }; });
-  box.querySelectorAll('[data-df]').forEach((e) => { e.onclick = () => { newOpt.diff = e.dataset.df; go(pg); }; });
-  box.querySelectorAll('[data-md]').forEach((e) => { e.onclick = () => { const k = e.dataset.md, cur = modList(newOpt.mods), clash = { quiet: 'bandit', bandit: 'quiet', plenty: 'lean', lean: 'plenty' }[k]; newOpt.mods = cur.includes(k) ? cur.filter((q) => q !== k) : cur.filter((q) => q !== clash).concat(k); go(pg); }; });
-  if ($('hlLeg')) $('hlLeg').onclick = () => { newOpt.legacy = !newOpt.legacy; go(pg); };
-  if (pg === 0) { const i = $('hlName'); i.onkeydown = (e) => { if (e.key === 'Enter') go(1); }; hlFaces(); }
+  const lg = legacySaved();
+  const body = `<div class="hlSub">The farm off Route 9.</div><input id="hlName" class="hlField" maxlength="22" value="${esc(nm)}" autocomplete="off" enterkeyhint="done" aria-label="Town name"><div class="hlFour">${HL_FOUR.map((F) => { const u = hlFace(F); return `<span><i${u ? ' class="face"' : ''} style="background:${F[1]}">${u ? `<img src="${u}" alt="">` : F[0][0]}</i>${F[0]}</span>`; }).join('')}</div>`
+    + (lg ? `<div class="hlList" style="margin-top:12px">${row('id="hlLeg"', '🌳', 'Legacy start', `${lg.from} · ${(lg.vets || []).map((v) => v.name).join(', ')}`, `<span class="hlSw${newOpt.legacy ? ' on' : ''}"></span>`)}</div>` : '');
+  box.innerHTML = `<div class="hlBg"></div><div class="hlTop"><button id="hlCancel">Cancel</button></div><h1 class="hlH1">Name this place</h1><div class="hlBody">${body}</div><button class="hlGo" id="hlGo">Start</button>`;
+  const start = () => { const n = name(); box.remove(); playSlot(slot, n, { start: 'camp', diff: 'normal', map: 'farm', legacy: !!(lg && newOpt.legacy), apps: ['build'], ...hlOpen() }); };   /* 3D.406: a new town set up through Hello starts with Build only */
+  $('hlCancel').onclick = () => { if (S.stageOpen) { location.href = location.pathname; return; } box.remove(); phTitle(); };
+  $('hlGo').onclick = start;
+  if ($('hlLeg')) $('hlLeg').onclick = () => { newOpt.legacy = !newOpt.legacy; helloSetup(slot, 0, name()); };
+  { const i = $('hlName'); i.onkeydown = (e) => { if (e.key === 'Enter') start(); }; hlFaces(); }
 }
 /* 3D.403 (W280 step 2, the two opening lock screens; owner, 28 Nov: "Ok do what you guess": B with D's photo). Before a new town, the phone
    a year ago: notifications drop in one at a time, the newest glowing until tapped; Forever Fresh plays V1, Channel 6 plays V8 (the clip from
@@ -11810,27 +11883,16 @@ function showSlots() {
   box.querySelectorAll('.sdel').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const i = +b.dataset.del; if (slotDel === i) { clearSlot(i); slotDel = null; } else slotDel = i; showSlots(); }; });
   $('sBack').onclick = () => { slotDel = null; showTitle(); }; $('sBak').style.display = ''; $('sBak').onclick = () => { slotDel = null; showBackups(); };
 }
-let newOpt = { start: 'camp', diff: 'normal', map: 'road' };
+let newOpt = { start: 'camp', diff: 'normal', map: 'farm' };   /* 3D.436: one land, one mode */
 function newSlot(i, keepName) {   /* V2.46: name, starting condition and difficulty */
-  const box = $('slots'), nm = keepName ?? 'Zombie Haven', R = records(), rec = R[recKey(newOpt.start, newOpt.diff, newOpt.mods)], mods = modList(newOpt.mods), ms = modScore(mods) * DIFFS[newOpt.diff].score;
+  const box = $('slots'), nm = keepName ?? 'Zombie Haven';
   box.querySelector('.slist').innerHTML = `<div class="card newGame" style="color:#2a2a5a;background:#f3f6f9"><b style="font-size:22px">Slot ${i + 1} · New haven</b>
     <div class="sm" style="margin:6px 0 2px;color:#5b6b7a">Name your town</div><input id="sName" maxlength="22" value="${esc(nm)}" style="width:100%;box-sizing:border-box;font:inherit;font-size:22px;padding:6px;border-radius:6px;border:2px solid #7f93a6;background:#f7fafc;color:#1f2a33;text-align:center">
-    <div class="sm" style="margin:8px 0 2px;color:#5b6b7a">Land</div><div class="row" style="gap:4px;flex-wrap:wrap">${Object.entries(MAPS).map(([k, v]) => `<button class="act${(newOpt.map || 'road') === k ? ' go' : ''}" data-mp="${k}" style="flex:1 1 40%;margin:0;padding:6px 2px;font-size:16px">${v.icon} ${v.name}</button>`).join('')}</div>
-    <div class="sm" style="margin-top:4px;color:#5b6b7a">${MAPS[newOpt.map || 'road'].desc}</div>
-    <div class="sm" style="margin:8px 0 2px;color:#5b6b7a">Difficulty</div><div class="row" style="gap:4px">${Object.entries(DIFFS).map(([k, v]) => `<button class="act${newOpt.diff === k ? ' go' : ''}" data-df="${k}" style="flex:1 1 0;margin:0;padding:6px 2px;font-size:17px">${v.icon} ${v.name}</button>`).join('')}</div>
-    <div class="sm" style="margin-top:4px;color:#5b6b7a">${DIFFS[newOpt.diff].desc}</div>
-    <div class="sm" style="margin:8px 0 2px;color:#5b6b7a">Twists <span style="opacity:.8">(optional, any mix)</span></div><div class="row" style="gap:4px;flex-wrap:wrap">${Object.entries(MODS).map(([k, v]) => `<button class="act${mods.includes(k) ? ' go' : ''}" data-md="${k}" style="flex:1 1 30%;margin:0;padding:5px 2px;font-size:14px">${v.icon} ${v.name}</button>`).join('')}</div>
-    <div class="sm" style="margin-top:4px;color:#5b6b7a">${mods.length ? mods.map((k) => MODS[k].desc).join(' ') + ` Score ×${ms.toFixed(2)}.` : 'None picked: the game as designed.'}</div>
-    <div class="sm" style="margin-top:4px;color:#2a5ac8">${rec ? `🏆 Best here: ${rec.score} (${esc(rec.name)}, day ${rec.day})` : 'No win yet with this set-up.'}</div>
     ${legacySaved() ? `<button class="act${newOpt.legacy ? ' go' : ''}" id="sLeg" style="margin-top:8px;width:100%">🌳 Legacy start: ${newOpt.legacy ? 'on' : 'off'}<small style="display:block;font-size:13px">${esc(legacySaved().from)} · ${(legacySaved().vets || []).map((v) => esc(v.name)).join(', ')}</small></button>` : ''}
     <div class="row" style="gap:8px;margin-top:10px;justify-content:center"><button class="act" id="sCancel">Cancel</button><button class="act go" id="sGo">Start</button></div></div>`;
   { const lb = $('sLeg'); if (lb) lb.onclick = () => { newOpt.legacy = !newOpt.legacy; newSlot(i, ($('sName').value || '').trim() || 'Zombie Haven'); }; }
   const nmNow = () => ($('sName').value || '').trim() || 'Zombie Haven';
-  box.querySelectorAll('[data-st]').forEach((e) => { e.onclick = () => { newOpt.start = e.dataset.st; newSlot(i, nmNow()); }; });
-  box.querySelectorAll('[data-df]').forEach((e) => { e.onclick = () => { newOpt.diff = e.dataset.df; newSlot(i, nmNow()); }; });
-  box.querySelectorAll('[data-md]').forEach((e) => { e.onclick = () => { const k = e.dataset.md, cur = modList(newOpt.mods), clash = { quiet: 'bandit', bandit: 'quiet', plenty: 'lean', lean: 'plenty' }[k]; newOpt.mods = cur.includes(k) ? cur.filter((q) => q !== k) : cur.filter((q) => q !== clash).concat(k); newSlot(i, nmNow()); }; });   /* opposite twists replace each other */
-  box.querySelectorAll('[data-mp]').forEach((e) => { e.onclick = () => { newOpt.map = e.dataset.mp; newSlot(i, nmNow()); }; });
-  $('sCancel').onclick = showSlots; $('sGo').onclick = () => playSlot(i, nmNow(), { ...newOpt });
+  $('sCancel').onclick = showSlots; $('sGo').onclick = () => playSlot(i, nmNow(), { start: 'camp', diff: 'normal', map: 'farm', legacy: !!newOpt.legacy });
 }
 /* ---------------- V2.42 backups: export a slot to a file (or the clipboard / share sheet), import one into any slot ---------------- */
 const BAK_T = 'zhBackupAt';

@@ -32,3 +32,4 @@ Music chat (24 Nov 2026), recorded effects for the Ghibli remake (build 3D.357):
   sfx/zscream0.mp3       "scream_01" from "80 CC0 creature SFX" (rubberduck, OpenGameArt), via github.com/lavenderdotpet/CC0-Public-Domain-Sounds, CC0
   sfx/gunsm0-1.mp3       "rifle_small_fire" by Tito Lahaye (freesound 319400), via github.com/AntumLuanti/mod-sounds, CC0; cut to 0.35 s
   sfx/motor0.mp3         "compressor_motor_01" by ivolipa (freesound), via github.com/AntumLuanti/mod-sounds, CC0; cut to 2.5 s
+  sfx/digg0-1.mp3, dugg0-2.mp3  "node_dig_gravel", "node_dug_gravel" by lolamadeus (freesound), via github.com/AntumLuanti/mod-sounds, CC0 (the Digger's scoops, take B of sound review round 9, 3D.540)

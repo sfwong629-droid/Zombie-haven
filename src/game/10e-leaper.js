@@ -5,14 +5,14 @@
    about, it squats like a gargoyle and looks round (leaper_perch, 3 s, the extra move). Weak and fast; from threat day 11 (level 6). */
 const LEAP = { dur: 102, up: 33, down: 73, land: .8, perch: 180, lift: .75 };   /* ticks at 60 a second, in time with the clips */
 const leapable = (wl) => !!wl && !wl.broken && (wl.type === 'gate' || (Wd.WALL_DEFS[wl.type] || {}).lvl === 1);
-function leapSpot(z, wl) {   /* where it lands: just past the piece, on the far side from where it stands, on a free walkable tile */
+function leapSpot(z, wl, land = LEAP.land) {   /* where it lands: just past the piece, on the far side from where it stands, on a free walkable tile */
   const m = wc(wl), dx = m.x - z.w.x, dy = m.y - z.w.y, l = Math.hypot(dx, dy) || 1, zt = { x: Math.floor(z.w.x), y: Math.floor(z.w.y) };
   const ok = (t) => Wd.inMap(t.x, t.y) && Wd.walkable(world, t.x, t.y) && !Wd.buildingAt(world, t.x, t.y) && !wallAtTile(t.x, t.y) && !(t.x === zt.x && t.y === zt.y);
   let far = null;
   if (wl.edge) far = Wd.edgeTiles(wl).filter((t) => !(t.x === zt.x && t.y === zt.y)).sort((a, b) => dist(z.w, { x: b.x + .5, y: b.y + .5 }) - dist(z.w, { x: a.x + .5, y: a.y + .5 }))[0];
   else far = { x: Math.floor(m.x + dx / l), y: Math.floor(m.y + dy / l) };
   if (!far || !ok(far)) return null;
-  const p = { x: m.x + dx / l * LEAP.land, y: m.y + dy / l * LEAP.land };
+  const p = { x: m.x + dx / l * land, y: m.y + dy / l * land };
   return Math.floor(p.x) === far.x && Math.floor(p.y) === far.y ? p : { x: far.x + .5, y: far.y + .5 };
 }
 function leapStart(z, wl) {   /* called where it would start breaking a piece: true if it jumps instead */
