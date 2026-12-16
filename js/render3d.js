@@ -994,6 +994,29 @@ async function applySwingFix(models) {   /* corrected right-arm keys for melee_s
           (window.ZH_SWINGFIX.orig = window.ZH_SWINGFIX.orig || {})[key + '|' + cn + '|' + bn] = { tr, o: tr.values.slice(), n: Float32Array.from(kf.quats.flat()) }; tr.values.set(kf.quats.flat()); window.ZH_SWINGFIX.applied++; } } }
   } catch (e) { console.warn('swing fix', e); }
 }
+/* 3D.535 (owner, 15 Dec: "whats with the imbalance should also?"): the survivors' shoulders were uneven (left up to 3.5 cm below the right in the idle-type clips: the chest is rolled 7 degrees).
+   assets/characters/ai3d_v2/shoulder_fix.json (tools/art/outfit/shoulderfix.py) has, per clip and chest key, the roll that levels them. chest' = Rz(roll) * chest; the neck (and, in "keep" clips, both upper arms) keep their own world
+   orientation: child' = chest'^-1 * chest * child, then a small constant turn of both upper arms (armRoll) so the two arms hang equally far out. "follow" clips (the crate and the rifle sit on the chest) leave the arms to turn with it.
+   Runs after the swing fix (that one only touches the right arm in the swing clips, which are not in this list). The tracks get new key lists (the child tracks the union with the chest's), so it must run before any Actor is built. */
+async function applyShoulderFix(models) {
+  try {
+    const fx = await (await fetch('assets/characters/ai3d_v2/shoulder_fix.json')).json(); const S = window.ZH_SHOULDERFIX = { applied: 0, skipped: 0, orig: {} };
+    const rz = (a) => new THREE.Quaternion(0, 0, Math.sin(a / 2), Math.cos(a / 2)), nm = (b) => THREE.PropertyBinding.sanitizeNodeName(b) + '.quaternion';
+    for (const [src, key] of models) { if (!src || !src.animations || !fx.tracks[key]) continue;
+      for (const [cn, f] of Object.entries(fx.tracks[key])) { const clip = src.animations.find((c) => c.name === cn); if (!clip) { console.warn('shoulder fix: no clip', key, cn); continue; }
+        const tc = clip.tracks.find((t) => t.name === nm('chest')), kids = ['neck', ...(f.arms === 'keep' ? ['upperarm.L', 'upperarm.R'] : [])].map((b) => [b, clip.tracks.find((t) => t.name === nm(b))]);
+        if (!tc || tc.times.length !== f.times.length || tc.values.length !== f.roll.length * 4 || tc.times.some((t, i) => Math.abs(t - f.times[i]) > 1e-4) || kids.some(([, t]) => !t)) { S.skipped++; console.warn('shoulder fix: skipped', key, cn); continue; }
+        const itp = tc.createInterpolant(), c0 = (t) => { const r = itp.evaluate(t); return new THREE.Quaternion(r[0], r[1], r[2], r[3]); };
+        const roll = (t) => { const T = f.times, n = T.length; if (t <= T[0]) return f.roll[0]; if (t >= T[n - 1]) return f.roll[n - 1]; let i = 0; while (T[i + 1] < t) i++; return f.roll[i] + (f.roll[i + 1] - f.roll[i]) * (t - T[i]) / (T[i + 1] - T[i]); };
+        const newC = (t) => rz(roll(t)).multiply(c0(t)), keep = (t) => newC(t).invert().multiply(c0(t)), ar = f.armRoll || 0;
+        const nv = new Float32Array(tc.values.length); for (let i = 0; i < tc.times.length; i++) { const q = newC(tc.times[i]); nv[i * 4] = q.x; nv[i * 4 + 1] = q.y; nv[i * 4 + 2] = q.z; nv[i * 4 + 3] = q.w; }
+        S.orig[key + '|' + cn + '|chest'] = { tr: tc, t0: tc.times, v0: tc.values, t1: tc.times, v1: nv };
+        for (const [bn, tr] of kids) { const ci = tr.createInterpolant(), U = [...new Set([...tr.times, ...tc.times].map((x) => Math.round(x * 1e5) / 1e5))].sort((a, b) => a - b), out = new Float32Array(U.length * 4), arm = bn !== 'neck';
+          for (let i = 0; i < U.length; i++) { const r = ci.evaluate(U[i]); let q = keep(U[i]).multiply(new THREE.Quaternion(r[0], r[1], r[2], r[3])); if (arm && ar) q = rz(ar).multiply(q); out[i * 4] = q.x; out[i * 4 + 1] = q.y; out[i * 4 + 2] = q.z; out[i * 4 + 3] = q.w; }
+          S.orig[key + '|' + cn + '|' + bn] = { tr, t0: tr.times, v0: tr.values, t1: Float32Array.from(U), v1: out }; }
+        for (const v of Object.values(S.orig)) if (v.tr === tc || kids.some(([, t]) => t === v.tr)) { v.tr.times = v.t1; v.tr.values = v.v1; } S.applied++; } }
+  } catch (e) { console.warn('shoulder fix', e); }
+}
 let MALE = null, LITE = null, ZMALE = null;   /* 3D.107 ZMALE: the V-pose male, kept for reskinned zombies (their textures fit its UVs) */
 const JOB_SHIRT = { Mechanic: '#3f5f7f', Civilian: null, Farmer: '#6f8a3a', Medic: '#8fc4d8', Engineer: '#d9822e', Cook: '#f2eadb', Scavenger: '#8a6a48', Guard: '#5d6b44', 'Police Officer': '#2f4a7a', SWAT: '#2a2f36', Raider: '#7a2e28', Trader: '#6b4f8c' };
 const JOB_PANTS = { Guard: '#4a5236', 'Police Officer': '#1f2a44', SWAT: '#1d2126', Raider: '#3a2a22', Cook: '#3a3a3a', Trader: '#3b3346' };
@@ -2912,6 +2935,20 @@ window.ZH3D.swingProbe = (s, clip, ts, orig) => {
     return out;
   } finally { for (const v of sw) v.tr.values.set(v.n); }
 };
+/* test hooks for tools/qa/shoulders_check.js and the before/after pictures: shoulderSet(true) puts the original chest / neck / upper-arm keys back (for actors built after the call), shoulderProbe poses a fresh survivor and gives joint positions */
+window.ZH3D.shoulderSet = (orig) => { for (const v of Object.values((window.ZH_SHOULDERFIX && window.ZH_SHOULDERFIX.orig) || {})) { v.tr.times = orig ? v.t0 : v.t1; v.tr.values = orig ? v.v0 : v.v1; } };
+window.ZH3D.shoulderProbe = (s, clip, n, orig, weapon) => {
+  try {
+    window.ZH3D.shoulderSet(orig);
+    const fem = !!(s.id && MALE.v2 && FEMALE3D && isFemale(s)), a = fem ? newPerson(s) : new Actor(MALE, jobMaterial(s.job, 'neutral', s.id ? lookOf(s) : null), false, null); scene.remove(a.o); scene.remove(a.sh); if (weapon) a.setWeapon(weapon);
+    const B = {}; a.o.traverse((x) => { if (x.isBone) B[x.name] = x; }); a.mixer.stopAllAction(); a.cur = null; a.name = ''; a.play(clip, false, true); a.cur.setEffectiveWeight(1); const dur = a.cur.getClip().duration, out = [], TS = Array.isArray(n) ? n : Array.from({ length: n }, (_, i) => dur * i / n);   /* n: how many evenly spaced moments of the clip, or a list of times */
+    const P = (b, ref) => { const v = new THREE.Vector3(); B[b].getWorldPosition(v); if (ref) { const m = new THREE.Matrix4().copy(B[ref].matrixWorld).invert(); v.applyMatrix4(m); } else a.o.worldToLocal(v); return [v.x, v.y, v.z]; };
+    for (const t of TS) { a.cur.time = 0; a.mixer.update(0); a.cur.time = t; a.mixer.update(0); a.hands(); a.o.updateMatrixWorld(true);
+      const hq = new THREE.Quaternion(); B.head.getWorldQuaternion(hq);
+      out.push({ t, uL: P('upperarmL'), uR: P('upperarmR'), hL: P('handL'), hR: P('handR'), neck: P('neck'), head: P('head'), hLc: P('handL', 'chest'), hRc: P('handR', 'chest'), hq: hq.toArray() }); }
+    return { dur, rows: out };
+  } finally { window.ZH3D.shoulderSet(false); }
+};
 inkButton();
 (async () => {
   const base = 'assets/characters/ai3d_male/realtime/';
@@ -2924,6 +2961,7 @@ inkButton();
   if (CHAR_V2) { try { const f = await load('assets/characters/ai3d_v2/survivor_f3.glb'); f.body = null; f.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body') f.body = o; }); if (!f.body) f.scene.traverse((o) => { if (o.isSkinnedMesh && !f.body) f.body = o; }); toonScene(f.scene, null, true); f.v2 = true; f.m3 = true; f.stride = STRIDE.f3; FEMALE3D = f; } catch (e) { console.warn('female model', e); FEMALE3D = ZFEMALE; } }   /* 3D.124 the owner's original female (rigged like the original male, with finger bones) */
   if (CHAR_V2) for (const [k, d] of Object.entries(FOUNDER_HEAD)) { try { const g = await load(d.url); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh && !HEAD_SRC[k]) HEAD_SRC[k] = n; }); if (HEAD_SRC[k]) { toneHead(HEAD_SRC[k]); d.skc = headSkin(HEAD_SRC[k], d.brow); if (d.skc) { const kk = d.fem ? .91 : .97; d.skc = '#' + [1, 3, 5].map((i) => Math.round(parseInt(d.skc.slice(i, i + 2), 16) * kk).toString(16).padStart(2, '0')).join(''); } }   /* the body's skin texels run a little brighter than the head's: calibrated so the arms match the cheeks */ } catch (e) { console.warn('head model', k, e); } }   /* 3D.523 */
   if (CHAR_V2) await applySwingFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.521 W319 (owner, 14 Dec: "B: out to the side"): the one-handed swing wind-up keeps the right arm out to the side, not folded behind the head */
+  if (CHAR_V2) await applyShoulderFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.535: level shoulders (owner, 15 Dec) */
   if (CHAR_V2) { try { const gr = await load('assets/characters/ai3d_v2/gear_weapons.glb'); toonScene(gr.scene, null, true); fitGear(gr, [MALE, FEMALE3D]); } catch (e) { console.warn('gear models', e); } }   /* 3D.94 */
   if (CHAR_V2) for (const id of ['riot', 'foundry', 'toll', 'quar', 'helix', 'green', 'hollow', 'skisuit', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'swatarmor', 'military', 'knight', 'samurai']) { try { const g = await load(`assets/characters/ai3d_v2/armor_${id}_m3.glb`); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) ARMOR3D[id] = n; }); } catch (e) { console.warn('armor model', id, e); } }   /* 3D.96 */ for (const [id, od] of Object.entries(OUTFIT3D)) { try { const g = await load(od.url); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) OUTFIT_SRC[id] = n; }); } catch (e) { console.warn('outfit model', id, e); }
     if (od.furl && FEMALE3D) try { const g = await load(od.furl); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) OUTFIT_SRCF[id] = n; }); } catch (e) { console.warn('female outfit model', id, e); } }   /* 3D.508, 3D.520 */ ARMOR3D_DONE = true;
