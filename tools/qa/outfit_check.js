@@ -13,7 +13,7 @@ const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['lea
   for (const sex of (process.env.OC_SEX || 'mf').split('')) for (const [w, h] of SIZES.filter(([w]) => !process.env.OC_W || process.env.OC_W.split(',').includes(String(w)))) {   /* 3D.520 both sexes */
     const SX = sex === 'f' ? 'F' : 'M';
     const p = await Q.page(b, { w, h, look: '', expose: 'ui' }); await Q.newGame(p); await Q.clearCards(p);
-    const who = await p.evaluate((sx) => { const S = ZH.S, q = S.sv.find((v) => v.hp > 0 && (sx === 'f') === !!ZH3D.isFem(v)); if (!q) return null; for (const v of S.sv) if (v !== q) v.w = { x: q.w.x + 30, y: q.w.y + 30 }; S.z.length = 0; q.eq = q.eq || {}; q.eq.armor = null; q.eq.weapon = 'bat'; return { id: q.id, name: q.name }; }, sex);
+    const who = await p.evaluate((sx) => { const S = ZH.S, q = S.sv.find((v) => v.hp > 0 && (sx === 'f') === !!ZH3D.isFem(v)); if (!q) return null; for (const v of S.sv) if (v !== q) v.w = { x: q.w.x + 30, y: q.w.y + 30 }; S.z.length = 0; q.eq = q.eq || {}; q.eq.armor = null; q.eq.weapon = 'bat'; return { id: q.id, name: q.name, founder: !!q.founder }; }, sex);
     ck(!!who, SX + w + ': a ' + (sex === 'f' ? 'female' : 'male') + ' survivor exists'); if (!who) { await p.close(); continue; }
     const get = () => p.evaluate((id) => ZH3D.outfitOf(ZH.S.sv.find((v) => v.id === id)), who.id);
     const look = async (tag) => {
@@ -35,7 +35,8 @@ const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['lea
       await p.evaluate(({ id, oid }) => { const q = ZH.S.sv.find((v) => v.id === id); q.eq.acc = null; q.eq.armor = oid; }, { id: who.id, oid }); await p.waitForTimeout(2500);
       const st = await get();
       ck(st && st.has, T + 'outfit mesh exists on the survivor'); ck(st && st.bound && st.bones >= 19, T + 'bound to a skeleton (' + (st && st.bones) + ' bones)'); ck(st && st.sameSkel, T + "outfit bones are the survivor's own bones");
-      ck(st && st.headOnly, T + 'body geometry is the head-only copy'); ck(st && st.mat === 'MeshToonMaterial', T + 'toon material (' + (st && st.mat) + ')'); ck(st && !st.arm3d && !st.rigid, T + 'no old rigid armour pieces drawn (arm3d ' + (st && st.arm3d) + ', plates ' + (st && st.rigid) + ')');
+      { const bd = await p.evaluate((id) => { const a = ZH3D.people().get(ZH.S.sv.find((v) => v.id === id)); return { vis: a.skin[0].visible }; }, who.id);   // 3D.524: a founder has its own head: a gloved outfit hides the body, an ungloved one leaves hands only; a newcomer's body keeps its head (+ hands when ungloved)
+        if (who.founder && own) ck(st && !bd.vis, T + 'founder, gloved outfit: the own body is not drawn'); else ck(st && st.headOnly && (who.founder ? st.withHands : true), T + (who.founder ? 'founder: body is hands only (head-only copy)' : 'body geometry is the head-only copy')); } ck(st && st.mat === 'MeshToonMaterial', T + 'toon material (' + (st && st.mat) + ')'); ck(st && !st.arm3d && !st.rigid, T + 'no old rigid armour pieces drawn (arm3d ' + (st && st.arm3d) + ', plates ' + (st && st.rigid) + ')');
       await look(oid + '_idle'); await poses(oid, oid);
       { const lum = (c) => .3 * c[0] + .59 * c[1] + .11 * c[2], t = st && st.texMean, m = rendered[oid];   // the picture must look like the glb's own texture: nothing grey or gold drawn over it
         const ratio = t && m ? lum(m) / lum(t) : 0; ck(ratio > .55 && ratio < 1.3, T + 'rendered colour matches the glb texture (texture lum ' + (t ? lum(t).toFixed(0) : '?') + ', picture lum ' + (m ? lum(m).toFixed(0) : '?') + ', ratio ' + ratio.toFixed(2) + ')'); }
@@ -47,6 +48,10 @@ const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['lea
       o = await setAcc('gloves', oid); o = await setAcc('gloves', null); ck(o.accParts > 0 && !o.has, T + 'outfit off: gloves item comes back'); await setAcc(null, null);
       const back = await get(); ck(back && !back.has && !back.headOnly, T + 'armour off: outfit gone, full body back');
     }
+    { const nid = await p.evaluate((sx) => { for (const nm of ['Tom', 'Zoe', 'Ned', 'Ivy', 'Sam', 'Kate', 'Joe', 'Rose', 'Walt', 'Dana', 'Carl', 'June']) { const q = ZH.mk(nm, 'Farmer', 1, 12, 12, 7); if (ZH3D.isFem(q) !== (sx === 'f')) continue; q.id = 950; ZH.S.sv.push(q); return q.id; } return -1; }, sex); await p.waitForTimeout(2500);
+      for (const [oid, gl] of [['firecoat', true], ['hoodie', false]]) { await p.evaluate(({ id, oid }) => { ZH.S.sv.find((v) => v.id === id).eq = { armor: oid }; }, { id: nid, oid }); await p.waitForTimeout(2500);
+        const r = await p.evaluate((id) => { const a = ZH3D.people().get(ZH.S.sv.find((v) => v.id === id)); return a ? { vis: a.skin[0].visible, ho: a.skin.some((n) => n.geometry.userData.headOnly), wh: a.skin.some((n) => n.geometry.userData.withHands), nh: a.skin.some((n) => n.geometry.userData.noHead), has: !!a.outfit } : null; }, nid);
+        ck(nid > 0 && r && r.has && r.vis && r.ho && !r.nh && r.wh === !gl, SX + w + ' newcomer in ' + oid + ': body keeps its head' + (gl ? '' : ' and hands') + ' (' + JSON.stringify(r) + ')'); } }
     ck(!p.errs.length, SX + w + ': no page errors' + (p.errs.length ? ' ' + p.errs[0] : '')); await p.close();
   }
   await b.close();
