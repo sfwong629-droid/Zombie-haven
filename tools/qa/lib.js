@@ -24,8 +24,8 @@ async function page(b, { w = 390, h = 844, expose = '', look = 'glass' } = {}) {
   return p;
 }
 // a fresh new game, intro skipped
-async function newGame(p) {
-  await p.goto(BASE + '/index.html?3d=1'); await p.waitForTimeout(12000);
+async function newGame(p, base) {
+  await p.goto((base || p.__base || BASE) + '/index.html?3d=1');   /* pages opened by sh_lib.open are served from its own host (p.__base), not the local web server */ await p.waitForTimeout(12000);
   const pt = await p.evaluate(() => { const b = document.getElementById('ptBox'); return b ? b.dataset.mode : ''; });   /* 3D.402: the phone look's starting screen */
   if (pt) { await p.click(pt === 'found' ? '#ptPick' : '#ptNew'); await p.waitForTimeout(600); if (await p.$('#plSkip')) { await p.click('#plSkip'); } await p.waitForTimeout(900); }   /* 3D.403: Skip the prologue */
   else { await p.getByText('New game').click(); await p.waitForTimeout(1500); await p.getByText('Tap to start a new game').first().click(); await p.waitForTimeout(1500); }
