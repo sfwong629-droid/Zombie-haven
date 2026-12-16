@@ -2036,7 +2036,7 @@ function syncZombies(dt, vis) {
   }
   lyingTick(dt);
 }
-/* ---------------- W307 step 2 (3D.550): the fallen stay lying where they fell until 06:00 ----------------
+/* ---------------- W307 step 2 (3D.551): the fallen stay lying where they fell until 06:00 ----------------
    Owner, 12 Dec, 00:10: "Yes for bodies stay until morning". A zombie that falls at night (20:00 to 06:00, in the town, not in a
    stronghold) no longer sinks into the ground after 4 seconds: once its fall has played (LIE.still seconds) its pose is frozen and it
    lies there until 06:00, when they all sink away together (staggered over LIE.sink seconds). Drawn cheaply: a lying body plays no

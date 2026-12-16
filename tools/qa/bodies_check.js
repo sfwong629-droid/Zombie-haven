@@ -1,4 +1,4 @@
-// tools/qa/bodies_check.js — 3D.550, W307 step 2: the fallen stay lying where they fell until 06:00 (owner, 12 Dec: "Yes for bodies stay until morning").
+// tools/qa/bodies_check.js — 3D.551, W307 step 2: the fallen stay lying where they fell until 06:00 (owner, 12 Dec: "Yes for bodies stay until morning").
 // The level 9 test town (as in the mockup, runs/ui_samples/horde_e.png), the real game and renderer:
 //  1. a zombie killed in the day still sinks away after about 4 seconds;
 //  2. at night a packed group comes at the fence and the front rows are put down: every one of them lies where it fell, frozen (no animation,
