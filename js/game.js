@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.535', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.540', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -1018,6 +1018,7 @@ const zombieTypes = {
   lasher: { name: 'Lasher', hp: 34, atk: 5, aggro: 3.6, chase: .012, reward: 34, ren: 3, weight: 2, alert: 6, isNew: 1, desc: 'Hooks a shooter from 2 tiles and paralyses them for about 8 s. Kill it first; Guards often brace and hold. Arms too long, grudge against archers.' },   /* 3D.80 the user's model; from day 8 */
   rotbomb: { name: 'Rotbomb', hp: 45, atk: 5, aggro: 2.2, chase: .0095, reward: 30, ren: 3, weight: 2, alert: 4, isNew: 1, desc: 'Bursts on death, hurting everyone and every wall within 2 tiles, zombies too. Kill it at range or outside the walls. A clown full of rot.' },   /* 3D.80 the user's model; from day 9 */
   leaper: { name: 'Leaper', hp: 24, atk: 5, aggro: 3.4, chase: .024, reward: 28, ren: 2, weight: 3, alert: 6, isNew: 1, desc: 'Jumps Wood Fences and Gates and lands inside; a Log Palisade or stronger stops it. Weak and fast. Still going for a personal best.' },   /* 3D.453 the first of the eleven new kinds (10e-leaper.js) */
+  digger: { name: 'Digger', hp: 95, atk: 8, aggro: 2.4, chase: .0085, reward: 55, ren: 4, weight: 3, alert: 5, isNew: 1, desc: 'Digs under a wall instead of breaking it, then bursts up on the far side. A dirt mound shows where, a few seconds before. Tough and slow.' },   /* 3D.540 the second of the eleven new kinds (10g-digger.js) */
   raider: { name: 'Raider', hp: 55, atk: 7, aggro: 2.6, chase: .019, reward: 0, ren: 3, weight: 0, alert: 0 },   /* V2.13: human raiders */
   boss: { name: 'Mutant Boss', hp: 260, atk: 14, aggro: 7.5, chase: .0085, reward: 0, ren: 25, weight: 0, alert: 7 },   /* V2.13: boss every 3rd night */
 };
@@ -2865,7 +2866,7 @@ function lootFind(s) {
 function scavWait(s) { if (s.purpose === 'scav-search' && s.mode === 'free') { s.mode = 'walk'; s.purpose = 'scav-back'; s.dest = tc(7 + OFF, 9 + OFF); s.why = 'Returning with supplies'; s.stateTicks = 900; } }
 
 /* ---------------- zombies ---------------- */
-const Z_ARRIVE = { walker: 1, crawler: 1, runner: 3, dog: 4, bloated: 5, spitter: 6, sporehead: 7, riot: 8, lasher: 8, rotbomb: 9, brute: 10, leaper: 11, thrower: 12 };   /* 3D.453 the Leaper: threat day 11 (level 6) */   /* 3D.80 dog, riot, lasher, rotbomb */
+const Z_ARRIVE = { walker: 1, crawler: 1, runner: 3, dog: 4, bloated: 5, spitter: 6, sporehead: 7, riot: 8, lasher: 8, rotbomb: 9, brute: 10, leaper: 11, thrower: 12, digger: 14 };   /* 3D.453 the Leaper: threat day 11 (level 6) */   /* 3D.80 dog, riot, lasher, rotbomb */
 function weightedZombie() {
   /* 3D.64 balance study: the strong ones came on day 2-3 (bloated and spitters as soon as the Camp became a Lodge, a boss on night 3)
      and early nights topped out at 15 zombies, so the auto-played town lost 8.5 people in 12 days. Each type now has an arrival day
@@ -3299,7 +3300,7 @@ function rotBurst(z) {   /* 3D.80 Rotbomb: bursts when it dies. Hurts survivors 
   for (const o of S.z) if (o !== z && o.hp > 0 && !o.human && dist(o.w, z.w) < ROT_R) { o.hp -= 25; o.hitT = 9; }
   if (hurt) note('important', `💥 A Rotbomb burst and hurt ${hurt} ${hurt === 1 ? 'survivor' : 'survivors'}.`);
 }
-function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if (z.slowT > tick && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !lureStep(z)) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
+function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if (z.slowT > tick && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !lureStep(z)) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && z.mode !== 'zdig' && z.mode !== 'zsurface' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
 function zai0(z) {
   if (z.zoo) { z.moving = false; z.mode = 'zoo'; return; }   /* 3D.32 test page: stand still on display */
   if (z.human && z.para > 0) { z.para--; z.moving = false; return; }   /* 3D.107 hooked by a Lasher */
@@ -3311,6 +3312,10 @@ function zai0(z) {
   if (z.mode === 'appear') { z.moving = false; if (z.stateTicks <= 0) { z.mode = 'idle'; z.stateTicks = 35 + rnd() * 70; } return; }
   if (z.mode === 'zleap') { leapStep(z); return; }   /* 3D.453 the Leaper in the air */
   if (z.mode === 'zperch') { perchStep(z, d); return; }
+  if (z.mode === 'zdig') { digStep(z); return; }   /* 3D.540 the Digger under, coming up, brushing off the dirt */
+  if (z.mode === 'zsurface') { surfStep(z, d); return; }
+  if (z.mode === 'zbrush') { brushStep(z, d); return; }
+  if (z.mode === 'zunder') { z.moving = false; return; }
   if (z.dawn && !isNight() && !['zattack', 'zrecover', 'zleave'].includes(z.mode)) { const p = spawnPoint(); if (p) { z.dawn = false; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); } }   /* 3D.219 bug B1: caught mid-fight at dawn, it finishes that blow and then leaves */
   if (z.mode === 'zleave') {   /* V2.37: bored zombies wander back out of the map in daylight */
     if (!z.retreat) for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * .7) { z.target = s; z.mode = 'zchase'; z.path = null; z.bored = 0; return; }
@@ -3346,6 +3351,7 @@ function zai0(z) {
     const wl = z.wallT; z.moving = false;
     if (!wl || wl.broken || !wallLive(wl)) { z.wallT = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.blocked = 0; z.stateTicks = 20; return; }
     if (leapStart(z, wl)) return;   /* 3D.453 the Leaper clears a Wood Fence or a Gate */
+    if (digStart(z, wl)) return;   /* 3D.540 the Digger goes under it */
     if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = 9; zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
       if (wl.hp <= 0) wallBroken(wl); }
     let best = null, bd = 1.1; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
@@ -3360,6 +3366,7 @@ function zai0(z) {
     let best = null, bd = 1e9; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
     if (best && bd < d.aggro) { z.target = best; z.mode = 'zchase'; z.path = null; alertPack(z, best); return; }
     if (perchMaybe(z, d)) return;   /* 3D.453 */
+    if (brushMaybe(z, d)) return;   /* 3D.540 */
     if (tick % 30 === (z.phase | 0) % 30 && (!best || bd > d.aggro * 1.6)) { const b = bashTarget(z, d, isNight() && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))); if (b) startBash(z, b); }   /* V3D.17: nobody about → go for the building with people in it */
     return;
   }
@@ -4024,14 +4031,14 @@ function drawCmd() {
    about, it squats like a gargoyle and looks round (leaper_perch, 3 s, the extra move). Weak and fast; from threat day 11 (level 6). */
 const LEAP = { dur: 102, up: 33, down: 73, land: .8, perch: 180, lift: .75 };   /* ticks at 60 a second, in time with the clips */
 const leapable = (wl) => !!wl && !wl.broken && (wl.type === 'gate' || (Wd.WALL_DEFS[wl.type] || {}).lvl === 1);
-function leapSpot(z, wl) {   /* where it lands: just past the piece, on the far side from where it stands, on a free walkable tile */
+function leapSpot(z, wl, land = LEAP.land) {   /* where it lands: just past the piece, on the far side from where it stands, on a free walkable tile */
   const m = wc(wl), dx = m.x - z.w.x, dy = m.y - z.w.y, l = Math.hypot(dx, dy) || 1, zt = { x: Math.floor(z.w.x), y: Math.floor(z.w.y) };
   const ok = (t) => Wd.inMap(t.x, t.y) && Wd.walkable(world, t.x, t.y) && !Wd.buildingAt(world, t.x, t.y) && !wallAtTile(t.x, t.y) && !(t.x === zt.x && t.y === zt.y);
   let far = null;
   if (wl.edge) far = Wd.edgeTiles(wl).filter((t) => !(t.x === zt.x && t.y === zt.y)).sort((a, b) => dist(z.w, { x: b.x + .5, y: b.y + .5 }) - dist(z.w, { x: a.x + .5, y: a.y + .5 }))[0];
   else far = { x: Math.floor(m.x + dx / l), y: Math.floor(m.y + dy / l) };
   if (!far || !ok(far)) return null;
-  const p = { x: m.x + dx / l * LEAP.land, y: m.y + dy / l * LEAP.land };
+  const p = { x: m.x + dx / l * land, y: m.y + dy / l * land };
   return Math.floor(p.x) === far.x && Math.floor(p.y) === far.y ? p : { x: far.x + .5, y: far.y + .5 };
 }
 function leapStart(z, wl) {   /* called where it would start breaking a piece: true if it jumps instead */
@@ -4052,6 +4059,46 @@ function perchMaybe(z, d) {   /* the extra move: idle, nobody near, now and then
   z.mode = 'zperch'; z.stateTicks = LEAP.perch; z.moving = false; return true;
 }
 function perchStep(z, d) {
+  z.moving = false;
+  let best = null, bd = d.aggro; for (const s of S.sv) if (s.hp > 0 && s.w && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
+  if (best) { z.target = best; z.mode = 'zchase'; z.path = null; return; }
+  if (z.stateTicks <= 0) { z.mode = 'idle'; z.stateTicks = 30; }
+}
+/* ---------------- 3D.540 the Digger (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 4 Dec; sound take B, 21 Nov) ----------------
+   The second of the eleven new kinds. Where it would start breaking a wall piece (any kind) it digs instead: the dig (clip digger_dig, 2.6 s,
+   both arms scoop and it sinks) takes it under, it is out of the town's reach for a few seconds (S.dig, not in S.z, so nobody can aim at it),
+   and a dirt mound shows on the far side of the wall for the last DIG.show ticks, where it will come up. It rises through the mound (clip
+   digger_burst, 1.6 s: arms overhead, then both brought down on whoever stands there) and goes on from there. The wall is not touched.
+   Beat it by posting a fighter at the mound. Tough and slow; from threat day 14 (level 7). Extra move: it brushes the dirt off (digger_brush). */
+const DIG = { dig: 156, under: 420, show: 300, burst: 96, hit: 38, land: 1.9, reach: 1.7, brush: 170 };   /* ticks at 60 a second, in time with the clips; hit = ticks left when the arms come down */
+function digStart(z, wl) {   /* called where it would start breaking a piece: true if it digs instead */
+  if (z.type !== 'digger' || !wl || wl.broken) return false;
+  const to = leapSpot(z, wl, DIG.land); if (!to) return false;
+  z.dig = { b: to, over: wallId(wl) }; z.mode = 'zdig'; z.stateTicks = DIG.dig; z.moving = false; z.wallT = null; z.path = null; z.blocked = 0; z.faceB = wc(wl);
+  S.digs = (S.digs || 0) + 1; SFX('dig'); return true;
+}
+function digStep(z) {   /* sinking; at the end it is taken out of the town by diggerTick */
+  z.moving = false; if (z.stateTicks <= 0) { z.mode = 'zunder'; z.escaped = true; }
+}
+function surfStep(z, d) {   /* up through the mound; the arms come down at DIG.hit */
+  z.moving = false;
+  if (z.stateTicks === DIG.hit) { impactFx(z, z.w); let n = 0; for (const q of S.sv) if (q.hp > 0 && q.w && !['down', 'hospital', 'away'].includes(q.mode) && !insideBuilding(q) && dist(q.w, z.w) < DIG.reach) { const dmg = zHitDmg(z, d, q); q.hp -= dmg; q.hitT = 9; n++; floats.push({ w: { ...q.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); callHelp(q, z); } }
+  if (z.stateTicks <= 0) { z.mode = z.siege ? 'zmarch' : 'idle'; z.goalT = 0; z.stateTicks = 10; z.path = null; z.faceB = null; z.dig = null; }
+}
+function diggerTick() {   /* every tick, after the zombies: takes a sunk Digger out of the town, counts the underground ones down, brings them up */
+  for (let i = S.z.length - 1; i >= 0; i--) { const z = S.z[i]; if (z.mode === 'zunder' && z.hp > 0) { S.z.splice(i, 1); z.target = null; z.path = null; z.wallT = null; z.faceB = null; (S.dig = S.dig || []).push({ z, b: z.dig.b, t: DIG.under }); } }
+  if (!S.dig || !S.dig.length) return;
+  for (let i = S.dig.length - 1; i >= 0; i--) { const e = S.dig[i], z = e.z; e.t--;
+    if (e.t === DIG.show) floats.push({ w: { ...e.b }, t: '⛏ Digging!', col: '#e0b878', a: 90 });
+    if (e.t > 0) continue;
+    S.dig.splice(i, 1); z.w = { x: e.b.x, y: e.b.y }; z.mode = 'zsurface'; z.stateTicks = DIG.burst; z.escaped = false; z.moving = false; z.hitT = 0; z.cool = 30; S.z.push(z); }
+}
+function brushMaybe(z, d) {   /* the extra move: idle, nobody near, now and then */
+  if (z.type !== 'digger' || z.mode !== 'idle' || z.siege || tick % 60 !== ((z.phase | 0) + 7) % 60 || rnd() > .08) return false;
+  if (S.sv.some((s) => s.hp > 0 && s.w && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * 1.4)) return false;
+  z.mode = 'zbrush'; z.stateTicks = DIG.brush; z.moving = false; return true;
+}
+function brushStep(z, d) {
   z.moving = false;
   let best = null, bd = d.aggro; for (const s of S.sv) if (s.hp > 0 && s.w && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
   if (best) { z.target = best; z.mode = 'zchase'; z.path = null; return; }
@@ -10449,6 +10496,7 @@ const INTRO = {
   'z:rotbomb': ['💥', 'Rotbomb', 'It bursts on death and hurts everyone and every wall close by, zombies too. A clown full of rot. Nobody laughs when it pops.', 'Shoot it at range or let it die outside the walls. Gas masks halve the damage.'],
   'z:dog': ['🐕', 'Infected Dog', 'Fast and low; goes for workers out at the trees and rocks. Still a good boy at heart. The heart is not in charge.', 'Gather in pairs, keep a fighter nearby, and walls keep it out.'],
   'z:leaper': ['🦘', 'Leaper', 'Jumps Wood Fences and Gates and lands inside. A Log Palisade or anything stronger stops it. Weak and fast. The hurdler off the Go-Bars wrapper, still going for a personal best.', 'Upgrade the fence where it comes over, and keep a fighter inside the walls.'],
+  'z:digger': ['⛏', 'Digger', 'Digs under a wall instead of breaking it, then bursts up out of the ground on the far side. A dirt mound shows where, a few seconds before. Tough and slow. Ate his lunch tin down the quarry for ten years, and still has not come up for air.', 'Post a fighter at the mound before it opens. Walls do not stop it: keep fighters inside, and hit it as it rises.'],
   'z:alpha': ['👑', 'The Alpha', 'Zombies near it move 20% faster. Middle management of the dead.', 'Kill it and the horde breaks. Use Focus the boss on it.'],
   'z:raider': ['🏴', 'Raiders', 'They slip in through the gate, steal supplies, start fires and run. The living, and worse company.', 'Police Officers spot and hit raiders best. Keep fighters near the stores and gate; a beaten raider drops what they took.'],
   'boss:mutant': ['☠', 'Boss: Mutant Zombie', 'While it lives, no other zombies join the night. Huge, ugly and in charge tonight.', 'Kill the boss and the night goes quiet. Traps, a Noise Lure and Focus the boss all help. Scouts warn you at noon on boss days.'],
@@ -10838,7 +10886,7 @@ function showBuildingInfo(b, tab) {
   }
   $('ib').innerHTML = ph ? `<div class="phBld">${h}</div>` : h; showPanel(d.name);
   $('ib').querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => showBuildingInfo(b, x.dataset.tab); });
-  /* 3D.471 bug B36: after a craft the panel was drawn again and the list jumped to the top, so a quick second tap bought whatever was then
+  /* 3D.540 bug B36: after a craft the panel was drawn again and the list jumped to the top, so a quick second tap bought whatever was then
      under the finger (School Backpack, then a Scrap Spear). The list now keeps its place, and a tap within half a second of the redraw is ignored */
   const keep = (fn) => (e) => { e.stopPropagation(); if (Date.now() - (window.__bldRedrawT || 0) < 500) return; const sc = []; for (let el = $('ib'); el; el = el.parentElement) if (el.scrollTop) sc.push([el, el.scrollTop]);
     if (fn()) { showBuildingInfo(b); sc.forEach(([el, t]) => { el.scrollTop = t; }); window.__bldRedrawT = Date.now(); } };
@@ -10963,7 +11011,7 @@ function simTick() { Wd.touch(); cmdTick();
   tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z);   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) repelRaid(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); if (tick % 24000 === 0 && tick > 0) triggerTownEvent(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
-  edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */
+  edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   diggerTick();   /* 3D.540 */
   if (tick % 100 === 0) for (const b of world.buildings) if (b.staff) { b.wsN = (b.wsN || 0) + 1; b.wsW = (b.wsW || 0) + (isWorking(b) ? 1 : 0); }
   if (tick % 60 === 30 && window.SND) { if (S.z.some((z) => z.hp > 0 && !z.zoo && ['zchase', 'zattack', 'zbash', 'zmarch'].includes(z.mode) && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) S.musDanger = tick + 1500; SND.music(isNight(), S.day); SND.danger((S.musDanger || 0) > tick, S.z.some((z) => z.boss && z.hp > 0 && !z.zoo) || S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human).length >= 25); }   /* 3D.255: a boss or a big crowd plays The Tide */   /* 3D.50 music follows the clock and the fighting */
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
