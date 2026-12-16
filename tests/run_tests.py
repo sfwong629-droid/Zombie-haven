@@ -1014,7 +1014,7 @@ async def t_movein(br, port, t):   # bug B22 (3D.263, owner W203): people move i
 async def t_reroute(br, port, t):   # bug B23 (3D.264, owner: "they should auto try to find another path"): someone blocked by people standing in the way finds a way round instead of "Couldn't reach it"
     ctx, pg, errs = await open_game(br, port, 'reroute')
     await pg.evaluate("()=>{let x=13;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648}}")
-    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, B = Wd.BUILD; S.z.length = 0; S.hour = 12; W.walls.clear(); Wd.bump(W);
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, B = Wd.BUILD; S.z.length = 0; S.hour = 12; W.walls.clear(); if (W.edges) W.edges.clear(); Wd.bump(W);   /* 16 Dec: the farm's stock pen stands on the edge lines; this check is about people in the way, not fences */
       const b = W.buildings.find((q) => Wd.DEFS[q.type].role === 'hq'), at = Wd.approachTile(b), dp = Wd.doorPoint(b);
       const [a, c, d] = S.sv; for (const q of S.sv) if (![a, c, d].includes(q)) { q.mode = 'away'; q.w = { x: .5, y: .5 }; }
       let from = null; for (let r0 = 5; r0 < 9 && !from; r0++) for (let k = 0; k < 24 && !from; k++) { const x = Math.floor(at.x + Math.cos(k / 24 * 6.283) * r0), y = Math.floor(at.y + Math.sin(k / 24 * 6.283) * r0); const p = Wd.walkable(W, x, y, true) && !Wd.buildingAt(W, x, y) && Wd.findPath(W, { x, y }, at); if (p && p.length >= 5) from = { x, y, p }; }
