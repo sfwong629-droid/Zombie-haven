@@ -11,14 +11,14 @@
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
 (async () => { const b = await Q.launch();
-  const fresh = async () => { const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'scHour, scTick, scStore, SCENES, phoneDrop, phonePickUp, phoneOpen, phoneStore, phonesN, fileStore, showHaven, closeP, fac, dennyHour, ui, NF, hvFlush' });
+  const fresh = async () => { const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'dennyTag, scHour, scTick, scStore, SCENES, phoneDrop, phonePickUp, phoneOpen, phoneStore, phonesN, fileStore, showHaven, closeP, fac, dennyHour, ui, NF, hvFlush' });
     await Q.newGame(p); await p.evaluate(() => { const S = ZH.S; S.hvOff = 0; S.sc2 = null; S.sc = null; S.hv = null; S.denny = null; S.phones = []; S.introOff = true; ZH.NF.list.length = 0; }); return p; };
   const texts = (p) => p.evaluate(() => ZH.S.hv.msgs.map((m) => m.w + ': ' + m.t));
   const play = (p) => p.evaluate(() => { if (ZH.S.hv && ZH.S.hv.pend && ZH.S.hv.pend.length) ZH.hvFlush(); for (let k = 0; k < 400; k++) { const C = ZH.S.sc; if (!C || !C.cur) { ZH.scHour(); if (!ZH.S.sc || !ZH.S.sc.cur) break; } ZH.scTick(); } });   /* the scene's lines without the waits */
   const shot = async (p, f) => { await Q.clearCards(p); await p.waitForTimeout(250); await Q.shot(p, path.join(out, f)); };
   const btns = async (p) => { for (let k = 0; k < 60; k++) { if (await p.evaluate(() => document.querySelectorAll('#eventModal .txO').length)) return; await p.waitForTimeout(300); } };   /* June's texts land one by one */
   const okBtn = async (p) => { await btns(p); await p.evaluate(() => { const b = [...document.querySelectorAll('#eventModal .txO')].find((x) => /^OK/.test(x.innerText)); if (b) b.click(); }); await p.waitForTimeout(800); };   /* the thread's OK after an answer */
-  const walker = (p, o) => p.evaluate((o) => { const S = ZH.S, q = S.sv[0]; ZH.phoneDrop({ type: o.type || 'walker', hp: 0, w: { x: q.w.x + .5, y: q.w.y + .5 } }); }, o || {});
+  const walker = (p, o) => p.evaluate((o) => { const S = ZH.S, q = S.sv[0], z = { type: o.type || 'walker', hp: 1, w: { x: q.w.x + .5, y: q.w.y + .5 } }; S.z = S.z.filter((x) => !x.denny); S.z.push(z); ZH.dennyTag(z); const tagged = !!z.denny; z.hp = 0; S.z.splice(S.z.indexOf(z), 1); ZH.phoneDrop(z); return tagged; }, o || {});   /* 3D.556: a Walker comes in (tagged at night), then is put down in town */
 
   /* Path A */
   let p = await fresh();

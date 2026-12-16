@@ -3020,6 +3020,7 @@ function danger() {   /* adaptive: tracks how strong the Haven's people are righ
 function spawn(x = null, y = null, type = null) {
   const a = spawnPoint(), kind = type || weightedZombie(), d = zombieTypes[kind], dm = danger(), hp = Math.round(d.hp * dm * DF().z);
   S.z.push({ type: kind, pw: (1 + (dm - 1) * .6) * DF().z, w: tc(x ?? a[0], y ?? a[1]), hp, max: hp, cool: 35 + rnd() * 40, phase: rnd() * 100, dest: null, mode: 'appear', stateTicks: 45 + rnd() * 30, target: null, path: null, siege: rnd() < Math.min(.85, .08 + .12 * (S.rank - 1) + (world.walls.size ? .15 : 0) + (isNight() ? .25 : 0) + .05 * (S.terr || 0)), blocked: 0, goal: null, goalT: 0, wallT: null });
+  dennyTag(S.z[S.z.length - 1]);   /* 3D.558: one Walker in a night wave may be Denny */
 }
 const nowD = () => S.day + S.hour / 24;
 const graceOn = () => (S.graceUntil || 0) > nowD();   /* V2.24 mourning: the horde pulls back after heavy losses */
@@ -6383,7 +6384,7 @@ function dennyThanks() { const F = fac('green'), D = S.denny, rec = () => { file
       { id: 'stay', label: 'Stay where you\'re safe', say: "Stay where you're safe.", gain: 'Greenwater likes you more. A jar of pickles now and then', lose: 'No cook', fn: () => { rec(); D.pick = 'stay'; F.att = Math.min(100, F.att + 8); say("In Files: Denny's soup recipe."); } }] }); }
 /* each hour (from scHour): Denny comes to the Haven the morning after Come; after Stay, a jar every 3 levels */
 function dennyHour() { const D = S.denny; if (!D || D.k !== 'B') return;
-  if (D.pick === 'come' && !D.in && S.day > D.pd && S.hour >= 6) { const v = mk('Denny Marsh', 'Cook', 2, 7 + OFF, 9 + OFF, S.sv.length); clearSpot(v); v.age = 47; v.sat = 40; v.src = 'story'; S.sv.push(v); D.in = 1; ui(); }
+  if (D.pick === 'come' && !D.in && S.day > D.pd && S.hour >= 6) { const v = mk('Denny Marsh', 'Cook', 2, 7 + OFF, 9 + OFF, S.sv.length); clearSpot(v); v.age = 47; v.sat = 40; v.src = 'story'; v.denny = 1; v.look = { sex: 'm', skin: 1, hair: 2 }; S.sv.push(v); D.in = 1; ui(); }
   if (D.pick === 'stay' && (S.lvl || 1) >= (D.jl || 1) + 3) { D.jl = S.lvl; S.pickles = (S.pickles || 0) + 1; say('A jar of pickles from Denny, at Greenwater.'); } }
 /* The scene "June" (level 1, Greenwater's first trade; ✉️ June's thread): the first time Greenwater comes to a town that has tins, June writes the
    approved lines in place of the commune's stand-in ones. She will not take tins: the trade and the meal need fresh food. "Why not?" gets her answer
@@ -6698,10 +6699,13 @@ function phoneDrop(z) {   /* from the main loop: a zombie just put down */
   if (!Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)) || Math.random() >= (z.boss ? PHONE_BOSS : PHONE_ODDS)) return;
   S.phones.push({ k, w: { x: z.w.x, y: z.w.y }, d: S.day });
 }
-/* 3D.554 (45 §9, Path A): the run kept going past the bitten man. At level 3 or 4, the first Walker put down in town at night is Denny,
-   and his phone always falls. It is picked up in the morning by his scene (dennyA1), not by the usual texts. */
-function dennyDrop(z) { const lv = S.lvl || 1, h = S.hour || 0;
-  if (S.bittenMan !== 'left' || S.denny || z.type !== 'walker' || lv < 3 || lv > 4 || (h >= 6 && h < 20) || !Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))) return false;
+/* 3D.553 (45 §9, Path A): the run kept going past the bitten man. At level 3 or 4, one Walker in a night wave is Denny (3D.558: tagged when it
+   comes in, z.denny, so it wears his hairnet, apron and name tag), and his phone always falls where he is put down in town. It is picked up in the
+   morning by his scene (dennyA1), not by the usual texts. If he walks off, another Walker may be him on another night. */
+const dennyNight = () => { const h = S.hour || 0, lv = S.lvl || 1; return S.bittenMan === 'left' && !S.denny && lv >= 3 && lv <= 4 && (h >= 20 || h < 6); };
+function dennyTag(z) { if (!z || z.type !== 'walker' || !dennyNight() || !phoneOn() || S.z.some((q) => q.denny)) return; z.denny = 1; }
+function dennyDrop(z) {
+  if (!z.denny || S.denny || S.bittenMan !== 'left' || !Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))) return false;
   S.denny = { k: 'A', d: S.day }; S.phones = (S.phones || []).filter((p) => p.k !== 'walker'); S.phones.push({ k: 'denny', w: { x: z.w.x, y: z.w.y }, d: S.day }); return true; }
 function phonePickUp() {   /* at 06:00 a phone still lying in town is picked up and sent in The Haven */
   const L = S.phones || []; if (!L.length || !((S.hour || 0) >= 6 && (S.hour || 0) < 20)) return;
