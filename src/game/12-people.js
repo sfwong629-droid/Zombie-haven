@@ -52,7 +52,7 @@ function bedFor(s) {
 const RP_STARTER = 20;
 function rpStarter() {   /* V3D.13: the first research is a tutorial: the first Workshop comes with starter notes */
   if (S.rpGift || !bOf('workshop').length) return; S.rpGift = true; S.rp = (S.rp || 0) + RP_STARTER; banner('🔬 Starter notes: your first research is ready');   /* 3D.300: 20 (was 15), enough for the cheapest project, and the first costs no scrap */
-  const wn = DEFS[bOf('workshop')[0].type].name; radio('dj', `The new ${wn} came with a box of old notes. Your first research project is ready, and the first one costs no scrap.`, { key: 'res1', level: 'important', title: 'First research', more: `Tap the ${wn} → Research and pick a project. Bladesmithing (20 research) unlocks the Machete and Fire Axe to craft; Salvage Methods makes Scrapyards pay more.` });
+  const wn = DEFS[bOf('workshop')[0].type].name; radio('dj', [`A tip for anyone who's just set up a ${wn}: start small.`, "Your first project won't cost you any scrap."], { key: 'res1', level: 'important', title: 'First research', more: `Tap the ${wn} → Research and pick a project. Bladesmithing (20 research) unlocks the Machete and Fire Axe to craft; Salvage Methods makes Scrapyards pay more.` });
   logEvent(`The new ${wn} came with a box of old notes: +${RP_STARTER} research points. The first project costs no scrap.`, 'important');
 }
 function assignHomes() {
@@ -223,7 +223,7 @@ function awayReport(ms, hours, got, built, gate) {
   const row = (i, t, v, cls) => `<div class="phR rpR"><span class="rpI">${i}</span><span class="tx"><b>${t}</b></span><span class="v ${cls || ''}">${v}</span></div>`;
   let rows = (built ? row('🔨', 'Built', `${built} job${built > 1 ? 's' : ''}`, 'good') : '') + (S.trip ? row('🧭', 'Squad still out', '', '') : '') + (gate ? row('👋', 'At the gate', gate, 'good') : '') + (S.lvUp ? row('⬆', `Level ${(S.lvl || 1) + 1}`, rtText(S.lvUp.left) + ' left', '') : '');
   if (!rows && !tr.length) rows = row('·', 'Nothing staffed to produce', '', '');
-  const quips = ['Nobody touched your stuff. Probably.', 'The zombies were polite enough to wait.', 'Everyone pretended to work the whole time.', 'Moth kept the radio warm for you.'];
+  const quips = ['Nobody touched your stuff. Probably.', 'The zombies were polite enough to wait.', 'Everyone pretended to work the whole time.', 'The radio man talked the whole time. Nobody answered.'];
   const html = `<div class="rpHd">While you were away</div><div class="rpT1">Back after ${real}</div>`
     + (hours ? `<div class="rpBig"><b>${hours} h</b> of shifts kept</div>` : '')
     + (tr.length ? `<div class="phSec">In the trays</div><div class="phCard"><div class="phR rpSt">${tr.map(([k, v]) => `<span class="good">${ic[k] || ''} +${Math.round(v)}</span>`).join('')}</div></div>` : '')

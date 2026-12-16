@@ -816,7 +816,7 @@ Each card keeps its icon and "Installed ✓"; the line before it is new, in the 
 - [more] today card by Marcus "the chat lives in Messages." → **new** Marcus: "Added a shortcut. The chat's in Messages now." + card
 - [people] today card by Lena "see who does what." → **new** Lena: "put 'people' on your phone. see who does what" · **new** Lena: "so you stop asking where marcus is" · **new** Marcus: "I'm at the fence."
 - [town] today card by Marcus "how the Haven is doing." → **new** Marcus: "Town's on there. How the Haven is doing." 
-- [explore] today card by Amy "Amy found a road map." → **new** Amy: "I found a road map in the house. It's on your phone now." · **new** Lena: "ooh. adventure"
+- [explore] today card by Amy "Amy found a road map." → **new** Amy: "Found a road map in the shed. It's on your phone now." · **new** Lena: "ooh. adventure"
 
 ### 3.15 Dusk · Moth's first call (45, "Day 1") · echo in the chat
 - Lena · **keep** *(approved)*: "who talks like that? ...i kind of like him."
