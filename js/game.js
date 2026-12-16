@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.545', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.546', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -10612,7 +10612,10 @@ const CUT_LINES = {   /* W321: Act 3 and Act 4 (owner, 15 Dec: "Yes, use them", 
   pit: [['Scavenger', 'that was the whole camp. now it\'s us.'], ['Farmer', "Uncle's fire pit. Still has his last fire in it."], ['Medic', 'Four is enough to start with.']],
   done: [['Guard', 'You got us out. You call it.']],
 };
-const CUT_PIT = { x: 14.6, y: 17.6 };   /* the uncle's fire pit, inside the old fence */
+const CUT_PIT0 = { x: 14.6, y: 17.6 };   /* the uncle's fire pit, inside the old fence */
+const cutPit = () => (Wd.farmIsOn() ? { x: Wd.FARM.pit.x + 1, y: Wd.FARM.pit.y + 1 } : CUT_PIT0);   /* 16 Dec: on the farm, the farm's own pit (Wd.FARM.pit, where the Camp goes up), in the middle of the stock pen */
+const CUT_BOOTS = [[12.3, 11.3], [12.9, 11.8], [13.7, 11.5], [13.5, 11.0]];   /* 16 Dec: on the farm the four stop in the yard in front of the barn ruin, Ben nearest the boots (Wd.FARM.barn.boots) */
+const CUT_TRUCK = [[20.3, 9.1], [20.9, 9.6], [20.0, 9.9], [20.7, 8.8]];   /* 16 Dec: and at the ramp's foot they stop beside the Route 9 truck (Wd.FARM.truck) for Marcus's line */
 const CUT_RS = .011;   /* the run's pace (tiles a tick): a jog, so the words keep up with the road */
 const CUT_JOB0 = { Guard: 0, Medic: 1, Scavenger: 2, Farmer: 3 };   /* Marcus, Amy, Lena, Ben: the camp start's order, if a job is not found */
 const cutWho = (job) => { const crew = S.sv.slice(0, 4); return crew.find((q) => q.job === job) || crew[CUT_JOB0[job]]; };
@@ -10636,7 +10639,7 @@ function cutStart(mode) {
     document.getElementById('app').classList.add('cutMode'); cutUi(true); return;
   }
   crew.forEach((q, i) => { q.w = { x: 33.2 + i * .55, y: y + (i % 2 ? .95 : .15) }; q.mode = 'cutRun'; q.path = null; q.dest = null; q.moving = true; q.cutWp = 0; q.pv = { ...q.w }; });
-  C.props = { camp: { x: SC_C.x, y: SC_C.y }, truck: Wd.farmIsOn() ? { ...Wd.FARM.truck } : { x: 15.5, y: 11.4, ry: .5 }, ...(Wd.farmIsOn() ? {} : { barn: { x: 11.2, y: 13.4, ry: 0 } }), pit: { x: CUT_PIT.x, y: CUT_PIT.y } };   /* W313 / 3D.436: on the farm the barn is the real one (Wd.FARM.barn) and the truck sits at the ramp's foot (Wd.FARM.truck); the highway camp and the fire pit are the opening's own props (js/render3d.js, syncOpening) */
+  C.props = { camp: { x: SC_C.x, y: SC_C.y }, truck: Wd.farmIsOn() ? { ...Wd.FARM.truck } : { x: 15.5, y: 11.4, ry: .5 }, ...(Wd.farmIsOn() ? {} : { barn: { x: 11.2, y: 13.4, ry: 0 } }), pit: { ...cutPit() } };   /* W313 / 3D.436: on the farm the barn is the real one (Wd.FARM.barn) and the truck sits at the ramp's foot (Wd.FARM.truck); the highway camp and the fire pit are the opening's own props (js/render3d.js, syncOpening) */
   C.hr = CUT_HR0; S.hour = Math.floor(CUT_HR0); if (window.SND) SND.music(true, S.day);
   C.zs = [36.3, 37.0, 37.8, 38.7, 39.5].map((x, k) => { const yy = y + .5 + CUT_ZY[k]; spawn(x, yy, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y: yy }; z.pv = { ...z.w }; z.mode = 'zchase'; z.stateTicks = 0; z.siege = false; z.cut = true; z.cutK = k; return z; });
   { const x = 35.4, yy = y + .6; spawn(x, yy, 'raider'); const m = S.z[S.z.length - 1]; m.w = { x, y: yy }; m.pv = { ...m.w }; m.human = true; m.mode = 'cutIdle'; m.stateTicks = 0; m.siege = false; m.cut = true; m.target = null; m.hp = m.max = 30; C.bm = m; }   /* the bitten man: runs with them, then falls behind */
@@ -10667,7 +10670,9 @@ function cutTick() {
   const rampTop = { x: Wd.HWY_RAMP_X + 1, y: Wd.HWY_Y + 1.5 }, rampBot = { x: Wd.HWY_RAMP_X + .9, y: Wd.HWY_Y + 5.4 };
   if (C.ph === 'run') {
     let home = 0; const off = crew.every((q) => q.cutWp >= 2);
-    crew.forEach((q, i) => { const wp = [{ x: rampTop.x + (i % 2) * .5 + i * .15, y: rampTop.y - (i % 2) * .7 }, { x: rampBot.x + (i % 2) * .5, y: rampBot.y + i * .2 }, CUT_SPOT[i]];
+    const FM = Wd.farmIsOn(); crew.forEach((q, i) => { const p3 = FM ? (C.truckDone ? { x: CUT_BOOTS[i][0], y: CUT_BOOTS[i][1] } : { x: CUT_TRUCK[i][0], y: CUT_TRUCK[i][1] }) : CUT_SPOT[i], wp = [{ x: rampTop.x + (i % 2) * .5 + i * .15, y: rampTop.y - (i % 2) * .7 }, { x: rampBot.x + (i % 2) * .5, y: rampBot.y + i * .2 }, p3];   /* 16 Dec: on the farm, the truck first, then the barn */
+      if (FM && q.cutWp >= 3 && !C.truckDone) { q.moving = false; q.mode = 'cutIdle'; return; }   /* by the truck until Marcus has said it */
+      if (FM && C.truckDone && q.cutWp >= 3 && !q.cutBarn) { q.cutBarn = 1; q.cutWp = 2; }
       if (q.cutWp >= wp.length) { q.moving = false; q.mode = 'cutIdle'; home++; return; }
       if (C.hold) { if (C.beat === 4 && !C.pick) { const bk = crew.reduce((a, r) => (r.w.x > a.w.x ? r : a), crew[0]); if (q !== bk) { const o = [[-1.3, -.5], [-.9, .8], [-.4, -.9], [-1.6, .3]][i % 4]; q.moving = !stepToward(q, { x: bk.w.x + o[0], y: bk.w.y + o[1] }, .04); q.pv = { ...q.w }; return; } } q.moving = false; return; }   /* at the choice the four close up, so they are seen together */   /* W321: the choice, and the truck: they stop */
       const r = q.cutWp < 2 ? (stepToward(q, wp[q.cutWp], CUT_RS - i * .0004) ? 'arrived' : 'moving') : followPath(q, wp[2], .026 - (i === 3 ? .002 : 0));
@@ -10681,15 +10686,15 @@ function cutTick() {
     else if (b === 4) { if (!C.pick && C.pickFn && ++C.chT > 600) C.pickFn('keep'); }   /* ten seconds of game time with no answer: Keep running */
     else if (b === 5) { if (C.pick === 'help' && C.t - C.pickT > 200) C.hold = false; if (cutSay(C.pick === 'help' ? 'helpR' : 'keepR') && (C.pick !== 'help' || !C.hold)) { C.hold = false; C.beat = 6; } }
     else if (b === 6) { if (cutSay('ben')) C.beat = 7; }
-    else if (b === 7 && off && !C.truckDone) { if (!C.focus) { C.focus = cutWho('Guard'); C.hold = true; } if (cutSay('truck')) { C.beat = 8; C.holdT = C.t; } }
+    else if (b === 7 && (FM ? crew.every((q) => q.cutWp >= 3) : off) && !C.truckDone) { if (!C.focus) { C.focus = cutWho('Guard'); C.hold = true; } if (cutSay('truck')) { C.beat = 8; C.holdT = C.t; } }
     else if (b === 8 && C.t - C.holdT > 300) { C.hold = false; C.focus = null; C.truckDone = true; C.beat = 9; }
-    if (home === crew.length && C.truckDone) { C.ph = 'farm'; C.lineT = 30; C.t = 0; C.set = null; }   /* W313: no fight any more (step 3b has none): the walkers fall behind */
+    if (home === crew.length && C.truckDone) { crew.forEach((q) => { delete q.cutBarn; }); C.ph = 'farm'; C.lineT = 30; C.t = 0; C.set = null; }   /* W313: no fight any more (step 3b has none): the walkers fall behind */
   } else if (C.ph === 'farm') { crew.forEach((q) => { q.moving = false; }); if (cutSay('farm')) { C.ph = 'rise'; C.t = 0; } }
   else if (C.ph === 'rise') { crew.forEach((q) => { q.moving = false; }); if (C.t >= 960) { C.ph = 'pit'; C.t = 0; C.set = null; C.lineT = 0; } }   /* the camera rises over the farm while the sun comes up */
   else if (C.ph === 'pit') {
-    const spot = (i) => ({ x: CUT_PIT.x + Math.cos([3.6, 2.2, 5.2, .9][i]) * 1.1, y: CUT_PIT.y + Math.sin([3.6, 2.2, 5.2, .9][i]) * 1.1 }); let seated = 0;
-    crew.forEach((q, i) => { if (C.t > 300) { q.mode = 'campfire'; q.moving = false; seated++; return; } const r = stepToward(q, spot(i), .02 + i * .0005); q.mode = 'cutIdle'; if (r) { q.mode = 'campfire'; q.moving = false; seated++; } });
-    if (seated === 4 && !C.lit) { C.lit = 1; C.props = { ...C.props, pit: { x: CUT_PIT.x, y: CUT_PIT.y, lit: 1 } }; SFX('reward'); C.lineT = 40; }
+    const PT = cutPit(), spot = (i) => ({ x: PT.x + Math.cos([3.6, 2.2, 5.2, .9][i]) * 1.1, y: PT.y + Math.sin([3.6, 2.2, 5.2, .9][i]) * 1.1 }); let seated = 0;
+    crew.forEach((q, i) => { if (C.t > (Wd.farmIsOn() ? 1100 : 300)) { q.mode = 'campfire';   /* on the farm the walk from the barn round to the pen's gateway is longer */ q.moving = false; seated++; return; } const r = Wd.farmIsOn() ? followPath(q, spot(i), .03 + i * .0005) === 'arrived' || dist(q.w, spot(i)) < .2 : stepToward(q, spot(i), .02 + i * .0005); q.mode = 'cutIdle'; if (r) {   /* on the farm they walk round by the pen's gateway */ q.mode = 'campfire'; q.moving = false; seated++; } });
+    if (seated === 4 && !C.lit) { C.lit = 1; C.props = { ...C.props, pit: { ...cutPit(), lit: 1 } }; SFX('reward'); C.lineT = 40; }
     if (C.lit && cutSay('pit')) { C.ph = 'done'; C.t = 0; C.lineT = 20; C.set = null; }
   } else if (C.ph === 'build') {
     const b = C.hq, site = b ? [{ x: b.x - .45, y: b.y + .5 }, { x: b.x + b.w + .45, y: b.y + 1 }, { x: b.x + 1, y: b.y - .45 }, { x: b.x + .3, y: b.y + b.h + .45 }] : CUT_SPOT;
@@ -10705,7 +10710,7 @@ function cutTick() {
   const cx = foc ? foc.w.x : choosing && C.bm ? (crew.reduce((a, q) => a + q.w.x, 0) / crew.length + C.bm.w.x) / 2 : (crew.reduce((a, q) => a + q.w.x, 0) + (bm ? bm.w.x : 0)) / n, cy = foc ? foc.w.y : choosing && C.bm ? (crew.reduce((a, q) => a + q.w.y, 0) / crew.length + C.bm.w.y) / 2 : (crew.reduce((a, q) => a + q.w.y, 0) + (bm ? bm.w.y : 0)) / n, k = foc ? .05 : choosing ? .12 : C.ph === 'run' ? .06 : .03;
   const lx = foc ? 0 : C.ph === 'run' ? .35 : C.ph === 'farm' ? -.8 : 0, ly = foc ? 0 : choosing ? .9 : C.ph === 'run' ? .4 : C.ph === 'farm' ? 0 : .5;   /* the farm: the frame takes in the barn's door and Ben */ C.cx += (cx + lx - C.cx) * k; C.cy += (cy + ly - C.cy - (C.ph === 'rise' ? Math.min(3, C.t / 310) : 0)) * k;
   C.lift += ((choosing ? .5 : C.ph === 'run' ? .22 : 0) - C.lift) * .04;   /* W321: at the choice the frame closes in and the night lifts */
-  const zt = choosing ? C.z0 * 1.6 : C.ph === 'out' ? C.z0 : foc ? C.z0 * 2.4 : C.ph === 'rise' ? C.z0 * Math.max(.95, 1.9 - C.t / 940) : C.ph === 'run' ? C.z0 * (bm ? 1.4 : 1.5) : C.z0 * 1.9; cam.z += (zt - cam.z) * (C.ph === 'out' ? .08 : .02); centerOn(C.cx, C.cy);
+  const zt = choosing ? C.z0 * 2.2 :   /* 16 Dec: closer at the choice, so the four and the bitten man fill the frame and the pines fall outside it */ C.ph === 'out' ? C.z0 : foc ? C.z0 * 2.4 : C.ph === 'rise' ? C.z0 * Math.max(.95, 1.9 - C.t / 940) : C.ph === 'run' ? C.z0 * (bm ? 1.4 : 1.5) : C.z0 * 1.9; cam.z += (zt - cam.z) * (C.ph === 'out' ? .08 : .02); centerOn(C.cx, C.cy);
 }
 function cutBitten(crew) {   /* the man who runs with them, falls behind, and is left or is helped */
   const C = S.cut, m = C.bm; if (!m || C.bmGone) return; const back = crew.reduce((a, q) => (q.w.x > a.w.x ? q : a), crew[0]), b = C.beat || 0, off = crew.every((q) => q.cutWp >= 2);
