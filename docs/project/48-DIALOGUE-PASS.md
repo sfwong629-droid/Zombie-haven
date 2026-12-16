@@ -2,7 +2,7 @@
 
 > Owner, 16 Dec, 13:28: "group chat rewrite is fine. This should apply to all the other chats and dialogue. make sure they make sense and sound human."
 > The Haven group chat itself (W322, `46-HAVEN-CHAT-REWRITE.md`, branch `chat-wip`) and the opening (`opening2-wip`) are not touched here.
-> **Build 3D.550** (first pushed as 3D.547; owner, 16 Dec: "Yes, merge it"), merged into art-direction-b after the group chat. Also: Amy's road map line now says "Found a road map in the shed." (the farmhouse is a burned ruin since the farm map). Test suite: all passed. Pictures: `runs/ui_samples/dlg_sheet.png` (from the real build). Check: `tools/qa/dialogue_mock.js`.
+> **Build 3D.552** (pushed as 3D.547, then 3D.550, which the Chef coat took at the same minute; owner, 16 Dec: "Yes, merge it"), merged into art-direction-b after the group chat. Also: Amy's road map line now says "Found a road map in the shed." (the farmhouse is a burned ruin since the farm map). Test suite: all passed. Pictures: `runs/ui_samples/dlg_sheet.png` (from the real build). Check: `tools/qa/dialogue_mock.js`.
 > Marks: ⚑ = a line the owner had approved before, changed here (needs his yes).
 
 ## What was wrong
