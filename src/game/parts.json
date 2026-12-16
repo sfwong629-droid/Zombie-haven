@@ -1,7 +1,7 @@
 [
  {
   "file": "01-core.js",
-  "starts": "/* Zombie Haven V2.6 \u2014 game (single IIFE; built from tools/parts/p1..p3 by tools/build_game.sh). */"
+  "starts": "/* Zombie Haven V2.6 — game (single IIFE; built from tools/parts/p1..p3 by tools/build_game.sh). */"
  },
  {
   "file": "02-draw.js",
@@ -58,6 +58,10 @@
  {
   "file": "10e-leaper.js",
   "starts": "/* ---------------- 3D.453 the Leaper (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 25 and 28 Nov) ----------------"
+ },
+ {
+  "file": "10g-digger.js",
+  "starts": "/* ---------------- 3D.540 the Digger (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 4 Dec; sound take B, 21 Nov) ----------------"
  },
  {
   "file": "11-town.js",
@@ -122,6 +126,10 @@
  {
   "file": "25-field-notes.js",
   "starts": "/* ---------------- 3D.79 Field Notes (owner, Nov 8): the first time a feature, a zombie type or a profession shows up, a short card"
+ },
+ {
+  "file": "25b-scenes.js",
+  "starts": "/* ---------------- W321 step 1 (owner, 15 Dec: \"Yes, go\"): the scene player for the slower opening (docs/project/45-STORY-OPENING-SLOWER.md)."
  },
  {
   "file": "26-input-loop-init.js",

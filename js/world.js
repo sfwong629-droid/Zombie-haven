@@ -25,6 +25,49 @@
   for (let x = 0; x < COLS; x++) for (const y of [HWY_Y, HWY_Y + 1]) { const r = hh(x, y); HWY.set(x + ',' + y, r < .42 ? 'crack' : 'ok'); }   /* 3D.133 owner: the asphalt is continuous (no holes); cracks, weeds and litter stay */
   for (let y = HWY_Y + 2; y <= HWY_Y + 4; y++) for (const x of [HWY_RAMP_X, HWY_RAMP_X + 1]) { const r = hh(x, y); HWY.set(x + ',' + y, r < .55 ? 'crack' : 'ok'); }
 
+
+  /* 16 Dec (owner: "the starting map was a farm: add a road up from the highway, a regular driving road, US layout"): the new-game land is Ben's
+     uncle's farm. FARM holds every position (tile units) so the game, the renderer, the opening and the checks all read the same table.
+     Route 9 stays along the north. Its ramp (x 19-20, rows 5-7) comes down to a stop sign and a two-lane county road: the feeder (rows 8-9) runs east to
+     x 24-25, then the road runs south along the east side of the town and off the map. A mailbox stands at the foot of the gravel driveway, which runs
+     west into the farmyard north of the first build zone (a burned farmhouse ruin, a small red barn, a windmill over the dry well).
+     Fields lie in the west and east margins and in the south. Old saves on another land keep their own map: FARM is only live while farmOn is true. */
+  const FARM = {
+    ramp: { x: HWY_RAMP_X, y: HWY_Y + 2 },
+    road: { feeder: { x0: 19, x1: 25, y0: 8, y1: 9 }, ns: { x0: 24, x1: 25, y0: 8, y1: ROWS - 1 } },
+    stop: { x: 18.55, y: 8.35 },                                  /* the stop sign at the ramp's foot (world tile units, centre of the post) */
+    mouth: { x: 23, y: 11 },                                        /* the driveway's east end, on the road's west shoulder: the way in for traders, visitors and the truck */
+    mailbox: { x: 23.55, y: 10.45 },
+    drive: { x0: 15, x1: 23, y0: 11, y1: 11 },
+    yard: { x0: 7, x1: 14, y0: 10, y1: 11 },                        /* packed dirt and gravel in front of the buildings, just north of the first build zone (it starts at row 12) */
+    house: { x: 7, y: 8, w: 2, h: 2 },                              /* the burned farmhouse: a 2x2 ruin (chimney, a few charred walls, no roof) */
+    barn: { x: 11, y: 8, w: 2, h: 2, door: { x: 12, y: 10 }, boots: { x: 13.15, y: 10.5 } },   /* the red barn, about a Lodge in size, its door on the south side, the uncle's boots just right of it */
+    well: { x: 9, y: 9, w: 1, h: 1 },                               /* the dry well under a small windmill */
+    pit: { x: 14, y: 17 },                                          /* the cold fire pit: the Camp is built over it (STARTS hq 8,11 + OFF) */
+    truck: { x: 21.8, y: 9.7, ry: .35 },                            /* the wrecked Route 9 truck at the foot of the ramp, on the county road (the opening's prop) */
+    fields: [],                                                     /* square plots, 5 x 5 tiles, filled in below */
+    poles: [], salvage: [],
+  };
+  /* an abandoned farm: only three faint plots near the yard are still laid out in crop rows, everything else has gone back to grass */
+  FARM.fields.push({ x: 2, y: 6, w: 4, h: 3, crop: 'weeds' }, { x: 2, y: 10, w: 4, h: 2, crop: 'corn' }, { x: 13, y: 5, w: 4, h: 3, crop: 'wheat' });
+  FARM.poles = [[22.2, 7.3], [26.7, 7.3], [26.7, 12], [26.7, 16.6], [26.7, 21.2], [26.7, 25.8], [26.7, 30.4], [26.7, 35], [26.7, 39.6]];
+  /* things on the farm people can strip for parts (the buildings stay standing): wood from loose boards, scrap from charred metal and old machines */
+  FARM.salvage = [{ k: 'plank', x: 10, y: 8, of: 'barn' }, { k: 'plank', x: 13, y: 9, of: 'barn' }, { k: 'plank', x: 13, y: 8, of: 'barn' },
+    { k: 'junk', x: 6, y: 8, of: 'house' }, { k: 'junk', x: 7, y: 10, of: 'house' }, { k: 'junk', x: 9, y: 8, of: 'well' }];
+  const rectHas = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+  const R2 = (r) => ({ x: r.x0, y: r.y0, w: r.x1 - r.x0 + 1, h: r.y1 - r.y0 + 1 });
+  const FEATS = ['house', 'barn', 'well'];
+  let farmOn = false;
+  const farmSolid = (x, y) => { for (const k of FEATS) if (rectHas(FARM[k], x, y)) return k; return null; };
+  const farmRoad = (x, y) => rectHas(R2(FARM.road.feeder), x, y) || rectHas(R2(FARM.road.ns), x, y);
+  const farmDrive = (x, y) => rectHas(R2(FARM.drive), x, y);
+  const farmYard = (x, y) => rectHas(R2(FARM.yard), x, y);
+  const farmField = (x, y) => FARM.fields.some((f) => rectHas(f, x, y));
+  /* what the tile is: 'road' | 'drive' | 'yard' | one of the feature names | 'field' | null (only while the farm is the land) */
+  const farmAt = (x, y) => (!farmOn ? null : farmSolid(x, y) || (farmRoad(x, y) ? 'road' : farmDrive(x, y) ? 'drive' : farmYard(x, y) ? 'yard' : farmField(x, y) ? 'field' : null));
+  const farmShoulder = (x, y) => farmOn && [-1, 0, 1].some((dx) => [-1, 0, 1].some((dy) => farmRoad(x + dx, y + dy) || farmDrive(x + dx, y + dy)));
+  const setFarm = (on) => { farmOn = !!on; BAE++; };
+
   // sprite: 'grid' = grid-first asset whose anchor/scale come from its own JSON; otherwise legacy silhouette-anchored art.
   // V2.6 economy: no money. mat = PARTS to build (cumulative for upgraded tiers); up = parts to upgrade from the previous tier.
   // fam/tier/next = building family ladder (footprint fixed per family, so upgrades happen in place). slot = one staff slot (auto-staffed).
@@ -162,7 +205,7 @@
     return true;   // no move, or a jump of more than a tile (carried, loaded, placed): not a step
   }
   // z = true for zombies: every wall (the gate too) is solid. Survivors can pass the gate.
-  const walkable = (w, x, y, z = false) => { if (!inMap(x, y) || buildingAt(w, x, y)) return false; const wl = wallAt(w, x, y); return !wl || wl.broken || (!z && wl.type === 'gate'); };   // V2.18: a broken segment is rubble anyone can cross until it is repaired
+  const walkable = (w, x, y, z = false) => { if (!inMap(x, y) || buildingAt(w, x, y) || (farmOn && farmSolid(x, y))) return false; const wl = wallAt(w, x, y); return !wl || wl.broken || (!z && wl.type === 'gate'); };   // V2.18: a broken segment is rubble anyone can cross until it is repaired
 
   // door: world point just INSIDE the entrance (front-left wall), so the door tile is part of the footprint.
   // approach: the tile just outside that wall, which survivors walk to before stepping in.
@@ -183,6 +226,7 @@
   function footprintCheck(w, x, y, def, ignore = null) {
     if (x < BUILD.x0 || y < BUILD.y0 || x + def.w - 1 > BUILD.x1 || y + def.h - 1 > BUILD.y1) return { ok: false, why: 'Outside the build zone' };
     for (let yy = 0; yy < def.h; yy++) for (let xx = 0; xx < def.w; xx++) if (isRoad(w, x + xx, y + yy)) return { ok: false, why: 'Blocked by road' };
+    if (farmOn) for (let yy = 0; yy < def.h; yy++) for (let xx = 0; xx < def.w; xx++) { const f = farmAt(x + xx, y + yy); if (f === 'road' || f === 'drive') return { ok: false, why: 'The county road and the driveway stay clear' }; if (f && f !== 'field' && f !== 'yard') return { ok: false, why: 'The old farm buildings are in the way' }; }
     for (let yy = 0; yy < def.h; yy++) for (let xx = 0; xx < def.w; xx++) if (wallAt(w, x + xx, y + yy)) return { ok: false, why: 'A wall or fence is in the way' };   /* 3D.133 owner: buildings could be placed on top of walls */
     const cand = { x, y, w: def.w, h: def.h };
     if (w.buildings.some(b => b !== ignore && Iso.rectsOverlap(b, cand))) return { ok: false, why: 'Tile occupied' };
@@ -224,7 +268,7 @@
     pop() { const a = this.a, t = a[0], l = a.pop(); if (a.length) { a[0] = l; let i = 0; for (;;) { let m = i, L = 2 * i + 1, R = L + 1; if (L < a.length && a[L].f < a[m].f) m = L; if (R < a.length && a[R].f < a[m].f) m = R; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } } return t; }
     get size() { return this.a.length; }
   }
-  const stepCost = (w, x, y) => isRoad(w, x, y) || HWY.has(x + ',' + y) ? 1 : (inTown(x, y) ? 2.2 : 2.8);   // 3D.101: the highway is quick to travel
+  const stepCost = (w, x, y) => isRoad(w, x, y) || HWY.has(x + ',' + y) || (farmOn && (farmRoad(x, y) || farmDrive(x, y))) ? 1 : (inTown(x, y) ? 2.2 : 2.8);   // 3D.101: the highway is quick to travel
   function nearestWalkable(w, gx, gy, z = false) {
     if (walkable(w, gx, gy, z)) return { x: gx, y: gy };
     for (let r = 1; r < 5; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && walkable(w, gx + dx, gy + dy, z)) return { x: gx + dx, y: gy + dy };
@@ -275,5 +319,5 @@
   }
   const SEAL_SHARE = .75;
   const hwyAt = (x, y) => HWY.get(x + ',' + y) || null;
-  return { OFF, HWY, HWY_Y, HWY_RAMP_X, hwyAt, famOf, TERRITORY, setTerritory, WALL_DEFS, WALLZONE, inWallZone, wallAt, perimeter, ekey, edgeOf, edgeAt, edgeBetween, edgeShuts, edgeTiles, edgeMid, stepOk, COLS, ROWS, BUILD, DEFS, STAFF_JOBS, ROAD_COST, ROAD_COORDS, key, createWorld, bump, touch, isRoad, inMap, inTown, buildingAt, walkable, doorPoint, doorTile, approachTile, approachPoint, rotDef, footprintCheck, placementCheck, entranceReachable, findPath, nearestWalkable };
+  return { OFF, HWY, HWY_Y, HWY_RAMP_X, hwyAt, FARM, farmAt, farmShoulder, setFarm, farmIsOn: () => farmOn, famOf, TERRITORY, setTerritory, WALL_DEFS, WALLZONE, inWallZone, wallAt, perimeter, ekey, edgeOf, edgeAt, edgeBetween, edgeShuts, edgeTiles, edgeMid, stepOk, COLS, ROWS, BUILD, DEFS, STAFF_JOBS, ROAD_COST, ROAD_COORDS, key, createWorld, bump, touch, isRoad, inMap, inTown, buildingAt, walkable, doorPoint, doorTile, approachTile, approachPoint, rotDef, footprintCheck, placementCheck, entranceReachable, findPath, nearestWalkable };
 });

@@ -94,3 +94,96 @@ Written by the Story worker, 15 Dec; one change by Planning (Ben's fire-pit line
 **Day 1.** Dusk, after Moth's lines: Lena: "who talks like that? ...i kind of like him." Marcus: "He's right about the dark. Walls up." The first 06:00: Marcus: "Still standing. Good." Lena: "i hate mornings. this one's ok." Amy: "Everyone breathing. Count again anyway." Ben: "Kettle's on. No hurry."
 
 **The bitten man** (owner, 15 Dec: "He shows up later"). He comes back later in the story whichever way the player chose; the Story chat writes when and how (for example as a zombie carrying a found phone, "Who it was", or alive if helped). To be written and approved before it is built.
+
+## 9. The bitten man returns: Denny Marsh (approved, owner, 16 Dec: "Yes, as drafted")
+
+
+> **Everything below is a draft. Nothing is approved and nothing is built.** Owner, 16 Dec, 00:23: "1 yes". Owner, 15 Dec: "He shows up later." Words only.
+
+- A bite puts a dead mouth's worth of Freshlock into you at once. That is **bite fever**: three days, and some don't wake. Pickles break it overnight.
+- Past the line (a year of tins, or years of canteen lunches), when you die of anything you get up. Nobody says "the line" or "Freshlock" aloud before Banner 2 (level 10), so no line before then uses them.
+- Amy has no cure before the pickles. June's "put pickles on anything bleeding" first comes at level 1 (Greenwater).
+- Nobody in a founder's mouth says how he died; they say what they saw.
+
+## Who he is
+**Denny Marsh, 47. School lunch cook at Millbrook Elementary, 400 trays a day. Kept a transistor radio on in the kitchen and drew faces on the peas for the little ones.**
+- He is the **stranger whose bandage Amy re-wraps in Act 2** (she looks at what is under it a second too long). He was bitten at the camp fence two nights before the run and hid it. That is why he shouts "I'm not turned!": he is feverish, not dead. *(Owner choice: this tie is optional. If you want him a separate man, cut the "bandage" lines below and nothing else changes.)*
+- Past the line from eleven years of school canteen lunches, like Marcus. Nobody knows this yet.
+
+## The ten seconds (only if the player picks Help him) **draft**
+Amy cannot stop a bite. She does what she can in the time.
+- Marcus: "Ten seconds. Then we go."
+- Amy, cutting his sleeve: "It's the bandage from the camp. Hold still."
+- Denny: "I'm not turned. I know what turned looks like."
+- Amy: "You've got a fever. That's different. It runs three days. Some don't wake." *(beat)* "I can't stop it. Keep it clean."
+- Denny: "That's more than anyone's said. Go on. I'll find my own road."
+- Marcus: "Time."
+*(He walks off the other way, toward the hills. Nobody sees where.)*
+
+---
+
+## Path A: Keep running. He turned. **draft**
+
+**When and where:** **level 3 or 4 (era 1, "odd things")**, the night after a trip to the highway, or any night with a wave. One **Walker** in the wave wears a hairnet and a lunch-cook's apron with a name tag, DENNY. He is not special in a fight; he is a Walker. He is the one **that stops at the gate and looks at you.**
+- **Morning after,** his body drops a **found phone**, the way Bob's tag did at level 5. It fills the Walker's "Who it was" line for this one man (it replaces the generic fridge-list phone for this drop).
+
+**Found phone: "Who it was"**
+- 📷 Lock screen: a school kitchen, a tray line, one tray with a face made of peas. Underneath, a child's drawing taped to the steel: "THANK YOU MR DENNY".
+- ✉️ Last text sent: "400 trays done. i'm not even hungry. weird" *(sent a year ago, on the first day)*
+
+**Scene 1 · The morning after the gate** · ✉️ Haven · 🟡 *(draft)*
+1. ✉️ Lena: 📷 an apron with a name tag, "DENNY" · "walker at the gate had a hairnet on. it stopped. it looked right at us"
+2. ✉️ Amy: "I changed his dressing at the camp. He said thank you." *(beat)* "I should have said something."
+3. ✉️ Marcus: "We were all running."
+4. ✉️ Ben: "He was calling us. I heard him all the way to the road."
+5. ✉️ Lena: "i heard him too. i'd keep running again. i just wanted somebody to say it"
+6. ✉️ Marcus: "Nobody's saying it. Put him with the others."
+
+**Scene 2 · The phone** · when the player opens it · 📱 *(draft)*
+1. ✉️ Lena: 📷 the lock screen, the tray with the pea face · "this was his"
+2. ✉️ Amy: "Millbrook Elementary. He cooked for the whole school."
+3. ✉️ Ben: "Four hundred trays a day. And he ended up on a road with nothing to eat."
+4. ✉️ Marcus, Private: "He gave me his place at the fire once. I didn't know his name."
+- You get: 📄 **Denny's name tag** (Files → Papers, a line in the Timeline: *Day 1, the camp road: Denny Marsh*).
+- *(No reward, no punishment. The cost is that the town knows his name.)*
+
+*Why this fits:* a bitten man dies of the fever or the horde, and a man past the line gets up. He is a Walker because he was a cook with no special gear.
+
+---
+
+## Path B: Help him. He lived. **draft**
+
+**What the ten seconds did:** nothing that stopped the bite, and he knows it. He **walked off alone** rather than slow them down, burning with fever. **He did not hide it.** He told Amy the truth and kept walking until June's gate: the pickles at **Greenwater** broke the fever overnight, as they always do. That is why he shows up there, not at the Haven.
+
+**When and where:** **level 4 (era 1)**, on a trip to **Greenwater** (the chapel and graveyard trip), and again at **level 5 or 6**, the next Greenwater trade.
+
+**Scene 1 · A man at the well** · level 4, on a trip · ✉️ Haven · 🟢 *(draft)*
+1. ✉️ Lena: 📷 a man in a hairnet, mending a fence at Greenwater, a jar of pickles on the post · "that's him. the man from the road. i know that apron"
+2. ✉️ Amy: "He's standing. He's upright. That was a bite fever on day two."
+3. ✉️ Marcus: "How?"
+4. ✉️ Lena: "june says pickles. he ate a whole jar. she says he cried"
+5. ✉️ Ben: "Told you pickles on anything bleeding."
+6. ✉️ Amy: "...I didn't believe it. I should have."
+- Lena, in town, to you *(optional line)*: "he asked if we're the ones who stopped. i said yes. don't tell marcus i said that"
+
+**Scene 2 · The thank-you** · level 5 or 6, Greenwater's next trade · ✉️ June · 🟢 **small choice** *(draft)*
+1. ✉️ June: "Denny's been here a month, hon. Cooks for the whole street 🥒"
+2. ✉️ June: 📷 a trestle table, bowls, a pea face on one bowl · "He says to tell the lady with the bandages thank you"
+3. ✉️ Denny *(a new thread, short and shy)*: "Mr Marsh. Denny. I've got nothing to give you but this." 📄 a hand-copied recipe: **"School-kitchen soup, for 40"**
+- You get: 📄 **Denny's soup recipe** (Files → Papers). A small reward: **one week of slightly cheaper cooking** (numbers for the Balance chat; a lighter number than any gear).
+- ↩︎ **Small choice, shown on the thank-you:**
+  - **"Come and cook for us."** · + A cook in the Haven: the kitchen runs a little faster · − June loses a pair of hands and says so, one line, and is cooler for a week
+  - **"Stay where you're safe."** · + June is warmer, and he sends a jar of pickles every few levels · − No cook
+- Next morning · asked to come: 💬 Denny, at the barn door with his bag: "Hello. Is anyone hungry?" 💬 Lena: "you have no idea" · stayed: ✉️ June: "He's staying, hon. He said that's what he owed Greenwater. A jar's on its way."
+
+**Optional echo, level 10 only (after Banner 2)** *(draft)*
+- If he is in the Haven: 💬 Amy, quiet, to Marcus: "Denny ate canteen lunches for eleven years." 💬 Marcus: "So he's past it too." 💬 Amy: "Yes. We'll watch for him." *(He just waves from the kitchen.)*
+- If he stayed in Greenwater: ✉️ June: "Denny's asked me to write: is he one of the ones that'll get up? I said I don't know, hon. I think he does."
+
+---
+
+## Notes for the owner (all draft)
+1. **One decision:** is he the bandaged stranger from Act 2 (my suggestion, it makes "I'm not turned!" true), or a different man?
+2. **Why level 4:** Greenwater has been met (level 1), and Bob's tag (level 5) comes after. His return is quiet, and the opening choice is the player's to remember, not to be punished for.
+3. **Contradictions checked:** fever three days, pickles break it overnight, past-the-line deaths get up, nobody names Freshlock before level 10, the found-phone format is one photo plus one last text.
+4. **For the Balance chat if approved:** the recipe's one-week bonus and the cook's speed are placeholders. Build order: the lines first, then the Walker skin (hairnet, name tag) for Path A and Denny's Greenwater figure for Path B.

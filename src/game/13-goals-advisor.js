@@ -129,7 +129,7 @@ function hvOpen(spoken) {   /* the chat opens, once; spoken: the charger scene h
 function hvSend(k, extra) {
   const H = hv(), T = HV[k]; if (!T || H.sent[k]) return; H.sent[k] = 1;
   if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur, null, true);
-  if (!H.opened) { if (!H.msgs.length) hvOpen(); else H.opened = 1; }
+  if (!H.opened) { if (!H.msgs.length) hvOpen(!!(S.sc2 && S.sc2.charger)); else H.opened = 1; }   /* 16 Dec: a town that came through the new opening has heard Marcus's and Ben's first two lines out loud (the opening's end, the charger scene) */
   const lv = extra && /level (\d+)/.exec(extra), L = (T.pre || []).map((x) => ({ w: x[0], t: x[1] }));
   H.cur = k; H.head = 0; S.hvShow = null; hvHead();
   L.push({ w: T.who, t: T.t, k, a: 1, hd: 1 }); (T.post || []).forEach((x) => L.push({ w: x[0], t: x[1] })); if (lv) L.push({ w: T.who, t: `Not yet. Haven level ${lv[1]} first.` });   /* the level lock is its own message: the ask stays clean */
@@ -192,7 +192,8 @@ function hvRing() {   /* one lime ring on the thing to tap; the dock icon first,
 /* 3D.406 (W280 step 5, apps arrive; owner, 29 Nov: "Do what you recommend": A with D's card). A town set up through Hello starts with Build
    only; the rest are dashed empty places in the dock. Each app installs when the town needs it (a ring fills over its icon, then a
    notification), and whoever asked sends it in The Haven as a card: More (Messages) once the water is in, People for the first walkers,
-   Town when the first goal comes, Explore the first morning. One at a time. Towns from before (no S.apps) and Skip setup keep every app. */
+   Town when the first goal comes, Explore the first morning. One at a time. Towns from before (no S.apps) and Skip setup keep every app.
+   16 Dec (owner): Build, More, People and Town are on the phone from the start; only Explore arrives now. */
 const APP_BTN = { explore: 'mExp', people: 'mSurv', town: 'mTown', more: 'mGuide', build: 'mBuild' };
 const APP_IN = { more: ['More', 'Marcus', 'the chat lives in Messages.', () => (S.stage || 0) >= 1, [['Marcus', "Added a shortcut. The chat's in Messages now."]], []],   /* 3D.539: [name, who, card line, when, texts before the card, texts after it] */
   people: ['People', 'Lena', 'see who does what.', () => (S.stage || 0) >= 1 && (S.kills || 0) >= 1 || (S.stage || 0) >= 2, [['Lena', "put 'people' on your phone. see who does what"], ['Lena', 'so you stop asking where marcus is']], [['Marcus', "I'm at the fence."]]],

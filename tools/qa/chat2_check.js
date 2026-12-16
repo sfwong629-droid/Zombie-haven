@@ -21,7 +21,7 @@ const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]]
     const texts = () => p.evaluate(() => ZH.S.hv.msgs.map((m) => m.w + ': ' + m.t));
     const st = (f) => p.evaluate(f);
     /* a new town, tips on, nothing sent yet */
-    await p.evaluate(() => { const S = ZH.S; S.introOff = false; S.hvOff = 0; S.tut = {}; S.stage = 0; S.hv = null; ZH.NF.list.length = 0; }); await tips();
+    await p.evaluate(() => { const S = ZH.S; S.introOff = false; S.hvOff = 0; S.tut = {}; S.stage = 0; S.hv = null; S.sc2 = null; ZH.NF.list.length = 0; });   /* 16 Dec: the chat on its own, without the opening's Day 1 scenes (opening2_check plays those) */ await tips();
     await p.evaluate(() => { ZH.tutTick(); ZH.ui(); });
     /* the first seconds: dots, the texts one by one, one notification */
     await p.waitForTimeout(900);

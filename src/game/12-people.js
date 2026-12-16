@@ -384,8 +384,8 @@ function visitorArrival(force) {   /* force (3D.423, test towns): no wait, and t
   /* 3D.134 owner: you see them come. They walk in off the highway to the edge of town, stop and wave (the real wave clip, on the real map),
      and only then does the card ask. Until the player decides they are a guest: not in the town list, not saved, and zombies ignore them. */
   const a = hwyEnd(), hq = world.buildings.find((b) => b.type === 'hq'), g = traderSpot(hq ? hq.x + 1 : 7 + OFF, hq ? hq.y - 2 : 6 + OFF), v = mk(name, job, lv, a[0], a[1], S.sv.length);
-  v.sat = 3; v.src = 'gate'; v.w = tc(a[0], a[1]); v.pv = { ...v.w }; v.home = tc(a[0], a[1]); v.goal = tc(g.x, g.y); v.mode = 'arrive'; v.path = null; v.guest = true; guest = v;
-  { const P = Wd.findPath(world, tileOf(v.w), { x: g.x, y: g.y }, false, 0); if (P && P.length > 21) { v.w = tc(P[P.length - 21].x, P[P.length - 21].y); v.pv = { ...v.w }; } }   /* 3D.158 owner (Noah sliding): the newcomer walks at an ordinary pace now, so he starts on the highway about 20 tiles out (about half a minute) instead of jogging in from the map's edge */
+  v.sat = 3; v.src = 'gate'; v.w = tc(a[0], a[1]); v.pv = { ...v.w }; v.home = tc(a[0], a[1]); v.goal = tc(g.x, g.y); v.mode = 'arrive'; v.path = null; v.guest = true; v.via = farmVia(); guest = v;
+  { const P = entryRoute(tileOf(v.w), { x: g.x, y: g.y }); if (P && P.length > 21) { v.w = tc(P[P.length - 21].x, P[P.length - 21].y); v.pv = { ...v.w }; if (v.via && P.length - 21 > P.findIndex((q) => q.x === v.via.x && q.y === v.via.y)) v.via = null; } }   /* 3D.158 owner (Noah sliding): the newcomer walks at an ordinary pace now, so he starts on the highway about 20 tiles out (about half a minute) instead of jogging in from the map's edge */
   v.quirk = newcomerQuirk(v);
   radio('dj', rLine('guest'), { key: 'guest', act: () => { if (guest && guest.w) centerOn(guest.w.x, guest.w.y); } });
 }
@@ -408,5 +408,5 @@ function guestTick() {
   const v = guest; if (!v) return; v.pv = { x: v.w.x, y: v.w.y }; v.moving = false; if (v.bark && --v.bark.f <= 0) v.bark = null;
   if (v.mode === 'arrive') { const r = followPath(v, v.goal, WALK);   /* 3D.158 owner's log (Noah sliding): 1.5x walking pace was a jog the legs could not keep up with (85%), so he slid all the way in */
     v.moving = r === 'moving'; if (r !== 'moving') { v.mode = 'greet'; v.path = null; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; guestAsk(v); } }
-  else if (v.mode === 'leave') { const r = followPath(v, v.home, WALK); v.moving = r === 'moving'; if (r !== 'moving') guest = null; }
+  else if (v.mode === 'leave') { if (!v.viaL) { v.viaL = 1; v.via = farmVia(); } const r = followPath(v, v.home, WALK); v.moving = r === 'moving'; if (r !== 'moving') guest = null; }
 }

@@ -8,7 +8,11 @@ const NODE = {
   rock:  { res: 'stone', charges: 4, regrow: 96,  ticks: 900, amt: 2, act: 'Mining',     verb: 'mine', icon: '⛏' },
   wreck: { res: 'mat',   charges: 2, regrow: 120, ticks: 800, amt: 2, act: 'Salvaging',  verb: 'salvage', icon: '🔧' },
   bin:   { res: 'cloth', charges: 2, regrow: 96,  ticks: 500, amt: 1, act: 'Searching',  verb: 'search', icon: '🧵' },   /* V3D.25 clothes bins, out past the walls */
+  /* 3D.436 the farm (owner, 16 Dec): loose boards and old machines round the farm buildings. Stripped once; they do not come back (the buildings stay standing). */
+  plank: { res: 'wood',  charges: 3, regrow: 1e6, ticks: 700, amt: 3, act: 'Pulling boards', verb: 'strip', icon: '🪵', why: 'Pulling loose boards off the old farm' },
+  junk:  { res: 'mat',   charges: 2, regrow: 1e6, ticks: 800, amt: 2, act: 'Salvaging',  verb: 'salvage', icon: '🔧', why: 'Stripping scrap from the burned farmhouse and old machines' },
 };
+const FARM_SALV = [];   /* [x, y, 'plank' | 'junk'] of the map (set by setMap) */
 const BIN_SPOTS = [[1, 1], [14, 1], [0, 19], [15, 19], [18, 9], [26, 3], [24, 18], [16, 27], [6, 28], [27, 28]].map(SH);
 const ROCK_SPOTS = [[3, 1], [8, 1], [12, 1], [0, 9], [0, 13], [15, 9], [15, 14], [2, 20], [9, 21], [14, 20], [18, 4], [23, 8], [19, 15], [25, 13], [22, 20], [17, 25], [11, 27], [5, 25], [25, 24], [21, 11]].map(SH);
 /* 3D.101 the new outer ring (the OFF-wide frame added round the old map) gets its own trees, rocks and clothes bins; the highway
@@ -24,19 +28,21 @@ const ROCK_SPOTS = [[3, 1], [8, 1], [12, 1], [0, 9], [0, 13], [15, 9], [15, 14],
    comes easily and what has to be fetched or traded for. 'road' is the land every town used until now. The lists are rebuilt in place
    (the 3D view and the node code hold on to the same arrays). Thinning and adding use fixed hashes, so a map is the same every time. */
 const MAPS = {
+  farm:     { name: 'The Farm',     icon: '🚜', desc: "Ben's uncle's farm off Route 9: a burned house, a red barn, fields and a county road. The only land for new games.", wreck: .17 },   /* the road, the yard and the fields take some of the scatter, so a little more of it elsewhere keeps the scrap within reach of the camp about as it was */
   road:     { name: 'Roadside',     icon: '🛣️', desc: 'The usual land: a bit of everything.' },
   pines:    { name: 'Pine Hollow',  icon: '🌲', desc: 'Thick woods. Wood is easy; scrap and stone are scarce.', tree: .1, rockKeep: .5, wreck: .05 },
   ridge:    { name: 'Quarry Ridge', icon: '⛰️', desc: 'Bare rock. Stone is easy; wood is scarce.', rock: .08, treeKeep: .45, wreck: .09 },
   junction: { name: 'The Junction', icon: '🚗', desc: 'A choked crossroads. Wrecks and clothes bins everywhere; few trees.', car: .035, bin: .03, treeKeep: .55, wreck: .2 },
 };
-const MAP_BASE = { tree: TREE_SPOTS.map((p) => [...p]), rock: ROCK_SPOTS.map((p) => [...p]), car: CAR_SPOTS.map((p) => [...p]), bin: BIN_SPOTS.map((p) => [...p]) };
-let curMap = 'road';
+const MAP_BASE = { tree: TREE_SPOTS.map((p) => [...p]), rock: ROCK_SPOTS.map((p) => [...p]), car: CAR_SPOTS.map((p) => [...p]), bin: BIN_SPOTS.map((p) => [...p]), crate: CRATE_SPOTS.map((p) => [...p]), debris: DEBRIS_SPOTS.map((p) => [...p]) };
+let curMap = 'farm';
 /* 3D.296 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 2 in 13-LONG-GAME 3a: wood does not run out on day 1). In every bot
    town wood was at 0 from the end of the first day: the first buildings cost more wood than four people chop. Up to level 3 (about the first
    sitting) a felled load of wood carries EARLY_WOOD more, and the Roadside Camp starts with 20 wood (was 12). */
 const EARLY_WOOD = 2, earlyWood = () => ((S.lvl || 1) <= 3 ? EARLY_WOOD : 0);
 function setMap(k) { k = MAPS[k] ? k : 'road'; const M = MAPS[k]; S.map = k; curMap = k;
-  const L = { tree: TREE_SPOTS, rock: ROCK_SPOTS, car: CAR_SPOTS, bin: BIN_SPOTS }; for (const q in L) { L[q].length = 0; L[q].push(...MAP_BASE[q].map((p) => [...p])); }
+  const L = { tree: TREE_SPOTS, rock: ROCK_SPOTS, car: CAR_SPOTS, bin: BIN_SPOTS, crate: CRATE_SPOTS, debris: DEBRIS_SPOTS }; for (const q in L) { L[q].length = 0; L[q].push(...MAP_BASE[q].map((p) => [...p])); }
+  Wd.setFarm(k === 'farm'); FARM_SALV.length = 0; if (k === 'farm') farmLand();
   if (k !== 'road') { const keep = (list, f, a, b) => { if (f == null) return; for (let i = list.length - 1; i >= 0; i--) if (hash2(list[i][0] * a + 3, list[i][1] * b + 5) >= f) list.splice(i, 1); };
     keep(TREE_SPOTS, M.treeKeep, 11, 17); keep(ROCK_SPOTS, M.rockKeep, 13, 7);
     const used = new Set([...TREE_SPOTS, ...ROCK_SPOTS, ...CAR_SPOTS, ...BIN_SPOTS, ...CRATE_SPOTS, ...DEBRIS_SPOTS].map(([x, y]) => x + ',' + y)), core = (x, y) => x >= OFF + 2 && x <= OFF + 13 && y >= OFF + 5 && y <= OFF + 16,   /* the camp and its first buildings stay clear */
@@ -45,11 +51,31 @@ function setMap(k) { k = MAPS[k] ? k : 'road'; const M = MAPS[k]; S.map = k; cur
       if (h < t) TREE_SPOTS.push([x, y]); else if (h < r) ROCK_SPOTS.push([x, y]); else if (h < c) CAR_SPOTS.push([x, y]); else if (h < b) BIN_SPOTS.push([x, y]); } }
   wreckKey = ''; S.nodeVer = (S.nodeVer || 0) + 1; }
 
+
+/* 3D.436 the farm as the land (owner, 16 Dec): the same trees, rocks, wrecks and bins as the Roadside land, minus what stands on the county road,
+   the driveway, the yard, the farm buildings and the fields, plus a windbreak of trees along the margins (gatherable), and the farm's own salvage.
+   The wood, stone and scrap within reach of the camp stay about what they were (checked by tools/qa/farm_map_check.js). */
+function farmLand() {
+  const F = Wd.FARM, gone = (x, y) => !!Wd.farmAt(x, y) || Wd.farmShoulder(x, y), cx = 14, cy = 18;
+  const near = (L) => L.filter(([x, y]) => Math.hypot(x - cx, y - cy) < 12).length, base = { tree: near(TREE_SPOTS), rock: near(ROCK_SPOTS), car: near(CAR_SPOTS) + 0, bin: near(BIN_SPOTS) };
+  for (const L of [TREE_SPOTS, ROCK_SPOTS, CAR_SPOTS, BIN_SPOTS, CRATE_SPOTS, DEBRIS_SPOTS]) for (let i = L.length - 1; i >= 0; i--) if (gone(L[i][0], L[i][1])) L.splice(i, 1);
+  const used = () => new Set([...TREE_SPOTS, ...ROCK_SPOTS, ...CAR_SPOTS, ...BIN_SPOTS, ...CRATE_SPOTS, ...DEBRIS_SPOTS, ...FARM_SALV].map(([x, y]) => x + ',' + y));
+  const add = (L, x, y, u) => { if (!Wd.inMap(x, y) || gone(x, y) || u.has(x + ',' + y) || Wd.hwyAt(x, y)) return; L.push([x, y]); u.add(x + ',' + y); };
+  { const u = used(); for (let y = 11; y <= 40; y += 2) { add(TREE_SPOTS, 5, y, u); add(TREE_SPOTS, 39 - (y % 4 ? 0 : 1), y + 1, u); } for (const [x, y] of [[4, 10], [5, 6], [3, 3 + 3], [17, 5], [12, 5], [8, 5], [14, 5]]) add(TREE_SPOTS, x, y, u); }   /* the windbreak: a tree-line along the west and east margins, a few old shade trees by the yard */
+  for (const q of F.salvage) FARM_SALV.push([q.x, q.y, q.k]);
+  /* top up what the camp can reach: the fields took some of the trees and rocks, and the old frame filled in the rest */
+  const core = (x, y) => x >= OFF + 2 && x <= OFF + 13 && y >= OFF + 5 && y <= OFF + 16;
+  for (const [key, L, salt] of [['tree', TREE_SPOTS, 3], ['rock', ROCK_SPOTS, 5], ['bin', BIN_SPOTS, 7]]) { let n = near(L), u = used();
+    for (let r = 4; r < 12 && n < base[key]; r++) for (let y = cy - r; y <= cy + r && n < base[key]; y++) for (let x = cx - r; x <= cx + r && n < base[key]; x++) {
+      if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r || Math.hypot(x - cx, y - cy) >= 12 || core(x, y) || u.has(x + ',' + y) || gone(x, y) || Wd.hwyAt(x, y) || hash2(x * 17 + salt, y * 13 + 1) > .22) continue;
+      L.push([x, y]); u.add(x + ',' + y); n++; } }
+}
+
 const nodeKey = (x, y) => x + ',' + y;
 function nodeList() {
-  return [...TREE_SPOTS.map(([x, y]) => ({ k: 'tree', x, y })), ...ROCK_SPOTS.map(([x, y]) => ({ k: 'rock', x, y })), ...[...CAR_SPOTS, ...wreckSpots()].map(([x, y]) => ({ k: 'wreck', x, y })), ...BIN_SPOTS.map(([x, y]) => ({ k: 'bin', x, y }))];
+  return [...TREE_SPOTS.map(([x, y]) => ({ k: 'tree', x, y })), ...ROCK_SPOTS.map(([x, y]) => ({ k: 'rock', x, y })), ...[...CAR_SPOTS, ...wreckSpots()].map(([x, y]) => ({ k: 'wreck', x, y })), ...BIN_SPOTS.map(([x, y]) => ({ k: 'bin', x, y })), ...FARM_SALV.map(([x, y, k]) => ({ k, x, y }))];
 }
-function nodeKindAt(x, y) { if (TREE_SPOTS.some(([a, b]) => a === x && b === y)) return 'tree'; if (ROCK_SPOTS.some(([a, b]) => a === x && b === y)) return 'rock'; if ([...CAR_SPOTS, ...wreckSpots()].some(([a, b]) => a === x && b === y)) return 'wreck'; if (BIN_SPOTS.some(([a, b]) => a === x && b === y)) return 'bin'; return null; }
+function nodeKindAt(x, y) { if (TREE_SPOTS.some(([a, b]) => a === x && b === y)) return 'tree'; if (ROCK_SPOTS.some(([a, b]) => a === x && b === y)) return 'rock'; if ([...CAR_SPOTS, ...wreckSpots()].some(([a, b]) => a === x && b === y)) return 'wreck'; if (BIN_SPOTS.some(([a, b]) => a === x && b === y)) return 'bin'; { const f = FARM_SALV.find(([a, b]) => a === x && b === y); if (f) return f[2]; } return null; }
 function treeNode(x, y) { S.nodes ||= {}; const k = nodeKey(x, y); return S.nodes[k] || (S.nodes[k] = { left: NODE[nodeKindAt(x, y) || 'tree'].charges, regrow: 0, mark: false }); }
 function treeBlocked(x, y) { return !!(Wd.buildingAt(world, x, y) || Wd.wallAt(world, x, y) || Wd.isRoad(world, x, y) || (S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h)); }
 function nodeState(x, y) { if (treeBlocked(x, y)) return null; const n = (S.nodes || {})[nodeKey(x, y)]; return !n || n.left > 0 ? (n && n.mark ? 'marked' : 'full') : 'empty'; }
@@ -88,7 +114,7 @@ function tryGather(s) {
   if (!t) return false;
   const c = tc(t.x, t.y), dx = s.w.x - c.x, dy = s.w.y - c.y, d = Math.hypot(dx, dy) || 1;
   s.gatherAt = nodeKey(t.x, t.y); s.gatherK = t.k; s.dest = { x: c.x + dx / d * .5, y: c.y + dy / d * .5 }; s.mode = 'walk'; s.purpose = 'gath-out'; s.path = null; s.stateTicks = 2400;
-  s.why = nodeState(t.x, t.y) === 'marked' ? `Off to ${NODE[t.k].verb} the marked ${t.k}` : { tree: 'Chopping wood', rock: 'Breaking rocks for stone', wreck: 'Salvaging scrap from a wreck', bin: 'Searching a clothes bin for cloth' }[t.k]; return true;
+  s.why = nodeState(t.x, t.y) === 'marked' ? `Off to ${NODE[t.k].verb} the marked ${t.k}` : { tree: 'Chopping wood', rock: 'Breaking rocks for stone', wreck: 'Salvaging scrap from a wreck', bin: 'Searching a clothes bin for cloth' }[t.k] || NODE[t.k].why; return true;
 }
 function gatherTick(s) {
   s.moving = false; const [x, y] = (s.gatherAt || '').split(',').map(Number), st = s.gatherAt ? nodeState(x, y) : null, K = NODE[s.gatherK || 'tree'];
@@ -98,7 +124,7 @@ function gatherTick(s) {
   const n = treeNode(x, y); n.left--; if (n.left <= 0) { n.regrow = nowH() + K.regrow; n.mark = false; } S.nodeVer = (S.nodeVer || 0) + 1;
   const bonus = (K.res === 'wood' ? (s.job === 'Scavenger' || s.job === 'Farmer' ? 1 : 0) : K.res === 'stone' ? (s.job === 'Engineer' ? 1 : 0) : (s.job === 'Scavenger' ? 1 : 0)) + (stat(s, 'str') >= 7 ? 1 : 0);
   if (s.gatherK === 'wreck' && rnd() < .4) {   /* 3D.131 was .22 */ S.fuel = Math.min(rareCap(), (S.fuel || 0) + 1); flow('fuel', 'Siphoned from wrecks', 1); floats.push({ w: { ...s.w }, t: '+1 ⛽', col: '#ffb36b', a: 80, big: true }); bark(s, 'fuel', {}, { pri: 1 }); }   /* V3D.25: a wreck sometimes still has fuel in the tank */
-  if (rnd() < .2) bark(s, { tree: 'chop', rock: 'mine', wreck: 'wreck', bin: 'bin' }[s.gatherK || 'tree']);
+  if (rnd() < .2) bark(s, { tree: 'chop', rock: 'mine', wreck: 'wreck', bin: 'bin', plank: 'chop', junk: 'wreck' }[s.gatherK || 'tree']);
   s.carriedLoot = K.res; s.carryAmt = (K.res === 'cloth' ? K.amt + (rnd() < .4 ? 1 : 0) : K.amt + bonus + TOOL_AMT[toolLvl(s.gatherK || 'tree', true)] + (K.res === 'wood' ? earlyWood() : 0)) + carryBonus(s);   /* 3D.28 backpacks */ s.gatherAt = null; s.faceW = null; s.activity = null; gainXp(s, 1);
   const jb = jobFor(K.res); s.gjob = null;
   if (jb) { jb.j.inb[K.res] = (jb.j.inb[K.res] || 0) + s.carryAmt; s.gjob = jb.j.id; s.dest = jobPt(jb); s.why = `Bringing ${RES_ICON[K.res]} to the ${jobName(jb)}`; }

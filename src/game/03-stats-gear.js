@@ -325,6 +325,7 @@ const zombieTypes = {
   lasher: { name: 'Lasher', hp: 34, atk: 5, aggro: 3.6, chase: .012, reward: 34, ren: 3, weight: 2, alert: 6, isNew: 1, desc: 'Hooks a shooter from 2 tiles and paralyses them for about 8 s. Kill it first; Guards often brace and hold. Arms too long, grudge against archers.' },   /* 3D.80 the user's model; from day 8 */
   rotbomb: { name: 'Rotbomb', hp: 45, atk: 5, aggro: 2.2, chase: .0095, reward: 30, ren: 3, weight: 2, alert: 4, isNew: 1, desc: 'Bursts on death, hurting everyone and every wall within 2 tiles, zombies too. Kill it at range or outside the walls. A clown full of rot.' },   /* 3D.80 the user's model; from day 9 */
   leaper: { name: 'Leaper', hp: 24, atk: 5, aggro: 3.4, chase: .024, reward: 28, ren: 2, weight: 3, alert: 6, isNew: 1, desc: 'Jumps Wood Fences and Gates and lands inside; a Log Palisade or stronger stops it. Weak and fast. Still going for a personal best.' },   /* 3D.453 the first of the eleven new kinds (10e-leaper.js) */
+  digger: { name: 'Digger', hp: 95, atk: 8, aggro: 2.4, chase: .0085, reward: 55, ren: 4, weight: 3, alert: 5, isNew: 1, desc: 'Digs under a wall instead of breaking it, then bursts up on the far side. A dirt mound shows where, a few seconds before. Tough and slow.' },   /* 3D.540 the second of the eleven new kinds (10g-digger.js) */
   raider: { name: 'Raider', hp: 55, atk: 7, aggro: 2.6, chase: .019, reward: 0, ren: 3, weight: 0, alert: 0 },   /* V2.13: human raiders */
   boss: { name: 'Mutant Boss', hp: 260, atk: 14, aggro: 7.5, chase: .0085, reward: 0, ren: 25, weight: 0, alert: 7 },   /* V2.13: boss every 3rd night */
 };
@@ -391,7 +392,7 @@ const AUTO_HELP_DAYS = 3, BLEED_CALL = 1800;   /* 3D.326: the truck comes by its
    zombie's pace and the zombies follow it off the map (the car-alarm lure, on wheels). S.truck = { path, i, leg: 'in' | 'stop' | 'out', t }. */
 const TRUCK = { inSpd: .05, outSpd: .022, stop: 240, stopMax: 6000, honk: 150, lead: 3.5, wait: 9000 };
 function truckRoute() {   /* from the highway's east end to the Camp (or the middle of town), on the road where it can */
-  const end = { x: COLS - 1, y: Wd.HWY_Y }, c = campB(), to = c ? Wd.approachTile(c) : tileOf(townCentre()), p = Wd.findPath(world, end, to);
+  const end = { x: COLS - 1, y: Wd.HWY_Y }, c = campB(), to = c ? Wd.approachTile(c) : tileOf(townCentre()), p = entryRoute(end, to);   /* 3D.436 on the farm it comes up the county road and turns in at the driveway */
   if (!p || !p.length) return null; const all = [end, ...p]; return all.slice(0, Math.max(2, all.length - 2)).map((q) => ({ x: q.x + .5, y: q.y + .5 })); }   /* it parks two tiles short of the Camp's door, not on top of it */
 function truckStart() {
   for (const q of S.sv) if (q.mode === 'down') { q.stable = true; q.why = 'Help is coming: Greenwater is nearly here'; }   /* the bleed stops: their medic talks the town through it on the radio */

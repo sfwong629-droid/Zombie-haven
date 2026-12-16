@@ -90,6 +90,9 @@
       for (const [dt, k, v, r] of hits) { sfx(c, o, t + dt, k + rnd3(), v * .36, r); sfx(c, o, t + dt, 'metalL' + rnd3(), v * .19, 1.35); }
     },
     click: (c, o, t) => { pluck(c, o, t, 1400, .12, .08); noise(c, o, t, .012, .08, 4500, 2); },
+    ping: (c, o, t) => { bell(c, o, t, N(24), .09); bell(c, o, t + .13, N(31), .08); },   /* W321: a phone's notification */
+    buzz: (c, o, t) => { for (let i = 0; i < 3; i++) { tone(c, o, t + i * .16, 92, .11, 'sawtooth', .16); noise(c, o, t + i * .16, .1, .09, 180, 1.2, 'lowpass'); } },   /* a phone shaking on a table */
+    glass: (c, o, t) => { noise(c, o, t, .09, .5, 3200, .7, 'highpass'); tone(c, o, t, 90, .25, 'sine', .35, 45); for (let i = 0; i < 9; i++) tone(c, o, t + .03 + i * .045, 2400 + Math.random() * 3600, .07, 'triangle', .07); },   /* the screen cracks */
     chime: (c, o, t) => { bell(c, o, t, N(15), .09); bell(c, o, t + .09, N(22), .08); },
     reward: (c, o, t) => { [12, 16, 19, 24].forEach((s, i) => bell(c, o, t + i * .08, N(s), .08)); pluck(c, o, t, N(0), .2, 1); },
     coin: (c, o, t) => { clang(c, o, t, 1800, .07, .35); clang(c, o, t + .07, 2400, .07, .5); },
@@ -218,8 +221,8 @@
   /* Effects switched over to the remake, one group per build (Music chat; owner-approved in the sound review, 18-21 Nov) */
   const NEW_LIVE = { click: 'click', chime: 'chime', reward: 'reward_a', coin: 'coin', rankup: 'rankup', event: 'event', rescued: 'rescued',   /* 3D.353: menu and reward sounds */
     night: 'night', dawn: 'dawn', alarm: 'alarm', radio: 'radio_c', caralarm: 'caralarm', woof: 'woof',   /* 3D.355: the clock, warnings, the radio and the town's animals */
-    hit: 'hit', hurt: 'hurt', kill: 'kill', groan: 'groan', boss: 'boss', breach: 'breach', down_f: 'down_f', down_m: 'down_m', scream: 'scream_a', gatling: 'gatling_b' };   /* 3D.357: fights, the dead, and the Screamer's and the Gatling Boss's own sounds */
-  const NEW_KEYS = ['down_f', 'down_m', 'scream', 'gatling'];   /* effects that only the remake has (no old version) */
+    hit: 'hit', hurt: 'hurt', kill: 'kill', groan: 'groan', boss: 'boss', breach: 'breach', down_f: 'down_f', down_m: 'down_m', scream: 'scream_a', gatling: 'gatling_b', dig: 'dig_b' };   /* 3D.357: fights, the dead, and the Screamer's and the Gatling Boss's own sounds; the Digger's scoops (take B, review round 9) with the Digger */
+  const NEW_KEYS = ['down_f', 'down_m', 'scream', 'gatling', 'dig'];   /* effects that only the remake has (no old version) */
   for (const [k, n] of Object.entries(NEW_LIVE)) FX[k] = NEWFX[n];
   /* ---- 3D.50 music: a generative score in three moods, all synthesised (offline, original) ----
      day    folk guitar fingerpicking (Karplus-Strong strings) over soft strings, a breathy whistle tune now and then (A minor, 84 bpm)
@@ -281,7 +284,7 @@
      recorded; notes in between are re-pitched. Until they have loaded, the synth versions play instead. */
   const INST = { fid: [4, 6], gtr: [2, 5], nyl: [2, 5], bass: [1, 3], banjo: [3, 5], harp: [4, 5], vibes: [3, 5], tpt: [3, 5], str: [2, 5], mbox: [4, 6], whis: [4, 6], ep: [3, 5], cello: [2, 3], brass: [3, 4], timp: [2, 2], piano: [3, 6], flu: [4, 6], glk: [5, 7], acc: [3, 6], pz: [2, 5], obo: [4, 6], cel: [4, 7], hrn: [2, 5], tub: [4, 5] };
   const KIT = ['cajon_lo', 'cajon_hi', 'shaker_dn', 'shaker_up', 'clap', 'snare', 'hat', 'kick', 'tom', 'ride'];
-  const SFXN = ['chop', 'pizzi', ...['woodH', 'woodL', 'woodM', 'metalL'].flatMap((k) => [0, 1, 2].map((i) => k + i)), 'rooster', 'dog0', 'zgroan0', 'zgroan1', 'zgroan2', 'zgroan3', 'zgroan4', 'zgroan5', 'zgroan6', 'rockb0', 'rockb1', 'rockb2', 'rockf0', 'rockf1', 'rockf2', 'oofm0', 'ooff18', 'ooff19', 'zscream0', 'gunsm0', 'gunsm1', 'motor0'], SFXB = {};   /* 3D.57 recorded effects; 3D.355 the rooster and the dog; 3D.357 zombies, falling stone, the survivors' grunts, the Screamer, the Gatling Boss */
+  const SFXN = ['chop', 'pizzi', ...['woodH', 'woodL', 'woodM', 'metalL'].flatMap((k) => [0, 1, 2].map((i) => k + i)), 'rooster', 'dog0', 'zgroan0', 'zgroan1', 'zgroan2', 'zgroan3', 'zgroan4', 'zgroan5', 'zgroan6', 'rockb0', 'rockb1', 'rockb2', 'rockf0', 'rockf1', 'rockf2', 'oofm0', 'ooff18', 'ooff19', 'zscream0', 'gunsm0', 'gunsm1', 'motor0', 'digg0', 'digg1', 'dugg0', 'dugg1', 'dugg2'], SFXB = {};   /* 3D.57 recorded effects; 3D.355 the rooster and the dog; 3D.357 zombies, falling stone, the survivors' grunts, the Screamer, the Gatling Boss */
   const rnd3 = () => Math.floor(Math.random() * 3);
   function sfx(c, out, t, k, vol, rate = 1) { const b = SFXB[k]; if (!b) return false; const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate * (1 + (Math.random() - .5) * .05); const g = c.createGain(); g.gain.value = vol; s.connect(g); g.connect(out); s.start(t); return true; }
   const NOTES = [['C', 0], ['Eb', 3], ['Gb', 6], ['A', 9]], BANK = {}, KITB = {}; let bankP = null;
