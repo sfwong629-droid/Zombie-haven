@@ -44,7 +44,7 @@ function vehReturn(t) {
   if (t.found) setTimeout(() => vehArrive(t.found, 'The squad brought home'), 1200);
 }
 function vehDrive(k, back) {   /* the vehicle drives between its Garage and the highway (the renderer shows it) */
-  const g = bOf('garage')[0]; if (!g) return; const at = Wd.approachTile(g), end = { x: COLS - 1, y: Wd.HWY_Y }, p = Wd.findPath(world, at, end); if (!p || !p.length) return;
+  const g = bOf('garage')[0]; if (!g) return; const at = Wd.approachTile(g), end = { x: COLS - 1, y: Wd.HWY_Y }, p = Wd.farmIsOn() ? (() => { const m = farmVia(), a = Wd.findPath(world, at, m), b = Wd.findPath(world, m, end); return a && b ? [...a, ...b] : Wd.findPath(world, at, end); })() : Wd.findPath(world, at, end); if (!p || !p.length) return;
   const path = [at, ...p].map((q) => ({ x: q.x + .5, y: q.y + .5 })); S.drive = { k, path: back ? path.reverse() : path, i: 0 };
 }
 function driveTick() { const d = S.drive; if (!d) return; d.i += .055; if (d.i >= d.path.length - 1) S.drive = null; }

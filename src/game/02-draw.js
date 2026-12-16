@@ -378,9 +378,9 @@ const CAR_SPOTS = [[0, 4], [10, 0]].map(SH);
 let wreckKey = '', wreckList = [];
 function wreckSpots() {
   const k = curMap + Wd.BUILD.x0 + ',' + Wd.BUILD.y0 + ',' + Wd.BUILD.x1 + ',' + Wd.BUILD.y1 + '#' + world.roads.size; if (k === wreckKey) return wreckList;
-  const taken = new Set([...TREE_SPOTS, ...CRATE_SPOTS, ...CAR_SPOTS, ...DEBRIS_SPOTS].map(([x, y]) => x + ',' + y)); wreckKey = k; wreckList = [];
+  const taken = new Set([...TREE_SPOTS, ...CRATE_SPOTS, ...CAR_SPOTS, ...DEBRIS_SPOTS, ...(Wd.farmIsOn() ? [...ROCK_SPOTS, ...BIN_SPOTS, ...FARM_SALV] : [])].map(([x, y]) => x + ',' + y)); wreckKey = k; wreckList = [];
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-    if (Wd.inTown(x, y) || Wd.isRoad(world, x, y) || taken.has(x + ',' + y)) continue;
+    if (Wd.inTown(x, y) || Wd.isRoad(world, x, y) || taken.has(x + ',' + y) || (Wd.farmIsOn() && (Wd.farmAt(x, y) || Wd.farmShoulder(x, y) || Wd.hwyAt(x, y)))) continue;
     if (Wd.inTown(x - 1, y) || Wd.inTown(x + 1, y) || Wd.inTown(x, y - 1) || Wd.inTown(x, y + 1)) continue;   // keep a clear strip along the border
     if (hash2(x * 7 + 1, y * 13 + 5) < (MAPS[curMap].wreck ?? .11)) wreckList.push([x, y]);
   }
