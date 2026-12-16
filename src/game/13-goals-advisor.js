@@ -14,26 +14,26 @@ const GUIDE = [
 ];
 const guideActive = () => { if (!S.guideV41) { S.guideV41 = 1; if ((S.guide || 0) > 2) S.guide--; } return S.stage >= 2 && (S.guide || 0) < GUIDE.length; };   /* 3D.41: 'Make It Home' (move-in) goal removed; old saves past it shift back one */
 /* 3D.147 owner: the radio is the tutorial. DJ Moth talks the player through each step in two or three short lines; the full hint is one tap away */
-const TUT = {
-  start: ['Morning, new folks. This is Dusk Radio, and I will walk you through it.', 'First thing: water. Tap Build, pick a Rain Barrel, and put it down inside the fence.', 'Your people carry the wood and scrap over and build it themselves.'],
-  fight: ['Water, sorted. Now the bad news: walkers wander in at the edge of town.', 'Your fighters go for them on their own. Put down three, and keep everyone else near the camp.'],
-  'Grow Food': ['Tap Build, then Garden Plot, and drop it on open ground.', 'A Farmer works it on their own and grows more. No Farmer? Anybody will do, just slower.'],
-  'A Second Garden': ['One garden will not feed a growing camp.', 'Put down a second Garden Plot before the new mouths arrive.'],
-  'A Place to Rest': ['Tired people sleep where they drop, and they wake up grumpy.', 'Build a Tent: two beds each. Later you can upgrade it to a Cabin.'],
-  'Scrap Economy': ['Every building eats a little scrap each day to keep running.', 'Build a Scrapyard and let a Scavenger work it. Kills and trips bring in scrap too.'],
-  'Grow the Camp': ['Time to move up. Tap your Camp, then Upgrade.', 'It needs wood and scrap. Idle people chop trees and strip wrecks on their own.'],
-  'Gear Up': ['A jacket stops more teeth than you would think.', 'Build an Armory and they buy basic gear themselves, or tap a survivor, then Gear, and pick from the stash.'],
-  'Train Up': ['Brains and muscles both rust. Build a Gym, a Library or a Lounge.', 'People train there in their free time, and every full bar is a permanent point.'],
-  Research: ['Build a Workbench and tap it to pick a project.', 'An Engineer there works fastest. Research unlocks gear recipes and town upgrades.'],
-  'Hold the Line': ['Most of the dead come from the north. Give them something to chew on.', 'Build, then Wood Fence or Gate. Drag along the lines round the town, then Confirm. Ten pieces will do for now.'],
-  'Go Out There': ['There is a whole world of loot out there, and it bites.', 'Tap Expedition, pick a place, a risk and a squad. Trips keep going even with the game closed. Leave a fighter at home.'],
-  'More Land': ['Feeling cramped? Tap Town, then Expand territory.', 'More room to build. More directions for trouble to come from, too.'],
+const TUT = {   /* W136 (approved 19 Nov; built in the dialogue pass, 16 Dec): the radio man's words, 09-STORY.md section 12; the steps are today's */
+  start: ["Hello, whoever's out there. This is Dusk Radio. If you're just starting out, I'll talk you through the first few days.", 'First thing is water. Tap Build, pick a Rain Barrel, and put it down inside the fence.', 'Your people carry the wood and scrap over and build it themselves. You just point.'],
+  fight: ['Water, done. Good. Now the hard part: walkers wander in at the edge of town.', 'Your fighters go for them on their own. Let them put down three, and keep everyone else near the camp.'],
+  'Grow Food': ['Next, food. Tap Build, then Garden Plot, and put it on open ground.', 'A Farmer works it best. No Farmer? Anyone can, just slower.'],
+  'A Second Garden': ["A tip from a caller: one garden won't feed a growing camp.", 'Put down a second Garden Plot before the new mouths turn up.'],
+  'A Place to Rest': ['Tired people sleep wherever they drop, and they wake up grumpy.', 'Build a Tent: two beds each. You can upgrade it to a Cabin later.'],
+  'Scrap Economy': ['Every building eats a bit of scrap each day to keep running.', 'Build a Scrapyard and give it a Scavenger. Kills and trips bring scrap in too.'],
+  'Grow the Camp': ['Time to move up. Tap your Camp, then Upgrade.', 'It needs wood and scrap. Anyone with nothing to do will chop trees and strip wrecks.'],
+  'Gear Up': ["Some info for anyone out there: a jacket stops more teeth than you'd think.", 'Build an Armory and people buy basic gear themselves. Or tap a survivor, then Gear, and pick from the stash.'],
+  'Train Up': ["Brains and muscles both go soft if you don't use them. Build a Gym, a Library or a Lounge.", 'People train there in their free time. Every full bar is a point they keep for good.'],
+  Research: ['Build a Workbench and tap it to pick a project.', 'An Engineer works it fastest. Research unlocks gear recipes and town upgrades.'],
+  'Hold the Line': ['Callers say most of the dead come from the north. Give them something to bump into.', 'Tap Build, then Wood Fence or Gate. Drag along the lines round your town, then Confirm. Ten pieces will do for now.'],
+  'Go Out There': ["There's a whole world of supplies out there. It bites, but it's there.", 'Tap Explore, pick a place, a risk and a squad. Trips keep going with the game closed. Leave a fighter at home, please.'],
+  'More Land': ['Feeling cramped? Tap Town, then Expand territory.', 'More room to build. More sides for trouble to come from, too. Still worth it.'],
 };
 const guideLock = (g) => (g && g.name === 'Grow the Camp' && S.rank < (DEFS.hq2.rank || 1) ? ` It opens at Haven level ${lvlOfRank(DEFS.hq2.rank)}: get there first.` : '');   /* 3D.169 round 2 (four testers): the radio sent them to upgrade before they could */
 function guideIntro() { const g = GUIDE[S.guide]; if (g && phoneOn() && !S.introOff && !S.hvOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint }); }   /* 3D.135 was a pop-up in the middle of the screen */
 function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || {};   /* the first two steps come before the goal list */
   if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn() && !S.hvOff) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
-  else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ['Got company at the fence? Here is a trick.', 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off and the dead go and argue with it instead of your walls.'], { key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
+  else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ["Company at your fence? Here's a trick a caller taught me.", 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off, and the dead go and shout at the car instead of your walls.'], { key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
   else if (S.stage === 1 && !S.tut.fight) { S.tut.fight = 1; if (phoneOn() && !S.hvOff) hvSend('fight'); else radio('dj', TUT.fight, { key: 'tut', title: 'First blood', more: 'Guards, Police and Scavengers fight walkers on their own. Defeat 3 to finish this goal. Everyone else runs inside when zombies come close.' }); } }   /* 3D.135 was a pop-up in the middle of the screen */
 /* 3D.405 (W280 step 4, the Haven group chat that teaches; owner, 29 Nov: "Ok do it. If teaching something it should be send snip also.
    Show picture to teach"; B with D's "how?"). In the phone look the four text the first goals in a group chat, The Haven, in place of
@@ -198,7 +198,7 @@ const APP_BTN = { explore: 'mExp', people: 'mSurv', town: 'mTown', more: 'mGuide
 const APP_IN = { more: ['More', 'Marcus', 'the chat lives in Messages.', () => (S.stage || 0) >= 1, [['Marcus', "Added a shortcut. The chat's in Messages now."]], []],   /* 3D.539: [name, who, card line, when, texts before the card, texts after it] */
   people: ['People', 'Lena', 'see who does what.', () => (S.stage || 0) >= 1 && (S.kills || 0) >= 1 || (S.stage || 0) >= 2, [['Lena', "put 'people' on your phone. see who does what"], ['Lena', 'so you stop asking where marcus is']], [['Marcus', "I'm at the fence."]]],
   town: ['Town', 'Marcus', 'how the Haven is doing.', () => (S.stage || 0) >= 2, [['Marcus', "Town's on there. How the Haven is doing."]], []],
-  explore: ['Explore', 'Amy', 'Amy found a road map.', () => (S.day || 1) >= 2 && (S.hour || 0) >= 6, [['Amy', "I found a road map in the house. It's on your phone now."]], [['Lena', 'ooh. adventure']]] };
+  explore: ['Explore', 'Amy', 'Amy found a road map.', () => (S.day || 1) >= 2 && (S.hour || 0) >= 6, [['Amy', "Found a road map in the shed. It's on your phone now."]], [['Lena', 'ooh. adventure']]] };
 const hasApp = (k) => !S.apps || S.apps.includes(k);
 function appsDock() { for (const [k, id] of Object.entries(APP_BTN)) { const b = $(id); if (b) b.classList.toggle('noApp', !hasApp(k)); } }
 let appT = 0;
