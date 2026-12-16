@@ -39,6 +39,7 @@ The same pages are kept in the repo under `docs/project/`, so they can be copied
 | `31-FRESH-PLAYER-CHECK.md` | The story read as a brand-new player (W289): 17 places they would be lost, each with a proposed fix; cards on the review page, tab "New player check" | a check, 2 Dec (Video chat); waits for the owner's ticks |
 | `15-STRONGHOLDS.md` | Strongholds and raid maps: how they played, the kit every map is built from, each place's shape, house rule, goal and size by level, the checks, what is not done, the Art chat's list | approved and built 22 Nov (Strongholds chat): 3D.277, 3D.278 (live), 3D.280 to 3D.283 (pushed); waiting on W222, W223 |
 | `39-ITEM-ART.md` | Item pictures and the phone's pictures, ready for the owner to make in ChatGPT: the style sheet, the trial of three (Crowbar, Riot Vest, Farmer Fresh Poster) and the next twenty items with funny descriptions; every stand-in picture on the phone (found phones' lock screens, photos sent in threads, the live calls), 50 prompts | written 8 Dec (Art and video chat, overnight run); waits on W296 and W297 |
+| `47-HANDOVER.md` | Handover from the Planning chat to the new project coordinator: rules, where things stand, test branches, what waits, next jobs | 16 Dec (Planning chat) |
 
 The older docs under `claude/` are an archive in the **Game Development** project (they are not in the repo). Their decisions are already merged into `02-DECISIONS.md`; open the archive only for detail such as exact numbers of an old build.
 
