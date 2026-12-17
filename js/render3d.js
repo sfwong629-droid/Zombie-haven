@@ -91,7 +91,46 @@ function light(h, K = KEYS) {
 const grad = LOOK2 ? new THREE.DataTexture(new Uint8Array([78, 78, 78, 255, 128, 128, 128, 255, 178, 178, 178, 255, 222, 222, 222, 255, 255, 255, 255, 255]), 5, 1) : new THREE.DataTexture(new Uint8Array([95, 95, 95, 255, 180, 180, 180, 255, 255, 255, 255, 255]), 3, 1);
 grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
 const MATS = {};
-const toon = (c) => MATS[c] ||= new THREE.MeshToonMaterial({ color: new THREE.Color(c), gradientMap: grad });
+
+/* LOOK STUDY (17 Dec): surface detail on every painted shape, so flat colours stop reading as plastic. Worked out in world space per pixel
+   (no textures to load): a soft mottle and grain on everything; wood-brown faces get plank lines and grain; sloped faces get rows of
+   shingles; dark grey ground (asphalt, concrete) gets aggregate speck, tar patches and wear; walls darken toward the ground (grounding). */
+const DETAIL_GLSL = `
+  float dh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float dn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    return mix(mix(mix(dh(i), dh(i + vec3(1,0,0)), f.x), mix(dh(i + vec3(0,1,0)), dh(i + vec3(1,1,0)), f.x), f.y), mix(mix(dh(i + vec3(0,0,1)), dh(i + vec3(1,0,1)), f.x), mix(dh(i + vec3(0,1,1)), dh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  vec3 surfDetail(vec3 c, vec3 P, vec3 N) {
+    float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = mx > 0. ? (mx - mn) / mx : 0.;
+    float big = dn(P * .9), mid = dn(P * 3.3 + 7.), fine = dn(P * 14. + 3.);
+    c *= .86 + .22 * big + .14 * (mid - .5) + .08 * (fine - .5);
+    float wood = step(c.b * 1.25, c.r) * step(c.b, c.g) * smoothstep(.25, .45, sat) * step(mx, .55);   /* browns */
+    float up = abs(N.y), vert = 1. - smoothstep(.25, .5, up), slope = smoothstep(.25, .4, up) * (1. - smoothstep(.93, .99, up));
+    /* planks: lines across vertical faces (horizontal boards), grain along them */
+    float pl = fract(P.y * 5.2 + floor(dn(P * 1.7) * 2.) * .5); float seam = 1. - smoothstep(.0, .07, min(pl, 1. - pl));
+    float grain = dn(vec3(P.x * 1.5 + P.z * 1.5, P.y * 40., 0.));
+    c = mix(c, c * .5, wood * vert * seam); c *= 1. - wood * .22 * (grain - .5);
+    /* shingles / sheets on sloped roofs */
+    float row = fract((P.y * 1.4 + (P.x + P.z) * .0) * 4.5), col = fract((P.x - P.z) * 2.6 + floor(P.y * 1.4 * 4.5) * .5);
+    float sh = (1. - smoothstep(.0, .09, row)) + (1. - smoothstep(.0, .05, min(col, 1. - col))) * .6;
+    float roofy = step(mx, .5); c = mix(c, c * .55, clamp(sh, 0., 1.) * slope * roofy);   /* not on pale canvas */ c *= 1. - slope * roofy * .22 * (dn(vec3(floor((P.x - P.z) * 2.6), floor(P.y * 6.3), 0.)) - .5);
+    /* asphalt and concrete lying flat: aggregate, tar patches, wear */
+    float grey = (1. - smoothstep(.08, .2, sat)) * smoothstep(.97, 1., up) * step(mx, .5);
+    float spk = step(.82, dn(P * 22.)); c = mix(c, c * (1.25 + .3 * dn(P * 40.)), grey * spk * .6);
+    c = mix(c, c * .7, grey * smoothstep(.62, .7, dn(P * .55 + 11.)) * .8);
+    c = mix(c, c * 1.15, grey * smoothstep(.55, .8, dn(vec3(P.x * .3, 0., P.z * 1.8))) * .5);
+    /* grounding: the foot of every wall is a little darker */
+    /* weathering on plain walls: rain streaks down from the top, damp and dirt at the foot */
+    float streak = dn(vec3((P.x + P.z) * 6., P.y * .6, 0.)) * dn(vec3((P.x + P.z) * 2.3, P.y * 1.5, 5.));
+    c *= 1. - vert * (1. - wood) * .22 * smoothstep(.25, .6, streak);
+    c *= mix(1., .55 + .45 * smoothstep(.0, 1.1, P.y), vert);
+    return c; }`;
+function matDetail(m) {
+  if (!LOOK2 || m.userData.det) return m; m.userData.det = 1; const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r);
+    if (!/vDP;/.test(sh.vertexShader)) sh.vertexShader = 'varying vec3 vDP; varying vec3 vDN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  { vec4 wp = vec4(transformed, 1.);\nvec3 on = objectNormal;\n  #ifdef USE_INSTANCING\n  wp = instanceMatrix * wp; on = mat3(instanceMatrix) * on;\n  #endif\n  vDP = (modelMatrix * wp).xyz; vDN = normalize(mat3(modelMatrix) * on); }');
+    sh.fragmentShader = 'varying vec3 vDP; varying vec3 vDN;\n' + DETAIL_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = surfDetail(diffuseColor.rgb, vDP, normalize(vDN));'); };
+  m.customProgramCacheKey = () => 'det1'; return m; }
+const toon = (c) => MATS[c] ||= matDetail(new THREE.MeshToonMaterial({ color: new THREE.Color(c), gradientMap: grad }));
 const winMat = new THREE.MeshBasicMaterial({ color: 0x4a3a28 });
 const hullMats = new Map();
 function hullMat(th) {
@@ -113,7 +152,7 @@ function addHull(mesh, th) {
 
 // ---------------------------------------------------------------- shape builder: geometry collected per colour, merged at the end
 const M4 = (x, y, z, ry = 0, rx = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
-const box = (w, h, d) => { if (!LOOK2) return new THREE.BoxGeometry(w, h, d); const m = Math.min(w, h, d); return m < .03 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, Math.min(.045, m * .18)); };
+const box = (w, h, d) => { if (!LOOK2) return new THREE.BoxGeometry(w, h, d); const m = Math.min(w, h, d); return m < .06 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, Math.min(.045, m * .18)); };
 const cyl = (r0, r1, h, s = 8) => new THREE.CylinderGeometry(r0, r1, h, LOOK2 ? Math.max(s, Math.max(r0, r1) > .14 ? 28 : Math.max(r0, r1) > .05 ? 16 : 10) : s);
 function dode(r, d) { return LOOK2 ? lump(r, r * 97, .18) : new THREE.DodecahedronGeometry(r, d); }
 /* look study: a smooth lumpy stone or bush in place of the 12- and 20-sided ones */
@@ -217,6 +256,18 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
         g = mix(g, g * vec3(1.08, 1.06, .97), smoothstep(.72, .90, fleck) * grass);      // sunlit blades (subtle)
         g *= 1. - .08 * (gn(p * 2.2 + 4.) - .5) * (1. - grass);                       // dirt: soft mottling, no specks
         g = mix(g, g * .80, smoothstep(.66, .80, gn(vec2(p.x * 1.6, p.y * 5.) + 11.)) * (1. - grass) * .7);   // ruts
+        ${LOOK2 ? `{   /* look study: grass blades, clover and small flowers, dry bare patches; dirt with cracks, stones and boot prints */
+          float bl = gn(vec2(p.x * 26. + p.y * 9., p.y * 26. - p.x * 9.)), bl2 = gn(vec2(p.x * 11. - p.y * 21., p.y * 11. + p.x * 21.) + 5.);
+          g *= mix(1., .84 + .3 * bl * bl2, grass);
+          { vec2 q = p * 3.2, ci = floor(q), cf = fract(q); float on = step(.9, gh(ci + 2.)) * grass, dd = length(cf - vec2(gh(ci + 4.), gh(ci + 6.)) * .7 - .15);
+            vec3 fc = gh(ci + 8.) > .5 ? vec3(.95, .92, .78) : vec3(.95, .78, .25); g = mix(g, fc * .9, on * (1. - smoothstep(.035, .06, dd))); }
+          g = mix(g, g * vec3(1.18, 1.05, .78), grass * smoothstep(.68, .8, gf(p * .35 + 17.)) * .6);
+          vec2 cv = vor(p * 1.6); float ck = (1. - smoothstep(.0, .03, cv.y - cv.x)) * smoothstep(.5, .7, gn(p * .8 + 4.));
+          g = mix(g, g * .55, ck * (1. - grass));
+          { vec2 q = p * 2.4, ci = floor(q), cf = fract(q); float on = step(.62, gh(ci + 12.)) * (1. - grass), dd = length(cf - vec2(gh(ci + 1.), gh(ci + 3.)) * .7 - .15);
+            g = mix(g, g * .7, on * (1. - smoothstep(.06, .1, length(cf - vec2(gh(ci + 1.), gh(ci + 3.)) * .7 - .12))));
+            g = mix(g, mix(vec3(.55, .5, .42), vec3(.42, .38, .33), gh(ci + 5.)), on * (1. - smoothstep(.05, .075, dd))); }
+        }` : ''}
         float rm = texture2D(uRoad, (p / uT - uRO) / uRN).r + (gn(p * 1.7) - .5) * .12;   // wobbly road edge
         float rw = smoothstep(.42, .56, rm), rim = smoothstep(.36, .46, rm) * (1. - smoothstep(.5, .6, rm));
         vec3 road = vec3(.215, .118, .045) * (.85 + .3 * gf(p * 1.3 + 2.));             // packed earth (#7f5f3b, linear), mottled
@@ -456,7 +507,7 @@ const rubbleG = merge([dode(.22, 0).scale(1.4, .5, 1).translate(0, .06, 0), box(
 const crateG = box(.36, .36, .36).translate(0, .18, 0);
 let forest = [], forestKey = '';
 function inst(geo, list, colorFn, th) {
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad }), Math.max(1, list.length)), m = new THREE.Matrix4();
+  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad })), Math.max(1, list.length)), m = new THREE.Matrix4();
   im.count = list.length;
   list.forEach(([x, z, s, r], i) => { m.compose(new THREE.Vector3(x, groundH(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * 6, 0)), new THREE.Vector3(s, s * (.9 + r * .25), s)); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(colorFn(r))); });
   im.castShadow = true; im.receiveShadow = true; scene.add(im); addHull(im, th); return im;
@@ -474,7 +525,7 @@ const binG = merge([new THREE.BoxGeometry(.62, .62, .42).translate(0, .31, 0), n
 const stumpG = cyl(.15, .2, .26, 8).translate(0, .13, 0), stumpTopG = cyl(.135, .135, .03, 8).translate(0, .275, 0), ribbonG = cyl(.16, .16, .1, 10).translate(0, .42, 0), flagG = merge([cyl(.02, .02, .9, 5).translate(0, .45, 0), new THREE.BoxGeometry(.28, .17, .015).translate(.15, .8, 0)]);
 const pebbleG = merge([new THREE.OctahedronGeometry(.07, 0).scale(1.2, .55, 1).translate(0, .03, 0), new THREE.OctahedronGeometry(.05, 0).scale(1, .55, 1.2).translate(.11, .02, .05)]);
 function instD(geo, list, colorFn, shadow) {   // small scatter: no outline, one draw call each
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad }), Math.max(1, list.length)), m = new THREE.Matrix4();
+  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad })), Math.max(1, list.length)), m = new THREE.Matrix4();
   im.count = list.length;
   list.forEach(([x, z, s, r], i) => { m.compose(new THREE.Vector3(x, groundH(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * 9, 0)), new THREE.Vector3(s, s * (.8 + r * .4), s)); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(colorFn(r))); });
   im.castShadow = !!shadow; im.receiveShadow = true; scene.add(im); return im;

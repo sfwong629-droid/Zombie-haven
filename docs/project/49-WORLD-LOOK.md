@@ -45,3 +45,8 @@ look at the pictures again and use Tripo only for the few big props that still l
 ## 4. Next step
 On the owner's pick, build 1 (the fire everywhere) is made on a `-wip` branch from `art-direction-b`, with pictures from the real build at night and
 at day, and an iPhone speed check, before anything is merged.
+
+## 5. Progress (17 Dec)
+- Owner picked **A: code only**.
+- **Fire (on by default on the test branch):** the opening's barrel and pit, bonfires and burning buildings. Owner: "natural fire has some wavy and curve to it": the flames now snake side to side as they rise, the tip sways, tongues break off the top (`pictures/world-look/wavy-fire.gif`). `?fire=old` shows the old fire.
+- **Owner: "the ground, the road etc all needs to be looks at. Even all the new buildings"** (behind `?look=2`): grass blades, clover and small flowers, dry patches; dirt cracks, stones and pebbles; asphalt grain, tar patches and wear; every painted shape gets a soft mottle; wood-brown faces get plank seams and grain; dark sloped roofs get sheets or shingle rows (not pale canvas); plain walls get rain streaks; every wall's foot is darker so buildings sit in the ground. Pictures `6-roads.jpg`, `7-farm.jpg`, `8-buildings-*.jpg` (level-20 test town: all 25 kinds of building there), `9-camp.jpg`. Made with `node tools/qa/look2_town.js 1|2` and `look2_pics.js`.
