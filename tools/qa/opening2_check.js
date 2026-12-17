@@ -16,7 +16,7 @@ const LINES = [   // the approved lines, in the order they are shown (who, text)
   ['Marcus', "That's the bell. Packs. Now."], ['Lena', "they're through the wire!"],
   ['Marcus', 'North fence is down. I know these roads. Stay on me.'], ['Lena', 'got two packs. no time for more'], ['Bitten man', "I'm not turned! Please, wait for me!"], ['Amy', "Don't stop for anyone who's been bitten. I'm sorry. Don't."], ['Marcus', 'Your call. Be quick.'],
   ['Amy', "That was right. It doesn't feel right."], ['Ben', "I know a place. My uncle's farm. It's not far."], ['Marcus', "...That's a Route 9 truck."],
-  ['Ben', "Those are my uncle's."], ['Lena', "that was the whole camp. now it's us."], ['Ben', "Uncle's fire pit. Still has his last fire in it."], ['Amy', 'Four is enough to start with.'], ['Marcus', 'You got us out. You call it.']];
+  ['Ben', "Those are my uncle's boots."], ['Lena', "that was the whole camp. now it's us."], ['Ben', "Uncle's fire pit. Still has his last fire in it."], ['Amy', 'Four is enough to start with.'], ['Marcus', 'You got us out. You call it.']];
 const stageStart = (p, extra) => p.addInitScript((x) => { try { if (sessionStorage.getItem('o2')) return; sessionStorage.setItem('o2', '1'); localStorage.setItem('zhSlot', '1'); sessionStorage.setItem('zhSlot', '1'); localStorage.setItem('zhNewName', 'Zombie Haven'); localStorage.setItem('zhNewOpts', JSON.stringify({ start: 'camp', diff: 'normal', map: 'farm', ...x })); } catch (e) {} }, extra);
 const ev = (p, f, a) => p.evaluate(f, a).catch(() => null);
 const snap = (p, name) => PICS ? p.screenshot({ path: path.join(out, `opening2_${name}.png`), timeout: 200000 }).catch(() => {}) : null;

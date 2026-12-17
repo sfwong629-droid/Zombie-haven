@@ -45,7 +45,7 @@ const RADIO_L = {   /* W136 (owner, 19 Nov: approved; built 16 Dec in the dialog
   hollowNight: ["Tonight the flock walks with a shepherd. Leave the gate. It will be easier.", "We are bringing friends tonight. So many friends."],
   hollowRev: ["You burnt our chapel. The flock is very upset. The flock is also very large."], hollowBack: ["Did you think we were gone? We were only walking."],
   hollowAlpha: ["The Shepherd has called the Alpha. It leads the whole flock to you tonight. Be flattered."],
-  greenRev: ["That was ours, hon. We're coming to get it back. We won't be bringing vegetables."], greenGift: ["June here 🌿 Left some food and water at your gate. Don't thank us, hon. Just eat it."],
+  greenRev: ["You took what was ours. We're coming to get it back, and we won't be bringing vegetables."], greenGift: ["June here 🌿 We left some food and water at your gate. Don't thank us. Just eat it."],
 };
 const radioQ = []; let radioOn = null;
 const rLine = (k, v = {}) => { const L = RADIO_L[k]; return L[Math.floor(Math.random() * L.length)].replace(/\{(\w+)\}/g, (_, n) => v[n] ?? ''); };
