@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.563', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.564', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -11512,8 +11512,9 @@ let skipping = null;
 const nightClear = () => isNight() && !S.finale && !S.trip && !S.z.some((z) => z.hp > 0 && !z.human) && ![...alerts.values()].some((a) => !a.dismissed);
 function skipDawnTick() {
   if (typeof document === 'undefined') return; const w = nStack('nBot'); if (!w) return; let b = $('skipDawn');
-  if (skipping && (!isNight() || S.z.some((z) => z.hp > 0 && !z.human) || modalOpen)) { simSpeed = skipping.sp; $('btnSpeed').textContent = simSpeed + '×'; skipping = null; }
-  const show = !skipping && nightClear() && S.hour !== 5, last = nightWave() === 2 && (S.nightSpawned || 0) >= Math.round((S.nightCap || 0) * NIGHT_WAVES.reduce((a, b) => a + b, 0));   /* nights come in three waves (20:00, 23:00, 02:00) */
+  if (skipping && (!isNight() || (S.hour >= 4 && S.hour < 6) || S.z.some((z) => z.hp > 0 && !z.human) || modalOpen)) { simSpeed = skipping.sp; $('btnSpeed').textContent = simSpeed + '×'; skipping = null; }
+  /* 3D.564 owner, 17 Dec ("too sudden"): Skip night stops at 04:00, so the dawn (first grey 04:00 to full day 10:00) plays at the chosen speed, not in one second at 30x */
+  const show = !skipping && nightClear() && S.hour !== 4 && S.hour !== 5, last = nightWave() === 2 && (S.nightSpawned || 0) >= Math.round((S.nightCap || 0) * NIGHT_WAVES.reduce((a, b) => a + b, 0));   /* nights come in three waves (20:00, 23:00, 02:00) */
   if (!b && show) { b = document.createElement('button'); b.id = 'skipDawn'; b.className = 'skipDawn'; w.appendChild(b);
     b.onclick = (e) => { e.stopPropagation(); if (!nightClear()) return; skipping = { sp: simSpeed }; simSpeed = 30; b.style.display = 'none'; }; }
   if (b) { b.style.display = show ? '' : 'none'; const t = last ? '⏩ Skip to dawn' : '⏩ Fast-forward to the next wave'; if (b.textContent !== t) b.textContent = t; }
