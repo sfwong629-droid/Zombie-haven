@@ -490,8 +490,20 @@ function bashTarget(z, d, any) {   /* the building a zombie goes for: one with p
     const occ = enclosedB(b) && occupied(b); if (!occ || !(dd < (d.alert || 4) || (any && dd < 1.6))) continue;   /* V3D.21: only a building with someone inside (an empty one is left alone) */ const sc = dd - (occ ? 3 : 0); if (sc < bs) { bs = sc; best = b; } }
   return best;
 }
-function bashSpot(z, b) {   /* a walkable tile next to the building, nearest the zombie */
-  let best = null, bd = 1e9; for (let x = b.x - 1; x <= b.x + b.w; x++) for (let y = b.y - 1; y <= b.y + b.h; y++) { if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) continue; if (!Wd.walkable(world, x, y, true)) continue; const c = tc(x, y), dd = dist(c, z.w) + (S.z.some((o) => o !== z && o.bldT === b && o.bpt && dist(o.bpt, c) < .3) ? 3 : 0); if (dd < bd) { bd = dd; best = c; } }
+/* 3D.566 bug (owner, 17 Dec: "a zombie is able to attack a tent and camp through the wall"): a zombie pounds a building only from a tile
+   with an open line to it. A wall on the line between that tile and the building (walls stand on the lines since 3D.351, so a fence built
+   tight round a Tent, or an old wall converted onto the building's edge, sits exactly there) used to be ignored: the zombie stood outside it
+   and hit the Tent through it. Now it picks an open side; with every side walled it breaks the wall first. */
+const bashTile = (t, b) => ({ x: Math.max(b.x, Math.min(b.x + b.w - 1, t.x)), y: Math.max(b.y, Math.min(b.y + b.h - 1, t.y)) });
+function bashWall(t, b) {   /* the standing wall between a tile beside the building and the building, or null when the way is open */
+  const f = bashTile(t, b); if (Wd.stepOk(world, t.x, t.y, f.x, f.y, true)) return null;
+  for (const [ax, ay, bx, by] of [[t.x, t.y, f.x, t.y], [f.x, t.y, f.x, f.y], [t.x, t.y, t.x, f.y], [t.x, f.y, f.x, f.y]]) { if (ax === bx && ay === by) continue; const e = Wd.edgeBetween(world, ax, ay, bx, by); if (Wd.edgeShuts(e, true)) return e; }
+  return null;
+}
+function bashSpot(z, b) {   /* a walkable tile next to the building, nearest the zombie, with an open line to it (3D.566); with none, a side tile behind a wall (the wall is broken first) */
+  let best = null, bd = 1e9; for (let x = b.x - 1; x <= b.x + b.w; x++) for (let y = b.y - 1; y <= b.y + b.h; y++) { if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) continue; if (!Wd.walkable(world, x, y, true)) continue;
+    const walled = !!bashWall({ x, y }, b), corner = (x < b.x || x >= b.x + b.w) && (y < b.y || y >= b.y + b.h); if (walled && corner) continue;   /* a corner touches the building at a point: no wall to break there */
+    const c = tc(x, y), dd = dist(c, z.w) + (S.z.some((o) => o !== z && o.bldT === b && o.bpt && dist(o.bpt, c) < .3) ? 3 : 0) + (walled ? 1e4 : 0); if (dd < bd) { bd = dd; best = c; } }
   return best;
 }
 function startBash(z, b) { const p = bashSpot(z, b); if (!p) return false; z.mode = 'zbash'; z.bldT = b; z.bpt = p; z.path = null; z.target = null; z.stateTicks = 30; return true; }
