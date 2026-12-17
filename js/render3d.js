@@ -1444,7 +1444,237 @@ const BUILD3 = {
     const ix = .45, iz = fz + .38; for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) bx(P, .26, .2, .26, r % 2 ? '#cfe8f2' : '#bfe0ee', ix - .14 * (2 - r) + i * .28, .1 + r * .2, iz + (r % 2) * .02, (hash(i, r) - .5) * .2);
     bx(P, .4, .46, .34, '#9aa0a6', -.9, .23, fz + .32); cy(P, .14, .14, .02, '#3a3e42', -.9, .3, fz + .5, 0, Math.PI / 2); for (let i = 0; i < 3; i++) bx(P, .02, .24, .01, '#7d8388', -.9, .3, fz + .51, 0, 0, i * 1.05); },
 };
-if (LOOK2) Object.assign(BUILD, BUILD2, BUILD3);
+/* LOOK STUDY (owner, 17 Dec: "The 17 rest one doesn't seem to change much the rain collector, well fire pit etc still look the same. Do you
+   have other design for them or make them better?"): the rest of the buildings redrawn. Only with ?look=2. */
+function jerry(P, x, z, ry = 0, col = '#4e6a3e') { bx(P, .18, .26, .1, col, x, .13, z, ry); bx(P, .1, .04, .03, '#2e3236', x - Math.cos(ry) * .02, .28, z + Math.sin(ry) * .02, ry); cy(P, .02, .02, .05, '#2e3236', x + Math.cos(ry) * .06, .29, z - Math.sin(ry) * .06); }
+function bucketP(P, x, y, z, col = '#8f9aa6') { cy(P, .09, .07, .15, col, x, y + .075, z); P.put(new THREE.TorusGeometry(.085, .008, 4, 16, Math.PI), '#3a3e42', M4(x, y + .15, z)); }
+function gableRoof(P, x, y, z, w, d, rise, col, ry = 0) { const half = d / 2 + .12, len = Math.hypot(half, rise), a = Math.atan2(rise, half), R = M4(x, y, z, ry);
+  for (const s of [1, -1]) P.put(box(w + .2, .06, len), col, R.clone().multiply(M4(0, rise / 2, s * half / 2, 0, s * a)));
+  P.put(box(w + .24, .07, .1), '#4a3220', R.clone().multiply(M4(0, rise + .02, 0))); }
+function guy(P, x0, y0, z0, x1, z1) { rodP(P, x0, y0, z0, x1, .02, z1, .008, '#d8d0b8'); bx(P, .03, .12, .03, '#6a4528', x1, .04, z1, 0, 0, .3); }
+function dogP(P, x, z, ry = 0, col = '#a8743a', sit = false) { const R = M4(x, 0, z, ry), q = (g, c, m) => P.put(g, c, R.clone().multiply(m));
+  q(lump(.12, 3, .05).scale(1.6, .85, .9), col, M4(0, sit ? .26 : .3, 0, 0, 0, sit ? .5 : 0)); q(lump(.08, 5, .05).scale(1.1, 1, 1), col, M4(.2, sit ? .46 : .42, 0));
+  q(box(.08, .05, .06), '#3a2a1c', M4(.29, sit ? .44 : .4, 0)); for (const k of [-1, 1]) q(box(.03, .07, .04), '#6a4a2a', M4(.18, sit ? .53 : .49, k * .05, 0, k * .3));
+  for (const [a, c] of [[.12, -.06], [.12, .06], [-.12, -.06], [-.12, .06]]) q(cyl(.025, .025, sit && a < 0 ? .12 : .24, 6), col, M4(a, sit && a < 0 ? .06 : .12, c));
+  q(cyl(.015, .02, .18, 6), col, M4(-.22, .38, 0, 0, 0, .9)); }
+const B0 = { townhall: BUILD.townhall, sparring: BUILD.sparring, medic: BUILD.medic };
+const BUILD4 = {
+  barrel: (P, w, d) => {   // rain barrel fed by a little shed roof and a gutter, a tap with a bucket, a second barrel, a puddle
+    bx(P, .9, .05, .7, '#5a3b23', -.3, 1.25, -.45, 0, -.25); for (const [x, z, h] of [[-.72, -.75, 1.3], [.12, -.75, 1.3], [-.72, -.15, 1.15], [.12, -.15, 1.15]]) bx(P, .07, h, .07, '#6a4528', x, h / 2, z);
+    P.put(new THREE.CylinderGeometry(.05, .05, .9, 12, 1, true, 0, Math.PI), '#7d8388', M4(-.3, 1.12, -.08, 0, 0, Math.PI / 2)); rodP(P, .1, 1.1, -.06, .3, .9, .1, .03, '#7d8388'); rodP(P, .3, .9, .1, .3, .75, .1, .03, '#7d8388');
+    for (const [x, z] of [[.3, .1]]) { bx(P, .62, .12, .62, '#8c8478', x, .06, z); bx(P, .62, .12, .62, '#9a948a', x, .18, z, .1); P.put(cyl(.27, .24, .62, 18), '#7a5232', M4(x, .55, z)); for (const y of [.33, .55, .78]) P.put(cyl(.28, .28, .04, 18), '#4e555c', M4(x, y, z)); P.put(cyl(.27, .27, .02, 18), '#2a3a44', M4(x, .85, z)); }
+    cy(P, .025, .025, .1, '#8f9aa6', .3, .38, .4, 0, Math.PI / 2); bucketP(P, .3, .0, .55); P.put(new THREE.CircleGeometry(.3, 18).rotateX(-Math.PI / 2).scale(1.4, 1, .8), '#3f5a6a', M4(.45, .012, .62));
+    P.put(cyl(.18, .17, .44, 14), '#7a5232', M4(-.55, .22, .35)); for (const y of [.08, .36]) P.put(cyl(.19, .19, .03, 14), '#4e555c', M4(-.55, y, .35)); P.put(cyl(.19, .19, .03, 14), '#6a4528', M4(-.55, .45, .35)); },
+  water: (P, w, d) => {   // rain collector: a blue tarp funnel on four posts drains into a caged water tank; a tap, jerrycans and a bucket
+    for (const [x, z] of [[-.75, -.75], [.75, -.75], [-.75, .75], [.75, .75]]) { cy(P, .05, .06, 1.9, '#6a4528', x, .95, z); guy(P, x, 1.8, z, x * 1.45, z * 1.45); }
+    { const c = [[-.76, -.76], [.76, -.76], [.76, .76], [-.76, .76]], v = []; for (let i = 0; i < 4; i++) { const [x0, z0] = c[i], [x1, z1] = c[(i + 1) % 4]; v.push(x0, 1.86, z0, 0, 1.3, 0, x1, 1.86, z1, x1, 1.86, z1, 0, 1.3, 0, x0, 1.86, z0); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); P.put(g, '#3f6e9a', M4(0, 0, 0));
+      for (let i = 0; i < 4; i++) { const [x0, z0] = c[i], [x1, z1] = c[(i + 1) % 4]; rodP(P, x0, 1.86, z0, x1, 1.86, z1, .02, '#2f5a80'); } }
+    for (const [x, z] of [[-.76, -.76], [.76, -.76], [-.76, .76], [.76, .76]]) bx(P, .08, .08, .08, '#c8b48a', x, 1.88, z);
+    cy(P, .05, .05, .4, '#2e3236', 0, 1.18, 0); bx(P, .9, .9, .8, '#dcdcd2', 0, .55, 0); for (const y of [.12, .55, 1.0]) bx(P, .94, .03, .84, '#8f9aa6', 0, y, 0); for (const x of [-.45, -.15, .15, .45]) bx(P, .03, .9, .84, '#8f9aa6', x, .55, 0);
+    bx(P, .96, .1, .86, '#5a3b23', 0, .05, 0); cy(P, .12, .12, .06, '#3a3e42', 0, 1.03, 0); bx(P, .9, .4, .01, '#8fb0c0', 0, .32, .405);
+    cy(P, .04, .04, .14, '#3a3e42', .3, .2, .46, 0, Math.PI / 2); bucketP(P, .3, 0, .68, '#5d7a8c'); jerry(P, -.55, .65, .3); jerry(P, -.3, .7, -.2, '#3f6e9a'); },
+  well: (P, w, d) => {   // fieldstone well with a shingled roof on log posts, a crank winch with a rope and bucket, a trough and stepping stones
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) { const a = (i + (r % 2) * .5) / 12 * Math.PI * 2; P.put(lump(.1 + hash(i, r) * .03, i * 5 + r, .14).scale(1.3, .8, 1), ['#8c8478', '#a39b8e', '#7a7368', '#968e82'][(i + r) % 4], M4(Math.cos(a) * .46, .09 + r * .14, Math.sin(a) * .46, -a)); }
+    P.put(cyl(.42, .42, .1, 24), '#6e675c', M4(0, .6, 0)); P.put(cyl(.36, .36, .02, 24), '#1f2a30', M4(0, .52, 0));
+    for (const k of [-1, 1]) { cy(P, .06, .07, 1.5, '#6a4528', k * .55, .9, 0); bx(P, .1, .1, .1, '#5a3b23', k * .55, .62, 0); }
+    gableRoof(P, 0, 1.6, 0, 1.3, .9, .4, '#7a4a2e');
+    cy(P, .07, .07, 1.2, '#8a6038', 0, 1.22, 0, 0, 0, Math.PI / 2); bx(P, .05, .25, .05, '#5a3b23', .66, 1.12, 0); bx(P, .16, .04, .04, '#5a3b23', .72, 1.0, 0); for (let i = 0; i < 5; i++) cy(P, .075, .075, .02, '#c8b48a', -.15 + i * .06, 1.22, 0, 0, 0, Math.PI / 2);
+    cy(P, .007, .007, .4, '#c8b48a', .05, 1.0, .07); bucketP(P, .05, .66, .07, '#7a5232');
+    bx(P, .8, .2, .3, '#8c8478', .2, .1, .82); bx(P, .7, .04, .2, '#3f5a6a', .2, .19, .82); bucketP(P, -.55, 0, .6, '#8f9aa6');
+    for (let i = 0; i < 4; i++) P.put(lump(.12, i + 40, .1).scale(1.4, .3, 1.1), '#9a948a', M4(-.2 + i * .05, .02, .62 + i * .17)); },
+  bonfire: (P, w, d) => {   // fire pit: two rings of stones, a log teepee over embers, log seats, a cooking spit with a pot, a firewood stack
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; P.put(lump(.12 + hash(i, 2) * .04, i + 3, .16).scale(1.2, .8, 1), ['#8c8478', '#7a7368', '#a39b8e'][i % 3], M4(Math.cos(a) * .46, .08, Math.sin(a) * .46, -a)); }
+    for (let i = 0; i < 9; i++) { const a = (i + .5) / 9 * Math.PI * 2; P.put(lump(.08, i + 20, .16), '#6e675c', M4(Math.cos(a) * .44, .2, Math.sin(a) * .44)); }
+    P.put(new THREE.CircleGeometry(.4, 20).rotateX(-Math.PI / 2), '#2a2420', M4(0, .02, 0)); for (let i = 0; i < 7; i++) { const a = i * 2.3; P.put(lump(.05, i, .2), i % 2 ? '#8a2a10' : '#3a2a20', M4(Math.cos(a) * .15, .04, Math.sin(a) * .15)); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; rodP(P, Math.cos(a) * .3, .03, Math.sin(a) * .3, Math.cos(a) * .03, .55, Math.sin(a) * .03, .04, i % 2 ? '#6f4a2c' : '#5a3b23'); }
+    for (const k of [-1, 1]) { rodP(P, k * .62, 0, -.1, k * .62, .75, -.1, .025, '#5a3b23'); rodP(P, k * .62, .6, -.1, k * .7, .8, -.1, .018, '#5a3b23'); rodP(P, k * .62, .6, -.1, k * .54, .8, -.1, .018, '#5a3b23'); }
+    cy(P, .015, .015, 1.4, '#3a3e42', 0, .72, -.1, 0, 0, Math.PI / 2); cy(P, .005, .005, .2, '#3a3e42', -.2, .62, -.1); P.put(new THREE.SphereGeometry(.12, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#2e3236', M4(-.2, .52, -.1)); cy(P, .12, .12, .02, '#2e3236', -.2, .52, -.1);
+    for (const [x, z, a] of [[.1, .85, 0], [.85, .3, 1.3], [-.8, .4, -1.2]]) { cy(P, .13, .13, .8, '#7a5232', x, .13, z, a, 0, Math.PI / 2); for (const k of [-1, 1]) cy(P, .12, .12, .01, '#c8a06a', x + Math.cos(a) * k * .4, .13, z - Math.sin(a) * k * .4, a, 0, Math.PI / 2); }
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) cy(P, .06, .06, .5, i % 2 ? '#8a5a32' : '#7a4f2c', -.7 + i * .12 + r * .06, .06 + r * .1, -.75, .3, Math.PI / 2); },
+  hq: (P, w, d) => {   // the Camp: a big canvas tent with guy ropes, a tarp over a map table and radio, a fire ring with log seats, bedrolls, supplies, the flag
+    const S = shiftP(P, -.6, -.7); tentG(S, w * .48, d * .42, '#b9a37a', { h: 1.45, col2: '#a8926a' }); for (const k of [-1, 1]) for (const j of [-1, 1]) guy(P, -.6 + k * w * .2, .9, -.7 + j * d * .18, -.6 + k * w * .33, -.7 + j * d * .26);
+    for (let i = 0; i < 2; i++) cy(P, .1, .1, .6, ['#4e6a4e', '#7a4a3a'][i], -1.0 + i * .3, .1, .55, .2, Math.PI / 2);
+    const tx = 1.0, tz = -.9; for (const [x, z, h] of [[-.6, -.5, 1.6], [.6, -.5, 1.6], [-.6, .5, 1.3], [.6, .5, 1.3]]) cy(P, .035, .035, h, '#6a4528', tx + x, h / 2, tz + z); bx(P, 1.35, .03, 1.15, '#4e6a3e', tx, 1.46, tz, 0, -.26);
+    bx(P, .9, .05, .55, '#8a6038', tx, .62, tz); for (const k of [-1, 1]) for (const j of [-1, 1]) bx(P, .05, .6, .05, '#5a3b23', tx + k * .4, .3, tz + j * .22); bx(P, .5, .01, .36, '#e8dcb8', tx - .1, .65, tz, .2); bx(P, .2, .14, .14, '#3a3e42', tx + .3, .72, tz - .1); cy(P, .006, .006, .4, '#3a3e42', tx + .36, .95, tz - .1); P.win(box(.04, .03, .01), M4(tx + .25, .74, tz - .02));
+    const fx = .8, fz = 1.1; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; P.put(lump(.1, i, .15).scale(1.2, .8, 1), i % 2 ? '#8c8478' : '#7a7368', M4(fx + Math.cos(a) * .35, .07, fz + Math.sin(a) * .35)); }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4; rodP(P, fx + Math.cos(a) * .2, .03, fz + Math.sin(a) * .2, fx, .35, fz, .035, '#5a3b23'); }
+    for (const [x, z, a] of [[fx - .7, fz, Math.PI / 2], [fx, fz + .65, 0]]) cy(P, .12, .12, .7, '#7a5232', x, .12, z, a, 0, Math.PI / 2);
+    crates(P, -1.85, 1.2, 3); jerry(P, -1.2, 1.5, .3); jerry(P, -1.0, 1.55, -.2, '#8a3a2e'); sackP(P, -1.6, .75, .2); flag(P, 1.9, .2, 2.8); P.put(cyl(.16, .2, .1, 14), '#8c8478', M4(1.9, .05, .2)); },
+  hq2: (P, w, d) => {   // the Lodge: a big log house with a roofed porch, rocking chair, lanterns, woodpile, barrels, flag and a split-rail fence
+    const S = shiftP(P, 0, -.45), cw = w * .76, cd = d * .5, fz = -.45 + cd / 2; cabin(S, cw, cd, '#7a4a2e', { h: 1.6, chimney: true, windows: [cw * .05, cw * .28] }); sideSign(S, cw / 2 + .15, 1.0, 0, '#5a3b23', 'bed', 1.2);
+    bx(P, cw + .1, .14, .7, '#8a6a44', 0, .07, fz + .35); for (let i = 0; i < 9; i++) bx(P, .015, .145, .7, '#6a4a2c', -cw / 2 + i * cw / 8, .075, fz + .35);
+    awningP(P, -cw / 2, cw / 2, fz + .02, fz + .7, 1.55, 1.35, ['#6a4528', '#5a3b23']); for (let i = 0; i < 12; i++) bx(P, .03, .3, .03, '#6a4528', -cw / 2 + .2 + i * (cw - .4) / 11, .3, fz + .68); bx(P, cw, .04, .05, '#6a4528', 0, .45, fz + .68);
+    chairP(P, .9, fz + .35, -.3, '#7a5232'); lampPost(P, -cw / 2 + .2, fz + .68, 1.1); lampPost(P, cw / 2 - .4, fz + .68, 1.1);
+    logPile(P, 1.6, 1.6, 3); logPile(P, 1.8, .9, 2); drumP(P, -1.85, 1.25, '#7a5232'); drumP(P, -1.5, 1.45, '#7a5232'); flag(P, -1.95, 2.0, 2.8);
+    for (let i = 0; i < 4; i++) { bx(P, .06, .5, .06, '#6f4a2c', -1.2 + i * .45, .25, 2.2); if (i < 3) for (const y of [.2, .42]) rodP(P, -1.2 + i * .45, y, 2.2, -.75 + i * .45, y + .02, 2.2, .025, '#8a6038'); } },
+  hq3: (P, w, d) => {   // the Fort: a stone keep with battlements, a timber watchtower with a searchlight, a palisade of sharpened stakes, sandbags and banners
+    const S = shiftP(P, -.25, -.55), cw = w * .6, cd = d * .5; stoneHall(S, cw, cd, '#4e555c', { h: 2.1, windows: [cw * .05, cw * .25] });
+    for (let i = 0; i < 7; i++) bx(P, .18, .22, .18, '#9a948a', -.25 - cw / 2 + i * cw / 6, 2.2, -.55 + cd / 2 + .05); for (const k of [-.6, .6]) { bx(P, .4, .9, .02, '#8a2a20', -.25 + k, 1.4, -.55 + cd / 2 + .12); bx(P, .18, .18, .025, '#d8b04a', -.25 + k, 1.55, -.55 + cd / 2 + .13); }
+    const tx = 1.75, tz = 1.4, TH = 2.6; for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rodP(P, tx + x * .42, 0, tz + z * .42, tx + x * .3, TH, tz + z * .3, .05, '#6a4528');
+    for (const y of [.8, 1.7]) { bx(P, .72, .05, .05, '#5a3b23', tx, y, tz - .36); bx(P, .72, .05, .05, '#5a3b23', tx, y, tz + .36); bx(P, .05, .05, .72, '#5a3b23', tx - .36, y, tz); bx(P, .05, .05, .72, '#5a3b23', tx + .36, y, tz); }
+    bx(P, .9, .08, .9, '#8a6038', tx, TH, tz); for (const k of [-1, 1]) { bx(P, .9, .4, .05, '#7a5232', tx, TH + .22, tz + k * .43); bx(P, .05, .4, .9, '#7a5232', tx + k * .43, TH + .22, tz); }
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cy(P, .03, .03, .7, '#5a3b23', tx + x * .4, TH + .35, tz + z * .4); P.put(new THREE.ConeGeometry(.75, .45, 4).rotateY(Math.PI / 4), '#4e555c', M4(tx, TH + .95, tz));
+    cy(P, .12, .1, .22, '#2e3236', tx - .2, TH + .5, tz + .3, 0, -.6); P.win(new THREE.CircleGeometry(.09, 14), M4(tx - .2, TH + .55, tz + .42, 0, -.6));
+    for (let i = 0; i < 7; i++) { const x = -2.1 + i * .17; cy(P, .07, .07, 1.0 + hash(i, 1) * .2, '#7a5232', x, .5, 2.1); P.put(new THREE.ConeGeometry(.07, .2, 8), '#8a6038', M4(x, 1.1 + hash(i, 1) * .2, 2.1)); }
+    for (let i = 0; i < 7; i++) { const z = .7 + i * .17; cy(P, .07, .07, 1.0 + hash(i, 4) * .2, '#7a5232', -2.15, .5, z); P.put(new THREE.ConeGeometry(.07, .2, 8), '#8a6038', M4(-2.15, 1.1 + hash(i, 4) * .2, z)); }
+    sandbags(P, .2, 1.5, 4, 0, 2); flag(P, -.25, -.55, 3.6); },
+  tent: (P, w, d) => {   // a small tent with guy ropes and pegs, a bedroll at the door, a backpack, a lantern on a stick and a little fire ring
+    const S = shiftP(P, -.15, -.2); tentG(S, w * .62, d * .56, '#c9b48a'); for (const k of [-1, 1]) for (const j of [-1, 1]) guy(P, -.15 + k * .3, .7, -.2 + j * .6, -.15 + k * .95, -.2 + j * .75);
+    cy(P, .09, .09, .55, '#4e6a4e', -.1, .09, .75, .1, 0, Math.PI / 2); bx(P, .26, .34, .16, '#7a4a3a', .7, .17, .5, .4); bx(P, .2, .14, .06, '#6a3a2e', .73, .14, .6, .4);
+    cy(P, .015, .015, 1.1, '#6a4528', .9, .55, -.4, 0, .1); bx(P, .1, .14, .1, '#2e3236', .9, 1.0, -.32); P.win(box(.06, .08, .06), M4(.9, .99, -.32));
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; P.put(lump(.06, i, .15), '#8c8478', M4(.6 + Math.cos(a) * .2, .04, .95 + Math.sin(a) * .2)); } for (let i = 0; i < 3; i++) rodP(P, .6 + Math.cos(i * 2) * .12, .02, .95 + Math.sin(i * 2) * .12, .6, .18, .95, .025, '#3a2a20'); },
+  stonehouse: (P, w, d) => {   // a stone cottage with flower boxes, ivy, a woodpile by the side, a bench and a little picket garden
+    const S = shiftP(P, 0, -.18), cw = w * .74, cd = d * .62, fz = -.18 + cd / 2; stoneHall(S, cw, cd, '#6a4a3a', { chimney: true });
+    bx(P, .48, .1, .14, '#6a4528', cw * .22, .5, fz + .16); for (let i = 0; i < 5; i++) P.put(lump(.05, i, .2), ['#c8352c', '#e8c83a', '#e8e2d4', '#c8603a', '#c8352c'][i], M4(cw * .22 - .18 + i * .09, .6, fz + .17));
+    for (let i = 0; i < 10; i++) P.put(lump(.09 + hash(i, 3) * .05, i + 9, .25).scale(.5, 1, 1), i % 2 ? '#4f7a3a' : '#3f6a30', M4(cw / 2 + .12, .3 + hash(i, 5) * .9, -.18 - cd / 2 + .2 + hash(i, 7) * .5));
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) cy(P, .07, .07, .5, i % 2 ? '#8a5a32' : '#7a4f2c', cw / 2 + .2, .07 + r * .13, -.1 + i * .15 + (r % 2) * .07, 0, Math.PI / 2);
+    benchP(P, -.5, fz + .45, .6, Math.PI); for (let i = 0; i < 7; i++) bx(P, .05, .3, .03, '#e8e2d4', .15 + i * .14, .15, 1.12); bx(P, .95, .03, .02, '#e8e2d4', .57, .22, 1.12);
+    for (let i = 0; i < 5; i++) P.put(lump(.07, i + 30, .2), i % 2 ? '#5f8a4a' : '#e8a8c0', M4(.25 + i * .17, .08, .95)); },
+  cabin: (P, w, d) => {   // a log cabin with a porch lantern, a woodpile and chopping block with an axe, a rain barrel and a washing tub
+    const S = shiftP(P, 0, -.18), cw = w * .74, cd = d * .62, fz = -.18 + cd / 2; cabin(S, cw, cd, '#7a4a2e', { chimney: true });
+    lampPost(P, -cw / 2 - .05, fz + .3, 1.0); logPile(P, .55, fz + .45, 2); cy(P, .15, .17, .3, '#8a6038', 1.0, .15, fz + .35); cy(P, .15, .15, .01, '#c8a06a', 1.0, .3, fz + .35);
+    rodP(P, .95, .3, fz + .35, 1.05, .62, fz + .3, .015, '#6a4528'); bx(P, .12, .08, .02, '#9aa0a6', .98, .34, fz + .35, 0, 0, .3);
+    P.put(cyl(.17, .15, .42, 14), '#7a5232', M4(cw / 2 + .2, .21, -.5)); P.put(cyl(.18, .18, .03, 14), '#4e555c', M4(cw / 2 + .2, .38, -.5)); bucketP(P, -.95, 0, fz + .55, '#9aa0a6'); },
+  farm: (P, w, d) => {   // garden plot: raised timber beds with cabbages, carrots and tomatoes on stakes, a bean teepee, a watering can and a wheelbarrow
+    for (const [z, crop] of [[-.55, 'cab'], [.0, 'tom'], [.55, 'car']]) { bx(P, w * .8, .2, .4, '#6a4528', -.05, .1, z); bx(P, w * .8 - .1, .02, .32, '#4a3220', -.05, .2, z);
+      for (let i = 0; i < 6; i++) { const x = -.05 - w * .34 + i * w * .68 / 5;
+        if (crop === 'cab') P.put(lump(.1, i, .25).scale(1, .7, 1), i % 2 ? '#7fae4a' : '#6f9e3f', M4(x, .27, z));
+        else if (crop === 'car') for (const k of [-1, 1]) { P.put(new THREE.ConeGeometry(.05, .16, 5), '#5f9a38', M4(x + k * .06, .3, z)); bx(P, .03, .03, .03, '#e07a2a', x + k * .06, .22, z); }
+        else { cy(P, .01, .01, .6, '#8a6038', x, .5, z); for (let j = 0; j < 3; j++) P.put(lump(.06, i * 3 + j, .2), '#4f8a3a', M4(x + (j - 1) * .05, .35 + j * .1, z)); for (let j = 0; j < 2; j++) P.put(new THREE.SphereGeometry(.035, 8, 6), '#d8352c', M4(x + (j ? .05 : -.04), .4 + j * .12, z + .04)); } } }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; rodP(P, .85 + Math.cos(a) * .18, .2, .95 + Math.sin(a) * .18, .85, 1.1, .95, .012, '#8a6038'); } for (let i = 0; i < 6; i++) P.put(lump(.05, i + 50, .3), '#5f9a3a', M4(.85 + Math.cos(i) * .1, .35 + i * .12, .95 + Math.sin(i) * .1));
+    cy(P, .08, .1, .18, '#5d8a6a', -.85, .09, .98); rodP(P, -.8, .12, .98, -.62, .24, .98, .015, '#5d8a6a');
+    bx(P, .4, .14, .3, '#8f9aa6', .25, .3, 1.0, .2, 0, .1); cy(P, .1, .1, .04, '#2e2a26', .47, .1, .95, .2, Math.PI / 2); for (const k of [-1, 1]) rodP(P, .1, .3, 1.0 + k * .1, -.15, .32, 1.05 + k * .12, .015, '#6a4528'); },
+  field: (P, w, d) => {   // fenced farm: corn and wheat rows, a scarecrow in a hat, a gate and a hay bale
+    fenceRing(P, w * .94, d * .94, .6); const Q = { put: (g, c, m) => P.put(g, c, m) };
+    for (let r = 0; r < 4; r++) { const z = -.75 + r * .5; bx(P, w * .8, .03, .3, '#4a3220', 0, .015, z); for (let i = 0; i < 5; i++) cropPlant(Q, r < 2 ? 'corn' : 'wheat', -.8 + i * .4 + (r % 2) * .1, z, hash(i, r)); }
+    const sx = .55, sz = -.05; cy(P, .03, .03, 1.5, '#6a4528', sx, .75, sz); cy(P, .025, .025, .8, '#6a4528', sx, 1.2, sz, 0, 0, Math.PI / 2); bx(P, .4, .36, .14, '#3f6e8a', sx, 1.05, sz); bx(P, .3, .2, .14, '#5a3b23', sx, .78, sz);
+    P.put(new THREE.SphereGeometry(.11, 12, 8), '#d8c08a', M4(sx, 1.38, sz)); cy(P, .18, .18, .02, '#c8a64a', sx, 1.46, sz); cy(P, .1, .11, .12, '#c8a64a', sx, 1.52, sz); for (const k of [-1, 1]) bx(P, .12, .08, .08, '#d8c08a', sx + k * .45, 1.18, sz);
+    cy(P, .22, .22, .5, '#d4b257', -.75, .22, 1.0, .2, 0, Math.PI / 2); for (const k of [-.12, .12]) cy(P, .225, .225, .015, '#8a6a2a', -.75 + k, .22, 1.0 - k * .2, .2, 0, Math.PI / 2); },
+  irrig: (P, w, d) => {   // irrigated farm: lush beds, a raised tank on a stand with a pipe and sprinkler heads, a channel and a hose reel
+    bx(P, w * .92, .06, d * .92, '#8a847a', 0, .03, 0); const Q = { put: (g, c, m) => P.put(g, c, m) };
+    for (let r = 0; r < 3; r++) { const z = -.65 + r * .6; bx(P, w * .62, .16, .38, '#4a3220', -.25, .1, z); for (let i = 0; i < 5; i++) cropPlant(Q, 'veg', -.75 + i * .25, z, .5 + hash(i, r) * .5); }
+    bx(P, .08, .05, d * .8, '#5d8aa8', .45, .07, 0); P.put(box(.06, .01, d * .78), '#7fb0d0', M4(.45, .1, 0));
+    for (const [x, z] of [[-.2, -.2], [.0, -.2], [-.2, .2], [.0, .2]]) cy(P, .04, .04, .9, '#6a6a6a', .85 + x, .45, -.7 + z); cy(P, .3, .3, .5, '#4e7a8c', .75, 1.15, -.8); P.put(new THREE.SphereGeometry(.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#4e7a8c', M4(.75, 1.4, -.8));
+    rodP(P, .75, .9, -.8, .75, .25, -.8, .03, '#8f9aa6'); cy(P, .02, .02, 1.6, '#8f9aa6', -.3, .3, -.95, 0, 0, Math.PI / 2); for (let i = 0; i < 3; i++) { const x = -.9 + i * .55; cy(P, .015, .015, .3, '#8f9aa6', x, .45, -.95); P.put(new THREE.ConeGeometry(.05, .06, 8).rotateX(Math.PI), '#c8ccd0', M4(x, .6, -.95)); }
+    cy(P, .14, .14, .1, '#c8603a', .85, .2, .8, 0, 0, Math.PI / 2); P.put(new THREE.TorusGeometry(.12, .025, 6, 16), '#3f8a4a', M4(.85, .2, .8, Math.PI / 2)); for (const k of [-1, 1]) bx(P, .03, .3, .03, '#6a4528', .85 + k * .07, .15, .8); },
+  generator: (P, w, d) => {   // diesel generator on a skid under a tin roof: rounded housing, control panel lights, exhaust stack, fuel cans, a cable drum
+    for (const [x, z, h] of [[-.8, -.7, 1.6], [.8, -.7, 1.6], [-.8, .6, 1.35], [.8, .6, 1.35]]) bx(P, .07, h, .07, '#5f666e', x, h / 2, z); bx(P, 1.8, .04, 1.55, '#8a8f86', 0, 1.5, -.05, 0, -.17); for (let i = 0; i < 9; i++) bx(P, .03, .03, 1.56, '#a8ada8', -.8 + i * .2, 1.53, -.05, 0, -.17);
+    bx(P, 1.3, .08, .8, '#3a3e42', 0, .04, -.1); bx(P, 1.15, .55, .62, '#4e6a4e', 0, .38, -.1); bx(P, 1.18, .06, .65, '#3a4a3a', 0, .68, -.1); for (let i = 0; i < 6; i++) bx(P, .04, .3, .01, '#3a4a3a', -.45 + i * .12, .4, .22);
+    bx(P, .3, .26, .02, '#2e3236', .35, .42, .215); for (let i = 0; i < 3; i++) P.win(box(.04, .04, .01), M4(.27 + i * .08, .5, .23)); cy(P, .04, .04, .02, '#c8a23a', .35, .36, .23, 0, Math.PI / 2);
+    cy(P, .05, .05, .7, '#5f666e', -.4, 1.0, -.25); cy(P, .07, .07, .08, '#3a3e42', -.4, 1.38, -.25); jerry(P, .9, .6, .2, '#b2493f'); jerry(P, 1.05, .45, -.3, '#b2493f');
+    cy(P, .22, .22, .25, '#8a6038', -.85, .22, .65, 0, 0, Math.PI / 2); cy(P, .16, .16, .26, '#2e2e2e', -.85, .22, .65, 0, 0, Math.PI / 2); rodP(P, -.6, .2, .6, -.4, .2, .22, .02, '#2e2e2e');
+    lampPost(P, 1.0, -.8, 1.6); },
+  radio: (P, w, d) => {   // radio tower: the lattice mast with guy wires to anchors, two dish antennas, a hut with a solar panel and a whip aerial
+    const H = 4.2; for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rodP(P, x * .24, 0, z * .24, x * .06, H, z * .06, .025, '#8f9aa6');
+    for (let i = 1; i < 9; i++) { const y = i * H / 9, k = .24 - .18 * y / H; for (const [a, b, c, e] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) rodP(P, a * k, y, b * k, c * k, y, e * k, .012, i % 2 ? '#c83a32' : '#e8e2d4'); }
+    for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { rodP(P, 0, H * .75, 0, x * 1.05, .02, z * 1.05, .006, '#5a5f66'); P.put(box(.12, .1, .12), '#8c8478', M4(x * 1.05, .05, z * 1.05)); }
+    for (const [y, a] of [[H * .62, .6], [H * .45, -1.8]]) { const g = new THREE.SphereGeometry(.2, 14, 6, 0, Math.PI * 2, 0, Math.PI / 3).rotateX(Math.PI / 2); P.put(g, '#e8e2d4', M4(Math.sin(a) * .15, y, Math.cos(a) * .15, a)); }
+    P.put(box(.05, .05, .05), '#ff4a3a', M4(0, H + .05, 0)); P.win(box(.04, .04, .04), M4(0, H + .1, 0));
+    bx(P, .9, .6, .6, '#7a6a58', -.55, .3, .65); bx(P, 1.0, .05, .7, '#5a5f66', -.55, .62, .65, 0, .1); bx(P, .5, .03, .35, '#2c3e6a', -.55, .68, .6, 0, .35); bx(P, .2, .4, .03, '#3b2a1a', -.3, .22, .96); P.win(box(.16, .12, .02), M4(-.75, .38, .96)); cy(P, .008, .008, .8, '#3a3e42', -.9, 1.0, .5); },
+  pump: (P, w, d) => {   // electric pump: a borehole head under a little roof, a blue pressure tank, a control box with a light, pipes and a spout into a trough
+    bx(P, 1.6, .12, 1.3, '#7d776d', 0, .06, 0); for (const [x, z, h] of [[-.7, -.55, 1.5], [.1, -.55, 1.5], [-.7, .25, 1.3], [.1, .25, 1.3]]) bx(P, .06, h, .06, '#6a4528', x, h / 2, z); bx(P, 1.0, .04, 1.0, '#5a5f66', -.3, 1.42, -.15, 0, -.2);
+    cy(P, .14, .16, .3, '#8c8478', -.3, .25, -.15); cy(P, .06, .06, .5, '#8f9aa6', -.3, .55, -.15); bx(P, .2, .2, .2, '#3f6e8a', -.3, .85, -.15); cy(P, .04, .04, .2, '#3a3e42', -.3, 1.02, -.15);
+    cy(P, .2, .2, .65, '#3f6e9a', .45, .35, -.3, 0, 0, Math.PI / 2); for (const k of [-1, 1]) P.put(new THREE.SphereGeometry(.2, 14, 8), '#3f6e9a', M4(.45 + k * .32, .35, -.3)); cy(P, .02, .02, .1, '#c8ccd0', .45, .6, -.3); cy(P, .05, .05, .02, '#e8e2d4', .45, .66, -.3);
+    rodP(P, -.2, .85, -.15, .2, .55, -.3, .03, '#8f9aa6'); rodP(P, .75, .35, -.3, .75, .35, .4, .03, '#8f9aa6'); rodP(P, .75, .35, .4, .75, .55, .4, .03, '#8f9aa6'); rodP(P, .75, .55, .4, .55, .5, .45, .03, '#8f9aa6');
+    bx(P, .9, .22, .35, '#8c8478', .3, .17, .5); bx(P, .8, .03, .27, '#3f5a6a', .3, .26, .5);
+    bx(P, .3, .4, .14, '#5a6066', -.7, .55, .3); P.win(box(.05, .05, .02), M4(-.62, .66, .38)); bx(P, .06, .03, .02, '#c83a32', -.75, .5, .38); for (let i = 0; i < 3; i++) bx(P, .14, .08, .01, '#d8b04a', -.7, .42, .375); },
+  greenhouse: (P, w, d) => {   // a glass house: a brick knee wall, white frames, glass panes with roof vents propped open, plant tables inside, pots and a watering can by the door
+    const W2 = w * .86, D2 = d * .72, H = 1.0, R = .55; bx(P, W2 + .1, .1, D2 + .1, '#8a847a', 0, .05, 0);
+    for (const s of [-1, 1]) bx(P, W2, .35, .1, '#a8604a', 0, .27, s * D2 / 2); bx(P, .1, .35, D2, '#a8604a', -W2 / 2, .27, 0);
+    const n = 8; for (let i = 0; i <= n; i++) { const x = -W2 / 2 + i * W2 / n; for (const s of [-1, 1]) bx(P, .04, H, .04, '#efebe2', x, .45 + H / 2 - .2, s * D2 / 2); rodP(P, x, H + .25, -D2 / 2, x, H + .25 + R, 0, .02, '#efebe2'); rodP(P, x, H + .25, D2 / 2, x, H + .25 + R, 0, .02, '#efebe2'); }
+    for (const s of [-1, 1]) { bx(P, W2, .04, .04, '#efebe2', 0, H + .25, s * D2 / 2); bx(P, W2, .03, .02, '#efebe2', 0, .8, s * D2 / 2); }
+    for (let i = 0; i < n; i++) { const x = -W2 / 2 + (i + .5) * W2 / n; bx(P, W2 / n - .05, H - .45, .015, '#bfe0d4', x, .73, -D2 / 2); if (i % 3 !== 1) bx(P, W2 / n - .05, H - .45, .015, '#bfe0d4', x, .73, D2 / 2);
+      const L = Math.hypot(D2 / 2, R), a = Math.atan2(R, D2 / 2); bx(P, W2 / n - .05, .015, L, '#cfe8dc', x, H + .25 + R / 2, -D2 / 4, 0, -a); bx(P, W2 / n - .05, .015, L, '#cfe8dc', x, H + .25 + R / 2 + (i % 3 === 0 ? .08 : 0), D2 / 4, 0, a + (i % 3 === 0 ? .25 : 0)); }
+    bx(P, .015, H, D2, '#bfe0d4', W2 / 2, .45 + H / 2 - .2, 0); bx(P, .4, H - .05, .02, '#efebe2', W2 / 2 + .01, .5, .2);
+    for (const s of [-1, 1]) { bx(P, W2 - .4, .05, .35, '#8a6038', -.1, .55, s * .4); for (let i = 0; i < 9; i++) { cy(P, .06, .05, .1, '#b2593a', -W2 / 2 + .35 + i * (W2 - .7) / 8, .63, s * .4); P.put(lump(.08, i, .3), i % 3 ? '#5f9a3a' : '#7fae4a', M4(-W2 / 2 + .35 + i * (W2 - .7) / 8, .76, s * .4)); } }
+    for (let i = 0; i < 4; i++) { cy(P, .08, .06, .14, '#b2593a', W2 / 2 + .3, .07, -.6 + i * .22); P.put(lump(.08, i + 9, .3), '#e8a8c0', M4(W2 / 2 + .3, .2, -.6 + i * .22)); } cy(P, .08, .1, .18, '#5d8a6a', W2 / 2 + .35, .09, .55); },
+  fuelstill: (P, w, d) => {   // fuel still: a copper pot on a brick firebox, a swan neck to a coil in a water barrel, a jug at the spout, drums and firewood
+    bx(P, .6, .4, .6, '#a8604a', -.4, .2, -.2); bx(P, .25, .2, .02, '#2a1e14', -.4, .15, .105); P.win(box(.18, .1, .01), M4(-.4, .12, .11));
+    P.put(cyl(.27, .3, .45, 20), '#c4884a', M4(-.4, .62, -.2)); P.put(new THREE.SphereGeometry(.27, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#b0773e', M4(-.4, .84, -.2)); cy(P, .06, .09, .2, '#c4884a', -.4, 1.15, -.2);
+    rodP(P, -.4, 1.24, -.2, .0, 1.3, -.2, .03, '#c4884a'); rodP(P, .0, 1.3, -.2, .4, .85, -.2, .03, '#c4884a');
+    P.put(cyl(.25, .23, .7, 18), '#7a5232', M4(.45, .35, -.2)); for (const y of [.12, .58]) P.put(cyl(.26, .26, .04, 18), '#4e555c', M4(.45, y, -.2)); cy(P, .24, .24, .02, '#3f5a6a', .45, .69, -.2);
+    for (let i = 0; i < 3; i++) P.put(new THREE.TorusGeometry(.16, .02, 6, 20), '#c4884a', M4(.45, .75 + i * .05, -.2, 0, Math.PI / 2));
+    rodP(P, .7, .25, -.2, .85, .2, -.2, .015, '#c4884a'); cy(P, .08, .06, .2, '#e8e2d4', .9, .1, -.2); cy(P, .02, .02, .06, '#e8e2d4', .9, .23, -.2);
+    drumP(P, .3, .65, '#b2493f'); drumP(P, .78, .55, '#b2493f', 1); for (let r = 0; r < 2; r++) for (let i = 0; i < 3 - r; i++) cy(P, .06, .06, .5, i % 2 ? '#8a5a32' : '#7a4f2c', -.75 + i * .13 + r * .06, .06 + r * .11, .6, .2, Math.PI / 2); },
+  tradepost: (P, w, d) => {   // trading post: a timber stall with a striped awning, a hanging sign, shelves of jars, a counter with scales, sacks, barrels and a cart
+    bx(P, w * .84, .1, d * .7, '#7a5232', 0, .05, -.1); for (let i = 0; i < 12; i++) bx(P, .015, .105, d * .7, '#5a3b23', -w * .42 + i * w * .84 / 11, .055, -.1);
+    bx(P, w * .8, 1.1, .08, '#8a6038', 0, .6, -.8); for (let r = 0; r < 3; r++) { bx(P, w * .7, .04, .22, '#6a4528', 0, .45 + r * .3, -.68); for (let i = 0; i < 12; i++) cy(P, .05, .05, .12 + hash(i, r) * .06, ['#c8a23a', '#8a3a2e', '#5d8a6a', '#e8e2d4'][(i + r) % 4], -w * .32 + i * w * .64 / 11, .53 + r * .3, -.66); }
+    for (const [x, z, h] of [[-1, -.85, 1.8], [1, -.85, 1.8], [-1, .55, 1.5], [1, .55, 1.5]]) cy(P, .06, .07, h, '#5e3e24', x * w * .4, h / 2, z);
+    awningP(P, -w * .43, w * .43, -.85, .62, 1.8, 1.5, ['#c8603a', '#efe6d0']);
+    bx(P, w * .6, .55, .3, '#8a6038', 0, .38, .25); bx(P, w * .64, .05, .36, '#c8a46a', 0, .68, .25); cy(P, .02, .02, .3, '#c8a23a', .4, .85, .25); bx(P, .3, .02, .02, '#c8a23a', .4, 1.0, .25); for (const k of [-1, 1]) cy(P, .07, .06, .02, '#c8a23a', .4 + k * .14, .86, .25);
+    for (let i = 0; i < 5; i++) P.put(lump(.06, i, .2), ['#d8352c', '#e8c83a', '#7aa84f'][i % 3], M4(-.5 + i * .1, .74, .25));
+    rodP(P, -w * .4, 1.45, .62, -w * .4 - .4, 1.45, .62, .02, '#5a3b23'); bx(P, .4, .3, .03, '#e8c36a', -w * .4 - .25, 1.22, .62); icon(P, 'crate', M4(-w * .4 - .25, 1.22, .64).multiply(new THREE.Matrix4().makeScale(.7, .7, .7)));
+    sackP(P, 1.5, .85, .2); sackP(P, 1.7, .9, -.3, '#b8a47a'); drumP(P, -1.6, .9, '#7a5232');
+    bx(P, .7, .2, .45, '#8a6038', 1.8, .4, -.2, .3); for (const k of [-1, 1]) cy(P, .2, .2, .05, '#5a3b23', 1.8 + k * .05, .2, -.2 + k * .25, .3, Math.PI / 2); rodP(P, 1.5, .4, .0, 1.2, .1, .2, .02, '#6a4528'); },
+  townhall: (P, w, d) => {   // town hall: the stone hall with columns and clock tower, plus flower beds, lamp posts, a notice board and benches
+    B0.townhall(P, w, d);
+    for (const k of [-1, 1]) { bx(P, .9, .14, .35, '#6a4528', k * 1.35, .07, 1.7); for (let i = 0; i < 6; i++) P.put(lump(.07, i + k * 9, .25), ['#c8352c', '#e8c83a', '#e8a8c0', '#5f8a4a'][i % 4], M4(k * 1.35 - .35 + i * .14, .18, 1.7)); lampPost(P, k * .85, 1.95, 1.5); }
+    for (const k of [-1, 1]) cy(P, .04, .04, 1.0, '#6a4528', -2.0, .5, 1.0 + k * .3); bx(P, .06, .6, .8, '#8a6038', -2.0, .9, 1.0); for (let i = 0; i < 4; i++) bx(P, .065, .16, .16, ['#e8e2d4', '#e8dcb8', '#f2ecd8', '#e8e2d4'][i], -2.0, .8 + (i % 2) * .22, .75 + i * .14, 0, (hash(i, 1) - .5) * .3);
+    benchP(P, 1.95, 1.0, .7, -Math.PI / 2); },
+  market: (P, w, d) => {   // market square: four stalls with striped awnings and piles of goods, a fountain in the middle, a string of lanterns, crates and a cart
+    bx(P, w * .92, .05, d * .92, '#b8a68a', 0, .025, 0); const cols = [['#c8603a', '#efe6d0'], ['#3f7a9c', '#efe6d0'], ['#d8b04a', '#8a3a2e'], ['#5f8a4a', '#efe6d0']];
+    for (let i = 0; i < 4; i++) { const x = (i % 2 ? .25 : -.25) * w, z = (i < 2 ? -.25 : .25) * d; bx(P, 1.2, .5, .45, '#8a6038', x, .25, z); bx(P, 1.26, .04, .5, '#c8a46a', x, .52, z);
+      for (const k of [-1, 1]) { cy(P, .03, .03, 1.4, '#5e3e24', x + k * .6, .7, z - .25); cy(P, .03, .03, 1.15, '#5e3e24', x + k * .6, .57, z + .3); } awningP(P, x - .65, x + .65, z - .28, z + .45, 1.4, 1.15, cols[i]);
+      for (let j = 0; j < 10; j++) P.put(lump(.06, j + i * 10, .2), [['#d8352c', '#e8c83a', '#7aa84f'], ['#e8e2d4', '#c8a23a'], ['#7a4a3a', '#5f8a4a'], ['#e07a2a', '#8a3a6a']][i][j % (i === 0 ? 3 : 2)], M4(x - .45 + (j % 5) * .22, .6 + (j > 4 ? .08 : 0), z - .05 + (j > 4 ? .1 : 0))); crates(P, x + .3, z - .55, 2); }
+    P.put(cyl(.5, .55, .3, 20), '#9a948a', M4(0, .15, 0)); P.put(cyl(.44, .44, .02, 20), '#5d8aa8', M4(0, .28, 0)); cy(P, .08, .1, .6, '#9a948a', 0, .5, 0); P.put(cyl(.2, .08, .1, 14), '#9a948a', M4(0, .82, 0)); P.put(cyl(.17, .17, .01, 14), '#5d8aa8', M4(0, .87, 0));
+    for (const k of [-1, 1]) { cy(P, .03, .03, 1.9, '#5a3b23', k * 2.1, .95, 0); rodP(P, k * 2.1, 1.85, 0, 0, 1.6, k * .02, .006, '#2e2a26'); for (let i = 1; i < 5; i++) { const t = i / 5; P.win(box(.06, .08, .06), M4(k * 2.1 * (1 - t), 1.85 - .25 * t - .05, 0)); } }
+    bx(P, .6, .2, .4, '#8a6038', 1.9, .4, 1.9, .5); for (const k of [-1, 1]) cy(P, .2, .2, .05, '#5a3b23', 1.9 + k * .1, .2, 1.9 + k * .17, .5, Math.PI / 2); },
+  watertower: (P, w, d) => {   // water tower: braced steel legs, a ladder, a catwalk with railing round a banded tank, a pointed roof and a pipe down to a valve
+    const L = w * .28, H = 2.4; for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rodP(P, x * L * 1.1, 0, z * L * 1.1, x * L * .8, H, z * L * .8, .05, '#5f666e');
+    for (const y of [.8, 1.6]) for (const [a, b, c, e] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { const k = L * (1.1 - .3 * y / H); rodP(P, a * k, y, b * k, c * k, y, e * k, .02, '#5f666e'); }
+    for (const [a, b, c, e] of [[-1, 1, 1, 1], [1, 1, -1, 1]]) rodP(P, a * L * 1.1, 0, b * L * 1.1, c * L * .85, 1.6, e * L * .85, .015, '#5f666e');
+    P.put(cyl(w * .42, w * .42, .05, 24), '#5f666e', M4(0, H, 0)); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; cy(P, .012, .012, .3, '#5f666e', Math.cos(a) * w * .41, H + .15, Math.sin(a) * w * .41); }
+    P.put(new THREE.TorusGeometry(w * .41, .012, 4, 32), '#5f666e', M4(0, H + .3, 0, 0, Math.PI / 2));
+    P.put(cyl(w * .34, w * .34, 1.0, 24), '#8fa6b2', M4(0, H + .55, 0)); for (let i = 0; i < 4; i++) P.put(cyl(w * .345, w * .345, .04, 24), '#5f7682', M4(0, H + .1 + i * .3, 0));
+    P.put(new THREE.ConeGeometry(w * .37, .45, 24), '#5f7682', M4(0, H + 1.27, 0)); cy(P, .05, .05, .1, '#4a5560', 0, H + 1.53, 0);
+    for (const k of [-1, 1]) rodP(P, k * .12, 0, L * 1.2, k * .12, H, w * .41, .015, '#3a3e42'); for (let i = 1; i < 12; i++) { const t = i / 12; bx(P, .24, .015, .015, '#3a3e42', 0, t * H, L * 1.2 + (w * .41 - L * 1.2) * t); }
+    cy(P, .06, .06, H, '#4a5560', -L * .3, H / 2, -L * .3); bx(P, .3, .3, .3, '#4a5560', -L * .3, .15, -L * .3); cy(P, .1, .1, .03, '#c83a32', -L * .3, .35, -L * .3); },
+  kennel: (P, w, d) => {   // kennel: a dog house with a pitched roof and a name board, a fenced run, two dogs, bowls, a bone and a straw bale
+    bx(P, .8, .55, .6, '#8a6038', -.3, .28, -.35); for (let i = 0; i < 5; i++) bx(P, .81, .02, .61, '#6a4528', -.3, .08 + i * .11, -.35); gableRoof(P, -.3, .55, -.35, .8, .6, .3, '#6a3a2e');
+    bx(P, .26, .32, .02, '#2a1e14', -.3, .2, -.04); bx(P, .3, .08, .02, '#e8c36a', -.3, .45, -.03);
+    fenceRing(P, w * .9, d * .9, .55); dogP(P, .35, .4, -.6, '#a8743a'); dogP(P, -.5, .5, .9, '#3a3430', true);
+    for (const [x, c] of [[.2, '#c83a32'], [.45, '#3f6e8a']]) { cy(P, .1, .08, .05, c, x, .025, -.1); cy(P, .08, .08, .01, '#8a5a32', x, .05, -.1); }
+    bx(P, .2, .03, .03, '#f2ecd8', .7, .02, .1, .5); for (const k of [-1, 1]) P.put(new THREE.SphereGeometry(.025, 8, 6), '#f2ecd8', M4(.7 + k * .09, .02, .1 - k * .05));
+    bx(P, .5, .3, .35, '#d4b257', .6, .15, -.6, .2); },
+  floodlight: (P, w, d) => {   // floodlight: a lattice mast with a ladder, a bar of four lamps, a cable down to a small generator box
+    bx(P, .7, .14, .7, '#8c8478', 0, .07, 0); const H = 2.8; for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rodP(P, x * .2, .1, z * .2, x * .07, H, z * .07, .025, '#5f666e');
+    for (let i = 1; i < 7; i++) { const y = i * H / 7, k = .2 - .13 * y / H; for (const [a, b, c, e] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) rodP(P, a * k, y, b * k, c * k, y, e * k, .01, '#5f666e'); }
+    bx(P, 1.0, .07, .07, '#5f666e', 0, H, .05); for (let i = 0; i < 4; i++) { const x = -.39 + i * .26; bx(P, .22, .18, .14, '#2e3236', x, H - .1, .14, 0, -.4); P.win(box(.17, .13, .02), M4(x, H - .12, .22, 0, -.4)); }
+    for (let i = 0; i < 10; i++) bx(P, .14, .012, .012, '#3a3e42', 0, .3 + i * .25, .22 - i * .012);
+    bx(P, .45, .35, .3, '#4e6a4e', .65, .17, .55); cy(P, .02, .02, .2, '#3a3e42', .55, .43, .5); rodP(P, .1, .2, .15, .45, .2, .5, .012, '#2e2e2e'); },
+  turbine: (P, w, d) => {   // a home-made wind turbine: a steel lattice tower, a nacelle with a tail vane, three wooden blades, a battery box with cables at the foot
+    const H = 3.2; for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { rodP(P, x * .42, .1, z * .42, x * .06, H, z * .06, .03, '#8f9aa6'); P.put(box(.16, .12, .16), '#8c8478', M4(x * .42, .06, z * .42)); }
+    for (let i = 1; i < 7; i++) { const y = i * H / 7, k = .42 - .36 * y / H; for (const [a, b, c, e] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) rodP(P, a * k, y, b * k, c * k, y, e * k, .012, '#8f9aa6');
+      if (i < 6) { const k2 = .42 - .36 * (i + 1) * H / 7 / H; for (const [a, b, c, e] of [[-1, -1, 1, -1], [1, 1, -1, 1]]) rodP(P, a * k, y, b * k, c * k2, y + H / 7, e * k2, .008, '#8f9aa6'); } }
+    cy(P, .1, .12, .55, '#d4d0c8', 0, H + .12, .05, 0, Math.PI / 2); P.put(new THREE.ConeGeometry(.1, .2, 14).rotateX(Math.PI / 2), '#c83a32', M4(0, H + .12, .42));
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + .3; P.put(box(.16, 1.2, .03), '#b8905a', M4(Math.sin(a) * .62, H + .12 + Math.cos(a) * .62, .36, 0, 0, -a).multiply(new THREE.Matrix4().makeRotationY(.3))); }
+    rodP(P, 0, H + .12, -.2, 0, H + .2, -.85, .02, '#8f9aa6'); bx(P, .03, .45, .55, '#c8a23a', 0, H + .25, -.95);
+    bx(P, .6, .4, .4, '#4e555c', .55, .2, .7); for (let i = 0; i < 3; i++) P.win(box(.06, .04, .01), M4(.4 + i * .1, .3, .905)); rodP(P, .05, H - .3, .05, .4, .4, .55, .01, '#2e2e2e'); },
+  solar: (P, w, d) => {   // solar array: two tilted panels with a grid of cells and silver frames on steel legs, a battery bank and an inverter box with cables
+    for (let i = 0; i < 2; i++) { const x = -w * .22 + i * w * .44, pw = w * .4, pd = d * .55, R = M4(x, .78, -.1, 0, -.5);
+      for (const k of [-1, 1]) { cy(P, .03, .03, .5, '#8f9aa6', x + k * pw * .4, .3, -.1 - pd * .3); cy(P, .03, .03, 1.0, '#8f9aa6', x + k * pw * .4, .5, -.1 + pd * .3, 0, .0); }
+      P.put(box(pw + .06, .04, pd + .06), '#c8ccd0', R.clone()); P.put(box(pw, .02, pd), '#1e2c52', R.clone().multiply(M4(0, .02, 0)));
+      for (let j = 1; j < 6; j++) P.put(box(.012, .01, pd), '#5a6a9a', R.clone().multiply(M4(-pw / 2 + j * pw / 6, .032, 0))); for (let j = 1; j < 4; j++) P.put(box(pw, .01, .012), '#5a6a9a', R.clone().multiply(M4(0, .032, -pd / 2 + j * pd / 4))); }
+    for (let i = 0; i < 4; i++) { bx(P, .22, .3, .2, '#2e3236', -.9 + i * .26, .15, .85); bx(P, .04, .03, .04, '#c83a32', -.95 + i * .26, .32, .85); bx(P, .04, .03, .04, '#2a2a2a', -.85 + i * .26, .32, .85); }
+    bx(P, .4, .5, .2, '#e8e2d4', .9, .45, .85); P.win(box(.06, .04, .01), M4(.85, .6, .955)); bx(P, .14, .04, .01, '#3f8a4a', .95, .5, .955); cy(P, .03, .03, .4, '#8f9aa6', .9, .2, .85);
+    rodP(P, -.5, .3, .85, .7, .3, .85, .01, '#2e2e2e'); rodP(P, .9, .5, .75, .5, .5, .1, .01, '#2e2e2e'); },
+  pole: (P, w, d) => {   // power pole: a tall wooden pole with step pegs, two braced crossarms with glass insulators, a transformer can and wire stubs
+    cy(P, .07, .09, 3.2, '#6a4528', 0, 1.6, 0); for (let i = 0; i < 8; i++) cy(P, .012, .012, .2, '#8f9aa6', 0, 1.0 + i * .22, 0, i % 2 ? 0 : Math.PI / 2, 0, Math.PI / 2);
+    for (const y of [3.0, 2.6]) { bx(P, 1.2, .08, .08, '#5e3e24', 0, y, .08); for (const k of [-1, 1]) rodP(P, 0, y - .35, .06, k * .35, y - .02, .08, .015, '#3a3e42'); for (const x of [-.5, -.2, .2, .5]) { cy(P, .03, .04, .1, '#7fb8c8', x, y + .1, .08); rodP(P, x, y + .14, .08, x, y + .14, -.6, .005, '#2e2a26'); } }
+    cy(P, .16, .16, .45, '#8f9aa6', 0, 2.1, .25); P.put(cyl(.17, .17, .03, 16), '#6a6e72', M4(0, 2.34, .25)); for (const k of [-1, 1]) cy(P, .02, .02, .08, '#e8e2d4', k * .08, 2.4, .25);
+    bx(P, .2, .28, .01, '#e8e2d4', 0, 1.3, .09); bx(P, .14, .04, .012, '#c83a32', 0, 1.36, .095); P.put(new THREE.CircleGeometry(.35, 16).rotateX(-Math.PI / 2), '#5a4a34', M4(0, .01, 0)); },
+  medic: (P, w, d) => {   // medical tent, plus sandbags behind, a water jug on a crate, a lantern and a basin
+    B0.medic(P, w, d); sandbags(P, 0, -1.05, 5, 0, 1); bx(P, .3, .3, .3, '#9a6d3e', -.9, .15, -.65); cy(P, .1, .1, .22, '#5d8aa8', -.9, .41, -.65); cy(P, .03, .03, .05, '#3a3e42', -.9, .54, -.65);
+    cy(P, .015, .015, 1.1, '#6a4528', .95, .55, -.75); bx(P, .1, .14, .1, '#2e3236', .95, 1.0, -.67); P.win(box(.06, .08, .06), M4(.95, .99, -.67)); cy(P, .14, .1, .08, '#e8e2d4', .95, .04, .95); },
+  sparring: (P, w, d) => {   // sparring ring: a raised canvas ring with corner pads, ropes, steps, stools and buckets in two corners, a punch bag stand and gloves
+    B0.sparring(P, w, d); const W2 = w * .38, D2 = d * .38;
+    for (const [x, z, c] of [[-1, -1, '#c83a32'], [1, 1, '#3f6e8a'], [1, -1, '#e8e2d4'], [-1, 1, '#e8e2d4']]) bx(P, .12, .5, .12, c, x * W2, .5, z * D2);
+    P.put(new THREE.CircleGeometry(.4, 24).rotateX(-Math.PI / 2), '#c83a32', M4(0, .205, 0)); P.put(new THREE.CircleGeometry(.32, 24).rotateX(-Math.PI / 2), '#e8e2d4', M4(0, .207, 0));
+    for (const [x, z] of [[-1, -1], [1, 1]]) { cy(P, .1, .1, .03, '#5a3b23', x * (W2 - .25), .36, z * (D2 - .25)); for (let i = 0; i < 3; i++) cy(P, .012, .012, .16, '#5a3b23', x * (W2 - .25) + Math.cos(i * 2) * .07, .28, z * (D2 - .25) + Math.sin(i * 2) * .07); bucketP(P, x * (W2 - .45), .2, z * (D2 - .2)); }
+    for (let i = 0; i < 3; i++) bx(P, .4, .08, .14, '#6a4528', W2 + .2, .04 + i * .07, .2 - i * .12); },
+};
+if (LOOK2) Object.assign(BUILD, BUILD2, BUILD3, BUILD4);
 let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
 const bGroups = new Map();
