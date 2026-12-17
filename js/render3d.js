@@ -14,6 +14,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   
 const G = window.ZHG;
 /* LOOK STUDY (17 Dec, not approved): ?look=2 or localStorage zhLook=2 turns on the study's world look: smooth round shapes, softer edges,
    a softer light ramp, fuller trees, shaped cars and a live fire (shader flames, embers, smoke and real firelight). Off by default. */
+const NEWFIRE = (() => { try { return new URLSearchParams(location.search).get('fire') !== 'old' && localStorage.getItem('zhFire') !== 'old'; } catch (e) { return true; } })();   /* world look step 1 (owner, 17 Dec: "A: code only"): the live fire everywhere; ?fire=old shows the old one */
 const LOOK2 = (() => { try { return new URLSearchParams(location.search).get('look') === '2' || localStorage.getItem('zhLook') === '2'; } catch (e) { return false; } })();
 const T = 2.4;                                                    // world units per tile; the survivor is 1.09 tall. V3D.3: 1.6 -> 2.4 (buildings 1.5x vs survivors, the ink-town mockup proportions)
 const SQ2 = Math.SQRT2, ELEV = Math.asin(.5);
@@ -2266,7 +2267,7 @@ const fire2List = [];
 const emberTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,240,200,1)'); r.addColorStop(.35, 'rgba(255,170,60,.9)'); r.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
 const smokeTex2 = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), R = rng(21); for (let i = 0; i < 9; i++) { const x = 18 + R() * 28, y = 18 + R() * 28, rr = 10 + R() * 12, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); } return new THREE.CanvasTexture(c); })();
 function fire2(x, y, z, s = 1, o = {}) {
-  const g = new THREE.Group(); g.position.set(x, y, z); g.userData.f2 = { s, lvl: 1, cards: [], emb: null, sm: [], light: null, t: Math.random() * 10 };
+  const g = new THREE.Group(); g.position.set(x, y, z); g.userData.f2 = { s, lk: o.lightK || 1, lvl: 1, cards: [], emb: null, sm: [], light: null, t: Math.random() * 10 };
   const U = g.userData.f2;
   for (const [k, w, h, dx, seed, hot] of [[0, 1.0, 1.55, 0, .1, 0], [1, .7, 1.15, -.16, .7, 1], [2, .6, 1.0, .2, 1.9, 0], [3, .42, .75, .02, 3.3, 1]]) {
     const m = new THREE.ShaderMaterial({ vertexShader: F2_VS, fragmentShader: F2_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -2281,7 +2282,7 @@ function fire2(x, y, z, s = 1, o = {}) {
   fire2List.push(g); return g;
 }
 function tickFire2(dt) {
-  for (let i = fire2List.length - 1; i >= 0; i--) { const g = fire2List[i], U = g.userData.f2; if (!g.parent) { fire2List.splice(i, 1); continue; }
+  for (let i = fire2List.length - 1; i >= 0; i--) { const g = fire2List[i], U = g.userData.f2; let r = g; while (r.parent) r = r.parent; if (r !== scene) { if (g.userData.f2.added) fire2List.splice(i, 1); continue; } g.userData.f2.added = 1;   /* gone with its building or scene: drop it */
     U.t += dt; const t = U.t, s = U.s, lvl = U.lvl, fk = .86 + .1 * Math.sin(t * 13.1) + .06 * Math.sin(t * 29.7 + 1.3) + .05 * Math.sin(t * 5.3);
     for (const c of U.cards) { c.quaternion.copy(cam.quaternion); c.material.uniforms.uLvl.value = lvl; c.visible = lvl > .02; }
     const pa = U.emb.pts.geometry.attributes.position;
@@ -2289,7 +2290,7 @@ function tickFire2(dt) {
       const up = e.t * (1.6 + e.life) * s, sw = Math.sin(t * 3 + k) * .12 * e.t; pa.setXYZ(k, e.x + e.vx * e.t * s + sw, .25 * s + up, e.z + e.vz * e.t * s); });
     pa.needsUpdate = true; U.emb.pts.material.opacity = lvl; U.emb.pts.visible = lvl > .05;
     for (const sp of U.sm) { sp.userData.t += dt * .55; if (sp.userData.t > 3) sp.userData.t -= 3; const k = sp.userData.t / 3; sp.position.set(Math.sin(t * .7 + k * 4) * .15 * s, (1.3 + k * 2.4) * s, 0); sp.scale.setScalar((.5 + k * 1.5) * s); sp.material.opacity = .32 * (1 - k) * Math.min(1, k * 4) * Math.max(.3, lvl); }
-    if (U.light) U.light.intensity = 13 * s * s * lvl * fk;
+    if (U.light) U.light.intensity = 13 * s * s * lvl * fk * U.lk;
   }
 }
 
@@ -2342,11 +2343,11 @@ function syncFires(dt, t) {
   }
   for (const [b, lvl] of want) {
     let f = fires.get(b); const bon = b.type === 'bonfire';
-    if (!f) { f = makeFire(bon ? 5 : 9); f.bon = bon; fires.set(b, f); if (LOOK2) { f.f2 = bon ? [fire2(0, .05, 0, .75)] : [fire2(-.5, .3, -.3, 1.5), fire2(.6, .4, .4, 1.2, { light: false }), fire2(.1, .9, -.1, 1.0, { light: false })]; f.f2.forEach((q) => f.g.add(q)); } }
+    if (!f) { f = makeFire(bon ? 5 : 9); f.bon = bon; fires.set(b, f); if (NEWFIRE && (bon || b.type !== 'generator')) { const sp2 = Math.min(b.w, b.h) * T * .3; f.f2 = bon ? [fire2(0, .05, 0, 1.0)] : [fire2(-sp2, 1.3, -sp2 * .5, 1.4, { lightK: .45 }), fire2(sp2, 1.45, sp2 * .6, 1.15, { light: false }), fire2(sp2 * .1, 1.8, -sp2 * .1, 1.0, { light: false })]; f.f2.forEach((q) => f.g.add(q)); } }
     const W = b.w * T, D = b.h * T, cx = (b.x + b.w / 2) * T, cz = (b.y + b.h / 2) * T; f.g.position.set(cx, 0, cz);
     const spread = bon ? .2 : Math.min(W, D) * .32, hgt = bon ? .18 : 1.5;
     f.fl.forEach((sp, i) => { const u = sp.userData, fk = .8 + .25 * Math.sin(t * 9 + u.ph) + .12 * Math.sin(t * 23 + u.ph * 2);
-      sp.visible = lvl > 0 && !LOOK2; const sz = (bon ? .85 : 1.35) * u.s * fk * (.5 + .5 * lvl); sp.scale.set(sz * .6, sz, 1); sp.position.set(u.x * spread * 2, hgt + sz * .45 + Math.sin(t * 5 + u.ph) * .04, u.z * spread * 2); sp.material.opacity = .9 * Math.min(1, lvl * 1.2); });
+      sp.visible = lvl > 0 && !f.f2; const sz = (bon ? .85 : 1.35) * u.s * fk * (.5 + .5 * lvl); sp.scale.set(sz * .6, sz, 1); sp.position.set(u.x * spread * 2, hgt + sz * .45 + Math.sin(t * 5 + u.ph) * .04, u.z * spread * 2); sp.material.opacity = .9 * Math.min(1, lvl * 1.2); });
     f.sm.forEach((sp) => { const u = sp.userData; u.t += dt * (bon ? .5 : .8); if (u.t > 3) { u.t = 0; u.x = (Math.random() - .5) * spread; u.z = (Math.random() - .5) * spread; }
       const k = u.t / 3; sp.position.set((u.x || 0) + Math.sin(t + u.t) * .1, hgt + .4 + k * (bon ? 1.6 : 2.6), u.z || 0); sp.scale.setScalar(.4 + k * (bon ? .9 : 1.6)); sp.material.opacity = (bon ? .18 : lvl > 0 ? .45 : .3) * (1 - k) * Math.min(1, k * 5); });
     const fk = .85 + .15 * Math.sin(t * 11) * Math.sin(t * 7.3);
@@ -2600,8 +2601,8 @@ function syncOpening() {
   if (openG && openG.userData.key === key) { const t = performance.now() / 1000; for (const f of openG.userData.fl || []) { const k = .8 + .25 * Math.sin(t * 9 + f.ph) + .12 * Math.sin(t * 23 + f.ph * 2); if (f.m.isSprite || f.flame) f.m.scale.set(f.s * .6 * k, f.s * k, 1); else f.m.material.opacity = f.o * (.8 + .2 * k); } return; }   /* W321: the props are rebuilt when a scene adds or drops one; the flames flicker */
   if (openG) { scene.remove(openG); openG = null; }
   openG = new THREE.Group(); openG.name = 'opening'; openG.userData.key = key; openG.userData.fl = []; scene.add(openG); const Q = new Parts();
-  const flame = (x, z, s, glowR, y0 = 0) => { if (LOOK2) { openG.add(fire2(x, y0 - .05, z, s * 1.35)); }
-    const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.4, 7), new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: .92 })); m.position.set(x, y0 + s * .7, z); m.scale.set(s * .6, s, s * .6); m.renderOrder = 3; m.visible = !LOOK2; openG.add(m); openG.userData.fl.push({ m, ph: x * 3 + z, s, flame: 1 });
+  const flame = (x, z, s, glowR, y0 = 0) => { if (NEWFIRE) { openG.add(fire2(x, y0 - .05, z, s * 1.35)); }
+    const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.4, 7), new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: .92 })); m.position.set(x, y0 + s * .7, z); m.scale.set(s * .6, s, s * .6); m.renderOrder = 3; m.visible = !NEWFIRE; openG.add(m); openG.userData.fl.push({ m, ph: x * 3 + z, s, flame: 1 });
     if (!window.__glowTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,150,60,1)'); gr.addColorStop(.45, 'rgba(255,110,30,.4)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); window.__glowTex = new THREE.CanvasTexture(cv); }
     const pool = new THREE.Mesh(new THREE.CircleGeometry(glowR * 1.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(x, .06, z); pool.renderOrder = 2; openG.add(pool); openG.userData.fl.push({ m: pool, ph: z * 5, s: 1, o: .5 }); };
   if (P0.camp) { const c = P0.camp, X = (dx) => (c.x + dx) * T, Z = (dz) => (c.y + dz) * T, AX = ZH.SH_AX, AY = ZH.SH_AY;   /* W321 Act 2: the highway camp, from the game's own pieces: the town's canvas tents, the maps' car wrecks and the strongholds' drums, crates, tyres and sandbags, the town's wood fence and the razor wire */
@@ -3188,7 +3189,7 @@ function frame() {
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
-  syncPeople(adt, true); syncZombies(adt, true); syncBlood(adt); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); if (LOOK2) tickFire2(dt); syncRain(dt); syncSnow(dt);
+  syncPeople(adt, true); syncZombies(adt, true); syncBlood(adt); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
   if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); }
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */

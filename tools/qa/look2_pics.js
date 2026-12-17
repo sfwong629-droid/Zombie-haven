@@ -5,7 +5,7 @@ const Q = require('./lib'), path = require('path'), fs = require('fs'); const OU
 const LOOK = process.argv[2] || '1', only = process.argv[3];
 (async () => { const b = await Q.launch();
   const p = await Q.page(b, { expose: 'centerOn, cam, playCut', dsf: 2 });
-  await p.addInitScript((lk) => { try { localStorage.setItem('zhLook', lk); } catch (e) {} }, LOOK);
+  await p.addInitScript(([lk, fo]) => { try { localStorage.setItem('zhLook', lk); localStorage.setItem('zhFire', fo); } catch (e) {} }, [LOOK, process.env.FIRE || '']);
   await Q.newGame(p); await Q.clearCards(p);
   await p.addStyleTag({ content: '#app>:not(#world){display:none!important}#world>:not(canvas){display:none!important}#game{visibility:hidden!important}' });
   const kill = () => p.evaluate(() => { document.querySelectorAll('#eventModal button').forEach((x) => x.click()); const e = document.getElementById('eventModal'); if (e) e.style.display = 'none'; });
@@ -18,6 +18,11 @@ const LOOK = process.argv[2] || '1', only = process.argv[3];
   await go('yard', 11, 9.8, z0 * 1.4);
   await go('ramp', 20.3, 8.7, z0 * 1.4);
   await go('town', 15, 17, z0);
+  if (want('bonfire') || want('burning')) {   // world look step 1: a bonfire and a burning cabin beside the Camp, at night
+    await p.evaluate(() => { const W = ZH.world, h = W.buildings.find((b) => b.type === 'hq'), mk = (type, x, y, w, hh) => { const b = { type, x, y, w, h: hh, rot: 0, hp: 50, max: 50, lvl: 1, q: 10, a: 8, staff: null }; W.buildings.push(b); return b; };
+      window.__bf = mk('bonfire', h.x + h.w + 1, h.y + 1, 1, 1); window.__cb = mk('cabin', h.x - 3, h.y + 3, 2, 2); window.__cb.fire = 3; ZH.Wd.bump(W); ZH.S.hour = 22.5; window.__h = h; });
+    for (const [n, dx, dy, z] of [['bonfire', 1.5, 1.5, 2.6], ['burning', -2, 4, 2.0]]) { if (!want(n)) continue; await p.evaluate(([dx, dy, z]) => { const h = window.__h; ZH.cam.z = z; ZH.centerOn(h.x + h.w / 2 + dx, h.y + dy); }, [dx, dy, z0 * z]); await shot(n); }
+  }
   // the opening's camp at night: the scene's props, the four at the barrel, held still
   if (want('camp') || want('campwide') || want('carsday')) {
     await p.evaluate(() => { ZH.playCut('camp'); });
