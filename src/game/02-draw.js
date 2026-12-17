@@ -43,10 +43,11 @@ function facing(o) {   // screen-space facing from movement (or from the target 
   st.lx = o.w.x; st.ly = o.w.y; return st;
 }
 const OPEN_AIR = new Set(['water', 'well', 'farm', 'field', 'track', 'range', 'barrel', 'irrig', 'crates', 'bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'bonfire', 'sparring', 'radio']);   /* 3D.64 balance study: people 'hid' in a Rain Barrel or a Workbench; open structures are no shelter */   // outdoor structures: survivors stay visible while using them
+const bHere = (b) => !!b && (world.buildings.includes(b) || b === moving);   /* 3D.568: a building lifted for a move still holds the people inside it (they go with it) */
 function insideBuilding(s) {   // working, using a facility or in care, standing at an enclosed building's door point = inside
   if (!['work', 'useFacility', 'hospital', 'hiding'].includes(s.mode)) return null;
-  const b = s.mode === 'work' ? s.post : s.mode === 'useFacility' ? s.facility : s.mode === 'hiding' ? s.hideAt : world.buildings.find((q) => Iso.footprintContains(q, s.w.x, s.w.y));
-  if (!b || OPEN_AIR.has(b.type) || !world.buildings.includes(b)) return null;
+  const b = s.mode === 'work' ? s.post : s.mode === 'useFacility' ? s.facility : s.mode === 'hiding' ? s.hideAt : (moving ? [...world.buildings, moving] : world.buildings).find((q) => Iso.footprintContains(q, s.w.x, s.w.y));
+  if (!b || OPEN_AIR.has(b.type) || !bHere(b)) return null;
   const d = Wd.doorPoint(b); return Math.hypot(s.w.x - d.x, s.w.y - d.y) < .9 ? b : null;   /* 3D.61 owner: sleepers kept off the door by the crowd were left lying outside the Camp (was .3) */
 }
 /* V3 characters: per-job DV2-style sheets (js/chars.js), animation by state, the equipped weapon drawn in the hand */
