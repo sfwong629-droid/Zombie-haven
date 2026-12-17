@@ -1,0 +1,47 @@
+# Zombie Haven: a better look for the world (plan, 17 Dec 2026)
+
+> Owner, 17 Dec: "The fire look sucks. Can you start thinking of a plan to make the map, car, tree and other item etc to be better, they also looks like too low poly?"
+> (The four sitting in the air is a separate job in its own thread.)
+
+**Status:** plan with a working study. Nothing in the game has changed. The study is on branch `claude/project-thread-wen7vl`,
+switched off unless the page is opened with `?look=2` (or `localStorage.zhLook = '2'`). Pictures: `pictures/world-look/1-fire.jpg` to `5-trees.jpg`
+(left: the game now, right: the study, same build, same moment). Made with `node tools/qa/look2_pics.js 1|2`.
+
+## 1. Why it looks low-poly today
+Everything in the world except the people, the zombies and the tent is built in `js/render3d.js` from plain boxes, 6 to 10 sided cylinders and
+12 or 20 sided balls. Three things make that read as "low poly":
+1. **Flat shading.** Every merged prop has its normals recomputed flat, so a barrel shows its 10 sides as 10 bands.
+2. **The ink pass draws every crease.** The screen-space outline puts a dark line on every sharp edge, so each facet of a pine's inner cone, each
+   side of a drum, each box corner gets a line. Lines from things *behind* a tree also show through its needles (the lines on the pine in the owner's screenshot).
+3. **The fire is a solid orange cone** (the opening) or flat flame pictures (bonfire, burning buildings), with no light falling on anything round it.
+
+## 2. What the study tried (all of it in code, no new files to download)
+| Part | Now | Study |
+|---|---|---|
+| Fire | orange cone / flat sprites | three flame cards drawn by a noise shader (they lick and break up, white-yellow heart, orange, red tips), sparks that rise and wink out, a little smoke, and a real flickering warm light on the people, drums and ground |
+| Shapes | sharp boxes, 6 to 10 sided cylinders, flat shading | slightly rounded boxes, 16 to 28 sided cylinders, smooth shading, a 5-step light ramp in place of 3 |
+| Trees | pines show their inner cones as lines; lines from behind show through | twice the needle sprays, inner cones and trunk without ink, the leaves hide what stands behind them |
+| Rocks, bushes, stones | 12 / 20 sided balls | smooth lumpy stones and bushes |
+| Cars | stacked boxes | a shaped body (bonnet, boot, wheel arches), a glass cabin, round tyres with hubs, bumpers and lamps |
+
+## 3. The options
+**A. Polish it in code (what the study shows).** Keep the hand-made ink style and finish the study properly, one build each, show-first:
+1. Fire everywhere: the opening's barrel and pit, the bonfire, burning buildings, the Fire Trench, explosions.
+2. Round shapes and the softer light ramp for every prop and building.
+3. Trees: pines and leafy trees, the leaves hiding the lines behind them, autumn and winter colours.
+4. Cars and vehicles: the shaped car for every wreck and the opening's cars, then the van, truck, bus, jeep and tractor in the same way.
+5. Rocks, bushes, crates, drums, tyres, fences.
+6. The ground: ruts, puddles, leaf litter and soft dark patches under things, so props sit in the ground.
+Free, works offline, no bigger download. Risk: more triangles and real lights cost phone speed; each build is checked on the iPhone copy, with a
+Settings switch (Simple look) for older phones.
+
+**B. Made models for the props (Tripo, like the survivors).** Cars, the truck, the bus, the tractor, tents, drums, crates and fences as 3D models.
+Much more detail, but PC jobs on Tripo credits (roughly 20 to 30 models), a bigger download on the phone, and they must be made to match the ink
+style. Trees and fire stay in code either way (they sway and flicker).
+
+**C. Both, in order (recommended).** Do A first: the fire first (the part you called out), then shapes, trees, cars, props, ground. After that,
+look at the pictures again and use Tripo only for the few big props that still look too simple (likely the cars, the bus and the tractor).
+
+## 4. Next step
+On the owner's pick, build 1 (the fire everywhere) is made on a `-wip` branch from `art-direction-b`, with pictures from the real build at night and
+at day, and an iPhone speed check, before anything is merged.

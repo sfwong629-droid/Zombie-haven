@@ -12,8 +12,8 @@ async function launch() {
 // expose: extra names from inside game.js to put on window.ZH for the test (e.g. 'radio, say, banner')
 // look: 'glass' (the default here) keeps the older checks on the Glass look they were written for, although the game itself starts in the phone look from 3D.333;
 //       pass look: 'phone', or look: '' to leave the game's own default
-async function page(b, { w = 390, h = 844, expose = '', look = 'glass' } = {}) {
-  const p = await b.newPage({ viewport: { width: w, height: h } });
+async function page(b, { w = 390, h = 844, expose = '', look = 'glass', dsf = 1 } = {}) {
+  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dsf });
   if (look) await p.addInitScript((lk) => { try { if (!sessionStorage.getItem('zhLookSet')) { sessionStorage.setItem('zhLookSet', '1'); const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); o.look = lk; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) {} }, look); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
   if (!process.env.ZH_ASKME) await p.addInitScript(() => { try { const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); if (!o.meAsked) { o.meAsked = 1; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) {} });   /* 3D.562: the checks skip "Whose phone is this?" (ZH_ASKME=1 to see it) */
   p.on('console', (m) => { if (m.text().startsWith('[[')) console.log(m.text().slice(2)); });
