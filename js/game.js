@@ -644,7 +644,8 @@ function drawDebug() {
 }
 
 /* ---------------- simulation: tuning (tile units; 60 ticks/s fixed step) ---------------- */
-const WALK = .0167, CHASE = .026, CARRY = .0158;   /* V2.37: pushing the cart is close to walking pace (was .0133, barely faster than a walker's chase) */
+const WALK = .01837, CHASE = .0286, CARRY = .0158;   /* V2.37: pushing the cart is close to walking pace (was .0133, barely faster than a walker's chase). Dec 2026: survivors walk and run 10% faster (WALK was .0167, CHASE was .026); the trader keeps the old pace */
+const TRADER_WALK = .0167;
 const weapons = [['Pipe', 6, 0], ['Knife', 9, 45], ['Bat', 14, 75], ['Machete', 19, 120], ['Pistol', 24, 180]];
 const professions = {
   Civilian: { combat: 0, med: 0, scav: 0, facility: 0, master: 40, next: ['Guard', 'Medic', 'Scavenger'], skill: 'Adaptable' },
@@ -1874,8 +1875,8 @@ function traderArrive() {
 }
 function traderTick() {
   const T = S.trader; if (!T) return; T.moving = false;
-  if (T.mode === 'arrive') { const r = followPath(T, T.goal, WALK * 1.2); T.moving = r === 'moving'; if (r !== 'moving') { T.mode = 'stay'; T.path = null; } }
-  else if (T.mode === 'leave') { const r = followPath(T, T.home, WALK * 1.3); T.moving = r === 'moving'; if (r !== 'moving') S.trader = null; }
+  if (T.mode === 'arrive') { const r = followPath(T, T.goal, TRADER_WALK * 1.2); T.moving = r === 'moving'; if (r !== 'moving') { T.mode = 'stay'; T.path = null; } }
+  else if (T.mode === 'leave') { const r = followPath(T, T.home, TRADER_WALK * 1.3); T.moving = r === 'moving'; if (r !== 'moving') S.trader = null; }
 }
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
