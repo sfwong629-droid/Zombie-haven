@@ -161,10 +161,10 @@ Same goals and rewards as today. Each is asked for by one of the four for a reas
 
 **☐ June** · level 1, Greenwater's first trade · ✉️ June's thread · 🟢
 - In your list of things to offer, the tins are greyed out: "June won't take these."
-1. ✉️ June: "Hi neighbors 👋 June, from Greenwater. We've got extra this week. What've you got?"
-2. ✉️ June (when you open your offer): "Oh, keep those, hon. We don't eat them. Gran's rule."
-3. ↩︎ You: "Why not?" → ✉️ June: "I don't push it on folks any more 🤷‍♀️"
-4. ✉️ June (after the trade): "Threw in a jar of pickles. Put them on anything that's bleeding."
+1. ✉️ June: "Hi there 👋 I'm June, from Greenwater, the commune down by the river. We've got more water than we need this week. Want to trade?"
+2. ✉️ June (when you open your offer): "It'd have to be fresh food, though. Not tins. We don't eat anything out of a tin."
+3. ↩︎ You: "Why not?" → ✉️ June: "It's my gran's rule. Never eat anything that can't go bad. We used to tell people, but nobody listened, so I don't bring it up any more."
+4. ✉️ June (after the trade): "I put a jar of pickles in with the water. The juice is good for cleaning cuts."
 - Gran is Elder Maren, who leads Greenwater. June is her granddaughter.
 - Item, **Greenwater Pickles**: "June's pickles. Somehow, wounds heal faster with them."
 

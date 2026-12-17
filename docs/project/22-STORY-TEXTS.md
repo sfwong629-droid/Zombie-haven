@@ -107,10 +107,10 @@
 7. ✉️ Marcus: "Eat it." **v7, owner 15 Dec**
 
 **June** · level 1, Greenwater's first trade · ✉️ June · 🟢 · *(your tins are greyed out: "June won't take these.")*
-1. ✉️ June: "Hi neighbors 👋 June, from Greenwater. We've got extra this week. What've you got?"
-2. ✉️ June: "Oh, keep those, hon. We don't eat them. Gran's rule."
-3. ↩︎ "Why not?" → ✉️ June: "I don't push it on folks any more 🤷‍♀️"
-4. ✉️ June, after the trade: "Threw in a jar of pickles. Put them on anything that's bleeding."
+1. ✉️ June: "Hi there 👋 I'm June, from Greenwater, the commune down by the river. We've got more water than we need this week. Want to trade?"
+2. ✉️ June: "It'd have to be fresh food, though. Not tins. We don't eat anything out of a tin."
+3. ↩︎ "Why not?" → ✉️ June: "It's my gran's rule. Never eat anything that can't go bad. We used to tell people, but nobody listened, so I don't bring it up any more."
+4. ✉️ June, after the trade: "I put a jar of pickles in with the water. The juice is good for cleaning cuts."
 
 **They don't rot** · level 2, Lena on patrol outside · ✉️ Haven · 🟢
 1. ✉️ Lena: 📷 last week's pile · "burn pile's ready"
