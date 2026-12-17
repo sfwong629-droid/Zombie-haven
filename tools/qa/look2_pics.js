@@ -24,13 +24,16 @@ const LOOK = process.argv[2] || '1', only = process.argv[3];
     for (const [n, dx, dy, z] of [['bonfire', 1.5, 1.5, 2.6], ['burning', -2, 4, 2.0]]) { if (!want(n)) continue; await p.evaluate(([dx, dy, z]) => { const h = window.__h; ZH.cam.z = z; ZH.centerOn(h.x + h.w / 2 + dx, h.y + dy); }, [dx, dy, z0 * z]); await shot(n); }
   }
   // the opening's camp at night: the scene's props, the four at the barrel, held still
-  if (want('camp') || want('campwide') || want('carsday')) {
+  if (want('camp') || want('campwide') || want('carsday') || want('fireclip')) {
     await p.evaluate(() => { ZH.playCut('camp'); });
     await p.waitForTimeout(1500);
     await p.evaluate(() => { const C = ZH.S.cut; C.ev.length = 0; C.ev.push({ k: 'wait', ms: 1e9 }); C.cur = null; C.camTo = null; const crew = ZH.S.sv.slice(0, 4), B = [[-.95, .75], [.95, .8], [-.9, -.55], [.95, -.45]];
       crew.forEach((q, i) => { q.w = { x: 31 + B[i][0], y: 4.9 + B[i][1] }; q.pv = { ...q.w }; q.moving = false; q.mode = 'campfire'; q.faceW = { x: 31, y: 4.9 }; }); });
     const cz = await p.evaluate(() => ZH.S.cut.z0);
     for (const [n, x, y, z] of [['camp', +(process.env.CX||31), +(process.env.CY||5.0), 2.3], ['campwide', 31.5, 5.6, 1.2]]) { if (!want(n)) continue; await p.evaluate(([x, y, z]) => { const C = ZH.S.cut; C.cx = x; C.cy = y; C.cz = z; ZH.centerOn(x, y, z); }, [x, y, cz * z]); await shot(n); }
+    if (want('fireclip')) { await p.evaluate(() => { const C = ZH.S.cut; C.cx = 31; C.cy = 5.0; C.cz = C.z0 * 3.2; ZH.centerOn(C.cx, C.cy, C.cz); }); await kill(); await p.waitForTimeout(2500);
+      const sp = await p.evaluate(() => ZH3D.screenOf(31.1, 4.9, 1.2)); const W = 390, H = 844, cx = sp.x * W, cy = sp.y * H, clip = { x: Math.max(0, cx - 110), y: Math.max(0, cy - 190), width: 220, height: 280 };
+      fs.mkdirSync(OUT + '/clip', { recursive: true }); for (let i = 0; i < 40; i++) { await p.screenshot({ path: `${OUT}/clip/f${String(i).padStart(3, '0')}.png`, clip }); } console.log('clip done'); }
     if (want('carsday')) { await p.evaluate(() => { const C = ZH.S.cut; C.hr = 12; C.lift = 0; C.cx = 28.6; C.cy = 4.4; C.cz = C.z0 * 2.4; ZH.centerOn(C.cx, C.cy, C.cz); }); await shot('carsday'); }
   }
   console.log(p.errs ? p.errs.slice(0, 3) : ''); await b.close();

@@ -2245,22 +2245,29 @@ function syncBags(dt) {
 /* LOOK STUDY (17 Dec): a live fire. Three flame cards drawn by a noise shader (they lick and break up, white-yellow at the heart,
    orange, then red at the tips), sparks that rise and wink out, a little smoke, and a real flickering warm light that lights
    the people, the drums and the ground round it. fire2(x, y, z, size) -> group; tickFire2(dt) moves every live fire. */
-const F2_VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+const F2_VS = `uniform float uTime, uSeed; varying vec2 vUv; void main() { vUv = uv; vec3 p = position; float t = uTime * 1.4 + uSeed * 5.;
+  float k = uv.y * uv.y; p.x += (sin(t * 1.7 + uv.y * 3.) * .5 + sin(t * 2.9 + uSeed) * .3) * k * .22;   /* the whole flame leans and sways, most at the tip */
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
 const F2_FS = `uniform float uTime, uSeed, uLvl; uniform vec3 cHot, cMid, cCool; varying vec2 vUv;
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
-  float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * vn(p); p *= 2.03; a *= .5; } return s; }
+  float fbm(vec2 p) { float a = .5, s = 0.; for (int i = 0; i < 4; i++) { s += a * vn(p); p *= 2.07; a *= .5; } return s; }
   void main() {
-    float t = uTime * 1.5 + uSeed * 9.1; vec2 uv = vUv;
-    float n = fbm(vec2(uv.x * 3.2 + uSeed, uv.y * 2.6 - t * 1.7)), n2 = fbm(vec2(uv.x * 6. - uSeed, uv.y * 5. - t * 2.6));
-    float x = (uv.x - .5) * 2. + (n - .5) * .9 * uv.y + sin(t * 1.3 + uv.y * 4.) * .06 * uv.y;
-    float w = mix(.78, .02, pow(uv.y, .85));
-    float body = 1. - smoothstep(w * .45, w, abs(x));
-    float top = 1. - smoothstep(.25, .95, uv.y + (n2 - .5) * .55);
-    float foot = smoothstep(0., .1, uv.y);
-    float f = body * top * foot; f = clamp(f * (.55 + n * 1.1), 0., 1.);
-    float a = smoothstep(.08, .5, f) * uLvl;
-    vec3 col = mix(cCool, cMid, smoothstep(.15, .55, f)); col = mix(col, cHot, smoothstep(.6, .95, f));
+    float t = uTime * 1.25 + uSeed * 9.1; vec2 uv = vUv; float y = uv.y;
+    /* curl: the flame snakes left and right as it rises, the waves travel up, plus turbulence that grows with height */
+    float wave = sin(y * 7.5 - t * 4.2 + uSeed * 3.) * .11 * y + sin(y * 13. - t * 6.3 + uSeed) * .045 * y;
+    float tb = fbm(vec2(uv.x * 2.4 + uSeed, y * 2.2 - t * 1.6)) - .5;
+    float x = (uv.x - .5) * 2. + (wave + tb * .55 * y) * 2.;
+    /* body: wide and round at the foot, narrowing to a curved point */
+    float w = mix(.72, .04, pow(y, .7)) * (1. + .15 * sin(t * 3. + y * 9.));
+    float body = 1. - smoothstep(w * .35, w, abs(x));
+    /* tongues: the top edge is eaten by rising noise, so licks break off and float up */
+    float lick = fbm(vec2(x * 1.6 + uSeed * 2., y * 3.4 - t * 2.4));
+    float top = smoothstep(.0, .25, (1. - y) * 1.15 - (1. - lick) * .55 * y);
+    float foot = smoothstep(0., .08, y);
+    float f = clamp(body * top * foot * (.75 + lick * .7), 0., 1.);
+    float a = smoothstep(.06, .45, f) * uLvl;
+    vec3 col = mix(cCool, cMid, smoothstep(.12, .5, f)); col = mix(col, cHot, smoothstep(.55, .92, f) * (1. - y * .6));
     gl_FragColor = vec4(col, a);
   }`;
 const fire2List = [];
@@ -2272,7 +2279,7 @@ function fire2(x, y, z, s = 1, o = {}) {
   for (const [k, w, h, dx, seed, hot] of [[0, 1.0, 1.55, 0, .1, 0], [1, .7, 1.15, -.16, .7, 1], [2, .6, 1.0, .2, 1.9, 0], [3, .42, .75, .02, 3.3, 1]]) {
     const m = new THREE.ShaderMaterial({ vertexShader: F2_VS, fragmentShader: F2_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: { uTime: SWAY.uTime, uSeed: { value: seed }, uLvl: { value: 1 }, cHot: { value: new THREE.Color(hot ? 0xfff6d0 : 0xffe9a0) }, cMid: { value: new THREE.Color(0xff9a24) }, cCool: { value: new THREE.Color(0xd8360c) } } });
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(w * s, h * s).translate(0, h * s / 2 - .06 * s, 0), m); c.position.x = dx * s; c.renderOrder = 4 + k; c.userData.noInk = true; c.frustumCulled = false; g.add(c); U.cards.push(c); }
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(w * s, h * s, 1, 12).translate(0, h * s / 2 - .06 * s, 0), m); c.position.x = dx * s; c.renderOrder = 4 + k; c.userData.noInk = true; c.frustumCulled = false; g.add(c); U.cards.push(c); }
   const N = o.embers || 16, pos = new Float32Array(N * 3), E = []; for (let i = 0; i < N; i++) E.push({ t: Math.random(), life: .8 + Math.random() * 1.4, x: 0, z: 0, vx: 0, vz: 0 });
   const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const em = new THREE.Points(eg, new THREE.PointsMaterial({ map: emberTex, size: 3 * Math.min(2, devicePixelRatio || 1), sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc070 }));
