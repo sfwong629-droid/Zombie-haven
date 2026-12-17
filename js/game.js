@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.562', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.563', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -5277,13 +5277,25 @@ function hvShowMe() { const H = hv(), T = HV[H.cur]; if (!T || !T.show) return; 
 function hvRing() {   /* one lime ring on the thing to tap; the dock icon first, then the building inside Build */
   let r = $('hvRing'); const sh = S.hvShow; if (!phoneOn() || !sh || titleOn || cardOpen()) { if (r) r.remove(); return; }   /* a card on top: no ring until it goes */
   let el = null; const open = $('infoPanel') && $('infoPanel').classList.contains('show');
-  if (open && sh[1]) { el = $('ib').querySelector(sh[1].startsWith('wall:') ? `[data-wall="${sh[1].slice(5)}"]` : `[data-b="${sh[1]}"]`); if (!el) { const chip = $('ib').querySelector('[data-chip]'); } }
+  if (open && sh[1]) { el = hvBuildTile(sh[1]);
+    if (!el) { const f = hvBuildFold(sh[1]); el = f && $('ib').querySelector(`[data-chip="${f}"]`); } }   /* another category is open: ring the chip that holds it */
   else if (open) { S.hvShow = null; if (r) r.remove(); return; }   /* the menu it pointed at is open: done */
   else if (typeof sel !== 'undefined' && sel) { S.hvShow = null; if (r) r.remove(); return; }   /* placing it now */
   else { const b = $((HV_DOCK[sh[0]] || [])[0]); el = b && (b.querySelector('.dkI') || b); }
   if (!el) { if (r) r.remove(); return; }
   if (!r) { r = document.createElement('div'); r.id = 'hvRing'; document.body.appendChild(r); }
   const q = el.getBoundingClientRect(); Object.assign(r.style, { left: q.left - 5 + 'px', top: q.top - 5 + 'px', width: q.width + 10 + 'px', height: q.height + 10 + 'px' });
+}
+/* 3D.563, 17 Dec (owner: "i click on build and the button area is still blinking. The thing i should be building should be blinking instead"):
+   the game is paused while Build is open, so the hourly tick never moved the ring. Build now opens on the category that holds the thing
+   to build, scrolls it into view, and the ring follows the sheet as it slides up and scrolls; closing Build puts it back on the button. */
+function hvBuildFold(k) { const sg = typeof bSuggest === 'function' ? bSuggest() : null; if (sg && sg.mission && sg.mission.k === k) return 'sug'; const f = BFOLD.find((x) => x[2].includes(k)); return f ? f[0] : null; }
+function hvBuildTile(k) { const m = $('bMain') || $('ib'), q = k.startsWith('wall:') ? `[data-wall="${k.slice(5)}"]` : `[data-b="${k}"]`; return m && m.offsetParent !== null ? m.querySelector(q) : $('ib').querySelector(q); }
+function hvBuildChip() { const sh = S.hvShow; if (!phoneOn() || !sh || sh[0] !== 'build' || !sh[1]) return; const f = hvBuildFold(sh[1]); if (f) bChip = f; }
+function hvRingFollow() {
+  const sh = S.hvShow; if (!phoneOn() || !sh || !sh[1]) { hvRing(); return; }
+  const t = hvBuildTile(sh[1]); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'nearest' });
+  $('ib').onscroll = () => hvRing(); hvRing(); const t0 = performance.now(), step = () => { hvRing(); if (performance.now() - t0 < 700 && $('hvRing')) requestAnimationFrame(step); }; requestAnimationFrame(step);
 }
 /* 3D.406 (W280 step 5, apps arrive; owner, 29 Nov: "Do what you recommend": A with D's card). A town set up through Hello starts with Build
    only; the rest are dashed empty places in the dock. Each app installs when the town needs it (a ring fills over its icon, then a
@@ -9756,7 +9768,7 @@ function retreatCheck2(s) {
 
 /* ---------------- build / move / demolish ---------------- */
 let moving = null;   // building being moved (removed from world while placing)
-function closeP() { $('infoPanel').classList.remove('show'); $('infoPanel').classList.remove('phPerson', 'scr'); expOpen = false; panelBack = null; if (selected && selected.kind === 'post') selected = null; }
+function closeP() { $('infoPanel').classList.remove('show'); $('infoPanel').classList.remove('phPerson', 'scr'); expOpen = false; panelBack = null; if (selected && selected.kind === 'post') selected = null; if (typeof hvRing === 'function' && S.hvShow) hvRing(); }   /* 3D.563: the ring goes back to the button */
 function endBuildMode(restore) {
   if (restore && moving) { world.buildings.push(moving); Wd.bump(world); }
   moving = null; sel = null; preview = null; edgeDraft = null; edgePlan.clear(); defPlan.clear(); $('yesBuild').textContent = 'Build'; $('confirmBar').style.display = 'none'; renderAlerts(); setTimeout(nextEventPopup, 0);   /* V2.34: pop-ups wait while you are placing something */
@@ -10186,7 +10198,7 @@ function bSuggest() {   /* up to six: the building the current goal names (ringe
 }
 let bChip = 'sug';
 function showBuildPhone(chip) {   /* layout B (owner, 23 Nov, 21:53: "go with B"): category chips that wrap so all show (owner: "2 is ok"), then a grid of big pictures: every building one tap away */
-  endBuildMode(true); closeP(); if (chip) bChip = chip; const ch = `<i class="phChv">${phG('ch', 14)}</i>`, here = () => showBuildPhone();
+  endBuildMode(true); closeP(); if (chip) bChip = chip; else hvBuildChip(); const ch = `<i class="phChv">${phG('ch', 14)}</i>`, here = () => showBuildPhone();
   const rows = (ks) => ks.map(bItem).filter(Boolean), sg = bSuggest(), F = BFOLD.find((f) => f[0] === bChip); if (!F && (bChip !== 'sug' || !sg.list.length)) bChip = sg.list.length ? 'sug' : BFOLD[0][0];
   const tile = (x, rec) => `<button class="phTile${x.lock ? ' lock' : ''}${rec ? ' rec' : ''}" ${x.attr}><span class="phApp">${x.pic}${x.have ? `<i>${x.max ? x.have + '/' + x.max : '×' + x.have}</i>` : ''}</span><b>${esc(x.name)}</b><small>${x.lock ? '🔒 ' + esc(x.lock) : x.cost}</small></button>`;
   const grid = (xs, rec) => `<div class="phGrid">${xs.filter((x) => !x.lock).concat(xs.filter((x) => x.lock)).map((x) => tile(x, x === rec)).join('')}</div>`;
@@ -10203,6 +10215,7 @@ function showBuildPhone(chip) {   /* layout B (owner, 23 Nov, 21:53: "go with B"
     root.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => startTool({ kind: b.dataset.tool === 'post' ? 'post' : 'road' }); });
   };
   wire($('ib')); $('ib').querySelectorAll('[data-chip]').forEach((b) => { b.onclick = () => showBuildPhone(b.dataset.chip); });
+  hvRingFollow();   /* 3D.563 the Show me ring moves from the Build button onto the thing to build (owner, 17 Dec) */
   { const h = $('bHQ'); if (h && hb) h.onclick = () => showBuildingInfo(hb); const dm = $('bDemo'); if (dm) dm.onclick = () => startTool({ kind: 'demolish' }); const rb = $('bRearm'); if (rb) rb.onclick = () => { const n = rearmAll(); say(n ? `Re-armed ${n} trap${n > 1 ? 's' : ''}.` : 'Not enough scrap to re-arm.'); showBuildPhone(); }; }
   const q = $('bQ'); q.oninput = () => { const v = q.value.trim().toLowerCase(), res = $('bRes'), xs = v ? rows(BFOLD.flatMap((f) => f[2])).filter((x) => x.name.toLowerCase().includes(v)) : [];
     $('bMain').style.display = v ? 'none' : ''; res.style.display = v ? '' : 'none'; res.innerHTML = v ? (xs.length ? grid(xs) : '<p class="sm phFoot">Nothing by that name.</p>') : ''; wire(res); };

@@ -82,7 +82,7 @@ function bSuggest() {   /* up to six: the building the current goal names (ringe
 }
 let bChip = 'sug';
 function showBuildPhone(chip) {   /* layout B (owner, 23 Nov, 21:53: "go with B"): category chips that wrap so all show (owner: "2 is ok"), then a grid of big pictures: every building one tap away */
-  endBuildMode(true); closeP(); if (chip) bChip = chip; const ch = `<i class="phChv">${phG('ch', 14)}</i>`, here = () => showBuildPhone();
+  endBuildMode(true); closeP(); if (chip) bChip = chip; else hvBuildChip(); const ch = `<i class="phChv">${phG('ch', 14)}</i>`, here = () => showBuildPhone();
   const rows = (ks) => ks.map(bItem).filter(Boolean), sg = bSuggest(), F = BFOLD.find((f) => f[0] === bChip); if (!F && (bChip !== 'sug' || !sg.list.length)) bChip = sg.list.length ? 'sug' : BFOLD[0][0];
   const tile = (x, rec) => `<button class="phTile${x.lock ? ' lock' : ''}${rec ? ' rec' : ''}" ${x.attr}><span class="phApp">${x.pic}${x.have ? `<i>${x.max ? x.have + '/' + x.max : '×' + x.have}</i>` : ''}</span><b>${esc(x.name)}</b><small>${x.lock ? '🔒 ' + esc(x.lock) : x.cost}</small></button>`;
   const grid = (xs, rec) => `<div class="phGrid">${xs.filter((x) => !x.lock).concat(xs.filter((x) => x.lock)).map((x) => tile(x, x === rec)).join('')}</div>`;
@@ -99,6 +99,7 @@ function showBuildPhone(chip) {   /* layout B (owner, 23 Nov, 21:53: "go with B"
     root.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => startTool({ kind: b.dataset.tool === 'post' ? 'post' : 'road' }); });
   };
   wire($('ib')); $('ib').querySelectorAll('[data-chip]').forEach((b) => { b.onclick = () => showBuildPhone(b.dataset.chip); });
+  hvRingFollow();   /* 3D.563 the Show me ring moves from the Build button onto the thing to build (owner, 17 Dec) */
   { const h = $('bHQ'); if (h && hb) h.onclick = () => showBuildingInfo(hb); const dm = $('bDemo'); if (dm) dm.onclick = () => startTool({ kind: 'demolish' }); const rb = $('bRearm'); if (rb) rb.onclick = () => { const n = rearmAll(); say(n ? `Re-armed ${n} trap${n > 1 ? 's' : ''}.` : 'Not enough scrap to re-arm.'); showBuildPhone(); }; }
   const q = $('bQ'); q.oninput = () => { const v = q.value.trim().toLowerCase(), res = $('bRes'), xs = v ? rows(BFOLD.flatMap((f) => f[2])).filter((x) => x.name.toLowerCase().includes(v)) : [];
     $('bMain').style.display = v ? 'none' : ''; res.style.display = v ? '' : 'none'; res.innerHTML = v ? (xs.length ? grid(xs) : '<p class="sm phFoot">Nothing by that name.</p>') : ''; wire(res); };
