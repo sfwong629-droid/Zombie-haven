@@ -1,6 +1,6 @@
 /* ---------------- sprites ---------------- */
 
-const EMOJI = { Chopping: '🪓', Mining: '⛏', Salvaging: '🔧', Searching: '🧵', Building: '🔨', Eating: '🍖', Drinking: '💧', Resting: '💤', Treatment: '💊', Shopping: '🛒', 'Getting food': '🥫', Working: '🔧', Firefighting: '🧯' };
+const EMOJI = { Chopping: '🪓', Mining: '⛏', Salvaging: '🔧', Searching: '🧵', Building: '🔨', Eating: '🥕', Drinking: '💧', Resting: '💤', Treatment: '💊', Shopping: '🛒', 'Getting food': '🥫', Working: '🔧', Firefighting: '🧯' };
 const textCache = new Map();
 function textImg(txt, font, col) {   /* V2.18: text and emoji are rasterised once and stamped (fillText was ~16% of frame time) */
   const key = txt + '|' + font + '|' + col + '|' + DPR; let c = textCache.get(key); if (c) return c;
@@ -43,10 +43,11 @@ function facing(o) {   // screen-space facing from movement (or from the target 
   st.lx = o.w.x; st.ly = o.w.y; return st;
 }
 const OPEN_AIR = new Set(['water', 'well', 'farm', 'field', 'track', 'range', 'barrel', 'irrig', 'crates', 'bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'bonfire', 'sparring', 'radio']);   /* 3D.64 balance study: people 'hid' in a Rain Barrel or a Workbench; open structures are no shelter */   // outdoor structures: survivors stay visible while using them
+const bHere = (b) => !!b && (world.buildings.includes(b) || b === moving);   /* 3D.568: a building lifted for a move still holds the people inside it (they go with it) */
 function insideBuilding(s) {   // working, using a facility or in care, standing at an enclosed building's door point = inside
   if (!['work', 'useFacility', 'hospital', 'hiding'].includes(s.mode)) return null;
-  const b = s.mode === 'work' ? s.post : s.mode === 'useFacility' ? s.facility : s.mode === 'hiding' ? s.hideAt : world.buildings.find((q) => Iso.footprintContains(q, s.w.x, s.w.y));
-  if (!b || OPEN_AIR.has(b.type) || !world.buildings.includes(b)) return null;
+  const b = s.mode === 'work' ? s.post : s.mode === 'useFacility' ? s.facility : s.mode === 'hiding' ? s.hideAt : (moving ? [...world.buildings, moving] : world.buildings).find((q) => Iso.footprintContains(q, s.w.x, s.w.y));
+  if (!b || OPEN_AIR.has(b.type) || !bHere(b)) return null;
   const d = Wd.doorPoint(b); return Math.hypot(s.w.x - d.x, s.w.y - d.y) < .9 ? b : null;   /* 3D.61 owner: sleepers kept off the door by the crowd were left lying outside the Camp (was .3) */
 }
 /* V3 characters: per-job DV2-style sheets (js/chars.js), animation by state, the equipped weapon drawn in the hand */
@@ -487,7 +488,7 @@ function drawPostRange(p, strong) {   /* the watch radius: zombies inside it go 
   ctx.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, q = project(p.x + .5 + Math.cos(a) * POST_R, p.y + .5 + Math.sin(a) * POST_R); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
   ctx.fillStyle = strong ? 'rgba(120,170,255,.10)' : 'rgba(120,170,255,.05)'; ctx.fill(); ctx.setLineDash([6 * cam.z, 5 * cam.z]); ctx.strokeStyle = strong ? 'rgba(160,200,255,.85)' : 'rgba(160,200,255,.45)'; ctx.lineWidth = Math.max(1, 1.5 * cam.z); ctx.stroke(); ctx.setLineDash([]);
 }
-const FAM_ICON = { water: ['💧', '#6fb3e0'], farm: ['🍖', '#e0b84a'], scrap: ['⚙', '#8fc6d8'], research: ['🔬', '#a993e8'] };
+const FAM_ICON = { water: ['💧', '#6fb3e0'], farm: ['🥕', '#e0b84a'], scrap: ['⚙', '#8fc6d8'], research: ['🔬', '#a993e8'] };
 const FAC_ICON = { medical: 'medic', kitchen: 'meal' }, TYPE_ICON = aliasT({ inn: 'bed', house: 'home', gym: 'train', library: 'guide', lounge: 'couple', range: 'train', track: 'train', sparring: 'train', armory: 'shield', storage: 'box', bonfire: 'fire', barracks: 'shield' });
 function clayBadge(cx, cy, z, icon, dot, count) { if (S.cut) return;   /* W321: no icon badges while a scene plays */   /* V3D.14 Clay marker: cream disc, cocoa outline, icon, optional status dot and count chip */
   const R2 = 10.5 * z, im = window.ZHIcons && ZHIcons.img(icon);
@@ -515,7 +516,7 @@ function drawStaffBadge(b) {   /* V2.36 building status: producers get a ring th
   }
   ctx.save();
   if ((fi) && window.ZHIcons && !S.cut) {   /* V3D.14 Clay badge: cream disc, cocoa outline, a progress ring in the resource colour, a status dot */
-    const on = isWorking(b), R2 = 11 * z, im = ZHIcons.img({ water: 'water', farm: 'food', scrap: 'parts', research: 'research' }[d.fam]);
+    const on = isWorking(b), R2 = 11 * z, im = ZHIcons.img({ water: 'water', farm: 'fresh', scrap: 'parts', research: 'research' }[d.fam]);
     ctx.beginPath(); ctx.arc(cx, cy + 2 * z, R2, 0, 7); ctx.fillStyle = 'rgba(79,61,51,.4)'; ctx.fill();
     ctx.beginPath(); ctx.arc(cx, cy, R2, 0, 7); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2.4 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke();
     ctx.lineCap = 'round'; ctx.lineWidth = 3 * z; ctx.strokeStyle = on ? fi[1] : '#d8c4a6'; ctx.beginPath(); ctx.arc(cx, cy, R2 + 3.2 * z, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(.02, Math.min(1, b.acc || 0))); ctx.stroke(); ctx.lineCap = 'butt';

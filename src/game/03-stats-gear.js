@@ -1,5 +1,5 @@
 /* ---------------- simulation: tuning (tile units; 60 ticks/s fixed step) ---------------- */
-const WALK = .0167, CHASE = .026, CARRY = .0158;   /* V2.37: pushing the cart is close to walking pace (was .0133, barely faster than a walker's chase) */
+const WALK = .01837, CHASE = .0286, CARRY = .0158, VISITOR_WALK = .0167;   /* 3D.570 owner (17 Dec): survivors walk and run 10% faster (WALK was .0167, CHASE was .026); the trader and guests keep the old pace (VISITOR_WALK) */   /* V2.37: pushing the cart is close to walking pace (was .0133, barely faster than a walker's chase) */
 const weapons = [['Pipe', 6, 0], ['Knife', 9, 45], ['Bat', 14, 75], ['Machete', 19, 120], ['Pistol', 24, 180]];
 const professions = {
   Civilian: { combat: 0, med: 0, scav: 0, facility: 0, master: 40, next: ['Guard', 'Medic', 'Scavenger', 'Mechanic'], skill: 'Adaptable' },
@@ -266,7 +266,7 @@ const TRAITS = {
   diligent:  { name: 'Hard-working', icon: '⚒️', good: '+15% output at their post; puts up with more before taking a break', bad: 'Tires 20% faster' },
   caring:    { name: 'Caring', icon: '❤️', good: 'First to run to the downed, even past two zombies; friendships grow 50% faster', bad: 'Grieves harder when a friend dies' },
   loner:     { name: 'Loner', icon: '🐺', good: 'Hardly grieves; +25% expedition loot in a squad of 1–2', bad: 'Friendships grow at half speed' },
-  eater:     { name: 'Big Eater', icon: '🍖', good: '+12 max HP', bad: 'Eats 30% more' },
+  eater:     { name: 'Big Eater', icon: '🥕', good: '+12 max HP', bad: 'Eats 30% more' },
   scrounger: { name: 'Scrounger', icon: '🔍', good: 'Finds a bit of scrap about every other day; +15% expedition loot', bad: '−10% output at a post' },
   owl:       { name: 'Night Owl', icon: '🦉', good: 'Stays up later; at night engages from 30% farther and spots raiders sooner', bad: '−15% output on the morning shift', nf: 'Stays up later at night (as a fighter: engages from 30% farther at night and spots raiders sooner)' },
 };
@@ -375,7 +375,7 @@ function lastStandNote() {
 function helpCall(downN) {
   showEventPopup({ valid: () => S.sv.some((q) => q.mode === 'down'), title: 'Greenwater is calling',   /* 3D.460 bug B13: a call still waiting in the queue after everyone is back up is dropped */ call: { who: RADIO_V.green.who, from: 'Greenwater', icon: '🌿', col: RADIO_V.green.col, via: 'Radio call',
     line: `"${downN} of your people are down. We can have our truck there in ${bOf('radio').length ? 'half an hour' : 'an hour'}: two medics, and a horn the dead can't resist."`,
-    sub: `A favour in two days: ${HELP_COST.food} 🍖 ${HELP_COST.water} 💧`,
+    sub: `A favour in two days: ${HELP_COST.food} 🥕 ${HELP_COST.water} 💧`,
     missed: { key: 'greenHelp', live: () => helpReady() && lastStand(), again: () => radioHelp() } },
     buttons: [{ label: 'Send the truck', fn: () => radioHelp() }, { label: 'Decline', fn: () => {} }] });
 }
@@ -463,12 +463,12 @@ function helpTick() {
   if (h.owe && S.day >= h.owe.day && !modalOpen) { const o = h.owe; h.owe = null;
     if (phoneOn()) { const ok = canPay({ food: o.food, water: o.water });
       showEventPopup({ title: 'Greenwater is calling', call: { who: RADIO_V.green.who, from: 'Greenwater · at your gate', icon: '🌿', col: RADIO_V.green.col, via: 'Radio call',
-        line: '"Our truck\'s outside, horn off this time. We\'ve come for that favour you owe us."', sub: `${o.food} 🍖 ${o.water} 💧${ok ? '' : ' · short ' + missText({ food: o.food, water: o.water })}` },   /* 3D.457 bug B7: say how much is missing */
+        line: '"Our truck\'s outside, horn off this time. We\'ve come for that favour you owe us."', sub: `${o.food} 🥕 ${o.water} 💧${ok ? '' : ' · short ' + missText({ food: o.food, water: o.water })}` },   /* 3D.457 bug B7: say how much is missing */
         buttons: [{ label: ok ? 'Pay' : 'Pay · short ' + missText({ food: o.food, water: o.water }), disabled: !ok, fn: () => { pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
           { label: 'Refuse', fn: () => { h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); return; }
     const ok2 = canPay({ food: o.food, water: o.water }), miss = ok2 ? '' : missText({ food: o.food, water: o.water });   /* 3D.457 bug B7: a greyed Pay with no reason looked broken; say what's missing */
     showEventPopup({ title: '🚚 GREENWATER CAME FOR THE FAVOUR', text: `Greenwater's truck is back, horn off this time. The people who carried your fallen into care ask for ${o.food} food and ${o.water} water.${ok2 ? '' : ` You're short ${miss}, so you can't pay right now.`}`, buttons: [
-      { label: ok2 ? `Pay (${o.food} 🍖 ${o.water} 💧)` : `Pay · short ${miss}`, disabled: !ok2, fn: () => { pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
+      { label: ok2 ? `Pay (${o.food} 🥕 ${o.water} 💧)` : `Pay · short ${miss}`, disabled: !ok2, fn: () => { pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
       { label: 'Refuse', fn: () => { h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); }
 }
 function slipOut(q, b) {   /* out the back to the next shelter, away from the zombies; nowhere left = cornered */
@@ -490,8 +490,20 @@ function bashTarget(z, d, any) {   /* the building a zombie goes for: one with p
     const occ = enclosedB(b) && occupied(b); if (!occ || !(dd < (d.alert || 4) || (any && dd < 1.6))) continue;   /* V3D.21: only a building with someone inside (an empty one is left alone) */ const sc = dd - (occ ? 3 : 0); if (sc < bs) { bs = sc; best = b; } }
   return best;
 }
-function bashSpot(z, b) {   /* a walkable tile next to the building, nearest the zombie */
-  let best = null, bd = 1e9; for (let x = b.x - 1; x <= b.x + b.w; x++) for (let y = b.y - 1; y <= b.y + b.h; y++) { if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) continue; if (!Wd.walkable(world, x, y, true)) continue; const c = tc(x, y), dd = dist(c, z.w) + (S.z.some((o) => o !== z && o.bldT === b && o.bpt && dist(o.bpt, c) < .3) ? 3 : 0); if (dd < bd) { bd = dd; best = c; } }
+/* 3D.566 bug (owner, 17 Dec: "a zombie is able to attack a tent and camp through the wall"): a zombie pounds a building only from a tile
+   with an open line to it. A wall on the line between that tile and the building (walls stand on the lines since 3D.351, so a fence built
+   tight round a Tent, or an old wall converted onto the building's edge, sits exactly there) used to be ignored: the zombie stood outside it
+   and hit the Tent through it. Now it picks an open side; with every side walled it breaks the wall first. */
+const bashTile = (t, b) => ({ x: Math.max(b.x, Math.min(b.x + b.w - 1, t.x)), y: Math.max(b.y, Math.min(b.y + b.h - 1, t.y)) });
+function bashWall(t, b) {   /* the standing wall between a tile beside the building and the building, or null when the way is open */
+  const f = bashTile(t, b); if (Wd.stepOk(world, t.x, t.y, f.x, f.y, true)) return null;
+  for (const [ax, ay, bx, by] of [[t.x, t.y, f.x, t.y], [f.x, t.y, f.x, f.y], [t.x, t.y, t.x, f.y], [t.x, f.y, f.x, f.y]]) { if (ax === bx && ay === by) continue; const e = Wd.edgeBetween(world, ax, ay, bx, by); if (Wd.edgeShuts(e, true)) return e; }
+  return null;
+}
+function bashSpot(z, b) {   /* a walkable tile next to the building, nearest the zombie, with an open line to it (3D.566); with none, a side tile behind a wall (the wall is broken first) */
+  let best = null, bd = 1e9; for (let x = b.x - 1; x <= b.x + b.w; x++) for (let y = b.y - 1; y <= b.y + b.h; y++) { if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) continue; if (!Wd.walkable(world, x, y, true)) continue;
+    const walled = !!bashWall({ x, y }, b), corner = (x < b.x || x >= b.x + b.w) && (y < b.y || y >= b.y + b.h); if (walled && corner) continue;   /* a corner touches the building at a point: no wall to break there */
+    const c = tc(x, y), dd = dist(c, z.w) + (S.z.some((o) => o !== z && o.bldT === b && o.bpt && dist(o.bpt, c) < .3) ? 3 : 0) + (walled ? 1e4 : 0); if (dd < bd) { bd = dd; best = c; } }
   return best;
 }
 function startBash(z, b) { const p = bashSpot(z, b); if (!p) return false; z.mode = 'zbash'; z.bldT = b; z.bpt = p; z.path = null; z.target = null; z.stateTicks = 30; return true; }

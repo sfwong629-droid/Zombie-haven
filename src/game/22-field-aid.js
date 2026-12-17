@@ -173,7 +173,7 @@ function killSurvivor(s, cause) {
    or drinks straight from the stores when there is no such building, and nobody ever starves while there is stock. */
 function pantry(s) {
   const has = (need) => world.buildings.some((b) => !b.burnt && facilityRules[b.type] && facilityRules[b.type].need === need);
-  if (s.hunger >= (has('hunger') ? 97 : 70) && S.food >= 1) { s.hunger = Math.max(0, s.hunger - 40); floats.push({ w: { ...s.w }, t: '🍖', col: '#ffe9b8', a: 60 }); if (!has('hunger') && S.pantryDay !== S.day) { S.pantryDay = S.day; say('People are eating straight from the stores: a Garden Plot or Canteen feeds them better.'); } }
+  if (s.hunger >= (has('hunger') ? 97 : 70) && S.food >= 1) { s.hunger = Math.max(0, s.hunger - 40); floats.push({ w: { ...s.w }, t: '🥕', col: '#ffe9b8', a: 60 }); if (!has('hunger') && S.pantryDay !== S.day) { S.pantryDay = S.day; say('People are eating straight from the stores: a Garden Plot or Canteen feeds them better.'); } }
   if (s.thirst >= (has('thirst') ? 97 : 70) && S.water >= 1) { s.thirst = Math.max(0, s.thirst - 40); floats.push({ w: { ...s.w }, t: '💧', col: '#cfe9ff', a: 60 }); }
 }
 function starve(s) {

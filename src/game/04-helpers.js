@@ -49,6 +49,10 @@ const RADIO_L = {   /* W136 (owner, 19 Nov: approved; built 16 Dec in the dialog
 };
 const radioQ = []; let radioOn = null;
 const rLine = (k, v = {}) => { const L = RADIO_L[k]; return L[Math.floor(Math.random() * L.length)].replace(/\{(\w+)\}/g, (_, n) => v[n] ?? ''); };
+/* 3D.571 a zombie's picture on a card: while its model's file is still loading the picture is left empty (ZPIC_NONE) and drawn as soon as the file is in, never the old repainted survivor */
+const ZPIC_NONE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+function zPicLater(mk, draw) { const Z = window.ZH3D; if (!Z || !Z.zWhen) return; const fix = () => { for (const im of document.querySelectorAll(`img[data-zpic="${mk}"]`)) if (im.src === ZPIC_NONE) { const u = draw(im); if (u) im.src = u; } };
+  Z.zWhen(mk).then(() => { fix(); for (const t of [1, 3, 8, 20, 60]) setTimeout(fix, t * 1000); }).catch(() => {}); }   /* again over the next minute: a card still waiting in line is drawn when it opens */
 function radio(voice, text, o = {}) {   /* 3D.147 text can be a list of lines: they are spoken one after another on the same card */
   const lines = (Array.isArray(text) ? text : [text]).filter(Boolean); text = lines.join(' ');
   const V = RADIO_V[voice] || RADIO_V.dj; logEvent(`📻 ${V.name}: ${text}`, o.level || 'routine');
@@ -177,7 +181,7 @@ function morningReport(L, k, lost, joined, hurt, dmgB, quip) {
   let rows = (hurt.length ? row('🩹', 'Hurt', hurt.length, hurt.join(', '), 'bad') : '') + (lost ? row('🕯', 'Lost', lost, '', 'bad') : '') + (joined.length ? row('👋', 'Joined', joined.length, joined.join(', '), 'good') : '')
     + (dmgB ? row('🏚', 'Damaged', `${dmgB} building${dmgB > 1 ? 's' : ''}`, '', 'bad') : '') + (sad.length ? row('💔', 'Unhappy', sad.length, sad.map((q) => q.name).join(', '), 'bad') : '');
   if (!rows) rows = row('✓', 'Everyone safe', '', '', 'good');
-  const st = L.st, d = st ? [['food', '🍖'], ['water', '💧'], ['wood', '🪵'], ['mat', '⚙']].map(([key, ic]) => [ic, Math.round((S[key] || 0) - (st[key] || 0))]).filter(([, v]) => v) : [];
+  const st = L.st, d = st ? [['food', '🥕'], ['water', '💧'], ['wood', '🪵'], ['mat', '⚙']].map(([key, ic]) => [ic, Math.round((S[key] || 0) - (st[key] || 0))]).filter(([, v]) => v) : [];
   const best = Object.entries(L.by || {}).map(([id, n]) => [sv(id), n]).filter(([q]) => q).sort((a, b) => b[1] - a[1])[0];
   return `<div class="rpHd">Haven report · Day ${S.day}</div><div class="rpT1">Last night</div><div class="rpBig"><b>${k}</b> put down</div>${bars}`
     + `<div class="phCard">${rows}</div>`

@@ -16,7 +16,7 @@ const ASK = [['green1', 3, 'trade'], ['green2', 2, 'send'], ['green3', 2, 'ally'
       const r = await p.evaluate(() => ({ W: innerWidth, H: innerHeight, B: [...document.querySelectorAll('.txO')].map((x) => { const q = x.getBoundingClientRect(), g = x.querySelector('.txG'), l = x.querySelector('.txL'); return { t: x.innerText.replace(/\s+/g, ' '), g: !!g && g.innerText.length > 3, l: !!l && l.innerText.length > 3, l0: q.left, r0: q.right, t0: q.top, b0: q.bottom }; }) }));
       ok(r.B.length === nb && r.B.every((x) => x.g && x.l), `${n} ${k}: every reply shows a gain and a cost: ${JSON.stringify(r.B.map((x) => x.t))}`);
       ok(r.B.every((x) => x.l0 >= 0 && x.r0 <= r.W && x.t0 >= 0 && x.b0 <= r.H), `${n} ${k}: the replies are inside the screen: ${JSON.stringify(r.B.map((x) => [Math.round(x.t0), Math.round(x.b0)]))} of ${r.H}`);
-      ok(!r.B.some((x) => /[⚙💊🪵🪨🍖💧]/u.test(x.t)), `${n} ${k}: prices are in words, not signs: ${JSON.stringify(r.B.map((x) => x.t))}`);
+      ok(!r.B.some((x) => /[⚙💊🪵🪨🍖🥕💧]/u.test(x.t)), `${n} ${k}: prices are in words, not signs: ${JSON.stringify(r.B.map((x) => x.t))}`);
       if (n === 'phone' && ['green1', 'quar2', 'foundry2'].includes(k)) await p.screenshot({ path: path.join(out, `facask_${k}.png`) });
       await p.click('.txO[data-i="0"]'); await p.waitForTimeout(400);
       const a = await p.evaluate((k) => ZH.chose(k), k); ok(a === first, `${n} ${k}: the answer is remembered: ${a}`);

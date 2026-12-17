@@ -1,6 +1,6 @@
 // tools/qa/chat2_check.js — 3D.539 (W322; owner, 15 Dec: "I want you to enhance and review the texting in the group chat too ... Yes, build it").
 // The Haven chat as real texts, played in REAL time (window.ZH_HVSLOW = 1: the tests otherwise land a burst at once), at three phone sizes:
-//  - the chat opens with Ben handing the phone back (the group line, the roll call), the ask comes after its line before it ("First job. Water."), one notification for
+//  - 17 Dec: the opener waits until you open the chat (one notification, a head with Open; shut half way, the rest waits); then it opens with Ben handing the phone back (the group line, the roll call), the ask comes after its line before it ("First job. Water."), one notification for
 //    the whole opener, never one per text; typing dots show while a text is on its way; the chat head shows the ask ("Well's dry...") with how? and Show me, and it
 //    stays the ask when Lena's answers land after it; Show me still rings Build (a ring on the Build icon, the head gone);
 //  - how? gives the steps in Ben's own voice and a snip; on it gets Marcus's thumb under it; a goal done brings the reactions, then the grey tick;
@@ -23,22 +23,36 @@ const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]]
     /* a new town, tips on, nothing sent yet */
     await p.evaluate(() => { const S = ZH.S; S.introOff = false; S.hvOff = 0; S.tut = {}; S.stage = 0; S.hv = null; S.sc2 = null; ZH.NF.list.length = 0; });   /* 16 Dec: the chat on its own, without the opening's Day 1 scenes (opening2_check plays those) */ await tips();
     await p.evaluate(() => { ZH.tutTick(); ZH.ui(); });
-    /* the first seconds: dots, the texts one by one, one notification */
-    await p.waitForTimeout(900);
-    let a = await st(() => ({ n: ZH.S.hv.msgs.length, pend: ZH.S.hv.pend.length, nf: ZH.NF.list.filter((x) => x.hv).length }));
-    ok(a.pend > 8 && a.n < 3, `${n}: the opener does not land at once: ${JSON.stringify(a)}`);
-    await p.evaluate(() => ZH.showHaven()); await p.waitForTimeout(1900);
+    /* 17 Dec: the opener waits for you. Only the group line lands; one notification and the chat head ask you in */
+    const seen = new Set(); for (let k = 0; k < 30; k++) { await Q.clearCards(p); (await st(() => ZH.NF.list.filter((x) => x.hv).map((x) => x.body + '|' + x.at))).forEach((x) => seen.add(x)); await p.waitForTimeout(200); }   /* a notification goes after a few seconds; it waits while a game card (a new zombie) is up */
+    let a = await st(() => ({ n: ZH.S.hv.msgs.length, w: ZH.S.hv.msgs.map((m) => m.w), pend: ZH.S.hv.pend.length, nf: ZH.NF.list.filter((x) => x.hv).map((x) => x.body), hd: (document.querySelector('#hvHead .hvHt .t') || {}).innerText || '', open: !!document.getElementById('hvOpenB') }));
+    ok(a.pend > 8 && a.n <= 1 && a.w.every((w) => w === 'note'), `${n}: nothing is said until the chat is open: ${JSON.stringify(a)}`);
+    ok(seen.size === 1 && /added you/.test([...seen][0]), `${n}: one notification asks you in: ${JSON.stringify([...seen])}`);
+    ok(/added you/.test(a.hd) && a.open, `${n}: the chat head says Ben added you, with Open: ${JSON.stringify(a)}`);
+    await shot('chat2_00_waiting.png');
+    await p.evaluate(() => document.getElementById('hvOpenB').click()); await p.waitForTimeout(400);
+    a = await st(() => ({ head: !!document.getElementById('hvHead'), rows: document.querySelectorAll('#ib .txB.them:not(.txTy)').length, dots: !!document.querySelector('#ib .txTy') }));
+    ok(!a.head && a.rows === 0 && a.dots, `${n}: Open shows the thread empty but for the group line, someone already typing: ${JSON.stringify(a)}`);
+    await shot('chat2_00b_typing.png');
+    await p.waitForTimeout(1900);
     a = await st(() => ({ dots: !!document.querySelector('#ib .txTy'), rows: document.querySelectorAll('#ib .txB.them:not(.txTy)').length, nf: ZH.NF.list.filter((x) => x.hv).length }));
-    ok(a.rows >= 1 && a.rows < 6, `${n}: the thread follows the burst while it is open: ${JSON.stringify(a)}`);
+    ok(a.rows >= 1 && a.rows < 6, `${n}: the texts come in while you watch: ${JSON.stringify(a)}`);
     let sawDots = a.dots; for (let k = 0; k < 14 && !sawDots; k++) { await p.waitForTimeout(250); sawDots = await st(() => !!document.querySelector('#ib .txTy')); } ok(sawDots, `${n}: typing dots show while a text is on its way`);
-    await p.waitForTimeout(6500); await shot('chat2_01_open.png'); await p.evaluate(() => ZH.closeP());   /* the ask lands while the chat is shut: its head comes up */
+    await p.waitForTimeout(3000);
+    /* shut it half way: the rest waits */
+    await p.evaluate(() => ZH.closeP()); await p.waitForTimeout(2600); const m0 = await st(() => ZH.S.hv.msgs.length); await p.waitForTimeout(3000);
+    a = await st(() => ({ n: ZH.S.hv.msgs.length, pend: ZH.S.hv.pend.length, hd: (document.querySelector('#hvHead .hvHt .t') || {}).innerText || '' }));
+    ok(a.n === m0 && a.pend > 0 && /added you/.test(a.hd), `${n}: shut half way, the rest waits and the head asks you back: ${JSON.stringify(a)} (was ${m0})`);
+    await p.evaluate(() => ZH.showHaven());
     for (let k = 0; k < 60; k++) { if (!await st(() => ZH.S.hv.pend.length)) break; await p.waitForTimeout(500); }
+    await shot('chat2_01_open.png');
+    a = await st(() => ({ nf: ZH.NF.list.filter((x) => x.hv).length }));
+    ok(a.nf <= 1, `${n}: no more notifications while the chat is open: ${a.nf}`);
+    await p.evaluate(() => { ZH.closeP(); ZH.ui(); });   /* the ask came in while the chat was open: it waits over the town once it is shut */
     let T = await texts(); const iAsk = T.indexOf("Ben: Well's dry. A barrel under the gutter would do.");
     ok(T[0] === 'Marcus: You got us out. You call it.' && T[1].startsWith('Ben: Uncle never threw anything out.') && T[2] === 'note: Ben created the group "The Haven"' && T[3] === 'Ben: There. Forty percent. Try not to drop it again 🙂' && T.includes('Ben: Here! Barn.'), `${n}: the chat opens with Ben handing the phone back: ${JSON.stringify(T.slice(0, 5))}`);
     ok(iAsk > 0 && T[iAsk - 1] === 'Marcus: First job. Water.' && T[iAsk + 1] === 'Lena: gutter on the barn is solid. i leaned on it' && T[iAsk + 2] === 'Lena: it held. mostly', `${n}: the ask has its line before it and the answers after it: ${JSON.stringify(T.slice(iAsk - 1, iAsk + 3))}`);
     ok(await st(() => !ZH.S.hv.msgs.some((m) => m.w === 'Ben' && /Well's dry/.test(m.t) && /barrel under the gutter would do\.\S/.test(m.t))), `${n}: the ask is on its own`);
-    a = await st(() => ({ nf: ZH.NF.list.filter((x) => x.hv).length }));
-    ok(a.nf === 0, `${n}: no notification while the chat is open: ${a.nf}`);
     await p.evaluate(() => { ZH.closeP(); ZH.ui(); }); await tips(); await p.waitForTimeout(400);
     const hd = await st(() => { const e = document.getElementById('hvHead'); if (!e) return null; const r = e.getBoundingClientRect(), d = document.getElementById('lmenu').getBoundingClientRect(); return { t: e.querySelector('.hvHt .t').innerText.split('\n')[0], bs: [...e.querySelectorAll('button')].map((x) => [x.innerText.trim(), Math.round(x.getBoundingClientRect().height)]), above: r.bottom <= d.top, inside: r.left >= 0 && r.right <= innerWidth }; });
     ok(hd && hd.t === "Well's dry. A barrel under the gutter would do." && hd.above && hd.inside && hd.bs.some((x) => x[0] === 'Show me') && hd.bs.some((x) => x[0] === 'how?') && hd.bs.every((x) => x[1] >= 44), `${n}: the chat head shows the ask, not the last text: ${JSON.stringify(hd)}`);
