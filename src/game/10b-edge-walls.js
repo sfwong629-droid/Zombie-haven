@@ -188,7 +188,7 @@ function edgePlanConfirm() {
   for (const p of pl.list) { if (p.st === 'del') continue; const k = Wd.ekey(p.s, p.x, p.y), wd = Wd.WALL_DEFS[p.type], ex = world.edges.get(k);
     if (edgeWhy(p, p.type) || (ex && !edgeUpgrades(ex, p.type)) || (ex && ex.type === p.type)) { edgePlan.delete(k); continue; }   /* something moved in meanwhile */
     if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { refundCost(bCost(Wd.WALL_DEFS[ex.type]), .5); setEdgeType(ex, p.type); } else putEdge(p.s, p.x, p.y, p.type); edgePlan.delete(k); built++; }
-  if (built || down) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); }
+  if (built || down) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); } if (built && LES && lesWall()) lesPlaced();
   const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[sel.wtype]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
   edgePlanBar();
 }
