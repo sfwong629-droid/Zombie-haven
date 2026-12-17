@@ -2,11 +2,11 @@
 // The level 12 test town (cap 60; TT=20 for level 20, whose town fills the map), the real game run with ZH.step, phone look:
 //  1. a boss day names a side: the live pill says "From the <side>" and the noon alert names the road and the fence;
 //  2. at 21:00 the first group walks in as one column from that side (S.col), up to the cap (60 standing at most);
-//  3. while it marches it stays packed: its front rows stand about 2.6 tiles across the road on average (3.5 at most, on a bend; 2.2 and 3.2 before 3D.573's loose crowd) and about one row per 0.62 tiles along it,
+//  3. while it marches it stays packed: its front rows stand about 2.6 tiles across the road on average (3.5 at most, on a bend; 2.2 and 3.2 before 3D.575's loose crowd) and about one row per 0.62 tiles along it,
 //     and the column's middle moves toward the town;
 //  4. at the fence the column breaks up: no zombie keeps a slot, and most are at the wall or fighting, as before; never more than the cap stand (the boss counts once);
 //  5. the rest of the horde still comes in behind (the trickle) and the boss walks in behind it.
-//  6. 3D.573 (owner, 17 Dec: not a grid; two zombies never on one spot): logged, the pairs of zombies under 0.2 tiles apart while it marches and at the fence (were 500+, now 0 to 3).
+//  6. 3D.575 (owner, 17 Dec: not a grid; two zombies never on one spot): logged, the pairs of zombies under 0.2 tiles apart while it marches and at the fence (were 500+, now 0 to 3).
 // Pictures runs/features/column_march.png, column_fence.png. ZH_NOSERVER=1 to serve itself. Exit 0 ok, 1 failed.
 const Q = require('./lib'), TT = +(process.env.TT || 12);   /* the test town: 12 (cap 60, roads of 10+ tiles); level 20's town fills the map, its roads are 5 to 7 tiles */
 (async () => { const b = await Q.launch(); const p = await Q.page(b, { expose: 'zombieTypes, allWalls, OPTS, applyLook, saveOpts, liveItems, mobCap, activeZ, bcSide, bossMob, Wd, get world() { return world; }' }); const res = {}, bad = [];
@@ -64,7 +64,7 @@ const Q = require('./lib'), TT = +(process.env.TT || 12);   /* the test town: 12
   ok(res.pill.includes('From the ' + nm), 'pill: ' + res.pill);
   ok(res.start.col && res.start.side === res.side, 'column started from the named side ' + JSON.stringify(res.start));
   ok(res.march.spawned >= res.cap * .8 && res.march.spawned <= res.cap, `column of about the cap (${res.march.spawned} of ${res.cap})`);
-  ok(res.march.samples >= 3 && res.march.meanAcross <= 2.6 && res.march.maxAcross <= 3.5   /* 3D.573: a loose crowd, a little wider than the old exact rows (2.2 / 3.2) */, 'packed across ' + JSON.stringify(res.march));
+  ok(res.march.samples >= 3 && res.march.meanAcross <= 2.6 && res.march.maxAcross <= 3.5   /* 3D.575: a loose crowd, a little wider than the old exact rows (2.2 / 3.2) */, 'packed across ' + JSON.stringify(res.march));
   ok(res.march.head >= 6, 'the head came down the road ' + res.march.head + ' tiles');
   { const M = res.after.modes || {}, eng = ['zbreak', 'zchase', 'zattack', 'zrecover', 'zbash'].reduce((a, k) => a + (M[k] || 0), 0), all = Object.values(M).reduce((a, b) => a + b, 0); res.after.eng = eng; res.after.all = all; ok(res.march.broke && res.after.slots === 0 && true, 'breaks up at the fence into the usual siege ' + JSON.stringify(res.after)); }
   ok((res.march.ov ? res.march.ov.max : 0) <= 4 && res.after.ovA <= 4, 'zombies stand apart (pairs under 0.2 tiles: march ' + JSON.stringify(res.march.ov) + ', fence ' + res.after.ovA + ')');
