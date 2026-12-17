@@ -273,6 +273,24 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
           { vec2 q = p * 2.4, ci = floor(q), cf = fract(q); float on = step(.62, gh(ci + 12.)) * (1. - grass), dd = length(cf - vec2(gh(ci + 1.), gh(ci + 3.)) * .7 - .15);
             g = mix(g, g * .7, on * (1. - smoothstep(.06, .1, length(cf - vec2(gh(ci + 1.), gh(ci + 3.)) * .7 - .12))));
             g = mix(g, mix(vec3(.55, .5, .42), vec3(.42, .38, .33), gh(ci + 5.)), on * (1. - smoothstep(.05, .075, dd))); }
+          /* terrain, third pass (owner, 17 Dec: "Doing a upgrade on the terrain also"): grass in clumps you can see from the game's height,
+             a ragged edge where grass meets dirt, damp and dusty patches on the dirt, dry tufts and bigger stones with a lit top and a shadow */
+          { vec2 cv2 = vor(p * 2.2 + vec2(gn(p * 3.) * .5)); float cell = gh(floor(p * 2.2 + vec2(gn(p * 3.) * .5)) + 3.);
+            g *= mix(1., (.9 + .2 * cell) * (.78 + .22 * smoothstep(.0, .18, cv2.y - cv2.x)) * (1.05 - .25 * smoothstep(.1, .5, cv2.x)), grass * .8); }
+          float edge = grass * (1. - grass) * 4.;
+          { float n = gf(p * 1.4 + 31.) + (gn(p * 6.) - .5) * .3; g = mix(g, g * vec3(.62, .82, .5), edge * smoothstep(.55, .62, n)); g = mix(g, g * vec3(1.12, .95, .78), edge * (1. - smoothstep(.36, .44, n))); }
+          float dirt = 1. - grass;
+          g = mix(g, g * vec3(.7, .66, .66), dirt * smoothstep(.5, .7, gf(p * .22 + 41.)));      // damp dark patches
+          g = mix(g, g * vec3(1.16, 1.12, 1.05), dirt * smoothstep(.6, .8, gf(p * .3 + 77.)) * .7);     // pale dust
+          { vec2 q = p * 1.2, ci = floor(q), cf = fract(q); float on = step(.7, gh(ci + 21.)) * dirt; vec2 c = vec2(gh(ci + 22.), gh(ci + 23.)) * .6 + .2;
+            float bl = gn(vec2((cf.x - c.x) * 40. + (cf.y - c.y) * 12., (cf.y - c.y) * 40.)), r0 = length((cf - c) * vec2(1., 1.6));
+            g = mix(g, g * .72, on * (1. - smoothstep(.1, .16, length((cf - c - vec2(.03, -.04)) * vec2(1., 1.6)))));
+            g = mix(g, mix(vec3(.16, .2, .06), vec3(.3, .32, .1), bl), on * (1. - smoothstep(.1, .17, r0)) * smoothstep(.3, .55, bl + .35 - r0 * 1.6)); }
+          { vec2 q = p * 1.1, ci = floor(q), cf = fract(q); float on = step(.8, gh(ci + 51.)) * dirt; vec2 c = vec2(gh(ci + 52.), gh(ci + 53.)) * .6 + .2; float rs = .07 + .06 * gh(ci + 54.);
+            vec2 d0 = (cf - c) * vec2(1., 1.5); float sh = 1. - smoothstep(rs, rs + .04, length(d0 - vec2(.035, -.05)));
+            g = mix(g, g * .55, on * sh); float st = 1. - smoothstep(rs - .015, rs, length(d0));
+            vec3 sc = mix(vec3(.2, .18, .15), vec3(.3, .27, .22), gh(ci + 55.)) * (.75 + .45 * smoothstep(.0, rs, dot(d0, vec2(-.6, .8)) + rs * .4));
+            g = mix(g, sc, on * st); }
         }` : ''}
         float rm = texture2D(uRoad, (p / uT - uRO) / uRN).r + (gn(p * 1.7) - .5) * .12;   // wobbly road edge
         float rw = smoothstep(.42, .56, rm), rim = smoothstep(.36, .46, rm) * (1. - smoothstep(.5, .6, rm));
@@ -1279,7 +1297,154 @@ const BUILD2 = {
     bx(P, .6, .7, .4, '#6a4a2e', -w * .3, .35, -d * .28); for (let i = 0; i < 3; i++) tyreP(P, w * .5, .1 + i * .17, d * .2); drumP(P, w * .5, -d * .2, '#3d5a78');
     bx(P, w * .84, .02, d * .8, '#4a4e50', 0, .01, 0); P.put(new THREE.CircleGeometry(.4, 20).rotateX(-Math.PI / 2), '#2a2c2e', M4(.3, .025, .1)); },
 };
-if (LOOK2) Object.assign(BUILD, BUILD2);
+/* LOOK STUDY (owner, 17 Dec: "show me every building and their looks"): the look-alike cabins each get a face of their own: a painted
+   sign on the side wall with a picture of what happens inside, and their own things out front. Only with ?look=2. */
+const shiftP = (P, ox, oz) => { const T0 = new THREE.Matrix4().makeTranslation(ox, 0, oz); return { put: (g, c, m) => P.put(g, c, T0.clone().multiply(m)), win: (g, m) => P.win(g, T0.clone().multiply(m)),
+  get doorX() { return P.doorX === undefined ? undefined : P.doorX - ox; }, set doorX(v) { P.doorX = v + ox; } }; };
+function icon(P, kind, Mb) {
+  const q = (geo, col, u, v, rz = 0, dz = .02) => P.put(geo, col, Mb.clone().multiply(M4(u, v, dz, 0, 0, rz)));
+  const disc = (r, col, u, v, dz = .02) => P.put(cyl(r, r, .015, 24), col, Mb.clone().multiply(M4(u, v, dz, 0, Math.PI / 2)));
+  const W = '#f2ecd8', R = '#c8352c', D = '#2e2a26';
+  switch (kind) {
+    case 'book': for (const k of [-1, 1]) { q(box(.16, .22, .015), W, k * .085, 0, -k * .1); for (let i = 0; i < 4; i++) q(box(.1, .012, .01), '#7a7468', k * .085, .06 - i * .04, -k * .1, .03); } q(box(.025, .24, .02), '#8a2a20', 0, 0); break;
+    case 'meal': disc(.14, W, 0, 0); disc(.095, '#d8cfb8', 0, 0, .03); q(box(.025, .2, .015), '#c8ccd0', -.21, -.02); for (const k of [-1, 0, 1]) q(box(.012, .07, .015), '#c8ccd0', -.21 + k * .02, .1); q(box(.035, .26, .015), '#c8ccd0', .21, 0); break;
+    case 'mug': q(box(.15, .18, .015), W, -.02, -.04); q(box(.15, .03, .02), '#8a5a32', -.02, .045); P.put(new THREE.TorusGeometry(.05, .016, 6, 14), W, Mb.clone().multiply(M4(.07, -.04, .02))); for (const k of [-1, 1]) q(box(.015, .08, .01), '#e8e2d4', -.02 + k * .04, .13, k * .3); break;
+    case 'bed': q(box(.36, .07, .015), '#8a5a32', 0, -.06); q(box(.04, .2, .015), '#6a4528', -.17, 0); q(box(.08, .05, .02), W, -.11, .0); q(box(.24, .07, .02), '#c8603a', .05, 0); for (const k of [-1, 1]) q(box(.03, .06, .015), '#6a4528', k * .16, -.11); break;
+    case 'cross': disc(.18, W, 0, 0); q(box(.24, .08, .015), R, 0, 0, 0, .035); q(box(.08, .24, .015), R, 0, 0, 0, .035); break;
+    case 'gear': disc(.12, '#b8bcc0', 0, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; q(box(.06, .06, .015), '#b8bcc0', Math.cos(a) * .135, Math.sin(a) * .135, a); } disc(.045, D, 0, 0, .035); break;
+    case 'ammo': for (const k of [-1, 0, 1]) { q(box(.07, .15, .015), '#d8b04a', k * .1, -.05); P.put(new THREE.ConeGeometry(.035, .08, 10), '#b0703a', Mb.clone().multiply(M4(k * .1, .065, .02))); q(box(.075, .02, .02), '#8a7020', k * .1, -.12); } break;
+    case 'rifles': for (const k of [-1, 1]) { q(box(.035, .38, .015), '#8a5a32', 0, 0, k * .65); q(box(.025, .16, .02), '#c8ccd0', -k * .085, .11, k * .65, .03); q(box(.07, .08, .02), '#6a4528', k * .11, -.13, k * .65, .03); } break;
+    case 'crate': q(box(.3, .26, .015), '#c49a62', 0, 0); for (const v of [-.11, .11]) q(box(.3, .035, .01), '#6a4528', 0, v, 0, .03); for (const k of [-1, 1]) q(box(.035, .36, .01), '#6a4528', 0, 0, k * .86, .03); break;
+    case 'snow': for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; q(box(.03, .34, .015), '#e8f6fc', 0, 0, a); for (const s of [-1, 1]) { const ex = -Math.sin(a) * .12 * s, ey = Math.cos(a) * .12 * s; q(box(.022, .08, .015), '#e8f6fc', ex, ey, a + .7, .025); q(box(.022, .08, .015), '#e8f6fc', ex, ey, a - .7, .025); } } break;
+    case 'chev': for (let i = 0; i < 3; i++) for (const k of [-1, 1]) q(box(.17, .045, .015), '#e8c83a', k * .065, .08 - i * .08, -k * .5); break;
+    case 'talk': q(box(.22, .14, .015), W, -.06, .05); q(box(.05, .05, .015), W, -.1, -.03, .7); q(box(.18, .12, .015), '#e8c83a', .08, -.05, 0, .03); q(box(.04, .04, .015), '#e8c83a', .12, -.12, .7, .03); for (const k of [-1, 0, 1]) q(box(.025, .025, .01), D, -.06 + k * .05, .05, 0, .03); break;
+    case 'apple': P.put(new THREE.SphereGeometry(.12, 16, 12).scale(1, .9, .4), R, Mb.clone().multiply(M4(0, -.02, .03))); q(box(.02, .07, .015), '#5a3b23', 0, .12, .2); q(box(.08, .04, .015), '#5f8a4a', .05, .13, -.4); break;
+  }
+}
+function sideSign(P, x, y, z, bg, kind, s = 1) { const Mb = M4(x, y, z, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(s, s, s));
+  P.put(box(.66, .5, .04), '#4a3220', Mb.clone()); P.put(box(.58, .42, .02), bg, Mb.clone().multiply(M4(0, 0, .025))); icon(P, kind, Mb.clone().multiply(M4(0, 0, .03))); }
+function lampPost(P, x, z, h = 1.4) { cy(P, .03, .04, h, '#3a3e42', x, h / 2, z); bx(P, .2, .03, .03, '#3a3e42', x + .08, h, z); bx(P, .12, .05, .12, '#2e3236', x + .16, h + .02, z); P.win(box(.08, .12, .08), M4(x + .16, h - .07, z)); bx(P, .16, .04, .16, '#2e3236', x + .16, h - .15, z); }
+function benchP(P, x, z, L = .7, ry = 0, col = '#8a6038') { const m = (a, b, c) => M4(x + Math.cos(ry) * a + Math.sin(ry) * c, b, z - Math.sin(ry) * a + Math.cos(ry) * c, ry);
+  P.put(box(L, .05, .22), col, m(0, .3, 0)); P.put(box(L, .16, .04), col, m(0, .46, -.1)); for (const k of [-1, 1]) P.put(box(.05, .3, .2), '#5a3b23', m(k * (L / 2 - .06), .15, 0)); }
+function chairP(P, x, z, ry, col) { const m = (a, b, c) => M4(x + Math.cos(ry) * a + Math.sin(ry) * c, b, z - Math.sin(ry) * a + Math.cos(ry) * c, ry);
+  P.put(box(.26, .05, .26), col, m(0, .28, 0)); P.put(box(.26, .3, .05), col, m(0, .45, -.11)); for (const [a, c] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) P.put(box(.035, .28, .035), '#5a3b23', m(a, .14, c)); }
+function sandbags(P, x, z, n, ry = 0, rows = 2) { for (let r = 0; r < rows; r++) for (let i = 0; i < n - r; i++) { const a = (i - (n - r - 1) / 2) * .3;
+  P.put(lump(.12, i * 7 + r * 3 + 1, .08).scale(1.32, .62, .82), (i + r) % 2 ? '#b0996c' : '#9a8860', M4(x + Math.cos(ry) * a, .07 + r * .12, z - Math.sin(ry) * a, ry + (hash(i, r) - .5) * .15)); } }
+function sackP(P, x, z, ry = 0, col = '#c8b48a') { P.put(box(.24, .26, .16), col, M4(x, .13, z, ry)); bx(P, .1, .05, .08, '#8a7a5a', x, .28, z, ry); }
+function awningP(P, x0, x1, zw, zf, yw, yf, cols) { const n = Math.max(3, Math.round((x1 - x0) / .2)), L = Math.hypot(zf - zw, yw - yf), a = Math.atan2(yw - yf, zf - zw);
+  for (let i = 0; i < n; i++) bx(P, (x1 - x0) / n + .005, .03, L, cols[i % cols.length], x0 + (i + .5) * (x1 - x0) / n, (yw + yf) / 2, (zw + zf) / 2, 0, a);
+  for (let i = 0; i < n; i++) bx(P, (x1 - x0) / n * .9, .12, .02, cols[i % cols.length], x0 + (i + .5) * (x1 - x0) / n, yf - .06, zf + .01);
+  for (const x of [x0 + .05, x1 - .05]) cy(P, .025, .025, yf, '#5a3b23', x, yf / 2, zf); }
+const BUILD3 = {
+  library: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .78, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#3e5a8a', {}); sideSign(S, cw / 2 + .15, .78, 0, '#2f4a72', 'book');
+    bx(P, .5, .28, .26, '#6a4528', .5, .26, fz + .32); for (const k of [-1, 1]) for (const j of [-1, 1]) cy(P, .05, .05, .03, '#2e2a26', .5 + k * .2, .06, fz + .32 + j * .1, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 7; i++) bx(P, .05, .14 + hash(i, 4) * .06, .18, ['#8a2a20', '#2f5a72', '#c8a23a', '#4f7a4a', '#6a3a6a'][i % 5], .32 + i * .06, .48, fz + .32, 0, 0, i === 6 ? .35 : 0);
+    benchP(P, .55, fz + .48, .7, Math.PI); for (const [x, c] of [[.42, '#c8603a'], [.5, '#3f6e8a']]) bx(P, .16, .04, .12, c, x, .34, fz + .46, .3);
+    lampPost(P, -.95, fz + .42); },
+  lounge: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .78, cd = d * .62, fz = oz + cd / 2;
+    bx(P, cw + .1, .08, .55, '#8a6a44', 0, .04, fz + .27); for (let i = 0; i < 7; i++) bx(P, .015, .085, .55, '#6a4a2c', -cw / 2 + i * cw / 6, .045, fz + .27);
+    cabin(S, cw, cd, '#4f7a4a', {}); sideSign(S, cw / 2 + .15, .78, 0, '#3f6a3f', 'talk');
+    awningP(P, .05, cw / 2 + .05, fz + .02, fz + .5, 1.12, .92, ['#c8603a', '#efe6d0']);
+    chairP(P, .25, fz + .3, .6, '#c8603a'); chairP(P, .75, fz + .3, -.6, '#3f6e8a'); cy(P, .14, .14, .04, '#8a6038', .5, .4, fz + .3); cy(P, .03, .03, .38, '#5a3b23', .5, .2, fz + .3);
+    cy(P, .03, .03, .14, '#4f7a4a', .45, .49, fz + .28); for (const k of [-1, 1]) cy(P, .025, .02, .06, '#e8e2d4', .5 + k * .07, .45, fz + .34);
+    P.put(dode(.14, 0), '#5f8a4a', M4(-.95, .3, fz + .35)); cy(P, .12, .09, .2, '#a85a3a', -.95, .1, fz + .35); },
+  canteen: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .78, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#c47a2e', { chimney: true, windows: [] }); sideSign(S, cw / 2 + .15, .78, 0, '#8a4a1e', 'mug');
+    bx(P, .62, .3, .04, '#2a1e14', .36, .82, fz + .1); bx(P, .74, .5, .24, '#8a6038', .36, .25, fz + .14); bx(P, .82, .05, .3, '#c8a46a', .36, .52, fz + .15);
+    awningP(P, .0, .72, fz + .1, fz + .45, 1.15, 1.0, ['#c83a32', '#efe6d0']);
+    cy(P, .1, .09, .14, '#3a3e42', .22, .62, fz + .16); cy(P, .1, .1, .02, '#5a5f66', .22, .7, fz + .16); for (const k of [0, 1]) cy(P, .04, .035, .08, '#e8e2d4', .46 + k * .1, .58, fz + .18);
+    for (const x of [.15, .55]) { cy(P, .1, .1, .04, '#8a6038', x, .4, fz + .45); cy(P, .025, .03, .4, '#5a3b23', x, .2, fz + .45); }
+    drumP(P, .95, fz + .3, '#5d7a8c'); },
+  mess: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .8, cd = d * .6, fz = oz + cd / 2;
+    stoneHall(S, cw, cd, '#c47a2e', { chimney: true, windows: [cw * .05, cw * .28] }); sideSign(S, cw / 2 + .16, .85, 0, '#7a3a1e', 'meal', 1.15);
+    const tx = .75; bx(P, 1.5, .05, .36, '#9a7048', tx, .5, fz + .34); for (const k of [-1, 1]) bx(P, .05, .48, .3, '#6a4528', tx + k * .65, .25, fz + .34);
+    for (const j of [.12, .56]) { bx(P, 1.5, .04, .14, '#8a6038', tx, .3, fz + j); for (const k of [-1, 1]) bx(P, .04, .3, .1, '#5a3b23', tx + k * .65, .15, fz + j); }
+    for (let i = 0; i < 4; i++) { cy(P, .07, .07, .012, '#e8e2d4', tx - .5 + i * .33, .53, fz + .34); cy(P, .03, .025, .07, '#8a6a4a', tx - .4 + i * .33, .56, fz + .3); }
+    const cx = -1.55, cz = fz + .38; for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; rodP(P, cx + Math.cos(a) * .3, 0, cz + Math.sin(a) * .22, cx, .85, cz, .025, '#5a3b23'); }
+    P.put(new THREE.SphereGeometry(.2, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#2e3236', M4(cx, .52, cz)); cy(P, .2, .2, .03, '#3a3e42', cx, .52, cz); cy(P, .19, .19, .01, '#c89a4a', cx, .5, cz); cy(P, .005, .005, .3, '#3a3e42', cx, .68, cz);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28; cy(P, .04, .04, .3, '#4a3220', cx + Math.cos(a) * .1, .05, cz + Math.sin(a) * .1, a, 0, Math.PI / 2); }
+    sackP(P, 1.95, fz + .25, .2); sackP(P, 1.75, fz + .3, -.3, '#b8a47a'); },
+  barracks: (P, w, d) => { const oz = -.5, S = shiftP(P, 0, oz), cw = w * .86, cd = d * .5, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#3e5a3e', { windows: [cw * .05, cw * .25, cw * .4] }); sideSign(S, cw / 2 + .15, .82, 0, '#2e3a2e', 'chev', 1.15);
+    sandbags(P, -1.25, 1.95, 5, 0, 2); sandbags(P, 1.25, 1.95, 5, 0, 2); sandbags(P, -2.05, 1.6, 3, Math.PI / 2, 2); sandbags(P, 2.05, 1.6, 3, Math.PI / 2, 2);
+    flag(P, -1.6, 1.25, 2.8, '#4e6a3e'); P.put(cyl(.2, .24, .12, 16), '#8c8478', M4(-1.6, .06, 1.25));
+    for (let i = 0; i < 3; i++) { bx(P, .4, .2, .24, '#4e5a3e', .3 + i * .5, .1, fz + .35); bx(P, .42, .03, .26, '#3a4430', .3 + i * .5, .21, fz + .35); bx(P, .06, .05, .02, '#c8a23a', .3 + i * .5, .14, fz + .48); }
+    const rx = 1.6, rz = fz + .4; bx(P, .7, .05, .1, '#6a4528', rx, .7, rz); bx(P, .7, .05, .1, '#6a4528', rx, .15, rz); for (const k of [-1, 1]) bx(P, .05, .8, .1, '#5a3b23', rx + k * .33, .4, rz);
+    for (let i = 0; i < 4; i++) { bx(P, .035, .62, .04, '#3a3e42', rx - .24 + i * .16, .42, rz + .03, 0, -.12); bx(P, .05, .16, .05, '#7a4f2c', rx - .24 + i * .16, .18, rz + .06, 0, -.12); }
+    P.put(dode(.16, 0), '#c8b48a', M4(.8, .88, 1.3)); cy(P, .03, .03, .85, '#5a3b23', .8, .42, 1.3); bx(P, .4, .04, .04, '#5a3b23', .8, .7, 1.3); },
+  storage: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .78, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#7a4a2e', { windows: [] }); sideSign(S, cw / 2 + .15, .78, 0, '#5a3b23', 'crate');
+    bx(P, .82, .08, .04, '#6a4528', .35, .9, fz + .1); for (const k of [-1, 1]) { bx(P, .38, .76, .05, '#8a5a32', .35 + k * .2, .42, fz + .08); bx(P, .32, .05, .03, '#5a3b23', .35 + k * .2, .42, fz + .12, 0, 0, k * .9); }
+    const hx = .45, hz = fz + .42; bx(P, .5, .06, .34, '#8a6038', hx, .3, hz); for (const k of [-1, 1]) { bx(P, .5, .12, .03, '#7a5232', hx, .38, hz + k * .16); cy(P, .14, .14, .05, '#4a3220', hx + .08, .14, hz + k * .2, 0, Math.PI / 2); rodP(P, hx - .25, .32, hz + k * .12, hx - .6, .15, hz + k * .12, .02, '#5a3b23'); }
+    sackP(P, hx - .05, hz, .2); sackP(P, hx + .14, hz - .02, -.3, '#b8a47a');
+    for (const [x, z, r] of [[-.95, fz + .3, 0], [-.75, fz + .45, .4], [-.92, fz + .52, -.2]]) sackP(P, x, z, r); crates(P, .95, fz + .52, 1); },
+  warehouse: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .8, cd = d * .62, fz = oz + cd / 2;
+    stoneHall(S, cw, cd, '#4e555c', { h: 1.5, windows: [] }); sideSign(S, cw / 2 + .17, .9, 0, '#3a4048', 'crate');
+    bx(P, .82, .95, .04, '#8a8f86', .38, .5, fz + .08); for (let i = 0; i < 9; i++) bx(P, .82, .012, .05, '#6a6f68', .38, .1 + i * .1, fz + .1); bx(P, .9, .08, .08, '#c8a23a', .38, 1.0, fz + .1);
+    for (let i = 0; i < 5; i++) bx(P, .16, .03, .05, i % 2 ? '#2a2a2a' : '#d8b04a', .38 - .32 + i * .16, 1.07, fz + .1);
+    bx(P, 1.0, .24, .44, '#9a948a', .38, .12, fz + .24); for (let i = 0; i < 3; i++) bx(P, .3, .05, .12, '#8a847a', -.25, .02 + i * .05, fz + .26 + i * .0, 0, 0, 0);
+    bx(P, .5, .04, .36, '#b08a55', .38, .27, fz + .32); crates(P, .27, fz + .28, 2); P.put(box(.3, .3, .3), '#5d6b44', M4(.9, .15, fz + .5, .3)); drumP(P, -.9, fz + .4, '#8a3a2e'); },
+  workshop: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .82, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#7a6a4e', { windows: [cw * .3] }); sideSign(S, cw / 2 + .15, .8, 0, '#4a4e52', 'gear', 1.1);
+    awningP(P, -.15, 1.7, fz + .02, fz + .55, 1.1, .95, ['#8a8f86', '#7d827d']);
+    bx(P, .9, .06, .32, '#8a6038', .35, .55, fz + .26); for (const k of [-1, 1]) bx(P, .06, .52, .28, '#5a3b23', .35 + k * .4, .27, fz + .26);
+    bx(P, .1, .1, .14, '#3a3e42', .7, .63, fz + .26); bx(P, .06, .03, .16, '#3a3e42', .7, .7, fz + .26); for (let i = 0; i < 5; i++) bx(P, .04, .1 + hash(i, 2) * .1, .04, ['#c8ccd0', '#8a5a32', '#c83a32'][i % 3], .1 + i * .08, .63, fz + .2);
+    bx(P, .3, .2, .2, '#3a3e42', 1.3, .35, fz + .3); bx(P, .14, .2, .14, '#5a3b23', 1.3, .12, fz + .3); bx(P, .46, .1, .14, '#3a3e42', 1.3, .48, fz + .3); P.put(new THREE.ConeGeometry(.07, .22, 10).rotateZ(-Math.PI / 2), '#3a3e42', M4(1.62, .48, fz + .3));
+    cy(P, .17, .17, .06, '#9aa0a6', 1.85, .45, fz + .3, 0, Math.PI / 2); bx(P, .2, .3, .12, '#6a4528', 1.85, .15, fz + .3);
+    for (const k of [-1, 1]) { rodP(P, -1.3 + k * .3, 0, fz + .22, -1.3 + k * .3, .42, fz + .32, .025, '#8a6038'); rodP(P, -1.3 + k * .3, 0, fz + .42, -1.3 + k * .3, .42, fz + .32, .025, '#8a6038'); }
+    bx(P, .9, .06, .2, '#c49a62', -1.3, .44, fz + .32, 0, 0, .05); P.put(dode(.12, 0), '#7d827d', M4(-1.85, .08, fz + .4)); P.put(dode(.1, 0), '#8a5a3a', M4(-1.7, .07, fz + .5)); },
+  armory: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .82, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#4e555c', { plank: true, wall: ['#6c6f70', '#6c6f70'], windows: [cw * .3] }); sideSign(S, cw / 2 + .15, .85, 0, '#3d4a52', 'rifles', 1.1);
+    for (let i = 0; i < 4; i++) cy(P, .012, .012, .36, '#2e3236', cw * .3 - .12 + i * .08, .72, fz + .16); bx(P, .44, .8, .03, '#5a6066', -cw * .2, .4, fz + .13);
+    for (const y of [.15, .4, .65]) bx(P, .44, .05, .02, '#3a3e42', -cw * .2, y, fz + .15); bx(P, .06, .04, .03, '#c8a23a', -cw * .2 + .14, .4, fz + .17);
+    for (let i = 0; i < 5; i++) bx(P, .12, .05, .02, i % 2 ? '#2a2a2a' : '#d8b04a', -cw * .2 - .24 + i * .12, .86, fz + .15);
+    sandbags(P, .8, fz + .5, 5, 0, 2);
+    const rx = -1.45, rz = fz + .3; bx(P, .7, .05, .1, '#6a4528', rx, .7, rz); bx(P, .7, .05, .1, '#6a4528', rx, .15, rz); for (const k of [-1, 1]) bx(P, .05, .8, .1, '#5a3b23', rx + k * .33, .4, rz);
+    for (let i = 0; i < 4; i++) { bx(P, .035, .62, .04, '#3a3e42', rx - .24 + i * .16, .42, rz + .03, 0, -.12); bx(P, .05, .16, .05, '#7a4f2c', rx - .24 + i * .16, .18, rz + .06, 0, -.12); }
+    for (const [x, y, z] of [[1.85, .15, fz + .25], [1.85, .45, fz + .25], [1.85, .15, fz + .55]]) { bx(P, .42, .3, .28, '#5d6b44', x, y, z); bx(P, .2, .06, .02, '#e8e2d4', x, y, z + .15); } },
+  inn: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .84, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#3f6e8a', { h: 1.85, chimney: true, windows: [cw * .02, cw * .2, cw * .34] }); sideSign(S, cw / 2 + .15, 1.2, 0, '#2f5a72', 'bed', 1.15);
+    for (const wx of [-cw * .28, cw * .02, cw * .3]) { bx(P, .36, .3, .06, '#3b2a1a', wx, 1.45, fz + .08); P.win(box(.26, .2, .04), M4(wx, 1.45, fz + .105)); }
+    const l0 = .45, l1 = 1.9, lz = fz + .48; for (const x of [l0, l1]) cy(P, .03, .03, 1.2, '#6a4528', x, .6, lz); cy(P, .006, .006, l1 - l0, '#e8e2d4', (l0 + l1) / 2, 1.12, lz, 0, 0, Math.PI / 2);
+    const cl = ['#c8603a', '#e8e2d4', '#3f6e8a', '#d8b04a', '#5f8a4a']; for (let i = 0; i < 5; i++) bx(P, .16 + hash(i, 1) * .08, .24 + hash(i, 2) * .14, .02, cl[i], l0 + .2 + i * .26, 1.0 - hash(i, 2) * .07, lz, 0, 0, (hash(i, 5) - .5) * .1);
+    for (let i = 0; i < 3; i++) { cy(P, .09, .09, .5, ['#6a5a3e', '#4e6a4e', '#7a4a3a'][i], -1.6 + i * .06, .09 + (i === 2 ? .17 : 0), fz + .3 + (i % 2) * .18, .1, Math.PI / 2); }
+    lampPost(P, -1.05, fz + .45, 1.3); benchP(P, .0, fz + .45, .7, Math.PI); },
+  ammofactory: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .82, cd = d * .62, fz = oz + cd / 2;
+    stoneHall(S, cw, cd, '#4e555c', { h: 1.5, windows: [cw * .2] }); sideSign(S, cw / 2 + .17, .95, 0, '#4a4e2e', 'ammo', 1.15);
+    cy(P, .14, .16, 1.4, '#5f666e', -cw * .3, 2.2, oz - cd * .15); cy(P, .17, .17, .08, '#3a3e42', -cw * .3, 2.9, oz - cd * .15);
+    for (let i = 0; i < 6; i++) bx(P, .1, .05, .03, i % 2 ? '#2a2a2a' : '#d8b04a', -cw * .2 - .25 + i * .1, .86, fz + .14); for (const k of [-1, 1]) for (let i = 0; i < 5; i++) bx(P, .05, .1, .03, i % 2 ? '#2a2a2a' : '#d8b04a', -cw * .2 + k * .25, .1 + i * .16, fz + .14);
+    const cx0 = .1, cx1 = 1.4, cz = fz + .3; bx(P, cx1 - cx0, .05, .3, '#3a3e42', (cx0 + cx1) / 2, .5, cz); for (let i = 0; i < 8; i++) cy(P, .03, .03, .3, '#8f9aa6', cx0 + .08 + i * (cx1 - cx0 - .16) / 7, .53, cz, 0, Math.PI / 2);
+    for (const x of [cx0 + .1, cx1 - .1]) for (const k of [-1, 1]) bx(P, .05, .5, .05, '#2e3236', x, .25, cz + k * .12); for (let i = 0; i < 3; i++) bx(P, .2, .14, .18, '#5d6b44', cx0 + .3 + i * .4, .62, cz);
+    bx(P, .3, .5, .2, '#8a8f86', cx1 + .25, .25, cz); bx(P, .06, .06, .02, '#c83a32', cx1 + .25, .4, cz + .11); drumP(P, 1.95, fz + .3, '#b2493f'); drumP(P, -1.65, fz + .35, '#b2493f'); },
+  clinic: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .84, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#d9d2c2', { plank: true, wall: ['#e8e2d4', '#e8e2d4'], windows: [cw * .1, cw * .32] }); sideSign(S, cw / 2 + .15, .8, 0, '#3f6e8a', 'cross', 1.1);
+    awningP(P, -.95, .05, fz + .02, fz + .48, 1.05, .92, ['#efe6d0', '#efe6d0']); bx(P, .3, .1, .02, '#c8352c', -.45, .86, fz + .5); bx(P, .1, .3, .02, '#c8352c', -.45, .86, fz + .5);
+    const sx = .9, sz = fz + .35; bx(P, .9, .04, .3, '#d9d4c6', sx, .34, sz); for (const k of [-1, 1]) { cy(P, .02, .02, 1.0, '#9aa0a6', sx, .32, sz + k * .15, 0, 0, Math.PI / 2); for (const j of [-1, 1]) bx(P, .03, .3, .03, '#5a5650', sx + j * .4, .15, sz + k * .13); }
+    bx(P, .22, .06, .2, '#f4f1e8', sx - .32, .38, sz); cy(P, .012, .012, 1.0, '#9aa0a6', sx + .55, .5, sz - .1); bx(P, .14, .02, .02, '#9aa0a6', sx + .55, 1.0, sz - .1); bx(P, .08, .14, .05, '#bfe3f2', sx + .6, .88, sz - .1);
+    bx(P, .3, .24, .24, '#f2efe6', 1.85, .12, fz + .45); bx(P, .16, .05, .01, '#c8352c', 1.85, .14, fz + .575); bx(P, .05, .16, .01, '#c8352c', 1.85, .14, fz + .575); },
+  hospital: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .84, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#c83a32', { plank: true, wall: ['#ece6d8', '#ece6d8'], h: 2.1, windows: [cw * .05, cw * .3] }); sideSign(S, cw / 2 + .15, 1.35, 0, '#c83a32', 'cross', 1.5);
+    for (const wx of [-cw * .3, cw * .05, cw * .3]) { bx(P, .4, .32, .06, '#3b2a1a', wx, 1.55, fz + .08); P.win(box(.3, .22, .04), M4(wx, 1.55, fz + .105)); }
+    flag(P, -1.85, fz + .4, 2.6, '#f2efe6'); bx(P, .2, .06, .03, '#c8352c', -1.59, 2.4, fz + .41); bx(P, .06, .2, .03, '#c8352c', -1.59, 2.4, fz + .41);
+    for (const [sx, sz] of [[.55, fz + .3], [1.45, fz + .42]]) { bx(P, .8, .04, .28, '#d9d4c6', sx, .3, sz, .1); bx(P, .2, .06, .2, '#f4f1e8', sx - .28, .34, sz + .03, .1); for (const k of [-1, 1]) for (const j of [-1, 1]) bx(P, .03, .28, .03, '#5a5650', sx + j * .35, .14, sz + k * .12, .1); }
+    for (let i = 0; i < 3; i++) { cy(P, .07, .07, .5, '#4e7a5a', 2.0 - i * .16, .25, fz + .2); P.put(new THREE.SphereGeometry(.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#4e7a5a', M4(2.0 - i * .16, .5, fz + .2)); cy(P, .02, .02, .06, '#c8ccd0', 2.0 - i * .16, .58, fz + .2); } },
+  school: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .82, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#9a3a2a', { plank: true, wall: ['#d8c49a', '#cdb88e'], h: 1.25, windows: [-cw * .1, cw * .25] }); sideSign(S, cw / 2 + .15, .82, 0, '#2f4a3a', 'apple', 1.1);
+    cy(P, .03, .03, 1.1, '#6a6a6a', cw * .32, 1.9, oz - cd * .15); cy(P, .12, .1, .14, '#d8b04a', cw * .32, 2.45, oz - cd * .15); bx(P, .3, .3, .3, '#cdb88e', cw * .32, 1.75, oz - cd * .15);
+    flag(P, -1.9, fz + .4, 2.4, '#3f6e8a');
+    const ex = .2, ez = fz + .35; bx(P, .6, .45, .04, '#2f4a3a', ex, .65, ez, 0, -.15); bx(P, .66, .5, .03, '#8a6038', ex, .65, ez - .01, 0, -.15); for (let i = 0; i < 3; i++) bx(P, .3 - i * .06, .015, .01, '#e8e2d4', ex - .05, .75 - i * .08, ez + .03, 0, -.15);
+    for (const k of [-1, 1]) { rodP(P, ex + k * .26, 0, ez + .12, ex + k * .26, .9, ez - .04, .02, '#6a4528'); } rodP(P, ex, 0, ez - .25, ex, .85, ez - .05, .02, '#6a4528');
+    const sx = 1.35, sz = fz + .32; for (const k of [-1, 1]) for (const j of [-1, 1]) rodP(P, sx + k * .55, 0, sz + j * .22, sx + k * .55, 1.1, sz, .03, '#3f6e8a'); cy(P, .03, .03, 1.12, '#3f6e8a', sx, 1.1, sz, 0, 0, Math.PI / 2);
+    for (const k of [-1, 1]) { for (const j of [-1, 1]) cy(P, .006, .006, .72, '#3a3e42', sx + k * .25 + j * .1, .74, sz); bx(P, .26, .04, .12, '#c8603a', sx + k * .25, .38, sz); } },
+  coldstore: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .78, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#8fa6b8', { plank: true, wall: ['#dfe7ec', '#d4dde3'], h: 1.2, windows: [] }); sideSign(S, cw / 2 + .15, .78, 0, '#4f6a80', 'snow');
+    bx(P, .5, .84, .08, '#b8c4cc', -cw * .2, .42, fz + .14); for (const y of [.18, .66]) bx(P, .14, .06, .05, '#5a6066', -cw * .2 - .2, y, fz + .19); bx(P, .05, .22, .06, '#5a6066', -cw * .2 + .17, .45, fz + .2);
+    for (let i = 0; i < 9; i++) bx(P, .05, .1 + hash(i, 8) * .12, .05, '#e8f6fc', -cw / 2 + .1 + i * cw / 8.5, 1.1 - hash(i, 8) * .05, fz + .13);
+    const ix = .45, iz = fz + .38; for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) bx(P, .26, .2, .26, r % 2 ? '#cfe8f2' : '#bfe0ee', ix - .14 * (2 - r) + i * .28, .1 + r * .2, iz + (r % 2) * .02, (hash(i, r) - .5) * .2);
+    bx(P, .4, .46, .34, '#9aa0a6', -.9, .23, fz + .32); cy(P, .14, .14, .02, '#3a3e42', -.9, .3, fz + .5, 0, Math.PI / 2); for (let i = 0; i < 3; i++) bx(P, .02, .24, .01, '#7d8388', -.9, .3, fz + .51, 0, 0, i * 1.05); },
+};
+if (LOOK2) Object.assign(BUILD, BUILD2, BUILD3);
 let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
 const bGroups = new Map();
