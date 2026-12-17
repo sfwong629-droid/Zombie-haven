@@ -1174,6 +1174,112 @@ const BUILD = {
   sparring: (P, w, d) => { P.put(box(w * .8, .2, d * .8), '#7a6a58', M4(0, .1, 0)); for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.put(cyl(.05, .05, .8, 6), '#c83a32', M4(x * w * .38, .5, z * d * .38)); for (const y of [.5, .75]) { P.put(box(w * .76, .03, .03), '#e8e2d4', M4(0, y, -d * .38)); P.put(box(w * .76, .03, .03), '#e8e2d4', M4(0, y, d * .38)); P.put(box(.03, .03, d * .76), '#e8e2d4', M4(-w * .38, y, 0)); P.put(box(.03, .03, d * .76), '#e8e2d4', M4(w * .38, y, 0)); } },
   barracks: (P, w, d) => { cabin(P, w * .86, d * .62, '#3e5a3e', { windows: [w * .05, w * .25, w * .4] }); crates(P, -w * .36, d * .38, 2); },
 };
+
+/* LOOK STUDY (owner, 17 Dec: "Some of them are too bland. Like the scrap yard doesn't look like anything. The gym is just showing a chest
+   dress rack"): the open-air workplaces redrawn as real places. Only with ?look=2. */
+const bx = (P, w, h, d, col, x, y, z, ry = 0, rx = 0, rz = 0) => P.put(box(w, h, d), col, M4(x, y, z, ry, rx, rz));
+const cy = (P, r0, r1, h, col, x, y, z, ry = 0, rx = 0, rz = 0) => P.put(cyl(r0, r1, h, 14), col, M4(x, y, z, ry, rx, rz));
+function rodP(P, x0, y0, z0, x1, y1, z1, r, col) { const v = new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0), L = v.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize());
+  P.put(cyl(r, r, L, 8), col, new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), q, new THREE.Vector3(1, 1, 1))); }
+const RUST = ['#7a4a2a', '#6a3f26', '#8a5a32', '#5a3a28'], STEEL = ['#6c6f70', '#7d858e', '#5d6570', '#8a9499'];
+function tyreP(P, x, y, z, rx = Math.PI / 2, ry = 0) { P.put(new THREE.TorusGeometry(.2, .085, 10, 24), '#232325', M4(x, y, z, ry, rx)); P.put(cyl(.11, .11, .1, 12), '#6a6e72', M4(x, y, z, ry, rx)); }
+function drumP(P, x, z, col, tip = 0) { cy(P, .22, .22, .66, col, x, tip ? .22 : .33, z, 0, 0, tip ? Math.PI / 2 : 0); for (const k of [-.2, .2]) cy(P, .23, .23, .03, '#2a2a2a', x + (tip ? k : 0), tip ? .22 : .33 + k, z, 0, 0, tip ? Math.PI / 2 : 0); }
+function leanTo(P, w, d, H, col, post = '#5a3b23', ox = 0, oz = 0) { for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) bx(P, .12, H - (z > 0 ? .3 : 0), .12, post, ox + x, (H - (z > 0 ? .3 : 0)) / 2, oz + z);
+  const ang = Math.atan2(.3, d); bx(P, w + .3, .07, Math.hypot(d, .3) + .3, col, ox, H - .15, oz, 0, ang); }
+const BUILD2 = {
+  scrapyard: (P, w, d) => { fenceRing(P, w * .94, d * .9, .7);
+    // a crushed car on its side, a stack of tyres, sheet metal leaning on the fence, drums, an engine block, scrap heaps, and an A-frame hoist with a chain and hook
+    bx(P, 1.9, .55, .9, '#7a4a3a', -w * .18, .3, -d * .2, .25, 0, .08); bx(P, 1.2, .3, .8, '#5a3a32', -w * .18 - .1, .7, -d * .2, .25, 0, .1); bx(P, 1.0, .25, .05, '#2a3238', -w * .18, .5, -d * .2 + .47, .25);
+    for (let i = 0; i < 4; i++) tyreP(P, w * .3 + (i % 2) * .05, .1 + i * .17, -d * .28, Math.PI / 2 + (i % 2) * .08);
+    tyreP(P, w * .3 + .5, .25, -d * .28 + .1, 0, .3);
+    for (let i = 0; i < 4; i++) bx(P, .8, 1.0, .03, STEEL[i], -w * .35 + i * .3, .45, d * .38, (hash(i, 2) - .5) * .4, -.3);
+    drumP(P, w * .1, d * .2, RUST[0]); drumP(P, w * .1 + .45, d * .2 + .1, '#3d5a78'); drumP(P, w * .1 + .2, d * .2 + .55, RUST[2], 1);
+    bx(P, .6, .4, .45, '#4a4e54', w * .32, .2, d * .1); for (let i = 0; i < 3; i++) cy(P, .07, .07, .5, '#3d4046', w * .32 - .18 + i * .18, .45, d * .1, 0, 0, 0);
+    for (let i = 0; i < 9; i++) { const a = i * 1.7, r = .3 + hash(i, 5) * .5; P.put(lump(.18 + hash(i, 9) * .14, i, .3).scale(1.3, .6, 1), (i % 3 ? RUST : STEEL)[i % 4], M4(-w * .05 + Math.cos(a) * r, .08, d * .02 + Math.sin(a) * r * .7)); }
+    for (let i = 0; i < 6; i++) bx(P, .5 + hash(i, 3) * .4, .03, .06, STEEL[i % 4], -w * .05 + (hash(i, 7) - .5), .25 + i * .03, d * .02 + (hash(i, 1) - .5) * .6, i * 1.1, 0, .3);
+    const hx = w * .05, hz = -d * .05; rodP(P, hx - .7, 0, hz - .4, hx, 2.2, hz, .05, '#8a5a32'); rodP(P, hx + .7, 0, hz - .4, hx, 2.2, hz, .05, '#8a5a32'); rodP(P, hx, 0, hz + .7, hx, 2.2, hz, .05, '#8a5a32');
+    for (let i = 0; i < 6; i++) bx(P, .04, .1, .02, '#3a3a3a', hx, 2.05 - i * .1, hz + .05); bx(P, .14, .06, .06, '#c9a640', hx, 1.42, hz + .05); bx(P, .05, .14, .05, '#3a3a3a', hx + .04, 1.33, hz + .05);
+    bx(P, .9, .4, .04, '#c9a640', 0, .9, d * .46); bx(P, .7, .06, .045, '#3a3a3a', 0, .95, d * .462); },
+  gym: (P, w, d) => { // a rubber floor under a lean-to: a bench press, a squat rack with plates, a dumbbell rack, a hanging bag, kettlebells and a flip tyre
+    bx(P, w * .92, .06, d * .9, '#3a3c40', 0, .03, 0); for (let i = 0; i < 4; i++) bx(P, w * .92, .005, .02, '#2a2c30', 0, .062, -d * .45 + (i + 1) * d * .18);
+    leanTo(P, w * .75, d * .5, 2.1, '#5d6570', '#4a5058', 0, -d * .18); const bz = -d * .18;
+    bx(P, 1.1, .08, .3, '#2a2a2e', -w * .12, .42, bz); for (const k of [-.45, .45]) bx(P, .06, .42, .06, '#5d6570', -w * .12 + k, .21, bz); bx(P, .3, .08, .3, '#7a1f1c', -w * .12 + .4, .47, bz);
+    for (const k of [-.3, .3]) bx(P, .05, .9, .05, '#5d6570', -w * .12 - .45, .45, bz + k); cy(P, .025, .025, 1.6, '#b9c2c8', -w * .12 - .45, .82, bz, 0, Math.PI / 2); for (const k of [-.7, .7]) { cy(P, .2, .2, .06, '#22252a', -w * .12 - .45, .82, bz + k, 0, Math.PI / 2); cy(P, .15, .15, .05, '#c83a32', -w * .12 - .45, .82, bz + k * 1.08, 0, Math.PI / 2); }
+    const sx = w * .22; for (const k of [-.45, .45]) { bx(P, .08, 1.7, .08, '#4a5058', sx + k, .85, bz); bx(P, .08, .08, .5, '#4a5058', sx + k, .03, bz); } bx(P, 1.0, .06, .06, '#4a5058', sx, 1.7, bz);
+    cy(P, .025, .025, 1.5, '#b9c2c8', sx, 1.25, bz + .05, 0, 0, Math.PI / 2); for (const k of [-.6, .6]) cy(P, .2, .2, .07, '#22252a', sx + k, 1.25, bz + .05, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 4; i++) cy(P, .2 - i * .02, .2 - i * .02, .06, '#2a2a2e', sx + .75, .2 + i * .065, bz + .35);
+    const rx = -w * .32, rz = d * .25; bx(P, 1.0, .06, .3, '#4a5058', rx, .5, rz); bx(P, 1.0, .06, .3, '#4a5058', rx, .25, rz); for (const k of [-.45, .45]) bx(P, .05, .55, .05, '#4a5058', rx + k, .27, rz);
+    for (let i = 0; i < 4; i++) for (const y of [.56, .31]) { cy(P, .03, .03, .22, '#8a9499', rx - .36 + i * .24, y + .04, rz, Math.PI / 2, 0, Math.PI / 2); for (const k of [-.09, .09]) cy(P, .05, .05, .05, '#22252a', rx - .36 + i * .24 + k, y + .04, rz, 0, 0, Math.PI / 2); }
+    const px = w * .32, pz = d * .25; rodP(P, px - .4, 0, pz - .4, px, 2.0, pz, .04, '#4a5058'); rodP(P, px + .4, 0, pz - .4, px, 2.0, pz, .04, '#4a5058'); rodP(P, px, 0, pz + .5, px, 2.0, pz, .04, '#4a5058');
+    bx(P, .02, .35, .02, '#3a3a3a', px, 1.82, pz); cy(P, .18, .18, .75, '#7a1f1c', px, 1.25, pz); cy(P, .19, .19, .05, '#2a2a2a', px, 1.62, pz);
+    for (let i = 0; i < 3; i++) { P.put(new THREE.SphereGeometry(.1, 14, 10), '#2a2a2e', M4(-w * .05 + i * .28, .1, d * .38)); P.put(new THREE.TorusGeometry(.06, .018, 6, 14), '#2a2a2e', M4(-w * .05 + i * .28, .2, d * .38)); }
+    P.put(new THREE.TorusGeometry(.42, .17, 10, 26), '#232325', M4(w * .05, .17, d * .14, .3, Math.PI / 2)); },
+  lumber: (P, w, d) => { // long logs on bearers, a sawhorse with a log and a bucksaw, a chopping block with an axe in it, firewood stacked under a little roof, chips on the ground
+    for (const k of [-.5, .5]) bx(P, .2, .14, 1.6, '#5a3b23', -w * .2 + k * 1.2, .07, -d * .25);
+    for (let i = 0; i < 5; i++) cy(P, .17, .19, 2.4, i % 2 ? '#7a5230' : '#8a6038', -w * .2, .28 + (i > 2 ? .3 : 0), -d * .25 - .55 + (i % 3) * .37 + (i > 2 ? .18 : 0), 0, 0, Math.PI / 2);
+    for (let i = 0; i < 5; i++) P.put(cyl(.175, .175, .01, 14), '#d9b07a', M4(-w * .2 + 1.205, .28 + (i > 2 ? .3 : 0), -d * .25 - .55 + (i % 3) * .37 + (i > 2 ? .18 : 0), 0, 0, Math.PI / 2));
+    const sx = w * .15, sz = d * .05; for (const k of [-.35, .35]) { rodP(P, sx + k - .2, 0, sz - .2, sx + k, .6, sz, .03, '#6a4528'); rodP(P, sx + k + .2, 0, sz + .2, sx + k, .6, sz, .03, '#6a4528'); }
+    cy(P, .14, .15, 1.3, '#8a6038', sx, .72, sz, 0, 0, Math.PI / 2); bx(P, .7, .1, .015, '#b9c2c8', sx + .1, .9, sz + .15, 0, 0, .1); P.put(new THREE.TorusGeometry(.25, .015, 6, 18, Math.PI), '#7a5230', M4(sx + .1, .95, sz + .15));
+    const cx2 = -w * .25, cz2 = d * .25; cy(P, .26, .28, .45, '#7a5230', cx2, .23, cz2); P.put(cyl(.26, .26, .01, 14), '#d9b07a', M4(cx2, .455, cz2)); bx(P, .04, .5, .04, '#6a4528', cx2 + .05, .62, cz2, 0, 0, -.4); bx(P, .2, .12, .03, '#8a9499', cx2 - .05, .45, cz2);
+    for (let i = 0; i < 5; i++) { const x = cx2 + .2 + (hash(i, 3) - .3) * .8, z = cz2 + .1 + (hash(i, 6) - .5) * .5; bx(P, .3, .08, .1, '#c8a46a', x, .04, z, hash(i, 1) * 3); }
+    const fx = w * .25, fz = d * .32; leanTo(P, 1.5, .7, 1.4, '#6a5238', '#5a3b23', fx, fz); for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { cy(P, .08, .08, .55, (r + i) % 2 ? '#7a5230' : '#8a6038', fx - .55 + i * .2 + (r % 2) * .1, .09 + r * .15, fz, 0, Math.PI / 2); P.put(cyl(.075, .075, .01, 10), '#d9b07a', M4(fx - .55 + i * .2 + (r % 2) * .1, .09 + r * .15, fz + .28, 0, Math.PI / 2)); } },
+  quarry: (P, w, d) => { // a stepped cut in the rock, cut blocks stacked on pallets, a hand winch on a tripod, a barrow and a pick, rubble
+    for (let k = 0; k < 3; k++) bx(P, w * (.7 - k * .18), .3, d * (.6 - k * .14), ['#8c8478', '#9a9080', '#a39b8e'][k], -w * .05, .15 + k * .3, -d * .1);
+    for (let i = 0; i < 10; i++) { const x = -w * .3 + (i % 5) * .3, z = -d * .38 + Math.floor(i / 5) * .2; bx(P, .25, .14, .16, '#b5ad9e', x, 1.0 + (i > 4 ? .0 : 0), z); }
+    bx(P, 1.0, .1, .7, '#8a6a44', w * .28, .05, d * .25); for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) bx(P, .3, .2, .3, r ? '#b8b0a2' : '#a8a092', w * .28 - .32 + i * .32, .2 + r * .2, d * .25 + (r ? .0 : 0), hash(i, r) * .1);
+    const tx = w * .3, tz = -d * .2; for (const [ax, az] of [[-.5, -.3], [.5, -.3], [0, .5]]) rodP(P, tx + ax, 0, tz + az, tx, 2.0, tz, .045, '#6a4528'); cy(P, .06, .06, .4, '#4a4e54', tx, 1.8, tz, 0, 0, Math.PI / 2); for (let i = 0; i < 8; i++) bx(P, .03, .08, .03, '#3a3a3a', tx, 1.7 - i * .09, tz); bx(P, .25, .2, .2, '#9a9080', tx, .95, tz);
+    bx(P, .6, .25, .4, '#4d7a52', -w * .3, .35, d * .3, 0, 0, -.12); cy(P, .14, .14, .06, '#22252a', -w * .3 + .35, .14, d * .3, 0, Math.PI / 2); for (const k of [-.15, .15]) bx(P, .8, .04, .04, '#6a4528', -w * .3 - .4, .35, d * .3 + k, 0, 0, .15);
+    bx(P, .04, .7, .04, '#6a4528', -w * .05, .35, d * .38, 0, 0, .6); bx(P, .5, .05, .05, '#5d6570', -w * .05 - .2, .65, d * .38, 0, 0, .6);
+    for (let i = 0; i < 10; i++) P.put(lump(.08 + hash(i, 2) * .1, i * 3, .3), ['#8c8478', '#9a9080', '#7c7468'][i % 3], M4((hash(i, 5) - .5) * w * .8, .05, d * .1 + (hash(i, 8) - .5) * d * .5)); },
+  range: (P, w, d) => { // a sandbag backstop, three round targets on stands with holes, a firing bench with a rifle on a rest, ammo tins, tin cans on a rail, lane ropes
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) bx(P, w * .1, .18, .34, r % 2 ? '#b5a47a' : '#c9b98a', -w * .4 + i * w * .1 + (r % 2) * w * .05, .1 + r * .17, -d * .42);
+    for (const k of [-1, 0, 1]) { const x = k * w * .28; bx(P, .05, .85, .05, '#6f4a2c', x - .2, .42, -d * .3); bx(P, .05, .85, .05, '#6f4a2c', x + .2, .42, -d * .3);
+      cy(P, .3, .3, .04, '#f2ede0', x, 1.05, -d * .3, 0, Math.PI / 2); cy(P, .2, .2, .045, '#2a2a2a', x, 1.05, -d * .3 + .005, 0, Math.PI / 2); cy(P, .1, .1, .05, '#c83a32', x, 1.05, -d * .3 + .01, 0, Math.PI / 2); }
+    for (const k of [-1, 1]) { bx(P, .03, .03, d * .62, '#d9c9a0', k * w * .14, .06, 0); }
+    bx(P, w * .5, .07, .5, '#7b5232', 0, .72, d * .32); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .07, .72, .07, '#6a4528', x * w * .23, .36, d * .32 + z * .2);
+    bx(P, .12, .1, .12, '#5a3b23', -.2, .8, d * .3); bx(P, 1.0, .05, .06, '#3a2a1e', -.1, .88, d * .3, .1); bx(P, .3, .07, .07, '#2a2a2a', .35, .86, d * .3, .1);
+    for (let i = 0; i < 3; i++) bx(P, .28, .16, .16, '#5f6b3e', w * .15 + i * .3, .84, d * .38); bx(P, w * .7, .05, .05, '#6f4a2c', 0, .45, -d * .05);
+    for (let i = 0; i < 6; i++) cy(P, .04, .04, .12, i % 2 ? '#c83a32' : '#b9c2c8', -w * .3 + i * w * .12, .54, -d * .05); for (const k of [-1, 1]) bx(P, .05, .45, .05, '#6f4a2c', k * w * .35, .22, -d * .05); },
+  track: (P, w, d) => { // an oval cinder track with lane lines, hurdles, start blocks and a finish post with a stopwatch board
+    const a = w * .46, c = d * .4; for (let i = 0; i < 40; i++) { const t = i / 40 * 6.283, t2 = (i + 1) / 40 * 6.283; for (const [rr, col, h] of [[1, '#a0553a', .03], [.82, '#b06040', .031]]) { const x0 = Math.cos(t) * a * rr, z0 = Math.sin(t) * c * rr, x1 = Math.cos(t2) * a * rr, z1 = Math.sin(t2) * c * rr, L = Math.hypot(x1 - x0, z1 - z0); P.put(new THREE.BoxGeometry(L + .02, h, .55 * (rr === 1 ? 1 : .9)), col, M4((x0 + x1) / 2, h / 2, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0))); }
+      for (const rr of [1.12, .91, .7]) { const x0 = Math.cos(t) * a * rr, z0 = Math.sin(t) * c * rr, x1 = Math.cos(t2) * a * rr, z1 = Math.sin(t2) * c * rr, L = Math.hypot(x1 - x0, z1 - z0); P.put(new THREE.BoxGeometry(L, .034, .03), '#ece6d8', M4((x0 + x1) / 2, .02, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0))); } }
+    for (const [x, z] of [[-.2, -c * .92], [.6, -c * .92]]) { for (const k of [-.25, .25]) bx(P, .04, .45, .04, '#ece6d8', x, .22, z + k); bx(P, .04, .1, .55, '#c83a32', x, .44, z); }
+    for (const k of [-.2, .2]) bx(P, .2, .1, .14, '#4a5058', -a * .5, .06, c * .9 + k, 0, 0, .3); bx(P, .06, 1.4, .06, '#ece6d8', a * .3, .7, c * 1.1); bx(P, .5, .35, .04, '#2a2a2a', a * .3, 1.35, c * 1.1); bx(P, .3, .08, .045, '#c9a640', a * .3, 1.38, c * 1.1); },
+  ammobench: (P, w, d) => { // a reloading bench: a heavy top, a press bolted to it, trays of brass, shelves of tins behind, a hanging lamp, a stool
+    bx(P, w * .7, .08, .7, '#7a5a3a', 0, .82, 0); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .08, .82, .08, '#5a3b23', x * w * .32, .41, z * .3); bx(P, w * .66, .05, .6, '#6a4a2e', 0, .3, 0);
+    bx(P, .12, .06, .2, '#4a5058', -.3, .89, 0); bx(P, .06, .4, .06, '#4a5058', -.3, 1.1, -.05); bx(P, .14, .1, .14, '#4a5058', -.3, 1.3, 0); bx(P, .4, .03, .03, '#8a9499', -.12, 1.3, 0, 0, 0, -.3);
+    for (let i = 0; i < 2; i++) { bx(P, .3, .04, .2, '#3a3a3a', .15 + i * .35, .88, .1); for (let j = 0; j < 8; j++) cy(P, .015, .015, .05, '#c9a640', .07 + i * .35 + (j % 4) * .05, .92, .05 + Math.floor(j / 4) * .07); }
+    for (let r = 0; r < 3; r++) { bx(P, w * .66, .04, .25, '#6a4a2e', 0, 1.2 + r * .35, -.42); for (let i = 0; i < 5; i++) bx(P, .2, .16, .16, ['#5f6b3e', '#4a5a3a', '#6a6a4a'][(i + r) % 3], -w * .28 + i * w * .14, 1.3 + r * .35, -.42); }
+    for (const k of [-1, 1]) bx(P, .05, 1.3, .05, '#5a3b23', k * w * .33, 1.35, -.5); cy(P, .01, .01, .5, '#2a2a2a', .3, 1.95, 0); P.put(new THREE.ConeGeometry(.16, .14, 14, 1, true), '#3d5a40', M4(.3, 1.65, 0)); cy(P, .05, .05, .04, '#ffe9a0', .3, 1.58, 0);
+    cy(P, .17, .17, .05, '#6a4a2e', -.1, .55, .55); for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283; rodP(P, -.1 + Math.cos(a) * .2, 0, .55 + Math.sin(a) * .2, -.1, .53, .55, .025, '#5a3b23'); } },
+  bench: (P, w, d) => { // a carpenter's bench with a vice, a pegboard of tools, a sawhorse with a plank, a red toolbox, sawdust
+    bx(P, w * .7, .1, .65, '#9a7a52', 0, .8, -d * .1); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .09, .8, .09, '#6a4a2e', x * w * .32, .4, -d * .1 + z * .27); bx(P, w * .66, .05, .55, '#7a5a3a', 0, .28, -d * .1);
+    bx(P, .22, .18, .16, '#3d5a78', w * .3, .9, -d * .1 + .33); bx(P, .05, .05, .3, '#8a9499', w * .3, .9, -d * .1 + .45);
+    bx(P, w * .66, 1.0, .05, '#b8946a', 0, 1.45, -d * .1 - .36); for (let i = 0; i < 14; i++) { const x = -w * .3 + (i % 7) * w * .1, y = 1.25 + Math.floor(i / 7) * .4; bx(P, i % 3 ? .04 : .25, i % 3 ? .28 : .05, .04, ['#5d6570', '#8a5a32', '#c83a32', '#3a3a3a'][i % 4], x, y, -d * .1 - .32, 0, 0, (hash(i, 3) - .5) * .4); }
+    const sx = -w * .15, sz = d * .3; for (const k of [-.4, .4]) { rodP(P, sx + k, 0, sz - .2, sx + k, .55, sz, .03, '#6a4528'); rodP(P, sx + k, 0, sz + .2, sx + k, .55, sz, .03, '#6a4528'); bx(P, .1, .06, .1, '#6a4528', sx + k, .56, sz); }
+    bx(P, 1.3, .04, .25, '#c8a46a', sx, .6, sz, .1); bx(P, .5, .25, .22, '#b8322a', w * .25, .13, d * .3); bx(P, .3, .04, .04, '#2a2a2a', w * .25, .28, d * .3);
+    for (let i = 0; i < 8; i++) bx(P, .12, .01, .06, '#d9b07a', (hash(i, 1) - .5) * w * .6, .006, (hash(i, 4) - .2) * d * .4, i); },
+  crates: (P, w, d) => { // crates stacked under a tarp roof, one open with tins, barrels, a hand truck
+    leanTo(P, w * .75, d * .6, 1.9, '#4f6b4a'); for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) { const x = -w * .25 + i * .55, z = -d * .1; bx(P, .5, .45, .5, ['#9a6d3e', '#8a6038', '#a57a48'][(i + r) % 3], x, .23 + r * .46, z + (r ? .03 : 0), r * .1); bx(P, .52, .04, .52, '#6a4528', x, .45 + r * .46, z); }
+    bx(P, .5, .3, .4, '#a57a48', w * .25, .15, d * .3); bx(P, .5, .04, .4, '#6a4528', w * .25 + .2, .4, d * .3 + .1, 0, 0, .6); for (let i = 0; i < 4; i++) cy(P, .06, .06, .1, '#b9c2c8', w * .25 - .12 + (i % 2) * .15, .32, d * .3 - .06 + Math.floor(i / 2) * .13);
+    drumP(P, -w * .3, d * .32, '#5a6e7a'); drumP(P, -w * .3 + .45, d * .36, '#7a4a32');
+    rodP(P, w * .35, .1, -d * .3, w * .35 + .1, 1.1, -d * .3 + .1, .025, '#4a5058'); rodP(P, w * .35 + .35, .1, -d * .3, w * .35 + .45, 1.1, -d * .3 + .1, .025, '#4a5058'); bx(P, .4, .03, .25, '#4a5058', w * .35 + .17, .05, -d * .3 - .05); },
+  pallet: (P, w, d) => { // stacks of pallets, one half broken up, a pile of boards, a cut-down table, nails in a tin
+    const pal = (x, y, z, ry = 0) => { for (let i = 0; i < 5; i++) bx(P, .9, .03, .14, '#b08a5a', x, y + .12, z - .32 + i * .16, ry); for (const k of [-.38, 0, .38]) bx(P, .12, .09, .8, '#8a6a44', x + k, y + .05, z, ry); };
+    for (let i = 0; i < 4; i++) pal(-w * .22, i * .16, -d * .15); for (let i = 0; i < 2; i++) pal(w * .05, i * .16, -d * .25, .3);
+    for (let i = 0; i < 3; i++) bx(P, .9, .03, .14, '#b08a5a', w * .25, .02 + i * .03, d * .2 + i * .05, .4 + i * .3); for (const k of [-.1, .2]) bx(P, .12, .09, .8, '#8a6a44', w * .3 + k, .05, d * .05, 1.3);
+    for (let i = 0; i < 7; i++) bx(P, 1.1, .04, .12, ['#9a7a52', '#b08a5a', '#8a6a44'][i % 3], -w * .2 + (i % 2) * .05, .02 + i * .04, d * .3, (hash(i, 3) - .5) * .2);
+    bx(P, .8, .05, .5, '#7a5a3a', w * .28, .55, -d * .3); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .05, .55, .05, '#5a3b23', w * .28 + x * .35, .27, -d * .3 + z * .2); cy(P, .07, .07, .12, '#8a9499', w * .28 + .2, .64, -d * .3); },
+  garage: (P, w, d) => { // a corrugated shed, its roller door half up, a car on blocks inside, a workbench, tyres and an oil drum at the side
+    const H = 1.9; for (const k of [-1, 1]) bx(P, .1, H, d * .8, '#8a8f8a', k * w * .42, H / 2, 0); bx(P, w * .84, H, .1, '#7d827d', 0, H / 2, -d * .4);
+    for (const k of [-1, 1]) for (let i = 0; i < 9; i++) bx(P, .03, H, .03, '#a8ada8', k * (w * .42 + .055), H / 2, -d * .38 + i * d * .095);
+    const rs = Math.atan2(.3, d * .8); bx(P, w * .9, .06, d * .85, '#8a8f8a', 0, H + .15, 0, 0, -rs); for (let i = 0; i < 12; i++) bx(P, .035, .03, d * .86, '#a8ada8', -w * .44 + i * w * .08, H + .19, 0, 0, -rs);
+    bx(P, w * .84, .7, .06, '#b8b2a2', 0, H - .35, d * .4); for (let i = 0; i < 6; i++) bx(P, w * .84, .015, .065, '#8a8478', 0, H - .05 - i * .11, d * .4); bx(P, w * .84, .1, .12, '#5d6570', 0, H, d * .4);
+    car2((geo, col, m) => P.put(geo, col, M4(0, .12, -.05, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(.68, .68, .68)).multiply(m)), '#4a6a82', .3, false);
+    bx(P, .6, .7, .4, '#6a4a2e', -w * .3, .35, -d * .28); for (let i = 0; i < 3; i++) tyreP(P, w * .5, .1 + i * .17, d * .2); drumP(P, w * .5, -d * .2, '#3d5a78');
+    bx(P, w * .84, .02, d * .8, '#4a4e50', 0, .01, 0); P.put(new THREE.CircleGeometry(.4, 20).rotateX(-Math.PI / 2), '#2a2c2e', M4(.3, .025, .1)); },
+};
+if (LOOK2) Object.assign(BUILD, BUILD2);
 let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
 const bGroups = new Map();
