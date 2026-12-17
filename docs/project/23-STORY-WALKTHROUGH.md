@@ -99,7 +99,7 @@
    - Amy (the medic): "Don't stop for anyone who's been bitten. I'm sorry. Don't."
    - Ben (the farmer): "I know a place. My uncle's farm. It's not far."
 2. **Grab what you can.** An overturned Forever Fresh truck blocks the road. Marcus stops dead: "...That's a Route 9 truck." Each of the four carries a crate. *This is where the town's first food comes from: 14 tins.*
-3. **Clear the farm.** The farmhouse burned down long ago. The old barn still stands. A pair of boots by its door. Ben: "Those are my uncle's." He doesn't say more. Three walkers in the yard.
+3. **Clear the farm.** The farmhouse burned down long ago. The old barn still stands. A pair of boots by its door. Ben: "Those are my uncle's boots." He doesn't say more. Three walkers in the yard.
 4. **Make camp.** You place the Camp yourself, then a Rain Barrel.
 5. **Hello:** you name the place. Marcus, to you: "You got us out. You call it."
 
@@ -161,10 +161,10 @@ Same goals and rewards as today. Each is asked for by one of the four for a reas
 
 **☐ June** · level 1, Greenwater's first trade · ✉️ June's thread · 🟢
 - In your list of things to offer, the tins are greyed out: "June won't take these."
-1. ✉️ June: "Hi neighbors 👋 June, from Greenwater. We've got extra this week. What've you got?"
-2. ✉️ June (when you open your offer): "Oh, keep those, hon. We don't eat them. Gran's rule."
-3. ↩︎ You: "Why not?" → ✉️ June: "I don't push it on folks any more 🤷‍♀️"
-4. ✉️ June (after the trade): "Threw in a jar of pickles. Put them on anything that's bleeding."
+1. ✉️ June: "Hi there 👋 I'm June, from Greenwater, the commune down by the river. We've got more water than we need this week. Want to trade?"
+2. ✉️ June (when you open your offer): "It'd have to be fresh food, though. Not tins. We don't eat anything out of a tin."
+3. ↩︎ You: "Why not?" → ✉️ June: "It's my gran's rule. Never eat anything that can't go bad. We used to tell people, but nobody listened, so I don't bring it up any more."
+4. ✉️ June (after the trade): "I put a jar of pickles in too. Put the juice on any bites or cuts. It helps, believe it or not."
 - Gran is Elder Maren, who leads Greenwater. June is her granddaughter.
 - Item, **Greenwater Pickles**: "June's pickles. Somehow, wounds heal faster with them."
 
@@ -176,7 +176,7 @@ Same goals and rewards as today. Each is asked for by one of the four for a reas
 
 **☐ The first bite** · level 2, the morning after someone is first bitten · 💬 Town · 🟢
 1. 💬 Amy: "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake." · 💬 Marcus: "We lost two at the camp to it."
-2. 💬 Ben: "June said put pickles on anything bleeding. I'm trying it."
+2. 💬 Ben: "June said pickle juice helps with bites. I'm trying it."
 3. (next morning) 💬 {bitten}: "I feel fine. Starving, though."
 4. 💬 Amy: "Huh."
 
