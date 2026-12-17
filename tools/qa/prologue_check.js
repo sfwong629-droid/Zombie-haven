@@ -1,7 +1,7 @@
 // tools/qa/prologue_check.js — W321 (owner, 15 Dec: "Yes, go"; 45-STORY-OPENING-SLOWER.md, Act 1): the prologue plays itself.
 // At three phone sizes, phone look, from the found phone, WITHOUT a single tap (except where a tap is the thing tested):
-//  - Mum, the groceries, the group chat and Forever Fresh arrive one by one (each with a sound call), in that order, a few seconds apart;
-//  - Forever Fresh's V1 opens by itself, then the clock is 21:05 and Channel 6 arrives and its V8 opens by itself;
+//  - Mum, the groceries and the group chat arrive one by one (each with a sound call), in that order, a few seconds apart; no Forever Fresh (3D.562);
+//  - then the clock is 21:05, Mum asks "are you watching the news", Channel 6 arrives and its V8 (the Kling clip) opens by itself;
 //  - 23:40: Mum's missed calls count 1 to 4, the emergency alert, a buzz, the glass cracks, black;
 //  - ONE YEAR LATER: 23:17, No service, 4%, the four's photo, 31 older notifications, Lena's text glowing;
 //  - then it hands over: the page goes on into the game (?play=1), where Act 2 starts; the whole thing lasts about a minute (the clips as subtitles when the file is not there);
@@ -24,9 +24,9 @@ const T = Q.BASE + '/index.html?3d=1';
         if (B.classList.contains('later') && B.querySelector('#plLena')) { const g = B.querySelector('#plLena').classList.contains('glow'); R.later = R.later || { at: t, d: (B.querySelector('.plCard') || {}).textContent, st: (B.querySelector('.ptSt') || {}).innerText.replace(/\s+/g, ' '), four: !!B.querySelector('.plFour'), old: (B.querySelector('.plOld') || {}).innerText }; if (g) R.later.glow = 1; }
         for (const e of B.querySelectorAll('.plN, .plSkip')) { const r = e.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1 || r.top < -1) R.over.push(e.id || 'skip'); } }, 120); });
     let shot = 0; const snap = async (tag) => p.screenshot({ path: path.join(out, `prologue_built_${tag}_${n}.png`) });
-    await p.waitForFunction(() => window.__pl.seen.some((x) => x.id === 'plFF'), null, { timeout: 60000 }); await snap('1');
-    await p.waitForFunction(() => document.getElementById('plVid'), null, { timeout: 30000 }); await snap('vid');
+    await p.waitForFunction(() => window.__pl.seen.some((x) => x.id === 'plGc'), null, { timeout: 60000 }); await snap('1');
     await p.waitForFunction(() => window.__pl.seen.some((x) => x.id === 'pl6'), null, { timeout: 60000 }); await p.waitForTimeout(300); await snap('2');
+    await p.waitForFunction(() => document.getElementById('plVid'), null, { timeout: 30000 }); await p.waitForTimeout(2500); await snap('vid');
     await p.waitForFunction(() => window.__pl.calls.length >= 4, null, { timeout: 90000 }); await snap('3');
     await p.waitForFunction(() => window.__pl.crack, null, { timeout: 30000 }); await p.waitForTimeout(500); await snap('crack');
     await p.waitForFunction(() => window.__pl.later && window.__pl.later.glow, null, { timeout: 60000 }); await p.waitForTimeout(400); await snap('4');
@@ -35,16 +35,16 @@ const T = Q.BASE + '/index.html?3d=1';
     const R = await p.evaluate(() => window.__pl).catch(() => null);
     const url = p.url(); console.log('  length', secs, 's', url.slice(-14));
     if (R) {
-      const ids = R.seen.map((x) => x.id); ok(['plMum', 'plMk', 'plGc', 'plFF'].every((id, i) => ids[i] === id), `${n}: they arrive one by one in order: ${ids.join()}`);
-      const gaps = R.seen.slice(1, 4).map((x, i) => x.at - R.seen[i].at); ok(gaps.every((g) => g >= 2000), `${n}: a few seconds apart: ${gaps.join()}`);
-      ok(R.clips.length >= 2, `${n}: V1 and V8 open by themselves: ${R.clips.length}`);
+      const ids = R.seen.map((x) => x.id); ok(['plMum', 'plMk', 'plGc', 'plMum2', 'pl6'].every((id, i) => ids[i] === id) && !ids.includes('plFF'), `${n}: they arrive one by one in order: ${ids.join()}`);
+      const gaps = R.seen.slice(1, 3).map((x, i) => x.at - R.seen[i].at); ok(gaps.every((g) => g >= 2000), `${n}: a few seconds apart: ${gaps.join()}`);
+      ok(R.clips.length === 1, `${n}: V8 opens by itself, the only clip: ${R.clips.length}`);
       ok(R.clocks.join() === '18:42,21:05,23:40,23:17', `${n}: the clock: ${R.clocks.join()}`);
       ok(R.calls.join() === 'Missed call (1),Missed call (2),Missed call (3),Missed call (4)', `${n}: missed calls stack: ${R.calls.join()}`);
       ok(R.crack && R.black, `${n}: the glass cracks, then black`);
       ok(R.later && R.later.d === 'ONE YEAR LATER' && /No service/.test(R.later.st) && /4%/.test(R.later.st) && R.later.four && /31 notifications/.test(R.later.old) && R.later.glow, `${n}: one year later: ${JSON.stringify(R.later)}`);
       ok(!R.over.length, `${n}: nothing outside the screen: ${[...new Set(R.over)].join()}`);
     }
-    ok(secs >= 45 && secs <= 150, `${n}: about a minute (${secs} s; clips as subtitles in the cloud)`);
+    ok(secs >= 40 && secs <= 150, `${n}: about a minute (${secs} s; clips as subtitles in the cloud)`);
     ok(/play=1/.test(url), `${n}: hands over to the game: ${url}`);
     ok(!p.errs.length, `${n}: page errors: ${p.errs.join(' | ')}`);
     await p.close();

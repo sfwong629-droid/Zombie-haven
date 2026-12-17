@@ -247,6 +247,10 @@ function radioHour() {   /* the morning show (08:00) and the sign-off at dusk (1
 /* 3D.159 owner (UI check: the radio, the speech line and the top notifications overlapped): two layers that stack their messages instead of
    each one sitting at its own fixed spot. nTop hangs under the Mission / Day row (the small news, newest on top, two at a time);
    nBot sits on the tab bar (the radio card, then the speech line and the requests above it), so they push each other up and never overlap. */
+/* 3D.562 (owner, 17 Dec: "We should ask for the player's name also. All the game text will then address to the play'ers name where appropriate"):
+   the name typed when the phone is picked up (OPTS.me). In a line, {, me} is ", Sam" (or nothing when no name was given), {me} is "Sam". */
+const meName = () => { try { return String((OPTS && OPTS.me) || '').trim().slice(0, 18); } catch (e) { return ''; } };
+const meSub = (t) => (typeof t === 'string' && t.indexOf('{') >= 0 ? t.replace(/\{([^{}]*?)me([^{}]*?)\}/g, (m, a, b) => { const n = meName(); return n ? a + n + b : ''; }) : t);
 function cardOpen() { try { return modalOpen && !($('eventModal') || {}).classList?.contains('live'); } catch (e) { return false; } }
 function nStack(id) {
   if (typeof document === 'undefined') return null; let e = $(id); if (e) return e; const w = $('world'), fx = $('fx'); if (!w || !fx) return null;

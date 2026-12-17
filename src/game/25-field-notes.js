@@ -85,14 +85,14 @@ const CUT_LINES = {   /* W321: Act 3 and Act 4 (owner, 15 Dec: "Yes, use them", 
   run1: [['Guard', 'North fence is down. I know these roads. Stay on me.'], ['Scavenger', 'got two packs. no time for more']],
   bit: [['@bm', "I'm not turned! Please, wait for me!", { shout: 1, hold: 5600 }]],
   amy: [['Medic', "Don't stop for anyone who's been bitten. I'm sorry. Don't."]],
-  call: [['Guard', 'Your call. Be quick.']],
+  call: [['Guard', 'Your call{, me}. Be quick.']],
   keepR: [['Medic', "That was right. It doesn't feel right."]],
   helpR: [['Guard', 'Ten seconds. Then we go.']],
   ben: [['Farmer', "I know a place. My uncle's farm. It's not far."]],
   truck: [['Guard', "...That's a Route 9 truck."]],
   farm: [['Farmer', "Those are my uncle's."]],
   pit: [['Scavenger', 'that was the whole camp. now it\'s us.'], ['Farmer', "Uncle's fire pit. Still has his last fire in it."], ['Medic', 'Four is enough to start with.']],
-  done: [['Guard', 'You got us out. You call it.']],
+  done: [['Guard', 'You got us out{, me}. You call it.']],
 };
 const CUT_PIT0 = { x: 14.6, y: 17.6 };   /* the uncle's fire pit, inside the old fence */
 const cutPit = () => (Wd.farmIsOn() ? { x: Wd.FARM.pit.x + 1, y: Wd.FARM.pit.y + 1 } : CUT_PIT0);   /* 16 Dec: on the farm, the farm's own pit (Wd.FARM.pit, where the Camp goes up), in the middle of the stock pen */
@@ -142,7 +142,7 @@ function cutUi(on) {
 function cutSay(set) {   /* the next line of this set (a bubble over the speaker's head, the name above the words, look A), once the last one has had time to be read; true when the set is done */
   const C = S.cut, L = CUT_LINES[set]; if (C.set !== set) { C.set = set; C.line = 0; C.lineT = 0; }
   if (C.lineT > 0) { C.lineT--; if (C.lineT < 14) C.cur = null; return false; } if (C.line >= L.length) return true;
-  const [job, t, o] = L[C.line++], bm = job === '@bm', q = bm ? C.bm : cutWho(job);
+  const [job, t0, o] = L[C.line++], t = meSub(t0), bm = job === '@bm', q = bm ? C.bm : cutWho(job);
   if (q) { C.cur = { k: 'line', who: bm ? 'Bitten man' : q.name.split(' ')[0], text: t, q: bm ? q : null, shout: !!(o && o.shout) }; C.typed = t.length; C.lineT = Math.round(((o && o.hold) || (2500 + 45 * t.length)) / 16.67) + 60; }
   return false;
 }

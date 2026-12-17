@@ -245,6 +245,13 @@ const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio
 const PT_TIN = '<svg viewBox="0 0 40 52" width="100%" height="100%"><rect x="4" y="6" width="32" height="40" rx="3" fill="#b8bcc2"/><rect x="4" y="16" width="32" height="20" fill="#c9412f"/><text x="20" y="30" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FF</text><ellipse cx="20" cy="6" rx="16" ry="4" fill="#d9dce0" stroke="#8f949a"/><path d="M4 46a16 4 0 0 0 32 0" fill="none" stroke="#8f949a"/></svg>';
 const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
+/* 3D.562: picking up the phone asks whose it is, once (the name stays with the phone, OPTS.me; Settings can change it later). Skip leaves it blank. */
+function meAsk(go) {
+  if (meName() || OPTS.meAsked) { go(); return; } const b = $('ptBox'); if (!b) { go(); return; }
+  const s = ptSheet(`<h3>Whose phone is this?</h3><p>The others will call you by it.</p><input id="meIn" class="hlField" maxlength="18" placeholder="Your name" autocomplete="off" enterkeyhint="done" aria-label="Your name" style="margin:12px 0 14px;width:100%"><div class="ptBt"><button id="meNo">Skip</button><button id="meOk" class="go">That's me</button></div>`, (s) => {
+    const done = (keep) => { const v = keep ? (s.querySelector('#meIn').value || '').trim().replace(/[<>{}]/g, '').slice(0, 18) : ''; OPTS.me = v; OPTS.meAsked = 1; saveOpts(); ptSheetClose(); go(); };
+    s.querySelector('#meOk').onclick = () => done(true); s.querySelector('#meNo').onclick = () => done(false); const i = s.querySelector('#meIn'); i.onkeydown = (e) => { if (e.key === 'Enter') done(true); }; setTimeout(() => i.focus(), 60); });
+}
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
   if (e == null) { phTitle('home'); return; }
@@ -287,9 +294,12 @@ function helloSetup(slot, pg, nm) {
    assets/video/ when it is there, else its subtitles on a dark screen), the clock jumping on; then the emergency alert and Mum's missed calls and
    Swipe up. Then ONE YEAR LATER: the same phone, cracked, 4%, no service, the four's photo as the wallpaper, 31 older notifications, Lena's text
    glowing; Swipe up to run. Skip on every screen. */
+/* 3D.562 (owner, 17 Dec: "it is still showing forever fresh which is not right. Where is all the previous clip we makde from kling?"; 11 Dec:
+   Forever Fresh "right at the beginning of the game, its too obvious", so V1 is a Sunnyside Foods feed post later in the game): the prologue has no
+   Forever Fresh advert; Channel 6 plays the Kling V8 (approved 11 Dec; video-raw video/v8/V8_channel6_day_one.mp4, shrunk for phones, no sound: its
+   voices are parked). Its subtitles are in the picture; the list below is only for a phone that cannot load it. */
 const PL_CLIPS = {
-  v1: { src: 'assets/video/V1_forever_fresh_advert_phone.mp4', badge: ['#e8b23a', '🥫', 'Forever Fresh'], subs: ['♪ Fresh for ever, fresh for you! ♪', 'Forever Fresh. FREE FOR A YEAR!'] },   /* 3D.410: the words of the clean re-finish (30 Nov) */
-  v8: { src: 'assets/video/V8_channel6_day_one_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', 'Reports tonight, from all over the valley, of people getting up at their own funerals.', "Doctors are calling it 'unusual'.", "The families are calling it 'awkward'.", 'Hospitals are asking people not to bring their dead in.', 'The north-east highway is busy tonight.', "If you're leaving, leave now.", 'And now, the weather.'] } };
+  v8: { src: 'assets/video/V8_channel6_kling_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', "We are getting reports from St. Mary's Hospital tonight.", "We don't know yet what we are seeing.", 'Police are asking people to stay indoors.', "If you're leaving, leave now."] } };
 const PL_FOUR = '<img class="plFour" src="assets/phone/photo/made_it.webp" alt="" draggable="false">';   /* review of 13 Dec (U93, W297): the four's approved photo (T0, at dawn) as the wallpaper, in place of four black shapes */
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
@@ -306,7 +316,7 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
   tm.push(setTimeout(() => { if (!got && v.readyState < 2 && !box.classList.contains('subs')) { v.removeAttribute('src'); box.classList.remove('wait'); subs(); } }, 8000));
 }
 /* W321 (owner, 15 Dec: "Yes, go"; docs/project/45-STORY-OPENING-SLOWER.md, Act 1): the prologue plays itself, about 60 s, nobody has to tap. A year ago, an ordinary evening:
-   Mum, the groceries and the school's group chat arrive one by one with their sounds, Forever Fresh plays V1 on the phone, Channel 6 cuts in with V8, the missed calls stack,
+   Mum, the groceries and the school's group chat arrive one by one with their sounds, Channel 6 cuts in with V8 (3D.562: no Forever Fresh advert), the missed calls stack,
    the phone buzzes, the glass cracks, black. Then ONE YEAR LATER, cracked, Lena's text. A tap hurries what is on screen (never needed); Skip is always there.
    done(true) = Skip (Hello at once, as before); done(false) = the whole prologue was seen: the game starts and Acts 2 to 4 play in 3D (25b-scenes.js). */
 function prologue(done) {
@@ -329,12 +339,11 @@ function prologue(done) {
   box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
   (async () => {
     await sleep(1800); if (fin) return;
-    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', 'you coming? i’m doing the roast')); await sleep(3200); if (fin) return;
+    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(3200); if (fin) return;
     add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(3200); if (fin) return;
     add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(3200); if (fin) return;
-    add(nf('plFF', '#e8b23a', '🥫', 'Forever Fresh', 'now', 'FREE FOR A YEAR!', 'Tap to watch' + PLAY)); glow('plFF'); await sleep(2600); if (fin) return;
-    await clip('v1'); if (fin) return;
     clock('21:05', .64); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; });
+    add(nf('plMum2', '#5d6b7a', 'M', 'Mum', 'now', 'are you watching the news', 'ring me')); await sleep(3000); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
     add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(2600); if (fin) return;
     await clip('v8'); if (fin) return;
     clock('23:40', .41); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; glow(''); });
@@ -345,7 +354,7 @@ function prologue(done) {
     box.querySelector('.plBlack').classList.add('on'); await sleep(1900); if (fin) return;
     box.className = 'pl later';
     box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}<div class="ptSt">${st('No service', .04, true)}</div><div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
-      <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', 'run. now.')}</div><div class="plBlack on"></div><button class="plSkip" id="plSkip">Skip</button>`;
+      <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', esc(meSub('run{, me}. now.')))}</div><div class="plBlack on"></div><button class="plSkip" id="plSkip">Skip</button>`;
     $('plSkip').onclick = () => finish(true); await sleep(60); box.querySelector('.plBlack').classList.remove('on'); await sleep(1400); if (fin) return;
     glow('plLena'); sfx('buzz'); await sleep(6500); if (fin) return;
     finish(false);
@@ -400,9 +409,9 @@ function phTitle(mode) {
   const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
   if (mode === 'found') {
     box.innerHTML = `<div class="ptDim ptRoad"></div><span class="ptTin" style="left:11%;top:66%;--r:-64deg;width:40px">${PT_TIN}</span><span class="ptTin" style="right:10%;top:25%;--r:40deg;width:32px">${PT_TIN}</span><span class="ptTin" style="right:18%;top:76%;--r:100deg;width:28px">${PT_TIN}</span>`
-      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">23:17</span><span class="ptFn"><b>LENA</b>where are you??</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
+      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">23:17</span><span class="ptFn"><b>LENA</b>${esc(meSub('{me }') + 'where are you??')}</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
       + `<div class="ptTap">Tap to pick it up</div><div class="ptBrand">ZOMBIE HAVEN</div>`;
-    $('ptPick').onclick = () => ptNew();
+    $('ptPick').onclick = () => meAsk(() => ptNew());
   } else if (mode === 'lock') {
     const [i, x] = L, se = seasonOf(x.day), hh = String(x.hour).padStart(2, '0');
     const nf = (id, tile, app, when, b, sub) => `<button class="ptN" id="${id}">${tile}<span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${esc(b)}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;

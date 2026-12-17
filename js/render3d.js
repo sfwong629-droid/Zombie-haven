@@ -1756,7 +1756,7 @@ const FOUNDER_HEAD = { Marcus: { url: 'assets/characters/ai3d_v2/head_marcus_m3.
    on the survivor body, one Tripo model each, cut at the neck and raised 3.5 cm in Blender). Every survivor who is not a founder wears one: the least-used
    head of their sex in town when first seen (kept in s.headK, so it never changes). NEW_HEAD_ON = false brings back the old toon faces and hair. */
 const NEW_HEAD_ON = true, NEW_HEAD = {}; for (let i = 1; i <= 8; i++) { NEW_HEAD['nm' + i] = { url: 'assets/characters/ai3d_v2/head_nm' + i + '_m3.glb', fem: false, brow: 1.05 }; NEW_HEAD['nw' + i] = { url: 'assets/characters/ai3d_v2/head_nw' + i + '_f3.glb', fem: true, brow: 1.03 }; }
-const HEADS = Object.assign({}, FOUNDER_HEAD, NEW_HEAD), HEAD_SIZE = .92; for (const d of Object.values(HEADS)) d.size ??= HEAD_SIZE;   /* 3D.561 every head 8% smaller (owner, 17 Dec: "lena and marcus head looks a bit too big") */
+const HEADS = Object.assign({}, FOUNDER_HEAD, NEW_HEAD), HEAD_SIZE = .92; for (const d of Object.values(HEADS)) d.size ??= HEAD_SIZE;   /* 3D.562 every head 8% smaller (owner, 17 Dec: "lena and marcus head looks a bit too big") */
 function newcomerHead(s) {   // the newcomer head key of a non-founder survivor (assigned once), or null
   if (!NEW_HEAD_ON || !s || !s.id) return null; let fem = false; try { fem = isFemale(s); } catch (e) {} const pre = fem ? 'nw' : 'nm';
   if (s.headK && NEW_HEAD[s.headK] && s.headK.startsWith(pre)) return s.headK;
@@ -1789,7 +1789,7 @@ function noHeadGeo(src, cutY, key) {   // the body without the head: triangles w
   const idx = idxOf(g0), keep = []; for (let t = 0; t < idx.length; t += 3) if (ok[idx[t]] && ok[idx[t + 1]] && ok[idx[t + 2]]) keep.push(idx[t], idx[t + 1], idx[t + 2]);
   const g = keep.length ? subGeo(g0, keep, 'noHead') : g0; sub.set(key, g); return g;
 }
-function sizeHead(src, d) {   /* 3D.561 a head drawn smaller (owner, 17 Dec: "lena and marcus head looks a bit too big"): scaled about the bottom of its neck, the brow height follows */
+function sizeHead(src, d) {   /* 3D.562 a head drawn smaller (owner, 17 Dec: "lena and marcus head looks a bit too big"): scaled about the bottom of its neck, the brow height follows */
   const P = src.geometry.attributes.position, B = src.bindMatrix, Bi = B.clone().invert(), v = new THREE.Vector3(); let lo = 1e9, cz = 0, cx = 0, n = 0;
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(B); if (v.y < lo) lo = v.y; }
   for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(B); if (v.y < lo + .03) { cx += v.x; cz += v.z; n++; } } cx /= n; cz /= n;
@@ -2517,7 +2517,7 @@ function syncOpening() {
     for (const [dx, dz, r] of [[-1.7, 1.9, .1], [-1.1, 2.2, .25], [2.4, 1.9, .05]]) D.push({ k: 'crate', ...at(dx, dz), r });
     D.push({ k: 'crate', ...at(-1.35, 1.95), r: .2 }, { k: 'sandbags', ...at(3.2, 5.6), r: 0 }, { k: 'tyres', ...at(-4.6, 4.8), r: .1 }, { k: 'tyres', ...at(5.6, 3.9), r: .3 }, { k: 'razor', ...at(8.7, 5.0), r: .25, n: 3 }, { k: 'lamp', ...at(-2.5, 1.2), r: 0 }, { k: 'lamp', ...at(2.6, 2.4), r: .5 });
     openG.add(shLookGroup({ camp: true, plan: { deco: D, look: { mess: 0 } } }));
-    for (const [dx, dz, rot, w, h] of [[-3.2, 2.7, 0, 2, 2], [-5.2, 3.9, 1, 2, 2], [3.5, 3.5, 0, 2, 2], [5.9, 2.6, 3, 2, 2], [-.2, 4.0, 1, 2, 2]]) { const tx = Math.round(c.x + dx - w / 2), ty = Math.round(c.y + dz - h / 2); openG.add(makeBuilding({ type: 'tent', x: tx, y: ty, w, h, rot })); }
+    for (const [dx, dz, rot, w, h] of [[-3.2, 2.7, 0, 2, 2], [-5.2, 3.9, 1, 2, 2], [3.5, 3.5, 0, 2, 2], [5.9, 2.6, 3, 2, 2], [2.0, 4.6, 1, 2, 2]]) { const tx = Math.round(c.x + dx - w / 2), ty = Math.round(c.y + dz - h / 2); openG.add(makeBuilding({ type: 'tent', x: tx, y: ty, w, h, rot })); }
     const FP = new Parts(), wl = new Set(), tiles = [];   /* the town's wood fence: the east side (open where the dead come through) and the south side */
     for (let y = 1; y <= 9; y++) tiles.push([40, y, y === 3 || y === 4]); for (let x = 25; x <= 39; x++) tiles.push([x, 10, false]);
     for (const [x, y] of tiles) wl.add(x + ',' + y); const has = (x, y) => wl.has(x + ',' + y);

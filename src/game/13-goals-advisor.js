@@ -67,11 +67,11 @@ const HV = {
   'More Land': { who: 'Marcus', t: "We're tripping over each other.", pre: [['Ben', 'Ow.'], ['Lena', 'sorry!!'], ['Ben', 'That was my foot']], how: ['Town. Expand territory.', 'It costs renown, wood and scrap.'], done: [['Ben', 'Room! ...and more fence to watch']], snip: ['town', 'Expand'], show: ['town'] },
 };
 /* the chat opens (3D.539): Ben hands the phone back and makes the group. hvOpen(true) when the charger scene has already said the first two lines aloud. */
-const HV_OPEN = [['Marcus', 'You got us out. You call it.'], ['Ben', 'Uncle never threw anything out. Hand me your phone. It winds up.'], { w: 'note', t: 'Ben created the group "The Haven"' },
+const HV_OPEN = [['Marcus', 'You got us out{, me}. You call it.'], ['Ben', 'Uncle never threw anything out. Hand me your phone. It winds up.'], { w: 'note', t: 'Ben created the group "The Haven"' },
   ['Ben', 'There. Forty percent. Try not to drop it again 🙂'], ['Lena', 'wait it works??'], ['Lena', 'no bars but it works'], ['Marcus', 'Short range. Reaches the whole farm. Good enough.'], ['Lena', 'ok so now i can yell at you from the roof'], ['Marcus', 'Keep it short. Battery.'], ['Amy', 'Roll call. Marcus, Lena, Ben, me. And you.'], ['Lena', 'here'], ['Ben', 'Here! Barn.'], ['Marcus', 'Here.']];
 const HV_DOCK = { build: ['mBuild', 'Build'], town: ['mTown', 'Town'], explore: ['mExp', 'Explore'], people: ['mSurv', 'People'] };
 const hv = () => (S.hv = S.hv || { msgs: [], sent: {}, asked: {} });
-function hvLog(w, t, k) { const H = hv(); S.txN = (S.txN || 0) + 1; const m = { n: S.txN, d: S.day, h: Math.floor(S.hour || 0), w, t, k }; H.msgs.push(m); if (H.msgs.length > 240) H.msgs.splice(0, H.msgs.length - 240); return m; }   /* 3D.539: 240 (it was 80), with about three times the texts */
+function hvLog(w, t, k) { t = meSub(t); const H = hv(); S.txN = (S.txN || 0) + 1; const m = { n: S.txN, d: S.day, h: Math.floor(S.hour || 0), w, t, k }; H.msgs.push(m); if (H.msgs.length > 240) H.msgs.splice(0, H.msgs.length - 240); return m; }   /* 3D.539: 240 (it was 80), with about three times the texts */
 function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.pics !== false) return `<span class="hvF" style="width:${z}px;height:${z}px">${pplFace(p)}</span>`; return `<span class="hvF hvL" style="width:${z}px;height:${z}px;background:${HV_CAST[n] || '#777'};font-size:${Math.round(z * .45)}px">${(n || '?')[0]}</span>`; }
 /* 3D.539 bursts: a person sends two or three short texts in a row, with typing dots before each (the faction threads' seq/typing, 3D.389), then the next
    person answers. hvBurst([[who, text], {w, t, k, a, hd}, {rx: [who, emoji], on: 'prev'}, {w: 'sys' | 'note' | 'me' | 'app' | ..., t}, {wait: ms}], { notif })

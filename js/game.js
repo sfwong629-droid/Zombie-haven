@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.561', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.562', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -1466,6 +1466,10 @@ function radioHour() {   /* the morning show (08:00) and the sign-off at dusk (1
 /* 3D.159 owner (UI check: the radio, the speech line and the top notifications overlapped): two layers that stack their messages instead of
    each one sitting at its own fixed spot. nTop hangs under the Mission / Day row (the small news, newest on top, two at a time);
    nBot sits on the tab bar (the radio card, then the speech line and the requests above it), so they push each other up and never overlap. */
+/* 3D.562 (owner, 17 Dec: "We should ask for the player's name also. All the game text will then address to the play'ers name where appropriate"):
+   the name typed when the phone is picked up (OPTS.me). In a line, {, me} is ", Sam" (or nothing when no name was given), {me} is "Sam". */
+const meName = () => { try { return String((OPTS && OPTS.me) || '').trim().slice(0, 18); } catch (e) { return ''; } };
+const meSub = (t) => (typeof t === 'string' && t.indexOf('{') >= 0 ? t.replace(/\{([^{}]*?)me([^{}]*?)\}/g, (m, a, b) => { const n = meName(); return n ? a + n + b : ''; }) : t);
 function cardOpen() { try { return modalOpen && !($('eventModal') || {}).classList?.contains('live'); } catch (e) { return false; } }
 function nStack(id) {
   if (typeof document === 'undefined') return null; let e = $(id); if (e) return e; const w = $('world'), fx = $('fx'); if (!w || !fx) return null;
@@ -5159,11 +5163,11 @@ const HV = {
   'More Land': { who: 'Marcus', t: "We're tripping over each other.", pre: [['Ben', 'Ow.'], ['Lena', 'sorry!!'], ['Ben', 'That was my foot']], how: ['Town. Expand territory.', 'It costs renown, wood and scrap.'], done: [['Ben', 'Room! ...and more fence to watch']], snip: ['town', 'Expand'], show: ['town'] },
 };
 /* the chat opens (3D.539): Ben hands the phone back and makes the group. hvOpen(true) when the charger scene has already said the first two lines aloud. */
-const HV_OPEN = [['Marcus', 'You got us out. You call it.'], ['Ben', 'Uncle never threw anything out. Hand me your phone. It winds up.'], { w: 'note', t: 'Ben created the group "The Haven"' },
+const HV_OPEN = [['Marcus', 'You got us out{, me}. You call it.'], ['Ben', 'Uncle never threw anything out. Hand me your phone. It winds up.'], { w: 'note', t: 'Ben created the group "The Haven"' },
   ['Ben', 'There. Forty percent. Try not to drop it again 🙂'], ['Lena', 'wait it works??'], ['Lena', 'no bars but it works'], ['Marcus', 'Short range. Reaches the whole farm. Good enough.'], ['Lena', 'ok so now i can yell at you from the roof'], ['Marcus', 'Keep it short. Battery.'], ['Amy', 'Roll call. Marcus, Lena, Ben, me. And you.'], ['Lena', 'here'], ['Ben', 'Here! Barn.'], ['Marcus', 'Here.']];
 const HV_DOCK = { build: ['mBuild', 'Build'], town: ['mTown', 'Town'], explore: ['mExp', 'Explore'], people: ['mSurv', 'People'] };
 const hv = () => (S.hv = S.hv || { msgs: [], sent: {}, asked: {} });
-function hvLog(w, t, k) { const H = hv(); S.txN = (S.txN || 0) + 1; const m = { n: S.txN, d: S.day, h: Math.floor(S.hour || 0), w, t, k }; H.msgs.push(m); if (H.msgs.length > 240) H.msgs.splice(0, H.msgs.length - 240); return m; }   /* 3D.539: 240 (it was 80), with about three times the texts */
+function hvLog(w, t, k) { t = meSub(t); const H = hv(); S.txN = (S.txN || 0) + 1; const m = { n: S.txN, d: S.day, h: Math.floor(S.hour || 0), w, t, k }; H.msgs.push(m); if (H.msgs.length > 240) H.msgs.splice(0, H.msgs.length - 240); return m; }   /* 3D.539: 240 (it was 80), with about three times the texts */
 function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.pics !== false) return `<span class="hvF" style="width:${z}px;height:${z}px">${pplFace(p)}</span>`; return `<span class="hvF hvL" style="width:${z}px;height:${z}px;background:${HV_CAST[n] || '#777'};font-size:${Math.round(z * .45)}px">${(n || '?')[0]}</span>`; }
 /* 3D.539 bursts: a person sends two or three short texts in a row, with typing dots before each (the faction threads' seq/typing, 3D.389), then the next
    person answers. hvBurst([[who, text], {w, t, k, a, hd}, {rx: [who, emoji], on: 'prev'}, {w: 'sys' | 'note' | 'me' | 'app' | ..., t}, {wait: ms}], { notif })
@@ -10817,14 +10821,14 @@ const CUT_LINES = {   /* W321: Act 3 and Act 4 (owner, 15 Dec: "Yes, use them", 
   run1: [['Guard', 'North fence is down. I know these roads. Stay on me.'], ['Scavenger', 'got two packs. no time for more']],
   bit: [['@bm', "I'm not turned! Please, wait for me!", { shout: 1, hold: 5600 }]],
   amy: [['Medic', "Don't stop for anyone who's been bitten. I'm sorry. Don't."]],
-  call: [['Guard', 'Your call. Be quick.']],
+  call: [['Guard', 'Your call{, me}. Be quick.']],
   keepR: [['Medic', "That was right. It doesn't feel right."]],
   helpR: [['Guard', 'Ten seconds. Then we go.']],
   ben: [['Farmer', "I know a place. My uncle's farm. It's not far."]],
   truck: [['Guard', "...That's a Route 9 truck."]],
   farm: [['Farmer', "Those are my uncle's."]],
   pit: [['Scavenger', 'that was the whole camp. now it\'s us.'], ['Farmer', "Uncle's fire pit. Still has his last fire in it."], ['Medic', 'Four is enough to start with.']],
-  done: [['Guard', 'You got us out. You call it.']],
+  done: [['Guard', 'You got us out{, me}. You call it.']],
 };
 const CUT_PIT0 = { x: 14.6, y: 17.6 };   /* the uncle's fire pit, inside the old fence */
 const cutPit = () => (Wd.farmIsOn() ? { x: Wd.FARM.pit.x + 1, y: Wd.FARM.pit.y + 1 } : CUT_PIT0);   /* 16 Dec: on the farm, the farm's own pit (Wd.FARM.pit, where the Camp goes up), in the middle of the stock pen */
@@ -10874,7 +10878,7 @@ function cutUi(on) {
 function cutSay(set) {   /* the next line of this set (a bubble over the speaker's head, the name above the words, look A), once the last one has had time to be read; true when the set is done */
   const C = S.cut, L = CUT_LINES[set]; if (C.set !== set) { C.set = set; C.line = 0; C.lineT = 0; }
   if (C.lineT > 0) { C.lineT--; if (C.lineT < 14) C.cur = null; return false; } if (C.line >= L.length) return true;
-  const [job, t, o] = L[C.line++], bm = job === '@bm', q = bm ? C.bm : cutWho(job);
+  const [job, t0, o] = L[C.line++], t = meSub(t0), bm = job === '@bm', q = bm ? C.bm : cutWho(job);
   if (q) { C.cur = { k: 'line', who: bm ? 'Bitten man' : q.name.split(' ')[0], text: t, q: bm ? q : null, shout: !!(o && o.shout) }; C.typed = t.length; C.lineT = Math.round(((o && o.hold) || (2500 + 45 * t.length)) / 16.67) + 60; }
   return false;
 }
@@ -11273,7 +11277,7 @@ function sceneShow() {   /* paint the current line in the look that is on */
   const q = L.q || sceneWho(L.who), nm = L.q ? L.who : (q.name || L.who).split(' ')[0], n = Math.max(0, Math.min(L.text.length, Math.floor(C.typed || 0)));
   if (cutLook === 'B') { if (b.dataset.q !== String(q.id)) { b.dataset.q = q.id; document.getElementById('scImg').src = sceneFace(q); document.getElementById('scNm').innerHTML = `${esc(nm)}<i>${esc(q.job || '')}</i>`; }
     const html = `<span class="v">${esc(L.text.slice(0, n))}</span><span class="h">${esc(L.text.slice(n))}</span>`; const tx = document.getElementById('scTx'); if (tx.dataset.h !== html) { tx.dataset.h = html; tx.innerHTML = html; } }
-  else { document.getElementById('scBn').textContent = nm; document.getElementById('scBt').textContent = L.text; u.classList.toggle('shout', !!L.shout); u.classList.toggle('nm', !L.text);
+  else { document.getElementById('scBn').textContent = nm; document.getElementById('scBt').textContent = meSub(L.text); u.classList.toggle('shout', !!L.shout); u.classList.toggle('nm', !L.text);
     let p = null; const nmOnly = !L.text; try { p = ZH3D.screenOf(q.w.x, q.w.y, nmOnly ? -.12 : 1.3); } catch (e) { /* not drawn yet */ } if (p) { const w = u.offsetWidth || 200, x = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, p.x * innerWidth)); const hh = u.offsetHeight || 60, y = nmOnly ? Math.max(.11 * innerHeight + 8, Math.min(.85 * innerHeight - hh - 6, p.y * innerHeight + 2)) : Math.max(.11 * innerHeight + hh + 8, Math.min(.85 * innerHeight - 6, p.y * innerHeight)); u.style.left = Math.round(x) + 'px'; u.style.top = Math.round(y) + 'px'; }   /* inside the picture, between the letterbox bars */ }
 }
 function sceneTick() {
@@ -11897,6 +11901,13 @@ const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio
 const PT_TIN = '<svg viewBox="0 0 40 52" width="100%" height="100%"><rect x="4" y="6" width="32" height="40" rx="3" fill="#b8bcc2"/><rect x="4" y="16" width="32" height="20" fill="#c9412f"/><text x="20" y="30" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FF</text><ellipse cx="20" cy="6" rx="16" ry="4" fill="#d9dce0" stroke="#8f949a"/><path d="M4 46a16 4 0 0 0 32 0" fill="none" stroke="#8f949a"/></svg>';
 const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
+/* 3D.562: picking up the phone asks whose it is, once (the name stays with the phone, OPTS.me; Settings can change it later). Skip leaves it blank. */
+function meAsk(go) {
+  if (meName() || OPTS.meAsked) { go(); return; } const b = $('ptBox'); if (!b) { go(); return; }
+  const s = ptSheet(`<h3>Whose phone is this?</h3><p>The others will call you by it.</p><input id="meIn" class="hlField" maxlength="18" placeholder="Your name" autocomplete="off" enterkeyhint="done" aria-label="Your name" style="margin:12px 0 14px;width:100%"><div class="ptBt"><button id="meNo">Skip</button><button id="meOk" class="go">That's me</button></div>`, (s) => {
+    const done = (keep) => { const v = keep ? (s.querySelector('#meIn').value || '').trim().replace(/[<>{}]/g, '').slice(0, 18) : ''; OPTS.me = v; OPTS.meAsked = 1; saveOpts(); ptSheetClose(); go(); };
+    s.querySelector('#meOk').onclick = () => done(true); s.querySelector('#meNo').onclick = () => done(false); const i = s.querySelector('#meIn'); i.onkeydown = (e) => { if (e.key === 'Enter') done(true); }; setTimeout(() => i.focus(), 60); });
+}
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
   if (e == null) { phTitle('home'); return; }
@@ -11939,9 +11950,12 @@ function helloSetup(slot, pg, nm) {
    assets/video/ when it is there, else its subtitles on a dark screen), the clock jumping on; then the emergency alert and Mum's missed calls and
    Swipe up. Then ONE YEAR LATER: the same phone, cracked, 4%, no service, the four's photo as the wallpaper, 31 older notifications, Lena's text
    glowing; Swipe up to run. Skip on every screen. */
+/* 3D.562 (owner, 17 Dec: "it is still showing forever fresh which is not right. Where is all the previous clip we makde from kling?"; 11 Dec:
+   Forever Fresh "right at the beginning of the game, its too obvious", so V1 is a Sunnyside Foods feed post later in the game): the prologue has no
+   Forever Fresh advert; Channel 6 plays the Kling V8 (approved 11 Dec; video-raw video/v8/V8_channel6_day_one.mp4, shrunk for phones, no sound: its
+   voices are parked). Its subtitles are in the picture; the list below is only for a phone that cannot load it. */
 const PL_CLIPS = {
-  v1: { src: 'assets/video/V1_forever_fresh_advert_phone.mp4', badge: ['#e8b23a', '🥫', 'Forever Fresh'], subs: ['♪ Fresh for ever, fresh for you! ♪', 'Forever Fresh. FREE FOR A YEAR!'] },   /* 3D.410: the words of the clean re-finish (30 Nov) */
-  v8: { src: 'assets/video/V8_channel6_day_one_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', 'Reports tonight, from all over the valley, of people getting up at their own funerals.', "Doctors are calling it 'unusual'.", "The families are calling it 'awkward'.", 'Hospitals are asking people not to bring their dead in.', 'The north-east highway is busy tonight.', "If you're leaving, leave now.", 'And now, the weather.'] } };
+  v8: { src: 'assets/video/V8_channel6_kling_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', "We are getting reports from St. Mary's Hospital tonight.", "We don't know yet what we are seeing.", 'Police are asking people to stay indoors.', "If you're leaving, leave now."] } };
 const PL_FOUR = '<img class="plFour" src="assets/phone/photo/made_it.webp" alt="" draggable="false">';   /* review of 13 Dec (U93, W297): the four's approved photo (T0, at dawn) as the wallpaper, in place of four black shapes */
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
@@ -11958,7 +11972,7 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
   tm.push(setTimeout(() => { if (!got && v.readyState < 2 && !box.classList.contains('subs')) { v.removeAttribute('src'); box.classList.remove('wait'); subs(); } }, 8000));
 }
 /* W321 (owner, 15 Dec: "Yes, go"; docs/project/45-STORY-OPENING-SLOWER.md, Act 1): the prologue plays itself, about 60 s, nobody has to tap. A year ago, an ordinary evening:
-   Mum, the groceries and the school's group chat arrive one by one with their sounds, Forever Fresh plays V1 on the phone, Channel 6 cuts in with V8, the missed calls stack,
+   Mum, the groceries and the school's group chat arrive one by one with their sounds, Channel 6 cuts in with V8 (3D.562: no Forever Fresh advert), the missed calls stack,
    the phone buzzes, the glass cracks, black. Then ONE YEAR LATER, cracked, Lena's text. A tap hurries what is on screen (never needed); Skip is always there.
    done(true) = Skip (Hello at once, as before); done(false) = the whole prologue was seen: the game starts and Acts 2 to 4 play in 3D (25b-scenes.js). */
 function prologue(done) {
@@ -11981,12 +11995,11 @@ function prologue(done) {
   box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
   (async () => {
     await sleep(1800); if (fin) return;
-    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', 'you coming? i’m doing the roast')); await sleep(3200); if (fin) return;
+    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(3200); if (fin) return;
     add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(3200); if (fin) return;
     add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(3200); if (fin) return;
-    add(nf('plFF', '#e8b23a', '🥫', 'Forever Fresh', 'now', 'FREE FOR A YEAR!', 'Tap to watch' + PLAY)); glow('plFF'); await sleep(2600); if (fin) return;
-    await clip('v1'); if (fin) return;
     clock('21:05', .64); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; });
+    add(nf('plMum2', '#5d6b7a', 'M', 'Mum', 'now', 'are you watching the news', 'ring me')); await sleep(3000); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
     add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(2600); if (fin) return;
     await clip('v8'); if (fin) return;
     clock('23:40', .41); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; glow(''); });
@@ -11997,7 +12010,7 @@ function prologue(done) {
     box.querySelector('.plBlack').classList.add('on'); await sleep(1900); if (fin) return;
     box.className = 'pl later';
     box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}<div class="ptSt">${st('No service', .04, true)}</div><div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
-      <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', 'run. now.')}</div><div class="plBlack on"></div><button class="plSkip" id="plSkip">Skip</button>`;
+      <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', esc(meSub('run{, me}. now.')))}</div><div class="plBlack on"></div><button class="plSkip" id="plSkip">Skip</button>`;
     $('plSkip').onclick = () => finish(true); await sleep(60); box.querySelector('.plBlack').classList.remove('on'); await sleep(1400); if (fin) return;
     glow('plLena'); sfx('buzz'); await sleep(6500); if (fin) return;
     finish(false);
@@ -12052,9 +12065,9 @@ function phTitle(mode) {
   const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
   if (mode === 'found') {
     box.innerHTML = `<div class="ptDim ptRoad"></div><span class="ptTin" style="left:11%;top:66%;--r:-64deg;width:40px">${PT_TIN}</span><span class="ptTin" style="right:10%;top:25%;--r:40deg;width:32px">${PT_TIN}</span><span class="ptTin" style="right:18%;top:76%;--r:100deg;width:28px">${PT_TIN}</span>`
-      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">23:17</span><span class="ptFn"><b>LENA</b>where are you??</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
+      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">23:17</span><span class="ptFn"><b>LENA</b>${esc(meSub('{me }') + 'where are you??')}</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
       + `<div class="ptTap">Tap to pick it up</div><div class="ptBrand">ZOMBIE HAVEN</div>`;
-    $('ptPick').onclick = () => ptNew();
+    $('ptPick').onclick = () => meAsk(() => ptNew());
   } else if (mode === 'lock') {
     const [i, x] = L, se = seasonOf(x.day), hh = String(x.hour).padStart(2, '0');
     const nf = (id, tile, app, when, b, sub) => `<button class="ptN" id="${id}">${tile}<span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${esc(b)}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;

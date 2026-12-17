@@ -33,7 +33,7 @@ const startTown = async (p) => { await p.click('#hlGo', { noWaitAfter: true }).c
     await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForFunction(() => document.getElementById('ptPick'), null, { timeout: 90000 }); await p.waitForTimeout(900);
     await p.click('#ptPick'); const t0 = Date.now(); let a1 = { ff: 0, crack: 0, later: 0 };
     // Act 1 (a page of its own), watched until it hands over to the game
-    for (;;) { const s = await ev(p, () => { const B = document.getElementById('plBox'); return B ? { ff: !!B.querySelector('#plFF'), crack: !!B.querySelector('.ptCrack.draw'), later: B.classList.contains('later') && !!B.querySelector('#plLena.glow'), vid: !!document.getElementById('plVid'), mc: !!B.querySelector('#plMc') } : { gone: 1 }; });
+    for (;;) { const s = await ev(p, () => { const B = document.getElementById('plBox'); return B ? { ff: !!B.querySelector('#pl6'), crack: !!B.querySelector('.ptCrack.draw'), later: B.classList.contains('later') && !!B.querySelector('#plLena.glow'), vid: !!document.getElementById('plVid'), mc: !!B.querySelector('#plMc') } : { gone: 1 }; });
       if (!s || s.gone) break; if (s.ff && !a1.ff && !s.vid) { a1.ff = 1; await p.waitForTimeout(500); await snap(p, 'act1_notifications'); } if (s.crack && !a1.crack) { a1.crack = 1; await p.waitForTimeout(900); await snap(p, 'act1_crack'); } if (s.later && !a1.later) { a1.later = 1; await snap(p, 'act1_later'); } await p.waitForTimeout(350); if (Date.now() - t0 > 400000) break; }
     ok(a1.ff && a1.crack && a1.later, `Act 1 played itself: ${JSON.stringify(a1)}`);
     await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.stageOpen, null, { timeout: 240000 }); const tAct1 = (Date.now() - t0) / 1000;
