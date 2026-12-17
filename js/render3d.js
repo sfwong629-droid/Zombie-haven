@@ -1361,6 +1361,12 @@ function fitGear(gear, srcs) {
     if (ok) { WMODEL[k] = k; WCLASS[k] = WCLASS[ref]; }
   }
 }
+/* 3D.567 owner, 17 Dec ("The 4 character are also sitting in the air when doing the seating post"): the sit, sit_f and eat clips are a
+   stool sit (the seat of the trousers about 17 cm up, feet on the ground) and nothing was under them. Anyone playing one now sits on a short
+   log, made once per person, a child of the body so it turns and scales with them; it shows only while that clip plays. */
+const SEATED = new Set(['sit', 'sit_f', 'eat']);
+const seatLogG = cyl(.088, .088, .38, 9).rotateZ(Math.PI / 2).translate(0, .084, -.015), seatEndG = merge([-.192, .192].map((x) => cyl(.074, .074, .012, 9).rotateZ(Math.PI / 2).translate(x, .084, -.015)));
+function seatLog() { const g = new THREE.Group(); g.name = 'seatLog'; const m = new THREE.Mesh(seatLogG, toon('#6a4a30')); m.castShadow = true; addHull(m, .012); g.add(m); g.add(new THREE.Mesh(seatEndG, toon('#d9b07a'))); g.visible = false; return g; }
 const FISTY = (c) => /^(punch|melee_|gun_|pistol|work_|carry_|rescue|zombie_attack|shove|grabbed)/.test(c || ''), HQX = new THREE.Quaternion(), HEX = new THREE.Euler();
 class Actor {
   constructor(src, mat, lite, faces = null) {
@@ -1382,6 +1388,7 @@ class Actor {
     if (this.cur && this.cur !== n) this.cur.fadeOut(.12);
     n.reset(); n.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); n.clampWhenFinished = true; n.fadeIn(this.cur && this.cur !== n ? .12 : 0).play();
     this.cur = n; this.name = name;
+    { const sit = SEATED.has(name); if (sit && !this.seat) { this.seat = seatLog(); this.o.add(this.seat); } if (this.seat) this.seat.visible = sit; }   /* 3D.567 the log under anyone sitting */
     this.setExpr(EXPR_OF_CLIP[name] || this.mood || 'neutral');
   }
   hands() { if (!this.fing.length) return; const fist = FISTY(this.name) || (this.weapon && /hold|walk|idle|run/.test(this.name)); const ang = fist ? 2.007 : .14; HQX.setFromEuler(HEX.set(ang, 0, 0)); for (const [b, q0] of this.fing) b.quaternion.copy(q0).multiply(HQX); }   /* 3D.107 fist when fighting, holding a tool or carrying; open otherwise (as on the Animation Board) */
