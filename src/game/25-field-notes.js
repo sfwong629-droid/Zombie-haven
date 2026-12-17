@@ -90,7 +90,7 @@ const CUT_LINES = {   /* W321: Act 3 and Act 4 (owner, 15 Dec: "Yes, use them", 
   helpR: [['Guard', 'Ten seconds. Then we go.']],
   ben: [['Farmer', "I know a place. My uncle's farm. It's not far."]],
   truck: [['Guard', "...That's a Route 9 truck."]],
-  farm: [['Farmer', "Those are my uncle's."]],
+  farm: [['Farmer', "Those are my uncle's boots."]],
   pit: [['Scavenger', 'that was the whole camp. now it\'s us.'], ['Farmer', "Uncle's fire pit. Still has his last fire in it."], ['Medic', 'Four is enough to start with.']],
   done: [['Guard', 'You got us out{, me}. You call it.']],
 };
