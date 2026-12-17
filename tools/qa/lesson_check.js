@@ -10,7 +10,7 @@ const st = (p) => p.evaluate(() => { const c = document.getElementById('lesCard'
   return { on: ZH.lesOn(), n: c && (c.querySelector('.lsN') || {}).textContent, w: c && (c.querySelector('.lsStep b') || c.querySelector('.lsDone b') || {}).textContent, ring: q && r.style.display !== 'none' ? { x: q.left + q.width / 2, y: q.top + q.height / 2 } : null, paused: ZH.menuPaused(), tick: ZH.S.hour + ZH.S.day * 24 }; });
 const tapRing = async (p) => { const s = await st(p); if (s.ring) await p.mouse.click(s.ring.x, s.ring.y); await p.waitForTimeout(700); return st(p); };
 (async () => { const b = await Q.launch();
-  for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
+  if (!process.env.EXP_ONLY) for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
     console.log(n);
     const p = await Q.page(b, { w, h, look: '', expose: 'lesOn, menuPaused, tutTick, hvFlush, closeP' });
     await Q.newGame(p); await p.waitForTimeout(500); await p.evaluate(() => ZH.hvFlush()); await Q.clearCards(p);
@@ -24,15 +24,28 @@ const tapRing = async (p) => { const s = await st(p); if (s.ring) await p.mouse.
     s = await tapRing(p); ok(s.n === '3/5' && s.ring, `${n}: 3/5 ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_3_${n}.png`) });
     s = await tapRing(p); ok(s.n === '4/5' && s.ring, `${n}: 4/5 ${s.w}`); await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, `lesson_4_${n}.png`) });
     s = await tapRing(p); ok(s.n === '5/5' && s.ring, `${n}: 5/5 ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_5_${n}.png`) });
-    s = await tapRing(p); ok(s.on && /marked/.test(s.w) && s.paused, `${n}: the last card: ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_6_${n}.png`) });
+    s = await tapRing(p); ok(s.on && /marked/.test(s.w) && s.paused, `${n}: the last card: ${s.w} (${await p.evaluate(() => (document.getElementById('say') || {}).textContent)})`); await p.screenshot({ path: path.join(out, `lesson_6_${n}.png`) });
     await p.click('#lesPlay'); await p.waitForTimeout(600); s = await st(p);
     const site = await p.evaluate(() => (ZH.S.sites || []).some((q) => q.type === 'barrel'));
     ok(!s.on && !s.paused && site, `${n}: Play: the lesson is over, the clock runs, the barrel site is there (${site})`);
     await p.close();
   }
-  { const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'lesOn, menuPaused, tutTick, hvFlush' }); await Q.newGame(p); await p.evaluate(() => ZH.hvFlush()); await Q.clearCards(p);
+  if (!process.env.EXP_ONLY) { const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'lesOn, menuPaused, tutTick, hvFlush' }); await Q.newGame(p); await p.evaluate(() => ZH.hvFlush()); await Q.clearCards(p);
     await p.evaluate(() => { window.ZH_LES = 1; ZH.S.introOff = false; ZH.S.hvOff = 0; ZH.tutTick(); ZH.hvFlush(); }); await p.waitForTimeout(800); await Q.clearCards(p); await p.waitForTimeout(500);
     await p.click('#lesSkip'); await p.waitForTimeout(600); const s = await st(p), head = await p.evaluate(() => !!document.getElementById('hvHead'));
     ok(!s.on && !s.paused && head, `skip: the lesson goes, the chat head is back (${head})`); await p.waitForTimeout(1500); ok(!(await st(p)).on, 'skip: it does not come back'); await p.close(); }
+  for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {   /* Explore (owner, 17 Dec: "tutorial is needed for the explore") */
+    console.log(n + ' explore');
+    const p = await Q.page(b, { w, h, look: '', expose: 'lesOn, menuPaused, tutTick, hvFlush, guideIntro, GUIDE, nowH' }); await Q.newGame(p); await p.evaluate(() => ZH.hvFlush()); await Q.clearCards(p);
+    await p.evaluate(() => { window.ZH_LES = 1; const S = ZH.S; S.introOff = false; S.hvOff = 0; S.stage = 2; S.lesK = { start: 1 }; S.hv = S.hv || { msgs: [], sent: {}, asked: {} }; S.hv.doneK = Object.assign(S.hv.doneK || {}, { start: 1 }); S.guide = ZH.GUIDE.findIndex((g) => g.name === 'Go Out There'); S.leads = [{ id: 'chk', dest: 'houses', risk: 'low', text: 'A row of houses', untilH: ZH.nowH() + 10 }]; ZH.guideIntro(); ZH.hvFlush(); });
+    await p.waitForTimeout(900); await Q.clearCards(p); await p.waitForTimeout(500);
+    let s = await st(p); ok(s.on && s.n === '1/4' && /Explore/.test(s.w) && s.ring && s.paused, `${n}: the Explore lesson starts, paused: ${JSON.stringify(s)}`); await p.screenshot({ path: path.join(out, `lesson_exp_1_${n}.png`) });
+    s = await tapRing(p); ok(s.n === '2/4' && s.ring, `${n}: 2/4 ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_exp_2_${n}.png`) });
+    s = await tapRing(p); ok(s.n === '3/4' && s.ring, `${n}: 3/4 ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_exp_3_${n}.png`) });
+    s = await tapRing(p); ok(s.n === '4/4' && s.ring, `${n}: 4/4 ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_exp_4_${n}.png`) });
+    s = await tapRing(p); ok(s.on && /sent/.test(s.w), `${n}: the last card: ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_exp_5_${n}.png`) });
+    await p.click('#lesPlay'); await p.waitForTimeout(600); s = await st(p); const trip = await p.evaluate(() => !!ZH.S.trip);
+    ok(!s.on && !s.paused && trip, `${n}: Play: the clock runs, the squad is out (${trip})`); await p.close();
+  }
   await b.close(); console.log(bad ? `lesson_check: ${bad} FAIL` : 'lesson_check: all OK'); process.exit(bad ? 1 : 0);
 })();
