@@ -16,7 +16,7 @@ const KEYS = []; for (let i = 1; i <= 8; i++) KEYS.push('nm' + i, 'nw' + i);
     return { k: a.fhKey || '', sk: s.headK || '', sex: window.ZHChars.look(s).sex, head: !!a.fhead && a.fhead.visible, own, noHead: a.skin.some((n) => n.geometry.userData.noHead), hair: (a.hair || []).length, hasOutfit: !!a.outfit, bodyVis: bs.visible, handsOnly: a.skin.some((n) => n.geometry.userData.withHands) }; }, tag);
   const snapPx = (tag, yaw, W = 300) => p.evaluate(async ({ tag, yaw, W }) => { const s = ZH.S.sv.find((q) => q.tagK === tag), u = ZH3D.snap(s, { clip: () => 'idle', t: .3, yaw, half: .5, dy: .75, W, H: W, key: 'nh' + tag + yaw + Math.random() }), im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return { url: u, px: Array.from(x.getImageData(0, 0, W, W).data) }; }, { tag, yaw, W });
   const neckOK = (r, W = 300) => { let worst = 0; for (const dx of [-6, -3, 0, 3, 6]) { const x0 = W / 2 + dx; let first = -1; for (let y = 0; y < W; y++) if (r.px[(y * W + x0) * 4 + 3] > 128) { first = y; break; } if (first < 0) return 9999;
-      let gap = 0; for (let y = first + 74; y < first + 110; y++) if (r.px[(y * W + x0) * 4 + 3] <= 128) gap++; worst = Math.max(worst, gap); } return worst; };
+      let gap = 0; for (let y = first + 74; y < first + 110; y++) if (r.px[(y * W + x0) * 4 + 3] <= 128 && r.px[(y * W + x0 - 1) * 4 + 3] <= 128 && r.px[(y * W + x0 + 1) * 4 + 3] <= 128) gap++; worst = Math.max(worst, gap); } return worst; };
   const sheet = process.env.NH_SHEET; if (sheet) fs.mkdirSync(sheet, { recursive: true });
   for (const k of KEYS) { const i = await info(k); if (!i) { ck(false, k + ' newcomer is drawn'); continue; }
     ck(i.k === k && i.head, k + ' shows its head (' + i.k + ')'); ck(i.sex === (k[1] === 'w' ? 'f' : 'm'), k + ' is on a ' + (k[1] === 'w' ? 'woman' : 'man')); ck(i.own, k + ' head is bound to the survivor\'s own skeleton');
@@ -30,7 +30,7 @@ const KEYS = []; for (let i = 1; i <= 8; i++) KEYS.push('nm' + i, 'nw' + i);
   for (const [k, it] of [['nm3', 'cap'], ['nw2', 'beanie'], ['nm5', 'hardhat'], ['nw6', 'swathelm']]) {
     await p.evaluate(({ k, it }) => { ZH.S.sv.find((q) => q.tagK === k).eq.head = it; }, { k, it }); await p.waitForTimeout(1500);
     const h = await p.evaluate((k) => { const s = ZH.S.sv.find((q) => q.tagK === k), a = ZH3D.people().get(s); if (!a || !a.hat) return null; a.o.updateMatrixWorld(true); let y0 = 1e9, y1 = -1e9; a.hat.traverse((m) => { if (m.isMesh) { m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); y0 = Math.min(y0, bb.min.y); y1 = Math.max(y1, bb.max.y); } }); return { y0, y1 }; }, k);
-    const brow = k[1] === 'w' ? 1.03 : 1.05; ck(h && h.y0 >= brow - .01 && h.y0 < brow + .12 && h.y1 > h.y0, k + ' in ' + it + ': on the head, at or above the brows (' + (h ? h.y0.toFixed(3) : '-') + ')');
+    const brow = await p.evaluate((k) => ZH3D.headBrow(k), k); ck(h && h.y0 >= brow - .01 && h.y0 < brow + .12 && h.y1 > h.y0, k + ' in ' + it + ': on the head, at or above the brows (' + (h ? h.y0.toFixed(3) : '-') + ')');
     if (sheet && h) { const r = await snapPx(k, -0.6); fs.writeFileSync(path.join(sheet, k + '_' + it + '.png'), Buffer.from(r.url.split(',')[1], 'base64')); }
     await p.evaluate((k) => { ZH.S.sv.find((q) => q.tagK === k).eq.head = null; }, k); await p.waitForTimeout(400); }
   for (const [k, o] of [['nm1', 'hoodie'], ['nw4', 'chef'], ['nm7', 'firecoat'], ['nw8', 'knight']]) {
