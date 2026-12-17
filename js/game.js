@@ -301,10 +301,11 @@ function facing(o) {   // screen-space facing from movement (or from the target 
   st.lx = o.w.x; st.ly = o.w.y; return st;
 }
 const OPEN_AIR = new Set(['water', 'well', 'farm', 'field', 'track', 'range']);   // outdoor structures: survivors stay visible while using them
+const standing = (b) => !!b && (world.buildings.includes(b) || b === moving);   /* a building lifted for a move still holds the people inside it (they go with it) */
 function insideBuilding(s) {   // working, using a facility or in care, standing at an enclosed building's door point = inside
   if (!['work', 'useFacility', 'hospital', 'hiding'].includes(s.mode)) return null;
   const b = s.mode === 'work' ? s.post : s.mode === 'useFacility' ? s.facility : s.mode === 'hiding' ? s.hideAt : world.buildings.find((q) => Iso.footprintContains(q, s.w.x, s.w.y));
-  if (!b || OPEN_AIR.has(b.type) || !world.buildings.includes(b)) return null;
+  if (!b || OPEN_AIR.has(b.type) || !standing(b)) return null;
   const d = Wd.doorPoint(b); return Math.hypot(s.w.x - d.x, s.w.y - d.y) < .3 ? b : null;
 }
 /* V3 characters: per-job DV2-style sheets (js/chars.js), animation by state, the equipped weapon drawn in the hand */
@@ -1232,7 +1233,7 @@ function ai(s) {
     const r = followPath(s, Wd.doorPoint(b), CHASE); if (r === 'arrived') { s.mode = 'hiding'; s.stateTicks = 160; s.path = null; s.why = 'Hiding in ' + DEFS[b.type].name; } else if (r === 'fail') { const th = threatOf(s); s.hideAt = null; if (th) { engage(s, th); s.why = 'Cornered — fighting back'; } else enterFree(s, 40); } return;
   }
   if (s.mode === 'hiding') {   /* inside: hidden and safe; come out once the area is clear */
-    s.moving = false; const b = s.hideAt; if (!b || !world.buildings.includes(b)) { s.hideAt = null; enterFree(s, 30); return; }
+    s.moving = false; const b = s.hideAt; if (!b || !standing(b)) { s.hideAt = null; enterFree(s, 30); return; }
     if (tick % 90 === (s.i * 13) % 90) {   /* V2.18: sheltering indoors they eat, drink and rest from the town stores, and call for the guards */
       if (S.water >= .05) { S.water -= .005; s.thirst = Math.max(0, s.thirst - .7); } if (S.food >= .05) { S.food -= .005; s.hunger = Math.max(0, s.hunger - .6); } s.fatigue = Math.max(0, s.fatigue - 1.5); if (s.hp < s.max) s.hp = Math.min(s.max, s.hp + 1); S.alert = Math.max(S.alert, 200); }   /* V2.37: sheltering also patches you up slowly */
     if (s.stateTicks <= 0) { if (zombieNear(Wd.doorPoint(b), 3.5)) s.stateTicks = 90; else { s.hideAt = null; enterFree(s, 30); s.why = 'Coming out — area clear'; } } return;
@@ -1257,7 +1258,7 @@ function ai(s) {
     else if (r === 'fail') { enterFree(s, 120); s.why = "Couldn't reach work — trying later"; } return;
   }
   if (s.mode === 'work') {
-    s.moving = false; if (!s.post || !world.buildings.includes(s.post) || s.post.staff !== s) { s.post = null; s.activity = null; enterFree(s, 30); return; }
+    s.moving = false; if (!s.post || !standing(s.post) || s.post.staff !== s) { s.post = null; s.activity = null; enterFree(s, 30); return; }
     if (downedUnassigned().length && tick % 30 === 0) { assignRescue(); if (s.mode === 'rescueTo') { s.activity = null; return; } }
     if (tick % 20 === s.i % 20 && acquireEnemy(s)) { s.activity = null; return; }
     if (tick % 1000 === (s.i * 37) % 1000) gainXp(s, 2);   /* every game hour on shift */
@@ -1271,7 +1272,7 @@ function ai(s) {
       if (ru.need === 'fatigue' && isNight()) { s.sleeping = true; s.activity = 'Sleeping'; s.stateTicks = Math.min(9000, ((S.hour >= 20 ? 30 : 6) - S.hour) * 1000 - (tick % 1000)); s.why = `Sleeping at the ${DEFS[s.facility.type].name} until 6:00`; } }   /* V2.36: a bed for the night = fully rested */
     else if (r === 'fail') { s.facility = null; enterFree(s, 90); s.why = "Couldn't reach it — trying later"; } return;
   }
-  if (s.mode === 'useFacility') { s.moving = false; if (!s.facility || !world.buildings.includes(s.facility)) { s.facility = null; s.activity = null; enterFree(s, 40); return; } if (s.stateTicks <= 0) { finishFacility(s); s.stateTicks = 50 + s.i * 9; } return; }
+  if (s.mode === 'useFacility') { s.moving = false; if (!s.facility || !standing(s.facility)) { s.facility = null; s.activity = null; enterFree(s, 40); return; } if (s.stateTicks <= 0) { finishFacility(s); s.stateTicks = 50 + s.i * 9; } return; }
   if (['chase', 'attack', 'recover'].includes(s.mode)) {
     if (!s.target || s.target.hp <= 0) { enterPost(s); return; }
     if (retreatCheck(s)) return;
@@ -2771,13 +2772,22 @@ function pushUnitsOut(b) {
   const dp = Wd.approachPoint(b);
   for (const u of [...S.sv, ...S.z]) if (Iso.footprintContains(b, u.w.x, u.w.y)) { u.w = { x: dp.x + (rnd() - .5) * .3, y: dp.y }; u.path = null; }
 }
+function carryOccupants(ob, nb, od, inside) {   /* moving a building takes the people inside with it: sleepers, workers, anyone sheltering */
+  const nd = Wd.doorPoint(nb);
+  for (const u of S.sv) {
+    for (const k of ['facility', 'lastFacility', 'hideAt', 'post', 'careAt', 'fireAt']) if (u[k] === ob) u[k] = nb;
+    if (inside.includes(u)) { u.w = { x: nd.x + (u.w.x - od.x), y: nd.y + (u.w.y - od.y) }; u.path = null; }
+    else if (u.facility === nb || u.hideAt === nb) u.path = null;   // on their way there: re-route to the new door
+  }
+}
 function confirmPreview() {
   if (!preview || !sel || sel.kind !== 'building') return; const d = Wd.rotDef(DEFS[sel.type], sel.rot);
   const chk = Wd.placementCheck(world, preview.x, preview.y, d, null); if (!chk.ok) { say(chk.why); return; } if (!preview.ok) { say(preview.why); return; }
   if (!moving && S.mat < d.mat) { say('Not enough parts.'); return; }
   if (!moving) { SFX('build'); S.mat -= d.mat; S.builtCount++; renownGain(1, 'Construction'); banner('🔨 ' + d.name.toUpperCase() + ' BUILT'); if (sel.type === 'water' && S.stage === 0) { S.stage = 1; renownGain(5, 'Water secured'); questFlash(); } }
   const nb = { type: sel.type, x: preview.x, y: preview.y, rot: sel.rot ? 1 : 0, w: d.w, h: d.h, q: moving ? moving.q : d.q, a: moving ? moving.a : d.a, staff: moving ? moving.staff : null };
-  world.buildings.push(nb); Wd.bump(world); pushUnitsOut(nb); if (nb.staff) nb.staff.post = nb; autoStaff(); say(moving ? d.name + ' moved.' : d.name + ' constructed!', true); moving = null; sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui();
+  const od = moving && Wd.doorPoint(moving), inside = moving ? S.sv.filter((u) => insideBuilding(u) === moving) : [];
+  world.buildings.push(nb); Wd.bump(world); pushUnitsOut(nb); if (moving) carryOccupants(moving, nb, od, inside); if (nb.staff) nb.staff.post = nb; autoStaff(); say(moving ? d.name + ' moved.' : d.name + ' constructed!', true); moving = null; sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui();
 }
 let demoPick = null;
 let tileConfirm = null;   /* V2.38: removing a wall or road takes a second tap on the same tile (it was instant: easy to do by accident) */

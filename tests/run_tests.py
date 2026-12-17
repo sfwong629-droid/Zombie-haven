@@ -703,8 +703,23 @@ async def t_hd(br, port, t):   # V2.50: HD (V8) art preview behind ?hd=1 — Pix
     t.ok(r == ['t106', 105], f"the C64 preview uses the 106-grid Medical Tent (105 px wide, same pixel size as everything else) {r}")
     t.ok(not errs, f'no page errors in the C64 preview {errs[:1]}'); await ctx.close()
 
+async def t_move(br, port, t):   # moving a building takes the people inside with it (sleepers, workers)
+    ctx, pg, errs = await open_game(br, port, 'move')
+    r = await pg.evaluate("""(place)=>{const S=ZH.S,W=ZH.world,out={};S.z.length=0;S.mat=99;new Function('t',`return (${place})(t)`)('house');
+      const b=W.buildings[W.buildings.length-1],s=S.sv[0],d=ZH.Wd.doorPoint(b);S.hour=23;
+      Object.assign(s,{mode:'useFacility',facility:b,sleeping:true,activity:'Sleeping',stateTicks:9000,path:null,dest:null,w:{x:d.x,y:d.y}});
+      out.in0=ZH.insideBuilding(s)===b;ZH.moveBuilding(b);ZH.step(200);out.during=ZH.insideBuilding(s)===b&&s.sleeping===true&&s.mode==='useFacility';
+      const D=ZH.Wd.rotDef(ZH.Wd.DEFS.house,0),B=ZH.Wd.BUILD;let spot=null;
+      for(let y=B.y1;y>=B.y0&&!spot;y--)for(let x=B.x1;x>=B.x0;x--)if((Math.abs(x-b.x)+Math.abs(y-b.y))>4&&ZH.Wd.placementCheck(W,x,y,D,null).ok){spot={x,y};break}
+      ZH.updatePreview(spot.x,spot.y);ZH.confirmPreview();const nb=W.buildings.find(q=>q.type==='house'&&q.x===spot.x&&q.y===spot.y),nd=ZH.Wd.doorPoint(nb);
+      out.moved=!!nb&&!W.buildings.includes(b);out.after=s.facility===nb&&ZH.insideBuilding(s)===nb&&s.sleeping===true&&Math.hypot(s.w.x-nd.x,s.w.y-nd.y)<.05;
+      ZH.step(100);out.still=ZH.insideBuilding(s)===nb&&s.sleeping===true;return out}""", PLACE)
+    t.ok(r['in0'] and r['during'], f"a sleeper stays inside (hidden, asleep) while their House is being moved {r}")
+    t.ok(r['moved'] and r['after'] and r['still'], f"after the move the sleeper is inside the House at its new spot, still asleep {r}")
+    t.ok(not errs, f'no page errors moving an occupied building {errs[:1]}'); await ctx.close()
+
 TESTS = [('boot', t_boot), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('hd', t_hd), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('sim', t_sim)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('sim', t_sim), ('move', t_move)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
