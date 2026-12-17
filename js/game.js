@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.572', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.573', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -3496,6 +3496,22 @@ function zPushOut(z) {   /* V2.33: zombies keep clear of building footprints so 
     else { z.w.x = cx + dx / d * R; z.w.y = cy + dy / d * R; }
   }
 }
+/* owner, 17 Dec ("Two zombie is occupying the same space ... They should not overlay"): zombies keep a body apart, as people do (spreadOut).
+   Each tick two zombies closer than their two radii are eased apart (at most ZSEP.step a tick each, never into a wall or a building). A zombie
+   in the boss night's column takes the push into its own place in the line (z.col.j), so the line settles loose instead of shoving back. */
+const ZSEP = { r: .21, step: .012, size: { boss: .36, brute: .27, bloated: .27, thrower: .25, alpha: .3, dog: .17, crawler: .18 } };
+const zRad = (z) => (ZSEP.size[z.type] || ZSEP.r) * (z.big ? Math.min(2, z.big) : 1);
+function zSpreadOut() {
+  const L = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && z.w && !['appear', 'zleap', 'zdig', 'zsurface', 'zfuse'].includes(z.mode) && !(z.fuseT > 0)); if (L.length < 2) return;
+  const G = new Map(), I = new Map(L.map((z, i) => [z, i])), key = (x, y) => x * 4096 + y; for (const z of L) { const k = key(Math.floor(z.w.x), Math.floor(z.w.y)); let a = G.get(k); if (!a) G.set(k, a = []); a.push(z); }
+  const push = (o, mx, my) => { const nx = o.w.x + mx, ny = o.w.y + my, tx = Math.floor(nx), ty = Math.floor(ny); if (!Wd.walkable(world, tx, ty, true) || wallAtTile(tx, ty) || Wd.buildingAt(world, tx, ty)) return;
+    o.w.x = nx; o.w.y = ny; const C = S.col, j = o.col && o.col.j; if (j && C && C.open) { const p = bcAt(C.t - o.col.r * BC.row); j.a = Math.max(-.45, Math.min(.45, j.a - mx * p.dy + my * p.dx)); j.b = Math.max(-.45, Math.min(.45, j.b + mx * p.dx + my * p.dy)); } };
+  for (const a of L) { const ax = Math.floor(a.w.x), ay = Math.floor(a.w.y), ra = zRad(a);
+    for (let gy = ay - 1; gy <= ay + 1; gy++) for (let gx = ax - 1; gx <= ax + 1; gx++) { const B = G.get(key(gx, gy)); if (!B) continue;
+      for (const b of B) { if (I.get(b) <= I.get(a)) continue;   /* each pair once */ const dx = b.w.x - a.w.x, dy = b.w.y - a.w.y, d = Math.hypot(dx, dy), R = ra + zRad(b); if (d >= R) continue;
+        const ux = d > 1e-4 ? dx / d : Math.cos(a.phase || 0), uy = d > 1e-4 ? dy / d : Math.sin(a.phase || 0), k = Math.min(ZSEP.step, (R - d) * .3);
+        const wa = a.boss ? .15 : b.boss ? .85 : .5;   /* a boss shoulders the small ones aside */ push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
+}
 function zWalk(z, goal, sp, viaPath = false) {   // slide toward the goal; when walls hold it still for a moment, start breaking the nearest one
   const bx = z.w.x, by = z.w.y; if (!goal) return; if (z.alphaNear) sp *= 1.2; moveSlide(z, goal, sp);   /* 3D.32 the Alpha's pack */
   if (Math.hypot(z.w.x - bx, z.w.y - by) < sp * .3) z.blocked++; else z.blocked = 0;
@@ -3837,7 +3853,10 @@ function dhDusk() {   /* still standing at dusk: they join the night as ordinary
    walker's pace. Where the path meets the fence (or its end) the column breaks: everyone goes back to the usual siege (break the wall,
    chase, bash). Anyone who sees a survivor close leaves the column at once, as before. The rest of the horde comes in behind, one by one,
    at the same spot, as today. */
-const BC = { wide: 4, row: .62, file: .55, catch: 1.7, near: 1.6, maxT: 60 * 300 };
+const BC = { wide: 4, row: .62, file: .55, catch: 1.7, near: 1.6, maxT: 60 * 300,
+  jA: .2, jB: .26, stag: .25, sway: .1, swayK: .9 };   /* owner, 17 Dec ("a horde of zombie should not line up like a grid"): every zombie keeps its own loose place in the crowd,
+  up to jA tiles across and jB along off its slot, the rows staggered by a quarter file each way, and a slow sway of sway tiles as it shambles (swayK per tile of road) */
+const bcJit = () => ({ a: (rnd() - .5) * 2 * BC.jA, b: (rnd() - .5) * 2 * BC.jB, ph: rnd() * 6.283 });
 const bcSideName = { n: 'north', s: 'south', e: 'east', w: 'west' };
 function bcSide() { if (!S.bossSide || S.bossSideDay !== S.nextBoss) { S.bossSide = dhSide(); S.bossSideDay = S.nextBoss; } return S.bossSide; }
 function bcPace() { return zombieTypes.walker.chase * .8 * TUNE.move; }   /* a walker's march, for every kind in the column */
@@ -3857,8 +3876,8 @@ function bcAt(s) {   /* the point s tiles along the road, and the road's directi
   const a = P[i - 1], b = P[i], seg = Math.max(1e-6, L[i] - L[i - 1]), k = (s - L[i - 1]) / seg, dx = (b.x - a.x) / seg, dy = (b.y - a.y) / seg;
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, dx, dy };
 }
-function bcSlot(r, f) {   /* where row r, file f stands now: r rows behind the head, f across the road (never onto a tile it can't walk) */
-  const C = S.col, p = bcAt(Math.min(C.end, C.t - r * BC.row)), off = (f - (BC.wide - 1) / 2) * BC.file, x = p.x - p.dy * off, y = p.y + p.dx * off;
+function bcSlot(r, f, j) {   /* where row r, file f stands now: r rows behind the head, f across the road (never onto a tile it can't walk); j: its own loose place in the crowd */
+  const C = S.col, sw = j ? Math.sin(C.t * BC.swayK + j.ph) * BC.sway : 0, p = bcAt(Math.min(C.end, C.t - r * BC.row + (j ? j.b : 0))), off = (f - (BC.wide - 1) / 2 + (r % 2 ? BC.stag : -BC.stag)) * BC.file + (j ? j.a + sw : 0), x = p.x - p.dy * off, y = p.y + p.dx * off;
   return Wd.walkable(world, Math.floor(x), Math.floor(y), true) && !wallAtTile(Math.floor(x), Math.floor(y)) ? { x, y } : { x: p.x, y: p.y };
 }
 function bcQueue(n) { if (S.col) S.col.q += n; }   /* hordeStart: the first group walks in as the column instead of appearing in a heap */
@@ -3867,15 +3886,15 @@ function bcTick() {   /* every tick from monsterGeneration: the leader walks, ne
   if (!isNight() || tick - C.t0 > BC.maxT) { bcBreak(); return; }
   C.t += bcPace();
   while (C.q > 0 && C.t >= Math.floor(C.n / BC.wide) * BC.row && activeZ() < mobCap()) {   /* the next row steps onto the road */
-    const r = Math.floor(C.n / BC.wide), f = C.n % BC.wide, at = bcSlot(r, f); const z = mobZombie([at.x, at.y]); z.w = { x: at.x, y: at.y }; z.col = { r, f }; z.mode = 'zmarch'; z.stateTicks = 0; C.n++; C.q--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
+    const r = Math.floor(C.n / BC.wide), f = C.n % BC.wide, j = bcJit(), at = bcSlot(r, f, j); const z = mobZombie([at.x, at.y]); z.w = { x: at.x, y: at.y }; z.col = { r, f, j }; z.mode = 'zmarch'; z.stateTicks = 0; C.n++; C.q--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
   if (C.q > 0 && activeZ() >= mobCap()) { if (S.vanguard) S.vanguard.left += C.q; C.q = 0; }   /* no room under the limit: the rest come one by one behind, as before */
   if (C.q <= 0 && !S.z.some((z) => z.col && z.hp > 0)) bcBreak();   /* everyone has reached the fence (or left the line) */
 }
 function bcBreak() { const C = S.col; if (!C) return; C.open = false; for (const z of S.z) if (z.col) { z.col = null; z.goalT = 0; z.path = null; } if (C.q > 0 && S.vanguard) S.vanguard.left += C.q; C.q = 0; }
 function bcStep(z) {   /* called in zmarch for a member: keep its slot; true when it did (the usual march is skipped) */
   const C = S.col; if (!z.col || !C || !C.open) { z.col = null; return false; }
-  if (C.t - z.col.r * BC.row >= C.end && dist(z.w, bcSlot(z.col.r, z.col.f)) < .5) { z.col = null; z.path = null; z.goalT = 0; return false; }   /* its row has reached the fence: on its own from here (break the wall, as before) */
-  const s = bcSlot(z.col.r, z.col.f), d = dist(z.w, s), sp = bcPace() * BC.catch; z.moving = d > .03;
+  if (C.t - z.col.r * BC.row >= C.end && dist(z.w, bcSlot(z.col.r, z.col.f, z.col.j)) < .5) { z.col = null; z.path = null; z.goalT = 0; return false; }   /* its row has reached the fence: on its own from here (break the wall, as before) */
+  const s = bcSlot(z.col.r, z.col.f, z.col.j), d = dist(z.w, s), sp = bcPace() * BC.catch; z.moving = d > .03;
   if (d > 4) { z.col = null; z.path = null; return false; }   /* knocked far out of line (a lure, a shove): it marches on its own */
   const k = d <= sp ? 1 : sp / d; z.w.x += (s.x - z.w.x) * k; z.w.y += (s.y - z.w.y) * k; if (z.moving) z.faceB = null; return true;
 }
@@ -11532,7 +11551,7 @@ function simTick() { Wd.touch(); cmdTick();
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } if (S.sh && S.sh.practice) return; S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y };   /* V2.33: previous position, for smooth drawing between ticks */
-  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); for (const z of S.z) if (z.hp <= 0) nurseFall(z);   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
+  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); for (const z of S.z) if (z.hp <= 0) nurseFall(z);   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) repelRaid(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); if (tick % 24000 === 0 && tick > 0) triggerTownEvent(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
   edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */

@@ -7,7 +7,10 @@
    walker's pace. Where the path meets the fence (or its end) the column breaks: everyone goes back to the usual siege (break the wall,
    chase, bash). Anyone who sees a survivor close leaves the column at once, as before. The rest of the horde comes in behind, one by one,
    at the same spot, as today. */
-const BC = { wide: 4, row: .62, file: .55, catch: 1.7, near: 1.6, maxT: 60 * 300 };
+const BC = { wide: 4, row: .62, file: .55, catch: 1.7, near: 1.6, maxT: 60 * 300,
+  jA: .2, jB: .26, stag: .25, sway: .1, swayK: .9 };   /* owner, 17 Dec ("a horde of zombie should not line up like a grid"): every zombie keeps its own loose place in the crowd,
+  up to jA tiles across and jB along off its slot, the rows staggered by a quarter file each way, and a slow sway of sway tiles as it shambles (swayK per tile of road) */
+const bcJit = () => ({ a: (rnd() - .5) * 2 * BC.jA, b: (rnd() - .5) * 2 * BC.jB, ph: rnd() * 6.283 });
 const bcSideName = { n: 'north', s: 'south', e: 'east', w: 'west' };
 function bcSide() { if (!S.bossSide || S.bossSideDay !== S.nextBoss) { S.bossSide = dhSide(); S.bossSideDay = S.nextBoss; } return S.bossSide; }
 function bcPace() { return zombieTypes.walker.chase * .8 * TUNE.move; }   /* a walker's march, for every kind in the column */
@@ -27,8 +30,8 @@ function bcAt(s) {   /* the point s tiles along the road, and the road's directi
   const a = P[i - 1], b = P[i], seg = Math.max(1e-6, L[i] - L[i - 1]), k = (s - L[i - 1]) / seg, dx = (b.x - a.x) / seg, dy = (b.y - a.y) / seg;
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, dx, dy };
 }
-function bcSlot(r, f) {   /* where row r, file f stands now: r rows behind the head, f across the road (never onto a tile it can't walk) */
-  const C = S.col, p = bcAt(Math.min(C.end, C.t - r * BC.row)), off = (f - (BC.wide - 1) / 2) * BC.file, x = p.x - p.dy * off, y = p.y + p.dx * off;
+function bcSlot(r, f, j) {   /* where row r, file f stands now: r rows behind the head, f across the road (never onto a tile it can't walk); j: its own loose place in the crowd */
+  const C = S.col, sw = j ? Math.sin(C.t * BC.swayK + j.ph) * BC.sway : 0, p = bcAt(Math.min(C.end, C.t - r * BC.row + (j ? j.b : 0))), off = (f - (BC.wide - 1) / 2 + (r % 2 ? BC.stag : -BC.stag)) * BC.file + (j ? j.a + sw : 0), x = p.x - p.dy * off, y = p.y + p.dx * off;
   return Wd.walkable(world, Math.floor(x), Math.floor(y), true) && !wallAtTile(Math.floor(x), Math.floor(y)) ? { x, y } : { x: p.x, y: p.y };
 }
 function bcQueue(n) { if (S.col) S.col.q += n; }   /* hordeStart: the first group walks in as the column instead of appearing in a heap */
@@ -37,15 +40,15 @@ function bcTick() {   /* every tick from monsterGeneration: the leader walks, ne
   if (!isNight() || tick - C.t0 > BC.maxT) { bcBreak(); return; }
   C.t += bcPace();
   while (C.q > 0 && C.t >= Math.floor(C.n / BC.wide) * BC.row && activeZ() < mobCap()) {   /* the next row steps onto the road */
-    const r = Math.floor(C.n / BC.wide), f = C.n % BC.wide, at = bcSlot(r, f); const z = mobZombie([at.x, at.y]); z.w = { x: at.x, y: at.y }; z.col = { r, f }; z.mode = 'zmarch'; z.stateTicks = 0; C.n++; C.q--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
+    const r = Math.floor(C.n / BC.wide), f = C.n % BC.wide, j = bcJit(), at = bcSlot(r, f, j); const z = mobZombie([at.x, at.y]); z.w = { x: at.x, y: at.y }; z.col = { r, f, j }; z.mode = 'zmarch'; z.stateTicks = 0; C.n++; C.q--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
   if (C.q > 0 && activeZ() >= mobCap()) { if (S.vanguard) S.vanguard.left += C.q; C.q = 0; }   /* no room under the limit: the rest come one by one behind, as before */
   if (C.q <= 0 && !S.z.some((z) => z.col && z.hp > 0)) bcBreak();   /* everyone has reached the fence (or left the line) */
 }
 function bcBreak() { const C = S.col; if (!C) return; C.open = false; for (const z of S.z) if (z.col) { z.col = null; z.goalT = 0; z.path = null; } if (C.q > 0 && S.vanguard) S.vanguard.left += C.q; C.q = 0; }
 function bcStep(z) {   /* called in zmarch for a member: keep its slot; true when it did (the usual march is skipped) */
   const C = S.col; if (!z.col || !C || !C.open) { z.col = null; return false; }
-  if (C.t - z.col.r * BC.row >= C.end && dist(z.w, bcSlot(z.col.r, z.col.f)) < .5) { z.col = null; z.path = null; z.goalT = 0; return false; }   /* its row has reached the fence: on its own from here (break the wall, as before) */
-  const s = bcSlot(z.col.r, z.col.f), d = dist(z.w, s), sp = bcPace() * BC.catch; z.moving = d > .03;
+  if (C.t - z.col.r * BC.row >= C.end && dist(z.w, bcSlot(z.col.r, z.col.f, z.col.j)) < .5) { z.col = null; z.path = null; z.goalT = 0; return false; }   /* its row has reached the fence: on its own from here (break the wall, as before) */
+  const s = bcSlot(z.col.r, z.col.f, z.col.j), d = dist(z.w, s), sp = bcPace() * BC.catch; z.moving = d > .03;
   if (d > 4) { z.col = null; z.path = null; return false; }   /* knocked far out of line (a lure, a shove): it marches on its own */
   const k = d <= sp ? 1 : sp / d; z.w.x += (s.x - z.w.x) * k; z.w.y += (s.y - z.w.y) * k; if (z.moving) z.faceB = null; return true;
 }
