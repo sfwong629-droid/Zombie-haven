@@ -344,7 +344,7 @@ function petTick() {   /* every 30 ticks: dogs bark at sneaking raiders near the
 function petDaily() {
   for (const s of S.sv) { if (!s.pet || s.hp <= 0) continue;
     if (s.pet.kind === 'dog' && dogRole(s) === 'companion') { s.sat = Math.min(100, (s.sat || 0) + 4); moodAdd(s, 4, s.pet.name + ' the dog'); }   /* 3D.104 companion dog */
-    if (s.pet.kind === 'dog' && rnd() < (dogRole(s) === 'digger' ? .65 : .35)) { const k = rnd() < .5 ? 'mat' : 'food'; S[k] += 1; floats.push({ w: { ...s.w }, t: `+1 ${SHORT_ICON[k] || '🍖'} (${s.pet.name})`, col: '#9fe58a', a: 80 }); }
+    if (s.pet.kind === 'dog' && rnd() < (dogRole(s) === 'digger' ? .65 : .35)) { const k = rnd() < .5 ? 'mat' : 'food'; S[k] += 1; floats.push({ w: { ...s.w }, t: `+1 ${SHORT_ICON[k] || '🥕'} (${s.pet.name})`, col: '#9fe58a', a: 80 }); }
     if (s.pet.kind === 'cat') { s.sat = Math.min(100, (s.sat || 0) + 3); moodAdd(s, 3, s.pet.name + ' the cat'); if (rnd() < .3) { S.food += 1; floats.push({ w: { ...s.w }, t: `+1 FOOD (${s.pet.name})`, col: '#9fe58a', a: 80 }); } }
   }
 }
@@ -388,7 +388,7 @@ const priced = (cost) => Object.fromEntries(Object.entries(cost).map(([k, v]) =>
 const costText = (c) => Object.entries(c).map(([k, v]) => (RES_ICON[k] || RES_NAME[k]) + ' ' + v).join('  ');   /* 3D.133 owner: icons, not words */
 const canPay = (c) => Object.entries(c).every(([k, v]) => (S[k] || 0) >= v);
 /* V3D.22 resources: costs are objects { wood, mat (= scrap), ... } */
-const RES_ICON = { food: '🍖', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', cloth: '🧵', meds: '💊', fuel: '⛽', ammo: '🔸' };
+const RES_ICON = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', cloth: '🧵', meds: '💊', fuel: '⛽', ammo: '🔸' };
 const bCost = (d) => { const c = {}; for (const k of ['wood', 'stone', 'mat', 'cloth', 'meds', 'fuel']) if (d[k]) c[k] = d[k]; return c; };
 const payCost = (c) => { for (const [k, v] of Object.entries(c)) S[k] = (S[k] || 0) - v; };
 const refundCost = (c, f) => { for (const [k, v] of Object.entries(c)) S[k] = (S[k] || 0) + Math.floor(v * f); };

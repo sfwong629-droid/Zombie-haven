@@ -136,7 +136,7 @@ function comebackConvoy() {   /* Phase 1 (approved): a town down to its last few
   const got = []; for (const j of ['Farmer', rnd() < .5 ? 'Guard' : 'Scavenger']) { const v = newcomer(j, 1); if (v) { v.src = 'convoy'; got.push(`${v.name} (${j})`); } }
   S.food = keepCap(supplyCap(), S.food, 15, 'food', 'a newcomer'); S.water = keepCap(supplyCap(), S.water, 15, 'water', 'a newcomer'); S.mat += 6;
   showEventPopup({ title: '🚚 A CONVOY FOUND THE HAVEN', text: `A battered truck rolls up at dawn. ${got.length ? got.join(' and ') + ' climb down to stay, and they' : 'They'} unload 15 food, 15 water and some scrap.<br><br>“Heard there were people still holding out here. Don't waste it.”` });
-  radio('dj', rLine('convoy'), { key: 'convoy', level: 'important', more: `The convoy brought ${got.length} survivors, 🍖 15, 💧 15 and ⚙ 6.` });
+  radio('dj', rLine('convoy'), { key: 'convoy', level: 'important', more: `The convoy brought ${got.length} survivors, 🥕 15, 💧 15 and ⚙ 6.` });
 }
 function hardshipCheck() {
   if (S.food < 1 || S.water < 1) S.hardship = (S.hardship || 0) + 1; else S.hardship = 0;
@@ -181,7 +181,7 @@ function awayCredit(ms) {
     else if (d.fam === 'pump') { res = 'water'; a = d.out / 24 * pm * (b.staff ? 1 : .25) * (powered(b) ? 1 : PUMP_HAND); }
     if (!res || !(a > 0)) continue; const before = b.bonus || 0; trayAdd(b, res, a); got[res] = (got[res] || 0) + Math.max(0, (b.bonus || 0) - before);
   }
-  const ic = { food: '🍖', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, parts = Object.entries(got).filter(([, v]) => v >= .5).map(([k, v]) => `${ic[k]} ${Math.round(v)}`);
+  const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, parts = Object.entries(got).filter(([, v]) => v >= .5).map(([k, v]) => `${ic[k]} ${Math.round(v)}`);
   const real = ms >= 36e5 ? Math.round(ms / 36e5 * 10) / 10 + ' h' : Math.round(ms / 6e4) + ' min';
   const txt = `You were away ${real}. Your people kept their shifts for ${hours} game hour${hours > 1 ? 's' : ''}` + (parts.length ? `. Waiting in the trays: ${parts.join(' · ')}. Tap the bubbles to collect.` : ', but nothing was staffed to produce.') + (S.trip ? ' The expedition carried on too.' : '') + (gate ? ` ${gate === 1 ? 'Someone is' : gate + ' people are'} waiting at the gate.` : '') + (built ? ` ${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` : '');
   note('important', '🌅 WHILE YOU WERE AWAY', { log: txt }); if (phoneOn()) { try { lockScreen(ms, hours, got, built, gate); } catch (e) { /* the note is enough */ } } else if (parts.length) try { showEventPopup({ title: '🌅 WHILE YOU WERE AWAY', text: txt }); } catch (e) { /* the note is enough */ }
@@ -197,7 +197,7 @@ function awayCredit(ms) {
    Moth FM in the corner, and "Swipe up to play": the swipe (or a tap on the bar) collects every tray and opens the town. */
 function lockScreen(ms, hours, got, built, gate) {
   const real = ms >= 36e5 ? (Math.round(ms / 36e5 * 10) / 10) + ' h' : Math.max(1, Math.round(ms / 6e4)) + ' min';
-  const ic = { food: '🍖', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, tr = Object.entries(got || {}).filter(([, v]) => v >= .5);
+  const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, tr = Object.entries(got || {}).filter(([, v]) => v >= .5);
   let hp = 0, mx = 0; try { for (const w of allWalls()) { hp += Math.max(0, w.hp); mx += w.max; } } catch (e) { /* no walls */ }
   const se = seasonOf(), N = [];
   const n = (app, t, b) => N.push(`<div class="lkN1"><span class="nfI">${appTile(app, 26)}</span><span class="nfX"><span class="nfH"><span>${NF_APP[app]}</span><span>away</span></span><b>${esc(t)}</b>${b ? `<span class="nfB">${b}</span>` : ''}</span></div>`);
@@ -219,7 +219,7 @@ function lockScreen(ms, hours, got, built, gate) {
 }
 function awayReport(ms, hours, got, built, gate) {
   const real = ms >= 36e5 ? (Math.round(ms / 36e5 * 10) / 10) + ' h' : Math.max(1, Math.round(ms / 6e4)) + ' min';
-  const ic = { food: '🍖', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, tr = Object.entries(got).filter(([, v]) => v >= .5);
+  const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, tr = Object.entries(got).filter(([, v]) => v >= .5);
   const row = (i, t, v, cls) => `<div class="phR rpR"><span class="rpI">${i}</span><span class="tx"><b>${t}</b></span><span class="v ${cls || ''}">${v}</span></div>`;
   let rows = (built ? row('🔨', 'Built', `${built} job${built > 1 ? 's' : ''}`, 'good') : '') + (S.trip ? row('🧭', 'Squad still out', '', '') : '') + (gate ? row('👋', 'At the gate', gate, 'good') : '') + (S.lvUp ? row('⬆', `Level ${(S.lvl || 1) + 1}`, rtText(S.lvUp.left) + ' left', '') : '');
   if (!rows && !tr.length) rows = row('·', 'Nothing staffed to produce', '', '');
@@ -260,7 +260,7 @@ function goalsTick() {
       note('important', `✔ ${tag} goal: ${d.name}`, { key: 'goal' + tag + g.id, icon: d.icon, log: `${d.desc(g.n)}: done! Claim the reward from the alert or the Goals screen.`, live: () => !g.claimed, acts: [{ label: () => 'Claim ' + rewardText(d.reward), ok: () => !g.claimed, fn: () => claimGoal(g, set) }] }); }
   }
 }
-const rewardText = (r) => Object.entries(r).map(([k, v]) => ({ mat: '⚙', food: '🍖', water: '💧', wood: '🪵', stone: '🪨', cloth: '🧵', meds: '💊' }[k] || k) + v).join(' ');
+const rewardText = (r) => Object.entries(r).map(([k, v]) => ({ mat: '⚙', food: '🥕', water: '💧', wood: '🪵', stone: '🪨', cloth: '🧵', meds: '💊' }[k] || k) + v).join(' ');
 function claimGoal(g, set) { if (!g || !g.done || g.claimed) return false; g.claimed = true; const r = set[g.id].reward; for (const [k, v] of Object.entries(r)) { S[k] = (S[k] || 0) + v; if (['food', 'water', 'mat'].includes(k)) flow(k, 'Goal reward', v); } SFX('reward'); say(`Reward: ${rewardText(r)}`); return true; }
 function goalProgress(g, set) { const d = set[g.id]; return Math.max(0, Math.min(g.n, d.now() - g.start)); }
 function goalsHtml() {
@@ -288,7 +288,7 @@ function endOfDay() {            // rations: every survivor eats half food, half
   const f1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
   note('routine', `Day ${S.day - 1} · Food +${f1(dayLog.foodIn)} −${f1(ef)} · Water +${f1(dayLog.waterIn)} −${f1(ew)} · Upkeep −${f1(up.paid)} scrap${up.unpaid ? ` (${up.unpaid} unpaid)` : ''}` + (open.length ? ` · Open staff slot: ${[...new Set(open)].join(', ')}` : ''));
   dayLog.foodIn = dayLog.waterIn = 0;
-  if (ff < 1) note('critical', 'Out of food: rations were short today', { key: 'nofood', icon: '🍖', live: () => S.food < rationNeed().f, dyn: () => `Out of food · ${S.food.toFixed(1)} of ${rationNeed().f.toFixed(1)} needed per day`, acts: [{ label: 'Why?', fn: () => showResource('food') }] }); else if (shortTomorrow('food', nf)) note('important', '⚠ FOOD: under 1 day left');
+  if (ff < 1) note('critical', 'Out of food: rations were short today', { key: 'nofood', icon: '🥕', live: () => S.food < rationNeed().f, dyn: () => `Out of food · ${S.food.toFixed(1)} of ${rationNeed().f.toFixed(1)} needed per day`, acts: [{ label: 'Why?', fn: () => showResource('food') }] }); else if (shortTomorrow('food', nf)) note('important', '⚠ FOOD: under 1 day left');
   if (fw < 1) note('critical', 'Out of water: rations were short today', { key: 'nowater', icon: '💧', live: () => S.water < rationNeed().w, dyn: () => `Out of water · ${S.water.toFixed(1)} of ${rationNeed().w.toFixed(1)} needed per day`, acts: [{ label: 'Why?', fn: () => showResource('water') }] }); else if (shortTomorrow('water', nw)) note('important', '⚠ WATER: under 1 day left');
 }
 function releasePost(b) { if (b.staff) { if (b.staff.post === b) b.staff.post = null; b.staff = null; } }
@@ -401,7 +401,7 @@ function guestAsk(v) {
   const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(cam.z, 1.5));
   showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
-      { label: `Give food (${HELP_FOOD} 🍖)`, disabled: S.food < HELP_FOOD, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
+      { label: `Give food (${HELP_FOOD} 🥕)`, disabled: S.food < HELP_FOOD, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
       { label: 'Turn away', fn: () => { S.arrivalClock = 0; v.mode = 'leave'; v.path = null; v.faceW = null; logEvent(`${name} was turned away at the gate.`, 'routine'); say(name + ' walks off.', true); ui(); } }] });
 }
 function guestTick() {

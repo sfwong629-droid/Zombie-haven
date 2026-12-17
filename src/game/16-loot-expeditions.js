@@ -209,7 +209,7 @@ function tripCheck(dest, risk, members, pv) {
   const lvl = lost < .04 ? ['Safe', 'var(--good)'] : lost < .15 ? ['Risky', '#c98a1e'] : ['Dangerous', 'var(--bad)'];
   return `<div class="card tripChk" style="margin-top:6px;padding:8px 10px"><div class="row"><b class="sp">Trip check</b><b style="color:${lvl[1]}">${lvl[0]}</b></div>`
     + `<div class="sm">Whole trip, ${members.length} ${members.length > 1 ? 'people' : 'person'}: someone hurt ${pc(hurt)} · someone lost for good <b style="color:${lvl[1]}">${pc(lost)}</b>${v ? ` (with the ${v.name})` : ''}</div>`
-    + `<div class="sm">Home after packing: 🍖 ${Math.max(0, Math.floor(S.food - pv.need))} · 💧 ${Math.max(0, Math.floor(S.water - pv.need))}</div>`
+    + `<div class="sm">Home after packing: 🥕 ${Math.max(0, Math.floor(S.food - pv.need))} · 💧 ${Math.max(0, Math.floor(S.water - pv.need))}</div>`
     + (odds ? `<div class="sm">If something turns up: ${odds}</div>` : '') + (tips.length ? `<div class="sm">Safer: ${tips.join(', ')}</div>` : '') + '</div>';
 }
 function expPreview(destId, riskId, members) {

@@ -266,7 +266,7 @@ const TRAITS = {
   diligent:  { name: 'Hard-working', icon: '⚒️', good: '+15% output at their post; puts up with more before taking a break', bad: 'Tires 20% faster' },
   caring:    { name: 'Caring', icon: '❤️', good: 'First to run to the downed, even past two zombies; friendships grow 50% faster', bad: 'Grieves harder when a friend dies' },
   loner:     { name: 'Loner', icon: '🐺', good: 'Hardly grieves; +25% expedition loot in a squad of 1–2', bad: 'Friendships grow at half speed' },
-  eater:     { name: 'Big Eater', icon: '🍖', good: '+12 max HP', bad: 'Eats 30% more' },
+  eater:     { name: 'Big Eater', icon: '🥕', good: '+12 max HP', bad: 'Eats 30% more' },
   scrounger: { name: 'Scrounger', icon: '🔍', good: 'Finds a bit of scrap about every other day; +15% expedition loot', bad: '−10% output at a post' },
   owl:       { name: 'Night Owl', icon: '🦉', good: 'Stays up later; at night engages from 30% farther and spots raiders sooner', bad: '−15% output on the morning shift', nf: 'Stays up later at night (as a fighter: engages from 30% farther at night and spots raiders sooner)' },
 };
@@ -375,7 +375,7 @@ function lastStandNote() {
 function helpCall(downN) {
   showEventPopup({ valid: () => S.sv.some((q) => q.mode === 'down'), title: 'Greenwater is calling',   /* 3D.460 bug B13: a call still waiting in the queue after everyone is back up is dropped */ call: { who: RADIO_V.green.who, from: 'Greenwater', icon: '🌿', col: RADIO_V.green.col, via: 'Radio call',
     line: `"${downN} of yours are down, hon. We can have the truck there in ${bOf('radio').length ? 'half an hour' : 'an hour'}: two medics, and a horn the dead can't resist."`,
-    sub: `A favour in two days: ${HELP_COST.food} 🍖 ${HELP_COST.water} 💧`,
+    sub: `A favour in two days: ${HELP_COST.food} 🥕 ${HELP_COST.water} 💧`,
     missed: { key: 'greenHelp', live: () => helpReady() && lastStand(), again: () => radioHelp() } },
     buttons: [{ label: 'Send the truck', fn: () => radioHelp() }, { label: 'Decline', fn: () => {} }] });
 }
@@ -463,12 +463,12 @@ function helpTick() {
   if (h.owe && S.day >= h.owe.day && !modalOpen) { const o = h.owe; h.owe = null;
     if (phoneOn()) { const ok = canPay({ food: o.food, water: o.water });
       showEventPopup({ title: 'Greenwater is calling', call: { who: RADIO_V.green.who, from: 'Greenwater · at your gate', icon: '🌿', col: RADIO_V.green.col, via: 'Radio call',
-        line: '"Truck\'s outside, hon. Horn off this time. We came for that favour."', sub: `${o.food} 🍖 ${o.water} 💧${ok ? '' : ' · short ' + missText({ food: o.food, water: o.water })}` },   /* 3D.457 bug B7: say how much is missing */
+        line: '"Truck\'s outside, hon. Horn off this time. We came for that favour."', sub: `${o.food} 🥕 ${o.water} 💧${ok ? '' : ' · short ' + missText({ food: o.food, water: o.water })}` },   /* 3D.457 bug B7: say how much is missing */
         buttons: [{ label: ok ? 'Pay' : 'Pay · short ' + missText({ food: o.food, water: o.water }), disabled: !ok, fn: () => { pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
           { label: 'Refuse', fn: () => { h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); return; }
     const ok2 = canPay({ food: o.food, water: o.water }), miss = ok2 ? '' : missText({ food: o.food, water: o.water });   /* 3D.457 bug B7: a greyed Pay with no reason looked broken; say what's missing */
     showEventPopup({ title: '🚚 GREENWATER CAME FOR THE FAVOUR', text: `Greenwater's truck is back, horn off this time. The people who carried your fallen into care ask for ${o.food} food and ${o.water} water.${ok2 ? '' : ` You're short ${miss}, so you can't pay right now.`}`, buttons: [
-      { label: ok2 ? `Pay (${o.food} 🍖 ${o.water} 💧)` : `Pay · short ${miss}`, disabled: !ok2, fn: () => { pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
+      { label: ok2 ? `Pay (${o.food} 🥕 ${o.water} 💧)` : `Pay · short ${miss}`, disabled: !ok2, fn: () => { pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
       { label: 'Refuse', fn: () => { h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); }
 }
 function slipOut(q, b) {   /* out the back to the next shelter, away from the zombies; nowhere left = cornered */
