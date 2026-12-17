@@ -60,22 +60,38 @@ Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, n
 sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
 sun.position.copy(MC).add(new THREE.Vector3(-30, 52, 18)); sun.target.position.copy(MC); scene.add(sun, sun.target);
 const KEYS = [   // hour: sky, hemi colour, hemi intensity, sun colour, sun intensity, window glow 0..1
-  [0, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1], [4, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1], [5.4, 0x5c566a, 0xa8a4b8, 1.1, 0xc8b0b4, .86, .9],   /* 3D.100 owner: dawn and dusk fade like a dimmer (about twice as long, with in-between steps) */
-  [6.6, 0xb98a72, 0xf0bc9a, 1.02, 0xf4a070, 1.12, .6], [7.6, 0xd2a080, 0xffd0a6, 1.06, 0xffb27a, 1.38, .3],
-  [8.8, 0x9fb2bc, 0xfff0d8, 1.12, 0xffe8c4, 1.55, 0], [10.5, 0x9db8c6, 0xfff4dc, 1.22, 0xfff0d6, 1.85, 0], [13, 0x9cbac9, 0xfff6e2, 1.3, 0xfff4e0, 2.05, 0], [15.5, 0x9fb7c2, 0xfff2da, 1.24, 0xfff0d0, 1.85, 0],   /* 3D.58: the light climbs to noon and eases off through the afternoon */
-  [17, 0xb4b2a8, 0xffe8c8, 1.12, 0xffd8a8, 1.6, .1], [18.4, 0xd2a080, 0xffd0a6, 1.06, 0xffb27a, 1.45, .3], [19.4, 0xc8906c, 0xf8c09a, 1.02, 0xf4a070, 1.2, .6],
-  [20.5, 0x6a5e70, 0xb0a6bc, 1.1, 0xc8b0b4, .9, .85], [21.6, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1], [24, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1]];   // V3D.15: nights brighter again (.95 / .55 -> 1.18 / .72)   // V3D.12: nights brighter (were .7 / .35)
+  /* 3D.564 owner, 17 Dec: "the day light and night change is too sudden. they should be gradual like real day and night time change".
+     Dusk now runs from the afternoon softening (16:00) through golden hour, sunset, the afterglow and the blue hour to full night at 22:30;
+     dawn from the first grey at 04:00 through the blue hour, sunrise and the golden morning to full day at 10:00. light() also smooths the
+     corners between these steps, so the light never speeds up or slows down with a jolt. (Was 3D.100: 17:00 to 21:36 and 04:00 to 08:48.) */
+  [0, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1], [3.8, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1],
+  [4.6, 0x3c4564, 0x8c96c0, 1.16, 0xb0b8dc, .76, .98], [5.3, 0x534e68, 0x9e9cb6, 1.12, 0xc0b0bc, .84, .92], [6, 0x86707a, 0xd0aeaa, 1.07, 0xe4a88c, .96, .78],   // pre-dawn grey, blue hour, first sun
+  [6.8, 0xb98a72, 0xf0bc9a, 1.02, 0xf4a070, 1.12, .55], [7.7, 0xc89a7c, 0xfcccaa, 1.05, 0xffb27a, 1.32, .3], [8.7, 0xb4a898, 0xffe2c4, 1.09, 0xffd2a4, 1.5, .1],   // sunrise, the golden morning
+  [9.8, 0x9fb2bc, 0xfff0d8, 1.15, 0xffe8c4, 1.7, 0], [11, 0x9db8c6, 0xfff4dc, 1.24, 0xfff0d6, 1.92, 0], [13, 0x9cbac9, 0xfff6e2, 1.3, 0xfff4e0, 2.05, 0], [15, 0x9fb7c2, 0xfff2da, 1.24, 0xfff0d0, 1.85, 0],   /* 3D.58: the light climbs to noon and eases off through the afternoon */
+  [16.3, 0xaab4b4, 0xffecce, 1.17, 0xffe0b8, 1.72, .03], [17.4, 0xbcae9e, 0xffe0bc, 1.1, 0xffcc98, 1.56, .14], [18.4, 0xd0a080, 0xffd0a6, 1.06, 0xffb27a, 1.42, .3],   // late afternoon, golden hour
+  [19.3, 0xc88c6c, 0xf6bc98, 1.02, 0xf4a070, 1.2, .5], [20.1, 0x8a6a74, 0xcaaab4, 1.06, 0xd8aca8, .98, .72], [20.9, 0x534e68, 0x9e9cb6, 1.12, 0xc0b0bc, .84, .88],   // sunset, afterglow, blue hour
+  [21.8, 0x3c4564, 0x8c96c0, 1.16, 0xb0b8dc, .76, .97], [22.6, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1], [24, 0x33405c, 0x8494c4, 1.18, 0xaabfe6, .72, 1]];   // V3D.15: nights brighter again (.95 / .55 -> 1.18 / .72)   // V3D.12: nights brighter (were .7 / .35)
 const CUTKEYS = [   // 3D.499 the opening, 04:40 to sunrise: deep blue night (the four's torches are the main light), grey-blue by 05:45, the warm sunrise only at the very end (6.0 = the game's own 06:00)
   [4.5, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [4.67, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [5.2, 0x0e1730, 0x40507e, .56, 0x6072a8, .3, 1], [5.55, 0x222e4a, 0x66769c, .62, 0x8094bc, .38, 1],
   [5.8, 0x445068, 0x8a9abc, .8, 0x9aa8c8, .55, .9], [5.93, 0x8a7a84, 0xc8b0b4, 1.02, 0xe0b0a0, .92, .75], [6, 0x8b7070, 0xcca8a2, 1.06, 0xdeb09c, .99, .75], [6.6, 0xb98a72, 0xf0bc9a, 1.02, 0xf4a070, 1.12, .6]];
 const cA = new THREE.Color(), cB = new THREE.Color();
 let glowNow = -1, sunH = -1;
-function light(h, K = KEYS) {
+const keyAt = (h, K, out) => {   // the plain straight-line value between two steps: [sky r g b, hemi r g b, hemi I, sun r g b, sun I, glow]
   let i = 0; while (i < K.length - 2 && h >= K[i + 1][0]) i++;
   const a = K[i], b = K[i + 1], u = Math.max(0, Math.min(1, (h - a[0]) / (b[0] - a[0] || 1)));
-  const mix = (k) => cA.set(a[k]).lerp(cB.set(b[k]), u).clone(), num = (k) => a[k] + (b[k] - a[k]) * u;
-  scene.background = mix(1); hemi.color.copy(mix(2)); hemi.intensity = num(3); sun.color.copy(mix(4)); sun.intensity = num(5);
-  { const ss = (a, b) => { const x = Math.max(0, Math.min(1, (h - a) / (b - a))); return x * x * (3 - 2 * x); }, dw = ss(4.5, 7) * (1 - ss(19.5, 21.6));   /* 3D.100: the sun slides into the night light (was a jump at 5:30 and 20:30) */
+  cA.set(a[1]).lerp(cB.set(b[1]), u); out[0] = cA.r; out[1] = cA.g; out[2] = cA.b; cA.set(a[2]).lerp(cB.set(b[2]), u); out[3] = cA.r; out[4] = cA.g; out[5] = cA.b;
+  out[6] = a[3] + (b[3] - a[3]) * u; cA.set(a[4]).lerp(cB.set(b[4]), u); out[7] = cA.r; out[8] = cA.g; out[9] = cA.b; out[10] = a[5] + (b[5] - a[5]) * u; out[11] = a[6] + (b[6] - a[6]) * u; return out;
+};
+const LV = new Array(12).fill(0), LT = new Array(12).fill(0), SMOOTH = [-.6, -.3, 0, .3, .6], SMOOTH_W = [1, 2, 3, 2, 1];
+function light(h, K = KEYS) {
+  /* 3D.564: on the town's own clock, the light is the average of the steps over the 1.2 hours around now (weights 1 2 3 2 1), so the
+     corners between steps are rounded off and dusk and dawn change at an even, gentle pace. The opening keeps its own straight steps. */
+  if (K === KEYS) { LV.fill(0); for (let j = 0; j < 5; j++) { keyAt(((h + SMOOTH[j]) % 24 + 24) % 24, K, LT); for (let k = 0; k < 12; k++) LV[k] += LT[k] * SMOOTH_W[j] / 9; } }
+  else keyAt(h, K, LV);
+  const mix = (k) => new THREE.Color(LV[k], LV[k + 1], LV[k + 2]);
+  const a = [0, 1, 2, 6, 3, 10, 11], num = (k) => LV[a[k]], mixK = (k) => mix(k === 1 ? 0 : k === 2 ? 3 : 7);
+  scene.background = mixK(1); hemi.color.copy(mixK(2)); hemi.intensity = num(3); sun.color.copy(mixK(4)); sun.intensity = num(5);
+  { const ss = (a, b) => { const x = Math.max(0, Math.min(1, (h - a) / (b - a))); return x * x * (3 - 2 * x); }, dw = ss(4.2, 8.2) * (1 - ss(18.8, 22.4));   /* 3D.100: the sun slides into the night light (was a jump at 5:30 and 20:30); 3D.564 over a longer dusk and dawn (was 4.5 to 7, 19.5 to 21.6) */
     const f = Math.max(0, Math.min(1, (h - 6) / 14)), el = .75 + (Math.max(.12, Math.sin(Math.PI * f)) - .75) * dw, az = (f - .5) * 1.7 * dw, bx = -30, bz = 18, L = Math.hypot(bx, bz) * (1.25 - .45 * el);   /* 3D.58 the sun crosses the sky: long shadows morning and evening */
     const k = Math.round(h * 10) / 10; if (k !== sunH) { sunH = k; sun.position.set(MC.x + (bx * Math.cos(az) - bz * Math.sin(az)) / Math.hypot(bx, bz) * L, 22 + 34 * el, MC.z + (bx * Math.sin(az) + bz * Math.cos(az)) / Math.hypot(bx, bz) * L); renderer.shadowMap.needsUpdate = true; } }
   const g = Math.round(num(6) * 50) / 50;
@@ -1386,10 +1402,10 @@ class Actor {
       this.spd += (v - this.spd) * Math.min(1, dt * 5); this.movT = vn > .07 ? 0 : (this.movT ?? 9) + dt; }   /* 3D.57: slow drifts (.07+) walk too, never glide in the idle pose */   /* 3D.41 movT: time since the body last really moved (raw, no smoothing lag) */   // V3D.20 ground speed (model units / s) for stride matching
     const gy = groundH(x, z); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale); this.last = { x, z };
     this.sh.position.set(x, gy + .02, z); this.sh.scale.setScalar(scale);
-    if (this.beam) { this.beam.position.set(x + Math.sin(this.yaw) * .25, gy + .05, z + Math.cos(this.yaw) * .25); this.beam.rotation.y = this.yaw + Math.PI; this.beam.visible = this.o.visible && glowNow > .3; }
+    if (this.beam) { this.beam.position.set(x + Math.sin(this.yaw) * .25, gy + .05, z + Math.cos(this.yaw) * .25); this.beam.rotation.y = this.yaw + Math.PI; this.beam.visible = this.o.visible && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
   }
   isMov() { return !!this.last && (this.movT ?? 9) < .25; }   /* 3D.100: unknown = not moving (paused at the start, they all walked on the spot) */   /* 3D.41: moving right now, measured from the body itself */
-  show(v) { if (!v) { this.spd = 0; this.last = null; this.movT = 9; this.hist = null; } this.o.visible = v; this.sh.visible = v; if (this.beam) this.beam.visible = v && glowNow > .3; }
+  show(v) { if (!v) { this.spd = 0; this.last = null; this.movT = 9; this.hist = null; } this.o.visible = v; this.sh.visible = v; if (this.beam) this.beam.visible = v && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
   dispose() { scene.remove(this.o); scene.remove(this.sh); if (this.beam) scene.remove(this.beam); const sk = new Set(); this.o.traverse((n) => { if (n.skeleton) sk.add(n.skeleton); }); for (const k of sk) k.dispose(); }   /* 3D.169: each skinned model owns a bone texture; never freed, it piled up with every zombie killed (play-test crashes) */
 }
 // ---------------------------------------------------------------- job hats (V3D.12): simple toon shapes parented to the head
