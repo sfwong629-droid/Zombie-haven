@@ -99,11 +99,11 @@ const DETAIL_GLSL = `
   float dh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float dn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(mix(dh(i), dh(i + vec3(1,0,0)), f.x), mix(dh(i + vec3(0,1,0)), dh(i + vec3(1,1,0)), f.x), f.y), mix(mix(dh(i + vec3(0,0,1)), dh(i + vec3(1,0,1)), f.x), mix(dh(i + vec3(0,1,1)), dh(i + vec3(1,1,1)), f.x), f.y), f.z); }
-  vec3 surfDetail(vec3 c, vec3 P, vec3 N) {
+  vec3 surfDetail(vec3 c, vec3 P, vec3 N, float soft) {
     float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = mx > 0. ? (mx - mn) / mx : 0.;
     float big = dn(P * .9), mid = dn(P * 3.3 + 7.), fine = dn(P * 14. + 3.);
     c *= .86 + .22 * big + .14 * (mid - .5) + .08 * (fine - .5);
-    float wood = step(c.b * 1.25, c.r) * step(c.b, c.g) * smoothstep(.25, .45, sat) * step(mx, .55);   /* browns */
+    float hard = 1. - soft; float wood = hard * step(c.b * 1.25, c.r) * step(c.b, c.g) * smoothstep(.25, .45, sat) * step(mx, .55);   /* browns */
     float up = abs(N.y), vert = 1. - smoothstep(.25, .5, up), slope = smoothstep(.25, .4, up) * (1. - smoothstep(.93, .99, up));
     /* planks: lines across vertical faces (horizontal boards), grain along them */
     float pl = fract(P.y * 5.2 + floor(dn(P * 1.7) * 2.) * .5); float seam = 1. - smoothstep(.0, .07, min(pl, 1. - pl));
@@ -112,24 +112,30 @@ const DETAIL_GLSL = `
     /* shingles / sheets on sloped roofs */
     float row = fract((P.y * 1.4 + (P.x + P.z) * .0) * 4.5), col = fract((P.x - P.z) * 2.6 + floor(P.y * 1.4 * 4.5) * .5);
     float sh = (1. - smoothstep(.0, .09, row)) + (1. - smoothstep(.0, .05, min(col, 1. - col))) * .6;
-    float roofy = step(mx, .5); c = mix(c, c * .55, clamp(sh, 0., 1.) * slope * roofy);   /* not on pale canvas */ c *= 1. - slope * roofy * .22 * (dn(vec3(floor((P.x - P.z) * 2.6), floor(P.y * 6.3), 0.)) - .5);
+    float roofy = step(mx, .5) * hard; c = mix(c, c * .55, clamp(sh, 0., 1.) * slope * roofy);   /* not on pale canvas */ c *= 1. - slope * roofy * .22 * (dn(vec3(floor((P.x - P.z) * 2.6), floor(P.y * 6.3), 0.)) - .5);
     /* asphalt and concrete lying flat: aggregate, tar patches, wear */
     float grey = (1. - smoothstep(.08, .2, sat)) * smoothstep(.97, 1., up) * step(mx, .5);
-    float spk = step(.82, dn(P * 22.)); c = mix(c, c * (1.25 + .3 * dn(P * 40.)), grey * spk * .6);
-    c = mix(c, c * .7, grey * smoothstep(.62, .7, dn(P * .55 + 11.)) * .8);
-    c = mix(c, c * 1.15, grey * smoothstep(.55, .8, dn(vec3(P.x * .3, 0., P.z * 1.8))) * .5);
+    if (grey > .01) { vec2 q = P.xz;
+      float spk = step(.7, dn(P * 26.)), spk2 = step(.8, dn(P * 51. + 3.)); c = mix(c, c * (1.45 + .4 * dn(P * 40.)), grey * spk * .7); c = mix(c, c * .55, grey * spk2 * .6);   /* aggregate: pale and dark chips */
+      c *= 1. - grey * .25 * (dn(P * 1.3 + 5.) - .5);                                                                   /* sun-bleached and damp areas */
+      { vec2 ci = floor(q / vec2(1.7, 1.1)), cf = fract(q / vec2(1.7, 1.1)); float on = step(.8, dh(vec3(ci, 3.))), bx = step(.12, cf.x) * step(cf.x, .88) * step(.15, cf.y) * step(cf.y, .85);
+        c = mix(c, c * .62, grey * on * bx); c = mix(c, c * .45, grey * on * bx * (1. - step(.16, cf.x) * step(cf.x, .84) * step(.19, cf.y) * step(cf.y, .81))); }   /* tar patch repairs with a darker seam */
+      { vec2 g2 = q * .8, i2 = floor(g2), f2 = fract(g2); float d1 = 9., d2 = 9.; for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) { vec2 o = vec2(xx, yy), cc = o + vec2(dh(vec3(i2 + o, 1.)), dh(vec3(i2 + o, 2.))) * .8 + .1; float dd = length(cc - f2); if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; }
+        float crack = (1. - smoothstep(.0, .03, d2 - d1)) * smoothstep(.45, .6, dn(P * .7 + 9.)); c = mix(c, c * .3, grey * crack); }   /* cracks */
+      c = mix(c, c * .5, grey * smoothstep(.72, .78, dn(P * 1.9 + 21.)) * .7);                                           /* oil stains */
+    }
     /* grounding: the foot of every wall is a little darker */
     /* weathering on plain walls: rain streaks down from the top, damp and dirt at the foot */
     float streak = dn(vec3((P.x + P.z) * 6., P.y * .6, 0.)) * dn(vec3((P.x + P.z) * 2.3, P.y * 1.5, 5.));
-    c *= 1. - vert * (1. - wood) * .22 * smoothstep(.25, .6, streak);
+    c *= 1. - hard * vert * (1. - wood) * .22 * smoothstep(.25, .6, streak);
     c *= mix(1., .55 + .45 * smoothstep(.0, 1.1, P.y), vert);
     return c; }`;
-function matDetail(m) {
+function matDetail(m, soft = false) {
   if (!LOOK2 || m.userData.det) return m; m.userData.det = 1; const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r);
     if (!/vDP;/.test(sh.vertexShader)) sh.vertexShader = 'varying vec3 vDP; varying vec3 vDN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  { vec4 wp = vec4(transformed, 1.);\nvec3 on = objectNormal;\n  #ifdef USE_INSTANCING\n  wp = instanceMatrix * wp; on = mat3(instanceMatrix) * on;\n  #endif\n  vDP = (modelMatrix * wp).xyz; vDN = normalize(mat3(modelMatrix) * on); }');
-    sh.fragmentShader = 'varying vec3 vDP; varying vec3 vDN;\n' + DETAIL_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = surfDetail(diffuseColor.rgb, vDP, normalize(vDN));'); };
-  m.customProgramCacheKey = () => 'det1'; return m; }
+    sh.fragmentShader = 'varying vec3 vDP; varying vec3 vDN;\n' + DETAIL_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = surfDetail(diffuseColor.rgb, vDP, normalize(vDN), ' + (soft ? '1.' : '0.') + ');'); };
+  m.customProgramCacheKey = () => soft ? 'det1s' : 'det1'; return m; }
 const toon = (c) => MATS[c] ||= matDetail(new THREE.MeshToonMaterial({ color: new THREE.Color(c), gradientMap: grad }));
 const winMat = new THREE.MeshBasicMaterial({ color: 0x4a3a28 });
 const hullMats = new Map();
@@ -258,8 +264,8 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
         g = mix(g, g * .80, smoothstep(.66, .80, gn(vec2(p.x * 1.6, p.y * 5.) + 11.)) * (1. - grass) * .7);   // ruts
         ${LOOK2 ? `{   /* look study: grass blades, clover and small flowers, dry bare patches; dirt with cracks, stones and boot prints */
           float bl = gn(vec2(p.x * 26. + p.y * 9., p.y * 26. - p.x * 9.)), bl2 = gn(vec2(p.x * 11. - p.y * 21., p.y * 11. + p.x * 21.) + 5.);
-          g *= mix(1., .84 + .3 * bl * bl2, grass);
-          { vec2 q = p * 3.2, ci = floor(q), cf = fract(q); float on = step(.9, gh(ci + 2.)) * grass, dd = length(cf - vec2(gh(ci + 4.), gh(ci + 6.)) * .7 - .15);
+          g *= mix(1., .7 + .55 * bl * bl2, grass); g *= mix(1., .8 + .3 * gn(p * 1.1 + 2.), grass); g = mix(g, g * vec3(.72, .85, .6), grass * smoothstep(.6, .75, gn(p * 5.3 + 1.)) * .7);
+          { vec2 q = p * 3.2, ci = floor(q), cf = fract(q); float on = step(.84, gh(ci + 2.)) * grass, dd = length(cf - vec2(gh(ci + 4.), gh(ci + 6.)) * .7 - .15);
             vec3 fc = gh(ci + 8.) > .5 ? vec3(.95, .92, .78) : vec3(.95, .78, .25); g = mix(g, fc * .9, on * (1. - smoothstep(.035, .06, dd))); }
           g = mix(g, g * vec3(1.18, 1.05, .78), grass * smoothstep(.68, .8, gf(p * .35 + 17.)) * .6);
           vec2 cv = vor(p * 1.6); float ck = (1. - smoothstep(.0, .03, cv.y - cv.x)) * smoothstep(.5, .7, gn(p * .8 + 4.));
@@ -507,7 +513,7 @@ const rubbleG = merge([dode(.22, 0).scale(1.4, .5, 1).translate(0, .06, 0), box(
 const crateG = box(.36, .36, .36).translate(0, .18, 0);
 let forest = [], forestKey = '';
 function inst(geo, list, colorFn, th) {
-  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad })), Math.max(1, list.length)), m = new THREE.Matrix4();
+  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
   im.count = list.length;
   list.forEach(([x, z, s, r], i) => { m.compose(new THREE.Vector3(x, groundH(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * 6, 0)), new THREE.Vector3(s, s * (.9 + r * .25), s)); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(colorFn(r))); });
   im.castShadow = true; im.receiveShadow = true; scene.add(im); addHull(im, th); return im;
@@ -525,7 +531,7 @@ const binG = merge([new THREE.BoxGeometry(.62, .62, .42).translate(0, .31, 0), n
 const stumpG = cyl(.15, .2, .26, 8).translate(0, .13, 0), stumpTopG = cyl(.135, .135, .03, 8).translate(0, .275, 0), ribbonG = cyl(.16, .16, .1, 10).translate(0, .42, 0), flagG = merge([cyl(.02, .02, .9, 5).translate(0, .45, 0), new THREE.BoxGeometry(.28, .17, .015).translate(.15, .8, 0)]);
 const pebbleG = merge([new THREE.OctahedronGeometry(.07, 0).scale(1.2, .55, 1).translate(0, .03, 0), new THREE.OctahedronGeometry(.05, 0).scale(1, .55, 1.2).translate(.11, .02, .05)]);
 function instD(geo, list, colorFn, shadow) {   // small scatter: no outline, one draw call each
-  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad })), Math.max(1, list.length)), m = new THREE.Matrix4();
+  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
   im.count = list.length;
   list.forEach(([x, z, s, r], i) => { m.compose(new THREE.Vector3(x, groundH(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * 9, 0)), new THREE.Vector3(s, s * (.8 + r * .4), s)); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(colorFn(r))); });
   im.castShadow = !!shadow; im.receiveShadow = true; scene.add(im); return im;
@@ -714,12 +720,43 @@ function farmBarn(P, F) {   // 3D.544: the barn is a collapsed ruin nobody can s
   for (const [x, z, h] of [[-2.2, -1.2, .8], [-.3, .0, .6], [1.1, -1.4, .9], [2.3, .6, .7], [-3.0, 1.4, .6], [.3, 1.5, .5], [-1.5, -.2, .7], [3.0, -1.7, .5]]) P.put(new THREE.ConeGeometry(.2 * S * 1.4, h * S * 1.3, 5), hash(x * 7, z * 5) > .5 ? '#6f8a36' : '#7d8a34', M(x, h / 2 + .1, z));   // weeds through the floor
   for (const s2 of [-1, 1]) { P.put(box(.2 * S, .44 * S, .2 * S), '#6a4528', M(1.9 + s2 * .15, .22, 2.65, .25 * s2)); P.put(box(.22 * S, .14 * S, .44 * S), '#4a2e1c', M(1.9 + s2 * .15, .07, 2.77, .25 * s2)); }   // the uncle's boots, just outside the doors
 }
-function farmWell(P, F) { const k = F.well, cx = (k.x + .5) * T, cz = (k.y + .5) * T, S = .7;
+function farmWell(P, F) { if (LOOK2) return farmWell2(P, F); const k = F.well, cx = (k.x + .5) * T, cz = (k.y + .5) * T, S = .7;
   P.put(cyl(.62, .66, .5, 10), '#8a857a', M4(cx, .25, cz)); P.put(cyl(.42, .42, .06, 10), '#1c1a18', M4(cx, .5, cz));   // the dry well: a stone ring and a black hole
   P.put(cyl(.07 * S, .5 * S, 5.0 * S, 4), '#8a9499', M4(cx - .45, 2.5 * S, cz)); for (const y of [1.2, 2.4, 3.6]) P.put(box((.9 - y * .15) * S, .05, (.9 - y * .15) * S), '#6f7780', M4(cx - .45, y * S, cz, .785));
   P.put(cyl(.9 * S, .9 * S, .03, 12), '#c9ced0', M4(cx - .45, 5.1 * S, cz + .32, 0, Math.PI / 2)); for (let i = 0; i < 4; i++) P.put(box(1.9 * S, .1, .04), '#9aa3a8', M4(cx - .45, 5.1 * S, cz + .36, 0, 0, i * .785 + .2));   // the wheel; a blade is missing at the top
   P.put(box(.05, .5 * S, .9 * S), '#a33a2e', M4(cx - .45, 5.1 * S, cz - .75 * S)); P.put(box(.05, .05, .6 * S), '#5d6570', M4(cx - .45, 5.1 * S, cz - .1));   // the tail vane
   P.put(box(.06, .06, 1.0), '#6a4528', M4(cx - .45, 1.05, cz, 0, 0, 0)); P.put(cyl(.15, .17, .26, 8), '#5a6e7a', M4(cx + .05, .7, cz + .1));   // a bucket
+}
+
+/* LOOK STUDY: the dry well and its windmill, redrawn. The well: a ring of fieldstones two courses high with a mortar cap, boards
+   laid half over the hole, a winch frame. The windmill: a steel lattice tower on four splayed legs with cross bracing, a ladder and
+   a small platform, an 18-blade wheel in two rims (two blades gone), the gearbox and the red tail vane; its pump rod comes down to a
+   pump head with a spout over a wooden trough. */
+function farmWell2(P, F) {
+  const k = F.well, cx = (k.x + .5) * T, cz = (k.y + .5) * T, ST = ['#8c8478', '#9a9080', '#7c7468', '#a39b8e'];
+  for (let c = 0; c < 2; c++) for (let i = 0; i < 14; i++) { const a = (i + c * .5) / 14 * 6.283, h = hash(i, c * 7); P.put(lump(.15 + h * .03, i + c * 20, .18).scale(1.2, .8, 1), ST[(i + c) % 4], M4(cx + Math.cos(a) * .6, .1 + c * .2, cz + Math.sin(a) * .6, -a)); }
+  P.put(cyl(.68, .68, .06, 28), '#a8a196', M4(cx, .42, cz)); P.put(cyl(.46, .46, .07, 28), '#151311', M4(cx, .43, cz));
+  for (let i = 0; i < 3; i++) P.put(box(1.1, .04, .2), ['#7a6248', '#8a6a44', '#6e5a44'][i], M4(cx + .1, .48 + i * .005, cz - .25 + i * .22, .08 * (i - 1)));
+  for (const s of [-1, 1]) P.put(box(.08, 1.2, .08), '#5a4630', M4(cx + s * .62, 1.0, cz - .55)); P.put(cyl(.05, .05, 1.4, 10), '#5a4630', M4(cx, 1.45, cz - .55, 0, 0, Math.PI / 2)); P.put(cyl(.09, .09, .3, 12), '#4a3a28', M4(cx, 1.45, cz - .55, 0, 0, Math.PI / 2));
+  // the windmill, standing beside the well
+  const wx = cx - 1.25, wz = cz + .3, Ht = 4.6, B = .55, Tp = .14, STL = '#8a949a', STD = '#6f7880', leg = (sx, sz) => { const bx = wx + sx * B, bz = wz + sz * B, tx = wx + sx * Tp, tz = wz + sz * Tp; return [bx, bz, tx, tz]; };
+  const legs = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => leg(a, b));
+  const rod = (x0, y0, z0, x1, y1, z1, r, col) => { const v = new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0), L = v.length(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize());
+    P.put(cyl(r, r, L, 6), col, new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), q, new THREE.Vector3(1, 1, 1))); };
+  for (const [bx, bz, tx, tz] of legs) { rod(bx, 0, bz, tx, Ht, tz, .045, STL); P.put(box(.2, .12, .2), '#8a857a', M4(bx, .06, bz)); }
+  const at = (l, y) => { const [bx, bz, tx, tz] = legs[l], u = y / Ht; return [bx + (tx - bx) * u, bz + (tz - bz) * u]; };
+  for (let lv = 0; lv < 4; lv++) { const y0 = lv * Ht / 4.4 + .3, y1 = (lv + 1) * Ht / 4.4 + .3; for (let l = 0; l < 4; l++) { const m = (l + 1) % 4, [a0x, a0z] = at(l, y0), [b1x, b1z] = at(m, y1), [a1x, a1z] = at(l, y1), [b0x, b0z] = at(m, y0);
+      rod(a0x, y0, a0z, b1x, y1, b1z, .015, STD); rod(b0x, y0, b0z, a1x, y1, a1z, .015, STD); rod(a0x, y0, a0z, b0x, y0, b0z, .022, STL); } }
+  for (let i = 0; i < 13; i++) { const y = .3 + i * .3, [ax, az] = at(0, y), [bx2, bz2] = at(1, y); rod(ax + .06, y, az - .02, bx2 - .06, y, bz2 - .02, .012, STD); }   // ladder rungs on one face
+  P.put(box(.7, .05, .7), '#6a5238', M4(wx, Ht - .35, wz)); for (const [dx, dz] of [[-.35, 0], [.35, 0], [0, -.35], [0, .35]]) P.put(box(dx ? .03 : .7, .3, dx ? .7 : .03), STD, M4(wx + dx, Ht - .18, wz + dz));
+  const hy = Ht + .25, hz = wz + .28; P.put(box(.36, .26, .5), '#5d6570', M4(wx, hy, wz)); P.put(cyl(.1, .1, .14, 14), '#4a5058', M4(wx, hy, hz, 0, Math.PI / 2));
+  const R0 = .32, R1 = 1.05; P.put(new THREE.TorusGeometry(R1, .022, 6, 40), STL, M4(wx, hy, hz + .05)); P.put(new THREE.TorusGeometry(R0 + .25, .018, 6, 32), STL, M4(wx, hy, hz + .05));
+  for (let i = 0; i < 18; i++) { if (i === 2 || i === 9) continue; const a = i / 18 * 6.283, r = (R0 + R1) / 2; P.put(box(R1 - R0, .022, .2), '#c9ced0', M4(wx + Math.cos(a) * r, hy + Math.sin(a) * r, hz + .05, 0, .35, a).multiply(new THREE.Matrix4())); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .2; rod(wx, hy, hz, wx + Math.cos(a) * R1, hy + Math.sin(a) * R1, hz + .05, .012, STD); }
+  P.put(box(.04, .04, 1.3), STD, M4(wx, hy, wz - .7)); P.put(box(.03, .62, .9), '#a33a2e', M4(wx, hy + .05, wz - 1.25)); P.put(box(.032, .08, .7), '#f2ead8', M4(wx, hy + .05, wz - 1.25));
+  rod(wx, hy - .15, wz, wx, .9, wz, .02, '#4a5058');   // pump rod
+  P.put(cyl(.09, .11, .7, 12), '#5d6570', M4(wx, .55, wz)); P.put(cyl(.035, .035, .45, 8), '#5d6570', M4(wx + .22, .78, wz, 0, 0, Math.PI / 2 - .25));
+  P.put(box(1.1, .28, .42), '#6a4a2e', M4(wx + .75, .16, wz + .05)); P.put(box(1.0, .04, .34), '#2a3a40', M4(wx + .75, .27, wz + .05));
 }
 function farmFence(P, pts, seed) {   // a broken post-and-wire fence: posts every ~1.3 units, some gone or leaning, the wire sagging and missing in places
   for (let s = 0; s + 1 < pts.length; s++) { const [x0, y0] = pts[s], [x1, y1] = pts[s + 1], len = Math.hypot(x1 - x0, y1 - y0) * T, n = Math.max(1, Math.round(len / 1.3)), ax = (x1 - x0) * T / n, az = (y1 - y0) * T / n, yaw = Math.atan2(-(y1 - y0), x1 - x0), alive = [];
@@ -727,6 +764,20 @@ function farmFence(P, pts, seed) {   // a broken post-and-wire fence: posts ever
       if (!gone) P.put(cyl(.05, .065, 1.15, 5), '#6a5a48', M4(x, .55, z, 0, r > .85 ? .25 : 0, r > .8 ? .22 : 0)); }
     for (let i = 0; i < n; i++) { if (!alive[i] || !alive[i + 1]) { if (hash(seed + i, s + 4) < .5) continue; }
       for (const [y, h] of [[.95, 1], [.55, .9]]) { if (hash(seed * 3 + i, s * 5 + y * 10) < .22) continue; const sag = hash(i, s + 8) * .18; P.put(box(len / n, .018, .018), '#3a3836', M4(x0 * T + ax * (i + .5), y * h - sag, y0 * T + az * (i + .5), yaw, 0, (hash(i, 2) - .5) * .2)); } } }
+}
+
+/* LOOK STUDY: crops gone to seed, as plants: corn stalks with drooping dry leaves and a cob, wheat in clumps of stalks with heavy heads,
+   and weeds as low leafy lumps (in place of the cones) */
+function cropPlant(Q, crop, x, z, h0) {
+  if (crop === 'corn') { const ht = .9 + h0 * .5, lean = (h0 - .5) * .25, col = h0 > .55 ? '#cdb35c' : '#b09a50';
+    Q.put(cyl(.022, .035, ht, 6), '#b8a45c', M4(x, ht / 2, z, 0, 0, lean));
+    for (let i = 0; i < 4; i++) { const y = ht * (.3 + i * .17), a = i * 2.2 + h0 * 6; Q.put(box(.4, .012, .07), col, M4(x + Math.cos(a) * .17 - lean * y, y - .06, z - Math.sin(a) * .17, a, 0, -.5)); }
+    if (h0 > .45) Q.put(cyl(.035, .045, .2, 8), '#c9b06a', M4(x + .05, ht * .55, z, 0, 0, .35));
+    Q.put(box(.012, .2, .012), '#c9a84c', M4(x - lean * ht, ht + .08, z)); }
+  else if (crop === 'wheat') { for (let i = 0; i < 6; i++) { const a = i * 1.05 + h0 * 5, r = .05 + (i % 3) * .03, ht = .45 + hash(i, h0 * 9) * .25, lx = Math.cos(a) * .18, lz = Math.sin(a) * .18;
+      Q.put(cyl(.008, .01, ht, 4), '#b39440', M4(x + Math.cos(a) * r, ht / 2, z + Math.sin(a) * r, 0, lz, -lx)); Q.put(box(.035, .12, .035), h0 > .5 ? '#d4b257' : '#c3a04a', M4(x + Math.cos(a) * r - lx * ht * .9, ht + .02, z + Math.sin(a) * r + lz * ht * .9, a, lz * 1.6, -lx * 1.6)); } }
+  else { const s = .14 + h0 * .12; Q.put(lump(s, h0 * 9, .25).scale(1.3, .7, 1.1), h0 > .6 ? '#7a8a3a' : h0 > .25 ? '#5f7a34' : '#6e7432', M4(x, s * .45, z));
+    if (h0 > .7) Q.put(cyl(.01, .012, .5, 4), '#8a8f3e', M4(x + .05, .3, z, 0, .2, .2)); }
 }
 function buildFarm() {
   const Wd = G.Wd, on = Wd.farmIsOn(), W = G.world, B = Wd.BUILD, hq = W.buildings.some((b) => b.type === 'hq' && !b.cut);
@@ -746,7 +797,17 @@ function buildFarm() {
     if (r < .05) PF.put(box(.8 + r * 4, .012, .6), '#47453f', M4(cx + (r - .05) * 6, .045, cz + .3, r * 20));   // a patched pothole
     // gravel shoulders on the open sides, weeds in them
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (isRoad(nx, ny) || Wd.hwyAt(nx, ny)) continue;
-      const sw = dx ? .6 : T, sd = dx ? T : .6; PF.put(box(sw, .03, sd), hash(x + nx, y + ny) < .5 ? '#a39a86' : '#968d7a', M4(cx + dx * (T / 2 + .3), .015, cz + dy * (T / 2 + .3)));
+      const sw = dx ? .6 : T, sd = dx ? T : .6;
+      if (LOOK2) { const n = 3, along = dx ? [0, 1] : [1, 0];   /* a concrete curb in short lengths (rounded top, chipped, one now and then broken and tipped), a gutter line, gravel beyond */
+        for (let i = 0; i < n; i++) { const h1 = hash(x * 11 + i + dx * 3, y * 13 + dy * 5 + i), t = (i + .5) / n - .5, L = T / n - .04, px = cx + dx * (T / 2 + .1) + along[0] * t * T, pz = cz + dy * (T / 2 + .1) + along[1] * t * T;
+          if (h1 < .07) { PF.put(lump(.09, h1 * 99, .3), '#a8a49a', M4(px + .2, .05, pz + .1)); continue; }
+          const tip = h1 > .93 ? .35 : 0, col = h1 < .4 ? '#b5b1a6' : h1 < .75 ? '#a9a59a' : '#c0bcb0';
+          P.put(new RoundedBoxGeometry(dx ? .2 : L, .2, dx ? L : .2, 3, .05), col, M4(px, .1 - tip * .1, pz, (h1 - .5) * .04, dy ? tip : 0, dx ? tip : 0));
+          if (h1 > .6 && h1 < .7) P.put(box(dx ? .21 : .12, .06, dx ? .12 : .21), '#8a867c', M4(px + along[0] * .1, .17, pz + along[1] * .1)); }
+        PF.put(box(dx ? .08 : T, .012, dx ? T : .08), '#3e3c38', M4(cx + dx * (T / 2 - .06), .045, cz + dy * (T / 2 - .06)));
+        PF.put(box(sw, .02, sd), hash(x + nx, y + ny) < .5 ? '#8e8676' : '#857d6e', M4(cx + dx * (T / 2 + .5), .01, cz + dy * (T / 2 + .5)));
+        for (let i = 0; i < 7; i++) { const a = hash(x * 3 + i, y + dx * 9 + dy * 4), b2 = hash(y * 7 + i, x + dy * 9); PF.put(dode(.04 + a * .04, 0), ['#9a9488', '#7e786c', '#b0aa9c'][i % 3], M4(cx + dx * (T / 2 + .35 + a * .45) + along[0] * (b2 - .5) * T, .03, cz + dy * (T / 2 + .35 + a * .45) + along[1] * (b2 - .5) * T)); }
+      } else PF.put(box(sw, .03, sd), hash(x + nx, y + ny) < .5 ? '#a39a86' : '#968d7a', M4(cx + dx * (T / 2 + .3), .015, cz + dy * (T / 2 + .3)));
       if (hash(x * 5 + dx, y * 7 + dy) < .35) PF.put(new THREE.ConeGeometry(.1, .32, 4), '#7d8a34', M4(cx + dx * (T / 2 + .2) + (hash(x, y) - .5) * .6 * (dy ? 1 : 0), .16, cz + dy * (T / 2 + .2) + (hash(y, x) - .5) * .6 * (dx ? 1 : 0))); }
   }
   // lane lines: dashed faded yellow along the middle (between the road's two tiles), faded white edge lines
@@ -786,8 +847,9 @@ function buildFarm() {
     F.fields.forEach((f, fi) => { const soil = f.crop === 'corn' ? '#7a6540' : f.crop === 'wheat' ? '#80693f' : '#72683d';
       for (let yy = f.y; yy < f.y + f.h; yy++) for (let xx = f.x; xx < f.x + f.w; xx++) { if (inTown(xx, yy) || W.buildings.some((q) => xx >= q.x && xx < q.x + q.w && yy >= q.y && yy < q.y + q.h)) continue;
         const cx = (xx + .5) * T, cz = (yy + .5) * T; Q.put(box(T * 1.0, .03, T * 1.0), soil, M4(cx, .012, cz));
-        for (let r = 0; r < 3; r++) { const z = cz - T / 3 + r * T / 3; Q.put(box(T, .08, .5), '#6a5538', M4(cx, .06, z));   // the ridge
+        for (let r = 0; r < 3; r++) { const z = cz - T / 3 + r * T / 3; if (LOOK2) { Q.put(new THREE.BoxGeometry(T, .035, .46), '#77623f', M4(cx, .03, z)); Q.put(new THREE.BoxGeometry(T, .012, .14), '#4e3d28', M4(cx, .02, z + T / 6)); } else Q.put(box(T, .08, .5), '#6a5538', M4(cx, .06, z));   // the ridge
           for (let j = 0; j < 4; j++) { const h0 = hash(xx * 13 + r * 5 + j, yy * 7 + fi * 3 + r); if (h0 < (f.crop === 'wheat' ? .62 : f.crop === 'weeds' ? .45 : .58)) continue; const x = cx - T / 2 + (j + .5) * T / 4 + (h0 - .5) * .3;
+            if (LOOK2) { cropPlant(Q, f.crop, x, z + (h0 - .5) * .2, h0); continue; }
             if (f.crop === 'corn') { const ht = .5 + h0 * .4; Q.put(new THREE.ConeGeometry(.2, ht, 5), h0 > .55 ? '#b8a050' : '#9c8a45', M4(x, ht / 2 + .08, z + (h0 - .5) * .2, 0, (h0 - .5) * .5, (h0 - .5) * .5)); if (h0 > .5) Q.put(box(.08, .3, .08), '#8a7436', M4(x + .05, ht * .6, z, 0, 0, .3)); }
             else if (f.crop === 'wheat') { const ht = .35 + h0 * .25; Q.put(new THREE.ConeGeometry(.17, ht, 4), h0 > .5 ? '#c9a84c' : '#b39440', M4(x, ht / 2 + .08, z, h0 * 6, (h0 - .5) * .4)); }
             else { const ht = .3 + h0 * .6; Q.put(new THREE.ConeGeometry(.24, ht, 5), h0 > .6 ? '#8a8f3e' : h0 > .25 ? '#6f8a36' : '#7a7a32', M4(x, ht / 2 + .08, z + (h0 - .5) * .3, h0 * 6, (h0 - .5) * .5, (h0 - .5) * .4)); } } } } });
@@ -950,6 +1012,27 @@ function cabin(P, w, d, roof, o = {}) {
   if (o.chimney) P.put(box(.3, .8, .3), '#8c8478', M4(w * .3, H + .5, -d * .2));
   if (o.sign) P.put(box(.5, .3, .05), o.sign, M4(w * .2, H - .15, d / 2 + .09));
   if (o.cross) { P.put(box(.32, .1, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); P.put(box(.1, .32, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); }
+  if (LOOK2) cabinDetail(P, w, d, roof, H, rise, half, len, ang, o, wall);
+}
+/* LOOK STUDY: the details every cabin-built building gets: rows of shingles and a ridge cap, fascia boards and a gutter with a downpipe,
+   a stone footing, framed windows with sills, shutters and a cross bar, a framed plank door with a handle, corner posts, a chimney cap */
+function cabinDetail(P, w, d, roof, H, rise, half, len, ang, o, wall) {
+  const rc = new THREE.Color(roof), dk = '#' + rc.clone().multiplyScalar(.72).getHexString(), lt = '#' + rc.clone().multiplyScalar(1.1).getHexString(), N = Math.max(4, Math.round(len / .22));
+  for (const sd of [1, -1]) { const dir = new THREE.Vector3(0, -Math.sin(ang), Math.cos(ang) * sd), nrm = new THREE.Vector3(0, Math.cos(ang), Math.sin(ang) * sd), ridge = new THREE.Vector3(0, H + rise / 2, half / 2 * sd).addScaledVector(dir, -len / 2);
+    for (let k = 0; k < N; k++) { const c = ridge.clone().addScaledVector(dir, len * (k + .6) / N).addScaledVector(nrm, .065); P.put(box(w + .42, .035, len / N * 1.05), k % 2 ? dk : roof, M4(c.x, c.y, c.z, 0, sd * (ang + .07))); }
+    const e = ridge.clone().addScaledVector(dir, len); P.put(box(w + .46, .12, .05), '#4a3220', M4(0, e.y - .02, e.z + .02 * sd));   // fascia
+    if (sd > 0) { P.put(cyl(.05, .05, w + .3, 10), '#7d8388', M4(0, e.y - .08, e.z + .08, 0, 0, Math.PI / 2)); P.put(cyl(.03, .03, e.y - .1, 8), '#7d8388', M4(w / 2 + .1, (e.y - .1) / 2, e.z + .08)); } }
+  P.put(box(w + .5, .1, .14), lt, M4(0, H + rise + .04, 0));   // ridge cap
+  for (const [sx, sz, L, rot] of [[0, d / 2, w, 0], [0, -d / 2, w, 0], [w / 2, 0, d, Math.PI / 2], [-w / 2, 0, d, Math.PI / 2]]) { const n = Math.max(2, Math.round(L / .36));
+    for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5, hh = hash(i * 3 + sx * 7, sz * 5 + i); P.put(box(L / n * .94, .16 + hh * .05, .16), hh > .5 ? '#8c8478' : '#7c7468', M4(sx + (rot ? 0 : t * L), .07, sz + (rot ? t * L : 0), rot)); } }
+  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.put(box(.11, H, .11), wall[1] || wall[0], M4(x * (w / 2 + .02), H / 2, z * (d / 2 + .02)));
+  const F = '#c8b48a', fz = d / 2 + .11;
+  for (const wx of o.windows || [w * .22]) { for (const [dx, dy, ww, hh] of [[0, .2, .5, .05], [0, -.2, .5, .05], [-.23, 0, .05, .42], [.23, 0, .05, .42]]) P.put(box(ww, hh, .05), F, M4(wx + dx, .72 + dy, fz));
+    P.put(box(.03, .3, .03), F, M4(wx, .72, fz + .01)); P.put(box(.38, .03, .03), F, M4(wx, .72, fz + .01)); P.put(box(.58, .05, .12), F, M4(wx, .5, fz + .04));
+    for (const k of [-1, 1]) P.put(box(.17, .42, .04), '#5f7a6a', M4(wx + k * .36, .72, fz - .01)); }
+  const dx0 = -w * .2; for (const [dx, dy, ww, hh] of [[0, .4, .5, .06], [-.23, 0, .05, .8], [.23, 0, .05, .8]]) P.put(box(ww, hh, .05), F, M4(dx0 + dx, .38 + dy, fz));
+  for (const k of [-.1, .1]) P.put(box(.02, .7, .02), '#2a1b10', M4(dx0 + k, .38, d / 2 + .115)); P.put(box(.05, .05, .05), '#c9a640', M4(dx0 + .13, .38, d / 2 + .13));
+  if (o.chimney) { P.put(box(.38, .08, .38), '#6a645a', M4(w * .3, H + .92, -d * .2)); for (let i = 0; i < 3; i++) P.put(box(.32, .025, .32), '#7a7268', M4(w * .3, H + .3 + i * .2, -d * .2)); }
 }
 function crates(P, x, z, n = 3) { for (let i = 0; i < n; i++) P.put(box(.3, .3, .3), '#9a6d3e', M4(x + (i % 2) * .34, .15 + (i > 1 ? .3 : 0), z + (i === 1 ? .05 : 0), i * .3)); }
 function beds(P, w, d, rows) {

@@ -17,6 +17,8 @@ const LOOK = process.argv[2] || '1', only = process.argv[3];
   const go = async (n, x, y, z) => { if (!want(n)) return; await p.evaluate(([x, y, z]) => { ZH.cam.z = z; ZH.centerOn(x, y); }, [x, y, z]); await shot(n); };
   await go('yard', 11, 9.8, z0 * 1.4);
   await go('ramp', 20.3, 8.7, z0 * 1.4);
+  await go('fields', 14.5, 6.8, z0 * 1.6);
+  await go('well', 9.1, 9.3, z0 * 2.2);
   await go('town', 15, 17, z0);
   if (want('bonfire') || want('burning')) {   // world look step 1: a bonfire and a burning cabin beside the Camp, at night
     await p.evaluate(() => { const W = ZH.world, h = W.buildings.find((b) => b.type === 'hq'), mk = (type, x, y, w, hh) => { const b = { type, x, y, w, h: hh, rot: 0, hp: 50, max: 50, lvl: 1, q: 10, a: 8, staff: null }; W.buildings.push(b); return b; };
