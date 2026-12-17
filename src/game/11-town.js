@@ -420,8 +420,8 @@ function traderArrive() {
 }
 function traderTick() {
   const T = S.trader; if (!T) return; T.moving = false;
-  if (T.mode === 'arrive') { const r = followPath(T, T.goal, WALK * 1.2); T.moving = r === 'moving'; if (r !== 'moving') { T.mode = 'stay'; T.path = null; } }
-  else if (T.mode === 'leave') { const r = followPath(T, T.home, WALK * 1.3); T.moving = r === 'moving'; if (r !== 'moving') S.trader = null; }
+  if (T.mode === 'arrive') { const r = followPath(T, T.goal, VISITOR_WALK * 1.2); T.moving = r === 'moving'; if (r !== 'moving') { T.mode = 'stay'; T.path = null; } }
+  else if (T.mode === 'leave') { const r = followPath(T, T.home, VISITOR_WALK * 1.3); T.moving = r === 'moving'; if (r !== 'moving') S.trader = null; }
 }
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {

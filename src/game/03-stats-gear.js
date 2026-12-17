@@ -1,5 +1,5 @@
 /* ---------------- simulation: tuning (tile units; 60 ticks/s fixed step) ---------------- */
-const WALK = .0167, CHASE = .026, CARRY = .0158;   /* V2.37: pushing the cart is close to walking pace (was .0133, barely faster than a walker's chase) */
+const WALK = .01837, CHASE = .0286, CARRY = .0158, VISITOR_WALK = .0167;   /* 3D.570 owner (17 Dec): survivors walk and run 10% faster (WALK was .0167, CHASE was .026); the trader and guests keep the old pace (VISITOR_WALK) */   /* V2.37: pushing the cart is close to walking pace (was .0133, barely faster than a walker's chase) */
 const weapons = [['Pipe', 6, 0], ['Knife', 9, 45], ['Bat', 14, 75], ['Machete', 19, 120], ['Pistol', 24, 180]];
 const professions = {
   Civilian: { combat: 0, med: 0, scav: 0, facility: 0, master: 40, next: ['Guard', 'Medic', 'Scavenger', 'Mechanic'], skill: 'Adaptable' },

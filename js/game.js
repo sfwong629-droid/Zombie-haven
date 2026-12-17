@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.569', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.570', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -694,7 +694,7 @@ function drawDebug() {
 }
 
 /* ---------------- simulation: tuning (tile units; 60 ticks/s fixed step) ---------------- */
-const WALK = .0167, CHASE = .026, CARRY = .0158;   /* V2.37: pushing the cart is close to walking pace (was .0133, barely faster than a walker's chase) */
+const WALK = .01837, CHASE = .0286, CARRY = .0158, VISITOR_WALK = .0167;   /* 3D.570 owner (17 Dec): survivors walk and run 10% faster (WALK was .0167, CHASE was .026); the trader and guests keep the old pace (VISITOR_WALK) */   /* V2.37: pushing the cart is close to walking pace (was .0133, barely faster than a walker's chase) */
 const weapons = [['Pipe', 6, 0], ['Knife', 9, 45], ['Bat', 14, 75], ['Machete', 19, 120], ['Pistol', 24, 180]];
 const professions = {
   Civilian: { combat: 0, med: 0, scav: 0, facility: 0, master: 40, next: ['Guard', 'Medic', 'Scavenger', 'Mechanic'], skill: 'Adaptable' },
@@ -4640,8 +4640,8 @@ function traderArrive() {
 }
 function traderTick() {
   const T = S.trader; if (!T) return; T.moving = false;
-  if (T.mode === 'arrive') { const r = followPath(T, T.goal, WALK * 1.2); T.moving = r === 'moving'; if (r !== 'moving') { T.mode = 'stay'; T.path = null; } }
-  else if (T.mode === 'leave') { const r = followPath(T, T.home, WALK * 1.3); T.moving = r === 'moving'; if (r !== 'moving') S.trader = null; }
+  if (T.mode === 'arrive') { const r = followPath(T, T.goal, VISITOR_WALK * 1.2); T.moving = r === 'moving'; if (r !== 'moving') { T.mode = 'stay'; T.path = null; } }
+  else if (T.mode === 'leave') { const r = followPath(T, T.home, VISITOR_WALK * 1.3); T.moving = r === 'moving'; if (r !== 'moving') S.trader = null; }
 }
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
@@ -5106,9 +5106,9 @@ function guestAsk(v) {
 }
 function guestTick() {
   const v = guest; if (!v) return; v.pv = { x: v.w.x, y: v.w.y }; v.moving = false; if (v.bark && --v.bark.f <= 0) v.bark = null;
-  if (v.mode === 'arrive') { const r = followPath(v, v.goal, WALK);   /* 3D.158 owner's log (Noah sliding): 1.5x walking pace was a jog the legs could not keep up with (85%), so he slid all the way in */
+  if (v.mode === 'arrive') { const r = followPath(v, v.goal, VISITOR_WALK);   /* 3D.158 owner's log (Noah sliding): 1.5x walking pace was a jog the legs could not keep up with (85%), so he slid all the way in */
     v.moving = r === 'moving'; if (r !== 'moving') { v.mode = 'greet'; v.path = null; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; guestAsk(v); } }
-  else if (v.mode === 'leave') { if (!v.viaL) { v.viaL = 1; v.via = farmVia(); } const r = followPath(v, v.home, WALK); v.moving = r === 'moving'; if (r !== 'moving') guest = null; }
+  else if (v.mode === 'leave') { if (!v.viaL) { v.viaL = 1; v.via = farmVia(); } const r = followPath(v, v.home, VISITOR_WALK); v.moving = r === 'moving'; if (r !== 'moving') guest = null; }
 }
 /* ---------------- V2.19 guided goals (one system at a time, then random missions) + event log ---------------- */
 const GUIDE = [
