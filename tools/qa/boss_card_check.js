@@ -1,4 +1,4 @@
-// tools/qa/boss_card_check.js: 3D.570 the boss cards draw each boss's own model, never the old repainted zombie
+// tools/qa/boss_card_check.js: 3D.571 the boss cards draw each boss's own model, never the old repainted zombie
 // (the Gatling Boss has no Field Note card of its own)
 // usage: node tools/qa/boss_card_check.js <out-prefix>
 const { launch, page, newGame } = require('./lib');

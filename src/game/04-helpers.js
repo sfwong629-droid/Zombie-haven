@@ -49,7 +49,7 @@ const RADIO_L = {   /* W136 (owner, 19 Nov: approved; built 16 Dec in the dialog
 };
 const radioQ = []; let radioOn = null;
 const rLine = (k, v = {}) => { const L = RADIO_L[k]; return L[Math.floor(Math.random() * L.length)].replace(/\{(\w+)\}/g, (_, n) => v[n] ?? ''); };
-/* 3D.570 a zombie's picture on a card: while its model's file is still loading the picture is left empty (ZPIC_NONE) and drawn as soon as the file is in, never the old repainted survivor */
+/* 3D.571 a zombie's picture on a card: while its model's file is still loading the picture is left empty (ZPIC_NONE) and drawn as soon as the file is in, never the old repainted survivor */
 const ZPIC_NONE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function zPicLater(mk, draw) { const Z = window.ZH3D; if (!Z || !Z.zWhen) return; const fix = () => { for (const im of document.querySelectorAll(`img[data-zpic="${mk}"]`)) if (im.src === ZPIC_NONE) { const u = draw(im); if (u) im.src = u; } };
   Z.zWhen(mk).then(() => { fix(); for (const t of [1, 3, 8, 20, 60]) setTimeout(fix, t * 1000); }).catch(() => {}); }   /* again over the next minute: a card still waiting in line is drawn when it opens */

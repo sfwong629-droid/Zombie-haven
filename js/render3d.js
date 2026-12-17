@@ -1326,7 +1326,7 @@ function zombieV2(type, female, v, noOwn = false) {
   const m = zMats[key] ||= nightLit(new THREE.MeshToonMaterial({ map: tx[v % tx.length], color: new THREE.Color(...t), gradientMap: grad }), .2);
   return new Actor(src, m, true);
 }
-/* 3D.570 owner, 17 Dec: "the mutant zombie card is still using the old zombie from long ago... There shouldn't be any of those left in the game".
+/* 3D.571 owner, 17 Dec: "the mutant zombie card is still using the old zombie from long ago... There shouldn't be any of those left in the game".
    A zombie whose own model is missing (its file failed to load) wears a Walker's model of the matching sex, never the old lite body in the
    repainted zombie skins (male_lite_zombie_*.webp, which the game no longer loads). Only the old #v1 test survivor still uses that body. */
 function zStandBy(type, v = 0, fem) { if (MALE.v2) { const own = zombieOwn(type, fem) || (ZSRC.walker || ZSRC.walker_f ? zombieOwn('walker', fem) : null); if (own) return own; } return new Actor(LITE, zombieMaterial(type, v), true); }
@@ -1365,7 +1365,7 @@ function fitGear(gear, srcs) {
     if (ok) { WMODEL[k] = k; WCLASS[k] = WCLASS[ref]; }
   }
 }
-/* 3D.570 owner, 17 Dec ("The 4 character are also sitting in the air when doing the seating post"): the sit, sit_f and eat clips are a
+/* 3D.571 owner, 17 Dec ("The 4 character are also sitting in the air when doing the seating post"): the sit, sit_f and eat clips are a
    stool sit (the seat of the trousers about 17 cm up, feet on the ground) and nothing was under them. Anyone playing one now sits on a short
    log, made once per person, a child of the body so it turns and scales with them; it shows only while that clip plays. */
 const SEATED = new Set(['sit', 'sit_f', 'eat']);
@@ -1392,7 +1392,7 @@ class Actor {
     if (this.cur && this.cur !== n) this.cur.fadeOut(.12);
     n.reset(); n.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); n.clampWhenFinished = true; n.fadeIn(this.cur && this.cur !== n ? .12 : 0).play();
     this.cur = n; this.name = name;
-    { const sit = SEATED.has(name); if (sit && !this.seat) { this.seat = seatLog(); this.o.add(this.seat); } if (this.seat) this.seat.visible = sit; }   /* 3D.570 the log under anyone sitting */
+    { const sit = SEATED.has(name); if (sit && !this.seat) { this.seat = seatLog(); this.o.add(this.seat); } if (this.seat) this.seat.visible = sit; }   /* 3D.571 the log under anyone sitting */
     this.setExpr(EXPR_OF_CLIP[name] || this.mood || 'neutral');
   }
   hands() { if (!this.fing.length) return; const fist = FISTY(this.name) || (this.weapon && /hold|walk|idle|run/.test(this.name)); const ang = fist ? 2.007 : .14; HQX.setFromEuler(HEX.set(ang, 0, 0)); for (const [b, q0] of this.fing) b.quaternion.copy(q0).multiply(HQX); }   /* 3D.107 fist when fighting, holding a tool or carrying; open otherwise (as on the Animation Board) */
@@ -3163,7 +3163,7 @@ function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a tran
   const wid = s.eq && s.eq.weapon, model = o.noWeapon ? null : wid ? WMODEL[wid] || 'bat' : null, cls = model ? WCLASS[model] : null;
   const arm = !!(s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !hasOutfit(s.eq.armor, !!(s.id && isFemale(s)))), lk = s.id ? look2(s) : { sk: 0, hr: 0, hs: 0 }, key = o.zt ? 'z|' + o.key : [o.key, s.job, model, arm ? 1 : 0, (s.eq && s.eq.head) || '', (s.eq && s.eq.armor) || '', (s.eq && s.eq.acc) || '', o.face || '', lk.sk, lk.hr, lk.hs, s.id && isFemale(s) ? 'f' : 'm', s.id && headOf(s) || ''].join('|');
   if (portraits.has(key)) return portraits.get(key);
-  if (o.zt && MALE.v2 && (ZVAR[o.zt] || [o.zt]).some((k) => ZMODEL[k]) && !(ZVAR[o.zt] || [o.zt]).some((k) => ZSRC[k])) { for (const k of ZVAR[o.zt] || [o.zt]) zLoad(k); return null; }   /* 3D.570 owner, 17 Dec: "the mutant zombie card is still using the old zombie from long ago": until a zombie's own model has loaded there is no picture (the caller redraws it once the file is in), never the old repainted survivor */
+  if (o.zt && MALE.v2 && (ZVAR[o.zt] || [o.zt]).some((k) => ZMODEL[k]) && !(ZVAR[o.zt] || [o.zt]).some((k) => ZSRC[k])) { for (const k of ZVAR[o.zt] || [o.zt]) zLoad(k); return null; }   /* 3D.571 owner, 17 Dec: "the mutant zombie card is still using the old zombie from long ago": until a zombie's own model has loaded there is no picture (the caller redraws it once the file is in), never the old repainted survivor */
   const zStandIn = !!o.zt && !(ZVAR[o.zt] || [o.zt]).some((k) => ZSRC[k]);   /* 3D.179 bug A7: a picture taken with the stand-in model is not kept, so the real one replaces it once its file has loaded */
   const W = o.W || 256, H = o.H || 256;
   if (!pRig) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a44, 1.35)); const kl = new THREE.DirectionalLight(0xfff0d8, 1.7); kl.position.set(1.4, 2.2, 2.6); sc.add(kl);
@@ -3299,7 +3299,7 @@ const POSE = { wave1: { clip: () => 'idle', t: .3, face: 'happy', noWeapon: true
 window.__WAVE_A = WAVE_A;
 const figureOf = (s, pose = 'wave') => snapActor(s, { key: 'fig_' + pose, half: pose === 'wave' || pose === 'cheer' ? .78 : .66, dy: pose === 'wave' || pose === 'cheer' ? .74 : .62, W: 192, H: 256, ...POSE[pose] });
 // V3D.17 boss cards: the boss itself walking in (two frames of its walk cycle, swapped by CSS)
-/* 3D.570 the pictures of a zombie use its own model's walk (the Queen's waddle, the Stalker's heavy walk, the Gatling Boss's walk), and a boss kind its own model (ZBOSS) */
+/* 3D.571 the pictures of a zombie use its own model's walk (the Queen's waddle, the Stalker's heavy walk, the Gatling Boss's walk), and a boss kind its own model (ZBOSS) */
 const zClipOf = (zt, run) => { const k = (ZVAR[zt] || [zt]).find((q) => ZSRC[q]), g = k && ZSRC[k], has = (c) => !!(g && g.animations.some((a) => a.name === c)); if (!g) return run ? 'zombie_run' : 'zombie_walk'; if (g.crawl) return 'crawl';
   if (run) return g.runClip || (has('zombie_run') ? 'zombie_run' : g.walkClip || 'zombie_walk'); return g.walkClip || (has('zombie_walk') ? 'zombie_walk' : has('bloated_walk') ? 'bloated_walk' : has('walk') ? 'walk' : 'zombie_walk'); };
 const bossModel = (bk) => ZBOSS[bk] || 'mutant';
