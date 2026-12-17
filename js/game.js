@@ -11975,6 +11975,27 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
    Mum, the groceries and the school's group chat arrive one by one with their sounds, Channel 6 cuts in with V8 (3D.562: no Forever Fresh advert), the missed calls stack,
    the phone buzzes, the glass cracks, black. Then ONE YEAR LATER, cracked, Lena's text. A tap hurries what is on screen (never needed); Skip is always there.
    done(true) = Skip (Hello at once, as before); done(false) = the whole prologue was seen: the game starts and Acts 2 to 4 play in 3D (25b-scenes.js). */
+/* 3D.562 (owner, 17 Dec: "It doesn't seem to explain how the player meet the 4 people. Its just kind of random."; picked "Lena found you on Route 9"):
+   after the glass cracks, the phone wakes on the first night: Lena's texts from a number you don't know. She dragged you off Route 9, put her number in
+   your phone, and in the morning tells you the tent: her, Marcus, Amy and Ben, you're the fifth. Then a year of her texts goes by in three, and ONE YEAR
+   LATER. Draft words (Lena all lower-case, as in the Haven chat). With your name ({me}): she asks it and you answer; without, those two are left out. */
+const PL_NIGHT = [['d', 'Saturday, 15 October · 02:14'], ['l', "hey. it's lena. the girl from the road"], ['l', 'you were out cold on route 9. i dragged you into the camp'], ['l', "put my number in your phone. don't wander off again"],
+  ['d', '07:30'], ['l', 'what do i call you', 1], ['m', '{me}', 1], ['l', "tent 9. me, marcus, amy, ben. you're the fifth"], ['m', 'thank you'], ['l', "don't. you'd have done the same. probably"],
+  ['d', 'Day 40'], ['l', 'your watch. 2am'], ['d', 'Day 212'], ['l', 'one tin short again. not you. relax'], ['d', 'Day 365'], ['l', 'one year. happy anniversary i guess']];
+async function plFirstNight(box, sleep, sfx, gone) {
+  if (!$('plNightCss')) document.head.insertAdjacentHTML('beforeend', `<style id="plNightCss">#plBox .plNight{position:absolute;inset:0;background:#0d0e11;display:flex;flex-direction:column;padding:calc(54px + env(safe-area-inset-top)) 14px 24px;box-sizing:border-box}
+#plBox .plNh{display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:10px;border-bottom:.5px solid rgba(255,255,255,.14)}#plBox .plNh i{width:44px;height:44px;border-radius:50%;background:#6b7180;display:flex;align-items:center;justify-content:center;font:600 20px -apple-system,system-ui,sans-serif;font-style:normal}#plBox .plNh b{font:600 13px -apple-system,system-ui,sans-serif;opacity:.85}
+#plBox .plNl{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding-top:8px}#plBox .plNb{max-width:76%;padding:8px 12px;border-radius:18px;font:400 16px/1.25 -apple-system,system-ui,sans-serif;animation:plNin .25s ease-out}
+#plBox .plNb.l{align-self:flex-start;background:#2c2d31}#plBox .plNb.m{align-self:flex-end;background:#2f7cf6}#plBox .plNd{align-self:center;font:600 11px -apple-system,system-ui,sans-serif;opacity:.5;margin:8px 0 2px;animation:plNin .25s ease-out}
+@keyframes plNin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}</style>`);
+  const v = document.createElement('div'); v.className = 'plNight'; v.innerHTML = `<div class="plNh"><i>?</i><b class="plNw">+1 (555) 014-2290</b></div><div class="plNl"></div>`; box.appendChild(v);
+  const L = v.querySelector('.plNl'), me = meName(); box.querySelector('.plBlack').classList.remove('on');
+  for (const [k, t, needMe] of PL_NIGHT) { if (gone()) return; if (needMe && !me) continue;
+    const e = document.createElement('div'); e.className = k === 'd' ? 'plNd' : 'plNb ' + k; e.textContent = meSub(t); L.appendChild(e);
+    if (k === 'l' && t.startsWith('tent 9')) { v.querySelector('.plNh i').textContent = 'L'; v.querySelector('.plNh i').style.background = '#d9483b'; v.querySelector('.plNw').textContent = 'Lena'; }   /* you saved her number */
+    if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : Math.max(1700, 900 + t.length * 45)); }
+  if (gone()) return; await sleep(1200); box.querySelector('.plBlack').classList.add('on'); await sleep(1100); v.remove();
+}
 function prologue(done) {
   if (!phoneOn()) { done(true); return; }
   plWarm();
@@ -12008,6 +12029,7 @@ function prologue(done) {
     ns().classList.add('plBuzz'); sfx('buzz'); await sleep(900); if (fin) return; sfx('buzz'); await sleep(1000); if (fin) return;
     box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
     box.querySelector('.plBlack').classList.add('on'); await sleep(1900); if (fin) return;
+    await plFirstNight(box, sleep, sfx, () => fin); if (fin) return;   /* 3D.562: how you met the four (owner, 17 Dec: "Lena found you on Route 9") */
     box.className = 'pl later';
     box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}<div class="ptSt">${st('No service', .04, true)}</div><div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
       <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', esc(meSub('run{, me}. now.')))}</div><div class="plBlack on"></div><button class="plSkip" id="plSkip">Skip</button>`;
