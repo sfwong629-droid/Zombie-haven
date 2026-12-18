@@ -137,6 +137,7 @@ function matDetail(m, soft = false) {
     sh.fragmentShader = 'varying vec3 vDP; varying vec3 vDN;\n' + DETAIL_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = surfDetail(diffuseColor.rgb, vDP, normalize(vDN), ' + (soft ? '1.' : '0.') + ');'); };
   m.customProgramCacheKey = () => soft ? 'det1s' : 'det1'; return m; }
 const toon = (c) => MATS[c] ||= matDetail(new THREE.MeshToonMaterial({ color: new THREE.Color(c), gradientMap: grad }));
+let VCMAT = null; const toonVC = () => VCMAT ||= matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: grad }));   // one material for every merged building
 const winMat = new THREE.MeshBasicMaterial({ color: 0x4a3a28 });
 const hullMats = new Map();
 function hullMat(th) {
@@ -170,6 +171,15 @@ class Parts {
   put(geo, col, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); (this.p[col] ||= []).push(g); return this; }
   win(geo, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); this.glow.push(g); }
   build(group, th = .03, shadows = true) {
+    /* owner 18 Dec ("super laggy" with many buildings): every colour of a building used to be its own mesh (about 10 draw calls a
+       building, twice with the ink pass). Now the colours ride along as vertex colours and the whole building is one mesh. */
+    const cols = Object.keys(this.p);
+    if (cols.length > 1) { const all = [];
+      for (const c of cols) { const col = new THREE.Color(c); for (const g of this.p[c]) { if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i += 3) { a[i] = col.r; a[i + 1] = col.g; a[i + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); all.push(g); } }
+      const g = mergeGeometries(all);
+      if (g) { if (!LOOK2) g.computeVertexNormals(); const m = new THREE.Mesh(g, toonVC()); m.castShadow = shadows; m.receiveShadow = true; group.add(m); if (th > 0) addHull(m, th);
+        if (this.glow.length) group.add(new THREE.Mesh(mergeGeometries(this.glow), winMat)); return group; }
+      for (const c of cols) for (const g of this.p[c]) g.deleteAttribute('color'); }
     for (const [c, list] of Object.entries(this.p)) {
       const g = mergeGeometries(list); if (!LOOK2) g.computeVertexNormals();   /* look study: keep each shape's own smooth normals (merged copies were flat-shaded) */
       const m = new THREE.Mesh(g, toon(c)); m.castShadow = shadows; m.receiveShadow = true; group.add(m); if (th > 0) addHull(m, th);
@@ -624,7 +634,28 @@ function buildForest() {
   forest.push(instD(binG, bins, (r) => ['#3f7a5a', '#4a6a8a', '#7a5a3a'][(r * 3) | 0], true)); forest.push(instD(binLidG, bins, () => '#2e4a3a')); forest.push(instD(binG, binsE, () => '#5a5a52', true)); forest.push(instD(binLidOpenG, binsE, () => '#3a3a34'));
   forest.push(inst(rubbleG, rubble, (r) => r < .5 ? '#6f675c' : '#7a6a58', .025));
   forest.push(inst(crateG, crates, () => '#9a6d3e', .025));
-  return true;
+  cullKey = ''; return true;
+}
+/* owner 18 Dec ("super laggy"): the trees, bushes, grass and junk of the whole map were drawn every frame, on screen or not.
+   Each scatter keeps its full list and shows only the ones near the view; the list is redone when the camera moves a few steps. */
+let cullKey = ''; const _cs = new THREE.Sphere();
+function cullForest() {
+  const k = Math.round(cam.position.x / 3) + ',' + Math.round(cam.position.z / 3) + ',' + cam.zoom.toFixed(2) + ',' + cam.right.toFixed(1) + ',' + cam.top.toFixed(1);
+  if (k === cullKey) return false; cullKey = k; let ch = false;
+  for (const im of forest) {
+    if (!im || !im.isInstancedMesh) continue; let F = im.userData.full;
+    if (!F) { if (im.count < 40) continue; if (!im.geometry.boundingSphere) im.geometry.computeBoundingSphere(); const bs = im.geometry.boundingSphere;
+      F = im.userData.full = { m: im.instanceMatrix.array.slice(0, im.count * 16), c: im.instanceColor ? im.instanceColor.array.slice(0, im.count * 3) : null, n: im.count, cy: bs.center.y, r: bs.radius };
+      if (!im.boundingSphere) im.computeBoundingSphere(); }
+    const M = F.m, C = F.c, dm = im.instanceMatrix.array, dc = im.instanceColor && im.instanceColor.array; let n = 0;
+    for (let i = 0; i < F.n; i++) { const o = i * 16, sc = Math.hypot(M[o], M[o + 1], M[o + 2]) || 1;
+      _cs.center.set(M[o + 12], M[o + 13] + F.cy * sc, M[o + 14]); _cs.radius = F.r * sc * 1.3 + 4;
+      if (!_fr.intersectsSphere(_cs)) continue;
+      if (n !== i) { for (let j = 0; j < 16; j++) dm[n * 16 + j] = M[o + j]; if (C) { dc[n * 3] = C[i * 3]; dc[n * 3 + 1] = C[i * 3 + 1]; dc[n * 3 + 2] = C[i * 3 + 2]; } }
+      n++; }
+    { ch = ch || n !== im.count; im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; for (const h of im.children) if (h.isInstancedMesh) h.count = n; }
+  }
+  return ch;
 }
 
 // ---------------------------------------------------------------- 3D.76 traps (outside the wall ring; a spent trap lies flat and dull)
@@ -3829,6 +3860,7 @@ function frame() {
   light(G.S.sh && G.S.sh.view ? (G.S.sh.night ? 22.5 : 12.5) : G.S.cut && G.S.cut.hr != null ? G.S.cut.hr : ((G.S.hour || 12) % 24) + (G.tick ? (G.tick() % 1000) / 1000 : 0), !(G.S.sh && G.S.sh.view) && G.S.cut && G.S.cut.hr != null ? CUTKEYS : KEYS);   // W313: the opening runs on its own clock, 04:40 to sunrise   // V3D.13: fractional hour, so dusk and dawn fade smoothly
   { const LF = G.S.cut && G.S.cut.lift || 0; if (LF > 0) { hemi.intensity += LF; sun.intensity += LF * .8; hemi.color.lerp(cB.set(0xb8c4e0), Math.min(.5, LF)); } }   /* W321: a scene may lift the night a little so the people and the camp can be seen (C.lift) */
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  if (cullForest()) renderer.shadowMap.needsUpdate = true;
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
   syncPeople(adt, true); syncZombies(adt, true); syncBlood(adt); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
