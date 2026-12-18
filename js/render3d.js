@@ -101,34 +101,34 @@ const DETAIL_GLSL = `
     return mix(mix(mix(dh(i), dh(i + vec3(1,0,0)), f.x), mix(dh(i + vec3(0,1,0)), dh(i + vec3(1,1,0)), f.x), f.y), mix(mix(dh(i + vec3(0,0,1)), dh(i + vec3(1,0,1)), f.x), mix(dh(i + vec3(0,1,1)), dh(i + vec3(1,1,1)), f.x), f.y), f.z); }
   vec3 surfDetail(vec3 c, vec3 P, vec3 N, float soft) {
     float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = mx > 0. ? (mx - mn) / mx : 0.;
-    float big = dn(P * .9), mid = dn(P * 3.3 + 7.), fine = dn(P * 14. + 3.);
-    c *= .86 + .22 * big + .14 * (mid - .5) + .08 * (fine - .5);
+    float big = dn(P * .9), mid = dn(P * 3.3 + 7.);
+    c *= .92 + .12 * big + .06 * (mid - .5);   /* owner 18 Dec: "a lot of noise" (was .86 + .22 big + .14 mid + .08 fine speckle) */
     float hard = 1. - soft; float wood = hard * step(c.b * 1.25, c.r) * step(c.b, c.g) * smoothstep(.25, .45, sat) * step(mx, .55);   /* browns */
     float up = abs(N.y), vert = 1. - smoothstep(.25, .5, up), slope = smoothstep(.25, .4, up) * (1. - smoothstep(.93, .99, up));
     /* planks: lines across vertical faces (horizontal boards), grain along them */
     float pl = fract(P.y * 5.2 + floor(dn(P * 1.7) * 2.) * .5); float seam = 1. - smoothstep(.0, .07, min(pl, 1. - pl));
-    float grain = dn(vec3(P.x * 1.5 + P.z * 1.5, P.y * 40., 0.));
-    c = mix(c, c * .5, wood * vert * seam); c *= 1. - wood * .22 * (grain - .5);
+    float grain = dn(vec3(P.x * 1.5 + P.z * 1.5, P.y * 12., 0.));
+    c = mix(c, c * .72, wood * vert * seam); c *= 1. - wood * .08 * (grain - .5);
     /* shingles / sheets on sloped roofs */
     float row = fract((P.y * 1.4 + (P.x + P.z) * .0) * 4.5), col = fract((P.x - P.z) * 2.6 + floor(P.y * 1.4 * 4.5) * .5);
     float sh = (1. - smoothstep(.0, .09, row)) + (1. - smoothstep(.0, .05, min(col, 1. - col))) * .6;
-    float roofy = step(mx, .5) * hard; c = mix(c, c * .55, clamp(sh, 0., 1.) * slope * roofy);   /* not on pale canvas */ c *= 1. - slope * roofy * .22 * (dn(vec3(floor((P.x - P.z) * 2.6), floor(P.y * 6.3), 0.)) - .5);
+    float roofy = step(mx, .5) * hard; c = mix(c, c * .74, clamp(sh, 0., 1.) * slope * roofy);   /* not on pale canvas */ c *= 1. - slope * roofy * .1 * (dn(vec3(floor((P.x - P.z) * 2.6), floor(P.y * 6.3), 0.)) - .5);
     /* asphalt and concrete lying flat: aggregate, tar patches, wear */
     float grey = (1. - smoothstep(.08, .2, sat)) * smoothstep(.97, 1., up) * step(mx, .5);
     if (grey > .01) { vec2 q = P.xz;
-      float spk = step(.7, dn(P * 26.)), spk2 = step(.8, dn(P * 51. + 3.)); c = mix(c, c * (1.45 + .4 * dn(P * 40.)), grey * spk * .7); c = mix(c, c * .55, grey * spk2 * .6);   /* aggregate: pale and dark chips */
+      float spk = step(.7, dn(P * 26.)), spk2 = step(.8, dn(P * 51. + 3.)); c = mix(c, c * 1.2, grey * spk * .4); c = mix(c, c * .8, grey * spk2 * .3);   /* aggregate: pale and dark chips */
       c *= 1. - grey * .25 * (dn(P * 1.3 + 5.) - .5);                                                                   /* sun-bleached and damp areas */
       { vec2 ci = floor(q / vec2(1.7, 1.1)), cf = fract(q / vec2(1.7, 1.1)); float on = step(.8, dh(vec3(ci, 3.))), bx = step(.12, cf.x) * step(cf.x, .88) * step(.15, cf.y) * step(cf.y, .85);
         c = mix(c, c * .62, grey * on * bx); c = mix(c, c * .45, grey * on * bx * (1. - step(.16, cf.x) * step(cf.x, .84) * step(.19, cf.y) * step(cf.y, .81))); }   /* tar patch repairs with a darker seam */
       { vec2 g2 = q * .8, i2 = floor(g2), f2 = fract(g2); float d1 = 9., d2 = 9.; for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) { vec2 o = vec2(xx, yy), cc = o + vec2(dh(vec3(i2 + o, 1.)), dh(vec3(i2 + o, 2.))) * .8 + .1; float dd = length(cc - f2); if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd; }
-        float crack = (1. - smoothstep(.0, .03, d2 - d1)) * smoothstep(.45, .6, dn(P * .7 + 9.)); c = mix(c, c * .3, grey * crack); }   /* cracks */
-      c = mix(c, c * .5, grey * smoothstep(.72, .78, dn(P * 1.9 + 21.)) * .7);                                           /* oil stains */
+        float crack = (1. - smoothstep(.0, .03, d2 - d1)) * smoothstep(.45, .6, dn(P * .7 + 9.)); c = mix(c, c * .6, grey * crack); }   /* cracks */
+      c = mix(c, c * .75, grey * smoothstep(.72, .78, dn(P * 1.9 + 21.)) * .5);                                           /* oil stains */
     }
     /* grounding: the foot of every wall is a little darker */
     /* weathering on plain walls: rain streaks down from the top, damp and dirt at the foot */
     float streak = dn(vec3((P.x + P.z) * 6., P.y * .6, 0.)) * dn(vec3((P.x + P.z) * 2.3, P.y * 1.5, 5.));
-    c *= 1. - hard * vert * (1. - wood) * .22 * smoothstep(.25, .6, streak);
-    c *= mix(1., .55 + .45 * smoothstep(.0, 1.1, P.y), vert);
+    c *= 1. - hard * vert * (1. - wood) * .1 * smoothstep(.25, .6, streak);
+    c *= mix(1., .78 + .22 * smoothstep(.0, 1.1, P.y), vert);
     return c; }`;
 function matDetail(m, soft = false) {
   if (!LOOK2 || m.userData.det) return m; m.userData.det = 1; const prev = m.onBeforeCompile;
