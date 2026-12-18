@@ -11865,42 +11865,60 @@ function svtStart() {
   svtPut(); svtApply(); svtAim(); addEventListener('resize', () => setTimeout(svtAim, 60));
   const clean = () => { if (S.z.length) { for (const z of S.z) z.escaped = true; S.z = []; } requestAnimationFrame(clean); }; clean();   /* no zombies on the stage */
 }
-/* Building test (?bld=1, owner, 18 Dec: "Put all of them into a new test like the survivor and zombie where I can view them"): every building
-   alone on a stage, big. Tap a card, or Back / Next; Turn (or drag the picture) walks round it; Old look / New look reloads the page with the
-   world look the study made (?look=2) or the look the game has now (?look=1). Never saves, like the other test pages. */
-let bldType = null, bldAng = 0, bldTimer = 0;
+/* Building test (?bld=1, owner, 18 Dec: "Put all of them into a new test like the survivor and zombie where I can view them", then "We need to
+   show them on the actual map so we can see the scale and actual look"): every building stands on the real map, at the game's own scale and
+   camera, beside the Camp, with the founders walking about. Tap a card, or Back / Next, and the camera goes to it; Zoom steps the camera in
+   and out (pinch and drag work too); Close-up shows it alone, big, and Turn walks round it there. Old look / New look reloads the page with
+   the study's look (?look=2) or the look the game has now (?look=1). Never saves, like the other test pages. */
+let bldType = null, bldAng = 0, bldTimer = 0, bldClose = false, bldZ = 1.5; const bldAt = {};
 const bldLook = () => (QS.get('look') === '2' || (QS.get('look') !== '1' && (() => { try { return localStorage.getItem('zhLook') === '2'; } catch (e) { return false; } })()));
+let BLD_LIST = [];
+function bldLayout() {   /* every kind once, packed round the Camp with a tile between, on the biggest territory */
+  Wd.setTerritory(Wd.TERRITORY.length - 1);
+  const hq = world.buildings.find((b) => b.type === 'hq'); world.buildings = hq ? [hq] : []; world.sites = [];
+  const B = Wd.BUILD, cx = hq ? hq.x + hq.w / 2 : (B.x0 + B.x1) / 2, cy = hq ? hq.y + hq.h / 2 : (B.y0 + B.y1) / 2, cand = [];
+  for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) cand.push([x, y, Math.hypot(x - cx, (y - cy) * 1.05)]);
+  cand.sort((p, q) => p[2] - q[2]);
+  const near = (x, y, w, h) => world.buildings.some((b) => !(x + w + 1 <= b.x || b.x + b.w + 1 <= x || y + h + 1 <= b.y || b.y + b.h + 1 <= y));
+  const big = BLD_LIST.slice().sort((p, q) => (DEFS[q].w * DEFS[q].h) - (DEFS[p].w * DEFS[p].h));   /* the big ones first, nearest the Camp */
+  for (const t of big) { if (t === 'hq' && hq) { bldAt[t] = hq; continue; } const d = DEFS[t];
+    for (const [x, y] of cand) if (!near(x, y, d.w, d.h) && Wd.footprintCheck(world, x, y, d).ok) { const b = { type: t, x, y, w: d.w, h: d.h, rot: 0, hp: 100, max: 100, lvl: 1, q: d.q, a: d.a, staff: null, bldTest: true }; world.buildings.push(b); bldAt[t] = b; break; } }
+  Wd.bump(world);
+}
+function bldGo() { const b = bldAt[bldType]; if (b) { centerOn(b.x + b.w / 2, b.y + b.h / 2, bldZ); selected = { kind: 'building', ref: b }; } }   /* the game's own selection ring marks it */
 function bldDraw() {
-  const st = $('bldStage'), im = $('bldImg'); if (!st || !im || !bldType) return;
+  const st = $('bldStage'), im = $('bldImg'); if (!st || !im || !bldType) return; const D = DEFS[bldType] || {};
+  $('zooInfo').innerHTML = `<b>${esc(D.name || bldType)}</b> · ${D.w || 1} × ${D.h || 1} tiles · ${BLD_LIST.indexOf(bldType) + 1} of ${BLD_LIST.length} · ${bldLook() ? 'new look' : 'the look now'}${bldAt[bldType] ? '' : ' · no room on the map for it'}`;
+  document.querySelectorAll('#zooPanel .zc').forEach((b) => b.classList.toggle('on', b.dataset.t === bldType)); $('bldTurn').style.display = bldClose ? '' : 'none'; $('bldZoom').style.display = bldClose ? 'none' : ''; $('bldCU').textContent = bldClose ? 'On the map' : 'Close-up';
+  st.style.display = bldClose ? 'block' : 'none'; if (!bldClose) return;
   const r = st.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, Math.round(r.width * dpr)), H = Math.max(150, Math.round(r.height * dpr));
   const u = window.ZH3D && ZH3D.bview ? ZH3D.bview(bldType, W, H, bldAng) : null;
-  if (!u) { clearTimeout(bldTimer); bldTimer = setTimeout(bldDraw, 300); $('zooInfo').textContent = 'Loading the models…'; return; }
-  im.src = u; const D = DEFS[bldType] || {}; $('zooInfo').innerHTML = `<b>${esc(D.name || bldType)}</b> · ${D.w || 1} × ${D.h || 1} tiles · ${BLD_LIST.indexOf(bldType) + 1} of ${BLD_LIST.length} · ${bldLook() ? 'new look' : 'the look now'}`;
-  document.querySelectorAll('#zooPanel .zc').forEach((b) => b.classList.toggle('on', b.dataset.t === bldType));
+  if (!u) { clearTimeout(bldTimer); bldTimer = setTimeout(bldDraw, 300); $('zooInfo').textContent = 'Loading the models…'; return; } im.src = u;
 }
-let BLD_LIST = [];
-function bldShow(t) { bldType = t; bldAng = 0; bldDraw(); const b = document.querySelector(`#zooPanel .zc[data-t="${t}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+function bldShow(t) { bldType = t; bldAng = 0; bldGo(); bldDraw(); const b = document.querySelector(`#zooPanel .zc[data-t="${t}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 function bldStart() {
-  S.mission = null; simSpeed = 1; S.z = []; BLD_LIST = Object.keys(DEFS);
+  S.mission = null; simSpeed = 1; S.z = []; BLD_LIST = Object.keys(DEFS); bldLayout();
   const st = document.createElement('div'); st.id = 'bldStage'; st.innerHTML = '<img id="bldImg" alt="">';
-  Object.assign(st.style, { position: 'absolute', left: '0', right: '0', top: 'env(safe-area-inset-top)', bottom: '0', zIndex: '21', background: 'radial-gradient(ellipse at 50% 62%, #6f8a4a 0%, #4a6236 45%, #1c2620 100%)', touchAction: 'none' });
+  Object.assign(st.style, { display: 'none', position: 'absolute', left: '0', right: '0', top: 'env(safe-area-inset-top)', bottom: '0', zIndex: '21', background: 'radial-gradient(ellipse at 50% 62%, #6f8a4a 0%, #4a6236 45%, #1c2620 100%)', touchAction: 'none' });
   const d = document.createElement('div'); d.id = 'zooPanel'; d.className = 'zooPanel svt';
   d.innerHTML = `<div class="zh"><b>Building test</b><span class="sm">${BLD_LIST.length} buildings</span><button class="act zs" id="bldLook">${bldLook() ? 'Show old look' : 'Show new look'}</button><button class="act zs" id="zooExit">Exit</button></div>`
     + `<div class="zrow">${BLD_LIST.map((t) => `<button class="zc" data-t="${t}"><b>${esc((DEFS[t] || {}).name || t)}</b><small>${(DEFS[t] || {}).w || 1} × ${(DEFS[t] || {}).h || 1}</small></button>`).join('')}</div>`
-    + `<div class="zinfo" id="zooInfo"></div><div class="zbtns zact"><button class="act" id="bldPrev">◀ Back</button><button class="act" id="bldNext">Next ▶</button><button class="act" id="bldTurn">Turn ⟳</button></div>`;
+    + `<div class="zinfo" id="zooInfo"></div><div class="zbtns zact"><button class="act" id="bldPrev">◀ Back</button><button class="act" id="bldNext">Next ▶</button><button class="act" id="bldZoom">Zoom</button><button class="act" id="bldTurn">Turn ⟳</button><button class="act" id="bldCU">Close-up</button></div>`;
   $('world').appendChild(st); $('world').appendChild(d); $('app').classList.add('svtOn'); document.documentElement.classList.add('svtOn');
   const im = $('bldImg'); Object.assign(im.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' });
   const fit = () => { st.style.bottom = (d.getBoundingClientRect().height + 16) + 'px'; bldDraw(); }; addEventListener('resize', () => setTimeout(fit, 60));
   d.querySelectorAll('.zc').forEach((b) => { b.onclick = () => bldShow(b.dataset.t); });
   const step = (k) => bldShow(BLD_LIST[(BLD_LIST.indexOf(bldType) + k + BLD_LIST.length) % BLD_LIST.length]);
   $('bldPrev').onclick = () => step(-1); $('bldNext').onclick = () => step(1); $('bldTurn').onclick = () => { bldAng += Math.PI / 4; bldDraw(); };
+  $('bldZoom').onclick = () => { const Z = [1.5, 2.6, .9, .55]; bldZ = Z[(Z.indexOf(bldZ) + 1) % Z.length]; bldGo(); };
+  $('bldCU').onclick = () => { bldClose = !bldClose; bldAng = 0; fit(); };
   $('bldLook').onclick = () => { const q = new URLSearchParams(location.search); q.set('look', bldLook() ? '1' : '2'); if (bldType) q.set('b', bldType); location.search = q.toString(); };
   $('zooExit').onclick = () => { const q = new URLSearchParams(location.search); q.delete('bld'); q.delete('b'); location.search = q.toString(); };
   { let x0 = null, a0 = 0, last = 0; st.addEventListener('pointerdown', (e) => { x0 = e.clientX; a0 = bldAng; st.setPointerCapture(e.pointerId); });
     st.addEventListener('pointermove', (e) => { if (x0 === null) return; const now = performance.now(); if (now - last < 70) return; last = now; bldAng = a0 + (e.clientX - x0) / 90; bldDraw(); });
     st.addEventListener('pointerup', () => { x0 = null; }); st.addEventListener('pointercancel', () => { x0 = null; }); }
   const t0 = QS.get('b'); bldType = BLD_LIST.includes(t0) ? t0 : BLD_LIST[0]; setTimeout(() => { fit(); bldShow(bldType); }, 50);
-  const clean = () => { if (S.z.length) { for (const z of S.z) z.escaped = true; S.z = []; } requestAnimationFrame(clean); }; clean();
+  const clean = () => { S.hour = 10.5; if (S.z.length) { for (const z of S.z) z.escaped = true; S.z = []; } requestAnimationFrame(clean); }; clean();   /* daylight all the time, no zombies */
 }
 function zooStart() {
   S.mission = null; simSpeed = 1;
