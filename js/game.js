@@ -8,7 +8,7 @@ const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: med
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +(sessionStorage.getItem('zhSlot') || localStorage.getItem('zhSlot')) || 1)); } catch (e) { /* storage blocked */ }   /* 3D.484 bug B51: this tab's own town first (sessionStorage is per tab and survives a reload); with two tabs open, reloading one opened the other's town, the last one saved */
-let titleOn = false; const SAVE_KEY = SLOT_KEYS[SLOT - 1], SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), ZOO = QS.has('zoo') || GEAR || SVT;   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
+let titleOn = false; const SAVE_KEY = SLOT_KEYS[SLOT - 1], SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut', 'bld'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), BLD = QS.has('bld'), ZOO = QS.has('zoo') || GEAR || SVT || BLD;   /* ?bld = Building test (owner, 18 Dec) */   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
 /* V2.42 save safety: a day backup per slot (<key>_bak), a copy of a save that would not load (<key>_bad), a session id so a second tab on the same slot is noticed */
 const BAK = (k) => k + '_bak', BAD = (k) => k + '_bad', SID = Math.random().toString(36).slice(2, 10);
 let saveBlocked = '', saveErr = '', loadedFrom = '';
@@ -11560,7 +11560,7 @@ async function init() {
   if (!restored) { let nm = null; try { nm = localStorage.getItem('zhNewName'); localStorage.removeItem('zhNewName'); } catch (e) { /* ignore */ } if (nm) S.townName = nm.slice(0, 22); }
   if (QS.get('shtest')) setTimeout(() => showShPractice(), 1200);   /* 3D.114 the practice page */
   if (S.cutPending) { const cp = S.cutPending; delete S.cutPending; if (cp === 'opening') openingStart(); else cutStart('build'); } else if (QS.get('cut') && CUTS[QS.get('cut')]) playCut(QS.get('cut'));   /* W321 ?cut=test: a scene of the player, in a new game without the opening */ autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.mission && !S.cut) beginMission(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
-  if (GEAR) gearStart(); else if (SVT) svtStart(); else if (ZOO) zooStart();
+  if (BLD) bldStart(); else if (GEAR) gearStart(); else if (SVT) svtStart(); else if (ZOO) zooStart();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* not supported */ }   /* V2.42: ask the browser not to evict saves */
   if (loadedFrom === 'bak') note('important', '💾 LOADED THE DAY BACKUP', { log: `The latest save of this slot was damaged, so the backup from Day ${S.day} was loaded. The damaged copy was kept.` });
   if (saveBlocked === 'load') showEventPopup({ title: '💾 SAVE COULD NOT BE OPENED', text: `The town in slot ${SLOT} could not be loaded. <b>Nothing was overwritten</b>: this town will not save while you look around.<br><br>On the main screen, <b>Start → Backups</b> can export the file or import an older backup.`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
@@ -11865,6 +11865,43 @@ function svtStart() {
   svtPut(); svtApply(); svtAim(); addEventListener('resize', () => setTimeout(svtAim, 60));
   const clean = () => { if (S.z.length) { for (const z of S.z) z.escaped = true; S.z = []; } requestAnimationFrame(clean); }; clean();   /* no zombies on the stage */
 }
+/* Building test (?bld=1, owner, 18 Dec: "Put all of them into a new test like the survivor and zombie where I can view them"): every building
+   alone on a stage, big. Tap a card, or Back / Next; Turn (or drag the picture) walks round it; Old look / New look reloads the page with the
+   world look the study made (?look=2) or the look the game has now (?look=1). Never saves, like the other test pages. */
+let bldType = null, bldAng = 0, bldTimer = 0;
+const bldLook = () => (QS.get('look') === '2' || (QS.get('look') !== '1' && (() => { try { return localStorage.getItem('zhLook') === '2'; } catch (e) { return false; } })()));
+function bldDraw() {
+  const st = $('bldStage'), im = $('bldImg'); if (!st || !im || !bldType) return;
+  const r = st.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, Math.round(r.width * dpr)), H = Math.max(150, Math.round(r.height * dpr));
+  const u = window.ZH3D && ZH3D.bview ? ZH3D.bview(bldType, W, H, bldAng) : null;
+  if (!u) { clearTimeout(bldTimer); bldTimer = setTimeout(bldDraw, 300); $('zooInfo').textContent = 'Loading the models…'; return; }
+  im.src = u; const D = DEFS[bldType] || {}; $('zooInfo').innerHTML = `<b>${esc(D.name || bldType)}</b> · ${D.w || 1} × ${D.h || 1} tiles · ${BLD_LIST.indexOf(bldType) + 1} of ${BLD_LIST.length} · ${bldLook() ? 'new look' : 'the look now'}`;
+  document.querySelectorAll('#zooPanel .zc').forEach((b) => b.classList.toggle('on', b.dataset.t === bldType));
+}
+let BLD_LIST = [];
+function bldShow(t) { bldType = t; bldAng = 0; bldDraw(); const b = document.querySelector(`#zooPanel .zc[data-t="${t}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+function bldStart() {
+  S.mission = null; simSpeed = 1; S.z = []; BLD_LIST = Object.keys(DEFS);
+  const st = document.createElement('div'); st.id = 'bldStage'; st.innerHTML = '<img id="bldImg" alt="">';
+  Object.assign(st.style, { position: 'absolute', left: '0', right: '0', top: 'env(safe-area-inset-top)', bottom: '0', zIndex: '21', background: 'radial-gradient(ellipse at 50% 62%, #6f8a4a 0%, #4a6236 45%, #1c2620 100%)', touchAction: 'none' });
+  const d = document.createElement('div'); d.id = 'zooPanel'; d.className = 'zooPanel svt';
+  d.innerHTML = `<div class="zh"><b>Building test</b><span class="sm">${BLD_LIST.length} buildings</span><button class="act zs" id="bldLook">${bldLook() ? 'Show old look' : 'Show new look'}</button><button class="act zs" id="zooExit">Exit</button></div>`
+    + `<div class="zrow">${BLD_LIST.map((t) => `<button class="zc" data-t="${t}"><b>${esc((DEFS[t] || {}).name || t)}</b><small>${(DEFS[t] || {}).w || 1} × ${(DEFS[t] || {}).h || 1}</small></button>`).join('')}</div>`
+    + `<div class="zinfo" id="zooInfo"></div><div class="zbtns zact"><button class="act" id="bldPrev">◀ Back</button><button class="act" id="bldNext">Next ▶</button><button class="act" id="bldTurn">Turn ⟳</button></div>`;
+  $('world').appendChild(st); $('world').appendChild(d); $('app').classList.add('svtOn'); document.documentElement.classList.add('svtOn');
+  const im = $('bldImg'); Object.assign(im.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' });
+  const fit = () => { st.style.bottom = (d.getBoundingClientRect().height + 16) + 'px'; bldDraw(); }; addEventListener('resize', () => setTimeout(fit, 60));
+  d.querySelectorAll('.zc').forEach((b) => { b.onclick = () => bldShow(b.dataset.t); });
+  const step = (k) => bldShow(BLD_LIST[(BLD_LIST.indexOf(bldType) + k + BLD_LIST.length) % BLD_LIST.length]);
+  $('bldPrev').onclick = () => step(-1); $('bldNext').onclick = () => step(1); $('bldTurn').onclick = () => { bldAng += Math.PI / 4; bldDraw(); };
+  $('bldLook').onclick = () => { const q = new URLSearchParams(location.search); q.set('look', bldLook() ? '1' : '2'); if (bldType) q.set('b', bldType); location.search = q.toString(); };
+  $('zooExit').onclick = () => { const q = new URLSearchParams(location.search); q.delete('bld'); q.delete('b'); location.search = q.toString(); };
+  { let x0 = null, a0 = 0, last = 0; st.addEventListener('pointerdown', (e) => { x0 = e.clientX; a0 = bldAng; st.setPointerCapture(e.pointerId); });
+    st.addEventListener('pointermove', (e) => { if (x0 === null) return; const now = performance.now(); if (now - last < 70) return; last = now; bldAng = a0 + (e.clientX - x0) / 90; bldDraw(); });
+    st.addEventListener('pointerup', () => { x0 = null; }); st.addEventListener('pointercancel', () => { x0 = null; }); }
+  const t0 = QS.get('b'); bldType = BLD_LIST.includes(t0) ? t0 : BLD_LIST[0]; setTimeout(() => { fit(); bldShow(bldType); }, 50);
+  const clean = () => { if (S.z.length) { for (const z of S.z) z.escaped = true; S.z = []; } requestAnimationFrame(clean); }; clean();
+}
 function zooStart() {
   S.mission = null; simSpeed = 1;
   const d = document.createElement('div'); d.id = 'zooPanel'; d.className = 'zooPanel';
@@ -11902,7 +11939,7 @@ function showTitle() {
   $('tCont').style.display = latest ? 'block' : 'none'; if (latest) { $('tCont').innerHTML = `Continue<small>${esc(latest[1].name)} · Day ${latest[1].day}</small>`; $('tCont').onclick = () => playSlot(latest[0]); }
   if (document.documentElement.classList.contains('cozy')) { const t = document.querySelector('.tLogo .tsub'); if (t) t.textContent = 'a cozy end of the world'; $('tStart').textContent = 'New game'; }
   ttButton();   /* 3D.379 W274 */
-  $('tStart').onclick = showSlots; { const zb = $('tZoo'); if (zb) zb.onclick = () => { const q = new URLSearchParams(location.search); q.set('zoo', '1'); location.search = q.toString(); }; } { const sb = $('tSvt'); if (sb) sb.onclick = () => { const q = new URLSearchParams(location.search); q.set('svt', '1'); location.search = q.toString(); }; } { const gb = $('tGear'); if (gb) gb.onclick = () => { const q = new URLSearchParams(location.search); q.set('gear', '1'); location.search = q.toString(); }; }   /* 3D.151 */   /* 3D.32 */ { const R = Object.entries(records()).sort((a, b) => b[1].score - a[1].score)[0]; $('tVer').textContent = 'ver ' + VERSION + ((' · ' + BUILD_TAG)) + (R ? ` · 🏆 ${R[1].score} (${(STARTS[R[0].split('/')[0]] || STARTS.camp).name}, ${(DIFFS[R[0].split('/')[1]] || DIFFS.normal).name})` : ''); }
+  $('tStart').onclick = showSlots; { const zb = $('tZoo'); if (zb) zb.onclick = () => { const q = new URLSearchParams(location.search); q.set('zoo', '1'); location.search = q.toString(); }; } { const sb = $('tSvt'); if (sb) sb.onclick = () => { const q = new URLSearchParams(location.search); q.set('svt', '1'); location.search = q.toString(); }; } { const gb = $('tGear'); if (gb) gb.onclick = () => { const q = new URLSearchParams(location.search); q.set('gear', '1'); location.search = q.toString(); }; } { const bb = $('tBld'); if (bb) bb.onclick = () => { const q = new URLSearchParams(location.search); q.set('bld', '1'); location.search = q.toString(); }; }   /* Building test (owner, 18 Dec) */   /* 3D.151 */   /* 3D.32 */ { const R = Object.entries(records()).sort((a, b) => b[1].score - a[1].score)[0]; $('tVer').textContent = 'ver ' + VERSION + ((' · ' + BUILD_TAG)) + (R ? ` · 🏆 ${R[1].score} (${(STARTS[R[0].split('/')[0]] || STARTS.camp).name}, ${(DIFFS[R[0].split('/')[1]] || DIFFS.normal).name})` : ''); }
   if (phoneOn()) phTitle();   /* 3D.402 W280: the starting screen as a phone */
 }
 /* 3D.402 (W280 step 1, the starting screen; owner, 28 Nov: "C the first time, then B, with D behind a long press"; then "Start with the starting screen"):
@@ -12058,8 +12095,8 @@ function ptSheet(html, wire) { const b = $('ptBox'); ptSheetClose(); const s = d
 function ptSheetClose() { const s = $('ptSheet'); if (s) s.remove(); }
 function ptTestsSheet() {
   const row = (id, bg, n, d) => `<button class="ptR" id="${id}"><span class="ptT" style="background:${bg};width:40px;height:40px;border-radius:10px"></span><span><b>${n}</b><small>${d}</small></span></button>`;
-  ptSheet(`<h3>Tests</h3>${row('ptTT', 'linear-gradient(180deg,#8a6fd0,#5a3fa3)', 'Test towns', 'Ready-made towns, up to level 20')}${row('ptZoo', 'linear-gradient(180deg,#7aa35a,#4f7a36)', 'Zombie test', 'Every zombie, one at a time')}${row('ptSvt', 'linear-gradient(180deg,#c75f80,#93405c)', 'Survivor test', 'A survivor and their moves')}${row('ptGear', 'linear-gradient(180deg,#cb7a42,#9a5528)', 'Gear test', 'Gear on a survivor')}`, (s) => {
-    s.querySelector('#ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); }; s.querySelector('#ptZoo').onclick = () => $('tZoo').click(); s.querySelector('#ptSvt').onclick = () => $('tSvt').click(); s.querySelector('#ptGear').onclick = () => $('tGear').click(); });
+  ptSheet(`<h3>Tests</h3>${row('ptTT', 'linear-gradient(180deg,#8a6fd0,#5a3fa3)', 'Test towns', 'Ready-made towns, up to level 20')}${row('ptZoo', 'linear-gradient(180deg,#7aa35a,#4f7a36)', 'Zombie test', 'Every zombie, one at a time')}${row('ptSvt', 'linear-gradient(180deg,#c75f80,#93405c)', 'Survivor test', 'A survivor and their moves')}${row('ptGear', 'linear-gradient(180deg,#cb7a42,#9a5528)', 'Gear test', 'Gear on a survivor')}${row('ptBld', 'linear-gradient(180deg,#5d8aa8,#3f6a86)', 'Building test', 'Every building, one at a time')}`, (s) => {
+    s.querySelector('#ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); }; s.querySelector('#ptZoo').onclick = () => $('tZoo').click(); s.querySelector('#ptSvt').onclick = () => $('tSvt').click(); s.querySelector('#ptGear').onclick = () => $('tGear').click(); s.querySelector('#ptBld').onclick = () => $('tBld').click(); });
 }
 function ptRename(i, name) {   /* the town's name in its save (and the day backup, so a damaged save keeps it) */
   const k = SLOT_KEYS[i]; name = String(name || '').trim().slice(0, 22); if (!name) return false;
