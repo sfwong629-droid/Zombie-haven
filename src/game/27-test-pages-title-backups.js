@@ -232,7 +232,8 @@ function bldStart() {
   const st = document.createElement('div'); st.id = 'bldStage'; st.innerHTML = '<img id="bldImg" alt="">';
   Object.assign(st.style, { display: 'none', position: 'absolute', left: '0', right: '0', top: 'env(safe-area-inset-top)', bottom: '0', zIndex: '21', background: 'radial-gradient(ellipse at 50% 62%, #6f8a4a 0%, #4a6236 45%, #1c2620 100%)', touchAction: 'none' });
   const d = document.createElement('div'); d.id = 'zooPanel'; d.className = 'zooPanel svt';
-  d.innerHTML = `<div class="zh"><b>Building test</b><span class="sm">${BLD_LIST.length} buildings</span><button class="act zs" id="bldLook">${bldLook() ? 'Show old look' : 'Show new look'}</button><button class="act zs" id="zooExit">Exit</button></div>`
+  Object.assign(d.style, { backdropFilter: 'none', webkitBackdropFilter: 'none', background: 'rgba(16, 22, 28, .88)' });   /* owner 18 Dec (lag on iPhone): no blur behind a big panel over the moving map */
+  d.innerHTML = `<div class="zh"><b>Building test</b><span class="sm">${BLD_LIST.length} buildings · <span id="bldFps">…</span></span><button class="act zs" id="bldLook">${bldLook() ? 'Show old look' : 'Show new look'}</button><button class="act zs" id="zooExit">Exit</button></div>`
     + `<div class="zrow">${BLD_LIST.map((t) => `<button class="zc" data-t="${t}"><b>${esc((DEFS[t] || {}).name || t)}</b><small>${(DEFS[t] || {}).w || 1} × ${(DEFS[t] || {}).h || 1}</small></button>`).join('')}</div>`
     + `<div class="zinfo" id="zooInfo"></div><div class="zbtns zact"><button class="act" id="bldPrev">◀ Back</button><button class="act" id="bldNext">Next ▶</button><button class="act" id="bldZoom">Zoom</button><button class="act" id="bldTurn">Turn ⟳</button><button class="act" id="bldCU">Close-up</button></div>`;
   $('world').appendChild(st); $('world').appendChild(d); $('app').classList.add('svtOn'); document.documentElement.classList.add('svtOn');
@@ -249,6 +250,8 @@ function bldStart() {
     st.addEventListener('pointermove', (e) => { if (x0 === null) return; const now = performance.now(); if (now - last < 70) return; last = now; bldAng = a0 + (e.clientX - x0) / 90; bldDraw(); });
     st.addEventListener('pointerup', () => { x0 = null; }); st.addEventListener('pointercancel', () => { x0 = null; }); }
   const t0 = QS.get('b'); bldType = BLD_LIST.includes(t0) ? t0 : BLD_LIST[0]; setTimeout(() => { fit(); bldShow(bldType); }, 50);
+  setInterval(() => { const e = $('bldFps'); if (e && window.ZH3D && ZH3D.fps) e.textContent = Math.round(ZH3D.fps) + ' fps';
+  }, 1000);   /* owner 18 Dec: frames a second on this phone (the game draws at most 30) */
   const clean = () => { S.hour = 10.5; if (S.z.length) { for (const z of S.z) z.escaped = true; S.z = []; } requestAnimationFrame(clean); }; clean();   /* daylight all the time, no zombies */
 }
 function zooStart() {

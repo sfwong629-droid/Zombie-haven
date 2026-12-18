@@ -163,23 +163,27 @@ const box = (w, h, d) => { if (!LOOK2) return new THREE.BoxGeometry(w, h, d); co
 const cyl = (r0, r1, h, s = 8) => new THREE.CylinderGeometry(r0, r1, h, LOOK2 ? Math.max(s, Math.max(r0, r1) > .14 ? 28 : Math.max(r0, r1) > .05 ? 16 : 10) : s);
 function dode(r, d) { return LOOK2 ? lump(r, r * 97, .18) : new THREE.DodecahedronGeometry(r, d); }
 /* look study: a smooth lumpy stone or bush in place of the 12- and 20-sided ones */
-function lump(r, seed = 1, k = .16) { const g = new THREE.IcosahedronGeometry(r, LOOK2 ? 3 : 0); if (!LOOK2) return g; const p = g.attributes.position, v = new THREE.Vector3();
+function lump(r, seed = 1, k = .16) { const g = new THREE.IcosahedronGeometry(r, LOOK2 ? (r < .12 ? 1 : r < .45 ? 2 : 3) : 0);   /* owner 18 Dec (lag): small lumps need fewer faces (1280 -> 80 or 320 triangles) */ if (!LOOK2) return g; const p = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.sin(v.x * 7.1 / r + seed) * Math.sin(v.y * 6.3 / r + seed * 2.1) * Math.sin(v.z * 5.7 / r + seed * 1.3); v.multiplyScalar(1 + n * k); p.setXYZ(i, v.x, v.y, v.z); }
   const m = mergeVertices(g.deleteAttribute('normal').deleteAttribute('uv')); m.computeVertexNormals(); return m; }
 class Parts {
   constructor() { this.p = {}; this.glow = []; }
   put(geo, col, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); (this.p[col] ||= []).push(g); return this; }
   win(geo, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); this.glow.push(g); }
-  build(group, th = .03, shadows = true) {
+  build(group, th = .03, shadows = true, cell = 0) {
     /* owner 18 Dec ("super laggy" with many buildings): every colour of a building used to be its own mesh (about 10 draw calls a
-       building, twice with the ink pass). Now the colours ride along as vertex colours and the whole building is one mesh. */
+       building, twice with the ink pass). Now the colours ride along as vertex colours and the whole building is one mesh.
+       cell > 0 (farm, road, walls: things that stretch over the map): one mesh per cell of that size, so what is off screen is skipped. */
     const cols = Object.keys(this.p);
-    if (cols.length > 1) { const all = [];
-      for (const c of cols) { const col = new THREE.Color(c); for (const g of this.p[c]) { if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i += 3) { a[i] = col.r; a[i + 1] = col.g; a[i + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); all.push(g); } }
-      const g = mergeGeometries(all);
-      if (g) { if (!LOOK2) g.computeVertexNormals(); const m = new THREE.Mesh(g, toonVC()); m.castShadow = shadows; m.receiveShadow = true; group.add(m); if (th > 0) addHull(m, th);
+    if (cols.length > 1 || cell) { const buckets = new Map();
+      for (const c of cols) { const col = new THREE.Color(c); for (const g of this.p[c]) { if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i += 3) { a[i] = col.r; a[i + 1] = col.g; a[i + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+        let key = 0; if (cell) { const P = g.attributes.position.array; key = Math.floor(P[0] / cell) + ',' + Math.floor(P[2] / cell); }
+        if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(g); } }
+      const made = []; let ok = true;
+      for (const list of buckets.values()) { const g = mergeGeometries(list); if (!g) { ok = false; break; } if (!LOOK2) g.computeVertexNormals(); made.push(g); }
+      if (ok) { for (const g of made) { const m = new THREE.Mesh(g, toonVC()); m.castShadow = shadows; m.receiveShadow = true; group.add(m); if (th > 0) addHull(m, th); }
         if (this.glow.length) group.add(new THREE.Mesh(mergeGeometries(this.glow), winMat)); return group; }
-      for (const c of cols) for (const g of this.p[c]) g.deleteAttribute('color'); }
+      for (const g of made) g.dispose(); for (const c of cols) for (const g of this.p[c]) g.deleteAttribute('color'); }
     for (const [c, list] of Object.entries(this.p)) {
       const g = mergeGeometries(list); if (!LOOK2) g.computeVertexNormals();   /* look study: keep each shape's own smooth normals (merged copies were flat-shaded) */
       const m = new THREE.Mesh(g, toon(c)); m.castShadow = shadows; m.receiveShadow = true; group.add(m); if (th > 0) addHull(m, th);
@@ -688,7 +692,7 @@ function buildTraps() {
   trapGroup = new THREE.Group(); scene.add(trapGroup);
   const P = new Parts();
   for (const t of list) { const cx = (t.x + .5) * T, cz = (t.y + .5) * T; trapPiece(P, t, cx, cz, groundH(cx, cz)); }
-  P.build(trapGroup, .02);
+  P.build(trapGroup, .02, true, 24);
   return true;
 }
 // ---------------------------------------------------------------- 3D.101 the broken-down highway along the north-east edge
@@ -718,7 +722,7 @@ function buildHighway() {
   }
   { const sx = (G.Wd.HWY_RAMP_X + 2.3) * T, sz = (Y + 2.4) * T;   // a bent exit sign by the ramp
     P.put(cyl(.05, .05, 2.2, 6), '#8a8f94', M4(sx, 1.0, sz, 0, 0, .18)); P.put(box(1.3, .7, .05), '#2f6b45', M4(sx + .2, 2.05, sz, .3, 0, .18)); P.put(box(1.1, .08, .06), '#e6e2d6', M4(sx + .2, 2.12, sz + .03, .3, 0, .18)); }
-  P.build(hwyGroup, .02); return true;
+  P.build(hwyGroup, .02, true, 24); return true;
 }
 // ---------------------------------------------------------------- 3D.436 the farm: county road, mailbox, driveway, farmyard, fields
 // Everything is built from Wd.FARM (js/world.js): the two-lane county road with its faded centre line, gravel shoulders, telephone poles and the stop
@@ -851,7 +855,7 @@ function buildFarm() {
         for (let i = 0; i < n; i++) { const h1 = hash(x * 11 + i + dx * 3, y * 13 + dy * 5 + i), t = (i + .5) / n - .5, L = T / n - .04, px = cx + dx * (T / 2 + .1) + along[0] * t * T, pz = cz + dy * (T / 2 + .1) + along[1] * t * T;
           if (h1 < .07) { PF.put(lump(.09, h1 * 99, .3), '#a8a49a', M4(px + .2, .05, pz + .1)); continue; }
           const tip = h1 > .93 ? .35 : 0, col = h1 < .4 ? '#b5b1a6' : h1 < .75 ? '#a9a59a' : '#c0bcb0';
-          P.put(new RoundedBoxGeometry(dx ? .2 : L, .2, dx ? L : .2, 3, .05), col, M4(px, .1 - tip * .1, pz, (h1 - .5) * .04, dy ? tip : 0, dx ? tip : 0));
+          P.put(new RoundedBoxGeometry(dx ? .2 : L, .2, dx ? L : .2, 2, .05), col, M4(px, .1 - tip * .1, pz, (h1 - .5) * .04, dy ? tip : 0, dx ? tip : 0));
           if (h1 > .6 && h1 < .7) P.put(box(dx ? .21 : .12, .06, dx ? .12 : .21), '#8a867c', M4(px + along[0] * .1, .17, pz + along[1] * .1)); }
         PF.put(box(dx ? .08 : T, .012, dx ? T : .08), '#3e3c38', M4(cx + dx * (T / 2 - .06), .045, cz + dy * (T / 2 - .06)));
         PF.put(box(sw, .02, sd), hash(x + nx, y + ny) < .5 ? '#8e8676' : '#857d6e', M4(cx + dx * (T / 2 + .5), .01, cz + dy * (T / 2 + .5)));
@@ -890,7 +894,7 @@ function buildFarm() {
   farmFence(P, [[1.5, 5.6], [1.5, 9.2], [2.6, 12.2]], 3); farmFence(P, [[17.6, 5.1], [17.6, 7.9]], 9); farmFence(P, [[6.2, 10.2], [6.2, 11.9]], 21);
   { const bale = (x, z, ry = 0, up = 0) => { P.put(cyl(.6, .6, 1.0, 12), up ? '#a8903c' : '#c4a34c', M4(x, .6, z, ry, 0, Math.PI / 2)); P.put(cyl(.605, .605, .02, 12), '#8a7430', M4(x, .6, z, ry, 0, Math.PI / 2)); };
     for (const [x, y, r] of [[17.2, 8.4, .4], [6.2, 10.7, 1.1]]) bale(x * T, y * T, r, hash(x, y) > .6 ? 1 : 0); }
-  P.build(farmGroup, .02); PF.build(farmGroup, 0, false);
+  P.build(farmGroup, .02, true, 24); PF.build(farmGroup, 0, false, 24);
   // ---- the fields: square plots in a grid, crop rows gone to seed. They stop at the town's edge as the territory grows.
   { const Q = new Parts(), inTown = (x, y) => x >= B.x0 - 0 && x <= B.x1 && y >= B.y0 && y <= B.y1;
     F.fields.forEach((f, fi) => { const soil = f.crop === 'corn' ? '#7a6540' : f.crop === 'wheat' ? '#80693f' : '#72683d';
@@ -902,7 +906,7 @@ function buildFarm() {
             if (f.crop === 'corn') { const ht = .5 + h0 * .4; Q.put(new THREE.ConeGeometry(.2, ht, 5), h0 > .55 ? '#b8a050' : '#9c8a45', M4(x, ht / 2 + .08, z + (h0 - .5) * .2, 0, (h0 - .5) * .5, (h0 - .5) * .5)); if (h0 > .5) Q.put(box(.08, .3, .08), '#8a7436', M4(x + .05, ht * .6, z, 0, 0, .3)); }
             else if (f.crop === 'wheat') { const ht = .35 + h0 * .25; Q.put(new THREE.ConeGeometry(.17, ht, 4), h0 > .5 ? '#c9a84c' : '#b39440', M4(x, ht / 2 + .08, z, h0 * 6, (h0 - .5) * .4)); }
             else { const ht = .3 + h0 * .6; Q.put(new THREE.ConeGeometry(.24, ht, 5), h0 > .6 ? '#8a8f3e' : h0 > .25 ? '#6f8a36' : '#7a7a32', M4(x, ht / 2 + .08, z + (h0 - .5) * .3, h0 * 6, (h0 - .5) * .5, (h0 - .5) * .4)); } } } } });
-    Q.build(farmGroup, 0, false); }
+    Q.build(farmGroup, 0, false, 24); }
   return true;
 }
 
@@ -931,7 +935,7 @@ function buildPosts() {
   if (postGroup) { scene.remove(postGroup); freeTree(postGroup); } postGroup = new THREE.Group(); scene.add(postGroup);
   const P = new Parts(), bagG = new THREE.SphereGeometry(.5, 8, 5);
   for (const p of list) { const cx = (p.x + .5) * T, cz = (p.y + .5) * T; postPiece(P, p, cx, cz, groundH(cx, cz), bagG); }
-  P.build(postGroup, .02); return true;
+  P.build(postGroup, .02, true, 24); return true;
 }
 // ---------------------------------------------------------------- walls
 function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standing wall there (arms join to it)
@@ -1035,7 +1039,7 @@ function buildWalls() {
   const has = (x, y) => { const o = G.Wd.wallAt(W, x, y); return !!o && !o.broken; };
   for (const w of list) wallPiece(P, w, has, (w.x + .5) * T, (w.y + .5) * T);
   lineWalls(P, elist);   /* 3D.375 W269 step 4: walls on the lines, posts at the corners */
-  P.build(wallGroup, .03);
+  P.build(wallGroup, .03, true, 24);
   return true;
 }
 
