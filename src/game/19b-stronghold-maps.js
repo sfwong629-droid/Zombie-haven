@@ -74,7 +74,7 @@ function shPlanClinic(lv) { /* 3D.326 real sizes (a tile is about 3.5 m): a four
   shDeco(P, 'optable', tx + 2.6, 5.2); shDeco(P, 'anaesth', tx + 3.9, 4.3); shDeco(P, 'trolley', tx + 1.4, 4.3); shDeco(P, 'iv', tx + 3.6, 6); shDeco(P, 'monitor', tx + 1.6, 6); shDeco(P, 'lightbox', tx + 1.6, 2.6); shDeco(P, 'lightbox', tx + 3.6, 2.6); shDeco(P, 'cabinet', tx + 5.3, 3.4, { r: 3 }); shDeco(P, 'cabinet', tx + 5.3, 4.4, { r: 3 }); shDeco(P, 'screen', tx + .6, 8.2); shDeco(P, 'blood', tx + 3, 6.6, { s: 1.4 }); shDeco(P, 'smear', tx + 4, 7.6, { len: 3, r: 1 }); shDeco(P, 'bin', tx - .2, 3, { col: '#c9412e' }); shDeco(P, 'crashcart', tx + 5.25, 7.6, { r: 3 }); shDeco(P, 'gascyl', tx + 5.3, 5.8, { n: 2, r: 3 });
   for (const sx of [-.1, .7, 4.3, 5.1]) shDeco(P, 'sink', tx + sx, 9.72); shDeco(P, 'cabinet', tx + 5.3, 12, { r: 3 }); shDeco(P, 'trolley', tx + 1.4, 13.6, { linen: 1 }); shDeco(P, 'bin', tx + 3.4, 14.2, { col: '#c9412e' }); shDeco(P, 'locker', tx + 4.6, 14.3, { n: 3, r: 2 }); shDeco(P, 'gurney', tx + .8, 11.6, { r: 1 });
   for (let i = 0; i < n; i++) { const x = 6 + i * 4; shDeco(P, i % 2 ? 'trolley' : 'bin', x + 3, 14.3, { linen: 1, col: '#8a9499', r: 2 }); if (i % 2) shDeco(P, 'gascyl', x + 3, 12.7, { n: 2 }); } shDeco(P, 'gurney', 6 + L - 2.6, 14.2);
-  /* 3D.582 Stronghold test only (owner, 19 Dec, the study: "rooms unlocked by keys"): both theatre doors are keycard doors; the staff keycard lies
+  /* 3D.583 Stronghold test only (owner, 19 Dec, the study: "rooms unlocked by keys"): both theatre doors are keycard doors; the staff keycard lies
      on a fallen nurse in a north ward about half way down. Can't be forced, breached or bombed. */
   if (SHLAB) { for (const d of [thA, thB]) { P.doors[d][6] = 1; P.doors[d][7] = 'card'; } let wi = Math.floor(n / 2); while ((wi + 1) % 3 === 2) wi = wi + 1 < n ? wi + 1 : wi - 1;   /* a north ward that is not locked */
     const wx = 6 + wi * 4; shThing(P, 'keycard', wx + 1, 3, { use: 2, label: `Take the nurse's keycard (Ward ${wi * 2 + 1})`, icon: '🪪', fx: 'card', card: 'staff', task: 'card', doneText: '🪪 Staff keycard: the theatre doors open' });
@@ -151,7 +151,7 @@ function shThingDone(t, s) { const H = S.sh; SFX('reward');
   if (t.fx) shThingFx(t, s); shPanel(); }
 /* what a switch does when it is worked (each map names its own effects) */
 const SH_FX = {};
-/* 3D.582 keycards (Stronghold test): a card opens every door marked 'card' for it; until then those doors are shut fast */
+/* 3D.583 keycards (Stronghold test): a card opens every door marked 'card' for it; until then those doors are shut fast */
 SH_FX.card = (H, t) => { (H.cards ||= {})[t.card || 'staff'] = 1; shCardDoors(H); SFX('reward'); };
 function shCardDoors(H) { if (!H || !H.plan || !H.plan.cards) return; H.doors.forEach((d, i) => { if (SH_DOORS[i][7] !== 'card') return; if ((H.cards || {}).staff) { if (d.sealed && d.cardShut) { d.sealed = null; d.cardShut = false; d.locked = false; } } else if (!d.open && !d.broken) { const C = H.plan.cards.staff; d.locked = true; d.sealed = `Keycard door: needs ${C.name} (${C.where})`; d.cardShut = true; } }); }
 function shThingFx(t, s) { const f = SH_FX[t.fx]; if (f) f(S.sh, t, s); }

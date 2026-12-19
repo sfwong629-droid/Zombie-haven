@@ -1,4 +1,4 @@
-// tools/qa/sh_cards_check.js [OUTDIR] — 3D.582 keycards in the Stronghold test: the Clinic's two theatre doors are shut until the staff keycard is
+// tools/qa/sh_cards_check.js [OUTDIR] — 3D.583 keycards in the Stronghold test: the Clinic's two theatre doors are shut until the staff keycard is
 // taken from the fallen nurse; they can't be bombed; taking it opens them; a visit remembers it. The real game's Clinic has no keycard.
 // Pictures: OUTDIR/cards_nurse.png (the squad by the nurse), cards_door.png (the shut theatre door).
 const Q = require('./sh_lib'); const path = require('path');
