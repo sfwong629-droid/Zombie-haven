@@ -7,7 +7,7 @@ def load(d):
 def summ(name,runs,maxday=None):
     R=[]
     for f,days in runs.items():
-        if maxday: days=[x for x in days if x['day']<=maxday]
+        if maxday: days=days[:maxday]
         hrs=[h for x in days for h in (x.get('st') or {}).get('hrs',[])]
         dayh=[h for h in hrs if 7<=h['h']<=19 and True]
         # skip game day 1
@@ -31,4 +31,5 @@ def summ(name,runs,maxday=None):
     for r in R: print(json.dumps(r))
     return R
 md=int(sys.argv[1]) if len(sys.argv)>1 else None
-b=summ('base',load('base'),md); d=summ('dir',load('dir'),md)
+import sys as _s
+for a in (_s.argv[2:] or ['base','dir']): summ(a,load(a),md)
