@@ -42,6 +42,10 @@ function followPath(o, goal, sp) {
     else { const r = followPath0(o, v, sp); if (r === 'moving') return r; o.via = null; o.path = null; o.pathGoal = null; } }
   return followPath0(o, goal, sp);
 }
+/* crowd test (?crowd, owner 19 Dec): every time the town changes (a wall breaks, a building goes up) world.ver goes up and every zombie
+   searched a new route in the same tick: with 500 zombies that is 500 searches at once, a freeze of 100 to 400 ms. With PATH_BUDGET on,
+   zombies make at most PATH_BUDGET.n route searches a tick between them; the rest keep their old route (or wait) until their turn. */
+const PATH_BUDGET = { on: (() => { try { return QS.has('crowd') || sessionStorage.getItem('zhCrowd') === '1'; } catch (e) { return false; } })(), n: 8, left: 8 };
 function followPath0(o, goal, sp) {
   { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y), same = o.arrG && Math.abs(o.arrG.x - goal.x) < .01 && Math.abs(o.arrG.y - goal.y) < .01; o.nearT = dG < .5 ? (o.nearT || 0) + 1 : 0;
     if (dG < .03 || o.nearT > 45 || (same && dG < 1.3)) { o.path = null; o.pathGoal = null; o.moving = false; o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } }   /* 3D.59 owner's tracker log (Maya): someone already on their goal never re-paths, and someone kept off it by another person standing there (the anti-overlap push) stops at arm's length instead of walking in place forever */   /* 3D.59 owner's tracker log: someone already standing on their goal never re-paths (a goal on a building footprint sent them out to the door and back in, forever: the chat moonwalk) */
@@ -49,7 +53,9 @@ function followPath0(o, goal, sp) {
   const curvy = o.job !== undefined, go = (p) => curvy ? steer(o, p, sp) : stepToward(o, p, sp);
   if (o.job !== undefined) sp *= Math.max(.8, sMod(o, 'agi', .02)) * (hasSkill(o, 'lightFeet') ? 1.15 : 1) * (o.carrying ? (hasSkill(o, 'steadyHands') ? 1.3 : 1) * (hasSkill(o, 'strongBack') ? 1.2 : 1) : 1);   /* survivor skills */
   const gt = tileOf(goal), gk = gt.x + ',' + gt.y;
-  if (!o.path || o.pathGoal !== gk + (o.wallCost ? '#w' : '') || o.pathVer !== world.ver) {
+  const zPB = PATH_BUDGET.on && o.job === undefined && !o.human, need = !o.path || o.pathGoal !== gk + (o.wallCost ? '#w' : '') || o.pathVer !== world.ver;
+  if (zPB && need && PATH_BUDGET.left <= 0) { if (!o.path || o.pathGoal !== gk + (o.wallCost ? '#w' : '')) { o.moving = false; return 'moving'; } }   /* crowd test: no search left this tick; a zombie with a route to the same goal keeps walking it, one with none waits a tick */
+  else if (need) { if (zPB) PATH_BUDGET.left--;
     const fresh = o.pathGoal !== gk + (o.wallCost ? '#w' : '');
     const p = Wd.findPath(world, tileOf(o.w), gt, o.job === undefined && !o.human, o.wallCost || 0); o.pathGoal = gk + (o.wallCost ? '#w' : ''); o.pathVer = world.ver;
     if (!p) { o.path = null; return 'fail'; }

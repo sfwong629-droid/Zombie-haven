@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Zombie Haven: crowd test (300 and 500 zombies)</title>
+<meta name="claude:search" content="A performance test for a top-down zombie survival game: hundreds of 3D zombies walk in on a small fenced haven, hit the fence and fall. Buttons switch between 30 and 1000 zombies and between per-zombie animation and batched, pre-recorded crowd drawing, with live frame rate and draw-call numbers and a benchmark.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#141a14;font-family:-apple-system,Segoe UI,Arial,sans-serif;color:#f4f7fa;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;left:6px;right:6px;top:calc(6px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.row{gap:4px!important}
+.row{display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto}
+button{font:600 12px -apple-system,Segoe UI,Arial,sans-serif;border:0;border-radius:9px;padding:6px 8px;background:rgba(20,26,32,.82);color:#f4f7fa;cursor:pointer}
+button.on{background:#ffb347;color:#1a1208}
+#stats{font:600 11px ui-monospace,Menlo,Consolas,monospace;background:rgba(10,14,18,.78);border-radius:10px;padding:8px 10px;line-height:1.45;pointer-events:auto;white-space:pre;align-self:flex-start}
+#fps{font-size:20px;font-weight:800}
+#note{position:fixed;left:6px;right:6px;bottom:calc(8px + env(safe-area-inset-bottom));font-size:12px;background:rgba(10,14,18,.78);border-radius:10px;padding:8px 10px;line-height:1.4}
+#bench{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
+#bench div{background:#1d252d;border-radius:14px;padding:16px 18px;max-width:94vw;font:600 14px ui-monospace,Menlo,Consolas,monospace;white-space:pre;line-height:1.5}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;background:#141a14}
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head><body>
+<div id="load">Loading the zombie models…</div>
+<div id="hud">
+  <div class="row" id="rowN"><button data-n="30">30</button><button data-n="100">100</button><button data-n="300" class="on">300</button><button data-n="500">500</button><button data-n="1000">1000</button></div>
+  <div class="row" id="rowM"><button data-m="old">Today's way</button><button data-m="crowd" class="on">Crowd way</button><button id="bInk" class="on">Ink</button><button id="bHero" class="on">Heroes</button></div>
+  <div class="row" id="rowZ"><button data-z="close" class="on">Game zoom</button><button data-z="wide">Wide</button><button data-z="far">Whole horde</button><button id="bBench">Benchmark</button></div>
+  <div id="stats"><span id="fps">--</span> fps</div>
+</div>
+<div id="note" onclick="this.remove()">Separate test, not the game (tap to hide). The real zombie models walk in on a small haven, hit the fence and fall. "Today's way" draws each zombie the way the game does now; "Crowd way" uses pre-recorded poses drawn in batches. Drag to move, pinch or scroll to zoom.</div>
+<div id="bench"><div id="benchTxt"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { bakeModel, Crowd, crowdReady } from './js/crowd3d.js';
+
+const QS = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+const T = 2.4, SQ2 = Math.SQRT2, ELEV = 30 * Math.PI / 180, DIR = new THREE.Vector3(Math.cos(ELEV) / SQ2, Math.sin(ELEV), Math.cos(ELEV) / SQ2);
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const DPR = Math.min(2, window.devicePixelRatio || 1); renderer.setPixelRatio(DPR); renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x6f7f58);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 600);
+scene.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a44, 1.25)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.6); sun.position.set(30, 60, 20); scene.add(sun);
+const grad = new THREE.DataTexture(new Uint8Array([78, 78, 78, 255, 128, 128, 128, 255, 178, 178, 178, 255, 222, 222, 222, 255, 255, 255, 255, 255]), 5, 1); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+const toon = (c) => new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
+
+/* ---------------- the little haven: ground, a ring fence, a few houses, a fire ---------------- */
+const FENCE_R = 9 * T, WORLD_R = 46 * T;
+{ const g = new THREE.Mesh(new THREE.CircleGeometry(WORLD_R + 30, 64).rotateX(-Math.PI / 2), toon(0x7d8c5c)); scene.add(g);
+  const yard = new THREE.Mesh(new THREE.CircleGeometry(FENCE_R, 48).rotateX(-Math.PI / 2), toon(0x9a8a62)); yard.position.y = .01; scene.add(yard);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(4, WORLD_R * 2).rotateX(-Math.PI / 2), toon(0x8a8478)); road.position.set(FENCE_R * .2, .015, 0); road.rotation.y = .5; scene.add(road);
+  const post = new THREE.BoxGeometry(.22, 1.3, .22), rail = new THREE.BoxGeometry(1, .14, .1), wood = toon(0x7a5a3a);
+  const nP = 72, posts = new THREE.InstancedMesh(post, wood, nP), rails = new THREE.InstancedMesh(rail, wood, nP * 2), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  for (let i = 0; i < nP; i++) { const a = i / nP * Math.PI * 2, a2 = (i + .5) / nP * Math.PI * 2, L = 2 * Math.PI * FENCE_R / nP;
+    m.makeTranslation(Math.cos(a) * FENCE_R, .65, Math.sin(a) * FENCE_R); posts.setMatrixAt(i, m);
+    for (let k = 0; k < 2; k++) { q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a2 + Math.PI / 2); s.set(L, 1, 1); m.compose(new THREE.Vector3(Math.cos(a2) * FENCE_R, .45 + k * .5, Math.sin(a2) * FENCE_R), q, s); rails.setMatrixAt(i * 2 + k, m); } }
+  scene.add(posts, rails);
+  const house = (x, z, w, d, h, c, r) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon(c)); b.position.set(x, h / 2, z); b.rotation.y = r; scene.add(b);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .78, h * .7, 4), toon(0x6b3b2c)); roof.position.set(x, h + h * .35, z); roof.rotation.y = r + Math.PI / 4; scene.add(roof); };
+  house(-6, -5, 6, 5, 3.4, 0xd8c8a0, .2); house(7, -4, 5, 4.5, 3, 0xb8c4cc, -.3); house(-3, 8, 4.5, 4.5, 2.8, 0xc8b090, .1); house(9, 9, 3.6, 3.6, 2.4, 0x9db1a3, .6);
+  const fire = new THREE.Mesh(new THREE.ConeGeometry(.6, 1.1, 6), new THREE.MeshBasicMaterial({ color: 0xffa040 })); fire.position.set(1, .55, 1); scene.add(fire);
+  for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, d = FENCE_R + 14 + Math.random() * (WORLD_R - FENCE_R); const tr = new THREE.Mesh(new THREE.ConeGeometry(1.4, 4.2, 7), toon(0x4f6b3c)); tr.position.set(Math.cos(a) * d, 2.1, Math.sin(a) * d); scene.add(tr); }
+}
+
+/* ---------------- the zombie models (the game's own files) ---------------- */
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+async function loadGlb(url) {
+  try { const r = await fetch(url); if (r.ok && (r.headers.get('content-type') || '').indexOf('text') < 0) { const b = await r.arrayBuffer(); if (new Uint32Array(b, 0, 1)[0] === 0x46546C67) return await loader.parseAsync(b, ''); } } catch (e) { /* try the base64 copy */ }
+  const t = await (await fetch(url + '.txt')).text(), bin = atob(t.trim()), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return loader.parseAsync(u.buffer, '');
+}
+const KINDS = [ { k: 'walker', share: .3, sp: .55, clip: 'walk' }, { k: 'walker_f', share: .25, sp: .52, clip: 'walk' }, { k: 'burnt', share: .15, sp: .5, clip: 'walk' }, { k: 'burnt_f', share: .1, sp: .5, clip: 'walk' },
+  { k: 'runner', share: .1, sp: 1.7, clip: 'run' }, { k: 'runner_f', share: .1, sp: 1.6, clip: 'run' } ];
+const SRC = {}, BAKE = {}, MAT = {};
+const stride = { walker: { walk: .413, run: 1.049 }, walker_f: { walk: .408, run: 1.073 }, runner: { walk: .469, run: 1.197 }, runner_f: { walk: .453, run: 1.293 }, burnt: { walk: .487, run: 1.265 }, burnt_f: { walk: .489, run: 1.292 } };
+const CLIPNAME = { walk: 'zombie_walk', run: 'zombie_run', idle: 'idle', attack: 'zombie_attack', die: 'collapse' };
+let bakeMs = 0, bakeInfo = '';
+await crowdReady;
+await Promise.all(KINDS.map(async (K) => { const g = await loadGlb('assets/characters/ai3d_v2/zombie_' + K.k + '.glb');
+  g.scene.traverse((o) => { if (o.isMesh) { const map = o.material.map; if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; } o.material = MAT[K.k] ||= new THREE.MeshToonMaterial({ map, gradientMap: grad }); if (o.isSkinnedMesh) o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .6, 0), 1.2); } });
+  SRC[K.k] = g; }));
+const BAKE_FAR = {};
+for (const K of KINDS) { const b = bakeModel(SRC[K.k], { lod: +(QS.get('lod') || .33), material: MAT[K.k] }); BAKE[K.k] = b; bakeMs += b.ms; const f = bakeModel(SRC[K.k], { lod: .12, material: MAT[K.k] }); BAKE_FAR[K.k] = f; bakeMs += f.ms; }
+{ const b = BAKE.walker; let full = 0; SRC.walker.scene.traverse((o) => { if (o.isSkinnedMesh) full += o.geometry.index.count / 3; }); bakeInfo = `model ${full} tri, crowd ${Math.round(b.tris)}, far ${Math.round(BAKE_FAR.walker.tris)}`; }
+$('load').remove();
+
+/* ---------------- a light simulation: walk in, hit the fence, fall, come again ---------------- */
+const Z = []; let N = +(QS.get('n') || 300), MODE = QS.get('mode') || 'crowd', INK = QS.get('ink') !== '0', HEROES = QS.get('heroes') !== '0';
+const pickKind = () => { let r = Math.random(); for (const K of KINDS) { if ((r -= K.share) < 0) return K; } return KINDS[0]; };
+function newZ(z, far) { const K = pickKind(), a = Math.random() * Math.PI * 2, d = far ? WORLD_R - Math.random() * 6 : FENCE_R + 3 + Math.random() * (WORLD_R - FENCE_R - 3);
+  Object.assign(z, { K, x: Math.cos(a) * d, z: Math.sin(a) * d, yaw: a + Math.PI, st: 'walk', t: Math.random() * 5, hit: 0, die: 0, sp: K.sp * (.85 + Math.random() * .3), tint: [.85 + Math.random() * .3, .85 + Math.random() * .3, .85 + Math.random() * .25], actor: null }); return z; }
+function setCount(n) { N = n; while (Z.length < N) Z.push(newZ({}, false)); while (Z.length > N) { const z = Z.pop(); dropActor(z); } }
+const GRID = new Map(), CELL = 1.2, gk = (x, z) => (Math.floor(x / CELL) + 512) * 4096 + Math.floor(z / CELL) + 512;
+let FROZEN = false;
+function simStep(dt) { if (FROZEN) return;
+  GRID.clear(); for (const z of Z) { if (z.st === 'die') continue; const k = gk(z.x, z.z); let a = GRID.get(k); if (!a) GRID.set(k, a = []); a.push(z); }
+  for (const z of Z) {
+    if (z.st === 'die') { z.t += dt; z.die += dt; if (z.die > 7) { dropActor(z); newZ(z, true); } continue; }
+    const r = Math.hypot(z.x, z.z), ux = -z.x / r, uz = -z.z / r;
+    if (z.st === 'attack') { z.t += dt; z.hit -= dt; if (z.hit < 0) { z.st = 'die'; z.t = 0; z.die = 0; } continue; }
+    let vx = ux * z.sp, vz = uz * z.sp;   // straight at the haven, pushed apart by the ones around
+    const cx = Math.floor(z.x / CELL), cz = Math.floor(z.z / CELL);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const B = GRID.get((cx + i + 512) * 4096 + cz + j + 512); if (!B) continue; for (const o of B) { if (o === z) continue; const dx = z.x - o.x, dz = z.z - o.z, d = Math.hypot(dx, dz); if (d < .62 && d > 1e-4) { const k = (.62 - d) / .62 * 2.2; vx += dx / d * k; vz += dz / d * k; } } }
+    z.x += vx * dt; z.z += vz * dt; const want = Math.atan2(ux, uz); let dy = want - z.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); z.yaw += dy * Math.min(1, dt * 6);
+    const st = stride[z.K.k][z.K.clip]; z.t += dt * Math.max(.3, Math.min(1.6, z.sp / st));
+    if (Math.hypot(z.x, z.z) < FENCE_R + .55) { z.st = 'attack'; z.t = Math.random(); z.hit = 3 + Math.random() * 6; const rr = Math.hypot(z.x, z.z); z.x *= (FENCE_R + .55) / rr; z.z *= (FENCE_R + .55) / rr; }
+  }
+}
+
+/* ---------------- drawing: today's way (one animated model each) or the crowd way ---------------- */
+const blobG = new THREE.CircleGeometry(.34, 16).rotateX(-Math.PI / 2), blobM = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28, depthWrite: false });
+const crowd = new Crowd(scene, { shadowGeo: blobG, shadowMat: blobM });
+const POOL = {};   // spare animated models, by kind
+class Actor { constructor(k) { this.k = k; this.o = SkeletonUtils.clone(SRC[k].scene); this.mixer = new THREE.AnimationMixer(this.o); this.acts = {}; for (const c of SRC[k].animations) this.acts[c.name] = this.mixer.clipAction(c); this.sh = new THREE.Mesh(blobG, blobM); this.cur = null; this.acc = 0; }
+  play(name, once) { if (this.name === name) return; const n = this.acts[name]; if (this.cur) this.cur.fadeOut(.12); n.reset(); n.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); n.clampWhenFinished = true; n.fadeIn(this.cur ? .12 : 0).play(); this.cur = n; this.name = name; } }
+function getActor(z) { if (z.actor) return z.actor; const p = POOL[z.K.k] ||= []; const a = p.pop() || new Actor(z.K.k); scene.add(a.o); scene.add(a.sh); a.name = null; a.cur = null; a.mixer.stopAllAction(); z.actor = a; return a; }
+function dropActor(z) { const a = z.actor; if (!a) return; scene.remove(a.o); scene.remove(a.sh); (POOL[a.k] ||= []).push(a); z.actor = null; }
+const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), 1.4), tgt = new THREE.Vector3();
+function clipOf(z) { return z.st === 'die' ? 'die' : z.st === 'attack' ? 'attack' : z.K.clip; }
+function draw(dt) {
+  fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  crowd.begin(); let heroes = 0, actorsOn = 0;
+  /* heroes: in the crowd way, the zombies fighting at the fence nearest the middle of the screen get the full animated model */
+  const heroSet = new Set();
+  if (MODE === 'crowd' && HEROES) { const L = []; for (const z of Z) if (z.st === 'attack' || (z.st === 'die' && z.actor)) { sph.center.set(z.x, .6, z.z); if (fr.intersectsSphere(sph)) L.push([Math.hypot(z.x - tgt.x, z.z - tgt.z), z]); } L.sort((a, b) => a[0] - b[0]); for (let i = 0; i < Math.min(16, L.length); i++) heroSet.add(L[i][1]); }
+  for (const z of Z) {
+    sph.center.set(z.x, .6, z.z); const seen = fr.intersectsSphere(sph), c = clipOf(z), sc = 1;
+    const sink = z.st === 'die' && z.die > 5.5 ? -(z.die - 5.5) * .5 : 0;
+    if (MODE === 'old' || heroSet.has(z)) {
+      const a = getActor(z); actorsOn++; if (heroSet.has(z)) heroes++;
+      const nm = CLIPNAME[c]; a.play(nm, c === 'die');
+      if (c !== 'die' && c !== 'attack') a.cur.timeScale = Math.max(.3, Math.min(1.6, z.sp / stride[z.K.k][z.K.clip]));
+      a.acc += dt; const every = !seen ? .25 : (Z.length > 40 ? 1 / 30 : 0); if (a.acc >= every) { a.mixer.update(a.acc); a.acc = 0; }   // the game's own saving: off screen 4 times a second, 30 times a second past 40 zombies
+      a.o.position.set(z.x, sink, z.z); a.o.rotation.y = z.yaw; a.o.visible = true; a.sh.position.set(z.x, .02, z.z); a.sh.visible = sink === 0;
+    } else {
+      dropActor(z); if (!seen) continue;
+      crowd.add((ppu < 8 ? BAKE_FAR : BAKE)[z.K.k], c, z.t, z.x, sink, z.z, z.yaw, sc, z.tint);   // zoomed far out, a zombie is a few pixels tall: the lightest copy
+    }
+  }
+  crowd.end(); return { heroes, actorsOn };
+}
+
+/* ---------------- the ink outline (the game's look: a normals pass, then dark lines where the normals or depth jump) ---------------- */
+let inkRT = null, nrmRT = null; const nrmMat = new THREE.MeshNormalMaterial(), inkCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), inkScene = new THREE.Scene();
+const inkMat = new THREE.ShaderMaterial({ uniforms: { tCol: { value: null }, tNrm: { value: null }, tDep: { value: null }, px: { value: new THREE.Vector2() } },
+  vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: `uniform sampler2D tCol, tNrm, tDep; uniform vec2 px; varying vec2 v;
+    void main(){ vec3 c = texture2D(tCol, v).rgb; vec3 n0 = texture2D(tNrm, v).rgb; float d0 = texture2D(tDep, v).r; float e = 0.;
+      for (int i = 0; i < 4; i++) { vec2 o = i == 0 ? vec2(px.x, 0.) : i == 1 ? vec2(-px.x, 0.) : i == 2 ? vec2(0., px.y) : vec2(0., -px.y);
+        vec3 n = texture2D(tNrm, v + o).rgb; float d = texture2D(tDep, v + o).r; e = max(e, max(step(.35, distance(n, n0)), step(.0015, abs(d - d0)))); }
+      gl_FragColor = vec4(mix(c, vec3(.13, .09, .06), e * .85), 1.);
+      #include <colorspace_fragment>
+    }` });
+inkScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), inkMat));
+function render() {
+  if (!INK) { renderer.setRenderTarget(null); renderer.render(scene, cam); return; }
+  const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (!inkRT || inkRT.width !== sz.x || inkRT.height !== sz.y) { if (inkRT) { inkRT.dispose(); nrmRT.dispose(); }
+    inkRT = new THREE.WebGLRenderTarget(sz.x, sz.y, { samples: 4 }); inkRT.texture.colorSpace = THREE.SRGBColorSpace;
+    nrmRT = new THREE.WebGLRenderTarget(sz.x, sz.y); nrmRT.depthTexture = new THREE.DepthTexture(sz.x, sz.y); nrmRT.depthTexture.type = THREE.UnsignedIntType; }
+  renderer.setRenderTarget(inkRT); renderer.render(scene, cam);
+  const bg = scene.background; scene.background = null; scene.overrideMaterial = nrmMat; renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(nrmRT); renderer.clear(); renderer.render(scene, cam); scene.overrideMaterial = null; scene.background = bg;
+  inkMat.uniforms.tCol.value = inkRT.texture; inkMat.uniforms.tNrm.value = nrmRT.texture; inkMat.uniforms.tDep.value = nrmRT.depthTexture; inkMat.uniforms.px.value.set(1 / sz.x, 1 / sz.y);
+  renderer.setRenderTarget(null); renderer.render(inkScene, inkCam);
+}
+
+/* ---------------- camera: the game's angle (30 degrees up, from the corner), drag and zoom ---------------- */
+const ZOOMS = { close: 20, wide: 10, far: 4.5 }; let ppu = ZOOMS[QS.get('zoom') || 'close'] || 20; tgt.set(FENCE_R * .9, 0, FENCE_R * .9);
+function placeCam() { const W = innerWidth, H = innerHeight, u = ppu; renderer.setSize(W, H, false); cam.left = -W / 2 / u; cam.right = W / 2 / u; cam.top = H / 2 / u; cam.bottom = -H / 2 / u; cam.position.copy(tgt).addScaledVector(DIR, 200); cam.lookAt(tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+{ let drag = null, pinch = null; const el = renderer.domElement, pts = new Map();
+  el.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); if (pts.size === 1) drag = [e.clientX, e.clientY]; else { const [a, b] = [...pts.values()]; pinch = [Math.hypot(a[0] - b[0], a[1] - b[1]), ppu]; drag = null; } });
+  el.addEventListener('pointermove', (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && pts.size >= 2) { const [a, b] = [...pts.values()]; ppu = Math.max(2, Math.min(40, pinch[1] * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch[0])); return; }
+    if (!drag) return; const dx = (e.clientX - drag[0]) / ppu, dy = (e.clientY - drag[1]) / ppu; drag = [e.clientX, e.clientY];
+    const right = new THREE.Vector3(1 / SQ2, 0, -1 / SQ2), fwd = new THREE.Vector3(-1 / SQ2, 0, -1 / SQ2); tgt.addScaledVector(right, -dx).addScaledVector(fwd, dy / Math.sin(ELEV)); });
+  const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', (e) => { ppu = Math.max(2, Math.min(40, ppu * (e.deltaY > 0 ? .9 : 1.1))); e.preventDefault(); }, { passive: false }); }
+
+/* ---------------- buttons, numbers and the benchmark ---------------- */
+const sel = (row, attr, v) => { for (const b of $(row).querySelectorAll('button[data-' + attr + ']')) b.classList.toggle('on', b.dataset[attr] === String(v)); };
+for (const b of $('rowN').querySelectorAll('button')) b.onclick = () => { setCount(+b.dataset.n); sel('rowN', 'n', N); };
+for (const b of $('rowM').querySelectorAll('button[data-m]')) b.onclick = () => { MODE = b.dataset.m; sel('rowM', 'm', MODE); };
+for (const b of $('rowZ').querySelectorAll('button[data-z]')) b.onclick = () => { ppu = ZOOMS[b.dataset.z]; tgt.set(b.dataset.z === 'far' ? 0 : FENCE_R * .9, 0, b.dataset.z === 'far' ? 0 : FENCE_R * .9); sel('rowZ', 'z', b.dataset.z); };
+$('bInk').onclick = () => { INK = !INK; $('bInk').classList.toggle('on', INK); };
+$('bHero').onclick = () => { HEROES = !HEROES; $('bHero').classList.toggle('on', HEROES); };
+sel('rowN', 'n', N); sel('rowM', 'm', MODE);
+const ST = { frames: 0, t: 0, fps: 0, ms: 0, cpu: 0, cpuAcc: 0, simAcc: 0, sim: 0, worst: 0, worstAcc: 0 };
+window.CROWD = { BAKE, SRC, THREE, ST, freeze: (v) => { FROZEN = v; }, setCount: (n) => setCount(n), setMode: (m) => { MODE = m; sel('rowM', 'm', m); }, setInk: (v) => { INK = v; }, setPPU: (v) => { ppu = v; }, setZoom: (z) => { ppu = ZOOMS[z]; tgt.set(z === 'far' ? 0 : FENCE_R * .9, 0, z === 'far' ? 0 : FENCE_R * .9); }, info: () => renderer.info, bakeMs: () => bakeMs, bakeInfo: () => bakeInfo, Z };
+async function bench() {
+  const rows = [], box = $('bench'), txt = $('benchTxt'); box.style.display = 'flex'; const keep = [N, MODE];
+  for (const n of [100, 300, 500]) for (const m of ['old', 'crowd']) { txt.textContent = 'Measuring ' + n + ' zombies, ' + (m === 'old' ? "today's way" : 'crowd way') + '…\n\n' + table(rows); setCount(n); MODE = m;
+    await new Promise((r) => setTimeout(r, 2500)); const f0 = ST.totalFrames, t0 = performance.now(), c0 = ST.cpuTotal; let worst = 0; const w0 = ST.worstSeen; ST.worstSeen = 0;
+    await new Promise((r) => setTimeout(r, 5000)); const fr = ST.totalFrames - f0, sec = (performance.now() - t0) / 1000;
+    rows.push({ n, m, fps: fr / sec, cpu: (ST.cpuTotal - c0) / fr, worst: ST.worstSeen, calls: ST.calls, tris: ST.tris }); }
+  setCount(keep[0]); MODE = keep[1]; sel('rowN', 'n', N); sel('rowM', 'm', MODE); window.CROWD.bench = rows;
+  txt.textContent = 'Done (tap to close)\n\n' + table(rows); box.onclick = () => { box.style.display = 'none'; };
+}
+function table(rows) { return 'count  way      fps   cpu ms  worst ms  draws  triangles\n' + rows.map((r) => String(r.n).padEnd(6) + ' ' + (r.m === 'old' ? 'today' : 'crowd').padEnd(8) + ' ' + r.fps.toFixed(1).padStart(5) + ' ' + r.cpu.toFixed(1).padStart(7) + ' ' + r.worst.toFixed(0).padStart(9) + ' ' + String(r.calls).padStart(6) + ' ' + String(Math.round(r.tris / 1000) + 'k').padStart(10)).join('\n'); }
+$('bBench').onclick = bench; window.CROWD.runBench = bench;
+setCount(N); ST.totalFrames = 0; ST.cpuTotal = 0; ST.worstSeen = 0;
+let last = performance.now();
+function loop() { requestAnimationFrame(loop);
+  const now = performance.now(), dt = Math.min(.1, (now - last) / 1000), gap = now - last; last = now; const c0 = performance.now();
+  placeCam(); simStep(dt); const s1 = performance.now(); const d = draw(dt); renderer.info.autoReset = false; renderer.info.reset(); render();
+  const cpu = performance.now() - c0; ST.cpuAcc += cpu; ST.simAcc += s1 - c0; ST.frames++; ST.t += dt; ST.totalFrames++; ST.cpuTotal += cpu; ST.worstAcc = Math.max(ST.worstAcc, gap); ST.worstSeen = Math.max(ST.worstSeen, gap);
+  ST.calls = renderer.info.render.calls; ST.tris = renderer.info.render.triangles;
+  if (ST.t >= .5) { ST.fps = ST.frames / ST.t; ST.cpu = ST.cpuAcc / ST.frames; ST.sim = ST.simAcc / ST.frames; ST.worst = ST.worstAcc; ST.frames = 0; ST.t = 0; ST.cpuAcc = 0; ST.simAcc = 0; ST.worstAcc = 0;
+    $('stats').innerHTML = `<span id="fps">${ST.fps.toFixed(0)}</span> fps   ${Z.length} zombies\nmain thread ${ST.cpu.toFixed(1)} ms a frame (logic ${ST.sim.toFixed(1)})\nworst frame ${ST.worst.toFixed(0)} ms\ndraw calls ${ST.calls}   triangles ${(ST.tris / 1000).toFixed(0)}k\nanimated models ${d.actorsOn}${MODE === 'crowd' ? '  (heroes ' + d.heroes + ')' : ''}\n${bakeInfo}, recorded in ${(bakeMs / 1000).toFixed(1)} s`; } }
+loop();
+</script>
+</body></html>
