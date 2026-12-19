@@ -1808,7 +1808,7 @@ const BUILD4 = {
     rodP(P, -.5, .3, .85, .7, .3, .85, .01, '#2e2e2e'); rodP(P, .9, .5, .75, .5, .5, .1, .01, '#2e2e2e'); },
   pole: (P, w, d) => {   // power pole: a tall wooden pole with step pegs, two braced crossarms with glass insulators, a transformer can and wire stubs
     cy(P, .07, .09, 3.2, '#6a4528', 0, 1.6, 0); for (let i = 0; i < 8; i++) cy(P, .012, .012, .2, '#8f9aa6', 0, 1.0 + i * .22, 0, i % 2 ? 0 : Math.PI / 2, 0, Math.PI / 2);
-    for (const y of [3.0, 2.6]) { bx(P, 1.2, .08, .08, '#5e3e24', 0, y, .08); for (const k of [-1, 1]) rodP(P, 0, y - .35, .06, k * .35, y - .02, .08, .015, '#3a3e42'); for (const x of [-.5, -.2, .2, .5]) { cy(P, .03, .04, .1, '#7fb8c8', x, y + .1, .08); rodP(P, x, y + .14, .08, x, y + .14, -.6, .005, '#2e2a26'); } }
+    for (const y of [3.0, 2.6]) { bx(P, 1.2, .08, .08, '#5e3e24', 0, y, .08); for (const k of [-1, 1]) rodP(P, 0, y - .35, .06, k * .35, y - .02, .08, .015, '#3a3e42'); for (const x of [-.5, -.2, .2, .5]) { cy(P, .03, .04, .1, '#7fb8c8', x, y + .1, .08); } }   /* owner 19 Dec: no wire stubs ("sticking out, but it's going nowhere") */
     cy(P, .16, .16, .45, '#8f9aa6', 0, 2.1, .25); P.put(cyl(.17, .17, .03, 16), '#6a6e72', M4(0, 2.34, .25)); for (const k of [-1, 1]) cy(P, .02, .02, .08, '#e8e2d4', k * .08, 2.4, .25);
     bx(P, .2, .28, .01, '#e8e2d4', 0, 1.3, .09); bx(P, .14, .04, .012, '#c83a32', 0, 1.36, .095); P.put(new THREE.CircleGeometry(.35, 16).rotateX(-Math.PI / 2), '#5a4a34', M4(0, .01, 0)); },
   medic: (P, w, d) => {   // medical tent, plus sandbags behind, a water jug on a crate, a lantern and a basin
