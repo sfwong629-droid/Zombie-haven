@@ -3,12 +3,12 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.579', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.580', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +(sessionStorage.getItem('zhSlot') || localStorage.getItem('zhSlot')) || 1)); } catch (e) { /* storage blocked */ }   /* 3D.484 bug B51: this tab's own town first (sessionStorage is per tab and survives a reload); with two tabs open, reloading one opened the other's town, the last one saved */
-let titleOn = false; const SAVE_KEY = SLOT_KEYS[SLOT - 1], SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut', 'bld'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), BLD = QS.has('bld'), ZOO = QS.has('zoo') || GEAR || SVT || BLD;   /* ?bld = Building test (owner, 18 Dec) */   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
+let titleOn = false; const SAVE_KEY = SLOT_KEYS[SLOT - 1], SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut', 'bld', 'shlab'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), BLD = QS.has('bld'), SHLAB = QS.has('shlab'), ZOO = QS.has('zoo') || GEAR || SVT || BLD || SHLAB;   /* 3D.580 ?shlab = Stronghold test (owner, 19 Dec: "do a stronghold test app... I don't want to mix it into the actual game"): the new stronghold play lives only there */   /* ?bld = Building test (owner, 18 Dec) */   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
 /* V2.42 save safety: a day backup per slot (<key>_bak), a copy of a save that would not load (<key>_bad), a session id so a second tab on the same slot is noticed */
 const BAK = (k) => k + '_bak', BAD = (k) => k + '_bad', SID = Math.random().toString(36).slice(2, 10);
 let saveBlocked = '', saveErr = '', loadedFrom = '';
@@ -8179,11 +8179,11 @@ function startStronghold(destId, ids, opts = {}) {
      has no power. Every room but the way in is dark: the dead there are unseen until someone is within 4 tiles (their flashlight's reach), and the
      screen draws the place lit only by the squad's flashlights and a few failing lamps (js/render3d.js). Lab 7's generator (H.lit) still lights it.
      ?gloom=0 turns it off. Clinic first; the others follow if the owner likes it. */
-  if (!camp && plan && SH_GLOOM[destId] && QS.get('gloom') !== '0') S.sh.gloom = true;
+  if (SHLAB && !camp && plan && SH_GLOOM[destId] && QS.get('gloom') !== '0') S.sh.gloom = true;   /* 3D.580 only in the Stronghold test until the owner says merge */
   /* 3D.329 (owner: "make the stronghold unled. The player has to control the characters"): the squad waits for orders. Nobody walks on to the next room or runs across the map after the dead by themselves; they fight what comes within reach (melee: within about two tiles). Checks and the balance bot ask for the old self-led squad with auto. */
   S.sh.auto = opts.auto != null ? !!opts.auto : !!window.ZH_SH_AUTO; if (S.shOrder && !opts.practice) { const ix = (u) => { const i = S.shOrder.indexOf(u.id); return i < 0 ? 1e6 : i; }; S.sh.units.sort((a, b) => ix(a) - ix(b)); }   /* the pairs the player made last time */
   if (!S.sh.auto && !opts.quiet) setTimeout(() => say('The squad waits for your orders: pick a team, then tap where to go or what to attack.', true), 1200);
-  if (camp) { S.sh.cx = SH_AX + 15; S.sh.cy = SH_AY + 24; S.sh.cz = 1.5; S.sh.goal = null; S.sh.doors = []; campBuild(); } else { S.sh.cx = SH_AX + plan.start.x + 3; S.sh.cy = SH_AY + plan.start.y + 1; S.sh.cz = 2.5;   /* 3D.579 closer in (owner, 19 Dec: "it should zoom in a little more") */ shMystery(); shStoryMyst(S.sh); shMemLoad(S.sh, 0); shSpawnAll(); if (plan.setup) plan.setup(S.sh); shMemLoad(S.sh, 1);   /* 3D.302 a sealed place is as the squad left it */ shStoryApply(S.sh);   /* 3D.304 rooms the story has not opened yet */ if (plan.tip && !opts.quiet) setTimeout(() => say(plan.tip, true), 1200); } if (!opts.practice) { barkSomeone('farewell', { dest: d.name }, { pri: 1 }); say(`${ms.map((q) => q.name).join(', ')} went into ${d.name}.`, true); } shPanel(); ui(); return { ok: true, why: '' };
+  if (camp) { S.sh.cx = SH_AX + 15; S.sh.cy = SH_AY + 24; S.sh.cz = 1.5; S.sh.goal = null; S.sh.doors = []; campBuild(); } else { if (SHLAB) { S.sh.cx = SH_AX + plan.start.x + 3; S.sh.cy = SH_AY + plan.start.y + 1; S.sh.cz = 2.5; } else { S.sh.cx = SH_AX + plan.start.x + 4; S.sh.cy = SH_AY + plan.start.y + 2; }   /* 3D.579 closer in (owner, 19 Dec: "it should zoom in a little more") */ shMystery(); shStoryMyst(S.sh); shMemLoad(S.sh, 0); shSpawnAll(); if (plan.setup) plan.setup(S.sh); shMemLoad(S.sh, 1);   /* 3D.302 a sealed place is as the squad left it */ shStoryApply(S.sh);   /* 3D.304 rooms the story has not opened yet */ if (plan.tip && !opts.quiet) setTimeout(() => say(plan.tip, true), 1200); } if (!opts.practice) { barkSomeone('farewell', { dest: d.name }, { pri: 1 }); say(`${ms.map((q) => q.name).join(', ')} went into ${d.name}.`, true); } shPanel(); ui(); return { ok: true, why: '' };
 }
 function shSpawnAll() {   /* every room gets its enemies up front; they sleep until the squad walks in. 3D.276 the rooms and the boss come from the map's plan */
   const H = S.sh, D = SH_DEFS[H.dest], P = H.plan, TK = (D.tough || 1) * (P.tough || 1), put = (room, list, boss) => { if (!SH_ROOMS[room]) return; const [x0, y0, w, h] = SH_ROOMS[room];   /* 3D.130 balance run: at the recommended power an unled squad won every stronghold 10 times in 10. 'tough' scales enemy health and damage so that is about 7 in 10, and near certain with three medkits */
@@ -8198,7 +8198,7 @@ function shSpawnAll() {   /* every room gets its enemies up front; they sleep un
 }
 const SH_GLOOM = { clinic: 1 };
 /* 3D.579 owner, 19 Dec: "limit the amount of zoom... not let the players zoom out too much for stronghold": the room maps stop at 1.9 (was .9); raid camps keep .9, they are open ground */
-const shZMin = (H) => (H && !H.camp ? 1.9 : .9);   /* 3D.578 the places drawn in the gloom */
+const shZMin = (H) => (SHLAB && H && !H.camp ? 1.9 : .9);   /* 3D.580 the limit only in the Stronghold test for now */   /* 3D.578 the places drawn in the gloom */
 function shLiveZs() { return S.sh.zs.filter((z) => z.hp > 0); }
 function shTick() {
   const H = S.sh; if (!H) return;   /* 3D.115 the pace (and the slow-mo while someone is selected) is set in simTick */
@@ -8312,7 +8312,7 @@ function shEnd(won, fled) {
   const H = S.sh; if (!H || H.phase === 'done') return; H.phase = 'done'; const D = SH_DEFS[H.dest], d = EXP_DEFS[H.dest] || { name: H.dest, icon: '⚔', loot: { mat: [3, 5] } };
   if (fled && H.winOnExit) { won = true; fled = false; }
   shMemSave(H, won);   /* 3D.302 the place remembers, however the visit ended */
-  if (H.practice) { S.sh = null; shPanel(); showEventPopup({ title: won ? 'PRACTICE: CLEARED' : 'PRACTICE OVER', text: `${H.kills} enemies down in ${Math.round(H.t / 60)} s of fighting. Nothing was lost or gained.`, buttons: [{ label: 'AGAIN', fn: () => showShPractice() }, { label: 'DONE' }] }); return; }
+  if (H.practice) { S.sh = null; shPanel(); showEventPopup({ title: won ? 'PRACTICE: CLEARED' : 'PRACTICE OVER', text: `${H.kills} enemies down in ${Math.round(H.t / 60)} s of fighting. Nothing was lost or gained.`, buttons: [{ label: 'AGAIN', fn: () => showShPractice() }, SHLAB ? { label: 'DONE', fn: () => showShPractice() } : { label: 'DONE' }] }); return; }
   const entry = (() => { for (const w of world.walls.values()) if (w.type === 'gate' && w.y < Wd.BUILD.y0) return tc(w.x, w.y + 1); return tc(7 + OFF, 7 + OFF); })();
   const lost = [], hurt = [], loot = { ...H.loot }, lines0 = []; let recruit = null; const items = [];
   for (const [i, s] of H.units.entries()) { if (s.ally) continue;   /* 3D.283 friends from a faction go home to their own people */
@@ -9479,7 +9479,7 @@ function practicePhone(back) {   /* 3D.370 (W249, W270): Stronghold practice lik
   const grp = (x) => `<div class="phCard">${x}</div>`, sec = (t) => `<div class="phSec">${t}</div>`, tick = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#9fe07a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const seg = (attr, opts, cur) => `<div class="phSeg">${opts.map(([v, t]) => `<button data-${attr}="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const maps = Object.keys(SH_DEFS), pick = (k, v) => `<div class="phR" data-pk="${k}" role="button"><span class="k">${v}</span><span class="v"></span>${ch}</div>`;
-  let h = '<div class="phSet phPrac">';
+  let h = '<div class="phSet phPrac">' + (SHLAB ? '<div class="phCard"><div class="phPad"><b>Stronghold test</b><br>The new stronghold play, kept out of the real game: the gloom (the Clinic so far) and the closer camera. Nothing is saved.</div></div>' : '');
   if (prPick === 'map') {
     const row = (k) => `<div class="phR" data-pm="${k}" role="button"><span class="em">${ic(k)}</span><span class="k">${nm(k)}</span><span class="v"></span><span class="tk">${P.map === k ? tick : ''}</span></div>`;
     h += sec('Strongholds') + grp(maps.filter((k) => !SH_DEFS[k].raid).map(row).join('')) + sec('Faction camps') + grp(maps.filter((k) => SH_DEFS[k].raid).map(row).join(''));
@@ -9509,7 +9509,7 @@ function showShPractice(back) {
   if (back !== undefined) { prBack = typeof back === 'function' ? back : null; prPick = ''; }
   if (phoneOn() && !practicePhone(prBack)) return;
   if (!phoneOn()) {
-  $('ib').innerHTML = `<div class="card"><b>🎯 Stronghold practice</b><div class="sm">Try every control with a ready-made squad. Nothing is lost or gained, and the town waits while you play.</div></div>
+  $('ib').innerHTML = `<div class="card"><b>${SHLAB ? '🧪 Stronghold test' : '🎯 Stronghold practice'}</b><div class="sm">${SHLAB ? 'The new stronghold play, kept out of the real game: the gloom (the Clinic so far) and the closer camera. Nothing is saved. ' : ''}Try every control with a ready-made squad. Nothing is lost or gained, and the town waits while you play.</div></div>
     <div class="sm">Map</div><div class="row" style="flex-wrap:wrap;gap:6px">${maps.map((k) => `<button class="vehB ${P.map === k ? 'on' : ''}" data-pm="${k}">${(EXP_DEFS[k] || {}).icon || (SH_DEFS[k].raid ? '⚔' : '🏚')} ${esc((EXP_DEFS[k] || {}).name || k)}<small>${SH_DEFS[k].raid ? 'faction camp' : 'rec. ' + SH_DEFS[k].rec}</small></button>`).join('')}</div>
     ${('')}
     <div class="sm">Squad size</div><div class="row" style="gap:6px">${[4, 5, 6, 7, 8].map((n) => `<button class="vehB ${P.n === n ? 'on' : ''}" data-pn="${n}">${n}</button>`).join('')}</div>
@@ -11744,7 +11744,7 @@ async function init() {
   if (!restored) { let nm = null; try { nm = localStorage.getItem('zhNewName'); localStorage.removeItem('zhNewName'); } catch (e) { /* ignore */ } if (nm) S.townName = nm.slice(0, 22); }
   if (QS.get('shtest')) setTimeout(() => showShPractice(), 1200);   /* 3D.114 the practice page */
   if (S.cutPending) { const cp = S.cutPending; delete S.cutPending; if (cp === 'opening') openingStart(); else cutStart('build'); } else if (QS.get('cut') && CUTS[QS.get('cut')]) playCut(QS.get('cut'));   /* W321 ?cut=test: a scene of the player, in a new game without the opening */ autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.mission && !S.cut) beginMission(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
-  if (BLD) bldStart(); else if (GEAR) gearStart(); else if (SVT) svtStart(); else if (ZOO) zooStart();
+  if (SHLAB) shlabStart(); else if (BLD) bldStart(); else if (GEAR) gearStart(); else if (SVT) svtStart(); else if (ZOO) zooStart();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* not supported */ }   /* V2.42: ask the browser not to evict saves */
   if (loadedFrom === 'bak') note('important', '💾 LOADED THE DAY BACKUP', { log: `The latest save of this slot was damaged, so the backup from Day ${S.day} was loaded. The damaged copy was kept.` });
   if (saveBlocked === 'load') showEventPopup({ title: '💾 SAVE COULD NOT BE OPENED', text: `The town in slot ${SLOT} could not be loaded. <b>Nothing was overwritten</b>: this town will not save while you look around.<br><br>On the main screen, <b>Start → Backups</b> can export the file or import an older backup.`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
@@ -12049,6 +12049,11 @@ function svtStart() {
   svtPut(); svtApply(); svtAim(); addEventListener('resize', () => setTimeout(svtAim, 60));
   const clean = () => { if (S.z.length) { for (const z of S.z) z.escaped = true; S.z = []; } requestAnimationFrame(clean); }; clean();   /* no zombies on the stage */
 }
+/* 3D.580 Stronghold test (?shlab=1, owner, 19 Dec: "can you do a stronghold test app in the game like the zombie and building and character. I don't want
+   to mix it into the actual game"): the practice page with what is being tried for strongholds switched on (SHLAB): the gloom (the Clinic first), the
+   closer camera and its zoom-out limit. The real game's strongholds and practice stay as they were. Never saves, like the other test pages. */
+function shlabStart() { S.mission = null; simSpeed = 1; S.z = []; const exit = () => { const q = new URLSearchParams(location.search); q.delete('shlab'); location.search = q.toString(); };
+  expSel.pr = { map: 'clinic', n: 4, goal: 'loot', lv: 6, night: false }; const open = () => { if (!worldOK) return setTimeout(open, 300); showShPractice(exit); const b = $('pBack'); if (b) b.dataset.t = 'Exit'; }; setTimeout(open, 600); }   /* after the world has loaded (the loading card covered it) */
 /* Building test (?bld=1, owner, 18 Dec: "Put all of them into a new test like the survivor and zombie where I can view them", then "We need to
    show them on the actual map so we can see the scale and actual look"): every building stands on the real map, at the game's own scale and
    camera, beside the Camp, with the founders walking about. Tap a card, or Back / Next, and the camera goes to it; Zoom steps the camera in
@@ -12144,7 +12149,7 @@ function showTitle() {
   $('tCont').style.display = latest ? 'block' : 'none'; if (latest) { $('tCont').innerHTML = `Continue<small>${esc(latest[1].name)} · Day ${latest[1].day}</small>`; $('tCont').onclick = () => playSlot(latest[0]); }
   if (document.documentElement.classList.contains('cozy')) { const t = document.querySelector('.tLogo .tsub'); if (t) t.textContent = 'a cozy end of the world'; $('tStart').textContent = 'New game'; }
   ttButton();   /* 3D.379 W274 */
-  $('tStart').onclick = showSlots; { const zb = $('tZoo'); if (zb) zb.onclick = () => { const q = new URLSearchParams(location.search); q.set('zoo', '1'); location.search = q.toString(); }; } { const sb = $('tSvt'); if (sb) sb.onclick = () => { const q = new URLSearchParams(location.search); q.set('svt', '1'); location.search = q.toString(); }; } { const gb = $('tGear'); if (gb) gb.onclick = () => { const q = new URLSearchParams(location.search); q.set('gear', '1'); location.search = q.toString(); }; } { const bb = $('tBld'); if (bb) bb.onclick = () => { const q = new URLSearchParams(location.search); q.set('bld', '1'); location.search = q.toString(); }; }   /* Building test (owner, 18 Dec) */   /* 3D.151 */   /* 3D.32 */ { const R = Object.entries(records()).sort((a, b) => b[1].score - a[1].score)[0]; $('tVer').textContent = 'ver ' + VERSION + ((' · ' + BUILD_TAG)) + (R ? ` · 🏆 ${R[1].score} (${(STARTS[R[0].split('/')[0]] || STARTS.camp).name}, ${(DIFFS[R[0].split('/')[1]] || DIFFS.normal).name})` : ''); }
+  $('tStart').onclick = showSlots; { const zb = $('tZoo'); if (zb) zb.onclick = () => { const q = new URLSearchParams(location.search); q.set('zoo', '1'); location.search = q.toString(); }; } { const sb = $('tSvt'); if (sb) sb.onclick = () => { const q = new URLSearchParams(location.search); q.set('svt', '1'); location.search = q.toString(); }; } { const gb = $('tGear'); if (gb) gb.onclick = () => { const q = new URLSearchParams(location.search); q.set('gear', '1'); location.search = q.toString(); }; } { const lb = $('tShlab'); if (lb) lb.onclick = () => { const q = new URLSearchParams(location.search); q.set('shlab', '1'); location.search = q.toString(); }; } { const bb = $('tBld'); if (bb) bb.onclick = () => { const q = new URLSearchParams(location.search); q.set('bld', '1'); location.search = q.toString(); }; }   /* Building test (owner, 18 Dec) */   /* 3D.151 */   /* 3D.32 */ { const R = Object.entries(records()).sort((a, b) => b[1].score - a[1].score)[0]; $('tVer').textContent = 'ver ' + VERSION + ((' · ' + BUILD_TAG)) + (R ? ` · 🏆 ${R[1].score} (${(STARTS[R[0].split('/')[0]] || STARTS.camp).name}, ${(DIFFS[R[0].split('/')[1]] || DIFFS.normal).name})` : ''); }
   if (phoneOn()) phTitle();   /* 3D.402 W280: the starting screen as a phone */
 }
 /* 3D.402 (W280 step 1, the starting screen; owner, 28 Nov: "C the first time, then B, with D behind a long press"; then "Start with the starting screen"):
@@ -12300,8 +12305,8 @@ function ptSheet(html, wire) { const b = $('ptBox'); ptSheetClose(); const s = d
 function ptSheetClose() { const s = $('ptSheet'); if (s) s.remove(); }
 function ptTestsSheet() {
   const row = (id, bg, n, d) => `<button class="ptR" id="${id}"><span class="ptT" style="background:${bg};width:40px;height:40px;border-radius:10px"></span><span><b>${n}</b><small>${d}</small></span></button>`;
-  ptSheet(`<h3>Tests</h3>${row('ptTT', 'linear-gradient(180deg,#8a6fd0,#5a3fa3)', 'Test towns', 'Ready-made towns, up to level 20')}${row('ptZoo', 'linear-gradient(180deg,#7aa35a,#4f7a36)', 'Zombie test', 'Every zombie, one at a time')}${row('ptSvt', 'linear-gradient(180deg,#c75f80,#93405c)', 'Survivor test', 'A survivor and their moves')}${row('ptGear', 'linear-gradient(180deg,#cb7a42,#9a5528)', 'Gear test', 'Gear on a survivor')}${row('ptBld', 'linear-gradient(180deg,#5d8aa8,#3f6a86)', 'Building test', 'Every building, one at a time')}`, (s) => {
-    s.querySelector('#ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); }; s.querySelector('#ptZoo').onclick = () => $('tZoo').click(); s.querySelector('#ptSvt').onclick = () => $('tSvt').click(); s.querySelector('#ptGear').onclick = () => $('tGear').click(); s.querySelector('#ptBld').onclick = () => $('tBld').click(); });
+  ptSheet(`<h3>Tests</h3>${row('ptTT', 'linear-gradient(180deg,#8a6fd0,#5a3fa3)', 'Test towns', 'Ready-made towns, up to level 20')}${row('ptZoo', 'linear-gradient(180deg,#7aa35a,#4f7a36)', 'Zombie test', 'Every zombie, one at a time')}${row('ptSvt', 'linear-gradient(180deg,#c75f80,#93405c)', 'Survivor test', 'A survivor and their moves')}${row('ptGear', 'linear-gradient(180deg,#cb7a42,#9a5528)', 'Gear test', 'Gear on a survivor')}${row('ptBld', 'linear-gradient(180deg,#5d8aa8,#3f6a86)', 'Building test', 'Every building, one at a time')}${row('ptShlab', 'linear-gradient(180deg,#5a5f6e,#2e323c)', 'Stronghold test', 'The new stronghold play, kept out of the game')}`, (s) => {
+    s.querySelector('#ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); }; s.querySelector('#ptZoo').onclick = () => $('tZoo').click(); s.querySelector('#ptSvt').onclick = () => $('tSvt').click(); s.querySelector('#ptGear').onclick = () => $('tGear').click(); s.querySelector('#ptBld').onclick = () => $('tBld').click(); s.querySelector('#ptShlab').onclick = () => $('tShlab').click(); });
 }
 function ptRename(i, name) {   /* the town's name in its save (and the day backup, so a damaged save keeps it) */
   const k = SLOT_KEYS[i]; name = String(name || '').trim().slice(0, 22); if (!name) return false;

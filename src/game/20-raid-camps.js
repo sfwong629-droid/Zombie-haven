@@ -312,7 +312,7 @@ function practicePhone(back) {   /* 3D.370 (W249, W270): Stronghold practice lik
   const grp = (x) => `<div class="phCard">${x}</div>`, sec = (t) => `<div class="phSec">${t}</div>`, tick = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#9fe07a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const seg = (attr, opts, cur) => `<div class="phSeg">${opts.map(([v, t]) => `<button data-${attr}="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const maps = Object.keys(SH_DEFS), pick = (k, v) => `<div class="phR" data-pk="${k}" role="button"><span class="k">${v}</span><span class="v"></span>${ch}</div>`;
-  let h = '<div class="phSet phPrac">';
+  let h = '<div class="phSet phPrac">' + (SHLAB ? '<div class="phCard"><div class="phPad"><b>Stronghold test</b><br>The new stronghold play, kept out of the real game: the gloom (the Clinic so far) and the closer camera. Nothing is saved.</div></div>' : '');
   if (prPick === 'map') {
     const row = (k) => `<div class="phR" data-pm="${k}" role="button"><span class="em">${ic(k)}</span><span class="k">${nm(k)}</span><span class="v"></span><span class="tk">${P.map === k ? tick : ''}</span></div>`;
     h += sec('Strongholds') + grp(maps.filter((k) => !SH_DEFS[k].raid).map(row).join('')) + sec('Faction camps') + grp(maps.filter((k) => SH_DEFS[k].raid).map(row).join(''));
@@ -342,7 +342,7 @@ function showShPractice(back) {
   if (back !== undefined) { prBack = typeof back === 'function' ? back : null; prPick = ''; }
   if (phoneOn() && !practicePhone(prBack)) return;
   if (!phoneOn()) {
-  $('ib').innerHTML = `<div class="card"><b>🎯 Stronghold practice</b><div class="sm">Try every control with a ready-made squad. Nothing is lost or gained, and the town waits while you play.</div></div>
+  $('ib').innerHTML = `<div class="card"><b>${SHLAB ? '🧪 Stronghold test' : '🎯 Stronghold practice'}</b><div class="sm">${SHLAB ? 'The new stronghold play, kept out of the real game: the gloom (the Clinic so far) and the closer camera. Nothing is saved. ' : ''}Try every control with a ready-made squad. Nothing is lost or gained, and the town waits while you play.</div></div>
     <div class="sm">Map</div><div class="row" style="flex-wrap:wrap;gap:6px">${maps.map((k) => `<button class="vehB ${P.map === k ? 'on' : ''}" data-pm="${k}">${(EXP_DEFS[k] || {}).icon || (SH_DEFS[k].raid ? '⚔' : '🏚')} ${esc((EXP_DEFS[k] || {}).name || k)}<small>${SH_DEFS[k].raid ? 'faction camp' : 'rec. ' + SH_DEFS[k].rec}</small></button>`).join('')}</div>
     ${('')}
     <div class="sm">Squad size</div><div class="row" style="gap:6px">${[4, 5, 6, 7, 8].map((n) => `<button class="vehB ${P.n === n ? 'on' : ''}" data-pn="${n}">${n}</button>`).join('')}</div>
