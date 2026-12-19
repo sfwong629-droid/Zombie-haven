@@ -243,6 +243,11 @@
     if (on('supply') && needW && S.water < 8 && S.trader && S.trader.mode === 'stay') Z.traderTrade(3);
     // the building the next town star needs (Upgrade Town "Build X" condition)
     if (on('rank')) { const rq = Z.RANK_REQ && Z.RANK_REQ[S.rank]; if (rq && !have(rq.build) && ok(rq.build) && S.mat - D[rq.build].mat >= reserve * .5) place(rq.build); }
+    /* Normal player, Dec 19: a level that needs a Banner. Before (or after losing) a stronghold, a player takes the peaceful routes too:
+       the Founders' Festival when the town qualifies, and the Radio Tower (Civic Banner) ahead of the rest of the plan */
+    if (on('banner') && Z.needsBanner && Z.needsBanner() && !(S.banners || []).some((b) => !b.used)) {
+      if (Z.holdEvent && S.hour === 12 && (S.lastEventDay ?? -1) < S.day && Z.holdEvent('festival')) AP.events.push('festival@d' + S.day);
+      if (!have('radio') && ok('radio') && !(S.sites || []).some((q) => q.type === 'radio') && place('radio')) AP.events.push('radio tower@d' + S.day); }
     // build plan
     const blocked = (t) => AP.long && D[t] && ['meds', 'cloth', 'fuel'].some((r) => (Z.bCost(D[t])[r] || 0) > (S[r] || 0));   /* AP.long: a player skips a building he has no medicine, cloth or fuel for and builds the next one (the old bot waited for a Clinic's 2 medicine for 80 days) */
     let next = null; const want = {}; if (on('plan')) for (const t of (AP.plan || PLAN)) { want[t] = (want[t] || 0) + 1; if (blocked(t)) continue; if (have(t) < want[t]) { if (AP.long) { if (S.mat - D[t].mat >= reserve * .5 && place(t)) break; if (ok(t) && !Z.canPay(Z.bCost(D[t])) && !next) next = t; continue; }   /* AP.long: what cannot be built now does not hold up the rest; scrap and wood are saved for the first one that is only short of materials */ next = t; if (S.mat - D[t].mat >= reserve * .5) { place(t); next = null; } break; } }
@@ -265,6 +270,7 @@
     // crafting: weapons for fighters with only a pipe
     // trader
     if (on('trader') && S.trader && S.trader.mode === 'stay') {
+      if (on('gear')) S.trader.stock.forEach((o, i) => { const it = o.k === 'item' && !o.sold && Z.ITEMS[o.id]; if (!it || it.slot !== 'weapon') return; const bare = S.sv.find((q) => !(q.eq || {}).weapon || ((Z.ITEMS[q.eq.weapon] || {}).atk || 0) < it.atk); if (bare && S.mat > (o.cost.mat || 0) + 25 && S.food > 15 && Z.traderBuy(i)) { Z.equip(bare, o.id); X.traderW = (X.traderW || 0) + 1; } });   /* Normal player, Dec 19: before the Armory, the trader's weapons go to whoever fights bare-handed */
       const pi = S.trader.stock.findIndex((o) => o.k === 'pet' && !o.sold); if (pi >= 0 && S.food > 18 && S.water > 18) { if (Z.traderBuy(pi)) AP.events.push('pet@d' + S.day); }
       const owner = S.sv.find((q) => !q.pet); if ((S.pets || []).length && owner) Z.givePet(owner, 0);
       if (S.food > Z.supplyCap() * .8) Z.traderTrade(0); if (S.water > Z.supplyCap() * .8) Z.traderTrade(1);
