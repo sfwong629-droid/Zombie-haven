@@ -1396,12 +1396,17 @@ function awningP(P, x0, x1, zw, zf, yw, yf, cols) { const n = Math.max(3, Math.r
   for (let i = 0; i < n; i++) bx(P, (x1 - x0) / n * .9, .12, .02, cols[i % cols.length], x0 + (i + .5) * (x1 - x0) / n, yf - .06, zf + .01);
   for (const x of [x0 + .05, x1 - .05]) cy(P, .025, .025, yf, '#5a3b23', x, yf / 2, zf); }
 const BUILD3 = {
-  library: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .78, cd = d * .62, fz = oz + cd / 2;
-    cabin(S, cw, cd, '#3e5a8a', {}); sideSign(S, cw / 2 + .15, .78, 0, '#2f4a72', 'book');
-    bx(P, .5, .28, .26, '#6a4528', .5, .26, fz + .32); for (const k of [-1, 1]) for (const j of [-1, 1]) cy(P, .05, .05, .03, '#2e2a26', .5 + k * .2, .06, fz + .32 + j * .1, 0, 0, Math.PI / 2);
-    for (let i = 0; i < 7; i++) bx(P, .05, .14 + hash(i, 4) * .06, .18, ['#8a2a20', '#2f5a72', '#c8a23a', '#4f7a4a', '#6a3a6a'][i % 5], .32 + i * .06, .48, fz + .32, 0, 0, i === 6 ? .35 : 0);
-    benchP(P, .55, fz + .48, .7, Math.PI); for (const [x, c] of [[.42, '#c8603a'], [.5, '#3f6e8a']]) bx(P, .16, .04, .12, c, x, .34, fz + .46, .3);
-    lampPost(P, -.95, fz + .42); },
+  library: (P, w, d) => {   // owner 19 Dec ("still look like every other house ... Has some characteristic to it"): a little classical library: a cream stone hall with a flat roof, a white portico of four columns on steps under a pediment, tall arched windows, a book sign, a book cart and a return box
+    const cw = w * .72, cd = d * .5, oz = -.3, H = 1.45, fz = oz + cd / 2; bx(P, cw + .1, .1, cd + .1, '#a39b8e', 0, .05, oz);
+    bx(P, cw, H, cd, '#e2d6bc', 0, H / 2 + .1, oz); for (let i = 0; i < 5; i++) bx(P, cw + .01, .015, cd + .01, '#cfc2a6', 0, .3 + i * .27, oz); bx(P, cw + .14, .12, cd + .14, '#c9bca0', 0, H + .16, oz); bx(P, cw + .06, .08, cd + .06, '#e2d6bc', 0, H + .26, oz);
+    for (const k of [-1, 1]) { const x = k * cw * .3; bx(P, .22, .6, .02, '#2c3e5a', x, .75, fz + .01); P.put(new THREE.CircleGeometry(.11, 12, 0, Math.PI), '#2c3e5a', M4(x, 1.05, fz + .012)); P.win(box(.16, .5, .01), M4(x, .73, fz + .02)); bx(P, .28, .04, .05, '#cfc2a6', x, .43, fz + .03); }
+    for (const k of [-1, 1]) { bx(P, .02, .6, .22, '#2c3e5a', k * (cw / 2 + .01), .8, oz); P.win(box(.01, .5, .16), M4(k * (cw / 2 + .015), .78, oz)); }
+    const pz = fz + .32, pw = cw * .56; for (let i = 0; i < 3; i++) bx(P, pw + .3 - i * .1, .07, .62 - i * .12, '#c9bca0', 0, .035 + i * .07, pz - .02 + i * .06);
+    for (let i = 0; i < 4; i++) { const x = -pw / 2 + i * pw / 3; cy(P, .055, .065, 1.15, '#f4efe4', x, .8, pz + .12); bx(P, .16, .05, .16, '#e8e2d4', x, 1.39, pz + .12); bx(P, .16, .04, .16, '#e8e2d4', x, .23, pz + .12); }
+    bx(P, pw + .3, .12, .5, '#ece6d8', 0, 1.47, pz + .02); { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-pw / 2 - .15, 0, 0), new THREE.Vector3(pw / 2 + .15, 0, 0), new THREE.Vector3(0, .38, 0)]); g.computeVertexNormals(); P.put(g, '#f4efe4', M4(0, 1.53, pz + .27)); P.put(g.clone(), '#f4efe4', M4(0, 1.53, pz + .27, Math.PI)); bx(P, pw + .3, .38, .02, '#f4efe4', 0, 1.6, pz + .02, 0, 0, 0); }
+    bx(P, .36, .7, .03, '#5a3b23', 0, .55, fz + .02); bx(P, .5, .12, .02, '#2f4a72', 0, 1.25, fz + .02); for (let i = 0; i < 3; i++) bx(P, .06, .07, .01, ['#e8c33a', '#c83a32', '#e8e2d4'][i], -.1 + i * .1, 1.25, fz + .035);
+    const tx = cw / 2 + .05, tz = fz + .5; bx(P, .5, .06, .25, '#8a6038', tx, .35, tz); bx(P, .5, .06, .25, '#8a6038', tx, .12, tz); for (const k of [-1, 1]) bx(P, .04, .4, .25, '#6a4528', tx + k * .23, .25, tz); for (let i = 0; i < 7; i++) bx(P, .05, .13 + hash(i, 4) * .05, .16, ['#8a2a20', '#2f5a72', '#c8a23a', '#4f7a4a', '#6a3a6a'][i % 5], tx - .18 + i * .06, .45, tz, 0, 0, i === 6 ? .35 : 0); for (const k of [-1, 1]) cy(P, .05, .05, .03, '#2e2a26', tx + k * .2, .05, tz + .12, 0, Math.PI / 2);
+    bx(P, .3, .5, .3, '#3f5a8a', -cw / 2 - .05, .25, fz + .45); bx(P, .2, .04, .02, '#1e2a3a', -cw / 2 - .05, .4, fz + .61); },
   lounge: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .78, cd = d * .62, fz = oz + cd / 2;
     bx(P, cw + .1, .08, .55, '#8a6a44', 0, .04, fz + .27); for (let i = 0; i < 7; i++) bx(P, .015, .085, .55, '#6a4a2c', -cw / 2 + i * cw / 6, .045, fz + .27);
     cabin(S, cw, cd, '#4f7a4a', {}); sideSign(S, cw / 2 + .15, .78, 0, '#3f6a3f', 'talk');
