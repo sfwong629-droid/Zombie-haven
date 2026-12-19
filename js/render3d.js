@@ -1064,8 +1064,10 @@ function buildWalls() {
 }
 
 // ---------------------------------------------------------------- buildings: one stand-in per type, built for its footprint
+/* owner 19 Dec ("double check the portion and scale of these building in relation to the survivor ... a miniature"): with the new look, walls are 1.3x taller and doors and windows are sized for a survivor 1.1 tall (a door 1.3, windows at chest height) */
+const CAB_K = 1.3, DOOR_H = LOOK2 ? 1.3 : .76, DOOR_W = LOOK2 ? .52 : .4, WIN_Y = LOOK2 ? 1.0 : .72;
 function cabin(P, w, d, roof, o = {}) {
-  const H = o.h || 1.2, r = .08, n = Math.round(H / (2 * r)), wall = o.wall || ['#7b5232', '#6f4a2c'];
+  const H = (o.h || 1.2) * (LOOK2 ? CAB_K : 1), r = .08, n = Math.round(H / (2 * r)), wall = o.wall || ['#7b5232', '#6f4a2c'];
   if (o.plank) P.put(box(w, H, d), wall[0], M4(0, H / 2, 0));
   else for (let i = 0; i < n; i++) {
     const y = r + i * 2 * r, c = wall[i % 2];
@@ -1080,8 +1082,8 @@ function cabin(P, w, d, roof, o = {}) {
   const gable = new THREE.BufferGeometry(); gable.setAttribute('position', new THREE.Float32BufferAttribute(gv, 3)); gable.computeVertexNormals();
   P.put(gable, o.plank ? wall[0] : wall[1], M4(0, 0, 0));
   if (P.doorX === undefined) P.doorX = -w * .2;   /* 3D.28: remember where the door is so survivors walk in through it */
-  P.put(box(.4, .76, .06), '#3d2817', M4(-w * .2, .38, d / 2 + .08)); P.put(box(.56, .1, .4), '#6a5a48', M4(-w * .2, .05, d / 2 + .26));
-  for (const wx of o.windows || [w * .22]) { P.put(box(.4, .34, .06), '#3b2a1a', M4(wx, .72, d / 2 + .08)); P.win(box(.3, .24, .04), M4(wx, .72, d / 2 + .105)); }
+  P.put(box(DOOR_W, DOOR_H, .06), '#3d2817', M4(-w * .2, DOOR_H / 2, d / 2 + .08)); P.put(box(DOOR_W + .16, .1, .4), '#6a5a48', M4(-w * .2, .05, d / 2 + .26));
+  for (const wx of o.windows || [w * .22]) { P.put(box(.4, .34, .06), '#3b2a1a', M4(wx, WIN_Y, d / 2 + .08)); P.win(box(.3, .24, .04), M4(wx, WIN_Y, d / 2 + .105)); }
   if (o.chimney) P.put(box(.3, .8, .3), '#8c8478', M4(w * .3, H + .5, -d * .2));
   if (o.sign) P.put(box(.5, .3, .05), o.sign, M4(w * .2, H - .15, d / 2 + .09));
   if (o.cross) { P.put(box(.32, .1, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); P.put(box(.1, .32, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); }
@@ -1100,11 +1102,11 @@ function cabinDetail(P, w, d, roof, H, rise, half, len, ang, o, wall) {
     for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5, hh = hash(i * 3 + sx * 7, sz * 5 + i); P.put(box(L / n * .94, .16 + hh * .05, .16), hh > .5 ? '#8c8478' : '#7c7468', M4(sx + (rot ? 0 : t * L), .07, sz + (rot ? t * L : 0), rot)); } }
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.put(box(.11, H, .11), wall[1] || wall[0], M4(x * (w / 2 + .02), H / 2, z * (d / 2 + .02)));
   const F = o.woodTrim ? '#5a3b23' : '#c8b48a', SH = o.woodTrim ? '#6f4a2c' : '#5f7a6a', fz = d / 2 + .11;   // woodTrim (owner 19 Dec, the Cabin): dark wood frames and shutters
-  for (const wx of o.windows || [w * .22]) { for (const [dx, dy, ww, hh] of [[0, .2, .5, .05], [0, -.2, .5, .05], [-.23, 0, .05, .42], [.23, 0, .05, .42]]) P.put(box(ww, hh, .05), F, M4(wx + dx, .72 + dy, fz));
-    P.put(box(.03, .3, .03), F, M4(wx, .72, fz + .01)); P.put(box(.38, .03, .03), F, M4(wx, .72, fz + .01)); P.put(box(.58, .05, .12), F, M4(wx, .5, fz + .04));
-    for (const k of [-1, 1]) P.put(box(.17, .42, .04), SH, M4(wx + k * .36, .72, fz - .01)); }
-  const dx0 = -w * .2; for (const [dx, dy, ww, hh] of [[0, .4, .5, .06], [-.23, 0, .05, .8], [.23, 0, .05, .8]]) P.put(box(ww, hh, .05), F, M4(dx0 + dx, .38 + dy, fz));
-  for (const k of [-.1, .1]) P.put(box(.02, .7, .02), '#2a1b10', M4(dx0 + k, .38, d / 2 + .115)); P.put(box(.05, .05, .05), '#c9a640', M4(dx0 + .13, .38, d / 2 + .13));
+  for (const wx of o.windows || [w * .22]) { for (const [dx, dy, ww, hh] of [[0, .2, .5, .05], [0, -.2, .5, .05], [-.23, 0, .05, .42], [.23, 0, .05, .42]]) P.put(box(ww, hh, .05), F, M4(wx + dx, WIN_Y + dy, fz));
+    P.put(box(.03, .3, .03), F, M4(wx, WIN_Y, fz + .01)); P.put(box(.38, .03, .03), F, M4(wx, WIN_Y, fz + .01)); P.put(box(.58, .05, .12), F, M4(wx, WIN_Y - .22, fz + .04));
+    for (const k of [-1, 1]) P.put(box(.17, .42, .04), SH, M4(wx + k * .36, WIN_Y, fz - .01)); }
+  const dx0 = -w * .2; for (const [dx, dy, ww, hh] of [[0, DOOR_H / 2 + .02, DOOR_W + .1, .06], [-DOOR_W / 2 - .03, 0, .05, DOOR_H + .04], [DOOR_W / 2 + .03, 0, .05, DOOR_H + .04]]) P.put(box(ww, hh, .05), F, M4(dx0 + dx, DOOR_H / 2 + dy, fz));
+  for (const k of [-.1, .1]) P.put(box(.02, DOOR_H - .06, .02), '#2a1b10', M4(dx0 + k, DOOR_H / 2, d / 2 + .115)); P.put(box(.05, .05, .05), '#c9a640', M4(dx0 + DOOR_W / 2 - .07, DOOR_H * .5, d / 2 + .13));
   if (o.chimney) { P.put(box(.38, .08, .38), '#6a645a', M4(w * .3, H + .92, -d * .2)); for (let i = 0; i < 3; i++) P.put(box(.32, .025, .32), '#7a7268', M4(w * .3, H + .3 + i * .2, -d * .2)); }
 }
 function crates(P, x, z, n = 3) { for (let i = 0; i < n; i++) P.put(box(.3, .3, .3), '#9a6d3e', M4(x + (i % 2) * .34, .15 + (i > 1 ? .3 : 0), z + (i === 1 ? .05 : 0), i * .3)); }
@@ -1144,7 +1146,7 @@ function tentG(P, w, d, col = '#c9b48a', o = {}) {
 function stoneHall(P, w, d, roof, o = {}) {
   const H = o.h || 1.3; cabin(P, w, d, roof, { ...o, h: H, plank: true, wall: ['#a8a196', '#9a948a'] });
   P.put(box(w + .12, .22, d + .12), '#7d776d', M4(0, .11, 0));
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) for (let i = 0; i < 3; i++) P.put(box(.2, .18, .2), i % 2 ? '#b8b2a6' : '#8f8a80', M4(x * w / 2, .3 + i * H * .3, z * d / 2));
+  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) for (let i = 0; i < 3; i++) P.put(box(.2, .18, .2), i % 2 ? '#b8b2a6' : '#8f8a80', M4(x * w / 2, .3 + i * H * (LOOK2 ? CAB_K : 1) * .3, z * d / 2));
   for (let i = 0; i < 4; i++) P.put(box(w * (.18 + hash(i, 3) * .1), .1, .03), '#8a847a', M4(-w * .3 + i * w * .2, .45 + (i % 2) * .4, d / 2 + .02));
 }
 function flag(P, x, z, h = 2.4, c = '#c83a32') { P.put(cyl(.035, .04, h, 6), '#5a3b23', M4(x, h / 2, z)); P.put(box(.5, .3, .02), c, M4(x + .26, h - .2, z)); }
@@ -1401,17 +1403,18 @@ function awningP(P, x0, x1, zw, zf, yw, yf, cols) { const n = Math.max(3, Math.r
   for (let i = 0; i < n; i++) bx(P, (x1 - x0) / n * .9, .12, .02, cols[i % cols.length], x0 + (i + .5) * (x1 - x0) / n, yf - .06, zf + .01);
   for (const x of [x0 + .05, x1 - .05]) cy(P, .025, .025, yf, '#5a3b23', x, yf / 2, zf); }
 const BUILD3 = {
-  library: (P, w, d) => {   // owner 19 Dec ("still look like every other house ... Has some characteristic to it"): a little classical library: a cream stone hall with a flat roof, a white portico of four columns on steps under a pediment, tall arched windows, a book sign, a book cart and a return box
-    const cw = w * .72, cd = d * .5, oz = -.3, H = 1.45, fz = oz + cd / 2; bx(P, cw + .1, .1, cd + .1, '#a39b8e', 0, .05, oz);
-    bx(P, cw, H, cd, '#e2d6bc', 0, H / 2 + .1, oz); for (let i = 0; i < 5; i++) bx(P, cw + .01, .015, cd + .01, '#cfc2a6', 0, .3 + i * .27, oz); bx(P, cw + .14, .12, cd + .14, '#c9bca0', 0, H + .16, oz); bx(P, cw + .06, .08, cd + .06, '#e2d6bc', 0, H + .26, oz);
-    for (const k of [-1, 1]) { const x = k * cw * .3; bx(P, .22, .6, .02, '#2c3e5a', x, .75, fz + .01); P.put(new THREE.CircleGeometry(.11, 12, 0, Math.PI), '#2c3e5a', M4(x, 1.05, fz + .012)); P.win(box(.16, .5, .01), M4(x, .73, fz + .02)); bx(P, .28, .04, .05, '#cfc2a6', x, .43, fz + .03); }
-    for (const k of [-1, 1]) { bx(P, .02, .6, .22, '#2c3e5a', k * (cw / 2 + .01), .8, oz); P.win(box(.01, .5, .16), M4(k * (cw / 2 + .015), .78, oz)); }
-    const pz = fz + .32, pw = cw * .56; for (let i = 0; i < 3; i++) bx(P, pw + .3 - i * .1, .07, .62 - i * .12, '#c9bca0', 0, .035 + i * .07, pz - .02 + i * .06);
-    for (let i = 0; i < 4; i++) { const x = -pw / 2 + i * pw / 3; cy(P, .055, .065, 1.15, '#f4efe4', x, .8, pz + .12); bx(P, .16, .05, .16, '#e8e2d4', x, 1.39, pz + .12); bx(P, .16, .04, .16, '#e8e2d4', x, .23, pz + .12); }
-    bx(P, pw + .3, .12, .5, '#ece6d8', 0, 1.47, pz + .02); { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-pw / 2 - .15, 0, 0), new THREE.Vector3(pw / 2 + .15, 0, 0), new THREE.Vector3(0, .38, 0)]); g.computeVertexNormals(); P.put(g, '#f4efe4', M4(0, 1.53, pz + .27)); P.put(g.clone(), '#f4efe4', M4(0, 1.53, pz + .27, Math.PI)); bx(P, pw + .3, .38, .02, '#f4efe4', 0, 1.6, pz + .02, 0, 0, 0); }
-    bx(P, .36, .7, .03, '#5a3b23', 0, .55, fz + .02); bx(P, .5, .12, .02, '#2f4a72', 0, 1.25, fz + .02); for (let i = 0; i < 3; i++) bx(P, .06, .07, .01, ['#e8c33a', '#c83a32', '#e8e2d4'][i], -.1 + i * .1, 1.25, fz + .035);
-    const tx = cw / 2 + .05, tz = fz + .5; bx(P, .5, .06, .25, '#8a6038', tx, .35, tz); bx(P, .5, .06, .25, '#8a6038', tx, .12, tz); for (const k of [-1, 1]) bx(P, .04, .4, .25, '#6a4528', tx + k * .23, .25, tz); for (let i = 0; i < 7; i++) bx(P, .05, .13 + hash(i, 4) * .05, .16, ['#8a2a20', '#2f5a72', '#c8a23a', '#4f7a4a', '#6a3a6a'][i % 5], tx - .18 + i * .06, .45, tz, 0, 0, i === 6 ? .35 : 0); for (const k of [-1, 1]) cy(P, .05, .05, .03, '#2e2a26', tx + k * .2, .05, tz + .12, 0, Math.PI / 2);
-    bx(P, .3, .5, .3, '#3f5a8a', -cw / 2 - .05, .25, fz + .45); bx(P, .2, .04, .02, '#1e2a3a', -cw / 2 - .05, .4, fz + .61); },
+  library: (P, w, d) => {   /* owner 19 Dec ("still look like every other house ... Has some characteristic to it"; then "The building seems to be a miniture of what it should looks like"): a classical library at full size against a survivor (1.1 tall): a 2.3-tall cream stone hall,
+       a portico of four 2-tall columns on steps under a pediment, a door a person fits (1.4), tall arched windows, a book cart and a return box at human height */
+    const cw = w * .8, cd = d * .55, oz = -.3, H = 2.3, fz = oz + cd / 2; bx(P, cw + .1, .1, cd + .1, '#a39b8e', 0, .05, oz);
+    bx(P, cw, H, cd, '#e2d6bc', 0, H / 2 + .1, oz); for (let i = 0; i < 8; i++) bx(P, cw + .01, .015, cd + .01, '#cfc2a6', 0, .35 + i * .28, oz); bx(P, cw + .16, .16, cd + .16, '#c9bca0', 0, H + .18, oz); bx(P, cw + .08, .1, cd + .08, '#e2d6bc', 0, H + .31, oz);
+    for (const k of [-1, 1]) { const x = k * cw * .34; bx(P, .3, 1.1, .02, '#2c3e5a', x, 1.05, fz + .01); P.put(new THREE.CircleGeometry(.15, 12, 0, Math.PI), '#2c3e5a', M4(x, 1.6, fz + .012)); P.win(box(.22, 1.0, .01), M4(x, 1.03, fz + .02)); bx(P, .38, .05, .06, '#cfc2a6', x, .48, fz + .03); }
+    for (const k of [-1, 1]) for (const z of [-.15, .15]) { bx(P, .02, 1.1, .26, '#2c3e5a', k * (cw / 2 + .01), 1.1, oz + z * cd * 1.6); P.win(box(.01, 1.0, .18), M4(k * (cw / 2 + .015), 1.08, oz + z * cd * 1.6)); }
+    const pz = fz + .38, pw = cw * .62; for (let i = 0; i < 3; i++) bx(P, pw + .36 - i * .1, .07, .7 - i * .12, '#c9bca0', 0, .035 + i * .07, pz - .02 + i * .06);
+    for (let i = 0; i < 4; i++) { const x = -pw / 2 + i * pw / 3; cy(P, .07, .085, 1.95, '#f4efe4', x, 1.2, pz + .12); bx(P, .2, .06, .2, '#e8e2d4', x, 2.2, pz + .12); bx(P, .2, .05, .2, '#e8e2d4', x, .23, pz + .12); }
+    bx(P, pw + .36, .16, .56, '#ece6d8', 0, 2.3, pz + .02); { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-pw / 2 - .18, 0, 0), new THREE.Vector3(pw / 2 + .18, 0, 0), new THREE.Vector3(0, .5, 0)]); g.computeVertexNormals(); P.put(g, '#f4efe4', M4(0, 2.38, pz + .3)); P.put(g.clone(), '#f4efe4', M4(0, 2.38, pz + .3, Math.PI)); for (const k of [-1, 1]) { const L = Math.hypot(pw / 2 + .18, .5); bx(P, L, .06, .6, '#d8d0c0', k * (pw / 4 + .09), 2.63, pz + .02, 0, 0, -k * Math.atan2(.5, pw / 2 + .18)); } }
+    bx(P, .5, 1.4, .03, '#5a3b23', 0, .8, fz + .02); bx(P, .02, 1.36, .035, '#3a2614', 0, .8, fz + .035); cy(P, .02, .02, .04, '#d8b04a', .08, .8, fz + .05, 0, Math.PI / 2); bx(P, .7, .16, .02, '#2f4a72', 0, 1.75, fz + .02); for (let i = 0; i < 3; i++) bx(P, .08, .1, .01, ['#e8c33a', '#c83a32', '#e8e2d4'][i], -.12 + i * .12, 1.75, fz + .035);
+    const tx = cw / 2 + .02, tz = fz + .62; bx(P, .55, .05, .28, '#8a6038', tx, .62, tz); bx(P, .55, .05, .28, '#8a6038', tx, .25, tz); for (const k of [-1, 1]) bx(P, .04, .65, .28, '#6a4528', tx + k * .26, .35, tz); for (let i = 0; i < 8; i++) bx(P, .05, .15 + hash(i, 4) * .05, .18, ['#8a2a20', '#2f5a72', '#c8a23a', '#4f7a4a', '#6a3a6a'][i % 5], tx - .2 + i * .055, .73, tz, 0, 0, i === 7 ? .35 : 0); for (const k of [-1, 1]) cy(P, .05, .05, .03, '#2e2a26', tx + k * .22, .05, tz + .13, 0, Math.PI / 2);
+    bx(P, .38, .75, .34, '#3f5a8a', -cw / 2 + .05, .375, fz + .62); bx(P, .26, .05, .02, '#1e2a3a', -cw / 2 + .05, .6, fz + .795); P.put(new THREE.CylinderGeometry(.17, .17, .34, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), '#3f5a8a', M4(-cw / 2 + .05, .75, fz + .62)); },
   lounge: (P, w, d) => {   // owner 19 Dec ("just have no characteristic ... looks like something distinct"): an open deck under a pergola strung with lights: a big sofa and an armchair round a rug and coffee table, a pool table, a jukebox, a dartboard
     const D = w * .88, E = d * .84; bx(P, D, .12, E, '#9a6a3e', 0, .06, 0); for (let i = 0; i < 12; i++) bx(P, D, .005, .015, '#7a4f2c', 0, .123, -E / 2 + (i + .5) * E / 12);
     const H = 1.9; for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .1, H, .1, '#6a4528', x * (D / 2 - .06), H / 2 + .1, z * (E / 2 - .06)); for (const z of [-1, 1]) bx(P, D, .1, .08, '#6a4528', 0, H + .1, z * (E / 2 - .06)); for (let i = 0; i < 6; i++) bx(P, .06, .08, E + .1, '#7a5232', -D / 2 + .1 + i * (D - .2) / 5, H + .19, 0);
@@ -1512,11 +1515,11 @@ const BUILD3 = {
     const lx = px + .6, lz = .1; for (const k of [-1, 1]) cy(P, .025, .025, .8, '#3f6e8a', lx - .1, .4, lz + k * .18); bx(P, .28, .04, .4, '#3f6e8a', lx - .1, .8, lz); for (let i = 0; i < 4; i++) bx(P, .03, .03, .36, '#9aa0a6', lx - .24, .15 + i * .18, lz, 0, 0, 0); bx(P, .9, .03, .36, '#e8c33a', lx + .3, .42, lz, 0, 0, -.72); for (const k of [-1, 1]) bx(P, .9, .08, .03, '#d8b030', lx + .3, .46, lz + k * .18, 0, 0, -.72);
     const bxz = -.45, bxx = px + .65; for (const k of [-1, 1]) { bx(P, .7, .1, .06, '#8a6038', bxx, .05, bxz + k * .3); bx(P, .06, .1, .66, '#8a6038', bxx + k * .35, .05, bxz); } bx(P, .64, .04, .56, '#e8d8a8', bxx, .06, bxz); bx(P, .12, .08, .1, '#c83a32', bxx + .1, .1, bxz + .05); P.put(new THREE.ConeGeometry(.08, .1, 8), '#3f6e8a', M4(bxx - .12, .13, bxz - .05)); },
   coldstore: (P, w, d) => {   // owner 19 Dec ("even more like a refrigerator", "not a slope top"): a walk-in cooler of white insulated panels with a flat roof, a big cooler door with a latch handle, a condenser with a fan on the roof, a frost line, ice blocks
-    const cw = w * .74, cd = d * .6, oz = -.16, H = 1.35, fz = oz + cd / 2; bx(P, cw + .14, .08, cd + .14, '#9a958a', 0, .04, oz);
+    const cw = w * .74, cd = d * .6, oz = -.16, H = 1.8, fz = oz + cd / 2; bx(P, cw + .14, .08, cd + .14, '#9a958a', 0, .04, oz);   /* survivor scale: 1.8 tall, a 1.4 door */
     bx(P, cw, H, cd, '#eef2f3', 0, H / 2 + .08, oz); for (let i = 1; i < 6; i++) { bx(P, .015, H - .04, .01, '#c9d2d6', -cw / 2 + i * cw / 6, H / 2 + .08, fz + .003); } for (let i = 1; i < 4; i++) bx(P, .01, H - .04, .015, '#c9d2d6', cw / 2 + .003, H / 2 + .08, oz - cd / 2 + i * cd / 4);
     bx(P, cw + .08, .1, cd + .08, '#b8c4cc', 0, H + .13, oz); bx(P, cw + .02, .06, cd + .02, '#dfe7ec', 0, H + .21, oz); bx(P, cw, .04, .02, '#d8f0fa', 0, H + .02, fz + .01);
-    bx(P, .62, 1.05, .06, '#c8d0d6', -.15, .62, fz + .03); bx(P, .66, .04, .07, '#9aa4ac', -.15, 1.16, fz + .03); for (const y of [.3, .95]) bx(P, .1, .1, .06, '#6a7076', -.15 - .33, y, fz + .07); bx(P, .08, .22, .08, '#3a3e42', -.15 + .22, .62, fz + .1); bx(P, .2, .04, .05, '#3a3e42', -.15 + .15, .62, fz + .15); bx(P, .62, .1, .01, '#9aa4ac', -.15, .14, fz + .065);
-    bx(P, .16, .1, .02, '#2a3036', .38, .95, fz + .01); P.win(box(.12, .06, .01), M4(.38, .95, fz + .022)); sideSign(P, cw / 2 + .02, 1.0, oz + .1, '#3f7fb0', 'snow');
+    bx(P, .66, 1.4, .06, '#c8d0d6', -.15, .8, fz + .03); bx(P, .7, .04, .07, '#9aa4ac', -.15, 1.52, fz + .03); for (const y of [.35, 1.25]) bx(P, .1, .1, .06, '#6a7076', -.15 - .35, y, fz + .07); bx(P, .08, .24, .08, '#3a3e42', -.15 + .24, .78, fz + .1); bx(P, .2, .04, .05, '#3a3e42', -.15 + .17, .78, fz + .15); bx(P, .66, .1, .01, '#9aa4ac', -.15, .14, fz + .065);
+    bx(P, .16, .1, .02, '#2a3036', .38, 1.15, fz + .01); P.win(box(.12, .06, .01), M4(.38, 1.15, fz + .022)); sideSign(P, cw / 2 + .02, 1.25, oz + .1, '#3f7fb0', 'snow');
     bx(P, .62, .38, .42, '#9aa0a6', .12, H + .43, oz - .05); cy(P, .15, .15, .02, '#2e3236', .12, H + .63, oz - .05); for (let i = 0; i < 3; i++) bx(P, .26, .02, .02, '#6a7076', .12, H + .645, oz - .05, i * 1.05); for (let i = 0; i < 6; i++) bx(P, .015, .3, .01, '#6a7076', -.12 + i * .1, H + .43, oz + .165); rodP(P, -.18, H + .3, oz - .05, -.4, H + .25, oz - .05, .025, '#5f666e');
     for (let i = 0; i < 8; i++) bx(P, .04, .05 + hash(i, 4) * .08, .04, '#e8f6fc', -cw / 2 + .12 + i * cw / 8, H + .03 - hash(i, 4) * .04, fz + .04);
     const ix = .62, iz = fz + .38; for (let r = 0; r < 2; r++) for (let i = 0; i < 2 - r; i++) bx(P, .26, .2, .26, r % 2 ? '#cfe8f2' : '#bfe0ee', ix - .14 * (1 - r) + i * .28, .1 + r * .2, iz, (hash(i, r) - .5) * .2); },
@@ -1544,8 +1547,8 @@ function ghHoop(P, w, d, o) {   // owner 19 Dec: a hoop house; white film you ca
   const lo = o.roll ? Math.asin(.42 / (R * sy)) : 0; P.glass(top(R, lo, Math.PI - lo), M4(0, .05, 0)); if (o.peak) P.put(box(L, .05, .05), '#d8d4c8', M4(0, .05 + R * sy, 0));
   for (let i = 0; i <= 6; i++) P.put(new THREE.TorusGeometry(R, .022, 4, 24, Math.PI).scale(1, sy, 1).rotateY(Math.PI / 2), '#d8d4c8', M4(-L / 2 + i * L / 6, .05, 0));
   if (o.roll) for (const s of [-1, 1]) { cy(P, .06, .06, L, '#e8e6de', 0, .47, s * (R - .01), 0, 0, Math.PI / 2); bx(P, L, .04, .04, '#8a6038', 0, .3, s * R); }
-  for (const s of [-1, 1]) { const x = s * L / 2; P.glass(new THREE.CircleGeometry(R, 24, 0, Math.PI).scale(1, sy, 1).rotateY(Math.PI / 2), M4(x, .05, 0)); for (const z of [-.6, -.25, .25, .6]) bx(P, .07, Math.sqrt(Math.max(0, R * R - z * z)) * sy, .07, '#8a6038', x, Math.sqrt(Math.max(0, R * R - z * z)) * sy / 2 + .05, z); bx(P, .07, .07, 1.0, '#8a6038', x, 1.05, 0); }
-  bx(P, .05, .95, .5, '#9a6a3e', L / 2 + .04, .5, 0); for (const y of [.25, .75]) bx(P, .02, .06, .48, '#6f4a2c', L / 2 + .07, y, 0); bx(P, .02, .05, .1, '#2e2e2e', L / 2 + .08, .5, .18);
+  for (const s of [-1, 1]) { const x = s * L / 2; P.glass(new THREE.CircleGeometry(R, 24, 0, Math.PI).scale(1, sy, 1).rotateY(Math.PI / 2), M4(x, .05, 0)); for (const z of [-.6, -.25, .25, .6]) bx(P, .07, Math.sqrt(Math.max(0, R * R - z * z)) * sy, .07, '#8a6038', x, Math.sqrt(Math.max(0, R * R - z * z)) * sy / 2 + .05, z); bx(P, .07, .07, 1.0, '#8a6038', x, 1.4, 0); }
+  bx(P, .05, 1.3, .55, '#9a6a3e', L / 2 + .04, .7, 0); for (const y of [.3, 1.05]) bx(P, .02, .06, .53, '#6f4a2c', L / 2 + .07, y, 0); bx(P, .02, .05, .1, '#2e2e2e', L / 2 + .08, .65, .2);
   cy(P, .07, .07, .3, '#3f7f4a', L / 2 + .3, .15, -.55); bx(P, .4, .25, .3, '#8a6038', L / 2 + .3, .125, .6); }
 const PICK = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 function leafPlant(P, x, y, z, s = 1, col = '#5f9a3a', o = {}) {
@@ -1680,11 +1683,11 @@ const BUILD4 = {
       for (const k of [-1, 1]) { const [x1, z1] = at(.47); rodP(P, x1 + Math.cos(A) * .45 * k, y, z1 - Math.sin(A) * .45 * k, ...(() => { const [x2, z2] = at(.95); return [x2, y, z2]; })(), .012, '#5a5f66'); } { const [x2, z2] = at(.97); bx(P, .1, .1, .1, '#3a3e42', x2, y, z2, A); } }   /* owner 19 Dec: "a huge dish so that ... player would know"; no hut ("Do we even need that little house") */
     bx(P, .5, .5, .35, '#5a5f66', .55, .25, -.55); P.win(box(.08, .06, .01), M4(.45, .38, -.37)); rodP(P, .55, .45, -.55, .08, .6, -.08, .02, '#2e2e2e'); },
   ammofactory: (P, w, d) => {   // owner 19 Dec ("No slope top building, please", "two barrels on each corner", ammo boxes and a gun rack): a flat-roofed corrugated steel works with a roll-up door onto a press line, roof vents and a stack, a loading pallet of ammo crates, a rifle rack
-    const cw = w * .66, cd = d * .6, oz = -.18, H = 1.5, fz = oz + cd / 2, x0 = -w * .1; bx(P, cw + .2, .1, cd + .2, '#8a857a', x0, .05, oz);
+    const cw = w * .66, cd = d * .6, oz = -.18, H = 2.0, fz = oz + cd / 2, x0 = -w * .1;   /* survivor scale (owner 19 Dec): 2.0 walls, a 1.45 roll-up door */ bx(P, cw + .2, .1, cd + .2, '#8a857a', x0, .05, oz);
     bx(P, cw, H, cd, '#7d868c', x0, H / 2 + .1, oz); for (let i = 0; i < 22; i++) bx(P, .03, H - .05, .01, '#6a7278', x0 - cw / 2 + .1 + i * (cw - .2) / 21, H / 2 + .1, fz + .006); bx(P, cw + .1, .14, cd + .1, '#5a6066', x0, H + .17, oz); bx(P, cw + .1, .04, cd + .1, '#c8a23a', x0, H + .03, oz);
-    const dx = x0 + cw * .12; bx(P, 1.0, .95, .02, '#2a2d30', dx, .58, fz + .01); bx(P, 1.0, .3, .03, '#a8aeb2', dx, 1.0, fz + .02); for (let i = 0; i < 4; i++) bx(P, 1.0, .015, .035, '#8a9196', dx, .88 + i * .06, fz + .02); for (const k of [-1, 1]) bx(P, .08, 1.1, .06, '#c8a23a', dx + k * .54, .6, fz + .03);
+    const dx = x0 + cw * .12; bx(P, 1.0, 1.45, .02, '#2a2d30', dx, .83, fz + .01); bx(P, 1.0, .35, .03, '#a8aeb2', dx, 1.4, fz + .02); for (let i = 0; i < 5; i++) bx(P, 1.0, .015, .035, '#8a9196', dx, 1.26 + i * .06, fz + .02); for (const k of [-1, 1]) bx(P, .08, 1.6, .06, '#c8a23a', dx + k * .54, .85, fz + .03);
     bx(P, .8, .05, .25, '#3a3e42', dx, .45, fz - .2); for (let i = 0; i < 5; i++) cy(P, .025, .025, .25, '#8f9aa6', dx - .32 + i * .16, .48, fz - .2, 0, Math.PI / 2); for (let i = 0; i < 3; i++) bx(P, .12, .08, .1, '#5d6b44', dx - .25 + i * .25, .52, fz - .2);
-    P.win(box(.5, .14, .01), M4(x0 - cw * .3, 1.15, fz + .012)); bx(P, .55, .03, .03, '#3a3e42', x0 - cw * .3, 1.07, fz + .02); sideSign(P, x0 - cw * .3, .7, fz + .04, '#4a4e2e', 'ammo', 1.1);
+    P.win(box(.5, .2, .01), M4(x0 - cw * .3, 1.45, fz + .012)); bx(P, .55, .03, .03, '#3a3e42', x0 - cw * .3, 1.34, fz + .02); sideSign(P, x0 - cw * .3, .7, fz + .04, '#4a4e2e', 'ammo', 1.1);
     for (const x of [-.6, .2]) { cy(P, .14, .14, .2, '#9aa0a6', x0 + x, H + .34, oz - .1); cy(P, .18, .14, .06, '#6a7076', x0 + x, H + .47, oz - .1); }
     cy(P, .12, .14, 1.3, '#5f666e', x0 + cw / 2 - .3, H + .8, oz - .15); cy(P, .15, .15, .06, '#3a3e42', x0 + cw / 2 - .3, H + 1.45, oz - .15);
     const px = w * .36, pz = fz + .2; bx(P, .9, .1, .7, '#a87a4a', px, .05, pz); for (let i = 0; i < 4; i++) bx(P, .9, .02, .1, '#8a5f3a', px, .11, pz - .3 + i * .2);
@@ -1709,7 +1712,7 @@ const BUILD4 = {
     for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) bx(P, .7, .025, .1, i % 2 ? '#b08a5a' : '#c9a470', -.2 + (hash(i, r) - .5) * .1, .02 + r * .03, .55 + i * .11 - r * .05, (hash(i, r + 4) - .5) * .4);
     cy(P, .09, .08, .16, '#5f666e', .85, .08, .55); for (let i = 0; i < 5; i++) cy(P, .005, .005, .08, '#9aa0a6', .82 + i * .015, .18, .55, 0, 0, (i - 2) * .2); },
   workshop: (P, w, d) => {   // owner 19 Dec ("doesn't have much characteristic ... hard to tell that it's a workshop"): a flat-roofed block workshop with its whole front open: a lathe, a drill press, a welding bench with gas bottles and a mask, an anvil, a pegboard of tools, a big gear sign
-    const cw = w * .8, cd = d * .62, oz = -.2, H = 1.55, fz = oz + cd / 2; bx(P, cw + .1, .08, cd + .1, '#8a857a', 0, .04, oz);
+    const cw = w * .8, cd = d * .62, oz = -.2, H = 1.95, fz = oz + cd / 2; bx(P, cw + .1, .08, cd + .1, '#8a857a', 0, .04, oz);
     bx(P, cw, H, .12, '#9a948a', 0, H / 2 + .08, oz - cd / 2); for (const k of [-1, 1]) bx(P, .12, H, cd, '#9a948a', k * cw / 2, H / 2 + .08, oz); for (let r = 0; r < 6; r++) bx(P, cw + .01, .012, .13, '#857f74', 0, .3 + r * .25, oz - cd / 2);
     bx(P, cw + .2, .12, cd + .3, '#5a6066', 0, H + .14, oz + .1); bx(P, cw + .2, .04, .04, '#e8c33a', 0, H + .08, fz + .25); for (const k of [-1, 1]) bx(P, .1, H, .1, '#5a6066', k * (cw / 2 + .05), H / 2 + .08, fz + .22);
     bx(P, cw * .8, .7, .03, '#c8b48a', 0, 1.05, oz - cd / 2 + .08); for (let i = 0; i < 14; i++) bx(P, .03, .18 + hash(i, 1) * .1, .02, ['#3a3e42', '#c83a32', '#3f6e8a', '#5a3b23'][i % 4], -cw * .36 + i * cw * .055, 1.05 + (i % 2) * .15, oz - cd / 2 + .1, 0, 0, (hash(i, 6) - .5) * .5);
@@ -1726,16 +1729,16 @@ const BUILD4 = {
     bx(P, .34, .22, .26, '#4a4e54', tx - .2, .79, tz); for (let i = 0; i < 4; i++) cy(P, .045, .045, .04, '#2e3236', tx - .32 + i * .08, .92, tz); bx(P, .4, .03, .3, '#7a3a2a', tx + .25, .7, tz + .02, .3); for (let i = 0; i < 6; i++) bx(P, .06, .03, .04, ['#9aa0a6', '#c8a23a', '#5a5f66'][i % 3], tx + .15 + (i % 3) * .08, .72, tz + .18 + Math.floor(i / 3) * .05, i); bx(P, .22, .03, .04, '#c83a32', tx + .4, .7, tz - .18, .8);
     for (const [i, c, x] of [[0, '#3f6e8a', -.25], [1, '#c8a23a', .1], [2, '#4f7a4a', .45]]) { bx(P, .3, .25, .25, c, x, .125, .55); for (let j = 0; j < 3; j++) P.put(lump(.05, j + i * 3, .3), ['#9aa0a6', '#c8732a', '#5a5f66'][i], M4(x + (j - 1) * .07, .27, .55)); bx(P, .12, .06, .01, '#e8e2d4', x, .15, .68); } },
   armory: (P, w, d) => {   // owner 19 Dec ("show more guns or weapons ... take out the walls"): an olive shipping container with its doors swung open on a rack of rifles, an open-sided weapon rack under a canvas, crates of ammo, a mannequin in a helmet and vest, sandbags
-    const cx = -w * .18, cz = -.25, L = 2.2, D = 1.0, H = 1.1; bx(P, L, H, D, '#5d6b44', cx, H / 2, cz); for (let i = 0; i < 22; i++) bx(P, .03, H - .04, .01, '#4f5c3a', cx - L / 2 + .05 + i * (L - .1) / 21, H / 2, cz + D / 2 + .005); for (const k of [-1, 1]) bx(P, .06, H, D, '#4f5c3a', cx + k * L / 2, H / 2, cz); bx(P, .5, .12, .01, '#e8e2d4', cx - .5, .85, cz + D / 2 + .01);
+    const cx = -w * .18, cz = -.25, L = 2.2, D = 1.0, H = 1.6;   /* survivor scale: a container is about 1.5 people tall */ bx(P, L, H, D, '#5d6b44', cx, H / 2, cz); for (let i = 0; i < 22; i++) bx(P, .03, H - .04, .01, '#4f5c3a', cx - L / 2 + .05 + i * (L - .1) / 21, H / 2, cz + D / 2 + .005); for (const k of [-1, 1]) bx(P, .06, H, D, '#4f5c3a', cx + k * L / 2, H / 2, cz); bx(P, .5, .12, .01, '#e8e2d4', cx - .5, .85, cz + D / 2 + .01);
     bx(P, .02, H - .05, D * .95, '#2e3236', cx + L / 2 + .02, H / 2, cz); for (const k of [-1, 1]) bx(P, .04, H - .05, D / 2, '#5d6b44', cx + L / 2 + .3, H / 2, cz + k * (D / 2 + .22), k * -1.1);
-    for (let i = 0; i < 5; i++) { const z = cz - .35 + i * .17; bx(P, .03, .6, .04, '#2e3236', cx + L / 2 - .08, .45, z, 0, 0, .1); bx(P, .05, .2, .05, '#6a4528', cx + L / 2 - .07, .15, z, 0, 0, .1); }
-    const rx = w * .22, rz = -.1; for (const k of [-1, 1]) for (const j of [-1, 1]) bx(P, .06, 1.5, .06, '#6a4528', rx + k * .7, .75, rz + j * .35); bx(P, 1.5, .03, .85, '#7a7a52', rx, 1.5, rz); bx(P, 1.4, .06, .06, '#6a4528', rx, .7, rz - .2);
+    for (let i = 0; i < 5; i++) { const z = cz - .35 + i * .17; bx(P, .03, .6, .04, '#2e3236', cx + L / 2 - .08, .55, z, 0, 0, .1); bx(P, .05, .2, .05, '#6a4528', cx + L / 2 - .07, .2, z, 0, 0, .1); }
+    const rx = w * .22, rz = -.1; for (const k of [-1, 1]) for (const j of [-1, 1]) bx(P, .06, 1.8, .06, '#6a4528', rx + k * .7, .9, rz + j * .35); bx(P, 1.5, .03, .85, '#7a7a52', rx, 1.8, rz); bx(P, 1.4, .06, .06, '#6a4528', rx, .7, rz - .2);
     for (let i = 0; i < 6; i++) { const x = rx - .55 + i * .22; bx(P, .04, .7, .04, i % 3 === 2 ? '#3a3e42' : '#2e3236', x, .38, rz - .15, 0, -.25); bx(P, .07, .22, .05, '#6a4528', x, .12, rz - .07, 0, -.25); if (i % 2) bx(P, .03, .12, .06, '#2a2a2a', x, .55, rz - .2, 0, -.25); }
     for (const [x, z, h] of [[rx - .3, .55, 0], [rx, .6, 0], [rx - .15, .58, .17]]) { bx(P, .3, .16, .18, '#5d6b44', x, h + .08, z); bx(P, .1, .05, .005, '#e8c33a', x, h + .09, z + .092); }
     const mx = w * .44, mz = .45; cy(P, .02, .02, .7, '#3a3e42', mx, .35, mz); bx(P, .26, .34, .16, '#4a5636', mx, .82, mz); P.put(new THREE.SphereGeometry(.1, 10, 8), '#d8c8a8', M4(mx, 1.08, mz)); P.put(new THREE.SphereGeometry(.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#4a5636', M4(mx, 1.1, mz)); bx(P, .3, .03, .3, '#3a3e42', mx, .02, mz);
     sandbags(P, cx, .55, 4, 0, 1); },
   barracks: (P, w, d) => {   // owner 19 Dec ("do something to add more characteristic"): a corrugated Quonset hut with its end open on bunk beds and lockers, a flagpole, a sandbag wall, a parade ground with a training dummy and a rifle stand
-    const L = w * .62, R = .85, hx = -w * .12, hz = -d * .2; bx(P, L + .2, .06, 2 * R + .2, '#8a857a', hx, .03, hz);
+    const L = w * .62, R = 1.2, hx = -w * .12, hz = -d * .2;   /* survivor scale: a hut you stand up in */ bx(P, L + .2, .06, 2 * R + .2, '#8a857a', hx, .03, hz);
     P.put(new THREE.CylinderGeometry(R, R, L, 24, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 1.05, 1), '#7d8a6a', M4(hx, .06, hz)); for (let i = 0; i <= 10; i++) P.put(new THREE.TorusGeometry(R + .01, .015, 4, 24, Math.PI).scale(1, 1.05, 1).rotateY(Math.PI / 2), '#6a7558', M4(hx - L / 2 + i * L / 10, .06, hz));
     { const x = hx - L / 2; P.put(new THREE.CircleGeometry(R, 24, 0, Math.PI).scale(1, 1.05, 1).rotateY(-Math.PI / 2), '#6a7558', M4(x, .06, hz)); bx(P, .04, .9, .45, '#4a5040', x - .02, .5, hz); P.win(box(.02, .16, .3), M4(x - .03, .7, hz - .5)); }
     { const x = hx + L / 2; P.put(new THREE.RingGeometry(R * .72, R, 24, 1, 0, Math.PI).scale(1, 1.05, 1).rotateY(Math.PI / 2), '#6a7558', M4(x, .06, hz)); bx(P, .05, .05, R * 1.5, '#5a6048', x, .06 + R * .72 * 1.05, hz);
@@ -1764,8 +1767,8 @@ const BUILD4 = {
     bx(P, .5, .85, .28, '#9aa0a6', .45, .55, -.45); bx(P, .52, .04, .3, '#6a7076', .45, .99, -.45); bx(P, .22, .12, .01, '#1e2a22', .45, .78, -.305); P.win(box(.18, .08, .01), M4(.45, .78, -.3)); for (let i = 0; i < 6; i++) bx(P, .05, .04, .012, i === 0 ? '#3aa84a' : i === 1 ? '#c83a32' : '#3a3e42', .34 + (i % 3) * .11, .62 - Math.floor(i / 3) * .07, -.303); bx(P, .14, .03, .012, '#e8c33a', .45, .42, -.303);
     rodP(P, .45, .14, -.31, .45, .14, .02, .025, '#3a3e42'); rodP(P, .45, .14, .02, .4, .5, .14, .025, '#3a3e42'); },
   greenhouse: (P, w, d) => { const k = +(PICK.get('gh') || 1); BUILD4['greenhouse' + (k >= 0 && k <= 3 ? k : 1)](P, w, d); },   /* owner 19 Dec ("all white ... semi-transparent ... round top"): styles to pick from (?gh=1..3); picked 1 ("use one for greenhouse") */
-  greenhouse1: (P, w, d) => ghHoop(P, w, d, { R: .95, sy: 1.15 }),   // a round-top hoop house of white film, wooden ends with a door
-  greenhouse2: (P, w, d) => ghHoop(P, w, d, { R: .95, sy: 1.45, roll: 1, peak: 1 }),   // a taller, peaked hoop house with the sides rolled up
+  greenhouse1: (P, w, d) => ghHoop(P, w, d, { R: 1.05, sy: 1.45 }),   // survivor scale: 1.5 tall at the ridge   // a round-top hoop house of white film, wooden ends with a door
+  greenhouse2: (P, w, d) => ghHoop(P, w, d, { R: 1.05, sy: 1.6, roll: 1, peak: 1 }),   // a taller, peaked hoop house with the sides rolled up
   greenhouse3: (P, w, d) => {   // a glass house: white frames, clear glass on a low wall, a ridge vent
     const W2 = w * .82, D2 = d * .66, H = .95, R = .5; bx(P, W2 + .12, .1, D2 + .12, '#8a847a', 0, .05, 0); for (const s of [-1, 1]) bx(P, W2, .3, .08, '#d8d4c8', 0, .25, s * D2 / 2); for (const s of [-1, 1]) bx(P, .08, .3, D2, '#d8d4c8', s * W2 / 2, .25, 0);
     const n = 8; for (let i = 0; i <= n; i++) { const x = -W2 / 2 + i * W2 / n; for (const s of [-1, 1]) bx(P, .035, H - .4, .035, '#ffffff', x, .4 + (H - .4) / 2, s * D2 / 2); rodP(P, x, H, -D2 / 2, x, H + R, 0, .018, '#ffffff'); rodP(P, x, H, D2 / 2, x, H + R, 0, .018, '#ffffff'); }
