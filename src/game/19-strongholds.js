@@ -172,7 +172,7 @@ function shSpawnAll() {   /* every room gets its enemies up front; they sleep un
   if (P.weak) for (const z of H.zs) if (!z.boss) { z.hp = z.max = Math.max(1, Math.round(z.max * P.weak[0])); z.atk *= P.weak[1]; }   /* 3D.309 more of them, each weaker */
   for (const z of H.zs) z.hid = !H.rev[z.room];
 }
-const SH_GLOOM = { clinic: 1 };
+const SH_GLOOM = { clinic: 1, prison: 1, lab7: 1, records: 1 };   /* 3D.581 owner, 19 Dec: indoor places with no power are dark ("If they don't have electricity, then it should be dark"); the Mast, the plant (powered) and the seasonal places (outdoors, glass, fire) stay bright */
 /* 3D.579 owner, 19 Dec: "limit the amount of zoom... not let the players zoom out too much for stronghold": the room maps stop at 1.9 (was .9); raid camps keep .9, they are open ground */
 const shZMin = (H) => (SHLAB && H && !H.camp ? 1.9 : .9);   /* 3D.580 the limit only in the Stronghold test for now */   /* 3D.578 the places drawn in the gloom */
 function shLiveZs() { return S.sh.zs.filter((z) => z.hp > 0); }
