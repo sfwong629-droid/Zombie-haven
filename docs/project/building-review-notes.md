@@ -127,3 +127,7 @@ Pictures: `pictures/world-look/buildings/` (numbers match the sheets).
 - 26 Quarry (after the clear picture): "Okay, for the core, it looks like there's stone floating in the middle. of or above, it doesn't look right. And if it's blocks, make it look like they're like actual stones."
 - 55/56: "Yes, drop them." (left out of the Building test)
 - 25 Pallet Yard: pallets being broken into planks: "Yes."
+
+## Round 2 (typed)
+- "the crop in irrigated farm looks smaller than the fence farm. The mess hall, you can be one tile empty with the kitchen showing. The seating area can be below the cover. For the Wind Turbine, it should be swinging."
+- Done (round 2): irrigated farm crops now as big as the fenced farm's (corn row, staked tomatoes, big cabbages); mess hall is an open kitchen on the left tile (grill, pots, fridge, prep table, sink) with the tables under a steel roof on the right tile; the Wind Turbine's blades turn all the time (stop when the building is burnt). Pictures: pictures/world-look/buildings/round2/.

@@ -1551,6 +1551,10 @@ function ghHoop(P, w, d, o) {   // owner 19 Dec: a hoop house; white film you ca
   bx(P, .05, 1.3, .55, '#9a6a3e', L / 2 + .04, .7, 0); for (const y of [.3, 1.05]) bx(P, .02, .06, .53, '#6f4a2c', L / 2 + .07, y, 0); bx(P, .02, .05, .1, '#2e2e2e', L / 2 + .08, .65, .2);
   cy(P, .07, .07, .3, '#3f7f4a', L / 2 + .3, .15, -.55); bx(P, .4, .25, .3, '#8a6038', L / 2 + .3, .125, .6); }
 const PICK = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
+function turbineRotor(P, x, y, z) {   /* the Wind Turbine's spinner and three white blades, round (x, y, z) */
+  P.put(new THREE.ConeGeometry(.1, .22, 14).rotateX(Math.PI / 2), '#e8e8e2', M4(x, y, z + .08));
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + .35; P.put(new THREE.CylinderGeometry(.015, .07, 1.5, 6).scale(1, 1, .35).translate(0, .78, 0), '#f6f6f2', M4(x, y, z, 0, 0, -a)); }
+}
 function leafPlant(P, x, y, z, s = 1, col = '#5f9a3a', o = {}) {
   const n = o.n || 6, lc = ['#' + new THREE.Color(col).getHexString(), '#' + new THREE.Color(col).multiplyScalar(.82).getHexString()];
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + x * 3.1 + z * 1.7, L = (o.len || .2) * s;
@@ -1571,17 +1575,24 @@ const BUILD4 = {
     for (const [x, z, r] of [[cw * .42, cz + cd * .4, -.6], [-cw * .05, cz + cd * .48, .3]]) { for (const k of [-1, 1]) rodP(P, x + k * .12, 0, z - .1, x - k * .12, .25, z + .1, .015, '#3a3e42'); bx(P, .26, .02, .24, '#3f6e8a', x, .26, z, r); bx(P, .26, .24, .02, '#3f6e8a', x, .38, z - .12, r, -.2); }
     bx(P, .4, .26, .26, '#3f8ac8', cw * .38, .13, cz - cd * .3); bx(P, .42, .04, .28, '#e8e2d4', cw * .38, .28, cz - cd * .3);
     cy(P, .02, .02, .9, '#5a3b23', -cw / 2 - .15, .45, cz + cd / 2 + .1); bx(P, .4, .3, .03, '#2a1e14', -cw / 2 - .15, .85, cz + cd / 2 + .12); for (let i = 0; i < 3; i++) bx(P, .26, .02, .01, '#e8e2d4', -cw / 2 - .15, .93 - i * .07, cz + cd / 2 + .14); },
-  mess: (P, w, d) => {   // owner 19 Dec: a step up from the canteen, "a commercial kitchen", few walls: a concrete slab under a steel roof on posts, a steel counter with a big flat-top grill and a hood, a fridge and shelves of pots, long tables with benches
-    const cw = w * .86, cd = d * .78; bx(P, cw + .1, .08, cd + .1, '#9a948a', 0, .04, 0); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]]) bx(P, .1, 1.9, .1, '#5d6570', x * cw / 2, 1.0, z * cd / 2);
-    bx(P, cw + .5, .06, cd + .5, '#8a8f86', 0, 1.98, 0, 0, .06); for (let i = 0; i < 10; i++) bx(P, .02, .07, cd + .52, '#7d827d', -cw / 2 - .2 + i * (cw + .4) / 9, 2.02, 0, 0, .06); bx(P, cw + .6, .1, .06, '#c47a2e', 0, 1.92, cd / 2 + .27);
-    const kz = -cd / 2 + .3; bx(P, cw * .9, .5, .4, '#b9c2c8', 0, .33, kz); bx(P, cw * .9, .03, .42, '#d4dade', 0, .59, kz);
-    bx(P, .9, .04, .38, '#2e3236', -cw * .15, .62, kz); P.win(box(.8, .005, .3), M4(-cw * .15, .645, kz)); for (let i = 0; i < 4; i++) cy(P, .08, .08, .03, '#2a2a2a', -cw * .15 - .3 + i * .2, .66, kz); for (let i = 0; i < 3; i++) bx(P, .1, .03, .07, '#8a3a24', -cw * .15 - .2 + i * .2, .65, kz + .06);
-    P.put(new THREE.CylinderGeometry(.18, .55, .3, 4, 1, true).rotateY(Math.PI / 4).scale(1.4, 1, .6), '#8f9aa6', M4(-cw * .15, 1.25, kz)); bx(P, .16, .6, .16, '#8f9aa6', -cw * .15, 1.65, kz);
-    for (let i = 0; i < 2; i++) { cy(P, .16, .14, .28, '#9aa0a6', cw * .2 + i * .4, .76, kz); cy(P, .165, .165, .02, '#7d8388', cw * .2 + i * .4, .9, kz); }
-    bx(P, .5, 1.1, .45, '#d4dade', cw * .42, .6, kz); bx(P, .02, .9, .01, '#7d8388', cw * .42 - .05, .65, kz + .23); bx(P, .5, .02, .4, '#7d8388', cw * .42, .62, kz + .02);
-    for (let r = 0; r < 2; r++) { const z = .05 + r * .62; bx(P, cw * .6, .04, .34, '#a57a48', -cw * .05, .45, z); for (const k of [-1, 1]) { bx(P, .04, .43, .28, '#6a4528', -cw * .05 + k * cw * .27, .22, z); bx(P, cw * .6, .03, .12, '#8a6038', -cw * .05, .26, z + k * .3); }
-      for (let i = 0; i < 4; i++) cy(P, .06, .06, .01, '#e8e2d4', -cw * .3 + i * cw * .17, .475, z); }
-    bx(P, .6, .3, .03, '#2a1e14', -cw / 2 + .3, 1.6, cd / 2 + .26); sideSign(P, cw / 2 + .08, 1.5, 0, '#7a3a1e', 'meal', 1.1); },
+  mess: (P, w, d) => {   // owner 19 Dec, round 2: "you can be one tile empty with the kitchen showing. The seating area can be below the cover": an open-air kitchen on the left tile (no roof, so you see it), the long tables under a steel roof on the right tile
+    const t = w / 2, kx = -t / 2, sx = t / 2; bx(P, w * .94, .08, d * .86, '#9a948a', 0, .04, 0);
+    /* kitchen: a steel back counter with a big flat-top grill and pots on burners, a fridge, a prep table with a chopping board, a sink, sacks and a veg crate, a stovepipe */
+    const kz = -d * .43 + .3, c0 = kx - t * .42; bx(P, 1.5, .5, .4, '#b9c2c8', kx - .25, .33, kz); bx(P, 1.5, .03, .42, '#d4dade', kx - .25, .59, kz);
+    bx(P, .8, .04, .36, '#2e3236', kx - .6, .62, kz); P.win(box(.7, .005, .28), M4(kx - .6, .645, kz)); for (let i = 0; i < 3; i++) bx(P, .1, .03, .07, '#8a3a24', kx - .8 + i * .2, .65, kz + .06); for (let i = 0; i < 4; i++) cy(P, .06, .06, .02, '#e8c33a', kx - .85 + i * .17, .655, kz - .08);
+    cy(P, .05, .05, 1.3, '#5f666e', kx - .6, 1.3, kz - .15); cy(P, .07, .07, .06, '#2a2a2a', kx - .6, 1.97, kz - .15);
+    for (let i = 0; i < 2; i++) { cy(P, .15, .13, .26, '#9aa0a6', kx - .05 + i * .36, .74, kz); cy(P, .155, .155, .02, '#7d8388', kx - .05 + i * .36, .87, kz); } cy(P, .012, .012, .3, '#6a4528', kx, .95, kz, 0, 0, .4);
+    bx(P, .5, 1.15, .45, '#d4dade', kx + .78, .62, kz); bx(P, .02, .9, .01, '#7d8388', kx + .58, .67, kz + .23); bx(P, .5, .02, .4, '#7d8388', kx + .78, .66, kz + .02);
+    const pz = d * .05; bx(P, .9, .04, .45, '#b9c2c8', kx - .1, .55, pz); for (const [a, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .04, .53, .04, '#8f9aa6', kx - .1 + a * .4, .27, pz + b2 * .18); bx(P, .9, .02, .4, '#8f9aa6', kx - .1, .15, pz);
+    bx(P, .3, .03, .22, '#c8a46a', kx - .25, .585, pz); for (let i = 0; i < 3; i++) P.put(new THREE.SphereGeometry(.055, 8, 6), ['#d8352c', '#e8c33a', '#7fae4a'][i], M4(kx + .05 + i * .12, .62, pz)); for (let i = 0; i < 3; i++) cy(P, .08, .07, .1, '#c8ccd0', kx - .1 + i * .18, .2, pz);
+    bx(P, .45, .5, .4, '#c8ccd0', c0 + .25, .25, d * .2); bx(P, .32, .06, .26, '#8fb0c0', c0 + .25, .48, d * .2); cy(P, .015, .015, .2, '#8f9aa6', c0 + .25, .6, d * .2 - .14);
+    for (let i = 0; i < 2; i++) P.put(new THREE.SphereGeometry(.16, 8, 6).scale(1, 1.2, .8), '#c8b48a', M4(kx + .35 + i * .3, .17, d * .36)); bx(P, .4, .2, .3, '#9a6d3e', kx - .3, .14, d * .36); for (let i = 0; i < 4; i++) P.put(new THREE.SphereGeometry(.06, 8, 6), '#e07a2a', M4(kx - .42 + i * .08, .27, d * .36));
+    /* seating: a steel roof on four posts, two long tables with benches and plates, a sign */
+    const cw = t * .84, cd = d * .76; for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .1, 1.9, .1, '#5d6570', sx + x * cw / 2, 1.0, z * cd / 2);
+    bx(P, cw + .3, .06, cd + .3, '#8a8f86', sx, 1.98, 0, 0, .06); for (let i = 0; i < 7; i++) bx(P, .02, .07, cd + .32, '#7d827d', sx - cw / 2 - .1 + i * (cw + .2) / 6, 2.02, 0, 0, .06); bx(P, cw + .4, .1, .06, '#c47a2e', sx, 1.92, cd / 2 + .17);
+    for (let r = 0; r < 2; r++) { const z = -cd * .22 + r * cd * .46; bx(P, cw * .82, .04, .34, '#a57a48', sx, .45, z); for (const k of [-1, 1]) { bx(P, .04, .43, .28, '#6a4528', sx + k * cw * .36, .22, z); bx(P, cw * .82, .03, .12, '#8a6038', sx, .26, z + k * .3); }
+      for (let i = 0; i < 4; i++) cy(P, .06, .06, .01, '#e8e2d4', sx - cw * .3 + i * cw * .2, .475, z); }
+    sideSign(P, w * .47, 1.5, 0, '#7a3a1e', 'meal', 1.1); },
   clinic: (P, w, d) => {   // owner 19 Dec: "too sophisticated for a level two building ... add some wood": a plank cabin with a tin roof, a canvas awning with a red cross, a cot under it, a crate of supplies
     const oz = -.14, S = shiftP(P, 0, oz), cw = w * .8, cd = d * .6, fz = oz + cd / 2;
     cabin(S, cw, cd, '#8a8f86', { plank: true, wall: ['#9a7a52', '#8a6a44'], windows: [cw * .1, cw * .32], woodTrim: true }); for (let i = 0; i < 9; i++) bx(P, .015, 1.1, .02, '#6a4a2c', -cw / 2 + (i + .5) * cw / 9, .6, fz + .015);
@@ -1659,7 +1670,11 @@ const BUILD4 = {
     P.put(new THREE.SphereGeometry(.11, 12, 8), '#d8c08a', M4(sx, 1.38, sz)); cy(P, .18, .18, .02, '#7a5232', sx, 1.46, sz); cy(P, .1, .11, .12, '#7a5232', sx, 1.52, sz); for (const k of [-1, 1]) bx(P, .12, .08, .08, '#d8c08a', sx + k * .45, 1.18, sz); },
   irrig: (P, w, d) => {   // irrigated farm (owner 19 Dec: brown soil, plants you can see): leafy beds, a raised tank on a stand with a pipe and sprinkler heads, a channel and a hose reel
     bx(P, w * .92, .06, d * .92, '#6a5236', 0, .03, 0);
-    for (let r = 0; r < 3; r++) { const z = -.65 + r * .6; bx(P, w * .62, .16, .38, '#4a3220', -.25, .1, z); for (let i = 0; i < 5; i++) leafPlant(P, -.75 + i * .25, .18, z, 1.15, r === 1 ? '#5f9a38' : '#6f9e3f', r === 1 ? { n: 6, up: .9, fruit: '#d8352c' } : { n: 7, head: '#a8d06a', up: .4 }); }
+    for (let r = 0; r < 3; r++) { const z = -.65 + r * .6; bx(P, w * .62, .16, .42, '#4a3220', -.25, .1, z);   /* owner 19 Dec: "the crop in irrigated farm looks smaller than the fence farm": corn, staked tomatoes and cabbages at the fenced farm's size or bigger */
+      for (let i = 0; i < 4; i++) { const x = -.85 + i * .4;
+        if (r === 0) { cy(P, .022, .032, .95, '#6f8a3a', x, .66, z); for (let k = 0; k < 4; k++) P.put(new THREE.SphereGeometry(1, 6, 4).scale(.25, .016, .055).translate(.22, 0, 0), k % 2 ? '#5f8a34' : '#6f9e3f', M4(x, .45 + k * .16, z, k * 1.9 + i, 0, -.5)); P.put(cyl(.04, .045, .18, 8), '#e0c860', M4(x + .045, .8, z, 0, 0, .3)); }
+        else if (r === 1) { cy(P, .015, .015, .85, '#8a6a44', x + .1, .6, z); leafPlant(P, x, .18, z, 1.7, '#5f9a38', { n: 6, up: .9, fruit: '#d8352c' }); leafPlant(P, x, .45, z, 1.3, '#6aa040', { n: 5, up: .8, fruit: '#e0442c' }); }
+        else leafPlant(P, x, .18, z, 1.75, '#6f9e3f', { n: 8, head: '#a8d06a', up: .35 }); } }
     bx(P, .08, .05, d * .8, '#5d8aa8', .45, .07, 0); P.put(box(.06, .01, d * .78), '#7fb0d0', M4(.45, .1, 0));
     for (const [x, z] of [[-.2, -.2], [.0, -.2], [-.2, .2], [.0, .2]]) cy(P, .04, .04, .9, '#6a6a6a', .85 + x, .45, -.7 + z); cy(P, .3, .3, .5, '#4e7a8c', .75, 1.15, -.8); P.put(new THREE.SphereGeometry(.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#4e7a8c', M4(.75, 1.4, -.8));
     rodP(P, .75, .9, -.8, .75, .25, -.8, .03, '#8f9aa6'); cy(P, .02, .02, 1.6, '#8f9aa6', -.3, .3, -.95, 0, 0, Math.PI / 2); for (let i = 0; i < 3; i++) { const x = -.9 + i * .55; cy(P, .015, .015, .3, '#8f9aa6', x, .45, -.95); P.put(new THREE.ConeGeometry(.05, .06, 8).rotateX(Math.PI), '#c8ccd0', M4(x, .6, -.95)); }
@@ -1858,8 +1873,8 @@ const BUILD4 = {
   turbine: (P, w, d) => {   // owner 19 Dec ("Why does it look like that radio tower? ... like the wind turbine you see in real life ... Make it white ... the blade"): a smooth tapered white tower on a round concrete base with a door, a white nacelle, a spinner and three long white blades, a transformer box
     const H = 3.6; cy(P, .55, .6, .16, '#a39b8e', 0, .08, 0); cy(P, .2, .2, .1, '#c9c3b6', 0, .2, 0); cy(P, .07, .17, H, '#f2f2ee', 0, .2 + H / 2, 0); cy(P, .175, .175, .04, '#9aa0a6', 0, .45, 0);
     bx(P, .12, .3, .02, '#8a9196', 0, .4, .17); bx(P, .14, .06, .2, '#9aa0a6', 0, .22, .26);
-    const y = H + .3; P.put(new THREE.CapsuleGeometry(.13, .42, 4, 10).rotateX(Math.PI / 2), '#f2f2ee', M4(0, y, -.04)); P.put(new THREE.ConeGeometry(.1, .22, 14).rotateX(Math.PI / 2), '#e8e8e2', M4(0, y, .38));
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 + .35; P.put(new THREE.CylinderGeometry(.015, .07, 1.5, 6).scale(1, 1, .35).translate(0, .78, 0), '#f6f6f2', M4(0, y, .3, 0, 0, -a)); }
+    const y = H + .3; P.put(new THREE.CapsuleGeometry(.13, .42, 4, 10).rotateX(Math.PI / 2), '#f2f2ee', M4(0, y, -.04));
+    if (!LOOK2) turbineRotor(P, 0, y, .3);   /* with the new look the rotor is its own spinning part (makeBuilding) */
     bx(P, .4, .45, .3, '#7a8a6e', .75, .23, -.35); bx(P, .44, .04, .34, '#5a6a50', .75, .47, -.35); P.win(box(.06, .04, .01), M4(.68, .32, -.195)); bx(P, .14, .1, .01, '#e8c33a', .83, .3, -.195); rodP(P, .15, .2, -.1, .55, .2, -.3, .02, '#2e2e2e'); },
   solar: (P, w, d) => {   // solar array: two tilted panels with a grid of cells and silver frames on steel legs, a battery bank and an inverter box with cables
     { const L = w * .84, pd = .62, t = .42, zr = -.15, yr = 1.0, n = 6, mw = L / n;   /* owner 19 Dec ("it looks like it's just facing one direction ... When you rotate the building, it doesn't look right"): an A-frame rack, half the panels tilted each way, so it reads the same from any turn */
@@ -1906,7 +1921,8 @@ function makeBuilding(b) {
     const m = glbB[b.type], t = m.scene.clone(); t.scale.setScalar(Math.min(w / m.sx, d / m.sz) * .95); g.add(t);
   } else {
     const P = new Parts(); (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); P.build(g, .028);
-    if (LOOK2) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z)); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
+    if (LOOK2 && b.type === 'turbine') { const R = new Parts(), rg = new THREE.Group(); turbineRotor(R, 0, 0, 0); R.build(rg, .02); rg.position.set(0, 3.9, .3); rg.userData.a0 = Math.random() * 6; g.add(rg); g.userData.rotor = rg; }   /* owner 19 Dec: "For the Wind Turbine, it should be swinging" */
+    if (LOOK2) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z), g.userData.rotor ? Math.min(w, d) / 2 / 1.56 : 1); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
   }
   if (b.burnt) g.traverse((o) => { if (o.isMesh && !o.userData.hull && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(b.wrecked ? .55 : .35); } });
   g.position.set((b.x + b.w / 2) * T, 0, (b.y + b.h / 2) * T); g.rotation.y = ((b.rot | 0) & 3) * Math.PI / 2;   // V3D.15: four entrance directions
@@ -3202,6 +3218,7 @@ function makeFire(n) { const g = new THREE.Group(), fl = [], sm = [];
 }
 const beaconMat = new THREE.SpriteMaterial({ map: glowT, color: 0xff2a1a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), beacons = new Map();
 function syncBeacons(t) {   /* owner 19 Dec: "add a blinking red light" on the Radio Tower */
+  for (const [b, v] of bGroups) { const r = v.g.userData.rotor; if (r && !b.burnt) r.rotation.z = (r.userData.a0 ??= r.rotation.z) - t * 1.6; }   /* the Wind Turbine's blades turn */
   const on = (t % 1.4) < .55; for (const [b, sp] of beacons) if (!G.world.buildings.includes(b)) { scene.remove(sp); beacons.delete(b); }
   for (const b of G.world.buildings) { if (b.type !== 'radio' || !LOOK2) continue; let sp = beacons.get(b); if (!sp) { sp = new THREE.Sprite(beaconMat); sp.scale.set(.9, .9, 1); scene.add(sp); beacons.set(b, sp); } sp.position.set((b.x + b.w / 2) * T, 4.2 + 1.08, (b.y + b.h / 2) * T); sp.visible = on; }
 }
