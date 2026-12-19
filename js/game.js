@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.577', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.578', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -8175,6 +8175,11 @@ function startStronghold(destId, ids, opts = {}) {
   units.forEach((s, i) => { if (!opts.practice) s.shHome = { w: s.w, mode: s.mode }; s.w = shWorld((plan ? plan.start.x : 1) + (i % 3) * .9, (plan ? plan.start.y : 8.5) + Math.floor(i / 3) * 1.3); s.use = null; s.carry = null; s.mode = 'free'; s.target = null; s.moving = false; s.path = null; s.stateTicks = 0; s.para = 0; s.carrying = null; s.carriedLoot = null; s.sleeping = false; s.stance = s.stance || 'attack'; s.abT = 0; s.crit = 0; if (opts.practice) { s.hp = s.max; } });
   const camp = !!D.raid; if (camp) units.forEach((s, i) => { s.w = shWorld(12.4 + (i % 4) * .75, 26.2 + Math.floor(i / 4) * .8); });
   S.sh = { camp, akey: camp ? destId + ':' + Math.floor(rnd() * 1e6) : destId, dest: destId, units, zs: [], phase: 'fight', t: 0, focus: false, back: false, view: true, cz: 1.8, cx: SH_AX + 5, cy: SH_AY + 11, fx: [], kills: 0, power: shPower(units), log: [], loot: {}, sel: [], doors: SH_DOORS.map((q) => ({ open: false, hp: q[6] ? 160 : 120, locked: !!q[6] })), woke: {}, rev: { [plan ? plan.startRoom : 'R0']: 1 }, plan, lvl, things: plan ? JSON.parse(JSON.stringify(plan.things)) : [], tasks: plan ? JSON.parse(JSON.stringify(plan.tasks)) : [], zones: plan ? JSON.parse(JSON.stringify(plan.zones)) : [], spawnQ: [], items: [], goal: D.raid ? (opts.goal || 'loot') : null, practice: !!opts.practice, raid: D.raid || null, night: camp && (opts.night === undefined ? isNight() : !!opts.night) };   /* 3D.128 a raid happens at the hour you set out: at night the guards see less far and the workers sleep */
+  /* 3D.578 gloom (owner, 19 Dec: "closer to like Last Day on Earth... somewhat dangerous, a little bit gloomy"): a sealed place on the gloom list
+     has no power. Every room but the way in is dark: the dead there are unseen until someone is within 4 tiles (their flashlight's reach), and the
+     screen draws the place lit only by the squad's flashlights and a few failing lamps (js/render3d.js). Lab 7's generator (H.lit) still lights it.
+     ?gloom=0 turns it off. Clinic first; the others follow if the owner likes it. */
+  if (!camp && plan && SH_GLOOM[destId] && QS.get('gloom') !== '0') S.sh.gloom = true;
   /* 3D.329 (owner: "make the stronghold unled. The player has to control the characters"): the squad waits for orders. Nobody walks on to the next room or runs across the map after the dead by themselves; they fight what comes within reach (melee: within about two tiles). Checks and the balance bot ask for the old self-led squad with auto. */
   S.sh.auto = opts.auto != null ? !!opts.auto : !!window.ZH_SH_AUTO; if (S.shOrder && !opts.practice) { const ix = (u) => { const i = S.shOrder.indexOf(u.id); return i < 0 ? 1e6 : i; }; S.sh.units.sort((a, b) => ix(a) - ix(b)); }   /* the pairs the player made last time */
   if (!S.sh.auto && !opts.quiet) setTimeout(() => say('The squad waits for your orders: pick a team, then tap where to go or what to attack.', true), 1200);
@@ -8191,6 +8196,7 @@ function shSpawnAll() {   /* every room gets its enemies up front; they sleep un
   if (P.weak) for (const z of H.zs) if (!z.boss) { z.hp = z.max = Math.max(1, Math.round(z.max * P.weak[0])); z.atk *= P.weak[1]; }   /* 3D.309 more of them, each weaker */
   for (const z of H.zs) z.hid = !H.rev[z.room];
 }
+const SH_GLOOM = { clinic: 1 };   /* 3D.578 the places drawn in the gloom */
 function shLiveZs() { return S.sh.zs.filter((z) => z.hp > 0); }
 function shTick() {
   const H = S.sh; if (!H) return;   /* 3D.115 the pace (and the slow-mo while someone is selected) is set in simTick */
@@ -8198,7 +8204,7 @@ function shTick() {
   for (const f of H.fx) f.a--; H.fx = H.fx.filter((f) => f.a > 0);
   if (H.phase === 'done') return; if (!live.length) return shEnd(false);
   /* rooms wake when someone walks in */
-  if (!H.camp) for (const z of H.zs) { const zr = shRoomAt(z.w) || z.room; z.hid = z.hp > 0 && (!H.rev[zr] || (!H.lit && H.plan.dark[zr] && !live.some((s) => dist(s.w, z.w) < 3))); }   /* behind a shut door: unseen. 3D.281 in a dark room: unseen until someone is within 3 tiles */
+  if (!H.camp) for (const z of H.zs) { const zr = shRoomAt(z.w) || z.room; z.hid = z.hp > 0 && (!H.rev[zr] || (!H.lit && (H.plan.dark[zr] || (H.gloom && zr !== H.plan.startRoom)) && !live.some((s) => dist(s.w, z.w) < (H.gloom ? 4 : 3)))); }   /* behind a shut door: unseen. 3D.281 in a dark room: unseen until someone is within 3 tiles */
   if (!H.camp) for (const s of live) { const r = shRoomAt(s.w); if ((r === 'A' || r === 'C') && !H.wing) H.wing = r; if (r) shReveal(r); if (r && !H.woke[r]) { H.woke[r] = H.t; if (!H.seen) H.seen = {}; if (!H.seen[r]) { H.seen[r] = 1; const nm = H.plan.names[r] || H.plan.lockName[r] || 'another room'; if (r !== H.plan.startRoom && nm !== H.lastNm) say(`The squad enters ${nm}.`); H.lastNm = nm; } } }
   if (H.back) { let home = 0; for (const s of live) { s.target = null; s.mode = 'walk'; if (shGo(s, H.camp ? { x: H.exit.x + (H.units.indexOf(s) % 4 - 1.5) * .5, y: H.exit.y } : shWorld(H.plan.exit.x, H.plan.exit.y + (H.units.indexOf(s) % 3) * .4), .026, 'u')) { home++; s.mode = 'free'; } } if (home === live.length || H.t - H.backT > 1200) return shEnd(false, true); }
   const zsLive = shLiveZs();

@@ -80,8 +80,10 @@ const KEYS = [   // hour: sky, hemi colour, hemi intensity, sun colour, sun inte
 const CUTKEYS = [   // 3D.499 the opening, 04:40 to sunrise: deep blue night (the four's torches are the main light), grey-blue by 05:45, the warm sunrise only at the very end (6.0 = the game's own 06:00)
   [4.5, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [4.67, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [5.2, 0x0e1730, 0x40507e, .56, 0x6072a8, .3, 1], [5.55, 0x222e4a, 0x66769c, .62, 0x8094bc, .38, 1],
   [5.8, 0x445068, 0x8a9abc, .8, 0x9aa8c8, .55, .9], [5.93, 0x8a7a84, 0xc8b0b4, 1.02, 0xe0b0a0, .92, .75], [6, 0x8b7070, 0xcca8a2, 1.06, 0xdeb09c, .99, .75], [6.6, 0xb98a72, 0xf0bc9a, 1.02, 0xf4a070, 1.12, .6]];
+const GLOOMKEYS = [   // 3D.578 a sealed place with no power (owner, 19 Dec: "dangerous... a little bit gloomy"): darker than any night in the town; the squad's flashlights and a few failing lamps are the light
+  [0, 0x050608, 0x3a4256, .5, 0x56617e, .16, 1], [24, 0x050608, 0x3a4256, .5, 0x56617e, .16, 1]];
 const cA = new THREE.Color(), cB = new THREE.Color();
-let glowNow = -1, sunH = -1;
+let glowNow = -1, sunH = -1, wasGloom = false;
 const keyAt = (h, K, out) => {   // the plain straight-line value between two steps: [sky r g b, hemi r g b, hemi I, sun r g b, sun I, glow]
   let i = 0; while (i < K.length - 2 && h >= K[i + 1][0]) i++;
   const a = K[i], b = K[i + 1], u = Math.max(0, Math.min(1, (h - a[0]) / (b[0] - a[0] || 1)));
@@ -2666,7 +2668,7 @@ function syncPeople(dt, vis) {
     { const pushing = s.mode === 'rescueCarry' && s.carrying; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer
       if (a.cart) { a.cart.visible = pushing; if (pushing) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
     { const wn = a.weapon && a.w[a.weapon]; if (wn) { if (!wn.userData.q0) wn.userData.q0 = wn.quaternion.clone();   // V3D.16 reload: the gun tips down and rattles
-        if (s.reloadT > 0 && !a.isMov() && !a.acts.gun_reload) { a.play(WCLASS[a.weapon] === 'gun' ? 'gun_hold_idle' : 'melee_hold_idle'); wn.quaternion.copy(wn.userData.q0).multiply(_rq.setFromEuler(_re.set(-.9 + .18 * Math.sin(performance.now() / 60), 0, .25))); } else wn.quaternion.copy(wn.userData.q0); } } if (a.beam && a.beam.visible && (s.sleeping || s.mode === 'campfire' || s.mode === 'chat' || s.mode === 'useFacility' || s.mode === 'work' || s.mode === 'hospital' || s.mode === 'down' || (!a.isMov() && !['chase', 'attack', 'recover', 'postCombat'].includes(s.mode) && s.purpose !== 'patrol'))) a.beam.visible = false;   /* 3D.62 owner: the flashlight's orange pool stayed on round people asleep or standing about; it's on only while they walk or fight at night */ tickMixer(a, dt, vis); if (TRACK.on) trackActor(a, s, dt);
+        if (s.reloadT > 0 && !a.isMov() && !a.acts.gun_reload) { a.play(WCLASS[a.weapon] === 'gun' ? 'gun_hold_idle' : 'melee_hold_idle'); wn.quaternion.copy(wn.userData.q0).multiply(_rq.setFromEuler(_re.set(-.9 + .18 * Math.sin(performance.now() / 60), 0, .25))); } else wn.quaternion.copy(wn.userData.q0); } } if (a.beam && a.beam.visible && !(G.S.sh && G.S.sh.view && G.S.sh.gloom) && (s.sleeping || s.mode === 'campfire' || s.mode === 'chat' || s.mode === 'useFacility' || s.mode === 'work' || s.mode === 'hospital' || s.mode === 'down' || (!a.isMov() && !['chase', 'attack', 'recover', 'postCombat'].includes(s.mode) && s.purpose !== 'patrol'))) a.beam.visible = false;   /* 3D.62 owner: the flashlight's orange pool stayed on round people asleep or standing about; it's on only while they walk or fight at night */ tickMixer(a, dt, vis); if (TRACK.on) trackActor(a, s, dt);
   }
   const T = G.S.trader;   // V3D.17 the wandering trader: a survivor-style figure in purple with a straw hat and a pack
   if (T && T.w) { seen.add(T); let a = people.get(T); if (!a) { a = new Actor(MALE, jobMaterial('Trader', 'happy', { sk: 2, hr: 3 }), false, (e) => jobMaterial('Trader', e, { sk: 2, hr: 3 })); addHat(a, 'Farmer', true); a.setWeapon(null); a.setArmor(false); people.set(T, a); }
@@ -3721,12 +3723,17 @@ function shThingsGroup(H) { const g = new THREE.Group(), Q = new Parts(), AX = Z
   for (const z of H.zones || []) { if (z.on === false) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(z.w * T, z.h * T).rotateX(-Math.PI / 2), shZoneM(z.k)); m.position.set((AX + z.x + z.w / 2) * T, z.k === 'water' ? .12 : .07, (AY + z.y + z.h / 2) * T); m.userData.noInk = true; g.add(m); }
   if (!H.lit) for (const r of Object.keys(PL.dark || {})) { const q = PL.rooms[r]; if (!q || !(H.rev || {})[r]) continue; const [x0, y0, w, h] = q, m = new THREE.Mesh(new THREE.PlaneGeometry(w * T, h * T).rotateX(-Math.PI / 2), shDarkMat); m.position.set((AX + x0 + w / 2) * T, .09, (AY + y0 + h / 2) * T); m.userData.noInk = true; g.add(m); }
   return g; }
+/* 3D.578 gloom: the lamps flicker (cold white: on, with stutters and dropouts; red: a slow emergency pulse); off once the power is back (H.lit) */
+function gloomLamps(A, H) { const t = performance.now() / 1000;
+  for (const L of A.lamps) { let o; if (H.lit || !H.gloom) o = 0; else if (L.kind === 3) o = .5; else if (L.kind === 2) o = .34 + .26 * Math.sin(t * 2.2 + L.seed);
+    else { const n = Math.sin(t * 13 + L.seed) * Math.sin(t * 7.3 + L.seed * 2) + Math.sin(t * .9 + L.seed); o = n < -.55 ? .03 : n < -.35 ? .16 : .44 + .08 * Math.sin(t * 40 + L.seed); }
+    L.m.material.opacity = o; } }
 /* 3D.114 the stronghold arena v2: rooms, door gaps with real doors, barricades and snares, built off the town map */
 let arena = null;
 function buildArena() {
   const H = G.S.sh, key = H ? H.akey || H.dest : '';
   if (arena && arena.key === key && H && H.camp) { let ch = false; (H.lights || []).forEach((l, i) => { const m = arena.cones[i]; if (m) { m.visible = l.on; m.rotation.y = -l.a; } }); if (campZoneSync(H)) ch = true; { const fk = campFenceKey(H); if (fk !== arena.fkey) { arena.fkey = fk; arena.g.remove(arena.fg); freeTree(arena.fg); arena.fg = campFence(H); arena.g.add(arena.fg); ch = true; } } for (const b of H.blds) { const e = arena.bm[b.i]; if (!e) continue; if (e.dead !== b.dead) { arena.g.remove(e.m); freeTree(e.m); e.m = campB(b); arena.g.add(e.m); e.dead = b.dead; ch = true; } const px = (ZH.SH_AX + b.x + b.bw / 2) * T, pz = (ZH.SH_AY + b.y + b.bh / 2) * T; e.m.position.set(px + (b.hitT > 0 ? Math.sin(b.hitT * 2.3) * .05 : 0), 0, pz); } return ch; }
-  if (arena && arena.key === key) { if (H) { shWallFade(H); arena.doors.forEach((m, i) => { const d = H.doors[i]; m.visible = !!d && !d.open && !d.broken; }); let ch = false; for (const k in arena.fog) { const v = !(H.rev || {})[k]; if (arena.fog[k].visible !== v) { arena.fog[k].visible = v; ch = true; } } syncArenaBits(H); return ch; } return false; }
+  if (arena && arena.key === key) { if (H) { if (arena.lamps) gloomLamps(arena, H); shWallFade(H); arena.doors.forEach((m, i) => { const d = H.doors[i]; m.visible = !!d && !d.open && !d.broken; }); let ch = false; for (const k in arena.fog) { const v = !(H.rev || {})[k]; if (arena.fog[k].visible !== v) { arena.fog[k].visible = v; ch = true; } } syncArenaBits(H); return ch; } return false; }
   if (arena) { scene.remove(arena.g); freeTree(arena.g); arena = null; }
   if (!H || !window.ZH || !ZH.SH_ROOMS) return false;
   if (H.camp) {   /* 3D.116 a faction camp: their own town, built from the same buildings as ours */
@@ -3804,8 +3811,11 @@ function buildArena() {
     g.add(instD(smallCrateG, crates, (r) => ['#9a6d3e', '#8a6038', '#a57a48'][(r * 3) | 0], true)); g.add(instD(barrelG, barrels, (r) => ['#5a6e7a', '#7a4a32', '#6a6e58'][(r * 3) | 0], true));
     g.add(instD(planksG, planks, (r) => ['#8a6a44', '#7a6248', '#9a7a52', '#6e5a44'][(r * 4) | 0], true)); g.add(instD(tyreG, tyres, () => '#2e2c2a', true)); }
   g.add(shLookGroup(H));   /* 3D.311 the place's own look */
-  const fog = {}; for (const [k, [x0, y0, w, h]] of Object.entries(R)) { if (k === (PL.startRoom || 'R0')) continue; const m = new THREE.Mesh(new THREE.BoxGeometry((w + .72) * T, ((PL.look || {}).wallH || 2.6) + .08, (h + .72) * T), toon('#2a2622')); m.position.set((AX + x0 + w / 2) * T, (((PL.look || {}).wallH || 2.6) + .08) / 2, (AY + y0 + h / 2) * T); g.add(m); fog[k] = m; }   /* 3D.115 rooms nobody has opened yet stay dark */
-  const bits = new THREE.Group(); g.add(bits); scene.add(g); arena = { key, g, doors, bits, fog, bitKey: '' }; syncArenaBits(H); for (const k in fog) fog[k].visible = !(H.rev || {})[k]; return true;
+  const fog = {}; for (const [k, [x0, y0, w, h]] of Object.entries(R)) { if (k === (PL.startRoom || 'R0')) continue; const m = new THREE.Mesh(new THREE.BoxGeometry((w + .72) * T, ((PL.look || {}).wallH || 2.6) + .08, (h + .72) * T), toon(H.gloom ? '#0b0c0f' : '#2a2622')); m.position.set((AX + x0 + w / 2) * T, (((PL.look || {}).wallH || 2.6) + .08) / 2, (AY + y0 + h / 2) * T); g.add(m); fog[k] = m; }   /* 3D.115 rooms nobody has opened yet stay dark */
+  /* 3D.578 gloom: a few failing ceiling lamps, one pool of light per room: most flicker cold white, some are the red emergency light, some are dead */
+  const lamps = []; if (H.gloom) { let i = 0; for (const [k, [x0, y0, w, h]] of Object.entries(R)) { const r = hash(x0 * 31 + 5, y0 * 17 + 11), kind = k === (PL.startRoom || 'R0') ? 3 : r < .22 ? 0 : r < .5 ? 2 : 1; i++; if (!kind) continue;   /* 3 = the way in: grey daylight through the doors, steady */
+      const m = new THREE.Mesh(poolG, addM(glowT, kind === 2 ? 0xff3020 : kind === 3 ? 0x9aa6b8 : 0xbcd4ff)), sz = Math.min(w, h) * T * (kind === 2 ? 1.1 : kind === 3 ? 2.2 : 1.5); m.scale.set(sz, 1, sz); m.position.set((AX + x0 + w / 2) * T, .1, (AY + y0 + h / 2) * T); m.renderOrder = 2; m.userData.noInk = true; g.add(m); lamps.push({ m, kind, seed: r * 97, room: k }); } }
+  const bits = new THREE.Group(); g.add(bits); scene.add(g); arena = { key, g, doors, bits, fog, bitKey: '', lamps: lamps.length ? lamps : null }; syncArenaBits(H); for (const k in fog) fog[k].visible = !(H.rev || {})[k]; return true;
 }
 function campFenceKey(H) { return Object.values(H.fence || {}).map((f) => (f.dead ? 2 : f.hp < f.max * .6 ? 1 : 0)).join(''); }
 function campFence(H) {   /* 3D.121 the camp fence from the town's own wall pieces; a broken section is rubble you can walk through */
@@ -3889,6 +3899,9 @@ function frame() {
   let dirty = buildGround(); dirty = buildWalls() || dirty; dirty = buildTraps() || dirty; dirty = buildPosts() || dirty; dirty = buildHighway() || dirty; dirty = buildFarm() || dirty; dirty = syncBuildings() || dirty; dirty = buildForest() || dirty;
   if (dirty) { renderer.shadowMap.needsUpdate = true; nrmSkipT = 0; }   /* 3D.58: rebuilt grass is left out of the ink pass at once (it flashed an outline for up to 20 frames) */
   dirty = buildArena() || dirty; syncVehicles(); syncOpening();
+  const GLOOM = !!(G.S.sh && G.S.sh.view && G.S.sh.gloom && !G.S.sh.lit);
+  if (GLOOM !== wasGloom) { wasGloom = GLOOM; glowNow = -1; }   // leaving the gloom: the town's light sets the beams again
+  if (GLOOM) { light(0, GLOOMKEYS); beamMat.opacity = .72; haloMat.opacity = .3; } else
   light(G.S.sh && G.S.sh.view ? (G.S.sh.night ? 22.5 : 12.5) : G.S.cut && G.S.cut.hr != null ? G.S.cut.hr : ((G.S.hour || 12) % 24) + (G.tick ? (G.tick() % 1000) / 1000 : 0), !(G.S.sh && G.S.sh.view) && G.S.cut && G.S.cut.hr != null ? CUTKEYS : KEYS);   // W313: the opening runs on its own clock, 04:40 to sunrise   // V3D.13: fractional hour, so dusk and dawn fade smoothly
   { const LF = G.S.cut && G.S.cut.lift || 0; if (LF > 0) { hemi.intensity += LF; sun.intensity += LF * .8; hemi.color.lerp(cB.set(0xb8c4e0), Math.min(.5, LF)); } }   /* W321: a scene may lift the night a little so the people and the camp can be seen (C.lift) */
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
