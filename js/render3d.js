@@ -1489,14 +1489,16 @@ const BUILD3 = {
     flag(P, -1.85, fz + .4, 2.6, '#f2efe6'); bx(P, .2, .06, .03, '#c8352c', -1.59, 2.4, fz + .41); bx(P, .06, .2, .03, '#c8352c', -1.59, 2.4, fz + .41);
     for (const [sx, sz] of [[.55, fz + .3], [1.45, fz + .42]]) { bx(P, .8, .04, .28, '#d9d4c6', sx, .3, sz, .1); bx(P, .2, .06, .2, '#f4f1e8', sx - .28, .34, sz + .03, .1); for (const k of [-1, 1]) for (const j of [-1, 1]) bx(P, .03, .28, .03, '#5a5650', sx + j * .35, .14, sz + k * .12, .1); }
     for (let i = 0; i < 3; i++) { cy(P, .07, .07, .5, '#4e7a5a', 2.0 - i * .16, .25, fz + .2); P.put(new THREE.SphereGeometry(.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#4e7a5a', M4(2.0 - i * .16, .5, fz + .2)); cy(P, .02, .02, .06, '#c8ccd0', 2.0 - i * .16, .58, fz + .2); } },
-  school: (P, w, d) => { const oz = -.14, S = shiftP(P, 0, oz), cw = w * .82, cd = d * .62, fz = oz + cd / 2;
-    cabin(S, cw, cd, '#9a3a2a', { plank: true, wall: ['#d8c49a', '#cdb88e'], h: 1.25, windows: [-cw * .1, cw * .25] }); sideSign(S, cw / 2 + .15, .82, 0, '#2f4a3a', 'apple', 1.1);
-    cy(P, .03, .03, 1.1, '#6a6a6a', cw * .32, 1.9, oz - cd * .15); cy(P, .12, .1, .14, '#d8b04a', cw * .32, 2.45, oz - cd * .15); bx(P, .3, .3, .3, '#cdb88e', cw * .32, 1.75, oz - cd * .15);
-    flag(P, -1.9, fz + .4, 2.4, '#3f6e8a');
-    const ex = .2, ez = fz + .35; bx(P, .6, .45, .04, '#2f4a3a', ex, .65, ez, 0, -.15); bx(P, .66, .5, .03, '#8a6038', ex, .65, ez - .01, 0, -.15); for (let i = 0; i < 3; i++) bx(P, .3 - i * .06, .015, .01, '#e8e2d4', ex - .05, .75 - i * .08, ez + .03, 0, -.15);
-    for (const k of [-1, 1]) { rodP(P, ex + k * .26, 0, ez + .12, ex + k * .26, .9, ez - .04, .02, '#6a4528'); } rodP(P, ex, 0, ez - .25, ex, .85, ez - .05, .02, '#6a4528');
-    const sx = 1.35, sz = fz + .32; for (const k of [-1, 1]) for (const j of [-1, 1]) rodP(P, sx + k * .55, 0, sz + j * .22, sx + k * .55, 1.1, sz, .03, '#3f6e8a'); cy(P, .03, .03, 1.12, '#3f6e8a', sx, 1.1, sz, 0, 0, Math.PI / 2);
-    for (const k of [-1, 1]) { for (const j of [-1, 1]) cy(P, .006, .006, .72, '#3a3e42', sx + k * .25 + j * .1, .74, sz); bx(P, .26, .04, .12, '#c8603a', sx + k * .25, .38, sz); } },
+  school: (P, w, d) => {   // owner 19 Dec ("doesn't need to take up both tiles ... do like a playground next to the house ... monkey bar or swing"): a one-tile schoolhouse with a bell, and a playground on the other tile: swings, monkey bars, a slide, a sandbox
+    const ox = -w * .25, oz = -.14, S = shiftP(P, ox, oz), cw = w * .42, cd = d * .62, fz = oz + cd / 2;
+    cabin(S, cw, cd, '#9a3a2a', { plank: true, wall: ['#d8c49a', '#cdb88e'], h: 1.25, windows: [0] }); sideSign(S, -cw / 2 - .15, .82, 0, '#2f4a3a', 'apple', 1.1);
+    bx(P, .3, .3, .3, '#cdb88e', ox, 1.75, oz - cd * .15); cy(P, .03, .03, .5, '#6a6a6a', ox, 2.0, oz - cd * .15); cy(P, .12, .1, .14, '#d8b04a', ox, 1.98, oz - cd * .15); flag(P, ox - cw / 2 - .2, fz + .45, 2.2, '#3f6e8a');
+    const px = w * .25; bx(P, w * .46, .02, d * .82, '#c9a873', px, .01, 0);
+    const sx = px - .35, sz = -.45; for (const k of [-1, 1]) for (const j of [-1, 1]) rodP(P, sx + k * .55, 0, sz + j * .22, sx + k * .55, 1.1, sz, .03, '#3f6e8a'); cy(P, .03, .03, 1.12, '#3f6e8a', sx, 1.1, sz, 0, 0, Math.PI / 2);
+    for (const k of [-1, 1]) { for (const j of [-1, 1]) cy(P, .006, .006, .72, '#3a3e42', sx + k * .25 + j * .1, .74, sz); bx(P, .26, .04, .12, '#c8603a', sx + k * .25, .38, sz); }
+    const mz = .35, mx = px - .45; for (const k of [-1, 1]) for (const j of [-1, 1]) rodP(P, mx + k * .5, 0, mz + j * .2, mx + k * .5, 1.0, mz + j * .2, .025, '#c83a32'); for (const j of [-1, 1]) rodP(P, mx - .5, 1.0, mz + j * .2, mx + .5, 1.0, mz + j * .2, .025, '#c83a32'); for (let i = 0; i < 7; i++) cy(P, .015, .015, .4, '#e8c33a', mx - .42 + i * .14, 1.0, mz, 0, Math.PI / 2);
+    const lx = px + .6, lz = .1; for (const k of [-1, 1]) cy(P, .025, .025, .8, '#3f6e8a', lx - .1, .4, lz + k * .18); bx(P, .28, .04, .4, '#3f6e8a', lx - .1, .8, lz); for (let i = 0; i < 4; i++) bx(P, .03, .03, .36, '#9aa0a6', lx - .24, .15 + i * .18, lz, 0, 0, 0); bx(P, .9, .03, .36, '#e8c33a', lx + .3, .42, lz, 0, 0, -.72); for (const k of [-1, 1]) bx(P, .9, .08, .03, '#d8b030', lx + .3, .46, lz + k * .18, 0, 0, -.72);
+    const bxz = -.45, bxx = px + .65; for (const k of [-1, 1]) { bx(P, .7, .1, .06, '#8a6038', bxx, .05, bxz + k * .3); bx(P, .06, .1, .66, '#8a6038', bxx + k * .35, .05, bxz); } bx(P, .64, .04, .56, '#e8d8a8', bxx, .06, bxz); bx(P, .12, .08, .1, '#c83a32', bxx + .1, .1, bxz + .05); P.put(new THREE.ConeGeometry(.08, .1, 8), '#3f6e8a', M4(bxx - .12, .13, bxz - .05)); },
   coldstore: (P, w, d) => {   // owner 19 Dec ("even more like a refrigerator", "not a slope top"): a walk-in cooler of white insulated panels with a flat roof, a big cooler door with a latch handle, a condenser with a fan on the roof, a frost line, ice blocks
     const cw = w * .74, cd = d * .6, oz = -.16, H = 1.35, fz = oz + cd / 2; bx(P, cw + .14, .08, cd + .14, '#9a958a', 0, .04, oz);
     bx(P, cw, H, cd, '#eef2f3', 0, H / 2 + .08, oz); for (let i = 1; i < 6; i++) { bx(P, .015, H - .04, .01, '#c9d2d6', -cw / 2 + i * cw / 6, H / 2 + .08, fz + .003); } for (let i = 1; i < 4; i++) bx(P, .01, H - .04, .015, '#c9d2d6', cw / 2 + .003, H / 2 + .08, oz - cd / 2 + i * cd / 4);
@@ -1777,24 +1779,24 @@ const BUILD4 = {
   kennel: (P, w, d) => {   // kennel: a dog house with a pitched roof and a name board, a fenced run, two dogs, bowls, a bone and a straw bale
     bx(P, .8, .55, .6, '#8a6038', -.3, .28, -.35); for (let i = 0; i < 5; i++) bx(P, .81, .02, .61, '#6a4528', -.3, .08 + i * .11, -.35); gableRoof(P, -.3, .55, -.35, .8, .6, .3, '#6a3a2e');
     bx(P, .26, .32, .02, '#2a1e14', -.3, .2, -.04); bx(P, .3, .08, .02, '#e8c36a', -.3, .45, -.03);
-    fenceRing(P, w * .9, d * .9, .55); dogP(P, .35, .4, -.6, '#a8743a'); dogP(P, -.5, .5, .9, '#3a3430', true);
+    fenceRing(P, w * .9, d * .9, .32); dogP(P, .35, .4, -.6, '#a8743a');   /* owner 19 Dec: "lower the fence a little bit" and things a dog or cat would play with */
+    P.put(new THREE.SphereGeometry(.07, 12, 8), '#e8d03a', M4(.15, .07, .55)); P.put(new THREE.SphereGeometry(.06, 12, 8), '#c83a32', M4(-.75, .06, .1)); cy(P, .025, .025, .4, '#c8b48a', .55, .03, .55, .6, 0, Math.PI / 2); for (const k of [-1, 1]) P.put(new THREE.SphereGeometry(.05, 8, 6), '#3f6e8a', M4(.55 + Math.cos(.6) * .2 * k, .04, .55 - Math.sin(.6) * .2 * k)); tyreP(P, -.75, .08, .55); P.put(new THREE.TorusGeometry(.12, .035, 6, 14).rotateX(Math.PI / 2), '#e08a2a', M4(.85, .04, -.15)); dogP(P, -.5, .5, .9, '#3a3430', true);
     for (const [x, c] of [[.2, '#c83a32'], [.45, '#3f6e8a']]) { cy(P, .1, .08, .05, c, x, .025, -.1); cy(P, .08, .08, .01, '#8a5a32', x, .05, -.1); }
     bx(P, .2, .03, .03, '#f2ecd8', .7, .02, .1, .5); for (const k of [-1, 1]) P.put(new THREE.SphereGeometry(.025, 8, 6), '#f2ecd8', M4(.7 + k * .09, .02, .1 - k * .05));
     bx(P, .5, .3, .35, '#d4b257', .6, .15, -.6, .2); },
   floodlight: (P, w, d) => {   // floodlight: a lattice mast with a ladder, a bar of four lamps, a cable down to a small generator box
     bx(P, .7, .14, .7, '#8c8478', 0, .07, 0); const H = 2.8; for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) rodP(P, x * .2, .1, z * .2, x * .07, H, z * .07, .025, '#5f666e');
     for (let i = 1; i < 7; i++) { const y = i * H / 7, k = .2 - .13 * y / H; for (const [a, b, c, e] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) rodP(P, a * k, y, b * k, c * k, y, e * k, .01, '#5f666e'); }
-    bx(P, 1.0, .07, .07, '#5f666e', 0, H, .05); for (let i = 0; i < 4; i++) { const x = -.39 + i * .26; bx(P, .22, .18, .14, '#2e3236', x, H - .1, .14, 0, -.4); P.win(box(.17, .13, .02), M4(x, H - .12, .22, 0, -.4)); }
+    bx(P, .6, .07, .07, '#5f666e', 0, H, 0); bx(P, .07, .07, .6, '#5f666e', 0, H, 0);   /* owner 19 Dec ("it needs to be all direction, like within five tiles"): a lamp head on each of the four sides */
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, c = Math.sin(a), e = Math.cos(a); for (const k of [-1, 1]) { const x = c * .3 + e * k * .13, z = e * .3 - c * k * .13; bx(P, .22, .18, .14, '#2e3236', x, H - .1, z, a, -.4); P.win(box(.17, .13, .02), M4(x + c * .07, H - .12, z + e * .07, a, -.4)); } }
     for (let i = 0; i < 10; i++) bx(P, .14, .012, .012, '#3a3e42', 0, .3 + i * .25, .22 - i * .012);
     bx(P, .45, .35, .3, '#4e6a4e', .65, .17, .55); cy(P, .02, .02, .2, '#3a3e42', .55, .43, .5); rodP(P, .1, .2, .15, .45, .2, .5, .012, '#2e2e2e'); },
-  turbine: (P, w, d) => {   // a home-made wind turbine: a steel lattice tower, a nacelle with a tail vane, three wooden blades, a battery box with cables at the foot
-    const H = 3.2; for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { rodP(P, x * .42, .1, z * .42, x * .06, H, z * .06, .03, '#8f9aa6'); P.put(box(.16, .12, .16), '#8c8478', M4(x * .42, .06, z * .42)); }
-    for (let i = 1; i < 7; i++) { const y = i * H / 7, k = .42 - .36 * y / H; for (const [a, b, c, e] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) rodP(P, a * k, y, b * k, c * k, y, e * k, .012, '#8f9aa6');
-      if (i < 6) { const k2 = .42 - .36 * (i + 1) * H / 7 / H; for (const [a, b, c, e] of [[-1, -1, 1, -1], [1, 1, -1, 1]]) rodP(P, a * k, y, b * k, c * k2, y + H / 7, e * k2, .008, '#8f9aa6'); } }
-    cy(P, .1, .12, .55, '#d4d0c8', 0, H + .12, .05, 0, Math.PI / 2); P.put(new THREE.ConeGeometry(.1, .2, 14).rotateX(Math.PI / 2), '#c83a32', M4(0, H + .12, .42));
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 + .3; P.put(box(.16, 1.2, .03), '#b8905a', M4(Math.sin(a) * .62, H + .12 + Math.cos(a) * .62, .36, 0, 0, -a).multiply(new THREE.Matrix4().makeRotationY(.3))); }
-    rodP(P, 0, H + .12, -.2, 0, H + .2, -.85, .02, '#8f9aa6'); bx(P, .03, .45, .55, '#c8a23a', 0, H + .25, -.95);
-    bx(P, .6, .4, .4, '#4e555c', .55, .2, .7); for (let i = 0; i < 3; i++) P.win(box(.06, .04, .01), M4(.4 + i * .1, .3, .905)); rodP(P, .05, H - .3, .05, .4, .4, .55, .01, '#2e2e2e'); },
+  turbine: (P, w, d) => {   // owner 19 Dec ("Why does it look like that radio tower? ... like the wind turbine you see in real life ... Make it white ... the blade"): a smooth tapered white tower on a round concrete base with a door, a white nacelle, a spinner and three long white blades, a transformer box
+    const H = 3.6; cy(P, .55, .6, .16, '#a39b8e', 0, .08, 0); cy(P, .2, .2, .1, '#c9c3b6', 0, .2, 0); cy(P, .07, .17, H, '#f2f2ee', 0, .2 + H / 2, 0); cy(P, .175, .175, .04, '#9aa0a6', 0, .45, 0);
+    bx(P, .12, .3, .02, '#8a9196', 0, .4, .17); bx(P, .14, .06, .2, '#9aa0a6', 0, .22, .26);
+    const y = H + .3; P.put(new THREE.CapsuleGeometry(.13, .42, 4, 10).rotateX(Math.PI / 2), '#f2f2ee', M4(0, y, -.04)); P.put(new THREE.ConeGeometry(.1, .22, 14).rotateX(Math.PI / 2), '#e8e8e2', M4(0, y, .38));
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + .35; P.put(new THREE.CylinderGeometry(.015, .07, 1.5, 6).scale(1, 1, .35).translate(0, .78, 0), '#f6f6f2', M4(0, y, .3, 0, 0, -a)); }
+    bx(P, .4, .45, .3, '#7a8a6e', .75, .23, -.35); bx(P, .44, .04, .34, '#5a6a50', .75, .47, -.35); P.win(box(.06, .04, .01), M4(.68, .32, -.195)); bx(P, .14, .1, .01, '#e8c33a', .83, .3, -.195); rodP(P, .15, .2, -.1, .55, .2, -.3, .02, '#2e2e2e'); },
   solar: (P, w, d) => {   // solar array: two tilted panels with a grid of cells and silver frames on steel legs, a battery bank and an inverter box with cables
     for (let i = 0; i < 2; i++) { const x = -w * .22 + i * w * .44, pw = w * .4, pd = d * .55, R = M4(x, .78, -.1, 0, -.5);
       for (const k of [-1, 1]) { cy(P, .03, .03, .5, '#8f9aa6', x + k * pw * .4, .3, -.1 - pd * .3); cy(P, .03, .03, 1.0, '#8f9aa6', x + k * pw * .4, .5, -.1 + pd * .3, 0, .0); }
