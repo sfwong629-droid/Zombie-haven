@@ -135,7 +135,7 @@
     lounge:   D({ name: 'Lounge',          role: 'train', tier: 2, cap: 3, train: 'cha', a: 10, wood: 8, mat: 2 }),
     range:    D({ name: 'Archery Range',   role: 'train', tier: 2, w: 2, cap: 2, train: 'per', a: 8, wood: 9, mat: 3, cloth: 2 }),
     track:    D({ name: 'Obstacle Course', role: 'train', tier: 2, w: 2, cap: 2, train: 'agi', a: 8, wood: 8, mat: 3 }),
-    sparring: D({ name: 'Sparring Ring',   role: 'train', tier: 2, w: 2, cap: 2, train: 'end', a: 8, wood: 8, mat: 3 }),
+    sparring: D({ name: 'Sparring Ring',   role: 'train', tier: 2, cap: 2, train: 'end', a: 8, wood: 8, mat: 3 }),   // owner 19 Dec: 1 x 1 ("Maybe just one by one")
     // older types the code still knows; not built any more (Housing replaced them)
     house:    D({ name: 'House',   role: 'home', tier: 2, a: 8, wood: 5, mat: 2, hidden: true }),
     inn:      D({ name: 'Shelter', role: 'inn', tier: 2, w: 2, cap: 4, a: 10, wood: 8, mat: 4, hidden: true }),

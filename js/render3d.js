@@ -1305,15 +1305,18 @@ const BUILD2 = {
     bx(P, .6, .25, .4, '#4d7a52', -w * .3, .35, d * .3, 0, 0, -.12); cy(P, .14, .14, .06, '#22252a', -w * .3 + .35, .14, d * .3, 0, Math.PI / 2); for (const k of [-.15, .15]) bx(P, .8, .04, .04, '#6a4528', -w * .3 - .4, .35, d * .3 + k, 0, 0, .15);
     bx(P, .04, .7, .04, '#6a4528', -w * .05, .35, d * .38, 0, 0, .6); bx(P, .5, .05, .05, '#5d6570', -w * .05 - .2, .65, d * .38, 0, 0, .6);
     for (let i = 0; i < 10; i++) P.put(lump(.08 + hash(i, 2) * .1, i * 3, .3), ['#8c8478', '#9a9080', '#7c7468'][i % 3], M4((hash(i, 5) - .5) * w * .8, .05, d * .1 + (hash(i, 8) - .5) * d * .5)); },
-  range: (P, w, d) => { // a sandbag backstop, three round targets on stands with holes, a firing bench with a rifle on a rest, ammo tins, tin cans on a rail, lane ropes
-    for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) bx(P, w * .1, .18, .34, r % 2 ? '#b5a47a' : '#c9b98a', -w * .4 + i * w * .1 + (r % 2) * w * .05, .1 + r * .17, -d * .42);
-    for (const k of [-1, 0, 1]) { const x = k * w * .28; bx(P, .05, .85, .05, '#6f4a2c', x - .2, .42, -d * .3); bx(P, .05, .85, .05, '#6f4a2c', x + .2, .42, -d * .3);
-      cy(P, .3, .3, .04, '#f2ede0', x, 1.05, -d * .3, 0, Math.PI / 2); cy(P, .2, .2, .045, '#2a2a2a', x, 1.05, -d * .3 + .005, 0, Math.PI / 2); cy(P, .1, .1, .05, '#c83a32', x, 1.05, -d * .3 + .01, 0, Math.PI / 2); }
-    for (const k of [-1, 1]) { bx(P, .03, .03, d * .62, '#d9c9a0', k * w * .14, .06, 0); }
-    bx(P, w * .5, .07, .5, '#7b5232', 0, .72, d * .32); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .07, .72, .07, '#6a4528', x * w * .23, .36, d * .32 + z * .2);
-    bx(P, .12, .1, .12, '#5a3b23', -.2, .8, d * .3); bx(P, 1.0, .05, .06, '#3a2a1e', -.1, .88, d * .3, .1); bx(P, .3, .07, .07, '#2a2a2a', .35, .86, d * .3, .1);
-    for (let i = 0; i < 3; i++) bx(P, .28, .16, .16, '#5f6b3e', w * .15 + i * .3, .84, d * .38); bx(P, w * .7, .05, .05, '#6f4a2c', 0, .45, -d * .05);
-    for (let i = 0; i < 6; i++) cy(P, .04, .04, .12, i % 2 ? '#c83a32' : '#b9c2c8', -w * .3 + i * w * .12, .54, -d * .05); for (const k of [-1, 1]) bx(P, .05, .45, .05, '#6f4a2c', k * w * .35, .22, -d * .05); },
+  range: (P, w, d) => {   // owner 19 Dec ("make it look like a real gun range, with shooting lanes, sandbags and paper targets": "Yeah"): a sandbag berm, three lanes of paper silhouette targets on frames, lane lines, a firing line of booths under a flat cover, a rifle on the counter, ammo boxes
+    const L = w * .86, fz = d * .3, bz = -d * .42;
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 11 - (r % 2); i++) bx(P, L / 10.5, .17, .32, r % 2 ? '#b5a47a' : '#c9b98a', -L / 2 + L / 21 + i * L / 10.5 + (r % 2) * L / 21, .09 + r * .16, bz + r * .02, (hash(i, r) - .5) * .1);
+    for (let k = 0; k < 3; k++) { const x = (k - 1) * L / 3, tz = -d * .22; for (const j of [-1, 1]) bx(P, .04, 1.1, .04, '#8a6038', x + j * .22, .55, tz); bx(P, .48, .04, .04, '#8a6038', x, 1.08, tz);
+      bx(P, .4, .55, .01, '#f2ede0', x, .78, tz + .02); bx(P, .2, .32, .012, '#2a2a2a', x, .7, tz + .025); P.put(new THREE.CircleGeometry(.08, 12), '#2a2a2a', M4(x, .93, tz + .025)); bx(P, .06, .06, .014, '#c83a32', x, .72, tz + .03); for (let h = 0; h < 3; h++) bx(P, .02, .02, .016, '#f2ede0', x - .05 + h * .05, .65 + (h % 2) * .08, tz + .03);
+      bx(P, .3, .12, .01, '#e8e2d4', x, .06, tz + .4); }
+    for (let k = 0; k <= 3; k++) bx(P, .03, .01, d * .58, '#e8e2d4', -L / 2 + k * L / 3, .01, 0);
+    bx(P, L, .07, .28, '#7b5232', 0, .7, fz); for (let k = 0; k <= 3; k++) { const x = -L / 2 + k * L / 3; bx(P, .05, 1.6, .05, '#5a6066', x, .8, fz + .25); bx(P, .04, .9, .45, '#8a8f8a', x, .45, fz + .05); }
+    bx(P, L + .1, .06, .7, '#6a7076', 0, 1.62, fz + .1); bx(P, L + .1, .1, .04, '#e8c33a', 0, 1.57, fz - .24);
+    bx(P, .9, .05, .06, '#3a2a1e', -L / 3, .76, fz, .1); bx(P, .25, .07, .07, '#2a2a2a', -L / 3 + .3, .76, fz, .1); bx(P, .1, .08, .1, '#5a3b23', -L / 3 - .15, .78, fz - .05);
+    for (let i = 0; i < 3; i++) { bx(P, .26, .14, .16, '#5d6b44', L / 3 - .2 + i * .14, .07 + (i === 2 ? .14 : 0), fz + .5 - (i === 2 ? .04 : 0)); bx(P, .1, .04, .005, '#e8c33a', L / 3 - .2 + i * .14, .08 + (i === 2 ? .14 : 0), fz + .58 - (i === 2 ? .04 : 0)); }
+    for (let i = 0; i < 3; i++) bx(P, .08, .03, .03, '#e8c33a', (i - 1) * L / 3, 1.53, fz - .24); },
   track: (P, w, d) => { // an oval cinder track with lane lines, hurdles, start blocks and a finish post with a stopwatch board
     const a = w * .46, c = d * .4; for (let i = 0; i < 40; i++) { const t = i / 40 * 6.283, t2 = (i + 1) / 40 * 6.283; for (const [rr, col, h] of [[1, '#a0553a', .03], [.82, '#b06040', .031]]) { const x0 = Math.cos(t) * a * rr, z0 = Math.sin(t) * c * rr, x1 = Math.cos(t2) * a * rr, z1 = Math.sin(t2) * c * rr, L = Math.hypot(x1 - x0, z1 - z0); P.put(new THREE.BoxGeometry(L + .02, h, .55 * (rr === 1 ? 1 : .9)), col, M4((x0 + x1) / 2, h / 2, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0))); }
       for (const rr of [1.12, .91, .7]) { const x0 = Math.cos(t) * a * rr, z0 = Math.sin(t) * c * rr, x1 = Math.cos(t2) * a * rr, z1 = Math.sin(t2) * c * rr, L = Math.hypot(x1 - x0, z1 - z0); P.put(new THREE.BoxGeometry(L, .034, .03), '#ece6d8', M4((x0 + x1) / 2, .02, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0))); } }
@@ -1691,6 +1694,14 @@ const BUILD4 = {
     const rx = -w * .43, rz = fz + .3; for (const k of [-1, 1]) bx(P, .05, .75, .05, '#6f4a2c', rx, .375, rz + k * .32); bx(P, .05, .05, .7, '#6f4a2c', rx, .72, rz); bx(P, .14, .05, .7, '#6f4a2c', rx + .04, .06, rz);
     for (let i = 0; i < 3; i++) { const z = rz - .2 + i * .2; bx(P, .04, .55, .04, '#2e3236', rx + .1, .45, z, 0, 0, -.18); bx(P, .06, .22, .05, '#6a4528', rx + .07, .12, z, 0, 0, -.18); }
     drumP(P, x0 + cw / 2 + .3, oz - .2, '#b2493f'); },
+  track: (P, w, d) => {   // owner 19 Dec ("Don't do the track ... Maybe like a military type ... obstacle course"): a dirt course: a tyre run, a low crawl net, a plank wall with a climbing rope, a balance log, a rope swing frame, sandbags
+    bx(P, w * .9, .02, d * .8, '#9a7a52', 0, .01, 0); const z = 0;
+    for (let i = 0; i < 4; i++) for (const k of [-1, 1]) tyreP(P, -w * .4 + i * .26, .06, z + k * .25 + (i % 2) * .06);
+    const cx = -w * .13; for (const [x, k] of [[cx - .4, -1], [cx - .4, 1], [cx + .4, -1], [cx + .4, 1]]) bx(P, .05, .35, .05, '#6f4a2c', x, .17, z + k * .35); for (let i = 0; i <= 6; i++) { bx(P, .8, .012, .012, '#4a5a3a', cx, .33, z - .35 + i * .7 / 6); } for (let i = 0; i <= 6; i++) bx(P, .012, .012, .7, '#4a5a3a', cx - .4 + i * .8 / 6, .33, z);
+    const wx = w * .1; for (let i = 0; i < 6; i++) bx(P, .08, .16, .9, i % 2 ? '#8a6038' : '#9a6a3e', wx, .08 + i * .16, z); for (const k of [-1, 1]) { bx(P, .1, 1.1, .08, '#6a4528', wx, .55, z + k * .47); rodP(P, wx - .45, 0, z + k * .47, wx, .9, z + k * .47, .03, '#6a4528'); } cy(P, .018, .018, .9, '#c8b48a', wx + .07, .52, z, 0, 0, .05);
+    const bxx = w * .27; rodP(P, bxx - .45, .35, z - .1, bxx + .45, .35, z - .1, .06, '#8a5a32'); for (const k of [-1, 1]) bx(P, .08, .32, .08, '#6a4528', bxx + k * .4, .16, z - .1);
+    const fx = w * .41; for (const k of [-1, 1]) rodP(P, fx, 0, z + k * .4, fx, 1.6, z + k * .4, .04, '#6a4528'); bx(P, .08, .08, .88, '#6a4528', fx, 1.6, z); for (const k of [-.15, .15]) cy(P, .015, .015, 1.0, '#c8b48a', fx, 1.08, z + k);
+    sandbags(P, -w * .1, -d * .38, 5, 0, 1); bx(P, .04, .9, .04, '#5a3b23', -w * .44, .45, -d * .35); bx(P, .45, .28, .02, '#4a5636', -w * .44 + .22, .76, -d * .35); bx(P, .24, .05, .01, '#e8c33a', -w * .44 + .22, .76, -d * .34); },
   bench: (P, w, d) => BUILD2.bench(xformP(P, 0, 0, 0, .66), w, d),   // owner 19 Dec ("It looks huge ... compared to everything else"; "Just take out the cover"): the carpenter's bench at the survivors' size, no cover
   ammobench: (P, w, d) => {   // owner 19 Dec ("it just looks huge", "maybe add some ammo box. next to it. Or like gun rack"): the reloading bench at the survivors' size, ammo boxes and a rifle rack
     BUILD2.ammobench(xformP(P, -.15, -.2, 0, .66), w, d);
