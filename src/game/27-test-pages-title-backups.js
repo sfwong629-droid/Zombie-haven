@@ -229,7 +229,7 @@ function bldDraw() {
 }
 function bldShow(t) { bldType = t; bldAng = 0; bldGo(); bldDraw(); const b = document.querySelector(`#zooPanel .zc[data-t="${t}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 function bldStart() {
-  S.mission = null; simSpeed = 1; S.z = []; BLD_LIST = Object.keys(DEFS); bldLayout(); S.veh = { pickup: {}, cart: {} };   /* owner 19 Dec: the Garage shows the vehicle the player owns; the test parks a pickup in it */
+  S.mission = null; simSpeed = 1; S.z = []; BLD_LIST = Object.keys(DEFS).filter((t) => t !== 'house' && t !== 'inn'); bldLayout();   /* owner 19 Dec ("Yes, drop them"): the old hidden House and Shelter are left out */ S.veh = { pickup: {}, cart: {} };   /* owner 19 Dec: the Garage shows the vehicle the player owns; the test parks a pickup in it */
   const st = document.createElement('div'); st.id = 'bldStage'; st.innerHTML = '<img id="bldImg" alt="">';
   Object.assign(st.style, { display: 'none', position: 'absolute', left: '0', right: '0', top: 'env(safe-area-inset-top)', bottom: '0', zIndex: '21', background: 'radial-gradient(ellipse at 50% 62%, #6f8a4a 0%, #4a6236 45%, #1c2620 100%)', touchAction: 'none' });
   const d = document.createElement('div'); d.id = 'zooPanel'; d.className = 'zooPanel svt';
