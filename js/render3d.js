@@ -1276,7 +1276,7 @@ const BUILD2 = {
     bx(P, .9, .4, .04, '#c9a640', 0, .9, d * .46); bx(P, .7, .06, .045, '#3a3a3a', 0, .95, d * .462); },
   gym: (P, w, d) => { // a rubber floor under a lean-to: a bench press, a squat rack with plates, a dumbbell rack, a hanging bag, kettlebells and a flip tyre
     bx(P, w * .92, .06, d * .9, '#3a3c40', 0, .03, 0); for (let i = 0; i < 4; i++) bx(P, w * .92, .005, .02, '#2a2c30', 0, .062, -d * .45 + (i + 1) * d * .18);
-    leanTo(P, w * .75, d * .5, 2.1, '#5d6570', '#4a5058', 0, -d * .18); const bz = -d * .18;
+    const bz = -d * .18;   /* owner 19 Dec: no roof over the gym, so the weights, the bag and the rack show */
     bx(P, 1.1, .08, .3, '#2a2a2e', -w * .12, .42, bz); for (const k of [-.45, .45]) bx(P, .06, .42, .06, '#5d6570', -w * .12 + k, .21, bz); bx(P, .3, .08, .3, '#7a1f1c', -w * .12 + .4, .47, bz);
     for (const k of [-.3, .3]) bx(P, .05, .9, .05, '#5d6570', -w * .12 - .45, .45, bz + k); cy(P, .025, .025, 1.6, '#b9c2c8', -w * .12 - .45, .82, bz, 0, Math.PI / 2); for (const k of [-.7, .7]) { cy(P, .2, .2, .06, '#22252a', -w * .12 - .45, .82, bz + k, 0, Math.PI / 2); cy(P, .15, .15, .05, '#c83a32', -w * .12 - .45, .82, bz + k * 1.08, 0, Math.PI / 2); }
     const sx = w * .22; for (const k of [-.45, .45]) { bx(P, .08, 1.7, .08, '#4a5058', sx + k, .85, bz); bx(P, .08, .08, .5, '#4a5058', sx + k, .03, bz); } bx(P, 1.0, .06, .06, '#4a5058', sx, 1.7, bz);
