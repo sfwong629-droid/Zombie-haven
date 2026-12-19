@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.578', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.579', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -8183,7 +8183,7 @@ function startStronghold(destId, ids, opts = {}) {
   /* 3D.329 (owner: "make the stronghold unled. The player has to control the characters"): the squad waits for orders. Nobody walks on to the next room or runs across the map after the dead by themselves; they fight what comes within reach (melee: within about two tiles). Checks and the balance bot ask for the old self-led squad with auto. */
   S.sh.auto = opts.auto != null ? !!opts.auto : !!window.ZH_SH_AUTO; if (S.shOrder && !opts.practice) { const ix = (u) => { const i = S.shOrder.indexOf(u.id); return i < 0 ? 1e6 : i; }; S.sh.units.sort((a, b) => ix(a) - ix(b)); }   /* the pairs the player made last time */
   if (!S.sh.auto && !opts.quiet) setTimeout(() => say('The squad waits for your orders: pick a team, then tap where to go or what to attack.', true), 1200);
-  if (camp) { S.sh.cx = SH_AX + 15; S.sh.cy = SH_AY + 24; S.sh.cz = 1.5; S.sh.goal = null; S.sh.doors = []; campBuild(); } else { S.sh.cx = SH_AX + plan.start.x + 4; S.sh.cy = SH_AY + plan.start.y + 2; shMystery(); shStoryMyst(S.sh); shMemLoad(S.sh, 0); shSpawnAll(); if (plan.setup) plan.setup(S.sh); shMemLoad(S.sh, 1);   /* 3D.302 a sealed place is as the squad left it */ shStoryApply(S.sh);   /* 3D.304 rooms the story has not opened yet */ if (plan.tip && !opts.quiet) setTimeout(() => say(plan.tip, true), 1200); } if (!opts.practice) { barkSomeone('farewell', { dest: d.name }, { pri: 1 }); say(`${ms.map((q) => q.name).join(', ')} went into ${d.name}.`, true); } shPanel(); ui(); return { ok: true, why: '' };
+  if (camp) { S.sh.cx = SH_AX + 15; S.sh.cy = SH_AY + 24; S.sh.cz = 1.5; S.sh.goal = null; S.sh.doors = []; campBuild(); } else { S.sh.cx = SH_AX + plan.start.x + 3; S.sh.cy = SH_AY + plan.start.y + 1; S.sh.cz = 2.5;   /* 3D.579 closer in (owner, 19 Dec: "it should zoom in a little more") */ shMystery(); shStoryMyst(S.sh); shMemLoad(S.sh, 0); shSpawnAll(); if (plan.setup) plan.setup(S.sh); shMemLoad(S.sh, 1);   /* 3D.302 a sealed place is as the squad left it */ shStoryApply(S.sh);   /* 3D.304 rooms the story has not opened yet */ if (plan.tip && !opts.quiet) setTimeout(() => say(plan.tip, true), 1200); } if (!opts.practice) { barkSomeone('farewell', { dest: d.name }, { pri: 1 }); say(`${ms.map((q) => q.name).join(', ')} went into ${d.name}.`, true); } shPanel(); ui(); return { ok: true, why: '' };
 }
 function shSpawnAll() {   /* every room gets its enemies up front; they sleep until the squad walks in. 3D.276 the rooms and the boss come from the map's plan */
   const H = S.sh, D = SH_DEFS[H.dest], P = H.plan, TK = (D.tough || 1) * (P.tough || 1), put = (room, list, boss) => { if (!SH_ROOMS[room]) return; const [x0, y0, w, h] = SH_ROOMS[room];   /* 3D.130 balance run: at the recommended power an unled squad won every stronghold 10 times in 10. 'tough' scales enemy health and damage so that is about 7 in 10, and near certain with three medkits */
@@ -8196,7 +8196,9 @@ function shSpawnAll() {   /* every room gets its enemies up front; they sleep un
   if (P.weak) for (const z of H.zs) if (!z.boss) { z.hp = z.max = Math.max(1, Math.round(z.max * P.weak[0])); z.atk *= P.weak[1]; }   /* 3D.309 more of them, each weaker */
   for (const z of H.zs) z.hid = !H.rev[z.room];
 }
-const SH_GLOOM = { clinic: 1 };   /* 3D.578 the places drawn in the gloom */
+const SH_GLOOM = { clinic: 1 };
+/* 3D.579 owner, 19 Dec: "limit the amount of zoom... not let the players zoom out too much for stronghold": the room maps stop at 1.9 (was .9); raid camps keep .9, they are open ground */
+const shZMin = (H) => (H && !H.camp ? 1.9 : .9);   /* 3D.578 the places drawn in the gloom */
 function shLiveZs() { return S.sh.zs.filter((z) => z.hp > 0); }
 function shTick() {
   const H = S.sh; if (!H) return;   /* 3D.115 the pace (and the slow-mo while someone is selected) is set in simTick */
@@ -8408,11 +8410,11 @@ function shTapLayer() { let el = $('shTap'); const on = !!(S.sh && S.sh.view && 
     H.cx = Math.max(SH_AX - 2, Math.min(SH_AX + shW() + 2, H.cx)); H.cy = Math.max(SH_AY - 3, Math.min(SH_AY + shH() + 4, H.cy)); if (!H.free) { H.free = true; shPanel(); } };
   el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 1) st = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; else { st = null; const a = [...P.values()]; pin = { d: Math.max(20, Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y)), z: S.sh ? S.sh.cz : 1.8 }; } });
   el.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY }); const H = S.sh; if (!H) return;
-    if (P.size >= 2 && pin) { const a = [...P.values()]; H.cz = Math.max(.9, Math.min(3.2, pin.z * Math.max(20, Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y)) / pin.d)); return; }
+    if (P.size >= 2 && pin) { const a = [...P.values()]; H.cz = Math.max(shZMin(H), Math.min(3.2, pin.z * Math.max(20, Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y)) / pin.d)); return; }
     if (st) { if (Math.hypot(e.clientX - st.x, e.clientY - st.y) > 9) st.moved = true; if (st.moved) { shPickClose(); pan(e.clientX - st.lx, e.clientY - st.ly); st.lx = e.clientX; st.ly = e.clientY; } } });
   const end = (e, cancel) => { const tap = !cancel && st && !st.moved && P.size === 1; P.delete(e.pointerId); if (P.size < 2) pin = null; if (P.size === 1) { const q = [...P.values()][0]; st = { x: q.x, y: q.y, lx: q.x, ly: q.y, moved: true }; } else if (!P.size) st = null; if (tap) { e.preventDefault(); shTap(e.clientX, e.clientY); } };
   el.addEventListener('pointerup', (e) => end(e)); el.addEventListener('pointercancel', (e) => end(e, true));
-  el.addEventListener('wheel', (e) => { e.preventDefault(); const H = S.sh; if (H) H.cz = Math.max(.9, Math.min(3.2, H.cz * (e.deltaY < 0 ? 1.1 : .91))); }, { passive: false }); }
+  el.addEventListener('wheel', (e) => { e.preventDefault(); const H = S.sh; if (H) H.cz = Math.max(shZMin(H), Math.min(3.2, H.cz * (e.deltaY < 0 ? 1.1 : .91))); }, { passive: false }); }
 function shUnproject(x, y) { if (!window.ZH3D || !ZH3D.shProject) return null; const H = S.sh; let best = null, bd = 1e9;   /* coarse-to-fine search over the grid for the floor point under the tap */
   for (let gy = 0; gy < shH(); gy++) for (let gx = 0; gx < shW(); gx++) { if (!shGrid()[gy][gx]) continue; const w = shWorld(gx, gy), p = ZH3D.shProject(w.x, w.y, 0); if (!p) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = w; } }
   if (!best) return null; let w = best; for (const step of [.25, .12]) { let b2 = w, d2 = 1e9; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const q = { x: w.x + i * step, y: w.y + j * step }, p = ZH3D.shProject(q.x, q.y, 0); const d = Math.hypot(p.x - x, p.y - y); if (d < d2) { d2 = d; b2 = q; } } w = b2; } return w; }

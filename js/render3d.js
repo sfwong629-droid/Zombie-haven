@@ -81,7 +81,7 @@ const CUTKEYS = [   // 3D.499 the opening, 04:40 to sunrise: deep blue night (th
   [4.5, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [4.67, 0x070c1c, 0x34447a, .46, 0x5068a8, .2, 1], [5.2, 0x0e1730, 0x40507e, .56, 0x6072a8, .3, 1], [5.55, 0x222e4a, 0x66769c, .62, 0x8094bc, .38, 1],
   [5.8, 0x445068, 0x8a9abc, .8, 0x9aa8c8, .55, .9], [5.93, 0x8a7a84, 0xc8b0b4, 1.02, 0xe0b0a0, .92, .75], [6, 0x8b7070, 0xcca8a2, 1.06, 0xdeb09c, .99, .75], [6.6, 0xb98a72, 0xf0bc9a, 1.02, 0xf4a070, 1.12, .6]];
 const GLOOMKEYS = [   // 3D.578 a sealed place with no power (owner, 19 Dec: "dangerous... a little bit gloomy"): darker than any night in the town; the squad's flashlights and a few failing lamps are the light
-  [0, 0x050608, 0x3a4256, .5, 0x56617e, .16, 1], [24, 0x050608, 0x3a4256, .5, 0x56617e, .16, 1]];
+  [0, 0x050608, 0x46506a, .62, 0x5a6684, .2, 1], [24, 0x050608, 0x46506a, .62, 0x5a6684, .2, 1]];
 const cA = new THREE.Color(), cB = new THREE.Color();
 let glowNow = -1, sunH = -1, wasGloom = false;
 const keyAt = (h, K, out) => {   // the plain straight-line value between two steps: [sky r g b, hemi r g b, hemi I, sun r g b, sun I, glow]
@@ -3813,8 +3813,9 @@ function buildArena() {
   g.add(shLookGroup(H));   /* 3D.311 the place's own look */
   const fog = {}; for (const [k, [x0, y0, w, h]] of Object.entries(R)) { if (k === (PL.startRoom || 'R0')) continue; const m = new THREE.Mesh(new THREE.BoxGeometry((w + .72) * T, ((PL.look || {}).wallH || 2.6) + .08, (h + .72) * T), toon(H.gloom ? '#0b0c0f' : '#2a2622')); m.position.set((AX + x0 + w / 2) * T, (((PL.look || {}).wallH || 2.6) + .08) / 2, (AY + y0 + h / 2) * T); g.add(m); fog[k] = m; }   /* 3D.115 rooms nobody has opened yet stay dark */
   /* 3D.578 gloom: a few failing ceiling lamps, one pool of light per room: most flicker cold white, some are the red emergency light, some are dead */
-  const lamps = []; if (H.gloom) { let i = 0; for (const [k, [x0, y0, w, h]] of Object.entries(R)) { const r = hash(x0 * 31 + 5, y0 * 17 + 11), kind = k === (PL.startRoom || 'R0') ? 3 : r < .22 ? 0 : r < .5 ? 2 : 1; i++; if (!kind) continue;   /* 3 = the way in: grey daylight through the doors, steady */
-      const m = new THREE.Mesh(poolG, addM(glowT, kind === 2 ? 0xff3020 : kind === 3 ? 0x9aa6b8 : 0xbcd4ff)), sz = Math.min(w, h) * T * (kind === 2 ? 1.1 : kind === 3 ? 2.2 : 1.5); m.scale.set(sz, 1, sz); m.position.set((AX + x0 + w / 2) * T, .1, (AY + y0 + h / 2) * T); m.renderOrder = 2; m.userData.noInk = true; g.add(m); lamps.push({ m, kind, seed: r * 97, room: k }); } }
+  const lamps = []; if (H.gloom) for (const [k, [x0, y0, w, h]] of Object.entries(R)) { const st = k === (PL.startRoom || 'R0'), long = Math.max(w, h), n = st ? 1 : Math.max(1, Math.round(long / 5));   /* 3D.579 a long room (the corridor) gets a lamp every ~5 tiles */
+    for (let j = 0; j < n; j++) { const r = hash(x0 * 31 + 5 + j * 7, y0 * 17 + 11 + j * 3), kind = st ? 3 : r < .22 ? 0 : r < .5 ? 2 : 1; if (!kind) continue; const f = (j + .5) / n, cx = w >= h ? x0 + w * f : x0 + w / 2, cy = w >= h ? y0 + h / 2 : y0 + h * f;
+      const m = new THREE.Mesh(poolG, addM(glowT, kind === 2 ? 0xff3020 : kind === 3 ? 0x9aa6b8 : 0xbcd4ff)), sz = st ? Math.min(w, h) * T * 2.2 : Math.max(2.6 * T, Math.min(w, h, 5) * T * (kind === 2 ? 1.1 : 1.5)); m.scale.set(sz, 1, sz); m.position.set((AX + cx) * T, .1, (AY + cy) * T); m.renderOrder = 2; m.userData.noInk = true; g.add(m); lamps.push({ m, kind, seed: r * 97, room: k }); } }
   const bits = new THREE.Group(); g.add(bits); scene.add(g); arena = { key, g, doors, bits, fog, bitKey: '', lamps: lamps.length ? lamps : null }; syncArenaBits(H); for (const k in fog) fog[k].visible = !(H.rev || {})[k]; return true;
 }
 function campFenceKey(H) { return Object.values(H.fence || {}).map((f) => (f.dead ? 2 : f.hp < f.max * .6 ? 1 : 0)).join(''); }
