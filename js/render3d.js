@@ -1798,10 +1798,11 @@ const BUILD4 = {
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + .35; P.put(new THREE.CylinderGeometry(.015, .07, 1.5, 6).scale(1, 1, .35).translate(0, .78, 0), '#f6f6f2', M4(0, y, .3, 0, 0, -a)); }
     bx(P, .4, .45, .3, '#7a8a6e', .75, .23, -.35); bx(P, .44, .04, .34, '#5a6a50', .75, .47, -.35); P.win(box(.06, .04, .01), M4(.68, .32, -.195)); bx(P, .14, .1, .01, '#e8c33a', .83, .3, -.195); rodP(P, .15, .2, -.1, .55, .2, -.3, .02, '#2e2e2e'); },
   solar: (P, w, d) => {   // solar array: two tilted panels with a grid of cells and silver frames on steel legs, a battery bank and an inverter box with cables
-    for (let i = 0; i < 2; i++) { const x = -w * .22 + i * w * .44, pw = w * .4, pd = d * .55, R = M4(x, .78, -.1, 0, -.5);
-      for (const k of [-1, 1]) { cy(P, .03, .03, .5, '#8f9aa6', x + k * pw * .4, .3, -.1 - pd * .3); cy(P, .03, .03, 1.0, '#8f9aa6', x + k * pw * .4, .5, -.1 + pd * .3, 0, .0); }
-      P.put(box(pw + .06, .04, pd + .06), '#c8ccd0', R.clone()); P.put(box(pw, .02, pd), '#1e2c52', R.clone().multiply(M4(0, .02, 0)));
-      for (let j = 1; j < 6; j++) P.put(box(.012, .01, pd), '#5a6a9a', R.clone().multiply(M4(-pw / 2 + j * pw / 6, .032, 0))); for (let j = 1; j < 4; j++) P.put(box(pw, .01, .012), '#5a6a9a', R.clone().multiply(M4(0, .032, -pd / 2 + j * pd / 4))); }
+    { const L = w * .84, pd = .62, t = .42, zr = -.15, yr = 1.0, n = 6, mw = L / n;   /* owner 19 Dec ("it looks like it's just facing one direction ... When you rotate the building, it doesn't look right"): an A-frame rack, half the panels tilted each way, so it reads the same from any turn */
+      for (let i = 0; i <= 3; i++) { const x = -L / 2 + i * L / 3; rodP(P, x, 0, zr - pd * .9, x, yr, zr, .025, '#8f9aa6'); rodP(P, x, 0, zr + pd * .9, x, yr, zr, .025, '#8f9aa6'); bx(P, .05, .05, pd * 1.8, '#8f9aa6', x, .3, zr); }
+      for (const s of [-1, 1]) { const R = M4(0, yr - Math.sin(t) * pd / 2 - .02, zr + s * Math.cos(t) * pd / 2, 0, s * t); P.put(box(L + .04, .04, pd + .04), '#c8ccd0', R.clone());
+        for (let i = 0; i < n; i++) { P.put(box(mw - .05, .02, pd - .04), '#1e2c52', R.clone().multiply(M4(-L / 2 + (i + .5) * mw, .025, 0))); for (let j = 1; j < 3; j++) P.put(box(mw - .05, .01, .012), '#5a6a9a', R.clone().multiply(M4(-L / 2 + (i + .5) * mw, .037, -pd / 2 + j * pd / 3))); P.put(box(.012, .01, pd - .04), '#5a6a9a', R.clone().multiply(M4(-L / 2 + (i + .5) * mw, .037, 0))); } }
+      bx(P, L + .06, .05, .05, '#c8ccd0', 0, yr + .01, zr); }
     for (let i = 0; i < 4; i++) { bx(P, .22, .3, .2, '#2e3236', -.9 + i * .26, .15, .85); bx(P, .04, .03, .04, '#c83a32', -.95 + i * .26, .32, .85); bx(P, .04, .03, .04, '#2a2a2a', -.85 + i * .26, .32, .85); }
     bx(P, .4, .5, .2, '#e8e2d4', .9, .45, .85); P.win(box(.06, .04, .01), M4(.85, .6, .955)); bx(P, .14, .04, .01, '#3f8a4a', .95, .5, .955); cy(P, .03, .03, .4, '#8f9aa6', .9, .2, .85);
     rodP(P, -.5, .3, .85, .7, .3, .85, .01, '#2e2e2e'); rodP(P, .9, .5, .75, .5, .5, .1, .01, '#2e2e2e'); },
