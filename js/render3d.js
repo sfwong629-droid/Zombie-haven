@@ -1344,14 +1344,17 @@ const BUILD2 = {
     for (let i = 0; i < 3; i++) bx(P, .9, .03, .14, '#b08a5a', w * .25, .02 + i * .03, d * .2 + i * .05, .4 + i * .3); for (const k of [-.1, .2]) bx(P, .12, .09, .8, '#8a6a44', w * .3 + k, .05, d * .05, 1.3);
     for (let i = 0; i < 7; i++) bx(P, 1.1, .04, .12, ['#9a7a52', '#b08a5a', '#8a6a44'][i % 3], -w * .2 + (i % 2) * .05, .02 + i * .04, d * .3, (hash(i, 3) - .5) * .2);
     bx(P, .8, .05, .5, '#7a5a3a', w * .28, .55, -d * .3); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .05, .55, .05, '#5a3b23', w * .28 + x * .35, .27, -d * .3 + z * .2); cy(P, .07, .07, .12, '#8a9499', w * .28 + .2, .64, -d * .3); },
-  garage: (P, w, d) => { // a corrugated shed, its roller door half up, a car on blocks inside, a workbench, tyres and an oil drum at the side
-    const H = 1.9; for (const k of [-1, 1]) bx(P, .1, H, d * .8, '#8a8f8a', k * w * .42, H / 2, 0); bx(P, w * .84, H, .1, '#7d827d', 0, H / 2, -d * .4);
-    for (const k of [-1, 1]) for (let i = 0; i < 9; i++) bx(P, .03, H, .03, '#a8ada8', k * (w * .42 + .055), H / 2, -d * .38 + i * d * .095);
-    const rs = Math.atan2(.3, d * .8); bx(P, w * .9, .06, d * .85, '#8a8f8a', 0, H + .15, 0, 0, -rs); for (let i = 0; i < 12; i++) bx(P, .035, .03, d * .86, '#a8ada8', -w * .44 + i * w * .08, H + .19, 0, 0, -rs);
-    bx(P, w * .84, .7, .06, '#b8b2a2', 0, H - .35, d * .4); for (let i = 0; i < 6; i++) bx(P, w * .84, .015, .065, '#8a8478', 0, H - .05 - i * .11, d * .4); bx(P, w * .84, .1, .12, '#5d6570', 0, H, d * .4);
-    car2((geo, col, m) => P.put(geo, col, M4(0, .12, -.05, Math.PI / 2).multiply(new THREE.Matrix4().makeScale(.68, .68, .68)).multiply(m)), '#4a6a82', .3, false);
-    bx(P, .6, .7, .4, '#6a4a2e', -w * .3, .35, -d * .28); for (let i = 0; i < 3; i++) tyreP(P, w * .5, .1 + i * .17, d * .2); drumP(P, w * .5, -d * .2, '#3d5a78');
-    bx(P, w * .84, .02, d * .8, '#4a4e50', 0, .01, 0); P.put(new THREE.CircleGeometry(.4, 20).rotateX(-Math.PI / 2), '#2a2c2e', M4(.3, .025, .1)); },
+  garage: (P, w, d) => {   // owner 19 Dec ("you don't really need a roll down door. Just just the metal shed", "it has to reflect what ... the player has"): an open steel car shed with a flat roof; the bay is empty on the model, the player's own vehicle is parked in it live (syncVehicles); a workbench, tyres, a jack and a drum at the side
+    const H = 1.75, x0 = -w * .44, x1 = w * .44, z0 = -d * .4, z1 = d * .4; bx(P, x1 - x0, .04, z1 - z0, '#6a6e70', 0, .02, 0);
+    for (const x of [x0, -w * .12, w * .16, x1]) for (const z of [z0, z1]) if (z === z0 || x === x0 || x === x1) bx(P, .1, H, .1, '#5a6066', x, H / 2, z);   /* an open front: no post in front of the bay */
+    bx(P, x1 - x0, H * .85, .04, '#8a8f8a', 0, H * .43, z0); for (let i = 0; i < 26; i++) bx(P, .03, H * .85, .02, '#a8ada8', x0 + .1 + i * (x1 - x0 - .2) / 25, H * .43, z0 + .03);
+    bx(P, .04, H * .85, z1 - z0, '#8a8f8a', x0, H * .43, 0); for (let i = 0; i < 12; i++) bx(P, .02, H * .85, .03, '#a8ada8', x0 + .03, H * .43, z0 + .1 + i * (z1 - z0 - .2) / 11);
+    bx(P, x1 - x0 + .3, .08, z1 - z0 + .3, '#8a8f8a', 0, H + .04, 0); for (let i = 0; i < 22; i++) bx(P, .03, .03, z1 - z0 + .32, '#a8ada8', x0 - .1 + i * (x1 - x0 + .2) / 21, H + .09, 0); bx(P, x1 - x0 + .32, .1, .04, '#5a6066', 0, H, z1 + .15);
+    for (const z of [z0, z1]) bx(P, x1 - x0, .08, .08, '#5a6066', 0, H - .05, z);
+    bx(P, .9, .06, .45, '#6a4a2e', -w * .3, .62, z0 + .3); for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) bx(P, .05, .6, .05, '#5a3b23', -w * .3 + x * .4, .3, z0 + .3 + z * .18); bx(P, .25, .15, .12, '#c83a32', -w * .3 + .2, .72, z0 + .3);
+    bx(P, .8, .5, .02, '#7a6a4e', -w * .3, 1.05, z0 + .05); for (let i = 0; i < 6; i++) bx(P, .03, .16, .02, '#3a3e42', -w * .3 - .3 + i * .12, 1.05, z0 + .07, 0, 0, (i % 2 - .5) * .4);
+    for (let i = 0; i < 3; i++) tyreP(P, -w * .38, .1 + i * .17, z1 - .35); drumP(P, -w * .22, z1 - .3, '#3d5a78'); bx(P, .35, .1, .14, '#c83a32', -w * .05, .05, z1 - .2);
+    P.put(new THREE.CircleGeometry(.4, 20).rotateX(-Math.PI / 2), '#3a3c3e', M4(w * .14, .045, 0)); },
 };
 /* LOOK STUDY (owner, 17 Dec: "show me every building and their looks"): the look-alike cabins each get a face of their own: a painted
    sign on the side wall with a picture of what happens inside, and their own things out front. Only with ?look=2. */
