@@ -25,6 +25,14 @@ function pushUnitsOut(b) {
   const dp = Wd.approachPoint(b);
   for (const u of [...S.sv, ...S.z]) if (Iso.footprintContains(b, u.w.x, u.w.y)) { u.w = { x: dp.x + (rnd() - .5) * .3, y: dp.y }; u.path = null; }
 }
+function carryOccupants(ob, nb, od, inside) {   /* 3D.568 (owner, 17 Dec: "if i move the tent when someone is sleeping there... they should move with the building"): the people inside go with it */
+  const nd = Wd.doorPoint(nb);
+  for (const u of S.sv) {
+    for (const k of ['facility', 'lastFacility', 'hideAt', 'post', 'careAt', 'fireAt', 'fixB', 'helpAt']) if (u[k] === ob) u[k] = nb;
+    if (inside.includes(u)) { u.w = { x: nd.x + (u.w.x - od.x), y: nd.y + (u.w.y - od.y) }; u.path = null; }
+    else if (u.facility === nb || u.hideAt === nb || u.post === nb) u.path = null;   // on their way there: re-route to the new door
+  }
+}
 function confirmPreview() {
   if (sel && sel.kind === 'wall' && edgeOn()) { edgePlanConfirm(); return; }   /* 3D.361 */
   if (defTool()) { defPlanConfirm(); return; }   /* 3D.366 */
@@ -34,11 +42,12 @@ function confirmPreview() {
   if (!moving && buildLock(sel.type)) { say(buildLock(sel.type)); return; }
   const nb = { type: sel.type, x: preview.x, y: preview.y, rot: (sel.rot | 0) & 3, w: d.w, h: d.h, q: moving ? moving.q : d.q, a: moving ? moving.a : d.a, staff: moving ? moving.staff : null };
   if ((!moving)) {   /* V3D.12 (DV2 style): a construction site first; the building joins the town when it is done */
-    SFX('build'); (S.sites ||= []).push(newJob({ ...nb }, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); if (d.fam === 'water') hvQuiet('start');
+    SFX('build'); (S.sites ||= []).push(newJob({ ...nb }, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); if (d.fam === 'water') hvQuiet('start'); if (LES && LES.b === nb.type) lesPlaced();
     say(d.name + (canPay(bCost(d)) ? ': construction started. Builders are bringing the materials.' : `: site marked. Still missing ${missText(bCost(d))}: survivors will gather it.`), true); sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui(); return;
   }
   if (!moving) { SFX('build'); payCost(bCost(d)); S.builtCount++; renownGain(1, 'Construction'); banner('🔨 ' + d.name.toUpperCase() + ' BUILT'); if (DEFS[sel.type].fam === 'water' && S.stage === 0) { S.stage = 1; renownGain(5, 'Water secured'); questFlash(); hvStartCheck(); } }
-  world.buildings.push(nb); Wd.bump(world); pushUnitsOut(nb); if (nb.staff) nb.staff.post = nb; autoStaff(); say(moving ? d.name + ' moved.' : d.name + ' constructed!', true); moving = null; sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui();
+  const od = moving && Wd.doorPoint(moving), inside = moving ? S.sv.filter((u) => insideBuilding(u) === moving) : [];
+  world.buildings.push(nb); Wd.bump(world); pushUnitsOut(nb); if (moving) carryOccupants(moving, nb, od, inside); if (nb.staff) nb.staff.post = nb; autoStaff(); say(moving ? d.name + ' moved.' : d.name + ' constructed!', true); moving = null; sel = null; preview = null; $('confirmBar').style.display = 'none'; selected = null; saveGame(); ui();
 }
 /* 3D.305 (Balance chat; owner, 22 Nov, Q1: building keeps today's quick speed and carries on at that same speed while away; rule 1 of
    13-LONG-GAME): while the player is away, every building site and upgrade is fed from the stock (what people would have carried, as far as the
@@ -70,7 +79,7 @@ function sitesTick() {   /* V3D.12/23: work counts down once every material is i
     S.sites.splice(S.sites.indexOf(st), 1); const { cons, dur, need, got, inb, id, hammer, readyMsg, ...nb } = st; nb.staff = null; const d = DEFS[nb.type];
     world.buildings.push(nb); Wd.bump(world); pushUnitsOut(nb); autoStaff(); S.builtCount++; renownGain(1, 'Construction');
     if (d.fam === 'water' && S.stage === 0) { S.stage = 1; renownGain(5, 'Water secured'); questFlash(); firstGift('water'); hvStartCheck(); }   /* 3D.295 */
-    celebrate(nb, d); rpStarter(); ui(); saveGame();
+    celebrate(nb, d); campBuilt(nb); rpStarter(); ui(); saveGame();
   }
   for (const b of world.buildings) {
     const u = b.upg; if (!u || !jobReady(u) || b.burnt) continue; if (--u.cons > 0) continue;

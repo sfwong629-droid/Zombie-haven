@@ -55,7 +55,7 @@ function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;  
   S.intro[key] = S.day || 1; if (introOff()) return true;
   if (!key.startsWith('z:') && !key.startsWith('boss:')) { radio('dj', `${rLine(/^f:(night|down|boss|ceiling|fire)$/.test(key) ? 'note' : 'tip')} ${d[1]}. ${String(d[2]).split('. ')[0].replace(/\.$/, '')}.`, { key: 'fn' + key, title: d[1], more: `<div style="text-align:left"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div><div class="sm" style="margin-top:8px">Guide → Field Notes keeps every note.</div>` }); return true; }   /* 3D.135 */
   let pic = '';   /* 3D.102: a new zombie gets its picture, seen from the game's iso angle, in the middle of the card */
-  if (key.startsWith('z:') || key.startsWith('boss:')) { try { const zi = window.ZH3D && ZH3D.zombieIso, bk = key.startsWith('boss:') && (BOSS_KINDS[key.slice(5)] || BOSS_KINDS.mutant), u = key === 'z:raider' ? (window.ZH3D && ZH3D.raiderIso ? ZH3D.raiderIso((S.z.find((z) => z.type === 'raider' && z.hp > 0 && z.wpn) || {}).wpn) : null) /* 3D.178 bug A5: a raider is a person, not a walker; 3D.187: holding the weapon of the raider that came */ : zi && (bk ? zi(bk.look, true) : zi(key.slice(2))); if (u) pic = `<div style="text-align:center;margin:-4px 0 6px"><img src="${u}" alt="" style="width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 6px 4px rgba(0,0,0,.35))"></div>`; } catch (e) { pic = ''; } }
+  if (key.startsWith('z:') || key.startsWith('boss:')) { try { const zi = window.ZH3D && ZH3D.zombieIso, bk = key.startsWith('boss:') && (BOSS_KINDS[key.slice(5)] || BOSS_KINDS.mutant), mk = bk ? (ZH3D.bossModel ? ZH3D.bossModel(key.slice(5)) : bk.look) : key.slice(2) /* 3D.571 owner, 17 Dec: the Mutant's card showed the old zombie (bk.look 'boss' has no model of its own): a boss kind is drawn with its own model */, u = key === 'z:raider' ? (window.ZH3D && ZH3D.raiderIso ? ZH3D.raiderIso((S.z.find((z) => z.type === 'raider' && z.hp > 0 && z.wpn) || {}).wpn) : null) /* 3D.178 bug A5: a raider is a person, not a walker; 3D.187: holding the weapon of the raider that came */ : zi && zi(mk); if (u || (zi && key !== 'z:raider')) { pic = `<div style="text-align:center;margin:-4px 0 6px"><img src="${u || ZPIC_NONE}" data-zpic="${key === 'z:raider' ? '' : mk}" alt="" style="width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 6px 4px rgba(0,0,0,.35))"></div>`; if (!u) zPicLater(mk, () => ZH3D.zombieIso(mk)); } } catch (e) { pic = ''; } }
   if (phoneOn()) {   /* 3D.372 (W249, W270 rule 6): the tip card says one line; what it is and the rest behind More */
     const one = String(d[3]).split(/(?<=\.)\s/)[0], kind = key.startsWith('boss:') ? 'New boss' : key === 'z:raider' ? 'New enemy' : 'New zombie';
     showEventPopup({ title: '', text: `<div class="tipP">${pic || `<div class="tipEm">${d[0]}</div>`}<small class="tipK">${kind}</small><b class="tipN">${esc(d[1])}</b><div class="tipL">${one}</div>`
@@ -90,7 +90,7 @@ const CUT_LINES = {   /* W321: Act 3 and Act 4 (owner, 15 Dec: "Yes, use them", 
   helpR: [['Guard', 'Ten seconds. Then we go.']],
   ben: [['Farmer', "I know a place. My uncle's farm. It's not far."]],
   truck: [['Guard', "...That's a Route 9 truck."]],
-  farm: [['Farmer', "Those are my uncle's."]],
+  farm: [['Farmer', "Those are my uncle's boots."]],
   pit: [['Scavenger', 'that was the whole camp. now it\'s us.'], ['Farmer', "Uncle's fire pit. Still has his last fire in it."], ['Medic', 'Four is enough to start with.']],
   done: [['Guard', 'You got us out{, me}. You call it.']],
 };
@@ -116,6 +116,7 @@ function cutStart(mode) {
   const crew = S.sv.slice(0, 4), y = Wd.HWY_Y + .5;
   if (!run) {   /* the real game after Hello: the camp is raised, then Day 1 */
     const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) C.hq = world.buildings.splice(hi, 1)[0]; Wd.bump(world);
+    if (C.hq && campLesson()) { S.campAt = { x: C.hq.x, y: C.hq.y, rot: C.hq.rot | 0 }; C.hq = null; return cutEnd(false); }   /* 17 Dec: no camp raised by itself: the player builds it (campLesson) */
     crew.forEach((q, i) => { q.w = { ...CUT_SPOT[i] }; q.mode = 'hammer'; q.path = null; q.dest = null; q.moving = false; q.pv = { ...q.w }; q.cutGo = i; });
     S.hour = 6; C.hr = null; if (window.SND) SND.music(false, S.day); SFX('build'); centerOn(CUT_SPOT[0].x - .5, CUT_SPOT[0].y + .2, C.z0 * 1.9); C.cx = CUT_SPOT[0].x - .5; C.cy = CUT_SPOT[0].y + .2;
     document.getElementById('app').classList.add('cutMode'); cutUi(true); return;
@@ -314,7 +315,7 @@ let UIM = null; const uiIconCache = {};
 /* V2.47 stat and need icons (assets/ui/stats.png, tools/art/build_stat_icons.py): 16-px pixel art; until the sheet exists, short text */
 const SI_NAMES = ['str', 'agi', 'int', 'end', 'per', 'cha', 'hunger', 'thirst', 'fatigue'], SI_LABEL = { str: 'Strength', agi: 'Agility', int: 'Intelligence', end: 'Endurance', per: 'Perception', cha: 'Charisma', hunger: 'Hunger', thirst: 'Thirst', fatigue: 'Tired' }, SI_TEXT = { str: 'STR', agi: 'AGI', int: 'INT', end: 'END', per: 'PER', cha: 'CHA', hunger: 'Hunger', thirst: 'Thirst', fatigue: 'Tired' }, siCache = {};
 function SI(k) {
-  if (GLASS && window.ZHIcons) { const n = { str: 'strong', agi: 'speed', int: 'research', end: 'heart', per: 'search', cha: 'chat', hunger: 'food', thirst: 'water', fatigue: 'sleep' }[k]; if (n) return `<span class="si zi-si" data-si="${k}" title="${SI_LABEL[k]}">${ZHIcons.svg(n, 22)}</span>`; }
+  if (GLASS && window.ZHIcons) { const n = { str: 'strong', agi: 'speed', int: 'research', end: 'heart', per: 'search', cha: 'chat', hunger: 'fresh', thirst: 'water', fatigue: 'sleep' }[k]; if (n) return `<span class="si zi-si" data-si="${k}" title="${SI_LABEL[k]}">${ZHIcons.svg(n, 22)}</span>`; }
   if (siCache[k] !== undefined) return siCache[k]; const im = IMG.statIcons, i = SI_NAMES.indexOf(k); if (i < 0 || !okImg(im)) return `<span class="siT" data-si="${k}">${SI_TEXT[k] || k}</span>`;
   const c = document.createElement('canvas'), Z = 2; c.width = c.height = 16 * Z; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, i * 16, 0, 16, 16, 0, 0, 16 * Z, 16 * Z);
   return (siCache[k] = `<img class="pix si" data-si="${k}" src="${c.toDataURL()}" alt="${SI_LABEL[k]}" title="${SI_LABEL[k]}">`);
@@ -337,7 +338,7 @@ function staffNote(b) {   // explicit staffing wording, from the real rule: only
 }
 function bOutput(b) {   // expected per-day output and inputs (same formulas as the simulation, with the worker's measured share of the day)
   const d = DEFS[b.type], m = expectedMult(b), o = { out: [], use: [] };
-  if (d.fam === 'water') o.out.push(['💧', d.out * m, '']); if (d.fam === 'farm') { o.out.push(herbOn(b) ? ['💊', d.out * HERB_RATE * m, ''] : ['🍖', d.out * m, '']); o.use.push(['💧', d.waterUse, '🌱']); }
+  if (d.fam === 'water') o.out.push(['💧', d.out * m, '']); if (d.fam === 'farm') { o.out.push(herbOn(b) ? ['💊', d.out * HERB_RATE * m, ''] : ['🥕', d.out * m, '']); o.use.push(['💧', d.waterUse, '🌱']); }
   if (d.fam === 'pallet') { const v = d.out * m * palletK(b); o.out.push(['🪵', v, '']); o.use.push(['⚙', v * PALLET_RATE, '']); }
   if (d.fam === 'scrap') o.out.push(['⚙', d.out * m * (researched('salvage') ? 1.25 : 1), '']); if (d.fam === 'research') o.out.push(['🔬', (d.out * workShare(b) + 4 * (1 - workShare(b))) * prodMult(b, false), 'research points']);
   const u = upkeepOf(b); if (u > 0) o.use.push(['⚙', u, '🔧']); return o;
@@ -397,7 +398,7 @@ function showBuildingInfo(b, tab) {
   const tabs = [['overview', 'Info'], ['details', 'Details']]; if (isT(b, 'workshop')) tabs.push(['research', 'Research'], ['craft', 'Craft']);
   if (!tabs.some(([k]) => k === bTab)) bTab = 'overview';
   const jobs = STAFF_JOBS[d.fam] || [], cb = combos(b);
-  const out = d.fam === 'lumber' || d.fam === 'quarry' ? `${d.fam === 'lumber' ? '🪵' : '🪨'} <b>+${(d.out * prodMult(b)).toFixed(1)}</b> ${d.fam === 'lumber' ? 'wood' : 'stone'} / day` : d.fam === 'scrap' ? `⚙ <b>+${(d.out * prodMult(b) * (researched('salvage') ? 1.25 : 1)).toFixed(1)}</b> scrap / day` : d.fam === 'research' ? `🔬 <b>+${((isWorking(b) ? d.out : 4) * prodMult(b)).toFixed(1)}</b> research / day` : d.train ? `📈 Trains <b>${STAT_NAME[d.train]}</b>` : d.fam === 'water' ? `💧 <b>+${(d.out * prodMult(b)).toFixed(1)}</b> water / day` : d.fam === 'farm' ? `🍖 <b>+${(d.out * prodMult(b)).toFixed(1)}</b> food / day <span class="sm">(💧 −${d.waterUse})</span>` : r ? `🛎 ${r.label}` : '';
+  const out = d.fam === 'lumber' || d.fam === 'quarry' ? `${d.fam === 'lumber' ? '🪵' : '🪨'} <b>+${(d.out * prodMult(b)).toFixed(1)}</b> ${d.fam === 'lumber' ? 'wood' : 'stone'} / day` : d.fam === 'scrap' ? `⚙ <b>+${(d.out * prodMult(b) * (researched('salvage') ? 1.25 : 1)).toFixed(1)}</b> scrap / day` : d.fam === 'research' ? `🔬 <b>+${((isWorking(b) ? d.out : 4) * prodMult(b)).toFixed(1)}</b> research / day` : d.train ? `📈 Trains <b>${STAT_NAME[d.train]}</b>` : d.fam === 'water' ? `💧 <b>+${(d.out * prodMult(b)).toFixed(1)}</b> water / day` : d.fam === 'farm' ? `🥕 <b>+${(d.out * prodMult(b)).toFixed(1)}</b> food / day <span class="sm">(💧 −${d.waterUse})</span>` : r ? `🛎 ${r.label}` : '';
   const staff = d.slot ? (b.staff ? `👷 ${esc(b.staff.name)} <span class="sm">${b.staff.job} Lv.${b.staff.l} · ${isWorking(b) ? (fitOf(b, b.staff) === 'wrong' ? '−25% (wrong job)' : '+' + Math.round((fitOf(b, b.staff) === 'civ' ? .25 : workBoost(b.staff)) * 100) + '%') : 'off shift'}</span>` : `👷 <span style="color:var(--bad)">No worker</span> <span class="sm">needs ${jobs.join(' / ')}</span>`) : '';
   const ph = phoneOn(); let h = ph ? `<div class="phSeg">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === bTab ? 'on' : ''}">${l}</button>`).join('')}</div>` : tabBar(tabs, bTab);   /* 3D.345 */
   if (bTab === 'overview') {

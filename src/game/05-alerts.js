@@ -202,7 +202,7 @@ function renderAlerts() {
 }
 /* V2.35 shortage warnings from the forecast: a critical alert under ~1 day left (until it recovers), a banner under 2 days (once a day),
  * tomorrow's upkeep that can't be paid, and storage that is full and wasting production */
-const SHORT_ICON = { food: '🍖', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', cloth: '🧵', meds: '💊', fuel: '⛽', ammo: '🔸' };
+const SHORT_ICON = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', cloth: '🧵', meds: '💊', fuel: '⛽', ammo: '🔸' };
 function shortageCheck() {
   const E = econ(), day = S.day;
   for (const k of ['food', 'water']) {

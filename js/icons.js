@@ -173,7 +173,7 @@
   const cache = {};
   function img(n) { if (!P[n] || typeof Image === 'undefined') return null; if (cache[n]) return cache[n]; const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(standalone(n)); return (cache[n] = im); }
   if (typeof Image !== 'undefined') for (const n in P) img(n);   // decode early so the first draw has them
-  const EMOJI = { '💧': 'water', '🍖': 'food', '🥕': 'fresh', '🥒': 'pickles', '🌡️': 'fever', '🌡': 'fever', '⚙️': 'parts', '⚙': 'parts', '🪵': 'wood', '🪨': 'stone', '🧵': 'cloth', '⛽': 'fuel', '🎒': 'stash', '⚡': 'power',
+  const EMOJI = { '💧': 'water', '🍖': 'fresh', '🥕': 'fresh', '🥒': 'pickles', '🌡️': 'fever', '🌡': 'fever', '⚙️': 'parts', '⚙': 'parts', '🪵': 'wood', '🪨': 'stone', '🧵': 'cloth', '⛽': 'fuel', '🎒': 'stash', '⚡': 'power',
     '❤️': 'heart', '♥': 'heart', '❤': 'heart', '★': 'star', '⭐': 'star', '🔬': 'research', '✔': 'check', '✅': 'check', '✓': 'check', '✕': 'cross', '✗': 'cross', '✘': 'cross', '✖': 'cross',
     '⚠️': 'warn', '⚠': 'warn', '🔥': 'fire', '👷': 'worker', '☠️': 'skull', '☠': 'skull', '💀': 'skull', '🏴': 'flag', '🛡️': 'shield', '🛡': 'shield',
     '🏠': 'home', '🏡': 'home', '🏚': 'ruin', '🏚️': 'ruin', '🔒': 'lock', '🔓': 'unlock', '⚔️': 'fight', '⚔': 'fight', '🌙': 'moon', '☀️': 'sun', '☀': 'sun', '🌤': 'cloud', '☔': 'rain', '🌧': 'rain', '⛈': 'storm', '❄️': 'snow', '🌨': 'snow',

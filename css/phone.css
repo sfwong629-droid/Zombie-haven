@@ -947,3 +947,25 @@ html.phone #plBox.plOutNow { transition: opacity .45s; opacity: 0; }
 html.phone #plBox .plNs.plBuzz { animation: plBuzz .45s linear 2; } @keyframes plBuzz { 0%, 100% { transform: none; } 15% { transform: translateX(-7px) rotate(-.7deg); } 35% { transform: translateX(7px) rotate(.7deg); } 55% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 html.phone #plBox .plN.plBump { animation: plBump .4s ease-out; } @keyframes plBump { 30% { transform: scale(1.04); } }
 html.phone #plBox .ptCrack.draw { opacity: .9; z-index: 4; stroke-width: 2.2; } html.phone #plBox .ptCrack.draw path { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: plCr .8s ease-out forwards; } @keyframes plCr { to { stroke-dashoffset: 0; } }
+/* 17 Dec: the lesson (owner: "stop the game and make the player learn it step by step"): a coach card at the top, one lime ring, the rest dimmed */
+#lesCard, #lesRing { display: none; }
+html.phone #lesRing { display: block; position: fixed; z-index: 488; border-radius: 16px; border: 3px solid #c8f04a; box-shadow: 0 0 0 6px rgba(200, 240, 74, .3), 0 0 0 3000px rgba(8, 10, 6, .55); pointer-events: none; animation: plPulse 1.6s ease-in-out infinite; }
+html.phone #lesRing.spot { border-radius: 50%; border-style: dashed; background: rgba(200, 240, 74, .18); }
+html.phone #lesCard { display: block; position: fixed; z-index: 490; left: 50%; transform: translateX(-50%); top: max(10px, env(safe-area-inset-top)); width: min(94vw, 420px); box-sizing: border-box; padding: 10px 12px 10px; border-radius: 22px; background: rgba(250, 250, 247, .97); color: #15180f; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font-family: -apple-system, system-ui, sans-serif; }
+html.phone #lesCard .lsTop { display: flex; align-items: center; gap: 8px; }
+html.phone #lesCard .lsAsk { flex: 1; min-width: 0; font-size: 13px; color: #5b6152; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.phone #lesCard #lesSkip { flex: none; background: none; border: 0; color: #7a8070; font-size: 13px; padding: 6px 2px 6px 8px; }
+html.phone #lesCard .lsStep { display: flex; align-items: baseline; gap: 10px; margin: 8px 2px 6px; }
+html.phone #lesCard .lsN { flex: none; font-size: 13px; font-weight: 700; color: #1c2408; background: #c8f04a; border-radius: 999px; padding: 2px 9px; }
+html.phone #lesCard .lsStep b { font-size: 21px; line-height: 1.15; }
+html.phone #lesCard .lsDots { display: flex; gap: 5px; margin: 0 2px; }
+html.phone #lesCard .lsDots i { flex: 1; height: 4px; border-radius: 2px; background: #dcdfd4; }
+html.phone #lesCard .lsDots i.d { background: #8aa83a; } html.phone #lesCard .lsDots i.on { background: #c8f04a; }
+html.phone #lesCard.end { top: 50%; transform: translate(-50%, -50%); text-align: center; padding: 14px 16px 16px; }
+html.phone #lesCard.end .lsTop { text-align: left; }
+html.phone #lesCard .lsDone { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 4px; font-size: 22px; }
+html.phone #lesCard .lsDone i { font-style: normal; width: 30px; height: 30px; border-radius: 50%; background: #c8f04a; color: #1c2408; font-size: 18px; line-height: 30px; }
+html.phone #lesCard .lsSub { font-size: 14px; color: #5b6152; margin-bottom: 12px; }
+html.phone #lesCard #lesPlay { width: 100%; font-size: 18px; padding: 11px; border-radius: 14px; }
+html.phone body:has(#lesCard.end) #lesRing { display: none; }
+html.phone body:has(#lesCard) #cmdPill, html.phone body:has(#lesCard) #srPill { display: none !important; }   /* a lesson: the Take command pill and Search never cover the ringed button */

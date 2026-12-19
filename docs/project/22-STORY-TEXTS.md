@@ -57,7 +57,7 @@
 3. 💬 Amy *(the medic)*: "Don't stop for anyone who's been bitten. I'm sorry. Don't." **v6**
 4. 💬 Ben *(the farmer)*: "I know a place. My uncle's farm. It's not far." **v6**
 - The overturned truck. 💬 Marcus, stopping dead: "...That's a Route 9 truck." **v6** *(Everyone grabs a crate: the town's first 14 tins.)*
-- The farm. Boots by the old barn door. 💬 Ben: "Those are my uncle's." **v6** *(He says nothing more.)*
+- The farm. Boots by the old barn door. 💬 Ben: "Those are my uncle's boots." **v6** *(He says nothing more.)*
 - Hello. 💬 Marcus, to you: "You got us out. You call it." **v6**
 
 ## Day 1
@@ -107,10 +107,10 @@
 7. ✉️ Marcus: "Eat it." **v7, owner 15 Dec**
 
 **June** · level 1, Greenwater's first trade · ✉️ June · 🟢 · *(your tins are greyed out: "June won't take these.")*
-1. ✉️ June: "Hi neighbors 👋 June, from Greenwater. We've got extra this week. What've you got?"
-2. ✉️ June: "Oh, keep those, hon. We don't eat them. Gran's rule."
-3. ↩︎ "Why not?" → ✉️ June: "I don't push it on folks any more 🤷‍♀️"
-4. ✉️ June, after the trade: "Threw in a jar of pickles. Put them on anything that's bleeding."
+1. ✉️ June: "Hi there 👋 I'm June, from Greenwater, the commune down by the river. We've got more water than we need this week. Want to trade?"
+2. ✉️ June: "It'd have to be fresh food, though. Not tins. We don't eat anything out of a tin."
+3. ↩︎ "Why not?" → ✉️ June: "It's my gran's rule. Never eat anything that can't go bad. We used to tell people, but nobody listened, so I don't bring it up any more."
+4. ✉️ June, after the trade: "I put a jar of pickles in too. Put the juice on any bites or cuts. It helps, believe it or not."
 
 **They don't rot** · level 2, Lena on patrol outside · ✉️ Haven · 🟢
 1. ✉️ Lena: 📷 last week's pile · "burn pile's ready"
@@ -125,7 +125,7 @@
 
 **The first bite** · level 2, the morning after someone is first bitten · 💬 · 🟢
 1. 💬 Amy: "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake." · 💬 Marcus: "We lost two at the camp to it."
-2. 💬 Ben: "June said put pickles on anything bleeding. I'm trying it."
+2. 💬 Ben: "June said pickle juice helps with bites. I'm trying it."
 2b. ✉️ Lena: "pickles??" · ✉️ Ben: "June's gran swears by it" · ✉️ Lena: "that's a salad ben not medicine" **v7, owner 15 Dec**
 3. *(next morning)* 💬 {bitten}: "I feel fine. Starving, though."
 4. 💬 Amy: "Huh."
@@ -712,7 +712,7 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 20. [fight] **new** Lena: "guys"
 21. [fight] Lena · **keep** *(approved, "Three in the yard")*: "three by the fence. I'll take two" ⚑ → **new** "three by the fence. i'll take two" *(lower-case i; she is the lower-case one)*
 22. [fight] **new** Marcus: "Third one's mine."
-- **how?** today Lena: "fighters go by themselves." / "keep the rest near the camp. three down." → **new** Lena: "we go by ourselves. you don't need to do anything" / "just keep everyone else near the camp until it's three down"
+- **how?** today Lena: "fighters go by themselves." / "keep the rest near the camp. three down." → **new** Lena: "we'll handle them. you don't need to do anything" / "just keep everyone else near the camp until it's three down"
 - **done** today `✓ First blood` →
 23. [fight done] **new** Lena: "that's three 😎"
 24. [fight done] **new** Amy: "Anyone scratched? Tell me."
@@ -729,7 +729,7 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 32. [Grow Food] **new** Lena: "ben"
 33. [Grow Food] **new** Ben: "I know. I KNOW."
 - **how?** today "Build, then Garden Plot." / "a farmer works it." → **new** Ben: "Tap Build, then Garden Plot." / "Anyone can work it, but a farmer grows more. That's me 🙋"
-- **done:** **new** Ben: "First bed's in 🌱" · **new** Lena: "ben looks so happy it's weird" · **new** Marcus: 👍 on Ben's line.
+- **done:** **new** Ben: "First bed's in 🌱" · **new** Lena: "ben hasn't stopped smiling. it's weird" · **new** Marcus: 👍 on Ben's line.
 
 ### 3.4 A Second Garden · `HV['A Second Garden']` (Ben)
 
@@ -748,7 +748,7 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 41. **new** Lena: "im not complaining. im reporting" *(the one place she drops the apostrophes: she is tired)*
 42. Amy · **keep** *(approved, "Off the ground")*: "Nobody sleeps on the dirt again. Please."
 - **how?** today "Build, then Tent. two beds each." → **new** Amy: "Build, then Tent. Two beds each." / **new** Amy: "Tired people sleep badly. It matters."
-- **done:** **new** Amy: "Thank you. Real beds make a difference." · **new** Ben: "Two beds each, Lena. Share." · **new** Lena: "no"
+- **done:** **new** Amy: "Thank you. Real beds make a difference." · **new** Ben: "Two beds to a tent, Lena. You'll have to share." · **new** Lena: "no"
 
 ### 3.6 Scrap Economy · `HV['Scrap Economy']` (Marcus)
 
@@ -849,7 +849,7 @@ today: Lena "we made it." · photo · Marcus "night one. done."
 - Lena · approved, 45: "you stopped for that man. i'd have kept running. don't tell marcus" → ⚑ split: "you stopped for that man. i'd have kept running" / "don't tell marcus"
 - **new** Marcus: "I'm in this chat, Lena."
 - **new** Lena: "yeah i know. hi marcus 🙃"
-- **new** Marcus: "Ten seconds. It was ten seconds."
+- **new** Marcus: "We stopped for ten seconds. That's all it was."
 *(⚑ Question for the owner: "don't tell marcus" is a joke only if Marcus can read it. In the group chat he can, so he answers. If you want it to stay a secret, it becomes a private thread, Lena to you, with the first two lines only.)*
 
 ### 3.18 Act 2 to 4 spoken lines (camp, farm) · no change
@@ -878,7 +878,7 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 10. **new** Ben: "Upwind of the garden, please 🌱"
 
 **bite** (spoken, kept in the chat; level 1 to 5)
-- Amy · **keep**: "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake." · Marcus · **keep**: "We lost two at the camp to it." · Ben · **keep** (only if there is a jar): "June said put pickles on anything bleeding. I'm trying it."
+- Amy · **keep**: "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake." · Marcus · **keep**: "We lost two at the camp to it." · Ben · **keep** (only if there is a jar): "June said pickle juice helps with bites. I'm trying it."
 - **new** Lena: "pickles??"
 - **new** Ben: "June's gran swears by it"
 - **new** Lena: "that's a salad ben not medicine"
@@ -924,10 +924,10 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 
 **After the first faction visit** (optional, one each, from whoever is in town)
 - Toll Kings' first text · **new** Lena: "did the bikers just text us. 'lots of pressure actually'"
-- Greenwater's first text · **new** Ben: "June texted! She's lovely. I'd marry her cart"
+- Greenwater's first text · **new** Ben: "June from Greenwater texted! She seems lovely"
 - Quarantine Command · **new** Marcus: "Cooperate. Say nothing extra."
 - Helix · **new** Amy: "Do not answer that one."
-- Foundry · **new** Lena: "hale texts like he talks. in capitals"
+- Foundry · **new** Lena: "hale signs his texts with his full title. who does that"
 
 ### 3.21 Quiet mornings (22, "Quiet mornings", 08:00, one a level). Spoken lines keep; a short answer is new.
 
