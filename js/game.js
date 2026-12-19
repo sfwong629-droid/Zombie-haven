@@ -3069,6 +3069,7 @@ const nightWave = () => (S.hour >= 23 || (S.hour >= 2 && S.hour < 6) ? (S.hour >
 function monsterGeneration() {
   bossWatch(); crisisTick(); finaleTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
   const night = isNight(); if (night !== S.wasNight) { S.wasNight = night; S.nightSpawned = 0; S.waveN = 0; S.nightCap = 0; }
+  if (dirOn() && dirTick()) return;   /* Director prototype (10i-director.js): balance study only, off unless window.ZH_DIR */
   if (S.vanguard) {   /* 3D.269 (owner, 21 Nov, W201): the horde comes first and its boss last */
     const v = S.vanguard;
     if (v.left > 0 && tick % mobGap() === 0 && activeZ() < mobCap() && !(S.col && S.col.open && S.col.q > 0)) {   /* W307: the rest wait until the column is on the road */ mobZombie(S.mobAt || spawnPoint()); v.left--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
@@ -3303,6 +3304,7 @@ function breatherWatch() {
 const FIRST_RAID_LVL = 3, raidsOpen = () => (S.lvl || 1) >= FIRST_RAID_LVL;
 function eventSchedule() {   /* called every game hour */
   const now = S.day + S.hour / 24; breatherWatch(); finaleHour(); crisisHour(); comebackConvoy(); dayHordeHour();   /* 3D.426 */
+  if (dirOn()) dirHour();   /* Director prototype: balance study only */
   if (!fac('toll').met && facOk('toll') && S.hour === 10 && !guest && !S.finale && (S.day >= 7 || (S.day >= 5 && rnd() < .5))) { S.lastStory = 'toll1'; STORY.toll1.run(); }   /* 3D.173 owner: the Toll Kings find the town by day 5-7 (round 3: first met on day 12-18, nothing to raid) */
   if (S.day >= 4 && now >= S.nextRaid) {   /* 3D.64 balance: raiders from day 4 (was 2) */
   if (!raidsOpen()) S.nextRaid = now + 1 + rnd() * .5;   /* 3D.298 (overnight, W183 fix 4): no raiders before level 3, the first sitting; the first comes within 1.5 days of it */
@@ -4240,6 +4242,60 @@ function nurseStep(z, d) {   /* from zai0, for a Nurse: true when this tick is h
   }
   if (z.mode === 'idle' && !z.siege && !fallen.length && tick % 60 === ((z.phase | 0) + 11) % 60 && rnd() < .08 && !S.sv.some((s) => s.hp > 0 && s.w && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * 1.4)) { z.mode = 'zpulse'; z.stateTicks = NURSE.pulse; z.moving = false; return true; }   /* the extra move: idle, nobody near, now and then */
   return false;
+}
+/* ---------------- Director prototype (balance study, 19 Dec 2026; owner: "zombie always coming in outside of boss night or horde") ----------------
+   OFF in the game: it runs only when window.ZH_DIR is set (tools/balance, the study in the "combat and timeline" doc). With it on:
+   - Pressure (S.dir.p, 0 to 100) climbs every game hour, a little faster at higher levels and with a running generator (noise).
+   - Drifters: by day, single zombies walk in from the edge toward the town (weak in daylight, as today) instead of roaming groups.
+   - Rushes: every DIR.rushEvery game days or so, a warned middle-sized attack (DIR.rushShare of the level's big horde) comes two hours
+     later, by day or in the evening; its zombies are at full strength, like the day horde they replace.
+   - The level's horde: when Pressure reaches 100 the boss night is set (today if before noon, else tomorrow) and runs as today
+     (noon warning, horde at 21:00, boss behind it). Pressure then drops to DIR.after and stays at or under DIR.capAfter until the next level,
+     so there is one big horde per level. The every-3-days boss night and the every-4-days day horde are switched off.
+   Nothing here touches a town that does not set ZH_DIR. */
+const DIR = { days: [4, 5, 6, 6], after: 10, capAfter: 60, noise: .25, rushEvery: [1.2, 1.8], rushShare: .6, rushMin: 12, rushIn: 2, drift: [1.2, .12], dayCap: [2, .3] };
+const dirOn = () => !!window.ZH_DIR;
+const dirEra = () => Math.min(3, Math.floor(((S.lvl || 1) - 1) / 5));
+function dirState() { if (!S.dir) S.dir = { p: 0, hLvl: 0, rushes: 0, rushWon: 0, hordes: 0, log: [], next: S.day + 1 + rnd() * .5, drifters: 0, lastDrift: 0 }; return S.dir; }
+function dirHour() {   /* every game hour, from eventSchedule */
+  const D = dirState(), now = S.day + S.hour / 24;
+  S.nextDH = 1e9;   /* the warned day horde becomes the Director's rush */
+  if (!D.armed && S.bossOn == null && !S.vanguard) S.nextBoss = 1e9;   /* no boss every 3 days: only the level's horde */
+  if (S.bossDay === S.day && S.hour >= 22 && D.armed) { D.armed = false; D.hordes++; D.hLvl = S.lvl || 1; D.p = DIR.after; D.log.push({ k: 'horde', day: S.day, lvl: S.lvl || 1 }); }
+  if (!graceOn() && !S.finale) {
+    const gen = (world.buildings || []).some((b) => b.type === 'generator') ? DIR.noise : 0;
+    D.p = Math.min(100, D.p + 100 / (DIR.days[dirEra()] * 24) + gen);
+    if (D.hLvl >= (S.lvl || 1)) D.p = Math.min(DIR.capAfter, D.p);   /* one horde per level */
+  }
+  if (D.p >= 100 && !D.armed && !S.rush && (S.lvl || 1) >= 2) { D.armed = true; S.nextBoss = S.hour < 12 ? S.day : S.day + 1; S.bossWaits = 0; }
+  /* rushes: not on a horde day or the day before it, not in a breather */
+  if (!S.rush && now >= D.next && !D.armed && D.p < 90 && !graceOn() && !S.finale && !S.crisis && (S.lvl || 1) >= 2) {
+    const ok = (S.hour >= 8 && S.hour <= 16) || (S.hour >= 17 && S.hour <= 21);
+    if (ok) dirRushWarn(); }
+  if (S.rush && !S.rush.came && S.day * 24 + S.hour >= S.rush.atH) dirRushArrive();
+}
+function dirRushWarn() {
+  const D = dirState(), n = Math.max(DIR.rushMin, Math.round(bossMob() * DIR.rushShare)), side = dhSide();
+  S.rush = { n, side, atH: S.day * 24 + S.hour + DIR.rushIn, came: false, left: 0, out: 0, kill0: 0, night: S.hour + DIR.rushIn >= 20, day: S.day, h: S.hour + DIR.rushIn };
+  D.rushes++; D.next = S.day + S.hour / 24 + DIR.rushEvery[0] + rnd() * (DIR.rushEvery[1] - DIR.rushEvery[0]);
+  note('important', `🧟 A rush is coming · ${n} from the ${dhSideName[side]}`, { key: 'rush', log: `About ${n} zombies are heading for the ${dhSideName[side]} fence. Two hours.` });
+}
+function dirRushArrive() {
+  const R = S.rush; R.came = true; R.pt = dhPoint(R.side); const first = Math.max(1, Math.min(Math.round(R.n * .4), Math.max(1, mobCap() - activeZ())));
+  for (let i = 0; i < first; i++) dirRushZombie(); R.left = R.n - first; R.gap = Math.max(20, Math.floor(1000 / Math.max(1, R.left)));
+  SFX('alarm'); note('critical', `🧟 Rush at the ${dhSideName[R.side]} fence · ${R.n}`, { key: 'rush', threats: true, live: () => !!(S.rush && S.rush.came) }); S.alert = Math.max(S.alert || 0, 1200);
+}
+function dirRushZombie() { spawn(Math.max(0, Math.min(COLS - 1, S.rush.pt[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, S.rush.pt[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.rush = true; if (!isNight()) z.dh = true; S.rush.out++; }
+function dirTick() {   /* every tick, from monsterGeneration; true = the usual daytime spawning is skipped */
+  const D = dirState(), R = S.rush;
+  if (R && R.came) {
+    if (R.left > 0 && tick % R.gap === 0 && activeZ() < mobCap()) { dirRushZombie(); R.left--; }
+    if (R.left <= 0 && !S.z.some((z) => z.rush && z.hp > 0)) { D.rushWon++; D.log.push({ k: 'rush', day: R.day, h: R.h, n: R.out, lvl: S.lvl || 1 }); renownGain(Math.round(R.out * DH.ren), 'Rush beaten'); S.mat = Math.min(scrapCap(), (S.mat || 0) + Math.round(R.out * DH.scrap)); S.rush = null; } }
+  if (isNight()) return false;
+  if (S.day < ROAM.day || (S.stage || 0) < 2) return false;   /* day 1 and the first goal: as today */
+  const lv = S.lvl || 1, perH = DIR.drift[0] + DIR.drift[1] * lv, cap = Math.round(DIR.dayCap[0] + DIR.dayCap[1] * lv), gap = Math.round(1000 / perH);
+  if (tick - (D.lastDrift || 0) >= gap && activeZ() < cap + (S.rush ? S.rush.n : 0)) { spawn(); D.lastDrift = tick; D.drifters++; }
+  return true;
 }
 /* ---------------- town systems ---------------- */
 const xpNeed = (s) => { const p = professions[s.job]; const b = (p && p.master) || 60, l = s.l || 1; return Math.round(l < 5 ? b : b * (1 + (l - 4) * .6)); };
