@@ -1758,7 +1758,10 @@ const BUILD4 = {
     P.put(cyl(.5, .55, .3, 20), '#9a948a', M4(0, .15, 0)); P.put(cyl(.44, .44, .02, 20), '#5d8aa8', M4(0, .28, 0)); cy(P, .08, .1, .6, '#9a948a', 0, .5, 0); P.put(cyl(.2, .08, .1, 14), '#9a948a', M4(0, .82, 0)); P.put(cyl(.17, .17, .01, 14), '#5d8aa8', M4(0, .87, 0));
     for (const k of [-1, 1]) { cy(P, .03, .03, 1.9, '#5a3b23', k * 2.1, .95, 0); rodP(P, k * 2.1, 1.85, 0, 0, 1.6, k * .02, .006, '#2e2a26'); for (let i = 1; i < 5; i++) { const t = i / 5; P.win(box(.06, .08, .06), M4(k * 2.1 * (1 - t), 1.85 - .25 * t - .05, 0)); } }
     bx(P, .6, .2, .4, '#8a6038', 1.9, .4, 1.9, .5); for (const k of [-1, 1]) cy(P, .2, .2, .05, '#5a3b23', 1.9 + k * .1, .2, 1.9 + k * .17, .5, Math.PI / 2); },
-  watertower: (P, w, d) => {   // water tower: braced steel legs, a ladder, a catwalk with railing round a banded tank, a pointed roof and a pipe down to a valve
+  watertower: (P, w, d) => {   /* owner 19 Dec ("show the pump and the well underneath it ... Because it's storing the water"): the tower stands back, the well and pump in front feed it */
+    BUILD4.towerBody(xformP(P, -.32, -.32, 0, .82), w, d); BUILD4.well(xformP(P, .62, .42, 0, .6), w, d); BUILD4.pumpSet(xformP(P, -.45, .78, 0, .5), w, d);
+    rodP(P, .3, .12, .5, -.05, .12, .78, .035, '#8f9aa6'); rodP(P, -.84, .12, .78, -.84, .12, -.2, .035, '#8f9aa6'); },
+  towerBody: (P, w, d) => {   // water tower: braced steel legs, a ladder, a catwalk with railing round a banded tank, a pointed roof and a pipe down to a valve
     const L = w * .28, H = 2.4; for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rodP(P, x * L * 1.1, 0, z * L * 1.1, x * L * .8, H, z * L * .8, .05, '#5f666e');
     for (const y of [.8, 1.6]) for (const [a, b, c, e] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { const k = L * (1.1 - .3 * y / H); rodP(P, a * k, y, b * k, c * k, y, e * k, .02, '#5f666e'); }
     for (const [a, b, c, e] of [[-1, 1, 1, 1], [1, 1, -1, 1]]) rodP(P, a * L * 1.1, 0, b * L * 1.1, c * L * .85, 1.6, e * L * .85, .015, '#5f666e');
@@ -1767,7 +1770,7 @@ const BUILD4 = {
     P.put(cyl(w * .34, w * .34, 1.0, 24), '#8fa6b2', M4(0, H + .55, 0)); for (let i = 0; i < 4; i++) P.put(cyl(w * .345, w * .345, .04, 24), '#5f7682', M4(0, H + .1 + i * .3, 0));
     P.put(new THREE.ConeGeometry(w * .37, .45, 24), '#5f7682', M4(0, H + 1.27, 0)); cy(P, .05, .05, .1, '#4a5560', 0, H + 1.53, 0);
     for (const k of [-1, 1]) rodP(P, k * .12, 0, L * 1.2, k * .12, H, w * .41, .015, '#3a3e42'); for (let i = 1; i < 12; i++) { const t = i / 12; bx(P, .24, .015, .015, '#3a3e42', 0, t * H, L * 1.2 + (w * .41 - L * 1.2) * t); }
-    cy(P, .06, .06, H, '#4a5560', -L * .3, H / 2, -L * .3); bx(P, .3, .3, .3, '#4a5560', -L * .3, .15, -L * .3); cy(P, .1, .1, .03, '#c83a32', -L * .3, .35, -L * .3); },
+    cy(P, .06, .06, H, '#4a5560', -L * .3, H / 2, -L * .3); },
   kennel: (P, w, d) => {   // kennel: a dog house with a pitched roof and a name board, a fenced run, two dogs, bowls, a bone and a straw bale
     bx(P, .8, .55, .6, '#8a6038', -.3, .28, -.35); for (let i = 0; i < 5; i++) bx(P, .81, .02, .61, '#6a4528', -.3, .08 + i * .11, -.35); gableRoof(P, -.3, .55, -.35, .8, .6, .3, '#6a3a2e');
     bx(P, .26, .32, .02, '#2a1e14', -.3, .2, -.04); bx(P, .3, .08, .02, '#e8c36a', -.3, .45, -.03);
