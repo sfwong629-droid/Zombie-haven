@@ -120,13 +120,15 @@
      which keeps the town's scrap reserve), and make a better weapon at the Workshop when research allows and scrap is spare.
      The old "crafting: weapons for fighters" line had no code under it, so every bot town fought bare-handed. */
   const FIGHT = new Set(['Guard', 'Police Officer', 'Scavenger', 'Soldier']);
-  const CRAFT_W = ['katana', 'axe', 'spear', 'nailbat', 'machete', 'crossbow'];
+  const CRAFT_W = ['sledge', 'katana', 'axe', 'crossbow', 'shotgun', 'rifle', 'spear', 'nailbat'];   /* best first */
+  const wantAtk = () => ((S.lvl || 1) >= 12 ? 32 : (S.lvl || 1) >= 7 ? 27 : 20);   /* Dec 19 owner: by level 15 a player has long since moved past crowbars */
   function gearTick() {
     const order = [...S.sv].filter((q) => q.hp > 0 && !['away', 'errand'].includes(q.mode)).sort((a, b) => (FIGHT.has(b.job) ? 1 : 0) - (FIGHT.has(a.job) ? 1 : 0));
     const armory = W.buildings.some((b) => b.type === 'armory' || (D[b.type] && D[b.type].fam === 'armory'));
     for (const q of order) for (let n = 0; n < 4; n++) { const g = Z.gearUpgrade(q); if (!g) break; if (g.buy) { if (!armory) break; const c = Z.ITEMS[g.id].cost; if (S.mat < c + 20) break; S.mat -= c; S.inv = S.inv || {}; S.inv[g.id] = (S.inv[g.id] || 0) + 1; X.gearBought = (X.gearBought || 0) + 1; } if (!Z.equip(q, g.id)) break; X.gearOn = (X.gearOn || 0) + 1; }
-    if (Z.craft) for (let k = 0; k < 6 && S.mat > 60; k++) { const worst = order.find((q) => FIGHT.has(q.job) && ((Z.ITEMS[(q.eq || {}).weapon] || {}).atk || 0) < 20); if (!worst) break; let made = false;
-      for (const id of CRAFT_W) { if (S.mat < Math.ceil(Z.ITEMS[id].cost * 1.3) + 1 + 40) continue; if (Z.craft(id)) { X.crafted = (X.crafted || 0) + 1; Z.equip(worst, id); made = true; break; } } if (!made) break; }
+    if ((S.lvl || 1) >= 6 && !have('workshop') && ok('workshop')) place('workshop');   /* crafting needs the Workshop (the Workbench grown up) */
+    if (Z.craft) for (let k = 0; k < 8 && S.mat > 60; k++) { const atk = (q) => (Z.ITEMS[(q.eq || {}).weapon] || {}).atk || 0, worst = order.filter((q) => atk(q) < wantAtk()).sort((a, b) => (FIGHT.has(b.job) - FIGHT.has(a.job)) || atk(a) - atk(b))[0]; if (!worst) break; let made = false;
+      for (const id of CRAFT_W) { if (Z.ITEMS[id].atk <= atk(worst) || S.mat < Math.ceil(Z.ITEMS[id].cost * 1.3) + 1 + 40) continue; if (Z.craft(id)) { X.crafted = (X.crafted || 0) + 1; Z.equip(worst, id); made = true; break; } } if (!made) break; }
   }
   /* smart player (AP.smart, also turns on AP.expert): what a player does with Take command and the warnings. During a fight, the Medkit on
      the most hurt fighter (half their health back for 1 medicine, the command bar's rule, at most one every 10 game minutes); when a Rush,
