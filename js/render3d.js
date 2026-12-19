@@ -16,6 +16,7 @@ const G = window.ZHG;
    a softer light ramp, fuller trees, shaped cars and a live fire (shader flames, embers, smoke and real firelight). Off by default. */
 const NEWFIRE = (() => { try { return new URLSearchParams(location.search).get('fire') !== 'old' && localStorage.getItem('zhFire') !== 'old'; } catch (e) { return true; } })();   /* world look step 1 (owner, 17 Dec: "A: code only"): the live fire everywhere; ?fire=old shows the old one */
 const LOOK2 = (() => { try { return new URLSearchParams(location.search).get('look') === '2' || localStorage.getItem('zhLook') === '2'; } catch (e) { return false; } })();
+const TERR2 = (() => { try { return new URLSearchParams(location.search).get('terr') !== '0'; } catch (e) { return true; } })();   // the new ground for everyone (owner 19 Dec); ?terr=0 shows the old one
 const T = 2.4;                                                    // world units per tile; the survivor is 1.09 tall. V3D.3: 1.6 -> 2.4 (buildings 1.5x vs survivors, the ink-town mockup proportions)
 const SQ2 = Math.SQRT2, ELEV = Math.asin(.5);
 const DIR = new THREE.Vector3(Math.cos(ELEV) / SQ2, Math.sin(ELEV), Math.cos(ELEV) / SQ2);   // toward the camera: 30° up, from the +x +y corner
@@ -292,7 +293,7 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
         g = mix(g, g * vec3(1.08, 1.06, .97), smoothstep(.72, .90, fleck) * grass);      // sunlit blades (subtle)
         g *= 1. - .08 * (gn(p * 2.2 + 4.) - .5) * (1. - grass);                       // dirt: soft mottling, no specks
         g = mix(g, g * .80, smoothstep(.66, .80, gn(vec2(p.x * 1.6, p.y * 5.) + 11.)) * (1. - grass) * .7);   // ruts
-        ${LOOK2 ? `{   /* look study: grass blades, clover and small flowers, dry bare patches; dirt with cracks, stones and boot prints */
+        ${TERR2 ? `{   /* look study (in the game for everyone since 19 Dec, owner: "The terrain, sure"): grass blades, clover and small flowers, dry bare patches; dirt with cracks, stones and boot prints */
           float bl = gn(vec2(p.x * 26. + p.y * 9., p.y * 26. - p.x * 9.)), bl2 = gn(vec2(p.x * 11. - p.y * 21., p.y * 11. + p.x * 21.) + 5.);
           g *= mix(1., .7 + .55 * bl * bl2, grass); g *= mix(1., .8 + .3 * gn(p * 1.1 + 2.), grass); g = mix(g, g * vec3(.72, .85, .6), grass * smoothstep(.6, .75, gn(p * 5.3 + 1.)) * .7);
           { vec2 q = p * 3.2, ci = floor(q), cf = fract(q); float on = step(.84, gh(ci + 2.)) * grass, dd = length(cf - vec2(gh(ci + 4.), gh(ci + 6.)) * .7 - .15);
