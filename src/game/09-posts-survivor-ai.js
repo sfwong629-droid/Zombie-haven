@@ -303,6 +303,7 @@ function chooseLifePurpose(s) {
   s.dest = roamDest(s); s.mode = 'walk'; s.purpose = 'roam'; s.why = 'Strolling through town'; s.stateTicks = 600;
 }
 const activeZ = () => S.z.filter((z) => z.hp > 0 && !z.human).length;
+const CROWD_N = 3, CROWD_R = 7;   /* 19 Dec: what counts as a crowd for a worker outside */
 function gearUpgrade(s) { if (s.dummy) return null;   /* best improvement for any slot: free from the stash first, else buy basic gear at the Armory with scrap */
   let best = null, gain = 0; const JOBFX = { cook: 'Cook', medic: 'Medic', fix: 'Mechanic', farm: 'Farmer', hivis: 'Engineer' }, sco = (it) => itemScore(it) + (it && JOBFX[it.fx] === s.job ? 6 : 0);   /* 3D.155 a survivor prefers the gear of their own profession */
   for (const slot of SLOTS) { if (s.mine && s.mine[slot] && (s.eq || {})[slot] === s.mine[slot]) continue;   /* 3D.464 bug B4: the player's own pick stays on */
@@ -372,6 +373,13 @@ function ai(s) {
   if (s.errand && (s.mode === 'errand' || s.mode === 'away')) { errandAi(s); return; }   /* V3D.17 */
   if (s.cmd && cmdAi(s)) return;   /* 3D.449 Take command: a led fighter follows the player's order first */
   if (s.mode === 'fix') { fixTick(s); return; }
+  /* 19 Dec (owner: "why can't the worker just know to do it"): a worker out in the open by day who sees a crowd coming (3 or more zombies
+     within 7 tiles) heads indoors before it reaches them, and comes out once the door is clear (the 'hiding' rule). Balance rerun: at level 15
+     the deaths were farmers, medics and scavengers caught outside by daytime crowds of 6 to 24, and nothing the player could tap saved them. */
+  if (!isFighter(s) && !isNight() && tick % 30 === s.i % 30 && !insideBuilding(s) && !s.carrying && !s.rescuing && ['goFacility', 'goWork', 'work', 'walk', 'wait', 'free', 'postCombat', 'loot', 'chat', 'campfire', 'pitch', 'gather', 'hammer'].includes(s.mode)) {
+    let n = 0, nz = null, nd = 1e9; for (const z of S.z) { if (z.hp <= 0 || z.zoo || z.human || z.mode === 'zleave' || z.mode === 'appear') continue; const d = dist(z.w, s.w); if (d < CROWD_R) { n++; if (d < nd) { nd = d; nz = z; } } }
+    if (n >= (window.ZH_CROWD_N ?? CROWD_N)) { if (s.mode === 'chat') endChat(s); if (s.mode === 'pitch') endPitch(s); if (s.mode === 'gather') { s.gatherAt = null; s.activity = null; } startHide(s, nz); if (s.mode === 'hide') { s.why = `${n} zombies coming: heading inside`; return; } }
+  }
   if (['goFacility', 'useFacility', 'goWork', 'work', 'walk', 'wait', 'free', 'goFire', 'fightFire', 'postCombat', 'loot', 'chat', 'campfire', 'pitch', 'gather', 'hammer'].includes(s.mode) && tick % 6 === s.i % 6 && !insideBuilding(s)) { const th = threatOf(s); const busyCarry = (s.carriedLoot && s.carryAmt && s.purpose === 'gath-back') || (s.haul && s.purpose === 'haul-put'); if (th && busyCarry && !(th.target === s && dist(th.w, s.w) < 1.3)) { /* 3D.28: carriers deliver first, fight only when cornered */ } else if (th) { if (s.mode === 'chat') endChat(s); if (s.mode === 'gather') { s.gatherAt = null; s.activity = null; } if (s.mode === 'pitch') endPitch(s); s.fire = null; s.faceW = null; if (isFighter(s) || (th.human && s.hp >= s.max * .5)) { engage(s, th); emote(s, '😤', 70); } else { startHide(s, th); emote(s, '😱', 90, true); } return; } }
   if (s.mode === 'loot') {   /* V3D.12: walking over to a zombie's dropped bag */
     const bag = (S.bags || []).find((b) => b.id === s.lootId && !b.opened); if (!bag) { s.lootId = null; enterPost(s); return; }
