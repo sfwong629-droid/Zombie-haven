@@ -184,6 +184,11 @@ function bagsTick() {
 function drawBagFx() {   /* glints on waiting bags, a burst of stars when one opens */
   for (const b of S.bags || []) {
     const p = project(b.w.x, b.w.y), u = hudU();
+    if (!b.opened && isNight() && window.ZHIcons) {   /* idea 1: at night a waiting bag wears a small glowing marker, so it can be found in the dark and tapped */
+      const im = ZHIcons.img('parts'), y = p.y - 16 * u + Math.sin(tick / 9 + b.t0) * 2 * u, r = 9 * u, gl = ctx.createRadialGradient(p.x, y, 0, p.x, y, r * 2.4);
+      ctx.save(); gl.addColorStop(0, 'rgba(255,236,160,.55)'); gl.addColorStop(1, 'rgba(255,236,160,0)'); ctx.fillStyle = gl; ctx.fillRect(p.x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+      ctx.beginPath(); ctx.arc(p.x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = b.rar === 'common' ? '#f2c14e' : '#c77dff'; ctx.stroke();
+      if (im && im.complete) ctx.drawImage(im, p.x - r * .75, y - r * .75, r * 1.5, r * 1.5); ctx.restore(); continue; }
     if (!b.opened) { const k = ((tick + b.id.length * 13) % 70) / 70; if (k < .35) { ctx.save(); ctx.globalAlpha = Math.sin(k / .35 * Math.PI); ctx.fillStyle = '#fff6c2'; hudStar(p.x + 5 * u, p.y - 13 * u, 3.6 * u, k * 4); ctx.fill(); ctx.restore(); } continue; }
     const t = (b.f = (b.f || 0) + 1) / 60; if (t > 1.2) continue;
     ctx.save(); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + .3, r = (6 + 34 * Math.min(1, t * 2.2)) * u, al = Math.max(0, 1 - t / 1.1);

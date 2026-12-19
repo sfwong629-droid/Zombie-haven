@@ -165,7 +165,7 @@ function collectNight(b) {
   S[r] = (S[r] || 0) + ns.n; if (r !== 'rp') flow(r, 'Night shift', ns.n); b.ns = null; S.nsTaps = (S.nsTaps || 0) + 1;
   floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .3 }, t: `+${ns.n} ${NS_SIGN[r]}`, col: '#b9ccff', a: 90, big: true }); SFX('reward'); ui(); return true;
 }
-function hitNight(px, py) { for (const b of world.buildings) { const c = b._ns; if (c && c.ready && tick - c.t < 8 && Math.hypot(px - c.x, py - c.y) < c.r * 1.6) return b; } return null; }
+function hitNight(px, py) { const now = performance.now(); for (const b of world.buildings) { const c = b._ns; if (c && c.ready && now - c.ms < 600 && Math.hypot(px - c.x, py - c.y) < c.r * 1.6) return b; } return null; }
 function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job runs; a white bubble with a moon-blue rim when it is done */
   const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
   ctx.save();
@@ -183,7 +183,7 @@ function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job run
   if (im && im.complete) ctx.drawImage(im, x - 14 * z, y - 15 * z, 28 * z, 28 * z);
   const t = '🌙 +' + ns.n; ctx.font = `800 ${Math.round(13 * z)}px Manrope, system-ui, sans-serif`; const tw = ctx.measureText(t).width + 8 * z;
   ctx.beginPath(); ctx.roundRect(x + r * .45, y - r - 5 * z, tw, 18 * z, 9 * z); ctx.fillStyle = '#26345f'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + r * .45 + tw / 2, y - r + 4 * z);
-  ctx.restore(); b._ns = { x, y, r, t: tick, ready: true };
+  ctx.restore(); b._ns = { x, y, r, t: tick, ms: performance.now(), ready: true };   /* timed in real ms: on a slow phone at 3x the clock can jump past a tick window between two frames */
 }
 function newProduce(b, d, cap) {   /* 3D.77: the power, fuel and ammo buildings */
     if (b.burnt || b.fire) return d.fam === 'pump' || d.fam === 'greenhouse' || d.fam === 'fuel' || d.fam === 'ammo' || d.fam === 'ammo2';

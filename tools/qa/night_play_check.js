@@ -25,7 +25,7 @@ const SIZES = [[390, 844], [375, 667], [430, 932]];
     const bags = () => p.evaluate(() => ZH.S.bags.filter((b) => !b.opened).map((b) => ({ x: b.w.x, y: b.w.y })));
     r.lyingAfter5s = (await bags()).length; const mat0 = await p.evaluate(() => ZH.S.mat);
     const first = (await bags()).sort((a, c) => Math.hypot(a.x - spot.x, a.y - spot.y) - Math.hypot(c.x - spot.x, c.y - spot.y))[0];
-    await Q.clearCards(p); await click(first.x, first.y); r.leftAfterTap = (await bags()).length; r.matGain = Math.round((await p.evaluate(() => ZH.S.mat)) - mat0);
+    await Q.clearCards(p); await p.evaluate(() => { ZH.S.z.length = 0; }); await click(first.x, first.y); r.leftAfterTap = (await bags()).length; r.matGain = Math.round((await p.evaluate(() => ZH.S.mat)) - mat0);
     r.guarded = await p.evaluate(() => { const B = ZH.S.bags.find((b) => !b.opened); ZH.S.z.push({ type: 'walker', hp: 10, max: 10, w: { x: B.w.x + .4, y: B.w.y }, mode: 'idle' }); ZH.tapBag(B); const still = !B.opened; ZH.S.z.length = 0; return still; });
     // by day an idle survivor fetches it
     // by day: someone goes for it, and once it has lain 1.5 hours of daylight it is counted as swept up (the cloud browser runs the game slowly, so the clock is moved on)
