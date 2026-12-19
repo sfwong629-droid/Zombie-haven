@@ -1665,6 +1665,20 @@ const BUILD4 = {
     { const A = -.9, y = H * .58, at = (r) => [Math.sin(A) * r, Math.cos(A) * r]; let [x, z] = at(.36); cy(P, .62, .16, .2, '#e8e2d4', x, y, z, A, Math.PI / 2); [x, z] = at(.47); cy(P, .5, .5, .01, '#c9c3b6', x, y, z, A, Math.PI / 2); [x, z] = at(.2); cy(P, .05, .05, .3, '#5a5f66', x, y, z, A, Math.PI / 2);
       for (const k of [-1, 1]) { const [x1, z1] = at(.47); rodP(P, x1 + Math.cos(A) * .45 * k, y, z1 - Math.sin(A) * .45 * k, ...(() => { const [x2, z2] = at(.95); return [x2, y, z2]; })(), .012, '#5a5f66'); } { const [x2, z2] = at(.97); bx(P, .1, .1, .1, '#3a3e42', x2, y, z2, A); } }   /* owner 19 Dec: "a huge dish so that ... player would know"; no hut ("Do we even need that little house") */
     bx(P, .5, .5, .35, '#5a5f66', .55, .25, -.55); P.win(box(.08, .06, .01), M4(.45, .38, -.37)); rodP(P, .55, .45, -.55, .08, .6, -.08, .02, '#2e2e2e'); },
+  ammofactory: (P, w, d) => {   // owner 19 Dec ("No slope top building, please", "two barrels on each corner", ammo boxes and a gun rack): a flat-roofed corrugated steel works with a roll-up door onto a press line, roof vents and a stack, a loading pallet of ammo crates, a rifle rack
+    const cw = w * .66, cd = d * .6, oz = -.18, H = 1.5, fz = oz + cd / 2, x0 = -w * .1; bx(P, cw + .2, .1, cd + .2, '#8a857a', x0, .05, oz);
+    bx(P, cw, H, cd, '#7d868c', x0, H / 2 + .1, oz); for (let i = 0; i < 22; i++) bx(P, .03, H - .05, .01, '#6a7278', x0 - cw / 2 + .1 + i * (cw - .2) / 21, H / 2 + .1, fz + .006); bx(P, cw + .1, .14, cd + .1, '#5a6066', x0, H + .17, oz); bx(P, cw + .1, .04, cd + .1, '#c8a23a', x0, H + .03, oz);
+    const dx = x0 + cw * .12; bx(P, 1.0, .95, .02, '#2a2d30', dx, .58, fz + .01); bx(P, 1.0, .3, .03, '#a8aeb2', dx, 1.0, fz + .02); for (let i = 0; i < 4; i++) bx(P, 1.0, .015, .035, '#8a9196', dx, .88 + i * .06, fz + .02); for (const k of [-1, 1]) bx(P, .08, 1.1, .06, '#c8a23a', dx + k * .54, .6, fz + .03);
+    bx(P, .8, .05, .25, '#3a3e42', dx, .45, fz - .2); for (let i = 0; i < 5; i++) cy(P, .025, .025, .25, '#8f9aa6', dx - .32 + i * .16, .48, fz - .2, 0, Math.PI / 2); for (let i = 0; i < 3; i++) bx(P, .12, .08, .1, '#5d6b44', dx - .25 + i * .25, .52, fz - .2);
+    P.win(box(.5, .14, .01), M4(x0 - cw * .3, 1.15, fz + .012)); bx(P, .55, .03, .03, '#3a3e42', x0 - cw * .3, 1.07, fz + .02); sideSign(P, x0 - cw * .3, .7, fz + .04, '#4a4e2e', 'ammo', 1.1);
+    for (const x of [-.6, .2]) { cy(P, .14, .14, .2, '#9aa0a6', x0 + x, H + .34, oz - .1); cy(P, .18, .14, .06, '#6a7076', x0 + x, H + .47, oz - .1); }
+    cy(P, .12, .14, 1.3, '#5f666e', x0 + cw / 2 - .3, H + .8, oz - .15); cy(P, .15, .15, .06, '#3a3e42', x0 + cw / 2 - .3, H + 1.45, oz - .15);
+    const px = w * .36, pz = fz + .2; bx(P, .9, .1, .7, '#a87a4a', px, .05, pz); for (let i = 0; i < 4; i++) bx(P, .9, .02, .1, '#8a5f3a', px, .11, pz - .3 + i * .2);
+    const ab = (x, y, z, r = 0) => { bx(P, .3, .16, .18, '#5d6b44', x, y + .08, z, r); bx(P, .32, .03, .2, '#4a5636', x, y + .17, z, r); bx(P, .12, .05, .005, '#e8c33a', x, y + .09, z + .092, r); };
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) for (let j = 0; j < 2; j++) ab(px - .3 + i * .3 + r * .15, .12 + r * .19, pz - .12 + j * .26);
+    const rx = -w * .43, rz = fz + .3; for (const k of [-1, 1]) bx(P, .05, .75, .05, '#6f4a2c', rx, .375, rz + k * .32); bx(P, .05, .05, .7, '#6f4a2c', rx, .72, rz); bx(P, .14, .05, .7, '#6f4a2c', rx + .04, .06, rz);
+    for (let i = 0; i < 3; i++) { const z = rz - .2 + i * .2; bx(P, .04, .55, .04, '#2e3236', rx + .1, .45, z, 0, 0, -.18); bx(P, .06, .22, .05, '#6a4528', rx + .07, .12, z, 0, 0, -.18); }
+    drumP(P, x0 + cw / 2 + .3, oz - .2, '#b2493f'); },
   bench: (P, w, d) => BUILD2.bench(xformP(P, 0, 0, 0, .66), w, d),   // owner 19 Dec ("It looks huge ... compared to everything else"; "Just take out the cover"): the carpenter's bench at the survivors' size, no cover
   ammobench: (P, w, d) => {   // owner 19 Dec ("it just looks huge", "maybe add some ammo box. next to it. Or like gun rack"): the reloading bench at the survivors' size, ammo boxes and a rifle rack
     BUILD2.ammobench(xformP(P, -.15, -.2, 0, .66), w, d);
@@ -1683,7 +1697,7 @@ const BUILD4 = {
     cy(P, .065, .065, .5, '#8f9aa6', -.3, .9, .2); cy(P, .1, .1, .04, '#5f666e', -.3, .7, .2); cy(P, .09, .09, .14, '#c83a32', -.3, .95, .2); cy(P, .11, .11, .02, '#c83a32', -.3, 1.08, .2); rodP(P, -.3, 1.15, .2, -.3, 1.15, .7, .065, '#8f9aa6'); cy(P, .065, .065, 1.15, '#8f9aa6', -.3, .58, .7); cy(P, .06, .06, .02, '#e8e2d4', -.22, .85, .2, 0, 0, Math.PI / 2);
     bx(P, .5, .85, .28, '#9aa0a6', .45, .55, -.45); bx(P, .52, .04, .3, '#6a7076', .45, .99, -.45); bx(P, .22, .12, .01, '#1e2a22', .45, .78, -.305); P.win(box(.18, .08, .01), M4(.45, .78, -.3)); for (let i = 0; i < 6; i++) bx(P, .05, .04, .012, i === 0 ? '#3aa84a' : i === 1 ? '#c83a32' : '#3a3e42', .34 + (i % 3) * .11, .62 - Math.floor(i / 3) * .07, -.303); bx(P, .14, .03, .012, '#e8c33a', .45, .42, -.303);
     rodP(P, .45, .14, -.31, .45, .14, .02, .025, '#3a3e42'); rodP(P, .45, .14, .02, .4, .5, .14, .025, '#3a3e42'); },
-  greenhouse: (P, w, d) => { const k = +(PICK.get('gh') || 1); BUILD4['greenhouse' + (k >= 0 && k <= 3 ? k : 1)](P, w, d); },   /* owner 19 Dec ("all white ... semi-transparent ... round top"): styles to pick from (?gh=1..3) */
+  greenhouse: (P, w, d) => { const k = +(PICK.get('gh') || 1); BUILD4['greenhouse' + (k >= 0 && k <= 3 ? k : 1)](P, w, d); },   /* owner 19 Dec ("all white ... semi-transparent ... round top"): styles to pick from (?gh=1..3); picked 1 ("use one for greenhouse") */
   greenhouse1: (P, w, d) => ghHoop(P, w, d, { R: .95, sy: 1.15 }),   // a round-top hoop house of white film, wooden ends with a door
   greenhouse2: (P, w, d) => ghHoop(P, w, d, { R: .95, sy: 1.45, roll: 1, peak: 1 }),   // a taller, peaked hoop house with the sides rolled up
   greenhouse3: (P, w, d) => {   // a glass house: white frames, clear glass on a low wall, a ridge vent
@@ -1702,7 +1716,7 @@ const BUILD4 = {
     bx(P, .015, H, D2, '#bfe0d4', W2 / 2, .45 + H / 2 - .2, 0); bx(P, .4, H - .05, .02, '#efebe2', W2 / 2 + .01, .5, .2);
     for (const s of [-1, 1]) { bx(P, W2 - .4, .05, .35, '#8a6038', -.1, .55, s * .4); for (let i = 0; i < 9; i++) { cy(P, .06, .05, .1, '#b2593a', -W2 / 2 + .35 + i * (W2 - .7) / 8, .63, s * .4); P.put(lump(.08, i, .3), i % 3 ? '#5f9a3a' : '#7fae4a', M4(-W2 / 2 + .35 + i * (W2 - .7) / 8, .76, s * .4)); } }
     for (let i = 0; i < 4; i++) { cy(P, .08, .06, .14, '#b2593a', W2 / 2 + .3, .07, -.6 + i * .22); P.put(lump(.08, i + 9, .3), '#e8a8c0', M4(W2 / 2 + .3, .2, -.6 + i * .22)); } cy(P, .08, .1, .18, '#5d8a6a', W2 / 2 + .35, .09, .55); },
-  fuelstill: (P, w, d) => { const k = +(PICK.get('fs') || 1); BUILD4['fuelstill' + (k >= 1 && k <= 3 ? k : 1)](P, w, d); },   /* owner 19 Dec: styles to pick from (?fs=1..3) */
+  fuelstill: (P, w, d) => { const k = +(PICK.get('fs') || 3); BUILD4['fuelstill' + (k >= 1 && k <= 3 ? k : 3)](P, w, d); },   /* owner 19 Dec: styles to pick from (?fs=1..3); picked 3 ("three for the fuel still") */
   fuelstill2: (P, w, d) => {   // a reflux column still: a steel drum boiler on a brick firebox, a tall copper column with bands, a condenser to a jug
     bx(P, .9, .35, .6, '#a8604a', -.2, .175, -.2); P.win(box(.3, .12, .01), M4(-.2, .14, .105)); cy(P, .28, .28, .75, '#6a7076', -.2, .55, -.2, 0, 0, Math.PI / 2); for (const x of [-.48, .08]) cy(P, .3, .3, .04, '#4e555c', x, .55, -.2, 0, 0, Math.PI / 2);
     cy(P, .09, .09, 1.6, '#c4884a', -.2, 1.6, -.2); for (let i = 0; i < 6; i++) cy(P, .11, .11, .04, '#a8703a', -.2, .95 + i * .26, -.2); cy(P, .13, .1, .12, '#c4884a', -.2, 2.45, -.2); cy(P, .03, .03, .14, '#e8e2d4', -.1, 2.3, -.1, 0, Math.PI / 2);
