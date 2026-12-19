@@ -12059,7 +12059,8 @@ function bldLayout() {   /* every kind once, packed round the Camp with a tile b
   const big = BLD_LIST.slice().sort((p, q) => (DEFS[q].w * DEFS[q].h) - (DEFS[p].w * DEFS[p].h));   /* the big ones first, nearest the Camp */
   for (const t of big) { if (t === 'hq' && hq) { bldAt[t] = hq; continue; } const d = DEFS[t];
     for (const [x, y] of cand) if (!near(x, y, d.w, d.h) && Wd.footprintCheck(world, x, y, d).ok) { const b = { type: t, x, y, w: d.w, h: d.h, rot: 0, hp: 100, max: 100, lvl: 1, q: d.q, a: d.a, staff: null, bldTest: true }; world.buildings.push(b); bldAt[t] = b; break; } }
-  Wd.bump(world);
+  for (const [tx, ty] of [...TREE_SPOTS, ...ROCK_SPOTS]) if (world.buildings.some((b) => tx >= b.x - 1 && tx <= b.x + b.w && ty >= b.y - 1 && ty <= b.y + b.h)) { const n = treeNode(tx, ty); n.left = 0; n.regrow = 1e9; }   /* owner 19 Dec ("being blocked by the tree"): no tree or rock on or beside a test building */
+  Wd.bump(world); if (window.ZH3D && ZH3D.dirty) ZH3D.dirty();
 }
 function bldGo() { const b = bldAt[bldType]; if (b) { centerOn(b.x + b.w / 2, b.y + b.h / 2, bldZ); selected = { kind: 'building', ref: b }; } }   /* the game's own selection ring marks it */
 function bldDraw() {
