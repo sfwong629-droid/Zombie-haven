@@ -323,10 +323,10 @@
      the same 9000 guard, so the same path. Every tile it keys is on the map (the start and the goal are walkable; a neighbour is keyed only
      once it is walkable, or on the map for a zombie's wall step). avoid (a Set of 'x,y' strings) is still asked with the string key. */
   const NDX = [1, -1, 0, 0], NDY = [0, 0, 1, -1], NT = COLS * ROWS, HCAP = 4 * 9000 + 8;
-  const PB = new Float64Array(NT), PS = new Int32Array(NT), PP = new Int32Array(NT), PQ = new Int32Array(NT); let PG = 0;
+  const PB = new Float64Array(NT), PS = new Int32Array(NT), PP = new Int32Array(NT), PQ = new Int32Array(NT); const TS = new Int32Array(NT), TB = new Uint8Array(NT), TC = new Float64Array(NT), TA = new Float64Array(NT); let PG = 0;
   const HF = new Float64Array(HCAP), HGv = new Float64Array(HCAP), HX = new Int32Array(HCAP), HY = new Int32Array(HCAP);
   function findPathN(w, s, g, z, wallCost, avoid) {
-    if (++PG > 2e9) { PG = 1; PS.fill(0); PQ.fill(0); }
+    if (++PG > 2e9) { PG = 1; PS.fill(0); PQ.fill(0); TS.fill(0); }
     const gen = PG, gx = g.x, gy = g.y, eOn = !!(w.edges && w.edges.size); let hn = 0;
     const hpush = (x, y, gg, f) => { let i = hn++; HF[i] = f; HGv[i] = gg; HX[i] = x; HY[i] = y;
       while (i > 0) { const p = (i - 1) >> 1; if (HF[p] <= HF[i]) break; let t = HF[p]; HF[p] = HF[i]; HF[i] = t; t = HGv[p]; HGv[p] = HGv[i]; HGv[i] = t; t = HX[p]; HX[p] = HX[i]; HX[i] = t; t = HY[p]; HY[p] = HY[i]; HY[i] = t; i = p; } };
@@ -340,10 +340,12 @@
       const ci = cx * ROWS + cy; if (cg > (PS[ci] === gen ? PB[ci] : 1e9)) continue;
       if (cx === gx && cy === gy) { const out = []; let k = ci; while (PQ[k] === gen) { out.push({ x: (k / ROWS) | 0, y: k % ROWS }); k = PP[k]; } return out.reverse(); }
       for (let d = 0; d < 4; d++) {
-        const nx = cx + NDX[d], ny = cy + NDY[d]; let extra = 0;
+        const nx = cx + NDX[d], ny = cy + NDY[d]; if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;   /* off the map: walkable says no, and a wall step needs the map */ let extra = 0;
         if (eOn) { const eg = edgeBetween(w, cx, cy, nx, ny); if (edgeShuts(eg, z)) { if (!wallCost) continue; extra = wallCost; } }
-        if (!walkable(w, nx, ny, z)) { const wl = wallCost && inMap(nx, ny) && !buildingAt(w, nx, ny) ? wallAt(w, nx, ny) : null; if (!wl) continue; extra += wallCost; }
-        const k = nx * ROWS + ny, ng = cg + stepCost(w, nx, ny) + extra + (avoid && avoid.has(key(nx, ny)) ? 6 : 0);
+        const k = nx * ROWS + ny;
+        if (TS[k] !== gen) { TS[k] = gen; let tb = 0; if (!walkable(w, nx, ny, z)) { const wl = wallCost && !buildingAt(w, nx, ny) ? wallAt(w, nx, ny) : null; tb = wl ? 1 : 2; } TB[k] = tb; if (tb < 2) { TC[k] = stepCost(w, nx, ny); TA[k] = avoid && avoid.has(key(nx, ny)) ? 6 : 0; } }   /* speed study: a tile's own answers (walkable / wall step, step cost, avoid) asked once a search; nothing changes during one */
+        const tb = TB[k]; if (tb === 2) continue; if (tb === 1) extra += wallCost;
+        const ng = cg + TC[k] + extra + TA[k];
         if (ng < (PS[k] === gen ? PB[k] : 1e9)) { PB[k] = ng; PS[k] = gen; PP[k] = ci; PQ[k] = gen; hpush(nx, ny, ng, ng + Math.abs(nx - gx) + Math.abs(ny - gy)); }
       }
     }
