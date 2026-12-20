@@ -149,7 +149,7 @@ function acquireEnemy(s) {   // V2.12: only fighters go looking for a fight; the
   if (s.fleeT > 0 || !isFighter(s) || (s.carriedLoot && s.carryAmt) || s.hp < s.max * (retreatPct() + traitRetreat(s)) / 100) return false;
   if (s.focusUntil > tick && s.hp < s.max * .55) s.focusUntil = 0;   /* 3D.75: a hurt fighter peels off the boss */
   if (s.focusUntil > tick) { const b = S.z.find((z) => z.type === 'boss' && z.hp > 0 && z.mode !== 'zleave'); if (b) { if (s.target !== b) engage(s, b); return true; } s.focusUntil = 0; }   /* 3D.71: the player said all together on the boss */   /* 3D.63: below their retreat bar they don't step in (they'd turn and flee the next tick); carriers deliver first */
-  const cfg = jobAI[s.job] || jobAI.Civilian, rng = (S.alert > 0 && (s.job === 'Guard' || s.job === 'Police Officer') ? 9 : cfg.aggro) * (policy() === 'defend' ? 1.4 : policy() === 'produce' ? .8 : 1) * traitRange(s) * (atPost(s) ? 1.25 : 1);
+  const cfg = jobAI[s.job] || jobAI.Civilian, rng = (S.alert > 0 && (s.job === 'Guard' || s.job === 'Police Officer') ? 9 : cfg.aggro) * (policy() === 'defend' ? 1.4 : policy() === 'produce' ? .8 : 1) * traitRange(s) * (atPost(s) ? 1.25 : 1) * hbRange(s);
   const sweep = sweepOn(s);   /* 3D.299 A12 tuning: the dawn sweep */
   let best = null, bs = 1e9;
   for (const z of S.z) {
@@ -160,7 +160,7 @@ function acquireEnemy(s) {   // V2.12: only fighters go looking for a fight; the
     if (d > rng && !(onPerson && d <= rng + 3) && !(sweep && !z.human)) continue;
     if (s.hp < s.max * (hasT(s, 'brave') ? .5 : hasT(s, 'cautious') ? .75 : .6) && !onPerson) continue;   /* hurt fighters only step in to defend someone (V2.43: Brave sooner, Cautious later) */
     const allies = S.sv.filter((q) => q !== s && q.target === z && ['chase', 'attack', 'recover'].includes(q.mode)).length;
-    const sc = d - (onPerson ? 3 : 0) - (allies === 1 ? 1.2 : 0) + (allies >= 2 ? 2.5 * (allies - 1) : 0) + z.hp / 60 - (z.hp < z.max * .3 ? 1.2 : 0);   /* V3D.14: finish off the nearly dead; 3D.66 study: pairing up helps, but a third and fourth on the same zombie count against it (pile-ons while another zombie went free) */
+    const sc = d - (onPerson ? 3 : 0) - (allies === 1 ? 1.2 : 0) + (allies >= 2 ? 2.5 * (allies - 1) : 0) + z.hp / 60 - (z.hp < z.max * .3 ? 1.2 : 0) + hbPairSc(s, z);   /* V3D.14: finish off the nearly dead; 3D.66 study: pairing up helps, but a third and fourth on the same zombie count against it (pile-ons while another zombie went free) */
     if (sc < bs) { bs = sc; best = z; }
   }
   if (!best) return false; s.target = best; s.mode = 'chase'; s.stateTicks = 9999; s.path = null; s.facility = null; s.activity = null;
@@ -199,7 +199,8 @@ function repelRaid() {   /* V3D.13: raiders in town → everyone healthy helps: 
   const able = S.sv.filter((q) => q.hp >= q.max * (hasT(q, 'brave') ? .35 : .5) && !(q.fleeT > 0) && !(isFighter(q) && !canFight(q)) && !q.rescuing && !q.carrying && !(q.carriedLoot && q.carryAmt) && !(q.haul && q.purpose === 'haul-put') && !['down', 'away', 'errand', 'hospital', 'rescueTo', 'rescueCarry', 'chase', 'attack', 'recover', 'goFire', 'fightFire'].includes(q.mode));
   let n = 0;
   for (const q of able) {
-    const t = raiders.slice().sort((a, b) => (a.mode === 'rsmash' ? -9 : 0) - (b.mode === 'rsmash' ? -9 : 0) || dist(a.w, q.w) - dist(b.w, q.w))[0];   /* arsonists first */
+    const role = hbRaidRole(q, raiders); if (role === 'hide' || role === 'help') { hbRaidHide(q, raiders, role === 'help'); continue; }   /* step 7 */
+    const t = role || raiders.slice().sort((a, b) => (a.mode === 'rsmash' ? -9 : 0) - (b.mode === 'rsmash' ? -9 : 0) || dist(a.w, q.w) - dist(b.w, q.w))[0];   /* arsonists first */
     const helpers = S.sv.filter((x) => x.target === t && ['chase', 'attack', 'recover'].includes(x.mode)).length;
     if (!isFighter(q) && helpers >= 3) continue;   /* enough hands on that one */
     q.fleeT = 0; q.hideAt = null; engage(q, t); q.why = `${isFighter(q) ? 'Defending' : 'Helping drive off'} a ${RK(t).name.toLowerCase()} raider`; n++;
@@ -242,7 +243,7 @@ function assignRescue() {   /* V2.37: anyone not already in an emergency can be 
     || (['chase', 'attack', 'recover'].includes(r.mode) && !S.z.some((z) => z.hp > 0 && dist(z.w, r.w) < Math.max(2.2, rangeOf(r) + 1))))); if (!free.length) return false;   /* 3D.63: a shooter mid-fight isn't 'free' just because no zombie is at arm's length */
   let best = null, bs = -1e9;
   for (const q of downs) { const crowd = S.z.filter((z) => z.hp > 0 && dist(z.w, q.w) < 2.5).length, urgency = 3000 / Math.max(300, q.bleed || 1);
-    for (const r of free) { if (!q.ordered && crowd >= (isFighter(r) ? 2 : 1) + (hasT(r, 'caring') ? 1 : 0)) continue; if (q.ordered ? false : crowd >= (hasT(r, 'caring') ? 3 : 2) && !isFighter(r)) continue;   /* 3D.71: left alone, nobody walks into zombies (a fighter into one at most); the player's Send rescue goes anyway */ if (crowd && lastStand()) continue;   /* 3D.48 */   /* non-fighters don't walk into a crowd (Caring: up to two zombies) */ if (r.job === 'Medic' && onShift(r) && dist(r.w, q.w) > 10) continue;   /* 3D.67: a Medic on shift only leaves for someone down close by */ const sc = (jobAI[r.job] || jobAI.Civilian).rescue * 3 + (r.job === 'Medic' ? 6 : 0) + (hasT(r, 'caring') ? 8 : 0) - dist(r.w, q.w) + urgency + (q.ordered ? 40 : 0) - (r.mode === 'useFacility' ? 4 : 0) - (['chase', 'attack', 'recover'].includes(r.mode) ? 3 : 0); if (sc > bs) { bs = sc; best = { r, q }; } } }
+    for (const r of free) { if (!q.ordered && crowd >= (isFighter(r) ? 2 : 1) + (hasT(r, 'caring') ? 1 : 0) + hbRescueCrowd(r, q)) continue; if (q.ordered ? false : crowd >= (hasT(r, 'caring') ? 3 : 2) && !isFighter(r)) continue;   /* 3D.71: left alone, nobody walks into zombies (a fighter into one at most); the player's Send rescue goes anyway */ if (crowd && lastStand()) continue;   /* 3D.48 */   /* non-fighters don't walk into a crowd (Caring: up to two zombies) */ if (r.job === 'Medic' && onShift(r) && dist(r.w, q.w) > 10) continue;   /* 3D.67: a Medic on shift only leaves for someone down close by */ const sc = (jobAI[r.job] || jobAI.Civilian).rescue * 3 + (r.job === 'Medic' ? 6 : 0) + (hasT(r, 'caring') ? 8 : 0) - dist(r.w, q.w) + urgency + (q.ordered ? 40 : 0) - (r.mode === 'useFacility' ? 4 : 0) - (['chase', 'attack', 'recover'].includes(r.mode) ? 3 : 0) + hbRescueSc(r, q); if (sc > bs) { bs = sc; best = { r, q }; } } }
   if (!best) return false;
   if (best.r.mode === 'useFacility') { best.r.sleeping = false; best.r.activity = null; } if (best.r.mode === 'hiding') best.r.hideAt = null;
   best.q.rescuer = best.r; best.r.rescuing = best.q; best.r.rsProg = null;   /* 3D.465 bug B2: a fresh rescue starts its own progress check */ best.r.target = null; best.r.facility = null; best.r.dest = null; best.r.path = null; best.r.mode = 'rescueTo'; best.r.why = `Rescuing ${best.q.name}${hasT(best.r, 'caring') ? ' (Caring)' : ''}`; note('routine', `${best.r.name} is rescuing ${best.q.name}.`); return true;

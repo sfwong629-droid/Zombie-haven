@@ -197,7 +197,7 @@ function persSocialHour() {
         s.sulk = { w: q.id, d: S.day, t: tick + 24000 }; q.sulk = { w: s.id, d: S.day, t: tick + 24000 }; emote(q, '😤', 100); const b = bondOf(s, q); s.rel ||= {}; q.rel ||= {}; s.rel[q.id] = q.rel[s.id] = Math.max(0, b - 6);   /* the talk itself gives +3 back */
         persMood(s, -1, 'a row with ' + q.name); persMood(q, -1, 'a row with ' + s.name); } } }
     /* greet a newcomer */
-    if (!s.greeted && !s.founder && (s.daysHere || 0) < 1 && S.day > 1) { const g = S.sv.filter((q) => q !== s && q.w && q.hp > 0 && !q.sleeping && (q.daysHere || 0) >= 1 && freeNow(q) && freeNow(s) && ((persOf(q).d.social || 0) > 0 || (persOf(q).d.heart || 0) > 0)).sort((x, y) => dist(x.w, s.w) - dist(y.w, s.w))[0];
+    if (!s.greeted && !s.founder && (s.daysHere || 0) < 1 && S.day > 1) { const g = S.sv.filter((q) => q !== s && q.w && q.hp > 0 && !q.sleeping && (q.daysHere || 0) >= 1 && freeNow(q) && freeNow(s) && ((persOf(q).d.social || 0) > 0 || (persOf(q).d.heart || 0) > 0) && !((S.wary || 0) > S.day && (persOf(q).d.heart || 0) <= 0)).sort((x, y) => dist(x.w, s.w) - dist(y.w, s.w))[0];
       if (g) { s.greeted = 1; emote(g, '👋', 110); addBond(g, s, 6); persMood(s, 2, g.name + ' said hello'); persSay(g, s, [`Welcome. I'm ${g.name}. Shout if you need anything.`, 'Thanks. Really.']); } }
   }
 }
@@ -213,6 +213,7 @@ function persLoss(q, s) {   /* from bondsOnDeath, before the bonds are cleared *
 }
 const persChg = (s, k, txt) => { const p = persOf(s); p.chg ||= []; if (p.chg.some((c) => c.k === k)) return false; p.chg.push({ k, t: txt, d: S.day }); if (p.chg.length > 4) p.chg.shift(); return true; };
 function persDawn() {   /* 6:00 */
+  hbDawn();
   const fought = S.barkFought === S.day || S.barkFought === S.day - 1;
   for (const s of S.sv) { if (!s.name || s.hp <= 0 || s.mode === 'away') continue; const p = persOf(s);
     if (fought) p.hard = (p.hard || 0) + 1;

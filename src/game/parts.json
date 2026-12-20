@@ -80,6 +80,10 @@
   "starts": "/* ---------------- Personality, step 1: who they are, on the card (owner, 20 Dec: \"add personalities\", \"Add more personality\", then \"Yes, start with step 1 now\") ----------------"
  },
  {
+  "file": "12c-human.js",
+  "starts": "/* ---------------- Human behaviour, steps 6 to 11 (owner, 20 Dec: \"it should all be very human like\"; plan in docs/project/53-SURVIVOR-BEHAVIOUR.md) ----------------"
+ },
+ {
   "file": "13-goals-advisor.js",
   "starts": "/* ---------------- V2.19 guided goals (one system at a time, then random missions) + event log ---------------- */"
  },
