@@ -107,7 +107,8 @@ def compare(old, new):
 
 async def load_one(br, port, save_text, ls, tag):
     ctx = await br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1, is_mobile=True, has_touch=True)
-    ls = dict(ls or {}); ls['zombieHavenR1'] = save_text; ls['zhSlot'] = '1'
+    ls = dict(ls or {}); ls['zhSlot'] = '1'
+    if save_text is not None: ls['zombieHavenR1'] = save_text
     await ctx.add_init_script("window.ZH_NO_LOAD_WAIT=1;window.requestAnimationFrame=()=>0;if(!sessionStorage.getItem('zhPut')){sessionStorage.setItem('zhPut','1');localStorage.clear();const L=" + json.dumps(ls) + ";for(const k in L)localStorage.setItem(k,L[k]);sessionStorage.setItem('zhSlot','1')}")
     pg = await ctx.new_page(); errs, warns = [], []
     pg.on('pageerror', lambda e: errs.append(str(e)[:400]))
