@@ -359,3 +359,19 @@ The combat and timeline study is about to work on "fighters dying at night". Rul
 - A fresh game played from day 1 (2 seeds, 12 days) ran with no errors and nobody lost, with or without personality.
 - Checks: `tools/qa/personality_check.js`, `clock_check.js` and `daily_check.js` all pass, and so does the full test suite.
 - **Before merging:** the combat thread shelved its night-fighter build, so nothing on the game branch clashes. Research came out a little lower (most at level 3, from only 2 seeds); worth another look after merging.
+
+### Open problem: small towns (found at the end of the night)
+
+More runs at level 3 (6 seeds of 30 days, then 4 seeds of 20 days with each part switched on alone) show early towns make less with personality:
+
+| Level 3, 20 days, 4 seeds | Food made a day | Water made a day | Water in stock |
+|---|---|---|---|
+| Today's game | 21.7 | 26.7 | 60 |
+| Own clocks only (`window.ZH_P35 = 0`) | 18.9 | 23.3 | 31 |
+| Everything | 17.2 | 20.4 | 16 |
+
+- Workers spend more of the day at work (43% of shift hours vs 31%), yet make less, and "pitching in" (help when stocks run low) shows up where it didn't before. So the loss is in what the buildings make, not in time worked.
+- A likely chain: food stocks stay below full, so the farms keep drinking water, so water runs low. Why food is lower is not found yet.
+- Every research still gets finished; deaths are the same (1 vs 2).
+- Levels 9 and 15 don't show it.
+- Next: find the cause at level 3 before merging, or turn steps 2 to 5 on only from Haven level 5 (the owner's choice on the card).
