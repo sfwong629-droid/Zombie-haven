@@ -351,10 +351,11 @@ The combat and timeline study is about to work on "fighters dying at night". Rul
 | Workers still at work at 12:00 | 6% | 22% |
 | Food, water, research made | same | same, within noise |
 | Deaths per day, 10-day runs (L9 / L15) | 0.26 / 0.28 | 0.28 / 0.28 |
-| Deaths in 30-day runs (L9 / L15 / L3) | 6 / 6 / 1 | 3 / 3 / 0 |
+| Deaths in 30-day runs, 4 seeds each (L9 / L15) | 23 / 31 | 21 / 21 |
 | Mood (average) | 77 to 96 | 84 to 97 |
-| Friend pairs after 30 days (L9 / L15) | 81 / 161 | 128 / 221 |
+| Research, 30-day runs (L3 / L9 / L15) | 42 / 148 / 424 | 34 / 140 / 418 (a little lower) |
 
 - The first version had early birds asleep when a late boss horde came in, and one run lost five people who bled out. The bedtime rule on alert nights fixed it: no bleed-outs in the next 8 runs.
+- A fresh game played from day 1 (2 seeds, 12 days) ran with no errors and nobody lost, with or without personality.
 - Checks: `tools/qa/personality_check.js`, `clock_check.js` and `daily_check.js` all pass, and so does the full test suite.
-- **Before merging:** the combat thread's night-fighter build touches the same survivor code (`09-posts-survivor-ai.js`). Merge that first, then rerun the checks and one round of town runs.
+- **Before merging:** the combat thread shelved its night-fighter build, so nothing on the game branch clashes. Research came out a little lower (most at level 3, from only 2 seeds); worth another look after merging.
