@@ -1801,6 +1801,15 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     t.ok(m['shep'] and m['int'] == 50, f"a reload on the shepherd's night brings the shepherd back, no free kill {m}")
     t.ok(not errs5 and not errs6, f'no page errors {(errs5 + errs6)[:1]}'); await ctx.close()
 
+    # a boss in town when the game is closed walks back in on load, at the health it had
+    ctx, pg, errs7 = await open_game(br, port, 'keep7')
+    bs = await pg.evaluate("""()=>{const S=ZH.S;S.hour=22;ZH.spawnBoss('mutant');const b=S.z.find(z=>z.type==='boss');b.hp=Math.round(b.max*.4);return {save:ZH.serialize(),hp:b.hp,max:b.max}}""")
+    await ctx.close()
+    ctx, pg, errs8 = await open_game(br, port, 'keep8', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(bs['save'])})}}")
+    m = await pg.evaluate("()=>{ZH.step(5);const b=ZH.S.z.find(z=>z.type==='boss'&&z.hp>0);return b?{hp:b.hp,max:b.max,bk:b.bk,on:ZH.S.bossOn}:null}")
+    t.ok(m and m['max'] == bs['max'] and abs(m['hp'] - bs['hp']) <= 2 and m['bk'] == 'mutant' and m['on'] is not None, f"a boss in town comes back after a reload at its health {bs['hp']}/{bs['max']}: {m}")
+    t.ok(not errs7 and not errs8, f'no page errors {(errs7 + errs8)[:1]}'); await ctx.close()
+
 async def t_oldring(br, port, t):   # overnight save check (20 Dec): a town saved by 3D.269 with tile walls, a spur wall and one broken tile: converted to wall pieces on load, its ring must still seal the camp once repaired
     save = open(os.path.join(ROOT, 'tests', 'data', 'oldsave_3D269_ring.json')).read()
     ctx, pg, errs = await open_game(br, port, 'ring', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
