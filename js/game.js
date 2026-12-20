@@ -2320,9 +2320,26 @@ function crSpot(p) { const t = Wd.nearestWalkable(world, Math.floor(p.x), Math.f
 function crBack(s, why, k = 2.5) {   /* step back toward the town centre (or the rally point) */
   const to = CR.rally || townCentre(), p = crToward(s.w, to, Math.min(k, dist(s.w, to))), sp = crSpot(p) || to;
   s.target = null; s.mode = 'walk'; s.purpose = null; s.dest = sp; s.path = null; s.stateTicks = 150; s.why = why; }
+/* retreat (owner, 20 Dec, on a call: "if three of his directions have zombies, a human will retreat ... unless he's surrounded on all sides"):
+   a fighter in a fight who sees 5+ zombies within 4 tiles backs off toward the side with none, leaning toward the town centre (inside the walls),
+   for about 4 game minutes, and only turns on a zombie that is actually on them. With zombies on every side they stand and fight. */
+const CR_SECT = 8;
+function crEscape(s) {
+  const zs = S.z.filter((z) => crLive(z) && dist(z.w, s.w) < 4); if (zs.length < 5) return null;
+  const blocked = new Array(CR_SECT).fill(0);
+  for (const z of zs) { const a = Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x), k = ((Math.round(a / (2 * Math.PI / CR_SECT)) % CR_SECT) + CR_SECT) % CR_SECT; blocked[k]++; blocked[(k + 1) % CR_SECT] += .5; blocked[(k + CR_SECT - 1) % CR_SECT] += .5; }
+  const c = townCentre(), ca = Math.atan2(c.y - s.w.y, c.x - s.w.x), inW = Wd.inWallZone(Math.floor(s.w.x), Math.floor(s.w.y));
+  let best = null, bs = -1e9;
+  for (let k = 0; k < CR_SECT; k++) { if (blocked[k] >= 1) continue; const a = k * 2 * Math.PI / CR_SECT;
+    const p = crSpot({ x: s.w.x + Math.cos(a) * 3.5, y: s.w.y + Math.sin(a) * 3.5 }); if (!p || dist(p, s.w) < 1.5) continue;
+    const far = S.z.filter((z) => crLive(z) && dist(z.w, p) < 3).length;
+    const sc = -far * 2 - blocked[k] * 3 + Math.cos(a - ca) * (inW ? 1 : 2.5); if (sc > bs) { bs = sc; best = p; } }
+  return best || 'boxed';
+}
 /* acquireEnemy filter: true = leave this zombie alone */
 function crSkip(s, z, d, onPerson) {
   if (z.human) return false;
+  if (crOn('retreat') && s.escT > tick && !(z.target === s && d < 1.2)) { crC('escSkip'); return true; }
   if (crOn('pickoff') && isNight() && !(onPerson && d < 3)) { const pack = crN(z.w, 2.5); if (pack >= 3 && pack > 2 * crMates(s, 4)) { crC('pickSkip'); return true; } }
   if (crOn('rally') && CR.rally && isFighter(s) && dist(z.w, CR.rally) > 3.5 && !(onPerson && d < 3)) return true;
   if (crOn('towers') && isNight()) { const p = myPost(s); if (p && postActive(p) && dist(z.w, postPt(p)) > rangeOf(s) + 1.6 && !(onPerson && d < 2.5)) return true; }
@@ -2337,6 +2354,9 @@ function crFight(s) {
     else if (tick % 10 === s.i % 10 && !(s.ggCd > tick)) { const n = S.z.filter((z) => crLive(z) && dist(z.w, s.w) < 1.6 && (z.target === s || dist(z.w, s.w) < 1.1)).length;
       if (n >= 3 || (n >= 2 && s.hp < s.max * .6)) { crC('gg'); s.ggT = tick + 50; s.ggCd = tick + 140; s.mode = 'chase'; s.stateTicks = 9999; return true; } }
   }
+  if (crOn('retreat') && tick % 10 === s.i % 10 && !(s.escCd > tick)) { const e = crEscape(s);
+    if (e === 'boxed') crC('boxed');
+    else if (e) { crC('escape'); s.escT = tick + 240; s.escCd = tick + 300; s.skipZ = { z: t, t: tick + 240 }; s.target = null; s.mode = 'walk'; s.purpose = null; s.dest = e; s.path = null; s.stateTicks = 200; s.why = 'Too many coming: falling back'; if (rnd() < .3) emote(s, '😰', 60); return true; } }
   if (tick % 30 !== s.i % 30) return false;
   const onP = crOnPerson(t) && t.target !== s;
   if (crOn('pickoff') && isNight() && !onP) { const pack = crN(t.w, 2.5); if (pack >= 3 && pack > 2 * crMates(s, 4)) { crC('pickBack'); s.skipZ = { z: t, t: tick + 300 }; crBack(s, 'Too many: backing off'); return true; } }
