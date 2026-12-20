@@ -5237,14 +5237,14 @@ function persHtml(u, tall, row) {
 const clockOn = () => !S.campAt && (S.day || 1) >= 2 && window.ZH_CLOCK !== 0;
 const p35 = () => clockOn() && window.ZH_P35 !== 0;   /* steps 3 to 5 alone off (window.ZH_P35 = 0), for A/B runs */
 const sleepOf = (s) => (clockOn() && s && s.name ? persOf(s).sleep : 'regular');
-const shiftOff = (s) => ({ early: -1, owl: 1 }[sleepOf(s)] || 0);
+const shiftOff = (s) => (window.ZH_NOSHIFT ? 0 : { early: -1, owl: 1 }[sleepOf(s)] || 0);
 const myShifts = (s) => { const o = s ? shiftOff(s) : 0; return o ? shifts().map(([a, b]) => [Math.max(5, a + o), Math.min(19, b + o)]) : shifts(); };
 const myShiftNow = (s) => myShifts(s).find(([a, b]) => S.hour >= a && S.hour < b);
 function clockWake(s) { const t = sleepOf(s), k = (s.id * 263) % 1500; return t === 'early' ? -1000 + (k % 700) : t === 'owl' ? 1300 + (k % 900) : k - 500; }   /* ticks after 6:00: early 5:00-5:42, regular 5:30-7:00, owl 7:18-8:12 */
 const nightAlert = () => S.day === S.nextBoss || S.bossOn != null || activeZ() >= 8;   /* a boss night or a crowd at the walls: nobody turns in early */
 function bedBar(s) {   /* how tired before bed at night (the old rule when clocks are off) */
   const t = sleepOf(s) === 'early' && nightAlert() ? 'regular' : sleepOf(s), late = S.hour >= 22 || S.hour < 5, j = (s.id * 7) % 12;
-  if (t === 'early') return 15 - (S.hour >= 21 || S.hour < 5 ? 30 : 0) + j;
+  if (t === 'early' && !window.ZH_EARLYBED) return 35 - (S.hour >= 21 || S.hour < 5 ? 40 : 0) + j;   /* early birds turn in from 21:00 (from 20:00 cost small towns building time: level 3 runs, 20 Dec) */
   if (t === 'owl') return clockOn() ? (S.hour < 5 ? 15 : S.hour >= 23 ? 80 : 100) + j : 60 - (late ? 30 : 0) + j;   /* owls stay up until about midnight to 1:00 */
   return (hasT(s, 'owl') ? 60 : 35) - (late ? 30 : 0) + j;
 }
