@@ -813,7 +813,8 @@ html.phone .flPaper .fpNote { display: block; color: #7a6a52; font-size: 12.5px;
 html.phone .flFoot { margin: 14px 4px 6px; }
 html.phone .flFoot b { display: block; font: 700 16px -apple-system, system-ui, sans-serif; }
 html.phone .flFoot small { display: block; font-size: 13px; color: rgba(255,255,255,.55); margin-top: 2px; }
-html.glass.phone #infoPanel.flLong .ph h3 { font-size: 21px; white-space: normal; line-height: 1.15; }
+html.glass.phone #infoPanel.flLong .ph h3 { font-size: 21px !important; white-space: normal; line-height: 1.15; overflow: visible; }   /* !important: over titleFit's inline size (20 Dec) */
+html.glass.phone #infoPanel.tTwo .ph h3 { white-space: normal; line-height: 1.1; overflow: visible; }   /* overnight 20 Dec: titleFit's two-line title (src/game/24-panels.js) */
 html.phone .flPaper b, html.phone .flPaper i, html.phone .flPaper s, html.phone .flTile .flPg b, html.phone .flTile .flPg i { color: inherit !important; text-shadow: none !important; }
 html.phone .flPaper b, html.phone .flTile .flPg b { font-weight: 700; }
 
