@@ -142,6 +142,7 @@ const SH_STANCE = { attack: { icon: '⚔', name: 'Attack' }, hold: { icon: '✋'
 /* starting a run */
 function startStronghold(destId, ids, opts = {}) {
   const D = SH_DEFS[destId], d = EXP_DEFS[destId] || { name: destId, icon: '⚔' }; if (!D) return { ok: false, why: 'Unknown stronghold' }; if (S.sh) return { ok: false, why: 'A squad is already inside' };
+  if (!opts.practice && (S.shKO || {})[destId] === S.day) return { ok: false, why: 'The squad is still getting over it: back tomorrow' };   /* overnight 20 Dec: after a knockout (set only in the Stronghold test) */
   if (!opts.practice && (S.shTryDay || {})[destId] === S.day) return { ok: false, why: 'The squad was beaten back from there today: try again tomorrow' };   /* 3D.125 the loss cooldown was recorded but never read */
   if (!opts.practice && shSecured(destId)) return { ok: false, why: 'That place is secured: nothing is left to fight there' };
   const lvl = Math.max(1, Math.min(20, opts.lv || (!opts.practice && shMemLvl(destId)) || S.lvl || 1)), plan = D.raid ? null : shMakePlan(destId, lvl); if (plan) shSetPlan(plan); else shUseLayout(destId); const cap = shCap(!!D.raid); const ms = (ids || []).map((id) => S.sv.find((q) => q.id === id)).filter(Boolean).slice(0, opts.practice ? 8 : cap);
@@ -182,6 +183,7 @@ function shTick() {
   const H = S.sh; if (!H) return;   /* 3D.115 the pace (and the slow-mo while someone is selected) is set in simTick */
   H.t++; const live = H.units.filter((s) => s.hp > 0); if (H.plan && H.plan.solids && H.plan.solids.length) { for (const u of live) shSolidPush(u); for (const z of H.zs) if (z.hp > 0) shSolidPush(z); if (H.allies) for (const a of H.allies) if (a.hp > 0) shSolidPush(a); }
   for (const f of H.fx) f.a--; H.fx = H.fx.filter((f) => f.a > 0);
+  if (SHLAB) for (const u of H.units) u.downT = u.hp > 0 ? null : u.downT == null ? H.t : u.downT;   /* overnight 20 Dec: when each one fell, for the knockout's "last one standing" */
   if (H.phase === 'done') return; if (!live.length) return shEnd(false);
   /* rooms wake when someone walks in */
   if (!H.camp) for (const z of H.zs) { const zr = shRoomAt(z.w) || z.room; z.hid = z.hp > 0 && (!H.rev[zr] || (!H.lit && (H.plan.dark[zr] || (H.gloom && zr !== H.plan.startRoom)) && !live.some((s) => dist(s.w, z.w) < (H.gloom ? 4 : 3)))); }   /* behind a shut door: unseen. 3D.281 in a dark room: unseen until someone is within 3 tiles */
@@ -290,6 +292,7 @@ function shEnd(won, fled) {
   const H = S.sh; if (!H || H.phase === 'done') return; H.phase = 'done'; const D = SH_DEFS[H.dest], d = EXP_DEFS[H.dest] || { name: H.dest, icon: '⚔', loot: { mat: [3, 5] } };
   if (fled && H.winOnExit) { won = true; fled = false; }
   shMemSave(H, won);   /* 3D.302 the place remembers, however the visit ended */
+  if (SHLAB && !won && !fled && !H.camp && H.units.some((u) => !u.ally) && H.units.every((u) => u.ally || u.hp <= 0)) return shKnockout(H);   /* overnight 20 Dec: the knockout, only in the Stronghold test */
   if (H.practice) { S.sh = null; shPanel(); showEventPopup({ title: won ? 'PRACTICE: CLEARED' : 'PRACTICE OVER', text: `${H.kills} enemies down in ${Math.round(H.t / 60)} s of fighting. Nothing was lost or gained.`, buttons: [{ label: 'AGAIN', fn: () => showShPractice() }, SHLAB ? { label: 'DONE', fn: () => showShPractice() } : { label: 'DONE' }] }); return; }
   const entry = (() => { for (const w of world.walls.values()) if (w.type === 'gate' && w.y < Wd.BUILD.y0) return tc(w.x, w.y + 1); return tc(7 + OFF, 7 + OFF); })();
   const lost = [], hurt = [], loot = { ...H.loot }, lines0 = []; let recruit = null; const items = [];
@@ -338,6 +341,34 @@ function shEnd(won, fled) {
   if (!H.practice && (won || (H.camp && fled && !unseen))) paperTrip(H.dest, H.units.filter((s) => !s.ally).map((s) => s.name), true);   /* 3D.526 (W311): a stronghold's end hands out its papers like a trip (one, the next of its place's threads in order, level reached) */
   saveGame(); ui();
 }
+/* overnight 20 Dec (owner: "knockout first", and for what it costs, "both"): when the whole squad is down in a stronghold nobody dies. The screen
+   goes black, they come round at the Haven's gate, and someone fitting is named for bringing them home: the last one standing (fell 20 s or more
+   after the rest), a friendly faction's patrol, or DJ Moth from the road. The cost: everyone on 20% health, everything carried from this visit is
+   dropped inside (loot, finds, keys), and each loses one worn piece of gear that is not their weapon. The place keeps its memory (shMemSave ran
+   already) and can't be entered again until tomorrow (S.shKO). A practice run shows the same cards, marked practice, and changes nothing.
+   Raid camps keep their old rules. The day is not moved on: "the next morning" is the story; the lock lasts until the next day starts. */
+function shKnockout(H) { const d = EXP_DEFS[H.dest] || { name: H.dest, icon: '⚔' }, pr = H.practice, sq = H.units.filter((s) => !s.ally), fell = sq.map((s) => s.downT == null ? H.t : s.downT).sort((a, b) => a - b);
+  const last = sq.length > 1 && fell[fell.length - 1] - fell[fell.length - 2] >= 1200 ? sq.reduce((a, b) => ((b.downT == null ? H.t : b.downT) > (a.downT == null ? H.t : a.downT) ? b : a)) : null;
+  const fk = Object.keys(FACTIONS).find((k) => { const F = (S.fac || {})[k]; return F && F.met && (F.ally || F.att >= 60) && facOk(k); });
+  const who = last ? `🫂 ${esc(last.name)} was the last one standing, and dragged the others out before blacking out too.` : fk ? `${FACTIONS[fk].icon} A ${esc(FACTIONS[fk].name)} patrol found them and carried them home.` : '📻 DJ Moth spotted them on the road and got them home.';
+  const carried = [...Object.entries(H.loot || {}).filter(([, n]) => n > 0).map(([k, n]) => `${RES_ICON[k] || k} ${n}`), ...(H.items || []).filter((id) => ITEMS[id]).map((id) => esc(ITEMS[id].name)), ...(H.keys || []).map((k) => esc((SH_KEYS[k] || { name: k }).name))];
+  const gear = sq.map((s) => { const sl = ['armor', 'head', 'acc'].filter((k) => s.eq && s.eq[k] && ITEMS[s.eq[k]]); const k = sl.length ? sl[Math.floor(rnd() * sl.length)] : null; return { s, k, id: k && s.eq[k] }; });
+  const lines = [`<i>Everything went black...</i>`, `${pr ? 'They would come' : 'The squad came'} round at the Haven's gate the next morning. Nobody died.`, who,
+    carried.length ? `📦 ${pr ? 'Would drop' : 'Dropped'} inside ${esc(d.name)}: ${carried.join(', ')}.` : `📦 ${pr ? 'Anything they found would be' : 'Anything they found was'} dropped inside.`,
+    `<b>${pr ? 'Would lose' : 'Lost'}:</b> ${gear.map((g) => `${esc(g.s.name)}: ${g.id ? esc(ITEMS[g.id].name) : 'nothing worn'}`).join(' · ')}`,
+    `❤ Everyone ${pr ? 'would be' : 'is'} on 20% health.`, `🔒 ${esc(d.name)}: the squad ${pr ? 'would still be' : 'is still'} getting over it. Back tomorrow.`];
+  if (!pr) { const entry = (() => { for (const w of world.walls.values()) if (w.type === 'gate' && w.y < Wd.BUILD.y0) return tc(w.x, w.y + 1); return tc(7 + OFF, 7 + OFF); })(), l0 = [];
+    for (const g of gear) if (g.k) { g.s.eq[g.k] = null; setMaxHp(g.s); }
+    for (const [i, s] of sq.entries()) { s.hp = Math.max(1, Math.round(s.max * .2)); s.w = { x: entry.x + (i % 3 - 1) * .3, y: entry.y + Math.floor(i / 3) * .3 }; s.mode = 'free'; s.target = null; s.moving = false; s.reloadT = 0; s.moveTo = null; s.order = null; s.path = null; delete s.shHome; delete s.downT; s.stateTicks = 60; S.sv.push(s); }
+    shStoryEnd(H, false, false, l0, entry); lines.push(...l0); S.shKO = { ...(S.shKO || {}), [H.dest]: S.day }; }
+  S.sh = null; shPanel(); if (!pr) { autoStaff(); statAdd('exp'); saveGame(); ui(); }
+  const card = () => showEventPopup({ title: pr ? 'PRACTICE: KNOCKED OUT' : 'KNOCKED OUT', text: (pr ? '<b>Practice: this is how it would go. Nothing was lost.</b><br>' : '') + lines.join('<br>'), buttons: pr ? [{ label: 'AGAIN', fn: () => showShPractice() }, { label: 'DONE', fn: () => showShPractice() }] : [{ label: 'OK' }] });
+  shKOFade(pr, card); }
+function shKOFade(pr, then) { let el = $('shKO'); if (el) el.remove(); el = document.createElement('div'); el.id = 'shKO';
+  el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#d9d2c3;font:600 22px/1.3 system-ui,sans-serif;text-align:center;padding:30px;opacity:0;transition:opacity .6s';
+  el.innerHTML = `${pr ? '<div style="font-size:13px;letter-spacing:2px;color:#ffd56b">PRACTICE</div>' : ''}<div style="font-style:italic">Everything went black...</div><div style="font-size:14px;font-weight:400;color:#8f887c">The squad is down.</div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => { el.style.opacity = '1'; }); let done = false; const go = () => { if (done) return; done = true; el.style.opacity = '0'; setTimeout(() => el.remove(), 600); then(); };
+  el.addEventListener('click', go); setTimeout(go, 2800); }
 /* the panel: portraits with health, crit, stance and ability; the calls; the goal */
 function shPanel() {   /* 3D.115 owner: too crowded. Now a slim pill on top (where, goal, boss) and one bar at the bottom; a survivor's own buttons show only while they are selected */
   let el = $('shPanel'), top = $('shTop'); const H = S.sh;
