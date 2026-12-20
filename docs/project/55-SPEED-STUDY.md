@@ -1,4 +1,4 @@
-# 54. Speed study: the game on phones (night of 19-20 Dec 2026)
+# 55. Speed study: the game on phones (night of 19-20 Dec 2026)
 
 Owner, 20 Dec: use the spare weekly usage overnight. Test branch only: `claude/project-thread-81szhb` (from art-direction-b at 3D.585).
 Nothing merged, nothing published.
