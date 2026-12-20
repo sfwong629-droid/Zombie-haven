@@ -10,7 +10,7 @@
   const have = (t) => { const d = D[t]; return W.buildings.filter((b) => b.type === t || (!!d.fam && d.fam !== 'hq' && D[b.type].fam === d.fam && (D[b.type].tier || 1) >= (d.tier || 1)) || (d.role === 'hq' && D[b.type].role === 'hq' && D[b.type].tier >= d.tier)).length; };
   const busy = () => (S.sites || []).length + W.buildings.filter((b) => b.upg).length;
   function place(t) {
-    const d = D[t]; if (!ok(t) || busy() >= 2 || (S.sites || []).some((q) => q.type === t) || W.buildings.some((q) => q.upg && q.upg.to === t)) return false;
+    const d = D[t]; if (AP.holdWood && t !== 'hq2' && (d.wood || 0) > 0) return false; if (!ok(t) || busy() >= 2 || (S.sites || []).some((q) => q.type === t) || W.buildings.some((q) => q.upg && q.upg.to === t)) return false;
     if (d.up) {   // upgrade the lowest building of the family that leads here
       const prev = Object.keys(D).find((k) => D[k].next === t); const b = prev && W.buildings.find((q) => q.type === prev && !q.upg && !q.burnt);
       if (!b || !Z.canPay(Z.bCost(d)) || !Z.upgradeCheck(b).ok) return false;
@@ -115,9 +115,54 @@
     for (const q of S.sv) if (q.trainDay === S.day) { const was = xTrain.get(q) || { d: -1, n: 0 }, n0 = was.d === S.day ? was.n : 0;
       if ((q.trainN || 0) > n0) { const k = (q.facility || q.lastFacility || {}).type || '?'; X.train[k] = (X.train[k] || 0) + (q.trainN - n0); X.trainN += q.trainN - n0; } xTrain.set(q, { d: S.day, n: q.trainN || 0 }); }
   }
+  /* 19 Dec (combat and timeline study; owner: "they wouldn't all be empty handed"): a normal player arms the town. Twice a game day,
+     fighters first: put on anything better from the stash, buy basic gear at the Armory when there is one (the game's own gearUpgrade,
+     which keeps the town's scrap reserve), and make a better weapon at the Workshop when research allows and scrap is spare.
+     The old "crafting: weapons for fighters" line had no code under it, so every bot town fought bare-handed. */
+  const FIGHT = new Set(['Guard', 'Police Officer', 'Scavenger', 'Soldier']);
+  const CRAFT_W = ['sledge', 'katana', 'axe', 'crossbow', 'shotgun', 'rifle', 'spear', 'nailbat'];   /* best first */
+  const wantAtk = () => ((S.lvl || 1) >= 12 ? 32 : (S.lvl || 1) >= 7 ? 27 : 20);   /* Dec 19 owner: by level 15 a player has long since moved past crowbars */
+  function gearTick() {
+    const order = [...S.sv].filter((q) => q.hp > 0 && !['away', 'errand'].includes(q.mode)).sort((a, b) => (FIGHT.has(b.job) ? 1 : 0) - (FIGHT.has(a.job) ? 1 : 0));
+    const armory = W.buildings.some((b) => b.type === 'armory' || (D[b.type] && D[b.type].fam === 'armory'));
+    for (const q of order) for (let n = 0; n < 4; n++) { const g = Z.gearUpgrade(q); if (!g) break; if (g.buy) { if (!armory) break; const c = Z.ITEMS[g.id].cost; if (S.mat < c + 20) break; S.mat -= c; S.inv = S.inv || {}; S.inv[g.id] = (S.inv[g.id] || 0) + 1; X.gearBought = (X.gearBought || 0) + 1; } if (!Z.equip(q, g.id)) break; X.gearOn = (X.gearOn || 0) + 1; }
+    if ((S.lvl || 1) >= 6 && !have('workshop') && ok('workshop')) place('workshop');   /* crafting needs the Workshop (the Workbench grown up) */
+    if (Z.craft) for (let k = 0; k < 8 && S.mat > 60; k++) { const atk = (q) => (Z.ITEMS[(q.eq || {}).weapon] || {}).atk || 0, worst = order.filter((q) => atk(q) < wantAtk()).sort((a, b) => (FIGHT.has(b.job) - FIGHT.has(a.job)) || atk(a) - atk(b))[0]; if (!worst) break; let made = false;
+      for (const id of CRAFT_W) { if (Z.ITEMS[id].atk <= atk(worst) || S.mat < Math.ceil(Z.ITEMS[id].cost * 1.3) + 1 + 40) continue; if (Z.craft(id)) { X.crafted = (X.crafted || 0) + 1; Z.equip(worst, id); made = true; break; } } if (!made) break; }
+  }
+  /* smart player (AP.smart, also turns on AP.expert): what a player does with Take command and the warnings. During a fight, the Medkit on
+     the most hurt fighter (half their health back for 1 medicine, the command bar's rule, at most one every 10 game minutes); when a Rush,
+     a day horde or a boss night is announced, traps re-armed and spikes laid on that side, and the most broken walls on that side sent for repair. */
+  function smartTick() {
+    const zin = S.z.some((z) => z.hp > 0 && !z.human && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)));
+    if (zin && (S.meds || 0) >= 1 && Z.tick - (AP.medT || -1e9) > 170) { const f = S.sv.filter((q) => FIGHT.has(q.job) && q.hp > 0 && q.mode !== 'down' && q.hp < q.max * .4).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+      if (f) { f.hp = Math.min(f.max, f.hp + f.max * .5); S.meds -= 1; AP.medT = Z.tick; X.medkit = (X.medkit || 0) + 1; } }
+    const warned = (S.rush && !S.rush.came && S.rush.side) || (S.dh && S.dh.day === S.day && !S.dh.came && S.dh.side) || (S.day === S.nextBoss && S.hour >= 12 && S.hour < 21 && 'n');
+    if (warned && AP.prepFor !== S.day * 24 + S.hour && Z.tryTrap) { AP.prepFor = S.day * 24 + S.hour; if (Z.rearmAll && Z.trapsSpent().length && S.mat > 10) Z.rearmAll();
+      const Zn = Wd.WALLZONE, cx = Math.round((Zn.x0 + Zn.x1) / 2), cy = Math.round((Zn.y0 + Zn.y1) / 2); let n = 0;
+      for (let k = -3; k <= 3 && S.mat > 20 && n < 4; k++) { const at = warned === 'n' ? [cx + k, Zn.y0 - 2] : warned === 's' ? [cx + k, Zn.y1 + 2] : warned === 'e' ? [Zn.x1 + 2, cy + k] : [Zn.x0 - 2, cy + k]; if (Z.tryTrap(at[0], at[1], 'spikes').ok) { n++; X.prepTraps = (X.prepTraps || 0) + 1; } } }
+  }
+  /* Normal player, Dec 19: wood. A player who is short of wood marks the trees nearest the town (the game's own Mark: a free survivor chops
+     a marked tree next, at any distance), turns Gather on for two workers, and sends a fighter to clear zombies off the work spots by day. */
+  function woodTick() {
+    const G = window.ZHG; if (!G || !G.nodeList) return; const B = Wd.BUILD, town = { x: (B.x0 + B.x1 + 1) / 2, y: (B.y0 + B.y1 + 1) / 2 };
+    const need = Z.jobList().reduce((a, { j }) => a + Math.max(0, (j.need.wood || 0) - (j.got.wood || 0)), 0), want = (Z.hqTier() < 2 ? 40 : 30) + need, low = (S.wood || 0) < want;
+    const zNear = (p, r) => S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'appear' && Math.hypot(z.w.x - p.x, z.w.y - p.y) < r);
+    if (low) { let marked = 0; const trees = G.nodeList().filter((n) => n.k === 'tree' || n.k === 'plank').map((n) => ({ n, d: Math.hypot(n.x + .5 - town.x, n.y + .5 - town.y), st: G.nodeState(n.x, n.y) }));
+      marked = trees.filter((t) => t.st === 'marked').length;
+      for (const t of trees.filter((t) => t.st === 'full' && !zNear({ x: t.n.x + .5, y: t.n.y + .5 }, 6)).sort((a, b) => a.d - b.d)) { if (marked >= 4) break; S.nodes ||= {}; const k = t.n.x + ',' + t.n.y; S.nodes[k] ||= { left: 3, regrow: 0, mark: false }; S.nodes[k].mark = true; S.nodeVer = (S.nodeVer || 0) + 1; marked++; AP.x.marks = (AP.x.marks || 0) + 1; } }
+    const work = S.sv.filter((q) => q.post && q.job !== 'Guard' && q.hp > q.max * .5).sort((a, b) => (b.chop === true) - (a.chop === true));
+    work.forEach((q, i) => { if (low && i < 2) q.chop = true; else if (!low && q.chop === true && q.apChop) q.chop = undefined; if (q.chop === true) q.apChop = 1; });
+    if (S.hour >= 7 && S.hour < 19) { const spots = S.sv.filter((q) => q.gatherAt).map((q) => q.w).concat(Object.entries(S.nodes || {}).filter(([, n]) => n.mark).map(([k]) => { const [x, y] = k.split(',').map(Number); return { x: x + .5, y: y + .5 }; }));
+      let sent = 0; for (const p of spots) if (sent < 2 && zNear(p, 7) && Z.sendDefender(p)) { sent++; AP.x.clears = (AP.x.clears || 0) + 1; } }
+  }
   AP.tick = function () {
     storyTick();
+    if (AP.smart) AP.expert = true;
     if (AP.expert) expertTick();
+    if (AP.smart) smartTick();
+    if (on('wood') && Z.tick % 1000 < 60) woodTick();
+    if (on('gear') && Z.tick % 1000 < 60 && (S.hour === 9 || S.hour === 18)) gearTick();
     if (S.sh && on('stronghold')) { const H = S.sh, D = Z.SH_DEFS[H.dest]; if (H.woke && H.woke.B && !H.focus) Z.shCall('focus'); const low = H.units.find((q) => q.hp > 0 && q.hp < q.max * .3) || H.units.find((q) => q.hp <= 0); if (low && (S.meds || 0) > 0 && !(AP.medT > Z.tick)) { Z.shCall('med'); AP.medT = Z.tick + 300; }
       if (!AP.shSeen) { AP.shSeen = true; } } else if (AP.shSeen) { AP.shSeen = false; AP.events.push((S.shCleared && Object.values(S.shCleared).reduce((a, b) => a + b, 0) > (AP.shWins || 0) ? 'stronghold WON' : 'stronghold lost') + '@d' + S.day); AP.shWins = S.shCleared ? Object.values(S.shCleared).reduce((a, b) => a + b, 0) : 0; }
     if (on('radio') && Z.radioHelp && Z.helpReady && AP.radio !== false && S.sv.filter((q) => q.mode === 'down').length >= 2 && Z.helpReady()) { Z.radioHelp(); AP.events.push('radio@d' + S.day); }   /* 3D.64: a player radios for help when two are down */
@@ -186,6 +231,8 @@
     if (on('tools') && Z.hqTier() >= 2) for (const k of ['axe', 'bar', 'pick']) { const cur = (S.tools || {})[k] || 0, nx = Z.TOOLS[k].tiers[cur + 1]; if (nx && (nx.cost.fuel || 0) <= Math.max(0, (S.fuel || 0) - 4) && (S.mat - (nx.cost.mat || 0)) >= 12 + (AP.saving || 0) && (S.wood || 0) - (nx.cost.wood || 0) >= (AP.saveW || 0) && Z.canPay(nx.cost)) { if (Z.craftTool(k)) AP.events.push('tool ' + nx.n + '@d' + S.day); break; } }
     // food / water emergencies first
     const st = Z.supplyStats(); const reserve = 6 + 2 * Z.upkeepTotal();
+    /* Normal player, Dec 19: the Lodge first. Once it can be built, wood is kept for it: nothing else that costs wood is started until the Lodge is up */
+    AP.holdWood = on('lodge') && ok('hq2') && !have('hq2'); if (AP.holdWood && !W.buildings.some((b) => b.upg && b.upg.to === 'hq2') && place('hq2')) AP.events.push('lodge@d' + S.day);
     if (S.hour === 12) { AP.wTrend = S.water - (AP.w12 ?? S.water); AP.fTrend = S.food - (AP.f12 ?? S.food); AP.w12 = S.water; AP.f12 = S.food; }
     const needW = st.wNet < .5 || (S.water < 25 && (AP.wTrend || 0) < 0), needF = st.fNet < .5 || (S.food < 25 && (AP.fTrend || 0) < 0);
     const famN = (f) => W.buildings.filter((b) => D[b.type].fam === f).length + (S.sites || []).filter((q) => D[q.type].fam === f).length;
@@ -198,6 +245,11 @@
     if (on('supply') && needW && S.water < 8 && S.trader && S.trader.mode === 'stay') Z.traderTrade(3);
     // the building the next town star needs (Upgrade Town "Build X" condition)
     if (on('rank')) { const rq = Z.RANK_REQ && Z.RANK_REQ[S.rank]; if (rq && !have(rq.build) && ok(rq.build) && S.mat - D[rq.build].mat >= reserve * .5) place(rq.build); }
+    /* Normal player, Dec 19: a level that needs a Banner. Before (or after losing) a stronghold, a player takes the peaceful routes too:
+       the Founders' Festival when the town qualifies, and the Radio Tower (Civic Banner) ahead of the rest of the plan */
+    if (on('banner') && Z.needsBanner && Z.needsBanner() && !(S.banners || []).some((b) => !b.used)) {
+      if (Z.holdEvent && S.hour === 12 && (S.lastEventDay ?? -1) < S.day && Z.holdEvent('festival')) AP.events.push('festival@d' + S.day);
+      if (!have('radio') && ok('radio') && !(S.sites || []).some((q) => q.type === 'radio') && place('radio')) AP.events.push('radio tower@d' + S.day); }
     // build plan
     const blocked = (t) => AP.long && D[t] && ['meds', 'cloth', 'fuel'].some((r) => (Z.bCost(D[t])[r] || 0) > (S[r] || 0));   /* AP.long: a player skips a building he has no medicine, cloth or fuel for and builds the next one (the old bot waited for a Clinic's 2 medicine for 80 days) */
     let next = null; const want = {}; if (on('plan')) for (const t of (AP.plan || PLAN)) { want[t] = (want[t] || 0) + 1; if (blocked(t)) continue; if (have(t) < want[t]) { if (AP.long) { if (S.mat - D[t].mat >= reserve * .5 && place(t)) break; if (ok(t) && !Z.canPay(Z.bCost(D[t])) && !next) next = t; continue; }   /* AP.long: what cannot be built now does not hold up the rest; scrap and wood are saved for the first one that is only short of materials */ next = t; if (S.mat - D[t].mat >= reserve * .5) { place(t); next = null; } break; } }
@@ -220,6 +272,7 @@
     // crafting: weapons for fighters with only a pipe
     // trader
     if (on('trader') && S.trader && S.trader.mode === 'stay') {
+      if (on('gear')) S.trader.stock.forEach((o, i) => { const it = o.k === 'item' && !o.sold && Z.ITEMS[o.id]; if (!it || it.slot !== 'weapon') return; const bare = S.sv.find((q) => !(q.eq || {}).weapon || ((Z.ITEMS[q.eq.weapon] || {}).atk || 0) < it.atk); if (bare && S.mat > (o.cost.mat || 0) + 25 && S.food > 15 && Z.traderBuy(i)) { Z.equip(bare, o.id); X.traderW = (X.traderW || 0) + 1; } });   /* Normal player, Dec 19: before the Armory, the trader's weapons go to whoever fights bare-handed */
       const pi = S.trader.stock.findIndex((o) => o.k === 'pet' && !o.sold); if (pi >= 0 && S.food > 18 && S.water > 18) { if (Z.traderBuy(pi)) AP.events.push('pet@d' + S.day); }
       const owner = S.sv.find((q) => !q.pet); if ((S.pets || []).length && owner) Z.givePet(owner, 0);
       if (S.food > Z.supplyCap() * .8) Z.traderTrade(0); if (S.water > Z.supplyCap() * .8) Z.traderTrade(1);
