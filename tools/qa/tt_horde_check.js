@@ -5,15 +5,15 @@ const Q = require('./lib'); const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), OUT = process.argv[2]; const bad = []; const fail = (m) => { bad.push(m); console.log('FAIL: ' + m); }, ok = (m) => console.log('ok: ' + m);
 (async () => { const b = await Q.launch();
   for (const n of [100, 400]) { const p = await Q.page(b, { w: 390, h: 844, look: '' }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
-    await p.route(/js\/game\.js/, async (r) => { const t = (await (await r.fetch()).text()).replace('window.ZH = { BUILD_TAG,', 'window.ZH = { BUILD_TAG, ttSheet, testTown, ttTool,'); r.fulfill({ body: t, contentType: 'application/javascript' }); });
+    await p.route(/js\/game\.js/, async (r) => { const t = (await (await r.fetch()).text()).replace('window.ZH = { BUILD_TAG,', 'window.ZH = { BUILD_TAG, ttSheet, testTown, ttTool, ITEMS,'); r.fulfill({ body: t, contentType: 'application/javascript' }); });
     const bak = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/testtowns/L20.json'), 'utf8')); const sv = bak.save || bak; sv.S.testTown = { lvl: 20, build: 'check' };
     const save = JSON.stringify({ ...sv, sid: 'import', time: sv.time || Date.now() });
     await p.addInitScript((s) => { try { if (!sessionStorage.getItem('zhPut')) { localStorage.setItem('zombieHavenR1', s); localStorage.setItem('zhSlot', '1'); sessionStorage.setItem('zhPut', '1'); } } catch (e) { /* */ } }, save);
     await p.goto(Q.BASE + '/index.html?3d=1&play=1');
     await p.waitForFunction(() => window.ZH3D && window.ZH && ZH.S && ZH.S.sv.length && ZH3D.people().size, null, { timeout: 300000 }); await p.waitForTimeout(4000);
     await p.evaluate(() => { const k = document.getElementById('cutSkip'); if (k) k.click(); const l = document.getElementById('lkSw'); if (l) l.click(); }); await Q.clearCards(p);
-    if (n === 400) { const g = await p.evaluate(() => { const m = ZH.ttTool('gear'); const sv = ZH.S.sv.filter((q) => q.hp > 0); return { m, all: sv.every((q) => q.eq.armor === 'swatarmor' && q.eq.head === 'swathelm' && q.eq.weapon), full: sv.every((q) => q.hp === q.max), wp: [...new Set(sv.map((q) => q.eq.weapon))] }; });
-      if (!g.all || !g.full) fail('Gear everyone up: ' + JSON.stringify(g)); else ok('Gear everyone up: ' + g.m + ' weapons ' + g.wp.join(', ')); }
+    if (n === 400) { const g = await p.evaluate(() => { ZH.S.ammo = 0; const m = ZH.ttTool('gear'); const sv = ZH.S.sv.filter((q) => q.hp > 0); return { m, all: sv.every((q) => q.eq.armor === 'swatarmor' && q.eq.head === 'swathelm' && q.eq.weapon), full: sv.every((q) => q.hp === q.max), wp: [...new Set(sv.map((q) => q.eq.weapon))], loaded: sv.every((q) => { const w = ZH.ITEMS[q.eq.weapon]; return !w.mag || q.ammo === w.mag; }), store: ZH.S.ammo, free: !!ZH.S.testTown.freeAmmo }; });
+      if (!g.all || !g.full || !g.loaded || !(g.store >= 60) || !g.free) fail('Gear everyone up: ' + JSON.stringify(g)); else ok('Gear everyone up: ' + g.m + ' weapons ' + g.wp.join(', ')); }
     await p.evaluate(() => ZH.ttSheet('jump')); const row = await p.$(`[data-ttj="h${n}"]`); if (!row) { fail(`no Horde of ${n} on the Jump to sheet`); await p.close(); continue; }
     const z0 = await p.evaluate(() => ZH.S.z.length); await row.click(); await p.waitForTimeout(500);
     const r = await p.evaluate(() => ({ z: ZH.S.z.length, hour: ZH.S.hour, hp: ZH.S.z.slice(-5).map((z) => z.hp) }));

@@ -192,7 +192,7 @@ const hitSfx = (w) => (w && w.ranged ? SHOT_SFX[w.name] || (w.kind === 'bow' ? '
 const weaponOf = (s) => { const w = itemOf(s, 'weapon'); if (w && s.dry && usesAmmo(w)) return GUN_BUTT; return w || ((FISTS)); };
 function reloadGun(s, w = itemOf(s, 'weapon')) {   /* 3D.77: limited ammo: refill the magazine from the town's stock (bows refill free) */
   if (!w || !w.mag) return; const cur = Math.max(0, s.ammo == null ? 0 : s.ammo);
-  if (!usesAmmo(w)) { s.ammo = w.mag; return; }
+  if (!usesAmmo(w) || (S.testTown && S.testTown.freeAmmo)) { s.ammo = w.mag; return; }   /* 3D.598: a test town after Gear everyone up never runs out */
   const take = Math.min(w.mag - cur, Math.floor(S.ammo || 0)); S.ammo = (S.ammo || 0) - take; s.ammo = cur + take;
   if (take > 0) flow('ammo', 'Reloads', -take);
   if (s.ammo <= 0) { s.dry = true; s.ammo = 0; if (!(s.dryNote > tick - 1800)) { s.dryNote = tick; floats.push({ w: { ...s.w }, t: 'OUT OF AMMO!', col: '#ff8a6a', a: 90, big: true }); bark(s, 'noAmmo', {}, { pri: 2 }); ammoAlert(true); } }
