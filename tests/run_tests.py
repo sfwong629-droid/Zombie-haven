@@ -1825,6 +1825,15 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     t.ok(rs['n'] == 2 and m == 2, f"the 2 raiders left in town come back after a reload ({rs['n']} -> {m})")
     t.ok(not errs10 and not errs11, f'no page errors {(errs10 + errs11)[:1]}'); await ctx.close()
 
+    # Greenwater's favour call open when the app closes: the favour is still owed and asked again
+    ctx, pg, errs12 = await open_game(br, port, 'keep12')
+    fv = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.help={...(S.help||{}),owe:{day:S.day,food:2,water:2}};let n=0;while(S.help.owe&&!S.help.owe.asked&&n<3000){ZH.step(30);n+=30}return {asked:!!(S.help.owe&&S.help.owe.asked),save:ZH.serialize()}}""")
+    await ctx.close()
+    ctx, pg, errs13 = await open_game(br, port, 'keep13', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(fv['save'])})}}")
+    m = await pg.evaluate("()=>{const h=ZH.S.help||{};return {owe:!!h.owe,asked:!!(h.owe&&h.owe.asked)}}")
+    t.ok(fv['asked'] and m['owe'] and not m['asked'], f"a favour call open when the app closed is still owed and is asked again {m}")
+    t.ok(not errs12 and not errs13, f'no page errors {(errs12 + errs13)[:1]}'); await ctx.close()
+
 async def t_oldring(br, port, t):   # overnight save check (20 Dec): a town saved by 3D.269 with tile walls, a spur wall and one broken tile: converted to wall pieces on load, its ring must still seal the camp once repaired
     save = open(os.path.join(ROOT, 'tests', 'data', 'oldsave_3D269_ring.json')).read()
     ctx, pg, errs = await open_game(br, port, 'ring', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
