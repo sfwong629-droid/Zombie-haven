@@ -41,6 +41,7 @@ BUG = r"""() => {
   const who = (s) => (s.name || s.id) + ' (' + s.job + ', ' + s.mode + (s.purpose ? '/' + s.purpose : '') + ')';
   const tick0 = AP.tick, hour0 = AP.hour;
   AP.tick = function () { tick0();
+    { const ip = document.getElementById('infoPanel'); if (ip && ip.classList.contains('show') && Z.closeP) { B.menuCloses = (B.menuCloses || 0) + 1; Z.closeP(); } }   /* 20 Dec: the bot taps the dawn card's "Open the map" and never closed Explore; an open menu holds a newcomer's card, and every card behind it, for the rest of the run */
     for (const s of S.sv) { const e = s.emo; if (!e) continue; const m = B.emo.get(s) || { last: null, n: {}, h: S.day * 24 + S.hour }; if (m.h !== S.day * 24 + S.hour) { m.n = {}; m.h = S.day * 24 + S.hour; }
       if (e !== m.last) { m.last = e; m.n[e.t] = (m.n[e.t] || 0) + 1; if (m.n[e.t] === 8) flag('emoji flapping', (e.t || '?') + ' on ' + who(s) + ' 8 times in one game hour' + (s.why ? ' — ' + s.why : '') + ' day ' + S.day); }
       B.emo.set(s, m); }
