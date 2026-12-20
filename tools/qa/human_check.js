@@ -51,6 +51,13 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     /* 11: work together */
     const bld = ZH.world.buildings[0]; for (const s of [a, c]) { s.mode = 'work'; s.facility = bld; } a.rel = { [c.id]: 70 }; c.rel = { [a.id]: 70 };
     out.work = [H.hbWorkMul(a), H.hbWorkMul(e)];
+    /* round 1: call for help, warning, thanks, comfort */
+    clearZ(); for (const s of S.sv) { s.mode = 'free'; s.facility = null; s.fleeT = 0; s.hp = s.max; s.fear = 0; s.helpT = 0; s.warnT = 0; s.bark = null; s.barkNext = 0; s.rescuing = null; s.carrying = null; }
+    const v = set(S.sv[1], () => {}), gd = S.sv[0]; v.job = 'Farmer'; gd.job = 'Guard'; set(gd, () => {}); v.w = { x: 30.5, y: 30.5 }; gd.w = { x: 34.5, y: 30.5 }; for (const x of S.sv.slice(2)) x.w = { x: 70.5, y: 70.5 };
+    const zz = Z(31.3, 30.5); zz.target = v; zz.mode = 'zattack'; H.hbCallHelp(v); out.help = { mode: gd.mode, tgt: gd.target === zz, why: gd.why, bark: v.bark && v.bark.t };
+    clearZ(); gd.mode = 'free'; gd.target = null; v.mode = 'work'; const z2 = Z(32.4, 30.5); z2.target = v; z2.mode = 'zchase'; H.hbWarn(v); out.warn = { mode: v.mode, why: v.why, by: gd.bark && gd.bark.t };
+    clearZ(); for (const x of [v, gd]) { x.mode = 'free'; x.purpose = null; x.chatWith = null; x.w = { x: 30.5 + (x === gd ? 2 : 0), y: 30.5 }; } v.rel = {}; gd.rel = {}; H.hbSaved(gd, v); const b0 = ZH.bondOf ? 0 : 0; H.hbThanks(); out.thanks = { lines: v.chatLines, bond: (v.rel || {})[gd.id] || 0 };
+    for (const x of [v, gd]) { x.mode = 'free'; x.chatWith = null; x.purpose = null; } v.rel = { [gd.id]: 70 }; gd.rel = { [v.id]: 70 }; v.pers.grief = { n: 'Sam Reed', until: S.day + 10 }; H.hbComfort(); out.comfort = { left: v.pers.grief.until - S.day, lines: v.chatLines };
     /* off switch */
     a.fear = 90; window.ZH_HB = 0; out.off = { ret: H.hbRetreat(a), range: H.hbRange(a), work: H.hbWorkMul(a), dmg: H.hbDmg(a), avoid: H.hbAvoid(d, { x: 42, y: 41 }) }; delete window.ZH_HB;
     for (const s of S.sv) { s.mode = 'free'; s.facility = null; s.fear = 0; s.fightT = 0; }
@@ -70,6 +77,10 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
   ok(r.dawn.fat === 30 && r.dawn.party && r.dawn.reset === 0, 'after a hard night: rest sooner; nobody down → celebration ' + JSON.stringify(r.dawn));
   ok(r.mem.near && !r.mem.far && r.mem.days === 5 && !r.mem.later, 'knocked down at a spot: the jumpy avoid it for 5 days ' + JSON.stringify(r.mem));
   ok(r.work[0] === .05 && r.work[1] === 0, 'friends on the same job work 5% faster ' + r.work);
+  ok(r.help.mode === 'chase' && r.help.tgt && /call for help/.test(r.help.why) && /Help/.test(r.help.bark || ''), 'a farmer with a zombie on them calls for help; the Guard comes ' + JSON.stringify(r.help));
+  ok(/Warned by/.test(r.warn.why || '') && /!/.test(r.warn.by || ''), 'a zombie creeping up: someone shouts a warning and the worker reacts ' + JSON.stringify(r.warn));
+  ok(r.thanks.lines && r.thanks.bond >= 12, 'pulled out of a fight: thanks the rescuer, a big bond ' + JSON.stringify(r.thanks));
+  ok(r.comfort.left === 9 && r.comfort.lines, 'a friend sits with someone grieving: a day shorter ' + JSON.stringify(r.comfort));
   ok(r.off.ret === 0 && r.off.range === 1 && r.off.work === 0 && r.off.dmg === 1 && !r.off.avoid, 'ZH_HB = 0 turns it all off ' + JSON.stringify(r.off));
   /* run the game with a horde for a while: no errors */
   await p.evaluate(() => { const S = ZH.S; S.day = 6; for (let k = 0; k < 12; k++) ZH.spawn && ZH.spawn(); });

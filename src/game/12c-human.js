@@ -42,7 +42,7 @@ function hbCrowd(s) {   /* from retreatCheck: too many close and scared enough �
   const zs = S.z.filter((z) => hbZ(z) && dist(z.w, s.w) < 3); if (zs.length < hbCrowdN(s)) return false;
   if (hbBoxed(s)) { if ((s.boxSaid || 0) < tick) { s.boxSaid = tick + 1500; s.why = 'Boxed in on every side: fighting'; emote(s, '😠', 70, true); } return false; }
   const z = zs.sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0]; s.fleeT = 360; s.target = null; s.path = null; startHide(s, z);
-  if (s.mode === 'hide') { s.why = `Too many (${zs.length}) close: falling back`; emote(s, '😨', 70, true); return true; } return false;
+  if (s.mode === 'hide') { s.why = `Too many (${zs.length}) close: falling back`; emote(s, '😨', 70, true); hbN('fallBack'); hbCover(s, z); return true; } return false;
 }
 const hbRetreat = (s) => { if (!hb()) return 0; const f = s.fear || 0; return (f >= 70 ? 12 : f >= 45 ? 6 : 0) + (dl(s, 'drive') > 0 ? -5 : dl(s, 'drive') < 0 ? 5 : 0) + (dl(s, 'nerve') < 0 ? 5 : 0); };   /* steps 6 and 9: added to the player's retreat bar */
 const hbRange = (s) => (hb() && (s.fear || 0) >= 50 ? .8 : 1);
@@ -74,17 +74,17 @@ const hbRec = (s) => (hbTired(s) ? 1.15 : 1);
 function hbBreath(s) {   /* from retreatCheck: worn out and nothing on them → a short breather */
   if (!hbTired(s) || s.fleeT > 0 || (s.breathT || 0) > tick || tick % 15 !== s.i % 15 || lastStand()) return false;
   if (S.z.some((z) => z.hp > 0 && dist(z.w, s.w) < 2.5)) return false;
-  s.breathT = tick + 2400; s.fleeT = 240; s.target = null; s.path = null; enterFree(s, 240); s.why = 'Worn out: catching their breath'; emote(s, '😮‍💨', 90, true);
+  hbN('breath'); s.breathT = tick + 2400; s.fleeT = 240; s.target = null; s.path = null; enterFree(s, 240); s.why = 'Worn out: catching their breath'; emote(s, '😮‍💨', 90, true);
   if (rnd() < .5) bark(s, 'tired', {}, { pri: 1, line: ['I need a breather.', 'My arms are lead.', 'Give me a minute.'][Math.floor(rnd() * 3)] }); return true;
 }
 /* 10: memory */
-function hbDowned(s) { if (!hb() || !s.w || !s.name) return; S.hbDown = tick; const n = dl(s, 'nerve'); persOf(s).bad = { x: s.w.x, y: s.w.y, until: S.day + (n < 0 ? 5 : n > 0 ? 1 : 3) }; }
+function hbDowned(s) { if (!hb() || !s.w || !s.name) return; hbN('down'); S.hbDown = tick; const n = dl(s, 'nerve'); persOf(s).bad = { x: s.w.x, y: s.w.y, until: S.day + (n < 0 ? 5 : n > 0 ? 1 : 3) }; }
 function hbAvoid(s, w) { if (!hb()) return false; const b = s.pers && s.pers.bad; if (!b || b.until <= S.day) return false; if (dist(w, b) >= 5) return false;
   if ((s.badSaid || -1) !== S.day) { s.badSaid = S.day; if (rnd() < .6) bark(s, 'bad', {}, { pri: 1, line: ["Not going back there.", "That's where they got me.", "I'll take the long way."][Math.floor(rnd() * 3)] }); } return true; }
 /* 11: work and each other */
 function hbWorkMul(s) { if (!hb() || s.mode !== 'work' || !s.facility) return 0; return S.sv.some((q) => q !== s && q.mode === 'work' && q.facility === s.facility && hbFriend(s, q)) ? .05 : 0; }
 function hbHour() {   /* once a game hour, after persHour */
-  if (!hb()) return; const h = S.hour % 24;
+  if (!hb()) return; const h = S.hour % 24; hbThanks(); if (h >= 18 && h <= 21) hbComfort();
   /* teach: an experienced worker and a newer one on the same job */
   for (const s of S.sv) { if (s.mode !== 'work' || !s.facility) continue; const t = S.sv.find((q) => q !== s && q.mode === 'work' && q.facility === s.facility && (q.mastery || 0) >= (s.mastery || 0) + 30); if (t) { gainXp(s, 1); if (rnd() < .25) { emote(t, '📘', 80); emote(s, '💡', 80); } } }
   /* food short: share or grumble */
@@ -105,10 +105,55 @@ function hbDawn() {   /* 6:00, from persDawn */
   if (fought && !(S.hbDown && S.hbDown > tick - 12000)) S.hbParty = S.day;
   for (const s of S.sv) { if ((s.fightT || 0) > 1500) { s.fatigue = Math.min(100, (s.fatigue || 0) + 20); } s.fightT = 0; }   /* a hard night's fighting: rest sooner today */
 }
+/* ---- round 1 beyond the plan (owner, 20 Dec: "What about like calling for help and working together? ... Go beyond what I told you") ----
+   Calling for help: someone with zombies on them shouts; the nearest fit fighters, and brave enough friends, drop what they're doing and come.
+   Covering: when someone falls back from a crowd, a steady fighter close by steps in ("Go! I've got you!").
+   Warning: someone who sees a zombie creeping up on a person working outside shouts a warning; the warned person runs in (or turns to fight).
+   Thanks: someone pulled out of a fight thanks their rescuer the next time both are free (a big bond).
+   Comfort: in the evening a friend sits with someone who is grieving; each talk shortens the grief by a day. */
+const hbN = (k) => { const t = S.hbStat || (S.hbStat = {}); t[k] = (t[k] || 0) + 1; };
+const hbOnMe = (s) => S.z.filter((z) => hbZ(z) && z.target === s && ['zchase', 'zattack', 'zrecover'].includes(z.mode) && dist(z.w, s.w) < 1.6);
+const hbBusy = (q) => ['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry', 'hide', 'hiding'].includes(q.mode) || q.rescuing || q.carrying || q.fleeT > 0 || (q.carriedLoot && q.carryAmt);
+function hbCallHelp(s) {
+  const on = hbOnMe(s); if (!on.length || (s.helpT || 0) > tick || lastStand()) return;
+  const fighter = isFighter(s); if (fighter && on.length < 2) return; s.helpT = tick + 1200;
+  const n = dl(s, 'nerve'); bark(s, 'help', {}, { pri: 2, line: n < 0 ? 'Help me! Please!' : n > 0 ? 'Need a hand over here!' : 'Help! Over here!', style: 'shout' }); hbN('callHelp');
+  const z = on[0]; let k = 0;
+  for (const q of S.sv.filter((x) => x !== s && hbOut(x) && !hbBusy(x) && dist(x.w, s.w) < 9).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))) {
+    if (k >= 2) break; if (hbOnMe(q).length) continue;
+    const ok = isFighter(q) ? canFight(q) : hbFriend(q, s) && dl(q, 'nerve') >= 0 && q.hp > q.max * .6 && on.length === 1 && (q.fear || 0) < 50; if (!ok) continue;
+    engage(q, z); q.why = `Answering ${s.name}'s call for help`; if (!k) bark(q, 'coming', {}, { pri: 2, line: ['Coming!', "Hold on, I'm coming!", 'On my way!'][Math.floor(rnd() * 3)], style: 'shout' }); k++; hbN('answer');
+  }
+}
+function hbCover(s, z) {   /* after s falls back from a crowd */
+  const q = S.sv.filter((x) => x !== s && hbOut(x) && !hbBusy(x) && isFighter(x) && canFight(x) && dl(x, 'nerve') >= 0 && (x.fear || 0) < 50 && dist(x.w, s.w) < 5 && hbOnMe(x).length < 2).sort((a, b) => (hbFriend(b, s) ? 1 : 0) - (hbFriend(a, s) ? 1 : 0) || dist(a.w, s.w) - dist(b.w, s.w))[0];
+  if (!q) return; engage(q, z); q.why = `Covering ${s.name} while they fall back`; bark(q, 'cover', {}, { pri: 2, line: ['Go! I\'ve got you!', 'Fall back, I\'ll cover!', 'Move! I\'m on it!'][Math.floor(rnd() * 3)], style: 'shout' }); hbN('cover');
+}
+function hbWarn(s) {
+  if (HB_COMBAT.includes(s.mode) || hbBusy(s) || (s.warnT || 0) > tick || insideBuilding(s)) return;
+  const z = S.z.find((z) => hbZ(z) && dist(z.w, s.w) < 3 && (z.target === s || dist(z.w, s.w) < 2.2) && z.mode !== 'zattack'); if (!z) return;
+  const q = S.sv.find((x) => x !== s && hbOut(x) && !x.sleeping && dist(x.w, s.w) < 8 && dist(x.w, z.w) > 1.5); if (!q) return;
+  s.warnT = tick + 1500; bark(q, 'warn', {}, { pri: 2, line: [`Behind you, ${s.name.split(' ')[0]}!`, `${s.name.split(' ')[0]}, watch out!`, `Zombie! ${s.name.split(' ')[0]}, move!`][Math.floor(rnd() * 3)], style: 'shout' }); hbN('warn');
+  s.fear = Math.min(100, (s.fear || 0) + 20);
+  if (isFighter(s) && canFight(s)) { engage(s, z); s.why = `Warned by ${q.name}: turning to fight`; }
+  else { startHide(s, z); if (s.mode === 'hide') s.why = `Warned by ${q.name}: running inside`; }
+}
+function hbSaved(r, q) { if (!hb() || !r || !q || r === q || !q.name) return; persOf(q).saved = { id: r.id, n: r.name, d: S.day }; hbN('saved'); }
+function hbThanks() {
+  for (const q of S.sv) { const sv = q.pers && q.pers.saved; if (!sv || !hbOut(q) || !freeNow(q) || q.hp < q.max * .5) continue; if (sv.d < S.day - 3) { q.pers.saved = null; continue; }
+    const r = S.sv.find((x) => x.id === sv.id); if (!r || !hbOut(r) || !freeNow(r) || dist(r.w, q.w) > 10) continue;
+    q.pers.saved = null; addBond(q, r, 12); persMood(q, 2, r.name + ' saved them'); persSay(q, r, [['You pulled me out. Thank you.', 'You would have done the same.'], ['I owe you my life.', 'Buy me a coffee and we\'re even.'], ['Thanks for coming back for me.', 'Nobody gets left behind.']][Math.floor(rnd() * 3)]); hbN('thanks'); return; }
+}
+function hbComfort() {
+  for (const s of S.sv) { if (!grieving(s) || !hbOut(s) || !freeNow(s) || s.comfortD === S.day) continue;
+    const f = S.sv.find((q) => q !== s && hbOut(q) && freeNow(q) && hbFriend(q, s) && dist(q.w, s.w) < 8); if (!f) continue;
+    s.comfortD = S.day; s.pers.grief.until -= 1; persMood(s, 2, f.name + ' sat with them'); addBond(s, f, 3); const n = s.pers.grief.n.split(' ')[0];
+    persSay(s, f, [[`I keep thinking about ${n}.`, 'They would want you to keep going.'], [`${n} would have laughed at that.`, 'Tell me about them.'], ["I can't sleep.", "Then we sit up together."]][Math.floor(rnd() * 3)]); hbN('comfort'); return; }
+}
 function hbTick() {   /* every 15 ticks */
   if (!hb()) { if (tick % 600 === 7) for (const s of S.sv) s.fear = 0; return; }
-  for (const s of S.sv) { if (!hbOut(s)) { if (s.mode !== 'away') s.fear = Math.max(0, (s.fear || 0) - 6); continue; } hbFear(s); s.fightT = Math.max(0, (s.fightT || 0) + (HB_COMBAT.includes(s.mode) ? 15 : insideBuilding(s) ? -20 : -5)); }
+  for (const s of S.sv) { if (!hbOut(s)) { if (s.mode !== 'away') s.fear = Math.max(0, (s.fear || 0) - 6); continue; } hbFear(s); if (tick % 30 === 7) { hbCallHelp(s); hbWarn(s); } s.fightT = Math.max(0, (s.fightT || 0) + (HB_COMBAT.includes(s.mode) ? 15 : insideBuilding(s) ? -20 : -5)); }
   const r = S.z.some((z) => z.human && z.hp > 0 && !z.escaped && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)));
   if (r) S.hbRaid = 1; else if (S.hbRaid) { S.hbRaid = 0; hbRaidOver(); }
 }
-window.ZH_HUMAN = { hb, hbFear, hbCrowdN, hbBoxed, hbCrowd, hbRetreat, hbRange, hbRaidRole, hbChaseGive, hbRaidOver, hbPairSc, hbHelpR, hbRescueSc, hbRescueCrowd, hbTired, hbDmg, hbRec, hbBreath, hbDowned, hbAvoid, hbWorkMul, hbHour, hbDawn, hbTick, fearOf };
+window.ZH_HUMAN = { hb, hbFear, hbCrowdN, hbBoxed, hbCrowd, hbRetreat, hbRange, hbRaidRole, hbChaseGive, hbRaidOver, hbPairSc, hbHelpR, hbRescueSc, hbRescueCrowd, hbTired, hbDmg, hbRec, hbBreath, hbDowned, hbAvoid, hbWorkMul, hbHour, hbDawn, hbTick, fearOf, hbCallHelp, hbCover, hbWarn, hbSaved, hbThanks, hbComfort };
