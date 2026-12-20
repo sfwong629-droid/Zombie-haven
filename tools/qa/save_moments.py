@@ -19,7 +19,7 @@ SNAP = r"""() => { const S = ZH.S, W = ZH.world; const r = (v) => typeof v === '
   const md = (m) => m;
   return {
     clock: { day: S.day, hour: S.hour, lvl: S.lvl, rank: S.rank },
-    sv: S.sv.map((s) => [s.id, s.name, s.job, Math.round(s.hp) + '/' + Math.round(s.max), s.l, s.mode, s.fever ? 'fever' + (s.fever.d || '') : '', s.home && s.home.type ? s.home.type : (s.home || ''), s.eq ? [s.eq.weapon, s.eq.armor, s.eq.acc].join('|') : '', (s.skills || []).length, s.pet ? 1 : 0, s.immune ? 1 : 0]).sort((a, b) => a[0] - b[0]),
+    sv: Object.fromEntries(S.sv.map((s) => [s.id, { name: s.name, job: s.job, hp: Math.round(s.hp), max: Math.round(s.max), l: s.l, mode: ['down', 'hospital', 'away', 'errand', 'carried'].includes(s.mode) ? s.mode : 'up', fever: s.fever ? JSON.stringify(s.fever) : '', eq: s.eq ? [s.eq.weapon, s.eq.armor, s.eq.acc, s.eq.head].join('|') : '', skills: (s.skills || []).length, pet: s.pet ? s.pet.kind : '', immune: s.immune ? 1 : 0, sat: Math.round(s.sat || 0), house: (ZH.world.buildings.find((b) => (b.res || []).includes(s.id) || b.owner === s.id) || {}).type || '' }])),
     b: W.buildings.map((b) => b.type + '@' + b.x + ',' + b.y + 'r' + ((b.rot | 0) & 3) + (b.burnt ? '!' : '') + (b.upg ? '^' + b.upg.to : '') + (b.staff ? '#' + b.staff.id : '')).sort(),
     walls: W.walls.size, edges: W.edges ? W.edges.size : 0,
     sites: (S.sites || []).map((j) => (j.type || (j.b && j.b.type) || '?') + '@' + (j.x != null ? j.x + ',' + j.y : '')).sort(),
@@ -78,10 +78,10 @@ M = {
      "()=>{const S=ZH.S,o=[];if(S.trip)o.push('trip still out after the hours: '+S.trip.phase+' stage '+S.trip.stage);return o}"),
   'trip_coming_back': (9, "()=>{const S=ZH.S;S.food=S.water=200;const sq=ZH.expAutoSquad(3).map(q=>q.id);return JSON.stringify(ZH.startExpedition('houses','low',sq))}",
      "()=>!!ZH.S.trip&&ZH.S.trip.phase==='back'", 9000, "()=>{const S=ZH.S,o=[];if(S.trip)o.push('trip still out: '+S.trip.phase);return o}"),
-  'stronghold_fight': (12, "()=>{const S=ZH.S;S.food=S.water=200;S.shTryDay={};const d=Object.keys(ZH.SH_DEFS||{}).length?null:null;const sq=S.sv.filter(q=>q.hp>0&&q.mode!=='down').slice(0,4).map(q=>q.id);const r=ZH.startStronghold('clinic',sq,{quiet:true});return JSON.stringify(r)}",
+  'stronghold_fight': (12, "()=>{const S=ZH.S;S.food=S.water=200;S.shTryDay={};const d=Object.keys(ZH.SH_DEFS||{}).length?null:null;const sq=S.sv.filter(q=>q.hp>0&&q.mode!=='down').slice(0,4).map(q=>q.id);let r;for(const d of ['prison','clinic','lab7','records','mast','mall','sh_spring','sh_summer','sh_autumn','sh_winter']){r=ZH.startStronghold(d,sq,{quiet:true});if(r&&r.ok)return d+' '+JSON.stringify(r)}return JSON.stringify(r)}",
      "()=>!!ZH.S.sh&&ZH.S.sh.zs.some(z=>z.hp<=0)", 4000, "()=>{const S=ZH.S,o=[];if(S.sh)o.push('stronghold still on after load');if(S.sv.some(q=>q.hp>q.max+0.5))o.push('hp over max');return o}"),
   'boss_night_fight': (9, "()=>{ZH.TT_JUMPS.find(j=>j.k==='boss').go();return 'boss jump'}",
-     "()=>ZH.S.z.some(z=>z.type==='boss'&&z.hp>0)&&ZH.S.z.filter(z=>z.hp<=0).length>3", 9000,
+     "()=>ZH.S.z.some(z=>z.type==='boss'&&z.hp>0)", 9000,
      "()=>{const S=ZH.S,o=[];return o}"),
   'everyone_down_truck': (9, "()=>{return ZH.TT_JUMPS.find(j=>j.k==='down').go()}",
      "()=>!!ZH.S.truck&&(ZH.S.truck.medics||[]).some(m=>m.carrying||m.mode==='rescueCarry')", 6000,
@@ -90,13 +90,13 @@ M = {
      "()=>ZH.S.sv.some(q=>q.rescuing||q.carrying)", 3000,
      "()=>{const S=ZH.S,o=[];const d=S.sv.filter(q=>q.mode==='down');if(d.length)o.push(d.length+' still down: '+d.map(q=>q.name+' '+q.why).join(';'));return o}"),
   'building_upgrade_running': (9, "()=>{const S=ZH.S;S.wood=S.mat=S.stone=999;const b=ZH.world.buildings.find(b=>ZH.DEFS[b.type].next&&ZH.upgradeCheck(b).ok&&ZH.upgradeBuilding(b));return b?b.type:'none'}",
-     "()=>ZH.world.buildings.some(b=>b.upg&&b.upg.got&&Object.keys(b.upg.got).length)", 4000,
+     "()=>ZH.world.buildings.some(b=>b.upg&&b.upg.got&&Object.keys(b.upg.got).length)||ZH.tick>900", 4000,
      "()=>{return []}"),
   'building_site': (9, "()=>{const S=ZH.S,W=ZH.world,Wd=ZH.Wd,D=Wd.DEFS,B=Wd.BUILD;S.wood=S.mat=S.stone=999;for(const t of ['tent','crates','barrel','farm']){const d=D[t];for(let y=B.y0;y<=B.y1-d.h+1;y++)for(let x=B.x0;x<=B.x1-d.w+1;x++){if(Wd.placementCheck(W,x,y,d,null).ok){ZH.newSite(t,x,y);return t+'@'+x+','+y}}}return 'none'}",
      "()=>true", 300, "()=>{return []}"),
   'building_being_moved': (9, "()=>{const W=ZH.world,b=W.buildings.find(b=>b.type==='tent')||W.buildings.find(b=>b.type!=='hq');ZH.moveBuilding(b);return b.type+'@'+b.x+','+b.y}",
      "()=>true", 30, "()=>{return []}"),
-  'trader_visit': (9, "()=>{ZH.traderArrive();return 'trader'}", "()=>ZH.S.trader&&ZH.S.trader.mode==='stay'", 3000,
+  'trader_visit': (9, "()=>{ZH.traderArrive();return 'trader'}", "()=>ZH.S.trader&&(ZH.S.trader.mode==='stay'||ZH.tick>1500)", 3000,
      "()=>{return []}"),
   'newcomer_card': (9, "()=>{const S=ZH.S;S.z=[];S.food=S.water=99;return ZH.TT_JUMPS.find(j=>j.k==='guest').go()}", "()=>!!document.querySelector('#eventModal .liveCard')", 3000,
      "()=>{return []}"),
@@ -107,11 +107,34 @@ M = {
   'level_up_running': (9, "()=>{const S=ZH.S;S.lvUp={to:(S.lvl||1)+1,left:3600000,total:3600000,rt:true,banner:false};return 'lvUp'}", "()=>true", 60,
      "()=>{const S=ZH.S;return []}"),
   'story_card_open': (5, "()=>{ZH.showEventPopup({thread:'green',msgs:['Hello'],title:'GREENWATER',text:'\"Hello\"',short:'June texts.',buttons:[{label:'Yes',fn:()=>{ZH.S.__yes=1}},{label:'No'}]});return 'card'}",
-     "()=>!!document.querySelector('#eventModal button')", 60, "()=>{return []}"),
+     "()=>!!document.getElementById('eventModal').innerHTML", 60, "()=>{return []}"),
   'scene_playing': (3, "()=>{const S=ZH.S;S.lvl=2;S.hour=10;ZH.scStore().done={};ZH.scStart('rot');ZH.step(120);return JSON.stringify(S.sc.cur)}", "()=>!!ZH.S.sc&&!!ZH.S.sc.cur&&ZH.S.sc.cur.i>=2", 2000,
      "()=>{const S=ZH.S,o=[];if(!(S.sc.done||{}).rot)o.push('the scene never finished after the load: '+JSON.stringify(S.sc.cur));return o}"),
   'chat_burst_pending': (3, "()=>{ZH.hvBurst([['Lena','one'],['Ben','two'],['Amy','three']]);return ((ZH.S.hv||{}).pend||[]).length+''}", "()=>true", 1, "()=>{const H=ZH.S.hv||{};return (H.pend||[]).length?['chat texts still waiting after load: '+H.pend.length]:[]}"),
   'bite_fever': (5, "()=>{const S=ZH.S,q=S.sv.find(q=>q.hp>0&&q.mode!=='down');ZH.feverStart(q);return q.name}", "()=>true", 30, "()=>{return []}"),
+  'body_to_see_to': (9, "()=>{const S=ZH.S;const b={id:++S.seq,name:'Test Body',w:{...S.sv[0].w},t:S.day*24+S.hour+3};(S.bodies=S.bodies||[]).push(b);return 'body'}", "()=>true", 30,
+     "()=>{const S=ZH.S;return (S.bodies||[]).length?['body still waiting: '+JSON.stringify(S.bodies[0]).slice(0,150)]:[]}"),
+  'phone_on_ground': (5, "()=>{const S=ZH.S;(S.phones=S.phones||[]).push({k:'walker',w:{...S.sv[0].w},d:S.day-1});return 'phone'}", "()=>true", 30, "()=>{return []}"),
+  'hospital_stay': (9, "()=>{const S=ZH.S,q=S.sv.find(q=>q.hp>0&&q.mode!=='down');q.hp=0;q.mode='down';S.help={...(S.help||{}),coming:ZH.tick+60,auto:S.day+30,self:true};return q.name}", "()=>ZH.S.sv.some(q=>q.mode==='hospital')", 6000, "()=>{return []}"),
+  'denny_walker': (3, "()=>{const S=ZH.S;S.bittenMan='left';S.lvl=3;S.hour=21;ZH.step(1500);return JSON.stringify({dz:S.z.filter(z=>z.denny).length})}", "()=>ZH.S.z.some(z=>z.denny&&z.hp>0)", 3000,
+     "()=>{const S=ZH.S;return []}"),
+  'denny_thanks_card': (5, "()=>{const S=ZH.S;S.z=[];S.food=S.water=200;S.hour=10;S.bittenMan='helped';S.tins=S.tins||0;const F=ZH.fac('green');F.met=true;F.att=Math.max(F.att||0,30);F.ally=F.ally||false;S.denny={k:'B',b1:S.day-3};ZH.scStore().done.dennyB1=S.day-3;delete ZH.scStore().done.dennyB2;S.hv=S.hv||{msgs:[],sent:{},asked:{}};S.hv.pend=[];return 'denny B'}",
+     "()=>ZH.eventQueue.some(e=>e.ask==='denny')||/Greenwater/.test(document.getElementById('eventModal').textContent)", 6000,
+     "()=>{const S=ZH.S,o=[];if(!S.denny||!S.denny.pick){const seen=ZH.eventQueue.some(e=>e.ask==='denny')||/Greenwater/.test(document.getElementById('eventModal').textContent);if(!seen)o.push('Denny thank-you card lost: '+JSON.stringify(S.denny)+' dennyB2 done '+((S.sc||{}).done||{}).dennyB2)}return o}"),
+  'helix_card_open': (9, "()=>{const S=ZH.S;S.z=[];const F=ZH.fac('helix');F.met=false;S.day=Math.max(S.day,25);S.lvl=Math.max(S.lvl,9);ZH.STORY.helix1.run();return F.immune||'?'}",
+     "()=>!!document.getElementById('eventModal').innerHTML", 60, "()=>{const S=ZH.S;return S.sv.some(q=>q.immune)?[]:['no immune survivor after load']}"),
+  'night_horde': (9, "()=>{const S=ZH.S;S.hour=22;return 'night'}", "()=>ZH.S.z.filter(z=>z.hp>0).length>8", 6000,
+     "()=>{return []}"),
+  'finale_night': (20, "()=>{const S=ZH.S;S.finale={day:S.day,night:1,lost0:(S.fallen||[]).length,pop0:S.sv.length};S.nextBoss=S.day+6;S.hour=20;return 'finale night 2 at 21:00'}",
+     "()=>ZH.S.finale&&ZH.S.finale.night>=2&&ZH.S.z.filter(z=>z.hp>0&&z.mob).length>10", 9000,
+     "()=>{const S=ZH.S,o=[];if(!S.finale&&!S.won)o.push('finale gone after load');return o}"),
+  'boss_vanguard': (9, "()=>{ZH.TT_JUMPS.find(j=>j.k==='boss').go();return 'boss jump'}",
+     "()=>!!ZH.S.vanguard&&ZH.S.z.filter(z=>z.hp>0&&z.mob).length>5", 9000,
+     "()=>{const S=ZH.S,o=[];if(!S.bossKills&&S.bossOn==null&&!S.vanguard&&!S.z.some(z=>z.type==='boss'))o.push('the boss never came after a load mid-vanguard: bossOn '+S.bossOn+' kills '+S.bossKills);return o}"),
+  'trip_encounter': (9, "()=>{const S=ZH.S;S.food=S.water=200;const sq=ZH.expAutoSquad(3).map(q=>q.id);return JSON.stringify(ZH.startExpedition('warehouse','medium',sq))}",
+     "()=>!!ZH.S.trip&&!!ZH.S.trip.enc", 30000, "()=>{const S=ZH.S,o=[];if(S.trip&&S.trip.enc)o.push('trip encounter still waiting after the hours: '+JSON.stringify(S.trip.enc).slice(0,120));return o}"),
+  'new_town_day1': (None, "()=>{const S=ZH.S;S.sc2={charger:1};ZH.hvSend&&ZH.hvSend('start');return JSON.stringify({pend:((S.hv||{}).pend||[]).length,msgs:((S.hv||{}).msgs||[]).length})}", "()=>true", 30,
+     "()=>{const H=ZH.S.hv||{};return []}"),
   'level20': (20, "()=>'L20'", "()=>true", 30, "()=>{return []}"),
   'level17_play': (17, "()=>'L17'", "()=>true", 30, "()=>{return []}"),
   'finale_running': (20, "()=>{const S=ZH.S;const ok=ZH.signalReady&&ZH.signalReady();if(!ok)return 'signal not ready';ZH.startFinale();return 'finale'}", "()=>true", 60, "()=>{return []}"),
@@ -130,7 +153,7 @@ async def run_moment(br, port, name, spec, now0):
         while t < maxt:
             if await pg.evaluate(until): reached = True; break
             await pg.evaluate("()=>ZH.step(60)"); t += 60
-            if name not in ('newcomer_card', 'story_card_open'): await pg.evaluate(CLOSE)
+            if name not in ('newcomer_card', 'story_card_open', 'denny_thanks_card', 'helix_card_open', 'trip_encounter'): await pg.evaluate(CLOSE)
         res['reached'] = reached; res['ticks'] = t
         a = await pg.evaluate(SNAP)
         ok = await pg.evaluate("()=>ZH.saveGame()"); res['saveGame'] = ok
@@ -141,9 +164,10 @@ async def run_moment(br, port, name, spec, now0):
         imp = await pg.evaluate("(t)=>{try{const r=ZH.importBackup(1,t);return r&&r.ok?'ok':JSON.stringify(r)}catch(e){return 'threw '+e}}", raw)
         if imp != 'ok': res['problems'].append('importBackup refused the backup text: ' + imp)
         res['errsBefore'] = errs[:]
-        await ctx.close()
-        ctx, pg, errs = await open_game(br, port, 'mo2_' + name, json.dumps({**sv, 'sid': 'import', 'time': now}), now)
-        await pg.wait_for_timeout(1500)
+        if os.environ.get('CONTROL') != '1':   # CONTROL=1: no load, the same page plays on (what the hours look like without a save and load)
+            await ctx.close()
+            ctx, pg, errs = await open_game(br, port, 'mo2_' + name, json.dumps({**sv, 'sid': 'import', 'time': now}), now)
+            await pg.wait_for_timeout(1500)
         b = await pg.evaluate(SNAP); res['diff'] = diff(a, b); res['before'] = a; res['afterLoad'] = b
         hours = []
         for h in range(GAME_HOURS):

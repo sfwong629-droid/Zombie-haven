@@ -61,6 +61,7 @@ async def main():
         br = await p.chromium.launch(); res = os.environ.get('RESUME')
         if res:
             b = json.load(open(res)); sv = b.get('save') or b; t_ = sv.get('time') or int(time.time() * 1000)
+            if os.environ.get('TESTTOWN'): sv['S']['testTown'] = {'lvl': sv['S'].get('lvl'), 'build': ''}; sv['S']['townName'] = 'Test · Level %s' % sv['S'].get('lvl')   # TESTTOWN=1: as the title's Test towns loads it (assets/testtowns)
             ctx, pg, errs = await BS['open_game'](br, port, 'story%d' % seed, json.dumps({**sv, 'sid': 'import', 'time': t_}), t_)
         else: ctx, pg, errs = await BS['open_game'](br, port, 'story%d' % seed)
         await pg.evaluate(SETUP, seed)
