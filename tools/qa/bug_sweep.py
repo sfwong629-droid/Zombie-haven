@@ -14,7 +14,7 @@ Extra checks (hourly unless said; each finding is written once, with the day):
   rough with beds   people sleeping rough while the town has a free bed
   stale Needs you   a row in the Needs you list for 48 game hours
   broken links      a survivor working at, or living in, a building that no longer exists; duplicate ids; a dead person still in the town
-  buildings         two buildings on the same tile; a building on a wall
+  buildings         two buildings on the same tile; a building on a wall; a door facing another building
   over the cap      a stock more than 10% above its limit
   long trips        a trip out for more than 5 game days; a stronghold fight longer than 1 game day
   dead zombies      more than 300 dead zombies kept in the list (a leak)
@@ -41,6 +41,7 @@ BUG = r"""() => {
   const who = (s) => (s.name || s.id) + ' (' + s.job + ', ' + s.mode + (s.purpose ? '/' + s.purpose : '') + ')';
   const tick0 = AP.tick, hour0 = AP.hour;
   AP.tick = function () { tick0();
+    { const ip = document.getElementById('infoPanel'); if (ip && ip.classList.contains('show') && Z.closeP) { B.menuCloses = (B.menuCloses || 0) + 1; Z.closeP(); } }   /* 20 Dec: the bot taps the dawn card's "Open the map" and never closed Explore; an open menu holds a newcomer's card, and every card behind it, for the rest of the run */
     for (const s of S.sv) { const e = s.emo; if (!e) continue; const m = B.emo.get(s) || { last: null, n: {}, h: S.day * 24 + S.hour }; if (m.h !== S.day * 24 + S.hour) { m.n = {}; m.h = S.day * 24 + S.hour; }
       if (e !== m.last) { m.last = e; m.n[e.t] = (m.n[e.t] || 0) + 1; if (m.n[e.t] === 8) flag('emoji flapping', (e.t || '?') + ' on ' + who(s) + ' 8 times in one game hour' + (s.why ? ' — ' + s.why : '') + ' day ' + S.day); }
       B.emo.set(s, m); }
@@ -77,7 +78,8 @@ BUG = r"""() => {
       if (rough.length && beds >= inTown && !wrecked) flag('people sleep rough while there are free beds', rough.length + ' rough, ' + inTown + ' people, ' + beds + ' beds day ' + S.day); B.day.rough = rough.length; }
     /* buildings */
     if (S.hour === 3) { const occ = new Map(); for (const b of W.buildings) { const r = b.rot ? Wd.rotDef(D[b.type], b.rot) : D[b.type], w = b.w || (r && r.w) || 1, h = b.h || (r && r.h) || 1;
-        for (let y = b.y; y < b.y + h; y++) for (let x = b.x; x < b.x + w; x++) { const k = x + ',' + y; if (occ.has(k) && occ.get(k) !== b) flag('two buildings on one tile', occ.get(k).type + ' and ' + b.type + ' at ' + k + ' day ' + S.day); occ.set(k, b); if (solid(x + .5, y + .5)) flag('a building on a wall tile', b.type + ' at ' + k + ' day ' + S.day); } } }
+        for (let y = b.y; y < b.y + h; y++) for (let x = b.x; x < b.x + w; x++) { const k = x + ',' + y; if (occ.has(k) && occ.get(k) !== b) flag('two buildings on one tile', occ.get(k).type + ' and ' + b.type + ' at ' + k + ' day ' + S.day); occ.set(k, b); if (solid(x + .5, y + .5)) flag('a building on a wall tile', b.type + ' at ' + k + ' day ' + S.day); } }
+      for (const b of W.buildings) { const at = Wd.approachTile(b), on = Wd.buildingAt(W, at.x, at.y); if (on && on !== b) flag("a building's door faces another building", b.type + ' at ' + b.x + ',' + b.y + ' → ' + on.type + ' at ' + on.x + ',' + on.y + (window.ZH3D && ZH3D.ready ? ' (3D doors)' : ' (doors before 3D)') + ' day ' + S.day); } }   /* 20 Dec: the 3D models move some doors when they load (syncDoors), so a door can end up facing a building */
     /* stock caps */
     const caps = { food: Z.supplyCap && Z.supplyCap(), water: Z.supplyCap && Z.supplyCap(), wood: Z.matCap && Z.matCap(), mat: Z.scrapCap && Z.scrapCap() };
     for (const [k, c] of Object.entries(caps)) if (c && S[k] > c * 1.1 + 2) flag('stock above its cap', k + ' ' + Math.round(S[k]) + ' / ' + c + ' day ' + S.day);
