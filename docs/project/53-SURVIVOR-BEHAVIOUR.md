@@ -371,7 +371,7 @@ More runs at level 3 (6 seeds of 30 days, then 4 seeds of 20 days with each part
 | Everything | 17.2 | 20.4 | 16 |
 
 - Workers spend more of the day at work (43% of shift hours vs 31%), yet make less, and "pitching in" (help when stocks run low) shows up where it didn't before. So the loss is in what the buildings make, not in time worked.
-- A likely chain: food stocks stay below full, so the farms keep drinking water, so water runs low. Why food is lower is not found yet.
+- A likely chain: food stocks stay below full, so the farms keep drinking water, so water runs low. Why food is lower is not found yet. The best lead: with personality, level 3 towns finish fewer buildings (6 of 10 runs ended with 24 to 36 buildings; all 10 of today's runs ended with 38 or 39). Tested: giving night owls their morning back (up 6:36 to 7:18) did not help (food 16.5, water 17.5 a day, 4 runs). Turning off steps 3 to 5 still leaves most of the dip, so the cause is in the own-clocks part.
 - Every research still gets finished; deaths are the same (1 vs 2).
 - Levels 9 and 15 don't show it.
 - Next: find the cause at level 3 before merging, or turn steps 2 to 5 on only from Haven level 5 (the owner's choice on the card).
