@@ -1,5 +1,5 @@
 // tools/qa/sh_polish_check.js [PICDIR] — overnight 20 Dec, the polish pass on the night's controls, knockout and bosses (Stronghold test only, SHLAB):
-// 1. The Records Office: Reception holds 5 of the dead (7 at level 18) (the rest in the offices off it), the dead are weaker (x.6, x.9), the Head of Security 1219 health / 34
+// 1. The Records Office: Reception holds 5 of the dead (7 at level 18) (the rest in the offices off it), the dead are weaker (x.6, x.9), the Head of Security 945 health / 26 (after the 3D.590 balance; was 1219 / 34)
 //    attack at level 18; a squad of 6 in kevlar that can die, left to itself with 3 medkits, wins most seeded runs at level 18 (the probe's way).
 // 2. Pause: a strong cold tint, a frame, a PAUSED badge with a drawn pause sign (two bars) on the canvas; the bar's pause button draws two bars too.
 // 3. The knockout card: "Would lose:" one person per line, and the card of a squad of 6 fits a 390 x 844 phone without scrolling.
@@ -75,7 +75,7 @@ const tall = (p, pick) => p.evaluate((pick) => { const H = ZH.S.sh, o = pick ===
     for (let i = 0; i < 60 * 60 * 12 && S.sh === H && H.phase !== 'done'; i += 60) { ZH.step(60); if (S.sh !== H) break; for (const u of H.units) if (u.hp > 0 && used < 3 && u.hp < u.max * .3) { ZH.shBot.call('med:' + u.id); used++; }
       for (const s of H.units) if (s.hp > 0 && s.use == null && s.carry == null && !s.moveTo) { const ti = H.things.findIndex((T) => (T.use || T.carry) && !T.done && T.carried == null && !T.delivered && T.task === 'files' && !H.tasks.some((K) => K.id === 'files' && K.done) && !H.units.some((u) => u.use === H.things.indexOf(T))); if (ti >= 0 && (i / 60) % 7 === 0) { s.use = ti; break; } } out.downs = H.units.filter((u) => u.hp <= 0).length; }
     const txt = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' | '); if (S.sh === H) S.sh = null; Math.random = R0; for (const q of document.querySelectorAll('#eventModal button')) if (/^done$/i.test(q.textContent.trim())) q.click(); out.won = /PRACTICE: CLEARED/.test(txt); out.secs = Math.round(H.t / 60); return out; }, [seed])); }
-  const wins = runs.filter((r) => r.won).length; if (runs[0].bossHp !== 1219 || runs[0].bossAtk !== 34 || runs[0].land0 !== 7) fail('records: level 18 numbers ' + JSON.stringify(runs[0]));
+  const wins = runs.filter((r) => r.won).length; if (runs[0].bossHp !== 945 || runs[0].bossAtk !== 26 || runs[0].land0 !== 7) fail('records: level 18 numbers ' + JSON.stringify(runs[0]));
   if (wins < 6) fail(`records: a squad of 6 in kevlar should win most runs at level 18 (${wins} of 10) ${JSON.stringify(runs)}`); else ok(`records, level 18: the Head of Security has ${runs[0].bossHp} health and hits for ${runs[0].bossAtk}; Reception holds ${runs[0].land0}; a squad of 6 in kevlar (can die, 3 medkits) won ${wins} of 10, people down: ${runs.map((r) => r.downs).join(', ')}, ${runs.map((r) => r.secs + ' s').join(', ')}`);
   await Q.clearCards(p);
   if (p.errs && p.errs.length) fail('page errors (test): ' + p.errs.slice(0, 3).join(' | ')); await p.close();

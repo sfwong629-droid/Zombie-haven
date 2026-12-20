@@ -89,8 +89,8 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
     return [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' ').slice(0, 40); });
   if (!/CLEARED/.test(c7b)) fail('getting out after the main tasks should clear the place ' + c7b); else ok('…and 🏃 Get out instead also clears it');
   /* 8 Lab 7's size below its level */
-  const l8 = await p.evaluate(() => { const S = ZH.S; S.sh = null; const r = {}; for (const lv of [6, 12, 17, 18]) { const P = ZH.SH_PLANS.lab7(lv); const D = { tough: 2.5, grow: -.06 }; r[lv] = Math.round(1500 * 2.5 * (P.tough || 1) * (1 + D.grow * Math.max(0, lv - 9))); } return r; });
-  if (l8[6] !== 1950 || l8[12] !== 1950 || l8[18] !== 1725) fail('Lab 7 Mutant health by level ' + JSON.stringify(l8)); else ok('Lab 7: the Mutant at level 6/12/17/18 ' + JSON.stringify(l8) + ' (the real game: 3750/3075/1950/1725)');
+  const l8 = await p.evaluate(() => { const S = ZH.S; S.sh = null; const r = {}; for (const lv of [6, 12, 17, 18]) { const P = ZH.SH_PLANS.lab7(lv); r[lv] = P.tough || 1; } return r; });
+  if (Object.values(l8).some((v) => v !== 1)) fail('Lab 7 should play at the real game\'s numbers now (3D.590 made it the same at every level) ' + JSON.stringify(l8)); else ok('Lab 7: the test plays at the real game\'s numbers (3D.590 set grow 0, so the Mutant no longer grows below level 17)');
   await p.close();
   /* pictures, from the real build */
   if (!process.env.ZH_NOPICS) { fs.mkdirSync(OUT, { recursive: true }); const pp = await Q.open(b, { w: 390, h: 844, expose: 'SH_FX, shThingSpot, shPanel' }); await pp.addInitScript(() => { window.ZH_SHLAB = true; }); await Q.newGame(pp); await pp.evaluate(() => { ZH.S.shCoached = true; }); await Q.clearCards(pp);
@@ -105,4 +105,4 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
     await st2('clinic', 6, 4, { quiet: true }, true); await pp.evaluate(() => { const H = ZH.S.sh, kc = H.things.find((q) => q.k === 'keycard'); kc.done = true; ZH.SH_FX.card(H, kc); const bz = H.zs.find((z) => z.boss); for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; H.units.forEach((u, j) => { u.w = { x: bz.w.x - 1.2 - (j % 2) * .6, y: bz.w.y + (j >> 1) * .6 }; }); bz.hp = 0; H.free = true; H.cx = bz.w.x; H.cy = bz.w.y + 1.6; H.cz = 2.4; });
     await pp.waitForTimeout(1500); await Q.shot(pp, path.join(OUT, 'play-clinic-done.png')); await pp.close(); ok('pictures in ' + OUT); }
   console.log(bad ? `FAILED (${bad})` : 'ok: the playtest fixes work in the Stronghold test, and the real game is unchanged'); await b.close(); process.exit(bad ? 1 : 0); })();
-const FP_BASE = 'clinicA:1i49bd6 clinicP:1js8zs4 prisonA:1tjc516 prisonP:a0yotw lab7A:l0mzn9 lab7P:1xu7hdg recordsA:by5u7z recordsP:1kab14l mastA:1y6fivl mastP:whtpt0';   /* ZH_FP=1 at fc0abcfe (the build before these fixes) */
+const FP_BASE = 'clinicA:1bpl674 clinicP:nfvhyg prisonA:sg0aiv prisonP:1s63pky lab7A:oynaaf lab7P:gmfkop recordsA:cl1kwm recordsP:i10z32 mastA:c7c0ll mastP:s51zem';   /* ZH_FP=1 at a0edecee (3D.590, the build before these fixes went in) */

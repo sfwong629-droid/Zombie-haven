@@ -103,9 +103,9 @@ const boxes = (p) => p.evaluate(() => { const g = (id) => { const e = document.g
   p = await start(b, true, 'clinic', 6, 4);
   const ft = await p.evaluate(() => { const H = ZH.S.sh, P = H.plan, [x0, y0, w, h] = P.rooms[P.bossRoom], z = H.zs.find((q) => q.boss); H.doors.forEach((d) => { if (!d.locked) d.open = true; d.sealed = null; }); H.rev[P.bossRoom] = 1; H.woke[P.bossRoom] = H.t; for (const q of H.zs) if (!q.boss) q.hp = 0;
     z.w = ZH.shWorld(x0 + w / 2, y0 + h / 2); z.mode = 'idle'; z.stuckT = H.t + 1e6; z.patT = H.t + 1e6; z.hp = Math.round(z.max * .7); const sp = [[-.6, .5], [.5, .6], [-.4, -.6], [.6, -.4]]; H.units.forEach((u, i) => { u.w = { x: z.w.x + sp[i][0], y: z.w.y + sp[i][1] }; u.crit = i % 2 ? 100 : 0; u.order = z; });
-    for (let i = 0; i < 6; i++) ZH.shFx({ x: z.w.x + .05 * i, y: z.w.y }, '-' + (20 + i), '#ff6e62'); H.cx = z.w.x + .2; H.cy = z.w.y + .2; H.free = true; return { n: H.units.length }; });
+    for (let i = 0; i < 6; i++) ZH.shFx({ x: z.w.x + .05 * i, y: z.w.y }, '-' + (90 + i), '#ff6e62'); H.cx = z.w.x + .2; H.cy = z.w.y + .2; H.free = true; return { n: H.units.length }; });
   await p.waitForTimeout(500); R = await rec(p, 400);
-  const letters = R.filter((q) => /^[A-D]$/.test(q.t)).length, dmg = R.filter((q) => /^-2\d$/.test(q.t)), ys = dmg.map((q) => Math.round(q.y)), dup = ys.length - new Set(ys).size;
+  const letters = R.filter((q) => /^[A-D]$/.test(q.t)).length, dmg = R.filter((q) => /^-9[0-5]$/.test(q.t)), ys = dmg.map((q) => Math.round(q.y)), dup = ys.length - new Set(ys).size;
   chk(!letters, 'boss fight: no team letters over a squad in the thick of it', `boss fight: ${letters} team letters still drawn`);
   const frame1 = dmg.filter((q, i) => dmg.findIndex((r) => r.t === q.t) === i); const fy = frame1.map((q) => Math.round(q.y)); chk(frame1.length >= 4 && new Set(fy).size === frame1.length, `boss fight: ${frame1.length} hit numbers on one spot drawn on ${new Set(fy).size} separate lines`, 'boss fight: the hit numbers stack ' + JSON.stringify(frame1));
   await Q.shot(p, path.join(PIC, 'ui-boss-fight-labels.png'));
@@ -136,7 +136,7 @@ const boxes = (p) => p.evaluate(() => { const g = (id) => { const e = document.g
   /* ---------- 5. the test page ---------- */
   p = await Q.open(b, { w: 390, h: 844 }); await p.goto(Q.HOST + '/index.html?shlab=1'); await p.waitForFunction(() => window.ZH && document.getElementById('prGo'), null, { timeout: 60000 }); await p.waitForTimeout(4000);
   const pg = await p.evaluate(() => { const P = window.ZH && ZH.S && null; const ib = document.getElementById('ib'); return { txt: ib.innerText, small: [...ib.querySelectorAll('button, [role=button]')].filter((e) => e.offsetParent !== null).map((e) => { const r = e.getBoundingClientRect(); return [e.innerText.slice(0, 14).replace(/\n/g, ' '), Math.round(r.width), Math.round(r.height)]; }).filter((q) => q[1] < 32 || q[2] < 32), lv: (ib.querySelector('[data-pl].on') || {}).textContent }; });
-  chk(/rec\. 175 · squad \d+/.test(pg.txt) && /rec\. 350 · squad \d+/.test(pg.txt), 'test page: the squad\'s power beside each recommendation ("' + (pg.txt.match(/rec\. 175 · squad \d+/) || [''])[0] + '")', 'test page: no squad power by the recommendation');
+  chk((pg.txt.match(/rec\. \d+ · squad \d+/g) || []).length >= 2, 'test page: the squad\'s power beside each recommendation ("' + (pg.txt.match(/rec\. \d+ · squad \d+/) || [''])[0] + '")', 'test page: no squad power by the recommendation');
   chk(/Blackgate Prison/.test(pg.txt.split('Map')[0]) && /Records Office/.test(pg.txt.split('Map')[0]) && /Lab 7/.test(pg.txt.split('Map')[0]) && !/so far/.test(pg.txt), 'test page: the gloom line names the Clinic, the Prison, Lab 7 and the Records Office', 'test page: the gloom line ' + pg.txt.slice(0, 300));
   chk(!pg.small.length, 'test page: no button under 32 x 32', 'test page: small buttons ' + JSON.stringify(pg.small));
   await Q.shot(p, path.join(PIC, 'ui-test-page.png'));
@@ -162,7 +162,7 @@ const boxes = (p) => p.evaluate(() => { const g = (id) => { const e = document.g
   R = await rec(p, 500); const rl = { letters: R.filter((q) => /^[A-B]$/.test(q.t)).length, th: R.find((q) => /Tap where to throw/.test(q.t)) };
   chk(rl.letters > 0 && rl.th && Math.round(rl.th.y) === 110, `real game: team letters still drawn in a fight (${rl.letters}), the throw hint still at y 110`, 'real game canvas changed ' + JSON.stringify(rl));
   await p.evaluate(() => { ZH.shCall('throw'); ZH.S.sh = null; ZH.shPanel(); }); await p.evaluate(() => ZH.showShPractice && ZH.showShPractice()); await p.waitForTimeout(300);
-  const rp = await p.evaluate(() => (document.getElementById('ib') || {}).innerText || ''); chk(!/squad \d/.test(rp) && /rec\. 175/.test(rp), 'real game: the practice page shows "rec. 175" alone', 'real game practice page changed: ' + rp.slice(0, 200));
+  const rp = await p.evaluate(() => (document.getElementById('ib') || {}).innerText || ''); chk(!/squad \d/.test(rp) && /rec\. \d+/.test(rp), 'real game: the practice page shows "rec. N" alone', 'real game practice page changed: ' + rp.slice(0, 200));
   if (p.errs.length) fail('page errors (real game): ' + p.errs.slice(0, 3)); await p.close();
 
   console.log(bad ? `FAIL: ${bad} check(s) failed` : 'ok: Stronghold test screen fixes: bar, rows, chips and list fit 390 px with no cut words and 32 px taps; the coach sits above the row with a 4th card; the camera keeps a pan, leaves a holding pair, centres the followed team and follows the fight; hints sit above the bar, the boss name below the pill, things show labels; the test page shows power and the recommended level; the real game unchanged');

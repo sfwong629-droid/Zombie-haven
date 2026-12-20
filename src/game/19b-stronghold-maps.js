@@ -426,7 +426,6 @@ function shPlanLab7(lv) { /* 3D.320 real sizes: a tile is about 3.5 m, so a lab 
   P.route = ['lobby', 'west', 'north', 'east']; P.startRoom = 'lobby'; P.bossRoom = 'contain'; P.start = { x: 1, y: 7 }; P.exit = { x: .6, y: 8 }; P.mystT = ['walker', 'lasher'];
   P.tasks = [{ k: 'carry', id: 'tables', label: 'Carry out the build-up tables' }, { k: 'boss', opt: true, label: 'Side: put down the Mutant' }]; P.botOrders = ['power', 'tables']; P.keyOnWin = ['proof2'];
   P.tip = 'No power: the lab is dark and the security doors are shut. The generator turns the lights on and opens every security door, and the cages with them. The tables are in the basement, behind Containment.';
-  if (SHLAB) P.tough = Math.min(1, shLvGrow(17, SH_DEFS.lab7) / shLvGrow(lv, SH_DEFS.lab7));   /* overnight 20 Dec (playtest: "the Mutant has 3750 health at level 6 and can't be beaten"): Stronghold test only: Lab 7's dead shrink 6% a level past 9 (its 'grow'), so below its own level (17) they were bigger, not smaller. Below 17 they now stay at their level-17 size (the Mutant 1950). Measured in sh_play_check's notes */
   P.setup = (H) => { const amy = H.units.find((u) => /^Amy\b/.test(u.name)); if (amy) { H.doors.forEach((d, i) => { if (SH_DOORS[i][8] === 'sec' && !/^lab/.test(SH_DOORS[i][0])) { d.locked = false; SH_DOORS[i][7] = null; } }); setTimeout(() => say(`${amy.name}: "I parked in that spot for six years. The codes haven't changed." Containment's door will open for her.`, true), 2600); } };
   return P; }
 SH_PLANS.lab7 = shPlanLab7;
