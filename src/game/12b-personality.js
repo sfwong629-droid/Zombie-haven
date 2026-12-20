@@ -94,6 +94,7 @@ function persHtml(u, tall, row) {
    Early birds wake from 5:00 and work 6-11 / 12-17; night owls stay up past midnight, wake about 7:30 and work 8-13 / 14-19; everyone else as before.
    Offsets move a shift, never lengthen it, so output is the same. Only after the camp tutorial (day 2 on, camp built); window.ZH_CLOCK = 0 turns it off. */
 const clockOn = () => !S.campAt && (S.day || 1) >= 2 && window.ZH_CLOCK !== 0;
+const p35 = () => clockOn() && window.ZH_P35 !== 0;   /* steps 3 to 5 alone off (window.ZH_P35 = 0), for A/B runs */
 const sleepOf = (s) => (clockOn() && s && s.name ? persOf(s).sleep : 'regular');
 const shiftOff = (s) => ({ early: -1, owl: 1 }[sleepOf(s)] || 0);
 const myShifts = (s) => { const o = s ? shiftOff(s) : 0; return o ? shifts().map(([a, b]) => [Math.max(5, a + o), Math.min(19, b + o)]) : shifts(); };
@@ -126,13 +127,13 @@ const dl = (s, k) => (clockOn() && s && s.name ? (k === 'outlook' && grieving(s)
 const hasH = (s, h) => clockOn() && s && s.name && persOf(s).habits.includes(h);
 const famAt = (s) => (s && s.post && DEFS[s.post.type] ? DEFS[s.post.type].fam : '');
 function persWork(s) {
-  if (!clockOn() || !s || !s.name) return 0; const f = famAt(s), sat = s.sat || 0;
+  if (!p35() || !s || !s.name) return 0; const f = famAt(s), sat = s.sat || 0;
   return dl(s, 'drive') * .05 + (sat >= 80 ? .03 : sat < 30 ? -.05 : 0) + (hasH(s, 'green') && (f === 'farm' || f === 'greenhouse') ? .1 : 0)
     + (hasH(s, 'tinker') && ['scrap', 'power', 'pump', 'fuel', 'ammo'].includes(f) ? .05 : 0) + (hasH(s, 'notes') && f === 'research' ? .1 : 0) + (likesJob(s, s.job) && s.post ? .05 : 0);
 }
-const persDrive = (s) => 1 + dl(s, 'drive') * .08;   /* how much it takes to walk off the job */
-const persSocial = (s) => 1 + dl(s, 'social') * .5;   /* chat chance */
-const persFireOk = (s) => { if (!clockOn()) return true; const p = persOf(s); if (p.likes.includes('fire')) return true; if (p.sleep === 'early' && S.hour >= 20) return false; return dl(s, 'social') >= 0 || rnd() < .4; };
+const persDrive = (s) => (p35() ? 1 + dl(s, 'drive') * .08 : 1);   /* how much it takes to walk off the job */
+const persSocial = (s) => (p35() ? 1 + dl(s, 'social') * .5 : 1);   /* chat chance */
+const persFireOk = (s) => { if (!p35()) return true; const p = persOf(s); if (p.likes.includes('fire')) return true; if (p.sleep === 'early' && S.hour >= 20) return false; return dl(s, 'social') >= 0 || rnd() < .4; };
 const LIKE_ON = {   /* is this like met right now? */
   fire: (s) => s.mode === 'campfire', rain: () => !!(S.weather && S.weather.kind.startsWith('rain')), radio: () => world.buildings.some((b) => isT(b, 'radio') && !b.burnt),
   music: (s) => S.sv.some((q) => q !== s && hasH(q, 'hums') && q.mode === 'work' && dist(q.w, s.w) < 5), cooking: (s) => famAt(s) === 'kitchen' && s.mode === 'work',
@@ -146,7 +147,7 @@ const LIKE_ON = {   /* is this like met right now? */
 const LIKE_HATE = { crowds: (s) => S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 4).length >= 6, quiet: (s) => !isNight() && S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 6).length === 0 };   /* a dislike bites a little harder to trigger */
 const persMood = (s, v, why) => { s.sat = Math.max(0, Math.min(100, (s.sat || 0) + v)); moodAdd(s, v, why); };
 function persHour() {   /* once a game hour */
-  if (!clockOn()) return; if (S.hour % 24 === 6) persDawn(); persSocialHour(); const lowFood = (() => { try { const r = rationNeed(); return S.food < r.f * 1.2 || S.water < r.w * 1.2; } catch (e) { return false; } })();
+  if (!p35()) return; if (S.hour % 24 === 6) persDawn(); persSocialHour(); const lowFood = (() => { try { const r = rationNeed(); return S.food < r.f * 1.2 || S.water < r.w * 1.2; } catch (e) { return false; } })();
   for (const s of S.sv) { if (!s.w || s.hp <= 0 || ['away', 'down', 'hospital', 'errand'].includes(s.mode) || s.sleeping) continue; const p = persOf(s);
     for (const k of p.likes) if (LIKE_ON[k] && LIKE_ON[k](s)) { persMood(s, .5, 'likes ' + LIKES[k][1]); if (rnd() < .3) emote(s, LIKES[k][0], 80); }
     if (p.dislike && (LIKE_HATE[p.dislike] || LIKE_ON[p.dislike])(s)) { persMood(s, -.3, 'dislikes ' + LIKES[p.dislike][1]); if (rnd() < .25) emote(s, '😒', 80); }
@@ -175,11 +176,11 @@ const ARGUE = {
 const MAKEUP = [["Sorry about yesterday.", "Already forgot it."], ["Coffee? Peace offering.", "...Fine. Peace."], ["We good?", "We're good."]];
 const clashOf = (a, b) => { if (!clockOn() || !a || !b) return null; const A = persOf(a).habits, B = persOf(b).habits; for (const [x, y] of CLASH) if ((A.includes(x) && B.includes(y)) || (A.includes(y) && B.includes(x))) return x + '-' + y; return null; };
 function persBondMul(a, b) {
-  if (!clockOn() || !a || !b || !a.name || !b.name) return 1; if (clashOf(a, b)) return .7; const P = persOf(a), Q = persOf(b);
+  if (!p35() || !a || !b || !a.name || !b.name) return 1; if (clashOf(a, b)) return .7; const P = persOf(a), Q = persOf(b);
   return P.likes.some((k) => Q.likes.includes(k)) || ((P.d.social || 0) === (Q.d.social || 0) && (P.d.outlook || 0) === (Q.d.outlook || 0)) ? 1.3 : 1;
 }
 const sulking = (a, b) => !!(a && b && ((a.sulk && a.sulk.w === b.id && a.sulk.t > tick) || (b.sulk && b.sulk.w === a.id && b.sulk.t > tick)));
-function friendHere(s, b) { if (!clockOn() || !s.rel) return false; return S.sv.some((q) => q !== s && (q.facility === b) && ['useFacility', 'goFacility'].includes(q.mode) && (s.rel[q.id] || 0) >= BOND.friend); }
+function friendHere(s, b) { if (!p35() || !s.rel) return false; return S.sv.some((q) => q !== s && (q.facility === b) && ['useFacility', 'goFacility'].includes(q.mode) && (s.rel[q.id] || 0) >= BOND.friend); }
 const freeNow = (q) => ['free', 'wait'].includes(q.mode) && !q.purpose && !q.chatWith && !q.sleeping && !insideBuilding(q);
 function persSay(a, b, pair) {   /* a two-line exchange through the chat code: they walk up to each other and talk in turn */
   const mid = { x: (a.w.x + b.w.x) / 2, y: (a.w.y + b.w.y) / 2 };
@@ -230,13 +231,13 @@ const LIKE_JOB = { farm: ['Farmer'], cooking: ['Cook'], tinker: ['Mechanic', 'En
 const HABIT_JOB = { green: ['Farmer'], cook: ['Cook'], tinker: ['Mechanic'], caring: ['Medic'], notes: ['Engineer'], books: ['Engineer'], animals: ['Farmer'] };
 function likesJob(u, j) { if (!u || !u.name) return false; const p = persOf(u); return p.likes.some((k) => (LIKE_JOB[k] || []).includes(j)) || p.habits.some((h) => (HABIT_JOB[h] || []).includes(j)); }
 function persStayIn(s) {   /* a reason not to go out gathering right now, or null */
-  if (!clockOn()) return null;
+  if (!p35()) return null;
   if (hasH(s, 'dark') && S.hour >= 18) return 'Afraid of the dark: not going out after 18:00';
   if (dl(s, 'nerve') < 0 && S.hour < 12 && (S.barkFought === S.day || S.barkFought === S.day - 1)) return 'Shaken after last night: staying close until noon';
   return null;
 }
 function persSkip(s) {   /* very unhappy (♥ under 15): may skip one shift, at most once in two days, only while the game runs; the card says why and what helps */
-  if (!clockOn() || !onShift(s) || (s.sat || 0) >= 15 || (s.skipD ?? -9) > S.day - 2 || (s.noWork && s.noWork.t > tick)) return false;
+  if (!p35() || !onShift(s) || (s.sat || 0) >= 15 || (s.skipD ?? -9) > S.day - 2 || (s.noWork && s.noWork.t > tick)) return false;
   const sh = myShiftNow(s); if (!sh || S.hour !== sh[0]) return false;
   s.skipD = S.day; s.noWork = { b: s.post, t: tick + (sh[1] - S.hour) * 1000 }; s.why = 'Too low to work this shift (♥ under 15): a friend, a House of their own or the campfire would help'; emote(s, '😞', 120); return true;
 }
