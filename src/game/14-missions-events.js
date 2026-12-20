@@ -627,7 +627,7 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
     h = `<div class="phSeg">${[['rank', 'Upgrade'], ['events', 'Events']].map(([k, l]) => `<button data-tab="${k}" class="${k === upTab ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     if (upTab === 'rank') {
       h += `<div class="phLvHead"><small>${esc(S.townName || 'Zombie Haven')}</small><b>Level ${L}</b><span>Era ${er.n}: ${esc(er.name)}</span><div class="phLvSteps">${Array.from({ length: LV_MAX }, (_, i) => `<i class="${i < L ? 'on' : ''}${[4, 9, 14].includes(i) ? ' gap' : ''}"></i>`).join('')}</div></div>`
-        + grp(`<div class="phR"><span class="k">Banners</span><span class="v">${(S.banners || []).length ? S.banners.map((b) => BANNER_ROUTES[b.route].icon + (b.used ? ' raised' : ' ready')).join('  ') : 'None yet'}</span></div>`);
+        + grp(`<div class="phR"><span class="k">Banners</span><span class="v">${(S.banners || []).length ? [[0, 'ready'], [1, 'raised']].map(([u, w]) => { const B = S.banners.filter((b) => !!b.used === !!u); return B.length ? B.map((b) => (BANNER_ROUTES[b.route] || {}).icon || '🚩').join('') + ' ' + w : ''; }).filter(Boolean).join(' · ') : 'None yet'}</span></div>`);   /* overnight 20 Dec: icons grouped by state ("🏚⚔🤝 raised · 🏛 ready"); "🏚 raised  ⚔ raised  🤝 raised" ran off the card on a 320-wide phone. Check: tools/qa/banner_row_check.js */
       if (S.lvUp) { const f = 1 - S.lvUp.left / S.lvUp.total;
         h += sec('Upgrading to level ' + S.lvUp.to) + grp(`<div class="phR phBar"><b class="w">Done</b><span class="phBarT"><i style="width:${Math.round(f * 100)}%;background:#c6ff4d"></i></span><em>${lvLeftText()} left</em></div>`)
           + `<div class="phFootN">In real time: it keeps going while the game is closed.</div>`
