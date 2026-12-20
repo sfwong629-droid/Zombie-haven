@@ -3510,13 +3510,33 @@ const ZSEP_SKIP = new Set(['appear', 'zleap', 'zdig', 'zsurface', 'zfuse']);
 const zRad = (z) => (ZSEP.size[z.type] || ZSEP.r) * (z.big ? Math.min(2, z.big) : 1);
 function zSpreadOut() {
   const L = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && z.w && !ZSEP_SKIP.has(z.mode) && !(z.fuseT > 0)); if (L.length < 2) return;
-  const G = new Map(), key = (x, y) => x * 4096 + y; for (let i = 0; i < L.length; i++) { const z = L[i], k = key(Math.floor(z.w.x), Math.floor(z.w.y)); let a = G.get(k); if (!a) G.set(k, a = []); a.push(i); }   /* speed study: the cells hold list indices, so "each pair once" is a plain compare (was a Map lookup per pair) */
   const push = (o, mx, my) => { const nx = o.w.x + mx, ny = o.w.y + my, tx = Math.floor(nx), ty = Math.floor(ny); if (!Wd.walkable(world, tx, ty, true) || wallAtTile(tx, ty) || Wd.buildingAt(world, tx, ty)) return;
     o.w.x = nx; o.w.y = ny; const C = S.col, j = o.col && o.col.j; if (j && C && C.open) { const p = bcAt(C.t - o.col.r * BC.row); j.a = Math.max(-.45, Math.min(.45, j.a - mx * p.dy + my * p.dx)); j.b = Math.max(-.45, Math.min(.45, j.b + mx * p.dx + my * p.dy)); } };
-  const RA = L.map(zRad), W = L.map((z) => z.w);   /* speed study: each radius once (zRad reads only type and size); W: each zombie's own position object (push moves it in place, so W reads the live position) */
+  const n = L.length, RA = L.map(zRad), W = L.map((z) => z.w);   /* speed study: each radius once (zRad reads only type and size); W: each zombie's own position object (push moves it in place, so W reads the live position) */
+  /* speed study: the cells as a counting sort over the crowd's bounding box (each cell's indices in list order, as the Map's arrays were), and each
+     cell's indices above ia found by a binary search, so "each pair once" costs nothing per skipped pair. Same pairs, same order, same pushes. */
+  if (ZSG.cx.length < n) { ZSG.cx = new Int32Array(n * 2); ZSG.cy = new Int32Array(n * 2); ZSG.ord = new Int32Array(n * 2); }
+  const CX = ZSG.cx, CY = ZSG.cy; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < n; i++) { const fx = Math.floor(W[i].x), fy = Math.floor(W[i].y); if (!(fx > -4096 && fx < 4096 && fy > -4096 && fy < 4096)) return zSpreadOutM(L, RA, W, push); CX[i] = fx; CY[i] = fy; if (fx < x0) x0 = fx; if (fx > x1) x1 = fx; if (fy < y0) y0 = fy; if (fy > y1) y1 = fy; }
+  const gw = x1 - x0 + 3, gh = y1 - y0 + 3, nc = gw * gh; if (nc > 65536) return zSpreadOutM(L, RA, W, push);   /* a one-cell border all round: the 3x3 look never leaves the table */
+  if (ZSG.st.length < nc + 1) ZSG.st = new Int32Array(nc + 1 + 1024); const ST = ZSG.st, ORD = ZSG.ord; ST.fill(0, 0, nc + 1);
+  for (let i = 0; i < n; i++) ST[(CX[i] - x0 + 1) * gh + CY[i] - y0 + 1 + 1]++;
+  for (let c = 0; c < nc; c++) ST[c + 1] += ST[c];
+  { const F = ZSG.fill.length < nc ? (ZSG.fill = new Int32Array(nc + 1024)) : ZSG.fill; F.set(ST.subarray(0, nc)); for (let i = 0; i < n; i++) ORD[F[(CX[i] - x0 + 1) * gh + CY[i] - y0 + 1]++] = i; }
+  for (let ia = 0; ia < n; ia++) { const a = L[ia], aw = W[ia], ax = Math.floor(aw.x), ay = Math.floor(aw.y), ra = RA[ia];
+    for (let gy = ay - 1; gy <= ay + 1; gy++) for (let gx = ax - 1; gx <= ax + 1; gx++) { const ux0 = gx - x0 + 1, uy0 = gy - y0 + 1; if (ux0 < 0 || ux0 >= gw || uy0 < 0 || uy0 >= gh) continue;   /* outside the box: no zombie started there */
+      const c = ux0 * gh + uy0, e = ST[c + 1]; let lo = ST[c], hi = e; if (lo === hi || ORD[e - 1] <= ia) continue;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (ORD[m] <= ia) lo = m + 1; else hi = m; }   /* the first index above ia */
+      for (let q = lo; q < e; q++) { const ib = ORD[q]; const bw = W[ib], dx = bw.x - aw.x, dy = bw.y - aw.y, R = ra + RA[ib]; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const d = Math.hypot(dx, dy); if (d >= R) continue;
+        const ux = d > 1e-4 ? dx / d : Math.cos(a.phase || 0), uy = d > 1e-4 ? dy / d : Math.sin(a.phase || 0), k = Math.min(ZSEP.step, (R - d) * .3);
+        const b = L[ib], wa = a.boss ? .15 : b.boss ? .85 : .5; push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
+}
+const ZSG = { cx: new Int32Array(0), cy: new Int32Array(0), ord: new Int32Array(0), st: new Int32Array(0), fill: new Int32Array(0) };   /* speed study: zSpreadOut's reused cell tables */
+function zSpreadOutM(L, RA, W, push) {   /* the Map-of-cells form (kept for a crowd spread over a huge area or off the numbers) */
+  const G = new Map(), key = (x, y) => x * 4096 + y; for (let i = 0; i < L.length; i++) { const z = L[i], k = key(Math.floor(z.w.x), Math.floor(z.w.y)); let a = G.get(k); if (!a) G.set(k, a = []); a.push(i); }
   for (let ia = 0; ia < L.length; ia++) { const a = L[ia], aw = W[ia], ax = Math.floor(aw.x), ay = Math.floor(aw.y), ra = RA[ia];
     for (let gy = ay - 1; gy <= ay + 1; gy++) for (let gx = ax - 1; gx <= ax + 1; gx++) { const B = G.get(key(gx, gy)); if (!B) continue;
-      for (const ib of B) { if (ib <= ia) continue;   /* each pair once */ const bw = W[ib], dx = bw.x - aw.x, dy = bw.y - aw.y, R = ra + RA[ib]; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue;   /* speed study: too far on one axis is too far (hypot is never less) */ const d = Math.hypot(dx, dy); if (d >= R) continue;
+      for (const ib of B) { if (ib <= ia) continue;   /* each pair once */ const bw = W[ib], dx = bw.x - aw.x, dy = bw.y - aw.y, R = ra + RA[ib]; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const d = Math.hypot(dx, dy); if (d >= R) continue;
         const ux = d > 1e-4 ? dx / d : Math.cos(a.phase || 0), uy = d > 1e-4 ? dy / d : Math.sin(a.phase || 0), k = Math.min(ZSEP.step, (R - d) * .3);
         const b = L[ib], wa = a.boss ? .15 : b.boss ? .85 : .5;   /* a boss shoulders the small ones aside */ push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
 }
