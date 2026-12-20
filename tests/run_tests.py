@@ -1754,7 +1754,45 @@ async def t_move(br, port, t):   # moving a building takes the people inside wit
     t.ok(r['moved'] and r['after'] and r['still'], f"after the move the sleeper is inside the Tent at its new spot, still asleep {r}")
     t.ok(not errs, f'no page errors moving an occupied building {errs[:1]}'); await ctx.close()
 
-TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a reload used to undo: building trays, upgrades under way, herbs, homes, staffing, damage, the tick clock, errands, a "can I stay?" ask, a building half-way through a Move
+    ctx, pg, errs = await open_game(br, port, 'keep1')
+    for k in ['water', 'farm', 'tent']: await pg.evaluate(PLACE, k)
+    before = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,B=(t)=>W.buildings.find(b=>b.type===t);S.z.length=0;ZH.step(600);
+      const w=B('water'),f=B('farm'),te=B('tent'),hq=B('hq');w.bonus=3.5;w.bonusRes='water';w.trayFull=true;f.herbs=1;te.res=[S.sv[0].id];te.noStaff=true;hq.hp=50;hq.max=200;w.safeUntil=999;
+      S.mat=400;S.wood=400;S.stone=400;S.cloth=50;S.rank=Math.max(S.rank||1,5);ZH.upgradeBuilding(hq);const u=hq.upg;if(u){u.got={wood:10,mat:5}}
+      S.res=S.res||{};S.res.deepWells=true;const q=S.sv[1];q.requested=true;q.resident=false;S.help={...(S.help||{}),coming:ZH.tick+5000};
+      const data=ZH.serialize();return {data,tick:ZH.tick,upg:!!u,got:u&&u.got,coming:S.help.coming,q:q.id}}""")
+    t.ok(before['upg'], 'the Camp upgrade started')
+    save = before['data']; await ctx.close()
+    ctx, pg, errs2 = await open_game(br, port, 'keep2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
+    r = await pg.evaluate("""(q)=>{const S=ZH.S,W=ZH.world,B=(t)=>W.buildings.find(b=>b.type===t);const w=B('water'),f=B('farm'),te=B('tent'),hq=B('hq');
+      return {bonus:w.bonus,res:w.bonusRes,full:w.trayFull,herbs:f.herbs,home:te.res,noStaff:te.noStaff,hp:hq.hp,max:hq.max,safe:w.safeUntil,upg:!!hq.upg,got:hq.upg&&hq.upg.got,tick:ZH.tick,req:S.sv.find(x=>x.id===q).requested,oldRes:'deepWells' in (S.res||{})}}""", before['q'])
+    t.ok(r['oldRes'] is False, 'research retired in 3D.23 is dropped on load')
+    t.ok(r['bonus'] == 3.5 and r['res'] == 'water' and r['full'], f"a building's tray is still waiting after a reload {r}")
+    t.ok(r['herbs'] == 1, f'a herb bed stays a herb bed {r}')
+    t.ok(r['home'] and r['noStaff'], f'who lives in a Tent and "nobody works here" are kept {r}')
+    t.ok(r['max'] and abs(r['hp'] / r['max'] - .25) < .02 and r['safe'] == 999, f'damage (a quarter of its health) and fire safety are kept {r}')
+    t.ok(r['upg'] and r['got'] == before['got'], f"an upgrade under way is kept with what was delivered to it {r}")
+    t.ok(r['tick'] >= before['tick'], f"the tick clock carries on ({before['tick']} -> {r['tick']}), so the rescue truck called at {before['coming']} is not held up")
+    t.ok(r['req'] is False, f'a "can I stay?" ask that was waiting is asked again {r}')
+    t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
+    # an old save with no S.tk: the tick goes on from S.lastSave
+    old = json.loads(save); old['S'].pop('tk', None); old['S']['lastSave'] = 7777
+    ctx, pg, errs3 = await open_game(br, port, 'keep3', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(json.dumps(old))})}}")
+    t.ok(await pg.evaluate("()=>ZH.tick") >= 7777, 'a save made before the tick was kept goes on from its last save tick')
+    # an errand and a building being moved, saved and loaded
+    r = await pg.evaluate("""(place)=>{const S=ZH.S,W=ZH.world;S.z.length=0;S.food=50;S.water=50;const q=S.sv.find(x=>x.hp>0);const e=ZH.startErrand?ZH.startErrand('scout',[q]):null;
+      new Function('t',`return (${place})(t)`)('tent');const b=W.buildings[W.buildings.length-1];ZH.moveBuilding(b);const n=W.buildings.length;const d=JSON.parse(ZH.serialize());
+      return {e:!!e,id:q.id,saved:d.buildings.length,live:n,data:JSON.stringify(d)}}""", PLACE)
+    t.ok(r['saved'] == r['live'] + 1, f"a building half-way through a Move is in the save ({r['live']} standing + 1 moving -> {r['saved']} saved)")
+    await ctx.close()
+    if r['e']:
+        ctx, pg, errs4 = await open_game(br, port, 'keep4', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(r['data'])})}}")
+        m = await pg.evaluate("(id)=>{const q=ZH.S.sv.find(x=>x.id===id);ZH.step(300);return {mode:q.mode,errands:(ZH.S.errands||[]).length}}", r['id'])
+        t.ok(m['mode'] in ('errand', 'away') and m['errands'] == 1, f'someone sent on an errand is still on it after a reload {m}')
+        t.ok(not errs4, f'no page errors {errs4[:1]}'); await ctx.close()
+
+TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
          ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move)]
 
 async def main():

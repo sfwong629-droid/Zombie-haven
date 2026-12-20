@@ -119,6 +119,7 @@ function legacySave() {
 }
 function applyLegacy() {
   const L = legacySaved(); if (!L) return; try { localStorage.removeItem('zhLegacy'); } catch (e) { /* ignore */ }
+  if (L.heir) L.heir = convItemId(L.heir);   /* overnight save check (20 Dec): a legacy kept before 3D.518 can hold an armour that was retired; it becomes the kept armour, as in saves */
   const e = tc(7 + OFF, 10 + OFF);
   for (const v of L.vets || []) { for (const q0 of S.sv) if (q0.name === v.name) q0.name = freeFirst();   /* the veteran keeps the name */ const l = Math.min(5, v.l || 1), q = mk(v.name, v.job, l, e.x + rnd() * .6, e.y + rnd() * .6, S.sv.length); if (v.st) q.st = { ...v.st }; if (v.trait) q.trait = v.trait; if (v.age) q.age = v.age; q.south = !!v.south; if (Array.isArray(v.skills)) q.skills = v.skills.slice(0, 3); q.veteran = L.from; q.src = 'legacy'; setMaxHp(q); q.hp = q.max; S.sv.push(q); }
   if (L.heir && ITEMS[L.heir]) stashAdd(L.heir);
