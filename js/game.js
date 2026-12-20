@@ -6565,6 +6565,7 @@ function dennyThanks() { const F = fac('green'), D = S.denny, rec = () => { file
       { id: 'stay', label: 'Stay where you\'re safe', say: "Stay where you're safe.", gain: 'Greenwater likes you more. A jar of pickles now and then', lose: 'No cook', fn: () => { rec(); D.pick = 'stay'; F.att = Math.min(100, F.att + 8); say("In Files: Denny's soup recipe."); } }] }); }
 /* each hour (from scHour): Denny comes to the Haven the morning after Come; after Stay, a jar every 3 levels */
 function dennyHour() { const D = S.denny; if (!D || D.k !== 'B') return;
+  if (!D.pick && scStore().done.dennyB2 && S.hour >= 9 && S.hour < 18 && !eventQueue.some((e) => e.ask === 'denny') && !(modalOpen && curEv && curEv.ask === 'denny')) dennyThanks();   /* overnight bug hunt, 20 Dec: the scene is done before June's card is answered, and a card is not saved: a town saved with it open or waiting gets it again */
   if (D.pick === 'come' && !D.in && S.day > D.pd && S.hour >= 6) { const v = mk('Denny Marsh', 'Cook', 2, 7 + OFF, 9 + OFF, S.sv.length); clearSpot(v); v.age = 47; v.sat = 40; v.src = 'story'; v.denny = 1; v.look = { sex: 'm', skin: 1, hair: 2 }; S.sv.push(v); D.in = 1; ui(); }
   if (D.pick === 'stay' && (S.lvl || 1) >= (D.jl || 1) + 3) { D.jl = S.lvl; S.pickles = (S.pickles || 0) + 1; say('A jar of pickles from Denny, at Greenwater.'); } }
 /* The scene "June" (level 1, Greenwater's first trade; ✉️ June's thread): the first time Greenwater comes to a town that has tins, June writes the
