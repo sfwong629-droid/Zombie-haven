@@ -10,7 +10,7 @@ const TAG = process.argv[3] || ''; let bad = 0; const ok = (c, m) => { if (!c) {
     console.log(z.n, z.w + 'x' + z.h);
     const p = await Q.page(b, { w: z.w, h: z.h, look: '', expose: 'showBuild,showBuildPhone,BFOLD,BCAT,BUILD_TAG,OPTS,sel' }); await Q.newGame(p); await Q.clearCards(p); await p.waitForTimeout(2000); await Q.clearCards(p);
     if (TAG) ok(await p.evaluate(() => ZH.BUILD_TAG) === TAG, 'build tag is ' + TAG);
-    const cov = await p.evaluate(() => { const a = new Set(ZH.BCAT.flatMap((c) => c[2])), f = ZH.BFOLD.flatMap((c) => c[2]); return { missing: [...a].filter((k) => !f.includes(k)), extra: f.filter((k) => !a.has(k)), dup: f.filter((k, i) => f.indexOf(k) !== i) }; });
+    const cov = await p.evaluate(() => { const a = new Set(ZH.BCAT.flatMap((c) => c[2])), f = ZH.BFOLD.flatMap((c) => c[2]); return { missing: [...a].filter((k) => !f.includes(k)), extra: f.filter((k) => !a.has(k) && k !== 'hq'),   /* the Camp lesson (17 Dec): the Camp (hq) sits in Shelter while no Camp stands, on purpose */ dup: f.filter((k, i) => f.indexOf(k) !== i) }; });
     ok(!cov.missing.length && !cov.extra.length && !cov.dup.length, 'the categories hold exactly what the old tabs hold ' + JSON.stringify(cov));
     await p.evaluate(() => ZH.showBuild()); await p.waitForTimeout(800); await Q.clearCards(p);
     const read = () => p.evaluate(() => { const r = (e) => { const q = e.getBoundingClientRect(); return { x: q.left, y: q.top, w: q.width, h: q.height, r: q.right }; }, ip = r(document.getElementById('infoPanel'));
