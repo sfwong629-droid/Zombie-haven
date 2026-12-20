@@ -1810,6 +1810,12 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     t.ok(m and m['max'] == bs['max'] and abs(m['hp'] - bs['hp']) <= 2 and m['bk'] == 'mutant' and m['on'] is not None, f"a boss in town comes back after a reload at its health {bs['hp']}/{bs['max']}: {m}")
     t.ok(not errs7 and not errs8, f'no page errors {(errs7 + errs8)[:1]}'); await ctx.close()
 
+    # a new game's name and choices stay until the town is first saved (closing during the opening used to start a plain town)
+    ctx, pg, errs9 = await open_game(br, port, 'keep9', init="if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.removeItem('zombieHavenR1');localStorage.setItem('zhNewName','Kept Town');localStorage.setItem('zhNewOpts',JSON.stringify({diff:'hard'}))}")
+    m = await pg.evaluate("()=>{const o={name:ZH.S.townName,diff:ZH.S.diff,keep:!!localStorage.getItem('zhNewName')&&!!localStorage.getItem('zhNewOpts')};ZH.saveGame();o.gone=!localStorage.getItem('zhNewName')&&!localStorage.getItem('zhNewOpts');return o}")
+    t.ok(m['name'] == 'Kept Town' and m['diff'] == 'hard' and m['keep'] and m['gone'], f"the new game's name and choices are kept until the first save, then cleared {m}")
+    t.ok(not errs9, f'no page errors {errs9[:1]}'); await ctx.close()
+
 async def t_oldring(br, port, t):   # overnight save check (20 Dec): a town saved by 3D.269 with tile walls, a spur wall and one broken tile: converted to wall pieces on load, its ring must still seal the camp once repaired
     save = open(os.path.join(ROOT, 'tests', 'data', 'oldsave_3D269_ring.json')).read()
     ctx, pg, errs = await open_game(br, port, 'ring', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
