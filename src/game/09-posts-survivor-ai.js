@@ -16,7 +16,8 @@ const myPost = (s) => (S.posts || []).find((p) => p.cur === s.id) || null;
 const postActive = (p) => !!p && (POST_SCHED[p.sched] || POST_SCHED.night).on();
 const atPost = (s) => { const p = myPost(s); return p && postActive(p) && dist(s.w, postPt(p)) < .8 ? p : null; };
 function postLure(z) {   /* a manned post draws zombies within POST_R to its holder */
-  let best = null, bd = POST_R; for (const p of S.posts || []) { if (!p.cur) continue; const h = S.sv.find((q) => q.id === p.cur); if (!h || !atPost(h)) continue; const d = dist(z.w, postPt(p)); if (d < bd) { bd = d; best = h; } }
+  let best = null, bd = POST_R; for (const p of S.posts || []) { if (!p.cur) continue; const d = Math.hypot(z.w.x - (p.x + .5), z.w.y - (p.y + .5)); if (!(d < bd)) continue;   /* speed study: dist(z.w, postPt(p)) first, without the object: a post no nearer cannot win, and the holder checks below are pure */
+    const h = S.sv.find((q) => q.id === p.cur); if (!h || !atPost(h)) continue; bd = d; best = h; }
   return best;
 }
 function tryPost(x, y) {

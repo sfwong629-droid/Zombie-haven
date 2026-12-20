@@ -2,7 +2,18 @@
 let panelBack = null;
 function showPanel(title, back) {
   $('infoPanel').classList.remove('phPerson', 'scr', 'flLong'); $('ib').onscroll = null; $('pBack').dataset.t = 'Back'; $('say').style.opacity = 0; if (title) $('it').textContent = title; panelBack = back || null; $('pBack').style.display = panelBack ? 'block' : 'none';
-  $('infoPanel').classList.add('show'); $('ib').scrollTop = 0; tabTop();
+  $('infoPanel').classList.add('show'); $('ib').scrollTop = 0; tabTop(); titleFit();
+}
+/* overnight 20 Dec: in the phone look the large title was cut with "…" when long for the phone ("Upgrade T…", "Obstacle Co…": 23 titles on a
+   320-wide phone, 11 on 360, 2 on 390). A long title is drawn smaller to fit; one that would need under 19 px goes on two lines, as small as it
+   takes for its longest word to fit between the ‹ and the ✕ ("Greenwater Commune" with ‹ on a 320-wide phone). Check: tools/qa/title_fit_check.js */
+function titleFit() {
+  const it = $('it'), P = $('infoPanel'); if (!it || !P) return; it.style.fontSize = ''; P.classList.remove('tTwo'); if (!phoneOn() || P.classList.contains('flLong')) return;
+  const rg = document.createRange(); rg.selectNodeContents(it); const fits = () => { const bx = it.getBoundingClientRect(), r = rg.getBoundingClientRect(); return it.scrollWidth <= it.clientWidth && it.scrollHeight <= it.clientHeight + 2 && r.left >= bx.left - .5 && r.right <= bx.right + .5; };
+  if (!it.clientWidth || fits()) return;
+  const px = parseFloat(getComputedStyle(it).fontSize) || 28; let f = Math.floor(px * it.clientWidth / Math.max(1, it.scrollWidth) * 2) / 2;
+  for (; f >= 19; f -= .5) { it.style.fontSize = f + 'px'; if (fits()) return; }
+  P.classList.add('tTwo'); for (f = 22; f >= 13; f--) { it.style.fontSize = f + 'px'; if (fits()) return; }
 }
 /* 3D.222 (owner, 19 Nov; W118): a tab row at the top of a menu sits outside the scrolling list, on the menu's own glass, so nothing
    scrolls under it and it needs no dark backing of its own. It stays in #ib (every [data-tab] wiring still finds it); the menu gets
