@@ -1061,6 +1061,38 @@ async def t_wallstuck(br, port, t):   # bug B25 (3D.266, found by the bug sweep)
     t.ok(r['zAlive'], "the zombie is moved, not removed")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_doorblock(br, port, t):   # bug sweep 20 Dec (people stood for hours at 14,18 inside the Lodge): leaving a building whose door tile is shut off (a building on it, behind a wall line) they kept walking at the door and never left; now they leave by an open side
+    ctx, pg, errs = await open_game(br, port, 'doorblock')
+    await pg.evaluate("()=>{let x=11;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648}}")
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, D = Wd.DEFS; S.edgeWalls = true; if (!W.edges) W.edges = new Map(); S.z.length = 0; S.hour = 10;
+      const put = (s, x, y) => { const e = { s, x, y, type: 'wood', hp: 1e6, max: 1e6, broken: false, edge: true }, m = Wd.edgeMid(e); e.cx = m.x; e.cy = m.y; W.edges.set(Wd.ekey(s, x, y), e); return e; };
+      const b = W.buildings.find((q) => D[q.type].role === 'hq'), ap = Wd.approachTile(b), dt = Wd.doorTile(b);
+      /* a Workbench on the Camp's door tile, fenced off from the Camp by a wall on the line between them (as in the sweep town: the door moved onto it when the 3D door positions came in) */
+      W.buildings.push({ type: 'bench', x: ap.x, y: ap.y, rot: 0, w: 1, h: 1, q: D.bench.q, a: D.bench.a, staff: null }); const e = Wd.edgeOf(dt.x, dt.y, ap.x, ap.y); put(e.s, e.x, e.y);
+      /* somewhere to go: a Tent 6 tiles off, its own door open */
+      let tg = null; for (let r = 5; r < 12 && !tg; r++) for (let dy = -r; dy <= r && !tg; dy++) for (let dx = -r; dx <= r && !tg; dx++) { const x = b.x + dx, y = b.y + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; if (Wd.footprintCheck(W, x, y, D.tent).ok) { tg = { type: 'tent', x, y, rot: 0, w: 1, h: 1, q: D.tent.q, a: D.tent.a, staff: null }; W.buildings.push(tg); } }
+      Wd.bump(W);
+      const s = S.sv.find((q) => q.w); for (const q of S.sv) if (q !== s) q.mode = 'away';
+      const out = [];
+      for (const st of [Wd.doorPoint(b), { x: b.x + .3, y: b.y + .3 }, { x: b.x + b.w - .3, y: b.y + b.h - .3 }]) {
+        s.w = { ...st }; s.pv = { ...st }; s.mode = 'goFacility'; s.facility = tg; s.stateTicks = 9999; s.dest = null; s.path = null; s.pathGoal = null; s.noReach = null; s.thirst = 0; s.hunger = 0; s.sleeping = null; s.target = null; s.job = 'Civilian'; s.post = null; s.why = 'test';
+        let left = -1, got = -1, fails = 0, last = '';
+        for (let k = 0; k < 2500; k++) { ZH.step(1); for (const q of S.sv) if (q !== s && q.mode !== 'away') q.mode = 'away';
+          if (/Couldn.t reach/.test(s.why || '') && last !== s.why) fails++; last = s.why;
+          if (left < 0 && Wd.buildingAt(W, Math.floor(s.w.x), Math.floor(s.w.y)) !== b) left = k;
+          if (s.mode === 'useFacility' && s.facility === tg) { got = k; break; } if (s.facility !== tg) break; }
+        out.push({ st: [+st.x.toFixed(2), +st.y.toFixed(2)], left, got, fails, end: s.mode + ' @' + s.w.x.toFixed(2) + ',' + s.w.y.toFixed(2) }); }
+      /* and back in: from the Tent to bed in the Camp */
+      s.mode = 'goFacility'; s.facility = b; s.stateTicks = 9999; s.dest = null; s.path = null; s.pathGoal = null; s.why = 'test'; let inn = -1, fin = 0, ls = '';
+      for (let k = 0; k < 2500; k++) { ZH.step(1); for (const q of S.sv) if (q !== s && q.mode !== 'away') q.mode = 'away'; if (/Couldn.t reach/.test(s.why || '') && ls !== s.why) fin++; ls = s.why; if (s.mode === 'useFacility' && s.facility === b) { inn = k; break; } if (s.facility !== b) break; }
+      return { camp: [b.x, b.y, b.w, b.h], ap, tent: tg && [tg.x, tg.y], out, back: { inn, fails: fin, end: s.mode + ' ' + s.why + ' @' + s.w.x.toFixed(2) + ',' + s.w.y.toFixed(2) } }; }""")
+    print('      doorblock:', r)
+    for o in r.get('out', []):
+        t.ok(0 <= o['left'] < 300 and o['got'] > 0, f"from {o['st']} inside the Camp, its door tile shut off: out by another side and at the Tent ({o})")
+    t.ok((r.get('back') or {}).get('inn', -1) > 0, f"and from the Tent back into the Camp by an open side ({r.get('back')})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 async def t_gatewalk(br, port, t):   # bug A6 (3D.229): people walk through a gate; walled in with only a gate, they still get out
     ctx, pg, errs = await open_game(br, port, 'gatewalk')
     await pg.evaluate("()=>{let x=5;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648}}")
@@ -1824,7 +1856,7 @@ async def t_oldbeds(br, port, t):   # overnight bug hunt, 20 Dec: saves made bef
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
