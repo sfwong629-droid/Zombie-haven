@@ -516,13 +516,15 @@ function phTitle(mode) {
     const places = ptPlaces(), shotOf = (i) => { try { return localStorage.getItem(SLOT_KEYS[i] + '_shot'); } catch (e) { return null; } };
     const tiles = places.map(([i, x]) => { if (!x) return app('ptP' + i, '<span class="ptT ptEmpty"><b class="ptPlus">+</b></span>', 'New town', 'place ' + (i + 1)); const s = shotOf(i);
       return app('ptS' + i, s ? `<span class="srT ptShot" style="background-image:url(${s})"></span>` : srT('town', 62), x.name, 'Day ' + x.day); }).join('');
+    const U = window.ZH_UPDATE;   /* the offline copy's Update app (owner, 20 Dec: "add an update button in this menu"): tap to look for a new build and load it */
     const folder = `<span class="ptT ptFolder"><i style="background:#8a6fd0"></i><i style="background:#7aa35a"></i><i style="background:#c75f80"></i><i style="background:#cb7a42"></i></span>`;
     box.innerHTML = `<div class="ptDim h"></div><div class="ptSt"><span>${L ? String(L[1].hour).padStart(2, '0') + ':00' : ''}</span><span>${bars}FM</span></div><div class="ptHd"><span>ZOMBIE HAVEN</span><button id="ptDone">Done</button></div>`
-      + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}</div>`
+      + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}${U ? app('ptUpd', ptUpdTile(), 'Update', ptUpdSub()) : ''}</div>`
       + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}</div>` : '')
       + `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;
     places.forEach(([i, x]) => { if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => ptNew(i); });
     $('ptTests').onclick = ptTestsSheet;
+    if (U) { $('ptUpd').onclick = () => U.run && U.run(); ptUpdWire(); }
     if (L) $('ptCont').onclick = () => playSlot(L[0]); $('ptDone').onclick = () => phTitle();
   }
   if (mode !== 'home') {   /* a long press anywhere opens the home screen */
@@ -533,6 +535,13 @@ function phTitle(mode) {
     box.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 }
+/* The Update app's icon and line under it: the build on the phone, or what it is doing (Checking…, 42%, Up to date), a red dot when a new build is ready. */
+const ptUpdSub = () => { const U = window.ZH_UPDATE; return (U && (U.text || U.page)) || ''; };
+const ptUpdTile = () => { const U = window.ZH_UPDATE || {};
+  return `<span class="ptT ptUpd${U.state === 'busy' ? ' spin' : ''}"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg>${U.avail && U.avail !== U.page ? '<i class="ptBadge"></i>' : ''}</span>`; };
+let ptUpdOn = false;
+function ptUpdWire() { if (ptUpdOn) return; ptUpdOn = true;
+  addEventListener('zhupdate', () => { const b = $('ptUpd'); if (!b) return; b.querySelector('.ptT').outerHTML = ptUpdTile(); const sm = b.querySelector('small'); if (sm) sm.textContent = ptUpdSub(); }); }
 let slotDel = null;
 function showSlots() {
   $('title').style.display = 'none'; const box = $('slots'); box.style.display = 'flex'; box.querySelector('.sHead').textContent = 'Save Slots';
