@@ -15,7 +15,7 @@ function beginMission(id = null) {
   const pool = MISSION_DEFS.filter((m) => (!m.cond || m.cond()) && (!S.lastMission || m.id !== S.lastMission)), d = (id && MISSION_DEFS.find((m) => m.id === id)) || pool[Math.floor(rnd() * pool.length)] || MISSION_DEFS[0];
   const sc = 1 + (d.step ?? .5) * Math.max(0, S.rank - 1), goal = Math.max(1, Math.round(d.goal * sc)), rs = 1 + .35 * Math.max(0, S.rank - 1);
   S.mission = { id: d.id, name: d.name, desc: d.desc(goal), goal, rewardParts: Math.round(d.parts * rs), rewardRen: Math.round(d.ren * rs), progress: 0, start: d.count ? d.count() : 0 };
-  S.lastMission = d.id; say('Mission: ' + d.name + ' — ' + S.mission.desc, true); ui();
+  S.lastMission = d.id; if (!QS.has('shlab')) say('Mission: ' + d.name + ' — ' + S.mission.desc, true); ui();   /* overnight 20 Dec: no town mission toast over the Stronghold test */
 }
 function missionProgress() {
   stageCheck(); if (S.stage < 2) return;

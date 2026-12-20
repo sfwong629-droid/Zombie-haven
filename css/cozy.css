@@ -368,3 +368,27 @@ html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bott
 .shBtns button.shPause .shPz { display: inline-block; width: 14px; height: 16px; border-left: 5px solid currentColor; border-right: 5px solid currentColor; box-sizing: border-box; vertical-align: -2px; }
 .shSel button.x.shX { flex: 0 0 auto; min-width: 34px; min-height: 32px; font-size: 15px; padding-left: 0; padding-right: 0; }
 .shT small.shHoldT { display: block; font: 700 10px Fredoka, sans-serif; line-height: 1.05; color: #7a4a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+
+/* overnight 20 Dec (playtest at 390 px: cut words on the bar, the chips and the selection row; buttons under 32 px): Stronghold test only (html.shlab) */
+html.shlab .shBtns.shLab { gap: 4px; }
+html.shlab .shBtns.shLab button.shIB { flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 4px 3px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; white-space: nowrap; }
+html.shlab .shBtns.shLab button.shIB .ic { position: relative; display: block; font-size: 18px; line-height: 20px; height: 20px; }
+html.shlab .shBtns.shLab button.shIB .ic .zi-t svg { width: 18px; height: 18px; vertical-align: -3px; }
+html.shlab .shBtns.shLab button.shIB .ic small { position: absolute; left: 100%; top: -4px; margin-left: -4px; font: 800 9.5px/1 Manrope, system-ui, sans-serif; padding: 1px 3px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; opacity: 1; }
+html.shlab .shBtns.shLab button.shIB .lb { display: block; font-size: 10.5px; line-height: 12px; letter-spacing: -.1px; }
+html.shlab .shBtns.shLab button.shPause .shPz { width: 14px; height: 16px; vertical-align: -2px; }
+html.shlab .shSel button { min-height: 34px; }
+html.shlab .shSel.one { flex-wrap: wrap; row-gap: 4px; }
+html.shlab .shSel.one .nm { flex: 1 0 100%; flex-direction: row; align-items: center; gap: 8px; }
+html.shlab .shSel.one .nm em { flex: 0 0 90px; height: 6px; }
+html.shlab .shSel.one button { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; }
+html.shlab .shSel.one button.x.shX { flex: 0 0 36px; }
+html.shlab .shTeams { gap: 4px; }
+html.shlab .shT { padding: 4px 5px; gap: 4px; }
+html.shlab .shT > b { flex: 0 0 20px; height: 20px; font-size: 12px; }
+html.shlab .shT.all { flex: 0 0 42px; } html.shlab .shT.all > b { width: 32px; flex-basis: 32px; }
+html.shlab .shList .ctl button { width: 34px; height: 34px; } html.shlab .shPair { width: 32px; height: 32px; }
+html.shlab .shList .shU { grid-template-columns: 32px minmax(0, 1fr) 40px auto; gap: 4px; }
+html.shlab .shLHead button { min-height: 34px; min-width: 34px; }
+html.shlab #ib .vehB { min-height: 34px; min-width: 34px; justify-content: center; }
+html.shlabPage #plaque, html.shlabPage #quest, html.shlabPage #gauge, html.shlabPage #alerts { display: none !important; }

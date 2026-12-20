@@ -200,7 +200,7 @@ function svtStart() {
    to mix it into the actual game"): the practice page with what is being tried for strongholds switched on (SHLAB): the gloom (the Clinic first), the
    closer camera and its zoom-out limit. The real game's strongholds and practice stay as they were. Never saves, like the other test pages. */
 function shlabStart() { S.mission = null; simSpeed = 1; S.z = []; const exit = () => { const q = new URLSearchParams(location.search); q.delete('shlab'); location.search = q.toString(); };
-  expSel.pr = { map: 'clinic', n: 4, goal: 'loot', lv: 6, night: false }; const open = () => { if (!worldOK) return setTimeout(open, 300); showShPractice(exit); const b = $('pBack'); if (b) b.dataset.t = 'Exit'; }; setTimeout(open, 600); }   /* after the world has loaded (the loading card covered it) */
+  expSel.pr = { map: 'clinic', n: 4, goal: 'loot', lv: prRecLv('clinic', 4), night: false }; document.documentElement.classList.add('shlabPage');   /* overnight 20 Dec: the level the Clinic recommends; the page hides the town's own top bar, mission and alerts (css/cozy.css) */ const open = () => { if (!worldOK) return setTimeout(open, 300); showShPractice(exit); const b = $('pBack'); if (b) b.dataset.t = 'Exit'; }; setTimeout(open, 600); }   /* after the world has loaded (the loading card covered it) */
 /* Building test (?bld=1, owner, 18 Dec: "Put all of them into a new test like the survivor and zombie where I can view them", then "We need to
    show them on the actual map so we can see the scale and actual look"): every building stands on the real map, at the game's own scale and
    camera, beside the Camp, with the founders walking about. Tap a card, or Back / Next, and the camera goes to it; Zoom steps the camera in
