@@ -10,11 +10,11 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
 const ROOT = path.join(__dirname, '..', '..'), TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const [, , JOBS, OUT, SH = '0', SHS = '1'] = process.argv; const jobs = JSON.parse(fs.readFileSync(JOBS)).filter((_, i) => i % +SHS === +SH);
 const PLAN = JSON.parse(process.env.ZH_PLAN || '{}');   /* ZH_PLAN='{"toll":{"tough":1.2}}' tries other camp settings */
-const BOT = `window.CBOT = (J, sq, plan) => { for (const k in (plan || {})) Object.assign(ZH.CAMP_PLAN[k], plan[k]); const S = ZH.S; if (S.sh) S.sh = null;
+const BOT = `window.CBOT = (J, sq, plan) => { plan = { ...(plan || {}), ...(J.plan || {}) }; const old = {}; for (const k in plan) { old[k] = {}; for (const f in plan[k]) old[k][f] = ZH.CAMP_PLAN[k][f]; Object.assign(ZH.CAMP_PLAN[k], plan[k]); } const restore = () => { for (const k in old) Object.assign(ZH.CAMP_PLAN[k], old[k]); }; const S = ZH.S; if (S.sh) S.sh = null;
   let x = J.seed * 7919 + 101; const R0 = Math.random; Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
   const mem = []; sq.forEach((d, i) => { const q = ZH.mk('Raid' + i, d.job, d.l, 0, 0, i); q.eq = { weapon: d.weapon, armor: d.armor, head: d.head, acc: null }; ZH.setMaxHp(q); q.hp = q.max; q.ammo = 99; q.id = 71000 + i; mem.push(q); });
   S.sv.push(...mem); const st = ZH.startStronghold(J.map, mem.map((q) => q.id), { practice: true, lv: J.tl, night: !!J.night, quiet: true, auto: true }); S.sv = S.sv.filter((q) => !mem.includes(q));
-  if (!st.ok) { Math.random = R0; return { err: st.why }; } const H = S.sh; for (const u of H.units) { u.hp = u.max; u.ammo = 99; }
+  if (!st.ok) { restore(); Math.random = R0; return { err: st.why }; } const H = S.sh; for (const u of H.units) { u.hp = u.max; u.ammo = 99; }
   const smart = J.player === 'smart', meds = smart ? 3 : 0; let strat = smart ? 'all' : 'mid'; const sneak = smart;
   const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), P = ZH.CAMP_PLAN[H.raid] || {}, ni = (P.inner || []).length, nm = (P.mid || []).length;
   const ring = (b) => b.i < ni ? 'inner' : b.i < ni + nm ? 'mid' : 'outer', want = (b) => !b.fence && (strat === 'all' || (strat === 'deep' ? ring(b) === 'inner' : strat === 'mid' ? ring(b) !== 'inner' : ring(b) === 'outer')) && (Object.values(b.loot || {}).some((v) => v > 0) || (b.items || []).length);
@@ -36,7 +36,7 @@ const BOT = `window.CBOT = (J, sq, plan) => { for (const k in (plan || {})) Obje
     for (const b of todo.filter((b) => b.dead)) if (!live.some((u) => u.loot === b.i)) { H.sel = []; ZH.shBot.act({ k: 'b', o: b }); }
     const tgt = todo.filter((b) => !b.dead).sort((a, b) => D(a.w, c) - D(b.w, c))[0]; if (!tgt) continue;
     const idle = live.filter((u) => u.loot == null && (!u.order || u.order.dead || u.order.hp <= 0)); if (idle.length) { H.sel = idle.map((u) => u.id); ZH.shBot.act({ k: 'b', o: tgt }); H.sel = []; } }
-  const boss = H.zs.find((z) => z.boss || z.leader), out = S.sh !== H; if (!out) S.sh = null; Math.random = R0;
+  const boss = H.zs.find((z) => z.boss || z.leader), out = S.sh !== H; if (!out) S.sh = null; Math.random = R0; restore();
   const alive = H.units.filter((u) => u.hp > 0).length, looted = H.blds.filter((b) => b.looted && want(b)).length + H.blds.filter((b) => b.looted && !want(b)).length;
   return { power: H.power, t: Math.round(H.t / 60), ended: out, alive, n: H.units.length, wiped: alive === 0, downs: H.units.length - alive, hp: Math.round(100 * H.units.reduce((a, u) => a + Math.max(0, u.hp) / u.max, 0) / H.units.length),
     kills: H.kills, foes: guards0, medsUsed: used, alarmT: alarmT == null ? null : Math.round(alarmT / 60), rein: H.reinN || 0, loot: Object.values(H.loot).reduce((a, v) => a + v, 0), items: (H.items || []).length, listN, looted,

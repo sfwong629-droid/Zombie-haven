@@ -26,8 +26,10 @@ const serve = () => http.createServer((q, r) => { let f = path.join(ROOT, decode
       const R0 = Math.random; let x = J.seed * 7919 + 13; Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
       let mem = []; if (isTown) { const I = ZH.ITEMS, pw = (q) => 8 * q.l + ((I[(q.eq || {}).weapon] || {}).atk || 0); const cap = Math.min(6, 4 + (J.tl >= 6 ? 1 : 0) + (J.tl >= 12 ? 1 : 0)); sq = sq.slice().sort((a, b) => pw(b) - pw(a)).slice(0, cap); }
       sq.forEach((d, i) => { const q = ZH.mk('Sweep' + i, d.job, d.l, 0, 0, i); if (isTown) { for (const k of ['st', 'cls', 'skills', 'spec', 'trait', 'tp']) if (d[k] != null) q[k] = JSON.parse(JSON.stringify(d[k])); q.eq = { ...d.eq }; } else q.eq = { weapon: d.weapon, armor: d.armor, head: d.head, acc: null }; if (ZH.setMaxHp) ZH.setMaxHp(q); q.hp = q.max; q.ammo = 99; q.id = 70000 + i; mem.push(q); });
-      S.sv.push(...mem); const st = ZH.startStronghold(J.map, mem.map((q) => q.id), { practice: true, lv: J.plv, quiet: true, auto: true }); S.sv = S.sv.filter((q) => !mem.includes(q));
-      if (!st.ok) { Math.random = R0; return { err: st.why }; }
+      const D0 = ZH.SH_DEFS[J.map], old = {}; for (const [k, v] of Object.entries(J.tune || {})) { old[k] = D0[k]; D0[k] = v; }   /* a what-if for this run only */
+      S.sv.push(...mem); const st = ZH.startStronghold(J.map, mem.map((q) => q.id), { practice: true, lv: J.plv, quiet: true, auto: true }); S.sv = S.sv.filter((q) => !mem.includes(q)); const recT = Math.round(D0.rec * (D0.raid ? 1 : ZH.shLvGrow(J.plv, D0.recGrow != null ? { grow: D0.recGrow } : D0)));
+      const restore = () => { for (const [k, v] of Object.entries(old)) { if (v === undefined) delete D0[k]; else D0[k] = v; } };
+      if (!st.ok) { restore(); Math.random = R0; return { err: st.why }; }
       const H = S.sh; for (const u of H.units) { u.hp = u.max; u.ammo = Math.max(u.ammo || 0, 99); }
       const orders = H.plan.botOrders || [], power = H.power, foes = H.zs.length, smart = J.player === 'smart'; let used = 0, t = 0, downs = 0, tasks = [], kills = 0, hp = 0, firstDown = null, bossHp = null;
       for (let i = 0; i < 60 * 60 * 9 && S.sh === H && H.phase !== 'done'; i += 60) { ZH.step(60); if (S.sh !== H) break;
@@ -37,7 +39,7 @@ const serve = () => http.createServer((q, r) => { let f = path.join(ROOT, decode
         for (const s of H.units) if (s.hp > 0 && s.use == null && s.carry == null && !s.moveTo) { const ti = H.things.findIndex((T) => (T.use || T.carry) && !T.done && T.carried == null && !T.delivered && orders.includes(T.task) && !H.units.some((u) => u.use === H.things.indexOf(T)) && (!T.need || H.things.filter((q) => q.task === T.need).every((q) => q.done))); if (ti >= 0 && (i / 60) % 7 === 0) { s.use = ti; break; } } }
       const txt = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' | '); const timedOut = S.sh === H && H.phase !== 'done'; if (S.sh === H) S.sh = null;
       for (const q of document.querySelectorAll('#eventModal button')) if (/^done$/i.test(q.textContent.trim())) q.click(); Math.random = R0;
-      const D = ZH.SH_DEFS[J.map], recPlv = Math.round(D.rec * (D.raid ? 1 : ZH.shLvGrow(J.plv, D)));
+      const recPlv = recT; restore();
       return { won: /PRACTICE: CLEARED/.test(txt), timedOut, t: Math.round(t / 60), downs, n: H.units.length, hp, kills, foes, power, rec: recPlv, medsUsed: used, firstDown, bossHp, tasksDone: tasks.filter((q) => q[1]).length, tasksN: tasks.length,
         sq: H.units.map((u) => u.job.slice(0, 3) + u.l + ':' + ((u.eq || {}).weapon || '-') + '/' + ((u.eq || {}).armor || '-') + '/' + ((u.eq || {}).head || '-')).join(' ') }; }, [J, sq, J.squad.startsWith('town:')]); }
     catch (e) { r = { err: String(e).slice(0, 200) }; p = null; }
