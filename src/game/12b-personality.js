@@ -87,3 +87,113 @@ function persHtml(u, tall, row) {
   if (p.dislike) h += row('Dislikes', LIKES[p.dislike][0] + ' ' + LIKES[p.dislike][1]);
   return `<div class="phSec">Personality</div><div class="phCard">${h}</div>`;
 }
+/* Personality step 2: own clocks (study "Survivor behaviour", design section; owner, 20 Dec: "Yes, start with step 1 now", then "add more work").
+   Early birds wake from 5:00 and work 6-11 / 12-17; night owls stay up past midnight, wake about 7:30 and work 8-13 / 14-19; everyone else as before.
+   Offsets move a shift, never lengthen it, so output is the same. Only after the camp tutorial (day 2 on, camp built); window.ZH_CLOCK = 0 turns it off. */
+const clockOn = () => !S.campAt && (S.day || 1) >= 2 && window.ZH_CLOCK !== 0;
+const sleepOf = (s) => (clockOn() && s && s.name ? persOf(s).sleep : 'regular');
+const shiftOff = (s) => ({ early: -1, owl: 1 }[sleepOf(s)] || 0);
+const myShifts = (s) => { const o = s ? shiftOff(s) : 0; return o ? shifts().map(([a, b]) => [Math.max(5, a + o), Math.min(19, b + o)]) : shifts(); };
+const myShiftNow = (s) => myShifts(s).find(([a, b]) => S.hour >= a && S.hour < b);
+function clockWake(s) { const t = sleepOf(s), k = (s.id * 263) % 1500; return t === 'early' ? -1000 + (k % 700) : t === 'owl' ? 1300 + (k % 900) : k - 500; }   /* ticks after 6:00: early 5:00-5:42, regular 5:30-7:00, owl 7:18-8:12 */
+function bedBar(s) {   /* how tired before bed at night (the old rule when clocks are off) */
+  const t = sleepOf(s), late = S.hour >= 22 || S.hour < 5, j = (s.id * 7) % 12;
+  if (t === 'early') return 15 - (S.hour >= 21 || S.hour < 5 ? 30 : 0) + j;
+  if (t === 'owl') return clockOn() ? (S.hour < 5 ? 15 : S.hour >= 23 ? 80 : 100) + j : 60 - (late ? 30 : 0) + j;   /* owls stay up until about midnight to 1:00 */
+  return (hasT(s, 'owl') ? 60 : 35) - (late ? 30 : 0) + j;
+}
+function wakeText(s) { const m = Math.round(Math.max(0, 6 * 60 + wakeOff(s) * .06)), h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60 / 15) * 15; return `${h}:${String(mm).padStart(2, '0')}`; }
+function napNow(s) {   /* one short nap a day in their own bed, when really tired by day and off shift */
+  if (!clockOn() || isNight() || s.napDay === S.day || s.fatigue < 65 || urgentNeed(s) === 'Hungry' || urgentNeed(s) === 'Thirsty' || zInTown()) return false;
+  const bed = bedFor(s); if (!bed || facilityUsers(bed) >= useCap(bed)) return false;
+  s.napDay = S.day; s.facility = bed; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `Worn out: a short nap at the ${DEFS[bed.type].name}`; emote(s, '🥱', 90); return true;
+}
+/* Personality step 3: personality in what they do (same study; owner, 20 Dec: "they should react like human", "add more work").
+   Small, visible effects; nothing here gives orders, and everything shows as a bubble or a mood reason on the card.
+   - Drive: hard-working people work 5% better and need more before leaving a shift; easy-going ones the reverse.
+   - Mood and work: very happy (♥ 80+) +3%, unhappy (under 30) -5%. Habits on the right job: Green thumb on a farm +10%, Tinkerer at scrap or power +5%, Writes everything down at research +10%.
+   - Social: outgoing people start more chats and go to the fire; private ones less (unless they like the fire).
+   - Outlook: cheerful people's mood comes back faster, gloomy ones' drifts down a little.
+   - Likes and dislikes: a like met gives a little mood each hour, a dislike costs a little (reason on the card: "likes the campfire").
+   - Habits you can see: humming at work (🎶, workmates cheer up a little), the worrier fretting when food or water is short (😟),
+     jokes at the fire (🤡: cheerful people laugh, gloomy ones groan), the storyteller drawing a crowd (friendships grow faster),
+     notes in free time (📓), early birds watching the sunrise (🌅). */
+const dl = (s, k) => (clockOn() && s && s.name ? persOf(s).d[k] || 0 : 0);
+const hasH = (s, h) => clockOn() && s && s.name && persOf(s).habits.includes(h);
+const famAt = (s) => (s && s.post && DEFS[s.post.type] ? DEFS[s.post.type].fam : '');
+function persWork(s) {
+  if (!clockOn() || !s || !s.name) return 0; const f = famAt(s), sat = s.sat || 0;
+  return dl(s, 'drive') * .05 + (sat >= 80 ? .03 : sat < 30 ? -.05 : 0) + (hasH(s, 'green') && (f === 'farm' || f === 'greenhouse') ? .1 : 0)
+    + (hasH(s, 'tinker') && ['scrap', 'power', 'pump', 'fuel', 'ammo'].includes(f) ? .05 : 0) + (hasH(s, 'notes') && f === 'research' ? .1 : 0);
+}
+const persDrive = (s) => 1 + dl(s, 'drive') * .08;   /* how much it takes to walk off the job */
+const persSocial = (s) => 1 + dl(s, 'social') * .5;   /* chat chance */
+const persFireOk = (s) => { if (!clockOn()) return true; const p = persOf(s); if (p.likes.includes('fire')) return true; if (p.sleep === 'early' && S.hour >= 20) return false; return dl(s, 'social') >= 0 || rnd() < .4; };
+const LIKE_ON = {   /* is this like met right now? */
+  fire: (s) => s.mode === 'campfire', rain: () => !!(S.weather && S.weather.kind.startsWith('rain')), radio: () => world.buildings.some((b) => isT(b, 'radio') && !b.burnt),
+  music: (s) => S.sv.some((q) => q !== s && hasH(q, 'hums') && q.mode === 'work' && dist(q.w, s.w) < 5), cooking: (s) => famAt(s) === 'kitchen' && s.mode === 'work',
+  dogs: (s) => !!(s.pet && s.pet.kind === 'dog') || S.sv.some((q) => q.pet && q.pet.kind === 'dog' && dist(q.w, s.w) < 4),
+  quiet: (s) => !isNight() && S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 5).length <= 1, crowds: (s) => S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 5).length >= 5,
+  farm: (s) => ['farm', 'greenhouse'].includes(famAt(s)) && s.mode === 'work', tinker: (s) => ['scrap', 'power', 'pump', 'fuel', 'ammo', 'research'].includes(famAt(s)) && s.mode === 'work',
+  cards: (s) => s.mode === 'chat' || !!s.talk, stories: (s) => s.mode === 'campfire' && S.sv.some((q) => q !== s && q.mode === 'campfire' && hasH(q, 'stories')),
+  sunrise: (s) => S.hour === 6 && !s.sleeping, watch: (s) => isNight() && s.purpose === 'post', outside: (s) => s.post && OPEN_AIR.has(s.post.type) && s.mode === 'work',
+  sweets: () => !!S.trader,
+};
+const LIKE_HATE = { crowds: (s) => S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 4).length >= 6, quiet: (s) => !isNight() && S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 6).length === 0 };   /* a dislike bites a little harder to trigger */
+const persMood = (s, v, why) => { s.sat = Math.max(0, Math.min(100, (s.sat || 0) + v)); moodAdd(s, v, why); };
+function persHour() {   /* once a game hour */
+  if (!clockOn()) return; persSocialHour(); const lowFood = (() => { try { const r = rationNeed(); return S.food < r.f * 1.2 || S.water < r.w * 1.2; } catch (e) { return false; } })();
+  for (const s of S.sv) { if (!s.w || s.hp <= 0 || ['away', 'down', 'hospital', 'errand'].includes(s.mode) || s.sleeping) continue; const p = persOf(s);
+    for (const k of p.likes) if (LIKE_ON[k] && LIKE_ON[k](s)) { persMood(s, .5, 'likes ' + LIKES[k][1]); if (rnd() < .3) emote(s, LIKES[k][0], 80); }
+    if (p.dislike && (LIKE_HATE[p.dislike] || LIKE_ON[p.dislike])(s)) { persMood(s, -.5, 'dislikes ' + LIKES[p.dislike][1]); if (rnd() < .25) emote(s, '😒', 80); }
+    const o = p.d.outlook || 0; if (o > 0 && s.sat < 70) persMood(s, .3, 'cheerful'); if (o < 0 && s.sat > 50) persMood(s, -.2, 'gloomy');
+    if (p.habits.includes('hums') && s.mode === 'work') { if (rnd() < .5) emote(s, '🎶', 90); for (const q of S.sv) if (q !== s && q.w && q.mode === 'work' && dist(q.w, s.w) < 4) persMood(q, .2, s.name + "'s humming"); }
+    if (p.habits.includes('worry') && lowFood) { persMood(s, -.5, 'worrying about supplies'); if (rnd() < .4) emote(s, '😟', 90); }
+    if (p.habits.includes('jokes') && s.mode === 'campfire') { emote(s, '🤡', 90); for (const q of S.sv) if (q !== s && q.mode === 'campfire') { const qo = persOf(q).d.outlook || 0; if (qo > 0) { persMood(q, .5, s.name + "'s jokes"); emote(q, '😂', 70); } else if (qo < 0) { persMood(q, -.3, s.name + "'s jokes"); emote(q, '🙄', 70); } } }
+    if (p.habits.includes('stories') && s.mode === 'campfire') { emote(s, '🔥', 90); for (const q of S.sv) if (q !== s && q.mode === 'campfire') addBond(s, q, 1); }
+    if (p.habits.includes('notes') && ['free', 'wait'].includes(s.mode) && rnd() < .4) emote(s, '📓', 90);
+    if (p.habits.includes('books') && ['free', 'wait'].includes(s.mode) && rnd() < .4) emote(s, '📚', 90);
+    if (p.sleep === 'early' && S.hour === 6 && rnd() < .5) emote(s, '🌅', 90);
+  }
+}
+/* Personality step 4: getting along (same study). Funny, not grim: nobody fights, nobody leaves over it.
+   - Friends faster: a like in common, or the same Social and Outlook, makes bonds grow 30% faster; a clashing pair 30% slower.
+   - Meals with friends: a hungry or thirsty person prefers the spot where a friend is already eating.
+   - Clashes: a neat freak and a messy one, a joker and a worrier, a hummer and a light sleeper. Now and then (at most once in
+     three days per pair) they bicker in two lines, sulk until morning (no chats between them) and make up at breakfast.
+   - Greeting newcomers: on a newcomer's first day an outgoing or big-hearted resident comes over to say hello (👋, a first bond). */
+const CLASH = [['neat', 'messy'], ['jokes', 'worry'], ['hums', 'light']];
+const ARGUE = {
+  'neat-messy': [["Who left the wrench in the beans?", "It's drying. Obviously."], ["My boots were on that shelf.", "Were. Past tense."], ["Is that a sock on the stove?", "It's warm there!"]],
+  'jokes-worry': [["Why did the zombie cross the road?", "Please. Not today."], ["Knock knock.", "If it's a walker, I'm not answering."], ["Cheer up, it could be worse!", "Don't say that. It hears you."]],
+  'hums-light': [["Do you have to hum at midnight?", "It's a lullaby. For you."], ["Same song. Fourth time.", "It's a good song!"], ["I heard every note last night.", "You're welcome."]],
+};
+const MAKEUP = [["Sorry about yesterday.", "Already forgot it."], ["Coffee? Peace offering.", "...Fine. Peace."], ["We good?", "We're good."]];
+const clashOf = (a, b) => { if (!clockOn() || !a || !b) return null; const A = persOf(a).habits, B = persOf(b).habits; for (const [x, y] of CLASH) if ((A.includes(x) && B.includes(y)) || (A.includes(y) && B.includes(x))) return x + '-' + y; return null; };
+function persBondMul(a, b) {
+  if (!clockOn() || !a || !b || !a.name || !b.name) return 1; if (clashOf(a, b)) return .7; const P = persOf(a), Q = persOf(b);
+  return P.likes.some((k) => Q.likes.includes(k)) || ((P.d.social || 0) === (Q.d.social || 0) && (P.d.outlook || 0) === (Q.d.outlook || 0)) ? 1.3 : 1;
+}
+const sulking = (a, b) => !!(a && b && ((a.sulk && a.sulk.w === b.id && a.sulk.t > tick) || (b.sulk && b.sulk.w === a.id && b.sulk.t > tick)));
+function friendHere(s, b) { if (!clockOn() || !s.rel) return false; return S.sv.some((q) => q !== s && (q.facility === b) && ['useFacility', 'goFacility'].includes(q.mode) && (s.rel[q.id] || 0) >= BOND.friend); }
+const freeNow = (q) => ['free', 'wait'].includes(q.mode) && !q.purpose && !q.chatWith && !q.sleeping && !insideBuilding(q);
+function persSay(a, b, pair) {   /* a two-line exchange through the chat code: they walk up to each other and talk in turn */
+  const mid = { x: (a.w.x + b.w.x) / 2, y: (a.w.y + b.w.y) / 2 };
+  for (const [x, y, side] of [[a, b, -1], [b, a, 1]]) { x.mode = 'chat'; x.chatWith = y; x.chatLines = pair; x.chatTxt = 'talk'; x.chatStep = side < 0 ? 0 : 1; x.chatT = side < 0 ? 30 : 75; x.dest = chatSpot(x, { x: mid.x + side * .32, y: mid.y + side * .12 }); x.path = null; x.stateTicks = 900; x.purpose = null; x.why = `Talking with ${y.name}`; }
+}
+function persSocialHour() {
+  if (!clockOn() || isNight()) return;
+  for (const s of S.sv) { if (!s.w || s.hp <= 0 || ['away', 'down', 'hospital', 'errand'].includes(s.mode) || s.sleeping) continue;
+    /* make up at breakfast */
+    if (s.sulk && S.hour >= 6 && s.sulk.d < S.day) { const q = S.sv.find((x) => x.id === s.sulk.w); if (S.hour >= 11 || !q || !q.w || q.hp <= 0) { s.sulk = null; if (q && q.sulk && q.sulk.w === s.id) q.sulk = null; continue; } if (freeNow(s) && freeNow(q)) { s.sulk = null; if (q.sulk && q.sulk.w === s.id) q.sulk = null; persSay(s, q, MAKEUP[Math.floor(rnd() * MAKEUP.length)]); emote(s, '🤝', 90); } continue; }
+    /* bicker */
+    if (!s.sulk && rnd() < .25) { const q = freeNow(s) && S.sv.find((x) => x !== s && x.w && x.hp > 0 && freeNow(x) && !x.sulk && dist(x.w, s.w) < 6 && clashOf(s, x)); const k = q && clashOf(s, q);
+      if (q && k) { s.argued ||= {}; if ((s.argued[q.id] || -9) <= S.day - 3) { s.argued[q.id] = S.day; (q.argued ||= {})[s.id] = S.day; const L = ARGUE[k]; persSay(s, q, L[Math.floor(rnd() * L.length)]);
+        s.sulk = { w: q.id, d: S.day, t: tick + 24000 }; q.sulk = { w: s.id, d: S.day, t: tick + 24000 }; emote(q, '😤', 100); const b = bondOf(s, q); s.rel ||= {}; q.rel ||= {}; s.rel[q.id] = q.rel[s.id] = Math.max(0, b - 6);   /* the talk itself gives +3 back */
+        persMood(s, -1, 'a row with ' + q.name); persMood(q, -1, 'a row with ' + s.name); } } }
+    /* greet a newcomer */
+    if (!s.greeted && !s.founder && (s.daysHere || 0) < 1 && S.day > 1) { const g = S.sv.filter((q) => q !== s && q.w && q.hp > 0 && !q.sleeping && (q.daysHere || 0) >= 1 && freeNow(q) && freeNow(s) && ((persOf(q).d.social || 0) > 0 || (persOf(q).d.heart || 0) > 0)).sort((x, y) => dist(x.w, s.w) - dist(y.w, s.w))[0];
+      if (g) { s.greeted = 1; emote(g, '👋', 110); addBond(g, s, 6); persMood(s, 2, g.name + ' said hello'); persSay(g, s, [`Welcome. I'm ${g.name}. Shout if you need anything.`, 'Thanks. Really.']); } }
+  }
+}
+window.ZH_PERS = { clashOf, persBondMul, persSocialHour, persWork, persHour, persDrive, persSocial, persOf, clockOn, sleepOf, myShifts, bedBar, wakeText };   /* for checks and the balance census */

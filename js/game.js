@@ -972,7 +972,7 @@ const traitIcon = (s) => (TRAITS[s && s.trait] ? TRAITS[s.trait].icon : '');
 const traitTag = (s) => (s ? ` · ${ageOf(s)} yrs` : '') + (TRAITS[s && s.trait] ? ` · ${TRAITS[s.trait].icon} ${TRAITS[s.trait].name}` : '');   /* 3D.44 age shown */
 const traitRange = (s) => (hasT(s, 'brave') ? 1.25 : hasT(s, 'cautious') ? .8 : 1) * (hasT(s, 'owl') && isNight() ? 1.3 : 1);
 const traitSpot = (s) => (hasT(s, 'cautious') || (hasT(s, 'owl') && isNight()) ? 1.2 : 0);
-const traitWork = (s) => (hasT(s, 'diligent') ? .15 : 0) - (hasT(s, 'scrounger') ? .1 : 0) - (hasT(s, 'owl') && S.hour >= 7 && S.hour < 12 ? .15 : 0);
+const traitWork = (s) => persWork(s) + (hasT(s, 'diligent') ? .15 : 0) - (hasT(s, 'scrounger') ? .1 : 0) - (hasT(s, 'owl') && S.hour >= 7 && S.hour < 12 ? .15 : 0);
 const traitRetreat = (s) => (hasT(s, 'brave') ? -10 : hasT(s, 'cautious') ? 15 : 0);
 const skillMaxHp = (s) => (hasSkill(s, 'bulwark') ? 20 : 0) + (hasSkill(s, 'hardy') ? 10 : 0) + (hasSkill(s, 'tough') ? 15 : 0) + (hasSkill(s, 'strongBack') ? 10 : 0);
 const baseMax = (s) => Math.round((48 + 8 * (s.l || 1) + 2 * stat(s, 'end') + skillMaxHp(s) + (hasT(s, 'eater') ? 12 : 0)) * (s.job === 'Guard' ? 1.2 : 1));   /* 3D.67: Guards +20% health */   /* V2.14: Endurance adds HP */
@@ -2228,7 +2228,7 @@ function hammerTick(s) {
 const hqB = () => world.buildings.find((b) => DEFS[b.type] && DEFS[b.type].role === 'hq') || null;
 const hqTier = () => { const b = hqB(); return b ? DEFS[b.type].tier : 1; };
 function settlePause(s, min = 150, max = 330) { if (s.purpose && s.purpose.startsWith('gath')) { s.gatherAt = null; } s.purpose = null; s.mode = 'wait'; s.dest = null; s.path = null; s.moving = false; s.stateTicks = min + rnd() * (max - min); s.idleBubble = ['💭', '👀', '🙂', '💬'][Math.floor(rnd() * 4)]; if (!s.why.startsWith('Idle')) s.why = 'Idle · taking a breather'; }
-const wakeOff = (s) => ((s.id * 263) % 1500) - 500 + (hasT(s, 'owl') ? 900 : 0);   /* 3D.63 study: the whole town woke at exactly 6:00; now 5:30–7:00 per person (owls later) */
+const wakeOff = (s) => clockOn() ? clockWake(s) : ((s.id * 263) % 1500) - 500 + (hasT(s, 'owl') ? 900 : 0);   /* personality step 2: early birds and owls (12b) */   /* 3D.63 study: the whole town woke at exactly 6:00; now 5:30–7:00 per person (owls later) */
 function enterFree(s, d = 110) { s.sleeping = false; s.mode = 'free'; s.target = null; s.activity = null; s.stateTicks = d; s.dest = null; s.path = null; s.moving = false; s.purpose = null; }
 function enterPost(s) { { const w = weaponOf(s); if (w.mag && (s.ammo == null ? w.mag : s.ammo) <= w.mag / 2 && !(s.reloadT > 0)) s.reloadT = Math.round(w.reload * 60);   /* lull: reload a half-empty gun (keeps the rounds left until it's done) */ } s.mode = 'postCombat'; s.target = null; s.stateTicks = 135 + (s.i % 8) * 24; s.moving = false; s.path = null; s.why = 'Catching breath after a fight'; }
 function needScore(s, b) {
@@ -2238,7 +2238,8 @@ function needScore(s, b) {
   if (zombieNear(Wd.doorPoint(b), (s.wary || 0) > tick ? 7 : 4.5) && !isFighter(s) && !((r.need === 'thirst' && s.thirst >= 95) || (r.need === 'hunger' && s.hunger >= 95))) return -999;   /* 3D.63: desperate enough, they risk it (they went to eat while dying of thirst because zombies were near the only barrel) */   /* V3D.17: don't walk to a door with zombies at it (this was the house ↔ rain collector loop) */
   if (r.need === 'injury' && (s.hunger >= 100 || s.thirst >= 100) && s.hp > s.max * .35) return -999;   /* starving: care can't fix that, food can */
   if (r.need === 'injury' && s.hp >= s.max * .6 && zInTown()) return -999;   /* 3D.285: with a zombie in town only the badly hurt (under 60%, the old bar) set out for care; the rest wait until it is quiet */
-  if (r.need === 'hunger') sc += s.hunger * 1.4; if (r.need === 'thirst') sc += s.thirst * 1.5; if (r.need === 'fatigue') sc += s.fatigue * (isNight() || s.fatigue >= 70 ? 1.2 : .6) + (isNight() && s.fatigue > 15 ? 45 : 0);   /* 3D.63: by day a nap only wins once they're really tired (a third of the town napped through lunch) */   /* V2.36: nights are for sleeping */
+  if (r.need === 'hunger') sc += s.hunger * 1.4; if (r.need === 'thirst') sc += s.thirst * 1.5; if (r.need === 'fatigue' && isNight() && S.hour >= 20 && s.fatigue < 90 && sleepOf(s) === 'owl') return -999;   /* personality step 2: night owls aren't ready for bed before midnight */
+  if (r.need === 'fatigue') sc += s.fatigue * (isNight() || s.fatigue >= 70 ? 1.2 : .6) + (isNight() && s.fatigue > 15 ? 45 : 0);   /* 3D.63: by day a nap only wins once they're really tired (a third of the town napped through lunch) */   /* V2.36: nights are for sleeping */
   if (r.need === 'injury') sc += (1 - s.hp / s.max) * 140 * (policy() === 'recover' ? 1.5 : 1) + (s.wounded ? 45 : 0);   /* 3D.67: a field wound needs a medical building */
   if (r.need === 'gear') sc += gearUpgrade(s) ? 75 : 0;
   if (r.need === 'train') {   /* V2.14: free time goes into self-improvement, favouring the stats their job uses */
@@ -2246,6 +2247,7 @@ function needScore(s, b) {
     sc += 22 + (STAT_CAP - base) * .9 + ((JOB_STATS[s.job] || []).includes(r.stat) ? 12 : 0) - Math.max(s.hunger, s.thirst, s.fatigue) * .35 - (isNight() ? 20 : 0) - (s.trainDay === S.day ? (s.trainN || 0) * 16 : 0);   /* 3D.63: a couple of sessions a day, not all free time */
   }
   if ((r.need === 'hunger' && S.food < 1) || (r.need === 'thirst' && S.water < 1)) sc -= 90;
+  if ((r.need === 'hunger' || r.need === 'thirst') && friendHere(s, b)) sc += 15;   /* personality step 4: eat with friends */
   sc += b.a * .35 + b.q * .45; if (s.lastFacility === b) sc -= 30;
   sc -= dist(s.w, Wd.doorPoint(b)) * 1.2;       // nearer is better
   return sc;
@@ -2272,11 +2274,11 @@ const URGENT_NEEDS = ['hunger', 'thirst', 'fatigue', 'injury'];
 const SHIFT = [[7, 12], [13, 18]];
 const shifts = () => policy() === 'produce' ? [[7, 12], [13, 19]] : policy() === 'recover' ? [[7, 12], [13, 16]] : SHIFT;
 const chopOn = (s) => s.chop ?? !s.post;   /* 3D.30 Gather toggle: on = also chops wood / gathers (workers split their shift), off = sticks to the job */
-const onShift = (s) => !!(s.post && s.post.staff === s && world.buildings.includes(s.post) && !s.post.burnt && shifts().some(([a, b]) => S.hour >= a && S.hour < b));
+const onShift = (s) => !!(s.post && s.post.staff === s && world.buildings.includes(s.post) && !s.post.burnt && !!myShiftNow(s));   /* personality step 2: own shift hours */
 function urgentNeed(s, leave = false) {   // what is bad enough to stop working for (a higher bar to walk off the job than to delay going back)
-  const k = (leave ? 1.2 : 1) * (policy() === 'produce' ? 1.15 : policy() === 'recover' ? .85 : 1) * (hasT(s, 'diligent') ? 1.1 : 1); if (s.hunger >= 62 * k && S.food >= 1) return 'Hungry'; if (s.thirst >= 62 * k && S.water >= 1) return 'Thirsty'; if (s.fatigue >= 80 * k) return 'Exhausted'; if (s.hp < s.max * (leave ? .5 : .6) && medSite()) return 'Hurt'; return null;
+  const k = (leave ? 1.2 : 1) * (policy() === 'produce' ? 1.15 : policy() === 'recover' ? .85 : 1) * (hasT(s, 'diligent') ? 1.1 : 1) * persDrive(s); if (s.hunger >= 62 * k && S.food >= 1) return 'Hungry'; if (s.thirst >= 62 * k && S.water >= 1) return 'Thirsty'; if (s.fatigue >= 80 * k) return 'Exhausted'; if (s.hp < s.max * (leave ? .5 : .6) && medSite()) return 'Hurt'; return null;
 }
-function shiftLeft() { const sh = shifts().find(([a, b]) => S.hour >= a && S.hour < b); return sh ? Math.max(200, (sh[1] - S.hour) * 1000 - (tick % 1000)) : 0; }
+function shiftLeft(s) { const sh = s ? myShiftNow(s) : shifts().find(([a, b]) => S.hour >= a && S.hour < b); return sh ? Math.max(200, (sh[1] - S.hour) * 1000 - (tick % 1000)) : 0; }
 const NEEDTXT = { hunger: 'Hungry', thirst: 'Thirsty', fatigue: 'Tired', injury: 'Hurt', gear: 'Wants better gear', train: 'Training' };
 function chooseTownAction(s) { const b = chooseFacility(s); if (b && b !== s.lastFacility) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${NEEDTXT[facilityRules[b.type].need]} → ${DEFS[b.type].name}`; return true; } return false; }
 // A zombie that is attacking this survivor (or about to) interrupts whatever they were doing — eating, drinking, working, strolling.
@@ -2599,7 +2601,7 @@ function chatSpot(a, p) { const ok = (x, y) => Wd.walkable(world, Math.floor(x),
 function startChat(s) {
   if (urgentNeed(s)) return false;   /* 3D.63: no chatting while starving */
   if (((s.chatNext || 0) > tick) || isNight() && !bOf('bonfire').length && rnd() < .6) return false;   /* V3D.17: a pause between chats */
-  const pals = S.sv.filter((q) => q !== s && q.hp > 0 && ['free', 'wait'].includes(q.mode) && !q.purpose && !q.sleeping && !q.chatWith && (q.chatNext || 0) <= tick && !insideBuilding(q) && dist(q.w, s.w) < 5)
+  const pals = S.sv.filter((q) => q !== s && q.hp > 0 && ['free', 'wait'].includes(q.mode) && !q.purpose && !q.sleeping && !q.chatWith && (q.chatNext || 0) <= tick && !insideBuilding(q) && dist(q.w, s.w) < 5 && !sulking(s, q))
     .sort((x, y) => (bondOf(s, y) - bondOf(s, x)) * .05 + dist(x.w, s.w) - dist(y.w, s.w) + (Math.abs(ageOf(s) - ageOf(x)) - Math.abs(ageOf(s) - ageOf(y))) * .05);   /* 3D.44 people their own age first */
   const q = pals[0]; if (!q || hasT(s, 'loner') && rnd() < .6) return false;
   const mid = { x: (s.w.x + q.w.x) / 2, y: (s.w.y + q.w.y) / 2 }, txt = rnd() < .7 ? chatText(s, q) : null, lines = txt ? txt.pair : chatTopic(s, q);
@@ -2617,7 +2619,7 @@ function chatTick(s) {
 function endChat(s) { const q = s.chatWith; s.chatNext = tick + 1500 + rnd() * 1000; if (q) q.chatNext = s.chatNext; s.chatWith = null; s.faceW = null; enterFree(s, 40 + rnd() * 60); if (q && q.chatWith === s) { q.chatWith = null; q.faceW = null; enterFree(q, 40 + rnd() * 60); } }
 /* evenings at the Bonfire: people who aren't tired stand around it, chat and cheer up */
 function goCampfire(s) {
-  if ((S.hour < 19) || S.hour > 23 || s.fatigue > 60) return false; const f = bOf('bonfire').filter((b) => !b.burnt)[0]; if (!f) return false;
+  if ((S.hour < 19) || S.hour > 23 || s.fatigue > 60 || !persFireOk(s)) return false; const f = bOf('bonfire').filter((b) => !b.burnt)[0]; if (!f) return false;
   const n = S.sv.filter((q) => q.mode === 'campfire').length; if (n >= 8) return false;
   const a = (s.id * 2.399) % 6.283, c = { x: f.x + .5, y: f.y + .5 };
   s.mode = 'campfire'; s.fire = f; s.dest = { x: c.x + Math.cos(a) * 1.05, y: c.y + Math.sin(a) * 1.05 }; s.path = null; s.stateTicks = 1400 + rnd() * 900; s.why = 'Warming up at the bonfire';
@@ -2683,10 +2685,11 @@ function chooseLifePurpose(s) {
     const u = urgentNeed(s), b = u && chooseFacility(s, true, URGENT_FOR[u]);
     if (b) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${u}: quick break at the ${DEFS[b.type].name}, then back to work`; s.returnToWork = true; return; }
     if (!u && s.chop === true && rnd() < .3 && tryGather(s)) { s.why = 'Gathering for a while, then back to the ' + DEFS[s.post.type].name; return; }   /* 3D.30: Gather on = part of the shift goes to gathering */
-    s.mode = 'goWork'; s.dest = null; s.path = null; s.stateTicks = 9999; s.why = `Shift at the ${DEFS[s.post.type].name} (until ${shifts().find(([a, z]) => S.hour >= a && S.hour < z)[1]}:00)`; return;
+    s.mode = 'goWork'; s.dest = null; s.path = null; s.stateTicks = 9999; s.why = `Shift at the ${DEFS[s.post.type].name} (until ${(myShiftNow(s) || [0, 18])[1]}:00)`; return;
   }
   if (goCare(s)) return;   /* 3D.285: hurt and the town is quiet → the medical building first */
-  if (isNight() && s.fatigue > (hasT(s, 'owl') ? 60 : 35) - (S.hour >= 22 || S.hour < 5 ? 30 : 0) + (s.id * 7) % 12) {   /* V2.43: Night Owls stay up */   /* V2.36: nights are for sleep: a bed if one is free, otherwise sleep rough (half the rest) */
+  if (napNow(s)) return;   /* personality step 2: one short nap by day */
+  if (isNight() && s.fatigue > bedBar(s)) {   /* personality step 2: bedtime by sleep type (bedBar keeps the old rule when clocks are off) */   /* V2.43: Night Owls stay up */   /* V2.36: nights are for sleep: a bed if one is free, otherwise sleep rough (half the rest) */
     { const nd = s.thirst >= 85 && S.water >= 1 ? 'thirst' : s.hunger >= 85 && S.food >= 1 ? 'hunger' : null, fb = nd && chooseFacility(s, false, nd); if (fb) { s.facility = fb; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${nd === 'thirst' ? 'A drink' : 'A bite'} before bed → ${DEFS[fb.type].name}`; return; } }   /* 3D.63: woke up parched → drink first, then back to bed */
     const bed = bedFor(s);
     if (bed) { s.facility = bed; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `Going to bed at the ${DEFS[bed.type].name}`; return; }
@@ -2698,7 +2701,7 @@ function chooseLifePurpose(s) {
   if (!urgentNeed(s) && (tryHaul(s) || tryHammer(s) || (chopOn(s) && tryGather(s)))) return;   /* V3D.22/23: deliver, build, gather */
   if (rnd() < Math.min(.94, .58 * cfg.town) && chooseTownAction(s)) return;
   if (chooseTownAction(s)) return;
-  if (rnd() < .38 && startChat(s)) return;
+  if (rnd() < .38 * persSocial(s) && startChat(s)) return;   /* personality step 3: outgoing people chat more */
   const r = rnd();
   if (s.job === 'Guard' || (s.job === 'Police Officer' && r < (policy() === 'defend' ? .6 : .35))) { s.dest = patrolDest(); s.mode = 'walk'; s.purpose = 'patrol'; s.why = (S.posts || []).length ? 'Patrolling between the guard posts' : 'Patrolling the edge of town'; s.stateTicks = 700; return; }
   if ((S.food < 1 || S.water < 1) && activeZ() <= 2 && !isNight() && (s.hunger > 50 || s.thirst > 50 || s.job === 'Scavenger') && rnd() < .7) {   /* V3D.15: nothing in stock → go out and look for some */
@@ -2829,7 +2832,7 @@ function ai(s) {
     if (!s.post || !world.buildings.includes(s.post) || s.post.staff !== s) { s.post = null; enterFree(s, 30); return; }
     if (acquireEnemy(s)) return;   /* 3D.63: any fighter who picked a fight stops heading to work this tick */
     const r = followPath(s, Wd.doorPoint(s.post), WALK * 1.1);
-    if (r === 'arrived') { s.noWork = null; if (!OPEN_AIR.has(s.post.type)) s.w = { ...Wd.doorPoint(s.post) }; s.mode = 'work'; s.activity = 'Working'; s.stateTicks = shiftLeft() || 600; s.path = null; s.returnToWork = false; s.why = `Working at the ${DEFS[s.post.type].name}` + (shiftLeft() ? ` until ${shifts().find(([a, z]) => S.hour >= a && S.hour < z)[1]}:00` : ''); }
+    if (r === 'arrived') { s.noWork = null; if (!OPEN_AIR.has(s.post.type)) s.w = { ...Wd.doorPoint(s.post) }; s.mode = 'work'; s.activity = 'Working'; s.stateTicks = shiftLeft(s) || 600; s.path = null; s.returnToWork = false; s.why = `Working at the ${DEFS[s.post.type].name}` + (myShiftNow(s) ? ` until ${myShiftNow(s)[1]}:00` : ''); }
     else if (r === 'fail') {   /* bug sweep, 8 Dec: a workplace whose door is walled in was tried again every 2 game minutes for ever ("Couldn't reach work" 350 times in 8 days, one worker). Now the worker waits 3 game hours between tries (as for a building they use, 3D.260), and from the second miss a Needs you row says which door has no way to it; the row goes when they get in */
       const b = s.post, n = s.noWork && s.noWork.b === b ? s.noWork.n + 1 : 1; s.noWork = { b, t: tick + 3000, n }; enterFree(s, 120); s.why = "Couldn't reach work — trying later";
       if (n >= 2) note('critical', `No way to the ${DEFS[b.type].name}'s door: ${s.name} can't get to work`, { key: 'nodoor' + b.x + ',' + b.y, icon: '🚧', at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => world.buildings.includes(b) && b.staff === s && S.sv.includes(s) && !!s.noWork && s.noWork.b === b }); } return;
@@ -2847,7 +2850,7 @@ function ai(s) {
     if (!s.facility || !world.buildings.includes(s.facility)) { s.facility = null; enterFree(s, 25); return; }
     const r = followPath(s, Wd.doorPoint(s.facility), WALK * 1.15);
     if (r === 'arrived') { const ru = facilityRules[s.facility.type]; if (!OPEN_AIR.has(s.facility.type)) s.w = { ...Wd.doorPoint(s.facility) }; s.mode = 'useFacility';   /* 3D.61: in through the door */ s.activity = ru.label; s.stateTicks = ru.use + (ru.need === 'injury' ? Math.round(900 * (1 - s.hp / s.max)) : 0); s.path = null; s.why = / at the /.test(ru.label) ? ru.label : ru.label + ' at ' + DEFS[s.facility.type].name;   /* bug B27: "Sleeping at the Camp at Camp" (the Camp's, Lodge's and Fort's labels already say where) */
-      if (ru.need === 'fatigue' && isNight()) { s.sleeping = true; s.activity = 'Sleeping'; s.stateTicks = Math.min(9500, ((S.hour >= 20 ? 30 : 6) - S.hour) * 1000 - (tick % 1000) + wakeOff(s)); s.why = `Sleeping at the ${DEFS[s.facility.type].name} until 6:00`; } }   /* V2.36: a bed for the night = fully rested */
+      if (ru.need === 'fatigue' && isNight()) { s.sleeping = true; s.activity = 'Sleeping'; s.stateTicks = Math.min(9500, ((S.hour >= 20 ? 30 : 6) - S.hour) * 1000 - (tick % 1000) + wakeOff(s)); s.why = `Sleeping at the ${DEFS[s.facility.type].name} until ${wakeText(s)}`; } }   /* V2.36: a bed for the night = fully rested */
     else if (r === 'fail') { s.noReach = { b: s.facility, t: tick + 3000 }; s.facility = null; enterFree(s, 90); s.why = "Couldn't reach it — trying later"; } return;
   }
   if (s.mode === 'useFacility') { s.moving = false; if (!s.facility || !bHere(s.facility)) { s.facility = null; s.activity = null; enterFree(s, 40); return; }
@@ -4727,7 +4730,7 @@ const bondOf = (a, b) => (a.rel && a.rel[b.id]) || 0;
 const bondName = (v) => (v >= BOND.close ? 'Close friend' : v >= BOND.friend ? 'Friend' : v >= BOND.acq ? 'Acquaintance' : 'Stranger');
 function addBond(a, b, n) {
   if (!a || !b || a === b) return; a.rel = a.rel || {}; b.rel = b.rel || {}; const pk = Math.min(a.id, b.id) + '-' + Math.max(a.id, b.id), today = bondDay.get(pk) || 0; if (today >= 20) return; bondDay.set(pk, today + n);   /* at most ~20 a day per pair */
-  const before = bondOf(a, b), m = n * (hasT(a, 'caring') || hasT(b, 'caring') ? 1.5 : 1) * (hasT(a, 'loner') || hasT(b, 'loner') ? .5 : 1) * Math.max(.6, (sMod(a, 'cha', .04) + sMod(b, 'cha', .04)) / 2) * ageBondMul(a, b) * Math.max(.25, 1 - before / 150), v = Math.min(100, before + m);   /* each step up is harder */
+  const before = bondOf(a, b), m = n * (hasT(a, 'caring') || hasT(b, 'caring') ? 1.5 : 1) * (hasT(a, 'loner') || hasT(b, 'loner') ? .5 : 1) * Math.max(.6, (sMod(a, 'cha', .04) + sMod(b, 'cha', .04)) / 2) * ageBondMul(a, b) * persBondMul(a, b) * Math.max(.25, 1 - before / 150), v = Math.min(100, before + m);   /* each step up is harder */
   a.rel[b.id] = v; b.rel[a.id] = v;
   for (const [k, lvl] of [['friend', BOND.friend], ['close', BOND.close]]) if (before < lvl && v >= lvl) { if (k === 'friend') S.friendsMade = (S.friendsMade || 0) + 1; floats.push({ w: { x: (a.w.x + b.w.x) / 2, y: (a.w.y + b.w.y) / 2 }, t: k === 'close' ? '♥ CLOSE FRIENDS' : '♥ FRIENDS', col: '#ff9ac8', a: 90 }); note('routine', `${a.name} and ${b.name} are now ${k === 'close' ? 'close friends' : 'friends'}.`); }
 }
@@ -5222,6 +5225,116 @@ function persHtml(u, tall, row) {
   if (p.dislike) h += row('Dislikes', LIKES[p.dislike][0] + ' ' + LIKES[p.dislike][1]);
   return `<div class="phSec">Personality</div><div class="phCard">${h}</div>`;
 }
+/* Personality step 2: own clocks (study "Survivor behaviour", design section; owner, 20 Dec: "Yes, start with step 1 now", then "add more work").
+   Early birds wake from 5:00 and work 6-11 / 12-17; night owls stay up past midnight, wake about 7:30 and work 8-13 / 14-19; everyone else as before.
+   Offsets move a shift, never lengthen it, so output is the same. Only after the camp tutorial (day 2 on, camp built); window.ZH_CLOCK = 0 turns it off. */
+const clockOn = () => !S.campAt && (S.day || 1) >= 2 && window.ZH_CLOCK !== 0;
+const sleepOf = (s) => (clockOn() && s && s.name ? persOf(s).sleep : 'regular');
+const shiftOff = (s) => ({ early: -1, owl: 1 }[sleepOf(s)] || 0);
+const myShifts = (s) => { const o = s ? shiftOff(s) : 0; return o ? shifts().map(([a, b]) => [Math.max(5, a + o), Math.min(19, b + o)]) : shifts(); };
+const myShiftNow = (s) => myShifts(s).find(([a, b]) => S.hour >= a && S.hour < b);
+function clockWake(s) { const t = sleepOf(s), k = (s.id * 263) % 1500; return t === 'early' ? -1000 + (k % 700) : t === 'owl' ? 1300 + (k % 900) : k - 500; }   /* ticks after 6:00: early 5:00-5:42, regular 5:30-7:00, owl 7:18-8:12 */
+function bedBar(s) {   /* how tired before bed at night (the old rule when clocks are off) */
+  const t = sleepOf(s), late = S.hour >= 22 || S.hour < 5, j = (s.id * 7) % 12;
+  if (t === 'early') return 15 - (S.hour >= 21 || S.hour < 5 ? 30 : 0) + j;
+  if (t === 'owl') return clockOn() ? (S.hour < 5 ? 15 : S.hour >= 23 ? 80 : 100) + j : 60 - (late ? 30 : 0) + j;   /* owls stay up until about midnight to 1:00 */
+  return (hasT(s, 'owl') ? 60 : 35) - (late ? 30 : 0) + j;
+}
+function wakeText(s) { const m = Math.round(Math.max(0, 6 * 60 + wakeOff(s) * .06)), h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60 / 15) * 15; return `${h}:${String(mm).padStart(2, '0')}`; }
+function napNow(s) {   /* one short nap a day in their own bed, when really tired by day and off shift */
+  if (!clockOn() || isNight() || s.napDay === S.day || s.fatigue < 65 || urgentNeed(s) === 'Hungry' || urgentNeed(s) === 'Thirsty' || zInTown()) return false;
+  const bed = bedFor(s); if (!bed || facilityUsers(bed) >= useCap(bed)) return false;
+  s.napDay = S.day; s.facility = bed; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `Worn out: a short nap at the ${DEFS[bed.type].name}`; emote(s, '🥱', 90); return true;
+}
+/* Personality step 3: personality in what they do (same study; owner, 20 Dec: "they should react like human", "add more work").
+   Small, visible effects; nothing here gives orders, and everything shows as a bubble or a mood reason on the card.
+   - Drive: hard-working people work 5% better and need more before leaving a shift; easy-going ones the reverse.
+   - Mood and work: very happy (♥ 80+) +3%, unhappy (under 30) -5%. Habits on the right job: Green thumb on a farm +10%, Tinkerer at scrap or power +5%, Writes everything down at research +10%.
+   - Social: outgoing people start more chats and go to the fire; private ones less (unless they like the fire).
+   - Outlook: cheerful people's mood comes back faster, gloomy ones' drifts down a little.
+   - Likes and dislikes: a like met gives a little mood each hour, a dislike costs a little (reason on the card: "likes the campfire").
+   - Habits you can see: humming at work (🎶, workmates cheer up a little), the worrier fretting when food or water is short (😟),
+     jokes at the fire (🤡: cheerful people laugh, gloomy ones groan), the storyteller drawing a crowd (friendships grow faster),
+     notes in free time (📓), early birds watching the sunrise (🌅). */
+const dl = (s, k) => (clockOn() && s && s.name ? persOf(s).d[k] || 0 : 0);
+const hasH = (s, h) => clockOn() && s && s.name && persOf(s).habits.includes(h);
+const famAt = (s) => (s && s.post && DEFS[s.post.type] ? DEFS[s.post.type].fam : '');
+function persWork(s) {
+  if (!clockOn() || !s || !s.name) return 0; const f = famAt(s), sat = s.sat || 0;
+  return dl(s, 'drive') * .05 + (sat >= 80 ? .03 : sat < 30 ? -.05 : 0) + (hasH(s, 'green') && (f === 'farm' || f === 'greenhouse') ? .1 : 0)
+    + (hasH(s, 'tinker') && ['scrap', 'power', 'pump', 'fuel', 'ammo'].includes(f) ? .05 : 0) + (hasH(s, 'notes') && f === 'research' ? .1 : 0);
+}
+const persDrive = (s) => 1 + dl(s, 'drive') * .08;   /* how much it takes to walk off the job */
+const persSocial = (s) => 1 + dl(s, 'social') * .5;   /* chat chance */
+const persFireOk = (s) => { if (!clockOn()) return true; const p = persOf(s); if (p.likes.includes('fire')) return true; if (p.sleep === 'early' && S.hour >= 20) return false; return dl(s, 'social') >= 0 || rnd() < .4; };
+const LIKE_ON = {   /* is this like met right now? */
+  fire: (s) => s.mode === 'campfire', rain: () => !!(S.weather && S.weather.kind.startsWith('rain')), radio: () => world.buildings.some((b) => isT(b, 'radio') && !b.burnt),
+  music: (s) => S.sv.some((q) => q !== s && hasH(q, 'hums') && q.mode === 'work' && dist(q.w, s.w) < 5), cooking: (s) => famAt(s) === 'kitchen' && s.mode === 'work',
+  dogs: (s) => !!(s.pet && s.pet.kind === 'dog') || S.sv.some((q) => q.pet && q.pet.kind === 'dog' && dist(q.w, s.w) < 4),
+  quiet: (s) => !isNight() && S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 5).length <= 1, crowds: (s) => S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 5).length >= 5,
+  farm: (s) => ['farm', 'greenhouse'].includes(famAt(s)) && s.mode === 'work', tinker: (s) => ['scrap', 'power', 'pump', 'fuel', 'ammo', 'research'].includes(famAt(s)) && s.mode === 'work',
+  cards: (s) => s.mode === 'chat' || !!s.talk, stories: (s) => s.mode === 'campfire' && S.sv.some((q) => q !== s && q.mode === 'campfire' && hasH(q, 'stories')),
+  sunrise: (s) => S.hour === 6 && !s.sleeping, watch: (s) => isNight() && s.purpose === 'post', outside: (s) => s.post && OPEN_AIR.has(s.post.type) && s.mode === 'work',
+  sweets: () => !!S.trader,
+};
+const LIKE_HATE = { crowds: (s) => S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 4).length >= 6, quiet: (s) => !isNight() && S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 6).length === 0 };   /* a dislike bites a little harder to trigger */
+const persMood = (s, v, why) => { s.sat = Math.max(0, Math.min(100, (s.sat || 0) + v)); moodAdd(s, v, why); };
+function persHour() {   /* once a game hour */
+  if (!clockOn()) return; persSocialHour(); const lowFood = (() => { try { const r = rationNeed(); return S.food < r.f * 1.2 || S.water < r.w * 1.2; } catch (e) { return false; } })();
+  for (const s of S.sv) { if (!s.w || s.hp <= 0 || ['away', 'down', 'hospital', 'errand'].includes(s.mode) || s.sleeping) continue; const p = persOf(s);
+    for (const k of p.likes) if (LIKE_ON[k] && LIKE_ON[k](s)) { persMood(s, .5, 'likes ' + LIKES[k][1]); if (rnd() < .3) emote(s, LIKES[k][0], 80); }
+    if (p.dislike && (LIKE_HATE[p.dislike] || LIKE_ON[p.dislike])(s)) { persMood(s, -.5, 'dislikes ' + LIKES[p.dislike][1]); if (rnd() < .25) emote(s, '😒', 80); }
+    const o = p.d.outlook || 0; if (o > 0 && s.sat < 70) persMood(s, .3, 'cheerful'); if (o < 0 && s.sat > 50) persMood(s, -.2, 'gloomy');
+    if (p.habits.includes('hums') && s.mode === 'work') { if (rnd() < .5) emote(s, '🎶', 90); for (const q of S.sv) if (q !== s && q.w && q.mode === 'work' && dist(q.w, s.w) < 4) persMood(q, .2, s.name + "'s humming"); }
+    if (p.habits.includes('worry') && lowFood) { persMood(s, -.5, 'worrying about supplies'); if (rnd() < .4) emote(s, '😟', 90); }
+    if (p.habits.includes('jokes') && s.mode === 'campfire') { emote(s, '🤡', 90); for (const q of S.sv) if (q !== s && q.mode === 'campfire') { const qo = persOf(q).d.outlook || 0; if (qo > 0) { persMood(q, .5, s.name + "'s jokes"); emote(q, '😂', 70); } else if (qo < 0) { persMood(q, -.3, s.name + "'s jokes"); emote(q, '🙄', 70); } } }
+    if (p.habits.includes('stories') && s.mode === 'campfire') { emote(s, '🔥', 90); for (const q of S.sv) if (q !== s && q.mode === 'campfire') addBond(s, q, 1); }
+    if (p.habits.includes('notes') && ['free', 'wait'].includes(s.mode) && rnd() < .4) emote(s, '📓', 90);
+    if (p.habits.includes('books') && ['free', 'wait'].includes(s.mode) && rnd() < .4) emote(s, '📚', 90);
+    if (p.sleep === 'early' && S.hour === 6 && rnd() < .5) emote(s, '🌅', 90);
+  }
+}
+/* Personality step 4: getting along (same study). Funny, not grim: nobody fights, nobody leaves over it.
+   - Friends faster: a like in common, or the same Social and Outlook, makes bonds grow 30% faster; a clashing pair 30% slower.
+   - Meals with friends: a hungry or thirsty person prefers the spot where a friend is already eating.
+   - Clashes: a neat freak and a messy one, a joker and a worrier, a hummer and a light sleeper. Now and then (at most once in
+     three days per pair) they bicker in two lines, sulk until morning (no chats between them) and make up at breakfast.
+   - Greeting newcomers: on a newcomer's first day an outgoing or big-hearted resident comes over to say hello (👋, a first bond). */
+const CLASH = [['neat', 'messy'], ['jokes', 'worry'], ['hums', 'light']];
+const ARGUE = {
+  'neat-messy': [["Who left the wrench in the beans?", "It's drying. Obviously."], ["My boots were on that shelf.", "Were. Past tense."], ["Is that a sock on the stove?", "It's warm there!"]],
+  'jokes-worry': [["Why did the zombie cross the road?", "Please. Not today."], ["Knock knock.", "If it's a walker, I'm not answering."], ["Cheer up, it could be worse!", "Don't say that. It hears you."]],
+  'hums-light': [["Do you have to hum at midnight?", "It's a lullaby. For you."], ["Same song. Fourth time.", "It's a good song!"], ["I heard every note last night.", "You're welcome."]],
+};
+const MAKEUP = [["Sorry about yesterday.", "Already forgot it."], ["Coffee? Peace offering.", "...Fine. Peace."], ["We good?", "We're good."]];
+const clashOf = (a, b) => { if (!clockOn() || !a || !b) return null; const A = persOf(a).habits, B = persOf(b).habits; for (const [x, y] of CLASH) if ((A.includes(x) && B.includes(y)) || (A.includes(y) && B.includes(x))) return x + '-' + y; return null; };
+function persBondMul(a, b) {
+  if (!clockOn() || !a || !b || !a.name || !b.name) return 1; if (clashOf(a, b)) return .7; const P = persOf(a), Q = persOf(b);
+  return P.likes.some((k) => Q.likes.includes(k)) || ((P.d.social || 0) === (Q.d.social || 0) && (P.d.outlook || 0) === (Q.d.outlook || 0)) ? 1.3 : 1;
+}
+const sulking = (a, b) => !!(a && b && ((a.sulk && a.sulk.w === b.id && a.sulk.t > tick) || (b.sulk && b.sulk.w === a.id && b.sulk.t > tick)));
+function friendHere(s, b) { if (!clockOn() || !s.rel) return false; return S.sv.some((q) => q !== s && (q.facility === b) && ['useFacility', 'goFacility'].includes(q.mode) && (s.rel[q.id] || 0) >= BOND.friend); }
+const freeNow = (q) => ['free', 'wait'].includes(q.mode) && !q.purpose && !q.chatWith && !q.sleeping && !insideBuilding(q);
+function persSay(a, b, pair) {   /* a two-line exchange through the chat code: they walk up to each other and talk in turn */
+  const mid = { x: (a.w.x + b.w.x) / 2, y: (a.w.y + b.w.y) / 2 };
+  for (const [x, y, side] of [[a, b, -1], [b, a, 1]]) { x.mode = 'chat'; x.chatWith = y; x.chatLines = pair; x.chatTxt = 'talk'; x.chatStep = side < 0 ? 0 : 1; x.chatT = side < 0 ? 30 : 75; x.dest = chatSpot(x, { x: mid.x + side * .32, y: mid.y + side * .12 }); x.path = null; x.stateTicks = 900; x.purpose = null; x.why = `Talking with ${y.name}`; }
+}
+function persSocialHour() {
+  if (!clockOn() || isNight()) return;
+  for (const s of S.sv) { if (!s.w || s.hp <= 0 || ['away', 'down', 'hospital', 'errand'].includes(s.mode) || s.sleeping) continue;
+    /* make up at breakfast */
+    if (s.sulk && S.hour >= 6 && s.sulk.d < S.day) { const q = S.sv.find((x) => x.id === s.sulk.w); if (S.hour >= 11 || !q || !q.w || q.hp <= 0) { s.sulk = null; if (q && q.sulk && q.sulk.w === s.id) q.sulk = null; continue; } if (freeNow(s) && freeNow(q)) { s.sulk = null; if (q.sulk && q.sulk.w === s.id) q.sulk = null; persSay(s, q, MAKEUP[Math.floor(rnd() * MAKEUP.length)]); emote(s, '🤝', 90); } continue; }
+    /* bicker */
+    if (!s.sulk && rnd() < .25) { const q = freeNow(s) && S.sv.find((x) => x !== s && x.w && x.hp > 0 && freeNow(x) && !x.sulk && dist(x.w, s.w) < 6 && clashOf(s, x)); const k = q && clashOf(s, q);
+      if (q && k) { s.argued ||= {}; if ((s.argued[q.id] || -9) <= S.day - 3) { s.argued[q.id] = S.day; (q.argued ||= {})[s.id] = S.day; const L = ARGUE[k]; persSay(s, q, L[Math.floor(rnd() * L.length)]);
+        s.sulk = { w: q.id, d: S.day, t: tick + 24000 }; q.sulk = { w: s.id, d: S.day, t: tick + 24000 }; emote(q, '😤', 100); const b = bondOf(s, q); s.rel ||= {}; q.rel ||= {}; s.rel[q.id] = q.rel[s.id] = Math.max(0, b - 6);   /* the talk itself gives +3 back */
+        persMood(s, -1, 'a row with ' + q.name); persMood(q, -1, 'a row with ' + s.name); } } }
+    /* greet a newcomer */
+    if (!s.greeted && !s.founder && (s.daysHere || 0) < 1 && S.day > 1) { const g = S.sv.filter((q) => q !== s && q.w && q.hp > 0 && !q.sleeping && (q.daysHere || 0) >= 1 && freeNow(q) && freeNow(s) && ((persOf(q).d.social || 0) > 0 || (persOf(q).d.heart || 0) > 0)).sort((x, y) => dist(x.w, s.w) - dist(y.w, s.w))[0];
+      if (g) { s.greeted = 1; emote(g, '👋', 110); addBond(g, s, 6); persMood(s, 2, g.name + ' said hello'); persSay(g, s, [`Welcome. I'm ${g.name}. Shout if you need anything.`, 'Thanks. Really.']); } }
+  }
+}
+window.ZH_PERS = { clashOf, persBondMul, persSocialHour, persWork, persHour, persDrive, persSocial, persOf, clockOn, sleepOf, myShifts, bedBar, wakeText };   /* for checks and the balance census */
 /* ---------------- V2.19 guided goals (one system at a time, then random missions) + event log ---------------- */
 let LES = null;   /* the lesson on now (17 Dec, see lesTick): { k: the ask, b: the thing to build, end: 1 on the last card } */
 const GUIDE = [
@@ -11775,7 +11888,7 @@ function simTick() { Wd.touch(); cmdTick();
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
   for (const s of S.sv) if (s.hp <= 0 && s.mode !== 'down' && !(s.dummy && !s.go)) knockDown(s);   /* B61: hit after their own turn: down now, not at their next turn */
   if (tick % 60 === 40) helpTick();
-  if (tick % 1000 === 0) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); try { scHour(); } catch (e) { /* a scene never stops the clock */ } if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) morningCard(); if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
+  if (tick % 1000 === 0) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); persHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); try { scHour(); } catch (e) { /* a scene never stops the clock */ } if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) morningCard(); if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
