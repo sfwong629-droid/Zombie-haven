@@ -2325,6 +2325,67 @@ function ringOut() {   /* the tiles the outside can reach with every wall shut (
 const nightHold = () => isNight() && !!ringOut();
 window.ZH_nr = { ringOut, inRing: (w) => inRing(w), nightHold };   /* for the balance tools */
 const inRing = (w) => { const o = ringOut(); return !o || !o.has(Wd.key(Math.floor(w.x), Math.floor(w.y))); };
+function ringBack(s) {   /* the nearest open tile inside the ring, within 14 tiles */
+  const tx = Math.floor(s.w.x), ty = Math.floor(s.w.y);
+  for (let r = 1; r <= 14; r++) { let best = null, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = tx + dx, y = ty + dy; if (!Wd.walkable(world, x, y) || !inRing({ x: x + .5, y: y + .5 })) continue; const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = { x: x + .5, y: y + .5 }; } } if (best) return best; }
+  return null;
+}
+/* 20 Dec, sizing up the danger (owner: "Yes, same build and test", the study's "Human-like reactions"): crowds of 7 or more were 6% of
+   fighting time but 35% of downs, and in half of those moments the fighter was healthy, so "fall back when hurt" never fired. Twice a
+   second a fighter in a fight weighs danger (the zombies within 5 tiles coming their way: walker 1, runner or dog 1.5, brute 3, boss 6;
+   half again at night) against nerve (Guard or Police 4, Scavenger 3; +2 a fighter friend within 4 tiles, +2 behind a wall or at a post,
+   +1 with a gun, Brave +1, Cautious -1; times their health). Up to equal they stand; up to twice they give ground (a step back after each
+   swing or shot, towards friends); up to three times they fall back to friends, the walls or a door and call nearby fighters there; above
+   that they run for a building (against runners and dogs they fall back instead: nobody outruns those). A reaction holds 3 seconds.
+   window.ZH_NIGHT.size = 0 switches it off. */
+const SZ_W = (z) => z.type === 'boss' ? 6 : (z.type === 'runner' || z.type === 'dog') ? 1.5 : Math.max(.7, Math.min(3, (z.max || 30) / 30));
+const SZ_BASE = { Guard: 4, 'Police Officer': 4, Scavenger: 3 };
+const upFighter = (q) => isFighter(q) && q.hp > 0 && !['down', 'away', 'errand', 'hospital', 'hide', 'hiding'].includes(q.mode);
+function sizeUpOf(s) {
+  let danger = 0, near = null, nd = 1e9, fast = 0;
+  for (const z of S.z) { if (z.hp <= 0 || z.zoo || z.mode === 'appear' || z.mode === 'zleave' || z.human) continue; const d = dist(z.w, s.w); if (d > 5) continue;
+    if (!(z.target === s || d < 2.5 || (['zchase', 'zattack', 'zrecover'].includes(z.mode) && z.target && S.sv.includes(z.target) && dist(z.target.w, s.w) < 3))) continue;
+    const w = SZ_W(z); danger += w; if (z.type === 'runner' || z.type === 'dog') fast += w; if (d < nd) { nd = d; near = z; } }
+  if (isNight()) danger *= 1.5;
+  const friends = S.sv.filter((q) => q !== s && upFighter(q) && dist(q.w, s.w) < 4).length;
+  const wall = atPost(s) || (near && ringOut() && inRing(s.w) && !inRing(near.w));
+  const nerve = Math.max(.3, ((SZ_BASE[s.job] || 1) + 2 * friends + (wall ? 2 : 0) + (weaponOf(s).ranged ? 1 : 0) + (hasT(s, 'brave') ? 1 : 0) - (hasT(s, 'cautious') ? 1 : 0)) * Math.max(.1, s.hp / s.max));
+  return { danger, nerve, r: danger / nerve, near, friends, fast };
+}
+function fallPoint(s, near) {   /* friends, the walls or a door: the nearest that is not towards the zombies */
+  const zs = S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human && dist(z.w, s.w) < 7), bad = (p) => zs.some((z) => dist(z.w, p) < 2 || (near && dist(near.w, p) < dist(s.w, p) * .7));
+  const c = [];
+  for (const q of S.sv) { if (q === s || !upFighter(q) || (q.react === 'fall' && q.reactT > tick)) continue; const d = dist(q.w, s.w); if (d < 2 || d > 12) continue; const n = S.sv.filter((o) => o !== q && upFighter(o) && dist(o.w, q.w) < 3).length; c.push({ p: { ...q.w }, d: d - n * 1.5, k: 'friends' }); }
+  for (const b of world.buildings) { if (!ENCLOSED(b)) continue; const p = Wd.doorPoint(b), d = dist(p, s.w); if (d < 14) c.push({ p, d: d + 1, k: 'door', b }); }
+  if (nightHold() && !inRing(s.w)) { const p = ringBack(s); if (p) c.push({ p, d: dist(p, s.w), k: 'wall' }); }
+  c.sort((a, b) => a.d - b.d); return c.find((x) => !bad(x.p)) || null;
+}
+function callFallback(s, p) {   /* "On me!": nearby fighters who are not fighting come to the same spot */
+  for (const q of S.sv) { if (q === s || !upFighter(q) || dist(q.w, s.w) > 6 || !['free', 'postCombat', 'walk', 'wait'].includes(q.mode) || q.carriedLoot || q.rescuing || q.carrying || q.cmd) continue;
+    q.mode = 'walk'; q.purpose = 'rally'; q.dest = { x: p.x + (rnd() - .5), y: p.y + (rnd() - .5) }; q.path = null; q.stateTicks = 600; q.why = 'Answering ' + s.name + ': "On me!"'; }
+}
+function sizeUp(s) {   /* in a fight: true = the reaction took over this tick */
+  if (!NR('size') || s.cmd || (s.focusUntil > tick) || s.rescuing || s.carrying) return false;
+  if (s.reactT > tick) { if (s.react === 'give' && s.mode === 'recover' && s.target) giveGround(s); return false; }
+  if (tick % 30 !== s.i % 30) return false;
+  const u = sizeUpOf(s); s.react = 'stand';
+  if (u.r <= 1 || !u.near) return false;
+  const held = S.z.some((z) => z.hp > 0 && z.target === s && ['zattack', 'zrecover'].includes(z.mode) && dist(z.w, s.w) < 1.2);   /* already caught: turning your back is worse; fight and give ground */
+  if (u.r <= 2 || held || nd(s, u.near) < 1.4) { s.react = 'give'; s.reactT = tick + 180; return false; }
+  const run = (u.r > 3 || (u.friends === 0 && s.hp < s.max * .4)) && u.fast < u.danger / (isNight() ? 1.5 : 1) * .5;
+  if (run) { startHide(s, u.near); if (s.mode === 'hide') { s.react = 'run'; s.reactT = tick + 180; s.why = 'Run! ' + Math.round(u.danger / (isNight() ? 1.5 : 1)) + ' coming'; floats.push({ w: { ...s.w }, t: 'Run!', col: '#ffb08a', a: 60 }); return true; } return false; }
+  const p = fallPoint(s, u.near); if (!p) return false;
+  s.react = 'fall'; s.reactT = tick + 180; s.target = null; s.facility = null; s.activity = null; s.mode = 'walk'; s.purpose = 'fallback'; s.dest = p.p; s.path = null; s.stateTicks = 600;
+  s.why = 'Too many! Falling back to ' + (p.k === 'door' ? 'the ' + DEFS[p.b.type].name : p.k === 'wall' ? 'the walls' : 'the others'); floats.push({ w: { ...s.w }, t: 'Fall back!', col: '#ffd08a', a: 60 }); callFallback(s, p.p); return true;
+}
+const nd = (s, z) => dist(s.w, z.w);
+function giveGround(s) {   /* a step back after each swing or shot, towards friends (never towards another zombie) */
+  const z = s.target, f = S.sv.filter((q) => q !== s && upFighter(q) && dist(q.w, s.w) < 8).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
+  let ax = s.w.x - z.w.x, ay = s.w.y - z.w.y; const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l;
+  if (f) { let fx = f.w.x - s.w.x, fy = f.w.y - s.w.y; const fl = Math.hypot(fx, fy) || 1; ax = ax * .5 + fx / fl * .5; ay = ay * .5 + fy / fl * .5; }
+  const keep = weaponOf(s).ranged ? rangeOf(s) * .67 : rangeOf(s) + .2; if (dist(s.w, z.w) > keep) return;
+  const t = { x: s.w.x + ax * .3, y: s.w.y + ay * .3 }; if (S.z.some((o) => o !== z && o.hp > 0 && dist(o.w, t) < .9)) return; moveSlide(s, t, WALK * .6);
+}
 function nightSkip(s, z, d, onPerson) {   /* true = at night this fighter leaves this zombie alone (rules 2, 3, 5) */
   if (!isNight() || z.human || s.cmd || (s.focusUntil > tick)) return false;
   const ring = !!ringOut(), zin = inRing(z.w), close = d <= rangeOf(s) + .3;
@@ -2334,6 +2395,7 @@ function nightSkip(s, z, d, onPerson) {   /* true = at night this fighter leaves
   return false;
 }
 function acquireEnemy(s) {   // V2.12: only fighters go looking for a fight; they defend others first and gang up on the same zombie
+  if (s.react === 'fall' && s.reactT > tick && s.mode === 'walk') return false;   /* 20 Dec size-up: falling back */
   if (s.fleeT > 0 || !isFighter(s) || (s.carriedLoot && s.carryAmt) || s.hp < s.max * (retreatPct() + traitRetreat(s)) / 100) return false;
   if (s.focusUntil > tick && s.hp < s.max * .55) s.focusUntil = 0;   /* 3D.75: a hurt fighter peels off the boss */
   if (s.focusUntil > tick) { const b = S.z.find((z) => z.type === 'boss' && z.hp > 0 && z.mode !== 'zleave'); if (b) { if (s.target !== b) engage(s, b); return true; } s.focusUntil = 0; }   /* 3D.71: the player said all together on the boss */   /* 3D.63: below their retreat bar they don't step in (they'd turn and flee the next tick); carriers deliver first */
@@ -2899,6 +2961,7 @@ function ai(s) {
   if (['chase', 'attack', 'recover'].includes(s.mode)) {
     if (!s.target || s.target.hp <= 0) { enterPost(s); return; }
     if (retreatCheck(s)) return;
+    if (isFighter(s) && sizeUp(s)) return;   /* 20 Dec: size up the danger */
     { const t = s.target, tt = tileOf(t.w);   /* 3D.64 owner: no chasing a zombie that is leaving, or out past the edge of town */   /* 3D.466 bug B3: by day the sweep (3D.299) picks zombies up to 6 tiles past the edge, and this rule let them go at once: a Guard spent most of the day 'Catching breath after a fight' without fighting. Both now use the same edge */
       if (t.mode === 'zleave' || (s.mode === 'chase' && !t.human && !(sweepOn(s) ? nearTown(t.w, SWEEP_EDGE) : nearTown(t.w)) && dist(s.w, t.w) > 1.5 && !(t.target && S.sv.includes(t.target)))) { s.skipZ = { z: t, t: tick + 600 }; s.target = null; s.why = 'Let it go'; enterPost(s); return; } }
     if (s.mode === 'chase' && isFighter(s) && tick % 15 === s.i % 15) { const t = s.target, onP = t.target && t.target !== s && S.sv.includes(t.target) && ['zchase', 'zattack', 'zrecover'].includes(t.mode); if (nightSkip(s, t, dist(s.w, t.w), onP) && !(t.target === s && dist(s.w, t.w) < 1.5)) { s.skipZ = { z: t, t: tick + 200 }; s.target = null; s.why = s.job === 'Scavenger' && NR('scav') ? 'Night reserve: staying inside the walls' : !inRing(t.w) && nightHold() ? 'Holding the wall: not going out at night' : 'Not alone at night: waiting for help'; enterPost(s); return; } }   /* 20 Dec night rules */
@@ -2950,7 +3013,7 @@ function ai(s) {
     s.dest = null; s.path = null; settlePause(s, 100, 220); return;
   }
   if (s.mode === 'wait' || s.purpose === 'scav-search') return;
-  if (s.mode === 'free') { if (s.stateTicks > 0) { s.moving = false; return; } if (s.carriedLoot && s.carryAmt) { s.dest = depotPt(s); s.mode = 'walk'; s.purpose = 'gath-back'; s.path = null; s.stateTicks = 2400; s.why = 'Taking the load home first'; return; } { const q = medicFindPatient(s); if (q) { startAid(s, q, 'patch'); return; } } chooseLifePurpose(s); }   /* 3D.28: a load in hand goes home before anything else */
+  if (s.mode === 'free') { if (s.stateTicks > 0) { s.moving = false; return; } if (isFighter(s) && NR('hold') && nightHold() && !inRing(s.w) && !s.carriedLoot && !s.cmd && !((s.nightInT || 0) > tick)) { s.nightInT = tick + 600; const p = ringBack(s); if (p) { s.mode = 'walk'; s.purpose = 'night-in'; s.dest = p; s.path = null; s.stateTicks = 1200; s.why = 'Night: back inside the walls'; return; } }   /* 20 Dec rule 2: a fighter left outside after a fight comes back in */ if (s.carriedLoot && s.carryAmt) { s.dest = depotPt(s); s.mode = 'walk'; s.purpose = 'gath-back'; s.path = null; s.stateTicks = 2400; s.why = 'Taking the load home first'; return; } { const q = medicFindPatient(s); if (q) { startAid(s, q, 'patch'); return; } } chooseLifePurpose(s); }   /* 3D.28: a load in hand goes home before anything else */
 }
 // scavenger leaves 'wait' after searching → head home
 function lootFind(s) {
@@ -10046,9 +10109,10 @@ function retreatCheck(s) {
 }
 function retreatCheck2(s) {
   if (s.hp < s.max * (S.retreat === 100 ? 100 : Math.max(5, Math.min(95, retreatPct() + traitRetreat(s)))) / 100) { s.fleeT = 1500; s.target = null; s.path = null; const m = medSite(), zc = NR('fall') && isFighter(s) && S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'appear' && dist(z.w, s.w) < 6).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
-    if (m && zc) {   /* 20 Dec rule 4 (the study: 43% of downs came while falling back hurt, often across town to the medic): with zombies about, the nearest building first */
-      let cov = null, cd = 1e9; for (const b of world.buildings) { if (!ENCLOSED(b)) continue; const dd = dist(s.w, Wd.doorPoint(b)); if (dd < cd) { cd = dd; cov = b; } }
-      if (cov && cov !== m && cd + 3 < dist(s.w, Wd.doorPoint(m))) { startHide(s, zc); if (s.mode === 'hide') { s.why = 'Badly hurt: into the ' + DEFS[s.hideAt.type].name + ' first, then the ' + DEFS[m.type].name; return true; } if (s.mode === 'chase') return true; } }
+    if (m && zc) {   /* 20 Dec rule 4 (the study: 43% of downs came while falling back hurt, often across town to the medic): with zombies about, the size-up fall-back target first (friends, the walls or a door), then the medic */
+      const p = fallPoint(s, zc); if (p && dist(p.p, s.w) + 3 < dist(s.w, Wd.doorPoint(m))) {
+        if (p.k === 'door') { startHide(s, zc); if (s.mode === 'hide') { s.why = 'Badly hurt: into the ' + DEFS[s.hideAt.type].name + ' first, then the ' + DEFS[m.type].name; return true; } if (s.mode === 'chase') return true; }
+        else { s.react = 'fall'; s.reactT = tick + 240; s.mode = 'walk'; s.purpose = 'fallback'; s.dest = p.p; s.path = null; s.stateTicks = 600; s.why = 'Badly hurt: back to ' + (p.k === 'wall' ? 'the walls' : 'the others') + ' first'; callFallback(s, p.p); return true; } } }
     if (m) { s.facility = m; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.why = (hasT(s, 'cautious') && S.retreat !== 100 ? 'Hurt (Cautious: falls back early)' : 'Badly hurt') + ' → ' + DEFS[m.type].name; } else { const z = nearestZombie(s); if (z) { startHide(s, z); s.why = 'Badly hurt — ' + s.why; } else { s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; } } return true; }
   return false;
 }

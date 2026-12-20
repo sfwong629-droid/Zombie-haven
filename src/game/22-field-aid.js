@@ -203,9 +203,10 @@ function retreatCheck(s) {
 }
 function retreatCheck2(s) {
   if (s.hp < s.max * (S.retreat === 100 ? 100 : Math.max(5, Math.min(95, retreatPct() + traitRetreat(s)))) / 100) { s.fleeT = 1500; s.target = null; s.path = null; const m = medSite(), zc = NR('fall') && isFighter(s) && S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'appear' && dist(z.w, s.w) < 6).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
-    if (m && zc) {   /* 20 Dec rule 4 (the study: 43% of downs came while falling back hurt, often across town to the medic): with zombies about, the nearest building first */
-      let cov = null, cd = 1e9; for (const b of world.buildings) { if (!ENCLOSED(b)) continue; const dd = dist(s.w, Wd.doorPoint(b)); if (dd < cd) { cd = dd; cov = b; } }
-      if (cov && cov !== m && cd + 3 < dist(s.w, Wd.doorPoint(m))) { startHide(s, zc); if (s.mode === 'hide') { s.why = 'Badly hurt: into the ' + DEFS[s.hideAt.type].name + ' first, then the ' + DEFS[m.type].name; return true; } if (s.mode === 'chase') return true; } }
+    if (m && zc) {   /* 20 Dec rule 4 (the study: 43% of downs came while falling back hurt, often across town to the medic): with zombies about, the size-up fall-back target first (friends, the walls or a door), then the medic */
+      const p = fallPoint(s, zc); if (p && dist(p.p, s.w) + 3 < dist(s.w, Wd.doorPoint(m))) {
+        if (p.k === 'door') { startHide(s, zc); if (s.mode === 'hide') { s.why = 'Badly hurt: into the ' + DEFS[s.hideAt.type].name + ' first, then the ' + DEFS[m.type].name; return true; } if (s.mode === 'chase') return true; }
+        else { s.react = 'fall'; s.reactT = tick + 240; s.mode = 'walk'; s.purpose = 'fallback'; s.dest = p.p; s.path = null; s.stateTicks = 600; s.why = 'Badly hurt: back to ' + (p.k === 'wall' ? 'the walls' : 'the others') + ' first'; callFallback(s, p.p); return true; } } }
     if (m) { s.facility = m; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.why = (hasT(s, 'cautious') && S.retreat !== 100 ? 'Hurt (Cautious: falls back early)' : 'Badly hurt') + ' → ' + DEFS[m.type].name; } else { const z = nearestZombie(s); if (z) { startHide(s, z); s.why = 'Badly hurt — ' + s.why; } else { s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; } } return true; }
   return false;
 }

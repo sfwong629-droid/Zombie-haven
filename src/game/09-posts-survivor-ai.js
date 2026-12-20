@@ -461,6 +461,7 @@ function ai(s) {
   if (['chase', 'attack', 'recover'].includes(s.mode)) {
     if (!s.target || s.target.hp <= 0) { enterPost(s); return; }
     if (retreatCheck(s)) return;
+    if (isFighter(s) && sizeUp(s)) return;   /* 20 Dec: size up the danger */
     { const t = s.target, tt = tileOf(t.w);   /* 3D.64 owner: no chasing a zombie that is leaving, or out past the edge of town */   /* 3D.466 bug B3: by day the sweep (3D.299) picks zombies up to 6 tiles past the edge, and this rule let them go at once: a Guard spent most of the day 'Catching breath after a fight' without fighting. Both now use the same edge */
       if (t.mode === 'zleave' || (s.mode === 'chase' && !t.human && !(sweepOn(s) ? nearTown(t.w, SWEEP_EDGE) : nearTown(t.w)) && dist(s.w, t.w) > 1.5 && !(t.target && S.sv.includes(t.target)))) { s.skipZ = { z: t, t: tick + 600 }; s.target = null; s.why = 'Let it go'; enterPost(s); return; } }
     if (s.mode === 'chase' && isFighter(s) && tick % 15 === s.i % 15) { const t = s.target, onP = t.target && t.target !== s && S.sv.includes(t.target) && ['zchase', 'zattack', 'zrecover'].includes(t.mode); if (nightSkip(s, t, dist(s.w, t.w), onP) && !(t.target === s && dist(s.w, t.w) < 1.5)) { s.skipZ = { z: t, t: tick + 200 }; s.target = null; s.why = s.job === 'Scavenger' && NR('scav') ? 'Night reserve: staying inside the walls' : !inRing(t.w) && nightHold() ? 'Holding the wall: not going out at night' : 'Not alone at night: waiting for help'; enterPost(s); return; } }   /* 20 Dec night rules */
@@ -512,7 +513,7 @@ function ai(s) {
     s.dest = null; s.path = null; settlePause(s, 100, 220); return;
   }
   if (s.mode === 'wait' || s.purpose === 'scav-search') return;
-  if (s.mode === 'free') { if (s.stateTicks > 0) { s.moving = false; return; } if (s.carriedLoot && s.carryAmt) { s.dest = depotPt(s); s.mode = 'walk'; s.purpose = 'gath-back'; s.path = null; s.stateTicks = 2400; s.why = 'Taking the load home first'; return; } { const q = medicFindPatient(s); if (q) { startAid(s, q, 'patch'); return; } } chooseLifePurpose(s); }   /* 3D.28: a load in hand goes home before anything else */
+  if (s.mode === 'free') { if (s.stateTicks > 0) { s.moving = false; return; } if (isFighter(s) && NR('hold') && nightHold() && !inRing(s.w) && !s.carriedLoot && !s.cmd && !((s.nightInT || 0) > tick)) { s.nightInT = tick + 600; const p = ringBack(s); if (p) { s.mode = 'walk'; s.purpose = 'night-in'; s.dest = p; s.path = null; s.stateTicks = 1200; s.why = 'Night: back inside the walls'; return; } }   /* 20 Dec rule 2: a fighter left outside after a fight comes back in */ if (s.carriedLoot && s.carryAmt) { s.dest = depotPt(s); s.mode = 'walk'; s.purpose = 'gath-back'; s.path = null; s.stateTicks = 2400; s.why = 'Taking the load home first'; return; } { const q = medicFindPatient(s); if (q) { startAid(s, q, 'patch'); return; } } chooseLifePurpose(s); }   /* 3D.28: a load in hand goes home before anything else */
 }
 // scavenger leaves 'wait' after searching → head home
 function lootFind(s) {
