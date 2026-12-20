@@ -1843,6 +1843,21 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     t.ok(st['jUp'] and st['tUp'] and not m['met'] and not m['jUp'] and m['next'] == m['day'] and not m['tUp'], f"June's first visit and the toll come again after a reload {st['jUp'], st['tUp']} {m}")
     t.ok(not errs14 and not errs15, f'no page errors {(errs14 + errs15)[:1]}'); await ctx.close()
 
+    # the radio-signal cards: closing on the first lets it come again; closing on the bunker card brings it back
+    ctx, pg, errs16 = await open_game(br, port, 'keep16')
+    r1 = await pg.evaluate("()=>{const S=ZH.S;S.day=Math.max(S.day,5);S.radioDone=true;ZH.STORY.radio1.run();return {up:S.radioUp,save:ZH.serialize()}}")
+    await ctx.close()
+    ctx, pg, errs17 = await open_game(br, port, 'keep17', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(r1['save'])})}}")
+    m1 = await pg.evaluate("()=>({done:!!ZH.S.radioDone,up:ZH.S.radioUp})")
+    r2 = await pg.evaluate("()=>{ZH.STORY.radio2.run(null);return ZH.serialize()}")
+    await ctx.close()
+    ctx, pg, errs18 = await open_game(br, port, 'keep18', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(r2)})}}")
+    await pg.wait_for_timeout(300)
+    m2 = await pg.evaluate("()=>({up:ZH.S.radioUp,card:((document.getElementById('eventModal')||{}).innerText||'')+' '+(document.body.innerText.includes('bunker')?'bunker':'')})")
+    t.ok(r1['up'] == 1 and not m1['done'] and m1['up'] is None, f'closing on the radio signal card lets the story come again {m1}')
+    t.ok('bunker' in m2['card'].lower(), f'closing on the bunker card brings it back {m2}')
+    t.ok(not errs16 and not errs17 and not errs18, f'no page errors {(errs16 + errs17 + errs18)[:1]}'); await ctx.close()
+
 async def t_oldring(br, port, t):   # overnight save check (20 Dec): a town saved by 3D.269 with tile walls, a spur wall and one broken tile: converted to wall pieces on load, its ring must still seal the camp once repaired
     save = open(os.path.join(ROOT, 'tests', 'data', 'oldsave_3D269_ring.json')).read()
     ctx, pg, errs = await open_game(br, port, 'ring', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
