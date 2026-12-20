@@ -554,9 +554,9 @@ function siegeGoal(z) {
     let best = null, bs = 1e9; for (const wl of aw) if (wl.type === 'gate') { const sc = dist(z.w, wc(wl)); if (sc < bs) { bs = sc; best = wl; } }
     if (!best) for (const wl of aw) { const sc = wl.hp + dist(z.w, wc(wl)) * 6; if (sc < bs) { bs = sc; best = wl; } }
     return wc(best); }
-  let g = null, gd = 1e9; for (const s of S.sv) if (s.hp > 0 && !insideBuilding(s)) { const dd = dist(s.w, z.w); if (dd < gd) { gd = dd; g = s.w; } }
-  for (const b of world.buildings) { const c = { x: b.x + b.w / 2, y: b.y + b.h / 2 }, dd = dist(c, z.w); if (dd < gd) { gd = dd; g = c; } }
-  return g ? { x: g.x, y: g.y } : tc(7 + OFF, 11 + OFF);
+  let g = null, gd = 1e9; for (const s of S.sv) if (s.hp > 0) { if (!s.w) { if (!insideBuilding(s)) { const dd = dist(s.w, z.w); if (dd < gd) { gd = dd; g = s.w; } } continue; } const dd = dist(s.w, z.w); if (dd < gd && !insideBuilding(s)) { gd = dd; g = s.w; } }   /* speed study: distance first, the (pure) inside check only for a nearer one */
+  let gx = 0, gy = 0; for (const b of world.buildings) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, dd = Math.hypot(cx - z.w.x, cy - z.w.y); if (dd < gd) { gd = dd; g = null; gx = cx; gy = cy; } }   /* the centre without an object (same sums as dist(c, z.w)) */
+  return g ? { x: g.x, y: g.y } : gd < 1e9 ? { x: gx, y: gy } : tc(7 + OFF, 11 + OFF);
 }
 const ZDRIFT = .25;   /* tiles of pull per wander step (~2 tiles per game hour): a slow creep toward the town */
 const townCentre = () => ({ x: (Wd.BUILD.x0 + Wd.BUILD.x1 + 1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1 + 1) / 2 });
