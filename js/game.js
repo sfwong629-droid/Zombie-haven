@@ -4918,6 +4918,9 @@ function awayCredit(ms) {
    the town blurred as the wallpaper, the game's day and season small and its hour large like the phone's clock, four round widgets (food, water,
    people, walls), what happened while away as notifications (shifts kept, the trays, jobs built, people at the gate, the squad, the level-up),
    Moth FM in the corner, and "Swipe up to play": the swipe (or a tap on the bar) collects every tray and opens the town. */
+/* Overnight horde run (20 Dec): the lock screen holds the clock, as the While you were away card it replaced does (the card is a modal, which
+   pauses). The town played on under it at night, fights and all, while it showed the hour it opened on. Gone once swiped up (class out). */
+const lockOn = () => { if (typeof document === 'undefined' || !phoneOn()) return false; const b = document.getElementById('lkBox'); return !!b && !b.classList.contains('out'); };
 function lockScreen(ms, hours, got, built, gate) {
   const real = ms >= 36e5 ? (Math.round(ms / 36e5 * 10) / 10) + ' h' : Math.max(1, Math.round(ms / 6e4)) + ' min';
   const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, tr = Object.entries(got || {}).filter(([, v]) => v >= .5);
@@ -11706,7 +11709,7 @@ function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two si
   try { draw(); } finally { for (const [o, w] of moved) o.w = w; }
 }
 /* 3D.159 owner: People, Build, Town and a survivor's details pause the game (a "Paused" chip shows); map pop-ups, news and the radio do not */
-let menuEl = null; const menuPaused = () => { if (lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
+let menuEl = null; const menuPaused = () => { if (lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
 /* 3D.160 the UX study: nights never become waiting. Once every walker is down, a "Skip to dawn" button fast-forwards to 06:00;
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is
    "Fast-forward to the next wave" and stops when that wave arrives. */
@@ -11745,7 +11748,7 @@ function loadScreen(on) {
    skipped in between. ?fps=60 lifts the cap (for a before/after).
    3D.348: while a menu or a card is open the game is paused and the town only shows behind the glass: 5 frames a second. */
 const FPS_CAP = Math.max(10, Math.min(120, +QS.get('fps') || 30)); let lastDraw = -1e9;
-function frame(t) { if (titleOn) { const k = t / 1000; centerOn(7.5 + OFF + Math.sin(k * .07) * 3, 10 + OFF + Math.cos(k * .05) * 2.5, Math.max(.8, Math.min(1.2, VW / 400))); } if (!last) last = t; acc += modalOpen || titleOn || menuPaused() || !worldReady() ? 0 : Math.min(100, t - last) * (CMD ? 1 : simSpeed);   /* 3D.449: 1x while you lead the fighters */ last = t; let n = 0; const cap = skipping ? 30 : 12; while (acc >= STEP && n < cap) { simTick(); acc -= STEP; n++; } if (n === cap) acc = 0; if (!(tick % 30)) skipDawnTick(); const still = !titleOn && (modalOpen || menuPaused()); if (t - lastDraw >= (still ? 200 : 1000 / FPS_CAP) - 2) { lastDraw = t; drawSmooth(modalOpen ? 1 : Math.min(1, acc / STEP)); } requestAnimationFrame(frame); }
+function frame(t) { if (titleOn) { const k = t / 1000; centerOn(7.5 + OFF + Math.sin(k * .07) * 3, 10 + OFF + Math.cos(k * .05) * 2.5, Math.max(.8, Math.min(1.2, VW / 400))); } if (!last) last = t; const wOK = titleOn || worldReady(); acc += modalOpen || titleOn || menuPaused() || !wOK ? 0 : Math.min(100, t - last) * (CMD ? 1 : simSpeed);   /* 3D.449: 1x while you lead the fighters. Overnight horde run (20 Dec): the world's loading is checked even while a card or the lock screen holds the clock, else its loading screen stayed over them for good */ last = t; let n = 0; const cap = skipping ? 30 : 12, k0 = tick; while (acc >= STEP && n < cap) { simTick(); acc -= STEP; n++; } if (n === cap) acc = 0; if (n ? Math.floor(tick / 30) !== Math.floor(k0 / 30) : !(tick % 30) || (skipping && modalOpen)) skipDawnTick();   /* overnight horde run (20 Dec): every 30 steps passed, not only a frame that ends on one (at 30 steps a frame the remainder never changed and Skip to dawn never ended) */ const still = !titleOn && (modalOpen || menuPaused()); if (t - lastDraw >= (still ? 200 : 1000 / FPS_CAP) - 2) { lastDraw = t; drawSmooth(modalOpen ? 1 : Math.min(1, acc / STEP)); } requestAnimationFrame(frame); }
 document.addEventListener('visibilitychange', () => { if (window.SND) SND.pause(document.hidden); if (document.hidden) { hiddenAt = Date.now(); saveGame(); } else { last = 0; tripUpdate(); expTick(); if (hiddenAt) { awayCredit(Date.now() - hiddenAt); hiddenAt = 0; } } }); window.addEventListener('pagehide', saveGame);
 
 /* ---------------- init ---------------- */
