@@ -2358,6 +2358,8 @@ function fallPoint(s, near) {   /* friends, the walls or a door: the nearest tha
   for (const q of S.sv) { if (q === s || !upFighter(q) || (q.react === 'fall' && q.reactT > tick)) continue; const d = dist(q.w, s.w); if (d < 2 || d > 12) continue; const n = S.sv.filter((o) => o !== q && upFighter(o) && dist(o.w, q.w) < 3).length; c.push({ p: { ...q.w }, d: d - n * 1.5, k: 'friends' }); }
   for (const b of world.buildings) { if (!ENCLOSED(b)) continue; const p = Wd.doorPoint(b), d = dist(p, s.w); if (d < 14) c.push({ p, d: d + 1, k: 'door', b }); }
   if (nightHold() && !inRing(s.w)) { const p = ringBack(s); if (p) c.push({ p, d: dist(p, s.w), k: 'wall' }); }
+  { const wk = S.sv.filter((q) => !isFighter(q) && q.hp > 0 && !['down', 'away', 'errand', 'hospital'].includes(q.mode)), B = Wd.BUILD, mid = wk.length ? { x: wk.reduce((t, q) => t + q.w.x, 0) / wk.length, y: wk.reduce((t, q) => t + q.w.y, 0) / wk.length } : { x: (B.x0 + B.x1) / 2, y: (B.y0 + B.y1) / 2 };
+    for (const x of c) x.d += Math.max(0, dist(x.p, mid) - dist(s.w, mid)) * 1.5; }   /* 20 Dec tuning: fall back towards the town and its workers, never away from them */
   c.sort((a, b) => a.d - b.d); return c.find((x) => !bad(x.p)) || null;
 }
 function callFallback(s, p) {   /* "On me!": nearby fighters who are not fighting come to the same spot */
@@ -2372,7 +2374,7 @@ function sizeUp(s) {   /* in a fight: true = the reaction took over this tick */
   if (u.r <= 1 || !u.near) return false;
   const held = S.z.some((z) => z.hp > 0 && z.target === s && ['zattack', 'zrecover'].includes(z.mode) && dist(z.w, s.w) < 1.2);   /* already caught: turning your back is worse; fight and give ground */
   if (u.r <= 2 || held || nd(s, u.near) < 1.4) { s.react = 'give'; s.reactT = tick + 180; return false; }
-  const run = (u.r > 3 || (u.friends === 0 && s.hp < s.max * .4)) && u.fast < u.danger / (isNight() ? 1.5 : 1) * .5;
+  const run = u.friends === 0 && (u.r > 4 || s.hp < s.max * .4) && u.fast < u.danger / (isNight() ? 1.5 : 1) * .5;   /* 20 Dec tuning: a group never scatters; only someone alone runs */
   if (run) { startHide(s, u.near); if (s.mode === 'hide') { s.react = 'run'; s.reactT = tick + 180; s.why = 'Run! ' + Math.round(u.danger / (isNight() ? 1.5 : 1)) + ' coming'; floats.push({ w: { ...s.w }, t: 'Run!', col: '#ffb08a', a: 60 }); return true; } return false; }
   const p = fallPoint(s, u.near); if (!p) return false;
   s.react = 'fall'; s.reactT = tick + 180; s.target = null; s.facility = null; s.activity = null; s.mode = 'walk'; s.purpose = 'fallback'; s.dest = p.p; s.path = null; s.stateTicks = 600;
@@ -2493,7 +2495,8 @@ function assignRescue() {   /* V2.37: anyone not already in an emergency can be 
     || (['chase', 'attack', 'recover'].includes(r.mode) && !S.z.some((z) => z.hp > 0 && dist(z.w, r.w) < Math.max(2.2, rangeOf(r) + 1))))); if (!free.length) return false;   /* 3D.63: a shooter mid-fight isn't 'free' just because no zombie is at arm's length */
   let best = null, bs = -1e9;
   for (const q of downs) { const crowd = S.z.filter((z) => z.hp > 0 && dist(z.w, q.w) < 2.5).length, urgency = 3000 / Math.max(300, q.bleed || 1);
-    for (const r of free) { if (!q.ordered && crowd >= (isFighter(r) ? 2 : 1) + (hasT(r, 'caring') ? 1 : 0)) continue; if (q.ordered ? false : crowd >= (hasT(r, 'caring') ? 3 : 2) && !isFighter(r)) continue;   /* 3D.71: left alone, nobody walks into zombies (a fighter into one at most); the player's Send rescue goes anyway */ if (crowd && lastStand()) continue;   /* 3D.48 */   /* non-fighters don't walk into a crowd (Caring: up to two zombies) */ if (r.job === 'Medic' && onShift(r) && dist(r.w, q.w) > 10) continue;   /* 3D.67: a Medic on shift only leaves for someone down close by */ const sc = (jobAI[r.job] || jobAI.Civilian).rescue * 3 + (r.job === 'Medic' ? 6 : 0) + (hasT(r, 'caring') ? 8 : 0) - dist(r.w, q.w) + urgency + (q.ordered ? 40 : 0) - (r.mode === 'useFacility' ? 4 : 0) - (['chase', 'attack', 'recover'].includes(r.mode) ? 3 : 0); if (sc > bs) { bs = sc; best = { r, q }; } } }
+    const near5 = NR('size') && !q.ordered && (S.z.some((z) => z.hp > 0 && !z.zoo && dist(z.w, q.w) < 5) || S.sv.some((f) => isFighter(f) && f.reactT > tick && (f.react === 'fall' || f.react === 'run')));   /* 20 Dec tuning: a worker doesn't run out to a rescue while zombies are about the fallen or the fighters are falling back */
+    for (const r of free) { if (near5 && !isFighter(r)) continue; if (!q.ordered && crowd >= (isFighter(r) ? 2 : 1) + (hasT(r, 'caring') ? 1 : 0)) continue; if (q.ordered ? false : crowd >= (hasT(r, 'caring') ? 3 : 2) && !isFighter(r)) continue;   /* 3D.71: left alone, nobody walks into zombies (a fighter into one at most); the player's Send rescue goes anyway */ if (crowd && lastStand()) continue;   /* 3D.48 */   /* non-fighters don't walk into a crowd (Caring: up to two zombies) */ if (r.job === 'Medic' && onShift(r) && dist(r.w, q.w) > 10) continue;   /* 3D.67: a Medic on shift only leaves for someone down close by */ const sc = (jobAI[r.job] || jobAI.Civilian).rescue * 3 + (r.job === 'Medic' ? 6 : 0) + (hasT(r, 'caring') ? 8 : 0) - dist(r.w, q.w) + urgency + (q.ordered ? 40 : 0) - (r.mode === 'useFacility' ? 4 : 0) - (['chase', 'attack', 'recover'].includes(r.mode) ? 3 : 0); if (sc > bs) { bs = sc; best = { r, q }; } } }
   if (!best) return false;
   if (best.r.mode === 'useFacility') { best.r.sleeping = false; best.r.activity = null; } if (best.r.mode === 'hiding') best.r.hideAt = null;
   best.q.rescuer = best.r; best.r.rescuing = best.q; best.r.rsProg = null;   /* 3D.465 bug B2: a fresh rescue starts its own progress check */ best.r.target = null; best.r.facility = null; best.r.dest = null; best.r.path = null; best.r.mode = 'rescueTo'; best.r.why = `Rescuing ${best.q.name}${hasT(best.r, 'caring') ? ' (Caring)' : ''}`; note('routine', `${best.r.name} is rescuing ${best.q.name}.`); return true;
@@ -2770,6 +2773,7 @@ function chooseLifePurpose(s) {
   if (downedUnassigned().length) { assignRescue(); if (s.mode === 'rescueTo') return; }
   const cfg = jobAI[s.job] || jobAI.Civilian;
   if (acquireEnemy(s)) return;   // a zombie in sight comes before any errand
+  if (hordeStation(s)) return;   /* 20 Dec study knob: the fighters hold the line where the horde will hit */
   { const gp = myPost(s); if (gp && postActive(gp)) {   /* V2.45: on watch at a guard post (needs still come first) */
     const u = urgentNeed(s), b = u && chooseFacility(s, true, URGENT_FOR[u]);
     if (b) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${u}: a quick break, then back to the ${postName(gp)}`; return; }
@@ -3177,7 +3181,8 @@ function monsterGeneration() {
   if (dirOn() && dirTick()) return;   /* Director prototype (10i-director.js): balance study only, off unless window.ZH_DIR */
   if (S.vanguard) {   /* 3D.269 (owner, 21 Nov, W201): the horde comes first and its boss last */
     const v = S.vanguard;
-    if (v.left > 0 && tick % mobGap() === 0 && activeZ() < mobCap() && !(S.col && S.col.open && S.col.q > 0)) {   /* W307: the rest wait until the column is on the road */ mobZombie(S.mobAt || spawnPoint()); v.left--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
+    { const HK = window.ZH_HORDE, came = v.mob - v.left; if (HK && HK.waves && !v.pause && (came >= Math.ceil(v.mob / 3) && !v.w1 || came >= Math.ceil(v.mob * 2 / 3) && !v.w2)) { if (!v.w1) v.w1 = 1; else v.w2 = 1; v.pause = tick + HK.waves; v.until += HK.waves / 24000; } if (v.pause && tick >= v.pause) v.pause = 0; }   /* 20 Dec study knob: the horde in three waves with a lull between */
+    if (v.left > 0 && !v.pause && tick % mobGap() === 0 && activeZ() < mobCap() && !(S.col && S.col.open && S.col.q > 0)) {   /* W307: the rest wait until the column is on the road */ mobZombie(S.mobAt || spawnPoint()); v.left--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
     if (v.mob - v.left >= Math.ceil(v.mob * BOSS_LAST.share) || nowD() >= v.until) { S.vanguard = null; spawnBoss(null, false, v); } }
   if ((S.mobLeft || 0) > 0) {   /* 3D.199: the rest of the big horde streams in behind the boss */
     if (!night || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
@@ -3335,7 +3340,7 @@ function raiderDown(z) {   /* a beaten raider drops what they carried */
    mob zombies are standing, so the crowd is replaced as it falls instead of piling up. They stop coming when the boss falls or the sun rises.
    (The first cut, 60% health, full hit, no cap, killed 6 to 12 people in one night in the bot's towns: tools/balance/shelved/.) */
 const BIG_HORDE = { mult: 4, hp: .33, hit: .5, first: .4, gap: 150, cap: [30, 45, 60, 60] };
-const mobCap = () => BIG_HORDE.cap[Math.min(3, Math.floor(((S.lvl || 1) - 1) / 5))];
+const mobCap = () => Math.round(BIG_HORDE.cap[Math.min(3, Math.floor(((S.lvl || 1) - 1) / 5))] * ((window.ZH_HORDE && window.ZH_HORDE.cap) || 1));   /* 20 Dec study knob: how many may stand at once */
 /* 3D.261 (rule 3 of 13-LONG-GAME; targets in 08-BALANCE, section 3): the big horde's size follows the town's level, toward about 60 / 120 / 240
    zombies on a boss night by era (the night's own crowd adds a few). Before, it came from the survivors' levels, the territory and the day
    strength, and the usual boss night was half the size wanted in eras 1 and 2 and a third in era 3. The first group is never more than may
@@ -3471,7 +3476,7 @@ function zai0(z) {
   if (z.human && z.mode === 'idle' && RK(z).hunt) { z.mode = 'rsneak'; }   /* brutes skip the idle wander */
   if (z.esc && z.mode === 'zchase') { const L = S.z.find((q) => q.leader && q.hp > 0 && q.fac === z.fac && q !== z); if (L && dist(z.w, L.w) > 4) { z.mode = 'rsneak'; z.target = null; z.path = null; } }   /* 3D.144 a bodyguard breaks off a chase that pulls him away from the leader */
   if (z.human && !['zchase', 'zattack', 'zrecover', 'appear'].includes(z.mode)) return rai(z);
-  const d = zDef(z); if (z.cool > 0) z.cool--; if (z.stateTicks > 0) z.stateTicks--;
+  const d0 = zDef(z), HK = window.ZH_HORDE, d = HK && HK.aggro && z.horde ? { ...d0, aggro: d0.aggro * HK.aggro } : d0; if (z.cool > 0) z.cool--; if (z.stateTicks > 0) z.stateTicks--;   /* 20 Dec study knob: the horde's eyes (it goes for the wall, not for people out of reach) */
   if (z.mode === 'appear') { z.moving = false; if (z.stateTicks <= 0) { z.mode = 'idle'; z.stateTicks = 35 + rnd() * 70; } return; }
   if (z.mode === 'zleap') { leapStep(z); return; }   /* 3D.453 the Leaper in the air */
   if (z.mode === 'zperch') { perchStep(z, d); return; }
@@ -4004,6 +4009,26 @@ function bcStep(z) {   /* called in zmarch for a member: keep its slot; true whe
   const s = bcSlot(z.col.r, z.col.f, z.col.j), d = dist(z.w, s), sp = bcPace() * BC.catch; z.moving = d > .03;
   if (d > 4) { z.col = null; z.path = null; return false; }   /* knocked far out of line (a lure, a shove): it marches on its own */
   const k = d <= sp ? 1 : sp / d; z.w.x += (s.x - z.w.x) * k; z.w.y += (s.y - z.w.y) * k; if (z.moving) z.faceB = null; return true;
+}
+
+/* 20 Dec study (owner: "Try a different idea"; the crowd probe: 84% of the moments a fighter faced 7 or more zombies, and 79% of the downs
+   that started in such a crowd, were the boss night's horde, 1 to 5 a.m., mostly outside the walls). window.ZH_HORDE.station: on a boss
+   night the fighters gather inside the walls where the horde's road meets them, and hold there together. Off unless set. */
+const bossNightNow = () => !!(S.vanguard || S.bossOn != null || (S.col && S.col.open) || (S.day === S.nextBoss && S.hour >= 20));
+function stationPt() {
+  const key = S.day + ':' + (S.col ? S.col.t0 : 0); if (S.stPt && S.stPt.key === key) return S.stPt.p;
+  let from = null; const C = S.col;
+  if (C && C.pts) { let i = 0; while (i < C.L.length - 1 && C.L[i] < C.end) i++; from = C.pts[i]; }
+  else { const B = Wd.BUILD, sd = bcSide(), cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2; from = sd === 'n' ? { x: cx, y: B.y0 } : sd === 's' ? { x: cx, y: B.y1 } : sd === 'w' ? { x: B.x0, y: cy } : { x: B.x1, y: cy }; }
+  let p = null; if (from) { if (ringOut()) { p = inRing(from) ? from : ringBack({ w: from }); } else p = from; }
+  if (p) { const B = Wd.BUILD, cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, dx = cx - p.x, dy = cy - p.y, l = Math.hypot(dx, dy) || 1, q = { x: p.x + dx / l * 1.5, y: p.y + dy / l * 1.5 }; if (Wd.walkable(world, Math.floor(q.x), Math.floor(q.y))) p = q; }   /* a step back from the fence */
+  S.stPt = { key, p }; return p;
+}
+function hordeStation(s) {
+  const HK = window.ZH_HORDE; if (!HK || !HK.station || !isFighter(s) || s.hp < s.max * .5 || s.cmd || !bossNightNow() || !isNight()) return false;
+  const p = stationPt(); if (!p) return false; const d = dist(s.w, p);
+  if (d > 2.5) { s.mode = 'walk'; s.purpose = 'station'; s.dest = { x: p.x + (rnd() - .5) * 2, y: p.y + (rnd() - .5) * 2 }; s.path = null; s.stateTicks = 1500; s.why = 'Boss night: holding the line where the horde will hit'; return true; }
+  s.mode = 'wait'; s.stateTicks = 90; s.moving = false; s.why = 'Boss night: holding the line together'; return true;
 }
 /* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */
 /* Vision and decisions (16 Nov): "a Take command button when the town is attacked, fighters only, the same controls as raids, optional".

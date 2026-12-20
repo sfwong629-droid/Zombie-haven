@@ -150,7 +150,8 @@ function monsterGeneration() {
   if (dirOn() && dirTick()) return;   /* Director prototype (10i-director.js): balance study only, off unless window.ZH_DIR */
   if (S.vanguard) {   /* 3D.269 (owner, 21 Nov, W201): the horde comes first and its boss last */
     const v = S.vanguard;
-    if (v.left > 0 && tick % mobGap() === 0 && activeZ() < mobCap() && !(S.col && S.col.open && S.col.q > 0)) {   /* W307: the rest wait until the column is on the road */ mobZombie(S.mobAt || spawnPoint()); v.left--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
+    { const HK = window.ZH_HORDE, came = v.mob - v.left; if (HK && HK.waves && !v.pause && (came >= Math.ceil(v.mob / 3) && !v.w1 || came >= Math.ceil(v.mob * 2 / 3) && !v.w2)) { if (!v.w1) v.w1 = 1; else v.w2 = 1; v.pause = tick + HK.waves; v.until += HK.waves / 24000; } if (v.pause && tick >= v.pause) v.pause = 0; }   /* 20 Dec study knob: the horde in three waves with a lull between */
+    if (v.left > 0 && !v.pause && tick % mobGap() === 0 && activeZ() < mobCap() && !(S.col && S.col.open && S.col.q > 0)) {   /* W307: the rest wait until the column is on the road */ mobZombie(S.mobAt || spawnPoint()); v.left--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
     if (v.mob - v.left >= Math.ceil(v.mob * BOSS_LAST.share) || nowD() >= v.until) { S.vanguard = null; spawnBoss(null, false, v); } }
   if ((S.mobLeft || 0) > 0) {   /* 3D.199: the rest of the big horde streams in behind the boss */
     if (!night || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
@@ -308,7 +309,7 @@ function raiderDown(z) {   /* a beaten raider drops what they carried */
    mob zombies are standing, so the crowd is replaced as it falls instead of piling up. They stop coming when the boss falls or the sun rises.
    (The first cut, 60% health, full hit, no cap, killed 6 to 12 people in one night in the bot's towns: tools/balance/shelved/.) */
 const BIG_HORDE = { mult: 4, hp: .33, hit: .5, first: .4, gap: 150, cap: [30, 45, 60, 60] };
-const mobCap = () => BIG_HORDE.cap[Math.min(3, Math.floor(((S.lvl || 1) - 1) / 5))];
+const mobCap = () => Math.round(BIG_HORDE.cap[Math.min(3, Math.floor(((S.lvl || 1) - 1) / 5))] * ((window.ZH_HORDE && window.ZH_HORDE.cap) || 1));   /* 20 Dec study knob: how many may stand at once */
 /* 3D.261 (rule 3 of 13-LONG-GAME; targets in 08-BALANCE, section 3): the big horde's size follows the town's level, toward about 60 / 120 / 240
    zombies on a boss night by era (the night's own crowd adds a few). Before, it came from the survivors' levels, the territory and the day
    strength, and the usual boss night was half the size wanted in eras 1 and 2 and a third in era 3. The first group is never more than may
@@ -444,7 +445,7 @@ function zai0(z) {
   if (z.human && z.mode === 'idle' && RK(z).hunt) { z.mode = 'rsneak'; }   /* brutes skip the idle wander */
   if (z.esc && z.mode === 'zchase') { const L = S.z.find((q) => q.leader && q.hp > 0 && q.fac === z.fac && q !== z); if (L && dist(z.w, L.w) > 4) { z.mode = 'rsneak'; z.target = null; z.path = null; } }   /* 3D.144 a bodyguard breaks off a chase that pulls him away from the leader */
   if (z.human && !['zchase', 'zattack', 'zrecover', 'appear'].includes(z.mode)) return rai(z);
-  const d = zDef(z); if (z.cool > 0) z.cool--; if (z.stateTicks > 0) z.stateTicks--;
+  const d0 = zDef(z), HK = window.ZH_HORDE, d = HK && HK.aggro && z.horde ? { ...d0, aggro: d0.aggro * HK.aggro } : d0; if (z.cool > 0) z.cool--; if (z.stateTicks > 0) z.stateTicks--;   /* 20 Dec study knob: the horde's eyes (it goes for the wall, not for people out of reach) */
   if (z.mode === 'appear') { z.moving = false; if (z.stateTicks <= 0) { z.mode = 'idle'; z.stateTicks = 35 + rnd() * 70; } return; }
   if (z.mode === 'zleap') { leapStep(z); return; }   /* 3D.453 the Leaper in the air */
   if (z.mode === 'zperch') { perchStep(z, d); return; }

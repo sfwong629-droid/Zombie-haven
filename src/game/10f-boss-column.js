@@ -52,3 +52,23 @@ function bcStep(z) {   /* called in zmarch for a member: keep its slot; true whe
   if (d > 4) { z.col = null; z.path = null; return false; }   /* knocked far out of line (a lure, a shove): it marches on its own */
   const k = d <= sp ? 1 : sp / d; z.w.x += (s.x - z.w.x) * k; z.w.y += (s.y - z.w.y) * k; if (z.moving) z.faceB = null; return true;
 }
+
+/* 20 Dec study (owner: "Try a different idea"; the crowd probe: 84% of the moments a fighter faced 7 or more zombies, and 79% of the downs
+   that started in such a crowd, were the boss night's horde, 1 to 5 a.m., mostly outside the walls). window.ZH_HORDE.station: on a boss
+   night the fighters gather inside the walls where the horde's road meets them, and hold there together. Off unless set. */
+const bossNightNow = () => !!(S.vanguard || S.bossOn != null || (S.col && S.col.open) || (S.day === S.nextBoss && S.hour >= 20));
+function stationPt() {
+  const key = S.day + ':' + (S.col ? S.col.t0 : 0); if (S.stPt && S.stPt.key === key) return S.stPt.p;
+  let from = null; const C = S.col;
+  if (C && C.pts) { let i = 0; while (i < C.L.length - 1 && C.L[i] < C.end) i++; from = C.pts[i]; }
+  else { const B = Wd.BUILD, sd = bcSide(), cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2; from = sd === 'n' ? { x: cx, y: B.y0 } : sd === 's' ? { x: cx, y: B.y1 } : sd === 'w' ? { x: B.x0, y: cy } : { x: B.x1, y: cy }; }
+  let p = null; if (from) { if (ringOut()) { p = inRing(from) ? from : ringBack({ w: from }); } else p = from; }
+  if (p) { const B = Wd.BUILD, cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2, dx = cx - p.x, dy = cy - p.y, l = Math.hypot(dx, dy) || 1, q = { x: p.x + dx / l * 1.5, y: p.y + dy / l * 1.5 }; if (Wd.walkable(world, Math.floor(q.x), Math.floor(q.y))) p = q; }   /* a step back from the fence */
+  S.stPt = { key, p }; return p;
+}
+function hordeStation(s) {
+  const HK = window.ZH_HORDE; if (!HK || !HK.station || !isFighter(s) || s.hp < s.max * .5 || s.cmd || !bossNightNow() || !isNight()) return false;
+  const p = stationPt(); if (!p) return false; const d = dist(s.w, p);
+  if (d > 2.5) { s.mode = 'walk'; s.purpose = 'station'; s.dest = { x: p.x + (rnd() - .5) * 2, y: p.y + (rnd() - .5) * 2 }; s.path = null; s.stateTicks = 1500; s.why = 'Boss night: holding the line where the horde will hit'; return true; }
+  s.mode = 'wait'; s.stateTicks = 90; s.moving = false; s.why = 'Boss night: holding the line together'; return true;
+}
