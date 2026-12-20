@@ -1181,8 +1181,8 @@ function wreck(b, by) {
 }
 function bashTarget(z, d, any) {   /* the building a zombie goes for: one with people inside within its alert radius, or (marching) whatever it bumps into */
   if ((z.bored || 0) > tick) return null;   /* 3D.48: gave up on a quiet building a moment ago */
-  let best = null, bs = 1e9;
-  for (const b of world.buildings) { if (b.burnt) continue; const cx = Math.max(b.x, Math.min(b.x + b.w, z.w.x)), cy = Math.max(b.y, Math.min(b.y + b.h, z.w.y)), dd = Math.hypot(z.w.x - cx, z.w.y - cy);
+  let best = null, bs = 1e9; const zx = z.w.x, zy = z.w.y, A = d.alert || 4, T = any && 1.6 > A ? 1.6 : A;   /* speed study: T = the larger of the two ranges */
+  for (const b of world.buildings) { if (b.burnt) continue; const cx = Math.max(b.x, Math.min(b.x + b.w, zx)), cy = Math.max(b.y, Math.min(b.y + b.h, zy)), ex = zx - cx, ey = zy - cy; if (ex >= T || ex <= -T || ey >= T || ey <= -T) continue;   /* too far on one axis: out of both ranges (hypot is never less) */ const dd = Math.hypot(ex, ey);
     if (!(dd < (d.alert || 4) || (any && dd < 1.6))) continue;   /* speed study: in range first; enclosedB and occupied are pure, so they are only asked for a building in range */
     const occ = enclosedB(b) && occupied(b); if (!occ) continue;   /* V3D.21: only a building with someone inside (an empty one is left alone) */ const sc = dd - (occ ? 3 : 0); if (sc < bs) { bs = sc; best = b; } }
   return best;
@@ -3513,12 +3513,12 @@ function zSpreadOut() {
   const G = new Map(), key = (x, y) => x * 4096 + y; for (let i = 0; i < L.length; i++) { const z = L[i], k = key(Math.floor(z.w.x), Math.floor(z.w.y)); let a = G.get(k); if (!a) G.set(k, a = []); a.push(i); }   /* speed study: the cells hold list indices, so "each pair once" is a plain compare (was a Map lookup per pair) */
   const push = (o, mx, my) => { const nx = o.w.x + mx, ny = o.w.y + my, tx = Math.floor(nx), ty = Math.floor(ny); if (!Wd.walkable(world, tx, ty, true) || wallAtTile(tx, ty) || Wd.buildingAt(world, tx, ty)) return;
     o.w.x = nx; o.w.y = ny; const C = S.col, j = o.col && o.col.j; if (j && C && C.open) { const p = bcAt(C.t - o.col.r * BC.row); j.a = Math.max(-.45, Math.min(.45, j.a - mx * p.dy + my * p.dx)); j.b = Math.max(-.45, Math.min(.45, j.b + mx * p.dx + my * p.dy)); } };
-  const RA = L.map(zRad);   /* speed study: each radius once (zRad reads only type and size) */
-  for (let ia = 0; ia < L.length; ia++) { const a = L[ia], ax = Math.floor(a.w.x), ay = Math.floor(a.w.y), ra = RA[ia];
+  const RA = L.map(zRad), W = L.map((z) => z.w);   /* speed study: each radius once (zRad reads only type and size); W: each zombie's own position object (push moves it in place, so W reads the live position) */
+  for (let ia = 0; ia < L.length; ia++) { const a = L[ia], aw = W[ia], ax = Math.floor(aw.x), ay = Math.floor(aw.y), ra = RA[ia];
     for (let gy = ay - 1; gy <= ay + 1; gy++) for (let gx = ax - 1; gx <= ax + 1; gx++) { const B = G.get(key(gx, gy)); if (!B) continue;
-      for (const ib of B) { if (ib <= ia) continue;   /* each pair once */ const b = L[ib]; const dx = b.w.x - a.w.x, dy = b.w.y - a.w.y, R = ra + RA[ib]; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue;   /* speed study: too far on one axis is too far (hypot is never less) */ const d = Math.hypot(dx, dy); if (d >= R) continue;
+      for (const ib of B) { if (ib <= ia) continue;   /* each pair once */ const bw = W[ib], dx = bw.x - aw.x, dy = bw.y - aw.y, R = ra + RA[ib]; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue;   /* speed study: too far on one axis is too far (hypot is never less) */ const d = Math.hypot(dx, dy); if (d >= R) continue;
         const ux = d > 1e-4 ? dx / d : Math.cos(a.phase || 0), uy = d > 1e-4 ? dy / d : Math.sin(a.phase || 0), k = Math.min(ZSEP.step, (R - d) * .3);
-        const wa = a.boss ? .15 : b.boss ? .85 : .5;   /* a boss shoulders the small ones aside */ push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
+        const b = L[ib], wa = a.boss ? .15 : b.boss ? .85 : .5;   /* a boss shoulders the small ones aside */ push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
 }
 function zWalk(z, goal, sp, viaPath = false) {   // slide toward the goal; when walls hold it still for a moment, start breaking the nearest one
   const bx = z.w.x, by = z.w.y; if (!goal) return; if (z.alphaNear) sp *= 1.2; moveSlide(z, goal, sp);   /* 3D.32 the Alpha's pack */

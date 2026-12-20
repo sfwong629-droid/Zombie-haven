@@ -299,7 +299,7 @@
     const fb = buildingAt(w, from.x, from.y), ft = fb && !z ? approachTile(fb) : from;   // leaving a building = start from its approach tile
     const g = nearestWalkable(w, gt.x, gt.y, z), s = nearestWalkable(w, ft.x, ft.y, z); if (!g || !s) return null;
     if (s.x === g.x && s.y === g.y) return [];
-    if (Number.isInteger(s.x) && Number.isInteger(s.y) && Number.isInteger(g.x) && Number.isInteger(g.y) && Math.abs(s.x) < 500 && Math.abs(s.y) < 500 && Math.abs(g.x) < 500 && Math.abs(g.y) < 500) return findPathN(w, s, g, z, wallCost, avoid);   /* speed study: whole tiles (always, in play) take the numeric-key search */
+    if (Number.isInteger(s.x) && Number.isInteger(s.y) && Number.isInteger(g.x) && Number.isInteger(g.y) && inMap(s.x, s.y) && inMap(g.x, g.y)) return findPathN(w, s, g, z, wallCost, avoid);   /* speed study: whole tiles (always, in play) take the numeric-key search */
     const best = new Map([[key(s.x, s.y), 0]]), prev = new Map(), heap = new Heap(), eOn = !!(w.edges && w.edges.size);
     heap.push({ x: s.x, y: s.y, g: 0, f: Math.abs(s.x - g.x) + Math.abs(s.y - g.y) });
     let guard = 0;
@@ -317,23 +317,34 @@
     return null;
   }
 
-  /* speed study (20 Dec): findPath with numeric tile keys ((x + 512) * 4096 + y + 512) in best / prev, no per-neighbour arrays, the edge
-     looked up straight from the numeric edge index. The same search step for step: the same heap pushes in the same order with the same f,
-     the same costs, the same guard, so the same path. avoid (a Set of 'x,y' strings) is still asked with the string key. */
-  const NDX = [1, -1, 0, 0], NDY = [0, 0, 1, -1];
+  /* speed study (20 Dec): findPath on whole tiles without Maps or per-node objects. best / prev live in flat tables over the map's tiles
+     (stamped per search, so nothing is cleared), and the open list is the same binary heap as Heap, kept in parallel arrays. It is the same
+     search step for step: the same pushes in the same order with the same f, the same sift rules (so the same tie-breaking), the same costs,
+     the same 9000 guard, so the same path. Every tile it keys is on the map (the start and the goal are walkable; a neighbour is keyed only
+     once it is walkable, or on the map for a zombie's wall step). avoid (a Set of 'x,y' strings) is still asked with the string key. */
+  const NDX = [1, -1, 0, 0], NDY = [0, 0, 1, -1], NT = COLS * ROWS, HCAP = 4 * 9000 + 8;
+  const PB = new Float64Array(NT), PS = new Int32Array(NT), PP = new Int32Array(NT), PQ = new Int32Array(NT); let PG = 0;
+  const HF = new Float64Array(HCAP), HGv = new Float64Array(HCAP), HX = new Int32Array(HCAP), HY = new Int32Array(HCAP);
   function findPathN(w, s, g, z, wallCost, avoid) {
-    const sk = (s.x + 512) * 4096 + s.y + 512, best = new Map([[sk, 0]]), prev = new Map(), heap = new Heap(), eOn = !!(w.edges && w.edges.size), gx = g.x, gy = g.y;
-    heap.push({ x: s.x, y: s.y, g: 0, f: Math.abs(s.x - gx) + Math.abs(s.y - gy) });
+    if (++PG > 2e9) { PG = 1; PS.fill(0); PQ.fill(0); }
+    const gen = PG, gx = g.x, gy = g.y, eOn = !!(w.edges && w.edges.size); let hn = 0;
+    const hpush = (x, y, gg, f) => { let i = hn++; HF[i] = f; HGv[i] = gg; HX[i] = x; HY[i] = y;
+      while (i > 0) { const p = (i - 1) >> 1; if (HF[p] <= HF[i]) break; let t = HF[p]; HF[p] = HF[i]; HF[i] = t; t = HGv[p]; HGv[p] = HGv[i]; HGv[i] = t; t = HX[p]; HX[p] = HX[i]; HX[i] = t; t = HY[p]; HY[p] = HY[i]; HY[i] = t; i = p; } };
+    const swp = (a, b) => { let t = HF[a]; HF[a] = HF[b]; HF[b] = t; t = HGv[a]; HGv[a] = HGv[b]; HGv[b] = t; t = HX[a]; HX[a] = HX[b]; HX[b] = t; t = HY[a]; HY[a] = HY[b]; HY[b] = t; };
+    const si = s.x * ROWS + s.y; PB[si] = 0; PS[si] = gen;
+    hpush(s.x, s.y, 0, Math.abs(s.x - gx) + Math.abs(s.y - gy));
     let guard = 0;
-    while (heap.size && guard++ < 9000) {
-      const c = heap.pop(), cx = c.x, cy = c.y, ck = (cx + 512) * 4096 + cy + 512, cb = best.get(ck); if (c.g > (cb ?? 1e9)) continue;
-      if (cx === gx && cy === gy) { const out = []; let k = ck; while (prev.has(k)) { out.push({ x: Math.floor(k / 4096) - 512, y: k % 4096 - 512 }); k = prev.get(k); } return out.reverse(); }
-      for (let i = 0; i < 4; i++) {
-        const nx = cx + NDX[i], ny = cy + NDY[i]; let extra = 0;
+    while (hn && guard++ < 9000) {
+      const cx = HX[0], cy = HY[0], cg = HGv[0]; hn--; if (hn) { HF[0] = HF[hn]; HGv[0] = HGv[hn]; HX[0] = HX[hn]; HY[0] = HY[hn]; let i = 0;   /* pop: the last one to the top, sift down as Heap.pop */
+        for (;;) { let m = i; const L = 2 * i + 1, R = L + 1; if (L < hn && HF[L] < HF[m]) m = L; if (R < hn && HF[R] < HF[m]) m = R; if (m === i) break; swp(m, i); i = m; } }
+      const ci = cx * ROWS + cy; if (cg > (PS[ci] === gen ? PB[ci] : 1e9)) continue;
+      if (cx === gx && cy === gy) { const out = []; let k = ci; while (PQ[k] === gen) { out.push({ x: (k / ROWS) | 0, y: k % ROWS }); k = PP[k]; } return out.reverse(); }
+      for (let d = 0; d < 4; d++) {
+        const nx = cx + NDX[d], ny = cy + NDY[d]; let extra = 0;
         if (eOn) { const eg = edgeBetween(w, cx, cy, nx, ny); if (edgeShuts(eg, z)) { if (!wallCost) continue; extra = wallCost; } }
         if (!walkable(w, nx, ny, z)) { const wl = wallCost && inMap(nx, ny) && !buildingAt(w, nx, ny) ? wallAt(w, nx, ny) : null; if (!wl) continue; extra += wallCost; }
-        const k = (nx + 512) * 4096 + ny + 512, ng = c.g + stepCost(w, nx, ny) + extra + (avoid && avoid.has(key(nx, ny)) ? 6 : 0);
-        if (ng < (best.get(k) ?? 1e9)) { best.set(k, ng); prev.set(k, ck); heap.push({ x: nx, y: ny, g: ng, f: ng + Math.abs(nx - gx) + Math.abs(ny - gy) }); }
+        const k = nx * ROWS + ny, ng = cg + stepCost(w, nx, ny) + extra + (avoid && avoid.has(key(nx, ny)) ? 6 : 0);
+        if (ng < (PS[k] === gen ? PB[k] : 1e9)) { PB[k] = ng; PS[k] = gen; PP[k] = ci; PQ[k] = gen; hpush(nx, ny, ng, ng + Math.abs(nx - gx) + Math.abs(ny - gy)); }
       }
     }
     return null;
