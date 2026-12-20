@@ -375,3 +375,19 @@ More runs at level 3 (6 seeds of 30 days, then 4 seeds of 20 days with each part
 - Every research still gets finished; deaths are the same (1 vs 2).
 - Levels 9 and 15 don't show it.
 - Next: find the cause at level 3 before merging, or turn steps 2 to 5 on only from Haven level 5 (the owner's choice on the card).
+
+**Last tests of the night (level 3, 20 days, 4 seeds each):**
+
+| | Food made a day | Water made a day | Water in stock | Buildings at the end |
+|---|---|---|---|---|
+| Today's game | 21.7 | 26.7 | 60 | 39, 32, 38, 38 |
+| Everything, early birds to bed at 20:00 (first version) | 17.2 | 20.4 | 16 | 37, 30, 26, 30 |
+| Everything, early birds to bed from 21:00 (now on the branch) | 18.7 | 23.5 | 36 | 32, 38, 36, 38 |
+| Own clocks only, early birds to bed at 20:00 | 18.9 | 23.3 | 31 | 38, 38, 27, 24 |
+| Own clocks only, early birds to bed from 21:00 | 18.1 | 19.9 | 30 | 26, 38, 29, 30 |
+| Own clocks only, early birds keep the old bedtime | 20.2 | 25.3 | 50 | 39, 38, 37, 29 |
+| Own clocks only, nobody's shift moved | 19.7 | 23.5 | 40 | 38, 38, 29, 38 |
+
+- The 21:00 bedtime helped with everything on, but not with the habits off, so 4 seeds are too few to be sure; the same setup ends with anywhere from 24 to 39 buildings.
+- What holds across every test: small towns with personality build a little slower and keep less water. Big towns don't.
+- Next: 10+ seeds per setup at level 3, and a look at what the builders do in their free time.
