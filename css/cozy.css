@@ -360,3 +360,8 @@ body:has(#infoPanel.show) #cmdPanel { display: none !important; }
 .cmdPanel .shSel button.med { min-width: 44px; padding-left: 0; padding-right: 0; } .cmdPanel .shBtns button[data-c="throw"].on, html.glass .cmdPanel .shBtns button[data-c="throw"].on { background: #f7b267; color: #2a1a05; }
 html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bottom: var(--cmdH, 200px); }
 @media (max-width: 360px) { .cmdPanel .shSel { flex-wrap: wrap; } .cmdPanel .shSel .nm { flex: 1 0 100%; } .cmdPanel .shSel button:not(.x):not(.med) { flex: 1 1 auto; } }
+
+/* overnight 20 Dec (owner: "place survivors in certain spots"): Stronghold test only: Hold, the holding line on a team chip, Pause */
+.shSel button.shHoldB.on, .shBtns button.shPause.on { background: #f7b267; border-color: #c98a1e; }
+.shBtns button.shPause { flex: 0 0 44px; font-size: 17px; }
+.shT small.shHoldT { display: block; font: 700 10px Fredoka, sans-serif; line-height: 1.05; color: #7a4a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
