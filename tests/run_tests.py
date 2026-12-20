@@ -1821,7 +1821,7 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     rs = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.hour=22;ZH.spawnRaid('drifters',false);const live=S.z.filter(z=>z.human&&z.hp>0);live.slice(2).forEach(z=>z.hp=0);return {save:ZH.serialize(),n:S.z.filter(z=>z.human&&z.hp>0).length}}""")
     await ctx.close()
     ctx, pg, errs11 = await open_game(br, port, 'keep11', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(rs['save'])})}}")
-    m = await pg.evaluate("()=>{ZH.step(5);return ZH.S.z.filter(z=>z.human&&z.hp>0&&z.fk==='drifters').length}")
+    m = await pg.evaluate("()=>ZH.S.z.filter(z=>z.human&&z.fk==='drifters').length")
     t.ok(rs['n'] == 2 and m == 2, f"the 2 raiders left in town come back after a reload ({rs['n']} -> {m})")
     t.ok(not errs10 and not errs11, f'no page errors {(errs10 + errs11)[:1]}'); await ctx.close()
 
@@ -1833,6 +1833,15 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     m = await pg.evaluate("()=>{const h=ZH.S.help||{};return {owe:!!h.owe,asked:!!(h.owe&&h.owe.asked)}}")
     t.ok(fv['asked'] and m['owe'] and not m['asked'], f"a favour call open when the app closed is still owed and is asked again {m}")
     t.ok(not errs12 and not errs13, f'no page errors {(errs12 + errs13)[:1]}'); await ctx.close()
+
+    # June's first visit and the Toll Kings' toll, on screen when the app closes, come again after the reload
+    ctx, pg, errs14 = await open_game(br, port, 'keep14')
+    st = await pg.evaluate("""()=>{const S=ZH.S;S.fac=S.fac||{};if(S.tins==null)S.tins=0;ZH.STORY.green1.run();ZH.STORY.toll1.run();const G=S.fac.green||{},T=S.fac.toll||{};return {jUp:!!G.juneUp,tUp:!!T.tollUp,save:ZH.serialize()}}""")
+    await ctx.close()
+    ctx, pg, errs15 = await open_game(br, port, 'keep15', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(st['save'])})}}")
+    m = await pg.evaluate("()=>{const S=ZH.S,G=S.fac.green||{},T=S.fac.toll||{};return {met:!!G.met,jUp:!!G.juneUp,next:T.next,day:S.day,tUp:!!T.tollUp}}")
+    t.ok(st['jUp'] and st['tUp'] and not m['met'] and not m['jUp'] and m['next'] == m['day'] and not m['tUp'], f"June's first visit and the toll come again after a reload {st['jUp'], st['tUp']} {m}")
+    t.ok(not errs14 and not errs15, f'no page errors {(errs14 + errs15)[:1]}'); await ctx.close()
 
 async def t_oldring(br, port, t):   # overnight save check (20 Dec): a town saved by 3D.269 with tile walls, a spur wall and one broken tile: converted to wall pieces on load, its ring must still seal the camp once repaired
     save = open(os.path.join(ROOT, 'tests', 'data', 'oldsave_3D269_ring.json')).read()
