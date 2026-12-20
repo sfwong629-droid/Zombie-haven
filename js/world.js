@@ -352,15 +352,29 @@
     return null;
   }
 
+  /* speed study (20 Dec): what a zombie's walk over the map depends on, as one string: walkable(.., true) and stepOk(.., true) read only the
+     buildings' and sites' footprints (buildingAt), standing wall tiles, standing pieces on the lines and the farm. Two calls with the same
+     string see the same map, so the perimeter flood (and the wall-gap search) can be kept. hp, type, gates and world.ver are not in it on
+     purpose: a zombie treats every standing piece alike, and a piece broken or mended without a bump still changes the string. */
+  function floodSig(w) {
+    let s = farmOn ? 'F' : 'f'; for (const [k, wl] of w.walls) if (wl && !wl.broken) s += k + ';';
+    s += '|'; if (w.edges) for (const [k, e] of w.edges) if (e && !e.broken) s += k + ';';
+    s += '|'; for (const b of w.sites || []) s += b.x + ',' + b.y + ',' + b.w + ',' + b.h + ';';
+    s += '|'; for (const b of w.buildings) s += b.x + ',' + b.y + ',' + b.w + ',' + b.h + ';';
+    return s;
+  }
+  let PF = null;
   // Perimeter check: flood-fill from the town centre treating walls (gate included) and buildings as solid, the way zombies see them.
   function perimeter(w) {
     let weakest = null, n = 0, gates = 0; for (const wl of [...w.walls.values(), ...(w.edges ? w.edges.values() : [])]) { n++; if (wl.type === 'gate') gates++; if (!weakest || wl.hp / wl.max < weakest.hp / weakest.max) weakest = wl; }
     /* 3D.172: flood from the map edge inward (3D.171 flooded out from the town centre, so a closed little camp fence round the HQ trapped the
        flood and the outer wall never counted: the Defender's 105-tile wall never sealed). Anything the outside cannot walk to is inside. */
-    const out = new Set(), q = [], push = (x, y, c) => { const k = key(x, y); if (!out.has(k) && walkable(w, x, y, true) && (!c || stepOk(w, c.x, c.y, x, y, true))) { out.add(k); q.push({ x, y }); } };
+    const sig = floodSig(w); let F = PF && PF.w === w && PF.sig === sig ? PF : null;   /* speed study: the flood is the same while the zombies' map is (floodSig) */
+    if (!F) { const out = new Set(), q = [], push = (x, y, c) => { const k = key(x, y); if (!out.has(k) && walkable(w, x, y, true) && (!c || stepOk(w, c.x, c.y, x, y, true))) { out.add(k); q.push({ x, y }); } };
     for (let x = 0; x < COLS; x++) { push(x, 0); push(x, ROWS - 1); } for (let y = 0; y < ROWS; y++) { push(0, y); push(COLS - 1, y); }
     while (q.length) { const c = q.pop(); push(c.x + 1, c.y, c); push(c.x - 1, c.y, c); push(c.x, c.y + 1, c); push(c.x, c.y - 1, c); }
-    const seed = nearestWalkable(w, 7 + OFF, 10 + OFF, true), ring = !!seed && !out.has(key(seed.x, seed.y));
+    const seed = nearestWalkable(w, 7 + OFF, 10 + OFF, true); F = PF = { w, sig, out, ring: !!seed && !out.has(key(seed.x, seed.y)) }; }
+    const out = F.out, ring = F.ring;
     /* 3D.171 owner: sealed means most of the town is inside: the HQ and at least 3 in 4 buildings. A building is outside when its door, or a
        tile next to it, can be reached from the map edge */
     let inside = 0, total = 0, hqIn = false; const outsideB = [];
@@ -372,5 +386,5 @@
   }
   const SEAL_SHARE = .75;
   const hwyAt = (x, y) => HWY.get(x + ',' + y) || null;
-  return { KMap, EMap, OFF, HWY, HWY_Y, HWY_RAMP_X, hwyAt, FARM, farmAt, farmShoulder, setFarm, farmIsOn: () => farmOn, famOf, TERRITORY, setTerritory, WALL_DEFS, WALLZONE, inWallZone, wallAt, perimeter, ekey, edgeOf, edgeAt, edgeBetween, edgeShuts, edgeTiles, edgeMid, stepOk, COLS, ROWS, BUILD, DEFS, STAFF_JOBS, ROAD_COST, ROAD_COORDS, key, createWorld, bump, touch, isRoad, inMap, inTown, buildingAt, walkable, doorPoint, doorTile, approachTile, approachPoint, rotDef, footprintCheck, placementCheck, entranceReachable, findPath, nearestWalkable };
+  return { KMap, EMap, OFF, HWY, HWY_Y, HWY_RAMP_X, hwyAt, FARM, farmAt, farmShoulder, setFarm, farmIsOn: () => farmOn, famOf, TERRITORY, setTerritory, WALL_DEFS, WALLZONE, inWallZone, wallAt, perimeter, floodSig, ekey, edgeOf, edgeAt, edgeBetween, edgeShuts, edgeTiles, edgeMid, stepOk, COLS, ROWS, BUILD, DEFS, STAFF_JOBS, ROAD_COST, ROAD_COORDS, key, createWorld, bump, touch, isRoad, inMap, inTown, buildingAt, walkable, doorPoint, doorTile, approachTile, approachPoint, rotDef, footprintCheck, placementCheck, entranceReachable, findPath, nearestWalkable };
 });
