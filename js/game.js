@@ -3692,7 +3692,14 @@ function edgeDraftPlace() {
 }
 /* where the zombies' way in is, for the "gaps in your wall" helpers: walk from the town out to the map's edge across open lines; the line
    where that walk leaves the build zone is a gap; pretend it is walled and walk again. Each gap is marked on the tile just inside it. */
+const GAPS_E = new Map();   /* speed study (20 Dec): the search reads only the zombies' map (Wd.floodSig), the build zone and max: keep the last few answers */
 function findGapsEdge(max = 8) {
+  const ck = Wd.floodSig(world) + '#' + Wd.BUILD.x0 + ',' + Wd.BUILD.y0 + ',' + Wd.BUILD.x1 + ',' + Wd.BUILD.y1 + '#' + max, hit = GAPS_E.get(ck);
+  const cp = (L) => L.map((g) => ({ ...g, edge: { ...g.edge } }));   /* callers get their own copies */
+  if (hit && hit.w === world) return cp(hit.L);
+  const L = findGapsEdge0(max); if (GAPS_E.size >= 4) GAPS_E.delete(GAPS_E.keys().next().value); GAPS_E.set(ck, { w: world, L: cp(L) }); return L;
+}
+function findGapsEdge0(max) {
   const B = Wd.BUILD, inB = (x, y) => x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1, plug = new Set(), out = [];
   let seed = Wd.nearestWalkable(world, Math.floor((B.x0 + B.x1) / 2), Math.floor((B.y0 + B.y1) / 2), true); if (!seed) return [];
   const ok = (a, b) => Wd.inMap(b.x, b.y) && Wd.walkable(world, b.x, b.y, true) && Wd.stepOk(world, a.x, a.y, b.x, b.y, true) && !plug.has(Wd.ekey(...(() => { const e = Wd.edgeOf(a.x, a.y, b.x, b.y); return [e.s, e.x, e.y]; })()));
