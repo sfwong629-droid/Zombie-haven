@@ -391,3 +391,8 @@ More runs at level 3 (6 seeds of 30 days, then 4 seeds of 20 days with each part
 - The 21:00 bedtime helped with everything on, but not with the habits off, so 4 seeds are too few to be sure; the same setup ends with anywhere from 24 to 39 buildings.
 - What holds across every test: small towns with personality build a little slower and keep less water. Big towns don't.
 - Next: 10+ seeds per setup at level 3, and a look at what the builders do in their free time.
+
+
+## Pushed as 3D.599 (21 Dec UTC)
+
+Everything above, steps 2 to 11, the three rounds and the spotlight, is in build 3D.599 on art-direction-b (commit da11cf11), not published. Owner: "Push, don't publish". Private preview: https://claude.ai/artifact/ToVzyaeChTLTBQzwrZ5tHd
