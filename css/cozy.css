@@ -364,4 +364,7 @@ html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bott
 /* overnight 20 Dec (owner: "place survivors in certain spots"): Stronghold test only: Hold, the holding line on a team chip, Pause */
 .shSel button.shHoldB.on, .shBtns button.shPause.on { background: #f7b267; border-color: #c98a1e; }
 .shBtns button.shPause { flex: 0 0 44px; font-size: 17px; }
+/* overnight 20 Dec (owner: "the ⏸ shows as a small bar"; "the ✕ shrinks to ~22 px when Hold shows"), Stronghold test only: a drawn pause sign (two bars) on the bar, and the selection row's ✕ kept at least 34 x 32 */
+.shBtns button.shPause .shPz { display: inline-block; width: 14px; height: 16px; border-left: 5px solid currentColor; border-right: 5px solid currentColor; box-sizing: border-box; vertical-align: -2px; }
+.shSel button.x.shX { flex: 0 0 auto; min-width: 34px; min-height: 32px; font-size: 15px; padding-left: 0; padding-right: 0; }
 .shT small.shHoldT { display: block; font: 700 10px Fredoka, sans-serif; line-height: 1.05; color: #7a4a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
