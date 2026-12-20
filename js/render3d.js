@@ -1819,7 +1819,18 @@ function syncSites(dt) {
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const parse = (buf) => new Promise((ok, bad) => loader.parse(buf, '', ok, bad));
 const LP = { started: 0, done: 0 };   /* 3D.250 bug A13: model files started and finished, for the loading screen */
-async function load(url) { LP.started++; try { return await load0(url); } finally { LP.done++; } }
+async function load(url) { LP.started++; try { return texCap(await load0(url)); } finally { LP.done++; } }
+/* 3D.595 (owner, 20 Dec: "I can't run the level 20 test town also": iOS killed the page, "A problem repeatedly occurred"): every outfit, head and armour
+   model carries its own 2048 x 2048 colour picture, and a level 20 town shows about 18 of them: some 77 million pixels, about 400 MB of graphics memory
+   with mipmaps, more than an iPhone lets one page have. On a touch screen each picture is redrawn at 1024 x 1024 (a quarter of the memory; the
+   characters are a few hundred pixels tall on a phone, so nothing is lost). A computer keeps 2048. ?tex=full keeps them too. */
+const TEX_CAP = /[?&]tex=full/.test(location.search) || !(window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 0 : 1024, texDone = new Map();
+function texCap(g) { if (!TEX_CAP || !g || !g.scene) return g;
+  g.scene.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m) continue;
+    for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap', 'aoMap']) { const t = m[k], im = t && t.image; if (!im || !(im.width > TEX_CAP || im.height > TEX_CAP)) continue;
+      let c = texDone.get(im); if (!c) { const f = TEX_CAP / Math.max(im.width, im.height); c = document.createElement('canvas'); c.width = Math.round(im.width * f); c.height = Math.round(im.height * f); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); texDone.set(im, c); if (im.close) try { im.close(); } catch (e) { /* */ } }
+      t.image = c; t.needsUpdate = true; } } });
+  return g; }
 async function load0(url) {   // hosts that can't serve .glb get a base64 copy next to it (<name>.glb.txt)
   if (!window.ZH_GLB_TXT) return new Promise((ok, bad) => loader.load(url, ok, undefined, bad));
   const t = await (await fetch(url + '.txt')).text(), bin = atob(t.trim()), u = new Uint8Array(bin.length);
