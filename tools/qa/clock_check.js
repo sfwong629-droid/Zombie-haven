@@ -1,5 +1,5 @@
 // tools/qa/clock_check.js — personality, step 2: own clocks (owner, 20 Dec 2026: "they should react like human", "Yes, start with step 1 now", "add more work").
-// Early birds wake from 5:00 and work 6-11 / 12-17; night owls stay up past midnight, wake about 7:30 and work 8-13 / 14-19; regular sleepers as before.
+// Early birds wake from 5:00 and work 6-11 / 12-17; night owls stay up past midnight, wake about 7:00 and work 8-13 / 14-19; regular sleepers as before.
 // Shifts move, never grow. One short nap a day by day when worn out. Nothing changes on day 1 or before the camp stands; window.ZH_CLOCK = 0 turns it off.
 // Usage: node tools/qa/clock_check.js   (serve the repo on :8765 first)
 const Q = require('./lib');
@@ -28,7 +28,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
   ok(r.sh.early === '[[6,11],[12,17]]' && r.sh.reg === '[[7,12],[13,18]]' && r.sh.owl === '[[8,13],[14,19]]', 'shifts by sleep type ' + JSON.stringify(r.sh));
   ok(r.prodOwl === '[[8,13],[14,19]]' && r.recEarly === '[[6,11],[12,15]]', 'policies still set the hours (owl on Production ends by 19:00) ' + r.prodOwl + ' ' + r.recEarly);
   ok(r.sameLen, 'a moved shift is as long as the town\'s');
-  ok(r.wake.early[0] >= -1000 && r.wake.early[1] < -250 && r.wake.regular[0] >= -500 && r.wake.regular[1] <= 1000 && r.wake.owl[0] >= 1300 && r.wake.owl[1] < 2250, 'wake times: early 5:00-5:45, regular 5:30-7:00, owl 7:18-8:15 ' + JSON.stringify(r.wake));
+  ok(r.wake.early[0] >= -1000 && r.wake.early[1] < -250 && r.wake.regular[0] >= -500 && r.wake.regular[1] <= 1000 && r.wake.owl[0] >= 600 && r.wake.owl[1] < 1300, 'wake times: early 5:00-5:45, regular 5:30-7:00, owl 6:36-7:18 ' + JSON.stringify(r.wake));
   ok(r.bed21[0] < r.bed21[1] && r.bed21[1] < r.bed21[2], 'at 21:00 early birds go to bed first, owls last ' + r.bed21);
   ok(r.bed1[2] < 40, 'after midnight owls go to bed too ' + r.bed1);
   ok(r.wt.every((t) => /^\d{1,2}:\d\d$/.test(t)), 'the card says when they wake ' + r.wt);

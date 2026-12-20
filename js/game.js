@@ -5232,7 +5232,7 @@ function persHtml(u, tall, row) {
   return `<div class="phSec">Personality</div><div class="phCard">${h}</div>`;
 }
 /* Personality step 2: own clocks (study "Survivor behaviour", design section; owner, 20 Dec: "Yes, start with step 1 now", then "add more work").
-   Early birds wake from 5:00 and work 6-11 / 12-17; night owls stay up past midnight, wake about 7:30 and work 8-13 / 14-19; everyone else as before.
+   Early birds wake from 5:00 and work 6-11 / 12-17; night owls stay up past midnight, wake about 7:00 and work 8-13 / 14-19; everyone else as before.
    Offsets move a shift, never lengthen it, so output is the same. Only after the camp tutorial (day 2 on, camp built); window.ZH_CLOCK = 0 turns it off. */
 const clockOn = () => !S.campAt && (S.day || 1) >= 2 && window.ZH_CLOCK !== 0;
 const p35 = () => clockOn() && window.ZH_P35 !== 0;   /* steps 3 to 5 alone off (window.ZH_P35 = 0), for A/B runs */
@@ -5240,7 +5240,7 @@ const sleepOf = (s) => (clockOn() && s && s.name ? persOf(s).sleep : 'regular');
 const shiftOff = (s) => (window.ZH_NOSHIFT ? 0 : { early: -1, owl: 1 }[sleepOf(s)] || 0);
 const myShifts = (s) => { const o = s ? shiftOff(s) : 0; return o ? shifts().map(([a, b]) => [Math.max(5, a + o), Math.min(19, b + o)]) : shifts(); };
 const myShiftNow = (s) => myShifts(s).find(([a, b]) => S.hour >= a && S.hour < b);
-function clockWake(s) { const t = sleepOf(s), k = (s.id * 263) % 1500; return t === 'early' ? -1000 + (k % 700) : t === 'owl' ? 1300 + (k % 900) : k - 500; }   /* ticks after 6:00: early 5:00-5:42, regular 5:30-7:00, owl 7:18-8:12 */
+function clockWake(s) { const t = sleepOf(s), k = (s.id * 263) % 1500; return t === 'early' ? -1000 + (k % 700) : t === 'owl' ? 600 + (k % 700) : k - 500; }   /* ticks after 6:00: early 5:00-5:42, regular 5:30-7:00, owl 6:36-7:18 (later than 7:18 cost small towns their daylight gathering; level 3 tests, 20 Dec) */
 const nightAlert = () => S.day === S.nextBoss || S.bossOn != null || activeZ() >= 8;   /* a boss night or a crowd at the walls: nobody turns in early */
 function bedBar(s) {   /* how tired before bed at night (the old rule when clocks are off) */
   const t = sleepOf(s) === 'early' && nightAlert() ? 'regular' : sleepOf(s), late = S.hour >= 22 || S.hour < 5, j = (s.id * 7) % 12;
