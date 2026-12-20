@@ -652,6 +652,9 @@ html.phone .ptGrid { position: absolute; top: calc(92px + env(safe-area-inset-to
 html.phone .ptA { display: flex !important; flex-direction: column; align-items: center; gap: 5px; min-width: 0; } html.phone .ptA > .srT, html.phone .ptA > .ptT { width: 62px; height: 62px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
 html.phone .ptA > span:not(.srT):not(.ptT) { font-size: 12px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } html.phone .ptA small { font-size: 11px; opacity: .65; margin-top: -4px; white-space: nowrap; }
 html.phone .ptPlus { font-size: 34px; font-weight: 300; }
+html.phone .ptUpd { position: relative; display: grid; place-items: center; background: linear-gradient(180deg, #5d7f9c, #34506a); }
+html.phone .ptUpd.spin svg { animation: ptSpin 1s linear infinite; } @keyframes ptSpin { to { transform: rotate(360deg); } }
+html.phone .ptBadge { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%; background: #ff3b30; border: 2px solid rgba(255, 255, 255, .9); }
 html.phone .ptDock { position: absolute; left: 14px; right: 14px; bottom: calc(26px + env(safe-area-inset-bottom)); border-radius: 30px; background: rgba(60, 56, 48, .5); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); padding: 12px 0 8px; display: flex; justify-content: center; }
 html.phone .ptVer { position: absolute; left: 0; right: 0; bottom: calc(132px + env(safe-area-inset-bottom)); text-align: center; font-size: 11px; opacity: .45; }
 html.phone #app.titleMode ~ #ptBox { }
