@@ -427,6 +427,7 @@ html.phone #ib .msRow .tx small, html.phone #ib .msRow .tx b { display: block; w
 /* 3D.390: one set of app icons (appTile) for the dock and More */
 html.phone .apT { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: inherit; }
 html.phone .alertPop .apRow .apT { position: static; inset: auto; display: block; flex: 1; min-width: 0; border-radius: 0; }   /* Bugs chat, 9 Dec: the Needs you list's row text has the same class name as the app tiles above (3D.390), so since then every row's words sat on top of each other in the middle of the list */
+html.phone .alertPop.phNote .apRow:has(.apA + .apA) { flex-wrap: wrap; row-gap: 8px; } html.phone .alertPop.phNote .apRow:has(.apA + .apA) .apT { flex: 1 1 calc(100% - 46px); } html.phone .alertPop.phNote .apRow:has(.apA + .apA) .apA { flex: 1 1 auto; padding: 7px 10px; } html.phone .alertPop .apA + .apA::before { left: 0; }   /* overnight 20 Dec: a row with two buttons (someone down: Send rescue, Bandage; a breach: Repair first, Send defender) squeezed its words to nothing and pushed the second button off the sheet; now the words take the first line and the buttons share the next. The second button's wider tap area no longer reaches over the first. Check: tools/qa/needs_wrap_check.js */
 html.phone .moTile { overflow: visible; } html.phone .moTile .apT { border-radius: 14px; }
 html.glass.phone #lmenu .lm .dkI .apT svg, html.phone .moTile .apT svg { display: block; }
 /* 3D.391 (W249, fun idea 10): a level-up as a software update */
@@ -812,7 +813,8 @@ html.phone .flPaper .fpNote { display: block; color: #7a6a52; font-size: 12.5px;
 html.phone .flFoot { margin: 14px 4px 6px; }
 html.phone .flFoot b { display: block; font: 700 16px -apple-system, system-ui, sans-serif; }
 html.phone .flFoot small { display: block; font-size: 13px; color: rgba(255,255,255,.55); margin-top: 2px; }
-html.glass.phone #infoPanel.flLong .ph h3 { font-size: 21px; white-space: normal; line-height: 1.15; }
+html.glass.phone #infoPanel.flLong .ph h3 { font-size: 21px !important; white-space: normal; line-height: 1.15; overflow: visible; }   /* !important: over titleFit's inline size (20 Dec) */
+html.glass.phone #infoPanel.tTwo .ph h3 { white-space: normal; line-height: 1.1; overflow: visible; }   /* overnight 20 Dec: titleFit's two-line title (src/game/24-panels.js) */
 html.phone .flPaper b, html.phone .flPaper i, html.phone .flPaper s, html.phone .flTile .flPg b, html.phone .flTile .flPg i { color: inherit !important; text-shadow: none !important; }
 html.phone .flPaper b, html.phone .flTile .flPg b { font-weight: 700; }
 

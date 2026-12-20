@@ -6385,7 +6385,7 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
     h = `<div class="phSeg">${[['rank', 'Upgrade'], ['events', 'Events']].map(([k, l]) => `<button data-tab="${k}" class="${k === upTab ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     if (upTab === 'rank') {
       h += `<div class="phLvHead"><small>${esc(S.townName || 'Zombie Haven')}</small><b>Level ${L}</b><span>Era ${er.n}: ${esc(er.name)}</span><div class="phLvSteps">${Array.from({ length: LV_MAX }, (_, i) => `<i class="${i < L ? 'on' : ''}${[4, 9, 14].includes(i) ? ' gap' : ''}"></i>`).join('')}</div></div>`
-        + grp(`<div class="phR"><span class="k">Banners</span><span class="v">${(S.banners || []).length ? S.banners.map((b) => BANNER_ROUTES[b.route].icon + (b.used ? ' raised' : ' ready')).join('  ') : 'None yet'}</span></div>`);
+        + grp(`<div class="phR"><span class="k">Banners</span><span class="v">${(S.banners || []).length ? [[0, 'ready'], [1, 'raised']].map(([u, w]) => { const B = S.banners.filter((b) => !!b.used === !!u); return B.length ? B.map((b) => (BANNER_ROUTES[b.route] || {}).icon || '🚩').join('') + ' ' + w : ''; }).filter(Boolean).join(' · ') : 'None yet'}</span></div>`);   /* overnight 20 Dec: icons grouped by state ("🏚⚔🤝 raised · 🏛 ready"); "🏚 raised  ⚔ raised  🤝 raised" ran off the card on a 320-wide phone. Check: tools/qa/banner_row_check.js */
       if (S.lvUp) { const f = 1 - S.lvUp.left / S.lvUp.total;
         h += sec('Upgrading to level ' + S.lvUp.to) + grp(`<div class="phR phBar"><b class="w">Done</b><span class="phBarT"><i style="width:${Math.round(f * 100)}%;background:#c6ff4d"></i></span><em>${lvLeftText()} left</em></div>`)
           + `<div class="phFootN">In real time: it keeps going while the game is closed.</div>`
@@ -10322,7 +10322,18 @@ function defGhost() { return defPlan.size ? defPlanList().list.map((p) => ({ kin
 let panelBack = null;
 function showPanel(title, back) {
   $('infoPanel').classList.remove('phPerson', 'scr', 'flLong'); $('ib').onscroll = null; $('pBack').dataset.t = 'Back'; $('say').style.opacity = 0; if (title) $('it').textContent = title; panelBack = back || null; $('pBack').style.display = panelBack ? 'block' : 'none';
-  $('infoPanel').classList.add('show'); $('ib').scrollTop = 0; tabTop();
+  $('infoPanel').classList.add('show'); $('ib').scrollTop = 0; tabTop(); titleFit();
+}
+/* overnight 20 Dec: in the phone look the large title was cut with "…" when long for the phone ("Upgrade T…", "Obstacle Co…": 23 titles on a
+   320-wide phone, 11 on 360, 2 on 390). A long title is drawn smaller to fit; one that would need under 19 px goes on two lines, as small as it
+   takes for its longest word to fit between the ‹ and the ✕ ("Greenwater Commune" with ‹ on a 320-wide phone). Check: tools/qa/title_fit_check.js */
+function titleFit() {
+  const it = $('it'), P = $('infoPanel'); if (!it || !P) return; it.style.fontSize = ''; P.classList.remove('tTwo'); if (!phoneOn() || P.classList.contains('flLong')) return;
+  const rg = document.createRange(); rg.selectNodeContents(it); const fits = () => { const bx = it.getBoundingClientRect(), r = rg.getBoundingClientRect(); return it.scrollWidth <= it.clientWidth && it.scrollHeight <= it.clientHeight + 2 && r.left >= bx.left - .5 && r.right <= bx.right + .5; };
+  if (!it.clientWidth || fits()) return;
+  const px = parseFloat(getComputedStyle(it).fontSize) || 28; let f = Math.floor(px * it.clientWidth / Math.max(1, it.scrollWidth) * 2) / 2;
+  for (; f >= 19; f -= .5) { it.style.fontSize = f + 'px'; if (fits()) return; }
+  P.classList.add('tTwo'); for (f = 22; f >= 13; f--) { it.style.fontSize = f + 'px'; if (fits()) return; }
 }
 /* 3D.222 (owner, 19 Nov; W118): a tab row at the top of a menu sits outside the scrolling list, on the menu's own glass, so nothing
    scrolls under it and it needs no dark backing of its own. It stays in #ib (every [data-tab] wiring still finds it); the menu gets
