@@ -1816,6 +1816,15 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     t.ok(m['name'] == 'Kept Town' and m['diff'] == 'hard' and m['keep'] and m['gone'], f"the new game's name and choices are kept until the first save, then cleared {m}")
     t.ok(not errs9, f'no page errors {errs9[:1]}'); await ctx.close()
 
+    # raiders in town when the game is closed ride back in on load (a Toll Kings crisis counted as won with no fight)
+    ctx, pg, errs10 = await open_game(br, port, 'keep10')
+    rs = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.hour=22;ZH.spawnRaid('drifters',false);const live=S.z.filter(z=>z.human&&z.hp>0);live.slice(2).forEach(z=>z.hp=0);return {save:ZH.serialize(),n:S.z.filter(z=>z.human&&z.hp>0).length}}""")
+    await ctx.close()
+    ctx, pg, errs11 = await open_game(br, port, 'keep11', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(rs['save'])})}}")
+    m = await pg.evaluate("()=>{ZH.step(5);return ZH.S.z.filter(z=>z.human&&z.hp>0&&z.fk==='drifters').length}")
+    t.ok(rs['n'] == 2 and m == 2, f"the 2 raiders left in town come back after a reload ({rs['n']} -> {m})")
+    t.ok(not errs10 and not errs11, f'no page errors {(errs10 + errs11)[:1]}'); await ctx.close()
+
 async def t_oldring(br, port, t):   # overnight save check (20 Dec): a town saved by 3D.269 with tile walls, a spur wall and one broken tile: converted to wall pieces on load, its ring must still seal the camp once repaired
     save = open(os.path.join(ROOT, 'tests', 'data', 'oldsave_3D269_ring.json')).read()
     ctx, pg, errs = await open_game(br, port, 'ring', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
