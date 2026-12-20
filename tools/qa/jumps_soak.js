@@ -26,7 +26,7 @@ async function one(b, jump) {
       (bs.find((x) => /welcome|got it|ok|good|later|no more|close|continue/i.test(x.textContent)) || bs[0]).click(); } }, 700);
     setInterval(() => { if (ZH.menuPaused() || ZH.modalOpen) return; const t = performance.now(); while (performance.now() - t < BUDGET) { ZH.simTick(); __J.steps++; } }, 100);   /* game time faster than this machine draws */
     const before = { z: S.z.filter((z) => z.hp > 0).length, up: S.sv.filter((q) => q.hp > 0 && q.mode !== 'down').length };
-    const msg = ZH.ttJump(jump); return { msg, before, at: S.day + ':' + S.hour }; }, [jump, BUDGET]);
+    const msg = ZH.ttJump(jump); __J.h0 = S.day * 24 + S.hour; return { msg, before, at: S.day + ':' + S.hour }; }   /* hours count from after the jump (it moves the clock) */, [jump, BUDGET]);
   const t0 = Date.now(); let res = null; const stuck = new Map(), notes = new Set();
   while (!res) { await p.waitForTimeout(5000);
     const s = await p.evaluate((jump) => { const S = ZH.S, J = __J, h = S.day * 24 + S.hour - J.h0, live = S.z.filter((z) => z.hp > 0), boss = live.find((z) => z.type === 'boss');
