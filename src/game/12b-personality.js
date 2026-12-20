@@ -88,7 +88,7 @@ function persHtml(u, tall, row) {
   for (const c of p.chg || []) h += tall('🌱', c.t, 'Day ' + c.d);
   if (grieving(u)) h += tall('🕯️', 'Quieter since losing ' + p.grief.n, 'For about two weeks');
   if (p.kid) h += row('Takes after', 'Both parents');
-  return `<div class="phSec">Personality</div><div class="phCard">${h}</div>`;
+  return `<div class="phSec">Personality</div><div class="phCard">${h}</div>` + storyHtml(u, tall);
 }
 /* Personality step 2: own clocks (study "Survivor behaviour", design section; owner, 20 Dec: "Yes, start with step 1 now", then "add more work").
    Early birds wake from 5:00 and work 6-11 / 12-17; night owls stay up past midnight, wake about 7:00 and work 8-13 / 14-19; everyone else as before.
@@ -209,7 +209,7 @@ function persSocialHour() {
 const grieving = (s) => !!(s && s.pers && s.pers.grief && s.pers.grief.until > S.day);
 function persLoss(q, s) {   /* from bondsOnDeath, before the bonds are cleared */
   if (!q || !s || q === s || !q.name) return; const v = bondOf(q, s); if (q.partner !== s.id && v < BOND.close) return;
-  persOf(q).grief = { n: s.name, until: S.day + 14 };
+  persOf(q).grief = { n: s.name, until: S.day + 14 }; story(q, `Lost ${s.name}`, 5, `${fn1(q)} lost ${fn1(s)}.`);
 }
 const persChg = (s, k, txt) => { const p = persOf(s); p.chg ||= []; if (p.chg.some((c) => c.k === k)) return false; p.chg.push({ k, t: txt, d: S.day }); if (p.chg.length > 4) p.chg.shift(); return true; };
 function persDawn() {   /* 6:00 */
