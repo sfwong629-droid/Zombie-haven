@@ -105,6 +105,7 @@ function growUp(k) {
   v.src = 'grown'; v.age = 18; S.sv.push(v); SFX('reward'); showEventPopup({ title: '🧑 ' + k.name.toUpperCase() + ' HAS GROWN UP', text: `${k.name} is ready to help the Haven. Give them a profession from the survivor panel (Job tab).`, gains: 'New resident · Civilian Lv.1 · stats from the parents' + traitTag(v) }); ui();
 }
 function bondsOnDeath(s) {   /* grief, and the bonds are cleared */
+  for (const q of S.sv) persLoss(q, s);   /* personality step 5: a loss changes them for a while */
   for (const q of S.sv) { const v = bondOf(q, s), gm = hasT(q, 'caring') ? 1.5 : hasT(q, 'loner') ? .3 : 1; if (q.partner === s.id) { q.partner = null; q.sat = Math.max(0, (q.sat || 0) - 30 * gm); q.why = 'Grieving for ' + s.name; moodAdd(q, -30 * gm, 'grieving for ' + s.name); } else if (v >= BOND.friend) { q.sat = Math.max(0, (q.sat || 0) - (v >= BOND.close ? 20 : 12) * gm); q.why = 'Grieving for ' + s.name; moodAdd(q, -(v >= BOND.close ? 20 : 12) * gm, 'grieving for ' + s.name); } if (q.rel) delete q.rel[s.id]; }
   for (const k of S.kids || []) k.parents = k.parents.filter((id) => id !== s.id);
 }

@@ -6,7 +6,7 @@ const Q = require('./lib');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else console.log('  ok ' + m); };
 (async () => {
   const b = await Q.launch();
-  const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'clockOn,persOf,persWork,persDrive,persSocial,persHour,persSocialHour,clashOf,persBondMul,sulking,friendHere,addBond,bondOf,traitWork,LIKES' });
+  const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'persDawn,persLoss,grieving,persHtml,BOND,clockOn,persOf,persWork,persDrive,persSocial,persHour,persSocialHour,clashOf,persBondMul,sulking,friendHere,addBond,bondOf,traitWork,LIKES' });
   p.errs = []; p.on('pageerror', (e) => p.errs.push(String(e)));
   await Q.newGame(p); await Q.clearCards(p); await p.waitForTimeout(1200); await Q.clearCards(p);
   const r = await p.evaluate(() => { const S = ZH.S, out = {};
@@ -31,6 +31,10 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     /* a newcomer is greeted */
     const nw = set(S.sv[S.sv.length - 1], () => {}); nw.daysHere = 0; nw.greeted = 0; nw.founder = null; for (const q of S.sv) if (q !== nw) { q.daysHere = 3; q.mode = 'free'; q.chatWith = null; q.purpose = null; q.sleeping = false; } set(a, (q) => { q.d.social = 1; }); nw.mode = 'free'; nw.chatWith = null;
     ZH.persSocialHour(); out.greet = { greeted: !!nw.greeted, lines: nw.chatLines };
+    /* step 5: people change */
+    { const j = set(S.sv[0], (q) => { q.d.nerve = -1; q.hard = 0; q.chg = []; }); for (let k = 0; k < 5; k++) { S.barkFought = S.day; S.hour = 6; ZH.persDawn(); S.day++; } out.hard = { nerve: j.pers.d.nerve, chg: (j.pers.chg || []).map((c) => c.t) }; }
+    { const o = set(S.sv[1], (q) => { q.d.social = -1; q.chg = []; }); o.rel = {}; for (const q of S.sv.filter((x) => x !== o).slice(0, 3)) { o.rel[q.id] = 80; (q.rel ||= {})[o.id] = 80; } S.barkFought = 0; ZH.persDawn(); out.open = { social: o.pers.d.social, chg: (o.pers.chg || []).map((c) => c.t) }; }
+    { const g = set(S.sv[2], (q) => { q.d.outlook = 1; q.grief = null; }), x = S.sv[3]; g.rel = { [x.id]: 80 }; ZH.persLoss(g, x); const html = ZH.persHtml(g, (i, a, b) => `<t>${a} ${b}</t>`, (a, b) => `<r>${a} ${b}</r>`); out.grief = { on: ZH.grieving(g), html: /Quieter since losing/.test(html) }; S.day += 15; S.hour = 6; ZH.persDawn(); out.grief.after = ZH.grieving(g); }
     window.ZH_CLOCK = 0; out.off = ZH.persWork(a) === 0 && ZH.persBondMul(d, e) === 1 && !ZH.clashOf(d, e); delete window.ZH_CLOCK;
     return out; });
   console.log('  ' + JSON.stringify(r));
@@ -43,6 +47,9 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
   ok(r.row.sulk && r.row.sulking && r.row.talk && r.row.talk.length === 2, 'they bicker in two lines and sulk ' + JSON.stringify(r.row.talk));
   ok(!r.makeup.d && !r.makeup.e && r.makeup.lines, 'next morning they make up ' + JSON.stringify(r.makeup.lines));
   ok(r.greet.greeted && r.greet.lines && /Welcome/.test(r.greet.lines[0]), 'a newcomer gets a hello ' + JSON.stringify(r.greet.lines));
+  ok(r.hard.nerve === 0 && r.hard.chg.includes('Hardened: five hard nights'), 'a jumpy person is hardened by five hard nights ' + JSON.stringify(r.hard));
+  ok(r.open.social === 0 && r.open.chg.includes('Opened up: three close friends'), 'a private person with three close friends opens up');
+  ok(r.grief.on && r.grief.html && !r.grief.after, 'a close loss makes them quieter for about two weeks, shown on the card');
   ok(r.off, 'ZH_CLOCK = 0 gives the old rules');
   ok(p.errs.length === 0, 'no page errors ' + p.errs.slice(0, 3));
   await b.close(); console.log(bad ? `FAILED (${bad})` : 'PASS'); process.exit(bad ? 1 : 0);

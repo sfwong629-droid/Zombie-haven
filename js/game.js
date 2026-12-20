@@ -4831,6 +4831,7 @@ function growUp(k) {
   v.src = 'grown'; v.age = 18; S.sv.push(v); SFX('reward'); showEventPopup({ title: '🧑 ' + k.name.toUpperCase() + ' HAS GROWN UP', text: `${k.name} is ready to help the Haven. Give them a profession from the survivor panel (Job tab).`, gains: 'New resident · Civilian Lv.1 · stats from the parents' + traitTag(v) }); ui();
 }
 function bondsOnDeath(s) {   /* grief, and the bonds are cleared */
+  for (const q of S.sv) persLoss(q, s);   /* personality step 5: a loss changes them for a while */
   for (const q of S.sv) { const v = bondOf(q, s), gm = hasT(q, 'caring') ? 1.5 : hasT(q, 'loner') ? .3 : 1; if (q.partner === s.id) { q.partner = null; q.sat = Math.max(0, (q.sat || 0) - 30 * gm); q.why = 'Grieving for ' + s.name; moodAdd(q, -30 * gm, 'grieving for ' + s.name); } else if (v >= BOND.friend) { q.sat = Math.max(0, (q.sat || 0) - (v >= BOND.close ? 20 : 12) * gm); q.why = 'Grieving for ' + s.name; moodAdd(q, -(v >= BOND.close ? 20 : 12) * gm, 'grieving for ' + s.name); } if (q.rel) delete q.rel[s.id]; }
   for (const k of S.kids || []) k.parents = k.parents.filter((id) => id !== s.id);
 }
@@ -5202,7 +5203,7 @@ function makePers(s) {
   if (d.social === 1) swap('crowds', 'quiet'); if (d.social === -1 && likes.includes('crowds') && !likes.includes('quiet') && dislike !== 'quiet') likes[likes.indexOf('crowds')] = 'quiet';
   return { d, sleep, habits: habits.slice(0, 3), likes, dislike, v: 1 };
 }
-function persOf(s) { if (!s) return null; if (!s.pers || !s.pers.d) s.pers = makePers(s); return s.pers; }
+function persOf(s) { if (!s) return null; if (!s.pers || !s.pers.d) s.pers = ((s.parents || []).length && !s.founder && persFromParents(s)) || makePers(s); return s.pers; }
 const persWord = (k, v) => { const x = PDIALS.find((q) => q.k === k); return !x || !v ? '' : v > 0 ? x.hi : x.lo; };
 /* the card's line: up to three words, only what stands out (round 2 of the polish: no more on a phone) */
 function persWords(s) {
@@ -5223,6 +5224,9 @@ function persHtml(u, tall, row) {
   for (const k of p.habits) { const hb = HABITS[k]; if (hb) h += tall(hb.icon, hb.name, sub('h:' + k)); }
   h += row('Likes', p.likes.map((k) => LIKES[k][0] + ' ' + LIKES[k][1]).join(', '));
   if (p.dislike) h += row('Dislikes', LIKES[p.dislike][0] + ' ' + LIKES[p.dislike][1]);
+  for (const c of p.chg || []) h += tall('🌱', c.t, 'Day ' + c.d);
+  if (grieving(u)) h += tall('🕯️', 'Quieter since losing ' + p.grief.n, 'For about two weeks');
+  if (p.kid) h += row('Takes after', 'Both parents');
   return `<div class="phSec">Personality</div><div class="phCard">${h}</div>`;
 }
 /* Personality step 2: own clocks (study "Survivor behaviour", design section; owner, 20 Dec: "Yes, start with step 1 now", then "add more work").
@@ -5234,8 +5238,9 @@ const shiftOff = (s) => ({ early: -1, owl: 1 }[sleepOf(s)] || 0);
 const myShifts = (s) => { const o = s ? shiftOff(s) : 0; return o ? shifts().map(([a, b]) => [Math.max(5, a + o), Math.min(19, b + o)]) : shifts(); };
 const myShiftNow = (s) => myShifts(s).find(([a, b]) => S.hour >= a && S.hour < b);
 function clockWake(s) { const t = sleepOf(s), k = (s.id * 263) % 1500; return t === 'early' ? -1000 + (k % 700) : t === 'owl' ? 1300 + (k % 900) : k - 500; }   /* ticks after 6:00: early 5:00-5:42, regular 5:30-7:00, owl 7:18-8:12 */
+const nightAlert = () => S.day === S.nextBoss || S.bossOn != null || activeZ() >= 8;   /* a boss night or a crowd at the walls: nobody turns in early */
 function bedBar(s) {   /* how tired before bed at night (the old rule when clocks are off) */
-  const t = sleepOf(s), late = S.hour >= 22 || S.hour < 5, j = (s.id * 7) % 12;
+  const t = sleepOf(s) === 'early' && nightAlert() ? 'regular' : sleepOf(s), late = S.hour >= 22 || S.hour < 5, j = (s.id * 7) % 12;
   if (t === 'early') return 15 - (S.hour >= 21 || S.hour < 5 ? 30 : 0) + j;
   if (t === 'owl') return clockOn() ? (S.hour < 5 ? 15 : S.hour >= 23 ? 80 : 100) + j : 60 - (late ? 30 : 0) + j;   /* owls stay up until about midnight to 1:00 */
   return (hasT(s, 'owl') ? 60 : 35) - (late ? 30 : 0) + j;
@@ -5256,7 +5261,7 @@ function napNow(s) {   /* one short nap a day in their own bed, when really tire
    - Habits you can see: humming at work (🎶, workmates cheer up a little), the worrier fretting when food or water is short (😟),
      jokes at the fire (🤡: cheerful people laugh, gloomy ones groan), the storyteller drawing a crowd (friendships grow faster),
      notes in free time (📓), early birds watching the sunrise (🌅). */
-const dl = (s, k) => (clockOn() && s && s.name ? persOf(s).d[k] || 0 : 0);
+const dl = (s, k) => (clockOn() && s && s.name ? (k === 'outlook' && grieving(s) ? -1 : persOf(s).d[k] || 0) : 0);
 const hasH = (s, h) => clockOn() && s && s.name && persOf(s).habits.includes(h);
 const famAt = (s) => (s && s.post && DEFS[s.post.type] ? DEFS[s.post.type].fam : '');
 function persWork(s) {
@@ -5280,14 +5285,14 @@ const LIKE_ON = {   /* is this like met right now? */
 const LIKE_HATE = { crowds: (s) => S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 4).length >= 6, quiet: (s) => !isNight() && S.sv.filter((q) => q !== s && q.w && dist(q.w, s.w) < 6).length === 0 };   /* a dislike bites a little harder to trigger */
 const persMood = (s, v, why) => { s.sat = Math.max(0, Math.min(100, (s.sat || 0) + v)); moodAdd(s, v, why); };
 function persHour() {   /* once a game hour */
-  if (!clockOn()) return; persSocialHour(); const lowFood = (() => { try { const r = rationNeed(); return S.food < r.f * 1.2 || S.water < r.w * 1.2; } catch (e) { return false; } })();
+  if (!clockOn()) return; if (S.hour % 24 === 6) persDawn(); persSocialHour(); const lowFood = (() => { try { const r = rationNeed(); return S.food < r.f * 1.2 || S.water < r.w * 1.2; } catch (e) { return false; } })();
   for (const s of S.sv) { if (!s.w || s.hp <= 0 || ['away', 'down', 'hospital', 'errand'].includes(s.mode) || s.sleeping) continue; const p = persOf(s);
     for (const k of p.likes) if (LIKE_ON[k] && LIKE_ON[k](s)) { persMood(s, .5, 'likes ' + LIKES[k][1]); if (rnd() < .3) emote(s, LIKES[k][0], 80); }
-    if (p.dislike && (LIKE_HATE[p.dislike] || LIKE_ON[p.dislike])(s)) { persMood(s, -.5, 'dislikes ' + LIKES[p.dislike][1]); if (rnd() < .25) emote(s, '😒', 80); }
-    const o = p.d.outlook || 0; if (o > 0 && s.sat < 70) persMood(s, .3, 'cheerful'); if (o < 0 && s.sat > 50) persMood(s, -.2, 'gloomy');
+    if (p.dislike && (LIKE_HATE[p.dislike] || LIKE_ON[p.dislike])(s)) { persMood(s, -.3, 'dislikes ' + LIKES[p.dislike][1]); if (rnd() < .25) emote(s, '😒', 80); }
+    const o = dl(s, 'outlook'); if (o > 0 && s.sat < 70) persMood(s, .3, 'cheerful'); if (o < 0 && s.sat > 50) persMood(s, -.1, 'gloomy');
     if (p.habits.includes('hums') && s.mode === 'work') { if (rnd() < .5) emote(s, '🎶', 90); for (const q of S.sv) if (q !== s && q.w && q.mode === 'work' && dist(q.w, s.w) < 4) persMood(q, .2, s.name + "'s humming"); }
     if (p.habits.includes('worry') && lowFood) { persMood(s, -.5, 'worrying about supplies'); if (rnd() < .4) emote(s, '😟', 90); }
-    if (p.habits.includes('jokes') && s.mode === 'campfire') { emote(s, '🤡', 90); for (const q of S.sv) if (q !== s && q.mode === 'campfire') { const qo = persOf(q).d.outlook || 0; if (qo > 0) { persMood(q, .5, s.name + "'s jokes"); emote(q, '😂', 70); } else if (qo < 0) { persMood(q, -.3, s.name + "'s jokes"); emote(q, '🙄', 70); } } }
+    if (p.habits.includes('jokes') && s.mode === 'campfire') { emote(s, '🤡', 90); for (const q of S.sv) if (q !== s && q.mode === 'campfire') { const qo = dl(q, 'outlook'); if (qo > 0) { persMood(q, .5, s.name + "'s jokes"); emote(q, '😂', 70); } else if (qo < 0) { persMood(q, -.3, s.name + "'s jokes"); emote(q, '🙄', 70); } } }
     if (p.habits.includes('stories') && s.mode === 'campfire') { emote(s, '🔥', 90); for (const q of S.sv) if (q !== s && q.mode === 'campfire') addBond(s, q, 1); }
     if (p.habits.includes('notes') && ['free', 'wait'].includes(s.mode) && rnd() < .4) emote(s, '📓', 90);
     if (p.habits.includes('books') && ['free', 'wait'].includes(s.mode) && rnd() < .4) emote(s, '📚', 90);
@@ -5326,7 +5331,7 @@ function persSocialHour() {
     if (s.sulk && S.hour >= 6 && s.sulk.d < S.day) { const q = S.sv.find((x) => x.id === s.sulk.w); if (S.hour >= 11 || !q || !q.w || q.hp <= 0) { s.sulk = null; if (q && q.sulk && q.sulk.w === s.id) q.sulk = null; continue; } if (freeNow(s) && freeNow(q)) { s.sulk = null; if (q.sulk && q.sulk.w === s.id) q.sulk = null; persSay(s, q, MAKEUP[Math.floor(rnd() * MAKEUP.length)]); emote(s, '🤝', 90); } continue; }
     /* bicker */
     if (!s.sulk && rnd() < .25) { const q = freeNow(s) && S.sv.find((x) => x !== s && x.w && x.hp > 0 && freeNow(x) && !x.sulk && dist(x.w, s.w) < 6 && clashOf(s, x)); const k = q && clashOf(s, q);
-      if (q && k) { s.argued ||= {}; if ((s.argued[q.id] || -9) <= S.day - 3) { s.argued[q.id] = S.day; (q.argued ||= {})[s.id] = S.day; const L = ARGUE[k]; persSay(s, q, L[Math.floor(rnd() * L.length)]);
+      if (q && k) { s.argued ||= {}; if ((s.argued[q.id] || -9) <= S.day - 3) { s.argued[q.id] = S.day; (q.argued ||= {})[s.id] = S.day; const L = ARGUE[k], first = { 'neat-messy': 'neat', 'jokes-worry': 'jokes', 'hums-light': 'light' }[k], s1 = persOf(s).habits.includes(first) ? s : q; persSay(s1, s1 === s ? q : s, L[Math.floor(rnd() * L.length)]);   /* the neat one, the joker or the light sleeper starts it */
         s.sulk = { w: q.id, d: S.day, t: tick + 24000 }; q.sulk = { w: s.id, d: S.day, t: tick + 24000 }; emote(q, '😤', 100); const b = bondOf(s, q); s.rel ||= {}; q.rel ||= {}; s.rel[q.id] = q.rel[s.id] = Math.max(0, b - 6);   /* the talk itself gives +3 back */
         persMood(s, -1, 'a row with ' + q.name); persMood(q, -1, 'a row with ' + s.name); } } }
     /* greet a newcomer */
@@ -5334,7 +5339,32 @@ function persSocialHour() {
       if (g) { s.greeted = 1; emote(g, '👋', 110); addBond(g, s, 6); persMood(s, 2, g.name + ' said hello'); persSay(g, s, [`Welcome. I'm ${g.name}. Shout if you need anything.`, 'Thanks. Really.']); } }
   }
 }
-window.ZH_PERS = { clashOf, persBondMul, persSocialHour, persWork, persHour, persDrive, persSocial, persOf, clockOn, sleepOf, myShifts, bedBar, wakeText };   /* for checks and the balance census */
+/* Personality step 5: people change, slowly (same study). The card says why.
+   - Hardened: a jumpy person who lives through five nights of fighting becomes middling ("Hardened: five hard nights").
+   - Opened up: a private person with three close friends becomes middling ("Opened up: three close friends").
+   - A loss: someone whose partner or close friend dies is quieter (gloomy) for about two weeks, then comes back.
+   - Children who grow up take each dial from one parent or the other, the sleep type of one, and a habit of their own. */
+const grieving = (s) => !!(s && s.pers && s.pers.grief && s.pers.grief.until > S.day);
+function persLoss(q, s) {   /* from bondsOnDeath, before the bonds are cleared */
+  if (!q || !s || q === s || !q.name) return; const v = bondOf(q, s); if (q.partner !== s.id && v < BOND.close) return;
+  persOf(q).grief = { n: s.name, until: S.day + 14 };
+}
+const persChg = (s, k, txt) => { const p = persOf(s); p.chg ||= []; if (p.chg.some((c) => c.k === k)) return false; p.chg.push({ k, t: txt, d: S.day }); if (p.chg.length > 4) p.chg.shift(); return true; };
+function persDawn() {   /* 6:00 */
+  const fought = S.barkFought === S.day || S.barkFought === S.day - 1;
+  for (const s of S.sv) { if (!s.name || s.hp <= 0 || s.mode === 'away') continue; const p = persOf(s);
+    if (fought) p.hard = (p.hard || 0) + 1;
+    if (p.d.nerve === -1 && (p.hard || 0) >= 5 && persChg(s, 'hard', 'Hardened: five hard nights')) { p.d.nerve = 0; note('routine', `${s.name} isn't as jumpy any more: five hard nights.`, { at: s.w, float: '🌱 HARDENED', col: '#b6f0ff' }); }
+    if (p.d.social === -1) { const close = Object.entries(s.rel || {}).filter(([id, v]) => v >= BOND.close && S.sv.some((q) => q.id === +id)).length; if (close >= 3 && persChg(s, 'open', 'Opened up: three close friends')) { p.d.social = 0; note('routine', `${s.name} has opened up: three close friends.`, { at: s.w, float: '🌱 OPENED UP', col: '#b6f0ff' }); } }
+    if (p.grief && p.grief.until <= S.day) { const n = p.grief.n; p.grief = null; if (p.d.outlook > 0) note('routine', `${s.name} is smiling again. They still talk about ${n}.`, { at: s.w }); }
+  }
+}
+function persFromParents(s) {   /* a grown child: each dial from one parent or the other */
+  const P = (s.parents || []).map((id) => S.sv.find((q) => q.id === id)).filter(Boolean); if (!P.length) return null;
+  const r = (salt, n) => persHash(s, salt) % n, d = {}; for (const x of PDIALS) d[x.k] = persOf(P[r('p' + x.k, P.length)]).d[x.k] || 0;
+  const own = makePers({ ...s, parents: null }); return { ...own, d, sleep: persOf(P[r('psl', P.length)]).sleep, habits: own.habits.slice(0, 1), v: 1, kid: 1 };
+}
+window.ZH_PERS = { persDawn, persLoss, grieving, persFromParents, clashOf, persBondMul, persSocialHour, persWork, persHour, persDrive, persSocial, persOf, clockOn, sleepOf, myShifts, bedBar, wakeText };   /* for checks and the balance census */
 /* ---------------- V2.19 guided goals (one system at a time, then random missions) + event log ---------------- */
 let LES = null;   /* the lesson on now (17 Dec, see lesTick): { k: the ask, b: the thing to build, end: 1 on the last card } */
 const GUIDE = [
