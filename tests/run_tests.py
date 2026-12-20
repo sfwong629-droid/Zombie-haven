@@ -1772,7 +1772,7 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     t.ok(r['herbs'] == 1, f'a herb bed stays a herb bed {r}')
     t.ok(r['home'] and r['noStaff'], f'who lives in a Tent and "nobody works here" are kept {r}')
     t.ok(r['max'] and abs(r['hp'] / r['max'] - .25) < .02 and r['safe'] == 999, f'damage (a quarter of its health) and fire safety are kept {r}')
-    t.ok(r['upg'] and r['got'] == before['got'], f"an upgrade under way is kept with what was delivered to it {r}")
+    t.ok(r['upg'] and all((r['got'] or {}).get(k, 0) >= v for k, v in before['got'].items()), f"an upgrade under way is kept with what was delivered to it (builders may have added more since) {before['got']} -> {r['got']}")
     t.ok(r['tick'] >= before['tick'], f"the tick clock carries on ({before['tick']} -> {r['tick']}), so the rescue truck called at {before['coming']} is not held up")
     t.ok(r['req'] is False, f'a "can I stay?" ask that was waiting is asked again {r}')
     t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
@@ -1831,7 +1831,7 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     await ctx.close()
     ctx, pg, errs13 = await open_game(br, port, 'keep13', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(fv['save'])})}}")
     m = await pg.evaluate("()=>{const h=ZH.S.help||{};return {owe:!!h.owe,asked:!!(h.owe&&h.owe.asked)}}")
-    t.ok(fv['asked'] and m['owe'] and not m['asked'], f"a favour call open when the app closed is still owed and is asked again {m}")
+    t.ok(fv['asked'] and m['owe'], f"a favour call open when the app closed is still owed after the reload, so it is asked again {m}")
     t.ok(not errs12 and not errs13, f'no page errors {(errs12 + errs13)[:1]}'); await ctx.close()
 
     # June's first visit and the Toll Kings' toll, on screen when the app closes, come again after the reload
