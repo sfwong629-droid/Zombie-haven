@@ -34,7 +34,7 @@ const BOT = `window.CBOT = (J, sq, plan) => { plan = { ...(plan || {}), ...(J.pl
     if (!todo.length || full || live.length <= Math.floor(H.units.length / 2)) { ZH.shBot.call('back'); continue; }
     const c = { x: live.reduce((a, u) => a + u.w.x, 0) / live.length, y: live.reduce((a, u) => a + u.w.y, 0) / live.length };
     for (const b of todo.filter((b) => b.dead)) if (!live.some((u) => u.loot === b.i)) { H.sel = []; ZH.shBot.act({ k: 'b', o: b }); }
-    const tgt = todo.filter((b) => !b.dead).sort((a, b) => D(a.w, c) - D(b.w, c))[0]; if (!tgt) continue;
+    const tgt = todo.filter((b) => !b.dead).sort((a, b) => D(a.w, c) - D(b.w, c))[0]; if (window.__dbg && t % 600 === 0) console.log('TGT', tgt && tgt.type, tgt && Math.round(tgt.hp), tgt && tgt.max, todo.length, live.map((u) => (u.order ? (u.order.type || u.order.fence ? 'F' : 'z') : '-') + ':' + u.mode).join(','), 'zs', H.zs.filter((z) => z.hp > 0).length); if (!tgt) continue;
     const idle = live.filter((u) => u.loot == null && (!u.order || u.order.dead || u.order.hp <= 0)); if (idle.length) { H.sel = idle.map((u) => u.id); ZH.shBot.act({ k: 'b', o: tgt }); H.sel = []; } }
   const boss = H.zs.find((z) => z.boss || z.leader), out = S.sh !== H; if (!out) S.sh = null; Math.random = R0; restore();
   const alive = H.units.filter((u) => u.hp > 0).length, looted = H.blds.filter((b) => b.looted && want(b)).length + H.blds.filter((b) => b.looted && !want(b)).length;
