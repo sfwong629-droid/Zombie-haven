@@ -1974,7 +1974,7 @@ let curMap = 'farm';
 /* 3D.296 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 2 in 13-LONG-GAME 3a: wood does not run out on day 1). In every bot
    town wood was at 0 from the end of the first day: the first buildings cost more wood than four people chop. Up to level 3 (about the first
    sitting) a felled load of wood carries EARLY_WOOD more, and the Roadside Camp starts with 20 wood (was 12). */
-const EARLY_WOOD = 2, earlyWood = () => ((S.lvl || 1) <= 3 ? EARLY_WOOD : 0);
+const EARLY_WOOD = 2, earlyWood = () => ((S.lvl || 1) <= ((window.ZH_BAL || {}).earlyWoodLv ?? 3) ? ((window.ZH_BAL || {}).earlyWoodAmt ?? EARLY_WOOD) : 0);   /* BAL-TEST earlyWoodLv/earlyWoodAmt */
 function setMap(k) { k = MAPS[k] ? k : 'road'; const M = MAPS[k]; S.map = k; curMap = k;
   const L = { tree: TREE_SPOTS, rock: ROCK_SPOTS, car: CAR_SPOTS, bin: BIN_SPOTS, crate: CRATE_SPOTS, debris: DEBRIS_SPOTS }; for (const q in L) { L[q].length = 0; L[q].push(...MAP_BASE[q].map((p) => [...p])); }
   Wd.setFarm(k === 'farm'); FARM_SALV.length = 0; if (k === 'farm') farmLand();
@@ -2036,7 +2036,7 @@ function resWant(r) {   // how badly the town wants more of r right now (0 = not
 function tryGather(s) {
   if (isNight() || s.job === 'Guard' || dhCalled()) return false;   /* 3D.426: nobody sets out while the day horde is called in */   /* 3D.64 owner: Guards don't chop wood; they patrol */
   const busy = new Set(S.sv.filter((q) => q !== s && q.gatherAt).map((q) => q.gatherAt)), town = { x: (Wd.BUILD.x0 + Wd.BUILD.x1 + 1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1 + 1) / 2 };
-  const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), 6); });
+  const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), (window.ZH_BAL || {}).treeZ ?? 6); });   /* BAL-TEST treeZ */
   const near = (l) => l.sort((a, b) => dist(s.w, tc(a.x, a.y)) - dist(s.w, tc(b.x, b.y)))[0];
   let t = null; const marked = live.filter((n) => nodeState(n.x, n.y) === 'marked');
   if (marked.length && rnd() < .9) t = near(marked);
@@ -3064,7 +3064,7 @@ function bossWatch() {
 }
 const NIGHT_WAVES = [1, .25, .25];   /* 3D.70: share of the night's horde in each wave (1.5x the night cap in all) */
 const NIGHT_ERA2 = .65;   /* W295: ordinary nights at levels 6 to 10 are about a third smaller (era 2 had 1 quiet night in 4; measured 23% quiet at 1, 36% at .8, 54% at .65); boss nights, raids and the day are untouched. Balance studies can set ZH_BAL.night2 */
-const nightK = () => ((S.lvl || 1) >= 6 && (S.lvl || 1) <= 10 ? ((window.ZH_BAL || {}).night2 ?? NIGHT_ERA2) : 1);
+const nightK = () => ((S.lvl || 1) >= 6 && (S.lvl || 1) <= 10 ? ((window.ZH_BAL || {}).night2 ?? NIGHT_ERA2) : (S.lvl || 1) >= 3 && (S.lvl || 1) <= 5 ? ((window.ZH_BAL || {}).night1 ?? 1) : 1);   /* BAL-TEST night1: ordinary nights at levels 3-5 */
 const nightWave = () => (S.hour >= 23 || (S.hour >= 2 && S.hour < 6) ? (S.hour >= 23 ? 1 : 2) : S.hour >= 20 ? 0 : 1);   /* dusk 20:00, 23:00, 02:00 */
 function monsterGeneration() {
   bossWatch(); crisisTick(); finaleTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
@@ -3235,9 +3235,9 @@ const mobCap = () => BIG_HORDE.cap[Math.min(3, Math.floor(((S.lvl || 1) - 1) / 5
    strength, and the usual boss night was half the size wanted in eras 1 and 2 and a third in era 3. The first group is never more than may
    stand at once, and the rest come faster when there are many, so that a big horde has arrived within about 4.5 game hours. */
 const MOB_LVL = [0, 16, 24, 32, 40, 48, 64, 76, 88, 100, 112, 150, 170, 190, 210, 230, 240, 240, 240, 240, 240];
-const bossMob = () => MOB_LVL[Math.max(1, Math.min(MOB_LVL.length - 1, S.lvl || 1))];
+const bossMob = () => { const l = Math.max(1, Math.min(MOB_LVL.length - 1, S.lvl || 1)), o = ((window.ZH_BAL || {}).mob || {})[l]; return o ?? MOB_LVL[l]; };   /* BAL-TEST mob: {level: size} */
 const mobGap = () => Math.max(20, Math.min(BIG_HORDE.gap, Math.floor(4500 / Math.max(1, S.mobLeft0 || 1))));
-function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * BIG_HORDE.hp)); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
+function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; const B1 = (S.lvl || 1) >= 3 && (S.lvl || 1) <= 5 ? (window.ZH_BAL || {}) : {}; z.hp = z.max = Math.max(1, Math.round(z.max * BIG_HORDE.hp * (B1.mobHp1 || 1))); z.pw = (z.pw || 1) * BIG_HORDE.hit * (B1.mobHit1 || 1); if (B1.mobRun1 && z.type === 'walker' && rnd() < B1.mobRun1) { z.type = 'runner'; } return z; }   /* BAL-TEST mobHp1/mobHit1/mobRun1 at levels 3-5 */
 /* 3D.269 (owner, 21 Nov, W201 "a"): on the level's boss night the horde arrives first and the boss walks in behind it, when BOSS_LAST.share of
    the horde has come or BOSS_LAST.hours game hours have passed, whichever is first. Before, the boss led: the fighters killed him while most
    of his horde still waited outside, the horde then broke, and a boss night brought half the zombies wanted or fewer (08-BALANCE, section 12).
@@ -3257,8 +3257,8 @@ const ERA1_EARLY = (upTo) => (S.lvl || 1) <= upTo;
 const threatNow = () => Math.floor(hDay() / 4);
 function spawnBoss(force, escort, lead) {   /* lead (3D.269): the horde is already here (hordeStart); the boss walks in where it came in and brings no first group */   /* 3D.261: escort = a boss that is not the level's boss night (a crisis, a faction's boss, the last stand): it brings a third of the level's horde, about what it brought before */
   const a = lead && S.mobAt ? S.mobAt : spawnPoint(), d = zombieTypes.boss, tr = S.terr || 0, ks = Object.keys(BOSS_KINDS).filter((k) => k !== S.lastBoss), bk = force || (ERA1_EARLY(2) ? 'mutant' : ks[Math.floor(rnd() * ks.length)]), K = BOSS_KINDS[bk]; if (!force) S.lastBoss = bk;
-  const L = avgLevel(), early = ERA1_EARLY(5) ? .6 : 1, bhp = Math.round((300 + 50 * L + 80 * tr) * (1 + .04 * hDay()) * DF().z * early);   /* V3D.13: gentler in the first two weeks */   /* V2.24: scales with the survivors' levels, not the Haven rank */
-  S.z.push({ type: 'boss', bk, boss: true, pw: (1.25 + .03 * hDay()) * (ERA1_EARLY(5) ? .75 : 1), w: tc(a[0], a[1]), hp: bhp, max: bhp, cool: 40, phase: 0, dest: null, mode: 'appear', stateTicks: 60, target: null, path: null, siege: true, blocked: 0, goal: null, goalT: 0, wallT: null });
+  const L = avgLevel(), early = ERA1_EARLY((window.ZH_BAL || {}).early ?? 5) ? .6 : 1, bhp = Math.round((300 + 50 * L + 80 * tr) * (1 + .04 * hDay()) * DF().z * early);   /* V3D.13: gentler in the first two weeks */   /* V2.24: scales with the survivors' levels, not the Haven rank */
+  S.z.push({ type: 'boss', bk, boss: true, pw: (1.25 + .03 * hDay()) * (ERA1_EARLY((window.ZH_BAL || {}).early ?? 5) ? .75 : 1), w: tc(a[0], a[1]), hp: bhp, max: bhp, cool: 40, phase: 0, dest: null, mode: 'appear', stateTicks: 60, target: null, path: null, siege: true, blocked: 0, goal: null, goalT: 0, wallT: null });
   { const bz = S.z[S.z.length - 1]; bz.hp = bz.max = Math.round(bz.hp * K.hp); }
   const mob = lead ? lead.mob : escort ? Math.round(bossMob() / 3) : bossMob(), first = lead ? 0 : Math.max(0, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* 3D.274: the first group only fills the room left under the limit; the rest stream in */ for (let i = 0; i < first; i++) mobZombie(a); if (lead) S.mobLeft = lead.left; else S.mobLeft = S.mobLeft0 = mob - first; S.mobAt = [a[0], a[1]];   /* 3D.199: the rest follow in monsterGeneration */
   lureFire();   /* 3D.76 */
@@ -4267,7 +4267,7 @@ const upkeepTotal = () => world.buildings.reduce((a, b) => a + upkeepOf(b), 0);
 function payUpkeep() {   /* at day end: pay in order of importance (water, food, medical first); what can't be paid runs at half output tomorrow */
   const order = ['barrel', 'water', 'well', 'pump', 'farm', 'field', 'irrig', 'greenhouse', 'medic', 'clinic', 'hospital', 'scrapyard', 'canteen', 'mess', 'house'];   /* audit: every water and food type, the new ones included */
   const list = [...world.buildings].sort((a, b) => ((order.indexOf(a.type) + 1) || 99) - ((order.indexOf(b.type) + 1) || 99));
-  let paid = 0, unpaid = 0, pw = 0; for (const b of list) { const c = upkeepOf(b), w = Math.min(c / 2, S.wood || 0), m = c - w; if (S.mat >= m) { S.mat -= m; S.wood = (S.wood || 0) - w; paid += m; pw += w; b.unpaid = false; } else if ((S.wood || 0) >= c) { S.wood -= c; pw += c; b.unpaid = false; } else { b.unpaid = true; unpaid++; } } flow('mat', 'Upkeep', -paid); flow('wood', 'Upkeep', -pw);   /* V3D.25: upkeep is half wood, half scrap (either covers the other) */
+  let paid = 0, unpaid = 0, pw = 0; for (const b of list) { const c = upkeepOf(b), w = (window.ZH_BAL || {}).upkScrap ? (S.mat >= c ? 0 : Math.min(c - Math.max(0, S.mat), S.wood || 0)) : Math.min(c / 2, S.wood || 0), m = c - w;   /* BAL-TEST upkScrap: scrap pays first, wood only covers what scrap cannot */ if (S.mat >= m) { S.mat -= m; S.wood = (S.wood || 0) - w; paid += m; pw += w; b.unpaid = false; } else if ((S.wood || 0) >= c) { S.wood -= c; pw += c; b.unpaid = false; } else { b.unpaid = true; unpaid++; } } flow('mat', 'Upkeep', -paid); flow('wood', 'Upkeep', -pw);   /* V3D.25: upkeep is half wood, half scrap (either covers the other) */
   if (unpaid) { note('important', `⚠ ${unpaid} BUILDING${unpaid > 1 ? 'S' : ''} UNPAID — HALF OUTPUT`, { log: `Not enough scrap for upkeep: ${unpaid} building${unpaid > 1 ? 's run' : ' runs'} at half output tomorrow. Build a Scrapyard or scavenge for scrap.` }); }
   return { paid, unpaid };
 }

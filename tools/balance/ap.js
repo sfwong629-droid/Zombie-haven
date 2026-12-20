@@ -184,7 +184,7 @@
       for (const [x, y] of cand) { const r = Z.tryPost(x, y); if (r.ok) { if (S.posts.length === 2) r.post.sched = 'day'; AP.events.push('post ' + x + ',' + y + '@d' + S.day); break; } }
     }
     // answer story popups with a random choice (and close plain ones)
-    for (let i = 0; i < 8; i++) { const bs = [...document.querySelectorAll('#eventModal button')]; if (!bs.length) break; bs[Math.floor(Math.random() * bs.length)].click(); }
+    for (let i = 0; i < 8; i++) { const bs = [...document.querySelectorAll('#eventModal button')]; if (!bs.length) break; const wel = AP.welcome && bs.find((q) => q.textContent.trim() === 'Welcome' && !q.disabled); (wel || bs[Math.floor(Math.random() * bs.length)]).click(); }   /* 20 Dec (early-game balance): AP.welcome = a player who says Welcome to every newcomer at the gate; the random pick turned two in three away and held the first levels back */
     if ((S.fallen || []).length > AP.nf) { const zs = S.z.filter((z) => z.hp > 0); const ty = {}; zs.forEach((z) => ty[z.type] = (ty[z.type] || 0) + 1);
       for (const f of S.fallen.slice(AP.nf)) { const c = /fever/.test(f.cause || '') ? 'fever' : /bled/.test(f.cause || '') ? 'bled' : (f.cause || '?').slice(0, 30); X.causes[c] = (X.causes[c] || 0) + 1; if (c === 'fever') X.feverDied++; } for (const f of S.fallen.slice(AP.nf)) AP.deaths.push({ d: S.day, h: S.hour, who: f.job + ' L' + f.l, cause: f.cause, trait: f.trait, z: ty, broken: allWalls().filter((w) => w.broken).length, down: S.sv.filter((q) => q.mode === 'down').length, med: S.sv.filter((q) => q.mode === 'hospital').length });
       AP.nf = S.fallen.length; }

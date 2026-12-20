@@ -39,7 +39,7 @@ let curMap = 'farm';
 /* 3D.296 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 2 in 13-LONG-GAME 3a: wood does not run out on day 1). In every bot
    town wood was at 0 from the end of the first day: the first buildings cost more wood than four people chop. Up to level 3 (about the first
    sitting) a felled load of wood carries EARLY_WOOD more, and the Roadside Camp starts with 20 wood (was 12). */
-const EARLY_WOOD = 2, earlyWood = () => ((S.lvl || 1) <= 3 ? EARLY_WOOD : 0);
+const EARLY_WOOD = 2, earlyWood = () => ((S.lvl || 1) <= ((window.ZH_BAL || {}).earlyWoodLv ?? 3) ? ((window.ZH_BAL || {}).earlyWoodAmt ?? EARLY_WOOD) : 0);   /* BAL-TEST earlyWoodLv/earlyWoodAmt */
 function setMap(k) { k = MAPS[k] ? k : 'road'; const M = MAPS[k]; S.map = k; curMap = k;
   const L = { tree: TREE_SPOTS, rock: ROCK_SPOTS, car: CAR_SPOTS, bin: BIN_SPOTS, crate: CRATE_SPOTS, debris: DEBRIS_SPOTS }; for (const q in L) { L[q].length = 0; L[q].push(...MAP_BASE[q].map((p) => [...p])); }
   Wd.setFarm(k === 'farm'); FARM_SALV.length = 0; if (k === 'farm') farmLand();
@@ -101,7 +101,7 @@ function resWant(r) {   // how badly the town wants more of r right now (0 = not
 function tryGather(s) {
   if (isNight() || s.job === 'Guard' || dhCalled()) return false;   /* 3D.426: nobody sets out while the day horde is called in */   /* 3D.64 owner: Guards don't chop wood; they patrol */
   const busy = new Set(S.sv.filter((q) => q !== s && q.gatherAt).map((q) => q.gatherAt)), town = { x: (Wd.BUILD.x0 + Wd.BUILD.x1 + 1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1 + 1) / 2 };
-  const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), 6); });
+  const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), (window.ZH_BAL || {}).treeZ ?? 6); });   /* BAL-TEST treeZ */
   const near = (l) => l.sort((a, b) => dist(s.w, tc(a.x, a.y)) - dist(s.w, tc(b.x, b.y)))[0];
   let t = null; const marked = live.filter((n) => nodeState(n.x, n.y) === 'marked');
   if (marked.length && rnd() < .9) t = near(marked);
