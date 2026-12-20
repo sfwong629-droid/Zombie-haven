@@ -274,6 +274,7 @@ function chooseLifePurpose(s) {
     const u = urgentNeed(s), b = u && chooseFacility(s, true, URGENT_FOR[u]);
     if (b) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${u}: a quick break, then back to the ${postName(gp)}`; return; }
     s.dest = postPt(gp); s.mode = 'walk'; s.purpose = 'post'; s.path = null; s.stateTicks = 900; s.why = `Heading to the ${postName(gp)} (${(POST_SCHED[gp.sched] || POST_SCHED.night).name.toLowerCase()})`; return; } }
+  persSkip(s);   /* personality: very unhappy people may skip a shift */
   if (onShift(s) && !(s.noWork && s.noWork.b === s.post && s.noWork.t > tick)) {   /* V2.36: on shift → back to work unless something urgent comes first */
     const u = urgentNeed(s), b = u && chooseFacility(s, true, URGENT_FOR[u]);
     if (b) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${u}: quick break at the ${DEFS[b.type].name}, then back to work`; s.returnToWork = true; return; }

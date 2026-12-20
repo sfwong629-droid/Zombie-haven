@@ -2034,7 +2034,8 @@ function resWant(r) {   // how badly the town wants more of r right now (0 = not
   return have < 8 ? 1.8 : have < 15 ? 1 : .5;
 }
 function tryGather(s) {
-  if (isNight() || s.job === 'Guard' || dhCalled()) return false;   /* 3D.426: nobody sets out while the day horde is called in */   /* 3D.64 owner: Guards don't chop wood; they patrol */
+  if (isNight() || s.job === 'Guard' || dhCalled()) return false;
+  { const w = persStayIn(s); if (w) { s.why = w; return false; } }   /* personality: afraid of the dark, shaken after a hard night */   /* 3D.426: nobody sets out while the day horde is called in */   /* 3D.64 owner: Guards don't chop wood; they patrol */
   const busy = new Set(S.sv.filter((q) => q !== s && q.gatherAt).map((q) => q.gatherAt)), town = { x: (Wd.BUILD.x0 + Wd.BUILD.x1 + 1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1 + 1) / 2 };
   const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), 6); });
   const near = (l) => l.sort((a, b) => dist(s.w, tc(a.x, a.y)) - dist(s.w, tc(b.x, b.y)))[0];
@@ -2681,6 +2682,7 @@ function chooseLifePurpose(s) {
     const u = urgentNeed(s), b = u && chooseFacility(s, true, URGENT_FOR[u]);
     if (b) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${u}: a quick break, then back to the ${postName(gp)}`; return; }
     s.dest = postPt(gp); s.mode = 'walk'; s.purpose = 'post'; s.path = null; s.stateTicks = 900; s.why = `Heading to the ${postName(gp)} (${(POST_SCHED[gp.sched] || POST_SCHED.night).name.toLowerCase()})`; return; } }
+  persSkip(s);   /* personality: very unhappy people may skip a shift */
   if (onShift(s) && !(s.noWork && s.noWork.b === s.post && s.noWork.t > tick)) {   /* V2.36: on shift → back to work unless something urgent comes first */
     const u = urgentNeed(s), b = u && chooseFacility(s, true, URGENT_FOR[u]);
     if (b) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${u}: quick break at the ${DEFS[b.type].name}, then back to work`; s.returnToWork = true; return; }
@@ -5267,7 +5269,7 @@ const famAt = (s) => (s && s.post && DEFS[s.post.type] ? DEFS[s.post.type].fam :
 function persWork(s) {
   if (!clockOn() || !s || !s.name) return 0; const f = famAt(s), sat = s.sat || 0;
   return dl(s, 'drive') * .05 + (sat >= 80 ? .03 : sat < 30 ? -.05 : 0) + (hasH(s, 'green') && (f === 'farm' || f === 'greenhouse') ? .1 : 0)
-    + (hasH(s, 'tinker') && ['scrap', 'power', 'pump', 'fuel', 'ammo'].includes(f) ? .05 : 0) + (hasH(s, 'notes') && f === 'research' ? .1 : 0);
+    + (hasH(s, 'tinker') && ['scrap', 'power', 'pump', 'fuel', 'ammo'].includes(f) ? .05 : 0) + (hasH(s, 'notes') && f === 'research' ? .1 : 0) + (likesJob(s, s.job) && s.post ? .05 : 0);
 }
 const persDrive = (s) => 1 + dl(s, 'drive') * .08;   /* how much it takes to walk off the job */
 const persSocial = (s) => 1 + dl(s, 'social') * .5;   /* chat chance */
@@ -5364,7 +5366,22 @@ function persFromParents(s) {   /* a grown child: each dial from one parent or t
   const r = (salt, n) => persHash(s, salt) % n, d = {}; for (const x of PDIALS) d[x.k] = persOf(P[r('p' + x.k, P.length)]).d[x.k] || 0;
   const own = makePers({ ...s, parents: null }); return { ...own, d, sleep: persOf(P[r('psl', P.length)]).sleep, habits: own.habits.slice(0, 1), v: 1, kid: 1 };
 }
-window.ZH_PERS = { persDawn, persLoss, grieving, persFromParents, clashOf, persBondMul, persSocialHour, persWork, persHour, persDrive, persSocial, persOf, clockOn, sleepOf, myShifts, bedBar, wakeText };   /* for checks and the balance census */
+/* More of the design (overnight run, 20 Dec): a job they like, fear of the dark, the morning after a hard night. */
+const LIKE_JOB = { farm: ['Farmer'], cooking: ['Cook'], tinker: ['Mechanic', 'Engineer'], watch: ['Guard', 'Police Officer'], outside: ['Scavenger', 'Farmer'] };
+const HABIT_JOB = { green: ['Farmer'], cook: ['Cook'], tinker: ['Mechanic'], caring: ['Medic'], notes: ['Engineer'], books: ['Engineer'], animals: ['Farmer'] };
+function likesJob(u, j) { if (!u || !u.name) return false; const p = persOf(u); return p.likes.some((k) => (LIKE_JOB[k] || []).includes(j)) || p.habits.some((h) => (HABIT_JOB[h] || []).includes(j)); }
+function persStayIn(s) {   /* a reason not to go out gathering right now, or null */
+  if (!clockOn()) return null;
+  if (hasH(s, 'dark') && S.hour >= 18) return 'Afraid of the dark: not going out after 18:00';
+  if (dl(s, 'nerve') < 0 && S.hour < 12 && (S.barkFought === S.day || S.barkFought === S.day - 1)) return 'Shaken after last night: staying close until noon';
+  return null;
+}
+function persSkip(s) {   /* very unhappy (♥ under 15): may skip one shift, at most once in two days, only while the game runs; the card says why and what helps */
+  if (!clockOn() || !onShift(s) || (s.sat || 0) >= 15 || (s.skipD ?? -9) > S.day - 2 || (s.noWork && s.noWork.t > tick)) return false;
+  const sh = myShiftNow(s); if (!sh || S.hour !== sh[0]) return false;
+  s.skipD = S.day; s.noWork = { b: s.post, t: tick + (sh[1] - S.hour) * 1000 }; s.why = 'Too low to work this shift (♥ under 15): a friend, a House of their own or the campfire would help'; emote(s, '😞', 120); return true;
+}
+window.ZH_PERS = { persSkip, likesJob, persStayIn, persDawn, persLoss, grieving, persFromParents, clashOf, persBondMul, persSocialHour, persWork, persHour, persDrive, persSocial, persOf, clockOn, sleepOf, myShifts, bedBar, wakeText };   /* for checks and the balance census */
 /* ---------------- V2.19 guided goals (one system at a time, then random missions) + event log ---------------- */
 let LES = null;   /* the lesson on now (17 Dec, see lesTick): { k: the ask, b: the thing to build, end: 1 on the last card } */
 const GUIDE = [
@@ -10855,7 +10872,7 @@ function phUnitBody(u, picking, gearPick, busy) {
   }
   if (uTab === 'about') { const t = TRAITS[u.trait], vn = voiceName(u);
     return sec('Stats') + `<div class="phCard phPad">${statsHtml(u)}</div>` + sec('About') + grp(row('Age', ageOf(u)) + (vn ? row('Voice', esc(vn)) : '') + (t && !TRAIT_HOME[u.trait] ? tall('', t.icon + ' ' + t.name, '✔ ' + traitGood(u) + '<br>✖ ' + t.bad) : '')) + persHtml(u, tall, row) + sec('Family and friends') + `<div class="phCard phPad phBonds">${bondsHtml(u)}</div>`; }
-  if (picking) return sec('Change job') + grp(CLASS_LIST.map((j) => { const c = u.cls[j]; return tall('', j, isFighter({ job: j }) ? 'Fights zombies' : 'Hides from zombies', `data-job="${j}" role="button"${j === u.job ? ' style="opacity:.45"' : ''}`, `<span class="v">${j === u.job ? 'Now · ' : ''}Level ${c ? c.l : 1}</span>`); }).join('')) + note('Levels and skills are kept when switching.') + '<button class="act" id="chgCancel">Back</button>';
+  if (picking) return sec('Change job') + grp(CLASS_LIST.map((j) => { const c = u.cls[j]; return tall('', j, (isFighter({ job: j }) ? 'Fights zombies' : 'Hides from zombies') + (clockOn() && likesJob(u, j) ? ' · ❤️ Likes this' : ''), `data-job="${j}" role="button"${j === u.job ? ' style="opacity:.45"' : ''}`, `<span class="v">${j === u.job ? 'Now · ' : ''}Level ${c ? c.l : 1}</span>`); }).join('')) + note('Levels and skills are kept when switching.') + '<button class="act" id="chgCancel">Back</button>';
   const sk = (u.skills || []).map((k) => tall('', SKILLS[k].name, esc(SKILLS[k].desc))).join(''), xp = u.l >= LEVEL_CAP ? 100 : u.mastery / xpNeed(u) * 100, other = CLASS_LIST.filter((j) => u.cls[j] && j !== u.job);
   return sec('Job') + grp(`<div class="phR"${busy ? '' : ' id="chgJob" role="button"'}><span class="k">Job</span><span class="v">${esc(u.job)}${busy ? ' · can\'t change while hurt' : ''}</span>${busy ? '' : ch}</div>`
       + `<div class="phR phBar"><b class="w">Level ${u.l}${u.l >= LEVEL_CAP ? ' (max)' : ''}</b><span class="phBarT"><i style="width:${Math.round(xp)}%;background:#e6d36a"></i></span></div>`) + note(esc(nextSkillText(u, u.job)))

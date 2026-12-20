@@ -128,7 +128,7 @@ const famAt = (s) => (s && s.post && DEFS[s.post.type] ? DEFS[s.post.type].fam :
 function persWork(s) {
   if (!clockOn() || !s || !s.name) return 0; const f = famAt(s), sat = s.sat || 0;
   return dl(s, 'drive') * .05 + (sat >= 80 ? .03 : sat < 30 ? -.05 : 0) + (hasH(s, 'green') && (f === 'farm' || f === 'greenhouse') ? .1 : 0)
-    + (hasH(s, 'tinker') && ['scrap', 'power', 'pump', 'fuel', 'ammo'].includes(f) ? .05 : 0) + (hasH(s, 'notes') && f === 'research' ? .1 : 0);
+    + (hasH(s, 'tinker') && ['scrap', 'power', 'pump', 'fuel', 'ammo'].includes(f) ? .05 : 0) + (hasH(s, 'notes') && f === 'research' ? .1 : 0) + (likesJob(s, s.job) && s.post ? .05 : 0);
 }
 const persDrive = (s) => 1 + dl(s, 'drive') * .08;   /* how much it takes to walk off the job */
 const persSocial = (s) => 1 + dl(s, 'social') * .5;   /* chat chance */
@@ -225,4 +225,19 @@ function persFromParents(s) {   /* a grown child: each dial from one parent or t
   const r = (salt, n) => persHash(s, salt) % n, d = {}; for (const x of PDIALS) d[x.k] = persOf(P[r('p' + x.k, P.length)]).d[x.k] || 0;
   const own = makePers({ ...s, parents: null }); return { ...own, d, sleep: persOf(P[r('psl', P.length)]).sleep, habits: own.habits.slice(0, 1), v: 1, kid: 1 };
 }
-window.ZH_PERS = { persDawn, persLoss, grieving, persFromParents, clashOf, persBondMul, persSocialHour, persWork, persHour, persDrive, persSocial, persOf, clockOn, sleepOf, myShifts, bedBar, wakeText };   /* for checks and the balance census */
+/* More of the design (overnight run, 20 Dec): a job they like, fear of the dark, the morning after a hard night. */
+const LIKE_JOB = { farm: ['Farmer'], cooking: ['Cook'], tinker: ['Mechanic', 'Engineer'], watch: ['Guard', 'Police Officer'], outside: ['Scavenger', 'Farmer'] };
+const HABIT_JOB = { green: ['Farmer'], cook: ['Cook'], tinker: ['Mechanic'], caring: ['Medic'], notes: ['Engineer'], books: ['Engineer'], animals: ['Farmer'] };
+function likesJob(u, j) { if (!u || !u.name) return false; const p = persOf(u); return p.likes.some((k) => (LIKE_JOB[k] || []).includes(j)) || p.habits.some((h) => (HABIT_JOB[h] || []).includes(j)); }
+function persStayIn(s) {   /* a reason not to go out gathering right now, or null */
+  if (!clockOn()) return null;
+  if (hasH(s, 'dark') && S.hour >= 18) return 'Afraid of the dark: not going out after 18:00';
+  if (dl(s, 'nerve') < 0 && S.hour < 12 && (S.barkFought === S.day || S.barkFought === S.day - 1)) return 'Shaken after last night: staying close until noon';
+  return null;
+}
+function persSkip(s) {   /* very unhappy (♥ under 15): may skip one shift, at most once in two days, only while the game runs; the card says why and what helps */
+  if (!clockOn() || !onShift(s) || (s.sat || 0) >= 15 || (s.skipD ?? -9) > S.day - 2 || (s.noWork && s.noWork.t > tick)) return false;
+  const sh = myShiftNow(s); if (!sh || S.hour !== sh[0]) return false;
+  s.skipD = S.day; s.noWork = { b: s.post, t: tick + (sh[1] - S.hour) * 1000 }; s.why = 'Too low to work this shift (♥ under 15): a friend, a House of their own or the campfire would help'; emote(s, '😞', 120); return true;
+}
+window.ZH_PERS = { persSkip, likesJob, persStayIn, persDawn, persLoss, grieving, persFromParents, clashOf, persBondMul, persSocialHour, persWork, persHour, persDrive, persSocial, persOf, clockOn, sleepOf, myShifts, bedBar, wakeText };   /* for checks and the balance census */
