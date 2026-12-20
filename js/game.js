@@ -8290,7 +8290,7 @@ function shUnitAI(s, zs, live) {
   s.mode = 'free'; s.moving = false;
 }
 function shNextRoom() {   /* the default route: entrance, hall, the wing for the goal (north for the stockpile, south for the prisoners), boss room */
-  if (S.sh.camp) return null; const H = S.sh, wing = H.wing || (H.goal === 'free' ? 'C' : 'A'), route = H.plan.route.map((r) => (r === 'wing' ? wing : r)).filter((r) => !(H.sealed || {})[r]);
+  if (S.sh.camp) return null; const H = S.sh, wing = H.wing || (H.goal === 'free' ? 'C' : 'A'), route = H.plan.route.map((r) => (r === 'wing' ? wing : r)).filter((r) => !(H.sealed || {})[r] && !(H.behind || {})[r]);
   if (H.goalDone && H.raid) return null; if (shLiveZs().some((z) => z.mode !== 'sleep' && !z.post && !z.frozen && !z.lured)) return null;
   return route.find((r) => !H.woke[r] || H.zs.some((z) => z.hp > 0 && z.room === r && !z.frozen && !z.bed && !z.post)) || null; }   /* 3D.281 the frozen and the sleepers in beds don't hold the squad up */
 function shZombieAI(z, live) {
@@ -9167,18 +9167,20 @@ function shMemLoad(H, stage) { const M = !H.practice && shRemembers(H.dest) ? sh
    reason is met. Once a room has been open on a visit it stays open. Practice runs have no story locks. ---- */
 const SH_STORY = {
   clinic: [{ room: 'theatre', who: 1, why: () => ((shMemOf('clinic') || {}).doctor ? '' : 'The theatre is bolted from the inside. Somebody who worked here would know the staff way in: she may still be in the wards') }],
-  prison: [{ room: 'control', why: () => { const f = (S.fac || {}).quar; return (S.keyItems || {}).proof1 || (f && f.met && (f.ally || (f.att || 0) >= 20)) ? '' : "The control room has an army seal: Quarantine Command shut the prison in the first week. Get on Command's good side, or take their keys from Checkpoint Bravo"; } }],
+  prison: [{ room: 'control', also: ['warden'], why: () => { const f = (S.fac || {}).quar; return (S.keyItems || {}).proof1 || (f && f.met && (f.ally || (f.att || 0) >= 20)) ? '' : "The control room has an army seal: Quarantine Command shut the prison in the first week. Get on Command's good side, or take their keys from Checkpoint Bravo"; } }],
   lab7: [{ room: 'base', why: () => ((S.fac || {}).helix && S.fac.helix.met ? '' : "The basement stair is behind a wall panel: only Voss's plans show which one. Meet Helix first") }],
 };
 const shStoryLocks = (dest) => (SH_STORY[dest] || []).filter((L) => !((shMemOf(dest) || {}).unsealed || {})[L.room]).map((L) => ({ room: L.room, text: L.why() })).filter((L) => L.text);
-function shStoryApply(H) { H.sealed = {}; H.shutZs = []; H.unsealed = {}; if (H.practice || H.camp || !H.plan) return; const shut = shStoryLocks(H.dest);
+function shStoryApply(H) { H.sealed = {}; H.shutZs = []; H.unsealed = {}; H.behind = {}; if (H.practice || H.camp || !H.plan) return; const shut = shStoryLocks(H.dest);
   for (const L of SH_STORY[H.dest] || []) if (!shut.some((q) => q.room === L.room)) H.unsealed[L.room] = 1;   /* open on this visit: it stays open */
   for (const L of shut) { if (!SH_ROOMS[L.room]) continue; H.sealed[L.room] = L.text;
     SH_DOORS.forEach((D, i) => { if (D[0] !== L.room && D[1] !== L.room) return; const d = H.doors[i]; d.was = [d.open ? 1 : 0, d.locked ? 1 : 0, d.broken ? 1 : 0]; d.open = false; d.broken = false; d.locked = true; d.sealed = L.text; });
     delete H.rev[L.room]; delete H.woke[L.room]; }
   if (!Object.keys(H.sealed).length) return;
   H.shutZs = H.zs.filter((z) => H.sealed[z.room] && z.hp > 0); H.zs = H.zs.filter((z) => !H.sealed[z.room]);   /* whatever is in there stays in there */
-  for (const T of H.tasks) { const r = T.k === 'boss' ? H.plan.boss && H.plan.boss.room : (H.things.find((t) => t.task === T.id && H.sealed[t.room]) || {}).room; if (r && H.sealed[r] && !T.done) { T.shut = r; if (!T.opt) H.stuck = r; } }
+  /* 20 Dec (overnight bug hunt): a room only the shut one opens (Blackgate: the Warden's gate opens from the sealed control room, or with a bomb) is out of reach too while the town has no explosives, so the boss task counts as shut and "Nothing more here today" can come (a squad left alone stood at the gate for good) */
+  if (!['grenade', 'pipebomb', 'molotov'].some((x) => (S.ex || {})[x] > 0)) for (const L of SH_STORY[H.dest] || []) if (H.sealed[L.room]) for (const r of L.also || []) if (SH_ROOMS[r]) H.behind[r] = L.room;
+  for (const T of H.tasks) { const r0 = T.k === 'boss' ? H.plan.boss && H.plan.boss.room : null, r = r0 && H.behind[r0] ? H.behind[r0] : T.k === 'boss' ? H.plan.boss && H.plan.boss.room : (H.things.find((t) => t.task === T.id && H.sealed[t.room]) || {}).room; if (r && H.sealed[r] && !T.done) { T.shut = r; if (!T.opt) H.stuck = r; } }
   const nm = Object.keys(H.sealed).map((r) => H.plan.names[r] || r).join(', '); setTimeout(() => say(`🔐 Shut for now: ${nm}. ${Object.values(H.sealed)[0]}.`, true), 2200); }
 /* the room that holds the place's own survivor is never a nest or a cache: rolled over before anyone is put in the rooms */
 function shStoryMyst(H) { const W = H.plan && H.plan.who; if (!W || H.practice || !H.myst || !H.myst[W.room]) return; H.myst[W.room] = { kind: 'survivor', who: 1, loot: { meds: 1 }, items: [] }; H.spawnQ = (H.spawnQ || []).filter((q) => q[0] !== W.room); }
@@ -9188,13 +9190,13 @@ function shStoryWho(H, at) { const W = H.plan && H.plan.who; if (!W || H.who || 
 function shStoryOpen(H, room) { if (!H.sealed || !H.sealed[room]) return; delete H.sealed[room]; H.unsealed[room] = 1;
   SH_DOORS.forEach((D, i) => { if (D[0] !== room && D[1] !== room) return; const d = H.doors[i]; if (d.was) { d.open = !!d.was[0]; d.locked = !!d.was[1]; d.broken = !!d.was[2]; } delete d.was; delete d.sealed; });
   H.zs.push(...H.shutZs.filter((z) => z.room === room)); H.shutZs = H.shutZs.filter((z) => z.room !== room);
-  for (const T of H.tasks) if (T.shut === room) delete T.shut; if (H.stuck === room) { H.stuck = null; H.stuckT = 0; }
+  for (const r in H.behind || {}) if (H.behind[r] === room) delete H.behind[r]; for (const T of H.tasks) if (T.shut === room) delete T.shut; if (H.stuck === room) { H.stuck = null; H.stuckT = 0; }
   say(`🔓 ${H.plan.names[room] || 'The room'} can be opened now.`); shPanel(); }
 /* twice a second: the Clinic's doctor comes out when the corridor outside her ward is quiet; and the squad is told when nothing more can be done today */
 function shStoryTick(H, live) { const P = H.plan, W = P.who;
   if (W && !H.practice && !H.who && !(shMemOf(H.dest) || {})[W.flag] && SH_ROOMS[W.room] && H.woke[W.by] && !H.zs.some((z) => z.hp > 0 && z.mode !== 'sleep' && !z.frozen)) { const di = SH_DOORS.findIndex((D) => D[0] === W.room || D[1] === W.room), at = di >= 0 ? shDoorW(di) : null;
     if (at && live.length && !H.zs.some((z) => z.hp > 0 && z.room === W.by && !z.bed)) { const d = H.doors[di], m = (H.myst || {})[W.room]; if (m) { m.took = true; m.told = true; } if (!d.open) shDoorOpen(d, 'pick'); shStoryWho(H, at); } }
-  if (!H.stuck || H.back || H.goalDone) return; const route = P.route.filter((r) => !H.sealed[r]);
+  if (!H.stuck || H.back || H.goalDone) return; const route = P.route.filter((r) => !H.sealed[r] && !(H.behind || {})[r]);
   const busy = H.zs.some((z) => z.hp > 0 && !z.frozen && !z.post && (z.mode !== 'sleep' || (!z.bed && route.includes(z.room)))) || route.some((r) => !H.woke[r]);
   if (busy) { H.stuckT = 0; return; } if (!H.stuckT) { H.stuckT = H.t; banner('🔐 NOTHING MORE HERE TODAY'); say(`${H.plan.names[H.stuck] || 'The last room'} stays shut. ${H.sealed[H.stuck]}. What the squad did here stays done: search what is left, then ↩ Fall back.`, true); shPanel(); }
   else if (!H.coachAct && H.t - H.stuckT > 360) { H.back = true; H.backT = H.t; say('Nothing more to do here today: the squad heads for the way out.'); shPanel(); } }   /* a squad nobody is leading goes home by itself */
