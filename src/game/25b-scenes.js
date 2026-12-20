@@ -141,7 +141,7 @@ function cutChoice(cb) {
 function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen) return false; if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); return !S.z.some((z) => z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
 function scDay1Tick() {
   const D = S.sc2; if (!D || S.cut) return;
-  if (!D.dusk && S.day === 1 && S.hour >= 19 && S.hour < 24 && (S.hour > 19 || tick % 1000 > 300) && scSafe()) { D.dusk = 1; playCut('dusk'); }
+  if (!D.dusk && S.day === 1 && S.hour >= 19 && S.hour < 24 && (S.hour > 19 || tick % 1000 > 300) && scSafe()) { D.dusk = 1; playCut('dusk', { after: (sk) => hvDusk(!sk) }); }   /* overnight bug hunt, 20 Dec: the chat's echo of Moth's first call (22-STORY-TEXTS 3.15) was never sent: hvDusk had no caller */
   else if (!D.dusk && S.day >= 2) D.dusk = 1;
 }
 function scAfterHello() { const D = S.sc2; if (D && !D.charger) { D.charger = 1; setTimeout(() => { if (!S.cut) playCut('charger', { after: () => hvOpen(true) }); }, 600);   /* 16 Dec: then the chat opens with Ben handing the phone back (W322) */ } }

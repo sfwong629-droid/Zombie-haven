@@ -254,7 +254,7 @@
       const r = (def.rot | 0) & 3, inT = r === 1 ? { x: dt.x - 1, y: dt.y } : r === 2 ? { x: dt.x, y: dt.y + 1 } : r === 3 ? { x: dt.x + 1, y: dt.y } : { x: dt.x, y: dt.y - 1 }, de = edgeBetween(w, inT.x, inT.y, dt.x, dt.y);
       if (de && de.type !== 'gate') return { ok: false, why: 'The door would face a fence: turn it or move it (a gate there is fine)' }; }   /* 3D.163 play-test: a Canteen built with its door onto the fence trapped whoever went in; rescuers stood inside for 12+ hours while people bled out */
     // V2.34: nor may it sit on ANOTHER building's entrance tile (people then walked through that building)
-    for (const b of w.buildings) { if (b === ignore) continue; const at = approachTile(b); if (at.x >= x && at.x < x + def.w && at.y >= y && at.y < y + def.h) return { ok: false, why: `Blocks the ${(DEFS[b.type] && DEFS[b.type].name) || b.type} entrance` }; }
+    for (const b of [...w.buildings, ...(w.sites || [])]) { if (b === ignore) continue; const at = approachTile(b); if (at.x >= x && at.x < x + def.w && at.y >= y && at.y < y + def.h) return { ok: false, why: `Blocks the ${(DEFS[b.type] && DEFS[b.type].name) || b.type} entrance` }; }   /* bug sweep 20 Dec: a building site's door too (a Garden Plot went in front of a Rain Barrel site's door in every Test town) */
     return { ok: true, why: '' };
   }
   function entranceReachable(w, x, y, def) {
