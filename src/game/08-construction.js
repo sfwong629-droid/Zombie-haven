@@ -143,6 +143,38 @@ const nearTown = (w, m = 0) => { const B = Wd.BUILD; return w.x >= B.x0 - 2.5 - 
    any zombie in town or up to 6 tiles past its edge, however far. They still don't follow zombies out across the map. */
 const SWEEP_EDGE = 6, SWEEP_HP = .7;
 const sweepOn = (s) => !isNight() && s.hp >= s.max * SWEEP_HP && !lastStand();   /* 3D.65: the town plus a 2.5-tile margin: they clear zombies lurking at the edge, but don't follow them out across the map */
+/* 20 Dec, night rules (owner: "Yes, build and test all of them", on the survivor behaviour study, 53-SURVIVOR-BEHAVIOUR.md): 91% of the people
+   knocked down were fighters, 80% at night, 75% outside the wall line, and 43% while falling back hurt. At night, once the town has a wall ring:
+   rule 2, fighters hold the walls (they take zombies inside the ring, or hit one across the wall, and go out only for someone being bitten);
+   rule 3, nobody takes on a zombie alone away from a guard post (they hold and let it come to them, which the threat rule answers);
+   rule 4 (day and night), a hurt fighter falls back to the nearest building first, not across town to the medic;
+   rule 5, Scavengers are the night reserve: only zombies inside the ring, never one across the wall.
+   window.ZH_NIGHT = { hold, lone, fall, scav } (each 0 or 1) switches them for the tests; all on by default. */
+const NR = (k) => { const o = window.ZH_NIGHT; return !o || o[k] !== 0; };
+let ringC = null, ringV = -1, ringW = null;
+function ringOut() {   /* the tiles the outside can reach with every wall shut (a broken piece still counts, so a breach doesn't send everyone out through it); null = no ring */
+  if (ringV === world.ver && ringW === world) return ringC; ringV = world.ver; ringW = world;
+  if (!world.walls.size && !(world.edges && world.edges.size)) return (ringC = null);
+  const out = new Set(), q = [], solid = (x, y) => !Wd.inMap(x, y) || Wd.buildingAt(world, x, y) || !!Wd.wallAt(world, x, y);
+  const shut = (ax, ay, bx, by) => { if (!world.edges || !world.edges.size) return false; const e = Wd.edgeBetween(world, ax, ay, bx, by); return !!e; };
+  const push = (x, y, c) => { const k = Wd.key(x, y); if (out.has(k) || solid(x, y) || (c && shut(c.x, c.y, x, y))) return; out.add(k); q.push({ x, y }); };
+  for (let x = 0; x < Wd.COLS; x++) { push(x, 0); push(x, Wd.ROWS - 1); } for (let y = 0; y < Wd.ROWS; y++) { push(0, y); push(Wd.COLS - 1, y); }
+  while (q.length) { const c = q.pop(); push(c.x + 1, c.y, c); push(c.x - 1, c.y, c); push(c.x, c.y + 1, c); push(c.x, c.y - 1, c); }
+  const B = Wd.BUILD; let inN = 0, n = 0;
+  for (let y = B.y0; y <= B.y1; y += 2) for (let x = B.x0; x <= B.x1; x += 2) { if (solid(x, y)) continue; n++; if (!out.has(Wd.key(x, y))) inN++; }
+  return (ringC = n && inN >= n * .5 ? out : null);   /* a ring = at least half the open ground of the build zone is shut in */
+}
+const nightHold = () => isNight() && !!ringOut();
+window.ZH_nr = { ringOut, inRing: (w) => inRing(w), nightHold };   /* for the balance tools */
+const inRing = (w) => { const o = ringOut(); return !o || !o.has(Wd.key(Math.floor(w.x), Math.floor(w.y))); };
+function nightSkip(s, z, d, onPerson) {   /* true = at night this fighter leaves this zombie alone (rules 2, 3, 5) */
+  if (!isNight() || z.human || s.cmd || (s.focusUntil > tick)) return false;
+  const ring = !!ringOut(), zin = inRing(z.w), close = d <= rangeOf(s) + .3;
+  if (s.job === 'Scavenger' && NR('scav')) { if (ring ? !zin : !Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))) return !(z.target === s && close); }
+  if (ring && NR('hold') && !zin && !onPerson && !(close && inRing(s.w))) return true;
+  if (NR('lone') && !onPerson && d > 2.2 && !atPost(s) && !S.sv.some((q) => q !== s && isFighter(q) && q.hp > q.max * .4 && !['down', 'away', 'errand', 'hospital', 'hide', 'hiding'].includes(q.mode) && (q.target === z || dist(q.w, s.w) < 4))) return true;
+  return false;
+}
 function acquireEnemy(s) {   // V2.12: only fighters go looking for a fight; they defend others first and gang up on the same zombie
   if (s.fleeT > 0 || !isFighter(s) || (s.carriedLoot && s.carryAmt) || s.hp < s.max * (retreatPct() + traitRetreat(s)) / 100) return false;
   if (s.focusUntil > tick && s.hp < s.max * .55) s.focusUntil = 0;   /* 3D.75: a hurt fighter peels off the boss */
@@ -156,7 +188,8 @@ function acquireEnemy(s) {   // V2.12: only fighters go looking for a fight; the
     const sneaking = z.human && z.mode === 'rsneak' && !z.carried && !(S.alert > 0);
     if (sneaking && d > (2.5 + (stat(s, 'per') - 5) * .15 + traitSpot(s) + (atPost(s) ? 1.5 : 0)) * (s.job === 'Police Officer' ? 2 : 1)) continue;   /* 3D.67: Police spot sneaking raiders twice as far */   /* raiders sneaking in are hard to spot */
     if (d > rng && !(onPerson && d <= rng + 3) && !(sweep && !z.human)) continue;
-    if (s.hp < s.max * (hasT(s, 'brave') ? .5 : hasT(s, 'cautious') ? .75 : .6) && !onPerson) continue;   /* hurt fighters only step in to defend someone (V2.43: Brave sooner, Cautious later) */
+    if (s.hp < s.max * (hasT(s, 'brave') ? .5 : hasT(s, 'cautious') ? .75 : .6) && !onPerson) continue;
+    if (nightSkip(s, z, d, onPerson)) continue;   /* 20 Dec night rules */   /* hurt fighters only step in to defend someone (V2.43: Brave sooner, Cautious later) */
     const allies = S.sv.filter((q) => q !== s && q.target === z && ['chase', 'attack', 'recover'].includes(q.mode)).length;
     const sc = d - (onPerson ? 3 : 0) - (allies === 1 ? 1.2 : 0) + (allies >= 2 ? 2.5 * (allies - 1) : 0) + z.hp / 60 - (z.hp < z.max * .3 ? 1.2 : 0);   /* V3D.14: finish off the nearly dead; 3D.66 study: pairing up helps, but a third and fourth on the same zombie count against it (pile-ons while another zombie went free) */
     if (sc < bs) { bs = sc; best = z; }
