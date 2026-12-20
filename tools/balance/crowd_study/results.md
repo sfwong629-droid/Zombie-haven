@@ -1,7 +1,7 @@
 # Fighters lost in big crowds: 7 fighting ideas tested (20 Dec, overnight)
 
 Branch: claude/project-thread-tcfojy (live 3D.585 plus the ideas behind `window.ZH_CROWD`, off in the game). Not merged, not published.
-Test: the 19 Dec level 9 and level 15 towns, normal and smart bot player, 8 game days a run, 355 runs in all.
+Test: the 19 Dec level 9 and level 15 towns, normal and smart bot player, 8 game days a run, 282 runs in all.
 Runs with the same seed don't repeat exactly, so each idea is compared with 28 runs of today's game per level (unpaired).
 "z" below is the change divided by its uncertainty: about 2 or more is a real effect, under 1.5 is noise.
 
