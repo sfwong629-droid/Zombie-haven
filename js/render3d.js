@@ -3689,6 +3689,7 @@ function shThingsGroup(H) { const g = new THREE.Group(), Q = new Parts(), AX = Z
     const k = t.k;
     if (k === 'bed') { b(2.2, .28, 1.0, '#9aa3a8', T / 2, .14, 0); b(2.1, .14, .9, '#f2f2ee', T / 2, .35, 0); b(1.3, .08, .92, '#8fb6c9', T / 2 + .35, .44, 0); b(.4, .12, .6, '#ffffff', T / 2 - .75, .48, 0); b(.08, .6, 1.0, '#7d878c', T / 2 - 1.1, .3, 0); }
     else if (k === 'locker') { b(1.0, 1.9, .6, on ? '#c9d7de' : '#dfe8ec', 0, .95, -.6); b(.5, .5, .04, '#c9412e', 0, 1.35, -.28); b(.14, .38, .05, '#ffffff', 0, 1.35, -.25); b(.38, .14, .05, '#ffffff', 0, 1.35, -.25); if (on) b(.9, .05, .6, '#b2493f', .5, .1, .1); }
+    else if (k === 'keycard') { b(.5, .16, 1.3, '#7fb7a3', 0, .08, .1); b(.3, .18, .3, '#c9a27a', 0, .1, -.72); b(.5, .02, .7, '#7a1c16', .2, .01, .2); if (!on) { b(.56, .04, .36, '#f2f2ee', .5, .2, .2); gl(box(.5, .05, .3), .5, .23, .2); } }   /* 3D.585 owner: "Make it bigger for sure the glint": a card twice the size, and a pulsing blue light round it (gloomLamps) */   /* 3D.583 a fallen nurse; the keycard glints until taken */
     else if (k === 'lever') { b(.5, .9, .3, '#5d6066', 0, .45, -.5); b(.08, .6, .08, on ? '#5fbf6a' : '#c9412e', 0, 1.1, -.4, 0, on ? -.8 : .8); c(.09, .09, .1, '#2e2c2a', 0, 1.4, -.4 + (on ? -.4 : .4)); gl(box(.12, .12, .04), 0, .7, -.34); }
     else if (k === 'valve') { c(.18, .18, 2.2, '#7c858e', 0, .6, 0, 10, 0, Math.PI / 2); c(.12, .12, .9, '#6f7780', 0, .45, 0, 8); c(.42, .42, .08, on ? '#5fbf6a' : '#c9412e', 0, 1.0, 0, 12); b(.8, .05, .05, on ? '#5fbf6a' : '#c9412e', 0, 1.0, 0, on ? .8 : 0); }
     else if (k === 'pump') { b(1.3, .9, 1.0, on ? '#5a7a5a' : '#5f666e', 0, .45, 0); c(.2, .2, 1.4, '#7c858e', .8, .3, 0, 10, 0, Math.PI / 2); c(.35, .35, .08, on ? '#5fbf6a' : '#c9412e', 0, 1.0, .2, 12, Math.PI / 2); gl(box(.14, .1, .04), -.4, .7, .52); }
@@ -3725,7 +3726,7 @@ function shThingsGroup(H) { const g = new THREE.Group(), Q = new Parts(), AX = Z
   return g; }
 /* 3D.578 gloom: the lamps flicker (cold white: on, with stutters and dropouts; red: a slow emergency pulse); off once the power is back (H.lit) */
 function gloomLamps(A, H) { const t = performance.now() / 1000;
-  for (const L of A.lamps) { let o; if (H.lit || !H.gloom) o = 0; else if (L.kind === 3) o = .5; else if (L.kind === 2) o = .34 + .26 * Math.sin(t * 2.2 + L.seed);
+  for (const L of A.lamps) { let o; if (L.kind === 4) { const tt = (H.things || []).find((q) => q.k === 'keycard'); o = tt && !tt.done ? .55 + .4 * Math.sin(t * 4) : 0; } else if (H.lit || !H.gloom) o = 0; else if (L.kind === 3) o = .5; else if (L.kind === 2) o = .34 + .26 * Math.sin(t * 2.2 + L.seed);
     else { const n = Math.sin(t * 13 + L.seed) * Math.sin(t * 7.3 + L.seed * 2) + Math.sin(t * .9 + L.seed); o = n < -.55 ? .03 : n < -.35 ? .16 : .44 + .08 * Math.sin(t * 40 + L.seed); }
     L.m.material.opacity = o; } }
 /* 3D.114 the stronghold arena v2: rooms, door gaps with real doors, barricades and snares, built off the town map */
@@ -3816,6 +3817,7 @@ function buildArena() {
   const lamps = []; if (H.gloom) for (const [k, [x0, y0, w, h]] of Object.entries(R)) { const st = k === (PL.startRoom || 'R0'), long = Math.max(w, h), n = st ? 1 : Math.max(1, Math.round(long / 5));   /* 3D.579 a long room (the corridor) gets a lamp every ~5 tiles */
     for (let j = 0; j < n; j++) { const r = hash(x0 * 31 + 5 + j * 7, y0 * 17 + 11 + j * 3), kind = st ? 3 : r < .22 ? 0 : r < .5 ? 2 : 1; if (!kind) continue; const f = (j + .5) / n, cx = w >= h ? x0 + w * f : x0 + w / 2, cy = w >= h ? y0 + h / 2 : y0 + h * f;
       const m = new THREE.Mesh(poolG, addM(glowT, kind === 2 ? 0xff3020 : kind === 3 ? 0x9aa6b8 : 0xbcd4ff)), sz = st ? Math.min(w, h) * T * 2.2 : Math.max(2.6 * T, Math.min(w, h, 5) * T * (kind === 2 ? 1.1 : 1.5)); m.scale.set(sz, 1, sz); m.position.set((AX + cx) * T, .1, (AY + cy) * T); m.renderOrder = 2; m.userData.noInk = true; g.add(m); lamps.push({ m, kind, seed: r * 97, room: k }); } }
+  if (H.gloom) for (const t of H.things || []) if (t.k === 'keycard') { const m = new THREE.Mesh(poolG, addM(glowT, 0x7fd6ff)), sz = 2.4 * T; m.scale.set(sz, 1, sz); m.position.set((AX + t.x + .5) * T, .12, (AY + t.y + .5) * T); m.renderOrder = 2; m.userData.noInk = true; g.add(m); lamps.push({ m, kind: 4, seed: 0, thing: t }); }
   const bits = new THREE.Group(); g.add(bits); scene.add(g); arena = { key, g, doors, bits, fog, bitKey: '', lamps: lamps.length ? lamps : null }; syncArenaBits(H); for (const k in fog) fog[k].visible = !(H.rev || {})[k]; return true;
 }
 function campFenceKey(H) { return Object.values(H.fence || {}).map((f) => (f.dead ? 2 : f.hp < f.max * .6 ? 1 : 0)).join(''); }

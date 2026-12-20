@@ -35,10 +35,10 @@ function shPlanClinic(lv) { /* 3D.326 real sizes (a tile is about 3.5 m): a four
   const n = shLvSize(lv, 2, 6, 4), L = n * 4 - 1, tx = 6 + L + 1, W = tx + 7, P = shNewPlan(W, 15, { theme: 'clinic' });
   shRoom(P, 'lobby', 0, 4, 5, 5, 'The Lobby', '#cfd6d2'); shRoom(P, 'pharm', 0, 0, 5, 3, 'The Pharmacy', '#d9d4c4'); shRoom(P, 'hall', 6, 6, L, 2, 'The Corridor', '#d9d4c4');
   shRoom(P, 'theatre', tx, 3, 6, 6, 'The Operating Theatre', '#c9d3d6');
-  shLink(P, 'lobby', 'hall'); shLink(P, 'lobby', 'pharm', true); shLink(P, 'hall', 'theatre');
+  shLink(P, 'lobby', 'hall'); shLink(P, 'lobby', 'pharm', true); const thA = shLink(P, 'hall', 'theatre');
   /* 3D.309 a second way round, behind the south wards: the waiting room (a crowd), the service corridor, the scrub room, the theatre's back door */
   shRoom(P, 'wait', 0, 10, 5, 5, 'The Waiting Room', '#d6d0c6'); shRoom(P, 'service', 6, 13, L, 2, 'The Service Corridor', '#c4c8c4'); shRoom(P, 'scrub', tx, 10, 6, 5, 'The Scrub Room', '#cdd6d8');
-  shLink(P, 'lobby', 'wait'); shLink(P, 'wait', 'service'); shLink(P, 'service', 'scrub'); shLink(P, 'scrub', 'theatre');
+  shLink(P, 'lobby', 'wait'); shLink(P, 'wait', 'service'); shLink(P, 'service', 'scrub'); const thB = shLink(P, 'scrub', 'theatre');
   P.spawn.wait = [['walker', 10 + (lv > 8 ? 4 : 0)], ['runner', 2]]; P.spawn.service = [['walker', 2], ['runner', 1]]; P.spawn.scrub = [['walker', 2 + (lv > 10 ? 1 : 0)]];
   P.weak = [.55, .7];   /* about twice the dead of 3D.277, each with 55% of the health and 70% of the hit (the owner's trade for hordes, W54); the Butcher keeps his */
   P.hear = 7;           /* a gunshot wakes the dead within 7 tiles, through walls: they come to the squad */
@@ -74,6 +74,11 @@ function shPlanClinic(lv) { /* 3D.326 real sizes (a tile is about 3.5 m): a four
   shDeco(P, 'optable', tx + 2.6, 5.2); shDeco(P, 'anaesth', tx + 3.9, 4.3); shDeco(P, 'trolley', tx + 1.4, 4.3); shDeco(P, 'iv', tx + 3.6, 6); shDeco(P, 'monitor', tx + 1.6, 6); shDeco(P, 'lightbox', tx + 1.6, 2.6); shDeco(P, 'lightbox', tx + 3.6, 2.6); shDeco(P, 'cabinet', tx + 5.3, 3.4, { r: 3 }); shDeco(P, 'cabinet', tx + 5.3, 4.4, { r: 3 }); shDeco(P, 'screen', tx + .6, 8.2); shDeco(P, 'blood', tx + 3, 6.6, { s: 1.4 }); shDeco(P, 'smear', tx + 4, 7.6, { len: 3, r: 1 }); shDeco(P, 'bin', tx - .2, 3, { col: '#c9412e' }); shDeco(P, 'crashcart', tx + 5.25, 7.6, { r: 3 }); shDeco(P, 'gascyl', tx + 5.3, 5.8, { n: 2, r: 3 });
   for (const sx of [-.1, .7, 4.3, 5.1]) shDeco(P, 'sink', tx + sx, 9.72); shDeco(P, 'cabinet', tx + 5.3, 12, { r: 3 }); shDeco(P, 'trolley', tx + 1.4, 13.6, { linen: 1 }); shDeco(P, 'bin', tx + 3.4, 14.2, { col: '#c9412e' }); shDeco(P, 'locker', tx + 4.6, 14.3, { n: 3, r: 2 }); shDeco(P, 'gurney', tx + .8, 11.6, { r: 1 });
   for (let i = 0; i < n; i++) { const x = 6 + i * 4; shDeco(P, i % 2 ? 'trolley' : 'bin', x + 3, 14.3, { linen: 1, col: '#8a9499', r: 2 }); if (i % 2) shDeco(P, 'gascyl', x + 3, 12.7, { n: 2 }); } shDeco(P, 'gurney', 6 + L - 2.6, 14.2);
+  /* 3D.583 Stronghold test only (owner, 19 Dec, the study: "rooms unlocked by keys"): both theatre doors are keycard doors; the staff keycard lies
+     on a fallen nurse in a north ward about half way down. Can't be forced, breached or bombed. */
+  if (SHLAB) { for (const d of [thA, thB]) { P.doors[d][6] = 1; P.doors[d][7] = 'card'; } let wi = Math.floor(n / 2); while ((wi + 1) % 3 === 2) wi = wi + 1 < n ? wi + 1 : wi - 1;   /* a north ward that is not locked */
+    const wx = 6 + wi * 4; shThing(P, 'keycard', wx + 1, 3, { use: 2, label: `Take the nurse's keycard (Ward ${wi * 2 + 1})`, icon: '🪪', fx: 'card', card: 'staff', task: 'card', doneText: '🪪 Staff keycard: the theatre doors open' });
+    P.cards = { staff: { name: 'the staff keycard', where: `on a nurse in Ward ${wi * 2 + 1}` } }; P.tasks.unshift({ k: 'use', id: 'card', label: `Find the staff keycard (Ward ${wi * 2 + 1}): it opens the theatre` }); }
   P.tip = 'Patients sleep in some of the beds. They get up when someone walks past. A gunshot wakes every one of the dead near it, through the walls, and they come: quiet weapons are safer. There are two ways to the theatre: the corridor past the wards, or round the back through the waiting room.';
   return P; }
 
@@ -146,6 +151,9 @@ function shThingDone(t, s) { const H = S.sh; SFX('reward');
   if (t.fx) shThingFx(t, s); shPanel(); }
 /* what a switch does when it is worked (each map names its own effects) */
 const SH_FX = {};
+/* 3D.583 keycards (Stronghold test): a card opens every door marked 'card' for it; until then those doors are shut fast */
+SH_FX.card = (H, t) => { (H.cards ||= {})[t.card || 'staff'] = 1; shCardDoors(H); SFX('reward'); };
+function shCardDoors(H) { if (!H || !H.plan || !H.plan.cards) return; H.doors.forEach((d, i) => { if (SH_DOORS[i][7] !== 'card') return; if ((H.cards || {}).staff) { if (d.sealed && d.cardShut) { d.sealed = null; d.cardShut = false; d.locked = false; } } else if (!d.open && !d.broken) { const C = H.plan.cards.staff; d.locked = true; d.sealed = `Keycard door: needs ${C.name} (${C.where})`; d.cardShut = true; } }); }
 function shThingFx(t, s) { const f = SH_FX[t.fx]; if (f) f(S.sh, t, s); }
 /* the boss's pattern (B7): a tell, then the big move. slam: hits everyone round it. gun: a long burst at range. summon: calls its kind. charge: runs through */
 function shBossPat(z, t, d0) { const H = S.sh; if (z.tellT) { z.moving = false; z.faceW = { ...t.w }; if (H.t < z.tellT) return true; z.tellT = 0; z.patT = H.t + (z.patGap || 420);
@@ -482,8 +490,8 @@ SH_PLANS.mast = shPlanMast;
 SH_FX.hold = (H, t) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 0 }; t.done = true; banner('📡 HOLD THE SHED'); say('The line is open. Keep someone in the ring by the shed for a minute.'); };
 /* where the story strongholds sit in the trip list (until the story's scenes are built they open by level; the Mast waits for the three proofs) */
 Object.assign(SH_DEFS, {
-  lab7: { tough: 2.3, rec: 460, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Security Ring', spawn: [] }, { name: 'Containment', spawn: [] }], floor: ['#c5cacc', '#b8bdbf', '#aeb4b6'], wall: '#e4e8ea', props: 'clinic', side: 'The Generator Room', wings: ['Lab 7A', 'Lab 7B'] },
-  records: { tough: 1.6, rec: 480, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Stairs', spawn: [] }, { name: 'The Board Room', spawn: [] }], floor: ['#c9c0a8', '#cfc7b0', '#d9d4c4'], wall: '#d9d4c4', props: 'clinic', side: 'Filing', wings: ['Legal', 'Payroll'] },
+  lab7: { tough: 2.5, grow: -.06, rec: 460, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Security Ring', spawn: [] }, { name: 'Containment', spawn: [] }], floor: ['#c5cacc', '#b8bdbf', '#aeb4b6'], wall: '#e4e8ea', props: 'clinic', side: 'The Generator Room', wings: ['Lab 7A', 'Lab 7B'] },
+  records: { tough: 1.6, moreLv: .05, rec: 480, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Stairs', spawn: [] }, { name: 'The Board Room', spawn: [] }], floor: ['#c9c0a8', '#cfc7b0', '#d9d4c4'], wall: '#d9d4c4', props: 'clinic', side: 'Filing', wings: ['Legal', 'Payroll'] },
   mast: { tough: 1.6, rec: 500, areas: [{ name: 'The Foot of the Hill', spawn: [] }, { name: 'The Hill Path', spawn: [] }, { name: "Moth's Shed", spawn: [] }], floor: ['#7a8a52', '#7a8a52', '#8a8a6a'], wall: '#6a5a44', props: 'camp', side: 'The Yard', wings: ['The Path', 'The Path'] } });
 const shProofs = () => ['proof1', 'proof2', 'proof3'].filter((k) => (S.keyItems || {})[k]).length;
 Object.assign(EXP_DEFS, {
@@ -581,7 +589,7 @@ SH_FX.vat = (H, t) => { (H.shutVat ||= {})[t.vat] = true; say(`Valve ${t.vat + 1
 SH_FX.belts = (H) => { for (const z of H.zones) if (z.k === 'belt') z.on = false; say('The belts grind to a stop.'); };
 SH_FX.seal = (H, t) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 0, seal: t.tank }; say(`Tank ${t.tank + 1}'s pump is running: stay by it.`); };
 Object.assign(SH_DEFS, {
-  plant_gate: { tough: 1.9, rec: 420, areas: [{ name: 'The Road', spawn: [] }, { name: 'The Courtyard', spawn: [] }, { name: "Vance's Post", spawn: [] }], floor: ['#8a8378', '#7d776c', '#73765f'], wall: '#6f7780', props: 'camp', side: 'A tower', wings: ['North tower', 'South tower'] },
+  plant_gate: { tough: 1.9, moreLv: .05, rec: 420, areas: [{ name: 'The Road', spawn: [] }, { name: 'The Courtyard', spawn: [] }, { name: "Vance's Post", spawn: [] }], floor: ['#8a8378', '#7d776c', '#73765f'], wall: '#6f7780', props: 'camp', side: 'A tower', wings: ['North tower', 'South tower'] },
   plant_line: { tough: 1.9, rec: 440, areas: [{ name: 'The Dock', spawn: [] }, { name: 'The Factory Floor', spawn: [] }, { name: "The Foreman's Office", spawn: [] }], floor: ['#77736d', '#827a70', '#6c6862'], wall: '#5f666e', props: 'camp', side: 'The Catwalk', wings: ['', ''] },
   plant_tanks: { tough: 1.7, rec: 560, areas: [{ name: 'The Pipe Bridge', spawn: [] }, { name: 'The Tank Hall', spawn: [] }, { name: 'The Last Tank', spawn: [] }], floor: ['#6f7780', '#7d776c', '#6c6862'], wall: '#7c858e', props: 'camp', side: '', wings: ['', ''] } });
 const shPlantLock = (need) => () => ((S.lvl || 1) < 20 ? 'Needs Haven level 20' : !(S.shCleared || {}).mast ? 'After the broadcast (the Dusk Radio Mast)' : need && !(S.plant || {})[need] ? `Take the ${need === 'gate' ? 'Gate' : 'Line'} first` : (S.plant || {})[{ '': 'gate', gate: 'line', line: 'tanks' }[need || '']] ? 'Taken' : '');
@@ -607,12 +615,12 @@ function shMemSave(H, won) { if (!H || H.practice || H.camp || !shRemembers(H.de
   M.lvl = H.lvl; M.doors = H.doors.map((d) => d.was || [d.open ? 1 : 0, d.locked ? 1 : 0, d.broken ? 1 : 0]); M.rev = { ...H.rev }; M.myst = JSON.parse(JSON.stringify(H.myst || {})); M.spawnQ = JSON.parse(JSON.stringify(H.spawnQ || []));
   M.things = H.things.map((t) => { const o = { ...t, prog: 0 }; delete o.carried; if ((o.fx === 'hold' || o.fx === 'seal') && !o.sealed) o.done = false; return o; }); M.zones = JSON.parse(JSON.stringify(H.zones || []));
   M.dead = [...new Set([...(M.dead || []), ...H.zs.filter((z) => z.key && z.hp <= 0).map((z) => z.key)])]; M.left = H.zs.filter((z) => z.key && z.hp > 0).length + (H.shutZs || []).length; if (H.unsealed) M.unsealed = { ...(M.unsealed || {}), ...H.unsealed }; if (H.whoNew) M[H.plan.who.flag] = S.day;
-  for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown']) if (H[k] != null) M[k] = JSON.parse(JSON.stringify(H[k])); if (H.shredF != null) M.shredF = H.shredF;
+  for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards']) if (H[k] != null) M[k] = JSON.parse(JSON.stringify(H[k])); if (H.shredF != null) M.shredF = H.shredF;
   M.tasks = (H.tasks || []).map((T) => !!T.done); M.day = S.day; if (won) M.secured = S.day; }
 function shMemLoad(H, stage) { const M = !H.practice && shRemembers(H.dest) ? shMemOf(H.dest) : null;
   if (stage === 0) { if (!M || !M.doors) return; H.again = true;   /* before anyone is put in the rooms: the place as it was left */
     M.doors.forEach((q, i) => { const d = H.doors[i]; if (d) { d.open = !!q[0]; d.locked = !!q[1]; d.broken = !!q[2]; } }); H.rev = { ...M.rev, [H.plan.startRoom]: 1 }; H.myst = JSON.parse(JSON.stringify(M.myst)); H.spawnQ = JSON.parse(JSON.stringify(M.spawnQ));
-    H.things = JSON.parse(JSON.stringify(M.things)); H.zones = JSON.parse(JSON.stringify(M.zones)); for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown']) if (M[k] != null) H[k] = JSON.parse(JSON.stringify(M[k]));
+    H.things = JSON.parse(JSON.stringify(M.things)); H.zones = JSON.parse(JSON.stringify(M.zones)); for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards']) if (M[k] != null) H[k] = JSON.parse(JSON.stringify(M[k]));
     H.tasks.forEach((T, i) => { if (M.tasks && M.tasks[i] && T.k !== 'hold') T.done = true; }); return; }
   H.zs.forEach((z, i) => { z.key = 'z' + i; });   /* the same plan puts the same dead in the same order, so the order is each one's name */
   if (!M || !M.doors) return; const gone = new Set(M.dead || []); H.zs = H.zs.filter((z) => !gone.has(z.key)); for (const z of H.zs) z.hid = !H.rev[z.room];
