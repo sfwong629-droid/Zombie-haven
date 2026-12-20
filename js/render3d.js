@@ -3257,12 +3257,16 @@ function renderInk() {
   }
   showHulls(false);
   renderer.setRenderTarget(inkRT); renderer.render(scene, cam);
+  /* speed study: the later passes draw the same scene from the same camera. Pass 1 already brought every world matrix, bone texture and buffer up to
+     date, so they skip the scene-wide matrix update and (same render.frame) three.js's once-a-frame skeleton and geometry uploads */
+  const mwa = scene.matrixWorldAutoUpdate, rf = renderer.info.render.frame - 1; if (SPEED.on) scene.matrixWorldAutoUpdate = false;
   // normals pass: same camera, no shadows, background black
   if ((nrmSkipT -= 1) <= 0) { showHulls(false, true); nrmSkip = nrmSkipList(); nrmSkipT = 20; }   // new buildings and actors appear all the time
   const bg = scene.background, fog = scene.fog, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), su = renderer.shadowMap.needsUpdate; scene.background = null; scene.fog = null; renderer.shadowMap.needsUpdate = false;
   for (const o of nrmSkip) o.visible = false;
-  scene.overrideMaterial = nrmMat; renderer.setRenderTarget(nrmRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, cam);
+  scene.overrideMaterial = nrmMat; renderer.setRenderTarget(nrmRT); renderer.setClearColor(0x000000, 1); renderer.clear(); if (SPEED.on) renderer.info.render.frame = rf; renderer.render(scene, cam);
   scene.overrideMaterial = null;
+  scene.matrixWorldAutoUpdate = mwa;   // the look study's card pass below shows things pass 2 hid: it keeps the full update
   if (LOOK2) { const sw = []; for (const o of nrmSkip) if (o.userData.cardNrm) { sw.push([o, o.material]); o.material = o.userData.cardNrm; o.visible = true; } if (sw.length) { cam.layers.set(5); renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true; cam.layers.set(0); for (const [o, m] of sw) o.material = m; } }
   for (const o of nrmSkip) o.visible = true;
   scene.background = bg; scene.fog = fog; renderer.setClearColor(cc, ca); renderer.shadowMap.needsUpdate = su;
