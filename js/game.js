@@ -1040,7 +1040,7 @@ const bossDef = (z) => bossDefs[z.bk] ||= { ...zombieTypes.boss, name: BOSS_KIND
    Each zombie kind has an alert radius: how far it notices people sheltering in a building (noise, smell). */
 const bMax = (b) => Math.round((70 + (DEFS[b.type].mat || 5) * 7) * (1 + .3 * ((b.lvl || 1) - 1)));
 const bHp = (b) => { if (b.max == null || b.max !== bMax(b)) { const f = b.max ? (b.hp ?? b.max) / b.max : 1; b.max = bMax(b); b.hp = Math.round(b.max * f); } if (b.hp == null) b.hp = b.max; return b.hp; };
-const occupied = (b) => S.sv.some((q) => insideBuilding(q) === b);
+const occupied = (b) => S.sv.some((q) => { if (b) { const m = q.mode; if (m === 'work' ? q.post !== b : m === 'useFacility' ? q.facility !== b : m === 'hiding' ? q.hideAt !== b : m !== 'hospital') return false; } return insideBuilding(q) === b; });   /* speed study (20 Dec): insideBuilding(q) is q.post / q.facility / q.hideAt or null in those modes and null outside the four, so a person who cannot be in b is passed over without it (every zombie near a building asks this for every survivor) */
 /* 3D.61 owner: repairs use what the building is made of: wood for every building, stone for the stone (tier 2+) ones, plus its scrap */
 function repMix(b) { const c = bCost(DEFS[b.type]), m = {}; for (const k of ['wood', 'stone', 'mat']) if (c[k]) m[k] = c[k]; if (!m.mat && !m.wood) m.mat = DEFS[b.type].mat || 5; if (!m.wood) m.wood = Math.max(2, Math.round((m.mat || 4) * .6)); return m; }
 function repCostFrac(b, f) { const m = repMix(b), c = {}; for (const [k, v] of Object.entries(m)) { const n = Math.ceil(v * f); if (n > 0) c[k] = n; } if (!Object.keys(c).length) c.wood = 1; return c; }
