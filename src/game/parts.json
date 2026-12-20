@@ -76,6 +76,10 @@
   "starts": "/* ---------------- V2.22 bonds: friendships, couples and children (Fallout Shelter style) ---------------- */"
  },
  {
+  "file": "12b-personality.js",
+  "starts": "/* ---------------- Personality, step 1: who they are, on the card (owner, 20 Dec: \"add personalities\", \"Add more personality\", then \"Yes, start with step 1 now\") ----------------"
+ },
+ {
   "file": "13-goals-advisor.js",
   "starts": "/* ---------------- V2.19 guided goals (one system at a time, then random missions) + event log ---------------- */"
  },

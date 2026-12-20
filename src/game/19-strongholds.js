@@ -31,25 +31,25 @@ function shUseLayout(dest) { const P0 = S.sh && S.sh.plan; if (P0) { if (SH_LKEY
 const SH_PACE = 1, SH_SLOW = 1;   /* owner: it felt sped up (it was running at the town's 2x/3x). 3D.117 owner: match normal speed, no slow-down: always 1x, whatever the town speed is */
 const SH_LROOM = { S: 'the side room', L1: 'a locked office', L2: 'a locked storeroom', L3: 'a locked closet', L4: 'the back room' };
 const SH_DEFS = {
-  clinic: { tough: 1.2,   /* the first stronghold, met with bats and a pistol: 1.38 beat a real early squad too often */ rec: 175, areas: [
+  clinic: { tough: 1.92,   /* the first stronghold, met with bats and a pistol: 1.38 beat a real early squad too often */ rec: 275, areas: [
     { name: 'The Lobby', spawn: [['walker', 6], ['runner', 2]] },
     { name: 'The Wards', spawn: [['walker', 6], ['runner', 2], ['bloated', 1], ['spitter', 1]] },
     { name: 'The Operating Theatre', spawn: [['walker', 3]], boss: { type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011 } } ],
     floor: ['#cfd6d2', '#d9d4c4', '#c9d3d6'], wall: '#e6ece6', props: 'clinic', side: 'A supply closet', wings: ['The East Ward', 'The Storerooms'] },
-  prison: { tough: .75,   /* 3D.442 (Balance chat, stronghold probe, tools/balance/sh_probe2.js): was 1.5, set for the old room plan. On the map of 3D.278 the control room's lever lets every cell out at once, and a squad left to itself at the recommended power was wiped 12 times in 12 (at every town level); at .75 it wins about 7 in 10 */ rec: 350, areas: [
+  prison: { tough: .92,   /* 3D.442 (Balance chat, stronghold probe, tools/balance/sh_probe2.js): was 1.5, set for the old room plan. On the map of 3D.278 the control room's lever lets every cell out at once, and a squad left to itself at the recommended power was wiped 12 times in 12 (at every town level); at .75 it wins about 7 in 10 */ rec: 460, areas: [
     { name: 'The Outer Yard', spawn: [['walker', 7], ['runner', 2], ['riot', 1]] },
     { name: 'Cell Block C', spawn: [['walker', 6], ['riot', 2], ['brute', 1]] },
     { name: "The Warden's Yard", spawn: [['riot', 1], ['walker', 3]], boss: { type: 'riot', name: 'The Warden', hp: 860, atk: 14, big: 1.55, spd: .012 } } ],
     floor: ['#a9a395', '#9a9a96', '#a9a395'], wall: '#7d7f84', props: 'prison', side: 'The guard post', wings: ['Cell Block C', 'The Laundry'] },
 };
 Object.assign(SH_DEFS, {
-  sh_spring: { tough: 2.2, rec: 450, areas: [ { name: 'The Potting Sheds', spawn: [['walker', 8], ['bloated', 2], ['spitter', 2]] }, { name: 'The Flooded Glasshouse', spawn: [['bloated', 2], ['sporehead', 1], ['walker', 6]] },
+  sh_spring: { tough: 2.68, grow: .01, recGrow: .02, rec: 541, areas: [ { name: 'The Potting Sheds', spawn: [['walker', 8], ['bloated', 2], ['spitter', 2]] }, { name: 'The Flooded Glasshouse', spawn: [['bloated', 2], ['sporehead', 1], ['walker', 6]] },
     { name: 'The Pump House', spawn: [['bloated', 2], ['walker', 4]], boss: { type: 'bloated', name: 'The Mire Mother', hp: 1100, atk: 16, big: 1.9, spd: .009 } } ], floor: ['#8fa38a', '#9cb39a', '#7d9479'], wall: '#cfe0d6', props: 'clinic', side: 'A seed store', wings: ['The Palm House', 'The Orchid Rooms'] },
-  sh_summer: { tough: 2.2, more: 1.4, grow: 0, rec: 450, areas: [ { name: 'The Gate Yard', spawn: [['burnt', 8], ['runner', 3]] }, { name: 'The Tank Farm', spawn: [['burnt', 7], ['brute', 1], ['rotbomb', 2]] },
+  sh_summer: { tough: 2.24, more: 1.4, grow: -.018, recGrow: .02, rec: 541, areas: [ { name: 'The Gate Yard', spawn: [['burnt', 8], ['runner', 3]] }, { name: 'The Tank Farm', spawn: [['burnt', 7], ['brute', 1], ['rotbomb', 2]] },
     { name: 'The Cracking Tower', spawn: [['burnt', 4], ['runner', 2]], boss: { type: 'brute', name: 'Cinder', hp: 1100, atk: 17, big: 1.7, spd: .012 } } ], floor: ['#a68f74', '#9a8166', '#8a6f58'], wall: '#6b5d52', props: 'prison', side: 'A control room', wings: ['The Pipe Racks', 'The Pump Station'] },
-  sh_autumn: { tough: 2.0, rec: 450, areas: [ { name: 'The Midway', spawn: [['walker', 8], ['runner', 3], ['rotbomb', 1]] }, { name: 'The Livestock Barns', spawn: [['walker', 6], ['dog', 3], ['lasher', 1]] },
+  sh_autumn: { tough: 1.97, grow: .011, recGrow: .02, rec: 541, areas: [ { name: 'The Midway', spawn: [['walker', 8], ['runner', 3], ['rotbomb', 1]] }, { name: 'The Livestock Barns', spawn: [['walker', 6], ['dog', 3], ['lasher', 1]] },
     { name: 'The Haunted Ride', spawn: [['lasher', 2], ['walker', 4]], boss: { type: 'lasher', name: 'The Scarecrow', hp: 1050, atk: 16, big: 1.7, spd: .013 } } ], floor: ['#b39064', '#a68458', '#9a7a52'], wall: '#8a5a32', props: 'prison', side: 'A prize booth', wings: ['The Barns', 'The Hall of Mirrors'] },
-  sh_winter: { tough: 1.7, rec: 450, areas: [ { name: 'The Snowed Gate', spawn: [['walker', 9], ['riot', 2]] }, { name: 'The Barracks', spawn: [['riot', 2], ['walker', 6], ['brute', 1]] },
+  sh_winter: { tough: 1.78, grow: .0037, recGrow: .02, rec: 541, areas: [ { name: 'The Snowed Gate', spawn: [['walker', 9], ['riot', 2]] }, { name: 'The Barracks', spawn: [['riot', 2], ['walker', 6], ['brute', 1]] },
     { name: 'The Hangar', spawn: [['riot', 2], ['walker', 4]], boss: { type: 'brute', name: 'The Frostbite Giant', hp: 1200, atk: 18, big: 1.85, spd: .01 } } ], floor: ['#dfe6ec', '#cfd8de', '#e8eef2'], wall: '#9aa6b0', props: 'prison', side: 'The quartermaster', wings: ['The Barracks', 'The Motor Pool'] },
   /* faction camps: human enemies; north wing = their stockpile, south wing = the prisoners, boss room = the leader */
   raid_toll: { rec: 300, raid: 'toll', areas: [ { name: 'The Toll Gate', spawn: [['raider', 4], ['raiderG', 1]] }, { name: 'The Truck Yard', spawn: [['raider', 4], ['raiderG', 2]] },
@@ -69,7 +69,7 @@ const RAID_GOALS = { loot: { icon: '📦', name: 'Steal their stockpile', room: 
 const shHf = (s) => (s.max > 0 ? Math.max(0, Math.min(1, (s.hp || 0) / s.max)) : 1);   /* 3D.458 bug B16: a hurt squad is weaker than a fresh one */
 const shPower = (ms, full) => Math.round(ms.reduce((a, s) => a + (8 * (s.l || 1) + ((weaponOf(s) || {}).atk || 0)) * (full ? 1 : shHf(s)), 0));
 const shLvGrow = (lv, D) => 1 + (D && D.grow != null ? D.grow : .03) * Math.max(0, (lv || 1) - 9);   /* a place's own 'grow' overrides the 3% */   /* 19 Dec stronghold pass: enemies grow 3% a level past level 9, and the recommended power with them */
-const shRecNow = (dest) => Math.round(SH_DEFS[dest].rec * (SH_DEFS[dest].raid ? 1 : shLvGrow(Math.max(1, Math.min(20, shMemLvl(dest) || S.lvl || 1)), SH_DEFS[dest])));
+const shRecNow = (dest) => { const D = SH_DEFS[dest]; return Math.round(D.rec * (D.raid ? 1 : shLvGrow(Math.max(1, Math.min(20, shMemLvl(dest) || S.lvl || 1)), D.recGrow != null ? { grow: D.recGrow } : D))); };   /* 20 Dec: 'recGrow' = how fast the recommended power grows a level past 9 when it differs from the enemies' own growth (a place whose map grows with the level) */
 const shCap = (raid) => Math.min(raid ? 8 : 6, 4 + (bOf('barracks').some((b) => !b.unpaid) ? 1 : 0) + ((S.lvl || 1) >= 12 ? 1 : 0) + (raid ? (vehOf('van') && !vehOf('van').broken ? 2 : vehOf('pickup') && !vehOf('pickup').broken ? 1 : vehOf('cart') ? 1 : 0) : 0));
 /* the grid */
 var SHG = null;
@@ -81,13 +81,28 @@ const shCell = (w) => ({ x: Math.floor(w.x - SH_AX), y: Math.floor(w.y - SH_AY) 
 const shRoomAt = (w) => { const c = shCell(w), g = shGrid(); const v = g[c.y] && g[c.y][c.x]; return v && v[0] !== 'D' ? v : null; };
 const shWorld = (x, y) => ({ x: SH_AX + x + .5, y: SH_AY + y + .5 });
 function shOpen(x, y, who) { const g = shGrid(); const v = g[y] && g[y][x]; if (!v) return false; if (S.sh.camp) { if (v === 'W') { const f = S.sh.fence && S.sh.fence[x + ',' + y]; return !!(f && f.dead); } if (v === 'P') return false;   /* 3D.139 set dressing stands in the way */ if (v[0] === 'K') { const kb = S.sh.blds[+v.slice(1)]; return !!(kb && kb.dead); }   /* 3D.128 a building that is down is rubble: walk over it (was a wall for the rest of the raid) */ return true; } if (v[0] === 'D') { const d = S.sh.doors[+v.slice(1)]; return d.open || d.broken || (who === 'z' ? 'bash' : !d.locked); } if (S.sh.plan && S.sh.plan.solidT && S.sh.plan.solidT[x + ',' + y]) return false;   /* 3D.321 set dressing fills this tile */ if (S.sh.blocks && S.sh.blocks.some((b) => b.x === x && b.y === y && b.hp > 0)) return who === 'z' ? 'bash' : false; return true; }
+const SH_NB = [1, 0, -1, 0, 0, 1, 0, -1];
+/* speed study (20 Dec): shOpen for a stronghold (not a camp) as one search sees it: the same tests in the same order, with the plan's solid tiles
+   and the standing barricades read from number masks (solid tiles: built once per plan, the plan never changes them; barricades: once per search). */
+const SH_SOLID_MASK = new WeakMap();
+function shSolidMask(sT, W, HH) { let e = SH_SOLID_MASK.get(sT); if (e && e.W === W && e.HH === HH) return e.m; const m = new Uint8Array(W * HH); for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) if (sT[x + ',' + y]) m[y * W + x] = 1; SH_SOLID_MASK.set(sT, { W, HH, m }); return m; }
+function shBlockMask(H, W, HH) { const B = H.blocks; if (!B || !B.length) return null; let m = null; for (const b of B) if (b.hp > 0 && Number.isInteger(b.x) && Number.isInteger(b.y) && b.x >= 0 && b.y >= 0 && b.x < W && b.y < HH) (m || (m = new Uint8Array(W * HH)))[b.y * W + b.x] = 1; return m; }
+function shOpenIn(g, H, sm, bl, n, x, y, who) { const v = g[y] && g[y][x]; if (!v) return false; if (v[0] === 'D') { const d = H.doors[+v.slice(1)]; return d.open || d.broken || (who === 'z' ? 'bash' : !d.locked); } if (sm && sm[n]) return false; if (bl && bl[n]) return who === 'z' ? 'bash' : false; return true; }
 function shPath(from, to, who) {   /* BFS on the grid; zombies may plan through closed doors and barricades (they bash them) */
   const a = shCell(from), b = shCell(to); if (a.x === b.x && a.y === b.y) return [to]; const sT = S.sh.plan && S.sh.plan.solidT; const W = shW(), HH = shH(), prev = new Int32Array(W * HH).fill(-1), q = [a.y * W + a.x]; prev[q[0]] = q[0];
-  for (let i = 0; i < q.length; i++) { const c = q[i], cx = c % W, cy = (c / W) | 0; if (cx === b.x && cy === b.y) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= HH) continue; const n = ny * W + nx; if (prev[n] >= 0 || (!shOpen(nx, ny, who) && !(nx === b.x && ny === b.y && sT && sT[nx + ',' + ny]))) continue; prev[n] = c; q.push(n); } }   /* 3D.321 the last tile may be one a solid piece fills: the walker stops at the piece's edge */
+  const op = new Int8Array(W * HH), H = S.sh, fast = !H.camp, g = fast ? shGrid() : null, sm = fast && sT ? shSolidMask(sT, W, HH) : null, bl = fast ? shBlockMask(H, W, HH) : null;   /* speed study (20 Dec): nothing changes during one search, so each tile's shOpen answer is asked once (0 not yet, 1 open, 2 shut); same neighbour order, no arrays made per tile */
+  for (let i = 0; i < q.length; i++) { const c = q[i], cx = c % W, cy = (c / W) | 0; if (cx === b.x && cy === b.y) break; for (let k = 0; k < 8; k += 2) { const nx = cx + SH_NB[k], ny = cy + SH_NB[k + 1]; if (nx < 0 || ny < 0 || nx >= W || ny >= HH) continue; const n = ny * W + nx; if (prev[n] >= 0) continue; const o = op[n] || (op[n] = (fast ? shOpenIn(g, H, sm, bl, n, nx, ny, who) : shOpen(nx, ny, who)) ? 1 : 2); if (o === 2 && !(nx === b.x && ny === b.y && sT && sT[nx + ',' + ny])) continue; prev[n] = c; q.push(n); } }   /* 3D.321 the last tile may be one a solid piece fills: the walker stops at the piece's edge */
   const e = b.y * W + b.x; if (prev[e] < 0) return null; const out = []; for (let c = e; c !== a.y * W + a.x; c = prev[c]) out.push(shWorld(c % W, (c / W) | 0)); out.reverse(); out[out.length - 1] = { ...to }; return out; }
 /* 3D.321 nobody stands inside a bench, a cubicle or a car: anyone whose step ends inside a solid piece is put at its nearest edge that is open floor */
+/* speed study (20 Dec): shSolidOut runs for everyone in the place every tick and on every step; it now looks only at the pieces listed for the tile
+   the point is on (built once per plan, same order as the list, so the same piece wins), instead of the whole list. A NaN point still walks the whole list. */
+const SH_SOLID_IX = new WeakMap(), SH_SOLID_NONE = [];
+function shSolidIx(L) { let ix = SH_SOLID_IX.get(L); if (ix && ix.n === L.length) return ix; ix = { n: L.length, m: new Map(), all: L.map((_, i) => i) }; const m = .1;
+  L.forEach((R, i) => { for (let cx = Math.floor(R[0] - m); cx <= Math.floor(R[2] + m); cx++) for (let cy = Math.floor(R[1] - m); cy <= Math.floor(R[3] + m); cy++) { const k = (cx + 4096) * 8192 + cy + 4096; let a = ix.m.get(k); if (!a) ix.m.set(k, (a = [])); a.push(i); } });
+  SH_SOLID_IX.set(L, ix); return ix; }
 function shSolidOut(w, mx, my) {   /* mx, my: which way the walker is going; then it is put out sideways, so it slides round the piece and is never pushed back the way it came */ const H = S.sh, L = H && H.plan && H.plan.solids; if (!L || !L.length || !w) return w; const px = w.x - SH_AX, py = w.y - SH_AY, m = .1;
-  for (const R of L) { if (px <= R[0] - m || px >= R[2] + m || py <= R[1] - m || py >= R[3] + m) continue; const g = shGrid(), T2 = H.plan.solidT || {}, ok = (x, y) => { const cx = Math.floor(x), cy = Math.floor(y), v = g[cy] && g[cy][cx]; return !!v && !T2[cx + ',' + cy]; };
+  const ix = shSolidIx(L), cand = px === px && py === py ? ix.m.get((Math.floor(px) + 4096) * 8192 + Math.floor(py) + 4096) || SH_SOLID_NONE : ix.all;
+  for (let ci = 0; ci < cand.length; ci++) { const R = L[cand[ci]]; if (px <= R[0] - m || px >= R[2] + m || py <= R[1] - m || py >= R[3] + m) continue; const g = shGrid(), T2 = H.plan.solidT || {}, ok = (x, y) => { const cx = Math.floor(x), cy = Math.floor(y), v = g[cy] && g[cy][cx]; return !!v && !T2[cx + ',' + cy]; };
     const outs = [[R[0] - m - .01, py], [R[2] + m + .01, py], [px, R[1] - m - .01], [px, R[3] + m + .01]].map(([x, y], i) => ({ x, y, i, d: Math.abs(x - px) + Math.abs(y - py) })).sort((a, b) => a.d - b.d); const side = mx == null ? outs : outs.filter((q) => (Math.abs(mx) >= Math.abs(my) ? q.i >= 2 : q.i < 2)); const to = side.find((q) => ok(q.x, q.y)) || outs.find((q) => ok(q.x, q.y)) || outs[0]; return { x: to.x + SH_AX, y: to.y + SH_AY }; } return w; }
 function shSolidPush(o) { if (o.w) { const q = shSolidOut(o.w); if (q !== o.w) o.w = q; } }
 function shGo(o, to, sp, who) {   /* walk toward a point along the grid; returns true when there */
@@ -208,7 +223,7 @@ function shTick() {
   const boss = H.zs.find((z) => z.boss); if (boss && boss.hp <= 0 && !H.bossDown) { H.bossDown = true; SFX('reward'); say(`${boss.name} is down!`); if (H.camp) banner(`👑 ${boss.name.toUpperCase()} IS DOWN`); if (H.goal === 'leader' || (!H.raid && !(H.tasks || []).length)) shGoalDone(); }
   if (H.t % 20 === 0) shPanelTick();
 }
-function shSep(list, r) { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j]; const dx = b.w.x - a.w.x, dy = b.w.y - a.w.y, l = Math.hypot(dx, dy) || .01; if (l < r) { const p = (r - l) / 2 / l, na = { x: a.w.x - dx * p, y: a.w.y - dy * p }, nb = { x: b.w.x + dx * p, y: b.w.y + dy * p }, ca = shCell(na), cb = shCell(nb); if (shOpen(ca.x, ca.y, 'u') === true) a.w = na; if (shOpen(cb.x, cb.y, 'u') === true) b.w = nb; } } }
+function shSep(list, r) { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j]; const dx = b.w.x - a.w.x, dy = b.w.y - a.w.y; if (dx >= r || dx <= -r || dy >= r || dy <= -r) continue; const l = Math.hypot(dx, dy) || .01;   /* speed study: a pair a whole r apart on one axis can never be closer than r: skip the square root (same pairs, same order) */ if (l < r) { const p = (r - l) / 2 / l, na = { x: a.w.x - dx * p, y: a.w.y - dy * p }, nb = { x: b.w.x + dx * p, y: b.w.y + dy * p }, ca = shCell(na), cb = shCell(nb); if (shOpen(ca.x, ca.y, 'u') === true) a.w = na; if (shOpen(cb.x, cb.y, 'u') === true) b.w = nb; } } }
 function shUnitAI(s, zs, live) {
   const H = S.sh; if (s.hp <= 0) { s.mode = 'down'; s.moving = false; s.use = null; return; }   /* W300 (3): someone who goes down lets go of the job they were on (Lab 7's tables stayed booked to a downed survivor, so the rest stood about) */
   if (s.reloadT > 0) { s.moving = false; if (--s.reloadT <= 0) reloadGun(s); return; }
@@ -248,7 +263,7 @@ function shUnitAI(s, zs, live) {
   s.mode = 'free'; s.moving = false;
 }
 function shNextRoom() {   /* the default route: entrance, hall, the wing for the goal (north for the stockpile, south for the prisoners), boss room */
-  if (S.sh.camp) return null; const H = S.sh, wing = H.wing || (H.goal === 'free' ? 'C' : 'A'), route = H.plan.route.map((r) => (r === 'wing' ? wing : r)).filter((r) => !(H.sealed || {})[r]);
+  if (S.sh.camp) return null; const H = S.sh, wing = H.wing || (H.goal === 'free' ? 'C' : 'A'), route = H.plan.route.map((r) => (r === 'wing' ? wing : r)).filter((r) => !(H.sealed || {})[r] && !(H.behind || {})[r]);
   if (H.goalDone && H.raid) return null; if (shLiveZs().some((z) => z.mode !== 'sleep' && !z.post && !z.frozen && !z.lured)) return null;
   return route.find((r) => !H.woke[r] || H.zs.some((z) => z.hp > 0 && z.room === r && !z.frozen && !z.bed && !z.post)) || null; }   /* 3D.281 the frozen and the sleepers in beds don't hold the squad up */
 /* overnight 20 Dec (playtest: the theatre's dead heard the corridor's guns and broke the keycard door): a room whose every door is a shut keycard (or shut-for-now) door doesn't hear gunfire */

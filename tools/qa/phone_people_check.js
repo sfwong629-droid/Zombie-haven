@@ -10,14 +10,14 @@
 // Pictures (first size): runs/ui_samples/phone_people_{list,letters}.png. Usage: node tools/qa/phone_people_check.js  (game served on :8765)
 const Q = require('./lib'); const path = require('path');
 const SIZES = (process.argv[2] || 'phone:390x844,phoneN:320x568,phoneXL:430x932').split(',').map((s) => { const [n, d] = s.split(':'); const [w, h] = d.split('x').map(Number); return { n, w, h }; });
-const TAG = process.argv[3] || '3D.336';
+const TAG = process.argv[3] || '';   /* 20 Dec: no build pinned by default (it failed on every build after 3D.336) */
 (async () => {
   let bad = 0; const fail = (m) => { bad++; console.log('  FAIL ' + m); };
   const b = await Q.launch();
   for (const [i, S] of SIZES.entries()) {
     const p = await Q.page(b, { w: S.w, h: S.h, look: '', expose: 'BUILD_TAG, closeP, endBuildMode, OPTS, saveOpts, applyLook, showSurvivors, isFighter' });
     await Q.newGame(p); await Q.clearCards(p); await p.waitForTimeout(1500); await Q.clearCards(p);
-    const tag = await p.evaluate(() => ZH.BUILD_TAG); if (tag !== TAG) fail(`build ${tag}, wanted ${TAG}`);
+    const tag = await p.evaluate(() => ZH.BUILD_TAG); if (TAG && tag !== TAG) fail(`build ${tag}, wanted ${TAG}`);
     const open = async () => { await Q.clearCards(p); await p.evaluate(() => ZH.showSurvivors()); await p.waitForTimeout(500); };
     const read = () => p.evaluate(() => { const pn = document.getElementById('infoPanel').getBoundingClientRect(), bx = (e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; };
       const rows = [...document.querySelectorAll('#ib .phRow')].filter((r) => r.offsetParent && getComputedStyle(r).display !== 'none');
