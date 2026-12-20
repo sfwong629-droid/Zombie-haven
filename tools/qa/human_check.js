@@ -6,7 +6,7 @@ const Q = require('./lib');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else console.log('  ok ' + m); };
 (async () => {
   const b = await Q.launch();
-  const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'spawn,persOf,BOND,isFighter,insideBuilding,traitRetreat,traitWork' });
+  const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'spawn,tryGather,persOf,BOND,isFighter,insideBuilding,traitRetreat,traitWork' });
   p.errs = []; p.on('pageerror', (e) => p.errs.push(String(e)));
   await Q.newGame(p); await Q.clearCards(p); await p.waitForTimeout(1200); await Q.clearCards(p);
   const r = await p.evaluate(() => { const S = ZH.S, H = window.ZH_HUMAN, out = {};
@@ -42,8 +42,8 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     out.rescue = [H.hbRescueSc(f2, f1), H.hbRescueSc(st, f1), H.hbRescueSc(set(e, (q) => { q.d.heart = 1; }), f1), H.hbRescueSc(set(e, (q) => { q.d.social = -1; }), f1)];
     out.helpR = [H.hbHelpR(f2, f1), H.hbHelpR(st, f1)];
     /* 9: tired */
-    set(a, () => {}); a.fightT = 3000; out.tired = { dmg: H.hbDmg(a), rec: H.hbRec(a), fresh: H.hbDmg(c) };
-    set(c, (q) => { q.d.drive = 1; }); c.fightT = 3000; out.hard = H.hbTired(c);
+    set(a, () => {}); a.fightT = 4500; out.tired = { dmg: H.hbDmg(a), rec: H.hbRec(a), fresh: H.hbDmg(c) };
+    set(c, (q) => { q.d.drive = 1; }); c.fightT = 4500; out.hard = H.hbTired(c);
     S.barkFought = S.day; S.hbDown = 0; a.fatigue = 10; a.fightT = 3000; H.hbDawn(); out.dawn = { fat: a.fatigue, party: S.hbParty === S.day, reset: a.fightT };
     /* 10: memory */
     set(d, (q) => { q.d.nerve = -1; }); d.w = { x: 40.5, y: 40.5 }; H.hbDowned(d); out.mem = { near: H.hbAvoid(d, { x: 42, y: 41 }), far: H.hbAvoid(d, { x: 50, y: 50 }), days: d.pers.bad.until - S.day };
@@ -58,6 +58,19 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     clearZ(); gd.mode = 'free'; gd.target = null; v.mode = 'work'; const z2 = Z(32.4, 30.5); z2.target = v; z2.mode = 'zchase'; H.hbWarn(v); out.warn = { mode: v.mode, why: v.why, by: gd.bark && gd.bark.t };
     clearZ(); for (const x of [v, gd]) { x.mode = 'free'; x.purpose = null; x.chatWith = null; x.w = { x: 30.5 + (x === gd ? 2 : 0), y: 30.5 }; } v.rel = {}; gd.rel = {}; H.hbSaved(gd, v); const b0 = ZH.bondOf ? 0 : 0; H.hbThanks(); out.thanks = { lines: v.chatLines, bond: (v.rel || {})[gd.id] || 0 };
     for (const x of [v, gd]) { x.mode = 'free'; x.chatWith = null; x.purpose = null; } v.rel = { [gd.id]: 70 }; gd.rel = { [v.id]: 70 }; v.pers.grief = { n: 'Sam Reed', until: S.day + 10 }; H.hbComfort(); out.comfort = { left: v.pers.grief.until - S.day, lines: v.chatLines };
+    /* round 2: a partner under attack; someone steady calls everyone inside */
+    clearZ(); for (const x of S.sv) { x.mode = 'free'; x.fleeT = 0; x.hp = x.max; x.rageT = 0; x.bark = null; x.barkNext = 0; x.target = null; }
+    const pa = S.sv[2], pb = S.sv[3]; pa.partner = pb.id; pb.partner = pa.id; pa.job = 'Guard'; pa.w = { x: 30.5, y: 40.5 }; pb.w = { x: 33.5, y: 40.5 }; pa.fear = 60;
+    const zr = Z(34.2, 40.5); zr.target = pb; zr.mode = 'zattack'; H.hbRage(pa); out.rage = { fear: pa.fear, dmg: H.hbDmg(pa), tgt: pa.target === zr, line: pa.bark && pa.bark.t };
+    clearZ(); for (const x of S.sv) { x.mode = 'free'; x.fleeT = 0; x.bark = null; x.barkNext = 0; x.target = null; x.partner = null; } S.hbLeadT = 0;
+    const B = ZH.Wd.BUILD, mx = (B.x0 + B.x1) / 2 + .5, my = (B.y0 + B.y1) / 2 + .5; const ld = set(S.sv[0], (q) => { q.d.nerve = 1; q.d.social = 1; }), wk = S.sv[1]; wk.job = 'Farmer'; ld.w = { x: mx, y: my }; wk.w = { x: mx + 1, y: my + 1 }; for (const x of S.sv.slice(2)) x.w = { x: mx + 30, y: my + 30 };
+    for (let k = 0; k < 6; k++) Z(mx + 3 + (k % 3) * .4, my + 2 + (k >> 1) * .3);
+    H.hbLead(); out.lead = { said: ld.bark && ld.bark.t, wk: wk.mode, why: wk.why };
+    /* round 3: fear spreads; nobody gathers alone */
+    clearZ(); for (const x of S.sv) { x.mode = 'free'; x.fleeT = 0; x.fear = 0; x.gatherAt = null; x.target = null; x.hunger = 10; x.thirst = 10; x.fatigue = 10; }
+    const sa = set(S.sv[0], (q) => { q.d.nerve = -1; }), sb = set(S.sv[1], () => {}), sc2 = set(S.sv[2], (q) => { q.d.nerve = 1; }); sa.w = { x: 30.5, y: 30.5 }; sb.w = { x: 32.5, y: 30.5 }; sc2.w = { x: 31.5, y: 31.5 }; H.hbScream(sa); out.scream = [sb.fear, sc2.fear];
+    S.hour = 10; const B2 = ZH.Wd.BUILD; for (const x of S.sv) { x.w = { x: (B2.x0 + B2.x1) / 2 + .5, y: (B2.y0 + B2.y1) / 2 + .5 }; x.job = 'Farmer'; x.rel = {}; } sa.rel = { [sb.id]: 70 }; sb.rel = { [sa.id]: 70 };
+    out.buddy = { go: ZH.tryGather(sa), friend: sb.gatherAt, why: sb.why };
     /* off switch */
     a.fear = 90; window.ZH_HB = 0; out.off = { ret: H.hbRetreat(a), range: H.hbRange(a), work: H.hbWorkMul(a), dmg: H.hbDmg(a), avoid: H.hbAvoid(d, { x: 42, y: 41 }) }; delete window.ZH_HB;
     for (const s of S.sv) { s.mode = 'free'; s.facility = null; s.fear = 0; s.fightT = 0; }
@@ -81,6 +94,10 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
   ok(/Warned by/.test(r.warn.why || '') && /!/.test(r.warn.by || ''), 'a zombie creeping up: someone shouts a warning and the worker reacts ' + JSON.stringify(r.warn));
   ok(r.thanks.lines && r.thanks.bond >= 12, 'pulled out of a fight: thanks the rescuer, a big bond ' + JSON.stringify(r.thanks));
   ok(r.comfort.left === 9 && r.comfort.lines, 'a friend sits with someone grieving: a day shorter ' + JSON.stringify(r.comfort));
+  ok(r.rage.fear === 0 && r.rage.dmg > 1 && r.rage.tgt && /Get away/.test(r.rage.line || ''), 'a partner under attack: no fear, hits harder, goes for the zombie ' + JSON.stringify(r.rage));
+  ok(/inside/i.test(r.lead.said || '') && r.lead.wk === 'hide' && /called everyone inside/.test(r.lead.why || ''), 'zombies in town: someone steady calls everyone inside ' + JSON.stringify(r.lead));
+  ok(r.scream[0] === 8 && r.scream[1] === 3, 'a scream: people close by get nervous, the steady hardly ' + r.scream);
+  ok(!r.buddy.go || (r.buddy.friend && /nobody gathers alone/.test(r.buddy.why || '')), 'a jumpy gatherer: a free friend comes along ' + JSON.stringify(r.buddy));
   ok(r.off.ret === 0 && r.off.range === 1 && r.off.work === 0 && r.off.dmg === 1 && !r.off.avoid, 'ZH_HB = 0 turns it all off ' + JSON.stringify(r.off));
   /* run the game with a horde for a while: no errors */
   await p.evaluate(() => { const S = ZH.S; S.day = 6; for (let k = 0; k < 12; k++) ZH.spawn && ZH.spawn(); });
