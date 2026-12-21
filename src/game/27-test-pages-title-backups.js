@@ -209,7 +209,7 @@ function shlabStart() { S.mission = null; simSpeed = 1; S.z = []; const exit = (
    and out (pinch and drag work too); Close-up shows it alone, big, and Turn walks round it there. Old look / New look reloads the page with
    the study's look (?look=2) or the look the game has now (?look=1). Never saves, like the other test pages. */
 let bldType = null, bldAng = 0, bldTimer = 0, bldClose = false, bldZ = 1.5; const bldAt = {};
-const bldLook = () => (QS.get('look') === '2' || (QS.get('look') !== '1' && (() => { try { return localStorage.getItem('zhLook') === '2'; } catch (e) { return false; } })()));
+const bldLook = () => (QS.get('look') === '2' || (QS.get('look') !== '1' && (() => { try { return localStorage.getItem('zhLook') !== '1'; } catch (e) { return true; } })()));   /* 3D.605: the new look is the default */
 let BLD_LIST = [];
 function bldLayout() {   /* every kind once, packed round the Camp with a tile between, on the biggest territory */
   Wd.setTerritory(Wd.TERRITORY.length - 1);

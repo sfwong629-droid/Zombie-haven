@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.604', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.605', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -12893,7 +12893,7 @@ function shlabStart() { S.mission = null; simSpeed = 1; S.z = []; const exit = (
    and out (pinch and drag work too); Close-up shows it alone, big, and Turn walks round it there. Old look / New look reloads the page with
    the study's look (?look=2) or the look the game has now (?look=1). Never saves, like the other test pages. */
 let bldType = null, bldAng = 0, bldTimer = 0, bldClose = false, bldZ = 1.5; const bldAt = {};
-const bldLook = () => (QS.get('look') === '2' || (QS.get('look') !== '1' && (() => { try { return localStorage.getItem('zhLook') === '2'; } catch (e) { return false; } })()));
+const bldLook = () => (QS.get('look') === '2' || (QS.get('look') !== '1' && (() => { try { return localStorage.getItem('zhLook') !== '1'; } catch (e) { return true; } })()));   /* 3D.605: the new look is the default */
 let BLD_LIST = [];
 function bldLayout() {   /* every kind once, packed round the Camp with a tile between, on the biggest territory */
   Wd.setTerritory(Wd.TERRITORY.length - 1);

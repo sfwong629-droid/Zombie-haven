@@ -14,10 +14,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   
 const G = window.ZHG;
 /* speed study (20 Dec): render savings that keep the picture identical. ?speed=0 turns them off (a before/after on the phone); ZH3D.speed is the live switch. */
 const SPEED = { on: (() => { try { return new URLSearchParams(location.search).get('speed') !== '0'; } catch (e) { return true; } })() };
-/* LOOK STUDY (17 Dec, not approved): ?look=2 or localStorage zhLook=2 turns on the study's world look: smooth round shapes, softer edges,
-   a softer light ramp, fuller trees, shaped cars and a live fire (shader flames, embers, smoke and real firelight). Off by default. */
+/* WORLD LOOK (study 17 Dec; owner made it the game's look 21 Dec): on unless ?look=1 or localStorage zhLook=1. It turns on the study's world look: smooth round shapes, softer edges,
+   a softer light ramp, fuller trees, shaped cars and a live fire (shader flames, embers, smoke and real firelight). On for everyone since 3D.605. */
 const NEWFIRE = (() => { try { return new URLSearchParams(location.search).get('fire') !== 'old' && localStorage.getItem('zhFire') !== 'old'; } catch (e) { return true; } })();   /* world look step 1 (owner, 17 Dec: "A: code only"): the live fire everywhere; ?fire=old shows the old one */
-const LOOK2 = (() => { try { return new URLSearchParams(location.search).get('look') === '2' || localStorage.getItem('zhLook') === '2'; } catch (e) { return false; } })();
+const LOOK2 = (() => { try { const q = new URLSearchParams(location.search).get('look'); return q ? q !== '1' : localStorage.getItem('zhLook') !== '1'; } catch (e) { return true; } })();   /* 3D.605 (owner 21 Dec: "Yes, new look for everyone"): the new world look is the game's look; ?look=1 (or localStorage zhLook=1) shows the old one */
 const TERR2 = (() => { try { return new URLSearchParams(location.search).get('terr') !== '0'; } catch (e) { return true; } })();   // the new ground for everyone (owner 19 Dec); ?terr=0 shows the old one
 const T = 2.4;                                                    // world units per tile; the survivor is 1.09 tall. V3D.3: 1.6 -> 2.4 (buildings 1.5x vs survivors, the ink-town mockup proportions)
 const SQ2 = Math.SQRT2, ELEV = Math.asin(.5);
