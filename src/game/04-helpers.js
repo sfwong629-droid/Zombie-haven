@@ -1,5 +1,9 @@
 /* ---------------- helpers ---------------- */
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+/* speed study (20 Dec): farOff(a, b, r) is true only when a point a exists and is r or more away from b on one axis, so dist(a, b) >= r for sure
+   (Math.hypot is never less than the larger gap). The zombies' survivor scans skip such a survivor before reading anything else about them:
+   the same survivors pass, at a fraction of the cost (300 zombies x 33 people a tick). */
+const farOff = (a, b, r) => !!a && !(a.x - b.x < r && a.x - b.x > -r && a.y - b.y < r && a.y - b.y > -r);
 const tileOf = (w) => ({ x: Math.max(0, Math.min(COLS - 1, Math.floor(w.x))), y: Math.max(0, Math.min(ROWS - 1, Math.floor(w.y))) });
 const tc = (x, y) => ({ x: x + .5, y: y + .5 });
 const rnd = () => Math.random();
@@ -184,7 +188,7 @@ function morningReport(L, k, lost, joined, hurt, dmgB, quip) {
   const st = L.st, d = st ? [['food', '🥕'], ['water', '💧'], ['wood', '🪵'], ['mat', '⚙']].map(([key, ic]) => [ic, Math.round((S[key] || 0) - (st[key] || 0))]).filter(([, v]) => v) : [];
   const best = Object.entries(L.by || {}).map(([id, n]) => [sv(id), n]).filter(([q]) => q).sort((a, b) => b[1] - a[1])[0];
   return `<div class="rpHd">Haven report · Day ${S.day}</div><div class="rpT1">Last night</div><div class="rpBig"><b>${k}</b> put down</div>${bars}`
-    + `<div class="phCard">${rows}</div>`
+    + storyNightHtml() + `<div class="phCard">${rows}</div>`
     + (d.length ? `<div class="phSec">Stock overnight</div><div class="phCard"><div class="phR rpSt">${d.map(([ic, v]) => `<span class="${v > 0 ? 'good' : 'bad'}">${ic} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('')}</div></div>` : '')
     + (best ? `<div class="phSec">Most put down</div><div class="phCard"><div class="phR tall rpBest">${pplFace(best[0])}<span class="tx"><b>${esc(best[0].name)}</b><small>${esc(best[0].job)}</small></span><span class="v">${best[1]}</span></div></div>` : '')
     + `<div class="rpQ">${esc(quip)}</div>`;

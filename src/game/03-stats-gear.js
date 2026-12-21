@@ -192,7 +192,7 @@ const hitSfx = (w) => (w && w.ranged ? SHOT_SFX[w.name] || (w.kind === 'bow' ? '
 const weaponOf = (s) => { const w = itemOf(s, 'weapon'); if (w && s.dry && usesAmmo(w)) return GUN_BUTT; return w || ((FISTS)); };
 function reloadGun(s, w = itemOf(s, 'weapon')) {   /* 3D.77: limited ammo: refill the magazine from the town's stock (bows refill free) */
   if (!w || !w.mag) return; const cur = Math.max(0, s.ammo == null ? 0 : s.ammo);
-  if (!usesAmmo(w)) { s.ammo = w.mag; return; }
+  if (!usesAmmo(w) || (S.testTown && S.testTown.freeAmmo)) { s.ammo = w.mag; return; }   /* 3D.598: a test town after Gear everyone up never runs out */
   const take = Math.min(w.mag - cur, Math.floor(S.ammo || 0)); S.ammo = (S.ammo || 0) - take; s.ammo = cur + take;
   if (take > 0) flow('ammo', 'Reloads', -take);
   if (s.ammo <= 0) { s.dry = true; s.ammo = 0; if (!(s.dryNote > tick - 1800)) { s.dryNote = tick; floats.push({ w: { ...s.w }, t: 'OUT OF AMMO!', col: '#ff8a6a', a: 90, big: true }); bark(s, 'noAmmo', {}, { pri: 2 }); ammoAlert(true); } }
@@ -242,8 +242,8 @@ const RANGE = { pistol: 4, revolver: 4.2, shotgun: 3, smg: 4.2, rifle: 6, assaul
 const MELEE_R = (.45), ZREACH = (.45);   /* V3D.12: 3D bodies are bigger than the sprites; at .9 a bat swung at air two body-lengths away */
 const rangeOf = (s) => { const w = weaponOf(s); return weaponRange(w) + (w && w.ranged && s.job === 'Police Officer' ? 1.5 : 0); };   /* 3D.67: Police Officers shoot 1.5 tiles further */
 const weaponRange = (w) => (w && w.ranged ? w.range || RANGE[Object.keys(ITEMS).find((k) => ITEMS[k] === w)] || 4 : MELEE_R);
-const gearFx = (s, fx) => !!s && SLOTS.some((sl) => { const it = itemOf(s, sl); return it && it.fx === fx; });   /* 3D.28 special gear effects */
-const boxHid = (s) => gearFx(s, 'hide') && !s.moving && !['attack', 'chase', 'recover'].includes(s.mode);   /* 3D.149 Ghillie Suit: zombies walk past a survivor standing still */
+const gearFx = (s, fx) => { if (!s || !s.eq) return false; const e = s.eq; for (let i = 0; i < SLOTS.length; i++) { const k = e[SLOTS[i]], it = k && ITEMS[k]; if (it && it.fx === fx) return true; } return false; };   /* 3D.28 special gear effects */   /* speed study (20 Dec): a plain loop (was SLOTS.some + itemOf: a closure per call, asked for every survivor by every zombie each tick); same answer */
+const boxHid = (s) => !!s && !s.moving && s.mode !== 'attack' && s.mode !== 'chase' && s.mode !== 'recover' && gearFx(s, 'hide');   /* speed study: the cheap checks first (all three are plain reads, no side effects) */   /* 3D.149 Ghillie Suit: zombies walk past a survivor standing still */
 const carryBonus = (s) => (gearFx(s, 'carry2') ? 2 : gearFx(s, 'carry1') ? 1 : 0);
 function stat(s, k) { let v = ((s.st && s.st[k]) || 5) + (hasSkill(s, 'jackOfAll') ? 1 : 0); for (const sl of SLOTS) { const it = itemOf(s, sl); if (it && it.st && it.st[k]) v += it.st[k]; } if (s.pet && PETS[s.pet.kind] && PETS[s.pet.kind].st[k]) v += PETS[s.pet.kind].st[k]; if (k === 'per' && gearFx(s, 'night') && isNight()) v += 2; return Math.max(1, v); }
 const sMod = (s, k, per) => 1 + (stat(s, k) - 5) * per;   // 5 = average; each point above/below changes the effect by `per`
@@ -277,8 +277,8 @@ const traitIcon = (s) => (TRAITS[s && s.trait] ? TRAITS[s.trait].icon : '');
 const traitTag = (s) => (s ? ` · ${ageOf(s)} yrs` : '') + (TRAITS[s && s.trait] ? ` · ${TRAITS[s.trait].icon} ${TRAITS[s.trait].name}` : '');   /* 3D.44 age shown */
 const traitRange = (s) => (hasT(s, 'brave') ? 1.25 : hasT(s, 'cautious') ? .8 : 1) * (hasT(s, 'owl') && isNight() ? 1.3 : 1);
 const traitSpot = (s) => (hasT(s, 'cautious') || (hasT(s, 'owl') && isNight()) ? 1.2 : 0);
-const traitWork = (s) => (hasT(s, 'diligent') ? .15 : 0) - (hasT(s, 'scrounger') ? .1 : 0) - (hasT(s, 'owl') && S.hour >= 7 && S.hour < 12 ? .15 : 0);
-const traitRetreat = (s) => (hasT(s, 'brave') ? -10 : hasT(s, 'cautious') ? 15 : 0);
+const traitWork = (s) => persWork(s) + hbWorkMul(s) + (hasT(s, 'diligent') ? .15 : 0) - (hasT(s, 'scrounger') ? .1 : 0) - (hasT(s, 'owl') && S.hour >= 7 && S.hour < 12 ? .15 : 0);
+const traitRetreat = (s) => (hasT(s, 'brave') ? -10 : hasT(s, 'cautious') ? 15 : 0) + hbRetreat(s);   /* steps 6 and 9: fear and drive */
 const skillMaxHp = (s) => (hasSkill(s, 'bulwark') ? 20 : 0) + (hasSkill(s, 'hardy') ? 10 : 0) + (hasSkill(s, 'tough') ? 15 : 0) + (hasSkill(s, 'strongBack') ? 10 : 0);
 const baseMax = (s) => Math.round((48 + 8 * (s.l || 1) + 2 * stat(s, 'end') + skillMaxHp(s) + (hasT(s, 'eater') ? 12 : 0)) * (s.job === 'Guard' ? 1.2 : 1));   /* 3D.67: Guards +20% health */   /* V2.14: Endurance adds HP */
 const dmgReduce = (s) => (s && s.job !== undefined ? Math.min(.6, (((itemOf(s, 'armor') || {}).def || 0) + ((itemOf(s, 'head') || {}).def || 0) + ((itemOf(s, 'acc') || {}).def || 0)) * .03 + (stat(s, 'end') - 5) * .012 + (s.job === 'Guard' ? .2 : 0)) : 0);   /* armor + Endurance; 3D.67: Guards take 20% less */
@@ -345,7 +345,7 @@ const bossDef = (z) => bossDefs[z.bk] ||= { ...zombieTypes.boss, name: BOSS_KIND
    Each zombie kind has an alert radius: how far it notices people sheltering in a building (noise, smell). */
 const bMax = (b) => Math.round((70 + (DEFS[b.type].mat || 5) * 7) * (1 + .3 * ((b.lvl || 1) - 1)));
 const bHp = (b) => { if (b.max == null || b.max !== bMax(b)) { const f = b.max ? (b.hp ?? b.max) / b.max : 1; b.max = bMax(b); b.hp = Math.round(b.max * f); } if (b.hp == null) b.hp = b.max; return b.hp; };
-const occupied = (b) => S.sv.some((q) => insideBuilding(q) === b);
+const occupied = (b) => S.sv.some((q) => { if (b) { const m = q.mode; if (m === 'work' ? q.post !== b : m === 'useFacility' ? q.facility !== b : m === 'hiding' ? q.hideAt !== b : m !== 'hospital') return false; } return insideBuilding(q) === b; });   /* speed study (20 Dec): insideBuilding(q) is q.post / q.facility / q.hideAt or null in those modes and null outside the four, so a person who cannot be in b is passed over without it (every zombie near a building asks this for every survivor) */
 /* 3D.61 owner: repairs use what the building is made of: wood for every building, stone for the stone (tier 2+) ones, plus its scrap */
 function repMix(b) { const c = bCost(DEFS[b.type]), m = {}; for (const k of ['wood', 'stone', 'mat']) if (c[k]) m[k] = c[k]; if (!m.mat && !m.wood) m.mat = DEFS[b.type].mat || 5; if (!m.wood) m.wood = Math.max(2, Math.round((m.mat || 4) * .6)); return m; }
 function repCostFrac(b, f) { const m = repMix(b), c = {}; for (const [k, v] of Object.entries(m)) { const n = Math.ceil(v * f); if (n > 0) c[k] = n; } if (!Object.keys(c).length) c.wood = 1; return c; }
@@ -460,16 +460,16 @@ function helpTick() {
     h.owe = { day: S.day + 2, ...HELP_COST }; SFX('rescued');
     showEventPopup({ title: '🚚 GREENWATER\'S TRUCK ARRIVED', text: `${self ? 'Nobody answered the radio, so they came anyway. ' : ''}${led ? `Horn blaring, they are leading ${led} zombie${led === 1 ? '' : 's'} out of town down the highway` : 'The streets were clear'}, and their medics ${S.truck ? 'are carrying' : 'carried'} ${saved} of your people into care. "Two days from now, we'll come by for that favour."` });
   }
-  if (h.owe && S.day >= h.owe.day && !modalOpen) { const o = h.owe; h.owe = null;
+  if (h.owe && !h.owe.asked && S.day >= h.owe.day && !modalOpen) { const o = h.owe; o.asked = 1;   /* overnight save check (20 Dec): the favour is cleared when it is paid or refused, not when the call shows (closing the app on the call made the rescue free) */
     if (phoneOn()) { const ok = canPay({ food: o.food, water: o.water });
       showEventPopup({ title: 'Greenwater is calling', call: { who: RADIO_V.green.who, from: 'Greenwater · at your gate', icon: '🌿', col: RADIO_V.green.col, via: 'Radio call',
         line: '"Our truck\'s outside, horn off this time. We\'ve come for that favour you owe us."', sub: `${o.food} 🥕 ${o.water} 💧${ok ? '' : ' · short ' + missText({ food: o.food, water: o.water })}` },   /* 3D.457 bug B7: say how much is missing */
-        buttons: [{ label: ok ? 'Pay' : 'Pay · short ' + missText({ food: o.food, water: o.water }), disabled: !ok, fn: () => { pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
-          { label: 'Refuse', fn: () => { h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); return; }
+        buttons: [{ label: ok ? 'Pay' : 'Pay · short ' + missText({ food: o.food, water: o.water }), disabled: !ok, fn: () => { h.owe = null; pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
+          { label: 'Refuse', fn: () => { h.owe = null; h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); return; }
     const ok2 = canPay({ food: o.food, water: o.water }), miss = ok2 ? '' : missText({ food: o.food, water: o.water });   /* 3D.457 bug B7: a greyed Pay with no reason looked broken; say what's missing */
     showEventPopup({ title: '🚚 GREENWATER CAME FOR THE FAVOUR', text: `Greenwater's truck is back, horn off this time. The people who carried your fallen into care ask for ${o.food} food and ${o.water} water.${ok2 ? '' : ` You're short ${miss}, so you can't pay right now.`}`, buttons: [
-      { label: ok2 ? `Pay (${o.food} 🥕 ${o.water} 💧)` : `Pay · short ${miss}`, disabled: !ok2, fn: () => { pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
-      { label: 'Refuse', fn: () => { h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); }
+      { label: ok2 ? `Pay (${o.food} 🥕 ${o.water} 💧)` : `Pay · short ${miss}`, disabled: !ok2, fn: () => { h.owe = null; pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
+      { label: 'Refuse', fn: () => { h.owe = null; h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); }
 }
 function slipOut(q, b) {   /* out the back to the next shelter, away from the zombies; nowhere left = cornered */
   const zs = S.z.filter((z) => z.hp > 0 && !z.zoo); let best = null, bs = -1e9;
@@ -485,9 +485,10 @@ function wreck(b, by) {
 }
 function bashTarget(z, d, any) {   /* the building a zombie goes for: one with people inside within its alert radius, or (marching) whatever it bumps into */
   if ((z.bored || 0) > tick) return null;   /* 3D.48: gave up on a quiet building a moment ago */
-  let best = null, bs = 1e9;
-  for (const b of world.buildings) { if (b.burnt) continue; const cx = Math.max(b.x, Math.min(b.x + b.w, z.w.x)), cy = Math.max(b.y, Math.min(b.y + b.h, z.w.y)), dd = Math.hypot(z.w.x - cx, z.w.y - cy);
-    const occ = enclosedB(b) && occupied(b); if (!occ || !(dd < (d.alert || 4) || (any && dd < 1.6))) continue;   /* V3D.21: only a building with someone inside (an empty one is left alone) */ const sc = dd - (occ ? 3 : 0); if (sc < bs) { bs = sc; best = b; } }
+  let best = null, bs = 1e9; const zx = z.w.x, zy = z.w.y, A = d.alert || 4, T = any && 1.6 > A ? 1.6 : A;   /* speed study: T = the larger of the two ranges */
+  for (const b of world.buildings) { if (b.burnt) continue; const cx = Math.max(b.x, Math.min(b.x + b.w, zx)), cy = Math.max(b.y, Math.min(b.y + b.h, zy)), ex = zx - cx, ey = zy - cy; if (ex >= T || ex <= -T || ey >= T || ey <= -T) continue;   /* too far on one axis: out of both ranges (hypot is never less) */ const dd = Math.hypot(ex, ey);
+    if (!(dd < (d.alert || 4) || (any && dd < 1.6))) continue;   /* speed study: in range first; enclosedB and occupied are pure, so they are only asked for a building in range */
+    const occ = enclosedB(b) && occupied(b); if (!occ) continue;   /* V3D.21: only a building with someone inside (an empty one is left alone) */ const sc = dd - (occ ? 3 : 0); if (sc < bs) { bs = sc; best = b; } }
   return best;
 }
 /* 3D.566 bug (owner, 17 Dec: "a zombie is able to attack a tent and camp through the wall"): a zombie pounds a building only from a tile

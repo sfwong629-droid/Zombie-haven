@@ -157,17 +157,27 @@ function menuCover() {
   if (p.classList.contains('show') && b.style.display !== 'none') { const br = b.getBoundingClientRect(), pr = p.getBoundingClientRect(); cov = br.bottom > pr.top + 1 && br.top < pr.bottom && br.right > pr.left && br.left < pr.right; }
   b.classList.toggle('under', cov);
 }
+/* speed study (20 Dec): where the button, the radio under it and the open list sit hangs off the mission card's bottom, which needs a layout
+   read. Read in the middle of the game ticks it made the browser lay out the whole HUD again (other HUD text changes after it in the same frame),
+   so during a frame alertHub only asks for it and frame() calls this once at the end of the frame, before the paint. Outside a frame (a tap,
+   a test calling ZH.step) it runs straight away, as before. Same reads, same values as the old inline block. */
+let hubN = 0, hubLayQ = false, hubInFrame = false;
+function hubPlace() {
+  hubLayQ = false; const w = $('world'), b = $('alertBtn'); if (!w || !b) return;
+  { const q = $('quest'); if (q) { const wr = w.getBoundingClientRect(), t = Math.round((q.getBoundingClientRect().bottom - wr.top + 10) / UI_U) + 'px'; if (b.style.top !== t) b.style.top = t; } const rb = $('radioBtn'); if (rb) { const t = ((parseInt(b.style.top) || 120) + (hubN ? 64 : 0)) + 'px'; if (rb.style.top !== t) rb.style.top = t; } } menuCover();
+  const pop = $('alertPop'); if (pop) { const t = (parseInt(b.style.top) || 120) + 'px'; if (pop.style.top !== t) pop.style.top = t; }
+}
 function alertHub() {
   const w = $('world'); if (!w) return; let b = $('alertBtn');
   if (!b) { b = document.createElement('button'); b.id = 'alertBtn'; b.className = 'alertBtn'; b.innerHTML = `<span class="abI">${window.ZHIcons ? ZHIcons.svg('warn', 34) : '⚠'}</span><b class="abN"></b>`; w.appendChild(b); b.onclick = (e) => { e.stopPropagation(); hubOpen = !hubOpen; alertHub(); };
     { const ip = $('infoPanel'); if (ip) { if (window.ResizeObserver) new ResizeObserver(menuCover).observe(ip); if (window.MutationObserver) new MutationObserver(menuCover).observe(ip, { attributes: true, attributeFilter: ['class'] }); addEventListener('resize', menuCover); } } }
   const L = hubItems(), n = L.length, fresh = L.some((q) => !hubSeen.has(q.key)), urgent = L.some((q) => q.urgent);
-  b.style.display = n ? 'flex' : 'none'; b.querySelector('.abN').textContent = n; b.classList.toggle('flash', fresh && !hubOpen); b.classList.toggle('urgent', urgent);
-  { const q = $('quest'), wr = w.getBoundingClientRect(); if (q) b.style.top = Math.round((q.getBoundingClientRect().bottom - wr.top + 10) / UI_U) + 'px'; const rb = $('radioBtn'); if (rb) rb.style.top = ((parseInt(b.style.top) || 120) + (n ? 64 : 0)) + 'px'; } menuCover();
+  { const d = n ? 'flex' : 'none', c = b.querySelector('.abN'); if (b.style.display !== d) b.style.display = d; if (c.textContent !== String(n)) c.textContent = n; } b.classList.toggle('flash', fresh && !hubOpen); b.classList.toggle('urgent', urgent);   /* speed study: no write when it reads the same (a write makes the next layout read redo the page) */
+  hubN = n; if (hubInFrame) hubLayQ = true; else hubPlace();   /* speed study: inside the frame's game ticks the layout reads wait for the end of the same frame (frame -> hubPlace), before it is painted */
   let pop = $('alertPop'); if (!hubOpen || !n) { if (pop) pop.remove(); if (!n) hubOpen = false; return; }
   for (const q of L) hubSeen.add(q.key);
   if (!pop) { pop = document.createElement('div'); pop.id = 'alertPop'; pop.className = 'alertPop'; w.appendChild(pop); pop.onclick = (e) => e.stopPropagation(); }
-  pop.style.top = (parseInt(b.style.top) || 120) + 'px';
+  { const t = (parseInt(b.style.top) || 120) + 'px'; if (pop.style.top !== t) pop.style.top = t; }
   const sig = L.map((q) => q.key + q.text + q.acts.map((c) => c.label + c.ok).join()).join('|'); if (pop.dataset.sig === sig) return; pop.dataset.sig = sig;
   /* 3D.354 (owner, 24 Nov, W270: "the warning menu should match the style we are going for with the iphone menu"): in the phone look Needs you is
      a frosted glass sheet like the phone's notifications: a large title, a small grey close, small grey group titles (Now, Tips), and each row a

@@ -56,15 +56,20 @@ function audit() {   /* runs in the page */
 }
 
 module.exports = { audit, MARK };
-if (require.main === module) (async () => { fs.mkdirSync(OUT, { recursive: true }); const b = await Q.launch(); const p = await Q.page(b, { w: 390, h: 844, expose: 'showInventory, showInvItem, radio, showSettings, showMore' });
+if (require.main === module) (async () => { fs.mkdirSync(OUT, { recursive: true }); const b = await Q.launch(); const LOOK = process.env.ZH_LOOK !== undefined ? process.env.ZH_LOOK : 'glass', TT = process.env.ZH_TT;   /* 20 Dec: ZH_LOOK='' audits the game's own (phone) look; ZH_TT=20 a test town (assets/testtowns) in place of a bot town */
+  const p = await Q.page(b, { w: 390, h: 844, look: TT ? 'glass' : LOOK, expose: 'showInventory, showInvItem, radio, showSettings, showMore, OPTS, saveOpts, applyLook' });
   await p.addInitScript(MARK);
-  await Q.newGame(p); await Q.clearCards(p);
+  if (TT) { p.errs = p.errs || []; await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForSelector('#tTT', { state: 'attached', timeout: 150000 }); await p.waitForTimeout(4000); await p.evaluate(() => document.getElementById('tTT').click()); await p.waitForSelector(`[data-tt="${TT}"]`, { timeout: 60000 }); await p.waitForTimeout(800); await p.evaluate((lv) => document.querySelector(`[data-tt="${lv}"]`).click(), TT);
+    await p.waitForFunction(() => window.ZH3D && window.ZH && ZH.S && ZH.S.testTown && ZH.S.sv && ZH.S.sv.length && ZH3D.people().size, null, { timeout: 200000 }); await p.waitForFunction(() => { const e = document.getElementById('worldLoad'); return !e || getComputedStyle(e).display === 'none'; }, null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(3000);
+    for (let i = 0; i < 4; i++) { await p.evaluate(() => { const x = [...document.querySelectorAll('#eventModal button')].find((b) => /no more tips/i.test(b.textContent)); if (x) x.click(); }); await Q.clearCards(p); await p.waitForTimeout(400); }
+    if (LOOK !== 'glass') { await p.evaluate(() => { ZH.OPTS.look = 'phone'; ZH.saveOpts(); ZH.applyLook(); }); await p.waitForTimeout(1500); } }
+  else { await Q.newGame(p); } await Q.clearCards(p);
   await p.evaluate(() => { window._pop = ZH.showEventPopup; ZH.showEventPopup = () => {}; }); await p.evaluate(AP);
-  for (let d = 0; d < DAYS; d++) log(JSON.stringify(await p.evaluate(() => { for (let h = 0; h < 24; h++) { for (let k = 0; k < 1000; k += 60) { ZH.step(60); ZH.tripUpdate(); AP.tick(); } AP.hour(); } return { day: ZH.S.day, people: ZH.S.sv.length, buildings: ZH.world.buildings.length }; })));
+  for (let d = 0; d < (TT ? 0 : DAYS); d++) log(JSON.stringify(await p.evaluate(() => { for (let h = 0; h < 24; h++) { for (let k = 0; k < 1000; k += 60) { ZH.step(60); ZH.tripUpdate(); AP.tick(); } AP.hour(); } return { day: ZH.S.day, people: ZH.S.sv.length, buildings: ZH.world.buildings.length }; })));
   await p.evaluate(() => { ZH.showEventPopup = window._pop; let n = 0; while (!(ZH.S.hour >= 9 && ZH.S.hour < 10) && n < 30000) { ZH.step(60); n += 60; } ZH.S.z.length = 0; });
   await p.waitForTimeout(4000); await Q.clearCards(p); await p.waitForTimeout(1500);
   const close = async () => { await p.evaluate(() => { try { ZH.closeP(); } catch (e) { /* none */ } const x = document.querySelector('#alertPop .apX'); if (x) x.click(); document.querySelectorAll('#eventModal .evX').forEach((x) => x.click()); }); await p.waitForTimeout(500); await Q.clearCards(p); };
-  const tabSel = '#ib .tabs button, #ib [data-tab], #ib .tab';
+  const tabSel = LOOK === 'glass' ? '#ib .tabs button, #ib [data-tab], #ib .tab' : '#ib .phSeg button, #ib .phChips button, #ib .tabs button, #ib [data-tab], #ib .tab';
   const SCREENS = [
     ['main_view', async () => {}],
     ['people', async () => p.evaluate(() => ZH.showSurvivors())],

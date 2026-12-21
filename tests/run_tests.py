@@ -1061,6 +1061,53 @@ async def t_wallstuck(br, port, t):   # bug B25 (3D.266, found by the bug sweep)
     t.ok(r['zAlive'], "the zombie is moved, not removed")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
+async def t_doorblock(br, port, t):   # bug sweep 20 Dec (people stood for hours at 14,18 inside the Lodge): leaving a building whose door tile is shut off (a building on it, behind a wall line) they kept walking at the door and never left; now they leave by an open side
+    ctx, pg, errs = await open_game(br, port, 'doorblock')
+    await pg.evaluate("()=>{let x=11;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648}}")
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, D = Wd.DEFS; S.edgeWalls = true; if (!W.edges) W.edges = new Map(); S.z.length = 0; S.hour = 10;
+      const put = (s, x, y) => { const e = { s, x, y, type: 'wood', hp: 1e6, max: 1e6, broken: false, edge: true }, m = Wd.edgeMid(e); e.cx = m.x; e.cy = m.y; W.edges.set(Wd.ekey(s, x, y), e); return e; };
+      const b = W.buildings.find((q) => D[q.type].role === 'hq'), ap = Wd.approachTile(b), dt = Wd.doorTile(b);
+      /* a Workbench on the Camp's door tile, fenced off from the Camp by a wall on the line between them (as in the sweep town: the door moved onto it when the 3D door positions came in) */
+      W.buildings.push({ type: 'bench', x: ap.x, y: ap.y, rot: 0, w: 1, h: 1, q: D.bench.q, a: D.bench.a, staff: null }); const e = Wd.edgeOf(dt.x, dt.y, ap.x, ap.y); put(e.s, e.x, e.y);
+      /* somewhere to go: a Tent 6 tiles off, its own door open */
+      let tg = null; for (let r = 5; r < 12 && !tg; r++) for (let dy = -r; dy <= r && !tg; dy++) for (let dx = -r; dx <= r && !tg; dx++) { const x = b.x + dx, y = b.y + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; if (Wd.footprintCheck(W, x, y, D.tent).ok) { tg = { type: 'tent', x, y, rot: 0, w: 1, h: 1, q: D.tent.q, a: D.tent.a, staff: null }; W.buildings.push(tg); } }
+      Wd.bump(W);
+      const s = S.sv.find((q) => q.w); for (const q of S.sv) if (q !== s) q.mode = 'away';
+      const out = [];
+      for (const st of [Wd.doorPoint(b), { x: b.x + .3, y: b.y + .3 }, { x: b.x + b.w - .3, y: b.y + b.h - .3 }]) {
+        s.w = { ...st }; s.pv = { ...st }; s.mode = 'goFacility'; s.facility = tg; s.stateTicks = 9999; s.dest = null; s.path = null; s.pathGoal = null; s.noReach = null; s.thirst = 0; s.hunger = 0; s.sleeping = null; s.target = null; s.job = 'Civilian'; s.post = null; s.why = 'test';
+        let left = -1, got = -1, fails = 0, last = '';
+        for (let k = 0; k < 2500; k++) { ZH.step(1); for (const q of S.sv) if (q !== s && q.mode !== 'away') q.mode = 'away';
+          if (/Couldn.t reach/.test(s.why || '') && last !== s.why) fails++; last = s.why;
+          if (left < 0 && Wd.buildingAt(W, Math.floor(s.w.x), Math.floor(s.w.y)) !== b) left = k;
+          if (s.mode === 'useFacility' && s.facility === tg) { got = k; break; } if (s.facility !== tg) break; }
+        out.push({ st: [+st.x.toFixed(2), +st.y.toFixed(2)], left, got, fails, end: s.mode + ' @' + s.w.x.toFixed(2) + ',' + s.w.y.toFixed(2) }); }
+      /* and back in: from the Tent to bed in the Camp */
+      s.mode = 'goFacility'; s.facility = b; s.stateTicks = 9999; s.dest = null; s.path = null; s.pathGoal = null; s.why = 'test'; let inn = -1, fin = 0, ls = '';
+      for (let k = 0; k < 2500; k++) { ZH.step(1); for (const q of S.sv) if (q !== s && q.mode !== 'away') q.mode = 'away'; if (/Couldn.t reach/.test(s.why || '') && ls !== s.why) fin++; ls = s.why; if (s.mode === 'useFacility' && s.facility === b) { inn = k; break; } if (s.facility !== b) break; }
+      return { camp: [b.x, b.y, b.w, b.h], ap, tent: tg && [tg.x, tg.y], out, back: { inn, fails: fin, end: s.mode + ' ' + s.why + ' @' + s.w.x.toFixed(2) + ',' + s.w.y.toFixed(2) } }; }""")
+    print('      doorblock:', r)
+    for o in r.get('out', []):
+        t.ok(0 <= o['left'] < 300 and o['got'] > 0, f"from {o['st']} inside the Camp, its door tile shut off: out by another side and at the Tent ({o})")
+    t.ok((r.get('back') or {}).get('inn', -1) > 0, f"and from the Tent back into the Camp by an open side ({r.get('back')})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
+async def t_sitedoor(br, port, t):   # bug sweep 20 Dec: a building could be placed on the tile in front of a building site's door (only standing buildings' doors were kept free), so the Rain Barrel at 12,17 opened onto a Garden Plot in every Test town
+    ctx, pg, errs = await open_game(br, port, 'sitedoor')
+    r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, D = Wd.DEFS; S.wood = S.mat = S.stone = 999;
+      let spot = null; for (let y = Wd.BUILD.y0; y <= Wd.BUILD.y1 - 2 && !spot; y++) for (let x = Wd.BUILD.x0; x <= Wd.BUILD.x1 && !spot; x++) if (Wd.placementCheck(W, x, y, D.barrel).ok) spot = { x, y };
+      if (!spot) return { err: 'no spot' };
+      const site = ZH.newSite('barrel', spot.x, spot.y), ap = Wd.approachTile(site);
+      const onDoor = Wd.placementCheck(W, ap.x, ap.y, D.tent);
+      const blds = W.buildings.length; W.buildings.push({ ...site }); Wd.bump(W); const onDoorB = Wd.placementCheck(W, ap.x, ap.y, D.tent); W.buildings.length = blds; Wd.bump(W);
+      return { spot, ap, onSite: onDoor, onBuilding: onDoorB }; }""")
+    print('      sitedoor:', r)
+    t.ok(r.get('onBuilding') and not r['onBuilding']['ok'], f"a Tent can't go on the tile in front of a standing Rain Barrel's door ({r.get('onBuilding')})")
+    t.ok(r.get('onSite') and not r['onSite']['ok'], f"nor in front of a Rain Barrel site's door ({r.get('onSite')})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
 async def t_gatewalk(br, port, t):   # bug A6 (3D.229): people walk through a gate; walled in with only a gate, they still get out
     ctx, pg, errs = await open_game(br, port, 'gatewalk')
     await pg.evaluate("()=>{let x=5;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648}}")
@@ -1642,6 +1689,22 @@ async def t_shmenu(br, port, t):   # 3D.485 bug B52 (ChatGPT playtest, 12 Dec): 
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
+async def t_shbehind(br, port, t):   # overnight bug hunt, 20 Dec: in Blackgate Prison with the control room sealed and no bombs the Warden's gate can't be opened, yet "Nothing more here today" never came, so a squad left alone stayed inside for good
+    ctx, pg, errs = await open_game(br, port, 'shbehind')
+    r = await pg.evaluate("""() => { const S = ZH.S; S.z.length = 0; S.fac = S.fac || {}; S.fac.quar = { met: false, att: 0 }; S.keyItems = {}; const out = {};
+      const go = (bombs) => { S.ex = bombs ? { pipebomb: 1 } : {}; S.shTryDay = {}; const ids = S.sv.filter((q) => q.hp > 0).slice(0, 3).map((q) => q.id); const st = ZH.startStronghold('prison', ids, { auto: true }); return st.ok ? S.sh : null; };
+      let H = go(true); out.bombs = H && { behind: { ...(H.behind || {}) }, stuck: H.stuck || null, sealed: Object.keys(H.sealed || {}) }; if (H) { S.sv.push(...H.units); S.sh = null; }
+      H = go(false); if (!H) return { out, err: 'no start' }; out.none = { behind: { ...(H.behind || {}) }, stuck: H.stuck || null, boss: (H.tasks.find((T) => T.k === 'boss') || {}).shut || null };
+      for (const z of H.zs) if (z.room !== 'warden') z.hp = 0; H.woke.yard = H.woke.block = 1;   /* everything it can reach is cleared */
+      let k = 0; for (; k < 6000 && S.sh === H && !H.back; k++) ZH.step(1); out.back = !!H.back; out.k = k; out.text = (S.log || []).slice(-6).map((l) => l.t || l.text || '').join(' | ');
+      return { out }; }""")
+    print('      shbehind:', json.dumps(r)[:600])
+    o = r['out']
+    t.ok(o.get('bombs') and not o['bombs']['behind'] and not o['bombs']['stuck'], f"with a bomb in stock the Warden's gate can be blown: nothing counts as shut but the control room ({o.get('bombs')})")
+    t.ok(o['none']['behind'].get('warden') == 'control' and o['none']['stuck'] == 'control' and o['none']['boss'] == 'control', f"with no bombs the Warden's yard is out of reach while the control room is sealed ({o['none']}; before: stuck null)")
+    t.ok(o['back'], f"once the reachable rooms are clear a squad nobody leads falls back by itself ({o['k']} ticks; before: it stood at the gate for good)")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 async def t_guestwait(br, port, t):   # 3D.486 bug B53 (ChatGPT playtest, 12 Dec): "Noah Underwood wants in" opened over the open Inventory
     ctx, pg, errs = await open_game(br, port, 'guestwait')
     await pg.evaluate("() => { ZH.OPTS.look = 'phone'; ZH.S.z.length = 0; ZH.showInventory(); const v = ZH.S.sv[0]; ZH.showEventPopup({ live: v, short: 'Noah wants in', title: 'NEWCOMER', buttons: [{ label: 'Let them in' }, { label: 'Not now' }] }); }")
@@ -1754,8 +1817,188 @@ async def t_move(br, port, t):   # moving a building takes the people inside wit
     t.ok(r['moved'] and r['after'] and r['still'], f"after the move the sleeper is inside the Tent at its new spot, still asleep {r}")
     t.ok(not errs, f'no page errors moving an occupied building {errs[:1]}'); await ctx.close()
 
-TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move)]
+async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a reload used to undo: building trays, upgrades under way, herbs, homes, staffing, damage, the tick clock, errands, a "can I stay?" ask, a building half-way through a Move
+    ctx, pg, errs = await open_game(br, port, 'keep1')
+    for k in ['water', 'farm', 'tent']: await pg.evaluate(PLACE, k)
+    before = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,B=(t)=>W.buildings.find(b=>b.type===t);S.z.length=0;ZH.step(600);
+      const w=B('water'),f=B('farm'),te=B('tent'),hq=B('hq');w.bonus=3.5;w.bonusRes='water';w.trayFull=true;f.herbs=1;te.res=[S.sv[0].id];te.noStaff=true;hq.hp=50;hq.max=200;w.safeUntil=999;
+      S.mat=400;S.wood=400;S.stone=400;S.cloth=50;S.rank=Math.max(S.rank||1,5);ZH.upgradeBuilding(hq);const u=hq.upg;if(u){u.got={wood:10,mat:5}}
+      S.res=S.res||{};S.res.deepWells=true;const q=S.sv[1];q.requested=true;q.resident=false;S.help={...(S.help||{}),coming:ZH.tick+5000};
+      const data=ZH.serialize();return {data,tick:ZH.tick,upg:!!u,got:u&&u.got,coming:S.help.coming,q:q.id}}""")
+    t.ok(before['upg'], 'the Camp upgrade started')
+    save = before['data']; await ctx.close()
+    ctx, pg, errs2 = await open_game(br, port, 'keep2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
+    r = await pg.evaluate("""(q)=>{const S=ZH.S,W=ZH.world,B=(t)=>W.buildings.find(b=>b.type===t);const w=B('water'),f=B('farm'),te=B('tent'),hq=B('hq');
+      return {bonus:w.bonus,res:w.bonusRes,full:w.trayFull,herbs:f.herbs,home:te.res,noStaff:te.noStaff,hp:hq.hp,max:hq.max,safe:w.safeUntil,upg:!!hq.upg,got:hq.upg&&hq.upg.got,tick:ZH.tick,req:S.sv.find(x=>x.id===q).requested,oldRes:'deepWells' in (S.res||{})}}""", before['q'])
+    t.ok(r['oldRes'] is False, 'research retired in 3D.23 is dropped on load')
+    t.ok(r['bonus'] == 3.5 and r['res'] == 'water' and r['full'], f"a building's tray is still waiting after a reload {r}")
+    t.ok(r['herbs'] == 1, f'a herb bed stays a herb bed {r}')
+    t.ok(r['home'] and r['noStaff'], f'who lives in a Tent and "nobody works here" are kept {r}')
+    t.ok(r['max'] and abs(r['hp'] / r['max'] - .25) < .02 and r['safe'] == 999, f'damage (a quarter of its health) and fire safety are kept {r}')
+    t.ok(r['upg'] and all((r['got'] or {}).get(k, 0) >= v for k, v in before['got'].items()), f"an upgrade under way is kept with what was delivered to it (builders may have added more since) {before['got']} -> {r['got']}")
+    t.ok(r['tick'] >= before['tick'], f"the tick clock carries on ({before['tick']} -> {r['tick']}), so the rescue truck called at {before['coming']} is not held up")
+    t.ok(r['req'] is False, f'a "can I stay?" ask that was waiting is asked again {r}')
+    t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
+    # an old save with no S.tk: the tick goes on from S.lastSave
+    old = json.loads(save); old['S'].pop('tk', None); old['S']['lastSave'] = 7777
+    ctx, pg, errs3 = await open_game(br, port, 'keep3', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(json.dumps(old))})}}")
+    t.ok(await pg.evaluate("()=>ZH.tick") >= 7777, 'a save made before the tick was kept goes on from its last save tick')
+    # an errand and a building being moved, saved and loaded
+    r = await pg.evaluate("""(place)=>{const S=ZH.S,W=ZH.world;S.z.length=0;S.food=50;S.water=50;const q=S.sv.find(x=>x.hp>0);const e=ZH.startErrand?ZH.startErrand('scout',[q]):null;
+      new Function('t',`return (${place})(t)`)('tent');const b=W.buildings[W.buildings.length-1];ZH.moveBuilding(b);const n=W.buildings.length;const d=JSON.parse(ZH.serialize());
+      return {e:!!e,id:q.id,saved:d.buildings.length,live:n,data:JSON.stringify(d)}}""", PLACE)
+    t.ok(r['saved'] == r['live'] + 1, f"a building half-way through a Move is in the save ({r['live']} standing + 1 moving -> {r['saved']} saved)")
+    await ctx.close()
+    if r['e']:
+        ctx, pg, errs4 = await open_game(br, port, 'keep4', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(r['data'])})}}")
+        m = await pg.evaluate("(id)=>{const q=ZH.S.sv.find(x=>x.id===id);ZH.step(300);return {mode:q.mode,errands:(ZH.S.errands||[]).length}}", r['id'])
+        t.ok(m['mode'] in ('errand', 'away') and m['errands'] == 1, f'someone sent on an errand is still on it after a reload {m}')
+        t.ok(not errs4, f'no page errors {errs4[:1]}'); await ctx.close()
+
+    # the Hollow shepherd's night, reloaded: he walks back in; his kill is not paid out with no fight
+    ctx, pg, errs5 = await open_game(br, port, 'keep5')
+    sh = await pg.evaluate("""()=>{const S=ZH.S;S.fac=S.fac||{};S.fac.hollow={...(S.fac.hollow||{}),met:true,shepOn:true,int:50};S.hour=23;return ZH.serialize()}""")
+    await ctx.close()
+    ctx, pg, errs6 = await open_game(br, port, 'keep6', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(sh)})}}")
+    m = await pg.evaluate("()=>{const r0=ZH.S.ren;ZH.step(30);const H=ZH.S.fac.hollow;return {shep:ZH.S.z.some(z=>z.shep&&z.hp>0),on:H.shepOn,int:H.int,ren:ZH.S.ren-r0}}")
+    t.ok(m['shep'] and m['int'] == 50, f"a reload on the shepherd's night brings the shepherd back, no free kill {m}")
+    t.ok(not errs5 and not errs6, f'no page errors {(errs5 + errs6)[:1]}'); await ctx.close()
+
+    # a boss in town when the game is closed walks back in on load, at the health it had
+    ctx, pg, errs7 = await open_game(br, port, 'keep7')
+    bs = await pg.evaluate("""()=>{const S=ZH.S;S.hour=22;ZH.spawnBoss('mutant');const b=S.z.find(z=>z.type==='boss');b.hp=Math.round(b.max*.4);return {save:ZH.serialize(),hp:b.hp,max:b.max}}""")
+    await ctx.close()
+    ctx, pg, errs8 = await open_game(br, port, 'keep8', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(bs['save'])})}}")
+    m = await pg.evaluate("()=>{ZH.step(5);const b=ZH.S.z.find(z=>z.type==='boss'&&z.hp>0);return b?{hp:b.hp,max:b.max,bk:b.bk,on:ZH.S.bossOn}:null}")
+    t.ok(m and m['max'] == bs['max'] and abs(m['hp'] - bs['hp']) <= 2 and m['bk'] == 'mutant' and m['on'] is not None, f"a boss in town comes back after a reload at its health {bs['hp']}/{bs['max']}: {m}")
+    t.ok(not errs7 and not errs8, f'no page errors {(errs7 + errs8)[:1]}'); await ctx.close()
+
+    # a new game's name and choices stay until the town is first saved (closing during the opening used to start a plain town)
+    ctx, pg, errs9 = await open_game(br, port, 'keep9', init="if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.removeItem('zombieHavenR1');localStorage.setItem('zhNewName','Kept Town');localStorage.setItem('zhNewOpts',JSON.stringify({diff:'hard'}))}")
+    m = await pg.evaluate("()=>{const o={name:ZH.S.townName,diff:ZH.S.diff,keep:!!localStorage.getItem('zhNewName')&&!!localStorage.getItem('zhNewOpts')};ZH.saveGame();o.gone=!localStorage.getItem('zhNewName')&&!localStorage.getItem('zhNewOpts');return o}")
+    t.ok(m['name'] == 'Kept Town' and m['diff'] == 'hard' and m['keep'] and m['gone'], f"the new game's name and choices are kept until the first save, then cleared {m}")
+    t.ok(not errs9, f'no page errors {errs9[:1]}'); await ctx.close()
+
+    # raiders in town when the game is closed ride back in on load (a Toll Kings crisis counted as won with no fight)
+    ctx, pg, errs10 = await open_game(br, port, 'keep10')
+    rs = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.hour=22;ZH.spawnRaid('drifters',false);const live=S.z.filter(z=>z.human&&z.hp>0);live.slice(2).forEach(z=>z.hp=0);return {save:ZH.serialize(),n:S.z.filter(z=>z.human&&z.hp>0).length}}""")
+    await ctx.close()
+    ctx, pg, errs11 = await open_game(br, port, 'keep11', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(rs['save'])})}}")
+    m = await pg.evaluate("()=>ZH.S.z.filter(z=>z.human&&z.fk==='drifters').length")
+    t.ok(rs['n'] == 2 and m == 2, f"the 2 raiders left in town come back after a reload ({rs['n']} -> {m})")
+    t.ok(not errs10 and not errs11, f'no page errors {(errs10 + errs11)[:1]}'); await ctx.close()
+
+    # Greenwater's favour call open when the app closes: the favour is still owed and asked again
+    ctx, pg, errs12 = await open_game(br, port, 'keep12')
+    fv = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.help={...(S.help||{}),owe:{day:S.day,food:2,water:2}};let n=0;while(S.help.owe&&!S.help.owe.asked&&n<3000){ZH.step(30);n+=30}return {asked:!!(S.help.owe&&S.help.owe.asked),save:ZH.serialize()}}""")
+    await ctx.close()
+    ctx, pg, errs13 = await open_game(br, port, 'keep13', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(fv['save'])})}}")
+    m = await pg.evaluate("()=>{const h=ZH.S.help||{};return {owe:!!h.owe,asked:!!(h.owe&&h.owe.asked)}}")
+    t.ok(fv['asked'] and m['owe'], f"a favour call open when the app closed is still owed after the reload, so it is asked again {m}")
+    t.ok(not errs12 and not errs13, f'no page errors {(errs12 + errs13)[:1]}'); await ctx.close()
+
+    # June's first visit and the Toll Kings' toll, on screen when the app closes, come again after the reload
+    ctx, pg, errs14 = await open_game(br, port, 'keep14')
+    st = await pg.evaluate("""()=>{const S=ZH.S;S.fac=S.fac||{};if(S.tins==null)S.tins=0;ZH.STORY.green1.run();ZH.STORY.toll1.run();const G=S.fac.green||{},T=S.fac.toll||{};return {jUp:!!G.juneUp,tUp:!!T.tollUp,save:ZH.serialize()}}""")
+    await ctx.close()
+    ctx, pg, errs15 = await open_game(br, port, 'keep15', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(st['save'])})}}")
+    m = await pg.evaluate("()=>{const S=ZH.S,G=S.fac.green||{},T=S.fac.toll||{};return {met:!!G.met,jUp:!!G.juneUp,next:T.next,day:S.day,tUp:!!T.tollUp}}")
+    t.ok(st['jUp'] and st['tUp'] and not m['met'] and not m['jUp'] and m['next'] == m['day'] and not m['tUp'], f"June's first visit and the toll come again after a reload {st['jUp'], st['tUp']} {m}")
+    t.ok(not errs14 and not errs15, f'no page errors {(errs14 + errs15)[:1]}'); await ctx.close()
+
+    # the radio-signal cards: closing on the first lets it come again; closing on the bunker card brings it back
+    ctx, pg, errs16 = await open_game(br, port, 'keep16')
+    r1 = await pg.evaluate("()=>{const S=ZH.S;S.day=Math.max(S.day,5);S.radioDone=true;ZH.STORY.radio1.run();return {up:S.radioUp,save:ZH.serialize()}}")
+    await ctx.close()
+    ctx, pg, errs17 = await open_game(br, port, 'keep17', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(r1['save'])})}}")
+    m1 = await pg.evaluate("()=>({done:!!ZH.S.radioDone,up:ZH.S.radioUp})")
+    r2 = await pg.evaluate("()=>{ZH.STORY.radio2.run(null);return ZH.serialize()}")
+    await ctx.close()
+    ctx, pg, errs18 = await open_game(br, port, 'keep18', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(r2)})}}")
+    await pg.wait_for_timeout(300)
+    m2 = await pg.evaluate("()=>({up:ZH.S.radioUp,card:((document.getElementById('eventModal')||{}).innerText||'')+' '+(document.body.innerText.includes('bunker')?'bunker':'')})")
+    t.ok(r1['up'] == 1 and not m1['done'] and m1['up'] is None, f'closing on the radio signal card lets the story come again {m1}')
+    t.ok('bunker' in m2['card'].lower(), f'closing on the bunker card brings it back {m2}')
+    t.ok(not errs16 and not errs17 and not errs18, f'no page errors {(errs16 + errs17 + errs18)[:1]}'); await ctx.close()
+
+async def t_oldring(br, port, t):   # overnight save check (20 Dec): a town saved by 3D.269 with tile walls, a spur wall and one broken tile: converted to wall pieces on load, its ring must still seal the camp once repaired
+    save = open(os.path.join(ROOT, 'tests', 'data', 'oldsave_3D269_ring.json')).read()
+    ctx, pg, errs = await open_game(br, port, 'ring', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
+    r = await pg.evaluate("""()=>{const W=ZH.world;for(const e of (W.edges||new Map()).values()){e.broken=false;e.hp=e.max}ZH.Wd.bump(W);const p=ZH.Wd.perimeter(W);return {sealed:p.sealed,edges:W.edges.size,day:ZH.S.day}}""")
+    t.ok(r['edges'] > 0 and r['sealed'], f"the old ring still seals the camp after the walls are converted {r}")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+
+async def t_bldsave(br, port, t):   # overnight bug hunt, 20 Dec: what a building holds was not saved: an upgrade under way (and what was carried to it), its damage, who lives in it, a garden's herbs, "Nobody works here", a tray of goods; a building being moved was left out of the save
+    ctx, pg, errs = await open_game(br, port, 'bldsave1')
+    for k in ('tent', 'farm', 'workshop', 'house'): await pg.evaluate(PLACE, k)
+    before = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,B=W.buildings,o={};S.z.length=0;S.wood=S.mat=S.stone=S.cloth=999;
+      const tent=B.find(b=>b.type==='tent'),farm=B.find(b=>b.type==='farm'),ws=B.find(b=>b.type==='workshop'),hq=B.find(b=>b.type==='hq'),house=B.find(b=>b.type==='house');
+      tent.res=[S.sv[1].id];if(house)house.owner=S.sv[2].id;ZH.setHerbs(farm,true);farm.bonus=3.5;farm.bonusRes='meds';
+      ws.noStaff=true;ws.manual=false;if(ws.staff){ws.staff.post=null;ws.staff=null}
+      S.rank=Math.max(S.rank||1,3);tent.max=Math.round(70+(ZH.DEFS.tent.mat||5)*7);tent.hp=tent.max-20;o.tentHp=tent.hp;o.tentMax=tent.max;
+      const up=[hq,...B].find(b=>b&&ZH.DEFS[b.type].next&&ZH.upgradeCheck(b).ok&&ZH.upgradeBuilding(b));o.up=up?up.type:null;if(up){up.upg.got={wood:3};}
+      o.upTo=up&&up.upg?up.upg.to:null;o.upGot=up&&up.upg?JSON.stringify(up.upg.got):null;
+      o.res=JSON.stringify(tent.res);o.owner=house?house.owner:null;o.herbs=!!farm.herbs;o.bonus=farm.bonus;o.noStaff=!!ws.noStaff;
+      const mv=B.find(b=>b.type==='house')||B.find(b=>b.type==='farm');o.moved=mv.type+'@'+mv.x+','+mv.y;o.n=B.length;ZH.moveBuilding(mv);o.inWorld=W.buildings.length;
+      ZH.saveGame();return o}""")
+    save = await pg.evaluate("()=>localStorage.getItem('zombieHavenR1')"); await ctx.close()
+    ctx, pg, errs2 = await open_game(br, port, 'bldsave2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
+    after = await pg.evaluate("""(o)=>{const S=ZH.S,W=ZH.world,B=W.buildings,r={};const tent=B.find(b=>b.type==='tent'),farm=B.find(b=>b.type==='farm'),ws=B.find(b=>b.type==='workshop'),house=B.find(b=>b.type==='house');
+      r.n=B.length;r.moved=B.some(b=>b.type+'@'+b.x+','+b.y===o.moved);r.tentHp=tent.hp;r.tentMax=tent.max;const up=B.find(b=>b.upg);r.upTo=up?up.upg.to:null;r.upGot=up?JSON.stringify(up.upg.got):null;
+      r.res=JSON.stringify(tent.res||[]);r.owner=house?house.owner:null;r.herbs=!!farm.herbs;r.bonus=farm.bonus;r.noStaff=!!ws.noStaff;
+      ZH.step(1100);r.noStaffLater=!!ws.noStaff&&!ws.staff;r.resLater=JSON.stringify(tent.res||[]);return r}""", before)
+    print('      bldsave:', before, after)
+    t.ok(after['n'] == before['n'] and after['moved'], f"a building being moved is in the save at its old place ({before['moved']}): {before['n']} buildings, {after['n']} after the load")
+    t.ok(after['upTo'] == before['upTo'] and after['upGot'] == before['upGot'] and before['upTo'], f"an upgrade under way, and what was carried to it, is still there: {before['upTo']} {before['upGot']} -> {after['upTo']} {after['upGot']}")
+    t.ok(after['tentHp'] == before['tentHp'] and after['tentHp'] < after['tentMax'], f"a damaged Tent is still damaged: {before['tentHp']}/{before['tentMax']} -> {after['tentHp']}/{after['tentMax']}")
+    t.ok(after['res'] == before['res'] and all(x in json.loads(after['resLater']) for x in json.loads(before['res'])), f"who lives in the Tent is kept: {before['res']} -> {after['res']}, an hour later {after['resLater']}")
+    t.ok(after['owner'] == before['owner'], f"the House keeps its owner: {before['owner']} -> {after['owner']}")
+    t.ok(after['herbs'] and after['bonus'] == before['bonus'], f"the Garden Plot keeps growing herbs and its tray: {before['herbs']} {before['bonus']} -> {after['herbs']} {after['bonus']}")
+    t.ok(after['noStaff'] and after['noStaffLater'], f"\"Nobody works here\" is kept: {before['noStaff']} -> {after['noStaff']}, an hour later {after['noStaffLater']}")
+    t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
+
+async def t_dennysave(br, port, t):   # overnight bug hunt, 20 Dec: Denny's thank-you (scene dennyB2 ends by showing June's card "Come and cook for us" / "Stay where you're safe"); the scene is marked done before the card is answered, and a card is not saved, so a town saved with the card open or waiting (the app put in the background) never saw it again: no pick, no recipe, no Denny
+    ctx, pg, errs = await open_game(br, port, 'dennysave1')
+    a = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.food=S.water=200;S.lvl=5;S.day=12;S.hour=10;S.bittenMan='helped';S.tins=S.tins||0;const F=ZH.fac('green');F.met=true;F.att=30;S.denny={k:'B',b1:S.day-3};
+      S.sc=S.sc||{done:{}};S.sc.done=S.sc.done||{};S.sc.done.dennyB1=S.day-3;S.hv=S.hv||{msgs:[],sent:{},asked:{}};S.hv.pend=[];
+      let n=0;while(n<4000&&!ZH.eventQueue.some(e=>e.ask==='denny')&&!/Greenwater/.test(document.getElementById('eventModal').textContent)){ZH.step(60);n+=60}
+      const r={card:ZH.eventQueue.some(e=>e.ask==='denny')||/Greenwater/.test(document.getElementById('eventModal').textContent),done:!!S.sc.done.dennyB2,pick:S.denny.pick||null,n};ZH.saveGame();return r}""")
+    save = await pg.evaluate("()=>localStorage.getItem('zombieHavenR1')"); await ctx.close()
+    ctx, pg, errs2 = await open_game(br, port, 'dennysave2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
+    b = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.hour=10;let n=0,seen=false;
+      while(n<9000){ZH.step(60);n+=60;const m=document.getElementById('eventModal');if(ZH.eventQueue.some(e=>e.ask==='denny')||/Greenwater/.test(m.textContent)){seen=true;break}}
+      return {seen,n,day:S.day,hour:S.hour,denny:JSON.stringify(S.denny),done:!!(S.sc.done||{}).dennyB2}}""")
+    print('      dennysave:', a, b)
+    t.ok(a['card'] and a['done'] and not a['pick'], f"set-up: June's card with Denny's thank-you is up and the scene is marked done before an answer {a}")
+    t.ok(b['seen'], f"after a save and load with the card unanswered, June's card comes back within a game day {b}")
+    t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
+
+async def t_duskchat(br, port, t):   # overnight bug hunt, 20 Dec: the chat's echo of Moth's first call (22-STORY-TEXTS.md 3.15: Ben "Sounds like Uncle's old radio. Same hum.", Amy, Lena) was never sent: hvDusk had no caller since 3D.539
+    ctx, pg, errs = await open_game(br, port, 'duskchat')
+    r = await pg.evaluate("""async()=>{const S=ZH.S;S.z.length=0;S.sc2={charger:1};S.day=1;S.hour=19;S.hv=S.hv||{msgs:[],sent:{},asked:{}};let n=0,cut=false;
+      while(n<1200){ZH.step(20);n+=20;S.z.length=0;if(S.cut&&S.cut.scene==='dusk'){cut=true;break}if(n%200===0)await new Promise(r=>setTimeout(r,250))}
+      const sk=document.getElementById('cutSkip');if(sk)sk.click();ZH.step(60);await new Promise(r=>setTimeout(r,300));if(ZH.hvFlush)ZH.hvFlush();
+      const M=(S.hv.msgs||[]).map(m=>m.w+': '+m.t);return {cut,n,dusk:!!S.sc2.dusk,hvDusk:!!S.hv.dusk,ben:M.some(x=>/Uncle's old radio/.test(x)),tail:M.slice(-5)}}""")
+    print('      duskchat:', r)
+    t.ok(r['cut'], f"set-up: the dusk scene plays on day 1 after 19:00 {r}")
+    t.ok(r['hvDusk'] and r['ben'], f"after the dusk scene the chat has the four's echo of Moth's first call (Ben: \"Sounds like Uncle's old radio\") {r}")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_oldbeds(br, port, t):   # overnight bug hunt, 20 Dec: saves made before residents were saved (every save up to 3D.585, and the test towns) load with empty Tents; the hourly fill came too late for anyone going to bed before it, who then slept rough all night
+    tt = json.load(open(os.path.join(ROOT, 'assets', 'testtowns', 'L15.json'))); sv = tt['save']; sv['time'] = int(time.time() * 1000)
+    ctx, pg, errs = await open_game(br, port, 'oldbeds', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(json.dumps(sv))})}}")
+    r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world;const h0=S.hour,tents=W.buildings.filter(b=>b.type==='tent'),res0=tents.reduce((a,b)=>a+(b.res||[]).length,0);
+      let n=0;while(S.hour!==1&&n<20000){ZH.step(60);n+=60}
+      const rough=S.sv.filter(s=>s.sleeping==='rough');return {h0,res0,tents:tents.length,sv:S.sv.length,rough:rough.length,roughHoused:rough.filter(s=>tents.some(b=>(b.res||[]).includes(s.id))).map(s=>s.name)}}""")
+    print('      oldbeds:', r)
+    t.ok(r['h0'] >= 20 and r['tents'] >= 10, f"set-up: the level 15 test town (saved before residents were kept) loads in the evening with its Tents {r}")
+    t.ok(r['res0'] > 0, f"its Tents are filled at once on load, not at the next hour: {r['res0']} residents")
+    t.ok(not r['roughHoused'], f"nobody with a bed in a Tent sleeps rough the first night: {r['roughHoused']}")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()

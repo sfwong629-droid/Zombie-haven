@@ -99,10 +99,11 @@ function resWant(r) {   // how badly the town wants more of r right now (0 = not
   return have < 8 ? 1.8 : have < 15 ? 1 : .5;
 }
 function tryGather(s) {
-  if (isNight() || s.job === 'Guard' || dhCalled()) return false;   /* 3D.426: nobody sets out while the day horde is called in */   /* 3D.64 owner: Guards don't chop wood; they patrol */
+  if (isNight() || s.job === 'Guard' || dhCalled()) return false;
+  { const w = persStayIn(s); if (w) { s.why = w; return false; } }   /* personality: afraid of the dark, shaken after a hard night */   /* 3D.426: nobody sets out while the day horde is called in */   /* 3D.64 owner: Guards don't chop wood; they patrol */
   const busy = new Set(S.sv.filter((q) => q !== s && q.gatherAt).map((q) => q.gatherAt)), town = { x: (Wd.BUILD.x0 + Wd.BUILD.x1 + 1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1 + 1) / 2 };
-  const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), 6); });
-  const near = (l) => l.sort((a, b) => dist(s.w, tc(a.x, a.y)) - dist(s.w, tc(b.x, b.y)))[0];
+  const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), 6) && !hbAvoid(s, tc(n.x, n.y)); });
+  const ref = s.buddyAt || s.w, near = (l) => l.sort((a, b) => dist(ref, tc(a.x, a.y)) - dist(ref, tc(b.x, b.y)))[0];   /* a gathering buddy picks the spot next to their friend's */
   let t = null; const marked = live.filter((n) => nodeState(n.x, n.y) === 'marked');
   if (marked.length && rnd() < .9) t = near(marked);
   else {
@@ -114,7 +115,7 @@ function tryGather(s) {
   if (!t) return false;
   const c = tc(t.x, t.y), dx = s.w.x - c.x, dy = s.w.y - c.y, d = Math.hypot(dx, dy) || 1;
   s.gatherAt = nodeKey(t.x, t.y); s.gatherK = t.k; s.dest = { x: c.x + dx / d * .5, y: c.y + dy / d * .5 }; s.mode = 'walk'; s.purpose = 'gath-out'; s.path = null; s.stateTicks = 2400;
-  s.why = nodeState(t.x, t.y) === 'marked' ? `Off to ${NODE[t.k].verb} the marked ${t.k}` : { tree: 'Chopping wood', rock: 'Breaking rocks for stone', wreck: 'Salvaging scrap from a wreck', bin: 'Searching a clothes bin for cloth' }[t.k] || NODE[t.k].why; return true;
+  s.why = nodeState(t.x, t.y) === 'marked' ? `Off to ${NODE[t.k].verb} the marked ${t.k}` : { tree: 'Chopping wood', rock: 'Breaking rocks for stone', wreck: 'Salvaging scrap from a wreck', bin: 'Searching a clothes bin for cloth' }[t.k] || NODE[t.k].why; hbBuddy(s); return true;
 }
 function gatherTick(s) {
   s.moving = false; const [x, y] = (s.gatherAt || '').split(',').map(Number), st = s.gatherAt ? nodeState(x, y) : null, K = NODE[s.gatherK || 'tree'];

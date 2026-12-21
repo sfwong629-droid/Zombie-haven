@@ -411,6 +411,7 @@ html.glass #quest b#clock[data-ph="night"] { background: rgba(18, 28, 60, .72); 
    the "Paused" pill sits centred on the menu's top edge, where it used to sit on the mission card. */
 body:has(#infoPanel.show) .radioBtn { display: none !important; }
 body:has(#infoPanel.show) #requestBox, body:has(#infoPanel.show) .radioCard { display: none !important; }   /* 3D.221 (U22, U23): the move-in card and the radio card step aside too; the move-in card waits unchanged (it has no timer), the radio message is held and replayed (radioHold in the game code) */
+body:has(#infoPanel.show) #eventModal.live { display: none !important; }   /* overnight 20 Dec: the newcomer's "wants in" card lets the town run, so the dock still takes taps, and People, Town or Build opened under it (the card and its shade on top of the menu). Like the move-in card (U22) it steps aside while a menu is open and comes back unchanged. Check: tools/qa/livecard_menu_check.js */
 body:has(#infoPanel.show) #alertBtn { z-index: 10; } #alertBtn.under { visibility: hidden; }   /* hidden whole where the menu reaches it: menuCover() in the game code */
 html.glass #infoPanel.show::after { content: 'PAUSED'; position: absolute; z-index: 2; left: 50%; top: 0; translate: -50% -50%; padding: 5px 10px 5px 25px; white-space: nowrap; border-radius: 14px; background: linear-gradient(#fff, #fff) 10px 50% / 3px 10px no-repeat, linear-gradient(#fff, #fff) 16px 50% / 3px 10px no-repeat, rgb(16, 22, 28);   /* the two bars are drawn, so they look the same on every phone */ border: 1px solid rgba(255, 255, 255, .25); color: #fff; font: 800 11px Manrope, sans-serif; letter-spacing: .06em; pointer-events: none; }
 
@@ -533,3 +534,5 @@ html.glass .shT { background: var(--gl2); border: 1px solid var(--edge); color: 
 html.glass .shT i em { background: rgba(255, 255, 255, .18); } html.glass .shT i s { background: #7BD389; } html.glass .shT i.down u { color: #ff8a7a; }
 html.glass .shT.on { background: rgba(198, 255, 77, .16); border-color: rgba(198, 255, 77, .8); box-shadow: 0 0 0 2px rgba(198, 255, 77, .35); } html.glass .shT.all > b { background: rgba(255, 255, 255, .14); color: var(--tx); }
 html.glass .shT:active { transform: scale(.96); filter: brightness(1.15); }
+/* owner, 21 Dec: Settings → Your name */
+.setRow .stMe { width: 9em; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .25); color: #fff; font: inherit; text-align: right; }

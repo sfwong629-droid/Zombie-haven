@@ -35,10 +35,10 @@ function shPlanClinic(lv) { /* 3D.326 real sizes (a tile is about 3.5 m): a four
   const n = shLvSize(lv, 2, 6, 4), L = n * 4 - 1, tx = 6 + L + 1, W = tx + 7, P = shNewPlan(W, 15, { theme: 'clinic' });
   shRoom(P, 'lobby', 0, 4, 5, 5, 'The Lobby', '#cfd6d2'); shRoom(P, 'pharm', 0, 0, 5, 3, 'The Pharmacy', '#d9d4c4'); shRoom(P, 'hall', 6, 6, L, 2, 'The Corridor', '#d9d4c4');
   shRoom(P, 'theatre', tx, 3, 6, 6, 'The Operating Theatre', '#c9d3d6');
-  shLink(P, 'lobby', 'hall'); shLink(P, 'lobby', 'pharm', true); shLink(P, 'hall', 'theatre');
+  shLink(P, 'lobby', 'hall'); shLink(P, 'lobby', 'pharm', true); const thA = shLink(P, 'hall', 'theatre');
   /* 3D.309 a second way round, behind the south wards: the waiting room (a crowd), the service corridor, the scrub room, the theatre's back door */
   shRoom(P, 'wait', 0, 10, 5, 5, 'The Waiting Room', '#d6d0c6'); shRoom(P, 'service', 6, 13, L, 2, 'The Service Corridor', '#c4c8c4'); shRoom(P, 'scrub', tx, 10, 6, 5, 'The Scrub Room', '#cdd6d8');
-  shLink(P, 'lobby', 'wait'); shLink(P, 'wait', 'service'); shLink(P, 'service', 'scrub'); shLink(P, 'scrub', 'theatre');
+  shLink(P, 'lobby', 'wait'); shLink(P, 'wait', 'service'); shLink(P, 'service', 'scrub'); const thB = shLink(P, 'scrub', 'theatre');
   P.spawn.wait = [['walker', 10 + (lv > 8 ? 4 : 0)], ['runner', 2]]; P.spawn.service = [['walker', 2], ['runner', 1]]; P.spawn.scrub = [['walker', 2 + (lv > 10 ? 1 : 0)]];
   P.weak = [.55, .7];   /* about twice the dead of 3D.277, each with 55% of the health and 70% of the hit (the owner's trade for hordes, W54); the Butcher keeps his */
   P.hear = 7;           /* a gunshot wakes the dead within 7 tiles, through walls: they come to the squad */
@@ -74,6 +74,11 @@ function shPlanClinic(lv) { /* 3D.326 real sizes (a tile is about 3.5 m): a four
   shDeco(P, 'optable', tx + 2.6, 5.2); shDeco(P, 'anaesth', tx + 3.9, 4.3); shDeco(P, 'trolley', tx + 1.4, 4.3); shDeco(P, 'iv', tx + 3.6, 6); shDeco(P, 'monitor', tx + 1.6, 6); shDeco(P, 'lightbox', tx + 1.6, 2.6); shDeco(P, 'lightbox', tx + 3.6, 2.6); shDeco(P, 'cabinet', tx + 5.3, 3.4, { r: 3 }); shDeco(P, 'cabinet', tx + 5.3, 4.4, { r: 3 }); shDeco(P, 'screen', tx + .6, 8.2); shDeco(P, 'blood', tx + 3, 6.6, { s: 1.4 }); shDeco(P, 'smear', tx + 4, 7.6, { len: 3, r: 1 }); shDeco(P, 'bin', tx - .2, 3, { col: '#c9412e' }); shDeco(P, 'crashcart', tx + 5.25, 7.6, { r: 3 }); shDeco(P, 'gascyl', tx + 5.3, 5.8, { n: 2, r: 3 });
   for (const sx of [-.1, .7, 4.3, 5.1]) shDeco(P, 'sink', tx + sx, 9.72); shDeco(P, 'cabinet', tx + 5.3, 12, { r: 3 }); shDeco(P, 'trolley', tx + 1.4, 13.6, { linen: 1 }); shDeco(P, 'bin', tx + 3.4, 14.2, { col: '#c9412e' }); shDeco(P, 'locker', tx + 4.6, 14.3, { n: 3, r: 2 }); shDeco(P, 'gurney', tx + .8, 11.6, { r: 1 });
   for (let i = 0; i < n; i++) { const x = 6 + i * 4; shDeco(P, i % 2 ? 'trolley' : 'bin', x + 3, 14.3, { linen: 1, col: '#8a9499', r: 2 }); if (i % 2) shDeco(P, 'gascyl', x + 3, 12.7, { n: 2 }); } shDeco(P, 'gurney', 6 + L - 2.6, 14.2);
+  /* 3D.583 Stronghold test only (owner, 19 Dec, the study: "rooms unlocked by keys"): both theatre doors are keycard doors; the staff keycard lies
+     on a fallen nurse in a north ward about half way down. Can't be forced, breached or bombed. */
+  if (SHLAB) { for (const d of [thA, thB]) { P.doors[d][6] = 1; P.doors[d][7] = 'card'; } let wi = Math.floor(n / 2); while ((wi + 1) % 3 === 2) wi = wi + 1 < n ? wi + 1 : wi - 1;   /* a north ward that is not locked */
+    const wx = 6 + wi * 4; shThing(P, 'keycard', wx + 1, 3, { use: 2, label: `Take the nurse's keycard (Ward ${wi * 2 + 1})`, icon: '🪪', fx: 'card', card: 'staff', task: 'card', doneText: '🪪 Staff keycard: the theatre doors open' });
+    P.cards = { staff: { name: 'the staff keycard', where: `on a nurse in Ward ${wi * 2 + 1}` } }; P.tasks.unshift({ k: 'use', id: 'card', label: `Find the staff keycard (Ward ${wi * 2 + 1}): it opens the theatre` }); }
   P.tip = 'Patients sleep in some of the beds. They get up when someone walks past. A gunshot wakes every one of the dead near it, through the walls, and they come: quiet weapons are safer. There are two ways to the theatre: the corridor past the wards, or round the back through the waiting room.';
   return P; }
 
@@ -129,9 +134,10 @@ function shTaskTick(H, live) {
     if (!t.toSpot && shRoomAt(s.w) === H.plan.startRoom) { t.delivered = true; t.carried = null; s.carry = null; const c = shCell(s.w); t.x = c.x; t.y = c.y; shFx(s.w, `✅ ${t.label || 'It'} is out`, '#7be08a'); SFX('reward'); shPanel(); } }
   if (H.plan.tick) H.plan.tick(H, live); if (H.lure && H.t > H.lure.until) { H.lure = null; for (const z of H.zs) z.lured = false; }
   if (H.hold) shHoldTick(H, live); if (H.zones && H.zones.length) shBelts(H, live); if (H.plan.waves && H.plan.waves.length) shWaveTick(H); if (H.zones && H.zones.length && H.t % 30 === 0) shZoneHurt(H, live);
-  if (H.goalDone || H.phase === 'done') return; const main = (H.tasks || []).filter((T) => !T.opt);
+  if (H.shed && H.shed.hp <= 0 && H.phase !== 'done') { H.hold = null; shEnd(false, true); return; }   /* overnight 20 Dec: the Ringleader smashed the shed: the hold is lost */
+  if (H.phase === 'done' || (H.goalDone && !H.stayOn)) return; const main = (H.tasks || []).filter((T) => !T.opt);
   for (const T of H.tasks || []) { const st = shTaskState(H, T); if (st.done && !T.done) { T.done = true; if (T.opt) { banner(`✓ ${T.label.replace(/^Side: /, '')}`); SFX('reward'); } shPanel(); } }
-  if (main.length && main.every((T) => T.done)) shGoalDone(); }
+  if (main.length && main.every((T) => T.done)) shGoalDone(); if (H.stayOn && H.phase !== 'done' && !H.back && (H.tasks || []).every((T) => T.done)) { banner('✓ EVERYTHING DONE HERE'); shEnd(true); } }
 function shThingSpot(t) { return shWorld(t.x, t.y); }
 function shUseAI(s) { const H = S.sh; if (s.use == null) return false; const t = H.things[s.use]; if (!t || t.done || t.carried != null || t.delivered || !shThingReady(t)) { s.use = null; return false; }
   const at = shThingSpot(t); if (dist(s.w, at) > .95) { s.mode = 'walk'; s.target = null; if (!shGo(s, at, .024, 'u') && !s.path && dist(s.w, at) > .95) { s.use = null; say(`${s.name} can't get to the ${t.label || t.k}.`); } return true; }
@@ -146,6 +152,9 @@ function shThingDone(t, s) { const H = S.sh; SFX('reward');
   if (t.fx) shThingFx(t, s); shPanel(); }
 /* what a switch does when it is worked (each map names its own effects) */
 const SH_FX = {};
+/* 3D.583 keycards (Stronghold test): a card opens every door marked 'card' for it; until then those doors are shut fast */
+SH_FX.card = (H, t) => { (H.cards ||= {})[t.card || 'staff'] = 1; shCardDoors(H); SFX('reward'); };
+function shCardDoors(H) { if (!H || !H.plan || !H.plan.cards) return; H.doors.forEach((d, i) => { if (SH_DOORS[i][7] !== 'card') return; if ((H.cards || {}).staff) { if (d.sealed && d.cardShut) { d.sealed = null; d.cardShut = false; d.locked = false; } } else if (!d.open && !d.broken) { const C = H.plan.cards.staff; d.locked = true; d.sealed = `Keycard door: needs ${C.name} (${C.where})`; d.cardShut = true; } }); }
 function shThingFx(t, s) { const f = SH_FX[t.fx]; if (f) f(S.sh, t, s); }
 /* the boss's pattern (B7): a tell, then the big move. slam: hits everyone round it. gun: a long burst at range. summon: calls its kind. charge: runs through */
 function shBossPat(z, t, d0) { const H = S.sh; if (z.tellT) { z.moving = false; z.faceW = { ...t.w }; if (H.t < z.tellT) return true; z.tellT = 0; z.patT = H.t + (z.patGap || 420);
@@ -166,10 +175,23 @@ function shZoneHurt(H, live) { const warm = (H.things || []).filter((t) => t.war
     let dm = 0; if (z.k === 'fire' && !(o.type === 'burnt')) dm = isU ? 3 : 4; else if (z.k === 'gas' && isU) dm = 2; else if (z.k === 'heat' && isU) dm = 2; else if (z.k === 'cold' && isU && !warm.some((t) => dist(shThingSpot(t), o.w) < (t.warm || 2.5))) dm = 1;
     if (!dm) continue; o.hp -= dm; o.hitT = 6; if (H.t % 120 === 0) shFx(o.w, { fire: '🔥', gas: '☁', heat: '♨', cold: '❄' }[z.k] + ' -' + dm, '#ffb060'); if (isU && o.hp <= 0) { o.hp = 0; o.mode = 'down'; say(`${o.name} is down!`); } } }
 function shHoldTick(H, live) { const h = H.hold; if (!h.on) return; const t = H.things[h.thing]; const inside = live.filter((s) => dist(s.w, shThingSpot(t)) < (t.r || 2)); if (inside.length) { h.p = (h.p || 0) + 1 / 60; if (H.t % 60 === 0) shFx(shThingSpot(t), `⏳ ${Math.floor(h.p)} / ${t.secs || 60} s`, '#ffe9b8'); }
+  if (SHLAB && !inside.length && (h.p || 0) < (t.secs || 60)) { if (H.t % 90 === 0) shFx(shThingSpot(t), '⚠ Nobody in the ring', '#ff8a7a'); if (!h.warnT || H.t - h.warnT > 600) { h.warnT = H.t; say('⚠ Nobody is in the ring by the shed: the line stops until someone is.'); } }   /* overnight 20 Dec (playtest: the hold sat at 3 s for 100 s and nothing said why): Stronghold test only */
   if (h.seal != null && h.p >= (t.secs || 20)) { t.sealed = true; for (const z of H.zones) if (z.id === 'gas' + h.seal) z.on = false; shFx(shThingSpot(t), `✅ Tank ${h.seal + 1} sealed`, '#7be08a'); SFX('reward'); H.hold = null; shPanel(); } }   /* 3D.283 one tank's hold done */
 function shWaveTick(H) { for (const wv of H.plan.waves) { if (wv.sent) continue; const due = wv.at != null ? H.t >= wv.at * 60 : wv.onHold ? H.hold && H.hold.on && (H.hold.p || 0) >= wv.onHold : false; if (!due) continue; wv.sent = true;
     const sp = H.plan.spots[wv.from] || H.plan.exit, TK = (SH_DEFS[H.dest].tough || 1) * (H.plan.tough || 1); for (const [ty, n] of wv.list) for (let i = 0; i < n; i++) { const zd = zombieTypes[ty] || zombieTypes.walker, w = shWorld(sp.x + (i % 3) * .5 - .5, sp.y + Math.floor(i / 3) * .5); H.zs.push({ type: ty, room: shRoomAt(w) || wv.from, w, hp: Math.round(zd.hp * TK), max: Math.round(zd.hp * TK), atk: zd.atk * TK, spd: (zd.chase || .012) * 1.25, mode: 'idle', stateTicks: 0, target: null, moving: false, phase: rnd() * 100, wave: true }); }
+    if (wv.boss && H.plan.boss) shBossArrive(H, H.plan.boss, sp);
     shFx(shWorld(sp.x, sp.y), wv.say || `❗ ${wv.list.reduce((a, q) => a + q[1], 0)} more coming`, '#ff6e62'); if (wv.say) say(wv.say); SFX('alarm'); } }
+/* overnight 20 Dec (owner: "give each a boss or something big to face"; Stronghold test only): a boss that comes with a wave (the Mast's Ringleader) and his walk to the shed */
+function shBossArrive(H, B, sp) { const D = SH_DEFS[H.dest], TK = (D.tough || 1) * (H.plan.tough || 1) * shLvGrow(H.plan.lv, D), w = shWorld(sp.x, sp.y);
+  H.zs.push({ type: B.type, boss: true, name: B.name, room: shRoomAt(w) || B.room, big: B.big, w, hp: Math.round(B.hp * TK), max: Math.round(B.hp * TK), atk: B.atk * TK, spd: B.spd, mode: 'idle', target: null, moving: false, pat: B.pat || null, patGap: B.patGap, ring: B.ring, tag: B.tag, draw: B.draw, glow: B.glow, phase: 0 });
+  H.woke[B.room] = 1; H.rev[B.room] = 1; if (B.ring) H.shed = { hp: H.plan.shedHp || 100, max: H.plan.shedHp || 100 }; banner(`☠ ${B.name.toUpperCase()}`); shPanel(); }
+function shShedSpot(H) { const d = SH_DOORS[H.plan.shedDoor]; return d ? shWorld(d[2] - .7, d[3] + (d[5] - 1) / 2) : null; }
+/* the Ringleader walks for the shed and only stops for someone right in his way; at the door he smashes it (his slam still hits anyone round him) */
+function shRingAI(z, live) { const H = S.sh, at = shShedSpot(H); if (!at || !H.shed) return false; const near = live.filter((s) => dist(s.w, z.w) < 1.1).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w))[0];
+  if (dist(z.w, at) > .35) { if (near && dist(z.w, at) > 1.2) return false; z.target = null; z.mode = 'zchase'; shGo(z, at, z.spd, 'z'); return !z.bash; }   /* a shut door in his way: the usual bashing takes over */
+  if (near && shBossPat(z, near, dist(near.w, z.w))) return true; z.moving = false; z.faceW = shWorld(SH_DOORS[H.plan.shedDoor][2], SH_DOORS[H.plan.shedDoor][3]); z.target = null;
+  if ((z.smashT = (z.smashT || 0) + 1) % 90 === 0) { H.shed.hp = Math.max(0, H.shed.hp - 9); shFx(at, `💥 The shed ${Math.round(H.shed.hp)}`, '#ffb060'); SFX('hit'); if (H.shed.hp <= H.shed.max / 2 && !H.shedHalf) { H.shedHalf = 1; say('The shed is half gone. Stop the Ringleader!'); } if (H.shed.hp <= 0) { banner('📡 THE SHED IS SMASHED'); say('The Ringleader broke into the shed. The line is dead: fall back.', true); } }   /* the visit ends in shTaskTick (not in the middle of the dead's turn) */
+  return true; }
 /* things the squad brings home for the story and the cure (kept in S.keyItems until the Story tab and the Brewery are built, Features chat) */
 const SH_KEYS = { feed_spring: { name: 'Wild cucumber seed (the cure: spring feed)' }, feed_summer: { name: 'The first Freshlock recipe (the cure: summer feed)' }, feed_autumn: { name: 'Old apple stock (the cure: autumn feed)' }, feed_winter: { name: 'Ice from the Frozen Depot (the cure: winter feed)' },
   proof1: { name: 'The army contract (proof 1)' }, proof2: { name: 'The Helix memo (proof 2)' }, proof3: { name: "Sunnyside's files (proof 3)" }, mixtape: { name: "Moth's Mixtape" }, salt: { name: 'Salt from the Larder (the cure, step 3)' }, glass: { name: 'Helix lab glass (the cure, step 4)' }, vat: { name: 'A Foundry steel brewing vat (the cure, step 7)' }, shepherd_tin: { name: "The Shepherd's tin (the cure, step 10)" }, old_brine: { name: 'The Old Brine' }, last_tank: { name: "The plant's last Freshlock tank (the cure, step 12)" }, ledger: { name: 'The Larder ledger (Recall Notice 11)' }, order9: { name: 'The standing order (Recall Notice 9)' }, memo7: { name: 'The Probably Fine Memo (Recall Notice 7)' }, shift5: { name: 'The cannery shift sheet (Recall Notice 5)' }, pell10: { name: "Gideon Pell's contract (Recall Notice 10)" } };
@@ -429,7 +451,8 @@ function shPlanRecords(lv) { /* 3D.320 real sizes: an office of 4 x 3 tiles (abo
   for (let f = 0; f < F; f++) { const x0 = f * 9, ax = x0 + 4, ay = 1, cy = 9, cc = cubCol[f % 5];
     if (f === 0) { shDeco(P, 'frontdesk', 1.2, 1.75, { col: '#b0564a' }); shDeco(P, 'sofa', -.2, 8.6, { r: 1 }); shDeco(P, 'sofa', 1.3, 10.2, { r: 2, col: '#8a6a5a' }); shDeco(P, 'plant', -.2, 3); shDeco(P, 'plant', 2.2, 10.2); shDeco(P, 'turnstile', 1, 3.6, { n: 2 }); shDeco(P, 'tv', 2.42, 4.2, { r: 3 }); shDeco(P, 'table', .4, 9.6); }
     else { shDeco(P, 'cubicle', x0 - .1, 7.4, { col: cc, r: 1 }); shDeco(P, 'cubicle', x0 - .1, 8.2, { col: cc, r: 1, v: 1 }); shDeco(P, 'cubicle', x0 - .1, 9, { col: cc, r: 1 }); shDeco(P, 'watercooler', x0 - .2, 1.8); shDeco(P, 'copier', x0 + .9, 1.75); shDeco(P, 'vending', x0 + 2, 1.8); shDeco(P, 'plant', x0 + 2.2, 10.2); shDeco(P, 'chairs', x0 + .8, 10.25, { n: 3, r: 2, col: '#8a6a5a' }); shDeco(P, 'bin', x0 - .2, 3.4); }
-    shDeco(P, 'stairs', ax + 2.1, 6.6, {}); shDeco(P, 'plant', ax - .2, 4.8); shDeco(P, 'whiteboard', ax + 1.6, 4.62); shDeco(P, 'bin', ax + 3.2, 4.8); shDeco(P, 'chairs', ax + 3.28, 5.6, { n: 2, r: 3 });
+    if (SHLAB && f === F - 1) { for (let i = 0; i < 3; i++) shDeco(P, 'shredder', ax + .5 + i * 1.2, 5.1, {}); shDeco(P, 'paperpile', ax + 2.6, 6.9, { s: 1.1 }); shDeco(P, 'paperpile', ax + .7, 7.1, { s: .8 }); shDeco(P, 'acrates', ax + 3.2, 7.2); }   /* overnight 20 Dec (owner: "give each a boss or something big to face"): the top floor's stair hall goes nowhere, so it is the shredding room: shredders and heaps instead of stairs */
+    else shDeco(P, 'stairs', ax + 2.1, 6.6, {}); shDeco(P, 'plant', ax - .2, 4.8); shDeco(P, 'whiteboard', ax + 1.6, 4.62); shDeco(P, 'bin', ax + 3.2, 4.8); shDeco(P, 'chairs', ax + 3.28, 5.6, { n: 2, r: 3 });
     if (f % 5 === 4) { shDeco(P, 'boardtable', ax + 1.4, ay + 1.2, { n: 2 }); shDeco(P, 'bookcase', ax + 2, ay - .38, { n: 1 }); shDeco(P, 'tv', ax - .42, ay + 2, { r: 1 }); shDeco(P, 'plant', ax - .2, ay + 2.3); }
     else if (f % 5 === 2) { shDeco(P, 'bookcase', ax + 2, ay - .38, { n: 1 }); shDeco(P, 'bookcase', ax + .9, ay + 2.38, { n: 2, r: 2 }); shDeco(P, 'cubicle', ax + 1.8, ay + 1.1, { col: cc, r: 2 }); shDeco(P, 'sofa', ax - .2, ay + 2, { r: 1, col: '#5a3f2a' }); }
     else { for (let i = 0; i < 3; i++) shDeco(P, 'cubicle', ax + .1 + i * .7, ay + 2.2, { col: cc, r: 2, v: i % 2 }); for (let i = 0; i < 2; i++) shDeco(P, 'cubicle', ax + 1.9 + i * .0, ay + .2 + i * 0, { col: cc }); shDeco(P, f % 5 === 3 ? 'whiteboard' : 'filecab', ax + (f % 5 === 3 ? 2 : -.26), ay + (f % 5 === 3 ? -.38 : .2), { n: 2, r: f % 5 === 3 ? 0 : 1 }); }
@@ -444,8 +467,18 @@ function shPlanRecords(lv) { /* 3D.320 real sizes: an office of 4 x 3 tiles (abo
   P.route = ['land0']; P.startRoom = 'land0'; P.bossRoom = null; P.start = { x: 1, y: 5 }; P.exit = { x: .6, y: 6 }; P.mystT = ['walker', 'riot']; P.floors = F;
   P.tasks = [{ k: 'carry', id: 'files', need: 3, label: 'Carry out 3 crates of files' }]; P.botOrders = ['files']; P.keyOnWin = ['proof3'];
   P.tip = 'Penhallow is having the files shredded, from the top floor down: the clock shows the next floor. Three crates out the front door is enough.';
-  P.setup = (H) => { H.shredF = F - 1; H.clock = (75 + 15 * F) * 60; H.shredAt = H.t + H.clock; setTimeout(() => say('📢 Penhallow, on every speaker: "This building is for staff only. Staff only! Shred everything, top floor first."', true), 2200); };
-  P.tick = (H) => { if (H.shredF < 0) return; H.clock = Math.max(0, H.shredAt - H.t); if (H.clock > 0) return; const f = H.shredF--; for (const t of H.things) if (t.floor === f && t.carried == null && !t.delivered) { t.out = true; t.done = true; t.lost = true; } for (const r of ['a', 'c']) { const [x, y, w, h] = H.plan.rooms[`${r}${f}`]; H.zones.push({ k: 'shred', x, y, w, h }); }
+  /* overnight 20 Dec (owner, 19 Dec: "give each a boss or something big to face"; Stronghold test only): the head of security guards the shredding room on the top floor.
+     A huge Riot zombie: his shield faces whoever he fights (hit him from the side). While he stands, the shredders run twice as fast. Putting him down is a main task. */
+  const sec = SHLAB ? `b${F - 1}` : null; if (sec) { P.names[sec] = `Floor ${F}: The Shredding Room`; P.spawn[sec] = [['riot', 1], ['walker', 1]]; P.bossRoom = sec; P.litRooms = { [sec]: 1 }; P.route = Array.from({ length: F }, (_, f) => [`land${f}`, `b${f}`]).flat();
+    P.boss = { room: sec, type: 'riot', name: 'The Head of Security', hp: 1000, atk: 28, big: 1.75, spd: .012, pat: 'charge', patGap: 480, shield: true, tag: true, glow: .5 };   /* overnight 20 Dec: glow, so his dark riot gear doesn't read as a blob */
+    /* overnight 20 Dec (owner: "a decent squad should win it at level 18 most of the time with losses, and the boss fight should be hard but winnable"): a squad of 6 in kevlar was wiped at Reception in a minute
+       (14 of the dead at once, in the dark). Reception now holds 5 and the rest wait in the offices off it, so the floor is opened room by room; the dead here are weaker (x.6, and x.9 again for all but him);
+       he hits harder (34 at level 18, was 30) on 1219 health (was 1626). Measured with tools/balance/sh_probe_lab.js (squad left to itself, 3 medkits), level 18: 0 of 10 before (wiped at Reception), 16 of 20 after (10 of 10 with no medkits), 3 to 5 of 6 down; level 12: 0 of 10 before, 10 of 10 after. */
+    P.spawn.land0 = [['walker', 4], ['riot', 1]]; P.spawn.a0 = [['walker', 4]]; P.spawn.c0 = [['walker', 3], ['riot', 1]]; P.tough = .6; P.weak = [.85, .85];   /* overnight 20 Dec, after the playtest fixes: x.9 won only 5 of 10 of the check's runs, x.85 brings it back to most */
+    P.tasks.push({ k: 'boss', label: 'Put down the head of security' }); P.tip += ' The head of security guards the shredding room on the top floor: while he stands, the shredders run twice as fast. His shield faces whoever he fights, so hit him from the side.'; }
+  P.setup = (H) => { H.shredF = F - 1; H.clock = (75 + 15 * F) * 60; H.shredAt = H.t + H.clock; setTimeout(() => say('📢 Penhallow, on every speaker: "This building is for staff only. Staff only! Shred everything, top floor first."', true), 2200); if (sec) setTimeout(() => say(`📢 "Head of security to the shredding room." Something huge is guarding floor ${F}. While it stands, the shredders run twice as fast.`, true), 5200); };
+  P.tick = (H) => { if (H.shredF < 0) return; if (sec) { const hs = H.zs.find((z) => z.boss && z.hp > 0); H.shredFast = !!hs; if (hs) H.shredAt--; }   /* overnight 20 Dec: twice as fast while the head of security is up */
+    H.clock = Math.max(0, H.shredAt - H.t); if (H.clock > 0) return; const f = H.shredF--; for (const t of H.things) if (t.floor === f && t.carried == null && !t.delivered) { t.out = true; t.done = true; t.lost = true; } for (const r of ['a', 'c']) { const [x, y, w, h] = H.plan.rooms[`${r}${f}`]; H.zones.push({ k: 'shred', x, y, w, h }); }
     banner(`🗑 FLOOR ${f + 1} IS SHREDDED`); say(f ? `Floor ${f + 1} is gone to the shredders. Floor ${f} is next.` : 'The last of the files are in the shredders.'); if (H.shredF >= 0) { H.shredAt = H.t + 3600; H.clock = 3600; }
     const left = H.things.filter((t) => t.task === 'files' && !t.lost).length; if (left < 3) say('Not enough files left for three crates. Get out with what you have.'); };
   return P; }
@@ -477,14 +510,22 @@ function shPlanMast(lv) { /* 3D.330 real sizes (a tile is about 3.5 m): the hill
   P.route = [...Array.from({ length: m }, (_, k) => `path${k}`), 'yard', 'shed']; P.startRoom = 'path0'; P.bossRoom = null; P.start = { x: 1.5, y: 6 + (m - 1) * 3 }; P.exit = { x: 1, y: 7 + (m - 1) * 3 }; P.mystT = ['walker', 'walker'];
   P.tasks = [{ k: 'hold', secs: 60, label: 'Fix the line: hold the shed for a minute' }]; P.botOrders = ['line']; P.keyOnWin = ['mixtape'];
   P.tip = "The dead on the hill are blind and listen for you: a gunshot wakes everything near it, and so does brushing past one. Melee and bows are quiet. At the top, someone fixes the line at Moth's shed while the rest hold the yard.";
+  /* overnight 20 Dec (owner, 19 Dec: "give each a boss or something big to face"; Stronghold test only): the Ringleader, the biggest of the listeners, climbs up with the last wave
+     and goes straight for the shed. At the shed door he smashes it; if the shed breaks, the line is dead and the squad has to fall back. The hold is only won once he is down. */
+  if (SHLAB) { const lw = P.waves[P.waves.length - 1]; lw.from = 'path'; lw.boss = true; lw.list = lw.list.filter((q) => q[0] !== 'brute');   /* he comes instead of the last wave's two Brutes */ lw.say = 'The ring is coming up for the last time, and the Ringleader with them. He is going for the shed!';
+    P.boss = { room: 'yard', type: 'walker', name: 'The Ringleader', hp: 450, atk: 15, big: 2.1, draw: 2.7, spd: .012, pat: 'slam', patGap: 420, late: true, ring: true, tag: true };   /* overnight 20 Dec (owner: "make him read clearly as a giant"): drawn at 2.7, about twice a survivor on screen (a walker is hunched and 1.0 tall to a survivor's 1.156, so 2.1 read as only ~1.3 times a survivor); 'big' stays 2.1 for his reach and room */ P.bossRoom = 'yard';
+    P.shedDoor = P.doors.findIndex((d) => d[0] === 'yard' && d[1] === 'shed'); P.shedHp = 150; P.tasks.push({ k: 'boss', label: 'Put down the Ringleader' });
+    P.tip += ' The biggest of them, the Ringleader, comes up with the last wave and goes for the shed: stop him before he breaks it.';
+    for (const wv of P.waves) wv.list = wv.list.map(([ty, n]) => [ty, ty === 'brute' ? Math.min(n, 1) : Math.round(n * .7)]); }   /* overnight 20 Dec (playtest: "the Mast at level 12 with 6 wipes at wave 3"): the waves are 30% smaller and the second brings one Brute (was two). Measured in sh_play_check's notes */
   return P; }
 SH_PLANS.mast = shPlanMast;
-SH_FX.hold = (H, t) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 0 }; t.done = true; banner('📡 HOLD THE SHED'); say('The line is open. Keep someone in the ring by the shed for a minute.'); };
+SH_FX.hold = (H, t, s) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 0 }; t.done = true; banner('📡 HOLD THE SHED'); say('The line is open. Keep someone in the ring by the shed for a minute.');
+  if (SHLAB && !H.auto && s && s.hp > 0) { s.shPost = { ...s.w }; s.shPostDoor = null; s.shAim = null; s.moveTo = null; shFx(s.w, `🚩 ${s.name} holds the line`, '#ffe9b8'); } };   /* overnight 20 Dec (playtest: "the fixer chased the first wave out of the ring and never came back"): Stronghold test only: whoever fixed the line holds that spot (🚩, like Hold) until given another order */
 /* where the story strongholds sit in the trip list (until the story's scenes are built they open by level; the Mast waits for the three proofs) */
 Object.assign(SH_DEFS, {
-  lab7: { tough: 1.6, rec: 900, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Security Ring', spawn: [] }, { name: 'Containment', spawn: [] }], floor: ['#c5cacc', '#b8bdbf', '#aeb4b6'], wall: '#e4e8ea', props: 'clinic', side: 'The Generator Room', wings: ['Lab 7A', 'Lab 7B'] },
-  records: { tough: 1.6, rec: 950, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Stairs', spawn: [] }, { name: 'The Board Room', spawn: [] }], floor: ['#c9c0a8', '#cfc7b0', '#d9d4c4'], wall: '#d9d4c4', props: 'clinic', side: 'Filing', wings: ['Legal', 'Payroll'] },
-  mast: { tough: 1.6, rec: 1000, areas: [{ name: 'The Foot of the Hill', spawn: [] }, { name: 'The Hill Path', spawn: [] }, { name: "Moth's Shed", spawn: [] }], floor: ['#7a8a52', '#7a8a52', '#8a8a6a'], wall: '#6a5a44', props: 'camp', side: 'The Yard', wings: ['The Path', 'The Path'] } });
+  lab7: { tough: 1.58, grow: 0, rec: 630, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Security Ring', spawn: [] }, { name: 'Containment', spawn: [] }], floor: ['#c5cacc', '#b8bdbf', '#aeb4b6'], wall: '#e4e8ea', props: 'clinic', side: 'The Generator Room', wings: ['Lab 7A', 'Lab 7B'] },
+  records: { tough: 1.24, moreLv: .05, rec: 510, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Stairs', spawn: [] }, { name: 'The Board Room', spawn: [] }], floor: ['#c9c0a8', '#cfc7b0', '#d9d4c4'], wall: '#d9d4c4', props: 'clinic', side: 'Filing', wings: ['Legal', 'Payroll'] },
+  mast: { tough: 1.45, rec: 500, areas: [{ name: 'The Foot of the Hill', spawn: [] }, { name: 'The Hill Path', spawn: [] }, { name: "Moth's Shed", spawn: [] }], floor: ['#7a8a52', '#7a8a52', '#8a8a6a'], wall: '#6a5a44', props: 'camp', side: 'The Yard', wings: ['The Path', 'The Path'] } });
 const shProofs = () => ['proof1', 'proof2', 'proof3'].filter((k) => (S.keyItems || {})[k]).length;
 Object.assign(EXP_DEFS, {
   lab7: { name: 'Helix Lab 7', icon: '🧪', desc: "Amy's old lab, sealed. The night shift is still inside. The build-up tables are in the basement safe. Probably fine.", risks: ['high'], lock: () => ((S.lvl || 1) >= 17 ? '' : 'Needs Haven level 17'), loot: { meds: [3, 5], mat: [3, 5], fuel: [1, 2] }, gear: 3.5, stronghold: true, lines: ['The squad forces the lab doors.'] },
@@ -581,9 +622,9 @@ SH_FX.vat = (H, t) => { (H.shutVat ||= {})[t.vat] = true; say(`Valve ${t.vat + 1
 SH_FX.belts = (H) => { for (const z of H.zones) if (z.k === 'belt') z.on = false; say('The belts grind to a stop.'); };
 SH_FX.seal = (H, t) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 0, seal: t.tank }; say(`Tank ${t.tank + 1}'s pump is running: stay by it.`); };
 Object.assign(SH_DEFS, {
-  plant_gate: { tough: 1.7, rec: 1100, areas: [{ name: 'The Road', spawn: [] }, { name: 'The Courtyard', spawn: [] }, { name: "Vance's Post", spawn: [] }], floor: ['#8a8378', '#7d776c', '#73765f'], wall: '#6f7780', props: 'camp', side: 'A tower', wings: ['North tower', 'South tower'] },
-  plant_line: { tough: 1.8, rec: 1200, areas: [{ name: 'The Dock', spawn: [] }, { name: 'The Factory Floor', spawn: [] }, { name: "The Foreman's Office", spawn: [] }], floor: ['#77736d', '#827a70', '#6c6862'], wall: '#5f666e', props: 'camp', side: 'The Catwalk', wings: ['', ''] },
-  plant_tanks: { tough: 1.9, rec: 1300, areas: [{ name: 'The Pipe Bridge', spawn: [] }, { name: 'The Tank Hall', spawn: [] }, { name: 'The Last Tank', spawn: [] }], floor: ['#6f7780', '#7d776c', '#6c6862'], wall: '#7c858e', props: 'camp', side: '', wings: ['', ''] } });
+  plant_gate: { tough: 1.01, moreLv: .05, recGrow: .02, rec: 541, areas: [{ name: 'The Road', spawn: [] }, { name: 'The Courtyard', spawn: [] }, { name: "Vance's Post", spawn: [] }], floor: ['#8a8378', '#7d776c', '#73765f'], wall: '#6f7780', props: 'camp', side: 'A tower', wings: ['North tower', 'South tower'] },
+  plant_line: { tough: 1.58, recGrow: .02, rec: 541, areas: [{ name: 'The Dock', spawn: [] }, { name: 'The Factory Floor', spawn: [] }, { name: "The Foreman's Office", spawn: [] }], floor: ['#77736d', '#827a70', '#6c6862'], wall: '#5f666e', props: 'camp', side: 'The Catwalk', wings: ['', ''] },
+  plant_tanks: { tough: 1.26, recGrow: .02, rec: 541, areas: [{ name: 'The Pipe Bridge', spawn: [] }, { name: 'The Tank Hall', spawn: [] }, { name: 'The Last Tank', spawn: [] }], floor: ['#6f7780', '#7d776c', '#6c6862'], wall: '#7c858e', props: 'camp', side: '', wings: ['', ''] } });
 const shPlantLock = (need) => () => ((S.lvl || 1) < 20 ? 'Needs Haven level 20' : !(S.shCleared || {}).mast ? 'After the broadcast (the Dusk Radio Mast)' : need && !(S.plant || {})[need] ? `Take the ${need === 'gate' ? 'Gate' : 'Line'} first` : (S.plant || {})[{ '': 'gate', gate: 'line', line: 'tanks' }[need || '']] ? 'Taken' : '');
 Object.assign(EXP_DEFS, {
   plant_gate: { name: 'The Plant: the Gate', icon: '🏭', desc: 'Shut the Line, part one. The plant wall, the gate, and Quarantine Command on the towers. Orders are orders.', risks: ['high'], lock: shPlantLock(''), loot: { ammo: [12, 18], mat: [4, 6] }, gear: 4, stronghold: true, lines: ['The squad goes up the road to the plant.'] },
@@ -607,12 +648,12 @@ function shMemSave(H, won) { if (!H || H.practice || H.camp || !shRemembers(H.de
   M.lvl = H.lvl; M.doors = H.doors.map((d) => d.was || [d.open ? 1 : 0, d.locked ? 1 : 0, d.broken ? 1 : 0]); M.rev = { ...H.rev }; M.myst = JSON.parse(JSON.stringify(H.myst || {})); M.spawnQ = JSON.parse(JSON.stringify(H.spawnQ || []));
   M.things = H.things.map((t) => { const o = { ...t, prog: 0 }; delete o.carried; if ((o.fx === 'hold' || o.fx === 'seal') && !o.sealed) o.done = false; return o; }); M.zones = JSON.parse(JSON.stringify(H.zones || []));
   M.dead = [...new Set([...(M.dead || []), ...H.zs.filter((z) => z.key && z.hp <= 0).map((z) => z.key)])]; M.left = H.zs.filter((z) => z.key && z.hp > 0).length + (H.shutZs || []).length; if (H.unsealed) M.unsealed = { ...(M.unsealed || {}), ...H.unsealed }; if (H.whoNew) M[H.plan.who.flag] = S.day;
-  for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown']) if (H[k] != null) M[k] = JSON.parse(JSON.stringify(H[k])); if (H.shredF != null) M.shredF = H.shredF;
+  for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards']) if (H[k] != null) M[k] = JSON.parse(JSON.stringify(H[k])); if (H.shredF != null) M.shredF = H.shredF;
   M.tasks = (H.tasks || []).map((T) => !!T.done); M.day = S.day; if (won) M.secured = S.day; }
 function shMemLoad(H, stage) { const M = !H.practice && shRemembers(H.dest) ? shMemOf(H.dest) : null;
   if (stage === 0) { if (!M || !M.doors) return; H.again = true;   /* before anyone is put in the rooms: the place as it was left */
     M.doors.forEach((q, i) => { const d = H.doors[i]; if (d) { d.open = !!q[0]; d.locked = !!q[1]; d.broken = !!q[2]; } }); H.rev = { ...M.rev, [H.plan.startRoom]: 1 }; H.myst = JSON.parse(JSON.stringify(M.myst)); H.spawnQ = JSON.parse(JSON.stringify(M.spawnQ));
-    H.things = JSON.parse(JSON.stringify(M.things)); H.zones = JSON.parse(JSON.stringify(M.zones)); for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown']) if (M[k] != null) H[k] = JSON.parse(JSON.stringify(M[k]));
+    H.things = JSON.parse(JSON.stringify(M.things)); H.zones = JSON.parse(JSON.stringify(M.zones)); for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards']) if (M[k] != null) H[k] = JSON.parse(JSON.stringify(M[k]));
     H.tasks.forEach((T, i) => { if (M.tasks && M.tasks[i] && T.k !== 'hold') T.done = true; }); return; }
   H.zs.forEach((z, i) => { z.key = 'z' + i; });   /* the same plan puts the same dead in the same order, so the order is each one's name */
   if (!M || !M.doors) return; const gone = new Set(M.dead || []); H.zs = H.zs.filter((z) => !gone.has(z.key)); for (const z of H.zs) z.hid = !H.rev[z.room];
@@ -624,18 +665,20 @@ function shMemLoad(H, stage) { const M = !H.practice && shRemembers(H.dest) ? sh
    reason is met. Once a room has been open on a visit it stays open. Practice runs have no story locks. ---- */
 const SH_STORY = {
   clinic: [{ room: 'theatre', who: 1, why: () => ((shMemOf('clinic') || {}).doctor ? '' : 'The theatre is bolted from the inside. Somebody who worked here would know the staff way in: she may still be in the wards') }],
-  prison: [{ room: 'control', why: () => { const f = (S.fac || {}).quar; return (S.keyItems || {}).proof1 || (f && f.met && (f.ally || (f.att || 0) >= 20)) ? '' : "The control room has an army seal: Quarantine Command shut the prison in the first week. Get on Command's good side, or take their keys from Checkpoint Bravo"; } }],
+  prison: [{ room: 'control', also: ['warden'], why: () => { const f = (S.fac || {}).quar; return (S.keyItems || {}).proof1 || (f && f.met && (f.ally || (f.att || 0) >= 20)) ? '' : "The control room has an army seal: Quarantine Command shut the prison in the first week. Get on Command's good side, or take their keys from Checkpoint Bravo"; } }],
   lab7: [{ room: 'base', why: () => ((S.fac || {}).helix && S.fac.helix.met ? '' : "The basement stair is behind a wall panel: only Voss's plans show which one. Meet Helix first") }],
 };
 const shStoryLocks = (dest) => (SH_STORY[dest] || []).filter((L) => !((shMemOf(dest) || {}).unsealed || {})[L.room]).map((L) => ({ room: L.room, text: L.why() })).filter((L) => L.text);
-function shStoryApply(H) { H.sealed = {}; H.shutZs = []; H.unsealed = {}; if (H.practice || H.camp || !H.plan) return; const shut = shStoryLocks(H.dest);
+function shStoryApply(H) { H.sealed = {}; H.shutZs = []; H.unsealed = {}; H.behind = {}; if (H.practice || H.camp || !H.plan) return; const shut = shStoryLocks(H.dest);
   for (const L of SH_STORY[H.dest] || []) if (!shut.some((q) => q.room === L.room)) H.unsealed[L.room] = 1;   /* open on this visit: it stays open */
   for (const L of shut) { if (!SH_ROOMS[L.room]) continue; H.sealed[L.room] = L.text;
     SH_DOORS.forEach((D, i) => { if (D[0] !== L.room && D[1] !== L.room) return; const d = H.doors[i]; d.was = [d.open ? 1 : 0, d.locked ? 1 : 0, d.broken ? 1 : 0]; d.open = false; d.broken = false; d.locked = true; d.sealed = L.text; });
     delete H.rev[L.room]; delete H.woke[L.room]; }
   if (!Object.keys(H.sealed).length) return;
   H.shutZs = H.zs.filter((z) => H.sealed[z.room] && z.hp > 0); H.zs = H.zs.filter((z) => !H.sealed[z.room]);   /* whatever is in there stays in there */
-  for (const T of H.tasks) { const r = T.k === 'boss' ? H.plan.boss && H.plan.boss.room : (H.things.find((t) => t.task === T.id && H.sealed[t.room]) || {}).room; if (r && H.sealed[r] && !T.done) { T.shut = r; if (!T.opt) H.stuck = r; } }
+  /* 20 Dec (overnight bug hunt): a room only the shut one opens (Blackgate: the Warden's gate opens from the sealed control room, or with a bomb) is out of reach too while the town has no explosives, so the boss task counts as shut and "Nothing more here today" can come (a squad left alone stood at the gate for good) */
+  if (!['grenade', 'pipebomb', 'molotov'].some((x) => (S.ex || {})[x] > 0)) for (const L of SH_STORY[H.dest] || []) if (H.sealed[L.room]) for (const r of L.also || []) if (SH_ROOMS[r]) H.behind[r] = L.room;
+  for (const T of H.tasks) { const r0 = T.k === 'boss' ? H.plan.boss && H.plan.boss.room : null, r = r0 && H.behind[r0] ? H.behind[r0] : T.k === 'boss' ? H.plan.boss && H.plan.boss.room : (H.things.find((t) => t.task === T.id && H.sealed[t.room]) || {}).room; if (r && H.sealed[r] && !T.done) { T.shut = r; if (!T.opt) H.stuck = r; } }
   const nm = Object.keys(H.sealed).map((r) => H.plan.names[r] || r).join(', '); setTimeout(() => say(`🔐 Shut for now: ${nm}. ${Object.values(H.sealed)[0]}.`, true), 2200); }
 /* the room that holds the place's own survivor is never a nest or a cache: rolled over before anyone is put in the rooms */
 function shStoryMyst(H) { const W = H.plan && H.plan.who; if (!W || H.practice || !H.myst || !H.myst[W.room]) return; H.myst[W.room] = { kind: 'survivor', who: 1, loot: { meds: 1 }, items: [] }; H.spawnQ = (H.spawnQ || []).filter((q) => q[0] !== W.room); }
@@ -645,13 +688,13 @@ function shStoryWho(H, at) { const W = H.plan && H.plan.who; if (!W || H.who || 
 function shStoryOpen(H, room) { if (!H.sealed || !H.sealed[room]) return; delete H.sealed[room]; H.unsealed[room] = 1;
   SH_DOORS.forEach((D, i) => { if (D[0] !== room && D[1] !== room) return; const d = H.doors[i]; if (d.was) { d.open = !!d.was[0]; d.locked = !!d.was[1]; d.broken = !!d.was[2]; } delete d.was; delete d.sealed; });
   H.zs.push(...H.shutZs.filter((z) => z.room === room)); H.shutZs = H.shutZs.filter((z) => z.room !== room);
-  for (const T of H.tasks) if (T.shut === room) delete T.shut; if (H.stuck === room) { H.stuck = null; H.stuckT = 0; }
+  for (const r in H.behind || {}) if (H.behind[r] === room) delete H.behind[r]; for (const T of H.tasks) if (T.shut === room) delete T.shut; if (H.stuck === room) { H.stuck = null; H.stuckT = 0; }
   say(`🔓 ${H.plan.names[room] || 'The room'} can be opened now.`); shPanel(); }
 /* twice a second: the Clinic's doctor comes out when the corridor outside her ward is quiet; and the squad is told when nothing more can be done today */
 function shStoryTick(H, live) { const P = H.plan, W = P.who;
   if (W && !H.practice && !H.who && !(shMemOf(H.dest) || {})[W.flag] && SH_ROOMS[W.room] && H.woke[W.by] && !H.zs.some((z) => z.hp > 0 && z.mode !== 'sleep' && !z.frozen)) { const di = SH_DOORS.findIndex((D) => D[0] === W.room || D[1] === W.room), at = di >= 0 ? shDoorW(di) : null;
     if (at && live.length && !H.zs.some((z) => z.hp > 0 && z.room === W.by && !z.bed)) { const d = H.doors[di], m = (H.myst || {})[W.room]; if (m) { m.took = true; m.told = true; } if (!d.open) shDoorOpen(d, 'pick'); shStoryWho(H, at); } }
-  if (!H.stuck || H.back || H.goalDone) return; const route = P.route.filter((r) => !H.sealed[r]);
+  if (!H.stuck || H.back || H.goalDone) return; const route = P.route.filter((r) => !H.sealed[r] && !(H.behind || {})[r]);
   const busy = H.zs.some((z) => z.hp > 0 && !z.frozen && !z.post && (z.mode !== 'sleep' || (!z.bed && route.includes(z.room)))) || route.some((r) => !H.woke[r]);
   if (busy) { H.stuckT = 0; return; } if (!H.stuckT) { H.stuckT = H.t; banner('🔐 NOTHING MORE HERE TODAY'); say(`${H.plan.names[H.stuck] || 'The last room'} stays shut. ${H.sealed[H.stuck]}. What the squad did here stays done: search what is left, then ↩ Fall back.`, true); shPanel(); }
   else if (!H.coachAct && H.t - H.stuckT > 360) { H.back = true; H.backT = H.t; say('Nothing more to do here today: the squad heads for the way out.'); shPanel(); } }   /* a squad nobody is leading goes home by itself */
