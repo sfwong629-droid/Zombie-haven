@@ -408,3 +408,5 @@ The auditor saw 1.5 deaths per run with the new behaviour and 0.8 without (10 ru
 | Today's game (personality off) | 7.3 ± 0.5 | 102 |
 
 No clear change in deaths. Every death came from bite fever, a trip, or the stronghold fight already under way in the save; none died in a town fight. Same seed side by side: the new behaviour has more deaths in 6 seeds, fewer in 5, equal in 1.
+
+The auditor's own test, repeated with more runs (their script `soak_ab_3D599.js`: 5 days from the level 20 save at 23:00 on day 133, no bot; "off" = ZH_HB=0 and ZH_CLOCK=0; deaths = S.fallen growth): 40 runs each. On: 1.05 ± 0.14 deaths per run. Off: 1.23 ± 0.20. Almost all were bite fever. Their 10-run gap (1.5 vs 0.8) was chance. No clear change in deaths.
