@@ -534,3 +534,5 @@ html.glass .shT { background: var(--gl2); border: 1px solid var(--edge); color: 
 html.glass .shT i em { background: rgba(255, 255, 255, .18); } html.glass .shT i s { background: #7BD389; } html.glass .shT i.down u { color: #ff8a7a; }
 html.glass .shT.on { background: rgba(198, 255, 77, .16); border-color: rgba(198, 255, 77, .8); box-shadow: 0 0 0 2px rgba(198, 255, 77, .35); } html.glass .shT.all > b { background: rgba(255, 255, 255, .14); color: var(--tx); }
 html.glass .shT:active { transform: scale(.96); filter: brightness(1.15); }
+/* owner, 21 Dec: Settings → Your name */
+.setRow .stMe { width: 9em; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .25); color: #fff; font: inherit; text-align: right; }

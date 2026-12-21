@@ -310,12 +310,15 @@ const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio
 const PT_TIN = '<svg viewBox="0 0 40 52" width="100%" height="100%"><rect x="4" y="6" width="32" height="40" rx="3" fill="#b8bcc2"/><rect x="4" y="16" width="32" height="20" fill="#c9412f"/><text x="20" y="30" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FF</text><ellipse cx="20" cy="6" rx="16" ry="4" fill="#d9dce0" stroke="#8f949a"/><path d="M4 46a16 4 0 0 0 32 0" fill="none" stroke="#8f949a"/></svg>';
 const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
-/* 3D.562: picking up the phone asks whose it is, once (the name stays with the phone, OPTS.me; Settings can change it later). Skip leaves it blank. */
+/* 3D.562: picking up the phone asks whose it is (the name stays with the phone, OPTS.me; Settings → Your name changes it).
+   Owner, 21 Dec ("We need to ask for the player name to start. Dialogue like 'your call' should include the players name"): asked before every
+   new town while no name is kept (the home screen's New town too, not only the phone on the road), and no Skip: That's me waits for a name. */
 function meAsk(go) {
-  if (meName() || OPTS.meAsked) { go(); return; } const b = $('ptBox'); if (!b) { go(); return; }
-  const s = ptSheet(`<h3>Whose phone is this?</h3><p>The others will call you by it.</p><input id="meIn" class="hlField" maxlength="18" placeholder="Your name" autocomplete="off" enterkeyhint="done" aria-label="Your name" style="margin:12px 0 14px;width:100%"><div class="ptBt"><button id="meNo">Skip</button><button id="meOk" class="go">That's me</button></div>`, (s) => {
-    const done = (keep) => { const v = keep ? (s.querySelector('#meIn').value || '').trim().replace(/[<>{}]/g, '').slice(0, 18) : ''; OPTS.me = v; OPTS.meAsked = 1; saveOpts(); ptSheetClose(); go(); };
-    s.querySelector('#meOk').onclick = () => done(true); s.querySelector('#meNo').onclick = () => done(false); const i = s.querySelector('#meIn'); i.onkeydown = (e) => { if (e.key === 'Enter') done(true); }; setTimeout(() => i.focus(), 60); });
+  if (meName() || OPTS.meTest) { go(); return; } const b = $('ptBox');   /* meTest: the checks in tools/qa start without a name (lib.js) */ if (!b) { go(); return; }
+  const s = ptSheet(`<h3>Whose phone is this?</h3><p>The others will call you by it.</p><input id="meIn" class="hlField" maxlength="18" placeholder="Your name" autocomplete="off" enterkeyhint="done" aria-label="Your name" style="margin:12px 0 14px;width:100%"><div class="ptBt"><button id="meOk" class="go" disabled>That's me</button></div>`, (s) => {
+    const i = s.querySelector('#meIn'), ok = s.querySelector('#meOk'), val = () => (i.value || '').trim().replace(/[<>{}]/g, '').slice(0, 18);
+    const done = () => { const v = val(); if (!v) { i.focus(); return; } OPTS.me = v; OPTS.meAsked = 1; saveOpts(); ptSheetClose(); go(); };
+    i.oninput = () => { ok.disabled = !val(); }; ok.onclick = done; i.onkeydown = (e) => { if (e.key === 'Enter') done(); }; s.querySelector('.ptSD').onclick = null; setTimeout(() => i.focus(), 60); });
 }
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
@@ -524,7 +527,7 @@ function phTitle(mode) {
       + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}${U ? app('ptUpd', ptUpdTile(), 'Update', ptUpdSub()) : ''}</div>`
       + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}</div>` : '')
       + `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;
-    places.forEach(([i, x]) => { if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => ptNew(i); });
+    places.forEach(([i, x]) => { if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => meAsk(() => ptNew(i)); });
     $('ptTests').onclick = ptTestsSheet;
     if (U) { $('ptUpd').onclick = () => U.run && U.run(); ptUpdWire(); }
     if (L) $('ptCont').onclick = () => playSlot(L[0]); $('ptDone').onclick = () => phTitle();

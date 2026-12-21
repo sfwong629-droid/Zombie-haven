@@ -935,7 +935,7 @@ html.phone .ptSB .ptR { display: flex !important; align-items: center; gap: 12px
 html.phone .ptSB .ptR:last-child { border-bottom: 0 !important; } html.phone .ptSB .ptR b { display: block; font-size: 16px; font-weight: 600; } html.phone .ptSB .ptR small { display: block; font-size: 12.5px; opacity: .6; }
 html.phone .ptSB input { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 11px 12px; border-radius: 12px; border: 0; background: rgba(255, 255, 255, .14); color: #fff; outline: 0; margin-bottom: 14px; }
 html.phone .ptBt { display: flex; gap: 10px; } html.phone .ptBt button { flex: 1; min-height: 46px; border-radius: 13px !important; background: rgba(255, 255, 255, .16) !important; font-size: 16px; font-weight: 600; }
-html.phone .ptBt .go { background: #c8f04a !important; color: #1c2a08; } html.phone .ptBt .red { background: #e5493f !important; color: #fff; }
+html.phone .ptBt .go { background: #c8f04a !important; color: #1c2a08; } html.phone .ptBt button:disabled { opacity: .45; } html.phone .ptBt .red { background: #e5493f !important; color: #fff; }
 html.phone #ptToast { position: absolute; left: 20px; right: 20px; top: calc(70px + env(safe-area-inset-top)); z-index: 40; padding: 10px 14px; border-radius: 14px; background: rgba(40, 40, 44, .92); font-size: 13.5px; text-align: center; }
 html.phone #holdBox .hIc > .ptShot, html.phone #holdBox .hIc > .srT, html.phone #holdBox .hIc > .ptT { width: 100%; height: 100%; }
 /* 3D.539 (W322): the Haven chat as real texts: the grey group line, the emoji tag under a text, a bubble that carries one */
@@ -976,3 +976,5 @@ html.phone body:has(#lesCard.end) #lesRing { display: none; }
 html.phone body:has(#lesCard) #cmdPill, html.phone body:has(#lesCard) #srPill { display: none !important; }   /* a lesson: the Take command pill and Search never cover the ringed button */
 /* personality step 1 (owner, 20 Dec): up to three words under the job line on the person's poster */
 html.phone .phPn .phPersL { margin-top: 3px; font: 700 13px Manrope, system-ui, sans-serif; color: #ffe7a3; } html.phone .phPn .phPersL span { font-size: 14px; letter-spacing: 1px; }
+/* owner, 21 Dec: Settings → Your name */
+html.phone .phR .stMe { flex: 1; min-width: 0; margin-left: 10px; background: transparent; border: 0; outline: 0; color: rgba(255, 255, 255, .85); font: 500 16px Manrope, system-ui, sans-serif; text-align: right; padding: 0; }
