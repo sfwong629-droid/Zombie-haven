@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.605', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.606', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -552,7 +552,7 @@ function draw() {
   world.buildings.forEach((b) => vis(b.x + b.w / 2, b.y + b.h / 2) && items.push({ x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y + b.h, fn: () => {   if (selected && selected.ref === b) selectRing(b); drawStaffBadge(b); } }));
   S.z.forEach((z) => { if (z.hp > 0 && vis(z.w.x, z.w.y)) items.push({ ...box(z.w.x, z.w.y, .12), fn: () => drawZombie(z) }); });
   S.sv.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) }));
-  S.sv.forEach((s) => { if (!s.pet || s.mode === 'away' || insideBuilding(s)) return; const pp = petPos(s); items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
+  S.sv.forEach((s) => { if (!s.pet || s.mode === 'away' || insideBuilding(s) || (window.ZH3D && ZH3D.petShown && ZH3D.petShown(s))) return; const pp = petPos(s);   /* 21 Dec: the 3D dog replaces the pixel one once its model is in */ items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
   if (S.trader) items.push({ ...box(S.trader.w.x, S.trader.w.y, .12), fn: drawTrader });
   Iso.sortDrawables(items).forEach((o) => o.fn());
   drawCombatFocus(); drawCmd();  drawObjMarks(); drawAlertMarks(); drawOverview();
@@ -4657,8 +4657,8 @@ function incidentRoll() {   /* hourly, from day 2: about one incident every 2 da
 }
 /* pets */
 const PETS = {
-  dog: { name: 'Dog', st: { per: 2, end: 1 }, desc: '+2 PER, +1 END · barks when raiders sneak close · sometimes digs up scrap or food. Loves everyone except raiders.' },
-  cat: { name: 'Cat', st: { cha: 2, int: 1 }, desc: '+2 CHA, +1 INT · comfort (+♥ daily) · catches pests (sometimes +food). Tolerates you.' },
+  dog: { name: 'Dog', st: { per: 1, end: 1 }, desc: '+1 PER, +1 END · barks when raiders sneak close · sometimes digs up scrap or food. Loves everyone except raiders.' },
+  cat: { name: 'Cat', st: { cha: 1, int: 1 }, desc: '+1 CHA, +1 INT · comfort (+♥ daily) · catches pests (sometimes +food). Tolerates you.' },
 };
 const PET_NAMES = { dog: ['Rex', 'Biscuit', 'Scout', 'Rusty', 'Bandit', 'Pepper', 'Moose'], cat: ['Miso', 'Tabby', 'Ghost', 'Noodle', 'Socks', 'Ash', 'Pip'] };
 const newPet = (kind) => ({ kind, name: PET_NAMES[kind][Math.floor(rnd() * PET_NAMES[kind].length)] });
@@ -4670,9 +4670,9 @@ function petTick() {   /* every 30 ticks: dogs bark at sneaking raiders near the
 }
 function petDaily() {
   for (const s of S.sv) { if (!s.pet || s.hp <= 0) continue;
-    if (s.pet.kind === 'dog' && dogRole(s) === 'companion') { s.sat = Math.min(100, (s.sat || 0) + 4); moodAdd(s, 4, s.pet.name + ' the dog'); }   /* 3D.104 companion dog */
-    if (s.pet.kind === 'dog' && rnd() < (dogRole(s) === 'digger' ? .65 : .35)) { const k = rnd() < .5 ? 'mat' : 'food'; S[k] += 1; floats.push({ w: { ...s.w }, t: `+1 ${SHORT_ICON[k] || '🥕'} (${s.pet.name})`, col: '#9fe58a', a: 80 }); }
-    if (s.pet.kind === 'cat') { s.sat = Math.min(100, (s.sat || 0) + 3); moodAdd(s, 3, s.pet.name + ' the cat'); if (rnd() < .3) { S.food += 1; floats.push({ w: { ...s.w }, t: `+1 FOOD (${s.pet.name})`, col: '#9fe58a', a: 80 }); } }
+    if (s.pet.kind === 'dog' && dogRole(s) === 'companion') { s.sat = Math.min(100, (s.sat || 0) + 2); moodAdd(s, 2, s.pet.name + ' the dog'); }   /* 3D.104 companion dog; owner 20 Dec: pets toned down (+4 to +2) */
+    if (s.pet.kind === 'dog' && rnd() < (dogRole(s) === 'digger' ? .4 : .2)) { const k = rnd() < .5 ? 'mat' : 'food'; S[k] += 1; floats.push({ w: { ...s.w }, t: `+1 ${SHORT_ICON[k] || '🥕'} (${s.pet.name})`, col: '#9fe58a', a: 80 }); }
+    if (s.pet.kind === 'cat') { s.sat = Math.min(100, (s.sat || 0) + 2); moodAdd(s, 2, s.pet.name + ' the cat'); if (rnd() < .15) { S.food += 1; floats.push({ w: { ...s.w }, t: `+1 FOOD (${s.pet.name})`, col: '#9fe58a', a: 80 }); } }
   }
 }
 const PET_ART = {   /* true pixel art, facing left, one art px = one map px; 2 frames (stand, step) */
@@ -8090,7 +8090,7 @@ function expAutoSquad(size = 3) {   // a balanced squad of healthy, fed, idle pe
   return out;
 }
 const expPlain = (s) => { const o = {}; for (const k in s) if (!SKIP.has(k)) o[k] = s[k]; return o; };
-function expSafety(ms) { return ms.reduce((a, s) => a + 1 + .08 * (s.l || 1) + .05 * (professions[s.job]?.combat || 0) + .03 * weaponOf(s).atk / 10 + .02 * (((itemOf(s, 'armor') || {}).def) || 0) + (s.pet && s.pet.kind === 'dog' ? .06 : 0) + (hasSpec(s, 'ranger') ? .1 : 0), 0) / (ms.length || 1) + (townHyb('pathfinder') ? .08 : 0) + (townHyb('tracker') ? .08 : 0); }   /* 3D.104 a dog scouts ahead */
+function expSafety(ms) { return ms.reduce((a, s) => a + 1 + .08 * (s.l || 1) + .05 * (professions[s.job]?.combat || 0) + .03 * weaponOf(s).atk / 10 + .02 * (((itemOf(s, 'armor') || {}).def) || 0) + (s.pet && s.pet.kind === 'dog' ? .03 : 0) + (hasSpec(s, 'ranger') ? .1 : 0), 0) / (ms.length || 1) + (townHyb('pathfinder') ? .08 : 0) + (townHyb('tracker') ? .08 : 0); }   /* 3D.104 a dog scouts ahead */
 const expTraitLoot = (ms) => (1 + .15 * ms.filter((m) => hasT(m, 'scrounger')).length) * (ms.length <= 2 ? 1 + .25 * ms.filter((m) => hasT(m, 'loner')).length : 1);   /* V2.43 */
 const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members))) * (t.short ? 1.5 : 1) * vehSafe(t);   /* 3D.109 the Armored Van */
 /* 3D.169 play-test (Explorer: "show trip cost and real odds before sending"). The same numbers the trip rolls, for the whole trip */
@@ -10987,9 +10987,9 @@ function kennelDaily() {
   const room = 2 * bOf('kennel').length; if (!room || dogsOwned() >= room || (S.strayNext || 0) > S.day) return; S.strayNext = S.day + 3;
   const p = newPet('dog'); (S.pets = S.pets || []).push(p); SFX('woof'); note('important', `🐕 A stray dog, ${p.name}, found the Kennel. Tap a survivor → Pet to give it an owner.`);
 }
-function dogBite() {   /* every 30 ticks: guard dogs bite zombies next to their owner */
-  for (const s of S.sv) { if (!s.pet || s.pet.kind !== 'dog' || s.hp <= 0 || ['away', 'down'].includes(s.mode) || insideBuilding(s) || dogRole(s) !== 'guard') continue;
-    const z = S.z.find((q) => q.hp > 0 && !q.zoo && q.mode !== 'appear' && dist(q.w, s.w) < 1.3); if (!z) continue; z.hp -= 4; z.hitT = 8; if (!z.slowT || z.slowT < tick) z.slowT = tick + 40; zNum(z, null, 4, '🐕', '#ffe38a', 40); if (z.hp <= 0) S.kills++; }
+function dogBite() {   /* guard dogs bite zombies next to their owner: once a second (owner 20 Dec: pets toned down; was 4 every half second) */
+  if (tick % 60) return; for (const s of S.sv) { if (!s.pet || s.pet.kind !== 'dog' || s.hp <= 0 || ['away', 'down'].includes(s.mode) || insideBuilding(s) || dogRole(s) !== 'guard') continue;
+    const z = S.z.find((q) => q.hp > 0 && !q.zoo && q.mode !== 'appear' && dist(q.w, s.w) < 1.3); if (!z) continue; z.hp -= 2; z.hitT = 8; if (!z.slowT || z.slowT < tick) z.slowT = tick + 20; zNum(z, null, 2, '🐕', '#ffe38a', 40); if (z.hp <= 0) S.kills++; }
 }
 function trapStep(z, px, py) {   /* after a zombie moves: wire slows it, spikes hurt it (once per strip) */
   if (z.stun > 0) { z.stun--; z.w.x = px; z.w.y = py; z.moving = false; return; }
@@ -12495,7 +12495,7 @@ function simTick() { Wd.touch(); cmdTick();
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
-window.ZHG = { blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
+window.ZHG = { blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
 const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); return l; };
 /* speed study (20 Dec): o.pv is only ever replaced by a new object (nobody writes into one), so the {x, y} this tick loop made last time can be
    written over in place. PV_OWN marks such an object with whom it was made for; anything else (a pv from a save, a scene, a copy of the person)

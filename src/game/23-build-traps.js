@@ -241,9 +241,9 @@ function kennelDaily() {
   const room = 2 * bOf('kennel').length; if (!room || dogsOwned() >= room || (S.strayNext || 0) > S.day) return; S.strayNext = S.day + 3;
   const p = newPet('dog'); (S.pets = S.pets || []).push(p); SFX('woof'); note('important', `🐕 A stray dog, ${p.name}, found the Kennel. Tap a survivor → Pet to give it an owner.`);
 }
-function dogBite() {   /* every 30 ticks: guard dogs bite zombies next to their owner */
-  for (const s of S.sv) { if (!s.pet || s.pet.kind !== 'dog' || s.hp <= 0 || ['away', 'down'].includes(s.mode) || insideBuilding(s) || dogRole(s) !== 'guard') continue;
-    const z = S.z.find((q) => q.hp > 0 && !q.zoo && q.mode !== 'appear' && dist(q.w, s.w) < 1.3); if (!z) continue; z.hp -= 4; z.hitT = 8; if (!z.slowT || z.slowT < tick) z.slowT = tick + 40; zNum(z, null, 4, '🐕', '#ffe38a', 40); if (z.hp <= 0) S.kills++; }
+function dogBite() {   /* guard dogs bite zombies next to their owner: once a second (owner 20 Dec: pets toned down; was 4 every half second) */
+  if (tick % 60) return; for (const s of S.sv) { if (!s.pet || s.pet.kind !== 'dog' || s.hp <= 0 || ['away', 'down'].includes(s.mode) || insideBuilding(s) || dogRole(s) !== 'guard') continue;
+    const z = S.z.find((q) => q.hp > 0 && !q.zoo && q.mode !== 'appear' && dist(q.w, s.w) < 1.3); if (!z) continue; z.hp -= 2; z.hitT = 8; if (!z.slowT || z.slowT < tick) z.slowT = tick + 20; zNum(z, null, 2, '🐕', '#ffe38a', 40); if (z.hp <= 0) S.kills++; }
 }
 function trapStep(z, px, py) {   /* after a zombie moves: wire slows it, spikes hurt it (once per strip) */
   if (z.stun > 0) { z.stun--; z.w.x = px; z.w.y = py; z.moving = false; return; }
