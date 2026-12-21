@@ -978,3 +978,10 @@ html.phone body:has(#lesCard) #cmdPill, html.phone body:has(#lesCard) #srPill { 
 html.phone .phPn .phPersL { margin-top: 3px; font: 700 13px Manrope, system-ui, sans-serif; color: #ffe7a3; } html.phone .phPn .phPersL span { font-size: 14px; letter-spacing: 1px; }
 /* owner, 21 Dec: Settings → Your name */
 html.phone .phR .stMe { flex: 1; min-width: 0; margin-left: 10px; background: transparent; border: 0; outline: 0; color: rgba(255, 255, 255, .85); font: 500 16px Manrope, system-ui, sans-serif; text-align: right; padding: 0; }
+/* owner, 21 Dec: the player's name as a phone setup page (meAsk) */
+html.phone .meAv { width: 84px; height: 84px; margin: 26px auto 0; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #9aa3ad, #6b7480); color: #eef1f4; }
+html.phone .meList .meRow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+html.phone .meList .meRow:last-child { border-bottom: 0; } html.phone .meRow span { width: 44px; flex: none; font-size: 16px; font-weight: 600; }
+html.phone .meRow input { flex: 1; min-width: 0; height: 50px; background: transparent; border: 0; outline: 0; color: #fff; font: 500 18px -apple-system, system-ui, sans-serif; padding: 0; }
+html.phone .meRow input::placeholder { color: rgba(255, 255, 255, .4); }
+html.phone #hlBox .hlGo:disabled { opacity: .45; }

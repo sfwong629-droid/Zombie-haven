@@ -314,11 +314,19 @@ const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].
    Owner, 21 Dec ("We need to ask for the player name to start. Dialogue like 'your call' should include the players name"): asked before every
    new town while no name is kept (the home screen's New town too, not only the phone on the road), and no Skip: That's me waits for a name. */
 function meAsk(go) {
-  if (meName() || OPTS.meTest) { go(); return; } const b = $('ptBox');   /* meTest: the checks in tools/qa start without a name (lib.js) */ if (!b) { go(); return; }
-  const s = ptSheet(`<h3>Whose phone is this?</h3><p>The others will call you by it.</p><input id="meIn" class="hlField" maxlength="18" placeholder="Your name" autocomplete="off" enterkeyhint="done" aria-label="Your name" style="margin:12px 0 14px;width:100%"><div class="ptBt"><button id="meOk" class="go" disabled>That's me</button></div>`, (s) => {
-    const i = s.querySelector('#meIn'), ok = s.querySelector('#meOk'), val = () => (i.value || '').trim().replace(/[<>{}]/g, '').slice(0, 18);
-    const done = () => { const v = val(); if (!v) { i.focus(); return; } OPTS.me = v; OPTS.meAsked = 1; saveOpts(); ptSheetClose(); go(); };
-    i.oninput = () => { ok.disabled = !val(); }; ok.onclick = done; i.onkeydown = (e) => { if (e.key === 'Enter') done(); }; s.querySelector('.ptSD').onclick = null; setTimeout(() => i.focus(), 60); });
+  if (meName() || OPTS.meTest || !phoneOn()) { go(); return; }   /* meTest: the checks in tools/qa start without a name (lib.js) */
+  /* owner, 21 Dec: "maybe make a page that seems like starting of a phone set up to put the first and last name": a setup page, as Hello (the
+     town's name) is; the four call you by your first name (OPTS.me), the last name is kept as OPTS.meLast. Cancel goes back to the phone. */
+  const old = $('hlBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'hlBox'; box.dataset.pg = 'me'; document.body.appendChild(box);
+  const clean = (v) => (v || '').trim().replace(/[<>{}]/g, '').slice(0, 18);
+  box.innerHTML = `<div class="hlBg"></div><div class="hlTop"><button id="meCancel">Cancel</button></div><div class="hlBody"><div class="meAv"><svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor"><circle cx="12" cy="8.2" r="4.3"/><path d="M3.6 21.2c.6-4.6 4-7.4 8.4-7.4s7.8 2.8 8.4 7.4z"/></svg></div><h1 class="hlH1">Your Name</h1><div class="hlSub">The others will call you by your first name.</div>`
+    + `<div class="hlList meList"><label class="meRow"><span>First</span><input id="meIn" maxlength="18" placeholder="First name" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-label="First name"></label><label class="meRow"><span>Last</span><input id="meLast" maxlength="18" placeholder="Last name" autocomplete="family-name" autocapitalize="words" enterkeyhint="done" aria-label="Last name"></label></div></div>`
+    + `<button class="hlGo" id="meOk" disabled>Continue</button>`;
+  const f = $('meIn'), l = $('meLast'), ok = $('meOk');
+  const done = () => { const v = clean(f.value); if (!v) { f.focus(); return; } OPTS.me = v; OPTS.meLast = clean(l.value); OPTS.meAsked = 1; saveOpts(); box.remove(); go(); };
+  f.oninput = () => { ok.disabled = !clean(f.value); }; ok.onclick = done;
+  f.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); l.focus(); } }; l.onkeydown = (e) => { if (e.key === 'Enter') done(); };
+  $('meCancel').onclick = () => { box.remove(); phTitle(); }; setTimeout(() => f.focus(), 60);
 }
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
