@@ -396,3 +396,15 @@ More runs at level 3 (6 seeds of 30 days, then 4 seeds of 20 days with each part
 ## Pushed as 3D.599 (21 Dec UTC)
 
 Everything above, steps 2 to 11, the three rounds and the spotlight, is in build 3D.599 on art-direction-b (commit da11cf11), not published. Owner: "Push, don't publish". Private preview: https://claude.ai/artifact/ToVzyaeChTLTBQzwrZ5tHd
+
+## Level 20 check (21 Dec)
+
+The auditor saw 1.5 deaths per run with the new behaviour and 0.8 without (10 runs each). Re-run on 3D.599 with the level 20 test town, 20 days, 12 seeds for each setup, strongholds off for the bot:
+
+| Setup | Deaths per run | Knock-downs per run |
+|---|---|---|
+| 3D.599 (all on) | 7.6 ± 0.5 | 94 |
+| Without steps 6 to 11 and the rounds | 7.7 ± 0.7 | 96 |
+| Today's game (personality off) | 7.3 ± 0.5 | 102 |
+
+No clear change in deaths. Every death came from bite fever, a trip, or the stronghold fight already under way in the save; none died in a town fight. Same seed side by side: the new behaviour has more deaths in 5 seeds, fewer in 4, equal in 3.
