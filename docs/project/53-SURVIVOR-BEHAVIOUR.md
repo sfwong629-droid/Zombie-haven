@@ -407,4 +407,4 @@ The auditor saw 1.5 deaths per run with the new behaviour and 0.8 without (10 ru
 | Without steps 6 to 11 and the rounds | 7.7 ± 0.7 | 96 |
 | Today's game (personality off) | 7.3 ± 0.5 | 102 |
 
-No clear change in deaths. Every death came from bite fever, a trip, or the stronghold fight already under way in the save; none died in a town fight. Same seed side by side: the new behaviour has more deaths in 5 seeds, fewer in 4, equal in 3.
+No clear change in deaths. Every death came from bite fever, a trip, or the stronghold fight already under way in the save; none died in a town fight. Same seed side by side: the new behaviour has more deaths in 6 seeds, fewer in 5, equal in 1.
