@@ -1,6 +1,6 @@
 # Test towns with the best walls their level allows (22 Dec 2026)
 
-Branch `claude/project-thread-6qzs72` (from 3D.619). Not merged, not published. No game code changed.
+Live in 3D.621 (version 456, 22 Dec). Measured on 3D.619. No game code changed.
 
 ## What was wrong
 - The balance bot (`tools/balance/ap.js`) knew only the Wood Fence and the Stone Wall. It never built a Log Palisade or an Electric Fence.
@@ -42,6 +42,6 @@ Read in the code of 3D.619; the Defense page and the wall tool were also seen on
 
 ## Checks
 - `tools/qa/test_town_walls_check.py` (new), `tools/qa/test_towns_check.js`, `tools/balance/story_bot_check.py`: pass.
-- `tests/run_tests.py kidrename oldbeds` (the two that read test towns): both fail, and fail the same way on 3D.619 without this change. The rest of the suite was not run, as no game code changed.
+- Full test suite on 3D.621: 106 of 107 pass. `kidrename` fails, and failed the same way on 3D.619 without this change. `oldbeds` failed on 3D.619 with and without this change, and passed on 3D.621.
 
 Compare with the old bot: `AP.oldWalls = true`. Redo the walls: `python3 tools/build/test_towns.py walls`.
