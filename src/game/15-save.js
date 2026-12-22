@@ -11,7 +11,7 @@ function bKeep(b) { const o = {}; for (const k of B_KEEP) if (b[k] != null && b[
    3 of 46 zombies and the night was over; a day horde, raiders and Denny's walker vanished the same way. Each zombie is saved as its own plain
    fields; links to people, buildings, walls and other zombies (target, path, the building it bashes...) are left out and found again after the
    load. A Digger under the ground (S.dig, out of S.z) comes back on top, where it went under. */
-const Z_DROP = new Set(['target', 'path', 'pathGoal', 'pathVer', 'prog', 'stuck', 'lastD', 'moving', 'bldT', 'wallT', 'faceB', 'dest', 'reroute', 'nearT', 'dig', 'goal', 'goalT']);
+const Z_DROP = new Set(['target', 'path', 'pathGoal', 'pathVer', 'prog', 'stuck', 'lastD', 'moving', 'bldT', 'wallT', 'faceB', 'dest', 'reroute', 'nearT', 'dig', 'goal', 'goalT', 'prey', 'preyT', 'brk', 'brkT', 'chF', 'chT', 'chG', 'chW']);   /* prey to chW: who or which gate it is after (10i-chase.js), picked again */
 function zSave() {
   const refs = new Set([...S.sv, ...world.buildings, ...S.z, ...world.walls.values()]);
   const plain = (v, d) => { if (v === null || typeof v !== 'object') return typeof v !== 'function'; if (d > 3 || refs.has(v)) return false; if (Array.isArray(v)) return v.length <= 64 && v.every((x) => plain(x, d + 1)); if (Object.getPrototypeOf(v) !== Object.prototype) return false; for (const k in v) if (!plain(v[k], d + 1)) return false; return true; };

@@ -101,5 +101,6 @@ function chLetGo(z) {   /* a follower at the wall: has its person moved on? Then
   if (!insideBuilding(s) && chReach(z, s, dist(s.w, z.w))) { z.target = s; z.mode = 'zchase'; z.wallT = null; z.path = null; return true; }
   const sl = chLabOf(M, s); if (sl < 0) return false; const f = sl === lab ? null : chFoot(M, s, lab), m = wc(z.wallT);
   if (f && (Math.hypot(f.m.x - m.x, f.m.y - m.y) < 1 || (z.chF && Math.hypot(f.m.x - z.chF.x, f.m.y - z.chF.y) <= CH.give))) return false;
-  if (!f && sl !== lab) return false; z.wallT = null; z.chF = null; z.mode = 'zmarch'; z.goalT = 0; z.blocked = 0; z.chT = 0; return true;
+  if (!f && (sl !== lab || insideBuilding(s))) return false;   /* somebody indoors behind a wall built tight round the building: that wall is the way to them */
+  z.wallT = null; z.chF = null; z.mode = 'zmarch'; z.goalT = 0; z.blocked = 0; z.chT = 0; return true;
 }
