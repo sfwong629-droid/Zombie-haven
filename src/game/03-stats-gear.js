@@ -240,7 +240,7 @@ function ammoAlert(dry) {
 }
 const RANGE = { pistol: 4, revolver: 4.2, shotgun: 3, smg: 4.2, rifle: 6, assault: 5.2, bow: 5, crossbow: 5.5 };   /* V2.33: ranged weapons fire from a distance (tiles) */
 const MELEE_R = (.45), ZREACH = (.45);   /* V3D.12: 3D bodies are bigger than the sprites; at .9 a bat swung at air two body-lengths away */
-const rangeOf = (s) => { const w = weaponOf(s); return weaponRange(w) + (w && w.ranged && s.job === 'Police Officer' ? 1.5 : 0); };   /* 3D.67: Police Officers shoot 1.5 tiles further */
+const rangeOf = (s) => { const w = weaponOf(s); return weaponRange(w) + (w && w.ranged && s.job === 'Police Officer' ? 1.5 : 0) + (s.opOn && w && w.ranged && opUp(s) ? OP_REACH : 0); };   /* 3D.67: Police Officers shoot 1.5 tiles further */
 const weaponRange = (w) => (w && w.ranged ? w.range || RANGE[Object.keys(ITEMS).find((k) => ITEMS[k] === w)] || 4 : MELEE_R);
 const gearFx = (s, fx) => { if (!s || !s.eq) return false; const e = s.eq; for (let i = 0; i < SLOTS.length; i++) { const k = e[SLOTS[i]], it = k && ITEMS[k]; if (it && it.fx === fx) return true; } return false; };   /* 3D.28 special gear effects */   /* speed study (20 Dec): a plain loop (was SLOTS.some + itemOf: a closure per call, asked for every survivor by every zombie each tick); same answer */
 const boxHid = (s) => !!s && !s.moving && s.mode !== 'attack' && s.mode !== 'chase' && s.mode !== 'recover' && gearFx(s, 'hide');   /* speed study: the cheap checks first (all three are plain reads, no side effects) */   /* 3D.149 Ghillie Suit: zombies walk past a survivor standing still */

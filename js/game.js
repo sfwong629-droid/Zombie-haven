@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.621', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.622', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -350,7 +350,7 @@ function drawLevelUps() {
 }
 function drawHuman(s) {
   if (insideBuilding(s)) return;   // hidden while inside
-  const p = project(s.w.x, s.w.y);
+  const p = project(s.w.x, s.w.y); if (s.opOn) p.y -= opLift(s) * OP_H * CHAR_H * TWs();   /* up on an Outpost: the bars and bubbles go up too */
   if (s.mode === 'down' && beingCarried(s)) { if (s.bleed != null) bleedRing(s, project(s.rescuer.w.x, s.rescuer.w.y), -CHAR_H * TWs() * .62, TWs() * .45 * (facing(s.rescuer).right ? 1 : -1)); return; }   /* V2.33: drawn lying in the rescuer's cart */
   const tw = TWs(), top = p.y - CHAR_H * tw - 3; hitSpark(s, p);
   const hit0 = underAttack(s);
@@ -565,6 +565,8 @@ function draw() {
     if ((preview) && sel.kind === 'building') entranceArrow(preview);
   }
   drawTileConfirm();
+  if (sel && sel.kind === 'outpost' && world.edges) for (const e of world.edges.values()) { if (e.broken || !OP_WALLS.has(e.type) || opAt(e.s, e.x, e.y)) continue;   /* the pieces an Outpost can go on */
+    const a = project(e.x, e.y), b = e.s === 'v' ? project(e.x, e.y + 1) : project(e.x + 1, e.y), h = CHAR_H * TWs() * 1.35; ctx.beginPath(); ctx.moveTo(a.x, a.y - h); ctx.lineTo(b.x, b.y - h); ctx.strokeStyle = 'rgba(198,255,77,.85)'; ctx.lineWidth = Math.max(2, 3 * cam.z); ctx.stroke(); }
   for (const p of S.posts || []) if ((sel && sel.kind === 'post') || (selected && selected.kind === 'post' && selected.ref === p)) drawPostRange(p, !!(selected && selected.ref === p));
   const items = [];
   const box = (x, y, r) => ({ x1: x - r, y1: y - r, x2: x + r, y2: y + r });
@@ -958,7 +960,7 @@ function ammoAlert(dry) {
 }
 const RANGE = { pistol: 4, revolver: 4.2, shotgun: 3, smg: 4.2, rifle: 6, assault: 5.2, bow: 5, crossbow: 5.5 };   /* V2.33: ranged weapons fire from a distance (tiles) */
 const MELEE_R = (.45), ZREACH = (.45);   /* V3D.12: 3D bodies are bigger than the sprites; at .9 a bat swung at air two body-lengths away */
-const rangeOf = (s) => { const w = weaponOf(s); return weaponRange(w) + (w && w.ranged && s.job === 'Police Officer' ? 1.5 : 0); };   /* 3D.67: Police Officers shoot 1.5 tiles further */
+const rangeOf = (s) => { const w = weaponOf(s); return weaponRange(w) + (w && w.ranged && s.job === 'Police Officer' ? 1.5 : 0) + (s.opOn && w && w.ranged && opUp(s) ? OP_REACH : 0); };   /* 3D.67: Police Officers shoot 1.5 tiles further */
 const weaponRange = (w) => (w && w.ranged ? w.range || RANGE[Object.keys(ITEMS).find((k) => ITEMS[k] === w)] || 4 : MELEE_R);
 const gearFx = (s, fx) => { if (!s || !s.eq) return false; const e = s.eq; for (let i = 0; i < SLOTS.length; i++) { const k = e[SLOTS[i]], it = k && ITEMS[k]; if (it && it.fx === fx) return true; } return false; };   /* 3D.28 special gear effects */   /* speed study (20 Dec): a plain loop (was SLOTS.some + itemOf: a closure per call, asked for every survivor by every zombie each tick); same answer */
 const boxHid = (s) => !!s && !s.moving && s.mode !== 'attack' && s.mode !== 'chase' && s.mode !== 'recover' && gearFx(s, 'hide');   /* speed study: the cheap checks first (all three are plain reads, no side effects) */   /* 3D.149 Ghillie Suit: zombies walk past a survivor standing still */
@@ -2091,7 +2093,7 @@ function nodeList() {
 }
 function nodeKindAt(x, y) { if (TREE_SPOTS.some(([a, b]) => a === x && b === y)) return 'tree'; if (ROCK_SPOTS.some(([a, b]) => a === x && b === y)) return 'rock'; if ([...CAR_SPOTS, ...wreckSpots()].some(([a, b]) => a === x && b === y)) return 'wreck'; if (BIN_SPOTS.some(([a, b]) => a === x && b === y)) return 'bin'; { const f = FARM_SALV.find(([a, b]) => a === x && b === y); if (f) return f[2]; } return null; }
 function treeNode(x, y) { S.nodes ||= {}; const k = nodeKey(x, y); return S.nodes[k] || (S.nodes[k] = { left: NODE[nodeKindAt(x, y) || 'tree'].charges, regrow: 0, mark: false }); }
-function treeBlocked(x, y) { return !!(Wd.buildingAt(world, x, y) || Wd.wallAt(world, x, y) || Wd.isRoad(world, x, y) || (S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h)); }
+function treeBlocked(x, y) { return opClear(x, y) || !!(Wd.buildingAt(world, x, y) || Wd.wallAt(world, x, y) || Wd.isRoad(world, x, y) || (S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h)); }
 function nodeState(x, y) { if (treeBlocked(x, y)) return null; const n = (S.nodes || {})[nodeKey(x, y)]; return !n || n.left > 0 ? (n && n.mark ? 'marked' : 'full') : 'empty'; }
 function treeState(x, y) { if (S.stageOpen && y >= 5 && y <= 9) return null;   /* the opening's stage: no trees between the camera and the road */
   const st = nodeState(x, y); return st === 'full' ? 'tree' : st === 'empty' ? 'stump' : st; }   /* (renderer: trees) */
@@ -2375,6 +2377,8 @@ const zInTown = () => S.z.some((z) => z.hp > 0 && !z.zoo && !z.human && Wd.inTow
 function lastStand() { return S.sv.some((q) => q.mode === 'down') && standing().length <= 2 && zInTown(); }
 let hideGuard = false;
 function engage(s, z) {
+  if (opGoing(s) && !hideGuard) return;   /* on the way up an Outpost */
+  if (s.opOn && opUp(s) && !(s.focusUntil > tick) && !hideGuard) { if (z && z.hp > 0 && s.mode !== 'recover' && dist(z.w, s.w) <= rangeOf(s) - .1) s.target = z; return; }   /* on an Outpost: a call for help is answered from up there */
   if (z && !z.zoo && !hideGuard && lastStand()) { hideGuard = true; startHide(s, z); hideGuard = false; if (s.mode === 'hide') { s.why = 'Last ones standing: hiding until the zombies move on'; lastStandNote(); return; } }
   if (z && z.zoo) return;   /* 3D.32 test page: the line-up is only for looking */ s.facility = null; s.activity = null; s.dest = null; s.path = null; s.purpose = null; s.target = z; s.mode = 'chase'; s.stateTicks = 9999; s.moving = false; s.why = `Fighting a ${zombieTypes[z.type].name}`; }
 function nearestZombie(s) { let best = null, bd = 1e9; for (const z of S.z) if (z.hp > 0 && !z.zoo) { const d = dist(s.w, z.w); if (d < bd) { bd = d; best = z; } } return best; }
@@ -2413,6 +2417,7 @@ function acquireEnemy(s) {   // V2.12: only fighters go looking for a fight; the
   if (s.fleeT > 0 || !isFighter(s) || (s.carriedLoot && s.carryAmt) || s.hp < s.max * (retreatPct() + traitRetreat(s)) / 100) return false;
   if (s.focusUntil > tick && s.hp < s.max * .55) s.focusUntil = 0;   /* 3D.75: a hurt fighter peels off the boss */
   if (s.focusUntil > tick) { const b = S.z.find((z) => z.type === 'boss' && z.hp > 0 && z.mode !== 'zleave'); if (b) { if (s.target !== b) engage(s, b); return true; } s.focusUntil = 0; }   /* 3D.71: the player said all together on the boss */   /* 3D.63: below their retreat bar they don't step in (they'd turn and flee the next tick); carriers deliver first */
+  if (opGoing(s) || (s.opOn && opUp(s))) return false;   /* an Outpost's shooter picks targets in opPick */
   const cfg = jobAI[s.job] || jobAI.Civilian, rng = (S.alert > 0 && (s.job === 'Guard' || s.job === 'Police Officer') ? 9 : cfg.aggro) * (policy() === 'defend' ? 1.4 : policy() === 'produce' ? .8 : 1) * traitRange(s) * (atPost(s) ? 1.25 : 1) * hbRange(s);
   const sweep = sweepOn(s);   /* 3D.299 A12 tuning: the dawn sweep */
   let best = null, bs = 1e9;
@@ -2449,7 +2454,7 @@ function wallUnstick() {
     if (best) { o.w = best; o.path = null; o.pathGoal = null; if (o.pv) o.pv = { ...best }; } }
 }
 function spreadOut() {   /* V3D.17: two people never stand in the same spot; a soft push apart (walls and buildings respected) */
-  const L = S.sv.filter((s) => s.w && s.hp > 0 && s.mode !== 'away' && s.mode !== 'down' && !insideBuilding(s) && !beingCarried(s)); if (S.trader && S.trader.w) L.push(S.trader);
+  const L = S.sv.filter((s) => s.w && s.hp > 0 && s.mode !== 'away' && s.mode !== 'down' && !s.opOn && !insideBuilding(s) && !beingCarried(s)); if (S.trader && S.trader.w) L.push(S.trader);
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.w.x - a.w.x, dy = b.w.y - a.w.y; if (dx >= .6 || dx <= -.6 || dy >= .6 || dy <= -.6) continue;   /* speed study (20 Dec): R is at most .5, so a pair .6 apart on either axis is skipped below anyway; most pairs stop here before the hypot */
     const d = Math.hypot(dx, dy), R = (a.chatWith === b || b.chatWith === a) ? .5 : .42;
     if (d >= R) continue; const ux = d > 1e-4 ? dx / d : Math.cos(i + j), uy = d > 1e-4 ? dy / d : Math.sin(i + j), k = (R - d) * .12;
@@ -2519,21 +2524,27 @@ const POST_COST = 3, POST_R = 4, POST_SCHED = { night: { name: 'Night watch', ic
 const postMax = () => 1 + (S.rank || 1);
 const postPt = (p) => ({ x: p.x + .5, y: p.y + .5 });
 const postAt = (x, y) => (S.posts || []).find((p) => p.x === x && p.y === y) || null;
-const postName = (p) => { const c = townCentre(), dx = p.x + .5 - c.x, dy = p.y + .5 - c.y, sx = dx - dy, sy = dx + dy; return (Math.abs(sx) > Math.abs(sy) * 1.5 ? (sx > 0 ? 'east' : 'west') : Math.abs(sy) > Math.abs(sx) * 1.5 ? (sy > 0 ? 'south' : 'north') : (sy > 0 ? 'south' : 'north') + (sx > 0 ? '-east' : '-west')) + ' post'; };   /* screen directions */
+const postName = (p) => { const c = townCentre(), dx = p.x + .5 - c.x, dy = p.y + .5 - c.y, sx = dx - dy, sy = dx + dy; return (Math.abs(sx) > Math.abs(sy) * 1.5 ? (sx > 0 ? 'east' : 'west') : Math.abs(sy) > Math.abs(sx) * 1.5 ? (sy > 0 ? 'south' : 'north') : (sy > 0 ? 'south' : 'north') + (sx > 0 ? '-east' : '-west')) + (p.op ? ' outpost' : ' post'); };   /* screen directions */
 const canHold = (q) => q && q.hp > 0 && isFighter(q) && !['down', 'hospital', 'away', 'errand'].includes(q.mode) && S.sv.includes(q);
 function postsAssign() {   /* manual holders first; 'auto' (and a manual post whose holder is away) gets the best free fighter: Guards and Police first, then the healthiest */
-  const P = S.posts || [], used = new Set();
+  opTidy(); const P = S.posts || [], used = new Set();
   for (const p of P) { const q = typeof p.holder === 'number' ? S.sv.find((x) => x.id === p.holder) : null; p.cur = canHold(q) ? q.id : null; if (p.cur) used.add(p.cur); }
+  if (P.some((p) => p.op)) {   /* Outposts next: only someone with a gun or a bow, and whoever has it keeps it (p.last) while they can */
+    for (const p of P) if (p.op && p.cur && !opGunner(S.sv.find((q) => q.id === p.cur))) { used.delete(p.cur); p.cur = null; }
+    for (const p of P) if (p.op && !p.cur && p.holder !== null) { const q = S.sv.find((x) => x.id === p.last); if (q && canHold(q) && opGunner(q) && !used.has(q.id)) { p.cur = q.id; used.add(q.id); } }
+    for (const p of P) if (p.op && !p.cur && p.holder !== null) { const L = S.sv.filter((q) => canHold(q) && !used.has(q.id) && opGunner(q) && !q.fleeT).sort((a, b) => (!!a.post - !!b.post) || (rangeOf(b) - rangeOf(a)) || (b.l - a.l)); if (L.length) { p.cur = L[0].id; used.add(p.cur); } }
+    for (const p of P) if (p.op) p.last = p.cur || p.last;
+  }
   const pool = S.sv.filter((q) => canHold(q) && !used.has(q.id) && !q.post).sort((a, b) => (['Guard', 'Police Officer'].includes(b.job) - ['Guard', 'Police Officer'].includes(a.job)) || (b.l - a.l) || (b.hp - a.hp));
-  for (const p of P) if (!p.cur && p.holder !== null && pool.length) { const q = pool.shift(); p.cur = q.id; used.add(q.id); }
+  for (const p of P) if (!p.op && !p.cur && p.holder !== null && pool.length) { const q = pool.shift(); p.cur = q.id; used.add(q.id); }
 }
 const myPost = (s) => (S.posts || []).find((p) => p.cur === s.id) || null;
 const postActive = (p) => !!p && (POST_SCHED[p.sched] || POST_SCHED.night).on();
 const atPost = (s) => { const p = myPost(s); return p && postActive(p) && dist(s.w, postPt(p)) < .8 ? p : null; };
 function postLure(z) {   /* a manned post draws zombies within POST_R to its holder */
-  let best = null, bd = POST_R; for (const p of S.posts || []) { if (!p.cur) continue; const d = Math.hypot(z.w.x - (p.x + .5), z.w.y - (p.y + .5)); if (!(d < bd)) continue;   /* speed study: dist(z.w, postPt(p)) first, without the object: a post no nearer cannot win, and the holder checks below are pure */
+  let best = null, bd = POST_R; for (const p of S.posts || []) { if (!p.cur || p.op) continue; const d = Math.hypot(z.w.x - (p.x + .5), z.w.y - (p.y + .5)); if (!(d < bd)) continue;   /* speed study: dist(z.w, postPt(p)) first, without the object: a post no nearer cannot win, and the holder checks below are pure */
     const h = S.sv.find((q) => q.id === p.cur); if (!h || !atPost(h)) continue; bd = d; best = h; }
-  return best;
+  return best || opLure(z);
 }
 function tryPost(x, y) {
   S.posts = S.posts || []; const ex = postAt(x, y);
@@ -2541,29 +2552,30 @@ function tryPost(x, y) {
   if (!Wd.inWallZone(x, y) && !(x >= Wd.BUILD.x0 && x <= Wd.BUILD.x1 && y >= Wd.BUILD.y0 && y <= Wd.BUILD.y1)) { say('Guard posts go in or around the town, inside the glowing area.'); return { ok: false, why: 'zone' }; }
   if (Wd.buildingAt(world, x, y)) { say('A building is in the way.'); return { ok: false, why: 'building' }; }
   if (Wd.wallAt(world, x, y)) { say('A wall is in the way: put the post just inside it.'); return { ok: false, why: 'wall' }; }
-  if (S.posts.length >= postMax()) { say(`At most ${postMax()} guard posts at this rank.`); return { ok: false, why: 'max' }; }
+  if (gpList().length >= postMax()) { say(`At most ${postMax()} guard posts at this rank.`); return { ok: false, why: 'max' }; }
   if (S.posts.length && S.posts.some((p) => Math.abs(p.x - x) + Math.abs(p.y - y) < 3)) { say('Too close to another post: spread them out.'); return { ok: false, why: 'close' }; }
   if (S.mat < POST_COST) { say(`A guard post costs ${POST_COST} scrap.`); return { ok: false, why: 'parts' }; }
   S.mat -= POST_COST; flow('mat', 'Guard posts', -POST_COST); const p = { x, y, holder: 'auto', sched: 'night', cur: null }; S.posts.push(p); postsAssign(); SFX('build');
   const h = p.cur && S.sv.find((q) => q.id === p.cur); say(`Guard post placed (night watch)${h ? ': ' + h.name + ' will hold it' : ': no free fighter yet'}. Tap it to set who and when.`, true); updatePostBar(); saveGame(); return { ok: true, post: p };
 }
-function removePost(p) { S.posts = (S.posts || []).filter((q) => q !== p); S.mat += 1; for (const q of S.sv) if (q.purpose === 'post' || q.purpose === 'post-hold') { if (!myPost(q)) { q.purpose = null; if (q.mode === 'wait') q.stateTicks = 0; } } postsAssign(); saveGame(); }
+function removePost(p) { S.posts = (S.posts || []).filter((q) => q !== p); if (p.op) refundCost(bCost(OP_DEF), .5); else S.mat += 1; for (const q of S.sv) if (q.purpose === 'post' || q.purpose === 'post-hold') { if (!myPost(q)) { q.purpose = null; if (q.mode === 'wait') q.stateTicks = 0; } } postsAssign(); saveGame(); }
 function updatePostBar() { if (sel && sel.kind === 'post') { defPlanBar(); return; } if (0) $('confirmName').textContent = `GUARD POST · ⚙${POST_COST} · ${(S.posts || []).length}/${postMax()} placed · tap a tile to place, tap a post to set it up`; }
 function showPost(p) {
   endBuildMode(true); closeP(); postsAssign(); const h = p.cur && S.sv.find((q) => q.id === p.cur), manual = typeof p.holder === 'number' ? S.sv.find((q) => q.id === p.holder) : null;
   const fighters = S.sv.filter((q) => isFighter(q)), sc = POST_SCHED[p.sched] || POST_SCHED.night;
+  const gun = p.op ? fighters.filter(opGunner) : fighters;
   const opt = (v, label, sub, on) => `<div class="card" data-ph="${v}" style="${on ? 'border-color:var(--good)' : ''}"><div class="sp">${label}<div class="sm">${sub}</div></div>${on ? '<b style="color:var(--good)">✔</b>' : ''}</div>`;
   $('ib').innerHTML = `<div class="card"><b>🛡 ${postName(p)[0].toUpperCase() + postName(p).slice(1)}</b> <span class="sm">${sc.icon} ${sc.name} · ${postActive(p) ? 'on watch now' : 'off watch now'}</span>
     <div class="sm">${h ? `Held by <b>${esc(h.name)}</b> ${traitIcon(h)}${atPost(h) ? ' (at the post)' : postActive(p) ? ' (on the way or taking a break)' : ' (off watch: free time)'}` : 'Nobody holds it right now'}${manual && !canHold(manual) ? ` · ${esc(manual.name)} is away or hurt, so auto fills in` : ''}</div>
-    <div class="sm">The holder engages from 25% farther, spots raiders sooner and takes 20% less damage behind the sandbags. Zombies within ${POST_R} tiles go for the holder first. Fighters without a post patrol between posts.</div></div>
+    <div class="sm">${p.op ? (opLive(p) ? `Shoots ${OP_REACH} tiles further and hits 25% harder from up here. Zombies outside the wall can't bite them, but they crowd under it. If this piece of wall breaks, the platform comes down.` : 'The wall under it is broken. It is back when the wall is repaired.') + '</div></div>' : `The holder engages from 25% farther, spots raiders sooner and takes 20% less damage behind the sandbags. Zombies within ${POST_R} tiles go for the holder first. Fighters without a post patrol between posts.</div></div>`}
     <div class="sm">When</div><div class="tabs" style="position:static">${Object.entries(POST_SCHED).map(([k, v]) => `<button data-ps="${k}" class="${p.sched === k ? 'on' : ''}">${v.icon} ${v.name}</button>`).join('')}</div>
     <div class="sm">${p.sched === 'all' ? 'Day and night: the holder only leaves when exhausted, hungry or hurt, so they tire fast.' : p.sched === 'day' ? 'Day watch protects the workers. At night the holder sleeps.' : 'Night watch guards the town while it sleeps. By day the holder is free.'}</div>
-    <div class="sm">Who</div><div class="lst">${opt('auto', 'Auto', 'The best free fighter (Guards and Police first)', p.holder === 'auto')}${fighters.map((q) => opt(q.id, `${esc(q.name)} ${traitIcon(q)} <span class="sm">${q.job} Lv.${q.l}</span>`, canHold(q) ? `HP ${Math.ceil(q.hp)}/${q.max}${q.post ? ' · leaves the ' + DEFS[q.post.type].name + ' while on watch' : ''}${myPost(q) && myPost(q) !== p ? ' · now holds the ' + postName(myPost(q)) : ''}` : 'away or hurt', p.holder === q.id)).join('')}${opt('none', 'Nobody', 'Keep it as a patrol point only', p.holder === null)}</div>
-    <button class="act danger" id="pRemove" style="width:100%">Remove post (+1 scrap back)</button>`;
+    <div class="sm">Who</div><div class="lst">${opt('auto', 'Auto', p.op ? (gun.length ? 'The best free shooter' : 'Nobody has a gun or a bow yet') : 'The best free fighter (Guards and Police first)', p.holder === 'auto')}${gun.map((q) => opt(q.id, `${esc(q.name)} ${traitIcon(q)} <span class="sm">${q.job} Lv.${q.l}</span>`, canHold(q) ? `HP ${Math.ceil(q.hp)}/${q.max}${q.post ? ' · leaves the ' + DEFS[q.post.type].name + ' while on watch' : ''}${myPost(q) && myPost(q) !== p ? ' · now holds the ' + postName(myPost(q)) : ''}` : 'away or hurt', p.holder === q.id)).join('')}${opt('none', 'Nobody', p.op ? 'Leave it empty' : 'Keep it as a patrol point only', p.holder === null)}</div>
+    <button class="act danger" id="pRemove" style="width:100%">Remove ${p.op ? 'Outpost (half its cost back)' : 'post (+1 scrap back)'}</button>`;
   $('ib').querySelectorAll('[data-ps]').forEach((b) => { b.onclick = () => { p.sched = b.dataset.ps; for (const q of S.sv) if (q.purpose === 'post-hold' && myPost(q) === p) q.stateTicks = 0; saveGame(); showPost(p); }; });
   $('ib').querySelectorAll('[data-ph]').forEach((b) => { b.onclick = () => { const v = b.dataset.ph; if (v === 'auto') p.holder = 'auto'; else if (v === 'none') p.holder = null; else { const id = +v; for (const o of S.posts) if (o !== p && o.holder === id) o.holder = 'auto'; p.holder = id; } postsAssign(); for (const q of S.sv) if (q.purpose === 'post-hold' || q.purpose === 'post') { q.stateTicks = 0; if (q.mode === 'walk') q.mode = 'free'; } saveGame(); showPost(p); }; });
-  $('pRemove').onclick = () => { removePost(p); closeP(); say('Guard post removed.'); };
-  selected = { kind: 'post', ref: p }; showPanel('Guard Post');
+  $('pRemove').onclick = () => { removePost(p); closeP(); say(p.op ? 'Outpost removed.' : 'Guard post removed.'); };
+  selected = { kind: 'post', ref: p }; showPanel(p.op ? OP_DEF.name : 'Guard Post');
 }
 function patrolDest() { if ((S.posts || []).length) { const p = S.posts[Math.floor(rnd() * S.posts.length)], a = rnd() * 6.283; return { x: p.x + .5 + Math.cos(a) * .9, y: p.y + .5 + Math.sin(a) * .9 }; } let x0 = 99, y0 = 99, x1 = 0, y1 = 0; for (const b of world.buildings) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w - 1); y1 = Math.max(y1, b.y + b.h - 1); }   /* 3D.64: walk the edge of the settlement (there are no roads to patrol now) */
   x0 = Math.max(Wd.BUILD.x0, x0 - 2); y0 = Math.max(Wd.BUILD.y0, y0 - 2); x1 = Math.min(Wd.BUILD.x1, x1 + 2); y1 = Math.min(Wd.BUILD.y1, y1 + 2);
@@ -2889,6 +2901,7 @@ function ai(s) {
   if (s.hammerJob != null && s.purpose !== 'build-go' && s.mode !== 'hammer') endHammer(s);
   if (s.errand && (s.mode === 'errand' || s.mode === 'away')) { errandAi(s); return; }   /* V3D.17 */
   if (s.cmd && cmdAi(s)) return;   /* 3D.449 Take command: a led fighter follows the player's order first */
+  if ((s.opOn || (S.posts || []).length) && opAi(s)) return;   /* the Outpost's shooter: going up, watching, picking a target */
   if (s.mode === 'fix') { fixTick(s); return; }
   if (['goFacility', 'useFacility', 'goWork', 'work', 'walk', 'wait', 'free', 'goFire', 'fightFire', 'postCombat', 'loot', 'chat', 'campfire', 'pitch', 'gather', 'hammer'].includes(s.mode) && tick % 6 === s.i % 6 && !insideBuilding(s)) { const th = threatOf(s); const busyCarry = (s.carriedLoot && s.carryAmt && s.purpose === 'gath-back') || (s.haul && s.purpose === 'haul-put'); if (th && busyCarry && !(th.target === s && dist(th.w, s.w) < 1.3)) { /* 3D.28: carriers deliver first, fight only when cornered */ } else if (th) { if (s.mode === 'chat') endChat(s); if (s.mode === 'gather') { s.gatherAt = null; s.activity = null; } if (s.mode === 'pitch') endPitch(s); s.fire = null; s.faceW = null; if (isFighter(s) || (th.human && s.hp >= s.max * .5)) { engage(s, th); emote(s, '😤', 70); } else { startHide(s, th); emote(s, '😱', 90, true); } return; } }
   if (s.mode === 'loot') {   /* V3D.12: walking over to a zombie's dropped bag */
@@ -2969,12 +2982,13 @@ function ai(s) {
     if (s.sleeping && ((s.thirst >= 92 && S.water >= 1) || (s.hunger >= 92 && S.food >= 1))) { const th = s.thirst >= 92; s.sleeping = false; s.facility = null; s.activity = null; enterFree(s, 0); s.why = th ? 'Woke up parched' : 'Woke up starving'; return; }   /* 3D.63 study: people slept on while dying of thirst */
     if (s.sleeping && tick % 250 === (s.i * 17) % 250 && s.hp > 0 && s.hp < s.max * .75) { const fr = facilityRules[s.facility.type], h = Math.max(1, Math.round(s.max * (.015 + (fr ? fr.benefit : 26) / 2600))); s.hp = Math.min(Math.round(s.max * .75), s.hp + h); }   /* 3D.47 a night in bed heals (to 75%): about +2.5% every 15 min of game time, more in better beds */ if (s.stateTicks <= 0) { finishFacility(s); if (s.mode === 'free' && !onShift(s)) s.stateTicks = 50 + (s.i % 8) * 9; } return; }   /* 3D.63: the pause after a facility no longer overwrites 'keep resting' rounds or the quick return to work */
   if (['chase', 'attack', 'recover'].includes(s.mode)) {
-    if (!s.target || s.target.hp <= 0) { enterPost(s); return; }
-    if (retreatCheck(s)) return;
+    if (!s.target || s.target.hp <= 0) { if (opUp(s)) { s.moving = false; if (s.mode !== 'recover' || s.stateTicks <= 0) s.mode = 'wait'; return; } enterPost(s); return; }
+    const opU = opUp(s);
+    if (!opU && retreatCheck(s)) return;
     if (giveGround(s)) return;   /* crowd fight: step back out of a closing crowd */
     { const t = s.target, tt = tileOf(t.w);   /* 3D.64 owner: no chasing a zombie that is leaving, or out past the edge of town */   /* 3D.466 bug B3: by day the sweep (3D.299) picks zombies up to 6 tiles past the edge, and this rule let them go at once: a Guard spent most of the day 'Catching breath after a fight' without fighting. Both now use the same edge */
       if (t.mode === 'zleave' || (s.mode === 'chase' && !t.human && !(sweepOn(s) ? nearTown(t.w, SWEEP_EDGE) : nearTown(t.w)) && dist(s.w, t.w) > 1.5 && !(t.target && S.sv.includes(t.target)))) { s.skipZ = { z: t, t: tick + 600 }; s.target = null; s.why = 'Let it go'; enterPost(s); return; } }
-    if (tick % 30 === s.i % 30 && !(s.cmd && s.cmd.order === s.target) && !(s.target.mode === 'zattack' && s.target.target && S.sv.includes(s.target.target))) {   /* 3D.449: not while on a zombie the player marked */   /* 3D.64 owner: break off to save someone being eaten close by */
+    if (!opU && tick % 30 === s.i % 30 && !(s.cmd && s.cmd.order === s.target) && !(s.target.mode === 'zattack' && s.target.target && S.sv.includes(s.target.target))) {   /* 3D.449: not while on a zombie the player marked */   /* 3D.64 owner: break off to save someone being eaten close by */
       const z2 = S.z.filter((z) => z.hp > 0 && !z.human && z !== s.target && z.mode === 'zattack' && z.target && z.target !== s && S.sv.includes(z.target) && dist(z.w, s.w) < hbHelpR(s, z.target)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
       if (z2) { s.target = z2; s.mode = 'chase'; s.path = null; s.comboQ = 0; s.why = 'Helping ' + z2.target.name; if (rnd() < .4) emote(s, '❗', 60, true); return; } }
     if (s.mode === 'chase') { const d = dist(s.w, s.target.w), rng = rangeOf(s) - (weaponOf(s).ranged ? .3 : 0);
@@ -2991,14 +3005,14 @@ function ai(s) {
         if (Math.hypot(s.w.x - bx, s.w.y - by) > CHASE * TUNE.move * .2) return; }
       const r = followPath(s, s.target.w, CHASE); if (r === 'fail') { s.skipZ = { z: s.target, t: tick + 600 }; s.target = null; s.why = "Can't get to it"; enterPost(s); } }   /* 3D.124 owner's video: a zombie behind the fence was picked, dropped and picked again every second ('Fighting' flashing) */ else { s.moving = false; s.mode = 'attack'; s.path = null; s.stateTicks = Math.round((32 + s.i * 8) * (weaponOf(s).rate || 1)); } return; }
     if (s.mode === 'attack' && dist(s.w, s.target.w) > rangeOf(s) + (weaponOf(s).ranged ? .6 : .2)) { s.mode = 'chase'; return; }   /* 3D.64 owner: melee swings landed from about a tile away (reach + .6); now reach + .2 */   /* target slipped out of reach: follow, don't swing at air */
-    if ((s.mode === 'attack' || s.mode === 'recover') && weaponOf(s).ranged) {   /* V3D.14: shooters step back from a zombie that gets in close (3D.64: between shots too) */
+    if (!opU && (s.mode === 'attack' || s.mode === 'recover') && weaponOf(s).ranged) {   /* V3D.14: shooters step back from a zombie that gets in close (3D.64: between shots too) */
       const near = S.z.find((z) => z.hp > 0 && !z.human && z.target === s && dist(z.w, s.w) < .75);
       if (near) { const dx = s.w.x - near.w.x, dy = s.w.y - near.w.y, l = Math.hypot(dx, dy) || 1; moveSlide(s, { x: s.w.x + dx / l, y: s.w.y + dy / l }, CHASE * .9); s.moving = true; if (rnd() < .02) emote(s, '😰', 50); return; }
     }
     if (s.reloadT > 0) { s.moving = false; if (--s.reloadT <= 0) { reloadGun(s); if (!s.dry) emote(s, '👌', 50); } return; }   /* V3D.16: reloading: can't shoot (zombies still can) */
-    if (s.mode === 'attack') { s.moving = false; if (s.stateTicks <= 0 && !weaponOf(s).ranged && dist(s.w, s.target.w) > rangeOf(s) + .25) { s.mode = 'chase'; return; } if (s.stateTicks <= 0) { const z = s.target, w = weaponOf(s), bonus = (professions[s.job]?.combat || 0) + skillDmg(s), dmg = Math.round((4 + w.atk * .55 + (w.ranged ? stat(s, 'per') : stat(s, 'str')) * .6 + bonus) * (w.ranged && hasSkill(s, 'marksman') ? 1.25 : 1) * friendBoost(s) * cmdHit(s) /* 3D.452 Take command: Aimed Shot and Rally */ * (isFighter(s) ? 1 : TUNE.nfDmg) * (z.type === 'riot' && w.kind === 'blade' ? .5 : 1) * comboMult(s, z, w) * (z.type === 'raider' && s.job === 'Police Officer' ? 1.5 : 1) * (s.spec && (hasSpec(s, 'swat') || hasSpec(s, 'marksman')) ? 1.2 : 1) * (hungryPen(s) < 1 ? .8 : 1) * (z.type === 'boss' && s.focusUntil > tick ? 1.3 : 1) * (z.turned ? .8 : 1) * hbDmg(s)); z.hp -= dmg;   /* story job 4: people fight worse against someone they knew */ if (gearFx(s, 'charge') && !w.ranged && z.hp > 0 && z.type !== 'boss' && z.type !== 'brute' && rnd() < .25 && z.mode !== 'zrecover') { z.mode = 'zrecover'; z.stateTicks = z.recDur = 50; emote(z, '💫', 50); }   /* 3D.148 Football Pads: a shoulder charge knocks the zombie off balance */ if (z.type === 'boss' && z.hp > 0 && ['zmarch', 'zbash', 'zwall', 'zbreak', 'idle'].includes(z.mode) && !insideBuilding(s)) { z.target = s; z.mode = 'zchase'; z.path = null; z.blocked = 0; }   /* 3D.100 owner: the boss walked about while being shot; it now turns on whoever hits it */ if (s.comboFin) { if (!w.ranged) impactFx({ type: w.kind === 'blunt' ? 'brute' : 'walker' }, z.w); } z.hitT = 9; SFX(hitSfx(w)); if (w.mag) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - (hasSpec(s, 'marksman') && rnd() < .33 ? 0 : 1); if (usesAmmo(w)) { S.stat = S.stat || {}; S.stat.shots = (S.stat.shots || 0) + 1; } if (s.ammo <= 0) { s.reloadT = Math.round(w.reload * 60); s.ammo = 0; emote(s, '🔄', Math.max(60, s.reloadT), true); } } zNum(z, s, dmg, '', '#ffe06b', 55); gainXp(s, .5); if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, bow: w.kind === 'bow' });
+    if (s.mode === 'attack') { s.moving = false; if (s.stateTicks <= 0 && !weaponOf(s).ranged && dist(s.w, s.target.w) > rangeOf(s) + .25) { s.mode = 'chase'; return; } if (s.stateTicks <= 0) { const z = s.target, w = weaponOf(s), bonus = (professions[s.job]?.combat || 0) + skillDmg(s), dmg = Math.round((4 + w.atk * .55 + (w.ranged ? stat(s, 'per') : stat(s, 'str')) * .6 + bonus) * (w.ranged && hasSkill(s, 'marksman') ? 1.25 : 1) * friendBoost(s) * (opU ? OP_DMG : 1) * cmdHit(s) /* 3D.452 Take command: Aimed Shot and Rally */ * (isFighter(s) ? 1 : TUNE.nfDmg) * (z.type === 'riot' && w.kind === 'blade' ? .5 : 1) * comboMult(s, z, w) * (z.type === 'raider' && s.job === 'Police Officer' ? 1.5 : 1) * (s.spec && (hasSpec(s, 'swat') || hasSpec(s, 'marksman')) ? 1.2 : 1) * (hungryPen(s) < 1 ? .8 : 1) * (z.type === 'boss' && s.focusUntil > tick ? 1.3 : 1) * (z.turned ? .8 : 1) * hbDmg(s)); z.hp -= dmg;   /* story job 4: people fight worse against someone they knew */ if (gearFx(s, 'charge') && !w.ranged && z.hp > 0 && z.type !== 'boss' && z.type !== 'brute' && rnd() < .25 && z.mode !== 'zrecover') { z.mode = 'zrecover'; z.stateTicks = z.recDur = 50; emote(z, '💫', 50); }   /* 3D.148 Football Pads: a shoulder charge knocks the zombie off balance */ if (z.type === 'boss' && z.hp > 0 && ['zmarch', 'zbash', 'zwall', 'zbreak', 'idle'].includes(z.mode) && !insideBuilding(s)) { z.target = s; z.mode = 'zchase'; z.path = null; z.blocked = 0; }   /* 3D.100 owner: the boss walked about while being shot; it now turns on whoever hits it */ if (s.comboFin) { if (!w.ranged) impactFx({ type: w.kind === 'blunt' ? 'brute' : 'walker' }, z.w); } z.hitT = 9; SFX(hitSfx(w)); if (w.mag) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - (hasSpec(s, 'marksman') && rnd() < .33 ? 0 : 1); if (usesAmmo(w)) { S.stat = S.stat || {}; S.stat.shots = (S.stat.shots || 0) + 1; } if (s.ammo <= 0) { s.reloadT = Math.round(w.reload * 60); s.ammo = 0; emote(s, '🔄', Math.max(60, s.reloadT), true); } } zNum(z, s, dmg, '', '#ffe06b', 55); gainXp(s, .5); if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, bow: w.kind === 'bow', up: opU ? 1 : 0 });
       if (z.hp <= 0) { S.kills++; if (S.nightLog) { const b = S.nightLog.by || (S.nightLog.by = {}); b[s.id] = (b[s.id] || 0) + 1; }   /* 3D.381: who did best, for the morning report */ SFX('kill'); gainXp(s, 2); if (z.type === 'boss') bark(s, 'bossKill', {}, { pri: 2 }); else if (rnd() < .3) bark(s, 'kill', {}, { pri: 1 }); else if (rnd() < .5) emote(s, rnd() < .5 ? '💪' : '😎', 80, true); raiderDown(z); if (z.type === 'boss' && z.helix) helixStalkerDown(); if (z.type === 'boss' && z.alpha) { const F = fac('hollow'); F.goneUntil = S.day + 60; F.alphaDay = 0; F.int = 0; setTimeout(() => earnBanner('faction', 'The Alpha fell. The Hollow have lost their flock.'), 900); } if (z.type === 'boss') { { const pool = ['katana', 'kevlar', 'shotgun', 'rifle', 'military', 'riot', 'crossbow', 'dogtags'], it = pool[Math.floor(rnd() * pool.length)]; dropBag(z.w, 15, s, { meds: 2, fuel: 2, cloth: 2, ...(rnd() < .7 ? { item: it } : {}) }, 'epic'); } S.bossKills = (S.bossKills || 0) + 1; screenToast('☠ BOSS DEFEATED'); SFX('reward'); } const zd = zombieTypes[z.type] || zombieTypes.walker, pd = PART_DROP[z.type] || PART_DROP.walker; const zx = {}; for (const [ch, k, n] of ZDROP[z.type] || []) if (rnd() < ch) zx[k] = (zx[k] || 0) + n; if (rnd() < pd[0] || Object.keys(zx).length) { dropBag(z.w, rnd() < pd[0] ? pd[1] : 0, s, Object.keys(zx).length ? zx : null); }
-        if (z.type === 'boss' || z.human) { renownGain(zd.ren, zd.name + ' defeated'); say(s.name + ' defeated a ' + zd.name + '!'); } else { S.ren += zd.ren; floats.push({ w: { x: z.w.x, y: z.w.y - .3 }, t: '+' + zd.ren + '★', col: '#ffd56b', a: 50 }); ui(); }   /* V2.33: no pop-up or log line for every ordinary zombie */ stageCheck(); if (!fetchBag(s)) enterPost(s); return; }
+        if (z.type === 'boss' || z.human) { renownGain(zd.ren, zd.name + ' defeated'); say(s.name + ' defeated a ' + zd.name + '!'); } else { S.ren += zd.ren; floats.push({ w: { x: z.w.x, y: z.w.y - .3 }, t: '+' + zd.ren + '★', col: '#ffd56b', a: 50 }); ui(); }   /* V2.33: no pop-up or log line for every ordinary zombie */ stageCheck(); if (opU) { s.target = null; s.mode = 'recover'; s.stateTicks = Math.round(30 * (w.rate || 1)); return; } if (!fetchBag(s)) enterPost(s); return; }
       s.mode = 'recover'; s.stateTicks = s.recDur = s.comboQ > 0 ? 14 : Math.round((48 + s.i * 9) * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1) * hbRec(s)); } return; }   /* 3D.58 combo follow-ups come fast */
     if (s.mode === 'recover') { s.moving = false; if (s.stateTicks <= 0) { const z = s.target; if (s.comboQ > 0 && z && z.hp > 0 && dist(s.w, z.w) < rangeOf(s) + .25) { s.mode = 'attack'; s.stateTicks = 0; return; } s.comboQ = 0; s.mode = 'chase'; s.stateTicks = Math.round(32 * (weaponOf(s).rate || 1)); } } return;
   }
@@ -3504,11 +3518,13 @@ function zai0(z) {
   }
   if (z.mode === 'idle' && z.siege) { z.mode = 'zmarch'; z.goalT = 0; }
   if (z.mode === 'zmarch') {            // mobs head for the nearest survivor or building; elites aim for the weakest wall segment or the gate
-    { const lu = (S.posts || []).length ? postLure(z) : null; if (lu) { z.target = lu; z.mode = 'zchase'; z.path = null; z.blocked = 0; alertPack(z, lu); return; } }   /* V2.45 */
+    { const lu = (S.posts || []).length ? postLure(z) : null; if (lu) { if (chApart(z, lu)) { if (!chSmart(z)) { z.prey = lu; z.preyT = tick + CH.look; } } else { z.target = lu; z.mode = 'zchase'; z.path = null; z.blocked = 0; alertPack(z, lu); return; } } }   /* V2.45; 10i-chase: behind a wall it goes to the foot below them */
     let best = null, bd = d.aggro; { const zw = z.w, zx = zw.x, zy = zw.y, SV = S.sv; for (let i = 0; i < SV.length; i++) { const s = SV[i], sw = s.w; if (sw) { const ex = sw.x - zx, ey = sw.y - zy; if (!(ex < bd && ex > -bd && ey < bd && ey > -bd)) continue; }   /* farOff, inlined (nothing moves during the scan) */
       if (s.hp > 0 && !svDH(s.mode)) { const dd = dist(sw, zw); if (dd < bd && !insideBuilding(s) && !boxHid(s)) { bd = dd; best = s; } } } }   /* speed study: only a survivor nearer than aggro is acted on, so the search starts there; the pure checks run only for one that is nearer */
+    if (best && bd < d.aggro && chApart(z, best) && !chReach(z, best, bd)) { if (z.prey !== best && !(z.preyT > tick && !chGone(z.prey))) chSee(z, best); best = null; }   /* 10i-chase: a wall between them: along the wall after them (a breaker keeps to its gate) */
     if (best && bd < d.aggro) { z.col = null; z.target = best; z.mode = 'zchase'; z.path = null; z.blocked = 0; alertPack(z, best); SFX('groan'); return; }
     if (z.col && bcStep(z)) return;   /* W307: in the column it keeps its place */
+    if (chMarch(z, d)) return;   /* 10i-chase: everyone is behind a wall */
     if (tick % 20 === (z.phase | 0) % 20) { const b = bashTarget(z, d, true); if (b && startBash(z, b)) return; }   /* V3D.17 */
     if (--z.goalT <= 0) { z.goal = siegeGoal(z); z.goalT = 90; }
     zMarchStep(z, z.goal, d.chase * .8); return;
@@ -3529,6 +3545,7 @@ function zai0(z) {
     if (!wl || wl.broken || !wallLive(wl)) { z.wallT = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.blocked = 0; z.stateTicks = 20; return; }
     if (leapStart(z, wl)) return;   /* 3D.453 the Leaper clears a Wood Fence or a Gate */
     if (digStart(z, wl)) return;   /* 3D.540 the Digger goes under it */
+    if (chLetGo(z)) return;   /* 10i-chase: the person it was after has moved on */
     if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
       if (wl.hp <= 0) wallBroken(wl); }
     let best = null, bd = 1.1; for (const s of S.sv) if (!farOff(s.w, z.w, bd) && s.hp > 0 && !svDH(s.mode)) {   /* 3D.566: someone just across the wall it is breaking is not a reason to stop */ const dd = dist(s.w, z.w); if (dd < bd && !insideBuilding(s) && !boxHid(s) && !wallSplit(z.w, s.w)) { bd = dd; best = s; } }
@@ -3539,9 +3556,10 @@ function zai0(z) {
       const c = townCentre(), dx = c.x - z.w.x, dy = c.y - z.w.y, l = Math.hypot(dx, dy) || 1, pull = Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)) ? 0 : ZDRIFT;
       z.dest = { x: z.w.x + (rnd() - .5) * 3 + dx / l * pull, y: z.w.y + (rnd() - .5) * 3 + dy / l * pull }; z.stateTicks = 60 + rnd() * 100; }
     if (z.dest) { if (moveSlide(z, z.dest, d.chase * .35)) z.stateTicks = Math.min(z.stateTicks, 20); }
-    { const lu = (S.posts || []).length ? postLure(z) : null; if (lu) { z.target = lu; z.mode = 'zchase'; z.path = null; alertPack(z, lu); return; } }   /* V2.45 */
+    { const lu = (S.posts || []).length ? postLure(z) : null; if (lu) { if (chApart(z, lu)) { chSee(z, lu); return; } z.target = lu; z.mode = 'zchase'; z.path = null; alertPack(z, lu); return; } }   /* V2.45 */
     let best = null, bd = 1e9; { const zw = z.w, zx = zw.x, zy = zw.y, SV = S.sv; for (let i = 0; i < SV.length; i++) { const s = SV[i], sw = s.w; if (sw) { const ex = sw.x - zx, ey = sw.y - zy; if (!(ex < bd && ex > -bd && ey < bd && ey > -bd)) continue; }   /* farOff, inlined */
       if (s.hp > 0 && !svDH(s.mode)) { const dd = dist(sw, zw); if (dd < bd && !insideBuilding(s) && !boxHid(s)) { bd = dd; best = s; } } } }   /* speed study: distance first, the pure checks only for a nearer one (same winner) */
+    if (best && bd < d.aggro && chApart(z, best) && !chReach(z, best, bd)) { chSee(z, best); return; }
     if (best && bd < d.aggro) { z.target = best; z.mode = 'zchase'; z.path = null; alertPack(z, best); return; }
     if (perchMaybe(z, d)) return;   /* 3D.453 */
     if (brushMaybe(z, d)) return;   /* 3D.540 */
@@ -3551,12 +3569,13 @@ function zai0(z) {
   if (z.mode === 'zchase') {
     if (!z.target || z.target.hp <= 0 || ['down', 'hospital'].includes(z.target.mode) || insideBuilding(z.target)) { z.target = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.stateTicks = 40; return; }
     const dd = dist(z.target.w, z.w); if (dd > (z.type === 'boss' ? 11 : 4.8)) { z.target = null; z.mode = z.type === 'boss' && z.siege ? 'zmarch' : 'idle'; z.stateTicks = 60; return; }   /* 3D.100: the boss keeps after a shooter (gave up at 4.8 tiles, then wandered) */
+    if (chApart(z, z.target) && !chReach(z, z.target, dd)) { chSee(z, z.target); return; }   /* 10i-chase */
     const split = wallSplit(z.w, z.target.w);   /* 3D.566: a wall on the line between them: no bite through it; go round or break it */
     const lq = z.type === 'lasher' && !(z.lashCd > 0) ? lashPick(z) : null;
     if (lq) { z.target = lq; z.mode = 'zattack'; z.lash = true; z.stateTicks = 84; }   /* 3D.80; 3D.83 owner: it only hooks ranged fighters */
     else if (z.bk === 'stalker' && !(z.smashCd > 0) && dd < SMASH_R * .8) { z.mode = 'zattack'; z.smash = true; z.stateTicks = 135; }   /* 3D.87 owner: Stalker hulk smash, an area attack */
     else if (z.bk === 'stalker' && dd <= ZREACH && !split) { z.mode = 'zattack'; z.combo = true; z.stateTicks = 195; }   /* 3D.89 owner: haymaker then a front kick (clip 'haymaker_kick') */
-    else if (z.type === 'thrower' && dd < 4.4) { z.mode = 'zattack'; z.stateTicks = 56; } else if (z.type === 'spitter' && dd < 2.8) { z.mode = 'zattack'; z.stateTicks = 34; } else if (z.type === 'screamer' && dd < SCREAM_R * .8) { z.mode = 'zattack'; z.stateTicks = 96; } else if (dd > ZREACH) { if (followPath(z, z.target.w, d.chase) === 'fail') zWalk(z, z.target.w, d.chase, true); } else if (split) zMarchStep(z, z.target.w, d.chase); else if (crowdSlotFull(z)) { z.moving = false; z.faceW = { ...z.target.w }; } else { z.mode = 'zattack'; z.stateTicks = z.type === 'leaper' ? 48 : z.type === 'nurse' ? 30 : z.type === 'screamer' ? 96 : z.type === 'sporehead' ? 114 : z.type === 'brute' || z.type === 'alpha' ? 38 : 26; if (z.bk === 'gatling') SFX('gatling'); } return;   /* 3D.36: the hammer fist lands later */
+    else if (z.type === 'thrower' && dd < 4.4) { z.mode = 'zattack'; z.stateTicks = 56; } else if (z.type === 'spitter' && dd < 2.8) { z.mode = 'zattack'; z.stateTicks = 34; } else if (z.type === 'screamer' && dd < SCREAM_R * .8) { z.mode = 'zattack'; z.stateTicks = 96; } else if (dd > ZREACH) { if (chApart(z, z.target)) z.moving = false; else if (followPath(z, z.target.w, d.chase) === 'fail') zWalk(z, z.target.w, d.chase, true); } else if (split) zMarchStep(z, z.target.w, d.chase); else if (crowdSlotFull(z)) { z.moving = false; z.faceW = { ...z.target.w }; } else { z.mode = 'zattack'; z.stateTicks = z.type === 'leaper' ? 48 : z.type === 'nurse' ? 30 : z.type === 'screamer' ? 96 : z.type === 'sporehead' ? 114 : z.type === 'brute' || z.type === 'alpha' ? 38 : 26; if (z.bk === 'gatling') SFX('gatling'); } return;   /* 3D.36: the hammer fist lands later */
   }
   if (z.mode === 'zattack' && z.type === 'screamer') { z.moving = false;   /* 3D.38 AOE shriek: hurts everyone outside within SCREAM_R, calls a walker; in time with the 'scream' clip */
     if (z.stateTicks === 65) { SFX('scream'); impactFx(z, z.w); for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && q.mode !== 'away' && dist(q.w, z.w) < SCREAM_R) { const dmg = zHitDmg(z, d, q); q.hp -= dmg; q.hitT = 9; if (rnd() < .5) emote(q, '😖', 60); floats.push({ w: { ...q.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); callHelp(q, z); }
@@ -3667,7 +3686,7 @@ function zWalk(z, goal, sp, viaPath = false) {   // slide toward the goal; when 
   }
 }
 function wallBroken(wl) {
-  wl.hp = 0; wl.broken = true; Wd.bump(world); S.alert = 1800; SFX('breach'); const gate = wl.type === 'gate';
+  opFell(wl); wl.hp = 0; wl.broken = true; Wd.bump(world); S.alert = 1800; SFX('breach'); const gate = wl.type === 'gate';
   for (const z of S.z) if (z.hp > 0 && !z.human && ['idle', 'zmarch', 'zbreak'].includes(z.mode) && dist(z.w, wc(wl)) < 16) { z.siege = true; z.mode = 'zmarch'; z.wallT = null; z.path = null; z.goal = null; z.goalT = 0; z.blocked = 0; }   /* V2.33: the whole horde rushes the breach */   /* V2.18: it stays as rubble and the repair crew rebuilds it */
   breachAlert(wl); ui();
 }
@@ -4422,6 +4441,235 @@ function nurseStep(z, d) {   /* from zai0, for a Nurse: true when this tick is h
   if (z.mode === 'idle' && !z.siege && !fallen.length && tick % 60 === ((z.phase | 0) + 11) % 60 && rnd() < .08 && !S.sv.some((s) => s.hp > 0 && s.w && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * 1.4)) { z.mode = 'zpulse'; z.stateTicks = NURSE.pulse; z.moving = false; return true; }   /* the extra move: idle, nobody near, now and then */
   return false;
 }
+/* ---------------- zombies go after people, not walls ----------------
+   Owner, 22 Dec: "they should be chasing after people behind the wall not just attack the wall for no reason ... if the person is moving, the
+   zombie should be trying to move along with the person, try to chase after them, not just keep attacking the same wall"; and: "this should be
+   for the zombies that are lower tier. The high tier one will have a little bit of intelligence. Maybe they would try to break the wall down and
+   then try to storm the town."
+   Two kinds of behaviour when a standing wall is between a zombie and everybody (with a way in, all of them walk in through it, as before):
+   - followers (every kind not in CH_SMART): each has a person it is after (z.prey, the nearest). That person's "foot" is the wall piece nearest
+     to them, seen from outside. The zombie walks along the wall to it, hits the wall only there, and lets go of it when the person has moved on.
+     Spitters, Throwers, Screamers and Lashers do the same and use their reach over the wall when somebody is close enough.
+   - breakers (CH_SMART): pay no heed to people they cannot get to. They pick the nearest gate, or with no gate the weakest piece, and stay on it.
+   Someone up on a wall platform has that platform's own foot (opUp / opFoot, 09-posts-survivor-ai.js), so the followers gather below them.
+   Cheap for big hordes: the way to a foot is one distance table over the map, shared by every zombie that goes there, so a moving person costs
+   one table, not a route search per zombie. window.ZH_CHASE = 0 is the rule from before (for studies). */
+const CH_SMART = new Set(['brute', 'riot', 'digger', 'alpha', 'boss']);
+const CH_REACH = { spitter: 2.8, thrower: 4.4 };
+const chReach = (z, s, dd) => (z.type === 'lasher' ? !(z.lashCd > 0) && dd < LASH_R && isRangedS(s) : z.type === 'screamer' ? dd < SCREAM_R * .8 : dd < (CH_REACH[z.type] || 0));   /* near enough to hurt them over the wall */
+const CH = { look: 60, foot: 15, keep: 1.5, indoor: 4, give: 1.4, near: 14, press: 40, lose: 9, hit: .95 };   /* foot: ticks between looks at where a person is; indoor: someone in a building counts as this many tiles farther; give: a person's foot this far from where it was when the zombie began on the piece = they moved on; near: table steps (10 a tile) at which a zombie stuck in the crowd hits the piece beside it */
+const chOn = () => window.ZH_CHASE !== 0 && !!world.edges && world.edges.size > 0;
+const chSmart = (z) => CH_SMART.has(z.type) || !!z.boss;
+const CHM = { w: null, ver: -1, sig: '', at: -1e9, lab: new Int16Array(0), go: new Uint8Array(0), fronts: [], fields: new Map(), feet: new WeakMap(), folk: [], folkAt: -1e9 };
+const CH_DX = [1, -1, 0, 0, 1, 1, -1, -1], CH_DY = [0, 0, 1, -1, 1, -1, 1, -1];
+function chMap() {   /* which tiles hang together for a zombie, the steps between them, and the standing pieces between two parts */
+  const M = CHM; if (M.at === tick && M.w === world && M.ver === world.ver) return M;
+  if (M.w === world && M.ver === world.ver && tick >= M.at && tick - M.at < 30) return M;
+  const sig = Wd.floodSig(world), same = M.w === world && M.sig === sig; M.at = tick; M.w = world; M.ver = world.ver; if (same) return M;   /* a piece broken or mended without a bump is still seen */
+  M.sig = sig; const N = COLS * ROWS, lab = M.lab = new Int16Array(N).fill(-1), go = M.go = new Uint8Array(N), ok = new Uint8Array(N);
+  for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) if (Wd.walkable(world, x, y, true)) ok[x * ROWS + y] = 1;
+  const at = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && ok[x * ROWS + y] === 1;
+  for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) { if (!at(x, y)) continue; let m = 0;
+    for (let d = 0; d < 8; d++) { const nx = x + CH_DX[d], ny = y + CH_DY[d]; if (!at(nx, ny) || (d > 3 && !(at(nx, y) && at(x, ny))) || !Wd.stepOk(world, x, y, nx, ny, true)) continue; m |= 1 << d; } go[x * ROWS + y] = m; }
+  let n = 0; const Q = new Int32Array(N);
+  for (let s = 0; s < N; s++) { if (!ok[s] || lab[s] >= 0) continue; let h = 0, t = 0; Q[t++] = s; lab[s] = n;
+    while (h < t) { const c = Q[h++], m = go[c]; for (let d = 0; d < 4; d++) if (m & (1 << d)) { const k = c + CH_DX[d] * ROWS + CH_DY[d]; if (lab[k] < 0) { lab[k] = n; Q[t++] = k; } } } n++; }
+  M.fronts = []; for (const e of world.edges.values()) { if (e.broken) continue; const [a, b] = Wd.edgeTiles(e); if (!at(a.x, a.y) || !at(b.x, b.y)) continue; const ka = a.x * ROWS + a.y, kb = b.x * ROWS + b.y; if (lab[ka] === lab[kb]) continue; const m = wc(e);
+    M.fronts.push({ e, m, k: ka, out: lab[ka], in: lab[kb] }, { e, m, k: kb, out: lab[kb], in: lab[ka] }); }
+  M.fields.clear(); M.feet = new WeakMap(); M.folkAt = -1e9; return M;
+}
+function chLab(M, w) {   /* the part of the map a point is in; -1 on a building or a wall */
+  const x = Math.floor(w.x), y = Math.floor(w.y); return x >= 0 && y >= 0 && x < COLS && y < ROWS ? M.lab[x * ROWS + y] : -1; }
+function chLabOf(M, s) {   /* the same for a person: someone in a building is where its door is */
+  const l = chLab(M, s.w); if (l >= 0) return l; const b = Wd.buildingAt(world, Math.floor(s.w.x), Math.floor(s.w.y)); if (!b) return -1; const t = Wd.approachTile(b); return chLab(M, { x: t.x + .5, y: t.y + .5 }); }
+function chApart(z, s) {   /* true when only a wall broken down would let this zombie get to this person */
+  if (z.human || !s || !s.w || !chOn()) return false; const M = chMap(), a = chLab(M, z.w); if (a < 0) return false; const b = chLabOf(M, s); return b >= 0 && a !== b; }
+function chField(M, k) {   /* steps (10 a tile, 14 a corner) from every tile to tile k; kept until the walls or buildings change */
+  let F = M.fields.get(k); if (F) return F; if (M.fields.size >= 64) M.fields.delete(M.fields.keys().next().value);
+  F = new Uint16Array(COLS * ROWS).fill(65535); F[k] = 0; const B = Array.from({ length: 15 }, () => []); B[0].push(k); let left = 1;   /* a ring of 15 buckets: every step costs 10 or 14 */
+  for (let g = 0; left > 0; g++) { const L = B[g % 15]; for (let i = 0; i < L.length; i++) { const c = L[i]; left--; if (F[c] !== g) continue; const m = M.go[c];
+      for (let d = 0; d < 8; d++) if (m & (1 << d)) { const q = c + CH_DX[d] * ROWS + CH_DY[d], v = g + (d < 4 ? 10 : 14); if (v < F[q]) { F[q] = v; B[v % 15].push(q); left++; } } } L.length = 0; }
+  M.fields.set(k, F); return F;
+}
+function chFoot(M, s, lab) {   /* the piece nearest to a person on the side of part lab: { e, m, k }, or null */
+  let H = M.feet.get(s); if (!H) M.feet.set(s, H = new Map()); const o = H.get(lab); if (o && tick >= o.t && tick - o.t < CH.foot) return o.f;
+  const sl = chLabOf(M, s), op = typeof opUp === 'function' ? opUp(s) : null, p = op ? opFoot(op) : s.w, was = o && o.f; let best = null, bd = 1e9;
+  if (sl >= 0) for (const f of M.fronts) { if (f.out !== lab || f.in !== sl || f.e.broken) continue; const d = Math.hypot(f.m.x - p.x, f.m.y - p.y) - (was && was.e === f.e ? .08 : 0); if (d < bd) { bd = d; best = f; } }   /* the piece it had, unless another is clearly nearer (no flicker) */
+  H.set(lab, { t: tick, f: best }); return best;
+}
+function chFolk(M) {   /* everyone a zombie could be after, looked up six times a second for the whole horde */
+  if (tick >= M.folkAt && tick - M.folkAt < 10) return M.folk; M.folkAt = tick; M.folk = [];
+  for (const s of S.sv) if (s.hp > 0 && s.w && !svDH(s.mode) && s.mode !== 'away' && s.mode !== 'errand' && !boxHid(s)) M.folk.push({ s, x: s.w.x, y: s.w.y, add: insideBuilding(s) ? CH.indoor : 0 });
+  return M.folk;
+}
+const chGone = (s) => !s || s.hp <= 0 || !s.w || svDH(s.mode) || s.mode === 'away' || s.mode === 'errand' || !S.sv.includes(s);
+function chPrey(z, M) {   /* the person this one is after: the nearest, but it does not drop somebody for a slightly nearer one */
+  if (z.prey && z.preyT > tick && !chGone(z.prey)) return z.prey;
+  let best = null, bd = z.siege ? 1e9 : CH.lose; for (const q of chFolk(M)) { const d = Math.hypot(q.x - z.w.x, q.y - z.w.y) + q.add - (q.s === z.prey ? CH.keep : 0); if (d < bd) { bd = d; best = q.s; } }
+  z.preyT = tick + CH.look + (z.phase | 0) % 30; z.prey = best; return best;
+}
+function chHit(z, e, f) { z.wallT = e; z.chF = f.m; z.mode = 'zbreak'; z.stateTicks = 20; z.path = null; z.blocked = 0; z.chT = 0; }
+function chGo(z, M, f, sp) {   /* one step along the wall toward front f; there, it starts on the piece. False: no way along (the old march takes over) */
+  const F = chField(M, f.k), x = Math.floor(z.w.x), y = Math.floor(z.w.y), k = x * ROWS + y, g = F[k]; if (g === 65535 || g === undefined) return false;
+  const far = Math.hypot(f.m.x - z.w.x, f.m.y - z.w.y); if (far < (chSmart(z) ? 1.5 : CH.hit) && g <= 14) { chHit(z, f.e, f); return true; }
+  if (!z.chT || g < z.chG - 4) { z.chT = tick; z.chG = g; }
+  else if (tick - z.chT > CH.press + 1.8 / sp) {   /* a tile takes 1 / sp ticks */ z.chT = tick; z.chG = g; if (g <= CH.near) { const e = edgeBeside(z, f.m); if (e && M.fronts.some((q) => q.e === e && q.k === k && q.in === f.in)) { chHit(z, e, f); return true; } } if (g <= 40) z.chW = tick + 60 + (z.phase | 0) % 60; }   /* held up by the crowd in front: the piece beside it, if it stands at the wall next to the foot; farther back it stands and waits a moment */
+  if (z.chW > tick && g <= 40) { z.moving = false; z.faceW = f.m; return true; }
+  if (z.alphaNear) sp *= 1.2; if (litAt(z.w)) sp *= .75; if (!z.dh && !isNight()) sp *= DAY_SLOW;   /* as followPath */
+  let t; const j = ((z.phase * 7.3) % 1 - .5) * .5;
+  if (g === 0) { const v = f.e.s === 'v'; t = v ? { x: f.m.x + (x + .5 > f.m.x ? .35 : -.35), y: f.m.y + j } : { x: f.m.x + j, y: f.m.y + (y + .5 > f.m.y ? .35 : -.35) }; }
+  else { let bk = k, bg = g; const m = M.go[k]; for (let d = 0; d < 8; d++) if (m & (1 << d)) { const q = k + CH_DX[d] * ROWS + CH_DY[d], c = F[q] + (d < 4 ? 10 : 14); if (F[q] < g && c <= bg + 1) { bg = c - 1; bk = q; } }
+    if (bk === k) return false; t = { x: ((bk / ROWS) | 0) + .5 + j, y: bk % ROWS + .5 + ((z.phase * 3.1) % 1 - .5) * .5 }; }
+  moveSlide(z, t, sp); return true;
+}
+function chBreach(z, M, lab) {   /* a breaker's piece: the nearest gate, else the weakest piece; it keeps to its choice */
+  const has = (f) => f.out === lab && !f.e.broken; if (z.brk && tick < z.brkT) { const f = M.fronts.find((q) => q.e === z.brk && has(q)); if (f) return f; }
+  const full = new Set(chFolk(M).map((q) => chLabOf(M, q.s))); let best = null, bs = 1e9, gate = false;
+  for (const f of M.fronts) { if (!has(f) || !full.has(f.in)) continue; const g = f.e.type === 'gate', d = Math.hypot(f.m.x - z.w.x, f.m.y - z.w.y); if (gate && !g) continue; const sc = g ? d : f.e.hp + d * 6; if ((g && !gate) || sc < bs) { gate = g; bs = sc; best = f; } }
+  z.brk = best && best.e; z.brkT = tick + 1800; return best;
+}
+function chMarch(z, d) {   /* from zmarch, when the zombie sees nobody it can walk to: true = handled */
+  if (!chOn()) return false; const M = chMap(), lab = chLab(M, z.w); if (lab < 0) return false;
+  if (chSmart(z)) { if (!chFolk(M).length || chFolk(M).some((q) => chLabOf(M, q.s) === lab)) return false;   /* there is a way in (or somebody out here): it storms in */ const f = chBreach(z, M, lab); return !!f && chGo(z, M, f, d.chase * .8); }
+  const s = chPrey(z, M); if (!s) { if (!z.siege) { z.mode = 'idle'; z.stateTicks = 40; return true; } return false; }
+  const sl = chLabOf(M, s); if (sl < 0 || sl === lab) return false; const f = chFoot(M, s, lab); return !!f && chGo(z, M, f, d.chase * .8);
+}
+function chSee(z, s) {   /* it notices somebody it cannot walk to */
+  z.col = null; if (chSmart(z)) { z.siege = true; z.target = null; if (z.mode !== 'zmarch') { z.mode = 'zmarch'; z.goalT = 0; } return; }
+  if (z.prey !== s) SFX('groan'); z.prey = s; z.preyT = tick + CH.look; z.target = null; z.path = null; if (z.mode !== 'zmarch') { z.mode = 'zmarch'; z.goalT = 0; }
+}
+function chLetGo(z) {   /* a follower at the wall: has its person moved on? Then it leaves the piece and goes along. Somebody in range of a spit or a throw is hit over the wall instead */
+  if (chSmart(z) || z.human || tick % 20 !== (z.phase | 0) % 20 || !chOn()) return false;
+  const M = chMap(), lab = chLab(M, z.w), s = lab < 0 ? null : chPrey(z, M); if (!s) return false;
+  if (!insideBuilding(s) && chReach(z, s, dist(s.w, z.w))) { z.target = s; z.mode = 'zchase'; z.wallT = null; z.path = null; return true; }
+  const sl = chLabOf(M, s); if (sl < 0) return false; const f = sl === lab ? null : chFoot(M, s, lab), m = wc(z.wallT);
+  if (f && (Math.hypot(f.m.x - m.x, f.m.y - m.y) < 1 || (z.chF && Math.hypot(f.m.x - z.chF.x, f.m.y - z.chF.y) <= CH.give))) return false;
+  if (!f && (sl !== lab || insideBuilding(s))) return false;   /* somebody indoors behind a wall built tight round the building: that wall is the way to them */
+  z.wallT = null; z.chF = null; z.mode = 'zmarch'; z.goalT = 0; z.blocked = 0; z.chT = 0; return true;
+}
+/* ---------------- the Outpost: a platform behind a strong wall that a shooter climbs and fires down from ----------------
+   Owner, 22 Dec (the Governor's wall in The Walking Dead): "it's like a wall, but people can go on top of it with a platform, and then the
+   zombie will be down there, and the survivor will shoot down ... as part of the additional build for the walls"; "for stone walls and the
+   higher tier walls ... that will be like the outpost". It hangs on the town side of a Stone Wall or Electric Fence piece.
+   It is kept as a guard post (S.posts) with op: { s, x, y, side }: the wall line it hangs on and which side the town is (1 = the tile right of or
+   below the line, -1 = left of or above it), so who holds it and when are set on the guard post's page. What is different from a Guard Post:
+   - only someone with a gun or a bow takes it, and they stay up there: they never run out after a zombie, step back, or leave for a call for help;
+   - they reach OP_REACH tiles further and hit OP_DMG times as hard (shooting down);
+   - zombies outside the wall can't bite them (wallSplit); what is thrown, spat or lashed still gets them, and so does a zombie inside the town;
+   - ordinary zombies near it gather under it, so that piece of wall takes the beating. When it breaks, the platform comes down with it: the
+     shooter falls (OP_FALL) and fights on the ground. The platform is back when the wall is repaired.
+   opUp(s) and opFoot(p) are also read by the zombies' chase rules: keep them plain functions. */
+const OP_DEF = { name: 'Outpost', wood: 8, mat: 4 }, OP_WALLS = new Set(['metal', 'efence']), OP_REACH = 1.5, OP_DMG = 1.25, OP_FALL = 10, OP_LURE = 4.5, OP_CLIMB = 40, OP_H = .95;   /* OP_H: the deck's height in survivor heights */
+const opMax = () => 1 + Math.floor((S.rank || 1) / 2);
+const opList = () => (S.posts || []).filter((p) => p.op), gpList = () => (S.posts || []).filter((p) => !p.op);
+const opEdge = (p) => Wd.edgeAt(world, p.op.s, p.op.x, p.op.y);
+const opLive = (p) => { const e = opEdge(p); return !!e && !e.broken && OP_WALLS.has(e.type); };
+const opAt = (s, x, y) => opList().find((p) => p.op.s === s && p.op.x === x && p.op.y === y) || null;
+const opPt = (p, n) => (p.op.s === 'v' ? { x: p.op.x + p.op.side * n, y: p.op.y + .5 } : { x: p.op.x + .5, y: p.op.y + p.op.side * n });   /* n tiles in from the wall line, on the middle of the piece */
+function opFoot(p) { return opPt(p, -.5); }   /* the ground just outside the wall, where the zombies gather */
+function opUp(s) { return s.opOn && s.opOn.up >= 1 && s.mode !== 'down' ? s.opOn.p : null; }   /* the platform s is standing on, or null */
+/* on the way to the platform or up its ladder (set each tick by opAi): calls to fight wait until they are up. Without this they turned to a zombie
+   and back to the ladder every other tick. A zombie in the town that is on them still comes first (opAi lets go, so this ends). */
+const opGoing = (s) => s.opGo != null && s.opGo >= tick - 1 && s.opGo <= tick && !(s.focusUntil > tick);
+const opGunner = (s) => { const w = weaponOf(s); return !!(w && w.ranged); };
+/* which side of a line the town is on: walk in from the map's edge with every wall and gate shut; the side it can't reach is the inside.
+   With both sides reached (an open ring) or neither, the side nearer the town's centre. */
+function opSide(e) {
+  const seen = new Uint8Array(COLS * ROWS), q = [], push = (x, y) => { if (!Wd.inMap(x, y)) return; const k = x * ROWS + y; if (!seen[k]) { seen[k] = 1; q.push(k); } };
+  for (let x = 0; x < COLS; x++) { push(x, 0); push(x, ROWS - 1); } for (let y = 0; y < ROWS; y++) { push(0, y); push(COLS - 1, y); }
+  while (q.length) { const k = q.pop(), x = (k / ROWS) | 0, y = k % ROWS; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (Wd.inMap(nx, ny) && !Wd.edgeBetween(world, x, y, nx, ny)) push(nx, ny); } }
+  const [a, b] = Wd.edgeTiles(e), sa = seen[a.x * ROWS + a.y], sb = seen[b.x * ROWS + b.y];
+  if (sa !== sb) return sa ? 1 : -1;
+  const c = townCentre(), d = (t) => Math.hypot(t.x + .5 - c.x, t.y + .5 - c.y); return d(b) <= d(a) ? 1 : -1;
+}
+function opTile(e) { const [a, b] = Wd.edgeTiles(e), side = opSide(e), t = side > 0 ? b : a; return { x: t.x, y: t.y, op: { s: e.s, x: e.x, y: e.y, side } }; }
+const opIn = (x, y, w, h) => opList().some((p) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h);   /* an Outpost stands on this ground: nothing is built or grown over it */
+function opClear(x, y) {   /* the platform's tile and the one outside its wall: trees, rocks and junk there are out of the way, so nothing stands through the deck or hides the shooter */
+  for (const p of S.posts || []) if (p.op && ((p.x === x && p.y === y) || (p.op.s === 'v' ? p.y === y && p.x - p.op.side === x : p.x === x && p.y - p.op.side === y))) return true; return false; }
+function opWhy(q, adds = [], dels = []) {   /* why an Outpost can't go on this line now ('' = it can); adds, dels: what else is planned */
+  const e = Wd.edgeAt(world, q.op.s, q.op.x, q.op.y);
+  if (!e || !OP_WALLS.has(e.type)) return e && e.type !== 'gate' ? `The ${Wd.WALL_DEFS[e.type].name} is too weak: upgrade it to a Stone Wall first.` : 'An Outpost goes on a Stone Wall or an Electric Fence.';
+  if (e.broken) return 'Repair this piece of wall first.';
+  if (Wd.buildingAt(world, q.x, q.y)) return 'A building is right behind this piece.';
+  { const on = (b, w, h) => q.x >= b.x && q.x < b.x + w && q.y >= b.y && q.y < b.y + h, si = (world.sites || []).find((b) => on(b, b.w, b.h)); if (si) return 'Something is being built right behind this piece.';
+    for (const b of world.buildings) { const u = b.upg; if (u && u.place && DEFS[u.to]) { const d = Wd.rotDef(DEFS[u.to], u.place.rot); if (on(u.place, d.w, d.h)) return `Kept free for the ${DEFS[u.to].name}.`; } }
+    const door = [...world.buildings, ...(world.sites || [])].find((b) => { const t = Wd.approachTile(b); return t.x === q.x && t.y === q.y; }); if (door) return `That's the ${DEFS[door.type] ? DEFS[door.type].name : 'building'}'s doorway: keep it clear.`; }
+  if (!Wd.walkable(world, q.x, q.y)) return 'Something is in the way behind the wall.';
+  const gone = new Set(dels.map((d) => d.x + ',' + d.y)), have = (S.posts || []).filter((p) => !gone.has(p.x + ',' + p.y));
+  if (have.some((p) => p.x === q.x && p.y === q.y) || adds.some((p) => p.x === q.x && p.y === q.y)) return 'There is no room for another one here.';
+  if (have.filter((p) => p.op).length + adds.length >= opMax()) return `At most ${opMax()} Outposts at this rank.`;
+  return '';
+}
+function tryOutpost(s, x, y) {   /* build one at once (the bot and the checks; the player's taps are planned first, as for traps and posts) */
+  const e = Wd.edgeAt(world, s, x, y); if (!e) return { ok: false, why: 'no wall' };
+  const q = opTile(e), why = opWhy(q); if (why) return { ok: false, why };
+  if (!canPay(bCost(OP_DEF))) return { ok: false, why: 'stock' }; payCost(bCost(OP_DEF)); return { ok: true, post: opBuild(q) };
+}
+function opBuild(q) { const p = { x: q.x, y: q.y, op: { ...q.op }, holder: 'auto', sched: 'night', cur: null }; (S.posts = S.posts || []).push(p); postsAssign(); return p; }
+function opTidy() {   /* the wall under it was taken down, swapped for a gate or built over: it goes too, half its cost back */
+  for (const p of opList()) { const e = opEdge(p); if (e && OP_WALLS.has(e.type) && !Wd.buildingAt(world, p.x, p.y)) continue; S.posts = S.posts.filter((q) => q !== p); refundCost(bCost(OP_DEF), .5); say('The Outpost came down with its wall: half its cost back.', true); }
+}
+/* zombies near: the shooter goes up whatever the watch says */
+const opAlarm = (p) => { const f = opFoot(p); for (const z of S.z) if (z.hp > 0 && !z.zoo && !['zleave', 'appear', 'rsneak'].includes(z.mode) && dist(z.w, f) < 7) return true; return false; };
+function opDuty(s) {   /* the Outpost s should be on now, or null (the alarm is looked at twice a second) */
+  const p = (S.posts || []).length ? myPost(s) : null; if (!p || !p.op || !opLive(p) || !opGunner(s)) return null;
+  return opHot(s, p) || postActive(p) ? p : null;
+}
+function opHot(s, p) {   /* zombies at the wall now, or in the last few seconds (looked at twice a second) */
+  if (tick - (s.opSeen ?? -99) >= 30 || s.opSeen > tick) { s.opSeen = tick; if (opAlarm(p)) s.opHot = tick + 300; } return s.opHot > tick;
+}
+const OP_MODES = new Set(['free', 'walk', 'wait', 'chase', 'attack', 'recover', 'postCombat', 'loot']), OP_CALL = new Set(['goFacility', 'useFacility', 'goWork', 'work', 'chat', 'campfire', 'gather']);   /* OP_CALL: left only when zombies are at the wall */
+function opPick(s) {   /* the zombie to shoot: near, on someone, or hitting this wall first; the one already picked while it is in reach */
+  const r = rangeOf(s) - .1, p = opUp(s), t = s.target;
+  if (t && t.hp > 0 && !['zleave', 'appear', 'zunder'].includes(t.mode) && dist(t.w, s.w) <= r) return t;
+  let best = null, bs = 1e9; for (const z of S.z) { if (z.hp <= 0 || z.zoo || ['zleave', 'appear', 'zunder'].includes(z.mode) || (z.human && z.mode === 'rsneak' && !(S.alert > 0))) continue;
+    const d = dist(z.w, s.w); if (d > r) continue;
+    const sc = d - (z.target && z.target !== s && ['zattack', 'zrecover'].includes(z.mode) ? 3 : 0) - (z.mode === 'zbreak' && z.wallT === opEdge(p) ? 1.5 : 0) + z.hp / 80; if (sc < bs) { bs = sc; best = z; } }
+  return best;
+}
+function opOff(s) { s.opOn = null; if (s.purpose === 'post' || s.purpose === 'post-hold') s.purpose = null; }
+function opAi(s) {   /* the holder's turn. true: nothing else to do this tick; false: the usual behaviour (when up with a target: the usual shooting) */
+  const on = s.opOn, c = s.cmd, led = c && (c.moveTo || c.order || c.at || (c.st && c.st !== 'attack')), boss = s.focusUntil > tick;
+  const p = s.fleeT > 0 || s.carrying || s.rescuing || led || boss || !(OP_MODES.has(s.mode) || (OP_CALL.has(s.mode) && !on)) ? null : opDuty(s);
+  if (!p || (on && on.p !== p)) { if (on) { opOff(s); if (['wait', 'attack', 'recover'].includes(s.mode)) enterFree(s, 10); } if (!p) return false; }
+  if (on && on.p === p && on.up >= 1 && s.hp < s.max * (retreatPct() + traitRetreat(s)) / 100) { opOff(s); return false; }   /* badly hurt up there: down and to the medical tent, as in any fight */
+  const hot = opHot(s, p), quiet = !hot && !['chase', 'attack', 'recover'].includes(s.mode);
+  if (OP_CALL.has(s.mode)) { if (!hot || injuryTrip(s)) return false; }
+  if (quiet && (!on || tick % 120 === s.i % 120)) { const u = urgentNeed(s); if (u && chooseFacility(s, true, URGENT_FOR[u])) { if (on) opOff(s); if (on || (s.mode === 'walk' && s.purpose === 'post')) { s.purpose = null; enterFree(s, 0); } return false; } }   /* needs come first while nothing is about */
+  if (!s.opOn) {
+    if (s.hp < s.max * Math.min(.95, (retreatPct() + traitRetreat(s)) / 100 + .1)) return false;   /* still too hurt to go back up */
+    const th = S.z.find((z) => z.hp > 0 && !z.zoo && z.target === s && dist(z.w, s.w) < 2 && !wallSplit(z.w, s.w)); if (th) return false;   /* one in the town is on them: that first */
+    if (s.opNo > tick) return false;
+    if (OP_CALL.has(s.mode)) { if (s.mode === 'chat') endChat(s); if (s.mode === 'gather') s.gatherAt = null; s.fire = null; s.faceW = null; s.sleeping = false; s.mode = 'free'; }   /* called up from a bed, a meal or a shift */
+    if (dist(s.w, opPt(p, .55)) < .75) { s.opOn = { p, up: 0, from: { ...s.w } }; s.target = null; s.dest = null; s.path = null; }
+    else { if (s.mode !== 'walk' || s.purpose !== 'post') { s.mode = 'walk'; s.purpose = 'post'; s.target = null; s.facility = null; s.activity = null; s.path = null; } s.dest = opPt(p, .55);
+      s.opGo = tick; s.stateTicks = 900; s.why = `Heading to the ${postName(p)}`; const r = followPath(s, opPt(p, .55), quiet ? WALK : CHASE);
+      if (r === 'fail') { s.opNo = tick + 600; enterFree(s, 30); return false; } return true; }
+  }
+  const o = s.opOn, to = opPt(p, .3);
+  if (o.up < 1) {   /* up the ladder */
+    s.opGo = tick; o.up = Math.min(1, o.up + 1 / OP_CLIMB); s.mode = 'wait'; s.purpose = 'post-hold'; s.stateTicks = 60; s.why = `Climbing the ${postName(p)}`; s.faceW = opFoot(p); s.moving = false;
+    const k = o.up; s.w = { x: o.from.x + (to.x - o.from.x) * k, y: o.from.y + (to.y - o.from.y) * k }; return true; }
+  if (dist(s.w, to) > .9) { opOff(s); enterFree(s, 10); return false; }   /* dragged off it (a Lasher) */
+  s.w.x = to.x; s.w.y = to.y; s.moving = false; s.path = null;
+  if (s.mode === 'recover' || (s.mode === 'attack' && s.target && s.target.hp > 0 && dist(s.target.w, s.w) <= rangeOf(s))) return false;   /* the usual shooting, in ai() */
+  if (s.reloadT > 0 && s.mode === 'attack') return false;
+  const z = opPick(s);
+  if (z) { if (s.mode !== 'attack') s.stateTicks = Math.round((32 + s.i * 8) * (weaponOf(s).rate || 1)); s.target = z; s.mode = 'attack'; s.purpose = null; s.why = `Shooting from the ${postName(p)}`; return s.reloadT > 0 ? (--s.reloadT <= 0 && reloadGun(s), true) : false; }
+  if (s.mode !== 'wait') { s.mode = 'wait'; s.target = null; } s.purpose = 'post-hold'; s.stateTicks = 360; s.why = `On watch at the ${postName(p)}`; s.faceW = opPt(p, -3);
+  if (downedUnassigned().length && tick % 30 === 0 && !opNear(s, 6)) { assignRescue(); }
+  return true;
+}
+const opNear = (s, r) => { for (const z of S.z) if (z.hp > 0 && !z.zoo && z.mode !== 'zleave' && z.mode !== 'appear' && dist(z.w, s.w) < r) return true; return false; };
+function opLure(z) {   /* a manned Outpost draws ordinary zombies near it, as a manned guard post does */
+  if (z.human || z.boss || ['boss', 'brute', 'alpha', 'riot', 'digger'].includes(z.type)) return null;
+  let best = null, bd = OP_LURE; for (const s of S.sv) { if (!s.opOn || !(s.hp > 0) || !opUp(s)) continue; const d = dist(z.w, s.w); if (d < bd) { bd = d; best = s; } } return best;
+}
+function opFell(wl) {   /* the piece of wall under it broke */
+  if (!wl.edge) return; const p = opAt(wl.s, wl.x, wl.y); if (!p) return;
+  for (const s of S.sv) if (s.opOn && s.opOn.p === p) { const up = opUp(s); opOff(s); if (up) { s.hp = Math.max(1, s.hp - OP_FALL); s.hitT = 9; floats.push({ w: { ...s.w }, t: '-' + OP_FALL, col: '#ff6e62', a: 55 }); emote(s, '😵', 60); } s.w = opPt(p, .55); if (s.pv) s.pv = { ...s.w }; enterFree(s, 40); s.why = 'The platform came down with the wall'; }
+}
+const opLift = (s) => (s.opOn ? s.opOn.up : 0);   /* 0 to 1, how far up the ladder: the 3D view and the bars over the head */
 /* ---------------- town systems ---------------- */
 const xpNeed = (s) => { const p = professions[s.job]; const b = (p && p.master) || 60, l = s.l || 1; return Math.round(l < 5 ? b : b * (1 + (l - 4) * .6)); };
 function masteryCheck(s) {      // experience: each level raises the work boost and the daily ration; capped at LEVEL_CAP
@@ -4842,7 +5090,8 @@ function petSheet(kind) {
 }
 const PETPOS = new WeakMap();
 function petPos(s) {   /* trails a little behind its owner */
-  let p = PETPOS.get(s); const tx = s.w.x + .36, ty = s.w.y - .12; if (!p) { p = { w: { x: tx, y: ty } }; PETPOS.set(s, p); }
+  const at = s.opOn ? opPt(s.opOn.p, 1.25) : { x: s.w.x + .36, y: s.w.y - .12 };   /* its owner is on an Outpost: it waits at the foot of the ladder, inside the wall */
+  let p = PETPOS.get(s); const tx = at.x, ty = at.y; if (!p) { p = { w: { x: tx, y: ty } }; PETPOS.set(s, p); }
   const dx = tx - p.w.x, dy = ty - p.w.y, d = Math.hypot(dx, dy); if (d > 3) { p.w.x = tx; p.w.y = ty; } else if (d > .05) { const k = Math.min(1, .06 + d * .05); p.w.x += dx * k; p.w.y += dy * k; }
   p.moving = d > .08; return p;
 }
@@ -7400,7 +7649,7 @@ function ui() {
 }
 
 /* ---------------- save / load / migration ---------------- */
-const SKIP = new Set(['chP', 'cmd', 'fixW', 'fixWAt', 'skipZ', 'noReach', 'noWork', 'fixB', 'order', 'moveTo', 'para', 'aidTo', 'aidBy', 'aidT', 'comboZ', 'comboQ', 'comboStep', 'reloadT', 'avoid', 'visits', 'stays', 'emo', 'chatWith', 'chatLines', 'chatStep', 'chatT', 'faceW', 'fire', 'helpAt', 'helpT', '_lastKills', 'lootId', '_lvT', '_ghost', '_ghostHold', 'post', 'target', 'facility', 'rescuer', 'rescuing', 'carrying', 'path', 'pathGoal', 'pathVer', 'lastFacility', 'moving', 'stuck', 'lastD', 'hideAt', 'fireAt', 'careAt', 'fixB', 'careTo', 'arrG', 'prog', 'nearT', 'talk', 'talkBy']);   /* 3D.58: fixB (a building) broke saves while someone was repairing */   /* V2.36: hideAt / fireAt are building links too: saving while someone hid in a staffed building failed silently */
+const SKIP = new Set(['opOn', 'opSeen', 'opHot', 'opNo', 'opGo', 'chP', 'cmd', 'fixW', 'fixWAt', 'skipZ', 'noReach', 'noWork', 'fixB', 'order', 'moveTo', 'para', 'aidTo', 'aidBy', 'aidT', 'comboZ', 'comboQ', 'comboStep', 'reloadT', 'avoid', 'visits', 'stays', 'emo', 'chatWith', 'chatLines', 'chatStep', 'chatT', 'faceW', 'fire', 'helpAt', 'helpT', '_lastKills', 'lootId', '_lvT', '_ghost', '_ghostHold', 'post', 'target', 'facility', 'rescuer', 'rescuing', 'carrying', 'path', 'pathGoal', 'pathVer', 'lastFacility', 'moving', 'stuck', 'lastD', 'hideAt', 'fireAt', 'careAt', 'fixB', 'careTo', 'arrG', 'prog', 'nearT', 'talk', 'talkBy']);   /* 3D.58: fixB (a building) broke saves while someone was repairing */   /* V2.36: hideAt / fireAt are building links too: saving while someone hid in a staffed building failed silently */
 /* Overnight bug hunt, 20 Dec: what a building holds was lost at every load: an upgrade under way and what had been carried to it (b.upg), its
    damage (b.hp: a reload repaired it), who lives in it (b.res) or owns it (b.owner, a House), a Garden Plot's herbs, "Nobody works here"
    (noStaff, manual), and its tray of goods (bonus). bKeep copies them both ways; a building lifted for a move (moving) is saved at its old place.
@@ -7412,7 +7661,7 @@ function bKeep(b) { const o = {}; for (const k of B_KEEP) if (b[k] != null && b[
    3 of 46 zombies and the night was over; a day horde, raiders and Denny's walker vanished the same way. Each zombie is saved as its own plain
    fields; links to people, buildings, walls and other zombies (target, path, the building it bashes...) are left out and found again after the
    load. A Digger under the ground (S.dig, out of S.z) comes back on top, where it went under. */
-const Z_DROP = new Set(['target', 'path', 'pathGoal', 'pathVer', 'prog', 'stuck', 'lastD', 'moving', 'bldT', 'wallT', 'faceB', 'dest', 'reroute', 'nearT', 'dig', 'goal', 'goalT']);
+const Z_DROP = new Set(['target', 'path', 'pathGoal', 'pathVer', 'prog', 'stuck', 'lastD', 'moving', 'bldT', 'wallT', 'faceB', 'dest', 'reroute', 'nearT', 'dig', 'goal', 'goalT', 'prey', 'preyT', 'brk', 'brkT', 'chF', 'chT', 'chG', 'chW']);   /* prey to chW: who or which gate it is after (10i-chase.js), picked again */
 function zSave() {
   const refs = new Set([...S.sv, ...world.buildings, ...S.z, ...world.walls.values()]);
   const plain = (v, d) => { if (v === null || typeof v !== 'object') return typeof v !== 'function'; if (d > 3 || refs.has(v)) return false; if (Array.isArray(v)) return v.length <= 64 && v.every((x) => plain(x, d + 1)); if (Object.getPrototypeOf(v) !== Object.prototype) return false; for (const k in v) if (!plain(v[k], d + 1)) return false; return true; };
@@ -10970,13 +11219,13 @@ function startTool(tool) {
   endBuildMode(true); closeP(); sel = tool; preview = null; renderAlerts(); if (typeof hvHead === 'function') hvHead();
   if (tool.kind === 'wall' && edgeOn()) { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; edgePlanBar(); }   /* 3D.361 walls on the lines: plan, then Confirm */
   else if (tool.kind === 'wall') { const wd = Wd.WALL_DEFS[tool.wtype]; $('confirmName').textContent = (edgeOn() ? `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · tap a line, or drag along the lines · two fingers move the view` : `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} per tile · tap to place, tap again to remove`) + (tool.wtype === 'metal' ? ' · tap a wood wall to upgrade' : ''); $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
-  else if (tool.kind === 'trap' || tool.kind === 'post') { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; defPlanBar(); }   /* 3D.366 traps and posts: plan, then Confirm */
+  else if (tool.kind === 'trap' || tool.kind === 'post' || tool.kind === 'outpost') { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; defPlanBar(); }   /* 3D.366 traps and posts: plan, then Confirm */
   else if (tool.kind === 'demolish') { $('confirmName').textContent = 'DEMOLISH · tap a building, road or wall to remove it · buildings and walls give back half their scrap'; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; demoPick = null; }
   else if (tool.kind === 'road') { $('confirmName').textContent = `ROAD · ${Wd.ROAD_COST} scrap per tile · tap a tile to add, tap a road to remove`; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
   else { $('yesBuild').textContent = 'Build'; $('yesBuild').style.display = ''; $('nudge').style.display = ''; $('rotBuild').style.display = ''; $('noBuild').textContent = 'CANCEL'; say('Tap the tile where the building’s SOUTH corner should sit.'); }
 }
 function updatePreview(x, y) {
-  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
+  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok) { const at = Wd.approachTile({ type: sel.type, x, y, w: d.w, h: d.h, rot: sel.rot | 0 }); if (opIn(x, y, d.w, d.h)) { chk.ok = false; chk.why = 'An Outpost is in the way: take it down first'; } else if (opIn(at.x, at.y, 1, 1)) { chk.ok = false; chk.why = 'The door would open onto an Outpost: turn it or move it'; } } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
   preview = { type: sel.type, x, y, w: d.w, h: d.h, rot: (sel.rot | 0) & 3, q: d.q, a: d.a, ok: chk.ok, why: chk.why };
   const afford = true;   /* V3D.23: a site can start before you have everything; builders bring materials as they come */
   $('confirmName').textContent = `${d.name.toUpperCase()} · ${d.w}×${d.h}` + (moving ? ' · MOVE (free)' : sel.upgFrom ? ` · UPGRADE · ${costShort(bCost(d))}` : ` · ${costShort(bCost(d))}`) + (!chk.ok ? ' · ' + chk.why.toUpperCase() : !moving && !canPay(bCost(d)) ? ' · STILL NEED ' + missText(bCost(d)).toUpperCase() : '') + (chk.ok ? (() => { const pv = { type: sel.type, x, y, w: d.w, h: d.h }, c = combos(pv); comboCache.map.delete(pv); return c.names.length ? ' · ★ ' + c.names.map((n) => n.split(' (')[0]).join(', ') : ''; })() : '');
@@ -11047,8 +11296,9 @@ function sitesTick() {   /* V3D.12/23: work counts down once every material is i
     const d0 = DEFS[b.type], n = DEFS[u.to]; b.upg = null;
     if (u.place || n.w * n.h !== b.w * b.h) {   /* 3D.41 */
       /* B59 (long test, 13 Dec): when its spot was taken, the building took the new type but kept its old size, and a load gave it the new size on top of its neighbour (the Workshop over the Kennel). Now it grows into another free spot that covers its old one, or waits. */
-      let sp = u.place && Wd.placementCheck(world, u.place.x, u.place.y, Wd.rotDef(n, u.place.rot), b).ok ? u.place : null, moved = false;
-      if (!sp) for (let rot = 0; rot < 4 && !sp; rot++) { const rd = Wd.rotDef(n, rot); for (let y = b.y - rd.h + 1; y <= b.y + b.h - 1 && !sp; y++) for (let x = b.x - rd.w + 1; x <= b.x + b.w - 1 && !sp; x++) if (Wd.placementCheck(world, x, y, rd, b).ok) { sp = { x, y, rot }; moved = true; } }
+      const opTop = (x, y, d) => opIn(x, y, d.w, d.h);   /* it never grows over an Outpost */
+      let sp = u.place && Wd.placementCheck(world, u.place.x, u.place.y, Wd.rotDef(n, u.place.rot), b).ok && !opTop(u.place.x, u.place.y, Wd.rotDef(n, u.place.rot)) ? u.place : null, moved = false;
+      if (!sp) for (let rot = 0; rot < 4 && !sp; rot++) { const rd = Wd.rotDef(n, rot); for (let y = b.y - rd.h + 1; y <= b.y + b.h - 1 && !sp; y++) for (let x = b.x - rd.w + 1; x <= b.x + b.w - 1 && !sp; x++) if (Wd.placementCheck(world, x, y, rd, b).ok && !opTop(x, y, rd)) { sp = { x, y, rot }; moved = true; } }
       if (!sp) { b.upg = u; u.cons = 250; u.blockedT = (u.blockedT || 0) + 1; if (u.blockedT % 24 === 1) say(`Something was built where the ${n.name} was meant to grow, and there is no room beside the ${d0.name}: clear a spot next to it and it will finish.`, true); continue; }
       const pd = Wd.rotDef(n, sp.rot); Object.assign(b, { x: sp.x, y: sp.y, rot: sp.rot | 0, w: pd.w, h: pd.h }); pushUnitsOut(b); if (moved) say(`Something was built where the ${n.name} was meant to grow: it grew into the free spot beside it.`, true); }
     b.type = u.to; b.q = n.q; b.a = n.a; if (b.max) { b.max = bMax(b); b.hp = b.max; } Wd.bump(world);
@@ -11102,8 +11352,8 @@ function tryDemolish(px, py, x, y) {   /* V2.33: one Demolish tool for buildings
   const b = hitBuilding(px, py) || Wd.buildingAt(world, x, y);
   if (b) { if (demoPick === b) { demoPick = null; selected = null; demolish(b); startTool({ kind: 'demolish' }); return; } demoPick = b; selected = { kind: 'building', ref: b }; say(`Tap ${DEFS[b.type].name} again to demolish it (+${Math.floor(DEFS[b.type].mat * .5)} scrap).`); return; }
   demoPick = null; selected = null;
-  if (edgeOn()) { const t = unproject(px, py), e = edgeNear(t.x, t.y), ex = e.d < .3 && world.edges.get(Wd.ekey(e.s, e.x, e.y)); if (ex) { const wd = Wd.WALL_DEFS[ex.type]; if (!confirmTile('e' + e.s, e.x, e.y, `Tap the ${wd.name} again to remove it (half the cost back).`)) return; world.edges.delete(Wd.ekey(e.s, e.x, e.y)); Wd.bump(world); refundCost(bCost(wd), .5); say(wd.name + ' removed.'); checkPerimeter(); saveGame(); ui(); return; } }   /* 3D.359 a wall on a line */
-  { const gp = postAt(x, y); if (gp) { if (!confirmTile('p', x, y, 'Tap the guard post again to remove it (+1 part).')) return; removePost(gp); say('Guard post removed.'); ui(); return; } }
+  if (edgeOn()) { const t = unproject(px, py), e = edgeNear(t.x, t.y), ex = e.d < .3 && world.edges.get(Wd.ekey(e.s, e.x, e.y)); if (ex) { const wd = Wd.WALL_DEFS[ex.type]; if (!confirmTile('e' + e.s, e.x, e.y, `Tap the ${wd.name} again to remove it (half the cost back).${opAt(e.s, e.x, e.y) ? ' The Outpost on it comes down too.' : ''}`)) return; world.edges.delete(Wd.ekey(e.s, e.x, e.y)); Wd.bump(world); refundCost(bCost(wd), .5); say(wd.name + ' removed.'); opTidy(); checkPerimeter(); saveGame(); ui(); return; } }   /* 3D.359 a wall on a line */
+  { const gp = postAt(x, y); if (gp) { if (!confirmTile('p', x, y, gp.op ? 'Tap the Outpost again to remove it (half the cost back).' : 'Tap the guard post again to remove it (+1 part).')) return; removePost(gp); say(gp.op ? 'Outpost removed.' : 'Guard post removed.'); ui(); return; } }
   { const tp = trapAt(x, y); if (tp) { if (!confirmTile('t', x, y, `Tap the ${TRAP_DEFS[tp.type].name} again to remove it (half the cost back).`)) return; trapMap().delete(x + ',' + y); refundCost(bCost(TRAP_DEFS[tp.type]), .5); Wd.bump(world); say(TRAP_DEFS[tp.type].name + ' removed.'); saveGame(); ui(); return; } }
   const wl = Wd.wallAt(world, x, y); if (wl) { if (!confirmTile('w', x, y, `Tap the ${Wd.WALL_DEFS[wl.type].name} again to remove it (half the cost back).`)) return; world.walls.delete(Wd.key(x, y)); Wd.bump(world); refundCost(bCost(Wd.WALL_DEFS[wl.type]), .5); say(Wd.WALL_DEFS[wl.type].name + ' removed.'); checkPerimeter(); saveGame(); ui(); return; }
   if (Wd.isRoad(world, x, y)) { if (!confirmTile('r', x, y, 'Tap the road again to remove it.')) return; world.roads.delete(Wd.key(x, y)); Wd.bump(world); say('Road removed.'); saveGame(); ui(); return; }
@@ -11252,12 +11502,13 @@ function moveBuilding(b) { world.buildings = world.buildings.filter((q) => q !==
    was laid, as far as the stock goes (the rest stays planned); Cancel throws the plan away; leaving the tool throws it away too.
    tryTrap and tryPost are unchanged (the bot and the tests still place with them). */
 const defPlan = new Map();   /* 't'|'p' + x,y -> { kind: 'trap' | 'post', type, x, y, op: 'add' | 'del' } */
-const defKey = (kind, x, y) => (kind === 'post' ? 'p' : 't') + x + ',' + y;
-const defTool = () => !!sel && (sel.kind === 'trap' || sel.kind === 'post');
-const defCost = (p) => p.kind === 'post' ? { mat: POST_COST } : bCost(TRAP_DEFS[p.type]);
+const defKey = (kind, x, y) => (kind === 'post' ? 'p' : kind === 'outpost' ? 'o' : 't') + x + ',' + y;
+const defTool = () => !!sel && (sel.kind === 'trap' || sel.kind === 'post' || sel.kind === 'outpost');
+const defCost = (p) => p.kind === 'outpost' ? bCost(OP_DEF) : p.kind === 'post' ? { mat: POST_COST } : bCost(TRAP_DEFS[p.type]);
 function defWhy(p, plan) {   /* why a new trap or post can't go at p now; plan: also count what is planned (not p itself) */
   const others = plan ? [...defPlan.values()].filter((q) => q !== p && q.kind === p.kind && !(q.x === p.x && q.y === p.y)) : [];
   const adds = others.filter((q) => q.op === 'add'), dels = others.filter((q) => q.op === 'del');
+  if (p.kind === 'outpost') return opWhy(p, adds, dels);
   if (p.kind === 'trap') {
     const td = TRAP_DEFS[p.type], ex = trapAt(p.x, p.y); if (ex) return 'A ' + TRAP_DEFS[ex.type].name + ' is already there.';
     if (!trapOkTile(p.x, p.y)) return 'Something is in the way.';
@@ -11269,21 +11520,22 @@ function defWhy(p, plan) {   /* why a new trap or post can't go at p now; plan: 
   if (!Wd.inWallZone(x, y) && !(x >= Wd.BUILD.x0 && x <= Wd.BUILD.x1 && y >= Wd.BUILD.y0 && y <= Wd.BUILD.y1)) return 'Guard posts go in or around the town, inside the glowing area.';
   if (Wd.buildingAt(world, x, y)) return 'A building is in the way.';
   if (Wd.wallAt(world, x, y)) return 'A wall is in the way: put the post just inside it.';
-  if ((S.posts || []).length + adds.length - dels.length >= postMax()) return `At most ${postMax()} guard posts at this rank.`;
-  const gone = new Set(dels.map((q) => q.x + ',' + q.y)), near = [...(S.posts || []).filter((q) => !gone.has(q.x + ',' + q.y)), ...adds];
+  if (gpList().length + adds.length - dels.length >= postMax()) return `At most ${postMax()} guard posts at this rank.`;
+  const gone = new Set(dels.map((q) => q.x + ',' + q.y)), near = [...gpList().filter((q) => !gone.has(q.x + ',' + q.y)), ...adds];
   if (near.some((q) => Math.abs(q.x - x) + Math.abs(q.y - y) < 3)) return 'Too close to another post: spread them out.';
   return '';
 }
 function defPlanList() {   /* the plan with what each would be now: new (affordable), short (not enough stock), del */
   const left = new Proxy({}, { get: (o, r) => r in o ? o[r] : (o[r] = S[r] || 0) }), cost = {}, out = [];   /* any stock a trap uses (fuel too) */
-  for (const p of defPlan.values()) if (p.op === 'del') { out.push({ ...p, st: 'del' }); if (p.kind === 'post') left.mat += 1; else for (const [r, v] of Object.entries(bCost(TRAP_DEFS[p.type]))) left[r] = (left[r] || 0) + Math.floor(v * .5); }
+  for (const p of defPlan.values()) if (p.op === 'del') { out.push({ ...p, st: 'del' }); if (p.kind === 'post') left.mat += 1; else if (p.kind === 'outpost') { for (const [r, v] of Object.entries(bCost(OP_DEF))) left[r] += Math.floor(v * .5); } else for (const [r, v] of Object.entries(bCost(TRAP_DEFS[p.type]))) left[r] = (left[r] || 0) + Math.floor(v * .5); }
   for (const p of defPlan.values()) { if (p.op === 'del') continue; const c = defCost(p), ok = Object.entries(c).every(([r, v]) => (left[r] || 0) >= v);
     if (ok) for (const [r, v] of Object.entries(c)) { left[r] -= v; cost[r] = (cost[r] || 0) + v; } out.push({ ...p, st: ok ? 'new' : 'short' }); }
   return { list: out, cost };
 }
 function defPlanBar() {
   if (!defTool()) return; const pl = defPlanList(), n = (st) => pl.list.filter((p) => p.st === st).length, add = n('new'), sh = n('short'), del = n('del');
-  const idle = sel.kind === 'post' ? `GUARD POST · ⚙${POST_COST} · ${(S.posts || []).length}/${postMax()} · tap tiles, then Confirm · tap a post to set it up`
+  const idle = sel.kind === 'outpost' ? `OUTPOST · ${costShort(bCost(OP_DEF))} · ${opList().length}/${opMax()} · tap a Stone Wall or Electric Fence, then Confirm`
+    : sel.kind === 'post' ? `GUARD POST · ⚙${POST_COST} · ${gpList().length}/${postMax()} · tap tiles, then Confirm · tap a post to set it up`
     : `${TRAP_DEFS[sel.ttype].name.toUpperCase()} · ${costShort(bCost(TRAP_DEFS[sel.ttype]))} · ${trapMap().size}/${trapMax()} · tap open ground, then Confirm · tap a spent one to re-arm`;
   $('confirmName').textContent = defPlan.size ? [add && `${add} to build · ${costShort(pl.cost) || 'free'}`, sh && `${sh} short of stock`, del && `${del} to take away`].filter(Boolean).join(' · ') : idle;
   const yb = $('yesBuild'); yb.style.display = ''; yb.textContent = 'Confirm'; yb.disabled = !(add || del); yb.style.opacity = add || del ? 1 : .45; $('noBuild').textContent = defPlan.size ? 'Cancel' : 'Done';
@@ -11298,6 +11550,13 @@ function defPlanTap(x, y) {
   const p = { kind, type, x, y, op: 'add' }, why = defWhy(p, true); if (why) { say(why); return; }
   defPlan.set(k, p); defPlanBar();
 }
+function defPlanOut(e) {   /* a tap with the Outpost tool: the wall line nearest the finger */
+  const ex = opAt(e.s, e.x, e.y); if (ex) { if (defPlan.size) { say('Confirm or cancel the plan first, then tap an Outpost to set it up.'); return; } showPost(ex); return; }
+  const wl = Wd.edgeAt(world, e.s, e.x, e.y); if (!wl || e.d > .45) { say('An Outpost goes on a Stone Wall or an Electric Fence.'); return; }
+  const q = opTile(wl), k = defKey('outpost', q.x, q.y); if (defPlan.has(k)) { defPlan.delete(k); defPlanBar(); return; }
+  const p = { kind: 'outpost', type: 'outpost', ...q, wall: q.op, op: 'add' }, why = defWhy({ ...q, kind: 'outpost' }, true); if (why) { say(why); return; }
+  defPlan.set(k, p); defPlanBar();
+}
 function defPlanConfirm() {
   const pl = defPlanList(); let built = 0, down = 0;
   for (const p of pl.list) if (p.st === 'del') { const k = defKey(p.kind, p.x, p.y);
@@ -11305,17 +11564,18 @@ function defPlanConfirm() {
     else { const ex = postAt(p.x, p.y); if (ex) { removePost(ex); down++; } }
     defPlan.delete(k); }
   for (const p of pl.list) { if (p.st === 'del') continue; const k = defKey(p.kind, p.x, p.y);
-    if (defWhy(p, false)) { defPlan.delete(k); continue; }   /* something moved in meanwhile */
+    if (defWhy(p.kind === 'outpost' ? { ...p, op: p.wall } : p, false)) { defPlan.delete(k); continue; }   /* something moved in meanwhile */
     const c = defCost(p); if (!canPay(c)) continue; payCost(c); if (p.kind === 'post') flow('mat', 'Guard posts', -POST_COST);
-    if (p.kind === 'trap') trapMap().set(p.x + ',' + p.y, { x: p.x, y: p.y, type: p.type, ch: TRAP_DEFS[p.type].ch });
+    if (p.kind === 'outpost') opBuild({ x: p.x, y: p.y, op: p.wall });
+    else if (p.kind === 'trap') trapMap().set(p.x + ',' + p.y, { x: p.x, y: p.y, type: p.type, ch: TRAP_DEFS[p.type].ch });
     else { S.posts = S.posts || []; S.posts.push({ x: p.x, y: p.y, holder: 'auto', sched: 'night', cur: null }); }
     defPlan.delete(k); built++; }
   if (built) { postsAssign(); SFX('build'); } if (built || down) { Wd.bump(world); saveGame(); ui(); }
-  const left = defPlan.size, what = sel.kind === 'post' ? (built === 1 ? 'guard post' : 'guard posts') : (built === 1 ? 'trap' : 'traps');
-  say([built && `${built} ${what} built${sel.kind === 'post' ? ' (night watch; tap one to set who and when)' : ''}`, down && `${down} taken away`, left && `${left} still planned: need more ${missText(defCost([...defPlan.values()][0]))}`].filter(Boolean).join(' · ') || 'Nothing to build.', true);
+  const left = defPlan.size, what = sel.kind === 'outpost' ? (built === 1 ? 'Outpost' : 'Outposts') : sel.kind === 'post' ? (built === 1 ? 'guard post' : 'guard posts') : (built === 1 ? 'trap' : 'traps');
+  say([built && `${built} ${what} built${sel.kind === 'outpost' ? (S.sv.some(opGunner) ? ' (tap one to set who and when)' : ' (nobody has a gun or a bow yet)') : sel.kind === 'post' ? ' (night watch; tap one to set who and when)' : ''}`, down && `${down} taken away`, left && `${left} still planned: need more ${missText(defCost([...defPlan.values()][0]))}`].filter(Boolean).join(' · ') || 'Nothing to build.', true);
   defPlanBar();
 }
-function defGhost() { return defPlan.size ? defPlanList().list.map((p) => ({ kind: p.kind, type: p.type, x: p.x, y: p.y, st: p.st })) : null; }
+function defGhost() { return defPlan.size ? defPlanList().list.map((p) => ({ kind: p.kind, type: p.type, x: p.x, y: p.y, st: p.st, wall: p.wall })) : null; }
 /* ---------------- panels (V2.27: DV2-style, big text, less clutter) ---------------- */
 let panelBack = null;
 function showPanel(title, back) {
@@ -11379,7 +11639,7 @@ const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The fir
   ammofactory: 'For when one bench is not enough. With power, a Mechanic makes 64 rounds a day.',
 };
 const BCAT = [['live', 'Living', ['tent', 'bonfire', 'barrel', 'farm', 'canteen', 'crates', 'bench', 'scrapyard', 'tradepost', 'kennel', 'garage', 'townhall', 'market', 'watertower', 'lumber', 'pallet', 'quarry', 'generator', 'turbine', 'solar', 'pole', 'fuelstill', 'radio', 'pump', 'greenhouse', 'coldstore']], ['care', 'Care', ['medic']],
-  ['train', 'Train', ['gym', 'library', 'school', 'lounge', 'range', 'track', 'sparring']], ['defend', 'Defend', ['road', 'wall:wood', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'post', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']]];
+  ['train', 'Train', ['gym', 'library', 'school', 'lounge', 'range', 'track', 'sparring']], ['defend', 'Defend', ['road', 'wall:wood', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']]];
 let bCat = 'live';
 function bImg(k, bw, bh) {   /* a picture of the 3D building, fitted to a box (empty until the 3D view is ready) */
   const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(k, Math.round(bw * 2), Math.round(bh * 2));
@@ -11388,18 +11648,21 @@ function bImg(k, bw, bh) {   /* a picture of the 3D building, fitted to a box (e
 function buildLock(k) { const d = DEFS[k]; if (d.lvl && (S.lvl || 1) < d.lvl) return `Level ${d.lvl} (the City)`; if ((d.tier || 1) > hqTier()) return 'Needs ' + hqName(d.tier); if (S.rank < d.rank) return `Level ${lvlOfRank(d.rank)}`; if (!researched(d.res)) return 'Research: ' + (RESEARCH[d.res] ? RESEARCH[d.res].name : d.res); return ''; }
 function propPic(k, fb) {   /* 3D.103 Build menu: the real 3D look of walls, gates, roads, posts and traps (falls back to the flat icon) */
   const u = (window.ZH3D) && ZH3D.ready && ZH3D.pthumb && ZH3D.pthumb(k, 208, 156); return u ? `<img src="${u}" style="width:104px;height:78px;object-fit:contain" alt="">` : fb; }
+const opLock = () => (Wd.WALL_DEFS.metal.tier > hqTier() ? hqName(Wd.WALL_DEFS.metal.tier) : '');   /* an Outpost comes with the Stone Wall */
+const toolTap = (k) => { if (k === 'outpost' && opLock()) { say(`${OP_DEF.name} needs the ${opLock()}.`); return; } startTool({ kind: k }); };
 function wallIcon(t) { if (GLASS && window.ZHIcons) return ZHIcons.svg(t === 'gate' ? 'door' : t === 'metal' ? 'wall' : 'wood', 64); return t === 'gate' ? '🚪' : t === 'metal' ? '🧱' : '🪵'; }
 /* 3D.341 (owner, 23 Nov, W249: the five menu targets, then "Yes for the same pattern"): Build in the phone look. A search field, a row of chips (For your mission, then six
    categories), a grid of big pictures with the name and the cost (locked ones last, with what they need), and a Manage list (the base, Demolish, Re-arm).
    The Glass look keeps the tabbed grid. */
 const BFOLD = [['shelter', 'Shelter', ['hq', 'tent', 'bonfire', 'medic', 'crates', 'townhall']], ['food', 'Food & water', ['barrel', 'farm', 'canteen', 'watertower', 'pump', 'greenhouse', 'coldstore']],
-  ['defend', 'Defence', ['wall:wood', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'post', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
+  ['defend', 'Defence', ['wall:wood', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
   ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelstill', 'radio']],
   ['fun', 'Fun & training', ['lounge', 'kennel', 'gym', 'library', 'school', 'range', 'track', 'sparring']]];
 function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by */
   const pp = (key, fb) => { const u = window.ZH3D && ZH3D.ready && ZH3D.pthumb && ZH3D.pthumb(key, 208, 156); return u ? `<img src="${u}" alt="">` : fb; }, ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 30) : '');
   if (k === 'road') return { k, name: 'Road', pic: pp('road', ic('road')), cost: '⚙ ' + Wd.ROAD_COST, lock: '', have: 0, attr: 'data-tool="road"' };
-  if (k === 'post') return { k, name: 'Guard Post', pic: pp('post', ic('post')), cost: '⚙ ' + POST_COST, lock: '', have: (S.posts || []).length, max: postMax(), attr: 'data-tool="post"' };
+  if (k === 'post') return { k, name: 'Guard Post', pic: pp('post', ic('post')), cost: '⚙ ' + POST_COST, lock: '', have: gpList().length, max: postMax(), attr: 'data-tool="post"' };
+  if (k === 'outpost') return { k, name: OP_DEF.name, pic: pp('outpost', ic('wall')), cost: costShort(bCost(OP_DEF)), lock: opLock(), have: opList().length, max: opMax(), attr: 'data-tool="outpost"' };
   if (k.startsWith('trap:')) { const t = k.slice(5), td = TRAP_DEFS[t]; return { k, name: td.name, pic: pp(k, td.icon), cost: costShort(bCost(td)), lock: S.rank < td.rank ? 'Level ' + lvlOfRank(td.rank) : '', have: 0, attr: `data-trap="${t}"` }; }
   if (k.startsWith('wall:')) { const t = k.slice(5), wd = Wd.WALL_DEFS[t]; return { k, name: wd.name, pic: pp(k, ic(t === 'gate' ? 'door' : t === 'metal' ? 'wall' : 'wood')), cost: costShort(bCost(wd)), lock: (wd.tier || 1) > hqTier() ? hqName(wd.tier) : S.rank < wd.rank ? 'Level ' + lvlOfRank(wd.rank) : '', have: 0, attr: `data-wall="${t}"` }; }
   const d = DEFS[k]; if (!d || (d.hidden && !(k === 'hq' && campOpen()))) return null; const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(k, 208, 156);
@@ -11426,7 +11689,7 @@ function showBuildPhone(chip) {   /* layout B (owner, 23 Nov, 21:53: "go with B"
     root.querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => buildDetail(b.dataset.b, here); });
     root.querySelectorAll('[data-wall]').forEach((b) => { b.onclick = () => { const t = b.dataset.wall; if (S.rank < Wd.WALL_DEFS[t].rank) { say(`${Wd.WALL_DEFS[t].name} needs Haven level ${lvlOfRank(Wd.WALL_DEFS[t].rank)}.`); return; } if ((Wd.WALL_DEFS[t].tier || 1) > hqTier()) { say(`${Wd.WALL_DEFS[t].name} needs the ${hqName(Wd.WALL_DEFS[t].tier)}.`); return; } startTool({ kind: 'wall', wtype: t }); }; });
     root.querySelectorAll('[data-trap]').forEach((b) => { b.onclick = () => { const t = b.dataset.trap; if (S.rank < TRAP_DEFS[t].rank) { say(`${TRAP_DEFS[t].name} needs Haven level ${lvlOfRank(TRAP_DEFS[t].rank)}.`); return; } startTool({ kind: 'trap', ttype: t }); }; });
-    root.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => startTool({ kind: b.dataset.tool === 'post' ? 'post' : 'road' }); });
+    root.querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => toolTap(b.dataset.tool); });
   };
   wire($('ib')); $('ib').querySelectorAll('[data-chip]').forEach((b) => { b.onclick = () => showBuildPhone(b.dataset.chip); });
   hvRingFollow();   /* 3D.563 the Show me ring moves from the Build button onto the thing to build (owner, 17 Dec) */
@@ -11439,7 +11702,8 @@ function showBuild() {
   endBuildMode(true); closeP(); const cat = BCAT.find((c) => c[0] === bCat) || BCAT[0];
   const cards = cat[2].map((k) => {
     if (k === 'road') return `<button class="bcard" data-tool="road"><div class="im" style="font-size:46px">${propPic('road', GLASS && window.ZHIcons ? ZHIcons.svg('road', 64) : '🛣️')}</div><div class="nm">Road</div><div class="co">⚙ ${Wd.ROAD_COST}</div></button>`;
-    if (k === 'post') return `<button class="bcard" data-tool="post"><div class="im">${propPic('post', GLASS && window.ZHIcons ? ZHIcons.svg('post', 64) : `<img class="pix" src="${postIcon()}" style="width:84px" alt="">`)}</div><div class="nm">Guard Post</div><div class="co">⚙ ${POST_COST} · ${(S.posts || []).length}/${postMax()}</div></button>`;
+    if (k === 'post') return `<button class="bcard" data-tool="post"><div class="im">${propPic('post', GLASS && window.ZHIcons ? ZHIcons.svg('post', 64) : `<img class="pix" src="${postIcon()}" style="width:84px" alt="">`)}</div><div class="nm">Guard Post</div><div class="co">⚙ ${POST_COST} · ${gpList().length}/${postMax()}</div></button>`;
+    if (k === 'outpost') { const lk = opLock(); return `<button class="bcard${lk ? ' lock' : ''}" data-tool="outpost"><div class="im" style="font-size:46px">${propPic('outpost', wallIcon('metal'))}</div><div class="nm">${OP_DEF.name}</div><div class="co">${lk ? '🔒 ' + lk : costShort(bCost(OP_DEF)) + ' · ' + opList().length + '/' + opMax()}</div></button>`; }
     if (k.startsWith('trap:')) { const t = k.slice(5), td = TRAP_DEFS[t], lk = S.rank < td.rank; return `<button class="bcard${lk ? ' lock' : ''}" data-trap="${t}"><div class="im" style="font-size:46px">${propPic('trap:' + t, td.icon)}</div><div class="nm">${td.name}</div><div class="co">${lk ? '🔒 Level ' + lvlOfRank(td.rank) : costShort(bCost(td))}</div></button>`; }
     if (k.startsWith('wall:')) { const t = k.slice(5), wd = Wd.WALL_DEFS[t], lk = S.rank < wd.rank || (wd.tier || 1) > hqTier(); return `<button class="bcard${lk ? ' lock' : ''}" data-wall="${t}"><div class="im" style="font-size:46px">${propPic('wall:' + t, wallIcon(t))}</div><div class="nm">${wd.name}</div><div class="co">${lk ? '🔒 ' + ((wd.tier || 1) > hqTier() ? hqName(wd.tier) : 'Level ' + lvlOfRank(wd.rank)) : costShort(bCost(wd))}</div></button>`; }
     const d = DEFS[k]; if (!d || d.hidden) return ''; const lk = buildLock(k);
@@ -11453,7 +11717,7 @@ function showBuild() {
   $('ib').querySelectorAll('[data-wall]').forEach((b) => { b.onclick = () => { const t = b.dataset.wall; if (S.rank < Wd.WALL_DEFS[t].rank) { say(`${Wd.WALL_DEFS[t].name} needs Haven level ${lvlOfRank(Wd.WALL_DEFS[t].rank)}.`); return; } if ((Wd.WALL_DEFS[t].tier || 1) > hqTier()) { say(`${Wd.WALL_DEFS[t].name} needs the ${hqName(Wd.WALL_DEFS[t].tier)}.`); return; } startTool({ kind: 'wall', wtype: t }); }; });
   $('ib').querySelectorAll('[data-trap]').forEach((b) => { b.onclick = () => { const t = b.dataset.trap; if (S.rank < TRAP_DEFS[t].rank) { say(`${TRAP_DEFS[t].name} needs Haven level ${lvlOfRank(TRAP_DEFS[t].rank)}.`); return; } startTool({ kind: 'trap', ttype: t }); }; });
   { const rb = $('bRearm'); if (rb) rb.onclick = () => { const n = rearmAll(); say(n ? `Re-armed ${n} trap${n > 1 ? 's' : ''}.` : 'Not enough scrap to re-arm.'); showBuild(); }; }
-  $('ib').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => startTool({ kind: b.dataset.tool === 'post' ? 'post' : 'road' }); });
+  $('ib').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => toolTap(b.dataset.tool); });
   $('bDemo').onclick = () => startTool({ kind: 'demolish' });
 }
 function buildDetail(k, back) {
@@ -12632,6 +12896,7 @@ function tapAt(px, py) {
     if (sel.kind === 'road') { tryRoad(tx, ty); return; }
     if (sel.kind === 'demolish') { tryDemolish(px, py, tx, ty); return; }
     if (sel.kind === 'wall') { if (edgeOn()) { const e = gapEdgeAt(t.x, t.y) || edgeNear(t.x, t.y); edgePlanTap(e, sel.wtype); }   /* 3D.618: a tap on a marked gap walls that gap's line */ else tryWall(tx, ty, sel.wtype); return; }
+    if (sel.kind === 'outpost') { defPlanOut(edgeNear(t.x, t.y)); return; }
     if (sel.kind === 'trap' || sel.kind === 'post') { defPlanTap(tx, ty); return; }   /* 3D.366 plan, then Confirm */
     const d = Wd.rotDef(DEFS[sel.type], sel.rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h), ls = lesSnap(tx, ty); updatePreview(ls ? ls.x : o.x, ls ? ls.y : o.y); return;   /* 17 Dec: a lesson's lit spot takes a tap anywhere on it */
   }
@@ -12649,7 +12914,7 @@ function tapAt(px, py) {
   const u = hitUnit(px, py); if (u) { unitPanel(u); return; }
   { const t0 = unproject(px, py), st = (S.sites || []).find((q) => t0.x >= q.x && t0.x < q.x + q.w && t0.y >= q.y && t0.y < q.y + q.h); if (st) { const mi = jobMiss(st), secs = Math.ceil(st.cons / 60 / simSpeedNow()); say(`${DEFS[st.type].name}: ` + (Object.keys(mi).length ? `waiting for ${costShort(mi)}. Builders bring it from the stockpile; idle survivors gather what is missing. (Demolish tool cancels it.)` : `building, ${secs >= 60 ? Math.ceil(secs / 60) + ' min' : secs + ' s'} left.`), true); return; } }
   const b = hitBuilding(px, py); if (b) { showBuildingInfo(b); return; }
-  { const t = unproject(px, py), gp = postAt(Math.floor(t.x), Math.floor(t.y)); if (gp) { showPost(gp); return; } }
+  { const t = unproject(px, py), en = world.edges && world.edges.size ? edgeNear(t.x, t.y) : null, gp = postAt(Math.floor(t.x), Math.floor(t.y)) || (en && en.d < .3 ? opAt(en.s, en.x, en.y) : null); if (gp) { showPost(gp); return; } }
   { const t = unproject(px, py), en = world.edges && world.edges.size ? edgeNear(t.x, t.y) : null, wl = Wd.wallAt(world, Math.floor(t.x), Math.floor(t.y)) || (en && en.d < .3 ? Wd.edgeAt(world, en.s, en.x, en.y) : null); if (wl) { const n = S.z.filter((z) => z.hp > 0 && z.mode === 'zbreak' && z.wallT === wl).length, hot = S.z.some((z) => z.hp > 0 && dist(z.w, wc(wl)) < 2.6); say(`${Wd.WALL_DEFS[wl.type].name} · ${Math.ceil(wl.hp)}/${wl.max} HP` + (n ? ` · ${n} zombie${n > 1 ? 's' : ''} hitting it` : '') + (wl.hp < wl.max ? (S.mat < 1 ? ' · no scrap to repair' : hot ? ' · repairs wait until zombies leave' : ' · being repaired') : '') + (wl.broken ? ' · BROKEN: zombies can walk through' : '')); return; } }
   { const t = unproject(px, py); if (isTreeSpot(Math.floor(t.x), Math.floor(t.y)) && tapTree(Math.floor(t.x), Math.floor(t.y))) return; }   /* V3D.22 */
   selected = null; closeP();
@@ -12706,7 +12971,7 @@ function simTick() { Wd.touch(); cmdTick();
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
-window.ZHG = { ordMarks: () => ordMarks(), blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
+window.ZHG = { ordMarks: () => ordMarks(), opLift: (s) => opLift(s), opLive: (p) => opLive(p), opClear: (x, y) => opClear(x, y), blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
 const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); if (S.cut && S.cut.extras) l.push(...S.cut.extras); return l; };
 /* speed study (20 Dec): o.pv is only ever replaced by a new object (nobody writes into one), so the {x, y} this tick loop made last time can be
    written over in place. PV_OWN marks such an object with whom it was made for; anything else (a pv from a save, a scene, a copy of the person)

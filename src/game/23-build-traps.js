@@ -9,13 +9,13 @@ function startTool(tool) {
   endBuildMode(true); closeP(); sel = tool; preview = null; renderAlerts(); if (typeof hvHead === 'function') hvHead();
   if (tool.kind === 'wall' && edgeOn()) { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; edgePlanBar(); }   /* 3D.361 walls on the lines: plan, then Confirm */
   else if (tool.kind === 'wall') { const wd = Wd.WALL_DEFS[tool.wtype]; $('confirmName').textContent = (edgeOn() ? `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · tap a line, or drag along the lines · two fingers move the view` : `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} per tile · tap to place, tap again to remove`) + (tool.wtype === 'metal' ? ' · tap a wood wall to upgrade' : ''); $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
-  else if (tool.kind === 'trap' || tool.kind === 'post') { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; defPlanBar(); }   /* 3D.366 traps and posts: plan, then Confirm */
+  else if (tool.kind === 'trap' || tool.kind === 'post' || tool.kind === 'outpost') { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; defPlanBar(); }   /* 3D.366 traps and posts: plan, then Confirm */
   else if (tool.kind === 'demolish') { $('confirmName').textContent = 'DEMOLISH · tap a building, road or wall to remove it · buildings and walls give back half their scrap'; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; demoPick = null; }
   else if (tool.kind === 'road') { $('confirmName').textContent = `ROAD · ${Wd.ROAD_COST} scrap per tile · tap a tile to add, tap a road to remove`; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
   else { $('yesBuild').textContent = 'Build'; $('yesBuild').style.display = ''; $('nudge').style.display = ''; $('rotBuild').style.display = ''; $('noBuild').textContent = 'CANCEL'; say('Tap the tile where the building’s SOUTH corner should sit.'); }
 }
 function updatePreview(x, y) {
-  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
+  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok) { const at = Wd.approachTile({ type: sel.type, x, y, w: d.w, h: d.h, rot: sel.rot | 0 }); if (opIn(x, y, d.w, d.h)) { chk.ok = false; chk.why = 'An Outpost is in the way: take it down first'; } else if (opIn(at.x, at.y, 1, 1)) { chk.ok = false; chk.why = 'The door would open onto an Outpost: turn it or move it'; } } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
   preview = { type: sel.type, x, y, w: d.w, h: d.h, rot: (sel.rot | 0) & 3, q: d.q, a: d.a, ok: chk.ok, why: chk.why };
   const afford = true;   /* V3D.23: a site can start before you have everything; builders bring materials as they come */
   $('confirmName').textContent = `${d.name.toUpperCase()} · ${d.w}×${d.h}` + (moving ? ' · MOVE (free)' : sel.upgFrom ? ` · UPGRADE · ${costShort(bCost(d))}` : ` · ${costShort(bCost(d))}`) + (!chk.ok ? ' · ' + chk.why.toUpperCase() : !moving && !canPay(bCost(d)) ? ' · STILL NEED ' + missText(bCost(d)).toUpperCase() : '') + (chk.ok ? (() => { const pv = { type: sel.type, x, y, w: d.w, h: d.h }, c = combos(pv); comboCache.map.delete(pv); return c.names.length ? ' · ★ ' + c.names.map((n) => n.split(' (')[0]).join(', ') : ''; })() : '');
@@ -86,8 +86,9 @@ function sitesTick() {   /* V3D.12/23: work counts down once every material is i
     const d0 = DEFS[b.type], n = DEFS[u.to]; b.upg = null;
     if (u.place || n.w * n.h !== b.w * b.h) {   /* 3D.41 */
       /* B59 (long test, 13 Dec): when its spot was taken, the building took the new type but kept its old size, and a load gave it the new size on top of its neighbour (the Workshop over the Kennel). Now it grows into another free spot that covers its old one, or waits. */
-      let sp = u.place && Wd.placementCheck(world, u.place.x, u.place.y, Wd.rotDef(n, u.place.rot), b).ok ? u.place : null, moved = false;
-      if (!sp) for (let rot = 0; rot < 4 && !sp; rot++) { const rd = Wd.rotDef(n, rot); for (let y = b.y - rd.h + 1; y <= b.y + b.h - 1 && !sp; y++) for (let x = b.x - rd.w + 1; x <= b.x + b.w - 1 && !sp; x++) if (Wd.placementCheck(world, x, y, rd, b).ok) { sp = { x, y, rot }; moved = true; } }
+      const opTop = (x, y, d) => opIn(x, y, d.w, d.h);   /* it never grows over an Outpost */
+      let sp = u.place && Wd.placementCheck(world, u.place.x, u.place.y, Wd.rotDef(n, u.place.rot), b).ok && !opTop(u.place.x, u.place.y, Wd.rotDef(n, u.place.rot)) ? u.place : null, moved = false;
+      if (!sp) for (let rot = 0; rot < 4 && !sp; rot++) { const rd = Wd.rotDef(n, rot); for (let y = b.y - rd.h + 1; y <= b.y + b.h - 1 && !sp; y++) for (let x = b.x - rd.w + 1; x <= b.x + b.w - 1 && !sp; x++) if (Wd.placementCheck(world, x, y, rd, b).ok && !opTop(x, y, rd)) { sp = { x, y, rot }; moved = true; } }
       if (!sp) { b.upg = u; u.cons = 250; u.blockedT = (u.blockedT || 0) + 1; if (u.blockedT % 24 === 1) say(`Something was built where the ${n.name} was meant to grow, and there is no room beside the ${d0.name}: clear a spot next to it and it will finish.`, true); continue; }
       const pd = Wd.rotDef(n, sp.rot); Object.assign(b, { x: sp.x, y: sp.y, rot: sp.rot | 0, w: pd.w, h: pd.h }); pushUnitsOut(b); if (moved) say(`Something was built where the ${n.name} was meant to grow: it grew into the free spot beside it.`, true); }
     b.type = u.to; b.q = n.q; b.a = n.a; if (b.max) { b.max = bMax(b); b.hp = b.max; } Wd.bump(world);
@@ -141,8 +142,8 @@ function tryDemolish(px, py, x, y) {   /* V2.33: one Demolish tool for buildings
   const b = hitBuilding(px, py) || Wd.buildingAt(world, x, y);
   if (b) { if (demoPick === b) { demoPick = null; selected = null; demolish(b); startTool({ kind: 'demolish' }); return; } demoPick = b; selected = { kind: 'building', ref: b }; say(`Tap ${DEFS[b.type].name} again to demolish it (+${Math.floor(DEFS[b.type].mat * .5)} scrap).`); return; }
   demoPick = null; selected = null;
-  if (edgeOn()) { const t = unproject(px, py), e = edgeNear(t.x, t.y), ex = e.d < .3 && world.edges.get(Wd.ekey(e.s, e.x, e.y)); if (ex) { const wd = Wd.WALL_DEFS[ex.type]; if (!confirmTile('e' + e.s, e.x, e.y, `Tap the ${wd.name} again to remove it (half the cost back).`)) return; world.edges.delete(Wd.ekey(e.s, e.x, e.y)); Wd.bump(world); refundCost(bCost(wd), .5); say(wd.name + ' removed.'); checkPerimeter(); saveGame(); ui(); return; } }   /* 3D.359 a wall on a line */
-  { const gp = postAt(x, y); if (gp) { if (!confirmTile('p', x, y, 'Tap the guard post again to remove it (+1 part).')) return; removePost(gp); say('Guard post removed.'); ui(); return; } }
+  if (edgeOn()) { const t = unproject(px, py), e = edgeNear(t.x, t.y), ex = e.d < .3 && world.edges.get(Wd.ekey(e.s, e.x, e.y)); if (ex) { const wd = Wd.WALL_DEFS[ex.type]; if (!confirmTile('e' + e.s, e.x, e.y, `Tap the ${wd.name} again to remove it (half the cost back).${opAt(e.s, e.x, e.y) ? ' The Outpost on it comes down too.' : ''}`)) return; world.edges.delete(Wd.ekey(e.s, e.x, e.y)); Wd.bump(world); refundCost(bCost(wd), .5); say(wd.name + ' removed.'); opTidy(); checkPerimeter(); saveGame(); ui(); return; } }   /* 3D.359 a wall on a line */
+  { const gp = postAt(x, y); if (gp) { if (!confirmTile('p', x, y, gp.op ? 'Tap the Outpost again to remove it (half the cost back).' : 'Tap the guard post again to remove it (+1 part).')) return; removePost(gp); say(gp.op ? 'Outpost removed.' : 'Guard post removed.'); ui(); return; } }
   { const tp = trapAt(x, y); if (tp) { if (!confirmTile('t', x, y, `Tap the ${TRAP_DEFS[tp.type].name} again to remove it (half the cost back).`)) return; trapMap().delete(x + ',' + y); refundCost(bCost(TRAP_DEFS[tp.type]), .5); Wd.bump(world); say(TRAP_DEFS[tp.type].name + ' removed.'); saveGame(); ui(); return; } }
   const wl = Wd.wallAt(world, x, y); if (wl) { if (!confirmTile('w', x, y, `Tap the ${Wd.WALL_DEFS[wl.type].name} again to remove it (half the cost back).`)) return; world.walls.delete(Wd.key(x, y)); Wd.bump(world); refundCost(bCost(Wd.WALL_DEFS[wl.type]), .5); say(Wd.WALL_DEFS[wl.type].name + ' removed.'); checkPerimeter(); saveGame(); ui(); return; }
   if (Wd.isRoad(world, x, y)) { if (!confirmTile('r', x, y, 'Tap the road again to remove it.')) return; world.roads.delete(Wd.key(x, y)); Wd.bump(world); say('Road removed.'); saveGame(); ui(); return; }
@@ -291,12 +292,13 @@ function moveBuilding(b) { world.buildings = world.buildings.filter((q) => q !==
    was laid, as far as the stock goes (the rest stays planned); Cancel throws the plan away; leaving the tool throws it away too.
    tryTrap and tryPost are unchanged (the bot and the tests still place with them). */
 const defPlan = new Map();   /* 't'|'p' + x,y -> { kind: 'trap' | 'post', type, x, y, op: 'add' | 'del' } */
-const defKey = (kind, x, y) => (kind === 'post' ? 'p' : 't') + x + ',' + y;
-const defTool = () => !!sel && (sel.kind === 'trap' || sel.kind === 'post');
-const defCost = (p) => p.kind === 'post' ? { mat: POST_COST } : bCost(TRAP_DEFS[p.type]);
+const defKey = (kind, x, y) => (kind === 'post' ? 'p' : kind === 'outpost' ? 'o' : 't') + x + ',' + y;
+const defTool = () => !!sel && (sel.kind === 'trap' || sel.kind === 'post' || sel.kind === 'outpost');
+const defCost = (p) => p.kind === 'outpost' ? bCost(OP_DEF) : p.kind === 'post' ? { mat: POST_COST } : bCost(TRAP_DEFS[p.type]);
 function defWhy(p, plan) {   /* why a new trap or post can't go at p now; plan: also count what is planned (not p itself) */
   const others = plan ? [...defPlan.values()].filter((q) => q !== p && q.kind === p.kind && !(q.x === p.x && q.y === p.y)) : [];
   const adds = others.filter((q) => q.op === 'add'), dels = others.filter((q) => q.op === 'del');
+  if (p.kind === 'outpost') return opWhy(p, adds, dels);
   if (p.kind === 'trap') {
     const td = TRAP_DEFS[p.type], ex = trapAt(p.x, p.y); if (ex) return 'A ' + TRAP_DEFS[ex.type].name + ' is already there.';
     if (!trapOkTile(p.x, p.y)) return 'Something is in the way.';
@@ -308,21 +310,22 @@ function defWhy(p, plan) {   /* why a new trap or post can't go at p now; plan: 
   if (!Wd.inWallZone(x, y) && !(x >= Wd.BUILD.x0 && x <= Wd.BUILD.x1 && y >= Wd.BUILD.y0 && y <= Wd.BUILD.y1)) return 'Guard posts go in or around the town, inside the glowing area.';
   if (Wd.buildingAt(world, x, y)) return 'A building is in the way.';
   if (Wd.wallAt(world, x, y)) return 'A wall is in the way: put the post just inside it.';
-  if ((S.posts || []).length + adds.length - dels.length >= postMax()) return `At most ${postMax()} guard posts at this rank.`;
-  const gone = new Set(dels.map((q) => q.x + ',' + q.y)), near = [...(S.posts || []).filter((q) => !gone.has(q.x + ',' + q.y)), ...adds];
+  if (gpList().length + adds.length - dels.length >= postMax()) return `At most ${postMax()} guard posts at this rank.`;
+  const gone = new Set(dels.map((q) => q.x + ',' + q.y)), near = [...gpList().filter((q) => !gone.has(q.x + ',' + q.y)), ...adds];
   if (near.some((q) => Math.abs(q.x - x) + Math.abs(q.y - y) < 3)) return 'Too close to another post: spread them out.';
   return '';
 }
 function defPlanList() {   /* the plan with what each would be now: new (affordable), short (not enough stock), del */
   const left = new Proxy({}, { get: (o, r) => r in o ? o[r] : (o[r] = S[r] || 0) }), cost = {}, out = [];   /* any stock a trap uses (fuel too) */
-  for (const p of defPlan.values()) if (p.op === 'del') { out.push({ ...p, st: 'del' }); if (p.kind === 'post') left.mat += 1; else for (const [r, v] of Object.entries(bCost(TRAP_DEFS[p.type]))) left[r] = (left[r] || 0) + Math.floor(v * .5); }
+  for (const p of defPlan.values()) if (p.op === 'del') { out.push({ ...p, st: 'del' }); if (p.kind === 'post') left.mat += 1; else if (p.kind === 'outpost') { for (const [r, v] of Object.entries(bCost(OP_DEF))) left[r] += Math.floor(v * .5); } else for (const [r, v] of Object.entries(bCost(TRAP_DEFS[p.type]))) left[r] = (left[r] || 0) + Math.floor(v * .5); }
   for (const p of defPlan.values()) { if (p.op === 'del') continue; const c = defCost(p), ok = Object.entries(c).every(([r, v]) => (left[r] || 0) >= v);
     if (ok) for (const [r, v] of Object.entries(c)) { left[r] -= v; cost[r] = (cost[r] || 0) + v; } out.push({ ...p, st: ok ? 'new' : 'short' }); }
   return { list: out, cost };
 }
 function defPlanBar() {
   if (!defTool()) return; const pl = defPlanList(), n = (st) => pl.list.filter((p) => p.st === st).length, add = n('new'), sh = n('short'), del = n('del');
-  const idle = sel.kind === 'post' ? `GUARD POST · ⚙${POST_COST} · ${(S.posts || []).length}/${postMax()} · tap tiles, then Confirm · tap a post to set it up`
+  const idle = sel.kind === 'outpost' ? `OUTPOST · ${costShort(bCost(OP_DEF))} · ${opList().length}/${opMax()} · tap a Stone Wall or Electric Fence, then Confirm`
+    : sel.kind === 'post' ? `GUARD POST · ⚙${POST_COST} · ${gpList().length}/${postMax()} · tap tiles, then Confirm · tap a post to set it up`
     : `${TRAP_DEFS[sel.ttype].name.toUpperCase()} · ${costShort(bCost(TRAP_DEFS[sel.ttype]))} · ${trapMap().size}/${trapMax()} · tap open ground, then Confirm · tap a spent one to re-arm`;
   $('confirmName').textContent = defPlan.size ? [add && `${add} to build · ${costShort(pl.cost) || 'free'}`, sh && `${sh} short of stock`, del && `${del} to take away`].filter(Boolean).join(' · ') : idle;
   const yb = $('yesBuild'); yb.style.display = ''; yb.textContent = 'Confirm'; yb.disabled = !(add || del); yb.style.opacity = add || del ? 1 : .45; $('noBuild').textContent = defPlan.size ? 'Cancel' : 'Done';
@@ -337,6 +340,13 @@ function defPlanTap(x, y) {
   const p = { kind, type, x, y, op: 'add' }, why = defWhy(p, true); if (why) { say(why); return; }
   defPlan.set(k, p); defPlanBar();
 }
+function defPlanOut(e) {   /* a tap with the Outpost tool: the wall line nearest the finger */
+  const ex = opAt(e.s, e.x, e.y); if (ex) { if (defPlan.size) { say('Confirm or cancel the plan first, then tap an Outpost to set it up.'); return; } showPost(ex); return; }
+  const wl = Wd.edgeAt(world, e.s, e.x, e.y); if (!wl || e.d > .45) { say('An Outpost goes on a Stone Wall or an Electric Fence.'); return; }
+  const q = opTile(wl), k = defKey('outpost', q.x, q.y); if (defPlan.has(k)) { defPlan.delete(k); defPlanBar(); return; }
+  const p = { kind: 'outpost', type: 'outpost', ...q, wall: q.op, op: 'add' }, why = defWhy({ ...q, kind: 'outpost' }, true); if (why) { say(why); return; }
+  defPlan.set(k, p); defPlanBar();
+}
 function defPlanConfirm() {
   const pl = defPlanList(); let built = 0, down = 0;
   for (const p of pl.list) if (p.st === 'del') { const k = defKey(p.kind, p.x, p.y);
@@ -344,14 +354,15 @@ function defPlanConfirm() {
     else { const ex = postAt(p.x, p.y); if (ex) { removePost(ex); down++; } }
     defPlan.delete(k); }
   for (const p of pl.list) { if (p.st === 'del') continue; const k = defKey(p.kind, p.x, p.y);
-    if (defWhy(p, false)) { defPlan.delete(k); continue; }   /* something moved in meanwhile */
+    if (defWhy(p.kind === 'outpost' ? { ...p, op: p.wall } : p, false)) { defPlan.delete(k); continue; }   /* something moved in meanwhile */
     const c = defCost(p); if (!canPay(c)) continue; payCost(c); if (p.kind === 'post') flow('mat', 'Guard posts', -POST_COST);
-    if (p.kind === 'trap') trapMap().set(p.x + ',' + p.y, { x: p.x, y: p.y, type: p.type, ch: TRAP_DEFS[p.type].ch });
+    if (p.kind === 'outpost') opBuild({ x: p.x, y: p.y, op: p.wall });
+    else if (p.kind === 'trap') trapMap().set(p.x + ',' + p.y, { x: p.x, y: p.y, type: p.type, ch: TRAP_DEFS[p.type].ch });
     else { S.posts = S.posts || []; S.posts.push({ x: p.x, y: p.y, holder: 'auto', sched: 'night', cur: null }); }
     defPlan.delete(k); built++; }
   if (built) { postsAssign(); SFX('build'); } if (built || down) { Wd.bump(world); saveGame(); ui(); }
-  const left = defPlan.size, what = sel.kind === 'post' ? (built === 1 ? 'guard post' : 'guard posts') : (built === 1 ? 'trap' : 'traps');
-  say([built && `${built} ${what} built${sel.kind === 'post' ? ' (night watch; tap one to set who and when)' : ''}`, down && `${down} taken away`, left && `${left} still planned: need more ${missText(defCost([...defPlan.values()][0]))}`].filter(Boolean).join(' · ') || 'Nothing to build.', true);
+  const left = defPlan.size, what = sel.kind === 'outpost' ? (built === 1 ? 'Outpost' : 'Outposts') : sel.kind === 'post' ? (built === 1 ? 'guard post' : 'guard posts') : (built === 1 ? 'trap' : 'traps');
+  say([built && `${built} ${what} built${sel.kind === 'outpost' ? (S.sv.some(opGunner) ? ' (tap one to set who and when)' : ' (nobody has a gun or a bow yet)') : sel.kind === 'post' ? ' (night watch; tap one to set who and when)' : ''}`, down && `${down} taken away`, left && `${left} still planned: need more ${missText(defCost([...defPlan.values()][0]))}`].filter(Boolean).join(' · ') || 'Nothing to build.', true);
   defPlanBar();
 }
-function defGhost() { return defPlan.size ? defPlanList().list.map((p) => ({ kind: p.kind, type: p.type, x: p.x, y: p.y, st: p.st })) : null; }
+function defGhost() { return defPlan.size ? defPlanList().list.map((p) => ({ kind: p.kind, type: p.type, x: p.x, y: p.y, st: p.st, wall: p.wall })) : null; }
