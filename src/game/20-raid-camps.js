@@ -19,20 +19,20 @@ const CAMP_KIT = {
   hollow: { homes: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent'], kit: ['candles', 'ragpole', 'stakes', 'bones'], street: 'ragpole', tower: 'ragpole' },
   green: { homes: ['cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'house', 'house'], kit: ['beds', 'hay', 'fruit', 'scarecrow', 'line', 'beds'], street: 'fruit' },
 };
-const CAMP_PLAN = {
+const CAMP_PLAN = {   /* 20 Dec balance sweep (tools/balance/sh_camps.js): tough set so a town's usual squad at the level it meets the faction gets out with full bags about half the time (sneaking in with medkits: about 8 in 10). Was: toll .95, foundry 1.4, quar 1.1, helix 1.2, hollow 1, green 1.1 */
   toll: { dirt: ['#9a8566', '#93805f', '#9e896a', '#8d7a5c'], path: '#b59c74', flag: '#b83a2e', inner: ['hq3', 'armory', 'ammobench'], mid: ['warehouse', 'storage', 'workshop', 'medic', 'kennel', 'generator', 'crates'], outer: ['barrel', 'barrel', 'well', 'farm', 'farm', 'tent', 'tent', 'tent', 'scrapyard', 'bonfire', 'bonfire'],
-    guards: [['raider', 5], ['raiderG', 3]], workers: 5, tough: .95, reinFirst: 70, reinEvery: 30, reinN0: 3, reinMax: 8, hear: 5, ground: '#8a7d68', yard: '#9a8a70', fence: '#6b4a2e' },
+    guards: [['raider', 5], ['raiderG', 3]], workers: 5, tough: 1.3, reinFirst: 70, reinEvery: 30, reinN0: 3, reinMax: 8, hear: 5, ground: '#8a7d68', yard: '#9a8a70', fence: '#6b4a2e' },
   foundry: { dirt: ['#8b857b', '#837d73', '#8f897e', '#7d776d'], path: '#a39a8a', flag: '#c9772e',
     inner: ['hq3', 'workshop', 'armory'], mid: ['warehouse', 'generator', 'ammobench', 'scrapyard', 'storage', 'quarry', 'crates'], outer: ['scrapyard', 'lumber', 'barrel', 'well', 'cabin', 'cabin', 'cabin', 'generator', 'bonfire', 'crates', 'tent'],
-    guards: [['raiderG', 4], ['raider', 5]], workers: 6, tough: 1.4, reinFirst: 35, reinEvery: 28, reinN0: 3, reinMax: 9, hear: 6, ground: '#77736d', yard: '#857f76', fence: '#4f4a46' },
+    guards: [['raiderG', 4], ['raider', 5]], workers: 6, tough: 1.05, reinFirst: 35, reinEvery: 28, reinN0: 3, reinMax: 9, hear: 6, ground: '#77736d', yard: '#857f76', fence: '#4f4a46' },
   quar: { dirt: ['#8c8e74', '#85876d', '#909278', '#7f8168'], path: '#a8a88c', flag: '#4d6b45', inner: ['hq3', 'armory', 'ammofactory'], mid: ['barracks', 'clinic', 'generator', 'storage', 'warehouse', 'radio', 'crates'], outer: ['tent', 'tent', 'tent', 'tent', 'floodlight', 'floodlight', 'barrel', 'well', 'bonfire', 'crates', 'kennel'],
-    guards: [['raiderG', 5], ['raider', 3]], workers: 4, tough: 1.1, reinFirst: 30, reinEvery: 28, reinN0: 3, reinMax: 9, hear: 6, ground: '#7d8068', yard: '#888a72', fence: '#55583f' },
+    guards: [['raiderG', 5], ['raider', 3]], workers: 4, tough: .83, reinFirst: 30, reinEvery: 28, reinN0: 3, reinMax: 9, hear: 6, ground: '#7d8068', yard: '#888a72', fence: '#55583f' },
   helix: { dirt: ['#a9afb1', '#a2a8aa', '#aeb4b6', '#9ba1a3'], path: '#c6cbcc', flag: '#3f8fb5', inner: ['hq3', 'hospital', 'workshop'], mid: ['generator', 'generator', 'coldstore', 'clinic', 'storage', 'pump', 'kennel'], outer: ['tent', 'tent', 'tent', 'floodlight', 'floodlight', 'solar', 'solar', 'barrel', 'crates', 'kennel', 'medic'],
-    guards: [['raiderG', 5], ['raider', 4]], workers: 5, tough: 1.2, reinFirst: 30, reinEvery: 26, reinN0: 3, reinMax: 10, hear: 6, ground: '#9aa0a2', yard: '#aeb4b6', fence: '#7d8588' },
+    guards: [['raiderG', 5], ['raider', 4]], workers: 5, tough: .8, reinFirst: 30, reinEvery: 26, reinN0: 3, reinMax: 10, hear: 6, ground: '#9aa0a2', yard: '#aeb4b6', fence: '#7d8588' },
   hollow: { dirt: ['#6f6672', '#69606c', '#746b77', '#635b66'], path: '#877e8a', flag: '#7a5aa8', inner: ['hq2', 'canteen', 'storage'], mid: ['medic', 'crates', 'crates', 'bonfire', 'bonfire', 'bonfire', 'kennel'], outer: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'farm', 'barrel', 'bonfire', 'bonfire', 'kennel'],
-    guards: [['raider', 9], ['raiderB', 2]], workers: 8, tough: 1, reinFirst: 50, reinEvery: 24, reinN0: 4, reinMax: 12, hear: 4, ground: '#6d6470', yard: '#776d79', fence: '#463f49' },
+    guards: [['raider', 9], ['raiderB', 2]], workers: 8, tough: 1.5, reinFirst: 50, reinEvery: 24, reinN0: 4, reinMax: 12, hear: 4, ground: '#6d6470', yard: '#776d79', fence: '#463f49' },
   green: { dirt: ['#93a45a', '#8c9d54', '#98a95f', '#869750'], path: '#b89a66', flag: '#5f9a3c', inner: ['hq2', 'armory', 'clinic'], mid: ['storage', 'greenhouse', 'canteen', 'well', 'crates', 'medic'], outer: ['field', 'field', 'field', 'farm', 'farm', 'barrel', 'barrel', 'water', 'cabin', 'cabin', 'cabin', 'bonfire'],
-    guards: [['raiderB', 3], ['raider', 3]], workers: 7, tough: 1.1, reinFirst: 55, reinEvery: 30, reinN0: 2, reinMax: 6, hear: 5, ground: '#7f8f5e', yard: '#93a06a', fence: '#8a6038' },
+    guards: [['raiderB', 3], ['raider', 3]], workers: 7, tough: 2.4, reinFirst: 55, reinEvery: 30, reinN0: 2, reinMax: 6, hear: 5, ground: '#7f8f5e', yard: '#93a06a', fence: '#8a6038' },
 };
 const rint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 function campLoot(type, H) {   /* what each building holds */
@@ -306,15 +306,21 @@ function campReinforce() {   /* 3D.128 once the alarm is up, patrols come back t
 /* the practice page (owner: "a test page in the game for that function"): try any stronghold or camp with a ready-made squad;
    nothing is lost or gained, and the town waits. Open it from Town > Defense, or with ?shtest=1. */
 let prBack = null, prPick = '';
+/* overnight 20 Dec (playtest of the Stronghold test page): the squad's power beside each place's recommendation, and the level set to the first one whose squad meets it; the gloom line names every place it covers */
+const PR_LVS = [3, 5, 8, 10, 12, 15, 18, 20], PR_WP = ['machete', 'rifle', 'pistol', 'crossbow', 'sledge', 'shotgun', 'katana', 'rifle'];
+const prPow = (n, lv) => shPower(PR_WP.slice(0, n).map((w) => ({ l: lv, eq: { weapon: ITEMS[w] ? w : 'bat' } })), true);
+const prRecLv = (k, n) => { const D = SH_DEFS[k]; return D && D.rec ? PR_LVS.find((lv) => prPow(n, lv) >= D.rec) || PR_LVS[PR_LVS.length - 1] : 6; };
+const prRecTxt = (k, P) => { const pw = prPow(P.n, P.lv), r = SH_DEFS[k].rec; return `rec. ${r} · squad <b style="color:${pw >= r ? '#7bbf5a' : '#e0705a'}">${pw}</b>`; };
+const prGloom = () => 'the gloom (' + Object.keys(SH_GLOOM).map((k) => (EXP_DEFS[k] || { name: k }).name.replace(/^The /, 'the ')).join(', ').replace(/, ([^,]*)$/, ' and $1') + ')';
 function practicePhone(back) {   /* 3D.370 (W249, W270): Stronghold practice like a settings form: Place and Town level as rows that open a list with a tick,
      squad size and day / night as segmented controls, one wide Start; what it is and the controls behind "How it works ›" */
   const P = expSel.pr, D = (k) => EXP_DEFS[k] || {}, nm = (k) => esc((D(k).name || k).replace('Raid: ', '')), ic = (k) => D(k).icon || (SH_DEFS[k].raid ? '⚔' : '🏚'), ch = `<i class="phChv">${phG('ch', 14)}</i>`;
   const grp = (x) => `<div class="phCard">${x}</div>`, sec = (t) => `<div class="phSec">${t}</div>`, tick = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#9fe07a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const seg = (attr, opts, cur) => `<div class="phSeg">${opts.map(([v, t]) => `<button data-${attr}="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const maps = Object.keys(SH_DEFS), pick = (k, v) => `<div class="phR" data-pk="${k}" role="button"><span class="k">${v}</span><span class="v"></span>${ch}</div>`;
-  let h = '<div class="phSet phPrac">';
+  let h = '<div class="phSet phPrac">' + (SHLAB ? `<div class="phCard"><div class="phPad"><b>Stronghold test</b><br>The new stronghold play, kept out of the real game: ${prGloom()} and the closer camera. Nothing is saved.</div></div>` : '');
   if (prPick === 'map') {
-    const row = (k) => `<div class="phR" data-pm="${k}" role="button"><span class="em">${ic(k)}</span><span class="k">${nm(k)}</span><span class="v"></span><span class="tk">${P.map === k ? tick : ''}</span></div>`;
+    const row = (k) => `<div class="phR" data-pm="${k}" role="button"><span class="em">${ic(k)}</span><span class="k">${nm(k)}</span><span class="v">${SHLAB && !SH_DEFS[k].raid ? prRecTxt(k, P) : ''}</span><span class="tk">${P.map === k ? tick : ''}</span></div>`;
     h += sec('Strongholds') + grp(maps.filter((k) => !SH_DEFS[k].raid).map(row).join('')) + sec('Faction camps') + grp(maps.filter((k) => SH_DEFS[k].raid).map(row).join(''));
   } else if (prPick === 'lv') {
     h += sec('Sets the map\'s size and the squad\'s level') + grp([3, 5, 8, 10, 12, 15, 18, 20].map((n) => `<div class="phR" data-pl="${n}" role="button"><span class="k">Level ${n}</span><span class="v"></span><span class="tk">${P.lv === n ? tick : ''}</span></div>`).join(''));
@@ -330,7 +336,7 @@ function practicePhone(back) {   /* 3D.370 (W249, W270): Stronghold practice lik
   showPanel(prPick === 'map' ? 'Place' : prPick === 'lv' ? 'Town level' : 'Practice', prPick ? () => { prPick = ''; showShPractice(); } : back); if (prPick) $('pBack').dataset.t = 'Practice'; else if (back) $('pBack').dataset.t = 'Town';
   const re = () => showShPractice();
   $('ib').querySelectorAll('[data-pk]').forEach((b) => { b.onclick = () => { prPick = b.dataset.pk; re(); }; });
-  $('ib').querySelectorAll('[data-pm]').forEach((b) => { b.onclick = () => { P.map = b.dataset.pm; prPick = ''; re(); }; });
+  $('ib').querySelectorAll('[data-pm]').forEach((b) => { b.onclick = () => { P.map = b.dataset.pm; if (SHLAB) P.lv = prRecLv(P.map, P.n); prPick = ''; re(); }; });
   $('ib').querySelectorAll('[data-pl]').forEach((b) => { b.onclick = () => { P.lv = +b.dataset.pl; prPick = ''; re(); }; });
   $('ib').querySelectorAll('[data-pn]').forEach((b) => { b.onclick = () => { P.n = +b.dataset.pn; re(); }; });
   $('ib').querySelectorAll('[data-pt]').forEach((b) => { b.onclick = () => { P.night = b.dataset.pt === '1'; re(); }; });
@@ -342,15 +348,15 @@ function showShPractice(back) {
   if (back !== undefined) { prBack = typeof back === 'function' ? back : null; prPick = ''; }
   if (phoneOn() && !practicePhone(prBack)) return;
   if (!phoneOn()) {
-  $('ib').innerHTML = `<div class="card"><b>🎯 Stronghold practice</b><div class="sm">Try every control with a ready-made squad. Nothing is lost or gained, and the town waits while you play.</div></div>
-    <div class="sm">Map</div><div class="row" style="flex-wrap:wrap;gap:6px">${maps.map((k) => `<button class="vehB ${P.map === k ? 'on' : ''}" data-pm="${k}">${(EXP_DEFS[k] || {}).icon || (SH_DEFS[k].raid ? '⚔' : '🏚')} ${esc((EXP_DEFS[k] || {}).name || k)}<small>${SH_DEFS[k].raid ? 'faction camp' : 'rec. ' + SH_DEFS[k].rec}</small></button>`).join('')}</div>
+  $('ib').innerHTML = `<div class="card"><b>${SHLAB ? '🧪 Stronghold test' : '🎯 Stronghold practice'}</b><div class="sm">${SHLAB ? `The new stronghold play, kept out of the real game: ${prGloom()} and the closer camera. Nothing is saved. ` : ''}Try every control with a ready-made squad. Nothing is lost or gained, and the town waits while you play.</div></div>
+    <div class="sm">Map</div><div class="row" style="flex-wrap:wrap;gap:6px">${maps.map((k) => `<button class="vehB ${P.map === k ? 'on' : ''}" data-pm="${k}">${(EXP_DEFS[k] || {}).icon || (SH_DEFS[k].raid ? '⚔' : '🏚')} ${esc((EXP_DEFS[k] || {}).name || k)}<small>${SH_DEFS[k].raid ? 'faction camp' : SHLAB ? prRecTxt(k, P) : 'rec. ' + SH_DEFS[k].rec}</small></button>`).join('')}</div>
     ${('')}
     <div class="sm">Squad size</div><div class="row" style="gap:6px">${[4, 5, 6, 7, 8].map((n) => `<button class="vehB ${P.n === n ? 'on' : ''}" data-pn="${n}">${n}</button>`).join('')}</div>
     <div class="sm">Town level (the map's size and the squad's level)</div><div class="row" style="gap:6px;flex-wrap:wrap">${[3, 5, 8, 10, 12, 15, 18, 20].map((n) => `<button class="vehB ${P.lv === n ? 'on' : ''}" data-pl="${n}">Lv ${n}</button>`).join('')}</div>
     ${SH_DEFS[P.map].raid ? `<div class="sm">Time (faction camps)</div><div class="row" style="gap:6px"><button class="vehB ${P.night ? '' : 'on'}" data-pt="0">☀️ Day</button><button class="vehB ${P.night ? 'on' : ''}" data-pt="1">🌙 Night<small>guards see less, workers sleep</small></button></div>` : ''}
     <button class="act go" id="prGo" style="margin-top:10px">Start practice</button>
     <div class="sm" style="margin-top:8px"><b>Controls:</b> drag to look around, pinch or scroll to zoom. Tap a survivor (or 👥 All) to take control. Then tap the floor to move, an enemy to attack, a door to open or shut it. A 🔒 locked door: tap it and someone forces the lock (Mechanics, Scavengers and Engineers are quicker), or blow it open with a 💣. You can't see into a room until its door opens: it may hold supplies, nothing, or a nest. <b>Faction camps:</b> tap a building to send the squad at it; once it's down, tap it again to loot it. Stay unseen as long as you can: once the alarm goes up, the patrols come for you (the armoury and hall guards stay at their posts), and a bigger patrol arrives at the gate every half minute, so take what you came for and get out. Until they see you the squad holds its fire. At night the guards see and hear less far and the workers sleep. 🏃 Get out leaves through the gate with what you took. The fence can be broken (tap a section, or bomb it) to make your own way in, but guards close by will hear it. The selected survivor's stance, ability and ✦ critical show above the bottom bar.</div>`;
-  $('ib').querySelectorAll('[data-pm]').forEach((b) => { b.onclick = () => { P.map = b.dataset.pm; showShPractice(); }; }); $('ib').querySelectorAll('[data-pg]').forEach((b) => { b.onclick = () => { P.goal = b.dataset.pg; showShPractice(); }; });
+  $('ib').querySelectorAll('[data-pm]').forEach((b) => { b.onclick = () => { P.map = b.dataset.pm; if (SHLAB) P.lv = prRecLv(P.map, P.n); showShPractice(); }; }); $('ib').querySelectorAll('[data-pg]').forEach((b) => { b.onclick = () => { P.goal = b.dataset.pg; showShPractice(); }; });
   $('ib').querySelectorAll('[data-pt]').forEach((b) => { b.onclick = () => { P.night = b.dataset.pt === '1'; showShPractice(); }; }); $('ib').querySelectorAll('[data-pn]').forEach((b) => { b.onclick = () => { P.n = +b.dataset.pn; showShPractice(); }; }); $('ib').querySelectorAll('[data-pl]').forEach((b) => { b.onclick = () => { P.lv = +b.dataset.pl; showShPractice(); }; });
   }
   $('prGo').onclick = () => { if (S.sh) { say('A squad is already inside.'); return; } const jobs = ['Guard', 'Police Officer', 'Medic', 'Scavenger', 'Mechanic', 'Engineer', 'Guard', 'Police Officer'], wp = ['machete', 'rifle', 'pistol', 'crossbow', 'sledge', 'shotgun', 'katana', 'rifle'], ar = P.lv >= 9 ? 'kevlar' : P.lv >= 6 ? 'leather' : null;

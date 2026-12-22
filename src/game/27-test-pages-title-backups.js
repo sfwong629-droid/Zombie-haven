@@ -196,6 +196,72 @@ function svtStart() {
   svtPut(); svtApply(); svtAim(); addEventListener('resize', () => setTimeout(svtAim, 60));
   const clean = () => { if (S.z.length) { for (const z of S.z) z.escaped = true; S.z = []; } requestAnimationFrame(clean); }; clean();   /* no zombies on the stage */
 }
+/* 3D.580 Stronghold test (?shlab=1, owner, 19 Dec: "can you do a stronghold test app in the game like the zombie and building and character. I don't want
+   to mix it into the actual game"): the practice page with what is being tried for strongholds switched on (SHLAB): the gloom (the Clinic first), the
+   closer camera and its zoom-out limit. The real game's strongholds and practice stay as they were. Never saves, like the other test pages. */
+/* 3D.593 (owner, 20 Dec: "The strong hold test is not working at all. It is giving me an error"): the Tests sheet opened each test by clicking its title-screen button, and the live page's index.html has no Stronghold test or Building test button, so the tap threw. Each row now opens its test page itself. */
+function ptGoTest(k) { const q = new URLSearchParams(location.search); q.set(k, '1'); location.search = q.toString(); }
+function shlabStart() { S.mission = null; simSpeed = 1; S.z = []; const exit = () => { const q = new URLSearchParams(location.search); q.delete('shlab'); location.search = q.toString(); };
+  expSel.pr = { map: 'clinic', n: 4, goal: 'loot', lv: prRecLv('clinic', 4), night: false }; document.documentElement.classList.add('shlabPage');   /* overnight 20 Dec: the level the Clinic recommends; the page hides the town's own top bar, mission and alerts (css/cozy.css) */ const open = () => { if (!worldOK) return setTimeout(open, 300); showShPractice(exit); const b = $('pBack'); if (b) b.dataset.t = 'Exit'; }; setTimeout(open, 600); }   /* after the world has loaded (the loading card covered it) */
+/* Building test (?bld=1, owner, 18 Dec: "Put all of them into a new test like the survivor and zombie where I can view them", then "We need to
+   show them on the actual map so we can see the scale and actual look"): every building stands on the real map, at the game's own scale and
+   camera, beside the Camp, with the founders walking about. Tap a card, or Back / Next, and the camera goes to it; Zoom steps the camera in
+   and out (pinch and drag work too); Close-up shows it alone, big, and Turn walks round it there. Old look / New look reloads the page with
+   the study's look (?look=2) or the look the game has now (?look=1). Never saves, like the other test pages. */
+let bldType = null, bldAng = 0, bldTimer = 0, bldClose = false, bldZ = 1.5; const bldAt = {};
+const bldLook = () => (QS.get('look') === '2' || (QS.get('look') !== '1' && (() => { try { return localStorage.getItem('zhLook') !== '1'; } catch (e) { return true; } })()));   /* 3D.605: the new look is the default */
+let BLD_LIST = [];
+function bldLayout() {   /* every kind once, packed round the Camp with a tile between, on the biggest territory */
+  Wd.setTerritory(Wd.TERRITORY.length - 1);
+  const hq = world.buildings.find((b) => b.type === 'hq'); world.buildings = hq ? [hq] : []; world.sites = [];
+  const B = Wd.BUILD, cx = hq ? hq.x + hq.w / 2 : (B.x0 + B.x1) / 2, cy = hq ? hq.y + hq.h / 2 : (B.y0 + B.y1) / 2, cand = [];
+  for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) cand.push([x, y, Math.hypot(x - cx, (y - cy) * 1.05)]);
+  cand.sort((p, q) => p[2] - q[2]);
+  const near = (x, y, w, h) => world.buildings.some((b) => !(x + w + 1 <= b.x || b.x + b.w + 1 <= x || y + h + 1 <= b.y || b.y + b.h + 1 <= y));
+  const big = BLD_LIST.slice().sort((p, q) => (DEFS[q].w * DEFS[q].h) - (DEFS[p].w * DEFS[p].h));   /* the big ones first, nearest the Camp */
+  for (const t of big) { if (t === 'hq' && hq) { bldAt[t] = hq; continue; } const d = DEFS[t];
+    for (const [x, y] of cand) if (!near(x, y, d.w, d.h) && Wd.footprintCheck(world, x, y, d).ok) { const b = { type: t, x, y, w: d.w, h: d.h, rot: 0, hp: 100, max: 100, lvl: 1, q: d.q, a: d.a, staff: null, bldTest: true }; world.buildings.push(b); bldAt[t] = b; break; } }
+  for (const [tx, ty] of [...TREE_SPOTS, ...ROCK_SPOTS]) if (world.buildings.some((b) => tx >= b.x - 1 && tx <= b.x + b.w && ty >= b.y - 1 && ty <= b.y + b.h)) { const n = treeNode(tx, ty); n.left = 0; n.regrow = 1e9; }   /* owner 19 Dec ("being blocked by the tree"): no tree or rock on or beside a test building */
+  Wd.bump(world); if (window.ZH3D && ZH3D.dirty) ZH3D.dirty();
+}
+function bldGo() { const b = bldAt[bldType]; if (b) { centerOn(b.x + b.w / 2, b.y + b.h / 2, bldZ); selected = { kind: 'building', ref: b }; } }   /* the game's own selection ring marks it */
+function bldDraw() {
+  const st = $('bldStage'), im = $('bldImg'); if (!st || !im || !bldType) return; const D = DEFS[bldType] || {};
+  $('zooInfo').innerHTML = `<b>${esc(D.name || bldType)}</b> · ${D.w || 1} × ${D.h || 1} tiles · ${BLD_LIST.indexOf(bldType) + 1} of ${BLD_LIST.length} · ${bldLook() ? 'new look' : 'the look now'}${bldAt[bldType] ? '' : ' · no room on the map for it'}`;
+  document.querySelectorAll('#zooPanel .zc').forEach((b) => b.classList.toggle('on', b.dataset.t === bldType)); $('bldTurn').style.display = bldClose ? '' : 'none'; $('bldZoom').style.display = bldClose ? 'none' : ''; $('bldCU').textContent = bldClose ? 'On the map' : 'Close-up';
+  st.style.display = bldClose ? 'block' : 'none'; if (!bldClose) return;
+  const r = st.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, Math.round(r.width * dpr)), H = Math.max(150, Math.round(r.height * dpr));
+  const u = window.ZH3D && ZH3D.bview ? ZH3D.bview(bldType, W, H, bldAng) : null;
+  if (!u) { clearTimeout(bldTimer); bldTimer = setTimeout(bldDraw, 300); $('zooInfo').textContent = 'Loading the models…'; return; } im.src = u;
+}
+function bldShow(t) { bldType = t; bldAng = 0; bldGo(); bldDraw(); const b = document.querySelector(`#zooPanel .zc[data-t="${t}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+function bldStart() {
+  S.mission = null; simSpeed = 1; S.z = []; BLD_LIST = Object.keys(DEFS).filter((t) => t !== 'house' && t !== 'inn'); bldLayout();   /* owner 19 Dec ("Yes, drop them"): the old hidden House and Shelter are left out */ S.veh = { pickup: {}, cart: {} };   /* owner 19 Dec: the Garage shows the vehicle the player owns; the test parks a pickup in it */
+  const st = document.createElement('div'); st.id = 'bldStage'; st.innerHTML = '<img id="bldImg" alt="">';
+  Object.assign(st.style, { display: 'none', position: 'absolute', left: '0', right: '0', top: 'env(safe-area-inset-top)', bottom: '0', zIndex: '21', background: 'radial-gradient(ellipse at 50% 62%, #6f8a4a 0%, #4a6236 45%, #1c2620 100%)', touchAction: 'none' });
+  const d = document.createElement('div'); d.id = 'zooPanel'; d.className = 'zooPanel svt';
+  Object.assign(d.style, { backdropFilter: 'none', webkitBackdropFilter: 'none', background: 'rgba(16, 22, 28, .88)' });   /* owner 18 Dec (lag on iPhone): no blur behind a big panel over the moving map */
+  d.innerHTML = `<div class="zh"><b>Building test</b><span class="sm">${BLD_LIST.length} buildings · <span id="bldFps">…</span></span><button class="act zs" id="bldLook">${bldLook() ? 'Show old look' : 'Show new look'}</button><button class="act zs" id="zooExit">Exit</button></div>`
+    + `<div class="zrow">${BLD_LIST.map((t) => `<button class="zc" data-t="${t}"><b>${esc((DEFS[t] || {}).name || t)}</b><small>${(DEFS[t] || {}).w || 1} × ${(DEFS[t] || {}).h || 1}</small></button>`).join('')}</div>`
+    + `<div class="zinfo" id="zooInfo"></div><div class="zbtns zact"><button class="act" id="bldPrev">◀ Back</button><button class="act" id="bldNext">Next ▶</button><button class="act" id="bldZoom">Zoom</button><button class="act" id="bldTurn">Turn ⟳</button><button class="act" id="bldCU">Close-up</button></div>`;
+  $('world').appendChild(st); $('world').appendChild(d); $('app').classList.add('svtOn'); document.documentElement.classList.add('svtOn');
+  const im = $('bldImg'); Object.assign(im.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' });
+  const fit = () => { st.style.bottom = (d.getBoundingClientRect().height + 16) + 'px'; bldDraw(); }; addEventListener('resize', () => setTimeout(fit, 60));
+  d.querySelectorAll('.zc').forEach((b) => { b.onclick = () => bldShow(b.dataset.t); });
+  const step = (k) => bldShow(BLD_LIST[(BLD_LIST.indexOf(bldType) + k + BLD_LIST.length) % BLD_LIST.length]);
+  $('bldPrev').onclick = () => step(-1); $('bldNext').onclick = () => step(1); $('bldTurn').onclick = () => { bldAng += Math.PI / 4; bldDraw(); };
+  $('bldZoom').onclick = () => { const Z = [1.5, 2.6, .9, .55]; bldZ = Z[(Z.indexOf(bldZ) + 1) % Z.length]; bldGo(); };
+  $('bldCU').onclick = () => { bldClose = !bldClose; bldAng = 0; fit(); };
+  $('bldLook').onclick = () => { const q = new URLSearchParams(location.search); q.set('look', bldLook() ? '1' : '2'); if (bldType) q.set('b', bldType); location.search = q.toString(); };
+  $('zooExit').onclick = () => { const q = new URLSearchParams(location.search); q.delete('bld'); q.delete('b'); location.search = q.toString(); };
+  { let x0 = null, a0 = 0, last = 0; st.addEventListener('pointerdown', (e) => { x0 = e.clientX; a0 = bldAng; st.setPointerCapture(e.pointerId); });
+    st.addEventListener('pointermove', (e) => { if (x0 === null) return; const now = performance.now(); if (now - last < 70) return; last = now; bldAng = a0 + (e.clientX - x0) / 90; bldDraw(); });
+    st.addEventListener('pointerup', () => { x0 = null; }); st.addEventListener('pointercancel', () => { x0 = null; }); }
+  const t0 = QS.get('b'); bldType = BLD_LIST.includes(t0) ? t0 : BLD_LIST[0]; setTimeout(() => { fit(); bldShow(bldType); }, 50);
+  setInterval(() => { const e = $('bldFps'); if (e && window.ZH3D && ZH3D.fps) e.textContent = Math.round(ZH3D.fps) + ' fps';
+  }, 1000);   /* owner 18 Dec: frames a second on this phone (the game draws at most 30) */
+  const clean = () => { S.hour = 10.5; if (S.z.length) { for (const z of S.z) z.escaped = true; S.z = []; } requestAnimationFrame(clean); }; clean();   /* daylight all the time, no zombies */
+}
 function zooStart() {
   S.mission = null; simSpeed = 1;
   const d = document.createElement('div'); d.id = 'zooPanel'; d.className = 'zooPanel';
@@ -233,7 +299,7 @@ function showTitle() {
   $('tCont').style.display = latest ? 'block' : 'none'; if (latest) { $('tCont').innerHTML = `Continue<small>${esc(latest[1].name)} · Day ${latest[1].day}</small>`; $('tCont').onclick = () => playSlot(latest[0]); }
   if (document.documentElement.classList.contains('cozy')) { const t = document.querySelector('.tLogo .tsub'); if (t) t.textContent = 'a cozy end of the world'; $('tStart').textContent = 'New game'; }
   ttButton();   /* 3D.379 W274 */
-  $('tStart').onclick = showSlots; { const zb = $('tZoo'); if (zb) zb.onclick = () => { const q = new URLSearchParams(location.search); q.set('zoo', '1'); location.search = q.toString(); }; } { const sb = $('tSvt'); if (sb) sb.onclick = () => { const q = new URLSearchParams(location.search); q.set('svt', '1'); location.search = q.toString(); }; } { const gb = $('tGear'); if (gb) gb.onclick = () => { const q = new URLSearchParams(location.search); q.set('gear', '1'); location.search = q.toString(); }; }   /* 3D.151 */   /* 3D.32 */ { const R = Object.entries(records()).sort((a, b) => b[1].score - a[1].score)[0]; $('tVer').textContent = 'ver ' + VERSION + ((' · ' + BUILD_TAG)) + (R ? ` · 🏆 ${R[1].score} (${(STARTS[R[0].split('/')[0]] || STARTS.camp).name}, ${(DIFFS[R[0].split('/')[1]] || DIFFS.normal).name})` : ''); }
+  $('tStart').onclick = showSlots; { const zb = $('tZoo'); if (zb) zb.onclick = () => { const q = new URLSearchParams(location.search); q.set('zoo', '1'); location.search = q.toString(); }; } { const sb = $('tSvt'); if (sb) sb.onclick = () => { const q = new URLSearchParams(location.search); q.set('svt', '1'); location.search = q.toString(); }; } { const gb = $('tGear'); if (gb) gb.onclick = () => { const q = new URLSearchParams(location.search); q.set('gear', '1'); location.search = q.toString(); }; } { const lb = $('tShlab'); if (lb) lb.onclick = () => { const q = new URLSearchParams(location.search); q.set('shlab', '1'); location.search = q.toString(); }; } { const bb = $('tBld'); if (bb) bb.onclick = () => { const q = new URLSearchParams(location.search); q.set('bld', '1'); location.search = q.toString(); }; }   /* Building test (owner, 18 Dec) */   /* 3D.151 */   /* 3D.32 */ { const R = Object.entries(records()).sort((a, b) => b[1].score - a[1].score)[0]; $('tVer').textContent = 'ver ' + VERSION + ((' · ' + BUILD_TAG)) + (R ? ` · 🏆 ${R[1].score} (${(STARTS[R[0].split('/')[0]] || STARTS.camp).name}, ${(DIFFS[R[0].split('/')[1]] || DIFFS.normal).name})` : ''); }
   if (phoneOn()) phTitle();   /* 3D.402 W280: the starting screen as a phone */
 }
 /* 3D.402 (W280 step 1, the starting screen; owner, 28 Nov: "C the first time, then B, with D behind a long press"; then "Start with the starting screen"):
@@ -245,12 +311,23 @@ const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio
 const PT_TIN = '<svg viewBox="0 0 40 52" width="100%" height="100%"><rect x="4" y="6" width="32" height="40" rx="3" fill="#b8bcc2"/><rect x="4" y="16" width="32" height="20" fill="#c9412f"/><text x="20" y="30" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FF</text><ellipse cx="20" cy="6" rx="16" ry="4" fill="#d9dce0" stroke="#8f949a"/><path d="M4 46a16 4 0 0 0 32 0" fill="none" stroke="#8f949a"/></svg>';
 const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
-/* 3D.562: picking up the phone asks whose it is, once (the name stays with the phone, OPTS.me; Settings can change it later). Skip leaves it blank. */
+/* 3D.562: picking up the phone asks whose it is (the name stays with the phone, OPTS.me; Settings → Your name changes it).
+   Owner, 21 Dec ("We need to ask for the player name to start. Dialogue like 'your call' should include the players name"): asked before every
+   new town while no name is kept (the home screen's New town too, not only the phone on the road), and no Skip: That's me waits for a name. */
 function meAsk(go) {
-  if (meName() || OPTS.meAsked) { go(); return; } const b = $('ptBox'); if (!b) { go(); return; }
-  const s = ptSheet(`<h3>Whose phone is this?</h3><p>The others will call you by it.</p><input id="meIn" class="hlField" maxlength="18" placeholder="Your name" autocomplete="off" enterkeyhint="done" aria-label="Your name" style="margin:12px 0 14px;width:100%"><div class="ptBt"><button id="meNo">Skip</button><button id="meOk" class="go">That's me</button></div>`, (s) => {
-    const done = (keep) => { const v = keep ? (s.querySelector('#meIn').value || '').trim().replace(/[<>{}]/g, '').slice(0, 18) : ''; OPTS.me = v; OPTS.meAsked = 1; saveOpts(); ptSheetClose(); go(); };
-    s.querySelector('#meOk').onclick = () => done(true); s.querySelector('#meNo').onclick = () => done(false); const i = s.querySelector('#meIn'); i.onkeydown = (e) => { if (e.key === 'Enter') done(true); }; setTimeout(() => i.focus(), 60); });
+  if (meName() || OPTS.meTest || !phoneOn()) { go(); return; }   /* meTest: the checks in tools/qa start without a name (lib.js) */
+  /* owner, 21 Dec: "maybe make a page that seems like starting of a phone set up to put the first and last name": a setup page, as Hello (the
+     town's name) is; the four call you by your first name (OPTS.me), the last name is kept as OPTS.meLast. Cancel goes back to the phone. */
+  const old = $('hlBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'hlBox'; box.dataset.pg = 'me'; document.body.appendChild(box);
+  const clean = (v) => (v || '').trim().replace(/[<>{}]/g, '').slice(0, 18);
+  box.innerHTML = `<div class="hlBg"></div><div class="hlTop"><button id="meCancel">Cancel</button></div><div class="hlBody"><div class="meAv"><svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor"><circle cx="12" cy="8.2" r="4.3"/><path d="M3.6 21.2c.6-4.6 4-7.4 8.4-7.4s7.8 2.8 8.4 7.4z"/></svg></div><h1 class="hlH1">Your Name</h1><div class="hlSub">The others will call you by your first name.</div>`
+    + `<div class="hlList meList"><label class="meRow"><span>First</span><input id="meIn" maxlength="18" placeholder="First name" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-label="First name"></label><label class="meRow"><span>Last</span><input id="meLast" maxlength="18" placeholder="Last name" autocomplete="family-name" autocapitalize="words" enterkeyhint="done" aria-label="Last name"></label></div></div>`
+    + `<button class="hlGo" id="meOk" disabled>Continue</button>`;
+  const f = $('meIn'), l = $('meLast'), ok = $('meOk');
+  const done = () => { const v = clean(f.value); if (!v) { f.focus(); return; } OPTS.me = v; OPTS.meLast = clean(l.value); OPTS.meAsked = 1; saveOpts(); box.remove(); go(); };
+  f.oninput = () => { ok.disabled = !clean(f.value); }; ok.onclick = done;
+  f.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); l.focus(); } }; l.onkeydown = (e) => { if (e.key === 'Enter') done(); };
+  $('meCancel').onclick = () => { box.remove(); phTitle(); }; setTimeout(() => f.focus(), 60);
 }
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
@@ -300,7 +377,6 @@ function helloSetup(slot, pg, nm) {
    voices are parked). Its subtitles are in the picture; the list below is only for a phone that cannot load it. */
 const PL_CLIPS = {
   v8: { src: 'assets/video/V8_channel6_kling_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', "We are getting reports from St. Mary's Hospital tonight.", "We don't know yet what we are seeing.", 'Police are asking people to stay indoors.', "If you're leaving, leave now."] } };
-const PL_FOUR = '<img class="plFour" src="assets/phone/photo/made_it.webp" alt="" draggable="false">';   /* review of 13 Dec (U93, W297): the four's approved photo (T0, at dawn) as the wallpaper, in place of four black shapes */
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
 }
@@ -317,28 +393,44 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
 }
 /* W321 (owner, 15 Dec: "Yes, go"; docs/project/45-STORY-OPENING-SLOWER.md, Act 1): the prologue plays itself, about 60 s, nobody has to tap. A year ago, an ordinary evening:
    Mum, the groceries and the school's group chat arrive one by one with their sounds, Channel 6 cuts in with V8 (3D.562: no Forever Fresh advert), the missed calls stack,
-   the phone buzzes, the glass cracks, black. Then ONE YEAR LATER, cracked, Lena's text. A tap hurries what is on screen (never needed); Skip is always there.
+   the phone buzzes, the glass cracks, black. Then the first night and the year on the same phone (plFirstNight, plYear). A tap hurries what is on screen (never needed); Skip is always there.
    done(true) = Skip (Hello at once, as before); done(false) = the whole prologue was seen: the game starts and Acts 2 to 4 play in 3D (25b-scenes.js). */
 /* 3D.562 (owner, 17 Dec: "It doesn't seem to explain how the player meet the 4 people. Its just kind of random."; picked "Lena found you on Route 9"):
    after the glass cracks, the phone wakes on the first night: Lena's texts from a number you don't know. She dragged you off Route 9, put her number in
-   your phone, and in the morning tells you the tent: her, Marcus, Amy and Ben, you're the fifth. Then a year of her texts goes by in three, and ONE YEAR
-   LATER. Draft words (Lena all lower-case, as in the Haven chat). With your name ({me}): she asks it and you answer; without, those two are left out. */
-const PL_NIGHT = [['d', 'Saturday, 15 October · 02:14'], ['l', "hey. it's lena. the girl from the road"], ['l', 'you were out cold on route 9. i dragged you into the camp'], ['l', "put my number in your phone. don't wander off again"],
-  ['d', '07:30'], ['l', 'what do i call you', 1], ['m', '{me}', 1], ['l', "tent 9. me, marcus, amy, ben. you're the fifth"], ['m', 'thank you'], ['l', "don't. you'd have done the same. probably"],
-  ['d', 'Day 40'], ['l', 'your watch. 2am'], ['d', 'Day 212'], ['l', 'one tin short again. not you. relax'], ['d', 'Day 365'], ['l', 'one year. happy anniversary i guess']];
+   your phone, and in the morning tells you the tent: her, Marcus, Amy and Ben, you're the fifth. W326 (owner, 22 Dec: "going from a year before to a year after, it's just very hard to follow"): the four come with their faces, names and jobs; then the year itself goes by on the
+   same phone, one day counter from Day 1 to Day 365 with three of her texts on the way (plYear), and the last one leads straight to the fire where the game's first
+   scene opens (ONE YEAR LATER). The alarm text is no longer shown before that calm scene: it arrives inside it, when the bell rings (25b-scenes.js). Draft words (Lena all lower-case, as in the Haven chat). With your name ({me}): she asks it and you answer; without, those two are left out. */
+const PL_NIGHT = [['d', 'Saturday, 15 October · 02:14'], ['l', "hey. it's lena. the girl from the road"], ['l', 'you were passed out on route 9, so i dragged you back to our camp'], ['l', "i put my number in your phone in case you wake up and don't know where you are"],
+  ['d', '07:30'], ['l', "so what's your name?", 1], ['m', '{me}', 1], ['l', "come find us in tent 9. it's me, marcus, amy and ben, and you make five"], ['f', 'four'], ['m', 'thank you for getting me out of there'], ['l', "you'd have done the same for me. i think lol"]];
+const PL_YEAR = [[1, ''], [40, "you're on watch at 2am btw. don't fall asleep"], [212, "someone took a tin of food again. i know it wasn't you"], [365, "it's been a year today. happy anniversary i guess", "can't sleep. come sit by the fire with us"]];
 async function plFirstNight(box, sleep, sfx, gone) {
   if (!$('plNightCss')) document.head.insertAdjacentHTML('beforeend', `<style id="plNightCss">#plBox .plNight{position:absolute;inset:0;background:#0d0e11;display:flex;flex-direction:column;padding:calc(54px + env(safe-area-inset-top)) 14px 24px;box-sizing:border-box}
 #plBox .plNh{display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:10px;border-bottom:.5px solid rgba(255,255,255,.14)}#plBox .plNh i{width:44px;height:44px;border-radius:50%;background:#6b7180;display:flex;align-items:center;justify-content:center;font:600 20px -apple-system,system-ui,sans-serif;font-style:normal}#plBox .plNh b{font:600 13px -apple-system,system-ui,sans-serif;opacity:.85}
 #plBox .plNl{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding-top:8px}#plBox .plNb{max-width:76%;padding:8px 12px;border-radius:18px;font:400 16px/1.25 -apple-system,system-ui,sans-serif;animation:plNin .25s ease-out}
 #plBox .plNb.l{align-self:flex-start;background:#2c2d31}#plBox .plNb.m{align-self:flex-end;background:#2f7cf6}#plBox .plNd{align-self:center;font:600 11px -apple-system,system-ui,sans-serif;opacity:.5;margin:8px 0 2px;animation:plNin .25s ease-out}
+#plBox .plNf{align-self:stretch;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:12px 6px;margin:3px 0;border-radius:18px;background:#1b1c20;animation:plNin .3s ease-out}#plBox .plNf>span{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}#plBox .plNf .hvF{border-radius:50%;overflow:hidden;display:block}#plBox .plNf .hvF>*{width:100%;height:100%}#plBox .plNf img{width:100%;height:100%;object-fit:cover;display:block}#plBox .plNf b{font:700 14px -apple-system,system-ui,sans-serif;margin-top:4px}#plBox .plNf small{font:500 12px -apple-system,system-ui,sans-serif;opacity:.7}
 @keyframes plNin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}</style>`);
   const v = document.createElement('div'); v.className = 'plNight'; v.innerHTML = `<div class="plNh"><i>?</i><b class="plNw">+1 (555) 014-2290</b></div><div class="plNl"></div>`; box.appendChild(v);
   const L = v.querySelector('.plNl'), me = meName(); box.querySelector('.plBlack').classList.remove('on');
   for (const [k, t, needMe] of PL_NIGHT) { if (gone()) return; if (needMe && !me) continue;
-    const e = document.createElement('div'); e.className = k === 'd' ? 'plNd' : 'plNb ' + k; e.textContent = meSub(t); L.appendChild(e);
-    if (k === 'l' && t.startsWith('tent 9')) { v.querySelector('.plNh i').textContent = 'L'; v.querySelector('.plNh i').style.background = '#d9483b'; v.querySelector('.plNw').textContent = 'Lena'; }   /* you saved her number */
-    if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : Math.max(1700, 900 + t.length * 45)); }
+    const e = document.createElement('div'); e.className = k === 'd' ? 'plNd' : k === 'f' ? 'plNf' : 'plNb ' + k; if (k === 'f') e.innerHTML = [['Lena', 'finds things'], ['Marcus', 'keeps watch'], ['Amy', 'the medic'], ['Ben', 'grows food']].map(([n, j]) => `<span>${hvFace(n, 58)}<b>${n}</b><small>${j}</small></span>`).join(''); else e.textContent = meSub(t); L.appendChild(e);
+    if (k === 'l' && t.includes('tent 9')) { v.querySelector('.plNh i').textContent = 'L'; v.querySelector('.plNh i').style.background = '#d9483b'; v.querySelector('.plNw').textContent = 'Lena'; }   /* you saved her number */
+    if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : k === 'f' ? 4200 : Math.max(1700, 900 + t.length * 45)); }
   if (gone()) return; await sleep(1200); box.querySelector('.plBlack').classList.add('on'); await sleep(1100); v.remove();
+}
+/* W326: the year, on the same cracked phone: a day counter that runs from 1 to 365 and stops for a text; the sky behind it goes from autumn through winter and summer to autumn again */
+async function plYear(box, sleep, sfx, gone) {
+  if (!$('plYearCss')) document.head.insertAdjacentHTML('beforeend', `<style id="plYearCss">#plBox .plYear{position:absolute;inset:0;transition:background-color .9s linear;background-image:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.62))}#plBox .plYear .ptCrack{opacity:.4}
+#plBox .plYd{position:absolute;left:0;right:0;top:25%;text-align:center;color:#fff}#plBox .plYd small{display:block;font:700 17px -apple-system,system-ui,sans-serif;letter-spacing:.3em;text-indent:.3em;opacity:.85}#plBox .plYd b{display:block;font:800 104px/1.05 -apple-system,system-ui,sans-serif;letter-spacing:-3px;font-variant-numeric:tabular-nums}#plBox .plYd span{display:block;font:600 17px -apple-system,system-ui,sans-serif;opacity:.8;margin-top:2px}
+#plBox .plYt{position:absolute;left:14px;right:14px;top:56%;display:flex;flex-direction:column;gap:8px}#plBox .plYt .ptN{animation:plNin .3s ease-out}</style>`);
+  const v = document.createElement('div'); v.className = 'plYear'; v.innerHTML = `${PT_CRACK}<div class="plYd"><small>DAY</small><b></b><span></span></div><div class="plYt"></div>`; box.appendChild(v);
+  const n = v.querySelector('.plYd b'), m = v.querySelector('.plYd span'), T = v.querySelector('.plYt'), sky = ['#8a5a3c', '#5a4a50', '#3f5470', '#46607c', '#4f6a78', '#4f7560', '#5d8050', '#6f8a48', '#8f8a44', '#9a7a3e', '#96683a', '#8a5a3c', '#8a5a3c'];
+  const paint = (d) => { const t = new Date(2001, 9, 14 + d); n.textContent = d; m.textContent = t.toLocaleString('en-US', { month: 'long' }); v.style.backgroundColor = sky[Math.min(12, Math.floor(d / 30.5))]; };
+  paint(1); box.querySelector('.plBlack').classList.remove('on'); await sleep(1500); let at = 1;
+  for (const [to, ...tx] of PL_YEAR.slice(1)) { const from = at, k = Math.max(9, Math.round((to - from) / 7)); T.innerHTML = '';
+    for (let i = 1; i <= k; i++) { if (gone()) return; paint(Math.round(from + (to - from) * i / k)); if (i % 3 === 0) sfx('tap'); await sleep(75); } at = to;
+    for (const t of tx) { if (gone()) return; T.insertAdjacentHTML('beforeend', `<div class="ptN"><span class="ptT" style="background:#d9483b">L</span><span class="t"><span class="a"><span>Lena</span><span>now</span></span><b>${esc(t)}</b></span></div>`); sfx('ping'); await sleep(Math.max(2100, 1100 + t.length * 45)); } }
+  if (gone()) return; await sleep(500); box.querySelector('.plBlack').classList.add('on'); await sleep(1000); v.remove();
 }
 function prologue(done) {
   if (!phoneOn()) { done(true); return; }
@@ -355,11 +447,12 @@ function prologue(done) {
   const clock = (tm, pct) => { box.querySelector('.ptTm').textContent = tm; box.querySelector('.ptSt').innerHTML = st('Valley Mobile · LTE', pct); };
   box.className = 'pl then';
   box.innerHTML = `<div class="ptSt"></div><div class="ptD">Friday, 14 October</div><div class="ptTm"></div><div class="plNs"></div><div class="plBlack"></div><button class="plSkip" id="plSkip">Skip</button>`;
+  { const c = document.createElement('div'); c.className = 'plOpen'; c.innerHTML = '<b>Friday, 14 October</b><span>The day it started</span>'; box.insertBefore(c, $('plSkip')); setTimeout(() => c.classList.add('go'), 2600); setTimeout(() => c.remove(), 3600); }   /* W326: a date to count the year from */
   clock('18:42', .87);
   $('plSkip').onclick = () => finish(true);
   box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
   (async () => {
-    await sleep(1800); if (fin) return;
+    await sleep(4400); if (fin) return;
     add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(3200); if (fin) return;
     add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(3200); if (fin) return;
     add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(3200); if (fin) return;
@@ -374,11 +467,7 @@ function prologue(done) {
     box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
     box.querySelector('.plBlack').classList.add('on'); await sleep(1900); if (fin) return;
     await plFirstNight(box, sleep, sfx, () => fin); if (fin) return;   /* 3D.562: how you met the four (owner, 17 Dec: "Lena found you on Route 9") */
-    box.className = 'pl later';
-    box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}<div class="ptSt">${st('No service', .04, true)}</div><div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
-      <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', esc(meSub('run{, me}. now.')))}</div><div class="plBlack on"></div><button class="plSkip" id="plSkip">Skip</button>`;
-    $('plSkip').onclick = () => finish(true); await sleep(60); box.querySelector('.plBlack').classList.remove('on'); await sleep(1400); if (fin) return;
-    glow('plLena'); sfx('buzz'); await sleep(6500); if (fin) return;
+    await plYear(box, sleep, sfx, () => fin); if (fin) return;   /* W326: then straight on to the camp: the first scene says ONE YEAR LATER */
     finish(false);
   })();
 }
@@ -389,8 +478,8 @@ function ptSheet(html, wire) { const b = $('ptBox'); ptSheetClose(); const s = d
 function ptSheetClose() { const s = $('ptSheet'); if (s) s.remove(); }
 function ptTestsSheet() {
   const row = (id, bg, n, d) => `<button class="ptR" id="${id}"><span class="ptT" style="background:${bg};width:40px;height:40px;border-radius:10px"></span><span><b>${n}</b><small>${d}</small></span></button>`;
-  ptSheet(`<h3>Tests</h3>${row('ptTT', 'linear-gradient(180deg,#8a6fd0,#5a3fa3)', 'Test towns', 'Ready-made towns, up to level 20')}${row('ptZoo', 'linear-gradient(180deg,#7aa35a,#4f7a36)', 'Zombie test', 'Every zombie, one at a time')}${row('ptSvt', 'linear-gradient(180deg,#c75f80,#93405c)', 'Survivor test', 'A survivor and their moves')}${row('ptGear', 'linear-gradient(180deg,#cb7a42,#9a5528)', 'Gear test', 'Gear on a survivor')}`, (s) => {
-    s.querySelector('#ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); }; s.querySelector('#ptZoo').onclick = () => $('tZoo').click(); s.querySelector('#ptSvt').onclick = () => $('tSvt').click(); s.querySelector('#ptGear').onclick = () => $('tGear').click(); });
+  ptSheet(`<h3>Tests</h3>${row('ptTT', 'linear-gradient(180deg,#8a6fd0,#5a3fa3)', 'Test towns', 'Ready-made towns, up to level 20')}${row('ptZoo', 'linear-gradient(180deg,#7aa35a,#4f7a36)', 'Zombie test', 'Every zombie, one at a time')}${row('ptSvt', 'linear-gradient(180deg,#c75f80,#93405c)', 'Survivor test', 'A survivor and their moves')}${row('ptGear', 'linear-gradient(180deg,#cb7a42,#9a5528)', 'Gear test', 'Gear on a survivor')}${row('ptBld', 'linear-gradient(180deg,#5d8aa8,#3f6a86)', 'Building test', 'Every building, one at a time')}${row('ptShlab', 'linear-gradient(180deg,#5a5f6e,#2e323c)', 'Stronghold test', 'The new stronghold play, kept out of the game')}`, (s) => {
+    s.querySelector('#ptTT').onclick = () => { ptClose(); ttArm = null; showTestTowns(); }; s.querySelector('#ptZoo').onclick = () => ptGoTest('zoo'); s.querySelector('#ptSvt').onclick = () => ptGoTest('svt'); s.querySelector('#ptGear').onclick = () => ptGoTest('gear'); s.querySelector('#ptBld').onclick = () => ptGoTest('bld'); s.querySelector('#ptShlab').onclick = () => ptGoTest('shlab'); });
 }
 function ptRename(i, name) {   /* the town's name in its save (and the day backup, so a damaged save keeps it) */
   const k = SLOT_KEYS[i]; name = String(name || '').trim().slice(0, 22); if (!name) return false;
@@ -431,7 +520,7 @@ function phTitle(mode) {
   const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
   if (mode === 'found') {
     box.innerHTML = `<div class="ptDim ptRoad"></div><span class="ptTin" style="left:11%;top:66%;--r:-64deg;width:40px">${PT_TIN}</span><span class="ptTin" style="right:10%;top:25%;--r:40deg;width:32px">${PT_TIN}</span><span class="ptTin" style="right:18%;top:76%;--r:100deg;width:28px">${PT_TIN}</span>`
-      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">23:17</span><span class="ptFn"><b>LENA</b>${esc(meSub('{me }') + 'where are you??')}</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
+      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">04:52</span><span class="ptFn"><b>LENA</b>${esc(meSub('{me }') + 'where are you??')}</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
       + `<div class="ptTap">Tap to pick it up</div><div class="ptBrand">ZOMBIE HAVEN</div>`;
     $('ptPick').onclick = () => meAsk(() => ptNew());
   } else if (mode === 'lock') {
@@ -453,13 +542,15 @@ function phTitle(mode) {
     const places = ptPlaces(), shotOf = (i) => { try { return localStorage.getItem(SLOT_KEYS[i] + '_shot'); } catch (e) { return null; } };
     const tiles = places.map(([i, x]) => { if (!x) return app('ptP' + i, '<span class="ptT ptEmpty"><b class="ptPlus">+</b></span>', 'New town', 'place ' + (i + 1)); const s = shotOf(i);
       return app('ptS' + i, s ? `<span class="srT ptShot" style="background-image:url(${s})"></span>` : srT('town', 62), x.name, 'Day ' + x.day); }).join('');
+    const U = window.ZH_UPDATE;   /* the offline copy's Update app (owner, 20 Dec: "add an update button in this menu"): tap to look for a new build and load it */
     const folder = `<span class="ptT ptFolder"><i style="background:#8a6fd0"></i><i style="background:#7aa35a"></i><i style="background:#c75f80"></i><i style="background:#cb7a42"></i></span>`;
     box.innerHTML = `<div class="ptDim h"></div><div class="ptSt"><span>${L ? String(L[1].hour).padStart(2, '0') + ':00' : ''}</span><span>${bars}FM</span></div><div class="ptHd"><span>ZOMBIE HAVEN</span><button id="ptDone">Done</button></div>`
-      + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}</div>`
+      + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}${U ? app('ptUpd', ptUpdTile(), 'Update', ptUpdSub()) : ''}</div>`
       + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}</div>` : '')
       + `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;
-    places.forEach(([i, x]) => { if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => ptNew(i); });
+    places.forEach(([i, x]) => { if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => meAsk(() => ptNew(i)); });
     $('ptTests').onclick = ptTestsSheet;
+    if (U) { $('ptUpd').onclick = () => U.run && U.run(); ptUpdWire(); }
     if (L) $('ptCont').onclick = () => playSlot(L[0]); $('ptDone').onclick = () => phTitle();
   }
   if (mode !== 'home') {   /* a long press anywhere opens the home screen */
@@ -470,6 +561,13 @@ function phTitle(mode) {
     box.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 }
+/* The Update app's icon and line under it: the build on the phone, or what it is doing (Checking…, 42%, Up to date), a red dot when a new build is ready. */
+const ptUpdSub = () => { const U = window.ZH_UPDATE; return (U && (U.text || U.page)) || ''; };
+const ptUpdTile = () => { const U = window.ZH_UPDATE || {};
+  return `<span class="ptT ptUpd${U.state === 'busy' ? ' spin' : ''}"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3.5V8h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20.5V16h-4.5"/></svg>${U.avail && U.avail !== U.page ? '<i class="ptBadge"></i>' : ''}</span>`; };
+let ptUpdOn = false;
+function ptUpdWire() { if (ptUpdOn) return; ptUpdOn = true;
+  addEventListener('zhupdate', () => { const b = $('ptUpd'); if (!b) return; b.querySelector('.ptT').outerHTML = ptUpdTile(); const sm = b.querySelector('small'); if (sm) sm.textContent = ptUpdSub(); }); }
 let slotDel = null;
 function showSlots() {
   $('title').style.display = 'none'; const box = $('slots'); box.style.display = 'flex'; box.querySelector('.sHead').textContent = 'Save Slots';
@@ -556,7 +654,7 @@ function showBackup(msg) {   /* in game (event log → Backup): export this town
   wireExport($('ib'), (m) => showBackup(m)); showPanel();
 }
 // test / debug hook (no effect on gameplay)
-window.ZH = { BUILD_TAG, bleedBeat, bleedFrac, HEART_LOG, ORD_FX, ordFx, FIRST_NAMES, LAST_NAMES, STORY_NAMES, emote, carAlarm: (x, y) => carAlarm(x, y), alarmCands: (x, y) => alarmCands(x, y), facTier: (k) => facTier(k), facGear: (k) => facGear(k),  showGoals: () => showGoals(), showTrophies: () => showTrophies(), DF: () => DF(),  ARRIVE, TUNE,   /* balance knobs (tools/balance/README.md) */ shBot: { act: (c) => shAct(c), move: (at) => shMoveTo(at), call: (k) => shCall(k) },   /* 3D.130 orders without the screen, for the balance bot (tools/balance/sh_probe.py) */ CAMP_PLAN, get SH_ROOMS() { return SH_ROOMS; }, get SH_DOORS() { return SH_DOORS; }, SH_AX, SH_AY, shGridOf: () => shGrid(), shWorldOf: (x, y) => shWorld(x, y), showShPractice, shTap, showLegacy, legSel, crisisDaily, promoteSpec, promoteHyb, hybOptions, specWhy, needsBanner, setExpVeh: (k) => { expSel.veh = k || null; }, vehReady, VEH, vehArrive, vehBuildCart, vehRepair, vehDrive, unitPanel, raiderDown, spawn, spawnRaid, startStronghold, shCall, shEnd, shTick, SH_DEFS, shPower, STORY, fac, boom, upgradeTown, levelUpDone, earnBanner, rankConds, showUpgrade, showTown, supplyCap, matCap, scrapCap, zombieTypes, intro, INTRO, danger, powerTick, powered, gunners, tryTrap, trapAt, trapMap, trapMax, rearmAll, trapsSpent, helpReady, facilityRules, newJob, collectBonus, autoStaff, ECO, supplyCap, rationNeed, radioHelp, triggerTownEvent, foundryHour, allyDaily, threatNow, rollRaider, breatherWatch, graceOn, raidsOpen, FIRST_RAID_LVL, FIRST_BOSS_DAY, resMat, rpStarter, RP_STARTER, setHerbs, herbOn, HERB_RATE, collectBonus, BLEED_CALL, zPw, DAY_SLOW, DAY_WEAK, followPath, streetsFull, BOSS_WAIT_MAX, sweepOn, acquireEnemy, nearTown, townHurt, lvMs, lvTick, lvRush, rtText, LV_MIN, sitesAway, arriveGap, visitorArrival, firstGift, stageCheck, guideProgress, FIRST_GIFTS, earlyWood, STARTS, finaleTick, finaleHour, crisisTick, CRISES, crisisHour, hordeStart, helpTick, ageOf, newcomer, mk, impactFx, note, downAlert, alertHub, bark, barkSomeone, craftTool, TOOLS, radioOk, lootReveal, lootEntries, showStash, dropBag, openBag, hqTier, canPay, bCost, upgradeBuilding, upgradeCheck, jobList: () => jobList(), newSite: (t, x, y) => { const d = DEFS[t], nb = { type: t, x, y, rot: 0, w: d.w, h: d.h, q: d.q, a: d.a, staff: null }; (S.sites ||= []).push(newJob(nb, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); return nb; }, upgradeTown, holdEvent, showUpgrade, rankConds, TOWN_EVENTS, RANK_REQ, ui, showBuildingInfo, showBuild, showTown, showSurvivors, STORY, bondOf, popCap, popNow, BANDAGE: () => BANDAGE_COST, repairBurnt, traderArrive, traderBuy, traderTrade, givePet, S, world, Wd, cam, project, unproject, insideBuilding, tapAt, unitPanel, doResearch, craft, RESEARCH, researched, upkeepTotal, equip, stat, ITEMS, stashAdd, expandTerritory, spawnRaid, spawnBoss, changeProfession, gainXp, SKILLS, isNight, startTool, updatePreview, centerOn, draw, simTick, step(n) { for (let i = 0; i < n; i++) simTick(); }, spawn, mk, get sel() { return sel; }, get preview() { return preview; }, get selected() { return selected; }, get tick() { return tick; }, serialize, saveGame, closeP, expAutoSquad, startExpedition, tripUpdate, showExpedition, expLocked, EXP_DEFS, showEventPopup, autoStaff, tryWall, killSurvivor, useBandage, upgradeBuilding, upgradeCheck, hourlyProduction, supplyStats, isWorking, supplyCap, DEFS, setDebug(v) { debug = v; }, finaleTest: () => finaleHour(), legacyDone, signalReady, startFinale, scoreOf, tryPost, postMax, encOdds, get saveBlocked() { return saveBlocked; }, get saveErr() { return saveErr; }, get loadedFrom() { return loadedFrom; }, get advShown() { return advShown; }, militia, setPolicy, policy, onShift, wreckSpots, pixelCacheSize: () => pixelCache.size, pixelCacheMB: () => Math.round([...pixelCache.values()].reduce((t, c) => t + c.width * c.height * 4, 0) / 1e5) / 10, econ, showResource, ECO, get objMarks() { return objMarks; }, alerts, note, sendDefender, get simSpeed() { return simSpeed; }, get repairFirst() { return repairFirst; }, demolish, BASE_TW, get groundChunks() { return groundChunks; } };
+window.ZH = { BUILD_TAG, bleedBeat, bleedFrac, HEART_LOG, ORD_FX, ordFx, FIRST_NAMES, LAST_NAMES, STORY_NAMES, emote, carAlarm: (x, y) => carAlarm(x, y), alarmCands: (x, y) => alarmCands(x, y), facTier: (k) => facTier(k), facGear: (k) => facGear(k),  showGoals: () => showGoals(), showTrophies: () => showTrophies(), DF: () => DF(),  ARRIVE, TUNE,   /* balance knobs (tools/balance/README.md) */ shBot: { act: (c) => shAct(c), move: (at) => shMoveTo(at), call: (k) => shCall(k) },   /* 3D.130 orders without the screen, for the balance bot (tools/balance/sh_probe.py) */ CAMP_PLAN, get SH_ROOMS() { return SH_ROOMS; }, get SH_DOORS() { return SH_DOORS; }, SH_AX, SH_AY, shGridOf: () => shGrid(), shWorldOf: (x, y) => shWorld(x, y), showShPractice, shTap, showLegacy, legSel, crisisDaily, promoteSpec, promoteHyb, hybOptions, specWhy, needsBanner, setExpVeh: (k) => { expSel.veh = k || null; }, vehReady, VEH, vehArrive, vehBuildCart, vehRepair, vehDrive, unitPanel, raiderDown, spawn, spawnRaid, startStronghold, shCall, shEnd, shTick, SH_DEFS, shPower, STORY, fac, boom, upgradeTown, levelUpDone, earnBanner, rankConds, showUpgrade, showTown, supplyCap, matCap, scrapCap, zombieTypes, intro, INTRO, danger, powerTick, powered, gunners, tryTrap, trapAt, trapMap, trapMax, rearmAll, trapsSpent, helpReady, facilityRules, newJob, collectBonus, autoStaff, ECO, supplyCap, rationNeed, radioHelp, triggerTownEvent, foundryHour, allyDaily, threatNow, rollRaider, breatherWatch, graceOn, raidsOpen, FIRST_RAID_LVL, FIRST_BOSS_DAY, resMat, rpStarter, RP_STARTER, setHerbs, herbOn, HERB_RATE, collectBonus, BLEED_CALL, zPw, DAY_SLOW, DAY_WEAK, followPath, streetsFull, BOSS_WAIT_MAX, sweepOn, acquireEnemy, nearTown, townHurt, lvMs, lvTick, lvRush, rtText, LV_MIN, sitesAway, arriveGap, visitorArrival, firstGift, stageCheck, guideProgress, FIRST_GIFTS, earlyWood, STARTS, finaleTick, finaleHour, crisisTick, CRISES, crisisHour, hordeStart, helpTick, ageOf, newcomer, mk, impactFx, note, downAlert, alertHub, bark, barkSomeone, craftTool, TOOLS, radioOk, lootReveal, lootEntries, showStash, dropBag, openBag, hqTier, canPay, bCost, upgradeBuilding, upgradeCheck, startErrand: (k, ms, d) => startErrand(k, ms, d), jobList: () => jobList(), newSite: (t, x, y) => { const d = DEFS[t], nb = { type: t, x, y, rot: 0, w: d.w, h: d.h, q: d.q, a: d.a, staff: null }; (S.sites ||= []).push(newJob(nb, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); return nb; }, upgradeTown, holdEvent, showUpgrade, rankConds, TOWN_EVENTS, RANK_REQ, ui, showBuildingInfo, showBuild, showTown, showSurvivors, STORY, bondOf, popCap, popNow, BANDAGE: () => BANDAGE_COST, repairBurnt, traderArrive, traderBuy, traderTrade, givePet, S, world, Wd, cam, project, unproject, insideBuilding, tapAt, unitPanel, doResearch, craft, RESEARCH, researched, upkeepTotal, equip, stat, ITEMS, stashAdd, expandTerritory, spawnRaid, spawnBoss, changeProfession, gainXp, SKILLS, isNight, startTool, updatePreview, centerOn, draw, simTick, step(n) { for (let i = 0; i < n; i++) simTick(); }, spawn, mk, get sel() { return sel; }, get preview() { return preview; }, get selected() { return selected; }, get tick() { return tick; }, serialize, saveGame, closeP, expAutoSquad, startExpedition, tripUpdate, showExpedition, expLocked, EXP_DEFS, showEventPopup, autoStaff, tryWall, killSurvivor, useBandage, upgradeBuilding, upgradeCheck, hourlyProduction, supplyStats, isWorking, supplyCap, DEFS, setDebug(v) { debug = v; }, finaleTest: () => finaleHour(), legacyDone, signalReady, startFinale, scoreOf, tryPost, postMax, encOdds, get saveBlocked() { return saveBlocked; }, get saveErr() { return saveErr; }, get loadedFrom() { return loadedFrom; }, get advShown() { return advShown; }, militia, setPolicy, policy, onShift, wreckSpots, pixelCacheSize: () => pixelCache.size, pixelCacheMB: () => Math.round([...pixelCache.values()].reduce((t, c) => t + c.width * c.height * 4, 0) / 1e5) / 10, econ, showResource, ECO, get objMarks() { return objMarks; }, alerts, note, sendDefender, get simSpeed() { return simSpeed; }, get repairFirst() { return repairFirst; }, demolish, BASE_TW, get groundChunks() { return groundChunks; } };
 Object.assign(window.ZH, { showMemories, radioTip, radioHour, hvSend, hvOpen, hvDusk, hvBurst, hvReact, hvFlush, hvLog, hvQuiet, hvStartCheck, rankRoom, bedCount, orderRescue, focusBoss, ai, cmdPill, showInventory, hvPrev, showMessages, openMapSoon, ttJump, roomWhy, popCap, ttRun, menuPaused, madeIt, hasApp, appInstall, HV, resForecast, econ, expSel, cmdStart, cmdPanel, cmdEnd, medkits, engage, pickGear, gearUpgrade, upgradeSpots, havenReview, weekStart, addLoot, keepCap, });   /* 3D.67 test hooks */
 Object.assign(window.ZH, { forecastFor, STORY, BOSS_KINDS, quarDaily, quarClean, helixDaily, helixFree, helixStalkerDown, hollowDaily, facHour, foundryDaily });   /* V3D.17 test hooks */
 Object.assign(window.ZH, { CLASS_LIST, EXP_ENC, FIELD_CAP, GOALS_DAILY, Iso, MISSION_DEFS, OPTS, SLOT, TILE_PX, TRAITS, TWs, advisorTips, advisorUpdate, alertsTick, assignRescue, atPost, autoRepair, awayCredit, backupText, beginMission, bestDefender, bleedMax, bondsDaily, burnDown, careTicks, claimGoal, comebackConvoy, confirmPreview, currentObjective, dayKey, ecoLast24, encChoose, encDefault, encPopup, encResolve, endBuildMode, engaged, eventQueue, eventSchedule, bossNear, bossGap, expEncounter, expTraitLoot, fieldNotesHtml, findGaps, fitBoost, genFuel, goalsHtml, goalsTick, hDay, hardshipCheck, hitBuilding, hungryPen, importBackup, legacyCheck, lureFire, medicFindPatient, missionProgress, moveBuilding, newPet, newProduce, parseBackup, patrolDest, postsAssign, prodMult, pushUnitsOut, rally, rangeOf, ration, reloadGun, kidName, removePost, retreatCheck, retreatPct, rollTrait, rush, rushCheck, showPost, slotInfo, startAid, startFire, townAppeal, traderLeave, traitRange, trapOkTile, tryRoad, wallBroken, weaponOf });   /* test hooks read only by tests/run_tests.py (they had been pruned from the list above; when running tools/dce/prune.js, pass tests/run_tests.py as a user file) */

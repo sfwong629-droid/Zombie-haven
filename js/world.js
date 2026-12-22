@@ -135,7 +135,7 @@
     lounge:   D({ name: 'Lounge',          role: 'train', tier: 2, cap: 3, train: 'cha', a: 10, wood: 8, mat: 2 }),
     range:    D({ name: 'Archery Range',   role: 'train', tier: 2, w: 2, cap: 2, train: 'per', a: 8, wood: 9, mat: 3, cloth: 2 }),
     track:    D({ name: 'Obstacle Course', role: 'train', tier: 2, w: 2, cap: 2, train: 'agi', a: 8, wood: 8, mat: 3 }),
-    sparring: D({ name: 'Sparring Ring',   role: 'train', tier: 2, w: 2, cap: 2, train: 'end', a: 8, wood: 8, mat: 3 }),
+    sparring: D({ name: 'Sparring Ring',   role: 'train', tier: 2, cap: 2, train: 'end', a: 8, wood: 8, mat: 3 }),   // owner 19 Dec: 1 x 1 ("Maybe just one by one")
     // older types the code still knows; not built any more (Housing replaced them)
     house:    D({ name: 'House',   role: 'home', tier: 2, a: 8, wood: 5, mat: 2, hidden: true }),
     inn:      D({ name: 'Shelter', role: 'inn', tier: 2, w: 2, cap: 4, a: 10, wood: 8, mat: 4, hidden: true }),
@@ -170,9 +170,9 @@
   ];
 
   const key = (x, y) => x + ',' + y;
-  function createWorld() { return { roads: new Set(), buildings: [], walls: new Map(), edges: new Map(), ver: 0 }; }   /* 3D.39 owner: a new game starts with just the camp, no roads (ROAD_COORDS kept for reference) */
+  function createWorld() { return { roads: new Set(), buildings: [], walls: new KMap(), edges: new KMap(), ver: 0 }; }   /* 3D.39 owner: a new game starts with just the camp, no roads (ROAD_COORDS kept for reference) */
   const bump = (w) => { w.ver++; BAE++; };
-  const isRoad = (w, x, y) => w.roads.has(key(x, y));
+  const isRoad = (w, x, y) => w.roads.size > 0 && w.roads.has(key(x, y));   /* speed study: no key string when there are no roads (a new town has none) */
   const inMap = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
   const inTown = (x, y) => x >= BUILD.x0 && x <= BUILD.x1 && y >= BUILD.y0 && y <= BUILD.y1;
   /* 3D.131 buildingAt is asked millions of times a day by the path finder; it used to walk the whole building list each time (a third of
@@ -180,11 +180,12 @@
      building or site count changes, when the world is bumped, once a tick (touch), and at least every 50 ms. Buildings win over sites, as before. */
   let BA = null, BAE = 0, BAC = 0; const touch = () => { BAE++; };
   function buildingAt(w, x, y) { const nb = w.buildings.length, ns = (w.sites || []).length;
-    if (!BA || BA.w !== w || BA.e !== BAE || BA.nb !== nb || BA.ns !== ns || ((++BAC & 255) === 0 && performance.now() - BA.t > 50)) { const m = new Map(), put = (b) => { for (let yy = b.y; yy < b.y + b.h; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) m.set((xx + 512) * 4096 + yy + 512, b); };
-      for (const b of w.sites || []) put(b); for (let i = nb - 1; i >= 0; i--) put(w.buildings[i]); BA = { w, e: BAE, nb, ns, m, t: performance.now() }; }
-    return BA.m.get((Math.floor(x) + 512) * 4096 + Math.floor(y) + 512) || null; }   // V3D.12: construction sites block too
+    if (!BA || BA.w !== w || BA.e !== BAE || BA.nb !== nb || BA.ns !== ns || ((++BAC & 255) === 0 && performance.now() - BA.t > 50)) { const m = new Map(), g = new Array(COLS * ROWS).fill(null), put = (b) => { for (let yy = b.y; yy < b.y + b.h; yy++) for (let xx = b.x; xx < b.x + b.w; xx++) { m.set((xx + 512) * 4096 + yy + 512, b); if (xx >= 0 && xx < COLS && yy >= 0 && yy < ROWS && (xx | 0) === xx && (yy | 0) === yy) g[xx * ROWS + yy] = b; } };
+      for (const b of w.sites || []) put(b); for (let i = nb - 1; i >= 0; i--) put(w.buildings[i]); BA = { w, e: BAE, nb, ns, m, g, t: performance.now() }; }
+    const fx = Math.floor(x), fy = Math.floor(y); if (fx >= 0 && fx < COLS && fy >= 0 && fy < ROWS) return BA.g[fx * ROWS + fy];   /* speed study: a flat table for the map's own tiles (the same entries as m: the last put wins in both) */
+    return BA.m.get((fx + 512) * 4096 + fy + 512) || null; }   // V3D.12: construction sites block too
   const inWallZone = (x, y) => x >= WALLZONE.x0 && x <= WALLZONE.x1 && y >= WALLZONE.y0 && y <= WALLZONE.y1;
-  const wallAt = (w, x, y) => (w.walls && w.walls.get(key(x, y))) || null;
+  const wallAt = (w, x, y) => { const W = w.walls; if (!W || !W.size) return null; if (W.n && !W.bad && (x | 0) === x && (y | 0) === y && x > -500 && x < 500 && y > -500 && y < 500) return W.n.get(knk(0, x, y)) || null; return W.get(key(x, y)) || null; };   /* speed study: numeric index (KMap, below) */
   /* 3D.351 W269 (owner, 24 Nov: "do B"): town walls stand on the LINES between tiles and take no land. A piece is one tile long:
      s 'v' is the line x = x between tiles (x-1, y) and (x, y); s 'h' is the line y = y between tiles (x, y-1) and (x, y). Kept in
      w.edges (w.walls keeps the old wall tiles, empty in a town on lines). A step from a tile to its neighbour is shut by a standing
@@ -192,8 +193,21 @@
      cuts past a wall's end. */
   const ekey = (s, x, y) => s + x + ',' + y;
   const edgeOf = (ax, ay, bx, by) => (ay === by && Math.abs(ax - bx) === 1 ? { s: 'v', x: Math.max(ax, bx), y: ay } : ax === bx && Math.abs(ay - by) === 1 ? { s: 'h', x: ax, y: Math.max(ay, by) } : null);
-  const edgeAt = (w, s, x, y) => (w.edges && w.edges.get(ekey(s, x, y))) || null;
-  const edgeBetween = (w, ax, ay, bx, by) => { if (!w.edges || !w.edges.size) return null; const e = edgeOf(ax, ay, bx, by); return e ? edgeAt(w, e.s, e.x, e.y) : null; };
+  /* speed study (20 Dec): edgeAt and wallAt are asked hundreds of thousands of times a tick by the path finder and the zombies; building the
+     string key each time was a top self-time item. KMap is a Map (same string keys, same order, same values: saves and every loop see no change)
+     that also keeps a numeric index n beside it, kept in step on every set / delete / clear. Keys are 'x,y' (walls) or 'v'/'h' + 'x,y' (edges).
+     A plain Map, or any key not in that exact form, falls back to the string lookup. */
+  const knk = (p, x, y) => ((x + 512) * 4096 + y + 512) * 4 + p;   // p: 0 = 'x,y', 1 = 'v', 2 = 'h'
+  const kparse = (k) => { if (typeof k !== 'string') return -1; const c0 = k[0], p = c0 === 'v' ? 1 : c0 === 'h' ? 2 : 0, c = k.indexOf(','); if (c < 0) return -1; const x = +k.slice(p ? 1 : 0, c), y = +k.slice(c + 1);
+    if (!Number.isInteger(x) || !Number.isInteger(y) || Math.abs(x) > 500 || Math.abs(y) > 500 || (p ? c0 : '') + x + ',' + y !== k) return -1; return knk(p, x, y); };
+  class KMap extends Map {
+    set(k, v) { super.set(k, v); const n = this.n || (this.n = new Map()); if (!this.bad) { const q = kparse(k); if (q < 0) this.bad = true; else n.set(q, v); } return this; }
+    delete(k) { const r = super.delete(k); if (this.n && !this.bad) { const q = kparse(k); if (q >= 0) this.n.delete(q); } return r; }
+    clear() { super.clear(); if (this.n) this.n.clear(); this.bad = false; }
+  }
+  const EMap = KMap;
+  const edgeAt = (w, s, x, y) => { const E = w.edges; if (!E || !E.size) return null; if (E.n && !E.bad && (s === 'v' || s === 'h') && (x | 0) === x && (y | 0) === y && x > -500 && x < 500 && y > -500 && y < 500) return E.n.get(knk(s === 'h' ? 2 : 1, x, y)) || null; return E.get(ekey(s, x, y)) || null; };
+  const edgeBetween = (w, ax, ay, bx, by) => { if (!w.edges || !w.edges.size) return null; if (ay === by && Math.abs(ax - bx) === 1) return edgeAt(w, 'v', Math.max(ax, bx), ay); if (ax === bx && Math.abs(ay - by) === 1) return edgeAt(w, 'h', ax, Math.max(ay, by)); return null; };   /* speed study: edgeOf inlined (no object per call) */
   const edgeShuts = (e, z) => !!e && !e.broken && (z || e.type !== 'gate');
   const edgeTiles = (e) => (e.s === 'v' ? [{ x: e.x - 1, y: e.y }, { x: e.x, y: e.y }] : [{ x: e.x, y: e.y - 1 }, { x: e.x, y: e.y }]);
   const edgeMid = (e) => (e.s === 'v' ? { x: e.x, y: e.y + .5 } : { x: e.x + .5, y: e.y });
@@ -240,7 +254,7 @@
       const r = (def.rot | 0) & 3, inT = r === 1 ? { x: dt.x - 1, y: dt.y } : r === 2 ? { x: dt.x, y: dt.y + 1 } : r === 3 ? { x: dt.x + 1, y: dt.y } : { x: dt.x, y: dt.y - 1 }, de = edgeBetween(w, inT.x, inT.y, dt.x, dt.y);
       if (de && de.type !== 'gate') return { ok: false, why: 'The door would face a fence: turn it or move it (a gate there is fine)' }; }   /* 3D.163 play-test: a Canteen built with its door onto the fence trapped whoever went in; rescuers stood inside for 12+ hours while people bled out */
     // V2.34: nor may it sit on ANOTHER building's entrance tile (people then walked through that building)
-    for (const b of w.buildings) { if (b === ignore) continue; const at = approachTile(b); if (at.x >= x && at.x < x + def.w && at.y >= y && at.y < y + def.h) return { ok: false, why: `Blocks the ${(DEFS[b.type] && DEFS[b.type].name) || b.type} entrance` }; }
+    for (const b of [...w.buildings, ...(w.sites || [])]) { if (b === ignore) continue; const at = approachTile(b); if (at.x >= x && at.x < x + def.w && at.y >= y && at.y < y + def.h) return { ok: false, why: `Blocks the ${(DEFS[b.type] && DEFS[b.type].name) || b.type} entrance` }; }   /* bug sweep 20 Dec: a building site's door too (a Garden Plot went in front of a Rain Barrel site's door in every Test town) */
     return { ok: true, why: '' };
   }
   function entranceReachable(w, x, y, def) {
@@ -265,11 +279,13 @@
 
   class Heap {
     constructor() { this.a = []; }
-    push(n) { const a = this.a; a.push(n); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (a[p].f <= a[i].f) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } }
-    pop() { const a = this.a, t = a[0], l = a.pop(); if (a.length) { a[0] = l; let i = 0; for (;;) { let m = i, L = 2 * i + 1, R = L + 1; if (L < a.length && a[L].f < a[m].f) m = L; if (R < a.length && a[R].f < a[m].f) m = R; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } } return t; }
+    push(n) { const a = this.a; a.push(n); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (a[p].f <= a[i].f) break; const t = a[p]; a[p] = a[i]; a[i] = t; i = p; } }   /* speed study: plain swaps (same order) */
+    pop() { const a = this.a, t = a[0], l = a.pop(); if (a.length) { a[0] = l; let i = 0; for (;;) { let m = i, L = 2 * i + 1, R = L + 1; if (L < a.length && a[L].f < a[m].f) m = L; if (R < a.length && a[R].f < a[m].f) m = R; if (m === i) break; const q = a[m]; a[m] = a[i]; a[i] = q; i = m; } } return t; }
     get size() { return this.a.length; }
   }
-  const stepCost = (w, x, y) => isRoad(w, x, y) || HWY.has(x + ',' + y) || (farmOn && (farmRoad(x, y) || farmDrive(x, y))) ? 1 : (inTown(x, y) ? 2.2 : 2.8);   // 3D.101: the highway is quick to travel
+  const HWYN = new Set([...HWY.keys()].map((k) => { const [x, y] = k.split(',').map(Number); return (x + 512) * 4096 + y + 512; }));   /* speed study: the highway tiles by number (HWY is never changed after it is laid) */
+  const hwyHas = (x, y) => ((x | 0) === x && (y | 0) === y && x > -500 && x < 500 && y > -500 && y < 500 ? HWYN.has((x + 512) * 4096 + y + 512) : HWY.has(x + ',' + y));
+  const stepCost = (w, x, y) => isRoad(w, x, y) || hwyHas(x, y) || (farmOn && (farmRoad(x, y) || farmDrive(x, y))) ? 1 : (inTown(x, y) ? 2.2 : 2.8);   // 3D.101: the highway is quick to travel
   function nearestWalkable(w, gx, gy, z = false) {
     if (walkable(w, gx, gy, z)) return { x: gx, y: gy };
     for (let r = 1; r < 5; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && walkable(w, gx + dx, gy + dy, z)) return { x: gx + dx, y: gy + dy };
@@ -283,6 +299,7 @@
     const fb = buildingAt(w, from.x, from.y), ft = fb && !z ? approachTile(fb) : from;   // leaving a building = start from its approach tile
     const g = nearestWalkable(w, gt.x, gt.y, z), s = nearestWalkable(w, ft.x, ft.y, z); if (!g || !s) return null;
     if (s.x === g.x && s.y === g.y) return [];
+    if (Number.isInteger(s.x) && Number.isInteger(s.y) && Number.isInteger(g.x) && Number.isInteger(g.y) && inMap(s.x, s.y) && inMap(g.x, g.y)) return findPathN(w, s, g, z, wallCost, avoid);   /* speed study: whole tiles (always, in play) take the numeric-key search */
     const best = new Map([[key(s.x, s.y), 0]]), prev = new Map(), heap = new Heap(), eOn = !!(w.edges && w.edges.size);
     heap.push({ x: s.x, y: s.y, g: 0, f: Math.abs(s.x - g.x) + Math.abs(s.y - g.y) });
     let guard = 0;
@@ -300,15 +317,64 @@
     return null;
   }
 
+  /* speed study (20 Dec): findPath on whole tiles without Maps or per-node objects. best / prev live in flat tables over the map's tiles
+     (stamped per search, so nothing is cleared), and the open list is the same binary heap as Heap, kept in parallel arrays. It is the same
+     search step for step: the same pushes in the same order with the same f, the same sift rules (so the same tie-breaking), the same costs,
+     the same 9000 guard, so the same path. Every tile it keys is on the map (the start and the goal are walkable; a neighbour is keyed only
+     once it is walkable, or on the map for a zombie's wall step). avoid (a Set of 'x,y' strings) is still asked with the string key. */
+  const NDX = [1, -1, 0, 0], NDY = [0, 0, 1, -1], NT = COLS * ROWS, HCAP = 4 * 9000 + 8;
+  const PB = new Float64Array(NT), PS = new Int32Array(NT), PP = new Int32Array(NT), PQ = new Int32Array(NT); const TS = new Int32Array(NT), TB = new Uint8Array(NT), TC = new Float64Array(NT), TA = new Float64Array(NT); let PG = 0;
+  const HF = new Float64Array(HCAP), HGv = new Float64Array(HCAP), HX = new Int32Array(HCAP), HY = new Int32Array(HCAP);
+  function findPathN(w, s, g, z, wallCost, avoid) {
+    if (++PG > 2e9) { PG = 1; PS.fill(0); PQ.fill(0); TS.fill(0); }
+    const gen = PG, gx = g.x, gy = g.y, eOn = !!(w.edges && w.edges.size); let hn = 0;
+    const hpush = (x, y, gg, f) => { let i = hn++; HF[i] = f; HGv[i] = gg; HX[i] = x; HY[i] = y;
+      while (i > 0) { const p = (i - 1) >> 1; if (HF[p] <= HF[i]) break; let t = HF[p]; HF[p] = HF[i]; HF[i] = t; t = HGv[p]; HGv[p] = HGv[i]; HGv[i] = t; t = HX[p]; HX[p] = HX[i]; HX[i] = t; t = HY[p]; HY[p] = HY[i]; HY[i] = t; i = p; } };
+    const swp = (a, b) => { let t = HF[a]; HF[a] = HF[b]; HF[b] = t; t = HGv[a]; HGv[a] = HGv[b]; HGv[b] = t; t = HX[a]; HX[a] = HX[b]; HX[b] = t; t = HY[a]; HY[a] = HY[b]; HY[b] = t; };
+    const si = s.x * ROWS + s.y; PB[si] = 0; PS[si] = gen;
+    hpush(s.x, s.y, 0, Math.abs(s.x - gx) + Math.abs(s.y - gy));
+    let guard = 0;
+    while (hn && guard++ < 9000) {
+      const cx = HX[0], cy = HY[0], cg = HGv[0]; hn--; if (hn) { HF[0] = HF[hn]; HGv[0] = HGv[hn]; HX[0] = HX[hn]; HY[0] = HY[hn]; let i = 0;   /* pop: the last one to the top, sift down as Heap.pop */
+        for (;;) { let m = i; const L = 2 * i + 1, R = L + 1; if (L < hn && HF[L] < HF[m]) m = L; if (R < hn && HF[R] < HF[m]) m = R; if (m === i) break; swp(m, i); i = m; } }
+      const ci = cx * ROWS + cy; if (cg > (PS[ci] === gen ? PB[ci] : 1e9)) continue;
+      if (cx === gx && cy === gy) { const out = []; let k = ci; while (PQ[k] === gen) { out.push({ x: (k / ROWS) | 0, y: k % ROWS }); k = PP[k]; } return out.reverse(); }
+      for (let d = 0; d < 4; d++) {
+        const nx = cx + NDX[d], ny = cy + NDY[d]; if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;   /* off the map: walkable says no, and a wall step needs the map */ let extra = 0;
+        if (eOn) { const eg = edgeBetween(w, cx, cy, nx, ny); if (edgeShuts(eg, z)) { if (!wallCost) continue; extra = wallCost; } }
+        const k = nx * ROWS + ny;
+        if (TS[k] !== gen) { TS[k] = gen; let tb = 0; if (!walkable(w, nx, ny, z)) { const wl = wallCost && !buildingAt(w, nx, ny) ? wallAt(w, nx, ny) : null; tb = wl ? 1 : 2; } TB[k] = tb; if (tb < 2) { TC[k] = stepCost(w, nx, ny); TA[k] = avoid && avoid.has(key(nx, ny)) ? 6 : 0; } }   /* speed study: a tile's own answers (walkable / wall step, step cost, avoid) asked once a search; nothing changes during one */
+        const tb = TB[k]; if (tb === 2) continue; if (tb === 1) extra += wallCost;
+        const ng = cg + TC[k] + extra + TA[k];
+        if (ng < (PS[k] === gen ? PB[k] : 1e9)) { PB[k] = ng; PS[k] = gen; PP[k] = ci; PQ[k] = gen; hpush(nx, ny, ng, ng + Math.abs(nx - gx) + Math.abs(ny - gy)); }
+      }
+    }
+    return null;
+  }
+
+  /* speed study (20 Dec): what a zombie's walk over the map depends on, as one string: walkable(.., true) and stepOk(.., true) read only the
+     buildings' and sites' footprints (buildingAt), standing wall tiles, standing pieces on the lines and the farm. Two calls with the same
+     string see the same map, so the perimeter flood (and the wall-gap search) can be kept. hp, type, gates and world.ver are not in it on
+     purpose: a zombie treats every standing piece alike, and a piece broken or mended without a bump still changes the string. */
+  function floodSig(w) {
+    let s = farmOn ? 'F' : 'f'; for (const [k, wl] of w.walls) if (wl && !wl.broken) s += k + ';';
+    s += '|'; if (w.edges) for (const [k, e] of w.edges) if (e && !e.broken) s += k + ';';
+    s += '|'; for (const b of w.sites || []) s += b.x + ',' + b.y + ',' + b.w + ',' + b.h + ';';
+    s += '|'; for (const b of w.buildings) s += b.x + ',' + b.y + ',' + b.w + ',' + b.h + ';';
+    return s;
+  }
+  let PF = null;
   // Perimeter check: flood-fill from the town centre treating walls (gate included) and buildings as solid, the way zombies see them.
   function perimeter(w) {
     let weakest = null, n = 0, gates = 0; for (const wl of [...w.walls.values(), ...(w.edges ? w.edges.values() : [])]) { n++; if (wl.type === 'gate') gates++; if (!weakest || wl.hp / wl.max < weakest.hp / weakest.max) weakest = wl; }
     /* 3D.172: flood from the map edge inward (3D.171 flooded out from the town centre, so a closed little camp fence round the HQ trapped the
        flood and the outer wall never counted: the Defender's 105-tile wall never sealed). Anything the outside cannot walk to is inside. */
-    const out = new Set(), q = [], push = (x, y, c) => { const k = key(x, y); if (!out.has(k) && walkable(w, x, y, true) && (!c || stepOk(w, c.x, c.y, x, y, true))) { out.add(k); q.push({ x, y }); } };
+    const sig = floodSig(w); let F = PF && PF.w === w && PF.sig === sig ? PF : null;   /* speed study: the flood is the same while the zombies' map is (floodSig) */
+    if (!F) { const out = new Set(), q = [], push = (x, y, c) => { const k = key(x, y); if (!out.has(k) && walkable(w, x, y, true) && (!c || stepOk(w, c.x, c.y, x, y, true))) { out.add(k); q.push({ x, y }); } };
     for (let x = 0; x < COLS; x++) { push(x, 0); push(x, ROWS - 1); } for (let y = 0; y < ROWS; y++) { push(0, y); push(COLS - 1, y); }
     while (q.length) { const c = q.pop(); push(c.x + 1, c.y, c); push(c.x - 1, c.y, c); push(c.x, c.y + 1, c); push(c.x, c.y - 1, c); }
-    const seed = nearestWalkable(w, 7 + OFF, 10 + OFF, true), ring = !!seed && !out.has(key(seed.x, seed.y));
+    const seed = nearestWalkable(w, 7 + OFF, 10 + OFF, true); F = PF = { w, sig, out, ring: !!seed && !out.has(key(seed.x, seed.y)) }; }
+    const out = F.out, ring = F.ring;
     /* 3D.171 owner: sealed means most of the town is inside: the HQ and at least 3 in 4 buildings. A building is outside when its door, or a
        tile next to it, can be reached from the map edge */
     let inside = 0, total = 0, hqIn = false; const outsideB = [];
@@ -320,5 +386,5 @@
   }
   const SEAL_SHARE = .75;
   const hwyAt = (x, y) => HWY.get(x + ',' + y) || null;
-  return { OFF, HWY, HWY_Y, HWY_RAMP_X, hwyAt, FARM, farmAt, farmShoulder, setFarm, farmIsOn: () => farmOn, famOf, TERRITORY, setTerritory, WALL_DEFS, WALLZONE, inWallZone, wallAt, perimeter, ekey, edgeOf, edgeAt, edgeBetween, edgeShuts, edgeTiles, edgeMid, stepOk, COLS, ROWS, BUILD, DEFS, STAFF_JOBS, ROAD_COST, ROAD_COORDS, key, createWorld, bump, touch, isRoad, inMap, inTown, buildingAt, walkable, doorPoint, doorTile, approachTile, approachPoint, rotDef, footprintCheck, placementCheck, entranceReachable, findPath, nearestWalkable };
+  return { KMap, EMap, OFF, HWY, HWY_Y, HWY_RAMP_X, hwyAt, FARM, farmAt, farmShoulder, setFarm, farmIsOn: () => farmOn, famOf, TERRITORY, setTerritory, WALL_DEFS, WALLZONE, inWallZone, wallAt, perimeter, floodSig, ekey, edgeOf, edgeAt, edgeBetween, edgeShuts, edgeTiles, edgeMid, stepOk, COLS, ROWS, BUILD, DEFS, STAFF_JOBS, ROAD_COST, ROAD_COORDS, key, createWorld, bump, touch, isRoad, inMap, inTown, buildingAt, walkable, doorPoint, doorTile, approachTile, approachPoint, rotDef, footprintCheck, placementCheck, entranceReachable, findPath, nearestWalkable };
 });

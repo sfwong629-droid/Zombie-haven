@@ -12,13 +12,16 @@ async function launch() {
 // expose: extra names from inside game.js to put on window.ZH for the test (e.g. 'radio, say, banner')
 // look: 'glass' (the default here) keeps the older checks on the Glass look they were written for, although the game itself starts in the phone look from 3D.333;
 //       pass look: 'phone', or look: '' to leave the game's own default
-async function page(b, { w = 390, h = 844, expose = '', look = 'glass' } = {}) {
-  const p = await b.newPage({ viewport: { width: w, height: h } });
+async function page(b, { w = 390, h = 844, expose = '', look = 'glass', dsf = 1 } = {}) {
+  const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dsf });
   if (look) await p.addInitScript((lk) => { try { if (!sessionStorage.getItem('zhLookSet')) { sessionStorage.setItem('zhLookSet', '1'); const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); o.look = lk; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) {} }, look); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
-  if (!process.env.ZH_ASKME) await p.addInitScript(() => { try { const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); if (!o.meAsked) { o.meAsked = 1; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) {} });   /* 3D.562: the checks skip "Whose phone is this?" (ZH_ASKME=1 to see it) */
+  if (!process.env.ZH_ASKME) await p.addInitScript(() => { try { const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); if (!o.meTest) { o.meAsked = 1; o.meTest = 1; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) {} });   /* 3D.562: the checks skip "Whose phone is this?" (ZH_ASKME=1 to see it) */
   p.on('console', (m) => { if (m.text().startsWith('[[')) console.log(m.text().slice(2)); });
   if (NOSERVER) await p.route(BASE + '/**', (r) => { const f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: 'not found' }); r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f).toLowerCase()] || 'application/octet-stream' }); });
-  if (expose) await p.route(/js\/game\.js/, async (r) => { const t = (NOSERVER ? fs.readFileSync(path.join(ROOT, 'js/game.js'), 'utf8') : await (await r.fetch()).text()).replace('window.ZH = { BUILD_TAG,', 'window.ZH = { BUILD_TAG, ' + expose + ','); r.fulfill({ body: t, contentType: 'application/javascript' }); });
+  /* ZH_OVERRIDE="js/game.js=runs/x/old_game.js,css/phone.css=runs/x/old_phone.css" serves those files in place of the repo's (a check before and after a fix) */
+  const OV = Object.fromEntries((process.env.ZH_OVERRIDE || '').split(',').filter(Boolean).map((x) => x.split('=')));
+  for (const [k, f] of Object.entries(OV)) await p.route((u) => new URL(u).pathname === '/' + k, (r) => r.fulfill({ body: fs.readFileSync(path.resolve(ROOT, f)), contentType: MIME[path.extname(k)] || 'text/plain' }));
+  if (expose) await p.route(/js\/game\.js/, async (r) => { const t = (OV['js/game.js'] ? fs.readFileSync(path.resolve(ROOT, OV['js/game.js']), 'utf8') : NOSERVER ? fs.readFileSync(path.join(ROOT, 'js/game.js'), 'utf8') : await (await r.fetch()).text()).replace('window.ZH = { BUILD_TAG,', 'window.ZH = { BUILD_TAG, ' + expose + ','); r.fulfill({ body: t, contentType: 'application/javascript' }); });
   const local = path.join(__dirname, 'node_modules/three');   // optional: npm i three@0.160.0 here to work offline
   if (fs.existsSync(local)) await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**', (r) => { const f = path.join(local, r.request().url().split('three@0.160.0/')[1].split('?')[0]); r.fulfill({ body: fs.readFileSync(f), contentType: 'application/javascript' }); });
   await p.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
