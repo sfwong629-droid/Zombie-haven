@@ -52,7 +52,7 @@ function pixelUp(key, img, m) {   // whole-number nearest-neighbour enlargement 
 }
 
 async function loadAll() {   /* 3D.129 only what the 3D game shows on its menus: character looks and item icons (chars.js) and the menu icon sheet */
-  const jobs = []; window.ZH_VERSION = VERSION; document.title = 'Zombie Haven V' + VERSION; if (window.ZHChars) jobs.push(ZHChars.load());
+  const jobs = []; window.ZH_VERSION = VERSION; document.title = 'Best Before V' + VERSION; if (window.ZHChars) jobs.push(ZHChars.load());
   jobs.push(loadImg('uiIcons', 'assets/ui/icons.png'), (async () => { try { UIM = await (await fetch('assets/ui/icons.json?v=' + VERSION)).json(); } catch (e) { UIM = null; } })());
   await Promise.all(jobs);
 }
