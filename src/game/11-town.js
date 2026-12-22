@@ -24,7 +24,7 @@ const upkeepTotal = () => world.buildings.reduce((a, b) => a + upkeepOf(b), 0);
 function payUpkeep() {   /* at day end: pay in order of importance (water, food, medical first); what can't be paid runs at half output tomorrow */
   const order = ['barrel', 'water', 'well', 'pump', 'farm', 'field', 'irrig', 'greenhouse', 'medic', 'clinic', 'hospital', 'scrapyard', 'canteen', 'mess', 'house'];   /* audit: every water and food type, the new ones included */
   const list = [...world.buildings].sort((a, b) => ((order.indexOf(a.type) + 1) || 99) - ((order.indexOf(b.type) + 1) || 99));
-  let paid = 0, unpaid = 0, pw = 0; for (const b of list) { const c = upkeepOf(b), w = (window.ZH_BAL || {}).upkScrap ? (S.mat >= c ? 0 : Math.min(c - Math.max(0, S.mat), S.wood || 0)) : Math.min(c / 2, S.wood || 0), m = c - w;   /* BAL-TEST upkScrap: scrap pays first, wood only covers what scrap cannot */ if (S.mat >= m) { S.mat -= m; S.wood = (S.wood || 0) - w; paid += m; pw += w; b.unpaid = false; } else if ((S.wood || 0) >= c) { S.wood -= c; pw += c; b.unpaid = false; } else { b.unpaid = true; unpaid++; } } flow('mat', 'Upkeep', -paid); flow('wood', 'Upkeep', -pw);   /* V3D.25: upkeep is half wood, half scrap (either covers the other) */
+  let paid = 0, unpaid = 0, pw = 0; for (const b of list) { const c = upkeepOf(b), w = S.mat >= c ? 0 : Math.min(c - Math.max(0, S.mat), S.wood || 0), m = c - w;   /* 3D.612 (early-game balance, 20 Dec): scrap pays first and wood only covers what scrap cannot. Half of it in wood ate about 4 of the 5 wood an early town chops a day while scrap piled up past 200, so the Lodge often waited days after level 4 */ if (S.mat >= m) { S.mat -= m; S.wood = (S.wood || 0) - w; paid += m; pw += w; b.unpaid = false; } else if ((S.wood || 0) >= c) { S.wood -= c; pw += c; b.unpaid = false; } else { b.unpaid = true; unpaid++; } } flow('mat', 'Upkeep', -paid); flow('wood', 'Upkeep', -pw);   /* V3D.25: upkeep is half wood, half scrap (either covers the other) */
   if (unpaid) { note('important', `⚠ ${unpaid} BUILDING${unpaid > 1 ? 'S' : ''} UNPAID — HALF OUTPUT`, { log: `Not enough scrap for upkeep: ${unpaid} building${unpaid > 1 ? 's run' : ' runs'} at half output tomorrow. Build a Scrapyard or scavenge for scrap.` }); }
   return { paid, unpaid };
 }
@@ -330,8 +330,8 @@ function incidentRoll() {   /* hourly, from day 2: about one incident every 2 da
 }
 /* pets */
 const PETS = {
-  dog: { name: 'Dog', st: { per: 2, end: 1 }, desc: '+2 PER, +1 END · barks when raiders sneak close · sometimes digs up scrap or food. Loves everyone except raiders.' },
-  cat: { name: 'Cat', st: { cha: 2, int: 1 }, desc: '+2 CHA, +1 INT · comfort (+♥ daily) · catches pests (sometimes +food). Tolerates you.' },
+  dog: { name: 'Dog', st: { per: 1, end: 1 }, desc: '+1 PER, +1 END · barks when raiders sneak close · sometimes digs up scrap or food. Loves everyone except raiders.' },
+  cat: { name: 'Cat', st: { cha: 1, int: 1 }, desc: '+1 CHA, +1 INT · comfort (+♥ daily) · catches pests (sometimes +food). Tolerates you.' },
 };
 const PET_NAMES = { dog: ['Rex', 'Biscuit', 'Scout', 'Rusty', 'Bandit', 'Pepper', 'Moose'], cat: ['Miso', 'Tabby', 'Ghost', 'Noodle', 'Socks', 'Ash', 'Pip'] };
 const newPet = (kind) => ({ kind, name: PET_NAMES[kind][Math.floor(rnd() * PET_NAMES[kind].length)] });
@@ -343,9 +343,9 @@ function petTick() {   /* every 30 ticks: dogs bark at sneaking raiders near the
 }
 function petDaily() {
   for (const s of S.sv) { if (!s.pet || s.hp <= 0) continue;
-    if (s.pet.kind === 'dog' && dogRole(s) === 'companion') { s.sat = Math.min(100, (s.sat || 0) + 4); moodAdd(s, 4, s.pet.name + ' the dog'); }   /* 3D.104 companion dog */
-    if (s.pet.kind === 'dog' && rnd() < (dogRole(s) === 'digger' ? .65 : .35)) { const k = rnd() < .5 ? 'mat' : 'food'; S[k] += 1; floats.push({ w: { ...s.w }, t: `+1 ${SHORT_ICON[k] || '🥕'} (${s.pet.name})`, col: '#9fe58a', a: 80 }); }
-    if (s.pet.kind === 'cat') { s.sat = Math.min(100, (s.sat || 0) + 3); moodAdd(s, 3, s.pet.name + ' the cat'); if (rnd() < .3) { S.food += 1; floats.push({ w: { ...s.w }, t: `+1 FOOD (${s.pet.name})`, col: '#9fe58a', a: 80 }); } }
+    if (s.pet.kind === 'dog' && dogRole(s) === 'companion') { s.sat = Math.min(100, (s.sat || 0) + 2); moodAdd(s, 2, s.pet.name + ' the dog'); }   /* 3D.104 companion dog; owner 20 Dec: pets toned down (+4 to +2) */
+    if (s.pet.kind === 'dog' && rnd() < (dogRole(s) === 'digger' ? .4 : .2)) { const k = rnd() < .5 ? 'mat' : 'food'; S[k] += 1; floats.push({ w: { ...s.w }, t: `+1 ${SHORT_ICON[k] || '🥕'} (${s.pet.name})`, col: '#9fe58a', a: 80 }); }
+    if (s.pet.kind === 'cat') { s.sat = Math.min(100, (s.sat || 0) + 2); moodAdd(s, 2, s.pet.name + ' the cat'); if (rnd() < .15) { S.food += 1; floats.push({ w: { ...s.w }, t: `+1 FOOD (${s.pet.name})`, col: '#9fe58a', a: 80 }); } }
   }
 }
 const PET_ART = {   /* true pixel art, facing left, one art px = one map px; 2 frames (stand, step) */
