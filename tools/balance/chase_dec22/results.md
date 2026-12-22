@@ -16,8 +16,9 @@ all new 19 downs 16.9±1.6  deaths 0.5±0.2  boss 2.8±0.5  other 7.5±1.1  brok
 ```
 downs = people knocked down; boss / other = of those, on boss nights / on ordinary nights; broke = wall pieces broken; nopen = % of night hours with a hole in the wall.
 
-- Knock-downs over all three towns are the same (16.9 and 16.9). Per town the differences (fewer at 9 and 15, more at 20) are within or near the noise.
+- Knock-downs over all three towns are about the same (17.8 before, 16.9 now; 38 runs). Per town the differences (fewer at 9 and 15, more at 20) are within or near the noise.
 - About a third fewer wall pieces break, and the wall stands whole for more of the night: the crowd moves with people instead of finishing a piece.
-- Measured on 3D.619 with the rule as built; the merge with 3D.620 and the later fix for a wall built tight round a building came after.
+- Speed, the closed level 20 town with 300 zombies (game logic only, no drawing, no phone): about the same, 3.5 to 8.4 ms a step now, 4.0 to 7.2 before, on a busy machine.
+- Measured on 3D.619 with the rule as built; the merge with 3D.620 and the later fix for a wall built tight round a building came after, and so did the test towns' own new walls (3D.621), which are better than the rings used here.
 
 Run: `tools/balance/chase_dec22/run.sh L15 new 1 7 OUT` (new or old), then `python3 tools/balance/chase_dec22/summ.py OUT`.
