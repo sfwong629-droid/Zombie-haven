@@ -5,7 +5,7 @@
 // Run: node tools/qa/chase_check.js (repo served on 8765)       Exit 0 ok, 1 a check failed. ZH_VERBOSE=1 prints each scene.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const BASE = process.env.ZH_BASE || 'http://localhost:8765', ROOT = path.resolve(__dirname, '..', '..');
-const EXPOSE = 'allWalls, wc, chMap, chLab, chApart, chFoot, mobZombie, putEdge, isNight, insideBuilding, spawnBoss';
+const EXPOSE = 'allWalls, wc, chMap, chLab, chApart, chFoot, mobZombie, putEdge, isNight, insideBuilding, spawnBoss, tryOutpost, opUp, opFoot';
 async function town(b, lvl = 'L9') {
   const p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
   await p.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' })); await p.route('**/js/render3d.js*', (r) => r.fulfill({ body: '', contentType: 'text/javascript' }));
@@ -37,4 +37,10 @@ async function town(b, lvl = 'L9') {
   const q = await town(b), od = await q.evaluate(() => { const B = __B; __g.w = { x: B.x1 + .2, y: B.y0 + 9.5 }; __hold(B.x1 + .2, B.y0 + 9.5); const th = __put('thrower', B.x1 + 5, B.y0 + 8), sp = __put('spitter', B.x1 + 5, B.y0 + 9), la = __put('lasher', B.x1 + 5, B.y0 + 10); let t = 0, s = 0; for (let i = 0; i < 300; i++) { __run(10); if (th.mode === 'zattack') t++; if (sp.mode === 'zattack') s++; } const r = { throws: t, spits: s, lasher: la.mode }; la.hp = 0;
     /* people indoors only: they gather at the wall by the building and break it; a non-siege wanderer that sees nobody stays a wanderer */ return r; });
   say('reach over the wall', od); if (!(od.throws && od.spits)) bad.push('Thrower or Spitter did not hit over the wall'); if (od.lasher !== 'zbreak' && od.lasher !== 'zattack') bad.push('the Lasher stood idle at the wall: ' + od.lasher); q.errs.concat(p.errs, now.errs).slice(0, 3).forEach((e) => bad.push('page error: ' + e));
+  /* someone up on an Outpost: the crowd gathers under it, the smarter kinds still go for the gate */
+  const o = await town(b), up = await o.evaluate(() => { const B = __B, S = ZH.S; Object.assign(S, { wood: 99, mat: 99, ammo: 900 }); const y = B.y0 + 9; for (const q of [...ZH.world.buildings]) if (q.x + q.w > B.x1 - 1 && q.y <= y + 1 && q.y + q.h >= y - 1) ZH.world.buildings.splice(ZH.world.buildings.indexOf(q), 1); ZH.Wd.bump(ZH.world);
+    const t = ZH.tryOutpost('v', B.x1 + 1, y); if (!t.ok) return { why: t.why }; const p = t.post; p.sched = 'all'; p.holder = p.cur = __g.id; S.sv.length = 0; S.sv.push(__g); __g.job = 'Guard'; __g.eq = { ...(__g.eq || {}), weapon: 'rifle' }; __g.reserve = 0; __g.w = { x: B.x1 + .45, y: y + .5 }; const f = ZH.opFoot(p);
+    for (let i = 0; i < 16; i++) __put(['walker', 'runner', 'walker', 'burnt'][i % 4], B.x1 + 5 + (i % 2), y - 8 + i); const br = __put('brute', B.x1 + 5, y); let on = 0; for (let i = 0; i < 40 || (i < 140 && !br.wallT); i++) { __run(100); if (ZH.opUp(__g)) on++; }
+    const d = S.z.filter((z) => z !== br).map((z) => Math.hypot(z.w.x - f.x, z.w.y - f.y)).sort((a, b) => a - b); return { on, who: [p.cur === __g.id, __g.why, __g.mode, __g.w], half: +d[8].toFixed(2), last: +d[15].toFixed(2), see: __see(), brute: [br.mode, br.wallT && br.wallT.type] }; });
+  say('under an Outpost', up); if (!(up.on >= 30 && up.half < 2 && up.last < 4)) bad.push('the crowd did not gather under the Outpost'); if (!(up.brute && up.brute[1] === 'gate')) bad.push('the Brute did not go for the gate past the Outpost'); o.errs.slice(0, 2).forEach((e) => bad.push('page error: ' + e));
   await b.close(); console.log(bad.length ? 'FAIL: ' + bad.join('; ') : 'ok: ordinary zombies follow the person along the wall; the smarter ones break the gate and storm in'); process.exit(bad.length ? 1 : 0); })();
