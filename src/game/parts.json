@@ -68,6 +68,10 @@
   "starts": "/* ---------------- 3D.548 the Nurse (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 7 Dec) ----------------"
  },
  {
+  "file": "10j-outposts.js",
+  "starts": "/* ---------------- the Outpost: a platform behind a strong wall that a shooter climbs and fires down from ----------------"
+ },
+ {
   "file": "11-town.js",
   "starts": "/* ---------------- town systems ---------------- */"
  },
