@@ -44,7 +44,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     await p.screenshot({ path: path.join(out, `chat_built_thread_${n}.png`) });
     await p.evaluate(() => { ZH.closeP(); ZH.hvDone('start'); ZH.S.stage = 1; ZH.tutTick(); ZH.ui(); }); await p.waitForTimeout(300);
     const nx = await p.evaluate(() => ({ sys: ZH.S.hv.msgs.filter((m) => m.w === 'sys').map((m) => m.t), head: (document.querySelector('#hvHead .hvHt .t') || {}).innerText }));
-    ok(nx.sys.includes('✓ Water') && /three by the fence/.test(nx.head || ''), `${n}: a goal done, then the next step: ${JSON.stringify(nx)}`);
+    ok(nx.sys.includes('✓ Water') && /three zombies at the fence/.test(nx.head || ''), `${n}: a goal done, then the next step: ${JSON.stringify(nx)}`);
     await p.evaluate(() => { ZH.S.introOff = true; ZH.S.hv.head = 0; ZH.S.tut = {}; ZH.S.stage = 0; ZH.tutTick(); ZH.ui(); }); await p.waitForTimeout(200);
     ok(await p.evaluate(() => !document.getElementById('hvHead')), `${n}: tips off: no chat head`);
     ok(!p.errs.length, `${n}: page errors: ${p.errs.join(' | ')}`);

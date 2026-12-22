@@ -1554,9 +1554,9 @@ async def t_bentins(br, port, t):   # 3D.475 bug B40 (ChatGPT playtest, 10 Dec):
     r = await pg.evaluate("""() => { const S = ZH.S, T = ZH.HV['Grow Food']; const start = T.t; S.tins = 13; const sv = S.sv.slice(); while (S.sv.length < 6) S.sv.push(Object.assign({}, sv[0], { id: 800 + S.sv.length }));
       const later = T.t; S.tins = 42; const many = T.t; S.sv.length = 0; S.sv.push(...sv); return { start, later, many }; }""")
     print('      bentins:', r)
-    t.ok(r['start'] == "Fourteen tins, five of us. I'm planting something.", f"a new town reads the approved line word for word ({r['start']!r})")
-    t.ok(r['later'].startswith('Thirteen tins, seven of us.'), f"it counts the town's own tins and people ({r['later']!r}; before: always fourteen and five)")
-    t.ok(r['many'].startswith('42 tins'), f"big numbers as figures ({r['many']!r})")
+    t.ok(r['start'] == "We've got fourteen tins of food for five people. We should grow our own.", f"a new town reads the approved line word for word ({r['start']!r})")
+    t.ok(r['later'].startswith("We've got thirteen tins of food for seven people."), f"it counts the town's own tins and people ({r['later']!r}; before: always fourteen and five)")
+    t.ok(r['many'].startswith("We've got 42 tins"), f"big numbers as figures ({r['many']!r})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
@@ -1759,7 +1759,7 @@ async def t_tipsoff(br, port, t):   # 3D.489 bug B56 (review of 13 Dec): "No mor
     await pg.evaluate("() => ZH.intro('z:brute')"); await pg.wait_for_timeout(500)
     nb = await pg.evaluate("() => { const n = [...document.querySelectorAll('#eventModal button')].find((x) => /No more tips/.test(x.textContent)); if (n) n.click(); return !!n; }")
     await pg.wait_for_timeout(200)
-    b = await pg.evaluate(head); kept = await pg.evaluate("() => ZH.S.hv.msgs.some((m) => /Well's dry/.test(m.t))")
+    b = await pg.evaluate(head); kept = await pg.evaluate("() => ZH.S.hv.msgs.some((m) => /well's dry/.test(m.t))")
     await pg.evaluate("() => { const S = ZH.S; S.introOff = false; S.hv = null; ZH.hvSend('start'); ZH.S.mat = ZH.S.wood = 99; }")
     c0 = await pg.evaluate(head)
     placed = await pg.evaluate("""() => { const W = ZH.world, D = ZH.DEFS.barrel, B = ZH.Wd.BUILD; ZH.startTool({ kind: 'building', type: 'barrel' });
@@ -1770,7 +1770,7 @@ async def t_tipsoff(br, port, t):   # 3D.489 bug B56 (review of 13 Dec): "No mor
     d0 = await pg.evaluate(head); await pg.evaluate("() => { ZH.step(480); }")
     d = await pg.evaluate(head); done = await pg.evaluate("() => ({ k: !!(ZH.S.hv.doneK && ZH.S.hv.doneK.start), log: ZH.S.hv.msgs.some((m) => m.w === 'sys' && /Water/.test(m.t)) })")
     print('      tipsoff:', {'a': a, 'nb': nb, 'b': b, 'kept': kept, 'c0': c0, 'placed': placed, 'c': c, 'd0': d0, 'd': d, 'done': done})
-    t.ok(a and "Well's dry" in a, f"Ben's first line shows over the dock ({a})")
+    t.ok(a and "well's dry" in a, f"Ben's first line shows over the dock ({a})")
     t.ok(nb and b is None and kept, f"No more tips puts it away; it stays in Messages ({nb}, {b}, {kept}; before: it stayed for good)")
     t.ok(c0 and placed and c is None, f"placing a Rain Barrel puts Ben's line away ({c0}, {placed}, {c})")
     t.ok(d0 and d is None and done['k'] and done['log'], f"with water secured, a stuck line closes by itself, ✓ Water in the thread ({d0}, {d}, {done})")

@@ -67,7 +67,7 @@ const WORDS = (r) => J(r.said.map((x) => [x.w, x.t]));
     await reset(p, 2, 0); st = await bite(p); r = await play(p, st.n0);
     ok(st.cur === 'bite' && WORDS(r) === J(fill(PAGE, st.nm).slice(0, 2)) && r.said.every((x) => x.bub) && !r.jar && r.done.bite, `${n}: with no pickles only Amy and Marcus speak: ${J(r.said)}`);
     r = await p.evaluate((id) => { const S = ZH.S, q = S.sv.find((x) => x.id === id), n0 = ZH.hv().msgs.length; S.day++; ZH.feverMorning(); const a = { cur: S.sc.cur, d: q.fever && q.fever.d }; S.pickles = 1; const gave = ZH.feverGive('pick', id); document.getElementById('nfBox').innerHTML = ''; S.day++; ZH.feverMorning(); for (let i = 0; i < 30; i++) ZH.scTick(); return { a, gave, fever: !!q.fever, cur: S.sc.cur, b2: !!S.sc.done.bite2, more: ZH.hv().msgs.length - n0, nf: document.getElementById('nfBox').innerText }; }, st.id);
-    ok(!r.a.cur && r.a.d === 2 && r.gave && !r.fever && !r.cur && !r.b2 && r.more === 0 && /I feel fine\. Starving, though/.test(r.nf), `${n}: no second half without Ben's jar; a jar given by hand later tells it as before: ${J(r)}`);
+    ok(!r.a.cur && r.a.d === 2 && r.gave && !r.fever && !r.cur && !r.b2 && r.more === 0 && /I feel fine now\. I'm starving, though/.test(r.nf), `${n}: no second half without Ben's jar; a jar given by hand later tells it as before: ${J(r)}`);
     // 4. a town at level 9: nothing plays
     await reset(p, 9, 1); st = await bite(p); r = await play(p, st.n0);
     ok(st.fever && !st.cur && !r.said.length && r.pk === 1 && !r.done.bite && await p.evaluate(() => ZH.S.sc.bid == null), `${n}: a town at level 9 plays nothing: ${J({ st, said: r.said })}`);

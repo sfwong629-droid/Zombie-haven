@@ -11,7 +11,7 @@
 const Q = require('./lib'); const path = require('path'); const fs = require('fs'); const out = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m.split(':')[0]); };
 const ONLY = process.env.ONLY || '', want = (k) => !ONLY || ONLY === k, PICS = process.env.PICS !== '0';
-const doc = ['45-STORY-OPENING-SLOWER.md', '22-STORY-TEXTS.md'].map((f) => fs.readFileSync(path.join(__dirname, '../../docs/project/' + f), 'utf8')).join('\n');   // the new lines are section 8 of the plan; the earlier approved ones are in the story texts
+const doc = ['45-STORY-OPENING-SLOWER.md', '22-STORY-TEXTS.md', '56-DIALOGUE-CHECK-22-DEC.md'].map((f) => fs.readFileSync(path.join(__dirname, '../../docs/project/' + f), 'utf8')).join('\n');   // the new lines are section 8 of the plan; the earlier approved ones are in the story texts
 const BM = 'Bandaged man', LINES = [   // the lines, in the order they are shown (who, text); sections 8 and 10 of the plan
   [BM, "It's only a scratch, honest. Thank you."], ['Lena', "we're missing a tin of food. i counted them twice."], ['Marcus', "Then we make it last. Everyone eats a bit less tonight."], ['Ben', "When this is over, I'm going to grow so much food we'll never have to count it again."], ['Lena', "amy, do you ever miss your old job?"], ['Amy', "No. Not even for a day. Now eat, before it gets cold."],
   ['Marcus', "That's the alarm bell! Grab your packs, we're leaving!"],
