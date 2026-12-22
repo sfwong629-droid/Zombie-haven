@@ -201,7 +201,7 @@ function dryTick() {   /* every few seconds: gunners with an empty gun go back t
   if (tick % 120) return; for (const s of S.sv) if (s.dry && (S.ammo || 0) >= 1) { s.dry = false; s.ammo = 0; reloadGun(s); }   /* audit: reload straight away (no free shot) */
 }
 const gunners = () => S.sv.filter((q) => q.hp > 0 && usesAmmo(itemOf(q, 'weapon')));
-const ammoCap = () => 60 + 30 * storeTiers();
+const ammoCap = () => 600 + 300 * storeTiers();   /* owner, 21 Dec: "the maximum number of ammo, 120 seems very low": ten times the old 60 + 30 a storage tier */
 const SUP_ROWS = [['cloth', 'Cloth', 'cloth'], ['meds', 'Medicine', 'pill'], ['fuel', 'Fuel', 'fuel'], ['ammo', 'Ammo', 'ammo']];
 function supLow(k) {   /* 3D.279: when a supply counts as low (orange in the list, a dot on the bag) */
   if (k === 'ammo') { const g = gunners().length; return g > 0 && (S.ammo || 0) < 8 * g; }

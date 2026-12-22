@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.607', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.608', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -897,7 +897,7 @@ function dryTick() {   /* every few seconds: gunners with an empty gun go back t
   if (tick % 120) return; for (const s of S.sv) if (s.dry && (S.ammo || 0) >= 1) { s.dry = false; s.ammo = 0; reloadGun(s); }   /* audit: reload straight away (no free shot) */
 }
 const gunners = () => S.sv.filter((q) => q.hp > 0 && usesAmmo(itemOf(q, 'weapon')));
-const ammoCap = () => 60 + 30 * storeTiers();
+const ammoCap = () => 600 + 300 * storeTiers();   /* owner, 21 Dec: "the maximum number of ammo, 120 seems very low": ten times the old 60 + 30 a storage tier */
 const SUP_ROWS = [['cloth', 'Cloth', 'cloth'], ['meds', 'Medicine', 'pill'], ['fuel', 'Fuel', 'fuel'], ['ammo', 'Ammo', 'ammo']];
 function supLow(k) {   /* 3D.279: when a supply counts as low (orange in the list, a dot on the bag) */
   if (k === 'ammo') { const g = gunners().length; return g > 0 && (S.ammo || 0) < 8 * g; }
