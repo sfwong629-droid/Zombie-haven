@@ -2006,7 +2006,7 @@ TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo',
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
     async with async_playwright() as p:
-        br = await p.chromium.launch(executable_path="/opt/pw-browsers/chromium" if __import__("os").path.exists("/opt/pw-browsers/chromium") else None)
+        br = await p.chromium.launch(**({'executable_path': os.environ['ZH_CHROME']} if os.environ.get('ZH_CHROME') else {}))
         _nc = br.new_context
         async def _ctx(*a, **k):   # 3D.250: the suite drives the sim itself; it does not wait for the 3D world behind the loading screen (bug A13; checked by tools/qa/load_wait_check.js)
             c = await _nc(*a, **k); await c.add_init_script('window.ZH_NO_LOAD_WAIT = 1'); return c

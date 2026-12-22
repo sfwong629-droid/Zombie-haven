@@ -147,6 +147,52 @@ function drawBonus(b, cx, cy, z) {   /* white glass bubble with the resource ico
   ctx.beginPath(); ctx.roundRect(x + r * .45, y - r - 5 * z, tw, 18 * z, 9 * z); ctx.fillStyle = full ? '#FF7A59' : '#C6FF4D'; ctx.fill(); ctx.fillStyle = full ? '#fff' : '#14200A'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + r * .45 + tw / 2, y - r + 4 * z);
   ctx.restore(); b._cb = { x, y, r, t: tick };
 }
+/* Idea 5, the night shift (owner, 19 Dec 2026, on the call: "Let's do it"; 51-HANDS-ON-PLAY.md): from 20:00 the Workbench, the Workshop,
+   the Scrapyard and the medical buildings run a night job, if someone is assigned to them. A job takes NIGHT_SHIFT[type].h game hours
+   (a moon ring fills); when it is done a bubble waits until you tap it, and only then does the next job start. So a player who taps
+   through the night gets extra research, scrap and medicine; one who doesn't gets exactly what they get today (normal production
+   is not touched). Jobs only start at night; one under way at dawn still finishes. Not saved: a load starts the jobs afresh. */
+const NIGHT_SHIFT = { bench: { h: 2, res: 'rp', n: 1 }, workshop: { h: 2, res: 'rp', n: 2 }, scrapyard: { h: 2, res: 'mat', n: 1 }, medic: { h: 5, res: 'meds', n: 1 }, clinic: { h: 4, res: 'meds', n: 1 }, hospital: { h: 3, res: 'meds', n: 1 } };
+const NS_ICON = { rp: 'research', mat: 'parts', meds: 'meds' }, NS_SIGN = { rp: '🔬', mat: '⚙', meds: '💊' };
+const nsOf = (b) => NIGHT_SHIFT[b.type] || null;
+const nsCrew = (b) => !!(b.staff && b.staff.hp > 0 && b.staff.mode !== 'away' && b.staff.mode !== 'down' && !b.burnt && !b.fire && !b.site);
+function nightShiftTick() {
+  if (tick % 10) return; let readyNow = false;
+  for (const b of world.buildings) { const ns = nsOf(b); if (!ns) continue;
+    if (b.ns && b.ns.ready) continue;
+    if (!nsCrew(b)) { b.ns = null; continue; }
+    if (!b.ns) { if (isNight() && !S.cut) b.ns = { t: ns.h * 1000, T: ns.h * 1000, ready: false }; continue; }
+    b.ns.t -= 10; if (b.ns.t <= 0) { b.ns.ready = true; readyNow = true; }
+  }
+  if (readyNow && !S.nsHint) { S.nsHint = 1; note('important', 'Night shift: tap the moon bubbles to collect, and the next job starts', { banner: '🌙 Night shift: tap the moon bubbles!' }); }
+}
+function collectNight(b) {
+  const ns = nsOf(b); if (!ns || !b.ns || !b.ns.ready) return false; const r = ns.res;
+  const room = r === 'rp' ? 1e9 : r === 'mat' ? scrapCap() - (S.mat || 0) : rareCap() - (S[r] || 0);
+  if (room < ns.n) { say(`${RES_TITLE[r] || 'Storage'} is full: build more storage to collect.`); return true; }
+  S[r] = (S[r] || 0) + ns.n; if (r !== 'rp') flow(r, 'Night shift', ns.n); b.ns = null; S.nsTaps = (S.nsTaps || 0) + 1;
+  floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .3 }, t: `+${ns.n} ${NS_SIGN[r]}`, col: '#b9ccff', a: 90, big: true }); SFX('reward'); ui(); return true;
+}
+function hitNight(px, py) { const now = performance.now(); for (const b of world.buildings) { const c = b._ns; if (c && c.ready && now - c.ms < 600 && Math.hypot(px - c.x, py - c.y) < c.r * 1.6) return b; } return null; }
+function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job runs; a white bubble with a moon-blue rim when it is done */
+  const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
+  ctx.save();
+  if (!b.ns.ready) { const r = 11 * z, y = cy - 50 * z, k = 1 - Math.max(0, b.ns.t) / b.ns.T;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(22,30,58,.82)'; ctx.fill();
+    ctx.lineWidth = 3 * z; ctx.strokeStyle = 'rgba(185,204,255,.25)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#b9ccff'; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
+    ctx.font = `${Math.round(11 * z)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🌙', x, y + .5 * z);
+    ctx.restore(); b._ns = { x, y, r, t: tick, ready: false }; return; }
+  const im = ZHIcons.img(NS_ICON[ns.res]), r = 20 * z, y = cy - 58 * z + Math.sin(tick / 6 + b.y) * 3.5 * z;
+  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8 * z; ctx.shadowOffsetY = 3 * z;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 2.5 * z; ctx.strokeStyle = '#7f9cff'; ctx.beginPath(); ctx.arc(x, y, r + 1.5 * z, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 5 * z, y + r - 1); ctx.lineTo(x, y + r + 7 * z); ctx.lineTo(x + 5 * z, y + r - 1); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill();
+  if (im && im.complete) ctx.drawImage(im, x - 14 * z, y - 15 * z, 28 * z, 28 * z);
+  const t = '🌙 +' + ns.n; ctx.font = `800 ${Math.round(13 * z)}px Manrope, system-ui, sans-serif`; const tw = ctx.measureText(t).width + 8 * z;
+  ctx.beginPath(); ctx.roundRect(x + r * .45, y - r - 5 * z, tw, 18 * z, 9 * z); ctx.fillStyle = '#26345f'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + r * .45 + tw / 2, y - r + 4 * z);
+  ctx.restore(); b._ns = { x, y, r, t: tick, ms: performance.now(), ready: true };   /* timed in real ms: on a slow phone at 3x the clock can jump past a tick window between two frames */
+}
 function newProduce(b, d, cap) {   /* 3D.77: the power, fuel and ammo buildings */
     if (b.burnt || b.fire) return d.fam === 'pump' || d.fam === 'greenhouse' || d.fam === 'fuel' || d.fam === 'ammo' || d.fam === 'ammo2';
     const tk = b.staff && hasSkill(b.staff, 'tinkerer') ? 1.25 : 1, base = b.staff ? 1 : .25;   /* no Mechanic on the job: a quarter */
