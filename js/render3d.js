@@ -594,11 +594,11 @@ function instD(geo, list, colorFn, shadow) {   // small scatter: no outline, one
   im.castShadow = !!shadow; im.receiveShadow = true; scene.add(im); return im;
 }
 function buildForest() {
-  const W = G.world, wr = G.wreckSpots(), key = groundKey + '|' + G.FARM_SALV.length + '|' + W.buildings.length + '|' + W.walls.size + '|' + wr.length + '|' + season() + '|' + (G.nodeVer ? G.nodeVer() : 0) + '|' + (G.S.sites || []).length;
+  const W = G.world, wr = G.wreckSpots(), key = groundKey + '|' + G.FARM_SALV.length + '|' + W.buildings.length + '|' + W.walls.size + '|' + wr.length + '|' + season() + '|' + (G.nodeVer ? G.nodeVer() : 0) + '|' + (G.S.sites || []).length + '|' + (G.S.posts || []).filter((p) => p.op).map((p) => p.x + ',' + p.y + p.op.s).join(' ');
   if (key === forestKey) return false; forestKey = key;
   for (const o of forest) { scene.remove(o); } forest = [];
   const pines = [], rounds = [], rubble = [], crates = [];
-  const blocked = (x, y) => G.Wd.buildingAt(W, x, y) || G.Wd.wallAt(W, x, y) || G.Wd.isRoad(W, x, y) || (G.Wd.farmIsOn() && ((G.Wd.farmAt(x, y) && G.Wd.farmAt(x, y) !== 'field') || (x >= 24 && x <= 25 && y >= 8) || G.Wd.farmShoulder(x, y)));
+  const blocked = (x, y) => G.Wd.buildingAt(W, x, y) || G.opClear(x, y) || G.Wd.wallAt(W, x, y) || G.Wd.isRoad(W, x, y) || (G.Wd.farmIsOn() && ((G.Wd.farmAt(x, y) && G.Wd.farmAt(x, y) !== 'field') || (x >= 24 && x <= 25 && y >= 8) || G.Wd.farmShoulder(x, y)));
   const stumps = [], marks = [];   // marks: orange ribbons (trees) / flags (rocks, wrecks)
   for (const [x, y] of G.TREE_SPOTS) { const st = G.treeState ? G.treeState(x, y) : (blocked(x, y) ? null : 'tree'); if (!st) continue; const r = hash(x, y), t = [(x + .5) * T, (y + .5) * T, .8 + r * .5, r];
     if (st === 'stump') { stumps.push([t[0], t[1], 1.2 + r * .4, r]); continue; } (r < .55 ? pines : rounds).push(t); if (st === 'marked') marks.push(t); }
@@ -942,7 +942,8 @@ function buildFarm() {
    Fence, a ladder up the back, and a breastwork over the wall: scrap sheet metal and tyres with a gap to shoot through. Everything is laid out
    along the wall line (u) and in towards the town (n). side: which way the town is. */
 const OP_DECK = 1.05;
-function outpostPiece(P, op, y0, col) {
+const opKind = (op) => { const e = G.Wd.edgeAt(G.world, op.s, op.x, op.y); return e ? e.type : 'metal'; };
+function outpostPiece(P, op, y0, col, kind = 'metal') {
   const v = op.s === 'v', x0 = (v ? op.x : op.x + .5) * T, z0 = (v ? op.y + .5 : op.y) * T, sd = op.side, ry = v ? Math.PI / 2 : 0, h = hash(op.x * 5 + 1, op.y * 3 + (v ? 2 : 0));
   const put = (g, c, u, y, n, rx = 0, rz = 0, ty = 0) => P.put(g, c, M4(v ? x0 + n * sd : x0 + u, y0 + y, v ? z0 + u : z0 + n * sd, ry + ty, rx, rz));
   const D = OP_DECK, L = T * .98, N0 = .16, N1 = 1.12, nm = (N0 + N1) / 2;
@@ -952,9 +953,10 @@ function outpostPiece(P, op, y0, col) {
   for (const u of [-L / 2 + .06, L / 2 - .06]) put(box(.08, .62, .08), '#5a3b23', u, D + .31, N1 - .05);   /* the back rail, open where the ladder comes up */
   put(box(L * .52, .07, .06), '#6f4a2c', -L * .24, D + .58, N1 - .05); put(box(L * .52, .06, .05), '#6f4a2c', -L * .24, D + .32, N1 - .05);
   const lu = L * .27; for (const k of [-.17, .17]) put(box(.06, D + .5, .06), '#7a5232', lu + k, (D + .3) / 2, N1 + .17); for (let i = 0; i < 5; i++) put(box(.36, .05, .05), '#8a6038', lu, .18 + i * .24, N1 + .17);   /* the ladder */
-  const top = 1.58;   /* the breastwork stands on the wall's cap */
-  for (const [u, w, hh, c] of [[-L * .36, L * .27, .42, '#8b9298'], [L * .37, L * .25, .36, '#a4643c']]) { put(box(w, hh, .05), c, u, top + hh / 2, .02, 0, (h - .5) * .05); for (let i = 0; i < 4; i++) put(box(.03, hh * .96, .07), c === '#8b9298' ? '#737a80' : '#8a5030', u - w / 2 + (i + .5) * w / 4, top + hh / 2, .02, 0, (h - .5) * .05); }   /* two sheets of scrap metal */
-  for (let i = 0; i < 2; i++) put(new THREE.TorusGeometry(.17, .075, 7, 12), '#2f3033', -L * .1 + i * .4, top + .1, .02, Math.PI / 2);   /* tyres on the wall in the shooting gap */
+  const wire = kind === 'efence', top = wire ? 1.42 : 1.58, bn = wire ? N0 + .06 : .02;   /* the breastwork stands on the wall's cap; an Electric Fence has none, so the platform gets a boarded front of its own, just inside the wires */
+  if (wire) { for (const u of [-L / 2 + .08, 0, L / 2 - .08]) put(box(.1, top - D + .1, .1), '#5a3b23', u, (top + D) / 2 - .03, bn); for (let i = 0; i < 2; i++) put(box(L, .15, .05), i ? '#a0744a' : '#8f653e', 0, D + .13 + i * .17, bn - .05); put(box(L, .06, .3), '#6f4a2c', 0, top - .02, bn); }
+  for (const [u, w, hh, c] of [[-L * .36, L * .27, .42, '#8b9298'], [L * .37, L * .25, .36, '#a4643c']]) { put(box(w, hh, .05), c, u, top + hh / 2, bn, 0, (h - .5) * .05); for (let i = 0; i < 4; i++) put(box(.03, hh * .96, .07), c === '#8b9298' ? '#737a80' : '#8a5030', u - w / 2 + (i + .5) * w / 4, top + hh / 2, bn, 0, (h - .5) * .05); }   /* two sheets of scrap metal */
+  for (let i = 0; i < 2; i++) put(new THREE.TorusGeometry(.17, .075, 7, 12), '#2f3033', -L * .1 + i * .4, top + .1, bn, Math.PI / 2);   /* tyres on the wall in the shooting gap */
   put(box(.3, .2, .22), '#5f6b3e', -L * .33, D + .13, N1 - .24, 0, 0, .2); put(box(.31, .04, .23), '#4a5430', -L * .33, D + .24, N1 - .24, 0, 0, .2);   /* the ammo box */
   put(cyl(.03, .035, 1.35, 6), '#5a3c22', -L / 2 + .06, D + .68, N1 - .05); put(box(.44, .27, .02), col, -L / 2 + .3, D + 1.2, N1 - .05, 0, -.04);   /* the flag: blue night, gold day, red both, as on a guard post */
   put(cyl(.055, .065, .13, 8), '#3a3a36', L / 2 - .06, D + .7, N1 - .05); put(new THREE.SphereGeometry(.05, 8, 6), '#ffd27a', L / 2 - .06, D + .66, N1 - .05);   /* the lantern */
@@ -980,11 +982,11 @@ function postPiece(P, p, cx, cz, y0, bagG) {   // 3D.103 one guard post (also th
 let postGroup = null, postKey = '';
 const POST_COL = { night: '#4f7fd0', day: '#e8b73a', all: '#d0503c' };
 function buildPosts() {
-  const list = G.S.posts || [], key = list.map((p) => `${p.x},${p.y},${p.sched}${p.op ? p.op.s + p.op.side + (G.opLive(p) ? 1 : 0) : ''}`).join(';');
+  const list = G.S.posts || [], key = list.map((p) => `${p.x},${p.y},${p.sched}${p.op ? p.op.s + p.op.side + (G.opLive(p) ? opKind(p.op) : 0) : ''}`).join(';');
   if (key === postKey) return false; postKey = key;
   if (postGroup) { scene.remove(postGroup); freeTree(postGroup); } postGroup = new THREE.Group(); scene.add(postGroup);
   const P = new Parts(), bagG = new THREE.SphereGeometry(.5, 8, 5);
-  for (const p of list) { const cx = (p.x + .5) * T, cz = (p.y + .5) * T; if (p.op) { if (G.opLive(p)) outpostPiece(P, p.op, 0, POST_COL[p.sched] || POST_COL.night); else outpostFallen(P, p.op, groundH(cx, cz)); continue; } postPiece(P, p, cx, cz, groundH(cx, cz), bagG); }
+  for (const p of list) { const cx = (p.x + .5) * T, cz = (p.y + .5) * T; if (p.op) { if (G.opLive(p)) outpostPiece(P, p.op, 0, POST_COL[p.sched] || POST_COL.night, opKind(p.op)); else outpostFallen(P, p.op, groundH(cx, cz)); continue; } postPiece(P, p, cx, cz, groundH(cx, cz), bagG); }
   P.build(postGroup, .02, true, 24); return true;
 }
 // ---------------------------------------------------------------- walls
@@ -3379,7 +3381,7 @@ function syncDefGhost() {
   if (defGhostG) { scene.remove(defGhostG); freeTree(defGhostG); defGhostG = null; } if (!d) return;
   defGhostG = new THREE.Group(); const col = { new: '#7fd36a', short: '#ffa23a', del: '#ff4f45' }, bagG = new THREE.SphereGeometry(.5, 8, 5);
   for (const p of d) { const cx = (p.x + .5) * T, cz = (p.y + .5) * T, y0 = groundH(cx, cz), c = col[p.st] || '#ffffff', tint = new THREE.Color(c), g = new THREE.Group(), P = new Parts();
-    if (p.kind === 'outpost') outpostPiece(P, p.wall, .02, POST_COL.night); else if (p.kind === 'post') postPiece(P, { x: p.x, y: p.y, sched: 'night' }, cx, cz, y0 + .03, bagG); else trapPiece(P, { type: p.type, x: p.x, y: p.y, ch: 1 }, cx, cz, y0 + .03);
+    if (p.kind === 'outpost') outpostPiece(P, p.wall, .02, POST_COL.night, opKind(p.wall)); else if (p.kind === 'post') postPiece(P, { x: p.x, y: p.y, sched: 'night' }, cx, cz, y0 + .03, bagG); else trapPiece(P, { type: p.type, x: p.x, y: p.y, ch: 1 }, cx, cz, y0 + .03);
     P.build(g, .02);
     g.traverse((o) => { if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = false; const ms = Array.isArray(o.material) ? o.material : [o.material];
       o.material = ms.map((m) => { const k = m.clone(); k.transparent = true; k.opacity = .6; k.depthWrite = false; if (k.color) k.color.lerp(tint, .45); return k; }); if (o.material.length === 1) o.material = o.material[0]; });

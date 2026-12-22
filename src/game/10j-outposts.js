@@ -34,11 +34,17 @@ function opSide(e) {
   const c = townCentre(), d = (t) => Math.hypot(t.x + .5 - c.x, t.y + .5 - c.y); return d(b) <= d(a) ? 1 : -1;
 }
 function opTile(e) { const [a, b] = Wd.edgeTiles(e), side = opSide(e), t = side > 0 ? b : a; return { x: t.x, y: t.y, op: { s: e.s, x: e.x, y: e.y, side } }; }
+const opIn = (x, y, w, h) => opList().some((p) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h);   /* an Outpost stands on this ground: nothing is built or grown over it */
+function opClear(x, y) {   /* the platform's tile and the one outside its wall: trees, rocks and junk there are out of the way, so nothing stands through the deck or hides the shooter */
+  for (const p of S.posts || []) if (p.op && ((p.x === x && p.y === y) || (p.op.s === 'v' ? p.y === y && p.x - p.op.side === x : p.x === x && p.y - p.op.side === y))) return true; return false; }
 function opWhy(q, adds = [], dels = []) {   /* why an Outpost can't go on this line now ('' = it can); adds, dels: what else is planned */
   const e = Wd.edgeAt(world, q.op.s, q.op.x, q.op.y);
   if (!e || !OP_WALLS.has(e.type)) return e && e.type !== 'gate' ? `The ${Wd.WALL_DEFS[e.type].name} is too weak: upgrade it to a Stone Wall first.` : 'An Outpost goes on a Stone Wall or an Electric Fence.';
   if (e.broken) return 'Repair this piece of wall first.';
   if (Wd.buildingAt(world, q.x, q.y)) return 'A building is right behind this piece.';
+  { const on = (b, w, h) => q.x >= b.x && q.x < b.x + w && q.y >= b.y && q.y < b.y + h, si = (world.sites || []).find((b) => on(b, b.w, b.h)); if (si) return 'Something is being built right behind this piece.';
+    for (const b of world.buildings) { const u = b.upg; if (u && u.place && DEFS[u.to]) { const d = Wd.rotDef(DEFS[u.to], u.place.rot); if (on(u.place, d.w, d.h)) return `Kept free for the ${DEFS[u.to].name}.`; } }
+    const door = [...world.buildings, ...(world.sites || [])].find((b) => { const t = Wd.approachTile(b); return t.x === q.x && t.y === q.y; }); if (door) return `That's the ${DEFS[door.type] ? DEFS[door.type].name : 'building'}'s doorway: keep it clear.`; }
   if (!Wd.walkable(world, q.x, q.y)) return 'Something is in the way behind the wall.';
   const gone = new Set(dels.map((d) => d.x + ',' + d.y)), have = (S.posts || []).filter((p) => !gone.has(p.x + ',' + p.y));
   if (have.some((p) => p.x === q.x && p.y === q.y) || adds.some((p) => p.x === q.x && p.y === q.y)) return 'There is no room for another one here.';
@@ -52,7 +58,7 @@ function tryOutpost(s, x, y) {   /* build one at once (the bot and the checks; t
 }
 function opBuild(q) { const p = { x: q.x, y: q.y, op: { ...q.op }, holder: 'auto', sched: 'night', cur: null }; (S.posts = S.posts || []).push(p); postsAssign(); return p; }
 function opTidy() {   /* the wall under it was taken down, swapped for a gate or built over: it goes too, half its cost back */
-  for (const p of opList()) { const e = opEdge(p); if (e && OP_WALLS.has(e.type) && !Wd.buildingAt(world, p.x, p.y)) continue; S.posts = S.posts.filter((q) => q !== p); refundCost(bCost(OP_DEF), .5); }
+  for (const p of opList()) { const e = opEdge(p); if (e && OP_WALLS.has(e.type) && !Wd.buildingAt(world, p.x, p.y)) continue; S.posts = S.posts.filter((q) => q !== p); refundCost(bCost(OP_DEF), .5); say('The Outpost came down with its wall: half its cost back.', true); }
 }
 /* zombies near: the shooter goes up whatever the watch says */
 const opAlarm = (p) => { const f = opFoot(p); for (const z of S.z) if (z.hp > 0 && !z.zoo && !['zleave', 'appear', 'rsneak'].includes(z.mode) && dist(z.w, f) < 7) return true; return false; };

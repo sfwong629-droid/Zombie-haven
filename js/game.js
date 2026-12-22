@@ -2093,7 +2093,7 @@ function nodeList() {
 }
 function nodeKindAt(x, y) { if (TREE_SPOTS.some(([a, b]) => a === x && b === y)) return 'tree'; if (ROCK_SPOTS.some(([a, b]) => a === x && b === y)) return 'rock'; if ([...CAR_SPOTS, ...wreckSpots()].some(([a, b]) => a === x && b === y)) return 'wreck'; if (BIN_SPOTS.some(([a, b]) => a === x && b === y)) return 'bin'; { const f = FARM_SALV.find(([a, b]) => a === x && b === y); if (f) return f[2]; } return null; }
 function treeNode(x, y) { S.nodes ||= {}; const k = nodeKey(x, y); return S.nodes[k] || (S.nodes[k] = { left: NODE[nodeKindAt(x, y) || 'tree'].charges, regrow: 0, mark: false }); }
-function treeBlocked(x, y) { return !!(Wd.buildingAt(world, x, y) || Wd.wallAt(world, x, y) || Wd.isRoad(world, x, y) || (S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h)); }
+function treeBlocked(x, y) { return opClear(x, y) || !!(Wd.buildingAt(world, x, y) || Wd.wallAt(world, x, y) || Wd.isRoad(world, x, y) || (S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h)); }
 function nodeState(x, y) { if (treeBlocked(x, y)) return null; const n = (S.nodes || {})[nodeKey(x, y)]; return !n || n.left > 0 ? (n && n.mark ? 'marked' : 'full') : 'empty'; }
 function treeState(x, y) { if (S.stageOpen && y >= 5 && y <= 9) return null;   /* the opening's stage: no trees between the camera and the road */
   const st = nodeState(x, y); return st === 'full' ? 'tree' : st === 'empty' ? 'stump' : st; }   /* (renderer: trees) */
@@ -4472,11 +4472,17 @@ function opSide(e) {
   const c = townCentre(), d = (t) => Math.hypot(t.x + .5 - c.x, t.y + .5 - c.y); return d(b) <= d(a) ? 1 : -1;
 }
 function opTile(e) { const [a, b] = Wd.edgeTiles(e), side = opSide(e), t = side > 0 ? b : a; return { x: t.x, y: t.y, op: { s: e.s, x: e.x, y: e.y, side } }; }
+const opIn = (x, y, w, h) => opList().some((p) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h);   /* an Outpost stands on this ground: nothing is built or grown over it */
+function opClear(x, y) {   /* the platform's tile and the one outside its wall: trees, rocks and junk there are out of the way, so nothing stands through the deck or hides the shooter */
+  for (const p of S.posts || []) if (p.op && ((p.x === x && p.y === y) || (p.op.s === 'v' ? p.y === y && p.x - p.op.side === x : p.x === x && p.y - p.op.side === y))) return true; return false; }
 function opWhy(q, adds = [], dels = []) {   /* why an Outpost can't go on this line now ('' = it can); adds, dels: what else is planned */
   const e = Wd.edgeAt(world, q.op.s, q.op.x, q.op.y);
   if (!e || !OP_WALLS.has(e.type)) return e && e.type !== 'gate' ? `The ${Wd.WALL_DEFS[e.type].name} is too weak: upgrade it to a Stone Wall first.` : 'An Outpost goes on a Stone Wall or an Electric Fence.';
   if (e.broken) return 'Repair this piece of wall first.';
   if (Wd.buildingAt(world, q.x, q.y)) return 'A building is right behind this piece.';
+  { const on = (b, w, h) => q.x >= b.x && q.x < b.x + w && q.y >= b.y && q.y < b.y + h, si = (world.sites || []).find((b) => on(b, b.w, b.h)); if (si) return 'Something is being built right behind this piece.';
+    for (const b of world.buildings) { const u = b.upg; if (u && u.place && DEFS[u.to]) { const d = Wd.rotDef(DEFS[u.to], u.place.rot); if (on(u.place, d.w, d.h)) return `Kept free for the ${DEFS[u.to].name}.`; } }
+    const door = [...world.buildings, ...(world.sites || [])].find((b) => { const t = Wd.approachTile(b); return t.x === q.x && t.y === q.y; }); if (door) return `That's the ${DEFS[door.type] ? DEFS[door.type].name : 'building'}'s doorway: keep it clear.`; }
   if (!Wd.walkable(world, q.x, q.y)) return 'Something is in the way behind the wall.';
   const gone = new Set(dels.map((d) => d.x + ',' + d.y)), have = (S.posts || []).filter((p) => !gone.has(p.x + ',' + p.y));
   if (have.some((p) => p.x === q.x && p.y === q.y) || adds.some((p) => p.x === q.x && p.y === q.y)) return 'There is no room for another one here.';
@@ -4490,7 +4496,7 @@ function tryOutpost(s, x, y) {   /* build one at once (the bot and the checks; t
 }
 function opBuild(q) { const p = { x: q.x, y: q.y, op: { ...q.op }, holder: 'auto', sched: 'night', cur: null }; (S.posts = S.posts || []).push(p); postsAssign(); return p; }
 function opTidy() {   /* the wall under it was taken down, swapped for a gate or built over: it goes too, half its cost back */
-  for (const p of opList()) { const e = opEdge(p); if (e && OP_WALLS.has(e.type) && !Wd.buildingAt(world, p.x, p.y)) continue; S.posts = S.posts.filter((q) => q !== p); refundCost(bCost(OP_DEF), .5); }
+  for (const p of opList()) { const e = opEdge(p); if (e && OP_WALLS.has(e.type) && !Wd.buildingAt(world, p.x, p.y)) continue; S.posts = S.posts.filter((q) => q !== p); refundCost(bCost(OP_DEF), .5); say('The Outpost came down with its wall: half its cost back.', true); }
 }
 /* zombies near: the shooter goes up whatever the watch says */
 const opAlarm = (p) => { const f = opFoot(p); for (const z of S.z) if (z.hp > 0 && !z.zoo && !['zleave', 'appear', 'rsneak'].includes(z.mode) && dist(z.w, f) < 7) return true; return false; };
@@ -11108,7 +11114,7 @@ function startTool(tool) {
   else { $('yesBuild').textContent = 'Build'; $('yesBuild').style.display = ''; $('nudge').style.display = ''; $('rotBuild').style.display = ''; $('noBuild').textContent = 'CANCEL'; say('Tap the tile where the building’s SOUTH corner should sit.'); }
 }
 function updatePreview(x, y) {
-  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
+  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok) { const at = Wd.approachTile({ type: sel.type, x, y, w: d.w, h: d.h, rot: sel.rot | 0 }); if (opIn(x, y, d.w, d.h)) { chk.ok = false; chk.why = 'An Outpost is in the way: take it down first'; } else if (opIn(at.x, at.y, 1, 1)) { chk.ok = false; chk.why = 'The door would open onto an Outpost: turn it or move it'; } } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
   preview = { type: sel.type, x, y, w: d.w, h: d.h, rot: (sel.rot | 0) & 3, q: d.q, a: d.a, ok: chk.ok, why: chk.why };
   const afford = true;   /* V3D.23: a site can start before you have everything; builders bring materials as they come */
   $('confirmName').textContent = `${d.name.toUpperCase()} · ${d.w}×${d.h}` + (moving ? ' · MOVE (free)' : sel.upgFrom ? ` · UPGRADE · ${costShort(bCost(d))}` : ` · ${costShort(bCost(d))}`) + (!chk.ok ? ' · ' + chk.why.toUpperCase() : !moving && !canPay(bCost(d)) ? ' · STILL NEED ' + missText(bCost(d)).toUpperCase() : '') + (chk.ok ? (() => { const pv = { type: sel.type, x, y, w: d.w, h: d.h }, c = combos(pv); comboCache.map.delete(pv); return c.names.length ? ' · ★ ' + c.names.map((n) => n.split(' (')[0]).join(', ') : ''; })() : '');
@@ -11179,8 +11185,9 @@ function sitesTick() {   /* V3D.12/23: work counts down once every material is i
     const d0 = DEFS[b.type], n = DEFS[u.to]; b.upg = null;
     if (u.place || n.w * n.h !== b.w * b.h) {   /* 3D.41 */
       /* B59 (long test, 13 Dec): when its spot was taken, the building took the new type but kept its old size, and a load gave it the new size on top of its neighbour (the Workshop over the Kennel). Now it grows into another free spot that covers its old one, or waits. */
-      let sp = u.place && Wd.placementCheck(world, u.place.x, u.place.y, Wd.rotDef(n, u.place.rot), b).ok ? u.place : null, moved = false;
-      if (!sp) for (let rot = 0; rot < 4 && !sp; rot++) { const rd = Wd.rotDef(n, rot); for (let y = b.y - rd.h + 1; y <= b.y + b.h - 1 && !sp; y++) for (let x = b.x - rd.w + 1; x <= b.x + b.w - 1 && !sp; x++) if (Wd.placementCheck(world, x, y, rd, b).ok) { sp = { x, y, rot }; moved = true; } }
+      const opTop = (x, y, d) => opIn(x, y, d.w, d.h);   /* it never grows over an Outpost */
+      let sp = u.place && Wd.placementCheck(world, u.place.x, u.place.y, Wd.rotDef(n, u.place.rot), b).ok && !opTop(u.place.x, u.place.y, Wd.rotDef(n, u.place.rot)) ? u.place : null, moved = false;
+      if (!sp) for (let rot = 0; rot < 4 && !sp; rot++) { const rd = Wd.rotDef(n, rot); for (let y = b.y - rd.h + 1; y <= b.y + b.h - 1 && !sp; y++) for (let x = b.x - rd.w + 1; x <= b.x + b.w - 1 && !sp; x++) if (Wd.placementCheck(world, x, y, rd, b).ok && !opTop(x, y, rd)) { sp = { x, y, rot }; moved = true; } }
       if (!sp) { b.upg = u; u.cons = 250; u.blockedT = (u.blockedT || 0) + 1; if (u.blockedT % 24 === 1) say(`Something was built where the ${n.name} was meant to grow, and there is no room beside the ${d0.name}: clear a spot next to it and it will finish.`, true); continue; }
       const pd = Wd.rotDef(n, sp.rot); Object.assign(b, { x: sp.x, y: sp.y, rot: sp.rot | 0, w: pd.w, h: pd.h }); pushUnitsOut(b); if (moved) say(`Something was built where the ${n.name} was meant to grow: it grew into the free spot beside it.`, true); }
     b.type = u.to; b.q = n.q; b.a = n.a; if (b.max) { b.max = bMax(b); b.hp = b.max; } Wd.bump(world);
@@ -11234,7 +11241,7 @@ function tryDemolish(px, py, x, y) {   /* V2.33: one Demolish tool for buildings
   const b = hitBuilding(px, py) || Wd.buildingAt(world, x, y);
   if (b) { if (demoPick === b) { demoPick = null; selected = null; demolish(b); startTool({ kind: 'demolish' }); return; } demoPick = b; selected = { kind: 'building', ref: b }; say(`Tap ${DEFS[b.type].name} again to demolish it (+${Math.floor(DEFS[b.type].mat * .5)} scrap).`); return; }
   demoPick = null; selected = null;
-  if (edgeOn()) { const t = unproject(px, py), e = edgeNear(t.x, t.y), ex = e.d < .3 && world.edges.get(Wd.ekey(e.s, e.x, e.y)); if (ex) { const wd = Wd.WALL_DEFS[ex.type]; if (!confirmTile('e' + e.s, e.x, e.y, `Tap the ${wd.name} again to remove it (half the cost back).`)) return; world.edges.delete(Wd.ekey(e.s, e.x, e.y)); Wd.bump(world); refundCost(bCost(wd), .5); say(wd.name + ' removed.'); checkPerimeter(); saveGame(); ui(); return; } }   /* 3D.359 a wall on a line */
+  if (edgeOn()) { const t = unproject(px, py), e = edgeNear(t.x, t.y), ex = e.d < .3 && world.edges.get(Wd.ekey(e.s, e.x, e.y)); if (ex) { const wd = Wd.WALL_DEFS[ex.type]; if (!confirmTile('e' + e.s, e.x, e.y, `Tap the ${wd.name} again to remove it (half the cost back).${opAt(e.s, e.x, e.y) ? ' The Outpost on it comes down too.' : ''}`)) return; world.edges.delete(Wd.ekey(e.s, e.x, e.y)); Wd.bump(world); refundCost(bCost(wd), .5); say(wd.name + ' removed.'); opTidy(); checkPerimeter(); saveGame(); ui(); return; } }   /* 3D.359 a wall on a line */
   { const gp = postAt(x, y); if (gp) { if (!confirmTile('p', x, y, gp.op ? 'Tap the Outpost again to remove it (half the cost back).' : 'Tap the guard post again to remove it (+1 part).')) return; removePost(gp); say(gp.op ? 'Outpost removed.' : 'Guard post removed.'); ui(); return; } }
   { const tp = trapAt(x, y); if (tp) { if (!confirmTile('t', x, y, `Tap the ${TRAP_DEFS[tp.type].name} again to remove it (half the cost back).`)) return; trapMap().delete(x + ',' + y); refundCost(bCost(TRAP_DEFS[tp.type]), .5); Wd.bump(world); say(TRAP_DEFS[tp.type].name + ' removed.'); saveGame(); ui(); return; } }
   const wl = Wd.wallAt(world, x, y); if (wl) { if (!confirmTile('w', x, y, `Tap the ${Wd.WALL_DEFS[wl.type].name} again to remove it (half the cost back).`)) return; world.walls.delete(Wd.key(x, y)); Wd.bump(world); refundCost(bCost(Wd.WALL_DEFS[wl.type]), .5); say(Wd.WALL_DEFS[wl.type].name + ' removed.'); checkPerimeter(); saveGame(); ui(); return; }
@@ -12853,7 +12860,7 @@ function simTick() { Wd.touch(); cmdTick();
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
-window.ZHG = { ordMarks: () => ordMarks(), opLift: (s) => opLift(s), opLive: (p) => opLive(p), blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
+window.ZHG = { ordMarks: () => ordMarks(), opLift: (s) => opLift(s), opLive: (p) => opLive(p), opClear: (x, y) => opClear(x, y), blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
 const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); if (S.cut && S.cut.extras) l.push(...S.cut.extras); return l; };
 /* speed study (20 Dec): o.pv is only ever replaced by a new object (nobody writes into one), so the {x, y} this tick loop made last time can be
    written over in place. PV_OWN marks such an object with whom it was made for; anything else (a pv from a save, a scene, a copy of the person)
