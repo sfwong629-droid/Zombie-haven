@@ -6,6 +6,7 @@
 // Pictures runs/ui_samples/petdog_<w>.png and, at 390 wide, petdog_before.png (the pixel dog, the 3D one hidden). ZH_NOSERVER=1 to serve
 // itself. Exit 0 ok, 1 failed.
 const Q = require('./lib'), path = require('path'), fs = require('fs'); const out = path.join(__dirname, '../../runs/ui_samples'); fs.mkdirSync(out, { recursive: true });
+// 21 Dec: the 3D cat too (owner: "do a cat 3D and model too"): the same owner walks and runs with a dog, then with a cat (pictures petcat_*).
 const SIZES = [[360, 740], [390, 844], [430, 932]];
 // any card on screen holds the town still (the sim speed drops to 0), so the dog's owner can't walk: close them all, live cards too
 const cards = (p) => p.evaluate(() => { for (let k = 0; k < 6; k++) { const bs = [...document.querySelectorAll('#eventModal button')].filter((b) => b.offsetParent && !b.disabled); if (!bs.length) break; (bs.find((b) => /refuse|decline|got it|ok|later|no more|close/i.test(b.textContent + ' ' + (b.getAttribute('aria-label') || ''))) || bs[bs.length - 1]).click(); } });
@@ -26,25 +27,28 @@ const cards = (p) => p.evaluate(() => { for (let k = 0; k < 6; k++) { const bs =
       window.__holdT = setInterval(() => { d.w.x = d.__hold.x; d.w.y = d.__hold.y; d.moving = false; }, 16);
       try { ZH.cam.z = 4; ZH.centerOn(spot.x + .2, spot.y); } catch (e) {} window.__dogOwner = d; window.__catOwner = c; ZH.ui(); return { dog: d.name, cat: c.name, spot }; });
     if (!r.set) { bad.push(w + ': no two survivors outdoors to give the pets to'); await p.close(); continue; }
-    await p.waitForFunction(() => ZH3D.petShown(window.__dogOwner), null, { timeout: 60000 }).catch(() => {});
-    const follow = () => p.evaluate(() => { const d = window.__dogOwner; try { ZH.centerOn(d.w.x + .2, d.w.y); } catch (e) {} });
-    const clips = new Set(), look = async () => { await cards(p); await follow(); const a = await p.evaluate(() => { const a = ZH3D.petActor(window.__dogOwner); return a ? { c: a.name, mov: a.isMov() } : null; }); if (a) clips.add(a.c); return a; };
-    // walk: the owner strolls 4 tiles at about 1.2 tiles a second, then runs back at about 4 tiles a second
-    for (const [v, dir] of [[1.2, 1], [4, -1]]) { await p.evaluate(([v, dir]) => { const d = window.__dogOwner, t0 = performance.now(), x0 = d.__hold.x; window.__moveT = setInterval(() => { const k = Math.min(4, (performance.now() - t0) / 1000 * v); d.__hold.x = x0 + dir * k; }, 16); }, [v, dir]);
-      for (let i = 0; i < (v < 2 ? 14 : 6); i++) { await p.waitForTimeout(250); await look(); if (v < 2 && i === 8) await cards(p), await p.screenshot({ path: path.join(out, `petdog_walk_${w}.png`) }); }
-      await p.evaluate(() => clearInterval(window.__moveT)); }
-    r.clips = [...clips]; r.shown = await p.evaluate(() => ({ dog: ZH3D.petShown(window.__dogOwner), cat: ZH3D.petShown(window.__catOwner), pets: ZH3D.petActor(window.__dogOwner) ? 1 : 0 }));
-    if (!r.shown.dog && !(await p.evaluate(() => ZH.insideBuilding(window.__dogOwner)))) bad.push(w + ': the dog owner is outside but no 3D dog is shown');
-    if (r.shown.cat) bad.push(w + ': the cat should stay the pixel cat');
-    if (!r.clips.includes('walk')) bad.push(w + ': the 3D dog did not walk with its owner: ' + r.clips);
-    if (!r.clips.includes('run')) bad.push(w + ': the 3D dog did not run when its owner ran: ' + r.clips);
-    // still: stop the owner, the dog settles to idle
-    // the pet trails its owner and may still be catching up when they stop (slow frames in the test browser): give it up to 12 s to settle
-    await p.waitForFunction(() => { const a = ZH3D.petActor(window.__dogOwner); return a && /^(idle|shake)$/.test(a.name); }, null, { timeout: 12000, polling: 250 }).catch(() => {}); await follow(); await p.waitForTimeout(400);
-    r.still = await p.evaluate(() => { const a = ZH3D.petActor(window.__dogOwner); return a ? a.name : null; });
-    if (r.still && !/^(idle|shake)$/.test(r.still)) bad.push(w + ': with its owner standing still the dog should stand (idle or shake), got ' + r.still);
-    await cards(p); await follow(); await p.waitForTimeout(600); await p.screenshot({ path: path.join(out, `petdog_${w}.png`) });
-    if (w === 390) { await p.evaluate(() => { const a = ZH3D.petActor(window.__dogOwner); if (a) a.show(false); const f = ZH3D.petShown; ZH3D.petShown = () => false; window.__restore = f; }); await p.waitForTimeout(800); await cards(p); await p.screenshot({ path: path.join(out, 'petdog_before.png') }); await p.evaluate(() => { ZH3D.petShown = window.__restore; const a = ZH3D.petActor(window.__dogOwner); if (a) a.show(true); }); }
+    for (const kind of ['dog', 'cat']) {
+    await p.evaluate((k) => { const d = window.__dogOwner; d.pet = { kind: k, name: k === 'dog' ? 'Rex' : 'Socks' }; d.__hold = { ...window.__spot }; }, kind);
+      await p.waitForFunction((k) => { const a = ZH3D.petActor(window.__dogOwner); return a && a.kind === k; }, kind, { timeout: 60000 }).catch(() => {});
+      const follow = () => p.evaluate(() => { const d = window.__dogOwner; try { ZH.centerOn(d.w.x + .2, d.w.y); } catch (e) {} });
+      const clips = new Set(), K = kind, tag = 'pet' + kind, look = async () => { await cards(p); await follow(); const a = await p.evaluate(() => { const a = ZH3D.petActor(window.__dogOwner); return a ? { c: a.name, mov: a.isMov() } : null; }); if (a) clips.add(a.c); return a; };
+      // walk: the owner strolls 4 tiles at about 1.2 tiles a second, then runs back at about 4 tiles a second
+      for (const [v, dir] of [[1.2, 1], [4, -1]]) { await p.evaluate(([v, dir]) => { const d = window.__dogOwner, t0 = performance.now(), x0 = d.__hold.x; window.__moveT = setInterval(() => { const k = Math.min(4, (performance.now() - t0) / 1000 * v); d.__hold.x = x0 + dir * k; }, 16); }, [v, dir]);
+        for (let i = 0; i < (v < 2 ? 14 : 6); i++) { await p.waitForTimeout(250); await look(); if (v < 2 && i === 8) await cards(p), await p.screenshot({ path: path.join(out, `${tag}_walk_${w}.png`) }); }
+        await p.evaluate(() => clearInterval(window.__moveT)); }
+      r[K] = { clips: [...clips] }; r.clips = r[K].clips; r.shown = await p.evaluate(() => ({ dog: ZH3D.petShown(window.__dogOwner), cat: ZH3D.petShown(window.__catOwner), pets: ZH3D.petActor(window.__dogOwner) ? 1 : 0 }));
+      if (!r.shown.dog && !(await p.evaluate(() => ZH.insideBuilding(window.__dogOwner)))) bad.push(w + ': the dog owner is outside but no 3D dog is shown');
+      if (!r.shown.cat) bad.push(w + ': the second survivor\'s cat is not shown in 3D');
+      if (!r.clips.includes('walk')) bad.push(w + ': the 3D ' + K + ' did not walk with its owner: ' + r.clips);
+      if (!r.clips.includes('run')) bad.push(w + ': the 3D ' + K + ' did not run when its owner ran: ' + r.clips);
+      // still: stop the owner, the dog settles to idle
+      // the pet trails its owner and may still be catching up when they stop (slow frames in the test browser): give it up to 12 s to settle
+      await p.waitForFunction(() => { const a = ZH3D.petActor(window.__dogOwner); return a && /^(idle|shake)$/.test(a.name); }, null, { timeout: 12000, polling: 250 }).catch(() => {}); await follow(); await p.waitForTimeout(400);
+      r[K].still = r.still = await p.evaluate(() => { const a = ZH3D.petActor(window.__dogOwner); return a ? a.name : null; });
+      if (r.still && !/^(idle|shake)$/.test(r.still)) bad.push(w + ': with its owner standing still the dog should stand (idle or shake), got ' + r.still);
+      await cards(p); await follow(); await p.waitForTimeout(600); await p.screenshot({ path: path.join(out, `${tag}_${w}.png`) });
+      if (w === 390) { await p.evaluate(() => { const a = ZH3D.petActor(window.__dogOwner); if (a) a.show(false); const f = ZH3D.petShown; ZH3D.petShown = () => false; window.__restore = f; }); await p.waitForTimeout(800); await cards(p); await p.screenshot({ path: path.join(out, tag + '_before.png') }); await p.evaluate(() => { ZH3D.petShown = window.__restore; const a = ZH3D.petActor(window.__dogOwner); if (a) a.show(true); }); }
+    }
     // inside: hidden
     r.inside = await p.evaluate(async () => { clearInterval(window.__holdT); const d = window.__dogOwner; let got = null;
       for (const bd of ZH.world.buildings) { const dp = ZH.Wd.doorPoint(bd); d.mode = 'hiding'; d.hideAt = bd; d.w = { x: dp.x, y: dp.y }; if (ZH.insideBuilding(d)) { got = bd; break; } }

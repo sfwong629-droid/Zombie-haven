@@ -2998,20 +2998,23 @@ function syncZombies(dt, vis) {
 /* Pet dog in 3D (owner, 21 Dec: "Can you make a dog pet in tripo also. We should replace the pixel one"): the owner's Tripo dog
    (tools/art/b3d/ai_petdog.py: walk, gallop, idle, sniff and shake off) trails its owner where the pixel dog did (G.petPos); the 2D dog
    is not drawn while this one is (ZH3D.petShown). Drawn .8 of its file's size: its head comes to about the survivor's hip. */
-const PET_DOG = { url: 'assets/characters/ai3d_v2/pet_dog.glb', sc: .8, stride: { walk: .3, run: .9 } }, pets = new Map(); let PETSRC = null, PETLOAD = false;
-function petLoad() { if (PETSRC || PETLOAD) return; PETLOAD = true; load(PET_DOG.url).then((g) => { g.scene.traverse((o) => { if (o.isSkinnedMesh && !g.body) g.body = o; }); toonScene(g.scene, null, true); g.stride = {}; PETSRC = g;   /* its own pace below, not tickMixer's */ }).catch((e) => { console.warn('pet dog model', e); }); }
+const PET3D = { dog: { url: 'assets/characters/ai3d_v2/pet_dog.glb', sc: .8, stride: { walk: .3, run: .9 }, run: .9 },   /* W325 (3D.606) */
+  cat: { url: 'assets/characters/ai3d_v2/pet_cat.glb', sc: .8, stride: { walk: .22, run: .65 }, run: .65 } },   /* W325 (owner, 21 Dec: "do a cat 3D and model too"): ai_petcat.py */
+  pets = new Map(), PETSRC = {}, PETLOAD = {};
+function petLoad(k) { if (PETSRC[k] || PETLOAD[k]) return; PETLOAD[k] = true; load(PET3D[k].url).then((g) => { g.scene.traverse((o) => { if (o.isSkinnedMesh && !g.body) g.body = o; }); toonScene(g.scene, null, true); g.stride = {}; PETSRC[k] = g; }).catch((e) => { console.warn('pet model', k, e); }); }
 function syncPets(dt, vis) {
   const seen = new Set();
   if (!(G.S.sh && G.S.sh.view)) for (const s of G.S.sv) {
-    if (!s.pet || s.pet.kind !== 'dog' || !s.w || s.mode === 'away' || G.insideBuilding(s)) continue;
-    if (!PETSRC) { petLoad(); continue; }
-    seen.add(s); let a = pets.get(s);
-    if (!a) { const m = zMats.petdog ||= nightLit(new THREE.MeshToonMaterial({ map: PETSRC.body.material.map, gradientMap: grad }), .2); a = new Actor(PETSRC, m, true); a.idleT = (s.i || 0) % 9; pets.set(s, a); }
-    const pp = G.petPos(s); a.place(pp.w.x, pp.w.y, null, dt, PET_DOG.sc);
-    if (a.isMov() || a.spd > .12) { a.idleT = 0; a.play(a.spd > (a.name === 'run' ? .7 : .9) ? 'run' : 'walk'); }
+    const k = s.pet && s.pet.kind, P = PET3D[k];
+    if (!P || !s.w || s.mode === 'away' || G.insideBuilding(s)) continue;
+    if (!PETSRC[k]) { petLoad(k); continue; }
+    seen.add(s); let a = pets.get(s); if (a && a.kind !== k) { a.dispose(); pets.delete(s); a = null; }
+    if (!a) { const m = zMats['pet' + k] ||= nightLit(new THREE.MeshToonMaterial({ map: PETSRC[k].body.material.map, gradientMap: grad }), .2); a = new Actor(PETSRC[k], m, true); a.kind = k; a.idleT = (s.i || 0) % 9; pets.set(s, a); }
+    const pp = G.petPos(s); a.place(pp.w.x, pp.w.y, null, dt, P.sc);
+    if (a.isMov() || a.spd > .12) { a.idleT = 0; a.play(a.spd > P.run * (a.name === 'run' ? .78 : 1) ? 'run' : 'walk'); }
     else if (a.name === 'shake' && a.cur && a.cur.time < a.cur.getClip().duration - .02) { /* lets the shake finish */ }
     else { a.idleT += dt; if (a.idleT > 18) { a.idleT = 0; a.play('shake', true, true); } else a.play('idle'); }
-    if (a.cur) a.cur.timeScale = /^(walk|run)$/.test(a.name) ? Math.max(.3, Math.min(2.2, a.spd / PET_DOG.stride[a.name])) : 1;   /* a dog keeps up with a walking person: up to 2.2x its gallop */
+    if (a.cur) a.cur.timeScale = /^(walk|run)$/.test(a.name) ? Math.max(.3, Math.min(2.2, a.spd / P.stride[a.name])) : 1;   /* a dog keeps up with a walking person: up to 2.2x its gallop */
     tickMixer(a, dt, vis);
   }
   for (const [s, a] of pets) if (!seen.has(s)) { a.dispose(); pets.delete(s); }
