@@ -30,6 +30,8 @@ The one list of how every kind of character reacts. When a behaviour changes, up
 | Type | Behaviour | Status |
 |---|---|---|
 | Walker / Crawler / Bloated / Spitter / Brute | Wander in, chase anyone they see, call nearby zombies, break walls and gates | ✅ |
+| Ordinary kinds, everyone behind a closed wall (every kind not in the next row) | Each goes after the nearest person: walks along the wall to the piece closest to them, hits the wall only there, and goes along when that person moves. Spitters, Throwers, Screamers and Lashers use their reach over the wall. With a way in, they walk in through it as before | 3D.622 |
+| Smarter kinds: Brute, Riot Zombie, Digger, the Alpha, every boss | Pay no heed to people they can't get to: go for the nearest gate (with no gate, the weakest piece), stay on it until it breaks, then storm in (the Digger goes under) | 3D.622 |
 | Runner | Faster, uses the run animation | ✅ V3D.11 |
 | Boss (every 3rd night) | Leads a mob at 21:00; at dawn walks back out (doesn't vanish). First two weeks: 40% less HP, softer hits, smaller mob | ✅ V3D.13 |
 | Bored zombies in daylight | Wander back out of the map | ✅ |

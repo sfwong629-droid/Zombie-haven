@@ -418,7 +418,8 @@ function petSheet(kind) {
 }
 const PETPOS = new WeakMap();
 function petPos(s) {   /* trails a little behind its owner */
-  let p = PETPOS.get(s); const tx = s.w.x + .36, ty = s.w.y - .12; if (!p) { p = { w: { x: tx, y: ty } }; PETPOS.set(s, p); }
+  const at = s.opOn ? opPt(s.opOn.p, 1.25) : { x: s.w.x + .36, y: s.w.y - .12 };   /* its owner is on an Outpost: it waits at the foot of the ladder, inside the wall */
+  let p = PETPOS.get(s); const tx = at.x, ty = at.y; if (!p) { p = { w: { x: tx, y: ty } }; PETPOS.set(s, p); }
   const dx = tx - p.w.x, dy = ty - p.w.y, d = Math.hypot(dx, dy); if (d > 3) { p.w.x = tx; p.w.y = ty; } else if (d > .05) { const k = Math.min(1, .06 + d * .05); p.w.x += dx * k; p.w.y += dy * k; }
   p.moving = d > .08; return p;
 }
