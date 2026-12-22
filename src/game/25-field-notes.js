@@ -49,7 +49,7 @@ const INTRO = {
   'f:fire': ['🔥', 'Fire', 'A burning building spreads fire and stops working.', 'People rush to put it out; Firefighter Turnout Gear helps. Burnt buildings can be repaired.'],
   'f:trader': ['🛒', 'The trader', 'A travelling trader visits by day with goods to swap.', 'Trade spare food or water for what you lack. They leave at dusk.'],
 };
-const introOff = () => !!S.introOff || !!S.notesOff ||   /* 3D.615 (fresh-player check, 20 Dec): "No more tips" on a zombie card turns off the cards only (S.notesOff); it used to set S.introOff, which also silenced the four's tutorial texts */
+const introOff = () => !!S.introOff || !!S.notesOff ||   /* 3D.618 (fresh-player check, 20 Dec): "No more tips" on a zombie card turns off the cards only (S.notesOff); it used to set S.introOff, which also silenced the four's tutorial texts */
   (/[?&]test=/.test(location.search) && !window.ZH_INTRO);
 function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;   /* 3D.152 no tips on the test pages */
   S.intro = S.intro || {}; if (S.intro[key]) return false; const d = INTRO[key] || (key.startsWith('b:') && DEFS[key.slice(2)] && [ '🏗️', DEFS[key.slice(2)].name, BDESC[key.slice(2)] || '', 'Tap it to see how it is doing, who works there and what it needs.' ]); if (!d) return false;

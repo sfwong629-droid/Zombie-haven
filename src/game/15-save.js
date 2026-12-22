@@ -47,7 +47,7 @@ const MO_APPS = [['moMsg', 'msg', '#5fae6e', '#3f8a4f', 'Messages'], ['moFm', 'r
 function showMorePhone() {
   endBuildMode(true); closeP(); const e = slotBs().filter((b) => !b.staff).length;
   const app = ([id, ic, c1, c2, t]) => { const n = id === 'moJobs' ? e : id === 'moFiles' ? fileNew() : 0;
-    return `<button class="moApp" id="${id}"><span class="moTile">${appTile(id, 40)}${n ? `<i class="moBdg am">${n}</i>` : ''}</span><span class="moLbl">${t}</span></button>`; };
+    return `<button class="moApp" id="${id}"><span class="moTile">${appTile(id, 40)}${n ? `<i class="moBdg am">${n}</i>` : ''}</span><span class="moLbl">${id === 'moFm' ? fmName() : t}</span></button>`; };
   $('ib').innerHTML = `<div class="moGrid">${MO_APPS.map(app).join('')}</div>`;
   $('moGuide').onclick = () => { showGuide(); panelBack = showMore; $('pBack').style.display = 'block'; }; $('moFm').onclick = () => showFM(null, showMore); $('moSet').onclick = () => showSettings(showMore); $('moJobs').onclick = () => showJobs(showMore);
   $('moLog').onclick = () => { showLog(); panelBack = showMore; $('pBack').style.display = 'block'; }; $('moMsg').onclick = () => showMessages(showMore); $('moMem').onclick = () => showMemories(showMore); $('moWal').onclick = () => showWallet(showMore); $('moFiles').onclick = () => showFiles(showMore);
@@ -432,7 +432,7 @@ function holdItems(id) {
     leadsTidy(); const L = (S.leads || []).slice(-1)[0]; if (L) it('Newest lead', (EXP_DEFS[L.dest] || {}).name || '', 'pin', () => $('mExp').click());
     it('The map', '', 'map', () => $('mExp').click()); }
   if (id === 'mTown') { it('Upgrade', S.lvUp ? `Level ${S.lvUp.to} · ${lvLeftText()}` : S.rankReady ? 'Ready' : `Level ${(S.lvl || 1) + 1}`, 'up', () => showUpgrade('rank')); it('Defense', '', 'shield', () => showTown('defense')); it('Walls', 'Place walls', 'wall', () => startTool({ kind: 'wall', wtype: 'wood' })); }
-  if (id === 'mGuide') { it('Messages', '', 'msg', () => showMessages()); it('Moth FM', '', 'radio', () => showFM(null)); it('Settings', '', 'gear', () => showSettings()); }
+  if (id === 'mGuide') { it('Messages', '', 'msg', () => showMessages()); it(fmName(), '', 'radio', () => showFM(null)); it('Settings', '', 'gear', () => showSettings()); }
   return o;
 }
 function showHold(id) {
@@ -455,7 +455,7 @@ const SR_MAG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stro
 const srT = (k, px) => `<span class="srT" style="width:${px}px;height:${px}px">${appTile(k, px)}</span>`;
 const srOpen = () => !!(typeof document !== 'undefined' && document.getElementById('srBox'));
 const SR_APPS = () => [['explore', 'Explore', () => $('mExp').click()], ['people', 'People', () => showSurvivors()], ['town', 'Town', () => showTown()], ['build', 'Build', () => showBuild()],
-  ['moMsg', 'Messages', () => showMessages()], ['moFm', 'Moth FM', () => showFM(null)], ['moJobs', 'Jobs', () => showJobs()], ['moGuide', 'Guide', () => showGuide()], ['moMem', 'Memories', () => showMemories()],
+  ['moMsg', 'Messages', () => showMessages()], ['moFm', fmName(), () => showFM(null)], ['moJobs', 'Jobs', () => showJobs()], ['moGuide', 'Guide', () => showGuide()], ['moMem', 'Memories', () => showMemories()],
   ['moWal', 'Wallet', () => showWallet()], ['moFiles', 'Files', () => showFiles()], ['moLog', 'Event log', () => showLog()], ['moSet', 'Settings', () => showSettings()]];
 function srIndex() {   /* everything Search can find: { k (kind), t, sub, ic, go } */
   const o = [], add = (k, t, sub, ic, go) => o.push({ k, t, sub, ic, go });
@@ -618,7 +618,7 @@ function relinkSurvivor(s) {
   if (s.hp <= 0) s.mode = 'down'; else if (!onErrand && !['free', 'wait', 'down', 'hospital', 'postCombat'].includes(s.mode)) { s.mode = 'free'; s.stateTicks = 80; s.activity = null; s.dest = null; }
   if (s.haul) { S[s.haul.r] = (S[s.haul.r] || 0) + s.haul.n; s.haul = null; } s.carriedLoot = null; s.carryAmt = 0; s.gjob = null; s.hammerJob = null; s.gatherAt = null;   /* V3D.23 */
   if (s.mode === 'postCombat') { s.mode = 'free'; s.stateTicks = 40; } if (!s.id) s.id = ++S.seq;
-  if (s.founder) s.resident = true;   /* 3D.615: the four were asked "wants to stay for good" in older towns */
+  if (s.founder) s.resident = true;   /* 3D.618: the four were asked "wants to stay for good" in older towns */
   if (s.requested && !s.resident) s.requested = false;   /* overnight save check: the waiting "can I stay?" card is not saved, so they ask again (they never did) */
 }
 /* V2.42: try the slot, then its day backup; only a slot with no save at all falls back to the pre-V2.6 keys. A save that fails to load is copied aside and the slot is

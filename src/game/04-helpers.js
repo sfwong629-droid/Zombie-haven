@@ -11,8 +11,25 @@ const rnd = () => Math.random();
    radio(voice, text, { more, act, key }): a small card slides in above the tab bar with a named voice and one short line.
    Tap it for the details (more = text for a card, act = a function), or let it fade. One at a time, queued (3 at most), every call goes to the event log.
    Voices: dj = Dusk Radio (tips, level-ups, the morning show), toll = the Toll Kings (threats), green = Greenwater Commune (friendly news). */
-const RADIO_V = { dj: { name: 'Dusk Radio', who: 'DJ Moth', col: '#f2b84a' }, toll: { name: 'Toll Kings', who: 'the Collector', col: '#e8584a' }, green: { name: 'Greenwater', who: 'Sister June', col: '#7fd35a' }, foundry: { name: 'The Foundry', who: 'Forgemaster Hale', col: '#c9a36a' },
+const RADIO_V = { dj: { name: 'Dusk Radio', get who() { return mothNamed() ? 'DJ Moth' : 'the radio man'; }, col: '#f2b84a' }, toll: { name: 'Toll Kings', who: 'the Collector', col: '#e8584a' }, green: { name: 'Greenwater', who: 'Sister June', col: '#7fd35a' }, foundry: { name: 'The Foundry', who: 'Forgemaster Hale', col: '#c9a36a' },
   quar: { name: 'Quarantine Command', who: 'Major Okafor', col: '#8fb7a0' }, helix: { name: 'Helix Biotech', who: 'Dr. Voss', col: '#7fc8e8' }, hollow: { name: 'The Hollow', who: 'the Shepherd', col: '#b49ad6' } };
+/* MOTHN (owner, 20 Dec: "Name at level 5, confession at 15"; story audit item 10): the radio man has no name until he gives it on a morning show
+   at level 5 (S.moth.n, the day). Until then the card says "the radio man" and the app is Dusk Radio; from then DJ Moth and Moth FM. At level 15,
+   on a morning that is not a boss day, he owns up to Forever Fresh Radio (S.moth.c, the day; 22-STORY-TEXTS.md "The radio man owns up", line 2
+   without "My name's Moth", which he said at level 5), and Lena and Marcus answer in town (SCENES.mothOwn). Between, now and then a slip at dusk
+   (S.moth.sl, the level of the last one). Check: tests/run_tests.py mothname */
+const mothNamed = () => !!(typeof S !== 'undefined' && S && S.moth && S.moth.n);
+const fmName = () => mothNamed() ? 'Moth FM' : 'Dusk Radio';
+const MOTH_NAME = ["Morning, whoever's out there. Day {day}. A caller asked me yesterday what my name is. Nobody has asked me that in a long time.", "It's Moth. Call me Moth. That's all you're getting for now."];
+const MOTH_OWN = ["Somebody asked what I did before all this. I've been ducking that one for a year.", "This was Forever Fresh Radio. I read their ads. Every hour, on the hour. That was me. That was Moth.", "I never ate the stuff. I worked nights and ate at the station. My wife had the free crates. She's out on the hill now with the rest of them. I can see her from my window."];
+const MOTH_SLIP = ["Brought to you by Forev... by nobody. Sorry. Shut your gates, everyone.", "Hm hm hmm. Sorry. Old song. Get inside, all of you.", "Caller wants to know what I did before. Next caller. Is your gate shut?"];
+function mothHour() {   /* from radioHour: true when the morning show or the dusk sign-off was his own story */
+  const M = S.moth || (S.moth = {}), lv = S.lvl || 1;
+  if (S.hour === 8 && S.day > 1 && lv >= 5 && !M.n) { M.n = S.day; radio('dj', MOTH_NAME.map((l) => l.replace('{day}', S.day)), { key: 'morning', title: 'Dusk Radio' }); return true; }
+  if (S.hour === 8 && lv >= 15 && M.n && M.n < S.day && !M.c && !bossNear()) { M.c = S.day; radio('dj', MOTH_OWN, { key: 'morning', level: 'important', title: 'Moth FM' }); return true; }
+  if (S.hour === 19 && S.day > 1 && lv >= 5 && lv < 15 && M.n && M.n < S.day && (M.sl || 0) < lv && rnd() < .3) { M.sl = lv; radio('dj', MOTH_SLIP[(lv - 5) % MOTH_SLIP.length], { key: 'dusk' }); return true; }
+  return false;
+}
 const RADIO_L = {   /* W136 (owner, 19 Nov: approved; built 16 Dec in the dialogue pass): the radio man's lines from 09-STORY.md section 12, a man talking to people he can't see */
   morning: ["Morning, whoever's out there. Day {day}. I hope you're safe. Here's what I've got for you today.", "Day {day}. If you can hear this, you made it through the night. Good. Let's keep it that way.", "Good morning, survivors, wherever you are. This is Dusk Radio, day {day}. Still on the air.", "Day {day}. Some info for anyone out there: clouds coming in from the west. Keep your rain barrels open.", "Morning. A caller by the river says the dead can't climb fences. So build one, if you haven't.", "Day {day}. Whoever's listening: count your people before breakfast. Then eat something.", "Morning, everyone. The highway's quiet today, just a few walkers. If you're travelling, go now.", "Day {day}. If this is your first time hearing me: hello. You're not alone out there.", "Good morning. A tip from a listener: walls first, then food, then sleep. Day {day}. Let's go.", "Day {day}. Breakfast here was crackers again. I hope yours is better. I hope you've got some.", "Morning. Something leaned on my fence all night. It's gone now. I hope your night was quieter.", "Day {day}. If you've got a fighter, keep them near the gate this morning. Stragglers about.", "Morning, all. Somebody wrote in to say this show keeps them going. It keeps me going too. Thank you.", "Day {day}. Go and check your fence. Nothing's wrong. It just helps to look.", "Good morning, survivors. Day {day}. If you lost someone last night, I'm sorry. Look after who's left.", "Morning. Word from a caller in the hills: a gate holds better than a fence. Worth the scrap.", "Day {day}. Something's chewing on somebody's gate out there this morning. Have a look at yours.", "Morning. Good news: you're still alive. Bad news: it's still the end of the world. Stay safe out there.", "Day {day}. The dead don't sleep. You have to. Take turns on watch and get some rest.", "Morning. If you've got a radio, you've got a friend. That's me. Day {day}.", "Day {day}. If you're heading out today, pick up any scrap you see. You always end up needing it.", "Good morning. Shake your boots out before you put them on. Learned that one the hard way.", "Day {day}. Drink some water, eat something, and try not to get bitten. That's the whole plan.", "Morning, whoever's out there. I don't know your names, but I'm glad you're listening."],
   dusk: ["Sun's going down, folks. Wherever you are, shut the gate and count everyone.", "That's the day. Whoever's out there: get inside, stay together. I'll be on all night.", "Getting dark. If something knocks tonight, don't answer it. Stay safe out there.", 'Evening. Get your fighters to the fence, and get everyone else indoors.', "That's the sun gone. I hope I hear from you in the morning. I mean it.", "Evening, all. They're gathering at the bottom of my hill. Probably near you too. Stay close.", "Night's coming. Look after each other out there. That's all I've got tonight.", "Last call, whoever's listening: is your gate shut? Go and look. I'll wait.", "Nights are when they come. Keep a light low, keep a weapon close, keep your people near.", "Goodnight, survivors. If you can't sleep, I'm here. Leave the radio on."],
@@ -222,7 +239,7 @@ function showFM(c, back) {
   $('ib').innerHTML = `<div class="phSet fmSheet">${now}${list}</div>`;
   if (c && c.act) $('fmGo').onclick = () => { closeP(); c.act(); };
   $('ib').querySelectorAll('.fmRow').forEach((r) => { r.onclick = () => { const e = rows[+r.dataset.i]; SFX('radio'); showFM({ voice: e.v, text: e.t, title: e.ti }, back); }; });
-  showPanel('Moth FM', back || null);
+  showPanel(fmName(), back || null);
 }
 function radioDot() { const b = $('radioBtn'); if (b) b.classList.toggle('unread', !!radioUnread); }
 function radioLive(el, c, V) {
@@ -249,6 +266,7 @@ function radioTip(text) { let s = String(text).trim().replace(/[.:]+$/, '');
   if (!proper) s = s.charAt(0).toLowerCase() + s.slice(1);
   return s.replace(/:\s+(\S)/g, (m, c) => '. ' + c.toUpperCase()) + '.'; }
 function radioHour() {   /* the morning show (08:00) and the sign-off at dusk (19:00) */
+  if (mothHour()) return;   /* MOTHN */
   if (S.hour === 8 && S.day > 1) { const t = OPTS.advisor && !S.introOff ? advisorTips()[0] : null; radio('dj', rLine('morning', { day: S.day }) + (t ? ` ${rLine('tip')} ${radioTip(t.text)}` : ''), { key: 'morning', act: t && t.act ? t.act : null }); }
   if (S.hour === 19) radio('dj', S.day === 1 ? DUSK_1 : rLine('dusk'), { key: 'dusk' });   /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
 }

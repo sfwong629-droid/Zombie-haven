@@ -23,8 +23,8 @@ const read = (p) => p.evaluate(() => { const ip = document.getElementById('infoP
     const fm = await p.evaluate(() => (ZH.S.fm || []).length); ok(fm >= 3, `${n}: S.fm holds ${fm}`);
     await clear(p); await p.evaluate(() => ZH.radioOpen({ voice: 'dj', text: 'Lock the doors, Haven. Dinner guests are on the way. They did not RSVP.', act: () => {} })); await p.waitForTimeout(3600);
     const o = await read(p); await p.screenshot({ path: path.join(out, `fm_${n}.png`) });
-    ok(o.open && o.title === 'Moth FM', `${n}: the sheet is "${o.title}", open ${o.open}`);
-    ok(/Now playing/i.test(o.now) && /DJ Moth/.test(o.now), `${n}: Now playing: ${o.now.slice(0, 60)}`);
+    ok(o.open && o.title === 'Dusk Radio', `${n}: the sheet is "${o.title}", open ${o.open} (a new town: the radio man has no name before level 5)`);
+    ok(/Now playing/i.test(o.now) && /the radio man/.test(o.now) && !/Moth/.test(o.now), `${n}: Now playing: ${o.now.slice(0, 60)}`);
     ok(o.words.length === 3 && o.words.every((x) => x > .95), `${n}: the words come in ${o.words.length} sentences, shown ${o.words}`);
     ok(o.go, `${n}: no Show me for a message with a place`);
     ok(o.secs[0] === 'Today' && o.secs.includes('Day 3') || o.secs[0] === 'Today' && o.secs.includes('Yesterday'), `${n}: groups ${o.secs}`);
@@ -34,7 +34,9 @@ const read = (p) => p.evaluate(() => { const ip = document.getElementById('infoP
     ok(/Sister June/.test(o2.now) && /food at your gate/.test(o2.now) && !o2.go, `${n}: a row did not play again: ${o2.now.slice(0, 60)}`);
     if (n === 'phone') {
       await p.evaluate(() => { ZH.closeP(); ZH.showMore(); }); await p.waitForTimeout(400); await p.click('#moFm'); await p.waitForTimeout(600); const o3 = await read(p);
-      ok(o3.title === 'Moth FM' && o3.back, 'phone: More → Moth FM, with a back link');
+      ok(o3.title === 'Dusk Radio' && o3.back, 'phone: More → Dusk Radio, with a back link');
+      await p.evaluate(() => { ZH.closeP(); ZH.S.moth = { n: 1 }; ZH.showMore(); }); await p.waitForTimeout(400); await p.click('#moFm'); await p.waitForTimeout(3200); const o4 = await read(p);
+      ok(o4.title === 'Moth FM' && /DJ Moth/.test(o4.now), `phone: once he has given his name, Moth FM and DJ Moth (${o4.title}, ${o4.now.slice(0, 40)})`); await p.evaluate(() => { delete ZH.S.moth; });
       ok(await p.evaluate(() => { ZH.saveGame(); const k = Object.keys(localStorage).find((x) => /haven/i.test(x) && /fm/.test(localStorage[x])); return !!k; }), 'phone: S.fm is not saved');
       await p.evaluate(() => { ZH.closeP(); ZH.OPTS.look = 'glass'; ZH.saveOpts(); ZH.applyLook(); ZH.radioOpen({ voice: 'dj', text: 'Old look.' }); }); await p.waitForTimeout(400);
       ok(await p.evaluate(() => !document.getElementById('infoPanel').classList.contains('show') && !!document.querySelector('#eventModal .evBox')), 'look off: not the old card');
