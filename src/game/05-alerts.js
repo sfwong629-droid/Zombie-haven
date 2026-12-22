@@ -53,7 +53,7 @@ function banner(t, who) {
    several stack with "N more"; each goes after about 4 s; a tap opens the app it came from, a swipe up puts them all away; the same news again
    counts up (×2) instead of stacking. */
 const NF = { list: [] };
-const NF_APP = { people: 'People', explore: 'Explore', town: 'Town', build: 'Build', moMsg: 'Messages', moFm: 'Moth FM', moJobs: 'Jobs', moGuide: 'Guide', moSet: 'Settings', moMem: 'Memories', moWal: 'Wallet', moLog: 'Event log' };
+const NF_APP = { people: 'People', explore: 'Explore', town: 'Town', build: 'Build', moMsg: 'Messages', get moFm() { return fmName(); }, moJobs: 'Jobs', moGuide: 'Guide', moSet: 'Settings', moMem: 'Memories', moWal: 'Wallet', moLog: 'Event log' };
 function nfApp(t, who) {
   if (who) return 'people'; const s = t.toLowerCase();
   if (/toll kings|greenwater|foundry|quarantine|helix|faction|ally|allies/.test(s)) return 'moMsg';

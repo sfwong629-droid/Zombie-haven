@@ -719,7 +719,7 @@ function liveUpdate() {
 }
 function stripUpdate() {
   let st = $('stStrip');
-  if (!st) { st = document.createElement('div'); st.id = 'stStrip'; st.innerHTML = '<span class="stDay"><i class="stIc"></i><span class="stTx"></span></span><span class="stSp"></span><span class="stFm" title="Moth FM"><i></i><i></i><i></i><i></i><small>FM</small></span><span class="stDl" title="Daylight left"><i></i></span>'; document.body.appendChild(st); }
+  if (!st) { st = document.createElement('div'); st.id = 'stStrip'; st.innerHTML = '<span class="stDay"><i class="stIc"></i><span class="stTx"></span></span><span class="stSp"></span><span class="stFm" title="Radio"><i></i><i></i><i></i><i></i><small>FM</small></span><span class="stDl" title="Daylight left"><i></i></span>'; document.body.appendChild(st); }
   const h = S.hour, night = isNight(), key = `${S.day}|${h}|${night}|${radioOn || radioUnread ? 1 : 0}|${S.weather ? S.weather.kind : ''}`; if (st.dataset.k === key) return; st.dataset.k = key;
   st.querySelector('.stIc').innerHTML = wxSign() || (night ? ST_MOON : ST_SUN);
   st.querySelector('.stTx').innerHTML = `<b>Day ${S.day}</b> · ${String(h).padStart(2, '0')}:00`;
@@ -802,6 +802,7 @@ const SCENES = {
     said: (i) => { if (i === 0) S.denny = { k: 'B', b1: S.day }; } },
   dennyB2: { lv: [5, 7], when: () => { const F = (S.fac || {}).green; return !!(S.denny && S.denny.k === 'B' && !S.denny.pick && S.day >= S.denny.b1 + 2 && F && F.met && facOk('green') && S.hour >= 9 && S.hour < 18); }, L: [], end: () => dennyThanks() },
   dennyB3: { lv: [5, 9], when: () => !!(S.denny && S.denny.in && S.hour >= 6 && S.hour < 13), L: [['say', 'Denny', "Hello! I'm Denny. Is anyone hungry?"], ['say', 'Lena', 'always. please come in']] },
+  mothOwn: { lv: [15, 20], when: () => !!(S.moth && S.moth.c === S.day && S.hour >= 9 && S.hour < 14), L: [['say', 'Lena', 'him too?'], ['say', 'Marcus', "He's been making up for it longer than we have."]] },   /* MOTHN: after the radio man owns up (22-STORY-TEXTS.md, line 4) */
   dennyB4: { lv: [5, 9], when: () => !!(S.denny && S.denny.pick === 'stay' && S.day > S.denny.pd && S.hour >= 6 && S.hour < 13), L: [],
     end: () => showEventPopup({ thread: 'green', msgs: ["Denny's staying with us. He says he owes Greenwater that much. I'm sending you a jar of pickles."], title: '🌿 GREENWATER', text: '"Denny\'s staying with us. He says he owes Greenwater that much. I\'m sending you a jar of pickles."', short: 'June: Denny is staying.', buttons: [{ label: 'OK' }] }) },
 };

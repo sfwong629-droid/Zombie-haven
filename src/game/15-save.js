@@ -47,7 +47,7 @@ const MO_APPS = [['moMsg', 'msg', '#5fae6e', '#3f8a4f', 'Messages'], ['moFm', 'r
 function showMorePhone() {
   endBuildMode(true); closeP(); const e = slotBs().filter((b) => !b.staff).length;
   const app = ([id, ic, c1, c2, t]) => { const n = id === 'moJobs' ? e : id === 'moFiles' ? fileNew() : 0;
-    return `<button class="moApp" id="${id}"><span class="moTile">${appTile(id, 40)}${n ? `<i class="moBdg am">${n}</i>` : ''}</span><span class="moLbl">${t}</span></button>`; };
+    return `<button class="moApp" id="${id}"><span class="moTile">${appTile(id, 40)}${n ? `<i class="moBdg am">${n}</i>` : ''}</span><span class="moLbl">${id === 'moFm' ? fmName() : t}</span></button>`; };
   $('ib').innerHTML = `<div class="moGrid">${MO_APPS.map(app).join('')}</div>`;
   $('moGuide').onclick = () => { showGuide(); panelBack = showMore; $('pBack').style.display = 'block'; }; $('moFm').onclick = () => showFM(null, showMore); $('moSet').onclick = () => showSettings(showMore); $('moJobs').onclick = () => showJobs(showMore);
   $('moLog').onclick = () => { showLog(); panelBack = showMore; $('pBack').style.display = 'block'; }; $('moMsg').onclick = () => showMessages(showMore); $('moMem').onclick = () => showMemories(showMore); $('moWal').onclick = () => showWallet(showMore); $('moFiles').onclick = () => showFiles(showMore);
@@ -432,7 +432,7 @@ function holdItems(id) {
     leadsTidy(); const L = (S.leads || []).slice(-1)[0]; if (L) it('Newest lead', (EXP_DEFS[L.dest] || {}).name || '', 'pin', () => $('mExp').click());
     it('The map', '', 'map', () => $('mExp').click()); }
   if (id === 'mTown') { it('Upgrade', S.lvUp ? `Level ${S.lvUp.to} · ${lvLeftText()}` : S.rankReady ? 'Ready' : `Level ${(S.lvl || 1) + 1}`, 'up', () => showUpgrade('rank')); it('Defense', '', 'shield', () => showTown('defense')); it('Walls', 'Place walls', 'wall', () => startTool({ kind: 'wall', wtype: 'wood' })); }
-  if (id === 'mGuide') { it('Messages', '', 'msg', () => showMessages()); it('Moth FM', '', 'radio', () => showFM(null)); it('Settings', '', 'gear', () => showSettings()); }
+  if (id === 'mGuide') { it('Messages', '', 'msg', () => showMessages()); it(fmName(), '', 'radio', () => showFM(null)); it('Settings', '', 'gear', () => showSettings()); }
   return o;
 }
 function showHold(id) {
@@ -455,7 +455,7 @@ const SR_MAG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stro
 const srT = (k, px) => `<span class="srT" style="width:${px}px;height:${px}px">${appTile(k, px)}</span>`;
 const srOpen = () => !!(typeof document !== 'undefined' && document.getElementById('srBox'));
 const SR_APPS = () => [['explore', 'Explore', () => $('mExp').click()], ['people', 'People', () => showSurvivors()], ['town', 'Town', () => showTown()], ['build', 'Build', () => showBuild()],
-  ['moMsg', 'Messages', () => showMessages()], ['moFm', 'Moth FM', () => showFM(null)], ['moJobs', 'Jobs', () => showJobs()], ['moGuide', 'Guide', () => showGuide()], ['moMem', 'Memories', () => showMemories()],
+  ['moMsg', 'Messages', () => showMessages()], ['moFm', fmName(), () => showFM(null)], ['moJobs', 'Jobs', () => showJobs()], ['moGuide', 'Guide', () => showGuide()], ['moMem', 'Memories', () => showMemories()],
   ['moWal', 'Wallet', () => showWallet()], ['moFiles', 'Files', () => showFiles()], ['moLog', 'Event log', () => showLog()], ['moSet', 'Settings', () => showSettings()]];
 function srIndex() {   /* everything Search can find: { k (kind), t, sub, ic, go } */
   const o = [], add = (k, t, sub, ic, go) => o.push({ k, t, sub, ic, go });
