@@ -19,7 +19,7 @@ const toHello = async (p) => { await p.goto(T); await p.waitForFunction(() => do
     await toHello(p);
     if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 404, 'build before 3D.404');
     let v = await view(p);
-    ok(v && v.pg === '0' && v.h === 'Name this place' && v.dots === '1000' && v.go === 'Continue' && await p.inputValue('#hlName') === 'Zombie Haven', `${n}: page 1: ${JSON.stringify(v)}`);
+    ok(v && v.pg === '0' && v.h === 'Name this place' && v.dots === '1000' && v.go === 'Continue' && await p.inputValue('#hlName') === 'The Haven', `${n}: page 1: ${JSON.stringify(v)}`);
     const c = await p.evaluate(() => [...document.querySelectorAll('.hlFour i')].map((i) => { const r = i.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(i); const t = g.getBoundingClientRect(); return { dx: Math.round((t.left + t.width / 2) - (r.left + r.width / 2)), dy: Math.round((t.top + t.height / 2) - (r.top + r.height / 2)), w: Math.round(r.width) }; }));
     ok(c.length === 4 && c.every((x) => Math.abs(x.dx) <= 2 && Math.abs(x.dy) <= 3 && x.w >= 44), `${n}: the four letters centred in their circles: ${JSON.stringify(c)}`);
     ok(v && !v.small.length && !v.out.length, `${n}: page 1 sizes: ${JSON.stringify(v && { small: v.small, out: v.out })}`);
