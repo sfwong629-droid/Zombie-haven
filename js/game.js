@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.613', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.617', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -275,6 +275,7 @@ function dropBag(w, amt, killer, extra, rar) {   /* tossed a little away from th
   (S.bags ||= []).push({ id: bagSeq++ + '_' + tick, w: { x, y }, amt, t0: tick, extra: extra || null, rar: rar || (extra && Object.keys(extra).some((k) => RES_RAR[k] === 'rare') ? 'rare' : extra ? 'uncommon' : 'common') });
 }
 function fetchBag(s) {
+  if (isNight()) return false;   /* idea 1 (owner, 19 Dec): at night the bags are left lying for the player to tap */
   const bag = (S.bags || []).filter((b) => !b.opened && dist(b.w, s.w) < 4).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0];
   if (!bag || threatOf(s) || S.z.some((z) => z.hp > 0 && z.mode !== 'zleave' && dist(z.w, s.w) < 8)) return false;   /* 3D.64 owner: no grabbing bags mid-fight */
   s.mode = 'loot'; s.lootId = bag.id; s.path = null; s.target = null; s.why = 'Grabbing the dropped bag'; return true;
@@ -287,16 +288,36 @@ function openBag(bag, s) {
   if ((bag.rar === 'epic') && !window.ZH_NO_REVEAL) lootReveal({ title: 'BOSS LOOT', sub: 'The big one dropped its stash', entries: lootEntries({ mat: bag.amt, ...ex }, item ? [item] : []) }); else if (item) screenToast('🎁 Found: ' + ITEMS[item].name);
   ui();
 }
+/* Idea 1, the field after the fight (owner, 19 Dec 2026: "One is okay"; 51-HANDS-ON-PLAY.md): the bags the dead drop stay where they fell.
+   At night nobody goes for them (the town is asleep or fighting): you tap a bag to pick it up, with the others close by. From dawn the
+   idle survivors sweep up what is left. A bag still lying after a whole day opens by itself (nothing is ever lost), and past BAG_MAX
+   the oldest open first. Before: any bag opened by itself after about 1.5 game hours. */
+const BAG_AGE = 24000, BAG_DAY = 1500, BAG_MAX = 60, BAG_SCOOP = 1.3, BAG_SAFE = 1.6;
+function hitBag(px, py) { let best = null, bd = 1e9; const R = Math.max(26, .42 * TWs()); for (const b of S.bags || []) { if (b.opened) continue; const p = project(b.w.x, b.w.y), d = Math.hypot(px - p.x, py - (p.y - 6 * hudU())); if (d < R && d < bd) { bd = d; best = b; } } return best; }
+function tapBag(bag) {
+  if (S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, bag.w) < BAG_SAFE)) { say('Too close to a zombie: let the guards clear it first.'); return true; }
+  const near = (S.bags || []).filter((b) => !b.opened && dist(b.w, bag.w) < BAG_SCOOP && !S.z.some((z) => z.hp > 0 && !z.human && z.mode !== 'zleave' && dist(z.w, b.w) < BAG_SAFE));
+  for (const b of [bag, ...near.filter((b) => b !== bag)]) openBag(b);
+  S.bagTaps = (S.bagTaps || 0) + 1; return true;
+}
 function bagsTick() {
-  if (tick % 60 === 0) for (const b of S.bags || []) {   /* V3D.17: a bag nobody went for gets fetched by the nearest idle survivor */
+  if (tick % 60 === 0 && isNight() && !S.bagHint && (S.bags || []).some((b) => !b.opened)) { S.bagHint = 1; note('important', 'The dead drop bags: tap them to pick them up', { banner: '👆 Tap the dropped bags to pick them up' }); }
+  if (tick % 60 === 0 && !isNight()) for (const b of S.bags || []) {   /* V3D.17: a bag nobody went for gets fetched by the nearest idle survivor (idea 1: by day only) */
     if (b.opened || tick - b.t0 < 150 || S.sv.some((q) => q.lootId === b.id && q.mode === 'loot') || zombieNear(b.w, 7)) continue;
-    const q = S.sv.filter((q) => ['free', 'wait', 'walk', 'postCombat'].includes(q.mode) && !zombieNear(q.w, 7) && !insideBuilding(q) && q.hp > q.max * .3 && dist(q.w, b.w) < 14 && !threatOf(q)).sort((x, y) => dist(x.w, b.w) - dist(y.w, b.w))[0];
+    const q = S.sv.filter((q) => ['free', 'wait', 'walk', 'postCombat'].includes(q.mode) && !q.sleeping && !zombieNear(q.w, 7) && !insideBuilding(q) && q.hp > q.max * .3 && dist(q.w, b.w) < 14 && !threatOf(q)).sort((x, y) => dist(x.w, b.w) - dist(y.w, b.w))[0];
     if (q) { q.mode = 'loot'; q.lootId = b.id; q.path = null; q.target = null; q.dest = null; q.why = 'Picking up a dropped bag'; }
   }
-  for (const b of S.bags || []) if (!b.opened && tick - b.t0 > 1500) openBag(b); if (S.bags && S.bags.length) S.bags = S.bags.filter((b) => !b.opened || tick - b.opened < 120); }
+  if (tick % 60 === 0 && !isNight()) for (const b of S.bags || []) if (!b.opened) b.dayT = (b.dayT || 0) + 60;   /* daylight it has lain in */
+  for (const b of S.bags || []) if (!b.opened && (tick - b.t0 > BAG_AGE || b.dayT > BAG_DAY)) openBag(b);
+  { const waiting = (S.bags || []).filter((b) => !b.opened); if (waiting.length > BAG_MAX) waiting.sort((a, b) => a.t0 - b.t0).slice(0, waiting.length - BAG_MAX).forEach((b) => openBag(b)); } if (S.bags && S.bags.length) S.bags = S.bags.filter((b) => !b.opened || tick - b.opened < 120); }
 function drawBagFx() {   /* glints on waiting bags, a burst of stars when one opens */
   for (const b of S.bags || []) {
     const p = project(b.w.x, b.w.y), u = hudU();
+    if (!b.opened && isNight() && window.ZHIcons) {   /* idea 1: at night a waiting bag wears a small glowing marker, so it can be found in the dark and tapped */
+      const im = ZHIcons.img('parts'), y = p.y - 16 * u + Math.sin(tick / 9 + b.t0) * 2 * u, r = 9 * u, gl = ctx.createRadialGradient(p.x, y, 0, p.x, y, r * 2.4);
+      ctx.save(); gl.addColorStop(0, 'rgba(255,236,160,.55)'); gl.addColorStop(1, 'rgba(255,236,160,0)'); ctx.fillStyle = gl; ctx.fillRect(p.x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+      ctx.beginPath(); ctx.arc(p.x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = b.rar === 'common' ? '#f2c14e' : '#c77dff'; ctx.stroke();
+      if (im && im.complete) ctx.drawImage(im, p.x - r * .75, y - r * .75, r * 1.5, r * 1.5); ctx.restore(); continue; }
     if (!b.opened) { const k = ((tick + b.id.length * 13) % 70) / 70; if (k < .35) { ctx.save(); ctx.globalAlpha = Math.sin(k / .35 * Math.PI); ctx.fillStyle = '#fff6c2'; hudStar(p.x + 5 * u, p.y - 13 * u, 3.6 * u, k * 4); ctx.fill(); ctx.restore(); } continue; }
     const t = (b.f = (b.f || 0) + 1) / 60; if (t > 1.2) continue;
     ctx.save(); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + .3, r = (6 + 34 * Math.min(1, t * 2.2)) * u, al = Math.max(0, 1 - t / 1.1);
@@ -641,6 +662,7 @@ function drawStaffBadge(b) {   /* V2.36 building status: producers get a ring th
       if (dmg) clayBadge(cx + (inside ? 13 : 0) * z, by, z, 'wrench', hp < b.max * .5 ? '#e8584a' : '#f2c14e', 0); }
     if (hit && occupied(b)) { const pulse = 1 + .08 * Math.sin(tick / 5), w = 40 * z * pulse, h = 20 * z * pulse, y = cy - 50 * z; ctx.save(); ctx.beginPath(); ctx.roundRect(cx - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = '#e8584a'; ctx.fill(); ctx.lineWidth = 2.4 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke(); hudText('SOS', cx, y + 5 * z * pulse, `800 ${Math.round(13 * z * pulse)}px Nunito, sans-serif`, '#fff8ec'); ctx.restore(); return; }
     if ((!hit) && !b.burnt && !S.cut) drawBonus(b, cx, cy, z);   /* 3D.28 tap-to-collect bubble */
+    if ((!hit) && !b.burnt && !S.cut) drawNightShift(b, cx, cy, z);   /* idea 5, the night shift */
     if (hit || (!sel && !prob && cam.z < 1.7)) return;
   }
   ctx.save();
@@ -2354,6 +2376,31 @@ function engage(s, z) {
   if (z && z.zoo) return;   /* 3D.32 test page: the line-up is only for looking */ s.facility = null; s.activity = null; s.dest = null; s.path = null; s.purpose = null; s.target = z; s.mode = 'chase'; s.stateTicks = 9999; s.moving = false; s.why = `Fighting a ${zombieTypes[z.type].name}`; }
 function nearestZombie(s) { let best = null, bd = 1e9; for (const z of S.z) if (z.hp > 0 && !z.zoo) { const d = dist(s.w, z.w); if (d < bd) { bd = d; best = z; } } return best; }
 const nearTown = (w, m = 0) => { const B = Wd.BUILD; return w.x >= B.x0 - 2.5 - m && w.x <= B.x1 + 3.5 + m && w.y >= B.y0 - 2.5 - m && w.y <= B.y1 + 3.5 + m; };
+/* ---------------- Crowd fight (combat study, 20 Dec: /mnt/project-files/balance/crowd-fight-dec20/results.md; owner, 22 Dec: "make it go live") ----------------
+   Nearly half of all knock-downs started with 7+ zombies round one fighter. Two rules, tested together (alone each did little at level 15):
+   - At most CROWD_CAP zombies hit one person at once; the rest stand round them and wait their turn (bosses exempt).
+   - A melee fighter with 3+ zombies within reach (2+ when under 60% health) backs off for about a second toward the town,
+     at most once every ~2 seconds, so the crowd strings out instead of closing round them.
+   In 12 runs per level (8 game days, normal and smart player): knock-downs 16.5 → 12.7 at level 9, 21.2 → 15.3 at level 15; deaths unchanged.
+   window.ZH_CROWD = 0 switches both off (A/B checks). */
+const CROWD_CAP = 3;
+const crowdOn = () => window.ZH_CROWD !== 0;
+const crowdLive = (z) => z.hp > 0 && !z.human && !z.zoo && z.mode !== 'zleave' && z.mode !== 'appear';
+function crowdSlotFull(z) {   /* zombies: may this one start a hit on its target? */
+  const q = z.target; if (!crowdOn() || !q || z.boss || z.type === 'boss') return false;
+  let n = 0; for (const o of S.z) if (o !== z && o.hp > 0 && o.target === q && (o.mode === 'zattack' || o.mode === 'zrecover') && dist(o.w, q.w) < ZREACH + .7) n++;
+  return n >= CROWD_CAP;
+}
+function giveGround(s) {   /* fighters, in a fight: true = stepping back this tick */
+  if (!crowdOn() || weaponOf(s).ranged || (s.target && s.target.human)) return false;
+  if (s.ggT > tick) { const zs = S.z.filter((z) => crowdLive(z) && dist(z.w, s.w) < 2.2); if (zs.length) { const cx = zs.reduce((a, z) => a + z.w.x, 0) / zs.length, cy = zs.reduce((a, z) => a + z.w.y, 0) / zs.length, dx = s.w.x - cx, dy = s.w.y - cy, l = Math.hypot(dx, dy) || 1, c = townCentre(), ex = c.x - s.w.x, ey = c.y - s.w.y, el = Math.hypot(ex, ey) || 1;
+      moveSlide(s, { x: s.w.x + (dx / l * .7 + ex / el * .3), y: s.w.y + (dy / l * .7 + ey / el * .3) }, CHASE); s.moving = true; s.why = 'Giving ground'; return true; } s.ggT = 0; return false; }
+  if (s.ggT && s.ggT <= tick) { s.ggT = 0; if (s.why === 'Giving ground' && s.target && zombieTypes[s.target.type]) s.why = `Fighting a ${zombieTypes[s.target.type].name}`; }
+  if (tick % 10 !== s.i % 10 || s.ggCd > tick) return false;
+  const n = S.z.filter((z) => crowdLive(z) && dist(z.w, s.w) < 1.6 && (z.target === s || dist(z.w, s.w) < 1.1)).length;
+  if (n >= 3 || (n >= 2 && s.hp < s.max * .6)) { s.ggT = tick + 50; s.ggCd = tick + 140; s.mode = 'chase'; s.stateTicks = 9999; return true; }
+  return false;
+}
 /* 3D.299 (A12 tuning, the dawn sweep): zombies never walk away now, and fighters only took on what came close, so leftovers stood at the
    walls and in corners for days. In daylight (06:00 to 20:00), while zombies are slow and weak, a fit fighter (70% health or more) goes after
    any zombie in town or up to 6 tiles past its edge, however far. They still don't follow zombies out across the map. */
@@ -2921,6 +2968,7 @@ function ai(s) {
   if (['chase', 'attack', 'recover'].includes(s.mode)) {
     if (!s.target || s.target.hp <= 0) { enterPost(s); return; }
     if (retreatCheck(s)) return;
+    if (giveGround(s)) return;   /* crowd fight: step back out of a closing crowd */
     { const t = s.target, tt = tileOf(t.w);   /* 3D.64 owner: no chasing a zombie that is leaving, or out past the edge of town */   /* 3D.466 bug B3: by day the sweep (3D.299) picks zombies up to 6 tiles past the edge, and this rule let them go at once: a Guard spent most of the day 'Catching breath after a fight' without fighting. Both now use the same edge */
       if (t.mode === 'zleave' || (s.mode === 'chase' && !t.human && !(sweepOn(s) ? nearTown(t.w, SWEEP_EDGE) : nearTown(t.w)) && dist(s.w, t.w) > 1.5 && !(t.target && S.sv.includes(t.target)))) { s.skipZ = { z: t, t: tick + 600 }; s.target = null; s.why = 'Let it go'; enterPost(s); return; } }
     if (tick % 30 === s.i % 30 && !(s.cmd && s.cmd.order === s.target) && !(s.target.mode === 'zattack' && s.target.target && S.sv.includes(s.target.target))) {   /* 3D.449: not while on a zombie the player marked */   /* 3D.64 owner: break off to save someone being eaten close by */
@@ -3292,16 +3340,18 @@ function raiderDown(z) {   /* a beaten raider drops what they carried */
    arrive with the boss; the rest follow one every BIG_HORDE.gap ticks while the boss lives, but only while fewer than BIG_HORDE.cap[era]
    mob zombies are standing, so the crowd is replaced as it falls instead of piling up. They stop coming when the boss falls or the sun rises.
    (The first cut, 60% health, full hit, no cap, killed 6 to 12 people in one night in the bot's towns: tools/balance/shelved/.) */
-const BIG_HORDE = { mult: 4, hp: .33, hit: .5, first: .4, gap: 150, cap: [30, 45, 60, 60] };
+const BIG_HORDE = { mult: 4, hp: .33, hp1: .5, hit: .5, first: .4, gap: 150, cap: [30, 45, 60, 60] };
+/* 3D.616 (early-game balance; tested on 3D.611, 22 Dec): at levels 3 to 5 a horde zombie has hp1 of the usual health (50%, was 33%). With the bigger hordes alone a level 3 town's boss night barely changed; with this a normal player's town has about half again as many people knocked down on a boss night, and ordinary nights stay calm (83% with nobody down). */
 const mobCap = () => BIG_HORDE.cap[Math.min(3, Math.floor(((S.lvl || 1) - 1) / 5))];
 /* 3D.261 (rule 3 of 13-LONG-GAME; targets in 08-BALANCE, section 3): the big horde's size follows the town's level, toward about 60 / 120 / 240
    zombies on a boss night by era (the night's own crowd adds a few). Before, it came from the survivors' levels, the territory and the day
    strength, and the usual boss night was half the size wanted in eras 1 and 2 and a third in era 3. The first group is never more than may
    stand at once, and the rest come faster when there are many, so that a big horde has arrived within about 4.5 game hours. */
-const MOB_LVL = [0, 16, 24, 32, 40, 48, 64, 76, 88, 100, 112, 150, 170, 190, 210, 230, 240, 240, 240, 240, 240];
+const MOB_LVL = [0, 16, 24, 56, 64, 64, 64, 76, 88, 100, 112, 150, 170, 190, 210, 230, 240, 240, 240, 240, 240];
+/* 3D.616 (early-game balance, 20 Dec, tools/balance/early_dec20; owner, 22 Dec: "Start and make it go live"): levels 3 to 5 bring 56, 64 and 64 (were 32, 40, 48; level 6 has 64 too). With the crowd fix of 3D.615 on, 48 and 56 still left a level 3 boss night at about 0.4 people knocked down. Level 3 was too easy: a level 3 town lost nobody, even with the player doing nothing. */
 const bossMob = () => MOB_LVL[Math.max(1, Math.min(MOB_LVL.length - 1, S.lvl || 1))];
 const mobGap = () => Math.max(20, Math.min(BIG_HORDE.gap, Math.floor(4500 / Math.max(1, S.mobLeft0 || 1))));
-function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * BIG_HORDE.hp)); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
+function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * ((S.lvl || 1) >= 3 && (S.lvl || 1) <= 5 ? BIG_HORDE.hp1 : BIG_HORDE.hp))); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
 /* 3D.269 (owner, 21 Nov, W201 "a"): on the level's boss night the horde arrives first and the boss walks in behind it, when BOSS_LAST.share of
    the horde has come or BOSS_LAST.hours game hours have passed, whichever is first. Before, the boss led: the fighters killed him while most
    of his horde still waited outside, the horde then broke, and a boss night brought half the zombies wanted or fewer (08-BALANCE, section 12).
@@ -3321,8 +3371,9 @@ const ERA1_EARLY = (upTo) => (S.lvl || 1) <= upTo;
 const threatNow = () => Math.floor(hDay() / 4);
 function spawnBoss(force, escort, lead) {   /* lead (3D.269): the horde is already here (hordeStart); the boss walks in where it came in and brings no first group */   /* 3D.261: escort = a boss that is not the level's boss night (a crisis, a faction's boss, the last stand): it brings a third of the level's horde, about what it brought before */
   const a = lead && S.mobAt ? S.mobAt : spawnPoint(), d = zombieTypes.boss, tr = S.terr || 0, ks = Object.keys(BOSS_KINDS).filter((k) => k !== S.lastBoss), bk = force || (ERA1_EARLY(2) ? 'mutant' : ks[Math.floor(rnd() * ks.length)]), K = BOSS_KINDS[bk]; if (!force) S.lastBoss = bk;
-  const L = avgLevel(), early = ERA1_EARLY(5) ? .6 : 1, bhp = Math.round((300 + 50 * L + 80 * tr) * (1 + .04 * hDay()) * DF().z * early);   /* V3D.13: gentler in the first two weeks */   /* V2.24: scales with the survivors' levels, not the Haven rank */
-  S.z.push({ type: 'boss', bk, boss: true, pw: (1.25 + .03 * hDay()) * (ERA1_EARLY(5) ? .75 : 1), w: tc(a[0], a[1]), hp: bhp, max: bhp, cool: 40, phase: 0, dest: null, mode: 'appear', stateTicks: 60, target: null, path: null, siege: true, blocked: 0, goal: null, goalT: 0, wallT: null });
+  const L = avgLevel(), early = ERA1_EARLY(2) ? .6 : 1, bhp = Math.round((300 + 50 * L + 80 * tr) * (1 + .04 * hDay()) * DF().z * early);   /* V3D.13: gentler in the first two weeks */   /* V2.24: scales with the survivors' levels, not the Haven rank */
+  /* 3D.616: the boss is gentler only up to level 2 now (was level 5), so level 3's boss night is a real fight */
+  S.z.push({ type: 'boss', bk, boss: true, pw: (1.25 + .03 * hDay()) * (ERA1_EARLY(2) ? .75 : 1), w: tc(a[0], a[1]), hp: bhp, max: bhp, cool: 40, phase: 0, dest: null, mode: 'appear', stateTicks: 60, target: null, path: null, siege: true, blocked: 0, goal: null, goalT: 0, wallT: null });
   { const bz = S.z[S.z.length - 1]; bz.hp = bz.max = Math.round(bz.hp * K.hp); }
   const mob = lead ? lead.mob : escort ? Math.round(bossMob() / 3) : bossMob(), first = lead ? 0 : Math.max(0, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* 3D.274: the first group only fills the room left under the limit; the rest stream in */ for (let i = 0; i < first; i++) mobZombie(a); if (lead) S.mobLeft = lead.left; else S.mobLeft = S.mobLeft0 = mob - first; S.mobAt = [a[0], a[1]];   /* 3D.199: the rest follow in monsterGeneration */
   lureFire();   /* 3D.76 */
@@ -3502,7 +3553,7 @@ function zai0(z) {
     if (lq) { z.target = lq; z.mode = 'zattack'; z.lash = true; z.stateTicks = 84; }   /* 3D.80; 3D.83 owner: it only hooks ranged fighters */
     else if (z.bk === 'stalker' && !(z.smashCd > 0) && dd < SMASH_R * .8) { z.mode = 'zattack'; z.smash = true; z.stateTicks = 135; }   /* 3D.87 owner: Stalker hulk smash, an area attack */
     else if (z.bk === 'stalker' && dd <= ZREACH && !split) { z.mode = 'zattack'; z.combo = true; z.stateTicks = 195; }   /* 3D.89 owner: haymaker then a front kick (clip 'haymaker_kick') */
-    else if (z.type === 'thrower' && dd < 4.4) { z.mode = 'zattack'; z.stateTicks = 56; } else if (z.type === 'spitter' && dd < 2.8) { z.mode = 'zattack'; z.stateTicks = 34; } else if (z.type === 'screamer' && dd < SCREAM_R * .8) { z.mode = 'zattack'; z.stateTicks = 96; } else if (dd > ZREACH) { if (followPath(z, z.target.w, d.chase) === 'fail') zWalk(z, z.target.w, d.chase, true); } else if (split) zMarchStep(z, z.target.w, d.chase); else { z.mode = 'zattack'; z.stateTicks = z.type === 'leaper' ? 48 : z.type === 'nurse' ? 30 : z.type === 'screamer' ? 96 : z.type === 'sporehead' ? 114 : z.type === 'brute' || z.type === 'alpha' ? 38 : 26; if (z.bk === 'gatling') SFX('gatling'); } return;   /* 3D.36: the hammer fist lands later */
+    else if (z.type === 'thrower' && dd < 4.4) { z.mode = 'zattack'; z.stateTicks = 56; } else if (z.type === 'spitter' && dd < 2.8) { z.mode = 'zattack'; z.stateTicks = 34; } else if (z.type === 'screamer' && dd < SCREAM_R * .8) { z.mode = 'zattack'; z.stateTicks = 96; } else if (dd > ZREACH) { if (followPath(z, z.target.w, d.chase) === 'fail') zWalk(z, z.target.w, d.chase, true); } else if (split) zMarchStep(z, z.target.w, d.chase); else if (crowdSlotFull(z)) { z.moving = false; z.faceW = { ...z.target.w }; } else { z.mode = 'zattack'; z.stateTicks = z.type === 'leaper' ? 48 : z.type === 'nurse' ? 30 : z.type === 'screamer' ? 96 : z.type === 'sporehead' ? 114 : z.type === 'brute' || z.type === 'alpha' ? 38 : 26; if (z.bk === 'gatling') SFX('gatling'); } return;   /* 3D.36: the hammer fist lands later */
   }
   if (z.mode === 'zattack' && z.type === 'screamer') { z.moving = false;   /* 3D.38 AOE shriek: hurts everyone outside within SCREAM_R, calls a walker; in time with the 'scream' clip */
     if (z.stateTicks === 65) { SFX('scream'); impactFx(z, z.w); for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && q.mode !== 'away' && dist(q.w, z.w) < SCREAM_R) { const dmg = zHitDmg(z, d, q); q.hp -= dmg; q.hitT = 9; if (rnd() < .5) emote(q, '😖', 60); floats.push({ w: { ...q.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); callHelp(q, z); }
@@ -4384,7 +4435,7 @@ const upkeepTotal = () => world.buildings.reduce((a, b) => a + upkeepOf(b), 0);
 function payUpkeep() {   /* at day end: pay in order of importance (water, food, medical first); what can't be paid runs at half output tomorrow */
   const order = ['barrel', 'water', 'well', 'pump', 'farm', 'field', 'irrig', 'greenhouse', 'medic', 'clinic', 'hospital', 'scrapyard', 'canteen', 'mess', 'house'];   /* audit: every water and food type, the new ones included */
   const list = [...world.buildings].sort((a, b) => ((order.indexOf(a.type) + 1) || 99) - ((order.indexOf(b.type) + 1) || 99));
-  let paid = 0, unpaid = 0, pw = 0; for (const b of list) { const c = upkeepOf(b), w = Math.min(c / 2, S.wood || 0), m = c - w; if (S.mat >= m) { S.mat -= m; S.wood = (S.wood || 0) - w; paid += m; pw += w; b.unpaid = false; } else if ((S.wood || 0) >= c) { S.wood -= c; pw += c; b.unpaid = false; } else { b.unpaid = true; unpaid++; } } flow('mat', 'Upkeep', -paid); flow('wood', 'Upkeep', -pw);   /* V3D.25: upkeep is half wood, half scrap (either covers the other) */
+  let paid = 0, unpaid = 0, pw = 0; for (const b of list) { const c = upkeepOf(b), w = S.mat >= c ? 0 : Math.min(c - Math.max(0, S.mat), S.wood || 0), m = c - w;   /* 3D.616 (early-game balance, 20 Dec): scrap pays first and wood only covers what scrap cannot. Half of it in wood ate about 4 of the 5 wood an early town chops a day while scrap piled up past 200, so the Lodge often waited days after level 4 */ if (S.mat >= m) { S.mat -= m; S.wood = (S.wood || 0) - w; paid += m; pw += w; b.unpaid = false; } else if ((S.wood || 0) >= c) { S.wood -= c; pw += c; b.unpaid = false; } else { b.unpaid = true; unpaid++; } } flow('mat', 'Upkeep', -paid); flow('wood', 'Upkeep', -pw);   /* V3D.25: upkeep is half wood, half scrap (either covers the other) */
   if (unpaid) { note('important', `⚠ ${unpaid} BUILDING${unpaid > 1 ? 'S' : ''} UNPAID — HALF OUTPUT`, { log: `Not enough scrap for upkeep: ${unpaid} building${unpaid > 1 ? 's run' : ' runs'} at half output tomorrow. Build a Scrapyard or scavenge for scrap.` }); }
   return { paid, unpaid };
 }
@@ -4498,6 +4549,52 @@ function drawBonus(b, cx, cy, z) {   /* white glass bubble with the resource ico
   const t = full ? 'FULL' : '+' + n; ctx.font = `800 ${Math.round(13 * z)}px Manrope, system-ui, sans-serif`; const tw = ctx.measureText(t).width + 8 * z;
   ctx.beginPath(); ctx.roundRect(x + r * .45, y - r - 5 * z, tw, 18 * z, 9 * z); ctx.fillStyle = full ? '#FF7A59' : '#C6FF4D'; ctx.fill(); ctx.fillStyle = full ? '#fff' : '#14200A'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + r * .45 + tw / 2, y - r + 4 * z);
   ctx.restore(); b._cb = { x, y, r, t: tick };
+}
+/* Idea 5, the night shift (owner, 19 Dec 2026, on the call: "Let's do it"; 51-HANDS-ON-PLAY.md): from 20:00 the Workbench, the Workshop,
+   the Scrapyard and the medical buildings run a night job, if someone is assigned to them. A job takes NIGHT_SHIFT[type].h game hours
+   (a moon ring fills); when it is done a bubble waits until you tap it, and only then does the next job start. So a player who taps
+   through the night gets extra research, scrap and medicine; one who doesn't gets exactly what they get today (normal production
+   is not touched). Jobs only start at night; one under way at dawn still finishes. Not saved: a load starts the jobs afresh. */
+const NIGHT_SHIFT = { bench: { h: 2, res: 'rp', n: 1 }, workshop: { h: 2, res: 'rp', n: 2 }, scrapyard: { h: 2, res: 'mat', n: 1 }, medic: { h: 5, res: 'meds', n: 1 }, clinic: { h: 4, res: 'meds', n: 1 }, hospital: { h: 3, res: 'meds', n: 1 } };
+const NS_ICON = { rp: 'research', mat: 'parts', meds: 'meds' }, NS_SIGN = { rp: '🔬', mat: '⚙', meds: '💊' };
+const nsOf = (b) => NIGHT_SHIFT[b.type] || null;
+const nsCrew = (b) => !!(b.staff && b.staff.hp > 0 && b.staff.mode !== 'away' && b.staff.mode !== 'down' && !b.burnt && !b.fire && !b.site);
+function nightShiftTick() {
+  if (tick % 10) return; let readyNow = false;
+  for (const b of world.buildings) { const ns = nsOf(b); if (!ns) continue;
+    if (b.ns && b.ns.ready) continue;
+    if (!nsCrew(b)) { b.ns = null; continue; }
+    if (!b.ns) { if (isNight() && !S.cut) b.ns = { t: ns.h * 1000, T: ns.h * 1000, ready: false }; continue; }
+    b.ns.t -= 10; if (b.ns.t <= 0) { b.ns.ready = true; readyNow = true; }
+  }
+  if (readyNow && !S.nsHint) { S.nsHint = 1; note('important', 'Night shift: tap the moon bubbles to collect, and the next job starts', { banner: '🌙 Night shift: tap the moon bubbles!' }); }
+}
+function collectNight(b) {
+  const ns = nsOf(b); if (!ns || !b.ns || !b.ns.ready) return false; const r = ns.res;
+  const room = r === 'rp' ? 1e9 : r === 'mat' ? scrapCap() - (S.mat || 0) : rareCap() - (S[r] || 0);
+  if (room < ns.n) { say(`${RES_TITLE[r] || 'Storage'} is full: build more storage to collect.`); return true; }
+  S[r] = (S[r] || 0) + ns.n; if (r !== 'rp') flow(r, 'Night shift', ns.n); b.ns = null; S.nsTaps = (S.nsTaps || 0) + 1;
+  floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .3 }, t: `+${ns.n} ${NS_SIGN[r]}`, col: '#b9ccff', a: 90, big: true }); SFX('reward'); ui(); return true;
+}
+function hitNight(px, py) { const now = performance.now(); for (const b of world.buildings) { const c = b._ns; if (c && c.ready && now - c.ms < 600 && Math.hypot(px - c.x, py - c.y) < c.r * 1.6) return b; } return null; }
+function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job runs; a white bubble with a moon-blue rim when it is done */
+  const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
+  ctx.save();
+  if (!b.ns.ready) { const r = 11 * z, y = cy - 50 * z, k = 1 - Math.max(0, b.ns.t) / b.ns.T;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(22,30,58,.82)'; ctx.fill();
+    ctx.lineWidth = 3 * z; ctx.strokeStyle = 'rgba(185,204,255,.25)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#b9ccff'; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
+    ctx.font = `${Math.round(11 * z)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🌙', x, y + .5 * z);
+    ctx.restore(); b._ns = { x, y, r, t: tick, ready: false }; return; }
+  const im = ZHIcons.img(NS_ICON[ns.res]), r = 20 * z, y = cy - 58 * z + Math.sin(tick / 6 + b.y) * 3.5 * z;
+  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8 * z; ctx.shadowOffsetY = 3 * z;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 2.5 * z; ctx.strokeStyle = '#7f9cff'; ctx.beginPath(); ctx.arc(x, y, r + 1.5 * z, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 5 * z, y + r - 1); ctx.lineTo(x, y + r + 7 * z); ctx.lineTo(x + 5 * z, y + r - 1); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill();
+  if (im && im.complete) ctx.drawImage(im, x - 14 * z, y - 15 * z, 28 * z, 28 * z);
+  const t = '🌙 +' + ns.n; ctx.font = `800 ${Math.round(13 * z)}px Manrope, system-ui, sans-serif`; const tw = ctx.measureText(t).width + 8 * z;
+  ctx.beginPath(); ctx.roundRect(x + r * .45, y - r - 5 * z, tw, 18 * z, 9 * z); ctx.fillStyle = '#26345f'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + r * .45 + tw / 2, y - r + 4 * z);
+  ctx.restore(); b._ns = { x, y, r, t: tick, ms: performance.now(), ready: true };   /* timed in real ms: on a slow phone at 3x the clock can jump past a tick window between two frames */
 }
 function newProduce(b, d, cap) {   /* 3D.77: the power, fuel and ammo buildings */
     if (b.burnt || b.fire) return d.fam === 'pump' || d.fam === 'greenhouse' || d.fam === 'fuel' || d.fam === 'ammo' || d.fam === 'ammo2';
@@ -12453,6 +12550,8 @@ function tapAt(px, py) {
   }
   closePick();
   { const cb = hitBonus(px, py); if (cb && collectBonus(cb)) return; }   /* 3D.28 tap a bonus bubble to collect */
+  { const nb = hitNight(px, py); if (nb && collectNight(nb)) return; }   /* idea 5, the night shift */
+  { const bg = hitBag(px, py); if (bg && tapBag(bg)) return; }   /* idea 1: tap a dropped bag to pick it up */
   {   /* V3D.17: people and a building under the same tap → a small chooser instead of guessing */
     const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * TWs())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
     const c = []; if (hitTrader(px, py)) c.push({ kind: 'trader' }); for (const s of us.slice(0, 4)) c.push({ kind: 'unit', ref: s });
@@ -12507,7 +12606,7 @@ function simTick() { Wd.touch(); cmdTick();
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { if (!(SHLAB && S.sh.paused)) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } }   /* overnight 20 Dec (owner: "place survivors in certain spots"): the Stronghold test's Pause stops the stronghold's clock */ if (S.sh && S.sh.practice) return; S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of S.sv) pvMark(o); for (const o of S.z) pvMark(o); if (S.trader) pvMark(S.trader);   /* V2.33: previous position, for smooth drawing between ticks */   /* speed study (20 Dec): same as movers() and a new {x, y} each, without the joined list or a new object a tick */
-  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); for (const z of S.z) if (z.hp <= 0) nurseFall(z);   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
+  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); for (const z of S.z) if (z.hp <= 0) nurseFall(z);   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) repelRaid(); if (tick % 15 === 7) hbTick(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); if (tick % 24000 === 0 && tick > 0) triggerTownEvent(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
   edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */

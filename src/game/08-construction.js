@@ -140,6 +140,31 @@ function engage(s, z) {
   if (z && z.zoo) return;   /* 3D.32 test page: the line-up is only for looking */ s.facility = null; s.activity = null; s.dest = null; s.path = null; s.purpose = null; s.target = z; s.mode = 'chase'; s.stateTicks = 9999; s.moving = false; s.why = `Fighting a ${zombieTypes[z.type].name}`; }
 function nearestZombie(s) { let best = null, bd = 1e9; for (const z of S.z) if (z.hp > 0 && !z.zoo) { const d = dist(s.w, z.w); if (d < bd) { bd = d; best = z; } } return best; }
 const nearTown = (w, m = 0) => { const B = Wd.BUILD; return w.x >= B.x0 - 2.5 - m && w.x <= B.x1 + 3.5 + m && w.y >= B.y0 - 2.5 - m && w.y <= B.y1 + 3.5 + m; };
+/* ---------------- Crowd fight (combat study, 20 Dec: /mnt/project-files/balance/crowd-fight-dec20/results.md; owner, 22 Dec: "make it go live") ----------------
+   Nearly half of all knock-downs started with 7+ zombies round one fighter. Two rules, tested together (alone each did little at level 15):
+   - At most CROWD_CAP zombies hit one person at once; the rest stand round them and wait their turn (bosses exempt).
+   - A melee fighter with 3+ zombies within reach (2+ when under 60% health) backs off for about a second toward the town,
+     at most once every ~2 seconds, so the crowd strings out instead of closing round them.
+   In 12 runs per level (8 game days, normal and smart player): knock-downs 16.5 → 12.7 at level 9, 21.2 → 15.3 at level 15; deaths unchanged.
+   window.ZH_CROWD = 0 switches both off (A/B checks). */
+const CROWD_CAP = 3;
+const crowdOn = () => window.ZH_CROWD !== 0;
+const crowdLive = (z) => z.hp > 0 && !z.human && !z.zoo && z.mode !== 'zleave' && z.mode !== 'appear';
+function crowdSlotFull(z) {   /* zombies: may this one start a hit on its target? */
+  const q = z.target; if (!crowdOn() || !q || z.boss || z.type === 'boss') return false;
+  let n = 0; for (const o of S.z) if (o !== z && o.hp > 0 && o.target === q && (o.mode === 'zattack' || o.mode === 'zrecover') && dist(o.w, q.w) < ZREACH + .7) n++;
+  return n >= CROWD_CAP;
+}
+function giveGround(s) {   /* fighters, in a fight: true = stepping back this tick */
+  if (!crowdOn() || weaponOf(s).ranged || (s.target && s.target.human)) return false;
+  if (s.ggT > tick) { const zs = S.z.filter((z) => crowdLive(z) && dist(z.w, s.w) < 2.2); if (zs.length) { const cx = zs.reduce((a, z) => a + z.w.x, 0) / zs.length, cy = zs.reduce((a, z) => a + z.w.y, 0) / zs.length, dx = s.w.x - cx, dy = s.w.y - cy, l = Math.hypot(dx, dy) || 1, c = townCentre(), ex = c.x - s.w.x, ey = c.y - s.w.y, el = Math.hypot(ex, ey) || 1;
+      moveSlide(s, { x: s.w.x + (dx / l * .7 + ex / el * .3), y: s.w.y + (dy / l * .7 + ey / el * .3) }, CHASE); s.moving = true; s.why = 'Giving ground'; return true; } s.ggT = 0; return false; }
+  if (s.ggT && s.ggT <= tick) { s.ggT = 0; if (s.why === 'Giving ground' && s.target && zombieTypes[s.target.type]) s.why = `Fighting a ${zombieTypes[s.target.type].name}`; }
+  if (tick % 10 !== s.i % 10 || s.ggCd > tick) return false;
+  const n = S.z.filter((z) => crowdLive(z) && dist(z.w, s.w) < 1.6 && (z.target === s || dist(z.w, s.w) < 1.1)).length;
+  if (n >= 3 || (n >= 2 && s.hp < s.max * .6)) { s.ggT = tick + 50; s.ggCd = tick + 140; s.mode = 'chase'; s.stateTicks = 9999; return true; }
+  return false;
+}
 /* 3D.299 (A12 tuning, the dawn sweep): zombies never walk away now, and fighters only took on what came close, so leftovers stood at the
    walls and in corners for days. In daylight (06:00 to 20:00), while zombies are slow and weak, a fit fighter (70% health or more) goes after
    any zombie in town or up to 6 tiles past its edge, however far. They still don't follow zombies out across the map. */
