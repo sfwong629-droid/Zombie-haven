@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.618', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.619', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -5277,6 +5277,15 @@ function showAssign(b) {   /* V3D.13: pick who works at a building (matching pro
 }
 function autoStaff() {           // one slot per building; a matching profession is assigned automatically, the best level first
   for (const q of S.sv) if (q.post && (!world.buildings.includes(q.post) || q.post.staff !== q)) q.post = null;
+  /* 3D.619 (fresh-player check, 20 Dec, problem 5): the only founding Farmer went to the Rain Barrel (built first) and stayed there, so Ben's
+     Garden Plot sat at "No free Farmer" in all four games. A garden comes first now: with no free Farmer, one working a water building (not
+     placed there by hand) moves to the empty garden, and a Civilian stands in at the water if one is free. */
+  for (const g of world.buildings) {
+    const dg = DEFS[g.type]; if (!dg || !dg.slot || dg.fam !== 'farm' || g.staff || g.noStaff || g.burnt) continue;
+    if (S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer')) break;
+    const w = world.buildings.find((b) => b.staff && !b.manual && DEFS[b.type] && DEFS[b.type].fam === 'water' && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away');
+    if (!w) break; const f = w.staff; releasePost(w); g.staff = f; f.post = g; note('routine', `${f.name} moves to the ${dg.name}.`);
+  }
   for (const b of world.buildings) {
     const d = DEFS[b.type]; if (!d || !d.slot) continue; if (b.burnt) { releasePost(b); continue; } const jobs = STAFF_JOBS[d.fam] || [];
     if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
@@ -5856,6 +5865,7 @@ window.ZH_HUMAN = { hb, hbFear, hbCrowdN, hbBoxed, hbCrowd, hbRetreat, hbRange, 
 let LES = null;   /* the lesson on now (17 Dec, see lesTick): { k: the ask, b: the thing to build, end: 1 on the last card } */
 const GUIDE = [
   { name: 'Grow Food', desc: 'Build a Garden Plot', hint: 'Build → Garden Plot. Every survivor eats a daily ration of food and water. A Farmer staffs it automatically (green dot) and makes it produce more.', done: () => bOf('farm').length + bOf('field').length > 0, parts: 3, ren: 4 },
+  { name: 'A Second Barrel', desc: 'Build a second Rain Barrel', hint: 'Gardens drink water too, 2 a day each. One Rain Barrel will not keep up with the people and a second garden. A second barrel (or a Rain Collector) keeps water ahead. Tap the water number to see where it goes.', done: () => world.buildings.filter((b) => DEFS[b.type] && ['water', 'pump'].includes(DEFS[b.type].fam)).length >= 2, parts: 2, ren: 3 },   /* 3D.619 (fresh-player check, 20 Dec, problem 5: barrel, garden, second garden and tent left all four players about 10 water a day short, and nothing said "build a second barrel") */
   { name: 'A Second Garden', desc: 'Build a second Garden Plot', hint: 'One garden rarely feeds a growing camp. A second Garden Plot (and a Farmer to work it) keeps food ahead of new mouths. New gardens grow half as much again for the first 10 days.', done: () => bOf('farm').length + bOf('field').length >= 2, parts: 3, ren: 4 },   /* 3D.104 early food help; 3D.110 its renown was missing (turned Renown into NaN) */
   { name: 'A Place to Rest', desc: 'Build a Tent', hint: 'Tired survivors sleep in Tents (2 beds each). Without a free bed they sleep rough and rest badly. Upgrade a Tent to a Cabin (after the Lodge) for more beds.', done: () => bOf('inn').length >= 1, parts: 3, ren: 4 },
   { name: 'Scrap Economy', desc: 'Build a Scrapyard', hint: 'Every building costs a little upkeep in scrap each day (a building that can\'t be paid runs at half output). A Scrapyard staffed by a Scavenger makes scrap. Kills, missions and expeditions also bring scrap.', done: () => bOf('scrapyard').length > 0, parts: 4, ren: 5 },
@@ -5867,12 +5877,13 @@ const GUIDE = [
   { name: 'Go Out There', desc: 'Send an expedition', hint: 'EXPEDITION → pick a place, a risk level and a squad. Trips run in real time, even while the game is closed, and bring back supplies, scrap and sometimes gear or new survivors.', done: () => !!S.trip || (S.expCount || 0) > 0, parts: 5, ren: 6 },
   { name: 'More Land', desc: 'Expand the territory', hint: 'Town → Expand territory (needs Renown, wood and scrap; a bigger HQ lets you claim more). More land to build on — and more zombies, from more directions.', done: () => (S.terr || 0) >= 1, parts: 6, ren: 8 },
 ];
-const guideActive = () => { if (!S.guideV41) { S.guideV41 = 1; if ((S.guide || 0) > 2) S.guide--; } return S.stage >= 2 && (S.guide || 0) < GUIDE.length; };   /* 3D.41: 'Make It Home' (move-in) goal removed; old saves past it shift back one */
+const guideActive = () => { if (!S.guideV41) { S.guideV41 = 1; if ((S.guide || 0) > 2) S.guide--; } if (!S.guideV619) { S.guideV619 = 1; if ((S.guide || 0) >= 1 && (S.stage || 0) >= 2) S.guide++; } return S.stage >= 2 && (S.guide || 0) < GUIDE.length; };   /* 3D.41: 'Make It Home' (move-in) goal removed; old saves past it shift back one. 3D.619: 'A Second Barrel' added as step 2; old saves past 'Grow Food' shift on one */
 /* 3D.147 owner: the radio is the tutorial. DJ Moth talks the player through each step in two or three short lines; the full hint is one tap away */
 const TUT = {   /* W136 (approved 19 Nov; built in the dialogue pass, 16 Dec): the radio man's words, 09-STORY.md section 12; the steps are today's */
   start: ["Hello, whoever's out there. This is Dusk Radio. If you're just starting out, I'll talk you through the first few days.", 'First thing is water. Tap Build, pick a Rain Barrel, and put it down inside the fence.', 'Your people carry the wood and scrap over and build it themselves. You just point.'],
   fight: ['Water, done. Good. Now the hard part: walkers wander in at the edge of town.', 'Your fighters go for them on their own. Let them put down three, and keep everyone else near the camp.'],
   'Grow Food': ['Next, food. Tap Build, then Garden Plot, and put it on open ground.', 'A Farmer works it best. No Farmer? Anyone can, just slower.'],
+  'A Second Barrel': ['Gardens get thirsty. Each one drinks two water a day, same as a person.', 'Put down a second Rain Barrel before you plant again, or the water runs out first.'],
   'A Second Garden': ["A tip from a caller: one garden won't feed a growing camp.", 'Put down a second Garden Plot before the new mouths turn up.'],
   'A Place to Rest': ['Tired people sleep wherever they drop, and they wake up grumpy.', 'Build a Tent: two beds each. You can upgrade it to a Cabin later.'],
   'Scrap Economy': ['Every building eats a bit of scrap each day to keep running.', 'Build a Scrapyard and give it a Scavenger. Kills and trips bring scrap in too.'],
@@ -5913,6 +5924,7 @@ const HV = {
   fight: { who: 'Lena', t: "there's three zombies at the fence. i'll take two", pre: [['Lena', 'guys!!']], post: [['Marcus', "I'll get the third one."]], how: ["we'll handle them{, me}. you don't need to do anything", 'just keep everyone else near the camp until all three are dead'], done: [['Lena', 'we got all three 😎'], ['Amy', 'Did anyone get hurt? Please be honest.'], ['Lena', 'no'], ['Lena', 'ok maybe a scratch'], ['Amy', 'Lena. Come here and let me see it.']] },
   'Grow Food': { who: 'Ben', get t() { return `We've got ${hvNum(Math.floor(S.tins || 0))} tins of food for ${hvNum(S.sv.length + 1)} people. We should grow our own.`; },   /* 3D.475 bug B40: the approved line with the town's own counts (it said fourteen and five whatever the town had); at the start it reads as approved */
     pre: [['Lena', "what's for dinner"]], post: [['Lena', 'grow what exactly'], ['Ben', "I found a bag of seeds in the shed. It's mostly beans."], ['Lena', 'ben no. more beans??'], ['Ben', "I know, I know. But fresh ones taste so much better than tinned!"]], how: ['Tap Build, then Garden Plot.', "Anyone can look after it, but a farmer grows more. That's me 🙋"], done: [['Ben', 'The first garden is planted 🌱'], { rx: ['Marcus', '👍'] }, ['Lena', "ben hasn't stopped smiling since. it's kind of sweet"]], snip: ['build', 'farm'], show: ['build', 'farm'] },
+  'A Second Barrel': { who: 'Ben', t: "The garden drinks as much as we do. Can we put up a second rain barrel?", pre: [['Amy', "The water's going down faster than it comes in."]], post: [['Lena', 'the beans are stealing our water??'], ['Ben', 'Plants get thirsty too, Lena.']], how: ['Tap Build, then Rain Barrel, same as the first one.', 'Tap the water number at the top any time to see where it goes.'], done: [['Ben', 'Two barrels. Now we can plant more 💧'], { rx: ['Amy', '👍'] }], snip: ['build', 'barrel'], show: ['build', 'barrel'] },   /* 3D.619: new lines in the chat's voices (Claude's words, for the owner to check) */
   'A Second Garden': { who: 'Ben', t: "One garden won't feed all of us. Can we plant another?", pre: [['Amy', 'Ben, will one garden be enough for everyone?'], ['Ben', 'I thought so, but then I saw how much Lena eats'], ['Lena', 'hey']], how: ['Tap Build, then Garden Plot, same as last time.'], done: [['Ben', "Two gardens! Look at us, we're real farmers"], ['Lena', "there's dirt in my hair. there's dirt in my BED 😭"]], snip: ['build', 'farm'], show: ['build', 'farm'] },
   'A Place to Rest': { who: 'Amy', t: "We can't keep sleeping on the ground. Can we build a tent, please?", pre: [['Lena', 'my back is killing me'], ['Amy', "That's what happens when you sleep on the ground."], ['Lena', "i'm not complaining. ok i am a bit"]], how: ['Tap Build, then Tent. Each one sleeps two people.', 'Tired people make mistakes, and out here that gets them hurt.'], done: [['Amy', 'Thank you. Everyone will feel better after a night in a real bed.'], ['Ben', "There are two beds in a tent, Lena, so you'll have to share."], ['Lena', 'only if they don\'t snore']], snip: ['build', 'tent'], show: ['build', 'tent'] },
   'Scrap Economy': { who: 'Marcus', t: 'Everything here is falling apart. We need scrap to fix it.', post: [['Lena', 'the barn is literally held up with wire'], ['Marcus', "Exactly. That's why we need the scrap."]], how: ['Tap Build, then Scrapyard.', ['Lena', "i'll run it. finding junk is what i do"]], done: [['Lena', "the scrapyard's open! i have a whole system"], ['Marcus', "What's the system?"], ['Lena', "it's one big pile"]], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
@@ -6220,7 +6232,7 @@ const buildObj = (type, extra = {}) => () => { const d = DEFS[type], lock = buil
 const zSpots = (f) => S.z.filter((z) => z.hp > 0 && f(z)).slice(0, 6).map((z) => ({ x: z.w.x, y: z.w.y, label: z.human ? 'raider' : 'zombie', live: z }));
 const bSpots = (types) => world.buildings.filter((b) => types.includes(b.type)).map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, label: DEFS[b.type].name }));
 const OBJ_GUIDE = {
-  'Grow Food': buildObj('farm'), 'A Place to Rest': buildObj('house'),
+  'Grow Food': buildObj('farm'), 'A Second Barrel': buildObj('barrel'), 'A Place to Rest': buildObj('house'),
   'Make It Home': () => { const happy = S.sv.filter((q) => !q.resident && (q.sat || 0) >= 35); return { reqs: [{ label: 'A happy survivor (♥ 35+)', ok: happy.length > 0, detail: happy.length ? happy.map((q) => q.name).join(', ') : 'meals, rest, friends and fun raise ♥' }, { label: 'A free home', ok: popNow() < popCap(), detail: `${popNow()}/${popCap()} beds` }],
     spots: happy.map((q) => ({ x: q.w.x, y: q.w.y, label: q.name, live: q })), act: S.requests.length ? { label: 'See the request', fn: () => { closeP(); showNextRequest(); } } : null }; },
   'Scrap Economy': buildObj('scrapyard'),

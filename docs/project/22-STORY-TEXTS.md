@@ -78,6 +78,7 @@
 | Water first | A Rain Barrel | 💬 Ben: "The well's dry. Can we build a rain barrel?" |
 | Three in the yard | Put down 3 walkers | 💬 Lena: "there's three zombies at the fence. i'll take two" |
 | Fourteen tins | A Garden Plot | 💬 Ben: "We've got fourteen tins of food for five people. We should grow our own." |
+| Thirsty beans | A second Rain Barrel | 💬 Ben: "The garden drinks as much as we do. Can we put up a second rain barrel?" |
 | More mouths | A second Garden Plot | 💬 Ben: "One garden won't feed all of us. Can we plant another?" |
 | Off the ground | A Tent | 💬 Amy: "We can't keep sleeping on the ground. Can we build a tent, please?" |
 | Scrap | A Scrapyard | 💬 Marcus: "Everything here is falling apart. We need scrap to fix it." |
@@ -88,6 +89,8 @@
 | A fence that holds | 10 wall pieces | 💬 Marcus: "Most of them come from the north. We should build a fence there." |
 | See what's left | Send an expedition | 💬 Lena: "there's nothing left to find here. we need to go out and look" |
 | Room to grow | Expand the land | 💬 Marcus: "We're running out of room. We should claim more land." |
+
+*(3D.619, 22 Dec: "Thirsty beans" added between the first and second garden, from the fresh-player check (problem 5, gardens drink water and nothing asked for a second barrel). Claude's words, in the chat's voices; for the owner to check.)*
 
 *(v7, owner 15 Dec: Lena's "Three in the yard" line is all lower-case, "i'll"; she is the lower-case one.)*
 

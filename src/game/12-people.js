@@ -319,6 +319,15 @@ function showAssign(b) {   /* V3D.13: pick who works at a building (matching pro
 }
 function autoStaff() {           // one slot per building; a matching profession is assigned automatically, the best level first
   for (const q of S.sv) if (q.post && (!world.buildings.includes(q.post) || q.post.staff !== q)) q.post = null;
+  /* 3D.619 (fresh-player check, 20 Dec, problem 5): the only founding Farmer went to the Rain Barrel (built first) and stayed there, so Ben's
+     Garden Plot sat at "No free Farmer" in all four games. A garden comes first now: with no free Farmer, one working a water building (not
+     placed there by hand) moves to the empty garden, and a Civilian stands in at the water if one is free. */
+  for (const g of world.buildings) {
+    const dg = DEFS[g.type]; if (!dg || !dg.slot || dg.fam !== 'farm' || g.staff || g.noStaff || g.burnt) continue;
+    if (S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer')) break;
+    const w = world.buildings.find((b) => b.staff && !b.manual && DEFS[b.type] && DEFS[b.type].fam === 'water' && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away');
+    if (!w) break; const f = w.staff; releasePost(w); g.staff = f; f.post = g; note('routine', `${f.name} moves to the ${dg.name}.`);
+  }
   for (const b of world.buildings) {
     const d = DEFS[b.type]; if (!d || !d.slot) continue; if (b.burnt) { releasePost(b); continue; } const jobs = STAFF_JOBS[d.fam] || [];
     if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */

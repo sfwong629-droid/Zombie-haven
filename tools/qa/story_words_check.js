@@ -6,11 +6,11 @@ const Q = require('./lib'); const path = require('path'); const fs = require('fs
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
 const doc = fs.readFileSync(path.join(__dirname, '../../docs/project/22-STORY-TEXTS.md'), 'utf8');
 const tbl = doc.split('## The missions')[1].split('**Story missions:**')[0].split('\n').filter((l) => /^\| .* \| 💬/.test(l)).map((l) => { const m = l.match(/💬 (\w+): "(.*)" \|$/); return [m[1], m[2]]; });
-const KEYS = ['start', 'fight', 'Grow Food', 'A Second Garden', 'A Place to Rest', 'Scrap Economy', 'Grow the Camp', 'Gear Up', 'Train Up', 'Research', 'Hold the Line', 'Go Out There', 'More Land'];
+const KEYS = ['start', 'fight', 'Grow Food', 'A Second Barrel', 'A Second Garden', 'A Place to Rest', 'Scrap Economy', 'Grow the Camp', 'Gear Up', 'Train Up', 'Research', 'Hold the Line', 'Go Out There', 'More Land'];
 const quote = (re) => { const m = doc.match(re); return m ? m[1] : null; };
 const hello = quote(/💬 Marcus, to you: "(You got us out[^"]*)"/), charger = quote(/hand-crank charger: "([^"]*)"/);
 const dusk = doc.split('**Step 5 · A signal at dusk**')[1].split('**Step 6')[0].split('\n').filter((l) => /^\d\. 📻/.test(l)).map((l) => l.match(/📻 "(.*?)"(?: \*\*\w+\*\*)?$/)[1]);
-(async () => { ok(tbl.length === 13 && hello && charger && dusk.length === 3, `the page was read: ${tbl.length} missions, hello ${!!hello}, charger ${!!charger}, dusk ${dusk.length}`);
+(async () => { ok(tbl.length === 14 && hello && charger && dusk.length === 3, `the page was read: ${tbl.length} missions, hello ${!!hello}, charger ${!!charger}, dusk ${dusk.length}`);
   const b = await Q.launch(); const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE);
   for (const [n, w, h] of sizes) {
     const p = await Q.page(b, { w, h, look: '', expose: 'HV, hvSend, hv, hvHead, DUSK_1, radioHour, showHaven' }); await Q.newGame(p);
@@ -18,7 +18,7 @@ const dusk = doc.split('**Step 5 · A signal at dusk**')[1].split('**Step 6')[0]
     await p.waitForTimeout(1500);
     const g = await p.evaluate(() => ({ hv: Object.fromEntries(Object.entries(ZH.HV).map(([k, T]) => [k, [T.who, T.t]])), first: (ZH.S.hv && ZH.S.hv.msgs || []).slice(0, 3).map((m) => [m.w, m.t]), dusk: ZH.DUSK_1 }));
     KEYS.forEach((k, i) => ok(g.hv[k] && g.hv[k][0] === tbl[i][0] && g.hv[k][1] === tbl[i][1], `${n}: "${k}" asks in the approved words: ${JSON.stringify(g.hv[k])} against ${JSON.stringify(tbl[i])}`));
-    ok(Object.keys(g.hv).length === 13, `${n}: thirteen missions ask: ${Object.keys(g.hv).length}`);
+    ok(Object.keys(g.hv).length === 15, `${n}: fourteen missions and the camp ask: ${Object.keys(g.hv).length}`);
     ok(JSON.stringify(g.dusk) === JSON.stringify(dusk), `${n}: the radio's three lines at dusk on day 1: ${JSON.stringify(g.dusk)}`);
     let worst = null; for (const k of KEYS) { await p.evaluate(() => { document.querySelectorAll('#eventModal button').forEach((x) => { if (/got it|ok|later|close/i.test(x.textContent)) x.click(); }); const m = document.getElementById('eventModal'); if (m && !m.classList.contains('live')) m.innerHTML = ''; }); const r = await p.evaluate((k) => { const em = document.getElementById('eventModal'); if (em && !em.classList.contains('live')) em.innerHTML = '';   /* a game card (a new zombie) between the two steps hides the head */ const H = ZH.hv(); delete H.sent[k]; ZH.hvSend(k); const e = document.getElementById('hvHead'); if (!e) return null; const q = e.getBoundingClientRect(), t = e.querySelector('.t'), tq = t.getBoundingClientRect(), bs = [...e.querySelectorAll('.hvBs button')].map((x) => x.getBoundingClientRect()); return { disp: getComputedStyle(e).display, em: ((document.getElementById('eventModal') || {}).innerText || '').slice(0, 80), k, l: q.left, r: q.right, top: q.top, bot: q.bottom, W: innerWidth, H: innerHeight, th: tq.height, cut: t.scrollWidth > t.clientWidth + 1, bin: bs.every((x) => x.left >= q.left && x.right <= q.right + .5 && x.height >= 44), txt: t.firstChild.textContent }; }, k);
       ok(r && r.l >= 0 && r.r <= r.W && r.top >= 0 && r.bot <= r.H && !r.cut && r.bin && r.txt === tbl[KEYS.indexOf(k)][1], `${n}: the chat head shows "${k}" whole, inside the screen: ${JSON.stringify(r)}`); if (r && (!worst || r.th > worst.th)) worst = r; await p.waitForTimeout(60); }
