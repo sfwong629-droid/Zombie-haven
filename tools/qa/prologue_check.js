@@ -46,7 +46,7 @@ const T = Q.BASE + '/index.html?3d=1';
       ok(R.open === 'Friday, 14 October The day it started', `${n}: it opens on the date: ${R.open}`);
       ok(R.four === 'Lena finds things Marcus keeps watch Amy the medic Ben grows food' && R.faces === 4, `${n}: the four are introduced, with faces: ${R.four} (${R.faces})`);
       ok(R.days && R.days[0] === 1 && R.days[R.days.length - 1] === 365 && R.days.every((d, i) => !i || d > R.days[i - 1]), `${n}: one year, day 1 to 365, only forwards: ${R.days}`);
-      ok(R.year && R.year.join('|') === "your watch. 2am|one tin short again. not you. relax|one year. happy anniversary i guess|can't sleep. we're by the fire", `${n}: her texts through the year: ${R.year}`);
+      ok(R.year && R.year.join('|') === "you're on watch at 2am btw. don't fall asleep|someone took a tin of food again. i know it wasn't you|it's been a year today. happy anniversary i guess|can't sleep. come sit by the fire with us", `${n}: her texts through the year: ${R.year}`);
       ok(!R.over.length, `${n}: nothing outside the screen: ${[...new Set(R.over)].join()}`);
     }
     ok(secs >= 40 && secs <= 200, `${n}: about a minute and a half on a phone (${secs} s here, on a slow machine; clips as subtitles)`);

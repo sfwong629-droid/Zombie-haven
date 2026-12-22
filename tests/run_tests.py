@@ -1982,10 +1982,10 @@ async def t_duskchat(br, port, t):   # overnight bug hunt, 20 Dec: the chat's ec
     r = await pg.evaluate("""async()=>{const S=ZH.S;S.z.length=0;S.sc2={charger:1};S.day=1;S.hour=19;S.hv=S.hv||{msgs:[],sent:{},asked:{}};let n=0,cut=false;
       while(n<1200){ZH.step(20);n+=20;S.z.length=0;if(S.cut&&S.cut.scene==='dusk'){cut=true;break}if(n%200===0)await new Promise(r=>setTimeout(r,250))}
       const sk=document.getElementById('cutSkip');if(sk)sk.click();ZH.step(60);await new Promise(r=>setTimeout(r,300));if(ZH.hvFlush)ZH.hvFlush();
-      const M=(S.hv.msgs||[]).map(m=>m.w+': '+m.t);return {cut,n,dusk:!!S.sc2.dusk,hvDusk:!!S.hv.dusk,ben:M.some(x=>/Uncle's old radio/.test(x)),tail:M.slice(-5)}}""")
+      const M=(S.hv.msgs||[]).map(m=>m.w+': '+m.t);return {cut,n,dusk:!!S.sc2.dusk,hvDusk:!!S.hv.dusk,ben:M.some(x=>/had the radio on out here/.test(x)),tail:M.slice(-5)}}""")
     print('      duskchat:', r)
     t.ok(r['cut'], f"set-up: the dusk scene plays on day 1 after 19:00 {r}")
-    t.ok(r['hvDusk'] and r['ben'], f"after the dusk scene the chat has the four's echo of Moth's first call (Ben: \"Sounds like Uncle's old radio\") {r}")
+    t.ok(r['hvDusk'] and r['ben'], f"after the dusk scene the chat has the four's echo of Moth's first call (Ben: \"My uncle had the radio on out here\") {r}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_oldbeds(br, port, t):   # overnight bug hunt, 20 Dec: saves made before residents were saved (every save up to 3D.585, and the test towns) load with empty Tents; the hourly fill came too late for anyone going to bed before it, who then slept rough all night

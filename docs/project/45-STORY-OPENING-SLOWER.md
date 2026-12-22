@@ -204,3 +204,5 @@ Amy cannot stop a bite. She does what she can in the time.
 - Amy at the fire pit: "Five is enough to start with." (was "Four is enough to start with.": the player is the fifth).
 - "they're through the wire!" is a text on the phone now: "THEY'RE THROUGH THE WIRE / run, (your name). now."
 - Help him plays the ten seconds of section 9 as approved there.
+
+**22 Dec, 3D.611 (W327):** most of the spoken lines and texts of the opening were written again in plain, whole sentences. The words now in the build are in `56-DIALOGUE-CHECK-22-DEC.md` (first tables); where they differ from the lines quoted above, that page wins.

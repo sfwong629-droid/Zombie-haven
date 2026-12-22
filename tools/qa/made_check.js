@@ -32,7 +32,7 @@ const card = (p) => p.evaluate(() => { const m = document.getElementById('eventM
     ok(await p.evaluate(() => document.getElementById('infoPanel').classList.contains('show') && !!document.querySelector('#ib .vmMap, #ib svg, #ib canvas')), `${n}: Open the map opens Explore`);
     await p.evaluate(() => { ZH.closeP(); ZH.showHaven(); const L = document.querySelector('#ib .txList'); if (L) L.scrollTop = L.scrollHeight; }); await p.waitForTimeout(400);
     const ch = await p.evaluate(() => ({ b: [...document.querySelectorAll('#ib .txB')].map((e) => e.innerText), ph: !!document.querySelector('#ib .hvPhoto img, #ib .hvPhoto svg') }));
-    ok(ch.b.includes('we made it.') && ch.b.includes('Still standing. Good.') && ch.ph, `${n}: The Haven: ${JSON.stringify(ch)}`);
+    ok(ch.b.includes('we made it.') && ch.b.includes("We made it through the night. Good work, everyone.") && ch.ph, `${n}: The Haven: ${JSON.stringify(ch)}`);
     await p.screenshot({ path: path.join(out, `made_built_chat_${n}.png`) });
     await p.evaluate(() => ZH.closeP()); await night(p); await p.waitForTimeout(400); c = await card(p);
     ok(c && !c.made && c.rp && c.bt.join() === 'Good morning', `${n}: only once: ${JSON.stringify(c)}`);

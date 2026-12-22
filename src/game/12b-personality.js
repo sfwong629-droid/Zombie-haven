@@ -169,11 +169,11 @@ function persHour() {   /* once a game hour */
    - Greeting newcomers: on a newcomer's first day an outgoing or big-hearted resident comes over to say hello (👋, a first bond). */
 const CLASH = [['neat', 'messy'], ['jokes', 'worry'], ['hums', 'light']];
 const ARGUE = {
-  'neat-messy': [["Who left the wrench in the beans?", "It's drying. Obviously."], ["My boots were on that shelf.", "Were. Past tense."], ["Is that a sock on the stove?", "It's warm there!"]],
-  'jokes-worry': [["Why did the zombie cross the road?", "Please. Not today."], ["Knock knock.", "If it's a walker, I'm not answering."], ["Cheer up, it could be worse!", "Don't say that. It hears you."]],
-  'hums-light': [["Do you have to hum at midnight?", "It's a lullaby. For you."], ["Same song. Fourth time.", "It's a good song!"], ["I heard every note last night.", "You're welcome."]],
+  'neat-messy': [['Why is there a wrench in the cooking pot?', "Oh, that's where I left it!"], ['Can you please put your things away?', 'Why? I know where everything is!'], ["Is that a sock on the stove?", "It's only drying! It's clean!"]],
+  'jokes-worry': [["Why did the zombie cross the road?", "Please, not today. I'm not in the mood."], ["Knock knock.", "If it's a walker, I'm not answering."], ["Cheer up, it could be worse!", "Don't say that, you'll jinx it."]],
+  'hums-light': [['Do you have to hum in the middle of the night?', "Sorry, I didn't know I was doing it."], ["That's the fourth time you've hummed that song today.", "It's a good song!"], ['Your humming kept me up all night.', 'Really? I thought it was relaxing!']],
 };
-const MAKEUP = [["Sorry about yesterday.", "Already forgot it."], ["Coffee? Peace offering.", "...Fine. Peace."], ["We good?", "We're good."]];
+const MAKEUP = [["Sorry about yesterday.", "It's fine. I've already forgotten about it."], ['I made you some tea. Are we still friends?', '...Yeah. Of course we are.'], ["We good?", "We're good."]];
 const clashOf = (a, b) => { if (!clockOn() || !a || !b) return null; const A = persOf(a).habits, B = persOf(b).habits; for (const [x, y] of CLASH) if ((A.includes(x) && B.includes(y)) || (A.includes(y) && B.includes(x))) return x + '-' + y; return null; };
 function persBondMul(a, b) {
   if (!p35() || !a || !b || !a.name || !b.name) return 1; if (clashOf(a, b)) return .7; const P = persOf(a), Q = persOf(b);
