@@ -37,7 +37,7 @@ function tapAt(px, py) {
     const t = unproject(px, py), tx = Math.floor(t.x), ty = Math.floor(t.y);
     if (sel.kind === 'road') { tryRoad(tx, ty); return; }
     if (sel.kind === 'demolish') { tryDemolish(px, py, tx, ty); return; }
-    if (sel.kind === 'wall') { if (edgeOn()) { const e = edgeNear(t.x, t.y); edgePlanTap(e, sel.wtype); } else tryWall(tx, ty, sel.wtype); return; }
+    if (sel.kind === 'wall') { if (edgeOn()) { const e = gapEdgeAt(t.x, t.y) || edgeNear(t.x, t.y); edgePlanTap(e, sel.wtype); }   /* 3D.615: a tap on a marked gap walls that gap's line */ else tryWall(tx, ty, sel.wtype); return; }
     if (sel.kind === 'trap' || sel.kind === 'post') { defPlanTap(tx, ty); return; }   /* 3D.366 plan, then Confirm */
     const d = Wd.rotDef(DEFS[sel.type], sel.rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h), ls = lesSnap(tx, ty); updatePreview(ls ? ls.x : o.x, ls ? ls.y : o.y); return;   /* 17 Dec: a lesson's lit spot takes a tap anywhere on it */
   }

@@ -155,8 +155,18 @@ function findGapsEdge0(max) {
     for (let i = 0; i < qn && end < 0; i++) { const c = Q[i], cx = (c / ROWS) | 0, cy = c - cx * ROWS; if (cx === 0 || cy === 0 || cx === COLS - 1 || cy === ROWS - 1) { end = c; break; }
       for (let d = 0; d < 4; d++) { const nx = cx + DX[d], ny = cy + DY[d]; if (!Wd.inMap(nx, ny)) continue; const k = nx * ROWS + ny; if (VS[k] !== g && Wd.walkable(world, nx, ny, true) && Wd.stepOk(world, cx, cy, nx, ny, true) && !plug.has(pk(cx, cy, nx, ny))) { VS[k] = g; PV[k] = c; Q[qn++] = k; } } }
     if (end < 0) break;
-    let c = end, ga = -1, gb = -1; while (c >= 0) { const p = PV[c]; if (p >= 0 && inB((p / ROWS) | 0, p % ROWS) && !inB((c / ROWS) | 0, c % ROWS)) { ga = p; gb = c; } c = p; }
-    if (ga < 0) break; const ax = (ga / ROWS) | 0, ay = ga % ROWS, bx = (gb / ROWS) | 0, by = gb % ROWS, e = Wd.edgeOf(ax, ay, bx, by); plug.add(pk(ax, ay, bx, by)); out.push({ x: ax, y: ay, label: 'wall', edge: e });
+    /* 3D.615 (fresh-player check: a new camp showed "4 gaps" that could never be closed, 48 found when counted in full): the gap is the hole in
+       the wall the walk goes through: an open line with wall at both ends (or one end), nearest the town; only a walk that passes no wall at all
+       falls back to where it leaves the build zone. A plugged line counts as wall, so a wide opening is counted piece by piece. */
+    const wl = (sd, x, y) => { if (x < 0 || y < 0) return false; if (plug.has((x * ROWS + y) * 2 + (sd === 'h' ? 1 : 0))) return true; const ex = Wd.edgeAt(world, sd, x, y); return !!(ex && !ex.broken); };
+    const hole = (ax, ay, bx, by) => { if (ay === by) { const x = Math.max(ax, bx), y = ay; return (wl('v', x, y - 1) || wl('h', x - 1, y) || wl('h', x, y) ? 1 : 0) + (wl('v', x, y + 1) || wl('h', x - 1, y + 1) || wl('h', x, y + 1) ? 1 : 0); }
+      const x = ax, y = Math.max(ay, by); return (wl('h', x - 1, y) || wl('v', x, y - 1) || wl('v', x, y) ? 1 : 0) + (wl('h', x + 1, y) || wl('v', x + 1, y - 1) || wl('v', x + 1, y) ? 1 : 0); };
+    let c = end, ga = -1, gb = -1, hs = 0, ha = -1, hb = -1; while (c >= 0) { const p = PV[c]; if (p >= 0) { const px = (p / ROWS) | 0, py = p % ROWS, cx = (c / ROWS) | 0, cy = c % ROWS;
+        if (inB(px, py) && !inB(cx, cy)) { ga = p; gb = c; }
+        if (Wd.inTown(px, py) || Wd.inTown(cx, cy)) { const h = hole(px, py, cx, cy); if (h && h >= hs) { hs = h; ha = p; hb = c; } } }
+      c = p; }
+    if (hs) { ga = ha; gb = hb; }
+    if (ga < 0) break; const ax = (ga / ROWS) | 0, ay = ga % ROWS, bx = (gb / ROWS) | 0, by = gb % ROWS, e = Wd.edgeOf(ax, ay, bx, by); plug.add(pk(ax, ay, bx, by)); { const rd = Wd.isRoad(world, ax, ay) && Wd.isRoad(world, bx, by); out.push({ x: ax, y: ay, label: rd ? 'gate' : 'wall', edge: e, why: rd ? 'a road: it needs a Gate' : 'an open line' }); }   /* 3D.615: a reason, so Defense never says "6+ gaps:" and nothing */
   }
   return out;
 }

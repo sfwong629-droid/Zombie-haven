@@ -20,8 +20,9 @@ function note(level, text, o = {}) {
   if (level === 'important') { banner(o.banner || text, o.who); return; }
   const key = o.key || text, a = alerts.get(key);
   if (a) { a.text = text; if (o.at) a.at = o.at; renderAlerts(); return; }
-  const first = ![...alerts.values()].some((q) => !q.dismissed); critStrip(text, o.icon || '⚠');
-  alerts.set(key, { key, text, icon: o.icon || '⚠', at: o.at || null, live: o.live || null, dyn: o.dyn || null, acts: o.acts || [], threats: !!o.threats, t0: tick, ttl: o.ttl || 0, seen: performance.now() });
+  const first = ![...alerts.values()].some((q) => !q.dismissed); critStrip(text, o.icon || '⚠', o.at);
+  const goAt = o.at && !(o.acts && o.acts.length) ? [{ label: 'Go', fn: () => { const p = typeof o.at === 'function' ? o.at() : o.at; if (p) { centerOn(p.x, p.y); hubOpen = false; alertHub(); } } }] : null;   /* 3D.615: an alert with a place (SOS, fire) gets a Go, like every other row */
+  alerts.set(key, { key, text, icon: o.icon || '⚠', at: o.at || null, live: o.live || null, dyn: o.dyn || null, acts: o.acts || goAt || [], threats: !!o.threats, t0: tick, ttl: o.ttl || 0, seen: performance.now() });
   { const a2 = alerts.get(key); if (a2.dyn) try { a2.text = a2.dyn(); } catch (e) { /* keep the first text */ } }
   if (first && OPTS.autoSlow && simSpeed > 1 && performance.now() - lastSlow > 60000) { lastSlow = performance.now(); simSpeed = 1; $('btnSpeed').textContent = '1×'; banner('⏸ Back to 1× speed: emergency'); }
   renderAlerts();
@@ -31,11 +32,12 @@ function note(level, text, o = {}) {
    news      -> ONE pill under the Mission / Day row; repeats of the same news merge into "×N" instead of queueing up
    DJ / tips -> the radio card on the tab bar (2 lines, tap for the full words); ordinary chatter waits while walkers are in town
    tap feedback (say) -> a short line just above the radio card.  Anything that misses its turn is still in the event log. */
-function critStrip(text, icon) {
+function critStrip(text, icon, at) {
   if (typeof document === 'undefined' || S.cut || titleOn) return; const top = nStack('nTop'); if (!top) return;
   let el = $('critStrip'); if (!el) { el = document.createElement('div'); el.id = 'critStrip'; el.className = 'critStrip'; top.prepend(el); }
   if (el.classList.contains('in')) { el.dataset.more = (+el.dataset.more || 0) + 1; el.querySelector('.csM').textContent = `+${el.dataset.more} more`; }
   else { el.dataset.more = 0; el.innerHTML = `<span class="csI">${esc(icon)}</span><span class="csT">${esc(String(text).replace(/^[^\w]+/u, ''))}</span><span class="csM"></span>`; el.classList.add('in'); }
+  el.onclick = () => { const p = at && (typeof at === 'function' ? at() : at); el.classList.remove('in'); if (p) centerOn(p.x, p.y); else { hubOpen = true; alertHub(); } };   /* 3D.615 (fresh-player check: a tap on "SOS from the Camp" went through to the map): a tap goes to the trouble */
   clearTimeout(critStrip.t); critStrip.t = setTimeout(() => el.classList.remove('in'), 3000);
 }
 const newsKey = (t) => (typeof t === 'object' ? t.t : t).replace(/[\d,.]+/g, '#').toLowerCase();
@@ -135,7 +137,7 @@ function hubItems() {
    warning once, with a count; titles of two to four words). Phone look only. Workplaces without a worker become one row that opens Workplaces;
    rows that read the same after shortening are one row with "×n"; long titles lose their explanation (after " · ", " (" or ": "). */
 const HUB_SHORT = [[/^The Haven can reach the next level$/, 'Ready to level up'], [/^(.+?) has no (?:worker|[A-Za-z ]+?): .*$/, '$1: no worker'],
-  [/^Your wall ring has (\d+) gaps?$/, (m, n) => `${n} gap${n > 1 ? 's' : ''} in the wall`], [/^No backup this week.*$/, 'No backup this week'],
+  [/^Your wall ring has (\d+\+?) gaps?$/, (m, n) => `${n} gap${parseInt(n) > 1 ? 's' : ''} in the wall`], [/^No backup this week.*$/, 'No backup this week'],
   [/^(\w+) runs out in about (\d+) (h|days?).*$/, '$1 gone in $2 $3'], [/^(\w+) runs out in about ([\d.]+) days$/, '$1 gone in $2 days'],
   [/^(.+?) slipped out of the (.+?) before it fell\.?$/, '$1 fled the $2'], [/^A horde of (\d+) zombies is at the walls.*$/, 'Horde of $1 at the walls'],
   [/^Out of (\w+)\b.*$/, 'Out of $1'], [/^(.+?) is down · (\d+ s left) · .*$/, '$1 down · $2'], [/^(.+?) breached · (\d+ zombies?|no zombies) near.*$/, '$1 breached · $2'], [/^Saving failed.*$/, 'Saving failed']];
@@ -218,7 +220,8 @@ function shortageCheck() {
   for (const k of ['food', 'water']) {
     const e = E[k], nm = RES_TITLE[k];
     if (e.days < 1.2 && e.stock >= 1) note('critical', `${nm} runs out in about ${Math.max(1, Math.round(e.days * 24))} h`, { key: 'low' + k, icon: SHORT_ICON[k], live: () => econ()[k].days < 1.6 && S[k] >= 1,
-      dyn: () => { const q = econ()[k]; return `${nm} runs out in about ${Math.max(1, Math.round(q.days * 24))} h · ${sgn(q.net)} / day`; }, acts: [{ label: 'Why?', fn: () => showResource(k) }, { label: 'Build', fn: () => { bCat = 'live'; showBuild(); } }] });
+      dyn: () => { const q = econ()[k], w = trayWaiting(k).reduce((a, b) => a + b.bonus, 0); return `${nm} runs out in about ${Math.max(1, Math.round(q.days * 24))} h` + (w >= 1 ? ` · ${Math.floor(w)} waiting in bubbles` : ` · ${sgn(q.net)} / day`); },
+      acts: [{ label: 'Why?', fn: () => showResource(k) }, trayWaiting(k).length ? { label: 'Collect', fn: () => { const b = trayWaiting(k)[0]; closeP(); if (b) centerOn(b.x + b.w / 2, b.y + b.h / 2); else say('Nothing waiting in the bubbles.'); } } : { label: 'Build', fn: () => { bCat = 'live'; showBuild(); } }] });   /* 3D.615: a shortage with water or food waiting in the bubbles says so and takes you to them */
     else if (e.days < 2 && (S.warnDay || {})[k] !== day) { S.warnDay = { ...(S.warnDay || {}), [k]: day }; note('important', `⚠ ${nm.toUpperCase()}: ABOUT ${e.days.toFixed(1)} DAYS LEFT`, { log: `${nm} is going down by ${f1(-e.net)} a day: about ${e.days.toFixed(1)} days left. Tap ${nm.toLowerCase()} at the top to see why.` }); }
     if (e.full && e.net > .2 && (S.warnDay || {})[k + 'Full'] !== day) { S.warnDay = { ...(S.warnDay || {}), [k + 'Full']: day }; note('important', `${SHORT_ICON[k]} ${nm.toUpperCase()} STORAGE FULL`, { log: `${nm} storage is full (${e.cap}): extra production is wasted. Build Storage, or use it (feasts, trades).` }); }
   }

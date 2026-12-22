@@ -5,7 +5,7 @@ const GUIDE = [
   { name: 'A Second Garden', desc: 'Build a second Garden Plot', hint: 'One garden rarely feeds a growing camp. A second Garden Plot (and a Farmer to work it) keeps food ahead of new mouths. New gardens grow half as much again for the first 10 days.', done: () => bOf('farm').length + bOf('field').length >= 2, parts: 3, ren: 4 },   /* 3D.104 early food help; 3D.110 its renown was missing (turned Renown into NaN) */
   { name: 'A Place to Rest', desc: 'Build a Tent', hint: 'Tired survivors sleep in Tents (2 beds each). Without a free bed they sleep rough and rest badly. Upgrade a Tent to a Cabin (after the Lodge) for more beds.', done: () => bOf('inn').length >= 1, parts: 3, ren: 4 },
   { name: 'Scrap Economy', desc: 'Build a Scrapyard', hint: 'Every building costs a little upkeep in scrap each day (a building that can\'t be paid runs at half output). A Scrapyard staffed by a Scavenger makes scrap. Kills, missions and expeditions also bring scrap.', done: () => bOf('scrapyard').length > 0, parts: 4, ren: 5 },
-  { name: 'Grow the Camp', desc: 'Upgrade the Camp to a Lodge', hint: 'Tap your Camp → Upgrade. It needs wood and scrap: idle survivors chop trees and salvage wrecks on their own, and builders carry everything over. The Lodge unlocks Timber buildings and more land.', done: () => hqTier() >= 2, parts: 4, ren: 6 },
+  { name: 'Grow the Camp', get desc() { return S.rank >= (DEFS.hq2.rank || 1) ? 'Upgrade the Camp to a Lodge' : `Reach Haven level ${lvlOfRank(DEFS.hq2.rank)}, then upgrade the Camp`; },   /* 3D.615 (fresh-player check): a mission that could not be done for days read as something to do now */ hint: 'Tap your Camp → Upgrade. It needs wood and scrap: idle survivors chop trees and salvage wrecks on their own, and builders carry everything over. The Lodge unlocks Timber buildings and more land.', done: () => hqTier() >= 2, parts: 4, ren: 6 },
   { name: 'Gear Up', desc: 'Get a survivor some armor', hint: 'Build an Armory: survivors buy basic gear there on their own when you have spare scrap. Or tap a survivor → Equipment → Change to pick from the stash.', done: () => S.sv.some((q) => q.eq && q.eq.armor), parts: 4, ren: 5 },
   { name: 'Train Up', desc: 'Build a Gym, Library or Lounge', hint: 'Survivors train in their free time: 100% training = +1 permanent stat. Strength helps fighters and farmers, Intelligence helps medics and research, Charisma helps happiness and trading.', done: () => ['gym', 'library', 'lounge', 'range', 'track', 'sparring'].some((t) => bOf(t).length), parts: 4, ren: 5 },
   { name: 'Research', desc: 'Complete a research project', hint: 'Build a Workbench and tap it. An Engineer working there makes research points faster. Research unlocks gear recipes and town upgrades.', done: () => Object.keys(S.res || {}).length >= 1, parts: 5, ren: 6 },
@@ -62,7 +62,8 @@ const HV = {
   'A Second Garden': { who: 'Ben', t: "One garden won't feed all of us. Can we plant another?", pre: [['Amy', 'Ben, will one garden be enough for everyone?'], ['Ben', 'I thought so, but then I saw how much Lena eats'], ['Lena', 'hey']], how: ['Tap Build, then Garden Plot, same as last time.'], done: [['Ben', "Two gardens! Look at us, we're real farmers"], ['Lena', "there's dirt in my hair. there's dirt in my BED 😭"]], snip: ['build', 'farm'], show: ['build', 'farm'] },
   'A Place to Rest': { who: 'Amy', t: "We can't keep sleeping on the ground. Can we build a tent, please?", pre: [['Lena', 'my back is killing me'], ['Amy', "That's what happens when you sleep on the ground."], ['Lena', "i'm not complaining. ok i am a bit"]], how: ['Tap Build, then Tent. Each one sleeps two people.', 'Tired people make mistakes, and out here that gets them hurt.'], done: [['Amy', 'Thank you. Everyone will feel better after a night in a real bed.'], ['Ben', "There are two beds in a tent, Lena, so you'll have to share."], ['Lena', 'only if they don\'t snore']], snip: ['build', 'tent'], show: ['build', 'tent'] },
   'Scrap Economy': { who: 'Marcus', t: 'Everything here is falling apart. We need scrap to fix it.', post: [['Lena', 'the barn is literally held up with wire'], ['Marcus', "Exactly. That's why we need the scrap."]], how: ['Tap Build, then Scrapyard.', ['Lena', "i'll run it. finding junk is what i do"]], done: [['Lena', "the scrapyard's open! i have a whole system"], ['Marcus', "What's the system?"], ['Lena', "it's one big pile"]], snip: ['build', 'scrapyard'], show: ['build', 'scrapyard'] },
-  'Grow the Camp': { who: 'Marcus', t: "If we're staying, we need a proper building. Let's upgrade the camp.", pre: [['Ben', 'So are we staying here for good? Just asking']], how: ['Tap Town, then Upgrade.', "It takes wood and scrap. We'll go and get it."], done: [['Lena', 'we have a LODGE'], ['Marcus', "It's got a real roof. That'll do for me."]], snip: ['town', 'Upgrade'], show: ['town'] },
+  'Grow the Camp': { who: 'Marcus', t: "If we're staying, we need a proper building. Let's upgrade the camp.", pre: [['Ben', 'So are we staying here for good? Just asking']], get how() { return S.rank >= (DEFS.hq2.rank || 1) ? ['Tap the Camp, then Upgrade.', "It takes wood and scrap. We'll go and get it."] : ['First the Haven has to reach level 4. Town shows how close we are.', 'Then tap the Camp and pick Upgrade.']; },   /* 3D.615 (fresh-player check): it said "Tap Town, then Upgrade", which raises the Haven's level, not the Camp: the goal never ticked */
+    done: [['Lena', 'we have a LODGE'], ['Marcus', "It's got a real roof. That'll do for me."]], snip: ['Camp', 'Upgrade'], show: ['town'] },
   'Gear Up': { who: 'Lena', t: 'we need thicker clothes. a good jacket can stop a bite', pre: [['Amy', 'Lena, is that a bite on your arm?'], ['Lena', "no it only got my sleeve. i'm ok"]], how: ['tap Build, then Armory', "we'll get basic gear there on our own. or you can tap one of us and pick something"], done: [['Lena', 'ok i look really good in this'], ['Amy', "You look safer. That's what I care about."]], snip: ['build', 'armory'], show: ['build', 'armory'] },
   'Train Up': { who: 'Amy', t: 'We need something to do in the evenings. How about a gym or a library?', pre: [['Lena', "i'm so bored i played cards against myself. and lost"]], how: ['Tap Build and pick a Gym, a Library or a Lounge. Any of them will do.', "We'll use it in our free time, and we'll slowly get better at things."], done: [['Lena', 'finally something to do. marcus i bet i can beat you at pushups'], ['Marcus', "You really can't."], ['Lena', 'wow ok 😭']], snip: ['build', 'gym'], show: ['build', 'gym'] },
   Research: { who: 'Amy', t: 'I need a workbench, so I can test things properly.', pre: [['Ben', 'Amy, are you labelling the jars again?'], ['Amy', "Someone has to. Half of these don't say what's in them."]], how: ["Tap Build, then Workbench. Once it's up, tap it to pick a project."], done: [['Amy', 'My first project is finished, and it actually works!'], ['Lena', 'omg amy used an exclamation mark'], ['Amy', "I'm allowed to be happy, Lena."]], snip: ['build', 'bench'], show: ['build', 'bench'] },
@@ -180,7 +181,7 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
 }
 function hvHead() {   /* the chat head over the town, above the dock */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
-  if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen()) {   /* 17 Dec: the opener waits: the head asks you in */
+  if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel) {   /* 17 Dec: the opener waits: the head asks you in */
     if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
     const d1 = $('lmenu'); if (d1) { const t1 = d1.getBoundingClientRect().top; if (t1 > 0) el.style.bottom = Math.round(innerHeight - t1 + 10) + 'px'; }
     if (el.dataset.sig === 'hold') return; el.dataset.sig = 'hold';
@@ -188,7 +189,7 @@ function hvHead() {   /* the chat head over the town, above the dock */
     $('hvOpen').onclick = () => showHaven(); $('hvOpenB').onclick = () => showHaven(); return;
   }
   if (H && H.headBack && !hvIsOpen()) { if (H.headBack === H.cur && !(H.doneK && H.doneK[H.cur]) && !S.hvShow) H.head = 1; H.headBack = 0; }   /* 17 Dec: an ask that came in while you read the thread waits over the town when you shut it */
-  if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES) { if (el) el.remove(); return; }
+  if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel) { if (el) el.remove(); return; }   /* 3D.615 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
   const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '');   /* 3D.539: the ask, not the last text */
   const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }
@@ -204,7 +205,7 @@ function hvShowMe() { const H = hv(), T = HV[H.cur]; if (!T || !T.show) return; 
 function hvRing() {   /* one lime ring on the thing to tap; the dock icon first, then the building inside Build */
   let r = $('hvRing'); const sh = S.hvShow; if (!phoneOn() || !sh || LES || titleOn || cardOpen()) { if (r) r.remove(); return; }   /* a card on top: no ring until it goes */
   let el = null; const open = $('infoPanel') && $('infoPanel').classList.contains('show');
-  if (open && sh[1]) { el = hvBuildTile(sh[1]);
+  if (open && sh[1]) { el = $('ib').dataset.bd === sh[1] ? $('bdGo') : hvBuildTile(sh[1]);
     if (!el) { const f = hvBuildFold(sh[1]); el = f && $('ib').querySelector(`[data-chip="${f}"]`); } }   /* another category is open: ring the chip that holds it */
   else if (open) { S.hvShow = null; if (r) r.remove(); return; }   /* the menu it pointed at is open: done */
   else if (typeof sel !== 'undefined' && sel) { S.hvShow = null; if (r) r.remove(); return; }   /* placing it now */
@@ -387,7 +388,7 @@ const OBJ_MISSION = {
   friends: () => ({ reqs: [], spots: bSpots(['lounge', 'canteen']), act: null, tip: 'Survivors make friends while eating, relaxing and fighting side by side.' }),
   stockpile: () => { const g = S.mission ? S.mission.goal : 40; return { reqs: [{ label: `Food ${g}`, ok: S.food >= g, detail: `${Math.floor(S.food)} now` }, { label: `Water ${g}`, ok: S.water >= g, detail: `${Math.floor(S.water)} now` }, { label: `Storage room for ${g}`, ok: supplyCap() >= g, detail: `cap ${supplyCap()}` }], spots: bSpots(['storage']), act: null }; },
   seal: () => { const gaps = findGaps(), wd = Wd.WALL_DEFS.wood; return { reqs: [{ label: gaps.length ? `${gaps.length} gap${gaps.length > 1 ? 's' : ''} found` : 'No gaps left', ok: !gaps.length, detail: gaps.some((g) => g.label === 'gate') ? 'a road needs a Gate, not a wall' : 'zombies walk in through them' }, { label: `Wood for ${gaps.length} wall${gaps.length === 1 ? '' : 's'}`, ok: (S.wood || 0) >= gaps.length * wd.wood, detail: `about 🪵 ${gaps.length * wd.wood}, you have ${Math.floor(S.wood || 0)}` }],
-    spots: gaps, act: { label: gaps.some((g) => g.label === 'gate') ? 'Place walls / gates' : 'Place walls', fn: () => { closeP(); startTool({ kind: 'wall', wtype: 'wood' }); showObjMarks(gaps); } } }; },
+    spots: gaps, act: { label: gaps.some((g) => g.label === 'gate') ? 'Place walls / gates' : 'Place walls', fn: () => showGaps() } }; },
 };
 function currentObjective() {
   if (S.stage === 0) return { name: 'Water First', desc: 'Build a Rain Barrel', how: 'Every survivor drinks a daily ration. A Rain Barrel makes water; staffed, it makes more. Upgrade it later to a Rain Collector and a Stone Well.', prog: [0, 1], reward: '', ...buildObj('barrel')() };
@@ -397,6 +398,31 @@ function currentObjective() {
   return null;
 }
 function showObjMarks(spots) { objMarks = { spots, until: performance.now() + 12000 }; }
+/* 3D.615 (fresh-player check, 20 Dec: "4 gaps in the wall" could not be closed: the marks went after 12 s, the whole tile was marked but
+   the gap is one line of it, the camera stayed put, and the count, capped at 4 here and 6 in Defense, never went down). Show the gaps:
+   the wall tool opens, the camera goes to the first gap, each gap's own line glows and a tap anywhere on its tile walls that line; the
+   marks stay while the tool is open and follow the count down, one gap at a time. One count everywhere (gapCount). */
+const GAP_MAX = 12;
+const gapCount = () => { const n = findGaps(GAP_MAX).length; return { n, txt: n >= GAP_MAX ? GAP_MAX + '+' : String(n) }; };
+const gapAt = (g) => g.edge ? (g.edge.s === 'v' ? { x: g.edge.x, y: g.edge.y + .5 } : { x: g.edge.x + .5, y: g.edge.y }) : { x: g.x + .5, y: g.y + .5 };
+function showGaps() {
+  closeP(); startTool({ kind: 'wall', wtype: 'wood' }); const g = findGaps(GAP_MAX); objMarks = { spots: g, gaps: g.length, until: Infinity, t: performance.now() };
+  if (!g.length) { say('No gaps: the wall ring is closed.'); return; }
+  const p = gapAt(g[0]); centerOn(p.x, p.y); say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''}: tap a glowing line to wall it, then Confirm.`);
+}
+function gapEdgeAt(wx, wy) {   /* a tap on a marked gap's tile (or right by its line) walls that gap's line */
+  if (!objMarks || !objMarks.gaps || !edgeOn()) return null; let best = null, bd = .6;
+  for (const g of objMarks.spots) { if (!g.edge) continue; if (Math.floor(wx) === g.x && Math.floor(wy) === g.y) return { ...g.edge, d: 0 }; const m = gapAt(g), d = Math.hypot(wx - m.x, wy - m.y); if (d < bd) { bd = d; best = g; } }
+  return best ? { ...best.edge, d: 0 } : null;
+}
+function gapMarksTick() {   /* the marks stay while the wall tool is open and follow the count down */
+  if (!objMarks || !objMarks.gaps) return; if (!(sel && sel.kind === 'wall')) { objMarks = null; return; }
+  const now = performance.now(); if (now - objMarks.t < 700) return; objMarks.t = now;
+  const g = findGaps(GAP_MAX); if (g.length >= objMarks.gaps) { objMarks.spots = g; return; }
+  objMarks.spots = g; objMarks.gaps = g.length;
+  if (!g.length) { say('Wall ring closed. No gaps left.', true); objMarks = null; return; }
+  say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''} left.`); const p = gapAt(g[0]); centerOn(p.x, p.y);
+}
 /* ---------------- V2.35 resource panel: tap food / water / scrap in the top-left plaque ---------------- */
 const f1 = (n) => (Math.abs(n) < .05 ? 0 : Math.round(n * 10) / 10).toFixed(1), sgn = (n) => (n >= 0 ? '+' : '−') + f1(Math.abs(n));
 function resForecast(e) {   // one plain-language line about where the stock is heading
@@ -435,11 +461,11 @@ let advShown = null;
 function advisorTips() {
   const T = [], E = econ(), add = (key, pri, icon, text, act) => T.push({ key, pri, icon, text, act });
   for (const k of ['food', 'water']) { const e = E[k]; if (e.net < -1e-6 && e.days < 3) add('short' + k, 90 - e.days * 10, k === 'food' ? '🥕' : '💧', `${RES_TITLE[k]} runs out in about ${e.days < 1 ? Math.max(1, Math.round(e.days * 24)) + ' h' : e.days.toFixed(1) + ' days'}`, () => showResource(k)); }
-  { const full = world.buildings.filter((b) => TAP_COLLECT && b.trayFull && (b.bonus || 0) >= 1); if (full.length) add('tray', 75, '👆', full.length === 1 ? `${DEFS[full[0].type].name} is full: tap its bubble to collect` : `${full.length} buildings are full: tap their bubbles to collect`, () => { const b = full[0]; closeP(); centerOn(b.x + b.w / 2, b.y + b.h / 2); }); }   /* 3D.30 */
+  { const full = world.buildings.filter((b) => TAP_COLLECT && b.trayFull && (b.bonus || 0) >= 1); if (full.length) add('tray', full.some((b) => (b.bonusRes === 'water' || b.bonusRes === 'food') && E[b.bonusRes].days < 3) ? 95 : 75, '👆', full.length === 1 ? `${DEFS[full[0].type].name} is full: tap its bubble to collect` : `${full.length} buildings are full: tap their bubbles to collect`, () => { const b = full[0]; closeP(); centerOn(b.x + b.w / 2, b.y + b.h / 2); }); }   /* 3D.30 */
   const up = upkeepTotal(); if (S.mat + (S.wood || 0) < up) add('upkeep', 70, '⚙', `Not enough wood and scrap for tonight's upkeep (${f1(up)})`, () => showResource('mat'));
   for (const b of world.buildings) { const d = DEFS[b.type]; if (!d.slot || b.staff || !FAMRES(d.fam)) continue; const free = S.sv.find((q) => (STAFF_JOBS[d.fam] || []).includes(q.job) && !q.post && q.hp > 0); add('staff' + b.x + ',' + b.y, 60, '👷', free ? `${d.name} has no worker: ${free.name} could take it` : `${d.name} has no ${(STAFF_JOBS[d.fam] || []).join(' or ')}: change someone's profession`, () => showBuildingInfo(b)); }
   if (!S.lvUp && (S.rankReady || (rankConds() && rankConds().every((r) => r.ok)))) add('rank',   /* 3D.478 bug B45: not while the level-up is already running */ 85, '⭐', 'The Haven can reach the next level', () => showUpgrade('rank'));
-  if (wallCount() >= 8 && !Wd.perimeter(world).sealed) { const g = findGaps(4).length; if (g) add('gaps', 45, '🧱', `Your wall ring has ${g} gap${g > 1 ? 's' : ''}`, () => { closeP(); startTool({ kind: 'wall', wtype: 'wood' }); showObjMarks(findGaps()); }); }
+  if (wallCount() >= 8 && !Wd.perimeter(world).sealed) { const g = gapCount(); if (g.n) add('gaps', 45, '🧱', `Your wall ring has ${g.txt} gap${g.n > 1 ? 's' : ''}`, () => showGaps()); }
   { const n = unhoused().length, c = campCap(), eb = world.buildings.filter((b) => isHousing(b) && !b.burnt && (b.res || []).length < cap(b));   /* 3D.30 housing */
     if (n && eb.length) add('emptyBeds', 55, '🛏', `${eb.reduce((a, b) => a + cap(b) - (b.res || []).length, 0)} empty bed${eb.length > 1 || cap(eb[0]) - (eb[0].res || []).length > 1 ? 's' : ''}: choose who moves in`, () => showResidents(eb[0]));
     else if (c && n > c) add('campFull', 65, '⛺', `Camp is over capacity: ${n}/${c}. Build housing`, () => { bCat = 'live'; showBuild(); }); }
@@ -476,9 +502,13 @@ function showObjective() {
   if ($('oAct')) $('oAct').onclick = () => o.act.fn(); $('oAll').onclick = showGoals;
 }
 function drawObjMarks() {
-  if (!objMarks) return; if (performance.now() > objMarks.until) { objMarks = null; return; }
+  gapMarksTick(); if (!objMarks) return; if (performance.now() > objMarks.until) { objMarks = null; return; }
   const t = performance.now() / 1000, pulse = .5 + .5 * Math.sin(t * 5);
   for (const sp of objMarks.spots) { const w = sp.live ? sp.live.w : sp; if (sp.live && (sp.live.hp <= 0)) continue;
+    if (sp.edge) {   /* 3D.615: a gap on the lines: its own line glows, the tile behind it faintly */
+      const e = sp.edge, a = project(e.x, e.y), b = e.s === 'v' ? project(e.x, e.y + 1) : project(e.x + 1, e.y); ctx.save(); tilePath(sp.x, sp.y); ctx.fillStyle = `rgba(255,225,69,${.08 + .1 * pulse})`; ctx.fill();
+      ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(255,225,69,${.65 + .35 * pulse})`; ctx.lineWidth = Math.max(5, TWs() * .09); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+      statusTag((a.x + b.x) / 2, (a.y + b.y) / 2 - 10 - 4 * pulse, sp.label === 'gate' ? 'GATE' : 'GAP', '#ffe38a'); continue; }
     const tx = Math.floor(w.x), ty = Math.floor(w.y); ctx.save(); tilePath(tx, ty); ctx.fillStyle = `rgba(255,225,69,${.18 + .2 * pulse})`; ctx.fill(); ctx.strokeStyle = '#ffe145'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
     const p = project(tx + .5, ty + .5); statusTag(p.x, p.y - TWs() * .32 - 6 * pulse, sp.label.toUpperCase(), '#ffe38a'); }
 }
@@ -516,7 +546,7 @@ function showLog() {
   $('logFilt').onclick = () => { logOnlyKey = !logOnlyKey; showLog(); }; $('logSlow').onclick = () => { OPTS.autoSlow = !OPTS.autoSlow; saveOpts(); showLog(); }; $('logLights').onclick = () => { OPTS.nightLights = !OPTS.nightLights; saveOpts(); showLog(); }; $('logAdv').onclick = () => { OPTS.advisor = !OPTS.advisor; saveOpts(); advisorUpdate(); showLog(); }; $('logBak').onclick = () => showBackup();
   showPanel();
 }
-function stageCheck() { if (S.stage === 1 && S.kills >= 3) { S.stage = 2; S.guide = 0; questFlash(); renownGain(10, 'Goal complete'); firstGift('walkers'); say('Goal complete!'); guideSkipDone(); guideIntro(); } }
+function stageCheck() { if (S.stage === 1 && S.kills >= 3) { S.stage = 2; S.guide = 0; questFlash(); renownGain(10, 'Goal complete'); firstGift('walkers'); say('Goal complete!'); guideSkipDone(); if (phoneOn() && S.hv && !S.hvOff && !S.introOff) hvDone('fight'); guideIntro(); } }   /* 3D.615 (fresh-player check): the four's "we got all three" was never sent: the next ask closed First Blood quietly */
 /* 17 Dec (owner: "if tutorial think like learning to build. We should stop the game and make the player learn it step by step."): a lesson.
    When one of the four asks for something to build in The Haven (an ask with Show me into Build), the game stops and a coach card at the top
    walks the player through it one tap at a time: Build, the building, Build on its page, the lit spot, Build to place it (walls: the fence,
@@ -530,7 +560,7 @@ const lesExp = () => LES && LES.b === 'explore';
 const lesLead = () => { leadsTidy(); const L = (S.leads || []).find((l) => VM_P[l.dest] && EXP_DEFS[l.dest] && !expLocked(l.dest)); return L || null; };
 function lesCan() {
   if (typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_LES) return null;
-  if (!phoneOn() || titleOn || S.introOff || S.hvOff || S.cut || S.won || S.sh || cardOpen() || (S.sc && S.sc.cur) || (typeof CMD !== 'undefined' && CMD)) return null;
+  if (!phoneOn() || titleOn || S.introOff || S.hvOff || S.cut || S.won || S.sh || sel || cardOpen() || (S.sc && S.sc.cur) || (typeof CMD !== 'undefined' && CMD)) return null;   /* 3D.615: never start a lesson in the middle of placing (it threw the placement away) */
   const H = S.hv, k = H && H.cur; if (!k || !lesB(k) || (H.doneK || {})[k] || (S.lesK || {})[k]) return null;
   if (!H.msgs.some((m) => m.k === k && m.a)) return null;   /* the ask has come in */
   if (lesB(k) === 'barrel' ? (S.stage || 0) >= 1 : false) return null;

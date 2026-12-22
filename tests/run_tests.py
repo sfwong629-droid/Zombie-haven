@@ -858,7 +858,7 @@ async def t_ceiling_notes(br, port, t):   # 3D.79 horde ceiling by rank, Field N
     await close_popups(pg)
     r = await pg.evaluate("""()=>{const S=ZH.S,out={};const d0=S.day,l0=S.lvl;S.lvl=1;S.day=2;out.c1=ZH.hDay();S.day=300;out.c1late=ZH.hDay();S.lvl=8;S.day=5;out.c8=ZH.hDay();S.day=300;out.c8late=ZH.hDay();S.lvl=20;out.c20=ZH.hDay();S.day=d0;S.lvl=l0;
       window.ZH_INTRO=true;S.z=[];S.intro=Object.fromEntries(Object.keys(ZH.INTRO).map(k=>[k,1]));for(const b of ZH.world.buildings)S.intro['b:'+b.type]=1;delete S.intro['z:runner'];delete S.intro['z:brute'];ZH.spawn(8,3,'runner');const z=S.z[S.z.length-1];z.mode='idle';ZH.step(61);const m=document.getElementById('eventModal');out.card=m?m.textContent:'';out.seen=!!S.intro['z:runner'];
-      const b=[...m.querySelectorAll('button')].find(x=>/No more tips/.test(x.textContent));if(b)b.click();out.off=!!S.introOff;
+      const b=[...m.querySelectorAll('button')].find(x=>/No more tips/.test(x.textContent));if(b)b.click();out.off=!!S.notesOff&&!S.introOff;
       ZH.spawn(8,3,'brute');S.z[S.z.length-1].mode='idle';ZH.step(61);out.silent=!!S.intro['z:brute']&&!document.getElementById('eventModal').textContent;
       out.notes=ZH.fieldNotesHtml();return out}""")
     t.ok(r['c1'] == r['c1late'] and r['c8'] == r['c8late'] and r['c1'] < r['c8'] < r['c20'], f"3D.253 the threat follows the town's level, never the day count {r['c1'], r['c1late'], r['c8'], r['c8late'], r['c20']}")
@@ -1771,7 +1771,7 @@ async def t_tipsoff(br, port, t):   # 3D.489 bug B56 (review of 13 Dec): "No mor
     d = await pg.evaluate(head); done = await pg.evaluate("() => ({ k: !!(ZH.S.hv.doneK && ZH.S.hv.doneK.start), log: ZH.S.hv.msgs.some((m) => m.w === 'sys' && /Water/.test(m.t)) })")
     print('      tipsoff:', {'a': a, 'nb': nb, 'b': b, 'kept': kept, 'c0': c0, 'placed': placed, 'c': c, 'd0': d0, 'd': d, 'done': done})
     t.ok(a and "well's dry" in a, f"Ben's first line shows over the dock ({a})")
-    t.ok(nb and b is None and kept, f"No more tips puts it away; it stays in Messages ({nb}, {b}, {kept}; before: it stayed for good)")
+    t.ok(nb and b == a and kept, f"3D.615: No more tips on a zombie card leaves the four's line where it is (it used to silence the whole chat tutorial) ({nb}, {b}, {kept})")
     t.ok(c0 and placed and c is None, f"placing a Rain Barrel puts Ben's line away ({c0}, {placed}, {c})")
     t.ok(d0 and d is None and done['k'] and done['log'], f"with water secured, a stuck line closes by itself, ✓ Water in the thread ({d0}, {d}, {done})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
@@ -1826,7 +1826,7 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     before = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,B=(t)=>W.buildings.find(b=>b.type===t);S.z.length=0;ZH.step(600);
       const w=B('water'),f=B('farm'),te=B('tent'),hq=B('hq');w.bonus=3.5;w.bonusRes='water';w.trayFull=true;f.herbs=1;te.res=[S.sv[0].id];te.noStaff=true;hq.hp=50;hq.max=200;w.safeUntil=999;
       S.mat=400;S.wood=400;S.stone=400;S.cloth=50;S.rank=Math.max(S.rank||1,5);ZH.upgradeBuilding(hq);const u=hq.upg;if(u){u.got={wood:10,mat:5}}
-      S.res=S.res||{};S.res.deepWells=true;const q=S.sv[1];q.requested=true;q.resident=false;S.help={...(S.help||{}),coming:ZH.tick+5000};
+      S.res=S.res||{};S.res.deepWells=true;const q=S.sv[1];q.founder=null;q.requested=true;q.resident=false;S.help={...(S.help||{}),coming:ZH.tick+5000};
       const data=ZH.serialize();return {data,tick:ZH.tick,upg:!!u,got:u&&u.got,coming:S.help.coming,q:q.id}}""")
     t.ok(before['upg'], 'the Camp upgrade started')
     save = before['data']; await ctx.close()
@@ -2006,7 +2006,7 @@ TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo',
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
     async with async_playwright() as p:
-        br = await p.chromium.launch()
+        br = await p.chromium.launch(executable_path="/opt/pw-browsers/chromium" if __import__("os").path.exists("/opt/pw-browsers/chromium") else None)
         _nc = br.new_context
         async def _ctx(*a, **k):   # 3D.250: the suite drives the sim itself; it does not wait for the 3D world behind the loading screen (bug A13; checked by tools/qa/load_wait_check.js)
             c = await _nc(*a, **k); await c.add_init_script('window.ZH_NO_LOAD_WAIT = 1'); return c
