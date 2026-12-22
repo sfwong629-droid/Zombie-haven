@@ -377,7 +377,6 @@ function helloSetup(slot, pg, nm) {
    voices are parked). Its subtitles are in the picture; the list below is only for a phone that cannot load it. */
 const PL_CLIPS = {
   v8: { src: 'assets/video/V8_channel6_kling_phone.mp4', badge: ['#c0392b', '6', 'Channel 6 · Valley News'], subs: ['Good evening.', "We are getting reports from St. Mary's Hospital tonight.", "We don't know yet what we are seeing.", 'Police are asking people to stay indoors.', "If you're leaving, leave now."] } };
-const PL_FOUR = '<img class="plFour" src="assets/phone/photo/made_it.webp" alt="" draggable="false">';   /* review of 13 Dec (U93, W297): the four's approved photo (T0, at dawn) as the wallpaper, in place of four black shapes */
 function plWarm() {   /* 3D.409: start fetching the opening's clips while the player reads the lock screen */
   try { Object.values(PL_CLIPS).forEach((C) => { if (C.warm) return; const w = document.createElement('video'); w.preload = 'auto'; w.muted = true; w.src = C.src; C.warm = w; }); } catch (e) {}
 }
@@ -394,28 +393,44 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
 }
 /* W321 (owner, 15 Dec: "Yes, go"; docs/project/45-STORY-OPENING-SLOWER.md, Act 1): the prologue plays itself, about 60 s, nobody has to tap. A year ago, an ordinary evening:
    Mum, the groceries and the school's group chat arrive one by one with their sounds, Channel 6 cuts in with V8 (3D.562: no Forever Fresh advert), the missed calls stack,
-   the phone buzzes, the glass cracks, black. Then ONE YEAR LATER, cracked, Lena's text. A tap hurries what is on screen (never needed); Skip is always there.
+   the phone buzzes, the glass cracks, black. Then the first night and the year on the same phone (plFirstNight, plYear). A tap hurries what is on screen (never needed); Skip is always there.
    done(true) = Skip (Hello at once, as before); done(false) = the whole prologue was seen: the game starts and Acts 2 to 4 play in 3D (25b-scenes.js). */
 /* 3D.562 (owner, 17 Dec: "It doesn't seem to explain how the player meet the 4 people. Its just kind of random."; picked "Lena found you on Route 9"):
    after the glass cracks, the phone wakes on the first night: Lena's texts from a number you don't know. She dragged you off Route 9, put her number in
-   your phone, and in the morning tells you the tent: her, Marcus, Amy and Ben, you're the fifth. Then a year of her texts goes by in three, and ONE YEAR
-   LATER. Draft words (Lena all lower-case, as in the Haven chat). With your name ({me}): she asks it and you answer; without, those two are left out. */
+   your phone, and in the morning tells you the tent: her, Marcus, Amy and Ben, you're the fifth. W326 (owner, 22 Dec: "going from a year before to a year after, it's just very hard to follow"): the four come with their faces, names and jobs; then the year itself goes by on the
+   same phone, one day counter from Day 1 to Day 365 with three of her texts on the way (plYear), and the last one leads straight to the fire where the game's first
+   scene opens (ONE YEAR LATER). The alarm text is no longer shown before that calm scene: it arrives inside it, when the bell rings (25b-scenes.js). Draft words (Lena all lower-case, as in the Haven chat). With your name ({me}): she asks it and you answer; without, those two are left out. */
 const PL_NIGHT = [['d', 'Saturday, 15 October · 02:14'], ['l', "hey. it's lena. the girl from the road"], ['l', 'you were out cold on route 9. i dragged you into the camp'], ['l', "put my number in your phone. don't wander off again"],
-  ['d', '07:30'], ['l', 'what do i call you', 1], ['m', '{me}', 1], ['l', "tent 9. me, marcus, amy, ben. you're the fifth"], ['m', 'thank you'], ['l', "don't. you'd have done the same. probably"],
-  ['d', 'Day 40'], ['l', 'your watch. 2am'], ['d', 'Day 212'], ['l', 'one tin short again. not you. relax'], ['d', 'Day 365'], ['l', 'one year. happy anniversary i guess']];
+  ['d', '07:30'], ['l', 'what do i call you', 1], ['m', '{me}', 1], ['l', "tent 9. me, marcus, amy, ben. you're the fifth"], ['f', 'four'], ['m', 'thank you'], ['l', "don't. you'd have done the same. probably"]];
+const PL_YEAR = [[1, ''], [40, 'your watch. 2am'], [212, 'one tin short again. not you. relax'], [365, 'one year. happy anniversary i guess', "can't sleep. we're by the fire"]];
 async function plFirstNight(box, sleep, sfx, gone) {
   if (!$('plNightCss')) document.head.insertAdjacentHTML('beforeend', `<style id="plNightCss">#plBox .plNight{position:absolute;inset:0;background:#0d0e11;display:flex;flex-direction:column;padding:calc(54px + env(safe-area-inset-top)) 14px 24px;box-sizing:border-box}
 #plBox .plNh{display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:10px;border-bottom:.5px solid rgba(255,255,255,.14)}#plBox .plNh i{width:44px;height:44px;border-radius:50%;background:#6b7180;display:flex;align-items:center;justify-content:center;font:600 20px -apple-system,system-ui,sans-serif;font-style:normal}#plBox .plNh b{font:600 13px -apple-system,system-ui,sans-serif;opacity:.85}
 #plBox .plNl{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding-top:8px}#plBox .plNb{max-width:76%;padding:8px 12px;border-radius:18px;font:400 16px/1.25 -apple-system,system-ui,sans-serif;animation:plNin .25s ease-out}
 #plBox .plNb.l{align-self:flex-start;background:#2c2d31}#plBox .plNb.m{align-self:flex-end;background:#2f7cf6}#plBox .plNd{align-self:center;font:600 11px -apple-system,system-ui,sans-serif;opacity:.5;margin:8px 0 2px;animation:plNin .25s ease-out}
+#plBox .plNf{align-self:stretch;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:12px 6px;margin:3px 0;border-radius:18px;background:#1b1c20;animation:plNin .3s ease-out}#plBox .plNf>span{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}#plBox .plNf .hvF{border-radius:50%;overflow:hidden;display:block}#plBox .plNf .hvF>*{width:100%;height:100%}#plBox .plNf img{width:100%;height:100%;object-fit:cover;display:block}#plBox .plNf b{font:700 14px -apple-system,system-ui,sans-serif;margin-top:4px}#plBox .plNf small{font:500 12px -apple-system,system-ui,sans-serif;opacity:.7}
 @keyframes plNin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}</style>`);
   const v = document.createElement('div'); v.className = 'plNight'; v.innerHTML = `<div class="plNh"><i>?</i><b class="plNw">+1 (555) 014-2290</b></div><div class="plNl"></div>`; box.appendChild(v);
   const L = v.querySelector('.plNl'), me = meName(); box.querySelector('.plBlack').classList.remove('on');
   for (const [k, t, needMe] of PL_NIGHT) { if (gone()) return; if (needMe && !me) continue;
-    const e = document.createElement('div'); e.className = k === 'd' ? 'plNd' : 'plNb ' + k; e.textContent = meSub(t); L.appendChild(e);
+    const e = document.createElement('div'); e.className = k === 'd' ? 'plNd' : k === 'f' ? 'plNf' : 'plNb ' + k; if (k === 'f') e.innerHTML = [['Lena', 'finds things'], ['Marcus', 'keeps watch'], ['Amy', 'the medic'], ['Ben', 'grows food']].map(([n, j]) => `<span>${hvFace(n, 58)}<b>${n}</b><small>${j}</small></span>`).join(''); else e.textContent = meSub(t); L.appendChild(e);
     if (k === 'l' && t.startsWith('tent 9')) { v.querySelector('.plNh i').textContent = 'L'; v.querySelector('.plNh i').style.background = '#d9483b'; v.querySelector('.plNw').textContent = 'Lena'; }   /* you saved her number */
-    if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : Math.max(1700, 900 + t.length * 45)); }
+    if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : k === 'f' ? 4200 : Math.max(1700, 900 + t.length * 45)); }
   if (gone()) return; await sleep(1200); box.querySelector('.plBlack').classList.add('on'); await sleep(1100); v.remove();
+}
+/* W326: the year, on the same cracked phone: a day counter that runs from 1 to 365 and stops for a text; the sky behind it goes from autumn through winter and summer to autumn again */
+async function plYear(box, sleep, sfx, gone) {
+  if (!$('plYearCss')) document.head.insertAdjacentHTML('beforeend', `<style id="plYearCss">#plBox .plYear{position:absolute;inset:0;transition:background-color .9s linear;background-image:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.62))}#plBox .plYear .ptCrack{opacity:.4}
+#plBox .plYd{position:absolute;left:0;right:0;top:25%;text-align:center;color:#fff}#plBox .plYd small{display:block;font:700 17px -apple-system,system-ui,sans-serif;letter-spacing:.3em;text-indent:.3em;opacity:.85}#plBox .plYd b{display:block;font:800 104px/1.05 -apple-system,system-ui,sans-serif;letter-spacing:-3px;font-variant-numeric:tabular-nums}#plBox .plYd span{display:block;font:600 17px -apple-system,system-ui,sans-serif;opacity:.8;margin-top:2px}
+#plBox .plYt{position:absolute;left:14px;right:14px;top:56%;display:flex;flex-direction:column;gap:8px}#plBox .plYt .ptN{animation:plNin .3s ease-out}</style>`);
+  const v = document.createElement('div'); v.className = 'plYear'; v.innerHTML = `${PT_CRACK}<div class="plYd"><small>DAY</small><b></b><span></span></div><div class="plYt"></div>`; box.appendChild(v);
+  const n = v.querySelector('.plYd b'), m = v.querySelector('.plYd span'), T = v.querySelector('.plYt'), sky = ['#8a5a3c', '#5a4a50', '#3f5470', '#46607c', '#4f6a78', '#4f7560', '#5d8050', '#6f8a48', '#8f8a44', '#9a7a3e', '#96683a', '#8a5a3c', '#8a5a3c'];
+  const paint = (d) => { const t = new Date(2001, 9, 14 + d); n.textContent = d; m.textContent = t.toLocaleString('en-US', { month: 'long' }); v.style.backgroundColor = sky[Math.min(12, Math.floor(d / 30.5))]; };
+  paint(1); box.querySelector('.plBlack').classList.remove('on'); await sleep(1500); let at = 1;
+  for (const [to, ...tx] of PL_YEAR.slice(1)) { const from = at, k = Math.max(9, Math.round((to - from) / 7)); T.innerHTML = '';
+    for (let i = 1; i <= k; i++) { if (gone()) return; paint(Math.round(from + (to - from) * i / k)); if (i % 3 === 0) sfx('tap'); await sleep(75); } at = to;
+    for (const t of tx) { if (gone()) return; T.insertAdjacentHTML('beforeend', `<div class="ptN"><span class="ptT" style="background:#d9483b">L</span><span class="t"><span class="a"><span>Lena</span><span>now</span></span><b>${esc(t)}</b></span></div>`); sfx('ping'); await sleep(Math.max(2100, 1100 + t.length * 45)); } }
+  if (gone()) return; await sleep(500); box.querySelector('.plBlack').classList.add('on'); await sleep(1000); v.remove();
 }
 function prologue(done) {
   if (!phoneOn()) { done(true); return; }
@@ -432,11 +447,12 @@ function prologue(done) {
   const clock = (tm, pct) => { box.querySelector('.ptTm').textContent = tm; box.querySelector('.ptSt').innerHTML = st('Valley Mobile · LTE', pct); };
   box.className = 'pl then';
   box.innerHTML = `<div class="ptSt"></div><div class="ptD">Friday, 14 October</div><div class="ptTm"></div><div class="plNs"></div><div class="plBlack"></div><button class="plSkip" id="plSkip">Skip</button>`;
+  { const c = document.createElement('div'); c.className = 'plOpen'; c.innerHTML = '<b>Friday, 14 October</b><span>The day it started</span>'; box.insertBefore(c, $('plSkip')); setTimeout(() => c.classList.add('go'), 2600); setTimeout(() => c.remove(), 3600); }   /* W326: a date to count the year from */
   clock('18:42', .87);
   $('plSkip').onclick = () => finish(true);
   box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
   (async () => {
-    await sleep(1800); if (fin) return;
+    await sleep(4400); if (fin) return;
     add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(3200); if (fin) return;
     add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(3200); if (fin) return;
     add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(3200); if (fin) return;
@@ -451,11 +467,7 @@ function prologue(done) {
     box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
     box.querySelector('.plBlack').classList.add('on'); await sleep(1900); if (fin) return;
     await plFirstNight(box, sleep, sfx, () => fin); if (fin) return;   /* 3D.562: how you met the four (owner, 17 Dec: "Lena found you on Route 9") */
-    box.className = 'pl later';
-    box.innerHTML = `${PL_FOUR}<div class="plShade"></div>${PT_CRACK}<div class="ptSt">${st('No service', .04, true)}</div><div class="plCard">ONE YEAR LATER</div><div class="ptTm">23:17</div>
-      <div class="plNs"><div class="plOld">Older · 31 notifications</div>${nf('plLena', '#d9483b', 'L', 'Lena', 'now', 'THEY’RE THROUGH THE WIRE', esc(meSub('run{, me}. now.')))}</div><div class="plBlack on"></div><button class="plSkip" id="plSkip">Skip</button>`;
-    $('plSkip').onclick = () => finish(true); await sleep(60); box.querySelector('.plBlack').classList.remove('on'); await sleep(1400); if (fin) return;
-    glow('plLena'); sfx('buzz'); await sleep(6500); if (fin) return;
+    await plYear(box, sleep, sfx, () => fin); if (fin) return;   /* W326: then straight on to the camp: the first scene says ONE YEAR LATER */
     finish(false);
   })();
 }
@@ -508,7 +520,7 @@ function phTitle(mode) {
   const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
   if (mode === 'found') {
     box.innerHTML = `<div class="ptDim ptRoad"></div><span class="ptTin" style="left:11%;top:66%;--r:-64deg;width:40px">${PT_TIN}</span><span class="ptTin" style="right:10%;top:25%;--r:40deg;width:32px">${PT_TIN}</span><span class="ptTin" style="right:18%;top:76%;--r:100deg;width:28px">${PT_TIN}</span>`
-      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">23:17</span><span class="ptFn"><b>LENA</b>${esc(meSub('{me }') + 'where are you??')}</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
+      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">04:52</span><span class="ptFn"><b>LENA</b>${esc(meSub('{me }') + 'where are you??')}</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
       + `<div class="ptTap">Tap to pick it up</div><div class="ptBrand">ZOMBIE HAVEN</div>`;
     $('ptPick').onclick = () => meAsk(() => ptNew());
   } else if (mode === 'lock') {
