@@ -400,9 +400,9 @@ function plClip(k, done) {   /* the phone's video player: the clip if it is ther
    your phone, and in the morning tells you the tent: her, Marcus, Amy and Ben, you're the fifth. W326 (owner, 22 Dec: "going from a year before to a year after, it's just very hard to follow"): the four come with their faces, names and jobs; then the year itself goes by on the
    same phone, one day counter from Day 1 to Day 365 with three of her texts on the way (plYear), and the last one leads straight to the fire where the game's first
    scene opens (ONE YEAR LATER). The alarm text is no longer shown before that calm scene: it arrives inside it, when the bell rings (25b-scenes.js). Draft words (Lena all lower-case, as in the Haven chat). With your name ({me}): she asks it and you answer; without, those two are left out. */
-const PL_NIGHT = [['d', 'Saturday, 15 October · 02:14'], ['l', "hey. it's lena. the girl from the road"], ['l', 'you were out cold on route 9. i dragged you into the camp'], ['l', "put my number in your phone. don't wander off again"],
-  ['d', '07:30'], ['l', 'what do i call you', 1], ['m', '{me}', 1], ['l', "tent 9. me, marcus, amy, ben. you're the fifth"], ['f', 'four'], ['m', 'thank you'], ['l', "don't. you'd have done the same. probably"]];
-const PL_YEAR = [[1, ''], [40, 'your watch. 2am'], [212, 'one tin short again. not you. relax'], [365, 'one year. happy anniversary i guess', "can't sleep. we're by the fire"]];
+const PL_NIGHT = [['d', 'Saturday, 15 October · 02:14'], ['l', "hey. it's lena. the girl from the road"], ['l', 'you were passed out on route 9, so i dragged you back to our camp'], ['l', "i put my number in your phone in case you wake up and don't know where you are"],
+  ['d', '07:30'], ['l', "so what's your name?", 1], ['m', '{me}', 1], ['l', "come find us in tent 9. it's me, marcus, amy and ben, and you make five"], ['f', 'four'], ['m', 'thank you for getting me out of there'], ['l', "you'd have done the same for me. i think lol"]];
+const PL_YEAR = [[1, ''], [40, "you're on watch at 2am btw. don't fall asleep"], [212, "someone took a tin of food again. i know it wasn't you"], [365, "it's been a year today. happy anniversary i guess", "can't sleep. come sit by the fire with us"]];
 async function plFirstNight(box, sleep, sfx, gone) {
   if (!$('plNightCss')) document.head.insertAdjacentHTML('beforeend', `<style id="plNightCss">#plBox .plNight{position:absolute;inset:0;background:#0d0e11;display:flex;flex-direction:column;padding:calc(54px + env(safe-area-inset-top)) 14px 24px;box-sizing:border-box}
 #plBox .plNh{display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:10px;border-bottom:.5px solid rgba(255,255,255,.14)}#plBox .plNh i{width:44px;height:44px;border-radius:50%;background:#6b7180;display:flex;align-items:center;justify-content:center;font:600 20px -apple-system,system-ui,sans-serif;font-style:normal}#plBox .plNh b{font:600 13px -apple-system,system-ui,sans-serif;opacity:.85}
@@ -414,7 +414,7 @@ async function plFirstNight(box, sleep, sfx, gone) {
   const L = v.querySelector('.plNl'), me = meName(); box.querySelector('.plBlack').classList.remove('on');
   for (const [k, t, needMe] of PL_NIGHT) { if (gone()) return; if (needMe && !me) continue;
     const e = document.createElement('div'); e.className = k === 'd' ? 'plNd' : k === 'f' ? 'plNf' : 'plNb ' + k; if (k === 'f') e.innerHTML = [['Lena', 'finds things'], ['Marcus', 'keeps watch'], ['Amy', 'the medic'], ['Ben', 'grows food']].map(([n, j]) => `<span>${hvFace(n, 58)}<b>${n}</b><small>${j}</small></span>`).join(''); else e.textContent = meSub(t); L.appendChild(e);
-    if (k === 'l' && t.startsWith('tent 9')) { v.querySelector('.plNh i').textContent = 'L'; v.querySelector('.plNh i').style.background = '#d9483b'; v.querySelector('.plNw').textContent = 'Lena'; }   /* you saved her number */
+    if (k === 'l' && t.includes('tent 9')) { v.querySelector('.plNh i').textContent = 'L'; v.querySelector('.plNh i').style.background = '#d9483b'; v.querySelector('.plNw').textContent = 'Lena'; }   /* you saved her number */
     if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : k === 'f' ? 4200 : Math.max(1700, 900 + t.length * 45)); }
   if (gone()) return; await sleep(1200); box.querySelector('.plBlack').classList.add('on'); await sleep(1100); v.remove();
 }

@@ -1554,9 +1554,9 @@ async def t_bentins(br, port, t):   # 3D.475 bug B40 (ChatGPT playtest, 10 Dec):
     r = await pg.evaluate("""() => { const S = ZH.S, T = ZH.HV['Grow Food']; const start = T.t; S.tins = 13; const sv = S.sv.slice(); while (S.sv.length < 6) S.sv.push(Object.assign({}, sv[0], { id: 800 + S.sv.length }));
       const later = T.t; S.tins = 42; const many = T.t; S.sv.length = 0; S.sv.push(...sv); return { start, later, many }; }""")
     print('      bentins:', r)
-    t.ok(r['start'] == "Fourteen tins, five of us. I'm planting something.", f"a new town reads the approved line word for word ({r['start']!r})")
-    t.ok(r['later'].startswith('Thirteen tins, seven of us.'), f"it counts the town's own tins and people ({r['later']!r}; before: always fourteen and five)")
-    t.ok(r['many'].startswith('42 tins'), f"big numbers as figures ({r['many']!r})")
+    t.ok(r['start'] == "We've got fourteen tins of food for five people. We should grow our own.", f"a new town reads the approved line word for word ({r['start']!r})")
+    t.ok(r['later'].startswith("We've got thirteen tins of food for seven people."), f"it counts the town's own tins and people ({r['later']!r}; before: always fourteen and five)")
+    t.ok(r['many'].startswith("We've got 42 tins"), f"big numbers as figures ({r['many']!r})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
@@ -1759,7 +1759,7 @@ async def t_tipsoff(br, port, t):   # 3D.489 bug B56 (review of 13 Dec): "No mor
     await pg.evaluate("() => ZH.intro('z:brute')"); await pg.wait_for_timeout(500)
     nb = await pg.evaluate("() => { const n = [...document.querySelectorAll('#eventModal button')].find((x) => /No more tips/.test(x.textContent)); if (n) n.click(); return !!n; }")
     await pg.wait_for_timeout(200)
-    b = await pg.evaluate(head); kept = await pg.evaluate("() => ZH.S.hv.msgs.some((m) => /Well's dry/.test(m.t))")
+    b = await pg.evaluate(head); kept = await pg.evaluate("() => ZH.S.hv.msgs.some((m) => /well's dry/.test(m.t))")
     await pg.evaluate("() => { const S = ZH.S; S.introOff = false; S.hv = null; ZH.hvSend('start'); ZH.S.mat = ZH.S.wood = 99; }")
     c0 = await pg.evaluate(head)
     placed = await pg.evaluate("""() => { const W = ZH.world, D = ZH.DEFS.barrel, B = ZH.Wd.BUILD; ZH.startTool({ kind: 'building', type: 'barrel' });
@@ -1770,7 +1770,7 @@ async def t_tipsoff(br, port, t):   # 3D.489 bug B56 (review of 13 Dec): "No mor
     d0 = await pg.evaluate(head); await pg.evaluate("() => { ZH.step(480); }")
     d = await pg.evaluate(head); done = await pg.evaluate("() => ({ k: !!(ZH.S.hv.doneK && ZH.S.hv.doneK.start), log: ZH.S.hv.msgs.some((m) => m.w === 'sys' && /Water/.test(m.t)) })")
     print('      tipsoff:', {'a': a, 'nb': nb, 'b': b, 'kept': kept, 'c0': c0, 'placed': placed, 'c': c, 'd0': d0, 'd': d, 'done': done})
-    t.ok(a and "Well's dry" in a, f"Ben's first line shows over the dock ({a})")
+    t.ok(a and "well's dry" in a, f"Ben's first line shows over the dock ({a})")
     t.ok(nb and b is None and kept, f"No more tips puts it away; it stays in Messages ({nb}, {b}, {kept}; before: it stayed for good)")
     t.ok(c0 and placed and c is None, f"placing a Rain Barrel puts Ben's line away ({c0}, {placed}, {c})")
     t.ok(d0 and d is None and done['k'] and done['log'], f"with water secured, a stuck line closes by itself, ✓ Water in the thread ({d0}, {d}, {done})")
@@ -1982,10 +1982,10 @@ async def t_duskchat(br, port, t):   # overnight bug hunt, 20 Dec: the chat's ec
     r = await pg.evaluate("""async()=>{const S=ZH.S;S.z.length=0;S.sc2={charger:1};S.day=1;S.hour=19;S.hv=S.hv||{msgs:[],sent:{},asked:{}};let n=0,cut=false;
       while(n<1200){ZH.step(20);n+=20;S.z.length=0;if(S.cut&&S.cut.scene==='dusk'){cut=true;break}if(n%200===0)await new Promise(r=>setTimeout(r,250))}
       const sk=document.getElementById('cutSkip');if(sk)sk.click();ZH.step(60);await new Promise(r=>setTimeout(r,300));if(ZH.hvFlush)ZH.hvFlush();
-      const M=(S.hv.msgs||[]).map(m=>m.w+': '+m.t);return {cut,n,dusk:!!S.sc2.dusk,hvDusk:!!S.hv.dusk,ben:M.some(x=>/Uncle's old radio/.test(x)),tail:M.slice(-5)}}""")
+      const M=(S.hv.msgs||[]).map(m=>m.w+': '+m.t);return {cut,n,dusk:!!S.sc2.dusk,hvDusk:!!S.hv.dusk,ben:M.some(x=>/had the radio on out here/.test(x)),tail:M.slice(-5)}}""")
     print('      duskchat:', r)
     t.ok(r['cut'], f"set-up: the dusk scene plays on day 1 after 19:00 {r}")
-    t.ok(r['hvDusk'] and r['ben'], f"after the dusk scene the chat has the four's echo of Moth's first call (Ben: \"Sounds like Uncle's old radio\") {r}")
+    t.ok(r['hvDusk'] and r['ben'], f"after the dusk scene the chat has the four's echo of Moth's first call (Ben: \"My uncle had the radio on out here\") {r}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_oldbeds(br, port, t):   # overnight bug hunt, 20 Dec: saves made before residents were saved (every save up to 3D.585, and the test towns) load with empty Tents; the hourly fill came too late for anyone going to bed before it, who then slept rough all night

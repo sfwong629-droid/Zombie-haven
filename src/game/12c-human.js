@@ -62,7 +62,7 @@ function hbRaidHide(q, raiders, help) {
 }
 const hbChaseGive = (s) => (hb() && s.target && s.target.human && dl(s, 'nerve') < 0 ? 300 : 600);
 function hbRaidOver() { if (!hb()) return; S.wary = S.day + 3; for (const s of S.sv) if (s.hp > 0 && s.name) persMood(s, dl(s, 'nerve') > 0 ? -1 : -3, 'raiders came'); }
-const RAID_TALK = [["Did you see the one with the crowbar?", "I see him every time I close my eyes."], ["They knew where the food was.", "Then someone told them. Or watched us."], ["Next time I'm not hiding.", "Next time we lock the gate earlier."], ["We should be kinder to strangers.", "We should be careful with them first."]];
+const RAID_TALK = [["Did you see the one with the crowbar?", "I see him every time I close my eyes."], ["They knew where the food was.", "Then someone told them. Or watched us."], ["Next time I'm not hiding.", "Next time let's just lock the gate earlier."], ["We should be kinder to strangers.", 'Not until we know we can trust them.']];
 /* 8: sticking together */
 const hbPairSc = (s, z) => (hb() && S.sv.some((q) => q !== s && q.target === z && HB_COMBAT.includes(q.mode) && hbFriend(s, q)) ? -1.5 : 0);
 const hbHelpR = (s, q) => (hb() && hbFriend(s, q) ? 6 : 4);
@@ -76,12 +76,12 @@ function hbBreath(s) {   /* from retreatCheck: worn out and nothing on them → 
   if (!hbTired(s) || s.fleeT > 0 || (s.breathT || 0) > tick || tick % 15 !== s.i % 15 || lastStand()) return false;
   if (S.z.some((z) => z.hp > 0 && dist(z.w, s.w) < 4)) return false;
   hbN('breath'); s.breathT = tick + 4000; s.fleeT = 240; s.target = null; s.path = null; enterFree(s, 240); s.why = 'Worn out: catching their breath'; emote(s, '😮‍💨', 90, true);
-  if (rnd() < .5) bark(s, 'tired', {}, { pri: 1, line: ['I need a breather.', 'My arms are lead.', 'Give me a minute.'][Math.floor(rnd() * 3)] }); return true;
+  if (rnd() < .5) bark(s, 'tired', {}, { pri: 1, line: ['I need a breather.', 'My arms are so heavy.', 'Give me a minute.'][Math.floor(rnd() * 3)] }); return true;
 }
 /* 10: memory */
 function hbDowned(s) { if (!hb() || !s.w || !s.name) return; hbN('down'); story(s, 'Knocked down in a fight', 2, `${fn1(s)} was knocked down.`); S.hbDown = tick; const n = dl(s, 'nerve'); persOf(s).bad = { x: s.w.x, y: s.w.y, until: S.day + (n < 0 ? 5 : n > 0 ? 1 : 3) }; }
 function hbAvoid(s, w) { if (!hb()) return false; const b = s.pers && s.pers.bad; if (!b || b.until <= S.day) return false; if (dist(w, b) >= 5) return false;
-  if ((s.badSaid || -1) !== S.day) { s.badSaid = S.day; if (rnd() < .6) bark(s, 'bad', {}, { pri: 1, line: ["Not going back there.", "That's where they got me.", "I'll take the long way."][Math.floor(rnd() * 3)] }); } return true; }
+  if ((s.badSaid || -1) !== S.day) { s.badSaid = S.day; if (rnd() < .6) bark(s, 'bad', {}, { pri: 1, line: ["Not going back there.", "That's where I got hurt last time.", "I'll take the long way."][Math.floor(rnd() * 3)] }); } return true; }
 /* 11: work and each other */
 function hbWorkMul(s) { if (!hb() || s.mode !== 'work' || !s.facility) return 0; return S.sv.some((q) => q !== s && q.mode === 'work' && q.facility === s.facility && hbFriend(s, q)) ? .05 : 0; }
 function hbHour() {   /* once a game hour, after persHour */
@@ -92,10 +92,10 @@ function hbHour() {   /* once a game hour, after persHour */
   let low = false; try { const r = rationNeed(); low = S.food < r.f * 1.2; } catch (e) {}
   if (low) for (const s of S.sv) { if (!hbOut(s)) continue; const hd = dl(s, 'heart');
     if (hd > 0 && (s.hunger || 0) < 60) { const q = S.sv.find((x) => x !== s && hbOut(x) && (x.hunger || 0) > 70 && dist(x.w, s.w) < 5); if (q) { q.hunger -= 8; s.hunger = (s.hunger || 0) + 8; addBond(s, q, 2); persMood(q, 1, s.name + ' shared their food'); emote(s, '🍞', 90); } }
-    if (hd < 0 && rnd() < .3) { emote(s, '😒', 90); bark(s, 'grumble', {}, { line: ["Who's been eating double?", 'Smaller portions. Again.', 'I counted the cans. Someone didn\'t.'][Math.floor(rnd() * 3)] }); for (const q of S.sv) if (q !== s && hbOut(q) && dist(q.w, s.w) < 4) persMood(q, -.3, s.name + ' grumbling about food'); } }
+    if (hd < 0 && rnd() < .3) { emote(s, '😒', 90); bark(s, 'grumble', {}, { line: ["Who's been eating double?", 'The portions are getting smaller again.', "There's a can missing. Who took it?"][Math.floor(rnd() * 3)] }); for (const q of S.sv) if (q !== s && hbOut(q) && dist(q.w, s.w) < 4) persMood(q, -.3, s.name + ' grumbling about food'); } }
   /* the morning after: a friend checks on the shaken; talk about the raid at meals */
   if (h === 7 || h === 8) for (const s of S.sv) { if (!hbOut(s) || dl(s, 'nerve') >= 0 || !(S.barkFought === S.day || S.barkFought === S.day - 1) || s.checked === S.day || !freeNow(s)) continue;
-    const f = S.sv.find((q) => q !== s && hbOut(q) && freeNow(q) && hbFriend(q, s) && dist(q.w, s.w) < 8); if (f) { s.checked = S.day; persMood(s, 2, f.name + ' checked on them'); addBond(s, f, 2); persSay(f, s, [['You okay after last night?', 'Better now you asked.'], ['Rough one, huh?', "I didn't sleep. But I'm here."], ['Coffee. Sit with me.', 'Thanks. I needed that.']][Math.floor(rnd() * 3)]); } }
+    const f = S.sv.find((q) => q !== s && hbOut(q) && freeNow(q) && hbFriend(q, s) && dist(q.w, s.w) < 8); if (f) { s.checked = S.day; persMood(s, 2, f.name + ' checked on them'); addBond(s, f, 2); persSay(f, s, [['You okay after last night?', 'Not really. But thanks for asking.'], ['Rough one, huh?', "I didn't sleep at all."], ['Come and sit with me for a bit.', 'Thanks. I needed that.']][Math.floor(rnd() * 3)]); } }
   if ((S.wary || 0) > S.day && (h === 12 || h === 18) && (S.waryTalk || 0) !== S.day * 24 + h) { const a = S.sv.find((q) => hbOut(q) && freeNow(q)), b = a && S.sv.find((q) => q !== a && hbOut(q) && freeNow(q) && dist(q.w, a.w) < 8); if (a && b) { S.waryTalk = S.day * 24 + h; persSay(a, b, RAID_TALK[Math.floor(rnd() * RAID_TALK.length)]); } }
   /* a small celebration at the fire after a fight night with nobody downed */
   if (h === 19 && S.hbParty === S.day) { note('routine', '🎉 Nobody went down last night: a small celebration at the fire.'); }
@@ -144,13 +144,13 @@ function hbSaved(r, q) { if (!hb() || !r || !q || r === q || !q.name) return; pe
 function hbThanks() {
   for (const q of S.sv) { const sv = q.pers && q.pers.saved; if (!sv || !hbOut(q) || !freeNow(q) || q.hp < q.max * .5) continue; if (sv.d < S.day - 3) { q.pers.saved = null; continue; }
     const r = S.sv.find((x) => x.id === sv.id); if (!r || !hbOut(r) || !freeNow(r) || dist(r.w, q.w) > 10) continue;
-    q.pers.saved = null; addBond(q, r, 12); story(q, `Thanked ${r.name} for saving them`, 3); story(r, `${q.name} thanked them for the rescue`, 2); persMood(q, 2, r.name + ' saved them'); persSay(q, r, [['You pulled me out. Thank you.', 'You would have done the same.'], ['I owe you my life.', 'Buy me a coffee and we\'re even.'], ['Thanks for coming back for me.', 'Nobody gets left behind.']][Math.floor(rnd() * 3)]); hbN('thanks'); return; }
+    q.pers.saved = null; addBond(q, r, 12); story(q, `Thanked ${r.name} for saving them`, 3); story(r, `${q.name} thanked them for the rescue`, 2); persMood(q, 2, r.name + ' saved them'); persSay(q, r, [['You pulled me out. Thank you.', 'You would have done the same.'], ['I owe you my life.', "Do my dishes for a week and we're even."], ['Thanks for coming back for me.', 'I was never going to leave you there.']][Math.floor(rnd() * 3)]); hbN('thanks'); return; }
 }
 function hbComfort() {
   for (const s of S.sv) { if (!grieving(s) || !hbOut(s) || !freeNow(s) || s.comfortD === S.day) continue;
     const f = S.sv.find((q) => q !== s && hbOut(q) && freeNow(q) && hbFriend(q, s) && dist(q.w, s.w) < 8); if (!f) continue;
     s.comfortD = S.day; s.pers.grief.until -= 1; story(s, `${f.name} sat with them in their grief`, 2); story(f, `Sat with ${s.name}, who is grieving`, 2); persMood(s, 2, f.name + ' sat with them'); addBond(s, f, 3); const n = s.pers.grief.n.split(' ')[0];
-    persSay(s, f, [[`I keep thinking about ${n}.`, 'They would want you to keep going.'], [`${n} would have laughed at that.`, 'Tell me about them.'], ["I can't sleep.", "Then we sit up together."]][Math.floor(rnd() * 3)]); hbN('comfort'); return; }
+    persSay(s, f, [[`I keep thinking about ${n}.`, 'Me too. I really miss them.'], [`${n} would have laughed at that.`, 'They really would. They laughed at everything.'], ["I can't sleep.", "I'll stay up with you, then."]][Math.floor(rnd() * 3)]); hbN('comfort'); return; }
 }
 /* ---- round 2 (same ask): what round 1's runs showed, and three more human things ----
    Round 1 runs: fighters dropped their own fights to answer calls and piled into crowds (more knock-downs), and the breather fired about

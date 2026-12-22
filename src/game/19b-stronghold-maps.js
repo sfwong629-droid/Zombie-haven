@@ -426,7 +426,7 @@ function shPlanLab7(lv) { /* 3D.320 real sizes: a tile is about 3.5 m, so a lab 
   P.route = ['lobby', 'west', 'north', 'east']; P.startRoom = 'lobby'; P.bossRoom = 'contain'; P.start = { x: 1, y: 7 }; P.exit = { x: .6, y: 8 }; P.mystT = ['walker', 'lasher'];
   P.tasks = [{ k: 'carry', id: 'tables', label: 'Carry out the build-up tables' }, { k: 'boss', opt: true, label: 'Side: put down the Mutant' }]; P.botOrders = ['power', 'tables']; P.keyOnWin = ['proof2'];
   P.tip = 'No power: the lab is dark and the security doors are shut. The generator turns the lights on and opens every security door, and the cages with them. The tables are in the basement, behind Containment.';
-  P.setup = (H) => { const amy = H.units.find((u) => /^Amy\b/.test(u.name)); if (amy) { H.doors.forEach((d, i) => { if (SH_DOORS[i][8] === 'sec' && !/^lab/.test(SH_DOORS[i][0])) { d.locked = false; SH_DOORS[i][7] = null; } }); setTimeout(() => say(`${amy.name}: "I parked in that spot for six years. The codes haven't changed." Containment's door will open for her.`, true), 2600); } };
+  P.setup = (H) => { const amy = H.units.find((u) => /^Amy\b/.test(u.name)); if (amy) { H.doors.forEach((d, i) => { if (SH_DOORS[i][8] === 'sec' && !/^lab/.test(SH_DOORS[i][0])) { d.locked = false; SH_DOORS[i][7] = null; } }); setTimeout(() => say(`${amy.name}: "I worked here for six years, and they never changed the door codes. I can get us in." Containment's door will open for her.`, true), 2600); } };
   return P; }
 SH_PLANS.lab7 = shPlanLab7;
 SH_FX.power = (H) => { H.lit = true; H.doors.forEach((d, i) => { if (SH_DOORS[i][8] === 'sec') { d.open = true; d.locked = false; shReveal(SH_DOORS[i][0]); shReveal(SH_DOORS[i][1]); } }); for (const z of H.zs) if (z.hp > 0 && /^lab/.test(z.room || '')) { z.mode = 'idle'; z.hid = false; } banner('⚡ THE LIGHTS COME ON'); say('The lights flicker on. Every security door slides open, and the cages with them.'); SFX('alarm'); };
@@ -562,7 +562,7 @@ function shPlanGate(lv) { /* 3D.338 real sizes (a tile is about 3.5 m): the appr
   P.tasks = [{ k: 'carry', id: 'ram', label: 'Ram the gate' }, { k: 'boss', label: 'Beat Captain Vance' }]; P.botOrders = ['ram']; P.campaign = 'gate';
   P.tip = 'The gate is too heavy to force: push the ram up the road to it while the rest cover. Riflemen on the towers shoot whoever comes in range.';
   P.setup = (H) => { shReveal('twrN'); shReveal('twrS'); if (shAllyOf('quar')) { const d = H.doors[P.gateDoor]; d.open = true; d.broken = true; d.locked = false; const t = H.things.find((q) => q.task === 'ram'); t.delivered = true; t.done = true; shReveal('court'); shAllies(H, [['Guard', 'rifle', 'Major Okafor', 'quar'], ['Guard', 'rifle', 'Pvt. Dale', 'quar']]);
-      setTimeout(() => say('Major Okafor: "My orders say protect this plant. They were written by the man who signed that contract." She opens the gate and comes in with you.', true), 2200); } };
+      setTimeout(() => say('Major Okafor: "My orders say to protect this plant. But the man who gave me those orders is the one who signed that contract. I\'m done with him." She opens the gate and comes in with you.', true), 2200); } };
   return P; }
 /* the Line: the factory floor, conveyor belts, the vats that keep feeding the dead in until their valve is shut, the foreman's office */
 function shPlanLine(lv) { /* 3D.338 real sizes (a tile is about 3.5 m): the canning hall is 16 x 10 (about 56 x 35 m) with three belts down it, the dock 4 x 5, the foreman's office 6 x 6 */
@@ -683,7 +683,7 @@ function shStoryApply(H) { H.sealed = {}; H.shutZs = []; H.unsealed = {}; H.behi
 /* the room that holds the place's own survivor is never a nest or a cache: rolled over before anyone is put in the rooms */
 function shStoryMyst(H) { const W = H.plan && H.plan.who; if (!W || H.practice || !H.myst || !H.myst[W.room]) return; H.myst[W.room] = { kind: 'survivor', who: 1, loot: { meds: 1 }, items: [] }; H.spawnQ = (H.spawnQ || []).filter((q) => q[0] !== W.room); }
 function shStoryWho(H, at) { const W = H.plan && H.plan.who; if (!W || H.who || H.practice) return; H.who = true; if ((shMemOf(H.dest) || {})[W.flag]) return; H.whoNew = true;
-  shFx(at, `🙋 ${W.name}`, '#7be08a'); SFX('reward'); banner(`🙋 ${W.name.toUpperCase()} IS ALIVE`); say(`A ward door opens from the inside. ${W.name}: "Living people. I bolted the theatre myself, with him in it. Here: the staff way in. Then take me home."`, true);
+  shFx(at, `🙋 ${W.name}`, '#7be08a'); SFX('reward'); banner(`🙋 ${W.name.toUpperCase()} IS ALIVE`); say(`A ward door opens from the inside. ${W.name}: "You're alive! I locked the operating theatre myself, with that thing still inside. I can show you the staff way in. Just please take me with you after."`, true);
   for (const L of SH_STORY[H.dest] || []) if (L.who && H.sealed[L.room]) shStoryOpen(H, L.room); }   /* 3D.307 (owner, W240: one visit): finding her opens the theatre there and then */
 function shStoryOpen(H, room) { if (!H.sealed || !H.sealed[room]) return; delete H.sealed[room]; H.unsealed[room] = 1;
   SH_DOORS.forEach((D, i) => { if (D[0] !== room && D[1] !== room) return; const d = H.doors[i]; if (d.was) { d.open = !!d.was[0]; d.locked = !!d.was[1]; d.broken = !!d.was[2]; } delete d.was; delete d.sealed; });

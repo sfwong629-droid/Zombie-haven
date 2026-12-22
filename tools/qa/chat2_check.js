@@ -49,13 +49,13 @@ const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]]
     a = await st(() => ({ nf: ZH.NF.list.filter((x) => x.hv).length }));
     ok(a.nf <= 1, `${n}: no more notifications while the chat is open: ${a.nf}`);
     await p.evaluate(() => { ZH.closeP(); ZH.ui(); });   /* the ask came in while the chat was open: it waits over the town once it is shut */
-    let T = await texts(); const iAsk = T.indexOf("Ben: Well's dry. A barrel under the gutter would do.");
-    ok(T[0] === 'Marcus: You got us out. You call it.' && T[1].startsWith('Ben: Uncle never threw anything out.') && T[2] === 'note: Ben created the group "The Haven"' && T[3] === 'Ben: There. Forty percent. Try not to drop it again 🙂' && T.includes('Ben: Here! Barn.'), `${n}: the chat opens with Ben handing the phone back: ${JSON.stringify(T.slice(0, 5))}`);
-    ok(iAsk > 0 && T[iAsk - 1] === 'Marcus: First job. Water.' && T[iAsk + 1] === 'Lena: gutter on the barn is solid. i leaned on it' && T[iAsk + 2] === 'Lena: it held. mostly', `${n}: the ask has its line before it and the answers after it: ${JSON.stringify(T.slice(iAsk - 1, iAsk + 3))}`);
+    let T = await texts(); const iAsk = T.indexOf("Ben: The well's dry. Can we build a rain barrel?");
+    ok(T[0] === "Marcus: You got us out of there. So you tell us what we do next." && T[1].startsWith('Ben: My uncle kept an old wind-up charger.') && T[2] === 'note: Ben created the group "The Haven"' && T[3] === "Ben: Okay, your phone's at forty percent. Try not to drop it again 🙂" && T.includes("Ben: Me too! I'm in the barn."), `${n}: the chat opens with Ben handing the phone back: ${JSON.stringify(T.slice(0, 5))}`);
+    ok(iAsk > 0 && T[iAsk - 1] === "Marcus: The first thing we need is water." && T[iAsk + 1] === "Lena: good idea. it rains all the time out here" && T[iAsk + 2] === "Ben: That's the one thing this farm was always good for 😅", `${n}: the ask has its line before it and the answers after it: ${JSON.stringify(T.slice(iAsk - 1, iAsk + 3))}`);
     ok(await st(() => !ZH.S.hv.msgs.some((m) => m.w === 'Ben' && /Well's dry/.test(m.t) && /barrel under the gutter would do\.\S/.test(m.t))), `${n}: the ask is on its own`);
     await p.evaluate(() => { ZH.closeP(); ZH.ui(); }); await tips(); await p.waitForTimeout(400);
     const hd = await st(() => { const e = document.getElementById('hvHead'); if (!e) return null; const r = e.getBoundingClientRect(), d = document.getElementById('lmenu').getBoundingClientRect(); return { t: e.querySelector('.hvHt .t').innerText.split('\n')[0], bs: [...e.querySelectorAll('button')].map((x) => [x.innerText.trim(), Math.round(x.getBoundingClientRect().height)]), above: r.bottom <= d.top, inside: r.left >= 0 && r.right <= innerWidth }; });
-    ok(hd && hd.t === "Well's dry. A barrel under the gutter would do." && hd.above && hd.inside && hd.bs.some((x) => x[0] === 'Show me') && hd.bs.some((x) => x[0] === 'how?') && hd.bs.every((x) => x[1] >= 44), `${n}: the chat head shows the ask, not the last text: ${JSON.stringify(hd)}`);
+    ok(hd && hd.t === "The well's dry. Can we build a rain barrel?" && hd.above && hd.inside && hd.bs.some((x) => x[0] === 'Show me') && hd.bs.some((x) => x[0] === 'how?') && hd.bs.every((x) => x[1] >= 44), `${n}: the chat head shows the ask, not the last text: ${JSON.stringify(hd)}`);
     await shot('chat2_02_ask.png');
     await tips(); await p.evaluate(() => document.getElementById('hvShowB').click()); await p.waitForTimeout(300); await tips(); await p.evaluate(() => ZH.ui()); await p.waitForTimeout(250);
     const rg = await st(() => { const r = document.getElementById('hvRing'), b = document.querySelector('#mBuild .dkI') || document.getElementById('mBuild'); if (!r) return null; const a = r.getBoundingClientRect(), c = b.getBoundingClientRect(); return { cx: Math.round(a.left + a.width / 2 - (c.left + c.width / 2)), cy: Math.round(a.top + a.height / 2 - (c.top + c.height / 2)), head: !!document.getElementById('hvHead') }; });
@@ -70,28 +70,28 @@ const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]]
     ok(await st(() => { const r = [...document.querySelectorAll('#ib .hvMe')].pop(); return !!r && /on it/.test(r.innerText) && !!r.querySelector('.hvRx'); }), `${n}: on it gets Marcus's thumb`);   /* (the game swaps 👍 for its own icon: no text) */
     /* done: the reactions, then the grey tick; the next ask */
     await p.evaluate(() => { ZH.closeP(); ZH.hvDone('start'); }); for (let k = 0; k < 30; k++) { if (!await st(() => ZH.S.hv.pend.length)) break; await p.waitForTimeout(300); }
-    T = await texts(); const iD = T.indexOf("Ben: Barrel's up! Now we wait for rain 😅"); ok(iD > 0 && T[iD + 1] === 'Marcus: Good. Next.' && T[iD + 2] === 'sys: ✓ Water', `${n}: a goal done: ${JSON.stringify(T.slice(-3))}`);
+    T = await texts(); const iD = T.indexOf("Ben: The barrel's up! Now we just need some rain 😅"); ok(iD > 0 && T[iD + 1] === "Marcus: Nice work. That's one less thing to worry about." && T[iD + 2] === 'sys: ✓ Water', `${n}: a goal done: ${JSON.stringify(T.slice(-3))}`);
     await p.evaluate(() => { ZH.S.stage = 1; ZH.tutTick(); }); for (let k = 0; k < 40; k++) { if (!await st(() => ZH.S.hv.pend.length)) break; await p.waitForTimeout(300); }
-    ok(await st(() => (document.querySelector('#hvHead .hvHt .t') || { innerText: '' }).innerText.split('\n')[0] === "three by the fence. i'll take two"), `${n}: the head shows Lena's ask`);
+    ok(await st(() => (document.querySelector('#hvHead .hvHt .t') || { innerText: '' }).innerText.split('\n')[0] === "there's three zombies at the fence. i'll take two"), `${n}: the head shows Lena's ask`);
     await p.evaluate(() => ZH.showHaven()); await p.waitForTimeout(400); await shot('chat2_04_walkers.png');
-    T = await texts(); const iF = T.indexOf("Lena: three by the fence. i'll take two"); ok(iF > 0 && T[iF - 1] === 'Lena: guys' && T[iF + 1] === "Marcus: Third one's mine.", `${n}: the walkers exchange: ${JSON.stringify(T.slice(iF - 1, iF + 2))}`);
+    T = await texts(); const iF = T.indexOf("Lena: there's three zombies at the fence. i'll take two"); ok(iF > 0 && T[iF - 1] === "Lena: guys!!" && T[iF + 1] === "Marcus: I'll get the third one.", `${n}: the walkers exchange: ${JSON.stringify(T.slice(iF - 1, iF + 2))}`);
     await p.evaluate(() => { ZH.closeP(); ZH.ui(); }); await p.waitForTimeout(300);
     /* reactions: Grow Food done */
     await p.evaluate(() => { const H = ZH.S.hv; H.cur = 'Grow Food'; H.doneK = {}; ZH.hvDone('Grow Food', '+ something'); }); for (let k = 0; k < 40; k++) { if (!await st(() => ZH.S.hv.pend.length)) break; await p.waitForTimeout(300); }
-    ok(await st(() => { const m = ZH.S.hv.msgs.find((x) => x.t === "First bed's in 🌱"); return !!m && m.r && m.r[0][0] === 'Marcus' && m.r[0][1] === '👍'; }), `${n}: Marcus's thumb on Ben's first bed (hvReact)`);
+    ok(await st(() => { const m = ZH.S.hv.msgs.find((x) => x.t === "The first garden is planted 🌱"); return !!m && m.r && m.r[0][0] === 'Marcus' && m.r[0][1] === '👍'; }), `${n}: Marcus's thumb on Ben's first bed (hvReact)`);
     await p.evaluate(() => ZH.showHaven()); await p.waitForTimeout(400); await shot('chat2_05_reactions.png');
     ok(await st(() => !!document.querySelector('#ib .hvRx')), `${n}: the emoji tag shows under the text`);
     /* the level lock: its own message */
     await p.evaluate(() => { ZH.closeP(); const H = ZH.S.hv; H.cur = null; ZH.hvSend('Grow the Camp', ' It opens at Haven level 2: get there first.'); ZH.hvFlush(); });
-    T = await texts(); ok(T.includes("Marcus: If we're staying, let's stay.") && T.includes('Marcus: Not yet. Haven level 2 first.') && !T.some((x) => /let's stay\. It opens/.test(x)), `${n}: the level lock is its own message`);
+    T = await texts(); ok(T.includes("Marcus: If we're staying, we need a proper building. Let's upgrade the camp.") && T.includes("Marcus: We can't do it yet, though. We need to reach Haven level 2 first.") && !T.some((x) => /let's stay\. It opens/.test(x)), `${n}: the level lock is its own message`);
     /* an app installing */
     await p.evaluate(() => { ZH.S.apps = ['build', 'town', 'more', 'explore']; ZH.appInstall('people'); }); for (let k = 0; k < 40; k++) { if (!await st(() => ZH.S.hv.pend.length)) break; await p.waitForTimeout(300); }
-    T = await texts(); const iP = T.findIndex((x) => x.startsWith('app: people|')); ok(iP > 2 && T[iP - 2] === "Lena: put 'people' on your phone. see who does what" && T[iP - 1] === 'Lena: so you stop asking where marcus is' && T[iP + 1] === "Marcus: I'm at the fence.", `${n}: an app arrives with its texts: ${JSON.stringify(T.slice(iP - 2, iP + 2))}`);
+    T = await texts(); const iP = T.findIndex((x) => x.startsWith('app: people|')); ok(iP > 2 && T[iP - 2] === "Lena: i put the people app on your phone. it shows what everyone's doing" && T[iP - 1] === "Lena: so you can stop asking me where marcus is" && T[iP + 1] === "Marcus: I'm at the fence. I'm always at the fence.", `${n}: an app arrives with its texts: ${JSON.stringify(T.slice(iP - 2, iP + 2))}`);
     await p.evaluate(() => ZH.showHaven()); await p.waitForTimeout(400); await shot('chat2_06_app.png');
     /* the first morning */
     await p.evaluate(() => { ZH.closeP(); const S = ZH.S; S.made = 0; S.day = 2; S.hour = 6; ZH.madeIt(3); }); await tips(); await Q.clearCards(p);
     for (let k = 0; k < 60; k++) { if (!await st(() => ZH.S.hv.pend.length)) break; await p.waitForTimeout(300); }
-    T = await texts(); const iM = T.indexOf('Lena: we made it.'); ok(iM > 0 && T[iM + 2] === 'Lena: dont look at my hair' && T[iM + 3] === 'Marcus: Still standing. Good.' && T[iM + 8] === "Ben: Tea. Don't get excited.", `${n}: the first morning: ${JSON.stringify(T.slice(iM, iM + 9))}`);
+    T = await texts(); const iM = T.indexOf('Lena: we made it.'); ok(iM > 0 && T[iM + 2] === "Lena: don't look at my hair in this lol" && T[iM + 3] === "Marcus: We made it through the night. Good work, everyone." && T[iM + 8] === "Ben: No coffee, sorry 😅 Only tea.", `${n}: the first morning: ${JSON.stringify(T.slice(iM, iM + 9))}`);
     await p.evaluate(() => ZH.showHaven()); await p.waitForTimeout(400); await p.waitForTimeout(600); await shot('chat2_07_morning.png');
     /* the thread fits the screen */
     ok(await st(() => { const L = document.querySelector('#ib .txList').getBoundingClientRect(); return [...document.querySelectorAll('#ib .txB, #ib .hvRx')].every((e) => { const r = e.getBoundingClientRect(); return r.width === 0 || (r.left >= 0 && r.right <= innerWidth + 1); }); }), `${n}: every text and tag is inside the screen`);
@@ -101,15 +101,15 @@ const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]]
     ok(await st(() => { ZH.hvBurst([['Ben', 'one'], ['Ben', 'two']]); const k = JSON.parse(JSON.stringify(ZH.S.hv)); return Array.isArray(k.pend) && k.pend.length === 2; }), `${n}: the queue is part of the save`);
     await p.evaluate(() => ZH.hvFlush());
     /* Day 2 echoes */
-    for (const [pick, want, no] of [[undefined, null, null], ['left', 'Ben: I keep hearing that man on the road.', "Lena: don't tell marcus"], ['helped', "Marcus: I'm in this chat, Lena.", 'Ben: I keep hearing that man on the road.']]) {
+    for (const [pick, want, no] of [[undefined, null, null], ['left', "Ben: I keep thinking about that man we left on the road.", "Lena: don't tell marcus i said that"], ['helped', "Marcus: I'm in this chat, Lena.", "Ben: I keep thinking about that man we left on the road."]]) {
       await tips(); await Q.clearCards(p); await p.evaluate(() => { const m = document.getElementById('eventModal'); if (m && !m.classList.contains('live')) m.innerHTML = ''; });
       const r = await p.evaluate((pick) => { const S = ZH.S, H = ZH.hv(); if (ZH.cardOpen && ZH.cardOpen()) return ['card open']; H.echo = 0; H.pend = []; S.story = pick ? { bittenMan: pick } : {}; S.day = 2; S.hour = 9; S.hvOff = 0; if (S.sc) S.sc.cur = null; const n0 = S.txN; ZH.hvEchoTick(); ZH.hvFlush(); return H.msgs.filter((m) => m.n > n0).map((m) => m.w + ': ' + m.t); }, pick);   /* (the chat is full: 240) */
       if (!want) ok(r.length === 0, `${n}: no pick, no echo: ${JSON.stringify(r)}`); else ok(r.includes(want) && !r.includes(no), `${n}: the echo of "${pick}": ${JSON.stringify(r)}`);
-      if (pick === 'helped') ok(r.indexOf("Marcus: I'm in this chat, Lena.") === r.indexOf("Lena: don't tell marcus") + 1, `${n}: Marcus answers Lena right after`);
+      if (pick === 'helped') ok(r.indexOf("Marcus: I'm in this chat, Lena.") === r.indexOf("Lena: don't tell marcus i said that") + 1, `${n}: Marcus answers Lena right after`);
     }
     /* the voices of the game-made texts */
     const v = await p.evaluate(() => ({ L: ZH.hvVoice(ZH.HV_PAPER, 'Lena')[0]('Dawson Farm'), M: ZH.hvVoice(ZH.HV_PAPER, 'Marcus')[0]('Dawson Farm'), A: ZH.hvVoice(ZH.HV_PAPER, 'Amy')[2], B: ZH.hvVoice(ZH.HV_PHONE, 'Ben')[0]('walker') }));
-    ok(v.L === 'back from Dawson Farm' && v.M === "Back from Dawson Farm. Everyone's in one piece." && v.A === 'Scan it when you can. It may be nothing.' && v.B === 'The walker by the wall had a phone on it. Poor soul.', `${n}: four voices: ${JSON.stringify(v)}`);
+    ok(v.L === "we're back from Dawson Farm" && v.M === "Back from Dawson Farm. Everyone's in one piece." && v.A === "Can you scan it when you have a minute?" && v.B === 'The walker by the wall had a phone on it. Poor soul.', `${n}: four voices: ${JSON.stringify(v)}`);
     ok(!p.errs.length, `${n}: no page errors: ${p.errs.slice(0, 2).join(' | ')}`);
     await p.close();
   }

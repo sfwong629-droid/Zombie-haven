@@ -52,18 +52,18 @@
 - Lena: "where are you??" · Swipe up to run.
 
 **Step 3b · The escape, played** · the game's own 3D · each of the four gets a name over their head and one line as they reach you
-1. 💬 Marcus *(the guard)*: "North fence is down. I know these roads. Stay on me." **polished**
-2. 💬 Lena *(the scavenger)*: "got two packs. no time for more" **polished**
-3. 💬 Amy *(the medic)*: "Don't stop for anyone who's been bitten. I'm sorry. Don't." **v6**
-4. 💬 Ben *(the farmer)*: "I know a place. My uncle's farm. It's not far." **v6**
-- The overturned truck. 💬 Marcus, stopping dead: "...That's a Route 9 truck." **v6** *(Everyone grabs a crate: the town's first 14 tins.)*
-- The farm. Boots by the old barn door. 💬 Ben: "Those are my uncle's boots." **v6** *(He says nothing more.)*
-- Hello. 💬 Marcus, to you: "You got us out. You call it." **v6**
+1. 💬 Marcus *(the guard)*: "The north fence is down. I know these roads, so stay close to me." **polished**
+2. 💬 Lena *(the scavenger)*: "i grabbed two packs of food. that's all i could carry" **polished**
+3. 💬 Amy *(the medic)*: "He's been bitten. I'm sorry, but we can't stop for him." **v6**
+4. 💬 Ben *(the farmer)*: "My uncle has a farm near here. We could be safe there." **v6**
+- The overturned truck. 💬 Marcus, stopping dead: "That's a Route 9 truck. I used to drive one just like it." **v6** *(Everyone grabs a crate: the town's first 14 tins.)*
+- The farm. Boots by the old barn door. 💬 Ben: "Those are my uncle's boots. I really thought he'd be here." **v6** *(He says nothing more.)*
+- Hello. 💬 Marcus, to you: "You got us out of there. So you tell us what we do next." **v6**
 
 ## Day 1
 
 **Step 4 · The four tell you what's needed** · 💬, with Show me (the missions below)
-- 💬 Ben, coming out of the barn with a hand-crank charger: "Uncle never threw anything out. Hand me your phone. It winds up." **polished**
+- 💬 Ben, coming out of the barn with a hand-crank charger: "My uncle kept an old wind-up charger. Give me your phone and I'll get it going." **polished**
 
 **Step 5 · A signal at dusk** · "Radio · 98.6 FM · signal found"; the Radio app installs
 1. 📻 "...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet."
@@ -75,19 +75,19 @@
 ## The missions
 | Mission | You do | Who asks |
 |---|---|---|
-| Water first | A Rain Barrel | 💬 Ben: "Well's dry. A barrel under the gutter would do." |
-| Three in the yard | Put down 3 walkers | 💬 Lena: "three by the fence. i'll take two" |
-| Fourteen tins | A Garden Plot | 💬 Ben: "Fourteen tins, five of us. I'm planting something." |
-| More mouths | A second Garden Plot | 💬 Ben: "One bed of beans won't do it." |
-| Off the ground | A Tent | 💬 Amy: "Nobody sleeps on the dirt again. Please." |
-| Scrap | A Scrapyard | 💬 Marcus: "Everything here is held together with wire. We need more wire." |
-| A real roof | Camp → Lodge | 💬 Marcus: "If we're staying, let's stay." |
-| Thicker sleeves | Give someone armour | 💬 Lena: "a jacket stops more teeth than you'd think" |
-| Stay sharp | Gym, Library or Lounge | 💬 Amy: "We need something to do besides wait for dark." |
-| Work it out | Finish a research project | 💬 Amy: "Give me a bench and I'll stop guessing." |
-| A fence that holds | 10 wall pieces | 💬 Marcus: "They come from the north. Let's make that harder." |
-| See what's left | Send an expedition | 💬 Lena: "we can't live on what's in this yard" |
-| Room to grow | Expand the land | 💬 Marcus: "We're tripping over each other." |
+| Water first | A Rain Barrel | 💬 Ben: "The well's dry. Can we build a rain barrel?" |
+| Three in the yard | Put down 3 walkers | 💬 Lena: "there's three zombies at the fence. i'll take two" |
+| Fourteen tins | A Garden Plot | 💬 Ben: "We've got fourteen tins of food for five people. We should grow our own." |
+| More mouths | A second Garden Plot | 💬 Ben: "One garden won't feed all of us. Can we plant another?" |
+| Off the ground | A Tent | 💬 Amy: "We can't keep sleeping on the ground. Can we build a tent, please?" |
+| Scrap | A Scrapyard | 💬 Marcus: "Everything here is falling apart. We need scrap to fix it." |
+| A real roof | Camp → Lodge | 💬 Marcus: "If we're staying, we need a proper building. Let's upgrade the camp." |
+| Thicker sleeves | Give someone armour | 💬 Lena: "we need thicker clothes. a good jacket can stop a bite" |
+| Stay sharp | Gym, Library or Lounge | 💬 Amy: "We need something to do in the evenings. How about a gym or a library?" |
+| Work it out | Finish a research project | 💬 Amy: "I need a workbench, so I can test things properly." |
+| A fence that holds | 10 wall pieces | 💬 Marcus: "Most of them come from the north. We should build a fence there." |
+| See what's left | Send an expedition | 💬 Lena: "there's nothing left to find here. we need to go out and look" |
+| Room to grow | Expand the land | 💬 Marcus: "We're running out of room. We should claim more land." |
 
 *(v7, owner 15 Dec: Lena's "Three in the yard" line is all lower-case, "i'll"; she is the lower-case one.)*
 
@@ -98,13 +98,13 @@
 ## Era 1, levels 1 to 5: odd things
 
 **Beans again** · day 2, breakfast at the fire · 💬 · 🟢
-1. 💬 Ben: "Beans again."
-2. 💬 Lena: "you say that like there's a menu"
-3. 💬 Marcus, opening a second tin: "A year of beans. I've stopped tasting them. Doesn't stop me being hungry." *(kept, owner 5 Dec: it plants rule 3, people on tins are always hungry)*
+1. 💬 Ben: "It's beans again. Sorry, everyone."
+2. 💬 Lena: "like it was ever going to be anything else"
+3. 💬 Marcus, opening a second tin: "I've eaten beans for a year. I can't even taste them any more, and I'm still hungry after." *(kept, owner 5 Dec: it plants rule 3, people on tins are always hungry)*
 4. *(no words)* Amy scrapes half of hers into Ben's bowl.
-5. ✉️ Ben: "Amy gave me half of hers again" **v7, owner 15 Dec**
-6. ✉️ Amy: "I wasn't hungry." **v7, owner 15 Dec**
-7. ✉️ Marcus: "Eat it." **v7, owner 15 Dec**
+5. ✉️ Ben: "Amy, you gave me half your breakfast again. Are you okay?" **v7, owner 15 Dec**
+6. ✉️ Amy: "I'm fine. I just wasn't hungry." **v7, owner 15 Dec**
+7. ✉️ Marcus: "Eat something, Amy. We need you healthy." **v7, owner 15 Dec**
 
 **June** · level 1, Greenwater's first trade · ✉️ June · 🟢 · *(your tins are greyed out: "June won't take these.")*
 1. ✉️ June: "Hi there 👋 I'm June, from Greenwater, the commune down by the river. We've got more water than we need this week. Want to trade?"
@@ -113,23 +113,23 @@
 4. ✉️ June, after the trade: "I put a jar of pickles in too. Put the juice on any bites or cuts. It helps, believe it or not."
 
 **They don't rot** · level 2, Lena on patrol outside · ✉️ Haven · 🟢
-1. ✉️ Lena: 📷 last week's pile · "burn pile's ready"
-2. ✉️ Ben: "Oh. That's... a lot." **v7, owner 15 Dec**
-3. ✉️ Amy: "They didn't look like that at first. They were grey." *(new, owner 13 Dec: "2B")*
-4. ✉️ Lena: "a year and they still don't smell. i'll never get used to it" **v7, owner 15 Dec** *(lower-case i)*
-5. ✉️ Ben: "Crows still won't go near them."
-6. ✉️ Amy: "A year in the open. They should be bones." *(new, owner 13 Dec: "1B")*
-7. ✉️ Marcus: "Burn them anyway."
+1. ✉️ Lena: 📷 last week's pile · "they're ready to burn"
+2. ✉️ Ben: "Oh wow. That's a lot of bodies." **v7, owner 15 Dec**
+3. ✉️ Amy: "They were grey when we killed them. Now look at the colour of them." *(new, owner 13 Dec: "2B")*
+4. ✉️ Lena: "and they don't smell. it's been a year and they never smell. it's so creepy" **v7, owner 15 Dec** *(lower-case i)*
+5. ✉️ Ben: "Even the crows won't go near them."
+6. ✉️ Amy: "Some of them have been dead for a year. They should be bones by now." *(new, owner 13 Dec: "1B")*
+7. ✉️ Marcus: "I don't like it either. Let's just burn them."
 8. ✉️ Lena: "on it 🔥" **v7, owner 15 Dec**
-9. ✉️ Ben: "Upwind of the garden, please 🌱" **v7, owner 15 Dec**
+9. ✉️ Ben: "Not near the garden, please 🌱" **v7, owner 15 Dec**
 
 **The first bite** · level 2, the morning after someone is first bitten · 💬 · 🟢
-1. 💬 Amy: "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake." · 💬 Marcus: "We lost two at the camp to it."
-2. 💬 Ben: "June said pickle juice helps with bites. I'm trying it."
-2b. ✉️ Lena: "pickles??" · ✉️ Ben: "June's gran swears by it" · ✉️ Lena: "that's a salad ben not medicine" **v7, owner 15 Dec**
-3. *(next morning)* 💬 {bitten}: "I feel fine. Starving, though."
-4. 💬 Amy: "Huh."
-5. ✉️ Lena: "PICKLES" · ✉️ Ben: "Told you 🥒" · ✉️ Marcus: "Amy. Write that down." · ✉️ Amy: "I am." **v7, owner 15 Dec**
+1. 💬 Amy: "{bitten} has bite fever. It lasts three days, and some people don't wake up from it." · 💬 Marcus: "We lost two people to it, back at the camp."
+2. 💬 Ben: "June said pickle juice helps with bites. I'm going to try it."
+2b. ✉️ Lena: "you're giving them pickles??" · ✉️ Ben: "June's gran swears by them!" · ✉️ Lena: "ben that goes in a sandwich. it's not medicine" **v7, owner 15 Dec**
+3. *(next morning)* 💬 {bitten}: "I feel fine now. I'm starving, though."
+4. 💬 Amy: "The fever's gone. It's completely gone."
+5. ✉️ Lena: "THE PICKLES WORKED??" · ✉️ Ben: "I told you 🥒" · ✉️ Marcus: "Amy, write that down. We'll need it again." · ✉️ Amy: "I already am." **v7, owner 15 Dec**
 
 **The one who didn't get sick** · level 3 or 4, the morning after another bite · 💬 · 🟢 **polished**
 1. 💬 Amy, holding {immune}'s arm to the light: "That's a bite. A deep one. From last night."
@@ -144,7 +144,7 @@
 4. 💬 Lena, to you: "pay them or don't. your call."
 - ↩︎ **Pay** · + A quiet road. Trips are safe from the Kings · − Scrap, every week
 - ↩︎ **Refuse** · + You keep your scrap · − They come back with more bikes, and your trips get robbed on the road
-- Next morning, ✉️ Lena · paid: "road's quiet this morning. so is the scrap pile" · refused: "bikes on the ridge this morning. they're counting us" **polished**. Kept in The Haven since 3D.539, with answers **v7, owner 15 Dec**: paid, Ben "Quiet's worth something." · Marcus "We'll see."; refused, Marcus "I see them. Eyes up." · Amy "Everyone inside the wall tonight."
+- Next morning, ✉️ Lena · paid: "no bikers on the road this morning. we're low on scrap now though" · refused: "there are bikers up on the ridge. i think they're watching us" **polished**. Kept in The Haven since 3D.539, with answers **v7, owner 15 Dec**: paid, Ben "I'd rather be low on scrap than get robbed." · Marcus "They'll be back for more. People like that always are."; refused, Marcus "I see them too. Everyone stay alert." · Amy "Then I want everyone inside the walls tonight, please."
 
 **Marcus's truck** · level 3, Marcus salvaging the wreck · ✉️ Haven · 🟢
 1. ✉️ Marcus: 📷 a logbook, "Route 9 · Driver: M. Reyes" · "Went back to that truck."
@@ -422,7 +422,7 @@
 ## Levels 16 to 20: Sunnyside, the proofs, and how the valley hears
 
 **Sunnyside from the road** · level 16, the first trip there · 📞 Marcus (a far call: still pictures, his words under them) → ✉️ Penhallow **polished**
-1. 📞 *(a wall of shipping containers, a giant smiling farmer on a billboard, chimneys smoking)* Marcus: "You seeing this?" *(**V4** is these pictures)*
+1. 📞 *(a wall of shipping containers, a giant smiling farmer on a billboard, chimneys smoking)* Marcus: "Are you seeing this? There are people in there." *(**V4** is these pictures)*
 2. 📞 *(a loudspeaker on the wall)* "Welcome to Sunnyside! Dinner is served at six."
 3. 📞 *(a line of families at a hatch, each handed a tin)* Marcus: "There's kids in that line. I'm going to talk to them."
 4. 📞 *(a mother, a child on her hip, not looking at him)* Marcus: "I told her what's in it. She said, 'My kids are fed. Are yours?'" *(then: a guard's hand on his arm)* **v6**
@@ -642,7 +642,7 @@ The Thrower's video (V25) is the spare.
 
 ## The Haven chat (v7, owner 15 Dec: "Yes, build it" · built 3D.539)
 
-The group chat's texts, as in the review of 15 Dec (`haven_chat_review.md`, Story worker), built word for word in `HV`, `HV_OPEN`, `APP_IN`, `madeIt`, `SCENES` (beans, rot, bite, bite2), `HV_PAPER`, `HV_PHONE`, `HV_FAC`, `HV_ECHO`. The owner's answers: the phones' short-range line stays (line 7); the charger comes **right after naming** (the chat opens with Ben handing the phone back; `hvOpen(true)` starts at the grey group line when the charger scene has said Marcus's and Ben's first two lines aloud); Lena's "don't tell marcus": **Marcus answers** ("I'm in this chat, Lena."). Every line marked ⚑ below is changed on purpose (case only). Not built yet because the scenes are not in the game: 3.15 dusk (`hvDusk()` is ready for the opening's scene), 3.17 Day 2 echoes (built, keyed on `S.story.bittenMan`), the Era 1 rest (truck, first trip, graveyard, Bob, banner), the quiet mornings, the later ✉️ Haven texts of eras 2 to 4.
+The group chat's texts, as in the review of 15 Dec (`haven_chat_review.md`, Story worker), built word for word in `HV`, `HV_OPEN`, `APP_IN`, `madeIt`, `SCENES` (beans, rot, bite, bite2), `HV_PAPER`, `HV_PHONE`, `HV_FAC`, `HV_ECHO`. The owner's answers: the phones' short-range line stays (line 7); the charger comes **right after naming** (the chat opens with Ben handing the phone back; `hvOpen(true)` starts at the grey group line when the charger scene has said Marcus's and Ben's first two lines aloud); Lena's "don't tell marcus i said that": **Marcus answers** ("I'm in this chat, Lena."). Every line marked ⚑ below is changed on purpose (case only). Not built yet because the scenes are not in the game: 3.15 dusk (`hvDusk()` is ready for the opening's scene), 3.17 Day 2 echoes (built, keyed on `S.story.bittenMan`), the Era 1 rest (truck, first trip, graveyard, Bob, banner), the quiet mornings, the later ✉️ Haven texts of eras 2 to 4.
 
 ## 2. Style rules: how each one texts
 
@@ -651,7 +651,7 @@ They are spread over the farm, each at a job, so texting is natural. They are al
 | | Look | Habits |
 |---|---|---|
 | **Lena** | all lower-case, almost no full stops, no apostrophes sometimes ("dont" only when rushing; mostly keeps them), `??`, `lol`, `ugh`, `wait`, `ok` | 2 to 3 short messages in a row, sends the thought in pieces ("guys" / "three by the fence"), teases, says what the others won't. Emoji rare: 😎 😭 🙃. Never ends on a full stop. |
-| **Marcus** | Capitals, full stops, 1 to 6 words, no emoji, never "lol" | One message, rarely two. Answers with a word: "Good." "Done." "Noted." "No." Reacts with 👍 more than words. Orders and cares in the same breath ("Eat something."). |
+| **Marcus** | Capitals, full stops, 1 to 6 words, no emoji, never "lol" | One message, rarely two. Answers with a word: "Good." "Done." "See if there's anything useful on it." "No." Reacts with 👍 more than words. Orders and cares in the same breath ("Eat something."). |
 | **Amy** | Proper sentences, commas, "Please", "Thank you"; the only one who writes a longer message | Careful, kind, notices who is hurt. Uses a first name to stop someone ("Ben." / "Lena."). Corrects. Dodges anything about Helix with a short "Later." Reacts with ❤️ or 👍. |
 | **Ben** | Capitals, warm, a little long, "haha", "..." , `!`; typos allowed rarely and fixed with a star ("barrell* barrel") | Rambles a line, then a second message "sorry, long one". Farm, food, Uncle. Emoji: 🌱 🥫 🙂 😅. Asks questions. |
 | **You** | the player's replies are only `how?`, `on it`, and (new) 👍 | Never asked to type. |
@@ -678,16 +678,16 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 
 ### 3.0 Day 1: when the chat opens (13-goals-advisor.js, `hvSend` first send; 45 section 8 "Hello")
 
-1. [open] Marcus · **keep**: "You got us out. You call it."
-2. [open] Ben · **keep** *(approved, "Day 1" step 4)*: "Uncle never threw anything out. Hand me your phone. It winds up."
+1. [open] Marcus · **keep**: "You got us out of there. So you tell us what we do next."
+2. [open] Ben · **keep** *(approved, "Day 1" step 4)*: "My uncle kept an old wind-up charger. Give me your phone and I'll get it going."
 3. [open] **new** (grey line): *Ben created the group "The Haven"*
-4. [open] **new** Ben: "There. Forty percent. Try not to drop it again 🙂"
-5. [open] **new** Lena: "wait it works??"
-6. [open] **new** Lena: "no bars but it works"
-7. [open] **new** Marcus: "Short range. Reaches the whole farm. Good enough."
-8. [open] **new** Lena: "ok so now i can yell at you from the roof"
-9. [open] **new** Marcus: "Keep it short. Battery."
-10. [open] **new** Amy: "Roll call. Marcus, Lena, Ben, me. And you."
+4. [open] **new** Ben: "Okay, your phone's at forty percent. Try not to drop it again 🙂"
+5. [open] **new** Lena: "wait the phones work??"
+6. [open] **new** Lena: "there's no signal though. how"
+7. [open] **new** Marcus: "They connect to each other when they're close. It works anywhere on the farm."
+8. [open] **new** Lena: "so i can annoy you all without getting up. perfect"
+9. [open] **new** Marcus: "Only for important things, Lena. We need to save the battery."
+10. [open] **new** Amy: "Is everyone in here? Marcus, Lena, Ben, me, and you?"
 11. [open] **new** Lena: "here"
 12. [open] **new** Ben: "Here! Barn."
 13. [open] **new** Marcus: "Here."
@@ -697,160 +697,160 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 
 ### 3.1 Water first · `HV.start` (Ben) · the first goal
 
-14. [start] **new** Marcus: "First job. Water."
-15. [start] Ben · **keep** *(approved, "Water first" · this is the ask in the chat head, with Show me)*: "Well's dry. A barrel under the gutter would do."
+14. [start] **new** Marcus: "The first thing we need is water."
+15. [start] Ben · **keep** *(approved, "Water first" · this is the ask in the chat head, with Show me)*: "The well's dry. Can we build a rain barrel?"
 16. [start] **new** Lena: "gutter on the barn is solid. i leaned on it"
 17. [start] **new** Lena: "it held. mostly"
 - **how?** today Ben: "Build, then Rain Barrel." / "put it inside the fence. we carry the wood." → **new** Ben: "Tap Build, then Rain Barrel." / "Put it inside the fence. We'll carry the wood." + snip *(same picture)*
 - **on it** (you) → **new** reaction: Marcus 👍
 - **done** today: grey `✓ Water` → keep the grey line, and **new** before it:
-18. [start done] **new** Ben: "Barrel's up! Now we wait for rain 😅"
-19. [start done] **new** Marcus: "Good. Next."
+18. [start done] **new** Ben: "The barrel's up! Now we just need some rain 😅"
+19. [start done] **new** Marcus: "Nice work. That's one less thing to worry about."
 
 ### 3.2 First blood · `HV.fight` (Lena) · stage 1, the first walkers
 
 20. [fight] **new** Lena: "guys"
-21. [fight] Lena · **keep** *(approved, "Three in the yard")*: "three by the fence. I'll take two" ⚑ → **new** "three by the fence. i'll take two" *(lower-case i; she is the lower-case one)*
-22. [fight] **new** Marcus: "Third one's mine."
-- **how?** today Lena: "fighters go by themselves." / "keep the rest near the camp. three down." → **new** Lena: "we'll handle them. you don't need to do anything" / "just keep everyone else near the camp until it's three down"
+21. [fight] Lena · **keep** *(approved, "Three in the yard")*: "three by the fence. I'll take two" ⚑ → **new** "there's three zombies at the fence. i'll take two" *(lower-case i; she is the lower-case one)*
+22. [fight] **new** Marcus: "I'll get the third one."
+- **how?** today Lena: "fighters go by themselves." / "keep the rest near the camp. three down." → **new** Lena: "we'll handle them. you don't need to do anything" / "just keep everyone else near the camp until all three are dead"
 - **done** today `✓ First blood` →
-23. [fight done] **new** Lena: "that's three 😎"
-24. [fight done] **new** Amy: "Anyone scratched? Tell me."
+23. [fight done] **new** Lena: "we got all three 😎"
+24. [fight done] **new** Amy: "Did anyone get hurt? Please be honest."
 25. [fight done] **new** Lena: "no"
-26. [fight done] **new** Lena: "...a bit"
+26. [fight done] **new** Lena: "ok maybe a scratch"
 27. [fight done] **new** Amy: "Lena."
 
 ### 3.3 Grow Food · `HV['Grow Food']` (Ben)
 
-28. [Grow Food] **new** Lena: "dinner?"
-29. [Grow Food] Ben · **keep** *(approved; the numbers are the town's own)*: "Fourteen tins, five of us. I'm planting something."
-30. [Grow Food] **new** Lena: "planting what"
-31. [Grow Food] **new** Ben: "There's a bag of seeds in Uncle's shed. Beans, mostly."
+28. [Grow Food] **new** Lena: "what's for dinner"
+29. [Grow Food] Ben · **keep** *(approved; the numbers are the town's own)*: "We've got fourteen tins of food for five people. We should grow our own."
+30. [Grow Food] **new** Lena: "grow what exactly"
+31. [Grow Food] **new** Ben: "I found a bag of seeds in the shed. It's mostly beans."
 32. [Grow Food] **new** Lena: "ben"
 33. [Grow Food] **new** Ben: "I know. I KNOW."
-- **how?** today "Build, then Garden Plot." / "a farmer works it." → **new** Ben: "Tap Build, then Garden Plot." / "Anyone can work it, but a farmer grows more. That's me 🙋"
-- **done:** **new** Ben: "First bed's in 🌱" · **new** Lena: "ben hasn't stopped smiling. it's weird" · **new** Marcus: 👍 on Ben's line.
+- **how?** today "Build, then Garden Plot." / "a farmer works it." → **new** Ben: "Tap Build, then Garden Plot." / "Anyone can look after it, but a farmer grows more. That's me 🙋"
+- **done:** **new** Ben: "The first garden is planted 🌱" · **new** Lena: "ben hasn't stopped smiling since. it's kind of sweet" · **new** Marcus: 👍 on Ben's line.
 
 ### 3.4 A Second Garden · `HV['A Second Garden']` (Ben)
 
-34. **new** Amy: "Ben, how long until we eat from it?"
+34. **new** Amy: "Ben, how long until we can eat what you planted?"
 35. **new** Ben: "Weeks."
 36. **new** Ben: "...Months."
 37. **new** Amy: "I see."
-38. Ben · **keep** *(approved, "More mouths")*: "One bed of beans won't do it."
-- **how?** today "Build another Garden Plot." → **new** Ben: "Another Garden Plot. Same as before."
-- **done:** **new** Ben: "Two beds! Look at us" · **new** Lena: "farm life 😭"
+38. Ben · **keep** *(approved, "More mouths")*: "One garden won't feed all of us. Can we plant another?"
+- **how?** today "Build another Garden Plot." → **new** Ben: "Tap Build, then Garden Plot, same as last time."
+- **done:** **new** Ben: "Two gardens! Look at us, we're real farmers" · **new** Lena: "there's dirt in my hair. there's dirt in my BED 😭"
 
 ### 3.5 A Place to Rest · `HV['A Place to Rest']` (Amy)
 
-39. **new** Lena: "my back"
-40. **new** Amy: "I know, Lena."
-41. **new** Lena: "im not complaining. im reporting" *(the one place she drops the apostrophes: she is tired)*
-42. Amy · **keep** *(approved, "Off the ground")*: "Nobody sleeps on the dirt again. Please."
-- **how?** today "Build, then Tent. two beds each." → **new** Amy: "Build, then Tent. Two beds each." / **new** Amy: "Tired people sleep badly. It matters."
-- **done:** **new** Amy: "Thank you. Real beds make a difference." · **new** Ben: "Two beds to a tent, Lena. You'll have to share." · **new** Lena: "no"
+39. **new** Lena: "my back is killing me"
+40. **new** Amy: "That's what happens when you sleep on the ground."
+41. **new** Lena: "i'm not complaining. ok i am a bit" *(the one place she drops the apostrophes: she is tired)*
+42. Amy · **keep** *(approved, "Off the ground")*: "We can't keep sleeping on the ground. Can we build a tent, please?"
+- **how?** today "Build, then Tent. two beds each." → **new** Amy: "Tap Build, then Tent. Each one sleeps two people." / **new** Amy: "Tired people make mistakes, and out here that gets them hurt."
+- **done:** **new** Amy: "Thank you. Everyone will feel better after a night in a real bed." · **new** Ben: "There are two beds in a tent, Lena, so you'll have to share." · **new** Lena: "no"
 
 ### 3.6 Scrap Economy · `HV['Scrap Economy']` (Marcus)
 
-43. Marcus · **keep** *(approved, "Scrap")*: "Everything here is held together with wire. We need more wire."
-44. **new** Lena: "the barn is held together with wire"
-45. **new** Marcus: "That's my point."
-- **how?** today "Build, then Scrapyard." / "a scavenger works it." → **new** Marcus: "Build, then Scrapyard." / **new** Lena: "scavenger's me. i'll work it"
-- **done:** **new** Lena: "scrapyard's open. i have a system" · **new** Marcus: "What system." · **new** Lena: "it's a pile"
+43. Marcus · **keep** *(approved, "Scrap")*: "Everything here is falling apart. We need scrap to fix it."
+44. **new** Lena: "the barn is literally held up with wire"
+45. **new** Marcus: "Exactly. That's why we need the scrap."
+- **how?** today "Tap Build, then Scrapyard." / "a scavenger works it." → **new** Marcus: "Tap Build, then Scrapyard." / **new** Lena: "i'll run it. finding junk is what i do"
+- **done:** **new** Lena: "the scrapyard's open! i have a whole system" · **new** Marcus: "What's the system?" · **new** Lena: "it's one big pile"
 
 ### 3.7 Grow the Camp · `HV['Grow the Camp']` (Marcus)
 
-46. **new** Ben: "So are we staying? Just asking"
-47. Marcus · **keep** *(approved, "A real roof")*: "If we're staying, let's stay."
-- level lock today: "If we're staying, let's stay. It opens at Haven level 2: get there first." → **new**, a separate message (the ask stays clean): Marcus: "Not yet. Haven level 2 first."
-- **how?** today "tap Town, then Upgrade." / "it needs wood and scrap." → **new** Marcus: "Town. Then Upgrade." / "It needs wood and scrap. We'll fetch it."
-- **done:** **new** Lena: "we have a LODGE" · **new** Marcus: "It's a roof. Don't get used to it."
+46. **new** Ben: "So are we staying here for good? Just asking"
+47. Marcus · **keep** *(approved, "A real roof")*: "If we're staying, we need a proper building. Let's upgrade the camp."
+- level lock today: "If we're staying, let's stay. It opens at Haven level 2: get there first." → **new**, a separate message (the ask stays clean): Marcus: "We can't do it yet, though. We need to reach Haven level 2 first."
+- **how?** today "tap Town, then Upgrade." / "it needs wood and scrap." → **new** Marcus: "Tap Town, then Upgrade." / "It takes wood and scrap. We'll go and get it."
+- **done:** **new** Lena: "we have a LODGE" · **new** Marcus: "It's got a real roof. That'll do for me."
 
 ### 3.8 Gear Up · `HV['Gear Up']` (Lena)
 
-48. **new** Amy: "Who got scratched at the fence?"
-49. **new** Lena: "me. sleeve took it"
-50. Lena · **keep** *(approved, "Thicker sleeves")*: "a jacket stops more teeth than you'd think"
-- **how?** today "Build, then Armory." / "they buy basic gear there." → **new** Lena: "build an armory" / "we buy basic gear there ourselves. or tap one of us and pick something"
-- **done:** **new** Lena: "ok i look good in this" · **new** Amy: "You look like you'll live. Better."
+48. **new** Amy: "Lena, is that a bite on your arm?"
+49. **new** Lena: "no it only got my sleeve. i'm ok"
+50. Lena · **keep** *(approved, "Thicker sleeves")*: "we need thicker clothes. a good jacket can stop a bite"
+- **how?** today "Build, then Armory." / "they buy basic gear there." → **new** Lena: "tap Build, then Armory" / "we'll get basic gear there on our own. or you can tap one of us and pick something"
+- **done:** **new** Lena: "ok i look really good in this" · **new** Amy: "You look safer. That's what I care about."
 
 ### 3.9 Train Up · `HV['Train Up']` (Amy)
 
-51. **new** Lena: "im so bored i counted the tins. twice"
-52. Amy · **keep** *(approved, "Stay sharp")*: "We need something to do besides wait for dark."
-- **how?** today "Build a Gym, a Library or a Lounge." / "we train in our free time." → **new** Amy: "Build a Gym, a Library or a Lounge. Any one will do." / "We train in our free time. It adds up."
-- **done:** **new** Lena: "gym. finally. i'll beat marcus at pushups" · **new** Marcus: "No." · **new** Lena: "😭"
+51. **new** Lena: "i'm so bored i played cards against myself. and lost"
+52. Amy · **keep** *(approved, "Stay sharp")*: "We need something to do in the evenings. How about a gym or a library?"
+- **how?** today "Build a Gym, a Library or a Lounge." / "we train in our free time." → **new** Amy: "Tap Build and pick a Gym, a Library or a Lounge. Any of them will do." / "We'll use it in our free time, and we'll slowly get better at things."
+- **done:** **new** Lena: "finally something to do. marcus i bet i can beat you at pushups" · **new** Marcus: "No." · **new** Lena: "😭"
 
 ### 3.10 Research · `HV.Research` (Amy)
 
-53. **new** Ben: "Amy's labelling the jars again"
-54. **new** Amy: "Someone has to."
-55. Amy · **keep** *(approved, "Work it out")*: "Give me a bench and I'll stop guessing."
-- **how?** today "Build, then Workbench." / "tap it to pick a project." → **new** Amy: "Build, then Workbench. Tap it to pick a project."
-- **done:** **new** Amy: "First project done. It works. I'm... pleased." · **new** Lena: "amy is pleased. mark the calendar" · **new** Amy: "Lena."
+53. **new** Ben: "Amy, are you labelling the jars again?"
+54. **new** Amy: "Someone has to. Half of these don't say what's in them."
+55. Amy · **keep** *(approved, "Work it out")*: "I need a workbench, so I can test things properly."
+- **how?** today "Build, then Workbench." / "tap it to pick a project." → **new** Amy: "Tap Build, then Workbench. Once it's up, tap it to pick a project."
+- **done:** **new** Amy: "My first project is finished, and it actually works!" · **new** Lena: "omg amy used an exclamation mark" · **new** Amy: "Lena."
 
 ### 3.11 Hold the Line · `HV['Hold the Line']` (Marcus)
 
-56. Marcus · **keep** *(approved, "A fence that holds")*: "They come from the north. Let's make that harder."
-- **how?** today "Build, then Wood Fence." / "drag along the lines, then Confirm." → **new** Marcus: "Build. Wood Fence." / "Drag along the lines, then Confirm. Ten pieces for now."
-- **done:** **new** Marcus: "Ten pieces. It holds." · **new** Ben: "Can I still reach the barn?" · **new** Marcus: "There's a gate."
+56. Marcus · **keep** *(approved, "A fence that holds")*: "Most of them come from the north. We should build a fence there."
+- **how?** today "Build, then Wood Fence." / "drag along the lines, then Confirm." → **new** Marcus: "Tap Build, then Wood Fence." / "Drag along the lines, then Confirm. Ten pieces is enough for now."
+- **done:** **new** Marcus: "That's ten pieces of fence up. It should slow them down." · **new** Ben: "Can I still get to the barn?" · **new** Marcus: "Yes, Ben. We'll put a gate in."
 
 ### 3.12 Go Out There · `HV['Go Out There']` (Lena)
 
-57. **new** Lena: "i've picked this yard clean"
-58. Lena · **keep** *(approved, "See what's left")*: "we can't live on what's in this yard"
-- **how?** today "tap Explore, pick a place." / "leave a fighter at home." → **new** Lena: "tap Explore, pick a place" / **new** Marcus: "Leave a fighter at home." *(Marcus breaks in: the teaching line is his, and it is how he cares)*
-- **done:** **new** Lena: "bag's packed 🎒" · **new** Amy: "Be careful. Please." · **new** Marcus: "Back before dark."
+57. **new** Lena: "i've searched this whole yard like three times"
+58. Lena · **keep** *(approved, "See what's left")*: "there's nothing left to find here. we need to go out and look"
+- **how?** today "tap Explore, pick a place." / "leave a fighter at home." → **new** Lena: "tap Explore, pick a place" / **new** Marcus: "And leave a fighter here to guard the place." *(Marcus breaks in: the teaching line is his, and it is how he cares)*
+- **done:** **new** Lena: "ok we're heading out 🎒" · **new** Amy: "Please be careful out there." · **new** Marcus: "Try to be back before dark."
 
 ### 3.13 More Land · `HV['More Land']` (Marcus)
 
 59. **new** Ben: "Ow."
 60. **new** Lena: "sorry!!"
 61. **new** Ben: "That was my foot"
-62. Marcus · **keep** *(approved, "Room to grow")*: "We're tripping over each other."
-- **how?** today "tap Town, then Expand territory." → **new** Marcus: "Town. Expand territory." / "It costs renown, wood and scrap."
-- **done:** **new** Ben: "Room! ...and more fence to watch" 
+62. Marcus · **keep** *(approved, "Room to grow")*: "We're running out of room. We should claim more land."
+- **how?** today "tap Town, then Expand territory." → **new** Marcus: "Tap Town, then Expand territory." / "It'll cost us renown, wood and scrap."
+- **done:** **new** Ben: "Look at all this space! It's more fence to guard, but still" 
 
 ### 3.14 Apps arriving (the cards in the chat · `APP_IN`)
 Each card keeps its icon and "Installed ✓"; the line before it is new, in the sender's voice. The notification text stays (`More installed · the chat lives in Messages.`).
-- [more] today card by Marcus "the chat lives in Messages." → **new** Marcus: "Added a shortcut. The chat's in Messages now." + card
-- [people] today card by Lena "see who does what." → **new** Lena: "put 'people' on your phone. see who does what" · **new** Lena: "so you stop asking where marcus is" · **new** Marcus: "I'm at the fence."
-- [town] today card by Marcus "how the Haven is doing." → **new** Marcus: "Town's on there. How the Haven is doing." 
-- [explore] today card by Amy "Amy found a road map." → **new** Amy: "Found a road map in the shed. It's on your phone now." · **new** Lena: "ooh. adventure"
+- [more] today card by Marcus "the chat lives in Messages." → **new** Marcus: "I put this chat on your phone. You'll find it in Messages." + card
+- [people] today card by Lena "see who does what." → **new** Lena: "i put the people app on your phone. it shows what everyone's doing" · **new** Lena: "so you can stop asking me where marcus is" · **new** Marcus: "I'm at the fence. I'm always at the fence."
+- [town] today card by Marcus "how the Haven is doing." → **new** Marcus: "You've got the Town app now too. It shows how we're all doing." 
+- [explore] today card by Amy "Amy found a road map." → **new** Amy: "I found a road map in the shed, so I put it on your phone." · **new** Lena: "ooh let's go somewhere"
 
 ### 3.15 Dusk · Moth's first call (45, "Day 1") · echo in the chat
-- Lena · **keep** *(approved)*: "who talks like that? ...i kind of like him."
-- Marcus · **keep** *(approved)*: "He's right about the dark. Walls up."
-- **new** Ben: "Sounds like Uncle's old radio. Same hum."
-- **new** Amy: "He can't hear us. He talks anyway."
-- **new** Lena: "that's sad. i like him more"
+- Lena · **keep** *(approved)*: "who is this guy? he sounds so lonely. i kind of like him"
+- Marcus · **keep** *(approved)*: "He's right, they come when it gets dark. We need a fence up."
+- **new** Ben: "My uncle had the radio on out here every night. It's nice to hear one again."
+- **new** Amy: "He doesn't even know if anyone's listening. He just keeps talking."
+- **new** Lena: "ok that's sad. now i like him even more"
 
 ### 3.16 You made it · the first 06:00 · `madeIt()`
 today: Lena "we made it." · photo · Marcus "night one. done."
 - Lena · **keep**: "we made it."
 - photo · **keep** (the four at dawn)
-- **new** Lena: "dont look at my hair"
-- Marcus: today "night one. done." → **new** (the approved line of 45): "Still standing. Good." ⚑ *(replaces a stand-in line, and gets Marcus's capitals back)*
-- **new** Lena (approved, 45): "i hate mornings. this one's ok."
-- **new** Amy (approved, 45): "Everyone breathing. Count again anyway."
-- **new** Ben (approved, 45): "Kettle's on. No hurry."
-- **new** Lena: "ben is it coffee"
-- **new** Ben: "Tea. Don't get excited."
+- **new** Lena: "don't look at my hair in this lol"
+- Marcus: today "night one. done." → **new** (the approved line of 45): "We made it through the night. Good work, everyone." ⚑ *(replaces a stand-in line, and gets Marcus's capitals back)*
+- **new** Lena (approved, 45): "i normally hate mornings. i'll take this one though"
+- **new** Amy (approved, 45): "Is anyone hurt? Let me take a look at everyone before you eat."
+- **new** Ben (approved, 45): "The kettle's on. Tea in five minutes!"
+- **new** Lena: "ben is there any coffee"
+- **new** Ben: "No coffee, sorry 😅 Only tea."
 
 *(The four lines from 45 are approved but are not in the chat yet: counted here as **new** in the chat, not as new words.)*
 
 ### 3.17 Echoes of the run's choice · Day 2 (45, "Act 3")
 **If you kept running:**
-- Ben · **keep** *(approved, 45)*: "I keep hearing that man on the road. We did what we had to." → ⚑ split in two: "I keep hearing that man on the road." / "We did what we had to."
-- **new** Amy: "We did. It doesn't make it quiet."
-- **new** Marcus: "Eat something. All of you."
+- Ben · **keep** *(approved, 45)*: "I keep hearing that man on the road. We did what we had to." → ⚑ split in two: "I keep thinking about that man we left on the road." / "I know we had to. I just feel bad."
+- **new** Amy: "So do I, Ben. I don't think that goes away."
+- **new** Marcus: "If we'd stopped, we'd all be dead. Come and get some breakfast."
 
 **If you helped him:**
-- Lena · approved, 45: "you stopped for that man. i'd have kept running. don't tell marcus" → ⚑ split: "you stopped for that man. i'd have kept running" / "don't tell marcus"
+- Lena · approved, 45: "you stopped for that man. i'd have kept running. don't tell marcus" → ⚑ split: "i can't believe you stopped for that man. i would've kept running" / "don't tell marcus i said that"
 - **new** Marcus: "I'm in this chat, Lena."
-- **new** Lena: "yeah i know. hi marcus 🙃"
-- **new** Marcus: "We stopped for ten seconds. That's all it was."
-*(⚑ Question for the owner: "don't tell marcus" is a joke only if Marcus can read it. In the group chat he can, so he answers. If you want it to stay a secret, it becomes a private thread, Lena to you, with the first two lines only.)*
+- **new** Lena: "oh. hi marcus 🙃"
+- **new** Marcus: "It was the right thing to do. Just don't make a habit of it."
+*(⚑ Question for the owner: "don't tell marcus i said that" is a joke only if Marcus can read it. In the group chat he can, so he answers. If you want it to stay a secret, it becomes a private thread, Lena to you, with the first two lines only.)*
 
 ### 3.18 Act 2 to 4 spoken lines (camp, farm) · no change
 The camp, run and farm lines of 45 section 8 are spoken in the scene, before the chat exists, so they are not chat texts. They are kept as approved. Not counted.
@@ -860,35 +860,35 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 ### 3.19 Day 2 and after: the scenes in code (`SCENES`, 14-missions-events.js)
 
 **beans** (spoken at the fire, kept in the chat)
-- Ben **keep**: "Beans again." · Lena **keep**: "you say that like there's a menu" · Marcus **keep** *(approved, owner kept it)*: "A year of beans. I've stopped tasting them. Doesn't stop me being hungry."
-- **new** Ben: "Amy gave me half of hers again"
-- **new** Amy: "I wasn't hungry."
-- **new** Marcus: "Eat it."
+- Ben **keep**: "It's beans again. Sorry, everyone." · Lena **keep**: "like it was ever going to be anything else" · Marcus **keep** *(approved, owner kept it)*: "I've eaten beans for a year. I can't even taste them any more, and I'm still hungry after."
+- **new** Ben: "Amy, you gave me half your breakfast again. Are you okay?"
+- **new** Amy: "I'm fine. I just wasn't hungry."
+- **new** Marcus: "Eat something, Amy. We need you healthy."
 
 **rot** (Lena on patrol; texts)
 1. [photo] Lena · **keep**: "last week's pile"
-2. Lena · **keep**: "burn pile's ready"
-3. **new** Ben: "Oh. That's... a lot."
-4. Amy · **keep**: "They didn't look like that at first. They were grey."
-5. Lena: "a year and they still don't smell. I'll never get used to it" ⚑ → "a year and they still don't smell. i'll never get used to it" *(case only)*
-6. Ben · **keep**: "Crows still won't go near them."
-7. Amy · **keep**: "A year in the open. They should be bones."
-8. Marcus · **keep**: "Burn them anyway."
+2. Lena · **keep**: "they're ready to burn"
+3. **new** Ben: "Oh wow. That's a lot of bodies."
+4. Amy · **keep**: "They were grey when we killed them. Now look at the colour of them."
+5. Lena: "a year and they still don't smell. I'll never get used to it" ⚑ → "and they don't smell. it's been a year and they never smell. it's so creepy" *(case only)*
+6. Ben · **keep**: "Even the crows won't go near them."
+7. Amy · **keep**: "Some of them have been dead for a year. They should be bones by now."
+8. Marcus · **keep**: "I don't like it either. Let's just burn them."
 9. **new** Lena: "on it 🔥"
-10. **new** Ben: "Upwind of the garden, please 🌱"
+10. **new** Ben: "Not near the garden, please 🌱"
 
 **bite** (spoken, kept in the chat; level 1 to 5)
-- Amy · **keep**: "Bite fever. {bitten}'s burning up. It runs three days. Some don't wake." · Marcus · **keep**: "We lost two at the camp to it." · Ben · **keep** (only if there is a jar): "June said pickle juice helps with bites. I'm trying it."
-- **new** Lena: "pickles??"
-- **new** Ben: "June's gran swears by it"
-- **new** Lena: "that's a salad ben not medicine"
+- Amy · **keep**: "{bitten} has bite fever. It lasts three days, and some people don't wake up from it." · Marcus · **keep**: "We lost two people to it, back at the camp." · Ben · **keep** (only if there is a jar): "June said pickle juice helps with bites. I'm going to try it."
+- **new** Lena: "you're giving them pickles??"
+- **new** Ben: "June's gran swears by them!"
+- **new** Lena: "ben that goes in a sandwich. it's not medicine"
 
 **bite2** (the next morning)
-- {bitten} · **keep**: "I feel fine. Starving, though." · Amy · **keep**: "Huh."
-- **new** Lena: "PICKLES"
-- **new** Ben: "Told you 🥒"
-- **new** Marcus: "Amy. Write that down."
-- **new** Amy: "I am."
+- {bitten} · **keep**: "I feel fine now. I'm starving, though." · Amy · **keep**: "The fever's gone. It's completely gone."
+- **new** Lena: "THE PICKLES WORKED??"
+- **new** Ben: "I told you 🥒"
+- **new** Marcus: "Amy, write that down. We'll need it again."
+- **new** Amy: "I already am."
 
 ### 3.20 Era 1, the rest (22-STORY-TEXTS, levels 1 to 5; not yet in the build)
 
@@ -919,15 +919,15 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 - Lena: "June won't eat tins. The Kings won't either. I'm just saying." ⚑ → "june won't eat tins. the kings won't either. i'm just saying" · Marcus **keep**: "We don't know anything yet."
 
 **The toll, next morning** (Lena)
-- paid · Lena **keep** *(polished)*: "road's quiet this morning. so is the scrap pile" · **new** Ben: "Quiet's worth something." · **new** Marcus: "We'll see."
-- refused · Lena **keep** *(polished)*: "bikes on the ridge this morning. they're counting us" · **new** Marcus: "I see them. Eyes up." · **new** Amy: "Everyone inside the wall tonight."
+- paid · Lena **keep** *(polished)*: "no bikers on the road this morning. we're low on scrap now though" · **new** Ben: "I'd rather be low on scrap than get robbed." · **new** Marcus: "They'll be back for more. People like that always are."
+- refused · Lena **keep** *(polished)*: "there are bikers up on the ridge. i think they're watching us" · **new** Marcus: "I see them too. Everyone stay alert." · **new** Amy: "Then I want everyone inside the walls tonight, please."
 
 **After the first faction visit** (optional, one each, from whoever is in town)
-- Toll Kings' first text · **new** Lena: "did the bikers just text us. 'lots of pressure actually'"
-- Greenwater's first text · **new** Ben: "June from Greenwater texted! She seems lovely"
-- Quarantine Command · **new** Marcus: "Cooperate. Say nothing extra."
-- Helix · **new** Amy: "Do not answer that one."
-- Foundry · **new** Lena: "hale signs his texts with his full title. who does that"
+- Toll Kings' first text · **new** Lena: "did a biker gang just text us?? with a wave emoji??"
+- Greenwater's first text · **new** Ben: "June from Greenwater just texted! She seems really nice"
+- Quarantine Command · **new** Marcus: "That's the army. Be polite, and don't tell them more than they ask."
+- Helix · **new** Amy: "Please be careful with that one. I don't trust them."
+- Foundry · **new** Lena: "who signs a text with their full job title lol"
 
 ### 3.21 Quiet mornings (22, "Quiet mornings", 08:00, one a level). Spoken lines keep; a short answer is new.
 
@@ -966,21 +966,21 @@ Today every founder says the same words. New: each speaks in their voice. `{plac
 |---|---|---|---|
 | Lena | "back from {place}" | "this was in {where}" | **keep** "scan it. might be nothing" |
 | Marcus | "Back from {place}. Everyone's in one piece." | "This was in {where}." | "Scan it. Could be nothing." |
-| Amy | "We're back from {place}. No one's hurt." | "This was in {where}. I thought you should see it." | "Scan it when you can. It may be nothing." |
+| Amy | "We're back from {place}. No one's hurt." | "This was in {where}. I thought you should see it." | "Can you scan it when you have a minute?" |
 | Ben | "Back from {place}! Everyone's fine." | "Found this in {where}." | "Scan it? Might be nothing, I don't know." |
-- **new** reply (half the time, a different founder, from this pool): Marcus: "Good. Bring it in." · Amy: "Careful with it." · Lena: "ooh" · Ben: "Is anyone hungry? I'm making soup"
+- **new** reply (half the time, a different founder, from this pool): Marcus: "Good. Let's see what it says." · Amy: "Be careful with it, it looks old." · Lena: "ooh what does it say" · Ben: "Show me when you get in! I'm making soup"
 
 **A phone picked up at 06:00** (today: "the {kind} by the wall last night had a phone on it" / [phone] / "locked. still works")
 | | 1 | 3 (after the phone) |
 |---|---|---|
 | Lena | "the {kind} by the wall had a phone on it" | "locked. still turns on" |
 | Marcus | "The {kind} by the wall last night had a phone on it." | "Locked. Still works." |
-| Amy | "The {kind} by the wall had a phone. I have it." | "It's locked. It still works. Don't read it without me." |
-| Ben | "The {kind} by the wall had a phone on it. Poor soul." | "Locked but it still turns on." |
-- **new** reply (pool): Amy: "Keep it safe. Someone loved them." · Lena: "creepy. i'm looking anyway" · Marcus: "Noted."
+| Amy | "The {kind} by the wall had a phone. I have it." | "It's locked, but it still works. Can we look at it together?" |
+| Ben | "The {kind} by the wall had a phone on it. Poor soul." | "It's locked, but it still turns on." |
+- **new** reply (pool): Amy: "That belonged to somebody. Let's look after it." · Lena: "that's creepy. i'm still going to look though" · Marcus: "See if there's anything useful on it."
 
 **Missed live call** · Marcus **keep**: "call me back when you can" ⚑ → "Call me back when you can." (Marcus: capital and full stop)
-**After the Sunnyside call (V4)** · Amy **keep**: "They're still eating it." · **new** Ben: "Eating what?" · **new** Amy: "The product." · **new** Marcus: "Back on the road in ten."
+**After the Sunnyside call (V4)** · Amy **keep**: "They're still eating that food." · **new** Ben: "Why, what's wrong with it?" · **new** Amy: "I'll explain later. Just please don't eat anything from there." · **new** Marcus: "We're not staying. We'll be back on the road in ten minutes."
 
 ### 3.24 Faction threads (Messages, `FACTIONS`, 3D.388/389) · no change
 June, the Toll Kings, Quarantine Command, Okafor, Voss, Hale, Penhallow already text in short messages with "typing..." (3D.389). Their words are kept. The founders' reactions after a first visit are in 3.20.
