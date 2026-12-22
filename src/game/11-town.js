@@ -117,7 +117,15 @@ const TAP_COLLECT = true, TRAY_H = 24;   /* 3D.293: a tray holds a day's output,
 /* 3D.169 Pallet Yard: wood out of scrap at 1.5 scrap per wood. Staffed 4 wood a day, nobody on it 1.5. It waits while scrap is under the floor (default 15) */
 const PALLET_RATE = 1.5, palletFloor = () => S.palletFloor ?? 15, palletK = (b) => (b.staff ? 1 : .375);
 function palletRun(b, a) { const use = a * PALLET_RATE; if ((S.mat || 0) - use < palletFloor()) { b.palletWait = true; return 0; } b.palletWait = false; S.mat -= use; flow('mat', 'Pallet Yard', -use); return a; }
-function trayAdd(b, res, a, nm) { if (!(a > 0)) return; b.bonusRes = res; const cap = Math.max(2, a * TRAY_H), had = b.bonus || 0, put = Math.max(0, Math.min(a, cap - had)); b.bonus = had + put; b.trayCap = cap; b.trayFull = b.bonus >= cap - 1e-6; if (a > put && res !== 'rp') flow(res, 'Wasted: not collected', 0); if (b.bonus >= 1 && !S.collectHint) { S.collectHint = 1; note('important', 'Tap the bubbles over buildings to collect what they made', { banner: '👆 Tap the bubbles to collect!' }); } }
+function trayAdd(b, res, a, nm) { if (!(a > 0)) return; b.bonusRes = res; const cap = Math.max(2, a * TRAY_H), had = b.bonus || 0, put = Math.max(0, Math.min(a, cap - had)); b.bonus = had + put; b.trayCap = cap; b.trayFull = b.bonus >= cap - 1e-6; if (a > put && res !== 'rp') flow(res, 'Wasted: not collected', 0); trayTeach(b, res); if (b.bonus >= 1 && !S.collectHint) { S.collectHint = 1; note('important', 'Tap the bubbles over buildings to collect what they made', { banner: '👆 Tap the bubbles to collect!' }); } }
+/* 3D.618 (fresh-player check, 20 Dec: all four players ran out of water with FULL barrels beside them; the one banner went by unread):
+   the four say it in the chat, once when the first bubble of water or food can be tapped and once when a tray first fills up. */
+function trayTeach(b, res) {
+  if ((res !== 'water' && res !== 'food') || typeof phoneOn !== 'function' || !phoneOn() || !S.hv || S.hvOff) return; const T = (S.trayTeach = S.trayTeach || {});
+  if (!T.first && b.bonus >= 1) { T.first = 1; hvBurst(res === 'water' ? [['Ben', "Barrel's got water in it."], ['Ben', 'Tap the bubble over it to bring it in.'], ['Lena', 'nothing comes in by itself. learned that the hard way']] : [['Ben', 'First beans are up.'], ['Ben', 'Tap the bubble over the plot to bring them in.']], { notif: true }); }
+  else if (!T.full && b.trayFull) { T.full = 1; hvBurst([['Lena', `the ${DEFS[b.type].name.toLowerCase()} is full`], ['Lena', "nothing else goes in till someone taps it"]], { notif: true }); }
+}
+const trayWaiting = (r) => world.buildings.filter((b) => b.bonusRes === r && (b.bonus || 0) >= 1).sort((a, b) => b.bonus - a.bonus);
 function collectBonus(b) { statAdd('trays');
   const r = b.bonusRes, n = TAP_COLLECT ? Math.round((b.bonus || 0) * 10) / 10 : Math.floor(b.bonus || 0); if (!r || n < 1) return false;
   const room = r === 'rp' ? 1e9 : r === 'water' || r === 'food' ? supplyCap() - (S[r] || 0) : r === 'mat' ? 1e9 : resCap(r) - (S[r] || 0), got = Math.max(0, Math.min(n, TAP_COLLECT ? room : Math.floor(room)));

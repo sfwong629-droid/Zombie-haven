@@ -49,7 +49,8 @@ const INTRO = {
   'f:fire': ['🔥', 'Fire', 'A burning building spreads fire and stops working.', 'People rush to put it out; Firefighter Turnout Gear helps. Burnt buildings can be repaired.'],
   'f:trader': ['🛒', 'The trader', 'A travelling trader visits by day with goods to swap.', 'Trade spare food or water for what you lack. They leave at dusk.'],
 };
-const introOff = () => !!S.introOff || (/[?&]test=/.test(location.search) && !window.ZH_INTRO);
+const introOff = () => !!S.introOff || !!S.notesOff ||   /* 3D.618 (fresh-player check, 20 Dec): "No more tips" on a zombie card turns off the cards only (S.notesOff); it used to set S.introOff, which also silenced the four's tutorial texts */
+  (/[?&]test=/.test(location.search) && !window.ZH_INTRO);
 function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;   /* 3D.152 no tips on the test pages */
   S.intro = S.intro || {}; if (S.intro[key]) return false; const d = INTRO[key] || (key.startsWith('b:') && DEFS[key.slice(2)] && [ '🏗️', DEFS[key.slice(2)].name, BDESC[key.slice(2)] || '', 'Tap it to see how it is doing, who works there and what it needs.' ]); if (!d) return false;
   S.intro[key] = S.day || 1; if (introOff()) return true;
@@ -60,11 +61,11 @@ function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;  
     const one = String(d[3]).split(/(?<=\.)\s/)[0], kind = key.startsWith('boss:') ? 'New boss' : key === 'z:raider' ? 'New enemy' : 'New zombie';
     showEventPopup({ title: '', text: `<div class="tipP">${pic || `<div class="tipEm">${d[0]}</div>`}<small class="tipK">${kind}</small><b class="tipN">${esc(d[1])}</b><div class="tipL">${one}</div>`
       + `<div class="tipMore"><button class="tipMb" type="button" onclick="this.parentNode.classList.toggle('open')">More <i>›</i></button><div class="tipF"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div></div></div>`,
-      buttons: [{ label: 'Got it', rec: true }, { label: 'No more tips', fn: () => { S.introOff = true; hvQuiet(); say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
+      buttons: [{ label: 'Got it', rec: true }, { label: 'No more tips', fn: () => { S.notesOff = true; say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
     return true;
   }
   showEventPopup({ title: `${d[0]} NEW: ${d[1].toUpperCase()}`, text: `${pic}<div style="text-align:left"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div><div class="sm" style="margin-top:8px">Field Notes keeps every note: Guide → Field Notes.</div>`,
-    buttons: [{ label: 'Got it' }, { label: 'No more tips', fn: () => { S.introOff = true; hvQuiet(); say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
+    buttons: [{ label: 'Got it' }, { label: 'No more tips', fn: () => { S.notesOff = true; say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
   return true;
 }
 /* 3D.102 the opening cutscene of a new game (owner): four survivors run off the north-east highway with two zombies on their heels,
@@ -160,7 +161,7 @@ function introTick() {   /* every few seconds: what is new on screen? */
 function fieldNotesHtml() {
   const seen = Object.keys(S.intro || {}).filter((k) => INTRO[k] || k.startsWith('b:'));
   const rows = seen.map((k) => { const d = INTRO[k] || ['🏗️', DEFS[k.slice(2)] ? DEFS[k.slice(2)].name : k, BDESC[k.slice(2)] || '', '']; return `<details class="card"><summary style="font-size:19px;color:var(--gold)">${d[0]} ${d[1]}</summary><div style="margin-top:4px">${d[2]}${d[3] ? '<br><b>Tip:</b> ' + d[3] : ''}</div></details>`; }).join('');
-  return `<div class="card"><b>📓 Field Notes</b> <span class="sm">${seen.length} found</span><br><button class="act" id="gTips">${S.introOff ? 'Turn tips back on' : 'Turn tips off'}</button></div>` + (rows || '<div class="sm">Nothing yet: notes appear as you meet new zombies, people and buildings.</div>');
+  return `<div class="card"><b>📓 Field Notes</b> <span class="sm">${seen.length} found</span><br><button class="act" id="gTips">${S.introOff || S.notesOff ? 'Turn tips back on' : 'Turn tips off'}</button></div>` + (rows || '<div class="sm">Nothing yet: notes appear as you meet new zombies, people and buildings.</div>');
 }
 const GUIDE_TXT = [
   ['Moving around', 'Drag to look around, pinch to zoom. ⌖ jumps back to the town. 1× / 2× / 3× changes the game speed.'],
@@ -190,14 +191,14 @@ function guidePhone() {
   const note = (k) => INTRO[k] || ['🏗️', DEFS[k.slice(2)] ? DEFS[k.slice(2)].name : k, BDESC[k.slice(2)] || '', ''];
   const g = GUIDE[S.guide || 0];
   $('ib').innerHTML = `<div class="phSet phGuide"><div class="phCard">${row('gGoals', 'target', '#e0563b', 'Goals', g && guideActive() ? esc(g.name || '') : '')}${row('gLog2', 'log', '#8a6cd8', 'Event log')}</div>`
-    + `<div class="phSec">Field Notes · ${seen.length}</div><div class="phCard"><div class="phR">${I('bell', '#e0a42e')}<span class="k">Tips</span><span class="v"></span><button class="tgl${S.introOff ? '' : ' on'}" id="gTips" role="switch" aria-checked="${!S.introOff}" aria-label="Tips"><i></i></button></div>`
+    + `<div class="phSec">Field Notes · ${seen.length}</div><div class="phCard"><div class="phR">${I('bell', '#e0a42e')}<span class="k">Tips</span><span class="v"></span><button class="tgl${S.introOff || S.notesOff ? '' : ' on'}" id="gTips" role="switch" aria-checked="${!(S.introOff || S.notesOff)}" aria-label="Tips"><i></i></button></div>`
     + (seen.length ? seen.map((k) => `<div class="phR" data-note="${esc(k)}" role="button"><span class="phIc gEm">${note(k)[0]}</span><span class="k">${esc(note(k)[1])}</span><span class="v"></span>${ch}</div>`).join('') : `<div class="phR"><span class="k dim">None yet</span></div>`) + `</div>`
     + `<div class="phSec">How to play</div><div class="phCard">${GUIDE_TXT.map(([t], i) => `<div class="phR" data-topic="${i}" role="button">${I(GUIDE_IC[i] || 'question', ['#3d8fe0', '#e08a2e', '#4caf6d', '#d0a030', '#8d8f96', '#e0563b', '#5aa0c8', '#d0609a', '#7a6cd0', '#3a9a8a', '#d4a72c', '#6e7b4f', '#e0b030', '#b0703a', '#c04848'][i % 15])}<span class="k">${t}</span><span class="v"></span>${ch}</div>`).join('')}</div>`
     + `<div class="phFootN">Version ${VERSION}</div></div>`;
   showPanel('Guide');
   $('gGoals').onclick = () => { showGoals(); panelBack = showGuide; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Guide'; };
   $('gLog2').onclick = () => { showLog(); panelBack = showGuide; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Guide'; };
-  $('gTips').onclick = () => { S.introOff = !S.introOff; if (S.introOff) hvQuiet(); showGuide(); };
+  $('gTips').onclick = () => { if (S.introOff || S.notesOff) { S.introOff = false; S.notesOff = false; } else { S.introOff = true; hvQuiet(); } showGuide(); };
   $('ib').querySelectorAll('[data-topic]').forEach((e) => { e.onclick = () => { const [t, x] = GUIDE_TXT[+e.dataset.topic]; $('ib').innerHTML = `<div class="phSet phGuide"><div class="gHero">${window.ZHIcons ? ZHIcons.svg(GUIDE_IC[+e.dataset.topic] || 'question', 64) : ''}</div><div class="phCard"><div class="phPad">${x}</div></div></div>`; showPanel(t, showGuide); }; });
   $('ib').querySelectorAll('[data-note]').forEach((e) => { e.onclick = () => { const d = note(e.dataset.note); $('ib').innerHTML = `<div class="phSet phGuide"><div class="gHero"><span class="gEmBig">${d[0]}</span></div><div class="phCard"><div class="phPad">${d[2]}${d[3] ? `<div class="phFootN in">${d[3]}</div>` : ''}</div></div></div>`; showPanel(d[1], showGuide); }; });
 }
@@ -205,7 +206,7 @@ function showGuide() {
   endBuildMode(true); closeP();
   if (phoneOn()) return guidePhone();
   $('ib').innerHTML = `<details class="card"><summary style="font-size:21px;color:var(--gold)">📓 Field Notes</summary><div style="margin-top:6px">${fieldNotesHtml()}</div></details>` + GUIDE_TXT.map(([t, x], i) => `<details class="card"${i === 0 ? ' open' : ''}><summary style="font-size:21px;color:var(--gold)">${t}</summary><div style="margin-top:4px">${x}</div></details>`).join('') + `<button class="act" id="gGoals">🎯 Goals</button><button class="act" id="gLog2">📜 Event log</button><div class="sm" style="margin-top:8px">V${VERSION}</div>`;
-  showPanel('Guide'); $('gGoals').onclick = showGoals; $('gLog2').onclick = showLog; { const tb = $('gTips'); if (tb) tb.onclick = () => { S.introOff = !S.introOff; if (S.introOff) hvQuiet(); showGuide(); }; }
+  showPanel('Guide'); $('gGoals').onclick = showGoals; $('gLog2').onclick = showLog; { const tb = $('gTips'); if (tb) tb.onclick = () => { if (S.introOff || S.notesOff) { S.introOff = false; S.notesOff = false; } else { S.introOff = true; hvQuiet(); } showGuide(); }; }
 }
 /* V2.20 tabbed panels */
 let UIM = null; const uiIconCache = {};

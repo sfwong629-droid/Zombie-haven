@@ -618,6 +618,7 @@ function relinkSurvivor(s) {
   if (s.hp <= 0) s.mode = 'down'; else if (!onErrand && !['free', 'wait', 'down', 'hospital', 'postCombat'].includes(s.mode)) { s.mode = 'free'; s.stateTicks = 80; s.activity = null; s.dest = null; }
   if (s.haul) { S[s.haul.r] = (S[s.haul.r] || 0) + s.haul.n; s.haul = null; } s.carriedLoot = null; s.carryAmt = 0; s.gjob = null; s.hammerJob = null; s.gatherAt = null;   /* V3D.23 */
   if (s.mode === 'postCombat') { s.mode = 'free'; s.stateTicks = 40; } if (!s.id) s.id = ++S.seq;
+  if (s.founder) s.resident = true;   /* 3D.618: the four were asked "wants to stay for good" in older towns */
   if (s.requested && !s.resident) s.requested = false;   /* overnight save check: the waiting "can I stay?" card is not saved, so they ask again (they never did) */
 }
 /* V2.42: try the slot, then its day backup; only a slot with no save at all falls back to the pre-V2.6 keys. A save that fails to load is copied aside and the slot is
