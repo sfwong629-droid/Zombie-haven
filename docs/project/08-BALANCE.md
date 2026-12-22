@@ -115,6 +115,8 @@ What each building does in the game now, taken from the game's own tables (`js/w
 | Ammo Bench | 4 | A Mechanic loads 16 rounds a day. |
 | Ammo Factory | 7 | With power, a Mechanic makes 64 rounds a day. A separate building, not an upgrade of the Ammo Bench. |
 
+The town holds 600 rounds plus 300 per storage tier (crates 1, storehouse 2, warehouse 3) from 3D.608; before, 60 plus 30.
+
 **Training** (each raises one survivor stat when visited)
 | Building | Opens | What it does |
 |---|---|---|

@@ -829,6 +829,8 @@ async def t_power_ammo(br, port, t):   # 3D.77 Mechanic, power for growth, limit
       ZH.stashAdd('crossbow');ZH.equip(s,'crossbow');const a0=S.ammo;s.ammo=0;ZH.reloadGun(s);out.bowFree=S.ammo===a0&&s.ammo>0;
       // ammo bench: a Mechanic makes rounds from scrap; the factory needs power
       const bn=B('ammobench');bn.staff=m;m.job='Mechanic';S.mat=50;S.ammo=0;for(let h=0;h<24;h++)ZH.newProduce(bn,ZH.Wd.DEFS.ammobench,999);out.bench=Math.round(S.ammo);out.scrapUsed=Math.round(50-S.mat);
+      // 3D.608 (owner, 21 Dec: "120 seems very low"): the bench goes on past the old limit of 120, and stops at 600 with no storage building
+      S.ammo=300;ZH.newProduce(bn,ZH.Wd.DEFS.ammobench,999);out.past=S.ammo>300;S.mat=500;S.ammo=599.9;for(let h=0;h<24;h++)ZH.newProduce(bn,ZH.Wd.DEFS.ammobench,999);out.top=S.ammo;
       const fc=B('ammofactory');fc.staff=m;fc.pw=false;const a1=S.ammo;ZH.newProduce(fc,ZH.Wd.DEFS.ammofactory,999);out.facDark=S.ammo===a1;
       try{const sv=JSON.parse(ZH.serialize());out.saved=sv.S.ammo===S.ammo}catch(e){out.saved=e.message}return out}""")
     t.ok(r['sup'] == 4 and r['need'] == 5, f"one generator gives 4 power; pump 1 + cold store 1 + factory 2 + radio 1 want 5 {r}")
@@ -838,6 +840,7 @@ async def t_power_ammo(br, port, t):   # 3D.77 Mechanic, power for growth, limit
     t.ok(r['dry'] and 'Empty gun' in r['swing'] and r['back'] and r['reload'] == 12, f"out of ammo they swing the gun, then reload when there is ammo {r}")
     t.ok(r['bowFree'], f"crossbows never need ammo {r}")
     t.ok(14 <= r['bench'] <= 24 and 3 <= r['scrapUsed'] <= 6, f"an Ammo Bench makes about 16 rounds a day for about 4 scrap {r}")
+    t.ok(r['past'] and abs(r['top'] - 600) < .01, f"the ammo stock goes past 120 and stops at 600 with no storage {r}")
     t.ok(r['facDark'] and r['saved'] is True, f"the Ammo Factory does nothing without power; ammo saves {r}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
