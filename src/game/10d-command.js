@@ -119,7 +119,7 @@ function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter 
   const z = z0 && L.length && (!u || body(z0) < body(u) || CMD.sel.includes(u.id)) ? z0 : null;   /* in a scrum the zombie wins the tap over the fighter already picked */
   if (u && !z) { CMD.sel = CMD.sel.length === 1 && CMD.sel[0] === u.id ? [] : [u.id]; SFX('click'); cmdPanel(); return true; }
   if (!L.length) { say('Pick a fighter or a team first.', true); return true; }
-  if (z) { for (const q of L) { ordFx(q.w, z.w, CMD_COL[q.cmd.tm] || CMD_COL[0], true); q.cmd.order = z; q.cmd.moveTo = null; q.cmd.stand = false; } CMD.mark = null; SFX('click'); floats.push({ w: { ...z.w }, t: '⚔', col: '#ff8a7a', a: 45 }); cmdPanel(); return true; }
+  if (z) { for (const q of L) { ordFx(q.w, z.w, CMD_COL[q.cmd.tm] || CMD_COL[0], true, false, z); q.cmd.order = z; q.cmd.moveTo = null; q.cmd.stand = false; } CMD.mark = null; SFX('click'); floats.push({ w: { ...z.w }, t: '⚔', col: '#ff8a7a', a: 45 }); cmdPanel(); return true; }
   const t = unproject(px, py); if (!nearTown(t, 4)) { say('Too far from the Haven.', true); return true; }
   let n = 0; L.forEach((q, i) => { let w = { x: t.x + (L.length > 1 ? ((i % 3) - 1) * .7 : 0), y: t.y + Math.floor(i / 3) * .7 }, gx = Math.floor(w.x), gy = Math.floor(w.y);
     if (!Wd.walkable(world, gx, gy)) { const c = Wd.nearestWalkable(world, gx, gy); if (!c) return; w = { x: c.x + .5, y: c.y + .5 }; }
@@ -177,29 +177,43 @@ function cmdPanel() {
   el.innerHTML = list + (CMD.list ? '' : ctx0) + chips + `<div class="shBtns"><button data-c="list" class="${CMD.list ? 'on' : ''}">👥 Squad</button><button data-c="med" ${medkits() >= 1 ? '' : 'disabled'}>✚ Medkit <small>${medkits()}</small></button><button data-c="throw" class="${CMD.throwMode ? 'on' : ''}" ${exN ? '' : 'disabled'}>💣 Throw <small>${exN}</small></button><button data-c="back" class="cmdBack">Hand back</button></div>`;
   document.documentElement.style.setProperty('--cmdH', Math.round((innerHeight - el.getBoundingClientRect().top + 8) / (typeof UI_U === 'number' && UI_U > 0 ? UI_U : 1)) + 'px');   /* 3D.452: the line of text ("Tap where to throw.") sits above the bar, not under it */
 }
-/* 3D.532 (W320; owner, 15 Dec: "B: dot trail"): an order shows once and fades. A short trail of small dots in the team's colour runs from the fighter to the
-   target and goes out within about a second, ending in a ring on the ground that fades too (a red ring on the zombie for an attack order). No line stays while a
-   fighter is picked. Used by Take command in town and by the stronghold and raid squads' tap to walk (19-strongholds.js). */
-const ORD_FX = [], ORD_LIFE = 1.15, ORD_INK = '#161616', ORD_RED = '#E0482F';
-function ordFx(from, to, col, atk, sh) { if (!from || !to) return; ORD_FX.push({ t0: performance.now(), F: { x: from.x, y: from.y }, T: { x: to.x, y: to.y }, col, atk: !!atk, sh: !!sh }); if (ORD_FX.length > 24) ORD_FX.shift(); }
-function ordFxDraw(sh, pr) {   /* pr(x, y) gives the screen point of a ground spot; ellipses are sized from the ground's own scale so they lie flat like the game's rings */
-  for (let i = ORD_FX.length - 1; i >= 0; i--) if ((performance.now() - ORD_FX[i].t0) / 1000 > ORD_LIFE) ORD_FX.splice(i, 1);
-  const list = ORD_FX.filter((o) => !!o.sh === !!sh); if (!list.length) return; const cl = (v) => Math.max(0, Math.min(1, v)), lw = Math.max(.8, Math.min(1.3, hudU() / 1.1)); ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const sc = (x, y) => { const o = pr(x, y), a = pr(x + 1, y), b = pr(x, y + 1); return o && a && b ? { o, rx: Math.hypot(a.x - o.x, a.y - o.y), ry: Math.hypot(b.x - o.x, b.y - o.y) } : null; };
-  for (const o of list) { const t = (performance.now() - o.t0) / 1000, col = o.atk ? ORD_RED : o.col, dx = o.T.x - o.F.x, dy = o.T.y - o.F.y, L = Math.hypot(dx, dy) || 1, N = Math.max(6, Math.round(L * 2.2));
-    for (let i = 0; i < N; i++) { const k = .1 + .9 * (i + 1) / (N + 1), ap = .45 * i / N, a = t < ap ? 0 : cl(1 - (t - ap - .22) / .5); if (a <= 0) continue; const g = sc(o.F.x + dx * k, o.F.y + dy * k); if (!g) continue; const r = .055 + .035 * (i / N); ctx.globalAlpha = a;
-      for (const [m, c] of [[1.42, '#fff'], [1.18, ORD_INK], [1, col]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(g.o.x, g.o.y, Math.max(1.4, r * g.rx * m), Math.max(.8, r * g.ry * m), 0, 0, 7); ctx.fill(); } }
-    const ra = t < .35 ? cl(t / .15) : cl(1 - (t - .65) / .4), g = sc(o.T.x, o.T.y), pop = o.atk ? 1 : 1 + .55 * cl(1 - t / .22); if (!g || ra <= 0) continue; const r = (o.atk ? .5 : .42) * pop; ctx.globalAlpha = ra;
-    ctx.fillStyle = col; ctx.globalAlpha = ra * (o.atk ? .2 : .16); ctx.beginPath(); ctx.ellipse(g.o.x, g.o.y, r * g.rx, r * g.ry, 0, 0, 7); ctx.fill(); ctx.globalAlpha = ra;
-    for (const [w, c] of [[9.5, '#fff'], [6.6, ORD_INK], [3.4, col]]) { ctx.strokeStyle = c; ctx.lineWidth = w * lw / 1.6; ctx.beginPath(); ctx.ellipse(g.o.x, g.o.y, r * g.rx, r * g.ry, 0, 0, 7); ctx.stroke(); }
-    if (o.atk) for (let d = 0; d < 4; d++) { const c = Math.cos(d * Math.PI / 2), s = Math.sin(d * Math.PI / 2); for (const [w, cc] of [[7, '#fff'], [4.4, ORD_INK]]) { ctx.strokeStyle = cc; ctx.lineWidth = w * lw / 1.6; ctx.beginPath(); ctx.moveTo(g.o.x + c * r * g.rx * 1.18, g.o.y + s * r * g.ry * 1.18); ctx.lineTo(g.o.x + c * r * g.rx * 1.55, g.o.y + s * r * g.ry * 1.55); ctx.stroke(); } } }
-  ctx.restore(); }
-/* on the town: a ring in the team's colour under every led fighter, the letter beside it; for the picked: where they go and what they attack */
+/* 3D.532 (W320; owner, 15 Dec: "B: dot trail"): an order shows once and fades: small dots in the team's colour run from the fighter to the target, ending in a
+   mark on the ground (a red one under the zombie for an attack order). Used by Take command in town and by the stronghold and raid squads' tap to walk.
+   Owner, 22 Dec ("it seems to be just like paste on top of it", "make it seems like it's on the ground"; the rings "just so huge"): the dots, the marks and the
+   rings under led fighters are painted on the 3D ground (render3d.js, syncOrders), so people, props and walls cover them; the dots follow the way the
+   fighter will really walk; the rings are the width of the fighter's feet. This file only says what to paint (ordMarks). */
+const ORD_FX = [], ORD_LIFE = 1.15, ORD_RED = '#E0482F', ORD_STEP = .36;
+function ordStepOk(sh, a, b) { return sh ? !!shOpen(b.x, b.y, 'u') : Wd.walkable(world, b.x, b.y) && Wd.stepOk(world, a.x, a.y, b.x, b.y); }
+function ordClear(sh, p, q) {   /* a straight line on open ground, tile by tile */
+  const cell = sh ? shCell : tileOf, n = Math.max(1, Math.ceil(dist(p, q) / .08)); let c = cell(p);
+  for (let i = 1; i <= n; i++) { const d = cell({ x: p.x + (q.x - p.x) * i / n, y: p.y + (q.y - p.y) * i / n }); if (d.x === c.x && d.y === c.y) continue;
+    if (d.x !== c.x && d.y !== c.y) { const m = { x: d.x, y: c.y }, k = { x: c.x, y: d.y }; if (!ordStepOk(sh, c, m) || !ordStepOk(sh, m, d) || !ordStepOk(sh, c, k) || !ordStepOk(sh, k, d)) return false; }
+    else if (!ordStepOk(sh, c, d)) return false; c = d; }
+  return true; }
+function ordRoute(from, to, sh) {   /* the way there: the walkers' own path, pulled straight where the ground is open, its corners rounded; null when there is none */
+  let P; if (sh) P = shPath(from, to, 'u'); else { const q = Wd.findPath(world, tileOf(from), tileOf(to), false, 0); P = q && q.map((t) => ({ x: t.x + .5, y: t.y + .5 })); if (P) { P.pop(); P.push({ x: to.x, y: to.y }); } }
+  if (!P) return null; P = [{ x: from.x, y: from.y }, ...P]; const out = [P[0]];
+  for (let i = 0; i < P.length - 1;) { let j = P.length - 1; while (j > i + 1 && !ordClear(sh, P[i], P[j])) j--; out.push(P[j]); i = j; }
+  let R = out; for (let r = 0; r < 2 && R.length > 2; r++) { const N = [R[0]]; for (let i = 1; i < R.length - 1; i++) for (const [o, k] of [[R[i - 1], .25], [R[i + 1], .25]]) N.push({ x: R[i].x + (o.x - R[i].x) * k, y: R[i].y + (o.y - R[i].y) * k }); N.push(R[R.length - 1]); R = N; }
+  return R; }
+function ordDots(R, end) {   /* evenly spaced dots along the way, clear of the fighter's feet and of the mark at the end */
+  const L = []; let len = 0; for (let i = 1; i < R.length; i++) len += dist(R[i - 1], R[i]);
+  const room = len - .34 - end; if (room <= 0) return L; const n = Math.min(40, Math.floor(room / ORD_STEP) + 1), gap = n > 1 ? room / (n - 1) : 0; let i = 1, at = 0;
+  for (let k = 0; k < n; k++) { const d = .34 + gap * k; while (i < R.length - 1 && at + dist(R[i - 1], R[i]) < d) { at += dist(R[i - 1], R[i]); i++; } const l = dist(R[i - 1], R[i]) || 1, f = Math.min(1, (d - at) / l); L.push({ x: R[i - 1].x + (R[i].x - R[i - 1].x) * f, y: R[i - 1].y + (R[i].y - R[i - 1].y) * f }); }
+  return L; }
+function ordFx(from, to, col, atk, sh, z) { if (!from || !to) return; const R = ordRoute(from, to, !!sh); ORD_FX.push({ t0: performance.now(), F: { x: from.x, y: from.y }, T: { x: to.x, y: to.y }, z, col, atk: !!atk, sh: !!sh, dots: R ? ordDots(R, atk ? .34 : .26) : [] }); if (ORD_FX.length > 24) ORD_FX.shift(); }
+function ordMarks() {   /* what lies on the ground this frame: { k: dot | ring | aim, x, y, r (tiles), col, a }; asked for by the 3D view */
+  const now = performance.now(), sh = !!(S.sh && S.sh.view), out = [], cl = (v) => Math.max(0, Math.min(1, v)); for (let i = ORD_FX.length - 1; i >= 0; i--) if ((now - ORD_FX[i].t0) / 1000 > ORD_LIFE) ORD_FX.splice(i, 1);
+  if (!sh && CMD) for (const q of cmdFighters()) { if (!q.cmd || insideBuilding(q)) continue; const on = CMD.sel.includes(q.id); out.push({ k: 'ring', x: q.w.x, y: q.w.y, r: on ? .19 : .165, col: on ? '#c6f24e' : CMD_COL[q.cmd.tm] || CMD_COL[0], a: on ? .9 : .5 }); }
+  for (const o of ORD_FX) { if (o.sh !== sh) continue; const t = (now - o.t0) / 1000, col = o.atk ? ORD_RED : o.col, N = o.dots.length;
+    o.dots.forEach((d, i) => { const ap = .4 * i / N, a = t < ap ? 0 : cl((t - ap) / .08) * cl(1 - (t - ap - .25) / .45); if (a > 0) out.push({ k: 'dot', x: d.x, y: d.y, r: .06, col, a: a * .92 }); });
+    const a = t < .35 ? cl(t / .15) : cl(1 - (t - .7) / .4); const at = o.z && o.z.w && o.z.hp > 0 ? o.z.w : o.T; if (a > 0) out.push({ k: o.atk ? 'aim' : 'ring', x: at.x, y: at.y, r: (o.atk ? .27 : .18) * (1 + .4 * cl(1 - t / .22)), col, a: a * .9 }); }
+  return out; }
+/* on the town: the team's letter by every led fighter's feet and their stance (the ring under them is on the ground, ordMarks) */
 function drawCmd() {
-  ordFxDraw(false, project); if (!CMD) return; const tw = TWs(), u = hudU(); ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const q of cmdFighters()) { if (!q.cmd || insideBuilding(q)) continue; const p = project(q.w.x, q.w.y), on = CMD.sel.includes(q.id), col = CMD_COL[q.cmd.tm] || CMD_COL[0];
-    ctx.strokeStyle = on ? '#c6f24e' : col; ctx.lineWidth = (on ? 4 : 2.5) * u; ctx.shadowColor = on ? '#c6f24e' : col; ctx.shadowBlur = 6 * u; ctx.beginPath(); ctx.ellipse(p.x, p.y, (on ? .36 : .3) * tw, (on ? .18 : .15) * tw, 0, 0, 7); ctx.stroke(); ctx.shadowBlur = 0;
-    const bx = p.x + .34 * tw, by = p.y + .1 * tw, r = 9 * u; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = `800 ${Math.round(12 * u)}px system-ui, sans-serif`; ctx.fillText('AB'[q.cmd.tm] || 'A', bx, by + .5);
-    if (q.cmd.st && q.cmd.st !== 'attack') { ctx.font = `600 ${Math.round(12 * u)}px system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(CMD_STANCE[q.cmd.st].icon, p.x - .36 * tw, by); } }
+  if (!CMD) return; const tw = TWs(), u = hudU(); ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const q of cmdFighters()) { if (!q.cmd || insideBuilding(q)) continue; const p = project(q.w.x, q.w.y), col = CMD_COL[q.cmd.tm] || CMD_COL[0], bx = p.x + .16 * tw + 2 * u, by = p.y + .07 * tw;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx, by, 6 * u, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.font = `800 ${Math.round(8.5 * u)}px system-ui, sans-serif`; ctx.fillText('AB'[q.cmd.tm] || 'A', bx, by + .5);
+    if (q.cmd.st && q.cmd.st !== 'attack') { ctx.font = `600 ${Math.round(12 * u)}px system-ui, sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText(CMD_STANCE[q.cmd.st].icon, p.x - .19 * tw - 6 * u, by); } }
   ctx.restore();
 }
