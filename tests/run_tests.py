@@ -1963,6 +1963,39 @@ async def t_bldsave(br, port, t):   # overnight bug hunt, 20 Dec: what a buildin
     t.ok(after['noStaff'] and after['noStaffLater'], f"\"Nobody works here\" is kept: {before['noStaff']} -> {after['noStaff']}, an hour later {after['noStaffLater']}")
     t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
 
+async def t_zsave(br, port, t):   # owner, 22 Dec ("one and two"): zombies, raiders and the boss are saved; before, S.z was emptied on every load (a reload mid boss night kept 3 of 46 and the night was over)
+    ctx, pg, errs = await open_game(br, port, 'zsave1')
+    before = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.hour=22;
+      for(const k of ['walker','walker','runner','crawler','brute','spitter','digger'])ZH.spawn(18,12,k);
+      for(let i=0;i<3;i++)S.z.push({type:'raider',human:true,fk:'drifters',w:{x:20+i*.5,y:14},home:{x:2,y:14},pw:1,hp:60,max:60,cool:30,phase:0,mode:'idle',stateTicks:10,target:null,path:null,loot:{food:0,water:0,mat:0},esc:i===1});ZH.spawnBoss(null,false);ZH.step(200);
+      const live=S.z.filter(z=>z.hp>0),b=live.find(z=>z.type==='boss');if(b){b.hp=Math.round(b.max*.6)}
+      const o={n:live.length,kinds:live.map(z=>(z.human?'human':z.type)).sort().join(','),boss:b?Math.round(b.hp)+'/'+b.max:null,bossOn:S.bossOn,
+        hum:live.filter(z=>z.human).length,pos:live.slice(0,3).map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1))};
+      ZH.saveGame();return o}""")
+    save = await pg.evaluate("()=>localStorage.getItem('zombieHavenR1')"); await ctx.close()
+    ctx, pg, errs2 = await open_game(br, port, 'zsave2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
+    after = await pg.evaluate("""()=>{const S=ZH.S;const live=S.z.filter(z=>z.hp>0),b=live.find(z=>z.type==='boss');
+      const o={n:live.length,kinds:live.map(z=>(z.human?'human':z.type)).sort().join(','),boss:b?Math.round(b.hp)+'/'+b.max:null,bossOn:S.bossOn,hum:live.filter(z=>z.human).length,
+        pos:live.slice(0,3).map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1)),allpos:live.map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1)),links:live.filter(z=>z.target||z.path||z.bldT).length};
+      ZH.step(600);const b2=S.z.find(z=>z.type==='boss'&&z.hp>0);o.bossStill=!!b2;o.bossOnLater=S.bossOn;o.moving=S.z.filter(z=>z.hp>0&&z.mode!=='idle'&&z.mode!=='appear').length;return o}""")
+    print('      zsave:', before, after)
+    t.ok(before['n'] >= 10 and after['n'] >= before['n'] and all(after['kinds'].split(',').count(k) >= before['kinds'].split(',').count(k) for k in set(before['kinds'].split(','))), f"every zombie and raider comes back (more may arrive while the page loads): {before['n']} ({before['kinds']}) -> {after['n']} ({after['kinds']})")
+    t.ok(before['boss'] and after['boss'] == before['boss'] and after['bossOn'] == before['bossOn'], f"the boss comes back at the health it had, still the night's boss: {before['boss']} bossOn {before['bossOn']} -> {after['boss']} bossOn {after['bossOn']}")
+    t.ok(all(any(abs(float(p.split(',')[0]) - float(q.split(',')[0])) < .4 and abs(float(p.split(',')[1]) - float(q.split(',')[1])) < .4 for q in after['allpos']) for p in before['pos']), f"they are where they were: {before['pos']} -> {after['pos']}")
+    t.ok(after['hum'] == before['hum'] and before['hum'] > 0, f"the raiders come back: {before['hum']} -> {after['hum']}")
+    t.ok(after['bossStill'] and after['bossOnLater'] == before['bossOn'] and after['moving'] > 0, f"10 game seconds on they fight on and the boss night goes on: moving {after['moving']}, boss {after['bossStill']}, bossOn {after['bossOnLater']}")
+    t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
+
+async def t_zshot(br, port, t):   # owner, 22 Dec ("one and two"): the autosave took the lock screen's town picture (a full extra 3D render) once a minute inside a game step: a stutter
+    ctx, pg, errs = await open_game(br, port, 'zshot')
+    r = await pg.evaluate("""()=>{let n=0;window.ZH3D=window.ZH3D||{};ZH3D.townShot=()=>{n++;return 'data:image/jpeg;base64,AA'};const o={phone:document.documentElement.classList.contains('phone')||!!document.querySelector('.phone, #phDock')};
+      for(let i=0;i<5;i++)ZH.saveGame();o.auto=n;
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});ZH.saveGame();o.hidden=n;delete document.hidden;ZH.saveGame(true);o.forced=n;return o}""")
+    print('      zshot:', r)
+    t.ok(r['auto'] == 0, f"ordinary saves take no town picture (was once a minute in the game step): {r['auto']} pictures in 5 saves")
+    t.ok(r['hidden'] == 1 and r['forced'] == 2, f"the picture is still taken going back to the title ({r['forced']}) and when the game goes to the background ({r['hidden']})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 async def t_dennysave(br, port, t):   # overnight bug hunt, 20 Dec: Denny's thank-you (scene dennyB2 ends by showing June's card "Come and cook for us" / "Stay where you're safe"); the scene is marked done before the card is answered, and a card is not saved, so a town saved with the card open or waiting (the app put in the background) never saw it again: no pick, no recipe, no Denny
     ctx, pg, errs = await open_game(br, port, 'dennysave1')
     a = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.food=S.water=200;S.lvl=5;S.day=12;S.hour=10;S.bittenMan='helped';S.tins=S.tins||0;const F=ZH.fac('green');F.met=true;F.att=30;S.denny={k:'B',b1:S.day-3};
@@ -2011,18 +2044,20 @@ async def t_mothname(br, port, t):   # owner, 20 Dec: "Name at level 5, confessi
 
 async def t_oldbeds(br, port, t):   # overnight bug hunt, 20 Dec: saves made before residents were saved (every save up to 3D.585, and the test towns) load with empty Tents; the hourly fill came too late for anyone going to bed before it, who then slept rough all night
     tt = json.load(open(os.path.join(ROOT, 'assets', 'testtowns', 'L15.json'))); sv = tt['save']; sv['time'] = int(time.time() * 1000)
+    sv['S']['hour'] = max(sv['S'].get('hour') or 0, 21)
+    for b in sv.get('buildings') or []: b.pop('res', None)   # the test towns were remade in 3D.597 with residents kept: take them out, as in every save up to 3D.585
     ctx, pg, errs = await open_game(br, port, 'oldbeds', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(json.dumps(sv))})}}")
     r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world;const h0=S.hour,tents=W.buildings.filter(b=>b.type==='tent'),res0=tents.reduce((a,b)=>a+(b.res||[]).length,0);
       let n=0;while(S.hour!==1&&n<20000){ZH.step(60);n+=60}
       const rough=S.sv.filter(s=>s.sleeping==='rough');return {h0,res0,tents:tents.length,sv:S.sv.length,rough:rough.length,roughHoused:rough.filter(s=>tents.some(b=>(b.res||[]).includes(s.id))).map(s=>s.name)}}""")
     print('      oldbeds:', r)
-    t.ok(r['h0'] >= 20 and r['tents'] >= 10, f"set-up: the level 15 test town (saved before residents were kept) loads in the evening with its Tents {r}")
+    t.ok(r['h0'] >= 20 and r['tents'] >= 6, f"set-up: the level 15 test town (saved before residents were kept) loads in the evening with its Tents {r}")
     t.ok(r['res0'] > 0, f"its Tents are filled at once on load, not at the next hour: {r['res0']} residents")
     t.ok(not r['roughHoused'], f"nobody with a bed in a Tent sleeps rough the first night: {r['roughHoused']}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
