@@ -990,6 +990,18 @@ function buildPosts() {
   P.build(postGroup, .02, true, 24); return true;
 }
 // ---------------------------------------------------------------- walls
+/* Electric Fence (owner, 22 Dec: "can we add some graphic to show the electric wall better?"): white insulators on every wire, a yellow
+   stripe and a glass lamp on each post, and a yellow warning sign on every third piece. The current itself is efLive, below. */
+const EF_WIRES = [.35, .7, 1.05, 1.4], EF_LAMP = 1.76, efBox = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const EF_BOLT = [[.05, .27], [-.14, -.04], [-.02, -.04], [-.06, -.25], [.14, .07], [.02, .07]];
+const efTri = (r) => new THREE.CylinderGeometry(r, r, .03, 3).rotateX(Math.PI / 2).rotateZ(Math.PI);   /* a triangle standing on its flat side */
+function efSign(P0, x, z, ry) {   /* P.fine: thin parts that get no ink outline (it would paint wires and the sign's bolt solid black) */
+  const P = P0.fine || P0;
+  const nx = Math.sin(ry), nz = Math.cos(ry), tri = efTri(1); tri.computeBoundingBox(); const up = tri.boundingBox.max.y > .9 ? 0 : Math.PI;
+  P.put(efTri(.6), '#1d1f22', M4(x, .95, z, ry, 0, up));
+  for (const k of [1, -1]) { P.put(efTri(.47), '#ffc91f', M4(x + nx * .012 * k, .95, z + nz * .012 * k, ry, 0, up));
+    P.put(new THREE.ShapeGeometry(new THREE.Shape(EF_BOLT.map(([u, v]) => new THREE.Vector2(u, v)))), '#1d1f22', M4(x + nx * .034 * k, .92, z + nz * .034 * k, ry + (k < 0 ? Math.PI : 0))); }
+}
 function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standing wall there (arms join to it)
   const s = hash(w.x, w.y);
   if (w.broken) { P.put(dode(.3, 0).scale(1.6, .45, 1.3), '#6a5a48', M4(cx, .1, cz, s * 6)); P.put(cyl(.08, .09, .7, 6), '#6f4a2c', M4(cx + .2, .12, cz - .1, s, 0, Math.PI / 2)); return; }
@@ -1003,9 +1015,10 @@ function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standi
     P.put(box(1.1, .1, .08), '#6f4a2c', M4(cx, .58, cz, alongX ? 0 : Math.PI / 2, 0, alongX ? .62 : 0));
     return;
   }
-  if (w.type === 'efence') {   // 3D.104 Electric Fence: steel posts, taut wires and white insulators
-    P.put(box(.12, 1.6, .12), '#5f666e', M4(cx, .8, cz)); P.put(new THREE.SphereGeometry(.06, 8, 6), '#f2efe8', M4(cx, 1.62, cz));
-    for (const [dx, dy] of (arms.length ? arms : [[1, 0], [-1, 0]])) for (const y of [.35, .7, 1.05, 1.4]) P.put(box(dx ? T / 2 : .025, .025, dy ? T / 2 : .025), dmg ? '#7d7466' : '#b8bec4', M4(cx + dx * T / 4, y, cz + dy * T / 4));
+  if (w.type === 'efence') {   // 3D.104 Electric Fence: the same post, wires and sign as on the lines
+    linePost(P, 'efence', cx, cz, s);
+    for (const [dx, dy] of (arms.length ? arms : [[1, 0], [-1, 0]])) for (const y of EF_WIRES) (P.fine || P).put(box(dx ? T / 2 : .035, .035, dy ? T / 2 : .035), dmg ? '#6b6257' : '#59646c', M4(cx + dx * T / 4, y, cz + dy * T / 4));
+    if ((w.x + w.y) % 3 === 1) efSign(P, cx + (has(w.x, w.y + 1) ? 0 : T / 2), cz + (has(w.x, w.y + 1) ? T / 2 : 0), has(w.x, w.y + 1) ? Math.PI / 2 : 0);
     return;
   }
   if (w.type === 'metal') {
@@ -1041,7 +1054,11 @@ function wallPiece(P, w, has, cx, cz) {   // one wall tile; has(x, y) = a standi
 const LINE_RANK = { metal: 5, efence: 4, palisade: 3, gate: 2, wood: 1 };
 function linePost(P, type, x, z, sd) {
   if (type === 'metal') { P.put(box(.46, 1.78, .46), '#8a8e92', M4(x, .89, z)); P.put(box(.54, .14, .54), '#6f7478', M4(x, 1.83, z)); return; }
-  if (type === 'efence') { P.put(box(.13, 1.62, .13), '#5f666e', M4(x, .81, z)); P.put(new THREE.SphereGeometry(.065, 8, 6), '#f2efe8', M4(x, 1.66, z)); return; }
+  if (type === 'efence') {
+    P.put(box(.14, 1.62, .14), '#4d555d', M4(x, .81, z)); P.put(efBox(.165, .13, .165), '#ffc91f', M4(x, 1.225, z)); P.put(efBox(.3, .08, .3), '#7d8186', M4(x, .04, z));
+    const F = P.fine || P; for (const y of EF_WIRES) F.put(efBox(.25, .1, .25), '#f2efe8', M4(x, y, z));
+    P.put(efBox(.17, .05, .17), '#2b3036', M4(x, 1.64, z)); F.put(new THREE.SphereGeometry(.1, 8, 6), '#6f8791', M4(x, EF_LAMP - .03, z)); return;
+  }
   if (type === 'palisade') { P.put(cyl(.15, .16, 2.25, 7), '#6a4528', M4(x, 1.12, z, sd * 6)); P.put(new THREE.ConeGeometry(.16, .34, 7), '#6a4528', M4(x, 2.4, z)); return; }
   if (type === 'gate') { P.put(cyl(.11, .12, 1.62, 7), '#5a3b23', M4(x, .81, z)); P.put(new THREE.ConeGeometry(.12, .14, 7), '#5a3b23', M4(x, 1.69, z)); return; }
   P.put(cyl(.08, .09, 1.32, 6), '#5e3e24', M4(x, .66, z, sd * 6)); P.put(new THREE.ConeGeometry(.09, .13, 6), '#5e3e24', M4(x, 1.385, z));
@@ -1059,7 +1076,7 @@ function linePanel(P, e) {
     for (const k of [-1, 1]) { for (let i = 0; i < 3; i++) put(box(.34, 1.05, .07), i % 2 ? '#8a6038' : '#7e5634', k * (.2 + i * .34), .6); put(box(1.02, .09, .08), '#6f4a2c', k * .54, .6, .05, 0, k * .62); }
     return;
   }
-  if (e.type === 'efence') { for (const y of [.35, .7, 1.05, 1.4]) put(box(L, .025, .025), dmg ? '#7d7466' : '#b8bec4', 0, y); return; }
+  if (e.type === 'efence') { for (const y of EF_WIRES) (P.fine || P).put(box(L, .035, .035), dmg ? '#6b6257' : '#59646c', M4(cx, y, cz, ry)); if ((e.x + e.y) % 3 === 1) efSign(P, cx, cz, ry); return; }
   if (e.type === 'metal') {   /* a stone wall with a darker cap; damaged: a bite out of the top */
     if (dmg) { put(box(L * .55, 1.5, .3), '#9a9a94', -L * .225, .75); put(box(L * .45, 1.0, .3), '#9a9a94', L * .275, .5); put(box(L * .55, .12, .36), '#7c7f80', -L * .225, 1.54); }
     else { put(box(L, 1.5, .3), '#9a9a94', 0, .75); put(box(L, .12, .36), '#7c7f80', 0, 1.54); for (let i = 0; i < 3; i++) put(box(.5, .04, .31), '#868682', -L / 3 + i * L / 3 + (sd - .5) * .2, .45 + (i % 2) * .5); }
@@ -1080,6 +1097,58 @@ function lineWalls(P, elist) {
   for (const o of vx.values()) { const x = o.x * T, z = o.y * T, sd = hash(o.x * 13, o.y * 7);
     if (o.best) linePost(P, o.best, x, z, sd); else P.put(cyl(.08, .1, .35, 6), '#5e3e24', M4(x, .17, z, sd * 6)); }   /* a stump where only broken pieces meet */
 }
+/* The current in the Electric Fence, shown only while the town has power (S.power, the same test the zap uses): the wires glow blue with
+   pulses running along them, the post lamps light up, now and then a small spark jumps between two wires, and a piece that shocks a zombie
+   flashes with bolts. At night it also lights the grass. All pieces share one mesh and one draw call, and the movement is in the shader, so a
+   town with over 100 pieces costs about the same as one. kind: 0 the wires, 1 a post lamp (faces the camera), 2 the light on the ground. */
+const EF_U = { uT: SWAY.uTime, uOn: { value: 0 }, uNight: { value: 0 } };
+const efMat = new THREE.ShaderMaterial({ uniforms: EF_U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: `attribute vec4 aUv; attribute float aZap; varying vec4 vU; varying float vZap;   /* aUv: along, height, seed, kind */
+  void main() { vU = aUv; vZap = aZap; vec4 q = modelViewMatrix * vec4(position, 1.); if (aUv.w > .5 && aUv.w < 1.5) { q.xy += aUv.xy * .42; q.z += .2; } if (aUv.w > 1.5) q.z += .7; gl_Position = projectionMatrix * q; }`,
+  fragmentShader: `precision highp float; uniform float uT, uOn, uNight; varying vec4 vU; varying float vZap;
+  float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+  float zig(float y, float k) { float c = y * 7., i = floor(c); return mix(h1(i + k), h1(i + 1. + k), fract(c)) - .5; }   /* a jagged line up the fence */
+  float bolt(float u, float y, float u0, float k, float w) { float d = abs(u - u0 - zig(y, k) * .42); return smoothstep(w, w * .3, d) + .35 * smoothstep(w * 5., 0., d); }
+  void main() {
+    float u = vU.x, y = vU.y, sd = vU.z, age = uT - vZap, zap = age >= 0. && age < .7 ? 1. - age / .7 : 0., g = 0., core = 0.;
+    vec3 blue = vec3(.05, .42, 1.), hot = vec3(.72, .95, 1.);
+    if (vU.w > 1.5) { float a = max(0., 1. - abs(y)); g = a * a * (.07 * uNight + .4 * zap) * uOn; gl_FragColor = vec4(blue * g, 0.); return; }
+    if (vU.w > .5) { float r = length(vU.xy), b = .85 + .15 * sin(uT * 3. + sd * 6.3); g = smoothstep(1., 0., r); g = g * g * b * (.75 - .4 * uNight); core = smoothstep(.3, .16, r) * (1. - .4 * uNight); }
+    else {
+      for (int i = 0; i < 4; i++) { float fi = float(i), d = abs(y - .35 - .35 * fi), p = fract(u * .2 - uT * (.55 + .08 * fi) + fi * .37), pu = smoothstep(.72, .97, p) * smoothstep(1., .98, p);
+        g += smoothstep(.13, 0., d) * smoothstep(.13, 0., d) * (.6 + .4 * pu); core += smoothstep(.04, .015, d) * (.45 + .55 * pu); }
+      g *= 1. - .6 * uNight; core *= 1. - .45 * uNight;   /* owner, 22 Dec: "a little too bright at night time. Dim it a bit"; the shocks below keep their full flash */
+      float sl = uT * 1.1 + sd * 17., n = floor(sl), f = fract(sl);   /* a spark between two wires: about one piece in six, a fifth of a second */
+      if (h1(n + sd * 91.) < .2 && f < .22) { float lo = .35 + .35 * floor(h1(n + sd * 7.) * 3.), b = bolt(vU.x - floor(vU.x / 2.4) * 2.4, y, .4 + 1.6 * h1(n * 1.7 + sd), floor(uT * 22.) + sd * 50., .03) * step(lo, y) * step(y, lo + .35); core += b; g += b; }
+      if (zap > 0.) { float k = floor(uT * 26.), l = vU.x - floor(vU.x / 2.4) * 2.4; for (int i = 0; i < 3; i++) { float fi = float(i), b = bolt(l, y, .5 + .7 * fi, k + fi * 13. + sd * 50., .045) * step(y, 1.6); core += b * zap; g += b * zap; } g += .35 * zap * smoothstep(1.75, 1.2, y); }
+    }
+    g = min(g, 1.) * uOn; core = min(core, 1.) * uOn; float a = max(core, g * .55);
+    gl_FragColor = vec4(mix(blue, hot, core) * max(core, g), a);
+  }` });
+let efMesh = null, efPcs = [];   /* efPcs: each live piece, its first vertex and the zap count last seen */
+function buildEfLive(elist, tiles) {
+  if (efMesh) { scene.remove(efMesh); efMesh.geometry.dispose(); efMesh = null; } efPcs = [];
+  const pos = [], uv = [], idx = [], lamps = new Set(), quad = (c, q) => { const n = pos.length / 3; for (const v of c) pos.push(...v); for (const v of q) uv.push(...v); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  const lamp = (x, z) => { const k = x + ',' + z; if (lamps.has(k)) return; lamps.add(k); const sd = hash(x * 5 | 0, z * 3 | 0); quad([0, 1, 2, 3].map(() => [x, EF_LAMP - .03, z]), [[-1, -1, sd, 1], [1, -1, sd, 1], [1, 1, sd, 1], [-1, 1, sd, 1]]); };
+  const run = (o, x0, z0, x1, z1, sd) => { const at = pos.length / 3, v = x0 === x1, a = v ? z0 : x0, b = v ? z1 : x1, y0 = .12, y1 = 1.7, w = 1.25, ox = v ? w : 0, oz = v ? 0 : w;
+    quad([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [[a, y0, sd, 0], [b, y0, sd, 0], [b, y1, sd, 0], [a, y1, sd, 0]]);
+    quad([[x0 - ox, .07, z0 - oz], [x1 - ox, .07, z1 - oz], [x1 + ox, .07, z1 + oz], [x0 + ox, .07, z0 + oz]], [[a, -1, sd, 2], [b, -1, sd, 2], [b, 1, sd, 2], [a, 1, sd, 2]]);
+    efPcs.push({ o, at, n: o.zapN || 0 }); };
+  for (const e of elist) { if (e.type !== 'efence' || e.broken) continue; const v = e.s === 'v', x0 = e.x * T, z0 = e.y * T, x1 = v ? x0 : x0 + T, z1 = v ? z0 + T : z0;
+    run(e, x0, z0, x1, z1, hash(e.x * 2 + (v ? 1 : 0), e.y * 3 + 1)); lamp(x0, z0); lamp(x1, z1); }
+  for (const w of tiles) { if (w.type !== 'efence' || w.broken) continue; const x = (w.x + .5) * T, z = (w.y + .5) * T, on = (dx, dy) => { const q = G.Wd.wallAt(G.world, w.x + dx, w.y + dy); return !!q && !q.broken; }, L = on(-1, 0), R = on(1, 0), U = on(0, -1), D = on(0, 1), none = !(L || R || U || D), sd = hash(w.x, w.y);   /* a town still on the old tile walls */
+    if (L || R || none) run(w, x - (L || none ? T / 2 : 0), z, x + (R || none ? T / 2 : 0), z, sd); if (U || D) run(w, x, z - (U ? T / 2 : 0), x, z + (D ? T / 2 : 0), sd); lamp(x, z); }
+  if (!idx.length) return;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUv', new THREE.Float32BufferAttribute(uv, 4)); g.setAttribute('aZap', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(-99), 1)); g.setIndex(idx);
+  efMesh = new THREE.Mesh(g, efMat); efMesh.frustumCulled = false; efMesh.renderOrder = 3; efMesh.userData.noInk = true; efMesh.visible = false; scene.add(efMesh);
+}
+function syncEfence(dt) {
+  if (!efMesh) return; const on = G.S.power ? 1 : 0, u = EF_U.uOn; u.value = on > u.value ? Math.min(1, u.value + dt * 2.5) : on < u.value ? Math.max(0, u.value - dt * 2.5) : on; EF_U.uNight.value = Math.max(0, glowNow);
+  if (efMesh.visible !== u.value > 0) { efMesh.visible = u.value > 0; nrmSkipT = 0; }   /* left out of the ink pass at once, or its edges get outlined for up to 20 frames */
+  const A = efMesh.geometry.attributes.aZap; let ch = false;
+  for (const p of efPcs) { const n = p.o.zapN || 0; if (n === p.n) continue; p.n = n; for (let i = 0; i < 8; i++) A.array[p.at + i] = EF_U.uT.value; ch = true; }   /* the wires and the ground light of the piece that shocked a zombie */
+  if (ch) A.needsUpdate = true;
+}
 let wallGroup = null, wallKey = '';
 function buildWalls() {
   const W = G.world, list = [...W.walls.values()], elist = W.edges ? [...W.edges.values()] : [];
@@ -1087,11 +1156,11 @@ function buildWalls() {
   if (key === wallKey) return false; wallKey = key;
   if (wallGroup) { scene.remove(wallGroup); freeTree(wallGroup); }
   wallGroup = new THREE.Group(); scene.add(wallGroup);
-  const P = new Parts();
+  const P = new Parts(), F = P.fine = new Parts();
   const has = (x, y) => { const o = G.Wd.wallAt(W, x, y); return !!o && !o.broken; };
   for (const w of list) wallPiece(P, w, has, (w.x + .5) * T, (w.y + .5) * T);
   lineWalls(P, elist);   /* 3D.375 W269 step 4: walls on the lines, posts at the corners */
-  P.build(wallGroup, .03, true, 24);
+  P.build(wallGroup, .03, true, 24); if (Object.keys(F.p).length) { const g = new THREE.Group(); F.build(g, 0, false, 24); g.traverse((o) => { if (o.isMesh) o.userData.noInk = true; }); wallGroup.add(g); } buildEfLive(elist, list);
   return true;
 }
 
@@ -3582,8 +3651,8 @@ function vehModel(k) {
     P.put(box(.6, .12, .5), '#3a4048', M4(-.5, 1.38, 0)); for (const z of [-1, 1]) P.put(box(.04, .08, .16), '#f2e6a0', M4(1.64, .66, z * .42)); for (const x of [-.85, .95]) for (const z of [-1, 1]) wheel(x, z * .6, .25); }
   if (k === 'gwtruck') {   /* 3D.288 (owner, W228 C): Greenwater's farm stake truck, barrels of the Old Brine, one big horn on a pole, an orange light bar */
     const gw = '#5f9a3c', wood = '#8a6a44'; P.put(box(2.6, .22, 1.2), '#5a4a36', M4(-.1, .48, 0)); P.put(box(.85, .7, 1.12), gw, M4(.95, .82, 0)); P.put(box(.45, .28, 1.14), '#2b3a44', M4(.98, .95, 0)); P.put(box(.38, .35, 1.0), gw, M4(1.45, .62, 0)); P.put(box(.1, .16, 1.04), '#8a8f96', M4(1.66, .45, 0));
-    for (const z of [-1, 1]) { for (let i = 0; i < 5; i++) P.put(box(.06, .5, .05), wood, M4(-1.3 + i * .4, .84, z * .58)); P.put(box(1.7, .06, .05), wood, M4(-.5, 1.05, z * .58)); P.put(box(.04, .08, .14), '#f2e6a0', M4(1.67, .66, z * .36)); }
-    for (const [x, z] of [[-1.0, -.28], [-1.0, .28], [-.45, -.28], [-.45, .28]]) P.put(cyl(.2, .2, .5, 10), '#7a5a34', M4(x, .84, z)); P.put(box(.6, .08, .5), '#d9d4c4', M4(.1, .62, 0));
+    for (const z of [-1, 1]) { for (let i = 0; i < 5; i++) P.put(box(.06, .5, .05), wood, M4(-1.3 + i * .4, .95, z * .58)); P.put(box(1.7, .06, .05), wood, M4(-.5, 1.05, z * .58)); P.put(box(.04, .08, .14), '#f2e6a0', M4(1.67, .66, z * .36)); }
+    for (const [x, z] of [[-1.0, -.28], [-1.0, .28], [-.45, -.28], [-.45, .28]]) P.put(cyl(.2, .2, .5, 10), '#7a5a34', M4(x, .95, z)); P.put(box(.6, .08, .5), '#d9d4c4', M4(.1, .62, 0));
     P.put(cyl(.04, .04, .9, 6), '#777777', M4(.7, 1.6, 0)); P.put(new THREE.ConeGeometry(.16, .4, 10, 1, true), '#c9c9c9', M4(.95, 2.05, 0, 0, 0, -Math.PI / 2)); P.put(box(.22, .1, .8), '#ff9a2a', M4(.95, 1.22, 0));
     for (const x of [-.9, .95]) for (const z of [-1, 1]) wheel(x, z * .6, .26); }
   P.build(g, .026); VEHM[k] = g; return g.clone();
@@ -3903,7 +3972,7 @@ function shLookGroup(H) { const g = new THREE.Group(), Q = new Parts(), QF = new
     else if (k === 'jerrycans') { for (let i = 0; i < (t.n || 4); i++) { const x = (i % 3) * .3 - .3, z = Math.floor(i / 3) * .42; b(.24, .5, .36, i % 4 === 3 ? '#b0332a' : '#5f6b45', x, .25, z, 0, 0, i === 3 ? 1.57 : 0); b(.1, .06, .1, '#3d4046', x - .05, .53, z); } }
     else if (k === 'pallet') { b(1.3, .12, 1.1, '#9a7a52', 0, .06, 0); for (let i = 0; i < 3; i++) b(1.3, .03, .2, '#8a6a44', 0, .135, -.4 + i * .4); if (t.v !== 0) { b(1.2, .7, 1.0, t.col || '#6f7a55', 0, .5, 0); b(1.22, .04, 1.02, '#3d4046', 0, .5, 0); b(.04, .72, 1.02, '#3d4046', 0, .5, 0); if (t.tarp) b(1.3, .1, 1.1, '#f4f8fa', 0, .9, 0); } }
     /* 3D.324 greenhouse pieces */
-    else if (k === 'growbench') { const len = n * 1.2; b(len, .06, 1.1, '#9aa39a', 0, .78, 0); for (const z of [-.54, .54]) b(len, .1, .04, '#7a857a', 0, .84, z); for (let i = 0; i <= n; i++) for (const z of [-.45, .45]) b(.06, .78, .06, '#7a857a', -len / 2 + i * 1.2 * (len / (n * 1.2)), .39, z); b(len, .04, .9, '#7a857a', 0, .3, 0);
+    else if (k === 'growbench') { const len = n * 1.2; b(len, .06, 1.1, '#9aa39a', 0, .78, 0); for (const z of [-.54, .54]) b(len, .1, .04, '#7a857a', 0, .95, z); for (let i = 0; i <= n; i++) for (const z of [-.45, .45]) b(.06, .78, .06, '#7a857a', -len / 2 + i * 1.2 * (len / (n * 1.2)), .39, z); b(len, .04, .9, '#7a857a', 0, .3, 0);
       for (let i = 0; i < n * 2; i++) { const hh = hash(i * 3 + Math.round(t.x * 5), Math.round(t.y * 7)), x = -len / 2 + .3 + i * .6; b(.52, .07, .9, '#2e2a28', x, .84, 0); if (hh < .18) continue; for (let j = 0; j < 4; j++) { const g2 = hash(i * 7 + j, Math.round(t.x * 3 + t.y)); b(.36, .12 + g2 * .34, .16, hh > .75 ? '#8a8f4a' : g2 > .5 ? '#5f9a5c' : '#4d8a52', x, .92 + g2 * .17, -.33 + j * .22); } } for (let i = 0; i < n; i++) c(.12, .09, .2, '#a0613c', -len / 2 + .5 + i * 1.1, .42, .1, 7); }
     else if (k === 'hangbasket') { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 1.1, dead = hash(i + Math.round(t.x * 3), Math.round(t.y * 3)) > .6; c(.012, .012, .5, '#5d6570', x, 1.75, 0, 4); c(.2, .12, .2, '#8a6a44', x, 1.42, 0, 8); c(.3, .16, .26, dead ? '#8a8f4a' : '#5f9a5c', x, 1.6, 0, 7); c(.1, .04, .5, dead ? '#7a7f3a' : '#4d8a52', x + .16, 1.25, .06, 5); } b(n * 1.1 + .4, .04, .04, '#5d6570', 0, 2.0, 0); for (const x of [-(n * 1.1 + .4) / 2, (n * 1.1 + .4) / 2]) b(.05, 2.0, .05, '#5d6570', x, 1.0, 0); }
     else if (k === 'hosereel') { b(.5, .6, .3, '#3d4a3d', 0, .5, 0); c(.26, .26, .22, '#3a8a4a', 0, .55, .1, 12, PI2); c(.1, .1, .26, '#22252a', 0, .55, .1, 8, PI2); for (let i = 0; i < 5; i++) c(.035, .035, .5, '#3a8a4a', .3 + i * .2, .04, .3 + Math.sin(i * 1.4) * .22, 5, 0, PI2); c(.05, .03, .16, '#e0b23a', 1.3, .06, .34, 6, 0, PI2); }
@@ -4204,7 +4273,7 @@ function frame() {
   if (cullForest()) renderer.shadowMap.needsUpdate = true;
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
-  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
+  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
   hideOff(); if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } showOff();
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */
@@ -4406,7 +4475,7 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; hideOff(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { showOff(); } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', 0.62); } catch (e) { return null; }
 }
-window.ZH3D = { actorOf: (o) => zeds.get(o) || people.get(o) || null, petShown: (s) => pets.has(s), petActor: (s) => pets.get(s) || null,   /* 21 Dec: the 3D pet dog (the 2D one is skipped for it) */   /* overnight 20 Dec: test hook, a zombie's or a person's 3D body (the polish check measures the bosses' height) */ headBrow: (k) => HEADS[k] && HEADS[k].brow, blood: () => { const by = bloodSets.map((st) => st.list.length); return { n: bloodN, by, drying: bloodSets.reduce((t, st) => t + st.list.filter((b) => b.dry !== null).length, 0), shown: bloodSets[0].m.visible, gore: SURF_U.uGore.value }; }, bloodPut: (x, y, k, s) => bloodPut(x, y, k, s), rt: () => lieClock, lying: () => ({ n: lying.length, sinking: sinking.length, dying: dead.size, frozen: lying.filter((a) => !a.o.matrixWorldAutoUpdate).length }), zPin: (z, clip, t) => { const a = zeds.get(z); if (!a) return false; a.pin = clip ? { c: clip, t } : null; return true; }, sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, speed: SPEED, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => ARMOR3D_DONE || !CHAR_V2, wModel: (id) => WMODEL[id] || null, pickBuilding, bossModel, zWhen: (zt) => Promise.all((ZVAR[zt] || [zt]).filter((k) => ZMODEL[k]).map((k) => zLoad(k) || Promise.resolve())), zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, bview: buildingView, bbox: () => [...bGroups].map(([b, v]) => { const bb = new THREE.Box3().setFromObject(v.g); return { t: b.type, w: b.w, h: b.h, x0: bb.min.x - b.x * T, x1: bb.max.x - (b.x + b.w) * T, z0: bb.min.z - b.y * T, z1: bb.max.z - (b.y + b.h) * T, top: bb.max.y }; }), snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
+window.ZH3D = { efence: () => ({ shown: !!(efMesh && efMesh.visible), pieces: new Set(efPcs.map((p) => p.o)).size, meshes: scene.children.filter((o) => o.material === efMat).length, flashing: efMesh ? new Set(efPcs.filter((p) => EF_U.uT.value - efMesh.geometry.attributes.aZap.array[p.at] < .7).map((p) => p.o)).size : 0 }),   /* 22 Dec: tools/qa/efence_look_check.js */ actorOf: (o) => zeds.get(o) || people.get(o) || null, petShown: (s) => pets.has(s), petActor: (s) => pets.get(s) || null,   /* 21 Dec: the 3D pet dog (the 2D one is skipped for it) */   /* overnight 20 Dec: test hook, a zombie's or a person's 3D body (the polish check measures the bosses' height) */ headBrow: (k) => HEADS[k] && HEADS[k].brow, blood: () => { const by = bloodSets.map((st) => st.list.length); return { n: bloodN, by, drying: bloodSets.reduce((t, st) => t + st.list.filter((b) => b.dry !== null).length, 0), shown: bloodSets[0].m.visible, gore: SURF_U.uGore.value }; }, bloodPut: (x, y, k, s) => bloodPut(x, y, k, s), rt: () => lieClock, lying: () => ({ n: lying.length, sinking: sinking.length, dying: dead.size, frozen: lying.filter((a) => !a.o.matrixWorldAutoUpdate).length }), zPin: (z, clip, t) => { const a = zeds.get(z); if (!a) return false; a.pin = clip ? { c: clip, t } : null; return true; }, sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, speed: SPEED, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => ARMOR3D_DONE || !CHAR_V2, wModel: (id) => WMODEL[id] || null, pickBuilding, bossModel, zWhen: (zt) => Promise.all((ZVAR[zt] || [zt]).filter((k) => ZMODEL[k]).map((k) => zLoad(k) || Promise.resolve())), zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, bview: buildingView, bbox: () => [...bGroups].map(([b, v]) => { const bb = new THREE.Box3().setFromObject(v.g); return { t: b.type, w: b.w, h: b.h, x0: bb.min.x - b.x * T, x1: bb.max.x - (b.x + b.w) * T, z0: bb.min.z - b.y * T, z1: bb.max.z - (b.y + b.h) * T, top: bb.max.y }; }), snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
 /* test hook for tools/qa/swing_check.js: pose a survivor at moments of a swing (with the corrected or the original arm keys) and give the right hand, head and wind-up moment */
 window.ZH3D.swingSet = (orig) => { for (const v of Object.values((window.ZH_SWINGFIX && window.ZH_SWINGFIX.orig) || {})) v.tr.values.set(orig ? v.o : v.n); };
 window.ZH3D.swingProbe = (s, clip, ts, orig) => {
