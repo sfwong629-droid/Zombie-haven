@@ -3109,6 +3109,25 @@ function syncBlood(dt) {
       const f = .82 + b.k * .5 - (b.dry > 0 ? b.dry / BLOOD.dry * .3 : 0); _bc.setRGB(f, f, f); m.setColorAt(i, _bc); i++; }
     m.count = i; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 }
+// ---------------------------------------------------------------- order marks (owner, 22 Dec: "make it seems like it's on the ground"): the dots, the
+// marks and the rings of Take command and the stronghold squads lie flat on the ground, one draw call, and everything standing on it covers them
+const ORDM = { max: 420, cell: { dot: 0, ring: 1, aim: 2 }, half: { dot: 1.25, ring: 1.3, aim: 1.3 } };   /* half: half the quad in radii (the drawn shape reaches 1) */
+const ordTex = (() => { const S2 = 128, c = document.createElement('canvas'); c.width = S2 * 4; c.height = S2; const g = c.getContext('2d'), R = (k) => S2 / 2 / k; g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = 'round';
+  /* a thin soft dark edge first (dark stays dark under any tint), so the marks also read on a pale floor */
+  const INK = 'rgba(20,24,30,.42)', W = '#fff', arc = (x, r, w, c, gap) => { g.lineWidth = w; g.strokeStyle = c; if (!gap) { g.beginPath(); g.arc(x, 64, r, 0, 7); g.stroke(); return; } for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x, 64, r, i * Math.PI / 2 + gap, (i + 1) * Math.PI / 2 - gap); g.stroke(); } };
+  g.fillStyle = INK; g.beginPath(); g.arc(64, 64, R(1.25) + 7, 0, 7); g.fill(); g.fillStyle = W; g.beginPath(); g.arc(64, 64, R(1.25), 0, 7); g.fill();
+  for (const [x, a, w, gap] of [[192, .16, 8, 0], [320, .2, 10, .3]]) { g.globalAlpha = a; g.beginPath(); g.arc(x, 64, R(1.3), 0, 7); g.fill(); g.globalAlpha = 1; arc(x, R(1.3), w + 6, INK, gap); arc(x, R(1.3), w, W, gap); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
+const ordMesh = (() => { const g = new THREE.BufferGeometry(), n = ORDM.max * 4, ix = []; for (let i = 0; i < ORDM.max; i++) ix.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 3);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4)); g.setIndex(ix); g.setDrawRange(0, 0);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: ordTex, vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.frustumCulled = false; m.renderOrder = 2; m.userData.noInk = m.userData.orders = true; scene.add(m); return m; })();
+const _oc = new THREE.Color();
+function syncOrders() {
+  const L = G.ordMarks ? G.ordMarks() : [], g = ordMesh.geometry, P = g.attributes.position, U = g.attributes.uv, C = g.attributes.color, sh = !!(G.S.sh && G.S.sh.view), n = Math.min(L.length, ORDM.max);
+  for (let i = 0; i < n; i++) { const o = L[i], h = o.r * ORDM.half[o.k] * T, u0 = ORDM.cell[o.k] / 4; _oc.set(o.col);
+    for (let j = 0; j < 4; j++) { const sx = j === 0 || j === 3 ? -1 : 1, sz = j < 2 ? -1 : 1, x = o.x * T + sx * h, z = o.y * T + sz * h, v = i * 4 + j; P.setXYZ(v, x, sh ? .05 : groundH(x, z) + .05, z); U.setXY(v, u0 + (sx + 1) / 8, (sz + 1) / 2); C.setXYZW(v, _oc.r, _oc.g, _oc.b, o.a); } }
+  g.setDrawRange(0, n * 6); if (n) P.needsUpdate = U.needsUpdate = C.needsUpdate = true;
+}
 // ---------------------------------------------------------------- loot bags (V3D.12): a tied cloth sack that drops in
 // with a bounce, wobbles while it waits, and puffs up then shrinks away when opened (game.js draws the sparkles)
 const bagMeshes = new Map();
@@ -4153,7 +4172,7 @@ function frame() {
   if (cullForest()) renderer.shadowMap.needsUpdate = true;
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
-  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncBlood(adt); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
+  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
   hideOff(); if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } showOff();
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */
