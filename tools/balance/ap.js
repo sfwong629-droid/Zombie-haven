@@ -44,16 +44,38 @@
     for (let y = Zn.y0; y <= Zn.y1; y++) { out.push({ s: 'v', x: Zn.x0, y, t: [Zn.x0, y], o: [Zn.x0 - 1, y] }); out.push({ s: 'v', x: Zn.x1 + 1, y, t: [Zn.x1, y], o: [Zn.x1 + 1, y] }); }
     return out;
   }
+  /* 22 Dec (owner, on the level 20 test town: "they don't even use like the higher tier wall"): the bot knew only the Wood Fence and the Stone Wall
+     ('metal'), so a Lodge town stayed on wood for good. Now each piece goes up to the best wall the town can have and pay for: Log Palisade from the
+     Lodge, Stone Wall from the Fort, Electric Fence from the Fort once the power stays on day and night (a Wind Turbine, or a Generator with fuel).
+     Gaps are closed in wood first, and an upgrade never takes the wood, stone or scrap the next building is waiting for. AP.oldWalls = true plays
+     the old way, to compare with studies from before this date. */
+  const steadyPower = () => !!S.power && W.buildings.some((b) => !b.burnt && (b.type === 'turbine' || (b.type === 'generator' && (S.fuel || 0) >= 6)));
+  const wallLadder = () => (AP.oldWalls ? (S.rank >= 2 ? ['metal'] : []) : Z.hqTier() >= 3 ? (steadyPower() ? ['efence', 'metal', 'palisade'] : ['metal', 'palisade']) : Z.hqTier() >= 2 ? ['palisade'] : []);
+  function wallUp(type, reserve) {   /* the best wall this piece can go up to now, or null */
+    const lv = (Wd.WALL_DEFS[type] || {}).lvl; if (!lv) return null;   /* a Gate has no better kind */
+    if (AP.oldWalls) return type === 'wood' && S.rank >= 2 && S.mat > reserve + 20 ? 'metal' : null;
+    return wallLadder().find((t) => { const d = Wd.WALL_DEFS[t]; return d.lvl > lv && S.mat - (d.mat || 0) > reserve + 20 && (S.wood || 0) - (d.wood || 0) >= 8 + (AP.saveW || 0) && (S.stone || 0) - (d.stone || 0) >= (AP.saveS || 0); }) || null;
+  }
+  AP.wallLadder = wallLadder;
+  /* 22 Dec: a gate in the middle of each side. The bot put gates only where a road crosses the ring, and today's towns have no roads, so a finished ring
+     had no way through: people were shut in (or out) until zombies broke a piece. */
+  function gateSpots(r) {
+    const open = (p) => Wd.walkable(W, p[0], p[1], true) && !Wd.buildingAt(W, p[0], p[1]), side = (e) => e.s + (e.s === 'h' ? e.y : e.x), out = new Set();
+    for (const k of new Set(r.map(side))) { const L = r.filter((e) => side(e) === k); if (L.some((e) => (Wd.edgeAt(W, e.s, e.x, e.y) || {}).type === 'gate')) continue;
+      const at = (e) => (e.s === 'h' ? e.x : e.y), mid = (Math.min(...L.map(at)) + Math.max(...L.map(at))) / 2, g = L.filter((e) => open(e.t) && open(e.o)).sort((a, b) => Math.abs(at(a) - mid) - Math.abs(at(b) - mid))[0]; if (g) out.add(g); }
+    return out;
+  }
   function edgeWalls(reserve) {
     let n = 0; const r = edgeRing(), set = new Set(r.map((e) => Wd.ekey(e.s, e.x, e.y))); if (!W.edges) W.edges = new Map(); const E = W.edges;
     if ((S.wood || 0) >= 30 && [...E.values()].some((e) => !set.has(Wd.ekey(e.s, e.x, e.y)))) { for (const e of [...E.values()]) if (!set.has(Wd.ekey(e.s, e.x, e.y))) E.delete(Wd.ekey(e.s, e.x, e.y)); Wd.bump(W); }   /* the land grew: the old inner ring comes down once the new one can be afforded */
     r.sort((a, b) => a.t[1] - b.t[1]);   /* north side first */
-    for (const e of r) {
-      if (S.mat < reserve || (S.wood || 0) < 4 + Math.min(10, AP.saveW || 0)) break;
-      const ex = Wd.edgeAt(W, e.s, e.x, e.y); if (ex && ex.type !== 'wood') continue;
-      const gate = Wd.isRoad(W, e.t[0], e.t[1]) || Wd.isRoad(W, e.o[0], e.o[1]), m0 = S.mat + (S.wood || 0) + (S.stone || 0);
-      if (!ex) Z.tryEdgeWall(e, gate ? 'gate' : 'wood'); else if (S.rank >= 2 && S.mat > reserve + 20) Z.tryEdgeWall(e, 'metal');
-      if (S.mat + (S.wood || 0) + (S.stone || 0) < m0) n++;
+    const low = () => S.mat < reserve || (S.wood || 0) < 4 + Math.min(10, AP.saveW || 0), stock = () => S.mat + (S.wood || 0) + (S.stone || 0), gates = AP.oldWalls ? new Set() : gateSpots(r);
+    for (const e of gates) if (!low()) { const m0 = stock(); Z.tryEdgeWall(e, 'gate'); if (stock() !== m0) n++; }   /* the ways in and out come first; a Gate swaps into a piece that stands there */
+    for (const up of AP.oldWalls ? [null] : [false, true]) for (const e of r) {   /* the gaps first, then the upgrades (the old way did both in one pass) */
+      if (low()) break; const ex = Wd.edgeAt(W, e.s, e.x, e.y), m0 = stock();
+      if (!ex && up !== true && !gates.has(e)) { const gate = Wd.isRoad(W, e.t[0], e.t[1]) || Wd.isRoad(W, e.o[0], e.o[1]); Z.tryEdgeWall(e, gate ? 'gate' : 'wood'); if (!gate && !AP.oldWalls && !Wd.edgeAt(W, e.s, e.x, e.y)) Z.tryEdgeWall(e, 'gate');   /* a doorway on the line takes a gate */ }
+      else if (ex && up !== false) { const t = wallUp(ex.type, reserve); if (t) Z.tryEdgeWall(e, t); }
+      if (stock() !== m0) n++;
     }
     return n;
   }
@@ -65,10 +87,10 @@
     if ((S.wood || 0) >= 30 && [...W.walls.values()].some((wl) => !set.has(wl.x + ',' + wl.y))) {   /* 3D.128: only once the new ring can be afforded (a player would not tear the fence down with nothing to replace it) */ for (const wl of [...W.walls.values()]) if (!set.has(wl.x + ',' + wl.y)) W.walls.delete(wl.x + ',' + wl.y); Wd.bump(W); AP.ringDone = false; }   /* old inner ring after expanding: removed */
     r.sort((a, b) => a[1] - b[1]);   /* north side first: most zombies come from the north */
     for (const [x, y] of r) {
-      if (S.mat < reserve || (S.wood || 0) < 4 + Math.min(10, AP.saveW || 0)) break;   /* V3D.23: walls cost wood now; keep wood for the build plan */ const ex = Wd.wallAt(W, x, y); if (ex && ex.type !== 'wood') continue;
+      if (S.mat < reserve || (S.wood || 0) < 4 + Math.min(10, AP.saveW || 0)) break;   /* V3D.23: walls cost wood now; keep wood for the build plan */ const ex = Wd.wallAt(W, x, y); if (ex && !wallUp(ex.type, reserve)) continue;
       const gate = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => Wd.isRoad(W, x + dx, y + dy));
       if (!ex) { const m0 = S.mat + (S.wood || 0); Z.tryWall(x, y, gate ? 'gate' : 'wood'); if (S.mat + (S.wood || 0) < m0) n++; }
-      else if (S.rank >= 2 && S.mat > reserve + 20) { const m0 = S.mat; Z.tryWall(x, y, 'metal'); if (S.mat < m0) n++; }
+      else { const m0 = S.mat + (S.wood || 0) + (S.stone || 0); Z.tryWall(x, y, wallUp(ex.type, reserve)); if (S.mat + (S.wood || 0) + (S.stone || 0) < m0) n++; }
     }
     return n;
   }
@@ -206,7 +228,7 @@
     // build plan
     const blocked = (t) => AP.long && D[t] && ['meds', 'cloth', 'fuel'].some((r) => (Z.bCost(D[t])[r] || 0) > (S[r] || 0));   /* AP.long: a player skips a building he has no medicine, cloth or fuel for and builds the next one (the old bot waited for a Clinic's 2 medicine for 80 days) */
     let next = null; const want = {}; if (on('plan')) for (const t of (AP.plan || PLAN)) { want[t] = (want[t] || 0) + 1; if (blocked(t)) continue; if (have(t) < want[t]) { if (AP.long) { if (S.mat - D[t].mat >= reserve * .5 && place(t)) break; if (ok(t) && !Z.canPay(Z.bCost(D[t])) && !next) next = t; continue; }   /* AP.long: what cannot be built now does not hold up the rest; scrap and wood are saved for the first one that is only short of materials */ next = t; if (S.mat - D[t].mat >= reserve * .5) { place(t); next = null; } break; } }
-    AP.saving = next ? D[next].mat + reserve * .5 : 0; AP.saveW = next ? D[next].wood || 0 : 0; AP.core = ['barrel', 'farm', 'tent', 'bench'].every((t) => have(t) > 0);
+    AP.saving = next ? D[next].mat + reserve * .5 : 0; AP.saveW = next ? D[next].wood || 0 : 0; AP.saveS = next ? D[next].stone || 0 : 0; AP.core = ['barrel', 'farm', 'tent', 'bench'].every((t) => have(t) > 0);
     if (on('plan') && (AP.long || PLAN.every((t, i) => !ok(t) || blocked(t) || have(t) >= PLAN.slice(0, i + 1).filter((q) => q === t).length))) for (const t of LATE) if (ok(t) && !blocked(t) && have(t) < (t === 'tent' ? 5 : t === 'cabin' ? 3 : t === 'scrapyard' ? 2 : 1)) { if (S.mat - D[t].mat >= reserve && place(t)) break; if (!AP.long) break; }
     // walls from day 2
     if (on('walls') && S.day >= 2 && AP.core && Z.hqTier() >= 2 && !AP.nowalls)   /* V3D.26: walls once the Lodge stands (before that, wood goes to buildings) */ walls(Math.max(reserve + 6, AP.saving));   /* V3D.26: walls once the Lodge stands */   /* economy first; walls only from spare parts */
@@ -237,7 +259,7 @@
     return { tins: Z.tinsNow ? Z.tinsNow() : null, eat: Z.eatMode ? Z.eatMode() : null, pickles: +(S.pickles || 0).toFixed(1), parts: Math.round(S.parts || 0), pkOk: !!(Z.pickleOk && Z.pickleOk()),
       fl: sv.length ? Math.round(sv.reduce((a, q) => a + F(q), 0) / sv.length) : 0, flPast: sv.filter((q) => F(q) >= (Z.FL ? Z.FL.line : 55)).length, jars: sv.filter((q) => q.jar).length, fever: sv.filter((q) => q.fever).length, graves: S.graves || 0,
       x: JSON.parse(JSON.stringify(X)), up, lvAvg: lv.length ? +(lv.reduce((a, b) => a + b, 0) / lv.length).toFixed(1) : 0, lv5: lv.filter((l) => l >= 5).length, lv10: lv.filter((l) => l >= 10).length,
-      trainPts: S.trainPts || 0, wBroken: broken, edges: W.edges ? W.edges.size : 0, tileWalls: W.walls.size, meds: +(S.meds || 0).toFixed(1), cloth: +(S.cloth || 0).toFixed(1) };
+      trainPts: S.trainPts || 0, wBroken: broken, wKinds: allWalls().reduce((o, w) => { o[w.type] = (o[w.type] || 0) + 1; return o; }, {}), edges: W.edges ? W.edges.size : 0, tileWalls: W.walls.size, meds: +(S.meds || 0).toFixed(1), cloth: +(S.cloth || 0).toFixed(1) };
   };
   AP.seen = new Set(S.sv); AP.joins = {};
   AP.snap = function () {
