@@ -986,4 +986,4 @@ html.phone .meList .meRow:last-child { border-bottom: 0; } html.phone .meRow spa
 html.phone .meRow input { flex: 1; min-width: 0; height: 50px; background: transparent; border: 0; outline: 0; color: #fff; font: 500 18px -apple-system, system-ui, sans-serif; padding: 0; }
 html.phone .meRow input::placeholder { color: rgba(255, 255, 255, .4); }
 html.phone #hlBox .hlGo:disabled { opacity: .45; }
-@media (max-height:700px){#plBox .plNs .plN:nth-child(n+6){display:none}}   /* W326: on a short phone the oldest notifications drop off the list instead of running off the screen */
+@media (max-height:700px){html.phone #plBox .plNs .plN:nth-child(n+6){display:none!important}}   /* W326: on a short phone the oldest notifications drop off the list instead of running off the screen */
