@@ -111,7 +111,7 @@ function simTick() { Wd.touch(); cmdTick();
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
 window.ZHG = { blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
-const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); return l; };
+const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); if (S.cut && S.cut.extras) l.push(...S.cut.extras); return l; };
 /* speed study (20 Dec): o.pv is only ever replaced by a new object (nobody writes into one), so the {x, y} this tick loop made last time can be
    written over in place. PV_OWN marks such an object with whom it was made for; anything else (a pv from a save, a scene, a copy of the person)
    gets a new object, as before. The symbol is not saved (JSON skips symbols). */
@@ -150,7 +150,7 @@ function worldReady() {
 function loadScreen(on) {
   let el = $('worldLoad');
   if (!on) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('div'); el.id = 'worldLoad'; el.innerHTML = '<div class="wlCard frame"><div class="wlName out">ZOMBIE HAVEN</div><div class="wlWhat">Loading the world…</div><div class="wlBar"><i></i></div><div class="wlFig"></div><div class="wlHelp"></div></div>'; document.body.appendChild(el); loadScreen.t0 = performance.now(); loadScreen.k = 0; }
+  if (!el) { el = document.createElement('div'); el.id = 'worldLoad'; if (S.stageOpen) el.className = 'stage';   /* W326: between the phone and the camp the screen stays black, with only a thin bar */ el.innerHTML = '<div class="wlCard frame"><div class="wlName out">ZOMBIE HAVEN</div><div class="wlWhat">Loading the world…</div><div class="wlBar"><i></i></div><div class="wlFig"></div><div class="wlHelp"></div></div>'; document.body.appendChild(el); loadScreen.t0 = performance.now(); loadScreen.k = 0; }
   const R = window.ZH3D, p = R && R.loadProgress ? R.loadProgress() : { started: 0, done: 0 }; let n = 40; try { n = +localStorage.getItem('zhLoadN') || 40; } catch (e) { /* ignore */ }   /* about 40 files in 3D.250 */
   const tot = Math.max(p.started, n, 1), k = loadScreen.k = Math.max(loadScreen.k, Math.min(R && R.ready ? .99 : .95, p.done / tot)), sec = Math.round((performance.now() - loadScreen.t0) / 1000);   /* the bar never goes back; the count of files from the last full load (else about 40) is the best guess of the total */
   el.querySelector('.wlBar i').style.width = Math.round(k * 100) + '%';

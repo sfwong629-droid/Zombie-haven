@@ -187,3 +187,20 @@ Amy cannot stop a bite. She does what she can in the time.
 2. **Why level 4:** Greenwater has been met (level 1), and Bob's tag (level 5) comes after. His return is quiet, and the opening choice is the player's to remember, not to be punished for.
 3. **Contradictions checked:** fever three days, pickles break it overnight, past-the-line deaths get up, nobody names Freshlock before level 10, the found-phone format is one photo plus one last text.
 4. **For the Balance chat if approved:** the recipe's one-week bonus and the cook's speed are placeholders. Build order: the lines first, then the Walker skin (hairnet, name tag) for Path A and Denny's Greenwater figure for Path B.
+
+## 10. Followed more easily (W326, 22 Dec, waiting on the owner)
+> Owner, 22 Dec: "going from a year before to a year after, it's just very hard to follow. Like even for me who know the stories." and, on the bitten man: "There's a glitch, it seems to glitch around the zombies."
+
+**What was wrong.** Lena's alarm ("THROUGH THE WIRE, run") was shown first, then a calm camp, then the alarm again. Nothing said who the four were or that a year had passed. In the choice, the man ran past the four, the walkers ran through him, he was off the screen when the buttons came up, and then he snapped about five tiles back.
+
+**The order now.** The phone on 14 October (as it was: name, Mum, Channel 6), then Lena's texts of the first night with the four's faces, names and jobs, then one day counter from Day 1 to Day 365 with her texts on the way, then the 3D camp: ONE YEAR LATER. The alarm comes once, as her text on your phone, when the bell rings. The run, the choice, the truck, the farm.
+
+**How the scenes are filmed now** (`src/game/25b-scenes.js`): one thing per shot; the camera stands still or drifts slowly, and is only moved while the picture is black; the chase always runs the same way across the screen; people walk and run at the speed their feet move; at a fire all four sit facing it; the bitten man is the same man Amy bandaged at the camp (Denny Marsh, in his cook's apron), and he stands between the four and the dead when you choose. No answer in 12 seconds means Keep running.
+
+**New or changed words, all draft until the owner says yes:**
+- Phone, before the camp: Lena: "can't sleep. we're by the fire". Under the four's faces: "finds things", "keeps watch", "the medic", "grows food".
+- Cards: "Friday, 14 October / The day it started"; "ONE YEAR LATER / The highway camp, before sunrise"; "BEN'S UNCLE'S FARM / Sunrise".
+- The man is labelled "Bandaged man" (was "Bitten man"), and says at the camp: "It's just a scratch. Thank you."
+- Amy at the fire pit: "Five is enough to start with." (was "Four is enough to start with.": the player is the fifth).
+- "they're through the wire!" is a text on the phone now: "THEY'RE THROUGH THE WIRE / run, (your name). now."
+- Help him plays the ten seconds of section 9 as approved there.

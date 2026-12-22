@@ -72,35 +72,12 @@ function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;  
    camp up there. The camera follows them zoomed in; the HUD is hidden behind letterbox bars; Skip jumps straight to the built camp.
    W313 (owner, 13 Dec: "W313 yes"): the run starts before dawn, at 04:40, and ends at sunrise; five walkers chase the four along the road and
    down to the ramp, and turn back as the sky lightens (staged: they hurt nobody and are gone when the scene ends). Then the clock reads 06:00, day 1. */
-const CUT_HR0 = 4 + 40 / 60, CUT_HR_RATE = .0004, CUT_HR_HOLD = 5.93;   /* the scene's clock: 04:40, then about 1.3 game hours over the run; it waits just short of sunrise for the last line */
-const CUT_ZY = [-.3, .55, .1, .75, -.1];   /* the walkers' places across the road, behind the last of the four */
 const CUT_FENCE = (() => { const o = [], x0 = 11, y0 = 14, N = 8;   /* 16 Dec (owner: "maybe the fence shouldn't be in that shape"): the uncle's old stock pen, a plain 8 x 8 square (two tiles clear round the Camp, so people can pass each other and build beside it) with the Camp in the middle (STARTS hq 8,11 + OFF = 14,17) */ for (let i = 0; i < N; i++) { o.push([x0 + i, y0], [x0 + i, y0 + N - 1]); if (i > 0 && i < N - 1) o.push([x0, y0 + i], [x0 + N - 1, y0 + i]); } return o; })();
 const CUT_GAP = new Set(['14,14', '15,14']);   /* the pen's open gateway, north, facing the yard and the driveway */
 const CUT_RUBBLE = new Set();   /* 16 Dec: no fallen panels; the pen reads as one square (some boards still weak, see hp below) */
 const CUT_SPOT = [[14.6, 16.4], [13.5, 16.5], [15.6, 16.2], [13.4, 17.6]].map(([x, y]) => ({ x, y }));   /* Marcus, Amy, Lena, Ben: just north of the camp site */
-/* W313 (the story build list, 22-STORY-TEXTS.md, step 3b "The escape, played"): the approved words in place of the old lines of 3D.102.
-   Each line is [job, words]: the speaker is found by job among the four. Each line is shown once, as the subtitle with the speaker's name and
-   job; over the speaker's head only a name tag (no speech bubble, so the words are never on screen twice). */
-const CUT_LINES = {   /* W321: Act 3 and Act 4 (owner, 15 Dec: "Yes, use them", 45-STORY-OPENING-SLOWER.md section 8). '@bm' = the bitten man */
-  run1: [['Guard', 'North fence is down. I know these roads. Stay on me.'], ['Scavenger', 'got two packs. no time for more']],
-  bit: [['@bm', "I'm not turned! Please, wait for me!", { shout: 1, hold: 5600 }]],
-  amy: [['Medic', "Don't stop for anyone who's been bitten. I'm sorry. Don't."]],
-  call: [['Guard', 'Your call{, me}. Be quick.']],
-  keepR: [['Medic', "That was right. It doesn't feel right."]],
-  helpR: [['Guard', 'Ten seconds. Then we go.']],
-  ben: [['Farmer', "I know a place. My uncle's farm. It's not far."]],
-  truck: [['Guard', "...That's a Route 9 truck."]],
-  farm: [['Farmer', "Those are my uncle's boots."]],
-  pit: [['Scavenger', 'that was the whole camp. now it\'s us.'], ['Farmer', "Uncle's fire pit. Still has his last fire in it."], ['Medic', 'Four is enough to start with.']],
-  done: [['Guard', 'You got us out{, me}. You call it.']],
-};
 const CUT_PIT0 = { x: 14.6, y: 17.6 };   /* the uncle's fire pit, inside the old fence */
 const cutPit = () => (Wd.farmIsOn() ? { x: Wd.FARM.pit.x + 1, y: Wd.FARM.pit.y + 1 } : CUT_PIT0);   /* 16 Dec: on the farm, the farm's own pit (Wd.FARM.pit, where the Camp goes up), in the middle of the stock pen */
-const CUT_BOOTS = [[12.3, 11.3], [12.9, 11.8], [13.7, 11.5], [13.5, 11.0]];   /* 16 Dec: on the farm the four stop in the yard in front of the barn ruin, Ben nearest the boots (Wd.FARM.barn.boots) */
-const CUT_TRUCK = [[20.3, 9.1], [20.9, 9.6], [20.0, 9.9], [20.7, 8.8]];   /* 16 Dec: and at the ramp's foot they stop beside the Route 9 truck (Wd.FARM.truck) for Marcus's line */
-const CUT_RS = .011;   /* the run's pace (tiles a tick): a jog, so the words keep up with the road */
-const CUT_JOB0 = { Guard: 0, Medic: 1, Scavenger: 2, Farmer: 3 };   /* Marcus, Amy, Lena, Ben: the camp start's order, if a job is not found */
-const cutWho = (job) => { const crew = S.sv.slice(0, 4); return crew.find((q) => q.job === job) || crew[CUT_JOB0[job]]; };
 function clearDoorways() {   /* 3D.120 owner's video: the old farm fence ran across the Camp's doorway, so tired people walked up, failed to get in, and shuffled in front of it forever. Nothing but a gate may stand on a building's doorway */
   let n = 0; for (const b of world.buildings) { const t = Wd.approachTile(b), k = t.x + ',' + t.y, w = world.walls.get(k); if (w && w.type !== 'gate') { world.walls.delete(k); n++; } } if (n) Wd.bump(world); return n; }
 function cutFence() {   /* the broken farm fence: placed on any new game (with or without the cutscene) */
@@ -111,28 +88,19 @@ function cutFence() {   /* the broken farm fence: placed on any new game (with o
   Wd.bump(world); for (const q of S.sv) if (q.w && solidWall(q.w.x, q.w.y)) { const t = Wd.nearestWalkable(world, Math.floor(q.w.x), Math.floor(q.w.y)); if (t) q.w = { x: t.x + .5, y: t.y + .5 }; }   /* 3D.106: nobody starts inside the fence line */
 }
 const cutZoom = () => Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25));
-function cutStart(mode) {
-  const run = mode === 'run', C = S.cut = { lift: 0, ph: run ? 'run' : 'build', t: 0, line: 0, lineT: 0, cx: 0, cy: 0, hq: null, z0: cutZoom(), build: !run };
-  const crew = S.sv.slice(0, 4), y = Wd.HWY_Y + .5;
-  if (!run) {   /* the real game after Hello: the camp is raised, then Day 1 */
+function cutStart() {   /* the real game after Hello: the camp is raised, then Day 1 (the run, the choice and the farm are scenes now: 25b-scenes.js, W326) */
+  const C = S.cut = { lift: 0, ph: 'build', t: 0, cx: 0, cy: 0, hq: null, z0: cutZoom() };
+  const crew = S.sv.slice(0, 4);
     const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) C.hq = world.buildings.splice(hi, 1)[0]; Wd.bump(world);
     if (C.hq && campLesson()) { S.campAt = { x: C.hq.x, y: C.hq.y, rot: C.hq.rot | 0 }; C.hq = null; return cutEnd(false); }   /* 17 Dec: no camp raised by itself: the player builds it (campLesson) */
     crew.forEach((q, i) => { q.w = { ...CUT_SPOT[i] }; q.mode = 'hammer'; q.path = null; q.dest = null; q.moving = false; q.pv = { ...q.w }; q.cutGo = i; });
     S.hour = 6; C.hr = null; if (window.SND) SND.music(false, S.day); SFX('build'); centerOn(CUT_SPOT[0].x - .5, CUT_SPOT[0].y + .2, C.z0 * 1.9); C.cx = CUT_SPOT[0].x - .5; C.cy = CUT_SPOT[0].y + .2;
-    document.getElementById('app').classList.add('cutMode'); cutUi(true); return;
-  }
-  crew.forEach((q, i) => { q.w = { x: 33.2 + i * .55, y: y + (i % 2 ? .95 : .15) }; q.mode = 'cutRun'; q.path = null; q.dest = null; q.moving = true; q.cutWp = 0; q.pv = { ...q.w }; });
-  C.props = { camp: { x: SC_C.x, y: SC_C.y }, truck: Wd.farmIsOn() ? { ...Wd.FARM.truck } : { x: 15.5, y: 11.4, ry: .5 }, ...(Wd.farmIsOn() ? {} : { barn: { x: 11.2, y: 13.4, ry: 0 } }), pit: { ...cutPit() } };   /* W313 / 3D.436: on the farm the barn is the real one (Wd.FARM.barn) and the truck sits at the ramp's foot (Wd.FARM.truck); the highway camp and the fire pit are the opening's own props (js/render3d.js, syncOpening) */
-  C.hr = CUT_HR0; S.hour = Math.floor(CUT_HR0); if (window.SND) SND.music(true, S.day);
-  C.zs = [36.3, 37.0, 37.8, 38.7, 39.5].map((x, k) => { const yy = y + .5 + CUT_ZY[k]; spawn(x, yy, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x, y: yy }; z.pv = { ...z.w }; z.mode = 'zchase'; z.stateTicks = 0; z.siege = false; z.cut = true; z.cutK = k; return z; });
-  { const x = 35.4, yy = y + .6; spawn(x, yy, 'raider'); const m = S.z[S.z.length - 1]; m.w = { x, y: yy }; m.pv = { ...m.w }; m.human = true; m.mode = 'cutIdle'; m.stateTicks = 0; m.siege = false; m.cut = true; m.target = null; m.hp = m.max = 30; C.bm = m; }   /* the bitten man: runs with them, then falls behind */
-  C.cx = 34.2; C.cy = y + .5; centerOn(C.cx, C.cy, C.z0 * 1.5);
-  document.getElementById('app').classList.add('cutMode'); cutUi(true); sceneUi({ title: 'The run' }); const t = document.querySelector('#cutBox .ttl'); if (t) t.textContent = 'The run';
+    document.getElementById('app').classList.add('cutMode'); cutUi(true);
 }
 function cutUi(on) {
   let el = document.getElementById('cutBox');
   if (!on) { if (el) el.remove(); document.getElementById('app').classList.remove('cutMode'); return; }
-  if (!document.getElementById('cutCss')) { const st = document.createElement('style'); st.id = 'cutCss'; st.textContent = `#app.cutMode #plaque,#app.cutMode #quest,#app.cutMode #adv,#app.cutMode #lmenu,#app.cutMode #gauge,#app.cutMode #btnHome,#app.cutMode #zoom,#app.cutMode #alerts,#app.cutMode #bottom,#app.cutMode #requestBox,#app.cutMode #nudge{display:none!important}
+  if (!document.getElementById('cutCss')) { const st = document.createElement('style'); st.id = 'cutCss'; st.textContent = `#app.cutMode #plaque,#app.cutMode #quest,#app.cutMode #adv,#app.cutMode #lmenu,#app.cutMode #gauge,#app.cutMode #btnHome,#app.cutMode #zoom,#app.cutMode #alerts,#app.cutMode #bottom,#app.cutMode #requestBox,#app.cutMode #nBot,#app.cutMode #nTop,#app.cutMode #nudge{display:none!important}
 #cutBox{position:fixed;inset:0;z-index:60;pointer-events:auto;touch-action:none}#cutBox .bar{position:absolute;left:0;right:0;height:calc(11% + 120px + env(safe-area-inset-top,0px));background:#0d0a07;border-radius:0;transition:height .6s}/* 3D.376 (W277): the black bars run 120 px above and 200 px below the box, so on the iPhone's Home Screen copy (where iOS reports a shorter screen) nothing shows past them */ #cutBox .bar.t{top:-120px}#cutBox .bar.b{bottom:-200px;height:calc(15% + 200px + env(safe-area-inset-bottom,0px))}
 #cutBox .sub{position:absolute;left:0;right:0;bottom:calc(3% + env(safe-area-inset-bottom,0px));padding:0 max(16px,env(safe-area-inset-left,0px));text-align:center;font:600 clamp(15px,2.4vw,21px)/1.3 system-ui,sans-serif;color:#f3e6c8;text-shadow:0 2px 0 #000;min-height:2.6em}#cutBox .sub b{color:#f0b84a}#cutBox .sub i{font-style:normal;font-weight:500;color:#bfae8a;font-size:.8em}body:has(#cutBox) #srPill,body:has(#cutBox) #hvHead,body:has(#cutBox) #hvRing{display:none!important}/* W313: the Search pill (and the chat head) stay hidden during the scene */
 #cutBox .ttl{position:absolute;top:calc(2.6% + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font:800 clamp(14px,2vw,18px)/1 system-ui,sans-serif;letter-spacing:.2em;color:#bfae8a;text-transform:uppercase}
@@ -140,89 +108,19 @@ function cutUi(on) {
 #cutBox.out .bar{height:0}#cutBox.out .sub,#cutBox.out .ttl,#cutBox.out .skip{opacity:0;transition:opacity .4s}`; document.head.appendChild(st); }
   if (!el) { el = document.createElement('div'); el.id = 'cutBox'; el.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div class="ttl">${esc(S.townName || 'Zombie Haven')} · Day 1</div><div class="sub" id="cutSub"></div><button class="skip" id="cutSkip">Skip ▸▸</button>`; document.body.appendChild(el); el.querySelector('#cutSkip').onclick = (e) => { e.stopPropagation(); cutEnd(true); }; }
 }
-function cutSay(set) {   /* the next line of this set (a bubble over the speaker's head, the name above the words, look A), once the last one has had time to be read; true when the set is done */
-  const C = S.cut, L = CUT_LINES[set]; if (C.set !== set) { C.set = set; C.line = 0; C.lineT = 0; }
-  if (C.lineT > 0) { C.lineT--; if (C.lineT < 14) C.cur = null; return false; } if (C.line >= L.length) return true;
-  const [job, t0, o] = L[C.line++], t = meSub(t0), bm = job === '@bm', q = bm ? C.bm : cutWho(job);
-  if (q) { C.cur = { k: 'line', who: bm ? 'Bitten man' : q.name.split(' ')[0], text: t, q: bm ? q : null, shout: !!(o && o.shout) }; C.typed = t.length; C.lineT = Math.round(((o && o.hold) || (2500 + 45 * t.length)) / 16.67) + 60; }
-  return false;
-}
 function cutTick() {
   if (S.cut.scene) return sceneTick();   /* W321: a scene of the player (25b-scenes.js) */
   const C = S.cut; if (C.ph === 'hello') return; C.t++; const crew = S.sv.slice(0, 4);
-  const rampTop = { x: Wd.HWY_RAMP_X + 1, y: Wd.HWY_Y + 1.5 }, rampBot = { x: Wd.HWY_RAMP_X + .9, y: Wd.HWY_Y + 5.4 };
-  if (C.ph === 'run') {
-    let home = 0; const off = crew.every((q) => q.cutWp >= 2);
-    const FM = Wd.farmIsOn(); crew.forEach((q, i) => { const p3 = FM ? (C.truckDone ? { x: CUT_BOOTS[i][0], y: CUT_BOOTS[i][1] } : { x: CUT_TRUCK[i][0], y: CUT_TRUCK[i][1] }) : CUT_SPOT[i], wp = [{ x: rampTop.x + (i % 2) * .5 + i * .15, y: rampTop.y - (i % 2) * .7 }, { x: rampBot.x + (i % 2) * .5, y: rampBot.y + i * .2 }, p3];   /* 16 Dec: on the farm, the truck first, then the barn */
-      if (FM && q.cutWp >= 3 && !C.truckDone) { q.moving = false; q.mode = 'cutIdle'; return; }   /* by the truck until Marcus has said it */
-      if (FM && C.truckDone && q.cutWp >= 3 && !q.cutBarn) { q.cutBarn = 1; q.cutWp = 2; }
-      if (q.cutWp >= wp.length) { q.moving = false; q.mode = 'cutIdle'; home++; return; }
-      if (C.hold) { if (C.beat === 4 && !C.pick) { const bk = crew.reduce((a, r) => (r.w.x > a.w.x ? r : a), crew[0]); if (q !== bk) { const o = [[-1.3, -.5], [-.9, .8], [-.4, -.9], [-1.6, .3]][i % 4]; q.moving = !stepToward(q, { x: bk.w.x + o[0], y: bk.w.y + o[1] }, .04); q.pv = { ...q.w }; return; } } q.moving = false; return; }   /* at the choice the four close up, so they are seen together */   /* W321: the choice, and the truck: they stop */
-      const r = q.cutWp < 2 ? (stepToward(q, wp[q.cutWp], CUT_RS - i * .0004) ? 'arrived' : 'moving') : followPath(q, wp[2], .026 - (i === 3 ? .002 : 0));
-      if (r === 'arrived' || (q.cutWp < 2 && dist(q.w, wp[q.cutWp]) < .25)) q.cutWp++; else if (r === 'fail') { q.w = { ...wp[2] }; q.cutWp = 3; } });
-    /* the beats: Marcus and Lena on the road, the bitten man falls behind and calls, Amy, "Your call", the choice, the reaction, Ben, the truck */
-    const b = C.beat || 0;
-    if (b === 0) { if (C.t >= 560 && cutSay('run1')) C.beat = 1; }   /* W321: first a few seconds of the run with no words */
-    else if (b === 1) { if (C.t >= 600 && cutSay('bit')) C.beat = 2; }
-    else if (b === 2) { if (cutSay('amy')) C.beat = 3; }
-    else if (b === 3) { if (cutSay('call')) { C.beat = 4; C.hold = true; C.chT = 0; C.pickFn = cutChoice((k) => { C.pick = k; S.bittenMan = k === 'help' ? 'helped' : 'left'; C.beat = 5; C.hold = k === 'help'; C.pickT = C.t; }); } }
-    else if (b === 4) { if (!C.pick && C.pickFn && ++C.chT > 600) C.pickFn('keep'); }   /* ten seconds of game time with no answer: Keep running */
-    else if (b === 5) { if (C.pick === 'help' && C.t - C.pickT > 200) C.hold = false; if (cutSay(C.pick === 'help' ? 'helpR' : 'keepR') && (C.pick !== 'help' || !C.hold)) { C.hold = false; C.beat = 6; } }
-    else if (b === 6) { if (cutSay('ben')) C.beat = 7; }
-    else if (b === 7 && (FM ? crew.every((q) => q.cutWp >= 3) : off) && !C.truckDone) { if (!C.focus) { C.focus = cutWho('Guard'); C.hold = true; } if (cutSay('truck')) { C.beat = 8; C.holdT = C.t; } }
-    else if (b === 8 && C.t - C.holdT > 300) { C.hold = false; C.focus = null; C.truckDone = true; C.beat = 9; }
-    if (home === crew.length && C.truckDone) { crew.forEach((q) => { delete q.cutBarn; }); C.ph = 'farm'; C.lineT = 30; C.t = 0; C.set = null; }   /* W313: no fight any more (step 3b has none): the walkers fall behind */
-  } else if (C.ph === 'farm') { crew.forEach((q) => { q.moving = false; }); if (cutSay('farm')) { C.ph = 'rise'; C.t = 0; } }
-  else if (C.ph === 'rise') { crew.forEach((q) => { q.moving = false; }); if (C.t >= 960) { C.ph = 'pit'; C.t = 0; C.set = null; C.lineT = 0; } }   /* the camera rises over the farm while the sun comes up */
-  else if (C.ph === 'pit') {
-    const PT = cutPit(), spot = (i) => ({ x: PT.x + Math.cos([3.6, 2.2, 5.2, .9][i]) * 1.1, y: PT.y + Math.sin([3.6, 2.2, 5.2, .9][i]) * 1.1 }); let seated = 0;
-    crew.forEach((q, i) => { if (C.t > (Wd.farmIsOn() ? 1100 : 300)) { q.mode = 'campfire';   /* on the farm the walk from the barn round to the pen's gateway is longer */ q.moving = false; seated++; return; } const r = Wd.farmIsOn() ? followPath(q, spot(i), .03 + i * .0005) === 'arrived' || dist(q.w, spot(i)) < .2 : stepToward(q, spot(i), .02 + i * .0005); q.mode = 'cutIdle'; if (r) {   /* on the farm they walk round by the pen's gateway */ q.mode = 'campfire'; q.moving = false; seated++; } });
-    if (seated === 4 && !C.lit) { C.lit = 1; C.props = { ...C.props, pit: { ...cutPit(), lit: 1 } }; SFX('reward'); C.lineT = 40; }
-    if (C.lit && cutSay('pit')) { C.ph = 'done'; C.t = 0; C.lineT = 20; C.set = null; }
-  } else if (C.ph === 'build') {
+  if (C.ph === 'build') {
     const b = C.hq, site = b ? [{ x: b.x - .45, y: b.y + .5 }, { x: b.x + b.w + .45, y: b.y + 1 }, { x: b.x + 1, y: b.y - .45 }, { x: b.x + .3, y: b.y + b.h + .45 }] : CUT_SPOT;
     crew.forEach((q, i) => { const r = followPath(q, site[i], CHASE); if (r !== 'moving') q.moving = false; });
     if (C.t % 50 === 0 && b) floats.push({ w: { x: b.x + 1, y: b.y + 1 }, t: '🔨', col: '#f0d9a0', a: 50 });
     if (C.t >= 330) { cutPlaceHq(); C.ph = 'done'; C.t = 0; C.lineT = 50; crew.forEach((q) => { q.mode = 'cutIdle'; q.moving = false; q.path = null; }); }
-  } else if (C.ph === 'done') { if ((C.build || cutSay('done')) && C.t > 240) { C.ph = 'out'; C.t = 0; C.cur = null; const bx = document.getElementById('cutBox'); if (bx) bx.classList.add('out'); } }
-  else if (C.ph === 'out') { if (C.t >= 70) { if (S.stageOpen) return openingToHello(); return cutEnd(false); } }
-  cutClock(); cutBitten(crew); cutWalkers(crew, rampTop); if (document.getElementById('scBub')) sceneShow();
-  /* camera: follows the middle of the group, a little ahead of them; zooms back out at the end */
-  const choosing = C.ph === 'run' && C.beat === 4 && !C.pick;
-  const bm = C.bm && !C.bmGone && (C.beat || 0) <= 5 ? C.bm : null, n = crew.length + (bm ? 1 : 0), foc = C.focus;
-  const cx = foc ? foc.w.x : choosing && C.bm ? (crew.reduce((a, q) => a + q.w.x, 0) / crew.length + C.bm.w.x) / 2 : (crew.reduce((a, q) => a + q.w.x, 0) + (bm ? bm.w.x : 0)) / n, cy = foc ? foc.w.y : choosing && C.bm ? (crew.reduce((a, q) => a + q.w.y, 0) / crew.length + C.bm.w.y) / 2 : (crew.reduce((a, q) => a + q.w.y, 0) + (bm ? bm.w.y : 0)) / n, k = foc ? .05 : choosing ? .12 : C.ph === 'run' ? .06 : .03;
-  const lx = foc ? 0 : C.ph === 'run' ? .35 : C.ph === 'farm' ? -.8 : 0, ly = foc ? 0 : choosing ? .9 : C.ph === 'run' ? .4 : C.ph === 'farm' ? 0 : .5;   /* the farm: the frame takes in the barn's door and Ben */ C.cx += (cx + lx - C.cx) * k; C.cy += (cy + ly - C.cy - (C.ph === 'rise' ? Math.min(3, C.t / 310) : 0)) * k;
-  C.lift += ((choosing ? .5 : C.ph === 'run' ? .22 : 0) - C.lift) * .04;   /* W321: at the choice the frame closes in and the night lifts */
-  const zt = choosing ? C.z0 * 2.2 :   /* 16 Dec: closer at the choice, so the four and the bitten man fill the frame and the pines fall outside it */ C.ph === 'out' ? C.z0 : foc ? C.z0 * 2.4 : C.ph === 'rise' ? C.z0 * Math.max(.95, 1.9 - C.t / 940) : C.ph === 'run' ? C.z0 * (bm ? 1.4 : 1.5) : C.z0 * 1.9; cam.z += (zt - cam.z) * (C.ph === 'out' ? .08 : .02); centerOn(C.cx, C.cy);
-}
-function cutBitten(crew) {   /* the man who runs with them, falls behind, and is left or is helped */
-  const C = S.cut, m = C.bm; if (!m || C.bmGone) return; const back = crew.reduce((a, q) => (q.w.x > a.w.x ? q : a), crew[0]), b = C.beat || 0, off = crew.every((q) => q.cutWp >= 2);
-  const kill = () => { const i = S.z.indexOf(m); if (i >= 0) S.z.splice(i, 1); C.bmGone = true; };
-  if (C.pick === 'keep') { if (!C.down) { C.down = C.t; m.moving = false; } if (C.t - C.down > 170) kill(); return; }
-  if (C.pick === 'help' && b >= 7) return kill();   /* he parts from them at the farm road */
-  if (b >= 4 && !C.pick) { if (dist(m.w, back.w) > 3.2) { stepToward(m, { x: back.w.x + 3.0, y: back.w.y + .2 }, .09); m.pv = { ...m.w }; } else m.moving = false; return; }   /* he kneels close enough to be seen with the four */   /* waiting for the answer, on his knees on the road */
-  const spd = C.pick === 'help' ? CUT_RS * 1.8 : b >= 1 ? CUT_RS * .55 : CUT_RS * 1.02, to = { x: back.w.x + (C.pick === 'help' ? 1.3 : 1.1), y: back.w.y - .2 };
-  if (C.pick === 'help' && C.hold) { stepToward(m, { x: back.w.x + 1.0, y: back.w.y + .3 }, spd); return; }
-  if (C.pick === 'help' && dist(m.w, to) < .4) { m.moving = true; m.w.x -= CUT_RS * (back.moving ? 1 : 0); m.pv = { ...m.w }; return; }
-  stepToward(m, b >= 1 && !C.pick ? { x: m.w.x - 5, y: m.w.y } : to, spd); m.pv = { ...m.w };
-}
-function cutClock() {   /* W313: 04:40 to sunrise. The light follows C.hr (js/render3d.js); the rooster and the day's music come with the last line */
-  const C = S.cut; if (C.hr == null) return;
-  if (C.ph !== 'done' && C.ph !== 'out' && C.ph !== 'rise' && C.ph !== 'pit') C.hr = Math.min(CUT_HR_HOLD, C.hr + CUT_HR_RATE);
-  else if (C.hr < 6) { C.hr = Math.min(6, C.hr + .0015); if (C.hr >= 6) { SFX('dawn'); if (window.SND) SND.music(false, S.day); S.hour = 6; try { ui(); } catch (e) { /* the clock only */ } } }
-  S.hour = Math.floor(C.hr);
-}
-/* W313: the walkers chase the last of the four along the road, a step slower than them; once the four are off the road they stop at the top
-   of the ramp, and from about 05:30 they turn and shamble back east along the road, out of the map. Staged: no zombie AI runs during the
-   scene, so they never reach or hurt anyone. */
-function cutWalkers(crew, rampTop) {
-  const C = S.cut; if (!C.zs) return; let back = crew.reduce((a, q) => (q.w.x > a.w.x ? q : a), crew[0]); if (C.bm && !C.bmGone && C.beat >= 1 && !(C.pick === 'help' && C.beat >= 5) && C.bm.w.x > back.w.x) back = C.bm; const off = crew.every((q) => q.cutWp >= 2);
-  if (C.hr >= 5.5 && C.ph !== 'run') C.zBack = true;
-  for (const z of C.zs) { if (!S.z.includes(z)) continue; const k = z.cutK || 0; z.mode = 'zchase'; z.target = null;
-    if (C.zBack) { stepToward(z, { x: Wd.COLS + 2, y: Wd.HWY_Y + .5 + CUT_ZY[k] }, .016 + k * .001); if (z.w.x > Wd.COLS - .6) { const i = S.z.indexOf(z); if (i >= 0) S.z.splice(i, 1); } }
-    else if (!off) { z.target = back; const to = { x: back.w.x + .9 + k * .38, y: back.w.y + CUT_ZY[k] }; if (!C.hold || dist(z.w, to) > 1.2) stepToward(z, to, dist(z.w, to) > .3 ? CUT_RS * 1.35 : CUT_RS * .97 - k * .0003); else z.moving = false; }   /* close behind: on screen with the four */
-    else { const to = { x: rampTop.x + .7 + k * .45, y: Wd.HWY_Y + .5 + CUT_ZY[k] * .8 }; stepToward(z, to, .022); if (dist(z.w, to) < .05) z.moving = false; }
-  }
+  } else if (C.ph === 'done') { if (C.t > 240) { C.ph = 'out'; C.t = 0; const bx = document.getElementById('cutBox'); if (bx) bx.classList.add('out'); } }
+  else if (C.ph === 'out' && C.t >= 70) return cutEnd(false);
+  /* camera: the middle of the group; it zooms back out at the end */
+  const n = crew.length, cx = crew.reduce((a, q) => a + q.w.x, 0) / n, cy = crew.reduce((a, q) => a + q.w.y, 0) / n;
+  C.cx += (cx - C.cx) * .03; C.cy += (cy + .5 - C.cy) * .03; cam.z += ((C.ph === 'out' ? C.z0 : C.z0 * 1.9) - cam.z) * (C.ph === 'out' ? .08 : .02); centerOn(C.cx, C.cy);
 }
 function cutPlaceHq() {
   const C = S.cut; if (!C || !C.hq) return; if (!world.buildings.includes(C.hq)) world.buildings.push(C.hq); Wd.bump(world);
@@ -233,7 +131,6 @@ function cutEnd(skip) {
   if (S.stageOpen && S.cut && S.cut.ph !== 'hello') return openingToHello();   /* W321: Skip in the run or the farm: Hello */
   const C = S.cut; if (!C) return; cutPlaceHq(); const crew = S.sv.slice(0, 4);
   crew.forEach((q, i) => { if (skip || !Wd.walkable(world, Math.floor(q.w.x), Math.floor(q.w.y))) q.w = { ...CUT_SPOT[i] }; q.pv = { ...q.w }; q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.bark = null; q.cutTag = null; q.cutWp = undefined; q.target = null; q.faceW = null; q.cutSw = undefined; q.stateTicks = 30 + i * 20; });
-  for (const z of C.zs || []) { const k = S.z.indexOf(z); if (k >= 0) S.z.splice(k, 1); }   /* W313: the scene's walkers never stay in town */
   S.hour = 6; tick += (1000 - tick % 1000) % 1000; if (window.SND) SND.music(false, S.day);   /* W313: sunrise; the clock reads 06:00 of day 1 and runs on from there */
   S.cut = null; cutUi(false); cam.z = C.z0; centerOn(7.5 + OFF, 10 + OFF); updateZoomLabel();
   spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker');

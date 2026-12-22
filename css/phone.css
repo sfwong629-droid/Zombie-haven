@@ -666,6 +666,7 @@ html.phone #plBox button { font: inherit; color: inherit; border: 0; background:
 html.phone #plBox.then { background: linear-gradient(180deg, #27406b 0%, #8a5a78 48%, #e59a62 100%); }
 html.phone #plBox.later { background: linear-gradient(180deg, #3a4a52, #6a5a48 60%, #2a221c); }
 html.phone .plFour { position: absolute; left: 0; right: 0; bottom: 30%; width: 100%; height: 34%; opacity: .85; }
+html.phone #plBox .plOpen { position: absolute; inset: 0; z-index: 2; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; transition: opacity .9s; } html.phone #plBox .plOpen.go { opacity: 0; } html.phone #plBox .plOpen b { font-size: 27px; font-weight: 800; } html.phone #plBox .plOpen span { font-size: 16px; opacity: .8; }
 html.phone .plShade { position: absolute; inset: 0; background: rgba(10, 8, 6, .35); }
 html.phone #plBox .ptCrack { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; pointer-events: none; }
 html.phone .plBat { display: inline-block; width: 24px; height: 11px; border: 1.5px solid currentColor; border-radius: 4px; position: relative; vertical-align: -1px; margin-left: 6px; } html.phone .plBat i { position: absolute; left: 1px; top: 1px; bottom: 1px; border-radius: 2px; background: currentColor; }
