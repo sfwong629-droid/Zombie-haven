@@ -212,7 +212,8 @@ function roamStep(z, d) {   /* true = handled this tick */
   if (z.mode === 'zattack' || z.mode === 'zrecover' || z.mode === 'zleave' || z.mode === 'appear') return false;
   if (z.mode !== 'idle') { z.mode = 'idle'; z.path = null; z.bldT = null; z.wallT = null; }   /* never marches, bashes or breaks walls by day */
   let best = null, bd = d.aggro, seen = false;
-  for (const s of S.sv) { if (s.hp <= 0 || !s.w || ['down', 'hospital', 'away'].includes(s.mode) || insideBuilding(s) || boxHid(s) || inTownW(s.w)) continue; const dd = dist(s.w, z.w); if (dd < ROAM.warn) seen = true; if (dd < bd) { bd = dd; best = s; } }
+  const zx = z.w.x, zy = z.w.y, T = Math.max(ROAM.warn, bd);   /* speed study: a survivor T or more away on one axis is neither seen (warn) nor nearer than aggro, so the (pure) checks are skipped for them */
+  for (const s of S.sv) { if (s.hp <= 0 || !s.w) continue; { const ex = s.w.x - zx, ey = s.w.y - zy; if (!(ex < T && ex > -T && ey < T && ey > -T)) continue; } if (s.mode === 'down' || s.mode === 'hospital' || s.mode === 'away' || insideBuilding(s) || boxHid(s) || inTownW(s.w)) continue; const dd = dist(s.w, z.w); if (dd < ROAM.warn) seen = true; if (dd < bd) { bd = dd; best = s; } }
   if (seen && !R.warned) roamWarn(z);
   if (best && !inTownW(z.w)) { z.target = best; z.mode = 'zchase'; z.path = null; alertPack(z, best); SFX('groan'); return true; }
   if (inTownW(z.w) && (!R.to || inTownW(R.to))) R.to = roamSpot(null);   /* somehow inside (a chase ended there): walk back out */
@@ -453,19 +454,20 @@ function zai0(z) {
   if (nurseStep(z, d)) return;   /* 3D.548 the Nurse: going to a fallen zombie, getting it back up, taking her own pulse */
   if (z.dawn && !isNight() && !['zattack', 'zrecover', 'zleave'].includes(z.mode)) { const p = spawnPoint(); if (p) { z.dawn = false; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); } }   /* 3D.219 bug B1: caught mid-fight at dawn, it finishes that blow and then leaves */
   if (z.mode === 'zleave') {   /* V2.37: bored zombies wander back out of the map in daylight */
-    if (!z.retreat) for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * .7) { z.target = s; z.mode = 'zchase'; z.path = null; z.bored = 0; return; }
+    if (!z.retreat) for (const s of S.sv) if (!farOff(s.w, z.w, d.aggro * .7) && s.hp > 0 && !svDH(s.mode) && dist(s.w, z.w) < d.aggro * .7 && !insideBuilding(s)) { z.target = s; z.mode = 'zchase'; z.path = null; z.bored = 0; return; }
     const r = followPath(z, z.leaveTo, d.chase * (z.retreat ? 1 : .6)); if (r !== 'moving' || dist(z.w, z.leaveTo) < .8) { z.hp = 0; z.escaped = true; } return;
   }
   if (z.roam) { if (isNight() || z.boss) z.roam = null; else if (roamStep(z, d)) return; }   /* 3D.310 the daytime threat: a roaming group outside the walls */
   if ((z.mode === 'zmarch' || z.mode === 'idle') && z.type !== 'boss' && tick % 30 === 0) {   // nothing to chase for a long while in daylight → leave
-    const seen = S.sv.some((s) => s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && dist(s.w, z.w) < d.aggro * 1.6);
+    const seen = S.sv.some((s) => !farOff(s.w, z.w, d.aggro * 1.6) && s.hp > 0 && !svDH(s.mode) && dist(s.w, z.w) < d.aggro * 1.6 && !insideBuilding(s));
     z.bored = seen ? 0 : (z.bored || 0) + 30;
     /* 3D.296 bug A12 (owner, 19 Nov: zombies never walk away): a zombie that sees nobody for a long while in daylight no longer walks off the map (V2.37); it keeps wandering towards the town */
   }
   if (z.mode === 'idle' && z.siege) { z.mode = 'zmarch'; z.goalT = 0; }
   if (z.mode === 'zmarch') {            // mobs head for the nearest survivor or building; elites aim for the weakest wall segment or the gate
     { const lu = (S.posts || []).length ? postLure(z) : null; if (lu) { z.target = lu; z.mode = 'zchase'; z.path = null; z.blocked = 0; alertPack(z, lu); return; } }   /* V2.45 */
-    let best = null, bd = 1e9; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
+    let best = null, bd = d.aggro; { const zw = z.w, zx = zw.x, zy = zw.y, SV = S.sv; for (let i = 0; i < SV.length; i++) { const s = SV[i], sw = s.w; if (sw) { const ex = sw.x - zx, ey = sw.y - zy; if (!(ex < bd && ex > -bd && ey < bd && ey > -bd)) continue; }   /* farOff, inlined (nothing moves during the scan) */
+      if (s.hp > 0 && !svDH(s.mode)) { const dd = dist(sw, zw); if (dd < bd && !insideBuilding(s) && !boxHid(s)) { bd = dd; best = s; } } } }   /* speed study: only a survivor nearer than aggro is acted on, so the search starts there; the pure checks run only for one that is nearer */
     if (best && bd < d.aggro) { z.col = null; z.target = best; z.mode = 'zchase'; z.path = null; z.blocked = 0; alertPack(z, best); SFX('groan'); return; }
     if (z.col && bcStep(z)) return;   /* W307: in the column it keeps its place */
     if (tick % 20 === (z.phase | 0) % 20) { const b = bashTarget(z, d, true); if (b && startBash(z, b)) return; }   /* V3D.17 */
@@ -474,7 +476,7 @@ function zai0(z) {
   }
   if (z.mode === 'zbash') {   /* V3D.17: pounding on a building */
     const b = z.bldT; if (!b || !world.buildings.includes(b) || b.burnt || !occupied(b)) { z.bldT = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.stateTicks = 30; return; }
-    let best = null, bd = d.aggro * .8; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital', 'away', 'errand'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
+    let best = null, bd = d.aggro * .8; for (const s of S.sv) if (!farOff(s.w, z.w, bd) && s.hp > 0 && !['down', 'hospital', 'away', 'errand'].includes(s.mode)) { const dd = dist(s.w, z.w); if (dd < bd && !insideBuilding(s) && !boxHid(s)) { bd = dd; best = s; } }
     if (best) { z.target = best; z.mode = 'zchase'; z.bldT = null; z.path = null; alertPack(z, best); return; }
     if (dist(z.w, z.bpt) > .35) { const r = followPath(z, z.bpt, d.chase); if (r === 'fail') { z.bldT = null; z.mode = 'idle'; z.stateTicks = 60; } return; }
     { const wl = bashWall(tileOf(z.bpt), b); if (wl) { z.bldT = null; z.wallT = wl; z.mode = 'zbreak'; z.stateTicks = 20; z.path = null; z.blocked = 0; return; } }   /* 3D.566: a wall between it and the building: break the wall, not the building through it */
@@ -490,7 +492,7 @@ function zai0(z) {
     if (digStart(z, wl)) return;   /* 3D.540 the Digger goes under it */
     if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = 9; zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
       if (wl.hp <= 0) wallBroken(wl); }
-    let best = null, bd = 1.1; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s) && !wallSplit(z.w, s.w)) {   /* 3D.566: someone just across the wall it is breaking is not a reason to stop */ const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
+    let best = null, bd = 1.1; for (const s of S.sv) if (!farOff(s.w, z.w, bd) && s.hp > 0 && !svDH(s.mode)) {   /* 3D.566: someone just across the wall it is breaking is not a reason to stop */ const dd = dist(s.w, z.w); if (dd < bd && !insideBuilding(s) && !boxHid(s) && !wallSplit(z.w, s.w)) { bd = dd; best = s; } }
     if (best) { z.target = best; z.mode = 'zchase'; z.wallT = null; z.path = null; } return;
   }
   if (z.mode === 'idle') {
@@ -499,7 +501,8 @@ function zai0(z) {
       z.dest = { x: z.w.x + (rnd() - .5) * 3 + dx / l * pull, y: z.w.y + (rnd() - .5) * 3 + dy / l * pull }; z.stateTicks = 60 + rnd() * 100; }
     if (z.dest) { if (moveSlide(z, z.dest, d.chase * .35)) z.stateTicks = Math.min(z.stateTicks, 20); }
     { const lu = (S.posts || []).length ? postLure(z) : null; if (lu) { z.target = lu; z.mode = 'zchase'; z.path = null; alertPack(z, lu); return; } }   /* V2.45 */
-    let best = null, bd = 1e9; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s) && !boxHid(s)) { const dd = dist(s.w, z.w); if (dd < bd) { bd = dd; best = s; } }
+    let best = null, bd = 1e9; { const zw = z.w, zx = zw.x, zy = zw.y, SV = S.sv; for (let i = 0; i < SV.length; i++) { const s = SV[i], sw = s.w; if (sw) { const ex = sw.x - zx, ey = sw.y - zy; if (!(ex < bd && ex > -bd && ey < bd && ey > -bd)) continue; }   /* farOff, inlined */
+      if (s.hp > 0 && !svDH(s.mode)) { const dd = dist(sw, zw); if (dd < bd && !insideBuilding(s) && !boxHid(s)) { bd = dd; best = s; } } } }   /* speed study: distance first, the pure checks only for a nearer one (same winner) */
     if (best && bd < d.aggro) { z.target = best; z.mode = 'zchase'; z.path = null; alertPack(z, best); return; }
     if (perchMaybe(z, d)) return;   /* 3D.453 */
     if (brushMaybe(z, d)) return;   /* 3D.540 */
@@ -514,7 +517,7 @@ function zai0(z) {
     if (lq) { z.target = lq; z.mode = 'zattack'; z.lash = true; z.stateTicks = 84; }   /* 3D.80; 3D.83 owner: it only hooks ranged fighters */
     else if (z.bk === 'stalker' && !(z.smashCd > 0) && dd < SMASH_R * .8) { z.mode = 'zattack'; z.smash = true; z.stateTicks = 135; }   /* 3D.87 owner: Stalker hulk smash, an area attack */
     else if (z.bk === 'stalker' && dd <= ZREACH && !split) { z.mode = 'zattack'; z.combo = true; z.stateTicks = 195; }   /* 3D.89 owner: haymaker then a front kick (clip 'haymaker_kick') */
-    else if (z.type === 'thrower' && dd < 4.4) { z.mode = 'zattack'; z.stateTicks = 56; } else if (z.type === 'spitter' && dd < 2.8) { z.mode = 'zattack'; z.stateTicks = 34; } else if (z.type === 'screamer' && dd < SCREAM_R * .8) { z.mode = 'zattack'; z.stateTicks = 96; } else if (dd > ZREACH) { if (followPath(z, z.target.w, d.chase) === 'fail') zWalk(z, z.target.w, d.chase, true); } else if (split) zMarchStep(z, z.target.w, d.chase); else if (window.ZH_CROWD && crSlotFull(z)) { z.moving = false; } else { z.mode = 'zattack'; z.stateTicks = z.type === 'leaper' ? 48 : z.type === 'nurse' ? 30 : z.type === 'screamer' ? 96 : z.type === 'sporehead' ? 114 : z.type === 'brute' || z.type === 'alpha' ? 38 : 26; if (z.bk === 'gatling') SFX('gatling'); } return;   /* 3D.36: the hammer fist lands later */
+    else if (z.type === 'thrower' && dd < 4.4) { z.mode = 'zattack'; z.stateTicks = 56; } else if (z.type === 'spitter' && dd < 2.8) { z.mode = 'zattack'; z.stateTicks = 34; } else if (z.type === 'screamer' && dd < SCREAM_R * .8) { z.mode = 'zattack'; z.stateTicks = 96; } else if (dd > ZREACH) { if (followPath(z, z.target.w, d.chase) === 'fail') zWalk(z, z.target.w, d.chase, true); } else if (split) zMarchStep(z, z.target.w, d.chase); else if (crowdSlotFull(z)) { z.moving = false; z.faceW = { ...z.target.w }; } else { z.mode = 'zattack'; z.stateTicks = z.type === 'leaper' ? 48 : z.type === 'nurse' ? 30 : z.type === 'screamer' ? 96 : z.type === 'sporehead' ? 114 : z.type === 'brute' || z.type === 'alpha' ? 38 : 26; if (z.bk === 'gatling') SFX('gatling'); } return;   /* 3D.36: the hammer fist lands later */
   }
   if (z.mode === 'zattack' && z.type === 'screamer') { z.moving = false;   /* 3D.38 AOE shriek: hurts everyone outside within SCREAM_R, calls a walker; in time with the 'scream' clip */
     if (z.stateTicks === 65) { SFX('scream'); impactFx(z, z.w); for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && q.mode !== 'away' && dist(q.w, z.w) < SCREAM_R) { const dmg = zHitDmg(z, d, q); q.hp -= dmg; q.hitT = 9; if (rnd() < .5) emote(q, '😖', 60); floats.push({ w: { ...q.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); callHelp(q, z); }
@@ -538,12 +541,12 @@ function zai0(z) {
   if (z.mode === 'zattack' && z.type === 'sporehead') { z.moving = false; if ([91, 63, 30].includes(z.stateTicks) && z.target && z.target.hp > 0 && !insideBuilding(z.target) && !wallSplit(z.w, z.target.w) && dist(z.w, z.target.w) < ZREACH + .5) { const dmg = zHitDmg(z, d, z.target); z.target.hp -= dmg; z.target.hitT = 9; SFX('hurt'); callHelp(z.target, z); impactFx(z, z.target.w); floats.push({ w: { ...z.target.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); }
     if (z.stateTicks <= 0) { z.mode = 'zrecover'; z.stateTicks = z.recDur = 70 + rnd() * 20; } return; }   /* 3D.37 three-hit combo, in time with spore_combo */
   if (z.mode === 'zattack') { z.moving = false; if (z.type === 'spitter' && z.stateTicks === 14 && z.target && z.target.w) spits.push({ a: { ...z.w }, b: { ...z.target.w }, t0: tick, dur: 14, seed: rnd() }); if (z.type === 'thrower' && z.stateTicks === 22 && z.target && z.target.w) spits.push({ a: { ...z.w }, b: { ...z.target.w }, t0: tick, dur: 22, seed: rnd(), rock: true });   /* 3D.35: the glob leaves the mouth, lands when the hit does */
-    if (z.stateTicks <= 0) { if (z.target && z.target.hp > 0 && !insideBuilding(z.target) && (z.type === 'thrower' || z.type === 'spitter' || !wallSplit(z.w, z.target.w)) && !(z.type === 'thrower' && dist(z.w, z.target.w) > 5.6)) { const dmg = Math.max(1, fairRound((d.atk + (z.type === 'brute' ? 2 : 0)) * zPw(z) * (hasSkill(z.target, 'armored') ? .8 : 1) * (hasSkill(z.target, 'bulwark') ? .85 : 1) * (atPost(z.target) ? crPostCut() : 1) * ((z.type === 'spitter' || z.type === 'bloated') && gearFx(z.target, 'gas') ? .4 : 1) * (gearFx(z.target, 'bite') ? .8 : 1) * (z.type === 'thrower' && gearFx(z.target, 'rubble') ? .5 : 1) * (1 - dmgReduce(z.target))));   /* 3D.28 gas mask / hazmat; Knight Armor: bites 20% less */ const hq0 = Math.floor(4 * z.target.hp / z.target.max); z.target.hp -= dmg; z.target.hitBy = { k: z.type, h: !!z.human, d: dist(z.w, z.target.w), t: tick };   /* story job 3: who landed the last blow, for bites */ z.target.hitT = 9; SFX('hurt'); impactFx(z, z.target.w); callHelp(z.target, z); if (Math.floor(4 * z.target.hp / z.target.max) < hq0) emote(z.target, '😣', 60);   /* 3D.265 emoji rule: the hurt face when a hit takes them past a quarter of their health */ floats.push({ w: { ...z.target.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); } z.mode = 'zrecover'; z.stateTicks = z.recDur = (z.type === 'runner' ? 38 : z.type === 'brute' ? 82 : z.type === 'thrower' ? 96 : 58) + rnd() * 22 + (z.target && gearFx(z.target, 'wall') && atPost(z.target) && z.type !== 'boss' ? 40 : 0); } return; }
+    if (z.stateTicks <= 0) { if (z.target && z.target.hp > 0 && !insideBuilding(z.target) && (z.type === 'thrower' || z.type === 'spitter' || !wallSplit(z.w, z.target.w)) && !(z.type === 'thrower' && dist(z.w, z.target.w) > 5.6)) { const dmg = Math.max(1, fairRound((d.atk + (z.type === 'brute' ? 2 : 0)) * zPw(z) * (hasSkill(z.target, 'armored') ? .8 : 1) * (hasSkill(z.target, 'bulwark') ? .85 : 1) * (atPost(z.target) ? .8 : 1) * ((z.type === 'spitter' || z.type === 'bloated') && gearFx(z.target, 'gas') ? .4 : 1) * (gearFx(z.target, 'bite') ? .8 : 1) * (z.type === 'thrower' && gearFx(z.target, 'rubble') ? .5 : 1) * (1 - dmgReduce(z.target))));   /* 3D.28 gas mask / hazmat; Knight Armor: bites 20% less */ const hq0 = Math.floor(4 * z.target.hp / z.target.max); z.target.hp -= dmg; z.target.hitBy = { k: z.type, h: !!z.human, d: dist(z.w, z.target.w), t: tick };   /* story job 3: who landed the last blow, for bites */ z.target.hitT = 9; SFX('hurt'); impactFx(z, z.target.w); callHelp(z.target, z); if (Math.floor(4 * z.target.hp / z.target.max) < hq0) emote(z.target, '😣', 60);   /* 3D.265 emoji rule: the hurt face when a hit takes them past a quarter of their health */ floats.push({ w: { ...z.target.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); } z.mode = 'zrecover'; z.stateTicks = z.recDur = (z.type === 'runner' ? 38 : z.type === 'brute' ? 82 : z.type === 'thrower' ? 96 : 58) + rnd() * 22 + (z.target && gearFx(z.target, 'wall') && atPost(z.target) && z.type !== 'boss' ? 40 : 0); } return; }
   if (z.mode === 'zrecover') { if (z.stateTicks <= 0) z.mode = z.target && z.target.hp > 0 ? 'zchase' : (z.siege ? 'zmarch' : 'idle'); }
 }
 /* ---------------- walls: zombies march, break segments, repairs, breach alert ---------------- */
 const wallSplit = (a, b) => !!world.edges && world.edges.size > 0 && !Wd.stepOk(world, Math.floor(a.x), Math.floor(a.y), Math.floor(b.x), Math.floor(b.y), true);   /* 3D.566: a standing wall (or gate) on the line between two points a step apart */
-const wallAtTile = (x, y) => world.walls.get(x + ',' + y) || null;
+const wallAtTile = (x, y) => Wd.wallAt(world, x, y);   /* speed study: the numeric wall index (same answer) */
 function siegeGoal(z) {
   const d = zDef(z), elite = z.type === 'spitter' || z.type === 'brute' || z.type === 'boss';
   const aw = allWalls(), open = aw.some((wl) => wl.broken);   /* 3D.374 pieces on the lines too */
@@ -551,9 +554,9 @@ function siegeGoal(z) {
     let best = null, bs = 1e9; for (const wl of aw) if (wl.type === 'gate') { const sc = dist(z.w, wc(wl)); if (sc < bs) { bs = sc; best = wl; } }
     if (!best) for (const wl of aw) { const sc = wl.hp + dist(z.w, wc(wl)) * 6; if (sc < bs) { bs = sc; best = wl; } }
     return wc(best); }
-  let g = null, gd = 1e9; for (const s of S.sv) if (s.hp > 0 && !insideBuilding(s)) { const dd = dist(s.w, z.w); if (dd < gd) { gd = dd; g = s.w; } }
-  for (const b of world.buildings) { const c = { x: b.x + b.w / 2, y: b.y + b.h / 2 }, dd = dist(c, z.w); if (dd < gd) { gd = dd; g = c; } }
-  return g ? { x: g.x, y: g.y } : tc(7 + OFF, 11 + OFF);
+  let g = null, gd = 1e9; for (const s of S.sv) if (s.hp > 0) { if (!s.w) { if (!insideBuilding(s)) { const dd = dist(s.w, z.w); if (dd < gd) { gd = dd; g = s.w; } } continue; } const dd = dist(s.w, z.w); if (dd < gd && !insideBuilding(s)) { gd = dd; g = s.w; } }   /* speed study: distance first, the (pure) inside check only for a nearer one */
+  let gx = 0, gy = 0; for (const b of world.buildings) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, dd = Math.hypot(cx - z.w.x, cy - z.w.y); if (dd < gd) { gd = dd; g = null; gx = cx; gy = cy; } }   /* the centre without an object (same sums as dist(c, z.w)) */
+  return g ? { x: g.x, y: g.y } : gd < 1e9 ? { x: gx, y: gy } : tc(7 + OFF, 11 + OFF);
 }
 const ZDRIFT = .25;   /* tiles of pull per wander step (~2 tiles per game hour): a slow creep toward the town */
 const townCentre = () => ({ x: (Wd.BUILD.x0 + Wd.BUILD.x1 + 1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1 + 1) / 2 });
@@ -578,17 +581,42 @@ function zPushOut(z) {   /* V2.33: zombies keep clear of building footprints so 
    Each tick two zombies closer than their two radii are eased apart (at most ZSEP.step a tick each, never into a wall or a building). A zombie
    in the boss night's column takes the push into its own place in the line (z.col.j), so the line settles loose instead of shoving back. */
 const ZSEP = { r: .21, step: .012, size: { boss: .36, brute: .27, bloated: .27, thrower: .25, alpha: .3, dog: .17, crawler: .18 } };
+const ZSEP_SKIP = new Set(['appear', 'zleap', 'zdig', 'zsurface', 'zfuse']);
 const zRad = (z) => (ZSEP.size[z.type] || ZSEP.r) * (z.big ? Math.min(2, z.big) : 1);
 function zSpreadOut() {
-  const L = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && z.w && !['appear', 'zleap', 'zdig', 'zsurface', 'zfuse'].includes(z.mode) && !(z.fuseT > 0)); if (L.length < 2) return;
-  const G = new Map(), I = new Map(L.map((z, i) => [z, i])), key = (x, y) => x * 4096 + y; for (const z of L) { const k = key(Math.floor(z.w.x), Math.floor(z.w.y)); let a = G.get(k); if (!a) G.set(k, a = []); a.push(z); }
-  const push = (o, mx, my) => { const nx = o.w.x + mx, ny = o.w.y + my, tx = Math.floor(nx), ty = Math.floor(ny); if (!Wd.walkable(world, tx, ty, true) || wallAtTile(tx, ty) || Wd.buildingAt(world, tx, ty)) return;
+  const L = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && z.w && !ZSEP_SKIP.has(z.mode) && !(z.fuseT > 0)); if (L.length < 2) return;
+  if (ZSG.ok.length < COLS * ROWS) { ZSG.ok = new Uint8Array(COLS * ROWS); ZSG.os = new Int32Array(COLS * ROWS); } if (++ZSG.g > 2e9) { ZSG.g = 1; ZSG.os.fill(0); } const OK = ZSG.ok, OS = ZSG.os, og = ZSG.g;
+  /* speed study: a tile's "can be pushed onto" asked once a call (only zombies move during zSpreadOut; the walls, buildings and sites stay put); off the map walkable is false */
+  const tileOk = (tx, ty) => { if (!(tx >= 0 && ty >= 0 && tx < COLS && ty < ROWS)) return false; const t = tx * ROWS + ty; if (OS[t] !== og) { OS[t] = og; OK[t] = !Wd.walkable(world, tx, ty, true) || wallAtTile(tx, ty) || Wd.buildingAt(world, tx, ty) ? 0 : 1; } return OK[t] === 1; };
+  const push = (o, mx, my) => { const nx = o.w.x + mx, ny = o.w.y + my, tx = Math.floor(nx), ty = Math.floor(ny); if (!tileOk(tx, ty)) return;
     o.w.x = nx; o.w.y = ny; const C = S.col, j = o.col && o.col.j; if (j && C && C.open) { const p = bcAt(C.t - o.col.r * BC.row); j.a = Math.max(-.45, Math.min(.45, j.a - mx * p.dy + my * p.dx)); j.b = Math.max(-.45, Math.min(.45, j.b + mx * p.dx + my * p.dy)); } };
-  for (const a of L) { const ax = Math.floor(a.w.x), ay = Math.floor(a.w.y), ra = zRad(a);
-    for (let gy = ay - 1; gy <= ay + 1; gy++) for (let gx = ax - 1; gx <= ax + 1; gx++) { const B = G.get(key(gx, gy)); if (!B) continue;
-      for (const b of B) { if (I.get(b) <= I.get(a)) continue;   /* each pair once */ const dx = b.w.x - a.w.x, dy = b.w.y - a.w.y, d = Math.hypot(dx, dy), R = ra + zRad(b); if (d >= R) continue;
+  const n = L.length, RA = L.map(zRad), W = L.map((z) => z.w);   /* speed study: each radius once (zRad reads only type and size); W: each zombie's own position object (push moves it in place, so W reads the live position) */
+  /* speed study: the cells as a counting sort over the crowd's bounding box (each cell's indices in list order, as the Map's arrays were), and each
+     cell's indices above ia found by a binary search, so "each pair once" costs nothing per skipped pair. Same pairs, same order, same pushes. */
+  if (ZSG.cx.length < n) { ZSG.cx = new Int32Array(n * 2); ZSG.cy = new Int32Array(n * 2); ZSG.ord = new Int32Array(n * 2); }
+  const CX = ZSG.cx, CY = ZSG.cy; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < n; i++) { const fx = Math.floor(W[i].x), fy = Math.floor(W[i].y); if (!(fx > -4096 && fx < 4096 && fy > -4096 && fy < 4096)) return zSpreadOutM(L, RA, W, push); CX[i] = fx; CY[i] = fy; if (fx < x0) x0 = fx; if (fx > x1) x1 = fx; if (fy < y0) y0 = fy; if (fy > y1) y1 = fy; }
+  const gw = x1 - x0 + 3, gh = y1 - y0 + 3, nc = gw * gh; if (nc > 65536) return zSpreadOutM(L, RA, W, push);   /* a one-cell border all round: the 3x3 look never leaves the table */
+  if (ZSG.st.length < nc + 1) ZSG.st = new Int32Array(nc + 1 + 1024); const ST = ZSG.st, ORD = ZSG.ord; ST.fill(0, 0, nc + 1);
+  for (let i = 0; i < n; i++) ST[(CX[i] - x0 + 1) * gh + CY[i] - y0 + 1 + 1]++;
+  for (let c = 0; c < nc; c++) ST[c + 1] += ST[c];
+  { const F = ZSG.fill.length < nc ? (ZSG.fill = new Int32Array(nc + 1024)) : ZSG.fill; F.set(ST.subarray(0, nc)); for (let i = 0; i < n; i++) ORD[F[(CX[i] - x0 + 1) * gh + CY[i] - y0 + 1]++] = i; }
+  for (let ia = 0; ia < n; ia++) { const a = L[ia], aw = W[ia], ax = Math.floor(aw.x), ay = Math.floor(aw.y), ra = RA[ia];
+    for (let gy = ay - 1; gy <= ay + 1; gy++) for (let gx = ax - 1; gx <= ax + 1; gx++) { const ux0 = gx - x0 + 1, uy0 = gy - y0 + 1; if (ux0 < 0 || ux0 >= gw || uy0 < 0 || uy0 >= gh) continue;   /* outside the box: no zombie started there */
+      const c = ux0 * gh + uy0, e = ST[c + 1]; let lo = ST[c], hi = e; if (lo === hi || ORD[e - 1] <= ia) continue;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (ORD[m] <= ia) lo = m + 1; else hi = m; }   /* the first index above ia */
+      for (let q = lo; q < e; q++) { const ib = ORD[q]; const bw = W[ib], dx = bw.x - aw.x, dy = bw.y - aw.y, R = ra + RA[ib]; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const d = Math.hypot(dx, dy); if (d >= R) continue;
         const ux = d > 1e-4 ? dx / d : Math.cos(a.phase || 0), uy = d > 1e-4 ? dy / d : Math.sin(a.phase || 0), k = Math.min(ZSEP.step, (R - d) * .3);
-        const wa = a.boss ? .15 : b.boss ? .85 : .5;   /* a boss shoulders the small ones aside */ push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
+        const b = L[ib], wa = a.boss ? .15 : b.boss ? .85 : .5; push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
+}
+const ZSG = { cx: new Int32Array(0), cy: new Int32Array(0), ord: new Int32Array(0), st: new Int32Array(0), fill: new Int32Array(0), ok: new Uint8Array(0), os: new Int32Array(0), g: 0 };   /* speed study: zSpreadOut's reused cell tables */
+function zSpreadOutM(L, RA, W, push) {   /* the Map-of-cells form (kept for a crowd spread over a huge area or off the numbers) */
+  const G = new Map(), key = (x, y) => x * 4096 + y; for (let i = 0; i < L.length; i++) { const z = L[i], k = key(Math.floor(z.w.x), Math.floor(z.w.y)); let a = G.get(k); if (!a) G.set(k, a = []); a.push(i); }
+  for (let ia = 0; ia < L.length; ia++) { const a = L[ia], aw = W[ia], ax = Math.floor(aw.x), ay = Math.floor(aw.y), ra = RA[ia];
+    for (let gy = ay - 1; gy <= ay + 1; gy++) for (let gx = ax - 1; gx <= ax + 1; gx++) { const B = G.get(key(gx, gy)); if (!B) continue;
+      for (const ib of B) { if (ib <= ia) continue;   /* each pair once */ const bw = W[ib], dx = bw.x - aw.x, dy = bw.y - aw.y, R = ra + RA[ib]; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const d = Math.hypot(dx, dy); if (d >= R) continue;
+        const ux = d > 1e-4 ? dx / d : Math.cos(a.phase || 0), uy = d > 1e-4 ? dy / d : Math.sin(a.phase || 0), k = Math.min(ZSEP.step, (R - d) * .3);
+        const b = L[ib], wa = a.boss ? .15 : b.boss ? .85 : .5;   /* a boss shoulders the small ones aside */ push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
 }
 function zWalk(z, goal, sp, viaPath = false) {   // slide toward the goal; when walls hold it still for a moment, start breaking the nearest one
   const bx = z.w.x, by = z.w.y; if (!goal) return; if (z.alphaNear) sp *= 1.2; moveSlide(z, goal, sp);   /* 3D.32 the Alpha's pack */

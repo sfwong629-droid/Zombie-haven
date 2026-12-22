@@ -4,9 +4,9 @@ const bondOf = (a, b) => (a.rel && a.rel[b.id]) || 0;
 const bondName = (v) => (v >= BOND.close ? 'Close friend' : v >= BOND.friend ? 'Friend' : v >= BOND.acq ? 'Acquaintance' : 'Stranger');
 function addBond(a, b, n) {
   if (!a || !b || a === b) return; a.rel = a.rel || {}; b.rel = b.rel || {}; const pk = Math.min(a.id, b.id) + '-' + Math.max(a.id, b.id), today = bondDay.get(pk) || 0; if (today >= 20) return; bondDay.set(pk, today + n);   /* at most ~20 a day per pair */
-  const before = bondOf(a, b), m = n * (hasT(a, 'caring') || hasT(b, 'caring') ? 1.5 : 1) * (hasT(a, 'loner') || hasT(b, 'loner') ? .5 : 1) * Math.max(.6, (sMod(a, 'cha', .04) + sMod(b, 'cha', .04)) / 2) * ageBondMul(a, b) * Math.max(.25, 1 - before / 150), v = Math.min(100, before + m);   /* each step up is harder */
+  const before = bondOf(a, b), m = n * (hasT(a, 'caring') || hasT(b, 'caring') ? 1.5 : 1) * (hasT(a, 'loner') || hasT(b, 'loner') ? .5 : 1) * Math.max(.6, (sMod(a, 'cha', .04) + sMod(b, 'cha', .04)) / 2) * ageBondMul(a, b) * persBondMul(a, b) * Math.max(.25, 1 - before / 150), v = Math.min(100, before + m);   /* each step up is harder */
   a.rel[b.id] = v; b.rel[a.id] = v;
-  for (const [k, lvl] of [['friend', BOND.friend], ['close', BOND.close]]) if (before < lvl && v >= lvl) { if (k === 'friend') S.friendsMade = (S.friendsMade || 0) + 1; floats.push({ w: { x: (a.w.x + b.w.x) / 2, y: (a.w.y + b.w.y) / 2 }, t: k === 'close' ? '♥ CLOSE FRIENDS' : '♥ FRIENDS', col: '#ff9ac8', a: 90 }); note('routine', `${a.name} and ${b.name} are now ${k === 'close' ? 'close friends' : 'friends'}.`); }
+  for (const [k, lvl] of [['friend', BOND.friend], ['close', BOND.close]]) if (before < lvl && v >= lvl) { stBond(a, b, k); if (k === 'friend') S.friendsMade = (S.friendsMade || 0) + 1; floats.push({ w: { x: (a.w.x + b.w.x) / 2, y: (a.w.y + b.w.y) / 2 }, t: k === 'close' ? '♥ CLOSE FRIENDS' : '♥ FRIENDS', col: '#ff9ac8', a: 90 }); note('routine', `${a.name} and ${b.name} are now ${k === 'close' ? 'close friends' : 'friends'}.`); }
 }
 function bondTick() {   /* every 120 ticks: time together builds bonds */
   const L = S.sv.filter((q) => q.hp > 0 && !['down', 'away'].includes(q.mode));
@@ -61,7 +61,7 @@ function assignHomes() {
   const want = S.sv.filter((q) => q.hp > 0 && !homeOf(q) && (q.resident || (q.daysHere || 0) >= 3)).sort((a, b) => (b.resident ? 1 : 0) - (a.resident ? 1 : 0) || (b.daysHere || 0) - (a.daysHere || 0) || a.id - b.id);
   for (const b of free) { const q = want.shift(); if (!q) break; b.owner = q.id; banner(`🏠 ${q.name} has a home now!`, q); logEvent(`${q.name} moved into a House of their own: they rest faster and get happier there.`, 'routine'); }
 }
-const bedCount = () => 8 + bOf('inn')   /* 3D.238 bug B11: the Camp or Lodge counts as 8 beds (was 4, under the 8 minimum), so every Tent, Cabin and Stone House adds room at once; the first two Tents used to add nothing */.reduce((a, b) => a + (DEFS[b.type].cap || 2), 0) + 2 * bOf('house').length;
+const bedCount = () => { let inn = 0, house = 0; for (const b of world.buildings) { if (isT(b, 'inn')) inn += DEFS[b.type].cap || 2; if (isT(b, 'house')) house++; } return 8 + inn + 2 * house; };   /* 3D.238 bug B11: the Camp or Lodge counts as 8 beds (was 4, under the 8 minimum), so every Tent, Cabin and Stone House adds room at once; the first two Tents used to add nothing */   /* speed study (20 Dec): one pass, no lists (was bOf('inn').reduce + bOf('house').length, asked a few times every tick by the gate clock); same sum, same order */
 const cityL = () => Math.max(0, (S.lvl || 1) - 15);
 const rankRoom = () => 8 + 4 * Math.max(0, (S.rank || 1) - 1) + 2 * (S.terr || 0) + 3 * cityL();   /* 3D.113 the City: +3 people a city level */   /* 3D.72: the town's standing limits how many it can take in: 8 at rank 1, +4 a rank, +2 per territory */
 const popCap = () => Math.max(8, Math.min(28 + 3 * cityL(), bedCount(), rankRoom()));   /* V3D.23 beds; 3D.72 capped by rank, so growing the town means upgrading it */   /* V3D.23: beds in Tents / Cabins / Stone Houses */   /* V3D.12: an Inn makes room for 4 */
@@ -105,6 +105,7 @@ function growUp(k) {
   v.src = 'grown'; v.age = 18; S.sv.push(v); SFX('reward'); showEventPopup({ title: '🧑 ' + k.name.toUpperCase() + ' HAS GROWN UP', text: `${k.name} is ready to help the Haven. Give them a profession from the survivor panel (Job tab).`, gains: 'New resident · Civilian Lv.1 · stats from the parents' + traitTag(v) }); ui();
 }
 function bondsOnDeath(s) {   /* grief, and the bonds are cleared */
+  for (const q of S.sv) persLoss(q, s);   /* personality step 5: a loss changes them for a while */
   for (const q of S.sv) { const v = bondOf(q, s), gm = hasT(q, 'caring') ? 1.5 : hasT(q, 'loner') ? .3 : 1; if (q.partner === s.id) { q.partner = null; q.sat = Math.max(0, (q.sat || 0) - 30 * gm); q.why = 'Grieving for ' + s.name; moodAdd(q, -30 * gm, 'grieving for ' + s.name); } else if (v >= BOND.friend) { q.sat = Math.max(0, (q.sat || 0) - (v >= BOND.close ? 20 : 12) * gm); q.why = 'Grieving for ' + s.name; moodAdd(q, -(v >= BOND.close ? 20 : 12) * gm, 'grieving for ' + s.name); } if (q.rel) delete q.rel[s.id]; }
   for (const k of S.kids || []) k.parents = k.parents.filter((id) => id !== s.id);
 }
@@ -195,6 +196,9 @@ function awayCredit(ms) {
    the town blurred as the wallpaper, the game's day and season small and its hour large like the phone's clock, four round widgets (food, water,
    people, walls), what happened while away as notifications (shifts kept, the trays, jobs built, people at the gate, the squad, the level-up),
    Moth FM in the corner, and "Swipe up to play": the swipe (or a tap on the bar) collects every tray and opens the town. */
+/* Overnight horde run (20 Dec): the lock screen holds the clock, as the While you were away card it replaced does (the card is a modal, which
+   pauses). The town played on under it at night, fights and all, while it showed the hour it opened on. Gone once swiped up (class out). */
+const lockOn = () => { if (typeof document === 'undefined' || !phoneOn()) return false; const b = document.getElementById('lkBox'); return !!b && !b.classList.contains('out'); };
 function lockScreen(ms, hours, got, built, gate) {
   const real = ms >= 36e5 ? (Math.round(ms / 36e5 * 10) / 10) + ' h' : Math.max(1, Math.round(ms / 6e4)) + ' min';
   const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, tr = Object.entries(got || {}).filter(([, v]) => v >= .5);

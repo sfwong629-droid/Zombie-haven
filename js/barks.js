@@ -33,7 +33,7 @@ window.ZH_BARKS = {
     'What the fuck is that?!', 'That one\'s huge!', 'Big one! Big one!', 'Oh no. No no no.', 'Everyone on the big bastard!', 'We\'re gonna need a bigger stick.', 'S|Well, I\'ll be damned.', 'Z|No. No way. Look at the size of it.', 'B|God help us.'] },
   /* ---------------- weather ---------------- */
   rain: { style: 'talk', lines: [
-    'Rain. Barrels will fill.', 'Free water, finally.', 'Great. Wet socks again.', 'Get the buckets out.', 'At least the dead get soaked too.',
+    "It's raining! That'll fill the barrels.", 'Free water, finally.', 'Great. Wet socks again.', 'Get the buckets out.', 'At least the dead get soaked too.',
     'Good for the garden, bad for my boots.', 'Bloody rain.', 'S|Comin\' down like cats and dogs.'] },
   storm: { style: 'shout', lines: ['Storm! Get under a roof!', 'That thunder\'s close!', 'Tie everything down!', 'Jesus, listen to that wind.'] },
   snow: { style: 'talk', lines: ['Snow. Brilliant.', 'Can\'t feel my fingers.', 'Pretty. Cold as hell, though.', 'Fire. I need fire.'] },
@@ -54,7 +54,7 @@ window.ZH_BARKS = {
   healed: { style: 'talk', lines: ['Good as new.', 'Thanks, doc.', 'All patched up.', 'Much better.', 'Back at it.'] },
   /* ---------------- town supplies ---------------- */
   lowFood: { style: 'talk', lines: ['We\'re running out of food.', 'Pantry\'s almost empty.', 'We need more in the ground. Now.', 'Half rations again? Great.', 'Somebody find food, for God\'s sake.'] },
-  lowWater: { style: 'talk', lines: ['Water\'s nearly gone.', 'We need another rain barrel.', 'Barrels are bone dry.', 'No water, no anything.'] },
+  lowWater: { style: 'talk', lines: ['Water\'s nearly gone.', 'We need another rain barrel.', 'Barrels are bone dry.', "We won't last long without water."] },
   full: { style: 'talk', lines: ['We\'re out of room.', 'Where am I supposed to put this?', 'We need somewhere to put stuff.', 'No room for more {r}.'] },
   rich: { style: 'talk', lines: ['Look at all this stuff.', 'We\'re actually doing okay.', 'Never had this much {r}.', 'Not bad. Not bad at all.'] },
   /* ---------------- gathering ---------------- */
@@ -121,14 +121,14 @@ window.ZH_BARKS = {
   /* ---------------- two-person chats (line, reply) ---------------- */
   chat: { style: 'talk', pairs: [
     ['Good work today.', 'You too.'], ['How\'s the {b} coming?', 'Slowly. Like everything.'], ['Want to hear a joke?', 'If it\'s about zombies, no.'],
-    ['Sleep okay?', 'Like shit. You?'], ['What did you do before?', 'Dentist. Don\'t ask.'], ['Making soup tonight.', 'Please, no more bean soup.'],
-    ['How\'s the arm?', 'Still attached.'], ['Saw a deer today.', 'Alive or the other kind?'], ['Think anyone else made it?', 'Somebody had to.'],
-    ['Your turn to cook.', 'You\'ll regret that.'], ['Can you fix my boot?', 'Duct tape fixes everything.'], ['I miss music.', 'I can hum. Badly.'],
+    ['Sleep okay?', 'Like shit. You?'], ['What did you do before?', 'I was a dentist. Everybody hates that answer.'], ["I'm making soup tonight.", 'Please, no more bean soup.'],
+    ['How\'s the arm?', 'Still attached.'], ['Saw a deer today.', 'Alive or the other kind?'], ['Think anyone else made it?', 'There has to be somebody.'],
+    ['Your turn to cook.', 'You\'ll regret that.'], ['Can you fix my boot?', "Sure, if we've got any duct tape left."], ['I miss music.', 'I can hum. Badly.'],
     ['Plans for tomorrow?', 'Not dying. Then lunch.'], ['This is bullshit.', 'Yeah. Pass the hammer.'], ['You look like hell.', 'Thanks. You too.'],
-    ['What I\'d give for a cold beer.', 'Don\'t. Just don\'t.'], ['S|Y\'all hungry?', 'When am I not?'], ['S|You fixin\' to help or what?', 'Hold your horses.'], ['Z|I like it here. Is that weird?', 'B|No. It\'s not weird.'], ['B|Hold it like this. Thumb out of the way.', 'Z|Like this? Oh. Oh, that\'s easier.'], ['Z|How do you stay so calm?', 'B|I don\'t. I just hide it better.'], ['You good?', 'Z|No. But I will be.'], ['B|Did you write that on the wall?', 'Z|Somebody had to name the place.'], ['B|Kids these days can\'t hammer a nail.', 'Z|This kid put down six of them last night.']] },
-  chatRain: { style: 'talk', pairs: [['Rain again.', 'Good for the barrels.'], ['I\'m soaked.', 'Same. Lovely as hell.'], ['They\'re slower in the rain, right?', 'Let\'s hope.']] },
+    ['What I\'d give for a cold beer.', 'Don\'t. Just don\'t.'], ['S|Y\'all hungry?', 'When am I not?'], ['S|You fixin\' to help or what?', 'Hold your horses.'], ['Z|I like it here. Is that weird?', 'B|No. It\'s not weird.'], ['B|Hold it like this. Thumb out of the way.', 'Z|Like this? Oh. Oh, that\'s easier.'], ['Z|How do you stay so calm?', 'B|I don\'t. I just hide it better.'], ['You good?', 'Z|No. But I will be.'], ['B|Did you draw on that wall?', 'Z|It looked boring before.'], ['B|Kids these days can\'t hammer a nail.', 'Z|This kid put down six of them last night.']] },
+  chatRain: { style: 'talk', pairs: [['Rain again.', 'Good for the barrels.'], ['I\'m soaked.', 'Me too. Even my socks are wet.'], ['They\'re slower in the rain, right?', 'Let\'s hope.']] },
   chatNight: { style: 'whisper', pairs: [['Hear that?', 'Just the wind. I hope.'], ['Can\'t sleep.', 'Me neither.'], ['Stay close tonight.', 'Always.']] },
-  chatHungry: { style: 'talk', pairs: [['I\'m starving.', 'Garden needs another bed.'], ['Any food left?', 'Half a can.'], ['What\'s for dinner?', 'Disappointment.']] },
+  chatHungry: { style: 'talk', pairs: [['I\'m starving.', 'Me too. We should plant more.'], ['Any food left?', 'Half a can.'], ['What\'s for dinner?', "Don't get your hopes up."]] },
   chatThirsty: { style: 'talk', pairs: [['Water\'s low.', 'Build another barrel?'], ['So thirsty.', 'Pray for rain.']] },
   chatGrief: { style: 'whisper', pairs: [['I keep thinking about {other}.', 'Me too.'], ['They were brave.', 'Braver than me.']] },
   chatFight: { style: 'talk', pairs: [['See me out there?', 'You were a damn animal.'], ['That was close.', 'Way too close.'], ['We beat them.', 'This time.']] },

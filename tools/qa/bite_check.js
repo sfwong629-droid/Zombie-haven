@@ -54,7 +54,7 @@ const WORDS = (r) => J(r.said.map((x) => [x.w, x.t]));
     r = await play(p, m0);
     ok(WORDS(r) === J(want.slice(6)), `${n}: lines 3 and 4 the next morning, ${st.nm}'s own line first: ${J(r.said)}`);
     ok(r.said.length === 6 && r.said.every((x, i) => (i < 2) === x.bub), `${n}: ${st.nm}'s line is their own bubble, and Amy's hers: ${J(r.said.map((x) => x.bub))}`);
-    ok(r.done.bite2 && !r.cur && !/I feel fine/.test(r.nf) && await p.evaluate(() => ZH.hv().msgs.filter((m) => m.t === 'I feel fine. Starving, though.').length === 1), `${n}: said once, in The Haven only: ${J(r.nf)}`);
+    ok(r.done.bite2 && !r.cur && !/I feel fine/.test(r.nf) && await p.evaluate(() => ZH.hv().msgs.filter((m) => m.t === "I feel fine now. I'm starving, though.").length === 1), `${n}: said once, in The Haven only: ${J(r.nf)}`);
     await p.evaluate(() => ZH.showHaven()); await p.waitForTimeout(500);
     r = await p.evaluate((k) => { const B = [...document.querySelectorAll('#ib .txB.them')].slice(-k); return { t: B.map((x) => x.innerText), who: [...document.querySelectorAll('#ib .hvWho')].slice(-8).map((x) => x.innerText), in: B.every((x) => { const q = x.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth && q.width > 20 && q.height >= 20; }) }; }, want.length);
     ok(J(nz(r.t)) === J(nz(want.map((x) => x[1]))) && r.in && r.who.includes(st.nm), `${n}: the whole scene reads in The Haven's thread, inside the screen, under the right names: ${J(r)}`);
@@ -67,7 +67,7 @@ const WORDS = (r) => J(r.said.map((x) => [x.w, x.t]));
     await reset(p, 2, 0); st = await bite(p); r = await play(p, st.n0);
     ok(st.cur === 'bite' && WORDS(r) === J(fill(PAGE, st.nm).slice(0, 2)) && r.said.every((x) => x.bub) && !r.jar && r.done.bite, `${n}: with no pickles only Amy and Marcus speak: ${J(r.said)}`);
     r = await p.evaluate((id) => { const S = ZH.S, q = S.sv.find((x) => x.id === id), n0 = ZH.hv().msgs.length; S.day++; ZH.feverMorning(); const a = { cur: S.sc.cur, d: q.fever && q.fever.d }; S.pickles = 1; const gave = ZH.feverGive('pick', id); document.getElementById('nfBox').innerHTML = ''; S.day++; ZH.feverMorning(); for (let i = 0; i < 30; i++) ZH.scTick(); return { a, gave, fever: !!q.fever, cur: S.sc.cur, b2: !!S.sc.done.bite2, more: ZH.hv().msgs.length - n0, nf: document.getElementById('nfBox').innerText }; }, st.id);
-    ok(!r.a.cur && r.a.d === 2 && r.gave && !r.fever && !r.cur && !r.b2 && r.more === 0 && /I feel fine\. Starving, though/.test(r.nf), `${n}: no second half without Ben's jar; a jar given by hand later tells it as before: ${J(r)}`);
+    ok(!r.a.cur && r.a.d === 2 && r.gave && !r.fever && !r.cur && !r.b2 && r.more === 0 && /I feel fine now\. I'm starving, though/.test(r.nf), `${n}: no second half without Ben's jar; a jar given by hand later tells it as before: ${J(r)}`);
     // 4. a town at level 9: nothing plays
     await reset(p, 9, 1); st = await bite(p); r = await play(p, st.n0);
     ok(st.fever && !st.cur && !r.said.length && r.pk === 1 && !r.done.bite && await p.evaluate(() => ZH.S.sc.bid == null), `${n}: a town at level 9 plays nothing: ${J({ st, said: r.said })}`);
@@ -76,7 +76,7 @@ const WORDS = (r) => J(r.said.map((x) => [x.w, x.t]));
     ok(st.cur === 'bite' && WORDS(r) === J(PAGE.slice(1, 6)) && r.pk === 0, `${n}: Amy bitten: Marcus and Ben only: ${J(r.said)}`);
     n0 = await p.evaluate(() => { const S = ZH.S, n0 = ZH.hv().msgs.length; S.day++; ZH.feverMorning(); return n0; });
     up = false; for (let k = 0; k < 60 && !up; k++) { await p.waitForTimeout(250); up = await p.evaluate((id) => { const q = ZH.S.sv.find((x) => x.id === id); q.sleeping = false; return q.mode !== 'hospital'; }, st.id); }
-    r = await play(p, n0); ok(up && WORDS(r) === J([['Amy', PAGE[6][1]], PAGE[8], PAGE[9], PAGE[10]]) && r.said[0].bub && r.done.bite2, `${n}: Amy bitten: she says she feels fine, and nobody says "Huh.": ${J(r.said)}`);
+    r = await play(p, n0); ok(up && WORDS(r) === J([['Amy', PAGE[6][1]], PAGE[8], PAGE[9], PAGE[10]]) && r.said[0].bub && r.done.bite2, `${n}: Amy bitten: she says she feels fine, and nobody says "The fever's gone. It's completely gone.": ${J(r.said)}`);
     // 6. another scene is playing when the fever starts: it is finished first, then this one plays
     await reset(p, 1, 0); st = await p.evaluate(() => { const S = ZH.S; delete S.sc.done.beans; const n0 = ZH.hv().msgs.length; ZH.scStart('beans'); ZH.scTick(); const q = S.sv.find((x) => !/^(Amy|Marcus|Ben|Lena)\b/.test(x.name)); q.bit = true; S.day++; ZH.feverMorning(); return { n0, nm: q.name.split(' ')[0], cur: S.sc.cur.id, q: S.sc.q }; });
     r = await play(p, st.n0); const beans = await p.evaluate(() => ZH.SCENES.beans.L.map((l) => [l[1], l[2]]));
