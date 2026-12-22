@@ -3274,7 +3274,8 @@ function raiderDown(z) {   /* a beaten raider drops what they carried */
    arrive with the boss; the rest follow one every BIG_HORDE.gap ticks while the boss lives, but only while fewer than BIG_HORDE.cap[era]
    mob zombies are standing, so the crowd is replaced as it falls instead of piling up. They stop coming when the boss falls or the sun rises.
    (The first cut, 60% health, full hit, no cap, killed 6 to 12 people in one night in the bot's towns: tools/balance/shelved/.) */
-const BIG_HORDE = { mult: 4, hp: .33, hit: .5, first: .4, gap: 150, cap: [30, 45, 60, 60] };
+const BIG_HORDE = { mult: 4, hp: .33, hp1: .5, hit: .5, first: .4, gap: 150, cap: [30, 45, 60, 60] };
+/* 3D.612 (early-game balance; tested on 3D.611, 22 Dec): at levels 3 to 5 a horde zombie has hp1 of the usual health (50%, was 33%). With the bigger hordes alone a level 3 town's boss night barely changed; with this a normal player's town has about half again as many people knocked down on a boss night, and ordinary nights stay calm (83% with nobody down). */
 const mobCap = () => BIG_HORDE.cap[Math.min(3, Math.floor(((S.lvl || 1) - 1) / 5))];
 /* 3D.261 (rule 3 of 13-LONG-GAME; targets in 08-BALANCE, section 3): the big horde's size follows the town's level, toward about 60 / 120 / 240
    zombies on a boss night by era (the night's own crowd adds a few). Before, it came from the survivors' levels, the territory and the day
@@ -3284,7 +3285,7 @@ const MOB_LVL = [0, 16, 24, 48, 56, 64, 64, 76, 88, 100, 112, 150, 170, 190, 210
 /* 3D.612 (early-game balance, 20 Dec, tools/balance/early_dec20; owner, 22 Dec: "Start and make it go live"): levels 3 to 5 bring 48, 56 and 64 (were 32, 40, 48). Level 3 was too easy: a level 3 town lost nobody, even with the player doing nothing. */
 const bossMob = () => MOB_LVL[Math.max(1, Math.min(MOB_LVL.length - 1, S.lvl || 1))];
 const mobGap = () => Math.max(20, Math.min(BIG_HORDE.gap, Math.floor(4500 / Math.max(1, S.mobLeft0 || 1))));
-function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * BIG_HORDE.hp)); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
+function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * ((S.lvl || 1) >= 3 && (S.lvl || 1) <= 5 ? BIG_HORDE.hp1 : BIG_HORDE.hp))); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
 /* 3D.269 (owner, 21 Nov, W201 "a"): on the level's boss night the horde arrives first and the boss walks in behind it, when BOSS_LAST.share of
    the horde has come or BOSS_LAST.hours game hours have passed, whichever is first. Before, the boss led: the fighters killed him while most
    of his horde still waited outside, the horde then broke, and a boss night brought half the zombies wanted or fewer (08-BALANCE, section 12).
