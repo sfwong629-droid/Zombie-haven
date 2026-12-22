@@ -68,6 +68,10 @@
   "starts": "/* ---------------- 3D.548 the Nurse (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 7 Dec) ----------------"
  },
  {
+  "file": "10i-chase.js",
+  "starts": "/* ---------------- zombies go after people, not walls ----------------"
+ },
+ {
   "file": "11-town.js",
   "starts": "/* ---------------- town systems ---------------- */"
  },
