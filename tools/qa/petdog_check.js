@@ -41,7 +41,7 @@ const cards = (p) => p.evaluate(() => { for (let k = 0; k < 6; k++) { const bs =
       if (!r.shown.dog && !(await p.evaluate(() => ZH.insideBuilding(window.__dogOwner)))) bad.push(w + ': the dog owner is outside but no 3D dog is shown');
       if (!r.shown.cat) bad.push(w + ': the second survivor\'s cat is not shown in 3D');
       if (!r.clips.includes('walk')) bad.push(w + ': the 3D ' + K + ' did not walk with its owner: ' + r.clips);
-      if (K === 'dog' && !r.clips.includes('trot')) bad.push(w + ': the 3D dog did not trot beside its walking owner: ' + r.clips);
+      if (!r.clips.includes('trot')) bad.push(w + ': the 3D ' + K + ' did not trot beside its walking owner: ' + r.clips);
       if (!r.clips.includes('run')) bad.push(w + ': the 3D ' + K + ' did not run when its owner ran: ' + r.clips);
       // still: stop the owner, the dog settles to idle
       // the pet trails its owner and may still be catching up when they stop (slow frames in the test browser): give it up to 12 s to settle
