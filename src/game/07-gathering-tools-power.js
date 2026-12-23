@@ -198,10 +198,57 @@ const POWER_PER_GEN = 4;
 const renewPower = () => world.buildings.reduce((a, b) => a + (b.burnt || b.fire ? 0 : b.type === 'turbine' ? 2 : b.type === 'solar' && S.hour >= 6 && S.hour < 19 ? 3 : 0), 0);   /* 3D.104 Wind Turbine and Solar Array: power without fuel */
 const POWER_ORDER = ['pump', 'hospital', 'coldstore', 'greenhouse', 'floodlight', 'radio', 'ammofactory'];   /* audit: water first; a blackout must never starve the town */
 const PUMP_HAND = .3;   /* without power the pump is worked by hand at 30% */
-const genFuel = (b) => .125 * (b.staff && b.staff.job === 'Mechanic' ? (hasSkill(b.staff, 'fuelSaver') ? .5 : .75) : 1);   /* 3D.77: a Mechanic saves fuel */
+/* Daily checks. Owner, 23 Dec: "for the worker to only work on the electric building for a little bit in a day and it will have full output the whole day".
+   The electric buildings (`daily` in js/world.js) keep no fixed worker. By day a Mechanic walks round them and spends CHECK_T at each; a checked
+   building gives full output until CHECK_OK hours later, a missed one makes half, like any empty workplace. An Engineer, then a Civilian, stands in when
+   every Mechanic is away, hurt or done for the day, or when one building has waited too long (CHECK_LATE); a Farmer looks after a Greenhouse first. b.chk = the hour of the last check, b.chkBy = who did it.
+   Check: tests/run_tests.py dailycheck; numbers: tools/balance/goal_dec22/results.md */
+const CHECK_T = 500, CHECK_DUE = 18, CHECK_OK = 30, CHECK_LATE = 26, CHECK_MAX = 6, CHECK_JOBS = ['Mechanic', 'Engineer', 'Civilian'];
+const isDaily = (b) => !!(DEFS[b.type] && DEFS[b.type].daily);
+const checkAge = (b) => { if (b.chk == null) b.chk = nowH(); return nowH() - b.chk; };   /* new, or from an older save: counts as just checked */
+const checkOk = (b) => !isDaily(b) || checkAge(b) < CHECK_OK;
+const checker = (b) => (isDaily(b) && b.chkBy != null && checkOk(b) && S.sv.find((q) => q.id === b.chkBy)) || null;   /* whose skills count at it today */
+const checkJobs = (b) => (DEFS[b.type].fam === 'greenhouse' ? ['Farmer', ...CHECK_JOBS] : CHECK_JOBS);
+const checksToday = (s) => (s.chkD === S.day ? s.chkN || 0 : 0);
+const onCheck = (s, b) => s.hp > 0 && ((s.mode === 'walk' && s.purpose === 'check-go') || (s.mode === 'wait' && s.purpose === 'check')) && (!b || (s.chkX === b.x && s.chkY === b.y));
+const canCheck = (q) => q.hp > 0 && !['away', 'down', 'hospital', 'errand'].includes(q.mode) && checksToday(q) < CHECK_MAX;
+function checkFor(s) {   /* the next building this person should look at, or null */
+  if (S.hour < 6 || S.hour >= 20 || !canCheck(s) || !CHECK_JOBS.concat('Farmer').includes(s.job)) return null;
+  const L = world.buildings.filter((b) => {
+    if (!isDaily(b) || b.burnt || b.fire || checkAge(b) < CHECK_DUE || (b.chkNo || 0) > tick) return false;
+    const jobs = checkJobs(b), r = jobs.indexOf(s.job);
+    return r >= 0 && !S.sv.some((q) => q !== s && (onCheck(q, b) || (checkAge(b) < CHECK_LATE && canCheck(q) && jobs.includes(q.job) && jobs.indexOf(q.job) < r)));
+  });
+  return L.sort((a, b) => checkOk(a) - checkOk(b) || dist(s.w, Wd.doorPoint(a)) - dist(s.w, Wd.doorPoint(b)))[0] || null;
+}
+function checkGo(s) {
+  const b = checkFor(s); if (!b) return false;
+  s.chkX = b.x; s.chkY = b.y; s.dest = { ...Wd.doorPoint(b) }; s.mode = 'walk'; s.purpose = 'check-go'; s.path = null; s.stateTicks = 6000; s.why = `Off to check the ${DEFS[b.type].name}`; return true;
+}
+function checkArrive(s, ok) {   /* the walk is over: start, or try this door again in three hours */
+  const b = world.buildings.find((q) => q.x === s.chkX && q.y === s.chkY && isDaily(q)); s.dest = null; s.path = null;
+  if (!b || !ok) { if (b) b.chkNo = tick + 3000; enterFree(s, 30); return; }
+  s.mode = 'wait'; s.purpose = 'check'; s.stateTicks = CHECK_T; s.why = `Checking the ${DEFS[b.type].name}`;
+}
+function checkWork(s) {
+  s.moving = false; const b = world.buildings.find((q) => q.x === s.chkX && q.y === s.chkY && isDaily(q));
+  if (!b || b.burnt || b.fire || dist(s.w, Wd.doorPoint(b)) > 1.5) { enterFree(s, 20); return; }
+  if (downedUnassigned().length && tick % 30 === 0) { assignRescue(); if (s.mode === 'rescueTo') { s.purpose = null; return; } }
+  if (tick % 15 === s.i % 15 && acquireEnemy(s)) { s.purpose = null; return; }
+  if (s.stateTicks > 0) return;
+  b.chk = nowH(); b.chkBy = s.id; s.chkN = checksToday(s) + 1; s.chkD = S.day; gainXp(s, 3); emote(s, '🔧', 80); enterFree(s, 20); s.why = `Checked the ${DEFS[b.type].name}`; powerGrid();
+}
+function checkNote(b) {   /* the panel's words */
+  const q = checker(b), by = S.sv.find((x) => onCheck(x, b));
+  if (by) return `${esc(by.name)} is ${by.purpose === 'check' ? 'checking it now' : 'on the way'}`;
+  if (checkOk(b)) return q ? `${esc(q.name)} checked it ${checkAge(b) < 1 ? 'just now' : checkAge(b) + ' h ago'}` : 'Running well';
+  return S.sv.some((x) => x.hp > 0 && checkJobs(b).includes(x.job)) ? 'Waiting for its daily check' : `Needs a ${checkJobs(b)[0]} in town`;
+}
+const genFuel = (b) => { const q = checker(b); return .125 * (q && q.job === 'Mechanic' ? (hasSkill(q, 'fuelSaver') ? .5 : .75) : 1); };   /* 3D.77: a Mechanic saves fuel */
+const genPower = (g) => { const q = checker(g); return POWER_PER_GEN * emptyK(g) + (q && hasSkill(q, 'gearhead') ? 2 : 0) + (q && hasSpec(q, 'electrician') ? 2 : 0); };
 let genRun = [];   /* the Generators running this hour (not saved: rebuilt by powerTick) */
 function powerGrid() {   /* 3D.77: which powered buildings get power (hourly, on load, and when buildings change) */
-  const sup = (S.power ? genRun.filter((g) => world.buildings.includes(g) && !g.burnt).reduce((a, g) => a + POWER_PER_GEN + (g.staff && hasSkill(g.staff, 'gearhead') ? 2 : 0) + (g.staff && hasSpec(g.staff, 'electrician') ? 2 : 0), 0) : 0) + renewPower();
+  const sup = (S.power ? genRun.filter((g) => world.buildings.includes(g) && !g.burnt).reduce((a, g) => a + genPower(g), 0) : 0) + renewPower();
   const users = world.buildings.filter((b) => DEFS[b.type] && DEFS[b.type].power && !b.burnt).sort((a, b) => POWER_ORDER.indexOf(a.type) - POWER_ORDER.indexOf(b.type));
   let left = sup, need = 0; const off = [];
   for (const b of users) { const n = DEFS[b.type].power; need += n; b.pw = left >= n; if (b.pw) left -= n; else off.push(DEFS[b.type].name); }

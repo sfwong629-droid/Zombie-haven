@@ -60,8 +60,8 @@ const SKILLS = {
   fieldRations: { name: 'Field Rations', from: 'Cook', at: 5, desc: 'Eating and drinking relieve 25% more' },
   strongBack: { name: 'Strong Back', from: 'Farmer', at: 3, desc: '+10 max HP, carries the wounded 20% faster' },
   greenThumb: { name: 'Green Thumb', from: 'Farmer', at: 5, desc: '+20% output at any building they staff' },
-  tinkerer: { name: 'Tinkerer', from: 'Mechanic', at: 3, desc: '+25% fuel and ammo made at the building they staff' },
-  fuelSaver: { name: 'Fuel Saver', from: 'Mechanic', at: 5, desc: 'A Generator they run burns half the fuel (not a quarter less)' },
+  tinkerer: { name: 'Tinkerer', from: 'Mechanic', at: 3, desc: '+25% fuel and ammo made at the building they work at or check' },
+  fuelSaver: { name: 'Fuel Saver', from: 'Mechanic', at: 5, desc: 'A Generator they check burns half the fuel (not a quarter less)' },
   jackOfAll: { name: 'Jack of All Trades', from: 'Civilian', at: 10, desc: '+1 to every stat' },
   bulwark: { name: 'Bulwark', from: 'Guard', at: 10, desc: 'Takes 15% less damage, +20 max HP' },
   marksman: { name: 'Marksman', from: 'Police Officer', at: 10, desc: 'Ranged weapons hit 25% harder' },
@@ -70,7 +70,7 @@ const SKILLS = {
   masterBuilder: { name: 'Master Builder', from: 'Engineer', at: 10, desc: 'Halves upkeep of the building they staff; +20% research' },
   headChef: { name: 'Head Chef', from: 'Cook', at: 10, desc: 'Meals +30% at any Canteen they staff' },
   harvestMaster: { name: 'Harvest Master', from: 'Farmer', at: 10, desc: '+30% output at any food building they staff' },
-  gearhead: { name: 'Gearhead', from: 'Mechanic', at: 10, desc: 'The Generator they run gives 2 more power' },
+  gearhead: { name: 'Gearhead', from: 'Mechanic', at: 10, desc: 'The Generator they check gives 2 more power' },
 };
 const hasSkill = (s, k) => !!(s.skills && s.skills.includes(k));
 /* ---------------- V2.14: survivor stats (DV2 + Fallout SPECIAL) and equipment ---------------- */

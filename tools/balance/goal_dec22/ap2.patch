@@ -1,0 +1,4 @@
+176c176
+<     if (on('exp') && AP.exp && !S.trip && S.sv.length >= 5 && (AP.long ? S.food > Math.max(20, .4 * Z.supplyCap()) && S.water > Math.max(20, .4 * Z.supplyCap()) : S.food > 12 && S.water > 12)) {   /* AP.long (21 Nov): a trip only from a pantry that is 40% full; at 12 the trips' own supplies kept water near 10 for 100 days */
+---
+>     if (on('exp') && AP.exp && !S.trip && S.sv.length >= 5 && (S.food > 12 && S.water > 12)) {   /* AP.long (21 Nov): a trip only from a pantry that is 40% full; at 12 the trips' own supplies kept water near 10 for 100 days */
