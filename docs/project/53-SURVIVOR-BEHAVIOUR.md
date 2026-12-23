@@ -411,7 +411,7 @@ No clear change in deaths. Every death came from bite fever, a trip, or the stro
 
 The auditor's own test, repeated with more runs (their script `soak_ab_3D599.js`: 5 days from the level 20 save at 23:00 on day 133, no bot; "off" = ZH_HB=0 and ZH_CLOCK=0; deaths = S.fallen growth): 40 runs each. On: 1.05 ± 0.14 deaths per run. Off: 1.23 ± 0.20. Almost all were bite fever. Their 10-run gap (1.5 vs 0.8) was chance. No clear change in deaths.
 
-## Gates and swarms (23 Dec, built on a branch, waiting for the owner's yes)
+## Gates and swarms (3D.644, live, version 482, 23 Dec, 12:53 New York time)
 
 Owner: "When the gate open, the zombie will come in too if there is a swarm of them at that gate, the gate will be pushed open. Update the human behavior to interact with this." Code: `src/game/10l-gates.js`; off with `window.ZH_GATES = 0`; check `tools/qa/gate_push_check.js`; clip `tools/qa/gate_push_clip.js`; numbers in `tools/balance/gates_dec23/results.md`.
 
