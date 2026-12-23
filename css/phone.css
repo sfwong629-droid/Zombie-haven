@@ -974,7 +974,7 @@ html.phone #lesCard .lsDone i { font-style: normal; width: 30px; height: 30px; b
 html.phone #lesCard .lsSub { font-size: 14px; color: #5b6152; margin-bottom: 12px; }
 html.phone #lesCard #lesPlay { width: 100%; font-size: 18px; padding: 11px; border-radius: 14px; }
 html.phone body:has(#lesCard.end) #lesRing { display: none; }
-html.phone body:has(#lesCard) #cmdPill, html.phone body:has(#lesCard) #srPill { display: none !important; }   /* a lesson: the Take command pill and Search never cover the ringed button */
+html.phone body:has(#lesCard:not([data-k="lead"])) #cmdPill, html.phone body:has(#lesCard) #srPill { display: none !important; }   /* a lesson: the Take command pill (but for the lesson that teaches it) and Search never cover the ringed button */
 /* personality step 1 (owner, 20 Dec): up to three words under the job line on the person's poster */
 html.phone .phPn .phPersL { margin-top: 3px; font: 700 13px Manrope, system-ui, sans-serif; color: #ffe7a3; } html.phone .phPn .phPersL span { font-size: 14px; letter-spacing: 1px; }
 /* owner, 21 Dec: Settings → Your name */
