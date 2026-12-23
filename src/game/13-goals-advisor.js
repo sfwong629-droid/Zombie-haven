@@ -659,7 +659,7 @@ function lesDraw() {
   LES.box = q && q.width ? q : null; LES.map = !!map; LES.el = tg && tg.getBoundingClientRect ? tg : null;
   let r = $('lesRing'); if (!LES.box) { if (r) r.remove(); return; }
   if (!r) { r = document.createElement('div'); r.id = 'lesRing'; document.body.appendChild(r); }
-  r.classList.toggle('spot', !!map); r.classList.toggle('open', !!map);
+  const isBox = !!map && !LES.el; r.classList.toggle('spot', isBox); r.classList.toggle('open', isBox);   /* a button keeps the plain ring, even when the map can be tapped too */
   Object.assign(r.style, { left: q.left - 5 + 'px', top: q.top - 5 + 'px', width: q.width + 10 + 'px', height: q.height + 10 + 'px' });
 }
 function lesGate(e) {   /* while a lesson is on, only the ringed thing (or the map, on the map step) and the coach card take a tap */
