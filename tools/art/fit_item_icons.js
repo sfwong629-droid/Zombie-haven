@@ -1,0 +1,11 @@
+// tools/art/fit_item_icons.js: frames every item icon in js/itemicons.js. Each drawing is measured in a browser (white edge included) and its
+// square frame is written into BOX, so every icon fills its square the same way. Run after changing a drawing:  node tools/art/fit_item_icons.js [sheet.png]
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), file = path.join(__dirname, '../../js/itemicons.js');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1240, height: 900 } }); await p.setContent('<body style="margin:0;background:#4b4a48;font:11px sans-serif;color:#fff"></body>'); await p.addScriptTag({ path: file });
+  const box = await p.evaluate(() => Object.fromEntries(Object.keys(ZHItemIcons.P).map((id) => { document.body.innerHTML = ZHItemIcons.svg(id, 416); const s = document.querySelector('svg'), m = s.getScreenCTM().inverse(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const q of s.querySelectorAll('g > g:first-child > path')) { const n = q.getTotalLength(), c = q.getScreenCTM(), w = q.getAttribute('stroke-width') / 2; for (let i = 0; i <= 90; i++) { const a = q.getPointAtLength(n * i / 90).matrixTransform(c).matrixTransform(m); x0 = Math.min(x0, a.x - w); x1 = Math.max(x1, a.x + w); y0 = Math.min(y0, a.y - w); y1 = Math.max(y1, a.y + w); } }
+    const z = Math.max(x1 - x0, y1 - y0) + 1, r = (v) => Math.round(v * 10) / 10; return [id, [r((x0 + x1 - z) / 2), r((y0 + y1 - z) / 2), r(z)]]; })));
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/const BOX = \{.*\};/, () => `const BOX = ${JSON.stringify(box).replace(/"/g, '')};`));
+  if (process.argv[2]) { await p.addScriptTag({ path: file }); const ids = (process.argv[3] || '').split(',').filter(Boolean);
+    await p.evaluate((ids) => { document.body.innerHTML = '<div style="display:flex;flex-wrap:wrap">' + (ids.length ? ids : Object.keys(ZHItemIcons.P)).map((i) => `<div style="width:154px;height:158px;position:relative">${ZHItemIcons.svg(i, 112)}<span style="position:absolute;right:2px;bottom:18px">${ZHItemIcons.svg(i, 32)}</span><div>${i}</div></div>`).join('') + '</div>'; }, ids); await p.screenshot({ path: process.argv[2], fullPage: true }); }
+  await b.close(); console.log(Object.keys(box).length + ' icons framed'); })();
