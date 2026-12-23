@@ -324,10 +324,13 @@ function phUnitBody(u, picking, gearPick, busy) {
       return sec(SLOT_NAME[gearPick] + ': in the stash') + (ids.length ? grp(ids.map((id) => tall(itemIcon(id), esc(ITEMS[id].name) + ` <span class="n">×${S.inv[id]}</span>`, itemText(ITEMS[id]) + iQuip(id), `data-equip="${id}" role="button"`)).join('')) : note('Nothing for this slot in the stash. The Armory sells basics; expeditions and crafting find more.'))
         + `${itemOf(u, gearPick) && u.eq[gearPick] !== 'pipe' ? '<button class="act" data-unequip="1">Take off</button>' : ''}<button class="act" data-gearcancel="1">Back</button>`;
     }
-    const slot = (sl) => { const it = itemOf(u, sl), id = u.eq && u.eq[sl]; return tall(itemIcon(it ? id : null, sl), SLOT_NAME[sl], it ? esc(it.name) + (itemText(it) ? ' · ' + itemText(it) : '') : 'Empty', `data-slot="${sl}" role="button"`, ch); };
-    return sec('Wearing') + grp(['armor', 'head', 'acc'].map(slot).join('')) + sec('Carrying') + grp(slot('weapon'))
-      + sec('Pet') + (u.pet ? grp(tall('', esc(u.pet.name) + ' the ' + PETS[u.pet.kind].name, PETS[u.pet.kind].desc)) + '<button class="act" data-petoff="1">Leave in town</button>'
-        : (S.pets || []).length ? grp((S.pets || []).map((p, i) => tall('', 'Adopt ' + esc(p.name), PETS[p.kind].name + ' · ' + PETS[p.kind].desc, `data-pet="${i}" role="button"`, ch)).join('')) : grp(tall('', 'No pet', 'The trader sometimes brings dogs and cats')));
+    /* 3D.629 (owner, 22 Dec: "the weapon should be above"; "Gear is ok but icon too big"): the weapon first and widest, then what they wear in three tiles */
+    const w = itemOf(u, 'weapon'), I = (n) => (window.ZHIcons ? ZHIcons.svg(n, 18) : '');
+    const wear = (sl) => { const it = itemOf(u, sl); return `<div class="gT${it ? '' : ' none'}" data-slot="${sl}" role="button"><span class="gI">${itemIcon(it ? u.eq[sl] : null, sl)}</span><b>${it ? esc(it.name) : SLOT_NAME[sl]}</b></div>`; };
+    return `<div class="phCard gW" data-slot="weapon" role="button"><span class="gI">${itemIcon(w ? u.eq.weapon : null, 'weapon')}</span><span class="tx"><b>${w ? esc(w.name) : 'No weapon'}</b>${w ? `<small><span>${I('fight')}${w.atk || 0}</span>${w.ranged ? `<span>${I('ammo')}${Math.floor(S.ammo || 0)}</span>` : ''}</small>` : ''}</span><span class="gS">${w ? 'Swap' : 'Choose'}</span></div>`
+      + `<div class="gG">${['armor', 'head', 'acc'].map(wear).join('')}</div>`
+      + (u.pet ? sec('Pet') + grp(tall('', esc(u.pet.name), '', '', '<button class="act phMini" data-petoff="1">Leave in town</button>'))
+        : (S.pets || []).length ? sec('Pet') + grp((S.pets || []).map((p, i) => tall('', 'Adopt ' + esc(p.name), PETS[p.kind].name + ' · ' + PETS[p.kind].desc, `data-pet="${i}" role="button"`, ch)).join('')) : '');
   }
   if (uTab === 'about') { const t = TRAITS[u.trait], vn = voiceName(u);
     return sec('Stats') + `<div class="phCard phPad">${statsHtml(u)}</div>` + sec('About') + grp(row('Age', ageOf(u)) + (vn ? row('Voice', esc(vn)) : '') + (t && !TRAIT_HOME[u.trait] ? tall('', t.icon + ' ' + t.name, '✔ ' + traitGood(u) + '<br>✖ ' + t.bad) : '')) + persHtml(u, tall, row) + sec('Family and friends') + `<div class="phCard phPad phBonds">${bondsHtml(u)}</div>`; }
@@ -394,20 +397,32 @@ const PPL_COL = ['#f0a24a', '#ff8fb8', '#b79bff', '#7fd6a8', '#4cc3ff', '#ff7a59
 function pplFace(s, cls) {   /* the person's picture, or their first letter when Survivor pictures is off (owner, 23 Nov: "just have the 'M' for marcus") */
   const c = PPL_COL[(s.id || 0) % PPL_COL.length], u3 = OPTS.pics !== false && window.ZH3D && ZH3D.portrait && ZH3D.portrait(s);
   return `<span class="phFace ${cls || ''}" style="--c:${c}">${u3 ? `<img src="${u3}" alt="">` : `<b>${esc((s.name || '?')[0].toUpperCase())}</b>`}</span>`; }
+/* 3D.629 (owner, 22 Dec: "do a little better on the layout and reduce some of these, kind of reading"): a row is the face with a job badge, the name, one
+   word and the health bar. Search and the filters come when there are PPL_FIND people or more. Two groups: Needs help, then everyone else. Someone
+   down has Rescue and Bandage on the row itself (they were behind a swipe that nobody found: fresh-player check, 20 Dec, no. 8). */
+const PPL_FIND = 12, JOB_BADGE = { Civilian: 'person', Guard: 'shield', 'Police Officer': 'target', Medic: 'medic', Scavenger: 'stash', Engineer: 'wrench', Mechanic: 'parts', Cook: 'meal', Farmer: 'sprout' };
+function pplWord(s) {
+  if (s.mode === 'down') return `${Math.ceil((s.bleed ?? 0) / 60)} s left`; if (s.mode === 'hospital') return 'In care'; if ((s.thirst || 0) >= 100) return 'No water'; if ((s.hunger || 0) >= 100) return 'Starving';
+  const g = pplGroup(s); return g === 'help' ? 'Hurt' : g === 'fight' ? 'Fighting' : g === 'trip' ? 'Away' : g === 'duty' ? 'Working' : unitNow(s).prio === 'sleep' ? 'Sleeping' : 'Resting';
+}
 function showPeoplePhone() {
-  endBuildMode(true); closeP(); if (PF.f === 'hurt') PF.f = 'all';
-  const all = S.sv.slice(), nF = all.filter(isFighter).length, L = all.filter((q) => PF.f === 'all' || (PF.f === 'fight') === isFighter(q)).sort((a, b) => (b.l || 1) - (a.l || 1) || a.name.localeCompare(b.name));
-  const row = (s) => { const hp = Math.max(0, Math.min(1, s.hp / s.max)); return `<div class="phRow" data-sv="${s.id}" data-n="${esc(fullName(s).toLowerCase())}">${pplFace(s)}<div class="phTx"><b>${esc(fullName(s))}</b><small>${esc(s.job)} · ${esc(activityText(s))}</small></div><span class="phHp${hp < .35 ? ' low' : hp < .7 ? ' mid' : ''}"><i style="width:${Math.round(hp * 100)}%"></i></span><span class="phCh">›</span></div>`; };
-  /* 3D.378 (W249): slide a row to the left for quick actions, like the phone's mail list: Find (show them on the map), Job; someone down gets Rescue and Bandage */
-  const acts = (s) => (s.mode === 'down' ? [['rescue', 'Rescue', 'coral'], ['bandage', 'Bandage', 'amber']] : []).concat([['find', 'Find', 'blue'], ['job', 'Job', 'grey']]);
-  const sw = (s) => `<div class="phSw" data-swid="${s.id}"><div class="phSwT">${row(s)}<div class="phSwA">${acts(s).map(([k, t, c]) => `<button class="phSwB ${c}" data-swa="${k}">${t}</button>`).join('')}</div></div></div>`;
-  const groups = PPL_GROUPS.map(([k, t]) => { const g = L.filter((s) => pplGroup(s) === k); return g.length ? `<div class="phGrp" data-g="${k}"><div class="phSec">${t}</div><div class="phCard">${g.map(sw).join('')}</div></div>` : ''; }).join('');
-  $('ib').innerHTML = `<div class="phList"><label class="phSearch"><span class="phMag"></span><input id="pplQ" type="search" placeholder="Search" autocomplete="off" value="${esc(PF.q || '')}"></label>`
-    + `<div class="phSeg">${[['all', 'All', all.length], ['fight', 'Fighters', nF], ['work', 'Workers', all.length - nF]].map(([k, t, n]) => `<button data-pff="${k}" class="${PF.f === k ? 'on' : ''}">${t} ${n}</button>`).join('')}</div>`
-    + (groups || '<p class="sm">Nobody fits this filter.</p>') + `<p class="phNone sm" style="display:none">Nobody by that name.</p><div class="sm phFoot">${S.sv.length} of ${popCap()} people · ${bedCount()} beds</div></div>`;
+  endBuildMode(true); closeP(); const all = S.sv.slice(), find = all.length >= PPL_FIND; if (PF.f === 'hurt' || !find) PF.f = 'all'; if (!find) PF.q = '';
+  const ord = PPL_GROUPS.map((g) => g[0]), nF = all.filter(isFighter).length, L = all.filter((q) => PF.f === 'all' || (PF.f === 'fight') === isFighter(q)).sort((a, b) => ord.indexOf(pplGroup(a)) - ord.indexOf(pplGroup(b)) || (b.l || 1) - (a.l || 1) || a.name.localeCompare(b.name));
+  const row = (s) => { const hp = Math.max(0, Math.min(1, s.hp / s.max)), dn = s.mode === 'down', bad = pplGroup(s) === 'help';
+    return `<div class="phRow" data-sv="${s.id}" data-n="${esc(fullName(s).toLowerCase())}"><span class="pjW">${pplFace(s)}<i class="pjB">${window.ZHIcons ? ZHIcons.svg(JOB_BADGE[s.job] || 'person', 15) : ''}</i></span><div class="phTx"><b>${esc(s.name)}</b>${dn ? `<small class="low">${pplWord(s)}</small>` : ''}</div>`
+      + (dn ? '<button class="act go phMini" data-dn="rescue">Rescue</button><button class="act phMini" data-dn="bandage">Bandage</button>' : `<span class="pjS${bad ? ' low' : ''}">${pplWord(s)}</span><span class="phHp${hp < .35 ? ' low' : hp < .7 ? ' mid' : ''}"><i style="width:${Math.round(hp * 100)}%"></i></span>`) + '</div>'; };
+  /* 3D.378 (W249): slide a row to the left for quick actions, like the phone's mail list: Find (show them on the map), Job */
+  const sw = (s) => `<div class="phSw" data-swid="${s.id}"><div class="phSwT">${row(s)}<div class="phSwA">${[['find', 'Find', 'blue'], ['job', 'Job', 'grey']].map(([k, t, c]) => `<button class="phSwB ${c}" data-swa="${k}">${t}</button>`).join('')}</div></div></div>`;
+  const H = L.filter((s) => pplGroup(s) === 'help'), R = L.filter((s) => pplGroup(s) !== 'help'), part = (k, t, g) => (g.length ? `<div class="phGrp" data-g="${k}">${t ? `<div class="phSec${k === 'help' ? ' low' : ''}">${t}</div>` : ''}<div class="phCard">${g.map(sw).join('')}</div></div>` : '');
+  const groups = part('help', 'Needs help', H) + part('rest', H.length ? 'Everyone else' : '', R);
+  $('ib').innerHTML = `<div class="phList">` + (find ? `<label class="phSearch"><span class="phMag"></span><input id="pplQ" type="search" placeholder="Search" autocomplete="off" value="${esc(PF.q || '')}"></label>`
+    + `<div class="phSeg">${[['all', 'All', all.length], ['fight', 'Fighters', nF], ['work', 'Workers', all.length - nF]].map(([k, t, n]) => `<button data-pff="${k}" class="${PF.f === k ? 'on' : ''}">${t} ${n}</button>`).join('')}</div>` : '')
+    + (groups || '<p class="sm">Nobody fits this filter.</p>') + `<p class="phNone sm" style="display:none">Nobody by that name.</p><div class="phCard phRec"><div class="phR" id="pplRec" role="button"><span class="k">Town records</span><span class="v">${popNow()} of ${popCap()} people</span><i class="phChv">${phG('ch', 14)}</i></div></div></div>`;
   showPanel('People'); pfWire($('ib'), showSurvivors);
   const q = $('pplQ'), filt = () => { const v = (PF.q = q.value).trim().toLowerCase(); let any = false; $('ib').querySelectorAll('.phGrp').forEach((g) => { let n = 0; g.querySelectorAll('.phRow').forEach((r) => { const ok = !v || r.dataset.n.includes(v); r.closest('.phSw').style.display = ok ? '' : 'none'; if (ok) n++; }); g.style.display = n ? '' : 'none'; if (n) any = true; }); const no = $('ib').querySelector('.phNone'); if (no) no.style.display = any || !groups ? 'none' : ''; };
-  q.oninput = filt; if (PF.q) filt();
+  if (q) { q.oninput = filt; if (PF.q) filt(); }
+  $('pplRec').onclick = () => showTown('records');
+  $('ib').querySelectorAll('[data-dn]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); swAct(+b.closest('[data-swid]').dataset.swid, b.dataset.dn); }; });
   $('ib').querySelectorAll('[data-sv]').forEach((el) => { el.onclick = () => { if (swOpen) { swShut(); return; } if (swJust) return; const s = S.sv.find((x) => x.id === +el.dataset.sv); if (s) { centerOn(s.w.x, s.w.y); unitPanel(s); panelBack = showSurvivors; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'People'; } }; });
   swWire($('ib'));
 }
@@ -534,8 +549,7 @@ function expandTerritory() {   /* V2.13: more land to build on, more zombies to 
   const e = expandInfo(); if (!e || !e.ok) return false; payCost(bCost(e.n)); S.terr = (S.terr || 0) + 1; Wd.setTerritory(S.terr); Wd.bump(world); landGrewNote();   /* 3D.100: traps inside the new walls stay (they go anywhere now) */
   banner('🗺 TERRITORY EXPANDED'); say(`The Haven claimed more land (tier ${S.terr}). More zombies will come, from more directions.`, true); renownGain(3, 'Territory expanded'); saveGame(); ui(); return true;
 }
-/* 3D.342 (owner, 23 Nov, W249: the five menu targets, "Yes for the same pattern", "next"): Town in the phone look. The four parts stay (Haven, Defense, People, More)
-   as a segmented control. Haven opens on the town's four bars, Food, Water, Beds, Walls (owner: "no ring, use bar"), each with a few words, then what would
+/* 3D.342 (owner, 23 Nov, W249: the five menu targets, "Yes for the same pattern", "next"): Town in the phone look opened on the town's four bars, Food, Water, Beds, Walls (owner: "no ring, use bar"), each with a few words, then what would
    fill them as rows that open the right building; everything else is grouped lists. Same ids as the old panel, so showTown wires both. */
 function townBars(st) {
   const n = S.sv.length, hl = Math.min(n, Math.max(0, unhoused().length - campCap()));   /* a bed is a home, a place in housing, or room at the Camp (bedFor) */ let hp = 0, mx = 0, broken = 0; for (const w of allWalls()) { hp += Math.max(0, w.hp); mx += w.max; if (w.broken) broken++; }
@@ -544,62 +558,64 @@ function townBars(st) {
     beds: { v: n ? (n - hl) / n * 100 : 100, w: hl ? `${n - hl} of ${n} have one` : 'Everyone has one', low: hl > 0 },
     walls: { v: mx ? hp / mx * 100 : 0, w: !p.walls ? 'No walls yet' : broken ? `${broken} broken` : !p.sealed ? 'Open: gaps in the ring' : hp / mx < .7 ? 'Damaged' : 'Sealed', low: !p.walls || broken > 0 || !p.sealed, none: !p.walls, gaps: !!p.walls && !p.sealed } };
 }
-function outTherePhone(sec, grp, row, ch) {   /* 3D.371 (W249, W270): the Defense tab's crisis, practice, raids and factions as grouped rows, one line each; a faction's details on a tap */
-  const c = S.crisis, C = c && CRISES[c.k], tall = (t, sub) => `<div class="phR tall"><span class="tx"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span></div>`;
-  const crisis = (S.lvl || 1) < CRISIS_LVL && !c ? row('Weekly crisis', 'From level ' + CRISIS_LVL) : c ? `<div class="phR crisis"><span class="em">${C.icon}</span><span class="k">${esc(C.name)}</span><span class="v bad">Now</span></div>` + `<div class="phR cdesc">${esc(C.desc)}</div>` + (C.act ? `<div class="phR"><button class="act go phWide in" id="crisisAct">${esc(C.actLabel)}</button></div>` : '') : row('Next crisis', `Day ${S.crisisNext ?? '?'}`);
-  const raids = ['raid_toll', 'raid_green', 'raid_foundry', 'raid_quar', 'raid_helix', 'raid_hollow'].filter((k) => k === 'raid_toll' || k === 'raid_green' || ((S.fac || {})[EXP_DEFS[k] && SH_DEFS[k].raid] || {}).met);
-  const raid = (k) => { const lk = expLocked(k); return `<div class="phR${lk ? ' off' : ''}"${lk ? '' : ` data-raid="${k}" role="button"`}><span class="em">${EXP_DEFS[k].icon}</span><span class="k">${esc(EXP_DEFS[k].name.replace('Raid: ', '').replace(/^./, (x) => x.toUpperCase()))}</span><span class="v">${lk ? esc(lk) : ''}</span>${lk ? '' : ch}</div>`; };
-  const fac = ([k, F]) => { const f = (S.fac || {})[k], met = f && f.met, more = met ? [f.ally ? 'Ally' : '', f.goneUntil > S.day ? `Beaten, back day ${f.goneUntil}` : '', k === 'foundry' && !f.ally ? `Renown: them ${Math.round(f.ren || 0)}, you ${Math.round(S.ren)}` : '', k === 'quar' ? `Infection ${Math.round(f.inf || 0)}%${S.cordon > S.day ? `, cordon until day ${S.cordon}` : ''}` : '', k === 'helix' && f.immune ? `They want ${esc(f.immune)}${f.taken ? ' (taken)' : ''}` : '', k === 'hollow' ? `Their interest ${Math.round(f.int || 0)}%` : ''].filter(Boolean).join(' · ') : '';
-    return `<div class="phR fac" role="button"><span class="em">${F.icon}</span><span class="tx"><b>${esc(F.name)}</b><small class="dt">${more ? more + '<br>' : ''}${esc(F.desc)}</small></span><span class="v">${met ? `<span class="fm">${vmFace(vmMood(f), 22)}</span>${VM_MOODS[vmMood(f)][1]}` : 'Not met'}</span></div>`
-      + (k === 'quar' && met && (f.inf || 0) >= 20 ? `<div class="phR"><span class="k bad">Infection ${Math.round(f.inf || 0)}%</span><button class="act phMini${(S.meds || 0) < 3 ? ' off' : ' go'}" id="quarClean" ${(S.meds || 0) < 3 ? 'disabled' : ''}>Clean up · 💊 3</button></div>` : '')
-      + (k === 'green' && pickleOk() ? `<div class="phR"><span class="em">${window.ZHIcons ? ZHIcons.svg('pickles', 22) : ''}</span><span class="k">Pickles · you have ${Math.floor(S.pickles || 0)}</span><button class="act phMini${pickleLeft() > 0 && canPay(PICKLE_COST) ? ' go' : ' off'}" id="pkBuy" ${pickleLeft() > 0 && canPay(PICKLE_COST) ? '' : 'disabled'}>${pickleLeft() > 0 ? `A jar · ${PICKLE_COST.mat} parts` : 'None left today'}</button></div>` : '')
-      + (k === 'foundry' && steelOk() ? `<div class="phR"><span class="em">⚙️</span><span class="k">Foundry gear</span><button class="act phMini${!steelWait() && canPay({ mat: steelPrice() }) ? ' go' : ' off'}" id="stBuy" ${!steelWait() && canPay({ mat: steelPrice() }) ? '' : 'disabled'}>${steelWait() ? `In ${steelWait()} day${steelWait() === 1 ? '' : 's'}` : `${steelPrice()} scrap`}</button></div>` : ''); };   /* the Foundry's prices (W291) */
-  return sec('Crisis · medals ' + (S.medals || 0)) + grp(crisis) + sec('Practice') + grp(row('Stronghold practice', '', 'shPrac'))
-    + sec('Raids') + grp(raids.map(raid).join('')) + sec('Factions') + grp(Object.entries(FACTIONS).map(fac).join(''));
+/* 3D.629 (owner, 22 Dec: "upgrading the Haven, the town defense, that is just so much to look at"; "Town B, Update is A, Defense B"): Town in the phone look
+   is one screen with no tabs: the level, a tile each for food, water, beds and walls, and rows for the rest. A tile that needs something is orange with
+   one button. Defense is four tiles. What is set once in a while has its own page: Fight settings, Policy, Events. Raids and factions are on the Explore
+   map (their buttons too: facActs); residents, pets and the memorial are People › Town records; save, log and title are More › Settings. */
+const tpIc = (n, z = 26) => (window.ZHIcons ? ZHIcons.svg(n, z) : '');
+const tpCh = () => `<i class="phChv">${phG('ch', 14)}</i>`, tpGrp = (x) => `<div class="phCard">${x}</div>`;
+const tpGo = (id, ic, t, v = '', bad) => `<div class="phR" id="${id}" role="button"><span class="ic">${tpIc(ic, 24)}</span><span class="k">${t}</span><span class="v${bad ? ' low' : ''}">${v}</span>${tpCh()}</div>`;
+const tpRow = (k, v) => `<div class="phR"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+const tpTile = (k, ic, t, v, bad, fix, label) => `<div class="tpT${bad ? ' bad' : ''}" data-tile="${k}" role="button"><span class="tpH">${tpIc(ic)}${t}</span><b>${v}</b>${fix ? `<button class="act go tpFix" data-fill="${fix}">${label || 'Fix'}</button>` : ''}</div>`;
+function wallTile() {   /* the walls in two words, and what the button does: build the first fence, or go to the gaps */
+  const p = Wd.perimeter(world), br = allWalls().filter((w) => w.broken).length;
+  if (!p.walls) return tpTile('walls', 'wall', 'Walls', 'None', true, 'wall', 'Build');
+  if (!p.sealed) { const g = gapCount(); return tpTile('walls', 'wall', 'Walls', g.n ? `${g.txt} gap${g.n === 1 ? '' : 's'}` : 'Open', true, g.n ? 'gaps' : ''); }
+  return tpTile('walls', 'wall', 'Walls', br ? `${br} broken` : 'Closed', br > 0);
 }
 function townPhoneHtml(st) {
-  const ch = `<i class="phChv">${phG('ch', 14)}</i>`, sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => `<div class="phCard">${x}</div>`, note = (t) => (t ? `<div class="phFootN">${t}</div>` : ''), I = (n, z = 20) => (window.ZHIcons ? ZHIcons.svg(n, z) : '');
-  const row = (k, v, id, attr) => `<div class="phR"${id ? ` id="${id}"` : ''}${id || attr ? ' role="button"' : ''} ${attr || ''}><span class="k">${k}</span><span class="v">${v}</span>${id || attr ? ch : ''}</div>`;
-  const tall = (t, sub, id, right) => `<div class="phR tall"${id ? ` id="${id}" role="button"` : ''}><span class="tx"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right || ''}${id ? ch : ''}</div>`;
-  const net = (n) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(1) + ' a day';
-  let h = `<div class="phTown"><div class="phSeg">${[['overview', 'Haven'], ['defense', 'Defense'], ['people', 'People'], ['more', 'More']].map(([k, t]) => `<button data-tab="${k}" class="${k === tTab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-  if (tTab === 'overview') {
-    const b = townBars(st), bar = (ic, t, x, col) => `<div class="phR phBar"><span class="ic">${I(ic)}</span><b>${t}</b><span class="phBarT"><i style="width:${Math.max(0, Math.min(100, Math.round(x.v)))}%;background:${col}"></i></span><em class="${x.low ? 'low' : ''}">${x.w}</em></div>`;
-    const fill = (k, ic, col, t) => `<div class="phR" data-fill="${k}" role="button"><span class="phIc" style="background:${col}">${I(ic, 18)}</span><span class="k">${t}</span><span class="v"></span>${ch}</div>`;
-    const fills = (b.water.low ? fill('barrel', 'water', '#3d8fe0', 'Build a Rain Barrel') : '') + (b.food.low ? fill('farm', 'food', '#e08a2e', 'Plant a Garden Plot') : '') + (b.beds.low ? fill('tent', 'bed', '#3fae7c', 'Build one more Tent') : '') + (b.walls.none ? fill('wall', 'wall', '#8d6fe0', 'Build a Wood Fence') : b.walls.gaps ? fill('gaps', 'wall', '#8d6fe0', 'Close the gaps in the wall') : '');
-    const rc = rankConds(), pol = POLICIES[policy()];
-    h += grp(bar('food', 'Food', b.food, '#f0a24a') + bar('water', 'Water', b.water, '#5db4ff') + bar('bed', 'Beds', b.beds, '#7fd6a8') + bar('wall', 'Walls', b.walls, '#b79bff'))
-      + sec('What would fill the bars') + (fills ? grp(fills) : note('Nothing needed right now.'))
-      + sec('Level') + grp(tall(`Level ${S.lvl || 1}`, `Era ${eraOf().n}: ${esc(eraOf().name)} · threat ${threatNow()}`) + (S.lvUp ? row('Upgrading to level ' + S.lvUp.to, lvLeftText() + ' left', 'tUpg') : rc ? row('Upgrade the Haven', S.rankReady ? '<b class="go">Ready</b>' : `${rc.filter((r) => r.ok).length} of ${rc.length} goals met`, 'tUpg') : row('Highest level reached', '')))
-      + (S.mission ? sec('Mission') + grp(tall(esc(S.mission.name), esc(S.mission.desc)) + `<div class="phR phBar"><b class="w">Progress</b><span class="phBarT"><i style="width:${Math.round(Math.min(1, S.mission.progress / Math.max(1, S.mission.goal)) * 100)}%;background:#e6d36a"></i></span><em>${Math.floor(S.mission.progress)}/${S.mission.goal}</em></div>`) : '')
-      + sec('Town policy') + grp(Object.entries(POLICIES).map(([k, q]) => `<div class="phR" data-pol="${k}" role="button"><span class="k">${q.icon} ${q.name}</span><span class="v"></span>${policy() === k ? '<i class="phTick"></i>' : ''}</div>`).join('')) + note(esc(pol.desc))
-      + sec('Each day') + grp(row('Food', `<span class="${st.fNet < 0 ? 'bad' : ''}">${net(st.fNet)}</span>`) + row('Water', `<span class="${st.wNet < 0 ? 'bad' : ''}">${net(st.wNet)}</span>`) + row('Upkeep', `−${upkeepTotal().toFixed(1)} scrap a day`) + row('Storage', `${supplyCap()} of each`))
-      + (world.buildings.some((x) => x.unpaid) ? note(`<span class="bad">${world.buildings.filter((x) => x.unpaid).length} building(s) unpaid: half output</span>`) : '');
-  } else if (tTab === 'defense') {
-    h += sec('Walls') + `<div class="phCard phPad">${perimText()}</div>`
-      + sec('Explosives') + grp(Object.entries(EX_DEFS).map(([k, e]) => row(`${e.icon} ${e.name}`, `${(S.ex || {})[k] || 0} of ${exCap()}`)).join('') + `<div class="phR gTog"><span class="k">Throw them by themselves</span><span class="v"></span><button class="tgl${S.exAuto === false ? '' : ' on'}" id="tExAuto" aria-pressed="${S.exAuto !== false}" aria-label="Auto-throw"><i></i></button></div>`)
-      + sec('Retreat') + `<div class="phCard phPad"><div class="row"><span class="sm">Fighters fall back at</span><input class="sp" type="range" id="retreatR" min="15" max="60" step="5" value="${S.retreat}"><span id="retreatV">${S.retreat}%</span></div></div>`
-      + sec('Land and raids') + grp(row('Territory', `Tier ${S.terr || 0} of ${Wd.TERRITORY.length - 1}`) + row('Raiders', raidsOpen() ? 'Next raid about day ' + Math.ceil(S.nextRaid || 0) : 'None before level ' + FIRST_RAID_LVL))
-      + outTherePhone(sec, grp, row, ch)
-      + sec('') + grp(row('How it works', '', 'tDefHow'))
-      + `<div class="phHow" style="display:none">${grp(`<div class="phPad"><b>Explosives.</b> Pipe bombs come from a staffed Ammo Bench, molotovs from a staffed Fuel Still (one a day each), grenades from traders and the Military Checkpoint. Fighters throw them at a crowd of 4 or more or a boss, never near our own people.<br><br><b>Land.</b> The Haven claims more land as it levels up: levels 4, 7, 11 and 16 (the City).<br><br><b>Raids.</b> Hit a faction camp with up to ${shCap(true)} people: steal their stockpile, free their prisoners or take out their leader. They will remember.<br><br><b>Crises.</b> From Haven level ${CRISIS_LVL}, a faction crisis each week: sieges, plagues, refugees. Overcome one for a Crisis Medal.</div>`)}</div>`;
-  } else if (tTab === 'people') {
-    const pets = S.sv.filter((q) => q.pet);
-    h += grp(row('People', `${popNow()} of ${popCap()}`) + row('Residents', residents()) + row('Couples', S.sv.filter((q) => q.partner).length / 2 | 0) + row('Children', (S.kids || []).length)) + note('More Houses means more room.')
-      + sec('Pets') + (pets.length || (S.pets || []).length ? grp(pets.map((q) => row(esc(q.pet.name), 'with ' + esc(q.name))).join('') + ((S.pets || []).length ? row('Waiting for someone', S.pets.length) : '')) : note('None yet.'))
-      + sec('Memorial') + (S.fallen.length ? grp(S.fallen.map((f) => row(esc(f.name), `${f.job}, day ${f.day}`)).join('')) : note('No one lost yet.'));
+  const note = (t) => (t ? `<div class="phFootN">${t}</div>` : ''), sec = (t) => `<div class="phSec">${t}</div>`; let h = '<div class="phTown tp">';
+  if (tTab === 'defense') {
+    const F = S.sv.filter((q) => isFighter(q) && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode)).length, ex = Object.keys(EX_DEFS).reduce((a, k) => a + ((S.ex || {})[k] || 0), 0), c = S.crisis, C = c && CRISES[c.k];
+    h += (C ? tpGrp(`<div class="phR crisis"><span class="em">${C.icon}</span><span class="k">${esc(C.name)}</span><span class="v bad">Now</span></div><div class="phR cdesc">${esc(C.desc)}</div>` + (C.act ? `<div class="phR"><button class="act go phWide in" id="crisisAct">${esc(C.actLabel)}</button></div>` : '')) : '')
+      + `<div class="tpG">${wallTile()}${tpTile('fighters', 'person', 'Fighters', F, !F)}${tpTile('ammo', 'ammo', 'Ammo', Math.floor(S.ammo || 0), (S.ammo || 0) < 1)}${tpTile('ex', 'bomb', 'Explosives', ex)}</div>`
+      + tpGrp(tpGo('tFight', 'fight', 'Fight settings') + tpGo('shPrac', 'target', 'Practice'));
+  } else if (tTab === 'fight') {
+    h += tpGrp(`<div class="phR"><span class="k">Fall back at</span><input class="sp" type="range" id="retreatR" min="15" max="60" step="5" value="${S.retreat}" aria-label="Fighters fall back at this much health"><span id="retreatV">${S.retreat}%</span></div>`
+        + `<div class="phR gTog"><span class="k">Throw explosives</span><span class="v"></span><button class="tgl${S.exAuto === false ? '' : ' on'}" id="tExAuto" aria-pressed="${S.exAuto !== false}" aria-label="Auto-throw"><i></i></button></div>`)
+      + sec('Explosives') + tpGrp(Object.entries(EX_DEFS).map(([k, e]) => tpRow(`${e.icon} ${e.name}`, `${(S.ex || {})[k] || 0} of ${exCap()}`)).join(''))
+      + sec('Raiders') + tpGrp(tpRow('Next raid', raidsOpen() ? 'About day ' + Math.ceil(S.nextRaid || 0) : 'From level ' + FIRST_RAID_LVL))
+      + sec('') + tpGrp(`<div class="phR" id="tDefHow" role="button"><span class="k">How it works</span><span class="v"></span>${tpCh()}</div>`)
+      + `<div class="phHow" style="display:none">${tpGrp(`<div class="phPad"><b>Explosives.</b> Pipe bombs come from a staffed Ammo Bench, molotovs from a staffed Fuel Still (one a day each), grenades from traders and the Military Checkpoint. Fighters throw them at a crowd of 4 or more or a boss, never near our own people.<br><br><b>Land.</b> The Haven claims more land as it levels up: levels 4, 7, 11 and 16 (the City).<br><br><b>Raids.</b> Hit a faction camp with up to ${shCap(true)} people, from the Explore map: steal their stockpile, free their prisoners or take out their leader. They will remember.<br><br><b>Crises.</b> From Haven level ${CRISIS_LVL}, a faction crisis each week: sieges, plagues, refugees. Overcome one for a Crisis Medal.</div>`)}</div>`;
+  } else if (tTab === 'policy') {
+    h += tpGrp(Object.entries(POLICIES).map(([k, q]) => `<div class="phR" data-pol="${k}" role="button"><span class="k">${q.icon} ${q.name}</span><span class="v"></span>${policy() === k ? '<i class="phTick"></i>' : ''}</div>`).join('')) + note(esc(POLICIES[policy()].desc));
+  } else if (tTab === 'records') {
+    const pets = S.sv.filter((q) => q.pet), B = S.banners || [];
+    h += tpGrp(tpRow('People', `${popNow()} of ${popCap()}`) + tpRow('Residents', residents()) + tpRow('Couples', S.sv.filter((q) => q.partner).length / 2 | 0) + tpRow('Children', (S.kids || []).length))
+      + (pets.length || (S.pets || []).length ? sec('Pets') + tpGrp(pets.map((q) => tpRow(esc(q.pet.name), 'with ' + esc(q.name))).join('') + ((S.pets || []).length ? tpRow('Waiting for someone', S.pets.length) : '')) : '')
+      + sec('The Haven') + tpGrp(tpRow('Weekly review', S.lastReview ? `Week ${S.lastReview.week}: ${S.lastReview.grade}` : 'Day 8') + (S.titles || []).map((t) => tpRow('Title', esc(t))).join('') + (B.length ? tpRow('Banners', B.map((b) => (BANNER_ROUTES[b.route] || {}).icon || '🚩').join('')) : '') + (S.medals ? tpRow('Crisis medals', S.medals) : ''))
+      + (S.fallen.length ? sec('Memorial') + tpGrp(S.fallen.map((f) => tpRow(esc(f.name), `${f.job}, day ${f.day}`)).join('')) : '');
   } else {
-    h += grp(tall('Research', `${Math.floor(S.rp || 0)} RP · ${Object.keys(S.res || {}).length} of ${Object.keys(RESEARCH).length} done · ${bOf('workshop').length ? 'tap a Workshop to research' : 'build a Workshop to research'}`)
-        + tall('Weekly review', (S.lastReview ? `Week ${S.lastReview.week}: grade ${S.lastReview.grade}` : 'First review on day 8') + ((S.titles || []).length ? ' · Titles: ' + S.titles.join(', ') : ''))
-        + (S.trader ? row('Trader', 'In town until 19:00', 'tTrade') : row('Trader', `Next visit about day ${S.nextTrader || 2}`)))
-      + sec('Game') + grp(row('Save now', '', 'tSave') + row('Event log', '', 'tLog') + row('Title screen', 'Saves first', 'tTitle'));
+    const L = S.lvl || 1, rc = rankConds(), left = rc ? rc.filter((r) => !r.ok).length : 0, b = townBars(st), unpaid = world.buildings.filter((x) => x.unpaid).length, n = S.sv.length, hl = Math.min(n, Math.max(0, unhoused().length - campCap()));
+    const dw = (d, net) => (d === Infinity || net >= 0 ? 'Plenty' : d < 1 ? 'Under a day' : `${Math.floor(d)} day${Math.floor(d) === 1 ? '' : 's'}`);
+    h += `<div class="phCard tpLv"><span><b>Level ${L}</b><small>${S.lvUp ? `Level ${S.lvUp.to} in ${lvLeftText()}` : !rc ? 'Highest level' : left ? `${left} goal${left === 1 ? '' : 's'} to level ${L + 1}` : `Ready for level ${L + 1}`}</small></span>${rc || S.lvUp ? `<button class="act${rc && !left && !S.lvUp ? ' go' : ''}" id="tUpg">${S.lvUp ? 'View' : 'Upgrade'}</button>` : ''}</div>`
+      + `<div class="tpG">${tpTile('food', 'meal', 'Food', dw(st.fDays, st.fNet), b.food.low, b.food.low ? 'farm' : '')}${tpTile('water', 'water', 'Water', dw(st.wDays, st.wNet), b.water.low, b.water.low ? 'barrel' : '')}${tpTile('beds', 'bed', 'Beds', `${n - hl} of ${n}`, b.beds.low, b.beds.low ? 'tent' : '')}${wallTile()}</div>`
+      + tpGrp((unpaid ? tpGo('tUnpaid', 'parts', 'Not enough scrap', `${unpaid} at half speed`, true) : '') + (S.trader ? tpGo('tTrade', 'shop', 'Trader', 'Until 19:00') : '') + tpGo('tDef', 'shield', 'Defense') + tpGo('tEvents', 'party', 'Events') + tpGo('tPol', 'flag', 'Policy', POLICIES[policy()].name));
   }
   return h + '</div>';
+}
+const TP_PAGE = { defense: ['Defense', 'overview', 'Town'], fight: ['Fight settings', 'defense', 'Defense'], policy: ['Policy', 'overview', 'Town'], records: ['Town records', null, 'People'] };
+function townPhoneWire() {   /* the title and the way back, and the taps the old Town panel does not have */
+  const pg = TP_PAGE[tTab]; showPanel(pg ? pg[0] : 'Town', pg ? (pg[1] ? () => showTown(pg[1]) : showSurvivors) : null); if (pg) $('pBack').dataset.t = pg[2];
+  const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
+  on('tDef', () => showTown('defense')); on('tFight', () => showTown('fight')); on('tPol', () => showTown('policy')); on('tEvents', () => showUpgrade('events')); on('tUnpaid', () => showResource('mat'));
+  const T = { food: () => showResource('food'), water: () => showResource('water'), beds: () => buildDetail('tent', () => showTown('overview')), walls: () => { if (gapCount().n) showGaps(); else say('The wall ring is closed.'); }, fighters: () => { PF.f = 'all'; showSurvivors(); }, ammo: () => showInventory(), ex: () => showTown('fight') };
+  $('ib').querySelectorAll('[data-tile]').forEach((e) => { e.onclick = (ev) => { if (ev.target.closest('button')) return; const k = e.dataset.tile, f = e.querySelector('[data-fill]'); if (k === 'walls' && f) f.click(); else T[k](); }; });
 }
 let tTab = 'overview';
 const progRow = (label, have, need) => `<div class="row"><span style="width:96px">${label}</span><div class="sp">${meter(have / Math.max(1, need) * 100, have >= need ? '' : 'xp')}</div><span class="sm" style="width:74px;text-align:right">${Math.floor(have)}/${need}</span></div>`;
 function showTown(tab) {
-  endBuildMode(true); closeP(); if (tab) tTab = tab; const nx = rankRules[S.rank], st = supplyStats();
+  endBuildMode(true); closeP(); if (typeof tab === 'string') tTab = tab; else if (phoneOn()) tTab = 'overview';   /* the dock passes its tap event here: it opened Town on the More tab */ const nx = rankRules[S.rank], st = supplyStats();
   const net = (n) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(1), days = (d) => (d === Infinity ? 'stable' : `${d.toFixed(1)} days`);
   let h = phoneOn() ? '' : tabBar([['overview', 'Haven', 'haven'], ['defense', 'Defense', 'defense'], ['people', 'People', 'people'], ['more', 'More', 'more']], tTab);
   if (phoneOn()) h = townPhoneHtml(st);
@@ -631,20 +647,20 @@ function showTown(tab) {
       <div class="card"><b>Trader</b><div>${S.trader ? 'In town until 19:00 <button class="act go" id="tTrade">Trade</button>' : `Next visit ≈ day ${S.nextTrader || 2}`}</div></div>
       <button class="act" id="tSave">Save now</button><button class="act" id="tLog">📜 Event log</button><button class="act" id="tTitle">🏠 Title screen (saves first)</button>`;
   }
-  $('ib').innerHTML = h; showPanel('Town');
+  $('ib').innerHTML = h; if (phoneOn()) townPhoneWire(); else showPanel('Town');
   $('ib').querySelectorAll('[data-fill]').forEach((b) => { b.onclick = () => { const k = b.dataset.fill; if (k === 'gaps') showGaps(); else if (k === 'wall') { closeP(); startTool({ kind: 'wall', wtype: 'wood' }); } else buildDetail(k, () => showTown()); }; });
   { const tm = $('tMission'); if (tm) tm.onclick = () => { closeP(); if ($('objBox')) $('objBox').click(); }; }
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showTown(b.dataset.tab); });
-  $('ib').querySelectorAll('[data-pol]').forEach((b) => { b.onclick = () => { setPolicy(b.dataset.pol); showTown('overview'); }; });
+  $('ib').querySelectorAll('[data-pol]').forEach((b) => { b.onclick = () => { setPolicy(b.dataset.pol); showTown(phoneOn() ? 'policy' : 'overview'); }; });
   const rr = $('retreatR'); if (rr) rr.oninput = (e) => { S.retreat = +e.target.value; $('retreatV').textContent = S.retreat + '%'; };
   const ts = $('tSave'); if (ts) ts.onclick = () => { say(saveGame() ? 'Saved.' : 'Not saved: see the alert.'); };
   const tl = $('tLog'); if (tl) tl.onclick = showLog; { const pg = $('perGaps'); if (pg) pg.onclick = () => showGaps(); }
   const tt = $('tTrade'); if (tt) tt.onclick = showTrader;
   const tx = $('tExpand'); if (tx) tx.onclick = () => { if (expandTerritory()) showTown(); };
-  { const ea = $('tExAuto'); if (ea) ea.onclick = () => { S.exAuto = S.exAuto === false; showTown('defense'); }; }
+  { const ea = $('tExAuto'); if (ea) ea.onclick = () => { S.exAuto = S.exAuto === false; showTown(phoneOn() ? 'fight' : 'defense'); }; }
   { const pr = $('shPrac'); if (pr) pr.onclick = () => showShPractice(() => showTown('defense')); const qc = $('quarClean'); if (qc) qc.onclick = () => { quarClean(); showTown('factions'); }; const pk = $('pkBuy'); if (pk) pk.onclick = () => { buyPickles(); showTown('defense'); }; { const st = $('stBuy'); if (st) st.onclick = () => { buySteel(); showTown('defense'); }; } $('ib').querySelectorAll('[data-raid]').forEach((b) => { b.onclick = () => { expSel.force = b.dataset.raid; expSel.ids = null; showExpedition(); }; }); }
   { const ca = $('crisisAct'); if (ca) ca.onclick = () => { const c = S.crisis; if (c && CRISES[c.k].act && CRISES[c.k].act()) showTown('defense'); }; }
-  { const w = $('tDefHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; if (o) hw.scrollIntoView({ block: 'nearest' }); }; $('ib').querySelectorAll('.phR.fac').forEach((r) => { r.onclick = () => r.classList.toggle('open'); }); }   /* 3D.371 */
+  { const w = $('tDefHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; if (o) hw.scrollIntoView({ block: 'nearest' }); }; }   /* 3D.371 */
   const tu = $('tUpg'); if (tu) tu.onclick = () => showUpgrade('rank');
   const tTi = $('tTitle'); if (tTi) tTi.onclick = backToTitle;
 }

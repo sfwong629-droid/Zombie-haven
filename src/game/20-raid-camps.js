@@ -333,7 +333,7 @@ function practicePhone(back) {   /* 3D.370 (W249, W270): Stronghold practice lik
       + `<div class="phHow" style="display:none">${grp(`<div class="phPad">A ready-made squad, nothing lost or gained; the town waits while you play.<br><br>Drag to look, pinch to zoom. Tap a survivor (or 👥 All), then the floor to move, an enemy to attack, a door to open or shut it. A 🔒 door: tap it to force the lock, or 💣 it. Rooms stay dark until their door opens.<br><br><b>Faction camps:</b> tap a building to attack it, tap it again once it's down to loot it. Stay unseen: once the alarm goes up, patrols keep coming to the gate. At night guards see less and workers sleep. 🏃 Get out leaves with what you took.</div>`)}</div>`;
   }
   $('ib').innerHTML = h + '</div>';
-  showPanel(prPick === 'map' ? 'Place' : prPick === 'lv' ? 'Town level' : 'Practice', prPick ? () => { prPick = ''; showShPractice(); } : back); if (prPick) $('pBack').dataset.t = 'Practice'; else if (back) $('pBack').dataset.t = 'Town';
+  showPanel(prPick === 'map' ? 'Place' : prPick === 'lv' ? 'Town level' : 'Practice', prPick ? () => { prPick = ''; showShPractice(); } : back); if (prPick) $('pBack').dataset.t = 'Practice'; else if (back) $('pBack').dataset.t = 'Defense';
   const re = () => showShPractice();
   $('ib').querySelectorAll('[data-pk]').forEach((b) => { b.onclick = () => { prPick = b.dataset.pk; re(); }; });
   $('ib').querySelectorAll('[data-pm]').forEach((b) => { b.onclick = () => { P.map = b.dataset.pm; if (SHLAB) P.lv = prRecLv(P.map, P.n); prPick = ''; re(); }; });

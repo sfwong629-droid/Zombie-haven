@@ -130,6 +130,13 @@ function vmMoving() {
     html += `<div class="vmHerd" style="${pct(at[0] + 18, at[1] - 6)}">${vmIc('zombie', 18)}${vmIc('zombie', 15)}${vmIc('zombie', 18)}<span class="vmTag t_rival">${dl === 0 ? 'Horde tonight' : dl === 1 ? 'Horde · tomorrow' : 'Horde · 2 days'}</span></div>`; }
   return { svg: svg ? `<svg class="vmOver" viewBox="0 0 ${W} ${H}" width="100%" height="100%">${svg}</svg>` : '', html };
 }
+function facActs(k) {   /* 3D.629: what you can do with a faction besides a raid; these rows were in Town › Defense */
+  const F = fac(k), row = (t, id, label, can) => `<div class="vmAct"><span>${t}</span><button class="act${can ? ' go' : ''}" id="${id}" ${can ? '' : 'disabled'}>${label}</button></div>`; let h = '';
+  if (k === 'quar' && (F.inf || 0) >= 20) h += row(`Infection ${Math.round(F.inf)}%`, 'quarClean', 'Clean up · 💊 3', (S.meds || 0) >= 3);
+  if (k === 'green' && pickleOk()) h += row(`Pickles · you have ${Math.floor(S.pickles || 0)}`, 'pkBuy', pickleLeft() > 0 ? `A jar · ${PICKLE_COST.mat} parts` : 'None left today', pickleLeft() > 0 && canPay(PICKLE_COST));
+  if (k === 'foundry' && steelOk()) h += row('Foundry gear', 'stBuy', steelWait() ? `In ${steelWait()} day${steelWait() === 1 ? '' : 's'}` : `${steelPrice()} scrap`, !steelWait() && canPay({ mat: steelPrice() }));
+  return h;
+}
 function showValley() {
   expOpen = true; const RING = { friend: '#6fb7ff', neutral: '#e8d27a', wary: '#f0a24a', rival: '#ff7a59', sealed: '#c0392b', outpost: '#4fd1c5', off: '#8a8f94', locked: '#8a8f94', lead: '#f2c94c', search: '#ffffff' };
   const BADGE = { sealed: 'skull', outpost: 'shield', locked: 'lock', off: 'clock', lead: 'search' }, pct = (x, y) => `left:${(x / VM_W * 100).toFixed(2)}%;top:${(y / VM_H * 100).toFixed(2)}%`;
@@ -145,13 +152,14 @@ function showValley() {
     const go = P[3] ? (expLocked(id) ? '' : `<button class="act go" id="vmGo">Plan a raid ›</button>`) : s.st === 'lead' ? `<button class="act go" id="vmGo">Plan a trip ›</button>` : '';
     card = `<div class="vmCard"><div class="vmCH"><span class="vmDot" style="--r:${RING[s.st]};--s:40px">${vmIc(P[2], 28)}</span><div class="vmCT"><b>${esc(name)}</b><small>${line}</small></div><button class="vmX" id="vmX" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
       + (s.mood !== undefined ? `<div class="vmMood">${VM_MOODS.map(([i, w], k) => `<span class="${k === s.mood ? 'on' : ''}"><em>${vmFace(k, k === s.mood ? 36 : 28)}</em><small>${w}</small></span>`).join('')}</div>` : '')
-      + (loot && !P[3] ? `<div class="vmBrings"><span>Brings</span>${loot}</div>` : '') + (go ? `<div class="vmBtns">${go}</div>` : '') + '</div>'; }
+      + (loot && !P[3] ? `<div class="vmBrings"><span>Brings</span>${loot}</div>` : '') + (P[3] ? facActs(P[3]) : '') + (go ? `<div class="vmBtns">${go}</div>` : '') + '</div>'; }
   const nL = (S.leads || []).length;
   const mv = vmMoving();
   $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div>${card}</div>`
     + `<div class="vmChips"><button class="vmChip" id="vmLeads"${nL ? '' : ' disabled'}>${vmIc('search', 18)}${nL ? `${nL} lead${nL > 1 ? 's' : ''}` : 'No leads'}</button>${S.trip ? `<button class="vmChip" id="vmTrip">${vmIc('boot', 18)}Squad out</button>` : S.lastTrip ? `<button class="vmChip" id="vmLast">${vmIc('boot', 18)}Last trip</button>` : ''}</div></div>`;
   showPanel('Explore');
   $('ib').querySelectorAll('[data-vm]').forEach((b) => { b.onclick = () => { vmCard = vmCard === b.dataset.vm ? null : b.dataset.vm; showValley(); }; });
+  for (const [id, fn] of [['quarClean', () => quarClean()], ['pkBuy', () => buyPickles()], ['stBuy', () => buySteel()]]) { const b = $(id); if (b) b.onclick = () => { fn(); showValley(); }; }
   { const x = $('vmX'); if (x) x.onclick = () => { vmCard = null; showValley(); }; }
   { const l = $('vmLeads'); if (l && nL) l.onclick = () => { const ids = (S.leads || []).map((q) => q.dest).filter((q) => VM_P[q]), i = ids.indexOf(vmCard); vmCard = ids[(i + 1) % ids.length] || null; showValley(); }; }
   for (const id of ['vmSquad', 'vmTrip']) { const b = $(id); if (b) b.onclick = () => { expSel.tripView = true; showExpedition(); }; }
