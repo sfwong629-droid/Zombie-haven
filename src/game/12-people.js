@@ -147,7 +147,7 @@ function hardshipCheck() {
 }
 function orderEscorts(q) { const zs = S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 4); if (!zs.length) return [];
   const esc = S.sv.filter((f) => isFighter(f) && canFight(f) && f.hp >= f.max * .6 && !f.rescuing && !f.carrying && !['down', 'hospital', 'away', 'errand', 'chase', 'attack', 'recover'].includes(f.mode)).sort((a, b) => dist(a.w, q.w) - dist(b.w, q.w)).slice(0, 2);
-  esc.forEach((f, i) => { engage(f, zs[i % zs.length]); f.why = `Clearing the way to ${q.name}`; }); return esc; }
+  esc.forEach((f, i) => { f.sentZ = zs[i % zs.length]; engage(f, f.sentZ); f.why = `Clearing the way to ${q.name}`; }); return esc; }
 function orderRescue(q) {   /* the player's call: escorts clear the way and a rescuer goes in even if zombies are close */
   if (!q || q.mode !== 'down') return false;
   const crowd0 = S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 4).length, esc = orderEscorts(q);

@@ -1440,16 +1440,16 @@ async def t_rescuewait(br, port, t):   # 3D.465 bug B2 (bug sweep, 6 Dec): a sen
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
-async def t_sweepgo(br, port, t):   # 3D.466 bug B3 (bug sweep, 6 Dec): by day a Guard picked a walker past the town's edge and let it go at once, all day ('Catching breath after a fight')
+async def t_sweepgo(br, port, t):   # 3D.466 bug B3 (bug sweep, 6 Dec): by day a Guard picked a walker past the town's edge and let it go at once, all day ('Catching breath after a fight'); since 23 Dec the edge is the fence's own (10k-fence.js), so the walker stands 2 to 3 tiles past that
     ctx, pg, errs = await open_game(br, port, 'sweepgo')
     r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, B = Wd.BUILD; S.z.length = 0; S.hour = 10;
       const g = S.sv.find((q) => q.w); for (const o of S.sv) if (o !== g) o.mode = 'away'; g.job = 'Guard'; g.hp = g.max; g.mode = 'free'; g.stateTicks = 0; g.fleeT = 0; g.skipZ = null;
-      const y = Math.floor((B.y0 + B.y1) / 2); let x = B.x0 - 6; while (x < B.x0 - 3 && !Wd.walkable(W, x, y)) x++; ZH.spawn(x, y, 'walker'); const z = S.z[S.z.length - 1]; const home = { x: x + .5, y: y + .5 };
+      const y = Math.floor((B.y0 + B.y1) / 2); let L = 1e9; for (const b of W.buildings) L = Math.min(L, b.x); for (const e of W.edges.values()) L = Math.min(L, e.x); for (const w of W.walls.values()) L = Math.min(L, w.x); let x = Math.floor(L) - 3; while (x < L - 2 && !Wd.walkable(W, x, y)) x++; ZH.spawn(x, y, 'walker'); const z = S.z[S.z.length - 1]; const home = { x: x + .5, y: y + .5 };
       let letgo = 0, post = 0, hit = false, last = ''; for (let k = 0; k < 3000 && !hit; k++) { if (Math.hypot(g.w.x - z.w.x, g.w.y - z.w.y) > 1.6) { z.w = { ...home }; z.target = null; z.path = null; }
         for (const o of S.sv) if (o !== g) o.mode = 'away'; S.hour = 10; ZH.step(1); if (g.why === 'Let it go' && last !== 'Let it go') letgo++; if (g.mode === 'postCombat') post++; last = g.why; if (g.mode === 'attack' && g.target === z) hit = true; }
-      return { x, edge: B.x0, letgo, post, hit, end: g.mode + '/' + g.why }; }""")
+      return { x, edge: L, letgo, post, hit, end: g.mode + '/' + g.why }; }""")
     print('      sweepgo:', r)
-    t.ok(r['hit'], f"a fit Guard goes out by day and fights a walker 3 to 6 tiles past the edge ({r}; before the fix: never reached it)")
+    t.ok(r['hit'], f"a fit Guard goes out by day and fights a walker 2 to 3 tiles past the fence ({r}; before the fix: never reached it)")
     t.ok(r['post'] < 50, f"no 'Catching breath after a fight' loop without a fight ({r['post']} ticks; before the fix: 270, then off to repair a fence)")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
