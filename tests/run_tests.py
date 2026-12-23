@@ -2018,15 +2018,16 @@ async def t_dennysave(br, port, t):   # overnight bug hunt, 20 Dec: Denny's than
     t.ok(b['seen'], f"after a save and load with the card unanswered, June's card comes back within a game day {b}")
     t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
 
-async def t_duskchat(br, port, t):   # overnight bug hunt, 20 Dec: the chat's echo of Moth's first call (22-STORY-TEXTS.md 3.15: Ben "Sounds like Uncle's old radio. Same hum.", Amy, Lena) was never sent: hvDusk had no caller since 3D.539
+async def t_duskchat(br, port, t):   # W332, owner, 23 Dec: "The introduce of moth radio doesn't need to be a cut scenes. Use the messaging app if anything"
     ctx, pg, errs = await open_game(br, port, 'duskchat')
-    r = await pg.evaluate("""async()=>{const S=ZH.S;S.z.length=0;S.sc2={charger:1};S.day=1;S.hour=19;S.hv=S.hv||{msgs:[],sent:{},asked:{}};let n=0,cut=false;
-      while(n<1200){ZH.step(20);n+=20;S.z.length=0;if(S.cut&&S.cut.scene==='dusk'){cut=true;break}if(n%200===0)await new Promise(r=>setTimeout(r,250))}
-      const sk=document.getElementById('cutSkip');if(sk)sk.click();ZH.step(60);await new Promise(r=>setTimeout(r,300));if(ZH.hvFlush)ZH.hvFlush();
-      const M=(S.hv.msgs||[]).map(m=>m.w+': '+m.t);return {cut,n,dusk:!!S.sc2.dusk,hvDusk:!!S.hv.dusk,ben:M.some(x=>/had the radio on out here/.test(x)),tail:M.slice(-5)}}""")
+    r = await pg.evaluate("""async()=>{const S=ZH.S;S.z.length=0;S.sc2={charger:1};S.day=1;S.hour=18;S.hv={msgs:[],sent:{},asked:{},opened:1};S.fm=[];let cut=false,radio=false;
+      for(let n=0;n<2400;n+=20){ZH.step(20);S.z.length=0;if(S.cut)cut=true;if(document.querySelector('#radioCard.in'))radio=true;if(n%400===0)await new Promise(r=>setTimeout(r,60))}
+      if(ZH.hvFlush)ZH.hvFlush();const M=(S.hv.msgs||[]).map(m=>m.w+': '+m.t);ZH.hvDusk();if(ZH.hvFlush)ZH.hvFlush();
+      return {cut,radio,hour:S.hour,dusk:!!S.sc2.dusk,fm:M.filter(x=>x.startsWith('fm: ')),i:M.findIndex(x=>/who is this guy/.test(x)),i0:M.findIndex(x=>/^fm: /.test(x)),ben:M.some(x=>/had the radio on out here/.test(x)),again:S.hv.msgs.length===M.length,old:S.fm.length}}""")
     print('      duskchat:', r)
-    t.ok(r['cut'], f"set-up: the dusk scene plays on day 1 after 19:00 {r}")
-    t.ok(r['hvDusk'] and r['ben'], f"after the dusk scene the chat has the four's echo of Moth's first call (Ben: \"My uncle had the radio on out here\") {r}")
+    t.ok(not r['cut'] and not r['radio'], f"dusk of day 1 passes with no scene and no radio card {r}")
+    t.ok(len(r['fm']) == 3 and 'they come when it gets dark' in r['fm'][0] and r['i0'] < r['i'] and r['ben'], f"the radio man's three lines are texts in The Haven, then the four answer {r}")
+    t.ok(r['dusk'] and r['again'] and r['old'] == 1, f"once only, and the station keeps the broadcast {r}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_mothname(br, port, t):   # owner, 20 Dec: "Name at level 5, confession at 15" (story audit item 10): no name for the radio man before level 5

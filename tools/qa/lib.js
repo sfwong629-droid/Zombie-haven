@@ -12,7 +12,7 @@ async function launch() {
 // expose: extra names from inside game.js to put on window.ZH for the test (e.g. 'radio, say, banner')
 // look: 'glass' (the default here) keeps the older checks on the Glass look they were written for, although the game itself starts in the phone look from 3D.333;
 //       pass look: 'phone', or look: '' to leave the game's own default
-async function page(b, { w = 390, h = 844, expose = '', look = 'glass', dsf = 1 } = {}) {
+async function page(b, { w = 390, h = 844, expose = '', look = 'glass', dsf = 1, film = false } = {}) {
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dsf });
   if (look) await p.addInitScript((lk) => { try { if (!sessionStorage.getItem('zhLookSet')) { sessionStorage.setItem('zhLookSet', '1'); const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); o.look = lk; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) {} }, look); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
   if (!process.env.ZH_ASKME) await p.addInitScript(() => { try { const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); if (!o.meTest) { o.meAsked = 1; o.meTest = 1; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) {} });   /* 3D.562: the checks skip "Whose phone is this?" (ZH_ASKME=1 to see it) */
@@ -22,6 +22,10 @@ async function page(b, { w = 390, h = 844, expose = '', look = 'glass', dsf = 1 
   const OV = Object.fromEntries((process.env.ZH_OVERRIDE || '').split(',').filter(Boolean).map((x) => x.split('=')));
   for (const [k, f] of Object.entries(OV)) await p.route((u) => new URL(u).pathname === '/' + k, (r) => r.fulfill({ body: fs.readFileSync(path.resolve(ROOT, f)), contentType: MIME[path.extname(k)] || 'text/plain' }));
   if (expose) await p.route(/js\/game\.js/, async (r) => { const t = (OV['js/game.js'] ? fs.readFileSync(path.resolve(ROOT, OV['js/game.js']), 'utf8') : NOSERVER ? fs.readFileSync(path.join(ROOT, 'js/game.js'), 'utf8') : await (await r.fetch()).text()).replace('window.ZH = { BUILD_TAG,', 'window.ZH = { BUILD_TAG, ' + expose + ','); r.fulfill({ body: t, contentType: 'application/javascript' }); });
+  /* film: true: once a script sets window.__film = 1 no card, menu or lock screen holds the clock (clips and hand-driven clocks), and window.__led = (s) => true takes a survivor's turn each tick (walk them with ZH.followPath) */
+  const FILM = [['const menuPaused = () => {', 'const menuPaused = () => { if (window.__film) return false;'], ['function ai(s) {', 'function ai(s) { if (window.__led && __led(s)) return;'], ['paused: () => modalOpen', 'paused: () => (modalOpen && !window.__film)'], [/\(modalOpen \|\| menuPaused\(\)\)/g, '(!window.__film && (modalOpen || menuPaused()))']];
+  if (film) await p.addInitScript(() => { window.ZH_NO_LOAD_WAIT = 1; });
+  if (film) await p.route(/js\/game\.js/, (r) => r.fulfill({ body: FILM.reduce((t, [a, c]) => t.replace(a, c), fs.readFileSync(path.resolve(ROOT, OV['js/game.js'] || 'js/game.js'), 'utf8').replace('window.ZH = { BUILD_TAG,', 'window.ZH = { BUILD_TAG, ' + (expose ? expose + ',' : ''))), contentType: 'application/javascript' }));
   const local = path.join(__dirname, 'node_modules/three');   // optional: npm i three@0.160.0 here to work offline
   if (fs.existsSync(local)) await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**', (r) => { const f = path.join(local, r.request().url().split('three@0.160.0/')[1].split('?')[0]); r.fulfill({ body: fs.readFileSync(f), contentType: 'application/javascript' }); });
   await p.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));

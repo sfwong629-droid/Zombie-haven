@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.639', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.641', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -1535,7 +1535,8 @@ function radioBtn() {   /* 3D.159 a small radio under the ⚠ button: plays the 
 const DUSK_1 = ["...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet.", "This is Dusk Radio. If your phone says DuskNet, that's my mast. It carries texts, and it carries me. That's about all it does.", "I'll be here all night. I'm always here all night."];
 function radioHour() {   /* W330: he is on the air only when it is his own story: the first evening, then mothHour's mornings and slips. The daily shows are gone */
   if (mothHour()) return;   /* MOTHN */
-  if (S.hour === 19 && S.day === 1) radio('dj', DUSK_1, { key: 'dusk', story: 1 });   /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
+  if (S.hour === 19 && S.day === 1) { if (phoneOn()) hvDusk(); else radio('dj', DUSK_1, { key: 'dusk', story: 1 }); }   /* W332: texts in The Haven, no scene; the old look has no Messages, so there the radio card says them */
+    /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
 }
 /* 3D.159 owner (UI check: the radio, the speech line and the top notifications overlapped): two layers that stack their messages instead of
    each one sitting at its own fixed spot. nTop hangs under the Mission / Day row (the small news, newest on top, two at a time);
@@ -6375,7 +6376,7 @@ function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.
    a past burst is simply there. A speaker who has died or is away says nothing. One notification per burst, not one per text. Under a webdriver (the
    tests) every burst lands at once; window.ZH_HVSLOW = 1 keeps the real timing there. hvReact adds a small emoji tag under a message. */
 let hvTm = 0, hvTy = null, hvLast = null, hvBack = null;
-const HV_RAW = { sys: 1, note: 1, me: 1, app: 1, pic: 1, photo: 1, snip: 1, paper: 1, phone: 1, call: 1 };
+const HV_RAW = { fm: 1, sys: 1, note: 1, me: 1, app: 1, pic: 1, photo: 1, snip: 1, paper: 1, phone: 1, call: 1 };
 const hvFast = () => typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_HVSLOW;
 const hvLive = (n) => { const q = S.sv.filter((x) => (x.name || '').split(' ')[0] === n); return !q.length || q.some((x) => x.hp > 0 && x.mode !== 'away'); };
 const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
@@ -6394,11 +6395,11 @@ function chatTip(L) {
 function hvReact(m, who, emoji) { if (!m || !hvLive(who)) return; m.r = m.r || []; if (!m.r.some((x) => x[0] === who && x[1] === emoji)) m.r.push([who, emoji]); }
 const HV_PACE = 1.6;   /* 3D.600 (owner, 21 Dec: "The text after popping way too fast in the group chat. Slow it down a little."): every text and reaction in The Haven waits 1.6 times as long (a second text from the same person about 0.6 s to 2.4 s, an answer 0.8 s to 1.9 s, a reaction about 1 s) */
 function hvWait(it) {
-  if (it.wait) return it.wait; if (it.rx) return Math.round(650 * HV_PACE); if (!it.w || HV_RAW[it.w]) return it.w === 'snip' ? 450 : it.w === 'me' ? 250 : 350;
+  if (it.wait) return it.wait; if (it.rx) return Math.round(650 * HV_PACE); if (!it.w || HV_RAW[it.w]) return it.w === 'fm' ? 2200 : it.w === 'snip' ? 450 : it.w === 'me' ? 250 : 350;
   const n = String(it.t || '').length; return Math.round(HV_PACE * (hvLast === it.w ? Math.min(1500, 350 + 10 * n) : hvLast ? Math.min(1200, 500 + 8 * n) : Math.min(2400, 900 + 14 * n)));   /* the first text of a burst: 0.9 s and 14 ms a letter; an answer from someone else: 0.5 to 1.2 s; all times HV_PACE */
 }
 function hvNote(n, w, t) {   /* the one notification of a burst: the first line, or "3 new messages" */
-  if (hvIsOpen()) return; nfPush({ app: 'moMsg', title: 'The Haven', body: n >= 3 ? n + ' new messages' : w + ': ' + t, ok: () => !hvIsOpen(), go: () => showHaven(() => showMessages()), hv: 1 });
+  if (hvIsOpen()) return; nfPush({ app: 'moMsg', title: 'The Haven', body: n >= 3 ? n + ' new messages' : (w === 'fm' ? 'Dusk Radio' : w) + ': ' + t, ok: () => !hvIsOpen(), go: () => showHaven(() => showMessages()), hv: 1 });
 }
 function hvPut(it) {
   const H = hv(); if (it.wait) return; hvLast = it.w && !HV_RAW[it.w] ? it.w : hvLast;
@@ -6465,8 +6466,12 @@ function hvDone(k, gift, quiet) {
 const HV_ECHO = { left: [['Ben', 'I keep thinking about that man we left on the road.'], ['Ben', 'I know we had to. I just feel bad.'], ['Amy', "So do I, Ben. I don't think that goes away."], ['Marcus', "If we'd stopped, we'd all be dead. Come and get some breakfast."]],
   helped: [['Lena', "i can't believe you stopped for that man{, me}. i would've kept running"], ['Lena', "don't tell marcus i said that"], ['Marcus', "I'm in this chat, Lena."], ['Lena', 'oh. hi marcus 🙃'], ['Marcus', "It was the right thing to do. Just don't make a habit of it."]] };
 function hvEchoTick() { const H = S.hv, pick = S.bittenMan || (S.story && S.story.bittenMan);   /* 3D.554: the opening keeps the pick in S.bittenMan; S.story was never set, so neither was sent */ if (!H || H.echo || !HV_ECHO[pick] || (S.day || 1) < 2 || (S.hour || 0) < 8 || S.hvOff || cardOpen() || (S.sc && S.sc.cur) || (H.pend && H.pend.length)) return; H.echo = 1; hvBurst(HV_ECHO[pick], { notif: true }); }
-/* 3D.539: dusk of day 1, after Moth's first call (the opening's scene calls this): the approved two, then the other two */
-function hvDusk(spoken) { const H = hv(); if (H.dusk) return; H.dusk = 1; hvBurst([['Lena', 'who is this guy? he sounds so lonely. i kind of like him'], ['Marcus', "He's right, they come when it gets dark. We need a fence up."], ['Ben', "My uncle had the radio on out here every night. It's nice to hear one again."], ['Amy', "He doesn't even know if anyone's listening. He just keeps talking."], ['Lena', "ok that's sad. now i like him even more"]].slice(spoken ? 2 : 0), { notif: true }); }   /* spoken: the dusk scene has said the first two out loud (as hvOpen) */
+/* W332 (owner, 23 Dec: "The introduce of moth radio doesn't need to be a cut scenes. Use the messaging app if anything"): dusk of day 1. The radio man's first
+   words come in as texts (his mast carries them to every phone: 'fm' rows, no face), then the four answer. Once per town; the words also stay in the station's old broadcasts. */
+function hvDusk() {
+  const H = hv(); if (H.dusk) return; H.dusk = 1; (S.fm = S.fm || []).push({ d: S.day, h: S.hour, v: 'dj', t: DUSK_1.join(' '), ti: null });
+  hvBurst([...DUSK_1.map((t, i) => ({ w: 'fm', t, nf: i ? 0 : 1 })), { wait: 1800 }, ['Lena', 'who is this guy? he sounds so lonely. i kind of like him'], ['Marcus', "He's right, they come when it gets dark. We need a fence up."], ['Ben', "My uncle had the radio on out here every night. It's nice to hear one again."], ['Amy', "He doesn't even know if anyone's listening. He just keeps talking."], ['Lena', "ok that's sad. now i like him even more"]]);
+}
 /* 3D.539: the first time a faction texts, one of the four says what they think of it, a little later */
 const HV_FAC = { toll: ['Lena', 'did a biker gang just text us?? with a wave emoji??'], green: ['Ben', 'June from Greenwater just texted! She seems really nice'], quar: ['Marcus', "That's the army. Be polite, and don't tell them more than they ask."], helix: ['Amy', "Please be careful with that one. I don't trust them."], foundry: ['Lena', 'who signs a text with their full job title lol'] };
 function hvFacFirst(k) { const H = S.hv, T = HV_FAC[k]; if (!H || !T || S.hvOff) return; H.fac = H.fac || {}; if (H.fac[k]) return; H.fac[k] = 1; hvBurst([{ wait: 7000 }, T]); }
@@ -6576,6 +6581,7 @@ function hvRows(noTy) {
   const H = hv(); let o = '', d = null, prev = '';
   for (const m of H.msgs) { if (m.d !== d) { d = m.d; o += `<div class="txDay">${d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : 'Day ' + d}</div>`; prev = ''; }
     if (m.w === 'sys') { o += `<div class="txGain">${esc(m.t)}</div>`; prev = ''; continue; }
+    if (m.w === 'fm') { o += `${prev !== 'fm' ? '<div class="hvWho">Dusk Radio</div>' : ''}<div class="hvRow">${prev !== 'fm' ? `<span class="hvF" style="position:relative;width:28px;height:28px">${appTile('moFm', 28)}</span>` : '<span class="hvF0"></span>'}<div class="txB them">${esc(m.t)}</div></div>`; prev = 'fm'; continue; }   /* W332: the radio man's texts to every phone */
     if (m.w === 'note') { o += `<div class="hvNote">${esc(m.t)}</div>`; prev = ''; continue; }   /* 3D.539: "Ben created the group" */
     if (m.w === 'me') { o += m.r && m.r.length ? `<div class="hvMe"><div class="txB me">${esc(m.t)}</div>${hvRx(m)}</div>` : `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
     if (m.w === 'call') { o += `<div class="hvRow"><span class="hvF0"></span>${callCard(m.t)}</div>`; continue; }
@@ -8032,7 +8038,7 @@ function facStrip() { const met = FAC5.filter((k) => facStand(k)); if (!met.leng
    Every kind of message now has its own short preview */
 function hvPrev(hm) {
   const w = hm.w, t = String(hm.t || '');
-  if (w === 'me') return 'You: ' + esc(t); if (w === 'sys' || w === 'note') return esc(t); if (w === 'snip') return 'Picture'; if (w === 'call') return 'Video call';
+  if (w === 'me') return 'You: ' + esc(t); if (w === 'sys' || w === 'note') return esc(t); if (w === 'snip') return 'Picture'; if (w === 'call') return 'Video call'; if (w === 'fm') return 'Dusk Radio: ' + esc(t);
   if (w === 'paper' || w === 'phone' || w === 'photo') return 'Photo'; if (w === 'pic') return esc(t.split('|')[0]) + ': Photo';
   if (w === 'app') { const [ak, by] = t.split('|'), A = (typeof APP_IN !== 'undefined' && APP_IN[ak]) || [ak]; return esc(by || 'The Haven') + ': ' + esc(A[0]) + ' installed'; }
   if (t.includes('|')) return esc(w) + ': ' + esc(t.split('|').pop());
@@ -13177,11 +13183,6 @@ CUTS.farm = { title: '', hr: 5.72,
     { hr: 5.98, hrV: .01, pre: .8, post: 2.2, do: [() => { SFX('dawn'); if (window.SND) SND.music(false, S.day); }], lines: [{ who: 'Marcus', text: 'You got us out of there{, me}. So you tell us what we do next.' }] },
   ] };
 CUTS.charger = { title: '', hr: null, shots: [{ cam: { x: 'crew', y: 0, z: 2.5, move: 0 }, pre: .9, post: 1.0, lines: [{ who: 'Ben', text: "My uncle kept an old wind-up charger. Give me your phone and I'll get it going." }] }] };
-const scOn = (n) => { const q = sceneWho(n); return { x: q.w.x, y: q.w.y, z: 2.4, move: 0 }; };
-CUTS.dusk = { title: 'Dusk', hr: null, shots: [
-  { cam: () => scOn('Lena'), pre: .8, post: .3, lines: [{ who: 'Lena', text: 'who is this guy? he sounds so lonely. i kind of like him' }] },   /* W328: the picture is on whoever speaks. It was on the middle of the four, who at dusk are all over the town, so nobody was in it */
-  { dip: 1, cam: () => scOn('Marcus'), pre: .5, post: .3, lines: [{ who: 'Marcus', text: "He's right, they come when it gets dark. We need a fence up." }] },
-  { cam: { x: 22, y: 5.4, z: 1.45, move: 3.2 }, pre: .2, post: 1.4, lines: [] }] };
 CUTS.dawn = { title: 'Day 2 · 06:00', hr: null,
   setup(C, crew) { const h = world.buildings.find((b) => b.type === 'hq') || { x: 14, y: 17, w: 3, h: 3 }, px = h.x + h.w + 1.3, py = h.y + h.h * .5; C.props = { pit: { x: px, y: py, lit: 1 } };
 scRing({ x: px, y: py });  C.pit = { x: px, y: py }; },
@@ -13210,8 +13211,7 @@ function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || m
   return !S.z.some((z) => z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
 function scDay1Tick() {
   const D = S.sc2; if (!D || S.cut) return;
-  if (!D.dusk && S.day === 1 && S.hour >= 19 && S.hour < 24 && (S.hour > 19 || tick % 1000 > 300) && scSafe()) { D.dusk = 1; playCut('dusk', { after: (sk) => hvDusk(!sk) }); }   /* overnight bug hunt, 20 Dec: the chat's echo of Moth's first call (22-STORY-TEXTS 3.15) was never sent: hvDusk had no caller */
-  else if (!D.dusk && S.day >= 2) D.dusk = 1;
+  if (!D.dusk && (S.day > 1 || S.hour >= 19)) { D.dusk = 1; if (S.day === 1 && phoneOn()) hvDusk(); }   /* W332: texts, not a scene. radioHour sends them at 19:00; this is for a town saved between then and the old scene */
 }
 function scAfterHello() { const D = S.sc2; if (D && !D.charger) { D.charger = 1; setTimeout(() => { if (!S.cut) playCut('charger', { after: () => hvOpen(true) }); }, 600);   /* 16 Dec: then the chat opens with Ben handing the phone back (W322) */ } }
 function scDawn(again) {   /* the first 06:00: the four by the fire, one line each, then "You made it" (morningCard) */

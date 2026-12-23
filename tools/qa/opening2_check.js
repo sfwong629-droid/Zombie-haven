@@ -4,7 +4,7 @@
 //    be in the approved section 8 of the plan (word for word); a bubble is always inside the screen; the HUD is hidden; the pick is saved (bittenMan 'left'); Hello's Start reaches
 //    Nobody jumps: while the picture is not black, no one in a scene moves further in a frame than a run allows (W326: the bitten man used to snap about). Hello's Start reaches
 //    Day 1: the camp is raised, Ben's charger scene plays by itself right after Hello, once; the pick came with the town. Pictures on the way (runs/ui_samples/opening2_*.png).
-// 2. Day 1's scenes: dusk (the two lines, game paused, once) and the first 06:00 (one line each, then "You made it"), once each, only when it is safe.
+// 2. Day 1's scenes: dusk (texts, no scene) and the first 06:00 (one line each, then "You made it"), once each, only when it is safe.
 // 3. Help him (a tap): the pick is 'helped' and goes into the town. 4. Skip: in Act 1 (Hello at once, no scenes later), in Act 2 and in Act 3 (Hello over the stage). 5. An old town
 //    (no S.sc2) never plays a scene. 6. Three phone sizes: Acts 2 and 3 start with every bubble and the choice inside the screen.
 // Run: ZH_NOSERVER=1 node tools/qa/opening2_check.js   (ONLY=full|day1|help|skip|sizes for one part; PICS=0 for no pictures)
@@ -76,8 +76,7 @@ const startTown = async (p) => { await p.click('#hlGo', { noWaitAfter: true }).c
     // 2. Day 1's other scenes
     console.log('-- 2. Day 1: dusk and the first 06:00');
     await ev(p, () => { ZH.S.z.length = 0; }); await p.waitForTimeout(1500); const quiet = await probe(p);
-    await ev(p, () => { ZH.S.hour = 20; }); const du = await waitProbe(p, (v) => v.cut === 'dusk' && v.cur, 90000, 300);
-    ok(!!du, 'dusk plays in a safe moment'); if (du) { const tk0 = await ev(p, () => ZH.tick); ok(du.cur.who === 'Lena' && /^who is this guy\? he sounds so lonely/.test(du.cur.text), `Lena: ${du.cur.text}`); await p.waitForTimeout(500); await snap(p, 'day1_dusk'); const m = await waitProbe(p, (v) => v.cur && v.cur.who === 'Marcus', 30000, 300); ok(m && m.cur.text === "He's right, they come when it gets dark. We need a fence up.", 'then Marcus'); const tk1 = await ev(p, () => ZH.tick); ok(tk1 === tk0 || tk1 - tk0 < 3, `the game is paused while it plays (ticks ${tk0} -> ${tk1})`); }
+    await ev(p, () => { ZH.S.hour = 19; ZH.radioHour(); }); await p.waitForTimeout(3500); ok(!(await probe(p)).cut && await ev(p, () => ZH.S.hv.msgs.some((m) => m.w === 'fm') && ZH.S.hv.msgs.some((m) => /^who is this guy/.test(m.t))), 'dusk: no scene (W332), the radio man and the four are texts in The Haven');
     await waitProbe(p, (v) => !v.cut, 90000, 400); await ev(p, () => { ZH.S.hour = 21; }); await p.waitForTimeout(3500); ok(!(await probe(p)).cut, 'dusk plays once');
     await ev(p, () => { ZH.S.z.length = 0; ZH.S.day = 2; ZH.S.hour = 6; ZH.nightStart(); ZH.morningCard(); });
     const dw = await waitProbe(p, (v) => v.cut === 'dawn' && v.cur, 60000, 300); ok(!!dw, 'the first 06:00 plays the four by the fire'); const dl = []; if (dw) { await p.waitForTimeout(500); await snap(p, 'day1_dawn'); await waitProbe(p, (v) => !v.cut, 90000, 300, (v) => { if (v.cur && (!dl.length || dl[dl.length - 1] !== v.cur.who + ': ' + v.cur.text)) dl.push(v.cur.who + ': ' + v.cur.text); }); }

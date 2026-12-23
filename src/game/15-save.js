@@ -91,7 +91,7 @@ function facStrip() { const met = FAC5.filter((k) => facStand(k)); if (!met.leng
    Every kind of message now has its own short preview */
 function hvPrev(hm) {
   const w = hm.w, t = String(hm.t || '');
-  if (w === 'me') return 'You: ' + esc(t); if (w === 'sys' || w === 'note') return esc(t); if (w === 'snip') return 'Picture'; if (w === 'call') return 'Video call';
+  if (w === 'me') return 'You: ' + esc(t); if (w === 'sys' || w === 'note') return esc(t); if (w === 'snip') return 'Picture'; if (w === 'call') return 'Video call'; if (w === 'fm') return 'Dusk Radio: ' + esc(t);
   if (w === 'paper' || w === 'phone' || w === 'photo') return 'Photo'; if (w === 'pic') return esc(t.split('|')[0]) + ': Photo';
   if (w === 'app') { const [ak, by] = t.split('|'), A = (typeof APP_IN !== 'undefined' && APP_IN[ak]) || [ak]; return esc(by || 'The Haven') + ': ' + esc(A[0]) + ' installed'; }
   if (t.includes('|')) return esc(w) + ': ' + esc(t.split('|').pop());
