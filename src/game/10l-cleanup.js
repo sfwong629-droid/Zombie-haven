@@ -14,7 +14,7 @@
    A survivor cleaning is in mode 'clean', with clP the step ('go', 'load', 'haul', 'drop'), clB the body's id, clT the ticks left, clL the load, clC the parked cart they
    are walking to.
    The bodies are drawn by js/render3d.js (syncBodies). Check: tools/qa/cleanup_check.js. */
-const CLEAN = { from: 6, late: 10, to: 19, cap: 6, big: 40, bigCap: 10, load: 110, drop: 90, near: 7, walk: 1.6, haul: 1.75, find: .14, max: 220, pill: 3, auto: 3, burn: 3, burnMax: 6, mood: 2, show: 40, keep: 500, gap: 1, reach: 9 };
+const CLEAN = { from: 6, late: 10, to: 19, cap: 6, big: 40, bigCap: 10, load: 110, drop: 90, near: 7, walk: 1.6, haul: 1.75, find: .14, max: 220, pill: 3, auto: 3, burn: 3, burnMax: 6, mood: 2, show: 40, keep: 500, gap: 1, reach: 9, fat: 8, fatMax: 80, fatFast: 2 };
 let bodyVer = 0;   /* goes up with every change to the bodies or the pile (the 3D view looks again) */
 const bodies = () => S.dead || (S.dead = []);
 const carts = () => S.carts || (S.carts = []);   /* loads left standing: { i, x, y, L: the bodies, by: whose, t: since when } */
@@ -68,13 +68,19 @@ function burnWhy(x, y) {   /* why the burn spot can't go on this tile; '' when i
 function pileHere() {   /* the pile being used, made when there is none, always on the burn spot */
   if (!S.pile) { const q = burnAt(); S.pile = { x: q.x, y: q.y, n: 0, t: [], d: S.day }; bodyVer++; } return S.pile;
 }
-function pileAdd(list) { const p = pileHere(); for (const b of list) { p.n++; if (p.t.length < CLEAN.show) p.t.push(b); } p.d = S.day; if (p.lit) p.until = Math.min(p.until + list.length * 40, tick + CLEAN.burnMax * 1000); bodyVer++; }
+/* fuel from the bodies (owner, 23 Dec: "Yes for fuel still"): when the pile is lit in a town with a Fuel Still, the fat goes to the still (S.fat, counted
+   in bodies, up to CLEAN.fatMax). The still uses it before wood: CLEAN.fat bodies make 1 fuel, no wood, CLEAN.fatFast times as fast (newProduce, 11-town.js). */
+const hasStill = () => world.buildings.some((b) => b.type === 'fuelstill' && !b.burnt);
+const fatRoom = () => Math.max(0, CLEAN.fatMax - (S.fat || 0));
+function fatIn(n) { if (!hasStill()) return 0; const k = Math.min(n, fatRoom()); S.fat = (S.fat || 0) + k; return k; }
+const fatFuel = (n) => Math.round(n / CLEAN.fat * 2) / 2;   /* in halves, for the card */
+function pileAdd(list) { if (S.pile && S.pile.lit) fatIn(list.length); const p = pileHere(); for (const b of list) { p.n++; if (p.t.length < CLEAN.show) p.t.push(b); } p.d = S.day; if (p.lit) p.until = Math.min(p.until + list.length * 40, tick + CLEAN.burnMax * 1000); bodyVer++; }
 const pileCost = () => ({ wood: Math.min(8, 2 + Math.floor(((S.pile || {}).n || 0) / 15)) });
 function pileLight(own) {   /* own: the player lit it */
   const p = S.pile; if (!p || p.lit || !p.n) return false; const c = pileCost();
   if (own && !canPay(c)) { say(`Lighting the pile takes ${c.wood} wood.`); return false; }
   { const w = Math.min(S.wood || 0, c.wood); S.wood -= w; flow('wood', 'Burn pile', -w); }
-  p.lit = tick; p.until = tick + Math.round(1000 * Math.min(CLEAN.burnMax, CLEAN.burn + p.n * .03)); bodyVer++; SFX('crackle');
+  p.lit = tick; p.until = tick + Math.round(1000 * Math.min(CLEAN.burnMax, CLEAN.burn + p.n * .03)); bodyVer++; SFX('crackle'); fatIn(p.n);
   if (own && S.pileMood !== S.day) { S.pileMood = S.day; for (const q of S.sv) if (q.hp > 0) { q.sat = Math.min(100, (q.sat || 0) + CLEAN.mood); moodAdd(q, CLEAN.mood, 'burning the dead'); }
     S.sv.filter((q) => q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down', 'hospital'].includes(q.mode)).sort((a, b) => dist(a.w, p) - dist(b.w, p)).slice(0, 4).forEach((q) => emote(q, '😌', 110, true)); }
   logEvent(own ? `You lit the burn pile: ${p.n} bodies.` : `The burn pile was lit: ${p.n} bodies.`, 'routine'); cleanPill(); ui(); return true;
@@ -176,7 +182,7 @@ function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return fal
 function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
-  showEventPopup({ title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
+  showEventPopup({ title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
 }
 const canClean = (q) => q.hp > q.max * .4 && !q.fever && !['away', 'down', 'hospital', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
 function cleanEst(k) {   /* about how many hours for k people */

@@ -4927,7 +4927,7 @@ function gateCover(s, b) {   /* from startHide: is this building on the far side
    A survivor cleaning is in mode 'clean', with clP the step ('go', 'load', 'haul', 'drop'), clB the body's id, clT the ticks left, clL the load, clC the parked cart they
    are walking to.
    The bodies are drawn by js/render3d.js (syncBodies). Check: tools/qa/cleanup_check.js. */
-const CLEAN = { from: 6, late: 10, to: 19, cap: 6, big: 40, bigCap: 10, load: 110, drop: 90, near: 7, walk: 1.6, haul: 1.75, find: .14, max: 220, pill: 3, auto: 3, burn: 3, burnMax: 6, mood: 2, show: 40, keep: 500, gap: 1, reach: 9 };
+const CLEAN = { from: 6, late: 10, to: 19, cap: 6, big: 40, bigCap: 10, load: 110, drop: 90, near: 7, walk: 1.6, haul: 1.75, find: .14, max: 220, pill: 3, auto: 3, burn: 3, burnMax: 6, mood: 2, show: 40, keep: 500, gap: 1, reach: 9, fat: 8, fatMax: 80, fatFast: 2 };
 let bodyVer = 0;   /* goes up with every change to the bodies or the pile (the 3D view looks again) */
 const bodies = () => S.dead || (S.dead = []);
 const carts = () => S.carts || (S.carts = []);   /* loads left standing: { i, x, y, L: the bodies, by: whose, t: since when } */
@@ -4981,13 +4981,19 @@ function burnWhy(x, y) {   /* why the burn spot can't go on this tile; '' when i
 function pileHere() {   /* the pile being used, made when there is none, always on the burn spot */
   if (!S.pile) { const q = burnAt(); S.pile = { x: q.x, y: q.y, n: 0, t: [], d: S.day }; bodyVer++; } return S.pile;
 }
-function pileAdd(list) { const p = pileHere(); for (const b of list) { p.n++; if (p.t.length < CLEAN.show) p.t.push(b); } p.d = S.day; if (p.lit) p.until = Math.min(p.until + list.length * 40, tick + CLEAN.burnMax * 1000); bodyVer++; }
+/* fuel from the bodies (owner, 23 Dec: "Yes for fuel still"): when the pile is lit in a town with a Fuel Still, the fat goes to the still (S.fat, counted
+   in bodies, up to CLEAN.fatMax). The still uses it before wood: CLEAN.fat bodies make 1 fuel, no wood, CLEAN.fatFast times as fast (newProduce, 11-town.js). */
+const hasStill = () => world.buildings.some((b) => b.type === 'fuelstill' && !b.burnt);
+const fatRoom = () => Math.max(0, CLEAN.fatMax - (S.fat || 0));
+function fatIn(n) { if (!hasStill()) return 0; const k = Math.min(n, fatRoom()); S.fat = (S.fat || 0) + k; return k; }
+const fatFuel = (n) => Math.round(n / CLEAN.fat * 2) / 2;   /* in halves, for the card */
+function pileAdd(list) { if (S.pile && S.pile.lit) fatIn(list.length); const p = pileHere(); for (const b of list) { p.n++; if (p.t.length < CLEAN.show) p.t.push(b); } p.d = S.day; if (p.lit) p.until = Math.min(p.until + list.length * 40, tick + CLEAN.burnMax * 1000); bodyVer++; }
 const pileCost = () => ({ wood: Math.min(8, 2 + Math.floor(((S.pile || {}).n || 0) / 15)) });
 function pileLight(own) {   /* own: the player lit it */
   const p = S.pile; if (!p || p.lit || !p.n) return false; const c = pileCost();
   if (own && !canPay(c)) { say(`Lighting the pile takes ${c.wood} wood.`); return false; }
   { const w = Math.min(S.wood || 0, c.wood); S.wood -= w; flow('wood', 'Burn pile', -w); }
-  p.lit = tick; p.until = tick + Math.round(1000 * Math.min(CLEAN.burnMax, CLEAN.burn + p.n * .03)); bodyVer++; SFX('crackle');
+  p.lit = tick; p.until = tick + Math.round(1000 * Math.min(CLEAN.burnMax, CLEAN.burn + p.n * .03)); bodyVer++; SFX('crackle'); fatIn(p.n);
   if (own && S.pileMood !== S.day) { S.pileMood = S.day; for (const q of S.sv) if (q.hp > 0) { q.sat = Math.min(100, (q.sat || 0) + CLEAN.mood); moodAdd(q, CLEAN.mood, 'burning the dead'); }
     S.sv.filter((q) => q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down', 'hospital'].includes(q.mode)).sort((a, b) => dist(a.w, p) - dist(b.w, p)).slice(0, 4).forEach((q) => emote(q, '😌', 110, true)); }
   logEvent(own ? `You lit the burn pile: ${p.n} bodies.` : `The burn pile was lit: ${p.n} bodies.`, 'routine'); cleanPill(); ui(); return true;
@@ -5089,7 +5095,7 @@ function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return fal
 function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
-  showEventPopup({ title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
+  showEventPopup({ title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
 }
 const canClean = (q) => q.hp > q.max * .4 && !q.fever && !['away', 'down', 'hospital', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
 function cleanEst(k) {   /* about how many hours for k people */
@@ -5316,6 +5322,7 @@ function newProduce(b, d, cap) {   /* 3D.77: the power, fuel and ammo buildings 
     const who = b.staff || checker(b), tk = who && hasSkill(who, 'tinkerer') ? 1.25 : 1, base = b.staff || isDaily(b) ? 1 : .25;   /* no Mechanic on the job: a quarter */
     if (d.fam === 'pump') { const a = d.out / 24 * prodMult(b) * base * (powered(b) ? 1 : PUMP_HAND), got = Math.min(a, Math.max(0, cap - S.water)); S.water += got; dayLog.waterIn += got; flow('water', d.name, got); outPop(b, got, '💧', '#8fd8ff'); return true; }
     if (d.fam === 'greenhouse') { const full = S.food >= supplyCap() - .5, need = full ? 0 : farmWater(b) / 24, frac = full ? 0 : Math.min(1, (S.water || 0) / need); S.water -= need * frac; flow('water', 'Irrigation', -need * frac); const a = d.out / 24 * frac * prodMult(b) * base * (powered(b) ? 1.4 : 1), got = Math.min(a, Math.max(0, cap - S.food)); S.food += got; dayLog.foodIn += got; flow('food', d.name, got); outPop(b, got, '🥕', '#9fe58a'); return true; }   /* lamps with power: +40% */
+    if (d.fam === 'fuel' && (S.fat || 0) > 0) { const a = Math.min(d.out / 24 * prodMult(b) * base * tk * CLEAN.fatFast, S.fat / CLEAN.fat, rareCap() - (S.fuel || 0)); if (a <= 0) return true; S.fat = Math.max(0, S.fat - a * CLEAN.fat); if (S.fat < .01) S.fat = 0; S.fuel = Math.min(rareCap(), (S.fuel || 0) + a); flow('fuel', d.name, a); outPop(b, a, '⛽', '#ffb36b'); return true; }   /* fat from the burn pile first (10l-cleanup.js) */
     if (d.fam === 'fuel') { const a = Math.min(d.out / 24 * prodMult(b) * base * tk, rareCap() - (S.fuel || 0)), wood = a * 2; if (a <= 0 || (S.wood || 0) < wood) return true; S.wood -= wood; S.fuel = Math.min(rareCap(), (S.fuel || 0) + a); flow('fuel', d.name, a); outPop(b, a, '⛽', '#ffb36b'); return true; }   /* 2 wood -> 1 fuel */
     if (d.fam === 'ammo' || d.fam === 'ammo2') { if (d.fam === 'ammo2' && !powered(b)) return true; const a = Math.min(d.out / 24 * prodMult(b) * base * tk, ammoCap() - (S.ammo || 0)), scrap = a / 4; if (a <= 0 || S.mat < scrap) return true; S.mat -= scrap; S.ammo = (S.ammo || 0) + a; flow('mat', d.name, -scrap); flow('ammo', d.name, a); outPop(b, a, '🔸', '#ffd27a'); return true; }   /* 1 scrap -> 4 rounds */
     return false;
@@ -12263,7 +12270,7 @@ const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The fir
   pump: 'Water, without the bucket. Needs power and a check by a Mechanic once a day.',
   greenhouse: 'Summer in a box. Grows food all year; 40% more with power.',
   coldstore: 'The world\'s last cold drink. With power it stores 40 more food and water.',
-  fuelstill: 'Do not drink it. A Mechanic turns 2 wood into 1 fuel.',
+  fuelstill: 'Do not drink it. A Mechanic turns 2 wood into 1 fuel. Light a burn pile and it runs on the fat first: 8 bodies make 1 fuel, twice as fast.',
   ammobench: 'Bullets, made with love. A Mechanic loads 16 rounds a day.',
   tradepost: 'Open for business, closed for zombies. Traders come twice as often and pay 20% more.', kennel: 'Good dogs wanted. Keeps two dogs; strays turn up while there is room.', school: 'Homework survived too. Trains Intelligence; children grow up in 3 days, not 5.',
   floodlight: 'Zombies hate paparazzi. With power, zombies within 5 tiles are slowed at night.', turbine: 'Free power, slightly squeaky. +2 power, day and night.', solar: 'Sunshine, finally useful. +3 power in daylight.', pole: 'A stick with a job. Carries the Generator\'s boost 5 tiles further.',
@@ -13157,6 +13164,7 @@ function bOutput(b) {   // expected per-day output and inputs (same formulas as 
   if (d.fam === 'water') o.out.push(['💧', d.out * m, '']); if (d.fam === 'farm') { o.out.push(herbOn(b) ? ['💊', d.out * HERB_RATE * m, ''] : ['🥕', d.out * m, '']); o.use.push(['💧', farmWater(b), '🌱']); }
   if (d.fam === 'pump') o.out.push(['💧', d.out * m * (powered(b) ? 1 : PUMP_HAND), '']); if (d.fam === 'greenhouse') { o.out.push(['🥕', d.out * m * (powered(b) ? 1.4 : 1), '']); o.use.push(['💧', farmWater(b), '🌱']); }
   if (d.fam === 'ammo2') { const v = powered(b) ? d.out * m : 0; o.out.push(['🔸', v, '']); o.use.push(['⚙', v / 4, '']); }
+  if (d.fam === 'fuel') { const fat = S.fat > 0, v = d.out * prodMult(b) * (b.staff ? 1 : .25) * (fat ? CLEAN.fatFast : 1); o.out.push(['⛽', v, '']); if (!fat) o.use.push(['🪵', v * 2, '']); }
   if (d.fam === 'pallet') { const v = d.out * m * palletK(b); o.out.push(['🪵', v, '']); o.use.push(['⚙', v * PALLET_RATE, '']); }
   if (d.fam === 'scrap') o.out.push(['⚙', d.out * m * (researched('salvage') ? 1.25 : 1), '']); if (d.fam === 'research') o.out.push(['🔬', (d.out * workShare(b) + 4 * (1 - workShare(b))) * prodMult(b, false), 'research points']);
   const u = upkeepOf(b); if (u > 0) o.use.push(['⚙', u, '🔧']); return o;
@@ -13168,6 +13176,7 @@ function bStatus(b) {
   if (b.unpaid) return { c: 'var(--bad)', t: 'Half output: yesterday\'s upkeep was not paid' };
   if (d.fam === 'pallet' && b.palletWait) return { c: '#c98a1e', t: `Waiting: scrap is under ${palletFloor()} (it keeps that much for repairs)` };
   if (d.fam === 'farm' && b.dry) return { c: '#ffb36b', t: 'Short of water: the plants are not fully irrigated' };
+  if (d.fam === 'fuel') { if (!b.staff) return { c: '#ffb36b', t: 'A quarter of its output: nobody works here' }; if (S.fat > 0) return { c: 'var(--good)', t: `Running on fat from the burn pile: about ${Math.max(.5, fatFuel(S.fat))} fuel to come` }; if ((S.wood || 0) < 1) return { c: '#ffb36b', t: 'Waiting for wood' }; return { c: 'var(--good)', t: `${esc(b.staff.name)} turns wood into fuel` }; }   /* it said "better meals" (23 Dec) */
   if (d.slot && !FAM_ICON[d.fam]) return b.staff ? (isWorking(b) ? { c: 'var(--good)', t: `${esc(b.staff.name)} on duty: ${d.fam === 'medical' ? 'faster, better care' : 'better meals'}` } : { c: 'var(--muted)', t: `Open, no one on duty: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` }) : { c: '#ffb36b', t: 'Open, but no one is assigned to work here' };
   if (!checkOk(b)) return { c: '#ffb36b', t: 'Half output: ' + checkNote(b) };
   if (emptyHalf(b)) return { c: '#ffb36b', t: 'Half output: nobody works here' };
@@ -13189,7 +13198,7 @@ function bTabPhone(b, d, cb) {
   let h = '';
   if (bTab === 'details') {
     const users = S.sv.filter((q) => q.facility === b && ['goFacility', 'useFacility'].includes(q.mode));
-    h += sec('This building') + grp(row('Running cost', `⚙ ${f1(upkeepOf(b))} a day`) + row('In use', `${facilityUsers(b)} of ${cap(b)}`) + row('Quality', b.q) + row('Appeal', b.a));
+    h += sec('This building') + grp(row('Running cost', `⚙ ${f1(upkeepOf(b))} a day`) + row('In use', `${facilityUsers(b)} of ${cap(b)}`) + row('Quality', b.q) + row('Appeal', b.a) + (d.fam === 'fuel' && S.fat > 0 ? row('Fat from bodies', `about ${Math.max(.5, fatFuel(S.fat))} fuel`) : ''));
     if (users.length) h += sec('Using it now') + grp(users.map((q) => `<div class="phR tall">${pplFace(q)}<span class="k">${esc(q.name)}</span></div>`).join(''));
     if (cb.names.length) h += sec('Neighbour bonuses') + grp(cb.names.map((n) => `<div class="phR"><span class="k">★ ${n}</span></div>`).join(''));
     h += how(`${BDESC[b.type] || ''}${BDESC[b.type] ? '<br><br>' : ''}Related buildings next to each other give bonuses. Quality and Appeal make survivors who use it happier.`);
