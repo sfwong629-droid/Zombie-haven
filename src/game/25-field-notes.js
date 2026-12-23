@@ -279,6 +279,7 @@ function bOutput(b) {   // expected per-day output and inputs (same formulas as 
   if (d.fam === 'water') o.out.push(['💧', d.out * m, '']); if (d.fam === 'farm') { o.out.push(herbOn(b) ? ['💊', d.out * HERB_RATE * m, ''] : ['🥕', d.out * m, '']); o.use.push(['💧', farmWater(b), '🌱']); }
   if (d.fam === 'pump') o.out.push(['💧', d.out * m * (powered(b) ? 1 : PUMP_HAND), '']); if (d.fam === 'greenhouse') { o.out.push(['🥕', d.out * m * (powered(b) ? 1.4 : 1), '']); o.use.push(['💧', farmWater(b), '🌱']); }
   if (d.fam === 'ammo2') { const v = powered(b) ? d.out * m : 0; o.out.push(['🔸', v, '']); o.use.push(['⚙', v / 4, '']); }
+  if (d.fam === 'fuel') { const fat = S.fat > 0, v = d.out * prodMult(b) * (b.staff ? 1 : .25) * (fat ? CLEAN.fatFast : 1); o.out.push(['⛽', v, '']); if (!fat) o.use.push(['🪵', v * 2, '']); }
   if (d.fam === 'pallet') { const v = d.out * m * palletK(b); o.out.push(['🪵', v, '']); o.use.push(['⚙', v * PALLET_RATE, '']); }
   if (d.fam === 'scrap') o.out.push(['⚙', d.out * m * (researched('salvage') ? 1.25 : 1), '']); if (d.fam === 'research') o.out.push(['🔬', (d.out * workShare(b) + 4 * (1 - workShare(b))) * prodMult(b, false), 'research points']);
   const u = upkeepOf(b); if (u > 0) o.use.push(['⚙', u, '🔧']); return o;
@@ -290,6 +291,7 @@ function bStatus(b) {
   if (b.unpaid) return { c: 'var(--bad)', t: 'Half output: yesterday\'s upkeep was not paid' };
   if (d.fam === 'pallet' && b.palletWait) return { c: '#c98a1e', t: `Waiting: scrap is under ${palletFloor()} (it keeps that much for repairs)` };
   if (d.fam === 'farm' && b.dry) return { c: '#ffb36b', t: 'Short of water: the plants are not fully irrigated' };
+  if (d.fam === 'fuel') { if (!b.staff) return { c: '#ffb36b', t: 'A quarter of its output: nobody works here' }; if (S.fat > 0) return { c: 'var(--good)', t: `Running on fat from the burn pile: about ${Math.max(.5, fatFuel(S.fat))} fuel to come` }; if ((S.wood || 0) < 1) return { c: '#ffb36b', t: 'Waiting for wood' }; return { c: 'var(--good)', t: `${esc(b.staff.name)} turns wood into fuel` }; }   /* it said "better meals" (23 Dec) */
   if (d.slot && !FAM_ICON[d.fam]) return b.staff ? (isWorking(b) ? { c: 'var(--good)', t: `${esc(b.staff.name)} on duty: ${d.fam === 'medical' ? 'faster, better care' : 'better meals'}` } : { c: 'var(--muted)', t: `Open, no one on duty: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` }) : { c: '#ffb36b', t: 'Open, but no one is assigned to work here' };
   if (!checkOk(b)) return { c: '#ffb36b', t: 'Half output: ' + checkNote(b) };
   if (emptyHalf(b)) return { c: '#ffb36b', t: 'Half output: nobody works here' };
@@ -311,7 +313,7 @@ function bTabPhone(b, d, cb) {
   let h = '';
   if (bTab === 'details') {
     const users = S.sv.filter((q) => q.facility === b && ['goFacility', 'useFacility'].includes(q.mode));
-    h += sec('This building') + grp(row('Running cost', `⚙ ${f1(upkeepOf(b))} a day`) + row('In use', `${facilityUsers(b)} of ${cap(b)}`) + row('Quality', b.q) + row('Appeal', b.a));
+    h += sec('This building') + grp(row('Running cost', `⚙ ${f1(upkeepOf(b))} a day`) + row('In use', `${facilityUsers(b)} of ${cap(b)}`) + row('Quality', b.q) + row('Appeal', b.a) + (d.fam === 'fuel' && S.fat > 0 ? row('Fat from bodies', `about ${Math.max(.5, fatFuel(S.fat))} fuel`) : ''));
     if (users.length) h += sec('Using it now') + grp(users.map((q) => `<div class="phR tall">${pplFace(q)}<span class="k">${esc(q.name)}</span></div>`).join(''));
     if (cb.names.length) h += sec('Neighbour bonuses') + grp(cb.names.map((n) => `<div class="phR"><span class="k">★ ${n}</span></div>`).join(''));
     h += how(`${BDESC[b.type] || ''}${BDESC[b.type] ? '<br><br>' : ''}Related buildings next to each other give bonuses. Quality and Appeal make survivors who use it happier.`);

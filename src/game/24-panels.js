@@ -54,7 +54,7 @@ const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The fir
   pump: 'Water, without the bucket. Needs power and a check by a Mechanic once a day.',
   greenhouse: 'Summer in a box. Grows food all year; 40% more with power.',
   coldstore: 'The world\'s last cold drink. With power it stores 40 more food and water.',
-  fuelstill: 'Do not drink it. A Mechanic turns 2 wood into 1 fuel.',
+  fuelstill: 'Do not drink it. A Mechanic turns 2 wood into 1 fuel. Light a burn pile and it runs on the fat first: 8 bodies make 1 fuel, twice as fast.',
   ammobench: 'Bullets, made with love. A Mechanic loads 16 rounds a day.',
   tradepost: 'Open for business, closed for zombies. Traders come twice as often and pay 20% more.', kennel: 'Good dogs wanted. Keeps two dogs; strays turn up while there is room.', school: 'Homework survived too. Trains Intelligence; children grow up in 3 days, not 5.',
   floodlight: 'Zombies hate paparazzi. With power, zombies within 5 tiles are slowed at night.', turbine: 'Free power, slightly squeaky. +2 power, day and night.', solar: 'Sunshine, finally useful. +3 power in daylight.', pole: 'A stick with a job. Carries the Generator\'s boost 5 tiles further.',
