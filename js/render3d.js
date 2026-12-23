@@ -112,6 +112,13 @@ function light(h, K = KEYS) {
 // ---------------------------------------------------------------- materials, ink outline
 const grad = LOOK2 ? new THREE.DataTexture(new Uint8Array([78, 78, 78, 255, 128, 128, 128, 255, 178, 178, 178, 255, 222, 222, 222, 255, 255, 255, 255, 255]), 5, 1) : new THREE.DataTexture(new Uint8Array([95, 95, 95, 255, 180, 180, 180, 255, 255, 255, 255, 255]), 3, 1);
 grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+/* DEFILADE STUDY (owner 23 Dec: "add some color and details like Defilade buildings? Do a study and mock up before changing anything"):
+   only with ?def=N, the game is unchanged without it. 1 colour: painted roofs in a few strong colours, pale painted walls, dark window frames;
+   2 + light: smooth shading on buildings and baked shade at their foot (no extra cost on the phone); 3 + detail: metal seams or shingles,
+   siding lines, grime at the base, rust streaks, a chimney, a few props. */
+const DEF = (() => { try { return +(new URLSearchParams(location.search).get('def') || localStorage.getItem('zhDef') || 0); } catch (e) { return 0; } })();   /* ?def=N, or localStorage zhDef=N (a test town reloads the page without the link's query) */
+let DEF_B = null; const DEF_INK = (() => { try { return new URLSearchParams(location.search).get('defink') || localStorage.getItem('zhDefInk') || ''; } catch (e) { return ''; } })();   /* owner 23 Dec ("Show it without the thick line and one with less thick line"): thin, nobld (no line on buildings), none */   /* the building being built, so its colours can be picked from its spot on the map */
+const gradSoft = (() => { const n = 16, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const v = Math.round(66 + 189 * Math.pow(i / (n - 1), .8)); a.set([v, v, v, 255], i * 4); } const t = new THREE.DataTexture(a, n, 1); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 const MATS = {};
 
 /* LOOK STUDY (17 Dec): surface detail on every painted shape, so flat colours stop reading as plastic. Worked out in world space per pixel
@@ -159,7 +166,7 @@ function matDetail(m, soft = false) {
     sh.fragmentShader = 'varying vec3 vDP; varying vec3 vDN;\n' + DETAIL_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = surfDetail(diffuseColor.rgb, vDP, normalize(vDN), ' + (soft ? '1.' : '0.') + ');'); };
   m.customProgramCacheKey = () => soft ? 'det1s' : 'det1'; return m; }
 const toon = (c) => MATS[c] ||= matDetail(new THREE.MeshToonMaterial({ color: new THREE.Color(c), gradientMap: grad }));
-let VCMAT = null; const toonVC = () => VCMAT ||= matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: grad }));   // one material for every merged building
+let VCMAT = null; const toonVC = () => VCMAT ||= matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: DEF >= 2 ? gradSoft : grad }));   // one material for every merged building
 const winMat = new THREE.MeshBasicMaterial({ color: 0x4a3a28 });
 const hullMats = new Map();
 function hullMat(th) {
@@ -201,7 +208,7 @@ class Parts {
        cell > 0 (farm, road, walls: things that stretch over the map): one mesh per cell of that size, so what is off screen is skipped. */
     const cols = Object.keys(this.p);
     if (cols.length > 1 || cell) { const buckets = new Map();
-      for (const c of cols) { const col = new THREE.Color(c); for (const g of this.p[c]) { if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i += 3) { a[i] = col.r; a[i + 1] = col.g; a[i + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+      for (const c of cols) { const col = new THREE.Color(c); for (const g of this.p[c]) { if (!g.attributes.normal) g.computeVertexNormals(); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n * 3; i += 3) { a[i] = col.r; a[i + 1] = col.g; a[i + 2] = col.b; } if (DEF >= 2 && DEF_B && !cell) { const ps = g.attributes.position.array; for (let i = 0; i < n * 3; i += 3) { const k = .5 + .5 * Math.min(1, Math.max(0, ps[i + 1]) / 1.3) ** .55; a[i] *= k; a[i + 1] *= k; a[i + 2] *= k; } } g.setAttribute('color', new THREE.BufferAttribute(a, 3));
         let key = 0; if (cell) { const P = g.attributes.position.array; key = Math.floor(P[0] / cell) + ',' + Math.floor(P[2] / cell); }
         if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(g); } }
       const made = []; let ok = true;
@@ -1218,7 +1225,11 @@ function buildWalls() {
 // ---------------------------------------------------------------- buildings: one stand-in per type, built for its footprint
 /* owner 19 Dec ("double check the portion and scale of these building in relation to the survivor ... a miniature"): with the new look, walls are 1.3x taller and doors and windows are sized for a survivor 1.1 tall (a door 1.3, windows at chest height) */
 const CAB_K = 1.3, DOOR_H = LOOK2 ? 1.3 : .76, DOOR_W = LOOK2 ? .52 : .4, WIN_Y = LOOK2 ? 1.0 : .72;
+const DEF_ROOF = ['#9c3b2a', '#3f6b45', '#4f6a86', '#b9873a', '#4a4f55', '#7a4a7a'], DEF_WALL = [['#ddd3bc', '#cfc5ae'], ['#bccab0', '#aebca2'], ['#e6e2d6', '#d8d4c8'], ['#b8c8cf', '#aabac1'], ['#e0c9a6', '#d2bb98']], DEF_SHUT = ['#3f6b45', '#2f4a6a', '#8a2f24', '#2e2a26'];
+const isWood = (c) => { const h = {}; new THREE.Color(c).getHSL(h); return h.h > .03 && h.h < .14 && h.l < .42; };
 function cabin(P, w, d, roof, o = {}) {
+  if (DEF && DEF_B) { const hh = hash(DEF_B.x * 7 + 3, DEF_B.y * 11 + 5); roof = DEF_ROOF[Math.floor(hh * DEF_ROOF.length)];   /* Defilade study: each house its own roof colour */
+    if (!o.wall || isWood(o.wall[0])) o = { ...o, plank: true, wall: DEF_WALL[Math.floor(hash(DEF_B.y * 5 + 1, DEF_B.x * 3 + 9) * DEF_WALL.length)], woodTrim: false, defShut: DEF_SHUT[Math.floor(hh * 97) % DEF_SHUT.length] }; }
   const H = (o.h || 1.2) * (LOOK2 ? CAB_K : 1), r = .08, n = Math.round(H / (2 * r)), wall = o.wall || ['#7b5232', '#6f4a2c'];
   if (o.plank) P.put(box(w, H, d), wall[0], M4(0, H / 2, 0));
   else for (let i = 0; i < n; i++) {
@@ -1244,22 +1255,41 @@ function cabin(P, w, d, roof, o = {}) {
 /* LOOK STUDY: the details every cabin-built building gets: rows of shingles and a ridge cap, fascia boards and a gutter with a downpipe,
    a stone footing, framed windows with sills, shutters and a cross bar, a framed plank door with a handle, corner posts, a chimney cap */
 function cabinDetail(P, w, d, roof, H, rise, half, len, ang, o, wall) {
-  const rc = new THREE.Color(roof), dk = '#' + rc.clone().multiplyScalar(.72).getHexString(), lt = '#' + rc.clone().multiplyScalar(1.1).getHexString(), N = Math.max(4, Math.round(len / .22));
+  const rc = new THREE.Color(roof), dk = '#' + rc.clone().multiplyScalar(DEF >= 3 ? .84 : .72).getHexString(), lt = '#' + rc.clone().multiplyScalar(1.1).getHexString(), N = Math.max(4, Math.round(len / .22));
   for (const sd of [1, -1]) { const dir = new THREE.Vector3(0, -Math.sin(ang), Math.cos(ang) * sd), nrm = new THREE.Vector3(0, Math.cos(ang), Math.sin(ang) * sd), ridge = new THREE.Vector3(0, H + rise / 2, half / 2 * sd).addScaledVector(dir, -len / 2);
-    for (let k = 0; k < N; k++) { const c = ridge.clone().addScaledVector(dir, len * (k + .6) / N).addScaledVector(nrm, .065); P.put(box(w + .42, .035, len / N * 1.05), k % 2 ? dk : roof, M4(c.x, c.y, c.z, 0, sd * (ang + .07))); }
+    if (DEF >= 3 && DEF_B && hash(DEF_B.x, DEF_B.y * 3) < .6) { const M = Math.max(4, Math.round((w + .4) / .34)), c = ridge.clone().addScaledVector(dir, len / 2).addScaledVector(nrm, .06);   /* Defilade study: standing-seam metal roof */
+      for (let k = 0; k <= M; k++) P.put(box(.03, .016, len), dk, M4(-(w + .4) / 2 + k * (w + .4) / M, c.y, c.z, 0, sd * ang)); }
+    else for (let k = 0; k < N; k++) { const c = ridge.clone().addScaledVector(dir, len * (k + .6) / N).addScaledVector(nrm, .065); P.put(box(w + .42, .035, len / N * 1.05), k % 2 ? dk : roof, M4(c.x, c.y, c.z, 0, sd * (ang + .07))); }
     const e = ridge.clone().addScaledVector(dir, len); P.put(box(w + .46, .12, .05), '#4a3220', M4(0, e.y - .02, e.z + .02 * sd));   // fascia
     if (sd > 0) { P.put(cyl(.05, .05, w + .3, 10), '#7d8388', M4(0, e.y - .08, e.z + .08, 0, 0, Math.PI / 2)); P.put(cyl(.03, .03, e.y - .1, 8), '#7d8388', M4(w / 2 + .1, (e.y - .1) / 2, e.z + .08)); } }
   P.put(box(w + .5, .1, .14), lt, M4(0, H + rise + .04, 0));   // ridge cap
   for (const [sx, sz, L, rot] of [[0, d / 2, w, 0], [0, -d / 2, w, 0], [w / 2, 0, d, Math.PI / 2], [-w / 2, 0, d, Math.PI / 2]]) { const n = Math.max(2, Math.round(L / .36));
     for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5, hh = hash(i * 3 + sx * 7, sz * 5 + i); P.put(box(L / n * .94, .16 + hh * .05, .16), hh > .5 ? '#8c8478' : '#7c7468', M4(sx + (rot ? 0 : t * L), .07, sz + (rot ? t * L : 0), rot)); } }
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.put(box(.11, H, .11), wall[1] || wall[0], M4(x * (w / 2 + .02), H / 2, z * (d / 2 + .02)));
-  const F = o.woodTrim ? '#5a3b23' : '#c8b48a', SH = o.woodTrim ? '#6f4a2c' : '#5f7a6a', fz = d / 2 + .11;   // woodTrim (owner 19 Dec, the Cabin): dark wood frames and shutters
+  const F = DEF && DEF_B ? '#2e2a26' : o.woodTrim ? '#5a3b23' : '#c8b48a', SH = o.defShut || (o.woodTrim ? '#6f4a2c' : '#5f7a6a'), fz = d / 2 + .11;
+  if (DEF >= 3 && DEF_B) defDetail(P, w, d, roof, H, rise, half, len, ang, o, wall);   // woodTrim (owner 19 Dec, the Cabin): dark wood frames and shutters
   for (const wx of o.windows || [w * .22]) { for (const [dx, dy, ww, hh] of [[0, .2, .5, .05], [0, -.2, .5, .05], [-.23, 0, .05, .42], [.23, 0, .05, .42]]) P.put(box(ww, hh, .05), F, M4(wx + dx, WIN_Y + dy, fz));
     P.put(box(.03, .3, .03), F, M4(wx, WIN_Y, fz + .01)); P.put(box(.38, .03, .03), F, M4(wx, WIN_Y, fz + .01)); P.put(box(.58, .05, .12), F, M4(wx, WIN_Y - .22, fz + .04));
     for (const k of [-1, 1]) P.put(box(.17, .42, .04), SH, M4(wx + k * .36, WIN_Y, fz - .01)); }
   const dx0 = -w * .2; for (const [dx, dy, ww, hh] of [[0, DOOR_H / 2 + .02, DOOR_W + .1, .06], [-DOOR_W / 2 - .03, 0, .05, DOOR_H + .04], [DOOR_W / 2 + .03, 0, .05, DOOR_H + .04]]) P.put(box(ww, hh, .05), F, M4(dx0 + dx, DOOR_H / 2 + dy, fz));
   for (const k of [-.1, .1]) P.put(box(.02, DOOR_H - .06, .02), '#2a1b10', M4(dx0 + k, DOOR_H / 2, d / 2 + .115)); P.put(box(.05, .05, .05), '#c9a640', M4(dx0 + DOOR_W / 2 - .07, DOOR_H * .5, d / 2 + .13));
   if (o.chimney) { P.put(box(.38, .08, .38), '#6a645a', M4(w * .3, H + .92, -d * .2)); for (let i = 0; i < 3; i++) P.put(box(.32, .025, .32), '#7a7268', M4(w * .3, H + .3 + i * .2, -d * .2)); }
+}
+function defDetail(P, w, d, roof, H, rise, half, len, ang, o, wall) {   /* Defilade study, step 3: siding lines, grime at the foot, rust and dirt streaks, roof patches, a chimney */
+  const sd = '#' + new THREE.Color(wall[0]).multiplyScalar(.93).getHexString(), gr = '#' + new THREE.Color(wall[0]).multiplyScalar(.55).getHexString(), hb = hash(DEF_B.x * 13, DEF_B.y * 17);
+  for (let y = .34; y < H - .05; y += .3) { P.put(box(w + .01, .018, .02), sd, M4(0, y, d / 2 + .012)); P.put(box(w + .01, .018, .02), sd, M4(0, y, -d / 2 - .012)); P.put(box(.02, .018, d + .01), sd, M4(w / 2 + .012, y, 0)); P.put(box(.02, .018, d + .01), sd, M4(-w / 2 - .012, y, 0)); }
+  P.put(box(w + .06, .22, .03), gr, M4(0, .29, d / 2 + .02)); P.put(box(w + .06, .22, .03), gr, M4(0, .29, -d / 2 - .02)); P.put(box(.03, .22, d + .06), gr, M4(w / 2 + .02, .29, 0)); P.put(box(.03, .22, d + .06), gr, M4(-w / 2 - .02, .29, 0));
+  for (const wx of o.windows || [w * .22]) P.put(box(.07, WIN_Y - .45, .015), gr, M4(wx + (hb - .5) * .1, (WIN_Y - .2) / 2 + .2, d / 2 + .1));
+  P.put(box(.05, H * .55, .015), '#8a5a34', M4(w / 2 - .25, H * .7, d / 2 + .1));   // rust run under the gutter end
+  const rc = new THREE.Color(roof), pt = ['#' + rc.clone().multiplyScalar(1.22).getHexString(), '#' + rc.clone().lerp(new THREE.Color('#8a5a34'), .5).getHexString()];
+  for (let i = 0; i < 3; i++) { const hh = hash(DEF_B.x * 5 + i, DEF_B.y * 7 + i), s1 = i % 2 ? 1 : -1, t = .25 + hh * .5, x = (hh - .5) * w * .7;
+    P.put(box(.42 + hh * .3, .02, .34), pt[i % 2], M4(x, H + rise * (1 - t) + .1, s1 * half * t, 0, s1 * ang)); }
+  if (!o.chimney) { P.put(box(.3, .85, .3), '#8c5a44', M4(w * .3, H + .55, -d * .2)); P.put(box(.36, .07, .36), '#5a4a40', M4(w * .3, H + 1.0, -d * .2)); }
+}
+function defProps(P, w, d, b) {   /* Defilade study, step 3: a few lived-in things at the foot of every building: a barrel, a stack of crates or firewood, a meter box */
+  const h = hash(b.x * 9 + 1, b.y * 7 + 2), x = w / 2 - .25, z = d / 2 - .15;
+  if (h < .5) { P.put(cyl(.15, .15, .4, 12), '#4f6a86', M4(x, .2, z)); P.put(cyl(.155, .155, .03, 12), '#3a4e64', M4(x, .38, z)); }
+  else for (let i = 0; i < 6; i++) P.put(cyl(.05, .05, .5, 6), i % 2 ? '#8a6038' : '#a57a48', M4(-x + (i % 3) * .1, .06 + Math.floor(i / 3) * .1, z, Math.PI / 2, 0, Math.PI / 2));
 }
 function crates(P, x, z, n = 3) { for (let i = 0; i < n; i++) P.put(box(.3, .3, .3), '#9a6d3e', M4(x + (i % 2) * .34, .15 + (i > 1 ? .3 : 0), z + (i === 1 ? .05 : 0), i * .3)); }
 function beds(P, w, d, rows) {
@@ -2072,7 +2102,7 @@ function makeBuilding(b) {
   } else if (glbB[b.type]) {
     const m = glbB[b.type], t = m.scene.clone(); t.scale.setScalar(Math.min(w / m.sx, d / m.sz) * .95); g.add(t);
   } else {
-    const P = new Parts(); (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); P.build(g, .028);
+    const P = new Parts(); DEF_B = DEF ? b : null; (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); if (DEF >= 3 && DEF_B) defProps(P, w, d, b); P.build(g, .028); DEF_B = null; if (DEF_INK === 'nobld') g.traverse((o) => { if (o.isMesh) o.layers.enable(6); });
     if (LOOK2 && b.type === 'turbine') { const R = new Parts(), rg = new THREE.Group(); turbineRotor(R, 0, 0, 0); R.build(rg, .02); rg.position.set(0, 3.9, .3); rg.userData.a0 = Math.random() * 6; g.add(rg); g.userData.rotor = rg; }   /* owner 19 Dec: "For the Wind Turbine, it should be swinging" */
     if (LOOK2) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z), g.userData.rotor ? Math.min(w, d) / 2 / 1.56 : 1); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
   }
@@ -3681,6 +3711,7 @@ const nrmMat = new THREE.MeshNormalMaterial();
 nrmMat.onBeforeCompile = (sh) => {   /* USE_SKINNING is only defined in the vertex shader, so pass the flag on */
   sh.vertexShader = 'varying float vSk; attribute float lieSk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_SKINNING\nvSk = 1.;\n#else\nvSk = lieSk;\n#endif\n');
   sh.fragmentShader = 'varying float vSk;\n' + sh.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 1. - .5 * vSk;\n}'); };
+const defNoEdgeMat = new THREE.ShaderMaterial({ vertexShader: '#include <common>\nvoid main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(.5, .5, .5, 0.); }', depthFunc: THREE.LessEqualDepth });
 const inkMat = new THREE.ShaderMaterial({
   uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 },
     r: { value: 1.5 }, dJump: { value: .14 }, nBreak: { value: .5 }, strength: { value: .9 }, ink: { value: new THREE.Color(0x22160f) } },
@@ -3746,13 +3777,14 @@ function renderInk() {
   scene.overrideMaterial = nrmMat; renderer.setRenderTarget(nrmRT); renderer.setClearColor(0x000000, 1); renderer.clear(); if (SPEED.on) renderer.info.render.frame = rf; renderer.render(scene, cam);
   scene.overrideMaterial = null;
   scene.matrixWorldAutoUpdate = mwa;   // the look study's card pass below shows things pass 2 hid: it keeps the full update
+  if (DEF_INK === 'nobld') { const lm = cam.layers.mask; scene.overrideMaterial = defNoEdgeMat; cam.layers.set(6); renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true; cam.layers.mask = lm; scene.overrideMaterial = null; }   /* study: buildings stay in the depth but draw no lines (a flat normal there) */
   if (LOOK2) { const sw = []; for (const o of nrmSkip) if (o.userData.cardNrm) { sw.push([o, o.material]); o.material = o.userData.cardNrm; o.visible = true; } if (sw.length) { cam.layers.set(5); renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true; cam.layers.set(0); for (const [o, m] of sw) o.material = m; } }
   for (const o of nrmSkip) o.visible = true;
   scene.background = bg; scene.fog = fog; renderer.setClearColor(cc, ca); renderer.shadowMap.needsUpdate = su;
   renderer.setRenderTarget(null);
   const u = inkMat.uniforms, ppu = (G.BASE_TW / 2 * G.cam.z) / (T / SQ2);   // CSS px per world unit
   u.tCol.value = inkRT.texture; u.tDep.value = nrmRT.depthTexture; u.tNrm.value = nrmRT.texture; u.px.value.set(1 / _db.x, 1 / _db.y);
-  u.near.value = cam.near; u.far.value = cam.far; u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; { const thin = G.thinInk && G.thinInk(); if (thin) u.r.value *= .5; u.strength.value = thin ? .7 : .9; }   /* owner 23 Dec: Settings → Thinner outlines (half as thick, a little lighter) */
+  u.near.value = cam.near; u.far.value = cam.far; u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; { const thin = (G.thinInk && G.thinInk()) || DEF_INK === 'thin'; if (thin) u.r.value *= .5; u.strength.value = DEF_INK === 'none' ? 0 : thin ? .7 : .9; }   /* owner 23 Dec: Settings → Thinner outlines (half as thick, a little lighter); the look study's ?defink= too */
   renderer.render(inkScene, inkCam);
 }
 function inkButton() {
