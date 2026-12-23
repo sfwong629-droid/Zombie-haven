@@ -133,7 +133,7 @@ function cutStart() {   /* the real game after Hello: the camp is raised, then D
   const C = S.cut = { lift: 0, ph: 'build', t: 0, cx: 0, cy: 0, hq: null, z0: cutZoom() };
   const crew = S.sv.slice(0, 4);
     const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) C.hq = world.buildings.splice(hi, 1)[0]; Wd.bump(world);
-    if (C.hq && campLesson()) { S.campAt = { x: C.hq.x, y: C.hq.y, rot: C.hq.rot | 0 }; C.hq = null; return cutEnd(false); }   /* 17 Dec: no camp raised by itself: the player builds it (campLesson) */
+    if (C.hq && campLesson()) { S.campAt = { x: C.hq.x, y: C.hq.y, rot: C.hq.rot | 0 }; S.lesNew = 1; C.hq = null; return cutEnd(false); }   /* 17 Dec: no camp raised by itself: the player builds it (campLesson) */
     crew.forEach((q, i) => { q.w = { ...CUT_SPOT[i] }; q.mode = 'hammer'; q.path = null; q.dest = null; q.moving = false; q.pv = { ...q.w }; q.cutGo = i; });
     S.hour = 6; C.hr = null; if (window.SND) SND.music(false, S.day); SFX('build'); centerOn(CUT_SPOT[0].x - .5, CUT_SPOT[0].y + .2, C.z0 * 1.9); C.cx = CUT_SPOT[0].x - .5; C.cy = CUT_SPOT[0].y + .2;
     document.getElementById('app').classList.add('cutMode'); cutUi(true);
