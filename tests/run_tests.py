@@ -1768,7 +1768,7 @@ async def t_tipsoff(br, port, t):   # 3D.489 bug B56 (review of 13 Dec): "No mor
       for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) if (ZH.Wd.placementCheck(W, x, y, D, null).ok) { const p = ZH.project(x + .5, y + .5); ZH.tapAt(p.x, p.y); if (ZH.preview && ZH.preview.ok) { const n = (ZH.S.sites || []).length; ZH.confirmPreview(); return (ZH.S.sites || []).length > n; } }
       return false; }""")
     c = await pg.evaluate(head)
-    await pg.evaluate("() => { const S = ZH.S; S.introOff = true; S.hv = null; ZH.hvSend('start'); S.hv.head = 1; S.stage = 1; }")   # a town saved stuck: water built, tips off, the line still up
+    await pg.evaluate("() => { const S = ZH.S; S.sites = []; ZH.world.sites = S.sites; S.introOff = true; S.hv = null; ZH.hvSend('start'); S.hv.head = 1; S.stage = 1; }")   # a town saved stuck: water built, tips off, the line still up (3D.642: the barrel site from above is cleared, as a marked site keeps the line quiet by design)
     d0 = await pg.evaluate(head); await pg.evaluate("() => { ZH.step(480); }")
     d = await pg.evaluate(head); done = await pg.evaluate("() => ({ k: !!(ZH.S.hv.doneK && ZH.S.hv.doneK.start), log: ZH.S.hv.msgs.some((m) => m.w === 'sys' && /Water/.test(m.t)) })")
     print('      tipsoff:', {'a': a, 'nb': nb, 'b': b, 'kept': kept, 'c0': c0, 'placed': placed, 'c': c, 'd0': d0, 'd': d, 'done': done})
