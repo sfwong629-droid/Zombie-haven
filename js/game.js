@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.640', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.641', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -6412,7 +6412,8 @@ function hvPut(it) {
   if (it.nf) hvNote(it.nf, it.w, it.t); hvThreadUpd();
 }
 function hvPump() {
-  const H = S.hv; if (!H || !H.pend || !H.pend.length || hvTm) return;
+  if (hvTm) return; if (scMid()) { if (!hvScene()) return; }   /* W331: a scene is being told; the queue waits for its end */
+  const H = S.hv; if (!H || !H.pend || !H.pend.length) return;
   if (hvFast()) { while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; return; }
   while (H.pend.length && H.pend[0].w && !HV_RAW[H.pend[0].w] && !H.pend[0].a && !hvLive(H.pend[0].w)) H.pend.shift();
   if (!H.pend.length) { hvTy = null; hvLast = null; hvThreadUpd(); return; }
@@ -6420,7 +6421,13 @@ function hvPump() {
   const it = H.pend[0]; hvTy = it.w && !HV_RAW[it.w] ? it.w : null; hvThreadUpd();
   hvTm = setTimeout(() => { hvTm = 0; const G = S.hv; if (!G || !G.pend || G.pend[0] !== it || (it.hold && !hvIsOpen())) return hvPump(); G.pend.shift(); hvTy = null; hvPut(it); if (!G.pend.length) hvLast = null; hvPump(); }, hvWait(it));
 }
-function hvFlush() { clearTimeout(hvTm); hvTm = 0; const H = S.hv; if (H && H.pend) while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; hvThreadUpd(); }
+function hvScene() {   /* W331: true when the queue may go on. Chat shut: the town plays the scene (scTick). Chat open: it goes on here, at the pace of a text */
+  if (!hvIsOpen()) { hvTy = null; return false; } if (hvFast()) { while (scMid()) scStep(); return true; } if (cardOpen()) return false;
+  const cur = S.sc.cur, l = scNext(); hvTy = l && l.w; hvThreadUpd();
+  hvTm = setTimeout(() => { hvTm = 0; hvTy = null; if (S.sc && S.sc.cur === cur && scMid() && hvIsOpen() && !cardOpen()) { hvLast = l && l.w; scStep(); if (!scMid()) hvLast = null; hvThreadUpd(); } hvPump(); }, l ? hvWait(l) : 0);
+  return false;
+}
+function hvFlush() { clearTimeout(hvTm); hvTm = 0; while (scMid()) scStep(); const H = S.hv; if (H && H.pend) while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; hvThreadUpd(); }
 const hvScroller = (L) => { for (let e = L; e && e !== document.body; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 2) return e; } return L; };   /* in the thread the list itself does not scroll: its sheet does */
 let hvCore = '';   /* the rows the open thread shows now, so a new text is only added at the end (the rest does not flash again) */
 function hvThreadUpd() {   /* the open thread follows the queue: new rows, the dots of whoever is typing, the chips of the ask now up */
@@ -6591,7 +6598,7 @@ function hvRows(noTy) {
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
     o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}${m.r && m.r.length ? `<div class="hvBub"><div class="txB them">${esc(m.t)}</div>${hvRx(m)}</div>` : `<div class="txB them">${esc(m.t)}</div>`}</div>`; prev = m.w; }
-  if (!noTy && hvTy && hv().pend && hv().pend.length) o += `${prev !== hvTy ? `<div class="hvWho">${esc(hvTy)}</div>` : ''}<div class="hvRow">${prev !== hvTy ? hvFace(hvTy, 28) : '<span class="hvF0"></span>'}<div class="txB them txTy"><i></i><i></i><i></i></div></div>`;   /* the dots of whoever is typing */
+  if (!noTy && hvTy && ((hv().pend && hv().pend.length) || scMid())) o += `${prev !== hvTy ? `<div class="hvWho">${esc(hvTy)}</div>` : ''}<div class="hvRow">${prev !== hvTy ? hvFace(hvTy, 28) : '<span class="hvF0"></span>'}<div class="txB them txTy"><i></i><i></i><i></i></div></div>`;   /* the dots of whoever is typing */
   return o;
 }
 function hvChips() { const H = hv(), T = HV[H.cur]; return T && !(H.doneK || {})[H.cur] && (H.msgs.some((m) => m.k === H.cur && m.a) || !(H.pend || []).some((m) => m.a && m.k === H.cur)) ?   /* no how? and Show me until the ask has come in */ `<div class="hvReply">${T.how && !H.asked[H.cur] ? '<button id="hvHow2">how?</button>' : ''}${T.show ? '<button class="go" id="hvShow2">Show me</button>' : ''}<button id="hvOn">on it</button></div>` : ''; }
@@ -6611,7 +6618,7 @@ function showHaven(back) {
   $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
   H.head = 0; H.headBack = 0; hvHead();
   showPanel('Messages', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; hvWire(); const L = $('ib').querySelector('.txList'), down = () => { if (L && L.isConnected) { const sc = hvScroller(L); sc.style.scrollBehavior = 'auto'; sc.scrollTop = sc.scrollHeight; } };
-  if (H.pend && H.pend.length && H.pend[0].hold) { hvPump(); hvHead(); }   /* 17 Dec: the opener starts now; its head goes */
+  if ((H.pend && H.pend.length && H.pend[0].hold) || scMid()) { hvPump(); hvHead(); }   /* 17 Dec: the opener starts now; its head goes */
   down(); requestAnimationFrame(down); setTimeout(down, 150); setTimeout(down, 450);   /* 3D.539: a long thread opens at its end (the sheet is not laid out on the first try) */
 }
 /* 3D.295 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 1 in 13-LONG-GAME 3a: a reward for each of the first goals, so
@@ -7898,9 +7905,20 @@ function scBite(q) { if (!phoneOn() || S.won) return; const C = scStore(); if (C
 /* the morning the pickles broke that fever: lines 3 and 4. True when the scene carries "I feel fine now. I'm starving, though.", so the notification does not say it a second time. */
 function scBiteEnd(q) { const C = S.sc; if (!C || C.bid !== q.id || !C.jar || C.done.bite2 || !phoneOn()) return false; if (!scStart('bite2')) return false; if (C.cur && C.cur.id === 'bite2') C.cur.w = 1;   /* a moment to get out of bed */ return true; }
 function scTick() { const C = S.sc; if (!C || !C.cur) return; const T = SCENES[C.cur.id]; if (!T) { C.cur = null; return; } if (cardOpen()) return; if (C.cur.w > 0) { C.cur.w--; return; }
+  if (C.cur.i === 0 && S.hv && S.hv.pend && S.hv.pend.length) { if (!hvHeld()) { hvPump(); return; } hvFlush(); }   /* the texts already on their way land first (the unread opener all at once: it would wait for the player) */
+  if (scMid() && hvIsOpen() && !hvFast()) { hvPump(); return; }   /* the open chat plays the rest itself */
+  scStep(); }
+/* W331 (owner, 23 Dec: "This sentence shouldn't be part of this message or in this order"): one conversation at a time in The Haven. A scene writes its lines
+   itself, a line every few seconds, while everything else comes through the queue (hvBurst): "we have a COOK" landed in the middle of the talk about the
+   bodies. Once a scene has said its first line the queue waits until its last (hvPump); a scene that has not begun waits for the queue. With the chat open
+   the clock stands still, so hvPump plays the rest of the scene there, with typing dots. Check: tools/qa/chat_order_check.js */
+const scMid = () => { const C = S.sc && S.sc.cur; return !!(C && C.i > 0 && SCENES[C.id]); };
+function scNext() {   /* who speaks next in the scene and what, for the typing dots; null: nobody is left to say anything */
+  const C = S.sc, T = SCENES[C.cur.id]; for (let i = C.cur.i; i < T.L.length; i++) { const l = T.L[i], me = l[1] === '{bitten}'; if ((T.skip && T.skip(i)) || (l[0] !== 'pic' && !scWho(l[1]) && (HV_CAST[l[1]] || me || l[0] === 'aside'))) continue; return { w: me ? C.bitten || '' : l[1], t: l[2] }; } return null; }
+function scStep() { const C = S.sc, T = SCENES[C.cur.id];   /* the next line of the scene; after the last one the scene is over */
   while (C.cur.i < T.L.length) { const i = C.cur.i++; if (T.skip && T.skip(i)) continue; if (!scLine(T.L[i])) continue;   /* a line nobody is there to say */ if (T.said) T.said(i); break; } C.cur.w = SC_GAP;
-  if (C.cur.i >= T.L.length) { const id = C.cur.id; C.done[id] = S.day; C.cur = null; if (T.end) T.end(); if (T.L.some((l) => l[0] !== 'say')) scPing(T); while (C.q && C.q.length && !C.cur) { if (scStart(C.q.shift()) && C.cur) C.cur.w = SC_GAP; } } }
-function scPing(T) { const l = T.L.find((x) => x[0] !== 'say'); if (!l || typeof NF === 'undefined') return; const who = l[0] === 'pic' ? l[1] : l[1]; const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': ' + (l[0] === 'pic' ? 'sent a photo' : l[2]), who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }; go(); }
+  if (C.cur.i >= T.L.length) { const id = C.cur.id; C.done[id] = S.day; C.cur = null; if (T.end) T.end(); if (T.L.some((l) => l[0] !== 'say')) scPing(T); while (C.q && C.q.length && !C.cur) { if (scStart(C.q.shift()) && C.cur) C.cur.w = SC_GAP; } hvPump(); } }
+function scPing(T) { const l = T.L.find((x) => x[0] !== 'say'); if (!l || typeof NF === 'undefined') return; const who = l[0] === 'pic' ? l[1] : l[1]; if (hvIsOpen()) return; const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': ' + (l[0] === 'pic' ? 'sent a photo' : l[2]), who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }; go(); }
 function scHour() { if (!phoneOn() || S.won) return; const C = scStore(), lv = S.lvl || 1; dennyHour(); if (C.cur) return; if (S.hv && S.hv.pend && S.hv.pend.length) return;   /* 16 Dec: a scene waits until the chat's texts have all landed, so its lines never land in the middle of a burst */ for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
 /* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
    They sell two jars a day once they are warm to you (25 or more), for parts. The jars do nothing yet: bite fever and
@@ -8300,7 +8318,7 @@ function lvPlay(id, rec, back) {   /* the call full screen (B); rec: watching it
 function lvEnd() {   /* the call is over: kept in The Haven */
   if (!LV) return; const { id, rec, back } = LV, C = LIVE_CALLS[id]; cancelAnimationFrame(LV.raf); const box = $('lvBox'); if (box) box.remove(); LV = null;
   if (rec) { showHaven(back); return; }
-  S.calls = S.calls || {}; S.calls[id] = { d: S.day }; hvLog('call', id); hvBurst(C.after || []); saveGame(); ui();
+  S.calls = S.calls || {}; S.calls[id] = { d: S.day }; hvBurst([{ w: 'call', t: id }, ...(C.after || [])]); saveGame(); ui();
 }
 function callCard(t) {   /* the call in The Haven (D) */
   const [id, how] = t.split('|'), C = LIVE_CALLS[id]; if (!C) return ''; const missed = how === 'missed';

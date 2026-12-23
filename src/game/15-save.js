@@ -362,7 +362,7 @@ function lvPlay(id, rec, back) {   /* the call full screen (B); rec: watching it
 function lvEnd() {   /* the call is over: kept in The Haven */
   if (!LV) return; const { id, rec, back } = LV, C = LIVE_CALLS[id]; cancelAnimationFrame(LV.raf); const box = $('lvBox'); if (box) box.remove(); LV = null;
   if (rec) { showHaven(back); return; }
-  S.calls = S.calls || {}; S.calls[id] = { d: S.day }; hvLog('call', id); hvBurst(C.after || []); saveGame(); ui();
+  S.calls = S.calls || {}; S.calls[id] = { d: S.day }; hvBurst([{ w: 'call', t: id }, ...(C.after || [])]); saveGame(); ui();
 }
 function callCard(t) {   /* the call in The Haven (D) */
   const [id, how] = t.split('|'), C = LIVE_CALLS[id]; if (!C) return ''; const missed = how === 'missed';
