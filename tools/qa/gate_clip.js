@@ -1,0 +1,21 @@
+// tools/qa/gate_clip.js — a short clip of people walking through a gate, out and back in (owner, 23 Dec), from the real build.
+// node tools/qa/gate_clip.js LINE OUTDIR [frames] [zoom]      LINE: h | v, the kind of line the gate stands on. The level 12 test town at 11:00; 30 frames a second, normal speed.
+// Two survivors go out one after the other, and later one comes back in; the game's route finder walks them. Only the 3D canvas is taken (no menus). Set ZH_NOSERVER=1 or serve the repo.
+const Q = require('./lib'), fs = require('fs'), path = require('path'); const [, , LINE = 'h', OUT = 'runs/clip', FR = 235, ZOOM = 2.2] = process.argv;
+const bak = JSON.parse(fs.readFileSync(path.join(__dirname, '../../assets/testtowns/L12.json'), 'utf8'));
+(async () => { fs.mkdirSync(OUT, { recursive: true }); const b = await Q.launch(), p = await Q.page(b, { w: 480, h: 480, dsf: 1.5, look: '', film: true, expose: 'followPath, menuPaused' });
+  await p.addInitScript((s) => { localStorage.setItem('zombieHavenR1', s); localStorage.setItem('zhSlot', '1'); localStorage.setItem('zombieHavenOpts', JSON.stringify({ meAsked: 1, meTest: 1, tips: false })); }, JSON.stringify({ ...(bak.save || bak), sid: 'import', time: Date.now() }));
+  await p.goto(Q.BASE + '/index.html?3d=1&play=1'); await p.waitForFunction(() => window.ZH3D && window.ZH && ZH.S && ZH.S.sv.length && ZH3D.people().size && ZH3D.ready, null, { timeout: 180000 }); await p.waitForTimeout(2500);
+  await p.evaluate(() => { for (const id of ['cutSkip', 'lkSw']) { const k = document.getElementById(id); if (k) k.click(); } }); await p.waitForTimeout(800); await Q.clearCards(p);   /* the lock screen holds the clock */
+  console.log(await p.evaluate(([L, zoom]) => { const S = ZH.S; S.introOff = true; window.__film = 1; ZH.showEventPopup = () => {}; const g = ZH3D.gates().filter((q) => q.s === L), e = g.sort((a, b) => (L === 'h' ? b.y - a.y : b.x - a.x))[0], h = L === 'h';   /* the south or east gate, whose outside faces the camera */
+    const P = (n, u) => (h ? { x: e.x + .5 + u, y: e.y + n } : { x: e.x + n, y: e.y + .5 + u }), who = S.sv.filter((s) => s.hp > 0 && !['away', 'down', 'hospital'].includes(s.mode)).slice(0, 2);
+    const act = who.map((s, i) => ({ s, from: P(-1.7 - i * .7, i ? .1 : -.1), go: [{ to: P(1.75 + i * .3, i ? .7 : -.6), at: 20 }, ...(i ? [] : [{ to: P(-1.8, 0), at: 115 }])] })); let f = -40;
+    window.__led = (s) => { const q = act.find((a) => a.s === s); if (!q) return false; s.mode = 'free'; s.stateTicks = 60; s.hp = s.max; const c = q.go[0]; if (f < 0) { s.w = { ...q.from }; s.path = s.pathGoal = s.via = null; s.moving = false; } else if (!c || f < c.at) s.moving = false; else if (ZH.followPath(s, c.to, .0286) !== 'moving') q.go.shift(); return true; };
+    const put = () => { S.hour = 11; S.z.length = 0; for (const s of S.sv) if (!who.includes(s) && s.w && Math.hypot(s.w.x - e.x, s.w.y - e.y) < 4) { s.w = { x: e.x - (h ? 9 : 14), y: e.y - (h ? 14 : 9) }; s.path = null; } ZH.cam.z = zoom; ZH.centerOn(e.x + (h ? .5 : 0), e.y + (h ? 0 : .5)); f++; };
+    const VT = { q: [], t: performance.now() }; window.requestAnimationFrame = (cb) => { VT.q.push(cb); return VT.q.length; }; performance.now = () => VT.t; const R = ZH3D.renderer, r0 = R.render; let draw = false; R.render = function () { if (draw) return r0.apply(this, arguments); };
+    const step = (d) => { draw = d; put(); VT.t += 33.4; const q = VT.q; VT.q = []; for (const cb of q) cb(VT.t); }; window.__lead = () => { while (f < 0) step(false); };
+    window.__shot = () => { step(true); return R.domElement.toDataURL('image/jpeg', .9); }; return JSON.stringify(e); }, [LINE, +ZOOM]));
+  if (await p.evaluate(() => ZH.menuPaused())) console.log('WARNING: a menu holds the clock');
+  await p.waitForTimeout(300); await p.evaluate(() => __lead());   /* the last real frame has to come in first */
+  const t0 = Date.now(); for (let i = 0; i < +FR; i++) fs.writeFileSync(path.join(OUT, 'f' + String(i).padStart(4, '0') + '.jpg'), Buffer.from((await p.evaluate(() => __shot())).split(',')[1], 'base64'));
+  console.log(LINE, 'ms a frame', Math.round((Date.now() - t0) / FR), p.errs.slice(0, 2)); await b.close(); })().catch((e) => { console.log('ERROR', e); process.exit(3); });
