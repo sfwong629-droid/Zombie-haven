@@ -389,7 +389,7 @@ function drawZombie(zm) {
   if (zm.type === 'boss') {
     { const u = hudU(), bt = hpPill(zm, p.x, top - (HUD_LIFT + 6) * u, { col: '#e8453c', w: 70 }); hudText('BOSS', p.x, bt - 4 * u, `600 ${Math.round(14 * u)}px Fredoka, sans-serif`, '#f2c8ff', '#5a3f31', 3.5 * u); return; }
   }
-  if (zm.hitT > 0) zm._lh = tick; hitSpark(zm, p); if (zm.cut || !(zm._lh > tick - 120 || (selected && selected.kind === 'unit' && selected.ref.target === zm))) return;   /* W310: an ordinary zombie's bar for 2 s after a hit, or while it is the selected fighter's target */
+  if (zm.hitT > 0) { if (zm._zap === zm.hitT) zm._zap--; else zm._lh = tick; } hitSpark(zm, p); if (zm.cut || !(zm._lh > tick - 120 || (selected && selected.kind === 'unit' && selected.ref.target === zm))) return;   /* W310: an ordinary zombie's bar for 2 s after a hit, or while it is the selected fighter's target; an Electric Fence shock makes its spark but no bar (_zap = what is left of the shock's spark), or a crowd on the fence would keep every bar up */
   hpPill(zm, p.x, top - 3 - HUD_LIFT * hudU(), { zed: true, w: 34 }); return;
 }
 
