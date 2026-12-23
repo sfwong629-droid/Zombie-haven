@@ -117,7 +117,7 @@ grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
    2 + light: smooth shading on buildings and baked shade at their foot (no extra cost on the phone); 3 + detail: metal seams or shingles,
    siding lines, grime at the base, rust streaks, a chimney, a few props. */
 const DEF = (() => { try { return +(new URLSearchParams(location.search).get('def') || localStorage.getItem('zhDef') || 0); } catch (e) { return 0; } })();   /* ?def=N, or localStorage zhDef=N (a test town reloads the page without the link's query) */
-let DEF_B = null;   /* the building being built, so its colours can be picked from its spot on the map */
+let DEF_B = null; const DEF_INK = (() => { try { return new URLSearchParams(location.search).get('defink') || localStorage.getItem('zhDefInk') || ''; } catch (e) { return ''; } })();   /* owner 23 Dec ("Show it without the thick line and one with less thick line"): thin, nobld (no line on buildings), none */   /* the building being built, so its colours can be picked from its spot on the map */
 const gradSoft = (() => { const n = 16, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const v = Math.round(66 + 189 * Math.pow(i / (n - 1), .8)); a.set([v, v, v, 255], i * 4); } const t = new THREE.DataTexture(a, n, 1); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
 const MATS = {};
 
@@ -2101,7 +2101,7 @@ function makeBuilding(b) {
   } else if (glbB[b.type]) {
     const m = glbB[b.type], t = m.scene.clone(); t.scale.setScalar(Math.min(w / m.sx, d / m.sz) * .95); g.add(t);
   } else {
-    const P = new Parts(); DEF_B = DEF ? b : null; (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); if (DEF >= 3 && DEF_B) defProps(P, w, d, b); P.build(g, .028); DEF_B = null;
+    const P = new Parts(); DEF_B = DEF ? b : null; (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); if (DEF >= 3 && DEF_B) defProps(P, w, d, b); P.build(g, .028); DEF_B = null; if (DEF_INK === 'nobld') g.traverse((o) => { if (o.isMesh) o.layers.enable(6); });
     if (LOOK2 && b.type === 'turbine') { const R = new Parts(), rg = new THREE.Group(); turbineRotor(R, 0, 0, 0); R.build(rg, .02); rg.position.set(0, 3.9, .3); rg.userData.a0 = Math.random() * 6; g.add(rg); g.userData.rotor = rg; }   /* owner 19 Dec: "For the Wind Turbine, it should be swinging" */
     if (LOOK2) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z), g.userData.rotor ? Math.min(w, d) / 2 / 1.56 : 1); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
   }
@@ -3710,6 +3710,7 @@ const nrmMat = new THREE.MeshNormalMaterial();
 nrmMat.onBeforeCompile = (sh) => {   /* USE_SKINNING is only defined in the vertex shader, so pass the flag on */
   sh.vertexShader = 'varying float vSk; attribute float lieSk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_SKINNING\nvSk = 1.;\n#else\nvSk = lieSk;\n#endif\n');
   sh.fragmentShader = 'varying float vSk;\n' + sh.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 1. - .5 * vSk;\n}'); };
+const defNoEdgeMat = new THREE.ShaderMaterial({ vertexShader: '#include <common>\nvoid main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(.5, .5, .5, 0.); }', depthFunc: THREE.LessEqualDepth });
 const inkMat = new THREE.ShaderMaterial({
   uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 },
     r: { value: 1.5 }, dJump: { value: .14 }, nBreak: { value: .5 }, strength: { value: .9 }, ink: { value: new THREE.Color(0x22160f) } },
@@ -3775,13 +3776,14 @@ function renderInk() {
   scene.overrideMaterial = nrmMat; renderer.setRenderTarget(nrmRT); renderer.setClearColor(0x000000, 1); renderer.clear(); if (SPEED.on) renderer.info.render.frame = rf; renderer.render(scene, cam);
   scene.overrideMaterial = null;
   scene.matrixWorldAutoUpdate = mwa;   // the look study's card pass below shows things pass 2 hid: it keeps the full update
+  if (DEF_INK === 'nobld') { const lm = cam.layers.mask; scene.overrideMaterial = defNoEdgeMat; cam.layers.set(6); renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true; cam.layers.mask = lm; scene.overrideMaterial = null; }   /* study: buildings stay in the depth but draw no lines (a flat normal there) */
   if (LOOK2) { const sw = []; for (const o of nrmSkip) if (o.userData.cardNrm) { sw.push([o, o.material]); o.material = o.userData.cardNrm; o.visible = true; } if (sw.length) { cam.layers.set(5); renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true; cam.layers.set(0); for (const [o, m] of sw) o.material = m; } }
   for (const o of nrmSkip) o.visible = true;
   scene.background = bg; scene.fog = fog; renderer.setClearColor(cc, ca); renderer.shadowMap.needsUpdate = su;
   renderer.setRenderTarget(null);
   const u = inkMat.uniforms, ppu = (G.BASE_TW / 2 * G.cam.z) / (T / SQ2);   // CSS px per world unit
   u.tCol.value = inkRT.texture; u.tDep.value = nrmRT.depthTexture; u.tNrm.value = nrmRT.texture; u.px.value.set(1 / _db.x, 1 / _db.y);
-  u.near.value = cam.near; u.far.value = cam.far; u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr;
+  u.near.value = cam.near; u.far.value = cam.far; u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; if (DEF_INK === 'thin') u.r.value *= .5; u.strength.value = DEF_INK === 'none' ? 0 : DEF_INK === 'thin' ? .7 : .9;
   renderer.render(inkScene, inkCam);
 }
 function inkButton() {
