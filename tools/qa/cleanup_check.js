@@ -4,10 +4,10 @@
 //  2. in the morning the pill says Clean up; the picker sends people; they cart every body to a pile outside the fence, and nobody is left in 'clean';
 //  3. a load is put back on the ground when its carrier is pulled away; 4. the pile is lit with a tap (wood spent, mood up once) and burns out to ash;
 //  5. a reload keeps bodies and pile, and draws them. 6. ignored, one person clears them slowly.
-// Pictures runs/ui_samples/cleanup_*.png. ZH_NOSERVER=1 to serve itself. Exit 0 ok, 1 failed.
+// Pictures runs/ui_samples/cleanup_*.png. ZH_W and ZH_H set another phone size. ZH_NOSERVER=1 to serve itself. Exit 0 ok, 1 failed.
 const Q = require('./lib'), path = require('path'), out = path.join(__dirname, '../../runs/ui_samples'), TT = process.env.ZH_TT || '9', N = +(process.env.ZH_N || 24);
-(async () => { const b = await Q.launch(); const p = await Q.page(b, { w: 390, h: 844, expose: 'mobZombie, OPTS, applyLook, saveOpts, Wd, fenceGap, saveGame, serialize, tapAt, project, eventQueue' }); const res = {}, bad = [], ok = (c, m) => { console.log(c ? '  ok ' : '  BAD', m); if (!c) bad.push(m); };
-  const shot = (n) => p.screenshot({ path: path.join(out, `cleanup_${n}.png`), timeout: 200000 });
+(async () => { const b = await Q.launch(); const p = await Q.page(b, { w: +(process.env.ZH_W || 390), h: +(process.env.ZH_H || 844), expose: 'mobZombie, OPTS, applyLook, saveOpts, Wd, fenceGap, saveGame, serialize, tapAt, project, eventQueue' }); const res = {}, bad = [], ok = (c, m) => { console.log(c ? '  ok ' : '  BAD', m); if (!c) bad.push(m); };
+  const shot = (n) => p.screenshot({ path: path.join(out, `cleanup_${n}${process.env.ZH_W ? '_' + process.env.ZH_W : ''}.png`), timeout: 200000 });
   await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForSelector('#tTT', { timeout: 120000 }); await p.click('#tTT'); await p.waitForTimeout(1200); await p.click(`[data-tt="${TT}"]`, { noWaitAfter: true });
   await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.testTown && ZH.S.sv && ZH.S.sv.length && !document.getElementById('worldLoad') && window.ZH3D && ZH3D.ready, null, { timeout: 200000 });
   await p.waitForTimeout(2500); await Q.clearCards(p); for (let i = 0; i < 3; i++) { const g = p.locator('button:visible', { hasText: 'No more tips' }); if (await g.count()) await g.first().click().catch(() => {}); await p.waitForTimeout(400); }
@@ -27,7 +27,7 @@ const Q = require('./lib'), path = require('path'), out = path.join(__dirname, '
   await p.evaluate(() => { ZH.S.z.length = 0; ZH.S.day++; ZH.S.hour = 7; }); await wait(4); res.morning = await L(); ok(res.morning.n >= res.night.dead && !res.morning.sinking, 'still there after 06:00: ' + JSON.stringify(res.morning));
   await p.evaluate(() => { ZH.S.sv.forEach((q) => { if (q.sleeping) { q.stateTicks = 0; } }); ZH.cleanPill(); }); await look('1_morning'); res.pill = await p.evaluate(() => (document.getElementById('cleanPill') || {}).textContent || ''); ok(/Clean up/.test(res.pill), 'the pill: ' + res.pill);
   await p.evaluate(() => { window.__draw = 1; const e = document.getElementById('cleanPill'); if (e) e.click(); else ZH.showClean(); }); for (let i = 0; i < 4; i++) { await p.evaluate(() => __run(.1, true)); await p.waitForTimeout(400); } await shot('2_pick'); await p.evaluate(() => { window.__draw = 0; });
-  { const r = await p.evaluate(() => [...document.querySelectorAll('.cuR')].map((e) => e.getBoundingClientRect().width)); ok(r.length && r.every((w) => w > 280), 'the rows are full width: ' + r[0]); }
+  { const r = await p.evaluate(() => [...document.querySelectorAll('.cuR')].map((e) => e.getBoundingClientRect().width)); ok(r.length && r.every((w) => w > p.viewportSize().width * .7), 'the rows are full width: ' + r[0]); }
   res.est = await p.evaluate(() => document.getElementById('clEst').textContent);
   await p.evaluate(() => document.getElementById('clSend').click()); await p.waitForTimeout(300);
   res.spot = await p.evaluate(() => { const q = ZH.S.pile; return q && { x: q.x, y: q.y, gap: ZH.fenceGap(q) }; }); ok(res.spot && res.spot.gap > 1, 'the pile stands outside the fence: ' + JSON.stringify(res.spot));
