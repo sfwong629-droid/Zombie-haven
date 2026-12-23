@@ -538,3 +538,6 @@ html.glass .shT.on { background: rgba(198, 255, 77, .16); border-color: rgba(198
 html.glass .shT:active { transform: scale(.96); filter: brightness(1.15); }
 /* owner, 21 Dec: Settings → Your name */
 .setRow .stMe { width: 9em; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .25); color: #fff; font: inherit; text-align: right; }
+/* Owner, 22 Dec: the newcomer on the road or at the gate, until they are answered */
+#nTop .guestPill { order: 0; pointer-events: auto; min-height: calc(44px / var(--u, 1)); padding: 10px 18px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(16, 22, 28, .88); color: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+body:has(#eventModal.live) #guestPill { display: none; }
