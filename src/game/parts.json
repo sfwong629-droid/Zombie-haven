@@ -71,7 +71,7 @@
   "file": "10i-chase.js",
   "starts": "/* ---------------- zombies go after people, not walls ----------------"
  },
-  {
+ {
   "file": "10j-outposts.js",
   "starts": "/* ---------------- the Outpost: a platform behind a strong wall that a shooter climbs and fires down from ----------------"
  },
@@ -82,6 +82,10 @@
  {
   "file": "10l-gates.js",
   "starts": "/* ---------------- a swarm pushes an opened gate; people mind the gates ----------------"
+ },
+ {
+  "file": "10l-cleanup.js",
+  "starts": "/* ---------------- the clean-up: bodies stay where they fell, a crew carts them out, you light the pile ----------------"
  },
  {
   "file": "11-town.js",

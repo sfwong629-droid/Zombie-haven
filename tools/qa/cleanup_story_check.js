@@ -1,0 +1,39 @@
+// tools/qa/cleanup_story_check.js — the clean-up's other half (src/game/10l-cleanup.js), in the level 3 test town, the real game and renderer, phone look:
+//  1. Lena's "they're ready to burn" (scene 'rot') puts a real pile outside the fence, her photo has See the pile, and it is lit by her "on it" if you have not;
+//  2. a zombie a Nurse gets back on its feet is no longer a body; 3. a reload keeps the bodies and the pile, and draws them.
+// Pictures runs/ui_samples/cleanup_story_*.png. ZH_NOSERVER=1 to serve itself. Exit 0 ok, 1 failed.
+const Q = require('./lib'), path = require('path'), out = path.join(__dirname, '../../runs/ui_samples'), TT = process.env.ZH_TT || '3', N = 6;
+(async () => { const b = await Q.launch(); const p = await Q.page(b, { w: 390, h: 844, expose: 'mobZombie, OPTS, applyLook, saveOpts, Wd, fenceGap, saveGame, serialize, tapAt, project, eventQueue, scStart, scStep, showHaven, nurseFall, fallen' }); const res = {}, bad = [], ok = (c, m) => { console.log(c ? '  ok ' : '  BAD', m); if (!c) bad.push(m); };
+  const shot = (n) => p.screenshot({ path: path.join(out, `cleanup_story_${n}.png`), timeout: 200000 });
+  await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForSelector('#tTT', { timeout: 120000 }); await p.click('#tTT'); await p.waitForTimeout(1200); await p.click(`[data-tt="${TT}"]`, { noWaitAfter: true });
+  await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.testTown && ZH.S.sv && ZH.S.sv.length && !document.getElementById('worldLoad') && window.ZH3D && ZH3D.ready, null, { timeout: 200000 });
+  await p.waitForTimeout(2500); await Q.clearCards(p); for (let i = 0; i < 3; i++) { const g = p.locator('button:visible', { hasText: 'No more tips' }); if (await g.count()) await g.first().click().catch(() => {}); await p.waitForTimeout(400); }
+  await p.evaluate(() => { ZH.OPTS.look = 'phone'; ZH.saveOpts(); ZH.applyLook(); ZH.ARRIVE.low = ZH.ARRIVE.high = 1e9; ZH.S.z.length = 0; ZH.S.dead = []; ZH.S.help = null; ZH.S.introOff = ZH.S.hvOff = true; ZH.eventQueue.length = 0; { const q = ZH.eventQueue, add = q.push; q.push = q.unshift = (o) => (/BURN PILE/.test(o.title) ? add.call(q, o) : q.length); }   /* no visitors, calls or story during the check */ ZH.S.water = ZH.S.food = 80; for (const s of ZH.S.sv) { s.hp = s.max; s.hunger = s.thirst = s.fatigue = 10; } ZH.S.nextRaid = ZH.S.nextBoss = ZH.S.nextDH = 1e9; });
+  const kill = (n, hour) => p.evaluate(([n, hour]) => { const S = ZH.S, Z = ZH.Wd.WALLZONE, cx = (Z.x0 + Z.x1) / 2, top = Z.y0; S.hour = hour; S.z.length = 0; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < n; i++) { const z = ZH.mobZombie([cx, top - 2]); z.w.x = cx + (rnd() - .5) * 7; z.w.y = top - .6 - rnd() * 2.4; z.mode = 'walk'; z.stateTicks = 0; }
+    ZH.cam.z = 1.1; ZH.centerOn(cx, top); }, [n, hour]).then(() => wait(2)).then(() => p.evaluate(() => { for (const z of ZH.S.z) z.hp = 0; ZH.step(2); }));
+  /* the clock is driven by hand and only the last frame of a wait is drawn: the cloud draws a frame in seconds */
+  await p.evaluate(() => { const q = { L: new Map(), n: 1, t: performance.now() }; window.requestAnimationFrame = (cb) => { q.L.set(q.n, cb); return q.n++; }; window.cancelAnimationFrame = (n) => q.L.delete(n); performance.now = () => q.t;
+    const R = ZH3D.renderer, r0 = R.render; let draw = false; R.render = function () { return draw || window.__draw ? r0.apply(this, arguments) : undefined; };
+    window.__run = (sec, show) => { const n = Math.max(3, Math.round(sec * 30)); for (let i = 0; i < n; i++) { draw = show && i >= n - 2; q.t += 1000 / 30; const L = [...q.L.values()]; q.L.clear(); for (const cb of L) cb(q.t); } draw = false; }; });
+  const T0 = Date.now(), log = (m) => console.log(((Date.now() - T0) / 1000).toFixed(0) + 's', m);
+  const wait = async (sec, show) => { for (let s = sec; s > 0; s -= 1) { await Q.clearCards(p); await p.evaluate(([a, d]) => __run(a, d), [Math.min(1, s), !!show && s <= 1]); } await p.waitForTimeout(60); };
+  const look = async (n, sec = 1) => { await wait(sec, true); await shot(n); log(n); };
+  const L = () => p.evaluate(() => ({ ...ZH3D.lying(), dead: ZH.bodies().length, pileN: (ZH.S.pile || {}).n || 0 }));
+  await p.evaluate(() => { ZH.S.introOff = ZH.S.hvOff = false; ZH.S.hour = 10; ZH.S.sc = { done: {}, cur: null, q: [] }; ZH.scStart('rot'); ZH.scStep(); ZH.scStep(); }); await wait(2);
+  res.seed = await p.evaluate(() => { const q = ZH.S.pile; return q && { n: q.n, lit: !!q.lit, gap: ZH.fenceGap(q) }; }); ok(res.seed && res.seed.n >= 9 && !res.seed.lit && res.seed.gap > 1, 'her photo is a real pile outside the fence: ' + JSON.stringify(res.seed));
+  await p.evaluate(() => { window.__draw = 1; ZH.S.sc.cur = null; ZH.showHaven(); }); await wait(1); await look('1_chat'); ok(await p.evaluate(() => !!document.querySelector('.hvPileB')), 'her photo has See the pile');
+  await p.evaluate(() => { const e = document.querySelector('.hvPileB'); if (e) e.click(); }); for (let i = 0; i < 6; i++) await p.evaluate(() => __run(.2, true)); await shot('2_show'); { const q = await L(); ok(q.pile === 9, 'all nine are drawn: ' + q.pile); } ok(await p.evaluate(() => /BURN PILE/i.test(document.getElementById('eventModal').textContent)), 'See the pile goes to it, with its card'); await Q.clearCards(p);
+  await p.evaluate(() => { window.__draw = 0; ZH.S.wood = 20; ZH.S.sc.cur = { id: 'rot', i: 2, w: 0 }; for (let i = 0; i < 9 && ZH.S.sc.cur; i++) ZH.scStep(); }); await wait(4); res.lena = await p.evaluate(() => !!(ZH.S.pile && ZH.S.pile.lit)); ok(res.lena, 'not lit by you: lit by her "on it"'); await look('3_lit');
+  /* the Nurse: a fallen one she raises is not a body any more */
+  res.nurse = await p.evaluate(() => { const S = ZH.S, Z = ZH.Wd.WALLZONE, x = (Z.x0 + Z.x1) / 2, y = Z.y0 - 6; S.z.length = 0; S.dead = []; for (const k of ['walker', 'nurse']) ZH.spawn(1, 1, k); const [a, n] = S.z.slice(-2); S.z = [a, n]; for (const z of S.z) { z.mode = 'idle'; z.stateTicks = 5; } a.w = { x, y }; n.w = { x: x + 1.2, y }; a.hp = 0; const r0 = S.raised || 0; ZH.step(1); const was = ZH.bodies().length; let t = 0; while (t < 3000 && (S.raised || 0) === r0) { n.hp = 9999; S.z = S.z.filter((z) => z === a || z === n); ZH.step(1); t++; } return { was, raised: (S.raised || 0) - r0, now: ZH.bodies().length, t, m: n.mode }; });
+  if (res.nurse.raised) ok(res.nurse.was === 1 && res.nurse.now === 0, 'raised by the Nurse: no body left: ' + JSON.stringify(res.nurse)); else ok(false, 'the Nurse did not raise it: ' + JSON.stringify(res.nurse));
+  /* a reload */
+  await p.evaluate(() => { ZH.S.z.length = 0; }); await kill(N, 11); await wait(4);
+  const b0 = await p.evaluate(() => { ZH.S.pile = ZH.S.ash = null; ZH.pileSeed(); ZH.saveGame(); return { dead: ZH.bodies().length, pile: ZH.S.pile.n, x: ZH.S.pile.x }; });
+  await p.goto(Q.BASE + '/index.html?3d=1&play=1'); await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.sv && ZH.S.sv.length && !document.getElementById('worldLoad') && window.ZH3D && ZH3D.ready && ZH3D.lying().n >= 1, null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(6000);
+  res.re = await L(); res.b0 = b0; ok(res.re.dead >= b0.dead && res.re.pileN === b0.pile && res.re.n >= b0.dead + b0.pile && res.re.pile === b0.pile, 'a reload keeps and draws them: ' + JSON.stringify([b0, res.re]));
+  for (let i = 0; i < 3; i++) { await Q.clearCards(p); await p.waitForTimeout(500); } await p.evaluate(() => { const q = ZH.S.pile; ZH.cam.z = 1.8; ZH.centerOn(q.x, q.y); }); await p.waitForTimeout(2500); await shot('4_reload');
+  if (p.errs.length) bad.push('page errors: ' + [...new Set(p.errs)].slice(0, 4).join(' | '));
+  console.log(bad.length ? 'FAILED\n - ' + bad.join('\n - ') : 'cleanup_story_check ok'); await b.close(); process.exit(bad.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

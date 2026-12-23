@@ -46,6 +46,7 @@
     pit: { x: 14, y: 17 },                                          /* the cold fire pit: the Camp is built over it (STARTS hq 8,11 + OFF) */
     truck: { x: 21.8, y: 9.7, ry: .35 },                            /* the wrecked Route 9 truck at the foot of the ramp, on the county road (the opening's prop) */
     fields: [],                                                     /* square plots, 5 x 5 tiles, filled in below */
+    bales: [[17.2, 8.4, .4], [6.2, 10.7, 1.1]],                     /* round hay bales left in the fields: x, y, turn */
     poles: [], salvage: [],
   };
   /* an abandoned farm: only three faint plots near the yard are still laid out in crop rows, everything else has gone back to grass */

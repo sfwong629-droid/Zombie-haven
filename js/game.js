@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.643', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.644', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -2865,6 +2865,7 @@ function chooseLifePurpose(s) {
   if (downedUnassigned().length) { assignRescue(); if (s.mode === 'rescueTo') return; }
   const cfg = jobAI[s.job] || jobAI.Civilian;
   if (acquireEnemy(s)) return;   // a zombie in sight comes before any errand
+  if (onCrew(s) && cleanGo(s, true)) return;   /* picked for the clean-up: before the shift */
   { const gp = myPost(s); if (gp && postActive(gp)) {   /* V2.45: on watch at a guard post (needs still come first) */
     const u = urgentNeed(s), b = u && chooseFacility(s, true, URGENT_FOR[u]);
     if (b) { s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.path = null; s.why = `${u}: a quick break, then back to the ${postName(gp)}`; return; }
@@ -2887,6 +2888,7 @@ function chooseLifePurpose(s) {
   }
   if (nightPrep(s)) return;
   if (pitchIn(s)) return;
+  if (cleanGo(s)) return;   /* nobody picked: whoever has nothing on */
   if (goCampfire(s)) return;
   if (!urgentNeed(s) && (tryHaul(s) || tryHammer(s) || (chopOn(s) && tryGather(s)))) return;   /* V3D.22/23: deliver, build, gather */
   if (rnd() < Math.min(.94, .58 * cfg.town) && chooseTownAction(s)) return;
@@ -2949,6 +2951,7 @@ function knockDown(s) { if (feverRoll(s)) s.bit = true;   /* story job 3: this o
     s.bark = null; barkSomeone('help', {}, { pri: 2, line: s.name + ' is down! Help!', style: 'shout' }, s.w, s); s.hp = 0; hbDowned(s); s.mode = 'down'; s.target = null; s.dest = null; s.path = null; s.facility = null; s.activity = null; s.moving = false; s.rescuer = null; s.rescuing = null; s.carrying = null; s.why = 'Collapsed — needs rescue'; s.stable = false; s.ordered = false; if (s.downD !== S.day) { s.downD = S.day; s.downN = 0; } s.downN = (s.downN || 0) + 1; endAid(s); if (s.aidBy) { const m = s.aidBy; if (m.aidTo === s && m.aidKind === 'patch') { endAid(m); enterFree(m, 30); } } SFX(isFem(s) ? 'down_f' : 'down_m'); s.bleed = bleedMax(); s.warned = false; downAlert(s); }
 function ai(s) {
   if (s.dummy && !s.go) { s.moving = false; s.mode = 'wait'; s.stateTicks = 99; s.hunger = s.thirst = s.fatigue = 0; return; }   /* 3D.152 gear test: the line-up stands still until released */
+  if (s.clP && s.mode !== 'clean') cleanLost(s);   /* the clean-up: a load left behind lies where they stood */
   if (s.para > 0 && s.hp > 0 && !['down', 'hospital', 'away'].includes(s.mode)) { s.para--; s.moving = false; if (s.para % 120 === 0) emote(s, '😵', 60); return; }   /* 3D.83 paralysed by a Lasher: cannot move, shoot or fight */
   if (s.cool > 0) s.cool--; if (s.stateTicks > 0) s.stateTicks--; emoTick(s); if (s.reloadT > 0 && !['attack', 'recover'].includes(s.mode) && --s.reloadT <= 0) reloadGun(s);   /* reloads finish out of combat too */
   if (tick % 90 === (s.i * 17) % 90 && !['down', 'hospital', 'away'].includes(s.mode)) { { const ns = (hasSkill(s, 'ironStomach') ? .8 : 1) * Math.max(.6, 1 - (stat(s, 'end') - 5) * .02); s.hunger = Math.min(100, s.hunger + .3 * ns); s.thirst = Math.min(100, s.thirst + .36 * ns); } /* V2.11.1: ~3.3 hunger / ~4 thirst per game hour (was ~17 / ~20, which pinned everyone at 100) */ if (!s.sleeping) s.fatigue = Math.min(100, s.fatigue + .45 * (hasT(s, 'diligent') ? 1.2 : 1)); pantry(s); starve(s); }   /* 3D.63 study: fatigue rose ~11/hour (3x hunger), so everyone was 'Exhausted' by 13:00, napped through lunch and skipped the bonfire; now ~5/hour, and it doesn't rise while asleep (rough sleepers woke exhausted) */
@@ -2971,13 +2974,14 @@ function ai(s) {
   if (s.cmd && cmdAi(s)) return;   /* 3D.449 Take command: a led fighter follows the player's order first */
   if ((s.opOn || (S.posts || []).length) && opAi(s)) return;   /* the Outpost's shooter: going up, watching, picking a target */
   if (s.mode === 'fix') { fixTick(s); return; }
-  if (['goFacility', 'useFacility', 'goWork', 'work', 'walk', 'wait', 'free', 'goFire', 'fightFire', 'postCombat', 'loot', 'chat', 'campfire', 'pitch', 'gather', 'hammer'].includes(s.mode) && tick % 6 === s.i % 6 && !insideBuilding(s)) { const th = threatOf(s); const busyCarry = (s.carriedLoot && s.carryAmt && s.purpose === 'gath-back') || (s.haul && s.purpose === 'haul-put'); if (th && busyCarry && !(th.target === s && dist(th.w, s.w) < 1.3)) { /* 3D.28: carriers deliver first, fight only when cornered */ } else if (th) { if (s.mode === 'chat') endChat(s); if (s.mode === 'gather') { s.gatherAt = null; s.activity = null; } if (s.mode === 'pitch') endPitch(s); s.fire = null; s.faceW = null; if (isFighter(s) || (th.human && s.hp >= s.max * .5)) { engage(s, th); emote(s, '😤', 70); } else { startHide(s, th); emote(s, '😱', 90, true); } return; } }
+  if (['goFacility', 'useFacility', 'goWork', 'work', 'walk', 'wait', 'free', 'goFire', 'fightFire', 'postCombat', 'loot', 'chat', 'campfire', 'pitch', 'gather', 'hammer', 'clean'].includes(s.mode) && tick % 6 === s.i % 6 && !insideBuilding(s)) { const th = threatOf(s); const busyCarry = (s.carriedLoot && s.carryAmt && s.purpose === 'gath-back') || (s.haul && s.purpose === 'haul-put'); if (th && busyCarry && !(th.target === s && dist(th.w, s.w) < 1.3)) { /* 3D.28: carriers deliver first, fight only when cornered */ } else if (th) { if (s.mode === 'chat') endChat(s); if (s.mode === 'gather') { s.gatherAt = null; s.activity = null; } if (s.mode === 'pitch') endPitch(s); s.fire = null; s.faceW = null; if (isFighter(s) || (th.human && s.hp >= s.max * .5)) { engage(s, th); emote(s, '😤', 70); } else { startHide(s, th); emote(s, '😱', 90, true); } return; } }
   if (s.mode === 'loot') {   /* V3D.12: walking over to a zombie's dropped bag */
     const bag = (S.bags || []).find((b) => b.id === s.lootId && !b.opened); if (!bag) { s.lootId = null; enterPost(s); return; }
     if (tick - bag.t0 < 45) { s.moving = false; return; }   /* let it land first */
     const r = followPath(s, bag.w, CHASE); if (r === 'arrived') { openBag(bag, s); s.lootId = null; enterPost(s); } else if (r === 'fail') { openBag(bag, s); s.lootId = null; enterPost(s); } return;
   }
   if (s.mode === 'chat') { chatTick(s); return; }
+  if (s.mode === 'clean') { cleanTick(s); return; }   /* 10l-cleanup.js */
   if (s.mode === 'campfire') { campfireTick(s); return; }
   if (s.mode === 'pitch') { pitchTick(s); return; }
   if (s.mode === 'gather') { gatherTick(s); return; }
@@ -4492,7 +4496,7 @@ function nurseStep(z, d) {   /* from zai0, for a Nurse: true when this tick is h
     if (z.stateTicks <= 0) {   /* back on its feet */
       fallen.splice(fallen.indexOf(f), 1); const q = f.z; q.hp = Math.max(1, Math.round((q.max || zombieTypes[q.type].hp) * NURSE.hp)); q.raised = (q.raised || 0) + 1;
       q.w = { ...f.w }; q.mode = q.siege ? 'zmarch' : 'idle'; q.stateTicks = 30; q.target = null; q.path = null; q.wallT = null; q.bldT = null; q.moving = false; q.hitT = 0; q.goalT = 0; q.escaped = false; q.burnT = 0; q.fuseT = undefined; q.nurseUp = tick;
-      S.z.push(q); S.raised = (S.raised || 0) + 1; floats.push({ w: { ...q.w }, t: '✚ Back up!', col: '#9fe8d0', a: 70 });
+      bodyUp(q); S.z.push(q); S.raised = (S.raised || 0) + 1; floats.push({ w: { ...q.w }, t: '✚ Back up!', col: '#9fe8d0', a: 70 });
       z.raiseF = null; z.faceB = null; z.nurseCd = tick + NURSE.cool; z.mode = z.siege ? 'zmarch' : 'idle'; z.stateTicks = 20; }
     return true; }
   if (z.mode === 'znurse') { const f = z.raiseF;
@@ -4907,6 +4911,160 @@ function gateLook(s) {   /* from followPath0, for our people, before anything el
 }
 function gateCover(s, b) {   /* from startHide: is this building on the far side of a gate with a swarm at it? */ const from = tileOf(s.w), p = personPath(from, tileOf(Wd.doorPoint(b)), 0).p; return !!p && !!gateOn(from, p); }
 
+/* ---------------- the clean-up: bodies stay where they fell, a crew carts them out, you light the pile ----------------
+   Owner, 23 Dec: "What are we going to do about the bodies of the zombies ... What do you suggest to fill this logic flaw?", "maybe something the
+   player do to clean it up?", then "Start". The dead do not rot (Freshlock), so a killed zombie never goes away by itself any more (it sank into
+   the ground after 4 seconds by day, and at 06:00 after a night, W307 step 2).
+   - S.dead: every zombie put down in the town lies where it fell, { i, x, y, t: type, mk, bk, d: day }, saved. Not raiders, not a burst Rotbomb.
+   - By day a pill offers "Clean up": you pick who goes (S.crew), or tap Whoever is free. Each pushes a cart: to a body, search it (now and then a
+     bit of scrap, ammo or cloth), load it, on to the next one near, and a full cart goes to the burn pile (S.pile) outside the fence.
+   - You tap the pile (or the pill) to light it: a little wood, and everybody feels a bit better. S.ash is the burnt patch afterwards.
+   - Do nothing and one person with nothing else on clears them slowly from CLEAN.late; a pile left a whole day is lit without you, with no lift.
+   A survivor cleaning is in mode 'clean', with clP the step ('go', 'load', 'haul', 'drop'), clB the body's id, clT the ticks left, clL the load.
+   The bodies are drawn by js/render3d.js (syncBodies). Check: tools/qa/cleanup_check.js. */
+const CLEAN = { from: 6, late: 10, to: 19, cap: 6, big: 40, bigCap: 10, load: 110, drop: 90, near: 7, walk: 1.6, haul: 1.75, find: .14, max: 220, pill: 3, auto: 3, burn: 3, burnMax: 6, mood: 2, show: 40 };
+let bodyVer = 0;   /* goes up with every change to the bodies or the pile (the 3D view looks again) */
+const bodies = () => S.dead || (S.dead = []);
+function bodyAdd(z) {   /* from simTick, for each zombie that has just died for good */
+  if (z.zoo || z.human || z.type === 'raider' || z.escaped || z.burst || z.fuseT > 0 || S.cut || !z.w || z.bid != null) return;
+  const L = bodies(), b = { i: S.bodyN = (S.bodyN || 0) + 1, x: Math.round(z.w.x * 100) / 100, y: Math.round(z.w.y * 100) / 100, t: z.type, d: S.day }; if (z.mk) b.mk = z.mk; if (z.bk) b.bk = z.bk;
+  z.bid = b.i; L.push(b); if (L.length > CLEAN.max) L.shift(); bodyVer++;
+}
+function bodyUp(z) { if (z.bid == null) return; S.dead = bodies().filter((b) => b.i !== z.bid); z.bid = null; bodyVer++; }   /* a Nurse got it back on its feet */
+const crewOf = () => S.sv.filter((q) => q.mode === 'clean');
+const onCrew = (s) => !!S.crew && !!S.crew.ids && S.crew.ids.includes(s.id);
+const cleanHours = () => S.hour >= CLEAN.from && S.hour < CLEAN.to;
+const cleanLeft = () => bodies().length + S.sv.reduce((a, q) => a + (q.clL ? q.clL.length : 0), 0);
+const cleanCap = () => (S.crew && S.crew.big ? CLEAN.bigCap : CLEAN.cap);
+function cleanNext(s, r = 1e9) {   /* the nearest body nobody else is on */
+  const taken = new Set(S.sv.filter((q) => q !== s && q.mode === 'clean' && q.clB != null).map((q) => q.clB)); for (const f of fallen) if (f.z.bid != null) taken.add(f.z.bid);
+  let best = null, bd = r; for (const b of bodies()) { if (taken.has(b.i) || (b.no || 0) > tick) continue; const d = dist(b, s.w); if (d < bd && !zombieNear(b, 4)) { bd = d; best = b; } } return best;
+}
+/* where the pile goes: open ground just outside the fence, on the side most of the bodies are, somewhere people can walk to, off the roads, clear of
+   trees and rocks, and not near the garden (Ben: "Not near the garden, please") */
+function pileSpot() {
+  const F = fenceBox(), L = bodies(), n = L.length || 1, c = L.length ? { x: L.reduce((a, b) => a + b.x, 0) / n, y: L.reduce((a, b) => a + b.y, 0) / n } : { x: (F.x0 + F.x1) / 2, y: F.y1 + 2 };
+  const home = campB() || world.buildings[0], from = home ? Wd.approachTile(home) : tileOf(S.sv[0].w), farms = world.buildings.filter((b) => ['farm', 'greenhouse'].includes(DEFS[b.type].fam)), gates = [...world.walls.values()].filter((w) => w.type === 'gate').map((w) => tc(w.x, w.y)).concat(world.edges ? [...world.edges.values()].filter((e) => e.type === 'gate').map((e) => Wd.edgeMid(e)) : []);
+  const open = (x, y) => Wd.inMap(x, y) && Wd.walkable(world, x, y) && !Wd.isRoad(world, x, y) && !Wd.hwyAt(x, y) && !['road', 'drive'].includes(Wd.farmAt(x, y)) && !(S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+  const FM = Wd.farmAt(Wd.FARM.well.x, Wd.FARM.well.y) ? Wd.FARM : null, things = FM ? [FM.stop, FM.mailbox, FM.truck, ...FM.poles.concat(FM.bales).map(([x, y]) => ({ x, y }))] : [];   /* standing on the farm but not on the map's grid */
+  const tall = (x, y) => !!Wd.buildingAt(world, x, y) || nodeKindAt(x, y) === 'tree' || ['house', 'barn', 'well'].includes(Wd.farmAt(x, y));   /* the picture looks from the south-east: these would hide a pile behind them */
+  const C = []; for (let y = Math.floor(F.y0) - 6; y <= F.y1 + 6; y++) for (let x = Math.floor(F.x0) - 6; x <= F.x1 + 6; x++) {
+    const p = tc(x, y), g = fenceGap(p); if (g < 1.9 || g > 5.5 || !open(x, y) || nodeKindAt(x, y) || things.some((q) => dist(p, q) < 1.8)) continue; let bad = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!open(x + dx, y + dy) || nodeKindAt(x + dx, y + dy)) bad++;
+    let hid = 0; for (let k = 1; k <= 3; k++) if (tall(x + k, y + k) || tall(x + k, y + k - 1) || tall(x + k - 1, y + k)) hid++;
+    C.push([p, dist(p, c) + bad * 1.5 + hid * 3 + (Wd.farmAt(x, y) ? 1.5 : 0) + (farms.some((b) => dist(p, { x: b.x + b.w / 2, y: b.y + b.h / 2 }) < 5) ? 6 : 0) + (gates.some((q) => dist(p, q) < 2) ? 3 : 0)]); }
+  C.sort((a, b) => a[1] - b[1]); let best = null, bs = 1e9;
+  for (const [p, sc] of C.slice(0, 10)) { const q = Wd.findPath(world, from, tileOf(p)); if (!q) continue; const v = sc + q.length * .25; if (v < bs) { bs = v; best = p; } }
+  if (!best) for (const [p] of C.slice(10)) if (Wd.findPath(world, from, tileOf(p))) { best = p; break; }
+  if (best) return best; const t = Wd.nearestWalkable(world, Math.floor(c.x), Math.floor(c.y)); return t ? tc(t.x, t.y) : { x: c.x, y: c.y };
+}
+function pileHere() {   /* the pile being used, made when there is none */
+  if (!S.pile) { S.pile = { ...pileSpot(), n: 0, t: [], d: S.day }; bodyVer++; } return S.pile;
+}
+function pileAdd(list) { const p = pileHere(); for (const b of list) { p.n++; if (p.t.length < CLEAN.show) p.t.push(b); } p.d = S.day; if (p.lit) p.until = Math.min(p.until + list.length * 40, tick + CLEAN.burnMax * 1000); bodyVer++; }
+const pileCost = () => ({ wood: Math.min(8, 2 + Math.floor(((S.pile || {}).n || 0) / 15)) });
+function pileLight(own) {   /* own: the player lit it */
+  const p = S.pile; if (!p || p.lit || !p.n) return false; const c = pileCost();
+  if (own && !canPay(c)) { say(`Lighting the pile takes ${c.wood} wood.`); return false; }
+  { const w = Math.min(S.wood || 0, c.wood); S.wood -= w; flow('wood', 'Burn pile', -w); }
+  p.lit = tick; p.until = tick + Math.round(1000 * Math.min(CLEAN.burnMax, CLEAN.burn + p.n * .03)); bodyVer++; SFX('crackle');
+  if (own && S.pileMood !== S.day) { S.pileMood = S.day; for (const q of S.sv) if (q.hp > 0) { q.sat = Math.min(100, (q.sat || 0) + CLEAN.mood); moodAdd(q, CLEAN.mood, 'burning the dead'); }
+    S.sv.filter((q) => q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down', 'hospital'].includes(q.mode)).sort((a, b) => dist(a.w, p) - dist(b.w, p)).slice(0, 4).forEach((q) => emote(q, '😌', 110, true)); }
+  logEvent(own ? `You lit the burn pile: ${p.n} bodies.` : `The burn pile was lit: ${p.n} bodies.`, 'routine'); cleanPill(); ui(); return true;
+}
+/* ---- one survivor at work ---- */
+function cleanGo(s, picked) {   /* from chooseLifePurpose: true when this person goes to clean */
+  if (!bodies().length || !cleanHours() || isNight() || dhCalled() || zInTown()) return false;
+  if (!picked) { const n = crewOf().filter((q) => !onCrew(q)).length, auto = S.crew && S.crew.auto; if (n >= (auto ? CLEAN.auto : 1) || (!auto && (S.hour < CLEAN.late || (S.crew && S.crew.ids && S.crew.ids.length) || rnd() < .5))) return false; if (persStayIn(s)) return false; }
+  if (urgentNeed(s) || (s.noClean || 0) > tick) return false; const b = cleanNext(s); if (!b) return false;
+  s.mode = 'clean'; s.clP = 'go'; s.clB = b.i; s.clL = s.clL || []; s.clF = 0; s.path = null; s.dest = null; s.purpose = null; s.activity = null; s.stateTicks = 9999; s.why = 'Clearing the bodies'; return true;
+}
+function cleanEnd(s, d = 20) { cleanLost(s); enterFree(s, d); }
+function cleanLost(s) {   /* called off, or pulled away by a fight: the load is left where they stand */
+  const L = s.clL || []; if (L.length) { L.forEach((b, k) => { const a = k * 2.4, r = .15 + .07 * k; bodies().push({ ...b, x: s.w.x + Math.cos(a) * r, y: s.w.y + Math.sin(a) * r }); }); bodyVer++; }
+  s.clP = null; s.clB = null; s.clL = null; s.clT = 0; s.faceW = null;
+}
+function cleanFind(s) {   /* turning out the pockets */
+  if (rnd() >= CLEAN.find) return; const r = rnd(), k = r < .5 ? 'mat' : r < .75 ? 'ammo' : 'cloth'; addLoot({ [k]: 1 }, 'Searched bodies'); floats.push({ w: { ...s.w }, t: '+1 ' + RES_ICON[k], col: '#9fe0ff', a: 80, big: true }); if (S.crew) S.crew.got = (S.crew.got || 0) + 1;
+}
+function cleanTick(s) {
+  const load = s.clL || (s.clL = []), late = !cleanHours();
+  if (downedUnassigned().length && tick % 30 === 0) { assignRescue(); if (s.mode !== 'clean') return; }
+  if (s.clP === 'go') {
+    const b = bodies().find((q) => q.i === s.clB);
+    if (late || (!load.length && urgentNeed(s, true))) { if (load.length) s.clP = 'haul'; else cleanEnd(s); return; }
+    if (!b) { cleanStep(s); return; }
+    const r = dist(s.w, b) < .32 ? 'arrived' : followPath(s, { x: b.x, y: b.y }, WALK * CLEAN.walk); if (r === 'moving') return;
+    if (r === 'fail' && s.gateNo === tick) { s.noClean = tick + 900; cleanEnd(s, 60); return; }   /* a swarm at every gate: later */
+    if (r === 'fail' && dist(s.w, b) > 1.3) { b.no = tick + 3000; b.nf = (b.nf || 0) + 1; if (b.nf > 4) { S.dead = bodies().filter((q) => q !== b); bodyVer++; } cleanStep(s); return; }   /* nobody can get to it: tried again later, and after five tries let go */
+    s.moving = false; s.path = null; s.clP = 'load'; s.clT = CLEAN.load; s.faceW = { x: b.x, y: b.y }; s.why = 'Searching a body'; return; }
+  if (s.clP === 'load') { s.moving = false; if (--s.clT > 0) return;
+    const k = s.clB, b = bodies().find((q) => q.i === k); s.faceW = null;
+    if (b) { const two = load.length < cleanCap() - 1 ? bodies().find((q) => q !== b && dist(q, b) < .9 && !S.sv.some((o) => o !== s && o.clB === q.i)) : null;   /* two at a time where they lie close */
+      for (const q of two ? [b, two] : [b]) { load.push({ i: q.i, t: q.t, mk: q.mk, bk: q.bk }); cleanFind(s); } const out = new Set(load.map((q) => q.i)); S.dead = bodies().filter((q) => !out.has(q.i)); bodyVer++; }
+    cleanStep(s); return; }
+  if (s.clP === 'haul') { const p = pileHere(), a = Math.atan2(s.w.y - p.y, s.w.x - p.x), g = { x: p.x + Math.cos(a) * .75, y: p.y + Math.sin(a) * .75 };
+    if (!s.clG || s.clG.px !== p.x || s.clG.py !== p.y) s.clG = { x: g.x, y: g.y, px: p.x, py: p.y };   /* one side of the pile per trip, so the path is not worked out again every step */
+    const r = dist(s.w, p) < .85 ? 'arrived' : followPath(s, s.clG, CARRY * CLEAN.haul); if (r === 'moving') return;
+    if (r === 'fail' && s.gateNo === tick) { s.path = null; s.moving = false; return; }   /* the same, with a load: waits inside */
+    if (r === 'fail' && dist(s.w, p) > 1.6 && ++s.clF < 5) { s.path = null; if (!p.n) { S.pile = null; bodyVer++; } return; }   /* no way there: an empty pile is moved, a started one is tried again, then they manage somehow */
+    s.moving = false; s.path = null; s.clG = null; s.clP = 'drop'; s.clT = CLEAN.drop; s.faceW = { x: p.x, y: p.y }; s.why = 'At the burn pile'; return; }
+  if (s.clP === 'drop') { s.moving = false; if (--s.clT > 0) return; s.faceW = null; if (S.crew) S.crew.done = (S.crew.done || 0) + load.length; pileAdd(load); s.clL = []; s.clF = 0; gainXp(s, 1);
+    if (!cleanLeft()) { cleanDone(); cleanEnd(s); return; } cleanStep(s); return; }
+  cleanEnd(s);
+}
+function cleanStep(s) {   /* what next: another body close by, or off to the pile */
+  const load = s.clL || [], b = load.length >= cleanCap() || !cleanHours() ? null : cleanNext(s, load.length ? CLEAN.near : 1e9);
+  if (b) { s.clP = 'go'; s.clB = b.i; s.path = null; s.why = 'Clearing the bodies'; return; }
+  s.clB = null; if (load.length) { s.clP = 'haul'; s.clG = null; s.path = null; s.why = 'Taking bodies to the burn pile'; return; }
+  s.noClean = tick + 600; cleanEnd(s);
+}
+function cleanDone() { const c = S.crew; S.crew = null; note('routine', `All clear: ${(S.pile || {}).n || 0} bodies on the burn pile${c && c.got ? `, ${c.got} things found` : ''}.`); cleanPill(); }
+function cleanSend(ids, auto) {   /* the player's order; ids empty and not auto: call them off */
+  S.crew = ids.length || auto ? { ids, auto: !!auto, d: S.day, big: bodies().length > CLEAN.big } : null; if (S.crew) pileHere();
+  for (const s of S.sv) { if (s.mode === 'clean' && !onCrew(s) && !(auto && !ids.length)) { cleanEnd(s); continue; }
+    if (onCrew(s) && !s.sleeping && ['free', 'wait', 'walk', 'work', 'goWork', 'chat', 'gather', 'hammer', 'pitch', 'goFacility'].includes(s.mode) && !s.carriedLoot && !s.haul) { if (s.mode === 'chat') endChat(s); if (s.mode === 'pitch') endPitch(s); if (s.hammerJob != null) endHammer(s); s.gatherAt = null; s.facility = null; s.noClean = 0; enterFree(s, 2); s.why = 'Off to clear the bodies'; } }
+  cleanPill(); saveGame();
+}
+/* Lena's photo of the pile at level 2 (scene 'rot'): the pile she means stands outside the fence; if you have not lit it by her "on it", she does */
+function pileSeed() { const p = pileHere(); if (p.lit) return; while (p.n < 9) { p.n++; p.t.push({ i: S.bodyN = (S.bodyN || 0) + 1, t: 'walker' }); } p.d = S.day; bodyVer++; cleanPill(); }
+function cleanWatch() {   /* every 30 ticks */
+  const p = S.pile, c = S.crew;
+  if (c && (!cleanHours() || c.d !== S.day || (!cleanLeft() && !crewOf().length))) { S.crew = null; cleanPill(); }
+  if (p && !p.lit && (Wd.buildingAt(world, Math.floor(p.x), Math.floor(p.y)) || solidWall(p.x, p.y) || (!p.n && !S.crew && !crewOf().length))) { if (p.n) Object.assign(p, pileSpot()); else S.pile = null; bodyVer++; }   /* built over: it moves; never used: it goes */
+  if (p && p.lit) { if (tick % 240 < 30) { const q = project(p.x, p.y); if (q.x > 0 && q.x < VW && q.y > 0 && q.y < VH) SFX('crackle'); } if (tick >= p.until) { S.ash = { x: p.x, y: p.y, n: p.n, until: tick + 30000 }; S.pile = null; bodyVer++; } }
+  else if (p && p.n && p.d < S.day && S.hour === 18 && !crewOf().length) pileLight(false);
+  if (S.ash && tick > S.ash.until) { S.ash = null; bodyVer++; }
+}
+/* ---- the pill, the card and the picker ---- */
+function cleanPill() {
+  if (typeof document === 'undefined') return; let b = $('cleanPill'); const n = cleanLeft(), p = S.pile, busy = !!S.crew && n > 0;
+  const t = S.cut || titleOn || S.sh || lesHold() || zInTown() ? '' : busy ? `🧹 Cleaning up · ${n} left` : n >= CLEAN.pill && cleanHours() ? `🧹 Clean up · ${n} bodies` : p && p.n && !p.lit ? `🔥 Light the pile · ${p.n}` : '';
+  if (!t) { if (b) b.remove(); return; }
+  if (!b) { const w = nStack('nTop'); if (!w) return; b = document.createElement('button'); b.id = 'cleanPill'; b.className = 'guestPill'; w.appendChild(b); b.onclick = (e) => { e.stopPropagation(); if (b.dataset.t.startsWith('🔥')) { pileShow(); } else showClean(); }; }
+  if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
+}
+function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return false; const q = project(p.x, p.y); return Math.hypot(px - q.x, py - (q.y - 8 * hudU())) < Math.max(30, .5 * TWs()); }
+function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
+function pileCard() {
+  const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
+  showEventPopup({ title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
+}
+const canClean = (q) => q.hp > q.max * .4 && !q.fever && !['away', 'down', 'hospital', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
+function cleanEst(k) {   /* about how many hours for k people */
+  const n = cleanLeft(), big = n > CLEAN.big, cap = big ? CLEAN.bigCap : CLEAN.cap, p = S.pile || (cleanEst.at === bodyVer && cleanEst.p) || (cleanEst.at = bodyVer, cleanEst.p = pileSpot()), L = bodies(), far = L.length ? L.reduce((a, b) => a + dist(b, p), 0) / L.length * 1.3 : 4;
+  return Math.max(1, Math.round(1.5 + (n * (CLEAN.load + 70) / 1000 + Math.ceil(n / cap) * (far / 10.5 + CLEAN.drop / 1000)) / Math.max(1, k)));
+}
+function showClean() {
+  endBuildMode(true); closeP(); const n = cleanLeft(), busy = !!S.crew, L = S.sv.filter(canClean), work = (q) => !!q.post, fight = (q) => isFighter(q) || q.job === 'Medic';
+  L.sort((a, b) => work(a) - work(b) || fight(a) - fight(b)); const want = Math.max(1, Math.min(4, Math.ceil(n / 8)));
+  const pick = new Set(busy ? S.crew.ids : L.filter((q) => !work(q) && !fight(q)).concat(L.filter((q) => !work(q) && fight(q))).slice(0, want).map((q) => q.id));
+  const job = (q) => (work(q) && DEFS[q.post.type] ? `Works at the ${DEFS[q.post.type].name}` : 'Free'), ck = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#14181e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  $('ib').innerHTML = `<div class="cuWrap"><div class="cuTop"><b>${n}</b><span>bodies<small id="clEst"></small></span></div><div class="cuList">${L.map((q) => `<button class="cuR" data-id="${q.id}">${pplFace(q)}<span class="tx"><b>${esc(q.name)}</b><small>${q.job} · ${esc(job(q))}</small></span><i class="cuCk">${ck}</i></button>`).join('')}</div><div class="cuBtns">${busy ? '<button class="act" id="clOff">Call them off</button>' : '<button class="act" id="clFree">Whoever is free</button>'}<button class="act go" id="clSend"></button></div></div>`;
+  const upd = () => { $('ib').querySelectorAll('.cuR').forEach((r) => { const on = pick.has(+r.dataset.id); r.classList.toggle('on', on); r.setAttribute('aria-pressed', on); }); const k = pick.size, h = cleanEst(k || CLEAN.auto); $('clEst').textContent = k ? `about ${h} hour${h === 1 ? '' : 's'} with ${k}` : 'pick who goes'; const b = $('clSend'); b.disabled = !k; b.textContent = k ? `Send ${k}` : 'Send'; };
+  $('ib').querySelectorAll('.cuR').forEach((r) => { r.onclick = () => { const id = +r.dataset.id; if (pick.has(id)) pick.delete(id); else pick.add(id); upd(); }; });
+  $('clSend').onclick = () => { closeP(); cleanSend([...pick], false); }; if ($('clFree')) $('clFree').onclick = () => { closeP(); cleanSend([], true); }; if ($('clOff')) $('clOff').onclick = () => { closeP(); cleanSend([], false); };
+  upd(); showPanel('Clean up');
+}
 /* ---------------- town systems ---------------- */
 const xpNeed = (s) => { const p = professions[s.job]; const b = (p && p.master) || 60, l = s.l || 1; return Math.round(l < 5 ? b : b * (1 + (l - 4) * .6)); };
 function masteryCheck(s) {      // experience: each level raises the work boost and the daily ration; capped at LEVEL_CAP
@@ -6707,7 +6865,7 @@ function hvRows(noTy) {
     if (m.w === 'call') { o += `<div class="hvRow"><span class="hvF0"></span>${callCard(m.t)}</div>`; continue; }
     if (m.w === 'phone') { o += `<div class="hvRow"><span class="hvF0"></span>${phoneCard(m.t.split('|')[0])}</div>`; continue; }
     if (m.w === 'paper') { o += `<div class="hvRow"><span class="hvF0"></span>${paperCard(m.t.split('|')[0])}</div>`; continue; }
-    if (m.w === 'pic') { const [by, cap] = m.t.split('|'); o += `${prev !== by ? `<div class="hvWho">${esc(by)}</div>` : ''}<div class="hvRow">${prev !== by ? hvFace(by, 28) : '<span class="hvF0"></span>'}<div class="hvPic">${PIC_ART[cap] ? `<img class="hvPicP" src="assets/phone/photo/${PIC_ART[cap]}.webp" alt="" draggable="false">` : '<div class="hvPicI">📷</div>'}<div class="hvPicC">${esc(cap)}</div></div></div>`; prev = by; continue; }   /* a photo from the story, a stand-in with its caption */
+    if (m.w === 'pic') { const [by, cap] = m.t.split('|'); o += `${prev !== by ? `<div class="hvWho">${esc(by)}</div>` : ''}<div class="hvRow">${prev !== by ? hvFace(by, 28) : '<span class="hvF0"></span>'}<div class="hvPic">${PIC_ART[cap] ? `<img class="hvPicP" src="assets/phone/photo/${PIC_ART[cap]}.webp" alt="" draggable="false">` : '<div class="hvPicI">📷</div>'}<div class="hvPicC">${esc(cap)}</div>${PIC_ART[cap] === 'burn_pile' && S.pile && S.pile.n && !S.pile.lit ? '<button class="hvPileB">See the pile</button>' : ''}</div></div>`; prev = by; continue; }   /* a photo from the story, a stand-in with its caption */
     if (m.w === 'photo') { o += `<div class="hvRow"><span class="hvF0"></span><div class="hvPhoto">${MADE_PHOTO}</div></div>`; continue; }
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
@@ -6719,6 +6877,7 @@ function hvChips() { const H = hv(), T = HV[H.cur]; return T && !(H.doneK || {})
 function hvWire() {
   const H = hv(), back = hvBack;
   if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); if (!hvFast()) hvThreadUpd(); else showHaven(back); };
+  { const pb = [...$('ib').querySelectorAll('.hvPileB')]; for (const b of pb) b.onclick = () => pileShow(); }   /* the burn pile Lena means */
   if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
   if ($('hvOn')) $('hvOn').onclick = () => { const m = H.msgs[H.msgs.length - 1]; if (!m || m.t !== 'on it') { hvBurst([{ w: 'me', t: 'on it' }, { rx: ['Marcus', '👍'] }]); } H.head = 0; H.headBack = 0; hvHead(); closeP(); };   /* 3D.539: Marcus puts a thumb on it */
 }
@@ -7957,7 +8116,8 @@ function eatCard() { if (S.tins == null) return ''; const m = eatMode(), tn = ti
 const SC_GAP = 7;   /* scTick runs every 60 ticks: seven of them between lines, so one bubble is nearly gone before the next */
 const SCENES = {
   beans: { lv: [1, 1], when: () => S.day === 2 && S.hour >= 7 && S.hour < 12, L: [['say', 'Ben', "It's beans again. Sorry, everyone."], ['say', 'Lena', 'like it was ever going to be anything else'], ['say', 'Marcus', "I've eaten beans for a year. I can't even taste them any more, and I'm still hungry after."], ['tx', 'Ben', 'Amy, you gave me half your breakfast again. Are you okay?'], ['tx', 'Amy', "I'm fine. I just wasn't hungry."], ['tx', 'Marcus', 'Eat something, Amy. We need you healthy.']] },   /* 3D.539: the three texts after the fire are new (22, "Haven chat", v7) */
-  rot: { lv: [2, 2], when: () => S.hour >= 9 && S.hour < 17, L: [['pic', 'Lena', 'the zombies we killed last week'], ['tx', 'Lena', "they're ready to burn"], ['tx', 'Ben', "Oh wow. That's a lot of bodies."], ['tx', 'Amy', 'They were grey when we killed them. Now look at the colour of them.'], ['tx', 'Lena', "and they don't smell. it's been a year and they never smell. it's so creepy"], ['tx', 'Ben', "Even the crows won't go near them."], ['tx', 'Amy', 'Some of them have been dead for a year. They should be bones by now.'], ['tx', 'Marcus', "I don't like it either. Let's just burn them."], ['tx', 'Lena', 'on it 🔥'], ['tx', 'Ben', 'Not near the garden, please 🌱']] },   /* "They don't rot", level 2 */
+  rot: { lv: [2, 2], when: () => S.hour >= 9 && S.hour < 17, L: [['pic', 'Lena', 'the zombies we killed last week'], ['tx', 'Lena', "they're ready to burn"], ['tx', 'Ben', "Oh wow. That's a lot of bodies."], ['tx', 'Amy', 'They were grey when we killed them. Now look at the colour of them.'], ['tx', 'Lena', "and they don't smell. it's been a year and they never smell. it's so creepy"], ['tx', 'Ben', "Even the crows won't go near them."], ['tx', 'Amy', 'Some of them have been dead for a year. They should be bones by now.'], ['tx', 'Marcus', "I don't like it either. Let's just burn them."], ['tx', 'Lena', 'on it 🔥'], ['tx', 'Ben', 'Not near the garden, please 🌱']],
+    said: (i) => { if (i === 0) pileSeed(); else if (i === 8) setTimeout(() => pileLight(false), 0);   /* after the line is done: lighting it updates the screen, which can play the next line */ } },   /* "They don't rot", level 2 */
   bite: { lv: [1, 5], when: () => false, L: [['say', 'Amy', "{bitten} has bite fever. It lasts three days, and some people don't wake up from it."], ['say', 'Marcus', 'We lost two people to it, back at the camp.'], ['say', 'Ben', "June said pickle juice helps with bites. I'm going to try it."], ['tx', 'Lena', "you're giving them pickles??"], ['tx', 'Ben', "June's gran swears by them!"], ['tx', 'Lena', "ben that goes in a sandwich. it's not medicine"]],   /* "The first bite", lines 1 and 2 (3D.539: and the three texts after Ben's) */
     skip: (i) => { const q = scBitten(); return !q || !q.fever || scWho(SCENES.bite.L[i][1]) === q || (i === 2 && !q.fever.pick && (S.pickles || 0) < 1) || (i > 2 && !S.sc.ben); },   /* nobody says it once the fever is over; the one in bed says nothing; Ben only if there is a jar to try */
     said: (i) => { if (i !== 2) return; const q = scBitten(); if (q && q.fever && !q.fever.pick) feverGive('pick', q.id); S.sc.jar = 1; S.sc.ben = 1; } },
@@ -13391,7 +13551,8 @@ function tapAt(px, py) {
   if (hitGuest(px, py)) { guestOpen(); return; }   /* owner, 22 Dec: the newcomer on the road or at the gate */
   { const cb = hitBonus(px, py); if (cb && collectBonus(cb)) return; }   /* 3D.28 tap a bonus bubble to collect */
   { const nb = hitNight(px, py); if (nb && collectNight(nb)) return; }   /* idea 5, the night shift */
-  { const bg = hitBag(px, py); if (bg && tapBag(bg)) return; }   /* idea 1: tap a dropped bag to pick it up */
+  { const bg = hitBag(px, py); if (bg && tapBag(bg)) return; }
+  if (hitPile(px, py)) { pileCard(); return; }   /* idea 1: tap a dropped bag to pick it up */
   {   /* V3D.17: people and a building under the same tap → a small chooser instead of guessing */
     const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * TWs())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
     const c = []; if (hitTrader(px, py)) c.push({ kind: 'trader' }); for (const s of us.slice(0, 4)) c.push({ kind: 'unit', ref: s });
@@ -13446,10 +13607,11 @@ function simTick() { Wd.touch(); cmdTick();
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { if (!(SHLAB && S.sh.paused)) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } }   /* overnight 20 Dec (owner: "place survivors in certain spots"): the Stronghold test's Pause stops the stronghold's clock */ if (S.sh && S.sh.practice) return; S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of S.sv) pvMark(o); for (const o of S.z) pvMark(o); if (S.trader) pvMark(S.trader);   /* V2.33: previous position, for smooth drawing between ticks */   /* speed study (20 Dec): same as movers() and a new {x, y} each, without the joined list or a new object a tick */
-  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); for (const z of S.z) if (z.hp <= 0) nurseFall(z);   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
+  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); for (const z of S.z) if (z.hp <= 0) { nurseFall(z); bodyAdd(z); }   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) repelRaid(); if (tick % 15 === 7) hbTick(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); if (tick % 24000 === 0 && tick > 0) triggerTownEvent(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
   edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   gateTick();   /* 10l-gates.js */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */
+  if (tick % 30 === 11) cleanWatch(); if (tick % 15 === 3) cleanPill();
   if (tick % 100 === 0) for (const b of world.buildings) if (b.staff) { b.wsN = (b.wsN || 0) + 1; b.wsW = (b.wsW || 0) + (isWorking(b) ? 1 : 0); }
   if (tick % 60 === 30 && window.SND) { if (S.z.some((z) => z.hp > 0 && !z.zoo && ['zchase', 'zattack', 'zbash', 'zmarch'].includes(z.mode) && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) S.musDanger = tick + 1500; SND.music(isNight(), S.day); SND.danger((S.musDanger || 0) > tick, S.z.some((z) => z.boss && z.hp > 0 && !z.zoo) || S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human).length >= 25); }   /* 3D.255: a boss or a big crowd plays The Tide */   /* 3D.50 music follows the clock and the fighting */
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
@@ -13459,7 +13621,7 @@ function simTick() { Wd.touch(); cmdTick();
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
-window.ZHG = { ordMarks: () => ordMarks(), opLift: (s) => opLift(s), opLive: (p) => opLive(p), opClear: (x, y) => opClear(x, y), blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
+window.ZHG = { bodyVer: () => bodyVer, ordMarks: () => ordMarks(), opLift: (s) => opLift(s), opLive: (p) => opLive(p), opClear: (x, y) => opClear(x, y), blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
 const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); if (S.cut && S.cut.extras) l.push(...S.cut.extras); return l; };
 /* speed study (20 Dec): o.pv is only ever replaced by a new object (nobody writes into one), so the {x, y} this tick loop made last time can be
    written over in place. PV_OWN marks such an object with whom it was made for; anything else (a pv from a save, a scene, a copy of the person)
@@ -14303,7 +14465,7 @@ function showBackup(msg) {   /* in game (event log → Backup): export this town
   wireExport($('ib'), (m) => showBackup(m)); showPanel();
 }
 // test / debug hook (no effect on gameplay)
-window.ZH = { BUILD_TAG, isDaily, checkOk, checker, checkFor, checkGo, checksToday, mothNamed, fmName, RADIO_V, showFM, scHour, scStore, scTick, bleedBeat, bleedFrac, HEART_LOG, ORD_FX, ordFx, FIRST_NAMES, LAST_NAMES, STORY_NAMES, emote, carAlarm: (x, y) => carAlarm(x, y), alarmCands: (x, y) => alarmCands(x, y), facTier: (k) => facTier(k), facGear: (k) => facGear(k),  showGoals: () => showGoals(), showTrophies: () => showTrophies(), DF: () => DF(),  ARRIVE, TUNE,   /* balance knobs (tools/balance/README.md) */ shBot: { act: (c) => shAct(c), move: (at) => shMoveTo(at), call: (k) => shCall(k) },   /* 3D.130 orders without the screen, for the balance bot (tools/balance/sh_probe.py) */ CAMP_PLAN, get SH_ROOMS() { return SH_ROOMS; }, get SH_DOORS() { return SH_DOORS; }, SH_AX, SH_AY, shGridOf: () => shGrid(), shWorldOf: (x, y) => shWorld(x, y), showShPractice, shTap, showLegacy, legSel, crisisDaily, promoteSpec, promoteHyb, hybOptions, specWhy, needsBanner, setExpVeh: (k) => { expSel.veh = k || null; }, vehReady, VEH, vehArrive, vehBuildCart, vehRepair, vehDrive, unitPanel, raiderDown, spawn, spawnRaid, startStronghold, shCall, shEnd, shTick, SH_DEFS, shPower, STORY, fac, boom, upgradeTown, levelUpDone, earnBanner, rankConds, showUpgrade, showTown, supplyCap, matCap, scrapCap, zombieTypes, intro, INTRO, danger, powerTick, powered, gunners, tryTrap, trapAt, trapMap, trapMax, rearmAll, trapsSpent, helpReady, facilityRules, newJob, collectBonus, autoStaff, ECO, supplyCap, rationNeed, petCount, radioHelp, triggerTownEvent, foundryHour, allyDaily, threatNow, rollRaider, breatherWatch, graceOn, raidsOpen, FIRST_RAID_LVL, FIRST_BOSS_DAY, resMat, rpStarter, RP_STARTER, setHerbs, herbOn, HERB_RATE, collectBonus, BLEED_CALL, zPw, DAY_SLOW, DAY_WEAK, followPath, streetsFull, BOSS_WAIT_MAX, sweepOn, acquireEnemy, nearTown, townHurt, lvMs, lvTick, lvRush, rtText, LV_MIN, sitesAway, arriveGap, visitorArrival, gateAway, firstGift, stageCheck, guideProgress, FIRST_GIFTS, earlyWood, STARTS, finaleTick, finaleHour, crisisTick, CRISES, crisisHour, hordeStart, helpTick, ageOf, newcomer, mk, impactFx, note, downAlert, alertHub, bark, barkSomeone, craftTool, TOOLS, radioOk, lootReveal, lootEntries, showStash, dropBag, openBag, hqTier, canPay, bCost, upgradeBuilding, upgradeCheck, startErrand: (k, ms, d) => startErrand(k, ms, d), jobList: () => jobList(), newSite: (t, x, y) => { const d = DEFS[t], nb = { type: t, x, y, rot: 0, w: d.w, h: d.h, q: d.q, a: d.a, staff: null }; (S.sites ||= []).push(newJob(nb, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); return nb; }, upgradeTown, holdEvent, showUpgrade, rankConds, TOWN_EVENTS, RANK_REQ, ui, showBuildingInfo, showBuild, showTown, showSurvivors, STORY, bondOf, popCap, popNow, BANDAGE: () => BANDAGE_COST, repairBurnt, traderArrive, traderBuy, traderTrade, givePet, S, world, Wd, cam, project, unproject, insideBuilding, tapAt, unitPanel, doResearch, craft, RESEARCH, researched, upkeepTotal, equip, stat, ITEMS, stashAdd, expandTerritory, spawnRaid, spawnBoss, changeProfession, gainXp, SKILLS, isNight, startTool, updatePreview, centerOn, draw, simTick, step(n) { for (let i = 0; i < n; i++) simTick(); }, spawn, mk, get sel() { return sel; }, get preview() { return preview; }, get selected() { return selected; }, get tick() { return tick; }, serialize, saveGame, closeP, expAutoSquad, startExpedition, tripUpdate, showExpedition, expLocked, EXP_DEFS, showEventPopup, autoStaff, tryWall, killSurvivor, useBandage, upgradeBuilding, upgradeCheck, hourlyProduction, supplyStats, isWorking, supplyCap, DEFS, setDebug(v) { debug = v; }, finaleTest: () => finaleHour(), legacyDone, signalReady, startFinale, scoreOf, tryPost, postMax, encOdds, get saveBlocked() { return saveBlocked; }, get saveErr() { return saveErr; }, get loadedFrom() { return loadedFrom; }, get advShown() { return advShown; }, militia, setPolicy, policy, onShift, wreckSpots, pixelCacheSize: () => pixelCache.size, pixelCacheMB: () => Math.round([...pixelCache.values()].reduce((t, c) => t + c.width * c.height * 4, 0) / 1e5) / 10, econ, showResource, ECO, get objMarks() { return objMarks; }, alerts, note, sendDefender, get simSpeed() { return simSpeed; }, get repairFirst() { return repairFirst; }, demolish, BASE_TW, get groundChunks() { return groundChunks; } };
+window.ZH = { BUILD_TAG, CLEAN, bodies, bodyAdd, cleanSend, cleanLeft, cleanEst, showClean, pileSpot, pileHere, pileLight, pileCard, pileSeed, crewOf, cleanPill, isDaily, checkOk, checker, checkFor, checkGo, checksToday, mothNamed, fmName, RADIO_V, showFM, scHour, scStore, scTick, bleedBeat, bleedFrac, HEART_LOG, ORD_FX, ordFx, FIRST_NAMES, LAST_NAMES, STORY_NAMES, emote, carAlarm: (x, y) => carAlarm(x, y), alarmCands: (x, y) => alarmCands(x, y), facTier: (k) => facTier(k), facGear: (k) => facGear(k),  showGoals: () => showGoals(), showTrophies: () => showTrophies(), DF: () => DF(),  ARRIVE, TUNE,   /* balance knobs (tools/balance/README.md) */ shBot: { act: (c) => shAct(c), move: (at) => shMoveTo(at), call: (k) => shCall(k) },   /* 3D.130 orders without the screen, for the balance bot (tools/balance/sh_probe.py) */ CAMP_PLAN, get SH_ROOMS() { return SH_ROOMS; }, get SH_DOORS() { return SH_DOORS; }, SH_AX, SH_AY, shGridOf: () => shGrid(), shWorldOf: (x, y) => shWorld(x, y), showShPractice, shTap, showLegacy, legSel, crisisDaily, promoteSpec, promoteHyb, hybOptions, specWhy, needsBanner, setExpVeh: (k) => { expSel.veh = k || null; }, vehReady, VEH, vehArrive, vehBuildCart, vehRepair, vehDrive, unitPanel, raiderDown, spawn, spawnRaid, startStronghold, shCall, shEnd, shTick, SH_DEFS, shPower, STORY, fac, boom, upgradeTown, levelUpDone, earnBanner, rankConds, showUpgrade, showTown, supplyCap, matCap, scrapCap, zombieTypes, intro, INTRO, danger, powerTick, powered, gunners, tryTrap, trapAt, trapMap, trapMax, rearmAll, trapsSpent, helpReady, facilityRules, newJob, collectBonus, autoStaff, ECO, supplyCap, rationNeed, petCount, radioHelp, triggerTownEvent, foundryHour, allyDaily, threatNow, rollRaider, breatherWatch, graceOn, raidsOpen, FIRST_RAID_LVL, FIRST_BOSS_DAY, resMat, rpStarter, RP_STARTER, setHerbs, herbOn, HERB_RATE, collectBonus, BLEED_CALL, zPw, DAY_SLOW, DAY_WEAK, followPath, streetsFull, BOSS_WAIT_MAX, sweepOn, acquireEnemy, nearTown, townHurt, lvMs, lvTick, lvRush, rtText, LV_MIN, sitesAway, arriveGap, visitorArrival, gateAway, firstGift, stageCheck, guideProgress, FIRST_GIFTS, earlyWood, STARTS, finaleTick, finaleHour, crisisTick, CRISES, crisisHour, hordeStart, helpTick, ageOf, newcomer, mk, impactFx, note, downAlert, alertHub, bark, barkSomeone, craftTool, TOOLS, radioOk, lootReveal, lootEntries, showStash, dropBag, openBag, hqTier, canPay, bCost, upgradeBuilding, upgradeCheck, startErrand: (k, ms, d) => startErrand(k, ms, d), jobList: () => jobList(), newSite: (t, x, y) => { const d = DEFS[t], nb = { type: t, x, y, rot: 0, w: d.w, h: d.h, q: d.q, a: d.a, staff: null }; (S.sites ||= []).push(newJob(nb, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); return nb; }, upgradeTown, holdEvent, showUpgrade, rankConds, TOWN_EVENTS, RANK_REQ, ui, showBuildingInfo, showBuild, showTown, showSurvivors, STORY, bondOf, popCap, popNow, BANDAGE: () => BANDAGE_COST, repairBurnt, traderArrive, traderBuy, traderTrade, givePet, S, world, Wd, cam, project, unproject, insideBuilding, tapAt, unitPanel, doResearch, craft, RESEARCH, researched, upkeepTotal, equip, stat, ITEMS, stashAdd, expandTerritory, spawnRaid, spawnBoss, changeProfession, gainXp, SKILLS, isNight, startTool, updatePreview, centerOn, draw, simTick, step(n) { for (let i = 0; i < n; i++) simTick(); }, spawn, mk, get sel() { return sel; }, get preview() { return preview; }, get selected() { return selected; }, get tick() { return tick; }, serialize, saveGame, closeP, expAutoSquad, startExpedition, tripUpdate, showExpedition, expLocked, EXP_DEFS, showEventPopup, autoStaff, tryWall, killSurvivor, useBandage, upgradeBuilding, upgradeCheck, hourlyProduction, supplyStats, isWorking, supplyCap, DEFS, setDebug(v) { debug = v; }, finaleTest: () => finaleHour(), legacyDone, signalReady, startFinale, scoreOf, tryPost, postMax, encOdds, get saveBlocked() { return saveBlocked; }, get saveErr() { return saveErr; }, get loadedFrom() { return loadedFrom; }, get advShown() { return advShown; }, militia, setPolicy, policy, onShift, wreckSpots, pixelCacheSize: () => pixelCache.size, pixelCacheMB: () => Math.round([...pixelCache.values()].reduce((t, c) => t + c.width * c.height * 4, 0) / 1e5) / 10, econ, showResource, ECO, get objMarks() { return objMarks; }, alerts, note, sendDefender, get simSpeed() { return simSpeed; }, get repairFirst() { return repairFirst; }, demolish, BASE_TW, get groundChunks() { return groundChunks; } };
 Object.assign(window.ZH, { showMemories, radioHour, radio, news, chatTip, facText, facUnread, facTierUp, TIP_SAY, INTRO_B, NF, hvSend, hvOpen, hvDusk, hvBurst, hvReact, hvFlush, hvLog, hvQuiet, hvStartCheck, rankRoom, bedCount, newRoom, popText, orderRescue, focusBoss, ai, cmdPill, showInventory, hvPrev, showMessages, openMapSoon, ttJump, roomWhy, popCap, ttRun, menuPaused, madeIt, hasApp, appInstall, HV, resForecast, econ, expSel, cmdStart, cmdPanel, cmdEnd, medkits, engage, pickGear, gearUpgrade, upgradeSpots, havenReview, weekStart, addLoot, keepCap, });   /* 3D.67 test hooks */
 Object.assign(window.ZH, { forecastFor, STORY, BOSS_KINDS, quarDaily, quarClean, helixDaily, helixFree, helixStalkerDown, hollowDaily, facHour, foundryDaily });   /* V3D.17 test hooks */
 Object.assign(window.ZH, { CLASS_LIST, EXP_ENC, FIELD_CAP, GOALS_DAILY, Iso, MISSION_DEFS, OPTS, SLOT, TILE_PX, TRAITS, TWs, advisorTips, advisorUpdate, alertsTick, assignRescue, atPost, autoRepair, awayCredit, backupText, beginMission, bestDefender, bleedMax, bondsDaily, burnDown, careTicks, claimGoal, comebackConvoy, confirmPreview, currentObjective, dayKey, ecoLast24, encChoose, encDefault, encPopup, encResolve, endBuildMode, engaged, eventQueue, eventSchedule, bossNear, bossGap, expEncounter, expTraitLoot, fieldNotesHtml, findGaps, fitBoost, genFuel, goalsHtml, goalsTick, hDay, hardshipCheck, hitBuilding, hungryPen, importBackup, legacyCheck, lureFire, medicFindPatient, missionProgress, moveBuilding, newPet, newProduce, parseBackup, patrolDest, postsAssign, prodMult, pushUnitsOut, rally, rangeOf, ration, reloadGun, kidName, removePost, retreatCheck, retreatPct, rollTrait, rush, rushCheck, showPost, slotInfo, startAid, startFire, townAppeal, traderLeave, traitRange, trapOkTile, tryRoad, wallBroken, weaponOf });   /* test hooks read only by tests/run_tests.py (they had been pruned from the list above; when running tools/dce/prune.js, pass tests/run_tests.py as a user file) */

@@ -314,7 +314,7 @@ function hvRows(noTy) {
     if (m.w === 'call') { o += `<div class="hvRow"><span class="hvF0"></span>${callCard(m.t)}</div>`; continue; }
     if (m.w === 'phone') { o += `<div class="hvRow"><span class="hvF0"></span>${phoneCard(m.t.split('|')[0])}</div>`; continue; }
     if (m.w === 'paper') { o += `<div class="hvRow"><span class="hvF0"></span>${paperCard(m.t.split('|')[0])}</div>`; continue; }
-    if (m.w === 'pic') { const [by, cap] = m.t.split('|'); o += `${prev !== by ? `<div class="hvWho">${esc(by)}</div>` : ''}<div class="hvRow">${prev !== by ? hvFace(by, 28) : '<span class="hvF0"></span>'}<div class="hvPic">${PIC_ART[cap] ? `<img class="hvPicP" src="assets/phone/photo/${PIC_ART[cap]}.webp" alt="" draggable="false">` : '<div class="hvPicI">📷</div>'}<div class="hvPicC">${esc(cap)}</div></div></div>`; prev = by; continue; }   /* a photo from the story, a stand-in with its caption */
+    if (m.w === 'pic') { const [by, cap] = m.t.split('|'); o += `${prev !== by ? `<div class="hvWho">${esc(by)}</div>` : ''}<div class="hvRow">${prev !== by ? hvFace(by, 28) : '<span class="hvF0"></span>'}<div class="hvPic">${PIC_ART[cap] ? `<img class="hvPicP" src="assets/phone/photo/${PIC_ART[cap]}.webp" alt="" draggable="false">` : '<div class="hvPicI">📷</div>'}<div class="hvPicC">${esc(cap)}</div>${PIC_ART[cap] === 'burn_pile' && S.pile && S.pile.n && !S.pile.lit ? '<button class="hvPileB">See the pile</button>' : ''}</div></div>`; prev = by; continue; }   /* a photo from the story, a stand-in with its caption */
     if (m.w === 'photo') { o += `<div class="hvRow"><span class="hvF0"></span><div class="hvPhoto">${MADE_PHOTO}</div></div>`; continue; }
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
@@ -326,6 +326,7 @@ function hvChips() { const H = hv(), T = HV[H.cur]; return T && !(H.doneK || {})
 function hvWire() {
   const H = hv(), back = hvBack;
   if ($('hvHow2')) $('hvHow2').onclick = () => { hvAsk(); if (!hvFast()) hvThreadUpd(); else showHaven(back); };
+  { const pb = [...$('ib').querySelectorAll('.hvPileB')]; for (const b of pb) b.onclick = () => pileShow(); }   /* the burn pile Lena means */
   if ($('hvShow2')) $('hvShow2').onclick = () => hvShowMe();
   if ($('hvOn')) $('hvOn').onclick = () => { const m = H.msgs[H.msgs.length - 1]; if (!m || m.t !== 'on it') { hvBurst([{ w: 'me', t: 'on it' }, { rx: ['Marcus', '👍'] }]); } H.head = 0; H.headBack = 0; hvHead(); closeP(); };   /* 3D.539: Marcus puts a thumb on it */
 }
