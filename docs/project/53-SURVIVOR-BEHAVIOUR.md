@@ -410,3 +410,13 @@ The auditor saw 1.5 deaths per run with the new behaviour and 0.8 without (10 ru
 No clear change in deaths. Every death came from bite fever, a trip, or the stronghold fight already under way in the save; none died in a town fight. Same seed side by side: the new behaviour has more deaths in 6 seeds, fewer in 5, equal in 1.
 
 The auditor's own test, repeated with more runs (their script `soak_ab_3D599.js`: 5 days from the level 20 save at 23:00 on day 133, no bot; "off" = ZH_HB=0 and ZH_CLOCK=0; deaths = S.fallen growth): 40 runs each. On: 1.05 ± 0.14 deaths per run. Off: 1.23 ± 0.20. Almost all were bite fever. Their 10-run gap (1.5 vs 0.8) was chance. No clear change in deaths.
+
+## Gates and swarms (3D.644, live, version 482, 23 Dec, 12:53 New York time)
+
+Owner: "When the gate open, the zombie will come in too if there is a swarm of them at that gate, the gate will be pushed open. Update the human behavior to interact with this." Code: `src/game/10l-gates.js`; off with `window.ZH_GATES = 0`; check `tools/qa/gate_push_check.js`; clip `tools/qa/gate_push_clip.js`; numbers in `tools/balance/gates_dec23/results.md`.
+
+- Three or more zombies right at a gate (1.7 tiles) are a swarm; a Brute, a Riot or an Alpha counts as two, a boss as three. When one of our people opens that gate, it is pushed wide and they walk in. A gate nobody opens still has to be broken down.
+- People look first: they take another gate. If every gate has a swarm, those inside stay in, and those outside keep their distance and call for help, up to about an hour of game time, then run for it. Someone being chased takes cover on their side or runs in. Nobody waits who is starving, carrying or fetching somebody, or under the player's orders.
+- Fighters gather behind a gate and go out together once there are enough of them (one for every 1.5 zombies).
+- A pushed gate: fighters near by go for the zombies at it, then whoever is nearest leans on it until it is shut. An alert shows it.
+- The trader, medics and vehicles don't trigger the push.

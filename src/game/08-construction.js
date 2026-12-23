@@ -198,6 +198,7 @@ const ENCLOSED = (b) => !OPEN_AIR.has(b.type) && DEFS[b.type];
 function startHide(s, z) {   // non-fighters run for the nearest enclosed building (inside = safe); cornered = fight back
   let best = null, bs = 1e9;
   for (const b of world.buildings) { if (!ENCLOSED(b)) continue; const dp = Wd.doorPoint(b), sc = dist(s.w, dp) - .6 * dist(z.w, dp); if (sc < bs) { bs = sc; best = b; } }
+  if (best && gpHeld() && gateCover(s, best)) { let b2 = null, s2 = 1e9; for (const b of world.buildings) { if (b === best || !ENCLOSED(b)) continue; const dp = Wd.doorPoint(b), dd = dist(s.w, dp), sc = dd - .6 * dist(z.w, dp); if (dd < 12 && sc < s2 && !gateCover(s, b)) { s2 = sc; b2 = b; } } if (b2) best = b2; }   /* 10l-gates.js: cover on this side of a gate with a swarm at it */
   const d = dist(s.w, z.w), cornered = d < .7 && z.target === s && ['zattack', 'zrecover'].includes(z.mode) && (!best || dist(s.w, Wd.doorPoint(best)) > 2.5);
   if (!best || cornered) { engage(s, z); s.why = `Cornered by a ${zombieTypes[z.type].name}`; return; }
   s.facility = null; s.activity = null; s.dest = null; s.path = null; s.purpose = null; s.target = null;

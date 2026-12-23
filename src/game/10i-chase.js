@@ -31,7 +31,7 @@ function chMap() {   /* which tiles hang together for a zombie, the steps betwee
   let n = 0; const Q = new Int32Array(N);
   for (let s = 0; s < N; s++) { if (!ok[s] || lab[s] >= 0) continue; let h = 0, t = 0; Q[t++] = s; lab[s] = n;
     while (h < t) { const c = Q[h++], m = go[c]; for (let d = 0; d < 4; d++) if (m & (1 << d)) { const k = c + CH_DX[d] * ROWS + CH_DY[d]; if (lab[k] < 0) { lab[k] = n; Q[t++] = k; } } } n++; }
-  M.fronts = []; for (const e of world.edges.values()) { if (e.broken) continue; const [a, b] = Wd.edgeTiles(e); if (!at(a.x, a.y) || !at(b.x, b.y)) continue; const ka = a.x * ROWS + a.y, kb = b.x * ROWS + b.y; if (lab[ka] === lab[kb]) continue; const m = wc(e);
+  M.fronts = []; for (const e of world.edges.values()) { if (e.broken || e.open) continue; const [a, b] = Wd.edgeTiles(e); if (!at(a.x, a.y) || !at(b.x, b.y)) continue; const ka = a.x * ROWS + a.y, kb = b.x * ROWS + b.y; if (lab[ka] === lab[kb]) continue; const m = wc(e);
     M.fronts.push({ e, m, k: ka, out: lab[ka], in: lab[kb] }, { e, m, k: kb, out: lab[kb], in: lab[ka] }); }
   M.fields.clear(); M.feet = new WeakMap(); M.folkAt = -1e9; return M;
 }
@@ -51,7 +51,7 @@ function chField(M, k) {   /* steps (10 a tile, 14 a corner) from every tile to 
 function chFoot(M, s, lab) {   /* the piece nearest to a person on the side of part lab: { e, m, k }, or null */
   let H = M.feet.get(s); if (!H) M.feet.set(s, H = new Map()); const o = H.get(lab); if (o && tick >= o.t && tick - o.t < CH.foot) return o.f;
   const sl = chLabOf(M, s), op = typeof opUp === 'function' ? opUp(s) : null, p = op ? opFoot(op) : s.w, was = o && o.f; let best = null, bd = 1e9;
-  if (sl >= 0) for (const f of M.fronts) { if (f.out !== lab || f.in !== sl || f.e.broken) continue; const d = Math.hypot(f.m.x - p.x, f.m.y - p.y) - (was && was.e === f.e ? .08 : 0); if (d < bd) { bd = d; best = f; } }   /* the piece it had, unless another is clearly nearer (no flicker) */
+  if (sl >= 0) for (const f of M.fronts) { if (f.out !== lab || f.in !== sl || f.e.broken || f.e.open) continue; const d = Math.hypot(f.m.x - p.x, f.m.y - p.y) - (was && was.e === f.e ? .08 : 0); if (d < bd) { bd = d; best = f; } }   /* the piece it had, unless another is clearly nearer (no flicker) */
   H.set(lab, { t: tick, f: best }); return best;
 }
 function chFolk(M) {   /* everyone a zombie could be after, looked up six times a second for the whole horde */
@@ -80,7 +80,7 @@ function chGo(z, M, f, sp) {   /* one step along the wall toward front f; there,
   moveSlide(z, t, sp); return true;
 }
 function chBreach(z, M, lab) {   /* a breaker's piece: the nearest gate, else the weakest piece; it keeps to its choice */
-  const has = (f) => f.out === lab && !f.e.broken; if (z.brk && tick < z.brkT) { const f = M.fronts.find((q) => q.e === z.brk && has(q)); if (f) return f; }
+  const has = (f) => f.out === lab && !f.e.broken && !f.e.open; if (z.brk && tick < z.brkT) { const f = M.fronts.find((q) => q.e === z.brk && has(q)); if (f) return f; }
   const full = new Set(chFolk(M).map((q) => chLabOf(M, q.s))); let best = null, bs = 1e9, gate = false;
   for (const f of M.fronts) { if (!has(f) || !full.has(f.in)) continue; const g = f.e.type === 'gate', d = Math.hypot(f.m.x - z.w.x, f.m.y - z.w.y); if (gate && !g) continue; const sc = g ? d : f.e.hp + d * 6; if ((g && !gate) || sc < bs) { gate = g; bs = sc; best = f; } }
   z.brk = best && best.e; z.brkT = tick + 1800; return best;

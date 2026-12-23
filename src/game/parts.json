@@ -80,6 +80,10 @@
   "starts": "/* ---------------- fighters clean up along the fence; zombies come to it ----------------"
  },
  {
+  "file": "10l-gates.js",
+  "starts": "/* ---------------- a swarm pushes an opened gate; people mind the gates ----------------"
+ },
+ {
   "file": "10l-cleanup.js",
   "starts": "/* ---------------- the clean-up: bodies stay where they fell, a crew carts them out, you light the pile ----------------"
  },

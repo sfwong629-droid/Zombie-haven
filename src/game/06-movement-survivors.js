@@ -47,7 +47,8 @@ function doorSides(b) { const out = [], seen = new Set();
   for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
     if (seen.has(k) || Wd.buildingAt(world, nx, ny) === b || !Wd.walkable(world, nx, ny) || !Wd.stepOk(world, x, y, nx, ny)) continue; seen.add(k); out.push({ x: nx, y: ny }); }
   return out; }
-function personPath(from, to, wallCost = 0, avoid = null) {   /* findPath for people, leaving and entering by an open side when a door is shut; { p, exit } */
+function personPath(from, to, wallCost = 0, avoid = null, mind = false) {   /* mind: not through a gate with a swarm at it (10l-gates.js) */
+  if (mind) { world.mindGates = true; try { return personPath(from, to, wallCost, avoid); } finally { world.mindGates = false; } }   /* findPath for people, leaving and entering by an open side when a door is shut; { p, exit } */
   const fb = Wd.buildingAt(world, from.x, from.y), tb = Wd.buildingAt(world, to.x, to.y);
   const fs = fb && fb !== tb && doorShut(fb) ? doorSides(fb) : [], ts = tb && tb !== fb && doorShut(tb) ? doorSides(tb) : [];
   if (!fs.length && !ts.length) return { p: Wd.findPath(world, from, to, false, wallCost, avoid), exit: null };
@@ -62,6 +63,7 @@ function followPath(o, goal, sp) {
 }
 const fpGo = (o, p, sp, curvy) => (curvy ? steer(o, p, sp) : stepToward(o, p, sp));
 function followPath0(o, goal, sp) {
+  if (o.job !== undefined && (o.gateW || GPM.held > 0)) { const r = gateLook(o); if (r) return r; }   /* 10l-gates.js: a swarm at a gate */
   { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y), same = o.arrG && Math.abs(o.arrG.x - goal.x) < .01 && Math.abs(o.arrG.y - goal.y) < .01; o.nearT = dG < .5 ? (o.nearT || 0) + 1 : 0;
     if (dG < .03 || o.nearT > 45 || (same && dG < 1.3)) { o.path = null; o.pathGoal = null; o.moving = false; o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } }   /* 3D.59 owner's tracker log (Maya): someone already on their goal never re-paths, and someone kept off it by another person standing there (the anti-overlap push) stops at arm's length instead of walking in place forever */   /* 3D.59 owner's tracker log: someone already standing on their goal never re-paths (a goal on a building footprint sent them out to the door and back in, forever: the chat moonwalk) */
   const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !isNight()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
@@ -70,7 +72,8 @@ function followPath0(o, goal, sp) {
   const gt = tileOf(goal), gk = gt.x + ',' + gt.y;
   if (!o.path || o.pathGoal !== gk + (o.wallCost ? '#w' : '') || o.pathVer !== world.ver) {
     const fresh = o.pathGoal !== gk + (o.wallCost ? '#w' : '');
-    const person = o.job !== undefined || o.human, pp = person ? personPath(tileOf(o.w), gt, o.wallCost || 0) : null;
+    const person = o.job !== undefined || o.human, gr = o.job !== undefined && gpHeld() ? gateRoute(o, tileOf(o.w), gt, o.wallCost || 0) : null; if (gr && gr.r) return gr.r;
+    const pp = gr ? gr.pp : person ? personPath(tileOf(o.w), gt, o.wallCost || 0) : null;
     const p = person ? pp.p : Wd.findPath(world, tileOf(o.w), gt, true, o.wallCost || 0); o.pathGoal = gk + (o.wallCost ? '#w' : ''); o.pathVer = world.ver;
     if (!p) { o.path = null; return 'fail'; }
     if (fresh) { o.tripLen = p.length; o.prog = null; o.reroute = 0; }   /* 3D.260 bug B20 (bug sweep): a new trip starts its own progress check; the last trip's checkpoint, taken before they stood still at work or in bed, made over half of all "Couldn't reach it" give up on the first step */   /* 3D.189 how long this trip was when it began: short trips are walked */
@@ -99,7 +102,7 @@ function followPath0(o, goal, sp) {
     if (net < .12) { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y);
       if (dG >= 1.3 && o.job !== undefined && (o.reroute || 0) < 3 && S.sv.some((q) => q !== o && q.w && q.hp > 0 && !insideBuilding(q) && Math.hypot(q.w.x - o.w.x, q.w.y - o.w.y) < 1.1)) {   /* 3D.264 bug B23 (owner: "they should auto try to find another path"): someone in the way: find a way round the people standing about (up to 3 tries) instead of giving up */
         const me = tileOf(o.w), avoid = new Set(); for (const q of S.sv) if (q !== o && q.w && q.hp > 0 && !insideBuilding(q) && Math.hypot(q.w.x - o.w.x, q.w.y - o.w.y) < 6) { const t = tileOf(q.w); if ((t.x !== gt.x || t.y !== gt.y) && (t.x !== me.x || t.y !== me.y)) avoid.add(t.x + ',' + t.y); }
-        const p = personPath(me, gt, o.wallCost || 0, avoid).p;
+        const p = personPath(me, gt, o.wallCost || 0, avoid, gpHeld() && !gpMust(o)).p;
         if (p) { o.reroute = (o.reroute || 0) + 1; o.path = p.map((q, i) => curvy && i < p.length - 1 ? { x: q.x + .5 + (rnd() - .5) * .3, y: q.y + .5 + (rnd() - .5) * .3 } : tc(q.x, q.y)); o.pathGoal = gk + (o.wallCost ? '#w' : ''); o.pathVer = world.ver; o.stuck = 0; o.prog = { x: o.w.x, y: o.w.y, t: tick }; return 'moving'; } }
       o.path = null; o.pathGoal = null; o.moving = false; o.prog = null; o.reroute = 0; if (dG < 1.3) { o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } return 'fail'; } }
   return 'moving';

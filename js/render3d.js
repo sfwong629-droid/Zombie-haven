@@ -1157,7 +1157,7 @@ function buildGates(elist) {   /* into wallGroup, each time the walls are redraw
   if (list.length) { const L = leafGeo(-1), R = leafGeo(1);
     for (const e of list) { const v = e.s === 'v', key = e.s + e.x + ',' + e.y, m = gateMem.get(key) || { a: 0, f: 0, q: 0, dir: 1, hold: 0, rest: true }; gateMem.set(key, m); keep.add(key);
       const leaves = [-1, 1].map((k) => { const g = (k < 0 ? L : R).clone(), u = ((v ? e.y : e.x) + .5) * T + k * GATE.hinge, n = (v ? e.x : e.y) * T; g.position.set(v ? n : u, 0, v ? u : n); wallGroup.add(g); return { g, k }; });
-      const o = { v, x: e.x, y: e.y, n: v ? e.x : e.y, u: v ? e.y : e.x, m, leaves }; gateList.push(o); poseGate(o); } }
+      const o = { e, v, x: e.x, y: e.y, n: v ? e.x : e.y, u: v ? e.y : e.x, m, leaves }; gateList.push(o); poseGate(o); } }
   for (const k of gateMem.keys()) if (!keep.has(k)) gateMem.delete(k);
 }
 function poseGate(o) { for (const { g, k } of o.leaves) g.rotation.y = o.v ? -Math.PI / 2 - k * o.m.a : k * o.m.a; }   /* m.a > 0: swung towards +x (a gate on a north-south line) or +y */
@@ -1186,6 +1186,7 @@ function syncGates(dt) {
       const c = gateCross(o, p, p.s); if (c && p.v > .05 && (c.d < GATE.near + p.r || c.d < p.v * GATE.ahead + p.r) && c.d < best) { best = c.d; dir = c.dir; }
       if (u > -.1 && u < 1.1 && n * m.dir > -.15 - p.r && n * m.dir < .55 + p.r) stay = true; }   /* in the opening, or where the leaves stand */
     const busy = stay && m.q > .2;
+    if (o.e.open) { m.dir = o.e.openDir || 1; dir = m.dir; }   /* a swarm pushed it (src/game/10l-gates.js): it stands wide until somebody shuts it */
     if (dir && !busy) m.dir = dir;   /* nobody in the way: it swings the way this one is walking, through shut if it was still closing */
     m.hold = dir || busy ? .25 : Math.max(0, m.hold - dt);
     const want = m.hold > 0 ? GATE.open * m.dir : 0, was = m.a, k = want ? GATE.kOpen : GATE.kShut; m.q = Math.abs(want); m.f += (want - m.f) * (1 - Math.exp(-dt * k)); m.a += (m.f - m.a) * (1 - Math.exp(-dt * k));
@@ -3823,7 +3824,7 @@ function renderInk() {
   renderer.setRenderTarget(null);
   const u = inkMat.uniforms, ppu = (G.BASE_TW / 2 * G.cam.z) / (T / SQ2);   // CSS px per world unit
   u.tCol.value = inkRT.texture; u.tDep.value = nrmRT.depthTexture; u.tNrm.value = nrmRT.texture; u.px.value.set(1 / _db.x, 1 / _db.y);
-  u.near.value = cam.near; u.far.value = cam.far; u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; if (DEF_INK === 'thin') u.r.value *= .5; u.strength.value = DEF_INK === 'none' ? 0 : DEF_INK === 'thin' ? .7 : .9;
+  u.near.value = cam.near; u.far.value = cam.far; u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; { const thin = (G.thinInk && G.thinInk()) || DEF_INK === 'thin'; if (thin) u.r.value *= .5; u.strength.value = DEF_INK === 'none' ? 0 : thin ? .7 : .9; }   /* owner 23 Dec: Settings → Thinner outlines (half as thick, a little lighter); the look study's ?defink= too */
   renderer.render(inkScene, inkCam);
 }
 function inkButton() {
