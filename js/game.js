@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.625', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.626', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -7178,6 +7178,7 @@ function showEventPopup(o) { for (const k of ['ctx', 'text']) if (typeof o[k] ==
   if (o.encRef) eventQueue.unshift(o); else eventQueue.push(o); nextEventPopup(); }   /* 3D.172 round 3: a trip card goes to the front, so it is not decided while it waits behind a move-in request */
 function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
+  if (S.cut) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
   if (eventQueue[0].live && menuPaused()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* 3D.486 bug B53: "Noah wants in" opened over the open Inventory; the newcomer waits at the gate until the menu closes */
   const e = eventQueue.shift(); if (e.valid && !e.valid()) return nextEventPopup(); curEv = e; modalOpen = true;   /* 3D.169 round 2: a trip card that waited behind another card could already be decided */
   const bt = e.buttons && e.buttons.length ? e.buttons : [{ label: 'OK' }];
@@ -12349,7 +12350,7 @@ function cutUi(on) {
   if (!on) { if (el) el.remove(); document.getElementById('app').classList.remove('cutMode'); return; }
   if (!document.getElementById('cutCss')) { const st = document.createElement('style'); st.id = 'cutCss'; st.textContent = `#app.cutMode #plaque,#app.cutMode #quest,#app.cutMode #adv,#app.cutMode #lmenu,#app.cutMode #gauge,#app.cutMode #btnHome,#app.cutMode #zoom,#app.cutMode #alerts,#app.cutMode #bottom,#app.cutMode #requestBox,#app.cutMode #nBot,#app.cutMode #nTop,#app.cutMode #nudge{display:none!important}
 #cutBox{position:fixed;inset:0;z-index:60;pointer-events:auto;touch-action:none}#cutBox .bar{position:absolute;left:0;right:0;height:calc(11% + 120px + env(safe-area-inset-top,0px));background:#0d0a07;border-radius:0;transition:height .6s}/* 3D.376 (W277): the black bars run 120 px above and 200 px below the box, so on the iPhone's Home Screen copy (where iOS reports a shorter screen) nothing shows past them */ #cutBox .bar.t{top:-120px}#cutBox .bar.b{bottom:-200px;height:calc(15% + 200px + env(safe-area-inset-bottom,0px))}
-#cutBox .sub{position:absolute;left:0;right:0;bottom:calc(3% + env(safe-area-inset-bottom,0px));padding:0 max(16px,env(safe-area-inset-left,0px));text-align:center;font:600 clamp(15px,2.4vw,21px)/1.3 system-ui,sans-serif;color:#f3e6c8;text-shadow:0 2px 0 #000;min-height:2.6em}#cutBox .sub b{color:#f0b84a}#cutBox .sub i{font-style:normal;font-weight:500;color:#bfae8a;font-size:.8em}body:has(#cutBox) #srPill,body:has(#cutBox) #hvHead,body:has(#cutBox) #hvRing{display:none!important}/* W313: the Search pill (and the chat head) stay hidden during the scene */
+#cutBox .sub{position:absolute;left:0;right:0;bottom:calc(3% + env(safe-area-inset-bottom,0px));padding:0 max(16px,env(safe-area-inset-left,0px));text-align:center;font:600 clamp(15px,2.4vw,21px)/1.3 system-ui,sans-serif;color:#f3e6c8;text-shadow:0 2px 0 #000;min-height:2.6em}#cutBox .sub b{color:#f0b84a}#cutBox .sub i{font-style:normal;font-weight:500;color:#bfae8a;font-size:.8em}body:has(#cutBox) :is(#nfBox,#lpIsl,#lpCard,#fpMks,#bdBox,#cmdPanel,#expBar,#eventModal,#confirmBar,#stStrip),body:has(#cutBox) #srPill,body:has(#cutBox) #hvHead,body:has(#cutBox) #hvRing{display:none!important}/* W313: the Search pill (and the chat head) stay hidden during the scene */
 #cutBox .ttl{position:absolute;top:calc(2.6% + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font:800 clamp(14px,2vw,18px)/1 system-ui,sans-serif;letter-spacing:.2em;color:#bfae8a;text-transform:uppercase}
 #cutBox .skip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(11% + env(safe-area-inset-top,0px) + 10px);background:rgba(13,10,7,.75);color:#f3e6c8;border:1.5px solid #6d5a3c;border-radius:8px;padding:7px 14px;font:700 14px system-ui,sans-serif;cursor:pointer}
 #cutBox.out .bar{height:0}#cutBox.out .sub,#cutBox.out .ttl,#cutBox.out .skip{opacity:0;transition:opacity .4s}`; document.head.appendChild(st); }
@@ -12386,7 +12387,7 @@ function cutEnd(skip) {
 }
 const INTRO_B = ['generator', 'fuelstill', 'ammobench', 'ammofactory', 'pump', 'greenhouse', 'coldstore', 'radio', 'armory', 'workshop', 'barracks', 'hospital', 'quarry', 'lumber', 'pallet'];
 function introTick() {   /* every few seconds: what is new on screen? */
-  if (tick % 60) return; try { scTick(); scDay1Tick(); } catch (e) { /* a scene never stops the game */ } S.intro = S.intro || {}; if (tick % 240 === 120) { hvStartCheck(); tutTick(); }
+  if (tick % 60) return; try { scTick(); scDay1Tick(); } catch (e) { /* a scene never stops the game */ } if (S.cut) return;   /* W328: a scene has just begun: the tips wait for the next round */ S.intro = S.intro || {}; if (tick % 240 === 120) { hvStartCheck(); tutTick(); }
   if (S.day <= 1 && S.hour < 9) for (const q of S.sv) S.intro['job:' + q.job] = S.intro['job:' + q.job] || 1;   /* the starting crew needs no introduction */
   for (const z of S.z) if (z.hp > 0 && !z.zoo && z.mode !== 'appear') { if (z.type === 'boss') { if (intro('boss:' + (z.bk || 'mutant'))) return; } else if (intro('z:' + z.type)) return; }
   for (const q of S.sv) if (intro('job:' + q.job)) return;
@@ -12836,8 +12837,10 @@ CUTS.farm = { title: '', hr: 5.72,
     { hr: 5.98, hrV: .01, pre: .8, post: 2.2, do: [() => { SFX('dawn'); if (window.SND) SND.music(false, S.day); }], lines: [{ who: 'Marcus', text: 'You got us out of there{, me}. So you tell us what we do next.' }] },
   ] };
 CUTS.charger = { title: '', hr: null, shots: [{ cam: { x: 'crew', y: 0, z: 2.5, move: 0 }, pre: .9, post: 1.0, lines: [{ who: 'Ben', text: "My uncle kept an old wind-up charger. Give me your phone and I'll get it going." }] }] };
+const scOn = (n) => { const q = sceneWho(n); return { x: q.w.x, y: q.w.y, z: 2.4, move: 0 }; };
 CUTS.dusk = { title: 'Dusk', hr: null, shots: [
-  { cam: { x: 'crew', y: 0, z: 2.4, move: 0 }, pre: .8, post: .3, lines: [{ who: 'Lena', text: 'who is this guy? he sounds so lonely. i kind of like him' }, { who: 'Marcus', text: "He's right, they come when it gets dark. We need a fence up." }] },
+  { cam: () => scOn('Lena'), pre: .8, post: .3, lines: [{ who: 'Lena', text: 'who is this guy? he sounds so lonely. i kind of like him' }] },   /* W328: the picture is on whoever speaks. It was on the middle of the four, who at dusk are all over the town, so nobody was in it */
+  { dip: 1, cam: () => scOn('Marcus'), pre: .5, post: .3, lines: [{ who: 'Marcus', text: "He's right, they come when it gets dark. We need a fence up." }] },
   { cam: { x: 22, y: 5.4, z: 1.45, move: 3.2 }, pre: .2, post: 1.4, lines: [] }] };
 CUTS.dawn = { title: 'Day 2 · 06:00', hr: null,
   setup(C, crew) { const h = world.buildings.find((b) => b.type === 'hq') || { x: 14, y: 17, w: 3, h: 3 }, px = h.x + h.w + 1.3, py = h.y + h.h * .5; C.props = { pit: { x: px, y: py, lit: 1 } };
@@ -12863,7 +12866,8 @@ function cutChoice(cb) {
   const pick = (k) => { if (done) return; done = true; el.remove(); cb(k); }; el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pick(b.dataset.k); }; }); return pick;
 }
 /* Day 1's scenes: only in a safe moment (nobody of the dead near the four, no card open); once each; only in a town that started through Hello (S.sc2) */
-function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen) return false; if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); return !S.z.some((z) => z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
+function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen || sel || moving || CMD) return false;   /* W328: nor while you are placing a building or leading the fighters */ if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); if (crew.some((q) => ['away', 'down', 'hospital'].includes(q.mode))) return false;   /* W328: the scene stands the four up and sends them back to town, so it waits until they are all there and on their feet */
+  return !S.z.some((z) => z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
 function scDay1Tick() {
   const D = S.sc2; if (!D || S.cut) return;
   if (!D.dusk && S.day === 1 && S.hour >= 19 && S.hour < 24 && (S.hour > 19 || tick % 1000 > 300) && scSafe()) { D.dusk = 1; playCut('dusk', { after: (sk) => hvDusk(!sk) }); }   /* overnight bug hunt, 20 Dec: the chat's echo of Moth's first call (22-STORY-TEXTS 3.15) was never sent: hvDusk had no caller */
@@ -13004,6 +13008,7 @@ function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two si
 }
 /* 3D.159 owner: People, Build, Town and a survivor's details pause the game (a "Paused" chip shows); map pop-ups, news and the radio do not */
 let menuEl = null; const menuPaused = () => { if (lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
+const sceneRuns = () => !!(S.cut && S.cut.scene) && !lockOn();   /* W328: a scene keeps its own time: no card or menu under it can stop it. Only the lock screen, which lies over it, does */
 /* 3D.160 the UX study: nights never become waiting. Once every walker is down, a "Skip to dawn" button fast-forwards to 06:00;
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is
    "Fast-forward to the next wave" and stops when that wave arrives. */
@@ -13042,7 +13047,7 @@ function loadScreen(on) {
    skipped in between. ?fps=60 lifts the cap (for a before/after).
    3D.348: while a menu or a card is open the game is paused and the town only shows behind the glass: 5 frames a second. */
 const FPS_CAP = Math.max(10, Math.min(120, +QS.get('fps') || 30)); let lastDraw = -1e9;
-function frame(t) { if (titleOn) { const k = t / 1000; centerOn(7.5 + OFF + Math.sin(k * .07) * 3, 10 + OFF + Math.cos(k * .05) * 2.5, Math.max(.8, Math.min(1.2, VW / 400))); } if (!last) last = t; const wOK = titleOn || worldReady(); acc += modalOpen || titleOn || menuPaused() || !wOK ? 0 : Math.min(100, t - last) * (CMD ? 1 : simSpeed);   /* 3D.449: 1x while you lead the fighters. Overnight horde run (20 Dec): the world's loading is checked even while a card or the lock screen holds the clock, else its loading screen stayed over them for good */ last = t; let n = 0; const cap = skipping ? 30 : 12, k0 = tick; hubInFrame = true; try { while (acc >= STEP && n < cap) { simTick(); acc -= STEP; n++; } } finally { hubInFrame = false; } if (n === cap) acc = 0; if (n ? Math.floor(tick / 30) !== Math.floor(k0 / 30) : !(tick % 30) || (skipping && modalOpen)) skipDawnTick();   /* overnight horde run (20 Dec): every 30 steps passed, not only a frame that ends on one (at 30 steps a frame the remainder never changed and Skip to dawn never ended) */ const still = !titleOn && (modalOpen || menuPaused()); if (t - lastDraw >= (still ? 200 : 1000 / FPS_CAP) - 2) { lastDraw = t; drawSmooth(modalOpen ? 1 : Math.min(1, acc / STEP)); } if (hubLayQ) hubPlace(); requestAnimationFrame(frame); }   /* speed study: the alert button's place, read once at the end of the frame */
+function frame(t) { if (titleOn) { const k = t / 1000; centerOn(7.5 + OFF + Math.sin(k * .07) * 3, 10 + OFF + Math.cos(k * .05) * 2.5, Math.max(.8, Math.min(1.2, VW / 400))); } if (!last) last = t; const wOK = titleOn || worldReady(); acc += titleOn || !wOK || (!sceneRuns() && (modalOpen || menuPaused())) ? 0 : Math.min(100, t - last) * (CMD ? 1 : simSpeed);   /* 3D.449: 1x while you lead the fighters. Overnight horde run (20 Dec): the world's loading is checked even while a card or the lock screen holds the clock, else its loading screen stayed over them for good */ last = t; let n = 0; const cap = skipping ? 30 : 12, k0 = tick; hubInFrame = true; try { while (acc >= STEP && n < cap) { simTick(); acc -= STEP; n++; } } finally { hubInFrame = false; } if (n === cap) acc = 0; if (n ? Math.floor(tick / 30) !== Math.floor(k0 / 30) : !(tick % 30) || (skipping && modalOpen)) skipDawnTick();   /* overnight horde run (20 Dec): every 30 steps passed, not only a frame that ends on one (at 30 steps a frame the remainder never changed and Skip to dawn never ended) */ const still = !titleOn && !sceneRuns() && (modalOpen || menuPaused()); if (t - lastDraw >= (still ? 200 : 1000 / FPS_CAP) - 2) { lastDraw = t; drawSmooth(modalOpen ? 1 : Math.min(1, acc / STEP)); } if (hubLayQ) hubPlace(); requestAnimationFrame(frame); }   /* speed study: the alert button's place, read once at the end of the frame */
 document.addEventListener('visibilitychange', () => { if (window.SND) SND.pause(document.hidden); if (document.hidden) { hiddenAt = Date.now(); saveGame(); } else { last = 0; tripUpdate(); expTick(); if (hiddenAt) { awayCredit(Date.now() - hiddenAt); hiddenAt = 0; } } }); window.addEventListener('pagehide', saveGame);
 
 /* ---------------- init ---------------- */
