@@ -65,7 +65,7 @@
 **Step 4 · The four tell you what's needed** · 💬, with Show me (the missions below)
 - 💬 Ben, coming out of the barn with a hand-crank charger: "My uncle kept an old wind-up charger. Give me your phone and I'll get it going." **polished**
 
-**Step 5 · A signal at dusk** · texts from Dusk Radio in The Haven (W332, 3D.638)
+**Step 5 · A signal at dusk** · texts from Dusk Radio in The Haven (W332, 3D.639)
 1. 📻 "...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet."
 2. 📻 "This is Dusk Radio. If your phone says DuskNet, that's my mast. It carries texts, and it carries me. That's about all it does." **polished**
 3. 📻 "I'll be here all night. I'm always here all night."
@@ -822,7 +822,7 @@ Each card keeps its icon and "Installed ✓"; the line before it is new, in the 
 - [explore] today card by Amy "Amy found a road map." → **new** Amy: "I found a road map in the shed, so I put it on your phone." · **new** Lena: "ooh let's go somewhere"
 
 ### 3.15 Dusk · Moth's first call (45, "Day 1") · echo in the chat
-*(W332, 3D.638: his three lines of Day 1, step 5 come first, as texts from Dusk Radio in this chat. No scene.)*
+*(W332, 3D.639: his three lines of Day 1, step 5 come first, as texts from Dusk Radio in this chat. No scene.)*
 - Lena · **keep** *(approved)*: "who is this guy? he sounds so lonely. i kind of like him"
 - Marcus · **keep** *(approved)*: "He's right, they come when it gets dark. We need a fence up."
 - **new** Ben: "My uncle had the radio on out here every night. It's nice to hear one again."
