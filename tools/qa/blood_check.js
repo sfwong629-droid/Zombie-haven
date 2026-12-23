@@ -1,6 +1,6 @@
 // tools/qa/blood_check.js — 3D.557, W307 step 3: blood on the ground where a zombie or a person is hit, until 06:00
 // (owner, 12 Dec, 00:10: "Blood as much as in E is ok"; mockup runs/ui_samples/horde_e.png).
-// The level 9 test town (as in the mockup and bodies_check.js), the real game and renderer:
+// The level 9 test town (as in the mockup), the real game and renderer:
 //  1. at night a packed group comes at the fence, the fighters hit it and the front rows are put down: a pool under each one who fell,
 //     splashes where they were hit;
 //  2. a survivor who is hit bleeds too;
