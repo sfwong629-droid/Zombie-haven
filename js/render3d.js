@@ -3269,7 +3269,7 @@ function syncPile(dt, P, need, missed) {
   pileShrT -= dt; const key = [P.x, P.y, P.n, P.lit || 0, P.t.length].join(); if (missed || key !== pileK || (P.lit && pileShrT <= 0)) { pileK = key; pileShrT = .3; pileActs = [];
     P.t.forEach((b, j) => { const a = need(b); if (!a) return; pileActs.push(a); a.at = 'pile'; const q = pileSlot(j), yaw = q.a + Math.PI / 2 + ((b.i * 13) % 7 - 3) * .16; bodyPut(a, wx + Math.cos(q.a) * q.r * f, gy + .1 + q.y * f * sink, wz + Math.sin(q.a) * q.r * f, yaw, ((b.i * 5) % 5 - 2) * .05, ((b.i * 3) % 5 - 2) * .06);
       if (P.lit && k > .12 + (j % 10) * .03 && !a.char) { a.char = true; lieDirty = true; } }); }
-  if (P.lit) { if (!U.f2) { U.f2 = [fire2(0, .25, 0, 1.5 * f), fire2(-.5 * f, .1, .3 * f, 1.0 * f, { light: false }), fire2(.45 * f, .1, .35 * f, .95 * f, { light: false })]; for (const q of U.f2) { q.userData.f2.lvl = 0; pileG.add(q); } U.up = 0; }
+  if (P.lit) { if (!U.f2) { U.f2 = [fire2(0, .25, 0, 1.5 * f), fire2(-.5 * f, .1, .3 * f, 1.0 * f, { light: false }), fire2(.45 * f, .1, .35 * f, .95 * f, { light: false })]; for (const q of U.f2) { q.userData.f2.lvl = 0; pileG.add(q); } U.up = 0; nrmSkipT = 0; }   /* flames and smoke stay out of the ink pass from their first frame */
     U.f2[0].userData.f2.lk = .3 + .6 * Math.max(0, glowNow);   /* by day the fire hardly lights the ground */
     U.up = Math.min(1, U.up + dt / 2.5); const lv = U.up * (k > .8 ? Math.max(.12, (1 - k) / .2) : 1); U.f2.forEach((q, i) => { q.userData.f2.lvl = Math.max(0, Math.min(1, lv * 1.6 - i * .3)); }); }
 }
