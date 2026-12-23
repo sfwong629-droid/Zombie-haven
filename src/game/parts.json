@@ -76,6 +76,10 @@
   "starts": "/* ---------------- the Outpost: a platform behind a strong wall that a shooter climbs and fires down from ----------------"
  },
  {
+  "file": "10k-fence.js",
+  "starts": "/* ---------------- fighters clean up along the fence; zombies come to it ----------------"
+ },
+ {
   "file": "11-town.js",
   "starts": "/* ---------------- town systems ---------------- */"
  },

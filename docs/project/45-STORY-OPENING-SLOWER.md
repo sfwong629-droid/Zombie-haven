@@ -22,7 +22,7 @@ About 90 seconds, and most of it is the player tapping:
 
 **Act 2 · One year later: the highway camp (about 60 s, new, in 3D).** Night. A slow camera along the camp on the highway: tents between stalled cars, a burning barrel, the wire fence. Each of the four gets a short moment and a name card:
 - **Marcus** walks the fence and tests the wire with his boot.
-- **Lena** counts tins into two packs and is one short.
+- **Lena** counts cans into two packs and is one short.
 - **Amy** changes a stranger's bandage, and looks at the bite under it a second too long.
 - **Ben** keeps a twist of seeds in his pocket and turns it over.
 
@@ -30,7 +30,7 @@ They share one quiet exchange at the barrel (new lines from the Story chat). The
 
 **Act 3 · The run (about 60 s, today's scene made longer).** The run before dawn that is in the game now, with its approved lines. Two things are added:
 - **One choice.** A bitten man calls for help. Amy says "Don't stop for anyone who's been bitten." The player picks **Keep running** or **Help him**. It is remembered, and the town brings it up later (the choices system already exists).
-- **The truck as a beat:** the camera holds on Marcus at the Route 9 truck before they grab the tins.
+- **The truck as a beat:** the camera holds on Marcus at the Route 9 truck before they grab the cans.
 
 **Act 4 · The farm at sunrise (about 45 s).** The four arrive at the farm and the camera rises over it. Ben finds his uncle's boots and says nothing. They sit by the cold fire pit for three short lines about tonight. Marcus: "You got us out. You call it." Then **Hello** (name the town).
 
@@ -69,8 +69,8 @@ The Story chat writes Act 2's lines, the farm's lines and the morning lines; the
 ## 8. The new lines (approved, owner, 15 Dec: "Yes, use them")
 Written by the Story worker, 15 Dec; one change by Planning (Ben's fire-pit line). Earlier approved lines are marked (approved before).
 
-**Act 2, the highway camp.** Moments without words: Marcus walks the fence and tests the wire with his boot; Lena counts tins into two packs, counts again, one is short; Amy re-wraps a stranger's bandage and looks at what is under it a second too long; Ben turns a twist of seeds over in his pocket.
-- Lena: "one tin short. i counted twice."
+**Act 2, the highway camp.** Moments without words: Marcus walks the fence and tests the wire with his boot; Lena counts cans into two packs, counts again, one is short; Amy re-wraps a stranger's bandage and looks at what is under it a second too long; Ben turns a twist of seeds over in his pocket.
+- Lena: "one can short. i counted twice."
 - Marcus: "We stretch it. Eat slow."
 - Ben: "When this is over, I'm planting something."
 - Lena: "amy, do you miss your old job?"
@@ -101,7 +101,7 @@ Written by the Story worker, 15 Dec; one change by Planning (Ben's fire-pit line
 > **Everything below is a draft. Nothing is approved and nothing is built.** Owner, 16 Dec, 00:23: "1 yes". Owner, 15 Dec: "He shows up later." Words only.
 
 - A bite puts a dead mouth's worth of Freshlock into you at once. That is **bite fever**: three days, and some don't wake. Pickles break it overnight.
-- Past the line (a year of tins, or years of canteen lunches), when you die of anything you get up. Nobody says "the line" or "Freshlock" aloud before Banner 2 (level 10), so no line before then uses them.
+- Past the line (a year of cans, or years of canteen lunches), when you die of anything you get up. Nobody says "the line" or "Freshlock" aloud before Banner 2 (level 10), so no line before then uses them.
 - Amy has no cure before the pickles. June's "put pickles on anything bleeding" first comes at level 1 (Greenwater).
 - Nobody in a founder's mouth says how he died; they say what they saw.
 

@@ -1,0 +1,47 @@
+// tools/qa/combat_lesson_check.js — 23 Dec (owner: "Do a tutorial about combat also. Let the player learn how to equip weapon. Give out some bat and weak armor to learn
+// and then add a small horde of zombie to let the player take command to attack them."). Phone look, lessons on, a new town with its first Rain Barrel, move and Demolish done:
+//  - Lena's gear lesson: 1/6 the fighter, 2/6 Gear, 3/6 Weapon, 4/6 the bat, 5/6 Clothing, 6/6 the jacket; the clock stands still; Play: the other fighter wears the second set;
+//  - three kills do not end the first-fight goal before the lesson; it is not asked for at night;
+//  - Marcus's fight: five weak Walkers, 1/4 Take command, 2/4 All, 3/4 a zombie, 4/4 the clock runs until all five are down; Play: the goal is complete;
+//  - Skip on both: nothing is stuck. With the lessons off: the old first fight text.
+// Run: python3 -m http.server 8765, then ONE=phone node tools/qa/combat_lesson_check.js (no ONE: all three sizes). Pictures: runs/ui_samples/combat_<g1..g7|f1..f5>_<size>.png
+const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples');
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else console.log('  ok ' + m); };
+const st = (p) => p.evaluate(() => { const c = document.getElementById('lesCard'), r = document.getElementById('lesRing'), q = r && r.getBoundingClientRect(), k = c && c.getBoundingClientRect();
+  return { on: ZH.lesOn(), k: c && c.dataset.k, n: c && (c.querySelector('.lsN') || {}).textContent, w: c && (c.querySelector('.lsStep b') || c.querySelector('.lsDone b') || {}).textContent, ring: q && r.style.display !== 'none' ? { x: q.left + q.width / 2, y: q.top + q.height / 2 } : null,
+    seen: q && k ? q.top + q.height / 2 > k.bottom && q.bottom <= innerHeight + 6 && q.left >= -6 && q.right <= innerWidth + 6 : null, paused: ZH.menuPaused(), cmd: !!ZH.cmdState() }; });
+const shot = (p, n, k) => p.screenshot({ path: path.join(out, `combat_${k}_${n}.png`), timeout: 200000 });
+const tapRing = async (p) => { const s = await st(p); if (s.ring) await p.mouse.click(s.ring.x, s.ring.y); await p.waitForTimeout(800); return st(p); };
+const waitLesson = async (p, k) => { let s; for (let i = 0; i < 30; i++) { await p.evaluate(() => { ZH.tutTick(); ZH.hvFlush(); }); await Q.clearCards(p); await p.waitForTimeout(350); s = await st(p); if (s.k === k) return s; await p.evaluate(() => { if (!ZH.menuPaused()) ZH.step(20); }); } return s; };
+const setUp = async (p) => { await Q.newGame(p); await p.waitForTimeout(800); await p.evaluate(() => ZH.hvFlush()); await Q.clearCards(p);
+  await p.evaluate(() => { window.ZH_LES = 1; const S = ZH.S, W = ZH.world, D = ZH.DEFS.barrel, sp = ZH.suggestSpot('barrel'); W.buildings.push({ type: 'barrel', x: sp.x, y: sp.y, w: 1, h: 1, rot: 0, q: D.q, a: D.a, staff: null }); ZHWorld.bump(W);
+    S.z.length = 0; S.kills = 0; S.day = 1; S.hour = 10; S.stage = 1; S.introOff = false; S.hvOff = 0; S.tut = { start: 1, camp: 1, move: 1, demo: 1 }; S.hv = S.hv || { msgs: [], sent: {}, asked: {} }; S.hv.doneK = Object.assign(S.hv.doneK || {}, { start: 1, camp: 1, move: 1, demo: 1 }); S.lesK = { start: 1, move: 1, demo: 1 }; }); };
+(async () => { const b = await Q.launch();
+  for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
+    console.log(n); const errs = [];
+    const p = await Q.page(b, { w, h, look: '', dsf: 2, expose: 'lesOn, menuPaused, hvFlush, tutTick, stageCheck, suggestSpot, cmdFighters, cmdState, lesStop' }); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
+    await setUp(p); const eq0 = await p.evaluate(() => ZH.cmdFighters().map((q) => [q.name, q.eq && q.eq.weapon, q.eq && q.eq.armor])); console.log('   at the start: ' + JSON.stringify(eq0));
+    let s = await waitLesson(p, 'gear'); ok(s.on && s.n === '1/6' && s.paused && s.seen, `${n}: the gear lesson, paused: ${JSON.stringify(s)}`); await shot(p, n, 'g1');
+    for (const [i, re] of [[2, /Gear/], [3, /weapon slot/], [4, /Baseball Bat/], [5, /Clothing/], [6, /Work Jacket/]]) { s = await tapRing(p); ok(s.n === `${i}/6` && re.test(s.w) && s.seen, `${n}: ${s.n} ${s.w}${s.seen ? '' : ' (the ringed thing is covered or off the screen)'}`); await shot(p, n, 'g' + i); }
+    s = await tapRing(p); ok(s.on && /Armed/.test(s.w), `${n}: the last card: ${s.w}`); await shot(p, n, 'g7');
+    await p.evaluate(() => { ZH.S.hour = 22; }); await p.click('#lesPlay'); await p.waitForTimeout(500);
+    const eq = await p.evaluate(() => ({ f: ZH.cmdFighters().map((q) => [q.name, q.eq.weapon, q.eq.armor]), inv: ZH.S.inv, open: document.getElementById('infoPanel').classList.contains('show') })); ok(eq.f.every((q) => q[1] === 'bat' && q[2] === 'jacket') && !eq.open, `${n}: both fighters are armed, the page is shut: ${JSON.stringify(eq)}`);
+    const held = await p.evaluate(() => { const S = ZH.S; S.kills = 3; ZH.stageCheck(); const a = S.stage; S.kills = 0; ZH.tutTick(); const l = S.tut.lead; S.hour = 10; return { a, night: !!l, fight: !!S.tut.fight }; }); ok(held.a === 1 && !held.night && !held.fight, `${n}: the first-fight goal waits for the lesson, and the fight for daylight: ${JSON.stringify(held)}`);
+    s = await waitLesson(p, 'lead'); const zs = await p.evaluate(() => ZH.S.z.filter((z) => z.tut && z.hp > 0).length); ok(s.on && s.n === '1/4' && s.paused && s.seen && zs === 5, `${n}: Marcus's fight, paused, ${zs} Walkers: ${JSON.stringify(s)}`); await shot(p, n, 'f1');
+    s = await tapRing(p); ok(s.n === '2/4' && s.cmd && s.paused && s.seen, `${n}: 2/4 ${s.w}`); await shot(p, n, 'f2');
+    s = await tapRing(p); ok(s.n === '3/4' && s.paused && s.seen, `${n}: 3/4 ${s.w}`); await p.waitForTimeout(500); await shot(p, n, 'f3');
+    s = await tapRing(p); ok(s.n === '4/4' && !s.paused, `${n}: 4/4 ${s.w}, the clock runs`); await p.waitForTimeout(1500); await shot(p, n, 'f4');
+    let t = 0, low = 1; for (; t < 7200; t += 60) { const r = await p.evaluate(() => { if (!ZH.menuPaused()) ZH.step(60); return { end: !!document.querySelector('#lesCard.end'), left: ZH.S.z.filter((z) => z.tut && z.hp > 0).length, card: (document.querySelector('#eventModal .evBox') || {}).textContent, low: Math.min(...ZH.S.sv.map((q) => q.hp / q.max)) }; }); if (r.card) { ok(false, `${n}: a card opened over the fight: ${r.card.slice(0, 60)}`); break; } low = Math.min(low, r.low); if (r.end) break; await p.waitForTimeout(r.left ? 30 : 400); }
+    s = await st(p); const left = await p.evaluate(() => ZH.S.z.filter((z) => z.tut && z.hp > 0).length); ok(/Take command/.test(s.w || '') && s.paused && !left, `${n}: all five down after about ${Math.round(t / 60)} s, lowest health ${Math.round(low * 100)}%: ${s.w}`); await shot(p, n, 'f5');
+    await p.click('#lesPlay'); await p.waitForTimeout(400);
+    const af = await p.evaluate(() => { for (let i = 0; i < 12; i++) ZH.step(60); ZH.stageCheck(); ZH.hvFlush(); return { stage: ZH.S.stage, on: ZH.lesOn(), cmd: !!ZH.cmdState() && !ZH.S.z.some((z) => z.hp > 0), fight: !!ZH.S.hv.sent.fight, bats: (ZH.S.inv || {}).bat || 0, chat: ZH.S.hv.msgs.slice(-14).map((m) => m.t.slice(0, 40)) }; }); ok(af.stage === 2 && !af.on && !af.cmd && !af.fight && !af.bats, `${n}: the goal is complete, command is handed back, no second first fight, no third bat: ${JSON.stringify(af)}`);
+    /* Skip on both, and the lessons off */
+    const sk = await p.evaluate(async () => { const S = ZH.S, wait = (ms) => new Promise((r) => setTimeout(r, ms)), o = {}; const reset = () => { ZH.lesStop(true); S.z.length = 0; S.kills = 0; S.stage = 1; S.day = 1; S.hour = 10; S.inv = {}; S.tut = { start: 1, camp: 1, move: 1, demo: 1 }; for (const k of ['gear', 'lead', 'fight']) { delete S.hv.sent[k]; delete S.hv.doneK[k]; delete S.lesK[k]; } for (const q of ZH.cmdFighters()) q.eq.weapon = 'pipe'; };
+      const go = async (k) => { for (let i = 0; i < 40; i++) { ZH.tutTick(); ZH.hvFlush(); [...document.querySelectorAll('#eventModal .evBox:not(.liveCard) button')].filter((x) => /got it|ok|later|close/i.test(x.textContent)).slice(0, 1).forEach((x) => x.click()); await wait(300); const c = document.getElementById('lesCard'); if (c && c.dataset.k === k) { document.getElementById('lesSkip').click(); await wait(300); return true; } if (!ZH.menuPaused()) ZH.step(20); } return false; };
+      reset(); o.gear = await go('gear'); if (!o.gear) o.why = { tut: S.tut, cur: S.hv.cur, stage: S.stage, day: S.day, cut: !!S.cut, sc: S.sc && S.sc.cur && S.sc.cur.id, modal: (document.querySelector('#eventModal .evBox') || {}).textContent, F: ZH.S.sv.map((q) => [q.name, q.mode, q.eq.weapon]), inv: S.inv, done: S.hv.doneK, les: S.lesK, pend: (S.hv.pend || []).length }; o.lead = await go('lead'); S.z.length = 0; S.kills = 3; ZH.stageCheck(); o.stage = S.stage; o.on = ZH.lesOn();
+      reset(); S.day = 4; S.tut.d1 = 1; ZH.tutTick(); o.late = !!S.tut.fight; reset(); window.ZH_LES = 0; ZH.tutTick(); o.off = !!S.tut.fight && !S.tut.gear; return o; });
+    ok(sk.gear && sk.lead && sk.stage === 2 && !sk.on, `${n}: Skip on both leaves nothing stuck: ${JSON.stringify(sk)}`); ok(sk.late && sk.off, `${n}: two days late, or lessons off: the old first fight`);
+    ok(!errs.length, `${n}: no page errors ${JSON.stringify(errs)}`); await p.close();
+  }
+  await b.close(); console.log(bad ? `combat_lesson_check: ${bad} FAIL` : 'combat_lesson_check: all OK'); process.exit(bad ? 1 : 0);
+})();

@@ -92,6 +92,7 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 13 Nov: Everywhere else (field notes, items, guide, descriptions): facts first, the joke last. Items: numbers first, the funny line last in italics.
 - 12 Nov: The radio is the tutorial; its text comes out as if someone is talking, with radio noise.
 - Chat bubbles: red = a shout, white = normal talk.
+- 22 Dec (owner: "can we replace tin with can. people doens't usually call can food tin."): **canned food is "a can", "cans" or "canned food", never "tin"**, in everything players read. Built in 3D.636 (live, version 471). The words only: the code's names (`S.tins`, the eating mode `tins`, `shepherd_tin`) stay, because saved towns use them. Story pages that still say "tin" and are not built yet: write "can" when building them.
 
 ## UI
 - 13 Dec, W314 (owner, 13:29: "Yeah, let's go with B."): **the start menu** is the lock screen of the last town (swipe up to play) and, behind its round button, one home screen: each save place an app (town picture and day, or + New town), the tests in one Tests folder, no Saves app or old Save Slots box; press and hold a town for Open, Rename, Back up, Delete. The first start stays the found phone.
@@ -352,3 +353,4 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 
 - 16 Dec (owner: "no more land to choose from, no more difficult or different catch. Just one game mode."): a new game has one land, the farm (Ben's uncle's, reached from Route 9 by a county road), one mode and no twists. The land, mode and twist pickers go from the new-game setup; old saves keep what they had.
 - 22 Dec: **Item icons are detailed stickers** (owner: "Stickers but a little more details"; picked over the painted item-page pictures and plain signs): white edge, thick dark outline, as the top bar's icons. This replaces the small 3D model pictures in the Inventory grid. Built in 3D.629.
+- 22 Dec (owner, on the card "What should happen to Moth's radio?"): **"Keep only his story moments"**. No daily shows, no level-up lines; tips go to the group chat, trader and newcomer news to notifications, faction warnings to their text threads (W330, 3D.632). This replaces "the radio is the tutorial" and the morning and dusk shows of `09-STORY.md` section 12.

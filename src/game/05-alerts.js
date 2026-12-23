@@ -30,7 +30,7 @@ function note(level, text, o = {}) {
 /* 3D.159 owner + the UX study: every message has a priority and a home.
    critical  -> a red strip under the top bar for 3 s, then it folds into the ⚠ button's count (one strip; more fold in as "+N more")
    news      -> ONE pill under the Mission / Day row; repeats of the same news merge into "×N" instead of queueing up
-   DJ / tips -> the radio card on the tab bar (2 lines, tap for the full words); ordinary chatter waits while walkers are in town
+   DJ / tips -> the radio card on the tab bar (2 lines, tap for the full words); ordinary chatter waits while walkers are in town. W330: in the phone look only Moth's story
    tap feedback (say) -> a short line just above the radio card.  Anything that misses its turn is still in the event log. */
 function critStrip(text, icon, at) {
   if (typeof document === 'undefined' || S.cut || titleOn) return; const top = nStack('nTop'); if (!top) return;
@@ -82,19 +82,25 @@ function notif(t, who) {
   else { NF.list.unshift({ app, title, body, who: who || null, n: 1, at: performance.now() }); if (NF.list.length > 5) NF.list.length = 5; }
   nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600);
 }
+function nfPush(o, tries = 0) {   /* W330: a notification with its own place to go. It waits for an open card, a lesson or a scene to end; o.ok says whether it still matters by then */
+  if (typeof document === 'undefined' || titleOn || SVT) return; o.town = o.town || S; if (o.town !== S) return;
+  if ((cardOpen() || LES || S.cut) && tries < 240) return void setTimeout(() => nfPush(o, tries + 1), 700); if (o.ok && !o.ok()) return;
+  NF.list.unshift({ app: o.app, title: o.title, body: o.body || '', who: null, n: 1, at: performance.now(), go: o.go || null, hv: o.hv }); if (NF.list.length > 5) NF.list.length = 5;
+  nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); SFX('pop');
+}
 function nfTick() { const now = performance.now(); const before = NF.list.length; NF.list = NF.list.filter((x, i) => now - x.at < (i ? 4600 : 4200)); if (NF.list.length !== before) nfRender(); if (NF.list.length) NF.t = setTimeout(nfTick, 400); }
-function nfOpen(app) {
-  NF.list = []; nfRender(); if (cardOpen()) return;
+function nfOpen(app, go) {
+  NF.list = []; nfRender(); if (cardOpen()) return; if (go) return go();   /* W330 */
   try { ({ people: showSurvivors, explore: () => $('mExp').click(), town: () => $('mTown').click(), build: showBuild, moMsg: () => showMessages(), moFm: () => showFM(null), moJobs: () => showJobs(), moGuide: () => showGuide(), moSet: () => showSettings(), moMem: () => showMemories(), moWal: () => showWallet(), moLog: () => showLog() }[app] || (() => {}))(); } catch (e) { /* the app may not be ready */ }
 }
 function nfRender() {
   let box = $('nfBox'); if (!box) { box = document.createElement('div'); box.id = 'nfBox'; document.body.appendChild(box);
-    let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 24) { NF.list = []; nfRender(); } else if (y0 != null) { const c = e.target.closest('.nfC'); if (c) nfOpen(c.dataset.app); } y0 = null; }); }
+    let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 24) { NF.list = []; nfRender(); } else if (y0 != null) { const c = e.target.closest('.nfC'); if (c) nfOpen(c.dataset.app, (NF.list[+c.dataset.i] || {}).go); } y0 = null; }); }
   const L = NF.list;
   box.innerHTML = L.slice(0, 3).map((x, i) => { const q = x.who != null && (typeof x.who === 'object' ? x.who : S.sv.find((s) => s.id === x.who));
     const pic = q && window.ZH3D && ZH3D.portrait ? ZH3D.portrait(q) : null;
     const fresh = !i && !x.shown; if (!i) x.shown = true;
-    return `<div class="nfC${i ? ' bk' + i : ''}${fresh ? ' in' : ''}" data-app="${x.app}"><span class="nfI">${pic ? `<img src="${pic}" alt=""><span class="nfMini">${appTile(x.app, 11)}</span>` : appTile(x.app, 26)}</span><span class="nfX"><span class="nfH"><span>${NF_APP[x.app] || 'Haven'}</span><span>now</span></span><b>${esc(x.title)}${x.n > 1 ? ` <i>×${x.n}</i>` : ''}</b>${x.body ? `<span class="nfB">${esc(x.body)}</span>` : ''}</span></div>`; }).reverse().join('')
+    return `<div class="nfC${i ? ' bk' + i : ''}${fresh ? ' in' : ''}" data-app="${x.app}" data-i="${i}"><span class="nfI">${pic ? `<img src="${pic}" alt=""><span class="nfMini">${appTile(x.app, 11)}</span>` : appTile(x.app, 26)}</span><span class="nfX"><span class="nfH"><span>${NF_APP[x.app] || 'Haven'}</span><span>now</span></span><b>${esc(x.title)}${x.n > 1 ? ` <i>×${x.n}</i>` : ''}</b>${x.body ? `<span class="nfB">${esc(x.body)}</span>` : ''}</span></div>`; }).reverse().join('')
     + (L.length > 1 ? `<div class="nfMore">${L.length - 1} more</div>` : '');
   box.classList.toggle('on', !!L.length);
 }
@@ -227,7 +233,7 @@ function shortageCheck() {
   }
   const up = upkeepTotal(); if (S.hour === 18 && S.mat + (S.wood || 0) < up && (S.warnDay || {}).up !== day) { S.warnDay = { ...(S.warnDay || {}), up: day }; note('important', `⚙ UPKEEP TONIGHT: ${f1(up)} WOOD + SCRAP, YOU HAVE ${Math.floor(S.mat + (S.wood || 0))}`, { log: `Upkeep at midnight is ${f1(up)} scrap and you have ${Math.floor(S.mat)}: some buildings will run at half output tomorrow (water, food and medical are paid first).` }); }
 }
-function rationNeed() { let f = 0; for (const q of S.sv) f += ration(q) / 2; for (const k of S.kids || []) f += .25; return { f: f * tinHunger(), w: f }; }   /* story job 1, change 3: a town that eats tins first eats a fifth more */   // a day of rations: half food, half water
+function rationNeed() { let f = 0; for (const q of S.sv) f += ration(q) / 2; for (const k of S.kids || []) f += .25; f += petCount() * .25; return { f: f * tinHunger(), w: f }; }   /* story job 1, change 3: a town that eats tins first eats a fifth more */   // a day of rations: half food, half water
 /* 3D.167 play-test round 1 (New player, Defender, Raider): when someone lies down with nobody coming, say why in one line and what would fix it.
    It mirrors the checks in assignRescue */
 /* 3D.168 play-test round 1 (Caretaker): mood (♥, 0-100) had no number and no reason anywhere. moodAdd keeps what moved it, per day, so the
@@ -284,7 +290,7 @@ function bestDefender(c) {
     const sc = (professions[q.job]?.combat || 0) * 4 + (weaponOf(q).atk || 0) * .3 - dist(q.w, c); if (sc > bs) { bs = sc; best = q; } }
   return best;
 }
-function sendDefender(c) { const q = bestDefender(c); let z = null, d = 6; for (const o of S.z) if (o.hp > 0 && dist(o.w, c) < d) { d = dist(o.w, c); z = o; } if (!q || !z) return false; engage(q, z); q.why = 'Defending the breach'; say(`${q.name} is heading to the breach.`); return true; }
+function sendDefender(c) { const q = bestDefender(c); let z = null, d = 6; for (const o of S.z) if (o.hp > 0 && dist(o.w, c) < d) { d = dist(o.w, c); z = o; } if (!q || !z) return false; q.sentZ = z; engage(q, z); q.why = 'Defending the breach'; say(`${q.name} is heading to the breach.`); return true; }
 function breachAlert(wl) {
   const gate = wl.type === 'gate', nm = gate ? 'Gate' : 'Wall', c = wc(wl), near = () => S.z.filter((z) => z.hp > 0 && !z.human && dist(z.w, c) < 6).length;
   note('critical', `${nm} breached`, { key: 'breach' + wallId(wl), icon: '🧱', at: c, threats: true, log: `${gate ? 'The gate' : 'A wall section'} broke! Zombies can walk through until it is repaired (automatic, costs scrap).`,

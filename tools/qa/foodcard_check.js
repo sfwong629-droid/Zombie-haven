@@ -11,7 +11,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     await p.waitForTimeout(2500); await p.evaluate(() => { const nf = document.getElementById('nfBox'); if (nf) nf.style.display = 'none'; const S = ZH.S; S.food = 22; S.tins = 14; ZH.ui(); });
     const card = () => p.evaluate(() => { const c = document.getElementById('foodPop'); if (!c) return null; const r = c.getBoundingClientRect(), t = c.innerText.replace(/\s+/g, ' ').trim(); return { t, l: r.left, r: r.right, top: r.top, W: innerWidth, icons: c.querySelectorAll('svg.zi').length, barB: document.querySelector('#plaque .res').getBoundingClientRect().bottom }; });
     await p.click('#food'); await p.waitForTimeout(250); let c = await card();
-    ok(c && /Fresh food ?8/.test(c.t) && /Tins ?14/.test(c.t) && /Eating: fresh first/.test(c.t), `${n}: a tap on the fresh food opens the card with the bar's numbers: ${JSON.stringify(c)}`);
+    ok(c && /Fresh food ?8/.test(c.t) && /Canned food ?14/.test(c.t) && /Eating: fresh first/.test(c.t), `${n}: a tap on the fresh food opens the card with the bar's numbers: ${JSON.stringify(c)}`);
     ok(c && c.l >= 0 && c.r <= c.W && c.top >= c.barB && c.icons === 2, `${n}: the card is inside the screen, under the bar, with the two icons: ${JSON.stringify(c)}`);
     await p.screenshot({ path: path.join(out, `foodcard_built_${n}.png`), clip: { x: 0, y: 0, width: w, height: 260 } });
     await p.mouse.click(w / 2, h * 0.6); await p.waitForTimeout(200); ok(!(await card()), `${n}: a tap outside closes the card`);

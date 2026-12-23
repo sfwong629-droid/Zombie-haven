@@ -974,7 +974,7 @@ html.phone #lesCard .lsDone i { font-style: normal; width: 30px; height: 30px; b
 html.phone #lesCard .lsSub { font-size: 14px; color: #5b6152; margin-bottom: 12px; }
 html.phone #lesCard #lesPlay { width: 100%; font-size: 18px; padding: 11px; border-radius: 14px; }
 html.phone body:has(#lesCard.end) #lesRing { display: none; }
-html.phone body:has(#lesCard) #cmdPill, html.phone body:has(#lesCard) #srPill { display: none !important; }   /* a lesson: the Take command pill and Search never cover the ringed button */
+html.phone body:has(#lesCard:not([data-k="lead"])) #cmdPill, html.phone body:has(#lesCard) #srPill { display: none !important; }   /* a lesson: the Take command pill (but for the lesson that teaches it) and Search never cover the ringed button */
 /* personality step 1 (owner, 20 Dec): up to three words under the job line on the person's poster */
 html.phone .phPn .phPersL { margin-top: 3px; font: 700 13px Manrope, system-ui, sans-serif; color: #ffe7a3; } html.phone .phPn .phPersL span { font-size: 14px; letter-spacing: 1px; }
 /* owner, 21 Dec: Settings → Your name */
@@ -1028,3 +1028,7 @@ html.phone .vmAct { display: flex; align-items: center; gap: 10px; min-height: 4
 @media (max-width: 360px) { html.phone .tpT { min-height: 88px; padding: 10px 11px; } html.phone .tpT > b { font-size: 18px; } html.phone .tpT:has(.tpFix) > b { padding-right: 50px; } html.phone .gG { gap: 7px; } html.phone .gT b { font-size: 12px; } html.phone .phList .phRow .phMini { padding: 0 10px; font-size: 13px; } }
 html.phone .phUp .phBar b.w { width: auto; }
 @media (max-width: 360px) { html.phone .phList .phRow:has([data-dn]) { gap: 8px; padding: 6px 10px; } html.phone .phList .phRow:has([data-dn]) .phFace { width: 36px; height: 36px; } html.phone .phList .phRow:has([data-dn]) .phMini { padding: 0 7px; font-size: 13px; } html.phone .phList .phRow:has([data-dn]) small { font-size: 12px; letter-spacing: -.2px; } }
+/* W330: a faction's text you haven't read: the phone's blue dot before the name */
+html.phone .msRow .msUn { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #0a84ff; margin: 0 7px 1px 0; }
+/* W330: the Search pill makes room while Moth is on the air */
+html.phone body:has(#radioCard.in) #srPill { visibility: hidden; }
