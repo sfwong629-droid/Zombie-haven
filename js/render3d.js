@@ -3101,7 +3101,7 @@ function syncZombies(dt, vis) {
    speed (model units a second at timeScale 1, planted feet: doggallop.py's stride / cycle), the speed it is used up to]. The old numbers were the
    stride per cycle, not per second, so the legs ran up to 2.2x fast; and a dog following a walking person galloped all the time. Now: walk, then
    the new trot for keeping up with a walking owner, the gallop only when they run; the legs play at .7x to 1.35x of their own pace. */
-const PET3D = { dog: { url: 'assets/characters/ai3d_v2/pet_dog.glb', sc: .8, gaits: [['walk', .39, .8], ['trot', 1.6, 2.3], ['run', 2.4, 99]] },   /* W325 (3D.606) */
+const PET3D = { dog: { url: 'assets/characters/ai3d_v2/pet_dog.glb', sc: .8, gaits: [['walk', .29, .6], ['trot', 1.1, 1.6], ['run', 1.85, 99]] },   /* W325 (3D.606) */
   cat: { url: 'assets/characters/ai3d_v2/pet_cat.glb', sc: .8, gaits: [['walk', .45, .9], ['run', 1.2, 99]] } },   /* W325 (owner, 21 Dec: "do a cat 3D and model too"): ai_petcat.py */
   pets = new Map(), PETSRC = {}, PETLOAD = {};
 function petLoad(k) { if (PETSRC[k] || PETLOAD[k]) return; PETLOAD[k] = true; load(PET3D[k].url).then((g) => { g.scene.traverse((o) => { if (o.isSkinnedMesh && !g.body) g.body = o; }); toonScene(g.scene, null, true); g.stride = {}; PETSRC[k] = g; }).catch((e) => { console.warn('pet model', k, e); }); }
