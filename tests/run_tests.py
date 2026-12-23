@@ -1445,7 +1445,7 @@ async def t_sweepgo(br, port, t):   # 3D.466 bug B3 (bug sweep, 6 Dec): by day a
     r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd, B = Wd.BUILD; S.z.length = 0; S.hour = 10;
       const g = S.sv.find((q) => q.w); for (const o of S.sv) if (o !== g) o.mode = 'away'; g.job = 'Guard'; g.hp = g.max; g.mode = 'free'; g.stateTicks = 0; g.fleeT = 0; g.skipZ = null;
       const y = Math.floor((B.y0 + B.y1) / 2); let L = 1e9; for (const b of W.buildings) L = Math.min(L, b.x); for (const e of W.edges.values()) L = Math.min(L, e.x); for (const w of W.walls.values()) L = Math.min(L, w.x); let x = Math.floor(L) - 3; while (x < L - 2 && !Wd.walkable(W, x, y)) x++; ZH.spawn(x, y, 'walker'); const z = S.z[S.z.length - 1]; const home = { x: x + .5, y: y + .5 };
-      let letgo = 0, post = 0, hit = false, last = ''; for (let k = 0; k < 3000 && !hit; k++) { if (Math.hypot(g.w.x - z.w.x, g.w.y - z.w.y) > 1.6) { z.w = { ...home }; z.target = null; z.path = null; }
+      let letgo = 0, post = 0, hit = false, last = ''; for (let k = 0; k < 3000 && !hit; k++) { if (Math.hypot(g.w.x - z.w.x, g.w.y - z.w.y) > 1.6) { z.w = { ...home }; z.target = null; z.path = null; } g.chP = null;   /* the way round by the gate can outlast the 'Couldn't catch it' clock (cantcatch tests that one) */
         for (const o of S.sv) if (o !== g) o.mode = 'away'; S.hour = 10; ZH.step(1); if (g.why === 'Let it go' && last !== 'Let it go') letgo++; if (g.mode === 'postCombat') post++; last = g.why; if (g.mode === 'attack' && g.target === z) hit = true; }
       return { x, edge: L, letgo, post, hit, end: g.mode + '/' + g.why }; }""")
     print('      sweepgo:', r)
