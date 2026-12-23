@@ -92,6 +92,7 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 13 Nov: Everywhere else (field notes, items, guide, descriptions): facts first, the joke last. Items: numbers first, the funny line last in italics.
 - 12 Nov: The radio is the tutorial; its text comes out as if someone is talking, with radio noise.
 - Chat bubbles: red = a shout, white = normal talk.
+- 22 Dec (owner: "can we replace tin with can. people doens't usually call can food tin."): **canned food is "a can", "cans" or "canned food", never "tin"**, in everything players read. Built in 3D.636. The words only: the code's names (`S.tins`, the eating mode `tins`, `shepherd_tin`) stay, because saved towns use them. Story pages that still say "tin" and are not built yet: write "can" when building them.
 
 ## UI
 - 13 Dec, W314 (owner, 13:29: "Yeah, let's go with B."): **the start menu** is the lock screen of the last town (swipe up to play) and, behind its round button, one home screen: each save place an app (town picture and day, or + New town), the tests in one Tests folder, no Saves app or old Save Slots box; press and hold a town for Open, Rename, Back up, Delete. The first start stays the found phone.
