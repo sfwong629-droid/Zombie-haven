@@ -12,7 +12,7 @@ const tapRing = async (p) => { const s = await st(p); if (s.ring) await p.mouse.
 (async () => { const b = await Q.launch();
   if (!process.env.EXP_ONLY) for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
     console.log(n);
-    const p = await Q.page(b, { w, h, look: '', expose: 'lesOn, menuPaused, tutTick, hvFlush, closeP' });
+    const p = await Q.page(b, { w, h, look: '', expose: 'lesOn, menuPaused, tutTick, hvFlush, closeP, project' });
     await Q.newGame(p); await p.waitForTimeout(500); await p.evaluate(() => ZH.hvFlush()); await Q.clearCards(p);
     await p.evaluate(() => { window.ZH_LES = 1; ZH.S.introOff = false; ZH.S.hvOff = 0; ZH.tutTick(); ZH.hvFlush(); }); await p.waitForTimeout(800); await Q.clearCards(p); await p.waitForTimeout(500);
     let s = await st(p); ok(s.on && s.n === '1/5' && /Build/.test(s.w) && s.ring && s.paused, `${n}: the lesson starts, paused, 1/5 Tap Build: ${JSON.stringify(s)}`);
@@ -23,11 +23,15 @@ const tapRing = async (p) => { const s = await st(p); if (s.ring) await p.mouse.
     s = await tapRing(p); ok(s.n === '2/5' && /Rain Barrel/.test(s.w) && s.ring, `${n}: 2/5 ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_2_${n}.png`) });
     s = await tapRing(p); ok(s.n === '3/5' && s.ring, `${n}: 3/5 ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_3_${n}.png`) });
     s = await tapRing(p); ok(s.n === '4/5' && s.ring, `${n}: 4/5 ${s.w}`); await p.waitForTimeout(500); await p.screenshot({ path: path.join(out, `lesson_4_${n}.png`) });
-    s = await tapRing(p); ok(s.n === '5/5' && s.ring, `${n}: 5/5 ${s.w}`); await p.screenshot({ path: path.join(out, `lesson_5_${n}.png`) });
+    { const r = await st(p), pl = await p.evaluate(() => { const L = ZH.S; return null; }); const away = await p.evaluate(() => { const b = ZH.DEFS.barrel, h0 = ZH.world.buildings.find((q) => q.type === 'hq') || { x: 14, y: 17 }, c = document.querySelector('canvas').getBoundingClientRect();
+        for (const [x, y] of [[h0.x - 3, h0.y + 1], [h0.x + 3, h0.y + 2], [h0.x - 2, h0.y - 2], [h0.x + 1, h0.y + 4]]) if (ZHWorld.placementCheck(ZH.world, x, y, b, null).ok) { const q = ZH.project(x + .5, y + .5); return { x: c.left + q.x, y: c.top + q.y, t: [x, y] }; } return null; });
+      if (away) { await p.mouse.click(away.x, away.y); await p.waitForTimeout(700); }
+      s = await st(p); const pv = await p.evaluate(() => ZH.S && window.__pv); ok(s.n === '5/5' && s.ring, `${n}: a spot of my own, not the lit one (${away && away.t}), 5/5 ${s.w}`); } await p.screenshot({ path: path.join(out, `lesson_5_${n}.png`) });
     { const d = await p.evaluate(() => { const r = document.getElementById('lesRing').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, e = document.elementFromPoint(x, y), yb = document.getElementById('yesBuild'), q = yb.getBoundingClientRect(); return { at: e && (e.id || e.className), yb: [q.left, q.top, q.width, q.height].map(Math.round), ring: [r.left, r.top, r.width, r.height].map(Math.round), dis: yb.disabled }; }); console.log('   before Build: ' + JSON.stringify(d)); }
     s = await tapRing(p); ok(s.on && /marked/.test(s.w) && s.paused, `${n}: the last card: ${s.w} (${await p.evaluate(() => (document.getElementById('say') || {}).textContent)})`); await p.screenshot({ path: path.join(out, `lesson_6_${n}.png`) });
     await p.click('#lesPlay'); await p.waitForTimeout(600); s = await st(p);
     const site = await p.evaluate(() => (ZH.S.sites || []).some((q) => q.type === 'barrel'));
+    ok(await p.evaluate(() => { const q = (ZH.S.sites || []).find((x) => x.type === 'barrel'), h0 = ZH.world.buildings.find((x) => x.type === 'hq') || { x: 14, y: 17 }; return q && [[h0.x - 3, h0.y + 1], [h0.x + 3, h0.y + 2], [h0.x - 2, h0.y - 2], [h0.x + 1, h0.y + 4]].some(([x, y]) => q.x === x && q.y === y); }), `${n}: the barrel site is where I tapped`);
     ok(!s.on && !s.paused && site, `${n}: Play: the lesson is over, the clock runs, the barrel site is there (${site})`);
     await p.close();
   }

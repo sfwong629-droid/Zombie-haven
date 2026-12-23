@@ -914,7 +914,7 @@ The owner (19 Nov): Moth's lines sounded "a little non-human" (almost every line
 | A new Field Note: "New on the dial: Leaper..." | "Some info for the survivors out there: there's a Leaper about. They can jump right over your gate, so keep a fighter inside." |
 
 ### The morning show (replaces all 24)
-> **22 Dec (W330, 3D.630):** the daily morning and dusk shows and the level-up lines are no longer in the game (owner: "Keep only his story moments"). Kept here as a record of his voice.
+> **22 Dec (W330, 3D.632):** the daily morning and dusk shows and the level-up lines are no longer in the game (owner: "Keep only his story moments"). Kept here as a record of his voice.
 
 1. "Morning, whoever's out there. Day {day}. I hope you're safe. Here's what I've got for you today."
 2. "Day {day}. If you can hear this, you made it through the night. Good. Let's keep it that way."

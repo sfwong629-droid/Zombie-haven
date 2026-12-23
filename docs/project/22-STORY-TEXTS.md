@@ -990,7 +990,7 @@ June, the Toll Kings, Quarantine Command, Okafor, Voss, Hale, Penhallow already 
 
 ---
 
-## The Haven chat: tips (W330, 3D.630; Claude's words, for the owner to check)
+## The Haven chat: tips (W330, 3D.632; Claude's words, for the owner to check)
 
 Each is sent once, the first time the job, building or danger turns up. They replace the radio man's tips. In code: `TIP_SAY` in `src/game/25-field-notes.js`.
 
