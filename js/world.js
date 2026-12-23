@@ -85,10 +85,10 @@
     tent:     D({ name: 'Tent',        like: 'inn', role: 'inn', fam: 'housing', tier: 1, next: 'cabin', cap: 2, a: 6, wood: 3, mat: 3, icon: 'inn' }),
     cabin:    D({ name: 'Cabin',       like: 'inn', role: 'inn', fam: 'housing', tier: 2, next: 'stonehouse', cap: 3, a: 9, wood: 10, mat: 3, up: true, icon: 'house' }),
     stonehouse: D({ name: 'Stone House', like: 'inn', role: 'inn', fam: 'housing', tier: 3, cap: 4, a: 12, q: 12, stone: 12, wood: 6, mat: 4, cloth: 2, up: true, icon: 'house' }),
-    barrel:   D({ name: 'Rain Barrel',    like: 'water', role: 'water', fam: 'water', tier: 1, next: 'water', slot: true, out: 3, a: 3, wood: 3, mat: 2, icon: 'water' }),
+    barrel:   D({ name: 'Rain Barrel',    like: 'water', role: 'water', fam: 'water', tier: 1, next: 'water', slot: true, out: 4, a: 3, wood: 3, mat: 2, icon: 'water' }),
     water:    D({ name: 'Rain Collector', role: 'water', fam: 'water', tier: 2, next: 'well', sprite: 'grid', slot: true, out: 6, a: 4, wood: 8, mat: 2, up: true }),
     well:     D({ name: 'Stone Well',     role: 'water', fam: 'water', tier: 3, slot: true, out: 10, a: 6, q: 12, stone: 10, wood: 4, mat: 4, up: true }),
-    farm:     D({ name: 'Garden Plot',    role: 'food', fam: 'farm', tier: 1, next: 'field', w: 1, sprite: 'grid', slot: true, out: 4, waterUse: 2, a: 5, wood: 4 }),
+    farm:     D({ name: 'Garden Plot',    role: 'food', fam: 'farm', tier: 1, next: 'field', w: 1, sprite: 'grid', slot: true, out: 4, waterUse: 1, a: 5, wood: 4 }),
     field:    D({ name: 'Fenced Farm',    role: 'food', fam: 'farm', tier: 2, next: 'irrig', w: 1, slot: true, out: 7, waterUse: 3, a: 7, q: 12, wood: 10, mat: 3, up: true }),
     irrig:    D({ name: 'Irrigated Farm', like: 'field', role: 'food', fam: 'farm', tier: 3, w: 1, slot: true, out: 11, waterUse: 4, a: 9, q: 13, stone: 8, wood: 6, mat: 6, up: true, icon: 'field' }),
     canteen:  D({ name: 'Canteen',   role: 'food', fam: 'kitchen', tier: 1, next: 'mess', cap: 2, slot: true, a: 10, wood: 6, mat: 2 }),   // V2.12: a Cook on shift makes meals 50% more filling
@@ -108,20 +108,20 @@
     bonfire:  D({ name: 'Campfire',  role: 'light', tier: 1, a: 9, wood: 2 }),   // V3D.13: lights the camp at night (big radius)
     armory:   D({ name: 'Armory',    role: 'gear', tier: 2, w: 2, a: 12, wood: 10, mat: 6 }),
     barracks: D({ name: 'Barracks',  role: 'security', tier: 3, w: 2, h: 2, q: 12, stone: 18, wood: 12, mat: 8, cloth: 3 }),
-    generator: D({ name: 'Generator',   role: 'power', fam: 'power', tier: 3, slot: true, a: 4, q: 10, stone: 10, mat: 10, fuel: 4 }),   // 3D.77: a Mechanic on shift saves fuel   // V3D.26: burns fuel; lights the camp and boosts nearby buildings
+    generator: D({ name: 'Generator',   role: 'power', fam: 'power', tier: 3, daily: true, a: 4, q: 10, stone: 10, mat: 10, fuel: 4 }),   // 3D.77: a Mechanic on shift saves fuel   // V3D.26: burns fuel; lights the camp and boosts nearby buildings
     radio:    D({ name: 'Radio Tower', role: 'radio', tier: 3, a: 6, q: 12, stone: 20, mat: 16, wood: 10, fuel: 6, power: 1 }),   // V3D.26: needs power; sends the rescue signal (the ending)
     // 3D.77 power for growth (each draws power units from the Generators) and the ammo / fuel chain (run by Mechanics)
-    pump:      D({ name: 'Electric Pump', role: 'water', fam: 'pump', tier: 3, slot: true, out: 16, a: 4, q: 10, stone: 6, mat: 10, fuel: 1, power: 1 }),
-    greenhouse: D({ name: 'Greenhouse',   role: 'food', fam: 'greenhouse', tier: 3, w: 2, slot: true, out: 12, waterUse: 3, a: 8, q: 12, stone: 6, wood: 10, mat: 8, cloth: 2, power: 1, powerOpt: true }),
+    pump:      D({ name: 'Electric Pump', role: 'water', fam: 'pump', tier: 3, daily: true, out: 16, a: 4, q: 10, stone: 6, mat: 10, fuel: 1, power: 1 }),
+    greenhouse: D({ name: 'Greenhouse',   role: 'food', fam: 'greenhouse', tier: 3, w: 2, daily: true, out: 12, waterUse: 3, a: 8, q: 12, stone: 6, wood: 10, mat: 8, cloth: 2, power: 1, powerOpt: true }),
     coldstore: D({ name: 'Cold Store',    role: 'storage', fam: 'coldstore', tier: 3, a: 3, q: 9, stone: 10, mat: 10, power: 1 }),
     fuelstill: D({ name: 'Fuel Still',    role: 'fuel', fam: 'fuel', tier: 2, slot: true, out: 3, a: 4, q: 9, wood: 10, mat: 6 }),
     ammobench: D({ name: 'Ammo Bench',    role: 'ammo', fam: 'ammo', tier: 2, slot: true, out: 16, a: 4, q: 9, wood: 8, mat: 8 }),
-    ammofactory: D({ name: 'Ammo Factory', role: 'ammo', fam: 'ammo2', tier: 3, w: 2, slot: true, out: 64, a: 6, q: 12, stone: 12, mat: 16, fuel: 2, power: 2 }),
+    ammofactory: D({ name: 'Ammo Factory', role: 'ammo', fam: 'ammo2', tier: 3, w: 2, daily: true, out: 64, a: 6, q: 12, stone: 12, mat: 16, fuel: 2, power: 2 }),
     // 3D.104 the building study (approved): civic, dogs, school and the power / defence extras
     tradepost: D({ name: 'Trading Post', role: 'trade', tier: 1, w: 2, a: 8, q: 10, wood: 14, mat: 8, cloth: 2 }),   // traders come twice as often and pay better; a civic project (Banner)
     townhall: D({ name: 'Town Hall',     role: 'civic', tier: 3, w: 2, h: 2, a: 14, q: 14, stone: 30, wood: 20, mat: 20, cloth: 4, lvl: 16 }),   // 3D.113 the City
     market:   D({ name: 'Market Square', role: 'trade', tier: 3, w: 2, h: 2, a: 12, q: 12, stone: 16, wood: 24, mat: 12, lvl: 17 }),
-    watertower: D({ name: 'Water Tower', role: 'water', fam: 'pump', tier: 3, slot: true, out: 30, a: 5, q: 12, stone: 14, mat: 14, power: 1, lvl: 16 }),
+    watertower: D({ name: 'Water Tower', role: 'water', fam: 'pump', tier: 3, daily: true, out: 30, a: 5, q: 12, stone: 14, mat: 14, power: 1, lvl: 16 }),
     garage:   D({ name: 'Garage',       role: 'vehicles', tier: 2, w: 2, a: 6, q: 10, wood: 12, mat: 10 }),   // 3D.109 one vehicle each; restores found wrecks
     kennel:   D({ name: 'Kennel',       role: 'dogs', tier: 1, a: 6, q: 8, wood: 8, mat: 2 }),   // keeps two dogs; strays come to it
     school:   D({ name: 'School',       role: 'train', tier: 2, w: 2, cap: 3, train: 'int', a: 10, q: 10, wood: 12, mat: 4, cloth: 2 }),   // trains intelligence; children grow up faster

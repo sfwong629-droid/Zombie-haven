@@ -87,6 +87,12 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 19 Nov (Story chat): a seventh faction, **Sunnyside Foods** (the company behind Forever Fresh), with its town **Sunnyside**, a new area for levels 16 to 20. ("The City" at levels 16 to 20 stays the Haven itself growing into a city.)
 - 19 Nov (Story chat): the additive in the tins is **Freshlock** ("it is a brand"); the brand is **Forever Fresh**, slogan **"Forever Fresh. It'll outlast you."**
 
+## People and workplaces
+- 22 Dec: **People are a level's reward, not a goal** ("Yes, make it a reward").
+- 22 Dec: **24 people at most from newcomers; children who grow up are not limited** ("Maybe maximum 24 total and no newcoming but child that grow into adult can be unlimited").
+- 23 Dec: **An empty workplace makes half, the same at every level** ("I want it to be all the way the same across all level").
+- 23 Dec: **Electric buildings need one short check a day and then run at full output** ("for the worker to only work on the electric building for a little bit in a day and it will have full output the whole day"). All four built in 3D.638.
+
 ## Text and tone
 - 12 Nov: Building notes: the joke first, the fact second ("leave it as it").
 - 13 Nov: Everywhere else (field notes, items, guide, descriptions): facts first, the joke last. Items: numbers first, the funny line last in italics.
