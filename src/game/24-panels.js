@@ -47,7 +47,7 @@ const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The fir
   armory: 'Pointy things, priced to move. Survivors buy basic gear with spare scrap.',
   scrapyard: 'One person\'s junk is still junk, but useful. A Scavenger gets more out of it.', lumber: 'Trees go in, planks come out. A Scavenger chops faster.', pallet: 'Old crates, pallets and someone\'s dining table: now planks. A Scavenger turns 6 scrap into 4 wood a day; it waits when scrap runs low.', quarry: 'Hitting rocks, professionally. An Engineer digs faster.',
   gym: 'Lift the heavy thing. Put it down. Repeat. Trains Strength.', library: 'Quiet, please. Trains Intelligence; every visit adds research.', lounge: 'A couch that survived everything. Trains Charisma and lifts the mood.',
-  range: 'Tin cans never shoot back. Trains Perception.', track: 'Run now, so you can run later. Trains Agility.', sparring: 'Friendly punches only. Trains Endurance.',
+  range: 'Empty cans never shoot back. Trains Perception.', track: 'Run now, so you can run later. Trains Agility.', sparring: 'Friendly punches only. Trains Endurance.',
   barracks: 'Bunks, boots and snoring. Next to an Armory, gear gets cheaper.',
   generator: 'Loud, smelly, wonderful. Gives 4 power and +20% output to buildings within 5 tiles.',
   radio: 'Mostly static, sometimes hope. With power: newcomers come 30% sooner, and it can send the rescue signal.',

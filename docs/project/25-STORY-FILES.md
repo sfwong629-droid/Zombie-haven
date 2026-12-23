@@ -42,7 +42,7 @@ Six papers. A family of four: Karen and Mike, their son Tyler (8), and Mike's fa
 > Dog food (big bag)
 > Dish soap
 > Dad's pills — pick up Thurs
-> ~~Beans~~ NO MORE BEANS, we still have 40 tins from the free box!! — K
+> ~~Beans~~ NO MORE BEANS, we still have 40 cans from the free box!! — K
 > Birthday candles (8)
 >
 > *(in a child's pencil, underneath)* cookys. and a dinasor
@@ -67,7 +67,7 @@ Six papers. A family of four: Karen and Mike, their son Tyler (8), and Mike's fa
 > Blood pressure 128/82. Weight 174 lb, unchanged since March.
 > Knee: still stiff in the mornings. Continue as before.
 > Hearing: declined the test again.
-> Son reports patient is "always hungry". Five to six meals a day, mostly tinned. No weight gain. Bloods normal.
+> Son reports patient is "always hungry". Five to six meals a day, mostly canned. No weight gain. Bloods normal.
 > Patient says he feels fine. "Never better. Tell him to stop fussing."
 > Advised smaller portions. Flu shot given. Review in six months.
 
@@ -104,7 +104,7 @@ Six papers. A family of four: Karen and Mike, their son Tyler (8), and Mike's fa
 > 23:55 · **ROAD CLOSED by order of Gen. Ashby. No further crossings.**
 > 00:20 · pickup, driver would not stop · *(the line ends there)*
 - Thread complete. 💬 Lena: "fifteen minutes. she made it by fifteen minutes"
-- **The pay-off:** Brookfield is the town past the wire that calls Moth the morning after the broadcast ("Brookfield here... We're done with the tins"). A player who read this thread knows who might be on that call.
+- **The pay-off:** Brookfield is the town past the wire that calls Moth the morning after the broadcast ("Brookfield here... We're done with the cans"). A player who read this thread knows who might be on that call.
 - **A choice it could carry (optional):** the garage. Leave Walt bolted in, or open it and put him down. Mike is never found; his phone can be one of the found phones ("on my way. don't wait up").
 
 > **Owner, 2 Dec, 07:34, on the Dawsons with more detail: "Yes that's right".** The sample is approved; the same rule (mostly ordinary, one line that matters) is used for threads 2 and 3 below.
@@ -233,7 +233,7 @@ Six papers. The hospital from the news clip (V8), hour by hour. Found in ambulan
 > **Owner, 2 Dec, 08:07, on threads 2 and 3: "Generally ok make sure to as detail similar to what we talked about previously".** Approved; the same level of ordinary detail is kept in every paper from here on.
 
 ## 3d. Thread 4, "Greenwater's parish book", in full
-Six papers. A small farming town that never ate tins, and what it knew and didn't say.
+Six papers. A small farming town that never ate cans, and what it knew and didn't say.
 
 **☐ Paper 1 · A chapel newsletter** · wrapped round a jar in June's first trade, from level 4 · 🟢
 > **GREENWATER CHAPEL NOTES** · October
@@ -268,7 +268,7 @@ Six papers. A small farming town that never ate tins, and what it knew and didn'
 > **GREENWATER TOWN MEETING** · in the chapel hall · 31 present · June Carey in the chair
 > 1. **The east fence.** Posts are rotten. The Millers will cut new ones. Agreed.
 > 2. **The Abbotts' goat** is in the Careys' beans again. The Abbotts will tie it up. The Abbotts say they have heard this before.
-> 3. **Families at the gate.** Nine people from Pine Ford asking to come in. Agreed, 24 to 7, provided they hand over any tins at the gate. The tins to be buried, not stored.
+> 3. **Families at the gate.** Nine people from Pine Ford asking to come in. Agreed, 24 to 7, provided they hand over any cans at the gate. The cans to be buried, not stored.
 > 4. **Motion from Will Abbott:** that we send word to the other towns about what we think it is. Long talk. June against: "We don't *know*. And if we're right, every hungry soul in the valley comes here for what's in our cellars." **Tabled.**
 > 5. **Seed potatoes.** We are short. See Ben at the new farm off Route 9, he's said to be fair.
 > Meeting closed with a hymn.
@@ -276,7 +276,7 @@ Six papers. A small farming town that never ate tins, and what it knew and didn'
 **☐ Paper 5 · A letter slid under June's door** · given by a Greenwater trader once Greenwater is friendly, after C14 (from level 12) · 🔴
 > June,
 > I'm writing because I can't say it to your face at meeting.
-> We knew. By the second week we knew. Not the why of it, but we knew it was the tins, and we knew ours stayed in the ground.
+> We knew. By the second week we knew. Not the why of it, but we knew it was the cans, and we knew ours stayed in the ground.
 > My brother was in Millbrook. I could have walked there in a day and told him.
 > You said keep quiet and keep the gate shut and we'd come through, and we have. Every one of us. I count them in chapel.
 > I count the others too.
@@ -357,7 +357,7 @@ Six papers. The local news, from the first evening to the last, through the news
 > **Owner, 2 Dec, 08:30, on threads 4 and 5 and June's secret: "That's ok".** Approved.
 
 ## 3f. Thread 6, "The Larder ledger", in full
-Six papers. The Toll Kings: a bikers' club that holds the highway and a fort full of tins it sells and never eats. Rook leads them; he is Lena's brother.
+Six papers. The Toll Kings: a bikers' club that holds the highway and a fort full of cans it sells and never eats. Rook leads them; he is Lena's brother.
 
 **☐ Paper 1 · A toll receipt** · handed over at a toll, from level 8 · 🟢
 > *(torn from a duplicate book, a crown stamped in red)*
@@ -365,7 +365,7 @@ Six papers. The Toll Kings: a bikers' club that holds the highway and a fort ful
 > From: *the farm lot* · For: *one cart, two people*
 > Paid: *20 scrap* · Good for: *7 days*
 > **RULES** (read them):
-> 1. Toll is scrap, fuel or parts. **No tins.** We've got tins.
+> 1. Toll is scrap, fuel or parts. **No cans.** We've got cans.
 > 2. No credit.
 > 3. Don't touch the bikes.
 > 4. Lose this and you pay twice.
@@ -375,7 +375,7 @@ Six papers. The Toll Kings: a bikers' club that holds the highway and a fort ful
 > Bar: Deke · Bins: Tiny (it's your turn, Tiny) · Bikes washed by Saturday, all of them
 > Sunday ride: **cancelled**, the 9 is blocked past Hollis
 > Whoever borrowed the socket set, put it back
-> **Friday: the King's birthday.** 70. Bring a dish. Something cooked. He says he's sick of everything coming out of a tin and I'm not arguing with him on his birthday. — R
+> **Friday: the King's birthday.** 70. Bring a dish. Something cooked. He says he's sick of everything coming out of a can and I'm not arguing with him on his birthday. — R
 > Tab owed: Deke $40 · Mouse $12 · Tiny $0 (how)
 
 **☐ Paper 3 · A page of the ledger** · the Larder (the Kings' fort), from level 9 · 🟡
@@ -394,7 +394,7 @@ Six papers. The Toll Kings: a bikers' club that holds the highway and a fort ful
 > Friday. The King's wake. Three kegs, the good whiskey, everybody in colours.
 > He sat up at eleven.
 > We buried him at one. We buried him again at four.
-> **From today nobody wearing a crown eats from a tin.** Not one bite. I don't know why it's the tins. I know it's the tins.
+> **From today nobody wearing a crown eats from a can.** Not one bite. I don't know why it's the cans. I know it's the cans.
 > We still sell. People need to eat something and they'll buy it off somebody.
 > I'm taking this page out. — R
 
@@ -415,7 +415,7 @@ Six papers. The Toll Kings: a bikers' club that holds the highway and a fort ful
 > Pine Ford's debt: paid. Everybody's debt: paid.
 > Mouse wants to know what we sell now. I said we'll think of something.
 > — R
-- *If the Kings are hostile or beaten:* the page is blank except "IN STORE: 6,412", and the tins are still there. What happens to them is the player's choice (sell, or burn).
+- *If the Kings are hostile or beaten:* the page is blank except "IN STORE: 6,412", and the cans are still there. What happens to them is the player's choice (sell, or burn).
 - Thread complete. 💬 Lena: "he burned the lot. idiot." *(beat)* "good."
 
 ## 3g. Thread 7, "Fort Harlan", in full
@@ -545,7 +545,7 @@ Six papers. The Helix lab where Freshlock was tested on people for ten years, th
 - *(The dead in lab coats behind the glass in C22 are "the night shift". One of them wears a badge that says T. OSEI.)*
 
 ## 3i. Thread 9, "Take 212", in full
-Six papers. Gideon Pell, the actor who played the smiling farmer on the tin, and how he became the man who walks among the dead (C15). All from level 11, after he has been seen. (This thread carries what the dropped clip V14 would have shown.)
+Six papers. Gideon Pell, the actor who played the smiling farmer on the can, and how he became the man who walks among the dead (C15). All from level 11, after he has been seen. (This thread carries what the dropped clip V14 would have shown.)
 
 **☐ Paper 1 · A casting sheet** · the Harvest Fair, the dressing room, from level 11 · 🔴
 > **FRESH PICTURES · CASTING · "THE FARMER"**
@@ -553,7 +553,7 @@ Six papers. Gideon Pell, the actor who played the smiling farmer on the tin, and
 > Must be able to wink on cue. Must be willing to eat the product on camera, repeatedly.
 > Own hat a plus.
 > **No. 31 · PELL, Gideon.** Community theatre (Our Town, twice). Was an actual farmer until the bank took the farm. Hands look right. Laughs like he means it.
-> Ate four tins at the audition and asked if there was more.
+> Ate four cans at the audition and asked if there was more.
 > **HIRED.** *Get him a better hat.*
 
 **☐ Paper 2 · His contract** · the same dressing room, from level 11 · 🔴 *(this is Recall Notice 10)*
@@ -562,7 +562,7 @@ Six papers. Gideon Pell, the actor who played the smiling farmer on the tin, and
 > 5. The Farmer will eat the product on stage at every show, with visible enjoyment.
 > 6. The Farmer **will not be seen eating any other food in public.** A supply of product is provided for the home.
 > 7. The hat, shirt and dungarees remain the property of Sunnyside Foods.
-> 9. Bonus: 2 cents for every tin sold in the valley.
+> 9. Bonus: 2 cents for every can sold in the valley.
 > 11. Term: ten years.
 > *Signed:* G. Pell · *(in the margin, his hand)* "ten years of beans. Martha will laugh."
 
@@ -581,7 +581,7 @@ Six papers. Gideon Pell, the actor who played the smiling farmer on the tin, and
 **☐ Paper 4 · A doctor's letter** · his trailer at the fair, from level 11 · 🔴
 > **Dr. P. Nair · Riverside Family Clinic**
 > Re: **Mr. Gideon Pell**, 63
-> Mr. Pell tells me he eats between nine and twelve tins a day in the course of his work, and has done for some years.
+> Mr. Pell tells me he eats between nine and twelve cans a day in the course of his work, and has done for some years.
 > Weight unchanged. Bloods unremarkable. He describes his appetite as "constant" and says he no longer feels full.
 > Mrs. Pell reports he hums in his sleep. The same tune. She was good-humoured about it.
 > I advised a varied diet. He says his contract does not permit it.
@@ -599,7 +599,7 @@ Six papers. Gideon Pell, the actor who played the smiling farmer on the tin, and
 > I turned the work light off and left him there. I'm not proud of that.
 
 **☐ Paper 6 · A sermon, in his hand** · the Hollow's chapel (the old supermarket, Aisle Seven), from level 12 · 🔴
-> *(the back of a price list, pinned to a shelf of tins like a notice)*
+> *(the back of a price list, pinned to a shelf of cans like a notice)*
 > **FOR THE FLOCK**
 > They walk past me. You have all seen it. They do not turn their heads.
 > I asked why, and nobody answered, so I'll tell you what I think. We are the same inside now, they and I. I have eaten enough that they know me for one of theirs.
@@ -629,7 +629,7 @@ Six papers. Months before the first night, a widow writes to Sunnyside about som
 > **Forever Fresh · Customer Care** · Ref: **4471**
 > Dear Valued Customer,
 > Thank you for getting in touch! We're sorry to hear your recent experience didn't meet our high standards.
-> Your feedback helps us keep every tin as fresh as the day it was made.
+> Your feedback helps us keep every can as fresh as the day it was made.
 > Please enjoy the enclosed **6 coupons** with our compliments.
 > Have a sunny day! ☀️
 > D. Penhallow, Community Relations
@@ -715,7 +715,7 @@ Six papers. The top floor: how every home in the valley came to start eating it 
 > I went down to Customer Care after the meeting and read the tray myself. Thirty-seven letters. Widows, mostly. They all describe the same thing, and we have a rule against writing down the word for it.
 > Every one of them worked here nine years or more and ate in our canteen every day. The army has been eating it nearly as long. For those people something happens around year ten, and we have decided not to find out what.
 > Now we are putting it on every doorstep in the valley.
-> Helix says it is safe. Helix is paid by the tin. I notice nobody at Helix eats in our canteen.
+> Helix says it is safe. Helix is paid by the can. I notice nobody at Helix eats in our canteen.
 > I hope very much that I am a fool.
 > — Nils Lindqvist
 
@@ -726,7 +726,7 @@ Six papers. The top floor: how every home in the valley came to start eating it 
 > Lemon tart
 > Wines as selected
 > *(across it, in fountain pen)* Marvellous day. 41,000 crates out by sundown and not a cloud in the sky. Had the salmon twice. — A.F.
-- *(There is no tin anywhere on the directors' menu.)*
+- *(There is nothing canned anywhere on the directors' menu.)*
 
 **☐ Paper 6 · A flight list** · the helipad on the plant's roof, after the main ending · 🔴
 > **DAY 3 · DEPARTURE** · Sunnyside helipad → Brookfield airfield
@@ -764,7 +764,7 @@ Six papers. What the army's fence round the valley is really for, and what is on
 > Port Ellis · 900 cases
 > Three Rivers · 300 cases
 > **Label: EVERGOOD** (do not ship valley labels outside the valley)
-> Driver's note: *same tins. they just peel the farmer off and stick a sunrise on.*
+> Driver's note: *same cans. they just peel the farmer off and stick a sunrise on.*
 
 **☐ Paper 4 · A newspaper from outside** · wrapped round a part in a crate of army supplies, after the main ending · 🔴
 > **THE BROOKFIELD COURIER**
@@ -780,7 +780,7 @@ Six papers. What the army's fence round the valley is really for, and what is on
 > Mike,
 > I throw one of these over every month. I don't know if anyone picks them up.
 > We're at my sister's. Tyler's eight now. He's in the school play, he's a tree.
-> They started free lunches at his school this term. A new brand, a sunrise on the tin.
+> They started free lunches at his school this term. A new brand, a sunrise on the can.
 > He came home and said, Mum, it tastes the same.
 > I've been packing his lunch again. The other mothers think I'm strange.
 > If you're alive, I'm at 14 Larch Street.
@@ -799,7 +799,7 @@ Six papers. What the army's fence round the valley is really for, and what is on
 ## 3m. All twelve threads are written (2 Dec)
 72 papers. They cross on purpose: the Dawsons (1) meet the hospital's nurse (3), the funeral director (1, 3), the checkpoint and its soldier (7), the farmer (9) and Brookfield (12); Hal's "second source" (5) is the widow (10); Tobi's logs (8) are what Helix kept from Sunnyside (11), and the widow's tray (10) is what Sunnyside's board waved through (11); Marcus's refused stop (2) is Greenwater's vote (4).
 - **Places these papers ask for that the game does not have yet:** St. Mary's Hospital, the Channel 6 studio, the plant's boardroom and helipad, Quarantine Command's headquarters. Until they exist, those papers can come from trips or raids.
-- **New names:** the Dawsons, Dot, Carol, Dr. Nair, M. Hartley, Nurse Bea Okoye, Dr. Whitlock, Will Abbott, Jenny, Pvt. Danny Ruiz, Sgt. Pruitt, Cpl. Hayes, Tobi Osei, Martha Pell, Ruth Kessler, Arthur Fenn (the Chairman), Nils Lindqvist. **New label:** Evergood (the same tins, sold outside the valley).
+- **New names:** the Dawsons, Dot, Carol, Dr. Nair, M. Hartley, Nurse Bea Okoye, Dr. Whitlock, Will Abbott, Jenny, Pvt. Danny Ruiz, Sgt. Pruitt, Cpl. Hayes, Tobi Osei, Martha Pell, Ruth Kessler, Arthur Fenn (the Chairman), Nils Lindqvist. **New label:** Evergood (the same cans, sold outside the valley).
 
 ## 4. What comes next, step by step
 1. ~~The sample.~~ Approved 2 Dec.
