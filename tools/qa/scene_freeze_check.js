@@ -1,0 +1,33 @@
+// tools/qa/scene_freeze_check.js — W328 (owner, 22 Dec: "that whole scene, it's not working. It freezes the screen, and all these other game notifications are still there").
+// Dusk of day 1, after the radio man's first call: Lena and Marcus talk. A "New zombie" tip that was due the same moment opened its card under the scene, and the card
+// stopped the clock the scene runs on, for good. Here that moment is made (a kind not met yet, far away), and a card, a menu and a notification are thrown at the scene:
+//  - the scene plays to its end by itself, without a tap; both lines are said, each bubble inside the screen, the speaker in the picture;
+//  - nothing of the game lies over it: no card, notification, island, build bar or status strip; the cards open after it, and can be closed;
+//  - it does not start while a building is being placed, nor while one of the four is away.
+// Run: ZH_NOSERVER=1 node tools/qa/scene_freeze_check.js   (SIZE=phone|phoneN|phoneXL for one size; TIPONLY=1 leaves only the game's own tip; ZH_OVERRIDE="js/game.js=old.js" shows the freeze on an older build)
+const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples'); require('fs').mkdirSync(out, { recursive: true });
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };
+const SIZES = [['phone', 390, 844], ['phoneN', 360, 640], ['phoneXL', 430, 932]].filter((s) => !process.env.SIZE || s[0] === process.env.SIZE);
+async function one(b, [n, w, h]) {
+  const p = await Q.page(b, { w, h, look: '', expose: 'project, world, showEventPopup, showTown, note, spawn, scSafe, scDay1Tick, setSel: (v) => { sel = v; }' });
+  await p.addInitScript(() => { try { if (sessionStorage.getItem('o2')) return; sessionStorage.setItem('o2', '1'); localStorage.setItem('zhSlot', '1'); sessionStorage.setItem('zhSlot', '1'); localStorage.setItem('zhNewName', 'Zombie Haven'); localStorage.setItem('zhNewOpts', JSON.stringify({ start: 'camp', diff: 'normal', map: 'farm', opened: 1 })); } catch (e) {} });
+  await p.goto(Q.BASE + '/index.html?3d=1&play=1'); await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.sv.length && window.ZH3D && ZH3D.people().size, null, { timeout: 150000 }); await p.waitForTimeout(1200);
+  await p.evaluate(() => { const k = document.getElementById('cutSkip'); if (k) k.click(); }); await p.waitForTimeout(800);
+  const guard = await p.evaluate(() => { const S = ZH.S; S.z.length = 0; S.hour = 12; const a = ZH.scSafe(); ZH.setSel({ kind: 'road' }); const s = ZH.scSafe(); ZH.setSel(null); const q = S.sv[2], m = q.mode; q.mode = 'away'; const w = ZH.scSafe(); q.mode = m; return { a, s, w }; });
+  ok(guard.a && !guard.s && !guard.w, `${n}: it may start in a quiet town, not while placing a building or with one of the four away: ${JSON.stringify(guard)}`);
+  // the moment: 19:00 passed, the radio has spoken, and a kind of zombie nobody has met stands at the far edge
+  await p.evaluate(() => { const S = ZH.S; S.z.length = 0; ZH.spawn(1, 1, 'spitter'); const z = S.z[S.z.length - 1]; z.w = { x: 1.5, y: 1.5 }; z.pv = { ...z.w }; z.mode = 'idle'; S.intro = S.intro || {}; delete S.intro['z:' + z.type]; window.__k = z.type; S.sv.slice(0, 4).forEach((q, i) => { q.w = { x: 14 + (i % 2) * 9, y: 13 + (i >> 1) * 7 }; q.pv = { ...q.w }; q.path = null; }); S.hour = 20; });
+  await p.waitForFunction(() => ZH.S.cut && ZH.S.cut.scene === 'dusk', null, { timeout: 30000 });
+  if (!process.env.TIPONLY) await p.evaluate(() => { ZH.showEventPopup({ title: 'TEST CARD', text: 'Lands in the scene' }); ZH.note('important', 'NIGHT IN 1 HOUR'); });
+  const look = () => p.evaluate(() => { const C = ZH.S.cut, b = document.getElementById('scBub'), on = b && !b.classList.contains('off'), r = on ? b.getBoundingClientRect() : null, L = C && C.cur && C.cur.k === 'line' ? C.cur : null, q = L && ZH.S.sv.find((x) => x.name.split(' ')[0] === L.who), s = q && ZH3D.screenOf(q.w.x, q.w.y, .6);
+    const over = ['nfBox', 'lpIsl', 'lpCard', 'fpMks', 'bdBox', 'eventModal', 'confirmBar', 'stStrip', 'hvHead', 'srPill', 'plaque', 'quest', 'bottom', 'radioBtn', 'radioCard', 'infoPanel'].filter((i) => { const e = document.getElementById(i); if (!e || (i === 'eventModal' && !e.innerHTML)) return false; const c = getComputedStyle(e), t = e.getBoundingClientRect(); return c.display !== 'none' && c.visibility !== 'hidden' && t.width > 2 && t.height > 2 && e.getClientRects().length && (i !== 'infoPanel' || e.classList.contains('show')); });
+    return { cut: !!C, who: L && L.who, box: r && [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom].every((v) => v >= 0), seen: s && s.x > .1 && s.x < .9 && s.y > .12 && s.y < .85, over }; });
+  const t0 = Date.now(), who = {}, over = new Set(); let v, outside = 0, unseen = 0;
+  for (;;) { v = await look(); if (!v.cut || Date.now() - t0 > 60000) break; v.over.forEach((x) => over.add(x)); if (v.who && v.box !== null) { if (!v.box) outside++; if (!v.seen) unseen++; if (!who[v.who]) { who[v.who] = 1; await p.waitForTimeout(1200); await p.screenshot({ path: path.join(out, `scene_freeze_${n}_${v.who}.png`) }); } } await p.waitForTimeout(250); }
+  ok(!v.cut, `${n}: the scene plays to its end by itself (${Math.round((Date.now() - t0) / 1000)} s)`); ok(Object.keys(who).join() === 'Lena,Marcus', `${n}: Lena, then Marcus: ${Object.keys(who)}`);
+  ok(!outside && !unseen, `${n}: every bubble inside the screen, the speaker in the picture (${outside}, ${unseen})`); ok(!over.size, `${n}: nothing of the game over the scene: ${[...over]}`);
+  await p.waitForTimeout(3000); const card = () => p.evaluate(() => document.getElementById('eventModal').innerText.replace(/\s+/g, ' ').slice(0, 60)); const cards = []; for (let i = 0; i < 6; i++) { const c = await card(); if (c) { cards.push(c); await p.click('#eventModal button:not(.tipMb)'); } await p.waitForTimeout(900); }
+  ok(cards.some((c) => /TEST CARD/.test(c)) && cards.some((c) => /new zombie/i.test(c)), `${n}: the cards that waited open afterwards and close with a tap: ${JSON.stringify(cards)}`);
+  const k0 = await p.evaluate(() => ZH.tick); await p.waitForTimeout(1500); ok(await p.evaluate((a) => ZH.tick > a, k0), `${n}: the town runs on`); ok(!p.errs.length, `${n}: page errors: ${p.errs.join(' | ')}`); await p.close();
+}
+(async () => { const b = await Q.launch(); for (const s of SIZES) await one(b, s).catch((e) => { bad++; console.log('  FAIL ' + s[0] + ' ' + e.message.split('\n')[0]); }); await b.close(); console.log(bad ? `scene_freeze_check: ${bad} FAIL` : 'scene_freeze_check: all ok'); process.exit(bad ? 1 : 0); })();
