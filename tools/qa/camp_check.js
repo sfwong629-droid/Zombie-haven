@@ -20,12 +20,14 @@ const tapRing = async (p) => { const s = await st(p); if (s.ring) await p.mouse.
     ok(s.on && s.n === '1/5' && /Build/.test(s.w) && s.paused, `${n}: Marcus's camp lesson starts, paused: ${JSON.stringify(s)}`); await p.screenshot({ path: path.join(out, `camp_1_${n}.png`) });
     s = await tapRing(p); ok(s.n === '2/5' && /Camp/.test(s.w), `${n}: 2/5 ${s.w}`); await p.screenshot({ path: path.join(out, `camp_2_${n}.png`) });
     s = await tapRing(p); ok(s.n === '3/5', `${n}: 3/5 ${s.w}`); await p.screenshot({ path: path.join(out, `camp_3_${n}.png`) });
-    s = await tapRing(p); ok(s.n === '4/5' && s.ring, `${n}: 4/5 ${s.w}`); await p.waitForTimeout(400); await p.screenshot({ path: path.join(out, `camp_4_${n}.png`) });
-    s = await tapRing(p); ok(s.n === '5/5', `${n}: 5/5 ${s.w}`); await p.screenshot({ path: path.join(out, `camp_5_${n}.png`) });
+    s = await tapRing(p); ok(s.n === '4/5' && !s.ring, `${n}: 4/5 ${s.w}, no lit tile`); await p.waitForTimeout(400); await p.screenshot({ path: path.join(out, `camp_4_${n}.png`) });
+    { const t = await p.evaluate(() => { const a = ZH.S.campAt, d = ZH.DEFS.hq, c = document.querySelector('canvas').getBoundingClientRect(); for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [0, 2], [2, 0], [0, 0]]) { const x = a.x + dx, y = a.y + dy; if (ZHWorld.placementCheck(ZH.world, x, y, d, null).ok) { const q = ZH.project(x + d.w - .5, y + d.h - .5); return { x: c.left + q.x, y: c.top + q.y, t: [x, y] }; } } return null; });
+      if (t) await p.mouse.click(t.x, t.y); await p.waitForTimeout(600); console.log('   my own spot: ' + JSON.stringify(t && t.t)); }
+    s = await st(p); ok(s.n === '5/5', `${n}: 5/5 ${s.w}`); await p.screenshot({ path: path.join(out, `camp_5_${n}.png`) });
     s = await tapRing(p); ok(s.on && /Camp marked/.test(s.w), `${n}: the last card: ${s.w}`); await p.screenshot({ path: path.join(out, `camp_6_${n}.png`) });
     await p.click('#lesPlay'); await p.waitForTimeout(500);
     const site = await p.evaluate(() => (ZH.S.sites || []).find((q) => q.type === 'hq')); const at = await p.evaluate(() => ZH.S.campAt);
-    ok(site && site.x === at.x && site.y === at.y, `${n}: the camp site is where the farm meant it (${site && site.x},${site && site.y} / ${at.x},${at.y})`);
+    ok(site && (site.x !== at.x || site.y !== at.y), `${n}: the camp site is where I put it, not the farm's spot (${site && site.x},${site && site.y} / ${at.x},${at.y})`);
     await p.evaluate(() => { for (let i = 0; i < 1500 && !ZH.hqB(); i++) ZH.simTick(); }); await p.waitForTimeout(400);
     const after = await p.evaluate(() => ({ hq: !!ZH.hqB(), at: ZH.S.campAt })); ok(after.hq && !after.at, `${n}: the camp stands: ${JSON.stringify(after)}`);
     await p.evaluate(() => { for (let i = 0; i < 300; i++) ZH.simTick(); ZH.hvFlush(); }); await p.waitForTimeout(300); await Q.clearCards(p);
