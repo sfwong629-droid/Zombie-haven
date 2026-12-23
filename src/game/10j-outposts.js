@@ -69,7 +69,7 @@ function opDuty(s) {   /* the Outpost s should be on now, or null (the alarm is 
 function opHot(s, p) {   /* zombies at the wall now, or in the last few seconds (looked at twice a second) */
   if (tick - (s.opSeen ?? -99) >= 30 || s.opSeen > tick) { s.opSeen = tick; if (opAlarm(p)) s.opHot = tick + 300; } return s.opHot > tick;
 }
-const OP_MODES = new Set(['free', 'walk', 'wait', 'chase', 'attack', 'recover', 'postCombat', 'loot']), OP_CALL = new Set(['goFacility', 'useFacility', 'goWork', 'work', 'chat', 'campfire', 'gather']);   /* OP_CALL: left only when zombies are at the wall */
+const OP_MODES = new Set(['free', 'walk', 'wait', 'chase', 'attack', 'recover', 'postCombat', 'loot']), OP_CALL = new Set(['goFacility', 'useFacility', 'goWork', 'work', 'chat', 'campfire', 'gather', 'clean']);   /* OP_CALL: left only when zombies are at the wall */
 function opPick(s) {   /* the zombie to shoot: near, on someone, or hitting this wall first; the one already picked while it is in reach */
   const r = rangeOf(s) - .1, p = opUp(s), t = s.target;
   if (t && t.hp > 0 && !['zleave', 'appear', 'zunder'].includes(t.mode) && dist(t.w, s.w) <= r) return t;
