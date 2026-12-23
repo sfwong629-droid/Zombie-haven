@@ -2081,7 +2081,51 @@ async def t_guesttap(br, port, t):   # owner, 22 Dec: "you can see them at the g
     t.ok(not r['pill4'] and not r['cardLeaving'], f"someone turned away cannot be asked again ({r})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
-TESTS = [('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+async def t_maxpeople(br, port, t):   # owner, 22 Dec: "Maybe maximum 24 total and no newcoming but child that grow into adult can be unlimited"
+    ctx, pg, errs = await open_game(br, port, 'maxpeople')
+    r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,o={};S.guide=99;S.stage=2;S.lvl=15;S.rank=5;S.terr=4;S.food=S.water=90;S.kids=[];S.z.length=0;for(let i=0;i<20;i++)W.buildings.push({type:'tent',x:0,y:0,w:1,h:1,q:10,a:6,rot:0});
+      const fill=(n)=>{while(S.sv.length<n)S.sv.push(Object.assign({},S.sv[0],{id:700+S.sv.length,rel:{},partner:null,w:{...S.sv[0].w}}));S.sv.length=n;};
+      const come=()=>{ZH.visitorArrival(true);return !!ZHG.guest;};
+      o.beds=ZH.bedCount();o.cap=ZH.popCap();fill(24);o.at24=ZH.newRoom();o.come24=come();o.why=ZH.roomWhy().t;fill(23);o.at23=ZH.newRoom();o.come23=come();o.held=ZH.newRoom();fill(24);
+      const [a,b]=S.sv;a.partner=b.id;b.partner=a.id;a.sat=b.sat=80;a.resident=b.resident=true;const r0=Math.random;Math.random=()=>.01;ZH.bondsDaily();o.kid=S.kids.length;for(let d=0;d<4;d++)ZH.bondsDaily();S.food=S.water=0;ZH.bondsDaily();Math.random=r0;o.after=ZH.popNow();o.sv=S.sv.length;o.text=ZH.popText();
+      const k=S.sv.find(q=>(q.parents||[]).includes(a.id));o.grown=!!k;if(k){a.partner=null;b.partner=null;for(const q of S.sv){q.partner=null;q.resident=q===k||q===a;q.rel={};}a.rel={[k.id]:100};k.rel={[a.id]:100};Math.random=()=>.01;ZH.bondsDaily();Math.random=r0;o.kin=k.partner===a.id;}
+      S.food=S.water=90;S.kids=[];fill(30);W.buildings=W.buildings.filter(x=>x.type!=='tent');for(const q of S.sv)q.partner=null;a.partner=b.id;b.partner=a.id;a.resident=b.resident=true;Math.random=()=>.01;ZH.bondsDaily();Math.random=r0;o.noBed=S.kids.length;return o;}""")
+    print('      maxpeople:', r)
+    t.ok(r['beds'] > 40 and r['cap'] == 24 and r['at23'] == 1 and r['come23'] and r['held'] == 0, f"23 people and beds for more: one more may come, and that place is theirs while they wait at the gate ({r})")
+    t.ok(r['at24'] == 0 and not r['come24'] and '24' in r['why'], f"at 24 nobody new comes ({r['why']!r})")
+    t.ok(r['kid'] == 1 and r['grown'] and r['after'] > 24 and r['text'] == str(r['after']), f"a child is born at 24 and grows up, and the town reads {r['text']!r}")
+    t.ok(r.get('kin') is False, "a parent and their grown child never become a couple")
+    t.ok(r['noBed'] == 0, 'no baby without a free bed')
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_emptyhalf(br, port, t):   # owner, 22 Dec: "the level one building is way too useful, what's the point?", then "Yes, half from level 6"
+    ctx, pg, errs = await open_game(br, port, 'emptyhalf')
+    r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,o={};S.guide=99;for(const q of S.sv)q.post=null;for(const b of W.buildings){b.staff=null;b.noStaff=true;}
+      const mk=(type)=>{const b={type,x:0,y:0,w:1,h:1,q:10,a:3,rot:0,staff:null,noStaff:true};W.buildings.push(b);return b;},m=(b)=>ZH.prodMult(b);
+      const L={};for(const k of ['barrel','farm','scrapyard','lumber','quarry','pallet','pump'])L[k]=mk(k);const at=(l)=>{S.lvl=l;const x={};for(const k in L)x[k]=m(L[k]);return x;};const a=at(5),b=at(9);o.k={};o.ramp=[5,6,7,8,9,20].map(l=>+(at(l).barrel/a.barrel).toFixed(2));at(9);for(const k in L)o.k[k]=+(b[k]/a[k]).toFixed(2);
+      const q=S.sv[0];q.job='Farmer';for(const k in L)W.buildings.splice(W.buildings.indexOf(L[k]),1);const s1=mk('farm'),s2=mk('field');s1.noStaff=s2.noStaff=false;for(const z of S.sv.slice(1))z.job='Guard';ZH.autoStaff();o.first=s2.staff===q&&!s1.staff;const w=ZH.prodMult(s2,false);s2.staff=null;q.post=null;o.rest=+(w/ZH.prodMult(s2,false)).toFixed(2);return o;}""")
+    print('      emptyhalf:', r)
+    t.ok(all(r['k'][k] == .5 for k in ['barrel', 'farm', 'scrapyard', 'lumber', 'quarry']), f"from level 9 an empty workplace makes half ({r['k']})"); t.ok(r['ramp'] == [1, .8, .7, .6, .5, .5], f"it eases in from level 6 ({r['ramp']})")
+    t.ok(r['k']['pallet'] == 1 and r['k']['pump'] == 1, 'the Pallet Yard and Electric Pump keep their own share')
+    t.ok(r['first'], 'the one Farmer goes to the Fenced Farm, not the Garden Plot')
+    t.ok(r['rest'] == 2, f"someone assigned but resting keeps the base output ({r})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_levelgoals(br, port, t):   # owner, 22 Dec: "does it even make sense now to have people as part of the goal if the number of people is tie to the level?", then "Yes, make it a reward"
+    ctx, pg, errs = await open_game(br, port, 'levelgoals')
+    r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,o={g:{},up:{}};for(let l=1;l<20;l++){S.lvl=l;const c=ZH.rankConds();o.g[l]=c.map(x=>x.k);const u=c.find(x=>x.k==='up');if(u)o.up[l]=u.need;}
+      S.lvl=2;S.rank=1;ZH.showUpgrade('rank');o.gets=document.getElementById('ib').innerText;S.lvl=5;S.rank=2;ZH.showUpgrade('rank');o.six=document.getElementById('ib').innerHTML;
+      S.lvl=6;const have=()=>ZH.rankConds().find(x=>x.k==='up').have;const add=(type,burnt)=>W.buildings.push({type,x:0,y:0,w:1,h:1,q:10,a:3,rot:0,burnt});o.n=[have()];add('barrel');o.n.push(have());add('water');o.n.push(have());add('well');o.n.push(have());add('cabin',true);o.n.push(have());return o;}""")
+    print('      levelgoals:', r['g'], r['up'], r['n'])
+    t.ok(not any('people' in g for g in r['g'].values()), 'people is no goal at any level')
+    t.ok(all(('up' in g) == (int(l) >= 6) for l, g in r['g'].items()), 'upgraded buildings are a goal from level 6')
+    ups = [r['up'][k] for k in sorted(r['up'], key=int)]; t.ok(ups == sorted(ups) and ups[0] >= 1, f'and the number never falls ({ups})')
+    t.ok('Room for 1 more person' in r['gets'], f"level 3 gives room for one more person ({r['gets'][:200]!r})")
+    t.ok('Empty buildings make 80%' in r['six'], 'the level 6 card says what empty buildings make')
+    t.ok(r['n'] == [0, 0, 1, 2, 2], f"a building counts once it is upgraded, not when burnt ({r['n']})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+TESTS = [('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
          ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():
