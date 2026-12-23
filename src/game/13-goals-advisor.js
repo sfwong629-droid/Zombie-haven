@@ -33,12 +33,12 @@ const TUT = {   /* W136 (approved 19 Nov; built in the dialogue pass, 16 Dec): t
   'More Land': ['Feeling cramped? Tap Town, then Expand territory.', 'More room to build. More sides for trouble to come from, too. Still worth it.'],
 };
 const guideLock = (g) => (g && g.name === 'Grow the Camp' && S.rank < (DEFS.hq2.rank || 1) ? ` It opens at Haven level ${lvlOfRank(DEFS.hq2.rank)}: get there first.` : '');   /* 3D.169 round 2 (four testers): the radio sent them to upgrade before they could */
-function guideIntro() { const g = GUIDE[S.guide]; if (g && phoneOn() && !S.introOff && !S.hvOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint }); }   /* 3D.135 was a pop-up in the middle of the screen */
+function guideIntro() { const g = GUIDE[S.guide]; if (g && phoneOn() && !S.introOff && !S.hvOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint, act: () => showGoals() }); }   /* 3D.135 was a pop-up in the middle of the screen */
 function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || {};   /* the first two steps come before the goal list */
   if (S.campAt && !S.tut.camp && !hqB()) { S.tut.camp = 1; hvSend('camp'); }   /* 17 Dec: a town that starts with no camp: the four ask for one first */
   else if (S.campAt) return;   /* water waits until the camp stands */
   else if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn() && !S.hvOff) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
-  else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ["Company at your fence? Here's a trick a caller taught me.", 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off, and the dead go and shout at the car instead of your walls.'], { key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
+  else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ["Company at your fence? Here's a trick a caller taught me.", 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off, and the dead go and shout at the car instead of your walls.'], { chat: [['Lena', 'see that old car near them? i bet the alarm still works'], ['Lena', "tap it and set it off. they'll go and shout at the car instead of our fence"]], key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
   else if (lesOK() && S.stage === 1 && !S.tut.move && bOf('barrel').length && !cardOpen()) { S.tut.move = 1; hvSend('move'); }   /* 23 Dec: once the water is in, moving and turning, then Demolish, then the fight */
   else if (lesOK() && S.tut.move && !S.tut.demo && lesDoneK('move')) { S.tut.demo = 1; hvSend('demo'); }
   else if (lesOK() && S.tut.move && !(lesDoneK('move') && (!S.tut.demo || lesDoneK('demo')))) return;
@@ -101,6 +101,13 @@ function hvBurst(items, o) {
   const T = L.filter((x) => x.w && !HV_RAW[x.w]); if (o && o.notif && T.length) T[0].nf = T.length;
   H.pend = (H.pend || []).concat(L); hvPump();
 }
+/* W330: a tip comes from the four in The Haven, not from Moth. L: [[who, text], ...]; someone who is away or dead is spoken for by another of the four.
+   False when there is no chat to say it in (tips or the chat off, or the first day before Ben makes the group): the caller sends a notification. */
+function chatTip(L) {
+  if (!phoneOn() || S.introOff || S.hvOff) return false; const H = hv(); if (!H.opened && !H.msgs.length && S.day <= 1) return false;
+  const live = ['Marcus', 'Lena', 'Amy', 'Ben'].filter(hvLive); if (!live.length) return false; const sub = {};
+  hvBurst(L.map(([w, t]) => [live.includes(w) ? w : (sub[w] = sub[w] || live[0]), t]), { notif: true }); return true;
+}
 function hvReact(m, who, emoji) { if (!m || !hvLive(who)) return; m.r = m.r || []; if (!m.r.some((x) => x[0] === who && x[1] === emoji)) m.r.push([who, emoji]); }
 const HV_PACE = 1.6;   /* 3D.600 (owner, 21 Dec: "The text after popping way too fast in the group chat. Slow it down a little."): every text and reaction in The Haven waits 1.6 times as long (a second text from the same person about 0.6 s to 2.4 s, an answer 0.8 s to 1.9 s, a reaction about 1 s) */
 function hvWait(it) {
@@ -108,8 +115,7 @@ function hvWait(it) {
   const n = String(it.t || '').length; return Math.round(HV_PACE * (hvLast === it.w ? Math.min(1500, 350 + 10 * n) : hvLast ? Math.min(1200, 500 + 8 * n) : Math.min(2400, 900 + 14 * n)));   /* the first text of a burst: 0.9 s and 14 ms a letter; an answer from someone else: 0.5 to 1.2 s; all times HV_PACE */
 }
 function hvNote(n, w, t) {   /* the one notification of a burst: the first line, or "3 new messages" */
-  if (hvIsOpen() || typeof NF === 'undefined') return; let tries = 0;
-  const go = () => { if ((cardOpen() || LES) && tries++ < 240) return setTimeout(go, 700); if (hvIsOpen()) return; NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: n >= 3 ? n + ' new messages' : w + ': ' + t, who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); if (typeof SFX === 'function') SFX('pop'); }; go();
+  if (hvIsOpen()) return; nfPush({ app: 'moMsg', title: 'The Haven', body: n >= 3 ? n + ' new messages' : w + ': ' + t, ok: () => !hvIsOpen(), go: () => showHaven(() => showMessages()), hv: 1 });
 }
 function hvPut(it) {
   const H = hv(); if (it.wait) return; hvLast = it.w && !HV_RAW[it.w] ? it.w : hvLast;

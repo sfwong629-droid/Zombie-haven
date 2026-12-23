@@ -471,7 +471,7 @@ function traderArrive() {
   const a = hwyEnd(), cx = Math.round((Wd.BUILD.x0 + Wd.BUILD.x1) / 2), cy = Math.round((Wd.BUILD.y0 + Wd.BUILD.y1) / 2), g = traderSpot(cx, cy);
   S.trader = { human: true, w: tc(a[0], a[1]), home: tc(a[0], a[1]), goal: tc(g.x, g.y), mode: 'arrive', stock: traderStock(), ex: TRADES.map(() => 0), path: null, via: farmVia() };
   S.nextTrader = S.day + (bOf('market').length ? 1 : bOf('tradepost').length ? 1 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * 2));   /* 3D.113 the Market Square: a trader every day */   /* 3D.104 a Trading Post brings traders twice as often */
-  barkSomeone('trader', {}, { pri: 1 }); radio('dj', rLine('trader'), { key: 'trader', level: 'important', act: () => { if (S.trader && S.trader.w) centerOn(S.trader.w.x, S.trader.w.y); } });
+  barkSomeone('trader', {}, { pri: 1 }); news('town', 'A trader is on the way', 'Tap to see where they are.', () => { if (S.trader && S.trader.w) centerOn(S.trader.w.x, S.trader.w.y); });
 }
 function traderTick() {
   const T = S.trader; if (!T) return; T.moving = false;

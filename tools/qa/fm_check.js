@@ -17,9 +17,9 @@ const read = (p) => p.evaluate(() => { const ip = document.getElementById('infoP
     const p = await Q.page(b, { w, h, look: '', expose: 'BUILD_TAG, radio, radioOpen, showMore, OPTS, saveOpts, applyLook, closeP, saveGame' });
     await Q.newGame(p); await clear(p); await p.waitForTimeout(300);
     if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 387, 'build before 3D.387');
-    await p.evaluate(() => { const S = ZH.S; S.day = 3; S.hour = 8; ZH.radio('dj', 'Morning, Haven. Day three and the coffee is still a rumour.');
-      S.day = 4; S.hour = 19; ZH.radio('green', 'Greenwater here. We left food at your gate. Don\'t thank us.');
-      S.hour = 21; ZH.radio('dj', 'Lock the doors, Haven. Dinner guests are on the way. They did not RSVP.'); });
+    await p.evaluate(() => { const S = ZH.S; S.day = 3; S.hour = 8; ZH.radio('dj', 'Morning, Haven. Day three and the coffee is still a rumour.', { story: 1 });
+      S.day = 4; S.hour = 19; ZH.radio('green', 'Greenwater here. We left food at your gate. Don\'t thank us.', { story: 1 });
+      S.hour = 21; ZH.radio('dj', 'Lock the doors, Haven. Dinner guests are on the way. They did not RSVP.', { story: 1 }); });
     const fm = await p.evaluate(() => (ZH.S.fm || []).length); ok(fm >= 3, `${n}: S.fm holds ${fm}`);
     await clear(p); await p.evaluate(() => ZH.radioOpen({ voice: 'dj', text: 'Lock the doors, Haven. Dinner guests are on the way. They did not RSVP.', act: () => {} })); await p.waitForTimeout(3600);
     const o = await read(p); await p.screenshot({ path: path.join(out, `fm_${n}.png`) });
