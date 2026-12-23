@@ -1,4 +1,4 @@
-// tools/qa/moth_story_check.js — W329 (owner, 22 Dec: "the moth radio now is kind of losing its usefulness. Maybe we can reduce it or take it out", then "Keep only his story moments").
+// tools/qa/moth_story_check.js — W330 (owner, 22 Dec: "the moth radio now is kind of losing its usefulness. Maybe we can reduce it or take it out", then "Keep only his story moments").
 // The phone look, three sizes, in a new town made six days old:
 //  - a faction's warning is a notification that opens its thread; the words and what they mean are there; Messages, More and the dock show it as unread until then;
 //  - a tip is texted in The Haven by one of the four; its notification opens the chat;

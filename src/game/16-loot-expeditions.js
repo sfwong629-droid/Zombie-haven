@@ -78,9 +78,6 @@ function invPhone() {
   $('ib').querySelectorAll('[data-inv]').forEach((b) => { b.onclick = () => showInvItem(b.dataset.inv); });
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showInventory(b.dataset.tab); });
   { const w = $('invHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; w.classList.toggle('open', o); if (o) hw.scrollIntoView({ block: 'nearest' }); }; }
-  const job = showInventory.job = (showInventory.job || 0) + 1, todo = [...$('ib').querySelectorAll('[data-inv]')];
-  const fill = () => { if (job !== showInventory.job) return; for (let n = 0; n < 3 && todo.length; n++) { const b = todo.shift(), u = b.isConnected && invPic(b.dataset.inv, 160); if (u) { const ic = b.querySelector('.icon'); if (ic) ic.outerHTML = `<img src="${u}" alt="">`; } } if (todo.length) setTimeout(fill, 16); };
-  setTimeout(fill, 0);
   showPanel('Inventory');
 }
 function invItemPhone(id) {
@@ -114,9 +111,6 @@ function showInventory(tab) {
       + `<div class="sm" style="margin-top:10px">${ids.length ? 'Tap an item to look at it and give it to someone.' : invFilt === 'all' ? 'Nothing spare. The Armory sells basics; trips and crafting find more.' : 'Nothing of this kind spare.'} What people wear is under People.</div>`;
     $('ib').querySelectorAll('[data-if]').forEach((b) => { b.onclick = () => { invFilt = b.dataset.if; showInventory(); }; });
     $('ib').querySelectorAll('[data-inv]').forEach((b) => { b.onclick = () => showInvItem(b.dataset.inv); });
-    const job = showInventory.job = (showInventory.job || 0) + 1, todo = [...$('ib').querySelectorAll('[data-inv]')];
-    const fill = () => { if (job !== showInventory.job) return; for (let n = 0; n < 3 && todo.length; n++) { const b = todo.shift(), u = b.isConnected && invPic(b.dataset.inv, 160); if (u) { const ic = b.querySelector('.icon'); if (ic) ic.outerHTML = `<img src="${u}" alt="">`; } } if (todo.length) setTimeout(fill, 16); };
-    setTimeout(fill, 0);   /* three pictures a frame, so a big stash never stalls the menu */
   }
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showInventory(b.dataset.tab); });
   showPanel('Inventory');

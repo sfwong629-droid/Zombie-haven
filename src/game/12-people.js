@@ -247,7 +247,7 @@ const GOALS_DAILY = {
   study:   { icon: '🔬', name: 'Learn something', desc: () => 'Finish a research topic', n: () => 1, now: () => Object.keys(RESEARCH).filter((k) => researched(k)).length, reward: { mat: 6 } },
 };
 const GOALS_WEEKLY = {
-  grow:    { icon: '👥', name: 'A growing Haven', desc: (n) => `Have ${n} people living in the Haven`, n: () => Math.min(28, popNow() + 3), now: () => popNow(), abs: true, reward: { mat: 20, food: 10, water: 10 } },
+  grow:    { icon: '👥', name: 'A growing Haven', desc: (n) => `Have ${n} people living in the Haven`, n: () => Math.min(28, popNow() + ((S.lvl || 1) < PACE_LVL ? 1 : 3)), now: () => popNow(), abs: true, reward: { mat: 20, food: 10, water: 10 } },
   rank:    { icon: '🏡', name: 'Moving up', desc: () => 'Raise the Haven one level', n: () => 1, now: () => S.lvl || 1, reward: { mat: 25, wood: 10 } },
   hunter:  { icon: '⚔', name: 'Hold the line', desc: (n) => `Defeat ${n} zombies this week`, n: () => 120 + 20 * S.rank, now: () => S.kills || 0, reward: { mat: 15, meds: 2 } },
   builder: { icon: '🏗', name: 'Town planner', desc: (n) => `Finish ${n} buildings or upgrades`, n: () => 5, now: () => GOALS_DAILY.build.now(), reward: { mat: 15, wood: 15, stone: 8 } },
@@ -376,21 +376,26 @@ function showNextRequest() {
   $('declineReq').onclick = () => { s.requested = false; s.sat = Math.max(20, s.sat - 5); S.requests.shift(); box.innerHTML = ''; showNextRequest(); ui(); };
 }
 const ARRIVE = { low: 8000, high: 14000 };   /* 3D.72: growth is the goal, and the rank limit keeps the town from filling too fast */    /* V3D.21 ticks between newcomers at the gate (1000 ticks = 1 game hour): every 12 h below 60% of the room, every 24 h above (was 1.1 h / 2.2 h: the town filled in 2 days) */
-/* 3D.297 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 3: the sixth person arrives in time for level 2). Level 2 needs 6 people
+/* Owner, 22 Dec: "the people that are coming, and it's just way too rapid. We have like two or three already or before level one." Up to level
+   PACE_LVL newcomers stop once the town has the people its next level needs (LV_REQ), so each level brings about one person. The first comes about
+   4 minutes in (FIRST_ARRIVE); level 2 needs 5 people instead of 6, so it is not held up. Check: tests/run_tests.py arrivepace */
+const PACE_LVL = 6, FIRST_ARRIVE = .4;
+const paceFull = () => (S.lvl || 1) < PACE_LVL && popNow() >= LV_REQ[S.lvl || 1].people;
+/* 3D.297 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 3: the sixth person arrives in time for level 2). Level 2 needed 6 people
    and the camp starts with 4; at one newcomer every ~8 game hours the sixth came anywhere from game day 1 to 4. While the town has fewer
    than FIRST_SIX people, newcomers come EARLY_ARRIVE times as often (about every 2 game hours, half a minute of open play). */
 const FIRST_SIX = 6, EARLY_ARRIVE = 4;
-const arriveGap = () => (popNow() < popCap() * .6 ? ARRIVE.low : ARRIVE.high) / (1 + .25 * townAppeal()) / (anyPowered('radio') ? 1.3 : 1) / (ST().arrive && S.day <= 7 ? ST().arrive : 1) / (popNow() < FIRST_SIX ? EARLY_ARRIVE : 1);   /* ticks between newcomers */
+const arriveGap = () => (popNow() < popCap() * .6 ? ARRIVE.low : ARRIVE.high) / (1 + .25 * townAppeal()) / (anyPowered('radio') ? 1.3 : 1) / (ST().arrive && S.day <= 7 ? ST().arrive : 1) / (popNow() < FIRST_SIX ? ((S.lvl || 1) < 2 ? FIRST_ARRIVE : EARLY_ARRIVE) : 1);   /* ticks between newcomers */
 /* 3D.294 (overnight branch; owner, 21 Nov, W175, rule 1 of 13-LONG-GAME: newcomers keep coming while the player is away and wait at the gate,
    a few at most). Before, the gate clock only ran with the game open, so a daily player met almost nobody new. awayCredit now runs the gate
    clock for the time away (up to a day, as production) and puts whoever would have come in a queue at the gate, at most GATE_MAX, as long as
    there are beds; back in the game they walk in one after another, each with the usual card. */
 const GATE_MAX = 3;
-function gateAway(gameHours) { if (S.finale) return 0; const room = popCap() - popNow() - waitingCouples(); if (room <= 0) return 0;
+function gateAway(gameHours) { if (S.finale || paceFull()) return 0; const room = Math.min(popCap() - popNow() - waitingCouples(), (S.lvl || 1) < PACE_LVL ? LV_REQ[S.lvl || 1].people - popNow() - (S.gateWait || 0) : 99); if (room <= 0) return 0;
   const ticks = (S.arrivalClock || 0) + gameHours * 1000, gap = arriveGap(), n = Math.min(GATE_MAX - (S.gateWait || 0), room, Math.floor(ticks / gap)); if (n <= 0) { S.arrivalClock = Math.min(ticks, gap - 1); return 0; }
   S.gateWait = (S.gateWait || 0) + n; S.arrivalClock = ticks - n * gap; return n; }
 function visitorArrival(force) {   /* force (3D.423, test towns): no wait, and the bed kept for a couple may be taken */
-  if (S.finale || guest) return;   /* V2.46: nobody travels during the final stand */ S.arrivalClock++; if (S.food < 1 || S.water < 1) return; if (((window.ZH_BAL || {}).gateWait ?? 1) && S.z.some((z) => z.hp > 0 && !z.human && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) return;   /* spiral fix: newcomers wait outside while zombies are in the town */   /* 3D.71: nobody moves to a starving town */ if (force ? popNow() >= popCap() : (S.arrivalClock < arriveGap() && !(S.gateWait > 0)) || popNow() >= popCap() - waitingCouples()) return; if (S.gateWait > 0) S.gateWait--;   /* leave room for couples to start a family */ 
+  if (S.finale || guest || (!force && paceFull())) return;   /* V2.46: nobody travels during the final stand */ S.arrivalClock++; if (S.food < 1 || S.water < 1) return; if (((window.ZH_BAL || {}).gateWait ?? 1) && S.z.some((z) => z.hp > 0 && !z.human && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) return;   /* spiral fix: newcomers wait outside while zombies are in the town */   /* 3D.71: nobody moves to a starving town */ if (force ? popNow() >= popCap() : (S.arrivalClock < arriveGap() && !(S.gateWait > 0)) || popNow() >= popCap() - waitingCouples()) return; if (S.gateWait > 0) S.gateWait--;   /* leave room for couples to start a family */ 
   const names = ['Noah', 'Maya', 'Eli', 'Nadia', 'Rosa', 'Theo'], jobs = ['Civilian', 'Scavenger', 'Guard', 'Medic', 'Farmer', 'Engineer', 'Cook', ...(hqTier() >= 2 ? ['Mechanic'] : [])];
   const name = freeFirst(names), job = jobs[Math.floor(rnd() * jobs.length)], lv = Math.max(1, Math.min(6, S.rank - 1 + Math.floor(rnd() * 2)));   /* V2.18: newcomers to a bigger Haven are more experienced */
   /* 3D.134 owner: you see them come. They walk in off the highway to the edge of town, stop and wave (the real wave clip, on the real map),
@@ -399,7 +404,7 @@ function visitorArrival(force) {   /* force (3D.423, test towns): no wait, and t
   v.sat = 3; v.src = 'gate'; v.w = tc(a[0], a[1]); v.pv = { ...v.w }; v.home = tc(a[0], a[1]); v.goal = tc(g.x, g.y); v.mode = 'arrive'; v.path = null; v.guest = true; v.via = farmVia(); guest = v;
   { const P = entryRoute(tileOf(v.w), { x: g.x, y: g.y }); if (P && P.length > 21) { v.w = tc(P[P.length - 21].x, P[P.length - 21].y); v.pv = { ...v.w }; if (v.via && P.length - 21 > P.findIndex((q) => q.x === v.via.x && q.y === v.via.y)) v.via = null; } }   /* 3D.158 owner (Noah sliding): the newcomer walks at an ordinary pace now, so he starts on the highway about 20 tiles out (about half a minute) instead of jogging in from the map's edge */
   v.quirk = newcomerQuirk(v);
-  news('people', 'Someone is walking up the road', 'Tap to see who it is.', () => { if (guest && guest.w) centerOn(guest.w.x, guest.w.y); });
+  news('people', 'Someone is walking up the road', 'Tap to see who it is.', () => guestOpen());
 }
 /* 3D.160 the UX study: every newcomer has one thing you remember them by (a fact, sometimes a name you know) */
 function newcomerQuirk(v) {
@@ -409,7 +414,19 @@ function newcomerQuirk(v) {
   return L[Math.floor(rnd() * L.length)];
 }
 const HELP_FOOD = 3;
+/* Owner, 22 Dec: "you can see them at the gate waving hands, but you can't click on them" and "the notification of newcomer coming doesn't appear a
+   while until you see that person at the gate". A newcomer takes a tap from the moment they are on the road (hitGuest), and a small button under the
+   Mission row says who is coming until they are answered; it also shows while a building is being placed, when the card itself has to wait. */
+function guestOpen() { const v = guest; if (!v || v.mode === 'leave') return; if (sel) endBuildMode(true); closeP(); if (v.asked) { nextEventPopup(); return; } v.mode = 'greet'; v.path = null; v.moving = false; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; guestAsk(v); }
+function hitGuest(px, py) { const v = guest; if (!v || !v.w || v.mode === 'leave') return false; const p = project(v.w.x, v.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)) < Math.max(26, .45 * TWs()); }
+function guestPill() {
+  if (typeof document === 'undefined') return; const v = guest, on = !!v && v.mode !== 'leave' && !S.cut && !$('eventModal').classList.contains('live'); let b = $('guestPill');
+  if (!on) { if (b) b.remove(); return; }
+  if (!b) { const w = nStack('nTop'); if (!w) return; b = document.createElement('button'); b.id = 'guestPill'; b.className = 'guestPill'; w.appendChild(b); b.onclick = (e) => { e.stopPropagation(); guestOpen(); }; }
+  const t = `👋 ${v.name} ${v.mode === 'arrive' ? 'is walking up' : 'is at the gate'}`; if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }   /* the hand becomes one of the game's icons, so the text itself can't be compared */
+}
 function guestAsk(v) {
+  v.asked = 1;
   const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(cam.z, 1.5));
   showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
@@ -417,6 +434,7 @@ function guestAsk(v) {
       { label: 'Turn away', fn: () => { S.arrivalClock = 0; v.mode = 'leave'; v.path = null; v.faceW = null; logEvent(`${name} was turned away at the gate.`, 'routine'); say(name + ' walks off.', true); ui(); } }] });
 }
 function guestTick() {
+  if (tick % 15 === 0) guestPill();
   const v = guest; if (!v) return; v.pv = { x: v.w.x, y: v.w.y }; v.moving = false; if (v.bark && --v.bark.f <= 0) v.bark = null;
   if (v.mode === 'arrive') { const r = followPath(v, v.goal, VISITOR_WALK);   /* 3D.158 owner's log (Noah sliding): 1.5x walking pace was a jog the legs could not keep up with (85%), so he slid all the way in */
     v.moving = r === 'moving'; if (r !== 'moving') { v.mode = 'greet'; v.path = null; v.faceW = { x: v.w.x + 1, y: v.w.y + 1.4 }; guestAsk(v); } }

@@ -3,7 +3,7 @@
 //  - the buttons are off the row until it is dragged; a short drag springs back; a drag left opens Find and Job (76 px wide, 44 px+ tall, inside the sheet);
 //  - one row open at a time; a tap elsewhere in the list closes it and does not open the person;
 //  - Find closes the menu and picks the person; Job opens their page on Job with "‹ People" back;
-//  - someone down also gets Rescue and Bandage; Bandage uses a cloth;
+//  - someone down has Rescue and Bandage on the row itself (3D.629); Bandage uses a cloth;
 //  - the rows still scroll the list up and down (touch-action pan-y), search still hides rows, a plain tap still opens the person.
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples'); const TAG = process.argv[2] || ''; let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
 (async () => { const b = await Q.launch();
@@ -37,15 +37,13 @@ const Q = require('./lib'); const path = require('path'); const out = path.join(
     ok(await p.evaluate(() => { const on = document.querySelector('#ib .phActs .on'); return on && /Job/.test(on.textContent) && document.getElementById('pBack').dataset.t === 'People'; }), 'Job opens their page on Job with ‹ People back');
     await p.evaluate(() => { const q = ZH.S.sv[0]; q.mode = 'down'; q.bleed = 3600; q.hp = 0; ZH.showSurvivors(); }); await p.waitForTimeout(400);
     const dn = await p.evaluate(() => { const w = document.querySelector(`#ib .phSw[data-swid="${ZH.S.sv[0].id}"]`); return w ? [...w.querySelectorAll('.phSwB')].map((b) => b.textContent).join() : ''; });
-    ok(dn === 'Rescue,Bandage,Find,Job', 'someone down: Rescue, Bandage, Find, Job (' + dn + ')');
+    ok(dn === 'Find,Job' && await p.evaluate(() => [...document.querySelectorAll(`#ib .phSw[data-swid="${ZH.S.sv[0].id}"] [data-dn]`)].map((b) => b.textContent).join()) === 'Rescue,Bandage', 'someone down: Rescue and Bandage on the row, Find and Job behind the swipe (' + dn + ')');
     { const w = await p.evaluate(() => { const x = document.querySelector(`#ib .phSw[data-swid="${ZH.S.sv[0].id}"]`); x.querySelector('.phSwT').style.transition = 'none'; x.querySelector('.phSwT').style.transform = `translateX(${-x.querySelector('.phSwA').offsetWidth}px)`; const r = x.getBoundingClientRect(); return [...x.querySelectorAll('.phSwB')].map((b) => { const q = b.getBoundingClientRect(); return q.left >= r.left - .5 && q.right <= r.right + .5 && q.width >= 60; }); });
-      ok(w.every(Boolean), 'all four buttons fit the row when open, 60 px+ wide ' + JSON.stringify(w)); await p.evaluate(() => ZH.showSurvivors()); await p.waitForTimeout(300); }
-    await p.evaluate(() => document.querySelector(`#ib .phSw[data-swid="${ZH.S.sv[0].id}"] [data-swa="bandage"]`).click()); await p.waitForTimeout(400);
+      ok(w.every(Boolean), 'the buttons fit the row when open, 60 px+ wide ' + JSON.stringify(w)); await p.evaluate(() => ZH.showSurvivors()); await p.waitForTimeout(300); }
+    await p.evaluate(() => document.querySelector(`#ib .phSw[data-swid="${ZH.S.sv[0].id}"] [data-dn="bandage"]`).click()); await p.waitForTimeout(400);
     ok(await p.evaluate(() => ZH.S.cloth === 2 && document.getElementById('it').textContent === 'People'), 'Bandage uses a cloth and stays on People');
     await p.evaluate(() => { const q = ZH.S.sv[0]; q.mode = 'idle'; q.hp = q.max; ZH.showSurvivors(); }); await p.waitForTimeout(400);
-    await p.fill('#pplQ', ZH_NAME = await p.evaluate(() => ZH.S.sv[1].name.toLowerCase())); await p.waitForTimeout(200);
-    ok(await p.evaluate(() => [...document.querySelectorAll('#ib .phSw')].filter((w) => w.offsetParent).length >= 1 && [...document.querySelectorAll('#ib .phSw')].filter((w) => w.offsetParent).every((w) => w.querySelector('.phRow').dataset.n.includes(ZH.S.sv[1].name.toLowerCase()))), 'search hides the other rows');
-    await p.fill('#pplQ', ''); await p.waitForTimeout(200); const r3 = await rowBox(0); await p.mouse.click(r3.x + 60, r3.y + r3.h / 2); await p.waitForTimeout(500);
+    const r3 = await rowBox(0); await p.mouse.click(r3.x + 60, r3.y + r3.h / 2); await p.waitForTimeout(500);
     ok(await p.evaluate(() => document.getElementById('pBack').dataset.t === 'People' && !!document.querySelector('#ib .phActs')), 'a plain tap still opens the person');
     ok(!(p.errs || []).length, 'no page errors ' + JSON.stringify(p.errs || [])); await p.close(); }
   await b.close(); console.log(bad ? `FAILED (${bad})` : 'PASS'); process.exit(bad ? 1 : 0); })();

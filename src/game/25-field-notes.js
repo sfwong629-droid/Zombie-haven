@@ -49,7 +49,7 @@ const INTRO = {
   'f:fire': ['🔥', 'Fire', 'A burning building spreads fire and stops working.', 'People rush to put it out; Firefighter Turnout Gear helps. Burnt buildings can be repaired.'],
   'f:trader': ['🛒', 'The trader', 'A travelling trader visits by day with goods to swap.', 'Trade spare food or water for what you lack. They leave at dusk.'],
 };
-/* W329: a new job, building or danger is told in The Haven by one of the four, in their own way of texting (22-STORY-TEXTS.md, "The Haven chat", section 2), not by Moth.
+/* W330: a new job, building or danger is told in The Haven by one of the four, in their own way of texting (22-STORY-TEXTS.md, "The Haven chat", section 2), not by Moth.
    The facts are the note's above and stay in Guide > Field Notes. Claude's words, for the owner to check */
 const TIP_SAY = {
   'job:Guard': [['Marcus', "We've got a guard now. Put them on a guard post or at the gate."], ['Marcus', 'They can take more than the rest of us.']],

@@ -43,6 +43,7 @@ function tapAt(px, py) {
     const d = Wd.rotDef(DEFS[sel.type], sel.rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h), ls = lesSnap(tx, ty); updatePreview(ls ? ls.x : o.x, ls ? ls.y : o.y); return;   /* 17 Dec: a lesson's lit spot takes a tap anywhere on it */
   }
   closePick();
+  if (hitGuest(px, py)) { guestOpen(); return; }   /* owner, 22 Dec: the newcomer on the road or at the gate */
   { const cb = hitBonus(px, py); if (cb && collectBonus(cb)) return; }   /* 3D.28 tap a bonus bubble to collect */
   { const nb = hitNight(px, py); if (nb && collectNight(nb)) return; }   /* idea 5, the night shift */
   { const bg = hitBag(px, py); if (bg && tapBag(bg)) return; }   /* idea 1: tap a dropped bag to pick it up */

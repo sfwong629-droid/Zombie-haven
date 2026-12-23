@@ -10,7 +10,7 @@ const rnd = () => Math.random();
 /* ======================= 3D.135 RADIO CALLS (owner: tips and news read like a monotone; make them a radio call, funny or at least interesting) =======================
    radio(voice, text, { more, act, key }): a small card slides in above the tab bar with a named voice and one short line.
    Tap it for the details (more = text for a card, act = a function), or let it fade. One at a time, queued (3 at most), every call goes to the event log.
-   Voices: dj = Dusk Radio (W329: only Moth's own story now; see radioRoute), toll = the Toll Kings (threats), green = Greenwater Commune (friendly news). */
+   Voices: dj = Dusk Radio (W330: only Moth's own story now; see radioRoute), toll = the Toll Kings (threats), green = Greenwater Commune (friendly news). */
 const RADIO_V = { dj: { name: 'Dusk Radio', get who() { return mothNamed() ? 'DJ Moth' : 'the radio man'; }, col: '#f2b84a' }, toll: { name: 'Toll Kings', who: 'the Collector', col: '#e8584a' }, green: { name: 'Greenwater', who: 'Sister June', col: '#7fd35a' }, foundry: { name: 'The Foundry', who: 'Forgemaster Hale', col: '#c9a36a' },
   quar: { name: 'Quarantine Command', who: 'Major Okafor', col: '#8fb7a0' }, helix: { name: 'Helix Biotech', who: 'Dr. Voss', col: '#7fc8e8' }, hollow: { name: 'The Hollow', who: 'the Shepherd', col: '#b49ad6' } };
 /* MOTHN (owner, 20 Dec: "Name at level 5, confession at 15"; story audit item 10): the radio man has no name until he gives it on a morning show
@@ -68,7 +68,7 @@ const rLine = (k, v = {}) => { const L = RADIO_L[k]; return L[Math.floor(Math.ra
 const ZPIC_NONE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function zPicLater(mk, draw) { const Z = window.ZH3D; if (!Z || !Z.zWhen) return; const fix = () => { for (const im of document.querySelectorAll(`img[data-zpic="${mk}"]`)) if (im.src === ZPIC_NONE) { const u = draw(im); if (u) im.src = u; } };
   Z.zWhen(mk).then(() => { fix(); for (const t of [1, 3, 8, 20, 60]) setTimeout(fix, t * 1000); }).catch(() => {}); }   /* again over the next minute: a card still waiting in line is drawn when it opens */
-/* W329 (owner, 22 Dec: "the moth radio now is kind of losing its usefulness. Maybe we can reduce it or take it out", then "Keep only his story moments"):
+/* W330 (owner, 22 Dec: "the moth radio now is kind of losing its usefulness. Maybe we can reduce it or take it out", then "Keep only his story moments"):
    the radio is Moth's own story and nothing else (o.story: his first evening, his name at level 5, a slip now and then, his confession at 15). Everything
    else that called radio() goes where a phone would put it: a faction's words to its thread in Messages (facText), a tip to The Haven (o.chat, chatTip),
    the rest to a notification (news). The old look has no Messages and no notifications from the top, so there the card still carries them.
@@ -92,7 +92,7 @@ function news(app, title, body, go, level = 'important') {   /* one line of news
 }
 function radio(voice, text, o = {}) {   /* 3D.147 text can be a list of lines: they are spoken one after another on the same card */
   const lines = (Array.isArray(text) ? text : [text]).filter(Boolean); text = lines.join(' ');
-  if (!o.story && typeof phoneOn === 'function' && phoneOn()) return radioRoute(voice, lines, o);   /* W329 */
+  if (!o.story && typeof phoneOn === 'function' && phoneOn()) return radioRoute(voice, lines, o);   /* W330 */
   const V = RADIO_V[voice] || RADIO_V.dj; logEvent(`📻 ${V.name}: ${text}`, o.level || 'routine');
   if (typeof titleOn === 'undefined' || !titleOn) { (S.fm = S.fm || []).push({ d: S.day, h: S.hour, v: voice, t: text, ti: o.title || null }); if (S.fm.length > 60) S.fm.splice(0, S.fm.length - 60); }   /* 3D.387 Moth FM's old broadcasts */
   if (typeof document === 'undefined' || S.cut || titleOn) return; if (o.key && (radioQ.some((q) => q.key === o.key) || (radioOn && radioOn.key === o.key))) return;
@@ -275,7 +275,7 @@ function radioBtn() {   /* 3D.159 a small radio under the ⚠ button: plays the 
   b.style.display = 'flex'; alertHub();
 }
 const DUSK_1 = ["...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet.", "This is Dusk Radio. If your phone says DuskNet, that's my mast. It carries texts, and it carries me. That's about all it does.", "I'll be here all night. I'm always here all night."];
-function radioHour() {   /* W329: he is on the air only when it is his own story: the first evening, then mothHour's mornings and slips. The daily shows are gone */
+function radioHour() {   /* W330: he is on the air only when it is his own story: the first evening, then mothHour's mornings and slips. The daily shows are gone */
   if (mothHour()) return;   /* MOTHN */
   if (S.hour === 19 && S.day === 1) radio('dj', DUSK_1, { key: 'dusk', story: 1 });   /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
 }

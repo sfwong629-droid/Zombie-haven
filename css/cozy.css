@@ -253,7 +253,7 @@ html.cozy .evStage .glow .ic .zi-t .zi { width: 46px; height: 46px; }
 .pick .pi { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: #f3e4cc; border: 2px solid var(--cocoa, #5a3f31); display: flex; align-items: center; justify-content: center; flex: none; }
 .pick .pi img { width: 100%; height: 100%; object-fit: cover; }
 .pick b { display: block; line-height: 1.1; } .pick small { display: block; font: 500 11px Nunito, sans-serif; opacity: .75; }
-html.cozy .icon.clayItem { display: flex; align-items: center; justify-content: center; background: #fff8ec; border: 2px solid var(--cocoa, #5a3f31); border-radius: 12px; }
+html.cozy .icon.clayItem { display: flex; align-items: center; justify-content: center; background: none; border: 0; box-shadow: none; }   /* 22 Dec: the sticker item icons carry their own white edge */
 html.cozy .icon.clayItem.empty svg { opacity: .28; filter: grayscale(1); }
 html.cozy .evBox button.act:disabled { opacity: .5; filter: grayscale(.6); cursor: not-allowed; box-shadow: none; }
 
