@@ -122,13 +122,13 @@ function hbCallHelp(s) {
   const z = on[0]; let k = 0;
   const crowd = S.z.filter((y) => hbZ(y) && dist(y.w, s.w) < 3).length;   /* round 2: answer only from outside a fight, and not into a crowd bigger than your nerve */
   for (const q of S.sv.filter((x) => x !== s && hbOut(x) && !hbBusy(x) && !HB_COMBAT.includes(x.mode) && dist(x.w, s.w) < 7 && crowd < hbCrowdN(x) + 1).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))) {
-    if (k >= 2) break; if (hbOnMe(q).length) continue;
+    if (k >= 2) break; if (hbOnMe(q).length || (fenceOn() && !mayChase(q, z))) continue;
     const ok = isFighter(q) ? canFight(q) : hbFriend(q, s) && dl(q, 'nerve') >= 0 && q.hp > q.max * .6 && on.length === 1 && (q.fear || 0) < 50; if (!ok) continue;
     engage(q, z); q.why = `Answering ${s.name}'s call for help`; story(q, `Answered ${s.name}'s call for help`, 2, `${fn1(s)} called for help and ${fn1(q)} came running.`, [s.id, q.id]); story(s, `${q.name} came when they called for help`, 2); if (!k) bark(q, 'coming', {}, { pri: 2, line: ['Coming!', "Hold on, I'm coming!", 'On my way!'][Math.floor(rnd() * 3)], style: 'shout' }); k++; hbN('answer');
   }
 }
 function hbCover(s, z) {   /* after s falls back from a crowd */
-  const q = S.sv.filter((x) => x !== s && hbOut(x) && !hbBusy(x) && isFighter(x) && canFight(x) && dl(x, 'nerve') >= 0 && (x.fear || 0) < 50 && dist(x.w, s.w) < 5 && hbOnMe(x).length < 2).sort((a, b) => (hbFriend(b, s) ? 1 : 0) - (hbFriend(a, s) ? 1 : 0) || dist(a.w, s.w) - dist(b.w, s.w))[0];
+  const q = S.sv.filter((x) => x !== s && hbOut(x) && !hbBusy(x) && isFighter(x) && canFight(x) && dl(x, 'nerve') >= 0 && (x.fear || 0) < 50 && dist(x.w, s.w) < 5 && hbOnMe(x).length < 2 && (!fenceOn() || mayChase(x, z))).sort((a, b) => (hbFriend(b, s) ? 1 : 0) - (hbFriend(a, s) ? 1 : 0) || dist(a.w, s.w) - dist(b.w, s.w))[0];
   if (!q) return; engage(q, z); q.why = `Covering ${s.name} while they fall back`; story(q, `Covered ${s.name} as they fell back`, 3, `${fn1(s)} fell back from a crowd and ${fn1(q)} stepped in to cover.`, [s.id, q.id]); story(s, `Fell back from a crowd; ${q.name} covered them`, 3); bark(q, 'cover', {}, { pri: 2, line: ['Go! I\'ve got you!', 'Fall back, I\'ll cover!', 'Move! I\'m on it!'][Math.floor(rnd() * 3)], style: 'shout' }); hbN('cover');
 }
 function hbWarn(s) {
@@ -168,7 +168,7 @@ function hbLead() {
 function hbRage(s) {   /* a partner under attack close by */
   if (!s.partner || hbBusy(s) || (s.rageT && s.rageT > tick - 1200)) return;   /* audit, 20 Dec: never drop someone they are carrying */ const p = S.sv.find((q) => q.id === s.partner); if (!p || !p.w || dist(p.w, s.w) > 6) return;
   if (!(p.mode === 'down' || hbOnMe(p).length)) return; s.rageT = tick + 600; s.fear = 0; hbN('rage'); story(s, `Defended ${p.name}`, 3, `${fn1(s)} charged in to defend ${fn1(p)}.`, [s.id, p.id]);
-  bark(s, 'rage', {}, { pri: 2, line: `Get away from ${p.name.split(' ')[0]}!`, style: 'shout' }); if (isFighter(s) && canFight(s) && !HB_COMBAT.includes(s.mode)) { const z = hbOnMe(p)[0] || S.z.filter((y) => hbZ(y) && dist(y.w, p.w) < 4).sort((a, b) => dist(a.w, p.w) - dist(b.w, p.w))[0]; if (z) { engage(s, z); s.why = `Defending ${p.name}`; } }
+  bark(s, 'rage', {}, { pri: 2, line: `Get away from ${p.name.split(' ')[0]}!`, style: 'shout' }); if (isFighter(s) && canFight(s) && !HB_COMBAT.includes(s.mode)) { const z = hbOnMe(p)[0] || S.z.filter((y) => hbZ(y) && dist(y.w, p.w) < 4).sort((a, b) => dist(a.w, p.w) - dist(b.w, p.w))[0]; if (z && (!fenceOn() || mayChase(s, z))) { engage(s, z); s.why = `Defending ${p.name}`; } }
 }
 function hbNightmare() {
   for (const s of S.sv) { const b = s.pers && s.pers.bad; if (!s.sleeping || !b || b.until <= S.day || dl(s, 'nerve') >= 0 || rnd() > .5) continue;

@@ -987,3 +987,49 @@ Today every founder says the same words. New: each speaks in their voice. `{plac
 
 ### 3.24 Faction threads (Messages, `FACTIONS`, 3D.388/389) · no change
 June, the Toll Kings, Quarantine Command, Okafor, Voss, Hale, Penhallow already text in short messages with "typing..." (3D.389). Their words are kept. The founders' reactions after a first visit are in 3.20.
+
+---
+
+## The Haven chat: tips (W330, 3D.632; Claude's words, for the owner to check)
+
+Each is sent once, the first time the job, building or danger turns up. They replace the radio man's tips. In code: `TIP_SAY` in `src/game/25-field-notes.js`.
+
+- `job:Guard` **Marcus:** "We've got a guard now. Put them on a guard post or at the gate." / **Marcus:** "They can take more than the rest of us."
+- `job:Police Officer` **Marcus:** "We've got a police officer. Give them a gun and keep the ammo coming." / **Marcus:** "They spot raiders sooner than anyone."
+- `job:Scavenger` **Lena:** "we have a scavenger! send them on trips, or to the wrecks around town" / **Lena:** "they can run the scrapyard too"
+- `job:Medic` **Amy:** "We have a medic. Please keep them near the fighting." / **Amy:** "The hurt get back on their feet faster with a medic around."
+- `job:Engineer` **Amy:** "We have an engineer now. Put them on the workbench, they research fastest."
+- `job:Mechanic` **Ben:** "We've got a mechanic! Put them on the generator and it burns less fuel." / **Ben:** "The other machines hardly run without one."
+- `job:Farmer` **Ben:** "A farmer! Put them on the gardens and the water, and we'll all eat better 🌱"
+- `job:Cook` **Lena:** "we have a COOK" / **Lena:** "put them in the canteen. the food fills us up more, so it lasts longer"
+- `job:Civilian` **Marcus:** "We've got someone without a trade. They can do any job, just not as well." / **Marcus:** "Tap them and pick a profession when we need one."
+- `f:night` **Marcus:** "They come in three waves at night. The first one is the biggest." / **Marcus:** "Get everyone inside before dark, and keep the fighters at the wall."
+- `f:down` **Amy:** "Someone's down! Tap Send rescue on the alert, before they bleed out."
+- `f:boss` **Marcus:** "Something big is leading them tonight. It gets here at 21:00." / **Marcus:** "Re-arm the traps and get the hurt patched up."
+- `f:rank` **Ben:** "The Haven can level up! It needs enough people and buildings first." / **Ben:** "Town shows what's still missing. Then press Upgrade."
+- `f:ceiling` **Marcus:** "The bigger we get, the tougher they get." / **Marcus:** "If the nights are too hard, wait with the next upgrade and build up first."
+- `f:explore` **Lena:** "we can send people out to search places now. food, scrap, medicine, sometimes even survivors" / **Lena:** "the risky places have better stuff. leave a fighter at home though"
+- `f:power` **Ben:** "We've got power! Water gets it first, and the ammo factory last." / **Ben:** "It runs on fuel, so bring some back when you go out."
+- `f:ammo` **Marcus:** "Our guns use up ammo. When it runs out they're just clubs." / **Marcus:** "A mechanic at an Ammo Bench can make more."
+- `f:traps` **Lena:** "we can build traps now. spikes, barbed wire, all the good stuff" / **Lena:** "put them where they walk in, and re-arm them before dark"
+- `f:convoy` **Amy:** "That convoy came just in time. Let's see to food and water first, then beds."
+- `f:fire` **Ben:** "Fire! It can spread, so everyone is running to put it out." / **Ben:** "We can repair whatever burns."
+- `f:trader` **Lena:** "there's a trader here!! swap what we have too much of for what we need" / **Lena:** "they leave at dusk so be quick"
+- `b:generator` **Ben:** "The generator's running! It's loud, but the buildings close to it work faster."
+- `b:fuelstill` **Ben:** "The still is ready. A mechanic can turn wood into fuel there." / **Ben:** "Please don't drink it, Lena."
+- `b:ammobench` **Marcus:** "The ammo bench is up. Put a mechanic on it and we get 16 rounds a day."
+- `b:ammofactory` **Marcus:** "The ammo factory is up. With power and a mechanic it makes 64 rounds a day."
+- `b:pump` **Ben:** "The pump's in, so no more buckets! It needs power, and it runs best with a mechanic."
+- `b:greenhouse` **Ben:** "The greenhouse is up! It grows food all year, and even more with power 🌱"
+- `b:coldstore` **Amy:** "The cold store is ready. With power, we can keep 40 more food and water."
+- `b:radio` **Ben:** "The radio tower's up! With power, new people will find us sooner."
+- `b:armory` **Lena:** "the armory's open. we'll buy basic gear there with spare scrap"
+- `b:workshop` **Amy:** "The workshop is ready. Engineers work fastest there."
+- `b:barracks` **Marcus:** "The barracks is up. If it stands next to an Armory, gear gets cheaper."
+- `b:hospital` **Amy:** "We have a real hospital. Please give it power, so we can operate."
+- `b:quarry` **Marcus:** "The quarry's open. An engineer digs fastest."
+- `b:lumber` **Lena:** "the lumber camp's up. put a scavenger on it, they chop faster"
+- `b:pallet` **Ben:** "We can turn 6 scrap into 4 wood a day there. A scavenger does it best."
+- First research: **Amy:** "There was a box of old research notes in the new Workbench." / **Amy:** "Tap it, then Research, and pick a project. The first one won't cost us any scrap."
+- Car alarm: **Lena:** "see that old car near them? i bet the alarm still works" / **Lena:** "tap it and set it off. they'll go and shout at the car instead of our fence"
+- A Banner is needed: **Marcus:** "The next level needs a banner over the Haven." / **Marcus:** "We can clear the Overrun Clinic and take one, or build a Trading Post or a Radio Tower."
