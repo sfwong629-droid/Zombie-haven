@@ -32,12 +32,14 @@ const TAG = process.argv[3] || '';   /* 20 Dec: no build pinned by default (it f
     if (!(a.glassA <= .7) || !a.blur) fail(`${S.n}: the sheet is not see-through glass (tint ${a.glassA}, blur ${a.blur})`);   /* 3D.336: frosted glass, mockup A */
     if (a.rows !== a.sv) fail(`${S.n}: ${a.rows} rows for ${a.sv} people`); if (!a.groups) fail(`${S.n}: no groups`);
     if (a.rowH < 43.5) fail(`${S.n}: a row is only ${a.rowH.toFixed(0)} px tall`);
-    if (!a.search || a.search.h < 43.5) fail(`${S.n}: the search field is under 44 px`);
-    if (a.seg.length !== 3 || a.seg.some((s) => s.h < 43.5 || s.w < 43.5)) fail(`${S.n}: All / Fighters / Workers are missing or under 44 px`);
+    if (a.search || a.seg.length) fail(`${S.n}: search and filters show in a small town (${a.sv} people)`);   /* 3D.629: from 12 people */
+    { const w = await p.evaluate(() => [...document.querySelectorAll('#ib .pjS')].map((e) => e.textContent)); if (w.length !== a.sv || w.some((t) => t.split(' ').length > 2)) fail(`${S.n}: each row says one or two words (${w})`); }
     if (a.imgs !== a.sv) fail(`${S.n}: ${a.imgs} of ${a.sv} rows show a picture`);
-    await p.fill('#pplQ', (await p.evaluate(() => ZH.S.sv[1].name)).slice(0, 3)); await p.waitForTimeout(250); const s1 = await read(); if (!(s1.rows >= 1 && s1.rows < a.sv)) fail(`${S.n}: searching left ${s1.rows} rows`);
-    await p.fill('#pplQ', ''); await p.waitForTimeout(200); await Q.clearCards(p); await p.click('#ib .phSeg button[data-pff="fight"]'); await p.waitForTimeout(400); const f1 = await read(); if (f1.rows !== a.fighters) fail(`${S.n}: Fighters shows ${f1.rows}, the town has ${a.fighters}`);
+    await p.evaluate(() => { const S = ZH.S; ZH.keepSv = S.sv.slice(); let i = 900; while (S.sv.length < 12) { const q = S.sv[S.sv.length % ZH.keepSv.length]; S.sv.push({ ...q, id: i++, name: 'Zed' + i, last: 'X' }); } }); await open(); { const c = await read(); if (!c.search || c.search.h < 43.5 || c.seg.length !== 3 || c.seg.some((s) => s.h < 43.5)) fail(`${S.n}: 12 people: search and All / Fighters / Workers, 44 px`); }
+    await p.fill('#pplQ', (await p.evaluate(() => ZH.S.sv[1].name)).slice(0, 3)); await p.waitForTimeout(250); const s1 = await read(); if (!(s1.rows >= 1 && s1.rows < 12)) fail(`${S.n}: searching left ${s1.rows} rows`);
+    await p.fill('#pplQ', ''); await p.waitForTimeout(200); await Q.clearCards(p); await p.click('#ib .phSeg button[data-pff="fight"]'); await p.waitForTimeout(400); const f1 = await read(); if (f1.rows !== f1.fighters) fail(`${S.n}: Fighters shows ${f1.rows}, the town has ${a.fighters}`);
     await Q.clearCards(p); await p.click('#ib .phSeg button[data-pff="all"]'); await p.waitForTimeout(400);
+    await p.evaluate(() => { ZH.S.sv.length = 0; ZH.S.sv.push(...ZH.keepSv); }); await open();
     await Q.clearCards(p); await p.click('#ib .phRow'); await p.waitForTimeout(600); const u = await read(); if (!u.back || u.title === 'People') fail(`${S.n}: a tap on a row did not open the survivor's page`);
     await Q.clearCards(p); await p.click('#pBack'); await p.waitForTimeout(500); const bk = await read(); if (bk.title !== 'People' || bk.rows !== a.sv) fail(`${S.n}: Back did not return to the list`);
     await p.evaluate(() => { ZH.OPTS.pics = false; ZH.saveOpts(); }); await open(); const l = await read(); if (i === 0) await p.screenshot({ path: path.join(__dirname, '../../runs/ui_samples/phone_people_letters.png') });
