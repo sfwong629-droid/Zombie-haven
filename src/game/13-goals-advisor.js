@@ -39,6 +39,9 @@ function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || 
   else if (S.campAt) return;   /* water waits until the camp stands */
   else if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn() && !S.hvOff) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
   else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ["Company at your fence? Here's a trick a caller taught me.", 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off, and the dead go and shout at the car instead of your walls.'], { key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
+  else if (lesOK() && S.stage === 1 && !S.tut.move && bOf('barrel').length && !cardOpen()) { S.tut.move = 1; hvSend('move'); }   /* 23 Dec: once the water is in, moving and turning, then Demolish, then the fight */
+  else if (lesOK() && S.tut.move && !S.tut.demo && lesDoneK('move')) { S.tut.demo = 1; hvSend('demo'); }
+  else if (lesOK() && S.tut.move && !(lesDoneK('move') && (!S.tut.demo || lesDoneK('demo')))) return;
   else if (S.stage === 1 && !S.tut.fight) { S.tut.fight = 1; if (phoneOn() && !S.hvOff) hvSend('fight'); else radio('dj', TUT.fight, { key: 'tut', title: 'First blood', more: 'Guards, Police and Scavengers fight walkers on their own. Defeat 3 to finish this goal. Everyone else runs inside when zombies come close.' }); } }   /* 3D.135 was a pop-up in the middle of the screen */
 /* 3D.405 (W280 step 4, the Haven group chat that teaches; owner, 29 Nov: "Ok do it. If teaching something it should be send snip also.
    Show picture to teach"; B with D's "how?"). In the phone look the four text the first goals in a group chat, The Haven, in place of
@@ -56,6 +59,8 @@ const HV_CAST = { Marcus: '#3b78d9', Lena: '#d9483b', Amy: '#9a5bd6', Ben: '#4a9
    voice (how: a line is the asker's, or [who, line]) and a reaction when you finish (done). The words are those of /home/claude/fire/haven_chat_review.md
    (docs/project/22-STORY-TEXTS.md, "The Haven chat", v7, owner 15 Dec). Banter is around the ask, never in it, and never carries the instruction. */
 const HV = {
+  move: { who: 'Ben', t: "The rain barrel is in an awkward spot. Can you move it?", pre: [['Lena', 'i walked into the barrel again']], how: ['Tap the barrel, then Move.', 'Pick a new spot. The round arrow turns it.'], done: [['Ben', 'That looks much better.'], ['Lena', "i'll still find a way to walk into it"]] },   /* 23 Dec (owner: "We should also teach them about demo and moving the building and rotating also"); stand-in words for the Story chat */
+  demo: { who: 'Marcus', t: "If something is in the wrong place for good, we can take it down.", how: ['Tap Build, then Demolish, then tap the building.', 'Tap it a second time to take it down. We get half the wood and scrap back.'], done: [['Marcus', 'Good. Now you know how.']] },
   camp: { who: 'Marcus', t: "Let's set up a camp here before it gets dark.", pre: [['Lena', 'so where are we sleeping tonight']], post: [['Ben', 'My uncle has an old tent in the shed. We can use that.'], ['Lena', 'ooh a tent. fancy']], how: ['Tap Build, then Camp.', "Put it anywhere inside the fence. We'll build it for you."], done: [['Marcus', "The camp's ready. We can all sleep here tonight."], ['Lena', 'home sweet home i guess'], ['Ben', "It's leaning a bit. Is it supposed to do that?"], ['Marcus', "It'll hold. Get some rest."]], snip: ['build', 'hq'], show: ['build', 'hq'] },   /* 17 Dec (owner: "The four could arrive at the site and then say let's build a camp and the player go through the tutorial of using the build button"); stand-in words for the Story chat */
   start: { who: 'Ben', t: "The well's dry. Can we build a rain barrel?", pre: [['Marcus', 'The first thing we need is water.']], post: [['Lena', 'good idea. it rains all the time out here'], ['Ben', "That's the one thing this farm was always good for 😅"]], how: ['Tap Build, then Rain Barrel.', "Put it inside the fence. We'll carry the wood."], done: [['Ben', "The barrel's up! Now we just need some rain 😅"], ['Marcus', "Nice work. That's one less thing to worry about."]], snip: ['build', 'barrel', 'inside the fence'], show: ['build', 'barrel'] },
   fight: { who: 'Lena', t: "there's three zombies at the fence. i'll take two", pre: [['Lena', 'guys!!']], post: [['Marcus', "I'll get the third one."]], how: ["we'll handle them{, me}. you don't need to do anything", 'just keep everyone else near the camp until all three are dead'], done: [['Lena', 'we got all three 😎'], ['Amy', 'Did anyone get hurt? Please be honest.'], ['Lena', 'no'], ['Lena', 'ok maybe a scratch'], ['Amy', 'Lena. Come here and let me see it.']] },
@@ -157,7 +162,7 @@ function hvSend(k, extra) {
 function hvDone(k, gift, quiet) {
   const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; const T = HV[k], L = [];
   if (T && T.done && !quiet && !S.hvOff) T.done.forEach((x) => L.push(Array.isArray(x) ? { w: x[0], t: x[1] } : x));
-  L.push({ w: 'sys', t: '✓ ' + (k === 'camp' ? 'Camp' : k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
+  L.push({ w: 'sys', t: '✓ ' + (k === 'move' ? 'Moving and turning' : k === 'demo' ? 'Demolish' : k === 'camp' ? 'Camp' : k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
   if (H.cur === k) { H.head = 0; S.hvShow = null; hvHead(); hvRing(); } hvBurst(L);
 }
 /* 3D.539: Day 2, the four answer the choice of the run (S.story.bittenMan, 'left' or 'helped', set by the opening; unset: neither is sent). Marcus answers Lena. */
@@ -558,7 +563,7 @@ function stageCheck() { if (S.stage === 1 && S.kills >= 3) { S.stage = 2; S.guid
    Skip puts the ask back on the chat head (Show me as before). Each ask teaches once (S.lesK). Tips off or the chat off: no lessons.
    Under a webdriver (the tests) lessons are off unless window.ZH_LES = 1. Check: tools/qa/lesson_check.js */
 const lesOn = () => !!LES;
-const lesB = (k) => { const T = HV[k]; return T && T.show && T.show[0] === 'build' && T.show[1] ? T.show[1] : T && T.show && T.show[0] === 'explore' ? 'explore' : null; };   /* 17 Dec (owner: "tutorial is needed for the explore"): Explore is taught the same way */
+const lesB = (k) => { if (k === 'move' || k === 'demo') return k; const T = HV[k]; return T && T.show && T.show[0] === 'build' && T.show[1] ? T.show[1] : T && T.show && T.show[0] === 'explore' ? 'explore' : null; };   /* 17 Dec (owner: "tutorial is needed for the explore"): Explore is taught the same way */
 const lesExp = () => LES && LES.b === 'explore';
 const lesLead = () => { leadsTidy(); const L = (S.leads || []).find((l) => VM_P[l.dest] && EXP_DEFS[l.dest] && !expLocked(l.dest)); return L || null; };
 function lesCan() {
@@ -568,24 +573,27 @@ function lesCan() {
   if (!H.msgs.some((m) => m.k === k && m.a)) return null;   /* the ask has come in */
   if (lesB(k) === 'barrel' ? (S.stage || 0) >= 1 : false) return null;
   if (lesB(k) === 'hq' && !campOpen()) return null;
+  if (k === 'move' && !lesMoveB()) return null;
+  if (k === 'demo' && !world.buildings.length) return null;
   if (lesB(k) === 'explore' && (S.trip || !lesLead())) return null;   /* a trip needs a lead on the map: the lesson waits for one */
   return k;
 }
 function lesTick() {
   if (LES) { lesDraw(); return; }
   const k = lesCan(); if (!k) return;
-  LES = { k, b: lesB(k) }; if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
+  LES = { k, b: lesB(k) }; if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; } if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
   endBuildMode(true); closeP(); if (typeof SFX === 'function') SFX('pop'); lesDraw();
 }
 function lesStop(skip) {
   const L = LES; LES = null; ['lesCard', 'lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
-  if (!L) return; (S.lesK = S.lesK || {})[L.k] = 1;
+  if (!L) return; if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if (!skip && (L.k === 'move' || L.k === 'demo')) hvDone(L.k);
   if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k]) { H.head = 1; hvHead(); } }
   saveGame();
 }
 function lesPlaced() { if (!LES || LES.end) return; LES.end = 1; if (typeof SFX === 'function') SFX('chime'); lesDraw(); }   /* the site is marked: the last card */
 const lesWall = () => LES && LES.b.startsWith('wall:');
-const lesName = () => { if (lesExp()) return 'Squad'; const it = bItem(LES.b); return it ? it.name : DEFS[LES.b] ? DEFS[LES.b].name : LES.b; };
+const lesTool = () => LES && (LES.b === 'move' || LES.b === 'demo');
+const lesName = () => { if (lesExp()) return 'Squad'; if (LES.b === 'move') return LES.tb ? DEFS[LES.tb.type].name : 'Building'; if (LES.b === 'demo') return 'Demolish'; const it = bItem(LES.b); return it ? it.name : DEFS[LES.b] ? DEFS[LES.b].name : LES.b; };
 const lesPanel = () => $('infoPanel') && $('infoPanel').classList.contains('show');
 function lesStep() {   /* [n, of, words, the element or a {x, y, w, h} box to ring, may the map be tapped] */
   const nm = lesName();
@@ -595,6 +603,25 @@ function lesStep() {   /* [n, of, words, the element or a {x, y, w, h} box to ri
     if (open && $('vmGo')) return [3, 4, 'Tap Plan a trip', $('vmGo')];
     if (open && $('ib').querySelector('.vmMap')) { const L = lesLead(), pin = L && $('ib').querySelector(`[data-vm="${L.dest}"]`); return [2, 4, L ? `Tap ${VM_SHORT[L.dest] || EXP_DEFS[L.dest].name}` : 'Tap a place', pin && (pin.querySelector('.vmDot') || pin)]; }
     return [1, 4, 'Tap Explore', $('mExp') && ($('mExp').querySelector('.dkI') || $('mExp'))];
+  }
+  if (LES.b === 'move') {   /* the building, Move, a new spot, turn it, Build */
+    const b = LES.tb;
+    if (sel && sel.kind === 'building' && moving === b) {
+      const away = preview && (preview.x !== LES.x0 || preview.y !== LES.y0), turned = ((sel.rot | 0) & 3) !== (LES.r0 & 3);
+      if (!away) return [3, 5, 'Tap any open spot for it', null, 1];
+      if (!preview.ok) return [3, 5, "That spot won't work. Try another", null, 1];
+      if (!turned) return [4, 5, 'Tap ↻ to turn it', $('rotBuild')];
+      return [5, 5, 'Tap Build to put it there', $('yesBuild')];
+    }
+    if (lesPanel() && $('bMove') && selected && selected.ref === b) return [2, 5, 'Tap Move', $('bMove')];
+    if (lesPanel()) closeP();   /* another building's page: back to the map */
+    return [1, 5, `Tap the ${nm}`, lesFoot(b), 1];
+  }
+  if (LES.b === 'demo') {   /* Build, Demolish, a building, then take it down or keep it */
+    if (sel && sel.kind === 'demolish') { if (demoPick) { LES.picked = 1; return [4, 4, 'Tap it again to take it down, or Done to keep it', $('noBuild'), 1]; } return [3, 4, 'Tap any building', null, 1]; }
+    if (LES.picked) { lesPlaced(); return [4, 4, '', null]; }
+    if (lesPanel() && $('bDemo')) return [2, 4, 'Tap Demolish', $('bDemo')];
+    return [1, 4, 'Tap Build', $('mBuild') && ($('mBuild').querySelector('.dkI') || $('mBuild'))];
   }
   if (lesWall()) {
     if (sel && sel.kind === 'wall') return edgePlan.size ? [4, 4, 'Tap Confirm', $('yesBuild')] : [3, 4, 'Tap a line by the fence', null, 1];
@@ -606,7 +633,7 @@ function lesStep() {   /* [n, of, words, the element or a {x, y, w, h} box to ri
     const sp = LES.spot || (LES.spot = LES.b === 'hq' && S.campAt && Wd.placementCheck(world, S.campAt.x, S.campAt.y, DEFS.hq, null).ok ? { x: S.campAt.x, y: S.campAt.y } : suggestSpot(LES.b)); let box = null;   /* the camp: where the farm meant it to go */
     if (sp) { const d = DEFS[LES.b], pts = [project(sp.x, sp.y), project(sp.x + d.w, sp.y), project(sp.x + d.w, sp.y + d.h), project(sp.x, sp.y + d.h)], xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), c = cv.getBoundingClientRect();
       box = { x: c.left + Math.min(...xs), y: c.top + Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; }
-    return [4, 5, LES.b === 'barrel' || LES.b === 'hq' ? 'Tap the lit spot inside the fence' : 'Tap the lit spot', box, 1];
+    return [4, 5, preview && !preview.ok ? "That spot won't work. Try another" : LES.b === 'barrel' || LES.b === 'hq' ? 'Tap any open spot inside the fence' : 'Tap any open spot', box, 1];   /* 23 Dec (owner: "we shouldn't force the player to put the building exactly where they are"): the lit spot is only an idea */
   }
   if (lesPanel() && $('bdGo')) return [3, 5, 'Tap Build', $('bdGo')];
   if (lesPanel() && $('bMain')) { const t = hvBuildTile(LES.b); if (t) return [2, 5, `Tap ${nm}`, t]; const f = hvBuildFold(LES.b); return [2, 5, `Tap ${nm}`, f && $('ib').querySelector(`[data-chip="${f}"]`)]; }
@@ -618,27 +645,27 @@ function lesDraw() {
   if (LES.end) {
     const sig = 'end'; ['lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
     if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = 'end';
-      c.innerHTML = `<div class="lsTop">${hvFace(T.who, 34)}<span class="lsAsk">${esc(T.who)}: ${esc(T.t)}</span></div><div class="lsDone"><i>✓</i><b>${esc(lesName())} ${lesExp() ? 'sent' : 'marked'}</b></div><div class="lsSub">${lesExp() ? 'They come back on their own, even with the game closed.' : LES.b === 'hq' ? 'They put it up themselves. You just point.' : 'They carry the wood over and build it. You just point.'}</div><button class="act go" id="lesPlay">Play</button>`;
+      c.innerHTML = `<div class="lsTop">${hvFace(T.who, 34)}<span class="lsAsk">${esc(T.who)}: ${esc(T.t)}</span></div><div class="lsDone"><i>✓</i><b>${LES.b === 'demo' ? "That's Demolish" : esc(lesName()) + (LES.b === 'move' ? ' moved' : lesExp() ? ' sent' : ' marked')}</b></div><div class="lsSub">${LES.b === 'move' ? 'Moving is free. ↻ turns a building, so its door faces where you want.' : LES.b === 'demo' ? 'Taking something down gives back half its wood and scrap. A site you change your mind about comes off the same way.' : lesExp() ? 'They come back on their own, even with the game closed.' : LES.b === 'hq' ? 'They put it up themselves. You just point.' : 'They carry the wood over and build it. You just point.'}</div><button class="act go" id="lesPlay">Play</button>`;
       $('lesPlay').onclick = () => lesStop(false); }
     return;
   }
-  const [n, of, words, tg, map] = lesStep(), sig = `${n}|${words}`;
+  const [n, of, words, tg, map] = lesStep(), sig = `${n}|${words}`; if (LES.end) return;   /* the step itself can end the lesson (Demolish: Done) */
   if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = '';
     c.innerHTML = `<div class="lsTop">${hvFace(T.who, 34)}<span class="lsAsk">${esc(T.who)}: ${esc(T.t)}</span><button id="lesSkip">Skip</button></div><div class="lsStep"><span class="lsN">${n}/${of}</span><b>${esc(words)}</b></div><div class="lsDots">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'd' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
     $('lesSkip').onclick = () => { endBuildMode(true); closeP(); lesStop(true); }; }
-  if (map && n === 4 && !lesWall() && LES.spot && !LES.cen) { LES.cen = 1; const d = DEFS[LES.b]; centerOn(LES.spot.x + d.w / 2, LES.spot.y + d.h / 2); }
+  if (map && n === 4 && !lesWall() && !lesTool() && LES.spot && !LES.cen) { LES.cen = 1; const d = DEFS[LES.b]; centerOn(LES.spot.x + d.w / 2, LES.spot.y + d.h / 2); }
   if (n === 2 && tg && tg.scrollIntoView && LES.sc !== sig) { LES.sc = sig; tg.scrollIntoView({ block: 'nearest' }); }
   const q = tg && (tg.getBoundingClientRect ? tg.getBoundingClientRect() : { left: tg.x, top: tg.y, width: tg.w, height: tg.h });
   LES.box = q && q.width ? q : null; LES.map = !!map; LES.el = tg && tg.getBoundingClientRect ? tg : null;
   let r = $('lesRing'); if (!LES.box) { if (r) r.remove(); return; }
   if (!r) { r = document.createElement('div'); r.id = 'lesRing'; document.body.appendChild(r); }
-  r.classList.toggle('spot', !!map); r.classList.toggle('open', !!map);
+  const isBox = !!map && !LES.el; r.classList.toggle('spot', isBox); r.classList.toggle('open', isBox);   /* a button keeps the plain ring, even when the map can be tapped too */
   Object.assign(r.style, { left: q.left - 5 + 'px', top: q.top - 5 + 'px', width: q.width + 10 + 'px', height: q.height + 10 + 'px' });
 }
 function lesGate(e) {   /* while a lesson is on, only the ringed thing (or the map, on the map step) and the coach card take a tap */
   if (!LES || !e.isTrusted && !window.ZH_LES_GATE || cardOpen()) return; const t = e.target; if (t && t.closest && t.closest('#lesCard')) return;
   if (LES.end) { e.stopPropagation(); e.preventDefault(); return; }
-  if ((LES.map && t === cv) || (sel && t && t.closest && t.closest('#confirmBar'))) return;   /* placing: the map step takes the map; the bar (Build, Confirm, Cancel) always works */
+  if ((LES.map && (t === cv || t.tagName === 'CANVAS')) || (sel && t && t.closest && t.closest('#confirmBar'))) return;   /* placing: the map step takes the map; the bar (Build, Confirm, Cancel) always works */
   if (LES.el && t && LES.el.contains && LES.el.contains(t)) return;
   const b = LES.box, pt = e.touches ? e.touches[0] || e.changedTouches && e.changedTouches[0] : e, x = pt && pt.clientX, y = pt && pt.clientY;
   if (b && x != null && x >= b.left - 6 && x <= b.left + b.width + 6 && y >= b.top - 6 && y <= b.top + b.height + 6) return;
@@ -652,3 +679,11 @@ const campOpen = () => !hqB() && !(S.sites || []).some((q) => DEFS[q.type] && DE
 function campLesson() { return phoneOn() && !S.introOff && !S.hvOff && !!S.sc2 && !(typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_LES); }
 function campBuilt(b) { if (!S.campAt || !b || DEFS[b.type].role !== 'hq') return; S.campAt = null; banner('⛺ THE CAMP IS UP'); if (S.hv) hvDone('camp'); }
 function lesSnap(tx, ty) { if (!LES || !LES.spot || !sel || sel.type !== LES.b) return null; const d = Wd.rotDef(DEFS[LES.b], sel.rot), s = LES.spot; return tx >= s.x - 1 && tx <= s.x + d.w && ty >= s.y - 1 && ty <= s.y + d.h ? s : null; }
+/* 23 Dec (owner: "We should also teach them about demo and moving the building and rotating also"): once the water is in, Ben asks to move the barrel
+   (tap it, Move, any new spot, ↻ to turn it, Build) and then Marcus shows Demolish (Build, Demolish, tap a building, then take it down or Done to keep it;
+   the camp is never taken down in the lesson). Only with the lessons on (lesOK); the first fight waits for both, done or skipped. */
+function lesOK() { return phoneOn() && !S.introOff && !S.hvOff && !(typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_LES); }
+const lesDoneK = (k) => !!((S.hv && S.hv.doneK || {})[k] || (S.lesK || {})[k]);
+const lesMoveB = () => bOf('barrel').find((b) => !b.burnt) || null;
+function lesFoot(b) { if (!b) return null; const pts = [project(b.x, b.y), project(b.x + b.w, b.y), project(b.x + b.w, b.y + b.h), project(b.x, b.y + b.h)], xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), c = cv.getBoundingClientRect(), hgt = (Math.max(...xs) - Math.min(...xs)) * .9;
+  return { x: c.left + Math.min(...xs), y: c.top + Math.min(...ys) - hgt, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) + hgt }; }   /* the building's ground and its height above it */
