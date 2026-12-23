@@ -82,13 +82,19 @@ What each building does in the game now, taken from the game's own tables (`js/w
 | Canteen → Mess Hall | 1 / 7 | Where people eat. A Cook on shift makes every meal more filling. The Mess Hall seats 4 instead of 2. |
 | Kennel | 1 | Keeps two dogs; strays turn up while there is room. |
 
+**Workers (3D.638, owner, 23 Dec)**
+- **Nobody works there: half output, the same at every level.** Rain Barrel to Stone Well, Garden Plot to Irrigated Farm, Scrapyard, Lumber Camp, Quarry. A garden that grows half drinks half. (Pallet Yard, Fuel Still and Ammo Bench keep their own, lower share.)
+- **Electric buildings: one short check a day.** Generator, Electric Pump, Water Tower, Greenhouse and Ammo Factory have no fixed worker. A Mechanic spends half an hour at each, up to 6 a day, and it runs at full output for the day; a missed one makes half. An Engineer, then a Civilian, stands in.
+- **People: 24 newcomers at most.** The gate, trips and event cards stop at 24 people; children born in town only need a free bed. Room for people is a level's reward, never a goal; from level 6 the second goal is upgraded buildings (1 at level 6, 14 at level 19).
+- A Rain Barrel makes 4 water a day (was 3) and a Garden Plot drinks 1 (was 2). Test runs: `tools/balance/goal_dec22/results.md`.
+
 **Water and food**
 | Building | Opens | What it does |
 |---|---|---|
 | Rain Barrel → Rain Collector → Stone Well | 1 / 4 / 7 | Makes water; more at each step. A Farmer makes it collect more. |
-| Electric Pump | 7 | Makes more water than the Stone Well. Needs power; a Mechanic runs it at full speed. |
+| Electric Pump | 7 | Makes more water than the Stone Well. Needs power and a daily check. |
 | Garden Plot → Fenced Farm → Irrigated Farm | 1 / 4 / 7 | Grows food and uses water; more at each step. A Farmer grows more. |
-| Greenhouse | 7 | Grows food all year; 40% more with power. |
+| Greenhouse | 7 | Grows food all year; 40% more with power. Needs a daily check (a Farmer goes first). |
 
 **Materials and storage**
 | Building | Opens | What it does |
@@ -113,7 +119,7 @@ What each building does in the game now, taken from the game's own tables (`js/w
 | Armory | 4 | Survivors buy basic gear there with spare scrap. |
 | Barracks | 7 | Next to an Armory, gear gets cheaper. |
 | Ammo Bench | 4 | A Mechanic loads 16 rounds a day. |
-| Ammo Factory | 7 | With power, a Mechanic makes 64 rounds a day. A separate building, not an upgrade of the Ammo Bench. |
+| Ammo Factory | 7 | With power and a daily check it makes 64 rounds a day. A separate building, not an upgrade of the Ammo Bench. |
 
 The town holds 600 rounds plus 300 per storage tier (crates 1, storehouse 2, warehouse 3) from 3D.608; before, 60 plus 30.
 

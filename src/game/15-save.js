@@ -5,7 +5,7 @@ const SKIP = new Set(['opOn', 'opSeen', 'opHot', 'opNo', 'opGo', 'chP', 'cmd', '
    (noStaff, manual), and its tray of goods (bonus). bKeep copies them both ways; a building lifted for a move (moving) is saved at its old place.
    Check: tests/run_tests.py bldsave. The old-save check (20 Dec) adds the day of fire safety after a repair (safeUntil) and the worker hours (wh);
    an upgrade's materials still on the way (inb) start again from zero, as nobody is carrying them after a load (checks: savekeep, oldring). */
-const B_KEEP = ['upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh'];
+const B_KEEP = ['upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy'];
 function bKeep(b) { const o = {}; for (const k of B_KEEP) if (b[k] != null && b[k] !== false) o[k] = k === 'upg' ? { ...JSON.parse(JSON.stringify(b.upg)), inb: {} } : Array.isArray(b[k]) ? b[k].slice() : b[k]; return o; }
 /* owner, 22 Dec ("Yeah, go ahead... one and two"): zombies are saved. Until now S.z was emptied on every load, so a reload mid boss night kept
    3 of 46 zombies and the night was over; a day horde, raiders and Denny's walker vanished the same way. Each zombie is saved as its own plain

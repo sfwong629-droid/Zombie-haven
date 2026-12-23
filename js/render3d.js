@@ -2853,6 +2853,7 @@ function everyday(a, s, anim, hold) {   // returns a clip name when one of the e
   if (still && s.mode === 'work' && s.post && WORK_CLIP[s.post.type]) c = WORK_CLIP[s.post.type];   /* 3D.41: never dig or tinker while walking */
   else if (still && s.mode === 'gather') c = s.gatherK === 'rock' ? 'work_dig' : s.gatherK === 'wreck' || s.gatherK === 'bin' || s.gatherK === 'junk' ? 'work_tinker' : 'work_chop';   // V3D.22/23 gathering
   else if (still && s.mode === 'hammer') c = 'work_hammer';
+  else if (still && s.mode === 'wait' && s.purpose === 'check') c = 'work_tinker';   /* the daily check of an electric building */
   else if (anim === 'carry') c = still ? 'carry_idle' : 'carry_walk';
   else if (still && s.mode === 'chat') c = 'talk';
   else if (still && s.mode === 'campfire') c = a.src === FEMALE3D && a.acts.sit_f ? 'sit_f' : 'sit';
