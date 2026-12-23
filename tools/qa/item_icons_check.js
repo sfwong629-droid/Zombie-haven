@@ -14,7 +14,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     const all = async (sel, want, name) => { const r = await look(sel); ok(r.length >= want, `${n}: ${name}: ${r.length} icons, wanted ${want}`); const f = r.filter(Boolean); ok(!f.length, `${n}: ${name}: ${[...new Set(f)].slice(0, 4).join('; ')}`); };
     await p.evaluate(() => ZH.showInventory('gear')); await p.waitForTimeout(700); await all('[data-inv]', 75, 'Inventory'); await Q.shot(p, path.join(out, `icons_inv_${n}.png`));
     await p.evaluate(() => { const l = [...document.querySelectorAll('[data-inv]')].pop(); l.scrollIntoView({ block: 'end' }); }); await p.waitForTimeout(300); await Q.shot(p, path.join(out, `icons_inv2_${n}.png`));
-    await p.evaluate(() => { const u = ZH.S.sv[0]; u.eq = { weapon: 'pistol', armor: 'leather', head: 'hardhat', acc: 'charm' }; ZH.gearTab(u); }); await p.waitForTimeout(900); await all('[data-slot] .th', 4, 'Gear tab'); await Q.shot(p, path.join(out, `icons_gear_${n}.png`));
+    await p.evaluate(() => { const u = ZH.S.sv[0]; u.eq = { weapon: 'pistol', armor: 'leather', head: 'hardhat', acc: 'charm' }; ZH.gearTab(u); }); await p.waitForTimeout(900); await all('[data-slot]', 4, 'Gear tab'); await Q.shot(p, path.join(out, `icons_gear_${n}.png`));
     await p.click('[data-slot="weapon"]'); await p.waitForTimeout(500); await all('[data-equip] .th', 20, 'the list to pick from'); await Q.shot(p, path.join(out, `icons_pick_${n}.png`));
     ok(!p.errs.length, `${n}: page errors: ${p.errs.slice(0, 2)}`); await p.close(); }));
   await b.close(); console.log(bad ? `item_icons_check: ${bad} FAIL` : 'item_icons_check: all ok'); process.exit(bad ? 1 : 0);
