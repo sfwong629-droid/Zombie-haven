@@ -4924,7 +4924,7 @@ function cleanWatch() {   /* every 30 ticks */
 /* ---- the pill, the card and the picker ---- */
 function cleanPill() {
   if (typeof document === 'undefined') return; let b = $('cleanPill'); const n = cleanLeft(), p = S.pile, busy = !!S.crew && n > 0;
-  const t = S.cut || titleOn || S.sh || zInTown() ? '' : busy ? `🧹 Cleaning up · ${n} left` : n >= CLEAN.pill && cleanHours() ? `🧹 Clean up · ${n} bodies` : p && p.n && !p.lit ? `🔥 Light the pile · ${p.n}` : '';
+  const t = S.cut || titleOn || S.sh || lesHold() || zInTown() ? '' : busy ? `🧹 Cleaning up · ${n} left` : n >= CLEAN.pill && cleanHours() ? `🧹 Clean up · ${n} bodies` : p && p.n && !p.lit ? `🔥 Light the pile · ${p.n}` : '';
   if (!t) { if (b) b.remove(); return; }
   if (!b) { const w = nStack('nTop'); if (!w) return; b = document.createElement('button'); b.id = 'cleanPill'; b.className = 'guestPill'; w.appendChild(b); b.onclick = (e) => { e.stopPropagation(); if (b.dataset.t.startsWith('🔥')) { pileShow(); } else showClean(); }; }
   if (b.dataset.t !== t) { b.dataset.t = t; b.textContent = t; }
