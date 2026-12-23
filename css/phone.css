@@ -994,3 +994,7 @@ html.phone .ptLogo b { display: block; font-weight: 800; font-size: min(16vw, 9v
 html.phone .ptLogo i { display: inline-block; margin-top: 12px; font-style: normal; font-weight: 800; font-size: 18px; letter-spacing: 4px; color: transparent; background: radial-gradient(circle, rgba(241, 233, 218, .85) 0 45%, transparent 55%) 0 0 / 2.5px 2.5px; -webkit-background-clip: text; background-clip: text; }
 html.phone #ptBox[data-mode="found"] .ptFound { top: 56%; width: min(210px, 52vw, 27vh); }
 @media (max-height: 640px) { html.phone .ptLogo { top: calc(26px + env(safe-area-inset-top)); } html.phone .ptLogo b { font-size: min(16vw, 7.6vh); } html.phone .ptLogo i { margin-top: 8px; font-size: 15px; } html.phone #ptBox[data-mode="found"] .ptFound { top: 58%; } }
+/* W329: a faction's text you haven't read: the phone's blue dot before the name */
+html.phone .msRow .msUn { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #0a84ff; margin: 0 7px 1px 0; }
+/* W329: the Search pill makes room while Moth is on the air */
+html.phone body:has(#radioCard.in) #srPill { visibility: hidden; }

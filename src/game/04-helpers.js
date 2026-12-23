@@ -10,7 +10,7 @@ const rnd = () => Math.random();
 /* ======================= 3D.135 RADIO CALLS (owner: tips and news read like a monotone; make them a radio call, funny or at least interesting) =======================
    radio(voice, text, { more, act, key }): a small card slides in above the tab bar with a named voice and one short line.
    Tap it for the details (more = text for a card, act = a function), or let it fade. One at a time, queued (3 at most), every call goes to the event log.
-   Voices: dj = Dusk Radio (tips, level-ups, the morning show), toll = the Toll Kings (threats), green = Greenwater Commune (friendly news). */
+   Voices: dj = Dusk Radio (W329: only Moth's own story now; see radioRoute), toll = the Toll Kings (threats), green = Greenwater Commune (friendly news). */
 const RADIO_V = { dj: { name: 'Dusk Radio', get who() { return mothNamed() ? 'DJ Moth' : 'the radio man'; }, col: '#f2b84a' }, toll: { name: 'Toll Kings', who: 'the Collector', col: '#e8584a' }, green: { name: 'Greenwater', who: 'Sister June', col: '#7fd35a' }, foundry: { name: 'The Foundry', who: 'Forgemaster Hale', col: '#c9a36a' },
   quar: { name: 'Quarantine Command', who: 'Major Okafor', col: '#8fb7a0' }, helix: { name: 'Helix Biotech', who: 'Dr. Voss', col: '#7fc8e8' }, hollow: { name: 'The Hollow', who: 'the Shepherd', col: '#b49ad6' } };
 /* MOTHN (owner, 20 Dec: "Name at level 5, confession at 15"; story audit item 10): the radio man has no name until he gives it on a morning show
@@ -25,19 +25,13 @@ const MOTH_OWN = ["Somebody asked what I did before all this. I've been ducking 
 const MOTH_SLIP = ["Brought to you by Forev... by nobody. Sorry. Shut your gates, everyone.", "Hm hm hmm. Sorry. Old song. Get inside, all of you.", "Caller wants to know what I did before. Next caller. Is your gate shut?"];
 function mothHour() {   /* from radioHour: true when the morning show or the dusk sign-off was his own story */
   const M = S.moth || (S.moth = {}), lv = S.lvl || 1;
-  if (S.hour === 8 && S.day > 1 && lv >= 5 && !M.n) { M.n = S.day; radio('dj', MOTH_NAME.map((l) => l.replace('{day}', S.day)), { key: 'morning', title: 'Dusk Radio' }); return true; }
-  if (S.hour === 8 && lv >= 15 && M.n && M.n < S.day && !M.c && !bossNear()) { M.c = S.day; radio('dj', MOTH_OWN, { key: 'morning', level: 'important', title: 'Moth FM' }); return true; }
-  if (S.hour === 19 && S.day > 1 && lv >= 5 && lv < 15 && M.n && M.n < S.day && (M.sl || 0) < lv && rnd() < .3) { M.sl = lv; radio('dj', MOTH_SLIP[(lv - 5) % MOTH_SLIP.length], { key: 'dusk' }); return true; }
+  if (S.hour === 8 && S.day > 1 && lv >= 5 && !M.n) { M.n = S.day; radio('dj', MOTH_NAME.map((l) => l.replace('{day}', S.day)), { story: 1, key: 'morning', title: 'Dusk Radio' }); return true; }
+  if (S.hour === 8 && lv >= 15 && M.n && M.n < S.day && !M.c && !bossNear()) { M.c = S.day; radio('dj', MOTH_OWN, { story: 1, key: 'morning', level: 'important', title: 'Moth FM' }); return true; }
+  if (S.hour === 19 && S.day > 1 && lv >= 5 && lv < 15 && M.n && M.n < S.day && (M.sl || 0) < lv && rnd() < .3) { M.sl = lv; radio('dj', MOTH_SLIP[(lv - 5) % MOTH_SLIP.length], { story: 1, key: 'dusk' }); return true; }
   return false;
 }
 const RADIO_L = {   /* W136 (owner, 19 Nov: approved; built 16 Dec in the dialogue pass): the radio man's lines from 09-STORY.md section 12, a man talking to people he can't see */
-  morning: ["Morning, whoever's out there. Day {day}. I hope you're safe. Here's what I've got for you today.", "Day {day}. If you can hear this, you made it through the night. Good. Let's keep it that way.", "Good morning, survivors, wherever you are. This is Dusk Radio, day {day}. Still on the air.", "Day {day}. Some info for anyone out there: clouds coming in from the west. Keep your rain barrels open.", "Morning. A caller by the river says the dead can't climb fences. So build one, if you haven't.", "Day {day}. Whoever's listening: count your people before breakfast. Then eat something.", "Morning, everyone. The highway's quiet today, just a few walkers. If you're travelling, go now.", "Day {day}. If this is your first time hearing me: hello. You're not alone out there.", "Good morning. A tip from a listener: walls first, then food, then sleep. Day {day}. Let's go.", "Day {day}. Breakfast here was crackers again. I hope yours is better. I hope you've got some.", "Morning. Something leaned on my fence all night. It's gone now. I hope your night was quieter.", "Day {day}. If you've got a fighter, keep them near the gate this morning. Stragglers about.", "Morning, all. Somebody wrote in to say this show keeps them going. It keeps me going too. Thank you.", "Day {day}. Go and check your fence. Nothing's wrong. It just helps to look.", "Good morning, survivors. Day {day}. If you lost someone last night, I'm sorry. Look after who's left.", "Morning. Word from a caller in the hills: a gate holds better than a fence. Worth the scrap.", "Day {day}. Something's chewing on somebody's gate out there this morning. Have a look at yours.", "Morning. Good news: you're still alive. Bad news: it's still the end of the world. Stay safe out there.", "Day {day}. The dead don't sleep. You have to. Take turns on watch and get some rest.", "Morning. If you've got a radio, you've got a friend. That's me. Day {day}.", "Day {day}. If you're heading out today, pick up any scrap you see. You always end up needing it.", "Good morning. Shake your boots out before you put them on. Learned that one the hard way.", "Day {day}. Drink some water, eat something, and try not to get bitten. That's the whole plan.", "Morning, whoever's out there. I don't know your names, but I'm glad you're listening."],
-  dusk: ["Sun's going down, folks. Wherever you are, shut the gate and count everyone.", "That's the day. Whoever's out there: get inside, stay together. I'll be on all night.", "Getting dark. If something knocks tonight, don't answer it. Stay safe out there.", 'Evening. Get your fighters to the fence, and get everyone else indoors.', "That's the sun gone. I hope I hear from you in the morning. I mean it.", "Evening, all. They're gathering at the bottom of my hill. Probably near you too. Stay close.", "Night's coming. Look after each other out there. That's all I've got tonight.", "Last call, whoever's listening: is your gate shut? Go and look. I'll wait.", "Nights are when they come. Keep a light low, keep a weapon close, keep your people near.", "Goodnight, survivors. If you can't sleep, I'm here. Leave the radio on."],
-  level: ["Callers keep telling me about a camp off the north-east highway. Level {n} now, they say. Good for you, whoever you are.", "Word is there's a camp out there that's reached level {n}. If that's you: well done. Really.", "Level {n}, I'm told. A bigger town is a bigger target. Keep those walls up.", "Somebody out there just reached level {n}. More people sleeping safe tonight. That's what it's all for.", "Level {n}. If you're the folks by the highway: you're giving the rest of us hope.", "News from the highway: a camp at level {n}. That's practically a town. Next you'll want a mayor.", "Folks keep asking me if that highway camp is real. Level {n} now. I tell them yes.", "Level {n}, whoever you are. The dead will have noticed too. Stay sharp."],
-  trader: ["Some info for anyone near the highway: there's a trader heading your way. Prices will be terrible. Have a look anyway.", "A trader's on the road toward you. Be polite: they're the only shop for miles."],
-  guest: ["Whoever's by the highway: someone's walking up your road. Walking properly, not shuffling. I'd open the gate.", "A living person on the road, heading your way. Go and say hello. We need all the friends we can get."],
   boss: ["Listen, everyone. Scouts say something big is leading tonight's crowd. It'll reach the walls at 21:00. Please be ready.", "I don't like reading this one. A boss is coming with tonight's horde, 21:00. Heal up and stay together."],
-  convoy: ["A convoy just reached a camp by the highway, people and supplies. Be kind to them. It's been a long road."],
   goal: ["Whoever's out there, here's what I'd do next:", "A tip for anyone just starting out:", "If I were running a camp:", "A little job for today:"],
   note: ["Some info for the survivors out there:", "Callers are warning about this one:", "Heads up, everyone:"],
   tip: ["Some info for the survivors out there:", "A listener sent this in:", "Something I've learned:"],
@@ -74,8 +68,31 @@ const rLine = (k, v = {}) => { const L = RADIO_L[k]; return L[Math.floor(Math.ra
 const ZPIC_NONE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 function zPicLater(mk, draw) { const Z = window.ZH3D; if (!Z || !Z.zWhen) return; const fix = () => { for (const im of document.querySelectorAll(`img[data-zpic="${mk}"]`)) if (im.src === ZPIC_NONE) { const u = draw(im); if (u) im.src = u; } };
   Z.zWhen(mk).then(() => { fix(); for (const t of [1, 3, 8, 20, 60]) setTimeout(fix, t * 1000); }).catch(() => {}); }   /* again over the next minute: a card still waiting in line is drawn when it opens */
+/* W329 (owner, 22 Dec: "the moth radio now is kind of losing its usefulness. Maybe we can reduce it or take it out", then "Keep only his story moments"):
+   the radio is Moth's own story and nothing else (o.story: his first evening, his name at level 5, a slip now and then, his confession at 15). Everything
+   else that called radio() goes where a phone would put it: a faction's words to its thread in Messages (facText), a tip to The Haven (o.chat, chatTip),
+   the rest to a notification (news). The old look has no Messages and no notifications from the top, so there the card still carries them.
+   Check: tools/qa/moth_story_check.js, tests/run_tests.py mothquiet */
+function radioRoute(voice, lines, o) {
+  if (voice !== 'dj' && FACTIONS[voice]) return facText(voice, lines, o);
+  if (o.chat && chatTip(o.chat)) return;
+  news('town', o.title || lines[0], o.title ? lines[0] : '', o.act, o.level);
+}
+function facText(k, lines, o = {}) {   /* a faction texts you: its words, then what it means for the town (o.more), a dot on Messages and a notification that opens the thread */
+  if (typeof titleOn !== 'undefined' && titleOn) return; const F = fac(k), N = FACTIONS[k].name, first = !(F.msgs || []).length;
+  for (const l of lines) txLog(k, 'them', l);
+  for (const x of String(o.more || '').split(/(?:<br\s*\/?>\s*)+/)) { const t = x.replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); if (t) txLog(k, /^[^A-Za-z]*\+\d/.test(t) ? 'gain' : 'ctx', t); }
+  logEvent(`💬 ${N}: ${lines.join(' ')}`, o.level || 'routine'); F.un = (F.un || 0) + 1; if (first) hvFacFirst(k); ui();
+  nfPush({ app: 'moMsg', title: N, body: lines.join(' '), go: () => showThread(k), ok: () => !!fac(k).un });
+}
+const facUnread = () => Object.keys(S.fac || {}).reduce((n, k) => n + (FACTIONS[k] ? S.fac[k].un || 0 : 0), 0);
+function news(app, title, body, go, level = 'important') {   /* one line of news: a notification in the phone look, the pill in the old one */
+  if (!phoneOn()) return note(level === 'routine' ? 'important' : level, title);
+  logEvent(body ? `${title}. ${body}` : title, level); nfPush({ app, title, body, go });
+}
 function radio(voice, text, o = {}) {   /* 3D.147 text can be a list of lines: they are spoken one after another on the same card */
   const lines = (Array.isArray(text) ? text : [text]).filter(Boolean); text = lines.join(' ');
+  if (!o.story && typeof phoneOn === 'function' && phoneOn()) return radioRoute(voice, lines, o);   /* W329 */
   const V = RADIO_V[voice] || RADIO_V.dj; logEvent(`📻 ${V.name}: ${text}`, o.level || 'routine');
   if (typeof titleOn === 'undefined' || !titleOn) { (S.fm = S.fm || []).push({ d: S.day, h: S.hour, v: voice, t: text, ti: o.title || null }); if (S.fm.length > 60) S.fm.splice(0, S.fm.length - 60); }   /* 3D.387 Moth FM's old broadcasts */
   if (typeof document === 'undefined' || S.cut || titleOn) return; if (o.key && (radioQ.some((q) => q.key === o.key) || (radioOn && radioOn.key === o.key))) return;
@@ -244,7 +261,7 @@ function showFM(c, back) {
 function radioDot() { const b = $('radioBtn'); if (b) b.classList.toggle('unread', !!radioUnread); }
 function radioLive(el, c, V) {
   el.className = 'radioCard rcLive v-' + c.voice; el.style.setProperty('--rc', V.col);
-  el.innerHTML = `<span class="rcI">${window.ZHIcons ? ZHIcons.svg('radio', 22) : '📻'}</span><span class="rcT"><small>${esc(V.name)}</small><b>${esc(V.who)}</b></span><span class="rcEq"><i></i><i></i><i></i><i></i></span>`;
+  el.innerHTML = `<span class="rcI">${window.ZHIcons ? ZHIcons.svg('radio', 22) : '📻'}</span><span class="rcT"><small>${esc(c.title || (c.voice === 'dj' ? fmName() : V.name))}</small><b>${esc(V.who)}</b></span><span class="rcEq"><i></i><i></i><i></i><i></i></span>`;
   const words = String(c.text).split(/\s+/).length, ms = Math.max(4000, Math.min(12000, 900 + words * 260));
   const close = (open) => { clearTimeout(radioNext.t); el.classList.remove('in', 'talk'); radioOn = null; if (!open) { radioUnread = c; radioDot(); } setTimeout(() => { if (!radioOn) radioNext(); }, 350); };
   el.onclick = (e) => { e.stopPropagation(); close(true); radioOpen(c); };
@@ -258,17 +275,9 @@ function radioBtn() {   /* 3D.159 a small radio under the ⚠ button: plays the 
   b.style.display = 'flex'; alertHub();
 }
 const DUSK_1 = ["...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet.", "This is Dusk Radio. If your phone says DuskNet, that's my mast. It carries texts, and it carries me. That's about all it does.", "I'll be here all night. I'm always here all night."];
-/* 3D.490 bug B57 (review of 13 Dec): Moth read "Word is: rain Collector has no Farmer: change someone's profession." The tip's first letter was
-   lower-cased, a building's or a person's name too, and the tip's own colon followed the lead-in's. A name keeps its capital; the tip's colons
-   become full stops. Check: tests/run_tests.py radiotip */
-function radioTip(text) { let s = String(text).trim().replace(/[.:]+$/, '');
-  const proper = Object.values(DEFS).some((d) => d && d.name && s.startsWith(d.name)) || S.sv.some((q) => s.startsWith(q.name + ' ') || s.startsWith(q.name + "'"));
-  if (!proper) s = s.charAt(0).toLowerCase() + s.slice(1);
-  return s.replace(/:\s+(\S)/g, (m, c) => '. ' + c.toUpperCase()) + '.'; }
-function radioHour() {   /* the morning show (08:00) and the sign-off at dusk (19:00) */
+function radioHour() {   /* W329: he is on the air only when it is his own story: the first evening, then mothHour's mornings and slips. The daily shows are gone */
   if (mothHour()) return;   /* MOTHN */
-  if (S.hour === 8 && S.day > 1) { const t = OPTS.advisor && !S.introOff ? advisorTips()[0] : null; radio('dj', rLine('morning', { day: S.day }) + (t ? ` ${rLine('tip')} ${radioTip(t.text)}` : ''), { key: 'morning', act: t && t.act ? t.act : null }); }
-  if (S.hour === 19) radio('dj', S.day === 1 ? DUSK_1 : rLine('dusk'), { key: 'dusk' });   /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
+  if (S.hour === 19 && S.day === 1) radio('dj', DUSK_1, { key: 'dusk', story: 1 });   /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
 }
 /* 3D.159 owner (UI check: the radio, the speech line and the top notifications overlapped): two layers that stack their messages instead of
    each one sitting at its own fixed spot. nTop hangs under the Mission / Day row (the small news, newest on top, two at a time);

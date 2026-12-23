@@ -49,12 +49,52 @@ const INTRO = {
   'f:fire': ['🔥', 'Fire', 'A burning building spreads fire and stops working.', 'People rush to put it out; Firefighter Turnout Gear helps. Burnt buildings can be repaired.'],
   'f:trader': ['🛒', 'The trader', 'A travelling trader visits by day with goods to swap.', 'Trade spare food or water for what you lack. They leave at dusk.'],
 };
+/* W329: a new job, building or danger is told in The Haven by one of the four, in their own way of texting (22-STORY-TEXTS.md, "The Haven chat", section 2), not by Moth.
+   The facts are the note's above and stay in Guide > Field Notes. Claude's words, for the owner to check */
+const TIP_SAY = {
+  'job:Guard': [['Marcus', "We've got a guard now. Put them on a guard post or at the gate."], ['Marcus', 'They can take more than the rest of us.']],
+  'job:Police Officer': [['Marcus', "We've got a police officer. Give them a gun and keep the ammo coming."], ['Marcus', 'They spot raiders sooner than anyone.']],
+  'job:Scavenger': [['Lena', 'we have a scavenger! send them on trips, or to the wrecks around town'], ['Lena', 'they can run the scrapyard too']],
+  'job:Medic': [['Amy', 'We have a medic. Please keep them near the fighting.'], ['Amy', 'The hurt get back on their feet faster with a medic around.']],
+  'job:Engineer': [['Amy', 'We have an engineer now. Put them on the workbench, they research fastest.']],
+  'job:Mechanic': [['Ben', "We've got a mechanic! Put them on the generator and it burns less fuel."], ['Ben', 'The other machines hardly run without one.']],
+  'job:Farmer': [['Ben', "A farmer! Put them on the gardens and the water, and we'll all eat better 🌱"]],
+  'job:Cook': [['Lena', 'we have a COOK'], ['Lena', 'put them in the canteen. the food fills us up more, so it lasts longer']],
+  'job:Civilian': [['Marcus', "We've got someone without a trade. They can do any job, just not as well."], ['Marcus', 'Tap them and pick a profession when we need one.']],
+  'f:night': [['Marcus', 'They come in three waves at night. The first one is the biggest.'], ['Marcus', 'Get everyone inside before dark, and keep the fighters at the wall.']],
+  'f:down': [['Amy', "Someone's down! Tap Send rescue on the alert, before they bleed out."]],
+  'f:boss': [['Marcus', 'Something big is leading them tonight. It gets here at 21:00.'], ['Marcus', 'Re-arm the traps and get the hurt patched up.']],
+  'f:rank': [['Ben', 'The Haven can level up! It needs enough people and buildings first.'], ['Ben', "Town shows what's still missing. Then press Upgrade."]],
+  'f:ceiling': [['Marcus', 'The bigger we get, the tougher they get.'], ['Marcus', 'If the nights are too hard, wait with the next upgrade and build up first.']],
+  'f:explore': [['Lena', 'we can send people out to search places now. food, scrap, medicine, sometimes even survivors'], ['Lena', 'the risky places have better stuff. leave a fighter at home though']],
+  'f:power': [['Ben', "We've got power! Water gets it first, and the ammo factory last."], ['Ben', 'It runs on fuel, so bring some back when you go out.']],
+  'f:ammo': [['Marcus', "Our guns use up ammo. When it runs out they're just clubs."], ['Marcus', 'A mechanic at an Ammo Bench can make more.']],
+  'f:traps': [['Lena', 'we can build traps now. spikes, barbed wire, all the good stuff'], ['Lena', 'put them where they walk in, and re-arm them before dark']],
+  'f:convoy': [['Amy', "That convoy came just in time. Let's see to food and water first, then beds."]],
+  'f:fire': [['Ben', 'Fire! It can spread, so everyone is running to put it out.'], ['Ben', 'We can repair whatever burns.']],
+  'f:trader': [['Lena', "there's a trader here!! swap what we have too much of for what we need"], ['Lena', 'they leave at dusk so be quick']],
+  'b:generator': [['Ben', "The generator's running! It's loud, but the buildings close to it work faster."]],
+  'b:fuelstill': [['Ben', 'The still is ready. A mechanic can turn wood into fuel there.'], ['Ben', "Please don't drink it, Lena."]],
+  'b:ammobench': [['Marcus', 'The ammo bench is up. Put a mechanic on it and we get 16 rounds a day.']],
+  'b:ammofactory': [['Marcus', 'The ammo factory is up. With power and a mechanic it makes 64 rounds a day.']],
+  'b:pump': [['Ben', "The pump's in, so no more buckets! It needs power, and it runs best with a mechanic."]],
+  'b:greenhouse': [['Ben', 'The greenhouse is up! It grows food all year, and even more with power 🌱']],
+  'b:coldstore': [['Amy', 'The cold store is ready. With power, we can keep 40 more food and water.']],
+  'b:radio': [['Ben', "The radio tower's up! With power, new people will find us sooner."]],
+  'b:armory': [['Lena', "the armory's open. we'll buy basic gear there with spare scrap"]],
+  'b:workshop': [['Amy', 'The workshop is ready. Engineers work fastest there.']],
+  'b:barracks': [['Marcus', 'The barracks is up. If it stands next to an Armory, gear gets cheaper.']],
+  'b:hospital': [['Amy', 'We have a real hospital. Please give it power, so we can operate.']],
+  'b:quarry': [['Marcus', "The quarry's open. An engineer digs fastest."]],
+  'b:lumber': [['Lena', "the lumber camp's up. put a scavenger on it, they chop faster"]],
+  'b:pallet': [['Ben', 'We can turn 6 scrap into 4 wood a day there. A scavenger does it best.']],
+};
 const introOff = () => !!S.introOff || !!S.notesOff ||   /* 3D.618 (fresh-player check, 20 Dec): "No more tips" on a zombie card turns off the cards only (S.notesOff); it used to set S.introOff, which also silenced the four's tutorial texts */
   (/[?&]test=/.test(location.search) && !window.ZH_INTRO);
 function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;   /* 3D.152 no tips on the test pages */
   S.intro = S.intro || {}; if (S.intro[key]) return false; const d = INTRO[key] || (key.startsWith('b:') && DEFS[key.slice(2)] && [ '🏗️', DEFS[key.slice(2)].name, BDESC[key.slice(2)] || '', 'Tap it to see how it is doing, who works there and what it needs.' ]); if (!d) return false;
   S.intro[key] = S.day || 1; if (introOff()) return true;
-  if (!key.startsWith('z:') && !key.startsWith('boss:')) { radio('dj', `${rLine(/^f:(night|down|boss|ceiling|fire)$/.test(key) ? 'note' : 'tip')} ${d[1]}. ${String(d[2]).split('. ')[0].replace(/\.$/, '')}.`, { key: 'fn' + key, title: d[1], more: `<div style="text-align:left"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div><div class="sm" style="margin-top:8px">Guide → Field Notes keeps every note.</div>` }); return true; }   /* 3D.135 */
+  if (!key.startsWith('z:') && !key.startsWith('boss:')) { radio('dj', `${rLine(/^f:(night|down|boss|ceiling|fire)$/.test(key) ? 'note' : 'tip')} ${d[1]}. ${String(d[2]).split('. ')[0].replace(/\.$/, '')}.`, { chat: TIP_SAY[key] || [['Amy', `${d[1]}: ${d[2]}`]], key: 'fn' + key, title: d[1], more: `<div style="text-align:left"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div><div class="sm" style="margin-top:8px">Guide → Field Notes keeps every note.</div>` }); return true; }   /* 3D.135 */
   let pic = '';   /* 3D.102: a new zombie gets its picture, seen from the game's iso angle, in the middle of the card */
   if (key.startsWith('z:') || key.startsWith('boss:')) { try { const zi = window.ZH3D && ZH3D.zombieIso, bk = key.startsWith('boss:') && (BOSS_KINDS[key.slice(5)] || BOSS_KINDS.mutant), mk = bk ? (ZH3D.bossModel ? ZH3D.bossModel(key.slice(5)) : bk.look) : key.slice(2) /* 3D.571 owner, 17 Dec: the Mutant's card showed the old zombie (bk.look 'boss' has no model of its own): a boss kind is drawn with its own model */, u = key === 'z:raider' ? (window.ZH3D && ZH3D.raiderIso ? ZH3D.raiderIso((S.z.find((z) => z.type === 'raider' && z.hp > 0 && z.wpn) || {}).wpn) : null) /* 3D.178 bug A5: a raider is a person, not a walker; 3D.187: holding the weapon of the raider that came */ : zi && zi(mk); if (u || (zi && key !== 'z:raider')) { pic = `<div style="text-align:center;margin:-4px 0 6px"><img src="${u || ZPIC_NONE}" data-zpic="${key === 'z:raider' ? '' : mk}" alt="" style="width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 6px 4px rgba(0,0,0,.35))"></div>`; if (!u) zPicLater(mk, () => ZH3D.zombieIso(mk)); } } catch (e) { pic = ''; } }
   if (phoneOn()) {   /* 3D.372 (W249, W270 rule 6): the tip card says one line; what it is and the rest behind More */

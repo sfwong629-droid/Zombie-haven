@@ -1779,21 +1779,27 @@ async def t_tipsoff(br, port, t):   # 3D.489 bug B56 (review of 13 Dec): "No mor
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
-async def t_radiotip(br, port, t):   # 3D.490 bug B57 (review of 13 Dec): "Word is: rain Collector has no Farmer: change someone's profession."
-    ctx, pg, errs = await open_game(br, port, 'radiotip')
-    r = await pg.evaluate("(P) => { const S = ZH.S; S.z.length = 0; S.food = S.water = 500; S.wood = S.mat = 500; ZH.OPTS.advisor = true; S.introOff = false; S.stage = 2; const place = eval(P); place('barrel'); const b = ZH.world.buildings.find((x) => x.type === 'barrel'); if (b && b.staff) { b.staff.post = null; b.staff = null; } "
-        "const top = ZH.advisorTips()[0]; S.fm = []; S.day = 5; S.hour = 8; ZH.radioHour(); const said = (S.fm.find((m) => m.v === 'dj') || {}).t || '';"
-        "const R = ZH.radioTip; return { top: top && top.text, said, a: R('Rain Collector has no Farmer: change someone\\'s profession'), b: R('3 survivors sleep rough: build a Shelter'), c: R('Your wall ring has 2 gaps'), d: R(S.sv[0].name + ' is hungry') }; }", PLACE)
-    print('      radiotip:', r)
-    name = (r['top'] or '').split(' has ')[0]
-    t.ok(r['top'] and ' has no ' in r['top'], f"the town's top tip is about a building with nobody in it ({r['top']})")
-    seg = r['said'].split(name)[-1] if name else ':'
-    t.ok(name and (': ' + name) in r['said'] and ':' not in seg, f"Moth's morning keeps the building's capital, one colon after the lead-in ({r['said']!r}; before: 'rain Collector ...: change ...')")
-    t.ok(r['a'] == "Rain Collector has no Farmer. Change someone's profession.", f"a building's name keeps its capital, the tip's colon becomes a full stop ({r['a']})")
-    t.ok(r['b'] == '3 survivors sleep rough. Build a Shelter.' and r['c'] == 'your wall ring has 2 gaps.', f"plain words still read on from the lead-in ({r['b']}, {r['c']})")
-    t.ok(r['d'][0].isupper(), f"a person's name keeps its capital ({r['d']})")
+async def t_mothquiet(br, port, t):   # W329 (owner, 22 Dec: "Keep only his story moments"): Moth's radio is his own story; tips, news and the factions' words go to the chat, a notification and their threads
+    ctx, pg, errs = await open_game(br, port, 'mothquiet')
+    r = await pg.evaluate("""async()=>{const S=ZH.S,o={},wait=(ms)=>new Promise(f=>setTimeout(f,ms));S.z.length=0;S.introOff=false;S.notesOff=false;ZH.OPTS.look='phone';S.hv={msgs:[],sent:{},asked:{},opened:1};delete S.moth;S.fm=[];S.lvl=3;
+      for(let d=2;d<9;d++){S.day=d;for(const h of [8,19]){S.hour=h;ZH.radioHour()}} o.quiet=S.fm.length;
+      ZH.radio('quar',"Command to Haven. You are under cordon.",{level:'important',more:'No trips or raids until day 12.<br><br>Infection is <b>64%</b>'});ZH.radio('green','June here.',{more:'\U0001F955 +6 &nbsp; \U0001F4A7 +6'});
+      const row=(k)=>S.fac[k].msgs.map(m=>m.w+': '+m.t);o.quar=row('quar');o.green=row('green');o.un=ZH.facUnread();o.fm2=S.fm.length;
+      window.ZH_INTRO=1;S.intro=S.intro||{};delete S.intro['job:Cook'];o.said=ZH.intro('job:Cook');o.chat=S.hv.msgs.slice(-2).map(m=>m.w+': '+m.t);
+      o.missing=Object.keys(ZH.INTRO).filter(k=>!/^(z|boss):/.test(k)).concat(ZH.INTRO_B.map(k=>'b:'+k)).filter(k=>!ZH.TIP_SAY[k]);
+      S.introOff=true;o.off=ZH.chatTip([['Ben','x']]);S.introOff=false;
+      S.trader=null;ZH.traderArrive();await wait(50);o.fm3=S.fm.length;o.nf=ZH.NF.list.map(x=>x.app+': '+x.title);
+      S.day=1;S.hour=19;ZH.radioHour();o.dusk=(S.fm.slice(-1)[0]||{}).t||'';return o}""")
+    print('      mothquiet:', r)
+    t.ok(r['quiet'] == 0, f"a week with no word from him below level 5: no morning show, no dusk show ({r['quiet']})")
+    t.ok(r['quar'] == ['them: Command to Haven. You are under cordon.', 'ctx: No trips or raids until day 12.', 'ctx: Infection is 64%'] and r['green'][1].startswith('gain: ') and '&' not in r['green'][1], f"a faction's words and what they mean are in its thread ({r['quar']}, {r['green']})")
+    t.ok(r['un'] == 2 and r['fm2'] == 0, f"both threads are unread, nothing on the radio ({r['un']}, {r['fm2']})")
+    t.ok(r['said'] and r['chat'][0].startswith('Lena: ') and 'COOK' in r['chat'][0], f"a tip comes from the four in The Haven ({r['chat']})")
+    t.ok(not r['missing'], f"every note that is not a zombie has its words in the chat ({r['missing']})")
+    t.ok(r['off'] is False, 'with tips off the chat stays quiet')
+    t.ok(r['fm3'] == 0 and any('trader' in x for x in r['nf']) and any('Quarantine' in x for x in r['nf']), f"the trader and the factions are notifications ({r['nf']})")
+    t.ok('This is Dusk Radio' in r['dusk'], f"his first evening is still on the air ({r['dusk'][:60]!r})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
-
 
 async def t_memcount(br, port, t):   # 3D.491 bug B58 (review of 13 Dec): Memories read "Week 10 · Day 64 to 70 · 1 moments"
     ctx, pg, errs = await open_game(br, port, 'memcount')
@@ -2036,7 +2042,7 @@ async def t_mothname(br, port, t):   # owner, 20 Dec: "Name at level 5, confessi
     t.ok(r['who1'] == 'the radio man' and r['app1'] == 'Dusk Radio' and 'Moth' not in r['said1'], f"before level 5 he has no name: card {r['who1']!r}, app {r['app1']!r}, words {r['said1'][:50]!r}")
     t.ok('Call me Moth' in r['said5'] and r['n'] == 5, f"the first morning show at level 5 he gives his name ({r['said5'][:80]!r})")
     t.ok(r['who5'] == 'DJ Moth' and r['app5'] == 'Moth FM', f"from then the card says DJ Moth and the app is Moth FM ({r['who5']}, {r['app5']})")
-    t.ok('Call me Moth' not in r['said6'] and 'Forever Fresh' not in r['said6'], f"the next morning is an ordinary show ({r['said6'][:60]!r})")
+    t.ok('Call me Moth' not in r['said6'] and 'Forever Fresh' not in r['said6'], f"the next morning he does not say it again ({r['said6'][:60]!r})")
     t.ok('Forever Fresh Radio' in r['said15'] and r['c'] == 40, f"at level 15 he owns up ({r['said15'][:80]!r})")
     t.ok('Forever Fresh' not in r['said16'], f"only once ({r['said16'][:60]!r})")
     t.ok(r['scene'] == 'mothOwn', f"Lena and Marcus answer in town after it ({r['scene']})")
@@ -2057,7 +2063,7 @@ async def t_oldbeds(br, port, t):   # overnight bug hunt, 20 Dec: saves made bef
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
-         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
+         ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('mothquiet', t_mothquiet), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():
     want = sys.argv[1:]; srv, port = serve(); failed = 0; t0 = time.time()
