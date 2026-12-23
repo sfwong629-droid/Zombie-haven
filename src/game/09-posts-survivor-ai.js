@@ -437,6 +437,7 @@ function ai(s) {
     if (acquireEnemy(s)) return;   /* 3D.63: any fighter who picked a fight stops heading to work this tick */
     const r = followPath(s, Wd.doorPoint(s.post), WALK * 1.1);
     if (r === 'arrived') { s.noWork = null; if (!OPEN_AIR.has(s.post.type)) s.w = { ...Wd.doorPoint(s.post) }; s.mode = 'work'; s.activity = 'Working'; s.stateTicks = shiftLeft(s) || 600; s.path = null; s.returnToWork = false; s.why = `Working at the ${DEFS[s.post.type].name}` + (myShiftNow(s) ? ` until ${myShiftNow(s)[1]}:00` : ''); }
+    else if (r === 'fail' && s.gateNo === tick) { enterFree(s, 200); s.why = 'Staying in: zombies at the gate'; }
     else if (r === 'fail') {   /* bug sweep, 8 Dec: a workplace whose door is walled in was tried again every 2 game minutes for ever ("Couldn't reach work" 350 times in 8 days, one worker). Now the worker waits 3 game hours between tries (as for a building they use, 3D.260), and from the second miss a Needs you row says which door has no way to it; the row goes when they get in */
       const b = s.post, n = s.noWork && s.noWork.b === b ? s.noWork.n + 1 : 1; s.noWork = { b, t: tick + 3000, n }; enterFree(s, 120); s.why = "Couldn't reach work — trying later";
       if (n >= 2) note('critical', `No way to the ${DEFS[b.type].name}'s door: ${s.name} can't get to work`, { key: 'nodoor' + b.x + ',' + b.y, icon: '🚧', at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => world.buildings.includes(b) && b.staff === s && S.sv.includes(s) && !!s.noWork && s.noWork.b === b }); } return;
@@ -456,7 +457,7 @@ function ai(s) {
     const r = followPath(s, Wd.doorPoint(s.facility), WALK * 1.15);
     if (r === 'arrived') { const ru = facilityRules[s.facility.type]; if (!OPEN_AIR.has(s.facility.type)) s.w = { ...Wd.doorPoint(s.facility) }; s.mode = 'useFacility';   /* 3D.61: in through the door */ s.activity = ru.label; s.stateTicks = ru.use + (ru.need === 'injury' ? Math.round(900 * (1 - s.hp / s.max)) : 0); s.path = null; s.why = / at the /.test(ru.label) ? ru.label : ru.label + ' at ' + DEFS[s.facility.type].name;   /* bug B27: "Sleeping at the Camp at Camp" (the Camp's, Lodge's and Fort's labels already say where) */
       if (ru.need === 'fatigue' && isNight()) { s.sleeping = true; s.activity = 'Sleeping'; s.stateTicks = Math.min(9500, ((S.hour >= 20 ? 30 : 6) - S.hour) * 1000 - (tick % 1000) + wakeOff(s)); s.why = `Sleeping at the ${DEFS[s.facility.type].name} until ${wakeText(s)}`; } }   /* V2.36: a bed for the night = fully rested */
-    else if (r === 'fail') { s.noReach = { b: s.facility, t: tick + 3000 }; s.facility = null; enterFree(s, 90); s.why = "Couldn't reach it — trying later"; } return;
+    else if (r === 'fail') { const gn = s.gateNo === tick; s.noReach = { b: s.facility, t: tick + (gn ? 300 : 3000) }; s.facility = null; enterFree(s, 90); s.why = gn ? 'Staying in: zombies at the gate' : "Couldn't reach it — trying later"; } return;
   }
   if (s.mode === 'useFacility') { s.moving = false; if (!s.facility || !bHere(s.facility)) { s.facility = null; s.activity = null; enterFree(s, 40); return; }
     if ((s.talk || talkOk(s)) && s.stateTicks < 25) s.stateTicks = 25;   /* finish the sentence before leaving */

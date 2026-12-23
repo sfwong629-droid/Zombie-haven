@@ -1857,7 +1857,7 @@ function breachAlert(wl) {
       { label: 'Send defender', ok: () => near() > 0 && !!bestDefender(c), fn: () => sendDefender(c) }] });
 }
 function restoreAlerts() {   // alerts are not saved: re-raise the ones whose emergency is still going on after a load
-  const was = OPTS.autoSlow; OPTS.autoSlow = false; for (const q of S.sv) if (q.mode === 'down') downAlert(q); for (const wl of allWalls()) if (wl.broken) breachAlert(wl);
+  const was = OPTS.autoSlow; OPTS.autoSlow = false; for (const q of S.sv) if (q.mode === 'down') downAlert(q); for (const wl of allWalls()) if (wl.broken) breachAlert(wl); else if (wl.open) gateAlert(wl);
   for (const b of world.buildings) if (b.fire) note('critical', `Fire at the ${DEFS[b.type].name}`, { key: 'fire' + b.x + ',' + b.y, icon: '🔥', at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => !!b.fire && world.buildings.includes(b) }); OPTS.autoSlow = was;
 }
 function drawAlertMarks() {   // pulsing ring on the spot, red rings on nearby threats, an arrow at the screen edge when the spot is off screen
@@ -1927,7 +1927,8 @@ function doorSides(b) { const out = [], seen = new Set();
   for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
     if (seen.has(k) || Wd.buildingAt(world, nx, ny) === b || !Wd.walkable(world, nx, ny) || !Wd.stepOk(world, x, y, nx, ny)) continue; seen.add(k); out.push({ x: nx, y: ny }); }
   return out; }
-function personPath(from, to, wallCost = 0, avoid = null) {   /* findPath for people, leaving and entering by an open side when a door is shut; { p, exit } */
+function personPath(from, to, wallCost = 0, avoid = null, mind = false) {   /* mind: not through a gate with a swarm at it (10l-gates.js) */
+  if (mind) { world.mindGates = true; try { return personPath(from, to, wallCost, avoid); } finally { world.mindGates = false; } }   /* findPath for people, leaving and entering by an open side when a door is shut; { p, exit } */
   const fb = Wd.buildingAt(world, from.x, from.y), tb = Wd.buildingAt(world, to.x, to.y);
   const fs = fb && fb !== tb && doorShut(fb) ? doorSides(fb) : [], ts = tb && tb !== fb && doorShut(tb) ? doorSides(tb) : [];
   if (!fs.length && !ts.length) return { p: Wd.findPath(world, from, to, false, wallCost, avoid), exit: null };
@@ -1942,6 +1943,7 @@ function followPath(o, goal, sp) {
 }
 const fpGo = (o, p, sp, curvy) => (curvy ? steer(o, p, sp) : stepToward(o, p, sp));
 function followPath0(o, goal, sp) {
+  if (o.job !== undefined && (o.gateW || GPM.held > 0)) { const r = gateLook(o); if (r) return r; }   /* 10l-gates.js: a swarm at a gate */
   { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y), same = o.arrG && Math.abs(o.arrG.x - goal.x) < .01 && Math.abs(o.arrG.y - goal.y) < .01; o.nearT = dG < .5 ? (o.nearT || 0) + 1 : 0;
     if (dG < .03 || o.nearT > 45 || (same && dG < 1.3)) { o.path = null; o.pathGoal = null; o.moving = false; o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } }   /* 3D.59 owner's tracker log (Maya): someone already on their goal never re-paths, and someone kept off it by another person standing there (the anti-overlap push) stops at arm's length instead of walking in place forever */   /* 3D.59 owner's tracker log: someone already standing on their goal never re-paths (a goal on a building footprint sent them out to the door and back in, forever: the chat moonwalk) */
   const sp0 = sp; sp *= TUNE.move; if (o.job === undefined && !o.human && litAt(o.w)) sp *= .75; if (o.job === undefined && !o.human && !o.dh && !isNight()) sp *= DAY_SLOW;   /* 3D.426: the day horde is not slowed */   /* 3D.297 A12 tuning: zombies are slow in daylight */
@@ -1950,7 +1952,8 @@ function followPath0(o, goal, sp) {
   const gt = tileOf(goal), gk = gt.x + ',' + gt.y;
   if (!o.path || o.pathGoal !== gk + (o.wallCost ? '#w' : '') || o.pathVer !== world.ver) {
     const fresh = o.pathGoal !== gk + (o.wallCost ? '#w' : '');
-    const person = o.job !== undefined || o.human, pp = person ? personPath(tileOf(o.w), gt, o.wallCost || 0) : null;
+    const person = o.job !== undefined || o.human, gr = o.job !== undefined && gpHeld() ? gateRoute(o, tileOf(o.w), gt, o.wallCost || 0) : null; if (gr && gr.r) return gr.r;
+    const pp = gr ? gr.pp : person ? personPath(tileOf(o.w), gt, o.wallCost || 0) : null;
     const p = person ? pp.p : Wd.findPath(world, tileOf(o.w), gt, true, o.wallCost || 0); o.pathGoal = gk + (o.wallCost ? '#w' : ''); o.pathVer = world.ver;
     if (!p) { o.path = null; return 'fail'; }
     if (fresh) { o.tripLen = p.length; o.prog = null; o.reroute = 0; }   /* 3D.260 bug B20 (bug sweep): a new trip starts its own progress check; the last trip's checkpoint, taken before they stood still at work or in bed, made over half of all "Couldn't reach it" give up on the first step */   /* 3D.189 how long this trip was when it began: short trips are walked */
@@ -1979,7 +1982,7 @@ function followPath0(o, goal, sp) {
     if (net < .12) { const dG = Math.hypot(goal.x - o.w.x, goal.y - o.w.y);
       if (dG >= 1.3 && o.job !== undefined && (o.reroute || 0) < 3 && S.sv.some((q) => q !== o && q.w && q.hp > 0 && !insideBuilding(q) && Math.hypot(q.w.x - o.w.x, q.w.y - o.w.y) < 1.1)) {   /* 3D.264 bug B23 (owner: "they should auto try to find another path"): someone in the way: find a way round the people standing about (up to 3 tries) instead of giving up */
         const me = tileOf(o.w), avoid = new Set(); for (const q of S.sv) if (q !== o && q.w && q.hp > 0 && !insideBuilding(q) && Math.hypot(q.w.x - o.w.x, q.w.y - o.w.y) < 6) { const t = tileOf(q.w); if ((t.x !== gt.x || t.y !== gt.y) && (t.x !== me.x || t.y !== me.y)) avoid.add(t.x + ',' + t.y); }
-        const p = personPath(me, gt, o.wallCost || 0, avoid).p;
+        const p = personPath(me, gt, o.wallCost || 0, avoid, gpHeld() && !gpMust(o)).p;
         if (p) { o.reroute = (o.reroute || 0) + 1; o.path = p.map((q, i) => curvy && i < p.length - 1 ? { x: q.x + .5 + (rnd() - .5) * .3, y: q.y + .5 + (rnd() - .5) * .3 } : tc(q.x, q.y)); o.pathGoal = gk + (o.wallCost ? '#w' : ''); o.pathVer = world.ver; o.stuck = 0; o.prog = { x: o.w.x, y: o.w.y, t: tick }; return 'moving'; } }
       o.path = null; o.pathGoal = null; o.moving = false; o.prog = null; o.reroute = 0; if (dG < 1.3) { o.arrG = { x: goal.x, y: goal.y }; return 'arrived'; } return 'fail'; } }
   return 'moving';
@@ -2502,6 +2505,7 @@ const ENCLOSED = (b) => !OPEN_AIR.has(b.type) && DEFS[b.type];
 function startHide(s, z) {   // non-fighters run for the nearest enclosed building (inside = safe); cornered = fight back
   let best = null, bs = 1e9;
   for (const b of world.buildings) { if (!ENCLOSED(b)) continue; const dp = Wd.doorPoint(b), sc = dist(s.w, dp) - .6 * dist(z.w, dp); if (sc < bs) { bs = sc; best = b; } }
+  if (best && gpHeld() && gateCover(s, best)) { let b2 = null, s2 = 1e9; for (const b of world.buildings) { if (b === best || !ENCLOSED(b)) continue; const dp = Wd.doorPoint(b), dd = dist(s.w, dp), sc = dd - .6 * dist(z.w, dp); if (dd < 12 && sc < s2 && !gateCover(s, b)) { s2 = sc; b2 = b; } } if (b2) best = b2; }   /* 10l-gates.js: cover on this side of a gate with a swarm at it */
   const d = dist(s.w, z.w), cornered = d < .7 && z.target === s && ['zattack', 'zrecover'].includes(z.mode) && (!best || dist(s.w, Wd.doorPoint(best)) > 2.5);
   if (!best || cornered) { engage(s, z); s.why = `Cornered by a ${zombieTypes[z.type].name}`; return; }
   s.facility = null; s.activity = null; s.dest = null; s.path = null; s.purpose = null; s.target = null;
@@ -3020,6 +3024,7 @@ function ai(s) {
     if (acquireEnemy(s)) return;   /* 3D.63: any fighter who picked a fight stops heading to work this tick */
     const r = followPath(s, Wd.doorPoint(s.post), WALK * 1.1);
     if (r === 'arrived') { s.noWork = null; if (!OPEN_AIR.has(s.post.type)) s.w = { ...Wd.doorPoint(s.post) }; s.mode = 'work'; s.activity = 'Working'; s.stateTicks = shiftLeft(s) || 600; s.path = null; s.returnToWork = false; s.why = `Working at the ${DEFS[s.post.type].name}` + (myShiftNow(s) ? ` until ${myShiftNow(s)[1]}:00` : ''); }
+    else if (r === 'fail' && s.gateNo === tick) { enterFree(s, 200); s.why = 'Staying in: zombies at the gate'; }
     else if (r === 'fail') {   /* bug sweep, 8 Dec: a workplace whose door is walled in was tried again every 2 game minutes for ever ("Couldn't reach work" 350 times in 8 days, one worker). Now the worker waits 3 game hours between tries (as for a building they use, 3D.260), and from the second miss a Needs you row says which door has no way to it; the row goes when they get in */
       const b = s.post, n = s.noWork && s.noWork.b === b ? s.noWork.n + 1 : 1; s.noWork = { b, t: tick + 3000, n }; enterFree(s, 120); s.why = "Couldn't reach work — trying later";
       if (n >= 2) note('critical', `No way to the ${DEFS[b.type].name}'s door: ${s.name} can't get to work`, { key: 'nodoor' + b.x + ',' + b.y, icon: '🚧', at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => world.buildings.includes(b) && b.staff === s && S.sv.includes(s) && !!s.noWork && s.noWork.b === b }); } return;
@@ -3039,7 +3044,7 @@ function ai(s) {
     const r = followPath(s, Wd.doorPoint(s.facility), WALK * 1.15);
     if (r === 'arrived') { const ru = facilityRules[s.facility.type]; if (!OPEN_AIR.has(s.facility.type)) s.w = { ...Wd.doorPoint(s.facility) }; s.mode = 'useFacility';   /* 3D.61: in through the door */ s.activity = ru.label; s.stateTicks = ru.use + (ru.need === 'injury' ? Math.round(900 * (1 - s.hp / s.max)) : 0); s.path = null; s.why = / at the /.test(ru.label) ? ru.label : ru.label + ' at ' + DEFS[s.facility.type].name;   /* bug B27: "Sleeping at the Camp at Camp" (the Camp's, Lodge's and Fort's labels already say where) */
       if (ru.need === 'fatigue' && isNight()) { s.sleeping = true; s.activity = 'Sleeping'; s.stateTicks = Math.min(9500, ((S.hour >= 20 ? 30 : 6) - S.hour) * 1000 - (tick % 1000) + wakeOff(s)); s.why = `Sleeping at the ${DEFS[s.facility.type].name} until ${wakeText(s)}`; } }   /* V2.36: a bed for the night = fully rested */
-    else if (r === 'fail') { s.noReach = { b: s.facility, t: tick + 3000 }; s.facility = null; enterFree(s, 90); s.why = "Couldn't reach it — trying later"; } return;
+    else if (r === 'fail') { const gn = s.gateNo === tick; s.noReach = { b: s.facility, t: tick + (gn ? 300 : 3000) }; s.facility = null; enterFree(s, 90); s.why = gn ? 'Staying in: zombies at the gate' : "Couldn't reach it — trying later"; } return;
   }
   if (s.mode === 'useFacility') { s.moving = false; if (!s.facility || !bHere(s.facility)) { s.facility = null; s.activity = null; enterFree(s, 40); return; }
     if ((s.talk || talkOk(s)) && s.stateTicks < 25) s.stateTicks = 25;   /* finish the sentence before leaving */
@@ -3611,7 +3616,7 @@ function zai0(z) {
   }
   if (z.mode === 'zbreak') {
     const wl = z.wallT; z.moving = false;
-    if (!wl || wl.broken || !wallLive(wl)) { z.wallT = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.blocked = 0; z.stateTicks = 20; return; }
+    if (!wl || wl.broken || wl.open || !wallLive(wl)) { z.wallT = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.blocked = 0; z.stateTicks = 20; return; }
     if (leapStart(z, wl)) return;   /* 3D.453 the Leaper clears a Wood Fence or a Gate */
     if (digStart(z, wl)) return;   /* 3D.540 the Digger goes under it */
     if (chLetGo(z)) return;   /* 10i-chase: the person it was after has moved on */
@@ -3677,7 +3682,7 @@ const wallSplit = (a, b) => !!world.edges && world.edges.size > 0 && !Wd.stepOk(
 const wallAtTile = (x, y) => Wd.wallAt(world, x, y);   /* speed study: the numeric wall index (same answer) */
 function siegeGoal(z) {
   const d = zDef(z), elite = z.type === 'spitter' || z.type === 'brute' || z.type === 'boss';
-  const aw = allWalls(), open = aw.some((wl) => wl.broken);   /* 3D.374 pieces on the lines too */
+  const aw = allWalls(), open = aw.some((wl) => wl.broken || wl.open);   /* 3D.374 pieces on the lines too */
   if (elite && aw.length && !open) {   // elites are smarter: they go for the gate; with no gate they pick the weakest segment
     let best = null, bs = 1e9; for (const wl of aw) if (wl.type === 'gate') { const sc = dist(z.w, wc(wl)); if (sc < bs) { bs = sc; best = wl; } }
     if (!best) for (const wl of aw) { const sc = wl.hp + dist(z.w, wc(wl)) * 6; if (sc < bs) { bs = sc; best = wl; } }
@@ -3756,7 +3761,7 @@ function zWalk(z, goal, sp, viaPath = false) {   // slide toward the goal; when 
   }
 }
 function wallBroken(wl) {
-  opFell(wl); wl.hp = 0; wl.broken = true; Wd.bump(world); S.alert = 1800; SFX('breach'); const gate = wl.type === 'gate';
+  opFell(wl); wl.hp = 0; wl.broken = true; wl.open = 0; Wd.bump(world); S.alert = 1800; SFX('breach'); const gate = wl.type === 'gate';
   for (const z of S.z) if (z.hp > 0 && !z.human && ['idle', 'zmarch', 'zbreak'].includes(z.mode) && dist(z.w, wc(wl)) < 16) { z.siege = true; z.mode = 'zmarch'; z.wallT = null; z.path = null; z.goal = null; z.goalT = 0; z.blocked = 0; }   /* V2.33: the whole horde rushes the breach */   /* V2.18: it stays as rubble and the repair crew rebuilds it */
   breachAlert(wl); ui();
 }
@@ -3772,13 +3777,14 @@ function autoRepair() {   // every second: send someone to the most damaged segm
   const cand = allWalls().filter((wl) => wl.hp < wl.max).sort((a, b) => a.hp / a.max - b.hp / b.max);
   if (repairFirst && (repairFirst.hp >= repairFirst.max || !wallLive(repairFirst))) repairFirst = null;
   const busy = S.sv.filter((q) => q.mode === 'fix' && q.fixW), taken = (wl) => busy.some((q) => (q.fixW.s || '') === (wl.edge ? wl.s : '') && q.fixW.x === wl.x && q.fixW.y === wl.y);
-  const ok = (wl) => !near(wl) && !(wl.broken && inGap(wl)) && !taken(wl) && !fixSkipped(wl), best = repairFirst && ok(repairFirst) ? repairFirst : cand.find(ok); if (!best || busy.length >= 2 || S.mat < 1) return;
+  const ok = (wl) => !wl.open && !near(wl) && !(wl.broken && inGap(wl)) && !taken(wl) && !fixSkipped(wl), best = repairFirst && ok(repairFirst) ? repairFirst : cand.find(ok); if (!best || busy.length >= 2 || S.mat < 1) return;
   const handy = (q) => q.job === 'Engineer' || q.job === 'Mechanic' || hasSkill(q, 'handy'), free = S.sv.filter((q) => q.hp > 0 && ['free', 'wait', 'walk'].includes(q.mode) && !q.sleeping && !q.purpose && !q.carriedLoot && !q.carrying && !insideBuilding(q) && !threatOf(q));
   const who = free.sort((a, b) => (handy(b) - handy(a)) || dist(a.w, wc(best)) - dist(b.w, wc(best)))[0]; if (!who) return;
-  who.mode = 'fix'; who.fixB = null; who.fixW = best.edge ? { s: best.s, x: best.x, y: best.y } : { x: best.x, y: best.y }; who.fixWAt = null; who.path = null; who.why = 'Repairing the ' + Wd.WALL_DEFS[best.type].name.toLowerCase();
+  who.mode = 'fix'; who.shutG = false; who.fixB = null; who.fixW = best.edge ? { s: best.s, x: best.x, y: best.y } : { x: best.x, y: best.y }; who.fixWAt = null; who.path = null; who.why = 'Repairing the ' + Wd.WALL_DEFS[best.type].name.toLowerCase();
 }
 function fixWallTick(s) {
-  const wl = s.fixW.s ? Wd.edgeAt(world, s.fixW.s, s.fixW.x, s.fixW.y) : Wd.wallAt(world, s.fixW.x, s.fixW.y), done = (t) => { s.fixW = null; s.fixWAt = null; s.activity = null; enterFree(s, t); };
+  const wl = s.fixW.s ? Wd.edgeAt(world, s.fixW.s, s.fixW.x, s.fixW.y) : Wd.wallAt(world, s.fixW.x, s.fixW.y), done = (t) => { s.fixW = null; s.fixWAt = null; s.shutG = false; s.activity = null; enterFree(s, t); };
+  if (s.shutG) { if (!wl || !wl.open || wl.broken || threatOf(s) || !gateShutTick(s, wl)) done(30); return; }   /* 10l-gates.js */
   if (!wl || wl.hp >= wl.max || threatOf(s)) { done(30); return; }
   if (!s.fixWAt) { if (wl.edge) { const p = edgeFixSpot(wl, s); if (!p) { fixSkip.set(wl, tick + 3000); done(120); return; } s.fixWAt = p; }   /* 3D.374 beside the line, the town's side first */
     else { const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: wl.x + dx, y: wl.y + dy })).filter((t) => Wd.walkable(world, t.x, t.y)).sort((a, b) => (Wd.inTown(b.x, b.y) - Wd.inTown(a.x, a.y)) || dist(s.w, a) - dist(s.w, b)); if (!opts.length) { fixSkip.set(wl, tick + 3000); done(120); return; } s.fixWAt = { x: opts[0].x + .5, y: opts[0].y + .5 }; } }
@@ -3833,8 +3839,8 @@ function wallsToEdges(refund = true) {
   }
   world.walls = new Wd.KMap(); Wd.bump(world); return { tiles: tiles.length, pieces: n, dropped };
 }
-const edgesSave = () => [...(world.edges ? world.edges.values() : [])].map((e) => [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0]);
-function edgesLoad(list) { world.edges = new Wd.EMap(); for (const [x, y, s, type, hp, br] of list || []) if (s === 'v' || s === 'h') putEdge(s, x, y, type, hp, br); }
+const edgesSave = () => [...(world.edges ? world.edges.values() : [])].map((e) => (e.open ? [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0, e.openDir || 1] : [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0]));   /* a 7th value: pushed open, and which way */
+function edgesLoad(list) { world.edges = new Wd.EMap(); for (const [x, y, s, type, hp, br, op] of list || []) if (s === 'v' || s === 'h') { const e = putEdge(s, x, y, type, hp, br); if (e && op && type === 'gate' && !e.broken) { e.open = 1; e.openDir = op < 0 ? -1 : 1; } } }
 function edgesSwitch() {   /* after a new game or a load: switch the town on when asked, and convert any wall tiles it still has */
   if (EDGE_Q) S.edgeWalls = true;
   if (edgeOn() && world.walls.size) { const r = wallsToEdges(); if (r.tiles) logEvent(`🧱 The walls now stand on the lines between tiles, on the edge of the land they guard: ${r.tiles} wall tiles became ${r.pieces} pieces${r.dropped ? `; ${r.dropped} corner or spare pieces were not needed and their cost came back` : ''}. The old wall tiles are free land.`); }
@@ -3882,7 +3888,7 @@ function edgeWhy(e, type) {   /* why a wall of this type can't stand on this lin
   return null;
 }
 function edgeLocked(type) { const wd = Wd.WALL_DEFS[type]; if (wd.rank > S.rank) return wd.name + ' needs Haven level ' + lvlOfRank(wd.rank) + '.'; if ((wd.tier || 1) > hqTier()) return wd.name + ' needs the ' + hqName(wd.tier) + '.'; return null; }
-function setEdgeType(ex, type) { ex.type = type; ex.broken = false; ex.max = edgeMax(type); ex.hp = ex.max; }
+function setEdgeType(ex, type) { ex.type = type; ex.broken = false; ex.open = 0; ex.hold = 0; ex.max = edgeMax(type); ex.hp = ex.max; }
 const edgeUpgrades = (ex, type) => { const wd = Wd.WALL_DEFS[type], od = Wd.WALL_DEFS[ex.type]; return (type === 'gate' && ex.type !== 'gate') || (!!wd.lvl && !!od.lvl && wd.lvl > od.lvl); };
 function tryEdgeWall(e, type) {   /* one tap on a line */
   const wd = Wd.WALL_DEFS[type], k = Wd.ekey(e.s, e.x, e.y), ex = world.edges.get(k);
@@ -4544,7 +4550,7 @@ function chMap() {   /* which tiles hang together for a zombie, the steps betwee
   let n = 0; const Q = new Int32Array(N);
   for (let s = 0; s < N; s++) { if (!ok[s] || lab[s] >= 0) continue; let h = 0, t = 0; Q[t++] = s; lab[s] = n;
     while (h < t) { const c = Q[h++], m = go[c]; for (let d = 0; d < 4; d++) if (m & (1 << d)) { const k = c + CH_DX[d] * ROWS + CH_DY[d]; if (lab[k] < 0) { lab[k] = n; Q[t++] = k; } } } n++; }
-  M.fronts = []; for (const e of world.edges.values()) { if (e.broken) continue; const [a, b] = Wd.edgeTiles(e); if (!at(a.x, a.y) || !at(b.x, b.y)) continue; const ka = a.x * ROWS + a.y, kb = b.x * ROWS + b.y; if (lab[ka] === lab[kb]) continue; const m = wc(e);
+  M.fronts = []; for (const e of world.edges.values()) { if (e.broken || e.open) continue; const [a, b] = Wd.edgeTiles(e); if (!at(a.x, a.y) || !at(b.x, b.y)) continue; const ka = a.x * ROWS + a.y, kb = b.x * ROWS + b.y; if (lab[ka] === lab[kb]) continue; const m = wc(e);
     M.fronts.push({ e, m, k: ka, out: lab[ka], in: lab[kb] }, { e, m, k: kb, out: lab[kb], in: lab[ka] }); }
   M.fields.clear(); M.feet = new WeakMap(); M.folkAt = -1e9; return M;
 }
@@ -4564,7 +4570,7 @@ function chField(M, k) {   /* steps (10 a tile, 14 a corner) from every tile to 
 function chFoot(M, s, lab) {   /* the piece nearest to a person on the side of part lab: { e, m, k }, or null */
   let H = M.feet.get(s); if (!H) M.feet.set(s, H = new Map()); const o = H.get(lab); if (o && tick >= o.t && tick - o.t < CH.foot) return o.f;
   const sl = chLabOf(M, s), op = typeof opUp === 'function' ? opUp(s) : null, p = op ? opFoot(op) : s.w, was = o && o.f; let best = null, bd = 1e9;
-  if (sl >= 0) for (const f of M.fronts) { if (f.out !== lab || f.in !== sl || f.e.broken) continue; const d = Math.hypot(f.m.x - p.x, f.m.y - p.y) - (was && was.e === f.e ? .08 : 0); if (d < bd) { bd = d; best = f; } }   /* the piece it had, unless another is clearly nearer (no flicker) */
+  if (sl >= 0) for (const f of M.fronts) { if (f.out !== lab || f.in !== sl || f.e.broken || f.e.open) continue; const d = Math.hypot(f.m.x - p.x, f.m.y - p.y) - (was && was.e === f.e ? .08 : 0); if (d < bd) { bd = d; best = f; } }   /* the piece it had, unless another is clearly nearer (no flicker) */
   H.set(lab, { t: tick, f: best }); return best;
 }
 function chFolk(M) {   /* everyone a zombie could be after, looked up six times a second for the whole horde */
@@ -4593,7 +4599,7 @@ function chGo(z, M, f, sp) {   /* one step along the wall toward front f; there,
   moveSlide(z, t, sp); return true;
 }
 function chBreach(z, M, lab) {   /* a breaker's piece: the nearest gate, else the weakest piece; it keeps to its choice */
-  const has = (f) => f.out === lab && !f.e.broken; if (z.brk && tick < z.brkT) { const f = M.fronts.find((q) => q.e === z.brk && has(q)); if (f) return f; }
+  const has = (f) => f.out === lab && !f.e.broken && !f.e.open; if (z.brk && tick < z.brkT) { const f = M.fronts.find((q) => q.e === z.brk && has(q)); if (f) return f; }
   const full = new Set(chFolk(M).map((q) => chLabOf(M, q.s))); let best = null, bs = 1e9, gate = false;
   for (const f of M.fronts) { if (!has(f) || !full.has(f.in)) continue; const g = f.e.type === 'gate', d = Math.hypot(f.m.x - z.w.x, f.m.y - z.w.y); if (gate && !g) continue; const sc = g ? d : f.e.hp + d * 6; if ((g && !gate) || sc < bs) { gate = g; bs = sc; best = f; } }
   z.brk = best && best.e; z.brkT = tick + 1800; return best;
@@ -4793,6 +4799,113 @@ function fenceCome(z, d) {   /* an idle zombie out past the line walks to it. Tr
 }
 let fenceTown = null, fenceTownK = '';
 function fenceAvoid() { const b = fenceBox(), k = [b.x0, b.y0, b.x1, b.y1].join(); if (k !== fenceTownK) { fenceTownK = k; fenceTown = new Set(); for (let x = Math.floor(b.x0); x < b.x1; x++) for (let y = Math.floor(b.y0); y < b.y1; y++) fenceTown.add(x + ',' + y); } return fenceTown; }   /* a roaming group walks round the town, not through it */
+/* ---------------- a swarm pushes an opened gate; people mind the gates ----------------
+   Owner, 23 Dec: "When the gate open, the zombie will come in too if there is a swarm of them at that gate, the gate will be pushed open. Update the
+   human behavior to interact with this."
+   - The swarm: zombies within GP.r of a gate add up (a Brute, a Riot or an Alpha counts 2, a boss 3). GP.crowd or more is a swarm; one or two strays are
+     not, and the gate shuts behind whoever slips through, as before.
+   - The push: when one of our people steps through a gate with a swarm at it, the gate is thrown wide (e.open = the tick). Until it is shut
+     again it is no wall to a zombie (Wd.edgeShuts) and those close by come in. A gate nobody opens still has to be broken.
+   - Shutting it: fighters near by go for the zombies at it; once none is close somebody leans on it (mode 'fix', s.shutG) and it is shut. With nobody
+     free and nothing about for a long while it falls shut by itself, so no gate stands open for ever.
+   - Looking first: a gate with a swarm at it (e.hold) is no way through for our people's route finder. They take another gate. With no other way:
+       inside, they stay in and do something else; fighters gather behind the gate and go out together once there are enough of them;
+       outside and unnoticed, they stop, keep their distance and call for help, GP.wait at most, then make a run for it;
+       outside with zombies after them, they take cover on their side if a building is near, else they run for the gate.
+     Nobody waits who is starving, carrying or fetching somebody, or under the player's orders.
+   A town whose walls have a hole hardly notices any of this. window.ZH_GATES = 0 is the rule from before (for studies). */
+const GP = { crowd: 3, r: 1.7, calm: 2, wait: 900, far: 5.5, fight: 3.2, clear: 2.1, shut: 45, fall: 1800, team: 1.5, rush: 7, detour: 14 };   /* calm: under this many the swarm has gone; far: how far those waiting outside keep from it; team: zombies each fighter behind the gate takes on; detour: tiles further somebody chased will run to reach a quiet gate */
+const GP_W = { brute: 2, riot: 2, alpha: 2 }, GP_OFF = new Set(['appear', 'zleave', 'zleap', 'zdig', 'zunder', 'zsurface']);
+const gpOn = () => window.ZH_GATES !== 0 && !!world.edges && world.edges.size > 0;
+const GPM = { w: null, ver: -1, n: -1, list: [], held: 0 };
+function gpGates() { if (GPM.w !== world || GPM.ver !== world.ver || GPM.n !== world.edges.size) { GPM.w = world; GPM.ver = world.ver; GPM.n = world.edges.size; GPM.list = [...world.edges.values()].filter((e) => e.type === 'gate' && !e.broken); } return GPM.list; }
+const gpZ = (z) => z.hp > 0 && !z.human && !z.zoo && !GP_OFF.has(z.mode);
+function gpCrowd(c, r) { let n = 0; for (const z of S.z) { const dx = z.w.x - c.x, dy = z.w.y - c.y; if (dx > r || dx < -r || dy > r || dy < -r || !gpZ(z) || Math.hypot(dx, dy) > r) continue; n += z.boss || z.type === 'boss' ? 3 : GP_W[z.type] || 1; } return n; }
+const gpOut = (w) => fenceGap(w) > 0;
+const gpSide = (e, w) => (e.s === 'v' ? w.x - e.x : w.y - e.y) < 0 ? -1 : 1;
+function gateTick() {   /* every tick, after everyone has moved */
+  if (!gpOn()) { if (GPM.held) { for (const e of GPM.list) e.hold = 0; GPM.held = 0; } return; } const L = gpGates(); if (!L.length) { GPM.held = 0; return; }
+  if (tick % 10 === 0) { let h = 0; for (const e of L) { const n = gpCrowd(wc(e), GP.r); e.hold = n >= GP.crowd || (e.hold && n >= GP.calm) ? n : 0; if (e.hold) h++; } GPM.held = h; }
+  for (const s of S.sv) { const p = s.pv; if (!p || s.hp <= 0 || !s.w) continue; const ax = Math.floor(p.x), ay = Math.floor(p.y), bx = Math.floor(s.w.x), by = Math.floor(s.w.y);
+    if ((ax === bx && ay === by) || Math.abs(ax - bx) > 1 || Math.abs(ay - by) > 1 || ['away', 'down', 'hospital'].includes(s.mode)) continue;
+    for (const e of ax !== bx && ay !== by ? [Wd.edgeBetween(world, ax, ay, bx, ay), Wd.edgeBetween(world, bx, ay, bx, by), Wd.edgeBetween(world, ax, ay, ax, by), Wd.edgeBetween(world, ax, by, bx, by)] : [Wd.edgeBetween(world, ax, ay, bx, by)])
+      if (e && e.type === 'gate' && !e.broken && !e.open) { s.gateT = 0; if (gpCrowd(wc(e), GP.r) >= GP.crowd) { gatePushed(e, s); break; } } }
+  if (tick % 30 === 11) for (const e of L) if (e.open) gateMind(e);
+}
+function gatePushed(e, s) {
+  const c = wc(e); let side = 0; for (const z of S.z) if (gpZ(z) && dist(z.w, c) < GP.r) side += gpSide(e, z.w);
+  e.open = tick || 1; e.openDir = side > 0 ? -1 : 1; e.quiet = 0; e.hold = 0; Wd.bump(world); S.alert = Math.max(S.alert, 1800); SFX('breach'); hbN('gatePushed');
+  for (const z of S.z) if (gpZ(z) && dist(z.w, c) < GP.rush && ['idle', 'zmarch', 'zbreak'].includes(z.mode)) { z.siege = true; z.mode = 'zmarch'; z.wallT = null; z.path = null; z.goal = null; z.goalT = 0; z.blocked = 0; }
+  if (s && s.name) bark(s, 'gate', {}, { pri: 2, line: ["They're pushing in! The gate!", "I can't hold it! They're coming in!", 'The gate! Help me with the gate!'][Math.floor(rnd() * 3)], style: 'shout' });
+  gateAlert(e); gateFight(e); ui();
+}
+function gateAlert(e) {
+  const c = wc(e), near = () => S.z.filter((z) => z.hp > 0 && !z.human && dist(z.w, c) < 6).length;
+  note('critical', 'Gate pushed open', { key: 'gate' + wallId(e), icon: '🚪', at: c, threats: true, log: 'A swarm pushed the gate open as someone came through. Zombies walk in until somebody shuts it.', live: () => !!e.open && !e.broken && wallLive(e),
+    dyn: () => { const n = near(); return `Gate pushed open · ${n ? n + ' zombie' + (n > 1 ? 's' : '') + ' near' : 'shutting it'}`; },
+    acts: [{ label: 'Send defender', ok: () => near() > 0 && !!bestDefender(c), fn: () => sendDefender(c) }] });
+}
+function gateShut(e, s) { e.open = 0; e.openDir = 0; e.quiet = 0; Wd.bump(world); SFX('hit'); floats.push({ w: wc(e), t: 'GATE SHUT', col: '#9fe58a', a: 60 }); hbN('gateShut'); if (s && s.name) { gainXp(s, 1); if (rnd() < .5) bark(s, 'gate', {}, { pri: 1, line: ["It's shut!", 'Got it. Gate is shut.', 'That was too close.'][Math.floor(rnd() * 3)] }); } ui(); }
+function gateFight(e) {   /* fighters near by go for the zombies at the gate, as many as it takes */
+  const c = wc(e), zs = S.z.filter((z) => gpZ(z) && dist(z.w, c) < GP.fight); if (!zs.length) return;
+  let n = S.sv.filter((q) => HB_COMBAT.includes(q.mode) && q.target && zs.includes(q.target)).length; const want = Math.min(6, Math.ceil(gpCrowd(c, GP.fight) / GP.team));
+  for (const q of S.sv.filter((q) => isFighter(q) && hbOut(q) && canFight(q) && !hbBusy(q) && !HB_COMBAT.includes(q.mode) && !q.cmd && !q.opOn && dist(q.w, c) < 16).sort((a, b) => dist(a.w, c) - dist(b.w, c))) { if (n >= want) break;
+    const z = zs.filter((z) => mayChase(q, z)).sort((a, b) => dist(a.w, q.w) - dist(b.w, q.w))[0]; if (!z) continue; engage(q, z); if (q.target === z) { q.why = 'Fighting to get the gate shut'; n++; } }
+}
+function gateMind(e) {   /* twice a second for a gate that was pushed open */
+  const c = wc(e), n = gpCrowd(c, GP.clear); if (n) { e.quiet = 0; if (tick % 60 === 11) gateFight(e); return; }
+  e.quiet = (e.quiet || 0) + 30; if (e.quiet >= GP.fall && !gpCrowd(c, 4)) { gateShut(e); return; }
+  const on = S.sv.find((q) => q.mode === 'fix' && q.shutG && q.fixW && Wd.edgeAt(world, q.fixW.s, q.fixW.x, q.fixW.y) === e), far = (q) => dist(q.w, c) + (gpOut(q.w) ? 6 : 0) + (q.sleeping ? 8 : 0); if (on && far(on) < 5) return;
+  const who = S.sv.filter((q) => (hbOut(q) || (q.sleeping && q.hp > 0 && q.mode === 'useFacility')) && !hbBusy(q) && !q.cmd && !q.opOn && !HB_COMBAT.includes(q.mode) && !['fix', 'fieldAid', 'goFire', 'fightFire', 'loot'].includes(q.mode) && !q.haul && !threatOf(q) && q.hp > q.max * .3).sort((a, b) => far(a) - far(b))[0]; if (!who || (on && far(who) > far(on) - 4)) return;   /* somebody much nearer takes over; sleepers are woken when nobody else is near */
+  if (on) { on.fixW = null; on.fixWAt = null; on.shutG = false; enterFree(on, 30); }
+  if (who.mode === 'chat') endChat(who); if (who.mode === 'pitch') endPitch(who); who.facility = null; who.activity = null; who.purpose = null; who.dest = null; who.gatherAt = null; who.sleeping = false; if (who.fixW) who.fixW = null;
+  who.mode = 'fix'; who.shutG = true; who.shutN = 0; who.fixB = null; who.fixW = { s: e.s, x: e.x, y: e.y }; who.fixWAt = null; who.path = null; who.why = 'Running to shut the gate';
+}
+function gateShutTick(s, e) {   /* from fixWallTick: true while they are at it */
+  const c = wc(e); if (!s.fixWAt) { const p = edgeFixSpot(e, s); if (!p) return false; s.fixWAt = p; }
+  const r = followPath(s, s.fixWAt, CHASE); if (r === 'moving') return true; if (r === 'fail') return false;
+  s.moving = false; s.activity = 'Building'; s.faceW = c; s.why = 'Leaning on the gate to shut it'; if (S.z.some((z) => gpZ(z) && dist(z.w, c) < .8)) return true;
+  if (++s.shutN >= GP.shut) gateShut(e, s); return true;
+}
+/* ---- before they open one ---- */
+const gpHeld = () => GPM.held > 0 && GPM.w === world && gpOn();
+const gpAfter = (s) => S.z.some((z) => gpZ(z) && ((z.target === s && ['zchase', 'zattack', 'zrecover'].includes(z.mode) && dist(z.w, s.w) < 5) || dist(z.w, s.w) < 2.2));
+const gpMust = (s) => !!(s.cmd || s.rescuing || s.carrying || s.sentZ && s.target === s.sentZ || s.focusUntil > tick || s.hunger >= 92 || s.thirst >= 92 || (s.gateGo || 0) > tick);
+function gateAhead(s) {   /* the first gate on their route with a swarm at it, unless they are already in it */
+  if (!s.path) return null; let a = tileOf(s.w), d = 0; for (const p of s.path) { const b = tileOf(p), e = Wd.edgeBetween(world, a.x, a.y, b.x, b.y); if (e && e.hold && e.type === 'gate' && !e.broken) return dist(s.w, wc(e)) < .6 ? null : e; a = b; if (++d > 40) break; } return null;
+}
+function gateOn(from, p) { let a = from; for (let i = 0; i < p.length; i++) { const e = Wd.edgeBetween(world, a.x, a.y, p[i].x, p[i].y); if (e && e.hold && e.type === 'gate' && !e.broken) return { e, i, at: a }; a = p[i]; } return null; }
+function gateRoute(s, from, gt, wallCost) {   /* a new route while some gate has a swarm at it: { pp } to walk, or { r } what followPath answers this tick */
+  const all = personPath(from, gt, wallCost); if (!all.p) return { pp: all }; const G = gateOn(from, all.p); if (!G) return { pp: all };
+  const quiet = personPath(from, gt, wallCost, null, true), must = gpMust(s), chased = !must && gpOut(s.w) && gpAfter(s);
+  if (quiet.p && (!(must || chased) || quiet.p.length <= all.p.length + GP.detour)) { if ((s.gateSaid || 0) < tick) { s.gateSaid = tick + 2500; hbN('gateRound'); if (rnd() < .5) bark(s, 'gate', {}, { pri: 1, line: ['Too many at that gate. Other way.', 'Not that gate. Going round.', "They're all over that gate."][Math.floor(rnd() * 3)] }); } return { pp: quiet }; }
+  if (must || chased || (G.e.open && isFighter(s) && s.mode === 'chase')) { hbN('gateRun'); return { pp: all }; }
+  if (!gpOut(s.w)) { if (s.mode === 'chase' && isFighter(s)) { s.gateW = { e: G.e, at: G.at, t: tick, next: tick + 30, side: gpSide(G.e, tc(G.at.x, G.at.y)), in: true }; hbN('gateHold'); return { r: gateWait(s) }; } s.gateNo = tick; hbN('gateStay'); return { r: 'fail' }; }
+  if (!s.gateT || tick - s.gateT > GP.wait * 3) s.gateT = tick; if (tick - s.gateT > GP.wait) { s.gateT = 0; s.gateGo = tick + 900; hbN('gateRunLate'); return { pp: all }; }
+  if (!s.gateW) hbN('gateWait'); s.gateW = { e: G.e, t: s.gateT, next: tick + 30, in: false }; return { r: gateWait(s) };
+}
+function gateWait(s) {   /* one tick of waiting. 'moving' to followPath's callers: the trip is still on */
+  const W = s.gateW, c = wc(W.e); s.path = null; s.pathGoal = null; s.stuck = 0; s.prog = null; s.moving = false; s.faceW = null;
+  if (!W.in) {   /* outside: out of their sight, and a shout for the fighters */
+    if (dist(s.w, c) < GP.far) { const l = dist(s.w, c) || 1; moveSlide(s, { x: s.w.x + (s.w.x - c.x) / l, y: s.w.y + (s.w.y - c.y) / l }, WALK); }
+    s.why = 'Waiting outside: zombies at the gate'; if ((s.helpT || 0) < tick) { s.helpT = tick + 1200; bark(s, 'help', {}, { pri: 2, line: ["I can't get in! Zombies at the gate!", 'Somebody clear the gate!', "I'm stuck out here!"][Math.floor(rnd() * 3)], style: 'shout' }); gateFight(W.e); } return 'moving'; }
+  const v = W.e.s === 'v', j = ((s.i * 7) % 5 - 2) * .17, spot = v ? { x: c.x + W.side * .3, y: c.y + j } : { x: c.x + j, y: c.y + W.side * .3 }, d = dist(s.w, spot); s.chP = null;
+  if (d > 1.2) { const at = tc(W.at.x, W.at.y); W.in = false; const keep = s.gateW; s.gateW = null; const r = followPath0(s, at, CHASE); s.gateW = keep; W.in = true; if (r === 'fail') { s.gateW = null; return 'fail'; } }
+  else { if (d > .08) moveSlide(s, spot, WALK); else { s.moving = false; s.faceW = c; }
+    const z = S.z.filter((z) => gpZ(z) && dist(z.w, s.w) <= rangeOf(s)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0]; if (z && z !== s.target) s.target = z; }   /* one that leans over it is hit from here */
+  s.why = 'Holding the gate until there are enough of us';
+  if (tick % 20 === s.i % 20) { const M = S.sv.filter((q) => q.gateW && q.gateW.in && q.gateW.e === W.e && q.mode === 'chase' && dist(q.w, c) < 1.8), n = gpCrowd(c, GP.r + .8);
+    if (M.length * GP.team >= n) { for (const q of M) { q.gateGo = tick + 400; q.gateW = null; q.why = 'Going out together'; } bark(s, 'gate', {}, { pri: 2, line: ['Ready? Open it!', 'Together. Now!', 'On three. Go!'][Math.floor(rnd() * 3)], style: 'shout' }); hbN('gateSally'); }
+    else if (tick - W.t > 600) { s.gateW = null; s.skipZ = { z: s.target, t: tick + 400 }; return 'fail'; } }
+  return 'moving';
+}
+function gateLook(s) {   /* from followPath0, for our people, before anything else: null = walk on */
+  if (s.gateW) { const W = s.gateW; if (W.in && s.mode !== 'chase') s.gateW = null; else if (W.next > tick) { if (!W.in && tick % 5 === 0 && gpAfter(s)) { s.gateW = null; s.path = null; s.pathGoal = null; return null; } return gateWait(s); } else if (W.in && W.e.hold && !W.e.open && !W.e.broken) { W.next = tick + 30; return gateWait(s); } else { const t = s.gateW.t; s.gateW = null; if (!W.in) s.gateT = t; } }
+  if (gpHeld() && s.path && tick % 8 === s.i % 8 && !gpMust(s) && gateAhead(s) && !(gpOut(s.w) && gpAfter(s))) { s.path = null; s.pathGoal = null; }
+  return null;
+}
+function gateCover(s, b) {   /* from startHide: is this building on the far side of a gate with a swarm at it? */ const from = tileOf(s.w), p = personPath(from, tileOf(Wd.doorPoint(b)), 0).p; return !!p && !!gateOn(from, p); }
+
 /* ---------------- town systems ---------------- */
 const xpNeed = (s) => { const p = professions[s.job]; const b = (p && p.master) || 60, l = s.l || 1; return Math.round(l < 5 ? b : b * (1 + (l - 4) * .6)); };
 function masteryCheck(s) {      // experience: each level raises the work boost and the daily ration; capped at LEVEL_CAP
@@ -7928,7 +8041,7 @@ function ui() {
 }
 
 /* ---------------- save / load / migration ---------------- */
-const SKIP = new Set(['opOn', 'opSeen', 'opHot', 'opNo', 'opGo', 'chP', 'cmd', 'fixW', 'fixWAt', 'skipZ', 'sentZ', 'noReach', 'noWork', 'fixB', 'order', 'moveTo', 'para', 'aidTo', 'aidBy', 'aidT', 'comboZ', 'comboQ', 'comboStep', 'reloadT', 'avoid', 'visits', 'stays', 'emo', 'chatWith', 'chatLines', 'chatStep', 'chatT', 'faceW', 'fire', 'helpAt', 'helpT', '_lastKills', 'lootId', '_lvT', '_ghost', '_ghostHold', 'post', 'target', 'facility', 'rescuer', 'rescuing', 'carrying', 'path', 'pathGoal', 'pathVer', 'lastFacility', 'moving', 'stuck', 'lastD', 'hideAt', 'fireAt', 'careAt', 'fixB', 'careTo', 'arrG', 'prog', 'nearT', 'talk', 'talkBy']);   /* 3D.58: fixB (a building) broke saves while someone was repairing */   /* V2.36: hideAt / fireAt are building links too: saving while someone hid in a staffed building failed silently */
+const SKIP = new Set(['gateW', 'gateT', 'gateGo', 'gateNo', 'gateSaid', 'shutG', 'shutN', 'opOn', 'opSeen', 'opHot', 'opNo', 'opGo', 'chP', 'cmd', 'fixW', 'fixWAt', 'skipZ', 'sentZ', 'noReach', 'noWork', 'fixB', 'order', 'moveTo', 'para', 'aidTo', 'aidBy', 'aidT', 'comboZ', 'comboQ', 'comboStep', 'reloadT', 'avoid', 'visits', 'stays', 'emo', 'chatWith', 'chatLines', 'chatStep', 'chatT', 'faceW', 'fire', 'helpAt', 'helpT', '_lastKills', 'lootId', '_lvT', '_ghost', '_ghostHold', 'post', 'target', 'facility', 'rescuer', 'rescuing', 'carrying', 'path', 'pathGoal', 'pathVer', 'lastFacility', 'moving', 'stuck', 'lastD', 'hideAt', 'fireAt', 'careAt', 'fixB', 'careTo', 'arrG', 'prog', 'nearT', 'talk', 'talkBy']);   /* 3D.58: fixB (a building) broke saves while someone was repairing */   /* V2.36: hideAt / fireAt are building links too: saving while someone hid in a staffed building failed silently */
 /* Overnight bug hunt, 20 Dec: what a building holds was lost at every load: an upgrade under way and what had been carried to it (b.upg), its
    damage (b.hp: a reload repaired it), who lives in it (b.res) or owns it (b.owner, a House), a Garden Plot's herbs, "Nobody works here"
    (noStaff, manual), and its tray of goods (bonus). bKeep copies them both ways; a building lifted for a move (moving) is saved at its old place.
@@ -11671,7 +11784,7 @@ function tryWall(x, y, type) {
   payCost(bCost(wd)); const whp = Math.round(wd.hp * (researched('walls') ? 1.3 : 1)); world.walls.set(k, { x, y, type, hp: whp, max: whp }); Wd.bump(world); checkPerimeter(); saveGame(); ui();
 }
 function checkPerimeter() {
-  const p = Wd.perimeter(world); if (p.sealed && !S.sealed) { note('important', '🛡 PERIMETER SEALED', { log: 'The perimeter is sealed. Zombies must break through.' }); }
+  const p = Wd.perimeter(world); if (world.edges && [...world.edges.values()].some((e) => e.open)) return p;   /* a pushed gate has its own alert; it is not a hole in the wall */ if (p.sealed && !S.sealed) { note('important', '🛡 PERIMETER SEALED', { log: 'The perimeter is sealed. Zombies must break through.' }); }
   if (!p.sealed && S.sealed) { note('important', '⚠ PERIMETER OPEN', { log: p.ring ? `The wall closes, but only ${p.inside} of ${p.total} buildings are inside it.` : 'The perimeter is open: zombies can walk in through a gap.' }); }
   S.sealed = p.sealed; return p;
 }
@@ -13307,7 +13420,7 @@ function simTick() { Wd.touch(); cmdTick();
   tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); for (const z of S.z) if (z.hp <= 0) nurseFall(z);   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) repelRaid(); if (tick % 15 === 7) hbTick(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); if (tick % 24000 === 0 && tick > 0) triggerTownEvent(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
-  edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */
+  edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   gateTick();   /* 10l-gates.js */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */
   if (tick % 100 === 0) for (const b of world.buildings) if (b.staff) { b.wsN = (b.wsN || 0) + 1; b.wsW = (b.wsW || 0) + (isWorking(b) ? 1 : 0); }
   if (tick % 60 === 30 && window.SND) { if (S.z.some((z) => z.hp > 0 && !z.zoo && ['zchase', 'zattack', 'zbash', 'zmarch'].includes(z.mode) && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) S.musDanger = tick + 1500; SND.music(isNight(), S.day); SND.danger((S.musDanger || 0) > tick, S.z.some((z) => z.boss && z.hp > 0 && !z.zoo) || S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human).length >= 25); }   /* 3D.255: a boss or a big crowd plays The Tide */   /* 3D.50 music follows the clock and the fighting */
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */

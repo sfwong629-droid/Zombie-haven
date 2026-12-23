@@ -208,7 +208,8 @@
   const EMap = KMap;
   const edgeAt = (w, s, x, y) => { const E = w.edges; if (!E || !E.size) return null; if (E.n && !E.bad && (s === 'v' || s === 'h') && (x | 0) === x && (y | 0) === y && x > -500 && x < 500 && y > -500 && y < 500) return E.n.get(knk(s === 'h' ? 2 : 1, x, y)) || null; return E.get(ekey(s, x, y)) || null; };
   const edgeBetween = (w, ax, ay, bx, by) => { if (!w.edges || !w.edges.size) return null; if (ay === by && Math.abs(ax - bx) === 1) return edgeAt(w, 'v', Math.max(ax, bx), ay); if (ax === bx && Math.abs(ay - by) === 1) return edgeAt(w, 'h', ax, Math.max(ay, by)); return null; };   /* speed study: edgeOf inlined (no object per call) */
-  const edgeShuts = (e, z) => !!e && !e.broken && (z || e.type !== 'gate');
+  const edgeShuts = (e, z) => !!e && !e.broken && (z ? !e.open : e.type !== 'gate');   /* e.open: a gate a swarm pushed open (src/game/10l-gates.js) */
+  const gateMinded = (w, e, z) => !z && w.mindGates === true && !!e && !!e.hold && !e.broken;   /* people looking for a way round a gate with a swarm at it */
   const edgeTiles = (e) => (e.s === 'v' ? [{ x: e.x - 1, y: e.y }, { x: e.x, y: e.y }] : [{ x: e.x, y: e.y - 1 }, { x: e.x, y: e.y }]);
   const edgeMid = (e) => (e.s === 'v' ? { x: e.x, y: e.y + .5 } : { x: e.x + .5, y: e.y });
   function stepOk(w, ax, ay, bx, by, z = false) {
@@ -308,7 +309,7 @@
       if (c.x === g.x && c.y === g.y) { const out = []; let k = key(c.x, c.y); while (prev.has(k)) { const [px, py] = k.split(',').map(Number); out.push({ x: px, y: py }); k = prev.get(k); } return out.reverse(); }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nx = c.x + dx, ny = c.y + dy; let extra = 0;
-        if (eOn) { const eg = edgeBetween(w, c.x, c.y, nx, ny); if (edgeShuts(eg, z)) { if (!wallCost) continue; extra = wallCost; } }   /* 3D.351 a wall on the line: zombies may count it as a way through, at a cost (the piece to break) */
+        if (eOn) { const eg = edgeBetween(w, c.x, c.y, nx, ny); if (gateMinded(w, eg, z)) continue; if (edgeShuts(eg, z)) { if (!wallCost) continue; extra = wallCost; } }   /* 3D.351 a wall on the line: zombies may count it as a way through, at a cost (the piece to break) */
         if (!walkable(w, nx, ny, z)) { const wl = wallCost && inMap(nx, ny) && !buildingAt(w, nx, ny) ? wallAt(w, nx, ny) : null; if (!wl) continue; extra += wallCost; }
         const k = key(nx, ny), ng = c.g + stepCost(w, nx, ny) + extra + (avoid && avoid.has(k) ? 6 : 0);
         if (ng < (best.get(k) ?? 1e9)) { best.set(k, ng); prev.set(k, key(c.x, c.y)); heap.push({ x: nx, y: ny, g: ng, f: ng + Math.abs(nx - g.x) + Math.abs(ny - g.y) }); }
@@ -341,7 +342,7 @@
       if (cx === gx && cy === gy) { const out = []; let k = ci; while (PQ[k] === gen) { out.push({ x: (k / ROWS) | 0, y: k % ROWS }); k = PP[k]; } return out.reverse(); }
       for (let d = 0; d < 4; d++) {
         const nx = cx + NDX[d], ny = cy + NDY[d]; if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;   /* off the map: walkable says no, and a wall step needs the map */ let extra = 0;
-        if (eOn) { const eg = edgeBetween(w, cx, cy, nx, ny); if (edgeShuts(eg, z)) { if (!wallCost) continue; extra = wallCost; } }
+        if (eOn) { const eg = edgeBetween(w, cx, cy, nx, ny); if (gateMinded(w, eg, z)) continue; if (edgeShuts(eg, z)) { if (!wallCost) continue; extra = wallCost; } }
         const k = nx * ROWS + ny;
         if (TS[k] !== gen) { TS[k] = gen; let tb = 0; if (!walkable(w, nx, ny, z)) { const wl = wallCost && !buildingAt(w, nx, ny) ? wallAt(w, nx, ny) : null; tb = wl ? 1 : 2; } TB[k] = tb; if (tb < 2) { TC[k] = stepCost(w, nx, ny); TA[k] = avoid && avoid.has(key(nx, ny)) ? 6 : 0; } }   /* speed study: a tile's own answers (walkable / wall step, step cost, avoid) asked once a search; nothing changes during one */
         const tb = TB[k]; if (tb === 2) continue; if (tb === 1) extra += wallCost;
@@ -358,7 +359,7 @@
      purpose: a zombie treats every standing piece alike, and a piece broken or mended without a bump still changes the string. */
   function floodSig(w) {
     let s = farmOn ? 'F' : 'f'; for (const [k, wl] of w.walls) if (wl && !wl.broken) s += k + ';';
-    s += '|'; if (w.edges) for (const [k, e] of w.edges) if (e && !e.broken) s += k + ';';
+    s += '|'; if (w.edges) for (const [k, e] of w.edges) if (e && !e.broken && !e.open) s += k + ';';
     s += '|'; for (const b of w.sites || []) s += b.x + ',' + b.y + ',' + b.w + ',' + b.h + ';';
     s += '|'; for (const b of w.buildings) s += b.x + ',' + b.y + ',' + b.w + ',' + b.h + ';';
     return s;

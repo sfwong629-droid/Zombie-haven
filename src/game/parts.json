@@ -80,6 +80,10 @@
   "starts": "/* ---------------- fighters clean up along the fence; zombies come to it ----------------"
  },
  {
+  "file": "10l-gates.js",
+  "starts": "/* ---------------- a swarm pushes an opened gate; people mind the gates ----------------"
+ },
+ {
   "file": "11-town.js",
   "starts": "/* ---------------- town systems ---------------- */"
  },
