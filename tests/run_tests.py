@@ -823,7 +823,7 @@ async def t_power_ammo(br, port, t):   # 3D.77 Mechanic, power for growth, limit
       out.mech=ZH.CLASS_LIST?ZH.CLASS_LIST.includes('Mechanic'):null;
       // power: one generator = 4 units; hospital > radio > pump > cold store > greenhouse > factory
       S.fuel=10;ZH.powerTick();out.sup=S.pSup;out.need=S.pNeed;out.radio=ZH.powered(B('radio'));out.pump=ZH.powered(B('pump'));out.cold=ZH.powered(B('coldstore'));out.fac=ZH.powered(B('ammofactory'));
-      const g=B('generator');const f0=ZH.genFuel(g);const m=S.sv[0];m.job='Mechanic';g.staff=m;out.fuelCut=ZH.genFuel(g)<f0;g.staff=null;
+      const g=B('generator');const f0=ZH.genFuel(g);const m=S.sv[0];m.job='Mechanic';g.chk=S.day*24+S.hour;g.chkBy=m.id;out.fuelCut=ZH.genFuel(g)<f0;g.chkBy=null;
       S.fuel=0;ZH.powerTick();out.dark=!ZH.powered(B('pump'))&&!S.power;
       // ammo: equip takes rounds from the stock; an empty stock leaves a gunner swinging the gun
       const s=S.sv.find(q=>q.job==='Guard')||S.sv[1];S.ammo=5;ZH.stashAdd('pistol');ZH.equip(s,'pistol');out.loaded=s.ammo;out.stock=S.ammo;
@@ -2112,9 +2112,31 @@ async def t_emptyhalf(br, port, t):   # owner, 22 Dec: "the level one building i
       const q=S.sv[0];q.job='Farmer';for(const k in L)W.buildings.splice(W.buildings.indexOf(L[k]),1);const s1=mk('farm'),s2=mk('field');s1.noStaff=s2.noStaff=false;for(const z of S.sv.slice(1))z.job='Guard';ZH.autoStaff();o.first=s2.staff===q&&!s1.staff;const w=ZH.prodMult(s2,false);s2.staff=null;q.post=null;o.rest=+(w/ZH.prodMult(s2,false)).toFixed(2);return o;}""")
     print('      emptyhalf:', r)
     t.ok(all(r['k'][k] == .5 for k in ['barrel', 'farm', 'scrapyard', 'lumber', 'quarry']), f"an empty workplace makes half ({r['k']})"); t.ok(r['lv'] == [.5] * 6, f"the same at every level ({r['lv']})")
-    t.ok(r['k']['pallet'] == 1 and r['k']['pump'] == 1, 'the Pallet Yard and Electric Pump keep their own share')
+    t.ok(r['k']['pallet'] == 1 and r['k']['pump'] == 1, 'the Pallet Yard keeps its own share; an Electric Pump goes by its daily check')
     t.ok(r['first'], 'the one Farmer goes to the Fenced Farm, not the Garden Plot')
     t.ok(r['rest'] == 2, f"someone assigned but resting keeps the base output ({r})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_dailycheck(br, port, t):   # owner, 23 Dec: "for the worker to only work on the electric building for a little bit in a day and it will have full output the whole day"
+    ctx, pg, errs = await open_game(br, port, 'dailycheck')
+    for k in ('generator', 'pump', 'watertower', 'greenhouse', 'ammofactory'): await pg.evaluate(PLACE, k)
+    r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,D=ZH.Wd.DEFS,o={};S.guide=99;const now=()=>S.day*24+S.hour,E=W.buildings.filter(b=>ZH.isDaily(b)),g=E.find(b=>b.type==='generator'),p=E.find(b=>b.type==='pump');
+      o.n=E.length;o.slot=E.some(b=>D[b.type].slot);S.fuel=50;
+      for(const b of E)b.chk=now()-40;const half=E.map(b=>ZH.prodMult(b));ZH.powerTick();o.low=S.pSup;for(const b of E)b.chk=now();ZH.powerTick();o.full=S.pSup;S.power=false;const h2=half,f2=E.map(b=>ZH.prodMult(b));o.half=f2.map((v,i)=>+(h2[i]/v).toFixed(1));
+      const m=S.sv[0];for(const q of S.sv){q.job='Guard';q.post=null;}for(const b of W.buildings)b.staff=null;m.job='Mechanic';S.hour=8;o.who=[];for(const b of E)b.chk=now()-20;
+      o.first=!!ZH.checkFor(m);o.guard=ZH.checkFor(S.sv[1]);S.sv[1].job='Engineer';o.eng=ZH.checkFor(S.sv[1]);m.mode='away';o.engIn=!!ZH.checkFor(S.sv[1]);m.mode='free';for(const b of E)b.chk=now()-27;o.late=!!ZH.checkFor(S.sv[1]);S.sv[1].job='Guard';
+      let working=0;for(let k=0;k<11000&&E.some(b=>now()-b.chk>16);k+=20){S.z.length=0;S.food=S.water=60;for(const q of S.sv){q.hunger=q.thirst=q.fatigue=0;q.hp=q.max;}ZH.step(20);if(m.mode==='wait'&&m.purpose==='check')working+=20;}
+      o.done=E.filter(b=>ZH.checkOk(b)&&b.chkBy===m.id).length;o.each=Math.round(working/Math.max(1,o.done));o.hour=S.hour;o.today=ZH.checksToday(m);o.skill=ZH.checker(g)===m;
+      const sv=JSON.parse(ZH.serialize()).buildings.find(b=>b.type==='pump');o.saved=sv.chk===p.chk&&sv.chkBy===m.id;
+      ZH.showBuildingInfo(p);o.panel=document.getElementById('ib').innerText.replace(/\\n/g,' ');p.chk=now()-31;ZH.showBuildingInfo(p);o.missed=document.getElementById('ib').innerText;return o;}""")
+    print('      dailycheck:', {k: v for k, v in r.items() if k not in ('panel', 'missed')})
+    t.ok(r['n'] == 5 and not r['slot'], f"five electric buildings, none with a fixed worker ({r['n']})")
+    t.ok(r['half'] == [.5] * 5 and r['full'] == r['low'] * 2, f"a missed check halves the output, and a Generator's power ({r['half']}, {r['low']} to {r['full']})")
+    t.ok(r['first'] and not r['guard'] and not r['eng'] and r['engIn'] and r['late'], 'the Mechanic goes; an Engineer stands in when they are away or it is late; a Guard never')
+    t.ok(r['done'] == 5 and r['today'] == 5, f"one Mechanic checks all five in a day ({r['done']}, done by {r['hour']}:00)")
+    t.ok(400 <= r['each'] <= 700, f"about half an hour at each ({r['each']} ticks)")
+    t.ok(r['skill'] and r['saved'], 'who checked it is remembered and saved')
+    t.ok('Full output' in r['panel'] and 'Half output' in r['missed'] and 'Assign' not in r['panel'], 'the building says how it runs')
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_levelgoals(br, port, t):   # owner, 22 Dec: "does it even make sense now to have people as part of the goal if the number of people is tie to the level?", then "Yes, make it a reward"
@@ -2144,7 +2166,7 @@ async def t_canwords(br, port, t):   # owner, 23 Dec: "can we replace tin with c
     t.ok(abs(r['tins'] - tins) < .01, f"the saved town keeps its canned food ({r['tins']} of {tins})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
-TESTS = [('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+TESTS = [('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
          ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('canwords', t_canwords), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('mothquiet', t_mothquiet), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():

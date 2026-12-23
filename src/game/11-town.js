@@ -16,11 +16,12 @@ const isWorking = (b) => !!(b.staff && b.staff.mode === 'work' && b.staff.hp > 0
 const BUILDING_STAT = aliasT({ farm: 'str', field: 'str', water: 'per', well: 'per', medic: 'int', clinic: 'int', hospital: 'int', canteen: 'cha', workshop: 'int', scrapyard: 'str' });
 const earlyFood = (b) => (DEFS[b.type] && DEFS[b.type].fam === 'farm' && S.day <= 10 && bOf('farm').length + bOf('field').length <= 2 ? 1.5 : 1);   /* 3D.104 early food help: the first gardens of a new town grow half as much again for the first 10 days */
 /* Owner, 22 Dec: "the level one building is way too useful, what's the point?", then 23 Dec: "I want it to be all the way the same across all level". A workplace
-   with nobody assigned makes half its output, at every level. The Pallet Yard, Electric Pump, Greenhouse, Fuel Still and ammo buildings have their own, lower share.
+   with nobody assigned makes half its output, at every level. The Pallet Yard, Fuel Still and Ammo Bench have their own, lower share.
+   The electric buildings make half when their daily check is missed (07-gathering-tools-power.js).
    Check: tests/run_tests.py emptyhalf; numbers: tools/balance/goal_dec22/results.md */
 const EMPTY_FAM = ['water', 'farm', 'scrap', 'lumber', 'quarry'], EMPTY_SHARE = .5;
 const emptyHalf = (b) => !b.staff && !!DEFS[b.type] && !!DEFS[b.type].slot && EMPTY_FAM.includes(DEFS[b.type].fam);
-const emptyK = (b) => (emptyHalf(b) ? (window.ZH_BAL || {}).empty ?? EMPTY_SHARE : 1);
+const emptyK = (b) => (emptyHalf(b) || !checkOk(b) ? (window.ZH_BAL || {}).empty ?? EMPTY_SHARE : 1);
 const farmWater = (b) => (DEFS[b.type].waterUse || 0) * emptyK(b);   /* a farm that grows half drinks half: without this, towns at level 6 ran short of water */
 const prodMult = (b, working = isWorking(b)) => emptyK(b) * (working && b.staff && b.staff.spec && b.staff.spec === b.staff.job ? 1.25 : 1) * earlyFood(b) * (working && b.staff && DEFS[b.type] && DEFS[b.type].fam === 'farm' && gearFx(b.staff, 'farm') ? 1.25 : 1) * powerBoost(b) * (b.fire || b.burnt ? 0 : 1) * (b.unpaid ? .5 : 1) * (working && b.staff ? hungryPen(b.staff) : 1) * (working && b.staff ? TUNE.work : 1) * (1 + combos(b).prod) * (1 + (working && b.staff ? fitBoost(b, b.staff) + traitWork(b.staff) + (BUILDING_STAT[b.type] ? (stat(b.staff, BUILDING_STAT[b.type]) - 5) * .03 : 0) + (hasSkill(b.staff, 'efficient') ? .15 : 0) + (hasSkill(b.staff, 'greenThumb') ? .2 : 0) + (hasSkill(b.staff, 'harvestMaster') && FAM(b.type) === 'food' ? .3 : 0) + (hasSkill(b.staff, 'masterBuilder') && isT(b, 'workshop') ? .2 : 0) : 0));
 const dayLog = { foodIn: 0, waterIn: 0 };
@@ -202,9 +203,9 @@ function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job run
 }
 function newProduce(b, d, cap) {   /* 3D.77: the power, fuel and ammo buildings */
     if (b.burnt || b.fire) return d.fam === 'pump' || d.fam === 'greenhouse' || d.fam === 'fuel' || d.fam === 'ammo' || d.fam === 'ammo2';
-    const tk = b.staff && hasSkill(b.staff, 'tinkerer') ? 1.25 : 1, base = b.staff ? 1 : .25;   /* no Mechanic on the job: a quarter */
+    const who = b.staff || checker(b), tk = who && hasSkill(who, 'tinkerer') ? 1.25 : 1, base = b.staff || isDaily(b) ? 1 : .25;   /* no Mechanic on the job: a quarter */
     if (d.fam === 'pump') { const a = d.out / 24 * prodMult(b) * base * (powered(b) ? 1 : PUMP_HAND), got = Math.min(a, Math.max(0, cap - S.water)); S.water += got; dayLog.waterIn += got; flow('water', d.name, got); outPop(b, got, '💧', '#8fd8ff'); return true; }
-    if (d.fam === 'greenhouse') { const full = S.food >= supplyCap() - .5, need = full ? 0 : d.waterUse / 24, frac = full ? 0 : Math.min(1, (S.water || 0) / need); S.water -= need * frac; flow('water', 'Irrigation', -need * frac); const a = d.out / 24 * frac * prodMult(b) * base * (powered(b) ? 1.4 : 1), got = Math.min(a, Math.max(0, cap - S.food)); S.food += got; dayLog.foodIn += got; flow('food', d.name, got); outPop(b, got, '🥕', '#9fe58a'); return true; }   /* lamps with power: +40% */
+    if (d.fam === 'greenhouse') { const full = S.food >= supplyCap() - .5, need = full ? 0 : farmWater(b) / 24, frac = full ? 0 : Math.min(1, (S.water || 0) / need); S.water -= need * frac; flow('water', 'Irrigation', -need * frac); const a = d.out / 24 * frac * prodMult(b) * base * (powered(b) ? 1.4 : 1), got = Math.min(a, Math.max(0, cap - S.food)); S.food += got; dayLog.foodIn += got; flow('food', d.name, got); outPop(b, got, '🥕', '#9fe58a'); return true; }   /* lamps with power: +40% */
     if (d.fam === 'fuel') { const a = Math.min(d.out / 24 * prodMult(b) * base * tk, rareCap() - (S.fuel || 0)), wood = a * 2; if (a <= 0 || (S.wood || 0) < wood) return true; S.wood -= wood; S.fuel = Math.min(rareCap(), (S.fuel || 0) + a); flow('fuel', d.name, a); outPop(b, a, '⛽', '#ffb36b'); return true; }   /* 2 wood -> 1 fuel */
     if (d.fam === 'ammo' || d.fam === 'ammo2') { if (d.fam === 'ammo2' && !powered(b)) return true; const a = Math.min(d.out / 24 * prodMult(b) * base * tk, ammoCap() - (S.ammo || 0)), scrap = a / 4; if (a <= 0 || S.mat < scrap) return true; S.mat -= scrap; S.ammo = (S.ammo || 0) + a; flow('mat', d.name, -scrap); flow('ammo', d.name, a); outPop(b, a, '🔸', '#ffd27a'); return true; }   /* 1 scrap -> 4 rounds */
     return false;
@@ -250,9 +251,10 @@ function econ() {   // expected per-day flows for food, water and scrap, with th
     if (d.fam === 'scrap') R.mat.prod.push({ ...who, v: d.out * m * (researched('salvage') ? 1.25 : 1) });
     if (d.fam === 'lumber') R.wood.prod.push({ ...who, v: d.out * m }); if (d.fam === 'pallet') { const v = d.out * m * palletK(b); R.wood.prod.push({ ...who, v }); R.mat.use.push({ ...who, name: d.name + ' (scrap into wood)', v: v * PALLET_RATE }); } if (d.fam === 'quarry') R.stone.prod.push({ ...who, v: d.out * m });
     if (d.fam === 'farm' || d.fam === 'greenhouse') { const wu = farmWater(b), frac = S.water > 1 || wAvail > wu ? 1 : Math.min(1, S.water / (wu || 1)); if (!herbOn(b)) R.food.prod.push({ ...who, v: d.out * m * frac * (d.fam === 'greenhouse' && powered(b) ? 1.4 : 1) }); R.water.use.push({ ...who, name: d.name + ' irrigation', v: wu * frac }); }
-    if (d.fam === 'pump') R.water.prod.push({ ...who, v: d.out * m * (b.staff ? 1 : .25) * (powered(b) ? 1 : PUMP_HAND) });   /* 3D.77 */
+    if (d.fam === 'pump') R.water.prod.push({ ...who, v: d.out * m * (powered(b) ? 1 : PUMP_HAND) });   /* 3D.77 */
     const u = upkeepOf(b); if (u > 0) R.mat.use.push({ ...who, name: d.name + ' upkeep', v: u, group: 'Upkeep' });
     if (d.slot && !b.staff) issues.push({ b, t: `${d.name}: no ${(STAFF_JOBS[d.fam] || ['worker']).join(' or ')} assigned, base output only`, res: FAMRES(d.fam) });
+    if (!checkOk(b)) issues.push({ b, t: `${d.name}: no daily check, half output`, res: FAMRES(d.fam) });
     if (b.unpaid) issues.push({ b, t: `${d.name}: upkeep unpaid, half output`, res: FAMRES(d.fam) || 'mat' });
     if (b.fire || b.burnt) issues.push({ b, t: `${d.name}: ${b.fire ? 'on fire' : 'burnt down'}, no output`, res: FAMRES(d.fam) });
     if (d.fam === 'farm' && b.dry) issues.push({ b, t: `${d.name}: not enough water to irrigate`, res: 'food' });
