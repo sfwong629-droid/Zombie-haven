@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.623', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.624', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -52,7 +52,7 @@ function pixelUp(key, img, m) {   // whole-number nearest-neighbour enlargement 
 }
 
 async function loadAll() {   /* 3D.129 only what the 3D game shows on its menus: character looks and item icons (chars.js) and the menu icon sheet */
-  const jobs = []; window.ZH_VERSION = VERSION; document.title = 'Zombie Haven V' + VERSION; if (window.ZHChars) jobs.push(ZHChars.load());
+  const jobs = []; window.ZH_VERSION = VERSION; document.title = 'Best Before V' + VERSION; if (window.ZHChars) jobs.push(ZHChars.load());
   jobs.push(loadImg('uiIcons', 'assets/ui/icons.png'), (async () => { try { UIM = await (await fetch('assets/ui/icons.json?v=' + VERSION)).json(); } catch (e) { UIM = null; } })());
   await Promise.all(jobs);
 }

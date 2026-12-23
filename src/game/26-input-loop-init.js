@@ -153,7 +153,7 @@ function worldReady() {
 function loadScreen(on) {
   let el = $('worldLoad');
   if (!on) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('div'); el.id = 'worldLoad'; if (S.stageOpen) el.className = 'stage';   /* W326: between the phone and the camp the screen stays black, with only a thin bar */ el.innerHTML = '<div class="wlCard frame"><div class="wlName out">ZOMBIE HAVEN</div><div class="wlWhat">Loading the world…</div><div class="wlBar"><i></i></div><div class="wlFig"></div><div class="wlHelp"></div></div>'; document.body.appendChild(el); loadScreen.t0 = performance.now(); loadScreen.k = 0; }
+  if (!el) { el = document.createElement('div'); el.id = 'worldLoad'; if (S.stageOpen) el.className = 'stage';   /* W326: between the phone and the camp the screen stays black, with only a thin bar */ el.innerHTML = '<div class="wlCard frame"><div class="wlName out">BEST BEFORE</div><div class="wlWhat">Loading the world…</div><div class="wlBar"><i></i></div><div class="wlFig"></div><div class="wlHelp"></div></div>'; document.body.appendChild(el); loadScreen.t0 = performance.now(); loadScreen.k = 0; }
   const R = window.ZH3D, p = R && R.loadProgress ? R.loadProgress() : { started: 0, done: 0 }; let n = 40; try { n = +localStorage.getItem('zhLoadN') || 40; } catch (e) { /* ignore */ }   /* about 40 files in 3D.250 */
   const tot = Math.max(p.started, n, 1), k = loadScreen.k = Math.max(loadScreen.k, Math.min(R && R.ready ? .99 : .95, p.done / tot)), sec = Math.round((performance.now() - loadScreen.t0) / 1000);   /* the bar never goes back; the count of files from the last full load (else about 40) is the best guess of the total */
   el.querySelector('.wlBar i').style.width = Math.round(k * 100) + '%';
