@@ -4758,15 +4758,12 @@ const supplyCap = () => SUPPLY_BASE_CAP - 15 + 5 * (S.lvl || 1) + (S.sv && S.sv.
 const isWorking = (b) => !!(b.staff && b.staff.mode === 'work' && b.staff.hp > 0);
 const BUILDING_STAT = aliasT({ farm: 'str', field: 'str', water: 'per', well: 'per', medic: 'int', clinic: 'int', hospital: 'int', canteen: 'cha', workshop: 'int', scrapyard: 'str' });
 const earlyFood = (b) => (DEFS[b.type] && DEFS[b.type].fam === 'farm' && S.day <= 10 && bOf('farm').length + bOf('field').length <= 2 ? 1.5 : 1);   /* 3D.104 early food help: the first gardens of a new town grow half as much again for the first 10 days */
-/* Owner, 22 Dec: "the level one building is way too useful, what's the point?", then "Yes, half from level 6". A workplace with nobody assigned makes less
-   from Haven level EMPTY_LVL: 80%, 70% and 60% at levels 6 to 8, and half from level 9 (straight to half left level 6 towns without the water, and so the
-   wood, for their first Lodge). The Pallet Yard, Electric Pump, Greenhouse, Fuel Still and ammo buildings had their own, lower share already.
+/* Owner, 22 Dec: "the level one building is way too useful, what's the point?", then 23 Dec: "I want it to be all the way the same across all level". A workplace
+   with nobody assigned makes half its output, at every level. The Pallet Yard, Electric Pump, Greenhouse, Fuel Still and ammo buildings have their own, lower share.
    Check: tests/run_tests.py emptyhalf; numbers: tools/balance/goal_dec22/results.md */
-const EMPTY_LVL = 6, EMPTY_FAM = ['water', 'farm', 'scrap', 'lumber', 'quarry'];
-const emptyHalf = (b) => (S.lvl || 1) >= EMPTY_LVL && !b.staff && !!DEFS[b.type] && !!DEFS[b.type].slot && EMPTY_FAM.includes(DEFS[b.type].fam);
-const emptyShare = (l = S.lvl || 1) => (l < EMPTY_LVL ? 1 : (window.ZH_BAL || {}).empty ?? Math.max(.5, .8 - .1 * (l - EMPTY_LVL)));
-const emptyPct = (l) => { const v = emptyShare(l); return v === .5 ? 'Half' : Math.round(v * 100) + '%'; };
-const emptyK = (b) => (emptyHalf(b) ? emptyShare() : 1);
+const EMPTY_FAM = ['water', 'farm', 'scrap', 'lumber', 'quarry'], EMPTY_SHARE = .5;
+const emptyHalf = (b) => !b.staff && !!DEFS[b.type] && !!DEFS[b.type].slot && EMPTY_FAM.includes(DEFS[b.type].fam);
+const emptyK = (b) => (emptyHalf(b) ? (window.ZH_BAL || {}).empty ?? EMPTY_SHARE : 1);
 const farmWater = (b) => (DEFS[b.type].waterUse || 0) * emptyK(b);   /* a farm that grows half drinks half: without this, towns at level 6 ran short of water */
 const prodMult = (b, working = isWorking(b)) => emptyK(b) * (working && b.staff && b.staff.spec && b.staff.spec === b.staff.job ? 1.25 : 1) * earlyFood(b) * (working && b.staff && DEFS[b.type] && DEFS[b.type].fam === 'farm' && gearFx(b.staff, 'farm') ? 1.25 : 1) * powerBoost(b) * (b.fire || b.burnt ? 0 : 1) * (b.unpaid ? .5 : 1) * (working && b.staff ? hungryPen(b.staff) : 1) * (working && b.staff ? TUNE.work : 1) * (1 + combos(b).prod) * (1 + (working && b.staff ? fitBoost(b, b.staff) + traitWork(b.staff) + (BUILDING_STAT[b.type] ? (stat(b.staff, BUILDING_STAT[b.type]) - 5) * .03 : 0) + (hasSkill(b.staff, 'efficient') ? .15 : 0) + (hasSkill(b.staff, 'greenThumb') ? .2 : 0) + (hasSkill(b.staff, 'harvestMaster') && FAM(b.type) === 'food' ? .3 : 0) + (hasSkill(b.staff, 'masterBuilder') && isT(b, 'workshop') ? .2 : 0) : 0));
 const dayLog = { foodIn: 0, waterIn: 0 };
@@ -5622,22 +5619,18 @@ function autoStaff() {           // one slot per building; a matching profession
   /* 3D.619 (fresh-player check, 20 Dec, problem 5): the only founding Farmer went to the Rain Barrel (built first) and stayed there, so Ben's
      Garden Plot sat at "No free Farmer" in all four games. A garden comes first now: with no free Farmer, one working a water building (not
      placed there by hand) moves to the empty garden, and a Civilian stands in at the water if one is free. */
-  /* From level EMPTY_LVL an empty workplace makes half, so where the Farmers stand decides whether the town drinks or eats: the shorter of the two
-     gets them, one move at a time, and nobody moves while both are fine. In the test towns all Farmers sat in the gardens while every barrel was empty. */
-  const half = (S.lvl || 1) >= EMPTY_LVL, st = half ? supplyStats() : null, lean = !half ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
-  if (half && lean) {
+  /* An empty workplace makes half, so where the Farmers stand decides whether the town drinks or eats: once one garden has its Farmer, the shorter of
+     the two gets the next, one move at a time, and nobody moves while both are fine. In the test towns all Farmers sat in the gardens while every barrel was empty. */
+  const st = supplyStats(), grown = (b) => isFam(b, 'farm') && b.staff && !b.burnt, first = !world.buildings.some(grown);
+  const lean = first ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
+  if (lean) {
     const idle = S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
-    const from = !idle && to && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
+    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
     if (from) { const f = from.staff; releasePost(from); to.staff = f; f.post = to; note('routine', `${f.name} moves to the ${DEFS[to.type].name}.`); }
-  } else if (!half) for (const g of world.buildings) {
-    const dg = DEFS[g.type]; if (!dg || !dg.slot || dg.fam !== 'farm' || g.staff || g.noStaff || g.burnt) continue;
-    if (S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer')) break;
-    const w = world.buildings.find((b) => b.staff && !b.manual && DEFS[b.type] && DEFS[b.type].fam === 'water' && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away');
-    if (!w) break; const f = w.staff; releasePost(w); g.staff = f; f.post = g; note('routine', `${f.name} moves to the ${dg.name}.`);
   }
   /* and the ones that make the most get their workers first */
   const worth = (b) => ((DEFS[b.type] || {}).out || 0) + (lean && isFam(b, lean) ? 99 : 0);
-  for (const b of (half ? world.buildings.slice().sort((x, y) => worth(y) - worth(x)) : world.buildings)) {
+  for (const b of world.buildings.slice().sort((x, y) => worth(y) - worth(x))) {
     const d = DEFS[b.type]; if (!d || !d.slot) continue; if (b.burnt) { releasePost(b); continue; } const jobs = STAFF_JOBS[d.fam] || [];
     if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
     if (b.noStaff) continue;   /* V3D.13: the player chose 'nobody' */
@@ -7548,7 +7541,6 @@ function updWhat(nl, from, rk = S.rank || 1, done = false) {
   if (terrOfLvl(nl) > terrOfLvl(from)) o.push('More land for the Haven');
   if (eraOf(nl) !== eraOf(from)) o.unshift(`Era ${eraOf(nl).n} · ${eraOf(nl).name}`);
   if (roomLine(nl)) o.push(roomLine(nl)); else if ((nr > rk || nl === PACE_LVL) && rankRoom() - (done && nr > rk ? 4 : 0) < NEW_MAX) o.push(`Room for ${Math.min(NEW_MAX, rankRoom() + (done || nr === rk ? 0 : 4))} people`);
-  if (emptyShare(nl) < emptyShare(from)) o.push(`Empty buildings make ${emptyPct(nl).toLowerCase()}`);
   o.push('Bigger stores', nr > rk ? `+${4 + nr} scrap` : '+2 scrap, food and water');
   return o;
 }
@@ -7608,7 +7600,7 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
     if (!c) h += '<div class="card" style="text-align:center">The Haven is at the highest level.</div>';
     else {
       if (!S.lvUp) h += `<div class="conds"><div class="ctitle">Level ${(S.lvl || 1) + 1} · step ${Math.min(3, S.lvStep || 0)} of 3</div>` + c.map((r) => `<div class="crow"><span class="cic">${uiIcon(r.ic)}</span><span class="cname">${r.name}${r.sub ? `<small>${r.sub}</small>` : ''}</span>${r.wide ? '' : `<span class="cneed">${r.need}</span>`}<span class="chave${r.wide ? ' wide' : ''}">${r.have}</span><span class="cok ${r.ok ? 'y' : 'n'}">${r.ok ? '✔' : '✘'}</span></div>`).join('') + '</div>';
-      { const nl = (S.lvl || 1) + 1, nr = rankOfLvl(nl), un = nr > (S.rank || 1) ? rankUnlocks(nr) : [`+2 scrap, +2 food, +2 water`]; if (terrOfLvl(nl) > terrOfLvl(S.lvl || 1)) un.unshift('More land for the Haven'); if (roomLine(nl)) un.unshift(roomLine(nl)); if (emptyShare(nl) < emptyShare(S.lvl || 1)) un.push(`Food, water, scrap, wood and stone buildings with nobody working in them make ${emptyPct(nl).toLowerCase()}`); un.push(`Upgrade time ${rtText(lvMs(nl))}, in real time (renown can speed it up)`); h += `<div class="card"><b>Level ${nl} brings</b>${un.map((x) => `<div class="sm">• ${esc(x)}</div>`).join('')}</div>`; }
+      { const nl = (S.lvl || 1) + 1, nr = rankOfLvl(nl), un = nr > (S.rank || 1) ? rankUnlocks(nr) : [`+2 scrap, +2 food, +2 water`]; if (terrOfLvl(nl) > terrOfLvl(S.lvl || 1)) un.unshift('More land for the Haven'); if (roomLine(nl)) un.unshift(roomLine(nl)); un.push(`Upgrade time ${rtText(lvMs(nl))}, in real time (renown can speed it up)`); h += `<div class="card"><b>Level ${nl} brings</b>${un.map((x) => `<div class="sm">• ${esc(x)}</div>`).join('')}</div>`; }
       if (!S.lvUp) h += `<div style="text-align:center"><button class="act go" id="uDo" ${c.every((r) => r.ok) ? '' : 'disabled'}>Start upgrading to level ${(S.lvl || 1) + 1}</button></div>`;
     }
   } else {
@@ -12287,7 +12279,7 @@ function workplacesHtml() {
     return `<div class="card row" data-wp="${world.buildings.indexOf(b)}" style="cursor:pointer;gap:8px"><div style="width:46px;height:40px;display:flex;align-items:flex-end;justify-content:center">${bImg(b.type, 46, 40)}</div><div class="sp" style="min-width:0"><div><b>${esc(d.name)}</b> <span class="sm">· ${jobs.join(' / ')}</span></div><div class="sm">${b.staff ? `👷 ${esc(b.staff.name)} (${b.staff.job} Lv.${b.staff.l}) · ${fitTxt(b)}` : `<span style="color:var(--bad)">Empty</span> · ${b.noStaff ? 'set to nobody' : fr ? fr + ' ' + jobs.join('/') + ' free' : 'no free ' + jobs.join(' or ')}`}</div></div><span style="color:var(--gold)">›</span></div>`; };
   const need = {}; for (const b of L) if (!b.staff) for (const j of STAFF_JOBS[DEFS[b.type].fam] || []) need[j] = (need[j] || 0) + 1;
   const short = Object.entries(need).filter(([j, n]) => freeFor([j]).length < n).map(([j, n]) => `${n - freeFor([j]).length} ${j}${n - freeFor([j]).length > 1 ? 's' : ''}`);
-  return `<div class="card"><div class="row"><b class="sp">Workplaces ${L.length - empty}/${L.length} staffed</b>${empty ? (L.some((b) => !b.staff && (freeFor(STAFF_JOBS[DEFS[b.type].fam] || []).length || (FAMRES(DEFS[b.type].fam) && freeFor(['Civilian']).length))) ? `<button class="act go" id="wpFill">Fill empty slots (${empty})</button>` : '<button class="act" disabled>Nobody free</button>') : ''}</div><div class="sm">Each building takes one worker. The right job adds +50% (more with level); a Civilian adds +25%; anyone else makes it slower.${(S.lvl || 1) >= EMPTY_LVL ? ` Empty food, water, scrap, wood and stone buildings make ${emptyPct().toLowerCase()}.` : ''}${short.length ? ` <b>Short of:</b> ${short.join(', ')} (change someone's profession in their Job tab).` : ''}</div></div>`
+  return `<div class="card"><div class="row"><b class="sp">Workplaces ${L.length - empty}/${L.length} staffed</b>${empty ? (L.some((b) => !b.staff && (freeFor(STAFF_JOBS[DEFS[b.type].fam] || []).length || (FAMRES(DEFS[b.type].fam) && freeFor(['Civilian']).length))) ? `<button class="act go" id="wpFill">Fill empty slots (${empty})</button>` : '<button class="act" disabled>Nobody free</button>') : ''}</div><div class="sm">Each building takes one worker. The right job adds +50% (more with level); a Civilian adds +25%; anyone else makes it slower. Empty food, water, scrap, wood and stone buildings make half.${short.length ? ` <b>Short of:</b> ${short.join(', ')} (change someone's profession in their Job tab).` : ''}</div></div>`
     + (L.length ? `<div class="lst">${L.map(row).join('')}</div>` : '<div class="sm">No workplaces yet: a Rain Barrel, Garden Plot or Scrapyard each take a worker.</div>')
     + `<details class="card"><summary><b>Which job works where</b></summary>${Object.entries(Object.entries(STAFF_JOBS).reduce((a, [f, js]) => { for (const j of js) (a[j] = a[j] || new Set()).add(f); return a; }, {})).map(([j, fs]) => `<div class="sm" style="margin-top:4px"><b>${j}</b>: ${[...new Set([...fs].flatMap((f) => Object.values(DEFS).filter((d) => d.fam === f && d.slot).map((d) => d.name)))].join(', ')}</div>`).join('')}</details>`;
 }
@@ -12312,7 +12304,7 @@ function jobsPhone(back, bk) {
       + (emp ? (canFill ? `<button class="act go phWide" id="wpFill">Fill ${emp} empty</button>` : '') : '')
       + (L.length ? (E.length ? sec('Empty') + grp(E.map(eRow).join('')) : '') + (F.length ? sec('Staffed') + grp(F.map(fRow).join('')) : '') : `<div class="phFootN">No workplaces yet.</div>`)
       + sec('') + grp(`<div class="phR" id="jHow" role="button"><span class="k">How it works</span><span class="v"></span>${ch}</div>`)
-      + `<div class="phHow" style="display:none">${grp(`<div class="phPad">Each workplace takes one worker. The right job: +50%. A Civilian: +25%. Anyone else: slower.${(S.lvl || 1) >= EMPTY_LVL ? ` Empty food, water, scrap, wood and stone buildings make ${emptyPct().toLowerCase()}.` : ''}</div>` + Object.entries(Object.entries(STAFF_JOBS).reduce((a, [f, js]) => { for (const j of js) (a[j] = a[j] || new Set()).add(f); return a; }, {})).map(([j, fs]) => `<div class="phR tall"><span class="tx"><b>${j}</b><small>${[...new Set([...fs].flatMap((f) => Object.values(DEFS).filter((d) => d.fam === f && d.slot).map((d) => d.name)))].join(', ')}</small></span></div>`).join(''))}</div>`;
+      + `<div class="phHow" style="display:none">${grp(`<div class="phPad">Each workplace takes one worker. The right job: +50%. A Civilian: +25%. Anyone else: slower. Empty food, water, scrap, wood and stone buildings make half.</div>` + Object.entries(Object.entries(STAFF_JOBS).reduce((a, [f, js]) => { for (const j of js) (a[j] = a[j] || new Set()).add(f); return a; }, {})).map(([j, fs]) => `<div class="phR tall"><span class="tx"><b>${j}</b><small>${[...new Set([...fs].flatMap((f) => Object.values(DEFS).filter((d) => d.fam === f && d.slot).map((d) => d.name)))].join(', ')}</small></span></div>`).join(''))}</div>`;
   } else {
     const ready = (q) => { const sp = SPECS[q.job]; return (sp && !q.spec && !specWhy(q)) || (!q.hyb && hybOptions(q).some((hh) => !hybWhy(q, hh))); };
     const badge = (q) => { const hb = q.hyb && HYBRIDS.find((x) => x.k === q.hyb); return hb ? hb.icon : q.spec && SPECS[q.spec] ? SPECS[q.spec].icon : ''; };
@@ -12766,7 +12758,7 @@ function bStatus(b) {
   if (d.fam === 'pallet' && b.palletWait) return { c: '#c98a1e', t: `Waiting: scrap is under ${palletFloor()} (it keeps that much for repairs)` };
   if (d.fam === 'farm' && b.dry) return { c: '#ffb36b', t: 'Short of water: the plants are not fully irrigated' };
   if (d.slot && !FAM_ICON[d.fam]) return b.staff ? (isWorking(b) ? { c: 'var(--good)', t: `${esc(b.staff.name)} on duty: ${d.fam === 'medical' ? 'faster, better care' : 'better meals'}` } : { c: 'var(--muted)', t: `Open, no one on duty: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` }) : { c: '#ffb36b', t: 'Open, but no one is assigned to work here' };
-  if (emptyHalf(b)) return { c: '#ffb36b', t: `${emptyPct()} output: nobody works here` };
+  if (emptyHalf(b)) return { c: '#ffb36b', t: 'Half output: nobody works here' };
   if (d.slot && !b.staff) return { c: '#ffb36b', t: 'Base output: no worker assigned' };
   if (d.slot && isWorking(b)) return { c: 'var(--good)', t: `Working: ${esc(b.staff.name)} adds +${Math.round((prodMult(b, true) / prodMult(b, false) - 1) * 100)}% right now` };
   if (d.slot) return { c: 'var(--muted)', t: `Base output right now: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` };

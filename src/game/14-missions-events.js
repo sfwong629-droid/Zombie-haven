@@ -566,7 +566,6 @@ function updWhat(nl, from, rk = S.rank || 1, done = false) {
   if (terrOfLvl(nl) > terrOfLvl(from)) o.push('More land for the Haven');
   if (eraOf(nl) !== eraOf(from)) o.unshift(`Era ${eraOf(nl).n} · ${eraOf(nl).name}`);
   if (roomLine(nl)) o.push(roomLine(nl)); else if ((nr > rk || nl === PACE_LVL) && rankRoom() - (done && nr > rk ? 4 : 0) < NEW_MAX) o.push(`Room for ${Math.min(NEW_MAX, rankRoom() + (done || nr === rk ? 0 : 4))} people`);
-  if (emptyShare(nl) < emptyShare(from)) o.push(`Empty buildings make ${emptyPct(nl).toLowerCase()}`);
   o.push('Bigger stores', nr > rk ? `+${4 + nr} scrap` : '+2 scrap, food and water');
   return o;
 }
@@ -626,7 +625,7 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
     if (!c) h += '<div class="card" style="text-align:center">The Haven is at the highest level.</div>';
     else {
       if (!S.lvUp) h += `<div class="conds"><div class="ctitle">Level ${(S.lvl || 1) + 1} · step ${Math.min(3, S.lvStep || 0)} of 3</div>` + c.map((r) => `<div class="crow"><span class="cic">${uiIcon(r.ic)}</span><span class="cname">${r.name}${r.sub ? `<small>${r.sub}</small>` : ''}</span>${r.wide ? '' : `<span class="cneed">${r.need}</span>`}<span class="chave${r.wide ? ' wide' : ''}">${r.have}</span><span class="cok ${r.ok ? 'y' : 'n'}">${r.ok ? '✔' : '✘'}</span></div>`).join('') + '</div>';
-      { const nl = (S.lvl || 1) + 1, nr = rankOfLvl(nl), un = nr > (S.rank || 1) ? rankUnlocks(nr) : [`+2 scrap, +2 food, +2 water`]; if (terrOfLvl(nl) > terrOfLvl(S.lvl || 1)) un.unshift('More land for the Haven'); if (roomLine(nl)) un.unshift(roomLine(nl)); if (emptyShare(nl) < emptyShare(S.lvl || 1)) un.push(`Food, water, scrap, wood and stone buildings with nobody working in them make ${emptyPct(nl).toLowerCase()}`); un.push(`Upgrade time ${rtText(lvMs(nl))}, in real time (renown can speed it up)`); h += `<div class="card"><b>Level ${nl} brings</b>${un.map((x) => `<div class="sm">• ${esc(x)}</div>`).join('')}</div>`; }
+      { const nl = (S.lvl || 1) + 1, nr = rankOfLvl(nl), un = nr > (S.rank || 1) ? rankUnlocks(nr) : [`+2 scrap, +2 food, +2 water`]; if (terrOfLvl(nl) > terrOfLvl(S.lvl || 1)) un.unshift('More land for the Haven'); if (roomLine(nl)) un.unshift(roomLine(nl)); un.push(`Upgrade time ${rtText(lvMs(nl))}, in real time (renown can speed it up)`); h += `<div class="card"><b>Level ${nl} brings</b>${un.map((x) => `<div class="sm">• ${esc(x)}</div>`).join('')}</div>`; }
       if (!S.lvUp) h += `<div style="text-align:center"><button class="act go" id="uDo" ${c.every((r) => r.ok) ? '' : 'disabled'}>Start upgrading to level ${(S.lvl || 1) + 1}</button></div>`;
     }
   } else {

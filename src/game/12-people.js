@@ -332,22 +332,18 @@ function autoStaff() {           // one slot per building; a matching profession
   /* 3D.619 (fresh-player check, 20 Dec, problem 5): the only founding Farmer went to the Rain Barrel (built first) and stayed there, so Ben's
      Garden Plot sat at "No free Farmer" in all four games. A garden comes first now: with no free Farmer, one working a water building (not
      placed there by hand) moves to the empty garden, and a Civilian stands in at the water if one is free. */
-  /* From level EMPTY_LVL an empty workplace makes half, so where the Farmers stand decides whether the town drinks or eats: the shorter of the two
-     gets them, one move at a time, and nobody moves while both are fine. In the test towns all Farmers sat in the gardens while every barrel was empty. */
-  const half = (S.lvl || 1) >= EMPTY_LVL, st = half ? supplyStats() : null, lean = !half ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
-  if (half && lean) {
+  /* An empty workplace makes half, so where the Farmers stand decides whether the town drinks or eats: once one garden has its Farmer, the shorter of
+     the two gets the next, one move at a time, and nobody moves while both are fine. In the test towns all Farmers sat in the gardens while every barrel was empty. */
+  const st = supplyStats(), grown = (b) => isFam(b, 'farm') && b.staff && !b.burnt, first = !world.buildings.some(grown);
+  const lean = first ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
+  if (lean) {
     const idle = S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
-    const from = !idle && to && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
+    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
     if (from) { const f = from.staff; releasePost(from); to.staff = f; f.post = to; note('routine', `${f.name} moves to the ${DEFS[to.type].name}.`); }
-  } else if (!half) for (const g of world.buildings) {
-    const dg = DEFS[g.type]; if (!dg || !dg.slot || dg.fam !== 'farm' || g.staff || g.noStaff || g.burnt) continue;
-    if (S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer')) break;
-    const w = world.buildings.find((b) => b.staff && !b.manual && DEFS[b.type] && DEFS[b.type].fam === 'water' && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away');
-    if (!w) break; const f = w.staff; releasePost(w); g.staff = f; f.post = g; note('routine', `${f.name} moves to the ${dg.name}.`);
   }
   /* and the ones that make the most get their workers first */
   const worth = (b) => ((DEFS[b.type] || {}).out || 0) + (lean && isFam(b, lean) ? 99 : 0);
-  for (const b of (half ? world.buildings.slice().sort((x, y) => worth(y) - worth(x)) : world.buildings)) {
+  for (const b of world.buildings.slice().sort((x, y) => worth(y) - worth(x))) {
     const d = DEFS[b.type]; if (!d || !d.slot) continue; if (b.burnt) { releasePost(b); continue; } const jobs = STAFF_JOBS[d.fam] || [];
     if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
     if (b.noStaff) continue;   /* V3D.13: the player chose 'nobody' */

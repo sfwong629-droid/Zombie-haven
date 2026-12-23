@@ -2104,14 +2104,14 @@ async def t_maxpeople(br, port, t):   # owner, 22 Dec: "Maybe maximum 24 total a
     t.ok(r['noBed'] == 0, 'no baby without a free bed')
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
-async def t_emptyhalf(br, port, t):   # owner, 22 Dec: "the level one building is way too useful, what's the point?", then "Yes, half from level 6"
+async def t_emptyhalf(br, port, t):   # owner, 22 Dec: "the level one building is way too useful, what's the point?", then 23 Dec: "I want it to be all the way the same across all level"
     ctx, pg, errs = await open_game(br, port, 'emptyhalf')
     r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,o={};S.guide=99;for(const q of S.sv)q.post=null;for(const b of W.buildings){b.staff=null;b.noStaff=true;}
       const mk=(type)=>{const b={type,x:0,y:0,w:1,h:1,q:10,a:3,rot:0,staff:null,noStaff:true};W.buildings.push(b);return b;},m=(b)=>ZH.prodMult(b);
-      const L={};for(const k of ['barrel','farm','scrapyard','lumber','quarry','pallet','pump'])L[k]=mk(k);const at=(l)=>{S.lvl=l;const x={};for(const k in L)x[k]=m(L[k]);return x;};const a=at(5),b=at(9);o.k={};o.ramp=[5,6,7,8,9,20].map(l=>+(at(l).barrel/a.barrel).toFixed(2));at(9);for(const k in L)o.k[k]=+(b[k]/a[k]).toFixed(2);
+      const L={};for(const k of ['barrel','farm','scrapyard','lumber','quarry','pallet','pump'])L[k]=mk(k);const at=(l)=>{S.lvl=l;const x={};for(const k in L)x[k]=m(L[k]);return x;};o.k={};const w0={hp:50,name:'x',job:'x',l:1,st:{}},full=()=>{const x={};for(const k in L){L[k].staff=w0;x[k]=ZH.prodMult(L[k],false);L[k].staff=null;}return x;};o.lv=[1,3,5,6,9,20].map(l=>{const b=at(l),a=full();if(l===9)for(const k in L)o.k[k]=+(b[k]/a[k]).toFixed(2);return +(b.barrel/a.barrel).toFixed(2);});
       const q=S.sv[0];q.job='Farmer';for(const k in L)W.buildings.splice(W.buildings.indexOf(L[k]),1);const s1=mk('farm'),s2=mk('field');s1.noStaff=s2.noStaff=false;for(const z of S.sv.slice(1))z.job='Guard';ZH.autoStaff();o.first=s2.staff===q&&!s1.staff;const w=ZH.prodMult(s2,false);s2.staff=null;q.post=null;o.rest=+(w/ZH.prodMult(s2,false)).toFixed(2);return o;}""")
     print('      emptyhalf:', r)
-    t.ok(all(r['k'][k] == .5 for k in ['barrel', 'farm', 'scrapyard', 'lumber', 'quarry']), f"from level 9 an empty workplace makes half ({r['k']})"); t.ok(r['ramp'] == [1, .8, .7, .6, .5, .5], f"it eases in from level 6 ({r['ramp']})")
+    t.ok(all(r['k'][k] == .5 for k in ['barrel', 'farm', 'scrapyard', 'lumber', 'quarry']), f"an empty workplace makes half ({r['k']})"); t.ok(r['lv'] == [.5] * 6, f"the same at every level ({r['lv']})")
     t.ok(r['k']['pallet'] == 1 and r['k']['pump'] == 1, 'the Pallet Yard and Electric Pump keep their own share')
     t.ok(r['first'], 'the one Farmer goes to the Fenced Farm, not the Garden Plot')
     t.ok(r['rest'] == 2, f"someone assigned but resting keeps the base output ({r})")
@@ -2127,7 +2127,7 @@ async def t_levelgoals(br, port, t):   # owner, 22 Dec: "does it even make sense
     t.ok(all(('up' in g) == (int(l) >= 6) for l, g in r['g'].items()), 'upgraded buildings are a goal from level 6')
     ups = [r['up'][k] for k in sorted(r['up'], key=int)]; t.ok(ups == sorted(ups) and ups[0] >= 1, f'and the number never falls ({ups})')
     t.ok('Room for 1 more person' in r['gets'], f"level 3 gives room for one more person ({r['gets'][:200]!r})")
-    t.ok('Empty buildings make 80%' in r['six'], 'the level 6 card says what empty buildings make')
+    t.ok('Empty buildings' not in r['six'], 'no level changes what empty buildings make')
     t.ok(r['n'] == [0, 0, 1, 2, 2], f"a building counts once it is upgraded, not when burnt ({r['n']})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 

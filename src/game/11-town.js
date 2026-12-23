@@ -15,15 +15,12 @@ const supplyCap = () => SUPPLY_BASE_CAP - 15 + 5 * (S.lvl || 1) + (S.sv && S.sv.
 const isWorking = (b) => !!(b.staff && b.staff.mode === 'work' && b.staff.hp > 0);
 const BUILDING_STAT = aliasT({ farm: 'str', field: 'str', water: 'per', well: 'per', medic: 'int', clinic: 'int', hospital: 'int', canteen: 'cha', workshop: 'int', scrapyard: 'str' });
 const earlyFood = (b) => (DEFS[b.type] && DEFS[b.type].fam === 'farm' && S.day <= 10 && bOf('farm').length + bOf('field').length <= 2 ? 1.5 : 1);   /* 3D.104 early food help: the first gardens of a new town grow half as much again for the first 10 days */
-/* Owner, 22 Dec: "the level one building is way too useful, what's the point?", then "Yes, half from level 6". A workplace with nobody assigned makes less
-   from Haven level EMPTY_LVL: 80%, 70% and 60% at levels 6 to 8, and half from level 9 (straight to half left level 6 towns without the water, and so the
-   wood, for their first Lodge). The Pallet Yard, Electric Pump, Greenhouse, Fuel Still and ammo buildings had their own, lower share already.
+/* Owner, 22 Dec: "the level one building is way too useful, what's the point?", then 23 Dec: "I want it to be all the way the same across all level". A workplace
+   with nobody assigned makes half its output, at every level. The Pallet Yard, Electric Pump, Greenhouse, Fuel Still and ammo buildings have their own, lower share.
    Check: tests/run_tests.py emptyhalf; numbers: tools/balance/goal_dec22/results.md */
-const EMPTY_LVL = 6, EMPTY_FAM = ['water', 'farm', 'scrap', 'lumber', 'quarry'];
-const emptyHalf = (b) => (S.lvl || 1) >= EMPTY_LVL && !b.staff && !!DEFS[b.type] && !!DEFS[b.type].slot && EMPTY_FAM.includes(DEFS[b.type].fam);
-const emptyShare = (l = S.lvl || 1) => (l < EMPTY_LVL ? 1 : (window.ZH_BAL || {}).empty ?? Math.max(.5, .8 - .1 * (l - EMPTY_LVL)));
-const emptyPct = (l) => { const v = emptyShare(l); return v === .5 ? 'Half' : Math.round(v * 100) + '%'; };
-const emptyK = (b) => (emptyHalf(b) ? emptyShare() : 1);
+const EMPTY_FAM = ['water', 'farm', 'scrap', 'lumber', 'quarry'], EMPTY_SHARE = .5;
+const emptyHalf = (b) => !b.staff && !!DEFS[b.type] && !!DEFS[b.type].slot && EMPTY_FAM.includes(DEFS[b.type].fam);
+const emptyK = (b) => (emptyHalf(b) ? (window.ZH_BAL || {}).empty ?? EMPTY_SHARE : 1);
 const farmWater = (b) => (DEFS[b.type].waterUse || 0) * emptyK(b);   /* a farm that grows half drinks half: without this, towns at level 6 ran short of water */
 const prodMult = (b, working = isWorking(b)) => emptyK(b) * (working && b.staff && b.staff.spec && b.staff.spec === b.staff.job ? 1.25 : 1) * earlyFood(b) * (working && b.staff && DEFS[b.type] && DEFS[b.type].fam === 'farm' && gearFx(b.staff, 'farm') ? 1.25 : 1) * powerBoost(b) * (b.fire || b.burnt ? 0 : 1) * (b.unpaid ? .5 : 1) * (working && b.staff ? hungryPen(b.staff) : 1) * (working && b.staff ? TUNE.work : 1) * (1 + combos(b).prod) * (1 + (working && b.staff ? fitBoost(b, b.staff) + traitWork(b.staff) + (BUILDING_STAT[b.type] ? (stat(b.staff, BUILDING_STAT[b.type]) - 5) * .03 : 0) + (hasSkill(b.staff, 'efficient') ? .15 : 0) + (hasSkill(b.staff, 'greenThumb') ? .2 : 0) + (hasSkill(b.staff, 'harvestMaster') && FAM(b.type) === 'food' ? .3 : 0) + (hasSkill(b.staff, 'masterBuilder') && isT(b, 'workshop') ? .2 : 0) : 0));
 const dayLog = { foodIn: 0, waterIn: 0 };
