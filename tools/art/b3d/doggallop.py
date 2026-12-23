@@ -33,14 +33,19 @@ F = lambda n_: R[n_][0]
 LAND = [float(x) for x in os.environ.get('ZH_LAND', '0,.15,.66,.48').split(',')]
 LEGS = [(('bthigh.L', 'bshin.L', 'bpaw.L'), F('bpaw.L'), LAND[0], .10, True), (('bthigh.R', 'bshin.R', 'bpaw.R'), F('bpaw.R'), LAND[1], .12, True),
         (('fupper.L', 'flower.L', 'fpaw.L'), F('fpaw.L'), LAND[2], .13, False), (('fupper.R', 'flower.R', 'fpaw.R'), F('fpaw.R'), LAND[3], .09, False)]
-DUTY = .24; SW = STRIDE * DUTY   # how far a foot slides back under the body while it is down
+DUTY = float(os.environ.get('ZH_DUTY', .24)); SW = STRIDE * DUTY   # how far a foot slides back under the body while it is down
+# 23 Dec (owner: the pet dog's legs "way too rapid", "doesn't look like it is moving like a dog"): the same planted-foot solver also makes the pet's
+# walk and trot. ZH_DUTY: the part of the cycle a foot is down (gallop .24, trot ~.4, walk ~.65); ZH_LIFT: how high a foot swings (x the gallop's);
+# ZH_FWD=auto: each foot lands half its slide ahead of where it stands at rest (an even stride under the body); ZH_WAG: tail wag, degrees side to side.
+LIFT = float(os.environ.get('ZH_LIFT', 1)); WAG = float(os.environ.get('ZH_WAG', 0))
+if os.environ.get('ZH_FWD') == 'auto': LEGS = [(b, rp, land, SW / 2 / S, hind) for b, rp, land, _, hind in LEGS]
 def foot(t, land, fwd, hind, rest_p):
     u = (t - land) % 1.
     if u < DUTY: y = -fwd * S + SW * (u / DUTY); z = PLANT * S; k = u / DUTY;   # PLANT: the hoof or paw tips forward a little as it lands; set it that much higher so it never goes in the ground
     if u < DUTY: lift = PLANT * S + (.035 * S * sst(.6, 1, k) if hind else .02 * S * sst(.7, 1, k))   # down: forward is -Y; the heel rises as it pushes off
     else:
         k = (u - DUTY) / (1 - DUTY); y = (-fwd * S + SW) + (-SW) * sst(0, 1, k) + (.10 if hind else .06) * S * math.sin(math.pi * k) * (1 if hind else -.4)   # in the air: trails back, then swings forward
-        z = (.15 if hind else .17) * S * math.sin(math.pi * min(1, k * 1.03)) ** 1.3 + (PLANT + (.035 if hind else .02)) * S * (1 - sst(0, .3, k)); lift = z   # leaves the ground at the height the push-off lifted it to (no drop back)
+        z = LIFT * (.15 if hind else .17) * S * math.sin(math.pi * min(1, k * 1.03)) ** 1.3 + (PLANT + (.035 if hind else .02)) * S * (1 - sst(0, .3, k)); lift = z   # leaves the ground at the height the push-off lifted it to (no drop back)
     return rest_p + Vector((0, y, lift if u < DUTY else z)), (u < DUTY), (u / DUTY if u < DUTY else (u - DUTY) / (1 - DUTY))
 MISS = {}; PLANT = float(os.environ.get('ZH_PLANT', .008)); ARCH = float(os.environ.get('ZH_ARCH', -9)); ROCK = float(os.environ.get('ZH_ROCK', -5)); BOB = float(os.environ.get('ZH_BOB', .025)); LOW = float(os.environ.get('ZH_LOW', .035))
 order = [b.name for b in PB]; KEY = {b: {'rot': [], 'loc': []} for b in order}; nf = N * SUB
@@ -54,6 +59,7 @@ for i in range(nf + 1):
     turn('chest', 'X', -ARCH * .9 * arch)                                                # and the chest rounds the other way
     turn('neck', 'X', 6 * arch + 5 * math.sin(2 * math.pi * (t - .30))); turn('head', 'X', 4 * arch)   # the head stays level, reaching in the stretch
     turn('tail', 'X', -25 * arch + 10)
+    if WAG: turn('tail', 'Z', WAG * math.sin(2 * math.pi * t))
     for (up, lo, paw), rp, land, fwd, hind in LEGS:
         tgt, down, k = foot(t, land, fwd, hind, rp); ank_off = R[paw][0] - rp if False else Vector((0, 0, 0))
         # the ankle (paw bone's head) sits above and behind the toes: flat on the ground when down, toes hanging when in the air

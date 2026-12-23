@@ -33,13 +33,15 @@ const cards = (p) => p.evaluate(() => { for (let k = 0; k < 6; k++) { const bs =
       const follow = () => p.evaluate(() => { const d = window.__dogOwner; try { ZH.centerOn(d.w.x + .2, d.w.y); } catch (e) {} });
       const clips = new Set(), K = kind, tag = 'pet' + kind, look = async () => { await cards(p); await follow(); const a = await p.evaluate(() => { const a = ZH3D.petActor(window.__dogOwner); return a ? { c: a.name, mov: a.isMov() } : null; }); if (a) clips.add(a.c); return a; };
       // walk: the owner strolls 4 tiles at about 1.2 tiles a second, then runs back at about 4 tiles a second
-      for (const [v, dir] of [[1.2, 1], [4, -1]]) { await p.evaluate(([v, dir]) => { const d = window.__dogOwner, t0 = performance.now(), x0 = d.__hold.x; window.__moveT = setInterval(() => { const k = Math.min(4, (performance.now() - t0) / 1000 * v); d.__hold.x = x0 + dir * k; }, 16); }, [v, dir]);
-        for (let i = 0; i < (v < 2 ? 14 : 6); i++) { await p.waitForTimeout(250); await look(); if (v < 2 && i === 8) await cards(p), await p.screenshot({ path: path.join(out, `${tag}_walk_${w}.png`) }); }
+      for (const [v, dir] of [[.2, 1], [.7, 1], [1.6, -1]]) {   // 23 Dec: a stroll (the walk), an ordinary walk (the dog trots), a run (the gallop); a survivor walks about .7 tiles a second
+        await p.evaluate(([v, dir]) => { const d = window.__dogOwner, t0 = performance.now(), x0 = d.__hold.x; window.__moveT = setInterval(() => { const k = Math.min(4, (performance.now() - t0) / 1000 * v); d.__hold.x = x0 + dir * k; }, 16); }, [v, dir]);
+        for (let i = 0; i < (v < .5 ? 14 : v < 1 ? 12 : 7); i++) { await p.waitForTimeout(250); await look(); if (v > .5 && v < 1 && i === 8) await cards(p), await p.screenshot({ path: path.join(out, `${tag}_walk_${w}.png`) }); }
         await p.evaluate(() => clearInterval(window.__moveT)); }
       r[K] = { clips: [...clips] }; r.clips = r[K].clips; r.shown = await p.evaluate(() => ({ dog: ZH3D.petShown(window.__dogOwner), cat: ZH3D.petShown(window.__catOwner), pets: ZH3D.petActor(window.__dogOwner) ? 1 : 0 }));
       if (!r.shown.dog && !(await p.evaluate(() => ZH.insideBuilding(window.__dogOwner)))) bad.push(w + ': the dog owner is outside but no 3D dog is shown');
       if (!r.shown.cat) bad.push(w + ': the second survivor\'s cat is not shown in 3D');
       if (!r.clips.includes('walk')) bad.push(w + ': the 3D ' + K + ' did not walk with its owner: ' + r.clips);
+      if (K === 'dog' && !r.clips.includes('trot')) bad.push(w + ': the 3D dog did not trot beside its walking owner: ' + r.clips);
       if (!r.clips.includes('run')) bad.push(w + ': the 3D ' + K + ' did not run when its owner ran: ' + r.clips);
       // still: stop the owner, the dog settles to idle
       // the pet trails its owner and may still be catching up when they stop (slow frames in the test browser): give it up to 12 s to settle
