@@ -277,7 +277,8 @@ function radioBtn() {   /* 3D.159 a small radio under the ⚠ button: plays the 
 const DUSK_1 = ["...if anybody's still out there: they come when it gets dark. Get behind a wall. Stay quiet.", "This is Dusk Radio. If your phone says DuskNet, that's my mast. It carries texts, and it carries me. That's about all it does.", "I'll be here all night. I'm always here all night."];
 function radioHour() {   /* W330: he is on the air only when it is his own story: the first evening, then mothHour's mornings and slips. The daily shows are gone */
   if (mothHour()) return;   /* MOTHN */
-  if (S.hour === 19 && S.day === 1) radio('dj', DUSK_1, { key: 'dusk', story: 1 });   /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
+  if (S.hour === 19 && S.day === 1) { if (phoneOn()) hvDusk(); else radio('dj', DUSK_1, { key: 'dusk', story: 1 }); }   /* W332: texts in The Haven, no scene; the old look has no Messages, so there the radio card says them */
+    /* day 1: the signal at dusk, the approved words (22-STORY-TEXTS.md, Day 1, step 5) */
 }
 /* 3D.159 owner (UI check: the radio, the speech line and the top notifications overlapped): two layers that stack their messages instead of
    each one sitting at its own fixed spot. nTop hangs under the Mission / Day row (the small news, newest on top, two at a time);

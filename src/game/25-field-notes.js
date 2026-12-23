@@ -31,7 +31,7 @@ const INTRO = {
   'job:Scavenger': ['🎒', 'Scavenger', 'Fights a little, brings in scrap and wood, runs the Scrapyard and Lumber Camp. Finds treasure in other people\'s bins.', 'Send them on expeditions and to the wrecks around town.'],
   'job:Medic': ['⚕️', 'Medic', 'Patches people up in the field and gets the downed back on their feet. Has seen worse.', 'Keep one near the fighting. Care is slower without a Medic on staff.'],
   'job:Engineer': ['🔧', 'Engineer', 'Researches at the Workbench and Workshop, digs stone at the Quarry, builds and repairs fastest. Fixes things by looking at them sternly.', 'Staff the Workshop to unlock gear and buildings.'],
-  'job:Mechanic': ['⚙️', 'Mechanic', 'Runs the Generator (a quarter less fuel), Fuel Still, Ammo Bench, Factory and Electric Pump. Speaks fluent engine.', 'Without a Mechanic those buildings run at a quarter. One Mechanic per machine building is ideal.'],
+  'job:Mechanic': ['⚙️', 'Mechanic', 'Checks every electric building once a day: half an hour at each keeps it at full output. A Generator they check burns a quarter less fuel. Also works the Fuel Still and Ammo Bench. Speaks fluent engine.', 'An electric building that misses its daily check makes half. One Mechanic can look after six.'],
   'job:Farmer': ['🌾', 'Farmer', 'Grows food and draws water: Garden Plots, Farms, Rain Collectors, Wells, the Greenhouse. Talks to the plants. The plants are the only ones who listen.', 'Food and water first: a hungry town stops growing and people leave.'],
   'job:Cook': ['🍳', 'Cook', 'Every Canteen meal fills more, so rations go further. Can make beans taste like more beans.', 'One Cook on shift saves a lot of food in a big town.'],
   'job:Civilian': ['🙂', 'Civilian', 'Fills any job a bit below the right worker, and carries twice the load. Very keen, no qualifications.', 'Give them a profession from the survivor panel when the town needs one.'],
@@ -57,7 +57,7 @@ const TIP_SAY = {
   'job:Scavenger': [['Lena', 'we have a scavenger! send them on trips, or to the wrecks around town'], ['Lena', 'they can run the scrapyard too']],
   'job:Medic': [['Amy', 'We have a medic. Please keep them near the fighting.'], ['Amy', 'The hurt get back on their feet faster with a medic around.']],
   'job:Engineer': [['Amy', 'We have an engineer now. Put them on the workbench, they research fastest.']],
-  'job:Mechanic': [['Ben', "We've got a mechanic! Put them on the generator and it burns less fuel."], ['Ben', 'The other machines hardly run without one.']],
+  'job:Mechanic': [['Ben', "We've got a mechanic! Put them on the generator and it burns less fuel."], ['Ben', 'They go round everything electric once a day. Skip a day and it only makes half.']],
   'job:Farmer': [['Ben', "A farmer! Put them on the gardens and the water, and we'll all eat better 🌱"]],
   'job:Cook': [['Lena', 'we have a COOK'], ['Lena', 'put them in the canteen. the food fills us up more, so it lasts longer']],
   'job:Civilian': [['Marcus', "We've got someone without a trade. They can do any job, just not as well."], ['Marcus', 'Tap them and pick a profession when we need one.']],
@@ -76,8 +76,8 @@ const TIP_SAY = {
   'b:generator': [['Ben', "The generator's running! It's loud, but the buildings close to it work faster."]],
   'b:fuelstill': [['Ben', 'The still is ready. A mechanic can turn wood into fuel there.'], ['Ben', "Please don't drink it, Lena."]],
   'b:ammobench': [['Marcus', 'The ammo bench is up. Put a mechanic on it and we get 16 rounds a day.']],
-  'b:ammofactory': [['Marcus', 'The ammo factory is up. With power and a mechanic it makes 64 rounds a day.']],
-  'b:pump': [['Ben', "The pump's in, so no more buckets! It needs power, and it runs best with a mechanic."]],
+  'b:ammofactory': [['Marcus', 'The ammo factory is up. With power and a daily check it makes 64 rounds a day.']],
+  'b:pump': [['Ben', "The pump's in, so no more buckets! It needs power, and a mechanic to look at it once a day."]],
   'b:greenhouse': [['Ben', 'The greenhouse is up! It grows food all year, and even more with power 🌱']],
   'b:coldstore': [['Amy', 'The cold store is ready. With power, we can keep 40 more food and water.']],
   'b:radio': [['Ben', "The radio tower's up! With power, new people will find us sooner."]],
@@ -216,8 +216,8 @@ const GUIDE_TXT = [
   ['Explore', 'Send a squad from the Explore button; trips run in real time, even with the game closed. Losses are permanent. The world outside is big and rude.'],
   ['Renown and levels', 'Building, goals and victories earn Renown. The Haven grows through 20 levels in four eras (the City from level 16). A level needs enough people and buildings; then press Upgrade and wait (faster while you play). Levels 5→6 and 10→11 also need a Banner: clear a stronghold, beat or ally with a faction, or finish a civic project. Fame, apocalypse edition.'],
   ['The threat follows your level', 'The dead grow with your Haven level: each level brings slightly bigger nights, and new kinds turn up as you climb. Waiting never makes them stronger. Level up when you are ready for it.'],
-  ['Power', 'Generators burn fuel (a Mechanic saves a quarter) for 4 power each. Water gets power first, the Ammo Factory last. Food and water never depend on it: a pump without power works by hand. Electricity: the luxury of kings.'],
-  ['Ammo', 'They use rounds from the town stock (🔸); crossbows and melee never do. Out of ammo, a gunner clubs with the empty gun. An Ammo Bench with a Mechanic makes about 16 a day, a powered Ammo Factory about 64. Raiders and the Military Checkpoint drop rounds. Guns are hungry.'],
+  ['Power', 'Generators burn fuel (a quarter less when a Mechanic checks them) for 4 power each. Electric buildings need one check a day, half an hour each; without it they make half. Water gets power first, the Ammo Factory last. Food and water never depend on it: a pump without power works by hand. Electricity: the luxury of kings.'],
+  ['Ammo', 'They use rounds from the town stock (🔸); crossbows and melee never do. Out of ammo, a gunner clubs with the empty gun. An Ammo Bench with a Mechanic makes about 16 a day, a powered Ammo Factory with its daily check about 64. Raiders and the Military Checkpoint drop rounds. Guns are hungry.'],
   ['Traps', 'Build → Defend: Spike Strips, Barbed Wire and the Noise Lure go on any open ground, best on the zombies\' paths. They wear out: re-arm with scrap before night. Scouts warn you at noon when a boss is coming. Rude surprises, on purpose.'],
 ];
 /* 3D.365 (owner, 25 Nov, W249 "Ok next"; W270 less reading): the Guide in the phone look, like the iPhone's Tips: Goals and the Event log on top,
@@ -276,7 +276,9 @@ function staffNote(b) {   // explicit staffing wording, from the real rule: only
 }
 function bOutput(b) {   // expected per-day output and inputs (same formulas as the simulation, with the worker's measured share of the day)
   const d = DEFS[b.type], m = expectedMult(b), o = { out: [], use: [] };
-  if (d.fam === 'water') o.out.push(['💧', d.out * m, '']); if (d.fam === 'farm') { o.out.push(herbOn(b) ? ['💊', d.out * HERB_RATE * m, ''] : ['🥕', d.out * m, '']); o.use.push(['💧', d.waterUse, '🌱']); }
+  if (d.fam === 'water') o.out.push(['💧', d.out * m, '']); if (d.fam === 'farm') { o.out.push(herbOn(b) ? ['💊', d.out * HERB_RATE * m, ''] : ['🥕', d.out * m, '']); o.use.push(['💧', farmWater(b), '🌱']); }
+  if (d.fam === 'pump') o.out.push(['💧', d.out * m * (powered(b) ? 1 : PUMP_HAND), '']); if (d.fam === 'greenhouse') { o.out.push(['🥕', d.out * m * (powered(b) ? 1.4 : 1), '']); o.use.push(['💧', farmWater(b), '🌱']); }
+  if (d.fam === 'ammo2') { const v = powered(b) ? d.out * m : 0; o.out.push(['🔸', v, '']); o.use.push(['⚙', v / 4, '']); }
   if (d.fam === 'pallet') { const v = d.out * m * palletK(b); o.out.push(['🪵', v, '']); o.use.push(['⚙', v * PALLET_RATE, '']); }
   if (d.fam === 'scrap') o.out.push(['⚙', d.out * m * (researched('salvage') ? 1.25 : 1), '']); if (d.fam === 'research') o.out.push(['🔬', (d.out * workShare(b) + 4 * (1 - workShare(b))) * prodMult(b, false), 'research points']);
   const u = upkeepOf(b); if (u > 0) o.use.push(['⚙', u, '🔧']); return o;
@@ -289,9 +291,12 @@ function bStatus(b) {
   if (d.fam === 'pallet' && b.palletWait) return { c: '#c98a1e', t: `Waiting: scrap is under ${palletFloor()} (it keeps that much for repairs)` };
   if (d.fam === 'farm' && b.dry) return { c: '#ffb36b', t: 'Short of water: the plants are not fully irrigated' };
   if (d.slot && !FAM_ICON[d.fam]) return b.staff ? (isWorking(b) ? { c: 'var(--good)', t: `${esc(b.staff.name)} on duty: ${d.fam === 'medical' ? 'faster, better care' : 'better meals'}` } : { c: 'var(--muted)', t: `Open, no one on duty: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` }) : { c: '#ffb36b', t: 'Open, but no one is assigned to work here' };
+  if (!checkOk(b)) return { c: '#ffb36b', t: 'Half output: ' + checkNote(b) };
+  if (emptyHalf(b)) return { c: '#ffb36b', t: 'Half output: nobody works here' };
   if (d.slot && !b.staff) return { c: '#ffb36b', t: 'Base output: no worker assigned' };
   if (d.slot && isWorking(b)) return { c: 'var(--good)', t: `Working: ${esc(b.staff.name)} adds +${Math.round((prodMult(b, true) / prodMult(b, false) - 1) * 100)}% right now` };
   if (d.slot) return { c: 'var(--muted)', t: `Base output right now: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` };
+  if (isDaily(b)) return { c: 'var(--good)', t: 'Full output: ' + checkNote(b) };
   return { c: 'var(--good)', t: 'Open' };
 }
 function nextTier(b) { const d = DEFS[b.type]; return Object.entries(DEFS).filter(([, n]) => n.fam === d.fam && (n.tier || 1) > (d.tier || 1)).sort((a, z) => (a[1].tier || 1) - (z[1].tier || 1))[0] || null; }
@@ -336,7 +341,7 @@ function showBuildingInfo(b, tab) {
   const tabs = [['overview', 'Info'], ['details', 'Details']]; if (isT(b, 'workshop')) tabs.push(['research', 'Research'], ['craft', 'Craft']);
   if (!tabs.some(([k]) => k === bTab)) bTab = 'overview';
   const jobs = STAFF_JOBS[d.fam] || [], cb = combos(b);
-  const out = d.fam === 'lumber' || d.fam === 'quarry' ? `${d.fam === 'lumber' ? '🪵' : '🪨'} <b>+${(d.out * prodMult(b)).toFixed(1)}</b> ${d.fam === 'lumber' ? 'wood' : 'stone'} / day` : d.fam === 'scrap' ? `⚙ <b>+${(d.out * prodMult(b) * (researched('salvage') ? 1.25 : 1)).toFixed(1)}</b> scrap / day` : d.fam === 'research' ? `🔬 <b>+${((isWorking(b) ? d.out : 4) * prodMult(b)).toFixed(1)}</b> research / day` : d.train ? `📈 Trains <b>${STAT_NAME[d.train]}</b>` : d.fam === 'water' ? `💧 <b>+${(d.out * prodMult(b)).toFixed(1)}</b> water / day` : d.fam === 'farm' ? `🥕 <b>+${(d.out * prodMult(b)).toFixed(1)}</b> food / day <span class="sm">(💧 −${d.waterUse})</span>` : r ? `🛎 ${r.label}` : '';
+  const out = d.fam === 'lumber' || d.fam === 'quarry' ? `${d.fam === 'lumber' ? '🪵' : '🪨'} <b>+${(d.out * prodMult(b)).toFixed(1)}</b> ${d.fam === 'lumber' ? 'wood' : 'stone'} / day` : d.fam === 'scrap' ? `⚙ <b>+${(d.out * prodMult(b) * (researched('salvage') ? 1.25 : 1)).toFixed(1)}</b> scrap / day` : d.fam === 'research' ? `🔬 <b>+${((isWorking(b) ? d.out : 4) * prodMult(b)).toFixed(1)}</b> research / day` : d.train ? `📈 Trains <b>${STAT_NAME[d.train]}</b>` : d.fam === 'water' ? `💧 <b>+${(d.out * prodMult(b)).toFixed(1)}</b> water / day` : d.fam === 'farm' ? `🥕 <b>+${(d.out * prodMult(b)).toFixed(1)}</b> food / day <span class="sm">(💧 −${farmWater(b)})</span>` : r ? `🛎 ${r.label}` : '';
   const staff = d.slot ? (b.staff ? `👷 ${esc(b.staff.name)} <span class="sm">${b.staff.job} Lv.${b.staff.l} · ${isWorking(b) ? (fitOf(b, b.staff) === 'wrong' ? '−25% (wrong job)' : '+' + Math.round((fitOf(b, b.staff) === 'civ' ? .25 : workBoost(b.staff)) * 100) + '%') : 'off shift'}</span>` : `👷 <span style="color:var(--bad)">No worker</span> <span class="sm">needs ${jobs.join(' / ')}</span>`) : '';
   const ph = phoneOn(); let h = ph ? `<div class="phSeg">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${k === bTab ? 'on' : ''}">${l}</button>`).join('')}</div>` : tabBar(tabs, bTab);   /* 3D.345 */
   if (bTab === 'overview') {
@@ -351,7 +356,7 @@ function showBuildingInfo(b, tab) {
     if (DEFS[b.type].role === 'hq' && !b.burnt) { const n = unhoused().length, c = campCap(), over = n > c;   /* 3D.30 camp beds */
       status += `<div class="card campBeds${over ? ' over' : ''}"><div class="row"><b class="sp">Sleeping at the ${d.name}</b><b class="cbN">${n}/${c}</b></div><div class="sm">${over ? `${n - c} survivor${n - c > 1 ? 's' : ''} sleep rough (tired and unhappy). Build or upgrade housing and assign residents.` : 'Everyone without housing sleeps here.'}</div>${n ? '<button class="act" id="campHouse">Assign housing</button>' : ''}</div>`; }
     if (d.fam === 'pallet' && !b.burnt) status += `<div class="card"><div class="row" style="gap:8px;align-items:center"><span class="sp"><b>Keep at least ⚙ ${palletFloor()} scrap</b><div class="sm">Below that it stops, so repairs and upkeep come first.</div></span><button class="act" id="pfDn" style="min-width:44px">−</button><button class="act" id="pfUp" style="min-width:44px">+</button></div></div>`;
-    if (b.type === 'generator') status += `<div class="card"><b>⚡ ${S.power ? 'Running' : 'Off: no fuel'}</b><div class="sm">${gens().length} generator${gens().length > 1 ? 's' : ''} burn ${(gens().length * 3).toFixed(0)} fuel a day · you have ⛽ ${Math.floor(S.fuel || 0)}${S.power ? ` (about ${Math.floor((S.fuel || 0) / (gens().length * 3))} days)` : ''}.</div></div>`;
+    if (b.type === 'generator') status += `<div class="card"><b>⚡ ${S.power ? 'Running' : 'Off: no fuel'}</b><div class="sm">Gives ${genPower(b)} power. ${gens().length} generator${gens().length > 1 ? 's' : ''} burn ${(gens().length * 3).toFixed(0)} fuel a day · you have ⛽ ${Math.floor(S.fuel || 0)}${S.power ? ` (about ${Math.floor((S.fuel || 0) / (gens().length * 3))} days)` : ''}.</div></div>`;
     if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? 'The convoy came' : S.finale ? 'Signal on air: hold out!' : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}.` : `To call the convoy: ★5 (you: ★${S.rank}), ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
     { const d0 = DEFS[b.type], n = d0.next && DEFS[d0.next];   /* V3D.23 upgrades */
       if (b.upg) { const u = b.upg, m = jobMiss(u); status += `<div class="card"><b>⬆ Upgrading to ${DEFS[u.to].name}</b><div class="sm">${Object.keys(m).length ? 'Waiting for ' + costShort(m) + ': builders bring it from the stockpile, idle survivors gather what is missing.' : 'All materials in: building… ' + Math.round(100 * (1 - u.cons / u.dur)) + '%'}</div><button class="act" id="bUpX">Cancel upgrade</button></div>`; }

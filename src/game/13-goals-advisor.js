@@ -2,7 +2,7 @@
 let LES = null;   /* the lesson on now (17 Dec, see lesTick): { k: the ask, b: the thing to build, end: 1 on the last card } */
 const GUIDE = [
   { name: 'Grow Food', desc: 'Build a Garden Plot', hint: 'Build → Garden Plot. Every survivor eats a daily ration of food and water. A Farmer staffs it automatically (green dot) and makes it produce more.', done: () => bOf('farm').length + bOf('field').length > 0, parts: 3, ren: 4 },
-  { name: 'A Second Barrel', desc: 'Build a second Rain Barrel', hint: 'Gardens drink water too, 2 a day each. One Rain Barrel will not keep up with the people and a second garden. A second barrel (or a Rain Collector) keeps water ahead. Tap the water number to see where it goes.', done: () => world.buildings.filter((b) => DEFS[b.type] && ['water', 'pump'].includes(DEFS[b.type].fam)).length >= 2, parts: 2, ren: 3 },   /* 3D.619 (fresh-player check, 20 Dec, problem 5: barrel, garden, second garden and tent left all four players about 10 water a day short, and nothing said "build a second barrel") */
+  { name: 'A Second Barrel', desc: 'Build a second Rain Barrel', hint: 'Gardens drink water too, and every person drinks each day. One Rain Barrel will not keep up as the town grows. A second barrel (or a Rain Collector) keeps water ahead. Tap the water number to see where it goes.', done: () => world.buildings.filter((b) => DEFS[b.type] && ['water', 'pump'].includes(DEFS[b.type].fam)).length >= 2, parts: 2, ren: 3 },   /* 3D.619 (fresh-player check, 20 Dec, problem 5: barrel, garden, second garden and tent left all four players about 10 water a day short, and nothing said "build a second barrel") */
   { name: 'A Second Garden', desc: 'Build a second Garden Plot', hint: 'One garden rarely feeds a growing camp. A second Garden Plot (and a Farmer to work it) keeps food ahead of new mouths. New gardens grow half as much again for the first 10 days.', done: () => bOf('farm').length + bOf('field').length >= 2, parts: 3, ren: 4 },   /* 3D.104 early food help; 3D.110 its renown was missing (turned Renown into NaN) */
   { name: 'A Place to Rest', desc: 'Build a Tent', hint: 'Tired survivors sleep in Tents (2 beds each). Without a free bed they sleep rough and rest badly. Upgrade a Tent to a Cabin (after the Lodge) for more beds.', done: () => bOf('inn').length >= 1, parts: 3, ren: 4 },
   { name: 'Scrap Economy', desc: 'Build a Scrapyard', hint: 'Every building costs a little upkeep in scrap each day (a building that can\'t be paid runs at half output). A Scrapyard staffed by a Scavenger makes scrap. Kills, missions and expeditions also bring scrap.', done: () => bOf('scrapyard').length > 0, parts: 4, ren: 5 },
@@ -20,7 +20,7 @@ const TUT = {   /* W136 (approved 19 Nov; built in the dialogue pass, 16 Dec): t
   start: ["Hello, whoever's out there. This is Dusk Radio. If you're just starting out, I'll talk you through the first few days.", 'First thing is water. Tap Build, pick a Rain Barrel, and put it down inside the fence.', 'Your people carry the wood and scrap over and build it themselves. You just point.'],
   fight: ['Water, done. Good. Now the hard part: walkers wander in at the edge of town.', 'Your fighters go for them on their own. Let them put down three, and keep everyone else near the camp.'],
   'Grow Food': ['Next, food. Tap Build, then Garden Plot, and put it on open ground.', 'A Farmer works it best. No Farmer? Anyone can, just slower.'],
-  'A Second Barrel': ['Gardens get thirsty. Each one drinks two water a day, same as a person.', 'Put down a second Rain Barrel before you plant again, or the water runs out first.'],
+  'A Second Barrel': ['Gardens get thirsty, and so do people.', 'Put down a second Rain Barrel before you plant again, or the water runs out first.'],
   'A Second Garden': ["A tip from a caller: one garden won't feed a growing camp.", 'Put down a second Garden Plot before the new mouths turn up.'],
   'A Place to Rest': ['Tired people sleep wherever they drop, and they wake up grumpy.', 'Build a Tent: two beds each. You can upgrade it to a Cabin later.'],
   'Scrap Economy': ['Every building eats a bit of scrap each day to keep running.', 'Build a Scrapyard and give it a Scavenger. Kills and trips bring scrap in too.'],
@@ -99,7 +99,7 @@ function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.
    a past burst is simply there. A speaker who has died or is away says nothing. One notification per burst, not one per text. Under a webdriver (the
    tests) every burst lands at once; window.ZH_HVSLOW = 1 keeps the real timing there. hvReact adds a small emoji tag under a message. */
 let hvTm = 0, hvTy = null, hvLast = null, hvBack = null;
-const HV_RAW = { sys: 1, note: 1, me: 1, app: 1, pic: 1, photo: 1, snip: 1, paper: 1, phone: 1, call: 1 };
+const HV_RAW = { fm: 1, sys: 1, note: 1, me: 1, app: 1, pic: 1, photo: 1, snip: 1, paper: 1, phone: 1, call: 1 };
 const hvFast = () => typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_HVSLOW;
 const hvLive = (n) => { const q = S.sv.filter((x) => (x.name || '').split(' ')[0] === n); return !q.length || q.some((x) => x.hp > 0 && x.mode !== 'away'); };
 const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
@@ -118,11 +118,11 @@ function chatTip(L) {
 function hvReact(m, who, emoji) { if (!m || !hvLive(who)) return; m.r = m.r || []; if (!m.r.some((x) => x[0] === who && x[1] === emoji)) m.r.push([who, emoji]); }
 const HV_PACE = 1.6;   /* 3D.600 (owner, 21 Dec: "The text after popping way too fast in the group chat. Slow it down a little."): every text and reaction in The Haven waits 1.6 times as long (a second text from the same person about 0.6 s to 2.4 s, an answer 0.8 s to 1.9 s, a reaction about 1 s) */
 function hvWait(it) {
-  if (it.wait) return it.wait; if (it.rx) return Math.round(650 * HV_PACE); if (!it.w || HV_RAW[it.w]) return it.w === 'snip' ? 450 : it.w === 'me' ? 250 : 350;
+  if (it.wait) return it.wait; if (it.rx) return Math.round(650 * HV_PACE); if (!it.w || HV_RAW[it.w]) return it.w === 'fm' ? 2200 : it.w === 'snip' ? 450 : it.w === 'me' ? 250 : 350;
   const n = String(it.t || '').length; return Math.round(HV_PACE * (hvLast === it.w ? Math.min(1500, 350 + 10 * n) : hvLast ? Math.min(1200, 500 + 8 * n) : Math.min(2400, 900 + 14 * n)));   /* the first text of a burst: 0.9 s and 14 ms a letter; an answer from someone else: 0.5 to 1.2 s; all times HV_PACE */
 }
 function hvNote(n, w, t) {   /* the one notification of a burst: the first line, or "3 new messages" */
-  if (hvIsOpen()) return; nfPush({ app: 'moMsg', title: 'The Haven', body: n >= 3 ? n + ' new messages' : w + ': ' + t, ok: () => !hvIsOpen(), go: () => showHaven(() => showMessages()), hv: 1 });
+  if (hvIsOpen()) return; nfPush({ app: 'moMsg', title: 'The Haven', body: n >= 3 ? n + ' new messages' : (w === 'fm' ? 'Dusk Radio' : w) + ': ' + t, ok: () => !hvIsOpen(), go: () => showHaven(() => showMessages()), hv: 1 });
 }
 function hvPut(it) {
   const H = hv(); if (it.wait) return; hvLast = it.w && !HV_RAW[it.w] ? it.w : hvLast;
@@ -182,8 +182,12 @@ function hvDone(k, gift, quiet) {
 const HV_ECHO = { left: [['Ben', 'I keep thinking about that man we left on the road.'], ['Ben', 'I know we had to. I just feel bad.'], ['Amy', "So do I, Ben. I don't think that goes away."], ['Marcus', "If we'd stopped, we'd all be dead. Come and get some breakfast."]],
   helped: [['Lena', "i can't believe you stopped for that man{, me}. i would've kept running"], ['Lena', "don't tell marcus i said that"], ['Marcus', "I'm in this chat, Lena."], ['Lena', 'oh. hi marcus 🙃'], ['Marcus', "It was the right thing to do. Just don't make a habit of it."]] };
 function hvEchoTick() { const H = S.hv, pick = S.bittenMan || (S.story && S.story.bittenMan);   /* 3D.554: the opening keeps the pick in S.bittenMan; S.story was never set, so neither was sent */ if (!H || H.echo || !HV_ECHO[pick] || (S.day || 1) < 2 || (S.hour || 0) < 8 || S.hvOff || cardOpen() || (S.sc && S.sc.cur) || (H.pend && H.pend.length)) return; H.echo = 1; hvBurst(HV_ECHO[pick], { notif: true }); }
-/* 3D.539: dusk of day 1, after Moth's first call (the opening's scene calls this): the approved two, then the other two */
-function hvDusk(spoken) { const H = hv(); if (H.dusk) return; H.dusk = 1; hvBurst([['Lena', 'who is this guy? he sounds so lonely. i kind of like him'], ['Marcus', "He's right, they come when it gets dark. We need a fence up."], ['Ben', "My uncle had the radio on out here every night. It's nice to hear one again."], ['Amy', "He doesn't even know if anyone's listening. He just keeps talking."], ['Lena', "ok that's sad. now i like him even more"]].slice(spoken ? 2 : 0), { notif: true }); }   /* spoken: the dusk scene has said the first two out loud (as hvOpen) */
+/* W332 (owner, 23 Dec: "The introduce of moth radio doesn't need to be a cut scenes. Use the messaging app if anything"): dusk of day 1. The radio man's first
+   words come in as texts (his mast carries them to every phone: 'fm' rows, no face), then the four answer. Once per town; the words also stay in the station's old broadcasts. */
+function hvDusk() {
+  const H = hv(); if (H.dusk) return; H.dusk = 1; (S.fm = S.fm || []).push({ d: S.day, h: S.hour, v: 'dj', t: DUSK_1.join(' '), ti: null });
+  hvBurst([...DUSK_1.map((t, i) => ({ w: 'fm', t, nf: i ? 0 : 1 })), { wait: 1800 }, ['Lena', 'who is this guy? he sounds so lonely. i kind of like him'], ['Marcus', "He's right, they come when it gets dark. We need a fence up."], ['Ben', "My uncle had the radio on out here every night. It's nice to hear one again."], ['Amy', "He doesn't even know if anyone's listening. He just keeps talking."], ['Lena', "ok that's sad. now i like him even more"]]);
+}
 /* 3D.539: the first time a faction texts, one of the four says what they think of it, a little later */
 const HV_FAC = { toll: ['Lena', 'did a biker gang just text us?? with a wave emoji??'], green: ['Ben', 'June from Greenwater just texted! She seems really nice'], quar: ['Marcus', "That's the army. Be polite, and don't tell them more than they ask."], helix: ['Amy', "Please be careful with that one. I don't trust them."], foundry: ['Lena', 'who signs a text with their full job title lol'] };
 function hvFacFirst(k) { const H = S.hv, T = HV_FAC[k]; if (!H || !T || S.hvOff) return; H.fac = H.fac || {}; if (H.fac[k]) return; H.fac[k] = 1; hvBurst([{ wait: 7000 }, T]); }
@@ -297,6 +301,7 @@ function hvRows(noTy) {
   const H = hv(); let o = '', d = null, prev = '';
   for (const m of H.msgs) { if (m.d !== d) { d = m.d; o += `<div class="txDay">${d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : 'Day ' + d}</div>`; prev = ''; }
     if (m.w === 'sys') { o += `<div class="txGain">${esc(m.t)}</div>`; prev = ''; continue; }
+    if (m.w === 'fm') { o += `${prev !== 'fm' ? '<div class="hvWho">Dusk Radio</div>' : ''}<div class="hvRow">${prev !== 'fm' ? `<span class="hvF" style="position:relative;width:28px;height:28px">${appTile('moFm', 28)}</span>` : '<span class="hvF0"></span>'}<div class="txB them">${esc(m.t)}</div></div>`; prev = 'fm'; continue; }   /* W332: the radio man's texts to every phone */
     if (m.w === 'note') { o += `<div class="hvNote">${esc(m.t)}</div>`; prev = ''; continue; }   /* 3D.539: "Ben created the group" */
     if (m.w === 'me') { o += m.r && m.r.length ? `<div class="hvMe"><div class="txB me">${esc(m.t)}</div>${hvRx(m)}</div>` : `<div class="txB me">${esc(m.t)}</div>`; prev = 'me'; continue; }
     if (m.w === 'call') { o += `<div class="hvRow"><span class="hvF0"></span>${callCard(m.t)}</div>`; continue; }
@@ -392,7 +397,7 @@ const zSpots = (f) => S.z.filter((z) => z.hp > 0 && f(z)).slice(0, 6).map((z) =>
 const bSpots = (types) => world.buildings.filter((b) => types.includes(b.type)).map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, label: DEFS[b.type].name }));
 const OBJ_GUIDE = {
   'Grow Food': buildObj('farm'), 'A Second Barrel': buildObj('barrel'), 'A Place to Rest': buildObj('house'),
-  'Make It Home': () => { const happy = S.sv.filter((q) => !q.resident && (q.sat || 0) >= 35); return { reqs: [{ label: 'A happy survivor (♥ 35+)', ok: happy.length > 0, detail: happy.length ? happy.map((q) => q.name).join(', ') : 'meals, rest, friends and fun raise ♥' }, { label: 'A free home', ok: popNow() < popCap(), detail: `${popNow()}/${popCap()} beds` }],
+  'Make It Home': () => { const happy = S.sv.filter((q) => !q.resident && (q.sat || 0) >= 35); return { reqs: [{ label: 'A happy survivor (♥ 35+)', ok: happy.length > 0, detail: happy.length ? happy.map((q) => q.name).join(', ') : 'meals, rest, friends and fun raise ♥' }, { label: 'A free home', ok: popNow() <= bedCount(), detail: `${popNow()} people, ${bedCount()} beds` }],
     spots: happy.map((q) => ({ x: q.w.x, y: q.w.y, label: q.name, live: q })), act: S.requests.length ? { label: 'See the request', fn: () => { closeP(); showNextRequest(); } } : null }; },
   'Scrap Economy': buildObj('scrapyard'),
   'Gear Up': () => bOf('armory').length ? { reqs: [{ label: 'Spare scrap for gear', ok: S.mat >= 4, detail: `${Math.floor(S.mat)} scrap` }], spots: bSpots(['armory']), act: { label: 'Open People', fn: () => { closeP(); showSurvivors(); } } } : buildObj('armory')(),

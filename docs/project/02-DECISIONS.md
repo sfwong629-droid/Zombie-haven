@@ -87,6 +87,12 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 19 Nov (Story chat): a seventh faction, **Sunnyside Foods** (the company behind Forever Fresh), with its town **Sunnyside**, a new area for levels 16 to 20. ("The City" at levels 16 to 20 stays the Haven itself growing into a city.)
 - 19 Nov (Story chat): the additive in the tins is **Freshlock** ("it is a brand"); the brand is **Forever Fresh**, slogan **"Forever Fresh. It'll outlast you."**
 
+## People and workplaces
+- 22 Dec: **People are a level's reward, not a goal** ("Yes, make it a reward").
+- 22 Dec: **24 people at most from newcomers; children who grow up are not limited** ("Maybe maximum 24 total and no newcoming but child that grow into adult can be unlimited").
+- 23 Dec: **An empty workplace makes half, the same at every level** ("I want it to be all the way the same across all level").
+- 23 Dec: **Electric buildings need one short check a day and then run at full output** ("for the worker to only work on the electric building for a little bit in a day and it will have full output the whole day"). All four built in 3D.638.
+
 ## Text and tone
 - 12 Nov: Building notes: the joke first, the fact second ("leave it as it").
 - 13 Nov: Everywhere else (field notes, items, guide, descriptions): facts first, the joke last. Items: numbers first, the funny line last in italics.
@@ -354,3 +360,4 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 16 Dec (owner: "no more land to choose from, no more difficult or different catch. Just one game mode."): a new game has one land, the farm (Ben's uncle's, reached from Route 9 by a county road), one mode and no twists. The land, mode and twist pickers go from the new-game setup; old saves keep what they had.
 - 22 Dec: **Item icons are detailed stickers** (owner: "Stickers but a little more details"; picked over the painted item-page pictures and plain signs): white edge, thick dark outline, as the top bar's icons. This replaces the small 3D model pictures in the Inventory grid. Built in 3D.629.
 - 22 Dec (owner, on the card "What should happen to Moth's radio?"): **"Keep only his story moments"**. No daily shows, no level-up lines; tips go to the group chat, trader and newcomer news to notifications, faction warnings to their text threads (W330, 3D.632). This replaces "the radio is the tutorial" and the morning and dusk shows of `09-STORY.md` section 12.
+- 23 Dec (owner): **"The introduce of moth radio doesn't need to be a cut scenes. Use the messaging app if anything"**. The radio man's first evening is texts in The Haven; no scene, no radio card (W332, 3D.639).

@@ -1,0 +1,48 @@
+NEW L15.json beds x1 seed 1 born 39 grown 37 {'start': 3, 'gate': 1, 'grown': 23} None []
+    124 L16 pop29 kids2 beds29 fd52 wt68 shortF0 shortW0 ms/h651 dead5 left12 mood92
+NEW L15.json beds x1 seed 1 born 43 grown 39 {'start': 3, 'gate': 1, 'grown': 25} None []
+    129 L17 pop33 kids4 beds35 fd53 wt61 shortF2 shortW0 ms/h665 dead5 left12 mood96
+NEW L15.json beds x1 seed 1 born 48 grown 45 {'grown': 28, 'start': 3, 'gate': 1} None []
+    134 L20 pop38 kids3 beds39 fd151 wt103 shortF0 shortW0 ms/h1384 dead5 left12 mood85
+NEW L15.json beds x1 seed 1 born 51 grown 51 {'grown': 36, 'start': 3, 'gate': 1} None []
+    140 L20 pop40 kids0 beds40 fd82 wt98 shortF0 shortW0 ms/h2328 dead5 left12 mood70
+NEW L15.json beds x1 seed 1 born 56 grown 53 {'grown': 37, 'start': 3, 'gate': 1} None []
+    145 L20 pop44 kids3 beds44 fd55 wt132 shortF0 shortW0 ms/h3505 dead6 left12 mood91
+NEW L15.json beds x1 seed 1 born 59 grown 58 {'grown': 42, 'start': 3, 'gate': 1} None []
+    150 L20 pop47 kids1 beds47 fd37 wt199 shortF0 shortW0 ms/h2845 dead6 left12 mood51
+NEW L15.json beds x4 seed 1 born 45 grown 41 {'start': 3, 'grown': 28, 'gate': 1} None []
+    124 L15 pop36 kids4 beds84 fd47 wt56 shortF0 shortW0 ms/h685 dead4 left12 mood67
+NEW L15.json beds x4 seed 1 born 55 grown 47 {'start': 3, 'grown': 34, 'gate': 1} None []
+    129 L17 pop46 kids8 beds84 fd38 wt25 shortF0 shortW10 ms/h623 dead4 left12 mood86
+NEW L15.json beds x4 seed 1 born 68 grown 59 {'start': 2, 'grown': 44, 'gate': 1} None []
+    134 L19 pop59 kids9 beds84 fd159 wt106 shortF0 shortW0 ms/h1185 dead4 left12 mood85
+NEW L15.json beds x4 seed 1 born 97 grown 82 {'start': 3, 'grown': 69, 'gate': 1} None []
+    140 L20 pop88 kids15 beds88 fd46 wt11 shortF0 shortW2 ms/h3293 dead4 left12 mood59
+NEW L15.json beds x4 seed 1 born 99 grown 97 {'grown': 80, 'start': 2, 'gate': 1} None []
+    145 L20 pop85 kids2 beds88 fd9 wt21 shortF29 shortW14 ms/h5770 dead6 left15 mood20
+NEW L15.json beds x4 seed 1 born 105 grown 102 {'grown': 81, 'start': 2, 'gate': 1} None []
+    150 L20 pop87 kids3 beds88 fd3 wt16 shortF68 shortW7 ms/h3159 dead6 left19 mood68
+NEW L20.json beds x1 seed 1 born 48 grown 45 {'grown': 30, 'start': 3, 'gate': 1} None []
+    139 L20 pop37 kids3 beds37 fd83 wt171 shortF0 shortW0 ms/h954 dead5 left12 mood51
+NEW L20.json beds x1 seed 1 born 52 grown 48 {'grown': 32, 'start': 3, 'gate': 1} None []
+    144 L20 pop40 kids4 beds43 fd91 wt199 shortF0 shortW0 ms/h655 dead5 left12 mood65
+NEW L20.json beds x1 seed 1 born 56 grown 53 {'grown': 35, 'start': 3, 'gate': 1} None []
+    149 L20 pop42 kids3 beds47 fd86 wt182 shortF0 shortW0 ms/h1483 dead7 left12 mood37
+NEW L20.json beds x1 seed 1 born 62 grown 57 {'grown': 38, 'start': 3, 'gate': 1} None []
+    154 L20 pop47 kids5 beds48 fd70 wt251 shortF0 shortW0 ms/h1730 dead7 left12 mood45
+NEW L20.json beds x1 seed 1 born 63 grown 63 {'grown': 40, 'start': 3, 'gate': 1} None []
+    159 L20 pop47 kids0 beds48 fd188 wt224 shortF0 shortW0 ms/h2982 dead7 left12 mood80
+NEW L20.json beds x1 seed 1 born 65 grown 64 {'grown': 40, 'gate': 1, 'start': 3} None []
+    164 L20 pop48 kids1 beds48 fd195 wt193 shortF0 shortW0 ms/h2895 dead8 left12 mood85
+NEW L20.json beds x4 seed 1 born 55 grown 49 {'grown': 32, 'start': 3, 'gate': 1} None []
+    139 L20 pop45 kids6 beds112 fd74 wt181 shortF0 shortW0 ms/h816 dead5 left12 mood70
+NEW L20.json beds x4 seed 1 born 69 grown 59 {'grown': 45, 'start': 3, 'gate': 1} None []
+    144 L20 pop59 kids10 beds112 fd83 wt179 shortF0 shortW0 ms/h816 dead5 left12 mood84
+NEW L20.json beds x4 seed 1 born 88 grown 76 {'grown': 61, 'start': 3, 'gate': 1} None []
+    149 L20 pop77 kids12 beds112 fd58 wt202 shortF0 shortW0 ms/h2107 dead6 left12 mood82
+NEW L20.json beds x4 seed 1 born 113 grown 101 {'grown': 85, 'start': 3, 'gate': 1} None []
+    154 L20 pop101 kids12 beds112 fd12 wt198 shortF17 shortW0 ms/h4845 dead6 left12 mood41
+NEW L20.json beds x4 seed 1 born 127 grown 117 {'grown': 98, 'start': 3, 'gate': 1} None []
+    159 L20 pop112 kids10 beds112 fd55 wt174 shortF8 shortW0 ms/h5804 dead6 left13 mood74
+NEW L20.json beds x4 seed 1 born 129 grown 127 {'grown': 105, 'start': 3, 'gate': 1} None []
+    164 L20 pop111 kids2 beds112 fd39 wt134 shortF22 shortW0 ms/h4699 dead6 left16 mood60
