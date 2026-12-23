@@ -245,9 +245,10 @@ function checkNote(b) {   /* the panel's words */
   return S.sv.some((x) => x.hp > 0 && checkJobs(b).includes(x.job)) ? 'Waiting for its daily check' : `Needs a ${checkJobs(b)[0]} in town`;
 }
 const genFuel = (b) => { const q = checker(b); return .125 * (q && q.job === 'Mechanic' ? (hasSkill(q, 'fuelSaver') ? .5 : .75) : 1); };   /* 3D.77: a Mechanic saves fuel */
+const genPower = (g) => { const q = checker(g); return POWER_PER_GEN * emptyK(g) + (q && hasSkill(q, 'gearhead') ? 2 : 0) + (q && hasSpec(q, 'electrician') ? 2 : 0); };
 let genRun = [];   /* the Generators running this hour (not saved: rebuilt by powerTick) */
 function powerGrid() {   /* 3D.77: which powered buildings get power (hourly, on load, and when buildings change) */
-  const sup = (S.power ? genRun.filter((g) => world.buildings.includes(g) && !g.burnt).reduce((a, g) => { const q = checker(g); return a + POWER_PER_GEN * emptyK(g) + (q && hasSkill(q, 'gearhead') ? 2 : 0) + (q && hasSpec(q, 'electrician') ? 2 : 0); }, 0) : 0) + renewPower();
+  const sup = (S.power ? genRun.filter((g) => world.buildings.includes(g) && !g.burnt).reduce((a, g) => a + genPower(g), 0) : 0) + renewPower();
   const users = world.buildings.filter((b) => DEFS[b.type] && DEFS[b.type].power && !b.burnt).sort((a, b) => POWER_ORDER.indexOf(a.type) - POWER_ORDER.indexOf(b.type));
   let left = sup, need = 0; const off = [];
   for (const b of users) { const n = DEFS[b.type].power; need += n; b.pw = left >= n; if (b.pw) left -= n; else off.push(DEFS[b.type].name); }

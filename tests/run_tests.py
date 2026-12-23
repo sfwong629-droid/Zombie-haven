@@ -170,7 +170,7 @@ async def t_economy(br, port, t):   # V2.35: resource panels, building status, s
     r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,out={};const farm=W.buildings.find(b=>b.type==='farm');
       for(const q of S.sv)if(q.job==='Farmer'||q.job==='Civilian'){q.job='Guard';}ZH.autoStaff();ZH.showBuildingInfo(farm);   /* 3D.67: a Civilian would cover the farm, so nobody is left who can */const tx=document.getElementById('ib').textContent;
       out.noFarmer=/No Farmer assigned/.test(tx)&&/base output/.test(tx)&&!/needs Farmer/.test(tx);
-      const sy=W.buildings.find(b=>b.type==='water');S.sv[0].job='Farmer';ZH.autoStaff();ZH.showBuildingInfo(sy);const w=document.getElementById('bWorker');out.worker=!!w;if(w){w.click();out.unit=ZH.selected&&ZH.selected.kind==='unit'}
+      const sy=W.buildings.find(b=>b.type==='water');for(const b of W.buildings)if(b.type==='farm')b.noStaff=true;/* gardens get the first Farmer; here it is the water's turn */S.sv[0].job='Farmer';ZH.autoStaff();ZH.showBuildingInfo(sy);const w=document.getElementById('bWorker');out.worker=!!w;if(w){w.click();out.unit=ZH.selected&&ZH.selected.kind==='unit'}
       return out}""")
     t.ok(r['noFarmer'], 'a farm without a Farmer says so plainly (and that it runs at base output)')
     t.ok(r['worker'] and r['unit'], "tapping a building's worker opens that survivor")
