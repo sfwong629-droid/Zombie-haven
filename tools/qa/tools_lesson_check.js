@@ -37,7 +37,7 @@ const waitLesson = async (p) => { let s; for (let i = 0; i < 40; i++) { await p.
     await p.click('#lesPlay'); await p.waitForTimeout(500); s = await st(p);
     const after = await p.evaluate(() => ({ nb: ZH.world.buildings.length, sel: !!document.querySelector('#confirmBar[style*="block"]'), fight: ZH.S.tut.fight }));
     ok(!s.on && !s.paused && after.nb === nB && !after.sel, `${n}: Play: nothing was taken down, the tool is put away: ${JSON.stringify(after)}`);
-    await p.evaluate(() => { ZH.tutTick(); ZH.hvFlush(); }); ok(await p.evaluate(() => !!ZH.S.tut.fight), `${n}: the first fight comes next`);
+    await p.evaluate(() => { ZH.tutTick(); ZH.hvFlush(); }); ok(await p.evaluate(() => !!ZH.S.tut.gear && !ZH.S.tut.fight), `${n}: the combat lesson comes next`);
     ok(!errs.length, `${n}: no page errors ${JSON.stringify(errs)}`); await p.close();
   }
   await b.close(); console.log(bad ? `tools_lesson_check: ${bad} FAIL` : 'tools_lesson_check: all OK'); process.exit(bad ? 1 : 0);

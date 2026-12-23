@@ -395,6 +395,7 @@ function petTick() {   /* every 30 ticks: dogs bark at sneaking raiders near the
   for (const s of S.sv) { if (!s.pet || s.pet.kind !== 'dog' || s.hp <= 0 || s.mode === 'away') continue;
     for (const z of S.z) if (z.human && z.hp > 0 && z.mode === 'rsneak' && !z.barked && dist(z.w, s.w) < 4.5) { z.barked = true; SFX('woof'); S.alert = Math.max(S.alert, 900); floats.push({ w: { ...s.w }, t: 'WOOF!', col: '#ffe38a', a: 70 }); if ((S.barkT || 0) < tick) { S.barkT = tick + 600; note('routine', `${s.pet.name} is barking — raiders spotted near ${s.name}!`); } } }
 }
+const petCount = () => (S.pets || []).length + S.sv.filter((q) => q.pet).length;   /* every pet in town, with an owner or waiting: each eats half a ration */
 function petDaily() {
   for (const s of S.sv) { if (!s.pet || s.hp <= 0) continue;
     if (s.pet.kind === 'dog' && dogRole(s) === 'companion') { s.sat = Math.min(100, (s.sat || 0) + 2); moodAdd(s, 2, s.pet.name + ' the dog'); }   /* 3D.104 companion dog; owner 20 Dec: pets toned down (+4 to +2) */
@@ -419,8 +420,9 @@ function petSheet(kind) {
 const PETPOS = new WeakMap();
 function petPos(s) {   /* trails a little behind its owner */
   const at = s.opOn ? opPt(s.opOn.p, 1.25) : { x: s.w.x + .36, y: s.w.y - .12 };   /* its owner is on an Outpost: it waits at the foot of the ladder, inside the wall */
-  let p = PETPOS.get(s); const tx = at.x, ty = at.y; if (!p) { p = { w: { x: tx, y: ty } }; PETPOS.set(s, p); }
-  const dx = tx - p.w.x, dy = ty - p.w.y, d = Math.hypot(dx, dy); if (d > 3) { p.w.x = tx; p.w.y = ty; } else if (d > .05) { const k = Math.min(1, .06 + d * .05); p.w.x += dx * k; p.w.y += dy * k; }
+  let p = PETPOS.get(s); const tx = at.x, ty = at.y, now = performance.now(); if (!p) { p = { w: { x: tx, y: ty }, t: now }; PETPOS.set(s, p); }
+  const dt = Math.min(.25, Math.max(0, (now - (p.t || now)) / 1000)) * simSpeed; p.t = now;   /* 23 Dec: by the clock, not per frame (it was .06 of the gap a frame: fast on a quick phone, slow on a slow one) */
+  const dx = tx - p.w.x, dy = ty - p.w.y, d = Math.hypot(dx, dy); if (d > 3) { p.w.x = tx; p.w.y = ty; } else if (d > .05) { const k = Math.min(1, 1 - Math.exp(-dt * (3.6 + d * 3))); p.w.x += dx * k; p.w.y += dy * k; }
   p.moving = d > .08; return p;
 }
 function drawPix(key, img, frame, fw, fh, p, flip, noShadow = false) {   /* same sharp-bilinear path as drawSheet, with a pet-sized shadow */
