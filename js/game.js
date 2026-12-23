@@ -235,6 +235,9 @@ function drawCombatFocus() {   // selected fighter: line to the target, ring on 
    and a Dungeon Village 2 style LEVEL UP burst over the head. The 2D look keeps the old flat bars and pixel font. */
 
 const hudU = () => Math.max(.72, Math.min(1.5, cam.z * .82)), HUD_SMALL = .8;   /* V3D.21: HP bars, damage numbers, LEVEL UP and emoji bubbles 20% smaller */
+/* Owner, 23 Dec: "make this automatically be smaller when you zoom in. Same for the floating status of the building": the collect bubble and every sign
+   over a building used to grow with the zoom (up to 4x). They are biggest at the normal town view and get smaller from there in; .9 keeps the count readable. */
+const signZ = () => cam.z <= 1.1 ? Math.max(.75, cam.z) : Math.max(.9, 1.1 * Math.pow(1.1 / cam.z, .35));
 /* 3D.122 owner: no rings anywhere: a small arrow over the head marks who is selected or targeted, and it spins */
 function spinArrow(x, y, col, sz = 1) { const t = performance.now() / 1000, c = Math.cos(t * 3.2), w = 7 * sz * Math.max(.12, Math.abs(c)), yy = y - Math.sin(t * 4) * 2.2 * sz, h = 9 * sz;
   ctx.save(); ctx.beginPath(); ctx.moveTo(x - w, yy - h); ctx.lineTo(x + w, yy - h); ctx.lineTo(x, yy); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); if (c < 0) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill(); }
@@ -653,8 +656,8 @@ function clayBadge(cx, cy, z, icon, dot, count) { if (S.cut) return;   /* W321: 
 function drawStaffBadge(b) {   /* V2.36 building status: producers get a ring that fills with real output toward the next unit (bright while worked);
    facilities show how many are inside; problems get a marker. Everything comes from the simulation state. */
   const d = DEFS[b.type], r = { anchor: project(b.x + b.w, b.y + b.h) }; if (!d) return;
-  if (b.burnt) { if ((r.anchor)) { const z = Math.max(.75, cam.z) * .8, pul = 1 + .1 * Math.sin(tick / 6); clayBadge(r.anchor.x, r.anchor.y - TWs() * (b.w + b.h) * .5 * .62 - 20 * z, z * pul, 'wrench', '#e8584a', 0); } return; }   /* 3D.30: wrecked buildings show a pulsing repair marker */
-  const z = Math.max(.75, cam.z) * ((.7)), cx = r.anchor.x, cy = r.anchor.y - TWs() * (b.w + b.h) * .5 * .62, fi = FAM_ICON[d.fam], R = 9 * z;   /* V3D.21: cozy markers 30% smaller */
+  if (b.burnt) { if ((r.anchor)) { const z = signZ() * .8, pul = 1 + .1 * Math.sin(tick / 6); clayBadge(r.anchor.x, r.anchor.y - TWs() * (b.w + b.h) * .5 * .62 - 20 * z, z * pul, 'wrench', '#e8584a', 0); } return; }   /* 3D.30: wrecked buildings show a pulsing repair marker */
+  const z = signZ() * .7, cx = r.anchor.x, cy = r.anchor.y - TWs() * (b.w + b.h) * .5 * .62, fi = FAM_ICON[d.fam], R = 9 * z;   /* V3D.21: cozy markers 30% smaller */
   {   /* V3D.17 fewer markers: a building shows nothing unless it needs you (under attack, damaged, no worker, dry, unpaid), is selected, or you zoom right in */
     const hp = bHp(b), hit = tick - (b.lastHit || -9999) < 240, sel = selected && selected.ref === b, prob = (d.slot && !b.staff) || (d.fam === 'farm' && b.dry) || b.unpaid;
     if (hit || hp < b.max) { const w = 46 * z, h = 7 * z, y = cy + 2 * z; ctx.save(); ctx.beginPath(); ctx.roundRect(cx - w / 2, y, w, h, h / 2); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke();
@@ -5209,7 +5212,10 @@ function collectBonus(b) { statAdd('trays');
   S[r] = (S[r] || 0) + got; b.bonus = Math.max(0, b.bonus - got); b.trayFull = false; if (r !== 'rp') flow(r, TAP_COLLECT ? DEFS[b.type].name : 'Collected bonus', got); if (r === 'water' || r === 'food') { S.produced += got; dayLog[r === 'food' ? 'foodIn' : 'waterIn'] += got; }   /* 3D.164 play-test (4 testers): the day summary always read 'Food +0.0': produce collected from the trays was never counted */
   floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .3 }, t: `+${Math.round(got)} ${BONUS_RES[r]}`, col: '#C6FF4D', a: 90, big: true }); SFX('reward'); S.collected = (S.collected || 0) + 1; ui(); return true;
 }
-function hitBonus(px, py) { for (const b of world.buildings) { const c = b._cb; if (c && tick - c.t < 8 && Math.hypot(px - c.x, py - c.y) < c.r * 1.5) return b; } return null; }
+/* the bubbles are small when zoomed in, so a finger gets at least TAP_R px around the middle; the nearest bubble wins */
+const TAP_R = 22;
+function hitSign(px, py, pick, k) { let best = null, bd = 1e9; for (const b of world.buildings) { const c = pick(b); if (!c) continue; const d = Math.hypot(px - c.x, py - c.y); if (d < Math.max(TAP_R, c.r * k) && d < bd) { bd = d; best = b; } } return best; }
+function hitBonus(px, py) { return hitSign(px, py, (b) => b._cb && tick - b._cb.t < 8 ? b._cb : null, 1.5); }
 function drawBonus(b, cx, cy, z) {   /* white glass bubble with the resource icon and the amount, bobbing; tappable */
   const n = Math.floor(b.bonus || 0); if (n < 1 || !window.ZHIcons) return; const full = TAP_COLLECT && b.trayFull; const im = ZHIcons.img({ water: 'water', food: 'fresh', mat: 'parts', wood: 'wood', stone: 'stone', rp: 'research' }[b.bonusRes]);
   const r = (full ? 22 : 19) * z, x = cx, y = cy - 58 * z + Math.sin(tick / (full ? 5 : 10) + b.x) * (full ? 4 : 2.5) * z;
@@ -5248,7 +5254,7 @@ function collectNight(b) {
   S[r] = (S[r] || 0) + ns.n; if (r !== 'rp') flow(r, 'Night shift', ns.n); b.ns = null; S.nsTaps = (S.nsTaps || 0) + 1;
   floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .3 }, t: `+${ns.n} ${NS_SIGN[r]}`, col: '#b9ccff', a: 90, big: true }); SFX('reward'); ui(); return true;
 }
-function hitNight(px, py) { const now = performance.now(); for (const b of world.buildings) { const c = b._ns; if (c && c.ready && now - c.ms < 600 && Math.hypot(px - c.x, py - c.y) < c.r * 1.6) return b; } return null; }
+function hitNight(px, py) { const now = performance.now(); return hitSign(px, py, (b) => b._ns && b._ns.ready && now - b._ns.ms < 600 ? b._ns : null, 1.6); }
 function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job runs; a white bubble with a moon-blue rim when it is done */
   const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
   ctx.save();
@@ -11904,11 +11910,11 @@ function celebrate(b, d, from) {
 const doneFx = [];
 function drawSites() {   /* progress pill + time left over each site, a bouncing hammer, and a burst when one finishes */
   const u = hudU(), tw = TWs();
-  for (const { j: st, b: bb } of jobList()) {   /* V3D.23: sites and upgrades; "need" text until every material is in */
+  for (const { j: st, b: bb } of jobList()) { const u = Math.min(hudU(), signZ() * .82);   /* smaller as you zoom in, like the other signs over buildings */   /* V3D.23: sites and upgrades; "need" text until every material is in */
     const c = project(bb.x + bb.w / 2, bb.y + bb.h / 2), top = c.y - (1.1 + .25 * Math.max(bb.w, bb.h)) * tw * .55, ready = jobReady(st), mi = jobMiss(st);
     const tot = Object.values(st.need).reduce((a, v) => a + v, 0) || 1, gotN = Object.entries(st.need).reduce((a, [k, v]) => a + Math.min(v, st.got[k] || 0), 0);
     const k = ready ? 1 - st.cons / st.dur : gotN / tot;
-    const o = { hp: k, max: 1 }; o._ghost = k; hpPill(o, c.x + 4 * u, top, { col: ready ? '#f2b84a' : '#c9a36a', w: 46 });
+    const o = { hp: k, max: 1 }; o._ghost = k; hpPill(o, c.x + 4 * u, top, { u, col: ready ? '#f2b84a' : '#c9a36a', w: 46 });
     const secs = Math.ceil(st.cons / 60 / simSpeedNow()), txt = !ready ? 'need ' + costShort(mi) : secs >= 60 ? Math.floor(secs / 60) + 'm ' + String(secs % 60).padStart(2, '0') + 's' : secs + 's';
     hudText((st.to ? '⬆ ' : '') + txt, c.x + 4 * u, top - 4 * u, `600 ${Math.round(12 * u)}px Fredoka, Nunito, sans-serif`, ready ? '#fff8ec' : '#ffe0b0', '#5a3f31', 3.2 * u);
     if (ready) { const hb = Math.abs(Math.sin(tick / 9)) * 5 * u; ctx.save(); ctx.font = `${Math.round(17 * u)}px sans-serif`; ctx.textAlign = 'center'; ctx.translate(c.x - 24 * u, top + 6 * u - hb); ctx.rotate(-.6 + Math.abs(Math.sin(tick / 9)) * .9); ctx.fillText('🔨', 0, 0); ctx.restore(); }
