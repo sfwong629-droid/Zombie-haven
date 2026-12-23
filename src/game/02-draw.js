@@ -107,6 +107,9 @@ function drawCombatFocus() {   // selected fighter: line to the target, ring on 
    and a Dungeon Village 2 style LEVEL UP burst over the head. The 2D look keeps the old flat bars and pixel font. */
 
 const hudU = () => Math.max(.72, Math.min(1.5, cam.z * .82)), HUD_SMALL = .8;   /* V3D.21: HP bars, damage numbers, LEVEL UP and emoji bubbles 20% smaller */
+/* Owner, 23 Dec: "make this automatically be smaller when you zoom in. Same for the floating status of the building": the collect bubble and every sign
+   over a building used to grow with the zoom (up to 4x). They are biggest at the normal town view and get smaller from there in; .9 keeps the count readable. */
+const signZ = () => cam.z <= 1.1 ? Math.max(.75, cam.z) : Math.max(.9, 1.1 * Math.pow(1.1 / cam.z, .35));
 /* 3D.122 owner: no rings anywhere: a small arrow over the head marks who is selected or targeted, and it spins */
 function spinArrow(x, y, col, sz = 1) { const t = performance.now() / 1000, c = Math.cos(t * 3.2), w = 7 * sz * Math.max(.12, Math.abs(c)), yy = y - Math.sin(t * 4) * 2.2 * sz, h = 9 * sz;
   ctx.save(); ctx.beginPath(); ctx.moveTo(x - w, yy - h); ctx.lineTo(x + w, yy - h); ctx.lineTo(x, yy); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); if (c < 0) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill(); }
@@ -525,8 +528,8 @@ function clayBadge(cx, cy, z, icon, dot, count) { if (S.cut) return;   /* W321: 
 function drawStaffBadge(b) {   /* V2.36 building status: producers get a ring that fills with real output toward the next unit (bright while worked);
    facilities show how many are inside; problems get a marker. Everything comes from the simulation state. */
   const d = DEFS[b.type], r = { anchor: project(b.x + b.w, b.y + b.h) }; if (!d) return;
-  if (b.burnt) { if ((r.anchor)) { const z = Math.max(.75, cam.z) * .8, pul = 1 + .1 * Math.sin(tick / 6); clayBadge(r.anchor.x, r.anchor.y - TWs() * (b.w + b.h) * .5 * .62 - 20 * z, z * pul, 'wrench', '#e8584a', 0); } return; }   /* 3D.30: wrecked buildings show a pulsing repair marker */
-  const z = Math.max(.75, cam.z) * ((.7)), cx = r.anchor.x, cy = r.anchor.y - TWs() * (b.w + b.h) * .5 * .62, fi = FAM_ICON[d.fam], R = 9 * z;   /* V3D.21: cozy markers 30% smaller */
+  if (b.burnt) { if ((r.anchor)) { const z = signZ() * .8, pul = 1 + .1 * Math.sin(tick / 6); clayBadge(r.anchor.x, r.anchor.y - TWs() * (b.w + b.h) * .5 * .62 - 20 * z, z * pul, 'wrench', '#e8584a', 0); } return; }   /* 3D.30: wrecked buildings show a pulsing repair marker */
+  const z = signZ() * .7, cx = r.anchor.x, cy = r.anchor.y - TWs() * (b.w + b.h) * .5 * .62, fi = FAM_ICON[d.fam], R = 9 * z;   /* V3D.21: cozy markers 30% smaller */
   {   /* V3D.17 fewer markers: a building shows nothing unless it needs you (under attack, damaged, no worker, dry, unpaid), is selected, or you zoom right in */
     const hp = bHp(b), hit = tick - (b.lastHit || -9999) < 240, sel = selected && selected.ref === b, prob = (d.slot && !b.staff) || (d.fam === 'farm' && b.dry) || b.unpaid;
     if (hit || hp < b.max) { const w = 46 * z, h = 7 * z, y = cy + 2 * z; ctx.save(); ctx.beginPath(); ctx.roundRect(cx - w / 2, y, w, h, h / 2); ctx.fillStyle = '#fff8ec'; ctx.fill(); ctx.lineWidth = 2 * z; ctx.strokeStyle = '#5a3f31'; ctx.stroke();
