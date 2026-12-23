@@ -473,7 +473,7 @@ const RANK_REQ = [null, { ren: 60, flow: 2, events: 1, build: 'canteen', people:
    celebrated steps, territory and storage grow with the level, and the Banner gates level 5 -> 6 and 10 -> 11. The old star rank is kept
    underneath (every 3 levels = one old rank) so the buildings, threat ceiling and room for people it drives keep their balance. */
 const lvlOfRank = (r) => 1 + 3 * Math.max(0, (r || 1) - 1);   /* the level where an old star rank begins */
-const LV_MAX = 20, LV_REQ = [null, { people: 6, bld: 6 }, { people: 7, bld: 8 }, { people: 8, bld: 10 }, { people: 9, bld: 13 }, { people: 11, bld: 16 }, { people: 12, bld: 18 }, { people: 13, bld: 21 },
+const LV_MAX = 20, LV_REQ = [null, { people: 5, bld: 6 }, { people: 6, bld: 8 }, { people: 7, bld: 10 }, { people: 8, bld: 13 }, { people: 10, bld: 16 }, { people: 12, bld: 18 }, { people: 13, bld: 21 },
   { people: 15, bld: 24 }, { people: 16, bld: 26 }, { people: 17, bld: 29 }, { people: 19, bld: 32 }, { people: 20, bld: 34 }, { people: 21, bld: 37 }, { people: 23, bld: 40 },
   { people: 25, bld: 43 }, { people: 27, bld: 46 }, { people: 29, bld: 49 }, { people: 31, bld: 52 }, { people: 33, bld: 55 }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
 const ERAS = [{ n: 'I', name: 'The Camp', from: 1, to: 5 }, { n: 'II', name: 'The Settlement', from: 6, to: 10 }, { n: 'III', name: 'The Town', from: 11, to: 15 }, { n: 'IV', name: 'The City', from: 16, to: 20 }];
