@@ -918,7 +918,7 @@ function buildFarm() {
   // ---- the fences, the hay bales
   farmFence(P, [[1.5, 5.6], [1.5, 9.2], [2.6, 12.2]], 3); farmFence(P, [[17.6, 5.1], [17.6, 7.9]], 9); farmFence(P, [[6.2, 10.2], [6.2, 11.9]], 21);
   { const bale = (x, z, ry = 0, up = 0) => { P.put(cyl(.6, .6, 1.0, 12), up ? '#a8903c' : '#c4a34c', M4(x, .6, z, ry, 0, Math.PI / 2)); P.put(cyl(.605, .605, .02, 12), '#8a7430', M4(x, .6, z, ry, 0, Math.PI / 2)); };
-    for (const [x, y, r] of [[17.2, 8.4, .4], [6.2, 10.7, 1.1]]) bale(x * T, y * T, r, hash(x, y) > .6 ? 1 : 0); }
+    for (const [x, y, r] of F.bales) bale(x * T, y * T, r, hash(x, y) > .6 ? 1 : 0); }
   P.build(farmGroup, .02, true, 24); PF.build(farmGroup, 0, false, 24);
   // ---- the fields: square plots in a grid, crop rows gone to seed. They stop at the town's edge as the territory grows.
   { const Q = new Parts(), inTown = (x, y) => x >= B.x0 - 0 && x <= B.x1 && y >= B.y0 && y <= B.y1;
@@ -2925,6 +2925,7 @@ function personAnim(a, s, dt) {
   if (anim === 'collapse') { a.play('collapse', true); return; }
   if (s.mode === 'greet' && a.acts.wave && !a.isMov()) { a.attacking = false; a.setWeapon(null); a.play('wave'); return; }   /* 3D.134 the newcomer at the edge of town: the real wave */
   if (s.mode === 'rescueCarry') { a.setWeapon(null); a.play('rescue'); return; }
+  if (s.mode === 'clean') { a.attacking = false; a.setWeapon(null); if (s.clP === 'load' || s.clP === 'drop') { const k = s.clP + s.clB + (s.clL || []).length; if (a.clK !== k) { a.clK = k; a.play(a.acts.pickup ? 'pickup' : 'idle', true, true); } else if (a.cur && !a.cur.isRunning()) a.play('idle'); } else { a.clK = null; a.play(a.isMov() ? 'rescue' : 'idle'); } return; }   /* the clean-up: pushing the cart, bending down to a body */
   if (s.para > 0 && a.acts.grabbed) { a.attacking = false; a.play('grabbed'); return; }   /* 3D.107 hooked by a Lasher: struggles, breaks free */
   if (s.reloadT > 0 && hold === 'gun' && !a.isMov() && a.acts.gun_reload) { a.attacking = false; a.play('gun_reload'); return; }   /* 3D.107 the real rifle reload */   /* 3D.30: pushing the cart wins over the carry clip */
   { const sp = G.simSpeed ? G.simSpeed() : 1; if (anim === 'walk' && !hold && !s.carrying && a.acts.run && a.spd > (a.name === 'run' ? 1.6 : 1.8) * sp) { a.attacking = false; a.setWeapon(null); a.play('run'); return; } }   /* 3D.123 owner: anyone hurrying (faster than a walk) runs; women's hurried hip-sway walk looked sped up */
@@ -3010,8 +3011,8 @@ function syncPeople(dt, vis) {
     setHair(a, s);   /* 3D.31 */
     if (s.denny && !a.dennyOn && s.w) dennyLook(a);   /* 3D.560 Denny Marsh in the Haven (Path B): his hairnet, apron and name tag, as at Greenwater */
     if (s.show) survivorShow(a, s); else personAnim(a, s, dt); a.setMood(s.emo && s.emo.face);
-    { const pushing = s.mode === 'rescueCarry' && s.carrying; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer
-      if (a.cart) { a.cart.visible = pushing; if (pushing) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
+    { const clean = s.mode === 'clean', still = clean && (s.clP === 'load' || s.clP === 'drop'), pushing = (s.mode === 'rescueCarry' && s.carrying) || clean; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer, or of someone clearing bodies (it stands still while they load it)
+      if (a.cart) { const was = a.cart.visible; a.cart.visible = !!pushing; if (pushing && !(still && was)) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
     { const wn = a.weapon && a.w[a.weapon]; if (wn) { if (!wn.userData.q0) wn.userData.q0 = wn.quaternion.clone();   // V3D.16 reload: the gun tips down and rattles
         if (s.reloadT > 0 && !a.isMov() && !a.acts.gun_reload) { a.play(WCLASS[a.weapon] === 'gun' ? 'gun_hold_idle' : 'melee_hold_idle'); wn.quaternion.copy(wn.userData.q0).multiply(_rq.setFromEuler(_re.set(-.9 + .18 * Math.sin(performance.now() / 60), 0, .25))); } else wn.quaternion.copy(wn.userData.q0); } } if (a.beam && a.beam.visible && !(G.S.sh && G.S.sh.view && G.S.sh.gloom) && (s.sleeping || s.mode === 'campfire' || s.mode === 'chat' || s.mode === 'useFacility' || s.mode === 'work' || s.mode === 'hospital' || s.mode === 'down' || (!a.isMov() && !['chase', 'attack', 'recover', 'postCombat'].includes(s.mode) && s.purpose !== 'patrol'))) a.beam.visible = false;   /* 3D.62 owner: the flashlight's orange pool stayed on round people asleep or standing about; it's on only while they walk or fight at night */ tickMixer(a, dt, vis); if (TRACK.on) trackActor(a, s, dt);
   }
@@ -3106,28 +3107,32 @@ function syncFallen(dt, vis, seen) {
   }
   for (const z of G.S.z) { const a = zeds.get(z); if (a && a.fell && z.hp > 0) { if (a.acts.knockdown) a.acts.knockdown.paused = false; a.fell = null; a.last = null; } }   /* back up: its own walk and idle take over */
 }
+function newZed(z) {   /* a zombie's 3D body, by its kind (also for a body lying in the town after a reload, syncBodies) */
+  let a;
+  if (z.mk && ZSRC[z.mk]) { a = zombieOwn(z.mk); a.setWeapon(null); a.setArmor(false); if (ZMODEL[z.mk].four) a.dogM = true; }   /* 3D.182 */
+  else if (z.type === 'raider' && zGat(z) && ZSRC.gatling) { a = zombieOwn('gatling'); a.setWeapon(null); a.setArmor(false); a.big = 1.2; }   /* the Toll Kings' leader: the Gatling Boss */
+  else if (z.type === 'boss' && ZSRC[ZBOSS[z.bk] || 'mutant']) { a = zombieOwn(ZBOSS[z.bk] || 'mutant'); a.setWeapon(null); a.setArmor(false); a.bossOwn = true; }
+  else if (z.type !== 'raider' && z.type !== 'dog' && z.type !== 'boss' && (ZVAR[z.type] || [z.type]).some((k) => ZSRC[k])) { a = zombieOwn(z.type, z.denny ? false : z.turned ? !!z.turned.fem : undefined); a.setWeapon(null); a.setArmor(false); }
+  else if (z.type === 'raider' && FAC_GEAR3D[z.fk || z.fac] && ARMOR3D[FAC_GEAR3D[z.fk || z.fac]] && !z.worker) { { const fg = FAC_GEAR3D[z.fk || z.fac], fm = MALE.v2 ? clothMaterial(false, fg, null, null, SUIT3D[fg] || null) : jobMaterial('Raider'); a = new Actor(MALE, fm, false, () => fm); } a.setWeapon(WMODEL[z.wpn] || 'bat'); a.setArmor(false); setArmor3D(a, FAC_GEAR3D[z.fk || z.fac]); }   /* 3D.141 each faction's own gear, fitted to the survivor body */
+  else if (z.type === 'raider') { a = new Actor(MALE, jobMaterial('Raider'), false, (e) => jobMaterial('Raider', e)); addHat(a, 'Raider'); const m = WMODEL[z.wpn] || 'bat'; a.setWeapon(m); a.setArmor(!!z.leader); }   /* 3D.104 the Toll Collector is bigger and armoured */
+  else if (z.type === 'dog') { a = (ZSRC.dog && zombieOwn('dog')) || new DogActor(); if (!a.dog) { a.dogM = true; a.setWeapon(null); a.setArmor(false); } }   /* 3D.32 box dog; 3D.80 the user's dog model */
+  else if (z.type === 'boss' && z.bk === 'stalker' && ZSRC.stalker) { a = zombieOwn('stalker'); a.setWeapon(null); a.setArmor(false); }   /* 3D.80 */
+  else if ((z.type === 'lasher' || z.type === 'rotbomb') && ZSRC[z.type]) { a = zombieOwn(z.type); a.setWeapon(null); a.setArmor(false); }   /* 3D.80 no weapons on any zombie */
+  else if (z.type === 'alpha') { a = zombieOwn('alpha') || zStandBy('brute', 0); a.setWeapon(null); a.setArmor(false); }
+  else if (z.type === 'riot' && ZSRC.riot) { a = zombieOwn('riot'); a.setWeapon(null); a.setArmor(false); }   /* 3D.39 */
+  else if (z.type === 'riot' && MALE.v2) { a = zombieV2('riot', false, (Math.random() * 4) | 0, true) || zStandBy('riot', 0); a.setWeapon(null); a.setArmor(true); addHat(a, 'SwatHelm', true); }
+  else { const v = (Math.random() * 4) | 0; a = (MALE.v2 && (z.turned ? zombieV2(z.type, !!(FEMALE3D && z.turned.fem), v, true) : zombieV2(z.type, FEMALE3D && Math.random() < .4, v))) || zStandBy(z.type, v, z.turned && z.turned.fem); a.setWeapon(null); a.setArmor(false); }
+  a.yaw = Math.random() * 6;
+  if (z.glow) for (const n of a.skin) { n.material = n.material.clone(); n.material.emissive = new THREE.Color(z.glow, z.glow, z.glow * 1.08); n.material.color = new THREE.Color(1, 1, 1).multiplyScalar(1 + z.glow * .8); }   /* overnight 20 Dec (owner: "the Head of Security reads as a dark blob in the lit room"): a Stronghold test boss with glow lights his own skin a little (his own copy of the material, out of the night glow's list) */
+  return a;
+}
+const zedScale = (a, z) => { const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk]; return z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1); };
 function syncZombies(dt, vis) {
   const seen = new Set();
   for (const z of (G.S.sh ? G.S.z.concat(G.S.sh.zs) : G.S.z)) {   /* 3D.108 the stronghold's dead too */
     if ((z.hp <= 0 && !(z.fuseT > 0)) || !z.w) continue; seen.add(z); let a = zeds.get(z);   /* 3D.85 a dying Rotbomb stays up while it swells */
     if (!a && MALE.v2 && zWaiting(z)) continue;   /* 3D.126 its model is still loading: it appears a moment later */
-    if (!a) {
-      if (z.mk && ZSRC[z.mk]) { a = zombieOwn(z.mk); a.setWeapon(null); a.setArmor(false); if (ZMODEL[z.mk].four) a.dogM = true; }   /* 3D.182 */
-      else if (z.type === 'raider' && zGat(z) && ZSRC.gatling) { a = zombieOwn('gatling'); a.setWeapon(null); a.setArmor(false); a.big = 1.2; }   /* the Toll Kings' leader: the Gatling Boss */
-      else if (z.type === 'boss' && ZSRC[ZBOSS[z.bk] || 'mutant']) { a = zombieOwn(ZBOSS[z.bk] || 'mutant'); a.setWeapon(null); a.setArmor(false); a.bossOwn = true; }
-      else if (z.type !== 'raider' && z.type !== 'dog' && z.type !== 'boss' && (ZVAR[z.type] || [z.type]).some((k) => ZSRC[k])) { a = zombieOwn(z.type, z.denny ? false : z.turned ? !!z.turned.fem : undefined); a.setWeapon(null); a.setArmor(false); }
-      else if (z.type === 'raider' && FAC_GEAR3D[z.fk || z.fac] && ARMOR3D[FAC_GEAR3D[z.fk || z.fac]] && !z.worker) { { const fg = FAC_GEAR3D[z.fk || z.fac], fm = MALE.v2 ? clothMaterial(false, fg, null, null, SUIT3D[fg] || null) : jobMaterial('Raider'); a = new Actor(MALE, fm, false, () => fm); } a.setWeapon(WMODEL[z.wpn] || 'bat'); a.setArmor(false); setArmor3D(a, FAC_GEAR3D[z.fk || z.fac]); }   /* 3D.141 each faction's own gear, fitted to the survivor body */
-      else if (z.type === 'raider') { a = new Actor(MALE, jobMaterial('Raider'), false, (e) => jobMaterial('Raider', e)); addHat(a, 'Raider'); const m = WMODEL[z.wpn] || 'bat'; a.setWeapon(m); a.setArmor(!!z.leader); }   /* 3D.104 the Toll Collector is bigger and armoured */
-      else if (z.type === 'dog') { a = (ZSRC.dog && zombieOwn('dog')) || new DogActor(); if (!a.dog) { a.dogM = true; a.setWeapon(null); a.setArmor(false); } }   /* 3D.32 box dog; 3D.80 the user's dog model */
-      else if (z.type === 'boss' && z.bk === 'stalker' && ZSRC.stalker) { a = zombieOwn('stalker'); a.setWeapon(null); a.setArmor(false); }   /* 3D.80 */
-      else if ((z.type === 'lasher' || z.type === 'rotbomb') && ZSRC[z.type]) { a = zombieOwn(z.type); a.setWeapon(null); a.setArmor(false); }   /* 3D.80 no weapons on any zombie */
-      else if (z.type === 'alpha') { a = zombieOwn('alpha') || zStandBy('brute', 0); a.setWeapon(null); a.setArmor(false); }
-      else if (z.type === 'riot' && ZSRC.riot) { a = zombieOwn('riot'); a.setWeapon(null); a.setArmor(false); }   /* 3D.39 */
-      else if (z.type === 'riot' && MALE.v2) { a = zombieV2('riot', false, (Math.random() * 4) | 0, true) || zStandBy('riot', 0); a.setWeapon(null); a.setArmor(true); addHat(a, 'SwatHelm', true); }
-      else { const v = (Math.random() * 4) | 0; a = (MALE.v2 && (z.turned ? zombieV2(z.type, !!(FEMALE3D && z.turned.fem), v, true) : zombieV2(z.type, FEMALE3D && Math.random() < .4, v))) || zStandBy(z.type, v, z.turned && z.turned.fem); a.setWeapon(null); a.setArmor(false); }
-      a.yaw = Math.random() * 6; zeds.set(z, a);
-      if (z.glow) for (const n of a.skin) { n.material = n.material.clone(); n.material.emissive = new THREE.Color(z.glow, z.glow, z.glow * 1.08); n.material.color = new THREE.Color(1, 1, 1).multiplyScalar(1 + z.glow * .8); }   /* overnight 20 Dec (owner: "the Head of Security reads as a dark blob in the lit room"): a Stronghold test boss with glow lights his own skin a little (his own copy of the material, out of the night glow's list) */
-    }
+    if (!a) { a = newZed(z); zeds.set(z, a); }
     if (z.denny && !a.dennyOn) dennyLook(a);   /* 3D.560 */
     const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : (z.mode === 'zbash' && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
@@ -3135,15 +3140,15 @@ function syncZombies(dt, vis) {
     a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); tickMixer(a, dt, vis); if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75;   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
   }
   syncFallen(dt, vis, seen);   /* 3D.548 */
-  for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; a.stay = lieNow(); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
-  for (const [z, a] of zeds) if (!seen.has(z)) { zeds.delete(z); if (z.type === 'raider' || !a.lite || z.escaped || z.burst) { a.dispose(); continue; }   /* 3D.85 a burst Rotbomb leaves no body */   /* escaped: walked off the map, no death fall */ a.stay = lieNow(); dead.set(a, 0); a.play('collapse', true, true); bloodGone(z); }
+  for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
+  for (const [z, a] of zeds) if (!seen.has(z)) { zeds.delete(z); if (z.type === 'raider' || !a.lite || z.escaped || z.burst) { a.dispose(); continue; }   /* 3D.85 a burst Rotbomb leaves no body */   /* escaped: walked off the map, no death fall */ bodyFell(z, a); dead.set(a, 0); a.play('collapse', true, true); bloodGone(z); }
   for (const c of G.corpses) c.__3d = true;
   for (const [a, t0] of dead) {   // fall, lie still, then sink away (the 2D corpse fades over the same time)
     const t = t0 + dt; dead.set(a, t); tickMixer(a, dt, vis);
-    if (a.stay && t > LIE.still) { dead.delete(a); lieDown(a); continue; }   /* W307 step 2: at night it stays where it fell until 06:00 */
+    if (a.stay && t > LIE.still) { dead.delete(a); lieDown(a); continue; }   /* it stays where it fell until it is cleared away */
     if (t > 3) a.o.position.y = -(t - 3) * .4; if (t > 4.2) { a.dispose(); dead.delete(a); }
   }
-  lyingTick(dt);
+  lyingTick(dt); syncBodies(dt);
 }
 /* Pet dog in 3D (owner, 21 Dec: "Can you make a dog pet in tripo also. We should replace the pixel one"): the owner's Tripo dog
    (tools/art/b3d/ai_petdog.py: walk, gallop, idle, sniff and shake off) trails its owner where the pixel dog did (G.petPos); the 2D dog
@@ -3174,30 +3179,99 @@ function syncPets(dt, vis) {
   }
   for (const [s, a] of pets) if (!seen.has(s)) { a.dispose(); pets.delete(s); }
 }
-/* ---------------- W307 step 2 (3D.553): the fallen stay lying where they fell until 06:00 ----------------
-   Owner, 12 Dec, 00:10: "Yes for bodies stay until morning". A zombie that falls at night (20:00 to 06:00, in the town, not in a
-   stronghold) no longer sinks into the ground after 4 seconds: once its fall has played (LIE.still seconds) its pose is frozen and it
-   lies there until 06:00, when they all sink away together (staggered over LIE.sink seconds). Drawn cheaply: a lying body plays no
-   animation, its bones are worked out once and never again (its skeleton's update is switched off), its matrices are not updated each
-   frame, it casts no shadow and has no blob shadow; off screen it is not drawn at all. Only its own draw calls are left. Past LIE.max
-   bodies the oldest sinks away early. Daytime kills and stronghold kills sink as before. Not saved (a reload clears them). */
-const LIE = { still: 2.9, sink: 1.2, max: 220, spread: 2.5 };
-const lying = [], sinking = []; let lieClock = 0;
-function lieNight() { const h = G.S.hour; return h >= 20 || h < 6; }
-function lieNow() { return !G.S.sh && !G.S.cut && lieNight(); }
-function lieKey() { return G.S.hour >= 20 ? G.S.day : G.S.day - 1; }   /* which night: 20:00 on day N to 06:00 on day N+1 is night N */
+/* ---------------- the fallen stay lying where they fell until they are cleared away (S.dead, S.pile, src/game/10l-cleanup.js) ----------------
+   W307 step 2 (3D.553; owner, 12 Dec: "Yes for bodies stay until morning") left them until 06:00, when they all sank into the ground; by day they sank
+   after 4 seconds. Owner, 23 Dec: a crew carts them out and you burn them, so now they stay, day and night, and are still there after a reload.
+   Once a body's fall has played (LIE.still seconds) its pose is frozen into a plain shape (lieDown). The town keeps CLEAN.max of them; stronghold kills sink as before.
+   A body with an id (bid) is drawn in one of three places: on the ground, on the cart of whoever carries it, or on the pile. */
+const LIE = { still: 2.9, sink: 1.2, cell: .03 };
+const lying = [], sinking = [], bodyA = new Map(); let lieClock = 0, bodySeen = -1, bodyArr = null, bodyMiss = false, cartN = 0;
+function bodyFell(z, a) { a.stay = z.bid != null; a.bid = z.bid; a.sc0 = a.o.scale.x; if (a.stay) bodyA.set(z.bid, a); }
+/* a frozen body is a plain shape: its lying pose is worked out once for each kind of model, made lighter (corners closer than LIE.cell are joined),
+   and every body of that kind is drawn together with the rest (an InstancedMesh for each shape and material). Its live figure, with its bones,
+   is thrown away. 150 bodies after a boss night cost about as much to draw as a few living zombies. */
+const lieShapes = new Map(), lieIds = new WeakMap(), lieSets = new Map(); let lieIdN = 0, lieDirty = false;
+const lieId = (o) => { let n = lieIds.get(o); if (!n) lieIds.set(o, n = ++lieIdN); return n; };
+const _lv = new THREE.Vector3(), _lm = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _le = new THREE.Euler(), _ls = new THREE.Vector3();
+function lieLighter(n, inv, sc) {   /* one mesh of a posed body, as a plain shape with fewer corners */
+  const g = n.geometry, P = g.attributes.position, U = g.attributes.uv, C = g.attributes.color, ix = g.index, N = ix ? ix.count : P.count, at = (i) => (ix ? ix.getX(i) : i), c = LIE.cell / sc, cellOf = new Int32Array(P.count), rep = new Int32Array(P.count), cells = new Map(), reps = new Map(), sum = [], uv = [], col = [], own = [];
+  _lm.multiplyMatrices(inv, n.matrixWorld);
+  for (let i = 0; i < P.count; i++) { _lv.fromBufferAttribute(P, i); if (n.isSkinnedMesh) n.applyBoneTransform(i, _lv); _lv.applyMatrix4(_lm);
+    const k = Math.round(_lv.x / c) + ',' + Math.round(_lv.y / c) + ',' + Math.round(_lv.z / c); let q = cells.get(k); if (q === undefined) { cells.set(k, q = sum.length); sum.push([0, 0, 0, 0]); } const s = sum[q]; s[0] += _lv.x; s[1] += _lv.y; s[2] += _lv.z; s[3]++; cellOf[i] = q;
+    const u = U ? U.getX(i) : 0, v = U ? U.getY(i) : 0, k2 = q + '|' + Math.round(u * 24) + ',' + Math.round(v * 24); let r = reps.get(k2); if (r === undefined) { reps.set(k2, r = own.length); own.push(q); uv.push(u, v); if (C) col.push(C.getX(i), C.getY(i), C.getZ(i)); } rep[i] = r; }
+  const idx = [], done = new Set(); for (let i = 0; i + 2 < N; i += 3) { const a = at(i), b = at(i + 1), d = at(i + 2), x = cellOf[a], y = cellOf[b], z = cellOf[d]; if (x === y || y === z || x === z) continue; const m = Math.min(x, y, z), k = m === x ? x + ',' + y + ',' + z : m === y ? y + ',' + z + ',' + x : z + ',' + x + ',' + y; if (done.has(k)) continue; done.add(k); idx.push(rep[a], rep[b], rep[d]); }
+  /* smooth normals from the joined corners, so a seam in the picture does not show as an edge */
+  const nr = new Float32Array(sum.length * 3), mid = sum.map((s) => [s[0] / s[3], s[1] / s[3], s[2] / s[3]]); for (let i = 0; i < idx.length; i += 3) { const a = own[idx[i]], b = own[idx[i + 1]], d = own[idx[i + 2]], A = mid[a], B = mid[b], D = mid[d], e = B[0] - A[0], f = B[1] - A[1], h = B[2] - A[2], p = D[0] - A[0], q = D[1] - A[1], r = D[2] - A[2], nx = f * r - h * q, ny = h * p - e * r, nz = e * q - f * p; for (const k of [a, b, d]) { nr[k * 3] += nx; nr[k * 3 + 1] += ny; nr[k * 3 + 2] += nz; } }
+  const o = new THREE.BufferGeometry(), pos = new Float32Array(own.length * 3), nor = new Float32Array(own.length * 3); own.forEach((q, i) => { pos.set(mid[q], i * 3); const l = Math.hypot(nr[q * 3], nr[q * 3 + 1], nr[q * 3 + 2]) || 1; for (let k = 0; k < 3; k++) nor[i * 3 + k] = nr[q * 3 + k] / l; });
+  o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); if (U) o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (C) o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  o.setAttribute('lieSk', new THREE.BufferAttribute(new Float32Array(own.length).fill(1), 1)); o.setIndex(idx); return o;   /* lieSk: the ink pass treats it like a living body (no lines on its creases) */
+}
 function lieDown(a) {   /* freeze the body as it lies now */
-  if (a.cur) a.cur.paused = true; a.o.updateMatrixWorld(true); a.sh.visible = false;
-  a.o.traverse((n) => { n.castShadow = false; if (n.skeleton && !n.skeleton.lieOff) { n.skeleton.update(); n.skeleton.update = () => {}; n.skeleton.lieOff = true; } });
-  a.o.matrixWorldAutoUpdate = false; a.nk = lieKey(); lying.push(a);
-  while (lying.length > LIE.max) lieUp(lying.shift(), 0);
+  const o = a.o, yaw = o.rotation.y, sc = o.scale.x, p = o.position.clone(), vis = []; o.visible = true; o.matrixWorldAutoUpdate = true;
+  { const walk = (n) => { if (!n.visible && !n.userData.hull) return; if (n.isMesh && !n.userData.hull && n.geometry) vis.push(n); for (const c of n.children) walk(c); }; walk(o); }
+  const key = [lieId(a.src || o), a.name, a.cur ? Math.round(a.cur.time * 20) : 0, ...vis.map((n) => lieId(n.geometry))].join();
+  let S = lieShapes.get(key); if (!S) { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrixWorld(true); for (const n of vis) if (n.skeleton) n.skeleton.update(); _lm.copy(o.matrixWorld); const inv = o.matrixWorld.clone().invert();
+    const h = o.getObjectByName('hips') || o.getObjectByName('Hips') || o.getObjectByName('pelvis'), hp = h ? h.getWorldPosition(new THREE.Vector3()) : { x: 0, z: 0 }; lieShapes.set(key, S = { hip: { x: hp.x, z: hp.z }, geos: vis.map((n) => lieLighter(n, inv, sc)) }); }
+  a.parts = S.geos.map((g, i) => ({ g, m: vis[i].material })).filter((q) => q.g.index.count); a.hip = S.hip; a.sc = sc; a.m = new THREE.Matrix4(); a.pos = p; a.rot = [0, yaw, 0]; a.dispose(); a.o = a.mixer = a.acts = a.cur = a.skin = null; lieMat(a); lying.push(a);
 }
-function lieUp(a, wait) {   /* back to a live body so it can sink */
-  a.o.traverse((n) => { if (n.skeleton && n.skeleton.lieOff) { delete n.skeleton.update; n.skeleton.lieOff = false; } }); a.o.matrixWorldAutoUpdate = true; a.sinkT = -wait; a.y0 = a.o.position.y; sinking.push(a);
+function lieMat(a) { a.m.compose(a.pos, _lq.setFromEuler(_le.set(a.rot[0], a.rot[1], a.rot[2], 'YXZ')), _ls.setScalar(a.sc)); lieDirty = true; }
+function bodyPut(a, x, y, z, yaw, tx = 0, tz = 0) {   /* a frozen body somewhere else, its middle at x, z */
+  const c = Math.cos(yaw) * a.sc, n = Math.sin(yaw) * a.sc, h = a.hip; a.rot = [tx, yaw, tz]; a.pos.set(x - (h.x * c + h.z * n), y, z - (-h.x * n + h.z * c)); lieMat(a);
 }
+function lieUp(a, wait) { a.sinkT = -wait; a.y0 = a.pos.y; sinking.push(a); }   /* it sinks into the ground */
 function lyingTick(dt) { lieClock += dt;
-  if (lying.length && (!lieNight() || lying[0].nk !== lieKey())) { const n = lying.length; lying.splice(0).forEach((a, i) => lieUp(a, Math.random() * Math.min(LIE.spread, n * .02))); }   /* 06:00: they all go */
-  for (let i = sinking.length - 1; i >= 0; i--) { const a = sinking[i]; a.sinkT += dt; if (a.sinkT <= 0) continue; a.o.position.y = a.y0 - a.sinkT * .4; if (a.sinkT > LIE.sink) { a.dispose(); sinking.splice(i, 1); } }
+  for (let i = sinking.length - 1; i >= 0; i--) { const a = sinking[i]; a.sinkT += dt; if (a.sinkT <= 0) continue; a.pos.y = a.y0 - a.sinkT * .4; lieMat(a); if (a.sinkT > LIE.sink) sinking.splice(i, 1); }
+}
+function lieDraw() {   /* every lying body into its shape's set */
+  if (!lieDirty) return; lieDirty = false; for (const q of lieSets.values()) q.n = 0;
+  const L = lying.concat(sinking); for (let pass = 0; pass < 2; pass++) for (const a of L) for (const p of a.parts) { const m = a.char ? charMat : p.m, k = lieId(p.g) + '|' + m.uuid; let q = lieSets.get(k); if (!q) lieSets.set(k, q = { n: 0, need: 0, im: null });
+    if (!pass) { q.need = (q.need || 0) + 1; q.g = p.g; q.m = m; continue; }
+    if (!q.im || q.im.instanceMatrix.count < q.need) { if (q.im) { scene.remove(q.im); q.im.dispose(); } q.im = new THREE.InstancedMesh(q.g, q.m, Math.ceil(q.need * 1.5) + 3); q.im.receiveShadow = true; scene.add(q.im); }
+    q.im.setMatrixAt(q.n++, a.m); }
+  for (const [k, q] of lieSets) { q.need = 0; if (!q.im) continue; if (!q.n) { scene.remove(q.im); q.im.dispose(); lieSets.delete(k); continue; } q.im.count = q.n; q.im.instanceMatrix.needsUpdate = true; q.im.boundingSphere = null; }
+}
+function bodyMake(b) {   /* a body with no figure yet (after a reload, or one of Lena's): made lying down */
+  const z = { type: b.t, mk: b.mk, bk: b.bk }; if (MALE.v2 && zWaiting(z)) return null;
+  const a = newZed(z); a.bid = b.i; a.stay = true; const sc = zedScale(a, z); a.place(b.x || 0, b.y || 0, null, 0, sc); a.sc0 = sc; a.yaw = (b.i * 2.399) % 6.283; a.o.rotation.y = a.yaw; a.play('collapse', true, true);
+  if (a.cur) { a.cur.time = a.cur.getClip().duration; a.mixer.update(0); } bodyA.set(b.i, a); lieDown(a); return a;
+}
+const lieDrop = (a) => { const i = lying.indexOf(a); if (i >= 0) { lying.splice(i, 1); lieDirty = true; } };
+function syncBodies(dt) {
+  if (!G.bodyVer) return; const S = G.S, D = S.dead || [], P = S.pile; let budget = 3; const missed = bodyMiss;
+  const need = (b) => { let a = bodyA.get(b.i); if (!a && budget > 0 && !(G.fallen || []).some((f) => f.z.bid === b.i)) { budget--; a = bodyMake(b); } if (!a) bodyMiss = true; return a && !dead.has(a) ? a : null; };
+  if (bodySeen !== G.bodyVer() || bodyArr !== D || bodyMiss) {   /* something changed: who lies where */
+    bodySeen = G.bodyVer(); bodyArr = D; bodyMiss = false; const keep = new Set();
+    if (!S.sh || !S.sh.view) for (const b of D) { keep.add(b.i); const a = need(b); if (a && a.at && a.at !== 'lie') { bodyPut(a, b.x * T, groundH(b.x * T, b.y * T), b.y * T, (b.i * 2.399) % 6.283); a.at = 'lie'; } else if (a) a.at = 'lie'; } else for (const b of D) keep.add(b.i);
+    for (const s of S.sv) for (const b of s.clL || []) keep.add(b.i);
+    if (P) for (const b of P.t) keep.add(b.i);
+    for (const [i, a] of bodyA) if (!keep.has(i)) { bodyA.delete(i); if (dead.has(a)) { a.stay = false; continue; } lieDrop(a); if (a.at !== 'cart' && a.at !== 'pile') lieUp(a, 0); }
+  }
+  cartN = 0; for (const s of S.sv) { const L = s.clL; if (!L || !L.length) continue; const pa = people.get(s), c = pa && pa.cart; if (!c || !c.visible) continue;
+    L.forEach((b, k) => { let a = bodyA.get(b.i); if (a && dead.has(a)) { dead.delete(a); lieDown(a); } a = a || need(b); if (!a) return; cartN++; a.at = 'cart'; const side = (k % 2 ? 1 : -1) * .09, lay = k >> 1; if (a.cx === c.position.x && a.cz === c.position.z && a.ck === k && a.cy === c.rotation.y) return; a.cx = c.position.x; a.cz = c.position.z; a.ck = k; a.cy = c.rotation.y;
+      const cs = Math.cos(c.rotation.y), sn = Math.sin(c.rotation.y); bodyPut(a, c.position.x + side * cs, c.position.y + .33 + lay * .13, c.position.z - side * sn, c.rotation.y + (k % 2 ? Math.PI : 0) + ((b.i * 7) % 5 - 2) * .06); }); }
+  syncPile(dt, P, need, missed); lieDraw();
+}
+/* the burn pile: the first bodies brought (up to CLEAN.show) stacked in rings, on a dark heap that grows with the count; lit, it burns with the live
+   fire, the bodies char and the heap sinks; then a burnt patch */
+let pileG = null, pileActs = [], pileK = '', pileShrT = 0, ashM = null;
+const charMat = new THREE.MeshToonMaterial({ color: 0x2a2220, gradientMap: grad }), PILE_L = [[10, .74, .02], [9, .56, .2], [7, .4, .38], [5, .25, .56], [4, .16, .72], [3, .1, .86], [2, .06, .98]];
+const pileSlot = (j) => { let k = j; for (const [n, r, y] of PILE_L) { if (k < n) return { a: k / n * 6.283 + y * 5, r, y }; k -= n; } return { a: j, r: .1, y: .98 }; };
+function syncPile(dt, P, need, missed) {
+  const A = G.S.ash; if (A && !ashM) { ashM = new THREE.Mesh(blobG, blobM.clone()); ashM.material.color = new THREE.Color(0x140f0c); ashM.material.opacity = .8; ashM.renderOrder = 1; scene.add(ashM); }
+  if (ashM) { ashM.visible = !!A; if (A) { const k = 2.2 + Math.min(1.8, A.n * .02); ashM.position.set(A.x * T, groundH(A.x * T, A.y * T) + .035, A.y * T); ashM.scale.set(k, 1, k); } }
+  if (!P) { if (pileG) { scene.remove(pileG); pileG = null; pileActs = []; pileK = ''; } return; }
+  const wx = P.x * T, wz = P.y * T, gy = groundH(wx, wz), now = G.tick(), k = P.lit ? Math.max(0, Math.min(1, (now - P.lit) / Math.max(1, P.until - P.lit))) : 0, f = Math.max(1, Math.min(1.75, Math.cbrt(P.n / 24)));
+  if (!pileG) { pileG = new THREE.Group(); scene.add(pileG);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), toon('#4b4a3a')); h.castShadow = true; pileG.add(h); pileG.userData.heap = h;
+    const logs = merge([0, 1, 2, 3, 4, 5].map((i) => cyl(.055, .065, 1.7, 7).rotateZ(Math.PI / 2).rotateY(i * .55).translate(Math.sin(i * 2.1) * .2, .06 + (i % 2) * .08, Math.cos(i * 1.7) * .25))); const lm = new THREE.Mesh(logs, toon('#7a5636')); lm.castShadow = true; addHull(lm, .012); pileG.add(lm); pileG.userData.logs = lm; }
+  pileG.position.set(wx, gy, wz); const U = pileG.userData, sink = 1 - .82 * Math.max(0, (k - .15) / .85);
+  U.logs.scale.set(f, 1, f); U.heap.visible = P.n > 6; { const hh = Math.min(.95, .1 + P.n * .022) * f * .8 * sink; U.heap.scale.set(.72 * f, hh, .72 * f); } if (P.lit && k > .2 && U.heap.material !== charMat) U.heap.material = charMat;
+  pileShrT -= dt; const key = [P.x, P.y, P.n, P.lit || 0, P.t.length].join(); if (missed || key !== pileK || (P.lit && pileShrT <= 0)) { pileK = key; pileShrT = .3; pileActs = [];
+    P.t.forEach((b, j) => { const a = need(b); if (!a) return; pileActs.push(a); a.at = 'pile'; const q = pileSlot(j), yaw = q.a + Math.PI / 2 + ((b.i * 13) % 7 - 3) * .16; bodyPut(a, wx + Math.cos(q.a) * q.r * f, gy + .1 + q.y * f * sink, wz + Math.sin(q.a) * q.r * f, yaw, ((b.i * 5) % 5 - 2) * .05, ((b.i * 3) % 5 - 2) * .06);
+      if (P.lit && k > .12 + (j % 10) * .03 && !a.char) { a.char = true; lieDirty = true; } }); }
+  if (P.lit) { if (!U.f2) { U.f2 = [fire2(0, .25, 0, 1.5 * f), fire2(-.5 * f, .1, .3 * f, 1.0 * f, { light: false }), fire2(.45 * f, .1, .35 * f, .95 * f, { light: false })]; for (const q of U.f2) { q.userData.f2.lvl = 0; pileG.add(q); } U.up = 0; nrmSkipT = 0; }   /* flames and smoke stay out of the ink pass from their first frame */
+    U.f2[0].userData.f2.lk = .3 + .6 * Math.max(0, glowNow);   /* by day the fire hardly lights the ground */
+    U.up = Math.min(1, U.up + dt / 2.5); const lv = U.up * (k > .8 ? Math.max(.12, (1 - k) / .2) : 1); U.f2.forEach((q, i) => { q.userData.f2.lvl = Math.max(0, Math.min(1, lv * 1.6 - i * .3)); }); }
 }
 /* ---------------- W307 step 3 (3D.557): blood on the ground where a zombie or a person is hit, until 06:00 ----------------
    Owner, 12 Dec, 00:10: "Blood as much as in E is ok" (mockup runs/ui_samples/horde_e.png). Every hit in the town (not in a stronghold
@@ -3604,7 +3678,7 @@ const nrmMat = new THREE.MeshNormalMaterial();
 /* 3D.157 people and walkers (the skinned models) mark themselves in the alpha of the normals pass and get no crease lines, only the outline:
    gear sits tight on the body and its pieces cut through the skin, and every cut drew a short ink stroke (the speckle "noise" on armour) */
 nrmMat.onBeforeCompile = (sh) => {   /* USE_SKINNING is only defined in the vertex shader, so pass the flag on */
-  sh.vertexShader = 'varying float vSk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_SKINNING\nvSk = 1.;\n#else\nvSk = 0.;\n#endif\n');
+  sh.vertexShader = 'varying float vSk; attribute float lieSk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_SKINNING\nvSk = 1.;\n#else\nvSk = lieSk;\n#endif\n');
   sh.fragmentShader = 'varying float vSk;\n' + sh.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 1. - .5 * vSk;\n}'); };
 const inkMat = new THREE.ShaderMaterial({
   uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 },
@@ -4531,7 +4605,7 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; hideOff(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { showOff(); } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', 0.62); } catch (e) { return null; }
 }
-window.ZH3D = { gates: () => gateList.map((o) => ({ s: o.v ? 'v' : 'h', x: o.x, y: o.y, a: o.m.a, leaves: o.leaves.map((l) => l.g.rotation.y) })),   /* tools/qa/gate_swing_check.js: a > 0 is swung towards +x or +y */ efence: () => ({ shown: !!(efMesh && efMesh.visible), pieces: new Set(efPcs.map((p) => p.o)).size, meshes: scene.children.filter((o) => o.material === efMat).length, flashing: efMesh ? new Set(efPcs.filter((p) => EF_U.uT.value - efMesh.geometry.attributes.aZap.array[p.at] < .7).map((p) => p.o)).size : 0 }),   /* 22 Dec: tools/qa/efence_look_check.js */ actorOf: (o) => zeds.get(o) || people.get(o) || null, petShown: (s) => pets.has(s), petActor: (s) => pets.get(s) || null,   /* 21 Dec: the 3D pet dog (the 2D one is skipped for it) */   /* overnight 20 Dec: test hook, a zombie's or a person's 3D body (the polish check measures the bosses' height) */ headBrow: (k) => HEADS[k] && HEADS[k].brow, blood: () => { const by = bloodSets.map((st) => st.list.length); return { n: bloodN, by, drying: bloodSets.reduce((t, st) => t + st.list.filter((b) => b.dry !== null).length, 0), shown: bloodSets[0].m.visible, gore: SURF_U.uGore.value }; }, bloodPut: (x, y, k, s) => bloodPut(x, y, k, s), rt: () => lieClock, lying: () => ({ n: lying.length, sinking: sinking.length, dying: dead.size, frozen: lying.filter((a) => !a.o.matrixWorldAutoUpdate).length }), zPin: (z, clip, t) => { const a = zeds.get(z); if (!a) return false; a.pin = clip ? { c: clip, t } : null; return true; }, sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, speed: SPEED, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => ARMOR3D_DONE || !CHAR_V2, wModel: (id) => WMODEL[id] || null, pickBuilding, bossModel, zWhen: (zt) => Promise.all((ZVAR[zt] || [zt]).filter((k) => ZMODEL[k]).map((k) => zLoad(k) || Promise.resolve())), zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, bview: buildingView, bbox: () => [...bGroups].map(([b, v]) => { const bb = new THREE.Box3().setFromObject(v.g); return { t: b.type, w: b.w, h: b.h, x0: bb.min.x - b.x * T, x1: bb.max.x - (b.x + b.w) * T, z0: bb.min.z - b.y * T, z1: bb.max.z - (b.y + b.h) * T, top: bb.max.y }; }), snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
+window.ZH3D = { gates: () => gateList.map((o) => ({ s: o.v ? 'v' : 'h', x: o.x, y: o.y, a: o.m.a, leaves: o.leaves.map((l) => l.g.rotation.y) })),   /* tools/qa/gate_swing_check.js: a > 0 is swung towards +x or +y */ efence: () => ({ shown: !!(efMesh && efMesh.visible), pieces: new Set(efPcs.map((p) => p.o)).size, meshes: scene.children.filter((o) => o.material === efMat).length, flashing: efMesh ? new Set(efPcs.filter((p) => EF_U.uT.value - efMesh.geometry.attributes.aZap.array[p.at] < .7).map((p) => p.o)).size : 0 }),   /* 22 Dec: tools/qa/efence_look_check.js */ actorOf: (o) => zeds.get(o) || people.get(o) || null, petShown: (s) => pets.has(s), petActor: (s) => pets.get(s) || null,   /* 21 Dec: the 3D pet dog (the 2D one is skipped for it) */   /* overnight 20 Dec: test hook, a zombie's or a person's 3D body (the polish check measures the bosses' height) */ headBrow: (k) => HEADS[k] && HEADS[k].brow, blood: () => { const by = bloodSets.map((st) => st.list.length); return { n: bloodN, by, drying: bloodSets.reduce((t, st) => t + st.list.filter((b) => b.dry !== null).length, 0), shown: bloodSets[0].m.visible, gore: SURF_U.uGore.value }; }, bloodPut: (x, y, k, s) => bloodPut(x, y, k, s), rt: () => lieClock, lying: () => ({ n: lying.length, sinking: sinking.length, dying: dead.size, frozen: lying.filter((a) => a.parts.length).length, pile: pileActs.length, cart: cartN, fire: !!(pileG && pileG.userData.f2) }), info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), zPin: (z, clip, t) => { const a = zeds.get(z); if (!a) return false; a.pin = clip ? { c: clip, t } : null; return true; }, sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, speed: SPEED, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => ARMOR3D_DONE || !CHAR_V2, wModel: (id) => WMODEL[id] || null, pickBuilding, bossModel, zWhen: (zt) => Promise.all((ZVAR[zt] || [zt]).filter((k) => ZMODEL[k]).map((k) => zLoad(k) || Promise.resolve())), zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, bview: buildingView, bbox: () => [...bGroups].map(([b, v]) => { const bb = new THREE.Box3().setFromObject(v.g); return { t: b.type, w: b.w, h: b.h, x0: bb.min.x - b.x * T, x1: bb.max.x - (b.x + b.w) * T, z0: bb.min.z - b.y * T, z1: bb.max.z - (b.y + b.h) * T, top: bb.max.y }; }), snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
 /* test hook for tools/qa/swing_check.js: pose a survivor at moments of a swing (with the corrected or the original arm keys) and give the right hand, head and wind-up moment */
 window.ZH3D.swingSet = (orig) => { for (const v of Object.values((window.ZH_SWINGFIX && window.ZH_SWINGFIX.orig) || {})) v.tr.values.set(orig ? v.o : v.n); };
 window.ZH3D.swingProbe = (s, clip, ts, orig) => {

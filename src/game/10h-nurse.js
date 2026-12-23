@@ -31,7 +31,7 @@ function nurseStep(z, d) {   /* from zai0, for a Nurse: true when this tick is h
     if (z.stateTicks <= 0) {   /* back on its feet */
       fallen.splice(fallen.indexOf(f), 1); const q = f.z; q.hp = Math.max(1, Math.round((q.max || zombieTypes[q.type].hp) * NURSE.hp)); q.raised = (q.raised || 0) + 1;
       q.w = { ...f.w }; q.mode = q.siege ? 'zmarch' : 'idle'; q.stateTicks = 30; q.target = null; q.path = null; q.wallT = null; q.bldT = null; q.moving = false; q.hitT = 0; q.goalT = 0; q.escaped = false; q.burnT = 0; q.fuseT = undefined; q.nurseUp = tick;
-      S.z.push(q); S.raised = (S.raised || 0) + 1; floats.push({ w: { ...q.w }, t: '✚ Back up!', col: '#9fe8d0', a: 70 });
+      bodyUp(q); S.z.push(q); S.raised = (S.raised || 0) + 1; floats.push({ w: { ...q.w }, t: '✚ Back up!', col: '#9fe8d0', a: 70 });
       z.raiseF = null; z.faceB = null; z.nurseCd = tick + NURSE.cool; z.mode = z.siege ? 'zmarch' : 'idle'; z.stateTicks = 20; }
     return true; }
   if (z.mode === 'znurse') { const f = z.raiseF;
