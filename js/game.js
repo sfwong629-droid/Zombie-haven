@@ -517,7 +517,7 @@ function drawZombie(zm) {
   if (zm.type === 'boss') {
     { const u = hudU(), bt = hpPill(zm, p.x, top - (HUD_LIFT + 6) * u, { col: '#e8453c', w: 70 }); hudText('BOSS', p.x, bt - 4 * u, `600 ${Math.round(14 * u)}px Fredoka, sans-serif`, '#f2c8ff', '#5a3f31', 3.5 * u); return; }
   }
-  if (zm.hitT > 0) zm._lh = tick; hitSpark(zm, p); if (zm.cut || !(zm._lh > tick - 120 || (selected && selected.kind === 'unit' && selected.ref.target === zm))) return;   /* W310: an ordinary zombie's bar for 2 s after a hit, or while it is the selected fighter's target */
+  if (zm.hitT > 0) { if (zm._zap === zm.hitT) zm._zap--; else zm._lh = tick; } hitSpark(zm, p); if (zm.cut || !(zm._lh > tick - 120 || (selected && selected.kind === 'unit' && selected.ref.target === zm))) return;   /* W310: an ordinary zombie's bar for 2 s after a hit, or while it is the selected fighter's target; an Electric Fence shock makes its spark but no bar (_zap = what is left of the shock's spark), or a crowd on the fence would keep every bar up */
   hpPill(zm, p.x, top - 3 - HUD_LIFT * hudU(), { zed: true, w: 34 }); return;
 }
 
@@ -3546,7 +3546,7 @@ function zai0(z) {
     if (leapStart(z, wl)) return;   /* 3D.453 the Leaper clears a Wood Fence or a Gate */
     if (digStart(z, wl)) return;   /* 3D.540 the Digger goes under it */
     if (chLetGo(z)) return;   /* 10i-chase: the person it was after has moved on */
-    if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
+    if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = z._zap = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
       if (wl.hp <= 0) wallBroken(wl); }
     let best = null, bd = 1.1; for (const s of S.sv) if (!farOff(s.w, z.w, bd) && s.hp > 0 && !svDH(s.mode)) {   /* 3D.566: someone just across the wall it is breaking is not a reason to stop */ const dd = dist(s.w, z.w); if (dd < bd && !insideBuilding(s) && !boxHid(s) && !wallSplit(z.w, s.w)) { bd = dd; best = s; } }
     if (best) { z.target = best; z.mode = 'zchase'; z.wallT = null; z.path = null; } return;
