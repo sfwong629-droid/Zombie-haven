@@ -16,7 +16,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     const st = () => p.evaluate(() => { const S = ZH.S, c = document.getElementById('eatCard'); const rows = c ? [...c.querySelectorAll('[data-eat]')] : []; const r = c ? c.getBoundingClientRect() : null;
       return { card: !!c, rows: rows.map((x) => x.dataset.eat + ':' + (x.querySelector('i') ? 1 : 0)).join(','), txt: c ? c.innerText.replace(/\s+/g, ' ') : '', l: r ? r.left : 0, r: r ? r.right : 0, W: innerWidth, food: S.food, tins: S.tins, store: S.tinStore || 0, eat: S.eat, bf: +document.getElementById('food').textContent, bt: +document.getElementById('tins').textContent, need: ZH.rationNeed().f }; });
     let s = await st(); const need0 = s.need;
-    ok(s.card && s.rows === 'tins:0,fresh:1,none:0' && /Eat tins/.test(s.txt) && /Fresh first/.test(s.txt) && /No tins/.test(s.txt) && /8 fresh · 14 tins/.test(s.txt), `${n}: three choices, Fresh first chosen: ${JSON.stringify(s)}`);
+    ok(s.card && s.rows === 'tins:0,fresh:1,none:0' && /Canned first/.test(s.txt) && /Fresh first/.test(s.txt) && /No canned food/.test(s.txt) && /8 fresh · 14 canned/.test(s.txt), `${n}: three choices, Fresh first chosen: ${JSON.stringify(s)}`);
     ok(s.l >= 0 && s.r <= s.W, `${n}: the card is inside the screen`);
     await p.screenshot({ path: path.join(out, `foodset_built_${n}.png`) });
     await p.click('[data-eat="none"]'); await p.waitForTimeout(400); s = await st();

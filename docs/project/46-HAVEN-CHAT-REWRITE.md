@@ -102,7 +102,7 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 ### 3.3 Grow Food · `HV['Grow Food']` (Ben)
 
 28. [Grow Food] **new** Lena: "dinner?"
-29. [Grow Food] Ben · **keep** *(approved; the numbers are the town's own)*: "Fourteen tins, five of us. I'm planting something."
+29. [Grow Food] Ben · **keep** *(approved; the numbers are the town's own)*: "Fourteen cans, five of us. I'm planting something."
 30. [Grow Food] **new** Lena: "planting what"
 31. [Grow Food] **new** Ben: "There's a bag of seeds in Uncle's shed. Beans, mostly."
 32. [Grow Food] **new** Lena: "ben"
@@ -155,7 +155,7 @@ Format: `[id]` is the key in code. `today → new`. Lines marked **keep** are un
 
 ### 3.9 Train Up · `HV['Train Up']` (Amy)
 
-51. **new** Lena: "im so bored i counted the tins. twice"
+51. **new** Lena: "im so bored i counted the cans. twice"
 52. Amy · **keep** *(approved, "Stay sharp")*: "We need something to do besides wait for dark."
 - **how?** today "Build a Gym, a Library or a Lounge." / "we train in our free time." → **new** Amy: "Build a Gym, a Library or a Lounge. Any one will do." / "We train in our free time. It adds up."
 - **done:** **new** Lena: "gym. finally. i'll beat marcus at pushups" · **new** Marcus: "No." · **new** Lena: "😭"
@@ -278,7 +278,7 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 
 **Your first trip** (✉️ Haven)
 - Lena: [photo] **keep**: "house on mill road. nobody home. there's a list" · 📄 **keep** · Ben **keep**: "Everyone got that box. So did we."
-- **new** Lena: "forty tins and they still wrote NO MORE BEANS"
+- **new** Lena: "forty cans and they still wrote NO MORE BEANS"
 - **new** Lena: "ben. it's us"
 
 **Greenwater's graveyard** (level 4)
@@ -295,7 +295,7 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 - Marcus **keep**: "Something they can see from the road. So people know somebody's still here."
 - Lena: "Dead guy in a lab coat out by the highway. Helix badge. He had this." ⚑ → "dead guy in a lab coat out by the highway. helix badge. he had this"
 - Ben **keep**: "...What did we just watch?" · Amy **keep**: "Turn it off."
-- Lena: "June won't eat tins. The Kings won't either. I'm just saying." ⚑ → "june won't eat tins. the kings won't either. i'm just saying" · Marcus **keep**: "We don't know anything yet."
+- Lena: "June won't eat cans. The Kings won't either. I'm just saying." ⚑ → "june won't eat cans. the kings won't either. i'm just saying" · Marcus **keep**: "We don't know anything yet."
 
 **The toll, next morning** (Lena)
 - paid · Lena **keep** *(polished)*: "road's quiet this morning. so is the scrap pile" · **new** Ben: "Quiet's worth something." · **new** Marcus: "We'll see."
@@ -316,7 +316,7 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 | 3 | Lena **keep**: "who keeps eating the last pickle" · Ben **keep**: "Medicinal." | **new** Amy: "I'm counting them." |
 | 5 | Marcus **keep**: "Walls held. Good work, everyone." | **new** Lena: "yes sir" |
 | 6 | Amy **keep**: "Wash your hands. Not for them. For you." | **new** Lena: "yes mum" / **new** Amy: "I'm not your mother. Wash." |
-| 7 | ✉️ Lena **keep**: "saw a deer eating a tin lid. we're not eating deer" | **new** Ben: "Is it OK?" / **new** Lena: "the deer's fine. the lid's not" |
+| 7 | ✉️ Lena **keep**: "saw a deer eating a can lid. we're not eating deer" | **new** Ben: "Is it OK?" / **new** Lena: "the deer's fine. the lid's not" |
 | 8 | Ben **keep**: "First real tomatoes 🍅 No labels on them." | **new** Lena: "ben. send one" / **new** Amy: "Wash them first." |
 | 10 | Marcus **keep**: "Ten levels. I didn't think we'd see one." | **new** Lena: "marcus is being sentimental" / **new** Marcus: "Don't get used to it." |
 | 11 | Lena **keep**: "the fog's back. I hate the fog" ⚑ → "the fog's back. i hate the fog" | **new** Marcus: "Stay in sight of the wall." |
@@ -330,7 +330,7 @@ The camp, run and farm lines of 45 section 8 are spoken in the scene, before the
 *(Levels 4, 9, 14 and 18 are Moth's radio; no founder speaks, so no chat change.)*
 
 ### 3.22 Later ✉️ Haven texts (eras 2 to 4; the words are kept, a reaction is added)
-- **Packed twelve days ago** (L8, Ben) · Ben **keep**: [photo] "Marcus. Look at the date." · Marcus **keep**: "That's a misprint." → **new** Ben: "It's on every tin in the crate" · **new** Marcus: "Keep looking, then." · Ben **keep**: [photo] "There's a line running out back. I can hear it."
+- **Packed twelve days ago** (L8, Ben) · Ben **keep**: [photo] "Marcus. Look at the date." · Marcus **keep**: "That's a misprint." → **new** Ben: "It's on every can in the crate" · **new** Marcus: "Keep looking, then." · Ben **keep**: [photo] "There's a line running out back. I can hear it."
 - **Army rations** (L10, Lena) · all Lena, Amy lines **keep** · after Amy's "That contract is dated eleven years ago." **new** Lena: "eleven YEARS??" · after Lena's last line **new** Marcus: "Bring it home. All of it."
 - **Rook** (L12) · Lena **keep**: "you know what's in them and you still sell them" / "got one." *(the thread is Rook's; no change)*
 - **Proof 2** (L17, Amy) · Amy **keep**: "Got it. My name's on this. Good." · **new** Lena: "amy?" · **new** Amy: "Later."
@@ -375,7 +375,7 @@ June, the Toll Kings, Quarantine Command, Okafor, Voss, Hale, Penhallow already 
 5. **A burst makes one notification, not one per message.** The banner says the first line (or "3 new messages"), as the Messages list preview does. `15-save.js` line 79 shows the last message of the chat in the Messages list: it should show the last *text*, not a reaction tag.
 6. **Storage:** the chat keeps only the last 80 messages (`hvLog`). With about three times as many it needs about 240, or drops old banter first and keeps asks, photos and papers.
 7. **Voice tables:** the game-made texts (paper, phone) need a 4-person table of lines, picked by who is speaking (the table in 3.23), plus the reply pool.
-8. **The generated lines:** the `Grow Food` numbers (14 tins, five of us) and the level lock stay generated; the lock is now its own message.
+8. **The generated lines:** the `Grow Food` numbers (14 cans, five of us) and the level lock stay generated; the lock is now its own message.
 9. **Tips off (`hvOff`)** stops the banter too, not only the asks. A setting "Chatter off" is not needed.
 10. **The QA check:** `tools/qa/scene_check.js` compares the scene words with `22-STORY-TEXTS.md` word for word. Every ⚑ change and every new line in a scene (beans, rot, bite) must go into 22 in the same push, or that check fails. Banter around the jobs is chat text, not scene text: put it in a new "Haven chat" section of 22 so the check can cover it.
 11. **Old saves:** the old texts already in a saved chat stay as they are (they are stored as text). The new lines apply to messages not yet sent.

@@ -5,7 +5,7 @@
 About 350 lines or short exchanges changed. The last check (50-DIALOGUE-CHECK-17-DEC) only fixed lines that made no sense at all. This one also changes lines that were too short to follow, and replies that did not answer the line before them.
 
 **The rules used, for any new line:**
-1. A player who has just started must understand the line on its own. Say what the thing is: "a tin of food", not "one tin".
+1. A player who has just started must understand the line on its own. Say what the thing is: "a can of food", not "one tin".
 2. A reply answers the line before it.
 3. Whole, ordinary sentences. No one-word orders or clever sayings.
 4. Voices stay: Lena in lower-case, Marcus brief, Amy careful, Ben warm. The army, Helix and the Hollow still sound cold on purpose.
@@ -21,7 +21,7 @@ About 350 lines or short exchanges changed. The last check (50-DIALOGUE-CHECK-17
 | thank you | thank you for getting me out of there |
 | don't. you'd have done the same. probably | you'd have done the same for me. i think lol |
 | your watch. 2am | you're on watch at 2am btw. don't fall asleep |
-| one tin short again. not you. relax | someone took a tin of food again. i know it wasn't you |
+| one tin short again. not you. relax | someone took a can of food again. i know it wasn't you |
 | one year. happy anniversary i guess | it's been a year today. happy anniversary i guess |
 | can't sleep. we're by the fire | can't sleep. come sit by the fire with us |
 
@@ -30,7 +30,7 @@ About 350 lines or short exchanges changed. The last check (50-DIALOGUE-CHECK-17
 | Before | After |
 |---|---|
 | It's just a scratch. Thank you. | It's only a scratch, honest. Thank you. |
-| one tin short. i counted twice. | we're missing a tin of food. i counted them twice. |
+| one tin short. i counted twice. | we're missing a can of food. i counted them twice. |
 | We stretch it. Eat slow. | Then we make it last. Everyone eats a bit less tonight. |
 | When this is over, I'm planting something. | When this is over, I'm going to grow so much food we'll never have to count it again. |
 | amy, do you miss your old job? | amy, do you ever miss your old job? |
@@ -125,11 +125,11 @@ About 350 lines or short exchanges changed. The last check (50-DIALOGUE-CHECK-17
 
 | Before | After |
 |---|---|
-| fourteen tins, five of us. I'm planting something. | We've got fourteen tins of food for five people. We should grow our own. |
+| fourteen tins, five of us. I'm planting something. | We've got fourteen cans of food for five people. We should grow our own. |
 | dinner? | what's for dinner |
 | planting what | grow what exactly |
 | There's a bag of seeds in Uncle's shed. Beans, mostly. | I found a bag of seeds in the shed. It's mostly beans. |
-| grow what exactly / I found a bag of seeds in the shed. It's mostly beans. / ben / I know. I KNOW. | grow what exactly / I found a bag of seeds in the shed. It's mostly beans. / ben no. more beans?? / I know, I know. But fresh ones taste so much better than tinned! |
+| grow what exactly / I found a bag of seeds in the shed. It's mostly beans. / ben / I know. I KNOW. | grow what exactly / I found a bag of seeds in the shed. It's mostly beans. / ben no. more beans?? / I know, I know. But fresh ones taste so much better than canned! |
 | Anyone can work it, but a farmer grows more. That's me 🙋 | Anyone can look after it, but a farmer grows more. That's me 🙋 |
 | First bed's in 🌱 | The first garden is planted 🌱 |
 | ben hasn't stopped smiling. it's weird | ben hasn't stopped smiling since. it's kind of sweet |
