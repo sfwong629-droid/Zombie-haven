@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.644', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.645', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -8786,7 +8786,7 @@ function showSettings(back) {
       + sec('Look') + grp(sw('stPics', OPTS.pics !== false, 'face', '#2fa5a0', 'Survivor pictures', 'Off shows the first letter of their name') + sw('stLook', true, 'phone', '#6b7686', 'Phone look', 'Off shows the old look')
         + sw('stLights', OPTS.nightLights, 'moon', '#4a5bb0', 'Night lights', 'Off runs faster on older phones')
         + sw('stBlood', OPTS.blood !== false, 'drop', '#a8322b', 'Blood', 'Where someone is hit, until morning')
-        + ($('btnInk') ? sw('stInk', $('btnInk').style.opacity !== '.45', 'ink', '#5a6a3a', 'Ink outlines', 'Dark outlines around people and zombies') : '') + (window.ZH3D && ZH3D.trackPanel ? sw('stTrack', !!(ZH3D.track && ZH3D.track.on), 'track', '#a0564a', 'Animation tracker', 'Shows what each survivor is doing and flags sliding') : ''))
+        + ($('btnInk') ? sw('stInk', $('btnInk').style.opacity !== '.45', 'ink', '#5a6a3a', 'Ink outlines', 'Dark outlines around people and zombies') : '') + ($('btnInk') ? sw('stThinInk', OPTS.thinInk === true, 'ink', '#7a8a5a', 'Thinner outlines', 'Half as thick and a little lighter') : '') + (window.ZH3D && ZH3D.trackPanel ? sw('stTrack', !!(ZH3D.track && ZH3D.track.on), 'track', '#a0564a', 'Animation tracker', 'Shows what each survivor is doing and flags sliding') : ''))
       + (testTown() ? sec('Test town') + grp(go('stTT', 'tune', '#8a6fd0', 'Test town tools')) : '')   /* 3D.424 W274 step 3 */
       + sec('Help') + grp(go('stLog', 'log', '#6b7686', 'Event log') + go('stHow', 'help', '#3d8fe0', 'How to play') + go('stMenu', 'home', '#6b7686', 'Main menu'))
       + `<div class="phFootN">Music: instrument samples from the FluidR3 GM sound font by Frank Wen (CC BY 3.0); percussion from the Versilian Community Sample Library (CC0). A woman's hurt voice: "Female Gruntwork - 1" by PlumpDev (CC BY-SA 4.0). Other recorded sounds: CC0.</div><button class="act go phWide" id="stResume">Resume</button></div>`;
@@ -8799,6 +8799,7 @@ function showSettings(back) {
     + tg('stBlood', OPTS.blood !== false, 'Blood', 'On the ground where someone is hit, until morning')
     + tg('stLook', OPTS.look !== 'glass', 'Phone look', 'The new look, built screen by screen. So far: the town screen. Off shows the old look')
     + ($('btnInk') ? tg('stInk', $('btnInk').style.opacity !== '.45', 'Ink outlines', 'Dark outlines around people and zombies') : '')
+    + ($('btnInk') ? tg('stThinInk', OPTS.thinInk === true, 'Thinner outlines', 'Half as thick and a little lighter') : '')
     + (window.ZH3D && ZH3D.trackPanel ? tg('stTrack', !!(ZH3D.track && ZH3D.track.on), 'Animation tracker', 'Shows what each survivor is doing and flags sliding. Tap Copy log and paste it to me') : '')
     + (testTown() ? `<button class="setRow link" id="stTT"><span class="moT"><b>Test town tools</b></span><span class="moA">›</span></button>` : '')   /* 3D.424 */
     + `<button class="setRow link" id="stHow"><span class="moT"><b>How to play</b></span><span class="moA">›</span></button>`
@@ -8819,6 +8820,7 @@ function showSettings(back) {
   if ($('stLights')) $('stLights').onclick = () => { OPTS.nightLights = !OPTS.nightLights; saveOpts(); re(); };
   if ($('stBlood')) $('stBlood').onclick = () => { OPTS.blood = OPTS.blood === false; saveOpts(); re(); };   /* W307 step 3 (3D.557): blood on the ground, a switch to turn it off */   /* 3D.368: moved here from the Event log */
   if ($('stInk')) $('stInk').onclick = () => { $('btnInk').click(); re(); };
+  if ($('stThinInk')) $('stThinInk').onclick = () => { OPTS.thinInk = OPTS.thinInk !== true; saveOpts(); re(); };   /* owner 23 Dec ("Let me do thinner line as a setting option so I can switch it on and off later"): off by default, shows at once */
   if ($('stTrack')) $('stTrack').onclick = () => { ZH3D.trackPanel(!ZH3D.track.on); re(); };   /* 3D.58 */
   $('stHow').onclick = () => { showGuide(); panelBack = re; $('pBack').style.display = 'block'; };
   $('stMenu').onclick = () => { closeP(); if (!titleOn) backToTitle(); }; $('stResume').onclick = closeP;
@@ -13621,7 +13623,7 @@ function simTick() { Wd.touch(); cmdTick();
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
-window.ZHG = { bodyVer: () => bodyVer, ordMarks: () => ordMarks(), opLift: (s) => opLift(s), opLive: (p) => opLive(p), opClear: (x, y) => opClear(x, y), blood: () => OPTS.blood !== false, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
+window.ZHG = { bodyVer: () => bodyVer, ordMarks: () => ordMarks(), opLift: (s) => opLift(s), opLive: (p) => opLive(p), opClear: (x, y) => opClear(x, y), blood: () => OPTS.blood !== false, thinInk: () => OPTS.thinInk === true, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(SHLAB && S.sh && S.sh.view && S.sh.paused) };
 const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); if (S.cut && S.cut.extras) l.push(...S.cut.extras); return l; };
 /* speed study (20 Dec): o.pv is only ever replaced by a new object (nobody writes into one), so the {x, y} this tick loop made last time can be
    written over in place. PV_OWN marks such an object with whom it was made for; anything else (a pv from a save, a scene, a copy of the person)
