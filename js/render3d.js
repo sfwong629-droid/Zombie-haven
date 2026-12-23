@@ -3097,8 +3097,12 @@ function syncZombies(dt, vis) {
 /* Pet dog in 3D (owner, 21 Dec: "Can you make a dog pet in tripo also. We should replace the pixel one"): the owner's Tripo dog
    (tools/art/b3d/ai_petdog.py: walk, gallop, idle, sniff and shake off) trails its owner where the pixel dog did (G.petPos); the 2D dog
    is not drawn while this one is (ZH3D.petShown). Drawn .8 of its file's size: its head comes to about the survivor's hip. */
-const PET3D = { dog: { url: 'assets/characters/ai3d_v2/pet_dog.glb', sc: .8, stride: { walk: .3, run: .9 }, run: .9 },   /* W325 (3D.606) */
-  cat: { url: 'assets/characters/ai3d_v2/pet_cat.glb', sc: .8, stride: { walk: .22, run: .65 }, run: .65 } },   /* W325 (owner, 21 Dec: "do a cat 3D and model too"): ai_petcat.py */
+/* 23 Dec (owner: the dog's "leg movement is way too rapid", "doesn't look like it is moving like a dog"): each gait is [clip, its natural ground
+   speed (model units a second at timeScale 1, planted feet: doggallop.py's stride / cycle), the speed it is used up to]. The old numbers were the
+   stride per cycle, not per second, so the legs ran up to 2.2x fast; and a dog following a walking person galloped all the time. Now: walk, then
+   the new trot for keeping up with a walking owner, the gallop only when they run; the legs play at .7x to 1.35x of their own pace. */
+const PET3D = { dog: { url: 'assets/characters/ai3d_v2/pet_dog.glb', sc: .8, gaits: [['walk', .29, .6], ['trot', 1.1, 1.6], ['run', 1.85, 99]] },   /* W325 (3D.606) */
+  cat: { url: 'assets/characters/ai3d_v2/pet_cat.glb', sc: .8, gaits: [['walk', .45, .9], ['run', 1.2, 99]] } },   /* W325 (owner, 21 Dec: "do a cat 3D and model too"): ai_petcat.py */
   pets = new Map(), PETSRC = {}, PETLOAD = {};
 function petLoad(k) { if (PETSRC[k] || PETLOAD[k]) return; PETLOAD[k] = true; load(PET3D[k].url).then((g) => { g.scene.traverse((o) => { if (o.isSkinnedMesh && !g.body) g.body = o; }); toonScene(g.scene, null, true); g.stride = {}; PETSRC[k] = g; }).catch((e) => { console.warn('pet model', k, e); }); }
 function syncPets(dt, vis) {
@@ -3110,10 +3114,11 @@ function syncPets(dt, vis) {
     seen.add(s); let a = pets.get(s); if (a && a.kind !== k) { a.dispose(); pets.delete(s); a = null; }
     if (!a) { const m = zMats['pet' + k] ||= nightLit(new THREE.MeshToonMaterial({ map: PETSRC[k].body.material.map, gradientMap: grad }), .2); a = new Actor(PETSRC[k], m, true); a.kind = k; a.idleT = (s.i || 0) % 9; pets.set(s, a); }
     const pp = G.petPos(s); a.place(pp.w.x, pp.w.y, null, dt, P.sc);
-    if (a.isMov() || a.spd > .12) { a.idleT = 0; a.play(a.spd > P.run * (a.name === 'run' ? .78 : 1) ? 'run' : 'walk'); }
+    if (a.isMov() || a.spd > .12) { a.idleT = 0; const gi = P.gaits.findIndex((g) => g[0] === a.name);   // a little hysteresis, so it doesn't flick between gaits
+      a.play(P.gaits.find((g, i) => a.spd < g[2] * (i < gi ? .85 : i === gi ? 1.15 : 1))[0]); }
     else if (a.name === 'shake' && a.cur && a.cur.time < a.cur.getClip().duration - .02) { /* lets the shake finish */ }
     else { a.idleT += dt; if (a.idleT > 18) { a.idleT = 0; a.play('shake', true, true); } else a.play('idle'); }
-    if (a.cur) a.cur.timeScale = /^(walk|run)$/.test(a.name) ? Math.max(.3, Math.min(2.2, a.spd / P.stride[a.name])) : 1;   /* a dog keeps up with a walking person: up to 2.2x its gallop */
+    { const g = P.gaits.find((x) => x[0] === a.name); if (a.cur) a.cur.timeScale = g ? Math.max(.7, Math.min(1.35, a.spd / g[1])) : 1; }
     tickMixer(a, dt, vis);
   }
   for (const [s, a] of pets) if (!seen.has(s)) { a.dispose(); pets.delete(s); }

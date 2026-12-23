@@ -2,7 +2,7 @@
 # actual animation first"), for reviewing zombie moves before they go in the game. One Blender process renders every frame from every view (same
 # look as closeup.py: Workbench, studio light, the model's own colours, a green ground), then ffmpeg joins them; the clip plays LOOPS times.
 # Env: VIEWS 'dx,dy,dz;...' (default: side, front three-quarter, front, back three-quarter), FIXED x,y,z camera target (default: the model's middle),
-# DIST camera distance (default: from the model's height), FPS (24), SIZE (320 per view), LOOPS (3), LABEL (text at the top left, optional).
+# DIST camera distance (default: from the model's height), FPS (24), SIZE (320 per view), LOOPS (3), SPEED (1: the game's timeScale), LABEL (text at the top left, optional).
 # Rig: +X left, -Y forward, +Z up. Needs bpy, PIL and ffmpeg.
 import bpy, sys, os, math, subprocess, tempfile, shutil
 from mathutils import Vector
@@ -31,7 +31,7 @@ sc.render.resolution_x = S; sc.render.resolution_y = S; sc.render.film_transpare
 bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, 0)); pl = bpy.context.object; m = bpy.data.materials.new('g'); m.diffuse_color = (.42, .5, .36, 1); pl.data.materials.append(m); pl.color = (.42, .5, .36, 1)
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.lens = 50
 views = [tuple(map(float, v.split(','))) for v in os.environ.get('VIEWS', '1,0,.12;.6,-.8,.15;0,-1,.1;-.6,.8,.15').split(';')]
-secs = (f1 - f0) / fps0; n = max(2, int(round(secs * FPS)))
+secs = (f1 - f0) / fps0; n = max(2, int(round(secs * FPS / float(os.environ.get('SPEED', 1)))))   # SPEED: play the clip this much faster (the game's timeScale)
 tmp = tempfile.mkdtemp(); from PIL import Image, ImageDraw, ImageFont
 try: FNT = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 15)
 except Exception: FNT = None
