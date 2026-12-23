@@ -58,6 +58,11 @@ const cards = (p) => p.evaluate(() => { for (let k = 0; k < 6; k++) { const bs =
       for (let t = 0; t < 30 && ZH3D.petShown(d); t++) await new Promise((r) => setTimeout(r, 200)); return { inside: ZH.insideBuilding(d) ? 1 : 0, shown: ZH3D.petShown(d) ? 1 : 0, b: got.type }; });
     if (!r.inside || !r.inside.inside) bad.push(w + ': could not put the dog owner inside a building to test hiding: ' + JSON.stringify(r.inside));
     if (r.inside && r.inside.inside && r.inside.shown) bad.push(w + ': a dog whose owner is inside should be hidden');
+    /* owner, 23 Dec: "Yes to pet eating ration": each pet, with an owner or waiting for one, eats half a ration (a quarter food, a quarter water) */
+    r.ration = await p.evaluate(() => { const S = ZH.S, d = window.__dogOwner, keep = [S.pets, S.sv.map((q) => q.pet)]; S.pets = []; S.sv.forEach((q) => { q.pet = null; });
+      const a = ZH.rationNeed(); d.pet = { kind: 'dog', name: 'Rex' }; S.pets = [{ kind: 'cat', name: 'Socks' }]; const b = ZH.rationNeed(), n = ZH.petCount();
+      S.pets = keep[0]; S.sv.forEach((q, i) => { q.pet = keep[1][i]; }); return { n, food: +(b.f - a.f).toFixed(3), water: +(b.w - a.w).toFixed(3), tin: +(a.f / a.w).toFixed(3) }; });
+    if (r.ration.n !== 2 || Math.abs(r.ration.water - .5) > .001 || Math.abs(r.ration.food - .5 * r.ration.tin) > .001) bad.push(w + ': two pets should add half a ration each day: ' + JSON.stringify(r.ration));
     await p.evaluate(() => clearInterval(window.__holdT)); await p.close();
   }
   console.log(JSON.stringify(res)); console.log(bad.length ? 'FAILED\n - ' + bad.join('\n - ') : 'petdog_check ok'); await b.close(); process.exit(bad.length ? 1 : 0);
