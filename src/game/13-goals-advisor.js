@@ -131,7 +131,8 @@ function hvPut(it) {
   if (it.nf) hvNote(it.nf, it.w, it.t); hvThreadUpd();
 }
 function hvPump() {
-  const H = S.hv; if (!H || !H.pend || !H.pend.length || hvTm) return;
+  if (hvTm) return; if (scMid()) { if (!hvScene()) return; }   /* W331: a scene is being told; the queue waits for its end */
+  const H = S.hv; if (!H || !H.pend || !H.pend.length) return;
   if (hvFast()) { while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; return; }
   while (H.pend.length && H.pend[0].w && !HV_RAW[H.pend[0].w] && !H.pend[0].a && !hvLive(H.pend[0].w)) H.pend.shift();
   if (!H.pend.length) { hvTy = null; hvLast = null; hvThreadUpd(); return; }
@@ -139,7 +140,13 @@ function hvPump() {
   const it = H.pend[0]; hvTy = it.w && !HV_RAW[it.w] ? it.w : null; hvThreadUpd();
   hvTm = setTimeout(() => { hvTm = 0; const G = S.hv; if (!G || !G.pend || G.pend[0] !== it || (it.hold && !hvIsOpen())) return hvPump(); G.pend.shift(); hvTy = null; hvPut(it); if (!G.pend.length) hvLast = null; hvPump(); }, hvWait(it));
 }
-function hvFlush() { clearTimeout(hvTm); hvTm = 0; const H = S.hv; if (H && H.pend) while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; hvThreadUpd(); }
+function hvScene() {   /* W331: true when the queue may go on. Chat shut: the town plays the scene (scTick). Chat open: it goes on here, at the pace of a text */
+  if (!hvIsOpen()) { hvTy = null; return false; } if (hvFast()) { while (scMid()) scStep(); return true; } if (cardOpen()) return false;
+  const cur = S.sc.cur, l = scNext(); hvTy = l && l.w; hvThreadUpd();
+  hvTm = setTimeout(() => { hvTm = 0; hvTy = null; if (S.sc && S.sc.cur === cur && scMid() && hvIsOpen() && !cardOpen()) { hvLast = l && l.w; scStep(); if (!scMid()) hvLast = null; hvThreadUpd(); } hvPump(); }, l ? hvWait(l) : 0);
+  return false;
+}
+function hvFlush() { clearTimeout(hvTm); hvTm = 0; while (scMid()) scStep(); const H = S.hv; if (H && H.pend) while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; hvThreadUpd(); }
 const hvScroller = (L) => { for (let e = L; e && e !== document.body; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 2) return e; } return L; };   /* in the thread the list itself does not scroll: its sheet does */
 let hvCore = '';   /* the rows the open thread shows now, so a new text is only added at the end (the rest does not flash again) */
 function hvThreadUpd() {   /* the open thread follows the queue: new rows, the dots of whoever is typing, the chips of the ask now up */
@@ -306,7 +313,7 @@ function hvRows(noTy) {
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
     o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}${m.r && m.r.length ? `<div class="hvBub"><div class="txB them">${esc(m.t)}</div>${hvRx(m)}</div>` : `<div class="txB them">${esc(m.t)}</div>`}</div>`; prev = m.w; }
-  if (!noTy && hvTy && hv().pend && hv().pend.length) o += `${prev !== hvTy ? `<div class="hvWho">${esc(hvTy)}</div>` : ''}<div class="hvRow">${prev !== hvTy ? hvFace(hvTy, 28) : '<span class="hvF0"></span>'}<div class="txB them txTy"><i></i><i></i><i></i></div></div>`;   /* the dots of whoever is typing */
+  if (!noTy && hvTy && ((hv().pend && hv().pend.length) || scMid())) o += `${prev !== hvTy ? `<div class="hvWho">${esc(hvTy)}</div>` : ''}<div class="hvRow">${prev !== hvTy ? hvFace(hvTy, 28) : '<span class="hvF0"></span>'}<div class="txB them txTy"><i></i><i></i><i></i></div></div>`;   /* the dots of whoever is typing */
   return o;
 }
 function hvChips() { const H = hv(), T = HV[H.cur]; return T && !(H.doneK || {})[H.cur] && (H.msgs.some((m) => m.k === H.cur && m.a) || !(H.pend || []).some((m) => m.a && m.k === H.cur)) ?   /* no how? and Show me until the ask has come in */ `<div class="hvReply">${T.how && !H.asked[H.cur] ? '<button id="hvHow2">how?</button>' : ''}${T.show ? '<button class="go" id="hvShow2">Show me</button>' : ''}<button id="hvOn">on it</button></div>` : ''; }
@@ -326,7 +333,7 @@ function showHaven(back) {
   $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
   H.head = 0; H.headBack = 0; hvHead();
   showPanel('Messages', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; hvWire(); const L = $('ib').querySelector('.txList'), down = () => { if (L && L.isConnected) { const sc = hvScroller(L); sc.style.scrollBehavior = 'auto'; sc.scrollTop = sc.scrollHeight; } };
-  if (H.pend && H.pend.length && H.pend[0].hold) { hvPump(); hvHead(); }   /* 17 Dec: the opener starts now; its head goes */
+  if ((H.pend && H.pend.length && H.pend[0].hold) || scMid()) { hvPump(); hvHead(); }   /* 17 Dec: the opener starts now; its head goes */
   down(); requestAnimationFrame(down); setTimeout(down, 150); setTimeout(down, 450);   /* 3D.539: a long thread opens at its end (the sheet is not laid out on the first try) */
 }
 /* 3D.295 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 1 in 13-LONG-GAME 3a: a reward for each of the first goals, so
