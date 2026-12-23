@@ -32,7 +32,7 @@ function mayChase(s, z, slack = 0) {   /* may this person go after this one? */
   return guardGap(z.w) <= (help ? FENCE.help : FENCE.out) + slack;
 }
 function fenceBack(s) {   /* a fight that ended out past the line: back to it before catching breath (standing out there drew the next zombie, and the next) */
-  if (!fenceOn() || !isFighter(s) || s.cmd || s.carrying || s.rescuing || !s.w || guardGap(s.w) <= FENCE.out) return false;
+  if (!fenceOn() || !isFighter(s) || s.cmd || s.carrying || s.rescuing || !s.w || (cleanHours() && carts().some((c) => c.by === s.id)) || guardGap(s.w) <= FENCE.out) return false;
   const b = fenceBox(), n = Wd.nearestWalkable(world, Math.floor(Math.max(b.x0 + .5, Math.min(b.x1 - .5, s.w.x))), Math.floor(Math.max(b.y0 + .5, Math.min(b.y1 - .5, s.w.y)))); if (!n) return false;
   s.mode = 'walk'; s.purpose = 'fence-back'; s.dest = tc(n.x, n.y); s.path = null; s.stateTicks = 900; s.why = 'Heading back to the fence'; return true;
 }

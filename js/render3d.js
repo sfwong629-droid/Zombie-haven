@@ -2926,7 +2926,7 @@ function personAnim(a, s, dt) {
   if (anim === 'collapse') { a.play('collapse', true); return; }
   if (s.mode === 'greet' && a.acts.wave && !a.isMov()) { a.attacking = false; a.setWeapon(null); a.play('wave'); return; }   /* 3D.134 the newcomer at the edge of town: the real wave */
   if (s.mode === 'rescueCarry') { a.setWeapon(null); a.play('rescue'); return; }
-  if (s.mode === 'clean') { a.attacking = false; a.setWeapon(null); if (s.clP === 'load' || s.clP === 'drop') { const k = s.clP + s.clB + (s.clL || []).length; if (a.clK !== k) { a.clK = k; a.play(a.acts.pickup ? 'pickup' : 'idle', true, true); } else if (a.cur && !a.cur.isRunning()) a.play('idle'); } else { a.clK = null; a.play(a.isMov() ? 'rescue' : 'idle'); } return; }   /* the clean-up: pushing the cart, bending down to a body */
+  if (s.mode === 'clean') { a.attacking = false; a.setWeapon(null); if (s.clP === 'load' || s.clP === 'drop') { const k = s.clP + s.clB + (s.clL || []).length; if (a.clK !== k) { a.clK = k; a.play(a.acts.pickup ? 'pickup' : 'idle', true, true); } else if (a.cur && !a.cur.isRunning()) a.play('idle'); } else { a.clK = null; a.play(!a.isMov() ? 'idle' : s.clC != null ? 'walk' : 'rescue'); } return; }   /* the clean-up: pushing the cart, bending down to a body */
   if (s.para > 0 && a.acts.grabbed) { a.attacking = false; a.play('grabbed'); return; }   /* 3D.107 hooked by a Lasher: struggles, breaks free */
   if (s.reloadT > 0 && hold === 'gun' && !a.isMov() && a.acts.gun_reload) { a.attacking = false; a.play('gun_reload'); return; }   /* 3D.107 the real rifle reload */   /* 3D.30: pushing the cart wins over the carry clip */
   { const sp = G.simSpeed ? G.simSpeed() : 1; if (anim === 'walk' && !hold && !s.carrying && a.acts.run && a.spd > (a.name === 'run' ? 1.6 : 1.8) * sp) { a.attacking = false; a.setWeapon(null); a.play('run'); return; } }   /* 3D.123 owner: anyone hurrying (faster than a walk) runs; women's hurried hip-sway walk looked sped up */
@@ -3012,7 +3012,7 @@ function syncPeople(dt, vis) {
     setHair(a, s);   /* 3D.31 */
     if (s.denny && !a.dennyOn && s.w) dennyLook(a);   /* 3D.560 Denny Marsh in the Haven (Path B): his hairnet, apron and name tag, as at Greenwater */
     if (s.show) survivorShow(a, s); else personAnim(a, s, dt); a.setMood(s.emo && s.emo.face);
-    { const clean = s.mode === 'clean', still = clean && (s.clP === 'load' || s.clP === 'drop'), pushing = (s.mode === 'rescueCarry' && s.carrying) || clean; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer, or of someone clearing bodies (it stands still while they load it)
+    { const clean = s.mode === 'clean' && s.clC == null, still = clean && (s.clP === 'load' || s.clP === 'drop'), pushing = (s.mode === 'rescueCarry' && s.carrying) || clean; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer, or of someone clearing bodies (it stands still while they load it)
       if (a.cart) { const was = a.cart.visible; a.cart.visible = !!pushing; if (pushing && !(still && was)) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
     { const wn = a.weapon && a.w[a.weapon]; if (wn) { if (!wn.userData.q0) wn.userData.q0 = wn.quaternion.clone();   // V3D.16 reload: the gun tips down and rattles
         if (s.reloadT > 0 && !a.isMov() && !a.acts.gun_reload) { a.play(WCLASS[a.weapon] === 'gun' ? 'gun_hold_idle' : 'melee_hold_idle'); wn.quaternion.copy(wn.userData.q0).multiply(_rq.setFromEuler(_re.set(-.9 + .18 * Math.sin(performance.now() / 60), 0, .25))); } else wn.quaternion.copy(wn.userData.q0); } } if (a.beam && a.beam.visible && !(G.S.sh && G.S.sh.view && G.S.sh.gloom) && (s.sleeping || s.mode === 'campfire' || s.mode === 'chat' || s.mode === 'useFacility' || s.mode === 'work' || s.mode === 'hospital' || s.mode === 'down' || (!a.isMov() && !['chase', 'attack', 'recover', 'postCombat'].includes(s.mode) && s.purpose !== 'patrol'))) a.beam.visible = false;   /* 3D.62 owner: the flashlight's orange pool stayed on round people asleep or standing about; it's on only while they walk or fight at night */ tickMixer(a, dt, vis); if (TRACK.on) trackActor(a, s, dt);
@@ -3184,7 +3184,7 @@ function syncPets(dt, vis) {
    W307 step 2 (3D.553; owner, 12 Dec: "Yes for bodies stay until morning") left them until 06:00, when they all sank into the ground; by day they sank
    after 4 seconds. Owner, 23 Dec: a crew carts them out and you burn them, so now they stay, day and night, and are still there after a reload.
    Once a body's fall has played (LIE.still seconds) its pose is frozen into a plain shape (lieDown). The town keeps CLEAN.max of them; stronghold kills sink as before.
-   A body with an id (bid) is drawn in one of three places: on the ground, on the cart of whoever carries it, or on the pile. */
+   A body with an id (bid) is drawn in one of three places: on the ground, on a cart (somebody's, or one left standing), or on the pile. */
 const LIE = { still: 2.9, sink: 1.2, cell: .03 };
 const lying = [], sinking = [], bodyA = new Map(); let lieClock = 0, bodySeen = -1, bodyArr = null, bodyMiss = false, cartN = 0;
 function bodyFell(z, a) { a.stay = z.bid != null; a.bid = z.bid; a.sc0 = a.o.scale.x; if (a.stay) bodyA.set(z.bid, a); }
@@ -3225,7 +3225,7 @@ function lyingTick(dt) { lieClock += dt;
 }
 function lieDraw() {   /* every lying body into its shape's set */
   if (!lieDirty) return; lieDirty = false; for (const q of lieSets.values()) q.n = 0;
-  const L = lying.concat(sinking); for (let pass = 0; pass < 2; pass++) for (const a of L) for (const p of a.parts) { const m = a.char ? charMat : p.m, k = lieId(p.g) + '|' + m.uuid; let q = lieSets.get(k); if (!q) lieSets.set(k, q = { n: 0, need: 0, im: null });
+  const L = lying.concat(sinking); for (let pass = 0; pass < 2; pass++) for (const a of L) for (const p of a.parts) { const m = a.char ? charOf(p.m) : p.m, k = lieId(p.g) + '|' + m.uuid; let q = lieSets.get(k); if (!q) lieSets.set(k, q = { n: 0, need: 0, im: null });
     if (!pass) { q.need = (q.need || 0) + 1; q.g = p.g; q.m = m; continue; }
     if (!q.im || q.im.instanceMatrix.count < q.need) { if (q.im) { scene.remove(q.im); q.im.dispose(); } q.im = new THREE.InstancedMesh(q.g, q.m, Math.ceil(q.need * 1.5) + 3); q.im.receiveShadow = true; scene.add(q.im); }
     q.im.setMatrixAt(q.n++, a.m); }
@@ -3244,17 +3244,41 @@ function syncBodies(dt) {
     bodySeen = G.bodyVer(); bodyArr = D; bodyMiss = false; const keep = new Set();
     if (!S.sh || !S.sh.view) for (const b of D) { keep.add(b.i); const a = need(b); if (a && a.at && a.at !== 'lie') { bodyPut(a, b.x * T, groundH(b.x * T, b.y * T), b.y * T, (b.i * 2.399) % 6.283); a.at = 'lie'; } else if (a) a.at = 'lie'; } else for (const b of D) keep.add(b.i);
     for (const s of S.sv) for (const b of s.clL || []) keep.add(b.i);
+    for (const c of S.carts || []) for (const b of c.L) keep.add(b.i);
     if (P) for (const b of P.t) keep.add(b.i);
     for (const [i, a] of bodyA) if (!keep.has(i)) { bodyA.delete(i); if (dead.has(a)) { a.stay = false; continue; } lieDrop(a); if (a.at !== 'cart' && a.at !== 'pile') lieUp(a, 0); }
   }
-  cartN = 0; for (const s of S.sv) { const L = s.clL; if (!L || !L.length) continue; const pa = people.get(s), c = pa && pa.cart; if (!c || !c.visible) continue;
-    L.forEach((b, k) => { let a = bodyA.get(b.i); if (a && dead.has(a)) { dead.delete(a); lieDown(a); } a = a || need(b); if (!a) return; cartN++; a.at = 'cart'; const side = (k % 2 ? 1 : -1) * .09, lay = k >> 1; if (a.cx === c.position.x && a.cz === c.position.z && a.ck === k && a.cy === c.rotation.y) return; a.cx = c.position.x; a.cz = c.position.z; a.ck = k; a.cy = c.rotation.y;
-      const cs = Math.cos(c.rotation.y), sn = Math.sin(c.rotation.y); bodyPut(a, c.position.x + side * cs, c.position.y + .33 + lay * .13, c.position.z - side * sn, c.rotation.y + (k % 2 ? Math.PI : 0) + ((b.i * 7) % 5 - 2) * .06); }); }
+  cartN = 0; const onCart = (L, c) => L.forEach((b, k) => { let a = bodyA.get(b.i); if (a && dead.has(a)) { dead.delete(a); lieDown(a); } a = a || need(b); if (!a) return; cartN++; a.at = 'cart'; const side = (k % 2 ? 1 : -1) * .09, lay = k >> 1; if (a.cx === c.position.x && a.cz === c.position.z && a.ck === k && a.cy === c.rotation.y) return; a.cx = c.position.x; a.cz = c.position.z; a.ck = k; a.cy = c.rotation.y;
+    const cs = Math.cos(c.rotation.y), sn = Math.sin(c.rotation.y); bodyPut(a, c.position.x + side * cs, c.position.y + .33 + lay * .13, c.position.z - side * sn, c.rotation.y + (k % 2 ? Math.PI : 0) + ((b.i * 7) % 5 - 2) * .06); });
+  for (const s of S.sv) { const L = s.clL; if (!L || !L.length) continue; const pa = people.get(s), c = pa && pa.cart; if (c && c.visible) onCart(L, c); }
+  /* a cart left standing by someone pulled away: where they let go of it, with its load */
+  const stand = S.carts || []; for (const c of stand) { let g = cartsG.get(c.i); if (!g) { g = makeCart(); cartsG.set(c.i, g); const s = S.sv.find((q) => q.id === c.by), pa = s && people.get(s), k = pa && pa.cart, x = c.x * T, z = c.y * T;
+      if (k && Math.hypot(k.position.x - x, k.position.z - z) < 2.5) { g.position.copy(k.position); g.rotation.y = k.rotation.y; } else { g.position.set(x, groundH(x, z), z); g.rotation.y = (c.i * 2.399) % 6.283; } } onCart(c.L, g); }
+  if (cartsG.size > stand.length) for (const [i, g] of cartsG) if (!stand.some((c) => c.i === i)) { scene.remove(g); cartsG.delete(i); }
+  syncBurn(S.burn);
   syncPile(dt, P, need, missed); lieDraw();
+}
+const cartsG = new Map(); let burnG = null;
+/* the burn spot: a ring of stones round a bare dark patch; it is there from the first clean-up on, with or without a pile on it */
+function syncBurn(B) {
+  if (!B) { if (burnG) burnG.visible = false; return; }
+  if (!burnG) { burnG = new THREE.Group(); const N = 13, st = merge(Array.from({ length: N }, (_, i) => { const a = i / N * 6.283 + Math.sin(i * 5.1) * .08, r = 1.5 + Math.sin(i * 3.7) * .06, s = .15 + .05 * Math.abs(Math.sin(i * 2.3)); return new THREE.IcosahedronGeometry(1, 1).scale(s * 1.25, s * .8, s).rotateY(i * 1.9).translate(Math.cos(a) * r, s * .4, Math.sin(a) * r); }));
+    const m = new THREE.Mesh(st, toon('#9a9a94')); m.castShadow = m.receiveShadow = true; addHull(m, .014); burnG.add(m);
+    const d = new THREE.Mesh(blobG, blobM.clone()); d.material.color = new THREE.Color(0x2a2018); d.material.opacity = .55; d.renderOrder = 1; d.position.y = .03; d.scale.set(4.6, 1, 4.6); burnG.add(d); scene.add(burnG); }
+  const x = B.x * T, z = B.y * T; burnG.visible = true; if (burnG.position.x !== x || burnG.position.z !== z) burnG.position.set(x, groundH(x, z), z);
 }
 /* the burn pile: the first bodies brought (up to CLEAN.show) stacked in rings, on a dark heap that grows with the count; lit, it burns with the live
    fire, the bodies char and the heap sinks; then a burnt patch */
 let pileG = null, pileActs = [], pileK = '', pileShrT = 0, ashM = null;
+/* a burnt body keeps its own picture (clothes, face), scorched: less colour, darker, still shaded, and with the same faint glow at night (owner, 23 Dec,
+   on the one flat dark brown they all had: "maybe too dark that it's losing the 3D look of the zombie") */
+const CHAR = { col: [.42, .35, .3], grey: .55, glow: .9 }, charred = new Map();
+function charOf(m) {
+  let c = charred.get(m); if (c) return c; c = m.clone(); charred.set(m, c); const own = m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => m.onBeforeCompile.toString(), prev = m.onBeforeCompile;
+  const burn = (v) => `${v} = mix(${v}, vec3(dot(${v}, vec3(.3, .59, .11))), ${CHAR.grey.toFixed(2)}) * vec3(${CHAR.col.map((q) => q.toFixed(3)).join()});\n`;
+  c.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', burn('diffuseColor.rgb') + '#include <alphatest_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + burn('totalEmissiveRadiance')); };
+  c.customProgramCacheKey = () => own() + '|char'; if (c.map && m.userData.nightGlow) nightLit(c, m.userData.nightGlow * CHAR.glow); return c;
+}
 const charMat = new THREE.MeshToonMaterial({ color: 0x2a2220, gradientMap: grad }), PILE_L = [[10, .74, .02], [9, .56, .2], [7, .4, .38], [5, .25, .56], [4, .16, .72], [3, .1, .86], [2, .06, .98]];
 const pileSlot = (j) => { let k = j; for (const [n, r, y] of PILE_L) { if (k < n) return { a: k / n * 6.283 + y * 5, r, y }; k -= n; } return { a: j, r: .1, y: .98 }; };
 function syncPile(dt, P, need, missed) {

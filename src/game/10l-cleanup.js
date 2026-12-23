@@ -5,13 +5,19 @@
    - S.dead: every zombie put down in the town lies where it fell, { i, x, y, t: type, mk, bk, d: day }, saved. Not raiders, not a burst Rotbomb.
    - By day a pill offers "Clean up": you pick who goes (S.crew), or tap Whoever is free. Each pushes a cart: to a body, search it (now and then a
      bit of scrap, ammo or cloth), load it, on to the next one near, and a full cart goes to the burn pile (S.pile) outside the fence.
+   - There is one burn spot (S.burn, { x, y, own: picked by the player }), marked with a ring of stones. Every pile is made there and it stays put
+     until the player moves it (Clean up, Move) or it is built over. Owner, 23 Dec: "The surivior should all just drop one spot".
+   - Someone pulled away with a load (a fight, a zombie close by, a rescue) leaves the cart standing with the bodies on it (S.carts); they come back
+     for it, or after CLEAN.keep ticks anybody cleaning does, and it goes straight to the burn spot. A body on a cart never lies on the ground again.
    - You tap the pile (or the pill) to light it: a little wood, and everybody feels a bit better. S.ash is the burnt patch afterwards.
    - Do nothing and one person with nothing else on clears them slowly from CLEAN.late; a pile left a whole day is lit without you, with no lift.
-   A survivor cleaning is in mode 'clean', with clP the step ('go', 'load', 'haul', 'drop'), clB the body's id, clT the ticks left, clL the load.
+   A survivor cleaning is in mode 'clean', with clP the step ('go', 'load', 'haul', 'drop'), clB the body's id, clT the ticks left, clL the load, clC the parked cart they
+   are walking to.
    The bodies are drawn by js/render3d.js (syncBodies). Check: tools/qa/cleanup_check.js. */
-const CLEAN = { from: 6, late: 10, to: 19, cap: 6, big: 40, bigCap: 10, load: 110, drop: 90, near: 7, walk: 1.6, haul: 1.75, find: .14, max: 220, pill: 3, auto: 3, burn: 3, burnMax: 6, mood: 2, show: 40 };
+const CLEAN = { from: 6, late: 10, to: 19, cap: 6, big: 40, bigCap: 10, load: 110, drop: 90, near: 7, walk: 1.6, haul: 1.75, find: .14, max: 220, pill: 3, auto: 3, burn: 3, burnMax: 6, mood: 2, show: 40, keep: 500, gap: 1, reach: 9 };
 let bodyVer = 0;   /* goes up with every change to the bodies or the pile (the 3D view looks again) */
 const bodies = () => S.dead || (S.dead = []);
+const carts = () => S.carts || (S.carts = []);   /* loads left standing: { i, x, y, L: the bodies, by: whose, t: since when } */
 function bodyAdd(z) {   /* from simTick, for each zombie that has just died for good */
   if (z.zoo || z.human || z.type === 'raider' || z.escaped || z.burst || z.fuseT > 0 || S.cut || !z.w || z.bid != null) return;
   const L = bodies(), b = { i: S.bodyN = (S.bodyN || 0) + 1, x: Math.round(z.w.x * 100) / 100, y: Math.round(z.w.y * 100) / 100, t: z.type, d: S.day }; if (z.mk) b.mk = z.mk; if (z.bk) b.bk = z.bk;
@@ -21,31 +27,46 @@ function bodyUp(z) { if (z.bid == null) return; S.dead = bodies().filter((b) => 
 const crewOf = () => S.sv.filter((q) => q.mode === 'clean');
 const onCrew = (s) => !!S.crew && !!S.crew.ids && S.crew.ids.includes(s.id);
 const cleanHours = () => S.hour >= CLEAN.from && S.hour < CLEAN.to;
-const cleanLeft = () => bodies().length + S.sv.reduce((a, q) => a + (q.clL ? q.clL.length : 0), 0);
+const cleanLeft = () => bodies().length + S.sv.reduce((a, q) => a + (q.clL ? q.clL.length : 0), 0) + carts().reduce((a, c) => a + c.L.length, 0);
 const cleanCap = () => (S.crew && S.crew.big ? CLEAN.bigCap : CLEAN.cap);
 function cleanNext(s, r = 1e9) {   /* the nearest body nobody else is on */
   const taken = new Set(S.sv.filter((q) => q !== s && q.mode === 'clean' && q.clB != null).map((q) => q.clB)); for (const f of fallen) if (f.z.bid != null) taken.add(f.z.bid);
   let best = null, bd = r; for (const b of bodies()) { if (taken.has(b.i) || (b.no || 0) > tick) continue; const d = dist(b, s.w); if (d < bd && !zombieNear(b, 4)) { bd = d; best = b; } } return best;
 }
-/* where the pile goes: open ground just outside the fence, on the side most of the bodies are, somewhere people can walk to, off the roads, clear of
+function cartNext(s) {   /* a load left standing: their own first, somebody else's once it has stood a while */
+  const taken = new Set(S.sv.filter((q) => q !== s && q.mode === 'clean' && q.clC != null).map((q) => q.clC));
+  return carts().filter((c) => !taken.has(c.i) && (c.no || 0) <= tick && (c.by === s.id || tick - c.t > CLEAN.keep || tick < c.t) && !zombieNear(c, 4)).sort((a, b) => (b.by === s.id) - (a.by === s.id) || dist(a, s.w) - dist(b, s.w))[0] || null;
+}
+/* the default burn spot: open ground just outside the fence, on the side most of the bodies are, somewhere people can walk to, off the roads, clear of
    trees and rocks, and not near the garden (Ben: "Not near the garden, please") */
+const burnOpen = (x, y) => Wd.inMap(x, y) && Wd.walkable(world, x, y) && !Wd.isRoad(world, x, y) && !Wd.hwyAt(x, y) && !['road', 'drive'].includes(Wd.farmAt(x, y)) && !(S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
 function pileSpot() {
   const F = fenceBox(), L = bodies(), n = L.length || 1, c = L.length ? { x: L.reduce((a, b) => a + b.x, 0) / n, y: L.reduce((a, b) => a + b.y, 0) / n } : { x: (F.x0 + F.x1) / 2, y: F.y1 + 2 };
   const home = campB() || world.buildings[0], from = home ? Wd.approachTile(home) : tileOf(S.sv[0].w), farms = world.buildings.filter((b) => ['farm', 'greenhouse'].includes(DEFS[b.type].fam)), gates = [...world.walls.values()].filter((w) => w.type === 'gate').map((w) => tc(w.x, w.y)).concat(world.edges ? [...world.edges.values()].filter((e) => e.type === 'gate').map((e) => Wd.edgeMid(e)) : []);
-  const open = (x, y) => Wd.inMap(x, y) && Wd.walkable(world, x, y) && !Wd.isRoad(world, x, y) && !Wd.hwyAt(x, y) && !['road', 'drive'].includes(Wd.farmAt(x, y)) && !(S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
+  const open = burnOpen;
   const FM = Wd.farmAt(Wd.FARM.well.x, Wd.FARM.well.y) ? Wd.FARM : null, things = FM ? [FM.stop, FM.mailbox, FM.truck, ...FM.poles.concat(FM.bales).map(([x, y]) => ({ x, y }))] : [];   /* standing on the farm but not on the map's grid */
   const tall = (x, y) => !!Wd.buildingAt(world, x, y) || nodeKindAt(x, y) === 'tree' || ['house', 'barn', 'well'].includes(Wd.farmAt(x, y));   /* the picture looks from the south-east: these would hide a pile behind them */
   const C = []; for (let y = Math.floor(F.y0) - 6; y <= F.y1 + 6; y++) for (let x = Math.floor(F.x0) - 6; x <= F.x1 + 6; x++) {
     const p = tc(x, y), g = fenceGap(p); if (g < 1.9 || g > 5.5 || !open(x, y) || nodeKindAt(x, y) || things.some((q) => dist(p, q) < 1.8)) continue; let bad = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!open(x + dx, y + dy) || nodeKindAt(x + dx, y + dy)) bad++;
     let hid = 0; for (let k = 1; k <= 3; k++) if (tall(x + k, y + k) || tall(x + k, y + k - 1) || tall(x + k - 1, y + k)) hid++;
-    C.push([p, dist(p, c) + bad * 1.5 + hid * 3 + (Wd.farmAt(x, y) ? 1.5 : 0) + (farms.some((b) => dist(p, { x: b.x + b.w / 2, y: b.y + b.h / 2 }) < 5) ? 6 : 0) + (gates.some((q) => dist(p, q) < 2) ? 3 : 0)]); }
+    C.push([p, dist(p, c) + bad * 1.5 + hid * 3 + (Wd.farmAt(x, y) === 'field' ? 5 : Wd.farmAt(x, y) ? 1.5 : 0) + (farms.some((b) => dist(p, { x: b.x + b.w / 2, y: b.y + b.h / 2 }) < 5) ? 6 : 0) + (gates.some((q) => dist(p, q) < 2) ? 3 : 0)]); }
   C.sort((a, b) => a[1] - b[1]); let best = null, bs = 1e9;
   for (const [p, sc] of C.slice(0, 10)) { const q = Wd.findPath(world, from, tileOf(p)); if (!q) continue; const v = sc + q.length * .25; if (v < bs) { bs = v; best = p; } }
   if (!best) for (const [p] of C.slice(10)) if (Wd.findPath(world, from, tileOf(p))) { best = p; break; }
   if (best) return best; const t = Wd.nearestWalkable(world, Math.floor(c.x), Math.floor(c.y)); return t ? tc(t.x, t.y) : { x: c.x, y: c.y };
 }
-function pileHere() {   /* the pile being used, made when there is none */
-  if (!S.pile) { S.pile = { ...pileSpot(), n: 0, t: [], d: S.day }; bodyVer++; } return S.pile;
+function burnAt() {   /* the one burn spot; an older town keeps the place its pile or its burnt patch is */
+  if (!S.burn) { const p = S.pile || S.ash || pileSpot(); S.burn = { x: p.x, y: p.y }; bodyVer++; } return S.burn;
+}
+function burnWay(p) { const home = campB() || world.buildings[0], q = home ? Wd.approachTile(home) : S.sv[0] && tileOf(S.sv[0].w); return !q || !!Wd.findPath(world, q, tileOf(p)); }   /* can people walk there from the camp */
+const burnGone = (p) => !!Wd.buildingAt(world, Math.floor(p.x), Math.floor(p.y)) || !!solidWall(p.x, p.y) || fenceGap(p) < .5 || (S.sites || []).some((q) => p.x >= q.x && p.x < q.x + q.w && p.y >= q.y && p.y < q.y + q.h);   /* built over, or the fence has grown past it */
+function burnMove(why) { const p = pileSpot(); S.burn = { x: p.x, y: p.y }; if (S.pile) Object.assign(S.pile, S.burn); bodyVer++; note('routine', `The burn spot has moved: ${why}.`); }
+function burnWhy(x, y) {   /* why the burn spot can't go on this tile; '' when it can */
+  const p = tc(x, y), g = fenceGap(p); if (!Wd.inMap(x, y)) return 'Off the map'; if (g < CLEAN.gap) return g > 0 ? 'Too close to the fence' : 'It has to be outside the fence'; if (g > CLEAN.reach) return 'Too far out';
+  if (!burnOpen(x, y) || nodeKindAt(x, y)) return 'Something is in the way'; return burnWay(p) ? '' : 'Nobody can walk there';
+}
+function pileHere() {   /* the pile being used, made when there is none, always on the burn spot */
+  if (!S.pile) { const q = burnAt(); S.pile = { x: q.x, y: q.y, n: 0, t: [], d: S.day }; bodyVer++; } return S.pile;
 }
 function pileAdd(list) { const p = pileHere(); for (const b of list) { p.n++; if (p.t.length < CLEAN.show) p.t.push(b); } p.d = S.day; if (p.lit) p.until = Math.min(p.until + list.length * 40, tick + CLEAN.burnMax * 1000); bodyVer++; }
 const pileCost = () => ({ wood: Math.min(8, 2 + Math.floor(((S.pile || {}).n || 0) / 15)) });
@@ -60,15 +81,16 @@ function pileLight(own) {   /* own: the player lit it */
 }
 /* ---- one survivor at work ---- */
 function cleanGo(s, picked) {   /* from chooseLifePurpose: true when this person goes to clean */
-  if (!bodies().length || !cleanHours() || isNight() || dhCalled() || zInTown()) return false;
-  if (!picked) { const n = crewOf().filter((q) => !onCrew(q)).length, auto = S.crew && S.crew.auto; if (n >= (auto ? CLEAN.auto : 1) || (!auto && (S.hour < CLEAN.late || (S.crew && S.crew.ids && S.crew.ids.length) || rnd() < .5))) return false; if (persStayIn(s)) return false; }
-  if (urgentNeed(s) || (s.noClean || 0) > tick) return false; const b = cleanNext(s); if (!b) return false;
-  s.mode = 'clean'; s.clP = 'go'; s.clB = b.i; s.clL = s.clL || []; s.clF = 0; s.path = null; s.dest = null; s.purpose = null; s.activity = null; s.stateTicks = 9999; s.why = 'Clearing the bodies'; return true;
+  if (!(bodies().length || carts().length) || !cleanHours() || isNight() || dhCalled() || zInTown()) return false;
+  const own = carts().some((c) => c.by === s.id);   /* their own cart is standing somewhere: they go back for it first */
+  if (!picked && !own) { const n = crewOf().filter((q) => !onCrew(q)).length, auto = S.crew && S.crew.auto; if (n >= (auto ? CLEAN.auto : 1) || (!auto && (S.hour < CLEAN.late || (S.crew && S.crew.ids && S.crew.ids.length) || rnd() < .5))) return false; if (persStayIn(s)) return false; }
+  if (urgentNeed(s) || (s.noClean || 0) > tick) return false; const c = cartNext(s), b = c ? null : cleanNext(s); if (!c && !b) return false;
+  s.mode = 'clean'; s.clP = 'go'; s.clB = b ? b.i : null; s.clC = c ? c.i : null; s.clX = false; s.clL = s.clL || []; s.clF = 0; s.path = null; s.dest = null; s.purpose = null; s.activity = null; s.stateTicks = 9999; s.why = 'Clearing the bodies'; return true;
 }
 function cleanEnd(s, d = 20) { cleanLost(s); enterFree(s, d); }
-function cleanLost(s) {   /* called off, or pulled away by a fight: the load is left where they stand */
-  const L = s.clL || []; if (L.length) { L.forEach((b, k) => { const a = k * 2.4, r = .15 + .07 * k; bodies().push({ ...b, x: s.w.x + Math.cos(a) * r, y: s.w.y + Math.sin(a) * r }); }); bodyVer++; }
-  s.clP = null; s.clB = null; s.clL = null; s.clT = 0; s.faceW = null;
+function cleanLost(s) {   /* called off, or pulled away by a fight: the cart stays where it is with the bodies on it */
+  const L = s.clL || []; if (L.length) { carts().push({ i: S.cartN = (S.cartN || 0) + 1, x: Math.round(s.w.x * 100) / 100, y: Math.round(s.w.y * 100) / 100, L, by: s.id, t: tick }); bodyVer++; }
+  s.clP = null; s.clB = null; s.clC = null; s.clL = null; s.clG = null; s.clT = 0; s.faceW = null;
 }
 function cleanFind(s) {   /* turning out the pockets */
   if (rnd() >= CLEAN.find) return; const r = rnd(), k = r < .5 ? 'mat' : r < .75 ? 'ammo' : 'cloth'; addLoot({ [k]: 1 }, 'Searched bodies'); floats.push({ w: { ...s.w }, t: '+1 ' + RES_ICON[k], col: '#9fe0ff', a: 80, big: true }); if (S.crew) S.crew.got = (S.crew.got || 0) + 1;
@@ -76,6 +98,11 @@ function cleanFind(s) {   /* turning out the pockets */
 function cleanTick(s) {
   const load = s.clL || (s.clL = []), late = !cleanHours();
   if (downedUnassigned().length && tick % 30 === 0) { assignRescue(); if (s.mode !== 'clean') return; }
+  if (s.clP === 'go' && s.clC != null) {   /* back to a cart left standing, then straight to the burn spot with it */
+    const c = carts().find((q) => q.i === s.clC); if (!c) { s.clC = null; cleanStep(s); return; } if (urgentNeed(s, true)) { cleanEnd(s); return; }
+    const r = dist(s.w, c) < .4 ? 'arrived' : followPath(s, { x: c.x, y: c.y }, WALK * CLEAN.walk); if (r === 'moving') return;
+    if (r === 'fail' && dist(s.w, c) > 1.3) { c.no = tick + 900; if (s.gateNo === tick) s.noClean = tick + 900; cleanEnd(s, 60); return; }
+    S.carts = carts().filter((q) => q !== c); s.clL = c.L; s.clC = null; s.clP = 'haul'; s.clG = null; s.clF = 0; s.path = null; s.why = 'Taking bodies to the burn pile'; bodyVer++; return; }
   if (s.clP === 'go') {
     const b = bodies().find((q) => q.i === s.clB);
     if (late || (!load.length && urgentNeed(s, true))) { if (load.length) s.clP = 'haul'; else cleanEnd(s); return; }
@@ -93,14 +120,16 @@ function cleanTick(s) {
     if (!s.clG || s.clG.px !== p.x || s.clG.py !== p.y) s.clG = { x: g.x, y: g.y, px: p.x, py: p.y };   /* one side of the pile per trip, so the path is not worked out again every step */
     const r = dist(s.w, p) < .85 ? 'arrived' : followPath(s, s.clG, CARRY * CLEAN.haul); if (r === 'moving') return;
     if (r === 'fail' && s.gateNo === tick) { s.path = null; s.moving = false; return; }   /* the same, with a load: waits inside */
-    if (r === 'fail' && dist(s.w, p) > 1.6 && ++s.clF < 5) { s.path = null; if (!p.n) { S.pile = null; bodyVer++; } return; }   /* no way there: an empty pile is moved, a started one is tried again, then they manage somehow */
+    if (r === 'fail' && dist(s.w, p) > 1.6) { s.path = null; if (++s.clF < 5) return; s.clF = 0;   /* no way there from the camp either: the spot has to move; somebody in the way: the cart waits here and is fetched later */
+      if (!p.lit && !burnWay(p)) burnMove('nobody could walk to it any more'); else { s.noClean = tick + 400; cleanEnd(s); } return; }
     s.moving = false; s.path = null; s.clG = null; s.clP = 'drop'; s.clT = CLEAN.drop; s.faceW = { x: p.x, y: p.y }; s.why = 'At the burn pile'; return; }
   if (s.clP === 'drop') { s.moving = false; if (--s.clT > 0) return; s.faceW = null; if (S.crew) S.crew.done = (S.crew.done || 0) + load.length; pileAdd(load); s.clL = []; s.clF = 0; gainXp(s, 1);
-    if (!cleanLeft()) { cleanDone(); cleanEnd(s); return; } cleanStep(s); return; }
+    if (!cleanLeft()) { cleanDone(); cleanEnd(s); return; } if (s.clX) { cleanEnd(s); return; } cleanStep(s); return; }
   cleanEnd(s);
 }
 function cleanStep(s) {   /* what next: another body close by, or off to the pile */
-  const load = s.clL || [], b = load.length >= cleanCap() || !cleanHours() ? null : cleanNext(s, load.length ? CLEAN.near : 1e9);
+  const load = s.clL || [], c = load.length || !cleanHours() ? null : cartNext(s); if (c) { s.clP = 'go'; s.clB = null; s.clC = c.i; s.path = null; s.why = 'Fetching a cart left standing'; return; }
+  const b = load.length >= cleanCap() || !cleanHours() ? null : cleanNext(s, load.length ? CLEAN.near : 1e9);
   if (b) { s.clP = 'go'; s.clB = b.i; s.path = null; s.why = 'Clearing the bodies'; return; }
   s.clB = null; if (load.length) { s.clP = 'haul'; s.clG = null; s.path = null; s.why = 'Taking bodies to the burn pile'; return; }
   s.noClean = tick + 600; cleanEnd(s);
@@ -108,7 +137,8 @@ function cleanStep(s) {   /* what next: another body close by, or off to the pil
 function cleanDone() { const c = S.crew; S.crew = null; note('routine', `All clear: ${(S.pile || {}).n || 0} bodies on the burn pile${c && c.got ? `, ${c.got} things found` : ''}.`); cleanPill(); }
 function cleanSend(ids, auto) {   /* the player's order; ids empty and not auto: call them off */
   S.crew = ids.length || auto ? { ids, auto: !!auto, d: S.day, big: bodies().length > CLEAN.big } : null; if (S.crew) pileHere();
-  for (const s of S.sv) { if (s.mode === 'clean' && !onCrew(s) && !(auto && !ids.length)) { cleanEnd(s); continue; }
+  for (const s of S.sv) { if (s.mode === 'clean' && !onCrew(s) && !(auto && !ids.length)) { if (s.clL && s.clL.length) { s.clX = true; if (s.clP !== 'drop') { s.clP = 'haul'; s.clG = null; s.path = null; s.clB = null; } } else cleanEnd(s); continue; }   /* a loaded cart is brought in first */
+    s.clX = false;
     if (onCrew(s) && !s.sleeping && ['free', 'wait', 'walk', 'work', 'goWork', 'chat', 'gather', 'hammer', 'pitch', 'goFacility'].includes(s.mode) && !s.carriedLoot && !s.haul) { if (s.mode === 'chat') endChat(s); if (s.mode === 'pitch') endPitch(s); if (s.hammerJob != null) endHammer(s); s.gatherAt = null; s.facility = null; s.noClean = 0; enterFree(s, 2); s.why = 'Off to clear the bodies'; } }
   cleanPill(); saveGame();
 }
@@ -117,11 +147,23 @@ function pileSeed() { const p = pileHere(); if (p.lit) return; while (p.n < 9) {
 function cleanWatch() {   /* every 30 ticks */
   const p = S.pile, c = S.crew;
   if (c && (!cleanHours() || c.d !== S.day || (!cleanLeft() && !crewOf().length))) { S.crew = null; cleanPill(); }
-  if (p && !p.lit && (Wd.buildingAt(world, Math.floor(p.x), Math.floor(p.y)) || solidWall(p.x, p.y) || (!p.n && !S.crew && !crewOf().length))) { if (p.n) Object.assign(p, pileSpot()); else S.pile = null; bodyVer++; }   /* built over: it moves; never used: it goes */
+  if (S.burn && !(p && p.lit) && burnGone(S.burn)) burnMove('the town has grown over it');
+  if (p && !p.lit && !p.n && !S.crew && !crewOf().length) { S.pile = null; bodyVer++; }   /* never used: only the ring of stones stays */
   if (p && p.lit) { if (tick % 240 < 30) { const q = project(p.x, p.y); if (q.x > 0 && q.x < VW && q.y > 0 && q.y < VH) SFX('crackle'); } if (tick >= p.until) { S.ash = { x: p.x, y: p.y, n: p.n, until: tick + 30000 }; S.pile = null; bodyVer++; } }
   else if (p && p.n && p.d < S.day && S.hour === 18 && !crewOf().length) pileLight(false);
   if (S.ash && tick > S.ash.until) { S.ash = null; bodyVer++; }
 }
+/* ---- moving the burn spot: tap the ground, then Burn here (the build bar, sel.kind 'burn') ---- */
+function burnPick(back) { startTool({ kind: 'burn', back }); const p = burnAt(); centerOn(p.x, p.y, Math.max(cam.z, 1.1)); burnBar(); }
+function burnTap(tx, ty) { sel.at = { x: tx + .5, y: ty + .5 }; sel.no = burnWhy(tx, ty); burnBar(); }
+function burnBar() {
+  $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; $('noBuild').textContent = 'Cancel';
+  $('confirmName').textContent = !sel.at ? 'Tap where to burn the bodies' : sel.no || 'Burn the bodies here?'; const yb = $('yesBuild'), go = !!sel.at && !sel.no; yb.style.display = ''; yb.textContent = 'Burn here'; yb.disabled = !go; yb.style.opacity = go ? 1 : .45;
+}
+function burnSet() {   /* Burn here */
+  const q = sel.at, back = sel.back; if (!q || sel.no) return; S.burn = { x: q.x, y: q.y, own: true }; if (S.pile && !S.pile.n) { S.pile.x = q.x; S.pile.y = q.y; } bodyVer++; endBuildMode(true); saveGame(); showClean(back);
+}
+const burnMark = () => (sel && sel.kind === 'burn' && sel.at ? [{ k: 'ring', x: sel.at.x, y: sel.at.y, r: .42, col: sel.no ? '#ff6b5e' : '#c6f24e', a: .95 }] : []);   /* on the ground, with ordMarks */
 /* ---- the pill, the card and the picker ---- */
 function cleanPill() {
   if (typeof document === 'undefined') return; let b = $('cleanPill'); const n = cleanLeft(), p = S.pile, busy = !!S.crew && n > 0;
@@ -138,17 +180,18 @@ function pileCard() {
 }
 const canClean = (q) => q.hp > q.max * .4 && !q.fever && !['away', 'down', 'hospital', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
 function cleanEst(k) {   /* about how many hours for k people */
-  const n = cleanLeft(), big = n > CLEAN.big, cap = big ? CLEAN.bigCap : CLEAN.cap, p = S.pile || (cleanEst.at === bodyVer && cleanEst.p) || (cleanEst.at = bodyVer, cleanEst.p = pileSpot()), L = bodies(), far = L.length ? L.reduce((a, b) => a + dist(b, p), 0) / L.length * 1.3 : 4;
+  const n = cleanLeft(), big = n > CLEAN.big, cap = big ? CLEAN.bigCap : CLEAN.cap, p = S.pile || burnAt(), L = bodies(), far = L.length ? L.reduce((a, b) => a + dist(b, p), 0) / L.length * 1.3 : 4;
   return Math.max(1, Math.round(1.5 + (n * (CLEAN.load + 70) / 1000 + Math.ceil(n / cap) * (far / 10.5 + CLEAN.drop / 1000)) / Math.max(1, k)));
 }
-function showClean() {
+function showClean(was) {   /* was: who was ticked before the burn spot was moved */
   endBuildMode(true); closeP(); const n = cleanLeft(), busy = !!S.crew, L = S.sv.filter(canClean), work = (q) => !!q.post, fight = (q) => isFighter(q) || q.job === 'Medic';
   L.sort((a, b) => work(a) - work(b) || fight(a) - fight(b)); const want = Math.max(1, Math.min(4, Math.ceil(n / 8)));
-  const pick = new Set(busy ? S.crew.ids : L.filter((q) => !work(q) && !fight(q)).concat(L.filter((q) => !work(q) && fight(q))).slice(0, want).map((q) => q.id));
-  const job = (q) => (work(q) && DEFS[q.post.type] ? `Works at the ${DEFS[q.post.type].name}` : 'Free'), ck = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#14181e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  $('ib').innerHTML = `<div class="cuWrap"><div class="cuTop"><b>${n}</b><span>bodies<small id="clEst"></small></span></div><div class="cuList">${L.map((q) => `<button class="cuR" data-id="${q.id}">${pplFace(q)}<span class="tx"><b>${esc(q.name)}</b><small>${q.job} · ${esc(job(q))}</small></span><i class="cuCk">${ck}</i></button>`).join('')}</div><div class="cuBtns">${busy ? '<button class="act" id="clOff">Call them off</button>' : '<button class="act" id="clFree">Whoever is free</button>'}<button class="act go" id="clSend"></button></div></div>`;
+  const pick = new Set(was || (busy ? S.crew.ids : L.filter((q) => !work(q) && !fight(q)).concat(L.filter((q) => !work(q) && fight(q))).slice(0, want).map((q) => q.id)));
+  const held = !!(S.pile && S.pile.n); burnAt(); const job = (q) => (work(q) && DEFS[q.post.type] ? `Works at the ${DEFS[q.post.type].name}` : 'Free'), ck = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#14181e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  $('ib').innerHTML = `<div class="cuWrap"><div class="cuTop"><b>${n}</b><span>bodies<small id="clEst"></small></span></div><div class="cuList">${L.map((q) => `<button class="cuR" data-id="${q.id}">${pplFace(q)}<span class="tx"><b>${esc(q.name)}</b><small>${q.job} · ${esc(job(q))}</small></span><i class="cuCk">${ck}</i></button>`).join('')}</div><button class="cuSpot" id="clSpot"${held ? ' disabled' : ''}><span class="tx"><b>Burn spot</b><small>${held ? 'Light the pile first, then you can move it' : 'The ring of stones outside the fence'}</small></span>${held ? '' : '<i>Move</i>'}</button><div class="cuBtns">${busy ? '<button class="act" id="clOff">Call them off</button>' : '<button class="act" id="clFree">Whoever is free</button>'}<button class="act go" id="clSend"></button></div></div>`;
   const upd = () => { $('ib').querySelectorAll('.cuR').forEach((r) => { const on = pick.has(+r.dataset.id); r.classList.toggle('on', on); r.setAttribute('aria-pressed', on); }); const k = pick.size, h = cleanEst(k || CLEAN.auto); $('clEst').textContent = k ? `about ${h} hour${h === 1 ? '' : 's'} with ${k}` : 'pick who goes'; const b = $('clSend'); b.disabled = !k; b.textContent = k ? `Send ${k}` : 'Send'; };
   $('ib').querySelectorAll('.cuR').forEach((r) => { r.onclick = () => { const id = +r.dataset.id; if (pick.has(id)) pick.delete(id); else pick.add(id); upd(); }; });
+  $('clSpot').onclick = () => burnPick([...pick]);
   $('clSend').onclick = () => { closeP(); cleanSend([...pick], false); }; if ($('clFree')) $('clFree').onclick = () => { closeP(); cleanSend([], true); }; if ($('clOff')) $('clOff').onclick = () => { closeP(); cleanSend([], false); };
   upd(); showPanel('Clean up');
 }
