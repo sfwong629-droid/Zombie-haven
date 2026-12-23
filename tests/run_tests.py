@@ -247,11 +247,11 @@ async def t_polish(br, port, t):   # V2.38: pacing, night lights, safe removal, 
       S.rank=2;S.food=S.water=40;S.lastEventDay=-1;out.lock=ZH.holdEvent('caravan');S.rank=3;const m0=S.mat,f0=S.food;out.ok=ZH.holdEvent('caravan');out.parts=S.mat-m0;out.food=f0-S.food;
       S.rank=4;S.res={};ZH.showUpgrade('rank');out.path=document.getElementById('ib').textContent;
       S.hour=22;ZH.OPTS.nightLights=true;ZH.draw();ZH.OPTS.nightLights=false;ZH.draw();ZH.OPTS.nightLights=true;out.opt=JSON.parse(localStorage.getItem('zombieHavenOpts')||'{}');
-      ZH.showTown('overview');const c=document.getElementById('closeInfo').getBoundingClientRect(),tb=document.querySelector('.tabs button, .phSeg button').getBoundingClientRect();out.close=[c.width,c.height];out.tab=tb.height;return out}""")
+      ZH.showTown('overview');const c=document.getElementById('closeInfo').getBoundingClientRect(),tb=document.querySelector('.tabs button, .phSeg button, .tpT').getBoundingClientRect();out.close=[c.width,c.height];out.tab=tb.height;return out}""")
     t.ok(r['after1'] and not r['after2'], 'a wall needs a second tap to be removed')
     t.ok(r['road1'] and not r['road2'], 'a road needs a second tap to be removed')
     t.ok(not r['lock'] and r['ok'] and r['parts'] == 10 and r['food'] == 12, f"Trade Caravan: locked before rank 3, then 12 food + 10 water -> 10 parts {r['parts']},{r['food']}")
-    t.ok('People living here' in r['path'] and 'Buildings standing' in r['path'], 'Upgrade Town asks for people and buildings')   # 3D.74: rank-ups need people and buildings
+    t.ok('People' in r['path'] and 'Buildings' in r['path'], 'Upgrade Town asks for people and buildings')   # 3D.74: rank-ups need people and buildings
     t.ok(min(r['close']) >= 44 and r['tab'] >= 42, f"panel close button {r['close']} and tabs ({r['tab']} px) are thumb-sized")
     t.ok(not errs, f'night lights draw without errors {errs[:1]}'); await ctx.close()
 
@@ -686,7 +686,7 @@ async def t_sim(br, port, t):
     ctx, pg, errs = await open_game(br, port, 'sim')
     await pg.evaluate("()=>{let x=5;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};const b0=Date.now();Date.now=()=>b0+ZH.tick*1000/60;}")
     await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true}")
-    r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return AP.snap()}")
+    r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return {...AP.snap(), sv: ZH.popNow()}}")   # 3D.628: people out on a trip count too
     t.ok(r['sv'] >= 4, f"12-day auto-played town survives ({r['sv']} survivors, {r['fallen']} fallen, rank {r['rank']})"); print('      sim:', {k: r[k] for k in ('sv', 'fallen', 'rank', 'nb') if k in r})
     t.ok(r['nb'] >= 10, f"it grows ({r['nb']} buildings)")   # 3D.58: 10 (was 12): the game starts with 1 building instead of 3; t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
@@ -2056,7 +2056,32 @@ async def t_oldbeds(br, port, t):   # overnight bug hunt, 20 Dec: saves made bef
     t.ok(not r['roughHoused'], f"nobody with a bed in a Tent sleeps rough the first night: {r['roughHoused']}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
-TESTS = [('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+async def t_arrivepace(br, port, t):   # owner, 22 Dec: "the people that are coming, and it's just way too rapid. We have like two or three already or before level one"
+    ctx, pg, errs = await open_game(br, port, 'arrivepace')
+    r = await pg.evaluate("""()=>{const S=ZH.S,o={};const run=(n)=>{const c=[];for(let k=0;k<n;k+=20){S.food=S.water=50;S.z.length=0;ZH.step(20);document.getElementById('infoPanel').classList.remove('show');const b=[...document.querySelectorAll('#eventModal button')].find(x=>x.textContent==='Welcome');if(b){b.click();c.push(k);}else{const q=document.querySelector('#eventModal button');if(q)q.click();}}return c;};
+      ZH.checkRank=ZH.checkRank;S.lvl=1;const n0=ZH.popNow();const a=run(48000);o.lvl=S.lvl;o.first=a[0];o.joined=a.length;o.n=[n0,ZH.popNow()];S.arrivalClock=0;const away=ZH.gateAway?ZH.gateAway(48):null;o.away=away;o.wait=S.gateWait||0;return o;}""")
+    print('      arrivepace:', r)
+    t.ok(r['lvl'] == 1 and r['joined'] == 1 and r['n'] == [4, 5], f"at level 1 one newcomer comes in two game days, not three ({r})")
+    t.ok(10000 < r['first'] < 20000, f"the first is at the gate about 4 minutes in ({r['first']} ticks; before: under 1 minute)")
+    t.ok(not r['away'] and not r['wait'], f"nobody more queues at the gate while the game is closed ({r})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_guesttap(br, port, t):   # owner, 22 Dec: "you can see them at the gate waving hands, but you can't click on them"; "the notification of newcomer coming doesn't appear a while"
+    ctx, pg, errs = await open_game(br, port, 'guesttap')
+    r = await pg.evaluate("""async()=>{const S=ZH.S,o={},wait=ms=>new Promise(r=>setTimeout(r,ms)),card=()=>!!document.querySelector('#eventModal .liveCard'),pill=()=>(document.getElementById('guestPill')||{}).textContent||'';
+      const tap=()=>{const g=ZHG.guest;ZH.centerOn(g.w.x,g.w.y);const p=ZH.project(g.w.x,g.w.y);ZH.tapAt(p.x,p.y-15);},ans=(x)=>[...document.querySelectorAll('#eventModal button')].find(b=>b.textContent.startsWith(x)).click();
+      const clear=()=>{for(let i=0;i<9;i++){const b=document.querySelector('#eventModal button');if(!b)break;b.click();}S.food=S.water=50;S.z.length=0;};clear();
+      ZH.visitorArrival(true);ZH.step(60);o.pill1=pill();o.card0=card();tap();o.cardWalking=card();ans('Welcome');ZH.step(30);o.joined=S.sv.length;o.pill2=pill();
+      clear();ZH.visitorArrival(true);ZH.step(30);ZH.startTool({kind:'road'});for(let k=0;k<6000&&ZHG.guest.mode==='arrive';k+=20)ZH.step(20);ZH.step(30);o.mode=ZHG.guest.mode;o.cardBuilding=card();o.pill3=pill();document.getElementById('guestPill').click();await wait(100);o.cardPill=card();o.q=ZH.eventQueue.length;ans('Turn away');ZH.step(30);o.pill4=pill();tap();o.cardLeaving=card();return o;}""")
+    print('      guesttap:', r)
+    t.ok('is walking up' in r['pill1'] and not r['card0'], f"a second after they set off a button says who is coming ({r['pill1']})")
+    t.ok(r['cardWalking'] and r['joined'] == 5 and not r['pill2'], f"a tap on them on the road opens the card, and Welcome lets them in ({r})")
+    t.ok(r['mode'] == 'greet' and not r['cardBuilding'] and 'is at the gate' in r['pill3'], f"while a road is being placed the card waits but the button shows ({r})")
+    t.ok(r['cardPill'] and r['q'] == 0, f"the button opens the card, once ({r})")
+    t.ok(not r['pill4'] and not r['cardLeaving'], f"someone turned away cannot be asked again ({r})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+TESTS = [('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
          ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('radiotip', t_radiotip), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():

@@ -16,7 +16,7 @@ const Q = require('./lib'); const path = require('path'); const out = path.join(
       go: !!document.getElementById('prGo'), how: !!document.getElementById('prHow'), smalls: ib.querySelectorAll('.sm').length,
       rows: [...ib.querySelectorAll('.phR, .phSeg button, #prGo')].map((e) => { const q = r(e); return { h: q.height, l: q.left, r: q.right }; }), W: innerWidth }; });
     console.log('   place', m.place, 'level', m.lv);
-    ok(m.pr && m.title === 'Practice' && m.back === 'Town' && m.bs === 'block', 'Practice with ‹ Town back'); ok(m.place && m.lv === '6' && m.seg === '4,5,6,7,8' && !m.night, 'Place, Town level, Squad 4 to 8, no Day / Night for a stronghold');
+    ok(m.pr && m.title === 'Practice' && m.back === 'Defense' && m.bs === 'block', 'Practice with ‹ Town back'); ok(m.place && m.lv === '6' && m.seg === '4,5,6,7,8' && !m.night, 'Place, Town level, Squad 4 to 8, no Day / Night for a stronghold');
     ok(m.go && m.how && m.smalls === 0, 'Start and How it works, no sentences on the page'); ok(m.rows.every((x) => x.h >= 44 && x.l >= 0 && x.r <= m.W + .5), 'rows and buttons 44 px+, on the screen');
     await p.screenshot({ path: path.join(out, `practice_phone_${n}.png`) });
     await p.evaluate(() => document.querySelector('[data-pk="map"]').click()); await p.waitForTimeout(300);
@@ -25,7 +25,7 @@ const Q = require('./lib'); const path = require('path'); const out = path.join(
     if (n === 'phone') await p.screenshot({ path: path.join(out, `practice_place_${n}.png`) });
     await p.evaluate(() => document.querySelector('#ib [data-pm="raid_toll"]').click()); await p.waitForTimeout(300);
     const c = await p.evaluate(() => ({ title: document.getElementById('it').textContent, place: document.querySelector('[data-pk="map"] .v').textContent, night: [...document.querySelectorAll('#ib [data-pt]')].map((e) => e.textContent).join(), back: document.getElementById('pBack').dataset.t }));
-    ok(c.title === 'Practice' && /Toll/.test(c.place) && c.night === 'Day,Night' && c.back === 'Town', 'picking a camp comes back with Day / Night and ‹ Town');
+    ok(c.title === 'Practice' && /Toll/.test(c.place) && c.night === 'Day,Night' && c.back === 'Defense', 'picking a camp comes back with Day / Night and ‹ Town');
     await p.evaluate(() => document.querySelector('[data-pt="1"]').click()); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('[data-pn="4"]').click()); await p.waitForTimeout(200);
     await p.evaluate(() => document.querySelector('[data-pk="lv"]').click()); await p.waitForTimeout(250); await p.evaluate(() => document.querySelector('#ib [data-pl="12"]').click()); await p.waitForTimeout(250);
     const s = await p.evaluate(() => ({ lv: document.querySelector('[data-pk="lv"] .v').textContent, on: [...document.querySelectorAll('#ib .phSeg .on')].map((e) => e.textContent).join() }));

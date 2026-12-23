@@ -7,14 +7,14 @@ const Q = require('./lib'); const path = require('path'); const fs = require('fs
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
 (async () => { const b = await Q.launch(); const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE);
   for (const [n, w, h] of sizes) {
-    const p = await Q.page(b, { w, h, look: '', expose: 'BUILD_TAG, ui, buyPickles, pickleOk, pickleLeft, foodPop, fac, showTown, startStronghold, shEnd' }); await Q.newGame(p);
+    const p = await Q.page(b, { w, h, look: '', expose: 'BUILD_TAG, ui, buyPickles, pickleOk, pickleLeft, foodPop, fac, showExplore, startStronghold, shEnd' }); await Q.newGame(p);
     for (let k = 0; k < 8; k++) { await p.evaluate(() => { try { ZH.S.introOff = true; } catch (e) {} const x = document.querySelector('#eventModal button:not(.tipMb)'); if (x) x.click(); }); await Q.clearCards(p); await p.waitForTimeout(150); }
     await p.waitForTimeout(2500); await p.evaluate(() => { const nf = document.getElementById('nfBox'); if (nf) nf.style.display = 'none'; const S = ZH.S; S.food = 22; S.tins = 14; S.mat = 7; ZH.ui(); });
     const cardT = async () => { await p.evaluate(() => { const c = document.getElementById('foodPop'); if (c) c.remove(); ZH.foodPop(); }); await p.waitForTimeout(200); return p.evaluate(() => { const c = document.getElementById('foodPop'); const r = c.getBoundingClientRect(); return { t: c.innerText.replace(/\s+/g, ' ').trim(), l: r.left, r: r.right, W: innerWidth, icons: c.querySelectorAll('svg.zi').length }; }); };
     let c = await cardT(); ok(!/Pickles/.test(c.t) && !(await p.evaluate(() => ZH.pickleOk() || ZH.buyPickles())), `${n}: before Greenwater is warm there are no pickles: ${c.t}`);
     await p.evaluate(() => { const F = ZH.fac('green'); F.met = true; F.att = 30; });
     c = await cardT(); ok(/Pickles ?0/.test(c.t) && c.icons === 3 && c.l >= 0 && c.r <= c.W, `${n}: once Greenwater is warm the card has a Pickles row: ${JSON.stringify(c)}`);
-    await p.evaluate(() => { const c = document.getElementById('foodPop'); if (c) c.remove(); ZH.showTown('defense'); }); await p.waitForTimeout(500);
+    await p.evaluate(() => { const c = document.getElementById('foodPop'); if (c) c.remove(); ZH.showExplore(); document.querySelector('[data-vm="raid_green"]').click(); }); await p.waitForTimeout(500);
     let r = await p.evaluate(() => { const x = document.getElementById('pkBuy'); if (!x) return null; x.scrollIntoView({ block: 'center' }); const q = x.getBoundingClientRect(); return { t: x.innerText, row: x.parentNode.innerText.replace(/\s+/g, ' '), l: q.left, r: q.right, W: innerWidth, dis: x.disabled }; });
     ok(r && /A jar · 3 parts/.test(r.t) && /you have 0/.test(r.row) && !r.dis && r.l >= 0 && r.r <= r.W, `${n}: Greenwater's row sells a jar for 3 parts: ${JSON.stringify(r)}`);
     await p.waitForTimeout(200); if (n === 'phone') await p.screenshot({ path: path.join(out, 'pickles_built_fac.png') });
