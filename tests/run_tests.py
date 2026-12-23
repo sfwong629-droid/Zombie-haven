@@ -54,7 +54,7 @@ async def t_parts(br, port, t):   # bug C3: js/game.js is kept as area files in 
 async def t_boot(br, port, t):
     ctx, pg, errs = await open_game(br, port, 'boot')
     v = await pg.evaluate("()=>({title:document.title,sv:ZH.S.sv.length,b:ZH.world.buildings.length,types:ZH.world.buildings.map(b=>b.type),menu:['mBuild','mExp','mSurv','mTown','mGuide','btnSave','btnSpeed','btnSound','btnLog','btnCenter','food','water','mat','ren','rank','threat','clock','qt','renBar'].filter(id=>!document.getElementById(id))})")
-    t.ok(v['title'].startswith('Zombie Haven V'), f"title has the version: {v['title']}")
+    t.ok(v['title'].startswith('Best Before V'), f"title has the version: {v['title']}")
     t.ok(not v['menu'], f"every HUD element exists (missing: {v['menu']})")
     t.ok(v['sv'] >= 4 and v['b'] == 1 and 'hq' in v['types'], f"new game starts with {v['sv']} survivors and just the camp ({v['b']} buildings)")
     await pg.evaluate("()=>{ZH.step(3000);ZH.draw()}")
