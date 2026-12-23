@@ -37,6 +37,7 @@ function guideIntro() { const g = GUIDE[S.guide]; if (g && phoneOn() && !S.intro
 function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || {}; if (S.stage === 1 && !S.tut.d1) S.tut.d1 = S.day;   /* the first two steps come before the goal list */
   if (S.campAt && !S.tut.camp && !hqB()) { S.tut.camp = 1; hvSend('camp'); }   /* 17 Dec: a town that starts with no camp: the four ask for one first */
   else if (S.campAt) return;   /* water waits until the camp stands */
+  else if (lesOK() && !S.tut.gate && S.hv && S.hv.sent['Hold the Line'] && lesDoneK('Hold the Line') && !cardOpen()) { S.tut.gate = 1; hvSend('gate'); }   /* 23 Dec: the gate, after the fence lesson */
   else if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn() && !S.hvOff) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
   else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ["Company at your fence? Here's a trick a caller taught me.", 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off, and the dead go and shout at the car instead of your walls.'], { chat: [['Lena', 'see that old car near them? i bet the alarm still works'], ['Lena', "tap it and set it off. they'll go and shout at the car instead of our fence"]], key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
   else if (lesOK() && S.stage === 1 && !S.tut.move && bOf('barrel').length && !cardOpen()) { S.tut.move = 1; hvSend('move'); }   /* 23 Dec: once the water is in, moving and turning, then Demolish, then the fight */
@@ -80,6 +81,7 @@ const HV = {
   'Gear Up': { who: 'Lena', t: 'we need thicker clothes. a good jacket can stop a bite', pre: [['Amy', 'Lena, is that a bite on your arm?'], ['Lena', "no it only got my sleeve. i'm ok"]], how: ['tap Build, then Armory', "we'll get basic gear there on our own. or you can tap one of us and pick something"], done: [['Lena', 'ok i look really good in this'], ['Amy', "You look safer. That's what I care about."]], snip: ['build', 'armory'], show: ['build', 'armory'] },
   'Train Up': { who: 'Amy', t: 'We need something to do in the evenings. How about a gym or a library?', pre: [['Lena', "i'm so bored i played cards against myself. and lost"]], how: ['Tap Build and pick a Gym, a Library or a Lounge. Any of them will do.', "We'll use it in our free time, and we'll slowly get better at things."], done: [['Lena', 'finally something to do. marcus i bet i can beat you at pushups'], ['Marcus', "You really can't."], ['Lena', 'wow ok 😭']], snip: ['build', 'gym'], show: ['build', 'gym'] },
   Research: { who: 'Amy', t: 'I need a workbench, so I can test things properly.', pre: [['Ben', 'Amy, are you labelling the jars again?'], ['Amy', "Someone has to. Half of these don't say what's in them."]], how: ["Tap Build, then Workbench. Once it's up, tap it to pick a project."], done: [['Amy', 'My first project is finished, and it actually works!'], ['Lena', 'omg amy used an exclamation mark'], ['Amy', "I'm allowed to be happy, Lena."]], snip: ['build', 'bench'], show: ['build', 'bench'] },
+  gate: { who: 'Marcus', t: "We need a way in and out. Let's put a gate in the fence.", side: 'Hold the Line', how: ['Tap Build, then Gate.', 'Tap a line in the fence. The gate takes the place of that piece.'], done: [['Marcus', 'Good. Now we can get in and out without climbing.'], ['Lena', 'i was getting good at climbing though']], show: ['build', 'wall:gate'] },   /* 23 Dec (owner: "Teach player to build a gate too"): right after the fence lesson; stand-in words */
   'Hold the Line': { who: 'Marcus', t: 'Most of them come from the north. We should build a fence there.', how: ['Tap Build, then Wood Fence.', 'Drag along the lines, then Confirm. Ten pieces is enough for now.'], done: [['Marcus', "That's ten pieces of fence up. It should slow them down."], ['Ben', 'Can I still get to the barn?'], ['Marcus', "Yes, Ben. We'll put a gate in."]], snip: ['build', 'wall:wood'], show: ['build', 'wall:wood'] },
   'Go Out There': { who: 'Lena', t: "there's nothing left to find here. we need to go out and look", pre: [['Lena', "i've searched this whole yard like three times"]], how: ['tap Explore, pick a place', ['Marcus', 'And leave a fighter here to guard the place.']], done: [['Lena', "ok we're heading out 🎒"], ['Amy', 'Please be careful out there.'], ['Marcus', 'Try to be back before dark.']], snip: ['explore', 'a place'], show: ['explore'] },
   'More Land': { who: 'Marcus', t: "We're running out of room. We should claim more land.", pre: [['Ben', 'Ow! Lena, that was my foot'], ['Lena', "sorry!! there's no space in here"]], how: ['Tap Town, then Expand territory.', "It'll cost us renown, wood and scrap."], done: [['Ben', "Look at all this space! It's more fence to guard, but still"]], snip: ['town', 'Expand'], show: ['town'] },
@@ -131,7 +133,8 @@ function hvPut(it) {
   if (it.nf) hvNote(it.nf, it.w, it.t); hvThreadUpd();
 }
 function hvPump() {
-  const H = S.hv; if (!H || !H.pend || !H.pend.length || hvTm) return;
+  if (hvTm) return; if (scMid()) { if (!hvScene()) return; }   /* W331: a scene is being told; the queue waits for its end */
+  const H = S.hv; if (!H || !H.pend || !H.pend.length) return;
   if (hvFast()) { while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; return; }
   while (H.pend.length && H.pend[0].w && !HV_RAW[H.pend[0].w] && !H.pend[0].a && !hvLive(H.pend[0].w)) H.pend.shift();
   if (!H.pend.length) { hvTy = null; hvLast = null; hvThreadUpd(); return; }
@@ -139,7 +142,13 @@ function hvPump() {
   const it = H.pend[0]; hvTy = it.w && !HV_RAW[it.w] ? it.w : null; hvThreadUpd();
   hvTm = setTimeout(() => { hvTm = 0; const G = S.hv; if (!G || !G.pend || G.pend[0] !== it || (it.hold && !hvIsOpen())) return hvPump(); G.pend.shift(); hvTy = null; hvPut(it); if (!G.pend.length) hvLast = null; hvPump(); }, hvWait(it));
 }
-function hvFlush() { clearTimeout(hvTm); hvTm = 0; const H = S.hv; if (H && H.pend) while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; hvThreadUpd(); }
+function hvScene() {   /* W331: true when the queue may go on. Chat shut: the town plays the scene (scTick). Chat open: it goes on here, at the pace of a text */
+  if (!hvIsOpen()) { hvTy = null; return false; } if (hvFast()) { while (scMid()) scStep(); return true; } if (cardOpen()) return false;
+  const cur = S.sc.cur, l = scNext(); hvTy = l && l.w; hvThreadUpd();
+  hvTm = setTimeout(() => { hvTm = 0; hvTy = null; if (S.sc && S.sc.cur === cur && scMid() && hvIsOpen() && !cardOpen()) { hvLast = l && l.w; scStep(); if (!scMid()) hvLast = null; hvThreadUpd(); } hvPump(); }, l ? hvWait(l) : 0);
+  return false;
+}
+function hvFlush() { clearTimeout(hvTm); hvTm = 0; while (scMid()) scStep(); const H = S.hv; if (H && H.pend) while (H.pend.length) hvPut(H.pend.shift()); hvTy = null; hvLast = null; hvThreadUpd(); }
 const hvScroller = (L) => { for (let e = L; e && e !== document.body; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 2) return e; } return L; };   /* in the thread the list itself does not scroll: its sheet does */
 let hvCore = '';   /* the rows the open thread shows now, so a new text is only added at the end (the rest does not flash again) */
 function hvThreadUpd() {   /* the open thread follows the queue: new rows, the dots of whoever is typing, the chips of the ask now up */
@@ -163,7 +172,7 @@ function hvHoldNote() {
 }
 function hvSend(k, extra) {
   const H = hv(), T = HV[k]; if (!T || H.sent[k]) return; H.sent[k] = 1;
-  if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur, null, true);
+  if (H.cur && H.cur !== k && !H.doneK?.[H.cur] && !T.side) hvDone(H.cur, null, true);   /* a side ask (the gate) leaves the goal it sits beside open */
   if (!H.opened) { if (!H.msgs.length) hvOpen(!!(S.sc2 && S.sc2.charger)); else H.opened = 1; }   /* 16 Dec: a town that came through the new opening has heard Marcus's and Ben's first two lines out loud (the opening's end, the charger scene) */
   const lv = extra && /level (\d+)/.exec(extra), L = (T.pre || []).map((x) => ({ w: x[0], t: x[1] }));
   H.cur = k; H.head = 0; S.hvShow = null; hvHead();
@@ -173,8 +182,8 @@ function hvSend(k, extra) {
 function hvDone(k, gift, quiet) {
   const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; const T = HV[k], L = [];
   if (T && T.done && !quiet && !S.hvOff) T.done.forEach((x) => L.push(Array.isArray(x) ? { w: x[0], t: x[1] } : x));
-  L.push({ w: 'sys', t: '✓ ' + (k === 'move' ? 'Moving and turning' : k === 'demo' ? 'Demolish' : k === 'gear' ? 'Weapon and armor' : k === 'lead' ? 'Take command' : k === 'camp' ? 'Camp' : k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
-  if (H.cur === k) { H.head = 0; S.hvShow = null; hvHead(); hvRing(); } hvBurst(L);
+  L.push({ w: 'sys', t: '✓ ' + (k === 'move' ? 'Moving and turning' : k === 'demo' ? 'Demolish' : k === 'gear' ? 'Weapon and armor' : k === 'lead' ? 'Take command' : k === 'camp' ? 'Camp' : k === 'gate' ? 'Gate' : k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
+  if (H.cur === k) { H.head = 0; S.hvShow = null; if (T && T.side && !H.doneK[T.side]) H.cur = T.side; hvHead(); hvRing(); } hvBurst(L);
 }
 /* 3D.539: Day 2, the four answer the choice of the run (S.story.bittenMan, 'left' or 'helped', set by the opening; unset: neither is sent). Marcus answers Lena. */
 const HV_ECHO = { left: [['Ben', 'I keep thinking about that man we left on the road.'], ['Ben', 'I know we had to. I just feel bad.'], ['Amy', "So do I, Ben. I don't think that goes away."], ['Marcus', "If we'd stopped, we'd all be dead. Come and get some breakfast."]],
@@ -193,6 +202,10 @@ function hvFacFirst(k) { const H = S.hv, T = HV_FAC[k]; if (!H || !T || S.hvOff)
    with how? and Show me. Switching tips off now puts the open line away (it stays in Messages), placing a water building puts Ben's away, and
    once water is secured 'start' is closed (also in a town saved stuck). Check: tests/run_tests.py tipsoff */
 function hvQuiet(k) { const H = S.hv; if (!H || !H.head || (k && H.cur !== k)) return; H.head = 0; S.hvShow = null; hvHead(); hvRing(); }
+/* 23 Dec (owner: "after start building the camp, the build button is still flashing because the building is still being built"): once the site of what an ask
+   wants is marked, by the lesson or by hand after a Skip, the ask goes quiet: no chat head, no Show me, no ring on Build while it goes up */
+const hvSiteUp = (k) => { const T = HV[k], t = T && T.show && T.show[0] === 'build' && T.show[1]; return !!t && !t.startsWith('wall:') && (S.sites || []).some((q) => q.type === t || (k === 'start' && DEFS[q.type] && DEFS[q.type].fam === 'water')); };
+function hvAskPlaced() { const H = S.hv; if (!H || !H.cur || !hvSiteUp(H.cur)) return; H.head = 0; H.headBack = 0; S.hvShow = null; hvHead(); hvRing(); }
 function hvStartCheck() { const H = S.hv; if (H && H.cur === 'start' && !(H.doneK && H.doneK.start) && (S.stage || 0) >= 1) hvDone('start'); }
 function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the building (its own picture), the last step ringed */
   const st = sn.map((x, i) => { const last = i === sn.length - 1; let pic = '', lb = x;
@@ -212,7 +225,7 @@ function hvHead() {   /* the chat head over the town, above the dock */
     $('hvOpen').onclick = () => showHaven(); $('hvOpenB').onclick = () => showHaven(); return;
   }
   if (H && H.headBack && !hvIsOpen()) { if (H.headBack === H.cur && !(H.doneK && H.doneK[H.cur]) && !S.hvShow) H.head = 1; H.headBack = 0; }   /* 17 Dec: an ask that came in while you read the thread waits over the town when you shut it */
-  if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel) { if (el) el.remove(); return; }   /* 3D.618 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
+  if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel || hvSiteUp(H.cur)) { if (el) el.remove(); return; }   /* 3D.618 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
   const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '');   /* 3D.539: the ask, not the last text */
   const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }
@@ -226,7 +239,7 @@ function hvAsk() { const H = hv(), k = H.cur, T = HV[k]; if (!T || H.asked[k]) r
   T.how.forEach((l) => L.push(typeof l === 'string' ? { w: T.who, t: l, k } : { w: l[0], t: l[1], k })); if (T.snip) L.push({ w: 'snip', t: T.snip.join('|'), k }); hvBurst(L); }
 function hvShowMe() { const H = hv(), T = HV[H.cur]; if (!T || !T.show) return; if (!hasApp(T.show[0])) appInstall(T.show[0]); S.hvShow = T.show.slice(); H.head = 0; H.headBack = 0; hvHead(); closeP(); hvRing(); }
 function hvRing() {   /* one lime ring on the thing to tap; the dock icon first, then the building inside Build */
-  let r = $('hvRing'); const sh = S.hvShow; if (!phoneOn() || !sh || LES || titleOn || cardOpen()) { if (r) r.remove(); return; }   /* a card on top: no ring until it goes */
+  let r = $('hvRing'); if (S.hvShow && S.hv && hvSiteUp(S.hv.cur)) S.hvShow = null; const sh = S.hvShow; if (!phoneOn() || !sh || LES || titleOn || cardOpen()) { if (r) r.remove(); return; }   /* a card on top: no ring until it goes */
   let el = null; const open = $('infoPanel') && $('infoPanel').classList.contains('show');
   if (open && sh[1]) { el = $('ib').dataset.bd === sh[1] ? $('bdGo') : hvBuildTile(sh[1]);
     if (!el) { const f = hvBuildFold(sh[1]); el = f && $('ib').querySelector(`[data-chip="${f}"]`); } }   /* another category is open: ring the chip that holds it */
@@ -306,7 +319,7 @@ function hvRows(noTy) {
     if (m.w === 'app') { const [ak, by, ln] = m.t.split('|'), A = APP_IN[ak] || [ak]; o += `<div class="hvWho">${esc(by)}</div><div class="hvRow">${hvFace(by, 28)}<button class="hvApp" data-app="${ak}"><span class="srT" style="width:40px;height:40px">${appTile(ak, 40)}</span><span class="t"><b>${esc(A[0])}</b><small>${esc(ln)}</small></span><span class="ok">Installed ✓</span></button></div>`; prev = ''; continue; }
     if (m.w === 'snip') { o += `<div class="hvRow">${hvFace(prev && prev !== 'me' ? prev : 'Ben', 28)}${hvSnip(m.t.split('|'))}</div>`; continue; }
     o += `${prev !== m.w ? `<div class="hvWho">${esc(m.w)}</div>` : ''}<div class="hvRow">${prev !== m.w ? hvFace(m.w, 28) : '<span class="hvF0"></span>'}${m.r && m.r.length ? `<div class="hvBub"><div class="txB them">${esc(m.t)}</div>${hvRx(m)}</div>` : `<div class="txB them">${esc(m.t)}</div>`}</div>`; prev = m.w; }
-  if (!noTy && hvTy && hv().pend && hv().pend.length) o += `${prev !== hvTy ? `<div class="hvWho">${esc(hvTy)}</div>` : ''}<div class="hvRow">${prev !== hvTy ? hvFace(hvTy, 28) : '<span class="hvF0"></span>'}<div class="txB them txTy"><i></i><i></i><i></i></div></div>`;   /* the dots of whoever is typing */
+  if (!noTy && hvTy && ((hv().pend && hv().pend.length) || scMid())) o += `${prev !== hvTy ? `<div class="hvWho">${esc(hvTy)}</div>` : ''}<div class="hvRow">${prev !== hvTy ? hvFace(hvTy, 28) : '<span class="hvF0"></span>'}<div class="txB them txTy"><i></i><i></i><i></i></div></div>`;   /* the dots of whoever is typing */
   return o;
 }
 function hvChips() { const H = hv(), T = HV[H.cur]; return T && !(H.doneK || {})[H.cur] && (H.msgs.some((m) => m.k === H.cur && m.a) || !(H.pend || []).some((m) => m.a && m.k === H.cur)) ?   /* no how? and Show me until the ask has come in */ `<div class="hvReply">${T.how && !H.asked[H.cur] ? '<button id="hvHow2">how?</button>' : ''}${T.show ? '<button class="go" id="hvShow2">Show me</button>' : ''}<button id="hvOn">on it</button></div>` : ''; }
@@ -326,7 +339,7 @@ function showHaven(back) {
   $('ib').querySelectorAll('.hvApp').forEach((e) => { e.onclick = () => { const b = $(APP_BTN[e.dataset.app]); closeP(); if (b) b.click(); }; });
   H.head = 0; H.headBack = 0; hvHead();
   showPanel('Messages', back || (() => showMessages())); $('pBack').dataset.t = 'Messages'; hvWire(); const L = $('ib').querySelector('.txList'), down = () => { if (L && L.isConnected) { const sc = hvScroller(L); sc.style.scrollBehavior = 'auto'; sc.scrollTop = sc.scrollHeight; } };
-  if (H.pend && H.pend.length && H.pend[0].hold) { hvPump(); hvHead(); }   /* 17 Dec: the opener starts now; its head goes */
+  if ((H.pend && H.pend.length && H.pend[0].hold) || scMid()) { hvPump(); hvHead(); }   /* 17 Dec: the opener starts now; its head goes */
   down(); requestAnimationFrame(down); setTimeout(down, 150); setTimeout(down, 450);   /* 3D.539: a long thread opens at its end (the sheet is not laid out on the first try) */
 }
 /* 3D.295 (overnight branch; owner, 21 Nov, W183, first-30-minute fix 1 in 13-LONG-GAME 3a: a reward for each of the first goals, so
@@ -415,6 +428,7 @@ const OBJ_MISSION = {
     spots: gaps, act: { label: gaps.some((g) => g.label === 'gate') ? 'Place walls / gates' : 'Place walls', fn: () => showGaps() } }; },
 };
 function currentObjective() {
+  if (S.stage === 0 && S.campAt) return { name: 'A Camp', desc: 'Set up a camp', how: 'Somewhere to sleep first. The four put it up themselves once it is marked.', prog: [0, 1], reward: '', reqs: [], spots: [], act: null };   /* 23 Dec: the camp comes before the water */
   if (S.stage === 0) return { name: 'Water First', desc: 'Build a Rain Barrel', how: 'Every survivor drinks a daily ration. A Rain Barrel makes water; staffed, it makes more. Upgrade it later to a Rain Collector and a Stone Well.', prog: [0, 1], reward: '', ...buildObj('barrel')() };
   if (S.stage === 1) return { name: 'First Blood', desc: 'Defeat 3 Walkers', how: 'Your fighters attack zombies that come close. Watch them work, or tap a survivor to see what they are doing.', prog: [Math.min(S.kills, 3), 3], reward: '+10 Renown', reqs: [], spots: zSpots((z) => !z.human), act: null };
   if (guideActive()) { const g = GUIDE[S.guide], f = OBJ_GUIDE[g.name]; return { name: g.name, desc: g.desc, how: g.hint + guideLock(g), prog: [0, 1], reward: `+${g.parts} scrap, +${g.parts * 2} wood, +${g.ren} Renown`, reqs: [], spots: [], act: null, ...(f ? f() : {}) }; }
@@ -605,7 +619,7 @@ function lesTick() {
 }
 function lesStop(skip) {
   const L = LES; LES = null; ['lesCard', 'lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
-  if (!L) return; if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if (L.k === 'gear') { closeP(); if (!skip) lesGearRest(); } if (!skip && LES_OWN.includes(L.k)) hvDone(L.k);
+  if (!L) return; if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if (L.k === 'gear') { closeP(); if (!skip) lesGearRest(); } if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k);
   if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k]) { H.head = 1; hvHead(); } }
   saveGame();
 }
@@ -645,16 +659,14 @@ function lesStep() {   /* [n, of, words, the element or a {x, y, w, h} box to ri
   if (LES.b === 'gear') return lesGearStep();
   if (LES.b === 'lead') return lesLeadStep();
   if (lesWall()) {
-    if (sel && sel.kind === 'wall') return edgePlan.size ? [4, 4, 'Tap Confirm', $('yesBuild')] : [3, 4, 'Tap a line by the fence', null, 1];
+    if (sel && sel.kind === 'wall') return edgePlan.size ? [4, 4, 'Tap Confirm', $('yesBuild')] : [3, 4, LES.b === 'wall:gate' ? 'Tap a piece of the fence for the gate' : 'Tap a line by the fence', null, 1];
     if (lesPanel() && $('bMain')) { const t = hvBuildTile(LES.b); if (t) return [2, 4, `Tap ${nm}`, t]; const f = hvBuildFold(LES.b); return [2, 4, `Tap ${nm}`, f && $('ib').querySelector(`[data-chip="${f}"]`)]; }
     return [1, 4, 'Tap Build', $('mBuild') && ($('mBuild').querySelector('.dkI') || $('mBuild'))];
   }
   if (sel && sel.kind === 'building' && sel.type === LES.b) {
     if (preview && preview.ok) return [5, 5, 'Tap Build to place it', $('yesBuild')];
-    const sp = LES.spot || (LES.spot = LES.b === 'hq' && S.campAt && Wd.placementCheck(world, S.campAt.x, S.campAt.y, DEFS.hq, null).ok ? { x: S.campAt.x, y: S.campAt.y } : suggestSpot(LES.b)); let box = null;   /* the camp: where the farm meant it to go */
-    if (sp) { const d = DEFS[LES.b], pts = [project(sp.x, sp.y), project(sp.x + d.w, sp.y), project(sp.x + d.w, sp.y + d.h), project(sp.x, sp.y + d.h)], xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), c = cv.getBoundingClientRect();
-      box = { x: c.left + Math.min(...xs), y: c.top + Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; }
-    return [4, 5, preview && !preview.ok ? "That spot won't work. Try another" : LES.b === 'barrel' || LES.b === 'hq' ? 'Tap any open spot inside the fence' : 'Tap any open spot', box, 1];   /* 23 Dec (owner: "we shouldn't force the player to put the building exactly where they are"): the lit spot is only an idea */
+    if (!LES.spot) LES.spot = LES.b === 'hq' && S.campAt && Wd.placementCheck(world, S.campAt.x, S.campAt.y, DEFS.hq, null).ok ? { x: S.campAt.x, y: S.campAt.y } : suggestSpot(LES.b);   /* only where the camera looks first */
+    return [4, 5, preview && !preview.ok ? "That spot won't work. Try another" : LES.b === 'barrel' || LES.b === 'hq' ? 'Tap any open spot inside the fence' : 'Tap any open spot', null, 1];   /* 23 Dec (owner: "the tutorial should not lock where the building will go"): no lit tile, no snapping; any open spot */
   }
   if (lesPanel() && $('bdGo')) return [3, 5, 'Tap Build', $('bdGo')];
   if (lesPanel() && $('bMain')) { const t = hvBuildTile(LES.b); if (t) return [2, 5, `Tap ${nm}`, t]; const f = hvBuildFold(LES.b); return [2, 5, `Tap ${nm}`, f && $('ib').querySelector(`[data-chip="${f}"]`)]; }
@@ -700,11 +712,15 @@ if (typeof window !== 'undefined') { ['pointerdown', 'pointerup', 'click', 'touc
 const campOpen = () => !hqB() && !(S.sites || []).some((q) => DEFS[q.type] && DEFS[q.type].role === 'hq');
 function campLesson() { return phoneOn() && !S.introOff && !S.hvOff && !!S.sc2 && !(typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_LES); }
 function campBuilt(b) { if (!S.campAt || !b || DEFS[b.type].role !== 'hq') return; S.campAt = null; banner('⛺ THE CAMP IS UP'); if (S.hv) hvDone('camp'); }
-function lesSnap(tx, ty) { if (!LES || !LES.spot || !sel || sel.type !== LES.b) return null; const d = Wd.rotDef(DEFS[LES.b], sel.rot), s = LES.spot; return tx >= s.x - 1 && tx <= s.x + d.w && ty >= s.y - 1 && ty <= s.y + d.h ? s : null; }
 /* 23 Dec (owner: "We should also teach them about demo and moving the building and rotating also"): once the water is in, Ben asks to move the barrel
    (tap it, Move, any new spot, ↻ to turn it, Build) and then Marcus shows Demolish (Build, Demolish, tap a building, then take it down or Done to keep it;
    the camp is never taken down in the lesson). Only with the lessons on (lesOK); the first fight waits for both, done or skipped. */
 function lesOK() { return phoneOn() && !S.introOff && !S.hvOff && !(typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_LES); }
+/* 23 Dec (owner: "For building that is in the tutorial, do not show the building in the build menu until the player built it through the tutorial because the player
+   might be able to build it ahead of time"): in a town that began with the camp lesson (S.lesNew) and with the lessons on, a building a lesson teaches stays out of
+   Build until its ask comes in; after that it stays. Older towns, tips off: everything shows. */
+const LES_TEACH = (() => { const m = { library: 'Train Up', lounge: 'Train Up' }; for (const [k, T] of Object.entries(HV)) { const t = T.show && T.show[0] === 'build' && T.show[1]; if (t && t !== 'hq' && !m[t]) m[t] = k; } return m; })();
+function lesHid(k) { const a = LES_TEACH[k], H = S.hv; return !!a && !!S.lesNew && lesOK() && !(H && (H.sent[a] || (H.doneK || {})[a])); }
 const lesDoneK = (k) => !!((S.hv && S.hv.doneK || {})[k] || (S.lesK || {})[k]);
 const lesMoveB = () => bOf('barrel').find((b) => !b.burnt) || null;
 function lesFoot(b) { if (!b) return null; const pts = [project(b.x, b.y), project(b.x + b.w, b.y), project(b.x + b.w, b.y + b.h), project(b.x, b.y + b.h)], xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), c = cv.getBoundingClientRect(), hgt = (Math.max(...xs) - Math.min(...xs)) * .9;
