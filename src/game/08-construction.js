@@ -72,7 +72,7 @@ const hqTier = () => { const b = hqB(); return b ? DEFS[b.type].tier : 1; };
 function settlePause(s, min = 150, max = 330) { if (s.purpose && s.purpose.startsWith('gath')) { s.gatherAt = null; } s.purpose = null; s.mode = 'wait'; s.dest = null; s.path = null; s.moving = false; s.stateTicks = min + rnd() * (max - min); s.idleBubble = ['💭', '👀', '🙂', '💬'][Math.floor(rnd() * 4)]; if (!s.why.startsWith('Idle')) s.why = 'Idle · taking a breather'; }
 const wakeOff = (s) => clockOn() ? clockWake(s) : ((s.id * 263) % 1500) - 500 + (hasT(s, 'owl') ? 900 : 0);   /* personality step 2: early birds and owls (12b) */   /* 3D.63 study: the whole town woke at exactly 6:00; now 5:30–7:00 per person (owls later) */
 function enterFree(s, d = 110) { s.sleeping = false; s.mode = 'free'; s.target = null; s.activity = null; s.stateTicks = d; s.dest = null; s.path = null; s.moving = false; s.purpose = null; }
-function enterPost(s) { { const w = weaponOf(s); if (w.mag && (s.ammo == null ? w.mag : s.ammo) <= w.mag / 2 && !(s.reloadT > 0)) s.reloadT = Math.round(w.reload * 60);   /* lull: reload a half-empty gun (keeps the rounds left until it's done) */ } s.mode = 'postCombat'; s.target = null; s.stateTicks = 135 + (s.i % 8) * 24; s.moving = false; s.path = null; s.why = 'Catching breath after a fight'; }
+function enterPost(s) { { const w = weaponOf(s); if (w.mag && (s.ammo == null ? w.mag : s.ammo) <= w.mag / 2 && !(s.reloadT > 0)) s.reloadT = Math.round(w.reload * 60);   /* lull: reload a half-empty gun (keeps the rounds left until it's done) */ } s.mode = 'postCombat'; s.target = null; s.stateTicks = 135 + (s.i % 8) * 24; s.moving = false; s.path = null; s.why = 'Catching breath after a fight'; fenceBack(s); }
 function needScore(s, b) {
   const r = facilityRules[b.type]; if (!r || b.fire || b.burnt) return -999; if (isT(b, 'house') && b.owner && b.owner !== s.id) return -999; let sc = 0;
   if ((r.need === 'hunger' && S.food < .5) || (r.need === 'thirst' && S.water < .5)) return -999;   /* V3D.15: no trips to an empty canteen or water point */
@@ -181,7 +181,7 @@ function acquireEnemy(s) {   // V2.12: only fighters go looking for a fight; the
   const sweep = sweepOn(s);   /* 3D.299 A12 tuning: the dawn sweep */
   let best = null, bs = 1e9;
   for (const z of S.z) {
-    if (z.hp <= 0 || z.mode === 'appear' || z.zoo || z.mode === 'zleave') continue; if (s.skipZ && s.skipZ.z === z && s.skipZ.t > tick && !(z.target === s && dist(s.w, z.w) < 1.5)) continue; const d = dist(s.w, z.w); if (!z.human && !(sweep ? nearTown(z.w, SWEEP_EDGE) : nearTown(z.w)) && !(z.target && S.sv.includes(z.target) && d < 3)) continue;   /* 3D.64: they hold the town; zombies out past the edge or walking away are left alone */
+    if (z.hp <= 0 || z.mode === 'appear' || z.zoo || z.mode === 'zleave') continue; if (s.skipZ && s.skipZ.z === z && s.skipZ.t > tick && !(z.target === s && dist(s.w, z.w) < 1.5)) continue; const d = dist(s.w, z.w); if (fenceOn() ? !mayChase(s, z) : !z.human && !(sweep ? nearTown(z.w, SWEEP_EDGE) : nearTown(z.w)) && !(z.target && S.sv.includes(z.target) && d < 3)) continue;   /* 3D.64: they hold the town; zombies out past the edge or walking away are left alone */
     const onPerson = z.target && z.target !== s && z.target.job !== undefined && ['zchase', 'zattack', 'zrecover'].includes(z.mode);
     const sneaking = z.human && z.mode === 'rsneak' && !z.carried && !(S.alert > 0);
     if (sneaking && d > (2.5 + (stat(s, 'per') - 5) * .15 + traitSpot(s) + (atPost(s) ? 1.5 : 0)) * (s.job === 'Police Officer' ? 2 : 1)) continue;   /* 3D.67: Police spot sneaking raiders twice as far */   /* raiders sneaking in are hard to spot */
@@ -253,7 +253,7 @@ function rally() {   /* V2.37: someone is down and nobody is fighting → fighte
   const near = S.z.filter((z) => z.hp > 0 && downs.some((q) => dist(z.w, q.w) < 3)); if (!near.length) return false;
   const able = S.sv.filter((q) => isFighter(q) && canFight(q) && !q.rescuing && !q.carrying && !(q.carriedLoot && q.carryAmt) && !(q.haul && q.purpose === 'haul-put') && !['down', 'away', 'errand', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode));
   if (able.length < Math.min(2, near.length)) return false;
-  able.sort((a, b) => b.hp - a.hp).slice(0, Math.max(2, near.length)).forEach((q, i) => { q.fleeT = 0; q.hideAt = null; engage(q, near[i % near.length]); q.why = `Rallying to cover ${downs[0].name}`; });
+  able.sort((a, b) => b.hp - a.hp).slice(0, Math.max(2, near.length)).forEach((q, i) => { q.fleeT = 0; q.hideAt = null; q.sentZ = near[i % near.length]; engage(q, q.sentZ); q.why = `Rallying to cover ${downs[0].name}`; });
   note('important', `⚔ RALLY: FIGHTERS MOVE TO COVER ${downs[0].name.toUpperCase()}`); return true;
 }
 /* 3D.163 someone standing on a tile they cannot walk out of (inside a building whose door faces a fence, or wedged against a wall) is moved

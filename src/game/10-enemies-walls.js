@@ -169,12 +169,13 @@ function monsterGeneration() {
 }
 /* ---------------- 3D.310 the daytime threat, part 1: roaming groups (vision, 16 Nov: "by day, small groups roam outside the walls and
    threaten anyone working or travelling there"). From day 2 and the first goal on, the daytime zombies come as groups of 2 to 4 that wander
-   from wood to wreck outside the walls for a few game hours, then move on. They chase people only outside the town, give up at its edge,
+   from wood to wreck outside the walls for a few game hours, then move on (since 23 Dec they walk to the fence instead: 10k-fence.js). They chase people only outside the town, give up at its edge,
    never bash a building or a wall, and any still out at dusk join the night as ordinary zombies. The first time a group comes near
    someone outside, the player is warned. (Part 2, the warned daytime horde, is its own build.) */
 const ROAM = { day: 2, min: 2, max: 4, hours: [3, 5], near: [4, 9], band: 7, warn: 9 };
 const roamOn = () => S.day >= ROAM.day && (S.stage || 0) >= 2 && !S.won && !dhToday();   /* 3D.426: no roamers on a day horde's day */
 const inTownW = (w) => Wd.inWallZone(Math.floor(w.x), Math.floor(w.y));
+const roamIn = (w) => (fenceOn() ? fenceGap(w) <= 0 : inTownW(w));   /* 10k-fence.js: inside the town's own line */
 const roamGap = (x, y) => { const Z = Wd.WALLZONE; return Math.max(Z.x0 - x, x - Z.x1, Z.y0 - y, y - Z.y1, 0); };
 let roamTownKey = '', roamTown = null;
 function roamAvoid() { const Z = Wd.WALLZONE, k = [Z.x0, Z.y0, Z.x1, Z.y1].join(); if (k !== roamTownKey) { roamTownKey = k; roamTown = new Set(); for (let x = Z.x0; x <= Z.x1; x++) for (let y = Z.y0; y <= Z.y1; y++) roamTown.add(x + ',' + y); } return roamTown; }
@@ -201,27 +202,28 @@ function roamNext(pk, from) { const to = roamSpot(from); for (const q of roamPac
 function roamWarn(z) {   /* once a group: the player is told where it is */
   const P = roamPack(z.roam.pk); if (P.some((q) => q.roam.warned)) return; for (const q of P) q.roam.warned = true;
   const c = townCentre(), dx = z.w.x - c.x, dy = z.w.y - c.y, side = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'east' : 'west') : (dy > 0 ? 'south' : 'north');
-  note('important', `🧟 ${P.length} roamers outside the walls, to the ${side}`, { log: `${P.length} zombies are roaming outside the walls to the ${side}. Anyone working out there can get chased; fighters can see them off. They don't try the walls by day.` });
+  note('important', `🧟 ${P.length} roamers coming to the fence, from the ${side}`, { log: `${P.length} zombies are coming to the fence from the ${side}. Anyone working out there can get chased; the fighters deal with them at the fence. They don't try the walls by day.` });
 }
 function roamStep(z, d) {   /* true = handled this tick */
   const R = z.roam;
-  if (nowD() >= R.until && !['zattack', 'zrecover'].includes(z.mode)) { const p = spawnPoint(); z.roam = null; z.mode = 'zleave'; z.retreat = false; z.target = null; z.path = null; z.leaveTo = p ? tc(p[0], p[1]) : { ...z.w }; return true; }
+  if (nowD() >= (fenceOn() && R.until ? 1e9 : R.until) && !['zattack', 'zrecover'].includes(z.mode)) { const p = spawnPoint(); z.roam = null; z.mode = 'zleave'; z.retreat = false; z.target = null; z.path = null; z.leaveTo = p ? tc(p[0], p[1]) : { ...z.w }; return true; }
   if (z.mode === 'zchase') {   /* chase only outside the town: someone who reaches it, or gets indoors, is let go */
-    const t = z.target; if (!t || t.hp <= 0 || !t.w || insideBuilding(t) || ['down', 'hospital', 'away'].includes(t.mode) || inTownW(t.w) || inTownW(z.w)) { z.target = null; z.mode = 'idle'; z.path = null; z.stateTicks = 40; return true; }
+    const t = z.target; if (!t || t.hp <= 0 || !t.w || insideBuilding(t) || ['down', 'hospital', 'away'].includes(t.mode) || roamIn(t.w) || roamIn(z.w)) { z.target = null; z.mode = 'idle'; z.path = null; z.stateTicks = 40; return true; }
     return false; }
   if (z.mode === 'zattack' || z.mode === 'zrecover' || z.mode === 'zleave' || z.mode === 'appear') return false;
   if (z.mode !== 'idle') { z.mode = 'idle'; z.path = null; z.bldT = null; z.wallT = null; }   /* never marches, bashes or breaks walls by day */
   let best = null, bd = d.aggro, seen = false;
   const zx = z.w.x, zy = z.w.y, T = Math.max(ROAM.warn, bd);   /* speed study: a survivor T or more away on one axis is neither seen (warn) nor nearer than aggro, so the (pure) checks are skipped for them */
-  for (const s of S.sv) { if (s.hp <= 0 || !s.w) continue; { const ex = s.w.x - zx, ey = s.w.y - zy; if (!(ex < T && ex > -T && ey < T && ey > -T)) continue; } if (s.mode === 'down' || s.mode === 'hospital' || s.mode === 'away' || insideBuilding(s) || boxHid(s) || inTownW(s.w)) continue; const dd = dist(s.w, z.w); if (dd < ROAM.warn) seen = true; if (dd < bd) { bd = dd; best = s; } }
+  for (const s of S.sv) { if (s.hp <= 0 || !s.w) continue; { const ex = s.w.x - zx, ey = s.w.y - zy; if (!(ex < T && ex > -T && ey < T && ey > -T)) continue; } if (s.mode === 'down' || s.mode === 'hospital' || s.mode === 'away' || insideBuilding(s) || boxHid(s) || roamIn(s.w)) continue; const dd = dist(s.w, z.w); if (dd < ROAM.warn) seen = true; if (dd < bd) { bd = dd; best = s; } }
   if (seen && !R.warned) roamWarn(z);
-  if (best && !inTownW(z.w)) { z.target = best; z.mode = 'zchase'; z.path = null; alertPack(z, best); SFX('groan'); return true; }
-  if (inTownW(z.w) && (!R.to || inTownW(R.to))) R.to = roamSpot(null);   /* somehow inside (a chase ended there): walk back out */
+  if (best && !roamIn(z.w)) { z.target = best; z.mode = 'zchase'; z.path = null; alertPack(z, best); SFX('groan'); return true; }
+  if (fenceOn()) { if (!R.fence || R.fenceT < tick) { R.fence = fenceSpot(z); R.fenceT = tick + 900; z.path = null; } R.to = R.fence; if (!R.to || dist(z.w, R.to) <= 1) { z.moving = false; const c = townCentre(); z.faceW = c; return true; } }   /* 10k-fence.js: to the fence, and it stays there */
+  if (roamIn(z.w) && (!R.to || roamIn(R.to))) R.to = roamSpot(null);   /* somehow inside (a chase ended there): walk back out */
   if (!R.to) { roamNext(R.pk, z.w); if (!R.to) { z.moving = false; return true; } }
   if (dist(z.w, R.to) > 1) {
     const gt = tileOf(R.to), gk = gt.x + ',' + gt.y;
-    if (z.pathGoal !== gk || z.pathVer !== world.ver || !z.path) { const p = Wd.findPath(world, tileOf(z.w), gt, true, 0, roamAvoid()); if (!p) { roamNext(R.pk, z.w); return true; } z.path = p.map((q) => tc(q.x, q.y)); z.pathGoal = gk; z.pathVer = world.ver; z.stuck = 0; z.lastD = 1e9; z.nearT = 0; z.arrG = null; }
-    if (followPath(z, R.to, d.chase * .35) === 'fail') roamNext(R.pk, z.w);
+    if (z.pathGoal !== gk || z.pathVer !== world.ver || !z.path) { const p = Wd.findPath(world, tileOf(z.w), gt, true, 0, fenceOn() ? fenceAvoid() : roamAvoid()); if (!p) { roamNext(R.pk, z.w); return true; } z.path = p.map((q) => tc(q.x, q.y)); z.pathGoal = gk; z.pathVer = world.ver; z.stuck = 0; z.lastD = 1e9; z.nearT = 0; z.arrG = null; }
+    if (followPath(z, R.to, fenceOn() ? fencePace(z, d) : d.chase * .35) === 'fail') roamNext(R.pk, z.w);
   } else { z.moving = false; R.idle = (R.idle || 0) + 1; if (R.idle > 500 + ((z.phase | 0) % 7) * 60) roamNext(R.pk, z.w); }   /* lingers a while, then the group moves on together */
   return true;
 }
@@ -502,10 +504,11 @@ function zai0(z) {
     if (best) { z.target = best; z.mode = 'zchase'; z.wallT = null; z.path = null; } return;
   }
   if (z.mode === 'idle') {
-    if (!z.dest || z.stateTicks <= 0) {   /* V2.33: wandering, but slowly drifting toward the town */
+    const come = fenceCome(z, d);   /* 10k-fence.js: out past the fence it walks to it */
+    if (come) z.stateTicks = 60; else if (!z.dest || z.stateTicks <= 0) {   /* V2.33: wandering, but slowly drifting toward the town */
       const c = townCentre(), dx = c.x - z.w.x, dy = c.y - z.w.y, l = Math.hypot(dx, dy) || 1, pull = Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)) ? 0 : ZDRIFT;
       z.dest = { x: z.w.x + (rnd() - .5) * 3 + dx / l * pull, y: z.w.y + (rnd() - .5) * 3 + dy / l * pull }; z.stateTicks = 60 + rnd() * 100; }
-    if (z.dest) { if (moveSlide(z, z.dest, d.chase * .35)) z.stateTicks = Math.min(z.stateTicks, 20); }
+    if (!come && z.dest) { if (moveSlide(z, z.dest, d.chase * .35)) z.stateTicks = Math.min(z.stateTicks, 20); }
     { const lu = (S.posts || []).length ? postLure(z) : null; if (lu) { if (chApart(z, lu)) { chSee(z, lu); return; } z.target = lu; z.mode = 'zchase'; z.path = null; alertPack(z, lu); return; } }   /* V2.45 */
     let best = null, bd = 1e9; { const zw = z.w, zx = zw.x, zy = zw.y, SV = S.sv; for (let i = 0; i < SV.length; i++) { const s = SV[i], sw = s.w; if (sw) { const ex = sw.x - zx, ey = sw.y - zy; if (!(ex < bd && ex > -bd && ey < bd && ey > -bd)) continue; }   /* farOff, inlined */
       if (s.hp > 0 && !svDH(s.mode)) { const dd = dist(sw, zw); if (dd < bd && !insideBuilding(s) && !boxHid(s)) { bd = dd; best = s; } } } }   /* speed study: distance first, the pure checks only for a nearer one (same winner) */
