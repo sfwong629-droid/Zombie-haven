@@ -52,8 +52,9 @@ function gateFight(e) {   /* fighters near by go for the zombies at the gate, as
     const z = zs.filter((z) => mayChase(q, z)).sort((a, b) => dist(a.w, q.w) - dist(b.w, q.w))[0]; if (!z) continue; engage(q, z); if (q.target === z) { q.why = 'Fighting to get the gate shut'; n++; } }
 }
 function gateMind(e) {   /* twice a second for a gate that was pushed open */
-  const c = wc(e), n = gpCrowd(c, GP.clear); if (n) { e.quiet = 0; if (tick % 60 === 11) gateFight(e); return; }
-  e.quiet = (e.quiet || 0) + 30; if (e.quiet >= GP.fall && !gpCrowd(c, 4)) { gateShut(e); return; }
+  const c = wc(e), n = gpCrowd(c, GP.clear); for (const z of S.z) if (gpZ(z) && z.mode === 'idle' && !z.roam && dist(z.w, c) < 4) { z.siege = true; z.mode = 'zmarch'; z.goal = null; z.goalT = 0; }   /* those who turn up later walk in too */
+  if (n) { e.quiet = 0; if (tick % 60 === 11) gateFight(e); return; }
+  e.quiet = (e.quiet || 0) + 30; if (e.quiet >= GP.fall) { gateShut(e); return; }
   const on = S.sv.find((q) => q.mode === 'fix' && q.shutG && q.fixW && Wd.edgeAt(world, q.fixW.s, q.fixW.x, q.fixW.y) === e), far = (q) => dist(q.w, c) + (gpOut(q.w) ? 6 : 0) + (q.sleeping ? 8 : 0); if (on && far(on) < 5) return;
   const who = S.sv.filter((q) => (hbOut(q) || (q.sleeping && q.hp > 0 && q.mode === 'useFacility')) && !hbBusy(q) && !q.cmd && !q.opOn && !HB_COMBAT.includes(q.mode) && !['fix', 'fieldAid', 'goFire', 'fightFire', 'loot'].includes(q.mode) && !q.haul && !threatOf(q) && q.hp > q.max * .3).sort((a, b) => far(a) - far(b))[0]; if (!who || (on && far(who) > far(on) - 4)) return;   /* somebody much nearer takes over; sleepers are woken when nobody else is near */
   if (on) { on.fixW = null; on.fixWAt = null; on.shutG = false; enterFree(on, 30); }
@@ -76,10 +77,10 @@ function gateAhead(s) {   /* the first gate on their route with a swarm at it, u
 function gateOn(from, p) { let a = from; for (let i = 0; i < p.length; i++) { const e = Wd.edgeBetween(world, a.x, a.y, p[i].x, p[i].y); if (e && e.hold && e.type === 'gate' && !e.broken) return { e, i, at: a }; a = p[i]; } return null; }
 function gateRoute(s, from, gt, wallCost) {   /* a new route while some gate has a swarm at it: { pp } to walk, or { r } what followPath answers this tick */
   const all = personPath(from, gt, wallCost); if (!all.p) return { pp: all }; const G = gateOn(from, all.p); if (!G) return { pp: all };
-  const quiet = personPath(from, gt, wallCost, null, true), must = gpMust(s), chased = !must && gpOut(s.w) && gpAfter(s);
-  if (quiet.p && (!(must || chased) || quiet.p.length <= all.p.length + GP.detour)) { if ((s.gateSaid || 0) < tick) { s.gateSaid = tick + 2500; hbN('gateRound'); if (rnd() < .5) bark(s, 'gate', {}, { pri: 1, line: ['Too many at that gate. Other way.', 'Not that gate. Going round.', "They're all over that gate."][Math.floor(rnd() * 3)] }); } return { pp: quiet }; }
-  if (must || chased || (G.e.open && isFighter(s) && s.mode === 'chase')) { hbN('gateRun'); return { pp: all }; }
-  if (!gpOut(s.w)) { if (s.mode === 'chase' && isFighter(s)) { s.gateW = { e: G.e, at: G.at, t: tick, next: tick + 30, side: gpSide(G.e, tc(G.at.x, G.at.y)), in: true }; hbN('gateHold'); return { r: gateWait(s) }; } s.gateNo = tick; hbN('gateStay'); return { r: 'fail' }; }
+  const quiet = personPath(from, gt, wallCost, null, true), must = gpMust(s), chased = !must && gpOut(s.w) && gpAfter(s), fight = s.mode === 'chase' && isFighter(s);   /* a fighter doesn't walk round the whole town to the zombies at this gate */
+  if (quiet.p && (!(must || chased || fight) || quiet.p.length <= all.p.length + GP.detour)) { if ((s.gateSaid || 0) < tick) { s.gateSaid = tick + 2500; hbN('gateRound'); if (rnd() < .5) bark(s, 'gate', {}, { pri: 1, line: ['Too many at that gate. Other way.', 'Not that gate. Going round.', "They're all over that gate."][Math.floor(rnd() * 3)] }); } return { pp: quiet }; }
+  if (must || chased || (G.e.open && fight)) { hbN('gateRun'); return { pp: all }; }
+  if (!gpOut(s.w)) { if (fight) { s.gateW = { e: G.e, at: G.at, t: tick, next: tick + 30, side: gpSide(G.e, tc(G.at.x, G.at.y)), in: true }; hbN('gateHold'); return { r: gateWait(s) }; } s.gateNo = tick; hbN('gateStay'); return { r: 'fail' }; }
   if (!s.gateT || tick - s.gateT > GP.wait * 3) s.gateT = tick; if (tick - s.gateT > GP.wait) { s.gateT = 0; s.gateGo = tick + 900; hbN('gateRunLate'); return { pp: all }; }
   if (!s.gateW) hbN('gateWait'); s.gateW = { e: G.e, t: s.gateT, next: tick + 30, in: false }; return { r: gateWait(s) };
 }
