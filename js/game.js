@@ -6709,9 +6709,9 @@ const TUT = {   /* W136 (approved 19 Nov; built in the dialogue pass, 16 Dec): t
   'More Land': ['Feeling cramped? Tap Town, then Expand territory.', 'More room to build. More sides for trouble to come from, too. Still worth it.'],
 };
 const guideLock = (g) => (g && g.name === 'Grow the Camp' && S.rank < (DEFS.hq2.rank || 1) ? ` It opens at Haven level ${lvlOfRank(DEFS.hq2.rank)}: get there first.` : '');   /* 3D.169 round 2 (four testers): the radio sent them to upgrade before they could */
-function guideIntro() { const g = GUIDE[S.guide]; if (g && lesOK() && !lesRest(LES_GAP)) { S.guideW = 1; return; } S.guideW = 0;   /* 24 Dec: the next goal is asked for a few hours later (13b-lessons-spread.js); tutTick sends it */
+function guideIntro() { const g = GUIDE[S.guide]; if (g && lesOK() && !lesRest(LES_GAP) && !lesLong()) { S.guideW = 1; return; } S.guideW = 0;   /* 24 Dec: the next goal is asked for a few hours later (13b-lessons-spread.js); tutTick sends it */
   if (g && phoneOn() && !S.introOff && !S.hvOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint, act: () => showGoals() }); }   /* 3D.135 was a pop-up in the middle of the screen */
-function tutTick() { if (S.cut || S.won) return; if (S.guideW && guideActive() && lesOK() && !S.introOff && lesExtra(true)) return; if (S.guideW && guideActive() && (!lesOK() || lesRest(LES_GAP))) { S.guideW = 0; guideIntro(); return; } if (S.introOff) return; S.tut = S.tut || {}; if (S.stage === 1 && !S.tut.d1) S.tut.d1 = S.day;   /* the first two steps come before the goal list */
+function tutTick() { if (S.cut || S.won) return; if (S.guideW && guideActive() && lesOK() && !S.introOff && lesExtra(true)) return; if (S.guideW && guideActive() && (!lesOK() || lesRest(LES_GAP) || lesLong())) { S.guideW = 0; guideIntro(); return; } if (S.introOff) return; S.tut = S.tut || {}; if (S.stage === 1 && !S.tut.d1) S.tut.d1 = S.day;   /* the first two steps come before the goal list */
   if (S.campAt && !S.tut.camp && !hqB()) { S.tut.camp = 1; hvSend('camp'); }   /* 17 Dec: a town that starts with no camp: the four ask for one first */
   else if (S.campAt) return;   /* water waits until the camp stands */
   else if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn() && !S.hvOff) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
@@ -6743,7 +6743,7 @@ const HV = {
   demo: { aside: 1, who: 'Marcus', t: "If something is in the wrong place for good, we can take it down.", how: ['Tap Build, then Demolish, then tap the building.', 'Tap it a second time to take it down. We get half the wood and scrap back.'], done: [['Marcus', 'Good. Now you know how.']] },
   /* 24 Dec (owner: "start step by step lessions"): the clean-up, the burn pile and bite fever; aside: 1 = asked beside the goal, which stays open. Stand-in words for the Story chat */
   clean: { aside: 1, who: 'Amy', t: "We can't leave them lying there. Can someone clear the bodies away?", pre: [['Lena', "um. nobody's picking up the dead zombies??"]], how: ['Tap Clean up at the top, then pick who goes.', 'They look through the pockets too. Sometimes there is something we can use.'], done: [['Lena', 'why is it always me'], ['Amy', 'Because you do it well. Wear gloves, please.']] },
-  burn: { aside: 1, who: 'Marcus', t: "They're all on the pile. Light it when you're ready.", how: ['Tap Light the pile at the top, then Light it. It takes a little wood.'], done: [['Lena', 'ok that is a big fire 🔥'], ['Marcus', "Good. That's done properly."]] },
+  burn: { aside: 1, who: 'Marcus', t: "There's a big pile of them out there now. Light it when you're ready.", how: ['Tap Light the pile at the top, then Light it. It takes a little wood.'], done: [['Lena', 'ok that is a big fire 🔥'], ['Marcus', "Good. That's done properly."]] },
   fever: { aside: 1, who: 'Amy', t: "One of us has bite fever. Please look at what we can give them.", get how() { return ['Tap People, then the one who is sick.', 'A jar of pickles breaks it overnight. Medicine helps, but it does not break it.']; }, done: [['Amy', "Thank you. I'll sit with them tonight."]] },
   gear: { who: 'Lena', t: "i found two bats and two old jackets in the shed. let's put them on", pre: [['Lena', 'guys look what i found']], post: [['Marcus', 'Good. A bat beats a bit of pipe.']], how: ['tap one of us, then Gear', 'tap the weapon slot to pick a bat. then Clothing for the jacket'], done: [['Lena', 'the other bat is mine. and the cooler jacket'], ['Ben', "Aren't they the same jacket?"], ['Lena', 'no']] },   /* 23 Dec (owner: "Do a tutorial about combat also. Let the player learn how to equip weapon. Give out some bat and weak armor to learn and then add a small horde of zombie to let the player take command to attack them."); stand-in words for the Story chat */
   lead: { who: 'Marcus', t: "There's a small group of them coming at us. You call it, we'll hit them.", pre: [['Lena', 'um guys. we have company']], how: ['Tap Take command, then All.', "Tap a zombie and we'll go for it. Tap the ground and we'll walk there."], done: [['Lena', 'we got them all 😎'], ['Amy', 'Did anyone get hurt? Please be honest.'], ['Lena', 'no'], ['Lena', 'ok maybe a scratch'], ['Amy', 'Lena. Come here and let me see it.']] },
@@ -6853,7 +6853,7 @@ function hvHoldNote() {
 function hvSend(k, extra) {
   const H = hv(), T = HV[k]; if (!T || H.sent[k]) return; H.sent[k] = 1;
   if (lesOK()) lesNow(); if (lesAside(k) && H.cur && H.cur !== k && !H.doneK?.[H.cur]) { if (!lesAside(H.cur)) { H.under = H.cur; H.underHd = H.head; } }   /* 24 Dec: the goal waits under it (hvDone brings it back) */
-  else if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur, null, true);
+  else if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur, null, lesAside(H.cur) ? 'skip' : true);
   if (!H.opened) { if (!H.msgs.length) hvOpen(!!(S.sc2 && S.sc2.charger)); else H.opened = 1; }   /* 16 Dec: a town that came through the new opening has heard Marcus's and Ben's first two lines out loud (the opening's end, the charger scene) */
   const lv = extra && /level (\d+)/.exec(extra), L = (T.pre || []).map((x) => ({ w: x[0], t: x[1] }));
   H.cur = k; H.head = 0; S.hvShow = null; hvHead();
@@ -7037,7 +7037,7 @@ function firstGift(k) { const g = FIRST_GIFTS[k]; S.gifts = S.gifts || {}; if (!
   note('important', '🎁 ' + g.line.charAt(0).toUpperCase() + g.line.slice(1), { log: 'A gift for the goal: ' + g.line + (g.item ? ' (in the stash).' : '.') }); return g.line; }
 function guideProgress() {
   const g = GUIDE[S.guide || 0]; if (!g || !g.done()) return;
-  S.mat += g.parts; S.wood = Math.min(matCap(), (S.wood || 0) + g.parts * 2); renownGain(g.ren, g.name); SFX('reward'); const gift = firstGift(g.name); if (phoneOn() && S.hv) hvDone(g.name, gift, !!S.guideW);   /* met before it was asked for: no thanks for it in the chat */ banner('✔ GOAL COMPLETE · ' + g.name.toUpperCase() + (gift ? ' · 🎁' : '')); questFlash(); say(`Goal complete: ${g.name} (+${g.parts} scrap).`, true);
+  S.mat += g.parts; S.wood = Math.min(matCap(), (S.wood || 0) + g.parts * 2); renownGain(g.ren, g.name); SFX('reward'); const gift = firstGift(g.name); if (phoneOn() && S.hv) hvDone(g.name, gift, !!S.guideW || (g.name === LES_FENCE && !!(S.tut && S.tut.fence) && !lesFenceUp() && 'skip'));   /* met before it was asked for: no thanks for it in the chat */ banner('✔ GOAL COMPLETE · ' + g.name.toUpperCase() + (gift ? ' · 🎁' : '')); questFlash(); say(`Goal complete: ${g.name} (+${g.parts} scrap).`, true);
   S.guide = (S.guide || 0) + 1; if (S.guide < GUIDE.length && !GUIDE[S.guide].done()) guideIntro(); else if (S.guide >= GUIDE.length) { say('All guide goals done — missions from here on.'); beginMission(); }
   ui();
 }
@@ -7239,7 +7239,7 @@ function showGoals() {
   endBuildMode(true); closeP(); $('it').textContent = 'GOALS'; const gi = S.guide || 0;
   const first = [['Water', 'Build a Rain Barrel', S.stage >= 1], ['First Blood', 'Defeat 3 Walkers', S.stage >= 2]];
   const rows = first.map(([n, d, ok]) => `<div style="opacity:${ok ? .6 : 1}">${ok ? '✔' : '▶'} <b>${n}</b> — ${d}</div>`).join('')
-    + GUIDE.map((g, i) => { const done = S.stage >= 2 && i < gi, cur = S.stage >= 2 && i === gi; return `<div style="opacity:${done ? .6 : cur ? 1 : .45};${cur ? 'border:1px solid #ffe38a;border-radius:4px;padding:3px;margin:2px 0' : ''}">${done ? '✔' : cur ? '▶' : '·'} <b>${g.name}</b> — ${g.desc}${cur ? `<br><small>${g.hint}</small><br><small>Reward: +${g.parts} scrap, +${g.parts * 2} wood, +${g.ren} Renown</small>` : ''}</div>`; }).join('');
+    + GUIDE.map((g, i) => { const done = S.stage >= 2 && i < gi, cur = S.stage >= 2 && i === gi && !(S.guideW && lesOK()); return `<div style="opacity:${done ? .6 : cur ? 1 : .45};${cur ? 'border:1px solid #ffe38a;border-radius:4px;padding:3px;margin:2px 0' : ''}">${done ? '✔' : cur ? '▶' : '·'} <b>${g.name}</b> — ${g.desc}${cur ? `<br><small>${g.hint}</small><br><small>Reward: +${g.parts} scrap, +${g.parts * 2} wood, +${g.ren} Renown</small>` : ''}</div>`; }).join('');
   legacyCheck(); const lg = `<div class="card" style="margin-top:8px"><b>🏅 Legacy goals</b> <span class="sm">${legacyDone()}/${LEGACY.length} · ${DF().icon} ${DF().name}${modTag()}</span>${LEGACY.map((g) => { const d = (S.legacy || {})[g.id], [a, b] = g.prog(); return `<div style="opacity:${d ? .6 : 1}">${d ? '✔' : g.icon} <b>${g.name}</b> — ${g.desc} <span class="sm">${d ? 'day ' + d : Math.min(a, b) + '/' + b}</span></div>`; }).join('')}<div class="sm">Each: +15 Renown, +10 scrap.</div></div>
     <div class="card"><b>📻 The Signal</b><div class="sm">${S.won ? `The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.` : S.finale ? `Final stand under way: night ${S.finale.night} of ${FINALE_NIGHTS}. Hold out until dawn after night ${FINALE_NIGHTS}.` : `Reach ★5 and finish ${LEGACY_NEED} legacy goals, build a Radio Tower with a running Generator, then call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending and your score. (★${S.rank}/5 · ${legacyDone()}/${LEGACY_NEED} goals · ${radioOk() ? '📻 radio on air' : world.buildings.some((b) => b.type === 'radio') ? '📻 radio needs power' : '📻 no Radio Tower yet'})`}</div>${signalReady() ? '<button class="act go" id="gSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
   $('ib').innerHTML = goalsHtml() + (gi >= GUIDE.length ? lg + rows : rows + lg) + trophyCard() + legacyCard() + (S.mission ? `<br><b>Mission:</b> ${S.mission.name} — ${S.mission.desc} (${Math.floor(S.mission.progress)}/${S.mission.goal})` : '') + '<br><button class="act" id="gLog">📜 Event log</button>';
@@ -7292,14 +7292,14 @@ function lesCan() {
   if (k === 'demo' && !world.buildings.length) return null;
   if (k === 'gear' && !(lesFighter() && (S.inv || {}).bat && S.inv.jacket)) return null;
   if (k === 'lead') { lesHorde(); if (!cmdCan() || !S.z.some((z) => z.tut && z.hp > 0) || S.z.some((z) => z.tut && z.mode === 'appear')) return null; }   /* they have to be up and on their feet first */
-  if (LES_X[k] && !LES_X[k].can()) return null; if (!['camp', 'start', 'gate', 'lead'].includes(k) && !lesCalm()) return null;   /* asked for just before dark, or an attack has come: the lesson waits */
+  if (LES_X[k] && !LES_X[k].can()) return null; if (!['camp', 'start', 'gate', 'lead'].includes(k) && !lesCalm() || k === 'gate' && !lesSafe()) return null;   /* asked for just before dark, or an attack has come: the lesson waits */
   if (lesB(k) === 'explore' && (S.trip || !lesLead())) return null;   /* a trip needs a lead on the map: the lesson waits for one */
   return k;
 }
 function lesTick() {
   if (LES) { lesDraw(); return; }
   const k = lesCan(); if (!k) return;
-  LES = { k, b: lesB(k) }; if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; } if (k === 'gear') { LES.tb = lesFighter(); uTab = 'stats'; centerOn(LES.tb.w.x, LES.tb.w.y); } if (k === 'lead') LES.z = S.z.filter((z) => z.tut && z.hp > 0); if (LES_X[k]) LES_X[k].go(); if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
+  LES = { k, b: lesB(k) }; if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; centerOn(mb.x + mb.w / 2, mb.y + mb.h / 2); } if (k === 'gear') { LES.tb = lesFighter(); uTab = 'stats'; centerOn(LES.tb.w.x, LES.tb.w.y); } if (k === 'lead') LES.z = S.z.filter((z) => z.tut && z.hp > 0); if (LES_X[k]) LES_X[k].go(); if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
   endBuildMode(true); closeP(); if (typeof SFX === 'function') SFX('pop'); lesDraw();
 }
 function lesStop(skip) {
@@ -7366,7 +7366,7 @@ function lesDraw() {
   if (LES.end) {
     const sig = 'end'; ['lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
     if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = 'end';
-      c.innerHTML = `<div class="lsTop">${hvFace(T.who, 34)}<span class="lsAsk">${esc(T.who)}: ${esc(T.t)}</span></div><div class="lsDone"><i>✓</i><b>${LES_END[LES.b] ? esc(lesName()) : LES.b === 'demo' ? "That's Demolish" : esc(lesName()) + (LES.b === 'move' ? ' moved' : lesExp() ? ' sent' : ' marked')}</b></div><div class="lsSub">${LES_END[LES.b] ? LES_END[LES.b][1] : LES.b === 'move' ? 'Moving is free. ↻ turns a building, so its door faces where you want.' : LES.b === 'demo' ? 'Taking something down gives back half its wood and scrap. A site you change your mind about comes off the same way.' : lesExp() ? 'They come back on their own, even with the game closed.' : LES.b === 'hq' ? 'They put it up themselves. You just point.' : 'They carry the wood over and build it. You just point.'}</div><button class="act go" id="lesPlay">Play</button>`;
+      c.innerHTML = `<div class="lsTop">${hvFace(T.who, 34)}<span class="lsAsk">${esc(T.who)}: ${esc(T.t)}</span></div><div class="lsDone"><i>✓</i><b>${LES_END[LES.b] ? esc(lesName()) : LES.b === 'demo' ? "That's Demolish" : esc(lesName()) + (LES.b === 'move' ? ' moved' : lesExp() ? ' sent' : ' marked')}</b></div><div class="lsSub">${LES_END[LES.b] ? LES_END[LES.b][1] : LES.b === 'move' ? 'Moving is free. ↻ turns a building, so its door faces where you want.' : LES.b === 'demo' ? 'Taking something down gives back half its wood and scrap. A site you change your mind about comes off the same way.' : lesExp() ? 'They come back on their own, even with the game closed.' : LES.b === 'hq' ? 'They put it up themselves. You just point.' : lesWall() ? 'Each piece goes up as soon as you confirm.' : 'They carry the wood over and build it. You just point.'}</div><button class="act go" id="lesPlay">Play</button>`;
       $('lesPlay').onclick = () => lesStop(false); }
     return;
   }
@@ -7472,11 +7472,15 @@ const LES_GAP = 4;
    building only until the day before the first boss night: from then on everything is in Build, taught or not (lesHid). */
 const LES_OPEN = FIRST_BOSS_DAY - 1, LES_FENCE = 'Hold the Line';
 const lesAside = (k) => !!(HV[k] && HV[k].aside) || (k === LES_FENCE && !!(S.tut && S.tut.fence));
+const lesFenceUp = () => wallCount() >= (S.tut.fenceN || 0) + 10;   /* ten new pieces: the farm's own old fence does not count */
 function lesFenceBack() { const H = S.hv; if (!H || H.cur !== LES_FENCE) return; const u = H.under; H.under = null; S.hvShow = null; H.cur = u && !(H.doneK || {})[u] ? u : null; H.head = H.cur && H.underHd ? 1 : 0; hvHead(); hvRing(); }   /* the fence takes a while to put up: the goal comes back meanwhile */
 const lesHour = () => S.day * 24 + (S.hour || 0);
 const lesNow = () => { S.lesAt = lesHour(); };
-const lesCalm = () => S.hour >= 6 && S.hour < 20 && S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human && !z.tut && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))).length < 3;   /* a stray or two wander through an open town all day: they hold nothing back */
-const lesRest = (h, night) => { const d = S.lesAt == null ? h : lesHour() - S.lesAt; return !LES && (night || lesCalm()) && (d >= h || d < 0); };
+const lesDay = () => S.hour >= 6 && S.hour < 20;
+const lesSafe = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !z.tut && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))).length < 3;   /* zombies or raiders. A stray or two wander through an open town all day: they hold nothing back */
+const lesCalm = () => lesDay() && lesSafe();
+const lesLong = () => !LES && S.lesAt != null && lesHour() - S.lesAt >= 24;   /* a town that is never calm still gets its next goal: a day at most (the lesson itself waits for a calm moment) */
+const lesRest = (h, night) => { const d = S.lesAt == null ? h : lesHour() - S.lesAt; return !LES && lesSafe() && (night || lesDay()) && (d >= h || d < 0); };
 const lesPile = () => cardOpen() && !!curEv && !!curEv.pile;
 const lesCardUp = () => cardOpen() && !(LES && LES.b === 'burn' && !LES.end && lesPile());   /* a card on top hides the lesson; the burn pile's own card is a step of it */
 function lesKnow(k, how) {   /* the player has just done what lesson k teaches */
@@ -7513,17 +7517,17 @@ const LES_X = {
     } },
 };
 function lesExtra(first) {   /* from tutTick, once the first fight is over; true when it asked for something. first: the next goal is waiting for its turn too, so only what matters now goes before it */
-  const H = S.hv, T = S.tut; if (!H || S.stage < 2 || cardOpen() || (S.sc && S.sc.cur) || (H.pend || []).length) return false;
+  const H = S.hv, T = S.tut = S.tut || {}; if (!H || S.stage < 2 || cardOpen() || (S.sc && S.sc.cur) || (H.pend || []).length) return false;
   const c = H.cur, open = c && lesAside(c) && !(H.doneK || {})[c];
-  if (T.fence && !(H.doneK || {})[LES_FENCE] && lesDoneK(LES_FENCE) && wallCount() >= 10) hvDone(LES_FENCE);
-  if (open) { if (LES_X[c] && lesCalm() && !LES_X[c].can() && lesHour() - (S.lesAt || 0) >= 2) hvDone(c, null, true); else if (!LES_X[c] && lesHour() - (S.lesAt || 0) >= 24) hvDone(c, null, true); return false; }   /* the bodies are gone, the fever is over: the ask is put away */
+  if (T.fence && !(H.doneK || {})[LES_FENCE] && lesFenceUp()) hvDone(LES_FENCE);
+  if (open) { if (LES_X[c] && lesCalm() && !LES_X[c].can() && lesHour() - (S.lesAt || 0) >= 2) hvDone(c, null, 'skip'); else if (!LES_X[c] && lesHour() - (S.lesAt || 0) >= 24) hvDone(c, null, 'skip'); return false; }   /* the bodies are gone, the fever is over: the ask is put away */
   const go = (k) => { T[k] = 1; hvSend(k); return true; }, fresh = (k) => !T[k] && !H.sent[k] && !lesDoneK(k);
   if (fresh('fever') && LES_X.fever.can() && lesRest(1)) return go('fever');
-  if (fresh('burn') && S.day >= 2 && LES_X.burn.can() && !cleanLeft() && lesRest(1)) return go('burn');
+  if (fresh('burn') && S.day >= 2 && LES_X.burn.can() && lesRest(1)) return go('burn');
   if (fresh('gate') && H.sent['Hold the Line'] && lesDoneK('Hold the Line') && lesRest(1, true)) { S.lesX = S.day; return go('gate'); }   /* 23 Dec: the gate, after the fence lesson; soon, also after dark, or nobody gets out */
-  if (S.day >= 2 && !T.fence && !H.sent[LES_FENCE] && lesRest(1)) { S.lesX = S.day; T.fence = 1; H.sent[LES_FENCE] = 0; hvSend(LES_FENCE); return true; }
+  if (S.lesNew && S.day >= 2 && S.day <= FIRST_BOSS_DAY && !T.fence && !H.sent[LES_FENCE] && lesRest(1)) { S.lesX = S.day; T.fence = 1; T.fenceN = wallCount(); hvSend(LES_FENCE); return true; }
   if (S.lesX === S.day || S.day < 2 || !lesRest(LES_GAP)) return false;
-  cleanPill(); const lie = fresh('clean') && cleanLeft() >= CLEAN.pill, k = lie && LES_X.clean.can() ? 'clean' : first || lie ? null : S.lesNew && fresh('move') && lesMoveB() ? 'move' : S.lesNew && fresh('demo') && lesDoneK('move') && S.day >= 3 ? 'demo' : null;
+  cleanPill(); const lie = fresh('clean') && cleanLeft() >= CLEAN.pill && !zInTown(), k = lie && LES_X.clean.can() ? 'clean' : first || lie ? null : S.lesNew && fresh('move') && lesMoveB() ? 'move' : S.lesNew && fresh('demo') && lesDoneK('move') && S.day >= 3 ? 'demo' : null;
   if (k) { S.lesX = S.day; return go(k); }
   return false;
 }
@@ -13753,6 +13757,7 @@ function hitUnit(px, py) {
   let best = null, bd = 1e9; for (const s of S.sv) { if (insideBuilding(s)) continue; const p = project(s.w.x, s.w.y), cy = p.y - CHAR_H * TWs() * .5, d = Math.hypot(px - p.x, py - cy); if (d < Math.max(22, .4 * TWs()) && d < bd) { bd = d; best = s; } } return best;
 }
 function tapAt(px, py) {
+  if (LES && LES.b === 'move' && !sel && LES.box) { const c = cv.getBoundingClientRect(), b = LES.box, x = c.left + px, y = c.top + py; if (x >= b.left - 6 && x <= b.left + b.width + 6 && y >= b.top - 6 && y <= b.top + b.height + 6) { showBuildingInfo(LES.tb); return; } }   /* 24 Dec: the ringed barrel, never somebody who stands in front of it */
   if (LES && LES.b === 'gear') { lesTapUnit(px, py); return; }   /* 23 Dec: the combat lesson's first tap */
   if (CMD) { cmdTap(px, py); return; }   /* 3D.449 Take command: taps are orders */
   if (sel) {
