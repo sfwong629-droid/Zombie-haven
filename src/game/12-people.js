@@ -186,12 +186,12 @@ function awayCredit(ms) {
     else if (d.fam === 'lumber' || d.fam === 'quarry') { res = d.fam === 'lumber' ? 'wood' : 'stone'; a = d.out / 24 * pm; }
     else if (d.fam === 'pallet') { res = 'wood'; a = palletRun(b, d.out / 24 * pm * palletK(b)); }
     else if (d.fam === 'research') { res = 'rp'; a = (b.staff ? d.out : 6) / 24 * pm; }
-    else if (d.fam === 'farm') { res = 'food'; a = d.out / 24 * pm * helpMult(b) * seasonFarm(); }
+    else if (d.fam === 'farm') { const hb = herbOn(b); res = hb ? 'meds' : 'food'; a = d.out * (hb ? HERB_RATE : 1) / 24 * pm * helpMult(b) * seasonFarm(); }   /* 24 Dec bug hunt: a herb garden's waiting medicine turned into food while away */
     else if (d.fam === 'greenhouse') { const need = farmWater(b) / 24; if ((S.water || 0) >= need) { S.water -= need; res = 'food'; a = d.out / 24 * pm * (powered(b) ? 1.4 : 1); } }
     else if (d.fam === 'pump') { res = 'water'; a = d.out / 24 * pm * (powered(b) ? 1 : PUMP_HAND); }
     if (!res || !(a > 0)) continue; const before = b.bonus || 0; trayAdd(b, res, a); got[res] = (got[res] || 0) + Math.max(0, (b.bonus || 0) - before);
   }
-  const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, parts = Object.entries(got).filter(([, v]) => v >= .5).map(([k, v]) => `${ic[k]} ${Math.round(v)}`);
+  const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬', meds: '💊' }, parts = Object.entries(got).filter(([, v]) => v >= .5).map(([k, v]) => `${ic[k]} ${Math.round(v)}`);
   const real = ms >= 36e5 ? Math.round(ms / 36e5 * 10) / 10 + ' h' : Math.round(ms / 6e4) + ' min';
   const txt = `You were away ${real}. Your people kept their shifts for ${hours} game hour${hours > 1 ? 's' : ''}` + (parts.length ? `. Waiting in the trays: ${parts.join(' · ')}. Tap the bubbles to collect.` : ', but nothing was staffed to produce.') + (S.trip ? ' The expedition carried on too.' : '') + (gate ? ` ${gate === 1 ? 'Someone is' : gate + ' people are'} waiting at the gate.` : '') + (built ? ` ${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` : '');
   note('important', '🌅 WHILE YOU WERE AWAY', { log: txt }); if (phoneOn()) { try { lockScreen(ms, hours, got, built, gate); } catch (e) { /* the note is enough */ } } else if (parts.length) try { showEventPopup({ title: '🌅 WHILE YOU WERE AWAY', text: txt }); } catch (e) { /* the note is enough */ }
@@ -210,7 +210,7 @@ function awayCredit(ms) {
 const lockOn = () => { if (typeof document === 'undefined' || !phoneOn()) return false; const b = document.getElementById('lkBox'); return !!b && !b.classList.contains('out'); };
 function lockScreen(ms, hours, got, built, gate) {
   const real = ms >= 36e5 ? (Math.round(ms / 36e5 * 10) / 10) + ' h' : Math.max(1, Math.round(ms / 6e4)) + ' min';
-  const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, tr = Object.entries(got || {}).filter(([, v]) => v >= .5);
+  const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬', meds: '💊' }, tr = Object.entries(got || {}).filter(([, v]) => v >= .5);
   let hp = 0, mx = 0; try { for (const w of allWalls()) { hp += Math.max(0, w.hp); mx += w.max; } } catch (e) { /* no walls */ }
   const se = seasonOf(), N = [];
   const n = (app, t, b) => N.push(`<div class="lkN1"><span class="nfI">${appTile(app, 26)}</span><span class="nfX"><span class="nfH"><span>${NF_APP[app]}</span><span>away</span></span><b>${esc(t)}</b>${b ? `<span class="nfB">${b}</span>` : ''}</span></div>`);
@@ -232,7 +232,7 @@ function lockScreen(ms, hours, got, built, gate) {
 }
 function awayReport(ms, hours, got, built, gate) {
   const real = ms >= 36e5 ? (Math.round(ms / 36e5 * 10) / 10) + ' h' : Math.max(1, Math.round(ms / 6e4)) + ' min';
-  const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬' }, tr = Object.entries(got).filter(([, v]) => v >= .5);
+  const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬', meds: '💊' }, tr = Object.entries(got).filter(([, v]) => v >= .5);
   const row = (i, t, v, cls) => `<div class="phR rpR"><span class="rpI">${i}</span><span class="tx"><b>${t}</b></span><span class="v ${cls || ''}">${v}</span></div>`;
   let rows = (built ? row('🔨', 'Built', `${built} job${built > 1 ? 's' : ''}`, 'good') : '') + (S.trip ? row('🧭', 'Squad still out', '', '') : '') + (gate ? row('👋', 'At the gate', gate, 'good') : '') + (S.lvUp ? row('⬆', `Level ${(S.lvl || 1) + 1}`, rtText(S.lvUp.left) + ' left', '') : '');
   if (!rows && !tr.length) rows = row('·', 'Nothing staffed to produce', '', '');
