@@ -2289,7 +2289,7 @@ function checkNote(b) {   /* the panel's words */
 }
 const genFuel = (b) => { const q = checker(b); return .125 * (q && q.job === 'Mechanic' ? (hasSkill(q, 'fuelSaver') ? .5 : .75) : 1); };   /* 3D.77: a Mechanic saves fuel */
 const genPower = (g) => { const q = checker(g); return POWER_PER_GEN * emptyK(g) + (q && hasSkill(q, 'gearhead') ? 2 : 0) + (q && hasSpec(q, 'electrician') ? 2 : 0); };
-let genRun = [];   /* the Generators running this hour (not saved: rebuilt by powerTick) */
+let genRun = [];   /* the Generators running this hour (rebuilt by powerTick; each Generator's gOn is saved, so a load knows which ran) */
 function powerGrid() {   /* 3D.77: which powered buildings get power (hourly, on load, and when buildings change) */
   const sup = (S.power ? genRun.filter((g) => world.buildings.includes(g) && !g.burnt).reduce((a, g) => a + genPower(g), 0) : 0) + renewPower();
   const users = world.buildings.filter((b) => DEFS[b.type] && DEFS[b.type].power && !b.burnt).sort((a, b) => POWER_ORDER.indexOf(a.type) - POWER_ORDER.indexOf(b.type));
@@ -2303,7 +2303,7 @@ function powerTick() {   // hourly: run as many Generators as the fuel allows (M
   const all = [...gens()].sort((a, b) => genFuel(a) - genFuel(b)); let fuel = S.fuel || 0; const run = [];
   for (const g of all) { const f = genFuel(g); if (fuel < f) break; fuel -= f; run.push(g); }
   const burn = (S.fuel || 0) - fuel; if (burn > 0) { S.fuel = fuel; flow('fuel', 'Generator', -burn); }
-  const was = S.power; S.power = run.length > 0 || renewPower() > 0; genRun = run;
+  const was = S.power; S.power = run.length > 0 || renewPower() > 0; genRun = run; for (const g of all) g.gOn = run.includes(g) ? 1 : 0;
   if (S.power && !was) { say('⚡ The generator is running.', true); barkSomeone('power', {}, { pri: 1 }); }
   if (!S.power && was) { barkSomeone('noPower', {}, { pri: 1 }); note('important', '⚡ The generator ran out of fuel: send a squad to the Gas Station, salvage wrecks, or run a Fuel Still', { key: 'nofuel', icon: '⛽' }); }
   const off = powerGrid();
@@ -8617,7 +8617,7 @@ const SKIP = new Set(['gateW', 'gateT', 'gateGo', 'gateNo', 'gateSaid', 'shutG',
    (noStaff, manual), and its tray of goods (bonus). bKeep copies them both ways; a building lifted for a move (moving) is saved at its old place.
    Check: tests/run_tests.py bldsave. The old-save check (20 Dec) adds the day of fire safety after a repair (safeUntil) and the worker hours (wh);
    an upgrade's materials still on the way (inb) start again from zero, as nobody is carrying them after a load (checks: savekeep, oldring). */
-const B_KEEP = ['upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy'];
+const B_KEEP = ['upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy', 'gOn'];
 function bKeep(b) { const o = {}; for (const k of B_KEEP) if (b[k] != null && b[k] !== false) o[k] = k === 'upg' ? { ...JSON.parse(JSON.stringify(b.upg)), inb: {} } : Array.isArray(b[k]) ? b[k].slice() : b[k]; return o; }
 /* owner, 22 Dec ("Yeah, go ahead... one and two"): zombies are saved. Until now S.z was emptied on every load, so a reload mid boss night kept
    3 of 46 zombies and the night was over; a day horde, raiders and Denny's walker vanished the same way. Each zombie is saved as its own plain
@@ -9333,7 +9333,8 @@ function applySave(raw, legacy, prev) {
     for (const q of S.sv) if (q.careB) { const [x, y] = q.careB, b = world.buildings.find((o) => o.x === x && o.y === y); if (b && q.mode === 'hospital') q.careAt = b; delete q.careB; }
     if ((S.owed || []).length) setTimeout(owedLoad, 1500); if ((S.obit || []).length) setTimeout(obitLoad, 1500);
     if (!(d.buildings || []).some((b) => b.res)) fillBeds(null);   /* overnight bug hunt, 20 Dec: a save from before residents were kept (every save up to 3D.585, the test towns) has empty Tents; filled at once, not at the next hour, or everyone who goes to bed before then sleeps rough all night */
-    genRun = S.power ? gens() : []; powerGrid();   /* audit: power after staff are relinked */
+    genRun = S.power ? gens().filter((g) => g.gOn !== 0) : [];   /* only the Generators that had fuel this hour run (and smoke) after a load; an older save doesn't say, so all of them do */
+    powerGrid();   /* audit: power after staff are relinked */
     for (const q of S.sv) if (q.ammo == null && usesAmmo(itemOf(q, 'weapon'))) { q.ammo = 0; reloadGun(q); }   /* audit: guns from older saves load from the stock, not a free magazine */
     { const G = (S.fac || {}).green, T = (S.fac || {}).toll; if (G && G.juneUp) { G.met = false; delete G.juneUp; } if (T && T.tollUp) { T.next = S.day; delete T.tollUp; } }   /* June's first visit and the Toll Kings' toll, open when the app closed: they come again */
     if (S.radioUp === 1) { S.radioDone = false; delete S.radioUp; } else if (S.radioUp === 2) { delete S.radioUp; setTimeout(() => STORY.radio2.run(null), 0); }   /* the radio-signal cards: the first is offered again, the bunker card comes back */
