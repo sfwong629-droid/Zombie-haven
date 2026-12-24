@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.658', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.661', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -3205,8 +3205,10 @@ function legacyCheck() {   /* daily, and when the goals panel opens */
   S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? 'The radio tower can call for the convoy (Goals).' : `Complete ${LEGACY_NEED} and reach ★5 to call for the convoy.`}`, gains: '+15 Renown · +10 scrap' }); } }
 }
 const signalReady = () => !S.finale && !S.won && S.rank >= 5 && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
+/* 24 Dec bug hunt: everyone who is alive: at home, on a trip, and inside a stronghold (the ones who are down too: they come home hurt) */
+const popAll = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => !q.ally).length : 0);
 function startFinale() {   /* the ending: hold out for three nights of escalating hordes until the convoy arrives */
-  if (!signalReady()) return false; S.finale = { day: S.day, night: 0, lost0: (S.fallen || []).length, pop0: S.sv.length + (S.trip ? S.trip.members.length : 0) }; S.nextBoss = Math.max(S.nextBoss, S.day + FINALE_NIGHTS + 3); saveGame();
+  if (!signalReady()) return false; S.finale = { day: S.day, night: 0, lost0: (S.fallen || []).length, pop0: popAll() }; S.nextBoss = Math.max(S.nextBoss, S.day + FINALE_NIGHTS + 3); saveGame();
   showEventPopup({ title: '📻 THE SIGNAL IS OUT', text: `A convoy answered: it will reach the Haven at dawn in ${FINALE_NIGHTS} days.<br><br>Every horde for miles heard the signal too. Hold out for <b>${FINALE_NIGHTS} nights</b>: each one brings a bigger horde, and the last a Mutant Boss.<br><br>The convoy only stops for a living town: keep at least <b>${Math.ceil(S.finale.pop0 / 2)}</b> of your ${S.finale.pop0} people alive.`, gains: 'Walls, guard posts, gear and medics: now is the time' }); return true;
 }
 /* 3D.289 (owner, 21 Nov, W176: the limit of 60 standing holds for every kind of attack; zombies grow with the level, not the days; overnight
@@ -3220,22 +3222,22 @@ function finaleHour() {
   if (S.hour === 20) note('important', `📻 FINAL STAND · NIGHT ${f.night + 1} OF ${FINALE_NIGHTS}: THE HORDE COMES AT 21:00`);
   if (S.hour === 21) { f.night++; const n = Math.round((12 + 6 * f.night + Math.floor(hDay() / 3)) * DF().count); f.boost = 1 + .15 * f.night; f.q = [...(f.q || []), ...Array(n).fill(null), ...Array(2 * f.night).fill('brute'), ...Array(f.night).fill('spitter')];   /* 3D.289: the night's horde joins a queue (finaleTick) and grows with the level, not the day */ if (f.night >= 2) spawnBoss(null, true); if (f.night >= FINALE_NIGHTS) spawnBoss();
     note('critical', `Final stand: night ${f.night} of ${FINALE_NIGHTS}`, { key: 'finale', icon: '📻', threats: true, live: () => !!S.finale && !S.won && isNight(), dyn: () => `Final stand · night ${S.finale ? S.finale.night : FINALE_NIGHTS} of ${FINALE_NIGHTS} · ${S.z.filter((z) => z.hp > 0 && !z.human).length} zombies` }); }
-  const alive = S.sv.length + (S.trip ? S.trip.members.length : 0), need = Math.ceil((f.pop0 || 2) / 2);
+  const alive = popAll(), need = Math.ceil((f.pop0 || 2) / 2);
   if (f.night && alive < need) { S.finale = null; S.signalAgain = S.day + 5; S.z.forEach((z) => { if (z.mob) z.siege = false; }); saveGame(); showEventPopup({ title: '📻 THE CONVOY TURNED BACK', text: `Too few people were left (${alive} of the ${need} needed) and the convoy would not risk the stop.<br><br>Rebuild: the radio can call again from day ${S.signalAgain}.`, gains: 'The legacy goals you finished still count' }); return; }
   if (S.hour === 6) f.q = [];   /* 3D.289: the night is over */
   if (S.hour === 6 && f.night >= FINALE_NIGHTS) winGame();
 }
 function scoreOf() {
-  const lost = (S.fallen || []).length, alive = S.sv.length + (S.trip ? S.trip.members.length : 0);
+  const lost = (S.fallen || []).length, alive = popAll();
   return Math.max(100, Math.round((500 + 120 * alive + 150 * (S.rank || 1) + 120 * (S.terr || 0) + 10 * Math.min(60, world.buildings.length) + 120 * legacyDone() + 10 * Math.min(S.day, 35) - 80 * lost - 40 * (S.left || 0) - 8 * Math.max(0, S.day - 35)) * DF().score));   /* 3D.72: the score is about growing the town: people, rank, territory and buildings; losing people costs */
 }
 const REC_KEY = 'zhRecords';
 function records() { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } }
 function winGame() {
-  if (S.won || !S.sv.length) return; const sc = scoreOf(), lost = (S.fallen || []).length; S.won = { day: S.day, score: sc, alive: S.sv.length, lost }; S.finale = null; S.z.forEach((z) => { if (z.type === 'boss' || z.mob) { z.hp = 0; z.escaped = true; } });
+  if (S.won || !popAll()) return; const sc = scoreOf(), lost = (S.fallen || []).length; S.won = { day: S.day, score: sc, alive: popAll(), lost }; S.finale = null; S.z.forEach((z) => { if (z.type === 'boss' || z.mob) { z.hp = 0; z.escaped = true; } });
   const k = recKey(), R = records(), prev = R[k], best = !testTown() && (!prev || sc > prev.score); if (best) {   /* 3D.379 a test town sets no record */ R[k] = { score: sc, day: S.day, name: S.townName || 'The Haven', t: Date.now() }; try { localStorage.setItem(REC_KEY, JSON.stringify(R)); } catch (e) { /* ignore */ } }
   renownGain(50, 'The convoy arrived'); SFX('reward'); saveGame();
-  showEventPopup({ title: '🚚 THE CONVOY ARRIVES', text: `${esc(S.townName || 'The Haven')} held out. The convoy rolls in at dawn on day ${S.day}.<br><br>${ST().icon} ${ST().name} · ${DF().icon} ${DF().name}${modTag()}<br>${S.sv.length} survivors · ${lost} lost · ${legacyDone()}/${LEGACY.length} legacy goals<br><br><b style="font-size:26px">Score ${sc}</b>${testTown() ? '<br>Test town: no record kept.' : best ? '<br>🏆 New best for this set-up!' : `<br>Best so far: ${prev.score}`}`, gains: 'You can keep playing this town, or start a new one with another start or difficulty.' });
+  showEventPopup({ title: '🚚 THE CONVOY ARRIVES', text: `${esc(S.townName || 'The Haven')} held out. The convoy rolls in at dawn on day ${S.day}.<br><br>${ST().icon} ${ST().name} · ${DF().icon} ${DF().name}${modTag()}<br>${popAll()} survivors · ${lost} lost · ${legacyDone()}/${LEGACY.length} legacy goals<br><br><b style="font-size:26px">Score ${sc}</b>${testTown() ? '<br>Test town: no record kept.' : best ? '<br>🏆 New best for this set-up!' : `<br>Best so far: ${prev.score}`}`, gains: 'You can keep playing this town, or start a new one with another start or difficulty.' });
 }
 /* V2.29 difficulty: zombies grow tougher every day and with the survivors' levels, so the Haven never gets comfortable */
 let dangerT = -1, dangerV = 1;
@@ -3897,6 +3899,10 @@ function edgeGuard() {
    when at least one of its tiles is in the build zone; never inside a building, on a building's doorway (a gate is fine) or across a
    road (a gate only). */
 const wallCount = () => world.walls.size + (world.edges ? world.edges.size : 0);
+/* 24 Dec bug hunt: has the player put up a wall of their own? A new town starts with the old farm fence on the lines (wood, some of it broken): it does
+   not count. Building or raising a piece sets S.wallMine; for saves from before it, more pieces standing than at the start, or any that is not plain wood. Once true it stays true, whatever a night breaks. */
+const FENCE_UP = 24, wallsUp = () => [...world.walls.values(), ...(world.edges ? world.edges.values() : [])].filter((e) => !e.broken).length;
+function wallsMine() { if (S.wallMine) return true; if (wallsUp() > (S.fence0 ?? FENCE_UP) || [...world.walls.values(), ...(world.edges ? world.edges.values() : [])].some((e) => e.type !== 'wood')) S.wallMine = 1; return !!S.wallMine; }
 const edgeTool = () => !!(sel && sel.kind === 'wall' && edgeOn());
 function edgeNear(wx, wy) {   /* the line nearest a point on the ground */
   const fx = Math.floor(wx), fy = Math.floor(wy), ax = wx - fx, ay = wy - fy;
@@ -3931,6 +3937,7 @@ function tryEdgeWall(e, type) {   /* one tap on a line */
   payCost(bCost(wd));
   if (ex) { const old = Wd.WALL_DEFS[ex.type].name, off = ex.spk && type !== 'spk' && !SPK_ON.has(type) ? ' The spikes came off.' : ''; edgeRaise(ex, type); say((type === 'spk' ? 'Spikes on the ' + old + '.' : old === wd.name ? old + ' put up again.' : type === 'gate' ? old + ' swapped for a Gate.' : old + ' upgraded to ' + wd.name + '.') + off); }
   else putEdge(e.s, e.x, e.y, type);
+  S.wallMine = 1;
   Wd.bump(world); checkPerimeter(); saveGame(); ui();
 }
 /* the drag: a straight run of lines between two corners */
@@ -3957,7 +3964,7 @@ function edgeDraftAt(a, b) { edgeDraft = a && b && (a.x !== b.x || a.y !== b.y) 
 function edgeDraftPlace() {
   const d = edgeDraft; edgeDraft = null; if (!d) return;
   const wd = Wd.WALL_DEFS[d.type]; let n = 0;
-  for (const p of d.list) { if (p.st !== 'new' && p.st !== 'up') continue; if (!canPay(bCost(wd))) break; payCost(bCost(wd)); const ex = world.edges.get(Wd.ekey(p.s, p.x, p.y)); if (ex) edgeRaise(ex, d.type); else putEdge(p.s, p.x, p.y, d.type); n++; }
+  for (const p of d.list) { if (p.st !== 'new' && p.st !== 'up') continue; if (!canPay(bCost(wd))) break; payCost(bCost(wd)); const ex = world.edges.get(Wd.ekey(p.s, p.x, p.y)); if (ex) edgeRaise(ex, d.type); else putEdge(p.s, p.x, p.y, d.type); S.wallMine = 1; n++; }
   const sh = d.list.filter((p) => p.st === 'short').length, bad = d.list.filter((p) => p.st === 'bad');
   if (n) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); }
   say(n ? `${n} × ${wd.name} built.${sh ? ` ${sh} more need more stock.` : ''}${bad.length ? ` ${bad.length} skipped: ${bad[0].why}` : ''}` : bad.length ? bad[0].why : sh ? 'Not enough: need ' + missText(bCost(wd)) + '.' : 'Already built.');
@@ -4040,7 +4047,7 @@ function edgePlanConfirm() {
   for (const p of pl.list) if (p.st === 'del') { const k = Wd.ekey(p.s, p.x, p.y), ex = world.edges.get(k); if (ex) { edgeTake(ex, p.type === 'spk' ? 'spk' : ex.type); down++; } edgePlan.delete(k); }
   for (const p of pl.list) { if (p.st === 'del') continue; const k = Wd.ekey(p.s, p.x, p.y), wd = Wd.WALL_DEFS[p.type], ex = world.edges.get(k);
     if (edgeWhy(p, p.type) || (ex && !edgeUpgrades(ex, p.type)) || edgeHas(ex, p.type)) { edgePlan.delete(k); continue; }   /* something moved in meanwhile */
-    if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { const had = ex.spk; edgeRaise(ex, p.type); if (had && !ex.spk) off++; } else putEdge(p.s, p.x, p.y, p.type); edgePlan.delete(k); built++; }
+    if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { const had = ex.spk; edgeRaise(ex, p.type); if (had && !ex.spk) off++; } else putEdge(p.s, p.x, p.y, p.type); S.wallMine = 1; edgePlan.delete(k); built++; }
   if (built || down) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); } if (built && LES && lesWall()) lesPlaced();
   const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[sel.wtype]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
   edgePlanBar();
@@ -7641,7 +7648,7 @@ const MISSION_DEFS = [
   { id: 'expedition', name: 'Into the Wasteland', desc: () => 'Complete an expedition', goal: 1, parts: 5, ren: 6, count: () => S.expCount || 0, step: 0, cond: () => S.sv.length >= 5 },
   { id: 'friends', name: 'Community Spirit', desc: () => 'Two survivors become friends', goal: 1, parts: 4, ren: 6, count: () => S.friendsMade || 0, step: 0, cond: () => S.sv.length >= 4 },
   { id: 'stockpile', name: 'Full Pantry', desc: (g) => `Hold ${g} food and ${g} water at once`, goal: 40, parts: 5, ren: 5, state: () => Math.min(S.food, S.water), step: .15, cond: () => supplyCap() >= 50 },
-  { id: 'seal', name: 'Close the Gaps', desc: () => 'Seal the perimeter with walls', goal: 1, parts: 6, ren: 7, state: () => (Wd.perimeter(world).sealed ? 1 : 0), step: 0, cond: () => world.walls.size >= 8 && !Wd.perimeter(world).sealed },
+  { id: 'seal', name: 'Close the Gaps', desc: () => 'Seal the perimeter with walls', goal: 1, parts: 6, ren: 7, state: () => (Wd.perimeter(world).sealed ? 1 : 0), step: 0, cond: () => wallsMine() && wallCount() >= 8 && !Wd.perimeter(world).sealed },
 ];
 function beginMission(id = null) {
   const pool = MISSION_DEFS.filter((m) => (!m.cond || m.cond()) && (!S.lastMission || m.id !== S.lastMission)), d = (id && MISSION_DEFS.find((m) => m.id === id)) || pool[Math.floor(rnd() * pool.length)] || MISSION_DEFS[0];
@@ -7777,7 +7784,7 @@ function helixTake(q) {   /* carried off: kept (as plain data) until a raid on t
   logEvent(`Helix carried ${q.name} off to their field lab.`, 'important'); radio('helix', rLine('helixTaken'), { level: 'important', more: `${q.name} was taken. Raid the Helix field lab and open the cages to bring ${q.name} home (Explore › Helix).` }); ui();
 }
 function helixFree(entry) { const F = fac('helix'), o = F.taken; if (!o) return null; F.taken = null; const q = mk(o.name, o.job, o.l || 1, entry.x, entry.y + .6, S.sv.length); Object.assign(q, o, { w: { x: entry.x, y: entry.y + .6 }, pv: { x: entry.x, y: entry.y + .6 }, mode: 'free', target: null, path: null, moving: false, immune: true, stateTicks: 60 }); q.hp = Math.max(1, Math.round(q.max * .4)); S.sv.push(q); return q; }
-function helixStalkerDown() { const F = fac('helix'); F.stalk = null; S.vaccine = true; facAdd('helix', -5); renownGain(12, 'The Stalker'); setTimeout(() => showEventPopup({ title: '🧬 THE STALKER IS DEAD', text: 'Inside the thing your Medic finds a Helix implant and a vial marked SERUM 9. It works on people too.', gains: 'Vaccine: field wounds happen half as often, for everyone, for good' }), 1200); }
+function helixStalkerDown() { const F = fac('helix'); F.stalk = null; F.stalkAt = 0;   /* 24 Dec bug hunt: killed before 22:00 on a day it was due again, the 22:00 visit had no stalker to read and the game stopped */ S.vaccine = true; facAdd('helix', -5); renownGain(12, 'The Stalker'); setTimeout(() => showEventPopup({ title: '🧬 THE STALKER IS DEAD', text: 'Inside the thing your Medic finds a Helix implant and a vial marked SERUM 9. It works on people too.', gains: 'Vaccine: field wounds happen half as often, for everyone, for good' }), 1200); }
 
 /* ---- The Hollow ---- */
 function hollowDaily() {
@@ -7801,7 +7808,7 @@ function facHour() {
   if (Q && Q.raidAt === S.day && S.hour === 20) { Q.raidAt = 0; banner('🪖 QUARANTINE COMMAND AT THE GATE'); spawnRaid('quar', Q.warN % 3 === 0); }
   if (X) { if (X.raidAt === S.day && bossNear()) X.raidAt = S.day + 1;
     if (X.raidAt === S.day && S.hour === 21) { X.raidAt = 0; banner('🧬 HELIX RETRIEVAL TEAM'); spawnRaid('helix', X.teams % 3 === 0); }
-    if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk && X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
+    if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
   if (H) { if (H.walk && S.hour === 3) { const q = S.sv.find((x) => x.id === H.walk); H.walk = 0; if (q && (q.sat || 0) < 25) hollowWalkOut(q); else if (q) q.hollow = 0; }
     if (H.nightAt === S.day && S.hour === 21) { radio('hollow', rLine('hollowNight'), { level: 'important', title: 'A shepherded horde', more: 'A Hollow shepherd walks in with tonight\'s horde. While he lives, more zombies arrive every hour until 02:00. Kill him and they stop coming.' }); hollowShepherd(); H.shepOn = true; }
     if (H.shepOn && (S.hour >= 22 || S.hour <= 2)) { if (S.z.some((z) => z.shep && z.hp > 0)) { const n = Math.min(3 + Math.floor((S.lvl || 1) / 3), mobCap() - activeZ()); for (let i = 0; i < n; i++) spawn(); }   /* 3D.290: only into the room left under the limit of 60 (W176) */ else { H.shepOn = false; H.int = Math.max(0, (H.int || 0) - 25); renownGain(4, 'The Shepherd'); say('The shepherd is down. The flock loses its way.', true); } }
@@ -9397,7 +9404,7 @@ function showInvItem(id) {
 // Trips run on the real clock (Date.now), so they keep going while the game is closed; the town itself pauses while closed.
 const EXP_DEFS = {
   houses:    { name: 'Abandoned Houses',   icon: '🏚️', desc: 'Food, water and cloth. Somebody\'s pantry, somebody\'s sock drawer.',          risks: ['low'],             lock: () => '', loot: { food: [1, 2], water: [1, 2], cloth: [1, 2] }, lines: ['The squad searches a row of empty houses.', 'They check cellars and cupboards.', 'A quiet street, a few useful cans.'] },
-  pharmacy:  { name: 'Pharmacy and Clinic', icon: '🏥', desc: 'Medicine, a little scrap, sometimes survivors. The pills are out of date, and so is the pharmacist.', risks: ['low', 'medium'], lock: () => (world.walls.size ? '' : 'Build a wall first'), loot: { meds: [1, 2], mat: [1, 2] }, recruit: { low: .3, medium: .55 }, lines: ['The squad forces the pharmacy shutters.', 'Shelves are mostly bare, but the back room is intact.', 'They hear someone calling from the clinic.'] },
+  pharmacy:  { name: 'Pharmacy and Clinic', icon: '🏥', desc: 'Medicine, a little scrap, sometimes survivors. The pills are out of date, and so is the pharmacist.', risks: ['low', 'medium'], lock: () => (wallsMine() ? '' : 'Build a wall first'), loot: { meds: [1, 2], mat: [1, 2] }, recruit: { low: .3, medium: .55 }, lines: ['The squad forces the pharmacy shutters.', 'Shelves are mostly bare, but the back room is intact.', 'They hear someone calling from the clinic.'] },
   lumberyard: { name: 'Lumber Yard', icon: '🪵', desc: 'Wood, and lots of it. That\'s the whole place.', risks: ['low', 'medium'], lock: () => '', loot: { wood: [3, 5] }, lines: ['The squad pries open the yard gate.', 'They load cut planks and logs onto a cart.', 'A sawmill shed still holds dry timber.'] },   /* V3D.23 */
   gasstation: { name: 'Gas Station', icon: '⛽', desc: 'Fuel, and scrap from the garage. Hot dogs from before the end, fuel in the tanks.', risks: ['medium', 'high'], lock: () => (hqTier() >= 2 ? '' : 'Needs the Lodge'), loot: { fuel: [2, 4], mat: [1, 2] }   /* 3D.131 owner: more fuel (was 1-3): towns owned a Pickup and a Van and could rarely afford a trip */, lines: ['The squad rigs a hand pump over the tank hatch.', 'Jerrycans fill slowly; the noise carries.', 'The garage still has tools on the wall.'] },   /* V3D.25 */
   military: { name: 'Military Checkpoint', icon: '🪖', desc: 'Dangerous, but a bit of everything and good gear. Left in a hurry, with all the good stuff.', risks: ['high'], lock: () => (S.rank >= 3 ? '' : 'Needs Haven level 7'), loot: { mat: [2, 4], meds: [1, 2], fuel: [1, 2], cloth: [1, 2], ammo: [6, 10] }, gear: 2.5, lines: ['Sandbags and an overturned truck block the road.', 'The squad works through the supply tents one by one.', 'A radio crackles in an empty guard hut.'] },
@@ -9501,7 +9508,7 @@ function startExpedition0(destId, riskId, ids) {
   if (S.sv.length - ms.length < EXP_HOME_MIN) return { ok: false, why: `Keep at least ${EXP_HOME_MIN} survivors at home` };
   if (ms.some((q) => q.hp <= 0 || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode))) return { ok: false, why: (ms.find((q) => q.hp <= 0 || ['down', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode)) || {}).name + ' is hurt or busy' };
   const pv = expPreview(destId, riskId, ms), take = (k, n) => { const g = Math.min(S[k], n); S[k] -= g; (S.tripUse = (S.tripUse || []).filter((q) => q.d > S.day - 3)).push({ d: S.day, k, v: g }); return g; };   /* 3D.162 remembered for the forecast */
-  if ((d.stronghold) && SH_DEFS[destId]) { if (S.sh) return { ok: false, why: 'A squad is already inside a stronghold' }; take('food', pv.need); take('water', pv.need); return startStronghold(destId, ids, { goal: expSel.goal }); }   /* 3D.108 */
+  if ((d.stronghold) && SH_DEFS[destId]) { if (S.sh) return { ok: false, why: 'A squad is already inside a stronghold' }; if ((S.shTryDay || {})[destId] === S.day) return { ok: false, why: 'The squad was beaten back from there today: try again tomorrow' };   /* 24 Dec bug hunt: asked before the food and water are taken, not after */ take('food', pv.need); take('water', pv.need); return startStronghold(destId, ids, { goal: expSel.goal }); }   /* 3D.108 */
   take('food', pv.need); take('water', pv.need);
   for (const q of ms) { releasePost(q); for (const z of S.z) if (z.target === q) { z.target = null; z.mode = 'idle'; } if (selected && selected.ref === q) { selected = null; closeP(); } }
   for (const q of ms) if (q.clP) cleanLost(q);   /* a cart they were pushing stays here */
@@ -10075,7 +10082,7 @@ function shSolidMask(sT, W, HH) { let e = SH_SOLID_MASK.get(sT); if (e && e.W ==
 function shBlockMask(H, W, HH) { const B = H.blocks; if (!B || !B.length) return null; let m = null; for (const b of B) if (b.hp > 0 && Number.isInteger(b.x) && Number.isInteger(b.y) && b.x >= 0 && b.y >= 0 && b.x < W && b.y < HH) (m || (m = new Uint8Array(W * HH)))[b.y * W + b.x] = 1; return m; }
 function shOpenIn(g, H, sm, bl, n, x, y, who) { const v = g[y] && g[y][x]; if (!v) return false; if (v[0] === 'D') { const d = H.doors[+v.slice(1)]; return d.open || d.broken || (who === 'z' ? 'bash' : !d.locked); } if (sm && sm[n]) return false; if (bl && bl[n]) return who === 'z' ? 'bash' : false; return true; }
 function shPath(from, to, who) {   /* BFS on the grid; zombies may plan through closed doors and barricades (they bash them) */
-  const a = shCell(from), b = shCell(to); if (a.x === b.x && a.y === b.y) return [to]; const sT = S.sh.plan && S.sh.plan.solidT; const W = shW(), HH = shH(), prev = new Int32Array(W * HH).fill(-1), q = [a.y * W + a.x]; prev[q[0]] = q[0];
+  const a = shCell(from), b = shCell(to); if (a.x === b.x && a.y === b.y) return [to]; if (!(b.x >= 0 && b.y >= 0 && b.x < shW() && b.y < shH())) return null;   /* 24 Dec bug hunt: a point off the map (the fourth in a squad sent to the last row) looped for ever and froze the game */ const sT = S.sh.plan && S.sh.plan.solidT; const W = shW(), HH = shH(), prev = new Int32Array(W * HH).fill(-1), q = [a.y * W + a.x]; prev[q[0]] = q[0];
   const op = new Int8Array(W * HH), H = S.sh, fast = !H.camp, g = fast ? shGrid() : null, sm = fast && sT ? shSolidMask(sT, W, HH) : null, bl = fast ? shBlockMask(H, W, HH) : null;   /* speed study (20 Dec): nothing changes during one search, so each tile's shOpen answer is asked once (0 not yet, 1 open, 2 shut); same neighbour order, no arrays made per tile */
   for (let i = 0; i < q.length; i++) { const c = q[i], cx = c % W, cy = (c / W) | 0; if (cx === b.x && cy === b.y) break; for (let k = 0; k < 8; k += 2) { const nx = cx + SH_NB[k], ny = cy + SH_NB[k + 1]; if (nx < 0 || ny < 0 || nx >= W || ny >= HH) continue; const n = ny * W + nx; if (prev[n] >= 0) continue; const o = op[n] || (op[n] = (fast ? shOpenIn(g, H, sm, bl, n, nx, ny, who) : shOpen(nx, ny, who)) ? 1 : 2); if (o === 2 && !(nx === b.x && ny === b.y && sT && sT[nx + ',' + ny])) continue; prev[n] = c; q.push(n); } }   /* 3D.321 the last tile may be one a solid piece fills: the walker stops at the piece's edge */
   const e = b.y * W + b.x; if (prev[e] < 0) return null; const out = []; for (let c = e; c !== a.y * W + a.x; c = prev[c]) out.push(shWorld(c % W, (c / W) | 0)); out.reverse(); out[out.length - 1] = { ...to }; return out; }
@@ -10210,6 +10217,10 @@ function shTick() {
   if (H.t % 20 === 0) shPanelTick();
 }
 function shSep(list, r) { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j]; const dx = b.w.x - a.w.x, dy = b.w.y - a.w.y; if (dx >= r || dx <= -r || dy >= r || dy <= -r) continue; const l = Math.hypot(dx, dy) || .01;   /* speed study: a pair a whole r apart on one axis can never be closer than r: skip the square root (same pairs, same order) */ if (l < r) { const p = (r - l) / 2 / l, na = { x: a.w.x - dx * p, y: a.w.y - dy * p }, nb = { x: b.w.x + dx * p, y: b.w.y + dy * p }, ca = shCell(na), cb = shCell(nb); if (shOpen(ca.x, ca.y, 'u') === true) a.w = na; if (shOpen(cb.x, cb.y, 'u') === true) b.w = nb; } } }
+/* 24 Dec bug hunt: an order to go somewhere ends when the walker has got nowhere for a second and a half (against a prop, a wall, each other, or with no way
+   through): close by counts as arrived, further off they say so. Before, the order never ended, and nobody fights while they have one. */
+function shJam(s) { const m = s.moveTo, j = s.jam; if (!j || j.tx !== m.x || j.ty !== m.y || dist(j, s.w) > .3) { s.jam = { x: s.w.x, y: s.w.y, tx: m.x, ty: m.y, t: 0 }; return false; } if (++j.t < 90) return false;
+  s.jam = null; s.moveTo = null; s.path = null; s.moving = false; s.mode = 'free'; if (dist(s.w, m) > 1.2) { shFx(s.w, "✋ Can't get there", '#ffb060'); say(`${s.name} can't get there.`); } return true; }
 function shUnitAI(s, zs, live) {
   const H = S.sh; if (s.hp <= 0) { s.mode = 'down'; s.moving = false; s.use = null; return; }   /* W300 (3): someone who goes down lets go of the job they were on (Lab 7's tables stayed booked to a downed survivor, so the rest stood about) */
   if (s.reloadT > 0) { s.moving = false; if (--s.reloadT <= 0) reloadGun(s); return; }
@@ -10226,7 +10237,7 @@ function shUnitAI(s, zs, live) {
       if (!near) { s.mode = 'walk'; s.target = null; if (!shGo(s, s.pickAt || dw, .024, 'u') && !s.path) { s.pick = null; say(`${s.name} can't reach that door.`); } return; }
       s.mode = 'fix'; s.moving = false; s.faceW = dw; s.pickT = (s.pickT || 0) + 1; const need = ['Mechanic', 'Scavenger', 'Engineer'].includes(s.job) ? 150 : 300; d.prog = s.pickT / need;
       if (s.pickT >= need) { shDoorOpen(d, 'pick'); d.prog = 0; shFx(dw, '🔓 Unlocked', '#7be08a'); s.pick = null; s.pickT = 0; s.mode = 'free'; } return; } }
-  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; s.holdAt = { ...s.w }; if (SHLAB) s.noPathT = 0; return; } if (!SHLAB) return; if (s.path) { s.noPathT = 0; return; } if ((s.noPathT = (s.noPathT || 0) + 1) <= 60) return;
+  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; s.holdAt = { ...s.w }; if (SHLAB) s.noPathT = 0; return; } if (!SHLAB) { shJam(s); return; } if (s.path) { s.noPathT = 0; return; } if ((s.noPathT = (s.noPathT || 0) + 1) <= 60) return;
     s.noPathT = 0; s.moveTo = null; if (s.shPost && s.shPostDoor == null) s.shPost = null; s.mode = 'free'; shFx(s.w, "✋ Can't get there", '#ffb060'); say(`${s.name} can't get there.`); }   /* overnight 20 Dec (playtest: a move order with no way through left her standing 25 s while the dead closed in): Stronghold test only: after a second with no path the order is dropped and she fights */
   if (SHLAB && s.shPost) return shHoldAI(s, zs, reach);   /* overnight 20 Dec: a posted pair stays on its spot */
   if (shUseAI(s)) return;   /* 3D.276 working a switch or picking something up */
@@ -10492,7 +10503,11 @@ function shFollowOff(H) { const fb = { x: 1.8 * 1.8 / H.cz, y: 1.5 * 1.8 / H.cz 
 function shTeams(H) { const out = []; for (let i = 0; i < H.units.length; i += 2) out.push(H.units.slice(i, i + 2)); return out; }
 const shTeamOf = (H, u) => Math.floor(H.units.indexOf(u) / 2);
 function shTeamPick(i) { const H = S.sh, tm = shTeams(H)[i]; if (!tm) return; const ids = tm.filter((q) => q.hp > 0).map((q) => q.id); if (!ids.length) { say('That team is down.'); return; } const same = H.sel.length === ids.length && ids.every((id) => H.sel.includes(id)); H.sel = same ? [] : ids; if (H.sel.length) shFollowOn(H); H.list = false; }
-function shMoveTo(at) { const H = S.sh; H.coachAct = true; const who = H.units.filter((q) => H.sel.includes(q.id) && q.hp > 0); who.forEach((q, i) => { q.moveTo = who.length === 2 ? { x: at.x + (i ? .3 : -.3), y: at.y } : who.length === 1 ? { x: at.x, y: at.y } : { x: at.x + (i % 3 - 1) * .5, y: at.y + Math.floor(i / 3) * .5 }; q.order = null; q.target = null; q.loot = null; q.pick = null; q.use = null; ordFx(q.w, q.moveTo, SH_TEAM_COL[shTeamOf(H, q) % 4] || SH_TEAM_COL[0], false, true); if (SHLAB) { q.shPost = H.holdMode ? { ...q.moveTo } : null; q.shPostDoor = null; q.shAim = null; } }); if (SHLAB) { if (H.holdMode && who.length) shFx(at, '🚩 Hold here', '#ffe9b8'); H.holdMode = false; H.aimFor = null; shPanel(); } }
+function shMoveTo(at) { const H = S.sh; H.coachAct = true; const who = H.units.filter((q) => H.sel.includes(q.id) && q.hp > 0); let tap = at;
+  { const mx = who.length > 2 ? .7 : who.length === 2 ? .5 : .2, my = .2 + Math.floor((who.length - 1) / 3) * .5; tap = { x: Math.max(SH_AX + .2, Math.min(SH_AX + shW() - .2, at.x)), y: Math.max(SH_AY + .2, Math.min(SH_AY + shH() - .2, at.y)) }; at = { x: Math.max(SH_AX + mx, Math.min(SH_AX + shW() - mx, at.x)), y: Math.max(SH_AY + .2, Math.min(SH_AY + shH() - my, at.y)) }; }   /* 24 Dec bug hunt: at the edge of the map (or a tap just past it) the whole group moves in, so everyone has a place of their own on the map */
+  who.forEach((q, i) => { q.moveTo = who.length === 2 ? { x: at.x + (i ? .3 : -.3), y: at.y } : who.length === 1 ? { x: at.x, y: at.y } : { x: at.x + (i % 3 - 1) * .5, y: at.y + Math.floor(i / 3) * .5 };
+    if (!shPath(q.w, q.moveTo, 'u')) { const full = q.moveTo; for (const [o, k] of [[at, .5], [at, .2], [at, 0], [tap, 0]]) { const t = { x: o.x + (full.x - o.x) * k, y: o.y + (full.y - o.y) * k }; if (shPath(q.w, t, 'u')) { q.moveTo = t; break; } } }   /* 24 Dec bug hunt: this place in the group is inside a wall or a prop: stand closer to the spot that was tapped (they stood still for good, and did not fight) */
+    q.order = null; q.target = null; q.loot = null; q.pick = null; q.use = null; ordFx(q.w, q.moveTo, SH_TEAM_COL[shTeamOf(H, q) % 4] || SH_TEAM_COL[0], false, true); if (SHLAB) { q.shPost = H.holdMode ? { ...q.moveTo } : null; q.shPostDoor = null; q.shAim = null; } }); if (SHLAB) { if (H.holdMode && who.length) shFx(at, '🚩 Hold here', '#ffe9b8'); H.holdMode = false; H.aimFor = null; shPanel(); } }
 /* overnight 20 Dec (owner, 19 Dec: "we should refine the stronghold control for the player a little bit... they may have to strategically place survivors, you know, place survivors in certain spots"): Stronghold test only (SHLAB).
    Hold: with a team picked, 🚩 Hold and then a tap on the ground posts the pair there (shPost): they hit or shoot what comes in reach but never step off the spot; a tap on a door posts them either side of it, on the near side, facing it (Guard).
    Watch: drag from a holding pair's flag (or tap the flag, then tap) to aim them: they face that way (so do their flashlights), guns reach 25% further inside ±45° that way, and in the gloom they see further that way. Any other order lets the pair go.
@@ -11271,7 +11286,9 @@ function shMemSave(H, won) { if (!H || H.practice || H.camp || !shRemembers(H.de
 function shMemLoad(H, stage) { const M = !H.practice && shRemembers(H.dest) ? shMemOf(H.dest) : null;
   if (stage === 0) { if (!M || !M.doors) return; H.again = true;   /* before anyone is put in the rooms: the place as it was left */
     M.doors.forEach((q, i) => { const d = H.doors[i]; if (d) { d.open = !!q[0]; d.locked = !!q[1]; d.broken = !!q[2]; } }); H.rev = { ...M.rev, [H.plan.startRoom]: 1 }; H.myst = JSON.parse(JSON.stringify(M.myst)); H.spawnQ = JSON.parse(JSON.stringify(M.spawnQ));
-    H.things = JSON.parse(JSON.stringify(M.things)); H.zones = JSON.parse(JSON.stringify(M.zones)); for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards']) if (M[k] != null) H[k] = JSON.parse(JSON.stringify(M[k]));
+    H.things = JSON.parse(JSON.stringify(M.things)); H.zones = JSON.parse(JSON.stringify(M.zones));
+    for (const T of H.tasks) if (T.k === 'carry' && T.need) { const L = H.things.filter((t) => t.task === T.id), lost = L.filter((t) => t.lost); for (let n = T.need - (L.length - lost.length); n > 0 && lost.length; n--) { const t = lost.shift(); t.lost = t.done = t.out = false; } }   /* 24 Dec bug hunt: with too many crates shredded the Records Office (and the Mast behind it) could never be won: enough turn up again, the lowest floors first */
+    for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards']) if (M[k] != null) H[k] = JSON.parse(JSON.stringify(M[k]));
     H.tasks.forEach((T, i) => { if (M.tasks && M.tasks[i] && T.k !== 'hold') T.done = true; }); return; }
   H.zs.forEach((z, i) => { z.key = 'z' + i; });   /* the same plan puts the same dead in the same order, so the order is each one's name */
   if (!M || !M.doors) return; const gone = new Set(M.dead || []); H.zs = H.zs.filter((z) => !gone.has(z.key)); for (const z of H.zs) z.hid = !H.rev[z.room];
@@ -11594,7 +11611,7 @@ function campUnitAI(s, zs, live) {
   if (s.loot != null) { const b = H.blds[s.loot]; if (!b || b.looted) { s.loot = null; s.lootT = 0; } else { const near = zs.find((z) => !z.worker && dist(z.w, s.w) < 2); if (near) { s.target = near; s.mode = 'attack'; s.stateTicks = 14; return; }
       if (campDist(s, b) > .95) { s.mode = 'walk'; s.target = null; if (!shGo(s, s.lootAt || (s.lootAt = campSpot(b, s)), .024, 'u') && !s.path && campDist(s, b) > .95) { s.loot = null; say(`${s.name} can't get to the ${b.name}.`); } return; }
       s.mode = 'fix'; s.moving = false; s.faceW = b.w; s.lootT = (s.lootT || 0) + 1; b.prog = s.lootT / 150; if (s.lootT >= 150) { campTake(b, s); b.prog = 0; s.loot = null; s.lootT = 0; s.mode = 'free'; } return; } }
-  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; } return; }
+  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; } else shJam(s); return; }
   if (s.order && s.order.hp <= 0) s.order = null;
   const st = s.stance || 'attack', hurt = s.hp < s.max * .3;
   if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.exit, .026, 'u'); return; }
@@ -11879,14 +11896,14 @@ function showExpedition() {
     }
     if (!EXP_DEFS[expSel.dest] || expLocked(expSel.dest)) expSel.dest = 'houses';
     const d = EXP_DEFS[expSel.dest]; if (!d.risks.includes(expSel.risk)) expSel.risk = d.risks[0];
-    let ids = (expSel.ids || []).filter((id) => S.sv.some((q) => q.id === id && expEligible(q))); if (!ids.length) ids = expAutoSquad().map((q) => q.id); expSel.ids = ids;
+    let ids = (expSel.ids || []).filter((id) => S.sv.some((q) => q.id === id && expEligible(q))); if (!ids.length) ids = expAutoSquad().map((q) => q.id); ids = ids.slice(0, expMax());   /* 24 Dec bug hunt: a raid's squad of 8 stayed picked for a trip of 4 */ expSel.ids = ids;
     const members = ids.map((id) => S.sv.find((q) => q.id === id)).filter(Boolean), pv = expPreview(expSel.dest, expSel.risk, members), rk = EXP_RISK[expSel.risk];
     const ready = S.sv.filter(expEligible);
     const where = (`<div class="sm">Leads</div><div class="lst">${(S.leads || []).map((l) => { const v = EXP_DEFS[l.dest], on = l.id === expSel.lead; return `<div class="card" data-lead="${l.id}" style="${on ? 'border-color:var(--gold)' : ''}"><span style="font-size:28px">${v.icon}</span><div class="sp"><b>${v.name}</b> <span class="sm">${EXP_RISK[l.risk].label} risk · ${EXP_HOURS[l.risk]} h trip</span><div class="sm">${esc(l.text)} · gone in ${Math.max(1, Math.round(l.untilH - nowH()))} h</div></div>${on ? '<b>✔</b>' : ''}</div>`; }).join('')}</div>`);
     const lootTxt = Object.entries(d.loot || {}).map(([r, [a0, a1]]) => `${(RES_ICON[r] || RES_NAME[r] || r)} ${Math.round(a0 * EXP_STAGES * pv.mult)}–${Math.round(a1 * EXP_STAGES * pv.mult)}`).join('  ');   /* 3D.41: a rough total for the whole trip */
     $('ib').innerHTML = (`<div class="card expTop"><div class="etRow"><span class="etN"><b>${ids.length}/${expMax()}</b><small>squad</small></span><button class="act go" id="expGo">${(SH_DEFS[expSel.dest]) ? 'Enter the stronghold' : `Send squad · ${EXP_HOURS[expSel.risk]} h`}</button></div>${vehCard()}${EXP_DEFS[expSel.dest].raid ? `<div class="etLine sm">Their camp: pick which buildings to bring down and what to loot. Gear, ammo and the leader are in the middle. Get out through the gate with what you took.</div>` : ''}${(SH_DEFS[expSel.dest]) ? (() => { const pw = shPower(members), pf = shPower(members, true), rc = shRecNow(expSel.dest); return `<div class="etLine"><span class="etK">Power</span> <b style="color:${pw >= rc ? 'var(--good)' : pw >= rc * .85 ? '#c98a1e' : 'var(--bad)'}">${pw}</b> / ${rc} recommended${pf > pw ? ` <small>(${pf} at full health)</small>` : ''} · you watch the fight and give the calls</div>` + shCardLine(expSel.dest); })() : ''}<div class="etLine"><span class="etK">Cost</span> 🥕${pv.need} 💧${pv.need}${pv.short ? ' <span style="color:var(--bad)">(short: riskier)</span>' : ''}</div><div class="etLine"><span class="etK">Loot</span> ${lootTxt || '×' + pv.mult.toFixed(1)}</div>${(SH_DEFS[expSel.dest]) ? '' : tripCheck(expSel.dest, expSel.risk, members, pv)}${ready.length ? '' : '<div class="sm">Nobody is healthy and free right now.</div>'}<div id="expWhy" class="expWhy">${expPreWhy(ids)}</div></div>`
       + where + `<div class="sm">Squad (1–${expMax()}, ${EXP_HOME_MIN} stay home)</div>${pfBar()}<div class="lst">${pfList(S.sv.slice()).map((q) => { const on = ids.includes(q.id), ok = expEligible(q); return `<div class="card" data-s="${q.id}" style="${on ? 'border-color:var(--good)' : ''}${ok || on ? '' : ';opacity:.45'}">${portrait(q)}<div class="sp">${esc(q.name)} ${traitIcon(q)} <span class="sm">${q.job} Lv.${q.l}</span><div class="sm">${ok ? 'Ready' : expBlock(q) || 'Busy'}</div></div>${on ? '<b style="color:var(--good)">✔</b>' : ''}</div>`; }).join('')}</div>`);
-    $('ib').querySelectorAll('[data-lead]').forEach((b) => { b.onclick = () => { expSel.lead = b.dataset.lead; showExpedition(); }; }); pfWire($('ib'), showExpedition);
+    $('ib').querySelectorAll('[data-lead]').forEach((b) => { b.onclick = () => { expSel.lead = b.dataset.lead; if (expSel.force) { expSel.force = null; expSel.plan = true; }   /* 24 Dec bug hunt: a raid planned before kept the squad's course */ showExpedition(); }; }); pfWire($('ib'), showExpedition);
     $('ib').querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { if (expLocked(b.dataset.d)) { say(expLocked(b.dataset.d)); return; } expSel.dest = b.dataset.d; showExpedition(); }; });
     $('ib').querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { expSel.risk = b.dataset.r; showExpedition(); }; });
     $('ib').querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const id = +b.dataset.s, q = S.sv.find((x) => x.id === id); if (ids.includes(id)) expSel.ids = ids.filter((x) => x !== id); else if (q && expEligible(q) && ids.length < expMax()) expSel.ids = [...ids, id]; else expMsg(q && !expEligible(q) ? `${q.name} can’t go: ${expBlock(q) || 'busy right now'}` : ids.length >= expMax() ? `A squad is at most ${expMax()}` :   /* 3D.473 bug B38: quoted the ordinary trip's 4 for a raid of 6 */ 'That survivor can’t go right now'); showExpedition(); }; });
@@ -12294,7 +12311,7 @@ function tryWall(x, y, type) {
   if (Wd.isRoad(world, x, y) && type !== 'gate') { say('Use a Gate to close a road.'); return; }
   if ([...S.sv, ...S.z].some((u) => u.hp > 0 && Math.floor(u.w.x) === x && Math.floor(u.w.y) === y)) { say('Someone is standing there.'); return; }
   if (!canPay(bCost(wd))) { say('Not enough: need ' + missText(bCost(wd)) + '.'); return; }
-  payCost(bCost(wd)); const whp = Math.round(wd.hp * (researched('walls') ? 1.3 : 1)); world.walls.set(k, { x, y, type, hp: whp, max: whp }); Wd.bump(world); checkPerimeter(); saveGame(); ui();
+  payCost(bCost(wd)); const whp = Math.round(wd.hp * (researched('walls') ? 1.3 : 1)); world.walls.set(k, { x, y, type, hp: whp, max: whp }); S.wallMine = 1; Wd.bump(world); checkPerimeter(); saveGame(); ui();
 }
 function checkPerimeter() {
   const p = Wd.perimeter(world); if (world.edges && [...world.edges.values()].some((e) => e.open)) return p;   /* a pushed gate has its own alert; it is not a hole in the wall */ if (p.sealed && !S.sealed) { note('important', '🛡 PERIMETER SEALED', { log: 'The perimeter is sealed. Zombies must break through.' }); }
@@ -13319,7 +13336,7 @@ function cutFence() {   /* the broken farm fence: placed on any new game (with o
   const door = new Set(world.buildings.map((b) => { const t = Wd.approachTile(b); return t.x + ',' + t.y; }));
   for (const [x, y] of CUT_FENCE) { const k = x + ',' + y; if (CUT_GAP.has(k) || door.has(k) || world.walls.has(k) || Wd.buildingAt(world, x, y)) continue; const def = Wd.WALL_DEFS.wood, h = (x * 7 + y * 13) % 5;
     const hp = CUT_RUBBLE.has(k) ? 0 : Math.round(def.hp * (h < 2 ? .45 : h < 4 ? .7 : 1)); world.walls.set(k, { x, y, type: 'wood', hp, max: def.hp, ...(CUT_RUBBLE.has(k) ? { broken: true } : {}) }); }
-  if (edgeOn()) wallsToEdges(false);   /* 3D.375 the old farm fence stands on the lines too (it was free: nothing to refund) */
+  if (edgeOn()) wallsToEdges(false); S.fence0 = wallsUp();   /* 3D.375 the old farm fence stands on the lines too (it was free: nothing to refund) */
   Wd.bump(world); for (const q of S.sv) if (q.w && solidWall(q.w.x, q.w.y)) { const t = Wd.nearestWalkable(world, Math.floor(q.w.x), Math.floor(q.w.y)); if (t) q.w = { x: t.x + .5, y: t.y + .5 }; }   /* 3D.106: nobody starts inside the fence line */
 }
 const cutZoom = () => Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25));
@@ -14485,12 +14502,11 @@ function showTitle() {
   if (phoneOn()) phTitle();   /* 3D.402 W280: the starting screen as a phone */
 }
 /* 3D.402 (W280 step 1, the starting screen; owner, 28 Nov: "C the first time, then B, with D behind a long press"; then "Start with the starting screen"):
-   in the phone look the title is a phone. No town yet: a phone lying on the road among the tins, Lena's "where are you??" on it, "Tap to pick it up"
+   in the phone look the title is a phone. No town yet: the cover picture, a glowing phone lying on the road among the tins, "Tap to pick it up"
    (it starts a new town). A town saved: the lock screen of the town last played (its day, hour, people, food and water), "Swipe up to go back"
    continues it, "Start a new town" is a second notification. A long press (or the round Towns button) opens the home screen: every town is an app,
    New town, Saves, Test towns and the three test pages, Continue in the dock. The old title stays for the Glass look. */
 const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-width="1.6"><path d="M318 0l-22 96 34 58-58 92 22 70M296 96l-70 44-40-12M330 154l60 22M272 246l-96 30-44 78M272 246l40 120 78 30M176 276l-88-40-88 12"/></svg>';
-const PT_TIN = '<svg viewBox="0 0 40 52" width="100%" height="100%"><rect x="4" y="6" width="32" height="40" rx="3" fill="#b8bcc2"/><rect x="4" y="16" width="32" height="20" fill="#c9412f"/><text x="20" y="30" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FF</text><ellipse cx="20" cy="6" rx="16" ry="4" fill="#d9dce0" stroke="#8f949a"/><path d="M4 46a16 4 0 0 0 32 0" fill="none" stroke="#8f949a"/></svg>';
 const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
 /* 3D.562: picking up the phone asks whose it is (the name stays with the phone, OPTS.me; Settings → Your name changes it).
@@ -14701,9 +14717,9 @@ function phTitle(mode) {
   mode = mode || (L ? 'lock' : 'found'); box.dataset.mode = mode;
   const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
   if (mode === 'found') {
-    box.innerHTML = `<div class="ptDim ptRoad"></div><span class="ptTin" style="left:11%;top:66%;--r:-64deg;width:40px">${PT_TIN}</span><span class="ptTin" style="right:10%;top:25%;--r:40deg;width:32px">${PT_TIN}</span><span class="ptTin" style="right:18%;top:76%;--r:100deg;width:28px">${PT_TIN}</span>`
-      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">04:52</span><span class="ptFn"><b>LENA</b>${esc(meSub('{me }') + 'where are you??')}</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
-      + `<div class="ptTap">Tap to pick it up</div><div class="ptLogo" aria-label="Best Before"><b>Best<br>Before</b><i>LOT 0365 · FF</i></div>`;
+    /* the owner's cover picture (24 Dec: "Title A is good"): the name and the glowing phone are painted in it; the button lies over the phone. If it cannot load, the name is written instead. */
+    box.innerHTML = `<div class="ptDim ptNight"></div><div class="ptArt"><img src="assets/title/cover.webp" alt="Best Before" draggable="false"><button class="ptFound" id="ptPick" aria-label="Pick up the phone"></button><div class="ptTap">Tap to pick it up</div></div>`;
+    { const art = box.querySelector('.ptArt'), im = art.querySelector('img'), on = () => art.classList.add('on'); im.onload = on; im.onerror = () => { im.outerHTML = '<b class="ptName">Best Before</b>'; on(); }; if (im.complete && im.naturalWidth) on(); }   /* the glow and the words wait for the picture */
     $('ptPick').onclick = () => meAsk(() => ptNew());
   } else if (mode === 'lock') {
     const [i, x] = L, se = seasonOf(x.day), hh = String(x.hour).padStart(2, '0');

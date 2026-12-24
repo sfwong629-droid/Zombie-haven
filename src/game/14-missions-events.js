@@ -9,7 +9,7 @@ const MISSION_DEFS = [
   { id: 'expedition', name: 'Into the Wasteland', desc: () => 'Complete an expedition', goal: 1, parts: 5, ren: 6, count: () => S.expCount || 0, step: 0, cond: () => S.sv.length >= 5 },
   { id: 'friends', name: 'Community Spirit', desc: () => 'Two survivors become friends', goal: 1, parts: 4, ren: 6, count: () => S.friendsMade || 0, step: 0, cond: () => S.sv.length >= 4 },
   { id: 'stockpile', name: 'Full Pantry', desc: (g) => `Hold ${g} food and ${g} water at once`, goal: 40, parts: 5, ren: 5, state: () => Math.min(S.food, S.water), step: .15, cond: () => supplyCap() >= 50 },
-  { id: 'seal', name: 'Close the Gaps', desc: () => 'Seal the perimeter with walls', goal: 1, parts: 6, ren: 7, state: () => (Wd.perimeter(world).sealed ? 1 : 0), step: 0, cond: () => world.walls.size >= 8 && !Wd.perimeter(world).sealed },
+  { id: 'seal', name: 'Close the Gaps', desc: () => 'Seal the perimeter with walls', goal: 1, parts: 6, ren: 7, state: () => (Wd.perimeter(world).sealed ? 1 : 0), step: 0, cond: () => wallsMine() && wallCount() >= 8 && !Wd.perimeter(world).sealed },
 ];
 function beginMission(id = null) {
   const pool = MISSION_DEFS.filter((m) => (!m.cond || m.cond()) && (!S.lastMission || m.id !== S.lastMission)), d = (id && MISSION_DEFS.find((m) => m.id === id)) || pool[Math.floor(rnd() * pool.length)] || MISSION_DEFS[0];
@@ -145,7 +145,7 @@ function helixTake(q) {   /* carried off: kept (as plain data) until a raid on t
   logEvent(`Helix carried ${q.name} off to their field lab.`, 'important'); radio('helix', rLine('helixTaken'), { level: 'important', more: `${q.name} was taken. Raid the Helix field lab and open the cages to bring ${q.name} home (Explore › Helix).` }); ui();
 }
 function helixFree(entry) { const F = fac('helix'), o = F.taken; if (!o) return null; F.taken = null; const q = mk(o.name, o.job, o.l || 1, entry.x, entry.y + .6, S.sv.length); Object.assign(q, o, { w: { x: entry.x, y: entry.y + .6 }, pv: { x: entry.x, y: entry.y + .6 }, mode: 'free', target: null, path: null, moving: false, immune: true, stateTicks: 60 }); q.hp = Math.max(1, Math.round(q.max * .4)); S.sv.push(q); return q; }
-function helixStalkerDown() { const F = fac('helix'); F.stalk = null; S.vaccine = true; facAdd('helix', -5); renownGain(12, 'The Stalker'); setTimeout(() => showEventPopup({ title: '🧬 THE STALKER IS DEAD', text: 'Inside the thing your Medic finds a Helix implant and a vial marked SERUM 9. It works on people too.', gains: 'Vaccine: field wounds happen half as often, for everyone, for good' }), 1200); }
+function helixStalkerDown() { const F = fac('helix'); F.stalk = null; F.stalkAt = 0;   /* 24 Dec bug hunt: killed before 22:00 on a day it was due again, the 22:00 visit had no stalker to read and the game stopped */ S.vaccine = true; facAdd('helix', -5); renownGain(12, 'The Stalker'); setTimeout(() => showEventPopup({ title: '🧬 THE STALKER IS DEAD', text: 'Inside the thing your Medic finds a Helix implant and a vial marked SERUM 9. It works on people too.', gains: 'Vaccine: field wounds happen half as often, for everyone, for good' }), 1200); }
 
 /* ---- The Hollow ---- */
 function hollowDaily() {
@@ -169,7 +169,7 @@ function facHour() {
   if (Q && Q.raidAt === S.day && S.hour === 20) { Q.raidAt = 0; banner('🪖 QUARANTINE COMMAND AT THE GATE'); spawnRaid('quar', Q.warN % 3 === 0); }
   if (X) { if (X.raidAt === S.day && bossNear()) X.raidAt = S.day + 1;
     if (X.raidAt === S.day && S.hour === 21) { X.raidAt = 0; banner('🧬 HELIX RETRIEVAL TEAM'); spawnRaid('helix', X.teams % 3 === 0); }
-    if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk && X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
+    if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
   if (H) { if (H.walk && S.hour === 3) { const q = S.sv.find((x) => x.id === H.walk); H.walk = 0; if (q && (q.sat || 0) < 25) hollowWalkOut(q); else if (q) q.hollow = 0; }
     if (H.nightAt === S.day && S.hour === 21) { radio('hollow', rLine('hollowNight'), { level: 'important', title: 'A shepherded horde', more: 'A Hollow shepherd walks in with tonight\'s horde. While he lives, more zombies arrive every hour until 02:00. Kill him and they stop coming.' }); hollowShepherd(); H.shepOn = true; }
     if (H.shepOn && (S.hour >= 22 || S.hour <= 2)) { if (S.z.some((z) => z.shep && z.hp > 0)) { const n = Math.min(3 + Math.floor((S.lvl || 1) / 3), mobCap() - activeZ()); for (let i = 0; i < n; i++) spawn(); }   /* 3D.290: only into the room left under the limit of 60 (W176) */ else { H.shepOn = false; H.int = Math.max(0, (H.int || 0) - 25); renownGain(4, 'The Shepherd'); say('The shepherd is down. The flock loses its way.', true); } }
