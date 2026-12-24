@@ -388,10 +388,13 @@ function snowPatch(m) {
   const prev = m.onBeforeCompile, pk = m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : (() => { const t = String(prev); return () => t; })();   /* keep materials with different hooks on different programs */
   m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.uniforms.uSnow = SNOW.uSnow;
     const wxs = WX && /varying vec3 vDP;/.test(sh.fragmentShader);   /* weather: roofs mostly covered with holes where the roof shows, a grey lip at each hole, blue on slopes facing away */
-    sh.fragmentShader = 'uniform float uSnow;\n' + sh.fragmentShader.replace('#include <lights_toon_fragment>', wxs
+    const leaf = m.map && /varying vec3 vTP;/.test(sh.fragmentShader);   /* leaves and needles are flat cards seen from both sides: from behind, their normal is turned to face the camera and points down, so no snow lay on them. They take their own normal, and snow in clumps */
+    sh.fragmentShader = 'uniform float uSnow;\n' + sh.fragmentShader.replace('#include <lights_toon_fragment>', leaf
+      ? '{ vec3 un = normalize(vNormal), wn = normalize((vec4(un, 0.0) * viewMatrix).xyz); float h = dn(vTP * 2.1) * .65 + dn(vTP * 5.5 + 3.) * .35, cv = smoothstep(.1, .55, wn.y) * smoothstep(.0, .06, h - mix(.8, .42, min(uSnow, 1.))); if (cv > 0.) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .93, 1.), cv * .92); normal = normalize(mix(normal, un, cv)); } }\n#include <lights_toon_fragment>'
+      : wxs
       ? '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float up = smoothstep(0.22, 0.6, wn.y); if (uSnow * up > 0.001) { float fl = smoothstep(0.9, 0.99, wn.y), th = .25 - fl * .4 - (uSnow - 1.) * .6, cv = 1., lip = 0.; if (th > -.03) { float h = dn(vDP * 1.25) * .72 + dn(vDP * 3.4 + 5.) * .28; cv = smoothstep(th, th + .025, h); lip = cv - smoothstep(th + .025, th + .07, h); } vec3 sc = mix(vec3(.76, .82, .94), vec3(.98, .99, 1.), smoothstep(.3, .95, wn.y)) * (1. - lip * .18); diffuseColor.rgb = mix(diffuseColor.rgb, sc, uSnow * up * cv * mix(1., .88, fl)); } }\n#include <lights_toon_fragment>'
       : '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float sn = uSnow * smoothstep(0.22, 0.7, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), sn * 0.88); }\n#include <lights_toon_fragment>'); };
-  m.customProgramCacheKey = () => (pk ? pk() : '') + '|snow' + (WX ? 'w' : ''); m.needsUpdate = true;
+  m.customProgramCacheKey = () => (pk ? pk() : '') + '|snow' + (WX ? 'w' : '') + (m.map ? 'c' : ''); m.needsUpdate = true;
 }
 let snowScan = 0; const SNOW_SKY = new THREE.Color(0xdfe9f8), SNOW_SUN = new THREE.Color(0xfff8ee);
 function snowWalk(o) { if (o.userData.actor || o.userData.hull) return; if (o.isMesh && !o.isSkinnedMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(snowPatch); for (const c of o.children) snowWalk(c); }
