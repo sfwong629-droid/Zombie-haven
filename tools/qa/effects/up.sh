@@ -1,0 +1,1 @@
+cd /tmp/fx; (setsid nohup env PORT=${PORT:-9100} node rig.js > rig${PORT:-9100}.log 2>&1 &); for i in $(seq 55); do grep -qE "ready|Error" rig${PORT:-9100}.log && break; sleep 2; done; cat rig${PORT:-9100}.log; ./x.sh < stage.js
