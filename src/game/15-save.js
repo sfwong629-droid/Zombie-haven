@@ -313,8 +313,8 @@ function phoneDraw() {   /* the phones lying in town, like the bodies' markers *
   let box = document.getElementById('fpMks'); const L = (typeof S === 'object' && S && S.phones) || [];
   if (!L.length || !phoneOn()) { if (box) box.innerHTML = ''; return; } if (!window.ZH3D || !ZH3D.screenOf) return;
   if (!box) { box = document.createElement('div'); box.id = 'fpMks'; document.body.appendChild(box); box.addEventListener('click', (e) => { const t = e.target.closest('[data-fp]'); if (t) phoneOpen(t.dataset.fp, 'ground'); }); }
-  const ibR = ($('ib') || document.body).getBoundingClientRect(), open = (typeof modalOpen !== 'undefined' && modalOpen) || ($('ib') && ibR.height > 40 && ibR.top < innerHeight - 40) || phoneOpen_() || (typeof cardOpen === 'function' && cardOpen()); let o = '';
-  if (!open) for (const p of L) { let q; try { q = ZH3D.screenOf(p.w.x, p.w.y, .2); } catch (e) { continue; } o += `<button class="fpMk" data-fp="${p.k}" style="left:${Math.round(q.x * innerWidth)}px;top:${Math.round(q.y * innerHeight)}px" aria-label="A phone"><i><svg width="20" height="26" viewBox="0 0 22 28"><rect x="2" y="1" width="18" height="26" rx="4" fill="#33363d" stroke="#fff" stroke-width="1.6"/><path d="M6 6l6 5-3 4 6 6" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/></svg></i><b>A phone · ${esc(phoneName(p.k))}</b></button>`; }
+  const ibR = ($('ib') || document.body).getBoundingClientRect(), open = (typeof modalOpen !== 'undefined' && modalOpen) || ($('ib') && ibR.height > 40 && ibR.top < innerHeight - 40) || phoneOpen_() || (typeof cardOpen === 'function' && cardOpen()) || hubOpen; let o = '';   /* hubOpen: the Needs you list */
+  if (!open) for (const p of L) { let q; try { q = townXY(p.w.x, p.w.y, .2); } catch (e) { continue; } if (!q) continue; o += `<button class="fpMk" data-fp="${p.k}" style="left:${Math.round(q.x)}px;top:${Math.round(q.y)}px" aria-label="A phone"><i><svg width="20" height="26" viewBox="0 0 22 28"><rect x="2" y="1" width="18" height="26" rx="4" fill="#33363d" stroke="#fff" stroke-width="1.6"/><path d="M6 6l6 5-3 4 6 6" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/></svg></i><b>A phone · ${esc(phoneName(p.k))}</b></button>`; }
   if (box.innerHTML !== o) box.innerHTML = o;
 }
 setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(); phoneDraw(); } } catch (e) {} }, 250);
@@ -602,7 +602,25 @@ let shotAt = 0;
 const NEW_KEYS = new Set();
 /* 24 Dec bug hunt: until init() has loaded the town (or started a new one) S is an empty Day 1 town. Closing or hiding the page in that moment
    (the menu pictures still loading, before the title is up) saved that empty town over the slot and over its day backup. No save before townIn. */
-let townIn = false;
+let townIn = false, townAt = 0;
+/* 24 Dec, save safety: which save this page may write over. slotMark is the save it opened (or wrote last), told by its length, start (sid) and end (time).
+   A save in the slot that is not that one was made by another page: this page never writes over it. Before, only the browser's "storage" message told, and it
+   went wrong both ways: after a reload the old page's last save often arrived late and the new page stopped saving; a tab that slept through the message wrote
+   its old town over the newer one; and a slot that could not be read at the start got a new Day 1 town. Check: tools/qa/save_owner_check.js. */
+const NO_STORE = 'the browser blocked storage (private browsing?)'; let slotMark = null; const markOf = (raw) => (raw == null ? null : raw.length + raw.slice(0, 24) + raw.slice(-40));
+function slotCheck() {   /* '' the slot is ours (or empty), 'tab' another page saved here, 'read' our town could not be read when the game opened, 'blocked' it cannot be read now */
+  let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return 'blocked'; }
+  if (raw == null && slotMark === '?') { try { return localStorage.getItem(BAK(SAVE_KEY)) == null ? '' : 'read'; } catch (e) { return 'blocked'; } }   /* only the day backup is there, and it was not readable: that is the town */
+  return raw == null || markOf(raw) === slotMark ? '' : slotMark === '?' ? 'read' : 'tab';
+}
+let leaving = false;   /* the page is going away: the browser ignores a reload now, and it can come back (Back button) */
+function slotLost(kind) {   /* stop saving here. In the first 10 seconds nothing has been played yet: open the right save by itself, once a minute at most */
+  if (saveBlocked) return; const fresh = Date.now() - townAt < 10000; let go = false;
+  if (saveErr) { saveErr = ''; renderAlerts(); }   /* one alert, the true one */
+  if (fresh && !leaving) try { go = Date.now() - (+sessionStorage.getItem('zhReopen') || 0) > 60000; if (go) sessionStorage.setItem('zhReopen', String(Date.now())); } catch (e) { go = false; }
+  if (go) { saveBlocked = kind; location.reload(); } else blockSaves(kind);
+}
+function slotWatch() { if (!townIn || titleOn || ZOO || saveBlocked) return; const k = slotCheck(); if (k === 'blocked') { if (slotMark === '?') saveFail(NO_STORE); } else if (k) slotLost(k); }
 /* the same hunt: the time away is credited 1.2 s after a load. A save before that (or a second one while hidden) was stamped "now" and the hours away
    were gone. Until they are credited, a save keeps the time they started from. */
 let awayFrom = 0; const saveStamp = () => awayFrom || hiddenAt || Date.now();
@@ -612,23 +630,27 @@ function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
   if (!townIn || titleOn || saveBlocked) return false;
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
+  { const k = slotCheck(); if (k === 'blocked') { saveFail(NO_STORE); return false; } if (k) { slotLost(k); return false; } }
   S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
   let r = writeKey(SAVE_KEY, data);
   if (r !== true) { const bak = readKey(BAK(SAVE_KEY)); try { localStorage.removeItem(BAD(SAVE_KEY)); localStorage.removeItem(BAK(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); if (r !== true && bak) writeKey(BAK(SAVE_KEY), bak); }   /* no room even so: the day backup goes back, it can be the only good copy */
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
-  if (saveErr) { saveErr = ''; renderAlerts(); }
+  slotMark = markOf(data); if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
   S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
-  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(240); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
+  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(480); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
   return true;
 }
 function saveFail(why) { const first = !saveErr; saveErr = why; if (first) note('critical', `Saving failed: ${why}`, { key: 'savefail', icon: '💾', live: () => !!saveErr, dyn: () => `Saving failed: ${saveErr}. Export a backup now.`, acts: [{ label: 'Backup', fn: () => showBackup() }] }); }
-function blockSaves(kind) {
+function blockSaves(kind, gone) {   /* gone: the town was deleted in another tab */
   if (saveBlocked) return; saveBlocked = kind;
-  if (kind === 'tab') note('critical', 'This town was opened in another tab: this tab stopped saving', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'tab', acts: [{ label: 'Reload', fn: () => location.reload() }] });
+  if (kind === 'tab' || kind === 'read') {   /* the alert's strip shows for 3 seconds, and a tab in the background or a scene hid it: a card holds the game until it is answered, in front of any other card */
+    eventQueue.unshift({ title: '💾 NOT SAVING HERE', text: gone ? 'This town was deleted in another tab or window, so nothing you do here will be kept.' : kind === 'tab' ? 'This town was opened in another tab or window, and that one has a newer save. <b>Your town is safe</b>, but nothing you do here will be kept.' : 'Your saved town could not be read when the game opened. <b>Your town is safe</b>, but this one is not being saved.', buttons: gone ? [{ label: 'MAIN SCREEN', rec: true, fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] : [{ label: 'RELOAD', rec: true, fn: () => location.reload() }, { label: 'LOOK AROUND' }] }); setTimeout(nextEventPopup, 0); }
+  if (kind === 'tab') note('critical', gone ? 'This town was deleted in another tab: this tab stopped saving' : 'This town was opened in another tab: this tab stopped saving', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'tab', acts: [{ label: 'Reload', fn: () => location.reload() }] });
+  if (kind === 'read') note('critical', 'Your saved town could not be read when the game opened. It is safe, and this one is not being saved', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'read', acts: [{ label: 'Reload', fn: () => location.reload() }] });
 }
 window.addEventListener('storage', (e) => {   /* another tab wrote (or deleted) this slot: stop saving here so the two never overwrite each other */
-  if (titleOn || saveBlocked || e.key !== SAVE_KEY) return; const m = e.newValue && /^\{"sid":"(\w+)"/.exec(e.newValue); if (m && m[1] === SID) return; blockSaves('tab');
+  if (titleOn || saveBlocked || !townIn || e.key !== SAVE_KEY) return; if (e.newValue === null && slotMark && readKey(SAVE_KEY) === null) blockSaves('tab', true); else slotWatch();   /* the message can come late, from the page before this one: what is in the slot now decides */
 });
 const OLD_JOB = { Paramedic: 'Medic', SWAT: 'Police Officer' };   /* 3D.77: the Mechanic is back */   /* 3D.67: retired professions in old saves */
 function relinkSurvivor(s) {
@@ -652,13 +674,15 @@ const S_INIT = JSON.stringify(S), ROADS_INIT = [...world.roads];
 function resetState() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
 function loadGame() {
   const tries = [[SAVE_KEY, 'main'], [BAK(SAVE_KEY), 'bak']]; /* V3D.22: no carry-over from the scrap-only saves */
-  let had = false, failedMain = null;
+  let had = false, failedMain = null, noRead = false; const texts = {};   /* each copy is read once: what is loaded is what slotMark describes. Any copy that cannot be read ('?') means a later save must not go over it */
+  for (const [key] of tries) { try { texts[key] = localStorage.getItem(key); } catch (e) { texts[key] = null; noRead = true; } }
+  slotMark = noRead ? '?' : markOf(texts[SAVE_KEY]);
   for (const [key, kind] of tries) {
-    const raw = readKey(key); if (!raw) continue; if ((kind === 'prev' || kind === 'legacy') && had) break; had = true;
+    const raw = texts[key]; if (!raw) continue; if ((kind === 'prev' || kind === 'legacy') && had) break; had = true;
     const d = applySave(raw, kind === 'legacy', kind === 'prev'); if (d) { loadedFrom = kind; if (kind === 'bak' && failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; }
     if (kind === 'main') failedMain = raw; resetState();
   }
-  for (const [key, kind] of had ? tries : []) { const raw = dayFix(readKey(key)), d = raw && applySave(raw, false, false); if (d) { loadedFrom = kind; if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; } if (raw) resetState(); }   /* no copy with a good day: the town opens on the best guess of it */
+  for (const [key, kind] of had ? tries : []) { const raw = dayFix(texts[key]), d = raw && applySave(raw, false, false); if (d) { loadedFrom = kind; if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; } if (raw) resetState(); }   /* no copy with a good day: the town opens on the best guess of it */
   if (had) { if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); blockSaves('load'); }
   return false;
 }
