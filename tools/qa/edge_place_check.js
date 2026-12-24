@@ -44,6 +44,8 @@ const Q = require('./lib'), path = require('path');
   await confirm();
   out.sides = await p.evaluate((B) => { const E = ZH.world.edges, c = (f) => [...E.values()].filter(f).length; return { top: c((e) => e.s === 'h' && e.y === B.y0), bottom: c((e) => e.s === 'h' && e.y === B.y1 + 1), left: c((e) => e.s === 'v' && e.x === B.x0), right: c((e) => e.s === 'v' && e.x === B.x1 + 1) }; }, B);
   const ring = await st(); out.ring = { n: ring.n, expect: 2 * (B.x1 - B.x0 + 1) + 2 * (B.y1 - B.y0 + 1), sealed: ring.sealed, plan: await planN() };
+  /* 24 Dec: a ring closed with no gate opens the Gate tool on its best piece (review_fixes_check): back to the fence and the view the taps below were written for */
+  out.offersGate = await p.evaluate((c) => { const g = ZH.sel && ZH.sel.wtype; ZH.cam.x = c[0]; ZH.cam.y = c[1]; ZH.startTool({ kind: 'wall', wtype: 'wood' }); return g; }, cam0); if (out.offersGate !== 'gate') bad.push('a ring closed with no gate did not offer one: ' + out.offersGate);
   /* a run across the HQ's doorway line leaves the doorway out */
   const dl = await p.evaluate(() => { const W = window.ZHWorld, b = ZH.world.buildings[0], t = W.approachTile(b), i = { x: Math.max(b.x, Math.min(b.x + b.w - 1, t.x)), y: Math.max(b.y, Math.min(b.y + b.h - 1, t.y)) }; return W.edgeOf(i.x, i.y, t.x, t.y); });
   if (dl.s === 'h') await drag({ x: dl.x - 1, y: dl.y }, { x: dl.x + 2, y: dl.y }); else await drag({ x: dl.x, y: dl.y - 1 }, { x: dl.x, y: dl.y + 2 });
