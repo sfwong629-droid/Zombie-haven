@@ -251,7 +251,7 @@ async def t_polish(br, port, t):   # V2.38: pacing, night lights, safe removal, 
     t.ok(r['after1'] and not r['after2'], 'a wall needs a second tap to be removed')
     t.ok(r['road1'] and not r['road2'], 'a road needs a second tap to be removed')
     t.ok(not r['lock'] and r['ok'] and r['parts'] == 10 and r['food'] == 12, f"Trade Caravan: locked before rank 3, then 12 food + 10 water -> 10 parts {r['parts']},{r['food']}")
-    t.ok('People' not in r['path'] and 'buildings' in r['path'].lower(), 'Upgrade Town asks for buildings, not people')   # owner, 22 Dec: people are a reward now
+    t.ok('People' not in r['path'] and 'kinds of building' in r['path'].lower(), 'Upgrade Town asks for kinds of building, not for a number of people')   # owner, 22 Dec: people are a reward now
     t.ok(min(r['close']) >= 44 and r['tab'] >= 42, f"panel close button {r['close']} and tabs ({r['tab']} px) are thumb-sized")
     t.ok(not errs, f'night lights draw without errors {errs[:1]}'); await ctx.close()
 
@@ -521,10 +521,10 @@ async def t_replay(br, port, t):   # V2.46: starts, difficulty, legacy goals, th
     r = await pg.evaluate("()=>[ZH.S.diff,ZH.S.start]")
     t.ok(r == ['normal', 'camp'], f'an older save plays as Survivor difficulty from the Roadside Camp {r}')
     r = await pg.evaluate("""()=>{const S=ZH.S;S.legacy={};S.day=31;const m=S.mat,ren=S.ren;ZH.legacyCheck();return {month:S.legacy.month,mat:S.mat-m,ren:S.ren-ren,ready:ZH.signalReady()}}""")
-    t.ok(r['month'] == 31 and r['mat'] >= 10 and r['ren'] >= 15 and not r['ready'], f"a legacy goal pays out once and the signal still needs ★5 {r}")
+    t.ok(r['month'] == 31 and r['mat'] >= 10 and r['ren'] >= 15 and not r['ready'], f"a legacy goal pays out once and the signal still needs level 20 {r}")
     await pg.evaluate(PLACE, 'radio')   # 3D.58: calling the convoy needs a powered Radio Tower
-    r = await pg.evaluate("""()=>{const S=ZH.S;localStorage.removeItem('zhRecords');S.power=1;S.rank=5;S.legacy={month:1,town:1,land:1,giants:1};const ready=ZH.signalReady();ZH.startFinale();const f=!!S.finale;S.hour=21;const z0=S.z.length;ZH.eventSchedule&&0;return {ready,f}}""")
-    t.ok(r['ready'] and r['f'], f"at ★5 with 4 legacy goals the convoy can be called {r}")
+    r = await pg.evaluate("""()=>{const S=ZH.S;localStorage.removeItem('zhRecords');S.power=1;S.rank=5;S.lvl=20;S.legacy={month:1,town:1,land:1,giants:1};const ready=ZH.signalReady();ZH.startFinale();const f=!!S.finale;S.hour=21;const z0=S.z.length;ZH.eventSchedule&&0;return {ready,f}}""")
+    t.ok(r['ready'] and r['f'], f"at level 20 with 4 legacy goals the convoy can be called {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;let mobs=0;for(let n=1;n<=3;n++){S.finale.night=n-1;S.hour=21;ZH.finaleTest();mobs=Math.max(mobs,S.z.filter(z=>z.mob).length)}const boss=S.z.some(z=>z.type==='boss');S.hour=6;ZH.finaleTest();
       return {mobs,boss,won:!!S.won,score:S.won&&S.won.score,rec:JSON.parse(localStorage.getItem('zhRecords')||'{}')}}""")
     t.ok(r['mobs'] >= 10 and r['boss'], f"the final stand sends growing hordes and a boss on the last night {r['mobs']} {r['boss']}")
@@ -2147,11 +2147,11 @@ async def t_levelgoals(br, port, t):   # owner, 22 Dec: "does it even make sense
       S.lvl=6;const have=()=>ZH.rankConds().find(x=>x.k==='up').have;const add=(type,burnt)=>W.buildings.push({type,x:0,y:0,w:1,h:1,q:10,a:3,rot:0,burnt});o.n=[have()];add('barrel');o.n.push(have());add('water');o.n.push(have());add('well');o.n.push(have());add('cabin',true);o.n.push(have());return o;}""")
     print('      levelgoals:', r['g'], r['up'], r['n'])
     t.ok(not any('people' in g for g in r['g'].values()), 'people is no goal at any level')
-    t.ok(all(('up' in g) == (int(l) >= 6) for l, g in r['g'].items()), 'upgraded buildings are a goal from level 6')
+    t.ok(all(('up' in g) == (6 <= int(l) <= 14) and ('kinds' in g) == (int(l) <= 14) and ('tr' in g) == (int(l) >= 5) and 'bld' not in g for l, g in r['g'].items()), 'kinds of building and upgrades are goals up to level 15, trained people from level 6')   # 24 Dec, "17 hours, in steps"
     ups = [r['up'][k] for k in sorted(r['up'], key=int)]; t.ok(ups == sorted(ups) and ups[0] >= 1, f'and the number never falls ({ups})')
     t.ok('Room for 1 more person' in r['gets'], f"level 3 gives room for one more person ({r['gets'][:200]!r})")
     t.ok('Empty buildings' not in r['six'], 'no level changes what empty buildings make')
-    t.ok(r['n'] == [0, 0, 1, 2, 2], f"a building counts once it is upgraded, not when burnt ({r['n']})")
+    t.ok(r['n'] == [0, 0, 1, 2, 3], f"a building counts once it is upgraded, also as a wreck ({r['n']})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 

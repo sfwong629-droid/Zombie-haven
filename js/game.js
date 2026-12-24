@@ -5793,7 +5793,7 @@ function traderTick() {
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
-  for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; deed('trade'); SFX('coin');
+  for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; if (!T.dealt) { T.dealt = 1; deed('trade'); } SFX('coin');
   if (o.k === 'item') { stashAdd(o.id); say(`Bought: ${ITEMS[o.id].name}. It's in the stash.`); }
   if (o.k === 'pet') { const p = newPet(o.id); (S.pets = S.pets || []).push(p); say(`Adopted ${p.name} the ${PETS[o.id].name}! Tap a survivor → Pet to give it an owner.`); }
   if (o.k === 'rp') { S.rp = (S.rp || 0) + o.n; say(`Bought research notes: +${o.n} RP.`); }
@@ -5802,7 +5802,7 @@ function traderBuy(i) {
 }
 function traderTrade(i) {
   const T = S.trader, t = TRADES[i]; if (!T || (T.ex[i] || 0) >= 3) return false; const c = i < 2 ? t.give : priced(t.give); if (!canPay(c)) return false;
-  for (const [k, v] of Object.entries(c)) S[k] -= v; for (const [k, v] of Object.entries(t.get)) S[k] += v; T.ex[i] = (T.ex[i] || 0) + 1; deed('trade'); saveGame(); ui(); return true;
+  for (const [k, v] of Object.entries(c)) S[k] -= v; for (const [k, v] of Object.entries(t.get)) S[k] += v; T.ex[i] = (T.ex[i] || 0) + 1; if (!T.dealt) { T.dealt = 1; deed('trade'); } saveGame(); ui(); return true;
 }
 let trTab = 'buy';
 function traderPhone() {   /* 3D.369 (W249, W270): the trader like a shop app: Buy / Swap, one line per offer with its price on the button; the details on a tap */
@@ -8250,8 +8250,8 @@ const lvlOfRank = (r) => 1 + 3 * Math.max(0, (r || 1) - 1);   /* the level where
 const LV_MAX = 20, LV_REQ = [null, { people: 5, kinds: 4 }, { people: 6, kinds: 6 }, { people: 7, kinds: 8 },
   { people: 8, kinds: 10 }, { people: 10, kinds: 14, tr: [3, 3] }, { people: 12, kinds: 17, up: 2, tr: [3, 4] }, { people: 13, kinds: 20, up: 4, tr: [4, 4] },
   { people: 15, kinds: 23, up: 6, tr: [5, 4] }, { people: 16, kinds: 26, up: 8, tr: [6, 4] }, { people: 17, kinds: 28, up: 9, tr: [6, 5] }, { people: 19, kinds: 30, up: 10, tr: [7, 5] },
-  { people: 20, kinds: 31, up: 11, tr: [8, 5] }, { people: 21, kinds: 32, up: 12, tr: [8, 6] }, { people: 23, kinds: 33, up: 13, tr: [9, 6] }, { people: 25, tr: [9, 7] },
-  { people: 27, tr: [10, 7] }, { people: 29, tr: [11, 7] }, { people: 31, tr: [12, 7] }, { people: 33, tr: [13, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
+  { people: 20, kinds: 31, up: 11, tr: [8, 5] }, { people: 21, kinds: 32, up: 12, tr: [9, 5] }, { people: 23, kinds: 33, up: 13, tr: [8, 6] }, { people: 25, tr: [9, 6] },
+  { people: 27, tr: [9, 7] }, { people: 29, tr: [10, 7] }, { people: 31, tr: [11, 7] }, { people: 33, tr: [12, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
 const ERAS = [{ n: 'I', name: 'The Camp', from: 1, to: 5 }, { n: 'II', name: 'The Settlement', from: 6, to: 10 }, { n: 'III', name: 'The Town', from: 11, to: 15 }, { n: 'IV', name: 'The City', from: 16, to: 20 }];
 const eraOf = (l = S.lvl || 1) => ERAS.find((e) => l >= e.from && l <= e.to) || ERAS[ERAS.length - 1];
 const rankOfLvl = (l) => Math.min(5, 1 + Math.floor((l - 1) / 3));
@@ -8705,8 +8705,8 @@ const masteredN = () => Math.max(dcN('master'), S.sv.filter((q) => q.mastered).l
 /* each level: at least four without a boss night, a horde, a stronghold or a raid (fight marks the others), none again within three levels */
 const fight = (d) => ({ ...d, fight: 1 }), dTrain = (n) => cnt('jl', `Gain ${n} job levels`, 'Between everyone, by working', n, 'people'), dLand = (n) => own('Claim more land', 'In Town', () => ((S.terr || 0) >= n ? 1 : 0));
 const dMade = (n) => ({ t: `Produce ${n} food and water`, s: 'From your own farms and wells', n, go: '', have: () => (S.produced || 0) - (((lqNow() || {}).base || {}).made || 0) });
+const dNem = () => ({ t: 'Beat a boss that came back', s: 'One that got away before', n: 1, go: 'defense', have: () => (S.nemKills || 0) - (((lqNow() || {}).base || {}).nem || 0) });
 const dStore = (n) => ({ t: `Stores ${n}% full`, s: 'Food and water, both', n, go: '', have: () => Math.floor(100 * Math.min(S.food, S.water) / Math.max(1, supplyCap())) });   /* no deed on daily goals: those come once a real day, which would be a clock again */
-const dUpg = (n) => own(`Upgrade ${n} more buildings`, 'Tap a building, then Upgrade', () => Math.max(0, upgradedN() - lqNow().up), n);
 const DEEDS = () => ({
   2: [cnt('night', 'Get through the first night', 'Until 06:00', 1, 'defense'), own('Arm someone', 'Give one person a weapon and armour', () => (S.sv.some((q) => q.eq && q.eq.weapon && q.eq.armor) ? 1 : 0), 1, 'people'),
     own('Put up 10 pieces of fence', 'On top of the old ones', () => Math.max(0, fenceUp() - lqNow().w), 10, 'build'), own('Welcome a newcomer', 'They come to the gate', () => { const I = lqNow().ids || []; return allIds().filter((i) => !I.includes(i)).length; })],
@@ -8718,15 +8718,15 @@ const DEEDS = () => ({
   8: [own(`Build the ${DEFS.hq3.name}`, `Upgrade the ${DEFS.hq2.name}`, () => (hqTier() >= 3 ? 1 : 0)), cnt('research', 'Finish 2 research projects', 'At the Workshop', 2), dTrip('military', 'Search the Checkpoint'), dEvent('caravan'), cnt('craft', 'Make 3 items or tools', 'At the Workshop', 3), fight(dBoss('Stand through a boss night', '', 'boss'))],
   9: [dEvent('festival', '12 people, mood 60'), dBuild('generator'), dLand(2), dTrip('gasstation', 'Search the Gas Station'), cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), fight(cnt('sh', 'Win a stronghold', 'From Explore', 1, 'explore'))],
   10: [own('Arm 6 people', 'A weapon and armour each', () => S.sv.filter((q) => q.eq && q.eq.weapon && q.eq.armor).length, 6, 'people'), cnt('trip:highAll', 'A high-risk trip, all home', 'Everyone comes back', 1, 'explore'), dTrain(10), cnt('gB', 'Get a B in the Haven Review', 'Once a week'), own('Train a Hybrid', 'Level 10 in two jobs', () => Math.max(dcN('hyb'), hybsUsed()), 1, 'people'), fight(own('Clear Blackgate Prison', 'From Explore', () => ((S.shCleared || {}).prison ? 1 : 0), 1, 'explore'))],
-  11: [dBuild('hospital'), own('Restore a vehicle', 'Found on trips. Needs a Garage', () => ['pickup', 'van'].filter((k) => { const v = vehOf(k); return v && !v.waiting && !(v.restoring > 0); }).length, 1, 'explore'), dTrip('quarrysite', 'Search the Old Quarry'), dEvent('bonfire'), cnt('trade', 'Make 3 deals with the trader', 'They stay until 19:00', 3), fight(dBoss('A boss night, the walls hold', '', 'bossWall0'))],
+  11: [dBuild('hospital'), own('Restore a vehicle', 'Found on trips. Needs a Garage', () => ['pickup', 'van'].filter((k) => { const v = vehOf(k); return v && !v.waiting && !(v.restoring > 0); }).length, 1, 'explore'), dTrip('quarrysite', 'Search the Old Quarry'), dEvent('bonfire'), cnt('trade', 'Trade on 2 visits', 'Any deal with the trader', 2), fight(dBoss('A boss night, the walls hold', '', 'bossWall0'))],
   12: [own('Power 3 buildings', 'All running at once', powerN, 3, 'build'), cnt('master', 'Master a job', 'Level 10 and all the practice', 1, 'people'), dEvent('sports'), dTrip('warehouse', 'Search the Warehouse District'), cnt('craft', 'Make 4 items or tools', 'At the Workshop', 4), fight(own('Beat a faction leader', 'In their camp or at your gate', beatenN, 1, 'explore'))],
-  13: [cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), dBuild('ammofactory', 'Build an Ammo Factory'), cnt('ev', 'Hold 3 events', 'One a day', 3, 'events'), dLand(3), fight(dDay('', 'dh'))],
+  13: [cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), dBuild('ammofactory', 'Build an Ammo Factory'), cnt('ev', 'Hold 3 events', 'One a day', 3, 'events'), dLand(3), fight(dDay('', 'dh')), fight(dNem())],
   14: [cnt('trip:medium', 'Finish 3 hard trips', 'Medium or high risk', 3, 'explore'), dBuild('greenhouse'), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dMade(300), fight(dBoss('A boss night, nobody down', '', 'bossDown0'))],
-  15: [own('Make an ally', 'A faction that trusts you', () => facN((F) => F.ally)), dUpg(4), cnt('trip:highAll', '2 high-risk trips, all home', 'Everyone comes back', 2, 'explore'), dStore(80), fight(dBoss('Lead a boss night', 'Use Take command', 'bossLead'))],
+  15: [own('Make an ally', 'A faction that trusts you', () => facN((F) => F.ally)), cnt('trip', 'Finish 4 trips', 'Any place', 4, 'explore'), cnt('trip:highAll', '2 high-risk trips, all home', 'Everyone comes back', 2, 'explore'), dStore(60), fight(dBoss('Lead a boss night', 'Use Take command', 'bossLead'))],
   16: [own('Train a second Hybrid', 'Level 10 in two jobs', () => Math.max(dcN('hyb'), hybsUsed()), 2, 'people'), own('Power 6 buildings', 'All running at once', powerN, 6, 'build'), dTrain(12), dEvent('market'), fight(cnt('crisis', 'Come through a town crisis', 'One comes every week'))],
-  17: [dBuild('townhall', 'Build the Town Hall'), dBuild('watertower', 'Build the Water Tower'), dTrip('mall', 'Search the Shopping Mall'), cnt('trade', 'Make 3 deals with the trader', 'They stay until 19:00', 3), fight(cnt('shSeason', 'Win a seasonal stronghold', 'One each season', 1, 'explore'))],
-  18: [dBuild('market', 'Build the Market Square'), cnt('ev', 'Hold 5 events', 'One a day', 5, 'events'), cnt('master', 'Master 2 more jobs', 'Level 10 and all the practice', 2, 'people'), cnt('spec', 'Train 3 Specialists', 'At level 5 in their job', 3, 'people'), fight(own('Beat a second faction leader', 'In their camp or at your gate', beatenN, 2, 'explore'))],
-  19: [dUpg(5), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dTrip('military', 'Search the Checkpoint'), cnt('craft', 'Make 5 items or tools', 'At the Workshop', 5), fight(dBoss('Stand through 2 boss nights', '', 'boss', 2))],
+  17: [dBuild('townhall', 'Build the Town Hall'), dBuild('watertower', 'Build the Water Tower'), dTrip('mall', 'Search the Shopping Mall'), cnt('trade', 'Trade on 3 visits', 'Any deal with the trader', 3), fight(cnt('shSeason', 'Win a seasonal stronghold', 'One each season', 1, 'explore'))],
+  18: [dBuild('market', 'Build the Market Square'), cnt('ev', 'Hold 5 events', 'One a day', 5, 'events'), cnt('master', 'Master 2 more jobs', 'Level 10 and all the practice', 2, 'people'), cnt('spec', 'Train 3 Specialists', 'At level 5 in their job', 3, 'people'), fight(own('Beat a second faction leader', 'In their camp or at your gate', beatenN, 2, 'explore')), fight(dNem())],
+  19: [cnt('trip', 'Finish 5 trips', 'Any place', 5, 'explore'), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dTrip('military', 'Search the Checkpoint'), cnt('craft', 'Make 5 items or tools', 'At the Workshop', 5), fight(dBoss('Stand through 2 boss nights', '', 'boss', 2))],
   20: [own('Make a second ally', 'A faction that trusts you', () => facN((F) => F.ally), 2), cnt('trip:highAll', '3 high-risk trips, all home', 'Everyone comes back', 3, 'explore'), dMade(500), dTrain(15), fight(cnt('sh', 'Clear 2 strongholds', 'Any two', 2, 'explore'))],
 });
 let deedCache = null;
@@ -8743,7 +8743,7 @@ const deedNeed = (d) => (typeof d.n === 'function' ? d.n() : d.n), deedHave = (d
 function lqNow(make) {   /* the level being worked on. make: kept from now on; new when the town's level is another one (a level-up, an old save, a test). Only the running game makes one: while a town is still loading, its people and walls are not all there yet */
   const to = (S.lvl || 1) + 1; if (to > LV_MAX) return null; const q = S.lq;
   if (q && q.to === to && q.base) return q;
-  const n = { to, ev: 0, must: {}, done: {}, gifts: 0, base: { ...(S.dc || {}), made: S.produced || 0 }, w: fenceUp(), up: upgradedN(), ids: to === 2 ? allIds() : [] };
+  const n = { to, ev: 0, must: {}, done: {}, gifts: 0, base: { ...(S.dc || {}), made: S.produced || 0, nem: S.nemKills || 0 }, w: fenceUp(), up: upgradedN(), ids: to === 2 ? allIds() : [] };
   if (make) { S.lq = n; if (to > 3) deedSwap(n); } return n;
 }
 const MUST_K = ['bld', 'kinds', 'up', 'tr'];

@@ -604,12 +604,21 @@ Code: `src/game/14b-renown-levels.js` (`LV_BAR`, `LV_NEED`, `LV_EV`, `lvPlan`, `
 |---|---|---|---|---|---|---|
 | 2, 3, 4, 5 | 40, 80, 250, 450 | 2 | half | 4, 6, 8, 10 | none | none |
 | 6 to 10 | 800 | 3 of 6 | 40% | 14, 17, 20, 23, 26 | 0, 2, 4, 6, 8 | 3 with 3, 3 with 4, 4 with 4, 5 with 4, 6 with 4 |
-| 11 to 15 | 350 | 2 | half | 28, 30, 31, 32, 33 | 9 to 13 | 6 with 5 up to 9 with 6 |
-| 16 to 20 | 500 | 2 | half | none | none | 9 with 7 up to 13 with 7 |
+| 11 to 15 | 350 | 2 | half | 28, 30, 31, 32, 33 | 9 to 13 | 6 with 5, 7 with 5, 8 with 5, 9 with 5, 8 with 6 |
+| 16 to 20 | 500 | 2 | half | none | none | 9 with 6, 9 with 7, 10 with 7, 11 with 7, 12 with 7 |
 
 The must-do goals pay a fifth of the bar. Score: the day bonus grows to 350 on day 80, then 2 points a day come off (was day 35 and 8 a day).
 Found with the bot: "Claim daily goals" can only be done three times a real day, so it was a clock in disguise and is out. "Gain stat points" never happened in 40 game days (people almost never train by themselves), so the deed asks for job levels. Deeds that were already done made levels 11 to 14 end in 1 to 5 minutes, so they are swapped at the start of the level.
-STEP1_RESULTS
+
+Bot results at normal speed (own pace, day 1 on; files in the project's `balance/pacing-dec24/step1/`). Levels 2 to 11 from three towns; 12 to 20 from two of them, carried on from day 30 after the late levels were smoothed:
+
+| Level reached | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Minutes, each town | 6 6 6 | 7 3 7 | 3 3 3 | 5 8 34 | 51 14 15 | 33 33 20 | 4 24 26 | 103 56 43 | 46 42 49 | 5 13 5 | 3 47 | 23 32 | 71 22 | 20 28 | 58 58 | 58 147 | 31 | 10 | 23 |
+
+- Levels 6 to 10 take about 37 minutes each on average. One town reached level 20 after about 10 hours (day 92, 41 people, 13 lost). The other stopped at level 17 with one deed missing: this bot never builds the Market Square and has few masters; a player can.
+- Levels 11 and 12 can still be short (3 to 13 minutes), because their bars wait for the new content of steps 2 and 3. The trained-people goal is what holds levels 12 to 17.
+- The level 9 test town (day 92, almost no food) shrinks to a few people within a month with the bot, on this version and on the version before it (782cb2a), so that is the town and not the new levels.
 
 ## Levels from renown and deeds (24 Dec, replaces the level timers of rule 1)
 Code: `src/game/14b-renown-levels.js` (LV_BAR, LV_DEED, DEEDS). Bar to reach level 2: 40, 3: 80, 4: 120, 5: 150, 6 to 10: 250, 11 to 15: 350, 16 to 20: 500. A deed pays 6, 12, 18, 23, 40, 55 or 75. Half + a fifth + two deeds is a full bar at every level; one deed is not (check: `tools/qa/renown_level_check.js`).

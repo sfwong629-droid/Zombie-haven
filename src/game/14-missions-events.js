@@ -492,8 +492,8 @@ const lvlOfRank = (r) => 1 + 3 * Math.max(0, (r || 1) - 1);   /* the level where
 const LV_MAX = 20, LV_REQ = [null, { people: 5, kinds: 4 }, { people: 6, kinds: 6 }, { people: 7, kinds: 8 },
   { people: 8, kinds: 10 }, { people: 10, kinds: 14, tr: [3, 3] }, { people: 12, kinds: 17, up: 2, tr: [3, 4] }, { people: 13, kinds: 20, up: 4, tr: [4, 4] },
   { people: 15, kinds: 23, up: 6, tr: [5, 4] }, { people: 16, kinds: 26, up: 8, tr: [6, 4] }, { people: 17, kinds: 28, up: 9, tr: [6, 5] }, { people: 19, kinds: 30, up: 10, tr: [7, 5] },
-  { people: 20, kinds: 31, up: 11, tr: [8, 5] }, { people: 21, kinds: 32, up: 12, tr: [8, 6] }, { people: 23, kinds: 33, up: 13, tr: [9, 6] }, { people: 25, tr: [9, 7] },
-  { people: 27, tr: [10, 7] }, { people: 29, tr: [11, 7] }, { people: 31, tr: [12, 7] }, { people: 33, tr: [13, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
+  { people: 20, kinds: 31, up: 11, tr: [8, 5] }, { people: 21, kinds: 32, up: 12, tr: [9, 5] }, { people: 23, kinds: 33, up: 13, tr: [8, 6] }, { people: 25, tr: [9, 6] },
+  { people: 27, tr: [9, 7] }, { people: 29, tr: [10, 7] }, { people: 31, tr: [11, 7] }, { people: 33, tr: [12, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
 const ERAS = [{ n: 'I', name: 'The Camp', from: 1, to: 5 }, { n: 'II', name: 'The Settlement', from: 6, to: 10 }, { n: 'III', name: 'The Town', from: 11, to: 15 }, { n: 'IV', name: 'The City', from: 16, to: 20 }];
 const eraOf = (l = S.lvl || 1) => ERAS.find((e) => l >= e.from && l <= e.to) || ERAS[ERAS.length - 1];
 const rankOfLvl = (l) => Math.min(5, 1 + Math.floor((l - 1) / 3));
