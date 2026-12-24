@@ -3613,16 +3613,23 @@ function syncBeacons(t) {   /* owner 19 Dec: "add a blinking red light" on the R
   const on = (t % 1.4) < .55; for (const [b, sp] of beacons) if (!G.world.buildings.includes(b)) { scene.remove(sp); beacons.delete(b); }
   for (const b of G.world.buildings) { if (b.type !== 'radio' || !LOOK2) continue; let sp = beacons.get(b); if (!sp) { sp = new THREE.Sprite(beaconMat); sp.scale.set(.9, .9, 1); scene.add(sp); beacons.set(b, sp); } sp.position.set((b.x + b.w / 2) * T, 4.2 + 1.08, (b.y + b.h / 2) * T); sp.visible = on; }
 }
+function exhaustSmoke(b, f, dt, t) {   // small puffs from the top of the generator's exhaust pipe, whichever way it faces
+  const m = bGroups.get(b), a = ((b.rot | 0) & 3) * Math.PI / 2, s = m ? m.g.scale.x : 1, x = (-.38 * Math.cos(a) - .1 * Math.sin(a)) * s, z = (.38 * Math.sin(a) - .1 * Math.cos(a)) * s;
+  for (const sp of f.fl) sp.visible = false; f.pool.visible = false;
+  for (const sp of f.sm) { const u = sp.userData; u.t = (u.t + dt) % 3; const k = u.t / 3; sp.position.set(x + k * .35 + Math.sin(t + u.t) * .04, (2.85 + k * 1.1) * s, z); sp.scale.setScalar(.22 + k * .6); sp.material.opacity = .35 * (1 - k) * Math.min(1, k * 5); }
+}
 function syncFires(dt, t) {
   const want = new Map();
   for (const b of G.world.buildings) {
-    const bon = b.type === 'bonfire' || (b.type === 'generator' && G.S.power), lvl = bon ? (glowNow > .15 ? 1 : .25) : b.fire ? Math.min(1, .45 + .15 * b.fire) : b.burnt ? 0 : -1;
+    const bon = b.type === 'bonfire', run = b.type === 'generator' && G.S.power && !b.fire && !b.burnt, lvl = run ? 0 : bon ? (glowNow > .15 ? 1 : .25) : b.fire ? Math.min(1, .45 + .15 * b.fire) : b.burnt ? 0 : -1;
     if (lvl < 0) continue; want.set(b, lvl);
   }
   for (const [b, lvl] of want) {
-    let f = fires.get(b); const bon = b.type === 'bonfire';
-    if (!f) { f = makeFire(bon ? 5 : 9); f.bon = bon; fires.set(b, f); if (NEWFIRE && (bon || b.type !== 'generator')) { const sp2 = Math.min(b.w, b.h) * T * .3; f.f2 = bon ? [fire2(0, .05, 0, 1.0)] : [fire2(-sp2, 1.3, -sp2 * .5, 1.4, { lightK: .45 }), fire2(sp2, 1.45, sp2 * .6, 1.15, { light: false }), fire2(sp2 * .1, 1.8, -sp2 * .1, 1.0, { light: false })]; f.f2.forEach((q) => f.g.add(q)); } }
+    let f = fires.get(b); const bon = b.type === 'bonfire', run = b.type === 'generator' && !b.fire && !b.burnt;   // a running generator only smokes from its exhaust (it used to look on fire)
+    if (f && f.run !== run) { scene.remove(f.g); fires.delete(b); f = null; }
+    if (!f) { f = makeFire(bon ? 5 : 9); f.bon = bon; f.run = run; fires.set(b, f); if (NEWFIRE && !run) { const sp2 = Math.min(b.w, b.h) * T * .3; f.f2 = bon ? [fire2(0, .05, 0, 1.0)] : [fire2(-sp2, 1.3, -sp2 * .5, 1.4, { lightK: .45 }), fire2(sp2, 1.45, sp2 * .6, 1.15, { light: false }), fire2(sp2 * .1, 1.8, -sp2 * .1, 1.0, { light: false })]; f.f2.forEach((q) => f.g.add(q)); } }
     const W = b.w * T, D = b.h * T, cx = (b.x + b.w / 2) * T, cz = (b.y + b.h / 2) * T; f.g.position.set(cx, 0, cz);
+    if (run) { exhaustSmoke(b, f, dt, t); continue; }
     const spread = bon ? .2 : Math.min(W, D) * .32, hgt = bon ? .18 : 1.5;
     f.fl.forEach((sp, i) => { const u = sp.userData, fk = .8 + .25 * Math.sin(t * 9 + u.ph) + .12 * Math.sin(t * 23 + u.ph * 2);
       sp.visible = lvl > 0 && !f.f2; const sz = (bon ? .85 : 1.35) * u.s * fk * (.5 + .5 * lvl); sp.scale.set(sz * .6, sz, 1); sp.position.set(u.x * spread * 2, hgt + sz * .45 + Math.sin(t * 5 + u.ph) * .04, u.z * spread * 2); sp.material.opacity = .9 * Math.min(1, lvl * 1.2); });
