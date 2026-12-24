@@ -1,6 +1,6 @@
 # src/game: the game code by area
 
-`js/game.js` is the file the game loads and the file that gets published. It is kept here as 46 area files so that a change
+`js/game.js` is the file the game loads and the file that gets published. It is kept here as 49 area files so that a change
 only needs the area it touches. The area files are plain cuts of `game.js`: joined in order, with nothing added, they are
 exactly `game.js`.
 

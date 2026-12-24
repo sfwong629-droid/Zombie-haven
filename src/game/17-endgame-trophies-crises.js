@@ -27,6 +27,7 @@ function trophyList() {
   for (const k of ['toll', 'green', 'foundry', 'quar', 'helix', 'hollow']) { const D = SH_DEFS['raid_' + k], b = D && D.areas[2] && D.areas[2].boss, n = (F[k] || {}).beaten || 0; out.push({ k, icon: '👑', name: b ? b.name : FACTIONS[k].name, sub: FACTIONS[k].name, n, how: (F[k] || {}).met ? 'Beat the leader of ' + FACTIONS[k].name : 'A faction you have not met yet' }); }
   for (const k of ['sh_spring', 'sh_summer', 'sh_autumn', 'sh_winter']) { const n = (S.trophies || []).filter((t) => t.k === k).length; out.push({ k, icon: EXP_DEFS[k].icon, name: EXP_DEFS[k].name, sub: 'Seasonal stronghold', n, how: 'Clear it in its season' }); }
   out.push({ k: 'boss', icon: '☠️', name: 'Mutant Bosses', sub: 'Put down', n: S.bossKills || 0, how: 'Kill a Mutant Boss' });
+  for (const x of S.nemLog || []) out.push({ k: 'nem', icon: '💀', name: x.nm, sub: 'It got away ' + nemTimes(x.n), n: 1, d: x.d, how: '' });   /* the bosses that came back and were beaten */
   out.push({ k: 'crisis', icon: '🏅', name: 'Crises', sub: 'Weathered', n: S.medals || 0, how: 'Come through a town crisis' });
   out.push({ k: 'banner', icon: '🏴', name: 'Banners', sub: 'Earned', n: (S.banners || []).length, how: 'Earn a Banner' });
   out.push({ k: 'convoy', icon: '🚚', name: 'The Convoy', sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: 'Call the convoy and hold out' });
@@ -34,7 +35,7 @@ function trophyList() {
 }
 /* 3D.399 (W249, phone idea 11; owner, 28 Nov: "then do the wallet" … "Do it like you suggested"): More → Wallet, the trophies as cards in a stack
    like the phone's Wallet (earned first, the rest dark with a lock); a tap opens a card: its front, the story (facts first, joke last) and when it was won. */
-const WAL_COL = { toll: '#b8862b', green: '#4f9c5e', foundry: '#8a5a3b', quar: '#5a6a7a', helix: '#6b5aa6', hollow: '#4a4a58', sh_spring: '#7aa35a', sh_summer: '#d0a038', sh_autumn: '#c46a2e', sh_winter: '#5f86b8', boss: '#b0303a', crisis: '#d9922b', banner: '#4a82c8', convoy: '#3fa39a' };
+const WAL_COL = { toll: '#b8862b', green: '#4f9c5e', foundry: '#8a5a3b', quar: '#5a6a7a', helix: '#6b5aa6', hollow: '#4a4a58', sh_spring: '#7aa35a', sh_summer: '#d0a038', sh_autumn: '#c46a2e', sh_winter: '#5f86b8', boss: '#b0303a', nem: '#8a2433', crisis: '#d9922b', banner: '#4a82c8', convoy: '#3fa39a' };
 const WAL_JOKE = { toll: 'Nobody has paid a toll since.', green: 'The compost heap is under new management.', foundry: 'The furnace is cold. So is he.', quar: 'Quarantine lifted. Permanently.', helix: 'His lab coat is a dish towel now.', hollow: 'The Hollow is a little hollower.',
   sh_spring: 'The flowers were not impressed.', sh_summer: 'Hot work. Nobody asked for sunscreen.', sh_autumn: 'They fell like leaves.', sh_winter: 'Cold out there. Colder for them.',
   boss: 'They were big. Not big enough.', crisis: 'The town is still standing. Mostly.', banner: 'Flags are cheap. These were not.', convoy: 'The convoy came. Somebody has to drive it.' };
@@ -43,6 +44,7 @@ function walStory(t) {
   const F = (S.fac || {})[t.k]; if (!t.n) return t.how + '.';
   if (FACTIONS[t.k]) return `${t.name} led ${FACTIONS[t.k].name}. Beaten ${t.n === 1 ? 'once' : t.n + ' times'}. ${WAL_JOKE[t.k]}`;
   if (EXP_DEFS[t.k]) return `${t.name}, cleared in its season ${t.n === 1 ? 'once' : t.n + ' times'}. ${WAL_JOKE[t.k]}`;
+  if (t.k === 'nem') return `${t.name} came back until it was beaten.`;
   if (t.k === 'boss') return `${t.n} Mutant Boss${t.n > 1 ? 'es' : ''} put down. ${WAL_JOKE.boss}`;
   if (t.k === 'crisis') return `${t.n} town crisis${t.n > 1 ? 'es' : ''} weathered. ${WAL_JOKE.crisis}`;
   if (t.k === 'banner') return `${t.n} Banner${t.n > 1 ? 's' : ''} raised over the Haven. ${WAL_JOKE.banner}`;
@@ -52,6 +54,7 @@ function walStory(t) {
 function walWon(t) {   /* the days we know; otherwise the count */
   if (!t.n) return '';
   if (EXP_DEFS[t.k]) return (S.trophies || []).filter((x) => x.k === t.k).map((x) => 'Day ' + x.day).join(' · ');
+  if (t.k === 'nem') return 'Day ' + t.d;
   if (t.k === 'banner') return (S.banners || []).map((b) => 'Day ' + b.day + ' · ' + ((BANNER_ROUTES[b.route] || {}).name || 'Banner')).join('<br>');
   if (t.k === 'convoy' && S.won) return 'Day ' + S.won.day + ' · score ' + S.won.score;
   return '×' + t.n;
