@@ -168,6 +168,7 @@ function showValley() {
 }
 function vmSee() {   /* the card stays at the foot of the sheet however tall the map is (a laptop's sheet shows part of it); the tapped place moves up from behind it */
   const ib = $('ib'), c = ib.querySelector('.vmCard'), p = ib.querySelector('.vmPin.sel'); if (!c || !p) return; const d = p.getBoundingClientRect().bottom + 10 - c.getBoundingClientRect().top; if (d > 0) ib.scrollTop += d;
+  const up = ib.getBoundingClientRect().top + 4 - c.getBoundingClientRect().top; if (up > 0) ib.scrollTop -= up;   /* a phone on its side: the card fills the sheet; its name and X stay in view */
 }
 function showExplore() { expSel.plan = false; expSel.force = null; expSel.tripView = false; showExpedition(); }   /* the Explore button and the trip chip: the map first */
 function showExpedition() {

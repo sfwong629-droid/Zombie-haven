@@ -7187,8 +7187,8 @@ function showGaps() {
   if (!g.length) { say('No gaps: the wall ring is closed.'); return; }
   if (edgeOn()) edgePlanBar(); const p = gapAt(g[0]); centerOn(p.x, p.y); say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''}: tap a glowing line to ${g.length === 1 && g[0].label === 'gate' ? 'put a gate in' : 'wall'} it, then Confirm.`);
 }
-const gapGateIn = () => allWalls().some((w) => w.type === 'gate' && !w.broken) || [...edgePlan.values()].some((p) => p.type === 'gate' && p.op !== 'del');
-const gapSpots = () => { const g = findGaps(GAP_MAX); if (g.length === 1 && !gapGateIn()) g[0].label = 'gate'; return g; };   /* the last gap of a wall with no gate is where the gate goes */
+const gapGateUp = () => allWalls().some((w) => w.type === 'gate' && !w.broken), gapGateIn = () => gapGateUp() || [...edgePlan.values()].some((p) => p.type === 'gate' && p.op !== 'del');
+const gapSpots = () => { const g = findGaps(GAP_MAX); if (g.length === 1 && !gapGateUp()) g[0].label = 'gate'; return g; };   /* the last gap of a wall with no gate is where the gate goes */
 function gapTool(e, type) {   /* what a tap on a marked gap puts there: a road's gap and the last one of a wall with no gate take a Gate, the rest the wall in hand */
   if (type === 'spk' || type === 'gate' || !objMarks || !objMarks.gaps) return type; const k = (q) => Wd.ekey(q.s, q.x, q.y), G = objMarks.spots.filter((q) => q.edge), g = G.find((q) => k(q.edge) === k(e)); if (!g || edgePlan.has(k(e))) return type;
   if (g.label === 'gate') return 'gate'; if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
@@ -7196,7 +7196,7 @@ function gapTool(e, type) {   /* what a tap on a marked gap puts there: a road's
 }
 function gapHint() {   /* what the wall tool's bar says while gaps are marked: the bar lies over the message line on a phone, so the message alone was not seen */
   const M = objMarks; if (!M || !M.gaps) return ''; const gate = M.gate || (M.spots.length === 1 && M.spots[0].label === 'gate'), c = costShort(bCost(Wd.WALL_DEFS[gate ? 'gate' : sel.wtype]));
-  return M.gate ? `NO GATE · ${c} · people inside can't get out: tap ${M.spots.length ? 'the glowing piece' : 'a piece of the wall'}, then Confirm` : gate ? `LAST GAP · GATE · ${c} · tap the glowing line, then Confirm` : `${M.gaps >= GAP_MAX ? GAP_MAX + '+' : M.gaps} GAP${M.gaps > 1 ? 'S' : ''} · ${c} a piece · tap a glowing line, then Confirm`;
+  return M.gate ? `NO GATE · ${c} · people inside can't get out: tap ${M.spots.length ? 'the glowing piece, or any other,' : 'a piece of the wall,'} then Confirm` : gate ? `LAST GAP · GATE · ${c} · tap the glowing line, then Confirm` : `${M.gaps >= GAP_MAX ? GAP_MAX + '+' : M.gaps} GAP${M.gaps > 1 ? 'S' : ''} · ${c} a piece · tap a glowing line, then Confirm`;
 }
 let planT = 0;
 function gapEdgeAt(wx, wy) {   /* a tap on a marked gap's tile (or right by its line) walls that gap's line */
@@ -11840,6 +11840,7 @@ function showValley() {
 }
 function vmSee() {   /* the card stays at the foot of the sheet however tall the map is (a laptop's sheet shows part of it); the tapped place moves up from behind it */
   const ib = $('ib'), c = ib.querySelector('.vmCard'), p = ib.querySelector('.vmPin.sel'); if (!c || !p) return; const d = p.getBoundingClientRect().bottom + 10 - c.getBoundingClientRect().top; if (d > 0) ib.scrollTop += d;
+  const up = ib.getBoundingClientRect().top + 4 - c.getBoundingClientRect().top; if (up > 0) ib.scrollTop -= up;   /* a phone on its side: the card fills the sheet; its name and X stay in view */
 }
 function showExplore() { expSel.plan = false; expSel.force = null; expSel.tripView = false; showExpedition(); }   /* the Explore button and the trip chip: the map first */
 function showExpedition() {
