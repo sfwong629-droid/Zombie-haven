@@ -132,7 +132,7 @@ function showFiles(back) {
   filesData().then((D) => { if (!$('infoPanel').classList.contains('show')) return;
     const P = fileStore().p, have = (k) => D.find((t) => t.k === k).p.map((_, i) => !!P[k + '.' + i]).filter(Boolean).length;
     const got = D.filter((t) => have(t.k)), all = Object.keys(P).length, tot = D.reduce((a, t) => a + t.p.length, 0);
-    const fold = (c) => `<svg class="flFold" viewBox="0 0 48 40" width="34" height="28"><path d="M3 7a4 4 0 0 1 4-4h11l4 5h19a4 4 0 0 1 4 4v21a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="${c}"/><path d="M3 13h42v20a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="${c}" opacity=".78"/></svg>`;
+    const fold = (c) => `<svg class="flFold" viewBox="0 0 48 40" width="34" height="28"><path d="M3 7a4 4 0 0 1 4-4h11l4 5h19a4 4 0 0 1 4 4v21a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="${c}" style="filter:brightness(.72)"/><path d="M3 15h42v18a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="${c}"/><path d="M4 16h40" stroke="#fff" stroke-opacity=".45" stroke-width="1.6"/></svg>`;
     const rows = got.map((t) => { const h = have(t.k), nw = fileNew(t.k); return `<div class="phR flRow" role="button" data-k="${t.k}">${fold('#4f8ff7')}<span class="tx"><b>${esc(t.n)}</b><small>${h} of ${t.p.length} found</small><i class="flBar"><i style="width:${Math.round(100 * h / t.p.length)}%"></i></i></span>${nw ? `<i class="flNew">${nw}</i>` : ''}${ch}</div>`; }).join('');
     const rest = D.length - got.length;
     const more = [['Drives', 'drv', 'Videos on drives you plugged in'], ['Phones', 'phn', 'Phones found on the dead'], ['Photos', 'pho', 'Photos the four send you']];

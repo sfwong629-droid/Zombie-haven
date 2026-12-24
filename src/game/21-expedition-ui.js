@@ -45,8 +45,8 @@ function expMsg(t) { expMsg.t = t; expMsg.at = performance.now(); const e = $('e
    place out of season, a faction town); a tap opens its card (one line of state, what it brings as signs, one button). "Plan a trip ›" opens
    the old planner for that place, which comes back to the map. Not in this step: hiding unscouted places, herds and squads drawn on the map. */
 const VM_W = 360, VM_H = 500;
-const VM_P = { houses: [122, 360, 'door'], pharmacy: [132, 430, 'medic'], lumberyard: [146, 236, 'tree'], gasstation: [226, 262, 'fuel'], military: [250, 408, 'ammo'], quarrysite: [140, 66, 'pick'],
-  clinic: [236, 362, 'medic'], mall: [322, 380, 'shop'], prison: [184, 452, 'fort'], warehouse: [280, 330, 'box'], sh_spring: [96, 292, 'sprout'], sh_summer: [294, 460, 'fire'], sh_autumn: [64, 122, 'party'], sh_winter: [318, 124, 'snow'],
+const VM_P = { houses: [122, 360, 'door'], pharmacy: [132, 430, 'medic'], lumberyard: [146, 236, 'tree'], gasstation: [226, 262, 'fuel'], military: [260, 424, 'ammo'], quarrysite: [140, 66, 'pick'],
+  clinic: [226, 360, 'medic'], mall: [322, 380, 'shop'], prison: [184, 452, 'fort'], warehouse: [288, 324, 'box'], sh_spring: [96, 292, 'sprout'], sh_summer: [294, 460, 'fire'], sh_autumn: [64, 122, 'party'], sh_winter: [318, 124, 'snow'],
   raid_toll: [268, 170, 'crown', 'toll'], raid_foundry: [74, 428, 'factory', 'foundry'], raid_quar: [318, 276, 'flag', 'quar'], raid_helix: [186, 104, 'research', 'helix'], raid_hollow: [116, 166, 'candle', 'hollow'], raid_green: [60, 250, 'leaf', 'green'] };
 const VM_SHORT = { houses: 'Elm Row', pharmacy: 'Pharmacy', lumberyard: 'Lumber Yard', gasstation: 'Gas Station', military: 'Army post', quarrysite: 'Quarry', clinic: 'Clinic', mall: 'Mall', prison: 'Prison', warehouse: 'Warehouses',
   sh_spring: 'Greenhouse', sh_summer: 'Refinery', sh_autumn: 'Harvest Fair', sh_winter: 'Depot', raid_toll: 'Toll Kings', raid_foundry: 'Foundry', raid_quar: 'Bravo', raid_helix: 'Helix lab', raid_hollow: 'The Hollow', raid_green: 'Greenwater' };

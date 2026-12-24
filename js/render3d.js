@@ -4563,6 +4563,14 @@ function syncShots(dt) {
 // ---------------------------------------------------------------- portraits (V3D.12): the People page's chest-up shots
 // rendered from the real 3D survivor in their outfit, weapon and armour (cached per look)
 const portraits = new Map(); let pRig = null;
+/* 3D look review, 24 Dec (owner: "looks good."): card pictures are drawn at twice their size and shrunk, so their outline is smooth.
+   softShot(canvas, W, H, box) gives the W x H picture; box: what is drawn on it, to crop to, so a small building fills its tile */
+function softShot(cv, W, H, box) {
+  let sx = 0, sy = 0, sw = cv.width, sh = cv.height;
+  if (box) { const k = Math.min(1, Math.max((box.x1 - box.x0) / sw, (box.y1 - box.y0) / sh, .74) * 1.05), w = sw * k, h = sh * k; sx = Math.max(0, Math.min(sw - w, (box.x0 + box.x1 - w) / 2)); sy = Math.max(0, Math.min(sh - h, (box.y0 + box.y1 - h) / 2)); sw = w; sh = h; }
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, sx, sy, sw, sh, 0, 0, W, H); return o.toDataURL('image/png');
+}
+const BRIGHT = Uint8Array.from({ length: 256 }, (_, i) => Math.round(255 * Math.pow(i / 255, .74)));   // building pictures: lighter, the darks most
 function inkEdge(d, W, H, r) {   // a dark outline r px wide just outside the opaque figure (comic look for card pictures)
   /* speed study: was a (2r+1)^2 search around every clear pixel (~3M steps a 256px card). Now each edge pixel of the figure stamps its disc:
      the same set of pixels (a clear pixel within r of the figure is within r of an edge pixel on the way), the same colour, so the same picture */
@@ -4579,14 +4587,14 @@ function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a tran
   if (portraits.has(key)) return portraits.get(key);
   if (o.zt && MALE.v2 && (ZVAR[o.zt] || [o.zt]).some((k) => ZMODEL[k]) && !(ZVAR[o.zt] || [o.zt]).some((k) => ZSRC[k])) { for (const k of ZVAR[o.zt] || [o.zt]) zLoad(k); return null; }   /* 3D.571 owner, 17 Dec: "the mutant zombie card is still using the old zombie from long ago": until a zombie's own model has loaded there is no picture (the caller redraws it once the file is in), never the old repainted survivor */
   const zStandIn = !!o.zt && !(ZVAR[o.zt] || [o.zt]).some((k) => ZSRC[k]);   /* 3D.179 bug A7: a picture taken with the stand-in model is not kept, so the real one replaces it once its file has loaded */
-  const W = o.W || 256, H = o.H || 256;
+  const W0 = o.W || 256, H0 = o.H || 256, ss = o.zt ? 1 : 2, W = W0 * ss, H = H0 * ss;
   if (!pRig) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a44, 1.35)); const kl = new THREE.DirectionalLight(0xfff0d8, 1.7); kl.position.set(1.4, 2.2, 2.6); sc.add(kl);
     pRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!pRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; pRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
   const R = pRig.rts[rk], a = o.zt ? ((MALE.v2 && (zombieOwn(o.zt) || zombieV2(o.zt, false, 0))) || zStandBy(o.zt, 0)) : (s.id && MALE.v2 && FEMALE3D && isFemale(s) ? newPerson(s) : new Actor(MALE, jobMaterial(s.job, o.face || 'neutral', s.id ? lookOf(s) : null), false, null)); if (!o.zt && s.id) founderHead(a, s); if (!o.zt) { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; addHat(a, shape ? HAT_SHAPE[shape] : s.job, !!shape); } if (!o.zt && !o.plain) { setClothing(a, s); setAccessory(a, s.eq && s.eq.acc); setHair(a, s); }   /* 3D.28: the equipped hat shows in the picture */ scene.remove(a.o); scene.remove(a.sh); pRig.sc.add(a.o);
   a.setWeapon(o.zt ? null : model); a.setArmor(o.zt ? false : arm); a.play(o.clip ? o.clip(cls) : cls === 'gun' ? 'gun_hold_idle' : cls ? 'melee_hold_idle' : 'idle'); a.mixer.update(o.t ?? .35); a.hands(); a.o.rotation.y = o.yaw ?? -.5; if (o.bend) { const B = {}; a.o.traverse((n) => { if (n.isBone) B[n.name] = n; }); o.bend(B); } a.o.updateMatrixWorld(true);
   let head = null; a.o.traverse((n) => { if (n.isBone && n.name === 'head') head = n; }); const hp = new THREE.Vector3(); head.getWorldPosition(hp);
-  const c = pRig.cam, hh = o.half, hw = hh * W / H, tgt = new THREE.Vector3(0, o.dy === undefined ? hp.y - .03 + (a.fhKey ? .035 : 0) : o.dy, 0);   /* 3D.534 a founder's head sits 3.5 cm higher: the portrait frames the face as before */ if (o.dy === undefined) { tgt.x = hp.x; tgt.z = hp.z; }
+  const c = pRig.cam, hh = o.half, hw = hh * W / H, tgt = new THREE.Vector3(0, o.dy === undefined ? hp.y - .03 + (a.fhKey ? .035 : 0) : o.dy, 0);   /* 3D.534 a founder's head sits 3.5 cm higher: the portrait frames the face as before */ if (o.dy === undefined) { tgt.x = hp.x; tgt.z = hp.z; tgt.y += o.off || 0; }
   c.left = -hw; c.right = hw; c.top = hh; c.bottom = -hh; c.updateProjectionMatrix(); c.position.copy(tgt).add(new THREE.Vector3(0, o.elev ?? .25, 5)); c.lookAt(tgt);
   if (o.fit) {   // 3D.102 frame the whole figure (posed bounds) from this camera angle, with a small margin
     const bb = new THREE.Box3().setFromObject(a.o, true), ctr = bb.getCenter(new THREE.Vector3()); c.position.copy(ctr).add(new THREE.Vector3(0, o.elev ?? .25, 5)); c.lookAt(ctr); c.updateMatrixWorld(true);
@@ -4597,7 +4605,7 @@ function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a tran
   renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o);
   const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
   if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96)));   // the hull is off on the #v2 models: draw a clean outline around the figure
-  g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); if (!zStandIn) portraits.set(key, url); return url;
+  g2.putImageData(im, 0, 0); const url = ss > 1 ? softShot(R.cv, W0, H0) : R.cv.toDataURL('image/png'); if (!zStandIn) portraits.set(key, url); return url;
 }
 let snapInfo = null;
 function snapSeq(s, o) {   // 3D.94 gear board: like snapActor but builds the survivor once and renders a list of poses o.frames = [[clip, t], ...] -> data URLs
@@ -4670,9 +4678,9 @@ function buildingThumb(type, W = 208, H = 156) {
 }
 function buildingView(type, W, H, ang = 0) {   /* the Building test page (owner, 18 Dec): one building, big, turned by ang round its middle */
   const D = G.DEFS[type]; if (!ready || !D) return null; const g = makeBuilding({ type, x: 0, y: 0, w: D.w, h: D.h, rot: 0 }); g.position.set(0, 0, 0);
-  const outer = new THREE.Group(); outer.add(g); outer.rotation.y = ang; return thumbOf(outer, W, H);
+  const outer = new THREE.Group(); outer.add(g); outer.rotation.y = ang; return thumbOf(outer, W, H, false);
 }
-function thumbOf(g, W, H) {   // a transparent, inked three-quarter picture of any group (Build menu cards)
+function thumbOf(g, W0, H0, fit = true) { const W = W0 * 2, H = H0 * 2;   // a transparent, inked three-quarter picture of any group (Build menu cards)
   if (!pRig) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a44, 1.35)); const kl = new THREE.DirectionalLight(0xfff0d8, 1.7); kl.position.set(1.4, 2.2, 2.6); sc.add(kl); pRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!pRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; pRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
   const R = pRig.rts[rk]; g.updateMatrixWorld(true);
@@ -4685,7 +4693,10 @@ function thumbOf(g, W, H) {   // a transparent, inked three-quarter picture of a
   renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
   renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(g);   // (geometry is not freed: the tent / house GLB clones share theirs with the map)
   const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
-  inkEdge(im.data, W, H, Math.max(2, Math.round(W / 90))); g2.putImageData(im, 0, 0); return R.cv.toDataURL('image/png');
+  const d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { d[i] = BRIGHT[d[i]]; d[i + 1] = BRIGHT[d[i + 1]]; d[i + 2] = BRIGHT[d[i + 2]]; }
+  const r = Math.max(2, Math.round(W / 130)); inkEdge(d, W, H, r); let box = null;
+  if (fit) { box = { x0: W, x1: 0, y0: H, y1: 0 }; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { if (x < box.x0) box.x0 = x; if (x > box.x1) box.x1 = x; if (y < box.y0) box.y0 = y; if (y > box.y1) box.y1 = y; } if (box.x1 <= box.x0) box = null; }
+  g2.putImageData(im, 0, 0); return softShot(R.cv, W0, H0, box);
 }
 // 3D.103 Build menu pictures for the things that are not buildings: walls (a short run), the gate, roads, the guard post and traps
 function propThumb(k, W = 208, H = 156) {
@@ -4705,7 +4716,7 @@ function propThumb(k, W = 208, H = 156) {
   P.build(g, .03, false); const url = thumbOf(g, W, H); bthumbs.set(key, url); return url;
 }
 // People page: framed from the hair down to the chest, turned so the weapon hand is away from the face
-const portraitOf = (s) => snapActor(s, { key: 'bust', half: .46 });
+const portraitOf = (s) => snapActor(s, { key: 'face', half: .235, off: -.035, yaw: -.35, noWeapon: true, W: 160, H: 160 });   /* head and shoulders: a face you know in a 44 px circle (it was a waist-up shot) */
 // event-card stage figures, full body: wave (arriving), cheer, ready (danger), down (mourning)
 const WAVE = (k) => (B) => {   // right arm up beside the head, forearm swinging (k: 0 / 1)
   const ua = B.upperarmR, fa = B.forearmR; if (!ua) return;

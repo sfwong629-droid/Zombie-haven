@@ -11,13 +11,13 @@
   const INK = '#161616', LINE = '#22313A';
   /* 3D.28: 'sticker' = the picked Glass UI look (full colour, dark inner lines, thick white sticker edge, soft shadow); 'misprint' = the comic kit */
   const STYLE = (typeof window !== 'undefined' && window.ZH_ICON_STYLE) || 'sticker';
-  const PAL = { K: INK, W: '#FFFDF4', P: '#F6ECD2', R: '#E0482F', Y: '#F2B533', B: '#1F3F66', C: '#3DA5D9', G: '#6BB35A', N: '#B9783E', T: '#F0C98A',
+  const PAL = { K: INK, W: '#FFFDF4', P: '#F6ECD2', R: '#E0482F', Y: '#F2B533', B: '#4A86C5', C: '#3DA5D9', G: '#6BB35A', N: '#B9783E', T: '#F0C98A',
     S: '#A9B0B3', D: '#8F897E', O: '#E8853A', V: '#8A6BD1', F: '#F2C29A', Z: '#9DBB6A', L: '#C7DE8E', I: '#BFE3F2', M: '#C4643F', Q: '#F59BB0' };
   const FACE = '<circle fill="Y" cx="16" cy="16" r="12"/>';
   const P = {
     /* ---- resources ---- */
     water: `<path fill="C" d="M16 3.5C12 10.5 7 15.5 7 21a9 9 0 0 0 18 0c0-5.5-5-10.5-9-17.5z"/><path class="h" d="M11.5 20.5a4.6 4.6 0 0 0 2.8 4.4"/>`,
-    food: `<path fill="O" d="M19 5.5c5 0 8.3 3.6 7.9 8.4-.4 4.7-4.5 8.1-9.2 8.3l-3.3.2-4 4.2a2.4 2.4 0 1 1-3.4-3.3l.2-.2a2.4 2.4 0 1 1 3-3.6l4.1-4c-.4-6 .7-10 4.7-10z"/><path class="h" d="M19.5 10c2 0 3.5 1.5 3.4 3.4"/>`,
+    food: `<path fill="O" d="M20.6 10.2c2.7 2.7 1.9 6.2-1.2 8.6L7.6 27.6 4.4 24.4l8.8-11.8c2.4-3.1 5.4-4.4 7.4-2.4z"/><path fill="G" d="M20.4 10.6c-.6-3.2.6-5.9 3.4-7.4 1.1 3 .1 5.8-3.4 7.4z"/><path fill="G" d="M21.2 11.4c2.5-2 5.5-2.1 7.6-.2-2 2.3-5 2.5-7.6.2z"/><path class="l" sw="1.6" d="M12.5 21.5l2 2M15.8 17.6l2 2"/><path class="h" d="M15.5 13.2l-3.2 4.2"/>`,
     /* 3D story job 1 (W291): food in two kinds, and Greenwater's pickles. Owner, 4 Dec: "It shouldn't be a chicken leg icon"; "the same style as the other" */
     fresh: `<path fill="O" d="M20.6 10.2c2.7 2.7 1.9 6.2-1.2 8.6L7.6 27.6 4.4 24.4l8.8-11.8c2.4-3.1 5.4-4.4 7.4-2.4z"/><path fill="G" d="M20.4 10.6c-.6-3.2.6-5.9 3.4-7.4 1.1 3 .1 5.8-3.4 7.4z"/><path fill="G" d="M21.2 11.4c2.5-2 5.5-2.1 7.6-.2-2 2.3-5 2.5-7.6.2z"/><path class="l" sw="1.6" d="M12.5 21.5l2 2M15.8 17.6l2 2"/><path class="h" d="M15.5 13.2l-3.2 4.2"/>`,
     fever: `<path fill="P" d="M13 5.5a3 3 0 0 1 6 0v12.2a5.6 5.6 0 1 1-6 0z"/><circle fill="R" cx="16" cy="22.3" r="3.6"/><rect fill="R" x="14.6" y="9" width="2.8" height="12" rx="1.4"/><path class="h" d="M14.6 6.2v2"/>`,
