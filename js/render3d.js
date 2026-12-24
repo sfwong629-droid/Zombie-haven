@@ -397,7 +397,7 @@ function snowPatch(m) {
       : '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float sn = uSnow * smoothstep(0.22, 0.7, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), sn * 0.88); }\n#include <lights_toon_fragment>'); };
   m.customProgramCacheKey = () => (pk ? pk() : '') + '|snow' + (WX ? 'w' : '') + (m.map ? 'c' : ''); m.needsUpdate = true;
 }
-let snowScan = 0; const SNOW_SKY = new THREE.Color(0xdfe9f8), SNOW_SUN = new THREE.Color(0xfff8ee);
+let snowScan = 0, snowIn = false; const SNOW_SKY = new THREE.Color(0xdfe9f8), SNOW_SUN = new THREE.Color(0xfff8ee);
 function snowWalk(o) { if (o.userData.actor || o.userData.hull) return; if (o.isMesh && !o.isSkinnedMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(snowPatch); for (const c of o.children) snowWalk(c); }
 const SNOW_N = 700, snowPos = new Float32Array(SNOW_N * 3), snowG = new THREE.BufferGeometry(); snowG.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
 const snowPts = new THREE.Points(snowG, new THREE.PointsMaterial({ color: 0xffffff, size: .16, transparent: true, opacity: .9, depthWrite: false })); snowPts.frustumCulled = false; snowPts.visible = false; scene.add(snowPts);
@@ -405,11 +405,15 @@ const snowSeed = Array.from({ length: SNOW_N }, () => [Math.random(), Math.rando
 // where rain and snow fall: the ground the screen shows, plus the strip below it whose drops are still in the air on screen (9 up shifts a drop 15.6 up the ground)
 function fallAt() { const c = cam.position.clone().addScaledVector(DIR, -120), W = (cam.right - cam.left) * 1.05, H = (cam.top - cam.bottom) * 2;
   return (u, v) => { const a = (u - .5) * W, t = v * (H + 15.6) - H / 2; return [c.x + (a + t) / SQ2, c.z + (t - a) / SQ2]; }; }   // a runs along the screen, t towards the camera
+const snowing = () => { const w = G.S.weather; return w && w.kind && w.kind.startsWith('snow') ? (w.kind === 'snow-heavy' ? 1 : .55) : 0; };   // how thick it falls now
 function syncSnow(dt) {
-  const target = G.S.snowK || 0; SNOW.uSnow.value += (target - SNOW.uSnow.value) * Math.min(1, dt * .5);
+  const target = G.S.snowK || 0;
+  if (indoors()) { SNOW.uSnow.value = 0; snowIn = true; snowPts.visible = false; return; }   // no snow on a stronghold's floors and beds
+  if (snowIn) { snowIn = false; SNOW.uSnow.value = target; snowFallK = snowing(); }   // back in town it lies there at once
+  SNOW.uSnow.value += (target - SNOW.uSnow.value) * Math.min(1, dt * .5);
   if (SNOW.uSnow.value > .01 && (snowScan -= dt) <= 0) { snowScan = 2; snowWalk(scene); }
   { const k = SNOW.uSnow.value * (1 - glowNow); if (k > .01) { hemi.color.lerp(SNOW_SKY, .7 * k); sun.color.lerp(SNOW_SUN, .6 * k); } }   // by day the warm light made snow look like sand (also under a clear sky, while it lies)
-  const w = G.S.weather, fk = w && w.kind && w.kind.startsWith('snow') ? (w.kind === 'snow-heavy' ? 1 : .55) : 0; snowFallK += (fk - snowFallK) * Math.min(1, dt * .8); snowPts.visible = snowFallK > .02; if (!snowPts.visible) return;
+  snowFallK += (snowing() - snowFallK) * Math.min(1, dt * .8); const was = snowPts.visible; snowPts.visible = snowFallK > .02; if (!snowPts.visible) return; if (!was) nrmSkipT = 0;   /* as for rain (syncRain) */
   const n = Math.round(SNOW_N * snowFallK), at = fallAt();
   for (let i = 0; i < n; i++) { const sd = snowSeed[i]; sd[1] = (sd[1] - dt * (.12 + sd[2] * .06)) % 1; if (sd[1] < 0) { sd[1] += 1; sd[0] = Math.random(); sd[2] = Math.random(); } sd[3] += dt;
     const [x, z] = at(sd[0], sd[2]); snowPos.set([x + Math.sin(sd[3] * 1.3) * .3, sd[1] * 9, z + Math.cos(sd[3]) * .2], i * 3); }
@@ -1882,12 +1886,11 @@ const BUILD4 = {
     for (const [x, z] of [[-.2, -.2], [.0, -.2], [-.2, .2], [.0, .2]]) cy(P, .04, .04, .9, '#6a6a6a', .85 + x, .45, -.7 + z); cy(P, .3, .3, .5, '#4e7a8c', .75, 1.15, -.8); P.put(new THREE.SphereGeometry(.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#4e7a8c', M4(.75, 1.4, -.8));
     rodP(P, .75, .9, -.8, .75, .25, -.8, .03, '#8f9aa6'); cy(P, .02, .02, 1.6, '#8f9aa6', -.3, .3, -.95, 0, 0, Math.PI / 2); for (let i = 0; i < 3; i++) { const x = -.9 + i * .55; cy(P, .015, .015, .3, '#8f9aa6', x, .45, -.95); P.put(new THREE.ConeGeometry(.05, .06, 8).rotateX(Math.PI), '#c8ccd0', M4(x, .6, -.95)); }
     cy(P, .14, .14, .1, '#c8603a', .85, .2, .8, 0, 0, Math.PI / 2); P.put(new THREE.TorusGeometry(.12, .025, 6, 16), '#3f8a4a', M4(.85, .2, .8, Math.PI / 2)); for (const k of [-1, 1]) bx(P, .03, .3, .03, '#6a4528', .85 + k * .07, .15, .8); },
-  generator: (P, w, d) => {   // owner 19 Dec ("take out the cover ... outdoor generators ... the generator itself looks fine"): an open-air diesel generator on a skid, with a tall exhaust and a puff of smoke, a fuel tank and cans, a hazard sign and a cable drum
+  generator: (P, w, d) => {   // owner 19 Dec ("take out the cover ... outdoor generators ... the generator itself looks fine"): an open-air diesel generator on a skid, with a tall exhaust (it smokes only while it runs: exhaustSmoke), a fuel tank and cans, a hazard sign and a cable drum
     bx(P, 1.3, .08, .8, '#3a3e42', 0, .04, -.1); bx(P, 1.15, .55, .62, '#4e6a4e', 0, .38, -.1); bx(P, 1.18, .06, .65, '#3a4a3a', 0, .68, -.1); for (let i = 0; i < 6; i++) bx(P, .04, .3, .01, '#3a4a3a', -.45 + i * .12, .4, .22);
     bx(P, .3, .26, .02, '#2e3236', .35, .42, .215); for (let i = 0; i < 3; i++) P.win(box(.04, .04, .01), M4(.27 + i * .08, .5, .23)); cy(P, .04, .04, .02, '#c8a23a', .35, .36, .23, 0, Math.PI / 2);
     bx(P, .2, .2, .01, '#e8c33a', -.2, .45, .215, 0, 0, Math.PI / 4); bx(P, .12, .12, .012, '#2e2e2e', -.2, .45, .217, 0, 0, Math.PI / 4);
     cy(P, .09, .09, .3, '#6a6f75', -.4, .85, -.25); cy(P, .05, .05, 1.0, '#5f666e', -.4, 1.45, -.25); cy(P, .075, .075, .08, '#2a2a2a', -.4, 1.98, -.25); rodP(P, -.4, 2.0, -.25, -.4, 2.12, -.12, .05, '#2a2a2a');
-    for (const [y, r, x] of [[2.3, .13, -.38], [2.5, .17, -.33], [2.75, .21, -.27]]) P.put(new THREE.IcosahedronGeometry(r, 1), '#8a8a88', M4(x, y, -.08));
     cy(P, .2, .2, .55, '#b2493f', .82, .3, -.55, 0, 0, Math.PI / 2); for (const k of [-1, 1]) bx(P, .06, .12, .3, '#3a3e42', .82 + k * .22, .06, -.55); cy(P, .04, .04, .05, '#2e2e2e', .82, .52, -.55); rodP(P, .55, .3, -.55, .5, .3, -.35, .025, '#2e2e2e');
     jerry(P, .9, .6, .2, '#b2493f'); jerry(P, 1.05, .45, -.05, '#c8a23a');
     cy(P, .22, .22, .25, '#8a6038', -.85, .22, .65, 0, 0, Math.PI / 2); cy(P, .16, .16, .26, '#2e2e2e', -.85, .22, .65, 0, 0, Math.PI / 2); rodP(P, -.6, .2, .6, -.4, .2, .22, .02, '#2e2e2e'); },
@@ -3707,12 +3710,13 @@ function syncBeacons(t) {   /* owner 19 Dec: "add a blinking red light" on the R
 function exhaustSmoke(b, f, dt, t) {   // small puffs from the top of the generator's exhaust pipe, whichever way it faces
   const m = bGroups.get(b), a = ((b.rot | 0) & 3) * Math.PI / 2, s = m ? m.g.scale.x : 1, x = (-.38 * Math.cos(a) - .1 * Math.sin(a)) * s, z = (.38 * Math.sin(a) - .1 * Math.cos(a)) * s;
   for (const sp of f.fl) sp.visible = false; f.pool.visible = false;
-  for (const sp of f.sm) { const u = sp.userData; u.t = (u.t + dt) % 3; const k = u.t / 3; sp.position.set(x + k * .35 + Math.sin(t + u.t) * .04, (2.85 + k * 1.1) * s, z); sp.scale.setScalar(.22 + k * .6); sp.material.opacity = .35 * (1 - k) * Math.min(1, k * 5); }
+  f.sm.forEach((sp, i) => { const u = sp.userData; if (!u.ex) { u.ex = true; u.t = i / f.sm.length * 3; sp.material.map = smokeTex2; sp.material.color.set(0xa8a39b); sp.material.needsUpdate = true; }
+    u.t = (u.t + dt) % 3; const k = u.t / 3; sp.position.set(x + k * .35 + Math.sin(t + u.t) * .04, (2.22 + k * 1.3) * s, z); sp.scale.setScalar(.45 + k * .9); sp.material.opacity = .85 * (1 - k) * Math.min(1, k * 6); });
 }
 function syncFires(dt, t) {
   const want = new Map();
   for (const b of G.world.buildings) {
-    const bon = b.type === 'bonfire', run = b.type === 'generator' && G.S.power && !b.fire && !b.burnt, lvl = run ? 0 : bon ? (glowNow > .15 ? 1 : .25) : b.fire ? Math.min(1, .45 + .15 * b.fire) : b.burnt ? 0 : -1;
+    const bon = b.type === 'bonfire', run = b.type === 'generator' && G.genOn(b) && !b.fire && !b.burnt, lvl = run ? 0 : bon ? (glowNow > .15 ? 1 : .25) : b.fire ? Math.min(1, .45 + .15 * b.fire) : b.burnt ? 0 : -1;
     if (lvl < 0) continue; want.set(b, lvl);
   }
   for (const [b, lvl] of want) {
@@ -3734,14 +3738,17 @@ function syncFires(dt, t) {
 }
 let fireT = 0;
 // rain (V3D.13): streaks falling in a box around the view, denser in heavy rain; the light greys a little
-const RAIN_N = 900, rainPos = new Float32Array(RAIN_N * 6), rainG = new THREE.BufferGeometry();
+const RAIN_N = 900, RAIN_MAX = 1800, rainPos = new Float32Array(RAIN_MAX * 6), rainG = new THREE.BufferGeometry();
 rainG.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
 const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({ color: 0xdce8f4, transparent: true, opacity: .45, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
-const rainSeed = Array.from({ length: RAIN_N }, () => [Math.random(), Math.random(), Math.random()]); let rainK = 0;
+const rainSeed = Array.from({ length: RAIN_MAX }, () => [Math.random(), Math.random(), Math.random()]); let rainK = 0, rainIn = false;
+const indoors = () => !!(G.S.sh && G.S.sh.view && !G.S.sh.camp);   // inside a stronghold: no rain or snow falls on its floors (raid camps are outdoors)
 function syncRain(dt) {
+  if (indoors()) { rain.visible = false; rainIn = true; return; }
   const w = G.S.weather, target = w && w.kind && w.kind.startsWith('rain') ? (w.kind === 'rain-heavy' ? .5 : .26) : 0;   // V3D.17: lighter, so the town stays readable
-  rainK += (target - rainK) * Math.min(1, dt * .8); rain.visible = rainK > .02; if (!rain.visible) return;
-  const n = Math.round(RAIN_N * rainK), at = fallAt(), L = .55;
+  if (rainIn) { rainIn = false; rainK = target; }   // back in town: the rain as it is now
+  rainK += (target - rainK) * Math.min(1, dt * .8); const was = rain.visible; rain.visible = rainK > .02; if (!rain.visible) return; if (!was) nrmSkipT = 0;   /* left out of the ink pass at once, or every drop gets a black line for a moment */
+  const far = Math.max(1, (cam.right - cam.left) / 14), n = Math.min(RAIN_MAX, Math.round(RAIN_N * rainK * far)), at = fallAt(), L = .55 * Math.min(2, far);   // zoomed out: more and longer drops, or the rain can't be seen
   for (let i = 0; i < n; i++) { const sd = rainSeed[i]; sd[1] = (sd[1] - dt * (1.6 + sd[2] * .6)) % 1; if (sd[1] < 0) { sd[1] += 1; sd[0] = Math.random(); sd[2] = Math.random(); }
     const [x, z] = at(sd[0], sd[2]), y = sd[1] * 9; rainPos.set([x, y, z, x - .06, y - L, z - .03], i * 6); }
   rainG.setDrawRange(0, n * 2); rainG.attributes.position.needsUpdate = true;
@@ -3877,20 +3884,20 @@ nrmMat.onBeforeCompile = (sh) => {   /* USE_SKINNING is only defined in the vert
   sh.vertexShader = 'varying float vSk; attribute float lieSk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_SKINNING\nvSk = 1.;\n#else\nvSk = lieSk;\n#endif\n');
   sh.fragmentShader = 'varying float vSk;\n' + sh.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 1. - .5 * vSk;\n}'); };
 const inkMat = new THREE.ShaderMaterial({
-  uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 },
+  uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, tAll: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 },
     r: { value: 1.5 }, dJump: { value: .14 }, nBreak: { value: .5 }, slope: { value: .1 }, strength: { value: .95 }, ink: { value: new THREE.Color(0x22160f) }, uGlow: GLOW },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   /* 24 Dec, art review (owner: "All of them"). The line's strength is the share of an 8-point ring that lies on a nearer thing, so it fades over a pixel
      (it was on or off, which left little steps along every slanted edge). Points are read in opposite pairs: on a slope one side is as much nearer as the
      other is farther, and that part is taken off, so sloping ground is never taken for an edge. In the normals pass alpha 1 = things, .5 = people and
      zombies, .25 = leaves. Inside corners get a thinner, lighter line; people the full dark one; lines on other things take some of their colour. */
-  fragmentShader: `uniform sampler2D tCol, tDep, tNrm; uniform vec2 px; uniform float near, far, r, dJump, nBreak, slope, strength, uGlow; uniform vec3 ink; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tCol, tDep, tNrm, tAll; uniform vec2 px; uniform float near, far, r, dJump, nBreak, slope, strength, uGlow; uniform vec3 ink; varying vec2 vUv;
     float D(vec2 u){ return near + texture2D(tDep, u).x * (far - near); }
     float person(float a){ return step(.35, a) * step(a, .75); }
-    float outer = 0., inner = 0., byP = 0.;
+    float outer = 0., inner = 0., byP = 0., nq = 0.;
     void tap(vec4 t, float q, float back, vec3 n0, float thing, float leaf0){   // q: how much farther than here this point is; back: the same for the opposite point
       vec3 n = t.xyz * 2. - 1.; float solid = step(.5, length(n)), leaf = step(t.a, .35), jump = -q - clamp(back, 0., slope);
-      float hit = smoothstep(dJump, dJump * 1.8, jump) * solid * (1. - leaf0 * leaf); outer += hit;
+      float hit = smoothstep(dJump, dJump * 1.8, jump) * solid * (1. - leaf0 * leaf); outer += hit; nq = min(nq, q);
       inner += smoothstep(nBreak, nBreak * 1.6, 1. - dot(n0, n)) * step(abs(q), .6) * solid * thing;
       byP = max(byP, step(.01, hit) * person(t.a)); }
     void main(){
@@ -3901,8 +3908,10 @@ const inkMat = new THREE.ShaderMaterial({
         tap(texture2D(tNrm, vUv + o), q1, q2, n0, thing, leaf0); tap(texture2D(tNrm, vUv - o), q2, q1, n0, thing, leaf0); }
       byP = max(byP, isP);
       float e = max(smoothstep(.03, .27, outer / 8.) * mix(.86, 1., byP), smoothstep(.06, .4, inner / 8.) * .6);
+      float hid = c - (near + texture2D(tAll, vUv).x * (far - near));   /* tAll: depth of everything, also what is not inked. A stronghold wall in front hides lines and light on what is behind it */
+      e *= 1. - smoothstep(.4, .7, hid + nq);
       vec3 g = col.rgb, W = vec3(.3, .59, .11); vec3 line = mix(g * .22, ink, max(byP, .45));
-      if (isP > .5) {   /* people and zombies stand off the ground: a little brighter, with a thin light along the edge that faces the sun (cool at night) */
+      if (isP > .5 && hid < .4) {
         float L = dot(g, W), rim = pow(clamp(1. - n0.z, 0., 1.), 1.6) * smoothstep(-.1, .8, dot(normalize(n0.xy + 1e-4), vec2(-.543, .840)));
         g = mix(vec3(L), g, 1.04) * mix(1.16, 1.32, uGlow) + .01 + rim * mix(vec3(.22, .19, .14), vec3(.18, .24, .36), uGlow) * (.45 + L); }
       { vec3 g0 = g; float sh = 1. - smoothstep(.0, .22, dot(g, W)), hl = smoothstep(.5, .95, dot(g, W)); g *= mix(vec3(1.05, 1.02, .98), vec3(.86, .97, 1.2), sh);   /* cool shade, warm light, a little more contrast */
@@ -3957,7 +3966,7 @@ function renderInk() {
   scene.background = bg; scene.fog = fog; renderer.setClearColor(cc, ca); renderer.shadowMap.needsUpdate = su;
   renderer.setRenderTarget(null);
   const u = inkMat.uniforms, ppu = (G.BASE_TW / 2 * G.cam.z) / (T / SQ2);   // CSS px per world unit
-  u.tCol.value = inkRT.texture; u.tDep.value = nrmRT.depthTexture; u.tNrm.value = nrmRT.texture; u.px.value.set(1 / _db.x, 1 / _db.y);
+  u.tCol.value = inkRT.texture; u.tDep.value = nrmRT.depthTexture; u.tAll.value = inkRT.depthTexture; u.tNrm.value = nrmRT.texture; u.px.value.set(1 / _db.x, 1 / _db.y);
   u.near.value = cam.near; u.far.value = cam.far; u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; { const thin = G.thinInk && G.thinInk(); if (thin) u.r.value *= .5; u.strength.value = thin ? .75 : .95; } u.slope.value = 2.6 * u.r.value / dpr / ppu;   /* the steepest ground's rise in depth across the ring (the camera looks down 30 degrees: 1.7 a unit on the flat) */   /* owner 23 Dec: Settings → Thinner outlines (half as thick, a little lighter) */
   renderer.render(inkScene, inkCam);
 }

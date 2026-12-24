@@ -330,9 +330,9 @@ function shEnd(won, fled) {
   if (SHLAB && !won && !fled && !H.camp && H.units.some((u) => !u.ally) && H.units.every((u) => u.ally || u.hp <= 0)) return shKnockout(H);   /* overnight 20 Dec: the knockout, only in the Stronghold test */
   if (H.practice) { S.sh = null; shPanel(); showEventPopup({ title: won ? 'PRACTICE: CLEARED' : 'PRACTICE OVER', text: `${H.kills} enemies down in ${Math.round(H.t / 60)} s of fighting. Nothing was lost or gained.`, buttons: [{ label: 'AGAIN', fn: () => showShPractice() }, SHLAB ? { label: 'DONE', fn: () => showShPractice() } : { label: 'DONE' }] }); return; }
   const entry = (() => { for (const w of world.walls.values()) if (w.type === 'gate' && w.y < Wd.BUILD.y0) return tc(w.x, w.y + 1); return tc(7 + OFF, 7 + OFF); })();
-  const lost = [], hurt = [], loot = { ...H.loot }, lines0 = []; let recruit = null; const items = [];
+  const lost = [], gone = [], hurt = [], loot = { ...H.loot }, lines0 = []; let recruit = null; const items = [];
   for (const [i, s] of H.units.entries()) { if (s.ally) continue;   /* 3D.283 friends from a faction go home to their own people */
-    const down = s.hp <= 0; if (down && !won && rnd() < .04) { lost.push(s.name); bondsOnDeath(s); S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause: 'fell at ' + d.name, trait: s.trait }); note('important', `💀 ${s.name} did not come back from ${d.name}`); continue; }   /* 3D.165 counted like any other death */
+    const down = s.hp <= 0; if (down && !won && rnd() < .04) { lost.push(s.name); gone.push(s); bondsOnDeath(s); S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause: 'fell at ' + d.name, trait: s.trait }); note('important', `💀 ${s.name} did not come back from ${d.name}`); continue; }   /* 3D.165 counted like any other death */
     if (down) { s.hp = Math.max(1, Math.round(s.max * .2)); hurt.push(s.name); }
     s.w = { x: entry.x + (i % 3 - 1) * .3, y: entry.y + Math.floor(i / 3) * .3 }; s.mode = 'free'; s.target = null; s.moving = false; s.reloadT = 0; s.moveTo = null; s.order = null; s.path = null; delete s.shHome; delete s.shPost; delete s.shPostDoor; delete s.shAim; s.stateTicks = 60; S.sv.push(s); if (won) gainXp(s, 10);
   }
@@ -373,6 +373,7 @@ function shEnd(won, fled) {
   if ((H.camp && fled) && !window.ZH_NO_REVEAL && (Object.keys(loot).length || items.length)) lootReveal({ title: 'RAID DONE', sub: `${d.icon} ${d.name}`, entries: lootEntries(loot, items.filter(Boolean)), note: lines.join('<br>') });
   else if ((won) && !window.ZH_NO_REVEAL) lootReveal({ title: H.raid ? 'RAID DONE' : 'STRONGHOLD CLEARED', sub: `${d.icon} ${d.name}`, entries: lootEntries(loot, items.filter(Boolean)), note: lines.join('<br>') });
   else showEventPopup({ title: won ? (H.raid ? 'RAID DONE' : 'STRONGHOLD CLEARED') : 'BACK HOME', text: lines.join('<br>'), buttons: [{ label: 'OK' }] });
+  for (const s of gone) obitAdd(s, 'fell at ' + d.name, { trip: d.name });
   if (!H.practice && (won || (H.camp && fled && !unseen))) paperTrip(H.dest, H.units.filter((s) => !s.ally).map((s) => s.name), true);   /* 3D.526 (W311): a stronghold's end hands out its papers like a trip (one, the next of its place's threads in order, level reached) */
   saveGame(); ui();
 }

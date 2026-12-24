@@ -109,7 +109,11 @@ function hvFace(n, z) { const p = S.sv.find((q) => q.name === n); if (p && OPTS.
 let hvTm = 0, hvTy = null, hvLast = null, hvBack = null;
 const HV_RAW = { fm: 1, sys: 1, note: 1, me: 1, app: 1, pic: 1, photo: 1, snip: 1, paper: 1, phone: 1, call: 1 };
 const hvFast = () => typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_HVSLOW;
-const hvLive = (n) => { const q = S.sv.filter((x) => (x.name || '').split(' ')[0] === n); return !q.length || q.some((x) => x.hp > 0 && x.mode !== 'away'); };
+const hvLive = (n) => { const q = S.sv.filter((x) => (x.name || '').split(' ')[0] === n); return q.length ? q.some((x) => x.hp > 0 && x.mode !== 'away') : !hvGone(n); };
+/* Claude's playtest, 24 Dec: Amy bled out on day 7 and still asked for a workbench on days 8, 13 and 15 (somebody who was no longer in the town counted as there).
+   Gone: died, or left for good, and nobody of that name is in town, on a trip or held by Helix. hvBy: who says it instead, one of the four, or else anybody who is up. */
+const hvGone = (n) => goneFirst().has(n) && !takenFirst().has(n);
+const hvBy = (n) => (!hvGone(n) ? n : ['Marcus', 'Lena', 'Amy', 'Ben'].find((x) => !hvGone(x) && hvLive(x)) || (S.sv.find((q) => q.hp > 0 && q.mode !== 'away') || { name: n }).name.split(' ')[0]);
 const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
 function hvBurst(items, o) {
   const H = hv(), L = (items || []).map((x) => (Array.isArray(x) ? { w: x[0], t: x[1] } : x)).filter((x) => x && (x.w || x.rx || x.wait));
@@ -136,9 +140,9 @@ function hvPut(it) {
   const H = hv(); if (it.wait) return; hvLast = it.w && !HV_RAW[it.w] ? it.w : hvLast;
   if (it.rx) { const m = H.msgs[H.msgs.length - 1]; if (m && m.w !== 'sys') hvReact(m, it.rx[0], it.rx[1]); return hvThreadUpd(); }
   if (it.w && !HV_RAW[it.w] && !it.a && !hvLive(it.w)) return;   /* nobody there to say it (the ask is always sent) */
-  const m = hvLog(it.w, it.t, it.k); if (it.a) m.a = 1;
+  const m = hvLog(it.a ? hvBy(it.w) : it.w, it.t, it.k); if (it.a) m.a = 1;
   if (it.hd && H.cur === it.k && !(H.doneK && H.doneK[it.k])) { H.head = hvIsOpen() ? 0 : 1; H.headBack = hvIsOpen() ? it.k : 0; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop'); }
-  if (it.nf) hvNote(it.nf, it.w, it.t); hvThreadUpd();
+  if (it.nf) hvNote(it.nf, m.w, it.t); hvThreadUpd();
 }
 function hvPump() {
   if (hvTm) return; if (scMid()) { if (!hvScene()) return; }   /* W331: a scene is being told; the queue waits for its end */
@@ -147,7 +151,7 @@ function hvPump() {
   while (H.pend.length && H.pend[0].w && !HV_RAW[H.pend[0].w] && !H.pend[0].a && !hvLive(H.pend[0].w)) H.pend.shift();
   if (!H.pend.length) { hvTy = null; hvLast = null; hvThreadUpd(); return; }
   if (H.pend[0].hold && !hvIsOpen()) { hvTy = null; hvLast = null; hvHoldNote(); hvHead(); hvThreadUpd(); return; }   /* 3D.565, 17 Dec: the opener waits for the player to open the chat */
-  const it = H.pend[0]; hvTy = it.w && !HV_RAW[it.w] ? it.w : null; hvThreadUpd();
+  const it = H.pend[0]; hvTy = it.w && !HV_RAW[it.w] ? (it.a ? hvBy(it.w) : it.w) : null; hvThreadUpd();
   hvTm = setTimeout(() => { hvTm = 0; const G = S.hv; if (!G || !G.pend || G.pend[0] !== it || (it.hold && !hvIsOpen())) return hvPump(); G.pend.shift(); hvTy = null; hvPut(it); if (!G.pend.length) hvLast = null; hvPump(); }, hvWait(it));
 }
 function hvScene() {   /* W331: true when the queue may go on. Chat shut: the town plays the scene (scTick). Chat open: it goes on here, at the pace of a text */
@@ -185,7 +189,7 @@ function hvSend(k, extra) {
   if (!H.opened) { if (!H.msgs.length) hvOpen(!!(S.sc2 && S.sc2.charger)); else H.opened = 1; }   /* 16 Dec: a town that came through the new opening has heard Marcus's and Ben's first two lines out loud (the opening's end, the charger scene) */
   const lv = extra && /level (\d+)/.exec(extra), L = (T.pre || []).map((x) => ({ w: x[0], t: x[1] }));
   H.cur = k; H.head = 0; S.hvShow = null; hvHead();
-  L.push({ w: T.who, t: T.t, k, a: 1, hd: 1 }); (T.post || []).forEach((x) => L.push({ w: x[0], t: x[1] })); if (lv) L.push({ w: T.who, t: `We can't do it yet, though. We need to reach Haven level ${lv[1]} first.` });   /* the level lock is its own message: the ask stays clean */
+  L.push({ w: hvBy(T.who), t: T.t, k, a: 1, hd: 1 }); (T.post || []).forEach((x) => L.push({ w: x[0], t: x[1] })); if (lv) L.push({ w: hvBy(T.who), t: `We can't do it yet, though. We need to reach Haven level ${lv[1]} first.` });   /* the level lock is its own message: the ask stays clean */
   hvBurst(L);
 }
 function hvDone(k, gift, quiet) {
@@ -239,16 +243,16 @@ function hvHead() {   /* the chat head over the town, above the dock */
   if (H && H.headBack && !hvIsOpen()) { if (H.headBack === H.cur && !(H.doneK && H.doneK[H.cur]) && !S.hvShow) H.head = 1; H.headBack = 0; }   /* 17 Dec: an ask that came in while you read the thread waits over the town when you shut it */
   if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel || hvCmd() || hvSiteUp(H.cur)) { if (el) el.remove(); return; }   /* 3D.618 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
-  const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '');   /* 3D.539: the ask, not the last text */
+  const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '') + '|' + hvBy(T.who);   /* 3D.539: the ask, not the last text */
   const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }
   if (el.dataset.sig === sig) return; el.dataset.sig = sig;   /* only redraw when the text changes */
-  el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace(T.who, 40)}<span class="t">${esc(last ? last.t : T.t)}<small>${T.who} · The Haven</small></span></button><span class="hvBs">${T.how ? '<button id="hvHow">how?</button>' : ''}${T.show ? '<button class="go" id="hvShowB">Show me</button>' : '<button id="hvOk">ok</button>'}</span>`;
+  el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace(hvBy(T.who), 40)}<span class="t">${esc(last ? last.t : T.t)}<small>${esc(hvBy(T.who))} · The Haven</small></span></button><span class="hvBs">${T.how ? '<button id="hvHow">how?</button>' : ''}${T.show ? '<button class="go" id="hvShowB">Show me</button>' : '<button id="hvOk">ok</button>'}</span>`;
   $('hvOpen').onclick = () => showHaven(); if ($('hvHow')) $('hvHow').onclick = () => { hvAsk(); showHaven(); };
   if ($('hvShowB')) $('hvShowB').onclick = () => hvShowMe(); if ($('hvOk')) $('hvOk').onclick = () => { H.head = 0; hvHead(); };
   const d = $('lmenu'); if (d) { const t = d.getBoundingClientRect().top; if (t > 0) el.style.bottom = Math.round(innerHeight - t + 10) + 'px'; }
 }
 function hvAsk() { const H = hv(), k = H.cur, T = HV[k]; if (!T || H.asked[k]) return; H.asked[k] = 1; const L = [{ w: 'me', t: 'how?' }];
-  T.how.forEach((l) => L.push(typeof l === 'string' ? { w: T.who, t: l, k } : { w: l[0], t: l[1], k })); if (T.snip) L.push({ w: 'snip', t: T.snip.join('|'), k }); hvBurst(L); }
+  T.how.forEach((l) => L.push(typeof l === 'string' ? { w: hvBy(T.who), t: l, k } : { w: l[0], t: l[1], k })); if (T.snip) L.push({ w: 'snip', t: T.snip.join('|'), k }); hvBurst(L); }
 function hvShowMe() { const H = hv(), T = HV[H.cur]; if (!T || !T.show) return; if (!hasApp(T.show[0])) appInstall(T.show[0]); S.hvShow = T.show.slice(); H.head = 0; H.headBack = 0; hvHead(); closeP(); hvRing(); }
 function hvRing() {   /* one lime ring on the thing to tap; the dock icon first, then the building inside Build */
   let r = $('hvRing'); if (S.hvShow && S.hv && hvSiteUp(S.hv.cur)) S.hvShow = null; const sh = S.hvShow; if (!phoneOn() || !sh || LES || titleOn || cardOpen()) { if (r) r.remove(); return; }   /* a card on top: no ring until it goes */
@@ -345,7 +349,7 @@ function hvWire() {
 function showHaven(back) {
   if (!FILES_D && (S.hv && S.hv.msgs || []).some((m) => m.w === 'paper')) return filesData().then(() => showHaven(back));
   endBuildMode(true); closeP(); hvRing(); const H = hv(), core = hvRows(true), ty = hvRows().slice(core.length); hvBack = back;
-  $('ib').innerHTML = `<div class="msThread hvThread"><div class="txHd"><span class="hvGrp">${['Marcus', 'Lena', 'Amy', 'Ben'].map((n) => hvFace(n, 22)).join('')}</span><div class="txWho"><b>The Haven</b><small>Marcus, Lena, Amy, Ben, you</small></div></div><div class="txList">${core}${ty ? `<div class="hvTyW">${ty}</div>` : ''}</div>${hvChips()}</div>`; hvCore = core;
+  $('ib').innerHTML = `<div class="msThread hvThread"><div class="txHd"><span class="hvGrp">${['Marcus', 'Lena', 'Amy', 'Ben'].filter((n) => !hvGone(n)).map((n) => hvFace(n, 22)).join('')}</span><div class="txWho"><b>The Haven</b><small>${['Marcus', 'Lena', 'Amy', 'Ben'].filter((n) => !hvGone(n)).concat('you').join(', ')}</small></div></div><div class="txList">${core}${ty ? `<div class="hvTyW">${ty}</div>` : ''}</div>${hvChips()}</div>`; hvCore = core;
   $('ib').querySelectorAll('[data-lv]').forEach((c) => { c.onclick = () => lvPlay(c.dataset.lv, true, back); });
   $('ib').querySelectorAll('[data-ph]').forEach((c) => { c.querySelector('button').onclick = () => phoneOpen(c.dataset.ph, 'chat', back); });
   $('ib').querySelectorAll('[data-pp]').forEach((c) => { const id = c.dataset.pp; c.querySelector('button').onclick = () => (paperScanned(id) ? showPaper(id.split('.')[0], +id.split('.')[1], () => showHaven(back)) : scanPaper(id, back)); });
@@ -437,7 +441,7 @@ const OBJ_MISSION = {
   expedition: () => OBJ_GUIDE['Go Out There'](),
   friends: () => ({ reqs: [], spots: bSpots(['lounge', 'canteen']), act: null, tip: 'Survivors make friends while eating, relaxing and fighting side by side.' }),
   stockpile: () => { const g = S.mission ? S.mission.goal : 40; return { reqs: [{ label: `Food ${g}`, ok: S.food >= g, detail: `${Math.floor(S.food)} now` }, { label: `Water ${g}`, ok: S.water >= g, detail: `${Math.floor(S.water)} now` }, { label: `Storage room for ${g}`, ok: supplyCap() >= g, detail: `cap ${supplyCap()}` }], spots: bSpots(['storage']), act: null }; },
-  seal: () => { const gaps = findGaps(), wd = Wd.WALL_DEFS.wood; return { reqs: [{ label: gaps.length ? `${gaps.length} gap${gaps.length > 1 ? 's' : ''} found` : 'No gaps left', ok: !gaps.length, detail: gaps.some((g) => g.label === 'gate') ? 'a road needs a Gate, not a wall' : 'zombies walk in through them' }, { label: `Wood for ${gaps.length} wall${gaps.length === 1 ? '' : 's'}`, ok: (S.wood || 0) >= gaps.length * wd.wood, detail: `about 🪵 ${gaps.length * wd.wood}, you have ${Math.floor(S.wood || 0)}` }],
+  seal: () => { const gaps = findGaps(), wd = Wd.WALL_DEFS.wood; return { reqs: [{ label: gaps.length ? `${gaps.length} gap${gaps.length > 1 ? 's' : ''} found` : outsideB().length ? `No gaps left, ${outsideB().length} outside` : 'No gaps left', ok: !gaps.length, detail: gaps.some((g) => g.label === 'gate') ? 'a road needs a Gate, not a wall' : 'zombies walk in through them' }, { label: `Wood for ${gaps.length} wall${gaps.length === 1 ? '' : 's'}`, ok: (S.wood || 0) >= gaps.length * wd.wood, detail: `about 🪵 ${gaps.length * wd.wood}, you have ${Math.floor(S.wood || 0)}` }],
     spots: gaps, act: { label: gaps.some((g) => g.label === 'gate') ? 'Place walls / gates' : 'Place walls', fn: () => showGaps() } }; },
 };
 function currentObjective() {
@@ -458,9 +462,13 @@ function showObjMarks(spots) { objMarks = { spots, until: performance.now() + 12
 const GAP_MAX = 12;
 const gapCount = () => { const n = findGaps(GAP_MAX).length; return { n, txt: n >= GAP_MAX ? GAP_MAX + '+' : String(n) }; };
 const gapAt = (g) => g.edge ? (g.edge.s === 'v' ? { x: g.edge.x, y: g.edge.y + .5 } : { x: g.edge.x + .5, y: g.edge.y }) : { x: g.x + .5, y: g.y + .5 };
+/* the buildings a closed wall leaves out: "No gaps left" alone told the player the town was safe */
+const outsideB = () => Wd.perimeter(world).outsideB;
+function outsideText() { const o = outsideB(), nm = [...new Set(o.map((b) => DEFS[b.type].name))], many = o.length > 1; return o.length ? `The wall is closed, but ${o.length} building${many ? 's stand' : ' stands'} outside it: ${nm.slice(0, 3).join(', ')}${nm.length > 3 ? ' and more' : ''}. Move ${many ? 'them' : 'it'} inside, or build a wall around ${many ? 'them' : 'it'}.` : ''; }
+function outsideGo() { const b = outsideB()[0]; if (b) centerOn(b.x + b.w / 2, b.y + b.h / 2); }
 function showGaps() {
   closeP(); if (!findGaps(1).length && shutIn()) { showNoGate(); return; } startTool({ kind: 'wall', wtype: 'wood' }); const g = gapSpots(); objMarks = { spots: g, gaps: g.length, until: Infinity, t: performance.now() };
-  if (!g.length) { say('No gaps: the wall ring is closed.'); return; }
+  if (!g.length) { say(outsideText() || 'No gaps: the wall ring is closed.'); outsideGo(); return; }
   if (edgeOn()) edgePlanBar(); const p = gapAt(g[0]); centerOn(p.x, p.y); say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''}: tap a glowing line to ${g.length === 1 && g[0].label === 'gate' ? 'put a gate in' : 'wall'} it, then Confirm.`);
 }
 const gapGateUp = () => allWalls().some((w) => w.type === 'gate' && !w.broken), gapGateIn = () => gapGateUp() || [...edgePlan.values()].some((p) => p.type === 'gate' && p.op !== 'del');
@@ -488,7 +496,7 @@ function gapMarksTick() {   /* the marks stay while the wall tool is open and fo
   if (objMarks.gate) { if (!shutIn()) { if (gapGateIn()) say('The gate is in. Your people can get in and out.', true); objMarks = null; if (edgeOn()) edgePlanBar(); } return; }
   const g = gapSpots(); if (g.length >= objMarks.gaps) { objMarks.spots = g; return; }
   objMarks.spots = g; objMarks.gaps = g.length;
-  if (!g.length) { if (shutIn() && !LES) { showNoGate(); return; } say('Wall ring closed. No gaps left.', true); objMarks = null; if (edgeOn()) edgePlanBar(); return; }
+  if (!g.length) { if (shutIn() && !LES) { showNoGate(); return; } const o = outsideText(); say(o || 'Wall ring closed. No gaps left.', true); if (o) outsideGo(); objMarks = null; if (edgeOn()) edgePlanBar(); return; }
   say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''} left.${g.length === 1 && g[0].label === 'gate' ? ' It takes a Gate, so your people can get in and out.' : ''}`); if (edgeOn()) edgePlanBar(); const p = gapAt(g[0]); centerOn(p.x, p.y);
 }
 /* ---------------- V2.35 resource panel: tap food / water / scrap in the top-left plaque ---------------- */
@@ -531,10 +539,10 @@ function advisorTips() {
   for (const k of ['food', 'water']) { const e = E[k]; if (e.net < -1e-6 && e.days < 3) add('short' + k, 90 - e.days * 10, k === 'food' ? '🥕' : '💧', `${RES_TITLE[k]} runs out in about ${e.days < 1 ? Math.max(1, Math.round(e.days * 24)) + ' h' : e.days.toFixed(1) + ' days'}`, () => showResource(k)); }
   { const full = world.buildings.filter((b) => TAP_COLLECT && b.trayFull && (b.bonus || 0) >= 1); if (full.length) add('tray', full.some((b) => (b.bonusRes === 'water' || b.bonusRes === 'food') && E[b.bonusRes].days < 3) ? 95 : 75, '👆', full.length === 1 ? `${DEFS[full[0].type].name} is full: tap its bubble to collect` : `${full.length} buildings are full: tap their bubbles to collect`, () => { const b = full[0]; closeP(); centerOn(b.x + b.w / 2, b.y + b.h / 2); }); }   /* 3D.30 */
   const up = upkeepTotal(); if (S.mat + (S.wood || 0) < up) add('upkeep', 70, '⚙', `Not enough wood and scrap for tonight's upkeep (${f1(up)})`, () => showResource('mat'));
-  for (const b of world.buildings) { const d = DEFS[b.type]; if (!d.slot || b.staff || !FAMRES(d.fam)) continue; const free = S.sv.find((q) => (STAFF_JOBS[d.fam] || []).includes(q.job) && !q.post && q.hp > 0); add('staff' + b.x + ',' + b.y, 60, '👷', free ? `${d.name} has no worker: ${free.name} could take it` : `${d.name} has no ${(STAFF_JOBS[d.fam] || []).join(' or ')}: change someone's profession`, () => showBuildingInfo(b)); }
+  for (const b of world.buildings) { const d = DEFS[b.type]; if (!d.slot || b.staff || !FAMRES(d.fam)) continue; const free = S.sv.find((q) => (STAFF_JOBS[d.fam] || []).includes(q.job) && !q.post && q.hp > 0); add('staff' + b.x + ',' + b.y, 60, '👷', free ? `${d.name} has no worker: ${free.name} could take it` : `${d.name} has no ${(STAFF_JOBS[d.fam] || []).join(' or ')}: change someone's profession`, () => showBuildingInfo(b, 'overview')); }
   if (!S.lvUp && (S.rankReady || (rankConds() && rankConds().every((r) => r.ok)))) add('rank',   /* 3D.478 bug B45: not while the level-up is already running */ 85, '⭐', 'The Haven can reach the next level', () => showUpgrade('rank'));
   if (wallCount() >= 8 && !Wd.perimeter(world).sealed) { const g = gapCount(); if (g.n) add('gaps', 45, '🧱', `Your wall ring has ${g.txt} gap${g.n > 1 ? 's' : ''}`, () => showGaps()); }
-  if (!LES && shutIn()) add('noGate', 88, '🚪', 'Your wall has no gate: people inside can\'t get out', () => showNoGate());
+  if (!LES && shutIn()) add('noGate', 88, '🚪', (hasGate() ? 'A walled yard has no gate' : 'Your wall has no gate') + ': people inside can\'t get out', () => showNoGate());
   { const n = unhoused().length, c = campCap(), eb = world.buildings.filter((b) => isHousing(b) && !b.burnt && (b.res || []).length < cap(b));   /* 3D.30 housing */
     if (n && eb.length) add('emptyBeds', 55, '🛏', `${eb.reduce((a, b) => a + cap(b) - (b.res || []).length, 0)} empty bed${eb.length > 1 || cap(eb[0]) - (eb[0].res || []).length > 1 ? 's' : ''}: choose who moves in`, () => showResidents(eb[0]));
     else if (c && n > c) add('campFull', 65, '⛺', `Camp is over capacity: ${n}/${c}. Build housing`, () => { bCat = 'live'; showBuild(); }); }
@@ -714,13 +722,13 @@ function lesDraw() {
   if (LES.end) {
     const sig = 'end'; ['lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
     if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = 'end';
-      c.innerHTML = `<div class="lsTop">${hvFace(T.who, 34)}<span class="lsAsk">${esc(T.who)}: ${esc(T.t)}</span></div><div class="lsDone"><i>✓</i><b>${LES_END[LES.b] ? esc(lesName()) : LES.b === 'demo' ? "That's Demolish" : esc(lesName()) + (LES.b === 'move' ? ' moved' : lesExp() ? ' sent' : lesWall() ? ' is up' : ' marked')}</b></div><div class="lsSub">${LES_END[LES.b] ? LES_END[LES.b][1] : LES.b === 'move' ? 'Moving is free. ↻ turns a building, so its door faces where you want.' : LES.b === 'demo' ? 'Taking something down gives back half its wood and scrap. A site you change your mind about comes off the same way.' : lesExp() ? 'They come back on their own, even with the game closed.' : LES.b === 'hq' ? 'They put it up themselves. You just point.' : LES.k === LES_FENCE && lesFenceMore() ? `Still open: ${lesGaps()}. Close the fence before the first boss night: Build, then Wood Fence.` : LES.k === LES_FENCE && !findGaps(1).length ? 'The fence has no gaps left.' : lesWall() ? 'Each piece goes up as soon as you confirm.' : 'They carry the wood over and build it. You just point.'}</div><button class="act go" id="lesPlay">Play</button>`;
+      c.innerHTML = `<div class="lsTop">${hvFace(hvBy(T.who), 34)}<span class="lsAsk">${esc(hvBy(T.who))}: ${esc(T.t)}</span></div><div class="lsDone"><i>✓</i><b>${LES_END[LES.b] ? esc(lesName()) : LES.b === 'demo' ? "That's Demolish" : esc(lesName()) + (LES.b === 'move' ? ' moved' : lesExp() ? ' sent' : lesWall() ? ' is up' : ' marked')}</b></div><div class="lsSub">${LES_END[LES.b] ? LES_END[LES.b][1] : LES.b === 'move' ? 'Moving is free. ↻ turns a building, so its door faces where you want.' : LES.b === 'demo' ? 'Taking something down gives back half its wood and scrap. A site you change your mind about comes off the same way.' : lesExp() ? 'They come back on their own, even with the game closed.' : LES.b === 'hq' ? 'They put it up themselves. You just point.' : LES.k === LES_FENCE && lesFenceMore() ? `Still open: ${lesGaps()}. Close the fence before the first boss night: Build, then Wood Fence.` : LES.k === LES_FENCE && !findGaps(1).length ? 'The fence has no gaps left.' : lesWall() ? 'Each piece goes up as soon as you confirm.' : 'They carry the wood over and build it. You just point.'}</div><button class="act go" id="lesPlay">Play</button>`;
       $('lesPlay').onclick = () => lesStop(false); }
     return;
   }
   const [n, of, words, tg, map] = lesStep(), sig = `${n}|${words}`; if (LES.end) return;   /* the step itself can end the lesson (Demolish: Done) */
   if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = LES.low ? 'low' : '';
-    c.innerHTML = `<div class="lsTop">${hvFace(T.who, 34)}<span class="lsAsk">${esc(T.who)}: ${esc(T.t)}</span><button id="lesSkip">Skip</button></div><div class="lsStep"><span class="lsN">${n}/${of}</span><b>${esc(words)}</b></div>${LES.run ? '<div class="lsSub">Tap the next zombie to send them at it.</div>' : ''}<div class="lsDots">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'd' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
+    c.innerHTML = `<div class="lsTop">${hvFace(hvBy(T.who), 34)}<span class="lsAsk">${esc(hvBy(T.who))}: ${esc(T.t)}</span><button id="lesSkip">Skip</button></div><div class="lsStep"><span class="lsN">${n}/${of}</span><b>${esc(words)}</b></div>${LES.run ? '<div class="lsSub">Tap the next zombie to send them at it.</div>' : ''}<div class="lsDots">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'd' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
     $('lesSkip').onclick = () => { if (LES && LES.b === 'burn' && lesPile()) { const x = document.querySelector('#eventModal button[data-i="1"]'); if (x) x.click(); } endBuildMode(true); closeP(); lesStop(true); }; }
   if (map && n === 4 && !lesWall() && !lesTool() && LES.spot && !LES.cen) { LES.cen = 1; const d = DEFS[LES.b]; centerOn(LES.spot.x + d.w / 2, LES.spot.y + d.h / 2); }
   if ((n === 2 || LES.b === 'gear') && tg && tg.scrollIntoView && LES.sc !== sig) { LES.sc = sig; tg.scrollIntoView({ block: LES.b === 'gear' ? 'center' : 'nearest' }); }
