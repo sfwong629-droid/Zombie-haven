@@ -44,6 +44,8 @@ const Q = require('./lib'), path = require('path');
   await confirm();
   out.sides = await p.evaluate((B) => { const E = ZH.world.edges, c = (f) => [...E.values()].filter(f).length; return { top: c((e) => e.s === 'h' && e.y === B.y0), bottom: c((e) => e.s === 'h' && e.y === B.y1 + 1), left: c((e) => e.s === 'v' && e.x === B.x0), right: c((e) => e.s === 'v' && e.x === B.x1 + 1) }; }, B);
   const ring = await st(); out.ring = { n: ring.n, expect: 2 * (B.x1 - B.x0 + 1) + 2 * (B.y1 - B.y0 + 1), sealed: ring.sealed, plan: await planN() };
+  /* 24 Dec: a ring closed with no gate opens the Gate tool on its best piece (review_fixes_check): back to the fence and the view the taps below were written for */
+  out.offersGate = await p.evaluate((c) => { const g = ZH.sel && ZH.sel.wtype; ZH.cam.x = c[0]; ZH.cam.y = c[1]; ZH.startTool({ kind: 'wall', wtype: 'wood' }); return g; }, cam0); if (out.offersGate !== 'gate') bad.push('a ring closed with no gate did not offer one: ' + out.offersGate);
   /* a run across the HQ's doorway line leaves the doorway out */
   const dl = await p.evaluate(() => { const W = window.ZHWorld, b = ZH.world.buildings[0], t = W.approachTile(b), i = { x: Math.max(b.x, Math.min(b.x + b.w - 1, t.x)), y: Math.max(b.y, Math.min(b.y + b.h - 1, t.y)) }; return W.edgeOf(i.x, i.y, t.x, t.y); });
   if (dl.s === 'h') await drag({ x: dl.x - 1, y: dl.y }, { x: dl.x + 2, y: dl.y }); else await drag({ x: dl.x, y: dl.y - 1 }, { x: dl.x, y: dl.y + 2 });
@@ -52,7 +54,7 @@ const Q = require('./lib'), path = require('path');
   await p.evaluate(() => ZH.startTool({ kind: 'wall', wtype: 'gate' })); const gx = Math.floor((B.x0 + B.x1) / 2); await tap(gx + .5, B.y1 + .9); out.gatePlanned = await has('h', gx, B.y1 + 1); await confirm(); out.gate = await has('h', gx, B.y1 + 1);
   out.sealedWithGate = (await st()).sealed;
   /* Demolish takes a piece away (two taps) */
-  await p.evaluate(() => ZH.startTool({ kind: 'demolish' })); await tap(B.x0 + 3.5, B.y1 + .9); await tap(B.x0 + 3.5, B.y1 + .9); out.demolished = await has('h', B.x0 + 3, B.y1 + 1);
+  await p.evaluate(() => ZH.startTool({ kind: 'demolish' })); for (let i = 0; i < 4 && await has('h', B.x0 + 3, B.y1 + 1); i++) await tap(B.x0 + 3.5, B.y1 + .9);   /* the second tap counts within 4 s; a tap can take 3 s in the cloud */ out.demolished = await has('h', B.x0 + 3, B.y1 + 1);
   /* too little wood: a run of 6 planned with wood for 2 builds 2 on Confirm, 4 stay planned; leaving the tool throws them away */
   await p.evaluate(() => { ZH.S.wood = 2.4; ZH.startTool({ kind: 'wall', wtype: 'wood' }); }); const n0 = (await st()).n; await drag({ x: B.x0 + 1, y: B.y0 + 3 }, { x: B.x0 + 7, y: B.y0 + 3 }); await confirm();
   out.short = { built: (await st()).n - n0, left: await planN() }; await p.evaluate(() => ZH.endBuildMode()); out.short.afterLeave = await planN();

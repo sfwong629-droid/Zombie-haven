@@ -546,7 +546,7 @@ function showJobs(back, tab) {   /* More > Jobs: who does what, who can be promo
 }
 function perimText() {
   const p = Wd.perimeter(world); if (!p.walls) return 'No walls yet: zombies walk straight in.';
-  return `${p.walls} wall tiles, ${p.gates} gate${p.gates === 1 ? '' : 's'}: ` + (p.sealed ? '<b style="color:var(--good)">SEALED</b>' : '<b style="color:var(--bad)">OPEN</b>' + (p.ring ? `<div class="sm">Only ${p.inside} of ${p.total} buildings are inside a closed wall${p.inside >= Math.ceil(p.total * .75) ? ' and the HQ is not' : ''}. Sealed means the HQ and at least 3 in 4 buildings: wall the outer line.</div>` : '') + ((() => { const g = findGaps(GAP_MAX); return g.length ? `<div class="sm">${g.length}${g.length >= GAP_MAX ? '+' : ''} gap${g.length > 1 ? 's' : ''}${g.some((q) => q.why) ? ': ' + [...new Set(g.map((q) => q.why).filter(Boolean))].slice(0, 3).join(' · ') : ' in the wall ring'}</div><button class="act" id="perGaps">Show the gaps</button>` : '<span class="sm">(close every gap)</span>'; })())) + (p.weakest ? `<div class="sm">Weakest: ${Math.ceil(p.weakest.hp)}/${p.weakest.max} HP</div>` : '');
+  return `${p.walls} wall tiles, ${p.gates} gate${p.gates === 1 ? '' : 's'}: ` + (p.sealed ? '<b style="color:var(--good)">SEALED</b>' + (shutIn() ? '<div class="sm">No gate: people inside can\'t get out.</div><button class="act" id="perGaps">Add a gate</button>' : '') : '<b style="color:var(--bad)">OPEN</b>' + (p.ring ? `<div class="sm">Only ${p.inside} of ${p.total} buildings are inside a closed wall${p.inside >= Math.ceil(p.total * .75) ? ' and the HQ is not' : ''}. Sealed means the HQ and at least 3 in 4 buildings: wall the outer line.</div>` : '') + ((() => { const g = findGaps(GAP_MAX); return g.length ? `<div class="sm">${g.length}${g.length >= GAP_MAX ? '+' : ''} gap${g.length > 1 ? 's' : ''}${g.some((q) => q.why) ? ': ' + [...new Set(g.map((q) => q.why).filter(Boolean))].slice(0, 3).join(' · ') : ' in the wall ring'}</div><button class="act" id="perGaps">Show the gaps</button>` : '<span class="sm">(close every gap)</span>'; })())) + (p.weakest ? `<div class="sm">Weakest: ${Math.ceil(p.weakest.hp)}/${p.weakest.max} HP</div>` : '');
 }
 function expandInfo() { const t = (S.terr || 0) + 1, n = Wd.TERRITORY[t]; return n ? { n, hqOk: t <= hqTier(), ok: t <= hqTier() && S.ren >= n.ren && canPay(bCost(n)) } : null; }
 function expandTerritory() {   /* V2.13: more land to build on, more zombies to hold off */
@@ -574,7 +574,8 @@ const tpTile = (k, ic, t, v, bad, fix, label) => `<div class="tpT${bad ? ' bad' 
 function wallTile() {   /* the walls in two words, and what the button does: build the first fence, or go to the gaps */
   const p = Wd.perimeter(world), br = allWalls().filter((w) => w.broken).length;
   if (!p.walls) return tpTile('walls', 'wall', 'Walls', 'None', true, 'wall', 'Build');
-  if (!p.sealed) { const g = gapCount(); return tpTile('walls', 'wall', 'Walls', g.n ? `${g.txt} gap${g.n === 1 ? '' : 's'}` : 'Open', true, g.n ? 'gaps' : ''); }
+  if (!p.sealed) { const g = gapCount(); if (g.n || !shutIn()) return tpTile('walls', 'wall', 'Walls', g.n ? `${g.txt} gap${g.n === 1 ? '' : 's'}` : 'Open', true, g.n ? 'gaps' : ''); }
+  if (shutIn()) return tpTile('walls', 'wall', 'Walls', 'No gate', true, 'gaps');
   return tpTile('walls', 'wall', 'Walls', br ? `${br} broken` : 'Closed', br > 0);
 }
 function townPhoneHtml(st) {
@@ -613,7 +614,7 @@ function townPhoneWire() {   /* the title and the way back, and the taps the old
   const pg = TP_PAGE[tTab]; showPanel(pg ? pg[0] : 'Town', pg ? (pg[1] ? () => showTown(pg[1]) : showSurvivors) : null); if (pg) $('pBack').dataset.t = pg[2];
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   on('tDef', () => showTown('defense')); on('tFight', () => showTown('fight')); on('tPol', () => showTown('policy')); on('tEvents', () => showUpgrade('events')); on('tUnpaid', () => showResource('mat'));
-  const T = { food: () => showResource('food'), water: () => showResource('water'), beds: () => buildDetail('tent', () => showTown('overview')), walls: () => { if (gapCount().n) showGaps(); else say('The wall ring is closed.'); }, fighters: () => { PF.f = 'all'; showSurvivors(); }, ammo: () => showInventory(), ex: () => showTown('fight') };
+  const T = { food: () => showResource('food'), water: () => showResource('water'), beds: () => buildDetail('tent', () => showTown('overview')), walls: () => { if (gapCount().n || shutIn()) showGaps(); else say('The wall ring is closed.'); }, fighters: () => { PF.f = 'all'; showSurvivors(); }, ammo: () => showInventory(), ex: () => showTown('fight') };
   $('ib').querySelectorAll('[data-tile]').forEach((e) => { e.onclick = (ev) => { if (ev.target.closest('button')) return; const k = e.dataset.tile, f = e.querySelector('[data-fill]'); if (k === 'walls' && f) f.click(); else T[k](); }; });
 }
 let tTab = 'overview';

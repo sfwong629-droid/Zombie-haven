@@ -155,9 +155,9 @@ function showValley() {
       + (loot && !P[3] ? `<div class="vmBrings"><span>Brings</span>${loot}</div>` : '') + (P[3] ? facActs(P[3]) : '') + (go ? `<div class="vmBtns">${go}</div>` : '') + '</div>'; }
   const nL = (S.leads || []).length;
   const mv = vmMoving();
-  $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div>${card}</div>`
+  $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div></div>${card ? `<div class="vmDock">${card}</div>` : ''}`
     + `<div class="vmChips"><button class="vmChip" id="vmLeads"${nL ? '' : ' disabled'}>${vmIc('search', 18)}${nL ? `${nL} lead${nL > 1 ? 's' : ''}` : 'No leads'}</button>${S.trip ? `<button class="vmChip" id="vmTrip">${vmIc('boot', 18)}Squad out</button>` : S.lastTrip ? `<button class="vmChip" id="vmLast">${vmIc('boot', 18)}Last trip</button>` : ''}</div></div>`;
-  showPanel('Explore');
+  showPanel('Explore'); vmSee();
   $('ib').querySelectorAll('[data-vm]').forEach((b) => { b.onclick = () => { vmCard = vmCard === b.dataset.vm ? null : b.dataset.vm; showValley(); }; });
   for (const [id, fn] of [['quarClean', () => quarClean()], ['pkBuy', () => buyPickles()], ['stBuy', () => buySteel()]]) { const b = $(id); if (b) b.onclick = () => { fn(); showValley(); }; }
   { const x = $('vmX'); if (x) x.onclick = () => { vmCard = null; showValley(); }; }
@@ -165,6 +165,10 @@ function showValley() {
   for (const id of ['vmSquad', 'vmTrip']) { const b = $(id); if (b) b.onclick = () => { expSel.tripView = true; showExpedition(); }; }
   { const l = $('vmLast'); if (l) l.onclick = () => say(`Last trip: ${EXP_DEFS[S.lastTrip.dest].name}${S.lastTrip.lost.length ? ' · lost ' + S.lastTrip.lost.join(', ') : ''}`, true); }
   { const g = $('vmGo'); if (g) g.onclick = () => { const id = vmCard, P = VM_P[id]; if (P[3]) expSel.force = id; else { const ld = (S.leads || []).find((l) => l.dest === id); if (ld) expSel.lead = ld.id; } expSel.plan = true; expSel.ids = null; showExpedition(); }; }
+}
+function vmSee() {   /* the card stays at the foot of the sheet however tall the map is (a laptop's sheet shows part of it); the tapped place moves up from behind it */
+  const ib = $('ib'), c = ib.querySelector('.vmCard'), p = ib.querySelector('.vmPin.sel'); if (!c || !p) return; const d = p.getBoundingClientRect().bottom + 10 - c.getBoundingClientRect().top; if (d > 0) ib.scrollTop += d;
+  const up = ib.getBoundingClientRect().top + 4 - c.getBoundingClientRect().top; if (up > 0) ib.scrollTop -= up;   /* a phone on its side: the card fills the sheet; its name and X stay in view */
 }
 function showExplore() { expSel.plan = false; expSel.force = null; expSel.tripView = false; showExpedition(); }   /* the Explore button and the trip chip: the map first */
 function showExpedition() {
