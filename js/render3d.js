@@ -4375,7 +4375,7 @@ function gloomLamps(A, H) { const t = performance.now() / 1000;
     else { const n = Math.sin(t * 13 + L.seed) * Math.sin(t * 7.3 + L.seed * 2) + Math.sin(t * .9 + L.seed); o = n < -.55 ? .03 : n < -.35 ? .16 : .44 + .08 * Math.sin(t * 40 + L.seed); }
     L.m.material.opacity = o; } }
 /* everything scattered on the map, for cullForest */
-const shInst = (g) => { const l = []; g.traverse((o) => { if (o.isInstancedMesh && !o.userData.hull) l.push(o); }); cullKey = ''; return l; };
+const shInst = (g) => { const l = []; g.traverse((o) => { if (o.isInstancedMesh && !o.userData.hull) l.push(o); }); cullKey = ''; nrmSkipT = 0; snowScan = 0; return l; };   /* and at once: which things get no ink, and which carry snow (new trees had ghost outlines for a moment, and their snow came late) */
 /* 3D.114 the stronghold arena v2: rooms, door gaps with real doors, barricades and snares, built off the town map */
 let arena = null;
 /* ---- what each stronghold is made of. out = its open-air rooms, edge = what stands round them, up/low = wall paint, fl = floor kinds, roof, items on the walls, mood = [sky, ambient colour, ambient, sun colour, sun, lamp] */
