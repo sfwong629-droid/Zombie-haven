@@ -135,6 +135,11 @@ const zPw = (z) => (z.pw || 1) * (!z.human && !z.dh && !isNight() ? DAY_WEAK : 1
    for hours. Now nothing new joins while the boss lives, killing the boss breaks the horde (its followers flee and the rest of the night is
    quiet), and at dawn the followers leave with the boss. */
 function mobScatter() { for (const z of S.z) if (z.hp > 0 && !z.human && z.mob && z.type !== 'boss') z.mob = false; }   /* 3D.296 bug A12 (owner, 19 Nov: zombies never walk away): the boss's mob no longer flees; it stops being the boss's mob and fights on until killed */
+function bossDown(z, s) {   /* a boss is dead, whoever or whatever killed it (s: the fighter, or null for a trap, a mine or a fence): the loot, the count that ends the night (bossWatch) and the story it carries */
+  if (z.paid) return; z.paid = true; if (z.helix) helixStalkerDown(); if (z.alpha) { const F = fac('hollow'); F.goneUntil = S.day + 60; F.alphaDay = 0; F.int = 0; setTimeout(() => earnBanner('faction', 'The Alpha fell. The Hollow have lost their flock.'), 900); } 
+  { const pool = ['katana', 'kevlar', 'shotgun', 'rifle', 'military', 'riot', 'crossbow', 'dogtags'], it = pool[Math.floor(rnd() * pool.length)]; dropBag(z.w, 15, s, { meds: 2, fuel: 2, cloth: 2, ...(rnd() < .7 ? { item: it } : {}) }, 'epic'); } S.bossKills = (S.bossKills || 0) + 1; screenToast('☠ BOSS DEFEATED'); SFX('reward');
+}
+function trapBossDown() { for (const z of S.z) if (z.type === 'boss' && z.hp <= 0 && !z.escaped && !z.zoo && !z.paid) { bossDown(z, null); const d = zombieTypes.boss; renownGain(d.ren, d.name + ' defeated'); say('The defences finished off the ' + d.name + '!'); } }
 function bossWatch() {
   if (S.bossOn == null || S.z.some((z) => z.type === 'boss' && z.hp > 0 && z.mode !== 'zleave')) return;
   const killed = (S.bossKills || 0) > S.bossOn; S.bossOn = null;
@@ -318,15 +323,19 @@ const mobCap = () => BIG_HORDE.cap[Math.min(3, Math.floor(((S.lvl || 1) - 1) / 5
    stand at once, and the rest come faster when there are many, so that a big horde has arrived within about 4.5 game hours. */
 const MOB_LVL = [0, 16, 24, 56, 64, 64, 64, 76, 88, 100, 112, 150, 170, 190, 210, 230, 240, 240, 240, 240, 240];
 /* 3D.616 (early-game balance, 20 Dec, tools/balance/early_dec20; owner, 22 Dec: "Start and make it go live"): levels 3 to 5 bring 56, 64 and 64 (were 32, 40, 48; level 6 has 64 too). With the crowd fix of 3D.615 on, 48 and 56 still left a level 3 boss night at about 0.4 people knocked down. Level 3 was too easy: a level 3 town lost nobody, even with the player doing nothing. */
-const bossMob = () => MOB_LVL[Math.max(1, Math.min(MOB_LVL.length - 1, S.lvl || 1))];
+/* the first boss night of a town (24 Dec; owner: "The first boss night was tough"): it was meant to be a small one (3D.299: at most 24 zombies, the gentle boss), but most towns are level 3 by day 4
+   and 3D.616 gave level 3 a horde of 56 and the full-strength boss. Now it is at most a level 2 boss night (24 zombies, the gentler boss); from the second one on it is the level's own. Studies can set ZH_BAL.first = 0. */
+const bossLvl = () => (((window.ZH_BAL || {}).first ?? 1) && (S.bossDay == null ? (S.lvl || 1) <= 5 : S.day - S.firstBoss <= 1) ? Math.min(2, S.lvl || 1) : S.lvl || 1);
+const bossMob = () => MOB_LVL[Math.max(1, Math.min(MOB_LVL.length - 1, bossLvl()))];
 const mobGap = () => Math.max(20, Math.min(BIG_HORDE.gap, Math.floor(4500 / Math.max(1, S.mobLeft0 || 1))));
-function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * ((S.lvl || 1) >= 3 && (S.lvl || 1) <= 5 ? BIG_HORDE.hp1 : BIG_HORDE.hp))); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
+function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * (bossLvl() >= 3 && bossLvl() <= 5 ? BIG_HORDE.hp1 : BIG_HORDE.hp))); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
 /* 3D.269 (owner, 21 Nov, W201 "a"): on the level's boss night the horde arrives first and the boss walks in behind it, when BOSS_LAST.share of
    the horde has come or BOSS_LAST.hours game hours have passed, whichever is first. Before, the boss led: the fighters killed him while most
    of his horde still waited outside, the horde then broke, and a boss night brought half the zombies wanted or fewer (08-BALANCE, section 12).
    A boss that is not the level's boss night (a crisis, a faction's boss, the last stand) still arrives with its group, as before. */
 const BOSS_LAST = { share: 2 / 3, hours: 2 };
 function hordeStart() {
+  if (S.bossDay == null && (S.lvl || 1) <= 5) S.firstBoss = S.day;
   const side = bcSide(), col = bcStart(side), a = col || dhPoint(side), mob = bossMob(), first = Math.max(1, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* W307 step 1: from the named side, as one packed column (10f-boss-column.js) */   /* Balance chat, 5 Dec (fix C): the first group counts who already stands, as every later one has since 3D.274 (boss nights stood 70 to 76 at level 11 and up) */ S.mobAt = [a[0], a[1]]; if (col) bcQueue(first); else for (let i = 0; i < first; i++) mobZombie(a);
   S.vanguard = { mob, left: mob - first, until: nowD() + BOSS_LAST.hours / 24 }; S.mobLeft0 = mob - first; S.mobLeft = 0; lureFire(); SFX('boss'); banner('☠ THE HORDE IS HERE');
   note('critical', `A horde of ${mob} zombies is coming down the ${bcSideName[side]} road. Something big walks behind it.`, { key: 'boss', icon: '☠', log: `A horde of ${mob} zombies comes at the Haven from the ${bcSideName[side]}. Its leader walks behind it.`, threats: true, live: () => !!S.vanguard }); S.alert = 2400;
@@ -336,7 +345,7 @@ function hordeStart() {
    1 to 14, now levels 1 to 5 (era 1); the first boss is always the Mutant up to level 2 (was day 4); raider kinds come by level (the Firebug
    from level 2, the Brute from level 3; were days 3, 4 and 6); the spawn speed's "threat" (set to day / 4 at each rank-up, so it kept the day
    count of that moment) is now a quarter of the level's day strength (hDay). Story timing (when factions are met, raids from day 4) is unchanged. */
-const ERA1_EARLY = (upTo) => (S.lvl || 1) <= upTo;
+const ERA1_EARLY = (upTo) => bossLvl() <= upTo;
 const threatNow = () => Math.floor(hDay() / 4);
 function spawnBoss(force, escort, lead) {   /* lead (3D.269): the horde is already here (hordeStart); the boss walks in where it came in and brings no first group */   /* 3D.261: escort = a boss that is not the level's boss night (a crisis, a faction's boss, the last stand): it brings a third of the level's horde, about what it brought before */
   const a = lead && S.mobAt ? S.mobAt : spawnPoint(), d = zombieTypes.boss, tr = S.terr || 0, ks = Object.keys(BOSS_KINDS).filter((k) => k !== S.lastBoss), bk = force || (ERA1_EARLY(2) ? 'mutant' : ks[Math.floor(rnd() * ks.length)]), K = BOSS_KINDS[bk]; if (!force) S.lastBoss = bk;
@@ -440,7 +449,7 @@ function rotBurst(z) {   /* 3D.80 Rotbomb: bursts when it dies. Hurts survivors 
   for (const o of S.z) if (o !== z && o.hp > 0 && !o.human && dist(o.w, z.w) < ROT_R) { o.hp -= 25; o.hitT = 9; }
   if (hurt) note('important', `💥 A Rotbomb burst and hurt ${hurt} ${hurt === 1 ? 'survivor' : 'survivors'}.`);
 }
-function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if (z.slowT > tick && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !lureStep(z)) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && z.mode !== 'zdig' && z.mode !== 'zsurface' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
+function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if (z.slowT > tick && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !(lureStep(z) || decoyStep(z))) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && z.mode !== 'zdig' && z.mode !== 'zsurface' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
 function zai0(z) {
   if (z.zoo) { z.moving = false; z.mode = 'zoo'; return; }   /* 3D.32 test page: stand still on display */
   if (z.human && z.para > 0) { z.para--; z.moving = false; return; }   /* 3D.107 hooked by a Lasher */
@@ -498,7 +507,7 @@ function zai0(z) {
     if (leapStart(z, wl)) return;   /* 3D.453 the Leaper clears a Wood Fence or a Gate */
     if (digStart(z, wl)) return;   /* 3D.540 the Digger goes under it */
     if (chLetGo(z)) return;   /* 10i-chase: the person it was after has moved on */
-    if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = z._zap = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
+    if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = z._zap = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ if (wl.spk && !z.human) { const k = Wd.WALL_DEFS.spk.dmg; z.hp -= k; z.hitT = 9; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } zNum(z, null, k, '', '#ffcf6a', 40); }   /* Wall Spikes: every blow on the wall costs the zombie */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
       if (wl.hp <= 0) wallBroken(wl); }
     let best = null, bd = 1.1; for (const s of S.sv) if (!farOff(s.w, z.w, bd) && s.hp > 0 && !svDH(s.mode)) {   /* 3D.566: someone just across the wall it is breaking is not a reason to stop */ const dd = dist(s.w, z.w); if (dd < bd && !insideBuilding(s) && !boxHid(s) && !wallSplit(z.w, s.w)) { bd = dd; best = s; } }
     if (best) { z.target = best; z.mode = 'zchase'; z.wallT = null; z.path = null; } return;
@@ -557,6 +566,11 @@ function zai0(z) {
 }
 /* ---------------- walls: zombies march, break segments, repairs, breach alert ---------------- */
 const wallSplit = (a, b) => !!world.edges && world.edges.size > 0 && !Wd.stepOk(world, Math.floor(a.x), Math.floor(a.y), Math.floor(b.x), Math.floor(b.y), true);   /* 3D.566: a standing wall (or gate) on the line between two points a step apart */
+function wallCut(a, b) {   /* the same for points a few tiles apart: a standing wall or shut gate on the straight line between them */
+  if (!(world.edges && world.edges.size) && !world.walls.size) return false; const n = Math.ceil(dist(a, b) / .1); let cx = Math.floor(a.x), cy = Math.floor(a.y);
+  for (let i = 1; i <= n; i++) { const x = Math.floor(a.x + (b.x - a.x) * i / n), y = Math.floor(a.y + (b.y - a.y) * i / n); if (x === cx && y === cy) continue; const w = Wd.wallAt(world, x, y); if ((w && !w.broken) || !Wd.stepOk(world, cx, cy, x, y, true)) return true; cx = x; cy = y; }
+  return false;
+}
 const wallAtTile = (x, y) => Wd.wallAt(world, x, y);   /* speed study: the numeric wall index (same answer) */
 function siegeGoal(z) {
   const d = zDef(z), elite = z.type === 'spitter' || z.type === 'brute' || z.type === 'boss';

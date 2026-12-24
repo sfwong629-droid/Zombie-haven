@@ -2143,7 +2143,7 @@ async def t_dailycheck(br, port, t):   # owner, 23 Dec: "for the worker to only 
 async def t_levelgoals(br, port, t):   # owner, 22 Dec: "does it even make sense now to have people as part of the goal if the number of people is tie to the level?", then "Yes, make it a reward"
     ctx, pg, errs = await open_game(br, port, 'levelgoals')
     r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,o={g:{},up:{}};for(let l=1;l<20;l++){S.lvl=l;const c=ZH.rankConds();o.g[l]=c.map(x=>x.k);const u=c.find(x=>x.k==='up');if(u)o.up[l]=u.need;}
-      S.lvl=2;S.rank=1;ZH.showUpgrade('rank');o.gets=document.getElementById('ib').innerText;S.lvl=5;S.rank=2;ZH.showUpgrade('rank');o.six=document.getElementById('ib').innerHTML;
+      S.lvl=2;S.rank=1;ZH.showUpgrade('rank');o.gets=document.getElementById('ib').textContent;/* the text folded under New at level N too: level 3 also opens defences */S.lvl=5;S.rank=2;ZH.showUpgrade('rank');o.six=document.getElementById('ib').innerHTML;
       S.lvl=6;const have=()=>ZH.rankConds().find(x=>x.k==='up').have;const add=(type,burnt)=>W.buildings.push({type,x:0,y:0,w:1,h:1,q:10,a:3,rot:0,burnt});o.n=[have()];add('barrel');o.n.push(have());add('water');o.n.push(have());add('well');o.n.push(have());add('cabin',true);o.n.push(have());return o;}""")
     print('      levelgoals:', r['g'], r['up'], r['n'])
     t.ok(not any('people' in g for g in r['g'].values()), 'people is no goal at any level')

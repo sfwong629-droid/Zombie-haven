@@ -563,6 +563,7 @@ function rankConds() {
 function updWhat(nl, from, rk = S.rank || 1, done = false) {
   const nr = rankOfLvl(nl), o = [], short = (x) => x.replace(/ \(after [^)]+\)/g, '');
   if (nr > rk) for (const x of rankUnlocks(nr)) { if (/^(Buildings|Walls|Traps|Events): /.test(x)) o.push(short(x)); }
+  { const df = [...Object.values(TRAP_DEFS).filter((d) => d.lvl === nl), ...Object.values(Wd.WALL_DEFS).filter((d) => d.need === nl)].map((d) => d.name); if (df.length) o.push('Defences: ' + df.join(', ')); }
   if (terrOfLvl(nl) > terrOfLvl(from)) o.push('More land for the Haven');
   if (eraOf(nl) !== eraOf(from)) o.unshift(`Era ${eraOf(nl).n} · ${eraOf(nl).name}`);
   if (roomLine(nl)) o.push(roomLine(nl)); else if ((nr > rk || nl === PACE_LVL) && rankRoom() - (done && nr > rk ? 4 : 0) < NEW_MAX) o.push(`Room for ${Math.min(NEW_MAX, rankRoom() + (done || nr === rk ? 0 : 4))} people`);
