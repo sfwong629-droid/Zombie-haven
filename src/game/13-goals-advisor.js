@@ -215,9 +215,10 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
     return `<span class="hvSt${last ? ' on' : ''}">${pic}${lb ? `<b>${esc(lb)}</b>` : ''}</span>`; });
   return `<div class="hvSnip" data-snip="${esc(sn.join('|'))}">${st.join('<i class="hvArr">›</i>')}</div>`;
 }
+const hvCmd = () => !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
 function hvHead() {   /* the chat head over the town, above the dock */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
-  if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel) {   /* 17 Dec: the opener waits: the head asks you in */
+  if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd()) {   /* 17 Dec: the opener waits: the head asks you in */
     if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
     const d1 = $('lmenu'); if (d1) { const t1 = d1.getBoundingClientRect().top; if (t1 > 0) el.style.bottom = Math.round(innerHeight - t1 + 10) + 'px'; }
     if (el.dataset.sig === 'hold') return; el.dataset.sig = 'hold';
@@ -225,7 +226,7 @@ function hvHead() {   /* the chat head over the town, above the dock */
     $('hvOpen').onclick = () => showHaven(); $('hvOpenB').onclick = () => showHaven(); return;
   }
   if (H && H.headBack && !hvIsOpen()) { if (H.headBack === H.cur && !(H.doneK && H.doneK[H.cur]) && !S.hvShow) H.head = 1; H.headBack = 0; }   /* 17 Dec: an ask that came in while you read the thread waits over the town when you shut it */
-  if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel || hvSiteUp(H.cur)) { if (el) el.remove(); return; }   /* 3D.618 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
+  if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel || hvCmd() || hvSiteUp(H.cur)) { if (el) el.remove(); return; }   /* 3D.618 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
   const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '');   /* 3D.539: the ask, not the last text */
   const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }

@@ -159,6 +159,7 @@ function crowdSlotFull(z) {   /* zombies: may this one start a hit on its target
 }
 function giveGround(s) {   /* fighters, in a fight: true = stepping back this tick */
   if (!crowdOn() || weaponOf(s).ranged || (s.target && s.target.human)) return false;
+  if (cmdLed(s) && ((s.cmd.order && s.cmd.order === s.target) || s.cmd.st === 'hold')) { s.ggT = 0; return false; }   /* Take command: sent at this one, or told to hold: no stepping back toward the town */
   if (s.ggT > tick) { const zs = S.z.filter((z) => crowdLive(z) && dist(z.w, s.w) < 2.2); if (zs.length) { const cx = zs.reduce((a, z) => a + z.w.x, 0) / zs.length, cy = zs.reduce((a, z) => a + z.w.y, 0) / zs.length, dx = s.w.x - cx, dy = s.w.y - cy, l = Math.hypot(dx, dy) || 1, c = townCentre(), ex = c.x - s.w.x, ey = c.y - s.w.y, el = Math.hypot(ex, ey) || 1;
       moveSlide(s, { x: s.w.x + (dx / l * .7 + ex / el * .3), y: s.w.y + (dy / l * .7 + ey / el * .3) }, CHASE); s.moving = true; s.why = 'Giving ground'; return true; } s.ggT = 0; return false; }
   if (s.ggT && s.ggT <= tick) { s.ggT = 0; if (s.why === 'Giving ground' && s.target && zombieTypes[s.target.type]) s.why = `Fighting a ${zombieTypes[s.target.type].name}`; }
@@ -196,6 +197,8 @@ function acquireEnemy(s) {   // V2.12: only fighters go looking for a fight; the
 }
 const ENCLOSED = (b) => !OPEN_AIR.has(b.type) && DEFS[b.type];
 function startHide(s, z) {   // non-fighters run for the nearest enclosed building (inside = safe); cornered = fight back
+  if (cmdLed(s) && s.cmd.force && s.cmd.moveTo) return;   /* badly hurt, but on the way where the player sent them */
+  if (cmdStays(s)) { const g = hideGuard; hideGuard = true; engage(s, z); hideGuard = g; return; }   /* led by the player: they stand and fight (10d-command.js) */
   let best = null, bs = 1e9;
   for (const b of world.buildings) { if (!ENCLOSED(b)) continue; const dp = Wd.doorPoint(b), sc = dist(s.w, dp) - .6 * dist(z.w, dp); if (sc < bs) { bs = sc; best = b; } }
   if (best && gpHeld() && gateCover(s, best)) { let b2 = null, s2 = 1e9; for (const b of world.buildings) { if (b === best || !ENCLOSED(b)) continue; const dp = Wd.doorPoint(b), dd = dist(s.w, dp), sc = dd - .6 * dist(z.w, dp); if (dd < 12 && sc < s2 && !gateCover(s, b)) { s2 = sc; b2 = b; } } if (b2) best = b2; }   /* 10l-gates.js: cover on this side of a gate with a swarm at it */
@@ -267,7 +270,7 @@ function unwedge(s) {
 function assignRescue() {   /* V2.37: anyone not already in an emergency can be called (eating, resting, sleeping, walking, working); a fighter only if no zombie is within reach of them;
    nobody but a fighter walks into a crowd of zombies around the downed survivor */
   const downs = downedUnassigned(); if (!downs.length) return false;
-  const OK = ['free', 'postCombat', 'wait', 'work', 'goWork', 'goFacility', 'useFacility', 'walk'];
+  const OK = ['free', 'postCombat', 'wait', 'work', 'goWork', 'goFacility', 'useFacility', 'walk', 'clean'];
   const BAL = window.ZH_BAL || {}, quiet = (q) => !S.z.some((z) => z.hp > 0 && !z.human && dist(z.w, q.w) < (BAL.hideR || 3.5));
   const free = S.sv.filter((r) => r.hp > r.max * .3 && !r.rescuing && !r.carrying && !((r.noRescueT || 0) > tick) && (((BAL.hiders ?? 1) && r.mode === 'hiding' && r.hideAt && downs.some(quiet) && !zombieNear(Wd.doorPoint(r.hideAt), BAL.hideR || 3.5)) || OK.includes(r.mode) && !(r.mode === 'useFacility' && r.facility && facilityRules[r.facility.type] && facilityRules[r.facility.type].need === 'injury')
     || (['chase', 'attack', 'recover'].includes(r.mode) && !S.z.some((z) => z.hp > 0 && dist(z.w, r.w) < Math.max(2.2, rangeOf(r) + 1))))); if (!free.length) return false;   /* 3D.63: a shooter mid-fight isn't 'free' just because no zombie is at arm's length */

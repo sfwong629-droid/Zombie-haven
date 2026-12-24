@@ -366,7 +366,7 @@ function repairBurnt(b) {
   const rc = repairCost(b); if (!b.burnt || !canPay(rc)) return false; payCost(rc); for (const [k, v] of Object.entries(rc)) flow(k, 'Repairs', -v); b.burnt = false; b.wrecked = false; b.hp = bMax(b); b.max = b.hp; b.safeUntil = nowH() + 24; Wd.bump(world); autoStaff();
   screenToast('🔨 ' + DEFS[b.type].name.toUpperCase() + ' REPAIRED'); saveGame(); ui(); return true;
 }
-const FIRE_FREE = ['free', 'wait', 'walk', 'goFacility', 'useFacility', 'goWork', 'work', 'postCombat'];
+const FIRE_FREE = ['free', 'wait', 'walk', 'goFacility', 'useFacility', 'goWork', 'work', 'postCombat', 'clean'];
 function incidentTick() {   /* every 30 ticks: fires grow, firefighters get sent */
   for (const b of [...world.buildings]) {
     if (!b.fire) continue; SFX('crackle'); b.fire += .35; if (b.fire >= 100) { burnDown(b); continue; }

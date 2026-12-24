@@ -44,7 +44,7 @@ function hbCrowd(s) {   /* from retreatCheck: too many close and scared enough â
   const z = zs.sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0]; s.fleeT = 360; s.target = null; s.path = null; startHide(s, z);
   if (s.mode === 'hide') { s.why = `Too many (${zs.length}) close: falling back`; emote(s, 'ðŸ˜¨', 70, true); hbN('fallBack'); hbCover(s, z); return true; } return false;
 }
-const hbRetreat = (s) => { if (!hb()) return 0; const f = s.fear || 0; return (f >= 70 ? 12 : f >= 45 ? 6 : 0) + (dl(s, 'drive') > 0 ? -5 : dl(s, 'drive') < 0 ? 5 : 0) + (dl(s, 'nerve') < 0 ? 5 : 0); };   /* steps 6 and 9: added to the player's retreat bar */
+const hbRetreat = (s) => { if (!hb() || cmdLed(s)) return 0; const f = s.fear || 0; return (f >= 70 ? 12 : f >= 45 ? 6 : 0) + (dl(s, 'drive') > 0 ? -5 : dl(s, 'drive') < 0 ? 5 : 0) + (dl(s, 'nerve') < 0 ? 5 : 0); };   /* steps 6 and 9: added to the player's retreat bar */
 const hbRange = (s) => (hb() && (s.fear || 0) >= 50 ? .8 : 1);
 /* 7: raiders */
 function hbRaidRole(q, raiders) {   /* null = go out as before; 'hide' = stay out of it; a raider = go for that one */
