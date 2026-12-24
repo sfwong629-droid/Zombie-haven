@@ -9131,7 +9131,7 @@ function saveGame(force) {
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
   S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
   let r = writeKey(SAVE_KEY, data);
-  if (r !== true) { try { localStorage.removeItem(BAK(SAVE_KEY)); localStorage.removeItem(BAD(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); }
+  if (r !== true) { const bak = readKey(BAK(SAVE_KEY)); try { localStorage.removeItem(BAD(SAVE_KEY)); localStorage.removeItem(BAK(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); if (r !== true && bak) writeKey(BAK(SAVE_KEY), bak); }   /* no room even so: the day backup goes back, it can be the only good copy */
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
@@ -10315,7 +10315,7 @@ function shEnd(won, fled) {
   const unseen = H.camp && fled && !H.alarm && !H.kills && !H.blds.some((b) => !b.wasRuin && (b.dead || b.looted || (b.hp != null && b.max && b.hp < b.max)));   /* 3D.169 round 2: walking away unseen without touching anything is not a raid (it cost the Raider the Greenwater alliance) */
   if (unseen) lines0.push(`🤫 The squad slipped away unseen. ${(FACTIONS[H.raid] || {}).name || 'They'} never knew they were there.`);
   if (H.camp && !unseen) { const F = fac(H.raid), down = H.blds.filter((b) => b.dead && !b.wasRuin).length; F.att = Math.max(-100, (F.att || 0) - (H.raid === 'green' ? 120 : 15 + 4 * down)); F.raided = (F.raided || 0) + 1;
-    if (H.raid === 'green') { F.ally = false; F.revenge = S.day + 3; lines0.push('🌿 Greenwater will never forgive this. The alliance is over, and they will hit back.'); if (S.tins != null && !H.practice && H.blds.some((b) => b.looted)) { S.pickles = (S.pickles || 0) + 12; lines0.push('🥒 Twelve jars of pickles from their cellar.'); }   /* 3D.415, story job 1, change 5 (W291) */ }
+    if (H.raid === 'green') { F.ally = false; F.revenge = S.day + 3; lines0.push('🌿 Greenwater will never forgive this. The alliance is over, and they will hit back.'); if (S.tins != null && !H.practice && H.blds.some((b) => b.looted && !b.wasRuin)) { S.pickles = (S.pickles || 0) + 12; lines0.push('🥒 Twelve jars of pickles from their cellar.'); }   /* 3D.415, story job 1, change 5 (W291) */ }
     if (H.raid === 'toll') { F.next = Math.min(F.next || 1e9, S.day + 2); F.revenge = S.day + 2; lines0.push('👑 The Toll Kings will come for revenge.'); }
     if (FAC_RAID[H.raid]) { F.revenge = S.day + 2; F.ally = false; lines0.push(`${FACTIONS[H.raid].icon} ${FACTIONS[H.raid].name} will hit back.`); }
     if (H.raid === 'helix' && F.taken && H.blds.some((b) => b.type === 'kennel' && (b.looted || b.dead)) && (fled || won)) { const q = helixFree(entry); if (q) { H.found = Math.max(0, (H.found || 0) - 1); lines0.push(`🧬 ${q.name} was in the cages, and is home.`); } }
@@ -14805,7 +14805,7 @@ function parseBackup(text) {
 function importBackup(i, text) {
   const r = parseBackup(text); if (!r.ok) return r; if (r.newer) return { ok: false, why: `That backup is from V${r.ver}, newer than this game (V${VERSION}). Reload the page to update first.` };
   const k = SLOT_KEYS[i], old = readKey(k), data = JSON.stringify({ sid: 'import', ...r.save, sid: 'import', time: Date.now() });   /* sid first: an open tab on this slot sees the change and stops saving */
-  const bak = readKey(BAK(k)); if (old && goodRaw(old)) writeKey(BAK(k), old);   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: not a damaged one, over a good backup) */
+  const bak = readKey(BAK(k)); if (old && goodRaw(old) && writeKey(BAK(k), old) !== true) return { ok: false, why: 'The browser storage is too full to keep a copy of the town in this slot. Export and delete another town first.' };   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: not a damaged one, over a good backup) */
   const w = writeKey(k, data); if (w !== true) { if (bak) writeKey(BAK(k), bak); else { try { localStorage.removeItem(BAK(k)); } catch (e) { /* ignore */ } } } if (w !== true) return { ok: false, why: 'The browser storage is full or blocked.' };
   if (i === 0) { try { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } catch (e) { /* ignore */ } }
   return { ok: true, why: `Imported ${r.name} (Day ${r.day}) into slot ${i + 1}.` };

@@ -614,7 +614,7 @@ function saveGame(force) {
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
   S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
   let r = writeKey(SAVE_KEY, data);
-  if (r !== true) { try { localStorage.removeItem(BAK(SAVE_KEY)); localStorage.removeItem(BAD(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); }
+  if (r !== true) { const bak = readKey(BAK(SAVE_KEY)); try { localStorage.removeItem(BAD(SAVE_KEY)); localStorage.removeItem(BAK(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); if (r !== true && bak) writeKey(BAK(SAVE_KEY), bak); }   /* no room even so: the day backup goes back, it can be the only good copy */
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
