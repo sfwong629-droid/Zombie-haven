@@ -269,7 +269,7 @@ const ROAD_STYLE = (() => { try { const q = new URLSearchParams(location.search)
 const RU = { uRoad: { value: null }, uRO: { value: new THREE.Vector2() }, uRN: { value: new THREE.Vector2(1, 1) }, uT: { value: T }, uRS: { value: ROAD_STYLE } };
 let _gmat = null;
 // ---------------------------------------------------------------- night lights (V3D.12): warm light pools at every
-// door, a lantern glow above it, and a flashlight beam ahead of each survivor outside. Additive ground decals, so they
+// door and a flashlight beam ahead of each survivor outside. Additive ground decals, so they
 // cost nothing like real lights do on a phone.
 function lightTex(cone) {
   const S2 = 128, c = document.createElement('canvas'); c.width = c.height = S2; const g = c.getContext('2d');
@@ -285,9 +285,9 @@ function lightTex(cone) {
 const addM = (map, col) => new THREE.MeshBasicMaterial({ map, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
 const glowT = lightTex(false), poolMat = addM(glowT, 0xffb860), beamMat = addM(lightTex(true), 0xfff0c8);
 const poolG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), beamG = new THREE.PlaneGeometry(1.5, 2.6).rotateX(-Math.PI / 2).translate(0, 0, -1.3);
-function doorLight(b) {   // world group: a pool on the ground at the door and a small lantern halo above it
-  const d = G.Wd.doorPoint(b), g = new THREE.Group(), pool = new THREE.Mesh(poolG, poolMat), lamp = new THREE.Sprite(lampSprite);
-  pool.scale.set(4.2, 1, 4.2); pool.position.y = .03; pool.renderOrder = 2; lamp.scale.set(.9, .9, 1); lamp.position.y = 1.35; g.add(pool, lamp);
+function doorLight(b) {   // world group: a pool of light on the ground at the door (the glow that hung in the air above it, with no lamp under it, cut through roofs and is gone)
+  const d = G.Wd.doorPoint(b), g = new THREE.Group(), pool = new THREE.Mesh(poolG, poolMat);
+  pool.scale.set(4.2, 1, 4.2); pool.position.y = .03; pool.renderOrder = 2; g.add(pool);
   g.position.set(d.x * T, 0, d.y * T); return g;
 }
 const haloMat = addM(glowT, 0xffe2b0);   // the light a survivor's lamp throws around them
