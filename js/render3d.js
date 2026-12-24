@@ -405,14 +405,15 @@ const snowSeed = Array.from({ length: SNOW_N }, () => [Math.random(), Math.rando
 // where rain and snow fall: the ground the screen shows, plus the strip below it whose drops are still in the air on screen (9 up shifts a drop 15.6 up the ground)
 function fallAt() { const c = cam.position.clone().addScaledVector(DIR, -120), W = (cam.right - cam.left) * 1.05, H = (cam.top - cam.bottom) * 2;
   return (u, v) => { const a = (u - .5) * W, t = v * (H + 15.6) - H / 2; return [c.x + (a + t) / SQ2, c.z + (t - a) / SQ2]; }; }   // a runs along the screen, t towards the camera
+const snowing = () => { const w = G.S.weather; return w && w.kind && w.kind.startsWith('snow') ? (w.kind === 'snow-heavy' ? 1 : .55) : 0; };   // how thick it falls now
 function syncSnow(dt) {
   const target = G.S.snowK || 0;
   if (indoors()) { SNOW.uSnow.value = 0; snowIn = true; snowPts.visible = false; return; }   // no snow on a stronghold's floors and beds
-  if (snowIn) { snowIn = false; SNOW.uSnow.value = target; }   // back in town it lies there at once
+  if (snowIn) { snowIn = false; SNOW.uSnow.value = target; snowFallK = snowing(); }   // back in town it lies there at once
   SNOW.uSnow.value += (target - SNOW.uSnow.value) * Math.min(1, dt * .5);
   if (SNOW.uSnow.value > .01 && (snowScan -= dt) <= 0) { snowScan = 2; snowWalk(scene); }
   { const k = SNOW.uSnow.value * (1 - glowNow); if (k > .01) { hemi.color.lerp(SNOW_SKY, .7 * k); sun.color.lerp(SNOW_SUN, .6 * k); } }   // by day the warm light made snow look like sand (also under a clear sky, while it lies)
-  const w = G.S.weather, fk = w && w.kind && w.kind.startsWith('snow') ? (w.kind === 'snow-heavy' ? 1 : .55) : 0; snowFallK += (fk - snowFallK) * Math.min(1, dt * .8); snowPts.visible = snowFallK > .02; if (!snowPts.visible) return;
+  snowFallK += (snowing() - snowFallK) * Math.min(1, dt * .8); const was = snowPts.visible; snowPts.visible = snowFallK > .02; if (!snowPts.visible) return; if (!was) nrmSkipT = 0;   /* as for rain (syncRain) */
   const n = Math.round(SNOW_N * snowFallK), at = fallAt();
   for (let i = 0; i < n; i++) { const sd = snowSeed[i]; sd[1] = (sd[1] - dt * (.12 + sd[2] * .06)) % 1; if (sd[1] < 0) { sd[1] += 1; sd[0] = Math.random(); sd[2] = Math.random(); } sd[3] += dt;
     const [x, z] = at(sd[0], sd[2]); snowPos.set([x + Math.sin(sd[3] * 1.3) * .3, sd[1] * 9, z + Math.cos(sd[3]) * .2], i * 3); }
@@ -3625,7 +3626,7 @@ function exhaustSmoke(b, f, dt, t) {   // small puffs from the top of the genera
 function syncFires(dt, t) {
   const want = new Map();
   for (const b of G.world.buildings) {
-    const bon = b.type === 'bonfire', run = b.type === 'generator' && G.S.power && !b.fire && !b.burnt, lvl = run ? 0 : bon ? (glowNow > .15 ? 1 : .25) : b.fire ? Math.min(1, .45 + .15 * b.fire) : b.burnt ? 0 : -1;
+    const bon = b.type === 'bonfire', run = b.type === 'generator' && G.genOn(b) && !b.fire && !b.burnt, lvl = run ? 0 : bon ? (glowNow > .15 ? 1 : .25) : b.fire ? Math.min(1, .45 + .15 * b.fire) : b.burnt ? 0 : -1;
     if (lvl < 0) continue; want.set(b, lvl);
   }
   for (const [b, lvl] of want) {
@@ -3650,12 +3651,13 @@ let fireT = 0;
 const RAIN_N = 900, RAIN_MAX = 1800, rainPos = new Float32Array(RAIN_MAX * 6), rainG = new THREE.BufferGeometry();
 rainG.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
 const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({ color: 0xdce8f4, transparent: true, opacity: .45, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
-const rainSeed = Array.from({ length: RAIN_MAX }, () => [Math.random(), Math.random(), Math.random()]); let rainK = 0;
+const rainSeed = Array.from({ length: RAIN_MAX }, () => [Math.random(), Math.random(), Math.random()]); let rainK = 0, rainIn = false;
 const indoors = () => !!(G.S.sh && G.S.sh.view && !G.S.sh.camp);   // inside a stronghold: no rain or snow falls on its floors (raid camps are outdoors)
 function syncRain(dt) {
-  if (indoors()) { rain.visible = false; return; }
+  if (indoors()) { rain.visible = false; rainIn = true; return; }
   const w = G.S.weather, target = w && w.kind && w.kind.startsWith('rain') ? (w.kind === 'rain-heavy' ? .5 : .26) : 0;   // V3D.17: lighter, so the town stays readable
-  rainK += (target - rainK) * Math.min(1, dt * .8); rain.visible = rainK > .02; if (!rain.visible) return;
+  if (rainIn) { rainIn = false; rainK = target; }   // back in town: the rain as it is now
+  rainK += (target - rainK) * Math.min(1, dt * .8); const was = rain.visible; rain.visible = rainK > .02; if (!rain.visible) return; if (!was) nrmSkipT = 0;   /* left out of the ink pass at once, or every drop gets a black line for a moment */
   const far = Math.max(1, (cam.right - cam.left) / 14), n = Math.min(RAIN_MAX, Math.round(RAIN_N * rainK * far)), at = fallAt(), L = .55 * Math.min(2, far);   // zoomed out: more and longer drops, or the rain can't be seen
   for (let i = 0; i < n; i++) { const sd = rainSeed[i]; sd[1] = (sd[1] - dt * (1.6 + sd[2] * .6)) % 1; if (sd[1] < 0) { sd[1] += 1; sd[0] = Math.random(); sd[2] = Math.random(); }
     const [x, z] = at(sd[0], sd[2]), y = sd[1] * 9; rainPos.set([x, y, z, x - .06, y - L, z - .03], i * 6); }
