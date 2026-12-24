@@ -41,7 +41,7 @@ function vehDaily() { for (const k of Object.keys(VEH)) { const v = vehOf(k); if
     else if (v.restoring > 0) { v.restoring -= S.sv.some((q) => q.job === 'Mechanic' && q.hp > 0) ? 2 : 1; if (v.restoring <= 0) { v.restoring = 0; note('important', `${VEH[k].icon} The ${VEH[k].name} is restored and ready for trips.`, { icon: VEH[k].icon }); } } } }
 function vehReturn(t) {
   if (t.veh) { const v = vehOf(t.veh); if (v) { v.wear = Math.min(100, (v.wear || 0) + VEH[t.veh].wear * (t.dest === 'military' ? 1.5 : 1)); if (v.wear >= 100) v.broken = true; } if (!t.vehBroke && t.veh !== 'cart') vehDrive(t.veh, true); }
-  if (t.found) setTimeout(() => vehArrive(t.found, 'The squad brought home'), 1200);
+  if (t.found) oweIn('veh', [t.found, 'The squad brought home'], 1200);
 }
 function vehDrive(k, back) {   /* the vehicle drives between its Garage and the highway (the renderer shows it) */
   const g = bOf('garage')[0]; if (!g) return; const at = Wd.approachTile(g), end = { x: COLS - 1, y: Wd.HWY_Y }, p = Wd.farmIsOn() ? (() => { const m = farmVia(), a = Wd.findPath(world, at, m), b = Wd.findPath(world, m, end); return a && b ? [...a, ...b] : Wd.findPath(world, at, end); })() : Wd.findPath(world, at, end); if (!p || !p.length) return;
