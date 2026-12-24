@@ -117,6 +117,11 @@ const MATS = {};
 /* LOOK STUDY (17 Dec): surface detail on every painted shape, so flat colours stop reading as plastic. Worked out in world space per pixel
    (no textures to load): a soft mottle and grain on everything; wood-brown faces get plank lines and grain; sloped faces get rows of
    shingles; dark grey ground (asphalt, concrete) gets aggregate speck, tar patches and wear; walls darken toward the ground (grounding). */
+/* WEATHER (owner 24 Dec on the mockup: "weathered roof is good. Muddy ground no. more natural trees and patchy snow yes. try to make it faster"):
+   roofs get smudges running down the slope, rust on metal and moss on wood; trees get sunlit crowns and cool shade; snow lies on roofs with holes.
+   ?wx=0 (or localStorage zhWx=0) shows the old look. Cheap: two noise reads on roofs only, one on trees, two on snow only while it snows. */
+const WX = (() => { try { const v = new URLSearchParams(location.search).get('wx') ?? localStorage.getItem('zhWx'); return v === '0' ? 0 : 1; } catch (e) { return 1; } })();
+const WXT = WX && LOOK2;   /* trees: only with the new look (?look=1 stays the old look) */
 const DETAIL_GLSL = `
   float dh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float dn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -151,13 +156,24 @@ const DETAIL_GLSL = `
     float streak = dn(vec3((P.x + P.z) * 6., P.y * .6, 0.)) * dn(vec3((P.x + P.z) * 2.3, P.y * 1.5, 5.));
     c *= 1. - hard * vert * (1. - wood) * .1 * smoothstep(.25, .6, streak);
     c *= mix(1., .78 + .22 * smoothstep(.0, 1.1, P.y), vert);
+    #ifdef WX
+    { float rf = slope * hard;
+      if (rf > .01) { vec2 dw = normalize(N.xz + 1e-4), tg = vec2(-dw.y, dw.x); float acr = dot(P.xz, tg), dwn = dot(P.xz, dw) - P.y * .6;   /* across and down the roof */
+        float bl = smoothstep(.38, .72, dn(P * .45 + 11.)), st = smoothstep(.45, .8, dn(vec3(acr * 3.2, dwn * .45, 3.)));
+        c = mix(c, c * vec3(.55, .53, .5), rf * clamp(bl * .5 + st * (.3 + .4 * big), 0., .85));      /* soot and rain smudges running down the roof */
+        float gy = 1. - smoothstep(.1, .25, sat);                                                       /* grey metal or slate */
+        c = mix(c, vec3(.42, .23, .12), rf * gy * smoothstep(.6, .85, big) * st * .7);                  /* rust running down metal roofs */
+        c = mix(c, c * vec3(.78, .95, .62), rf * (1. - gy) * smoothstep(.62, .85, 1. - big) * .55);     /* moss on wood roofs */
+        c = mix(c, c * 1.14 + .03, rf * (1. - bl) * smoothstep(.55, .8, big) * .45); }                  /* sun-faded sheets */
+    }
+    #endif
     return c; }`;
 function matDetail(m, soft = false) {
   if (!LOOK2 || m.userData.det) return m; m.userData.det = 1; const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => { if (prev) prev(sh, r);
     if (!/vDP;/.test(sh.vertexShader)) sh.vertexShader = 'varying vec3 vDP; varying vec3 vDN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  { vec4 wp = vec4(transformed, 1.);\nvec3 on = objectNormal;\n  #ifdef USE_INSTANCING\n  wp = instanceMatrix * wp; on = mat3(instanceMatrix) * on;\n  #endif\n  vDP = (modelMatrix * wp).xyz; vDN = normalize(mat3(modelMatrix) * on); }');
-    sh.fragmentShader = 'varying vec3 vDP; varying vec3 vDN;\n' + DETAIL_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = surfDetail(diffuseColor.rgb, vDP, normalize(vDN), ' + (soft ? '1.' : '0.') + ');'); };
-  m.customProgramCacheKey = () => soft ? 'det1s' : 'det1'; return m; }
+    sh.fragmentShader = (WX ? '#define WX 1\n' : '') + 'varying vec3 vDP; varying vec3 vDN;\n' + DETAIL_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = surfDetail(diffuseColor.rgb, vDP, normalize(vDN), ' + (soft ? '1.' : '0.') + ');'); };
+  m.customProgramCacheKey = () => (soft ? 'det1s' : 'det1') + (WX ? 'w' : ''); return m; }
 const toon = (c) => MATS[c] ||= matDetail(new THREE.MeshToonMaterial({ color: new THREE.Color(c), gradientMap: grad }));
 let VCMAT = null; const toonVC = () => VCMAT ||= matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: grad }));   // one material for every merged building
 const winMat = new THREE.MeshBasicMaterial({ color: 0x4a3a28 });
@@ -394,10 +410,13 @@ const SEASON_PAL = {
 const SNOW = { uSnow: { value: 0 } };
 function snowPatch(m) {
   if (!m || !m.isMeshToonMaterial || m.userData.snowP) return; m.userData.snowP = true;
-  const prev = m.onBeforeCompile, pk = m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+  const prev = m.onBeforeCompile, pk = m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : (() => { const t = String(prev); return () => t; })();   /* keep materials with different hooks on different programs */
   m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.uniforms.uSnow = SNOW.uSnow;
-    sh.fragmentShader = 'uniform float uSnow;\n' + sh.fragmentShader.replace('#include <lights_toon_fragment>', '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float sn = uSnow * smoothstep(0.22, 0.7, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), sn * 0.88); }\n#include <lights_toon_fragment>'); };
-  m.customProgramCacheKey = () => (pk ? pk() : '') + '|snow'; m.needsUpdate = true;
+    const wxs = WX && /varying vec3 vDP;/.test(sh.fragmentShader);   /* weather: roofs mostly covered with holes where the roof shows, a grey lip at each hole, blue on slopes facing away */
+    sh.fragmentShader = 'uniform float uSnow;\n' + sh.fragmentShader.replace('#include <lights_toon_fragment>', wxs
+      ? '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float up = smoothstep(0.22, 0.6, wn.y); if (uSnow * up > 0.001) { float fl = smoothstep(0.9, 0.99, wn.y), th = .25 - fl * .4 - (uSnow - 1.) * .6, cv = 1., lip = 0.; if (th > -.03) { float h = dn(vDP * 1.25) * .72 + dn(vDP * 3.4 + 5.) * .28; cv = smoothstep(th, th + .025, h); lip = cv - smoothstep(th + .025, th + .07, h); } vec3 sc = mix(vec3(.76, .82, .94), vec3(.98, .99, 1.), smoothstep(.3, .95, wn.y)) * (1. - lip * .18); diffuseColor.rgb = mix(diffuseColor.rgb, sc, uSnow * up * cv * mix(1., .88, fl)); } }\n#include <lights_toon_fragment>'
+      : '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float sn = uSnow * smoothstep(0.22, 0.7, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), sn * 0.88); }\n#include <lights_toon_fragment>'); };
+  m.customProgramCacheKey = () => (pk ? pk() : '') + '|snow' + (WX ? 'w' : ''); m.needsUpdate = true;
 }
 let snowScan = 0;
 function snowWalk(o) { if (o.userData.actor || o.userData.hull) return; if (o.isMesh && !o.isSkinnedMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(snowPatch); for (const c of o.children) snowWalk(c); }
@@ -548,11 +567,17 @@ function swayMats(lo, hi, th, map) {   // the toon material and its outline both
   const m = new THREE.MeshToonMaterial(map ? { color: 0xffffff, gradientMap: grad, map, alphaTest: .45, side: THREE.DoubleSide } : { color: 0xffffff, gradientMap: grad });
   m.onBeforeCompile = (sh) => { sh.uniforms.uTime = SWAY.uTime;
     sh.vertexShader = 'uniform float uTime; varying float vShade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + swayCode(lo, hi));
-    sh.fragmentShader = 'varying float vShade;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= mix(.7, 1.12, vShade);'); };
+    if (WXT) sh.vertexShader = 'varying vec3 vTP; varying vec3 vTI;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTP = (instanceMatrix * vec4(position, 1.)).xyz; vTI = instanceMatrix[3].xyz;');
+    sh.fragmentShader = (WXT ? 'varying vec3 vTP; varying vec3 vTI;\n' + DETAIL_GLSL.split('vec3 surfDetail')[0] : '') + 'varying float vShade;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + (WXT
+      ? `{ float sh = smoothstep(.0, 1., vShade), cl = dn(vTP * 4.5), id = dh(floor(vTI * 3.) + 7.);   /* weather: sunlit crowns, cool shade underneath, leaf clumps, each tree its own green */
+          diffuseColor.rgb *= mix(vec3(.92, 1.04, .86), vec3(1.12, 1.02, .78), id) * mix(vec3(.6, .66, .76), vec3(1.25, 1.2, 1.04), sh) * (.84 + .32 * smoothstep(.35, .75, cl)); }`
+      : 'diffuseColor.rgb *= mix(.7, 1.12, vShade);')); };
   const hm = new THREE.MeshBasicMaterial({ color: 0x1e140f, side: THREE.BackSide });
   hm.onBeforeCompile = (sh) => { sh.uniforms.uTime = SWAY.uTime;
     sh.vertexShader = 'uniform float uTime; varying float vShade;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${th.toFixed(4)};` + swayCode(lo, hi))
       .replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z += 0.0004 * gl_Position.w;'); };
+  const key = lo.toFixed(2) + '_' + hi.toFixed(2) + '_' + th.toFixed(4) + (WXT ? 'w' : '');   /* lo/hi/th are baked into the shader: one program per range (all trees shared the first one) */
+  m.customProgramCacheKey = () => 'sway' + key; hm.customProgramCacheKey = () => 'swayh' + key;
   return [m, hm];
 }
 function instSway(geo, list, colorFn, th, lo, hi, map) {
