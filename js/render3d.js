@@ -3773,7 +3773,7 @@ const inkMat = new THREE.ShaderMaterial({
   uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 },
     r: { value: 1.5 }, dJump: { value: .14 }, nBreak: { value: .5 }, slope: { value: .1 }, strength: { value: .95 }, ink: { value: new THREE.Color(0x22160f) }, uGlow: GLOW },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  /* 24 Dec, art review (owner: "All of them"). The line's strength is the share of a 12-point ring that lies on a nearer thing, so it fades over a pixel
+  /* 24 Dec, art review (owner: "All of them"). The line's strength is the share of an 8-point ring that lies on a nearer thing, so it fades over a pixel
      (it was on or off, which left little steps along every slanted edge). Points are read in opposite pairs: on a slope one side is as much nearer as the
      other is farther, and that part is taken off, so sloping ground is never taken for an edge. In the normals pass alpha 1 = things, .5 = people and
      zombies, .25 = leaves. Inside corners get a thinner, lighter line; people the full dark one; lines on other things take some of their colour. */
@@ -3789,11 +3789,11 @@ const inkMat = new THREE.ShaderMaterial({
     void main(){
       float c = D(vUv); vec4 t0 = texture2D(tNrm, vUv), col = texture2D(tCol, vUv); vec3 n0 = t0.xyz * 2. - 1.;
       float solid0 = step(.5, length(n0)), thing = solid0 * step(.75, t0.a), leaf0 = solid0 * step(t0.a, .35), isP = solid0 * person(t0.a);
-      for (int i = 0; i < 6; i++) { float a = float(i) * .523599 + .13; vec2 o = vec2(cos(a), sin(a)) * r * 1.08 * px;
+      for (int i = 0; i < 4; i++) { float a = float(i) * .785398 + .2; vec2 o = vec2(cos(a), sin(a)) * r * 1.08 * px;
         float q1 = D(vUv + o) - c, q2 = D(vUv - o) - c;
         tap(texture2D(tNrm, vUv + o), q1, q2, n0, thing, leaf0); tap(texture2D(tNrm, vUv - o), q2, q1, n0, thing, leaf0); }
       byP = max(byP, isP);
-      float e = max(smoothstep(.03, .27, outer / 12.) * mix(.86, 1., byP), smoothstep(.06, .4, inner / 12.) * .6);
+      float e = max(smoothstep(.03, .27, outer / 8.) * mix(.86, 1., byP), smoothstep(.06, .4, inner / 8.) * .6);
       vec3 g = col.rgb, W = vec3(.3, .59, .11); vec3 line = mix(g * .22, ink, max(byP, .45));
       if (isP > .5) {   /* people and zombies stand off the ground: a little brighter, with a thin light along the edge that faces the sun (cool at night) */
         float L = dot(g, W), rim = pow(clamp(1. - n0.z, 0., 1.), 1.6) * smoothstep(-.1, .8, dot(normalize(n0.xy + 1e-4), vec2(-.543, .840)));
