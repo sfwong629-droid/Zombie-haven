@@ -167,6 +167,7 @@ function convertItemIds(o, depth) {   /* walks a loaded save: equipped gear (eq)
   if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) { if (o[i] && typeof o[i] === 'object') convertItemIds(o[i], (depth || 0) + 1); } return; }
   if (o.k === 'item' && typeof o.id === 'string') o.id = convItemId(o.id);
   if (o.eq && typeof o.eq === 'object') for (const k of Object.keys(o.eq)) if (typeof o.eq[k] === 'string') o.eq[k] = convItemId(o.eq[k]);
+  if (o.mine && typeof o.mine === 'object') for (const k of Object.keys(o.mine)) if (typeof o.mine[k] === 'string') o.mine[k] = convItemId(o.mine[k]);   /* 24 Dec bug hunt: the player's own pick is the converted piece too, or it no longer counts as picked */
   if (Array.isArray(o.items)) o.items = o.items.map((x) => (typeof x === 'string' ? convItemId(x) : x));
   if (o.inv && typeof o.inv === 'object' && !Array.isArray(o.inv)) for (const k of Object.keys(o.inv)) { const n = convItemId(k); if (n !== k) { o.inv[n] = (o.inv[n] || 0) + (o.inv[k] || 0); delete o.inv[k]; } }
   for (const k of Object.keys(o)) { const v = o[k]; if (v && typeof v === 'object') convertItemIds(v, (depth || 0) + 1); }
