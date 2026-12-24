@@ -106,7 +106,7 @@ function light(h, K = KEYS) {
     const f = Math.max(0, Math.min(1, (h - 6) / 14)), el = .75 + (Math.max(.12, Math.sin(Math.PI * f)) - .75) * dw, az = (f - .5) * 1.7 * dw, bx = -30, bz = 18, L = Math.hypot(bx, bz) * (1.25 - .45 * el);   /* 3D.58 the sun crosses the sky: long shadows morning and evening */
     const k = Math.round(h * 10) / 10; if (k !== sunH) { sunH = k; sun.position.set(MC.x + (bx * Math.cos(az) - bz * Math.sin(az)) / Math.hypot(bx, bz) * L, 22 + 34 * el, MC.z + (bx * Math.sin(az) + bz * Math.cos(az)) / Math.hypot(bx, bz) * L); renderer.shadowMap.needsUpdate = true; } }
   const g = Math.round(num(6) * 50) / 50;
-  if (g !== glowNow) { glowNow = g; winMat.color.set(0x4a3a28).lerp(new THREE.Color(0xffc864), g); poolMat.opacity = .62 * g; lampSprite.opacity = .42 * g; beamMat.opacity = .45 * g; haloMat.opacity = .5 * g; GLOW.value = g; for (const m of charMats) m.emissive.setScalar(m.userData.nightGlow * g); }
+  if (g !== glowNow) { glowNow = g; winMat.color.set(0x4a3a28).lerp(new THREE.Color(0xffc864), g); poolMat.opacity = .62 * g; beamMat.opacity = .45 * g; haloMat.opacity = .5 * g; GLOW.value = g; for (const m of charMats) m.emissive.setScalar(m.userData.nightGlow * g); }
 }
 
 // ---------------------------------------------------------------- materials, ink outline
@@ -269,15 +269,15 @@ const ROAD_STYLE = (() => { try { const q = new URLSearchParams(location.search)
 const RU = { uRoad: { value: null }, uRO: { value: new THREE.Vector2() }, uRN: { value: new THREE.Vector2(1, 1) }, uT: { value: T }, uRS: { value: ROAD_STYLE } };
 let _gmat = null;
 // ---------------------------------------------------------------- night lights (V3D.12): warm light pools at every
-// door, a lantern glow above it, and a flashlight beam ahead of each survivor outside. Additive ground decals, so they
+// door and a flashlight beam ahead of each survivor outside. Additive ground decals, so they
 // cost nothing like real lights do on a phone.
 function lightTex(cone) {
   const S2 = 128, c = document.createElement('canvas'); c.width = c.height = S2; const g = c.getContext('2d');
   if (!cone) { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, S2, S2); }
-  else {   // a beam from the bottom centre widening upwards, brightest along its axis
+  else {   // a beam from the bottom centre widening upwards, brightest along its axis, gone by its far end (it used to stop at a hard line)
     const img = g.createImageData(S2, S2);
     for (let y = 0; y < S2; y++) for (let x = 0; x < S2; x++) { const v = 1 - y / S2, half = .08 + .42 * v, dx = Math.abs(x / S2 - .5) / half;
-      const a = dx < 1 ? (1 - dx * dx) * Math.min(1, v * 6) * (1 - v * v * .85) : 0, i = (y * S2 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = a * 255; }
+      const a = dx < 1 ? (1 - dx * dx) * Math.min(1, v * 6) * (1 - v * v) : 0, i = (y * S2 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = a * 255; }
     g.putImageData(img, 0, 0);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -285,13 +285,12 @@ function lightTex(cone) {
 const addM = (map, col) => new THREE.MeshBasicMaterial({ map, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
 const glowT = lightTex(false), poolMat = addM(glowT, 0xffb860), beamMat = addM(lightTex(true), 0xfff0c8);
 const poolG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), beamG = new THREE.PlaneGeometry(1.5, 2.6).rotateX(-Math.PI / 2).translate(0, 0, -1.3);
-function doorLight(b) {   // world group: a pool on the ground at the door and a small lantern halo above it
-  const d = G.Wd.doorPoint(b), g = new THREE.Group(), pool = new THREE.Mesh(poolG, poolMat), lamp = new THREE.Sprite(lampSprite);
-  pool.scale.set(4.2, 1, 4.2); pool.position.y = .03; pool.renderOrder = 2; lamp.scale.set(.9, .9, 1); lamp.position.y = 1.35; g.add(pool, lamp);
+function doorLight(b) {   // world group: a pool of light on the ground at the door (the glow that hung in the air above it, with no lamp under it, cut through roofs and is gone)
+  const d = G.Wd.doorPoint(b), g = new THREE.Group(), pool = new THREE.Mesh(poolG, poolMat);
+  pool.scale.set(4.2, 1, 4.2); pool.position.y = .03; pool.renderOrder = 2; g.add(pool);
   g.position.set(d.x * T, 0, d.y * T); return g;
 }
 const haloMat = addM(glowT, 0xffe2b0);   // the light a survivor's lamp throws around them
-const lampSprite = new THREE.SpriteMaterial({ map: glowT, color: 0xffd890, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
 function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow/green patches, darker clumps, light flecks (grass), pebbles and ruts (dirt)
   if (_gmat) return _gmat;
   const gs = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 165, 165, 165, 255, 205, 205, 205, 255, 235, 235, 235, 255, 255, 255, 255, 255]), 5, 1); gs.needsUpdate = true;   /* 3D.30: softer light steps on the ground (the 3-step toon ramp banded the slopes) */
@@ -309,6 +308,8 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
         vec2 p = vWP.xz;
         float grass = smoothstep(-.10, .0, diffuseColor.g - diffuseColor.r);           // 1 on grass, 0 on dirt and roads
         grass *= 1. - smoothstep(.70, .86, min(diffuseColor.r, diffuseColor.b));        // 3D.318 not on snow (near white, blue as high as red): it took the grass's yellow and green patches
+        float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), grey = 1. - smoothstep(.25, .62, (hi - lo) / max(hi, .001));   // asphalt, concrete, paving and snow keep their own colour: no grass or dirt tint
+        grass *= 1. - grey;
         float big = gf(p * .09), mid = gf(p * .45), fine = gn(p * 7.), fleck = gn(p * 19. + 3.);
         vec3 patchTint = mix(vec3(1.06, 1.03, .80), vec3(.88, 1.04, .90), smoothstep(.35, .65, big));   // dry yellow vs fresh green
         vec3 g = diffuseColor.rgb * mix(vec3(1.), patchTint, grass);
@@ -321,7 +322,7 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
           vec3 q = g * mix(1., .84 + .3 * gn(vec2(p.x * 9. + p.y * 3., p.y * 14. - p.x * 5.)), grass); float L = dot(q, vec3(.3, .59, .11));
           vec3 dt = mix(q, L * vec3(1.20, .99, .66), .5) * 1.03; dt = mix(dt, dt * vec3(.86, .87, .9), smoothstep(.42, .62, gf(p * .16 + 41.)) * .55);
           vec3 gt = mix(q, L * vec3(.70, 1.14, .34), .5) * .92; gt = mix(gt, gt * vec3(.8, .9, .82), smoothstep(.45, .6, gf(p * .3 + 9.)) * .5);
-          g = mix(dt, gt, grass); }
+          g = mix(mix(dt, gt, grass), g * mix(.84, 1., smoothstep(.6, .8, lo)), grey); }
         float rm = texture2D(uRoad, (p / uT - uRO) / uRN).r + (gn(p * 1.7) - .5) * .12;   // wobbly road edge
         float rw = smoothstep(.42, .56, rm), rim = smoothstep(.36, .46, rm) * (1. - smoothstep(.5, .6, rm));
         vec3 road = vec3(.215, .118, .045) * (.85 + .3 * gf(p * 1.3 + 2.));             // packed earth (#7f5f3b, linear), mottled
@@ -388,23 +389,30 @@ function snowPatch(m) {
   const prev = m.onBeforeCompile, pk = m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : (() => { const t = String(prev); return () => t; })();   /* keep materials with different hooks on different programs */
   m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.uniforms.uSnow = SNOW.uSnow;
     const wxs = WX && /varying vec3 vDP;/.test(sh.fragmentShader);   /* weather: roofs mostly covered with holes where the roof shows, a grey lip at each hole, blue on slopes facing away */
-    sh.fragmentShader = 'uniform float uSnow;\n' + sh.fragmentShader.replace('#include <lights_toon_fragment>', wxs
+    const leaf = m.map && /varying vec3 vTP;/.test(sh.fragmentShader);   /* leaves and needles are flat cards seen from both sides: from behind, their normal is turned to face the camera and points down, so no snow lay on them. They take their own normal, and snow in clumps */
+    sh.fragmentShader = 'uniform float uSnow;\n' + sh.fragmentShader.replace('#include <lights_toon_fragment>', leaf
+      ? '{ vec3 un = normalize(vNormal), wn = normalize((vec4(un, 0.0) * viewMatrix).xyz); float h = dn(vTP * 2.1) * .65 + dn(vTP * 5.5 + 3.) * .35, cv = smoothstep(.1, .55, wn.y) * smoothstep(.0, .06, h - mix(.8, .42, min(uSnow, 1.))); if (cv > 0.) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .93, 1.), cv * .92); normal = normalize(mix(normal, un, cv)); } }\n#include <lights_toon_fragment>'
+      : wxs
       ? '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float up = smoothstep(0.22, 0.6, wn.y); if (uSnow * up > 0.001) { float fl = smoothstep(0.9, 0.99, wn.y), th = .25 - fl * .4 - (uSnow - 1.) * .6, cv = 1., lip = 0.; if (th > -.03) { float h = dn(vDP * 1.25) * .72 + dn(vDP * 3.4 + 5.) * .28; cv = smoothstep(th, th + .025, h); lip = cv - smoothstep(th + .025, th + .07, h); } vec3 sc = mix(vec3(.76, .82, .94), vec3(.98, .99, 1.), smoothstep(.3, .95, wn.y)) * (1. - lip * .18); diffuseColor.rgb = mix(diffuseColor.rgb, sc, uSnow * up * cv * mix(1., .88, fl)); } }\n#include <lights_toon_fragment>'
       : '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float sn = uSnow * smoothstep(0.22, 0.7, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), sn * 0.88); }\n#include <lights_toon_fragment>'); };
-  m.customProgramCacheKey = () => (pk ? pk() : '') + '|snow' + (WX ? 'w' : ''); m.needsUpdate = true;
+  m.customProgramCacheKey = () => (pk ? pk() : '') + '|snow' + (WX ? 'w' : '') + (m.map ? 'c' : ''); m.needsUpdate = true;
 }
-let snowScan = 0;
+let snowScan = 0; const SNOW_SKY = new THREE.Color(0xdfe9f8), SNOW_SUN = new THREE.Color(0xfff8ee);
 function snowWalk(o) { if (o.userData.actor || o.userData.hull) return; if (o.isMesh && !o.isSkinnedMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(snowPatch); for (const c of o.children) snowWalk(c); }
 const SNOW_N = 700, snowPos = new Float32Array(SNOW_N * 3), snowG = new THREE.BufferGeometry(); snowG.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
 const snowPts = new THREE.Points(snowG, new THREE.PointsMaterial({ color: 0xffffff, size: .16, transparent: true, opacity: .9, depthWrite: false })); snowPts.frustumCulled = false; snowPts.visible = false; scene.add(snowPts);
 const snowSeed = Array.from({ length: SNOW_N }, () => [Math.random(), Math.random(), Math.random(), Math.random() * 6]); let snowFallK = 0;
+// where rain and snow fall: the ground the screen shows, plus the strip below it whose drops are still in the air on screen (9 up shifts a drop 15.6 up the ground)
+function fallAt() { const c = cam.position.clone().addScaledVector(DIR, -120), W = (cam.right - cam.left) * 1.05, H = (cam.top - cam.bottom) * 2;
+  return (u, v) => { const a = (u - .5) * W, t = v * (H + 15.6) - H / 2; return [c.x + (a + t) / SQ2, c.z + (t - a) / SQ2]; }; }   // a runs along the screen, t towards the camera
 function syncSnow(dt) {
   const target = G.S.snowK || 0; SNOW.uSnow.value += (target - SNOW.uSnow.value) * Math.min(1, dt * .5);
   if (SNOW.uSnow.value > .01 && (snowScan -= dt) <= 0) { snowScan = 2; snowWalk(scene); }
+  { const k = SNOW.uSnow.value * (1 - glowNow); if (k > .01) { hemi.color.lerp(SNOW_SKY, .7 * k); sun.color.lerp(SNOW_SUN, .6 * k); } }   // by day the warm light made snow look like sand (also under a clear sky, while it lies)
   const w = G.S.weather, fk = w && w.kind && w.kind.startsWith('snow') ? (w.kind === 'snow-heavy' ? 1 : .55) : 0; snowFallK += (fk - snowFallK) * Math.min(1, dt * .8); snowPts.visible = snowFallK > .02; if (!snowPts.visible) return;
-  const n = Math.round(SNOW_N * snowFallK), c = cam.position.clone().addScaledVector(DIR, -120), span = (cam.right - cam.left) * 1.4;
+  const n = Math.round(SNOW_N * snowFallK), at = fallAt();
   for (let i = 0; i < n; i++) { const sd = snowSeed[i]; sd[1] = (sd[1] - dt * (.12 + sd[2] * .06)) % 1; if (sd[1] < 0) { sd[1] += 1; sd[0] = Math.random(); sd[2] = Math.random(); } sd[3] += dt;
-    snowPos.set([c.x + (sd[0] - .5) * span + Math.sin(sd[3] * 1.3) * .3, sd[1] * 9, c.z + (sd[2] - .5) * span + Math.cos(sd[3]) * .2], i * 3); }
+    const [x, z] = at(sd[0], sd[2]); snowPos.set([x + Math.sin(sd[3] * 1.3) * .3, sd[1] * 9, z + Math.cos(sd[3]) * .2], i * 3); }
   snowG.setDrawRange(0, n); snowG.attributes.position.needsUpdate = true;
   hemi.intensity *= 1 - .08 * snowFallK; sun.intensity *= 1 - .3 * snowFallK;
 }
@@ -3686,7 +3694,8 @@ const flameT = (() => { const c = document.createElement('canvas'); c.width = 64
 const flameMat = new THREE.SpriteMaterial({ map: flameT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 const smokeMat = new THREE.SpriteMaterial({ map: glowT, color: 0x5a5048, transparent: true, depthWrite: false, opacity: .5 });
 const firePoolMat = addM(glowT, 0xff8a3a), fires = new Map();
-function makeFire(n) { const g = new THREE.Group(), fl = [], sm = [];
+function makeFire(n) { nrmSkipT = 0;   /* its flames and smoke are flat pictures: left out of the ink pass at once (a new fire flashed black boxes for up to 20 frames) */
+  const g = new THREE.Group(), fl = [], sm = [];
   for (let i = 0; i < n; i++) { const sp = new THREE.Sprite(flameMat.clone()); sp.userData = { ph: Math.random() * 6, x: (Math.random() - .5), z: (Math.random() - .5), s: .7 + Math.random() * .6 }; g.add(sp); fl.push(sp); }
   for (let i = 0; i < 6; i++) { const sp = new THREE.Sprite(smokeMat.clone()); sp.userData = { t: Math.random() * 3 }; g.add(sp); sm.push(sp); }
   const pool = new THREE.Mesh(poolG, firePoolMat.clone()); pool.position.y = .04; pool.renderOrder = 2; g.add(pool); scene.add(g); return { g, fl, sm, pool };
@@ -3697,16 +3706,23 @@ function syncBeacons(t) {   /* owner 19 Dec: "add a blinking red light" on the R
   const on = (t % 1.4) < .55; for (const [b, sp] of beacons) if (!G.world.buildings.includes(b)) { scene.remove(sp); beacons.delete(b); }
   for (const b of G.world.buildings) { if (b.type !== 'radio' || !LOOK2) continue; let sp = beacons.get(b); if (!sp) { sp = new THREE.Sprite(beaconMat); sp.scale.set(.9, .9, 1); scene.add(sp); beacons.set(b, sp); } sp.position.set((b.x + b.w / 2) * T, 4.2 + 1.08, (b.y + b.h / 2) * T); sp.visible = on; }
 }
+function exhaustSmoke(b, f, dt, t) {   // small puffs from the top of the generator's exhaust pipe, whichever way it faces
+  const m = bGroups.get(b), a = ((b.rot | 0) & 3) * Math.PI / 2, s = m ? m.g.scale.x : 1, x = (-.38 * Math.cos(a) - .1 * Math.sin(a)) * s, z = (.38 * Math.sin(a) - .1 * Math.cos(a)) * s;
+  for (const sp of f.fl) sp.visible = false; f.pool.visible = false;
+  for (const sp of f.sm) { const u = sp.userData; u.t = (u.t + dt) % 3; const k = u.t / 3; sp.position.set(x + k * .35 + Math.sin(t + u.t) * .04, (2.85 + k * 1.1) * s, z); sp.scale.setScalar(.22 + k * .6); sp.material.opacity = .35 * (1 - k) * Math.min(1, k * 5); }
+}
 function syncFires(dt, t) {
   const want = new Map();
   for (const b of G.world.buildings) {
-    const bon = b.type === 'bonfire' || (b.type === 'generator' && G.S.power), lvl = bon ? (glowNow > .15 ? 1 : .25) : b.fire ? Math.min(1, .45 + .15 * b.fire) : b.burnt ? 0 : -1;
+    const bon = b.type === 'bonfire', run = b.type === 'generator' && G.S.power && !b.fire && !b.burnt, lvl = run ? 0 : bon ? (glowNow > .15 ? 1 : .25) : b.fire ? Math.min(1, .45 + .15 * b.fire) : b.burnt ? 0 : -1;
     if (lvl < 0) continue; want.set(b, lvl);
   }
   for (const [b, lvl] of want) {
-    let f = fires.get(b); const bon = b.type === 'bonfire';
-    if (!f) { f = makeFire(bon ? 5 : 9); f.bon = bon; fires.set(b, f); if (NEWFIRE && (bon || b.type !== 'generator')) { const sp2 = Math.min(b.w, b.h) * T * .3; f.f2 = bon ? [fire2(0, .05, 0, 1.0)] : [fire2(-sp2, 1.3, -sp2 * .5, 1.4, { lightK: .45 }), fire2(sp2, 1.45, sp2 * .6, 1.15, { light: false }), fire2(sp2 * .1, 1.8, -sp2 * .1, 1.0, { light: false })]; f.f2.forEach((q) => f.g.add(q)); } }
+    let f = fires.get(b); const bon = b.type === 'bonfire', run = b.type === 'generator' && !b.fire && !b.burnt;   // a running generator only smokes from its exhaust (it used to look on fire)
+    if (f && f.run !== run) { scene.remove(f.g); fires.delete(b); f = null; }
+    if (!f) { f = makeFire(bon ? 5 : 9); f.bon = bon; f.run = run; fires.set(b, f); if (NEWFIRE && !run) { const sp2 = Math.min(b.w, b.h) * T * .3; f.f2 = bon ? [fire2(0, .05, 0, 1.0)] : [fire2(-sp2, 1.3, -sp2 * .5, 1.4, { lightK: .45 }), fire2(sp2, 1.45, sp2 * .6, 1.15, { light: false }), fire2(sp2 * .1, 1.8, -sp2 * .1, 1.0, { light: false })]; f.f2.forEach((q) => f.g.add(q)); } }
     const W = b.w * T, D = b.h * T, cx = (b.x + b.w / 2) * T, cz = (b.y + b.h / 2) * T; f.g.position.set(cx, 0, cz);
+    if (run) { exhaustSmoke(b, f, dt, t); continue; }
     const spread = bon ? .2 : Math.min(W, D) * .32, hgt = bon ? .18 : 1.5;
     f.fl.forEach((sp, i) => { const u = sp.userData, fk = .8 + .25 * Math.sin(t * 9 + u.ph) + .12 * Math.sin(t * 23 + u.ph * 2);
       sp.visible = lvl > 0 && !f.f2; const sz = (bon ? .85 : 1.35) * u.s * fk * (.5 + .5 * lvl); sp.scale.set(sz * .6, sz, 1); sp.position.set(u.x * spread * 2, hgt + sz * .45 + Math.sin(t * 5 + u.ph) * .04, u.z * spread * 2); sp.material.opacity = .9 * Math.min(1, lvl * 1.2); });
@@ -3725,10 +3741,11 @@ rainG.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
 const rain = new THREE.LineSegments(rainG, new THREE.LineBasicMaterial({ color: 0xdce8f4, transparent: true, opacity: .45, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
 const rainSeed = Array.from({ length: RAIN_N }, () => [Math.random(), Math.random(), Math.random()]); let rainK = 0;
 function syncRain(dt) {
-  const w = G.S.weather, target = w && w.kind && w.kind.startsWith('rain') ? (w.kind === 'rain-heavy' ? .5 : .26) : 0;   // V3D.17: lighter, so the town stays readable rainK += (target - rainK) * Math.min(1, dt * .8); rain.visible = rainK > .02; if (!rain.visible) return;
-  const n = Math.round(RAIN_N * rainK), c = cam.position.clone().addScaledVector(DIR, -120), span = (cam.right - cam.left) * 1.4, L = .55;
+  const w = G.S.weather, target = w && w.kind && w.kind.startsWith('rain') ? (w.kind === 'rain-heavy' ? .5 : .26) : 0;   // V3D.17: lighter, so the town stays readable
+  rainK += (target - rainK) * Math.min(1, dt * .8); rain.visible = rainK > .02; if (!rain.visible) return;
+  const n = Math.round(RAIN_N * rainK), at = fallAt(), L = .55;
   for (let i = 0; i < n; i++) { const sd = rainSeed[i]; sd[1] = (sd[1] - dt * (1.6 + sd[2] * .6)) % 1; if (sd[1] < 0) { sd[1] += 1; sd[0] = Math.random(); sd[2] = Math.random(); }
-    const x = c.x + (sd[0] - .5) * span, z = c.z + (sd[2] - .5) * span, y = sd[1] * 9; rainPos.set([x, y, z, x - .06, y - L, z - .03], i * 6); }
+    const [x, z] = at(sd[0], sd[2]), y = sd[1] * 9; rainPos.set([x, y, z, x - .06, y - L, z - .03], i * 6); }
   rainG.setDrawRange(0, n * 2); rainG.attributes.position.needsUpdate = true;
   hemi.intensity *= 1 - .18 * rainK; sun.intensity *= 1 - .45 * rainK; hemi.color.lerp(new THREE.Color(0xb8c4d0), .5 * rainK);   // overcast: flatter, cooler light, soft shadows
 }
@@ -3890,8 +3907,8 @@ const inkMat = new THREE.ShaderMaterial({
       if (isP > .5) {   /* people and zombies stand off the ground: a little brighter, with a thin light along the edge that faces the sun (cool at night) */
         float L = dot(g, W), rim = pow(clamp(1. - n0.z, 0., 1.), 1.6) * smoothstep(-.1, .8, dot(normalize(n0.xy + 1e-4), vec2(-.543, .840)));
         g = mix(vec3(L), g, 1.04) * mix(1.16, 1.32, uGlow) + .01 + rim * mix(vec3(.22, .19, .14), vec3(.18, .24, .36), uGlow) * (.45 + L); }
-      { float sh = 1. - smoothstep(.0, .22, dot(g, W)); g *= mix(vec3(1.05, 1.02, .98), vec3(.86, .97, 1.2), sh);   /* cool shade, warm light, a little more contrast */
-        vec3 k = min(g, 1.); g = mix(g, k * k * (3. - 2. * k) * 1.05, .18) * 1.06; }
+      { vec3 g0 = g; float sh = 1. - smoothstep(.0, .22, dot(g, W)), hl = smoothstep(.5, .95, dot(g, W)); g *= mix(vec3(1.05, 1.02, .98), vec3(.86, .97, 1.2), sh);   /* cool shade, warm light, a little more contrast */
+        vec3 k = min(g, 1.); g = mix(g, k * k * (3. - 2. * k) * 1.05, .18) * 1.06; g = mix(g, g0 * vec3(.84, .88, .95), hl); }   /* near white (snow) stays cool and keeps its soft shapes */
       gl_FragColor = vec4(mix(g, line, e * strength), 1.);
       #include <colorspace_fragment>
     }`,
