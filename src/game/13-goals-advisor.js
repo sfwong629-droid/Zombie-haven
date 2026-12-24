@@ -224,6 +224,7 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
 const hvReq = () => { const b = $('requestBox'); return !!b && !!b.innerHTML; };   /* review, 24 Dec: the head sat on Accept and Not yet of "Wants to stay for good"; it waits until you answer */
 const hvCmd = () => hvReq() || !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
 function hvHead() {   /* the chat head over the town, above the dock */
+  document.body.classList.toggle('placing', !!sel || !!moving);   /* the stay card waits from the moment a tool is in hand (glass.css) */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
   if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd()) {   /* 17 Dec: the opener waits: the head asks you in */
     if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
@@ -463,7 +464,8 @@ const gapGateUp = () => allWalls().some((w) => w.type === 'gate' && !w.broken), 
 const gapSpots = () => { const g = findGaps(GAP_MAX); if (g.length === 1 && !gapGateUp()) g[0].label = 'gate'; return g; };   /* the last gap of a wall with no gate is where the gate goes */
 function gapTool(e, type) {   /* what a tap on a marked gap puts there: a road's gap and the last one of a wall with no gate take a Gate, the rest the wall in hand */
   if (type === 'spk' || type === 'gate' || !objMarks || !objMarks.gaps) return type; const k = (q) => Wd.ekey(q.s, q.x, q.y), G = objMarks.spots.filter((q) => q.edge), g = G.find((q) => k(q.edge) === k(e)); if (!g || edgePlan.has(k(e))) return type;
-  if (g.label === 'gate') return 'gate'; if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
+  if (g.label === 'gate') return 'gate'; const ex = world.edges.get(k(e)); if (ex && ex.broken) return ex.type;   /* a broken piece in a gap is built again as it was */
+  if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
   say('The last gap gets a Gate, so your people can get in and out.', true); return 'gate';
 }
 function gapHint() {   /* what the wall tool's bar says while gaps are marked: the bar lies over the message line on a phone, so the message alone was not seen */

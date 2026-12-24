@@ -4032,6 +4032,7 @@ function edgePlanTap(e, type) {
   const k = Wd.ekey(e.s, e.x, e.y), ex = world.edges.get(k);
   if (edgePlan.has(k)) { edgePlan.delete(k); edgePlanBar(); return; }
   if (edgeHas(ex, type) && lesWall()) { say(type === 'gate' ? 'That is a gate already. Tap a piece of the fence.' : 'There is fence there already. Tap an empty line.'); return; }   /* 24 Dec: the lesson never takes down what stands */
+  if (edgeHas(ex, type) && ex.broken && type !== 'spk' && objMarks && objMarks.gaps && objMarks.spots.some((g) => g.edge && Wd.ekey(g.edge.s, g.edge.x, g.edge.y) === k)) { edgePlan.set(k, { s: e.s, x: e.x, y: e.y, type, op: 'up', again: 1 }); edgePlanBar(); return; }   /* audit: Fix on a broken gate offered to take it down */
   if (edgeHas(ex, type)) { edgePlan.set(k, { s: e.s, x: e.x, y: e.y, type, op: 'del' }); edgePlanBar(); return; }
   const why = edgeWhy(e, type) || edgeLocked(type); if (why) { say(why); return; }
   if (ex && !edgeUpgrades(ex, type)) { say('Remove the ' + Wd.WALL_DEFS[ex.type].name + ' first.'); return; }
@@ -4046,7 +4047,7 @@ function edgePlanConfirm() {
   const pl = edgePlanList(); let built = 0, down = 0, off = 0;
   for (const p of pl.list) if (p.st === 'del') { const k = Wd.ekey(p.s, p.x, p.y), ex = world.edges.get(k); if (ex) { edgeTake(ex, p.type === 'spk' ? 'spk' : ex.type); down++; } edgePlan.delete(k); }
   for (const p of pl.list) { if (p.st === 'del') continue; const k = Wd.ekey(p.s, p.x, p.y), wd = Wd.WALL_DEFS[p.type], ex = world.edges.get(k);
-    if (edgeWhy(p, p.type) || (ex && !edgeUpgrades(ex, p.type)) || edgeHas(ex, p.type)) { edgePlan.delete(k); continue; }   /* something moved in meanwhile */
+    const again = p.again && ex && ex.broken && ex.type === p.type; if (edgeWhy(p, p.type) || (!again && ((ex && !edgeUpgrades(ex, p.type)) || edgeHas(ex, p.type)))) { edgePlan.delete(k); continue; }   /* something moved in meanwhile */
     if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { const had = ex.spk; edgeRaise(ex, p.type); if (had && !ex.spk) off++; } else putEdge(p.s, p.x, p.y, p.type); S.wallMine = 1; edgePlan.delete(k); built++; }
   if (built || down) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); } if (built && LES && lesWall()) lesPlaced();
   const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(edgePlanCost(edgePlanList()))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
@@ -6959,6 +6960,7 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
 const hvReq = () => { const b = $('requestBox'); return !!b && !!b.innerHTML; };   /* review, 24 Dec: the head sat on Accept and Not yet of "Wants to stay for good"; it waits until you answer */
 const hvCmd = () => hvReq() || !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
 function hvHead() {   /* the chat head over the town, above the dock */
+  document.body.classList.toggle('placing', !!sel || !!moving);   /* the stay card waits from the moment a tool is in hand (glass.css) */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
   if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd()) {   /* 17 Dec: the opener waits: the head asks you in */
     if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
@@ -7198,7 +7200,8 @@ const gapGateUp = () => allWalls().some((w) => w.type === 'gate' && !w.broken), 
 const gapSpots = () => { const g = findGaps(GAP_MAX); if (g.length === 1 && !gapGateUp()) g[0].label = 'gate'; return g; };   /* the last gap of a wall with no gate is where the gate goes */
 function gapTool(e, type) {   /* what a tap on a marked gap puts there: a road's gap and the last one of a wall with no gate take a Gate, the rest the wall in hand */
   if (type === 'spk' || type === 'gate' || !objMarks || !objMarks.gaps) return type; const k = (q) => Wd.ekey(q.s, q.x, q.y), G = objMarks.spots.filter((q) => q.edge), g = G.find((q) => k(q.edge) === k(e)); if (!g || edgePlan.has(k(e))) return type;
-  if (g.label === 'gate') return 'gate'; if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
+  if (g.label === 'gate') return 'gate'; const ex = world.edges.get(k(e)); if (ex && ex.broken) return ex.type;   /* a broken piece in a gap is built again as it was */
+  if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
   say('The last gap gets a Gate, so your people can get in and out.', true); return 'gate';
 }
 function gapHint() {   /* what the wall tool's bar says while gaps are marked: the bar lies over the message line on a phone, so the message alone was not seen */
