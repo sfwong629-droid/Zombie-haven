@@ -196,6 +196,7 @@ function retreatCheck(s) {
     const n = nearestZombie(s); s.target = null; s.path = null;
     if (n) { startHide(s, n); if (s.mode === 'hide') { s.why = 'Badly hurt — ' + s.why; return true; } return false; }
     s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; return true; }
+  if (cmdStays(s)) return false;   /* Take command: only a badly hurt fighter falls back (10d-command.js) */
   if (hbBreath(s) || hbCrowd(s)) return true;   /* steps 6 and 9 */
   if (routing() && s.hp < s.max * .7 && !s.rescuing) { const z = nearestZombie(s); if (z) { s.fleeT = 900; s.target = null; s.path = null; startHide(s, z); if (s.mode === 'hide') { s.why = 'The fight is lost: sheltering until it is safe'; return true; } } }
   let on = 0; for (const z of S.z) if (z.hp > 0 && z.target === s && (z.mode === 'zchase' || z.mode === 'zattack' || z.mode === 'zrecover') && dist(z.w, s.w) < 2.5) on++;   /* speed study (20 Dec): the same count without a list (every survivor, every tick, over every zombie) */
@@ -203,7 +204,7 @@ function retreatCheck(s) {
   return retreatCheck2(s);
 }
 function retreatCheck2(s) {
-  if (s.hp < s.max * (S.retreat === 100 ? 100 : Math.max(5, Math.min(95, retreatPct() + traitRetreat(s)))) / 100) { s.fleeT = 1500; s.target = null; s.path = null; const m = medSite(); if (m) { s.facility = m; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.why = (hasT(s, 'cautious') && S.retreat !== 100 ? 'Hurt (Cautious: falls back early)' : 'Badly hurt') + ' → ' + DEFS[m.type].name; } else { const z = nearestZombie(s); if (z) { startHide(s, z); s.why = 'Badly hurt — ' + s.why; } else { s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; } } return true; }
+  if (s.hp < s.max * (S.retreat === 100 ? 100 : Math.max(5, Math.min(95, retreatPct() + traitRetreat(s)))) / 100) { s.fleeT = 1500; s.target = null; s.path = null; if (s.cmd) s.cmd.force = false; const m = medSite(); if (m) { s.facility = m; s.mode = 'goFacility'; s.stateTicks = 9999; s.dest = null; s.why = (hasT(s, 'cautious') && S.retreat !== 100 ? 'Hurt (Cautious: falls back early)' : 'Badly hurt') + ' → ' + DEFS[m.type].name; } else { const z = nearestZombie(s); if (z) { startHide(s, z); s.why = 'Badly hurt — ' + s.why; } else { s.mode = 'free'; s.stateTicks = 30; s.why = 'Retreating, badly hurt'; } } return true; }
   return false;
 }
 

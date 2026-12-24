@@ -7,6 +7,9 @@
    - tap a fighter or a team chip to pick, the ground to move, a zombie to attack; stances Attack, Hold, Guard, Pull back;
    - an order is kept until it is done, then they fight on their own; Hand back any time; command ends by itself when the attack is over;
    - menus still pause the game. The town's own retreat rule still applies: a badly hurt fighter falls back whatever the order.
+   - (owner, 23 Dec: "I was playing the boss night, the fighter keep going to the camp even when I took command") that rule is the only thing that
+     sends a led fighter in: no running for cover from fear, a crowd, tiredness or a fight going badly, and no bed, meal, treatment or work
+     while command is on. With no order they stay awake where they are and fight what comes close.
    - a fighter with an order, a stance or a place to stand is not called away to rescue someone (the others still are); one already
      carrying someone finishes that first; an order pulls a fighter off repairing a wall.
    Decided on the night of 8 Dec (to change after test play): no slow-motion while someone is picked. Raids have had none since 3D.117
@@ -20,28 +23,50 @@ const cmdAble = (q) => q.hp > 0 && isFighter(q) && !q.dummy && S.sv.includes(q) 
 const cmdFighters = () => S.sv.filter(cmdAble);
 const cmdFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !['zleave', 'appear', 'rsneak', 'rflee'].includes(z.mode) && (nearTown(z.w) || ['zbreak', 'zbash'].includes(z.mode)));
 const cmdCan = () => !S.sh && !S.cut && !titleOn && !ZOO && cmdFoes().length > 0 && cmdFighters().length > 0;
+const cmdLed = (q) => !!(CMD && q && q.cmd);
+const cmdBar = (q) => Math.max(5, Math.min(95, retreatPct() + traitRetreat(q))) / 100, cmdFit = (q) => q.hp >= q.max * cmdBar(q);   /* above the bar at which retreatCheck2 sends them to be treated */
+const cmdTold = (c) => !!(c.moveTo || c.order || c.at || (c.st && c.st !== 'attack'));
+const cmdStays = (q) => cmdLed(q) && cmdFit(q) && (cmdTold(q.cmd) || !lastStand());   /* a led fighter who does not run for cover; the last two standing still hide by themselves, unless the player says otherwise */
+function cmdOut(q) {   /* out of cover, bed or the canteen, and back under orders */
+  q.fleeT = 0; const b = insideBuilding(q); if (b) q.w = { ...Wd.approachPoint(b) };
+  if (q.mode === 'chat') endChat(q); if (q.mode === 'pitch') endPitch(q); q.hideAt = null; q.facility = null; q.gatherAt = null; q.stays = 0; enterFree(q, 0);
+}
+const CMD_IDLE = new Set(['goFacility', 'useFacility', 'goWork', 'work', 'walk', 'free', 'wait', 'chat', 'campfire', 'pitch', 'gather', 'hammer', 'clean']);
+function cmdReady(s) {   /* Attack with no order: awake and on their feet where they are, on what comes close. true: standing ready this tick */
+  if (!CMD_IDLE.has(s.mode) || s.opOn || !cmdFit(s) || (s.mode === 'walk' && s.carriedLoot && s.carryAmt)) return false;   /* a load on its way home is dropped off first */
+  { const need = s.thirst >= 100 && S.water >= 1 ? 'thirst' : s.hunger >= 100 && S.food >= 1 ? 'hunger' : null;   /* dying of it: a drink or a bite first, and nothing else */
+    if (need) { const at = ['goFacility', 'useFacility'].includes(s.mode) && s.facility && facilityRules[s.facility.type]; if (at && at.need === need) return false;
+      const b = chooseFacility(s, false, need); if (b) { cmdOut(s); s.facility = b; s.mode = 'goFacility'; s.stateTicks = 9999; s.cmd.stand = false; s.why = `${need === 'thirst' ? 'A drink' : 'A bite'}, then back to the fight`; return false; } } }
+  const gp = myPost(s); if (gp && postActive(gp)) { if ((s.purpose === 'post' || s.purpose === 'post-hold') && ['walk', 'wait'].includes(s.mode)) return false; cmdOut(s); s.dest = postPt(gp); s.mode = 'walk'; s.purpose = 'post'; s.stateTicks = 900; s.why = `Heading to the ${postName(gp)}`; return false; }   /* whoever holds a guard post goes on holding it */
+  if (!s.cmd.stand || s.mode !== 'wait') cmdOut(s);
+  const th = threatOf(s); if (th) { s.cmd.stand = false; engage(s, th); return false; }
+  if (tick % 10 === s.i % 10 && acquireEnemy(s)) { s.cmd.stand = false; return false; }
+  if (tick % 30 === s.i % 30 && downedUnassigned().length) { assignRescue(); if (s.mode === 'rescueTo') return false; }
+  s.moving = false; s.mode = 'wait'; s.purpose = null; s.stateTicks = 30; s.why = 'Ready for your order'; s.cmd.stand = true; return true;
+}
 const cmdSel = () => (CMD ? cmdFighters().filter((q) => CMD.sel.includes(q.id)) : []);
 const cmdTeam = (i) => cmdFighters().filter((q) => q.cmd && q.cmd.tm === i);
 function cmdJoin(q) { const n = [0, 1].map((i) => cmdTeam(i).length); q.cmd = { st: 'attack', tm: n[1] < n[0] ? 1 : 0 }; }
+const cmdJoinAll = () => { for (const q of cmdFighters()) if (!q.cmd) cmdJoin(q); };   /* someone back on their feet since the last look: a tap or the bar must find their team */
 function cmdStart() {
   if (CMD || !cmdCan()) return false; CMD = { sel: [], quiet: 0, list: false, mark: null }; cmdSig = '';
   for (const q of S.sv) delete q.cmd; for (const q of cmdFighters().sort((a, b) => a.id - b.id)) cmdJoin(q);
   closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null;
-  document.documentElement.classList.add('cmdOn'); cmdPill(false); cmdPanel(); if (phoneOn()) liveUpdate();
+  document.documentElement.classList.add('cmdOn'); cmdPill(false); cmdPanel(); hvHead(); if (phoneOn()) liveUpdate();
   say('Tap a fighter or a team, then the ground to move or a zombie to attack.', true); return true;
 }
 function cmdEnd(auto) {
   if (!CMD) return; for (const q of S.sv) if (q.cmd) { if ((q.mode === 'walk' && q.purpose === 'cmd') || (q.mode === 'wait' && q.cmd.stand)) enterFree(q, 0); delete q.cmd; if (q.mode === 'free') fenceBack(q); }
   CMD = null; document.documentElement.classList.remove('cmdOn'); const el = $('cmdPanel'); if (el) el.remove();
   banner(auto === 'none' ? '⚔ Fighters · Nobody left to lead' : auto ? '⚔ The attack is over · They fight on their own again' : '⚔ Fighters · They fight on their own again');
-  cmdPill(cmdCan()); if (phoneOn()) liveUpdate();
+  cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate();
 }
 function cmdTick() {   /* three times a second: show or hide the button, end command when the attack is over */
   if (++cmdN % 20) return; const foes = cmdFoes().length, can = cmdCan(); cmdPeak = foes ? Math.max(cmdPeak, foes) : 0;
   if (CMD) {
     if (S.sh || S.cut) { cmdEnd(true); return; } if (!cmdFighters().length) { cmdEnd('none'); return; }
     if (can) CMD.quiet = 0; else if (++CMD.quiet >= CMD_END) { cmdEnd(true); return; }
-    for (const q of cmdFighters()) if (!q.cmd) cmdJoin(q);   /* a fighter who is back on their feet joins the smaller team */
+    cmdJoinAll();   /* a fighter who is back on their feet joins the smaller team */
     for (const q of S.sv) if (q.cmd && !cmdAble(q)) delete q.cmd;
     CMD.sel = CMD.sel.filter((id) => cmdFighters().some((q) => q.id === id)); cmdPanel();
   }
@@ -49,8 +74,8 @@ function cmdTick() {   /* three times a second: show or hide the button, end com
 }
 function cmdPill(can) {   /* 1A: the red pill over the dock */
   let el = $('cmdPill'); const show = can && !CMD && !sel;
-  if (!show) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('button'); el.id = 'cmdPill'; document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); cmdStart(); }; }
+  if (!show) { if (el) { el.remove(); hvHead(); } return; }
+  if (!el) { el = document.createElement('button'); el.id = 'cmdPill'; document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); cmdStart(); }; hvHead(); }
   const n = cmdFighters().length, t = `⚔ Take command <small>· ${n} fighter${n > 1 ? 's' : ''}</small>`; if (el.dataset.t !== t) { el.dataset.t = t; el.innerHTML = t; }
 }
 function cmdLive(o) {   /* 1B: the live pill shows the attack; its card holds Take command (or Hand back) */
@@ -96,7 +121,7 @@ function cmdThrow(at) {
 }
 /* orders */
 function cmdCall(k) {
-  if (!CMD) return; const F = cmdFighters(), ks = Object.keys(CMD_STANCE);
+  if (!CMD) return; cmdJoinAll(); const F = cmdFighters(), ks = Object.keys(CMD_STANCE);
   const setSt = (L, st) => { for (const q of L) { q.cmd.st = st; q.cmd.stand = false; if (st === 'hold') q.cmd.at = { ...q.w }; } if (L[0]) floats.push({ w: { ...L[0].w }, t: CMD_STANCE[st].icon + ' ' + CMD_STANCE[st].name, col: '#ffe9b8', a: 60 }); };
   if (k === 'back') { cmdEnd(false); return; }
   if (k === 'list') CMD.list = !CMD.list;
@@ -112,42 +137,47 @@ function cmdCall(k) {
   cmdPanel();
 }
 function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter picks, a zombie is attacked, the ground is walked to */
-  const r = Math.max(26, .45 * TWs()), body = (o) => { const p = project(o.w.x, o.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); };
+  cmdJoinAll(); const r = Math.max(26, .45 * TWs()), body = (o) => { const p = project(o.w.x, o.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5)); };
   const near = (L) => L.map((o) => [o, body(o)]).filter(([, d]) => d < r).sort((a, b) => a[1] - b[1]).map(([o]) => o)[0];
   if (CMD.throwMode) { cmdThrow(unproject(px, py)); cmdPanel(); return true; }   /* 3D.452: the tap is where the throw lands */
   const u = near(cmdFighters().filter((q) => !insideBuilding(q))), L = cmdSel(), z0 = near(S.z.filter((q) => q.hp > 0 && !q.zoo));
   const z = z0 && L.length && (!u || body(z0) < body(u) || CMD.sel.includes(u.id)) ? z0 : null;   /* in a scrum the zombie wins the tap over the fighter already picked */
   if (u && !z) { CMD.sel = CMD.sel.length === 1 && CMD.sel[0] === u.id ? [] : [u.id]; SFX('click'); cmdPanel(); return true; }
   if (!L.length) { say('Pick a fighter or a team first.', true); return true; }
-  if (z) { for (const q of L) { ordFx(q.w, z.w, CMD_COL[q.cmd.tm] || CMD_COL[0], true, false, z); q.cmd.order = z; q.cmd.moveTo = null; q.cmd.stand = false; } CMD.mark = null; SFX('click'); floats.push({ w: { ...z.w }, t: '⚔', col: '#ff8a7a', a: 45 }); cmdPanel(); return true; }
+  if (z) { const F = L.filter(cmdFit); if (F.length < L.length) say(F.length ? `${L.length - F.length} of them ${L.length - F.length > 1 ? 'are' : 'is'} too badly hurt to fight.` : L.length > 1 ? 'They are too badly hurt to fight. Use a medkit.' : `${L[0].name} is too badly hurt to fight. Use a medkit.`, true); if (!F.length) return true;
+    for (const q of F) { ordFx(q.w, z.w, CMD_COL[q.cmd.tm] || CMD_COL[0], true, false, z); q.cmd.order = z; q.cmd.moveTo = null; q.cmd.stand = false; cmdCome(q); } CMD.mark = null; SFX('click'); floats.push({ w: { ...z.w }, t: '⚔', col: '#ff8a7a', a: 45 }); cmdPanel(); return true; }
   const t = unproject(px, py); if (!nearTown(t, 4)) { say('Too far from the Haven.', true); return true; }
   let n = 0; L.forEach((q, i) => { let w = { x: t.x + (L.length > 1 ? ((i % 3) - 1) * .7 : 0), y: t.y + Math.floor(i / 3) * .7 }, gx = Math.floor(w.x), gy = Math.floor(w.y);
     if (!Wd.walkable(world, gx, gy)) { const c = Wd.nearestWalkable(world, gx, gy); if (!c) return; w = { x: c.x + .5, y: c.y + .5 }; }
     if (!Wd.findPath(world, tileOf(q.w), tileOf(w), false, 0)) return;   /* walled off from there */
-    ordFx(q.w, w, CMD_COL[q.cmd.tm] || CMD_COL[0]); q.cmd.moveTo = w; q.cmd.order = null; q.cmd.go = false; q.cmd.goT = 0; q.cmd.stand = false; n++; });
+    ordFx(q.w, w, CMD_COL[q.cmd.tm] || CMD_COL[0]); q.cmd.moveTo = w; q.cmd.order = null; q.cmd.go = false; q.cmd.goT = 0; q.cmd.tries = 0; q.cmd.stand = false; cmdCome(q); n++; });
   if (n) { CMD.mark = { ...(L[0].cmd.moveTo || t) }; SFX('click'); } else say("They can't get there.", true);
   return true;
 }
+function cmdCome(q) { q.cmd.force = !cmdFit(q); if (!q.carrying && !q.rescuing && (q.fleeT > 0 || q.mode === 'hide' || q.mode === 'hiding')) cmdOut(q); }   /* an order brings them out of cover at once */
 /* a led fighter's turn. true: nothing else to do this tick; false: the usual fighting and falling back carry on */
 function cmdAi(s) {
   const c = s.cmd; if (!CMD || !cmdAble(s)) { delete s.cmd; return false; }
-  const told = !!(c.moveTo || c.order || c.at || (c.st && c.st !== 'attack'));   /* given an order, a stance or a place: the player decides, so they are not called away to carry someone (others still are) */
+  if (s.rescuing && !s.carrying && (s.rescuing.mode !== 'down' || !['rescueTo', 'fieldAid', 'chase', 'attack', 'recover'].includes(s.mode))) { if (s.rescuing.rescuer === s) s.rescuing.rescuer = null; s.rescuing = null; if (s.mode === 'rescueTo') enterFree(s, 0); }   /* a rescue that is over or was broken off: it kept them deaf to every order */
+  const told = cmdTold(c);   /* given an order, a stance or a place: the player decides, so they are not called away to carry someone (others still are) */
   if (told) { s.noRescueT = Math.max(s.noRescueT || 0, tick + 90); if (s.mode === 'rescueTo' && s.rescuing && !s.carrying) { if (s.rescuing.rescuer === s) s.rescuing.rescuer = null; s.rescuing = null; enterFree(s, 0); } }
+  if (!s.carrying && !s.rescuing && (s.fleeT > 0 || s.mode === 'hide' || s.mode === 'hiding') && s.hp > s.max * Math.max(.5, cmdBar(s) + .05) && cmdStays(s)) cmdOut(s);   /* canFight's bar, without the flee time */
   if (s.fleeT > 0 || s.carrying || s.rescuing || ['hide', 'rescueTo', 'rescueCarry', 'fieldAid'].includes(s.mode)) return false;   /* falling back hurt, or already carrying someone: that comes first */
   const fight = ['chase', 'attack', 'recover'].includes(s.mode) && s.target && s.target.hp > 0;
   if (c.moveTo) {   /* the player's order comes first: walk there, whatever is near */
     if (!c.go) { c.go = true; if (s.mode === 'chat') endChat(s); if (s.mode === 'pitch') endPitch(s); enterFree(s, 0); s.path = null; }
     s.mode = 'walk'; s.purpose = 'cmd'; s.target = null; s.why = 'Going where you sent them';
-    const r = followPath(s, c.moveTo, CHASE); if (r === 'arrived' || r === 'fail' || ++c.goT > 2400) {   /* 40 seconds on the way is enough: they stay where they got to */ c.at = { ...s.w }; c.moveTo = null; c.go = false; s.purpose = null; s.mode = 'free'; s.stateTicks = 0; s.moving = false; if (CMD.mark && !cmdSel().some((q) => q.cmd.moveTo)) CMD.mark = null; }
+    let r = followPath(s, c.moveTo, CHASE); if (r === 'fail' && dist(s.w, c.moveTo) > 1.3 && (c.tries = (c.tries || 0) + 1) <= 5) { s.path = null; r = 'moving'; }   /* somebody in the way: try again before giving the order up */ if (r === 'arrived' || r === 'fail' || ++c.goT > 2400) {   /* 40 seconds on the way is enough: they stay where they got to */ c.at = { ...s.w }; c.moveTo = null; c.go = false; s.purpose = null; s.mode = 'free'; s.stateTicks = 0; s.moving = false; if (CMD.mark && !cmdSel().some((q) => q.cmd.moveTo)) CMD.mark = null; }
     return true;
   }
   if (c.order) {   /* the zombie the player marked: kept until it is down or gone */
     const z = c.order; if (z.hp <= 0 || !S.z.includes(z) || z.mode === 'zleave') c.order = null;
     else if (s.skipZ && s.skipZ.z === z && s.skipZ.t > tick) { c.order = null; say(`${s.name} can't get to that one.`, true); }
-    else { if (!canFight(s)) return false; if (!fight || s.target !== z) { engage(s, z); if (s.mode === 'chase') s.why = `Attacking the ${(zombieTypes[z.type] || zombieTypes.walker).name.toLowerCase()} you marked`; } return false; }
+    else { if (!cmdFit(s)) return false; if (!fight || s.target !== z) { engage(s, z); if (s.mode === 'chase') s.why = `Attacking the ${(zombieTypes[z.type] || zombieTypes.walker).name.toLowerCase()} you marked`; } return false; }
   }
+  if (!cmdFit(s) && !c.force) return false;   /* badly hurt: to be treated, unless the player sent them somewhere after that */
   const st = c.st || 'attack', reach = rangeOf(s); let A, lim, stand, why;
-  if (st === 'attack') { if (!c.at || s.mode === 'fix') return false; A = c.at; lim = 6; stand = 1.2; why = 'Waiting where you sent them'; }   /* sent somewhere: they stay around it and take on what comes near */
+  if (st === 'attack') { if (!c.at) return s.mode === 'fix' ? false : cmdReady(s); A = c.at; lim = 6; stand = 1.2; why = 'Waiting where you sent them'; }   /* sent somewhere: they stay around it and take on what comes near */
   else if (st === 'hold') { A = c.at || (c.at = { ...s.w }); lim = reach + .5; stand = .45; why = CMD_STANCE.hold.why; }
   else if (st === 'guard') { const W = S.sv.filter((q) => q !== s && q.hp > 0 && !insideBuilding(q) && !['away', 'errand', 'hospital'].includes(q.mode)), ward = W.filter((q) => q.mode === 'down' || !isFighter(q)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0] || W.sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
     if (!ward) return false; A = ward.w; lim = 2.5; stand = 1.6; why = 'Guarding ' + ward.name; }
@@ -157,12 +187,13 @@ function cmdAi(s) {
   if (fight) { if (s.mode === 'chase' && !inLim(s.target) && dist(s.target.w, s.w) > reach + .4) { s.target = null; s.mode = 'free'; s.path = null; } else return false; }
   if (canFight(s)) { let z = null, bd = 1e9; for (const q of S.z) if (q.hp > 0 && !q.zoo && q.mode !== 'zleave' && q.mode !== 'appear' && inLim(q) && !(s.skipZ && s.skipZ.z === q && s.skipZ.t > tick)) { const d = dist(q.w, s.w); if (d < bd) { bd = d; z = q; } }
     if (z) { c.stand = false; engage(s, z); return false; } }
+  { const th = threatOf(s); if (th && dist(th.w, s.w) <= reach + .4) { c.stand = false; engage(s, th); return false; } }   /* too hurt to pick a fight, but not to hit back */
   if (dist(s.w, A) > stand) { s.mode = 'walk'; s.purpose = 'cmd'; s.target = null; s.why = why; c.stand = false; const r = followPath(s, A, CHASE); if (r === 'fail') { if (st === 'hold' || st === 'attack') c.at = { ...s.w }; else if (st === 'back') c.home = { ...s.w }; } return true; }
   s.moving = false; s.mode = 'wait'; s.purpose = null; s.stateTicks = 30; s.why = why; c.stand = true; return true;
 }
 /* the bar: who is picked, the teams, Squad and Hand back (the raid bar's own styles) */
 function cmdPanel() {
-  let el = $('cmdPanel'); if (!CMD) { if (el) el.remove(); return; }
+  let el = $('cmdPanel'); if (!CMD) { if (el) el.remove(); return; } cmdJoinAll();
   if (!el) { el = document.createElement('div'); el.id = 'cmdPanel'; el.className = 'shPanel cmdPanel'; document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { e.stopPropagation(); cmdCall(b.dataset.c); } }); cmdSig = ''; }
   const F = cmdFighters(), L = cmdSel(), pc = (q) => Math.max(0, Math.round(q.hp / q.max * 20) * 5), St = (q) => CMD_STANCE[q.cmd.st || 'attack'];
   const exN = cmdExN(), sig = [CMD.list ? 1 : 0, CMD.throwMode ? 1 : 0, medkits(), exN, CMD.sel.join(','), F.map((q) => q.id + q.cmd.st + q.cmd.tm).join('|')].join('/');

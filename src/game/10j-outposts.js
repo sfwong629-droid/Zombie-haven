@@ -86,7 +86,7 @@ function opAi(s) {   /* the holder's turn. true: nothing else to do this tick; f
   if (on && on.p === p && on.up >= 1 && s.hp < s.max * (retreatPct() + traitRetreat(s)) / 100) { opOff(s); return false; }   /* badly hurt up there: down and to the medical tent, as in any fight */
   const hot = opHot(s, p), quiet = !hot && !['chase', 'attack', 'recover'].includes(s.mode);
   if (OP_CALL.has(s.mode)) { if (!hot || injuryTrip(s)) return false; }
-  if (quiet && (!on || tick % 120 === s.i % 120)) { const u = urgentNeed(s); if (u && chooseFacility(s, true, URGENT_FOR[u])) { if (on) opOff(s); if (on || (s.mode === 'walk' && s.purpose === 'post')) { s.purpose = null; enterFree(s, 0); } return false; } }   /* needs come first while nothing is about */
+  if (quiet && !cmdLed(s) && (!on || tick % 120 === s.i % 120)) { const u = urgentNeed(s); if (u && chooseFacility(s, true, URGENT_FOR[u])) { if (on) opOff(s); if (on || (s.mode === 'walk' && s.purpose === 'post')) { s.purpose = null; enterFree(s, 0); } return false; } }   /* needs come first while nothing is about */
   if (!s.opOn) {
     if (s.hp < s.max * Math.min(.95, (retreatPct() + traitRetreat(s)) / 100 + .1)) return false;   /* still too hurt to go back up */
     const th = S.z.find((z) => z.hp > 0 && !z.zoo && z.target === s && dist(z.w, s.w) < 2 && !wallSplit(z.w, s.w)); if (th) return false;   /* one in the town is on them: that first */
