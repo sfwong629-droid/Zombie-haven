@@ -602,7 +602,22 @@ let shotAt = 0;
 const NEW_KEYS = new Set();
 /* 24 Dec bug hunt: until init() has loaded the town (or started a new one) S is an empty Day 1 town. Closing or hiding the page in that moment
    (the menu pictures still loading, before the title is up) saved that empty town over the slot and over its day backup. No save before townIn. */
-let townIn = false;
+let townIn = false, townAt = 0;
+/* 24 Dec, save safety: which save this page may write over. slotMark is the save it opened (or wrote last), told by its length, start (sid) and end (time).
+   A save in the slot that is not that one was made by another page: this page never writes over it. Before, only the browser's "storage" message told, and it
+   went wrong both ways: after a reload the old page's last save often arrived late and the new page stopped saving; a tab that slept through the message wrote
+   its old town over the newer one; and a slot that could not be read at the start got a new Day 1 town. Check: tools/qa/save_owner_check.js. */
+let slotMark = null; const markOf = (raw) => (raw == null ? null : raw.length + raw.slice(0, 24) + raw.slice(-40));
+function slotCheck() {   /* '' the slot is ours (or empty), 'tab' another page saved here, 'read' our town could not be read when the game opened, 'blocked' it cannot be read now */
+  let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return 'blocked'; }
+  return raw == null || markOf(raw) === slotMark ? '' : slotMark === '?' ? 'read' : 'tab';
+}
+function slotLost(kind) {   /* stop saving here. In the first 10 seconds nothing has been played yet: open the right save by itself, once a minute at most */
+  if (saveBlocked) return; const fresh = Date.now() - townAt < 10000; let go = false;
+  if (fresh) try { go = Date.now() - (+sessionStorage.getItem('zhReopen') || 0) > 60000; if (go) sessionStorage.setItem('zhReopen', String(Date.now())); } catch (e) { go = false; }
+  if (go) { saveBlocked = kind; location.reload(); } else blockSaves(kind);
+}
+function slotWatch() { if (!townIn || titleOn || ZOO || saveBlocked) return; const k = slotCheck(); if (k && k !== 'blocked') slotLost(k); }
 /* the same hunt: the time away is credited 1.2 s after a load. A save before that (or a second one while hidden) was stamped "now" and the hours away
    were gone. Until they are credited, a save keeps the time they started from. */
 let awayFrom = 0; const saveStamp = () => awayFrom || hiddenAt || Date.now();
@@ -612,11 +627,12 @@ function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
   if (!townIn || titleOn || saveBlocked) return false;
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
+  { const k = slotCheck(); if (k === 'blocked') { saveFail('the browser blocked storage (private browsing?)'); return false; } if (k) { slotLost(k); return false; } }
   S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
   let r = writeKey(SAVE_KEY, data);
   if (r !== true) { const bak = readKey(BAK(SAVE_KEY)); try { localStorage.removeItem(BAD(SAVE_KEY)); localStorage.removeItem(BAK(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); if (r !== true && bak) writeKey(BAK(SAVE_KEY), bak); }   /* no room even so: the day backup goes back, it can be the only good copy */
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
-  if (saveErr) { saveErr = ''; renderAlerts(); }
+  slotMark = markOf(data); if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
   S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
   if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(240); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
@@ -626,9 +642,10 @@ function saveFail(why) { const first = !saveErr; saveErr = why; if (first) note(
 function blockSaves(kind) {
   if (saveBlocked) return; saveBlocked = kind;
   if (kind === 'tab') note('critical', 'This town was opened in another tab: this tab stopped saving', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'tab', acts: [{ label: 'Reload', fn: () => location.reload() }] });
+  if (kind === 'read') note('critical', 'Your saved town could not be read when the game opened. It is safe, and this one is not being saved', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'read', acts: [{ label: 'Reload', fn: () => location.reload() }] });
 }
 window.addEventListener('storage', (e) => {   /* another tab wrote (or deleted) this slot: stop saving here so the two never overwrite each other */
-  if (titleOn || saveBlocked || e.key !== SAVE_KEY) return; const m = e.newValue && /^\{"sid":"(\w+)"/.exec(e.newValue); if (m && m[1] === SID) return; blockSaves('tab');
+  if (titleOn || saveBlocked || !townIn || e.key !== SAVE_KEY) return; if (e.newValue === null && slotMark && readKey(SAVE_KEY) === null) blockSaves('tab'); else slotWatch();   /* the message can come late, from the page before this one: what is in the slot now decides */
 });
 const OLD_JOB = { Paramedic: 'Medic', SWAT: 'Police Officer' };   /* 3D.77: the Mechanic is back */   /* 3D.67: retired professions in old saves */
 function relinkSurvivor(s) {
@@ -652,7 +669,7 @@ const S_INIT = JSON.stringify(S), ROADS_INIT = [...world.roads];
 function resetState() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
 function loadGame() {
   const tries = [[SAVE_KEY, 'main'], [BAK(SAVE_KEY), 'bak']]; /* V3D.22: no carry-over from the scrap-only saves */
-  let had = false, failedMain = null;
+  let had = false, failedMain = null; try { slotMark = markOf(localStorage.getItem(SAVE_KEY)); } catch (e) { slotMark = '?'; }
   for (const [key, kind] of tries) {
     const raw = readKey(key); if (!raw) continue; if ((kind === 'prev' || kind === 'legacy') && had) break; had = true;
     const d = applySave(raw, kind === 'legacy', kind === 'prev'); if (d) { loadedFrom = kind; if (kind === 'bak' && failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; }

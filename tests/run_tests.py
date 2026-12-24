@@ -1250,6 +1250,7 @@ async def t_workwall(br, port, t):   # bug sweep, 8 Dec: a workplace whose door 
 
 async def t_kidrename(br, port, t):   # the test towns (and any long town saved before tonight) hold people called "Kid 1" to "Kid 6", some names twice: on load each gets a real name
     town = json.load(open(os.path.join(ROOT, 'assets', 'testtowns', 'L20.json'))); sv = town.get('save') or town
+    for n, q in enumerate(sv['sv'][-6:]): q['name'] = 'Kid %d' % (n % 5 + 1)   # the file was remade on a later build with real names (24 Dec), so the old names are put back here, one of them twice
     old = [q['name'] for q in sv['sv'] + (sv['S'].get('kids') or []) if q['name'].startswith('Kid ')]
     init = "try{if(!sessionStorage.getItem('zhPut')){localStorage.setItem('zombieHavenR1'," + json.dumps(json.dumps({**sv, 'sid': 'import'})) + ");sessionStorage.setItem('zhPut','1');}}catch(e){}"
     ctx, pg, errs = await open_game(br, port, 'kidrename', init=init)
