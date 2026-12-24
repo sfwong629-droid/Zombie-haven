@@ -628,7 +628,7 @@ function goalsPhone() {
   showPanel('Goals'); const ib = $('ib');
   ib.querySelectorAll('[data-fold]').forEach((r) => { r.onclick = () => { const k = r.dataset.fold, o = goalsOpen[k] = !goalsOpen[k], x = r.nextElementSibling; r.classList.toggle('open', o); r.setAttribute('aria-expanded', o); x.hidden = !o; if (o) x.scrollIntoView({ block: 'nearest' }); }; });
   ib.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => { const back = panelBack, bt = $('pBack').dataset.t, y = ib.scrollTop, [t, id] = el.dataset.claim.split(':'), g = ((t === 'd' ? G.daily : G.weekly) || []).find((q) => q.id === id); claimGoal(g, t === 'd' ? GOALS_DAILY : GOALS_WEEKLY); showGoals(); if (back) { panelBack = back; $('pBack').style.display = 'block'; if (bt) $('pBack').dataset.t = bt; } ib.scrollTop = y; }; });
-  $('trOpen').onclick = () => { showWallet(showGoals); $('pBack').dataset.t = 'Goals'; }; { const lo = $('legOpen'); if (lo) lo.onclick = showLegacy; } { const gs = $('gSignal'); if (gs) gs.onclick = () => { closeP(); startFinale(); }; }
+  $('trOpen').onclick = () => { showWallet(showGoals); $('pBack').dataset.t = 'Goals'; }; { const lo = $('legOpen'); if (lo) lo.onclick = showLegacy; } { const gs = $('gSignal'); if (gs) gs.onclick = () => { closeP(); convoyAsk(); }; }
 }
 function showGoals() {
   endBuildMode(true); closeP(); if (phoneOn()) return goalsPhone(); $('it').textContent = 'GOALS'; const gi = S.guide || 0;

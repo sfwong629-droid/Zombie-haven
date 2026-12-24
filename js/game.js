@@ -1842,7 +1842,7 @@ function downAlert(s) {
   s.downAt = tick; s.whyLogged = false;
   note('critical', s.name + ' is down', { key: 'down' + (s.id || s.name), icon: '🩸', log: s.name + ' collapsed! Rescue within ' + Math.round(s.bleed / 60) + ' s.', at: () => s.w, live: () => s.mode === 'down' && S.sv.includes(s),
     dyn: () => `${s.name} is down · ${Math.max(0, Math.ceil((s.bleed || 0) / 60))} s left · ` + (s.rescuer ? (s.rescuer.carrying === s ? `${s.rescuer.name} is bringing them in` : `${s.rescuer.name} is on the way`) : 'no rescuer: ' + noRescueWhy(s)),
-    acts: [{ label: () => (s.ordered ? 'Rescue sent 🛡' : 'Send rescue 🛡'), ok: () => !s.ordered, fn: () => orderRescue(s) }, { label: () => (S.cloth || 0) >= 1 ? 'Bandage 🧵1' : 'Bandage ⚙' + BANDAGE_COST * 2, ok: () => (S.cloth || 0) >= 1 || S.mat >= BANDAGE_COST * 2, fn: () => useBandage(s) }] });
+    acts: [{ label: () => (s.ordered && s.rescuer ? 'Rescue sent 🛡' : 'Send rescue 🛡'), ok: () => !(s.ordered && s.rescuer), fn: () => orderRescue(s) }, { label: () => (S.cloth || 0) >= 1 ? 'Bandage 🧵1' : 'Bandage ⚙' + BANDAGE_COST * 2, ok: () => (S.cloth || 0) >= 1 || S.mat >= BANDAGE_COST * 2, fn: () => useBandage(s) }] });
 }
 function raidAlert(n) {
   const alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped);
@@ -3998,10 +3998,6 @@ function findGapsEdge(max = 8) {
 }
 function findGapsEdge0(max) {
   const B = Wd.BUILD, inB = (x, y) => x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1, plug = new Set(), out = [];
-  /* 24 Dec (Claude's playthrough: at level 16 "Fix" jumped to an empty field and wanted a new wall 120 lines long): in a town that has some wall, a way in that passes
-     no wall at all is marked two tiles from the buildings, not on the far edge of the town's new land */
-  const bx = { x0: 1e9, y0: 1e9, x1: -1, y1: -1 }; if (world.edges.size) for (const b of world.buildings) { bx.x0 = Math.min(bx.x0, b.x - 2); bx.y0 = Math.min(bx.y0, b.y - 2); bx.x1 = Math.max(bx.x1, b.x + b.w + 1); bx.y1 = Math.max(bx.y1, b.y + b.h + 1); }
-  const inT = (x, y) => inB(x, y) && x >= bx.x0 && x <= bx.x1 && y >= bx.y0 && y <= bx.y1;
   let seed = Wd.nearestWalkable(world, Math.floor((B.x0 + B.x1) / 2), Math.floor((B.y0 + B.y1) / 2), true); if (!seed) return [];
   /* speed study (20 Dec): the same breadth-first walks on tile numbers (x * ROWS + y; every tile it keeps is on the map: the seed is walkable and
      a step needs inMap), with typed arrays for "seen", the parents and the queue, and the plugged lines as numbers: no object, string or array per
@@ -4027,11 +4023,11 @@ function findGapsEdge0(max) {
     const side = (sd, x, y, dir) => { for (let i = 0; i < 3; i++) { const a = sd === 'h' ? wl('h', dir > 0 ? x + i : x - 1 - i, y) : wl('v', x, dir > 0 ? y + i : y - 1 - i), vx = sd === 'h' ? x + dir * i : x, vy = sd === 'h' ? y : y + dir * i;
         const b = sd === 'h' ? wl('v', vx, vy - 1) : wl('h', vx - 1, vy), c = sd === 'h' ? wl('v', vx, vy) : wl('h', vx, vy); if (a) return i ? 1 : 2; if (b || c) return b !== c ? 1 : 0; } return 0; };
     const hole = (ax, ay, bx, by) => { const sd = ay === by ? 'v' : 'h', x = Math.max(ax, bx), y = Math.max(ay, by), ex = Wd.edgeAt(world, sd, x, y); if (ex && ex.broken) return 9; const l = side(sd, x, y, -1), q = sd === 'h' ? side(sd, x + 1, y, 1) : side(sd, x, y + 1, 1); return strict && !(l && q) ? 0 : l + q; };
-    let c = end, ga = -1, gb = -1, ta = -1, tb = -1, hs = 0, ha = -1, hb = -1; while (c >= 0) { const p = PV[c]; if (p >= 0) { const px = (p / ROWS) | 0, py = p % ROWS, cx = (c / ROWS) | 0, cy = c % ROWS;
-        if (inB(px, py) && !inB(cx, cy)) { ga = p; gb = c; } if (inT(px, py) && !inT(cx, cy)) { ta = p; tb = c; }
+    let c = end, ga = -1, gb = -1, hs = 0, ha = -1, hb = -1; while (c >= 0) { const p = PV[c]; if (p >= 0) { const px = (p / ROWS) | 0, py = p % ROWS, cx = (c / ROWS) | 0, cy = c % ROWS;
+        if (inB(px, py) && !inB(cx, cy)) { ga = p; gb = c; }
         if (Wd.inTown(px, py) || Wd.inTown(cx, cy)) { const h = hole(px, py, cx, cy); if (h && h >= hs) { hs = h; ha = p; hb = c; } } }
       c = p; }
-    if (hs) { ga = ha; gb = hb; } else if (strict) { if (!nextYard()) break; it--; continue; } else if (ta >= 0) { ga = ta; gb = tb; }
+    if (hs) { ga = ha; gb = hb; } else if (strict) { if (!nextYard()) break; it--; continue; }
     if (ga < 0) break; const ax = (ga / ROWS) | 0, ay = ga % ROWS, bx = (gb / ROWS) | 0, by = gb % ROWS, e = Wd.edgeOf(ax, ay, bx, by); plug.add(pk(ax, ay, bx, by)); { const rd = Wd.isRoad(world, ax, ay) && Wd.isRoad(world, bx, by); out.push({ x: ax, y: ay, label: rd ? 'gate' : 'wall', edge: e, why: rd ? 'a road: it needs a Gate' : 'an open line' }); }   /* 3D.618: a reason, so Defense never says "6+ gaps:" and nothing */
   }
   return out;
@@ -7413,7 +7409,7 @@ function goalsPhone() {
   showPanel('Goals'); const ib = $('ib');
   ib.querySelectorAll('[data-fold]').forEach((r) => { r.onclick = () => { const k = r.dataset.fold, o = goalsOpen[k] = !goalsOpen[k], x = r.nextElementSibling; r.classList.toggle('open', o); r.setAttribute('aria-expanded', o); x.hidden = !o; if (o) x.scrollIntoView({ block: 'nearest' }); }; });
   ib.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => { const back = panelBack, bt = $('pBack').dataset.t, y = ib.scrollTop, [t, id] = el.dataset.claim.split(':'), g = ((t === 'd' ? G.daily : G.weekly) || []).find((q) => q.id === id); claimGoal(g, t === 'd' ? GOALS_DAILY : GOALS_WEEKLY); showGoals(); if (back) { panelBack = back; $('pBack').style.display = 'block'; if (bt) $('pBack').dataset.t = bt; } ib.scrollTop = y; }; });
-  $('trOpen').onclick = () => { showWallet(showGoals); $('pBack').dataset.t = 'Goals'; }; { const lo = $('legOpen'); if (lo) lo.onclick = showLegacy; } { const gs = $('gSignal'); if (gs) gs.onclick = () => { closeP(); startFinale(); }; }
+  $('trOpen').onclick = () => { showWallet(showGoals); $('pBack').dataset.t = 'Goals'; }; { const lo = $('legOpen'); if (lo) lo.onclick = showLegacy; } { const gs = $('gSignal'); if (gs) gs.onclick = () => { closeP(); convoyAsk(); }; }
 }
 function showGoals() {
   endBuildMode(true); closeP(); if (phoneOn()) return goalsPhone(); $('it').textContent = 'GOALS'; const gi = S.guide || 0;
@@ -8116,7 +8112,8 @@ const STORY = {
    event), S.updOwe (Update ready) and S.memOwe (Memories) count the looks, about 17 to the hour. */
 const FIGHT_MODES = new Set(['zattack', 'zrecover', 'zchase', 'zbreak', 'zbash', 'zdig', 'zleap', 'zfuse']);
 const townBusy = () => !!(S.finale && isNight()) || S.sv.some((q) => q.mode === 'down') || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));
-const waitOver = (k) => { if (!S[k] || (townBusy() && ++S[k] < 134)) return false; delete S[k]; return true; };
+const waitOver = (k) => { if (!S[k] || (townBusy() && (++S[k] < 134 || (S.finale && isNight())))) return false;   /* a final stand night is longer than the limit: it waits for the morning */
+  delete S[k]; return true; };
 function townEventTick() {
   if (tick % 24000 === 0 && tick > 0) S.evWait = 1; if (tick % 60) return;
   if (waitOver('evWait')) triggerTownEvent(); if (waitOver('famOwe')) famNews(); if (waitOver('memOwe')) memWeek(true); if (waitOver('updOwe') && S.rankReady) updReady();
@@ -8170,6 +8167,7 @@ function showEventPopup(o) { if (performance.now() - tapT > 600) o.auto = 1;  ne
 function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
   if (S.cut) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
+  if (eventQueue[0].auto && layerUp()) { const i = eventQueue.findIndex((q) => !q.auto && !q.live); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); }   /* a card the player asked for by a tap does not stand behind one that waits for the menu to close */
   if (eventQueue[0].live && menuPaused()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* 3D.486 bug B53: "Noah wants in" opened over the open Inventory; the newcomer waits at the gate until the menu closes */
   if (eventQueue[0].auto && layerUp()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 400); return; }
   const e = eventQueue.shift(); if (e.valid && !e.valid()) return nextEventPopup(); curEv = e; modalOpen = true; nfRender();   /* 3D.169 round 2: a trip card that waited behind another card could already be decided */
@@ -8184,8 +8182,8 @@ function nextEventPopup() {
        a dark card at the top with EMERGENCY ALERT, the title, one line, a second small line, and two plain buttons side by side. Only for the big nights. */
     const A = e.alert; m.classList.add('emA');
     m.innerHTML = `<div class="emWash"></div><div class="emBox" role="alertdialog"><div class="emHd"><span class="emIc"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3 2 21h20z" fill="#fff"/><path d="M12 9v6" stroke="#d92d2d" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="1.4" fill="#d92d2d"/></svg></span><b>EMERGENCY ALERT</b><span class="emNow">now</span></div>`
-      + `<div class="emT">${A.title}</div><div class="emL">${A.line}</div>${A.sub ? `<div class="emS">${A.sub}</div>` : ''}<div class="emBtns">${bt.map((b, i) => `<button data-i="${i}" class="emB${i === 0 && bt.length > 1 ? ' main' : ''}">${b.label}</button>`).join('')}</div></div>`;
-    m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt[+el.dataset.i]; m.innerHTML = ''; m.classList.remove('emA'); modalOpen = false; if (b && b.fn) b.fn(); nextEventPopup(); }; });
+      + `<div class="emT">${A.title}</div><div class="emL">${A.line}</div>${A.sub ? `<div class="emS">${A.sub}</div>` : ''}<div class="emBtns">${bt.map((b, i) => `<button data-i="${i}" class="emB${i === 0 && bt.length > 1 ? ' main' : ''}"${b.disabled ? ' disabled' : ''}>${b.label}</button>`).join('')}</div></div>`;
+    m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt[+el.dataset.i]; if (b && b.disabled) return; m.innerHTML = ''; m.classList.remove('emA'); modalOpen = false; if (b && b.fn) b.fn(); nextEventPopup(); }; });
     SFX('alarm'); return;
   }
   if (e.mem && phoneOn()) { memPlay(m, e.mem, () => { m.innerHTML = ''; modalOpen = false; nextEventPopup(); }); return; }   /* 3D.392 Memories */
@@ -9462,7 +9460,7 @@ function addLoot(loot, why) {   // into the stockpile, within caps
 let revealCss = false;
 let rvOn = false;   /* the loot window holds the game like every other card (24 Dec: four hours went by behind it) */
 let rvShut = -1e9;   /* when the last one was closed: a card lying under it starts its own hold then */
-function lootReveal(o) { if (document.querySelector('#eventModal .evBox')) { setTimeout(() => lootReveal(o), 400); return; }   /* 24 Dec: not over a card that is still open */   // { title, sub, entries, note, best }: cards flip in one at a time; rare ones shine
+function lootReveal(o) { if (document.querySelector('#eventModal .evBox, #eventModal .txBox')) { setTimeout(() => lootReveal(o), 400); return; }   /* 24 Dec: not over a card that is still open */   // { title, sub, entries, note, best }: cards flip in one at a time; rare ones shine
   if (!revealCss) { revealCss = true; const st = document.createElement('style'); st.textContent = `
 #lootRev{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(30,20,12,.55);animation:lrFade .25s}
 #lootRev .lrBox{width:min(92vw,420px);max-height:86vh;overflow:auto;background:#fff8ec;border:3px solid #5a3f31;border-radius:22px;padding:14px 14px 12px;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center;font-family:Fredoka,Nunito,sans-serif;color:#5a3f31}
@@ -10078,13 +10076,13 @@ const CRISES = {
     start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && [21, 22, 23].includes(S.hour)) { spawnRaid('toll', S.hour === 23); c.waves = (c.waves || 0) + 1; } if (S.day === c.night + 1 && S.hour === 6) crisisEnd(S.z.filter((z) => z.human && z.hp > 0 && !z.escaped).length === 0 && (c.lost || 0) === 0 ? 'won' : 'held'); } },
   blight: { icon: '🌿', name: 'Blight at Greenwater', fits: () => { const g = (S.fac || {}).green; return !!(g && g.met && g.att > -20); }, desc: "Greenwater's fields have rotted. They ask for 25 food and 6 medicine within 3 days.",
     start: (c) => { c.until = S.day + 3; c.need = { food: 25, meds: 6 }; }, act: () => { const c = S.crisis; if (S.food < c.need.food || (S.meds || 0) < c.need.meds) { say(`Greenwater needs ${c.need.food} food and ${c.need.meds} medicine.`); return false; } S.food -= c.need.food; S.meds -= c.need.meds; fac('green').att = Math.min(100, fac('green').att + 20); S.seedUntil = S.day + 7; crisisEnd('won'); return true; },
-    actLabel: 'Send the aid', day: (c) => { if (S.day >= c.until) { fac('green').att -= 15; crisisEnd('lost'); } } },
+    actNeed: () => S.crisis.need, actLabel: 'Send the aid', day: (c) => { if (S.day >= c.until) { fac('green').att -= 15; crisisEnd('lost'); } } },
   tide: { icon: '🌊', name: 'The Tide', fits: () => true, desc: 'The radio warns of the biggest horde in months. It reaches the walls tomorrow at 21:00, in three waves.',
     start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && [21, 22, 23].includes(S.hour)) { c.q = (c.q || 0) + Math.round((14 + 4 * (S.hour - 20) + Math.floor(hDay() / 6)) * DF().count); if (S.hour === 23) spawnBoss(null, true); }
       if (S.day === c.night + 1 && S.hour === 7) crisisEnd((c.lost || 0) === 0 ? 'won' : 'held'); } },
   refugees: { icon: '🚌', name: 'A refugee column', fits: () => true, desc: 'Six people from a fallen town are on the highway. Take them in within 2 days: you need the beds and 3 food each.',
     start: (c) => { c.until = S.day + 2; }, act: () => { const room = newRoom(), n = Math.min(6, room); if (n < 3) { say(`Not enough room: ${roomWhy().t}.`); return false; } if (S.food < n * 3) { say(`Taking in ${n} people needs ${n * 3} food.`); return false; } S.food -= n * 3; const e = tc(7 + OFF, 10 + OFF); for (let i = 0; i < n; i++) { const q = mk(freeFirst(), ['Farmer', 'Engineer', 'Guard', 'Medic', 'Cook', 'Scavenger'][i % 6], 2 + (i % 3), e.x + (i % 3) * .3, e.y + (i >> 1) * .3, S.sv.length); q.src = 'event'; q.sat = 2; S.sv.push(q); } crisisEnd('won', `${n} refugees joined the Haven.`); return true; },
-    actLabel: 'Take them in', day: (c) => { if (S.day >= c.until) crisisEnd('lost'); } },
+    actNeed: () => ({ food: 3 * Math.min(6, Math.max(3, newRoom())) }), actLabel: 'Take them in', day: (c) => { if (S.day >= c.until) crisisEnd('lost'); } },
 };
 function crisisDaily() {
   const c = S.crisis; if (c) { const C = CRISES[c.k]; if (C.day) C.day(c); return; }
@@ -10097,8 +10095,8 @@ function crisisDaily() {
   const pool = Object.keys(CRISES).filter((k) => CRISES[k].fits() && k !== S.crisisLast); const k = QS.get('crisis') && CRISES[QS.get('crisis')] ? QS.get('crisis') : pool[Math.floor(rnd() * pool.length)]; if (!k) return;
   S.crisis = { k, day0: S.day, lost: 0 }; CRISES[k].start(S.crisis); S.crisisLast = k; S.crisisNext = S.day + CRISIS_EVERY;
   const C = CRISES[k];
-  if (phoneOn()) { showEventPopup({ title: 'Weekly crisis', alert: { title: `${C.icon} ${C.name}`, line: C.desc, sub: 'See it through: a Crisis Medal, 30 renown and an epic crate.' }, buttons: C.act ? [{ label: C.actLabel, fn: () => C.act() }, { label: 'Later' }] : [{ label: 'Get ready' }] }); return; }   /* 3D.380 (W249): the crisis as an emergency alert */
-  SFX('alarm'); showEventPopup({ title: `${C.icon} WEEKLY CRISIS`, text: `<b>${C.name}</b><br>${C.desc}<br><small>See it through for a Crisis Medal, 30 renown and an epic crate.</small>`, buttons: C.act ? [{ label: C.actLabel.toUpperCase(), fn: () => C.act() }, { label: 'LATER' }] : [{ label: 'GET READY' }] });
+  if (phoneOn()) { showEventPopup({ title: 'Weekly crisis', alert: { title: `${C.icon} ${C.name}`, line: C.desc, sub: 'See it through: a Crisis Medal, 30 renown and an epic crate.' }, buttons: C.act ? [{ label: C.actLabel, need: C.actNeed(), fn: () => C.act() }, { label: 'Later' }] : [{ label: 'Get ready' }] }); return; }   /* 3D.380 (W249): the crisis as an emergency alert */
+  SFX('alarm'); showEventPopup({ title: `${C.icon} WEEKLY CRISIS`, text: `<b>${C.name}</b><br>${C.desc}<br><small>See it through for a Crisis Medal, 30 renown and an epic crate.</small>`, buttons: C.act ? [{ label: C.actLabel.toUpperCase(), need: C.actNeed(), fn: () => C.act() }, { label: 'LATER' }] : [{ label: 'GET READY' }] });
 }
 /* 3D.274 (owner, 21 Nov, W176: the limit of 60 standing holds for every kind of attack; zombies grow with the level, not the days):
    The Tide's three waves no longer appear all at once. Each wave joins a queue, and its zombies walk in one by one while fewer than
