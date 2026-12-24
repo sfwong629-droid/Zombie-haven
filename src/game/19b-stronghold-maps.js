@@ -82,38 +82,6 @@ function shPlanClinic(lv) { /* 3D.326 real sizes (a tile is about 3.5 m): a four
   P.tip = 'Patients sleep in some of the beds. They get up when someone walks past. A gunshot wakes every one of the dead near it, through the walls, and they come: quiet weapons are safer. There are two ways to the theatre: the corridor past the wards, or round the back through the waiting room.';
   return P; }
 
-/* ---- LAYOUT MOCK (24 Dec, review only; window.ZSH_LAYOUT = 1): the Clinic round a courtyard. Rooms of different sizes, a nurses' station where
-   the ways cross, three ways to the theatre (north corridor, south corridor, across the garden) and one landmark: the rescue helicopter that came down in the garden ---- */
-function shPlanClinicB(lv) { const W = 28, P = shNewPlan(W, 18, { theme: 'clinic' }), TT = '#dde4e6';
-  shRoom(P, 'lobby', 0, 6, 5, 5, 'The Lobby', TT); shRoom(P, 'pharm', 0, 2, 5, 3, 'The Pharmacy', TT); shRoom(P, 'wait', 0, 12, 5, 5, 'The Waiting Room', '#cfae80');
-  shRoom(P, 'station', 6, 8, 2, 3, "The Nurses' Station", TT); shRoom(P, 'hall', 6, 5, 15, 2, 'The North Corridor', TT); shRoom(P, 'service', 6, 12, 15, 2, 'The South Corridor', '#bdbfba');
-  shRoom(P, 'court', 9, 8, 7, 3, 'The Garden', '#77944f'); shRoom(P, 'icu', 17, 8, 4, 3, 'Intensive Care', '#a3c3c4');
-  shRoom(P, 'theatre', 22, 5, 6, 6, 'The Operating Theatre', '#86adb0'); shRoom(P, 'scrub', 22, 12, 6, 5, 'The Scrub Room', '#a3c3c4');
-  const WD = [['wn0', 6, 1, 3, 3, 'Ward 1'], ['wn1', 10, 1, 5, 3, 'The Long Ward'], ['wn2', 16, 1, 2, 3, 'Isolation 1'], ['wn3', 19, 1, 2, 3, 'Isolation 2'], ['ws0', 6, 15, 4, 3, 'Ward 2'], ['ws1', 11, 15, 3, 3, 'Ward 3'], ['ws2', 15, 15, 6, 3, "The Children's Ward"]];
-  for (const [id, x, y, w, h, nm] of WD) shRoom(P, id, x, y, w, h, nm, id === 'ws2' ? '#e6dcc0' : '#d6e5e0');
-  shLink(P, 'lobby', 'station'); shLink(P, 'lobby', 'pharm', true); shLink(P, 'lobby', 'wait'); shLink(P, 'wait', 'service'); shLink(P, 'station', 'hall'); shLink(P, 'station', 'service'); shLink(P, 'station', 'court', false, 9, 1); shLink(P, 'court', 'icu', false, 9, 1);
-  shLink(P, 'icu', 'hall'); shLink(P, 'icu', 'service'); shLink(P, 'hall', 'theatre'); shLink(P, 'service', 'scrub'); shLink(P, 'scrub', 'theatre'); shLink(P, 'court', 'service', false, 12, 1);
-  const lock = { wn3: 1, ws1: 1 }; for (const [id, x, y, w, h, nm] of WD) { const N = id[1] === 'n'; shLink(P, id, N ? 'hall' : 'service', !!lock[id], x + (w >> 1), 1); if (lock[id]) { P.locked.push(id); P.lockName[id] = `a locked ward (${nm})`; }
-    const bx = w <= 2 ? [x] : w === 3 ? [x, x + 2] : w === 4 ? [x, x + 3] : [x, x + w - 1, ...(w > 5 ? [x + 2] : [])]; for (const X of bx) for (const Y of (N ? [y, y + 2] : [y, y + 2]).slice(0, w <= 2 ? 1 : 2)) { if (Y === (N ? y + 2 : y) && X === x + (w >> 1)) continue; const t = shThing(P, 'bed', X, Y, { r: 0 }); if (!lock[id] && (X + Y) % 3) t.sleeper = 'walker'; shDeco(P, (X + Y) % 2 ? 'iv' : 'monitor', X + .5, Y + .42); }
-    if (w > 2) shDeco(P, 'curtain', x, y + 1, { r: 1, col: N ? '#9fd0bd' : '#a9c9e0' }); if (w > 3) shDeco(P, 'curtain', x + w - 1.4, y + 1, { r: 1, col: '#e0c48a' }); shDeco(P, 'cabinet', x + w - .7, y - .32); if (!lock[id]) P.spawn[id] = [['walker', w > 3 ? 4 : 2]]; }
-  P.weak = [.55, .7]; P.hear = 7; Object.assign(P.spawn, { lobby: [['walker', 5]], station: [['walker', 2]], hall: [['walker', 5], ['runner', 2]], service: [['walker', 4], ['runner', 1]], wait: [['walker', 10], ['runner', 2]], court: [['walker', 5], ['runner', 1]], icu: [['walker', 3], ['spitter', 1]], scrub: [['walker', 2]], pharm: [['walker', 1]], theatre: [['walker', 5]] });
-  shThing(P, 'locker', 3, 2, { use: 6, label: 'Empty the pharmacy locker', icon: '💊', loot: { meds: 4, cloth: 2 }, task: 'locker' });
-  P.boss = { room: 'theatre', type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011, pat: 'slam' }; P.route = ['lobby', 'station', 'hall', 'theatre']; P.startRoom = 'lobby'; P.bossRoom = 'theatre'; P.start = { x: 1, y: 7.2 }; P.exit = { x: .6, y: 8.5 }; P.mystT = ['walker', 'runner'];
-  P.who = { room: 'wn3', by: 'hall', flag: 'doctor', name: 'Dr. Ines', job: 'Medic' }; P.tasks = [{ k: 'boss', label: 'Kill the Butcher of Ward 3' }, { k: 'use', id: 'locker', opt: true, label: 'Side: empty the pharmacy locker' }]; P.noEdgeProps = true;
-  P.look = { noYard: 1, plain: 1, cap: '#c9d6d0', dado: '#7fb7a3', dadoH: .3, door: '#9cc7b6', lockDoor: '#b0564a', border: { theatre: { col: '#4f7f86', w: .2 }, icu: { col: '#4f7f86', w: .14 } }, lines: [{ room: 'hall', col: '#c9412e', at: .35, w: .08 }, { room: 'hall', col: '#3c78c9', at: .65, w: .08 }, { room: 'service', col: '#e0b23a', at: .5, w: .08 }], pads: [{ x: 9, y: 9.2, w: 7, h: .6, col: '#b6b2a6' }, { x: 12.2, y: 9.8, w: .6, h: 1.4, col: '#b6b2a6' }],
-    ground: [{ x: -2, y: 0, w: W + 3, h: 19, k: 'paving' }, { x: -8, y: 5, w: 7, h: 8, k: 'asphalt' }, { x: -13, y: -22, w: 5, h: 62, k: 'asphalt' }], clear: [{ x: -15, y: -22, w: 9, h: 62 }] };
-  const D = (...a) => shDeco(P, ...a);
-  D('road', -11, 9, { r: 1, len: 40 }); D('canopy', -1.6, 7.8); D('pad', -4.4, 8.6, { w: 6, h: 7, bays: 3, col: '#5f6266' }); D('ambulance', -4.2, 8.2); D('cross', -1.2, 5.4); D('car', -5.6, 5.8, { col: '#b0564a', r: 1 }); D('car', -3.6, 11.6, { col: '#7a8fa3', r: 1 }); D('car', -10.6, 14, { col: '#d9c36a', r: 1.3, wreck: 1 }); D('gurney', -1.8, 9.6, { blood: 1 }); for (const y of [1, 15]) D('lamp', -8.2, y); D('hedge', 9, -.7, { n: 4 }); D('hedge', 18, -.7, { n: 4 }); D('hedge', -1.7, 14.6, { n: 3, r: 1 });
-  D('reception', 3.3, 5.9); D('chairs', 3.5, 10.25, { n: 3, r: 2 }); D('plant', -.2, 5.8); D('vending', 4.25, 7, { r: 3 }); D('papers', 2.4, 8.4); D('wheelchair', 2.8, 9); D('smear', 3, 9.2, { len: 3 });
-  for (const y of [13.5, 14.5]) { D('chairs', .3, y, { n: 3, col: '#b07a4a' }); D('chairs', 3.3, y, { n: 3, col: '#b07a4a' }); } D('tv', 3.6, 11.62); D('table', 1.9, 16); D('plant', -.2, 11.8); D('blood', 2.2, 15, { s: .8 }); D('pills', .4, 1.58); D('pills', 1.6, 1.58); D('counter', 3.4, 3.6, { n: 1 });
-  D('counter', 6.5, 8.05, { n: 1 }); D('monitor', 6, 9.9); D('papers', 6.6, 9.4); D('filecab', 7.2, 7.72, { n: 2 });
-  D('heli', 12.4, 8.35, { r: .25 }); D('scorch', 12.4, 8.6); D('debris', 10.6, 9.6); D('debris', 14.6, 9.3); D('appletree', 9.3, 7.9); D('appletree', 15.2, 10.1); D('hedge', 10, 10.35, { n: 1 }); D('planter', 14, 10.3, { n: 1 }); D('corpse', 11, 10); D('sofa', 9.6, 9.95, { r: 2 });
-  D('gurney', 9.4, 4.75); D('chairs', 12.8, 4.72, { n: 3 }); D('crashcart', 15.8, 6.25, { r: 2 }); D('wheelchair', 18, 5.6); D('smear', 17, 5.6, { len: 4 }); D('blood', 11, 5.6); D('bin', 19.9, 6.3); D('gurney', 10, 13.25); D('trolley', 14.4, 11.8, { linen: 1 }); D('gascyl', 18.8, 11.75, { n: 2 }); D('papers', 8, 12.6);
-  D('optable', 18.2, 8.9, { r: 1 }); D('monitor', 17.1, 7.9); D('anaesth', 20.1, 7.95); D('monitor', 20, 10.1); D('screen', 19.6, 9.6, { r: 1 }); D('blood', 18.6, 9.6);
-  D('optable', 24.6, 7.2); D('anaesth', 25.9, 6.3); D('trolley', 23.4, 6.3); D('iv', 25.6, 8); D('lightbox', 23.6, 4.6); D('lightbox', 25.6, 4.6); D('cabinet', 27.3, 5.4, { r: 3 }); D('cabinet', 27.3, 6.4, { r: 3 }); D('blood', 25, 8.6, { s: 1.4 }); D('smear', 26, 9.4, { len: 3, r: 1 }); D('gascyl', 27.3, 8, { n: 2, r: 3 });
-  for (const x of [22, 22.8, 26.3, 27.1]) D('sink', x, 11.72); D('locker', 26.6, 16.3, { n: 3, r: 2 }); D('trolley', 23.4, 15.6, { linen: 1 }); D('gurney', 22.8, 14, { r: 1 });
-  P.tip = 'Three ways to the theatre: the north corridor past the wards, the south corridor through the waiting room, or straight across the garden, where the dead gather round the helicopter.'; return P; }
-
 /* which plan a place uses */
 const SH_PLANS = { clinic: shPlanClinic };
 /* 3D.321 set dressing stands in the way (owner: "they should not be able to walk through a bench or cubicle"). Each kind's footprint, in world units
@@ -134,7 +102,7 @@ function shSolids(P) { const g = {}, key = (x, y) => x + ',' + y; for (const [x0
     const add = []; for (let y = Math.floor(R[1]); y <= Math.floor(R[3]); y++) for (let x = Math.floor(R[0]); x <= Math.floor(R[2]); x++) if (g[key(x, y)] && !blocked[key(x, y)] && x + .5 > R[0] - .12 && x + .5 < R[2] + .12 && y + .5 > R[1] - .12 && y + .5 < R[3] + .12) add.push(key(x, y));
     for (const k of add) blocked[k] = 1; if (add.length && !sound()) { for (const k of add) delete blocked[k]; continue; } P.solids.push(R); }
   P.solidT = blocked; return P; }
-function shMakePlan(dest, lv) { const f = dest === 'clinic' && window.ZSH_LAYOUT ? shPlanClinicB : SH_PLANS[dest]; const P = f ? f(lv) : shLegacyPlan(dest); P.dest = dest; P.lv = lv; if (P.deco && P.deco.length) shSolids(P); return P; }
+function shMakePlan(dest, lv) { const f = SH_PLANS[dest]; const P = f ? f(lv) : shLegacyPlan(dest); P.dest = dest; P.lv = lv; if (P.deco && P.deco.length) shSolids(P); return P; }
 /* the rooms a squad can open and where it starts and leaves */
 const shPlanOf = () => (S.sh && S.sh.plan) || null;
 function shSetPlan(P) { SH_LKEY = P; SH_ROOMS = P.rooms; SH_DOORS = P.doors; SHG = null; }
