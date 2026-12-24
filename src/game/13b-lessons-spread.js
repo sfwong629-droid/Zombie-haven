@@ -12,7 +12,7 @@ const LES_GAP = 4;
 const LES_OPEN = FIRST_BOSS_DAY - 1, LES_FENCE = 'Hold the Line';
 const lesAside = (k) => !!(HV[k] && HV[k].aside) || (k === LES_FENCE && !!(S.tut && S.tut.fence));
 const lesFenceUp = () => wallCount() >= (S.tut.fenceN || 0) + 10;   /* ten new pieces: the farm's own old fence does not count */
-const lesFenceN = () => Math.max(0, Math.min(10, wallCount() - S.tut.fenceN)), lesFenceMore = () => !!(S.lesNew && S.tut && S.tut.fence && S.tut.fenceN != null && S.day <= FIRST_BOSS_DAY && !lesFenceUp());   /* asked for and not ten yet: the goal line says how many while the next goal waits, until the first boss night */
+const lesFenceN = () => Math.max(0, Math.min(10, wallCount() - S.tut.fenceN)), lesFenceMore = () => !!(S.lesNew && S.tut && S.tut.fence && S.tut.fenceN != null && S.day <= FIRST_BOSS_DAY && !lesFenceUp() && findGaps(1).length);   /* asked for and not ten yet, and a gap is left: the goal line says how many while the next goal waits, until the first boss night */
 function lesFenceBack() { const H = S.hv; if (!H || H.cur !== LES_FENCE) return; const u = H.under; H.under = null; S.hvShow = null; H.cur = u && !(H.doneK || {})[u] ? u : null; H.head = H.cur && H.underHd ? 1 : 0; hvHead(); hvRing(); }   /* the fence takes a while to put up: the goal comes back meanwhile */
 const lesHour = () => S.day * 24 + (S.hour || 0);
 const lesNow = () => { S.lesAt = lesHour(); };
@@ -31,7 +31,7 @@ const lesPillT = () => { const b = $('cleanPill'); return (b && b.dataset.t) || 
 const lesSick = () => S.sv.find((q) => q.fever && q.hp > 0 && !q.fever.pick && (!q.fever.med || (S.pickles || 0) >= 1)) || null;
 /* can(): is there something to teach it with; go(): as it starts; step(): as lesStep */
 const LES_X = {
-  clean: { can: () => cleanLeft() >= CLEAN.pill && lesPillT().startsWith('🧹') && S.sv.some(canClean), go: () => {},
+  clean: { can: () => cleanLeft() >= CLEAN.pill && lesPillT().startsWith('🧹') && S.sv.some(canClean) && !dhCalled() && S.hour < 17, go: () => {},
     step: () => {
       const send = lesPanel() && $('clSend'); LES.low = !send; if (!send) { LES.p0 = null; if (lesPanel()) closeP(); return [1, 3, 'Tap Clean up', $('cleanPill')]; }
       const R = [...$('ib').querySelectorAll('.cuR')], on = R.filter((r) => r.classList.contains('on')), sig = on.map((r) => r.dataset.id).join(); if (LES.p0 == null) { LES.p0 = sig; LES.row = R.findIndex((r) => !r.classList.contains('on')); if (LES.row < 0) LES.row = 0; }
@@ -67,7 +67,7 @@ function lesExtra(first) {   /* from tutTick, once the first fight is over; true
   const c = H.cur, open = c && lesAside(c) && !(H.doneK || {})[c];
   if (T.fence && !(H.doneK || {})[LES_FENCE] && lesFenceUp()) hvDone(LES_FENCE);
   if (S.lesAt == null) S.lesAt = lesHour() - LES_GAP;   /* a town saved before the lessons were spread out */
-  if (open) { if (LES_X[c] && lesCalm() && !LES_X[c].can() && lesHour() - (S.lesAt || 0) >= 2) hvDone(c, null, 'skip'); else if (!LES_X[c] && lesHour() - (S.lesAt || 0) >= 24) hvDone(c, null, 'skip'); return false; }   /* the bodies are gone, the fever is over: the ask is put away */
+  if (open) { if (LES_X[c] && lesCalm() && !LES_X[c].can() && lesHour() - (S.lesAt || 0) >= (c === 'clean' && cleanLeft() >= CLEAN.pill ? 24 : 2)) hvDone(c, null, 'skip'); else if (!LES_X[c] && lesHour() - (S.lesAt || 0) >= 24) hvDone(c, null, 'skip'); return false; }   /* the bodies are gone, the fever is over: the ask is put away */
   const go = (k) => { T[k] = 1; hvSend(k); return true; }, fresh = (k) => !T[k] && !H.sent[k] && !lesDoneK(k);
   if (S.lesNew && fresh('fever') && LES_X.fever.can() && lesRest(1)) { T.feverBy = /^Amy\b/.test(lesSick().name) ? 'Ben' : 'Amy'; return go('fever'); }
   if (fresh('burn') && lesNewT() && S.day >= 2 && LES_X.burn.can() && lesRest(1)) return go('burn');
