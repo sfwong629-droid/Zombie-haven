@@ -12,7 +12,7 @@ const LES_GAP = 4;
 const LES_OPEN = FIRST_BOSS_DAY - 1, LES_FENCE = 'Hold the Line';
 const lesAside = (k) => !!(HV[k] && HV[k].aside) || (k === LES_FENCE && !!(S.tut && S.tut.fence));
 const lesFenceUp = () => wallCount() >= (S.tut.fenceN || 0) + 10;   /* ten new pieces: the farm's own old fence does not count */
-const lesFenceN = () => Math.max(0, Math.min(10, wallCount() - S.tut.fenceN)), lesFenceMore = () => !!(S.lesNew && S.tut && S.tut.fence && S.tut.fenceN != null && S.day <= FIRST_BOSS_DAY && !lesFenceUp() && findGaps(1).length);   /* asked for and not ten yet, and a gap is left: the goal line says how many while the next goal waits, until the first boss night */
+const lesFenceMore = () => !!(S.lesNew && S.tut && S.tut.fence && S.day <= FIRST_BOSS_DAY && findGaps(1).length), lesGaps = () => { const g = gapCount(); return `${g.txt} gap${g.n === 1 ? '' : 's'}`; };   /* the fence is asked for and still open: the goal line says how many gaps are left while the next goal waits, until the first boss night */
 function lesFenceBack() { const H = S.hv; if (!H || H.cur !== LES_FENCE) return; const u = H.under; H.under = null; S.hvShow = null; H.cur = u && !(H.doneK || {})[u] ? u : null; H.head = H.cur && H.underHd ? 1 : 0; hvHead(); hvRing(); }   /* the fence takes a while to put up: the goal comes back meanwhile */
 const lesHour = () => S.day * 24 + (S.hour || 0);
 const lesNow = () => { S.lesAt = lesHour(); };
@@ -20,6 +20,7 @@ const lesDay = () => S.hour >= 6 && S.hour < 20;
 const lesSafe = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !z.tut && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))).length < 3;   /* zombies or raiders. A stray or two wander through an open town all day: they hold nothing back */
 const lesCalm = () => lesDay() && lesSafe();
 const lesLong = () => !LES && S.lesAt != null && lesHour() - S.lesAt >= 24;   /* a town that is never calm still gets its next goal: a day at most (the lesson itself waits for a calm moment) */
+const lesAsked = () => { const H = S.hv, c = H && H.cur; return !!c && lesAside(c) && !(H.doneK || {})[c] && !(S.lesK || {})[c]; };   /* an extra is asked for and not taught yet: the next goal waits for it (a day at most, lesLong) */
 const lesRest = (h, night) => { const d = S.lesAt == null ? h : lesHour() - S.lesAt; return !LES && lesSafe() && (night || lesDay()) && (d >= h || d < 0); };
 const lesPile = () => cardOpen() && !!curEv && !!curEv.pile;
 const lesCardUp = () => lockOn() || modalOpen && !(LES && LES.b === 'burn' && !LES.end && lesPile());   /* a card on top hides the lesson; the burn pile's own card is a step of it */
@@ -29,9 +30,21 @@ function lesKnow(k, how) {   /* the player has just done what lesson k teaches *
 }
 const lesPillT = () => { const b = $('cleanPill'); return (b && b.dataset.t) || ''; };   /* not its text: the emoji is swapped for a drawn icon */
 const lesSick = () => S.sv.find((q) => q.fever && q.hp > 0 && !q.fever.pick && (!q.fever.med || (S.pickles || 0) >= 1)) || null;
+const lesWayOut = () => { const p = Wd.perimeter(world); return !p.sealed || hasGate(); };   /* a closed fence with no gate in it: nobody gets out to the bodies */
+let opSpotC = null;
+function lesOpSpot() {   /* the strong wall piece nearest the camp that takes an Outpost, or null; looked up again every few seconds (it walks the map for each piece) */
+  const now = performance.now(); if (opSpotC && opSpotC.w === world && now - opSpotC.t < 4000) return opSpotC.e;
+  const h = campB() || world.buildings[0], E = h && world.edges ? [...world.edges.values()].filter((e) => OP_WALLS.has(e.type) && !e.broken).sort((a, b) => dist(Wd.edgeMid(a), h) - dist(Wd.edgeMid(b), h)).slice(0, 24) : [];
+  opSpotC = { w: world, t: now, e: E.find((e) => !opWhy(opTile(e))) || null }; return opSpotC.e;
+}
+function lesTown(page, words, last) {   /* the lessons on a page of Town: Town, then each row on the way, then the page itself. page: the row that opens each page */
+  const q = (x) => lesPanel() && $('ib').querySelector(x), of = page.length + 2; LES.look = 0; const L = last(q); if (L) { LES.look = L[2] ? 1 : 0; return [of, of, L[0], L[1]]; }
+  for (let i = page.length - 1; i >= 0; i--) { const r = q('#' + page[i]); if (r) return [i + 2, of, words[i], r]; }
+  if (lesPanel()) closeP(); return [1, of, 'Tap Town', $('mTown') && ($('mTown').querySelector('.dkI') || $('mTown'))];
+}
 /* can(): is there something to teach it with; go(): as it starts; step(): as lesStep */
 const LES_X = {
-  clean: { can: () => cleanLeft() >= CLEAN.pill && lesPillT().startsWith('🧹') && S.sv.some(canClean) && !dhCalled() && S.hour < 17, go: () => {},
+  clean: { can: () => cleanLeft() >= CLEAN.pill && lesPillT().startsWith('🧹') && S.sv.some(canClean) && !dhCalled() && S.hour < 17 && lesWayOut(), go: () => {},
     step: () => {
       const send = lesPanel() && $('clSend'); LES.low = !send; if (!send) { LES.p0 = null; if (lesPanel()) closeP(); return [1, 3, 'Tap Clean up', $('cleanPill')]; }
       const R = [...$('ib').querySelectorAll('.cuR')], on = R.filter((r) => r.classList.contains('on')), sig = on.map((r) => r.dataset.id).join(); if (LES.p0 == null) { LES.p0 = sig; LES.row = R.findIndex((r) => !r.classList.contains('on')); if (LES.row < 0) LES.row = 0; }
@@ -42,6 +55,20 @@ const LES_X = {
     step: () => {
       LES.low = true; if (lesPile()) return [2, 2, 'Tap Light it', document.querySelector('#eventModal button[data-i="0"]')];
       return [1, 2, 'Tap Light the pile', $('cleanPill')];
+    } },
+  policy: { can: () => true, go: () => { if (!hasApp('town')) appInstall('town'); },
+    step: () => lesTown(['tPol'], ['Tap Policy'], (q) => { const r = q('[data-pol]'); return r && ['Pick what comes first', r.closest('.phCard')]; }) },
+  fightset: { can: () => true, go: () => { if (!hasApp('town')) appInstall('town'); },
+    step: () => lesTown(['tDef', 'tFight'], ['Tap Defense', 'Tap Fight settings'], (q) => { const r = q('#retreatR'); return r && ['Slide it where you want it', r.closest('.phR'), 1]; }) },
+  outpost: { can: () => !opLock() && !opList().length && canPay(bCost(OP_DEF)) && S.sv.some((q) => isFighter(q) && opGunner(q)) && !!lesOpSpot(), go: () => { LES.e = lesOpSpot(); },
+    step: () => {
+      if (sel && sel.kind === 'outpost') {
+        if (defPlan.size) return [4, 4, 'Tap Confirm', $('yesBuild'), 1];
+        const m = Wd.edgeMid(LES.e); if (!LES.cen) { LES.cen = 1; centerOn(m.x, m.y, Math.max(cam.z, 1)); }
+        const p = project(m.x, m.y), c = cv.getBoundingClientRect(), r = Math.max(24, .5 * TWs()); return [3, 4, 'Tap this piece of wall', { x: c.left + p.x - r, y: c.top + p.y - r, w: r * 2, h: r * 2 }, 1];
+      }
+      if (lesPanel() && $('bMain')) { const t = hvBuildTile('outpost'), f = hvBuildFold('outpost'); return [2, 4, 'Tap Outpost', t || f && $('ib').querySelector(`[data-chip="${f}"]`)]; }
+      if (lesPanel()) closeP(); return [1, 4, 'Tap Build', $('mBuild') && ($('mBuild').querySelector('.dkI') || $('mBuild'))];
     } },
   fever: { can: () => !!lesSick(), go: () => { PF.f = 'all'; PF.q = ''; LES.tb = lesSick(); LES.none = (S.pickles || 0) < 1 && (S.meds || 0) < 1; uTab = 'stats'; if (!hasApp('people')) appInstall('people'); },
     step: () => {
@@ -67,14 +94,16 @@ function lesExtra(first) {   /* from tutTick, once the first fight is over; true
   const c = H.cur, open = c && lesAside(c) && !(H.doneK || {})[c];
   if (T.fence && !(H.doneK || {})[LES_FENCE] && lesFenceUp()) hvDone(LES_FENCE);
   if (S.lesAt == null) S.lesAt = lesHour() - LES_GAP;   /* a town saved before the lessons were spread out */
-  if (open) { if (LES_X[c] && lesCalm() && !LES_X[c].can() && lesHour() - (S.lesAt || 0) >= (c === 'clean' && cleanLeft() >= CLEAN.pill ? 24 : 2)) hvDone(c, null, 'skip'); else if (!LES_X[c] && lesHour() - (S.lesAt || 0) >= 24) hvDone(c, null, 'skip'); return false; }   /* the bodies are gone, the fever is over: the ask is put away */
+  if (open && !LES && (S.lesK || {})[c]) { if (c === LES_FENCE) lesFenceBack(); else hvDone(c); return false; }   /* the game was closed on the lesson's last card: it is not taught again */
+  if (open) { if (LES_X[c] && lesCalm() && !LES_X[c].can() && lesHour() - (S.lesAt || 0) >= (c === 'clean' && cleanLeft() >= CLEAN.pill || c === 'outpost' ? 24 : 2)) hvDone(c, null, 'skip'); else if (!LES_X[c] && lesHour() - (S.lesAt || 0) >= 24) hvDone(c, null, 'skip'); return false; }   /* the bodies are gone, the fever is over: the ask is put away */
   const go = (k) => { T[k] = 1; hvSend(k); return true; }, fresh = (k) => !T[k] && !H.sent[k] && !lesDoneK(k);
   if (S.lesNew && fresh('fever') && LES_X.fever.can() && lesRest(1)) { T.feverBy = /^Amy\b/.test(lesSick().name) ? 'Ben' : 'Amy'; return go('fever'); }
-  if (fresh('burn') && lesNewT() && S.day >= 2 && LES_X.burn.can() && lesRest(1)) return go('burn');
+  if (fresh('burn') && lesNewT() && S.day >= 2 && LES_X.burn.can() && (!fresh('clean') || cleanLeft() < CLEAN.pill) && lesRest(1)) return go('burn');
   if (fresh('gate') && !hasGate() && H.sent['Hold the Line'] && lesDoneK('Hold the Line') && lesRest(1, true)) { S.lesX = S.day; return go('gate'); }   /* 23 Dec: the gate, after the fence lesson; soon, also after dark, or nobody gets out */
   if (S.lesNew && S.day >= 2 && S.day <= FIRST_BOSS_DAY && !T.fence && !H.sent[LES_FENCE] && lesRest(1)) { S.lesX = S.day; T.fence = 1; T.fenceN = wallCount(); hvSend(LES_FENCE); return true; }
   if (S.lesX === S.day || S.day < 2 || !lesRest(LES_GAP)) return false;
-  cleanPill(); const lie = fresh('clean') && lesNewT() && cleanLeft() >= CLEAN.pill && !(zInTown() && S.hour >= 14), k = lie && LES_X.clean.can() ? 'clean' : first || lie ? null : S.lesNew && fresh('move') && lesMoveB() ? 'move' : S.lesNew && fresh('demo') && lesDoneK('move') && S.day >= 3 ? 'demo' : null;
+  cleanPill(); const lie = fresh('clean') && lesNewT() && cleanLeft() >= CLEAN.pill && !(zInTown() && S.hour >= 14) && lesWayOut(), k = lie && LES_X.clean.can() ? 'clean' : first || lie ? null : S.lesNew && fresh('move') && lesMoveB() ? 'move' : S.lesNew && fresh('demo') && lesDoneK('move') && S.day >= 3 ? 'demo'
+    : fresh('outpost') && LES_X.outpost.can() ? 'outpost' : lesNewT() && S.day > FIRST_BOSS_DAY && fresh('fightset') && S.retreat === 35 ? 'fightset' : lesNewT() && S.day > FIRST_BOSS_DAY + 1 && fresh('policy') && policy() === 'balanced' ? 'policy' : null;   /* what the first boss night made clear: when to fall back, then what the town puts first; the Outpost in any town, once it has the wall and a shooter for it */
   if (k) { S.lesX = S.day; return go(k); }
   return false;
 }
