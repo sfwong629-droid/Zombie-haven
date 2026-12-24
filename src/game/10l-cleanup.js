@@ -198,7 +198,7 @@ function pileSeed() { const p = pileHere(true); if (p.lit) return; while (p.n < 
 function cleanWatch() {   /* every 30 ticks */
   const p = S.pile, c = S.crew;
   if (c && c.d === S.day && cleanHours() && !(c.wait && !dhCalled() && S.hour >= CLEAN.to - 1)) { if (dhCalled()) c.wait = 1; else if (c.wait) { delete c.wait; for (const s of S.sv) cleanPull(s); cleanPill(); } }   /* the day horde is over: they set off */
-  else if (c && c.wait) { if (cleanLeft()) note('routine', 'Too late to clean up today: the day horde lasted too long. The bodies are still out there.'); S.crew = null; cleanPill(); return; }   /* less than an hour of light is not worth setting off for */
+  else if (c && c.wait) { if (cleanLeft()) note('routine', 'Too late to clean up today: the day horde lasted too long. The bodies are still out there.'); S.crew = null; S.cleanOff = S.day; cleanPill(); return; }   /* less than an hour of light is not worth setting off for */
   if (c && (!cleanHours() || c.d !== S.day || (!cleanLeft() && !crewOf().length))) { S.crew = null; cleanPill(); }
   if (S.burn && S.burn.st) { if (!ovenB() && !moving) { const o = ovens()[0]; if (o) { S.burn = Object.assign(ovenOf(o), S.burn.own ? { own: true } : {}); bodyVer++; } else burnMove('the furnace is gone'); } }   /* the Fuel Still was moved, or burnt down */
   else if (S.burn && !S.burn.own && !(p && p.n) && ovens()[0]) { S.burn = ovenOf(ovens()[0]); S.pile = null; bodyVer++; note('routine', 'Bodies are burned in the furnace at the Fuel Still now.'); return; }

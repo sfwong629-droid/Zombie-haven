@@ -3864,8 +3864,8 @@ function wallsToEdges(refund = true) {
   }
   world.walls = new Wd.KMap(); Wd.bump(world); return { tiles: tiles.length, pieces: n, dropped };
 }
-const edgesSave = () => [...(world.edges ? world.edges.values() : [])].map((e) => (e.open ? [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0, e.openDir || 1] : e.spk ? [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0, 0, 1] : [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0]));   /* an 8th: it has spikes */   /* a 7th value: pushed open, and which way */
-function edgesLoad(list) { world.edges = new Wd.EMap(); for (const [x, y, s, type, hp, br, op, spk] of list || []) if (s === 'v' || s === 'h') { const e = putEdge(s, x, y, type, hp, br); if (e && spk && SPK_ON.has(type)) e.spk = 1; if (e && op && type === 'gate' && !e.broken) { e.open = 1; e.openDir = op < 0 ? -1 : 1; } } }
+const edgesSave = () => [...(world.edges ? world.edges.values() : [])].map((e) => (e.open ? [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0, e.openDir || 1, 0, e.openN || 0] : e.spk ? [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0, 0, 1] : [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0]));   /* an 8th: it has spikes; a 9th: how long it has been open */   /* a 7th value: pushed open, and which way */
+function edgesLoad(list) { world.edges = new Wd.EMap(); for (const [x, y, s, type, hp, br, op, spk, on] of list || []) if (s === 'v' || s === 'h') { const e = putEdge(s, x, y, type, hp, br); if (e && spk && SPK_ON.has(type)) e.spk = 1; if (e && op && type === 'gate' && !e.broken) { e.open = 1; e.openDir = op < 0 ? -1 : 1; e.openN = on || 0; } } }
 function edgesSwitch() {   /* after a new game or a load: switch the town on when asked, and convert any wall tiles it still has */
   if (EDGE_Q) S.edgeWalls = true;
   if (edgeOn() && world.walls.size) { const r = wallsToEdges(); if (r.tiles) logEvent(`🧱 The walls now stand on the lines between tiles, on the edge of the land they guard: ${r.tiles} wall tiles became ${r.pieces} pieces${r.dropped ? `; ${r.dropped} corner or spare pieces were not needed and their cost came back` : ''}. The old wall tiles are free land.`); }
@@ -4847,7 +4847,7 @@ function mayChase(s, z, slack = 0) {   /* may this person go after this one? */
   return guardGap(z.w) <= (help ? FENCE.help : FENCE.out) + slack;
 }
 function fenceBack(s) {   /* a fight that ended out past the line: back to it before catching breath (standing out there drew the next zombie, and the next) */
-  if (!fenceOn() || !isFighter(s) || s.cmd || s.carrying || s.rescuing || !s.w || (cleanHours() && carts().some((c) => c.by === s.id)) || guardGap(s.w) <= FENCE.out) return false;
+  if (!fenceOn() || !isFighter(s) || s.cmd || s.carrying || s.rescuing || !s.w || (cleanOut() && S.cleanOff !== S.day && carts().some((c) => c.by === s.id)) || guardGap(s.w) <= FENCE.out) return false;
   const b = fenceBox(), n = Wd.nearestWalkable(world, Math.floor(Math.max(b.x0 + .5, Math.min(b.x1 - .5, s.w.x))), Math.floor(Math.max(b.y0 + .5, Math.min(b.y1 - .5, s.w.y)))); if (!n) return false;
   s.mode = 'walk'; s.purpose = 'fence-back'; s.dest = tc(n.x, n.y); s.path = null; s.stateTicks = 900; s.why = 'Heading back to the fence'; return true;
 }
@@ -5179,7 +5179,7 @@ function pileSeed() { const p = pileHere(true); if (p.lit) return; while (p.n < 
 function cleanWatch() {   /* every 30 ticks */
   const p = S.pile, c = S.crew;
   if (c && c.d === S.day && cleanHours() && !(c.wait && !dhCalled() && S.hour >= CLEAN.to - 1)) { if (dhCalled()) c.wait = 1; else if (c.wait) { delete c.wait; for (const s of S.sv) cleanPull(s); cleanPill(); } }   /* the day horde is over: they set off */
-  else if (c && c.wait) { if (cleanLeft()) note('routine', 'Too late to clean up today: the day horde lasted too long. The bodies are still out there.'); S.crew = null; cleanPill(); return; }   /* less than an hour of light is not worth setting off for */
+  else if (c && c.wait) { if (cleanLeft()) note('routine', 'Too late to clean up today: the day horde lasted too long. The bodies are still out there.'); S.crew = null; S.cleanOff = S.day; cleanPill(); return; }   /* less than an hour of light is not worth setting off for */
   if (c && (!cleanHours() || c.d !== S.day || (!cleanLeft() && !crewOf().length))) { S.crew = null; cleanPill(); }
   if (S.burn && S.burn.st) { if (!ovenB() && !moving) { const o = ovens()[0]; if (o) { S.burn = Object.assign(ovenOf(o), S.burn.own ? { own: true } : {}); bodyVer++; } else burnMove('the furnace is gone'); } }   /* the Fuel Still was moved, or burnt down */
   else if (S.burn && !S.burn.own && !(p && p.n) && ovens()[0]) { S.burn = ovenOf(ovens()[0]); S.pile = null; bodyVer++; note('routine', 'Bodies are burned in the furnace at the Fuel Still now.'); return; }

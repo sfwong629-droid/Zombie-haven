@@ -42,8 +42,8 @@ function wallsToEdges(refund = true) {
   }
   world.walls = new Wd.KMap(); Wd.bump(world); return { tiles: tiles.length, pieces: n, dropped };
 }
-const edgesSave = () => [...(world.edges ? world.edges.values() : [])].map((e) => (e.open ? [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0, e.openDir || 1] : e.spk ? [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0, 0, 1] : [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0]));   /* an 8th: it has spikes */   /* a 7th value: pushed open, and which way */
-function edgesLoad(list) { world.edges = new Wd.EMap(); for (const [x, y, s, type, hp, br, op, spk] of list || []) if (s === 'v' || s === 'h') { const e = putEdge(s, x, y, type, hp, br); if (e && spk && SPK_ON.has(type)) e.spk = 1; if (e && op && type === 'gate' && !e.broken) { e.open = 1; e.openDir = op < 0 ? -1 : 1; } } }
+const edgesSave = () => [...(world.edges ? world.edges.values() : [])].map((e) => (e.open ? [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0, e.openDir || 1, 0, e.openN || 0] : e.spk ? [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0, 0, 1] : [e.x, e.y, e.s, e.type, Math.round(e.hp), e.broken ? 1 : 0]));   /* an 8th: it has spikes; a 9th: how long it has been open */   /* a 7th value: pushed open, and which way */
+function edgesLoad(list) { world.edges = new Wd.EMap(); for (const [x, y, s, type, hp, br, op, spk, on] of list || []) if (s === 'v' || s === 'h') { const e = putEdge(s, x, y, type, hp, br); if (e && spk && SPK_ON.has(type)) e.spk = 1; if (e && op && type === 'gate' && !e.broken) { e.open = 1; e.openDir = op < 0 ? -1 : 1; e.openN = on || 0; } } }
 function edgesSwitch() {   /* after a new game or a load: switch the town on when asked, and convert any wall tiles it still has */
   if (EDGE_Q) S.edgeWalls = true;
   if (edgeOn() && world.walls.size) { const r = wallsToEdges(); if (r.tiles) logEvent(`🧱 The walls now stand on the lines between tiles, on the edge of the land they guard: ${r.tiles} wall tiles became ${r.pieces} pieces${r.dropped ? `; ${r.dropped} corner or spare pieces were not needed and their cost came back` : ''}. The old wall tiles are free land.`); }
