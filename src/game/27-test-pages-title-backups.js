@@ -508,7 +508,7 @@ function ptTownMenu(i, el) {
 async function ptBackup(i) { const m = await exportBackup(i, 'share'); ptToast(m); }
 function ptRenameSheet(i) {
   const x = slotInfo(i); if (!x) return;
-  ptSheet(`<h3>Rename town</h3><input id="ptRn" maxlength="22" value="${esc(x.name)}" autocomplete="off"><div class="ptBt"><button id="ptRc">Cancel</button><button id="ptRs" class="go">Save</button></div>`, (s) => {
+  ptSheet(`<h3>Rename town</h3><input id="ptRn" maxlength="22" value="${esc(x.name).replace(/"/g, '&quot;')}" autocomplete="off"><div class="ptBt"><button id="ptRc">Cancel</button><button id="ptRs" class="go">Save</button></div>`, (s) => {
     const inp = s.querySelector('#ptRn'), save = () => { if (ptRename(i, inp.value)) phTitle('home'); }; s.querySelector('#ptRc').onclick = ptSheetClose; s.querySelector('#ptRs').onclick = save; inp.onkeydown = (e) => { if (e.key === 'Enter') save(); }; setTimeout(() => { inp.focus(); inp.select(); }, 60); });
 }
 function ptDeleteSheet(i) {
@@ -520,8 +520,8 @@ const ptTile = (bg, sign) => `<span class="ptT" style="background:${bg}">${sign}
 const hasMouse = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
 function lockKeys(box, words, text, go) {
   if (hasMouse()) words.textContent = text;
-  const key = (e) => { if (!box.isConnected) return removeEventListener('keydown', key); if (['Enter', ' ', 'ArrowUp'].includes(e.key) && !e.repeat && !/^(input|textarea)$/i.test(e.target.tagName) && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); go(); } };
-  addEventListener('keydown', key); box.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 3) go(); }, { passive: true });
+  const key = (e) => { if (!box.isConnected) return removeEventListener('keydown', key, true); if (['Enter', ' ', 'ArrowUp'].includes(e.key) && !e.repeat && !/^(input|textarea)$/i.test(e.target.tagName) && !(box.contains(e.target) && e.target.closest('button'))) { e.preventDefault(); e.stopPropagation(); go(); } };   /* a button of the town behind the lock can still hold the focus: the key is for the lock, not for it */
+  addEventListener('keydown', key, true); box.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 3) go(); }, { passive: true });
   box.addEventListener('click', (e) => { if (e.pointerType === 'mouse' && !box.dataset.held && !e.target.closest('button')) go(); });
   const side = (e) => { if (!box.isConnected) return document.removeEventListener('click', side, true); if (e.pointerType === 'mouse' && !box.contains(e.target) && !e.target.closest('button, input') && e.clientX && (e.clientX < box.getBoundingClientRect().left || e.clientX > box.getBoundingClientRect().right)) go(); };
   document.addEventListener('click', side, true);   /* a PC: the dark sides beside the column open it too */

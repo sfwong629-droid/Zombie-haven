@@ -486,6 +486,7 @@ let jTab = 'people';
 /* 3D.358 (owner, 24 Nov, W249: "do next screen"; W270: less reading): Jobs in the phone look. People: who can be promoted first, then everyone under
    their job, one line each (name, level, Specialist or Hybrid icon). Workplaces: a staffed bar and one Fill button, then Empty and Staffed lists,
    a second line only when something is wrong (no one free, wrong job). The rules are behind "How it works ›". Same ids as the old screen. */
+let wpOpen = {};   /* the ×n rows left open, so coming back from a building keeps your place */
 function jobsPhone(back, bk) {
   const ch = `<i class="phChv">${phG('ch', 14)}</i>`, sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => `<div class="phCard">${x}</div>`;
   const slots = slotBs(), emp = slots.filter((b) => !b.staff).length;
@@ -496,7 +497,7 @@ function jobsPhone(back, bk) {
     const th = (b) => `<span class="th">${bImg(b.type, 46, 40)}</span>`;
     const eGrp = [...E.reduce((m, b) => { const k = b.type + (b.noStaff ? '-' : ''); (m.get(k) || m.set(k, []).get(k)).push(b); return m; }, new Map()).values()];   /* five empty barrels are one row, ×5; a tap lists them in place */
     const eRow = ([b, ...rest]) => { const n = rest.length + 1, fold = n > 1 && b.type + (b.noStaff ? '-' : ''); const jobs = STAFF_JOBS[DEFS[b.type].fam] || [], fr = freeFor(jobs).length;
-      return `<div class="phR tall" ${fold ? `data-wpg="${fold}" aria-expanded="false"` : `data-wp="${world.buildings.indexOf(b)}"`} role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}${n > 1 ? ` <span class="n">×${n}</span>` : ''}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>${fold ? `<div class="wpIn" hidden>${[b, ...rest].map((q, i) => `<div class="phR" data-wp="${world.buildings.indexOf(q)}" role="button"><span class="k">${esc(DEFS[q.type].name)} ${i + 1}</span><span class="v"></span>${ch}</div>`).join('')}</div>` : ''}`; };
+      return `<div class="phR tall" ${fold ? `data-wpg="${fold}" aria-expanded="${!!wpOpen[fold]}"` : `data-wp="${world.buildings.indexOf(b)}"`} role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}${n > 1 ? ` <span class="n">×${n}</span>` : ''}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>${fold ? `<div class="wpIn"${wpOpen[fold] ? '' : ' hidden'}>${[b, ...rest].map((q, i) => `<div class="phR" data-wp="${world.buildings.indexOf(q)}" role="button"><span class="k">${esc(DEFS[q.type].name)} ${i + 1}</span><span class="v"></span>${ch}</div>`).join('')}</div>` : ''}`; };
     const fRow = (b) => { const f = fitOf(b, b.staff);
       return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${f === 'wrong' ? `<small class="bad">Wrong job: slower</small>` : ''}</span><span class="v">${esc(b.staff.name)}</span>${ch}</div>`; };
     const DL = world.buildings.filter((b) => isDaily(b) && !b.burnt).sort((x, y) => checkOk(x) - checkOk(y) || DEFS[x.type].name.localeCompare(DEFS[y.type].name));
@@ -522,7 +523,7 @@ function jobsPhone(back, bk) {
   $('ib').querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => showJobs(back, x.dataset.tab); });
   { const f = $('wpFill'); if (f) f.onclick = () => { fillSlots(); showJobs(back, 'work'); }; }
   { const w = $('jHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; w.classList.toggle('open', o); if (o) hw.scrollIntoView({ block: 'nearest' }); }; }
-  $('ib').querySelectorAll('[data-wpg]').forEach((el) => { el.onclick = () => { const x = el.nextElementSibling; x.hidden = !x.hidden; el.setAttribute('aria-expanded', !x.hidden); }; });
+  $('ib').querySelectorAll('[data-wpg]').forEach((el) => { el.onclick = () => { const x = el.nextElementSibling; wpOpen[el.dataset.wpg] = x.hidden; x.hidden = !x.hidden; el.setAttribute('aria-expanded', !x.hidden); }; });
   $('ib').querySelectorAll('[data-wp]').forEach((el) => { el.onclick = () => { const b = world.buildings[+el.dataset.wp]; if (b) { showBuildingInfo(b); panelBack = () => showJobs(back, 'work'); $('pBack').style.display = 'block'; } }; });
   $('ib').querySelectorAll('[data-sv]').forEach((el) => { el.onclick = () => { const q = S.sv.find((x) => x.id === +el.dataset.sv); if (q) { uTab = 'skills'; unitPanel(q); panelBack = () => showJobs(back); $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Jobs'; } }; });
 }
