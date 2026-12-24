@@ -152,6 +152,11 @@ function barkHour() {   /* once a game hour */
   else if (h === 22 && activeZ() === 0) barkSomeone('night', {}, {});
   if (h % 6 === 3 && S.sv.length) { const r = rationNeed(); if (S.food < r.f * 1.2) barkSomeone('lowFood', {}, { pri: 1 }); else if (S.water < r.w * 1.2) barkSomeone('lowWater', {}, { pri: 1 }); }
 }
+let barkEdge = { at: -99 };   /* the speed and recenter buttons at the right edge, in the town's own pixels: a speech bubble stops short of them */
+function barkRight(top, bottom) {
+  if (Math.abs(tick - barkEdge.at) > 30) { const el = $('bottom'), r = el && el.offsetParent !== null ? el.getBoundingClientRect() : null, w = worldEl.getBoundingClientRect(); barkEdge = r && r.width ? { at: tick, x: r.left - w.left, y0: r.top - w.top, y1: r.bottom - w.top } : { at: tick }; }
+  return barkEdge.x > W_() / 2 && bottom > barkEdge.y0 && top < barkEdge.y1 ? barkEdge.x : W_();
+}
 function drawBark(s, p, y) {   /* Bunker Comic speech bubble: cream + hard ink, jagged yellow for shouts, cloud for thoughts, dashed for whispers */
   const e = s.bark; if (!e) return; if (p.x < -10 || p.x > W_() + 10 || p.y < 0 || p.y > VH + 40) return;   /* 3D.30: no bubble pinned to the screen edge for someone off screen */
   const u = hudU() * HUD_SMALL, k = 1 - e.f / e.f0, pop = k < .06 ? .6 + k / .06 * .4 : 1, al = e.f < 15 ? e.f / 15 : 1, st = e.st;
@@ -159,7 +164,7 @@ function drawBark(s, p, y) {   /* Bunker Comic speech bubble: cream + hard ink, 
   const maxW = 128 * u, words = e.t.split(' '), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
   const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)), lh = fs * 1.12, padX = (st === 'shout' ? 13 : 9) * u, padY = (st === 'shout' ? 9 : 6) * u;
-  const bw = tw + padX * 2, bh = lines.length * lh + padY * 2, cx = Math.max(bw / 2 + 4, Math.min(W_() - bw / 2 - 4, p.x)), by = y - bh - 12 * u + Math.sin(tick / 14) * u;
+  const bw = tw + padX * 2, bh = lines.length * lh + padY * 2, by = y - bh - 12 * u + Math.sin(tick / 14) * u, cx = Math.max(bw / 2 + 4, Math.min(barkRight(by, by + bh) - bw / 2 - 4, p.x));
   ctx.globalAlpha = al; ctx.translate(cx, by + bh / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(by + bh / 2));
   const x0 = cx - bw / 2, ink = GLASS ? (st === 'shout' ? 'rgba(255,255,255,.35)' : 'rgba(30,36,42,.18)') : '#161616', fill = GLASS ? (st === 'shout' ? '#E5483A' : 'rgba(255,255,255,.97)') : st === 'shout' ? '#F2B533' : '#FFFDF4', lw = (GLASS ? 1.1 : 2.4) * u   /* 3D.41 owner: speech boxes are white; 3D.45 fight shouts are red with white text again */, tx = Math.max(x0 + 10 * u, Math.min(x0 + bw - 10 * u, p.x));
   const shape = (ox, oy) => { ctx.beginPath();

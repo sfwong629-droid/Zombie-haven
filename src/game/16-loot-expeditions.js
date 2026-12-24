@@ -36,10 +36,10 @@ function lootReveal(o) { if (document.querySelector('#eventModal .evBox')) { set
   const old = document.getElementById('lootRev'); if (old) old.remove();
   const el = document.createElement('div'); el.id = 'lootRev'; const E = o.entries || [], step = Math.max(.12, Math.min(.32, 2.4 / Math.max(1, E.length)));
   const best = E.reduce((a, e) => Math.max(a, RARITY[e.rar].o), 0);
-  el.innerHTML = `<div class="lrBox"><h3>${esc(o.title || 'LOOT')}</h3><div class="lrSub">${o.sub || ''}${E.length ? ` · best find: <b style="color:${Object.values(RARITY)[best].c}">${Object.values(RARITY)[best].n}</b>` : ''}</div>`
+  el.innerHTML = `<div class="lrBox"><h3>${esc(phoneOn() ? nfCase(o.title || 'LOOT') : o.title || 'LOOT')}</h3><div class="lrSub">${o.sub || ''}${E.length ? ` · best find: <b style="color:${Object.values(RARITY)[best].c}">${Object.values(RARITY)[best].n}</b>` : ''}</div>`
     + (E.length ? `<div class="lrGrid">${E.map((e, i) => `<div class="lrCard r${RARITY[e.rar].o}" style="--rc:${RARITY[e.rar].c};animation-delay:${(i * step).toFixed(2)}s${RARITY[e.rar].o >= 2 ? `,${(i * step).toFixed(2)}s` : ''}"><div class="ic">${e.item ? itemIcon(e.item) : e.icon}</div><div class="n">${e.item ? '' : '+' + e.n}</div><div class="nm">${esc(e.name)}</div><div class="rr">${RARITY[e.rar].n}</div></div>`).join('')}</div>` : '<div class="lrSub">Nothing found this time.</div>')
-    + (o.note ? `<div class="lrNote">${o.note}</div>` : '') + `<button id="lrOk">Collect</button></div>`;
-  document.body.appendChild(el); rvOn = true; if (window.ZHIcons) ZHIcons.swap(el);
+    + (o.story && phoneOn() ? `<details class="lrStory"><summary>What happened</summary><div>${o.story}</div></details>` : '') + (o.note ? `<div class="lrNote">${phoneOn() || !o.story ? o.note : o.story + '<br>' + o.note}</div>` : '') + `<button id="lrOk">Collect</button></div>`;
+  document.body.appendChild(el); rvOn = true; if (window.ZHIcons) ZHIcons.swap(el); if (phoneOn() && NF.list.length) nfRender();
   E.forEach((e, i) => setTimeout(() => SFX(RARITY[e.rar].o >= 2 ? 'chime' : 'coin'), (i * step + .2) * 1000));
   el.querySelector('#lrOk').onclick = () => { el.remove(); rvOn = false; rvShut = performance.now(); SFX('reward'); if (o.onClose) o.onClose(); };
 }
@@ -482,9 +482,9 @@ function expFinish(recalled) {
   }
   if (t.dest === 'military' && !recalled && t.stage >= EXP_STAGES && exAdd('grenade', 1)) t.log.push('They found a grenade in an ammo crate.');
   if (d.stronghold && !recalled && t.stage >= EXP_STAGES && t.members.some((m) => m.hp > 0)) { t.log.push(`${d.name} is cleared. The squad brings home a Banner.`); oweIn('banner', ['stronghold', `The squad cleared ${d.name}.`], 400); }
-  const body = t.log.map((l) => esc(l)).join('<br>') + `<br><b>Returned:</b> ${t.members.map((m) => esc(m.name)).join(', ') || 'nobody'}.` + (t.lost.length ? `<br><b style="color:#ff8a7a">Lost:</b> ${t.lost.map(esc).join(', ')}.` : '');
+  const story = t.log.map((l) => esc(l)).join('<br>'), back = `<b>Returned:</b> ${t.members.map((m) => esc(m.name)).join(', ') || 'nobody'}.` + (t.lost.length ? `<br><b style="color:#ff8a7a">Lost:</b> ${t.lost.map(esc).join(', ')}.` : '');
   note('routine', `Squad back from ${d.name}: ${tot.length ? tot.join(', ') : 'nothing found'}` + (t.lost.length ? ` · lost ${t.lost.join(', ')}` : '') + (t.members.some((m) => m.hp <= 0) ? ` · ${t.members.filter((m) => m.hp <= 0).map((m) => m.name).join(', ')} carried home` : '') + '.');
   S.lastTrip = { dest: t.dest, risk: t.risk, loot: t.loot, lost: t.lost.slice(), recalled: !!recalled, recruit: recruit && recruit.name };
   if (!recalled && t.stage >= EXP_STAGES && t.members.some((m) => m.hp > 0)) paperTrip(t.dest, t.members.map((m) => m.name));   /* 3D.427: maybe a paper came home (W282) */
-  vehReturn(t); S.trip = null; autoStaff(); if ((!window.ZH_NO_REVEAL)) lootReveal({ title: 'EXPEDITION BACK', sub: `${d.icon} ${d.name} · ${rk.label} risk`, entries: lootEntries(t.loot, t.items), note: body }); else showEventPopup({ title: 'EXPEDITION REPORT', text: `<b>${d.name}</b> · ${rk.label} risk<br>${body}`, gains: tot.length ? '+' + tot.join(' · +') : 'Nothing found' }); for (const m of t.lostSv || []) obitAdd(m, 'lost on a trip to ' + d.name, { trip: d.name }); saveGame(); ui(); expTick();
+  vehReturn(t); S.trip = null; autoStaff(); if ((!window.ZH_NO_REVEAL)) lootReveal({ title: 'EXPEDITION BACK', sub: `${d.icon} ${d.name} · ${rk.label} risk`, entries: lootEntries(t.loot, t.items), story, note: back }); else showEventPopup({ title: 'EXPEDITION REPORT', text: `<b>${d.name}</b> · ${rk.label} risk<br>${story}<br>${back}`, gains: tot.length ? '+' + tot.join(' · +') : 'Nothing found' }); for (const m of t.lostSv || []) obitAdd(m, 'lost on a trip to ' + d.name, { trip: d.name }); saveGame(); ui(); expTick();
 }

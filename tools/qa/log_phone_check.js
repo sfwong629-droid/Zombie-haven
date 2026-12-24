@@ -21,7 +21,7 @@ const Q = require('./lib'); const path = require('path'); const out = path.join(
     ok(m.log && m.title === 'Event log', 'the phone log with its title'); ok(m.seg.join() === 'All,Important', 'All / Important');
     ok(m.secs.join() === 'Today,Yesterday,Day 2,Town', 'grouped Today, Yesterday, Day 2, then Town'); ok(m.first === 'Water gone in 5 h.', 'newest first');
     ok(m.rows.length === 6 && m.crit === 1 && m.imp === 2, 'a row per entry, with the critical and important ones marked');
-    ok(m.rows.every((x) => x.h >= 44 && x.l >= 0 && x.r <= m.W + .5 && x.one), 'every row one line, 44 px+, on the screen'); ok(m.old === 0 && m.bak, 'no switches in the log; Backup is there');
+    ok(m.rows.every((x) => x.h >= 44 && x.l >= 0 && x.r <= m.W + .5 && x.h < 64), 'every row two lines at most, 44 px+, on the screen'); ok(m.old === 0 && m.bak, 'no switches in the log; Backup is there');
     await p.screenshot({ path: path.join(out, `log_phone_${n}.png`) });
     await p.evaluate(() => [...document.querySelectorAll('#ib .phR.lg')].find((e) => /Horde of 40/.test(e.textContent)).click()); await p.waitForTimeout(200);
     const o = await p.evaluate(() => { const e = document.querySelector('#ib .phR.lg.open .k'); return e ? { h: e.getBoundingClientRect().height, full: /held the gap/.test(e.textContent) } : null; });

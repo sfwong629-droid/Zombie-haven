@@ -88,7 +88,8 @@ function nfPush(o, tries = 0) {   /* W330: a notification with its own place to 
   NF.list.unshift({ app: o.app, title: o.title, body: o.body || '', who: null, n: 1, at: performance.now(), go: o.go || null, hv: o.hv }); if (NF.list.length > 5) NF.list.length = 5;
   nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); SFX('pop');
 }
-function nfTick() { const now = performance.now(); const before = NF.list.length; NF.list = NF.list.filter((x, i) => now - x.at < (i ? 4600 : 4200)); if (NF.list.length !== before) nfRender(); if (NF.list.length) NF.t = setTimeout(nfTick, 400); }
+const nfHeld = () => cardOpen() || !!$('lootRev');   /* news waits while a card or a trip's result is open: it covered the title */
+function nfTick() { const now = performance.now(); if (nfHeld()) { NF.held = 1; NF.list.forEach((x) => { x.at = now; }); nfRender(); NF.t = setTimeout(nfTick, 400); return; } if (NF.held) { NF.held = 0; nfRender(); } const before = NF.list.length; NF.list = NF.list.filter((x, i) => now - x.at < (i ? 4600 : 4200)); if (NF.list.length !== before) nfRender(); if (NF.list.length) NF.t = setTimeout(nfTick, 400); }
 function nfOpen(app, go) {
   NF.list = []; nfRender(); if (cardOpen()) return; if (go) return go();   /* W330 */
   try { ({ people: showSurvivors, explore: () => $('mExp').click(), town: () => $('mTown').click(), build: showBuild, moMsg: () => showMessages(), moFm: () => showFM(null), moJobs: () => showJobs(), moGuide: () => showGuide(), moSet: () => showSettings(), moMem: () => showMemories(), moWal: () => showWallet(), moLog: () => showLog() }[app] || (() => {}))(); } catch (e) { /* the app may not be ready */ }
@@ -96,7 +97,7 @@ function nfOpen(app, go) {
 function nfRender() {
   let box = $('nfBox'); if (!box) { box = document.createElement('div'); box.id = 'nfBox'; document.body.appendChild(box);
     let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 24) { NF.list = []; nfRender(); } else if (y0 != null) { const c = e.target.closest('.nfC'); if (c) nfOpen(c.dataset.app, (NF.list[+c.dataset.i] || {}).go); } y0 = null; }); }
-  const L = NF.list;
+  const L = nfHeld() ? [] : NF.list;
   box.innerHTML = L.slice(0, 3).map((x, i) => { const q = x.who != null && (typeof x.who === 'object' ? x.who : S.sv.find((s) => s.id === x.who));
     const pic = q && window.ZH3D && ZH3D.portrait ? ZH3D.portrait(q) : null;
     const fresh = !i && !x.shown; if (!i) x.shown = true;
