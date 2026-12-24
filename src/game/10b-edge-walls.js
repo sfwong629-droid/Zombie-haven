@@ -74,6 +74,10 @@ function edgeGuard() {
    when at least one of its tiles is in the build zone; never inside a building, on a building's doorway (a gate is fine) or across a
    road (a gate only). */
 const wallCount = () => world.walls.size + (world.edges ? world.edges.size : 0);
+/* 24 Dec bug hunt: has the player put up a wall of their own? A new town starts with the old farm fence on the lines (wood, some of it broken): it does
+   not count. More pieces standing than at the start, or any piece that is not plain wood, does; once true it stays true, whatever a night breaks. */
+const FENCE_UP = 24, wallsUp = () => [...world.walls.values(), ...(world.edges ? world.edges.values() : [])].filter((e) => !e.broken).length;
+function wallsMine() { if (S.wallMine) return true; if (wallsUp() > (S.fence0 ?? FENCE_UP) || [...world.walls.values(), ...(world.edges ? world.edges.values() : [])].some((e) => e.type !== 'wood')) S.wallMine = 1; return !!S.wallMine; }
 const edgeTool = () => !!(sel && sel.kind === 'wall' && edgeOn());
 function edgeNear(wx, wy) {   /* the line nearest a point on the ground */
   const fx = Math.floor(wx), fy = Math.floor(wy), ax = wx - fx, ay = wy - fy;

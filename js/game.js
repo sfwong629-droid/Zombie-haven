@@ -3220,7 +3220,7 @@ function finaleHour() {
   if (S.hour === 20) note('important', `📻 FINAL STAND · NIGHT ${f.night + 1} OF ${FINALE_NIGHTS}: THE HORDE COMES AT 21:00`);
   if (S.hour === 21) { f.night++; const n = Math.round((12 + 6 * f.night + Math.floor(hDay() / 3)) * DF().count); f.boost = 1 + .15 * f.night; f.q = [...(f.q || []), ...Array(n).fill(null), ...Array(2 * f.night).fill('brute'), ...Array(f.night).fill('spitter')];   /* 3D.289: the night's horde joins a queue (finaleTick) and grows with the level, not the day */ if (f.night >= 2) spawnBoss(null, true); if (f.night >= FINALE_NIGHTS) spawnBoss();
     note('critical', `Final stand: night ${f.night} of ${FINALE_NIGHTS}`, { key: 'finale', icon: '📻', threats: true, live: () => !!S.finale && !S.won && isNight(), dyn: () => `Final stand · night ${S.finale ? S.finale.night : FINALE_NIGHTS} of ${FINALE_NIGHTS} · ${S.z.filter((z) => z.hp > 0 && !z.human).length} zombies` }); }
-  const alive = S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => q.hp > 0 && !q.ally).length : 0)   /* 24 Dec bug hunt: a squad inside a stronghold is alive too */, need = Math.ceil((f.pop0 || 2) / 2);
+  const alive = S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => !q.ally).length : 0)   /* 24 Dec bug hunt: a squad inside a stronghold is alive too, the ones who are down as well (they come home hurt) */, need = Math.ceil((f.pop0 || 2) / 2);
   if (f.night && alive < need) { S.finale = null; S.signalAgain = S.day + 5; S.z.forEach((z) => { if (z.mob) z.siege = false; }); saveGame(); showEventPopup({ title: '📻 THE CONVOY TURNED BACK', text: `Too few people were left (${alive} of the ${need} needed) and the convoy would not risk the stop.<br><br>Rebuild: the radio can call again from day ${S.signalAgain}.`, gains: 'The legacy goals you finished still count' }); return; }
   if (S.hour === 6) f.q = [];   /* 3D.289: the night is over */
   if (S.hour === 6 && f.night >= FINALE_NIGHTS) winGame();
@@ -3897,6 +3897,10 @@ function edgeGuard() {
    when at least one of its tiles is in the build zone; never inside a building, on a building's doorway (a gate is fine) or across a
    road (a gate only). */
 const wallCount = () => world.walls.size + (world.edges ? world.edges.size : 0);
+/* 24 Dec bug hunt: has the player put up a wall of their own? A new town starts with the old farm fence on the lines (wood, some of it broken): it does
+   not count. More pieces standing than at the start, or any piece that is not plain wood, does; once true it stays true, whatever a night breaks. */
+const FENCE_UP = 24, wallsUp = () => [...world.walls.values(), ...(world.edges ? world.edges.values() : [])].filter((e) => !e.broken).length;
+function wallsMine() { if (S.wallMine) return true; if (wallsUp() > (S.fence0 ?? FENCE_UP) || [...world.walls.values(), ...(world.edges ? world.edges.values() : [])].some((e) => e.type !== 'wood')) S.wallMine = 1; return !!S.wallMine; }
 const edgeTool = () => !!(sel && sel.kind === 'wall' && edgeOn());
 function edgeNear(wx, wy) {   /* the line nearest a point on the ground */
   const fx = Math.floor(wx), fy = Math.floor(wy), ax = wx - fx, ay = wy - fy;
@@ -7604,7 +7608,7 @@ const MISSION_DEFS = [
   { id: 'expedition', name: 'Into the Wasteland', desc: () => 'Complete an expedition', goal: 1, parts: 5, ren: 6, count: () => S.expCount || 0, step: 0, cond: () => S.sv.length >= 5 },
   { id: 'friends', name: 'Community Spirit', desc: () => 'Two survivors become friends', goal: 1, parts: 4, ren: 6, count: () => S.friendsMade || 0, step: 0, cond: () => S.sv.length >= 4 },
   { id: 'stockpile', name: 'Full Pantry', desc: (g) => `Hold ${g} food and ${g} water at once`, goal: 40, parts: 5, ren: 5, state: () => Math.min(S.food, S.water), step: .15, cond: () => supplyCap() >= 50 },
-  { id: 'seal', name: 'Close the Gaps', desc: () => 'Seal the perimeter with walls', goal: 1, parts: 6, ren: 7, state: () => (Wd.perimeter(world).sealed ? 1 : 0), step: 0, cond: () => wallCount() >= 8 && !Wd.perimeter(world).sealed },
+  { id: 'seal', name: 'Close the Gaps', desc: () => 'Seal the perimeter with walls', goal: 1, parts: 6, ren: 7, state: () => (Wd.perimeter(world).sealed ? 1 : 0), step: 0, cond: () => wallsMine() && wallCount() >= 8 && !Wd.perimeter(world).sealed },
 ];
 function beginMission(id = null) {
   const pool = MISSION_DEFS.filter((m) => (!m.cond || m.cond()) && (!S.lastMission || m.id !== S.lastMission)), d = (id && MISSION_DEFS.find((m) => m.id === id)) || pool[Math.floor(rnd() * pool.length)] || MISSION_DEFS[0];
@@ -9360,7 +9364,7 @@ function showInvItem(id) {
 // Trips run on the real clock (Date.now), so they keep going while the game is closed; the town itself pauses while closed.
 const EXP_DEFS = {
   houses:    { name: 'Abandoned Houses',   icon: '🏚️', desc: 'Food, water and cloth. Somebody\'s pantry, somebody\'s sock drawer.',          risks: ['low'],             lock: () => '', loot: { food: [1, 2], water: [1, 2], cloth: [1, 2] }, lines: ['The squad searches a row of empty houses.', 'They check cellars and cupboards.', 'A quiet street, a few useful cans.'] },
-  pharmacy:  { name: 'Pharmacy and Clinic', icon: '🏥', desc: 'Medicine, a little scrap, sometimes survivors. The pills are out of date, and so is the pharmacist.', risks: ['low', 'medium'], lock: () => (wallCount() ? '' : 'Build a wall first'), loot: { meds: [1, 2], mat: [1, 2] }, recruit: { low: .3, medium: .55 }, lines: ['The squad forces the pharmacy shutters.', 'Shelves are mostly bare, but the back room is intact.', 'They hear someone calling from the clinic.'] },
+  pharmacy:  { name: 'Pharmacy and Clinic', icon: '🏥', desc: 'Medicine, a little scrap, sometimes survivors. The pills are out of date, and so is the pharmacist.', risks: ['low', 'medium'], lock: () => (wallsMine() ? '' : 'Build a wall first'), loot: { meds: [1, 2], mat: [1, 2] }, recruit: { low: .3, medium: .55 }, lines: ['The squad forces the pharmacy shutters.', 'Shelves are mostly bare, but the back room is intact.', 'They hear someone calling from the clinic.'] },
   lumberyard: { name: 'Lumber Yard', icon: '🪵', desc: 'Wood, and lots of it. That\'s the whole place.', risks: ['low', 'medium'], lock: () => '', loot: { wood: [3, 5] }, lines: ['The squad pries open the yard gate.', 'They load cut planks and logs onto a cart.', 'A sawmill shed still holds dry timber.'] },   /* V3D.23 */
   gasstation: { name: 'Gas Station', icon: '⛽', desc: 'Fuel, and scrap from the garage. Hot dogs from before the end, fuel in the tanks.', risks: ['medium', 'high'], lock: () => (hqTier() >= 2 ? '' : 'Needs the Lodge'), loot: { fuel: [2, 4], mat: [1, 2] }   /* 3D.131 owner: more fuel (was 1-3): towns owned a Pickup and a Van and could rarely afford a trip */, lines: ['The squad rigs a hand pump over the tank hatch.', 'Jerrycans fill slowly; the noise carries.', 'The garage still has tools on the wall.'] },   /* V3D.25 */
   military: { name: 'Military Checkpoint', icon: '🪖', desc: 'Dangerous, but a bit of everything and good gear. Left in a hurry, with all the good stuff.', risks: ['high'], lock: () => (S.rank >= 3 ? '' : 'Needs Haven level 7'), loot: { mat: [2, 4], meds: [1, 2], fuel: [1, 2], cloth: [1, 2], ammo: [6, 10] }, gear: 2.5, lines: ['Sandbags and an overturned truck block the road.', 'The squad works through the supply tents one by one.', 'A radio crackles in an empty guard hut.'] },
@@ -11844,7 +11848,7 @@ function showExpedition() {
     }
     if (!EXP_DEFS[expSel.dest] || expLocked(expSel.dest)) expSel.dest = 'houses';
     const d = EXP_DEFS[expSel.dest]; if (!d.risks.includes(expSel.risk)) expSel.risk = d.risks[0];
-    let ids = (expSel.ids || []).filter((id) => S.sv.some((q) => q.id === id && expEligible(q))); if (!ids.length) ids = expAutoSquad().map((q) => q.id); expSel.ids = ids;
+    let ids = (expSel.ids || []).filter((id) => S.sv.some((q) => q.id === id && expEligible(q))); if (!ids.length) ids = expAutoSquad().map((q) => q.id); ids = ids.slice(0, expMax());   /* 24 Dec bug hunt: a raid's squad of 8 stayed picked for a trip of 4 */ expSel.ids = ids;
     const members = ids.map((id) => S.sv.find((q) => q.id === id)).filter(Boolean), pv = expPreview(expSel.dest, expSel.risk, members), rk = EXP_RISK[expSel.risk];
     const ready = S.sv.filter(expEligible);
     const where = (`<div class="sm">Leads</div><div class="lst">${(S.leads || []).map((l) => { const v = EXP_DEFS[l.dest], on = l.id === expSel.lead; return `<div class="card" data-lead="${l.id}" style="${on ? 'border-color:var(--gold)' : ''}"><span style="font-size:28px">${v.icon}</span><div class="sp"><b>${v.name}</b> <span class="sm">${EXP_RISK[l.risk].label} risk · ${EXP_HOURS[l.risk]} h trip</span><div class="sm">${esc(l.text)} · gone in ${Math.max(1, Math.round(l.untilH - nowH()))} h</div></div>${on ? '<b>✔</b>' : ''}</div>`; }).join('')}</div>`);
@@ -13284,7 +13288,7 @@ function cutFence() {   /* the broken farm fence: placed on any new game (with o
   const door = new Set(world.buildings.map((b) => { const t = Wd.approachTile(b); return t.x + ',' + t.y; }));
   for (const [x, y] of CUT_FENCE) { const k = x + ',' + y; if (CUT_GAP.has(k) || door.has(k) || world.walls.has(k) || Wd.buildingAt(world, x, y)) continue; const def = Wd.WALL_DEFS.wood, h = (x * 7 + y * 13) % 5;
     const hp = CUT_RUBBLE.has(k) ? 0 : Math.round(def.hp * (h < 2 ? .45 : h < 4 ? .7 : 1)); world.walls.set(k, { x, y, type: 'wood', hp, max: def.hp, ...(CUT_RUBBLE.has(k) ? { broken: true } : {}) }); }
-  if (edgeOn()) wallsToEdges(false);   /* 3D.375 the old farm fence stands on the lines too (it was free: nothing to refund) */
+  if (edgeOn()) wallsToEdges(false); S.fence0 = wallsUp();   /* 3D.375 the old farm fence stands on the lines too (it was free: nothing to refund) */
   Wd.bump(world); for (const q of S.sv) if (q.w && solidWall(q.w.x, q.w.y)) { const t = Wd.nearestWalkable(world, Math.floor(q.w.x), Math.floor(q.w.y)); if (t) q.w = { x: t.x + .5, y: t.y + .5 }; }   /* 3D.106: nobody starts inside the fence line */
 }
 const cutZoom = () => Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25));
