@@ -700,7 +700,7 @@ function lesTick() {
 }
 function lesStop(skip) {
   const L = LES; LES = null; ['lesCard', 'lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
-  if (!L) return; if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if ((L.b.startsWith('wall:') && sel && sel.kind === 'wall' || L.b === 'outpost' && sel)) endBuildMode(true); if (L.k === 'gear' || LES_X[L.k]) closeP(); if (L.k === 'gear' && !skip) lesGearRest(); if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k); lesNow();
+  if (!L) return; if (L.quick && sel) endBuildMode(true); if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if ((L.b.startsWith('wall:') && sel && sel.kind === 'wall' || L.b === 'outpost' && sel)) endBuildMode(true); if (L.k === 'gear' || LES_X[L.k]) closeP(); if (L.k === 'gear' && !skip) lesGearRest(); if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k); lesNow();
   if (L.k === LES_FENCE && S.tut && S.tut.fence) lesFenceBack();
   else if (skip && HV[L.k] && HV[L.k].aside) hvDone(L.k, null, 'skip');   /* skipped: the goal it sat beside comes back; how? stays in Messages */
   if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k]) { H.head = 1; hvHead(); } }

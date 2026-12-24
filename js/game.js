@@ -7470,7 +7470,7 @@ function lesTick() {
 }
 function lesStop(skip) {
   const L = LES; LES = null; ['lesCard', 'lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
-  if (!L) return; if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if ((L.b.startsWith('wall:') && sel && sel.kind === 'wall' || L.b === 'outpost' && sel)) endBuildMode(true); if (L.k === 'gear' || LES_X[L.k]) closeP(); if (L.k === 'gear' && !skip) lesGearRest(); if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k); lesNow();
+  if (!L) return; if (L.quick && sel) endBuildMode(true); if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if ((L.b.startsWith('wall:') && sel && sel.kind === 'wall' || L.b === 'outpost' && sel)) endBuildMode(true); if (L.k === 'gear' || LES_X[L.k]) closeP(); if (L.k === 'gear' && !skip) lesGearRest(); if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k); lesNow();
   if (L.k === LES_FENCE && S.tut && S.tut.fence) lesFenceBack();
   else if (skip && HV[L.k] && HV[L.k].aside) hvDone(L.k, null, 'skip');   /* skipped: the goal it sat beside comes back; how? stays in Messages */
   if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k]) { H.head = 1; hvHead(); } }
@@ -7754,7 +7754,7 @@ const fdOn = () => !!(S.fd && S.fd.ph !== 'done');
 const fdNight = () => fdOn() && (S.fd.ph === 'fight' || S.fd.ph === 'calm');
 const FD_PICK = {
   wall: { k: 'wall:wood', n: 'Close the gap', who: 'Marcus', t: 'They have to break in first.', sub: 'The fence holds some of them back.' },
-  decoy: { k: 'trap:decoy', n: 'Scarecrow', who: 'Lena', t: 'some of them stop to maul it', sub: 'The Scarecrow keeps some of them busy.' },
+  decoy: { k: 'trap:decoy', n: 'Scarecrow', who: 'Lena', t: "they'll stop to maul it instead of us", sub: 'The Scarecrow keeps some of them busy.' },
   medic: { k: 'medic', n: 'Medical Tent', who: 'Amy', t: 'I can patch you up in the middle of a fight.', sub: 'Amy patches up whoever gets hurt.' },
 };
 HV.fdDecoy = { who: 'Lena', t: 'put it where they come in, by the gap' };
@@ -7773,7 +7773,7 @@ function fdTick() {   /* twice a second of play */
   if (F.ph === 'fight') {
     const left = S.z.some((z) => z.tut && z.hp > 0);
     for (const q of S.sv) if (q.mode === 'down' && q.bleed != null) q.bleed = Math.max(q.bleed, 3600);   /* nobody bleeds out in the first fight */
-    if (F.pick === 'medic' && bOf('medic').some((b) => !b.burnt)) for (const q of cmdFighters()) if (q.hp < q.max * .5 && !(F.heal || []).includes(q.id)) {
+    if (F.pick === 'medic' && bOf('medic').some((b) => !b.burnt)) for (const q of cmdFighters()) if (q.hp < q.max * .75 && !(F.heal || []).includes(q.id)) {
       const add = Math.round(q.max * .35); q.hp = Math.min(q.max, q.hp + add); (F.heal = F.heal || []).push(q.id); floats.push({ w: { ...q.w }, t: '+' + add, col: '#7be08a', a: 70 }); say(`Amy patched up ${q.name}.`, true); }
     if (!left && !LES) { if (!lesDoneK('lead')) { (S.lesK = S.lesK || {}).lead = 1; hvDone('lead'); } F.ph = 'calm'; }
   }
