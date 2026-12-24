@@ -600,9 +600,12 @@ let shotAt = 0;
 /* overnight save check (20 Dec): the new game's choices (zhNewOpts, zhNewName) and the legacy (zhLegacy) were deleted as the page read them, but nothing
    saves during the opening, so closing the app then started a plain default town and the legacy was gone for good. They go after the first save. */
 const NEW_KEYS = new Set();
+/* 24 Dec bug hunt: until init() has loaded the town (or started a new one) S is an empty Day 1 town. Closing or hiding the page in that moment
+   (the menu pictures still loading, before the title is up) saved that empty town over the slot and over its day backup. No save before townIn. */
+let townIn = false;
 function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
-  if (titleOn || saveBlocked) return false;
+  if (!townIn || titleOn || saveBlocked) return false;
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
   S.savedAt = Date.now(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
   let r = writeKey(SAVE_KEY, data);
