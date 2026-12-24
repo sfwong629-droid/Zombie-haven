@@ -4009,7 +4009,7 @@ let _wallNrm = null;
 /* the walls' own normals material: the same holes as the picture; no line round the soft edge of a fade */
 function wallNrm() { if (_wallNrm) return _wallNrm; const m = new THREE.MeshNormalMaterial();
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, SURF_U); sh.vertexShader = 'varying vec3 vSP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSP = (modelMatrix * vec4(position, 1.)).xyz;');
-    sh.fragmentShader = CUT_GLSL + 'varying vec3 vSP; uniform vec3 uWho[28]; uniform int uWhoN; uniform vec3 uView;\n' + sh.fragmentShader.replace(/}\s*$/, `if (shCut(vSP)) discard; float fade = 0.; for (int i = 0; i < 28; i++) { if (i >= uWhoN) break; vec3 v = vSP - (uWho[i] + vec3(0., .55, 0.)); float al = dot(v, -uView); vec3 pr = v + uView * al; float d = length(pr * vec3(1., .75, 1.)); fade = max(fade, (1. - smoothstep(.85, 1.7, d)) * step(.05, al) * (1. - smoothstep(5., 9., al))); }
+    sh.fragmentShader = CUT_GLSL + 'varying vec3 vSP; uniform vec3 uWho[28]; uniform int uWhoN; uniform vec3 uView;\n' + sh.fragmentShader.replace(/}\s*$/, `if (shCut(vSP)) discard; float fade = 0.; for (int i = 0; i < 28; i++) { if (i >= uWhoN) break; vec3 v = vSP - (uWho[i] + vec3(0., .55, 0.)); float al = dot(v, -uView); vec3 pr = v + uView * al; float d = length(pr * vec3(1., .75, 1.)); fade = max(fade, (1. - smoothstep(1.15, 1.45, d)) * step(.05, al) * (1. - smoothstep(5., 9., al))); }
       if (fade > .5) discard; gl_FragColor = fade > .02 ? vec4(.5, .5, .5, 1.) : vec4(gl_FragColor.rgb, 1.); }`); };
   return _wallNrm = m; }
 
@@ -4023,8 +4023,8 @@ function surfMat(c, wall, vc) { const key = c + (wall ? '|w' : '|f') + (vc ? 'v'
     float along = (p.x + p.y) * 1.1, sp = smoothstep(.80, .86, sfn(vec2(along * .5, 3.7))) * smoothstep(1.25, .2, vSP.y + sfn(vec2(along * 3., 9.)) * .7);   /* a splash low on the wall */
     float drip = smoothstep(.72, .8, sfn(vec2(along * 7., 1.3))) * smoothstep(.80, .86, sfn(vec2(along * .5, 3.7))) * smoothstep(1.2, .0, vSP.y);                 /* and what ran down from it */
     diffuseColor.rgb = mix(diffuseColor.rgb, BLOOD * (.8 + .4 * fine), clamp(sp * .75 + drip * .5, 0., .85) * uGore * step(.05, vSP.y) * .8);
-    float fade = 0.; for (int i = 0; i < 28; i++) { if (i >= uWhoN) break; vec3 v = vSP - (uWho[i] + vec3(0., .55, 0.)); float al = dot(v, -uView); vec3 pr = v + uView * al; float d = length(pr * vec3(1., .75, 1.)); fade = max(fade, (1. - smoothstep(.85, 1.7, d)) * step(.05, al) * (1. - smoothstep(5., 9., al))); }
-    if (fade > .02) { vec2 fc = floor(mod(gl_FragCoord.xy, 4.)); float th = (fc.x + fc.y * 4. + mod(fc.x * 3. + fc.y * 5., 4.) * 2.5) / 26.; if (fade * .9 > th + .04) discard; }`
+    float fade = 0.; for (int i = 0; i < 28; i++) { if (i >= uWhoN) break; vec3 v = vSP - (uWho[i] + vec3(0., .55, 0.)); float al = dot(v, -uView); vec3 pr = v + uView * al; float d = length(pr * vec3(1., .75, 1.)); fade = max(fade, (1. - smoothstep(1.15, 1.45, d)) * step(.05, al) * (1. - smoothstep(5., 9., al))); }
+    if (fade > .02) { vec2 fc = floor(mod(gl_FragCoord.xy, 4.)); float th = (fc.x + fc.y * 4. + mod(fc.x * 3. + fc.y * 5., 4.) * 2.5) / 26.; if (fade > th + .04) discard; }`
       : `    bool rm = vRm.z > vRm.x; if (rm) { ${FLOOR_GLSL} }
     diffuseColor.rgb *= .88 + .13 * big + .08 * mid + .05 * fine; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.80, .77, .72), smoothstep(.70, .86, sfn(p * .8 + 11.)) * .55); diffuseColor.rgb *= 1. - .10 * smoothstep(.82, .95, sfn(p * 5.3 + 2.));
     if (rm) {   /* blood: a few real pools with a dried rim and some spatter, indoors only */
