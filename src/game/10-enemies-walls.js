@@ -557,6 +557,11 @@ function zai0(z) {
 }
 /* ---------------- walls: zombies march, break segments, repairs, breach alert ---------------- */
 const wallSplit = (a, b) => !!world.edges && world.edges.size > 0 && !Wd.stepOk(world, Math.floor(a.x), Math.floor(a.y), Math.floor(b.x), Math.floor(b.y), true);   /* 3D.566: a standing wall (or gate) on the line between two points a step apart */
+function wallCut(a, b) {   /* the same for points a few tiles apart: a standing wall or shut gate on the straight line between them */
+  if (!(world.edges && world.edges.size) && !world.walls.size) return false; const n = Math.ceil(dist(a, b) / .1); let cx = Math.floor(a.x), cy = Math.floor(a.y);
+  for (let i = 1; i <= n; i++) { const x = Math.floor(a.x + (b.x - a.x) * i / n), y = Math.floor(a.y + (b.y - a.y) * i / n); if (x === cx && y === cy) continue; const w = Wd.wallAt(world, x, y); if ((w && !w.broken) || !Wd.stepOk(world, cx, cy, x, y, true)) return true; cx = x; cy = y; }
+  return false;
+}
 const wallAtTile = (x, y) => Wd.wallAt(world, x, y);   /* speed study: the numeric wall index (same answer) */
 function siegeGoal(z) {
   const d = zDef(z), elite = z.type === 'spitter' || z.type === 'brute' || z.type === 'boss';

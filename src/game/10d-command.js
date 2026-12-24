@@ -12,6 +12,8 @@
      while command is on. With no order they stay awake where they are and fight what comes close.
    - a fighter with an order, a stance or a place to stand is not called away to rescue someone (the others still are); one already
      carrying someone finishes that first; an order pulls a fighter off repairing a wall.
+   - the gate rules (10l-gates.js) hold for a led fighter too, unless the player's order takes them through (cmdSent): with no order they wait behind a gate
+     with a swarm at it, and help to clear and shut one that was pushed open.
    Decided on the night of 8 Dec (to change after test play): no slow-motion while someone is picked. Raids have had none since 3D.117
    (owner: "match normal speed, no slow-down") and the standing rule says the emergency slow-down stays off, so with command on the game
    runs at 1x whatever the town's speed is. Nothing here is saved: a town loaded again has command off. */
@@ -26,6 +28,8 @@ const cmdCan = () => !S.sh && !S.cut && !titleOn && !ZOO && cmdFoes().length > 0
 const cmdLed = (q) => !!(CMD && q && q.cmd);
 const cmdBar = (q) => Math.max(5, Math.min(95, retreatPct() + traitRetreat(q))) / 100, cmdFit = (q) => q.hp >= q.max * cmdBar(q);   /* above the bar at which retreatCheck2 sends them to be treated */
 const cmdTold = (c) => !!(c.moveTo || c.order || c.at || (c.st && c.st !== 'attack'));
+const cmdSent = (q) => !!(CMD && q.cmd && (q.cmd.moveTo || (q.cmd.order && q.cmd.order === q.target) || (q.mode === 'walk' && q.purpose === 'cmd')));   /* on the way where the player sent them */
+const cmdHeld = (q) => !!(CMD && q.cmd && cmdTold(q.cmd));   /* has an order, a stance or a place to stand: not called to a gate */
 const cmdStays = (q) => cmdLed(q) && cmdFit(q) && (cmdTold(q.cmd) || !lastStand());   /* a led fighter who does not run for cover; the last two standing still hide by themselves, unless the player says otherwise */
 function cmdOut(q) {   /* out of cover, bed or the canteen, and back under orders */
   q.fleeT = 0; const b = insideBuilding(q); if (b) q.w = { ...Wd.approachPoint(b) };
@@ -154,7 +158,7 @@ function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter 
   if (n) { CMD.mark = { ...(L[0].cmd.moveTo || t) }; SFX('click'); } else say("They can't get there.", true);
   return true;
 }
-function cmdCome(q) { q.cmd.force = !cmdFit(q); if (!q.carrying && !q.rescuing && (q.fleeT > 0 || q.mode === 'hide' || q.mode === 'hiding')) cmdOut(q); }   /* an order brings them out of cover at once */
+function cmdCome(q) { q.gateW = null; if (q.skipZ && q.skipZ.z === q.cmd.order) q.skipZ = null;   /* an order ends the waiting at a gate, and a zombie they gave up on a moment ago is tried again */ q.cmd.force = !cmdFit(q); if (!q.carrying && !q.rescuing && (q.fleeT > 0 || q.mode === 'hide' || q.mode === 'hiding')) cmdOut(q); }   /* an order brings them out of cover at once */
 /* a led fighter's turn. true: nothing else to do this tick; false: the usual fighting and falling back carry on */
 function cmdAi(s) {
   const c = s.cmd; if (!CMD || !cmdAble(s)) { delete s.cmd; return false; }
@@ -182,12 +186,13 @@ function cmdAi(s) {
   else if (st === 'guard') { const W = S.sv.filter((q) => q !== s && q.hp > 0 && !insideBuilding(q) && !['away', 'errand', 'hospital'].includes(q.mode)), ward = W.filter((q) => q.mode === 'down' || !isFighter(q)).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0] || W.sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
     if (!ward) return false; A = ward.w; lim = 2.5; stand = 1.6; why = 'Guarding ' + ward.name; }
   else { const B = Wd.BUILD; if (!c.home) { const cx = Math.floor((B.x0 + B.x1) / 2), cy = Math.floor((B.y0 + B.y1) / 2), t = Wd.walkable(world, cx, cy) ? { x: cx, y: cy } : Wd.nearestWalkable(world, cx, cy) || { x: cx, y: cy }; c.home = { x: t.x + .5 + ((s.i % 3) - 1) * .6, y: t.y + .5 + (Math.floor(s.i / 3) % 3 - 1) * .6 }; } A = c.home; lim = -1; stand = 1; why = CMD_STANCE.back.why; }
-  const inLim = (z) => (lim < 0 ? dist(z.w, s.w) <= reach + .4 : dist(z.w, A) <= lim);
+  const past = (z) => lim < 0 && wallCut(s.w, z.w);   /* Pull back: one behind a wall or a shut gate is left there */
+  const inLim = (z) => (lim < 0 ? dist(z.w, s.w) <= reach + .4 && !past(z) : dist(z.w, A) <= lim);
   if (fight && st === 'hold' && dist(s.w, A) > 1.2) { s.target = null; s.path = null; s.mode = 'walk'; s.purpose = 'cmd'; s.why = why; followPath(s, A, CHASE); return true; }   /* pushed or stepped off the spot (a shooter backs away from a zombie up close): back onto it first */
-  if (fight) { if (s.mode === 'chase' && !inLim(s.target) && dist(s.target.w, s.w) > reach + .4) { s.target = null; s.mode = 'free'; s.path = null; } else return false; }
+  if (fight) { if (past(s.target) || (s.mode === 'chase' && !inLim(s.target) && dist(s.target.w, s.w) > reach + .4)) { s.gateW = null; s.target = null; s.mode = 'free'; s.path = null; } else return false; }
   if (canFight(s)) { let z = null, bd = 1e9; for (const q of S.z) if (q.hp > 0 && !q.zoo && q.mode !== 'zleave' && q.mode !== 'appear' && inLim(q) && !(s.skipZ && s.skipZ.z === q && s.skipZ.t > tick)) { const d = dist(q.w, s.w); if (d < bd) { bd = d; z = q; } }
     if (z) { c.stand = false; engage(s, z); return false; } }
-  { const th = threatOf(s); if (th && dist(th.w, s.w) <= reach + .4) { c.stand = false; engage(s, th); return false; } }   /* too hurt to pick a fight, but not to hit back */
+  { const th = threatOf(s); if (th && dist(th.w, s.w) <= reach + .4 && !past(th)) { c.stand = false; engage(s, th); return false; } }   /* too hurt to pick a fight, but not to hit back */
   if (dist(s.w, A) > stand) { s.mode = 'walk'; s.purpose = 'cmd'; s.target = null; s.why = why; c.stand = false; const r = followPath(s, A, CHASE); if (r === 'fail') { if (st === 'hold' || st === 'attack') c.at = { ...s.w }; else if (st === 'back') c.home = { ...s.w }; } return true; }
   s.moving = false; s.mode = 'wait'; s.purpose = null; s.stateTicks = 30; s.why = why; c.stand = true; return true;
 }
