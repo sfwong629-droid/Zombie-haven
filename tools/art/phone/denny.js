@@ -1,0 +1,48 @@
+// tools/art/phone/denny.js OUT.png — Denny Marsh's lock screen (docs/project/45: a school kitchen, one tray with a face made of peas, a child's drawing), drawn at 2x; shrink to 540x810 for assets/phone/lock/denny.webp
+const {chromium}=require('playwright');
+const K='#3a2417', st=(w=5)=>`stroke="${K}" stroke-width="${(w*.74).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"`;
+let sd=7; const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+// a tray seen from above, 460 x 340; face: peas laid out as a smile
+const pea=(x,y,r=9)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#pea)" ${st(2.6)}/><circle cx="${x-r*.3}" cy="${y-r*.35}" r="${r*.24}" fill="#eef7b8" opacity=".85"/>`;
+function tray(face,c){let s=`<rect x="10" y="18" width="440" height="318" rx="38" fill="#5b3a26" opacity=".35"/><rect x="6" y="6" width="448" height="324" rx="38" fill="${c}" ${st(6)}/><rect x="18" y="17" width="424" height="301" rx="29" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4"/>`;
+ const cell=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="22" fill="url(#cell)" ${st(4)}/><path d="M${x+14} ${y+h-9}h${w-28}" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>`;
+ s+=cell(30,30,238,274)+cell(284,30,146,126)+cell(284,172,146,132);
+ // stew
+ s+=`<ellipse cx="357" cy="93" rx="58" ry="46" fill="#a9512b" ${st(4)}/><path d="M318 86q18-22 46-20" stroke="#d98a55" stroke-width="6" fill="none" stroke-linecap="round"/>`+[[338,100,'#e8953f'],[368,84,'#e8953f'],[372,112,'#7d3a20'],[346,76,'#7d3a20'],[394,100,'#e8c069']].map(([x,y,f])=>`<rect x="${x-10}" y="${y-8}" width="20" height="16" rx="5" fill="${f}" ${st(3)}/>`).join('');
+ // roll and carton
+ s+=`<path d="M300 262q-6-52 44-52t48 48q2 20-46 20t-46-16z" fill="#e2a052" ${st(4.5)}/><path d="M318 236q10-14 26-15" stroke="#f8d79a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M334 268q4-22 20-30M356 270q8-16 18-20" ${st(3)} fill="none"/>`;
+ if(face){ const X=149,Y=167; s+=`<circle cx="${X}" cy="${Y}" r="100" fill="#f4deb0" ${st(4)}/><path d="M66 140q16-48 62-58" stroke="#fff6dd" stroke-width="10" fill="none" stroke-linecap="round"/>`;   // mashed potato
+  for(const ex of[-36,36]) s+=[[0,-14],[-12,-3],[12,-3],[-7,11],[7,11],[0,-1]].map(([a,b])=>pea(X+ex+a,Y-34+b,8.6)).join('');
+  for(let i=0;i<=12;i++){const a=Math.PI*(.1+.8*i/12); s+=pea(X+Math.cos(a)*66,Y+6+Math.sin(a)*58,9.4);} s+=`<path d="M${X-6} ${Y-4}q14 4 6 20" ${st(4)} fill="none" stroke-opacity=".0"/>`+pea(X,Y+10,9);
+  s+=`<circle cx="${X-72}" cy="${Y+4}" r="12" fill="#ef8f6a" opacity=".65"/><circle cx="${X+72}" cy="${Y+4}" r="12" fill="#ef8f6a" opacity=".65"/>`;
+ } else { s+=`<path d="M56 196q-8-100 92-104t92 100q-4 74-94 74t-90-70z" fill="#f4deb0" ${st(4)}/>`; for(let i=0;i<34;i++){const a=R()*6.28,q=Math.sqrt(R())*58; s+=pea(150+Math.cos(a)*q,186+Math.sin(a)*q*.85,8.6);} }
+ return `<svg width="460" height="350" viewBox="0 0 460 350">${defs}${s}</svg>`; }
+const defs=`<defs><radialGradient id="pea" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#b9d35c"/><stop offset=".6" stop-color="#7fae3c"/><stop offset="1" stop-color="#5b8a2c"/></radialGradient><linearGradient id="cell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98f6a"/><stop offset=".22" stop-color="#d9b48c"/><stop offset="1" stop-color="#e8c9a2"/></linearGradient></defs>`;
+const pot=(x,y,w,h,c,d)=>`<path d="M${x} ${y}h${w}v${h-14}q0 14-14 14h${-(w-28)}q-14 0-14-14z" fill="${c}" ${st()}/><path d="M${x+12} ${y+14}v${h-34}" stroke="#fff" stroke-opacity=".5" stroke-width="7" stroke-linecap="round"/><path d="M${x+w-14} ${y+10}v${h-26}" stroke="${d}" stroke-width="12" stroke-linecap="round" opacity=".6"/><rect x="${x-7}" y="${y-9}" width="${w+14}" height="14" rx="6" fill="${c}" ${st()}/><path d="M${x-7} ${y+22}h-13v16h13M${x+w+7} ${y+22}h13v16h-13" fill="none" ${st()}/>`;
+const ladle=(x,l,k)=>`<path d="M${x} 214v${l}" ${st(11)}/><path d="M${x} 214v${l}" stroke="#c9b8a4" stroke-width="5"/>`+(k?`<path d="M${x-21} ${214+l}h42q0 30-21 30t-21-30z" fill="#b9a893" ${st()}/><path d="M${x-10} ${222+l}q2 9 8 11" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/>`:`<rect x="${x-17}" y="${210+l}" width="34" height="46" rx="8" fill="#b9a893" ${st()}/><path d="M${x-6} ${220+l}v24M${x+6} ${220+l}v24" ${st(4)}/>`);
+// the child's drawing: crayon
+const cr=(d,c,w=4)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const kid=`<g transform="translate(236 276) rotate(3)"><path d="M4 6h186v150h-186z" fill="#3a2417" opacity=".25"/><path d="M0 0h186v150h-186z" fill="#fbf1d8" ${st(4)}/>
+ <g font-family="Patrick Hand,Comic Neue,Manrope,sans-serif" font-weight="700" text-anchor="middle"><text x="93" y="30" font-size="23" fill="#d6492f" letter-spacing="1.5" rotate="-6 4 -3 6 -5 0 5 -7 4" dy="0 3 -4 3 -2 0 2 -3 4">THANK YOU</text><text x="93" y="54" font-size="22" fill="#3c74b8" letter-spacing="1" rotate="5 -4 0 -6 4 -5 6 -4" dy="0 -2 0 3 -4 4 -3 3">MR DENNY</text></g>
+ ${cr('M8 140q20-8 40 0t44-2 44 2 40-2','#6da544',6)}
+ <circle cx="66" cy="84" r="13" fill="#f3c9a0"/>${cr('M53 84a13 13 0 1 0 26 0a13 13 0 1 0-26 0','#6b4028',3)}${cr('M54 74q-4-13 7-11 5-9 12 0 10-2 6 11z','#9aa3aa',3)}${cr('M60 88q6 6 12 0','#6b4028',2.5)}<circle cx="61" cy="82" r="1.8" fill="#3a2417"/><circle cx="71" cy="82" r="1.8" fill="#3a2417"/>
+ ${cr('M66 98v24M66 104l-16 10M66 104l20 4M66 122l-8 16M66 122l8 16','#3c74b8',5)}${cr('M84 108h24M88 104q8-8 16 0','#e0862f',4)}
+ ${cr('M124 104a9 9 0 1 0 18 0a9 9 0 1 0-18 0','#6b4028',3)}${cr('M128 106q5 4 10 0','#6b4028',2)}${cr('M133 113v14M133 118l-14-6M133 118l11 6M133 127l-6 12M133 127l6 12','#d6492f',4)}
+ ${cr('M168 66a8 8 0 1 0 .1 0M168 58v-6M154 72h-6M157 62l-5-4M179 62l5-4','#f0ae2c',4)}
+ <path d="M-14 -4l34-14 6 14-34 14z" fill="#f0dfae" opacity=".92" ${st(2)}/><path d="M164 -14l32 10-4 14-32-10z" fill="#f0dfae" opacity=".92" ${st(2)}/></g>`;
+const tiles=()=>{let s='';for(let y=0;y<5;y++)for(let x=-1;x<8;x++){s+=`<rect x="${x*78+(y%2)*39}" y="${y*42-8}" width="78" height="42" fill="${R()<.25?'#dcb692':'#e2bf9b'}" stroke="#b98c68" stroke-width="2.5"/>`}return s};
+const html=`<body style="margin:0;background:#000"><div style="position:relative;width:540px;height:810px;overflow:hidden">
+<svg style="position:absolute" width="540" height="810">${defs}<defs><linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cdb7a0"/><stop offset=".45" stop-color="#e4d2bb"/><stop offset=".6" stop-color="#c8b099"/><stop offset="1" stop-color="#b79c84"/></linearGradient><linearGradient id="ct" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b99a7f"/><stop offset=".35" stop-color="#d2b799"/><stop offset="1" stop-color="#c2a184"/></linearGradient></defs>
+${tiles()}<rect x="-8" y="118" width="556" height="20" rx="4" fill="#a8683c" ${st()}/><path d="M0 124h540" stroke="#cf9260" stroke-width="4"/><path d="M60 138l0 26 22-26M458 138v26l22-26" fill="#8a5330" ${st(4)}/>
+${pot(38,46,104,68,'#c3b09c','#8f7a68')}${pot(176,28,84,86,'#c9623b','#8f3f24')}
+<path d="M292 58h64l8 14v40h-80v-40z" fill="#5d8a4c" ${st()}/><rect x="284" y="76" width="80" height="26" fill="#f6e6c2" ${st(3)}/><circle cx="324" cy="89" r="8" fill="#7fae3c" ${st(3)}/>
+<g><rect x="392" y="50" width="112" height="64" rx="10" fill="#b4543a" ${st()}/><path d="M484 50l14-42" ${st(5)}/><circle cx="420" cy="84" r="19" fill="#e9cfa6" ${st(4)}/><path d="M411 78h18M409 85h22M411 92h18" ${st(2.5)}/><rect x="450" y="62" width="44" height="17" rx="3" fill="#f3ddb0" ${st(3)}/><path d="M474 62v17" stroke="#d6492f" stroke-width="3"/><circle cx="460" cy="96" r="7" fill="#f3ddb0" ${st(3)}/><circle cx="484" cy="96" r="7" fill="#f3ddb0" ${st(3)}/></g>
+<rect x="-8" y="190" width="556" height="250" fill="url(#steel)" ${st()}/><path d="M30 430L170 196M52 430L192 196M430 430L540 246" stroke="#fff" stroke-opacity=".22" stroke-width="12"/>
+<path d="M24 214h174" ${st(11)}/><path d="M24 214h174" stroke="#a48f7a" stroke-width="4"/>${ladle(56,82,1)}${ladle(112,62,0)}${ladle(166,92,1)}
+${kid}
+<path d="M-8 436h556v382h-556z" fill="url(#ct)" ${st()}/><path d="M-8 436h556v18h-556z" fill="#a5856b" ${st(4)}/>
+<path d="M-8 494h556" stroke="#8f715a" stroke-width="5"/><path d="M-8 502h556" stroke="#ead6bb" stroke-width="4"/></svg>
+<div style="position:absolute;left:0;top:440px;width:540px;height:370px;perspective:900px;perspective-origin:50% -20%"><div style="position:absolute;left:-250px;top:-26px;width:1040px;height:420px;transform-origin:50% 100%;transform:rotateX(38deg)">
+<div style="position:absolute;left:-172px;top:34px">${tray(0,'#d98a55')}</div><div style="position:absolute;left:290px;top:34px;transform:rotate(-2deg)">${tray(1,'#7fa9b8')}</div><div style="position:absolute;left:756px;top:34px">${tray(0,'#d98a55')}</div></div></div>
+<svg style="position:absolute;mix-blend-mode:multiply" width="540" height="810"><defs><radialGradient id="v" cx=".5" cy=".55" r=".75"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#d8a988"/></radialGradient><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .4  0 0 0 0 .3  .5 0 0 0 -.17"/></filter></defs><rect width="540" height="810" fill="url(#v)"/><rect width="540" height="810" filter="url(#n)" opacity=".55"/></svg></div>`;
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:540,height:810},deviceScaleFactor:2});await p.setContent(html);await p.waitForTimeout(300);await p.screenshot({path:process.argv[2]||'/tmp/denny.png'});await b.close()})();
