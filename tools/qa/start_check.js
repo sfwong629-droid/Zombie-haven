@@ -1,7 +1,7 @@
 // tools/qa/start_check.js — UI chat, 3D.402 (W280 step 1, the starting screen; owner, 28 Nov: "Start with the starting screen: a found phone for a
 // player with no town, the lock screen of the last town otherwise, the home screen of towns behind a long press").
 // At three phone sizes, phone look:
-//  - no town saved: the found phone (a phone on the road, Lena's text, 4%, "Tap to pick it up"); no old title buttons, no Save Slots;
+//  - no town saved: the found phone (the cover picture, 3D.660, "Tap to pick it up"); no old title buttons, no Save Slots;
 //    a tap on it starts the prologue (3D.403), whose Skip opens the new-town form; the old title is hidden;
 //  - a town saved (made by playing one): back on the title, the lock screen of that town: its day and season, hour, People / Food / Water,
 //    a notification with its name and "Swipe up to go back", "Start a new town", the round Towns button; everything inside the screen, taps 44 px+;
@@ -21,14 +21,14 @@ const sizes = (r) => r.evaluate(() => { const B = document.getElementById('ptBox
     if (process.env.DBG) p.on('framenavigated', (f) => console.log('NAV', f.url()));
     await p.goto(T); await p.waitForFunction(() => document.getElementById('ptBox'), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(9000);
     if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 402, 'build before 3D.402');
-    const f = await p.evaluate(() => { const B = document.getElementById('ptBox'); return B && { mode: B.dataset.mode, txt: B.innerText.replace(/\s+/g, ' '), title: getComputedStyle(document.getElementById('title')).display, slots: getComputedStyle(document.getElementById('slots')).display }; });
-    ok(f && f.mode === 'found' && /Tap to pick it up/.test(f.txt) && /where are you\?\?/.test(f.txt) && /4% left/.test(f.txt) && f.title === 'none' && f.slots === 'none', `${n}: no town: the found phone: ${JSON.stringify(f)}`);
+    const f = await p.evaluate(() => { const B = document.getElementById('ptBox'); return B && { mode: B.dataset.mode, txt: B.innerText.replace(/\s+/g, ' '), art: (B.querySelector('.ptArt img') || {}).alt, title: getComputedStyle(document.getElementById('title')).display, slots: getComputedStyle(document.getElementById('slots')).display }; });
+    ok(f && f.mode === 'found' && /Tap to pick it up/.test(f.txt) && f.art === 'Best Before' && f.title === 'none' && f.slots === 'none', `${n}: no town: the found phone: ${JSON.stringify(f)}`);
     let z = await sizes(p); ok(!z.small.length && !z.out.length, `${n}: found phone sizes: ${JSON.stringify(z)}`);
     await p.screenshot({ path: path.join(out, `start_found_${n}.png`) });
     await p.click('#ptPick'); await p.waitForTimeout(500); ok(await p.evaluate(() => !!document.getElementById('plBox')), `${n}: picking it up starts the prologue (3D.403)`); await p.click('#plSkip'); await p.waitForTimeout(500);
     ok(await p.evaluate(() => !document.getElementById('ptBox') && !!document.getElementById('hlName')), `${n}: picking it up opens the new-town setup (Hello, 3D.404)`);
     // play a town, then come back to the title
-    await p.fill('#hlName', 'Pine Hollow'); await p.click('#hlSkip', { noWaitAfter: true });   /* 3D.404: Hello */
+    await p.fill('#hlName', 'Pine Hollow'); await p.click('#hlGo', { noWaitAfter: true });   /* Hello: Start */
     await p.waitForFunction(() => window.ZH3D && window.ZH && ZH.S.sv.length && ZH3D.people().size, null, { timeout: 150000 }); await p.waitForTimeout(2500);
     await p.evaluate(() => { const k = document.getElementById('cutSkip'); if (k) k.click(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => { ZH.S.day = 4; ZH.S.hour = 19; ZH.saveGame(); });
@@ -48,7 +48,7 @@ const sizes = (r) => r.evaluate(() => { const B = document.getElementById('ptBox
     if (process.env.DBG) console.log('STEP tests', await p.evaluate(() => document.getElementById('ptBox') && document.getElementById('ptBox').dataset.mode));
     // the Tests folder
     await p.click('#ptTests'); await p.waitForTimeout(300);
-    const tt = await p.evaluate(() => [...document.querySelectorAll('#ptSheet .ptR b')].map((e) => e.innerText)); ok(tt.join('|') === 'Test towns|Zombie test|Survivor test|Gear test', `${n}: the Tests folder lists four: ${tt}`);
+    const tt = await p.evaluate(() => [...document.querySelectorAll('#ptSheet .ptR b')].map((e) => e.innerText)); ok(tt.join('|') === 'Test towns|Zombie test|Survivor test|Gear test|Building test|Stronghold test', `${n}: the Tests folder lists six: ${tt}`);
     z = await sizes(p); ok(!z.small.length && !z.out.length, `${n}: Tests sheet sizes: ${JSON.stringify(z)}`);
     await p.screenshot({ path: path.join(out, `start_tests_${n}.png`) }); await p.mouse.click(w / 2, 40); await p.waitForTimeout(200); ok(await p.evaluate(() => !document.getElementById('ptSheet')), `${n}: tap outside closes the Tests sheet`);
     if (process.env.DBG) console.log('STEP hold', await p.evaluate(() => location.href + document.getElementById('ptBox').dataset.mode + !!document.getElementById('ptSheet')));
