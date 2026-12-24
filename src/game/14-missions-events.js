@@ -32,7 +32,7 @@ function fac(k) { S.fac = S.fac || {}; return (S.fac[k] ||= { att: k === 'green'
 const facOk = (k) => !(fac(k).goneUntil > S.day);
 function facAttText(a) { return a >= 60 ? 'Friendly' : a >= 25 ? 'Warm' : a > -25 ? 'Wary' : a > -60 ? 'Hostile' : 'At war'; }
 function factionsHtml() { return crisisCard() + `<div class="card"><b>🎯 Stronghold practice</b><div class="sm">Try the squad controls on any stronghold or faction camp. Nothing is lost.</div><button class="act" id="shPrac">Practice</button></div>` + `<div class="card"><b>Raids</b><div class="sm">Hit a faction camp with up to ${shCap(true)} people: steal their stockpile, free their prisoners or take out their leader. They will remember.</div><div class="row" style="gap:6px;flex-wrap:wrap">${['raid_toll', 'raid_green', 'raid_foundry', 'raid_quar', 'raid_helix', 'raid_hollow'].filter((k) => k === 'raid_toll' || k === 'raid_green' || ((S.fac || {})[EXP_DEFS[k] && SH_DEFS[k].raid] || {}).met).map((k) => `<button class="act" data-raid="${k}" ${expLocked(k) ? 'disabled' : ''} title="${esc(expLocked(k))}">${EXP_DEFS[k].icon} ${EXP_DEFS[k].name.replace('Raid: ', '')}${expLocked(k) ? ` <small>(${esc(expLocked(k))})</small>` : ''}</button>`).join('')}</div></div>` + `<div class="card"><b>Factions</b>${Object.entries(FACTIONS).map(([k, F]) => { const f = (S.fac || {})[k]; return `<div class="row" style="gap:6px;margin-top:3px"><span>${F.icon}</span><span class="sp"><b>${F.name}</b><br><small>${f && f.met ? `${facAttText(f.att)} (${Math.round(f.att)})${f.ally ? ' · ally' : ''}${f.goneUntil > S.day ? ` · beaten, regroup day ${f.goneUntil}` : ''}${k === 'foundry' && !f.ally ? ` · renown: them ${Math.round(f.ren || 0)}, you ${Math.round(S.ren)}` : ''}${k === 'quar' ? ` · infection ${Math.round(f.inf || 0)}%${S.cordon > S.day ? ` · cordon until day ${S.cordon}` : ''}` : ''}${k === 'helix' && f.immune ? ` · they want ${esc(f.immune)}${f.taken ? ' (taken)' : ''}` : ''}${k === 'hollow' ? ` · their interest ${Math.round(f.int || 0)}%` : ''}` : 'Not met yet'} · ${F.desc}</small></span>${k === 'quar' && f && f.met && (f.inf || 0) >= 20 ? `<button class="act" id="quarClean" style="flex:0 0 auto;margin:0" ${(S.meds || 0) < 3 ? 'disabled' : ''}>Clean up · 💊 3</button>` : ''}</div>`; }).join('')}</div>`; }
-function allyDaily() { for (const k of ['toll', 'green', 'foundry', 'quar', 'helix', 'hollow']) { const F = (S.fac || {})[k]; if (F && F.revenge && S.day >= F.revenge && !bossNear()) {   /* 3D.252: not on a boss day or the day before; it waits */ F.revenge = 0; if (!(F.goneUntil > S.day)) { radio(k, rLine(k + 'Rev'), { level: 'important' }); banner(`${FACTIONS[k].icon} ${FACTIONS[k].name.replace(/^The /, '').toUpperCase()} AT THE GATE`); spawnRaid(k); } } }
+function allyDaily() { for (const k of ['toll', 'green', 'foundry', 'quar', 'helix', 'hollow']) { const F = (S.fac || {})[k]; if (F && F.revenge && S.day >= F.revenge && !bossNear() && !quietOn()) {   /* 3D.252: not on a boss day or the day before; it waits */ F.revenge = 0; if (!(F.goneUntil > S.day)) { radio(k, rLine(k + 'Rev'), { level: 'important' }); banner(`${FACTIONS[k].icon} ${FACTIONS[k].name.replace(/^The /, '').toUpperCase()} AT THE GATE`); spawnRaid(k); } } }
   foundryDaily(); quarDaily(); helixDaily(); hollowDaily();   /* 3D.114 raids have consequences */
   const g = (S.fac || {}).green; if (g && g.ally && S.day % 4 === 0) { S.food = keepCap(supplyCap(), S.food, 6, 'food'); S.water = keepCap(supplyCap(), S.water, 6, 'water'); radio('green', rLine('greenGift'), { key: 'gift', more: '🥕 +6 &nbsp; 💧 +6' }); } const t = (S.fac || {}).toll; if (t && t.goneUntil && t.goneUntil === S.day) { t.goneUntil = 0; t.att = -40; t.defied = 0; t.str = .6; radio('toll', rLine('tollBack'), { level: 'important', more: 'The Toll Kings have regrouped on the highway, weaker than before.' }); } }
 /* ======================= 3D.137 THE FOUNDRY (the rival town; first of the four missing factions) =======================
@@ -67,6 +67,7 @@ function foundryDaily() {
 function foundryHour() {
   const F = (S.fac || {}).foundry; if (!F || !F.met || F.goneUntil > S.day) return;
   if (F.raidAt === S.day && bossNear()) F.raidAt = S.day + 1;   /* 3D.252 (W172): no raid on a boss day or the day before, it moves a day */
+  if (F.raidAt === S.day && S.hour === 20 && quietOn()) F.raidAt++;   /* half the town is down: a day later */
   if (F.raidAt === S.day && S.hour === 20) { F.raidAt = 0; banner('🏭 THE FOUNDRY MARCHES IN'); spawnRaid('foundry', F.warN % 3 === 0); }
   if (F.sabAt === S.day && S.hour === 2) { F.sabAt = 0; foundrySabotage(); }
 }
@@ -166,14 +167,17 @@ function hollowShepherd() { spawnRaid('hollow', true); const L = S.z[S.z.length 
 function facHour() {
   const Q = facLive('quar'), X = facLive('helix'), H = facLive('hollow');
   if (Q && Q.raidAt === S.day && bossNear()) Q.raidAt = S.day + 1;
+  if (Q && Q.raidAt === S.day && S.hour === 20 && quietOn()) Q.raidAt++;
   if (Q && Q.raidAt === S.day && S.hour === 20) { Q.raidAt = 0; banner('🪖 QUARANTINE COMMAND AT THE GATE'); spawnRaid('quar', Q.warN % 3 === 0); }
   if (X) { if (X.raidAt === S.day && bossNear()) X.raidAt = S.day + 1;
+    if (X.raidAt === S.day && S.hour === 21 && quietOn()) X.raidAt++;
     if (X.raidAt === S.day && S.hour === 21) { X.raidAt = 0; banner('🧬 HELIX RETRIEVAL TEAM'); spawnRaid('helix', X.teams % 3 === 0); }
-    if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
+    if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22 && quietOn()) X.stalkAt++; if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
   if (H) { if (H.walk && S.hour === 3) { const q = S.sv.find((x) => x.id === H.walk); H.walk = 0; if (q && (q.sat || 0) < 25) hollowWalkOut(q); else if (q) q.hollow = 0; }
     if (H.nightAt === S.day && S.hour === 21) { radio('hollow', rLine('hollowNight'), { level: 'important', title: 'A shepherded horde', more: 'A Hollow shepherd walks in with tonight\'s horde. While he lives, more zombies arrive every hour until 02:00. Kill him and they stop coming.' }); hollowShepherd(); H.shepOn = true; }
     if (H.shepOn && (S.hour >= 22 || S.hour <= 2)) { if (S.z.some((z) => z.shep && z.hp > 0)) { const n = Math.min(3 + Math.floor((S.lvl || 1) / 3), mobCap() - activeZ()); for (let i = 0; i < n; i++) spawn(); }   /* 3D.290: only into the room left under the limit of 60 (W176) */ else { H.shepOn = false; H.int = Math.max(0, (H.int || 0) - 25); renownGain(4, 'The Shepherd'); say('The shepherd is down. The flock loses its way.', true); } }
     if (H.shepOn && S.hour === 6) { H.shepOn = false; for (const z of S.z) if (z.shep) z.mode = 'rflee'; }
+    if (H.alphaDay === S.day && S.hour === 21 && quietOn()) H.alphaDay++;
     if (H.alphaDay === S.day && S.hour === 21) { radio('hollow', rLine('hollowAlpha'), { level: 'important' }); spawnBoss('butcher', true); const b = S.z.find((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.alpha); if (b) { b.alpha = true; b.hp = b.max = Math.round(b.max * 1.5); } for (let i = 0, n = Math.min(8 + (S.lvl || 1), mobCap() - activeZ()); i < n; i++) spawn(); } }   /* 3D.290: the alpha's pack too */
   const X2 = (S.fac || {}).helix; if (X2 && X2.immune && !X2.taken) { const q = S.sv.find((x) => x.immune); if (q && q.mode === 'down' && S.z.some((z) => z.human && z.fac === 'helix' && z.hp > 0 && dist(z.w, q.w) < 6)) helixTake(q); }
 }
@@ -494,8 +498,8 @@ const lvlOfRank = (r) => 1 + 3 * Math.max(0, (r || 1) - 1);   /* the level where
 const LV_MAX = 20, LV_REQ = [null, { people: 5, kinds: 4 }, { people: 6, kinds: 6 }, { people: 7, kinds: 8 },
   { people: 8, kinds: 10 }, { people: 10, kinds: 12, tr: [3, 3] }, { people: 12, kinds: 14, up: 1, tr: [3, 4] }, { people: 13, kinds: 16, up: 2, tr: [4, 4] },
   { people: 15, kinds: 18, up: 3, tr: [5, 4] }, { people: 16, kinds: 20, up: 4, tr: [6, 4] }, { people: 17, kinds: 21, up: 5, tr: [6, 5] }, { people: 19, kinds: 22, up: 6, tr: [7, 5] },
-  { people: 20, kinds: 23, up: 7, tr: [8, 5] }, { people: 21, kinds: 24, up: 8, tr: [9, 5] }, { people: 23, kinds: 25, up: 9, tr: [8, 6] }, { people: 25, tr: [9, 6] },
-  { people: 27, tr: [9, 7] }, { people: 29, tr: [10, 7] }, { people: 31, tr: [11, 7] }, { people: 33, tr: [12, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
+  { people: 20, kinds: 23, up: 7, tr: [7, 5] }, { people: 21, kinds: 24, up: 8, tr: [8, 5] }, { people: 23, kinds: 25, up: 9, tr: [7, 6] }, { people: 25, tr: [8, 6] },
+  { people: 27, tr: [8, 7] }, { people: 29, tr: [9, 7] }, { people: 31, tr: [10, 7] }, { people: 33, tr: [10, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
 const ERAS = [{ n: 'I', name: 'The Camp', from: 1, to: 5 }, { n: 'II', name: 'The Settlement', from: 6, to: 10 }, { n: 'III', name: 'The Town', from: 11, to: 15 }, { n: 'IV', name: 'The City', from: 16, to: 20 }];
 const eraOf = (l = S.lvl || 1) => ERAS.find((e) => l >= e.from && l <= e.to) || ERAS[ERAS.length - 1];
 const rankOfLvl = (l) => Math.min(5, 1 + Math.floor((l - 1) / 3));
@@ -514,7 +518,7 @@ function owedLoad() { if (titleOn) return; for (const o of [...(S.owed || [])]) 
 /* the first Trading Post and the first Radio Tower raise a Banner; another of the same does not (24 Dec, Claude's playthrough: each extra one gave one more) */
 function civicNew(b) { S.civ = S.civ || {}; const had = S.civ[b.type] || world.buildings.some((x) => x !== b && x.type === b.type); S.civ[b.type] = 1; return !had; }
 function earnBanner(route, why) {   /* a Banner raised over the Haven; one is spent on each era gate */
-  S.banners = S.banners || []; if (S.banners.some((b) => b.route === route && !b.used && route !== 'stronghold')) return false; const R = BANNER_ROUTES[route];
+  S.banners = S.banners || []; if (S.banners.some((b) => b.route === route && !b.used && route !== 'stronghold' && route !== 'civic')) return false;   /* a second civic project gives its own */ const R = BANNER_ROUTES[route];
   S.banners.push({ route, day: S.day, used: false }); SFX('rankup'); renownGain(8, R.name); memAdd(route === 'ally' ? 'ally' : 'banner', route === 'ally' ? 'New friends' : R.name, why);
   showEventPopup({ stage: { scene: 'party', head: 'A Banner for the Haven!', icon: R.icon, badge: 'Banner', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `${R.name} raised: ${why}`, title: R.icon + ' ' + R.name.toUpperCase(), text: why + '<br>A Banner opens the next era of the Haven (level 5 → 6 and 10 → 11).' });
   checkRank(); return true;
@@ -635,7 +639,7 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
      how. The Banner's ways have their own page, and Events are opened from Town. Same ids as before. */
   if (phoneOn()) { const sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => `<div class="phCard">${x}</div>`, L = S.lvl || 1, nl = L + 1, ch = `<i class="phChv">${phG('ch', 14)}</i>`, I = (n, z = 24) => (window.ZHIcons ? ZHIcons.svg(n, z) : ''); h = '';
     if (upTab === 'rank') {
-      if (!c) h += grp('<div class="phR"><span class="k">Highest level reached</span></div>');
+      if (!c) h += grp('<div class="phR"><span class="k">Highest level reached</span></div>') + giftBtn();
       else h += levelHtml(c) + upBrings(nl, L) + `<button class="act go phWide phPin" id="uDo" ${c.every((r) => r.ok) ? '' : 'disabled'}>${lvBtnText(c)}</button>`;
     } else if (upTab === 'banner') { const W = { stronghold: ['fort', 'Clear a stronghold', () => showExplore()], faction: ['fight', 'Beat a faction leader', () => showExplore()], ally: ['people', 'Make an ally', () => showMessages()], civic: ['radio', 'Build a Trading Post or Radio Tower', () => showBuild()], community: ['party', "Hold the Founders' Festival", () => showUpgrade('events')] };
       showUpgrade.way = W; h += grp(Object.keys(BANNER_ROUTES).map((k) => { const lk = k === 'community' && (L < TOWN_EVENTS.festival.lvl); return `<div class="phR upW${lk ? ' off' : ''}" ${lk ? '' : `data-way="${k}" role="button"`}><span class="ic">${I(W[k][0])}</span><span class="k">${W[k][1]}</span>${lk ? `<span class="v">Level ${TOWN_EVENTS.festival.lvl}</span>` : ch}</div>`; }).join(''))

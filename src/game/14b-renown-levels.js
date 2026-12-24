@@ -23,6 +23,7 @@ function lvPlan(to) {   /* { bar, need, ev, pay, bld, kinds, up, tr } of the lev
 }
 function lvAdopt() {   /* once a town: which goals it is on. A town from before keeps its people's job levels as trained here */
   if (S.lqv) return; S.lqv = 2; if ((S.lvl || 1) > 1) S.lvOld = S.lvl; if (!S.trn) { S.trn = {}; for (const q of S.sv) if ((q.l || 1) > 1) S.trn[q.id] = q.l - 1; }
+  if (S.lvOld && S.lvl < LV_MAX) { const c = rankConds() || []; if (c.length && c.every((r) => r.ok || r.k === 'ren')) lqNow(true).full = 1; }   /* every old goal was met already: this level's bar counts as full */
 }
 function trnUp(q) { S.trn = S.trn || {}; S.trn[q.id] = (S.trn[q.id] || 0) + 1; deed('jl'); }   /* a job level gained in town (masteryCheck) */
 const trnReach = (n) => Object.values(S.trn || {}).filter((x) => x >= n).length;   /* how many people ever gained n job levels here */
@@ -100,7 +101,7 @@ const MUST_K = ['bld', 'kinds', 'up', 'tr'];
 const mustPay = (to) => { const P = lvPlan(to), k = MUST_K.filter((x) => P[x]), o = {}; for (const x of k) o[x] = P.bar * LV_MUST / k.length; return o; };
 function lqSum() {   /* { bar, ev, half, must, deeds, tot } */
   const q = lqNow(); if (!q) return null; const P = lvPlan(q.to), bar = P.bar, half = P.ev, add = (o) => Object.values(o).reduce((a, x) => a + (x.p || 0), 0), must = add(q.must), deeds = add(q.done), ev = Math.min(half, q.ev || 0);
-  return { bar, ev, half, must, deeds, tot: Math.min(bar, Math.floor(ev + must + deeds + 1e-6)) };
+  return { bar, ev, half, must, deeds, tot: q.full ? bar : Math.min(bar, Math.floor(ev + must + deeds + 1e-6)) };
 }
 function lqEvery(n) { const q = lqNow(true); if (!q || !(n > 0)) return; q.ev = Math.min(lvPlan(q.to).ev, (q.ev || 0) + n); lqDue = true; }   /* everyday renown: only its share of the bar */
 function lqTick() {   /* pays the must-do goals and the deeds that are done, and hands out the gifts */
@@ -147,12 +148,13 @@ const lvBtnText = (c) => { const s = lqSum(), left = c.filter((r) => !r.ok && r.
 const nightsHard = () => { const L = Array.isArray(S.nw) ? S.nw : [], n = L.reduce((a, b) => a + b, 0); return L.length === 3 && n >= 3 && n / 3 >= S.sv.length / 3 ? `People went down ${n} times in the last 3 nights. The next level brings bigger hordes. A full bar keeps, so you can get stronger first.` : ''; };
 const NUM_W = ['none', 'one', 'two', 'three', 'four'], deedHead = (to) => `Deeds, any ${NUM_W[lvPlan(to).need]} are enough`;
 const lvPay = (n) => `+${Math.round(n)}`;
+const giftBtn = () => { const G = (S.lvGifts || []).length; return G ? `<button class="act go phWide" id="uGift">${G > 1 ? `Pick your gifts · ${G}` : 'Pick your gift'}</button>` : ''; };
 function levelHtml(c) {   /* phone look: the bar with its gifts, the must-do goals, the deeds, one button */
-  const s = lqSum(), q = lqNow(), D = lvPlan(q.to).pay, ic = (n, z) => (window.ZHIcons ? ZHIcons.svg(n, z) : ''), G = (S.lvGifts || []).length, nx = q.gifts < 2 ? Math.ceil(s.bar * (q.gifts + 1) / 3) : 0, hard = s.tot >= s.bar ? nightsHard() : '';
+  const s = lqSum(), q = lqNow(), D = lvPlan(q.to).pay, ic = (n, z) => (window.ZHIcons ? ZHIcons.svg(n, z) : ''), nx = q.gifts < 2 ? Math.ceil(s.bar * (q.gifts + 1) / 3) : 0, hard = s.tot >= s.bar ? nightsHard() : '';
   const row = (r, pay, attr) => `<div class="rlR${r.ok ? ' ok' : ''}" ${attr}><div class="rlL"><b>${r.t}</b>${r.ok ? `<span class="rlT">${ic('check', 18)}</span>` : ''}${pay ? `<span class="rlP">${lvPay(pay)}${ic('star', 18)}</span>` : r.ok ? '' : '<i class="phChv">' + phG('ch', 14) + '</i>'}</div>${!r.ok && r.bar ? `<span class="rlB"><i style="width:${Math.round(r.f * 100)}%"></i></span>` : ''}<small>${r.s}</small>${r.how ? `<small class="dt">${r.how}</small>` : ''}</div>`;
   const mark = (i) => `<span class="rlG${q.gifts >= i ? ' on' : ''}" style="left:${i * 100 / 3}%">${ic('gift', 15)}</span>`;
   return `<div class="phCard rlv"><div class="rlN"><b>${s.tot}</b><span>of ${s.bar} renown</span></div><div class="rlBar"><i style="width:${100 * s.tot / s.bar}%"></i>${mark(1)}${mark(2)}</div><small>Everyday renown ${Math.floor(s.ev)} of ${s.half}. ${s.ev >= s.half ? 'Only goals and deeds count now.' : 'Deeds fill the rest.'}${nx ? `<br>Next gift at ${nx}.` : ''}</small>${hard ? `<small class="rlH">${hard}</small>` : ''}</div>`
-    + (G ? `<button class="act go phWide" id="uGift">${G > 1 ? `Pick your gifts · ${G}` : 'Pick your gift'}</button>` : '')
+    + giftBtn()
     + `<div class="phSec">Must do</div><div class="phCard">${mustRows(c).map((r) => row({ ...r, bar: r.k !== 'banner' }, r.pay, `data-goal="${r.k}" role="button"`)).join('')}</div>`
     + `<div class="phSec">${deedHead(q.to)}</div><div class="phCard">${deedRows().map((r) => row({ ...r, bar: r.n > 1 }, D, `data-deed="${r.i}"${r.go && !r.ok ? ` data-go="${r.go}" role="button"` : ''}`)).join('')}</div>`;
 }

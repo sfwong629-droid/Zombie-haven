@@ -12,6 +12,6 @@ function showEnding(o = {}) {
     + `<h2>Who was lost <i>${lost.length}</i></h2>${lost.length ? `<div class="enL">${lost.map((f) => `<div><b>${esc(f.name)}</b><span>${esc(f.job || '')}${f.day ? ', day ' + f.day : ''}</span></div>`).join('')}</div>` : '<p class="enNo">Nobody.</p>'}`
     + `<div class="enS">${st.map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>${o.note ? `<p class="enNo">${esc(o.note)}</p>` : ''}</div><div class="enB"><button class="act go" id="enGo">Keep playing</button></div>`;
   document.body.appendChild(box); modalOpen = true; SFX('reward');
-  $('enGo').onclick = () => { W.seen = 1; box.remove(); modalOpen = false; saveGame(); ui(); nextEventPopup(); };
+  $('enGo').onclick = () => { W.seen = 1; box.remove(); modalOpen = !!$('eventModal').innerHTML;   /* a card that was open behind it still holds the clock */ saveGame(); ui(); nextEventPopup(); };
 }
 function endingLoad() { if (S.won && S.won.scr && !S.won.seen) showEnding(); }   /* scr: won with this screen; a town that won before it existed is not stopped by it */

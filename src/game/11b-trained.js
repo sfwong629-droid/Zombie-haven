@@ -66,6 +66,8 @@ function repCost() {   /* what it all takes, about: the wrecks' own price, one o
   const C = {}, add = (k, v) => { if (v > 0) C[k] = (C[k] || 0) + v; }; for (const b of repBurnt()) for (const [k, v] of Object.entries(repairCost(b))) add(k, v);
   for (const b of repHurt()) add(repStep(b), Math.ceil((b.max - b.hp) / 12)); let w = 0; for (const x of repWalls()) w += (x.max - x.hp) / x.max * Wd.WALL_DEFS[x.type].mat * .6; add('mat', Math.ceil(w)); return C;
 }
+/* what it stands still for: nobody is on it and a material is gone */
+const repWait = () => { if (!S.repAll || S.sv.some((q) => q.mode === 'fix')) return ''; const k = Object.keys(repCost()).find((x) => (S[x] || 0) < 1); return k ? 'Waiting for ' + (k === 'mat' ? 'scrap' : k) : ''; };
 function repairAll() {
   const N = repNeed(); if (!N.n) { say('Nothing needs repair.'); return false; } let done = 0, short = 0;
   for (const b of repBurnt().sort((a, b) => !!b.staff - !!a.staff)) if (repairBurnt(b)) done++; else short++;
