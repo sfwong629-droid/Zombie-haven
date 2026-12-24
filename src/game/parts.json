@@ -116,6 +116,10 @@
   "starts": "/* ---------------- V2.23 missions (10 kinds, scaled by rank) and story events with choices ---------------- */"
  },
  {
+  "file": "14b-renown-levels.js",
+  "starts": "/* ---------------- levels from renown and deeds ----------------"
+ },
+ {
   "file": "15-save.js",
   "starts": "/* ---------------- save / load / migration ---------------- */"
  },

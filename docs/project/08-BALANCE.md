@@ -596,3 +596,7 @@ Not checked yet: whether traders, loot or the Armory already hand out era 3 and 
 
 
 **Armour clean-up (14 Dec, W319).** 15 armours removed (Pillow, Bubble Wrap, Cardboard Box, Mattress Vest, Phone Book, Tyre, Barrel, Duct Tape Suit, Cookware Cuirass, Hawaiian Shirt, Life Jacket, Car Door, Goalie Pads, Football Pads, Beekeeper Suit). Effects kept by moving: `hide` to Ghillie Suit, `rubble` to Scrap Plate, `wall` to Sports Pads; `gas` stays on Hazmat; `charge` stays on Samurai, `bite` on Knight. Dropped: blunt, regen (armour only; Medic Pouch keeps it), pop, rest, bounce, float, aloha, clang. The Football Pads and Cookware Cuirass recipes are gone from the Scrap Armour research.
+
+## Levels from renown and deeds (24 Dec, replaces the level timers of rule 1)
+Code: `src/game/14b-renown-levels.js` (LV_BAR, LV_DEED, DEEDS). Bar to reach level 2: 40, 3: 80, 4: 120, 5: 150, 6 to 10: 250, 11 to 15: 350, 16 to 20: 500. A deed pays 6, 12, 18, 23, 40, 55 or 75. Half + a fifth + two deeds is a full bar at every level; one deed is not (check: `tools/qa/renown_level_check.js`).
+Bot: `tools/balance/deeds_bot.js` on top of `ap.js` (does the deeds, picks the gifts). Results are in the build's note in 05-NOW.md.

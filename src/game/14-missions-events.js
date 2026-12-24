@@ -484,17 +484,7 @@ const ERAS = [{ n: 'I', name: 'The Camp', from: 1, to: 5 }, { n: 'II', name: 'Th
 const eraOf = (l = S.lvl || 1) => ERAS.find((e) => l >= e.from && l <= e.to) || ERAS[ERAS.length - 1];
 const rankOfLvl = (l) => Math.min(5, 1 + Math.floor((l - 1) / 3));
 const terrOfLvl = (l) => (l >= 16 ? 4 : l >= 11 ? 3 : l >= 7 ? 2 : l >= 4 ? 1 : 0);   /* 12x12 (L1-3), 16x18 (L4-6), 20x23 (L7-10), 24x26 (L11-15) */
-/* 3D.128 pacing (owner: the start should feel quick, later levels take effort and a check-in a day). Real hours per level; 3x faster while playing:
-   level 2 in 3 minutes of play, 3 in 6, 4 in 35, 5 in 50, 6 in 60; from 7 on it is a wait you come back to (3.5 h, 4 h, 6 h, 8 h, then 12 h, then 16 h in the City). */
-const LV_HOURS = [0, 0, 6, 12, 48, 60, 72, 84, 96, 108, 120, 144, 144, 144, 144, 144, 168, 168, 168, 168, 168];   /* 3D.166 owner (play-test round 1): the level timer counts GAME hours (1 game hour = 1000 ticks), the middle levels are shorter (L4 was ~126 game h, L5 ~180, L10 ~576), and renown can speed it up (LV_RUSH). Away time still counts: every AWAY_MIN_PER_H real minutes away = 1 game hour, with no cap */
-const LV_RUSH = 25;   /* renown for 12 game hours off the timer */   /* 3D.129 owner: levels 4 and 5 slowed (35 and 50 minutes of play, were 10 and 20) so rank 2 and its bigger hordes arrive around day 10-12, not day 6 */
-const lvHours = (to) => LV_HOURS[to] ?? 144;
-/* 3D.303 (Balance chat; owner, 22 Nov, Q1 of 16-OVERNIGHT: "Yes to your number about time"; rule 1 of 13-LONG-GAME, one pace for everyone): the level
-   timer counts REAL minutes, the same with the game open or closed (before: game hours, 36 times faster with the game open). Open, one tick is
-   1/60 s of real time (the clock trips already use, S.expClock); away, the real time away. Level 2 after 3 minutes, 3 after 10, 4 after an hour,
-   5 after 6 hours, then a real day a level to 10, a day and a half to 15, two and a half days to 20. Levels still wait on people and buildings. */
-const LV_MIN = [0, 0, 3, 10, 60, 360, 1440, 1440, 1440, 1440, 1440, 2160, 2160, 2160, 2160, 2160, 3600, 3600, 3600, 3600, 3600];
-const lvMs = (to) => (LV_MIN[to] ?? 2160) * 60000, LV_RUSH_MS = 2 * 3600000;   /* renown: LV_RUSH for 2 real hours off (12 game hours away before) */
+/* the level timers (3D.128, 3D.166, 3D.303) and the renown rush are gone: 14b-renown-levels.js */
 const needsBanner = (l = S.lvl || 1) => l === 5 || l === 10 || l === 15;   /* 3D.113 a Banner also opens the City era */
 const bannersFree = () => (S.banners || []).filter((b) => !b.used).length;
 const BANNER_ROUTES = { stronghold: { icon: '🏚', name: 'Stronghold Banner', how: 'Clear a stronghold (the Overrun Clinic on the Explore map)' }, faction: { icon: '⚔', name: 'Victory Banner', how: 'Beat a faction leader in a raid' },
@@ -511,36 +501,21 @@ function earnBanner(route, why) {   /* a Banner raised over the Haven; one is sp
   showEventPopup({ stage: { scene: 'party', head: 'A Banner for the Haven!', icon: R.icon, badge: 'Banner', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `${R.name} raised: ${why}`, title: R.icon + ' ' + R.name.toUpperCase(), text: why + '<br>A Banner opens the next era of the Haven (level 5 → 6 and 10 → 11).' });
   checkRank(); return true;
 }
-function lvStepCheck(c) {   /* 3 small celebrated steps inside each level: a third, two thirds, then ready to upgrade */
-  if (!c || S.lvUp) return; const p = c.reduce((a, r) => a + (r.ok ? 1 : Math.min(1, (+r.have || 0) / Math.max(1, +r.need || 1))), 0) / c.length, st = p >= 1 ? 3 : p >= .66 ? 2 : p >= .33 ? 1 : 0;
-  if (st > (S.lvStep || 0)) { S.lvStep = st; if (st < 3) { banner(`🏁 LEVEL ${S.lvl + 1} · STEP ${st} OF 3`); renownGain(1 + st, 'Level step'); SFX('chime'); } }
-}
-function levelUpDone() {   /* the timer ran out: the Haven reaches the next level */
-  const u = S.lvUp; if (!u) return; S.lvUp = null; const from = S.lvl || 1; S.lvl = Math.min(LV_MAX, u.to); S.lvStep = 0; const oldRank = S.rank || 1; S.rank = Math.max(oldRank, rankOfLvl(S.lvl));
+function levelUpDone(u = S.lvUp) {   /* the Haven reaches the next level: { to, banner } */
+  if (!u) return; S.lvUp = null; const from = S.lvl || 1; S.lvl = Math.min(LV_MAX, u.to); S.lvStep = 0; S.rankReady = false; const oldRank = S.rank || 1; S.rank = Math.max(oldRank, rankOfLvl(S.lvl));
   if (u.banner) { const b = (S.banners || []).find((q) => !q.used); if (b) b.used = true; }
   const t = Math.max(S.terr || 0, terrOfLvl(S.lvl)); if (t !== (S.terr || 0)) { S.terr = t; Wd.setTerritory(t); Wd.bump(world); landGrewNote(); }
   const lines = [`Room to store more: food/water ${supplyCap()}, wood/stone ${matCap()}, scrap ${scrapCap()}`]; if (terrOfLvl(S.lvl) > terrOfLvl(from)) lines.unshift('🗺 The Haven claims more land (more zombies, from more directions)');
   if (eraOf(S.lvl) !== eraOf(from)) lines.unshift(`A new era begins: Era ${eraOf(S.lvl).n} · ${eraOf(S.lvl).name}`);
   if (S.rank > oldRank) { S.threat = threatNow(); rankReward(); S.mat += 4 + S.rank; for (const x of rankUnlocks(S.rank).filter((x) => !x.startsWith('+'))) lines.push(x); }
   else { S.food = keepCap(supplyCap(), S.food, 2, 'food'); S.water = keepCap(supplyCap(), S.water, 2, 'water'); S.mat += 2; }
-  SFX('rankup'); renownGain(4 + S.lvl, 'Haven Level ' + S.lvl); memAdd('level', `Haven level ${S.lvl}`, eraOf(S.lvl) !== eraOf(from) ? `Era ${eraOf(S.lvl).n} · ${eraOf(S.lvl).name}` : '');
+  SFX('rankup'); renownGain(4 + S.lvl, 'Haven Level ' + S.lvl, true); lqNow(true); lqDue = true; memAdd('level', `Haven level ${S.lvl}`, eraOf(S.lvl) !== eraOf(from) ? `Era ${eraOf(S.lvl).n} · ${eraOf(S.lvl).name}` : '');
   if (phoneOn()) { const w = updWhat(S.lvl, from, oldRank, true); showEventPopup({ title: 'Update complete', report: updCard(S.lvl, true, w), buttons: [{ label: 'OK', rec: true, fn: () => {} }] }); }   /* 3D.391 */
   else showEventPopup({ stage: { scene: 'party', head: 'The Haven grows!', icon: '🏡', badge: 'Level ' + S.lvl, hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `The Haven is now Level ${S.lvl}!`, chips: S.rank > oldRank ? rankUnlocks(S.rank).filter((x) => x.startsWith('Buildings')).map((x) => '🔓 ' + x.replace('Buildings: ', '')) : [], title: '🏡 HAVEN LEVEL ' + S.lvl, text: lines.map((x) => '• ' + esc(x)).join('<br>'), gains: S.rank > oldRank ? '+' + (4 + S.rank) + ' scrap' : '+2 scrap' });
   say('HAVEN LEVEL ' + S.lvl + '!', true);
   if (needsBanner() && !bannersFree()) { const how = 'The next level needs a Banner over the Haven. Two ways to raise one: clear the Overrun Clinic on the Explore map, or finish a Trading Post or a Radio Tower.'; radio('dj', ["A tip for camps on the way up: nobody takes a place seriously until there's a Banner over the gate.", 'Clear the Overrun Clinic, or finish a Trading Post or a Radio Tower, and raise one.'], { chat: [['Marcus', 'The next level needs a banner over the Haven.'], ['Marcus', 'We can clear the Overrun Clinic and take one, or build a Trading Post or a Radio Tower.']], key: 'banner', title: 'The next level needs a Banner', level: 'important', more: how }); logEvent('🚩 ' + how, 'important'); }   /* 3D.162 play-test: two testers sat at level 5 for 13 days without learning what a Banner is (it was only in the Upgrade screen) */ saveGame(); ui();
 }
-function lvFix() { const u = S.lvUp; if (u && !u.rt) { const f = u.total > 0 ? Math.max(0, u.left) / u.total : 0; u.total = lvMs(u.to); u.left = u.total * f; u.rt = true; delete u.gh; } }   /* 3D.303: a save from before keeps the share of the wait that was left, now in real time */
-function lvTick(ms) {   /* 3D.303: ms of real time */
-  if (!S.lvUp) return; lvFix(); S.lvUp.left -= ms; if (S.lvUp.left <= 0) levelUpDone();
-}
-const ghText = (h) => { h = Math.max(0, Math.ceil(h)); const d = Math.floor(h / 24), r = h % 24; return d ? `${d} day${d > 1 ? 's' : ''}${r ? ' ' + r + ' h' : ''}` : `${r} h`; };
-const rtText = (ms) => { const m = Math.max(0, Math.ceil(ms / 60000)); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} day${d > 1 ? 's' : ''}${h % 24 ? ' ' + (h % 24) + ' h' : ''}` : `${h} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`; };
-const lvLeftText = () => { if (!S.lvUp) return ''; lvFix(); return rtText(S.lvUp.left); };
-const lvRushCost = (ms) => Math.ceil(Math.max(0, ms) / LV_RUSH_MS - 1e-9) * LV_RUSH;
-function lvRush(all) {   /* spend renown: 12 game hours off, or finish now */
-  const u = S.lvUp; if (!u) return false; lvFix(); const h = all ? u.left : Math.min(LV_RUSH_MS, u.left), c = lvRushCost(h); if ((S.ren || 0) < c) { say(`Not enough renown: ${c} needed.`, true); return false; }
-  S.ren -= c; u.left -= h; say(`🏗 ${c} renown spent: the builders work through the night (${rtText(h)} sooner).`, true); if (u.left <= .01) levelUpDone(); saveGame(); ui(); return true;
-}
+function lvTick() { if (S.lvUp) levelUpDone(); }   /* a town saved while a level timer was running (up to 3D.668) gets that level at once */
 const scrapCap = () => 100 + 25 * (S.lvl || 1) + 40 * storeTiers();   /* 3D.104 owner: stockpiles are limited by level */
 function rankUnlocks(r) {   /* V2.39: what reaching star r opens up (buildings, walls, events) and what it costs (threat) */
   const b = Object.entries(DEFS).filter(([, d]) => (d.rank || 1) === r).map(([k, d]) => d.name + (d.res && !researched(d.res) ? ` (after ${RESEARCH[d.res].name})` : ''));
@@ -560,6 +535,7 @@ function rankConds() {
   ];
   if (q.up) c.push({ k: 'up', sic: 'build', short: 'Upgraded', how: hqTier() < 2 ? `Start with the ${DEFS[hqB() ? hqB().type : 'hq'].name}: tap it, then Upgrade. It counts too.` : 'Tap a building, then Upgrade. Each one counts once.', ic: 'haven', name: 'Buildings upgraded', need: q.up, have: nu, ok: nu >= q.up, sub: 'tap a building, then Upgrade; each one counts once' });
   if (needsBanner()) c.push({ k: 'banner', sic: 'flag', short: 'Banner', ic: 'rating', name: 'A Banner over the Haven', need: 1, have: bannersFree(), ok: bannersFree() > 0, sub: 'opens the next era: ' + Object.values(BANNER_ROUTES).map((r) => r.icon + ' ' + r.how).join(' · ') });
+  { const s = lqSum(); if (s) c.push({ k: 'ren', sic: 'star', short: 'Renown', how: '', ic: 'rating', name: 'Renown this level', need: s.bar, have: s.tot, ok: s.tot >= s.bar, sub: 'everyday renown fills half the bar; goals and deeds fill the rest' }); }
   return c;
 }
 /* 3D.391 (W249, fun idea 10; owner, 23 Nov: "I like 1 to 6"; 27 Nov: "Yes push and publish. Next"): a level-up as the phone's software update.
@@ -578,22 +554,21 @@ function updWhat(nl, from, rk = S.rank || 1, done = false) {
 const UPD_JOKES = ['Known issue: zombies. Still.', 'Removed: nothing. Added: more of everything, including trouble.', 'Fixes the leaking roof. Introduces two new leaks.', 'Now 12% more haven per haven.', 'Please do not turn off your Haven during the update.'];
 function updCard(nl, done, list) {
   const j = UPD_JOKES[(nl + (done ? 2 : 0)) % UPD_JOKES.length];
-  return `<div class="upHd"><span class="upIc">${appTile('town', 40)}</span><div class="upT"><small>${done ? 'Update complete' : 'Update ready'}</small><b>Haven ${nl}</b><span>${done ? `Installed · Day ${S.day}` : `Haven Works · takes ${rtText(lvMs(nl))}`}</span></div></div>`
+  return `<div class="upHd"><span class="upIc">${appTile('town', 40)}</span><div class="upT"><small>${done ? 'Update complete' : 'Update ready'}</small><b>Haven ${nl}</b><span>${done ? `Installed · Day ${S.day}` : 'Haven Works · ready to install'}</span></div></div>`
     + `<div class="phSec">What's new</div><div class="phCard">${list.map((x) => `<div class="phR upR"><span class="upDot"></span><span class="k">${esc(x)}</span></div>`).join('')}</div><div class="rpQ">${j}</div>`;
 }
 function updReady() {
   const nl = (S.lvl || 1) + 1; if (!phoneOn() || S.lvUp || (S.lvl || 1) >= LV_MAX) return;
-  showEventPopup({ title: 'Update ready', report: updCard(nl, false, updWhat(nl, S.lvl || 1)), buttons: [{ label: 'Later', fn: () => {} }, { label: 'Update now', rec: true, fn: () => { upgradeTown(); } }] });
+  showEventPopup({ title: 'Update ready', report: updCard(nl, false, updWhat(nl, S.lvl || 1)), buttons: [{ label: 'Later', fn: () => {} }, { label: 'Level up', rec: true, fn: () => { upgradeTown(); } }] });
 }
 function checkRank() {
-  const c = rankConds(); if (!c) return; lvStepCheck(c); const ok = c.every((r) => r.ok);
+  const c = rankConds(); if (!c) return; const ok = c.every((r) => r.ok);
   if (ok && !S.rankReady && !S.lvUp) { S.rankReady = true; if (phoneOn()) { updReady(); } else { banner('🏡 THE HAVEN CAN REACH LEVEL ' + ((S.lvl || 1) + 1)); say('Ready for the next level: open Upgrade (tap the Renown wheel or Town) to start it.', true); } }
   if (!ok) S.rankReady = false; ui();
 }
-function upgradeTown() {   /* 3D.104 starts the level-up timer; the level arrives when it runs out */
+function upgradeTown() {   /* the player's tap: the level comes at once */
   const c = rankConds(); if (!c || !c.every((r) => r.ok) || S.lvUp) return false; const to = (S.lvl || 1) + 1;
-  S.lvUp = { to, left: lvMs(to), total: lvMs(to), rt: true, banner: needsBanner() }; S.rankReady = false; S.lvStep = 3;
-  SFX('build'); banner('🏗 UPGRADING TO LEVEL ' + to); say(`The Haven is working toward level ${to}: ${lvLeftText()} in real time (it keeps going while the app is closed, and renown can speed it up).`, true); saveGame(); ui(); return true;
+  levelUpDone({ to, banner: needsBanner() }); return true;
 }
 /* V2.33 town events (like DV2's): cost supplies, run for a few hours, give Renown and mood, and count toward the next star */
 const TOWN_EVENTS = {
@@ -612,7 +587,7 @@ function holdEvent(k) {
   S.lastEventDay = S.day; S.eventsHeld = (S.eventsHeld || 0) + 1; S.eventOn = { k, until: nowH() + e.hours };
   for (const q of S.sv) { if (q.hp <= 0) continue; q.sat += e.sat; moodAdd(q, e.sat, e.name); if (k === 'feast') q.hunger = Math.max(0, q.hunger - 40); if (e.train) { q.tp = q.tp || {}; const st = (JOB_STATS[q.job] || ['str'])[0]; q.tp[st] = (q.tp[st] || 0) + e.train; } }
   if (e.gain) for (const [r, v] of Object.entries(e.gain)) S[r] += v;
-  renownGain(e.ren, e.name); SFX('event'); banner(e.icon + ' ' + e.name.toUpperCase()); say(e.name + ' is on! ' + e.desc, true); if (e.banner) oweIn('banner', ['community', `${S.sv.length} people turned out for the ${e.name}. The Haven is a town now.`], 900); checkRank(); return true;
+  deed('ev'); deed('ev:' + k); renownGain(e.ren, e.name); SFX('event'); banner(e.icon + ' ' + e.name.toUpperCase()); say(e.name + ' is on! ' + e.desc, true); if (e.banner) oweIn('banner', ['community', `${S.sv.length} people turned out for the ${e.name}. The Haven is a town now.`], 900); checkRank(); return true;
 }
 const evMood = () => (S.sv.length ? S.sv.reduce((a, q) => a + (q.sat || 0), 0) / S.sv.length : 0);
 function evLock(e) { if (e.lvl && (S.lvl || 1) < e.lvl) return `Opens at Haven level ${e.lvl}`; if (e.people && S.sv.length < e.people) return `Needs ${e.people} people (you have ${S.sv.length})`; if (e.mood && evMood() < e.mood) return `Needs average mood ♥${e.mood} (now ♥${Math.round(evMood())})`; if (e.banner && (S.banners || []).some((b) => b.route === 'community' && !b.used)) return 'A Community Banner is already flying'; return ''; }
@@ -627,12 +602,11 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
   if (upTab === 'rank') {
     h += `<div class="ribbon"><div class="rname">${esc(S.townName || 'The Haven')}</div><div class="rstars" style="font-size:22px;letter-spacing:0">Level ${S.lvl || 1} <span style="font-size:15px;opacity:.85">· Era ${eraOf().n}: ${eraOf().name}</span></div></div>`
       + `<div class="card"><div class="row" style="gap:3px">${Array.from({ length: LV_MAX }, (_, i) => `<span style="flex:1;height:9px;border-radius:3px;background:${i < (S.lvl || 1) ? 'var(--gold)' : 'rgba(255,255,255,.15)'};${[4, 9].includes(i) ? 'margin-right:5px' : ''}"></span>`).join('')}</div><div class="sm">Banners: ${(S.banners || []).length ? S.banners.map((b) => BANNER_ROUTES[b.route].icon + (b.used ? ' (raised)' : ' (ready)')).join(' ') : 'none yet'}</div></div>`;
-    if (S.lvUp) { const f = 1 - S.lvUp.left / S.lvUp.total; h += `<div class="card"><b>🏗 Upgrading to level ${S.lvUp.to}</b>${progRow('Done', Math.round(f * 100), 100)}<div class="sm">${lvLeftText()} left, in real time (it keeps going while the app is closed, at the same pace).</div><div style="display:flex;gap:6px;margin-top:6px">${S.lvUp.left > LV_RUSH_MS ? `<button class="act" id="uRush" ${(S.ren || 0) >= lvRushCost(LV_RUSH_MS) ? '' : 'disabled'}>⏩ 2 h sooner · ${lvRushCost(LV_RUSH_MS)} renown</button>` : ''}<button class="act go" id="uRushAll" ${(S.ren || 0) >= lvRushCost(S.lvUp.left) ? '' : 'disabled'}>Finish now · ${lvRushCost(S.lvUp.left)} renown</button></div></div>`; }
     if (!c) h += '<div class="card" style="text-align:center">The Haven is at the highest level.</div>';
     else {
-      if (!S.lvUp) h += `<div class="conds"><div class="ctitle">Level ${(S.lvl || 1) + 1} · step ${Math.min(3, S.lvStep || 0)} of 3</div>` + c.map((r) => `<div class="crow"><span class="cic">${uiIcon(r.ic)}</span><span class="cname">${r.name}${r.sub ? `<small>${r.sub}</small>` : ''}</span>${r.wide ? '' : `<span class="cneed">${r.need}</span>`}<span class="chave${r.wide ? ' wide' : ''}">${r.have}</span><span class="cok ${r.ok ? 'y' : 'n'}">${r.ok ? '✔' : '✘'}</span></div>`).join('') + '</div>';
-      { const nl = (S.lvl || 1) + 1, nr = rankOfLvl(nl), un = nr > (S.rank || 1) ? rankUnlocks(nr) : [`+2 scrap, +2 food, +2 water`]; if (terrOfLvl(nl) > terrOfLvl(S.lvl || 1)) un.unshift('More land for the Haven'); if (roomLine(nl)) un.unshift(roomLine(nl)); un.push(`Upgrade time ${rtText(lvMs(nl))}, in real time (renown can speed it up)`); h += `<div class="card"><b>Level ${nl} brings</b>${un.map((x) => `<div class="sm">• ${esc(x)}</div>`).join('')}</div>`; }
-      if (!S.lvUp) h += `<div style="text-align:center"><button class="act go" id="uDo" ${c.every((r) => r.ok) ? '' : 'disabled'}>Start upgrading to level ${(S.lvl || 1) + 1}</button></div>`;
+      h += levelHtmlOld(c);
+      { const nl = (S.lvl || 1) + 1, nr = rankOfLvl(nl), un = nr > (S.rank || 1) ? rankUnlocks(nr) : [`+2 scrap, +2 food, +2 water`]; if (terrOfLvl(nl) > terrOfLvl(S.lvl || 1)) un.unshift('More land for the Haven'); if (roomLine(nl)) un.unshift(roomLine(nl)); h += `<div class="card"><b>Level ${nl} brings</b>${un.map((x) => `<div class="sm">• ${esc(x)}</div>`).join('')}</div>`; }
+      h += `<div style="text-align:center"><button class="act go" id="uDo" ${c.every((r) => r.ok) ? '' : 'disabled'}>${lvBtnText(c)}</button></div>`;
     }
   } else {
     const done = (S.lastEventDay ?? -1) >= S.day;
@@ -644,16 +618,8 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
      how. The Banner's ways have their own page, and Events are opened from Town. Same ids as before. */
   if (phoneOn()) { const sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => `<div class="phCard">${x}</div>`, L = S.lvl || 1, nl = L + 1, ch = `<i class="phChv">${phG('ch', 14)}</i>`, I = (n, z = 24) => (window.ZHIcons ? ZHIcons.svg(n, z) : ''); h = '';
     if (upTab === 'rank') {
-      if (S.lvUp) { const f = 1 - S.lvUp.left / S.lvUp.total;
-        h += grp(`<div class="phR phBar"><b class="w">Upgrading</b><span class="phBarT"><i style="width:${Math.round(f * 100)}%;background:#c6ff4d"></i></span><em>${lvLeftText()} left</em></div>`)
-          + (S.lvUp.left > LV_RUSH_MS ? `<button class="act phWide" id="uRush" ${(S.ren || 0) >= lvRushCost(LV_RUSH_MS) ? '' : 'disabled'}>2 h sooner · ${lvRushCost(LV_RUSH_MS)} renown</button>` : '')
-          + `<button class="act go phWide" id="uRushAll" ${(S.ren || 0) >= lvRushCost(S.lvUp.left) ? '' : 'disabled'}>Finish now · ${lvRushCost(S.lvUp.left)} renown</button>`; }
       if (!c) h += grp('<div class="phR"><span class="k">Highest level reached</span></div>');
-      else {
-        if (!S.lvUp) { const left = c.filter((r) => !r.ok).length;
-          h += grp(c.map((r) => `<div class="upG${r.ok ? ' ok' : ''}" data-goal="${r.k}" role="button"><div class="upL"><span class="ic">${I(r.sic)}</span><b>${r.short}</b><span class="upN">${r.ok ? '✓' : r.k === 'banner' ? `${Object.keys(BANNER_ROUTES).length} ways ›` : `${Math.max(1, r.need - r.have)} more`}</span></div><span class="phBarT"><i style="width:${r.ok ? 100 : Math.round(Math.min(1, r.have / Math.max(1, r.need)) * 100)}%"></i></span>${r.k === 'banner' ? '' : `<small class="dt">${r.how}</small>`}</div>`).join(''))
-            + upBrings(nl, L) + `<button class="act go phWide phPin" id="uDo" ${left ? 'disabled' : ''}>${left ? `${left} goal${left === 1 ? '' : 's'} left` : `Upgrade · takes ${rtText(lvMs(nl))}`}</button>`; }
-        else h += upBrings(S.lvUp.to, L); }
+      else h += levelHtml(c) + upBrings(nl, L) + `<button class="act go phWide phPin" id="uDo" ${c.every((r) => r.ok) ? '' : 'disabled'}>${lvBtnText(c)}</button>`;
     } else if (upTab === 'banner') { const W = { stronghold: ['fort', 'Clear a stronghold', () => showExplore()], faction: ['fight', 'Beat a faction leader', () => showExplore()], ally: ['people', 'Make an ally', () => showMessages()], civic: ['radio', 'Build a Trading Post or Radio Tower', () => showBuild()], community: ['party', "Hold the Founders' Festival", () => showUpgrade('events')] };
       showUpgrade.way = W; h += grp(Object.keys(BANNER_ROUTES).map((k) => { const lk = k === 'community' && (L < TOWN_EVENTS.festival.lvl); return `<div class="phR upW${lk ? ' off' : ''}" ${lk ? '' : `data-way="${k}" role="button"`}><span class="ic">${I(W[k][0])}</span><span class="k">${W[k][1]}</span>${lk ? `<span class="v">Level ${TOWN_EVENTS.festival.lvl}</span>` : ch}</div>`; }).join(''))
         + '<div class="phFootN">One is enough. It opens the next era.</div>';
@@ -663,12 +629,13 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
           return `<div class="phR tall phEv${can ? '' : ' off'}" data-goal="ev" role="button"><span class="phEvI">${e.icon}</span><span class="tx"><b>${e.name}</b><small class="m">+${e.ren} renown</small>${why ? `<small class="bad">${why}</small>` : ''}<small class="dt">${e.desc}<br>${e.hours} h${e.gain ? ' · you get ' + costText(e.gain) : ''}</small></span><button class="act${can ? ' go' : ''}" data-ev="${k}" ${can ? '' : 'disabled'}>${lk ? 'Locked' : costText(e.cost)}</button></div>`; }).join('')); }
     $('ib').innerHTML = `<div class="phUp">${h}</div>`;
     if (upTab === 'banner') { showPanel('Raise a Banner', () => showUpgrade('rank')); $('pBack').dataset.t = 'Goals'; }
-    else { showPanel(upTab === 'events' ? 'Events' : c || S.lvUp ? `Level ${S.lvUp ? S.lvUp.to : nl}` : `Level ${L}`, () => showTown('overview')); $('pBack').dataset.t = 'Town'; }
+    else { showPanel(upTab === 'events' ? 'Events' : c ? `Level ${nl}` : `Level ${L}`, () => showTown('overview')); $('pBack').dataset.t = 'Town'; }
     $('ib').querySelectorAll('[data-goal]').forEach((e) => { e.onclick = (ev) => { if (ev.target.closest('button')) return; if (e.dataset.goal === 'banner') { if (!e.classList.contains('ok')) showUpgrade('banner'); } else e.classList.toggle('open'); }; });
+    $('ib').querySelectorAll('[data-go]').forEach((e) => { e.onclick = () => DEED_GO[e.dataset.go](); });
     $('ib').querySelectorAll('[data-way]').forEach((e) => { e.onclick = () => showUpgrade.way[e.dataset.way][2](); });
   } else { $('ib').innerHTML = h; showPanel('Upgrade Town'); }
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showUpgrade(b.dataset.tab); });
-  const u = $('uDo'); if (u) u.onclick = () => { if (upgradeTown()) showUpgrade('rank'); }; for (const [id, all] of [['uRush', false], ['uRushAll', true]]) { const b = $(id); if (b) b.onclick = () => { lvRush(all); showUpgrade('rank'); }; }
+  const u = $('uDo'); if (u) u.onclick = () => { if (upgradeTown()) showUpgrade('rank'); }; { const g = $('uGift'); if (g) g.onclick = showGift; }
   $('ib').querySelectorAll('[data-ev]').forEach((b) => { b.onclick = () => { if (holdEvent(b.dataset.ev)) showUpgrade('events'); }; });
 }
 /* 3D.386: a declined ally call stays in Needs you as "Missed call · <who>", with their words in the event log as the voicemail and Call back,
@@ -705,7 +672,6 @@ function liveItems() {
   const t = S.trip; if (t) { const now = expNow(), end = t.phase === 'back' ? (t.backAt || now) : t.t0 + t.dur + t.dur * .3, left = Math.max(0, (end - now) / EXP_HMS), D = EXP_DEFS[t.dest] || {};
     o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'} · ${t.members.length} ${t.members.length === 1 ? 'person' : 'people'}`,
       faces: t.members, bar: Math.max(0, Math.min(1, 1 - left / Math.max(.1, (end - t.t0) / EXP_HMS))), ends: [D.name || 'Out', 'Haven'], go: () => $('mExp').click() }); }
-  if (S.lvUp) { lvFix(); o.push({ k: 'level', sign: 'town', col: '#ffd54a', ms: S.lvUp.left, title: `Haven level ${S.lvUp.to}`, sub: 'Upgrading', bar: 1 - S.lvUp.left / Math.max(1, S.lvUp.total), go: () => showUpgrade('rank') }); }
   cmdLive(o);   /* 3D.449 Take command: an attack on the town comes first */
   return o;
 }
@@ -901,7 +867,7 @@ function foodPop() {
 }
 function ui() {
   if (performance.now() - (ui.adv || 0) > 1500) { ui.adv = performance.now(); try { advisorUpdate(); } catch (e) { /* never block the HUD */ } }
-  { const n = rankRules[S.rank], pv = rankRules[S.rank - 1] || { ren: 0 }, bar = $('renBar'); if (bar) { const rc = rankConds(); bar.style.width = (rc && rc.length ? Math.round(100 * rc.reduce((a, r) => a + (r.ok ? 1 : Math.min(1, (+r.have || 0) / Math.max(1, +r.need || 1))), 0) / rc.length) : 100) + '%'; }   /* audit: the bar fills toward the next rank's conditions (people + buildings), not old Renown thresholds */ if (bar) $('gauge').style.setProperty('--p', parseFloat(bar.style.width) || 0); } { const tn = tinsNow(), ts = $('tinsS'); $('food').textContent = Math.floor(S.food) - (S.eat === 'none' ? 0 : tn); if (ts) { ts.style.display = S.tins == null ? 'none' : ''; $('tins').textContent = tn; } }   /* story job 1 (W291): fresh food and tins shown apart; a town from before has no tins */ $('water').textContent = Math.floor(S.water); $('mat').textContent = Math.floor(S.mat); { const rr = $('rare'); if (rr) supplyChip(rr); } { const w = $('wood'); if (w) w.textContent = Math.floor(S.wood || 0); const sn = $('stone'); if (sn) { sn.textContent = Math.floor(S.stone || 0); sn.parentNode.style.display = (S.stone || 0) > 0 || hqTier() >= 2 ? '' : 'none'; } } $('ren').textContent = S.ren; $('rank').textContent = 'Lv ' + (S.lvl || 1); $('gauge').classList.toggle('ready', !!S.rankReady); $('threat').textContent = S.threat;
+  { const n = rankRules[S.rank], pv = rankRules[S.rank - 1] || { ren: 0 }, bar = $('renBar'); if (bar) { const rc = rankConds(); const s = rc && lqSum(); bar.style.width = (s ? Math.round(100 * s.tot / s.bar) : 100) + '%'; }   /* the level's own renown bar */ if (bar) $('gauge').style.setProperty('--p', parseFloat(bar.style.width) || 0); } { const tn = tinsNow(), ts = $('tinsS'); $('food').textContent = Math.floor(S.food) - (S.eat === 'none' ? 0 : tn); if (ts) { ts.style.display = S.tins == null ? 'none' : ''; $('tins').textContent = tn; } }   /* story job 1 (W291): fresh food and tins shown apart; a town from before has no tins */ $('water').textContent = Math.floor(S.water); $('mat').textContent = Math.floor(S.mat); { const rr = $('rare'); if (rr) supplyChip(rr); } { const w = $('wood'); if (w) w.textContent = Math.floor(S.wood || 0); const sn = $('stone'); if (sn) { sn.textContent = Math.floor(S.stone || 0); sn.parentNode.style.display = (S.stone || 0) > 0 || hqTier() >= 2 ? '' : 'none'; } } $('ren').textContent = S.ren; $('rank').textContent = 'Lv ' + (S.lvl || 1); $('gauge').classList.toggle('ready', !!S.rankReady); $('threat').textContent = S.threat;
   { const mb = $('mExp'); if (mb) { leadsTidy(); const n = (S.leads || []).length; mb.classList.toggle('dim', !n && !S.trip); mb.dataset.badge = !S.trip && n ? n : ''; } }
   $('clock').textContent = (`${S.weather ? WX_ICON[S.weather.kind] || "🌧" : seasonOf().icon} DAY ${S.day} · ${String(S.hour).padStart(2, '0')}:00`);
   {   /* 3D.159 the UX study: a visible countdown to night. From 17:00 "Night in 3h", amber at dusk (19:00), blue through the night */

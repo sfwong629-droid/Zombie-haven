@@ -1593,10 +1593,10 @@ async def t_ttpause(br, port, t):   # 3D.477 bug B42 (ChatGPT playtest, 10 Dec):
 async def t_lvready(br, port, t):   # 3D.478 bug B45 (ChatGPT playtest, 12 Dec): "Ready to level up" while "UPGRADING TO LEVEL 2 · 1 min left"
     ctx, pg, errs = await open_game(br, port, 'lvready')
     r = await pg.evaluate("""() => { const S = ZH.S; S.lvUp = null; S.rankReady = true; const a = ZH.advisorTips().some((x) => x.key === 'rank');
-      S.lvUp = { to: (S.lvl || 1) + 1, left: 60000, total: 60000, rt: true }; const b = ZH.advisorTips().some((x) => x.key === 'rank'); S.lvUp = null; return { ready: a, running: b }; }""")
+      S.rankReady = false; const b = ZH.advisorTips().some((x) => x.key === 'rank'); return { ready: a, running: b }; }""")
     print('      lvready:', r)
     t.ok(r['ready'], f"conditions met: the tip shows ({r})")
-    t.ok(not r['running'], f"while the level-up runs it does not ({r}; before: it showed)")
+    t.ok(not r['running'], f"with the renown bar not full it does not ({r})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 

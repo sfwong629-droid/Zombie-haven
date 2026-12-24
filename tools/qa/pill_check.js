@@ -15,12 +15,14 @@ const card = (p) => p.evaluate(() => { const c = document.getElementById('lpCard
     const p = await Q.page(b, { w, h, look: '', expose: 'BUILD_TAG, ui, liveUpdate, expNow, EXP_HMS, EXP_DEFS, OPTS, saveOpts, applyLook, closeP' });
     await Q.newGame(p); await clear(p);
     if (n === 'phone') ok(+String(await p.evaluate(() => ZH.BUILD_TAG)).split('.')[1] >= 395, 'build before 3D.395');
-    await p.evaluate(() => { ZH.ARRIVE.low = ZH.ARRIVE.high = 1e9; ZH.S.z.length = 0;   /* 3D.449: no zombie in town, or the island shows the attack first (Take command) */ ZH.S.lvUp = null; ZH.S.trip = null; ZH.S.nextBoss = ZH.S.day + 5; ZH.liveUpdate(); });
+    await p.evaluate(() => { ZH.ARRIVE.low = ZH.ARRIVE.high = 1e9; ZH.S.z.length = 0;   /* 3D.449: no zombie in town, or the island shows the attack first (Take command) */ ZH.S.trip = null; ZH.S.nextBoss = ZH.S.day + 5; ZH.liveUpdate(); });
     ok(!(await isl(p)), `${n}: an island with nothing running`);
-    await p.evaluate(() => { ZH.S.lvUp = { to: 2, left: 65 * 60000 + 30000, total: 2 * 3600000, rt: true }; ZH.liveUpdate(); }); await p.waitForTimeout(200);
-    let I = await isl(p); ok(I && /^1:0[56]$/.test(I.t) && I.inStrip && I.clearDay && I.right <= I.w && I.signs === 1, `${n}: the level-up island: ${JSON.stringify(I)}`);
+    /* a level has no clock any more (14b-renown-levels.js): the squad on its way is the second thing here */
+    const TRIP = (h) => { const k = Object.keys(ZH.EXP_DEFS)[0]; ZH.S.trip = { dest: k, risk: 'low', t0: ZH.expNow() - (2.6 - h) * ZH.EXP_HMS, dur: 2 * ZH.EXP_HMS, stage: 0, phase: 'out', backAt: 0, members: ZH.S.sv.slice(0, 3).map((q) => ({ id: q.id, name: q.name })), loot: {}, log: [] }; ZH.liveUpdate(); };
+    await p.evaluate(TRIP, 1.1); await p.waitForTimeout(200);
+    let I = await isl(p); ok(I && /^1:0[567]$/.test(I.t) && I.inStrip && I.clearDay && I.right <= I.w && I.signs === 1, `${n}: the squad's island alone: ${JSON.stringify(I)}`);
     await p.evaluate(() => { ZH.S.nextBoss = ZH.S.day; ZH.S.hour = 15; ZH.liveUpdate(); }); await p.waitForTimeout(200);
-    I = await isl(p); ok(I && I.two && /^6:00$|^6h$|^6:0\d$/.test(I.t) && I.signs === 2, `${n}: the horde first, the level-up beside: ${JSON.stringify(I)}`);
+    I = await isl(p); ok(I && I.two && /^6:00$|^6h$|^6:0\d$/.test(I.t) && I.signs === 2, `${n}: the horde first, the squad beside: ${JSON.stringify(I)}`);
     await p.screenshot({ path: path.join(out, `pill_built_${n}.png`) });
     await p.click('#lpIsl'); await p.waitForTimeout(400); let C = await card(p);
     ok(C && C.t === 'Boss night' && /21:00/.test(C.sub) && C.bar && C.in && C.btn.length === 2 && C.btn.every((x) => x[1] >= 44) && C.btn[1][0] === 'Show me' && C.btn[1][2], `${n}: the card: ${JSON.stringify(C)}`);
@@ -29,7 +31,7 @@ const card = (p) => p.evaluate(() => { const c = document.getElementById('lpCard
       await p.evaluate(() => ZH.closeP()); }
     else { await p.click('#lpCard .lpX'); await p.waitForTimeout(200); ok(await p.evaluate(() => !document.getElementById('lpCard')), `${n}: Close did not shrink it`); }
     /* the squad */
-    await p.evaluate(() => { ZH.S.nextBoss = ZH.S.day + 5; ZH.S.lvUp = null; const k = Object.keys(ZH.EXP_DEFS)[0]; ZH.S.trip = { dest: k, risk: 'low', t0: ZH.expNow(), dur: 2 * ZH.EXP_HMS, stage: 0, phase: 'out', backAt: 0, members: ZH.S.sv.slice(0, 3).map((q) => ({ id: q.id, name: q.name })), loot: {}, log: [] }; ZH.liveUpdate(); });
+    await p.evaluate(() => { ZH.S.nextBoss = ZH.S.day + 5; const k = Object.keys(ZH.EXP_DEFS)[0]; ZH.S.trip = { dest: k, risk: 'low', t0: ZH.expNow(), dur: 2 * ZH.EXP_HMS, stage: 0, phase: 'out', backAt: 0, members: ZH.S.sv.slice(0, 3).map((q) => ({ id: q.id, name: q.name })), loot: {}, log: [] }; ZH.liveUpdate(); });
     await p.waitForTimeout(150); I = await isl(p); ok(I && !I.two && /^2:3\d$/.test(I.t), `${n}: the squad's island: ${JSON.stringify(I)}`);
     await p.click('#lpIsl'); await p.waitForTimeout(300); C = await card(p);
     ok(C && C.t === 'Squad out' && /3 people/.test(C.sub) && C.faces === 3, `${n}: the squad's card: ${JSON.stringify(C)}`);
@@ -38,8 +40,8 @@ const card = (p) => p.evaluate(() => { const c = document.getElementById('lpCard
     await p.evaluate(() => { ZH.S.trip.t0 = ZH.expNow() - 1.8 * ZH.EXP_HMS; ZH.liveUpdate(); }); await p.waitForTimeout(200);
     C = await card(p); ok(C && C.t === 'Squad out', `${n}: the last hour did not grow it by itself`);
     await p.evaluate(() => { ZH.S.trip = null; ZH.liveUpdate(); });
-    if (n === 'phone') { await p.evaluate(() => { ZH.OPTS.look = 'glass'; ZH.saveOpts && ZH.saveOpts(); ZH.applyLook && ZH.applyLook(); ZH.S.lvUp = { to: 2, left: 600000, total: 900000, rt: true }; ZH.ui(); }); await p.waitForTimeout(200);
-      ok(await p.evaluate(() => { const e = document.getElementById('lpIsl'); return !e || !e.offsetParent; }), 'phone: the old look shows the island'); await p.evaluate(() => { ZH.S.lvUp = null; }); }
+    if (n === 'phone') { await p.evaluate(() => { ZH.OPTS.look = 'glass'; ZH.saveOpts && ZH.saveOpts(); ZH.applyLook && ZH.applyLook(); ZH.S.nextBoss = ZH.S.day; ZH.S.hour = 15; ZH.ui(); }); await p.waitForTimeout(200);
+      ok(await p.evaluate(() => { const e = document.getElementById('lpIsl'); return !e || !e.offsetParent; }), 'phone: the old look shows the island'); }
     await p.close();
   }
   await b.close(); console.log(bad ? `pill_check: ${bad} FAIL` : 'pill_check: all passed'); process.exit(bad ? 1 : 0);

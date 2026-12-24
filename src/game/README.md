@@ -37,6 +37,7 @@ To move a cut or add an area: edit `parts.json` (`starts` is the exact first lin
 | `13-goals-advisor.js` | Guide goals, objectives, resource panel, town advisor | 41 KB |
 | `13b-lessons-spread.js` | Spacing of the lessons; the clean-up, burn pile, bite fever, Fight settings, Policy and Outpost lessons | 13 KB |
 | `14-missions-events.js` | Missions and story events | 90 KB |
+| `14b-renown-levels.js` | The renown bar of each level, its must-do goals, deeds and gifts; the level screen | 21 KB |
 | `15-save.js` | Save, load and old-save conversion | 19 KB |
 | `16-loot-expeditions.js` | Loot, the Stash, trips and trip situations | 63 KB |
 | `17-endgame-trophies-crises.js` | The City stage, legacy start, trophies, weekly crises | 17 KB |
