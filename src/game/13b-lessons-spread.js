@@ -62,7 +62,7 @@ function lesFenceView() {   /* the fence lessons look at the fence: the first ga
 const hasGate = () => !!world.edges && [...world.edges.values()].some((e) => e.type === 'gate');
 const lesNewT = () => !!S.lesNew && S.day <= 20;   /* a town that is still young: an older one has cleared its bodies many times (its save does not say so) */
 function lesExtra(first) {   /* from tutTick, once the first fight is over; true when it asked for something. first: the next goal is waiting for its turn too, so only what matters now goes before it */
-  const H = S.hv, T = S.tut = S.tut || {}; if (!H || S.stage < 2 || cardOpen() || (S.sc && S.sc.cur) || (H.pend || []).length) return false;
+  const H = S.hv, T = S.tut = S.tut || {}; if (!H || S.stage < 2 || modalOpen || (S.sc && S.sc.cur) || (H.pend || []).length) return false;
   const c = H.cur, open = c && lesAside(c) && !(H.doneK || {})[c];
   if (T.fence && !(H.doneK || {})[LES_FENCE] && lesFenceUp()) hvDone(LES_FENCE);
   if (S.lesAt == null) S.lesAt = lesHour() - LES_GAP;   /* a town saved before the lessons were spread out */
@@ -73,7 +73,7 @@ function lesExtra(first) {   /* from tutTick, once the first fight is over; true
   if (fresh('gate') && !hasGate() && H.sent['Hold the Line'] && lesDoneK('Hold the Line') && lesRest(1, true)) { S.lesX = S.day; return go('gate'); }   /* 23 Dec: the gate, after the fence lesson; soon, also after dark, or nobody gets out */
   if (S.lesNew && S.day >= 2 && S.day <= FIRST_BOSS_DAY && !T.fence && !H.sent[LES_FENCE] && lesRest(1)) { S.lesX = S.day; T.fence = 1; T.fenceN = wallCount(); hvSend(LES_FENCE); return true; }
   if (S.lesX === S.day || S.day < 2 || !lesRest(LES_GAP)) return false;
-  cleanPill(); const lie = fresh('clean') && lesNewT() && cleanLeft() >= CLEAN.pill && !zInTown(), k = lie && LES_X.clean.can() ? 'clean' : first || lie ? null : S.lesNew && fresh('move') && lesMoveB() ? 'move' : S.lesNew && fresh('demo') && lesDoneK('move') && S.day >= 3 ? 'demo' : null;
+  cleanPill(); const lie = fresh('clean') && lesNewT() && cleanLeft() >= CLEAN.pill && !(zInTown() && S.hour >= 14), k = lie && LES_X.clean.can() ? 'clean' : first || lie ? null : S.lesNew && fresh('move') && lesMoveB() ? 'move' : S.lesNew && fresh('demo') && lesDoneK('move') && S.day >= 3 ? 'demo' : null;
   if (k) { S.lesX = S.day; return go(k); }
   return false;
 }
