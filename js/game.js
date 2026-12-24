@@ -8161,7 +8161,7 @@ const layerUp = () => !!document.getElementById('lootRev') || !!(menuEl || (menu
 /* Claude's playthrough, 24 Dec: "Sending 2 medicine now" and "Loading the wagon now" stood there with none in store, and a tap got the angry answer.
    need: what a choice costs. With less than that in store the button is grey and says what is short. */
 function needOff(o) { const chat = o.thread && phoneOn(); for (const b of o.buttons || []) { if (!b.need || canPay(b.need)) continue; b.disabled = true; b.rec = false; if (chat) { b.gain = ''; b.lose = ''; b.sub = 'Not enough in store: short ' + missText(b.need); } else b.label += ' · short ' + missText(b.need); } }
-function showEventPopup(o) { if (performance.now() - tapT > 600) o.auto = 1;  needOff(o); for (const k of ['ctx', 'text']) if (typeof o[k] === 'string') o[k] = meSub(o[k]); if (Array.isArray(o.msgs)) o.msgs = o.msgs.map(meSub);   /* owner, 21 Dec: the player's name in a card's words ({, me}) */
+function showEventPopup(o) { if (performance.now() - tapT > 600) o.auto = 1; for (const k of ['ctx', 'text']) if (typeof o[k] === 'string') o[k] = meSub(o[k]); if (Array.isArray(o.msgs)) o.msgs = o.msgs.map(meSub);   /* owner, 21 Dec: the player's name in a card's words ({, me}) */
   if (o.onAnswer) { for (const b of o.buttons || []) { const f = b.fn; b.fn = (...x) => { o.onAnswer(); return f && f(...x); }; } }   /* overnight save check (20 Dec): a card that must come back after a reload clears its mark when answered */
   if (o.encRef) eventQueue.unshift(o); else eventQueue.push(o); nextEventPopup(); }   /* 3D.172 round 3: a trip card goes to the front, so it is not decided while it waits behind a move-in request */
 function nextEventPopup() {
@@ -8170,7 +8170,7 @@ function nextEventPopup() {
   if (eventQueue[0].auto && layerUp()) { const i = eventQueue.findIndex((q) => !q.auto && !q.live); if (i > 0) eventQueue.unshift(...eventQueue.splice(i, 1)); }   /* a card the player asked for by a tap does not stand behind one that waits for the menu to close */
   if (eventQueue[0].live && menuPaused()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* 3D.486 bug B53: "Noah wants in" opened over the open Inventory; the newcomer waits at the gate until the menu closes */
   if (eventQueue[0].auto && layerUp()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 400); return; }
-  const e = eventQueue.shift(); if (e.valid && !e.valid()) return nextEventPopup(); curEv = e; modalOpen = true; nfRender();   /* 3D.169 round 2: a trip card that waited behind another card could already be decided */
+  const e = eventQueue.shift(); if (e.valid && !e.valid()) return nextEventPopup(); needOff(e); curEv = e; modalOpen = true; nfRender();   /* 3D.169 round 2: a trip card that waited behind another card could already be decided */
   const bt = e.buttons && e.buttons.length ? e.buttons : [{ label: 'OK' }];
   if (e.live) {   /* 3D.134 a small card under the real scene: the newcomer is standing there on the map, waving */
     const fg = window.ZH3D && ZH3D.figure ? ZH3D.figure(e.live, 'ready') : null; m.classList.add('live');
@@ -9460,7 +9460,7 @@ function addLoot(loot, why) {   // into the stockpile, within caps
 let revealCss = false;
 let rvOn = false;   /* the loot window holds the game like every other card (24 Dec: four hours went by behind it) */
 let rvShut = -1e9;   /* when the last one was closed: a card lying under it starts its own hold then */
-function lootReveal(o) { if (document.querySelector('#eventModal .evBox, #eventModal .txBox')) { setTimeout(() => lootReveal(o), 400); return; }   /* 24 Dec: not over a card that is still open */   // { title, sub, entries, note, best }: cards flip in one at a time; rare ones shine
+function lootReveal(o) { if ((document.getElementById('eventModal') || {}).innerHTML) { setTimeout(() => lootReveal(o), 400); return; }   /* 24 Dec: not over a card that is still open */   // { title, sub, entries, note, best }: cards flip in one at a time; rare ones shine
   if (!revealCss) { revealCss = true; const st = document.createElement('style'); st.textContent = `
 #lootRev{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(30,20,12,.55);animation:lrFade .25s}
 #lootRev .lrBox{width:min(92vw,420px);max-height:86vh;overflow:auto;background:#fff8ec;border:3px solid #5a3f31;border-radius:22px;padding:14px 14px 12px;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center;font-family:Fredoka,Nunito,sans-serif;color:#5a3f31}
@@ -10082,8 +10082,9 @@ const CRISES = {
       if (S.day === c.night + 1 && S.hour === 7) crisisEnd((c.lost || 0) === 0 ? 'won' : 'held'); } },
   refugees: { icon: '🚌', name: 'A refugee column', fits: () => true, desc: 'Six people from a fallen town are on the highway. Take them in within 2 days: you need the beds and 3 food each.',
     start: (c) => { c.until = S.day + 2; }, act: () => { const room = newRoom(), n = Math.min(6, room); if (n < 3) { say(`Not enough room: ${roomWhy().t}.`); return false; } if (S.food < n * 3) { say(`Taking in ${n} people needs ${n * 3} food.`); return false; } S.food -= n * 3; const e = tc(7 + OFF, 10 + OFF); for (let i = 0; i < n; i++) { const q = mk(freeFirst(), ['Farmer', 'Engineer', 'Guard', 'Medic', 'Cook', 'Scavenger'][i % 6], 2 + (i % 3), e.x + (i % 3) * .3, e.y + (i >> 1) * .3, S.sv.length); q.src = 'event'; q.sat = 2; S.sv.push(q); } crisisEnd('won', `${n} refugees joined the Haven.`); return true; },
-    actNeed: () => ({ food: 3 * Math.min(6, Math.max(3, newRoom())) }), actLabel: 'Take them in', day: (c) => { if (S.day >= c.until) crisisEnd('lost'); } },
+    actNeed: () => ({ food: 3 * Math.min(6, Math.max(3, newRoom())) }), actNo: () => newRoom() < 3 && 'no room', actLabel: 'Take them in', day: (c) => { if (S.day >= c.until) crisisEnd('lost'); } },
 };
+const actBtn = (C, label) => { const no = C.actNo && C.actNo(); return no ? { label: `${label} · ${no}`, disabled: true } : { label, need: C.actNeed(), fn: () => C.act() }; };
 function crisisDaily() {
   const c = S.crisis; if (c) { const C = CRISES[c.k]; if (C.day) C.day(c); return; }
   if ((S.lvl || 1) < CRISIS_LVL && !QS.get('crisis')) return; if (S.finale) return;
@@ -10095,8 +10096,8 @@ function crisisDaily() {
   const pool = Object.keys(CRISES).filter((k) => CRISES[k].fits() && k !== S.crisisLast); const k = QS.get('crisis') && CRISES[QS.get('crisis')] ? QS.get('crisis') : pool[Math.floor(rnd() * pool.length)]; if (!k) return;
   S.crisis = { k, day0: S.day, lost: 0 }; CRISES[k].start(S.crisis); S.crisisLast = k; S.crisisNext = S.day + CRISIS_EVERY;
   const C = CRISES[k];
-  if (phoneOn()) { showEventPopup({ title: 'Weekly crisis', alert: { title: `${C.icon} ${C.name}`, line: C.desc, sub: 'See it through: a Crisis Medal, 30 renown and an epic crate.' }, buttons: C.act ? [{ label: C.actLabel, need: C.actNeed(), fn: () => C.act() }, { label: 'Later' }] : [{ label: 'Get ready' }] }); return; }   /* 3D.380 (W249): the crisis as an emergency alert */
-  SFX('alarm'); showEventPopup({ title: `${C.icon} WEEKLY CRISIS`, text: `<b>${C.name}</b><br>${C.desc}<br><small>See it through for a Crisis Medal, 30 renown and an epic crate.</small>`, buttons: C.act ? [{ label: C.actLabel.toUpperCase(), need: C.actNeed(), fn: () => C.act() }, { label: 'LATER' }] : [{ label: 'GET READY' }] });
+  if (phoneOn()) { showEventPopup({ title: 'Weekly crisis', alert: { title: `${C.icon} ${C.name}`, line: C.desc, sub: 'See it through: a Crisis Medal, 30 renown and an epic crate.' }, buttons: C.act ? [actBtn(C, C.actLabel), { label: 'Later' }] : [{ label: 'Get ready' }] }); return; }   /* 3D.380 (W249): the crisis as an emergency alert */
+  SFX('alarm'); showEventPopup({ title: `${C.icon} WEEKLY CRISIS`, text: `<b>${C.name}</b><br>${C.desc}<br><small>See it through for a Crisis Medal, 30 renown and an epic crate.</small>`, buttons: C.act ? [actBtn(C, C.actLabel.toUpperCase()), { label: 'LATER' }] : [{ label: 'GET READY' }] });
 }
 /* 3D.274 (owner, 21 Nov, W176: the limit of 60 standing holds for every kind of attack; zombies grow with the level, not the days):
    The Tide's three waves no longer appear all at once. Each wave joins a queue, and its zombies walk in one by one while fewer than

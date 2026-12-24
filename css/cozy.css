@@ -349,6 +349,8 @@ html.glass .shPair { border: 1px solid var(--edge); } html.glass .shPair.on { bo
 #cmdPill small { font-weight: 600; font-size: 14px; opacity: .85; } #cmdPill:active { transform: translateX(-50%) scale(.96); }
 /* 3D.487 bug B54: the pill covered the bottom row of an open Needs you list (#alertPop); it hides while the list is open, as under every menu */
 body:has(#alertPop) #cmdPill, body:has(#infoPanel.show) #cmdPill, body:has(#eventModal:not(:empty):not(.live)) #cmdPill, html.shView #cmdPill, #app.cutMode ~ #cmdPill, #app.titleMode ~ #cmdPill { display: none !important; }
+/* 24 Dec (the auditor: with a squad out the trip bar lay on a card and covered its buttons on a small phone) */
+body:has(#eventModal:not(:empty):not(.live)) #expBar { display: none !important; }
 body:has(#cmdPill) #srPill, html.cmdOn #srPill, html.cmdOn #lmenu, html.cmdOn #bottom, html.cmdOn #dock { display: none !important; }
 body:has(#infoPanel.show) #cmdPanel { display: none !important; }
 body:has(#lootRev) #cmdPanel, body:has(#lootRev) #cmdPill { display: none !important; }   /* 24 Dec: nor over the loot window */

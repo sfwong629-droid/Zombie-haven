@@ -145,8 +145,9 @@ const CRISES = {
       if (S.day === c.night + 1 && S.hour === 7) crisisEnd((c.lost || 0) === 0 ? 'won' : 'held'); } },
   refugees: { icon: '🚌', name: 'A refugee column', fits: () => true, desc: 'Six people from a fallen town are on the highway. Take them in within 2 days: you need the beds and 3 food each.',
     start: (c) => { c.until = S.day + 2; }, act: () => { const room = newRoom(), n = Math.min(6, room); if (n < 3) { say(`Not enough room: ${roomWhy().t}.`); return false; } if (S.food < n * 3) { say(`Taking in ${n} people needs ${n * 3} food.`); return false; } S.food -= n * 3; const e = tc(7 + OFF, 10 + OFF); for (let i = 0; i < n; i++) { const q = mk(freeFirst(), ['Farmer', 'Engineer', 'Guard', 'Medic', 'Cook', 'Scavenger'][i % 6], 2 + (i % 3), e.x + (i % 3) * .3, e.y + (i >> 1) * .3, S.sv.length); q.src = 'event'; q.sat = 2; S.sv.push(q); } crisisEnd('won', `${n} refugees joined the Haven.`); return true; },
-    actNeed: () => ({ food: 3 * Math.min(6, Math.max(3, newRoom())) }), actLabel: 'Take them in', day: (c) => { if (S.day >= c.until) crisisEnd('lost'); } },
+    actNeed: () => ({ food: 3 * Math.min(6, Math.max(3, newRoom())) }), actNo: () => newRoom() < 3 && 'no room', actLabel: 'Take them in', day: (c) => { if (S.day >= c.until) crisisEnd('lost'); } },
 };
+const actBtn = (C, label) => { const no = C.actNo && C.actNo(); return no ? { label: `${label} · ${no}`, disabled: true } : { label, need: C.actNeed(), fn: () => C.act() }; };
 function crisisDaily() {
   const c = S.crisis; if (c) { const C = CRISES[c.k]; if (C.day) C.day(c); return; }
   if ((S.lvl || 1) < CRISIS_LVL && !QS.get('crisis')) return; if (S.finale) return;
@@ -158,8 +159,8 @@ function crisisDaily() {
   const pool = Object.keys(CRISES).filter((k) => CRISES[k].fits() && k !== S.crisisLast); const k = QS.get('crisis') && CRISES[QS.get('crisis')] ? QS.get('crisis') : pool[Math.floor(rnd() * pool.length)]; if (!k) return;
   S.crisis = { k, day0: S.day, lost: 0 }; CRISES[k].start(S.crisis); S.crisisLast = k; S.crisisNext = S.day + CRISIS_EVERY;
   const C = CRISES[k];
-  if (phoneOn()) { showEventPopup({ title: 'Weekly crisis', alert: { title: `${C.icon} ${C.name}`, line: C.desc, sub: 'See it through: a Crisis Medal, 30 renown and an epic crate.' }, buttons: C.act ? [{ label: C.actLabel, need: C.actNeed(), fn: () => C.act() }, { label: 'Later' }] : [{ label: 'Get ready' }] }); return; }   /* 3D.380 (W249): the crisis as an emergency alert */
-  SFX('alarm'); showEventPopup({ title: `${C.icon} WEEKLY CRISIS`, text: `<b>${C.name}</b><br>${C.desc}<br><small>See it through for a Crisis Medal, 30 renown and an epic crate.</small>`, buttons: C.act ? [{ label: C.actLabel.toUpperCase(), need: C.actNeed(), fn: () => C.act() }, { label: 'LATER' }] : [{ label: 'GET READY' }] });
+  if (phoneOn()) { showEventPopup({ title: 'Weekly crisis', alert: { title: `${C.icon} ${C.name}`, line: C.desc, sub: 'See it through: a Crisis Medal, 30 renown and an epic crate.' }, buttons: C.act ? [actBtn(C, C.actLabel), { label: 'Later' }] : [{ label: 'Get ready' }] }); return; }   /* 3D.380 (W249): the crisis as an emergency alert */
+  SFX('alarm'); showEventPopup({ title: `${C.icon} WEEKLY CRISIS`, text: `<b>${C.name}</b><br>${C.desc}<br><small>See it through for a Crisis Medal, 30 renown and an epic crate.</small>`, buttons: C.act ? [actBtn(C, C.actLabel.toUpperCase()), { label: 'LATER' }] : [{ label: 'GET READY' }] });
 }
 /* 3D.274 (owner, 21 Nov, W176: the limit of 60 standing holds for every kind of attack; zombies grow with the level, not the days):
    The Tide's three waves no longer appear all at once. Each wave joins a queue, and its zombies walk in one by one while fewer than
