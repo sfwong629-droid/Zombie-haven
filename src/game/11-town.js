@@ -2,8 +2,8 @@
 const xpNeed = (s) => { const p = professions[s.job]; const b = (p && p.master) || 60, l = s.l || 1; return Math.round(l < 5 ? b : b * (1 + (l - 4) * .6)); };
 function masteryCheck(s) {      // experience: each level raises the work boost and the daily ration; capped at LEVEL_CAP
   const p = professions[s.job]; if (!p || s.mastery < xpNeed(s)) return;
-  if ((s.l || 1) < LEVEL_CAP) { bark(s, 'levelUp', {}, { pri: 1 }); s.l = (s.l || 1) + 1; s.mastery = 0; s.mastered = false; s.st = s.st || rollStats(s.job, 1); for (const k of (JOB_STATS[s.job] || [])) s.st[k] = Math.min(STAT_CAP, s.st[k] + 1); syncClass(s); const newSk = learnSkills(s, true); setMaxHp(s); s.hp = Math.min(s.max, s.hp + 8);   /* 3D.259 bug B19 (bug sweep): the new skill first, so its extra health (Hardy, Tough...) counts now, not at the next level-up */ renownGain(1, `${s.name} reached ${s.job} Lv.${s.l}`); levelUpFx(s); if (ABIL_TXT[s.job] && (s.l === ABIL_LV || s.l === LEVEL_CAP)) abilNew(s); else banner(`${s.name} reached Lv.${s.l}!`, s); if (newSk.length) note('routine', `${s.name} learned ${newSk.join(', ')} (kept in every profession).`, { at: s.w, float: '★ NEW SKILL', col: '#ffe38a' }); }
-  else if (!s.mastered) { syncClass(s); s.mastered = true; renownGain(2, s.name + ' mastered ' + s.job); note('important', '🎓 ' + s.name + ' mastered ' + s.job + '!', { who: s }); }
+  if ((s.l || 1) < LEVEL_CAP) { bark(s, 'levelUp', {}, { pri: 1 }); s.l = (s.l || 1) + 1; trnUp(s); s.mastery = 0; s.mastered = false; s.st = s.st || rollStats(s.job, 1); for (const k of (JOB_STATS[s.job] || [])) s.st[k] = Math.min(STAT_CAP, s.st[k] + 1); syncClass(s); const newSk = learnSkills(s, true); setMaxHp(s); s.hp = Math.min(s.max, s.hp + 8);   /* 3D.259 bug B19 (bug sweep): the new skill first, so its extra health (Hardy, Tough...) counts now, not at the next level-up */ renownGain(1, `${s.name} reached ${s.job} Lv.${s.l}`); levelUpFx(s); if (ABIL_TXT[s.job] && (s.l === ABIL_LV || s.l === LEVEL_CAP)) abilNew(s); else banner(`${s.name} reached Lv.${s.l}!`, s); if (newSk.length) note('routine', `${s.name} learned ${newSk.join(', ')} (kept in every profession).`, { at: s.w, float: '★ NEW SKILL', col: '#ffe38a' }); }
+  else if (!s.mastered) { syncClass(s); s.mastered = true; deed('master'); renownGain(2, s.name + ' mastered ' + s.job); note('important', '🎓 ' + s.name + ' mastered ' + s.job + '!', { who: s }); }
 }
 
 /* ---------------- supplies: production, staffing, rations, upgrades ---------------- */
@@ -76,8 +76,8 @@ const researched = (k) => !k || !!(S.res && S.res[k]);
    enough), and the first Workshop's starter notes cover the cheapest project (12-people.js rpStarter), so it can start the moment it is built. */
 const resMat = (k) => (Object.keys(S.res || {}).length ? RESEARCH[k].mat : 0);
 const craftCost = (id) => Math.ceil(ITEMS[id].cost * 1.3) + 1;
-function doResearch(k) { const r = RESEARCH[k]; if (!r || researched(k) || !researched(r.need) || (S.rp || 0) < r.rp || S.mat < resMat(k)) return false; S.rp -= r.rp; S.mat -= resMat(k); S.res = S.res || {}; S.res[k] = true; S.resWeek = (S.resWeek || 0) + 1; banner('🔬 RESEARCHED: ' + r.name.toUpperCase()); SFX('chime'); say(`Research complete: ${r.name} — ${r.desc}.`, true); saveGame(); ui(); return true; }
-function craft(id) { const c = craftCost(id); if (S.mat < c || !Object.entries(RECIPES).some(([k, l]) => researched(k) && l.includes(id)) || !bOf('workshop').length) return false; S.mat -= c; stashAdd(id); SFX('coin'); banner('🛠 CRAFTED ' + ITEMS[id].name.toUpperCase()); say(`Crafted a ${ITEMS[id].name} (−${c} scrap). It's in the stash.`, true); saveGame(); ui(); return true; }
+function doResearch(k) { const r = RESEARCH[k]; if (!r || researched(k) || !researched(r.need) || (S.rp || 0) < r.rp || S.mat < resMat(k)) return false; S.rp -= r.rp; S.mat -= resMat(k); S.res = S.res || {}; S.res[k] = true; S.resWeek = (S.resWeek || 0) + 1; deed('research'); banner('🔬 RESEARCHED: ' + r.name.toUpperCase()); SFX('chime'); say(`Research complete: ${r.name} — ${r.desc}.`, true); saveGame(); ui(); return true; }
+function craft(id) { const c = craftCost(id); if (S.mat < c || !Object.entries(RECIPES).some(([k, l]) => researched(k) && l.includes(id)) || !bOf('workshop').length) return false; S.mat -= c; stashAdd(id); deed('craft'); SFX('coin'); banner('🛠 CRAFTED ' + ITEMS[id].name.toUpperCase()); say(`Crafted a ${ITEMS[id].name} (−${c} scrap). It's in the stash.`, true); saveGame(); ui(); return true; }
 function outPop(b, got, icon, col) {   /* V2.36: each whole unit a building really produced pops above it; the fraction fills its badge ring */
   b.acc = (b.acc || 0) + got; if (b.acc >= 1) { const n = Math.floor(b.acc); b.acc -= n; floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .2 }, t: `+${n} ${icon}`, col, a: 80 }); }
 }
@@ -315,7 +315,7 @@ function havenReview() {
   if ('SABCD'.indexOf(capG) > 'SABCD'.indexOf(g)) { g = capG; if (lost) why.push(`${lost} lost`); if (dry) why.push(S.food < 1 ? 'no food left' : 'no water left'); if (burnt) why.push(`${burnt} burnt out`); }
   const R = { S: [30, 20, 'Beacon of Hope'], A: [20, 14, 'Thriving Haven'], B: [12, 8, 'Steady Settlement'], C: [6, 4, 'Struggling Camp'], D: [2, 0, 'Barely Holding On'] }[g];
   let item = null; if (g === 'S' || g === 'A') { const pool = ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'watch', 'kneepads', 'toolbelt', 'walkie', 'medpouch', 'headlamp', 'gasmask']; item = pool[Math.floor(rnd() * pool.length)]; stashAdd(item); }
-  S.mat += R[1]; renownGain(R[0], 'Weekly Haven Review: ' + g); S.titles = S.titles || []; if (!S.titles.includes(R[2])) S.titles.push(R[2]); S.lastReview = { week: Math.floor((S.day - 1) / 7), grade: g, total, sc };
+  S.mat += R[1]; if (g === 'S' || g === 'A') deed('gA'); if ('SAB'.includes(g)) deed('gB'); renownGain(R[0], 'Weekly Haven Review: ' + g); S.titles = S.titles || []; if (!S.titles.includes(R[2])) S.titles.push(R[2]); S.lastReview = { week: Math.floor((S.day - 1) / 7), grade: g, total, sc };
   showEventPopup({ title: `HAVEN REVIEW · WEEK ${Math.floor((S.day - 1) / 7)} · GRADE ${g}`, text: Object.entries(sc).map(([k, v]) => `${k}: <b>${Math.round(v)}</b>/20`).join('<br>') + `<br><b>Total ${total}/120</b>${why.length ? ` · held to ${g}: ${why.join(', ')}` : ''} — title: <b>${R[2]}</b>`, gains: `+${R[0]} Renown · +${R[1]} scrap${item ? ' · ' + ITEMS[item].name : ''}` });
   weekStart();
 }
@@ -505,7 +505,7 @@ function traderTick() {
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
-  for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; SFX('coin');
+  for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; if (!T.dealt) { T.dealt = 1; deed('trade'); } SFX('coin');
   if (o.k === 'item') { stashAdd(o.id); say(`Bought: ${ITEMS[o.id].name}. It's in the stash.`); }
   if (o.k === 'pet') { const p = newPet(o.id); (S.pets = S.pets || []).push(p); say(`Adopted ${p.name} the ${PETS[o.id].name}! Tap a survivor → Pet to give it an owner.`); }
   if (o.k === 'rp') { S.rp = (S.rp || 0) + o.n; say(`Bought research notes: +${o.n} RP.`); }
@@ -514,7 +514,7 @@ function traderBuy(i) {
 }
 function traderTrade(i) {
   const T = S.trader, t = TRADES[i]; if (!T || (T.ex[i] || 0) >= 3) return false; const c = i < 2 ? t.give : priced(t.give); if (!canPay(c)) return false;
-  for (const [k, v] of Object.entries(c)) S[k] -= v; for (const [k, v] of Object.entries(t.get)) S[k] += v; T.ex[i] = (T.ex[i] || 0) + 1; saveGame(); ui(); return true;
+  for (const [k, v] of Object.entries(c)) S[k] -= v; for (const [k, v] of Object.entries(t.get)) S[k] += v; T.ex[i] = (T.ex[i] || 0) + 1; if (!T.dealt) { T.dealt = 1; deed('trade'); } saveGame(); ui(); return true;
 }
 let trTab = 'buy';
 function traderPhone() {   /* 3D.369 (W249, W270): the trader like a shop app: Buy / Swap, one line per offer with its price on the button; the details on a tap */

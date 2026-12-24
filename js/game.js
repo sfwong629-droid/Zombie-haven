@@ -1399,7 +1399,7 @@ function radioNext() {
 /* 3D.159 the UX study: the night ends with ONE morning card (walkers stopped, damage, who is hurt, who was lost or arrived)
    instead of scattered messages. Facts first, the joke last. */
 const allIds = () => S.sv.map((q) => q.id).concat(S.trip ? S.trip.members.map((m) => m.id) : [], S.sh && S.sh.units ? S.sh.units.map((m) => m.id) : []);   /* 3D.161 a squad out on a trip still lives here */
-function nightStart() { S.nightLog = { day: S.day, kills: S.kills || 0, dmg: 0, ids: allIds(), fallen: (S.fallen || []).length, st: { food: S.food || 0, water: S.water || 0, wood: S.wood || 0, mat: S.mat || 0 }, h: [] }; }
+function nightStart() { deedNight0(); S.nightLog = { day: S.day, kills: S.kills || 0, dmg: 0, ids: allIds(), fallen: (S.fallen || []).length, st: { food: S.food || 0, water: S.water || 0, wood: S.wood || 0, mat: S.mat || 0 }, h: [] }; }
 /* 3D.481 bug B48: "Open the map" tapped the Explore button 0.2 s later, which did nothing if another card was in the way (seen during a fight).
    It now opens Explore itself, as soon as no card is showing (up to 20 s) */
 function openMapSoon(n = 0) { const m = $('eventModal'); if ((m && m.innerHTML.trim()) || S.cut) { if (n < 100) setTimeout(() => openMapSoon(n + 1), 200); return; } showExplore(); }
@@ -1564,7 +1564,8 @@ function nStack(id) {
 }
 function say(t, log = false) { nStack('nBot'); if (log) logEvent(t, 'important'); const e = $('say'); e.textContent = t; e.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => (e.style.opacity = 0), 1700); document.body.classList.add('sayOn'); clearTimeout(say.t2); const off = () => { if (+getComputedStyle(e).opacity > .05) { say.t2 = setTimeout(off, 150); return; } document.body.classList.remove('sayOn'); }; say.t2 = setTimeout(off, 2000); }   /* 3D.499: sayOn keeps the Search pill off the line while it shows and fades; 3D.502: it waits until the line has really faded (a busy phone could run the timers before the fade) */
 function screenToast(t, log) { note('important', t, log ? { log } : {}); }
-function renownGain(n, why = '') { if (!isFinite(n)) n = 0; if (!isFinite(S.ren)) S.ren = 0; S.ren += n; const el = $('ren'); if (el) { el.parentElement.classList.remove('renFlash'); void el.offsetWidth; el.parentElement.classList.add('renFlash'); } note(n >= 5 ? 'important' : 'routine', `★ RENOWN +${n}${why ? ' · ' + why : ''}`); ui(); }   /* V2.34: small gains only flash the Renown wheel and go to the log */
+function renownGain(n, why = '', own = false) {   /* own: a must-do goal, a deed or a level pays it: it is not everyday renown (14b) */
+  if (!isFinite(n)) n = 0; if (!isFinite(S.ren)) S.ren = 0; S.ren += n; if (!own) lqEvery(n); const el = $('ren'); if (el) { el.parentElement.classList.remove('renFlash'); void el.offsetWidth; el.parentElement.classList.add('renFlash'); } note(n >= 5 ? 'important' : 'routine', `★ RENOWN +${n}${why ? ' · ' + why : ''}`); ui(); }   /* V2.34: small gains only flash the Renown wheel and go to the log */
 /* ---------------- V2.34 notifications: three levels ----------------
  * critical  : persistent alert row (top of the map), one per unresolved issue (deduplicated by key), tap = centre the camera on it,
  *             optional action buttons, pulsing marker in the world + an arrow at the screen edge when it is off screen.
@@ -2229,7 +2230,7 @@ function craftTool(k) {
   const T = TOOLS[k], cur = (S.tools ||= {})[k] || 0, nx = T.tiers[cur + 1]; if (!nx) return false;
   if (benchTier() < nx.need) { say(`${nx.n} needs a ${nx.need >= 2 ? 'Workshop' : 'Workbench'}.`); return false; }
   if (!canPay(nx.cost)) { say(`${nx.n}: still need ${missText(nx.cost)}.`); return false; }
-  payCost(nx.cost); S.tools[k] = cur + 1; SFX('reward'); banner(`${T.icon} ${nx.n.toUpperCase()} READY`); barkSomeone('tool', {}, { pri: 1 });
+  payCost(nx.cost); S.tools[k] = cur + 1; deed('craft'); SFX('reward'); banner(`${T.icon} ${nx.n.toUpperCase()} READY`); barkSomeone('tool', {}, { pri: 1 });
   say(`${nx.n}: everyone ${T.node === 'tree' ? 'chops' : T.node === 'rock' ? 'mines' : 'salvages'} ${Math.round((TOOL_SPEED[cur + 1] - 1) * 100)}% faster and brings ${TOOL_AMT[cur + 1]} more per load${cur + 1 >= 2 ? ' (uses a little fuel)' : ''}.`, true); saveGame(); ui(); return true;
 }
 function toolsCard() {
@@ -2951,7 +2952,7 @@ function finishFacility(s) {
     if (isT(b, 'library')) S.rp = (S.rp || 0) + 1;   /* V2.18: study sessions feed the research effort */
     s.tp = s.tp || {}; s.st = s.st || rollStats(s.job, s.l); const k = r.stat, gainT = r.benefit * (b.q || 10) / 10 * Math.max(.7, sMod(s, 'int', .02)) * (1 + combos(b).train) * (b.unpaid ? .5 : 1);
     s.tp[k] = (s.tp[k] || 0) + gainT; s.fatigue = Math.min(100, s.fatigue + 6);
-    while (s.tp[k] >= 100 && s.st[k] < STAT_CAP) { s.tp[k] -= 100; s.st[k]++; S.trainPts = (S.trainPts || 0) + 1; if (k === 'end') setMaxHp(s); note('routine', `${s.name}'s ${STAT_NAME[k]} rose to ${s.st[k]}.`); }
+    while (s.tp[k] >= 100 && s.st[k] < STAT_CAP) { s.tp[k] -= 100; s.st[k]++; S.trainPts = (S.trainPts || 0) + 1; deed('stat'); if (k === 'end') setMaxHp(s); note('routine', `${s.name}'s ${STAT_NAME[k]} rose to ${s.st[k]}.`); }
     floats.push({ w: { ...s.w }, t: '+' + STAT_NAME[k].slice(0, 3).toUpperCase(), col: '#b6f0ff', a: 60 });
   }
   gainXp(s, .5);   /* using town buildings teaches a little */
@@ -2967,7 +2968,7 @@ function finishFacility(s) {
 const isFem = (q) => { try { return !!(window.ZHChars && ZHChars.look(q).sex === 'f'); } catch (e) { return false; } };   /* 3D.357: a woman's or a man's grunt when they go down */
 /* B61 (long test, 13 Dec): the fall itself, also called at the end of every tick for anyone a zombie hit after their own turn, so nobody stands about (or swings) at 0 health until their next turn */
 function knockDown(s) { if (feverRoll(s)) s.bit = true;   /* story job 3: this one was a bite */
-    s.bark = null; barkSomeone('help', {}, { pri: 2, line: s.name + ' is down! Help!', style: 'shout' }, s.w, s); s.hp = 0; hbDowned(s); s.mode = 'down'; s.target = null; s.dest = null; s.path = null; s.facility = null; s.activity = null; s.moving = false; s.rescuer = null; s.rescuing = null; s.carrying = null; s.why = 'Collapsed — needs rescue'; s.stable = false; s.ordered = false; if (s.downD !== S.day) { s.downD = S.day; s.downN = 0; } s.downN = (s.downN || 0) + 1; endAid(s); if (s.aidBy) { const m = s.aidBy; if (m.aidTo === s && m.aidKind === 'patch') { endAid(m); enterFree(m, 30); } } SFX(isFem(s) ? 'down_f' : 'down_m'); s.bleed = bleedMax(); s.warned = false; downAlert(s); }
+    s.bark = null; barkSomeone('help', {}, { pri: 2, line: s.name + ' is down! Help!', style: 'shout' }, s.w, s); s.hp = 0; deed('down'); hbDowned(s); s.mode = 'down'; s.target = null; s.dest = null; s.path = null; s.facility = null; s.activity = null; s.moving = false; s.rescuer = null; s.rescuing = null; s.carrying = null; s.why = 'Collapsed — needs rescue'; s.stable = false; s.ordered = false; if (s.downD !== S.day) { s.downD = S.day; s.downN = 0; } s.downN = (s.downN || 0) + 1; endAid(s); if (s.aidBy) { const m = s.aidBy; if (m.aidTo === s && m.aidKind === 'patch') { endAid(m); enterFree(m, 30); } } SFX(isFem(s) ? 'down_f' : 'down_m'); s.bleed = bleedMax(); s.warned = false; downAlert(s); }
 function ai(s) {
   if (s.dummy && !s.go) { s.moving = false; s.mode = 'wait'; s.stateTicks = 99; s.hunger = s.thirst = s.fatigue = 0; return; }   /* 3D.152 gear test: the line-up stands still until released */
   if (s.clP && s.mode !== 'clean') cleanLost(s);   /* the clean-up: a load left behind lies where they stood */
@@ -3105,7 +3106,7 @@ function ai(s) {
     if (s.reloadT > 0) { s.moving = false; if (--s.reloadT <= 0) { reloadGun(s); if (!s.dry) emote(s, '👌', 50); } return; }   /* V3D.16: reloading: can't shoot (zombies still can) */
     if (s.mode === 'attack') { s.moving = false; if (s.stateTicks <= 0 && !weaponOf(s).ranged && dist(s.w, s.target.w) > rangeOf(s) + .25) { s.mode = 'chase'; return; } if (s.stateTicks <= 0) { const z = s.target, w = weaponOf(s), bonus = (professions[s.job]?.combat || 0) + skillDmg(s), dmg = Math.round((4 + w.atk * .55 + (w.ranged ? stat(s, 'per') : stat(s, 'str')) * .6 + bonus) * (w.ranged && hasSkill(s, 'marksman') ? 1.25 : 1) * friendBoost(s) * (opU ? OP_DMG : 1) * cmdHit(s) /* 3D.452 Take command: Aimed Shot and Rally */ * (isFighter(s) ? 1 : TUNE.nfDmg) * (z.type === 'riot' && w.kind === 'blade' ? .5 : 1) * comboMult(s, z, w) * (z.type === 'raider' && s.job === 'Police Officer' ? 1.5 : 1) * (s.spec && (hasSpec(s, 'swat') || hasSpec(s, 'marksman')) ? 1.2 : 1) * (hungryPen(s) < 1 ? .8 : 1) * (z.type === 'boss' && s.focusUntil > tick ? 1.3 : 1) * (z.nem ? nemHit(z, w.ranged) : 1) * (z.turned ? .8 : 1) * hbDmg(s)); z.hp -= dmg;   /* story job 4: people fight worse against someone they knew */ if (gearFx(s, 'charge') && !w.ranged && z.hp > 0 && z.type !== 'boss' && z.type !== 'brute' && rnd() < .25 && z.mode !== 'zrecover') { z.mode = 'zrecover'; z.stateTicks = z.recDur = 50; emote(z, '💫', 50); }   /* 3D.148 Football Pads: a shoulder charge knocks the zombie off balance */ if (z.type === 'boss' && z.hp > 0 && ['zmarch', 'zbash', 'zwall', 'zbreak', 'idle'].includes(z.mode) && !insideBuilding(s)) { z.target = s; z.mode = 'zchase'; z.path = null; z.blocked = 0; }   /* 3D.100 owner: the boss walked about while being shot; it now turns on whoever hits it */ if (s.comboFin) { if (!w.ranged) impactFx({ type: w.kind === 'blunt' ? 'brute' : 'walker' }, z.w); } z.hitT = 9; SFX(hitSfx(w)); if (w.mag) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - (hasSpec(s, 'marksman') && rnd() < .33 ? 0 : 1); if (usesAmmo(w)) { S.stat = S.stat || {}; S.stat.shots = (S.stat.shots || 0) + 1; } if (s.ammo <= 0) { s.reloadT = Math.round(w.reload * 60); s.ammo = 0; emote(s, '🔄', Math.max(60, s.reloadT), true); } } zNum(z, s, dmg, '', '#ffe06b', 55); gainXp(s, .5); if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, bow: w.kind === 'bow', up: opU ? 1 : 0 });
       if (z.hp <= 0) { S.kills++; if (S.nightLog) { const b = S.nightLog.by || (S.nightLog.by = {}); b[s.id] = (b[s.id] || 0) + 1; }   /* 3D.381: who did best, for the morning report */ SFX('kill'); gainXp(s, 2); if (z.type === 'boss') bark(s, 'bossKill', {}, { pri: 2 }); else if (rnd() < .3) bark(s, 'kill', {}, { pri: 1 }); else if (rnd() < .5) emote(s, rnd() < .5 ? '💪' : '😎', 80, true); raiderDown(z); if (z.type === 'boss') bossDown(z, s); const zd = zombieTypes[z.type] || zombieTypes.walker, pd = PART_DROP[z.type] || PART_DROP.walker; const zx = {}; for (const [ch, k, n] of ZDROP[z.type] || []) if (rnd() < ch) zx[k] = (zx[k] || 0) + n; if (rnd() < pd[0] || Object.keys(zx).length) { dropBag(z.w, rnd() < pd[0] ? pd[1] : 0, s, Object.keys(zx).length ? zx : null); }
-        if (z.type === 'boss' || z.human) { renownGain(zd.ren, zd.name + ' defeated'); say(s.name + ' defeated a ' + zd.name + '!'); } else { S.ren += zd.ren; floats.push({ w: { x: z.w.x, y: z.w.y - .3 }, t: '+' + zd.ren + '★', col: '#ffd56b', a: 50 }); ui(); }   /* V2.33: no pop-up or log line for every ordinary zombie */ stageCheck(); if (opU) { s.target = null; s.mode = 'recover'; s.stateTicks = Math.round(30 * (w.rate || 1)); return; } if (!fetchBag(s)) enterPost(s); return; }
+        if (z.type === 'boss' || z.human) { renownGain(zd.ren, zd.name + ' defeated'); say(s.name + ' defeated a ' + zd.name + '!'); } else { S.ren += zd.ren; lqEvery(zd.ren); floats.push({ w: { x: z.w.x, y: z.w.y - .3 }, t: '+' + zd.ren + '★', col: '#ffd56b', a: 50 }); ui(); }   /* V2.33: no pop-up or log line for every ordinary zombie */ stageCheck(); if (opU) { s.target = null; s.mode = 'recover'; s.stateTicks = Math.round(30 * (w.rate || 1)); return; } if (!fetchBag(s)) enterPost(s); return; }
       s.mode = 'recover'; s.stateTicks = s.recDur = s.comboQ > 0 ? 14 : Math.round((48 + s.i * 9) * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1) * hbRec(s)); } return; }   /* 3D.58 combo follow-ups come fast */
     if (s.mode === 'recover') { s.moving = false; if (s.stateTicks <= 0) { const z = s.target; if (s.comboQ > 0 && z && z.hp > 0 && dist(s.w, z.w) < rangeOf(s) + .25) { s.mode = 'attack'; s.stateTicks = 0; return; } s.comboQ = 0; s.mode = 'chase'; s.stateTicks = Math.round(32 * (weaponOf(s).rate || 1)); } } return;
   }
@@ -3213,9 +3214,10 @@ const LEGACY = [
 const LEGACY_NEED = 4, FINALE_NIGHTS = 3;
 const legacyDone = () => LEGACY.filter((g) => (S.legacy || {})[g.id]).length;
 function legacyCheck() {   /* daily, and when the goals panel opens */
-  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? 'The radio tower can call for the convoy (Goals).' : `Complete ${LEGACY_NEED} and reach ★5 to call for the convoy.`}`, gains: '+15 Renown · +10 scrap' }); } }
+  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? 'The radio tower can call for the convoy (Goals).' : `Complete ${LEGACY_NEED} and reach Haven level ${FINAL_LVL} to call for the convoy.`}`, gains: '+15 Renown · +10 scrap' }); } }
 }
-const signalReady = () => !S.finale && !S.won && S.rank >= 5 && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
+const FINAL_LVL = 20;   /* 24 Dec (owner: "17 hours, in steps"): the final stand is the end of the story; it opened at level 13 */
+const signalReady = () => !S.finale && !S.won && (S.lvl || 1) >= FINAL_LVL && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
 /* 24 Dec bug hunt: everyone who is alive: at home, on a trip, and inside a stronghold (the ones who are down too: they come home hurt) */
 const popAll = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => !q.ally).length : 0);
 function startFinale() {   /* the ending: hold out for three nights of escalating hordes until the convoy arrives */
@@ -3238,9 +3240,10 @@ function finaleHour() {
   if (S.hour === 6) f.q = [];   /* 3D.289: the night is over */
   if (S.hour === 6 && f.night >= FINALE_NIGHTS) winGame();
 }
+const SCORE_DAYS = 80;
 function scoreOf() {
   const lost = (S.fallen || []).length, alive = popAll();
-  return Math.max(100, Math.round((500 + 120 * alive + 150 * (S.rank || 1) + 120 * (S.terr || 0) + 10 * Math.min(60, world.buildings.length) + 120 * legacyDone() + 10 * Math.min(S.day, 35) - 80 * lost - 40 * (S.left || 0) - 8 * Math.max(0, S.day - 35)) * DF().score));   /* 3D.72: the score is about growing the town: people, rank, territory and buildings; losing people costs */
+  return Math.max(100, Math.round((500 + 120 * alive + 150 * (S.rank || 1) + 120 * (S.terr || 0) + 10 * Math.min(60, world.buildings.length) + 120 * legacyDone() + 350 * Math.min(1, S.day / SCORE_DAYS) - 80 * lost - 40 * (S.left || 0) - 2 * Math.max(0, S.day - SCORE_DAYS)) * DF().score));   /* 24 Dec: level 20 comes about game day 80 now, so the days pay up to day 80 and cost 2 each after it (were day 35 and 8) */   /* 3D.72: the score is about growing the town: people, rank, territory and buildings; losing people costs */
 }
 const REC_KEY = 'zhRecords';
 function records() { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } }
@@ -3307,6 +3310,7 @@ function monsterGeneration() {
   if ((S.mobLeft || 0) > 0) {   /* 3D.199: the rest of the big horde streams in behind the boss */
     if (!night || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
     else if (tick % mobGap() === 0 && activeZ() < mobCap()) { mobZombie(S.mobAt || spawnPoint()); S.mobLeft--;   /* 3D.274: the limit counts everyone standing, not only the horde */ S.nightSpawned = (S.nightSpawned || 0) + 1; } }
+  if (quietOn()) return;   /* half the town is down: halfDownWatch */
   if (night && (S.bossOn != null || nowD() < (S.calmUntil || 0))) return;   /* 3D.68: no fresh zombies while the boss lives, nor after it falls */
   const SP = window.ZH_SPAWN || {};   /* study knobs (tools/balance/respawn_study.py); the game itself never sets these */
   if (night && !SP.old && S.nightCap) {   /* 3D.70: a fixed horde per night, in three waves: the full horde at dusk, then two smaller pushes. Kill them all and the night goes quiet. Days are unchanged. */
@@ -3326,7 +3330,7 @@ function monsterGeneration() {
    never bash a building or a wall, and any still out at dusk join the night as ordinary zombies. The first time a group comes near
    someone outside, the player is warned. (Part 2, the warned daytime horde, is its own build.) */
 const ROAM = { day: 2, min: 2, max: 4, hours: [3, 5], near: [4, 9], band: 7, warn: 9 };
-const roamOn = () => S.day >= ROAM.day && (S.stage || 0) >= 2 && !S.won && !dhToday();   /* 3D.426: no roamers on a day horde's day */
+const roamOn = () => S.day >= ROAM.day && (S.stage || 0) >= 2 && !dhToday();   /* 3D.426: no roamers on a day horde's day */
 const inTownW = (w) => Wd.inWallZone(Math.floor(w.x), Math.floor(w.y));
 const roamIn = (w) => (fenceOn() ? fenceGap(w) <= 0 : inTownW(w));   /* 10k-fence.js: inside the town's own line */
 const roamGap = (x, y) => { const Z = Wd.WALLZONE; return Math.max(Z.x0 - x, x - Z.x1, Z.y0 - y, y - Z.y1, 0); };
@@ -3483,7 +3487,7 @@ function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5)
    A boss that is not the level's boss night (a crisis, a faction's boss, the last stand) still arrives with its group, as before. */
 const BOSS_LAST = { share: 2 / 3, hours: 2 };
 function hordeStart() {
-  if (S.bossDay == null && (S.lvl || 1) <= 5) S.firstBoss = S.day;
+  if (S.bossDay == null && (S.lvl || 1) <= 5) S.firstBoss = S.day; S.bn = deedMark();
   const side = bcSide(), col = bcStart(side), a = col || dhPoint(side), mob = bossMob(), first = Math.max(1, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* W307 step 1: from the named side, as one packed column (10f-boss-column.js) */   /* Balance chat, 5 Dec (fix C): the first group counts who already stands, as every later one has since 3D.274 (boss nights stood 70 to 76 at level 11 and up) */ S.mobAt = [a[0], a[1]]; if (col) bcQueue(first); else for (let i = 0; i < first; i++) mobZombie(a);
   S.vanguard = { mob, left: mob - first, until: nowD() + BOSS_LAST.hours / 24 }; S.mobLeft0 = mob - first; S.mobLeft = 0; lureFire(); SFX('boss'); banner('☠ THE HORDE IS HERE');
   note('critical', `A horde of ${mob} zombies is coming down the ${bcSideName[side]} road. Something big walks behind it.`, { key: 'boss', icon: '☠', log: `A horde of ${mob} zombies comes at the Haven from the ${bcSideName[side]}. Its leader walks behind it.`, threats: true, live: () => !!S.vanguard }); S.alert = 2400;
@@ -3535,7 +3539,21 @@ const bossNear = () => S.day === S.nextBoss || S.day === S.nextBoss - 1 || S.bos
    everyone went down and the neighbours had to come, the next two nights are a breather: the night's crowd is a quarter smaller, the boss
    night and raiders wait (the same quiet as the mourning of V2.24, graceOn), and the weekly crisis waits too. The night is watched from
    20:00 to 06:00. */
+/* 24 Dec (levels from renown and deeds): a breather while there is still a town to save. Fast towns at levels 12 to 14 died when the rescuers went down one by one
+   over a day and more kept coming; the breather above only comes after the deaths. Now, when half the people at home are down or badly hurt, no new zombie or raider
+   comes for a game day, the raiders in town run, and the boss night, the day horde and raids wait 1.5 days (graceOn). At most once in 3 game days, never in the last stand.
+   The zombies already here stay (they never walk away, 19 Nov). Eight fast towns, 15 days each: 0 died out and 13 people were lost, against 2 and 41 (08-BALANCE.md). */
+const HALF_DOWN = { min: 4, hurt: .3, quiet: 1, wait: 1.5, gap: 3 };
+const quietOn = () => (S.quietUntil || 0) > nowD();
+function halfDownWatch() {   /* every game hour */
+  if (S.finale || S.sv.length < HALF_DOWN.min || nowD() < (S.halfDownAt || 0)) return false;
+  const n = S.sv.filter((q) => ['down', 'hospital'].includes(q.mode) || q.hp < q.max * HALF_DOWN.hurt).length; if (n * 2 < S.sv.length) return false;
+  S.halfDownAt = nowD() + HALF_DOWN.gap; S.quietUntil = nowD() + HALF_DOWN.quiet; S.graceUntil = Math.max(S.graceUntil || 0, nowD() + HALF_DOWN.wait); S.breathers = (S.breathers || 0) + 1;
+  for (const z of S.z) if (z.human && z.hp > 0 && !z.leader && !z.esc) { z.mode = 'rflee'; z.target = null; z.path = null; }
+  note('important', '🌄 HALF THE TOWN IS DOWN', { log: `${n} of ${S.sv.length} people are down or badly hurt. No more zombies or raiders come for a day. Get them back on their feet.` }); return true;
+}
 function breatherWatch() {
+  halfDownWatch();
   if (S.hour === 20) S.nightWatch = { f: (S.fallen || []).length, auto: (S.help || {}).auto || 0 };
   else if (S.hour === 6 && S.nightWatch) { const w = S.nightWatch; S.nightWatch = null; const died = (S.fallen || []).length - w.f, overrun = ((S.help || {}).auto || 0) !== w.auto;
     if (died > 0 || overrun) { S.graceUntil = Math.max(S.graceUntil || 0, S.day + 2 + 6 / 24); S.breathers = (S.breathers || 0) + 1;
@@ -3802,7 +3820,7 @@ function zWalk(z, goal, sp, viaPath = false) {   // slide toward the goal; when 
   }
 }
 function wallBroken(wl) {
-  opFell(wl); wl.hp = 0; wl.broken = true; wl.open = 0; Wd.bump(world); S.alert = 1800; SFX('breach'); const gate = wl.type === 'gate';
+  deed('wall'); opFell(wl); wl.hp = 0; wl.broken = true; wl.open = 0; Wd.bump(world); S.alert = 1800; SFX('breach'); const gate = wl.type === 'gate';
   for (const z of S.z) if (z.hp > 0 && !z.human && ['idle', 'zmarch', 'zbreak'].includes(z.mode) && dist(z.w, wc(wl)) < 16) { z.siege = true; z.mode = 'zmarch'; z.wallT = null; z.path = null; z.goal = null; z.goalT = 0; z.blocked = 0; }   /* V2.33: the whole horde rushes the breach */   /* V2.18: it stays as rubble and the repair crew rebuilds it */
   breachAlert(wl); ui();
 }
@@ -4107,7 +4125,7 @@ const DH = { lvl: 3, every: 4, warn: 8, inH: 13, at: 14, share: .5, first: .4, s
 const dhToday = () => !!(S.dh && S.dh.day === S.day);
 const dhSideName = { n: 'north', s: 'south', e: 'east', w: 'west' };
 function dhBlocked() {
-  return (S.lvl || 1) < DH.lvl || S.won || graceOn() || bossNear() || S.bossDay === S.day - 1 || !!S.crisis || !!S.finale;
+  return (S.lvl || 1) < DH.lvl || graceOn() || bossNear() || S.bossDay === S.day - 1 || !!S.crisis || !!S.finale;
 }
 function dhPoint(side) {   /* a walkable tile on that side's map edge, outside the town (as spawnPoint, one side) */
   const B = Wd.BUILD;
@@ -4148,7 +4166,7 @@ function dhCallIn() {   /* everyone working outside stops and comes in; nobody s
 }
 const dhCalled = () => !!(S.dh && S.dh.day === S.day && S.dh.called && !S.dh.over);   /* no gathering outside while it is on */
 function dhArrive() {
-  const D = S.dh; D.came = true; D.at0 = D.at; D.pt = dhPoint(D.side); D.out = 0; D.kill0 = S.kills || 0;
+  const D = S.dh; D.came = true; D.at0 = D.at; D.pt = dhPoint(D.side); D.out = 0; D.kill0 = S.kills || 0; D.m0 = deedMark();
   const first = Math.max(1, Math.min(Math.round(D.n * DH.first), Math.max(1, mobCap() - activeZ())));
   for (let i = 0; i < first; i++) dhZombie(); D.left = D.n - first; D.gap = Math.max(20, Math.floor(DH.spread / Math.max(1, D.left)));
   SFX('alarm'); note('critical', `🧟 Day horde at the ${dhSideName[D.side]} fence · ${D.n}`, { key: 'dayhorde', log: `The day horde reaches the Haven from the ${dhSideName[D.side]}: ${first} at the fence, ${D.left} still on the road.`, threats: true, live: () => !!(S.dh && S.dh.came && !S.dh.over) }); S.alert = Math.max(S.alert || 0, 1200);
@@ -4161,6 +4179,7 @@ function dayHordeTick() {   /* every tick, from monsterGeneration */
 }
 function dhWon() {
   const D = S.dh; D.over = true; const ren = Math.round(D.out * DH.ren), scrap = Math.round(D.out * DH.scrap), hurt = S.sv.filter((q) => q.hp > 0 && q.hp < q.max * .6).length;
+  deed('dh'); { const m = D.m0; if (m && dcN('down') === m.down && dcN('die') === m.die) deed('dhDown0'); if (m && dcN('wall') === m.wall) deed('dhWall0'); }
   renownGain(ren, 'Day horde beaten'); S.mat = Math.min(scrapCap(), (S.mat || 0) + scrap);
   const hh = `${String(S.hour).padStart(2, '0')}:00`, lost = (S.fallen || []).filter((f) => f.day === S.day).length;
   showEventPopup({ title: 'Day horde beaten', text: `${D.out} down by ${hh}. ${lost ? lost + (lost > 1 ? ' people' : ' person') + ' lost.' : 'Nobody lost.'}<br><small>They came at lunch. Nobody's offering them dessert.</small>`, gains: `+${ren} renown · +${scrap} scrap${hurt ? ` · ${hurt} hurt` : ''}`, buttons: [{ label: 'OK' }] });
@@ -4320,7 +4339,7 @@ const cmdTeam = (i) => cmdFighters().filter((q) => q.cmd && q.cmd.tm === i);
 function cmdJoin(q) { const n = [0, 1].map((i) => cmdTeam(i).length); q.cmd = { st: 'attack', tm: n[1] < n[0] ? 1 : 0 }; }
 const cmdJoinAll = () => { for (const q of cmdFighters()) if (!q.cmd) cmdJoin(q); };   /* someone back on their feet since the last look: a tap or the bar must find their team */
 function cmdStart() {
-  if (CMD || !cmdCan()) return false; CMD = { sel: [], quiet: 0, list: false, mark: null }; cmdSig = '';
+  if (CMD || !cmdCan()) return false; CMD = { sel: [], quiet: 0, list: false, mark: null }; cmdSig = ''; if (S.bn) S.bn.lead = 1;
   for (const q of S.sv) delete q.cmd; for (const q of cmdFighters().sort((a, b) => a.id - b.id)) cmdJoin(q);
   closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null;
   document.documentElement.classList.add('cmdOn'); cmdPill(false); cmdPanel(); hvHead(); if (phoneOn()) liveUpdate();
@@ -5328,8 +5347,8 @@ function showClean(was) {   /* was: who was ticked before the burn spot was move
 const xpNeed = (s) => { const p = professions[s.job]; const b = (p && p.master) || 60, l = s.l || 1; return Math.round(l < 5 ? b : b * (1 + (l - 4) * .6)); };
 function masteryCheck(s) {      // experience: each level raises the work boost and the daily ration; capped at LEVEL_CAP
   const p = professions[s.job]; if (!p || s.mastery < xpNeed(s)) return;
-  if ((s.l || 1) < LEVEL_CAP) { bark(s, 'levelUp', {}, { pri: 1 }); s.l = (s.l || 1) + 1; s.mastery = 0; s.mastered = false; s.st = s.st || rollStats(s.job, 1); for (const k of (JOB_STATS[s.job] || [])) s.st[k] = Math.min(STAT_CAP, s.st[k] + 1); syncClass(s); const newSk = learnSkills(s, true); setMaxHp(s); s.hp = Math.min(s.max, s.hp + 8);   /* 3D.259 bug B19 (bug sweep): the new skill first, so its extra health (Hardy, Tough...) counts now, not at the next level-up */ renownGain(1, `${s.name} reached ${s.job} Lv.${s.l}`); levelUpFx(s); if (ABIL_TXT[s.job] && (s.l === ABIL_LV || s.l === LEVEL_CAP)) abilNew(s); else banner(`${s.name} reached Lv.${s.l}!`, s); if (newSk.length) note('routine', `${s.name} learned ${newSk.join(', ')} (kept in every profession).`, { at: s.w, float: '★ NEW SKILL', col: '#ffe38a' }); }
-  else if (!s.mastered) { syncClass(s); s.mastered = true; renownGain(2, s.name + ' mastered ' + s.job); note('important', '🎓 ' + s.name + ' mastered ' + s.job + '!', { who: s }); }
+  if ((s.l || 1) < LEVEL_CAP) { bark(s, 'levelUp', {}, { pri: 1 }); s.l = (s.l || 1) + 1; trnUp(s); s.mastery = 0; s.mastered = false; s.st = s.st || rollStats(s.job, 1); for (const k of (JOB_STATS[s.job] || [])) s.st[k] = Math.min(STAT_CAP, s.st[k] + 1); syncClass(s); const newSk = learnSkills(s, true); setMaxHp(s); s.hp = Math.min(s.max, s.hp + 8);   /* 3D.259 bug B19 (bug sweep): the new skill first, so its extra health (Hardy, Tough...) counts now, not at the next level-up */ renownGain(1, `${s.name} reached ${s.job} Lv.${s.l}`); levelUpFx(s); if (ABIL_TXT[s.job] && (s.l === ABIL_LV || s.l === LEVEL_CAP)) abilNew(s); else banner(`${s.name} reached Lv.${s.l}!`, s); if (newSk.length) note('routine', `${s.name} learned ${newSk.join(', ')} (kept in every profession).`, { at: s.w, float: '★ NEW SKILL', col: '#ffe38a' }); }
+  else if (!s.mastered) { syncClass(s); s.mastered = true; deed('master'); renownGain(2, s.name + ' mastered ' + s.job); note('important', '🎓 ' + s.name + ' mastered ' + s.job + '!', { who: s }); }
 }
 
 /* ---------------- supplies: production, staffing, rations, upgrades ---------------- */
@@ -5402,8 +5421,8 @@ const researched = (k) => !k || !!(S.res && S.res[k]);
    enough), and the first Workshop's starter notes cover the cheapest project (12-people.js rpStarter), so it can start the moment it is built. */
 const resMat = (k) => (Object.keys(S.res || {}).length ? RESEARCH[k].mat : 0);
 const craftCost = (id) => Math.ceil(ITEMS[id].cost * 1.3) + 1;
-function doResearch(k) { const r = RESEARCH[k]; if (!r || researched(k) || !researched(r.need) || (S.rp || 0) < r.rp || S.mat < resMat(k)) return false; S.rp -= r.rp; S.mat -= resMat(k); S.res = S.res || {}; S.res[k] = true; S.resWeek = (S.resWeek || 0) + 1; banner('🔬 RESEARCHED: ' + r.name.toUpperCase()); SFX('chime'); say(`Research complete: ${r.name} — ${r.desc}.`, true); saveGame(); ui(); return true; }
-function craft(id) { const c = craftCost(id); if (S.mat < c || !Object.entries(RECIPES).some(([k, l]) => researched(k) && l.includes(id)) || !bOf('workshop').length) return false; S.mat -= c; stashAdd(id); SFX('coin'); banner('🛠 CRAFTED ' + ITEMS[id].name.toUpperCase()); say(`Crafted a ${ITEMS[id].name} (−${c} scrap). It's in the stash.`, true); saveGame(); ui(); return true; }
+function doResearch(k) { const r = RESEARCH[k]; if (!r || researched(k) || !researched(r.need) || (S.rp || 0) < r.rp || S.mat < resMat(k)) return false; S.rp -= r.rp; S.mat -= resMat(k); S.res = S.res || {}; S.res[k] = true; S.resWeek = (S.resWeek || 0) + 1; deed('research'); banner('🔬 RESEARCHED: ' + r.name.toUpperCase()); SFX('chime'); say(`Research complete: ${r.name} — ${r.desc}.`, true); saveGame(); ui(); return true; }
+function craft(id) { const c = craftCost(id); if (S.mat < c || !Object.entries(RECIPES).some(([k, l]) => researched(k) && l.includes(id)) || !bOf('workshop').length) return false; S.mat -= c; stashAdd(id); deed('craft'); SFX('coin'); banner('🛠 CRAFTED ' + ITEMS[id].name.toUpperCase()); say(`Crafted a ${ITEMS[id].name} (−${c} scrap). It's in the stash.`, true); saveGame(); ui(); return true; }
 function outPop(b, got, icon, col) {   /* V2.36: each whole unit a building really produced pops above it; the fraction fills its badge ring */
   b.acc = (b.acc || 0) + got; if (b.acc >= 1) { const n = Math.floor(b.acc); b.acc -= n; floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .2 }, t: `+${n} ${icon}`, col, a: 80 }); }
 }
@@ -5641,7 +5660,7 @@ function havenReview() {
   if ('SABCD'.indexOf(capG) > 'SABCD'.indexOf(g)) { g = capG; if (lost) why.push(`${lost} lost`); if (dry) why.push(S.food < 1 ? 'no food left' : 'no water left'); if (burnt) why.push(`${burnt} burnt out`); }
   const R = { S: [30, 20, 'Beacon of Hope'], A: [20, 14, 'Thriving Haven'], B: [12, 8, 'Steady Settlement'], C: [6, 4, 'Struggling Camp'], D: [2, 0, 'Barely Holding On'] }[g];
   let item = null; if (g === 'S' || g === 'A') { const pool = ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'watch', 'kneepads', 'toolbelt', 'walkie', 'medpouch', 'headlamp', 'gasmask']; item = pool[Math.floor(rnd() * pool.length)]; stashAdd(item); }
-  S.mat += R[1]; renownGain(R[0], 'Weekly Haven Review: ' + g); S.titles = S.titles || []; if (!S.titles.includes(R[2])) S.titles.push(R[2]); S.lastReview = { week: Math.floor((S.day - 1) / 7), grade: g, total, sc };
+  S.mat += R[1]; if (g === 'S' || g === 'A') deed('gA'); if ('SAB'.includes(g)) deed('gB'); renownGain(R[0], 'Weekly Haven Review: ' + g); S.titles = S.titles || []; if (!S.titles.includes(R[2])) S.titles.push(R[2]); S.lastReview = { week: Math.floor((S.day - 1) / 7), grade: g, total, sc };
   showEventPopup({ title: `HAVEN REVIEW · WEEK ${Math.floor((S.day - 1) / 7)} · GRADE ${g}`, text: Object.entries(sc).map(([k, v]) => `${k}: <b>${Math.round(v)}</b>/20`).join('<br>') + `<br><b>Total ${total}/120</b>${why.length ? ` · held to ${g}: ${why.join(', ')}` : ''} — title: <b>${R[2]}</b>`, gains: `+${R[0]} Renown · +${R[1]} scrap${item ? ' · ' + ITEMS[item].name : ''}` });
   weekStart();
 }
@@ -5831,7 +5850,7 @@ function traderTick() {
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
-  for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; SFX('coin');
+  for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; if (!T.dealt) { T.dealt = 1; deed('trade'); } SFX('coin');
   if (o.k === 'item') { stashAdd(o.id); say(`Bought: ${ITEMS[o.id].name}. It's in the stash.`); }
   if (o.k === 'pet') { const p = newPet(o.id); (S.pets = S.pets || []).push(p); say(`Adopted ${p.name} the ${PETS[o.id].name}! Tap a survivor → Pet to give it an owner.`); }
   if (o.k === 'rp') { S.rp = (S.rp || 0) + o.n; say(`Bought research notes: +${o.n} RP.`); }
@@ -5840,7 +5859,7 @@ function traderBuy(i) {
 }
 function traderTrade(i) {
   const T = S.trader, t = TRADES[i]; if (!T || (T.ex[i] || 0) >= 3) return false; const c = i < 2 ? t.give : priced(t.give); if (!canPay(c)) return false;
-  for (const [k, v] of Object.entries(c)) S[k] -= v; for (const [k, v] of Object.entries(t.get)) S[k] += v; T.ex[i] = (T.ex[i] || 0) + 1; saveGame(); ui(); return true;
+  for (const [k, v] of Object.entries(c)) S[k] -= v; for (const [k, v] of Object.entries(t.get)) S[k] += v; T.ex[i] = (T.ex[i] || 0) + 1; if (!T.dealt) { T.dealt = 1; deed('trade'); } saveGame(); ui(); return true;
 }
 let trTab = 'buy';
 function traderPhone() {   /* 3D.369 (W249, W270): the trader like a shop app: Buy / Swap, one line per offer with its price on the button; the details on a tap */
@@ -6135,7 +6154,7 @@ let hiddenAt = 0;
 const AWAY_MIN_PER_H = 10, AWAY_MAX_H = 24;   /* 3D.293 (overnight branch; owner, 21 Nov, W175, rule 1 of 13-LONG-GAME: time away pays up to about a day's production; was 8 game hours, a third of a day). 24 game hours fill after 4 real hours away. */
 function statAdd(k, n = 1) { S.stat = S.stat || {}; S.stat[k] = (S.stat[k] || 0) + n; }
 function awayCredit(ms) {
-  if (titleOn || S.finale || !(ms > 0)) return null; lvTick(ms); const built = sitesAway(ms);   /* 3D.305 building carries on while away. 3D.104 a level upgrade keeps going while away; 3D.166 at the away rate, uncapped */ const hours = Math.min(AWAY_MAX_H, Math.floor(ms / 60000 / AWAY_MIN_PER_H)); goalsTick(); const gate = gateAway(hours);
+  if (titleOn || S.finale || !(ms > 0)) return null; lvTick(); const built = sitesAway(ms);   /* 3D.305 building carries on while away. 3D.104 a level upgrade keeps going while away; 3D.166 at the away rate, uncapped */ const hours = Math.min(AWAY_MAX_H, Math.floor(ms / 60000 / AWAY_MIN_PER_H)); goalsTick(); const gate = gateAway(hours);
   if (hours < 1 && built && phoneOn()) { lockScreen(ms, 0, {}, built, gate); return { hours: 0, got: {}, built }; }   /* 3D.385; 3D.397 the lock screen */
   if (hours < 1) return built ? (note('important', '🌅 WHILE YOU WERE AWAY', { log: `${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` }), { hours: 0, got: {}, built }) : null; const got = {};
   for (let h = 0; h < hours; h++) for (const b of world.buildings) {
@@ -6179,7 +6198,7 @@ function lockScreen(ms, hours, got, built, gate) {
   if (built) n('build', `Built ${built} job${built > 1 ? 's' : ''}`, 'While you were away.');
   if (gate) n('people', `${gate} at the gate`, 'Waiting to be let in.');
   if (S.trip) n('explore', 'Squad still out', `${(EXP_DEFS[S.trip.dest] || {}).name || 'In the valley'}`);
-  if (S.lvUp) n('town', `Haven level ${S.lvUp.to}`, `Ready in ${lvLeftText()}`);
+  if (S.rankReady) n('town', `Haven level ${(S.lvl || 1) + 1}`, 'Ready');
   const wg = (v, l) => `<div class="lkWg"><b>${v}</b><small>${l}</small></div>`;
   let box = $('lkBox'); if (box) box.remove(); box = document.createElement('div'); box.id = 'lkBox';
   box.innerHTML = `<div class="lkBg"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}${(() => { const w = wxLine(); return w ? ` · <span class="lkWx">${w}</span>` : ''; })()}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
@@ -6195,7 +6214,7 @@ function awayReport(ms, hours, got, built, gate) {
   const real = ms >= 36e5 ? (Math.round(ms / 36e5 * 10) / 10) + ' h' : Math.max(1, Math.round(ms / 6e4)) + ' min';
   const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬', meds: '💊' }, tr = Object.entries(got).filter(([, v]) => v >= .5);
   const row = (i, t, v, cls) => `<div class="phR rpR"><span class="rpI">${i}</span><span class="tx"><b>${t}</b></span><span class="v ${cls || ''}">${v}</span></div>`;
-  let rows = (built ? row('🔨', 'Built', `${built} job${built > 1 ? 's' : ''}`, 'good') : '') + (S.trip ? row('🧭', 'Squad still out', '', '') : '') + (gate ? row('👋', 'At the gate', gate, 'good') : '') + (S.lvUp ? row('⬆', `Level ${(S.lvl || 1) + 1}`, rtText(S.lvUp.left) + ' left', '') : '');
+  let rows = (built ? row('🔨', 'Built', `${built} job${built > 1 ? 's' : ''}`, 'good') : '') + (S.trip ? row('🧭', 'Squad still out', '', '') : '') + (gate ? row('👋', 'At the gate', gate, 'good') : '');
   if (!rows && !tr.length) rows = row('·', 'Nothing staffed to produce', '', '');
   const quips = ['Nobody touched your stuff. Probably.', 'The zombies were polite enough to wait.', 'Everyone pretended to work the whole time.', 'The radio man talked the whole time. Nobody answered.'];
   const html = `<div class="rpHd">While you were away</div><div class="rpT1">Back after ${real}</div>`
@@ -7443,6 +7462,7 @@ function advisorTips() {
   { const full = world.buildings.filter((b) => TAP_COLLECT && b.trayFull && (b.bonus || 0) >= 1); if (full.length) add('tray', full.some((b) => (b.bonusRes === 'water' || b.bonusRes === 'food') && E[b.bonusRes].days < 3) ? 95 : 75, '👆', full.length === 1 ? `${DEFS[full[0].type].name} is full: tap its bubble to collect` : `${full.length} buildings are full: tap their bubbles to collect`, () => { const b = full[0]; closeP(); centerOn(b.x + b.w / 2, b.y + b.h / 2); }); }   /* 3D.30 */
   const up = upkeepTotal(); if (S.mat + (S.wood || 0) < up) add('upkeep', 70, '⚙', `Not enough wood and scrap for tonight's upkeep (${f1(up)})`, () => showResource('mat'));
   for (const b of world.buildings) { const d = DEFS[b.type]; if (!d.slot || b.staff || !FAMRES(d.fam)) continue; const free = S.sv.find((q) => (STAFF_JOBS[d.fam] || []).includes(q.job) && !q.post && q.hp > 0); add('staff' + b.x + ',' + b.y, 60, '👷', free ? `${d.name} has no worker: ${free.name} could take it` : `${d.name} has no ${(STAFF_JOBS[d.fam] || []).join(' or ')}: change someone's profession`, () => showBuildingInfo(b, 'overview')); }
+  if ((S.lvGifts || []).length) add('gift', 72, '🎁', 'A gift waits: pick one of three', () => { showUpgrade('rank'); showGift(); });
   if (!S.lvUp && (S.rankReady || (rankConds() && rankConds().every((r) => r.ok)))) add('rank',   /* 3D.478 bug B45: not while the level-up is already running */ 85, '⭐', 'The Haven can reach the next level', () => showUpgrade('rank'));
   if (wallCount() >= 8 && !Wd.perimeter(world).sealed) { const g = gapCount(); if (g.n) add('gaps', 45, '🧱', `Your wall ring has ${g.txt} gap${g.n > 1 ? 's' : ''}`, () => showGaps()); }
   if (!LES && shutIn()) add('noGate', 88, '🚪', (hasGate() ? 'A walled yard has no gate' : 'Your wall has no gate') + ': people inside can\'t get out', () => showNoGate());
@@ -7509,12 +7529,14 @@ function goalsPhone() {
     + (S.mission ? `<div class="phR"><span class="ic">⚔</span><span class="k">${S.mission.desc}</span><span class="v">${Math.floor(S.mission.progress)} of ${S.mission.goal}</span></div>` : '');
   const left = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); return Math.max(1, Math.ceil((m - n) / 36e5)); }, G = S.goals || {};
   const leg = LEGACY.map((g) => { const d = (S.legacy || {})[g.id], [a, b] = g.prog(); return line(`<b>${g.name}</b> · ${g.desc}`, d ? `Day ${d} ${tick}` : `${Math.min(a, b)} of ${b}`, d); }).join('');
-  const tower = world.buildings.some((b) => b.type === 'radio'), need = [[`Haven level ${lvlOfRank(5)}`, S.rank >= 5, `Now ${S.lvl}`], [`${LEGACY_NEED} legacy goals`, legacyDone() >= LEGACY_NEED, `${legacyDone()} of ${LEGACY_NEED}`], ['Radio Tower on air', radioOk(), tower ? 'No power' : 'None yet']];
+  const tower = world.buildings.some((b) => b.type === 'radio'), need = [[`Haven level ${FINAL_LVL}`, (S.lvl || 1) >= FINAL_LVL, `Now ${S.lvl}`], [`${LEGACY_NEED} legacy goals`, legacyDone() >= LEGACY_NEED, `${legacyDone()} of ${LEGACY_NEED}`], ['Radio Tower on air', radioOk(), tower ? 'No power' : 'None yet']];
   const sig = S.won ? `<div class="phPad">The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.</div>` : S.finale ? `<div class="phPad">Hold out until dawn after night ${FINALE_NIGHTS}.</div>`
     : need.map(([t, ok, v]) => line(t, ok ? tick : v, ok)).join('') + `<div class="phPad">Then you can call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending.</div>`;
-  const T = trophyList(), sv = legacySaved();
+  const T = trophyList(), sv = legacySaved(), lq = lqSum(), lqD = lq && Object.keys((S.lq || {}).done || {}).length, gifts = (S.lvGifts || []).length;
+  /* 24 Dec: the level's bar and its deeds, one row that opens the level screen */
+  const lvRow = lq ? `<div class="phR tall" id="lvOpen" role="button"><span class="ic">⬆</span><span class="tx"><b>Level ${(S.lvl || 1) + 1}</b><small>${gifts ? 'A gift is waiting' : `${Math.min(lqD, lvPlan(lq.to || S.lvl + 1).need)} of ${lvPlan(lq.to || S.lvl + 1).need} deeds done`}</small></span><span class="v">${(rankConds() || []).every((r) => r.ok) ? 'Ready' : `${Math.floor(lq.tot)} of ${lq.bar}`}</span>${ch}</div>` : '';
   $('ib').innerHTML = `<div class="phSet phGoals">${signalReady() ? '<button class="act go phWide" id="gSignal">📻 Call for the convoy</button>' : ''}`
-    + (now ? sec('Now') + grp(now) : '') + sec(`Today · ${left()} h left`) + grp(claims(G.daily, GOALS_DAILY, 'd')) + sec('This week') + grp(claims(G.weekly, GOALS_WEEKLY, 'w'))
+    + (now || lvRow ? sec('Now') + grp(now + lvRow) : '') + sec(`Today · ${left()} h left`) + grp(claims(G.daily, GOALS_DAILY, 'd')) + sec('This week') + grp(claims(G.weekly, GOALS_WEEKLY, 'w'))
     + sec('Long run') + grp((nDone < all.length ? fold('first', '🧭', 'First steps', `${nDone} of ${all.length}`, all.map((q) => line(q.desc, q.done ? tick : '', q.done)).join('')) : '')
       + fold('leg', '🏅', 'Legacy goals', `${legacyDone()} of ${LEGACY.length}`, leg + `<div class="phPad">Each gives ★ 15 and ⚙ 10. This town: ${DF().icon} ${DF().name}${modTag()}.</div>`)
       + fold('sig', '📻', 'The Signal', S.won ? 'Done' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}` : `${need.filter((q) => q[1]).length} of ${need.length}`, sig)
@@ -7523,6 +7545,7 @@ function goalsPhone() {
   showPanel('Goals'); const ib = $('ib');
   ib.querySelectorAll('[data-fold]').forEach((r) => { r.onclick = () => { const k = r.dataset.fold, o = goalsOpen[k] = !goalsOpen[k], x = r.nextElementSibling; r.classList.toggle('open', o); r.setAttribute('aria-expanded', o); x.hidden = !o; if (o) x.scrollIntoView({ block: 'nearest' }); }; });
   ib.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => { const back = panelBack, bt = $('pBack').dataset.t, y = ib.scrollTop, [t, id] = el.dataset.claim.split(':'), g = ((t === 'd' ? G.daily : G.weekly) || []).find((q) => q.id === id); claimGoal(g, t === 'd' ? GOALS_DAILY : GOALS_WEEKLY); showGoals(); if (back) { panelBack = back; $('pBack').style.display = 'block'; if (bt) $('pBack').dataset.t = bt; } ib.scrollTop = y; }; });
+  { const lo = $('lvOpen'); if (lo) lo.onclick = () => { showUpgrade('rank'); panelBack = showGoals; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Goals'; }; }
   $('trOpen').onclick = () => { showWallet(showGoals); $('pBack').dataset.t = 'Goals'; }; { const lo = $('legOpen'); if (lo) lo.onclick = showLegacy; } { const gs = $('gSignal'); if (gs) gs.onclick = () => { closeP(); startFinale(); }; }
 }
 function showGoals() {
@@ -7531,7 +7554,7 @@ function showGoals() {
   const rows = first.map(([n, d, ok]) => `<div style="opacity:${ok ? .6 : 1}">${ok ? '✔' : '▶'} <b>${n}</b> — ${d}</div>`).join('')
     + GUIDE.map((g, i) => { const done = S.stage >= 2 && i < gi, cur = S.stage >= 2 && i === gi && !(S.guideW && lesOK()); return `<div style="opacity:${done ? .6 : cur ? 1 : .45};${cur ? 'border:1px solid #ffe38a;border-radius:4px;padding:3px;margin:2px 0' : ''}">${done ? '✔' : cur ? '▶' : '·'} <b>${g.name}</b> — ${g.desc}${cur ? `<br><small>${g.hint}</small><br><small>Reward: +${g.parts} scrap, +${g.parts * 2} wood, +${g.ren} Renown</small>` : ''}</div>`; }).join('');
   legacyCheck(); const lg = `<div class="card" style="margin-top:8px"><b>🏅 Legacy goals</b> <span class="sm">${legacyDone()}/${LEGACY.length} · ${DF().icon} ${DF().name}${modTag()}</span>${LEGACY.map((g) => { const d = (S.legacy || {})[g.id], [a, b] = g.prog(); return `<div style="opacity:${d ? .6 : 1}">${d ? '✔' : g.icon} <b>${g.name}</b> — ${g.desc} <span class="sm">${d ? 'day ' + d : Math.min(a, b) + '/' + b}</span></div>`; }).join('')}<div class="sm">Each: +15 Renown, +10 scrap.</div></div>
-    <div class="card"><b>📻 The Signal</b><div class="sm">${S.won ? `The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.` : S.finale ? `Final stand under way: night ${S.finale.night} of ${FINALE_NIGHTS}. Hold out until dawn after night ${FINALE_NIGHTS}.` : `Reach ★5 and finish ${LEGACY_NEED} legacy goals, build a Radio Tower with a running Generator, then call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending and your score. (★${S.rank}/5 · ${legacyDone()}/${LEGACY_NEED} goals · ${radioOk() ? '📻 radio on air' : world.buildings.some((b) => b.type === 'radio') ? '📻 radio needs power' : '📻 no Radio Tower yet'})`}</div>${signalReady() ? '<button class="act go" id="gSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
+    <div class="card"><b>📻 The Signal</b><div class="sm">${S.won ? `The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.` : S.finale ? `Final stand under way: night ${S.finale.night} of ${FINALE_NIGHTS}. Hold out until dawn after night ${FINALE_NIGHTS}.` : `Reach Haven level ${FINAL_LVL} and finish ${LEGACY_NEED} legacy goals, build a Radio Tower with a running Generator, then call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending and your score. (Level ${S.lvl || 1}/${FINAL_LVL} · ${legacyDone()}/${LEGACY_NEED} goals · ${radioOk() ? '📻 radio on air' : world.buildings.some((b) => b.type === 'radio') ? '📻 radio needs power' : '📻 no Radio Tower yet'})`}</div>${signalReady() ? '<button class="act go" id="gSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
   $('ib').innerHTML = goalsHtml() + (gi >= GUIDE.length ? lg + rows : rows + lg) + trophyCard() + legacyCard() + (S.mission ? `<br><b>Mission:</b> ${S.mission.name} — ${S.mission.desc} (${Math.floor(S.mission.progress)}/${S.mission.goal})` : '') + '<br><button class="act" id="gLog">📜 Event log</button>';
   showPanel(); $('gLog').onclick = showLog; { const tb = $('trOpen'); if (tb) tb.onclick = showTrophies; } { const lo = $('legOpen'); if (lo) lo.onclick = showLegacy; } $('ib').querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => { const [t, id] = el.dataset.claim.split(':'), G = S.goals || {}, g = (t === 'd' ? G.daily : G.weekly || []).find((q) => q.id === id); claimGoal(g, t === 'd' ? GOALS_DAILY : GOALS_WEEKLY); showGoals(); }; }); const gs = $('gSignal'); if (gs) gs.onclick = () => { closeP(); startFinale(); };
 }
@@ -8355,25 +8378,18 @@ const RANK_REQ = [null, { ren: 60, flow: 2, events: 1, build: 'canteen', people:
 const lvlOfRank = (r) => 1 + 3 * Math.max(0, (r || 1) - 1);   /* the level where an old star rank begins */
 /* Owner, 22 Dec: "does it even make sense now to have people as part of the goal if the number of people is tie to the level?", then "Yes, make it a
    reward" on the card. people: how many a level has room for while newcomers are paced (up to level 5, paceFull in 12-people.js); no longer a goal.
-   up: buildings upgraded at least once, the goal from level 6. Tests: tools/balance/goal_dec22/results.md */
-const LV_MAX = 20, LV_REQ = [null, { people: 5, bld: 6 }, { people: 6, bld: 8 }, { people: 7, bld: 10 }, { people: 8, bld: 13 }, { people: 10, bld: 16 }, { people: 12, bld: 18, up: 1 }, { people: 13, bld: 21, up: 2 },
-  { people: 15, bld: 24, up: 3 }, { people: 16, bld: 26, up: 4 }, { people: 17, bld: 29, up: 5 }, { people: 19, bld: 32, up: 6 }, { people: 20, bld: 34, up: 7 }, { people: 21, bld: 37, up: 8 }, { people: 23, bld: 40, up: 9 },
-  { people: 25, bld: 43, up: 10 }, { people: 27, bld: 46, up: 11 }, { people: 29, bld: 49, up: 12 }, { people: 31, bld: 52, up: 13 }, { people: 33, bld: 55, up: 14 }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
+   kinds: different kinds of building, up to level 15 (24 Dec: a count of buildings asked for twelve wells). up: buildings upgraded at least once.
+   tr: [how many people, job levels each gained here]. Tests: tools/balance/goal_dec22/results.md, docs/project/08-BALANCE.md */
+const LV_MAX = 20, LV_REQ = [null, { people: 5, kinds: 4 }, { people: 6, kinds: 6 }, { people: 7, kinds: 8 },
+  { people: 8, kinds: 10 }, { people: 10, kinds: 14, tr: [3, 3] }, { people: 12, kinds: 17, up: 2, tr: [3, 4] }, { people: 13, kinds: 20, up: 4, tr: [4, 4] },
+  { people: 15, kinds: 23, up: 6, tr: [5, 4] }, { people: 16, kinds: 26, up: 8, tr: [6, 4] }, { people: 17, kinds: 28, up: 9, tr: [6, 5] }, { people: 19, kinds: 30, up: 10, tr: [7, 5] },
+  { people: 20, kinds: 31, up: 11, tr: [8, 5] }, { people: 21, kinds: 32, up: 12, tr: [9, 5] }, { people: 23, kinds: 33, up: 13, tr: [8, 6] }, { people: 25, tr: [9, 6] },
+  { people: 27, tr: [9, 7] }, { people: 29, tr: [10, 7] }, { people: 31, tr: [11, 7] }, { people: 33, tr: [12, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
 const ERAS = [{ n: 'I', name: 'The Camp', from: 1, to: 5 }, { n: 'II', name: 'The Settlement', from: 6, to: 10 }, { n: 'III', name: 'The Town', from: 11, to: 15 }, { n: 'IV', name: 'The City', from: 16, to: 20 }];
 const eraOf = (l = S.lvl || 1) => ERAS.find((e) => l >= e.from && l <= e.to) || ERAS[ERAS.length - 1];
 const rankOfLvl = (l) => Math.min(5, 1 + Math.floor((l - 1) / 3));
 const terrOfLvl = (l) => (l >= 16 ? 4 : l >= 11 ? 3 : l >= 7 ? 2 : l >= 4 ? 1 : 0);   /* 12x12 (L1-3), 16x18 (L4-6), 20x23 (L7-10), 24x26 (L11-15) */
-/* 3D.128 pacing (owner: the start should feel quick, later levels take effort and a check-in a day). Real hours per level; 3x faster while playing:
-   level 2 in 3 minutes of play, 3 in 6, 4 in 35, 5 in 50, 6 in 60; from 7 on it is a wait you come back to (3.5 h, 4 h, 6 h, 8 h, then 12 h, then 16 h in the City). */
-const LV_HOURS = [0, 0, 6, 12, 48, 60, 72, 84, 96, 108, 120, 144, 144, 144, 144, 144, 168, 168, 168, 168, 168];   /* 3D.166 owner (play-test round 1): the level timer counts GAME hours (1 game hour = 1000 ticks), the middle levels are shorter (L4 was ~126 game h, L5 ~180, L10 ~576), and renown can speed it up (LV_RUSH). Away time still counts: every AWAY_MIN_PER_H real minutes away = 1 game hour, with no cap */
-const LV_RUSH = 25;   /* renown for 12 game hours off the timer */   /* 3D.129 owner: levels 4 and 5 slowed (35 and 50 minutes of play, were 10 and 20) so rank 2 and its bigger hordes arrive around day 10-12, not day 6 */
-const lvHours = (to) => LV_HOURS[to] ?? 144;
-/* 3D.303 (Balance chat; owner, 22 Nov, Q1 of 16-OVERNIGHT: "Yes to your number about time"; rule 1 of 13-LONG-GAME, one pace for everyone): the level
-   timer counts REAL minutes, the same with the game open or closed (before: game hours, 36 times faster with the game open). Open, one tick is
-   1/60 s of real time (the clock trips already use, S.expClock); away, the real time away. Level 2 after 3 minutes, 3 after 10, 4 after an hour,
-   5 after 6 hours, then a real day a level to 10, a day and a half to 15, two and a half days to 20. Levels still wait on people and buildings. */
-const LV_MIN = [0, 0, 3, 10, 60, 360, 1440, 1440, 1440, 1440, 1440, 2160, 2160, 2160, 2160, 2160, 3600, 3600, 3600, 3600, 3600];
-const lvMs = (to) => (LV_MIN[to] ?? 2160) * 60000, LV_RUSH_MS = 2 * 3600000;   /* renown: LV_RUSH for 2 real hours off (12 game hours away before) */
+/* the level timers (3D.128, 3D.166, 3D.303) and the renown rush are gone: 14b-renown-levels.js */
 const needsBanner = (l = S.lvl || 1) => l === 5 || l === 10 || l === 15;   /* 3D.113 a Banner also opens the City era */
 const bannersFree = () => (S.banners || []).filter((b) => !b.used).length;
 const BANNER_ROUTES = { stronghold: { icon: '🏚', name: 'Stronghold Banner', how: 'Clear a stronghold (the Overrun Clinic on the Explore map)' }, faction: { icon: '⚔', name: 'Victory Banner', how: 'Beat a faction leader in a raid' },
@@ -8384,42 +8400,29 @@ const BANNER_ROUTES = { stronghold: { icon: '🏚', name: 'Stronghold Banner', h
 function oweIn(k, a, ms) { const o = { id: (S.owedN = (S.owedN || 0) + 1), k, a }; (S.owed = S.owed || []).push(o); setTimeout(() => owePay(o.id), ms); }
 function owePay(id) { const L = S.owed || [], i = L.findIndex((o) => o && o.id === id); if (i < 0) return; const o = L[i]; L.splice(i, 1); if (!L.length) delete S.owed; if (o.k === 'banner') earnBanner(...o.a); else if (o.k === 'veh' && VEH[o.a[0]] && !vehOf(o.a[0])) vehArrive(...o.a); }
 function owedLoad() { if (titleOn) return; for (const o of [...(S.owed || [])]) if (o) owePay(o.id); }
+/* the first Trading Post and the first Radio Tower raise a Banner; another of the same does not (24 Dec, Claude's playthrough: each extra one gave one more) */
+function civicNew(b) { S.civ = S.civ || {}; const had = S.civ[b.type] || world.buildings.some((x) => x !== b && x.type === b.type); S.civ[b.type] = 1; return !had; }
 function earnBanner(route, why) {   /* a Banner raised over the Haven; one is spent on each era gate */
   S.banners = S.banners || []; if (S.banners.some((b) => b.route === route && !b.used && route !== 'stronghold')) return false; const R = BANNER_ROUTES[route];
   S.banners.push({ route, day: S.day, used: false }); SFX('rankup'); renownGain(8, R.name); memAdd(route === 'ally' ? 'ally' : 'banner', route === 'ally' ? 'New friends' : R.name, why);
   showEventPopup({ stage: { scene: 'party', head: 'A Banner for the Haven!', icon: R.icon, badge: 'Banner', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `${R.name} raised: ${why}`, title: R.icon + ' ' + R.name.toUpperCase(), text: why + '<br>A Banner opens the next era of the Haven (level 5 → 6 and 10 → 11).' });
   checkRank(); return true;
 }
-function lvStepCheck(c) {   /* 3 small celebrated steps inside each level: a third, two thirds, then ready to upgrade */
-  if (!c || S.lvUp) return; const p = c.reduce((a, r) => a + (r.ok ? 1 : Math.min(1, (+r.have || 0) / Math.max(1, +r.need || 1))), 0) / c.length, st = p >= 1 ? 3 : p >= .66 ? 2 : p >= .33 ? 1 : 0;
-  if (st > (S.lvStep || 0)) { S.lvStep = st; if (st < 3) { banner(`🏁 LEVEL ${S.lvl + 1} · STEP ${st} OF 3`); renownGain(1 + st, 'Level step'); SFX('chime'); } }
-}
-function levelUpDone() {   /* the timer ran out: the Haven reaches the next level */
-  const u = S.lvUp; if (!u) return; S.lvUp = null; const from = S.lvl || 1; S.lvl = Math.min(LV_MAX, u.to); S.lvStep = 0; const oldRank = S.rank || 1; S.rank = Math.max(oldRank, rankOfLvl(S.lvl));
+function levelUpDone(u = S.lvUp) {   /* the Haven reaches the next level: { to, banner } */
+  if (!u) return; S.lvUp = null; const from = S.lvl || 1; S.lvl = Math.min(LV_MAX, u.to); S.lvStep = 0; S.rankReady = false; const oldRank = S.rank || 1; S.rank = Math.max(oldRank, rankOfLvl(S.lvl));
   if (u.banner) { const b = (S.banners || []).find((q) => !q.used); if (b) b.used = true; }
   const t = Math.max(S.terr || 0, terrOfLvl(S.lvl)); if (t !== (S.terr || 0)) { S.terr = t; Wd.setTerritory(t); Wd.bump(world); landGrewNote(); }
   const lines = [`Room to store more: food/water ${supplyCap()}, wood/stone ${matCap()}, scrap ${scrapCap()}`]; if (terrOfLvl(S.lvl) > terrOfLvl(from)) lines.unshift('🗺 The Haven claims more land (more zombies, from more directions)');
   if (eraOf(S.lvl) !== eraOf(from)) lines.unshift(`A new era begins: Era ${eraOf(S.lvl).n} · ${eraOf(S.lvl).name}`);
   if (S.rank > oldRank) { S.threat = threatNow(); rankReward(); S.mat += 4 + S.rank; for (const x of rankUnlocks(S.rank).filter((x) => !x.startsWith('+'))) lines.push(x); }
   else { S.food = keepCap(supplyCap(), S.food, 2, 'food'); S.water = keepCap(supplyCap(), S.water, 2, 'water'); S.mat += 2; }
-  SFX('rankup'); renownGain(4 + S.lvl, 'Haven Level ' + S.lvl); memAdd('level', `Haven level ${S.lvl}`, eraOf(S.lvl) !== eraOf(from) ? `Era ${eraOf(S.lvl).n} · ${eraOf(S.lvl).name}` : '');
+  SFX('rankup'); renownGain(4 + S.lvl, 'Haven Level ' + S.lvl, true); lqNow(true); lqDue = true; memAdd('level', `Haven level ${S.lvl}`, eraOf(S.lvl) !== eraOf(from) ? `Era ${eraOf(S.lvl).n} · ${eraOf(S.lvl).name}` : '');
   if (phoneOn()) { const w = updWhat(S.lvl, from, oldRank, true); showEventPopup({ title: 'Update complete', report: updCard(S.lvl, true, w), buttons: [{ label: 'OK', rec: true, fn: () => {} }] }); }   /* 3D.391 */
   else showEventPopup({ stage: { scene: 'party', head: 'The Haven grows!', icon: '🏡', badge: 'Level ' + S.lvl, hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `The Haven is now Level ${S.lvl}!`, chips: S.rank > oldRank ? rankUnlocks(S.rank).filter((x) => x.startsWith('Buildings')).map((x) => '🔓 ' + x.replace('Buildings: ', '')) : [], title: '🏡 HAVEN LEVEL ' + S.lvl, text: lines.map((x) => '• ' + esc(x)).join('<br>'), gains: S.rank > oldRank ? '+' + (4 + S.rank) + ' scrap' : '+2 scrap' });
   say('HAVEN LEVEL ' + S.lvl + '!', true);
   if (needsBanner() && !bannersFree()) { const how = 'The next level needs a Banner over the Haven. Two ways to raise one: clear the Overrun Clinic on the Explore map, or finish a Trading Post or a Radio Tower.'; radio('dj', ["A tip for camps on the way up: nobody takes a place seriously until there's a Banner over the gate.", 'Clear the Overrun Clinic, or finish a Trading Post or a Radio Tower, and raise one.'], { chat: [['Marcus', 'The next level needs a banner over the Haven.'], ['Marcus', 'We can clear the Overrun Clinic and take one, or build a Trading Post or a Radio Tower.']], key: 'banner', title: 'The next level needs a Banner', level: 'important', more: how }); logEvent('🚩 ' + how, 'important'); }   /* 3D.162 play-test: two testers sat at level 5 for 13 days without learning what a Banner is (it was only in the Upgrade screen) */ saveGame(); ui();
 }
-function lvFix() { const u = S.lvUp; if (u && !u.rt) { const f = u.total > 0 ? Math.max(0, u.left) / u.total : 0; u.total = lvMs(u.to); u.left = u.total * f; u.rt = true; delete u.gh; } }   /* 3D.303: a save from before keeps the share of the wait that was left, now in real time */
-function lvTick(ms) {   /* 3D.303: ms of real time */
-  if (!S.lvUp) return; lvFix(); S.lvUp.left -= ms; if (S.lvUp.left <= 0) levelUpDone();
-}
-const ghText = (h) => { h = Math.max(0, Math.ceil(h)); const d = Math.floor(h / 24), r = h % 24; return d ? `${d} day${d > 1 ? 's' : ''}${r ? ' ' + r + ' h' : ''}` : `${r} h`; };
-const rtText = (ms) => { const m = Math.max(0, Math.ceil(ms / 60000)); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} day${d > 1 ? 's' : ''}${h % 24 ? ' ' + (h % 24) + ' h' : ''}` : `${h} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`; };
-const lvLeftText = () => { if (!S.lvUp) return ''; lvFix(); return rtText(S.lvUp.left); };
-const lvRushCost = (ms) => Math.ceil(Math.max(0, ms) / LV_RUSH_MS - 1e-9) * LV_RUSH;
-function lvRush(all) {   /* spend renown: 12 game hours off, or finish now */
-  const u = S.lvUp; if (!u) return false; lvFix(); const h = all ? u.left : Math.min(LV_RUSH_MS, u.left), c = lvRushCost(h); if ((S.ren || 0) < c) { say(`Not enough renown: ${c} needed.`, true); return false; }
-  S.ren -= c; u.left -= h; say(`🏗 ${c} renown spent: the builders work through the night (${rtText(h)} sooner).`, true); if (u.left <= .01) levelUpDone(); saveGame(); ui(); return true;
-}
+function lvTick() { if (S.lvUp) levelUpDone(); if (!S.lqv && !titleOn) lvAdopt(); }   /* a town saved while a level timer was running (older builds) gets that level at once */
 const scrapCap = () => 100 + 25 * (S.lvl || 1) + 40 * storeTiers();   /* 3D.104 owner: stockpiles are limited by level */
 function rankUnlocks(r) {   /* V2.39: what reaching star r opens up (buildings, walls, events) and what it costs (threat) */
   const b = Object.entries(DEFS).filter(([, d]) => (d.rank || 1) === r).map(([k, d]) => d.name + (d.res && !researched(d.res) ? ` (after ${RESEARCH[d.res].name})` : ''));
@@ -8429,16 +8432,16 @@ function rankUnlocks(r) {   /* V2.39: what reaching star r opens up (buildings, 
   out.push(r > rankOfLvl(PACE_LVL - 1) && rankRoom() < NEW_MAX ? `Room for ${Math.min(NEW_MAX, rankRoom() + 4)} people (was ${rankRoom()}), and a newcomer hears of the Haven (needs a free bed)` : 'A newcomer hears of the Haven (needs a free bed)'); out.push('☠ Zombies grow with the town\'s level, not with the days: each level brings slightly bigger nights'); out.push(`+2 food, +2 water, everyone heals 25%`); out.push(`+${4 + r} scrap on upgrade`); return out;
 }
 
-const upgradedN = () => world.buildings.filter((b) => !b.burnt && DEFS[b.type] && DEFS[b.type].up).length;
+const upgradedN = () => world.buildings.filter((b) => DEFS[b.type] && DEFS[b.type].up).length;
 const roomLine = (nl) => { if (nl >= PACE_LVL) return ''; const n = LV_REQ[nl].people - LV_REQ[nl - 1].people; return `Room for ${n} more ${n === 1 ? 'person' : 'people'}`; };   /* what a level gives while newcomers are paced */
 function rankConds() {
-  if ((S.lvl || 1) >= LV_MAX) return null; const q = LV_REQ[S.lvl || 1]; if (!q) return null;
-  const nb = world.buildings.filter((b) => !b.burnt).length, nu = upgradedN();
-  const c = [
-    { k: 'bld', sic: 'home', short: 'Buildings', how: 'Any building counts, except burnt ones.', ic: 'living', name: 'Buildings standing', need: q.bld, have: nb, ok: nb >= q.bld, sub: 'any building counts; burnt ones don\'t until repaired' },
-  ];
-  if (q.up) c.push({ k: 'up', sic: 'build', short: 'Upgraded', how: hqTier() < 2 ? `Start with the ${DEFS[hqB() ? hqB().type : 'hq'].name}: tap it, then Upgrade. It counts too.` : 'Tap a building, then Upgrade. Each one counts once.', ic: 'haven', name: 'Buildings upgraded', need: q.up, have: nu, ok: nu >= q.up, sub: 'tap a building, then Upgrade; each one counts once' });
+  if ((S.lvl || 1) >= LV_MAX) return null; const q = lvPlan((S.lvl || 1) + 1), c = [], wrecks = world.buildings.filter((b) => b.burnt).length;
+  if (q.bld) { const n = world.buildings.length; c.push({ k: 'bld', sic: 'home', short: 'Buildings', how: wrecks ? 'Wrecks count too, but repair them.' : 'Any building counts.', ic: 'living', name: 'Buildings', need: q.bld, have: n, ok: n >= q.bld, sub: 'any building counts' }); }
+  if (q.kinds) { const n = kindsN(), left = n >= q.kinds ? [] : kindsLeft(); c.push({ k: 'kinds', sic: 'home', short: 'Kinds', how: n >= q.kinds ? '' : left.length ? `Not built yet: ${left.slice(0, 3).join(', ')}.` : `Upgrade the ${DEFS[hqB() ? hqB().type : 'hq'].name} to open more.`, ic: 'living', name: 'Kinds of building', need: q.kinds, have: n, ok: n >= q.kinds, sub: 'different buildings; a wreck still counts' }); }
+  if (q.up) { const nu = upgradedN(); c.push({ k: 'up', sic: 'build', short: 'Upgraded', how: hqTier() < 2 ? `Start with the ${DEFS[hqB() ? hqB().type : 'hq'].name}: tap it, then Upgrade. It counts too.` : 'Tap a building, then Upgrade. Each one counts once.', ic: 'haven', name: 'Buildings upgraded', need: q.up, have: nu, ok: nu >= q.up, sub: 'tap a building, then Upgrade; each one counts once' }); }
+  if (q.tr) { const h = trnReach(q.tr[1]); c.push({ k: 'tr', sic: 'people', short: 'Trained', how: h >= q.tr[0] ? '' : 'People gain job levels by working. It still counts if you lose them.', ic: 'living', name: 'People trained here', need: q.tr[0], have: h, ok: h >= q.tr[0], lv: q.tr[1], sub: `${q.tr[1]} job levels gained in town each` }); }
   if (needsBanner()) c.push({ k: 'banner', sic: 'flag', short: 'Banner', ic: 'rating', name: 'A Banner over the Haven', need: 1, have: bannersFree(), ok: bannersFree() > 0, sub: 'opens the next era: ' + Object.values(BANNER_ROUTES).map((r) => r.icon + ' ' + r.how).join(' · ') });
+  { const s = lqSum(); if (s) c.push({ k: 'ren', sic: 'star', short: 'Renown', how: '', ic: 'rating', name: 'Renown this level', need: s.bar, have: s.tot, ok: s.tot >= s.bar, sub: 'everyday renown fills part of the bar; goals and deeds fill the rest' }); }
   return c;
 }
 /* 3D.391 (W249, fun idea 10; owner, 23 Nov: "I like 1 to 6"; 27 Nov: "Yes push and publish. Next"): a level-up as the phone's software update.
@@ -8457,22 +8460,21 @@ function updWhat(nl, from, rk = S.rank || 1, done = false) {
 const UPD_JOKES = ['Known issue: zombies. Still.', 'Removed: nothing. Added: more of everything, including trouble.', 'Fixes the leaking roof. Introduces two new leaks.', 'Now 12% more haven per haven.', 'Please do not turn off your Haven during the update.'];
 function updCard(nl, done, list) {
   const j = UPD_JOKES[(nl + (done ? 2 : 0)) % UPD_JOKES.length];
-  return `<div class="upHd"><span class="upIc">${appTile('town', 40)}</span><div class="upT"><small>${done ? 'Update complete' : 'Update ready'}</small><b>Haven ${nl}</b><span>${done ? `Installed · Day ${S.day}` : `Haven Works · takes ${rtText(lvMs(nl))}`}</span></div></div>`
+  return `<div class="upHd"><span class="upIc">${appTile('town', 40)}</span><div class="upT"><small>${done ? 'Update complete' : 'Update ready'}</small><b>Haven ${nl}</b><span>${done ? `Installed · Day ${S.day}` : 'Haven Works · ready to install'}</span></div></div>`
     + `<div class="phSec">What's new</div><div class="phCard">${list.map((x) => `<div class="phR upR"><span class="upDot"></span><span class="k">${esc(x)}</span></div>`).join('')}</div><div class="rpQ">${j}</div>`;
 }
 function updReady() {
   const nl = (S.lvl || 1) + 1; if (!phoneOn() || S.lvUp || (S.lvl || 1) >= LV_MAX) return;
-  showEventPopup({ title: 'Update ready', report: updCard(nl, false, updWhat(nl, S.lvl || 1)), buttons: [{ label: 'Later', fn: () => {} }, { label: 'Update now', rec: true, fn: () => { upgradeTown(); } }] });
+  showEventPopup({ title: 'Update ready', report: updCard(nl, false, updWhat(nl, S.lvl || 1)), buttons: [{ label: 'Later', fn: () => {} }, { label: 'Level up', rec: true, fn: () => { upgradeTown(); } }] });
 }
 function checkRank() {
-  const c = rankConds(); if (!c) return; lvStepCheck(c); const ok = c.every((r) => r.ok);
+  const c = rankConds(); if (!c) return; const ok = c.every((r) => r.ok);
   if (ok && !S.rankReady && !S.lvUp) { S.rankReady = true; if (phoneOn()) { if (townBusy()) S.updOwe = 1; else updReady(); } else { banner('🏡 THE HAVEN CAN REACH LEVEL ' + ((S.lvl || 1) + 1)); say('Ready for the next level: open Upgrade (tap the Renown wheel or Town) to start it.', true); } }
   if (!ok) { S.rankReady = false; delete S.updOwe; } ui();
 }
-function upgradeTown() {   /* 3D.104 starts the level-up timer; the level arrives when it runs out */
+function upgradeTown() {   /* the player's tap: the level comes at once */
   const c = rankConds(); if (!c || !c.every((r) => r.ok) || S.lvUp) return false; const to = (S.lvl || 1) + 1;
-  S.lvUp = { to, left: lvMs(to), total: lvMs(to), rt: true, banner: needsBanner() }; S.rankReady = false; S.lvStep = 3;
-  SFX('build'); banner('🏗 UPGRADING TO LEVEL ' + to); say(`The Haven is working toward level ${to}: ${lvLeftText()} in real time (it keeps going while the app is closed, and renown can speed it up).`, true); saveGame(); ui(); return true;
+  levelUpDone({ to, banner: needsBanner() }); return true;
 }
 /* V2.33 town events (like DV2's): cost supplies, run for a few hours, give Renown and mood, and count toward the next star */
 const TOWN_EVENTS = {
@@ -8491,7 +8493,7 @@ function holdEvent(k) {
   S.lastEventDay = S.day; S.eventsHeld = (S.eventsHeld || 0) + 1; S.eventOn = { k, until: nowH() + e.hours };
   for (const q of S.sv) { if (q.hp <= 0) continue; q.sat += e.sat; moodAdd(q, e.sat, e.name); if (k === 'feast') q.hunger = Math.max(0, q.hunger - 40); if (e.train) { q.tp = q.tp || {}; const st = (JOB_STATS[q.job] || ['str'])[0]; q.tp[st] = (q.tp[st] || 0) + e.train; } }
   if (e.gain) for (const [r, v] of Object.entries(e.gain)) S[r] += v;
-  renownGain(e.ren, e.name); SFX('event'); banner(e.icon + ' ' + e.name.toUpperCase()); say(e.name + ' is on! ' + e.desc, true); if (e.banner) oweIn('banner', ['community', `${S.sv.length} people turned out for the ${e.name}. The Haven is a town now.`], 900); checkRank(); return true;
+  deed('ev'); deed('ev:' + k); renownGain(e.ren, e.name); SFX('event'); banner(e.icon + ' ' + e.name.toUpperCase()); say(e.name + ' is on! ' + e.desc, true); if (e.banner) oweIn('banner', ['community', `${S.sv.length} people turned out for the ${e.name}. The Haven is a town now.`], 900); checkRank(); return true;
 }
 const evMood = () => (S.sv.length ? S.sv.reduce((a, q) => a + (q.sat || 0), 0) / S.sv.length : 0);
 function evLock(e) { if (e.lvl && (S.lvl || 1) < e.lvl) return `Opens at Haven level ${e.lvl}`; if (e.people && S.sv.length < e.people) return `Needs ${e.people} people (you have ${S.sv.length})`; if (e.mood && evMood() < e.mood) return `Needs average mood ♥${e.mood} (now ♥${Math.round(evMood())})`; if (e.banner && (S.banners || []).some((b) => b.route === 'community' && !b.used)) return 'A Community Banner is already flying'; return ''; }
@@ -8506,12 +8508,11 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
   if (upTab === 'rank') {
     h += `<div class="ribbon"><div class="rname">${esc(S.townName || 'The Haven')}</div><div class="rstars" style="font-size:22px;letter-spacing:0">Level ${S.lvl || 1} <span style="font-size:15px;opacity:.85">· Era ${eraOf().n}: ${eraOf().name}</span></div></div>`
       + `<div class="card"><div class="row" style="gap:3px">${Array.from({ length: LV_MAX }, (_, i) => `<span style="flex:1;height:9px;border-radius:3px;background:${i < (S.lvl || 1) ? 'var(--gold)' : 'rgba(255,255,255,.15)'};${[4, 9].includes(i) ? 'margin-right:5px' : ''}"></span>`).join('')}</div><div class="sm">Banners: ${(S.banners || []).length ? S.banners.map((b) => BANNER_ROUTES[b.route].icon + (b.used ? ' (raised)' : ' (ready)')).join(' ') : 'none yet'}</div></div>`;
-    if (S.lvUp) { const f = 1 - S.lvUp.left / S.lvUp.total; h += `<div class="card"><b>🏗 Upgrading to level ${S.lvUp.to}</b>${progRow('Done', Math.round(f * 100), 100)}<div class="sm">${lvLeftText()} left, in real time (it keeps going while the app is closed, at the same pace).</div><div style="display:flex;gap:6px;margin-top:6px">${S.lvUp.left > LV_RUSH_MS ? `<button class="act" id="uRush" ${(S.ren || 0) >= lvRushCost(LV_RUSH_MS) ? '' : 'disabled'}>⏩ 2 h sooner · ${lvRushCost(LV_RUSH_MS)} renown</button>` : ''}<button class="act go" id="uRushAll" ${(S.ren || 0) >= lvRushCost(S.lvUp.left) ? '' : 'disabled'}>Finish now · ${lvRushCost(S.lvUp.left)} renown</button></div></div>`; }
     if (!c) h += '<div class="card" style="text-align:center">The Haven is at the highest level.</div>';
     else {
-      if (!S.lvUp) h += `<div class="conds"><div class="ctitle">Level ${(S.lvl || 1) + 1} · step ${Math.min(3, S.lvStep || 0)} of 3</div>` + c.map((r) => `<div class="crow"><span class="cic">${uiIcon(r.ic)}</span><span class="cname">${r.name}${r.sub ? `<small>${r.sub}</small>` : ''}</span>${r.wide ? '' : `<span class="cneed">${r.need}</span>`}<span class="chave${r.wide ? ' wide' : ''}">${r.have}</span><span class="cok ${r.ok ? 'y' : 'n'}">${r.ok ? '✔' : '✘'}</span></div>`).join('') + '</div>';
-      { const nl = (S.lvl || 1) + 1, nr = rankOfLvl(nl), un = nr > (S.rank || 1) ? rankUnlocks(nr) : [`+2 scrap, +2 food, +2 water`]; if (terrOfLvl(nl) > terrOfLvl(S.lvl || 1)) un.unshift('More land for the Haven'); if (roomLine(nl)) un.unshift(roomLine(nl)); un.push(`Upgrade time ${rtText(lvMs(nl))}, in real time (renown can speed it up)`); h += `<div class="card"><b>Level ${nl} brings</b>${un.map((x) => `<div class="sm">• ${esc(x)}</div>`).join('')}</div>`; }
-      if (!S.lvUp) h += `<div style="text-align:center"><button class="act go" id="uDo" ${c.every((r) => r.ok) ? '' : 'disabled'}>Start upgrading to level ${(S.lvl || 1) + 1}</button></div>`;
+      h += levelHtmlOld(c);
+      { const nl = (S.lvl || 1) + 1, nr = rankOfLvl(nl), un = nr > (S.rank || 1) ? rankUnlocks(nr) : [`+2 scrap, +2 food, +2 water`]; if (terrOfLvl(nl) > terrOfLvl(S.lvl || 1)) un.unshift('More land for the Haven'); if (roomLine(nl)) un.unshift(roomLine(nl)); h += `<div class="card"><b>Level ${nl} brings</b>${un.map((x) => `<div class="sm">• ${esc(x)}</div>`).join('')}</div>`; }
+      h += `<div style="text-align:center"><button class="act go" id="uDo" ${c.every((r) => r.ok) ? '' : 'disabled'}>${lvBtnText(c)}</button></div>`;
     }
   } else {
     const done = (S.lastEventDay ?? -1) >= S.day;
@@ -8523,16 +8524,8 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
      how. The Banner's ways have their own page, and Events are opened from Town. Same ids as before. */
   if (phoneOn()) { const sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => `<div class="phCard">${x}</div>`, L = S.lvl || 1, nl = L + 1, ch = `<i class="phChv">${phG('ch', 14)}</i>`, I = (n, z = 24) => (window.ZHIcons ? ZHIcons.svg(n, z) : ''); h = '';
     if (upTab === 'rank') {
-      if (S.lvUp) { const f = 1 - S.lvUp.left / S.lvUp.total;
-        h += grp(`<div class="phR phBar"><b class="w">Upgrading</b><span class="phBarT"><i style="width:${Math.round(f * 100)}%;background:#c6ff4d"></i></span><em>${lvLeftText()} left</em></div>`)
-          + (S.lvUp.left > LV_RUSH_MS ? `<button class="act phWide" id="uRush" ${(S.ren || 0) >= lvRushCost(LV_RUSH_MS) ? '' : 'disabled'}>2 h sooner · ${lvRushCost(LV_RUSH_MS)} renown</button>` : '')
-          + `<button class="act go phWide" id="uRushAll" ${(S.ren || 0) >= lvRushCost(S.lvUp.left) ? '' : 'disabled'}>Finish now · ${lvRushCost(S.lvUp.left)} renown</button>`; }
       if (!c) h += grp('<div class="phR"><span class="k">Highest level reached</span></div>');
-      else {
-        if (!S.lvUp) { const left = c.filter((r) => !r.ok).length;
-          h += grp(c.map((r) => `<div class="upG${r.ok ? ' ok' : ''}" data-goal="${r.k}" role="button"><div class="upL"><span class="ic">${I(r.sic)}</span><b>${r.short}</b><span class="upN">${r.ok ? '✓' : r.k === 'banner' ? `${Object.keys(BANNER_ROUTES).length} ways ›` : `${Math.max(1, r.need - r.have)} more`}</span></div><span class="phBarT"><i style="width:${r.ok ? 100 : Math.round(Math.min(1, r.have / Math.max(1, r.need)) * 100)}%"></i></span>${r.k === 'banner' ? '' : `<small class="dt">${r.how}</small>`}</div>`).join(''))
-            + upBrings(nl, L) + `<button class="act go phWide phPin" id="uDo" ${left ? 'disabled' : ''}>${left ? `${left} goal${left === 1 ? '' : 's'} left` : `Upgrade · takes ${rtText(lvMs(nl))}`}</button>`; }
-        else h += upBrings(S.lvUp.to, L); }
+      else h += levelHtml(c) + upBrings(nl, L) + `<button class="act go phWide phPin" id="uDo" ${c.every((r) => r.ok) ? '' : 'disabled'}>${lvBtnText(c)}</button>`;
     } else if (upTab === 'banner') { const W = { stronghold: ['fort', 'Clear a stronghold', () => showExplore()], faction: ['fight', 'Beat a faction leader', () => showExplore()], ally: ['people', 'Make an ally', () => showMessages()], civic: ['radio', 'Build a Trading Post or Radio Tower', () => showBuild()], community: ['party', "Hold the Founders' Festival", () => showUpgrade('events')] };
       showUpgrade.way = W; h += grp(Object.keys(BANNER_ROUTES).map((k) => { const lk = k === 'community' && (L < TOWN_EVENTS.festival.lvl); return `<div class="phR upW${lk ? ' off' : ''}" ${lk ? '' : `data-way="${k}" role="button"`}><span class="ic">${I(W[k][0])}</span><span class="k">${W[k][1]}</span>${lk ? `<span class="v">Level ${TOWN_EVENTS.festival.lvl}</span>` : ch}</div>`; }).join(''))
         + '<div class="phFootN">One is enough. It opens the next era.</div>';
@@ -8542,12 +8535,13 @@ function showUpgrade(tab) {   /* the DV2-style Upgrade Town screen */
           return `<div class="phR tall phEv${can ? '' : ' off'}" data-goal="ev" role="button"><span class="phEvI">${e.icon}</span><span class="tx"><b>${e.name}</b><small class="m">+${e.ren} renown</small>${why ? `<small class="bad">${why}</small>` : ''}<small class="dt">${e.desc}<br>${e.hours} h${e.gain ? ' · you get ' + costText(e.gain) : ''}</small></span><button class="act${can ? ' go' : ''}" data-ev="${k}" ${can ? '' : 'disabled'}>${lk ? 'Locked' : costText(e.cost)}</button></div>`; }).join('')); }
     $('ib').innerHTML = `<div class="phUp">${h}</div>`;
     if (upTab === 'banner') { showPanel('Raise a Banner', () => showUpgrade('rank')); $('pBack').dataset.t = 'Goals'; }
-    else { showPanel(upTab === 'events' ? 'Events' : c || S.lvUp ? `Level ${S.lvUp ? S.lvUp.to : nl}` : `Level ${L}`, () => showTown('overview')); $('pBack').dataset.t = 'Town'; }
+    else { showPanel(upTab === 'events' ? 'Events' : c ? `Level ${nl}` : `Level ${L}`, () => showTown('overview')); $('pBack').dataset.t = 'Town'; }
     $('ib').querySelectorAll('[data-goal]').forEach((e) => { e.onclick = (ev) => { if (ev.target.closest('button')) return; if (e.dataset.goal === 'banner') { if (!e.classList.contains('ok')) showUpgrade('banner'); } else e.classList.toggle('open'); }; });
+    $('ib').querySelectorAll('[data-go]').forEach((e) => { e.onclick = () => DEED_GO[e.dataset.go](); });
     $('ib').querySelectorAll('[data-way]').forEach((e) => { e.onclick = () => showUpgrade.way[e.dataset.way][2](); });
   } else { $('ib').innerHTML = h; showPanel('Upgrade Town'); }
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showUpgrade(b.dataset.tab); });
-  const u = $('uDo'); if (u) u.onclick = () => { if (upgradeTown()) showUpgrade('rank'); }; for (const [id, all] of [['uRush', false], ['uRushAll', true]]) { const b = $(id); if (b) b.onclick = () => { lvRush(all); showUpgrade('rank'); }; }
+  const u = $('uDo'); if (u) u.onclick = () => { if (upgradeTown()) showUpgrade('rank'); }; { const g = $('uGift'); if (g) g.onclick = showGift; }
   $('ib').querySelectorAll('[data-ev]').forEach((b) => { b.onclick = () => { if (holdEvent(b.dataset.ev)) showUpgrade('events'); }; });
 }
 /* 3D.386: a declined ally call stays in Needs you as "Missed call · <who>", with their words in the event log as the voicemail and Call back,
@@ -8584,7 +8578,6 @@ function liveItems() {
   const t = S.trip; if (t) { const now = expNow(), end = t.phase === 'back' ? (t.backAt || now) : t.t0 + t.dur + t.dur * .3, left = Math.max(0, (end - now) / EXP_HMS), D = EXP_DEFS[t.dest] || {};
     o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'} · ${t.members.length} ${t.members.length === 1 ? 'person' : 'people'}`,
       faces: t.members, bar: Math.max(0, Math.min(1, 1 - left / Math.max(.1, (end - t.t0) / EXP_HMS))), ends: [D.name || 'Out', 'Haven'], go: () => $('mExp').click() }); }
-  if (S.lvUp) { lvFix(); o.push({ k: 'level', sign: 'town', col: '#ffd54a', ms: S.lvUp.left, title: `Haven level ${S.lvUp.to}`, sub: 'Upgrading', bar: 1 - S.lvUp.left / Math.max(1, S.lvUp.total), go: () => showUpgrade('rank') }); }
   cmdLive(o);   /* 3D.449 Take command: an attack on the town comes first */
   return o;
 }
@@ -8780,7 +8773,7 @@ function foodPop() {
 }
 function ui() {
   if (performance.now() - (ui.adv || 0) > 1500) { ui.adv = performance.now(); try { advisorUpdate(); } catch (e) { /* never block the HUD */ } }
-  { const n = rankRules[S.rank], pv = rankRules[S.rank - 1] || { ren: 0 }, bar = $('renBar'); if (bar) { const rc = rankConds(); bar.style.width = (rc && rc.length ? Math.round(100 * rc.reduce((a, r) => a + (r.ok ? 1 : Math.min(1, (+r.have || 0) / Math.max(1, +r.need || 1))), 0) / rc.length) : 100) + '%'; }   /* audit: the bar fills toward the next rank's conditions (people + buildings), not old Renown thresholds */ if (bar) $('gauge').style.setProperty('--p', parseFloat(bar.style.width) || 0); } { const tn = tinsNow(), ts = $('tinsS'); $('food').textContent = Math.floor(S.food) - (S.eat === 'none' ? 0 : tn); if (ts) { ts.style.display = S.tins == null ? 'none' : ''; $('tins').textContent = tn; } }   /* story job 1 (W291): fresh food and tins shown apart; a town from before has no tins */ $('water').textContent = Math.floor(S.water); $('mat').textContent = Math.floor(S.mat); { const rr = $('rare'); if (rr) supplyChip(rr); } { const w = $('wood'); if (w) w.textContent = Math.floor(S.wood || 0); const sn = $('stone'); if (sn) { sn.textContent = Math.floor(S.stone || 0); sn.parentNode.style.display = (S.stone || 0) > 0 || hqTier() >= 2 ? '' : 'none'; } } $('ren').textContent = S.ren; $('rank').textContent = 'Lv ' + (S.lvl || 1); $('gauge').classList.toggle('ready', !!S.rankReady); $('threat').textContent = S.threat;
+  { const n = rankRules[S.rank], pv = rankRules[S.rank - 1] || { ren: 0 }, bar = $('renBar'); if (bar) { const rc = rankConds(); const s = rc && lqSum(); bar.style.width = (s ? Math.round(100 * s.tot / s.bar) : 100) + '%'; }   /* the level's own renown bar */ if (bar) $('gauge').style.setProperty('--p', parseFloat(bar.style.width) || 0); } { const tn = tinsNow(), ts = $('tinsS'); $('food').textContent = Math.floor(S.food) - (S.eat === 'none' ? 0 : tn); if (ts) { ts.style.display = S.tins == null ? 'none' : ''; $('tins').textContent = tn; } }   /* story job 1 (W291): fresh food and tins shown apart; a town from before has no tins */ $('water').textContent = Math.floor(S.water); $('mat').textContent = Math.floor(S.mat); { const rr = $('rare'); if (rr) supplyChip(rr); } { const w = $('wood'); if (w) w.textContent = Math.floor(S.wood || 0); const sn = $('stone'); if (sn) { sn.textContent = Math.floor(S.stone || 0); sn.parentNode.style.display = (S.stone || 0) > 0 || hqTier() >= 2 ? '' : 'none'; } } $('ren').textContent = S.ren; $('rank').textContent = 'Lv ' + (S.lvl || 1); $('gauge').classList.toggle('ready', !!S.rankReady); $('threat').textContent = S.threat;
   { const mb = $('mExp'); if (mb) { leadsTidy(); const n = (S.leads || []).length; mb.classList.toggle('dim', !n && !S.trip); mb.dataset.badge = !S.trip && n ? n : ''; } }
   $('clock').textContent = (`${S.weather ? WX_ICON[S.weather.kind] || "🌧" : seasonOf().icon} DAY ${S.day} · ${String(S.hour).padStart(2, '0')}:00`);
   {   /* 3D.159 the UX study: a visible countdown to night. From 17:00 "Night in 3h", amber at dusk (19:00), blue through the night */
@@ -8915,6 +8908,167 @@ function slHour() {
   if (S.hour === 8 && C.dug && S.day > C.dug) { delete C.dug; if (slFac('green')) facText('green', ['Heard you dug a hole. Gran says come to supper.']); }
   if (S.hour === 19 && C.keep && S.day > C.keep) { delete C.keep; const q = pickSv((x) => !HV_CAST[x.name.split(' ')[0]]), t = 'What were you four whispering about last night?'; if (q) { bark(q, null, {}, { line: t, pri: 3, f: 400 }); hvLog(q.name.split(' ')[0], t); } }
   if (S.hour === 9 && C.loft > S.day) for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 2); moodAdd(q, -2, 'the week without the two beds'); }
+}
+/* ---------------- levels from renown and deeds ----------------
+   Owner, 24 Dec: "i dont think we should time gate the level ... we use reknown as a gauge?" and "deed is good though, its just stuff player
+   should do an complete"; then "Yes, build it" on the plan. A level no longer waits on a clock (3D.303). Each level has a renown bar that starts
+   empty; a full bar, the must-do goals (and a Banner at 5, 10 and 15) and the player levels up at once. Renown is never spent. At one and two thirds
+   of the bar a gift: one of three. S.ren stays the town's whole renown (land and the Foundry look at it).
+   Owner, 24 Dec, later: "that is way too short", then "17 hours, in steps" on the card (plan: https://claude.ai/artifact/G2pj64FEhQq7dpazbgMZb1).
+   Step 1, about 9 hours at normal speed: levels 2 to 10 are longer, three deeds of six from level 6 to 10. Levels 11 to 20 keep their bars until their
+   new content comes (steps 2 and 3).
+   What fills a bar: everyday renown at most LV_EV of it, the must-do goals (LV_REQ: kinds of building, upgrades, people trained here) a fifth between
+   them, and the needed deeds the rest. One deed more than needed always fills what everyday renown still lacks, so nobody stops just short.
+   S.lq: the level being worked on { to, ev, must, done, base, gifts }. S.dc: how often each thing was ever done (deed()). S.lvGifts: gifts not picked yet.
+   S.trn: { person id: job levels gained in this town }, never lowered, also not by a death or a new job.
+   S.lqv, S.lvOld: a town from before finishes its level on the old goals (LV_OLD, OLD_BAR), then the new ones come in over three levels. */
+const LV_BAR = [0, 0, 40, 80, 250, 450, 800, 800, 800, 800, 800, 350, 350, 350, 350, 350, 500, 500, 500, 500, 500];
+const LV_NEED = (to) => (to >= 6 && to <= 10 ? 3 : 2), LV_EV = (to) => (to >= 6 && to <= 10 ? .4 : .5), LV_MUST = .2;
+const OLD_BAR = [0, 0, 40, 80, 120, 150, 250, 250, 250, 250, 250, 350, 350, 350, 350, 350, 500, 500, 500, 500, 500];
+const LV_OLD = [null, [6], [8], [10], [13], [16], [18, 1], [21, 2], [24, 3], [26, 4], [29, 5], [32, 6], [34, 7], [37, 8], [40, 9], [43, 10], [46, 11], [49, 12], [52, 13], [55, 14]];   /* buildings standing, buildings upgraded: the goals until 3D.671 */
+const lvPhase = (to) => (S.lvOld == null ? 1 : Math.max(0, Math.min(1, (to - 1 - S.lvOld) / 3)));   /* 0: the old goals; 1/3, 2/3; 1: the new ones */
+function lvPlan(to) {   /* { bar, need, ev, pay, bld, kinds, up, tr } of the level: how much renown, how many deeds, the most everyday renown, what a deed pays, the goals */
+  const p = lvPhase(to), R = LV_REQ[to - 1] || {}, O = LV_OLD[to - 1] || [0], mix = (a, b) => Math.round(a + (b - a) * p), bar = mix(OLD_BAR[to], LV_BAR[to]), need = p < .5 ? 2 : LV_NEED(to), share = p < .5 ? .5 : LV_EV(to);
+  const up = mix(O[1] || 0, R.up || 0), tr = R.tr ? Math.ceil(R.tr[0] * p) : 0;
+  return { bar, need, ev: bar * share, pay: Math.ceil(bar * (1 - LV_MUST - share) / need - 1e-6), bld: p ? 0 : O[0], kinds: Math.round((R.kinds || 0) * p), up: p && !R.up ? 0 : up, tr: tr ? [tr, R.tr[1]] : null };
+}
+function lvAdopt() {   /* once a town: which goals it is on. A town from before keeps its people's job levels as trained here */
+  if (S.lqv) return; S.lqv = 2; if ((S.lvl || 1) > 1) S.lvOld = S.lvl; if (!S.trn) { S.trn = {}; for (const q of S.sv) if ((q.l || 1) > 1) S.trn[q.id] = q.l - 1; }
+}
+function trnUp(q) { S.trn = S.trn || {}; S.trn[q.id] = (S.trn[q.id] || 0) + 1; deed('jl'); }   /* a job level gained in town (masteryCheck) */
+const trnReach = (n) => Object.values(S.trn || {}).filter((x) => x >= n).length;   /* how many people ever gained n job levels here */
+let kindOf = null;   /* a Tent, a Cabin and a Stone House are one kind */
+function bldKind(t) { if (!kindOf) { kindOf = {}; const from = {}; for (const [k, d] of Object.entries(DEFS)) if (d.next) from[d.next] = k; from.fuelburn = 'fuelstill'; for (const k in DEFS) { let r = k; while (from[r]) r = from[r]; kindOf[k] = r; } } return kindOf[t]; }
+const kindSkip = (t) => !DEFS[t] || t === 'pole' || t === 'bonfire';
+const kindsN = () => new Set(world.buildings.filter((b) => !kindSkip(b.type)).map((b) => bldKind(b.type))).size;   /* a wreck counts: it is still there, waiting for repair */
+const kindsLeft = () => { const h = new Set(world.buildings.map((b) => bldKind(b.type))); return Object.entries(DEFS).filter(([k, d]) => !kindSkip(k) && (!d.hidden || k === 'hq') && !h.has(bldKind(k)) && (d.tier || 1) <= hqTier() && (d.lvl || 1) <= (S.lvl || 1) && (bldKind(k) === k || k === 'fuelburn')).map(([, d]) => d.name); };
+const lvBar = (to) => lvPlan(to).bar;
+const dcN = (k) => (S.dc && S.dc[k]) || 0;
+const lqSince = (k) => dcN(k) - (((lqNow() || {}).base || {})[k] || 0);
+function deed(k, n = 1) { S.dc = S.dc || {}; S.dc[k] = (S.dc[k] || 0) + n; lqDue = true; }   /* something that can count for a deed was done; the next lqTick looks */
+let lqDue = false;
+const fenceUp = () => allWalls().filter((w) => !w.broken).length, stands = (k) => world.buildings.some((b) => b.type === k && !b.burnt);
+const facN = (f) => Object.values(S.fac || {}).filter((F) => F && f(F)).length;
+const nextBossText = () => { const d = (S.nextBoss || 0) - S.day; return S.bossOn != null || S.vanguard ? 'It is on now' : d <= 0 ? 'Next boss: tonight' : d === 1 ? 'Next boss: tomorrow' : `Next boss: in ${d} days`; };
+const evCost = (k) => Object.entries(TOWN_EVENTS[k].cost).map(([r, v]) => `${v} ${r === 'mat' ? 'scrap' : r}`).join(', ');
+/* the kinds of deed: t title, s the small line, n how many, have how many so far. A thing that can be done again counts from the moment the level
+   begins (lqSince). A thing that is done once (a building, an ally, a Hybrid) counts if it is already there, or it could never be done. go: a tap opens it. */
+const cnt = (k, t, s, n = 1, go = '') => ({ t, s, n, go, have: () => lqSince(k) }), own = (t, s, have, n = 1, go = '') => ({ t, s, n, go, have });
+const dBoss = (t, extra, k, n = 1) => ({ t, n, go: 'defense', have: () => lqSince(k), s: () => (extra ? extra + '. ' : '') + nextBossText() });
+const dDay = (extra, k) => cnt(k, 'Win a day horde' + extra, 'They come at 14:00', 1, 'defense');
+const dEvent = (k, s) => cnt('ev:' + k, (k === 'festival' ? 'Hold the ' : 'Hold a ') + TOWN_EVENTS[k].name, s || (() => evCost(k)), 1, 'events');
+const dBuild = (k, t, s) => own(t || 'Build a ' + DEFS[k].name, s || 'One that stands', () => (stands(k) ? 1 : 0), 1, 'build');
+const dTrip = (dest, t) => cnt('trip:' + dest, t, 'Finish a trip there', 1, 'explore');
+const fightersNow = () => S.sv.filter((q) => isFighter(q) && q.hp > 0), powerN = () => world.buildings.filter((b) => DEFS[b.type] && DEFS[b.type].power && powered(b)).length;
+const masteredN = () => Math.max(dcN('master'), S.sv.filter((q) => q.mastered).length), beatenN = () => facN((F) => F.beaten > 0);
+/* each level: at least four without a boss night, a horde, a stronghold or a raid (fight marks the others), none again within three levels */
+const fight = (d) => ({ ...d, fight: 1 }), dTrain = (n) => cnt('jl', `Gain ${n} job levels`, 'Between everyone, by working', n, 'people'), dLand = (n) => own('Claim more land', 'In Town', () => ((S.terr || 0) >= n ? 1 : 0));
+const dMade = (n) => ({ t: `Produce ${n} food and water`, s: 'From your own farms and wells', n, go: '', have: () => (S.produced || 0) - (((lqNow() || {}).base || {}).made || 0) });
+const dNem = () => ({ t: 'Beat a boss that came back', s: 'One that got away before', n: 1, go: 'defense', have: () => (S.nemKills || 0) - (((lqNow() || {}).base || {}).nem || 0) });
+const dStore = (n) => ({ t: `Stores ${n}% full`, s: 'Food and water, both', n, go: '', have: () => Math.floor(100 * Math.min(S.food, S.water) / Math.max(1, supplyCap())) });   /* no deed on daily goals: those come once a real day, which would be a clock again */
+const DEEDS = () => ({
+  2: [cnt('night', 'Get through the first night', 'Until 06:00', 1, 'defense'), own('Arm someone', 'Give one person a weapon and armour', () => (S.sv.some((q) => q.eq && q.eq.weapon && q.eq.armor) ? 1 : 0), 1, 'people'),
+    own('Put up 10 pieces of fence', 'On top of the old ones', () => Math.max(0, fenceUp() - lqNow().w), 10, 'build'), own('Welcome a newcomer', 'They come to the gate', () => { const I = lqNow().ids || []; return allIds().filter((i) => !I.includes(i)).length; })],
+  3: [cnt('trip', 'Finish a trip', 'Send a squad from Explore', 1, 'explore'), cnt('spikes', 'Set 2 Spike Strips', 'In Build, under Defence', 2, 'build'), dEvent('bonfire'), cnt('nightClean', 'A night with nobody down', 'Any night', 1, 'defense')],
+  4: [cnt('research', 'Finish a research project', 'At the Workbench or Workshop'), dTrip('lumberyard', 'Search the Lumber Yard'), dEvent('sports'), cnt('craft', 'Make an item or a tool', 'At the Workbench or Workshop'), fight(dBoss('Stand through a boss night', '', 'boss'))],
+  5: [own(`Build the ${DEFS.hq2.name}`, `Upgrade the ${DEFS.hq.name}`, () => (hqTier() >= 2 ? 1 : 0)), dEvent('feast'), cnt('spec', 'Train a Specialist', 'Someone at level 5 in their job', 1, 'people'), dLand(1), fight(dDay('', 'dh'))],
+  6: [cnt('trip:medium', 'Finish a medium-risk trip', 'High risk counts too', 1, 'explore'), dTrain(6), dStore(50), cnt('trade', 'Make a deal with the trader', 'They stay until 19:00'), dEvent('market'), fight(dBoss('A boss night, nobody lost', '', 'bossLost0'))],
+  7: [dTrip('mall', 'Search the Shopping Mall'), { t: 'Armour for every fighter', s: 'Two fighters or more', go: 'people', n: () => Math.max(2, fightersNow().length), have: () => fightersNow().filter((q) => q.eq && q.eq.armor).length }, dBuild('garage'), dMade(150), dTrip('pharmacy', 'Search the Pharmacy'), fight(dDay(', nobody down', 'dhDown0'))],
+  8: [own(`Build the ${DEFS.hq3.name}`, `Upgrade the ${DEFS.hq2.name}`, () => (hqTier() >= 3 ? 1 : 0)), cnt('research', 'Finish 2 research projects', 'At the Workshop', 2), dTrip('military', 'Search the Checkpoint'), dEvent('caravan'), cnt('craft', 'Make 3 items or tools', 'At the Workshop', 3), fight(dBoss('Stand through a boss night', '', 'boss'))],
+  9: [dEvent('festival', '12 people, mood 60'), dBuild('generator'), dLand(2), dTrip('gasstation', 'Search the Gas Station'), cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), fight(cnt('sh', 'Win a stronghold', 'From Explore', 1, 'explore'))],
+  10: [own('Arm 6 people', 'A weapon and armour each', () => S.sv.filter((q) => q.eq && q.eq.weapon && q.eq.armor).length, 6, 'people'), cnt('trip:highAll', 'A high-risk trip, all home', 'Everyone comes back', 1, 'explore'), dTrain(10), cnt('gB', 'Get a B in the Haven Review', 'Once a week'), own('Train a Hybrid', 'Level 10 in two jobs', () => Math.max(dcN('hyb'), hybsUsed()), 1, 'people'), fight(own('Clear Blackgate Prison', 'From Explore', () => ((S.shCleared || {}).prison ? 1 : 0), 1, 'explore'))],
+  11: [dBuild('hospital'), own('Restore a vehicle', 'Found on trips. Needs a Garage', () => ['pickup', 'van'].filter((k) => { const v = vehOf(k); return v && !v.waiting && !(v.restoring > 0); }).length, 1, 'explore'), dTrip('quarrysite', 'Search the Old Quarry'), dEvent('bonfire'), cnt('trade', 'Trade on 2 visits', 'Any deal with the trader', 2), fight(dBoss('A boss night, the walls hold', '', 'bossWall0'))],
+  12: [own('Power 3 buildings', 'All running at once', powerN, 3, 'build'), cnt('master', 'Master a job', 'Level 10 and all the practice', 1, 'people'), dEvent('sports'), dTrip('warehouse', 'Search the Warehouse District'), cnt('craft', 'Make 4 items or tools', 'At the Workshop', 4), fight(own('Beat a faction leader', 'In their camp or at your gate', beatenN, 1, 'explore'))],
+  13: [cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), dBuild('ammofactory', 'Build an Ammo Factory'), cnt('ev', 'Hold 3 events', 'One a day', 3, 'events'), dLand(3), fight(dDay('', 'dh')), fight(dNem())],
+  14: [cnt('trip:medium', 'Finish 3 hard trips', 'Medium or high risk', 3, 'explore'), dBuild('greenhouse'), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dMade(300), fight(dBoss('A boss night, nobody down', '', 'bossDown0'))],
+  15: [own('Make an ally', 'A faction that trusts you', () => facN((F) => F.ally)), cnt('trip', 'Finish 4 trips', 'Any place', 4, 'explore'), cnt('trip:highAll', '2 high-risk trips, all home', 'Everyone comes back', 2, 'explore'), dStore(60), fight(dBoss('Lead a boss night', 'Use Take command', 'bossLead'))],
+  16: [own('Train a second Hybrid', 'Level 10 in two jobs', () => Math.max(dcN('hyb'), hybsUsed()), 2, 'people'), own('Power 6 buildings', 'All running at once', powerN, 6, 'build'), dTrain(12), dEvent('market'), fight(cnt('crisis', 'Come through a town crisis', 'One comes every week'))],
+  17: [dBuild('townhall', 'Build the Town Hall'), dBuild('watertower', 'Build the Water Tower'), dTrip('mall', 'Search the Shopping Mall'), cnt('trade', 'Trade on 3 visits', 'Any deal with the trader', 3), fight(cnt('shSeason', 'Win a seasonal stronghold', 'One each season', 1, 'explore'))],
+  18: [dBuild('market', 'Build the Market Square'), cnt('ev', 'Hold 5 events', 'One a day', 5, 'events'), cnt('master', 'Master 2 more jobs', 'Level 10 and all the practice', 2, 'people'), cnt('spec', 'Train 3 Specialists', 'At level 5 in their job', 3, 'people'), fight(own('Beat a second faction leader', 'In their camp or at your gate', beatenN, 2, 'explore')), fight(dNem())],
+  19: [cnt('trip', 'Finish 5 trips', 'Any place', 5, 'explore'), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dTrip('military', 'Search the Checkpoint'), cnt('craft', 'Make 5 items or tools', 'At the Workshop', 5), fight(dBoss('Stand through 2 boss nights', '', 'boss', 2))],
+  20: [own('Make a second ally', 'A faction that trusts you', () => facN((F) => F.ally), 2), cnt('trip:highAll', '3 high-risk trips, all home', 'Everyone comes back', 3, 'explore'), dMade(500), dTrain(15), fight(cnt('sh', 'Clear 2 strongholds', 'Any two', 2, 'explore'))],
+});
+let deedCache = null;
+/* a deed that was already true when its level began (the Hospital stood long ago) is swapped for one of these, so every level has real work left in it. S.lq.alt: { deed: which one } */
+const ALTS = (to) => { const b = to > 10; return [cnt('trip', `Finish ${b ? 3 : 2} trips`, 'Any place', b ? 3 : 2, 'explore'), dMade(b ? 300 : 150), cnt('craft', `Make ${b ? 4 : 3} items or tools`, 'At the Workbench or Workshop', b ? 4 : 3), dTrain(b ? 10 : 6), cnt('ev', `Hold ${b ? 3 : 2} events`, 'One a day', b ? 3 : 2, 'events'), cnt('nightClean', 'Two nights with nobody down', 'Any nights', 2, 'defense')]; };
+const deedKin = (t) => (/^Make .*(item|tool)/.exec(t) ? 'craft' : /^Produce/.exec(t) ? 'made' : /job levels/.exec(t) ? 'jl' : /^Hold/.exec(t) ? 'ev' : /^Finish .*trip/.exec(t) ? 'trip' : t);
+let altFor = null;
+const deedsFor = (to) => { const D = (deedCache || (deedCache = DEEDS()))[to] || [], q = S.lq; if (!q || q.to !== to || !q.alt) return D; if (!altFor || altFor.q !== q || altFor.D !== D) { const A = ALTS(to); altFor = { q, D, L: D.map((d, i) => A[q.alt[i]] || d) }; } return altFor.L; };
+function deedSwap(q) {   /* a new level: which of its deeds are done already? */
+  const D = deedsFor(q.to), A = ALTS(q.to), alt = {}, kin = new Set(), old = D.map((d) => deedHave(d) >= deedNeed(d)); D.forEach((d, i) => { if (!old[i]) kin.add(deedKin(d.t)); });
+  D.forEach((d, i) => { if (!old[i]) return; for (let k = 0; k < A.length; k++) { const j = (S.altI || 0) % A.length; S.altI = j + 1; if (!kin.has(deedKin(A[j].t))) { kin.add(deedKin(A[j].t)); alt[i] = j; return; } } }); if (Object.keys(alt).length) q.alt = alt; altFor = null;
+}
+const deedNeed = (d) => (typeof d.n === 'function' ? d.n() : d.n), deedHave = (d) => { try { return Math.min(deedNeed(d), Math.max(0, d.have() || 0)); } catch (e) { return 0; } };
+function lqNow(make) {   /* the level being worked on. make: kept from now on; new when the town's level is another one (a level-up, an old save, a test). Only the running game makes one: while a town is still loading, its people and walls are not all there yet */
+  const to = (S.lvl || 1) + 1; if (to > LV_MAX) return null; const q = S.lq;
+  if (q && q.to === to && q.base) return q;
+  const n = { to, ev: 0, must: {}, done: {}, gifts: 0, base: { ...(S.dc || {}), made: S.produced || 0, nem: S.nemKills || 0 }, w: fenceUp(), up: upgradedN(), ids: to === 2 ? allIds() : [] };
+  if (make) { S.lq = n; if (to > 3) deedSwap(n); } return n;
+}
+const MUST_K = ['bld', 'kinds', 'up', 'tr'];
+const mustPay = (to) => { const P = lvPlan(to), k = MUST_K.filter((x) => P[x]), o = {}; for (const x of k) o[x] = P.bar * LV_MUST / k.length; return o; };
+function lqSum() {   /* { bar, ev, half, must, deeds, tot } */
+  const q = lqNow(); if (!q) return null; const P = lvPlan(q.to), bar = P.bar, half = P.ev, add = (o) => Object.values(o).reduce((a, x) => a + (x.p || 0), 0), must = add(q.must), deeds = add(q.done), ev = Math.min(half, q.ev || 0);
+  return { bar, ev, half, must, deeds, tot: Math.min(bar, Math.floor(ev + must + deeds + 1e-6)) };
+}
+function lqEvery(n) { const q = lqNow(true); if (!q || !(n > 0)) return; q.ev = Math.min(lvPlan(q.to).ev, (q.ev || 0) + n); lqDue = true; }   /* everyday renown: only its share of the bar */
+function lqTick() {   /* pays the must-do goals and the deeds that are done, and hands out the gifts */
+  lqDue = false; if (titleOn || SHLAB || !S.sv.length) return; lvAdopt(); const q = lqNow(true); if (!q) return; const P = lvPlan(q.to), pay = mustPay(q.to), c = rankConds() || [];
+  for (const k of MUST_K) { const r = c.find((x) => x.k === k); if (r && r.ok && pay[k] && !q.must[k]) { q.must[k] = { p: pay[k], d: S.day }; renownGain(pay[k], `${r.short}: done`, true); } }
+  deedsFor(q.to).forEach((d, i) => { if (q.done[i] || deedHave(d) < deedNeed(d)) return; const more = Object.keys(q.done).length >= P.need, x = lqSum(), p = more ? Math.max(P.pay, Math.ceil(P.bar * (1 - LV_MUST) - x.ev - x.deeds)) : P.pay;   /* one more than needed fills what everyday renown still lacks */ q.done[i] = { p, d: S.day }; SFX('chime'); renownGain(P.pay, 'Deed: ' + d.t, true); });
+  const s = lqSum(); while (q.gifts < 2 && s.tot >= Math.ceil(s.bar * (q.gifts + 1) / 3)) { q.gifts++; giftGive(q.to); }
+}
+/* ---- the gifts ---- */
+const GIFT_WPN = [['bat', 'crowbar', 'nailbat', 'machete', 'bow'], ['spear', 'axe', 'sledge', 'revolver', 'shotgun'], ['rifle', 'shotgun', 'crossbow', 'katana', 'smg'], ['katana', 'assault', 'rifle', 'crossbow']];
+const GIFT_JOBS = ['Guard', 'Medic', 'Farmer', 'Engineer', 'Scavenger', 'Cook', 'Mechanic', 'Police Officer'];
+const giftBox = (l) => ({ food: 5 + l, water: 5 + l, wood: 5 + l, mat: 4 + Math.ceil(l / 2), meds: 1 + Math.floor(l / 5) });
+function giftGive(to) {
+  const pool = GIFT_WPN[Math.min(3, Math.floor((to - 1) / 5))].filter((id) => ITEMS[id]), n = (j) => S.sv.filter((q) => q.job === j).length, least = Math.min(...GIFT_JOBS.map(n)), jobs = GIFT_JOBS.filter((j) => n(j) === least);
+  (S.lvGifts = S.lvGifts || []).push({ to, wpn: pool[Math.floor(rnd() * pool.length)], job: jobs[Math.floor(rnd() * jobs.length)], l: Math.min(8, 3 + Math.floor(to / 4)) });
+  SFX('reward'); note('important', '🎁 A GIFT FOR THE HAVEN', { log: 'The renown bar reached a gift: pick one of three in Upgrade.' }); if (!S.giftSeen && !zInTown() && !townBusy()) showGift();   /* the first one opens by itself, never in a fight */
+}
+function showGift() {
+  const g = (S.lvGifts || [])[0]; if (!g || eventQueue.some((e) => e.gift) || (modalOpen && curEv && curEv.gift)) return; S.giftSeen = 1; const L = giftBox(g.to), room = newRoom() > 0, I = ITEMS[g.wpn];
+  const take = (fn) => () => { if (S.lvGifts && S.lvGifts[0] === g) { fn(); S.lvGifts.shift(); saveGame(); ui(); if (upOpen()) showUpgrade('rank'); } };
+  showEventPopup({ gift: true, x: true, valid: () => !!(S.lvGifts && S.lvGifts[0] === g), title: 'Pick a gift', text: 'Word of the Haven gets around. Someone left this at the gate.', buttons: [
+    { label: `Supplies<small class="encOdds">${L.food} food, ${L.water} water, ${L.wood} wood, ${L.mat} scrap, ${L.meds} medicine</small>`, fn: take(() => { S.food = keepCap(supplyCap(), S.food, L.food, 'food', 'a gift'); S.water = keepCap(supplyCap(), S.water, L.water, 'water', 'a gift'); S.wood = keepCap(matCap(), S.wood || 0, L.wood); S.mat = keepCap(scrapCap(), S.mat || 0, L.mat); S.meds = (S.meds || 0) + L.meds; say('The supplies are in the store.', true); }) },
+    { label: `${esc(I.name)}<small class="encOdds">Goes to the Stash</small>`, fn: take(() => { stashAdd(g.wpn); say(`${I.name}: it is in the Stash.`, true); }) },
+    { label: `${g.job}, level ${g.l}<small class="encOdds">${room ? 'Moves in today' : 'No free bed right now'}</small>`, disabled: !room, fn: () => { if (!(S.lvGifts && S.lvGifts[0] === g)) return; const v = newcomer(g.job, g.l); if (!v) { say('No free bed for them. The gift waits.', true); return; } v.src = 'gift'; take(() => say(`${v.name} the ${g.job} moves in.`, true))(); } }] });
+}
+const upOpen = () => { const p = $('infoPanel'); return !!(p && p.classList.contains('show') && document.querySelector('#ib .rlv')); };
+/* ---- what a deed counts: nights, boss nights and day hordes ---- */
+function deedNight0() { S.nDown = dcN('down'); }   /* 20:00 */
+function deedDawn() {   /* 06:00: what the night was worth. A boss night counts when the town still stands at dawn, also if the boss left */
+  if (S.nDown != null) { S.nw = [...(Array.isArray(S.nw) ? S.nw : []), dcN('down') - S.nDown].slice(-3); deed('night'); if (dcN('down') === S.nDown) deed('nightClean'); S.nDown = null; }
+  const B = S.bn; S.bn = null; if (!B || !S.sv.length) return; deed('boss'); if (dcN('die') === B.die) deed('bossLost0'); if (dcN('down') === B.down && dcN('die') === B.die) deed('bossDown0'); if (dcN('wall') === B.wall) deed('bossWall0'); if (B.lead) deed('bossLead');
+}
+const deedMark = () => ({ k: S.bossKills || 0, down: dcN('down'), die: dcN('die'), wall: dcN('wall') });   /* where the counts stood when a horde came */
+function deedTrip(t) {   /* a trip that did every stop and came home */
+  if (!t.home || !t.members.length) return; deed('trip'); deed('trip:' + t.dest); if (t.risk !== 'low') deed('trip:medium'); if (t.risk === 'high' && !(t.lost || []).length) deed('trip:highAll');
+}
+/* ---- the level screen ---- */
+const DEED_GO = { explore: () => showExplore(), people: () => showSurvivors(), build: () => showBuild(), events: () => showUpgrade('events'), defense: () => showTown('defense') };
+function mustRows(c) { const q = lqNow(), pay = mustPay(q.to); return c.filter((r) => r.k !== 'ren').map((r) => ({ k: r.k, ok: r.ok, pay: r.k === 'banner' ? 0 : pay[r.k] || 0, paid: !!q.must[r.k], f: Math.min(1, r.have / Math.max(1, r.need)), how: r.how || '',
+  t: r.k === 'banner' ? 'Raise a Banner' : r.k === 'kinds' ? `${r.need} kinds of building` : r.k === 'tr' ? `Train ${r.need} ${r.need === 1 ? 'person' : 'people'} here` : r.k === 'up' ? `Upgrade ${r.need} building${r.need === 1 ? '' : 's'}` : `${r.need} buildings`, s: r.k === 'banner' ? (r.ok ? 'Flying' : `${Object.keys(BANNER_ROUTES).length} ways`) : r.k === 'tr' ? `${r.lv} job levels gained in town · ${Math.min(r.have, r.need)} of ${r.need}` : r.ok ? (r.k === 'up' ? 'All upgraded' : r.k === 'kinds' ? 'All built' : 'All standing') : `${r.have} of ${r.need}${r.k === 'up' ? ' done' : r.k === 'kinds' ? (kindsLeft()[0] ? ' · next: ' + kindsLeft()[0] : '') : ' standing'}` })); }
+function deedRows() { const q = lqNow(); return deedsFor(q.to).map((d, i) => { const x = q.done[i], n = deedNeed(d), h = deedHave(d); return { i, go: d.go || '', ok: !!x, t: d.t, f: h / n, n, s: x ? `Done on day ${x.d}` : (typeof d.s === 'function' ? d.s() : d.s) + (n > 1 ? ` · ${h} of ${n}` : '') }; }); }
+const lvBtnText = (c) => { const s = lqSum(), left = c.filter((r) => !r.ok && r.k !== 'ren').length; return s.tot < s.bar ? `${s.bar - s.tot} renown to go` : left ? `${left} must-do left` : 'Level up'; };
+/* nothing holds a town back any more, so the screen says when the nights are already hard: a third of the town down a night, over the last three */
+const nightsHard = () => { const L = Array.isArray(S.nw) ? S.nw : [], n = L.reduce((a, b) => a + b, 0); return L.length === 3 && n >= 3 && n / 3 >= S.sv.length / 3 ? `People went down ${n} times in the last 3 nights. The next level brings bigger hordes. A full bar keeps, so you can get stronger first.` : ''; };
+const NUM_W = ['none', 'one', 'two', 'three', 'four'], deedHead = (to) => `Deeds, any ${NUM_W[lvPlan(to).need]} are enough`;
+const lvPay = (n) => `+${Math.round(n)}`;
+function levelHtml(c) {   /* phone look: the bar with its gifts, the must-do goals, the deeds, one button */
+  const s = lqSum(), q = lqNow(), D = lvPlan(q.to).pay, ic = (n, z) => (window.ZHIcons ? ZHIcons.svg(n, z) : ''), G = (S.lvGifts || []).length, nx = q.gifts < 2 ? Math.ceil(s.bar * (q.gifts + 1) / 3) : 0, hard = s.tot >= s.bar ? nightsHard() : '';
+  const row = (r, pay, attr) => `<div class="rlR${r.ok ? ' ok' : ''}" ${attr}><div class="rlL"><b>${r.t}</b>${r.ok ? `<span class="rlT">${ic('check', 18)}</span>` : ''}${pay ? `<span class="rlP">${lvPay(pay)}${ic('star', 18)}</span>` : r.ok ? '' : '<i class="phChv">' + phG('ch', 14) + '</i>'}</div>${!r.ok && r.bar ? `<span class="rlB"><i style="width:${Math.round(r.f * 100)}%"></i></span>` : ''}<small>${r.s}</small>${r.how ? `<small class="dt">${r.how}</small>` : ''}</div>`;
+  const mark = (i) => `<span class="rlG${q.gifts >= i ? ' on' : ''}" style="left:${i * 100 / 3}%">${ic('gift', 15)}</span>`;
+  return `<div class="phCard rlv"><div class="rlN"><b>${s.tot}</b><span>of ${s.bar} renown</span></div><div class="rlBar"><i style="width:${100 * s.tot / s.bar}%"></i>${mark(1)}${mark(2)}</div><small>Everyday renown ${Math.floor(s.ev)} of ${s.half}. ${s.ev >= s.half ? 'Only goals and deeds count now.' : 'Deeds fill the rest.'}${nx ? `<br>Next gift at ${nx}.` : ''}</small>${hard ? `<small class="rlH">${hard}</small>` : ''}</div>`
+    + (G ? `<button class="act go phWide" id="uGift">${G > 1 ? `Pick your gifts · ${G}` : 'Pick your gift'}</button>` : '')
+    + `<div class="phSec">Must do</div><div class="phCard">${mustRows(c).map((r) => row({ ...r, bar: r.k !== 'banner' }, r.pay, `data-goal="${r.k}" role="button"`)).join('')}</div>`
+    + `<div class="phSec">${deedHead(q.to)}</div><div class="phCard">${deedRows().map((r) => row({ ...r, bar: r.n > 1 }, D, `data-deed="${r.i}"${r.go && !r.ok ? ` data-go="${r.go}" role="button"` : ''}`)).join('')}</div>`;
+}
+function levelHtmlOld(c) {   /* the looks before the phone look: the same, as cards */
+  const s = lqSum(), q = lqNow(), D = lvPlan(q.to).pay, G = (S.lvGifts || []).length, row = (r, pay) => `<div class="crow"><span class="cname">${r.t}<small>${r.s}</small></span><span class="cneed">${pay ? lvPay(pay) + '★' : ''}</span><span class="cok ${r.ok ? 'y' : 'n'}">${r.ok ? '✔' : '✘'}</span></div>`;
+  return `<div class="card rlv"><b>Level ${q.to}: ${s.tot} of ${s.bar} renown</b>${progRow('Renown', s.tot, s.bar)}<div class="sm">Everyday renown ${Math.floor(s.ev)} of ${s.half}. Deeds fill the rest.${s.tot >= s.bar && nightsHard() ? `<br><b>${nightsHard()}</b>` : ''}</div>${G ? `<button class="act go" id="uGift">Pick your gift${G > 1 ? 's · ' + G : ''}</button>` : ''}</div>`
+    + `<div class="conds"><div class="ctitle">Must do</div>${mustRows(c).map((r) => row(r, r.pay)).join('')}</div><div class="conds"><div class="ctitle">${deedHead(q.to)}</div>${deedRows().map((r) => row(r, D)).join('')}</div>`;
 }
 /* ---------------- save / load / migration ---------------- */
 const SKIP = new Set(['gateW', 'gateT', 'gateGo', 'gateNo', 'gateSaid', 'shutG', 'shutN', 'opOn', 'opSeen', 'opHot', 'opNo', 'opGo', 'chP', 'cmd', 'fixW', 'fixWAt', 'skipZ', 'sentZ', 'noReach', 'noWork', 'fixB', 'order', 'moveTo', 'para', 'aidTo', 'aidBy', 'aidT', 'comboZ', 'comboQ', 'comboStep', 'reloadT', 'avoid', 'visits', 'stays', 'emo', 'chatWith', 'chatLines', 'chatStep', 'chatT', 'faceW', 'fire', 'helpAt', 'helpT', '_lastKills', 'lootId', '_lvT', '_ghost', '_ghostHold', 'post', 'target', 'facility', 'rescuer', 'rescuing', 'carrying', 'path', 'pathGoal', 'pathVer', 'lastFacility', 'moving', 'stuck', 'lastD', 'hideAt', 'fireAt', 'careAt', 'fixB', 'careTo', 'arrG', 'prog', 'nearT', 'talk', 'talkBy']);   /* 3D.58: fixB (a building) broke saves while someone was repairing */   /* V2.36: hideAt / fireAt are building links too: saving while someone hid in a staffed building failed silently */
@@ -9364,7 +9518,7 @@ function holdItems(id) {
   if (id === 'mExp') { if (S.trip) it('Squad', S.trip.phase === 'back' ? 'Coming home' : 'Out', 'boot', () => $('mExp').click());
     leadsTidy(); const L = (S.leads || []).slice(-1)[0]; if (L) it('Newest lead', (EXP_DEFS[L.dest] || {}).name || '', 'pin', () => $('mExp').click());
     it('The map', '', 'map', () => $('mExp').click()); }
-  if (id === 'mTown') { it('Upgrade', S.lvUp ? `Level ${S.lvUp.to} · ${lvLeftText()}` : S.rankReady ? 'Ready' : `Level ${(S.lvl || 1) + 1}`, 'up', () => showUpgrade('rank')); it('Defense', '', 'shield', () => showTown('defense')); it('Walls', 'Place walls', 'wall', () => startTool({ kind: 'wall', wtype: 'wood' })); }
+  if (id === 'mTown') { it('Upgrade', S.rankReady ? 'Ready' : `Level ${(S.lvl || 1) + 1}`, 'up', () => showUpgrade('rank')); it('Defense', '', 'shield', () => showTown('defense')); it('Walls', 'Place walls', 'wall', () => startTool({ kind: 'wall', wtype: 'wood' })); }
   if (id === 'mGuide') { it('Messages', '', 'msg', () => showMessages()); it(fmName(), '', 'radio', () => showFM(null)); it('Settings', '', 'gear', () => showSettings()); }
   return o;
 }
@@ -9591,6 +9745,9 @@ function mendSave(D) {
   if (D.weather != null && (typeof D.weather !== 'object' || typeof D.weather.kind !== 'string')) D.weather = null;
   for (const k of ['leads', 'sites']) if (k in D && !Array.isArray(D[k])) delete D[k];
   if (D.lvUp != null && (typeof D.lvUp !== 'object' || !Number.isFinite(D.lvUp.to))) D.lvUp = null;
+  if (D.lq != null && (typeof D.lq !== 'object' || !Number.isFinite(D.lq.to) || !Number.isFinite(D.lq.ev) || !['must', 'done', 'base'].every((k) => D.lq[k] && typeof D.lq[k] === 'object'))) delete D.lq; else if (D.lq && 'alt' in D.lq && (!D.lq.alt || typeof D.lq.alt !== 'object')) delete D.lq.alt;
+  if ('dc' in D && (!D.dc || typeof D.dc !== 'object' || Array.isArray(D.dc))) delete D.dc; if ('lvGifts' in D && !Array.isArray(D.lvGifts)) delete D.lvGifts;
+  for (const k of ['trn', 'civ']) if (k in D && (!D[k] || typeof D[k] !== 'object' || Array.isArray(D[k]))) delete D[k]; if ('lvOld' in D && !Number.isFinite(D.lvOld)) delete D.lvOld;
 }
 /* and no save without its ID counter gives a new person an ID that is taken */
 function mendSeq() { const L = (v) => (Array.isArray(v) ? v : []), ids = [...L(S.sv), ...L(S.trip && S.trip.members), ...L(S.shHome), ...L(S.bodies), ...L(S.kids)].map((q) => q && +q.id).filter(Number.isFinite); S.seq = Math.max(Number.isFinite(S.seq) ? S.seq : 0, ...ids); }
@@ -10123,6 +10280,7 @@ function expFinish(recalled) {
   for (const n of t.lost) if (!(t.lostSv || []).some((m) => m.name === n)) note('important', `💀 ${n} did not come back from ${d.name}`);
   (t.items || []).forEach((id) => stashAdd(id)); const cap = supplyCap(); S.food = keepCap(cap, S.food, t.loot.food, 'food', 'the trip'); S.water = keepCap(cap, S.water, t.loot.water, 'water', 'the trip'); S.mat += t.loot.mat; addLoot({ wood: t.loot.wood, stone: t.loot.stone, cloth: t.loot.cloth, meds: t.loot.meds, fuel: t.loot.fuel, ammo: t.loot.ammo }, 'Expedition'); S.produced += t.loot.food + t.loot.water;
   const entry = (() => { for (const w of world.walls.values()) if (w.type === 'gate' && w.y < Wd.BUILD.y0) return tc(w.x, w.y + 1); return tc(7 + OFF, 7 + OFF); })();
+  deedTrip(t);
   barkSquad = { ids: t.members.map((m) => m.id), lost: (t.lost || []).length, at: tick + 90 };
   if (t.ren) renownGain(t.ren, 'Expedition'); t.members.forEach((m, i) => { if (m.hp > 0) gainXp(m, 3 * Math.max(1, t.stage) + (m.xpB || 0)); delete m.xpB; m.w = { x: entry.x + (i - 1) * .3, y: entry.y + (i % 2) * .3 }; delete m.collapsed; if (m.hp <= 0 && t.risk === 'low') m.hp = Math.max(1, Math.round(m.max * .1));   /* 3D.171 low risk never kills: the carried come home weak, not bleeding */
     if (m.hp > 0) m.mode = 'free'; else { m.mode = 'down'; } m.cool = 20; m.stateTicks = 60; const o = { ...m }; relinkSurvivor(o); o.why = m.hp <= 0 ? 'Collapsed — needs rescue' : 'Back from the expedition'; S.sv.push(o); });
@@ -10316,7 +10474,7 @@ function crisisTick() { const c = S.crisis; if (!c || !(c.q > 0) || tick % 20) r
 function crisisHour() { const c = S.crisis; if (!c) return; const C = CRISES[c.k]; c.lost = (S.fallen || []).length - (c.f0 ?? (c.f0 = (S.fallen || []).length)); if (C.hour) C.hour(c); }
 function crisisEnd(how, extra = '') {
   const c = S.crisis; if (!c) return; const C = CRISES[c.k]; S.crisis = null; S.crisisLog = [...(S.crisisLog || []).slice(-9), { k: c.k, day: S.day, how }];
-  if (how === 'won') { S.medals = (S.medals || 0) + 1; renownGain(30, C.name); const pool = ['katana', 'kevlar', 'shotgun', 'rifle', 'military', 'swathelm', 'tactvest', 'hikerpack'].filter((id) => ITEMS[id]); const it = pool[Math.floor(rnd() * pool.length)]; const h = hqB(); if ((h)) dropBag(tc(h.x + 1, h.y + h.h + .5), 20, null, { meds: 3, fuel: 3, cloth: 3, item: it }, 'epic'); else { S.mat += 20; if (it) stashAdd(it); }
+  if (how === 'won' || how === 'held') deed('crisis'); if (how === 'won') { deed('crisisWon'); S.medals = (S.medals || 0) + 1; renownGain(30, C.name); const pool = ['katana', 'kevlar', 'shotgun', 'rifle', 'military', 'swathelm', 'tactvest', 'hikerpack'].filter((id) => ITEMS[id]); const it = pool[Math.floor(rnd() * pool.length)]; const h = hqB(); if ((h)) dropBag(tc(h.x + 1, h.y + h.h + .5), 20, null, { meds: 3, fuel: 3, cloth: 3, item: it }, 'epic'); else { S.mat += 20; if (it) stashAdd(it); }
     banner(`🏅 CRISIS OVERCOME · ${C.name.toUpperCase()}`); note('important', `🏅 ${C.name}: overcome. A Crisis Medal, 30 renown and an epic crate by the HQ. ${extra}`); }
   else if (how === 'held') { renownGain(12, C.name); note('important', `${C.icon} ${C.name}: the Haven held, but people were lost. 12 renown, no medal.`); }
   else note('important', `${C.icon} ${C.name}: the chance passed.`);
@@ -10760,7 +10918,7 @@ function shEnd(won, fled) {
       if (H.raid === 'toll') { F.next = Math.min(F.next || 1e9, S.day + 2); F.revenge = S.day + 2; lines0.push('👑 The Toll Kings will come for revenge.'); }
       if (H.goal === 'free') { const n = Math.min(3, newRoom()); for (let i = 0; i < n; i++) { const q = mk(freeFirst(), ['Farmer', 'Engineer', 'Scavenger'][i % 3], 2 + i, entry.x, entry.y + .6, S.sv.length); q.src = 'event'; q.sat = 3; S.sv.push(q); } lines0.push(n > 0 ? `🔓 ${n} prisoner${n > 1 ? 's' : ''} came home with the squad.` : '🔓 The prisoners were freed, but there were no beds for them.'); }
       if (H.goal === 'leader' || H.bossDown) { F.goneUntil = S.day + 60; { const fk = Object.keys(S.fac || {}).find((q) => S.fac[q] === F) || 'toll', t0 = facTier(fk); F.beaten = (F.beaten || 0) + 1; facTierUp(fk, t0); }   /* 3D.147 gear tier */ if (H.raid === 'toll') oweIn('banner', ['faction', 'The Toll Collector fell in his own hall.'], 900); lines0.push(`${H.raid === 'toll' ? '👑' : '🌿'} Their leader is down: they scatter for 60 days.`); } }
-    else { if (H.dest.startsWith('sh_')) { S.shSeason = { ...(S.shSeason || {}), [H.dest]: seasonIdx() }; S.trophies = [...(S.trophies || []), { k: H.dest, day: S.day }]; renownGain(15, 'Seasonal trophy'); lines0.push(`🏆 A ${d.name.replace(/^The /, '')} trophy now hangs in the HQ.`); }
+    else { deed('sh'); if (H.units.filter((q) => !q.ally).length >= 5) deed('sh5'); if (H.dest.startsWith('sh_')) { deed('shSeason'); S.shSeason = { ...(S.shSeason || {}), [H.dest]: seasonIdx() }; S.trophies = [...(S.trophies || []), { k: H.dest, day: S.day }]; renownGain(15, 'Seasonal trophy'); lines0.push(`🏆 A ${d.name.replace(/^The /, '')} trophy now hangs in the HQ.`); }
       if (H.dest === 'prison' && !vehOf('van')) oweIn('veh', ['van', 'In the prison motor pool the squad found'], 2500);
       if (newRoom() > 0) { const names = H.dest === 'prison' ? ['Dutch', 'Marisol', 'Grant', 'Lou'] : ['Nurse Pat', 'Callum', 'Ada'], nm = freeFirst(names), jb = H.dest === 'prison' ? 'Guard' : 'Medic';
         if (H.dest === 'clinic' || H.dest === 'prison') { recruit = mk(nm, jb, 3, entry.x, entry.y + .6, S.sv.length); recruit.sat = 3; recruit.stateTicks = 80; recruit.src = 'trip'; S.sv.push(recruit); } }
@@ -12514,7 +12672,7 @@ function killSurvivor(s, cause) {
   let near = 0;
   for (const q of S.sv) { const close = dist(q.w, s.w) < 6 || (q.job === s.job); const d = close ? 6 : 2; q.sat = Math.max(0, q.sat - d); moodAdd(q, -d, s.name + ' died'); if (close) near++; }
   S.griefUntil = nowH() + 18; for (const q of S.sv) emote(q, '😢', 160, true); barkSomeone('grief', { other: s.name }, { pri: 2 }, s.w);   /* V3D.14 mourning */
-  S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause, trait: s.trait });
+  deed('die'); S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause, trait: s.trait });
   const body = S.fl ? flDeath(s) : null; logEvent(`${s.name} died: ${cause}.`, 'important');   /* 24 Dec: the event log had no line for a death */
   if (!S.fl && s.w && !insideBuilding(s)) {   /* V3D.21: the dead rise again: a walker in their clothes gets up where they fell (towns from before story job 4) */
     const n0 = S.z.length; spawn(Math.floor(s.w.x), Math.floor(s.w.y), 'walker'); const z = S.z.length > n0 ? S.z[S.z.length - 1] : null;
@@ -12668,7 +12826,7 @@ function sitesTick() {   /* V3D.12/23: work counts down once every material is i
   }
 }
 function celebrate(b, d, from) {
-  if (b && (b.type === 'radio' || b.type === 'tradepost')) oweIn('banner', ['civic', b.type === 'radio' ? 'The Radio Tower is finished: the Haven can be heard for miles.' : 'The Trading Post is open: traders come to the Haven now.'], 600);   /* 3D.104 civic projects raise a Banner */   /* the "it's done!" moment: confetti, a banner, a line on what it does */
+  if (b && (b.type === 'radio' || b.type === 'tradepost') && civicNew(b)) oweIn('banner', ['civic', b.type === 'radio' ? 'The Radio Tower is finished: the Haven can be heard for miles.' : 'The Trading Post is open: traders come to the Haven now.'], 600);   /* 3D.104 civic projects raise a Banner */   /* the "it's done!" moment: confetti, a banner, a line on what it does */
   SFX('reward'); banner((from ? '⬆ ' : '🏠 ') + d.name.toUpperCase() + ' COMPLETE'); doneFx.push({ b, f: 0, label: from ? d.name.toUpperCase() + '!' : 'DONE!' });
   (window.ZH_BURSTS ||= []).push({ x: b.x + b.w / 2, y: b.y + b.h / 2, t: performance.now() });
   const what = BDESC[d.key] || BDESC[d.like] || ''; if (what) screenToast(d.name + ': ' + what.split('.')[0]);
@@ -12804,7 +12962,7 @@ function tryTrap(x, y, type) {
   if (!trapOpen(td)) { say(td.name + ' needs Haven level ' + trapLvl(td) + '.'); return { ok: false, why: 'rank' }; }
   if (trapMap().size >= trapMax()) { say(`Room for ${trapMax()} traps at this rank.`); return { ok: false, why: 'max' }; }
   if (!canPay(bCost(td))) { say('Not enough: need ' + missText(bCost(td)) + '.'); return { ok: false, why: 'cost' }; }
-  payCost(bCost(td)); trapMap().set(k, { x, y, type, ch: td.ch }); Wd.bump(world); saveGame(); ui(); return { ok: true, why: 'placed' };
+  payCost(bCost(td)); trapMap().set(k, { x, y, type, ch: td.ch }); deed(type); Wd.bump(world); saveGame(); ui(); return { ok: true, why: 'placed' };
 }
 function rearmAll() {   /* re-arm every spent trap the stock pays for */
   let n = 0; for (const t of trapsSpent()) { const c = TRAP_DEFS[t.type].rearm; if (!canPay(c)) continue; payCost(c); t.ch = TRAP_DEFS[t.type].ch; n++; }
@@ -13265,10 +13423,10 @@ const hasSpec = (q, k) => !!(q && q.spec && SPECS[q.spec] && SPECS[q.spec].k ===
 const townHyb = (k) => S.sv.some((q) => q.hp > 0 && q.hyb === k);
 const clsL = (q, j) => ((q.cls && q.cls[j]) || (q.job === j ? { l: q.l } : { l: 0 })).l || 0;
 function specWhy(q) { const sp = SPECS[q.job]; if (!sp) return 'No specialist for this profession'; if (q.spec) return ''; if ((S.lvl || 1) < 4) return 'Needs Haven level 4'; if (clsL(q, q.job) < 5) return `Needs ${q.job} level 5 (now ${clsL(q, q.job)})`; if (specsUsed() >= specSlots()) return `All ${specSlots()} specialist slots are taken`; if (!canPay(SPEC_COST)) return 'Needs ' + missText(SPEC_COST); return ''; }
-function promoteSpec(q) { if (specWhy(q)) return false; payCost(SPEC_COST); q.spec = q.job; SFX('rankup'); renownGain(4, 'Specialist'); banner(`${SPECS[q.job].icon} ${q.name.toUpperCase()} IS NOW A ${SPECS[q.job].name.toUpperCase()}`); saveGame(); return true; }
+function promoteSpec(q) { if (specWhy(q)) return false; payCost(SPEC_COST); q.spec = q.job; SFX('rankup'); deed('spec'); renownGain(4, 'Specialist'); banner(`${SPECS[q.job].icon} ${q.name.toUpperCase()} IS NOW A ${SPECS[q.job].name.toUpperCase()}`); saveGame(); return true; }
 function hybOptions(q) { return HYBRIDS.filter((h) => [h.a, h.b].includes(q.job) || (clsL(q, h.a) >= 1 && clsL(q, h.b) >= 1)); }
 function hybWhy(q, h) { if (q.hyb) return 'Already a hybrid'; if ((S.lvl || 1) < 9) return 'Needs Haven level 9'; if (clsL(q, h.a) < 10 || clsL(q, h.b) < 10) return `Needs level 10 as ${h.a} (${clsL(q, h.a)}) and ${h.b} (${clsL(q, h.b)})`; if (hybsUsed() >= hybSlots()) return `All ${hybSlots()} hybrid slots are taken`; if (S.sv.filter((o) => o.hyb === h.k).length >= 2) return 'Two of these already'; if (!canPay(HYB_COST)) return 'Needs ' + missText(HYB_COST); return ''; }
-function promoteHyb(q, k) { const h = HYBRIDS.find((x) => x.k === k); if (!h || hybWhy(q, h)) return false; payCost(HYB_COST); q.hyb = k; SFX('rankup'); renownGain(8, 'Hybrid'); banner(`${h.icon} ${q.name.toUpperCase()} BECOMES A ${h.name.toUpperCase()}`); saveGame(); return true; }
+function promoteHyb(q, k) { const h = HYBRIDS.find((x) => x.k === k); if (!h || hybWhy(q, h)) return false; payCost(HYB_COST); q.hyb = k; SFX('rankup'); deed('hyb'); renownGain(8, 'Hybrid'); banner(`${h.icon} ${q.name.toUpperCase()} BECOMES A ${h.name.toUpperCase()}`); saveGame(); return true; }
 function classHtml(u) {   /* profession level → Specialist → Hybrid, as three chips; a button only when a promotion is open */
   const sp = SPECS[u.job], c = clsL(u, u.job), sw = specWhy(u), hy = hybOptions(u).filter((h) => !hybWhy(u, h)).slice(0, 3), hb = u.hyb && HYBRIDS.find((h) => h.k === u.hyb);
   const step = (on, t) => `<span style="padding:2px 7px;border-radius:9px;background:${on ? 'var(--gold)' : 'rgba(255,255,255,.12)'};color:${on ? '#1b1206' : 'inherit'}">${t}</span>`;
@@ -13555,7 +13713,7 @@ function perimText() {
 function expandInfo() { const t = (S.terr || 0) + 1, n = Wd.TERRITORY[t]; return n ? { n, hqOk: t <= hqTier(), ok: t <= hqTier() && S.ren >= n.ren && canPay(bCost(n)) } : null; }
 function expandTerritory() {   /* V2.13: more land to build on, more zombies to hold off */
   const e = expandInfo(); if (!e || !e.ok) return false; payCost(bCost(e.n)); S.terr = (S.terr || 0) + 1; Wd.setTerritory(S.terr); Wd.bump(world); landGrewNote();   /* 3D.100: traps inside the new walls stay (they go anywhere now) */
-  banner('🗺 TERRITORY EXPANDED'); say(`The Haven claimed more land (tier ${S.terr}). More zombies will come, from more directions.`, true); renownGain(3, 'Territory expanded'); saveGame(); ui(); return true;
+  banner('🗺 TERRITORY EXPANDED'); say(`The Haven claimed more land (tier ${S.terr}). More zombies will come, from more directions.`, true); lqDue = true; renownGain(3, 'Territory expanded'); saveGame(); ui(); return true;
 }
 /* 3D.342 (owner, 23 Nov, W249: the five menu targets, "Yes for the same pattern", "next"): Town in the phone look opened on the town's four bars, Food, Water, Beds, Walls (owner: "no ring, use bar"), each with a few words, then what would
    fill them as rows that open the right building; everything else is grouped lists. Same ids as the old panel, so showTown wires both. */
@@ -13606,7 +13764,7 @@ function townPhoneHtml(st) {
       + (S.fallen.length ? sec('Memorial') + tpGrp(S.fallen.map((f) => tpRow(esc(f.name), `${f.job}, day ${f.day}`)).join('')) : '');
   } else {
     const L = S.lvl || 1, rc = rankConds(), left = rc ? rc.filter((r) => !r.ok).length : 0, b = townBars(st), unpaid = world.buildings.filter((x) => x.unpaid).length, n = S.sv.length, hl = Math.min(n, Math.max(0, unhoused().length - campCap()));
-    h += `<div class="phCard tpLv"><span><b>Level ${L}</b><small>${S.lvUp ? `Level ${S.lvUp.to} in ${lvLeftText()}` : !rc ? 'Highest level' : left ? `${left} goal${left === 1 ? '' : 's'} to level ${L + 1}` : `Ready for level ${L + 1}`}</small></span>${rc || S.lvUp ? `<button class="act${rc && !left && !S.lvUp ? ' go' : ''}" id="tUpg">${S.lvUp ? 'View' : 'Upgrade'}</button>` : ''}</div>`
+    h += `<div class="phCard tpLv"><span><b>Level ${L}</b><small>${!rc ? 'Highest level' : left ? `${lqSum().tot} of ${lqSum().bar} renown` : `Ready for level ${L + 1}`}</small></span>${rc ? `<button class="act${!left ? ' go' : ''}" id="tUpg">Upgrade</button>` : ''}</div>`
       + `<div class="tpG">${tpTile('food', 'meal', 'Food', supplyWord('food', st.fDays, st.fNet), b.food.low, b.food.low ? 'farm' : '')}${tpTile('water', 'water', 'Water', supplyWord('water', st.wDays, st.wNet), b.water.low, b.water.low ? 'barrel' : '')}${tpTile('beds', 'bed', 'Beds', `${n - hl} of ${n}`, b.beds.low, b.beds.low ? 'tent' : '')}${wallTile()}</div>`
       + tpGrp((unpaid ? tpGo('tUnpaid', 'parts', 'Not enough scrap', `${unpaid} at half speed`, true) : '') + (S.trader ? tpGo('tTrade', 'shop', 'Trader', S.trader.mode === 'leave' ? 'Leaving' : 'Until 19:00') : '') + (repNeed().n ? tpGo('tRepAll', 'wrench', 'Repair all', S.repAll ? 'Under way' : `${repNeed().n} damaged`, repNeed().a > 0) : '') + tpGo('tDef', 'shield', 'Defense') + tpGo('tEvents', 'party', 'Events') + tpGo('tPol', 'flag', 'Policy', POLICIES[policy()].name));
   }
@@ -13635,7 +13793,7 @@ function showTown(tab) {
   else if (tTab === 'overview') {
     h += `<div class="card"><b>Town policy</b><div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0">${Object.entries(POLICIES).map(([k, q]) => `<button class="act${policy() === k ? ' go' : ''}" data-pol="${k}" style="flex:1 1 45%;margin:0;padding:6px 4px;font-size:17px">${q.icon} ${q.name}</button>`).join('')}</div><div class="sm">${POLICIES[policy()].desc}</div></div>`;
     h += `<div class="card"><div style="font-size:23px">Level ${S.lvl || 1} <span class="sm">· Era ${eraOf().n}: ${eraOf().name} · threat ☠${threatNow()}</span></div>`
-      + (S.lvUp ? `<div class="sm">🏗 Upgrading to level ${S.lvUp.to}: ${lvLeftText()} left</div><button class="act" id="tUpg">Upgrade progress</button>` : rankConds() ? `<div class="sm">Next level: ${rankConds().filter((r) => r.ok).length}/${rankConds().length} goals met</div><button class="act${S.rankReady ? ' go' : ''}" id="tUpg">🏡 Upgrade the Haven</button>` : '<div>Highest level reached.</div>') + '</div>'
+      + (rankConds() ? `<div class="sm">Level ${(S.lvl || 1) + 1}: ${lqSum().tot} of ${lqSum().bar} renown</div><button class="act${S.rankReady ? ' go' : ''}" id="tUpg">🏡 Upgrade the Haven</button>` : '<div>Highest level reached.</div>') + '</div>'
       + `<div class="card"><div class="kv"><div><span>🥕 Food</span><span style="color:${st.fNet < 0 ? 'var(--bad)' : 'var(--good)'}">${net(st.fNet)}/day</span></div><div><span class="sm">lasts</span><span>${S.food < 1 ? 'none left' : days(st.fDays)}</span></div>
          <div><span>💧 Water</span><span style="color:${st.wNet < 0 ? 'var(--bad)' : 'var(--good)'}">${net(st.wNet)}/day</span></div><div><span class="sm">lasts</span><span>${S.water < 1 ? 'none left' : days(st.wDays)}</span></div>
          <div><span>⚙ Upkeep</span><span>−${upkeepTotal().toFixed(1)}/day</span></div><div><span class="sm">storage cap</span><span>${supplyCap()}</span></div></div>
@@ -13718,7 +13876,7 @@ const INTRO = {
   'f:night': ['🌙', 'Nights', 'At dusk a horde comes in three waves: the big one first, then two smaller pushes. Kill them all and the night goes quiet.', 'Get people inside before dark, keep fighters at the walls, and heal up during the day.'],
   'f:down': ['🩸', 'Downed survivors', 'A survivor knocked to 0 HP is down: they bleed out unless someone carries them to medical care in time.', 'Tap Send rescue on the alert. A medical building and a Medic give them much longer.'],
   'f:boss': ['☠', 'Boss night', 'Scouts saw a boss gathering a horde. It attacks tonight at 21:00.', 'Re-arm the traps, set a Noise Lure, give the gunners ammo and heal the hurt (a Medical Tent: hurt fighters go there before dark). Anyone downed: tap them, then Bandage or Send rescue.'],
-  'f:rank': ['🏡', 'Levelling up the Haven', 'The Haven grows through 20 levels. Each needs enough people and buildings; then press Upgrade and wait (3x faster while you play).', 'Each level unlocks buildings and beds, and lets the zombies get tougher too. Upgrade when you are ready.'],
+  'f:rank': ['🏡', 'Levelling up the Haven', 'The Haven grows through 20 levels. Each has a renown bar: everyday renown fills half, goals and deeds fill the rest. Full? Press Level up, no waiting.', 'Each level unlocks buildings and beds, and lets the zombies get tougher too. Upgrade when you are ready.'],
   'f:ceiling': ['☠', 'The threat follows your level', 'Zombies grow with your Haven level, never just because days pass.', 'If the nights feel too hard, hold off on the next upgrade and build up first.'],
   'f:explore': ['🧭', 'Expeditions', 'Send a squad out to scavenge places on the map: food, scrap, medicine, fuel, ammo, and sometimes survivors.', 'Higher risk brings more loot and more danger. Always keep a fighter at home.'],
   'f:power': ['⚡', 'Power', 'Generators burn fuel and each gives 4 power. Powered buildings take it in order: water first, the Ammo Factory last.', 'Keep fuel coming (Gas Station trips, wrecks, a Fuel Still). Food and water never depend on power.'],
@@ -13743,7 +13901,7 @@ const TIP_SAY = {
   'f:night': [['Marcus', 'They come in three waves at night. The first one is the biggest.'], ['Marcus', 'Get everyone inside before dark, and keep the fighters at the wall.']],
   'f:down': [['Amy', "Someone's down! Tap Send rescue on the alert, before they bleed out."]],
   'f:boss': [['Marcus', 'Something big is leading them tonight. It gets here at 21:00.'], ['Marcus', 'Re-arm the traps and get the hurt patched up.']],
-  'f:rank': [['Ben', 'The Haven can level up! It needs enough people and buildings first.'], ['Ben', "Town shows what's still missing. Then press Upgrade."]],
+  'f:rank': [['Ben', 'The Haven can level up! Fill the renown bar first.'], ['Ben', "Everyday work fills half. The must-do goals and two good deeds fill the rest. It's all under Town, Upgrade."]],
   'f:ceiling': [['Marcus', 'The bigger we get, the tougher they get.'], ['Marcus', 'If the nights are too hard, wait with the next upgrade and build up first.']],
   'f:explore': [['Lena', 'we can send people out to search places now. food, scrap, medicine, sometimes even survivors'], ['Lena', 'the risky places have better stuff. leave a fighter at home though']],
   'f:power': [['Ben', "We've got power! Water gets it first, and the ammo factory last."], ['Ben', 'It runs on fuel, so bring some back when you go out.']],
@@ -13893,7 +14051,7 @@ const GUIDE_TXT = [
   ['Professions', 'Guards hold the line (+20% HP, 20% less damage). Police shoot further and hit raiders harder. Scavengers fetch wood and scrap. Medics patch people up (to 75%). Engineers build fastest. Cooks stretch rations. Farmers grow food and water. Mechanics run the machines. Civilians fill any job and carry twice the load. The wrong job works at 75%. Everyone is good at something.'],
   ['Gear', 'Tap a survivor → Gear to equip weapons, clothes and accessories from the stash. The Armory, crafting, the trader and expeditions bring new gear. Dress for the apocalypse you want.'],
   ['Explore', 'Send a squad from the Explore button; trips run in real time, even with the game closed. Losses are permanent. The world outside is big and rude.'],
-  ['Renown and levels', 'Building, goals and victories earn Renown. The Haven grows through 20 levels in four eras (the City from level 16). A level needs enough people and buildings; then press Upgrade and wait (faster while you play). Levels 5→6 and 10→11 also need a Banner: clear a stronghold, beat or ally with a faction, or finish a civic project. Fame, apocalypse edition.'],
+  ['Renown and levels', 'Building, goals and victories earn Renown. The Haven grows through 20 levels in four eras (the City from level 16). Each level has a renown bar that starts empty: everyday renown fills part of it, the must-do goals and two or three deeds of your choice fill the rest, then you level up at once. A third and two thirds of the way there is a gift to pick. Renown is never spent. Levels 5→6, 10→11 and 15→16 also need a Banner: clear a stronghold, beat or ally with a faction, or finish a civic project. Fame, apocalypse edition.'],
   ['The threat follows your level', 'The dead grow with your Haven level: each level brings slightly bigger nights, and new kinds turn up as you climb. Waiting never makes them stronger. Level up when you are ready for it.'],
   ['Power', 'Generators burn fuel (a quarter less when a Mechanic checks them) for 4 power each. Electric buildings need one check a day, half an hour each; without it they make half. Water gets power first, the Ammo Factory last. Food and water never depend on it: a pump without power works by hand. Electricity: the luxury of kings.'],
   ['Ammo', 'They use rounds from the town stock (🔸); crossbows and melee never do. Out of ammo, a gunner clubs with the empty gun. An Ammo Bench with a Mechanic makes about 16 a day, a powered Ammo Factory with its daily check about 64. Raiders and the Military Checkpoint drop rounds. Guns are hungry.'],
@@ -14043,7 +14201,7 @@ function showBuildingInfo(b, tab) {
       status += `<div class="card campBeds${over ? ' over' : ''}"><div class="row"><b class="sp">Sleeping at the ${d.name}</b><b class="cbN">${n}/${c}</b></div><div class="sm">${over ? `${n - c} survivor${n - c > 1 ? 's' : ''} sleep rough (tired and unhappy). Build or upgrade housing and assign residents.` : 'Everyone without housing sleeps here.'}</div>${n ? '<button class="act" id="campHouse">Assign housing</button>' : ''}</div>`; }
     if (d.fam === 'pallet' && !b.burnt) status += `<div class="card"><div class="row" style="gap:8px;align-items:center"><span class="sp"><b>Keep at least ⚙ ${palletFloor()} scrap</b><div class="sm">Below that it stops, so repairs and upkeep come first.</div></span><button class="act" id="pfDn" style="min-width:44px">−</button><button class="act" id="pfUp" style="min-width:44px">+</button></div></div>`;
     if (b.type === 'generator') status += `<div class="card"><b>⚡ ${S.power ? 'Running' : 'Off: no fuel'}</b><div class="sm">Gives ${genPower(b)} power. ${gens().length} generator${gens().length > 1 ? 's' : ''} burn ${(gens().length * 3).toFixed(0)} fuel a day · you have ⛽ ${Math.floor(S.fuel || 0)}${S.power ? ` (about ${Math.floor((S.fuel || 0) / (gens().length * 3))} days)` : ''}.</div></div>`;
-    if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? 'The convoy came' : S.finale ? 'Signal on air: hold out!' : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}.` : `To call the convoy: ★5 (you: ★${S.rank}), ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
+    if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? 'The convoy came' : S.finale ? 'Signal on air: hold out!' : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}.` : `To call the convoy: Haven level ${FINAL_LVL} (you: ${S.lvl || 1}), ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
     { const d0 = DEFS[b.type], n = d0.next && DEFS[d0.next];   /* V3D.23 upgrades */
       if (b.upg) { const u = b.upg, m = jobMiss(u); status += `<div class="card"><b>⬆ Upgrading to ${DEFS[u.to].name}</b><div class="sm">${Object.keys(m).length ? 'Waiting for ' + costShort(m) + ': builders bring it from the stockpile, idle survivors gather what is missing.' : 'All materials in: building… ' + Math.round(100 * (1 - u.cons / u.dur)) + '%'}</div><button class="act" id="bUpX">Cancel upgrade</button></div>`; }
       else if (n) { const c = upgradeCheck(b); status += `<div class="card"><b>⬆ ${n.name}</b> <span class="sm">${costShort(bCost(n))}</span><div class="sm">${esc(BDESC[n.key] || '')}${phoneOn() && n.out && d.out ? ` ${n.out} a day before bonuses, now ${d.out || 0}.` : ''}</div><button class="act${c.ok ? ' go' : ''}" id="bUp" ${c.ok ? '' : 'disabled'}>${c.ok ? 'Upgrade' + (canPay(bCost(n)) ? '' : ' (start now, gather the rest)') : '🔒 ' + esc(c.why)}</button></div>`; } }
@@ -14466,7 +14624,7 @@ function simTick() { Wd.touch(); cmdTick(); fightTick();
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { if (!(SHLAB && S.sh.paused)) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } }   /* overnight 20 Dec (owner: "place survivors in certain spots"): the Stronghold test's Pause stops the stronghold's clock */ if (S.sh && S.sh.practice) return; S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of S.sv) pvMark(o); for (const o of S.z) pvMark(o); if (S.trader) pvMark(S.trader);   /* V2.33: previous position, for smooth drawing between ticks */   /* speed study (20 Dec): same as movers() and a new {x, y} each, without the joined list or a new object a tick */
-  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); abilTick(); repAllTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(1000 / 60); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); trapBossDown(); for (const z of S.z) if (z.hp <= 0) { nurseFall(z); bodyAdd(z); }   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
+  tick++; if (S.alert > 0) S.alert--; driveTick(); truckTick(); traderTick(); guestTick(); bagsTick(); nightShiftTick(); abilTick(); repAllTick(); errandsTick(); sitesTick(); if (tick % 30 === 0) { downWhyTick(); incidentTick(); petTick(); exTick(); dogBite(); } S.expClock = (S.expClock || 0) + 1000 / 60; lvTick(); if (tick % 60 === 50 || lqDue) lqTick(); S.sv.forEach(ai); spreadOut(); if (tick % 30 === 0) wallUnstick(); if (world.walls.size && tick % 6 === 0) for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down'].includes(q.mode)) unwall(q); dryTick(); introTick(); if (tick % 30 === 7) { answerSOS(); engineerRepairs(); } S.z.forEach(zai); zSpreadOut(); for (const z of S.z) if (z.hp <= 0 && z.type === 'rotbomb' && !z.escaped && !z.zoo && !z.burst) { if (!(z.fuseT >= 0)) { z.fuseT = ROT_FUSE; z.mode = 'zfuse'; z.moving = false; } else if (--z.fuseT <= 0) rotBurst(z); }   /* 3D.85 it swells for a second, then bursts */ for (const z of S.z) if (z.hp <= 0 && !z.escaped && !(z.fuseT > 0) && !z.burst) phoneDrop(z); trapBossDown(); for (const z of S.z) if (z.hp <= 0) { nurseFall(z); bodyAdd(z); }   /* 3D.548 a Nurse about: it stays lying for her */   /* 3D.428: now and then a phone where it fell (W282) */ for (const z of S.z) if (z.hp <= 0 && z.type !== 'raider' && !z.escaped && !(z.fuseT > 0) && !z.burst) corpses.push({ type: z.type, w: { ...z.w }, phase: z.phase, mode: 'dead', dead: 0, target: z.target && z.target.w ? { w: { ...z.target.w } } : null }); S.z = S.z.filter((z) => z.hp > 0 || z.fuseT > 0); for (let i = corpses.length - 1; i >= 0; i--) if (++corpses[i].dead > 120) corpses.splice(i, 1); monsterGeneration(); visitorArrival();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) repelRaid(); if (tick % 15 === 7) hbTick(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); townEventTick(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
   edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   gateTick();   /* 10l-gates.js */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */
@@ -14476,7 +14634,7 @@ function simTick() { Wd.touch(); cmdTick(); fightTick();
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
   for (const s of S.sv) if (s.hp <= 0 && s.mode !== 'down' && !(s.dummy && !s.go)) knockDown(s);   /* B61: hit after their own turn: down now, not at their next turn */
   if (tick % 60 === 40) helpTick();
-  if (tick % 1000 === 0) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); persHour(); hbHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); try { scHour(); } catch (e) { /* a scene never stops the clock */ } if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) morningCard(); if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
+  if (tick % 1000 === 0) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); persHour(); hbHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); try { scHour(); } catch (e) { /* a scene never stops the clock */ } if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) { deedDawn(); morningCard(); } if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
@@ -15341,7 +15499,7 @@ function showBackup(msg) {   /* in game (event log → Backup): export this town
   wireExport($('ib'), (m) => showBackup(m)); showPanel();
 }
 // test / debug hook (no effect on gameplay)
-window.ZH = { BUILD_TAG, fightSpeed, CLEAN, carts, burnAt, burnWhy, burnPick, bodies, bodyAdd, cleanSend, cleanLeft, cleanEst, showClean, pileSpot, pileHere, pileLight, pileCard, pileSeed, crewOf, cleanPill, isDaily, checkOk, checker, checkFor, checkGo, checksToday, mothNamed, fmName, RADIO_V, showFM, scHour, scStore, scTick, bleedBeat, bleedFrac, HEART_LOG, ORD_FX, ordFx, FIRST_NAMES, LAST_NAMES, STORY_NAMES, emote, carAlarm: (x, y) => carAlarm(x, y), alarmCands: (x, y) => alarmCands(x, y), facTier: (k) => facTier(k), facGear: (k) => facGear(k),  showGoals: () => showGoals(), showTrophies: () => showTrophies(), DF: () => DF(),  ARRIVE, TUNE,   /* balance knobs (tools/balance/README.md) */ shBot: { act: (c) => shAct(c), move: (at) => shMoveTo(at), call: (k) => shCall(k) },   /* 3D.130 orders without the screen, for the balance bot (tools/balance/sh_probe.py) */ CAMP_PLAN, get SH_ROOMS() { return SH_ROOMS; }, get SH_DOORS() { return SH_DOORS; }, SH_AX, SH_AY, shGridOf: () => shGrid(), shWorldOf: (x, y) => shWorld(x, y), showShPractice, shTap, showLegacy, legSel, crisisDaily, promoteSpec, promoteHyb, hybOptions, specWhy, needsBanner, setExpVeh: (k) => { expSel.veh = k || null; }, vehReady, VEH, vehArrive, vehBuildCart, vehRepair, vehDrive, unitPanel, raiderDown, spawn, spawnRaid, startStronghold, shCall, shEnd, shTick, SH_DEFS, shPower, STORY, fac, boom, upgradeTown, levelUpDone, earnBanner, rankConds, showUpgrade, showTown, supplyCap, matCap, scrapCap, zombieTypes, intro, INTRO, danger, powerTick, powered, gunners, tryTrap, trapAt, trapMap, trapMax, TRAP_DEFS, bcSide, bcStart, perimeterNow: () => Wd.perimeter(world), rearmAll, trapsSpent, helpReady, facilityRules, newJob, collectBonus, autoStaff, ECO, supplyCap, rationNeed, petCount, radioHelp, triggerTownEvent, foundryHour, allyDaily, threatNow, rollRaider, breatherWatch, graceOn, raidsOpen, FIRST_RAID_LVL, FIRST_BOSS_DAY, resMat, rpStarter, RP_STARTER, setHerbs, herbOn, HERB_RATE, collectBonus, BLEED_CALL, zPw, DAY_SLOW, DAY_WEAK, followPath, streetsFull, BOSS_WAIT_MAX, sweepOn, acquireEnemy, nearTown, townHurt, lvMs, lvTick, lvRush, rtText, LV_MIN, sitesAway, arriveGap, visitorArrival, gateAway, firstGift, stageCheck, guideProgress, FIRST_GIFTS, earlyWood, STARTS, finaleTick, finaleHour, crisisTick, CRISES, crisisHour, hordeStart, helpTick, ageOf, newcomer, mk, impactFx, note, downAlert, alertHub, bark, barkSomeone, craftTool, TOOLS, radioOk, lootReveal, lootEntries, showStash, dropBag, openBag, hqTier, canPay, bCost, upgradeBuilding, upgradeCheck, startErrand: (k, ms, d) => startErrand(k, ms, d), jobList: () => jobList(), newSite: (t, x, y) => { const d = DEFS[t], nb = { type: t, x, y, rot: 0, w: d.w, h: d.h, q: d.q, a: d.a, staff: null }; (S.sites ||= []).push(newJob(nb, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); return nb; }, upgradeTown, holdEvent, showUpgrade, rankConds, TOWN_EVENTS, RANK_REQ, ui, showBuildingInfo, showBuild, showTown, showSurvivors, STORY, bondOf, popCap, popNow, BANDAGE: () => BANDAGE_COST, repairBurnt, traderArrive, traderBuy, traderTrade, givePet, S, world, Wd, cam, project, unproject, insideBuilding, tapAt, unitPanel, doResearch, craft, RESEARCH, researched, upkeepTotal, equip, stat, ITEMS, stashAdd, expandTerritory, spawnRaid, spawnBoss, changeProfession, gainXp, SKILLS, isNight, startTool, updatePreview, centerOn, draw, simTick, step(n) { for (let i = 0; i < n; i++) simTick(); }, spawn, mk, get sel() { return sel; }, get preview() { return preview; }, get selected() { return selected; }, get tick() { return tick; }, serialize, saveGame, closeP, expAutoSquad, startExpedition, tripUpdate, showExpedition, expLocked, EXP_DEFS, showEventPopup, autoStaff, tryWall, killSurvivor, useBandage, upgradeBuilding, upgradeCheck, hourlyProduction, supplyStats, isWorking, supplyCap, DEFS, setDebug(v) { debug = v; }, finaleTest: () => finaleHour(), legacyDone, signalReady, startFinale, scoreOf, tryPost, postMax, encOdds, get saveBlocked() { return saveBlocked; }, get saveErr() { return saveErr; }, get loadedFrom() { return loadedFrom; }, get advShown() { return advShown; }, militia, setPolicy, policy, onShift, wreckSpots, pixelCacheSize: () => pixelCache.size, pixelCacheMB: () => Math.round([...pixelCache.values()].reduce((t, c) => t + c.width * c.height * 4, 0) / 1e5) / 10, econ, showResource, ECO, get objMarks() { return objMarks; }, alerts, note, sendDefender, get simSpeed() { return simSpeed; }, get repairFirst() { return repairFirst; }, demolish, BASE_TW, get groundChunks() { return groundChunks; } };
+window.ZH = { BUILD_TAG, halfDownWatch, quietOn, lqNow, lqSum, lqTick, lqEvery, deed, dcN, deedsFor, deedHave, deedNeed, deedRows, mustRows, LV_BAR, LV_REQ, LV_OLD, OLD_BAR, lvPlan, lvPhase, lvAdopt, trnUp, trnReach, kindsN, kindsLeft, bldKind, civicNew, roamOn, FINAL_LVL, showGift, giftGive, deedDawn, deedNight0, deedMark, deedTrip, lvReady: () => (rankConds() || []).every((r) => r.ok), fightSpeed, CLEAN, carts, burnAt, burnWhy, burnPick, bodies, bodyAdd, cleanSend, cleanLeft, cleanEst, showClean, pileSpot, pileHere, pileLight, pileCard, pileSeed, crewOf, cleanPill, isDaily, checkOk, checker, checkFor, checkGo, checksToday, mothNamed, fmName, RADIO_V, showFM, scHour, scStore, scTick, bleedBeat, bleedFrac, HEART_LOG, ORD_FX, ordFx, FIRST_NAMES, LAST_NAMES, STORY_NAMES, emote, carAlarm: (x, y) => carAlarm(x, y), alarmCands: (x, y) => alarmCands(x, y), facTier: (k) => facTier(k), facGear: (k) => facGear(k),  showGoals: () => showGoals(), showTrophies: () => showTrophies(), DF: () => DF(),  ARRIVE, TUNE,   /* balance knobs (tools/balance/README.md) */ shBot: { act: (c) => shAct(c), move: (at) => shMoveTo(at), call: (k) => shCall(k) },   /* 3D.130 orders without the screen, for the balance bot (tools/balance/sh_probe.py) */ CAMP_PLAN, get SH_ROOMS() { return SH_ROOMS; }, get SH_DOORS() { return SH_DOORS; }, SH_AX, SH_AY, shGridOf: () => shGrid(), shWorldOf: (x, y) => shWorld(x, y), showShPractice, shTap, showLegacy, legSel, crisisDaily, promoteSpec, promoteHyb, hybOptions, specWhy, needsBanner, setExpVeh: (k) => { expSel.veh = k || null; }, vehReady, VEH, vehArrive, vehBuildCart, vehRepair, vehDrive, unitPanel, raiderDown, spawn, spawnRaid, startStronghold, shCall, shEnd, shTick, SH_DEFS, shPower, STORY, fac, boom, upgradeTown, levelUpDone, earnBanner, rankConds, showUpgrade, showTown, supplyCap, matCap, scrapCap, zombieTypes, intro, INTRO, danger, powerTick, powered, gunners, tryTrap, trapAt, trapMap, trapMax, TRAP_DEFS, bcSide, bcStart, perimeterNow: () => Wd.perimeter(world), rearmAll, trapsSpent, helpReady, facilityRules, newJob, collectBonus, autoStaff, ECO, supplyCap, rationNeed, petCount, radioHelp, triggerTownEvent, foundryHour, allyDaily, threatNow, rollRaider, breatherWatch, graceOn, raidsOpen, FIRST_RAID_LVL, FIRST_BOSS_DAY, resMat, rpStarter, RP_STARTER, setHerbs, herbOn, HERB_RATE, collectBonus, BLEED_CALL, zPw, DAY_SLOW, DAY_WEAK, followPath, streetsFull, BOSS_WAIT_MAX, sweepOn, acquireEnemy, nearTown, townHurt, lvTick, sitesAway, arriveGap, visitorArrival, gateAway, firstGift, stageCheck, guideProgress, FIRST_GIFTS, earlyWood, STARTS, finaleTick, finaleHour, crisisTick, CRISES, crisisHour, hordeStart, helpTick, ageOf, newcomer, mk, impactFx, note, downAlert, alertHub, bark, barkSomeone, craftTool, TOOLS, radioOk, lootReveal, lootEntries, showStash, dropBag, openBag, hqTier, canPay, bCost, upgradeBuilding, upgradeCheck, startErrand: (k, ms, d) => startErrand(k, ms, d), jobList: () => jobList(), newSite: (t, x, y) => { const d = DEFS[t], nb = { type: t, x, y, rot: 0, w: d.w, h: d.h, q: d.q, a: d.a, staff: null }; (S.sites ||= []).push(newJob(nb, bCost(d))); world.sites = S.sites; Wd.bump(world); pushUnitsOut(nb); return nb; }, upgradeTown, holdEvent, showUpgrade, rankConds, TOWN_EVENTS, RANK_REQ, ui, showBuildingInfo, showBuild, showTown, showSurvivors, STORY, bondOf, popCap, popNow, BANDAGE: () => BANDAGE_COST, repairBurnt, traderArrive, traderBuy, traderTrade, givePet, S, world, Wd, cam, project, unproject, insideBuilding, tapAt, unitPanel, doResearch, craft, RESEARCH, researched, upkeepTotal, equip, stat, ITEMS, stashAdd, expandTerritory, spawnRaid, spawnBoss, changeProfession, gainXp, SKILLS, isNight, startTool, updatePreview, centerOn, draw, simTick, step(n) { for (let i = 0; i < n; i++) simTick(); }, spawn, mk, get sel() { return sel; }, get preview() { return preview; }, get selected() { return selected; }, get tick() { return tick; }, serialize, saveGame, closeP, expAutoSquad, startExpedition, tripUpdate, showExpedition, expLocked, EXP_DEFS, showEventPopup, autoStaff, tryWall, killSurvivor, useBandage, upgradeBuilding, upgradeCheck, hourlyProduction, supplyStats, isWorking, supplyCap, DEFS, setDebug(v) { debug = v; }, finaleTest: () => finaleHour(), legacyDone, signalReady, startFinale, scoreOf, tryPost, postMax, encOdds, get saveBlocked() { return saveBlocked; }, get saveErr() { return saveErr; }, get loadedFrom() { return loadedFrom; }, get advShown() { return advShown; }, militia, setPolicy, policy, onShift, wreckSpots, pixelCacheSize: () => pixelCache.size, pixelCacheMB: () => Math.round([...pixelCache.values()].reduce((t, c) => t + c.width * c.height * 4, 0) / 1e5) / 10, econ, showResource, ECO, get objMarks() { return objMarks; }, alerts, note, sendDefender, get simSpeed() { return simSpeed; }, get repairFirst() { return repairFirst; }, demolish, BASE_TW, get groundChunks() { return groundChunks; } };
 Object.assign(window.ZH, { SCENES, errandsTick, scStart, scTick, scHour, scStore, slAsk, slHour, slSell, slFound, slSlow, tinsNow, tinHunger, chose, choose, NEM, showNem, nemAway, nemTraps, nemTrail, nemAmmo, nemHit, showEnding, endingLoad, winGame, bossDown, zSave, SL_ASK, showMemories, radioHour, radio, news, chatTip, facText, facUnread, facTierUp, TIP_SAY, INTRO_B, NF, hvSend, hvOpen, hvDusk, hvBurst, hvReact, hvFlush, hvLog, hvQuiet, hvStartCheck, rankRoom, bedCount, newRoom, popText, orderRescue, focusBoss, ai, cmdPill, showInventory, hvPrev, showMessages, openMapSoon, ttJump, roomWhy, popCap, ttRun, menuPaused, madeIt, hasApp, appInstall, HV, resForecast, econ, expSel, cmdStart, cmdPanel, cmdEnd, medkits, engage, pickGear, gearUpgrade, upgradeSpots, havenReview, weekStart, addLoot, keepCap, });   /* 3D.67 test hooks */
 Object.assign(window.ZH, { forecastFor, STORY, BOSS_KINDS, quarDaily, quarClean, helixDaily, helixFree, helixStalkerDown, hollowDaily, facHour, foundryDaily });   /* V3D.17 test hooks */
 Object.assign(window.ZH, { CLASS_LIST, EXP_ENC, FIELD_CAP, GOALS_DAILY, Iso, MISSION_DEFS, OPTS, SLOT, TILE_PX, TRAITS, TWs, advisorTips, advisorUpdate, alertsTick, assignRescue, atPost, autoRepair, awayCredit, backupText, beginMission, bestDefender, bleedMax, bondsDaily, burnDown, careTicks, claimGoal, comebackConvoy, confirmPreview, currentObjective, dayKey, ecoLast24, encChoose, encDefault, encPopup, encResolve, endBuildMode, engaged, eventQueue, eventSchedule, bossNear, bossGap, expEncounter, expTraitLoot, fieldNotesHtml, findGaps, fitBoost, genFuel, goalsHtml, goalsTick, hDay, hardshipCheck, hitBuilding, hungryPen, importBackup, legacyCheck, lureFire, medicFindPatient, missionProgress, moveBuilding, newPet, newProduce, parseBackup, patrolDest, postsAssign, prodMult, pushUnitsOut, rally, rangeOf, ration, reloadGun, kidName, removePost, retreatCheck, retreatPct, rollTrait, rush, rushCheck, showPost, slotInfo, startAid, startFire, townAppeal, traderLeave, traitRange, trapOkTile, tryRoad, wallBroken, weaponOf });   /* test hooks read only by tests/run_tests.py (they had been pruned from the list above; when running tools/dce/prune.js, pass tests/run_tests.py as a user file) */

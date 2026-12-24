@@ -128,6 +128,10 @@
   "starts": "/* ---------------- the story at levels 6 to 20, first part (longer game, step 1) ---------------- */"
  },
  {
+  "file": "14b-renown-levels.js",
+  "starts": "/* ---------------- levels from renown and deeds ----------------"
+ },
+ {
   "file": "15-save.js",
   "starts": "/* ---------------- save / load / migration ---------------- */"
  },

@@ -1031,6 +1031,15 @@ html.phone .phUp .phBar b.w { width: auto; }
 html.phone .msRow .msUn { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #0a84ff; margin: 0 7px 1px 0; }
 /* W330: the Search pill makes room while Moth is on the air */
 html.phone body:has(#radioCard.in) #srPill { visibility: hidden; }
+/* levels from renown and deeds (24 Dec): the level's bar with its two gifts, the must-do goals, the deeds */
+html.phone .rlv { padding: 16px 16px 14px; } html.phone .rlN { display: flex; align-items: baseline; gap: 7px; font: 600 16px Manrope, system-ui, sans-serif; color: rgba(255, 255, 255, .72); } html.phone .rlN b { font: 800 30px/1 Manrope, system-ui, sans-serif; color: #fff; }
+html.phone .rlBar { position: relative; margin: 18px 0 16px; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .14); } html.phone .rlBar > i { display: block; height: 12px; border-radius: 6px; background: #c6ff4d; }
+html.phone .rlG { position: absolute; top: -7px; transform: translateX(-50%); width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; background: #3a3f45; box-shadow: 0 0 0 3px #1d2b2b; } html.phone .rlG.on { background: #c6ff4d; }
+html.phone .rlv small, html.phone .rlR small { display: block; font: 600 13px/1.35 Manrope, system-ui, sans-serif; color: rgba(255, 255, 255, .66); }
+html.phone .rlR { position: relative; padding: 13px 14px 12px; min-height: 44px; } html.phone .rlR[role=button] { cursor: pointer; } html.phone .rlR + .rlR::before { content: ''; position: absolute; left: 14px; right: 0; top: 0; height: 1px; background: rgba(255, 255, 255, .1); }
+html.phone .rlL { display: flex; align-items: center; gap: 6px; } html.phone .rlL b { flex: 1; min-width: 0; font: 700 17px/1.2 Manrope, system-ui, sans-serif; } html.phone .rlP { flex: none; display: inline-flex; align-items: center; gap: 5px; font: 700 16px Manrope, system-ui, sans-serif; } html.phone .rlT { flex: none; display: inline-flex; }
+html.phone .rlR.ok b { color: rgba(255, 255, 255, .62); } html.phone .rlR.ok .rlP { color: #c6ff4d; } html.phone .rlR small { margin-top: 4px; } html.phone .rlB { display: block; margin: 8px 0 2px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); } html.phone .rlB i { display: block; height: 6px; border-radius: 3px; background: #c6ff4d; }
+html.phone .rlv small.rlH { margin-top: 10px; color: #ffc46b; }
 
 /* The menus tidied (owner, 24 Dec: some menus are still cluttered): Goals, Dusk Radio's list, the Event log, a person's stats */
 html.phone .phSet .fmRow .v, html.phone .phGoals .phR .v { flex: none; } html.phone .phSet .fmRow { padding-top: 9px; padding-bottom: 9px; } html.phone .phSet .fmRow .tx small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: rgba(255, 255, 255, .78); }
