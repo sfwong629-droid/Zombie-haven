@@ -3601,7 +3601,8 @@ const flameT = (() => { const c = document.createElement('canvas'); c.width = 64
 const flameMat = new THREE.SpriteMaterial({ map: flameT, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 const smokeMat = new THREE.SpriteMaterial({ map: glowT, color: 0x5a5048, transparent: true, depthWrite: false, opacity: .5 });
 const firePoolMat = addM(glowT, 0xff8a3a), fires = new Map();
-function makeFire(n) { const g = new THREE.Group(), fl = [], sm = [];
+function makeFire(n) { nrmSkipT = 0;   /* its flames and smoke are flat pictures: left out of the ink pass at once (a new fire flashed black boxes for up to 20 frames) */
+  const g = new THREE.Group(), fl = [], sm = [];
   for (let i = 0; i < n; i++) { const sp = new THREE.Sprite(flameMat.clone()); sp.userData = { ph: Math.random() * 6, x: (Math.random() - .5), z: (Math.random() - .5), s: .7 + Math.random() * .6 }; g.add(sp); fl.push(sp); }
   for (let i = 0; i < 6; i++) { const sp = new THREE.Sprite(smokeMat.clone()); sp.userData = { t: Math.random() * 3 }; g.add(sp); sm.push(sp); }
   const pool = new THREE.Mesh(poolG, firePoolMat.clone()); pool.position.y = .04; pool.renderOrder = 2; g.add(pool); scene.add(g); return { g, fl, sm, pool };
