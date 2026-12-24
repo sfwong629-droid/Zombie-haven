@@ -205,14 +205,14 @@ function lump(r, seed = 1, k = .16) { const g = new THREE.IcosahedronGeometry(r,
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.sin(v.x * 7.1 / r + seed) * Math.sin(v.y * 6.3 / r + seed * 2.1) * Math.sin(v.z * 5.7 / r + seed * 1.3); v.multiplyScalar(1 + n * k); p.setXYZ(i, v.x, v.y, v.z); }
   const m = mergeVertices(g.deleteAttribute('normal').deleteAttribute('uv')); m.computeVertexNormals(); return m; }
 const glassMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f2, transparent: true, opacity: .68, depthWrite: false, side: THREE.DoubleSide });
-/* BUILDING MOCK-UPS (24 Dec, review only, all off): ?bmock=ruin,stage,back,fort,scrap,gym,tent,flood or all; ZBM.set('...') switches them on a running page */
+/* BUILDING MOCK-UPS (24 Dec, review only, all off): ?bmock=ruin,back,fort,scrap,gym,tent,flood or all; ZBM.set('...') switches them on a running page */
 const BM = new Set((new URLSearchParams(location.search).get('bmock') || '').split(',').filter(Boolean)), bm = (k) => BM.has('all') || BM.has(k);
 let bRuin = 0, bStage = -1, bKeep = false, bRoof = '';   /* what is being drawn: 1 wrecked, 2 burnt; the building stage 0..3; bKeep: pieces the ruin and stage passes leave alone */
 class Parts {
   constructor() { this.p = {}; this.glow = []; this.gls = []; }
   glass(geo, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); this.gls.push(g); }   /* owner 19 Dec (greenhouse "white semi-transparent"): see-through film or glass, one mesh */
   addGlass(group) { if (this.gls.length) { const m = new THREE.Mesh(mergeGeometries(this.gls), glassMat); m.renderOrder = 3; group.add(m); } }
-  put(geo, col, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); if (bKeep) g.keep = 1; else if (bRuin && /Box/.test(geo.type)) { g.computeBoundingBox(); g.bx = [g.boundingBox.clone(), m.clone()]; } g.applyMatrix4(m); (this.p[col] ||= []).push(g); return this; }
+  put(geo, col, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); if (bKeep) g.keep = 1; else if ((bRuin || bStage >= 0) && /Box/.test(geo.type)) { g.computeBoundingBox(); g.bx = [g.boundingBox.clone(), m.clone()]; } g.applyMatrix4(m); (this.p[col] ||= []).push(g); return this; }
   win(geo, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); this.glow.push(g); }
   build(group, th = .03, shadows = true, cell = 0) {
     /* owner 18 Dec ("super laggy" with many buildings): every colour of a building used to be its own mesh (about 10 draw calls a
@@ -2216,8 +2216,14 @@ const h = tornShell(g, stump); if (h) add(c, h); continue; }
 /* any building, part-way: pieces arrive from the ground up, with the materials for the rest lying beside it */
 function stageParts(P) {
   let top = .2; for (const c in P.p) for (const g of P.p[c]) if (!g.keep) top = Math.max(top, pieceBox(g).max.y);
-  const cabinBuilt = Object.values(P.p).some((l) => l.some((g) => g.keep)), lim = cabinBuilt ? (bStage === 3 ? .5 : .06) : top * [.12, .4, .7, .92][bStage];
+  let main = 0, area = 1.2; for (const c in P.p) for (const g of P.p[c]) if (g.bx && !g.keep) { const b = pieceBox(g), A = (b.max.x - b.min.x) * (b.max.z - b.min.z); if (b.max.y - b.min.y > .9 && b.min.y < .4 && A > area) { area = A; main = b.max.y; } }   /* the building's own solid block: a clock tower or an aerial on top must not hurry the walls */
+  const cabinBuilt = Object.values(P.p).some((l) => l.some((g) => g.keep)), lim = cabinBuilt ? (bStage === 3 ? .5 : .06) : main && bStage < 3 ? main * [.12, .45, .97][bStage] : top * [.12, .4, .7, .92][bStage];
+  /* a flat-roofed building has no log rows to stack: its solid walls are cut at today's height and left open on top */
+  const grow = []; if (!cabinBuilt) for (const c in P.p) for (const g of P.p[c]) { if (!g.bx || g.keep) continue; const [q, M] = g.bx, X = q.max.x - q.min.x, Y = q.max.y - q.min.y, Z = q.max.z - q.min.z, b = pieceBox(g); if (Y < .7 || b.min.y > lim - .1 || b.max.y <= lim || Math.max(X, Z) < .4 || Math.abs(M.elements[5]) < .9 * Math.hypot(M.elements[4], M.elements[5], M.elements[6])) continue;
+    const h = lim - b.min.y, cx = (q.min.x + q.max.x) / 2, cz = (q.min.z + q.max.z) / 2, wall = (a, e, x, z) => grow.push([box(a, h, e), c, M.clone().multiply(new THREE.Matrix4().makeTranslation(x, q.min.y + h / 2, z))]);
+    if (Math.min(X, Z) > .5) { for (const k of [-1, 1]) { wall(X, .12, cx, cz + k * (Z / 2 - .06)); wall(.12, Z - .24, cx + k * (X / 2 - .06), cz); } grow.push([box(X - .2, .04, Z - .2), '#9a8f7c', M.clone().multiply(new THREE.Matrix4().makeTranslation(cx, q.min.y + .06, cz))]); } else wall(X, Z, cx, cz); }
   for (const c in P.p) { P.p[c] = P.p[c].filter((g) => g.keep || pieceBox(g).max.y <= lim + .001 || (!cabinBuilt && bStage > 0 && g.boundingBox.min.y < .3 && g.boundingBox.max.y > top * .7 && g.boundingBox.max.x - g.boundingBox.min.x < .4)); if (!P.p[c].length) delete P.p[c]; }
+  for (const [g, c, m] of grow) P.put(g, c, m);
   if (bStage < 3) { P.glow = []; P.gls = []; }
   const n = 4 - bStage; for (let r = 0; r < n; r++) for (let i = 0; i < 3; i++) P.put(box(.8, .05, .13), (i + r) % 2 ? '#c09a66' : '#a8794a', M4(-.55, .04 + r * .055, .72 + i * .15, r % 2 * .06)); for (let i = 0; i < n * 2; i++) P.put(box(.16, .1, .1), i % 2 ? '#9a948a' : '#8c8478', M4(.35 + (i % 3) * .18, .06 + Math.floor(i / 3) * .11, .85));
 }
@@ -2376,7 +2382,7 @@ function makeSite(st, upg) {
   for (let i = 0; i < 3; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(.9, .07, .22), i % 2 ? dark : wood); pl.position.set(W / 2 + .35, .04 + i * .075, D / 2 - .2 - i * .03); pl.rotation.y = .2 * i; pl.castShadow = true; g.add(pl); addHull(pl, .012); }
   g.position.set(cx, 0, cz); scene.add(g);
   if (upg) { plot.visible = false; return { g, model: null, puffs: [], next: 0, upg: true }; }   // V3D.23: an upgrade gets scaffolding round the working building
-  const model = makeBuilding(st, bm('stage') ? 0 : -1); if (!bm('stage')) model.scale.y = .05; scene.add(model);
+  const model = makeBuilding(st, 0); scene.add(model);
   return { g, model, puffs: [], next: 0 };
 }
 const confetti = [], CONF_COL = [0xffd45c, 0xff8a5c, 0x9be2ff, 0xffb0d0, 0x8fe07a, 0xfff6c2];
@@ -2385,7 +2391,7 @@ function syncSites(dt) {
   const jobs = [...(G.S.sites || []).map((st) => [st, st, false]), ...G.world.buildings.filter((b) => b.upg).map((b) => [b.upg, b, true])];
   for (const [j, at, upg] of jobs) {
     seen.add(j); let e = siteMeshes.get(j); if (!e) { e = makeSite(at, upg); siteMeshes.set(j, e); }
-    const on = ready(j), k = on ? 1 - j.cons / j.dur : 0; if (e.model && !bm('stage')) e.model.scale.y = .05 + .95 * k; else if (e.model) { const q = Math.min(3, Math.floor(k * 4)); if (q !== (e.q || 0)) { e.q = q; scene.remove(e.model); freeTree(e.model); e.model = makeBuilding(at, q); scene.add(e.model); nrmSkipT = 0; } }
+    const on = ready(j), k = on ? 1 - j.cons / j.dur : 0; if (e.model) {   /* owner 24 Dec ("building going up in stage is good"): footings, part walls, full walls, roof, instead of the finished model rising out of the ground */ const q = Math.min(3, Math.floor(k * 4)); if (q !== (e.q || 0)) { e.q = q; scene.remove(e.model); freeTree(e.model); e.model = makeBuilding(at, q); scene.add(e.model); nrmSkipT = 0; } }
     e.next -= dt; if (on && e.next <= 0) { e.next = .35 + Math.random() * .4; const sp = new THREE.Sprite(dustMat.clone()); sp.position.set(e.g.position.x + (Math.random() - .5) * at.w * T, .2, e.g.position.z + (Math.random() - .5) * at.h * T); sp.scale.setScalar(.4); scene.add(sp); e.puffs.push({ sp, t: 0 }); }
     for (let i = e.puffs.length - 1; i >= 0; i--) { const q = e.puffs[i]; q.t += dt; q.sp.position.y += dt * .5; q.sp.scale.setScalar(.4 + q.t * .7); q.sp.material.opacity = .55 * Math.max(0, 1 - q.t / 1.4); if (q.t > 1.4) { scene.remove(q.sp); q.sp.material.dispose(); e.puffs.splice(i, 1); } }
   }
