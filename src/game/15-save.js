@@ -5,7 +5,7 @@ const SKIP = new Set(['gateW', 'gateT', 'gateGo', 'gateNo', 'gateSaid', 'shutG',
    (noStaff, manual), and its tray of goods (bonus). bKeep copies them both ways; a building lifted for a move (moving) is saved at its old place.
    Check: tests/run_tests.py bldsave. The old-save check (20 Dec) adds the day of fire safety after a repair (safeUntil) and the worker hours (wh);
    an upgrade's materials still on the way (inb) start again from zero, as nobody is carrying them after a load (checks: savekeep, oldring). */
-const B_KEEP = ['upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy'];
+const B_KEEP = ['upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy', 'gOn'];
 function bKeep(b) { const o = {}; for (const k of B_KEEP) if (b[k] != null && b[k] !== false) o[k] = k === 'upg' ? { ...JSON.parse(JSON.stringify(b.upg)), inb: {} } : Array.isArray(b[k]) ? b[k].slice() : b[k]; return o; }
 /* owner, 22 Dec ("Yeah, go ahead... one and two"): zombies are saved. Until now S.z was emptied on every load, so a reload mid boss night kept
    3 of 46 zombies and the night was over; a day horde, raiders and Denny's walker vanished the same way. Each zombie is saved as its own plain
@@ -721,7 +721,8 @@ function applySave(raw, legacy, prev) {
     for (const q of S.sv) if (q.careB) { const [x, y] = q.careB, b = world.buildings.find((o) => o.x === x && o.y === y); if (b && q.mode === 'hospital') q.careAt = b; delete q.careB; }
     if ((S.owed || []).length) setTimeout(owedLoad, 1500); if ((S.obit || []).length) setTimeout(obitLoad, 1500);
     if (!(d.buildings || []).some((b) => b.res)) fillBeds(null);   /* overnight bug hunt, 20 Dec: a save from before residents were kept (every save up to 3D.585, the test towns) has empty Tents; filled at once, not at the next hour, or everyone who goes to bed before then sleeps rough all night */
-    genRun = S.power ? gens() : []; powerGrid();   /* audit: power after staff are relinked */
+    genRun = S.power ? gens().filter((g) => g.gOn !== 0) : [];   /* only the Generators that had fuel this hour run (and smoke) after a load; an older save doesn't say, so all of them do */
+    powerGrid();   /* audit: power after staff are relinked */
     for (const q of S.sv) if (q.ammo == null && usesAmmo(itemOf(q, 'weapon'))) { q.ammo = 0; reloadGun(q); }   /* audit: guns from older saves load from the stock, not a free magazine */
     { const G = (S.fac || {}).green, T = (S.fac || {}).toll; if (G && G.juneUp) { G.met = false; delete G.juneUp; } if (T && T.tollUp) { T.next = S.day; delete T.tollUp; } }   /* June's first visit and the Toll Kings' toll, open when the app closed: they come again */
     if (S.radioUp === 1) { S.radioDone = false; delete S.radioUp; } else if (S.radioUp === 2) { delete S.radioUp; setTimeout(() => STORY.radio2.run(null), 0); }   /* the radio-signal cards: the first is offered again, the bunker card comes back */
