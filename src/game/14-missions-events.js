@@ -357,7 +357,7 @@ const STORY = {
    They wait while zombies in or at the town are after somebody or at a wall or a building, or somebody is down; one that only wanders about nearby is no fight (the
    auditor: with those counted the test towns were "busy" 86 to 99% of the time and nothing ever came). Nothing waits longer than 8 game hours: S.evWait (the day's
    event), S.updOwe (Update ready) and S.memOwe (Memories) count the looks, about 17 to the hour. */
-const FIGHT_MODES = new Set(['zattack', 'zchase', 'zbreak', 'zbash', 'zdig', 'zleap', 'zfuse']);
+const FIGHT_MODES = new Set(['zattack', 'zrecover', 'zchase', 'zbreak', 'zbash', 'zdig', 'zleap', 'zfuse']);
 const townBusy = () => S.sv.some((q) => q.mode === 'down') || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));
 const waitOver = (k) => { if (!S[k] || (townBusy() && ++S[k] < 134)) return false; delete S[k]; return true; };
 function townEventTick() {
