@@ -7,7 +7,7 @@ const SC={
 traps:[`()=>{${HIT}${TR([['spikes',24,13],['trench',26,13],['wire',25,14],['mine',25,12],['log',23,14]])}STAGE({hour:HR,z:[{x:-.5,y:.5},{x:1.5,y:.5}],zoom:1.9,step:n=>{if(n===24){hit(CAST[0][0],15);hit(CAST[1][0],22)}}})}`,23,8,3],
 mine:[`()=>{${TR([['mine',25,13]])}STAGE({hour:HR,z:[{x:.5,y:.5}],zoom:1.9,step:n=>{if(n===24){ZH.boom({x:25.5,y:13.5},70,1.5);ZH.trapMap().get('25,13').ch=0;ZH.Wd.bump(ZH.world)}}})}`,23,8,3],
 house:[`()=>{STAGE({hour:HR,at:[22,18],zoom:1.5});const b=ZH.world.buildings.find(b=>b.type==='garage');b.fire=3;b.hp=b.max||100;window.UNF=b}`,20,4,6],
-rain:[`()=>{STAGE({hour:HR,at:[18,18],zoom:1.3,keepAll:1,weather:{kind:'rain-heavy',h:9}})}`,90,2,6],
+rain:[`()=>{STAGE({hour:HR,at:[25,13.5],people:[{x:-1,y:-.6,w:'rifle',face:[1,0]},{x:.6,y:.2,w:'bat',face:[-1,0]}],zoom:1.8,weather:{kind:'rain-heavy',h:9}})}`,90,2,6],
 town:[`()=>{STAGE({hour:HR,at:[18,18],zoom:1.1,keepAll:1})}`,60,1,6],
 crowd:[`()=>{${HIT}const z=[];for(let i=0;i<16;i++)z.push({x:(i%4)*.8-.4,y:((i/4)|0)*.8-1.4,t:['walker','runner'][i%2]});STAGE({hour:HR,people:[-1.4,-.5,.4,1.3].map((y,i)=>({x:-1.6-(i%2)*.4,y,w:['rifle','smg','bat','pistol'][i],face:[1,0]})),z,zoom:1.7,step:n=>{for(let i=0;i<4;i++){const a=CAST[i][0],z=CAST[4+((n*7+i*5)%16)][0];if((n+i*3)%9===0){if(i!==2)ZH.shots.push({a:{...a.w},b:{...z.w},t:6});hit(z,3)}}if(n%31===5)ZH.boom({x:25.8,y:13},4,1.9,false)}})}`,23,8,2],
 gun:[`()=>{${HIT}STAGE({hour:HR,people:[{x:-.6,y:.7,w:'rifle',face:[1,-1]}],z:[{x:.8,y:-.7}],zoom:2.2,step:n=>{const a=CAST[0][0],z=CAST[1][0];if(n===24)ZH.shots.push({a:{...a.w},b:{...z.w},t:6});if(n===25)hit(z,20)}})}`,23,8,1],
