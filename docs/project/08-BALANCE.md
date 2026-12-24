@@ -603,12 +603,14 @@ Code: `src/game/14b-renown-levels.js` (`LV_BAR`, `LV_NEED`, `LV_EV`, `lvPlan`, `
 | To reach level | Bar | Deeds needed | Everyday renown fills at most | Kinds of building | Upgraded | Trained (people, job levels each) |
 |---|---|---|---|---|---|---|
 | 2, 3, 4, 5 | 40, 80, 250, 450 | 2 | half | 4, 6, 8, 10 | none | none |
-| 6 to 10 | 800 | 3 of 6 | 40% | 14, 17, 20, 23, 26 | 0, 2, 4, 6, 8 | 3 with 3, 3 with 4, 4 with 4, 5 with 4, 6 with 4 |
-| 11 to 15 | 350 | 2 | half | 28, 30, 31, 32, 33 | 9 to 13 | 6 with 5, 7 with 5, 8 with 5, 9 with 5, 8 with 6 |
+| 6 to 10 | 800 | 3 of 6 | 40% | 12, 14, 16, 18, 20 | 0, 1, 2, 3, 4 | 3 with 3, 3 with 4, 4 with 4, 5 with 4, 6 with 4 |
+| 11 to 15 | 350 | 2 | half | 21 to 25 | 5 to 9 | 6 with 5, 7 with 5, 8 with 5, 9 with 5, 8 with 6 |
 | 16 to 20 | 500 | 2 | half | none | none | 9 with 6, 9 with 7, 10 with 7, 11 with 7, 12 with 7 |
 
 The must-do goals pay a fifth of the bar. Score: the day bonus grows to 350 on day 80, then 2 points a day come off (was day 35 and 8 a day).
 Found with the bot: "Claim daily goals" can only be done three times a real day, so it was a clock in disguise and is out. "Gain stat points" never happened in 40 game days (people almost never train by themselves), so the deed asks for job levels. Deeds that were already done made levels 11 to 14 end in 1 to 5 minutes, so they are swapped at the start of the level.
+
+(24 Dec, later: the kinds and upgrades came down from 14 to 33 kinds and up to 13 upgrades, after the owner's "dont force the player to building too much of a certain thing". The results below are from before that.)
 
 Bot results at normal speed (own pace, day 1 on; files in the project's `balance/pacing-dec24/step1/`). Levels 2 to 11 from three towns; 12 to 20 from two of them, carried on from day 30 after the late levels were smoothed:
 

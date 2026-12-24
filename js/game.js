@@ -8380,10 +8380,11 @@ const lvlOfRank = (r) => 1 + 3 * Math.max(0, (r || 1) - 1);   /* the level where
    reward" on the card. people: how many a level has room for while newcomers are paced (up to level 5, paceFull in 12-people.js); no longer a goal.
    kinds: different kinds of building, up to level 15 (24 Dec: a count of buildings asked for twelve wells). up: buildings upgraded at least once.
    tr: [how many people, job levels each gained here]. Tests: tools/balance/goal_dec22/results.md, docs/project/08-BALANCE.md */
+/* owner, 24 Dec: "dont force the player to building too much of a certain thing". kinds: at most 25 of the 35 kinds there are by level 15, so the player leaves out what they like; up: any buildings */
 const LV_MAX = 20, LV_REQ = [null, { people: 5, kinds: 4 }, { people: 6, kinds: 6 }, { people: 7, kinds: 8 },
-  { people: 8, kinds: 10 }, { people: 10, kinds: 14, tr: [3, 3] }, { people: 12, kinds: 17, up: 2, tr: [3, 4] }, { people: 13, kinds: 20, up: 4, tr: [4, 4] },
-  { people: 15, kinds: 23, up: 6, tr: [5, 4] }, { people: 16, kinds: 26, up: 8, tr: [6, 4] }, { people: 17, kinds: 28, up: 9, tr: [6, 5] }, { people: 19, kinds: 30, up: 10, tr: [7, 5] },
-  { people: 20, kinds: 31, up: 11, tr: [8, 5] }, { people: 21, kinds: 32, up: 12, tr: [9, 5] }, { people: 23, kinds: 33, up: 13, tr: [8, 6] }, { people: 25, tr: [9, 6] },
+  { people: 8, kinds: 10 }, { people: 10, kinds: 12, tr: [3, 3] }, { people: 12, kinds: 14, up: 1, tr: [3, 4] }, { people: 13, kinds: 16, up: 2, tr: [4, 4] },
+  { people: 15, kinds: 18, up: 3, tr: [5, 4] }, { people: 16, kinds: 20, up: 4, tr: [6, 4] }, { people: 17, kinds: 21, up: 5, tr: [6, 5] }, { people: 19, kinds: 22, up: 6, tr: [7, 5] },
+  { people: 20, kinds: 23, up: 7, tr: [8, 5] }, { people: 21, kinds: 24, up: 8, tr: [9, 5] }, { people: 23, kinds: 25, up: 9, tr: [8, 6] }, { people: 25, tr: [9, 6] },
   { people: 27, tr: [9, 7] }, { people: 29, tr: [10, 7] }, { people: 31, tr: [11, 7] }, { people: 33, tr: [12, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
 const ERAS = [{ n: 'I', name: 'The Camp', from: 1, to: 5 }, { n: 'II', name: 'The Settlement', from: 6, to: 10 }, { n: 'III', name: 'The Town', from: 11, to: 15 }, { n: 'IV', name: 'The City', from: 16, to: 20 }];
 const eraOf = (l = S.lvl || 1) => ERAS.find((e) => l >= e.from && l <= e.to) || ERAS[ERAS.length - 1];
@@ -8966,9 +8967,11 @@ const fight = (d) => ({ ...d, fight: 1 }), dTrain = (n) => cnt('jl', `Gain ${n} 
 const dMade = (n) => ({ t: `Produce ${n} food and water`, s: 'From your own farms and wells', n, go: '', have: () => (S.produced || 0) - (((lqNow() || {}).base || {}).made || 0) });
 const dNem = () => ({ t: 'Beat a boss that came back', s: 'One that got away before', n: 1, go: 'defense', have: () => (S.nemKills || 0) - (((lqNow() || {}).base || {}).nem || 0) });
 const dStore = (n) => ({ t: `Stores ${n}% full`, s: 'Food and water, both', n, go: '', have: () => Math.floor(100 * Math.min(S.food, S.water) / Math.max(1, supplyCap())) });   /* no deed on daily goals: those come once a real day, which would be a clock again */
+/* the three big buildings of the City: any of them counts, so no level hangs on one building (owner, 24 Dec: "dont force the player to building too much of a certain thing") */
+const BIG = ['townhall', 'watertower', 'market'], dBig = (n) => own(n > 1 ? 'Two city buildings standing' : 'Put up a city building', 'Town Hall, Water Tower or Market Square', () => BIG.filter(stands).length, n, 'build');
 const DEEDS = () => ({
   2: [cnt('night', 'Get through the first night', 'Until 06:00', 1, 'defense'), own('Arm someone', 'Give one person a weapon and armour', () => (S.sv.some((q) => q.eq && q.eq.weapon && q.eq.armor) ? 1 : 0), 1, 'people'),
-    own('Put up 10 pieces of fence', 'On top of the old ones', () => Math.max(0, fenceUp() - lqNow().w), 10, 'build'), own('Welcome a newcomer', 'They come to the gate', () => { const I = lqNow().ids || []; return allIds().filter((i) => !I.includes(i)).length; })],
+    own('Put up 5 pieces of fence', 'On top of the old ones', () => Math.max(0, fenceUp() - lqNow().w), 5, 'build'), own('Welcome a newcomer', 'They come to the gate', () => { const I = lqNow().ids || []; return allIds().filter((i) => !I.includes(i)).length; })],
   3: [cnt('trip', 'Finish a trip', 'Send a squad from Explore', 1, 'explore'), cnt('spikes', 'Set 2 Spike Strips', 'In Build, under Defence', 2, 'build'), dEvent('bonfire'), cnt('nightClean', 'A night with nobody down', 'Any night', 1, 'defense')],
   4: [cnt('research', 'Finish a research project', 'At the Workbench or Workshop'), dTrip('lumberyard', 'Search the Lumber Yard'), dEvent('sports'), cnt('craft', 'Make an item or a tool', 'At the Workbench or Workshop'), fight(dBoss('Stand through a boss night', '', 'boss'))],
   5: [own(`Build the ${DEFS.hq2.name}`, `Upgrade the ${DEFS.hq.name}`, () => (hqTier() >= 2 ? 1 : 0)), dEvent('feast'), cnt('spec', 'Train a Specialist', 'Someone at level 5 in their job', 1, 'people'), dLand(1), fight(dDay('', 'dh'))],
@@ -8983,8 +8986,8 @@ const DEEDS = () => ({
   14: [cnt('trip:medium', 'Finish 3 hard trips', 'Medium or high risk', 3, 'explore'), dBuild('greenhouse'), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dMade(300), fight(dBoss('A boss night, nobody down', '', 'bossDown0'))],
   15: [own('Make an ally', 'A faction that trusts you', () => facN((F) => F.ally)), cnt('trip', 'Finish 4 trips', 'Any place', 4, 'explore'), cnt('trip:highAll', '2 high-risk trips, all home', 'Everyone comes back', 2, 'explore'), dStore(60), fight(dBoss('Lead a boss night', 'Use Take command', 'bossLead'))],
   16: [own('Train a second Hybrid', 'Level 10 in two jobs', () => Math.max(dcN('hyb'), hybsUsed()), 2, 'people'), own('Power 6 buildings', 'All running at once', powerN, 6, 'build'), dTrain(12), dEvent('market'), fight(cnt('crisis', 'Come through a town crisis', 'One comes every week'))],
-  17: [dBuild('townhall', 'Build the Town Hall'), dBuild('watertower', 'Build the Water Tower'), dTrip('mall', 'Search the Shopping Mall'), cnt('trade', 'Trade on 3 visits', 'Any deal with the trader', 3), fight(cnt('shSeason', 'Win a seasonal stronghold', 'One each season', 1, 'explore'))],
-  18: [dBuild('market', 'Build the Market Square'), cnt('ev', 'Hold 5 events', 'One a day', 5, 'events'), cnt('master', 'Master 2 more jobs', 'Level 10 and all the practice', 2, 'people'), cnt('spec', 'Train 3 Specialists', 'At level 5 in their job', 3, 'people'), fight(own('Beat a second faction leader', 'In their camp or at your gate', beatenN, 2, 'explore')), fight(dNem())],
+  17: [dBig(1), dStore(70), dTrip('mall', 'Search the Shopping Mall'), cnt('trade', 'Trade on 3 visits', 'Any deal with the trader', 3), fight(cnt('shSeason', 'Win a seasonal stronghold', 'One each season', 1, 'explore'))],
+  18: [dBig(2), cnt('ev', 'Hold 5 events', 'One a day', 5, 'events'), cnt('master', 'Master 2 more jobs', 'Level 10 and all the practice', 2, 'people'), cnt('spec', 'Train 3 Specialists', 'At level 5 in their job', 3, 'people'), fight(own('Beat a second faction leader', 'In their camp or at your gate', beatenN, 2, 'explore')), fight(dNem())],
   19: [cnt('trip', 'Finish 5 trips', 'Any place', 5, 'explore'), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dTrip('military', 'Search the Checkpoint'), cnt('craft', 'Make 5 items or tools', 'At the Workshop', 5), fight(dBoss('Stand through 2 boss nights', '', 'boss', 2))],
   20: [own('Make a second ally', 'A faction that trusts you', () => facN((F) => F.ally), 2), cnt('trip:highAll', '3 high-risk trips, all home', 'Everyone comes back', 3, 'explore'), dMade(500), dTrain(15), fight(cnt('sh', 'Clear 2 strongholds', 'Any two', 2, 'explore'))],
 });
