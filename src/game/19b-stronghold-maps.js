@@ -653,7 +653,9 @@ function shMemSave(H, won) { if (!H || H.practice || H.camp || !shRemembers(H.de
 function shMemLoad(H, stage) { const M = !H.practice && shRemembers(H.dest) ? shMemOf(H.dest) : null;
   if (stage === 0) { if (!M || !M.doors) return; H.again = true;   /* before anyone is put in the rooms: the place as it was left */
     M.doors.forEach((q, i) => { const d = H.doors[i]; if (d) { d.open = !!q[0]; d.locked = !!q[1]; d.broken = !!q[2]; } }); H.rev = { ...M.rev, [H.plan.startRoom]: 1 }; H.myst = JSON.parse(JSON.stringify(M.myst)); H.spawnQ = JSON.parse(JSON.stringify(M.spawnQ));
-    H.things = JSON.parse(JSON.stringify(M.things)); H.zones = JSON.parse(JSON.stringify(M.zones)); for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards']) if (M[k] != null) H[k] = JSON.parse(JSON.stringify(M[k]));
+    H.things = JSON.parse(JSON.stringify(M.things)); H.zones = JSON.parse(JSON.stringify(M.zones));
+    for (const T of H.tasks) if (T.k === 'carry' && T.need) { const L = H.things.filter((t) => t.task === T.id), lost = L.filter((t) => t.lost); for (let n = T.need - (L.length - lost.length); n > 0 && lost.length; n--) { const t = lost.shift(); t.lost = t.done = t.out = false; } }   /* 24 Dec bug hunt: with too many crates shredded the Records Office (and the Mast behind it) could never be won: enough turn up again, the lowest floors first */
+    for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards']) if (M[k] != null) H[k] = JSON.parse(JSON.stringify(M[k]));
     H.tasks.forEach((T, i) => { if (M.tasks && M.tasks[i] && T.k !== 'hold') T.done = true; }); return; }
   H.zs.forEach((z, i) => { z.key = 'z' + i; });   /* the same plan puts the same dead in the same order, so the order is each one's name */
   if (!M || !M.doors) return; const gone = new Set(M.dead || []); H.zs = H.zs.filter((z) => !gone.has(z.key)); for (const z of H.zs) z.hid = !H.rev[z.room];
