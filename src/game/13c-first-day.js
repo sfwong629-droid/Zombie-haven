@@ -10,6 +10,8 @@
    Check: tools/qa/first_day_check.js */
 const FD_HORDE = 10, FD_DARK = 20;
 const fdOn = () => !!(S.fd && S.fd.ph !== 'done');
+const fdShut = () => !!S.fd && S.day < 3 && (S.fd.ph !== 'done' || !!S.fd.morn);   /* nobody but the one on the first morning comes to the gate before day 3; lessons turned off by day: as any town */
+const fdHas = (p) => (p === 'wall' ? !!S.fd.gap : p === 'decoy' ? [...trapMap().values()].some((t) => t.type === 'decoy') : p === 'medic' ? world.buildings.concat(S.sites || []).some((b) => b.type === 'medic') : false);   /* what was picked really stands (or is being built) */
 const fdNight = () => fdOn() && (S.fd.ph === 'fight' || S.fd.ph === 'calm');
 const FD_PICK = {
   wall: { k: 'wall:wood', n: 'Close the gap', who: 'Marcus', t: 'They have to break in first.', sub: 'The fence holds some of them back.' },
@@ -20,14 +22,16 @@ HV.fdDecoy = { who: 'Lena', t: 'put it where they come in, by the gap' };
 HV.fdMedic = { who: 'Amy', t: 'Anywhere is fine, as long as you can reach me.' };
 function fdBegin() { S.fd = { ph: 'camp' }; (S.intro = S.intro || {})['z:walker'] = 1; }   /* the player met the Walkers in the opening: no card about them */
 function fdStop() { if (S.fd) S.fd.ph = 'done'; }
+let fdGuest = false;
 function fdTick() {   /* twice a second of play */
   const F = S.fd; if (!F || S.cut || titleOn) return;
-  if (F.gate) { if (S.day > 3) F.gate = 0; else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { visitorArrival('gate'); if (guest) F.gate = 0; } }
+  if (F.gate) { if (S.day > 3) F.gate = 0; else if (fdGuest) { if (!guest) { F.gate = 0; saveGame(); } } else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { visitorArrival('gate'); fdGuest = !!guest; } }   /* kept until they are answered: a page closed on the card has them at the gate again */
   if (F.ph === 'done') return;
-  if (!lesOK() || S.day > 2 || (S.day === 2 && S.hour > 6)) return fdStop();   /* S.hour 6 itself: the scene and the morning card may still be on */
+  if ((!lesOK() && !fdNight()) || S.day > 2 || (S.day === 2 && S.hour > 6)) return fdStop();   /* S.hour 6 itself: the scene and the morning card may still be on */
   const night = S.day > 1 || S.hour >= FD_DARK;
   if (['camp', 'pick', 'wait'].includes(F.ph) && night) { if (S.day === 1 && !LES && !modalOpen) fdHorde(); return; }
   if (F.ph === 'camp' && ((S.stage || 0) >= 1 || S.hour >= 17) && !S.campAt) F.ph = 'pick';
+  if (F.ph === 'wait' && !LES && !sel && !moving && (F.pick === 'decoy' || F.pick === 'medic') && !fdHas(F.pick)) F.ph = 'pick';   /* the page was closed before it was put down: asked again */
   if (F.ph === 'pick' && !LES && !sel && !moving && !cardOpen() && !menuPaused() && !eventQueue.length) return fdAsk();
   if (F.ph === 'fight') {
     const left = S.z.some((z) => z.tut && z.hp > 0);
@@ -52,7 +56,8 @@ function fdPick(p) {
 }
 function fdGap() {   /* the opening of the old pen: a gate on the first piece, so people still get out, and fence on the rest */
   let n = 0, at = null; for (let i = 0; i < 6; i++) { const g = (findGaps(1) || [])[0]; if (!g || !g.edge || !putEdge(g.edge.s, g.edge.x, g.edge.y, n || hasGate() ? 'wood' : 'gate')) break; n++; at = at || Wd.edgeMid(g.edge); Wd.bump(world); }
-  if (at) { centerOn(at.x, at.y, Math.max(cam.z, 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; }
+  if (at) { centerOn(at.x, at.y, Math.max(cam.z, 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
+const fdNear0 = () => (S.fd.gap && S.fd.gap.length ? { x: S.fd.gap[0], y: S.fd.gap[1] } : fdNear());   /* where the gap is, or was */
 function fdNear() { const g = (findGaps(1) || [])[0]; return g && g.edge ? Wd.edgeMid(g.edge) : { x: 15, y: 14 }; }
 /* ---- a thing put down in two taps: the tool is in hand from the start. Used for the camp and for the pick */
 function fdStep() {
@@ -64,24 +69,40 @@ function fdStep() {
 }
 function fdSkip(k) {   /* Skip on the pick: the four put it up themselves */
   if (k === 'fdDecoy') { const c = fdNear(), T = []; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) T.push([Math.floor(c.x) + x, Math.floor(c.y) + y]); T.sort((a, b) => dist({ x: a[0] + .5, y: a[1] + .5 }, c) - dist({ x: b[0] + .5, y: b[1] + .5 }, c)); const t = T.find(([x, y]) => trapOkTile(x, y) && !trapAt(x, y)); if (t) tryTrap(t[0], t[1], 'decoy'); }
-  else if (k === 'fdMedic') { const s = suggestSpot('medic'); if (s) { (S.sites ||= []).push(newJob({ type: 'medic', x: s.x, y: s.y, rot: 0, w: DEFS.medic.w, h: DEFS.medic.h, q: DEFS.medic.q, a: DEFS.medic.a, staff: null }, bCost(DEFS.medic))); world.sites = S.sites; Wd.bump(world); } }
+  else if (k === 'fdMedic') fdPut('medic', suggestSpot('medic'));
+  else if (k === 'camp' && campOpen()) { const c = S.campAt; fdPut('hq', c && Wd.placementCheck(world, c.x, c.y, DEFS.hq, null).ok ? c : suggestSpot('hq')); }
+  else if (k === 'start' && (S.stage || 0) < 1 && !hvSiteUp('start')) fdPut('barrel', suggestSpot('barrel'));
 }
+function fdPut(type, s) { const D = DEFS[type]; if (!s) return; (S.sites ||= []).push(newJob({ type, x: s.x, y: s.y, rot: 0, w: D.w, h: D.h, q: D.q, a: D.a, staff: null }, bCost(D))); world.sites = S.sites; Wd.bump(world); hvAskPlaced(); saveGame(); }
 /* ---- wait until dark: the evening in a few seconds. The first day only, once the pick is down */
 const fdWaitOK = () => fdOn() && S.fd.ph === 'wait' && !LES && !sel && !moving && S.day === 1 && S.hour < FD_DARK;
+let fdWaitOn = false;   /* the button is up: the group chat's invite waits, it lay over it on a small phone */
 function fdWaitTick() {
-  let b = $('fdWait'); const show = fdWaitOK() && !skipping && !cardOpen(); if (!show) { if (b) b.style.display = 'none'; return; }
+  let b = $('fdWait'); const show = fdWaitOK() && !skipping && !cardOpen(); if (show !== fdWaitOn) { fdWaitOn = show; hvHead(); } if (!show) { if (b) b.style.display = 'none'; return; }
   if (!b) { const w = nStack('nBot'); if (!w) return; b = document.createElement('button'); b.id = 'fdWait'; b.className = 'skipDawn'; b.textContent = '⏩ Wait until dark'; w.appendChild(b); b.onclick = (e) => { e.stopPropagation(); if (!fdWaitOK() || skipping) return; closeP(); skipping = { sp: simSpeed, dusk: 1 }; simSpeed = 30; b.style.display = 'none'; }; }
   b.style.display = '';
 }
 /* ---- the first night */
 function fdHorde() {
-  const F = S.fd, T = S.tut = S.tut || {}; F.ph = 'fight'; F.k0 = S.kills || 0;
+  const F = S.fd, T = S.tut = S.tut || {}; if (F.pick && !fdHas(F.pick)) F.pick = null; F.ph = 'fight'; F.k0 = S.kills || 0;
   if (!T.gear) { T.gear = 1; (S.lesK = S.lesK || {}).gear = 1; lesGearGift(); lesGearRest(); hvBurst([...HV.gear.pre, [HV.gear.who, HV.gear.t], ...HV.gear.post, ...HV.gear.done]); }
-  const B = Wd.BUILD, c = fdNear(), cx = Math.floor(c.x); let n = 0;
+  const B = Wd.BUILD, c = fdNear0(), cx = Math.floor(c.x); let n = 0;
   for (let i = 0; i < 90 && n < FD_HORDE; i++) { const x = cx + [0, 1, -1, 2, -2, 3, -3, 4, -4][i % 9], y = B.y0 - 1 - Math.floor(i / 9); if (!Wd.walkable(world, x, y, true) || !nearTown({ x: x + .5, y: y + .5 })) continue;
     spawn(x, y, 'walker'); const z = S.z[S.z.length - 1]; z.tut = 1; z.siege = true; z.pw *= .5; z.hp = z.max = Math.round(z.max * .8); z.stateTicks = 20 + n * 5; n++; }
-  for (const z of S.z) if (z.tut) z.siege = true;
+  if (F.pick === 'wall') fdSpread();
   centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(cam.z, 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
+}
+function fdSpread() {   /* the gap is closed: every second Walker goes at a piece of the fence away from it, each at its own, so the four never face the whole crowd at once */
+  const c = fdNear0(), top = {}; for (const e of world.edges.values()) if (e.s === 'h' && !e.broken && !e.open && (!top[e.x] || e.y < top[e.x].y)) top[e.x] = e;
+  const E = Object.values(top).filter((e) => Math.abs(wc(e).x - c.x) >= 2.5).sort((a, b) => Math.abs(wc(a).x - c.x) - Math.abs(wc(b).x - c.x)); if (!E.length) return;
+  S.z.filter((z) => z.tut).forEach((z, i) => { if (i % 2) z.fdW = E[Math.min(E.length - 1, i - 1)]; });
+}
+function fdWallStep(z) {   /* it walks to its piece and breaks it; somebody right there comes first (as the Scarecrow's, decoyStep) */
+  if (!['zmarch', 'zchase', 'idle'].includes(z.mode)) return false; const e = z.fdW;
+  if (!wallLive(e) || e.broken || S.sv.some((s) => s.hp > 0 && !svDH(s.mode) && dist(s.w, z.w) < 1.3 && !insideBuilding(s) && !wallSplit(z.w, s.w))) { z.fdW = null; return false; }
+  z.target = null; z.path = null; if (z.mode === 'zchase') z.mode = 'zmarch';
+  if (dist(z.w, wc(e)) > .8) { moveSlide(z, wc(e), zDef(z).chase * .8); return true; }
+  z.wallT = e; z.mode = 'zbreak'; z.stateTicks = 20; z.blocked = 0; return true;
 }
 /* ---- the first morning */
 function fdMorning(k, lost) {   /* true: this was the first morning and its one card is up */

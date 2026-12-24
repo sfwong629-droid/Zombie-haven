@@ -186,7 +186,7 @@ function introTick() {   /* every few seconds: what is new on screen? */
   for (const z of S.z) if (z.hp > 0 && !z.zoo && z.mode !== 'appear') { if (z.type === 'boss') { if (intro('boss:' + (z.bk || 'mutant'))) return; } else if (intro('z:' + z.type)) return; }
   for (const q of S.sv) if (intro('job:' + q.job)) return;
   for (const b of world.buildings) if (INTRO_B.includes(b.type) && intro('b:' + b.type)) return;
-  if (isNight() && intro('f:night')) return;
+  if (isNight() && !fdOn() && intro('f:night')) return;
   if (S.sv.some((q) => q.mode === 'down') && intro('f:down')) return;
   if (S.day === S.nextBoss && S.hour >= 12 && S.hour < 21 && intro('f:boss')) return;
   if (rankConds() && S.day >= 2 && intro('f:rank')) return;

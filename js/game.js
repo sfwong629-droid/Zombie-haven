@@ -3600,7 +3600,7 @@ function rotBurst(z) {   /* 3D.80 Rotbomb: bursts when it dies. Hurts survivors 
   for (const o of S.z) if (o !== z && o.hp > 0 && !o.human && dist(o.w, z.w) < ROT_R) { o.hp -= 25; o.hitT = 9; }
   if (hurt) note('important', `💥 A Rotbomb burst and hurt ${hurt} ${hurt === 1 ? 'survivor' : 'survivors'}.`);
 }
-function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if (z.slowT > tick && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (z.hp <= 0 && !z.zoo) return;   /* killed earlier in this tick: it does not land its bite */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !(lureStep(z) || decoyStep(z))) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && z.mode !== 'zdig' && z.mode !== 'zsurface' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
+function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if (z.slowT > tick && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (z.hp <= 0 && !z.zoo) return;   /* killed earlier in this tick: it does not land its bite */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !(lureStep(z) || decoyStep(z) || (z.fdW && fdWallStep(z)))) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && z.mode !== 'zdig' && z.mode !== 'zsurface' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
 function zai0(z) {
   if (z.zoo) { z.moving = false; z.mode = 'zoo'; return; }   /* 3D.32 test page: stand still on display */
   if (z.human && z.para > 0) { z.para--; z.moving = false; return; }   /* 3D.107 hooked by a Lasher */
@@ -6238,11 +6238,11 @@ const arriveGap = () => (popNow() < popCap() * .6 ? ARRIVE.low : ARRIVE.high) / 
    clock for the time away (up to a day, as production) and puts whoever would have come in a queue at the gate, at most GATE_MAX, as long as
    there are beds; back in the game they walk in one after another, each with the usual card. */
 const GATE_MAX = 3;
-function gateAway(gameHours) { if (S.finale || paceFull() || (S.fd && S.day < 3)) return 0; const room = Math.min(newRoom() - coupleBed(), (S.lvl || 1) < PACE_LVL ? LV_REQ[S.lvl || 1].people - popNow() - (S.gateWait || 0) : 99); if (room <= 0) return 0;
+function gateAway(gameHours) { if (S.finale || paceFull() || fdShut()) return 0; const room = Math.min(newRoom() - coupleBed(), (S.lvl || 1) < PACE_LVL ? LV_REQ[S.lvl || 1].people - popNow() - (S.gateWait || 0) : 99); if (room <= 0) return 0;
   const ticks = (S.arrivalClock || 0) + gameHours * 1000, gap = arriveGap(), n = Math.min(GATE_MAX - (S.gateWait || 0), room, Math.floor(ticks / gap)); if (n <= 0) { S.arrivalClock = Math.min(ticks, gap - 1); return 0; }
   S.gateWait = (S.gateWait || 0) + n; S.arrivalClock = ticks - n * gap; return n; }
 function visitorArrival(force) {   /* force (3D.423, test towns): no wait, and the bed kept for a couple may be taken */
-  if (S.finale || guest || (!force && (paceFull() || (S.fd && S.day < 3)))) return;   /* S.fd: the first one waits at the gate on the first morning (13c-first-day.js), nobody else before day 3 */
+  if (S.finale || guest || (!force && (paceFull() || fdShut()))) return;   /* S.fd: the first one waits at the gate on the first morning (13c-first-day.js), nobody else before day 3 */
     /* V2.46: nobody travels during the final stand */ S.arrivalClock++; if (S.food < 1 || S.water < 1) return; if (((window.ZH_BAL || {}).gateWait ?? 1) && S.z.some((z) => z.hp > 0 && !z.human && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) return;   /* spiral fix: newcomers wait outside while zombies are in the town */   /* 3D.71: nobody moves to a starving town */ if (force ? newRoom() <= 0 : (S.arrivalClock < arriveGap() && !(S.gateWait > 0)) || newRoom() - coupleBed() <= 0) return; if (S.gateWait > 0) S.gateWait--;   /* leave room for couples to start a family */ 
   const names = ['Noah', 'Maya', 'Eli', 'Nadia', 'Rosa', 'Theo'], jobs = ['Civilian', 'Scavenger', 'Guard', 'Medic', 'Farmer', 'Engineer', 'Cook', ...(hqTier() >= 2 ? ['Mechanic'] : [])];
   const name = freeFirst(names), job = jobs[Math.floor(rnd() * jobs.length)], lv = Math.max(1, Math.min(6, S.rank - 1 + Math.floor(rnd() * 2)));   /* V2.18: newcomers to a bigger Haven are more experienced */
@@ -6977,7 +6977,7 @@ function hvEchoTick() { const H = S.hv, pick = S.bittenMan || (S.story && S.stor
    words come in as texts (his mast carries them to every phone: 'fm' rows, no face), then the four answer. Once per town; the words also stay in the station's old broadcasts. */
 function hvDusk() {
   const H = hv(); if (H.dusk) return; H.dusk = 1; (S.fm = S.fm || []).push({ d: S.day, h: S.hour, v: 'dj', t: DUSK_1.join(' '), ti: null });
-  hvBurst([...DUSK_1.map((t, i) => ({ w: 'fm', t, nf: i ? 0 : 1 })), { wait: 1800 }, ['Lena', 'who is this guy? he sounds so lonely. i kind of like him'], ['Marcus', "He's right, they come when it gets dark. We need a fence up."], ['Ben', "My uncle had the radio on out here every night. It's nice to hear one again."], ['Amy', "He doesn't even know if anyone's listening. He just keeps talking."], ['Lena', "ok that's sad. now i like him even more"]]);
+  hvBurst([...DUSK_1.map((t, i) => ({ w: 'fm', t, nf: i ? 0 : 1 })), { wait: 1800 }, ['Lena', 'who is this guy? he sounds so lonely. i kind of like him'], ['Marcus', "He's right, they come when it gets dark." + (S.fd && S.fd.gap ? '' : ' We need a fence up.')], ['Ben', "My uncle had the radio on out here every night. It's nice to hear one again."], ['Amy', "He doesn't even know if anyone's listening. He just keeps talking."], ['Lena', "ok that's sad. now i like him even more"]]);
 }
 /* 3D.539: the first time a faction texts, one of the four says what they think of it, a little later */
 const HV_FAC = { toll: ['Lena', 'did a biker gang just text us?? with a wave emoji??'], green: ['Ben', 'June from Greenwater just texted! She seems really nice'], quar: ['Marcus', "That's the army. Be polite, and don't tell them more than they ask."], helix: ['Amy', "Please be careful with that one. I don't trust them."], foundry: ['Lena', 'who signs a text with their full job title lol'] };
@@ -7008,7 +7008,7 @@ function hvSpot(el) {   /* above the dock and as wide as it: on a PC it used to 
 function hvHead() {   /* the chat head over the town, above the dock */
   document.body.classList.toggle('placing', !!sel || !!moving);   /* the stay card waits from the moment a tool is in hand (glass.css) */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
-  if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd()) {   /* 17 Dec: the opener waits: the head asks you in */
+  if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd() && !LES && !$('cmdPill') && !fdWaitOn && !(fdOn() && S.fd.ph === 'fight')) {   /* 17 Dec: the opener waits: the head asks you in */
     if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
     hvSpot(el);
     if (el.dataset.sig === 'hold') return; el.dataset.sig = 'hold';
@@ -7540,7 +7540,7 @@ function lesDraw() {
   const [n, of, words, tg, map] = lesStep(), sig = `${n}|${words}`; if (LES.end) return;   /* the step itself can end the lesson (Demolish: Done) */
   if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = LES.low ? 'low' : '';
     c.innerHTML = `<div class="lsTop">${hvFace(hvBy(T.who), 34)}<span class="lsAsk">${esc(hvBy(T.who))}: ${esc(T.t)}</span><button id="lesSkip">Skip</button></div><div class="lsStep"><span class="lsN">${n}/${of}</span><b>${esc(words)}</b></div>${LES.run ? `<div class="lsSub">Tap the next zombie to send them at it.${LES.fn && FD_PICK[S.fd.pick] ? ' ' + FD_PICK[S.fd.pick].sub : ''}</div>` : ''}<div class="lsDots">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'd' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
-    $('lesSkip').onclick = () => { if (LES && LES.b === 'burn' && lesPile()) { const x = document.querySelector('#eventModal button[data-i="1"]'); if (x) x.click(); } endBuildMode(true); closeP(); { const k = LES && LES.quick && LES.k; lesStop(true); if (k) fdSkip(k); } }; }
+    $('lesSkip').onclick = () => { if (LES && LES.b === 'burn' && lesPile()) { const x = document.querySelector('#eventModal button[data-i="1"]'); if (x) x.click(); } endBuildMode(true); closeP(); { const k = LES && fdOn() && LES.k; lesStop(true); if (k) fdSkip(k); } }; }
   if (map && n === 4 && !lesWall() && !lesTool() && LES.spot && !LES.cen) { LES.cen = 1; const d = DEFS[LES.b]; centerOn(LES.spot.x + d.w / 2, LES.spot.y + d.h / 2); }
   if ((n === 2 || LES.b === 'gear') && tg && tg.scrollIntoView && LES.sc !== sig) { LES.sc = sig; tg.scrollIntoView({ block: LES.b === 'gear' ? 'center' : 'nearest' }); }
   if ((LES_X[LES.b] || LES.b === 'move') && lesPanel() && tg && tg.scrollIntoView && (LES.scN || 0) < 20) { const a = tg.getBoundingClientRect(); if (a.top < c.getBoundingClientRect().bottom || a.bottom > innerHeight - 8) { LES.scN = (LES.scN || 0) + 1; tg.scrollIntoView({ block: 'center' }); } }   /* the ringed thing always shows, also after the page redraws itself */
@@ -7751,6 +7751,8 @@ function lesExtra(first) {   /* from tutTick, once the first fight is over; true
    Check: tools/qa/first_day_check.js */
 const FD_HORDE = 10, FD_DARK = 20;
 const fdOn = () => !!(S.fd && S.fd.ph !== 'done');
+const fdShut = () => !!S.fd && S.day < 3 && (S.fd.ph !== 'done' || !!S.fd.morn);   /* nobody but the one on the first morning comes to the gate before day 3; lessons turned off by day: as any town */
+const fdHas = (p) => (p === 'wall' ? !!S.fd.gap : p === 'decoy' ? [...trapMap().values()].some((t) => t.type === 'decoy') : p === 'medic' ? world.buildings.concat(S.sites || []).some((b) => b.type === 'medic') : false);   /* what was picked really stands (or is being built) */
 const fdNight = () => fdOn() && (S.fd.ph === 'fight' || S.fd.ph === 'calm');
 const FD_PICK = {
   wall: { k: 'wall:wood', n: 'Close the gap', who: 'Marcus', t: 'They have to break in first.', sub: 'The fence holds some of them back.' },
@@ -7761,14 +7763,16 @@ HV.fdDecoy = { who: 'Lena', t: 'put it where they come in, by the gap' };
 HV.fdMedic = { who: 'Amy', t: 'Anywhere is fine, as long as you can reach me.' };
 function fdBegin() { S.fd = { ph: 'camp' }; (S.intro = S.intro || {})['z:walker'] = 1; }   /* the player met the Walkers in the opening: no card about them */
 function fdStop() { if (S.fd) S.fd.ph = 'done'; }
+let fdGuest = false;
 function fdTick() {   /* twice a second of play */
   const F = S.fd; if (!F || S.cut || titleOn) return;
-  if (F.gate) { if (S.day > 3) F.gate = 0; else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { visitorArrival('gate'); if (guest) F.gate = 0; } }
+  if (F.gate) { if (S.day > 3) F.gate = 0; else if (fdGuest) { if (!guest) { F.gate = 0; saveGame(); } } else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { visitorArrival('gate'); fdGuest = !!guest; } }   /* kept until they are answered: a page closed on the card has them at the gate again */
   if (F.ph === 'done') return;
-  if (!lesOK() || S.day > 2 || (S.day === 2 && S.hour > 6)) return fdStop();   /* S.hour 6 itself: the scene and the morning card may still be on */
+  if ((!lesOK() && !fdNight()) || S.day > 2 || (S.day === 2 && S.hour > 6)) return fdStop();   /* S.hour 6 itself: the scene and the morning card may still be on */
   const night = S.day > 1 || S.hour >= FD_DARK;
   if (['camp', 'pick', 'wait'].includes(F.ph) && night) { if (S.day === 1 && !LES && !modalOpen) fdHorde(); return; }
   if (F.ph === 'camp' && ((S.stage || 0) >= 1 || S.hour >= 17) && !S.campAt) F.ph = 'pick';
+  if (F.ph === 'wait' && !LES && !sel && !moving && (F.pick === 'decoy' || F.pick === 'medic') && !fdHas(F.pick)) F.ph = 'pick';   /* the page was closed before it was put down: asked again */
   if (F.ph === 'pick' && !LES && !sel && !moving && !cardOpen() && !menuPaused() && !eventQueue.length) return fdAsk();
   if (F.ph === 'fight') {
     const left = S.z.some((z) => z.tut && z.hp > 0);
@@ -7793,7 +7797,8 @@ function fdPick(p) {
 }
 function fdGap() {   /* the opening of the old pen: a gate on the first piece, so people still get out, and fence on the rest */
   let n = 0, at = null; for (let i = 0; i < 6; i++) { const g = (findGaps(1) || [])[0]; if (!g || !g.edge || !putEdge(g.edge.s, g.edge.x, g.edge.y, n || hasGate() ? 'wood' : 'gate')) break; n++; at = at || Wd.edgeMid(g.edge); Wd.bump(world); }
-  if (at) { centerOn(at.x, at.y, Math.max(cam.z, 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; }
+  if (at) { centerOn(at.x, at.y, Math.max(cam.z, 1.2)); SFX('build'); banner('🔨 THE GAP IS CLOSED'); } S.wallMine = 1; S.fd.gap = at ? [at.x, at.y] : 0; }
+const fdNear0 = () => (S.fd.gap && S.fd.gap.length ? { x: S.fd.gap[0], y: S.fd.gap[1] } : fdNear());   /* where the gap is, or was */
 function fdNear() { const g = (findGaps(1) || [])[0]; return g && g.edge ? Wd.edgeMid(g.edge) : { x: 15, y: 14 }; }
 /* ---- a thing put down in two taps: the tool is in hand from the start. Used for the camp and for the pick */
 function fdStep() {
@@ -7805,24 +7810,40 @@ function fdStep() {
 }
 function fdSkip(k) {   /* Skip on the pick: the four put it up themselves */
   if (k === 'fdDecoy') { const c = fdNear(), T = []; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) T.push([Math.floor(c.x) + x, Math.floor(c.y) + y]); T.sort((a, b) => dist({ x: a[0] + .5, y: a[1] + .5 }, c) - dist({ x: b[0] + .5, y: b[1] + .5 }, c)); const t = T.find(([x, y]) => trapOkTile(x, y) && !trapAt(x, y)); if (t) tryTrap(t[0], t[1], 'decoy'); }
-  else if (k === 'fdMedic') { const s = suggestSpot('medic'); if (s) { (S.sites ||= []).push(newJob({ type: 'medic', x: s.x, y: s.y, rot: 0, w: DEFS.medic.w, h: DEFS.medic.h, q: DEFS.medic.q, a: DEFS.medic.a, staff: null }, bCost(DEFS.medic))); world.sites = S.sites; Wd.bump(world); } }
+  else if (k === 'fdMedic') fdPut('medic', suggestSpot('medic'));
+  else if (k === 'camp' && campOpen()) { const c = S.campAt; fdPut('hq', c && Wd.placementCheck(world, c.x, c.y, DEFS.hq, null).ok ? c : suggestSpot('hq')); }
+  else if (k === 'start' && (S.stage || 0) < 1 && !hvSiteUp('start')) fdPut('barrel', suggestSpot('barrel'));
 }
+function fdPut(type, s) { const D = DEFS[type]; if (!s) return; (S.sites ||= []).push(newJob({ type, x: s.x, y: s.y, rot: 0, w: D.w, h: D.h, q: D.q, a: D.a, staff: null }, bCost(D))); world.sites = S.sites; Wd.bump(world); hvAskPlaced(); saveGame(); }
 /* ---- wait until dark: the evening in a few seconds. The first day only, once the pick is down */
 const fdWaitOK = () => fdOn() && S.fd.ph === 'wait' && !LES && !sel && !moving && S.day === 1 && S.hour < FD_DARK;
+let fdWaitOn = false;   /* the button is up: the group chat's invite waits, it lay over it on a small phone */
 function fdWaitTick() {
-  let b = $('fdWait'); const show = fdWaitOK() && !skipping && !cardOpen(); if (!show) { if (b) b.style.display = 'none'; return; }
+  let b = $('fdWait'); const show = fdWaitOK() && !skipping && !cardOpen(); if (show !== fdWaitOn) { fdWaitOn = show; hvHead(); } if (!show) { if (b) b.style.display = 'none'; return; }
   if (!b) { const w = nStack('nBot'); if (!w) return; b = document.createElement('button'); b.id = 'fdWait'; b.className = 'skipDawn'; b.textContent = '⏩ Wait until dark'; w.appendChild(b); b.onclick = (e) => { e.stopPropagation(); if (!fdWaitOK() || skipping) return; closeP(); skipping = { sp: simSpeed, dusk: 1 }; simSpeed = 30; b.style.display = 'none'; }; }
   b.style.display = '';
 }
 /* ---- the first night */
 function fdHorde() {
-  const F = S.fd, T = S.tut = S.tut || {}; F.ph = 'fight'; F.k0 = S.kills || 0;
+  const F = S.fd, T = S.tut = S.tut || {}; if (F.pick && !fdHas(F.pick)) F.pick = null; F.ph = 'fight'; F.k0 = S.kills || 0;
   if (!T.gear) { T.gear = 1; (S.lesK = S.lesK || {}).gear = 1; lesGearGift(); lesGearRest(); hvBurst([...HV.gear.pre, [HV.gear.who, HV.gear.t], ...HV.gear.post, ...HV.gear.done]); }
-  const B = Wd.BUILD, c = fdNear(), cx = Math.floor(c.x); let n = 0;
+  const B = Wd.BUILD, c = fdNear0(), cx = Math.floor(c.x); let n = 0;
   for (let i = 0; i < 90 && n < FD_HORDE; i++) { const x = cx + [0, 1, -1, 2, -2, 3, -3, 4, -4][i % 9], y = B.y0 - 1 - Math.floor(i / 9); if (!Wd.walkable(world, x, y, true) || !nearTown({ x: x + .5, y: y + .5 })) continue;
     spawn(x, y, 'walker'); const z = S.z[S.z.length - 1]; z.tut = 1; z.siege = true; z.pw *= .5; z.hp = z.max = Math.round(z.max * .8); z.stateTicks = 20 + n * 5; n++; }
-  for (const z of S.z) if (z.tut) z.siege = true;
+  if (F.pick === 'wall') fdSpread();
   centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(cam.z, 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
+}
+function fdSpread() {   /* the gap is closed: every second Walker goes at a piece of the fence away from it, each at its own, so the four never face the whole crowd at once */
+  const c = fdNear0(), top = {}; for (const e of world.edges.values()) if (e.s === 'h' && !e.broken && !e.open && (!top[e.x] || e.y < top[e.x].y)) top[e.x] = e;
+  const E = Object.values(top).filter((e) => Math.abs(wc(e).x - c.x) >= 2.5).sort((a, b) => Math.abs(wc(a).x - c.x) - Math.abs(wc(b).x - c.x)); if (!E.length) return;
+  S.z.filter((z) => z.tut).forEach((z, i) => { if (i % 2) z.fdW = E[Math.min(E.length - 1, i - 1)]; });
+}
+function fdWallStep(z) {   /* it walks to its piece and breaks it; somebody right there comes first (as the Scarecrow's, decoyStep) */
+  if (!['zmarch', 'zchase', 'idle'].includes(z.mode)) return false; const e = z.fdW;
+  if (!wallLive(e) || e.broken || S.sv.some((s) => s.hp > 0 && !svDH(s.mode) && dist(s.w, z.w) < 1.3 && !insideBuilding(s) && !wallSplit(z.w, s.w))) { z.fdW = null; return false; }
+  z.target = null; z.path = null; if (z.mode === 'zchase') z.mode = 'zmarch';
+  if (dist(z.w, wc(e)) > .8) { moveSlide(z, wc(e), zDef(z).chase * .8); return true; }
+  z.wallT = e; z.mode = 'zbreak'; z.stateTicks = 20; z.blocked = 0; return true;
 }
 /* ---- the first morning */
 function fdMorning(k, lost) {   /* true: this was the first morning and its one card is up */
@@ -13709,7 +13730,7 @@ function introTick() {   /* every few seconds: what is new on screen? */
   for (const z of S.z) if (z.hp > 0 && !z.zoo && z.mode !== 'appear') { if (z.type === 'boss') { if (intro('boss:' + (z.bk || 'mutant'))) return; } else if (intro('z:' + z.type)) return; }
   for (const q of S.sv) if (intro('job:' + q.job)) return;
   for (const b of world.buildings) if (INTRO_B.includes(b.type) && intro('b:' + b.type)) return;
-  if (isNight() && intro('f:night')) return;
+  if (isNight() && !fdOn() && intro('f:night')) return;
   if (S.sv.some((q) => q.mode === 'down') && intro('f:down')) return;
   if (S.day === S.nextBoss && S.hour >= 12 && S.hour < 21 && intro('f:boss')) return;
   if (rankConds() && S.day >= 2 && intro('f:rank')) return;
@@ -14329,7 +14350,7 @@ function simTick() { Wd.touch(); cmdTick();
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
   for (const s of S.sv) if (s.hp <= 0 && s.mode !== 'down' && !(s.dummy && !s.go)) knockDown(s);   /* B61: hit after their own turn: down now, not at their next turn */
   if (tick % 60 === 40) helpTick();
-  if (tick % 1000 === 0) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); persHour(); hbHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); try { scHour(); } catch (e) { /* a scene never stops the clock */ } if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) morningCard(); if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
+  if (tick % 1000 === 0) { S.hour++; if (S.hour === 20) SFX('night'); else if (S.hour === 6) SFX('dawn');   /* 3D.355: night falls, the rooster at dawn */ if (S.mat > scrapCap()) { S.mat = scrapCap(); if (!S.capNote || S.day > S.capNote) { S.capNote = S.day; say('Scrap storage is full: build storage or level up the Haven to keep more.'); } } if (S.hour % 24 === 6) for (const q of S.sv) q.daysHere = (q.daysHere || 0) + 1; assignHomes(); housingTidy(); rpStarter(); weatherHour(); barkHour(); persHour(); hbHour(); nodesTick(); powerTick(); hourlyProduction(); ecoHour(); shortageCheck(); siteWaitCheck(); storeBoxCheck(); advisorUpdate(); eventSchedule(); radioHour(); foundryHour(); facHour(); try { scHour(); } catch (e) { /* a scene never stops the clock */ } if (S.hour === 20 || S.hour === 6) { SFX(S.hour === 20 ? 'night' : 'dawn'); if (window.SND) SND.music(isNight()); } if (S.hour === 19) note('important', fdOn() ? '🌙 NIGHT IN 1 HOUR' : '🌙 NIGHT IN 1 HOUR — MORE ZOMBIES', { log: 'Night falls at 20:00: more zombies, and they come for the town.' }); if (S.hour === 20) note('important', '🌙 NIGHT FALLS — THE DEAD ARE RESTLESS', { log: 'Night falls: more zombies, and they come for the town.' }); if (S.hour === 6) note('routine', 'Dawn: fewer zombies until nightfall.'); if (S.nightLog && S.hour !== 20) (S.nightLog.h || (S.nightLog.h = [])).push(S.kills || 0);   /* 3D.381: the night's kills hour by hour */ if (S.hour === 20) nightStart(); if (S.hour === 6) morningCard(); if (S.hour >= 24) { S.hour = 0; S.day++; endOfDay(); } ui(); }
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */

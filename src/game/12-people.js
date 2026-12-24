@@ -408,11 +408,11 @@ const arriveGap = () => (popNow() < popCap() * .6 ? ARRIVE.low : ARRIVE.high) / 
    clock for the time away (up to a day, as production) and puts whoever would have come in a queue at the gate, at most GATE_MAX, as long as
    there are beds; back in the game they walk in one after another, each with the usual card. */
 const GATE_MAX = 3;
-function gateAway(gameHours) { if (S.finale || paceFull() || (S.fd && S.day < 3)) return 0; const room = Math.min(newRoom() - coupleBed(), (S.lvl || 1) < PACE_LVL ? LV_REQ[S.lvl || 1].people - popNow() - (S.gateWait || 0) : 99); if (room <= 0) return 0;
+function gateAway(gameHours) { if (S.finale || paceFull() || fdShut()) return 0; const room = Math.min(newRoom() - coupleBed(), (S.lvl || 1) < PACE_LVL ? LV_REQ[S.lvl || 1].people - popNow() - (S.gateWait || 0) : 99); if (room <= 0) return 0;
   const ticks = (S.arrivalClock || 0) + gameHours * 1000, gap = arriveGap(), n = Math.min(GATE_MAX - (S.gateWait || 0), room, Math.floor(ticks / gap)); if (n <= 0) { S.arrivalClock = Math.min(ticks, gap - 1); return 0; }
   S.gateWait = (S.gateWait || 0) + n; S.arrivalClock = ticks - n * gap; return n; }
 function visitorArrival(force) {   /* force (3D.423, test towns): no wait, and the bed kept for a couple may be taken */
-  if (S.finale || guest || (!force && (paceFull() || (S.fd && S.day < 3)))) return;   /* S.fd: the first one waits at the gate on the first morning (13c-first-day.js), nobody else before day 3 */
+  if (S.finale || guest || (!force && (paceFull() || fdShut()))) return;   /* S.fd: the first one waits at the gate on the first morning (13c-first-day.js), nobody else before day 3 */
     /* V2.46: nobody travels during the final stand */ S.arrivalClock++; if (S.food < 1 || S.water < 1) return; if (((window.ZH_BAL || {}).gateWait ?? 1) && S.z.some((z) => z.hp > 0 && !z.human && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) return;   /* spiral fix: newcomers wait outside while zombies are in the town */   /* 3D.71: nobody moves to a starving town */ if (force ? newRoom() <= 0 : (S.arrivalClock < arriveGap() && !(S.gateWait > 0)) || newRoom() - coupleBed() <= 0) return; if (S.gateWait > 0) S.gateWait--;   /* leave room for couples to start a family */ 
   const names = ['Noah', 'Maya', 'Eli', 'Nadia', 'Rosa', 'Theo'], jobs = ['Civilian', 'Scavenger', 'Guard', 'Medic', 'Farmer', 'Engineer', 'Cook', ...(hqTier() >= 2 ? ['Mechanic'] : [])];
   const name = freeFirst(names), job = jobs[Math.floor(rnd() * jobs.length)], lv = Math.max(1, Math.min(6, S.rank - 1 + Math.floor(rnd() * 2)));   /* V2.18: newcomers to a bigger Haven are more experienced */
