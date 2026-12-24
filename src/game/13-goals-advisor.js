@@ -221,8 +221,10 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
     return `<span class="hvSt${last ? ' on' : ''}">${pic}${lb ? `<b>${esc(lb)}</b>` : ''}</span>`; });
   return `<div class="hvSnip" data-snip="${esc(sn.join('|'))}">${st.join('<i class="hvArr">›</i>')}</div>`;
 }
-const hvCmd = () => !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
+const hvReq = () => { const b = $('requestBox'); return !!b && !!b.innerHTML; };   /* review, 24 Dec: the head sat on Accept and Not yet of "Wants to stay for good"; it waits until you answer */
+const hvCmd = () => hvReq() || !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
 function hvHead() {   /* the chat head over the town, above the dock */
+  document.body.classList.toggle('placing', !!sel || !!moving);   /* the stay card waits from the moment a tool is in hand (glass.css) */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
   if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd()) {   /* 17 Dec: the opener waits: the head asks you in */
     if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
@@ -454,22 +456,37 @@ const GAP_MAX = 12;
 const gapCount = () => { const n = findGaps(GAP_MAX).length; return { n, txt: n >= GAP_MAX ? GAP_MAX + '+' : String(n) }; };
 const gapAt = (g) => g.edge ? (g.edge.s === 'v' ? { x: g.edge.x, y: g.edge.y + .5 } : { x: g.edge.x + .5, y: g.edge.y }) : { x: g.x + .5, y: g.y + .5 };
 function showGaps() {
-  closeP(); startTool({ kind: 'wall', wtype: 'wood' }); const g = findGaps(GAP_MAX); objMarks = { spots: g, gaps: g.length, until: Infinity, t: performance.now() };
+  closeP(); if (!findGaps(1).length && shutIn()) { showNoGate(); return; } startTool({ kind: 'wall', wtype: 'wood' }); const g = gapSpots(); objMarks = { spots: g, gaps: g.length, until: Infinity, t: performance.now() };
   if (!g.length) { say('No gaps: the wall ring is closed.'); return; }
-  const p = gapAt(g[0]); centerOn(p.x, p.y); say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''}: tap a glowing line to wall it, then Confirm.`);
+  if (edgeOn()) edgePlanBar(); const p = gapAt(g[0]); centerOn(p.x, p.y); say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''}: tap a glowing line to ${g.length === 1 && g[0].label === 'gate' ? 'put a gate in' : 'wall'} it, then Confirm.`);
 }
+const gapGateUp = () => allWalls().some((w) => w.type === 'gate' && !w.broken), gapGateIn = () => gapGateUp() || [...edgePlan.values()].some((p) => p.type === 'gate' && p.op !== 'del');
+const gapSpots = () => { const g = findGaps(GAP_MAX); if (g.length === 1 && !gapGateUp()) g[0].label = 'gate'; return g; };   /* the last gap of a wall with no gate is where the gate goes */
+function gapTool(e, type) {   /* what a tap on a marked gap puts there: a road's gap and the last one of a wall with no gate take a Gate, the rest the wall in hand */
+  if (type === 'spk' || type === 'gate' || !objMarks || !objMarks.gaps) return type; const k = (q) => Wd.ekey(q.s, q.x, q.y), G = objMarks.spots.filter((q) => q.edge), g = G.find((q) => k(q.edge) === k(e)); if (!g || edgePlan.has(k(e))) return type;
+  if (g.label === 'gate') return 'gate'; const ex = world.edges.get(k(e)); if (ex && ex.broken) return ex.type;   /* a broken piece in a gap is built again as it was */
+  if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
+  say('The last gap gets a Gate, so your people can get in and out.', true); return 'gate';
+}
+function gapHint() {   /* what the wall tool's bar says while gaps are marked: the bar lies over the message line on a phone, so the message alone was not seen */
+  const M = objMarks; if (!M || !M.gaps) return ''; const gate = M.gate || (M.spots.length === 1 && M.spots[0].label === 'gate'), c = costShort(bCost(Wd.WALL_DEFS[gate ? 'gate' : sel.wtype]));
+  return M.gate ? `NO GATE · ${c} · people inside can't get out: tap ${M.spots.length ? 'the glowing piece, or any other,' : 'a piece of the wall,'} then Confirm` : gate ? `LAST GAP · GATE · ${c} · tap the glowing line, then Confirm` : `${M.gaps >= GAP_MAX ? GAP_MAX + '+' : M.gaps} GAP${M.gaps > 1 ? 'S' : ''} · ${c} a piece · tap a glowing line, then Confirm`;
+}
+let planT = 0;
 function gapEdgeAt(wx, wy) {   /* a tap on a marked gap's tile (or right by its line) walls that gap's line */
   if (!objMarks || !objMarks.gaps || !edgeOn()) return null; let best = null, bd = .6;
   for (const g of objMarks.spots) { if (!g.edge) continue; if (Math.floor(wx) === g.x && Math.floor(wy) === g.y) return { ...g.edge, d: 0 }; const m = gapAt(g), d = Math.hypot(wx - m.x, wy - m.y); if (d < bd) { bd = d; best = g; } }
   return best ? { ...best.edge, d: 0 } : null;
 }
 function gapMarksTick() {   /* the marks stay while the wall tool is open and follow the count down */
+  if (edgePlan.size && !edgeDraft && sel && sel.kind === 'wall' && performance.now() - planT > 700) { planT = performance.now(); edgePlanBar(); }   /* stock that comes in opens Confirm again */
   if (!objMarks || !objMarks.gaps) return; if (!(sel && sel.kind === 'wall')) { objMarks = null; return; }
   const now = performance.now(); if (now - objMarks.t < 700) return; objMarks.t = now;
-  const g = findGaps(GAP_MAX); if (g.length >= objMarks.gaps) { objMarks.spots = g; return; }
+  if (objMarks.gate) { if (!shutIn()) { if (gapGateIn()) say('The gate is in. Your people can get in and out.', true); objMarks = null; if (edgeOn()) edgePlanBar(); } return; }
+  const g = gapSpots(); if (g.length >= objMarks.gaps) { objMarks.spots = g; return; }
   objMarks.spots = g; objMarks.gaps = g.length;
-  if (!g.length) { say('Wall ring closed. No gaps left.', true); objMarks = null; return; }
-  say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''} left.`); const p = gapAt(g[0]); centerOn(p.x, p.y);
+  if (!g.length) { if (shutIn() && !LES) { showNoGate(); return; } say('Wall ring closed. No gaps left.', true); objMarks = null; if (edgeOn()) edgePlanBar(); return; }
+  say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''} left.${g.length === 1 && g[0].label === 'gate' ? ' It takes a Gate, so your people can get in and out.' : ''}`); if (edgeOn()) edgePlanBar(); const p = gapAt(g[0]); centerOn(p.x, p.y);
 }
 /* ---------------- V2.35 resource panel: tap food / water / scrap in the top-left plaque ---------------- */
 const f1 = (n) => (Math.abs(n) < .05 ? 0 : Math.round(n * 10) / 10).toFixed(1), sgn = (n) => (n >= 0 ? '+' : '−') + f1(Math.abs(n));
@@ -514,6 +531,7 @@ function advisorTips() {
   for (const b of world.buildings) { const d = DEFS[b.type]; if (!d.slot || b.staff || !FAMRES(d.fam)) continue; const free = S.sv.find((q) => (STAFF_JOBS[d.fam] || []).includes(q.job) && !q.post && q.hp > 0); add('staff' + b.x + ',' + b.y, 60, '👷', free ? `${d.name} has no worker: ${free.name} could take it` : `${d.name} has no ${(STAFF_JOBS[d.fam] || []).join(' or ')}: change someone's profession`, () => showBuildingInfo(b)); }
   if (!S.lvUp && (S.rankReady || (rankConds() && rankConds().every((r) => r.ok)))) add('rank',   /* 3D.478 bug B45: not while the level-up is already running */ 85, '⭐', 'The Haven can reach the next level', () => showUpgrade('rank'));
   if (wallCount() >= 8 && !Wd.perimeter(world).sealed) { const g = gapCount(); if (g.n) add('gaps', 45, '🧱', `Your wall ring has ${g.txt} gap${g.n > 1 ? 's' : ''}`, () => showGaps()); }
+  if (!LES && shutIn()) add('noGate', 88, '🚪', 'Your wall has no gate: people inside can\'t get out', () => showNoGate());
   { const n = unhoused().length, c = campCap(), eb = world.buildings.filter((b) => isHousing(b) && !b.burnt && (b.res || []).length < cap(b));   /* 3D.30 housing */
     if (n && eb.length) add('emptyBeds', 55, '🛏', `${eb.reduce((a, b) => a + cap(b) - (b.res || []).length, 0)} empty bed${eb.length > 1 || cap(eb[0]) - (eb[0].res || []).length > 1 ? 's' : ''}: choose who moves in`, () => showResidents(eb[0]));
     else if (c && n > c) add('campFull', 65, '⛺', `Camp is over capacity: ${n}/${c}. Build housing`, () => { bCat = 'live'; showBuild(); }); }
