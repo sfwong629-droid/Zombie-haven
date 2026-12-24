@@ -35,15 +35,15 @@ const TUT = {   /* W136 (approved 19 Nov; built in the dialogue pass, 16 Dec): t
 const guideLock = (g) => (g && g.name === 'Grow the Camp' && S.rank < (DEFS.hq2.rank || 1) ? ` It opens at Haven level ${lvlOfRank(DEFS.hq2.rank)}: get there first.` : '');   /* 3D.169 round 2 (four testers): the radio sent them to upgrade before they could */
 function guideIntro() { const g = GUIDE[S.guide]; if (g && lesOK() && !lesRest(LES_GAP)) { S.guideW = 1; return; } S.guideW = 0;   /* 24 Dec: the next goal is asked for a few hours later (13b-lessons-spread.js); tutTick sends it */
   if (g && phoneOn() && !S.introOff && !S.hvOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint, act: () => showGoals() }); }   /* 3D.135 was a pop-up in the middle of the screen */
-function tutTick() { if (S.cut || S.won) return; if (S.guideW && guideActive() && (!lesOK() || lesRest(LES_GAP))) { S.guideW = 0; guideIntro(); return; } if (S.introOff) return; S.tut = S.tut || {}; if (S.stage === 1 && !S.tut.d1) S.tut.d1 = S.day;   /* the first two steps come before the goal list */
+function tutTick() { if (S.cut || S.won) return; if (S.guideW && guideActive() && lesOK() && !S.introOff && lesExtra(true)) return; if (S.guideW && guideActive() && (!lesOK() || lesRest(LES_GAP))) { S.guideW = 0; guideIntro(); return; } if (S.introOff) return; S.tut = S.tut || {}; if (S.stage === 1 && !S.tut.d1) S.tut.d1 = S.day;   /* the first two steps come before the goal list */
   if (S.campAt && !S.tut.camp && !hqB()) { S.tut.camp = 1; hvSend('camp'); }   /* 17 Dec: a town that starts with no camp: the four ask for one first */
   else if (S.campAt) return;   /* water waits until the camp stands */
   else if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn() && !S.hvOff) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
   else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ["Company at your fence? Here's a trick a caller taught me.", 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off, and the dead go and shout at the car instead of your walls.'], { chat: [['Lena', 'see that old car near them? i bet the alarm still works'], ['Lena', "tap it and set it off. they'll go and shout at the car instead of our fence"]], key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
   /* 24 Dec (owner: "try to scatter the tutorial a bit so the player doesn't feel overbearing"): day 1 is the camp, water, gear and the first fight, with hours between
      them; the gate, moving, Demolish, the clean-up and bite fever come later, one at a time (lesExtra) */
-  else if (lesHold() && !S.tut.gear && lesFighter() && lesRest(2)) { S.tut.gear = 1; lesGearGift(); hvSend('gear'); }   /* 23 Dec: a bat and a jacket, then a small horde to lead the fighters against */
-  else if (lesHold() && S.tut.gear && !S.tut.lead && lesDoneK('gear') && !isNight() && cmdFighters().length && lesRest(1)) { S.tut.lead = 1; hvSend('lead'); }
+  else if (lesHold() && !S.tut.gear && lesFighter() && lesRest(3)) { S.tut.gear = 1; lesGearGift(); hvSend('gear'); }   /* 23 Dec: a bat and a jacket, then a small horde to lead the fighters against */
+  else if (lesHold() && S.tut.gear && !S.tut.lead && lesDoneK('gear') && !isNight() && cmdFighters().length && lesRest(2)) { S.tut.lead = 1; hvSend('lead'); }
   else if (lesHold()) return;
   else if (S.stage === 1 && !S.tut.fight && !S.tut.lead) { S.tut.fight = 1; if (phoneOn() && !S.hvOff) hvSend('fight'); else radio('dj', TUT.fight, { key: 'tut', title: 'First blood', more: 'Guards, Police and Scavengers fight walkers on their own. Defeat 3 to finish this goal. Everyone else runs inside when zombies come close.' }); }
   else if (lesOK()) lesExtra(); }   /* 3D.135 was a pop-up in the middle of the screen */
@@ -85,7 +85,7 @@ const HV = {
   'Gear Up': { who: 'Lena', t: 'we need thicker clothes. a good jacket can stop a bite', pre: [['Amy', 'Lena, is that a bite on your arm?'], ['Lena', "no it only got my sleeve. i'm ok"]], how: ['tap Build, then Armory', "we'll get basic gear there on our own. or you can tap one of us and pick something"], done: [['Lena', 'ok i look really good in this'], ['Amy', "You look safer. That's what I care about."]], snip: ['build', 'armory'], show: ['build', 'armory'] },
   'Train Up': { who: 'Amy', t: 'We need something to do in the evenings. How about a gym or a library?', pre: [['Lena', "i'm so bored i played cards against myself. and lost"]], how: ['Tap Build and pick a Gym, a Library or a Lounge. Any of them will do.', "We'll use it in our free time, and we'll slowly get better at things."], done: [['Lena', 'finally something to do. marcus i bet i can beat you at pushups'], ['Marcus', "You really can't."], ['Lena', 'wow ok 😭']], snip: ['build', 'gym'], show: ['build', 'gym'] },
   Research: { who: 'Amy', t: 'I need a workbench, so I can test things properly.', pre: [['Ben', 'Amy, are you labelling the jars again?'], ['Amy', "Someone has to. Half of these don't say what's in them."]], how: ["Tap Build, then Workbench. Once it's up, tap it to pick a project."], done: [['Amy', 'My first project is finished, and it actually works!'], ['Lena', 'omg amy used an exclamation mark'], ['Amy', "I'm allowed to be happy, Lena."]], snip: ['build', 'bench'], show: ['build', 'bench'] },
-  gate: { who: 'Marcus', t: "We need a way in and out. Let's put a gate in the fence.", side: 'Hold the Line', how: ['Tap Build, then Gate.', 'Tap a line in the fence. The gate takes the place of that piece.'], done: [['Marcus', 'Good. Now we can get in and out without climbing.'], ['Lena', 'i was getting good at climbing though']], show: ['build', 'wall:gate'] },   /* 23 Dec (owner: "Teach player to build a gate too"): right after the fence lesson; stand-in words */
+  gate: { who: 'Marcus', t: "We need a way in and out. Let's put a gate in the fence.", aside: 1, how: ['Tap Build, then Gate.', 'Tap a line in the fence. The gate takes the place of that piece.'], done: [['Marcus', 'Good. Now we can get in and out without climbing.'], ['Lena', 'i was getting good at climbing though']], show: ['build', 'wall:gate'] },   /* 23 Dec (owner: "Teach player to build a gate too"): right after the fence lesson; stand-in words */
   'Hold the Line': { who: 'Marcus', t: 'Most of them come from the north. We should build a fence there.', how: ['Tap Build, then Wood Fence.', 'Drag along the lines, then Confirm. Ten pieces is enough for now.'], done: [['Marcus', "That's ten pieces of fence up. It should slow them down."], ['Ben', 'Can I still get to the barn?'], ['Marcus', "Yes, Ben. We'll put a gate in."]], snip: ['build', 'wall:wood'], show: ['build', 'wall:wood'] },
   'Go Out There': { who: 'Lena', t: "there's nothing left to find here. we need to go out and look", pre: [['Lena', "i've searched this whole yard like three times"]], how: ['tap Explore, pick a place', ['Marcus', 'And leave a fighter here to guard the place.']], done: [['Lena', "ok we're heading out 🎒"], ['Amy', 'Please be careful out there.'], ['Marcus', 'Try to be back before dark.']], snip: ['explore', 'a place'], show: ['explore'] },
   'More Land': { who: 'Marcus', t: "We're running out of room. We should claim more land.", pre: [['Ben', 'Ow! Lena, that was my foot'], ['Lena', "sorry!! there's no space in here"]], how: ['Tap Town, then Expand territory.', "It'll cost us renown, wood and scrap."], done: [['Ben', "Look at all this space! It's more fence to guard, but still"]], snip: ['town', 'Expand'], show: ['town'] },
@@ -176,8 +176,8 @@ function hvHoldNote() {
 }
 function hvSend(k, extra) {
   const H = hv(), T = HV[k]; if (!T || H.sent[k]) return; H.sent[k] = 1;
-  if (lesOK()) lesNow(); if (T.aside && H.cur && H.cur !== k && !H.doneK?.[H.cur]) { if (!HV[H.cur].aside) { H.under = H.cur; H.underHd = H.head; } }   /* 24 Dec: the goal waits under it (hvDone brings it back) */
-  else if (H.cur && H.cur !== k && !H.doneK?.[H.cur] && !T.side) hvDone(H.cur, null, true);   /* a side ask (the gate) leaves the goal it sits beside open */
+  if (lesOK()) lesNow(); if (lesAside(k) && H.cur && H.cur !== k && !H.doneK?.[H.cur]) { if (!lesAside(H.cur)) { H.under = H.cur; H.underHd = H.head; } }   /* 24 Dec: the goal waits under it (hvDone brings it back) */
+  else if (H.cur && H.cur !== k && !H.doneK?.[H.cur]) hvDone(H.cur, null, true);
   if (!H.opened) { if (!H.msgs.length) hvOpen(!!(S.sc2 && S.sc2.charger)); else H.opened = 1; }   /* 16 Dec: a town that came through the new opening has heard Marcus's and Ben's first two lines out loud (the opening's end, the charger scene) */
   const lv = extra && /level (\d+)/.exec(extra), L = (T.pre || []).map((x) => ({ w: x[0], t: x[1] }));
   H.cur = k; H.head = 0; S.hvShow = null; hvHead();
@@ -187,8 +187,8 @@ function hvSend(k, extra) {
 function hvDone(k, gift, quiet) {
   const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; const T = HV[k], L = [];
   if (T && T.done && !quiet && !S.hvOff) T.done.forEach((x) => L.push(Array.isArray(x) ? { w: x[0], t: x[1] } : x));
-  L.push({ w: 'sys', t: '✓ ' + (k === 'move' ? 'Moving and turning' : k === 'demo' ? 'Demolish' : k === 'clean' ? 'Clean-up' : k === 'burn' ? 'Burn pile' : k === 'fever' ? 'Bite fever' : k === 'gear' ? 'Weapon and armor' : k === 'lead' ? 'Take command' : k === 'camp' ? 'Camp' : k === 'gate' ? 'Gate' : k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
-  if (H.cur === k) { H.head = 0; S.hvShow = null; if (T && T.side && !H.doneK[T.side]) H.cur = T.side; if (T && T.aside && H.under && !H.doneK[H.under]) { H.cur = H.under; H.head = H.underHd ? 1 : 0; } if (T && T.aside) H.under = null; hvHead(); hvRing(); } hvBurst(L);
+  if (quiet !== 'skip') L.push({ w: 'sys', t: '✓ ' + (k === 'move' ? 'Moving and turning' : k === 'demo' ? 'Demolish' : k === 'clean' ? 'Clean-up' : k === 'burn' ? 'Burn pile' : k === 'fever' ? 'Bite fever' : k === 'gear' ? 'Weapon and armor' : k === 'lead' ? 'Take command' : k === 'camp' ? 'Camp' : k === 'gate' ? 'Gate' : k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
+  if (H.cur === k) { H.head = 0; S.hvShow = null; if (lesAside(k) && H.under && !H.doneK[H.under]) { H.cur = H.under; H.head = H.underHd ? 1 : 0; } if (lesAside(k)) H.under = null; hvHead(); hvRing(); } hvBurst(L);
 }
 /* 3D.539: Day 2, the four answer the choice of the run (S.story.bittenMan, 'left' or 'helped', set by the opening; unset: neither is sent). Marcus answers Lena. */
 const HV_ECHO = { left: [['Ben', 'I keep thinking about that man we left on the road.'], ['Ben', 'I know we had to. I just feel bad.'], ['Amy', "So do I, Ben. I don't think that goes away."], ['Marcus', "If we'd stopped, we'd all be dead. Come and get some breakfast."]],
@@ -438,6 +438,7 @@ function currentObjective() {
   if (S.stage === 0 && S.campAt) return { name: 'A Camp', desc: 'Set up a camp', how: 'Somewhere to sleep first. The four put it up themselves once it is marked.', prog: [0, 1], reward: '', reqs: [], spots: [], act: null };   /* 23 Dec: the camp comes before the water */
   if (S.stage === 0) return { name: 'Water First', desc: 'Build a Rain Barrel', how: 'Every survivor drinks a daily ration. A Rain Barrel makes water; staffed, it makes more. Upgrade it later to a Rain Collector and a Stone Well.', prog: [0, 1], reward: '', ...buildObj('barrel')() };
   if (S.stage === 1) return { name: 'First Blood', desc: 'Defeat 3 Walkers', how: 'Your fighters attack zombies that come close. Watch them work, or tap a survivor to see what they are doing.', prog: [Math.min(S.kills, 3), 3], reward: '+10 Renown', reqs: [], spots: zSpots((z) => !z.human), act: null };
+  if (guideActive() && S.guideW) return { name: 'Look after the Haven', desc: 'Nothing new to build for now', how: 'The next goal comes in a few hours.', prog: [0, 1], reward: '', reqs: [], spots: [], act: null };   /* 24 Dec: the goals are spread out; its building is not in Build yet */
   if (guideActive()) { const g = GUIDE[S.guide], f = OBJ_GUIDE[g.name]; return { name: g.name, desc: g.desc, how: g.hint + guideLock(g), prog: [0, 1], reward: `+${g.parts} scrap, +${g.parts * 2} wood, +${g.ren} Renown`, reqs: [], spots: [], act: null, ...(f ? f() : {}) }; }
   if (S.mission) { const m = S.mission, f = OBJ_MISSION[m.id], o = f ? f() : {}; return { name: m.name, desc: m.desc, how: o.tip || '', prog: [Math.floor(m.progress), m.goal], reward: `+${m.rewardParts} scrap, +${m.rewardParts} wood, +${m.rewardRen} Renown`, reqs: [], spots: [], act: null, ...o }; }
   return null;
@@ -615,7 +616,7 @@ function lesCan() {
   if (k === 'demo' && !world.buildings.length) return null;
   if (k === 'gear' && !(lesFighter() && (S.inv || {}).bat && S.inv.jacket)) return null;
   if (k === 'lead') { lesHorde(); if (!cmdCan() || !S.z.some((z) => z.tut && z.hp > 0) || S.z.some((z) => z.tut && z.mode === 'appear')) return null; }   /* they have to be up and on their feet first */
-  if (LES_X[k] && !LES_X[k].can()) return null;
+  if (LES_X[k] && !LES_X[k].can()) return null; if (!['camp', 'start', 'gate', 'lead'].includes(k) && !lesCalm()) return null;   /* asked for just before dark, or an attack has come: the lesson waits */
   if (lesB(k) === 'explore' && (S.trip || !lesLead())) return null;   /* a trip needs a lead on the map: the lesson waits for one */
   return k;
 }
@@ -628,7 +629,8 @@ function lesTick() {
 function lesStop(skip) {
   const L = LES; LES = null; ['lesCard', 'lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
   if (!L) return; if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if (L.k === 'gear' || LES_X[L.k]) closeP(); if (L.k === 'gear' && !skip) lesGearRest(); if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k); lesNow();
-  if (skip && HV[L.k] && HV[L.k].aside) hvDone(L.k, null, true);   /* skipped: the goal it sat beside comes back; how? stays in Messages */
+  if (L.k === LES_FENCE && S.tut && S.tut.fence) lesFenceBack();
+  else if (skip && HV[L.k] && HV[L.k].aside) hvDone(L.k, null, 'skip');   /* skipped: the goal it sat beside comes back; how? stays in Messages */
   if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k]) { H.head = 1; hvHead(); } }
   saveGame();
 }
@@ -731,7 +733,7 @@ function lesOK() { return phoneOn() && !S.introOff && !S.hvOff && !(typeof navig
    might be able to build it ahead of time"): in a town that began with the camp lesson (S.lesNew) and with the lessons on, a building a lesson teaches stays out of
    Build until its ask comes in; after that it stays. Older towns, tips off: everything shows. */
 const LES_TEACH = (() => { const m = { library: 'Train Up', lounge: 'Train Up' }; for (const [k, T] of Object.entries(HV)) { const t = T.show && T.show[0] === 'build' && T.show[1]; if (t && t !== 'hq' && !m[t]) m[t] = k; } return m; })();
-function lesHid(k) { const a = LES_TEACH[k], H = S.hv; return !!a && !!S.lesNew && lesOK() && !(H && (H.sent[a] || (H.doneK || {})[a])); }
+function lesHid(k) { const a = LES_TEACH[k], H = S.hv; return !!a && !!S.lesNew && lesOK() && S.day < LES_OPEN && !(H && (H.sent[a] || (H.doneK || {})[a])); }
 const lesDoneK = (k) => !!((S.hv && S.hv.doneK || {})[k] || (S.lesK || {})[k]);
 const lesMoveB = () => bOf('barrel').find((b) => !b.burnt) || null;
 function lesFoot(b) { if (!b) return null; const pts = [project(b.x, b.y), project(b.x + b.w, b.y), project(b.x + b.w, b.y + b.h), project(b.x, b.y + b.h)], xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), c = cv.getBoundingClientRect(), hgt = (Math.max(...xs) - Math.min(...xs)) * .9;
@@ -745,7 +747,7 @@ function lesFoot(b) { if (!b) return null; const pts = [project(b.x, b.y), proje
    old first-fight text is only sent when the lessons are off or two days have gone by. Check: tools/qa/combat_lesson_check.js */
 const LES_HORDE = 5;
 const LES_END = { gear: ['Armed and ready', 'New gear goes to the stash. Tap anyone, then Gear, to change what they wear.'], lead: ["That's Take command", 'The red button comes up at every attack. With nobody leading, they fight on their own.'],
-  clean: ['On their way', 'They search the bodies, then take them to the ring of stones outside the fence.'], burn: ['Up in smoke', 'Everyone feels better once they are burned. Forget, and somebody lights it the next evening.'], get fever() { return LES && LES.none ? ['Three days in bed', 'A jar of pickles breaks the fever overnight. Greenwater has them, once they like you. Medicine helps the odds.'] : LES && LES.med ? ['Medicine given', 'It helps, but it does not break the fever. A jar of pickles does; Greenwater has them.'] : ['Pickles given', 'The fever should break by morning. Greenwater has more, once they like you.']; } };
+  get clean() { return ['On their way', `They search the bodies, then take them to ${S.burn && S.burn.st ? 'the furnace at the Fuel Still' : 'the ring of stones outside the fence'}.`]; }, burn: ['Up in smoke', 'Everyone feels better once they are burned. Forget, and somebody lights it the next evening.'], get fever() { return LES && LES.none ? ['Three days in bed', 'A jar of pickles breaks the fever overnight. Greenwater has them, once they like you. Medicine helps the odds.'] : LES && LES.med ? ['Medicine given', 'It helps, but it does not break the fever. A jar of pickles does; Greenwater has them.'] : ['Pickles given', 'The fever should break by morning. Greenwater has more, once they like you.']; } };
 const lesHold = () => lesOK() && S.stage === 1 && !!S.tut && !S.tut.fight && !lesDoneK('lead') && S.day <= (S.tut.d1 || S.day) + 2;   /* two days at most: a lesson that cannot start never holds the town back */
 const lesFighter = () => { const L = cmdFighters().filter((q) => !insideBuilding(q) && !(q.eq && q.eq.weapon === 'bat')); return L.find((q) => q.job === 'Guard') || L[0] || null; };
 function lesGearGift() { S.gifts = S.gifts || {}; S.gifts.walkers = 1; stashAdd('bat', 2); stashAdd('jacket', 2); }
