@@ -315,7 +315,7 @@ function havenReview() {
   if ('SABCD'.indexOf(capG) > 'SABCD'.indexOf(g)) { g = capG; if (lost) why.push(`${lost} lost`); if (dry) why.push(S.food < 1 ? 'no food left' : 'no water left'); if (burnt) why.push(`${burnt} burnt out`); }
   const R = { S: [30, 20, 'Beacon of Hope'], A: [20, 14, 'Thriving Haven'], B: [12, 8, 'Steady Settlement'], C: [6, 4, 'Struggling Camp'], D: [2, 0, 'Barely Holding On'] }[g];
   let item = null; if (g === 'S' || g === 'A') { const pool = ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'watch', 'kneepads', 'toolbelt', 'walkie', 'medpouch', 'headlamp', 'gasmask']; item = pool[Math.floor(rnd() * pool.length)]; stashAdd(item); }
-  S.mat += R[1]; if (g === 'S' || g === 'A') deed('gA'); if ('SAB'.includes(g)) deed('gB'); renownGain(R[0], 'Weekly Haven Review: ' + g); S.titles = S.titles || []; if (!S.titles.includes(R[2])) S.titles.push(R[2]); S.lastReview = { week: Math.floor((S.day - 1) / 7), grade: g, total, sc };
+  S.mat += R[1]; if (g === 'S' || g === 'A') deed('gA'); if ('SAB'.includes(g)) deed('gB'); renownGain(R[0], 'Weekly Haven Review: ' + g); S.titles = S.titles || []; if (!S.titles.includes(R[2])) S.titles.push(R[2]); S.lastReview = { week: Math.floor((S.day - 1) / 7), grade: g, total, sc, title: R[2] };
   showEventPopup({ title: `HAVEN REVIEW · WEEK ${Math.floor((S.day - 1) / 7)} · GRADE ${g}`, text: Object.entries(sc).map(([k, v]) => `${k}: <b>${Math.round(v)}</b>/20`).join('<br>') + `<br><b>Total ${total}/120</b>${why.length ? ` · held to ${g}: ${why.join(', ')}` : ''} — title: <b>${R[2]}</b>`, gains: `+${R[0]} Renown · +${R[1]} scrap${item ? ' · ' + ITEMS[item].name : ''}` });
   weekStart();
 }

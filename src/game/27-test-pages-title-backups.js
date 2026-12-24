@@ -325,10 +325,10 @@ function meAsk(go) {
   const clean = (v) => (v || '').trim().replace(/[<>{}]/g, '').slice(0, 18);
   box.innerHTML = `<div class="hlBg"></div><div class="hlTop"><button id="meCancel">Cancel</button></div><div class="hlBody"><div class="meAv"><svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor"><circle cx="12" cy="8.2" r="4.3"/><path d="M3.6 21.2c.6-4.6 4-7.4 8.4-7.4s7.8 2.8 8.4 7.4z"/></svg></div><h1 class="hlH1">Your Name</h1><div class="hlSub">The others will call you by your first name.</div>`
     + `<div class="hlList meList"><label class="meRow"><span>First</span><input id="meIn" maxlength="18" placeholder="First name" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" aria-label="First name"></label><label class="meRow"><span>Last</span><input id="meLast" maxlength="18" placeholder="Last name" autocomplete="family-name" autocapitalize="words" enterkeyhint="done" aria-label="Last name"></label></div></div>`
-    + `<button class="hlGo" id="meOk" disabled>Continue</button>`;
+    + `<button class="hlGo" id="meOk">Continue</button>`;
   const f = $('meIn'), l = $('meLast'), ok = $('meOk');
-  const done = () => { const v = clean(f.value); if (!v) { f.focus(); return; } OPTS.me = v; OPTS.meLast = clean(l.value); OPTS.meAsked = 1; saveOpts(); box.remove(); go(); };
-  f.oninput = () => { ok.disabled = !clean(f.value); }; ok.onclick = done;
+  const done = () => { const v = clean(f.value); if (!v) { box.querySelector('.hlSub').textContent = 'Type a first name to go on.'; f.focus(); return; } OPTS.me = v; OPTS.meLast = clean(l.value); OPTS.meAsked = 1; saveOpts(); box.remove(); go(); };
+  ok.onclick = done;
   f.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); l.focus(); } }; l.onkeydown = (e) => { if (e.key === 'Enter') done(); };
   $('meCancel').onclick = () => { box.remove(); phTitle(); }; setTimeout(() => f.focus(), 60);
 }

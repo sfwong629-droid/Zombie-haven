@@ -74,6 +74,7 @@ function cmdTick() {   /* three times a second: show or hide the button, end com
     for (const q of S.sv) if (q.cmd && !cmdAble(q)) delete q.cmd;
     CMD.sel = CMD.sel.filter((id) => cmdFighters().some((q) => q.id === id)); cmdPanel();
   }
+  if (foes >= 3 && !can && !CMD && !S.sh && !S.cut && !titleOn && !ZOO && S.sv.length) { if (cmdNone !== S.day) { cmdNone = S.day; banner('⚔ Fighters · Nobody is fit to fight right now, so nobody can be led'); } }   /* 24 Dec: Take command went away without a word */
   cmdPill(can);
 }
 /* 24 Dec (owner, on the card "Should fights drop to normal speed by themselves, against your rule from 14 November?": "Yes, drop to normal speed"):
@@ -92,6 +93,7 @@ function fightTick() {   /* every third of a second of town time */
     if (OPTS.fightSlow && simSpeed > 1) { const w = simSpeed; speedSet(1); fightSpeed.was = w; banner('⏱ A fight has started · Normal speed'); }
   } else if (fightSpeed.on && (fightSpeed.quiet += 20) >= FIGHT_END) { fightSpeed.on = false; fightBack(); }
 }
+let cmdNone = -1;
 function cmdPill(can) {   /* 1A: the red pill over the dock */
   let el = $('cmdPill'); const show = can && !CMD && !sel;
   if (!show) { if (el) { el.remove(); hvHead(); } return; }
