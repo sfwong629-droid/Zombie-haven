@@ -8,7 +8,7 @@ function lootEntries(loot, items) {   // resources + items, rarest last so the r
   return e.sort((a, b) => RARITY[a.rar].o - RARITY[b.rar].o);
 }
 function addLoot(loot, why) {   // into the stockpile, within caps
-  for (const [k, v] of Object.entries(loot || {})) { if (!v) continue; const cap = k === 'food' || k === 'water' ? supplyCap() : resCap(k); const got = Math.max(0, Math.min(v, cap - (S[k] || 0))); S[k] = (S[k] || 0) + got; spill(k, v - got, why || ''); if (ECO.cur && ECO.cur[k]) flow(k, why, got); }
+  for (const [k, v] of Object.entries(loot || {})) { if (!v) continue; const cap = k === 'food' || k === 'water' ? supplyCap() : resCap(k); const got = Math.max(0, Math.min(v, cap - (S[k] || 0))); S[k] = (S[k] || 0) + got; if (k === 'food') slFound(got); spill(k, v - got, why || ''); if (ECO.cur && ECO.cur[k]) flow(k, why, got); }
 }
 let revealCss = false;
 let rvShut = -1e9;   /* when the last one was closed: a card lying under it starts its own hold then */

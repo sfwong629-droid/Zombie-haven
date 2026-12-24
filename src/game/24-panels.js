@@ -587,7 +587,7 @@ function townPhoneHtml(st) {
     const F = S.sv.filter((q) => isFighter(q) && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode)).length, ex = Object.keys(EX_DEFS).reduce((a, k) => a + ((S.ex || {})[k] || 0), 0), c = S.crisis, C = c && CRISES[c.k];
     h += (C ? tpGrp(`<div class="phR crisis"><span class="em">${C.icon}</span><span class="k">${esc(C.name)}</span><span class="v bad">Now</span></div><div class="phR cdesc">${esc(C.desc)}</div>` + (C.act ? `<div class="phR"><button class="act go phWide in" id="crisisAct">${esc(C.actLabel)}</button></div>` : '')) : '')
       + `<div class="tpG">${wallTile()}${tpTile('fighters', 'person', 'Fighters', F, !F)}${tpTile('ammo', 'ammo', 'Ammo', Math.floor(S.ammo || 0), (S.ammo || 0) < 1)}${tpTile('ex', 'bomb', 'Explosives', ex)}</div>`
-      + tpGrp(tpGo('tFight', 'fight', 'Fight settings') + tpGo('shPrac', 'target', 'Practice'));
+      + tpGrp((S.nem ? tpGo('tNem', 'horde', esc(S.nem.nm), 'Back on day ' + S.nextBoss) : '') + tpGo('tFight', 'fight', 'Fight settings') + tpGo('shPrac', 'target', 'Practice'));
   } else if (tTab === 'fight') {
     h += tpGrp(`<div class="phR"><span class="k">Fall back at</span><input class="sp" type="range" id="retreatR" min="15" max="60" step="5" value="${S.retreat}" aria-label="Fighters fall back at this much health"><span id="retreatV">${S.retreat}%</span></div>`
         + `<div class="phR gTog"><span class="k">Throw explosives</span><span class="v"></span><button class="tgl${S.exAuto === false ? '' : ' on'}" id="tExAuto" aria-pressed="${S.exAuto !== false}" aria-label="Auto-throw"><i></i></button></div>`)
@@ -615,7 +615,7 @@ const TP_PAGE = { defense: ['Defense', 'overview', 'Town'], fight: ['Fight setti
 function townPhoneWire() {   /* the title and the way back, and the taps the old Town panel does not have */
   const pg = TP_PAGE[tTab]; showPanel(pg ? pg[0] : 'Town', pg ? (pg[1] ? () => showTown(pg[1]) : showSurvivors) : null); if (pg) $('pBack').dataset.t = pg[2];
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
-  on('tDef', () => showTown('defense')); on('tFight', () => showTown('fight')); on('tPol', () => showTown('policy')); on('tEvents', () => showUpgrade('events')); on('tUnpaid', () => showResource('mat'));
+  on('tDef', () => showTown('defense')); on('tFight', () => showTown('fight')); on('tNem', () => showNem()); on('tPol', () => showTown('policy')); on('tEvents', () => showUpgrade('events')); on('tUnpaid', () => showResource('mat'));
   const T = { food: () => showResource('food'), water: () => showResource('water'), beds: () => buildDetail('tent', () => showTown('overview')), walls: () => { if (gapCount().n || shutIn()) showGaps(); else { say(outsideText() || 'The wall is closed.'); outsideGo(); } }, fighters: () => { PF.f = 'all'; showSurvivors(); }, ammo: () => showInventory(), ex: () => showTown('fight') };
   $('ib').querySelectorAll('[data-tile]').forEach((e) => { e.onclick = (ev) => { if (ev.target.closest('button')) return; const k = e.dataset.tile, f = e.querySelector('[data-fill]'); if (k === 'walls' && f) f.click(); else T[k](); }; });
 }

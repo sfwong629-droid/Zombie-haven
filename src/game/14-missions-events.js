@@ -380,10 +380,10 @@ function stageHtml(st) {
     return `<div class="evStage ${st.scene === 'drop' ? 'arrive' : 'radio'}"><div class="cloud" style="left:10%"></div><div class="cloud" style="left:62%;animation-delay:-7s;top:30px"></div><div class="hills"></div><div class="fence"></div><div class="ground"></div>${prop}${team}${st.who ? `<div class="who">${esc(st.who)}</div>` : ''}</div>`;
   }
   if (st.scene === 'boss') {   /* V3D.17: the boss itself lumbers in from the right, under a red sky */
-    const K = BOSS_KINDS[st.boss] || BOSS_KINDS.mutant, z = window.ZH3D && ZH3D.zombieFigure, mk = z && ZH3D.bossModel ? ZH3D.bossModel(st.boss) : K.look, f1 = z && z(mk, 0, K.run), f2 = z && z(mk, 1, K.run);   /* 3D.571: the boss's own model, never the old zombie (K.look 'boss' had none); drawn once its file is in */
-    if (z && !f1) zPicLater(mk, (im) => z(mk, +im.dataset.zk, K.run));
+    const K = BOSS_KINDS[st.boss] || BOSS_KINDS.mutant, z = window.ZH3D && ZH3D.zombieFigure, mk = z && ZH3D.bossModel ? ZH3D.bossModel(st.boss) : K.look, f1 = z && z(mk, 0, K.run, st.nem), f2 = z && z(mk, 1, K.run, st.nem);   /* 3D.571: the boss's own model, never the old zombie (K.look 'boss' had none); drawn once its file is in */
+    if (z && !f1) zPicLater(mk, (im) => z(mk, +im.dataset.zk, K.run, st.nem));
     return `<div class="evStage danger boss"><div class="hills"></div><div class="fence"></div><div class="ground"></div>
-      <div class="sa mid walkR${K.run ? ' fast' : ''}" style="--bs:${(K.sc / 1.6).toFixed(2)}">${z ? `<img class="w1" src="${f1 || ZPIC_NONE}" data-zpic="${mk}" data-zk="0" alt=""><img class="w2" src="${f2 || ZPIC_NONE}" data-zpic="${mk}" data-zk="1" alt="">` : ''}</div><div class="bossName">${K.name}</div></div>`;
+      <div class="sa mid walkR${K.run ? ' fast' : ''}" style="--bs:${(K.sc / 1.6).toFixed(2)}">${z ? `<img class="w1" src="${f1 || ZPIC_NONE}" data-zpic="${mk}" data-zk="0" alt=""><img class="w2" src="${f2 || ZPIC_NONE}" data-zpic="${mk}" data-zk="1" alt="">` : ''}</div><div class="bossName">${st.nm || K.name}</div></div>`;
   }
   if (st.scene === 'newcomer') {   /* one person walks in from the left to the middle and waves (two frames swap) */
     const f1 = fig(st.hero, 'wave1'), f2 = fig(st.hero, 'wave2');
@@ -424,6 +424,7 @@ function nextEventPopup() {
     SFX('alarm'); return;
   }
   if (e.mem && phoneOn()) { memPlay(m, e.mem, () => { m.innerHTML = ''; modalOpen = false; nextEventPopup(); }); return; }   /* 3D.392 Memories */
+  if (e.fnd && phoneOn()) { slAskDraw(m, e, bt); return; }   /* one of the four asks you (14b-story-levels.js) */
   if (e.thread && phoneOn()) {   /* 3D.388 a faction texts you (txSplit, txLog above) */
     const k = e.thread, V = RADIO_V[k] || {}, FX = FACTIONS[k] || {}, sp = txSplit(e.text), old = (fac(k).msgs || []).slice(-14); m.classList.add('txA'); fac(k).un = 0; if (!old.length) hvFacFirst(k);
     m.innerHTML = `<div class="txWash"></div><div class="txBox" role="dialog"><div class="txHd"><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || '✉'}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}<span class="txMood">${txMood(k)}</span></small></div></div>`
@@ -711,7 +712,7 @@ const ST_MOON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="tr
    it grows by itself for a few seconds when something enters its last hour; a tap outside or the ✕ shrinks it. */
 function liveItems() {
   const o = [], hr = S.hour + (S.min || 0) / 60;
-  if (S.nextBoss === S.day && !S.bossOn && hr < 21) o.push({ k: 'horde', sign: 'horde', col: '#ff6961', left: 21 - hr, unit: 'h', title: 'Boss night', sub: `From the ${bcSideName[bcSide()]} · 21:00`, bar: Math.min(1, hr / 21), go: () => showTown('defense') });
+  if (S.nextBoss === S.day && !S.bossOn && hr < 21) o.push({ k: 'horde', sign: 'horde', col: '#ff6961', left: 21 - hr, unit: 'h', title: S.nem ? S.nem.nm + ' is back' : 'Boss night', sub: `From the ${bcSideName[bcSide()]} · 21:00`, bar: Math.min(1, hr / 21), go: () => showTown('defense') });
   const D = S.dh; if (D && D.day === S.day && !D.came && hr < D.at) o.push({ k: 'dayhorde', sign: 'horde', col: '#ff6961', left: D.at - hr, unit: 'h', title: 'Day horde', sub: `About ${D.n} · from the ${dhSideName[D.side]}`, bar: Math.max(0, Math.min(1, (hr - DH.warn) / Math.max(1, D.at - DH.warn))), go: () => showTown('defense') });   /* 3D.426 */
   const t = S.trip; if (t) { const now = expNow(), end = t.phase === 'back' ? (t.backAt || now) : t.t0 + t.dur + t.dur * .3, left = Math.max(0, (end - now) / EXP_HMS), D = EXP_DEFS[t.dest] || {};
     o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'} · ${t.members.length} ${t.members.length === 1 ? 'person' : 'people'}`,
@@ -777,7 +778,7 @@ function dockBadges() {
    on tins are always hungry and eat a fifth more), 'none' (no tins: they are taken out of the food and kept in the store, S.tinStore, so only fresh food feeds anyone). */
 const EAT = { tins: ['Canned first', 'The cans first. Food is never short, but people living on canned food are always hungry and eat more.', 'canned first'], fresh: ['Fresh first', 'The garden first. Cans only when it runs short.', 'fresh first'], none: ['No canned food', "Only fresh food. The cans stay in the store. If the gardens can't feed everyone, people go hungry.", 'no canned food'] };
 function eatMode() { return S.tins == null ? 'fresh' : (EAT[S.eat] ? S.eat : 'fresh'); }
-function tinHunger() { return S.tins != null && S.eat === 'tins' && tinsNow() > 0 ? 1.2 : 1; }
+function tinHunger() { return Math.max(slHungry(), S.tins != null && S.eat === 'tins' && tinsNow() > 0 ? 1.2 : 1); }
 function setEat(m) { if (S.tins == null || !EAT[m] || m === eatMode()) return; tinsNow();
   if (eatMode() === 'none') { S.food = (S.food || 0) + (S.tinStore || 0); S.tins = S.tinStore || 0; S.tinStore = 0; }
   if (m === 'none') { S.tinStore = S.tins; S.food = Math.max(0, (S.food || 0) - S.tins); S.tins = 0; }
@@ -869,7 +870,7 @@ function scLine(L) { const kind = L[0], C = S.sc || {}, me = L[1] === '{bitten}'
   return true; }
 function scStart(id) { const C = scStore(), T = SCENES[id]; if (!T || C.done[id]) return false; if (C.cur) { if (C.cur.id === id) return false; C.q = C.q || []; if (!C.q.includes(id)) C.q.push(id); return true; }   /* one at a time: it waits its turn */ C.cur = { id, i: 0, w: 0 }; return true; }
 /* the first bite fever of the town: the scene starts that morning (from feverStart). An old town, or a town past level 5, plays nothing. */
-function scBite(q) { if (!phoneOn() || S.won) return; const C = scStore(); if (C.done.bite || C.bid != null || (S.lvl || 1) > 5) return; C.ben = 0; C.bid = q.id; C.bitten = q.name.split(' ')[0]; scStart('bite'); }
+function scBite(q) { if (!phoneOn()) return; const C = scStore(); if (C.done.bite || C.bid != null || (S.lvl || 1) > 5) return; C.ben = 0; C.bid = q.id; C.bitten = q.name.split(' ')[0]; scStart('bite'); }
 /* the morning the pickles broke that fever: lines 3 and 4. True when the scene carries "I feel fine now. I'm starving, though.", so the notification does not say it a second time. */
 function scBiteEnd(q) { const C = S.sc; if (!C || C.bid !== q.id || !C.jar || C.done.bite2 || !phoneOn()) return false; if (!scStart('bite2')) return false; if (C.cur && C.cur.id === 'bite2') C.cur.w = 1;   /* a moment to get out of bed */ return true; }
 function scTick() { const C = S.sc; if (!C || !C.cur) return; const T = SCENES[C.cur.id]; if (!T) { C.cur = null; return; } if (cardOpen()) return; if (C.cur.w > 0) { C.cur.w--; return; }
@@ -887,7 +888,7 @@ function scStep() { const C = S.sc, T = SCENES[C.cur.id];   /* the next line of 
   while (C.cur.i < T.L.length) { const i = C.cur.i++; if (T.skip && T.skip(i)) continue; if (!scLine(T.L[i])) continue;   /* a line nobody is there to say */ if (T.said) T.said(i); break; } C.cur.w = SC_GAP;
   if (C.cur.i >= T.L.length) { const id = C.cur.id; C.done[id] = S.day; C.cur = null; if (T.end) T.end(); if (T.L.some((l) => l[0] !== 'say')) scPing(T); while (C.q && C.q.length && !C.cur) { if (scStart(C.q.shift()) && C.cur) C.cur.w = SC_GAP; } hvPump(); } }
 function scPing(T) { const l = T.L.find((x) => x[0] !== 'say'); if (!l || typeof NF === 'undefined') return; const who = l[0] === 'pic' ? l[1] : l[1]; if (hvIsOpen()) return; const go = () => { if (cardOpen()) return setTimeout(go, 700); NF.list.unshift({ app: 'moMsg', title: 'The Haven', body: who + ': ' + (l[0] === 'pic' ? 'sent a photo' : l[2]), who: null, n: 1, at: performance.now(), hv: 1 }); if (NF.list.length > 5) NF.list.length = 5; nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); }; go(); }
-function scHour() { if (!phoneOn() || S.won) return; const C = scStore(), lv = S.lvl || 1; dennyHour(); if (C.cur) return; if (S.hv && S.hv.pend && S.hv.pend.length) return;   /* 16 Dec: a scene waits until the chat's texts have all landed, so its lines never land in the middle of a burst */ for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
+function scHour() { if (!phoneOn()) return;   /* 24 Dec (longer game, step 1): the story goes on after the last stand is won */ const C = scStore(), lv = S.lvl || 1; dennyHour(); slHour(); if (C.cur) return; if (S.hv && S.hv.pend && S.hv.pend.length) return;   /* 16 Dec: a scene waits until the chat's texts have all landed, so its lines never land in the middle of a burst */ for (const id in SCENES) { const T = SCENES[id]; if (!C.done[id] && lv >= T.lv[0] && lv <= T.lv[1] && T.when()) { scStart(id); break; } } }
 /* Story job 1, change 5 (W291): Pickles. Greenwater puts food up in jars; a jar is a thing you trade for, never a thing you grow.
    They sell two jars a day once they are warm to you (25 or more), for parts. The jars do nothing yet: bite fever and
    clearing the tins out of a person (jobs 2 and 3 of the build list) are what will use them. */

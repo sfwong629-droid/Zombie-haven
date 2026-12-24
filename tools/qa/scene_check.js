@@ -26,7 +26,7 @@ const LIST = {
     const p = await Q.page(b, { w, h, look: '', expose: 'SCENES, scStart, scTick, scHour, scStore, hv, showHaven, closeP, fac, ui' }); await Q.newGame(p);
     for (let k = 0; k < 8; k++) { await p.evaluate(() => { try { ZH.S.introOff = true; } catch (e) {} const x = document.querySelector('#eventModal button:not(.tipMb)'); if (x) x.click(); }); await Q.clearCards(p); await p.waitForTimeout(150); }
     await p.waitForTimeout(1200);
-    const all = await p.evaluate(() => Object.fromEntries(Object.entries(ZH.SCENES).map(([k, T]) => [k, T.L.map((l) => l[0] === 'pic' ? ['pic:' + l[1], l[2]] : [l[1], l[2]])])));
+    const all = await p.evaluate(() => Object.fromEntries(Object.entries(ZH.SCENES).filter(([, T]) => !T.sl /* levels 6 to 20: tests/run_tests.py storylevels */).map(([k, T]) => [k, T.L.map((l) => l[0] === 'pic' ? ['pic:' + l[1], l[2]] : [l[1], l[2]])])));
     if (n === sizes[0][0]) ok(Object.keys(all).every((k) => LIST[k]), `every scene in the game is checked here: ${Object.keys(all).filter((k) => !LIST[k])}`);
     for (const id of ids) { const D = LIST[id]; let want = docLines(D.title); if (want && D.take) want = D.take(want);
       ok(want && want.length && JSON.stringify(all[id]) === JSON.stringify(want), `${n}: "${D.title}" has the page's words, in order:\n     game ${JSON.stringify(all[id])}\n     page ${JSON.stringify(want)}`); if (!want || D.trig) continue;
