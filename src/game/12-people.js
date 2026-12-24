@@ -226,9 +226,10 @@ function lockScreen(ms, hours, got, built, gate) {
     + `<div class="lkWgs">${wg(Math.floor(S.food), 'Food')}${wg(Math.floor(S.water), 'Water')}${wg(S.sv.length, 'People')}${wg(mx ? Math.round(hp / mx * 100) + '%' : '–', 'Walls')}</div>`
     + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="${fmName()}">${appTile('moFm', 22)}</button><button class="lkSw" id="lkSw">Swipe up to play</button>`;
   document.body.appendChild(box);
-  const open = () => { if (!$('lkBox')) return; let c = 0; for (const b of world.buildings) if ((b.bonus || 0) >= 1 && collectBonus(b)) c++; box.classList.add('out'); setTimeout(() => box.remove(), 320); };
+  const open = () => { if ($('lkBox') !== box || box.classList.contains('out')) return; let c = 0; for (const b of world.buildings) if ((b.bonus || 0) >= 1 && collectBonus(b)) c++; box.classList.add('out'); setTimeout(() => box.remove(), 320); };
   $('lkSw').onclick = open; $('lkFm').onclick = () => { open(); setTimeout(() => showFM(null), 340); };
   let y0 = null; box.onpointerdown = (e) => { y0 = e.clientY; }; box.onpointerup = (e) => { if (y0 != null && y0 - e.clientY > 50) open(); y0 = null; };
+  lockKeys(box, $('lkSw'), 'Click to play', open);
 }
 function awayReport(ms, hours, got, built, gate) {
   const real = ms >= 36e5 ? (Math.round(ms / 36e5 * 10) / 10) + ' h' : Math.max(1, Math.round(ms / 6e4)) + ' min';
@@ -446,7 +447,7 @@ function guestAsk(v) {
   const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(cam.z, 1.5));
   showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
-      { label: `Give food (${HELP_FOOD} 🥕)`, disabled: S.food < HELP_FOOD, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
+      { label: `Give food <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, disabled: S.food < HELP_FOOD, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
       { label: 'Turn away', fn: () => { S.arrivalClock = 0; v.mode = 'leave'; v.path = null; v.faceW = null; logEvent(`${name} was turned away at the gate.`, 'routine'); say(name + ' walks off.', true); ui(); } }] });
 }
 function guestTick() {

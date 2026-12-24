@@ -491,9 +491,9 @@ function ptRename(i, name) {   /* the town's name in its save (and the day backu
 }
 function ptHoldWire(el, i) {   /* a tap opens the town; a hold of about 0.45 s opens its menu */
   let t = null, t0 = 0, x0 = 0, y0 = 0; const stop = () => { clearTimeout(t); t = null; }, fire = () => { stop(); el.dataset.held = 1; ptTownMenu(i, el); };
-  el.addEventListener('pointerdown', (e) => { stop(); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); delete el.dataset.held; t = setTimeout(fire, 450); });
+  el.addEventListener('pointerdown', (e) => { delete el.dataset.held; if (e.button > 0) return; stop(); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); t = setTimeout(fire, 450); });
   el.addEventListener('pointerup', () => { if (t && performance.now() - t0 >= 450) fire(); else stop(); });   /* a slow timer still counts the hold */ el.addEventListener('pointercancel', stop); el.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stop(); });
-  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!el.dataset.held) fire(); });   /* a right click on a PC opens the same menu */
   el.addEventListener('click', (e) => { if (el.dataset.held) { delete el.dataset.held; e.stopPropagation(); e.preventDefault(); return; } playSlot(i); });
 }
 function ptTownMenu(i, el) {
@@ -508,7 +508,7 @@ function ptTownMenu(i, el) {
 async function ptBackup(i) { const m = await exportBackup(i, 'share'); ptToast(m); }
 function ptRenameSheet(i) {
   const x = slotInfo(i); if (!x) return;
-  ptSheet(`<h3>Rename town</h3><input id="ptRn" maxlength="22" value="${esc(x.name)}" autocomplete="off"><div class="ptBt"><button id="ptRc">Cancel</button><button id="ptRs" class="go">Save</button></div>`, (s) => {
+  ptSheet(`<h3>Rename town</h3><input id="ptRn" maxlength="22" value="${esc(x.name).replace(/"/g, '&quot;')}" autocomplete="off"><div class="ptBt"><button id="ptRc">Cancel</button><button id="ptRs" class="go">Save</button></div>`, (s) => {
     const inp = s.querySelector('#ptRn'), save = () => { if (ptRename(i, inp.value)) phTitle('home'); }; s.querySelector('#ptRc').onclick = ptSheetClose; s.querySelector('#ptRs').onclick = save; inp.onkeydown = (e) => { if (e.key === 'Enter') save(); }; setTimeout(() => { inp.focus(); inp.select(); }, 60); });
 }
 function ptDeleteSheet(i) {
@@ -516,6 +516,16 @@ function ptDeleteSheet(i) {
   ptSheet(`<h3 id="ptDq">Delete ${esc(x.name)}?</h3><p>This can't be undone.</p><div class="ptBt"><button id="ptDc">Cancel</button><button id="ptDx" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptDc').onclick = ptSheetClose; s.querySelector('#ptDx').onclick = () => { clearSlot(i); phTitle('home'); }; });
 }
 const ptTile = (bg, sign) => `<span class="ptT" style="background:${bg}">${sign}</span>`;
+/* On a PC there is no swipe: a lock screen also opens on Enter, Space, the up arrow, the scroll wheel or a click on its empty part, and says so. */
+const hasMouse = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+function lockKeys(box, words, text, go) {
+  if (hasMouse()) words.textContent = text;
+  const key = (e) => { if (!box.isConnected) return removeEventListener('keydown', key, true); if (['Enter', ' ', 'ArrowUp'].includes(e.key) && !e.repeat && !/^(input|textarea)$/i.test(e.target.tagName) && !(box.contains(e.target) && e.target.closest('button'))) { e.preventDefault(); e.stopPropagation(); go(); } };   /* a button of the town behind the lock can still hold the focus: the key is for the lock, not for it */
+  addEventListener('keydown', key, true); box.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 3) go(); }, { passive: true });
+  box.addEventListener('click', (e) => { if (e.pointerType === 'mouse' && !box.dataset.held && !e.target.closest('button')) go(); });
+  const side = (e) => { if (!box.isConnected) return document.removeEventListener('click', side, true); if (e.pointerType === 'mouse' && !box.contains(e.target) && !e.target.closest('button, input') && e.clientX && (e.clientX < box.getBoundingClientRect().left || e.clientX > box.getBoundingClientRect().right)) go(); };
+  document.addEventListener('click', side, true);   /* a PC: the dark sides beside the column open it too */
+}
 function phTitle(mode) {
   ptClose(); $('title').style.display = 'none'; $('slots').style.display = 'none';
   const L = ptLatest(), box = document.createElement('div'); box.id = 'ptBox'; box.className = 'pt'; document.body.appendChild(box);
@@ -535,9 +545,10 @@ function phTitle(mode) {
       + `<div class="ptNs">${nf('ptGo', srT('town', 40), esc(x.name), ago(x.time) || 'now', `Day ${x.day} · ${x.pop} people`, 'Swipe up to go back')}</div>`
       + `<button class="ptRound" id="ptHome" aria-label="All towns"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></button>`
       + `<button class="ptSw" id="ptSw">Swipe up</button><div class="ptBrand l">BEST BEFORE</div>`;
-    const go = () => { box.classList.add('out'); playSlot(i); };
+    const go = () => { if (!box.isConnected || box.classList.contains('out')) return; box.classList.add('out'); playSlot(i); };
     $('ptGo').onclick = go; $('ptSw').onclick = go; $('ptHome').onclick = () => phTitle('home');
     let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 60) go(); y0 = null; });
+    lockKeys(box, $('ptSw'), 'Click to go back', go); if (hasMouse()) box.querySelector('#ptGo s').textContent = 'Click to go back';
   } else {
     const app = (id, tile, n, sub) => `<button class="ptA" id="${id}">${tile}<span>${esc(n)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
     /* 3D.501 (W314, B; owner, 13 Dec, 13:29: "Yeah, let's go with B."): one app per save place of the player (slots 1 and 2; slot 3 is the test slot, TT_SLOT,
@@ -545,12 +556,13 @@ function phTitle(mode) {
     const places = ptPlaces(), shotOf = (i) => { try { return localStorage.getItem(SLOT_KEYS[i] + '_shot'); } catch (e) { return null; } };
     const tiles = places.map(([i, x]) => { if (!x) return app('ptP' + i, '<span class="ptT ptEmpty"><b class="ptPlus">+</b></span>', 'New town', 'place ' + (i + 1)); const s = shotOf(i);
       return app('ptS' + i, s ? `<span class="srT ptShot" style="background-image:url(${s})"></span>` : srT('town', 62), x.name, 'Day ' + x.day); }).join('');
+    const ver = `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;   /* above the Continue bar, whatever its height */
     const U = window.ZH_UPDATE;   /* the offline copy's Update app (owner, 20 Dec: "add an update button in this menu"): tap to look for a new build and load it */
     const folder = `<span class="ptT ptFolder"><i style="background:#8a6fd0"></i><i style="background:#7aa35a"></i><i style="background:#c75f80"></i><i style="background:#cb7a42"></i></span>`;
     box.innerHTML = `<div class="ptDim h"></div><div class="ptSt"><span>${L ? String(L[1].hour).padStart(2, '0') + ':00' : ''}</span><span>${bars}FM</span></div><div class="ptHd"><span>BEST BEFORE</span><button id="ptDone">Done</button></div>`
       + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}${U ? app('ptUpd', ptUpdTile(), 'Update', ptUpdSub()) : ''}</div>`
-      + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}</div>` : '')
-      + `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;
+      + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}${ver}</div>` : '')
+      + (L ? '' : ver);
     places.forEach(([i, x]) => { if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => meAsk(() => ptNew(i)); });
     $('ptTests').onclick = ptTestsSheet;
     if (U) { $('ptUpd').onclick = () => U.run && U.run(); ptUpdWire(); }

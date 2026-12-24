@@ -1,0 +1,40 @@
+// tools/qa/menu_shots.js TT WxH OUT [only] [dsf] — every menu of the live look in a test town (assets/testtowns, TT = its level), 24 Dec 2026
+// (Sik Fai: some menus are still cluttered). Each menu is taken as first seen, then one screenful at a time down to its end (at most 4),
+// and measured: words in view, words in all, separate boxes, buttons in view, how many screenfuls long.
+// Writes OUT/<menu>_<n>.png and OUT/report.json. [only]: a comma list of menus. Serve the repo first (python3 -m http.server 8765) or ZH_NOSERVER=1.
+const Q = require('./lib'), fs = require('fs'), path = require('path'), { measure } = require('./reading_audit');
+const TT = process.argv[2] || '9', [W, H] = (process.argv[3] || '390x844').split('x').map(Number), OUT = process.argv[4] || 'runs/menu_shots', ONLY = (process.argv[5] || '').split(',').filter(Boolean), DSF = +(process.argv[6] || 1);
+const EXPOSE = 'closeP, showSurvivors, unitPanel, showTown, showUpgrade, showBuild, showExplore, showInventory, showMessages, showHaven, showThread, showFiles, showMemories, showWallet, showFM, showSettings, showJobs, showLog, showGuide, showMore, showBuildingInfo, buildDetail, showGoals, showResource, showResidents, showCC, showSearch, showFaction, OPTS, saveOpts, applyLook';
+const bld = (t) => `(() => { const B = ZH.world.buildings; ZH.showBuildingInfo(B.find((x) => ${t}) || B[1]); })()`;
+const M = { town_view: 'void 0', people: 'ZH.showSurvivors()', person: 'ZH.unitPanel(ZH.S.sv[0])', town: 'ZH.showTown()', upgrade: 'ZH.showUpgrade()', build: 'ZH.showBuild()',
+  home_page: bld("/camp|tent|lodge|house|cabin/i.test(x.type)"), work_page: bld("x.staff && !/work/i.test(x.type)"), workshop_page: bld("/work/i.test(x.type)"), defence_page: bld("/tower|guard|gate/i.test(x.type)"),
+  explore: 'ZH.showExplore()', inventory: 'ZH.showInventory()', supplies: "ZH.showInventory('sup')", goals: 'ZH.showGoals()', needs_you: "document.getElementById('alertBtn').click()", more: 'ZH.showMore()',
+  messages: 'ZH.showMessages()', haven_chat: 'ZH.showHaven()', faction: "ZH.showFaction('green')", files: 'ZH.showFiles()', memories: 'ZH.showMemories()', wallet: 'ZH.showWallet()', radio: 'ZH.showFM()', jobs: 'ZH.showJobs()',
+  log: 'ZH.showLog()', guide: 'ZH.showGuide()', settings: 'ZH.showSettings()', control_center: 'ZH.showCC()', search: 'ZH.showSearch()' };
+const SEG = '#ib .phSeg button, #ib .tabs button, #ib [data-tab], #ib .tab, #infoPanel .phSeg button';
+(async () => { fs.mkdirSync(OUT, { recursive: true }); const b = await Q.launch(), rep = [], log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+  const p = await Q.page(b, { w: W, h: H, look: '', dsf: DSF, expose: EXPOSE });
+  await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf(function go(t) { if (window.__hold) return setTimeout(() => raf(go), 60); f(t); }); });   /* __hold: the 3D drawing waits while a picture is taken */
+  await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForSelector('#tTT', { state: 'attached', timeout: 150000 }); await p.waitForTimeout(3000); await p.evaluate(() => document.getElementById('tTT').click());
+  await p.waitForSelector(`[data-tt="${TT}"]`, { state: 'attached', timeout: 60000 }); await p.waitForTimeout(600); await p.evaluate((lv) => document.querySelector(`[data-tt="${lv}"]`).click(), TT);
+  await p.waitForFunction(() => window.ZH3D && window.ZH && ZH.S && ZH.S.testTown && ZH.S.sv && ZH.S.sv.length && ZH3D.people().size, null, { timeout: 240000 });
+  await p.waitForFunction(() => { const e = document.getElementById('worldLoad'); return !e || getComputedStyle(e).display === 'none'; }, null, { timeout: 120000 }).catch(() => {}); await p.waitForTimeout(3000);
+  for (let i = 0; i < 4; i++) { await p.evaluate(() => { const x = [...document.querySelectorAll('#eventModal button')].find((q) => /no more tips/i.test(q.textContent)); if (x) x.click(); }); await Q.clearCards(p); await p.waitForTimeout(300); }
+  await p.waitForTimeout(1500); await p.evaluate(() => { const l = document.getElementById('lkSw'); if (l) l.click(); }); await p.waitForTimeout(1500); await Q.clearCards(p); await p.waitForTimeout(500);
+  const calls = () => p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^(refuse|not now|can.t help|decline|later)$/i.test((x.innerText || x.getAttribute('aria-label') || '').trim()) && x.getBoundingClientRect().width && !x.closest('#infoPanel')); if (b) b.click(); return !!b; });
+  for (let i = 0; i < 6; i++) { const c = await calls(); await p.waitForTimeout(c ? 1200 : 300); await Q.clearCards(p); }
+  if (await p.$('#lkBox')) throw new Error('the lock screen is still up');
+  await p.waitForTimeout(7000); await Q.clearCards(p);   /* let the first notices go */
+  log('town', JSON.stringify(await p.evaluate(() => ({ tag: ZH.BUILD_TAG, day: ZH.S.day, lvl: ZH.S.lvl, people: ZH.S.sv.length, look: ZH.OPTS.look, types: [...new Set(ZH.world.buildings.map((x) => x.type))].join(' ') }))));
+  const close = async () => { await p.evaluate(() => { const c = document.getElementById('ccBox'); if (c) c.remove(); try { ZH.closeP(); } catch (e) { /* none */ } const x = document.querySelector('#alertPop .apX'); if (x) x.click(); const s = document.getElementById('srBox'); if (s) s.remove(); }); await p.waitForTimeout(250); await Q.clearCards(p); };
+  const snap = async (nm) => { await p.waitForTimeout(600); await p.evaluate(() => { window.__hold = 1; }); const cover = await p.evaluate(() => { const i = document.getElementById('infoPanel'); if (!i || !i.classList.contains('show')) return ''; const r = i.getBoundingClientRect(), h = document.elementFromPoint((r.left + r.right) / 2, Math.min(innerHeight - 60, (r.top + r.bottom) / 2)); return h && !i.contains(h) ? h.tagName + '#' + h.id + '.' + h.className : ''; }); if (cover) log('COVERED', nm, cover);
+    const m = await p.evaluate(measure); let n = 1; await Q.shot(p, path.join(OUT, `${nm}_1.png`));
+    const scr = () => p.evaluate((first) => { const root = document.querySelector('#alertPop.show') || document.getElementById('infoPanel'); if (!root) return null; const s = [root, ...root.querySelectorAll('*')].filter((x) => x.scrollHeight > x.clientHeight + 30 && x.clientHeight > 120 && /auto|scroll/.test(getComputedStyle(x).overflowY))[0]; if (!s) return null; const o = s.scrollTop; if (!first) s.scrollTop += s.clientHeight - 50; return { len: +(s.scrollHeight / s.clientHeight).toFixed(1), moved: s.scrollTop > o + 5 }; }, n === 1 && !scr.t);
+    scr.t = 0; const s0 = await scr(); scr.t = 1; while (s0 && n < 4) { const s = await scr(); if (!s || !s.moved) break; n++; await p.waitForTimeout(250); await Q.shot(p, path.join(OUT, `${nm}_${n}.png`)); }
+    const btn = await p.evaluate(() => [...document.querySelectorAll('#infoPanel button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.top < innerHeight && r.bottom > 0; }).length);
+    await p.evaluate(() => { window.__hold = 0; }); rep.push({ nm, words: m.words, all: m.all, spots: m.spots, sentences: m.sentences, buttons: btn, screens: s0 ? s0.len : 1 }); log(JSON.stringify(rep[rep.length - 1])); fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(rep, null, 1)); };
+  for (const [nm, js] of Object.entries(M)) { if (ONLY.length && !ONLY.includes(nm)) continue; await close();
+    try { await p.evaluate(js); await snap(nm); const tabs = nm === 'town_view' ? [] : await p.evaluate((s) => [...document.querySelectorAll(s)].map((e) => e.textContent.trim().slice(0, 14)), SEG);
+      for (let i = 1; i < tabs.length && i < 6; i++) { await p.evaluate(([s, j]) => { const t = document.querySelectorAll(s)[j]; if (t) t.click(); }, [SEG, i]); await snap(`${nm}_tab${i + 1}`); }
+      if (tabs.length) log(nm, 'tabs:', tabs.join(' | ')); } catch (e) { log('could not open', nm, e.message.split('\n')[0].slice(0, 140)); } }
+  log('errors', p.errs.slice(0, 4)); await b.close(); })().catch((e) => { console.error(e); process.exit(1); });
