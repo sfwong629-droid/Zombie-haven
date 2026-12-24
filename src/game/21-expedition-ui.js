@@ -127,7 +127,8 @@ function vmMoving() {
   const dl = S.nextBoss != null ? S.nextBoss - S.day : 99;
   if (dl >= 0 && dl <= 2 && !S.bossOn) { const path = [[290, 110], [268, 170], [244, 222], [214, 280]], at = path[3 - dl] || path[1], nxt = path[Math.min(3, 4 - dl)] || [200, 300];
     svg += `<defs><marker id="vmArr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#ff7a59"/></marker></defs><path d="M${at[0]} ${at[1]} L${(at[0] + nxt[0]) / 2} ${(at[1] + nxt[1]) / 2}" stroke="#ff7a59" stroke-width="2.4" stroke-dasharray="4 3" fill="none" marker-end="url(#vmArr)"/>`;
-    html += `<div class="vmHerd" style="${pct(at[0] + 18, at[1] - 6)}">${vmIc('zombie', 18)}${vmIc('zombie', 15)}${vmIc('zombie', 18)}<span class="vmTag t_rival">${dl === 0 ? 'Horde tonight' : dl === 1 ? 'Horde · tomorrow' : 'Horde · 2 days'}</span></div>`; }
+    const pin = Object.keys(VM_P).find((k) => EXP_DEFS[k] && Math.hypot(VM_P[k][0] - at[0], VM_P[k][1] - at[1]) < 46 && vmState(k)), hx = pin ? VM_P[pin][0] : at[0] + 18, hy = pin ? VM_P[pin][1] - 50 : at[1] + 12;   /* over a place, the horde stands above its pin, not on its name */
+    html += `<div class="vmHerd" style="${pct(hx, hy)}">${vmIc('zombie', 18)}${vmIc('zombie', 15)}${vmIc('zombie', 18)}<span class="vmTag t_rival">${dl === 0 ? 'Horde tonight' : dl === 1 ? 'Horde · tomorrow' : 'Horde · 2 days'}</span></div>`; }
   return { svg: svg ? `<svg class="vmOver" viewBox="0 0 ${W} ${H}" width="100%" height="100%">${svg}</svg>` : '', html };
 }
 function facActs(k) {   /* 3D.629: what you can do with a faction besides a raid; these rows were in Town › Defense */

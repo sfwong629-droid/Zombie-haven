@@ -1511,10 +1511,10 @@ function showFM(c, back) {
   let now = '<div class="phCard fmNow"><div class="phR fmEmpty">Nothing on air yet</div></div>';
   if (c) { const V = RADIO_V[c.voice] || RADIO_V.dj;
     now = `<div class="fmNow" style="--rc:${V.col}"><div class="fmSt"><span class="fmI">${window.ZHIcons ? ZHIcons.svg('radio', 26) : '📻'}</span><span class="fmW"><small>Now playing · ${esc(c.title || V.name)}</small><b>${esc(V.who)}</b></span><span class="rcEq"><i></i><i></i><i></i><i></i></span></div>`
-      + `<div class="fmWords">${FM_SPLIT(c.text).map((x, i) => `<p style="animation-delay:${(i * .9).toFixed(1)}s">${esc(x)}</p>`).join('')}</div>${c.more ? `<div class="fmMore">${c.more}</div>` : ''}${c.act ? '<button class="act go fmGo" id="fmGo">Show me</button>' : ''}</div>`; }
+      + `<div class="fmWords">${FM_SPLIT(c.text).map((x, i) => `<p style="animation-delay:${(i * .4).toFixed(1)}s">${esc(x)}</p>`).join('')}</div>${c.more ? `<div class="fmMore">${c.more}</div>` : ''}${c.act ? '<button class="act go fmGo" id="fmGo">Show me</button>' : ''}</div>`; }
   const rows = L.filter((e) => !c || e.t !== c.text).slice(0, 40); let list = '', g = null;
   rows.forEach((e, i) => { const V = RADIO_V[e.v] || RADIO_V.dj, k = day(e.d); if (k !== g) { list += `${g ? '</div>' : ''}<div class="phSec">${k}</div><div class="phCard">`; g = k; }
-    list += `<div class="phR fmRow" role="button" data-i="${i}"><i class="fmDot" style="background:${V.col}"></i><span class="tx"><b>${esc(V.who)}</b><small>${esc(e.t)}</small></span><span class="v">${hh(e.h)}</span></div>`; });
+    list += `<div class="phR fmRow" role="button" data-i="${i}"><i class="fmDot" style="background:${V.col}"></i><span class="tx">${V === RADIO_V.dj ? '' : `<b>${esc(V.who)}</b>`}<small>${esc(e.t)}</small></span><span class="v">${hh(e.h)}</span></div>`; });   /* the host needs no name on every row */
   if (g) list += '</div>';
   $('ib').innerHTML = `<div class="phSet fmSheet">${now}${list}</div>`;
   if (c && c.act) $('fmGo').onclick = () => { closeP(); c.act(); };
@@ -6745,7 +6745,7 @@ const GUIDE = [
   { name: 'A Place to Rest', desc: 'Build a Tent', hint: 'Tired survivors sleep in Tents (2 beds each). Without a free bed they sleep rough and rest badly. Upgrade a Tent to a Cabin (after the Lodge) for more beds.', done: () => bOf('inn').length >= 1, parts: 3, ren: 4 },
   { name: 'Scrap Economy', desc: 'Build a Scrapyard', hint: 'Every building costs a little upkeep in scrap each day (a building that can\'t be paid runs at half output). A Scrapyard staffed by a Scavenger makes scrap. Kills, missions and expeditions also bring scrap.', done: () => bOf('scrapyard').length > 0, parts: 4, ren: 5 },
   { name: 'Grow the Camp', get desc() { return S.rank >= (DEFS.hq2.rank || 1) ? 'Upgrade the Camp to a Lodge' : `Reach Haven level ${lvlOfRank(DEFS.hq2.rank)}, then upgrade the Camp`; },   /* 3D.618 (fresh-player check): a mission that could not be done for days read as something to do now */ hint: 'Tap your Camp → Upgrade. It needs wood and scrap: idle survivors chop trees and salvage wrecks on their own, and builders carry everything over. The Lodge unlocks Timber buildings and more land.', done: () => hqTier() >= 2, parts: 4, ren: 6 },
-  { name: 'Gear Up', desc: 'Get a survivor some armor', hint: 'Build an Armory: survivors buy basic gear there on their own when you have spare scrap. Or tap a survivor → Equipment → Change to pick from the stash.', done: () => S.sv.some((q) => q.eq && q.eq.armor), parts: 4, ren: 5 },
+  { name: 'Gear Up', desc: 'Get a survivor some armor', hint: 'Build an Armory: survivors buy basic gear there on their own when you have spare scrap. Or tap a survivor → Gear to pick from the stash.', done: () => S.sv.some((q) => q.eq && q.eq.armor), parts: 4, ren: 5 },
   { name: 'Train Up', desc: 'Build a Gym, Library or Lounge', hint: 'Survivors train in their free time: 100% training = +1 permanent stat. Strength helps fighters and farmers, Intelligence helps medics and research, Charisma helps happiness and trading.', done: () => ['gym', 'library', 'lounge', 'range', 'track', 'sparring'].some((t) => bOf(t).length), parts: 4, ren: 5 },
   { name: 'Research', desc: 'Complete a research project', hint: 'Build a Workbench and tap it. An Engineer working there makes research points faster. Research unlocks gear recipes and town upgrades.', done: () => Object.keys(S.res || {}).length >= 1, parts: 5, ren: 6 },
   { name: 'Hold the Line', desc: 'Build 10 wall segments', hint: 'Build → Wood Fence or Gate, then tap or drag along the lines round the town and press Confirm. Most zombies come from the north. A broken piece turns to rubble and is repaired automatically.', done: () => wallCount() >= 10, parts: 5, ren: 6 },
@@ -6961,12 +6961,16 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
 }
 const hvReq = () => { const b = $('requestBox'); return !!b && !!b.innerHTML; };   /* review, 24 Dec: the head sat on Accept and Not yet of "Wants to stay for good"; it waits until you answer */
 const hvCmd = () => hvReq() || !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
+function hvSpot(el) {   /* above the dock and as wide as it: on a PC it used to run across the whole window */
+  const d = $('lmenu'), r = d && d.getBoundingClientRect(); if (!r || !(r.top > 0) || !(r.width > 0)) return;
+  el.style.bottom = Math.round(innerHeight - r.top + 10) + 'px'; el.style.left = Math.round(Math.max(10, r.left)) + 'px'; el.style.right = Math.round(Math.max(10, innerWidth - r.right)) + 'px';
+}
 function hvHead() {   /* the chat head over the town, above the dock */
   document.body.classList.toggle('placing', !!sel || !!moving);   /* the stay card waits from the moment a tool is in hand (glass.css) */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
   if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd()) {   /* 17 Dec: the opener waits: the head asks you in */
     if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
-    const d1 = $('lmenu'); if (d1) { const t1 = d1.getBoundingClientRect().top; if (t1 > 0) el.style.bottom = Math.round(innerHeight - t1 + 10) + 'px'; }
+    hvSpot(el);
     if (el.dataset.sig === 'hold') return; el.dataset.sig = 'hold';
     el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace('Ben', 40)}<span class="t">Ben added you to the group<small>The Haven · new</small></span></button><span class="hvBs"><button class="go" id="hvOpenB">Open</button></span>`;
     $('hvOpen').onclick = () => showHaven(); $('hvOpenB').onclick = () => showHaven(); return;
@@ -6975,7 +6979,7 @@ function hvHead() {   /* the chat head over the town, above the dock */
   if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel || hvCmd() || hvSiteUp(H.cur)) { if (el) el.remove(); return; }   /* 3D.618 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
   const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '');   /* 3D.539: the ask, not the last text */
-  const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }
+  hvSpot(el);
   if (el.dataset.sig === sig) return; el.dataset.sig = sig;   /* only redraw when the text changes */
   el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace(T.who, 40)}<span class="t">${esc(last ? last.t : T.t)}<small>${T.who} · The Haven</small></span></button><span class="hvBs">${T.how ? '<button id="hvHow">how?</button>' : ''}${T.show ? '<button class="go" id="hvShowB">Show me</button>' : '<button id="hvOk">ok</button>'}</span>`;
   $('hvOpen').onclick = () => showHaven(); if ($('hvHow')) $('hvHow').onclick = () => { hvAsk(); showHaven(); };
@@ -7317,8 +7321,40 @@ function drawObjMarks() {
     const p = project(tx + .5, ty + .5); statusTag(p.x, p.y - TWs() * .32 - 6 * pulse, sp.label.toUpperCase(), '#ffe38a'); }
 }
 function questFlash() { const q = $('quest'); if (!q) return; q.classList.remove('qDone'); void q.offsetWidth; q.classList.add('qDone'); objMarks = null; }
+/* The menus tidied (owner, 24 Dec: "some menus are still cluttered"): Goals in the phone look. What can be done now, today and this week, one line each with
+   what it gives; the long lists (first steps, legacy goals, the Signal, the founders' legacy) are one row each with a count and open in place. */
+const goalsOpen = {};
+function goalsPhone() {
+  goalsTick(); legacyCheck();
+  const ch = `<i class="phChv">${phG('ch', 14)}</i>`, sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => (x ? `<div class="phCard">${x}</div>` : ''), tick = '<b class="go">✔</b>';
+  const line = (t, v, dim) => `<div class="phR gSub${dim ? ' dim' : ''}"><span class="k">${t}</span><span class="v">${v}</span></div>`;
+  const fold = (id, ic, t, v, inner) => `<div class="phR gFold${goalsOpen[id] ? ' open' : ''}" data-fold="${id}" role="button" aria-expanded="${!!goalsOpen[id]}"><span class="ic">${ic}</span><span class="k">${t}</span><span class="v">${v}</span>${ch}</div><div class="gIn"${goalsOpen[id] ? '' : ' hidden'}>${inner}</div>`;
+  const claims = (L, set, t) => (L || []).filter((g) => set[g.id]).sort((a, b) => (a.claimed ? 2 : a.done ? 0 : 1) - (b.claimed ? 2 : b.done ? 0 : 1)).map((g) => { const d = set[g.id];
+    return `<div class="phR tall${g.claimed ? ' dim' : ''}"><span class="ic">${d.icon}</span><span class="tx"><b>${d.desc(g.n)}</b>${g.claimed ? '' : `<small>${rewardText(d.reward)}</small>`}</span>${g.claimed ? `<span class="v">${tick}</span>` : g.done ? `<button class="act go" data-claim="${t}:${g.id}">Claim</button>` : `<span class="v">${Math.min(Math.floor(goalProgress(g, set)), g.n)} of ${g.n}</span>`}</div>`; }).join('');
+  const gi = S.guide || 0, st = S.stage || 0, all = [{ desc: 'Build a Rain Barrel', done: st >= 1 }, { desc: 'Defeat 3 Walkers', done: st >= 2 }, ...GUIDE.map((g, i) => ({ desc: g.desc, done: st >= 2 && i < gi, g }))], nDone = all.filter((q) => q.done).length;
+  const cur = all.find((q) => !q.done), wait = cur && cur.g && S.guideW && lesOK();   /* the next step is held for a lesson */
+  const now = (cur && !wait ? `<div class="phR tall gNow${goalsOpen.now ? ' open' : ''}"${cur.g ? ` data-fold="now" role="button" aria-expanded="${!!goalsOpen.now}"` : ''}><span class="ic">🎯</span><span class="tx"><b>${cur.desc}</b>${cur.g ? `<small>⚙ ${cur.g.parts} · 🪵 ${cur.g.parts * 2} · ★ ${cur.g.ren}</small>` : ''}</span>${cur.g ? `<span class="v">How?</span>${ch}` : ''}</div>${cur.g ? `<div class="gIn"${goalsOpen.now ? '' : ' hidden'}><div class="phPad">${cur.g.hint}</div></div>` : ''}` : '')
+    + (S.mission ? `<div class="phR"><span class="ic">⚔</span><span class="k">${S.mission.desc}</span><span class="v">${Math.floor(S.mission.progress)} of ${S.mission.goal}</span></div>` : '');
+  const left = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); return Math.max(1, Math.ceil((m - n) / 36e5)); }, G = S.goals || {};
+  const leg = LEGACY.map((g) => { const d = (S.legacy || {})[g.id], [a, b] = g.prog(); return line(g.desc, d ? tick : `${Math.min(a, b)} of ${b}`, d); }).join('');
+  const tower = world.buildings.some((b) => b.type === 'radio'), need = [[`Haven level ${lvlOfRank(5)}`, S.rank >= 5, `Now ${S.lvl}`], [`${LEGACY_NEED} legacy goals`, legacyDone() >= LEGACY_NEED, `${legacyDone()} of ${LEGACY_NEED}`], ['Radio Tower on air', radioOk(), tower ? 'No power' : 'None yet']];
+  const sig = S.won ? `<div class="phPad">The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.</div>` : S.finale ? `<div class="phPad">Hold out until dawn after night ${FINALE_NIGHTS}.</div>`
+    : need.map(([t, ok, v]) => line(t, ok ? tick : v, ok)).join('') + `<div class="phPad">Then you can call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending.</div>`;
+  const T = trophyList(), sv = legacySaved();
+  $('ib').innerHTML = `<div class="phSet phGoals">${signalReady() ? '<button class="act go phWide" id="gSignal">📻 Call for the convoy</button>' : ''}`
+    + (now ? sec('Now') + grp(now) : '') + sec(`Today · ${left()} h left`) + grp(claims(G.daily, GOALS_DAILY, 'd')) + sec('This week') + grp(claims(G.weekly, GOALS_WEEKLY, 'w'))
+    + sec('Long run') + grp((nDone < all.length ? fold('first', '🧭', 'First steps', `${nDone} of ${all.length}`, all.map((q) => line(q.desc, q.done ? tick : '', q.done)).join('')) : '')
+      + fold('leg', '🏅', 'Legacy goals', `${legacyDone()} of ${LEGACY.length}`, leg + '<div class="phPad">Each gives ★ 15 and ⚙ 10.</div>')
+      + fold('sig', '📻', 'The Signal', S.won ? 'Done' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}` : `${need.filter((q) => q[1]).length} of ${need.length}`, sig)
+      + `<div class="phR" id="trOpen" role="button"><span class="ic">🏆</span><span class="k">Trophies</span><span class="v">${T.filter((t) => t.n > 0).length} of ${T.length}</span>${ch}</div>`
+      + (legacyReady() ? `<div class="phR" id="legOpen" role="button"><span class="ic">🌳</span><span class="k">Founders' legacy</span><span class="v">Ready</span>${ch}</div>` : fold('found', '🌳', "Founders' legacy", 'Level 15', `<div class="phPad">Two veterans, an heirloom and perks for your next Haven.${sv ? ` Saved now: from ${esc(sv.from)}.` : ''}</div>`))) + '</div>';
+  showPanel('Goals'); const ib = $('ib');
+  ib.querySelectorAll('[data-fold]').forEach((r) => { r.onclick = () => { const k = r.dataset.fold, o = goalsOpen[k] = !goalsOpen[k], x = r.nextElementSibling; r.classList.toggle('open', o); r.setAttribute('aria-expanded', o); x.hidden = !o; if (o) x.scrollIntoView({ block: 'nearest' }); }; });
+  ib.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => { const back = panelBack, bt = $('pBack').dataset.t, y = ib.scrollTop, [t, id] = el.dataset.claim.split(':'), g = ((t === 'd' ? G.daily : G.weekly) || []).find((q) => q.id === id); claimGoal(g, t === 'd' ? GOALS_DAILY : GOALS_WEEKLY); showGoals(); if (back) { panelBack = back; $('pBack').style.display = 'block'; if (bt) $('pBack').dataset.t = bt; } ib.scrollTop = y; }; });
+  $('trOpen').onclick = () => { showWallet(showGoals); $('pBack').dataset.t = 'Goals'; }; { const lo = $('legOpen'); if (lo) lo.onclick = showLegacy; } { const gs = $('gSignal'); if (gs) gs.onclick = () => { closeP(); startFinale(); }; }
+}
 function showGoals() {
-  endBuildMode(true); closeP(); $('it').textContent = 'GOALS'; const gi = S.guide || 0;
+  endBuildMode(true); closeP(); if (phoneOn()) return goalsPhone(); $('it').textContent = 'GOALS'; const gi = S.guide || 0;
   const first = [['Water', 'Build a Rain Barrel', S.stage >= 1], ['First Blood', 'Defeat 3 Walkers', S.stage >= 2]];
   const rows = first.map(([n, d, ok]) => `<div style="opacity:${ok ? .6 : 1}">${ok ? '✔' : '▶'} <b>${n}</b> — ${d}</div>`).join('')
     + GUIDE.map((g, i) => { const done = S.stage >= 2 && i < gi, cur = S.stage >= 2 && i === gi && !(S.guideW && lesOK()); return `<div style="opacity:${done ? .6 : cur ? 1 : .45};${cur ? 'border:1px solid #ffe38a;border-radius:4px;padding:3px;margin:2px 0' : ''}">${done ? '✔' : cur ? '▶' : '·'} <b>${g.name}</b> — ${g.desc}${cur ? `<br><small>${g.hint}</small><br><small>Reward: +${g.parts} scrap, +${g.parts * 2} wood, +${g.ren} Renown</small>` : ''}</div>`; }).join('');
@@ -7333,7 +7369,9 @@ function logPhone() {   /* 3D.368 (W249, W270): the Event log like the phone's n
   const L = (S.log || []).slice().reverse().filter((e) => !logOnlyKey || e.l === 'critical' || e.l === 'important'), ch = `<i class="phChv">${phG('ch', 14)}</i>`;
   const day = (d) => d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : `Day ${d}`, groups = [];
   L.forEach((e) => { const g = groups[groups.length - 1]; if (g && g.d === e.d) g.r.push(e); else groups.push({ d: e.d, r: [e] }); });
-  const row = (e) => `<div class="phR lg${e.l === 'critical' ? ' crit' : e.l === 'important' ? ' imp' : ''}" role="button"><span class="t">${String(e.h).padStart(2, '0')}:00</span><i class="dot"></i><span class="k">${esc(e.t)}</span></div>`;
+  const hh = (e) => String(e.h).padStart(2, '0') + ':00';   /* the same line twice in a day is one row with a count; the hour shows once for the rows that share it */
+  groups.forEach((g) => { const m = new Map(); g.r.forEach((e) => { const q = m.get(e.t); if (q) q.n++; else m.set(e.t, { e, n: 1 }); }); g.r = [...m.values()]; });
+  const row = ({ e, n }, i, R) => `<div class="phR lg${e.l === 'critical' ? ' crit' : e.l === 'important' ? ' imp' : ''}" role="button"><span class="t">${i && hh(R[i - 1].e) === hh(e) ? '' : hh(e)}</span><i class="dot"></i><span class="k">${esc(e.t)}</span>${n > 1 ? `<span class="n">×${n}</span>` : ''}</div>`;
   $('ib').innerHTML = `<div class="phSet phLog"><div class="phSeg">${[[0, 'All'], [1, 'Important']].map(([k, t]) => `<button data-lf="${k}" class="${+logOnlyKey === k ? 'on' : ''}">${t}</button>`).join('')}</div>`
     + (groups.length ? groups.map((g) => `<div class="phSec">${day(g.d)}</div><div class="phCard">${g.r.map(row).join('')}</div>`).join('') : `<div class="phCard" style="margin-top:14px"><div class="phR"><span class="k dim">Nothing yet</span></div></div>`)
     + `<div class="phSec">Town</div><div class="phCard"><div class="phR" id="logBak" role="button">${phSI('save', '#3fae7c')}<span class="k">Backup this town</span>${ch}</div></div></div>`;
@@ -9830,8 +9868,11 @@ function walPass(t, i, cls) { const c = WAL_COL[t.k] || '#555';
   return `<div class="wlPass${t.n ? '' : ' lock'}${cls ? ' ' + cls : ''}" role="button" data-i="${i}" style="--wc:${c}"><div class="wlTop"><span class="wlIc">${t.icon}</span><span class="wlNm"><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span><span class="wlN">${t.n ? '×' + t.n : WAL_LOCK}</span></div><div class="wlHow">${esc(t.how)}</div></div>`; }
 function showWallet(back) {
   endBuildMode(true); closeP(); const L = walOrder(), got = L.filter((t) => t.n).length;
-  $('ib').innerHTML = `<div class="wlSheet"><div class="wlCnt">${got} of ${L.length} earned</div><div class="wlStack">${L.map((t, i) => walPass(t, i, i === L.length - 1 ? 'open' : '')).join('')}</div></div>`;
-  $('ib').querySelectorAll('.wlPass').forEach((c) => { c.onclick = () => showWalletCard(+c.dataset.i, back); });
+  /* the cards you have; the ones you know how to win as short rows; the ones still secret as one row (24 Dec: 12 of 14 were locked cards) */
+  const row = (t, i) => `<div class="phR tall wlRow" role="button" data-i="${i}"><span class="ic">${t.icon}</span><span class="tx"><b>${esc(t.name)}</b><small>${esc(t.how)}</small></span><i class="phChv">${phG('ch', 14)}</i></div>`, ix = L.map((t, i) => [t, i]), known = ix.filter(([t]) => !t.n && t.name !== '???'), sec = L.length - got - known.length;
+  $('ib').innerHTML = `<div class="wlSheet phSet">${got ? `<div class="wlCnt">${got} of ${L.length} earned</div><div class="wlStack">${ix.slice(0, got).map(([t, i]) => walPass(t, i, i === got - 1 ? 'open' : '')).join('')}</div>` : ''}`
+    + `<div class="phSec">Still to win</div><div class="phCard">${known.map(([t, i]) => row(t, i)).join('')}${sec ? `<div class="phR"><span class="ic">🔒</span><span class="k">${known.length ? sec + ' more' : sec}</span><span class="v">Secret for now</span></div>` : ''}</div></div>`;
+  $('ib').querySelectorAll('.wlPass, .wlRow').forEach((c) => { c.onclick = () => showWalletCard(+c.dataset.i, back); });
   showPanel('Wallet', back || null); if (back) $('pBack').dataset.t = 'More';
 }
 function showWalletCard(i, back) {
@@ -11843,7 +11884,8 @@ function vmMoving() {
   const dl = S.nextBoss != null ? S.nextBoss - S.day : 99;
   if (dl >= 0 && dl <= 2 && !S.bossOn) { const path = [[290, 110], [268, 170], [244, 222], [214, 280]], at = path[3 - dl] || path[1], nxt = path[Math.min(3, 4 - dl)] || [200, 300];
     svg += `<defs><marker id="vmArr" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#ff7a59"/></marker></defs><path d="M${at[0]} ${at[1]} L${(at[0] + nxt[0]) / 2} ${(at[1] + nxt[1]) / 2}" stroke="#ff7a59" stroke-width="2.4" stroke-dasharray="4 3" fill="none" marker-end="url(#vmArr)"/>`;
-    html += `<div class="vmHerd" style="${pct(at[0] + 18, at[1] - 6)}">${vmIc('zombie', 18)}${vmIc('zombie', 15)}${vmIc('zombie', 18)}<span class="vmTag t_rival">${dl === 0 ? 'Horde tonight' : dl === 1 ? 'Horde · tomorrow' : 'Horde · 2 days'}</span></div>`; }
+    const pin = Object.keys(VM_P).find((k) => EXP_DEFS[k] && Math.hypot(VM_P[k][0] - at[0], VM_P[k][1] - at[1]) < 46 && vmState(k)), hx = pin ? VM_P[pin][0] : at[0] + 18, hy = pin ? VM_P[pin][1] - 50 : at[1] + 12;   /* over a place, the horde stands above its pin, not on its name */
+    html += `<div class="vmHerd" style="${pct(hx, hy)}">${vmIc('zombie', 18)}${vmIc('zombie', 15)}${vmIc('zombie', 18)}<span class="vmTag t_rival">${dl === 0 ? 'Horde tonight' : dl === 1 ? 'Horde · tomorrow' : 'Horde · 2 days'}</span></div>`; }
   return { svg: svg ? `<svg class="vmOver" viewBox="0 0 ${W} ${H}" width="100%" height="100%">${svg}</svg>` : '', html };
 }
 function facActs(k) {   /* 3D.629: what you can do with a faction besides a raid; these rows were in Town › Defense */
@@ -12868,9 +12910,9 @@ const FX_TEXT = { cook: 'Cooking at a kitchen: meals fill 25% more', medic: 'Tre
 
 function statsHtml(u) {
   const rows = ['str', 'agi', 'int', 'end', 'per', 'cha'].map((k) => { const base = (u.st && u.st[k]) || 5, tot = stat(u, k), main = (JOB_STATS[u.job] || []).includes(k);
-    return `<div class="statC${main ? ' main' : ''}">${SI(k)}<b>${tot}</b>${tot !== base ? `<small>${tot > base ? '+' : ''}${tot - base}</small>` : ''}</div>`; }).join('');
+    return `<div class="statC${main ? ' main' : ''}">${SI(k)}${phoneOn() ? `<em class="stN">${SI_LABEL[k]}</em>` : ''}<b>${tot}</b>${tot !== base ? `<small>${tot > base ? '+' : ''}${tot - base}</small>` : ''}</div>`; }).join('');
   const w = weaponOf(u), dmg = Math.round(4 + w.atk * .55 + (w.ranged ? stat(u, 'per') : stat(u, 'str')) * .6 + (professions[u.job]?.combat || 0) + skillDmg(u));
-  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ <b>${dmg}</b></span><span>🛡 <b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">gold = ${u.job} stats</span></div>`;
+  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ ${phoneOn() ? 'Damage ' : ''}<b>${dmg}</b></span><span>🛡 ${phoneOn() ? 'Armor ' : ''}<b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">${phoneOn() ? `gold = ${u.job}` : `gold = ${u.job} stats`}</span></div>`;
 }
 function gearHtml(u, picking) {
   if (picking) {
@@ -13070,26 +13112,27 @@ function jobsPhone(back, bk) {
     const L = slots.slice().sort((x, y) => DEFS[x.type].name.localeCompare(DEFS[y.type].name)), E = L.filter((b) => !b.staff), F = L.filter((b) => b.staff);
     const canFill = E.some((b) => freeFor(STAFF_JOBS[DEFS[b.type].fam] || []).length || (FAMRES(DEFS[b.type].fam) && freeFor(['Civilian']).length));
     const th = (b) => `<span class="th">${bImg(b.type, 46, 40)}</span>`;
-    const eRow = (b) => { const jobs = STAFF_JOBS[DEFS[b.type].fam] || [], fr = freeFor(jobs).length;
-      return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>`; };
+    const eGrp = [...E.reduce((m, b) => { const k = b.type + (b.noStaff ? '-' : ''); (m.get(k) || m.set(k, []).get(k)).push(b); return m; }, new Map()).values()];   /* five empty barrels are one row, ×5; a tap opens the first */
+    const eRow = ([b, ...rest]) => { const n = rest.length + 1; const jobs = STAFF_JOBS[DEFS[b.type].fam] || [], fr = freeFor(jobs).length;
+      return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}${n > 1 ? ` <span class="n">×${n}</span>` : ''}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>`; };
     const fRow = (b) => { const f = fitOf(b, b.staff);
       return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${f === 'wrong' ? `<small class="bad">Wrong job: slower</small>` : ''}</span><span class="v">${esc(b.staff.name)}</span>${ch}</div>`; };
     const DL = world.buildings.filter((b) => isDaily(b) && !b.burnt).sort((x, y) => checkOk(x) - checkOk(y) || DEFS[x.type].name.localeCompare(DEFS[y.type].name));
     const pct = L.length ? Math.round(F.length / L.length * 100) : 0;
     h += grp(`<div class="phR phBar"><b>Staffed</b><span class="phBarT"><i style="width:${pct}%;background:${emp ? '#f0a24a' : '#7fd6a8'}"></i></span><em>${F.length} of ${L.length}</em></div>`)
       + (emp ? (canFill ? `<button class="act go phWide" id="wpFill">Fill ${emp} empty</button>` : '') : '')
-      + (L.length ? (E.length ? sec('Empty') + grp(E.map(eRow).join('')) : '') + (F.length ? sec('Staffed') + grp(F.map(fRow).join('')) : '') : `<div class="phFootN">No workplaces yet.</div>`)
+      + (L.length ? (E.length ? sec('Empty') + grp(eGrp.map(eRow).join('')) : '') + (F.length ? sec('Staffed') + grp(F.map(fRow).join('')) : '') : `<div class="phFootN">No workplaces yet.</div>`)
       + (DL.length ? sec('Daily checks') + grp(DL.map((b) => `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${checkOk(b) ? '' : `<small class="bad">Half output</small>`}</span><span class="v">${checker(b) ? esc(checker(b).name) : checkOk(b) ? 'Running' : 'Not checked'}</span>${ch}</div>`).join('')) : '')
       + sec('') + grp(`<div class="phR" id="jHow" role="button"><span class="k">How it works</span><span class="v"></span>${ch}</div>`)
       + `<div class="phHow" style="display:none">${grp(`<div class="phPad">Each workplace takes one worker. The right job: +50%. A Civilian: +25%. Anyone else: slower. Empty food, water, scrap, wood and stone buildings make half. Electric buildings need no worker, only a short check by a Mechanic once a day; without it they make half.</div>` + Object.entries(Object.entries(STAFF_JOBS).reduce((a, [f, js]) => { for (const j of js) (a[j] = a[j] || new Set()).add(f); return a; }, {})).map(([j, fs]) => `<div class="phR tall"><span class="tx"><b>${j}</b><small>${[...new Set([...fs].flatMap((f) => Object.values(DEFS).filter((d) => d.fam === f && d.slot).map((d) => d.name)))].join(', ')}</small></span></div>`).join(''))}</div>`;
   } else {
     const ready = (q) => { const sp = SPECS[q.job]; return (sp && !q.spec && !specWhy(q)) || (!q.hyb && hybOptions(q).some((hh) => !hybWhy(q, hh))); };
     const badge = (q) => { const hb = q.hyb && HYBRIDS.find((x) => x.k === q.hyb); return hb ? hb.icon : q.spec && SPECS[q.spec] ? SPECS[q.spec].icon : ''; };
-    const row = (q) => `<div class="phR tall" data-sv="${q.id}" role="button">${pplFace(q)}<span class="tx"><b>${esc(fullName(q))} <span class="n">${badge(q)}</span></b></span><span class="v">${ready(q) ? '<b class="go">Promote</b>' : 'Lv ' + q.l}</span>${ch}</div>`;
+    const row = (q) => `<div class="phR tall" data-sv="${q.id}" role="button">${pplFace(q)}<span class="tx"><b>${esc(fullName(q))} <span class="n">${badge(q)}</span></b></span><span class="v">${ready(q) ? '<b class="go">Promote</b>' : `${q.job} · ${q.l}`}</span>${ch}</div>`;
     const all = S.sv.slice().sort((a, b) => (b.l || 1) - (a.l || 1) || a.name.localeCompare(b.name)), R = all.filter(ready), jobs = [...new Set(all.map((q) => q.job))].sort();
     h += (specSlots() + hybSlots() ? grp(`<div class="phR"><span class="k">Specialists</span><span class="v">${specsUsed()} of ${specSlots()}</span></div>` + (hybSlots() ? `<div class="phR"><span class="k">Hybrids</span><span class="v">${hybsUsed()} of ${hybSlots()}</span></div>` : '')) : '')
       + (R.length ? sec('Ready to promote') + grp(R.map(row).join('')) : '')
-      + jobs.map((j) => sec(j) + grp(all.filter((q) => q.job === j && !R.includes(q)).map(row).join(''))).filter((x) => !x.endsWith('<div class="phCard"></div>')).join('')
+      + (R.length < all.length ? sec('Job and level') + grp(jobs.map((j) => all.filter((q) => q.job === j && !R.includes(q)).map(row).join('')).join('')) : '')   /* one list in the order of the jobs: most jobs have one or two people, so a heading each made it twice as long */
       + sec('') + grp(`<div class="phR" id="jHow" role="button"><span class="k">How it works</span><span class="v"></span>${ch}</div>`)
       + `<div class="phHow" style="display:none">${sec('Specialists · Haven level 4 · job level 5 · ' + costShort(SPEC_COST))}${grp(Object.entries(SPECS).map(([j, sp]) => `<div class="phR tall"><span class="tx"><b>${sp.icon} ${sp.name}</b><small>${j}: ${sp.desc}</small></span></div>`).join(''))}${sec('Hybrids · Haven level 9 · level 10 in two jobs · ' + costShort(HYB_COST))}${grp(HYBRIDS.map((x) => `<div class="phR tall"><span class="tx"><b>${x.icon} ${x.name}</b><small>${x.a} + ${x.b}: ${x.desc}</small></span></div>`).join(''))}</div>`;
   }
@@ -13476,18 +13519,21 @@ function guidePhone() {
   const row = (id, ic, c, t, v = '') => `<div class="phR" id="${id}" role="button">${I(ic, c)}<span class="k">${t}</span><span class="v">${v}</span>${ch}</div>`;
   const seen = Object.keys(S.intro || {}).filter((k) => INTRO[k] || k.startsWith('b:'));
   const note = (k) => INTRO[k] || ['🏗️', DEFS[k.slice(2)] ? DEFS[k.slice(2)].name : k, BDESC[k.slice(2)] || '', ''];
+  const kinds = [[(k) => /^(z|boss):/.test(k), 'Zombies and raiders', 'zombie', '#6e7b4f'], [(k) => k.startsWith('job:'), 'Jobs', 'worker', '#d0a030'], [(k) => k.startsWith('b:'), 'Buildings', 'build', '#e08a2e'], [(k) => k.startsWith('f:'), 'Town and danger', 'town', '#5aa0c8']].filter(([f]) => seen.some(f));   /* 24 Dec: 41 notes were one flat list; now a page per kind */
   const g = GUIDE[S.guide || 0];
-  $('ib').innerHTML = `<div class="phSet phGuide"><div class="phCard">${row('gGoals', 'target', '#e0563b', 'Goals', g && guideActive() ? esc(g.name || '') : '')}${row('gLog2', 'log', '#8a6cd8', 'Event log')}</div>`
+  $('ib').innerHTML = `<div class="phSet phGuide"><div class="phCard">${row('gGoals', 'target', '#e0563b', 'Goals', g && guideActive() ? esc(g.name || '') : '')}</div>`
     + `<div class="phSec">Field Notes · ${seen.length}</div><div class="phCard"><div class="phR">${I('bell', '#e0a42e')}<span class="k">Tips</span><span class="v"></span><button class="tgl${S.introOff || S.notesOff ? '' : ' on'}" id="gTips" role="switch" aria-checked="${!(S.introOff || S.notesOff)}" aria-label="Tips"><i></i></button></div>`
-    + (seen.length ? seen.map((k) => `<div class="phR" data-note="${esc(k)}" role="button"><span class="phIc gEm">${note(k)[0]}</span><span class="k">${esc(note(k)[1])}</span><span class="v"></span>${ch}</div>`).join('') : `<div class="phR"><span class="k dim">None yet</span></div>`) + `</div>`
+    + (seen.length ? kinds.map(([k, t, ic, c], i) => `<div class="phR" data-kind="${i}" role="button">${I(ic, c)}<span class="k">${t}</span><span class="v">${seen.filter(k).length}</span>${ch}</div>`).join('') : `<div class="phR"><span class="k dim">None yet</span></div>`) + `</div>`
     + `<div class="phSec">How to play</div><div class="phCard">${GUIDE_TXT.map(([t], i) => `<div class="phR" data-topic="${i}" role="button">${I(GUIDE_IC[i] || 'question', ['#3d8fe0', '#e08a2e', '#4caf6d', '#d0a030', '#8d8f96', '#e0563b', '#5aa0c8', '#d0609a', '#7a6cd0', '#3a9a8a', '#d4a72c', '#6e7b4f', '#e0b030', '#b0703a', '#c04848'][i % 15])}<span class="k">${t}</span><span class="v"></span>${ch}</div>`).join('')}</div>`
     + `<div class="phFootN">Version ${VERSION}</div></div>`;
   showPanel('Guide');
   $('gGoals').onclick = () => { showGoals(); panelBack = showGuide; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Guide'; };
-  $('gLog2').onclick = () => { showLog(); panelBack = showGuide; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Guide'; };
   $('gTips').onclick = () => { if (S.introOff || S.notesOff) { S.introOff = false; S.notesOff = false; } else { S.introOff = true; hvQuiet(); } showGuide(); };
   $('ib').querySelectorAll('[data-topic]').forEach((e) => { e.onclick = () => { const [t, x] = GUIDE_TXT[+e.dataset.topic]; $('ib').innerHTML = `<div class="phSet phGuide"><div class="gHero">${window.ZHIcons ? ZHIcons.svg(GUIDE_IC[+e.dataset.topic] || 'question', 64) : ''}</div><div class="phCard"><div class="phPad">${x}</div></div></div>`; showPanel(t, showGuide); }; });
-  $('ib').querySelectorAll('[data-note]').forEach((e) => { e.onclick = () => { const d = note(e.dataset.note); $('ib').innerHTML = `<div class="phSet phGuide"><div class="gHero"><span class="gEmBig">${d[0]}</span></div><div class="phCard"><div class="phPad">${d[2]}${d[3] ? `<div class="phFootN in">${d[3]}</div>` : ''}</div></div></div>`; showPanel(d[1], showGuide); }; });
+  const noteList = (i) => { const [f, t] = kinds[i];
+    $('ib').innerHTML = `<div class="phSet phGuide"><div class="phCard">${seen.filter(f).sort((a, b) => note(a)[1].localeCompare(note(b)[1])).map((k) => `<div class="phR" data-note="${esc(k)}" role="button"><span class="phIc gEm">${note(k)[0]}</span><span class="k">${esc(note(k)[1])}</span><span class="v"></span>${ch}</div>`).join('')}</div></div>`; showPanel(t, showGuide);
+    $('ib').querySelectorAll('[data-note]').forEach((e) => { e.onclick = () => { const d = note(e.dataset.note); $('ib').innerHTML = `<div class="phSet phGuide"><div class="gHero"><span class="gEmBig">${d[0]}</span></div><div class="phCard"><div class="phPad">${d[2]}${d[3] ? `<div class="phFootN in">${d[3]}</div>` : ''}</div></div></div>`; showPanel(d[1], () => noteList(i)); }; }); };
+  $('ib').querySelectorAll('[data-kind]').forEach((e) => { e.onclick = () => noteList(+e.dataset.kind); });
 }
 function showGuide() {
   endBuildMode(true); closeP();
@@ -13627,9 +13673,9 @@ function showBuildingInfo(b, tab) {
         + (io.out.length || io.use.length ? sec('Each day') + grp((io.out.length ? `<div class="phR"><span class="k">Makes</span><span class="v good">${pd(io.out, 1)}</span></div>` : '') + (io.use.length ? `<div class="phR"><span class="k">Uses</span><span class="v bad">${pd(io.use, -1)}</span></div>` : '')) : out ? sec('Each day') + grp(`<div class="phR"><span class="k">${out}</span></div>`) : '')
         + (d.slot ? sec('Worker') + grp((b.staff ? `<div class="phR tall" id="bWorker">${pplFace(b.staff)}<span class="tx"><b>${esc(b.staff.name)}</b><small>${b.staff.job} Lv.${b.staff.l} · on the job ${Math.round(workShare(b) * 100)}% of the day</small></span>${chv}</div>`
             : `<div class="phR tall"><span class="tx"><b style="color:#ff8b97">No ${(STAFF_JOBS[d.fam] || []).join(' or ')} assigned</b><small>${sn}</small></span></div>`)
-          + `<div class="phR" id="bAssign"><span class="k">${b.staff ? 'Change worker' : 'Assign a worker'}</span><span class="v"></span>${chv}</div><div class="phR" id="bWp"><span class="k">All workplaces</span><span class="v"></span>${chv}</div>`) : '')
+          + `<div class="phR" id="bAssign"><span class="k">${b.staff ? 'Change worker' : 'Assign a worker'}</span><span class="v"></span>${chv}</div>`) : '')
         + `<div class="phOld">${status.slice(hpCut)}${['medic', 'clinic', 'hospital'].includes(b.type) ? patientsHtml(b) : ''}</div>`
-        + (nt ? `<div class="phFootN">Better in this family: <b>${nt[1].name}</b>${nt[1].out ? ` (${nt[1].out} / day base vs ${d.out || 0})` : ''}${buildLock(nt[0]) ? ' · ' + buildLock(nt[0]).replace(/^Needs/, 'needs') : DEFS[nt[0]].up ? ' · upgrade this building' : ' · available in Build'}</div>` : '');
+        + (nt && nt[0] !== d.next ? `<div class="phFootN">Better in this family: <b>${nt[1].name}</b>${nt[1].out ? ` (${nt[1].out} / day base vs ${d.out || 0})` : ''}${buildLock(nt[0]) ? ' · ' + buildLock(nt[0]).replace(/^Needs/, 'needs') : DEFS[nt[0]].up ? ' · upgrade this building' : ' · available in Build'}</div>` : '');
     } else
     h += `<div class="card row"><div style="width:84px;height:76px;display:flex;align-items:flex-end;justify-content:center">${bImg(b.type, 84, 76)}</div><div class="sp"><div style="color:${st.c}">● ${st.t}</div>${io.out.length || io.use.length ? `<div class="perDay" style="margin:4px 0 0"><div><small>Each day</small></div>${io.out.length ? `<div><span>Makes</span><b class="good">${pd(io.out, 1)}</b></div>` : ''}${io.use.length ? `<div><span>Uses</span><b class="bad">${pd(io.use, -1)}</b></div>` : ''}</div>` : ''}${!io.out.length && out ? `<div>${out}</div>` : ''}${cb.names.length ? `<div class="sm">★ ${cb.names.length} neighbour bonus${cb.names.length > 1 ? 'es' : ''}</div>` : ''}</div></div>`
       + (worker ? `<div class="card">${worker}${assignBtn}</div>` : '') + status + (['medic', 'clinic', 'hospital'].includes(b.type) ? patientsHtml(b) : '')

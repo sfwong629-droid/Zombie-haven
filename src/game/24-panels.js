@@ -292,9 +292,9 @@ const FX_TEXT = { cook: 'Cooking at a kitchen: meals fill 25% more', medic: 'Tre
 
 function statsHtml(u) {
   const rows = ['str', 'agi', 'int', 'end', 'per', 'cha'].map((k) => { const base = (u.st && u.st[k]) || 5, tot = stat(u, k), main = (JOB_STATS[u.job] || []).includes(k);
-    return `<div class="statC${main ? ' main' : ''}">${SI(k)}<b>${tot}</b>${tot !== base ? `<small>${tot > base ? '+' : ''}${tot - base}</small>` : ''}</div>`; }).join('');
+    return `<div class="statC${main ? ' main' : ''}">${SI(k)}${phoneOn() ? `<em class="stN">${SI_LABEL[k]}</em>` : ''}<b>${tot}</b>${tot !== base ? `<small>${tot > base ? '+' : ''}${tot - base}</small>` : ''}</div>`; }).join('');
   const w = weaponOf(u), dmg = Math.round(4 + w.atk * .55 + (w.ranged ? stat(u, 'per') : stat(u, 'str')) * .6 + (professions[u.job]?.combat || 0) + skillDmg(u));
-  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ <b>${dmg}</b></span><span>🛡 <b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">gold = ${u.job} stats</span></div>`;
+  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ ${phoneOn() ? 'Damage ' : ''}<b>${dmg}</b></span><span>🛡 ${phoneOn() ? 'Armor ' : ''}<b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">${phoneOn() ? `gold = ${u.job}` : `gold = ${u.job} stats`}</span></div>`;
 }
 function gearHtml(u, picking) {
   if (picking) {
@@ -494,26 +494,27 @@ function jobsPhone(back, bk) {
     const L = slots.slice().sort((x, y) => DEFS[x.type].name.localeCompare(DEFS[y.type].name)), E = L.filter((b) => !b.staff), F = L.filter((b) => b.staff);
     const canFill = E.some((b) => freeFor(STAFF_JOBS[DEFS[b.type].fam] || []).length || (FAMRES(DEFS[b.type].fam) && freeFor(['Civilian']).length));
     const th = (b) => `<span class="th">${bImg(b.type, 46, 40)}</span>`;
-    const eRow = (b) => { const jobs = STAFF_JOBS[DEFS[b.type].fam] || [], fr = freeFor(jobs).length;
-      return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>`; };
+    const eGrp = [...E.reduce((m, b) => { const k = b.type + (b.noStaff ? '-' : ''); (m.get(k) || m.set(k, []).get(k)).push(b); return m; }, new Map()).values()];   /* five empty barrels are one row, ×5; a tap opens the first */
+    const eRow = ([b, ...rest]) => { const n = rest.length + 1; const jobs = STAFF_JOBS[DEFS[b.type].fam] || [], fr = freeFor(jobs).length;
+      return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}${n > 1 ? ` <span class="n">×${n}</span>` : ''}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>`; };
     const fRow = (b) => { const f = fitOf(b, b.staff);
       return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${f === 'wrong' ? `<small class="bad">Wrong job: slower</small>` : ''}</span><span class="v">${esc(b.staff.name)}</span>${ch}</div>`; };
     const DL = world.buildings.filter((b) => isDaily(b) && !b.burnt).sort((x, y) => checkOk(x) - checkOk(y) || DEFS[x.type].name.localeCompare(DEFS[y.type].name));
     const pct = L.length ? Math.round(F.length / L.length * 100) : 0;
     h += grp(`<div class="phR phBar"><b>Staffed</b><span class="phBarT"><i style="width:${pct}%;background:${emp ? '#f0a24a' : '#7fd6a8'}"></i></span><em>${F.length} of ${L.length}</em></div>`)
       + (emp ? (canFill ? `<button class="act go phWide" id="wpFill">Fill ${emp} empty</button>` : '') : '')
-      + (L.length ? (E.length ? sec('Empty') + grp(E.map(eRow).join('')) : '') + (F.length ? sec('Staffed') + grp(F.map(fRow).join('')) : '') : `<div class="phFootN">No workplaces yet.</div>`)
+      + (L.length ? (E.length ? sec('Empty') + grp(eGrp.map(eRow).join('')) : '') + (F.length ? sec('Staffed') + grp(F.map(fRow).join('')) : '') : `<div class="phFootN">No workplaces yet.</div>`)
       + (DL.length ? sec('Daily checks') + grp(DL.map((b) => `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${checkOk(b) ? '' : `<small class="bad">Half output</small>`}</span><span class="v">${checker(b) ? esc(checker(b).name) : checkOk(b) ? 'Running' : 'Not checked'}</span>${ch}</div>`).join('')) : '')
       + sec('') + grp(`<div class="phR" id="jHow" role="button"><span class="k">How it works</span><span class="v"></span>${ch}</div>`)
       + `<div class="phHow" style="display:none">${grp(`<div class="phPad">Each workplace takes one worker. The right job: +50%. A Civilian: +25%. Anyone else: slower. Empty food, water, scrap, wood and stone buildings make half. Electric buildings need no worker, only a short check by a Mechanic once a day; without it they make half.</div>` + Object.entries(Object.entries(STAFF_JOBS).reduce((a, [f, js]) => { for (const j of js) (a[j] = a[j] || new Set()).add(f); return a; }, {})).map(([j, fs]) => `<div class="phR tall"><span class="tx"><b>${j}</b><small>${[...new Set([...fs].flatMap((f) => Object.values(DEFS).filter((d) => d.fam === f && d.slot).map((d) => d.name)))].join(', ')}</small></span></div>`).join(''))}</div>`;
   } else {
     const ready = (q) => { const sp = SPECS[q.job]; return (sp && !q.spec && !specWhy(q)) || (!q.hyb && hybOptions(q).some((hh) => !hybWhy(q, hh))); };
     const badge = (q) => { const hb = q.hyb && HYBRIDS.find((x) => x.k === q.hyb); return hb ? hb.icon : q.spec && SPECS[q.spec] ? SPECS[q.spec].icon : ''; };
-    const row = (q) => `<div class="phR tall" data-sv="${q.id}" role="button">${pplFace(q)}<span class="tx"><b>${esc(fullName(q))} <span class="n">${badge(q)}</span></b></span><span class="v">${ready(q) ? '<b class="go">Promote</b>' : 'Lv ' + q.l}</span>${ch}</div>`;
+    const row = (q) => `<div class="phR tall" data-sv="${q.id}" role="button">${pplFace(q)}<span class="tx"><b>${esc(fullName(q))} <span class="n">${badge(q)}</span></b></span><span class="v">${ready(q) ? '<b class="go">Promote</b>' : `${q.job} · ${q.l}`}</span>${ch}</div>`;
     const all = S.sv.slice().sort((a, b) => (b.l || 1) - (a.l || 1) || a.name.localeCompare(b.name)), R = all.filter(ready), jobs = [...new Set(all.map((q) => q.job))].sort();
     h += (specSlots() + hybSlots() ? grp(`<div class="phR"><span class="k">Specialists</span><span class="v">${specsUsed()} of ${specSlots()}</span></div>` + (hybSlots() ? `<div class="phR"><span class="k">Hybrids</span><span class="v">${hybsUsed()} of ${hybSlots()}</span></div>` : '')) : '')
       + (R.length ? sec('Ready to promote') + grp(R.map(row).join('')) : '')
-      + jobs.map((j) => sec(j) + grp(all.filter((q) => q.job === j && !R.includes(q)).map(row).join(''))).filter((x) => !x.endsWith('<div class="phCard"></div>')).join('')
+      + (R.length < all.length ? sec('Job and level') + grp(jobs.map((j) => all.filter((q) => q.job === j && !R.includes(q)).map(row).join('')).join('')) : '')   /* one list in the order of the jobs: most jobs have one or two people, so a heading each made it twice as long */
       + sec('') + grp(`<div class="phR" id="jHow" role="button"><span class="k">How it works</span><span class="v"></span>${ch}</div>`)
       + `<div class="phHow" style="display:none">${sec('Specialists · Haven level 4 · job level 5 · ' + costShort(SPEC_COST))}${grp(Object.entries(SPECS).map(([j, sp]) => `<div class="phR tall"><span class="tx"><b>${sp.icon} ${sp.name}</b><small>${j}: ${sp.desc}</small></span></div>`).join(''))}${sec('Hybrids · Haven level 9 · level 10 in two jobs · ' + costShort(HYB_COST))}${grp(HYBRIDS.map((x) => `<div class="phR tall"><span class="tx"><b>${x.icon} ${x.name}</b><small>${x.a} + ${x.b}: ${x.desc}</small></span></div>`).join(''))}</div>`;
   }

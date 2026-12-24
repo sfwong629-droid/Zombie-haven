@@ -1031,3 +1031,17 @@ html.phone .phUp .phBar b.w { width: auto; }
 html.phone .msRow .msUn { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #0a84ff; margin: 0 7px 1px 0; }
 /* W330: the Search pill makes room while Moth is on the air */
 html.phone body:has(#radioCard.in) #srPill { visibility: hidden; }
+
+/* The menus tidied (owner, 24 Dec: some menus are still cluttered): Goals, Dusk Radio's list, the Event log, the Wallet, a person's stats */
+html.phone .phSet .fmRow .v, html.phone .phGoals .phR .v { flex: none; } html.phone .phSet .fmRow { padding-top: 9px; padding-bottom: 9px; } html.phone .phSet .fmRow .tx small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: rgba(255, 255, 255, .78); }
+html.phone .phGoals .phR .ic, html.phone .wlSheet .phR .ic { flex: none; width: 26px; display: grid; place-items: center; font-size: 20px; } html.phone .phGoals .phR .k { flex: 1; min-width: 0; padding: 6px 0; line-height: 1.3; }
+html.phone .phGoals .phR .tx b { white-space: normal; line-height: 1.3; } html.phone .phGoals .phR.dim { opacity: .55; } html.phone .phGoals .phR .v b.go { color: #9be28a; } html.phone .phGoals .phR > button.act { flex: none; min-height: 44px; margin: 0; padding: 0 18px; }
+html.phone .phGoals .gFold .phChv, html.phone .phGoals .gNow .phChv { transition: transform .15s; } html.phone .phGoals .open > .phChv { transform: rotate(90deg); }
+html.phone .phGoals .gIn { background: rgba(0, 0, 0, .16); } html.phone .phGoals .gIn[hidden] { display: none; } html.phone .phGoals .gSub { min-height: 38px; padding-left: 50px; font-size: 14px; cursor: default; } html.phone .phGoals .phPad { padding: 10px 14px 12px 50px; font: 500 14px/1.4 Manrope, system-ui, sans-serif; color: rgba(255, 255, 255, .72); }
+html.phone .phLog .phR.lg:not(.open) .k { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; } html.phone .phLog .phR.lg { padding-top: 7px; padding-bottom: 7px; } html.phone .phLog .phR.lg .n { flex: none; font: 700 13px Manrope, system-ui, sans-serif; color: rgba(255, 255, 255, .6); }
+html.phone .wlSheet .phCard { margin-bottom: 6px; } html.phone .wlSheet .phR .ic { opacity: .6; }
+html.phone .statC .stN { flex: 1; min-width: 0; font: 600 13px Manrope, system-ui, sans-serif; font-style: normal; color: rgba(255, 255, 255, .72); text-align: left; }
+html.phone .statG { grid-template-columns: repeat(2, 1fr); } html.phone .statC.main { border-color: rgba(255, 209, 102, .75); } html.phone .statG + .row { flex-wrap: wrap; }
+html.phone .phLog .phR.lg .k, html.phone .phGoals .phR .tx b, html.phone .fmRow .tx small { text-wrap: pretty; }
+html.phone .phBld .phOld #bUp:disabled { min-height: 0; padding: 4px 0 0; border: 0; background: none; box-shadow: none; text-align: left; font: 600 14px/1.35 Manrope, system-ui, sans-serif; color: #ffb37a; opacity: 1; }   /* a locked upgrade is a line that says why, not a button that does nothing */
+html.phone .statG { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 360px) { html.phone .statC .si { display: none; } html.phone .statC .stN { font-size: 12px; } }

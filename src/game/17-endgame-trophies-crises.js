@@ -70,8 +70,11 @@ function walPass(t, i, cls) { const c = WAL_COL[t.k] || '#555';
   return `<div class="wlPass${t.n ? '' : ' lock'}${cls ? ' ' + cls : ''}" role="button" data-i="${i}" style="--wc:${c}"><div class="wlTop"><span class="wlIc">${t.icon}</span><span class="wlNm"><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span><span class="wlN">${t.n ? '×' + t.n : WAL_LOCK}</span></div><div class="wlHow">${esc(t.how)}</div></div>`; }
 function showWallet(back) {
   endBuildMode(true); closeP(); const L = walOrder(), got = L.filter((t) => t.n).length;
-  $('ib').innerHTML = `<div class="wlSheet"><div class="wlCnt">${got} of ${L.length} earned</div><div class="wlStack">${L.map((t, i) => walPass(t, i, i === L.length - 1 ? 'open' : '')).join('')}</div></div>`;
-  $('ib').querySelectorAll('.wlPass').forEach((c) => { c.onclick = () => showWalletCard(+c.dataset.i, back); });
+  /* the cards you have; the ones you know how to win as short rows; the ones still secret as one row (24 Dec: 12 of 14 were locked cards) */
+  const row = (t, i) => `<div class="phR tall wlRow" role="button" data-i="${i}"><span class="ic">${t.icon}</span><span class="tx"><b>${esc(t.name)}</b><small>${esc(t.how)}</small></span><i class="phChv">${phG('ch', 14)}</i></div>`, ix = L.map((t, i) => [t, i]), known = ix.filter(([t]) => !t.n && t.name !== '???'), sec = L.length - got - known.length;
+  $('ib').innerHTML = `<div class="wlSheet phSet">${got ? `<div class="wlCnt">${got} of ${L.length} earned</div><div class="wlStack">${ix.slice(0, got).map(([t, i]) => walPass(t, i, i === got - 1 ? 'open' : '')).join('')}</div>` : ''}`
+    + `<div class="phSec">Still to win</div><div class="phCard">${known.map(([t, i]) => row(t, i)).join('')}${sec ? `<div class="phR"><span class="ic">🔒</span><span class="k">${known.length ? sec + ' more' : sec}</span><span class="v">Secret for now</span></div>` : ''}</div></div>`;
+  $('ib').querySelectorAll('.wlPass, .wlRow').forEach((c) => { c.onclick = () => showWalletCard(+c.dataset.i, back); });
   showPanel('Wallet', back || null); if (back) $('pBack').dataset.t = 'More';
 }
 function showWalletCard(i, back) {

@@ -248,10 +248,10 @@ function showFM(c, back) {
   let now = '<div class="phCard fmNow"><div class="phR fmEmpty">Nothing on air yet</div></div>';
   if (c) { const V = RADIO_V[c.voice] || RADIO_V.dj;
     now = `<div class="fmNow" style="--rc:${V.col}"><div class="fmSt"><span class="fmI">${window.ZHIcons ? ZHIcons.svg('radio', 26) : '📻'}</span><span class="fmW"><small>Now playing · ${esc(c.title || V.name)}</small><b>${esc(V.who)}</b></span><span class="rcEq"><i></i><i></i><i></i><i></i></span></div>`
-      + `<div class="fmWords">${FM_SPLIT(c.text).map((x, i) => `<p style="animation-delay:${(i * .9).toFixed(1)}s">${esc(x)}</p>`).join('')}</div>${c.more ? `<div class="fmMore">${c.more}</div>` : ''}${c.act ? '<button class="act go fmGo" id="fmGo">Show me</button>' : ''}</div>`; }
+      + `<div class="fmWords">${FM_SPLIT(c.text).map((x, i) => `<p style="animation-delay:${(i * .4).toFixed(1)}s">${esc(x)}</p>`).join('')}</div>${c.more ? `<div class="fmMore">${c.more}</div>` : ''}${c.act ? '<button class="act go fmGo" id="fmGo">Show me</button>' : ''}</div>`; }
   const rows = L.filter((e) => !c || e.t !== c.text).slice(0, 40); let list = '', g = null;
   rows.forEach((e, i) => { const V = RADIO_V[e.v] || RADIO_V.dj, k = day(e.d); if (k !== g) { list += `${g ? '</div>' : ''}<div class="phSec">${k}</div><div class="phCard">`; g = k; }
-    list += `<div class="phR fmRow" role="button" data-i="${i}"><i class="fmDot" style="background:${V.col}"></i><span class="tx"><b>${esc(V.who)}</b><small>${esc(e.t)}</small></span><span class="v">${hh(e.h)}</span></div>`; });
+    list += `<div class="phR fmRow" role="button" data-i="${i}"><i class="fmDot" style="background:${V.col}"></i><span class="tx">${V === RADIO_V.dj ? '' : `<b>${esc(V.who)}</b>`}<small>${esc(e.t)}</small></span><span class="v">${hh(e.h)}</span></div>`; });   /* the host needs no name on every row */
   if (g) list += '</div>';
   $('ib').innerHTML = `<div class="phSet fmSheet">${now}${list}</div>`;
   if (c && c.act) $('fmGo').onclick = () => { closeP(); c.act(); };
