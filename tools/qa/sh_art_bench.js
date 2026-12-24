@@ -1,0 +1,6 @@
+const Q=require('./sh_lib');
+(async()=>{const[m,room,lv]=process.argv[2].split(':');const b=await Q.launch(),p=await Q.open(b,{w:390,h:844,look:'phone'});await Q.newGame(p);await Q.practice(p,m,+lv,5,true,{auto:false});await p.waitForTimeout(400);await Q.clearCards(p);
+await p.evaluate(room=>{const H=ZH.S.sh,rs=room.split('+');for(const k of rs)H.rev[k]=1;const[x0,y0,w,h]=H.plan.rooms[rs[0]];H.units.forEach((u,i)=>{u.w=ZH.shWorld(x0+w*.5-.9+(i%3)*.8,y0+h*.5-.5+((i/3)|0)*.8);u.moveTo=null;u.path=null});const c=H.units[0];H.cx=c.w.x+1;H.cy=c.w.y+.6;H.cz=1.25;H.free=true;H.paused=H.pause=true;ZH.S.paused=true},room);
+const F=['line','cut','door','wall','floor','blood','open','roof','light'];const sets=[['today',{}],['line',{line:1}],['cut+roof',{cut:1,roof:1}],['walls+doors',{wall:1,door:1}],['floor+blood',{floor:1,blood:1}],['open',{open:1}],['light',{light:1}],['ALL',Object.fromEntries(F.map(f=>[f,1]))]];const R={};
+for(let k=0;k<2;k++)for(const[n,o]of sets){await p.evaluate(o=>ZSH.set(o),o);await p.waitForTimeout(400);const t=await p.evaluate(()=>{const a=[];for(let i=0;i<4;i++)a.push(ZSH.bench());return Math.min(...a)});(R[n]||=[]).push(t)}
+const base=Math.min(...R.today);for(const n in R)console.log(m,n,Math.min(...R[n]).toFixed(0)+'ms',((Math.min(...R[n])/base-1)*100).toFixed(1)+'%',R[n].map(x=>x.toFixed(0)).join(' '));await b.close()})()
