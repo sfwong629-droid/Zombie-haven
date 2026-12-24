@@ -66,7 +66,7 @@ const allChips = async (p) => { const seen = { b: new Set(), w: new Set() }; con
     const pt = await p.evaluate((e) => { const c = document.querySelector('canvas').getBoundingClientRect(), m = e.s === 'v' ? [e.x, e.y + .5] : [e.x + .5, e.y], q = ZH.project(m[0], m[1]); return { x: c.left + q.x, y: c.top + q.y }; }, g0.e);
     await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(600); s = await st(p); await shot(p, n, 'f');
     ok(s.n === '4/4', `${n}: a tap on the fence: ${s.n} ${s.w}`);
-    s = await tapRing(p); ok(s.on && /Gate marked/.test(s.w), `${n}: the last card: ${s.w}`); await shot(p, n, 'g');
+    s = await tapRing(p); ok(s.on && /Gate is up/.test(s.w), `${n}: the last card: ${s.w}`); await shot(p, n, 'g');
     await p.click('#lesPlay'); await p.waitForTimeout(500); await p.evaluate(() => ZH.hvFlush());
     const g1 = await p.evaluate((e) => { const k = e.s + ',' + e.x + ',' + e.y, ed = [...ZH.world.edges.values()].find((q) => q.s === e.s && q.x === e.x && q.y === e.y); return { type: ed && ed.type, cur: ZH.S.hv.cur, gateDone: !!ZH.S.hv.doneK.gate, fenceOpen: !ZH.S.hv.doneK['Hold the Line'], on: ZH.lesOn() }; }, g0.e);
     ok(g1.type === 'gate' && g1.gateDone && g1.fenceOpen && g1.cur === 'Hold the Line' && !g1.on, `${n}: the gate stands in the fence, the fence goal stays open: ${JSON.stringify(g1)}`);
