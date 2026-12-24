@@ -268,7 +268,7 @@ function campUnitAI(s, zs, live) {
   if (s.loot != null) { const b = H.blds[s.loot]; if (!b || b.looted) { s.loot = null; s.lootT = 0; } else { const near = zs.find((z) => !z.worker && dist(z.w, s.w) < 2); if (near) { s.target = near; s.mode = 'attack'; s.stateTicks = 14; return; }
       if (campDist(s, b) > .95) { s.mode = 'walk'; s.target = null; if (!shGo(s, s.lootAt || (s.lootAt = campSpot(b, s)), .024, 'u') && !s.path && campDist(s, b) > .95) { s.loot = null; say(`${s.name} can't get to the ${b.name}.`); } return; }
       s.mode = 'fix'; s.moving = false; s.faceW = b.w; s.lootT = (s.lootT || 0) + 1; b.prog = s.lootT / 150; if (s.lootT >= 150) { campTake(b, s); b.prog = 0; s.loot = null; s.lootT = 0; s.mode = 'free'; } return; } }
-  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; } return; }
+  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; } else shJam(s); return; }
   if (s.order && s.order.hp <= 0) s.order = null;
   const st = s.stance || 'attack', hurt = s.hp < s.max * .3;
   if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.exit, .026, 'u'); return; }

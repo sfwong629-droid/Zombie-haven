@@ -10180,6 +10180,10 @@ function shTick() {
   if (H.t % 20 === 0) shPanelTick();
 }
 function shSep(list, r) { for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const a = list[i], b = list[j]; const dx = b.w.x - a.w.x, dy = b.w.y - a.w.y; if (dx >= r || dx <= -r || dy >= r || dy <= -r) continue; const l = Math.hypot(dx, dy) || .01;   /* speed study: a pair a whole r apart on one axis can never be closer than r: skip the square root (same pairs, same order) */ if (l < r) { const p = (r - l) / 2 / l, na = { x: a.w.x - dx * p, y: a.w.y - dy * p }, nb = { x: b.w.x + dx * p, y: b.w.y + dy * p }, ca = shCell(na), cb = shCell(nb); if (shOpen(ca.x, ca.y, 'u') === true) a.w = na; if (shOpen(cb.x, cb.y, 'u') === true) b.w = nb; } } }
+/* 24 Dec bug hunt: an order to go somewhere ends when the walker has got nowhere for a second and a half (against a prop, a wall, each other, or with no way
+   through): close by counts as arrived, further off they say so. Before, the order never ended, and nobody fights while they have one. */
+function shJam(s) { const m = s.moveTo, j = s.jam; if (!j || j.tx !== m.x || j.ty !== m.y || dist(j, s.w) > .3) { s.jam = { x: s.w.x, y: s.w.y, tx: m.x, ty: m.y, t: 0 }; return false; } if (++j.t < 90) return false;
+  s.jam = null; s.moveTo = null; s.path = null; s.moving = false; s.mode = 'free'; if (dist(s.w, m) > 1.2) { shFx(s.w, "✋ Can't get there", '#ffb060'); say(`${s.name} can't get there.`); } return true; }
 function shUnitAI(s, zs, live) {
   const H = S.sh; if (s.hp <= 0) { s.mode = 'down'; s.moving = false; s.use = null; return; }   /* W300 (3): someone who goes down lets go of the job they were on (Lab 7's tables stayed booked to a downed survivor, so the rest stood about) */
   if (s.reloadT > 0) { s.moving = false; if (--s.reloadT <= 0) reloadGun(s); return; }
@@ -10196,7 +10200,7 @@ function shUnitAI(s, zs, live) {
       if (!near) { s.mode = 'walk'; s.target = null; if (!shGo(s, s.pickAt || dw, .024, 'u') && !s.path) { s.pick = null; say(`${s.name} can't reach that door.`); } return; }
       s.mode = 'fix'; s.moving = false; s.faceW = dw; s.pickT = (s.pickT || 0) + 1; const need = ['Mechanic', 'Scavenger', 'Engineer'].includes(s.job) ? 150 : 300; d.prog = s.pickT / need;
       if (s.pickT >= need) { shDoorOpen(d, 'pick'); d.prog = 0; shFx(dw, '🔓 Unlocked', '#7be08a'); s.pick = null; s.pickT = 0; s.mode = 'free'; } return; } }
-  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; s.holdAt = { ...s.w }; if (SHLAB) s.noPathT = 0; return; } if (!SHLAB) return; if (s.path) { s.noPathT = 0; return; } if ((s.noPathT = (s.noPathT || 0) + 1) <= 60) return;
+  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; s.holdAt = { ...s.w }; if (SHLAB) s.noPathT = 0; return; } if (!SHLAB) { shJam(s); return; } if (s.path) { s.noPathT = 0; return; } if ((s.noPathT = (s.noPathT || 0) + 1) <= 60) return;
     s.noPathT = 0; s.moveTo = null; if (s.shPost && s.shPostDoor == null) s.shPost = null; s.mode = 'free'; shFx(s.w, "✋ Can't get there", '#ffb060'); say(`${s.name} can't get there.`); }   /* overnight 20 Dec (playtest: a move order with no way through left her standing 25 s while the dead closed in): Stronghold test only: after a second with no path the order is dropped and she fights */
   if (SHLAB && s.shPost) return shHoldAI(s, zs, reach);   /* overnight 20 Dec: a posted pair stays on its spot */
   if (shUseAI(s)) return;   /* 3D.276 working a switch or picking something up */
@@ -11570,7 +11574,7 @@ function campUnitAI(s, zs, live) {
   if (s.loot != null) { const b = H.blds[s.loot]; if (!b || b.looted) { s.loot = null; s.lootT = 0; } else { const near = zs.find((z) => !z.worker && dist(z.w, s.w) < 2); if (near) { s.target = near; s.mode = 'attack'; s.stateTicks = 14; return; }
       if (campDist(s, b) > .95) { s.mode = 'walk'; s.target = null; if (!shGo(s, s.lootAt || (s.lootAt = campSpot(b, s)), .024, 'u') && !s.path && campDist(s, b) > .95) { s.loot = null; say(`${s.name} can't get to the ${b.name}.`); } return; }
       s.mode = 'fix'; s.moving = false; s.faceW = b.w; s.lootT = (s.lootT || 0) + 1; b.prog = s.lootT / 150; if (s.lootT >= 150) { campTake(b, s); b.prog = 0; s.loot = null; s.lootT = 0; s.mode = 'free'; } return; } }
-  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; } return; }
+  if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; } else shJam(s); return; }
   if (s.order && s.order.hp <= 0) s.order = null;
   const st = s.stance || 'attack', hurt = s.hp < s.max * .3;
   if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.exit, .026, 'u'); return; }
