@@ -6,6 +6,7 @@ const [out, types = 'all', state = 'ok', rot = '0'] = process.argv.slice(2), OUT
 const MOCK = process.env.MOCK || '', HOUR = +(process.env.HOUR || 10.5);
 (async () => { const b = await Q.launch(), p = await Q.page(b, { w: 520, h: 480, dsf: 2, expose: 'centerOn, cam, bldAt, BLDS: () => BLD_LIST' }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); let held = []; window.__hold = false; window.requestAnimationFrame = (f) => (window.__hold ? (held.push(f), 0) : raf(f)); window.__step = () => { const h = held; held = []; const t = performance.now(); for (const f of h) f(t); }; });
+  await p.route(/js\/render3d\.js/, (r) => r.fulfill({ body: fs.readFileSync(path.join(__dirname, '../../js/render3d.js'), 'utf8').replace('if (dprNext) {', 'if (0) {'), contentType: 'application/javascript' }));   /* always the sharpest picture: a slow machine would step it down */
   await p.goto(Q.BASE + '/index.html?3d=1&bld=1&look=2' + (MOCK ? '&bmock=' + MOCK : ''));
   await p.waitForFunction(() => window.ZH3D && ZH3D.ready && document.getElementById('zooInfo') && /of \d+/.test(document.getElementById('zooInfo').textContent), null, { timeout: 150000 });
   await p.waitForFunction(() => { const e = document.getElementById('worldLoad'); return !e || getComputedStyle(e).display === 'none'; }, null, { timeout: 90000 }).catch(() => {});
