@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.657', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.660', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -4014,10 +4014,11 @@ function edgePlanList() {   /* the plan with what each piece would be now: new /
     if (ok) for (const [r, v] of Object.entries(c)) { left[r] -= v; cost[r] = (cost[r] || 0) + v; } out.push({ ...p, st: ok ? (p.op === 'up' ? 'up' : 'new') : 'short' }); }
   return { list: out, cost };
 }
+const edgePlanCost = (pl) => { const c = {}; for (const p of pl.list) if (p.st !== 'del') for (const [r, v] of Object.entries(bCost(Wd.WALL_DEFS[p.type]))) c[r] = (c[r] || 0) + v; return c; };   /* the whole plan, the pieces it is short of included */
 function edgePlanBar() {
   if (!(sel && sel.kind === 'wall' && edgeOn())) return; const wd = Wd.WALL_DEFS[sel.wtype], pl = edgePlanList(), n = (st) => pl.list.filter((p) => p.st === st).length;
   const add = n('new') + n('up'), sh = n('short'), del = n('del');
-  $('confirmName').textContent = edgePlan.size ? [add && `${add} ${sel.wtype === 'spk' ? 'to put spikes on' : 'to build'} · ${costShort(pl.cost) || 'free'}`, sh && `${sh} short of stock`, del && `${del} to take down`].filter(Boolean).join(' · ') : `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · ${sel.wtype === 'spk' ? 'hurts zombies that hit the wall · tap a wall or drag along it' : 'tap a line or drag along the lines'}, then Confirm`;
+  $('confirmName').textContent = edgePlan.size ? [add && `${add} ${sel.wtype === 'spk' ? 'to put spikes on' : 'to build'} · ${costShort(pl.cost) || 'free'}`, sh && `${sh} short of stock: need ${missText(edgePlanCost(pl))}`, del && `${del} to take down`].filter(Boolean).join(' · ') : gapHint() || `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · ${sel.wtype === 'spk' ? 'hurts zombies that hit the wall · tap a wall or drag along it' : 'tap a line or drag along the lines'}, then Confirm`;
   const yb = $('yesBuild'); yb.style.display = ''; yb.textContent = 'Confirm'; yb.disabled = !(add || del); yb.style.opacity = add || del ? 1 : .45; $('noBuild').textContent = edgePlan.size ? 'Cancel' : 'Done';
 }
 function edgePlanTap(e, type) {
@@ -4041,7 +4042,7 @@ function edgePlanConfirm() {
     if (edgeWhy(p, p.type) || (ex && !edgeUpgrades(ex, p.type)) || edgeHas(ex, p.type)) { edgePlan.delete(k); continue; }   /* something moved in meanwhile */
     if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { const had = ex.spk; edgeRaise(ex, p.type); if (had && !ex.spk) off++; } else putEdge(p.s, p.x, p.y, p.type); edgePlan.delete(k); built++; }
   if (built || down) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); } if (built && LES && lesWall()) lesPlaced();
-  const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[(pl.list.find((p) => p.st === 'short') || { type: sel.wtype }).type]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
+  const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(edgePlanCost(edgePlanList()))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
   edgePlanBar(); if (built && !left && !LES && shutIn()) showNoGate();   /* closed all round with no gate, whichever way it was built */
 }
 function edgeGhost() { const pl = edgePlan.size ? edgePlanList().list : [], d = edgeDraft ? edgeDraft.list.map((p) => ({ ...p, type: edgeDraft.type })) : []; return pl.length || d.length ? { list: pl.concat(d) } : null; }
@@ -7182,9 +7183,9 @@ const GAP_MAX = 12;
 const gapCount = () => { const n = findGaps(GAP_MAX).length; return { n, txt: n >= GAP_MAX ? GAP_MAX + '+' : String(n) }; };
 const gapAt = (g) => g.edge ? (g.edge.s === 'v' ? { x: g.edge.x, y: g.edge.y + .5 } : { x: g.edge.x + .5, y: g.edge.y }) : { x: g.x + .5, y: g.y + .5 };
 function showGaps() {
-  closeP(); if (shutIn()) { showNoGate(); return; } startTool({ kind: 'wall', wtype: 'wood' }); const g = gapSpots(); objMarks = { spots: g, gaps: g.length, until: Infinity, t: performance.now() };
+  closeP(); if (!findGaps(1).length && shutIn()) { showNoGate(); return; } startTool({ kind: 'wall', wtype: 'wood' }); const g = gapSpots(); objMarks = { spots: g, gaps: g.length, until: Infinity, t: performance.now() };
   if (!g.length) { say('No gaps: the wall ring is closed.'); return; }
-  const p = gapAt(g[0]); centerOn(p.x, p.y); say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''}: tap a glowing line to ${g.length === 1 && g[0].label === 'gate' ? 'put a gate in' : 'wall'} it, then Confirm.`);
+  if (edgeOn()) edgePlanBar(); const p = gapAt(g[0]); centerOn(p.x, p.y); say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''}: tap a glowing line to ${g.length === 1 && g[0].label === 'gate' ? 'put a gate in' : 'wall'} it, then Confirm.`);
 }
 const gapGateIn = () => allWalls().some((w) => w.type === 'gate' && !w.broken) || [...edgePlan.values()].some((p) => p.type === 'gate' && p.op !== 'del');
 const gapSpots = () => { const g = findGaps(GAP_MAX); if (g.length === 1 && !gapGateIn()) g[0].label = 'gate'; return g; };   /* the last gap of a wall with no gate is where the gate goes */
@@ -7193,19 +7194,25 @@ function gapTool(e, type) {   /* what a tap on a marked gap puts there: a road's
   if (g.label === 'gate') return 'gate'; if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
   say('The last gap gets a Gate, so your people can get in and out.', true); return 'gate';
 }
+function gapHint() {   /* what the wall tool's bar says while gaps are marked: the bar lies over the message line on a phone, so the message alone was not seen */
+  const M = objMarks; if (!M || !M.gaps) return ''; const gate = M.gate || (M.spots.length === 1 && M.spots[0].label === 'gate'), c = costShort(bCost(Wd.WALL_DEFS[gate ? 'gate' : sel.wtype]));
+  return M.gate ? `NO GATE · ${c} · people inside can't get out: tap ${M.spots.length ? 'the glowing piece' : 'a piece of the wall'}, then Confirm` : gate ? `LAST GAP · GATE · ${c} · tap the glowing line, then Confirm` : `${M.gaps >= GAP_MAX ? GAP_MAX + '+' : M.gaps} GAP${M.gaps > 1 ? 'S' : ''} · ${c} a piece · tap a glowing line, then Confirm`;
+}
+let planT = 0;
 function gapEdgeAt(wx, wy) {   /* a tap on a marked gap's tile (or right by its line) walls that gap's line */
   if (!objMarks || !objMarks.gaps || !edgeOn()) return null; let best = null, bd = .6;
   for (const g of objMarks.spots) { if (!g.edge) continue; if (Math.floor(wx) === g.x && Math.floor(wy) === g.y) return { ...g.edge, d: 0 }; const m = gapAt(g), d = Math.hypot(wx - m.x, wy - m.y); if (d < bd) { bd = d; best = g; } }
   return best ? { ...best.edge, d: 0 } : null;
 }
 function gapMarksTick() {   /* the marks stay while the wall tool is open and follow the count down */
+  if (edgePlan.size && !edgeDraft && sel && sel.kind === 'wall' && performance.now() - planT > 700) { planT = performance.now(); edgePlanBar(); }   /* stock that comes in opens Confirm again */
   if (!objMarks || !objMarks.gaps) return; if (!(sel && sel.kind === 'wall')) { objMarks = null; return; }
   const now = performance.now(); if (now - objMarks.t < 700) return; objMarks.t = now;
-  if (objMarks.gate) { if (!shutIn()) { say('The gate is in. Your people can get in and out.', true); objMarks = null; } return; }
+  if (objMarks.gate) { if (!shutIn()) { if (gapGateIn()) say('The gate is in. Your people can get in and out.', true); objMarks = null; if (edgeOn()) edgePlanBar(); } return; }
   const g = gapSpots(); if (g.length >= objMarks.gaps) { objMarks.spots = g; return; }
   objMarks.spots = g; objMarks.gaps = g.length;
-  if (!g.length) { if (shutIn() && !LES) { showNoGate(); return; } say('Wall ring closed. No gaps left.', true); objMarks = null; return; }
-  say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''} left.${g.length === 1 && g[0].label === 'gate' ? ' It takes a Gate, so your people can get in and out.' : ''}`); const p = gapAt(g[0]); centerOn(p.x, p.y);
+  if (!g.length) { if (shutIn() && !LES) { showNoGate(); return; } say('Wall ring closed. No gaps left.', true); objMarks = null; if (edgeOn()) edgePlanBar(); return; }
+  say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''} left.${g.length === 1 && g[0].label === 'gate' ? ' It takes a Gate, so your people can get in and out.' : ''}`); if (edgeOn()) edgePlanBar(); const p = gapAt(g[0]); centerOn(p.x, p.y);
 }
 /* ---------------- V2.35 resource panel: tap food / water / scrap in the top-left plaque ---------------- */
 const f1 = (n) => (Math.abs(n) < .05 ? 0 : Math.round(n * 10) / 10).toFixed(1), sgn = (n) => (n >= 0 ? '+' : '−') + f1(Math.abs(n));
@@ -7250,7 +7257,7 @@ function advisorTips() {
   for (const b of world.buildings) { const d = DEFS[b.type]; if (!d.slot || b.staff || !FAMRES(d.fam)) continue; const free = S.sv.find((q) => (STAFF_JOBS[d.fam] || []).includes(q.job) && !q.post && q.hp > 0); add('staff' + b.x + ',' + b.y, 60, '👷', free ? `${d.name} has no worker: ${free.name} could take it` : `${d.name} has no ${(STAFF_JOBS[d.fam] || []).join(' or ')}: change someone's profession`, () => showBuildingInfo(b)); }
   if (!S.lvUp && (S.rankReady || (rankConds() && rankConds().every((r) => r.ok)))) add('rank',   /* 3D.478 bug B45: not while the level-up is already running */ 85, '⭐', 'The Haven can reach the next level', () => showUpgrade('rank'));
   if (wallCount() >= 8 && !Wd.perimeter(world).sealed) { const g = gapCount(); if (g.n) add('gaps', 45, '🧱', `Your wall ring has ${g.txt} gap${g.n > 1 ? 's' : ''}`, () => showGaps()); }
-  if (!LES && shutIn()) add('noGate', 88, '🚪', 'Your wall has no gate: nobody can get in or out', () => showNoGate());
+  if (!LES && shutIn()) add('noGate', 88, '🚪', 'Your wall has no gate: people inside can\'t get out', () => showNoGate());
   { const n = unhoused().length, c = campCap(), eb = world.buildings.filter((b) => isHousing(b) && !b.burnt && (b.res || []).length < cap(b));   /* 3D.30 housing */
     if (n && eb.length) add('emptyBeds', 55, '🛏', `${eb.reduce((a, b) => a + cap(b) - (b.res || []).length, 0)} empty bed${eb.length > 1 || cap(eb[0]) - (eb[0].res || []).length > 1 ? 's' : ''}: choose who moves in`, () => showResidents(eb[0]));
     else if (c && n > c) add('campFull', 65, '⛺', `Camp is over capacity: ${n}/${c}. Build housing`, () => { bCat = 'live'; showBuild(); }); }
@@ -9113,17 +9120,25 @@ let shotAt = 0;
 /* overnight save check (20 Dec): the new game's choices (zhNewOpts, zhNewName) and the legacy (zhLegacy) were deleted as the page read them, but nothing
    saves during the opening, so closing the app then started a plain default town and the legacy was gone for good. They go after the first save. */
 const NEW_KEYS = new Set();
+/* 24 Dec bug hunt: until init() has loaded the town (or started a new one) S is an empty Day 1 town. Closing or hiding the page in that moment
+   (the menu pictures still loading, before the title is up) saved that empty town over the slot and over its day backup. No save before townIn. */
+let townIn = false;
+/* the same hunt: the time away is credited 1.2 s after a load. A save before that (or a second one while hidden) was stamped "now" and the hours away
+   were gone. Until they are credited, a save keeps the time they started from. */
+let awayFrom = 0; const saveStamp = () => awayFrom || hiddenAt || Date.now();
+/* one place gives the hours since awayFrom (the 1.2 s timer, or coming back before it ran), so no hour counts twice */
+function creditAway() { if (!awayFrom) return; const now = Date.now(), ms = now - awayFrom; awayFrom = 0; if (hiddenAt) hiddenAt = now; awayCredit(ms); }
 function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
-  if (titleOn || saveBlocked) return false;
+  if (!townIn || titleOn || saveBlocked) return false;
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
-  S.savedAt = Date.now(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
+  S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
   let r = writeKey(SAVE_KEY, data);
   if (r !== true) { try { localStorage.removeItem(BAK(SAVE_KEY)); localStorage.removeItem(BAD(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); }
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
-  S.lastSave = tick; savedAtMs = Date.now(); S.savedAt = savedAtMs; if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
+  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
   if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(240); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
   return true;
 }
@@ -9217,7 +9232,7 @@ function applySave(raw, legacy, prev) {
     { const RK = S.raidKeep; delete S.raidKeep; if (!Array.isArray(d.zs) && Array.isArray(RK) && RK.length) setTimeout(() => { for (const g of RK) { if (!g || !g.fk || !(g.n > 0)) continue; const k0 = S.z.length; spawnRaid(g.fk, !!g.leader); const add = S.z.slice(k0); let extra = add.length - g.n; for (const z of add) { if (extra <= 0) break; if (z.leader || z.esc) continue; z.hp = 0; extra--; } S.z = S.z.filter((z) => !(add.includes(z) && z.hp <= 0)); } }, 0); }
     { const BK = S.bossKeep; delete S.bossKeep; if (!Array.isArray(d.zs) && Array.isArray(BK) && BK.length) setTimeout(() => { for (const k of BK) { if (S.z.some((z) => z.type === 'boss' && z.hp > 0 && z.bk === k.bk)) continue; spawnBoss(BOSS_KINDS[k.bk] ? k.bk : null, true); const b = S.z.filter((z) => z.type === 'boss' && z.hp > 0).pop(); if (b && k.max > 0) { b.max = k.max; b.hp = Math.max(1, Math.min(k.hp, k.max)); b.helix = k.helix; b.alpha = k.alpha; } } }, 0); }   /* the boss that was in town when the game was closed, at the health it had, with a third of a horde */
     { const H = (S.fac || {}).hollow; if (H && H.shepOn) setTimeout(() => { if (H.shepOn && !S.z.some((z) => z.shep && z.hp > 0)) hollowShepherd(); }, 0); }   /* overnight save check (20 Dec): zombies are not saved, so a reload on the Hollow shepherd's night paid out his kill (renown, Hollow -25) with no fight. He walks back in */
-    Wd.bump(world); guideSkipDone(); alerts.clear(); setTimeout(restoreAlerts, 0); { const away = S.savedAt ? Date.now() - S.savedAt : 0; if (away > 0) setTimeout(() => awayCredit(away), 1200); } return d;
+    Wd.bump(world); guideSkipDone(); alerts.clear(); setTimeout(restoreAlerts, 0); { const away = S.savedAt ? Date.now() - S.savedAt : 0; awayFrom = away > 0 ? S.savedAt : 0; if (away > 0) setTimeout(creditAway, 1200); } return d;
   } catch (e) { console.warn('load failed', e); return false; }
 }
 
@@ -12267,28 +12282,31 @@ function tryWall(x, y, type) {
 function checkPerimeter() {
   const p = Wd.perimeter(world); if (world.edges && [...world.edges.values()].some((e) => e.open)) return p;   /* a pushed gate has its own alert; it is not a hole in the wall */ if (p.sealed && !S.sealed) { note('important', '🛡 PERIMETER SEALED', { log: 'The perimeter is sealed. Zombies must break through.' }); }
   if (!p.sealed && S.sealed) { note('important', '⚠ PERIMETER OPEN', { log: p.ring ? `The wall closes, but only ${p.inside} of ${p.total} buildings are inside it.` : 'The perimeter is open: zombies can walk in through a gap.' }); }
-  const shut = !!shutIn(); if (shut && !S.shutIn) note('important', '🚪 YOUR WALL HAS NO GATE', { log: 'The wall is closed all round and has no gate: nobody can get in or out. Swap a piece of it for a Gate.' });
+  const shut = !LES && !!shutIn(); if (shut && !S.shutIn) note('important', '🚪 YOUR WALL HAS NO GATE', { log: 'A closed wall has no gate: the people inside can\'t get out. Swap a piece of it for a Gate.' });
   S.shutIn = shut; S.sealed = p.sealed; return p;
 }
 /* Whole-game review, 24 Dec: Fix on the wall gaps closed the last one with fence and said "Wall ring closed", in a town with no gate, so nobody
-   could get in or out. shutIn(): null, or the pieces a Gate can take the place of (the wall is closed and people inside have no way to the edge of the map). */
+   could get in or out. shutIn(): null, or the pieces a Gate can take the place of when buildings stand behind a closed wall with no way to the
+   edge of the map. It asks about every building, not Wd.perimeter's "sealed" (audit: a wall round 9 of 15 buildings shut people in as well). */
 let SHUT = null;
 function shutIn() {
   if (SHUT && SHUT.w === world && SHUT.ver === world.ver) return SHUT.v; const keep = (v) => { SHUT = { w: world, ver: world.ver, v }; return v; };
-  if (!Wd.perimeter(world).sealed) return keep(null);
-  const flood = (q) => { const seen = new Set(q.map((c) => Wd.key(c.x, c.y))); let edge = false; for (let i = 0; i < q.length; i++) { const c = q[i]; if (!c.x || !c.y || c.x === COLS - 1 || c.y === ROWS - 1) edge = true;
-      for (const [x, y] of [[c.x + 1, c.y], [c.x - 1, c.y], [c.x, c.y + 1], [c.x, c.y - 1]]) { const k = Wd.key(x, y); if (Wd.inMap(x, y) && !seen.has(k) && Wd.walkable(world, x, y) && Wd.stepOk(world, c.x, c.y, x, y)) { seen.add(k); q.push({ x, y }); } } } return { seen, edge }; };
-  const seed = Wd.nearestWalkable(world, 7 + Wd.OFF, 10 + Wd.OFF, true); if (!seed) return keep(null); const inn = flood([seed]); if (inn.edge) return keep(null);
+  if (!allWalls().length) return keep(null);
+  const flood = (q) => { const seen = new Set(q.map((c) => Wd.key(c.x, c.y))); for (let i = 0; i < q.length; i++) { const c = q[i];
+      for (const [x, y] of [[c.x + 1, c.y], [c.x - 1, c.y], [c.x, c.y + 1], [c.x, c.y - 1]]) { const k = Wd.key(x, y); if (Wd.inMap(x, y) && !seen.has(k) && Wd.walkable(world, x, y) && Wd.stepOk(world, c.x, c.y, x, y)) { seen.add(k); q.push({ x, y }); } } } return seen; };
   const rim = []; for (let x = 0; x < COLS; x++) for (const y of [0, ROWS - 1]) if (Wd.walkable(world, x, y)) rim.push({ x, y }); for (let y = 1; y < ROWS - 1; y++) for (const x of [0, COLS - 1]) if (Wd.walkable(world, x, y)) rim.push({ x, y });
-  const out = flood(rim).seen, L = [];
-  if (world.edges) for (const e of world.edges.values()) { if (e.broken || e.type === 'gate') continue; const [a, b] = Wd.edgeTiles(e), ka = Wd.key(a.x, a.y), kb = Wd.key(b.x, b.y); if (!(inn.seen.has(ka) && out.has(kb)) && !(inn.seen.has(kb) && out.has(ka))) continue;
-    if (edgeWhy(e, 'gate')) continue; const m = Wd.edgeMid(e), n = inn.seen.has(ka) ? a : b; L.push({ x: n.x, y: n.y, label: 'gate', edge: { s: e.s, x: e.x, y: e.y }, d: Math.hypot(m.x - seed.x, m.y - seed.y) - (Wd.isRoad(world, a.x, a.y) || Wd.isRoad(world, b.x, b.y) ? 50 : 0) }); }
-  return keep(L.sort((a, b) => a.d - b.d));   /* a road first, then the nearest to the middle of town */
+  const out = flood(rim), doors = []; for (const b of world.buildings) { if (!DEFS[b.type]) continue; const t = Wd.approachTile(b); if (Wd.walkable(world, t.x, t.y) && !out.has(Wd.key(t.x, t.y))) doors.push({ x: t.x, y: t.y }); }
+  if (!doors.length) return keep(null);
+  const mx = doors.reduce((a, d) => a + d.x, 0) / doors.length, my = doors.reduce((a, d) => a + d.y, 0) / doors.length, inn = flood(doors.slice()), L = [];
+  if (world.edges) for (const e of world.edges.values()) { if (e.broken || e.type === 'gate') continue; const [a, b] = Wd.edgeTiles(e), ka = Wd.key(a.x, a.y), kb = Wd.key(b.x, b.y); if (!(inn.has(ka) && out.has(kb)) && !(inn.has(kb) && out.has(ka))) continue;
+    if (edgeWhy(e, 'gate')) continue; const m = Wd.edgeMid(e), n = inn.has(ka) ? a : b; L.push({ x: n.x, y: n.y, label: 'gate', edge: { s: e.s, x: e.x, y: e.y }, d: Math.hypot(m.x - mx, m.y - my) - (Wd.isRoad(world, a.x, a.y) || Wd.isRoad(world, b.x, b.y) ? 50 : 0) }); }
+  if (!L.length && !(world.walls.size && Wd.perimeter(world).ring)) return keep(null);   /* shut off by something other than a wall: a Gate would not help */
+  return keep(L.sort((a, b) => a.d - b.d));   /* a road first, then the nearest to the buildings inside */
 }
 function showNoGate() {   /* the Gate tool, with the best piece for it glowing; any other piece works too */
   const L = shutIn(); if (!L) { say('Your wall has a gate: people can get in and out.'); return; }
-  startTool({ kind: 'wall', wtype: 'gate' }); objMarks = { spots: L.slice(0, 1), gaps: 1, gate: true, until: Infinity, t: performance.now() }; if (L.length) { const p = gapAt(L[0]); centerOn(p.x, p.y); }
-  say(`Your wall has no gate, so nobody can get in or out. Tap ${L.length ? 'the glowing piece, or any other,' : 'a piece of the wall'}${edgeOn() ? ' then Confirm.' : '.'}`, true);
+  startTool({ kind: 'wall', wtype: 'gate' }); objMarks = { spots: L.slice(0, 1), gaps: 1, gate: true, until: Infinity, t: performance.now() }; if (L.length) { const p = gapAt(L[0]); centerOn(p.x, p.y); } if (edgeOn()) edgePlanBar();
+  say(`Your wall has no gate, so the people inside can't get out. Tap ${L.length ? 'the glowing piece, or any other,' : 'a piece of the wall'}${edgeOn() ? ' then Confirm.' : '.'}`, true);
 }
 /* ---------------- 3D.76 traps (3D.100: anywhere open, not only outside the wall ring), they wear out and are re-armed with scrap (a choice made before the night) ---------------- */
 const TRAP_DEFS = {
@@ -13059,7 +13077,7 @@ function showJobs(back, tab) {   /* More > Jobs: who does what, who can be promo
 }
 function perimText() {
   const p = Wd.perimeter(world); if (!p.walls) return 'No walls yet: zombies walk straight in.';
-  return `${p.walls} wall tiles, ${p.gates} gate${p.gates === 1 ? '' : 's'}: ` + (p.sealed ? '<b style="color:var(--good)">SEALED</b>' + (shutIn() ? '<div class="sm">No gate: nobody can get in or out.</div><button class="act" id="perGaps">Add a gate</button>' : '') : '<b style="color:var(--bad)">OPEN</b>' + (p.ring ? `<div class="sm">Only ${p.inside} of ${p.total} buildings are inside a closed wall${p.inside >= Math.ceil(p.total * .75) ? ' and the HQ is not' : ''}. Sealed means the HQ and at least 3 in 4 buildings: wall the outer line.</div>` : '') + ((() => { const g = findGaps(GAP_MAX); return g.length ? `<div class="sm">${g.length}${g.length >= GAP_MAX ? '+' : ''} gap${g.length > 1 ? 's' : ''}${g.some((q) => q.why) ? ': ' + [...new Set(g.map((q) => q.why).filter(Boolean))].slice(0, 3).join(' · ') : ' in the wall ring'}</div><button class="act" id="perGaps">Show the gaps</button>` : '<span class="sm">(close every gap)</span>'; })())) + (p.weakest ? `<div class="sm">Weakest: ${Math.ceil(p.weakest.hp)}/${p.weakest.max} HP</div>` : '');
+  return `${p.walls} wall tiles, ${p.gates} gate${p.gates === 1 ? '' : 's'}: ` + (p.sealed ? '<b style="color:var(--good)">SEALED</b>' + (shutIn() ? '<div class="sm">No gate: people inside can\'t get out.</div><button class="act" id="perGaps">Add a gate</button>' : '') : '<b style="color:var(--bad)">OPEN</b>' + (p.ring ? `<div class="sm">Only ${p.inside} of ${p.total} buildings are inside a closed wall${p.inside >= Math.ceil(p.total * .75) ? ' and the HQ is not' : ''}. Sealed means the HQ and at least 3 in 4 buildings: wall the outer line.</div>` : '') + ((() => { const g = findGaps(GAP_MAX); return g.length ? `<div class="sm">${g.length}${g.length >= GAP_MAX ? '+' : ''} gap${g.length > 1 ? 's' : ''}${g.some((q) => q.why) ? ': ' + [...new Set(g.map((q) => q.why).filter(Boolean))].slice(0, 3).join(' · ') : ' in the wall ring'}</div><button class="act" id="perGaps">Show the gaps</button>` : '<span class="sm">(close every gap)</span>'; })())) + (p.weakest ? `<div class="sm">Weakest: ${Math.ceil(p.weakest.hp)}/${p.weakest.max} HP</div>` : '');
 }
 function expandInfo() { const t = (S.terr || 0) + 1, n = Wd.TERRITORY[t]; return n ? { n, hqOk: t <= hqTier(), ok: t <= hqTier() && S.ren >= n.ren && canPay(bCost(n)) } : null; }
 function expandTerritory() {   /* V2.13: more land to build on, more zombies to hold off */
@@ -13087,7 +13105,7 @@ const tpTile = (k, ic, t, v, bad, fix, label) => `<div class="tpT${bad ? ' bad' 
 function wallTile() {   /* the walls in two words, and what the button does: build the first fence, or go to the gaps */
   const p = Wd.perimeter(world), br = allWalls().filter((w) => w.broken).length;
   if (!p.walls) return tpTile('walls', 'wall', 'Walls', 'None', true, 'wall', 'Build');
-  if (!p.sealed) { const g = gapCount(); return tpTile('walls', 'wall', 'Walls', g.n ? `${g.txt} gap${g.n === 1 ? '' : 's'}` : 'Open', true, g.n ? 'gaps' : ''); }
+  if (!p.sealed) { const g = gapCount(); if (g.n || !shutIn()) return tpTile('walls', 'wall', 'Walls', g.n ? `${g.txt} gap${g.n === 1 ? '' : 's'}` : 'Open', true, g.n ? 'gaps' : ''); }
   if (shutIn()) return tpTile('walls', 'wall', 'Walls', 'No gate', true, 'gaps');
   return tpTile('walls', 'wall', 'Walls', br ? `${br} broken` : 'Closed', br > 0);
 }
@@ -14035,7 +14053,7 @@ function loadScreen(on) {
    3D.348: while a menu or a card is open the game is paused and the town only shows behind the glass: 5 frames a second. */
 const FPS_CAP = Math.max(10, Math.min(120, +QS.get('fps') || 30)); let lastDraw = -1e9;
 function frame(t) { if (titleOn) { const k = t / 1000; centerOn(7.5 + OFF + Math.sin(k * .07) * 3, 10 + OFF + Math.cos(k * .05) * 2.5, Math.max(.8, Math.min(1.2, VW / 400))); } if (!last) last = t; const wOK = titleOn || worldReady(); acc += titleOn || !wOK || (!sceneRuns() && (modalOpen || menuPaused())) ? 0 : Math.min(100, t - last) * (CMD ? 1 : simSpeed);   /* 3D.449: 1x while you lead the fighters. Overnight horde run (20 Dec): the world's loading is checked even while a card or the lock screen holds the clock, else its loading screen stayed over them for good */ last = t; let n = 0; const cap = skipping ? 30 : 12, k0 = tick; hubInFrame = true; try { while (acc >= STEP && n < cap) { simTick(); acc -= STEP; n++; } } finally { hubInFrame = false; } if (n === cap) acc = 0; if (n ? Math.floor(tick / 30) !== Math.floor(k0 / 30) : !(tick % 30) || (skipping && modalOpen)) skipDawnTick();   /* overnight horde run (20 Dec): every 30 steps passed, not only a frame that ends on one (at 30 steps a frame the remainder never changed and Skip to dawn never ended) */ const still = !titleOn && !sceneRuns() && (modalOpen || menuPaused()); if (t - lastDraw >= (still ? 200 : 1000 / FPS_CAP) - 2) { lastDraw = t; drawSmooth(modalOpen ? 1 : Math.min(1, acc / STEP)); } if (hubLayQ) hubPlace(); requestAnimationFrame(frame); }   /* speed study: the alert button's place, read once at the end of the frame */
-document.addEventListener('visibilitychange', () => { if (window.SND) SND.pause(document.hidden); if (document.hidden) { hiddenAt = Date.now(); saveGame(); } else { last = 0; tripUpdate(); expTick(); if (hiddenAt) { awayCredit(Date.now() - hiddenAt); hiddenAt = 0; } } }); window.addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => { if (window.SND) SND.pause(document.hidden); if (document.hidden) { hiddenAt = Date.now(); saveGame(); } else if (!townIn) hiddenAt = 0;   /* still loading: nobody was away from this empty town */ else { last = 0; tripUpdate(); expTick(); if (awayFrom) { hiddenAt = 0; creditAway(); } else if (hiddenAt) { const ms = Date.now() - hiddenAt; hiddenAt = 0; awayCredit(ms); } } }); window.addEventListener('pagehide', saveGame);
 
 /* ---------------- init ---------------- */
 async function init() {
@@ -14047,6 +14065,7 @@ async function init() {
     S.diff = DIFFS[tq('diff') || o.diff] ? (tq('diff') || o.diff) : 'normal'; S.mods = modList(tq('mods') ? tq('mods').split(',') : o.mods); setMap(tq('map') || o.map || 'farm'); applyStart(tq('start') || o.start || 'camp'); if (o.legacy) applyLegacy(); if (Array.isArray(o.apps)) S.apps = o.apps.slice(); if (o.hvOff) S.hvOff = 1;   /* 3D.112; 3D.406 apps arrive */ if (o.opened && !o.hvOff) S.sc2 = {}; if (o.bitten === 'left' || o.bitten === 'helped') S.bittenMan = o.bitten;   /* W321: Day 1's scenes only in a town that came through Hello; the pick of Act 3 is remembered */
     cutFence(); if ((!titleOn && !ZOO) && !QS.get('nocut') && !QS.has('cut')) S.cutPending = o.opening ? 'opening' : true; else { spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker'); }   /* 3D.102 the broken farm fence; the opening cutscene (the zombies come after it) */
   } else { if (!Array.isArray(restored.zs)) for (let i = 0; i < 3; i++) spawn();   /* only a save from before zombies were kept (3D.620): with its own zombies back, three more came with every load and stayed */ if (restored.cam && restored.cam.z) { cam.z = restored.cam.z; cam.x = restored.cam.x; cam.y = restored.cam.y; clampCam(); } }
+  townIn = true; if (hiddenAt || document.hidden) hiddenAt = Date.now();   /* loaded while hidden: the load itself counts the time up to now */   /* the town is in: saves are allowed from here (saveGame) */
   if (!restored || !restored.cam) centerOn(7.5 + OFF, 10 + OFF, Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25)));
   if (titleOn) { $('loading').style.display = 'none'; showTitle(); requestAnimationFrame(frame); return; }
   if (!restored) { let nm = null; try { nm = localStorage.getItem('zhNewName'); NEW_KEYS.add('zhNewName'); } catch (e) { /* ignore */ } if (nm) S.townName = nm.slice(0, 22); }
