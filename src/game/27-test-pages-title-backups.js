@@ -518,8 +518,9 @@ function phTitle(mode) {
   mode = mode || (L ? 'lock' : 'found'); box.dataset.mode = mode;
   const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
   if (mode === 'found') {
-    /* the owner's cover picture (24 Dec: "Title A is good"): the name and the glowing phone are painted in it; the button lies over the phone. A picture that cannot load leaves its alt, the name. */
-    box.innerHTML = `<div class="ptDim ptNight"></div><div class="ptArt"><img src="assets/title/cover.webp" alt="Best Before" draggable="false"><button class="ptFound" id="ptPick" aria-label="Pick up the phone"></button></div><div class="ptTap">Tap to pick it up</div>`;
+    /* the owner's cover picture (24 Dec: "Title A is good"): the name and the glowing phone are painted in it; the button lies over the phone. If it cannot load, the name is written instead. */
+    box.innerHTML = `<div class="ptDim ptNight"></div><div class="ptArt"><img src="assets/title/cover.webp" alt="Best Before" draggable="false"><button class="ptFound" id="ptPick" aria-label="Pick up the phone"></button><div class="ptTap">Tap to pick it up</div></div>`;
+    { const art = box.querySelector('.ptArt'), im = art.querySelector('img'), on = () => art.classList.add('on'); im.onload = on; im.onerror = () => { im.outerHTML = '<b class="ptName">Best Before</b>'; on(); }; if (im.complete && im.naturalWidth) on(); }   /* the glow and the words wait for the picture */
     $('ptPick').onclick = () => meAsk(() => ptNew());
   } else if (mode === 'lock') {
     const [i, x] = L, se = seasonOf(x.day), hh = String(x.hour).padStart(2, '0');
