@@ -745,7 +745,7 @@ html.phone .hvThread { display: flex; flex-direction: column; } html.phone .hvRe
 html.phone .hvReply button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: rgba(255, 255, 255, .14); color: #fff; font: 700 15px -apple-system, system-ui, sans-serif; } html.phone .hvReply button.go { background: #c8f04a; color: #1c2408; }
 
 /* 3D.406 W280 step 5: apps arrive */
-html.glass.phone #lmenu .lm.noApp { pointer-events: none; }
+html.glass.phone #lmenu .lm.noApp { cursor: default; }
 html.glass.phone #lmenu .lm.noApp .dkI { background: none !important; box-shadow: none !important; border: 2px dashed rgba(255, 255, 255, .35); box-sizing: border-box; }
 html.glass.phone #lmenu .lm.noApp .dkI > *, html.glass.phone #lmenu .lm.noApp .dkI::after { display: none !important; }
 html.glass.phone #lmenu .lm.noApp { color: rgba(255, 255, 255, .55); }

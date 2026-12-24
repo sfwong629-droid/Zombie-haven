@@ -101,11 +101,11 @@ function intro(key) {   /* show a Field Note once per game */ if (ZOO) return;  
     const one = String(d[3]).split(/(?<=\.)\s/)[0], kind = key.startsWith('boss:') ? 'New boss' : key === 'z:raider' ? 'New enemy' : 'New zombie';
     showEventPopup({ title: '', text: `<div class="tipP">${pic || `<div class="tipEm">${d[0]}</div>`}<small class="tipK">${kind}</small><b class="tipN">${esc(d[1])}</b><div class="tipL">${one}</div>`
       + `<div class="tipMore"><button class="tipMb" type="button" onclick="this.parentNode.classList.toggle('open')">More <i>›</i></button><div class="tipF"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div></div></div>`,
-      buttons: [{ label: 'Got it', rec: true }, { label: 'No more tips', fn: () => { S.notesOff = true; say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
+      buttons: [{ label: 'Got it', rec: true }, { label: 'No more tips', fn: () => { S.notesOff = true; say('Tips are off. Turn them back on in More, Guide, Field Notes.', true); } }] });
     return true;
   }
   showEventPopup({ title: `${d[0]} NEW: ${d[1].toUpperCase()}`, text: `${pic}<div style="text-align:left"><b>What it is</b><br>${d[2]}<br><br><b>What to do</b><br>${d[3]}</div><div class="sm" style="margin-top:8px">Field Notes keeps every note: Guide → Field Notes.</div>`,
-    buttons: [{ label: 'Got it' }, { label: 'No more tips', fn: () => { S.notesOff = true; say('Tips are off. Turn them back on in Guide → Field Notes.', true); } }] });
+    buttons: [{ label: 'Got it' }, { label: 'No more tips', fn: () => { S.notesOff = true; say('Tips are off. Turn them back on in More, Guide, Field Notes.', true); } }] });
   return true;
 }
 /* 3D.102 the opening cutscene of a new game (owner): four survivors run off the north-east highway with two zombies on their heels,
@@ -382,11 +382,11 @@ function showBuildingInfo(b, tab) {
             : `<div class="phR tall"><span class="tx"><b style="color:#ff8b97">No ${(STAFF_JOBS[d.fam] || []).join(' or ')} assigned</b><small>${sn}</small></span></div>`)
           + `<div class="phR" id="bAssign"><span class="k">${b.staff ? 'Change worker' : 'Assign a worker'}</span><span class="v"></span>${chv}</div><div class="phR" id="bWp"><span class="k">All workplaces</span><span class="v"></span>${chv}</div>`) : '')
         + `<div class="phOld">${status.slice(hpCut)}${['medic', 'clinic', 'hospital'].includes(b.type) ? patientsHtml(b) : ''}</div>`
-        + (nt ? `<div class="phFootN">Better in this family: <b>${nt[1].name}</b>${nt[1].out ? ` (${nt[1].out} / day base vs ${d.out || 0})` : ''}${buildLock(nt[0]) ? ' · ' + buildLock(nt[0]).replace(/^Needs/, 'needs') : DEFS[nt[0]].up ? ' · upgrade this building' : ' · available in Build'}</div>` : '');
+        + (nt ? `<div class="phFootN">Better in this family: <b>${nt[1].name}</b>${nt[1].out ? ` (${nt[1].out} / day base vs ${d.out || 0})` : ''}${DEFS[nt[0]].role === 'hq' && DEFS[nt[0]].up ? ' · upgrade this building' : buildLock(nt[0]) ? ' · ' + buildLock(nt[0]).replace(/^Needs/, 'needs') : DEFS[nt[0]].up ? ' · upgrade this building' : ' · available in Build'}</div>` : '');
     } else
     h += `<div class="card row"><div style="width:84px;height:76px;display:flex;align-items:flex-end;justify-content:center">${bImg(b.type, 84, 76)}</div><div class="sp"><div style="color:${st.c}">● ${st.t}</div>${io.out.length || io.use.length ? `<div class="perDay" style="margin:4px 0 0"><div><small>Each day</small></div>${io.out.length ? `<div><span>Makes</span><b class="good">${pd(io.out, 1)}</b></div>` : ''}${io.use.length ? `<div><span>Uses</span><b class="bad">${pd(io.use, -1)}</b></div>` : ''}</div>` : ''}${!io.out.length && out ? `<div>${out}</div>` : ''}${cb.names.length ? `<div class="sm">★ ${cb.names.length} neighbour bonus${cb.names.length > 1 ? 'es' : ''}</div>` : ''}</div></div>`
       + (worker ? `<div class="card">${worker}${assignBtn}</div>` : '') + status + (['medic', 'clinic', 'hospital'].includes(b.type) ? patientsHtml(b) : '')
-      + (nt ? `<div class="sm">Better in this family: <b>${nt[1].name}</b>${nt[1].out ? ` (${nt[1].out} / day base vs ${d.out || 0})` : ''}${buildLock(nt[0]) ? ' · ' + buildLock(nt[0]).replace(/^Needs/, 'needs') : DEFS[nt[0]].up ? ' · upgrade this building' : ' · available in Build'}</div>` : '');
+      + (nt ? `<div class="sm">Better in this family: <b>${nt[1].name}</b>${nt[1].out ? ` (${nt[1].out} / day base vs ${d.out || 0})` : ''}${DEFS[nt[0]].role === 'hq' && DEFS[nt[0]].up ? ' · upgrade this building' : buildLock(nt[0]) ? ' · ' + buildLock(nt[0]).replace(/^Needs/, 'needs') : DEFS[nt[0]].up ? ' · upgrade this building' : ' · available in Build'}</div>` : '');
     if (RUSH_FAMS.includes(d.fam) && !b.burnt) { const rc = rushCheck(b); h += `<button class="act" id="bRush" ${rc.ok ? '' : 'disabled'}>⚡ Rush · ${Math.round(rushRisk(b) * 100)}% fire risk</button>${rc.ok ? '' : `<div class="sm">${esc(rc.why)}</div>`}`; }
     if (ph && d.fam === 'farm' && !b.burnt) h += `<div class="phSec">Crop</div><div class="phCard"><div class="phR"><span class="k">Growing</span><span class="v">${herbOn(b) ? 'Herbs (medicine)' : 'Food'}</span></div><div class="phR" id="bHerbs"><span class="k">${herbOn(b) ? 'Switch to food' : 'Switch to herbs'}</span><span class="v">${herbOn(b) ? '' : `💊 +${f1(d.out * HERB_RATE * expectedMult(b))} a day`}</span><span class="phChv">${phG('ch', 14)}</span></div></div>`; else
     if (d.fam === 'farm' && !b.burnt) h += `<div class="card row"><span class="sp">${herbOn(b) ? '🌿 Growing herbs: medicine instead of food' : '🥕 Growing food'}</span><button class="act" id="bHerbs">${herbOn(b) ? '🥕 Grow food' : `🌿 Grow herbs (💊 +${f1(d.out * HERB_RATE * expectedMult(b))}/day)`}</button></div>`;   /* 3D.301 herb beds */
@@ -431,6 +431,6 @@ function showBuildingInfo(b, tab) {
   $('ib').querySelectorAll('[data-ctool]').forEach((x) => { x.onclick = () => { craftTool(x.dataset.ctool); showBuildingInfo(b); }; }); { const sg = $('bSignal'); if (sg) sg.onclick = () => { closeP(); startFinale(); }; }
   { const up = $('bUp'); if (up) up.onclick = () => { upgradeBuilding(b); showBuildingInfo(b); }; const ux = $('bUpX'); if (ux) ux.onclick = () => { cancelUpgrade(b); showBuildingInfo(b); }; }
   const ov = $('bOven'); if (ov) ov.onclick = () => { if (ovenB() !== b && ovenPick(b)) showBuildingInfo(b); };
-  const mv = $('bMove'); if (mv) mv.onclick = () => moveBuilding(b); const dm = $('bDem'); if (dm) dm.onclick = () => demolish(b);
+  const mv = $('bMove'); if (mv) mv.onclick = () => moveBuilding(b); const dm = $('bDem'); if (dm) dm.onclick = () => (DEFS[b.type].role === 'hq' ? (closeP(), demoAsk(b)) : demolish(b));
 }
 

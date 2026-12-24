@@ -342,14 +342,14 @@ const STORY = {
     { label: `Send ${t.map((q) => q.name).join(' & ')}`, fn: () => { startErrand('drop', t, { crate: c.id }); centerOn(c.w.x, c.w.y); } },
     { label: 'Leave it', fn: () => { c.left = true; } }] }); } },
   dog: { cond: () => !S.sv.some((q) => q.pet) || rnd() < .3, w: .7, run: () => showEventPopup({ title: '🐕 A STRAY DOG', text: 'A skinny dog has been following the patrols for days.', buttons: [
-    { label: 'Adopt (2 food)', fn: () => { if (!pay({ food: 2 })) return; const p = newPet('dog'); (S.pets = S.pets || []).push(p); result('🐕 ' + p.name.toUpperCase(), `${p.name} has a home. Give the dog to a survivor from their Gear tab.`); } },
+    { label: canPay({ food: 2 }) ? 'Adopt (2 food)' : `Adopt · short ${missText({ food: 2 })}`, disabled: !canPay({ food: 2 }), fn: () => { if (!pay({ food: 2 })) return; const p = newPet('dog'); (S.pets = S.pets || []).push(p); result('🐕 ' + p.name.toUpperCase(), `${p.name} has a home. Give the dog to a survivor from their Gear tab.`); } },
     { label: 'Shoo it away', fn: () => {} }] }) },
   medic: { cond: () => S.day >= 4, w: .8, run: () => showEventPopup({ title: '🩺 A WANDERING MEDIC', text: 'A travelling medic asks for shelter for the night.', buttons: [
     { label: newRoom() <= 0 ? `Ask them to stay · no room (${popText('/')})` : 'Ask them to stay', disabled: newRoom() <= 0, fn: () => { const v = newcomer('Medic', 2); result('🩺 ' + (v ? v.name.toUpperCase() + ' STAYS' : 'NO ROOM'), v ? `${v.name} (Medic Lv.2) joins the Haven.` : 'There\'s no room — they treat everyone before leaving.'); if (!v) for (const q of S.sv) q.hp = Math.min(q.max, q.hp + q.max * .3); } },
     { label: 'Ask for treatment', fn: () => { for (const q of S.sv) q.hp = Math.min(q.max, q.hp + q.max * .4); result('🩺 PATCHED UP', 'Everyone is treated before the medic moves on.'); } }] }) },
   storm: { cond: () => S.day >= 3 && !seasonOf().snow, w: .5, run: () => { S.water = keepCap(supplyCap(), S.water, 8, 'water'); let t = 'Heavy rain fills every barrel.'; if (rnd() < .35) { const c = world.buildings.filter((b) => !OPEN_AIR.has(b.type) && !b.burnt); if (c.length && startFire(c[Math.floor(rnd() * c.length)], 25, 'Lightning')) t += ' Lightning struck a building!'; } ui(); result('⛈ STORM', t, '+8 water'); } },
   feast: { cond: () => S.sv.length >= 5 && S.food >= 12 && S.water >= 12, w: .9, run: () => showEventPopup({ title: '🎉 A FEAST?', text: 'Spirits are low. Someone suggests a feast to bring everyone together.', buttons: [
-    { label: 'Hold a feast (6 food, 6 water)', fn: () => { if (!pay({ food: 6, water: 6 })) return; for (const a of S.sv) { a.sat = Math.min(100, (a.sat || 0) + 15); moodAdd(a, 15, 'the feast'); for (const b of S.sv) if (a.id < b.id) addBond(a, b, 6); } SFX('reward'); result('🎉 WHAT A NIGHT', 'Everyone feels closer.', '+15 ♥ for everyone · bonds grow'); } },
+    { label: canPay({ food: 6, water: 6 }) ? 'Hold a feast (6 food, 6 water)' : `Hold a feast · short ${missText({ food: 6, water: 6 })}`, disabled: !canPay({ food: 6, water: 6 }), fn: () => { if (!pay({ food: 6, water: 6 })) return; for (const a of S.sv) { a.sat = Math.min(100, (a.sat || 0) + 15); moodAdd(a, 15, 'the feast'); for (const b of S.sv) if (a.id < b.id) addBond(a, b, 6); } SFX('reward'); result('🎉 WHAT A NIGHT', 'Everyone feels closer.', '+15 ♥ for everyone · bonds grow'); } },
     { label: 'Not now', fn: () => {} }] }) },
   gift: { cond: () => true, w: 1.5, run: () => { const e = TOWN_EVENT_DEFS[Math.floor(rnd() * TOWN_EVENT_DEFS.length)]; if (e.food) S.food += e.food; if (e.water) S.water += e.water; if (e.mat) S.mat += e.mat; if (e.ren) renownGain(e.ren, e.name); const g = []; if (e.food) g.push('+' + e.food + ' food'); if (e.water) g.push('+' + e.water + ' water'); if (e.mat) g.push('+' + e.mat + ' scrap'); if (e.ren) g.push('+' + e.ren + ' renown'); result(e.name.toUpperCase(), e.text, g.join(' · ')); ui(); } },
 };
@@ -400,19 +400,24 @@ function stageHtml(st) {
 }
 const others = (s, n = 2) => S.sv.filter((q) => q !== s && q.hp > 0).slice(0, n);
 let curEv = null;
-function showEventPopup(o) { for (const k of ['ctx', 'text']) if (typeof o[k] === 'string') o[k] = meSub(o[k]); if (Array.isArray(o.msgs)) o.msgs = o.msgs.map(meSub);   /* owner, 21 Dec: the player's name in a card's words ({, me}) */
+/* careless player's playtest, 24 Dec: cards lay on top of each other (a trip's report over "Update ready", the Trader over Needs you, Build behind "Update
+   complete"). A card the game brings by itself waits until the menu or the loot window that is open is shut; one that answers a tap comes at once. */
+let tapT = -1e9; for (const k of ['pointerdown', 'click']) document.addEventListener(k, () => { tapT = performance.now(); }, true);
+const layerUp = () => !!document.getElementById('lootRev') || !!(menuEl || (menuEl = document.getElementById('infoPanel'))) && menuEl.classList.contains('show');
+function showEventPopup(o) { if (performance.now() - tapT > 600) o.auto = 1;  for (const k of ['ctx', 'text']) if (typeof o[k] === 'string') o[k] = meSub(o[k]); if (Array.isArray(o.msgs)) o.msgs = o.msgs.map(meSub);   /* owner, 21 Dec: the player's name in a card's words ({, me}) */
   if (o.onAnswer) { for (const b of o.buttons || []) { const f = b.fn; b.fn = (...x) => { o.onAnswer(); return f && f(...x); }; } }   /* overnight save check (20 Dec): a card that must come back after a reload clears its mark when answered */
   if (o.encRef) eventQueue.unshift(o); else eventQueue.push(o); nextEventPopup(); }   /* 3D.172 round 3: a trip card goes to the front, so it is not decided while it waits behind a move-in request */
 function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
   if (S.cut) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
   if (eventQueue[0].live && menuPaused()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* 3D.486 bug B53: "Noah wants in" opened over the open Inventory; the newcomer waits at the gate until the menu closes */
+  if (eventQueue[0].auto && layerUp()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 400); return; }
   const e = eventQueue.shift(); if (e.valid && !e.valid()) return nextEventPopup(); curEv = e; modalOpen = true;   /* 3D.169 round 2: a trip card that waited behind another card could already be decided */
   const bt = e.buttons && e.buttons.length ? e.buttons : [{ label: 'OK' }];
   if (e.live) {   /* 3D.134 a small card under the real scene: the newcomer is standing there on the map, waving */
     const fg = window.ZH3D && ZH3D.figure ? ZH3D.figure(e.live, 'ready') : null; m.classList.add('live');
-    m.innerHTML = `<div class="evBox frame liveCard">${fg ? `<img class="lcFace" src="${fg}" alt="">` : ''}<div class="lcTxt"><div class="evLine">${e.short}</div><div class="evChips">${(e.chips || []).map((c) => `<span>${c}</span>`).join('')}</div></div><div class="lcBtns">${bt.map((b, i) => `<button class="act${b.rec ? ' go' : ''} out" data-i="${i}"${i === 0 ? ' id="eventOk"' : ''}>${b.label}</button>`).join('')}</div></div>`;
-    m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt[+el.dataset.i]; m.innerHTML = ''; m.classList.remove('live'); modalOpen = false; if (b && b.fn) b.fn(); nextEventPopup(); }; });
+    m.innerHTML = `<div class="evBox frame liveCard">${fg ? `<img class="lcFace" src="${fg}" alt="">` : ''}<div class="lcTxt"><div class="evLine">${e.short}</div><div class="evChips">${(e.chips || []).map((c) => `<span>${c}</span>`).join('')}</div></div><div class="lcBtns">${bt.map((b, i) => `<button class="act${b.rec ? ' go' : ''} out" data-i="${i}"${i === 0 ? ' id="eventOk"' : ''}${b.disabled ? ' disabled' : ''}>${b.label}</button>`).join('')}</div></div>`;
+    m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt[+el.dataset.i]; if (b && b.disabled) { el.disabled = true; return; } m.innerHTML = ''; m.classList.remove('live'); modalOpen = false; if (b && b.fn) b.fn(); nextEventPopup(); }; });
     SFX('event'); return;
   }
   if (e.alert && phoneOn()) {   /* 3D.380 (W249, fun idea 2): the big warnings as the phone's emergency alert: a red wash over the town, the alarm,

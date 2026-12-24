@@ -533,7 +533,7 @@ function fixTick(s) {
 const zDef = (z) => (z.bk && BOSS_KINDS[z.bk] ? bossDef(z) : zombieTypes[z.type] || zombieTypes.walker);
 const TOWN_EVENT_DEFS = [
   { id: 'caravan', name: 'Trader Caravan', text: 'A caravan leaves food and water.', food: 3, water: 3, ren: 2 },
-  { id: 'supplies', name: 'Supply Cache', text: 'Scavengers uncover some useful scrap.', mat: 2, ren: 1 },
+  { id: 'supplies', name: 'Supply Cache', text: 'Useful scrap turns up under an old tarp in town.', mat: 2, ren: 1 },
   { id: 'rumor', name: 'Safe Haven Rumor', text: 'Word of the Haven spreads.', ren: 4 },
 ];
 const rankRules = [{ rank: 1, ren: 0, income: 0, residents: 0, facilities: 0 }, { rank: 2, ren: 60, income: 40, residents: 2, facilities: 6 }, { rank: 3, ren: 200, income: 160, residents: 3, facilities: 10 }, { rank: 4, ren: 450, income: 400, residents: 5, facilities: 15 }, { rank: 5, ren: 900, income: 800, residents: 7, facilities: 20 }];   // income = supplies produced
