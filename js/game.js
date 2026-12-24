@@ -7000,7 +7000,7 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
   return `<div class="hvSnip" data-snip="${esc(sn.join('|'))}">${st.join('<i class="hvArr">›</i>')}</div>`;
 }
 const hvReq = () => { const b = $('requestBox'); return !!b && !!b.innerHTML; };   /* review, 24 Dec: the head sat on Accept and Not yet of "Wants to stay for good"; it waits until you answer */
-const hvCmd = () => hvReq() || !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
+const hvCmd = () => hvReq() || !!document.querySelector('#eventModal.live .evBox') || !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
 function hvSpot(el) {   /* above the dock and as wide as it: on a PC it used to run across the whole window */
   const d = $('lmenu'), r = d && d.getBoundingClientRect(); if (!r || !(r.top > 0) || !(r.width > 0)) return;
   el.style.bottom = Math.round(innerHeight - r.top + 10) + 'px'; el.style.left = Math.round(Math.max(10, r.left)) + 'px'; el.style.right = Math.round(Math.max(10, innerWidth - r.right)) + 'px';
@@ -7473,7 +7473,7 @@ function lesStop(skip) {
   if (!L) return; if (L.quick && sel) endBuildMode(true); if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if ((L.b.startsWith('wall:') && sel && sel.kind === 'wall' || L.b === 'outpost' && sel)) endBuildMode(true); if (L.k === 'gear' || LES_X[L.k]) closeP(); if (L.k === 'gear' && !skip) lesGearRest(); if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k); lesNow();
   if (L.k === LES_FENCE && S.tut && S.tut.fence) lesFenceBack();
   else if (skip && HV[L.k] && HV[L.k].aside) hvDone(L.k, null, 'skip');   /* skipped: the goal it sat beside comes back; how? stays in Messages */
-  if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k]) { H.head = 1; hvHead(); } }
+  if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k] && !(L.k === 'lead' && fdOn())) { H.head = 1; hvHead(); } }
   saveGame();
 }
 function lesPlaced() { if (!LES || LES.end) return; if (LES.quick) { SFX('chime'); endBuildMode(true); return lesStop(false); } LES.end = 1; (S.lesK = S.lesK || {})[LES.k] = 1; saveGame(); if (typeof SFX === 'function') SFX('chime'); lesDraw(); }   /* the site is marked: the last card */
@@ -7766,7 +7766,7 @@ function fdStop() { if (S.fd) S.fd.ph = 'done'; }
 let fdGuest = false;
 function fdTick() {   /* twice a second of play */
   const F = S.fd; if (!F || S.cut || titleOn) return;
-  if (F.gate) { if (S.day > 3) F.gate = 0; else if (fdGuest) { if (!guest) { F.gate = 0; saveGame(); } } else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { visitorArrival('gate'); fdGuest = !!guest; } }   /* kept until they are answered: a page closed on the card has them at the gate again */
+  if (F.gate) { if (S.day > 3 || (F.gst && !fdGuest && S.sv.some((q) => q.name === F.gst.name))) { F.gate = 0; delete F.gst; } else if (fdGuest) { if (!guest) { F.gate = 0; delete F.gst; saveGame(); } } else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { if (F.gst && !guest) guest = F.gst; else { visitorArrival('gate'); if (guest) F.gst = JSON.parse(JSON.stringify(guest)); } fdGuest = !!guest; } }   /* kept until they are answered: a page closed on the card has them at the gate again */
   if (F.ph === 'done') return;
   if ((!lesOK() && !fdNight()) || S.day > 2 || (S.day === 2 && S.hour > 6)) return fdStop();   /* S.hour 6 itself: the scene and the morning card may still be on */
   const night = S.day > 1 || S.hour >= FD_DARK;
@@ -7831,6 +7831,8 @@ function fdHorde() {
   for (let i = 0; i < 90 && n < FD_HORDE; i++) { const x = cx + [0, 1, -1, 2, -2, 3, -3, 4, -4][i % 9], y = B.y0 - 1 - Math.floor(i / 9); if (!Wd.walkable(world, x, y, true) || !nearTown({ x: x + .5, y: y + .5 })) continue;
     spawn(x, y, 'walker'); const z = S.z[S.z.length - 1]; z.tut = 1; z.siege = true; z.pw *= .5; z.hp = z.max = Math.round(z.max * .8); z.stateTicks = 20 + n * 5; n++; }
   if (F.pick === 'wall') fdSpread();
+  else if (F.pick === 'decoy') S.z.filter((z) => z.tut).forEach((z, i) => { if (i % 2) z.fdD = 1; });   /* every second one sees the Scarecrow from afar (decoyStep) */
+  else if (F.pick === 'medic') for (const st of (S.sites || []).filter((q) => q.type === 'medic')) { st.got = { ...st.need }; st.cons = 1; }   /* picked late: the four have it up just in time */
   centerOn(cx + .5, (B.y0 + c.y) / 2, Math.max(cam.z, 1.1)); T.lead = 1; hvSend('lead'); SFX('alarm'); saveGame();
 }
 function fdSpread() {   /* the gap is closed: every second Walker goes at a piece of the fence away from it, each at its own, so the four never face the whole crowd at once */
@@ -8779,7 +8781,7 @@ function ui() {
     const ck = $('clock'), h = S.hour, sub = h >= 17 && h < 20 ? `🌙 Night in ${20 - h}h` : isNight() ? `☀ Dawn in ${(30 - h) % 24}h` : '', ph = h === 19 ? 'dusk' : isNight() ? 'night' : '';
     if (ck.dataset.sub !== sub || ck.dataset.ph !== ph) { const re = !ck.dataset.sub !== !sub; ck.dataset.sub = sub; ck.dataset.ph = ph; if (re) requestAnimationFrame(layoutTop); } }
   if (phoneOn()) { stripUpdate(); dockBadges(); liveUpdate(); ccWire(); holdWire(); srWire(); hvHead(); hvRing(); appsDock(); appsTick(); hvPump(); hvEchoTick(); }   /* 3D.383; 3D.393 badges; 3D.395 the live pill; 3D.396 Control Center; 3D.398 press and hold */
-  $('qt').textContent = S.stage === 0 && S.campAt ? 'Set up a camp' : S.stage === 0 ? 'Build a Rain Barrel' : S.stage === 1 && fdOn() ? fdQuest() : S.stage === 1 ? `Defeat 3 Walkers (${Math.min(S.kills, 3)}/3)` : guideActive() ? (lesFenceNow() ? `Close the fence (${lesGaps()})` : S.guideW ? 'Look after the Haven' : `▶ ${GUIDE[S.guide].desc}`) : (S.mission ? `${S.mission.name}: ${Math.floor(S.mission.progress)}/${S.mission.goal}` : 'Grow the Haven!');
+  $('qt').textContent = S.stage === 0 && S.campAt ? 'Set up a camp' : S.stage === 0 ? 'Build a Rain Barrel' : (S.stage === 1 && fdOn()) || fdNight() ? fdQuest() : S.stage === 1 ? `Defeat 3 Walkers (${Math.min(S.kills, 3)}/3)` : guideActive() ? (lesFenceNow() ? `Close the fence (${lesGaps()})` : S.guideW ? 'Look after the Haven' : `▶ ${GUIDE[S.guide].desc}`) : (S.mission ? `${S.mission.name}: ${Math.floor(S.mission.progress)}/${S.mission.goal}` : 'Grow the Haven!');
 }
 
 /* ---------------- save / load / migration ---------------- */
@@ -12750,10 +12752,11 @@ const LOG_DOWN = 150;   /* ticks from the blow until it is back on its feet (ren
 const DECOY_GIVE = 600, DECOY_REST = 1200;   /* a zombie that lands no blow for this long gives the Scarecrow up, and leaves them all alone for this long */
 function decoyStep(z) {   /* Scarecrow: a zombie on its way in stops to maul it, unless someone is right there; a boss walks past */
   if (z.human || z.type === 'boss' || !trapMap().size) return false; const D = TRAP_DEFS.decoy;
+  if (z.fdD && z.mode === 'zchase' && z.target && dist(z.target.w, z.w) > 1.3) { z.mode = 'zmarch'; z.target = null; }   /* the first night: not after somebody far off (13c-first-day.js) */
   const free = z.mode === 'zmarch' || z.mode === 'idle';   /* not breaking, attacking or going home at dawn */
   if (z.decoy && (!free || z.decoy.ch <= 0 || trapAt(z.decoy.x, z.decoy.y) !== z.decoy)) z.decoy = null;
   if (!z.decoy) { if (!free || z.noDecoy > tick || tick % 15 !== (z.phase | 0) % 15) return false;
-    for (const t of trapMap().values()) { if (t.type !== 'decoy' || t.ch <= 0) continue; const at = { x: t.x + .5, y: t.y + .5 }; if (dist(z.w, at) > D.reach || !openLine(z.w, at) || S.z.reduce((n, q) => n + (q.hp > 0 && q.decoy === t ? 1 : 0), 0) >= D.crowd) continue; z.decoy = t; z.decoyT = tick + 40; z.decoySt = tick; z.col = null; z.path = null; break; }
+    for (const t of trapMap().values()) { if (t.type !== 'decoy' || t.ch <= 0) continue; const at = { x: t.x + .5, y: t.y + .5 }; if (!z.fdD && (dist(z.w, at) > D.reach || !openLine(z.w, at)) || S.z.reduce((n, q) => n + (q.hp > 0 && q.decoy === t ? 1 : 0), 0) >= D.crowd) continue; z.decoy = t; z.decoyT = tick + 40; z.decoySt = tick; z.col = null; z.path = null; break; }
     if (!z.decoy) return false; }
   for (const s of S.sv) if (s.hp > 0 && !svDH(s.mode) && !farOff(s.w, z.w, 1.3) && dist(s.w, z.w) < 1.3 && !insideBuilding(s) && !wallSplit(z.w, s.w)) { z.decoy = null; return false; }
   const at = { x: z.decoy.x + .5, y: z.decoy.y + .5 }; if (dist(z.w, at) > .75) { moveSlide(z, at, zDef(z).chase * .8); z.decoyT = Math.max(z.decoyT, tick + 20); if (tick - z.decoySt > DECOY_GIVE) { z.decoy = null; z.noDecoy = tick + DECOY_REST; } return true; }

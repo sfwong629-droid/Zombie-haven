@@ -230,7 +230,7 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
   return `<div class="hvSnip" data-snip="${esc(sn.join('|'))}">${st.join('<i class="hvArr">›</i>')}</div>`;
 }
 const hvReq = () => { const b = $('requestBox'); return !!b && !!b.innerHTML; };   /* review, 24 Dec: the head sat on Accept and Not yet of "Wants to stay for good"; it waits until you answer */
-const hvCmd = () => hvReq() || !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
+const hvCmd = () => hvReq() || !!document.querySelector('#eventModal.live .evBox') || !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
 function hvSpot(el) {   /* above the dock and as wide as it: on a PC it used to run across the whole window */
   const d = $('lmenu'), r = d && d.getBoundingClientRect(); if (!r || !(r.top > 0) || !(r.width > 0)) return;
   el.style.bottom = Math.round(innerHeight - r.top + 10) + 'px'; el.style.left = Math.round(Math.max(10, r.left)) + 'px'; el.style.right = Math.round(Math.max(10, innerWidth - r.right)) + 'px';
@@ -703,7 +703,7 @@ function lesStop(skip) {
   if (!L) return; if (L.quick && sel) endBuildMode(true); if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if ((L.b.startsWith('wall:') && sel && sel.kind === 'wall' || L.b === 'outpost' && sel)) endBuildMode(true); if (L.k === 'gear' || LES_X[L.k]) closeP(); if (L.k === 'gear' && !skip) lesGearRest(); if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k); lesNow();
   if (L.k === LES_FENCE && S.tut && S.tut.fence) lesFenceBack();
   else if (skip && HV[L.k] && HV[L.k].aside) hvDone(L.k, null, 'skip');   /* skipped: the goal it sat beside comes back; how? stays in Messages */
-  if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k]) { H.head = 1; hvHead(); } }
+  if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k] && !(L.k === 'lead' && fdOn())) { H.head = 1; hvHead(); } }
   saveGame();
 }
 function lesPlaced() { if (!LES || LES.end) return; if (LES.quick) { SFX('chime'); endBuildMode(true); return lesStop(false); } LES.end = 1; (S.lesK = S.lesK || {})[LES.k] = 1; saveGame(); if (typeof SFX === 'function') SFX('chime'); lesDraw(); }   /* the site is marked: the last card */
