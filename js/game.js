@@ -9301,15 +9301,15 @@ function saveGame(force) {
   return true;
 }
 function saveFail(why) { const first = !saveErr; saveErr = why; if (first) note('critical', `Saving failed: ${why}`, { key: 'savefail', icon: '💾', live: () => !!saveErr, dyn: () => `Saving failed: ${saveErr}. Export a backup now.`, acts: [{ label: 'Backup', fn: () => showBackup() }] }); }
-function blockSaves(kind) {
+function blockSaves(kind, gone) {   /* gone: the town was deleted in another tab */
   if (saveBlocked) return; saveBlocked = kind;
   if (kind === 'tab' || kind === 'read') {   /* the alert's strip shows for 3 seconds, and a tab in the background or a scene hid it: a card holds the game until it is answered, in front of any other card */
-    eventQueue.unshift({ title: '💾 NOT SAVING HERE', text: kind === 'tab' ? 'This town was opened in another tab or window, and that one has a newer save. <b>Your town is safe</b>, but nothing you do here will be kept.' : 'Your saved town could not be read when the game opened. <b>Your town is safe</b>, but this one is not being saved.', buttons: [{ label: 'RELOAD', rec: true, fn: () => location.reload() }, { label: 'LOOK AROUND' }] }); setTimeout(nextEventPopup, 0); }
-  if (kind === 'tab') note('critical', 'This town was opened in another tab: this tab stopped saving', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'tab', acts: [{ label: 'Reload', fn: () => location.reload() }] });
+    eventQueue.unshift({ title: '💾 NOT SAVING HERE', text: gone ? 'This town was deleted in another tab or window, so nothing you do here will be kept.' : kind === 'tab' ? 'This town was opened in another tab or window, and that one has a newer save. <b>Your town is safe</b>, but nothing you do here will be kept.' : 'Your saved town could not be read when the game opened. <b>Your town is safe</b>, but this one is not being saved.', buttons: gone ? [{ label: 'MAIN SCREEN', rec: true, fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] : [{ label: 'RELOAD', rec: true, fn: () => location.reload() }, { label: 'LOOK AROUND' }] }); setTimeout(nextEventPopup, 0); }
+  if (kind === 'tab') note('critical', gone ? 'This town was deleted in another tab: this tab stopped saving' : 'This town was opened in another tab: this tab stopped saving', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'tab', acts: [{ label: 'Reload', fn: () => location.reload() }] });
   if (kind === 'read') note('critical', 'Your saved town could not be read when the game opened. It is safe, and this one is not being saved', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'read', acts: [{ label: 'Reload', fn: () => location.reload() }] });
 }
 window.addEventListener('storage', (e) => {   /* another tab wrote (or deleted) this slot: stop saving here so the two never overwrite each other */
-  if (titleOn || saveBlocked || !townIn || e.key !== SAVE_KEY) return; if (e.newValue === null && slotMark && readKey(SAVE_KEY) === null) blockSaves('tab'); else slotWatch();   /* the message can come late, from the page before this one: what is in the slot now decides */
+  if (titleOn || saveBlocked || !townIn || e.key !== SAVE_KEY) return; if (e.newValue === null && slotMark && readKey(SAVE_KEY) === null) blockSaves('tab', true); else slotWatch();   /* the message can come late, from the page before this one: what is in the slot now decides */
 });
 const OLD_JOB = { Paramedic: 'Medic', SWAT: 'Police Officer' };   /* 3D.77: the Mechanic is back */   /* 3D.67: retired professions in old saves */
 function relinkSurvivor(s) {
