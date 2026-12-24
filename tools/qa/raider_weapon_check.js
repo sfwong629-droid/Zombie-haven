@@ -8,7 +8,7 @@
 const Q = require('./lib');
 const T = { thief: ['knife', 'cleaver', 'machete', 'katana'], brute: ['nailbat', 'axe', 'spiked', 'sledge'], firebug: ['pipe', 'hatchet', 'crowbar', 'spear'] };
 (async () => { const b = await Q.launch(); const p = await Q.page(b, { w: 390, h: 844, expose: 'spawnRaid, intro, ITEMS' }); await Q.newGame(p); await Q.clearCards(p);
-  await p.waitForFunction(() => ZH3D.armorsReady(), null, { timeout: 120000 }).catch(() => {});
+  await p.waitForFunction(() => ZH3D.armorsReady(), null, { timeout: 120000 }).catch(() => {}); await Q.clearCards(p);
   const bad = []; let made = 0;
   for (const [era, lvl] of [[0, 3], [1, 8], [2, 13], [3, 18]]) {
     const r = await p.evaluate(({ lvl }) => { const S = ZH.S; S.lvl = lvl; S.day = Math.max(S.day, 8); const out = [];
