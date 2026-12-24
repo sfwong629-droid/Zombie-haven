@@ -12,6 +12,7 @@ const Q = require('./lib'), path = require('path'), out = path.join(__dirname, '
   await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForSelector('#tTT', { timeout: 120000 }); await p.click('#tTT'); await p.waitForTimeout(1200); await p.click(`[data-tt="${TT}"]`, { noWaitAfter: true });
   await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.testTown && ZH.S.sv && ZH.S.sv.length && !document.getElementById('worldLoad') && window.ZH3D && ZH3D.ready, null, { timeout: 200000 });
   await p.waitForTimeout(2000); await Q.clearCards(p); await p.evaluate(async () => { for (const m of ['walker', 'walker_f', 'runner', 'runner_f']) await ZH3D.zLoad(m); });
+  await p.waitForFunction(() => ZH3D.armorsReady(), null, { timeout: 90000 });   /* every head is in (the wardrobe); the first wearing is tools/qa/first_wear_check.js */
   /* the clock stands still from here; frames are asked for */
   const r = await p.evaluate(async () => { const S = ZH.S, R = {}, all = S.sv.slice(), Z = ZH.Wd.WALLZONE, cx = (Z.x0 + Z.x1) / 2, cy = Z.y0 - 2; window.requestAnimationFrame = () => 0; S.hour = 11; S.z.length = 0; S.dead = []; S.pets = [];
     const deg = (a, n) => { let h = null, e = null; a.o.updateMatrixWorld(true); a.o.traverse((q) => { if (q.isBone && q.name === n) h = q; }); return h; };
@@ -20,7 +21,7 @@ const Q = require('./lib'), path = require('path'), out = path.join(__dirname, '
     R.people = L.length; R.looks = new Set(A.map((a) => a.skin[0].material.uuid)).size; R.heads = A.filter((a) => a.fhead).length; R.pic = (ZH3D.portrait(L[0]) || '').length;
     /* heads: how far the face looks below level, standing and walking */
     const V = A[0].o.position.constructor; const pitch = (a) => { const h = deg(a, 'head'), i = a.fhead.skeleton.bones.indexOf(h), f = new V(0, 0, 1).transformDirection(a.fhead.skeleton.boneInverses[i]).transformDirection(h.matrixWorld); return Math.round(Math.asin(-f.y) * 57.3); };
-    const each = (clip) => { L.forEach((s) => { s.show = { clip, yaw: .6 }; }); let w = -99; for (let i = 0; i < 8; i++) { ZH3D.frame(.13); for (const a of A) if (a.fhead) w = Math.max(w, pitch(a)); } return w; }; R.down = { idle: each('idle'), walk: each('walk') };
+    const each = (clip) => { L.forEach((s) => { s.show = { clip, yaw: .6 }; }); let w = -99; for (let i = 0; i < 12; i++) { ZH3D.frame(.13); if (i > 3) for (const a of A) if (a.fhead) w = Math.max(w, pitch(a)); } return w; }; R.down = { idle: each('idle'), walk: each('walk') };
     /* hats: all of them, put on while walking */
     const H = Object.keys(ZH.ITEMS).filter((k) => ZH.ITEMS[k].slot === 'head'); R.hats = H.length; R.hatBad = []; const hair = (a) => a.fhead.geometry.uuid, h0 = A.map((a) => a.fhead && hair(a));
     for (let i = 0; i < H.length; i += L.length) { L.forEach((s, j) => { s.eq.head = H[(i + j) % H.length]; }); ZH3D.frame(.1); A.forEach((a, j) => { const id = L[j].eq.head; if (!a.hat || !a.hat.userData.fig) { R.hatBad.push(id + ' is not a fitted hat'); return; }
