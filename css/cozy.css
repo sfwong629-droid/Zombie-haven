@@ -358,6 +358,7 @@ body:has(#infoPanel.show) #cmdPanel { display: none !important; }
 /* 3D.452 Take command, second build: Medkit, Throw and each fighter's ability. Every button a full 44 px, the Squad list's too. */
 .cmdPanel .shList .ctl button { width: 44px; height: 44px; font-size: 17px; } .cmdPanel .shLHead button { min-height: 44px; min-width: 44px; }
 .cmdPanel .shSel button.med { min-width: 44px; padding-left: 0; padding-right: 0; } .cmdPanel .shBtns button[data-c="throw"].on, html.glass .cmdPanel .shBtns button[data-c="throw"].on { background: #f7b267; color: #2a1a05; }
+html body:has(#cmdPill) #nBot, html.glass.phone body:has(#cmdPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 168px) / var(--u, 1)); }   /* 24 Dec review: Take command lay on the messages; they sit 12 px over it (#nBot is zoomed by --u, the pill is not) */
 html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bottom: var(--cmdH, 200px); }
 @media (max-width: 360px) { .cmdPanel .shSel { flex-wrap: wrap; } .cmdPanel .shSel .nm { flex: 1 0 100%; } .cmdPanel .shSel button:not(.x):not(.med) { flex: 1 1 auto; } }
 

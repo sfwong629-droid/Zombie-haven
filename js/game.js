@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.656', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.657', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -4041,8 +4041,8 @@ function edgePlanConfirm() {
     if (edgeWhy(p, p.type) || (ex && !edgeUpgrades(ex, p.type)) || edgeHas(ex, p.type)) { edgePlan.delete(k); continue; }   /* something moved in meanwhile */
     if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { const had = ex.spk; edgeRaise(ex, p.type); if (had && !ex.spk) off++; } else putEdge(p.s, p.x, p.y, p.type); edgePlan.delete(k); built++; }
   if (built || down) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); } if (built && LES && lesWall()) lesPlaced();
-  const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[sel.wtype]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
-  edgePlanBar();
+  const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[(pl.list.find((p) => p.st === 'short') || { type: sel.wtype }).type]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
+  edgePlanBar(); if (built && !left && !LES && shutIn()) showNoGate();   /* closed all round with no gate, whichever way it was built */
 }
 function edgeGhost() { const pl = edgePlan.size ? edgePlanList().list : [], d = edgeDraft ? edgeDraft.list.map((p) => ({ ...p, type: edgeDraft.type })) : []; return pl.length || d.length ? { list: pl.concat(d) } : null; }
 /* 3D.374 W269 step 3: zombies break pieces on the lines and workers repair them, from either side (rule in 02-DECISIONS, Town, walls, building:
@@ -6176,9 +6176,9 @@ function cancelUpgrade(b) { const u = b.upg; if (!u) return; for (const [k, v] o
 function queueResidentRequest(s) { S.requests.push({ type: 'resident', s }); showNextRequest(); }
 function showNextRequest() {
   const box = $('requestBox'); if (!box || box.innerHTML || !S.requests.length) return; const q = S.requests[0], s = q.s;
-  box.innerHTML = `<div class="request frame"><b class="out">🏠 Wants to stay for good</b><br>${esc(s.name)} (${s.job}, here ${Math.max(1, Math.round(s.daysHere || 1))} day${Math.round(s.daysHere || 1) > 1 ? 's' : ''}) wants to become a resident. <span style="color:#ff9ab0">♥${Math.floor(s.sat)}</span><br><button class="act go out" id="acceptReq">Accept</button><button class="act out" id="declineReq">Not yet</button></div>`;
-  $('acceptReq').onclick = () => { s.resident = true; renownGain(4, 'New resident'); say(s.name + ' became a resident!', true); S.requests.shift(); box.innerHTML = ''; showNextRequest(); ui(); };
-  $('declineReq').onclick = () => { s.requested = false; s.sat = Math.max(20, s.sat - 5); S.requests.shift(); box.innerHTML = ''; showNextRequest(); ui(); };
+  box.innerHTML = `<div class="request frame"><b class="out">🏠 Wants to stay for good</b><br>${esc(s.name)} (${s.job}, here ${Math.max(1, Math.round(s.daysHere || 1))} day${Math.round(s.daysHere || 1) > 1 ? 's' : ''}) wants to become a resident. <span style="color:#ff9ab0">♥${Math.floor(s.sat)}</span><br><button class="act go out" id="acceptReq">Accept</button><button class="act out" id="declineReq">Not yet</button></div>`; hvHead();
+  $('acceptReq').onclick = () => { s.resident = true; renownGain(4, 'New resident'); say(s.name + ' became a resident!', true); S.requests.shift(); box.innerHTML = ''; showNextRequest(); hvHead(); ui(); };
+  $('declineReq').onclick = () => { s.requested = false; s.sat = Math.max(20, s.sat - 5); S.requests.shift(); box.innerHTML = ''; showNextRequest(); hvHead(); ui(); };
 }
 const ARRIVE = { low: 8000, high: 14000 };   /* 3D.72: growth is the goal, and the rank limit keeps the town from filling too fast */    /* V3D.21 ticks between newcomers at the gate (1000 ticks = 1 game hour): every 12 h below 60% of the room, every 24 h above (was 1.1 h / 2.2 h: the town filled in 2 days) */
 /* Owner, 22 Dec: "the people that are coming, and it's just way too rapid. We have like two or three already or before level one." Up to level
@@ -6948,7 +6948,8 @@ function hvSnip(sn) {   /* a picture of what to tap: the app icon, then the buil
     return `<span class="hvSt${last ? ' on' : ''}">${pic}${lb ? `<b>${esc(lb)}</b>` : ''}</span>`; });
   return `<div class="hvSnip" data-snip="${esc(sn.join('|'))}">${st.join('<i class="hvArr">›</i>')}</div>`;
 }
-const hvCmd = () => !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
+const hvReq = () => { const b = $('requestBox'); return !!b && !!b.innerHTML; };   /* review, 24 Dec: the head sat on Accept and Not yet of "Wants to stay for good"; it waits until you answer */
+const hvCmd = () => hvReq() || !!CMD || (!!$('cmdPill') && !(S.hv && S.hv.cur === 'lead'));   /* an attack on: the head sat on the Take command button and on the fighters' bar, and a tap on Attack or Hold opened the chat; it waits. The Take command lesson's own ask stays */
 function hvHead() {   /* the chat head over the town, above the dock */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
   if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd()) {   /* 17 Dec: the opener waits: the head asks you in */
@@ -7181,9 +7182,16 @@ const GAP_MAX = 12;
 const gapCount = () => { const n = findGaps(GAP_MAX).length; return { n, txt: n >= GAP_MAX ? GAP_MAX + '+' : String(n) }; };
 const gapAt = (g) => g.edge ? (g.edge.s === 'v' ? { x: g.edge.x, y: g.edge.y + .5 } : { x: g.edge.x + .5, y: g.edge.y }) : { x: g.x + .5, y: g.y + .5 };
 function showGaps() {
-  closeP(); startTool({ kind: 'wall', wtype: 'wood' }); const g = findGaps(GAP_MAX); objMarks = { spots: g, gaps: g.length, until: Infinity, t: performance.now() };
+  closeP(); if (shutIn()) { showNoGate(); return; } startTool({ kind: 'wall', wtype: 'wood' }); const g = gapSpots(); objMarks = { spots: g, gaps: g.length, until: Infinity, t: performance.now() };
   if (!g.length) { say('No gaps: the wall ring is closed.'); return; }
-  const p = gapAt(g[0]); centerOn(p.x, p.y); say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''}: tap a glowing line to wall it, then Confirm.`);
+  const p = gapAt(g[0]); centerOn(p.x, p.y); say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''}: tap a glowing line to ${g.length === 1 && g[0].label === 'gate' ? 'put a gate in' : 'wall'} it, then Confirm.`);
+}
+const gapGateIn = () => allWalls().some((w) => w.type === 'gate' && !w.broken) || [...edgePlan.values()].some((p) => p.type === 'gate' && p.op !== 'del');
+const gapSpots = () => { const g = findGaps(GAP_MAX); if (g.length === 1 && !gapGateIn()) g[0].label = 'gate'; return g; };   /* the last gap of a wall with no gate is where the gate goes */
+function gapTool(e, type) {   /* what a tap on a marked gap puts there: a road's gap and the last one of a wall with no gate take a Gate, the rest the wall in hand */
+  if (type === 'spk' || type === 'gate' || !objMarks || !objMarks.gaps) return type; const k = (q) => Wd.ekey(q.s, q.x, q.y), G = objMarks.spots.filter((q) => q.edge), g = G.find((q) => k(q.edge) === k(e)); if (!g || edgePlan.has(k(e))) return type;
+  if (g.label === 'gate') return 'gate'; if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
+  say('The last gap gets a Gate, so your people can get in and out.', true); return 'gate';
 }
 function gapEdgeAt(wx, wy) {   /* a tap on a marked gap's tile (or right by its line) walls that gap's line */
   if (!objMarks || !objMarks.gaps || !edgeOn()) return null; let best = null, bd = .6;
@@ -7193,10 +7201,11 @@ function gapEdgeAt(wx, wy) {   /* a tap on a marked gap's tile (or right by its 
 function gapMarksTick() {   /* the marks stay while the wall tool is open and follow the count down */
   if (!objMarks || !objMarks.gaps) return; if (!(sel && sel.kind === 'wall')) { objMarks = null; return; }
   const now = performance.now(); if (now - objMarks.t < 700) return; objMarks.t = now;
-  const g = findGaps(GAP_MAX); if (g.length >= objMarks.gaps) { objMarks.spots = g; return; }
+  if (objMarks.gate) { if (!shutIn()) { say('The gate is in. Your people can get in and out.', true); objMarks = null; } return; }
+  const g = gapSpots(); if (g.length >= objMarks.gaps) { objMarks.spots = g; return; }
   objMarks.spots = g; objMarks.gaps = g.length;
-  if (!g.length) { say('Wall ring closed. No gaps left.', true); objMarks = null; return; }
-  say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''} left.`); const p = gapAt(g[0]); centerOn(p.x, p.y);
+  if (!g.length) { if (shutIn() && !LES) { showNoGate(); return; } say('Wall ring closed. No gaps left.', true); objMarks = null; return; }
+  say(`${g.length >= GAP_MAX ? GAP_MAX + '+' : g.length} gap${g.length > 1 ? 's' : ''} left.${g.length === 1 && g[0].label === 'gate' ? ' It takes a Gate, so your people can get in and out.' : ''}`); const p = gapAt(g[0]); centerOn(p.x, p.y);
 }
 /* ---------------- V2.35 resource panel: tap food / water / scrap in the top-left plaque ---------------- */
 const f1 = (n) => (Math.abs(n) < .05 ? 0 : Math.round(n * 10) / 10).toFixed(1), sgn = (n) => (n >= 0 ? '+' : '−') + f1(Math.abs(n));
@@ -7241,6 +7250,7 @@ function advisorTips() {
   for (const b of world.buildings) { const d = DEFS[b.type]; if (!d.slot || b.staff || !FAMRES(d.fam)) continue; const free = S.sv.find((q) => (STAFF_JOBS[d.fam] || []).includes(q.job) && !q.post && q.hp > 0); add('staff' + b.x + ',' + b.y, 60, '👷', free ? `${d.name} has no worker: ${free.name} could take it` : `${d.name} has no ${(STAFF_JOBS[d.fam] || []).join(' or ')}: change someone's profession`, () => showBuildingInfo(b)); }
   if (!S.lvUp && (S.rankReady || (rankConds() && rankConds().every((r) => r.ok)))) add('rank',   /* 3D.478 bug B45: not while the level-up is already running */ 85, '⭐', 'The Haven can reach the next level', () => showUpgrade('rank'));
   if (wallCount() >= 8 && !Wd.perimeter(world).sealed) { const g = gapCount(); if (g.n) add('gaps', 45, '🧱', `Your wall ring has ${g.txt} gap${g.n > 1 ? 's' : ''}`, () => showGaps()); }
+  if (!LES && shutIn()) add('noGate', 88, '🚪', 'Your wall has no gate: nobody can get in or out', () => showNoGate());
   { const n = unhoused().length, c = campCap(), eb = world.buildings.filter((b) => isHousing(b) && !b.burnt && (b.res || []).length < cap(b));   /* 3D.30 housing */
     if (n && eb.length) add('emptyBeds', 55, '🛏', `${eb.reduce((a, b) => a + cap(b) - (b.res || []).length, 0)} empty bed${eb.length > 1 || cap(eb[0]) - (eb[0].res || []).length > 1 ? 's' : ''}: choose who moves in`, () => showResidents(eb[0]));
     else if (c && n > c) add('campFull', 65, '⛺', `Camp is over capacity: ${n}/${c}. Build housing`, () => { bCat = 'live'; showBuild(); }); }
@@ -11802,9 +11812,9 @@ function showValley() {
       + (loot && !P[3] ? `<div class="vmBrings"><span>Brings</span>${loot}</div>` : '') + (P[3] ? facActs(P[3]) : '') + (go ? `<div class="vmBtns">${go}</div>` : '') + '</div>'; }
   const nL = (S.leads || []).length;
   const mv = vmMoving();
-  $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div>${card}</div>`
+  $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div></div>${card ? `<div class="vmDock">${card}</div>` : ''}`
     + `<div class="vmChips"><button class="vmChip" id="vmLeads"${nL ? '' : ' disabled'}>${vmIc('search', 18)}${nL ? `${nL} lead${nL > 1 ? 's' : ''}` : 'No leads'}</button>${S.trip ? `<button class="vmChip" id="vmTrip">${vmIc('boot', 18)}Squad out</button>` : S.lastTrip ? `<button class="vmChip" id="vmLast">${vmIc('boot', 18)}Last trip</button>` : ''}</div></div>`;
-  showPanel('Explore');
+  showPanel('Explore'); vmSee();
   $('ib').querySelectorAll('[data-vm]').forEach((b) => { b.onclick = () => { vmCard = vmCard === b.dataset.vm ? null : b.dataset.vm; showValley(); }; });
   for (const [id, fn] of [['quarClean', () => quarClean()], ['pkBuy', () => buyPickles()], ['stBuy', () => buySteel()]]) { const b = $(id); if (b) b.onclick = () => { fn(); showValley(); }; }
   { const x = $('vmX'); if (x) x.onclick = () => { vmCard = null; showValley(); }; }
@@ -11812,6 +11822,9 @@ function showValley() {
   for (const id of ['vmSquad', 'vmTrip']) { const b = $(id); if (b) b.onclick = () => { expSel.tripView = true; showExpedition(); }; }
   { const l = $('vmLast'); if (l) l.onclick = () => say(`Last trip: ${EXP_DEFS[S.lastTrip.dest].name}${S.lastTrip.lost.length ? ' · lost ' + S.lastTrip.lost.join(', ') : ''}`, true); }
   { const g = $('vmGo'); if (g) g.onclick = () => { const id = vmCard, P = VM_P[id]; if (P[3]) expSel.force = id; else { const ld = (S.leads || []).find((l) => l.dest === id); if (ld) expSel.lead = ld.id; } expSel.plan = true; expSel.ids = null; showExpedition(); }; }
+}
+function vmSee() {   /* the card stays at the foot of the sheet however tall the map is (a laptop's sheet shows part of it); the tapped place moves up from behind it */
+  const ib = $('ib'), c = ib.querySelector('.vmCard'), p = ib.querySelector('.vmPin.sel'); if (!c || !p) return; const d = p.getBoundingClientRect().bottom + 10 - c.getBoundingClientRect().top; if (d > 0) ib.scrollTop += d;
 }
 function showExplore() { expSel.plan = false; expSel.force = null; expSel.tripView = false; showExpedition(); }   /* the Explore button and the trip chip: the map first */
 function showExpedition() {
@@ -12254,7 +12267,28 @@ function tryWall(x, y, type) {
 function checkPerimeter() {
   const p = Wd.perimeter(world); if (world.edges && [...world.edges.values()].some((e) => e.open)) return p;   /* a pushed gate has its own alert; it is not a hole in the wall */ if (p.sealed && !S.sealed) { note('important', '🛡 PERIMETER SEALED', { log: 'The perimeter is sealed. Zombies must break through.' }); }
   if (!p.sealed && S.sealed) { note('important', '⚠ PERIMETER OPEN', { log: p.ring ? `The wall closes, but only ${p.inside} of ${p.total} buildings are inside it.` : 'The perimeter is open: zombies can walk in through a gap.' }); }
-  S.sealed = p.sealed; return p;
+  const shut = !!shutIn(); if (shut && !S.shutIn) note('important', '🚪 YOUR WALL HAS NO GATE', { log: 'The wall is closed all round and has no gate: nobody can get in or out. Swap a piece of it for a Gate.' });
+  S.shutIn = shut; S.sealed = p.sealed; return p;
+}
+/* Whole-game review, 24 Dec: Fix on the wall gaps closed the last one with fence and said "Wall ring closed", in a town with no gate, so nobody
+   could get in or out. shutIn(): null, or the pieces a Gate can take the place of (the wall is closed and people inside have no way to the edge of the map). */
+let SHUT = null;
+function shutIn() {
+  if (SHUT && SHUT.w === world && SHUT.ver === world.ver) return SHUT.v; const keep = (v) => { SHUT = { w: world, ver: world.ver, v }; return v; };
+  if (!Wd.perimeter(world).sealed) return keep(null);
+  const flood = (q) => { const seen = new Set(q.map((c) => Wd.key(c.x, c.y))); let edge = false; for (let i = 0; i < q.length; i++) { const c = q[i]; if (!c.x || !c.y || c.x === COLS - 1 || c.y === ROWS - 1) edge = true;
+      for (const [x, y] of [[c.x + 1, c.y], [c.x - 1, c.y], [c.x, c.y + 1], [c.x, c.y - 1]]) { const k = Wd.key(x, y); if (Wd.inMap(x, y) && !seen.has(k) && Wd.walkable(world, x, y) && Wd.stepOk(world, c.x, c.y, x, y)) { seen.add(k); q.push({ x, y }); } } } return { seen, edge }; };
+  const seed = Wd.nearestWalkable(world, 7 + Wd.OFF, 10 + Wd.OFF, true); if (!seed) return keep(null); const inn = flood([seed]); if (inn.edge) return keep(null);
+  const rim = []; for (let x = 0; x < COLS; x++) for (const y of [0, ROWS - 1]) if (Wd.walkable(world, x, y)) rim.push({ x, y }); for (let y = 1; y < ROWS - 1; y++) for (const x of [0, COLS - 1]) if (Wd.walkable(world, x, y)) rim.push({ x, y });
+  const out = flood(rim).seen, L = [];
+  if (world.edges) for (const e of world.edges.values()) { if (e.broken || e.type === 'gate') continue; const [a, b] = Wd.edgeTiles(e), ka = Wd.key(a.x, a.y), kb = Wd.key(b.x, b.y); if (!(inn.seen.has(ka) && out.has(kb)) && !(inn.seen.has(kb) && out.has(ka))) continue;
+    if (edgeWhy(e, 'gate')) continue; const m = Wd.edgeMid(e), n = inn.seen.has(ka) ? a : b; L.push({ x: n.x, y: n.y, label: 'gate', edge: { s: e.s, x: e.x, y: e.y }, d: Math.hypot(m.x - seed.x, m.y - seed.y) - (Wd.isRoad(world, a.x, a.y) || Wd.isRoad(world, b.x, b.y) ? 50 : 0) }); }
+  return keep(L.sort((a, b) => a.d - b.d));   /* a road first, then the nearest to the middle of town */
+}
+function showNoGate() {   /* the Gate tool, with the best piece for it glowing; any other piece works too */
+  const L = shutIn(); if (!L) { say('Your wall has a gate: people can get in and out.'); return; }
+  startTool({ kind: 'wall', wtype: 'gate' }); objMarks = { spots: L.slice(0, 1), gaps: 1, gate: true, until: Infinity, t: performance.now() }; if (L.length) { const p = gapAt(L[0]); centerOn(p.x, p.y); }
+  say(`Your wall has no gate, so nobody can get in or out. Tap ${L.length ? 'the glowing piece, or any other,' : 'a piece of the wall'}${edgeOn() ? ' then Confirm.' : '.'}`, true);
 }
 /* ---------------- 3D.76 traps (3D.100: anywhere open, not only outside the wall ring), they wear out and are re-armed with scrap (a choice made before the night) ---------------- */
 const TRAP_DEFS = {
@@ -13025,7 +13059,7 @@ function showJobs(back, tab) {   /* More > Jobs: who does what, who can be promo
 }
 function perimText() {
   const p = Wd.perimeter(world); if (!p.walls) return 'No walls yet: zombies walk straight in.';
-  return `${p.walls} wall tiles, ${p.gates} gate${p.gates === 1 ? '' : 's'}: ` + (p.sealed ? '<b style="color:var(--good)">SEALED</b>' : '<b style="color:var(--bad)">OPEN</b>' + (p.ring ? `<div class="sm">Only ${p.inside} of ${p.total} buildings are inside a closed wall${p.inside >= Math.ceil(p.total * .75) ? ' and the HQ is not' : ''}. Sealed means the HQ and at least 3 in 4 buildings: wall the outer line.</div>` : '') + ((() => { const g = findGaps(GAP_MAX); return g.length ? `<div class="sm">${g.length}${g.length >= GAP_MAX ? '+' : ''} gap${g.length > 1 ? 's' : ''}${g.some((q) => q.why) ? ': ' + [...new Set(g.map((q) => q.why).filter(Boolean))].slice(0, 3).join(' · ') : ' in the wall ring'}</div><button class="act" id="perGaps">Show the gaps</button>` : '<span class="sm">(close every gap)</span>'; })())) + (p.weakest ? `<div class="sm">Weakest: ${Math.ceil(p.weakest.hp)}/${p.weakest.max} HP</div>` : '');
+  return `${p.walls} wall tiles, ${p.gates} gate${p.gates === 1 ? '' : 's'}: ` + (p.sealed ? '<b style="color:var(--good)">SEALED</b>' + (shutIn() ? '<div class="sm">No gate: nobody can get in or out.</div><button class="act" id="perGaps">Add a gate</button>' : '') : '<b style="color:var(--bad)">OPEN</b>' + (p.ring ? `<div class="sm">Only ${p.inside} of ${p.total} buildings are inside a closed wall${p.inside >= Math.ceil(p.total * .75) ? ' and the HQ is not' : ''}. Sealed means the HQ and at least 3 in 4 buildings: wall the outer line.</div>` : '') + ((() => { const g = findGaps(GAP_MAX); return g.length ? `<div class="sm">${g.length}${g.length >= GAP_MAX ? '+' : ''} gap${g.length > 1 ? 's' : ''}${g.some((q) => q.why) ? ': ' + [...new Set(g.map((q) => q.why).filter(Boolean))].slice(0, 3).join(' · ') : ' in the wall ring'}</div><button class="act" id="perGaps">Show the gaps</button>` : '<span class="sm">(close every gap)</span>'; })())) + (p.weakest ? `<div class="sm">Weakest: ${Math.ceil(p.weakest.hp)}/${p.weakest.max} HP</div>` : '');
 }
 function expandInfo() { const t = (S.terr || 0) + 1, n = Wd.TERRITORY[t]; return n ? { n, hqOk: t <= hqTier(), ok: t <= hqTier() && S.ren >= n.ren && canPay(bCost(n)) } : null; }
 function expandTerritory() {   /* V2.13: more land to build on, more zombies to hold off */
@@ -13054,6 +13088,7 @@ function wallTile() {   /* the walls in two words, and what the button does: bui
   const p = Wd.perimeter(world), br = allWalls().filter((w) => w.broken).length;
   if (!p.walls) return tpTile('walls', 'wall', 'Walls', 'None', true, 'wall', 'Build');
   if (!p.sealed) { const g = gapCount(); return tpTile('walls', 'wall', 'Walls', g.n ? `${g.txt} gap${g.n === 1 ? '' : 's'}` : 'Open', true, g.n ? 'gaps' : ''); }
+  if (shutIn()) return tpTile('walls', 'wall', 'Walls', 'No gate', true, 'gaps');
   return tpTile('walls', 'wall', 'Walls', br ? `${br} broken` : 'Closed', br > 0);
 }
 function townPhoneHtml(st) {
@@ -13092,7 +13127,7 @@ function townPhoneWire() {   /* the title and the way back, and the taps the old
   const pg = TP_PAGE[tTab]; showPanel(pg ? pg[0] : 'Town', pg ? (pg[1] ? () => showTown(pg[1]) : showSurvivors) : null); if (pg) $('pBack').dataset.t = pg[2];
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   on('tDef', () => showTown('defense')); on('tFight', () => showTown('fight')); on('tPol', () => showTown('policy')); on('tEvents', () => showUpgrade('events')); on('tUnpaid', () => showResource('mat'));
-  const T = { food: () => showResource('food'), water: () => showResource('water'), beds: () => buildDetail('tent', () => showTown('overview')), walls: () => { if (gapCount().n) showGaps(); else say('The wall ring is closed.'); }, fighters: () => { PF.f = 'all'; showSurvivors(); }, ammo: () => showInventory(), ex: () => showTown('fight') };
+  const T = { food: () => showResource('food'), water: () => showResource('water'), beds: () => buildDetail('tent', () => showTown('overview')), walls: () => { if (gapCount().n || shutIn()) showGaps(); else say('The wall ring is closed.'); }, fighters: () => { PF.f = 'all'; showSurvivors(); }, ammo: () => showInventory(), ex: () => showTown('fight') };
   $('ib').querySelectorAll('[data-tile]').forEach((e) => { e.onclick = (ev) => { if (ev.target.closest('button')) return; const k = e.dataset.tile, f = e.querySelector('[data-fill]'); if (k === 'walls' && f) f.click(); else T[k](); }; });
 }
 let tTab = 'overview';
@@ -13867,7 +13902,7 @@ function tapAt(px, py) {
     if (sel.kind === 'road') { tryRoad(tx, ty); return; }
     if (sel.kind === 'burn') { burnTap(tx, ty); return; }   /* 10l-cleanup.js */
     if (sel.kind === 'demolish') { tryDemolish(px, py, tx, ty); return; }
-    if (sel.kind === 'wall') { if (edgeOn()) { const e = gapEdgeAt(t.x, t.y) || edgeNear(t.x, t.y); edgePlanTap(e, sel.wtype); }   /* 3D.618: a tap on a marked gap walls that gap's line */ else tryWall(tx, ty, sel.wtype); return; }
+    if (sel.kind === 'wall') { if (edgeOn()) { const e = gapEdgeAt(t.x, t.y) || edgeNear(t.x, t.y); edgePlanTap(e, gapTool(e, sel.wtype)); }   /* 3D.618: a tap on a marked gap walls that gap's line */ else tryWall(tx, ty, sel.wtype); return; }
     if (sel.kind === 'outpost') { defPlanOut(edgeNear(t.x, t.y)); return; }
     if (sel.kind === 'trap' || sel.kind === 'post') { defPlanTap(tx, ty); return; }   /* 3D.366 plan, then Confirm */
     const d = Wd.rotDef(DEFS[sel.type], sel.rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h); updatePreview(o.x, o.y); return;

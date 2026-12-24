@@ -182,7 +182,28 @@ function tryWall(x, y, type) {
 function checkPerimeter() {
   const p = Wd.perimeter(world); if (world.edges && [...world.edges.values()].some((e) => e.open)) return p;   /* a pushed gate has its own alert; it is not a hole in the wall */ if (p.sealed && !S.sealed) { note('important', '🛡 PERIMETER SEALED', { log: 'The perimeter is sealed. Zombies must break through.' }); }
   if (!p.sealed && S.sealed) { note('important', '⚠ PERIMETER OPEN', { log: p.ring ? `The wall closes, but only ${p.inside} of ${p.total} buildings are inside it.` : 'The perimeter is open: zombies can walk in through a gap.' }); }
-  S.sealed = p.sealed; return p;
+  const shut = !!shutIn(); if (shut && !S.shutIn) note('important', '🚪 YOUR WALL HAS NO GATE', { log: 'The wall is closed all round and has no gate: nobody can get in or out. Swap a piece of it for a Gate.' });
+  S.shutIn = shut; S.sealed = p.sealed; return p;
+}
+/* Whole-game review, 24 Dec: Fix on the wall gaps closed the last one with fence and said "Wall ring closed", in a town with no gate, so nobody
+   could get in or out. shutIn(): null, or the pieces a Gate can take the place of (the wall is closed and people inside have no way to the edge of the map). */
+let SHUT = null;
+function shutIn() {
+  if (SHUT && SHUT.w === world && SHUT.ver === world.ver) return SHUT.v; const keep = (v) => { SHUT = { w: world, ver: world.ver, v }; return v; };
+  if (!Wd.perimeter(world).sealed) return keep(null);
+  const flood = (q) => { const seen = new Set(q.map((c) => Wd.key(c.x, c.y))); let edge = false; for (let i = 0; i < q.length; i++) { const c = q[i]; if (!c.x || !c.y || c.x === COLS - 1 || c.y === ROWS - 1) edge = true;
+      for (const [x, y] of [[c.x + 1, c.y], [c.x - 1, c.y], [c.x, c.y + 1], [c.x, c.y - 1]]) { const k = Wd.key(x, y); if (Wd.inMap(x, y) && !seen.has(k) && Wd.walkable(world, x, y) && Wd.stepOk(world, c.x, c.y, x, y)) { seen.add(k); q.push({ x, y }); } } } return { seen, edge }; };
+  const seed = Wd.nearestWalkable(world, 7 + Wd.OFF, 10 + Wd.OFF, true); if (!seed) return keep(null); const inn = flood([seed]); if (inn.edge) return keep(null);
+  const rim = []; for (let x = 0; x < COLS; x++) for (const y of [0, ROWS - 1]) if (Wd.walkable(world, x, y)) rim.push({ x, y }); for (let y = 1; y < ROWS - 1; y++) for (const x of [0, COLS - 1]) if (Wd.walkable(world, x, y)) rim.push({ x, y });
+  const out = flood(rim).seen, L = [];
+  if (world.edges) for (const e of world.edges.values()) { if (e.broken || e.type === 'gate') continue; const [a, b] = Wd.edgeTiles(e), ka = Wd.key(a.x, a.y), kb = Wd.key(b.x, b.y); if (!(inn.seen.has(ka) && out.has(kb)) && !(inn.seen.has(kb) && out.has(ka))) continue;
+    if (edgeWhy(e, 'gate')) continue; const m = Wd.edgeMid(e), n = inn.seen.has(ka) ? a : b; L.push({ x: n.x, y: n.y, label: 'gate', edge: { s: e.s, x: e.x, y: e.y }, d: Math.hypot(m.x - seed.x, m.y - seed.y) - (Wd.isRoad(world, a.x, a.y) || Wd.isRoad(world, b.x, b.y) ? 50 : 0) }); }
+  return keep(L.sort((a, b) => a.d - b.d));   /* a road first, then the nearest to the middle of town */
+}
+function showNoGate() {   /* the Gate tool, with the best piece for it glowing; any other piece works too */
+  const L = shutIn(); if (!L) { say('Your wall has a gate: people can get in and out.'); return; }
+  startTool({ kind: 'wall', wtype: 'gate' }); objMarks = { spots: L.slice(0, 1), gaps: 1, gate: true, until: Infinity, t: performance.now() }; if (L.length) { const p = gapAt(L[0]); centerOn(p.x, p.y); }
+  say(`Your wall has no gate, so nobody can get in or out. Tap ${L.length ? 'the glowing piece, or any other,' : 'a piece of the wall'}${edgeOn() ? ' then Confirm.' : '.'}`, true);
 }
 /* ---------------- 3D.76 traps (3D.100: anywhere open, not only outside the wall ring), they wear out and are re-armed with scrap (a choice made before the night) ---------------- */
 const TRAP_DEFS = {
