@@ -121,6 +121,7 @@ const MATS = {};
    roofs get smudges running down the slope, rust on metal and moss on wood; trees get sunlit crowns and cool shade; snow lies on roofs with holes.
    ?wx=0 (or localStorage zhWx=0) shows the old look. Cheap: two noise reads on roofs only, one on trees, two on snow only while it snows. */
 const WX = (() => { try { const v = new URLSearchParams(location.search).get('wx') ?? localStorage.getItem('zhWx'); return v === '0' ? 0 : 1; } catch (e) { return 1; } })();
+const WXT = WX && LOOK2;   /* trees: only with the new look (?look=1 stays the old look) */
 const DETAIL_GLSL = `
   float dh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float dn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -409,11 +410,11 @@ const SEASON_PAL = {
 const SNOW = { uSnow: { value: 0 } };
 function snowPatch(m) {
   if (!m || !m.isMeshToonMaterial || m.userData.snowP) return; m.userData.snowP = true;
-  const prev = m.onBeforeCompile, pk = m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+  const prev = m.onBeforeCompile, pk = m.customProgramCacheKey && m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : (() => { const t = String(prev); return () => t; })();   /* keep materials with different hooks on different programs */
   m.onBeforeCompile = (sh, r) => { if (prev) prev.call(m, sh, r); sh.uniforms.uSnow = SNOW.uSnow;
     const wxs = WX && /varying vec3 vDP;/.test(sh.fragmentShader);   /* weather: roofs mostly covered with holes where the roof shows, a grey lip at each hole, blue on slopes facing away */
     sh.fragmentShader = 'uniform float uSnow;\n' + sh.fragmentShader.replace('#include <lights_toon_fragment>', wxs
-      ? '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float up = smoothstep(0.22, 0.6, wn.y); if (uSnow * up > 0.001) { float h = dn(vDP * 1.25) * .72 + dn(vDP * 3.4 + 5.) * .28, fl = smoothstep(0.9, 0.99, wn.y), th = .25 - fl * .4 - (uSnow - 1.) * .6; float cv = smoothstep(th, th + .025, h), lip = cv - smoothstep(th + .025, th + .07, h); vec3 sc = mix(vec3(.76, .82, .94), vec3(.98, .99, 1.), smoothstep(.3, .95, wn.y)) * (1. - lip * .18); diffuseColor.rgb = mix(diffuseColor.rgb, sc, uSnow * up * cv); } }\n#include <lights_toon_fragment>'
+      ? '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float up = smoothstep(0.22, 0.6, wn.y); if (uSnow * up > 0.001) { float fl = smoothstep(0.9, 0.99, wn.y), th = .25 - fl * .4 - (uSnow - 1.) * .6, cv = 1., lip = 0.; if (th > -.03) { float h = dn(vDP * 1.25) * .72 + dn(vDP * 3.4 + 5.) * .28; cv = smoothstep(th, th + .025, h); lip = cv - smoothstep(th + .025, th + .07, h); } vec3 sc = mix(vec3(.76, .82, .94), vec3(.98, .99, 1.), smoothstep(.3, .95, wn.y)) * (1. - lip * .18); diffuseColor.rgb = mix(diffuseColor.rgb, sc, uSnow * up * cv * mix(1., .88, fl)); } }\n#include <lights_toon_fragment>'
       : '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float sn = uSnow * smoothstep(0.22, 0.7, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), sn * 0.88); }\n#include <lights_toon_fragment>'); };
   m.customProgramCacheKey = () => (pk ? pk() : '') + '|snow' + (WX ? 'w' : ''); m.needsUpdate = true;
 }
@@ -566,15 +567,17 @@ function swayMats(lo, hi, th, map) {   // the toon material and its outline both
   const m = new THREE.MeshToonMaterial(map ? { color: 0xffffff, gradientMap: grad, map, alphaTest: .45, side: THREE.DoubleSide } : { color: 0xffffff, gradientMap: grad });
   m.onBeforeCompile = (sh) => { sh.uniforms.uTime = SWAY.uTime;
     sh.vertexShader = 'uniform float uTime; varying float vShade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + swayCode(lo, hi));
-    if (WX) sh.vertexShader = 'varying vec3 vTP; varying vec3 vTI;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTP = (instanceMatrix * vec4(transformed, 1.)).xyz; vTI = instanceMatrix[3].xyz;');
-    sh.fragmentShader = (WX ? 'varying vec3 vTP; varying vec3 vTI;\n' + DETAIL_GLSL.split('vec3 surfDetail')[0] : '') + 'varying float vShade;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + (WX
+    if (WXT) sh.vertexShader = 'varying vec3 vTP; varying vec3 vTI;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTP = (instanceMatrix * vec4(transformed, 1.)).xyz; vTI = instanceMatrix[3].xyz;');
+    sh.fragmentShader = (WXT ? 'varying vec3 vTP; varying vec3 vTI;\n' + DETAIL_GLSL.split('vec3 surfDetail')[0] : '') + 'varying float vShade;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + (WXT
       ? `{ float sh = smoothstep(.0, 1., vShade), cl = dn(vTP * 4.5), id = dh(floor(vTI * 3.) + 7.);   /* weather: sunlit crowns, cool shade underneath, leaf clumps, each tree its own green */
-          diffuseColor.rgb *= mix(vec3(.92, 1.04, .86), vec3(1.12, 1.02, .78), id) * mix(vec3(.58, .64, .74), vec3(1.35, 1.3, 1.1), sh) * (.8 + .45 * smoothstep(.35, .75, cl)); }`
+          diffuseColor.rgb *= mix(vec3(.92, 1.04, .86), vec3(1.12, 1.02, .78), id) * mix(vec3(.6, .66, .76), vec3(1.25, 1.2, 1.04), sh) * (.84 + .32 * smoothstep(.35, .75, cl)); }`
       : 'diffuseColor.rgb *= mix(.7, 1.12, vShade);')); };
   const hm = new THREE.MeshBasicMaterial({ color: 0x1e140f, side: THREE.BackSide });
   hm.onBeforeCompile = (sh) => { sh.uniforms.uTime = SWAY.uTime;
     sh.vertexShader = 'uniform float uTime; varying float vShade;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${th.toFixed(4)};` + swayCode(lo, hi))
       .replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z += 0.0004 * gl_Position.w;'); };
+  const key = lo.toFixed(2) + '_' + hi.toFixed(2) + '_' + th.toFixed(4) + (WXT ? 'w' : '');   /* lo/hi/th are baked into the shader: one program per range (all trees shared the first one) */
+  m.customProgramCacheKey = () => 'sway' + key; hm.customProgramCacheKey = () => 'swayh' + key;
   return [m, hm];
 }
 function instSway(geo, list, colorFn, th, lo, hi, map) {
