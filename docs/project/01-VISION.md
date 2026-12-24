@@ -39,7 +39,7 @@ Small town → build → gear up → a horde attacks → you win, and it feels g
 ## Hard rules
 - Works fully offline.
 - Characters are never driven by Claude or any AI service (it has to work offline).
-- One news pill at a time (the small rounded news message on screen; see `04-UI.md`). Emergency slow-down stays off.
+- One news pill at a time (the small rounded news message on screen; see `04-UI.md`). Fights drop to normal speed (1×) by themselves; the player can speed up again (24 Dec; before, the emergency slow-down stayed off).
 
 ## What the game is not
 - Not a pay-to-wait strategy game: timers exist, but renown and play shorten them.

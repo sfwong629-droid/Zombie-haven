@@ -106,7 +106,7 @@ Full story, cutscene list and storyboards: `09-STORY.md`.
 - 14 Nov: Keep the phone shape (no desktop layout). HUD scales with the phone column; buttons never under 44 px.
 - 14 Nov: Menus (People, Build, Town, survivor details) pause the game; map pop-ups, news and radio don't.
 - 14 Nov: Every message has one home; ONE news pill at a time.
-- 14 Nov: Emergency slow-down stays OFF by default.
+- ~~14 Nov: Emergency slow-down stays OFF by default.~~ **24 Dec: Fights drop to normal speed (1×) by themselves; the player can press 3× again and it holds for that fight, and Settings can switch it off (owner, on the card "Should fights drop to normal speed by themselves, against your rule from 14 November?": "Yes, drop to normal speed").**
 - 12 Nov: Popup buttons are green only when recommended. Resource icons instead of words.
 - 11 Nov: No rings: a spinning arrow overhead (yellow selected, red target, orange alert).
 - 16 Nov: The UI still needs a lot of work; all UI work happens in its own chat.

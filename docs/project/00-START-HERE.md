@@ -55,7 +55,7 @@ The older docs under `claude/` are an archive in the **Game Development** projec
 - Report the repo link and commit links after every push.
 - Never paste API keys in chat. Don't delete scheduled tasks without permission.
 - Must work offline. No Claude for character AI. No chibi. No weapons on zombies (one exception: the Gatling Boss, as he is).
-- Keep the phone shape. Menus pause the game. One news pill at a time. Emergency slow-down stays off.
+- Keep the phone shape. Menus pause the game. One news pill at a time. Fights drop to normal speed (1×) by themselves; the player can speed up again (24 Dec; before, the emergency slow-down stayed off).
 - Funny text: facts first, joke last (building notes keep the joke first).
 - Tripo sheets: separate square files per view, never one sheet.
 

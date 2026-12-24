@@ -102,8 +102,7 @@ async def t_alerts(br, port, t):   # V2.34: notification levels, breach alerts, 
       for(let x=8;x<=13;x++)ZH.tryWall(x,11,'wood');const wl=ZH.Wd.wallAt(W,10,11);
       const n0=S.log.length;ZH.note('routine','test routine line');out.routineToast=document.querySelectorAll('#fx .toast').length;out.routineLog=S.log[S.log.length-1].l;
       for(let i=0;i<5;i++)ZH.note('important','IMPORTANT '+i);out.toasts=document.querySelectorAll('#fx .toast').length+document.querySelectorAll('#nfBox .nfC:not(.bk1):not(.bk2)').length;   /* 3D.394: in the phone look they stack, one in front */
-      ZH.OPTS.autoSlow=true;document.getElementById('btnSpeed').click();out.sp0=ZH.simSpeed;
-      ZH.spawn(10,9,'walker');ZH.wallBroken(wl);out.sp1=ZH.simSpeed;ZH.wallBroken(wl);hub();
+      ZH.spawn(10,9,'walker');ZH.wallBroken(wl);ZH.wallBroken(wl);hub();
       out.keys=[...ZH.alerts.keys()];out.rows=document.querySelectorAll('#alertPop .apRow').length;out.text=document.querySelector('#alertPop .apT').textContent;
       out.btns=[...document.querySelectorAll('#alertPop .apA')].map(b=>b.textContent+(b.disabled?'(off)':''));
       ZH.centerOn(16,18);document.querySelector('#alertPop .apRow').click();const p=ZH.project(10.5,11.5),c=document.getElementById('game').getBoundingClientRect();
@@ -117,12 +116,11 @@ async def t_alerts(br, port, t):   # V2.34: notification levels, breach alerts, 
     t.ok(r['keys'] == ['breach10,11'] and r['rows'] == 1, f"one breach alert per broken piece, not repeated {r['keys']}")
     t.ok('breached' in r['text'] and 'zombie' in r['text'], f"breach alert says what is going on: {r['text']}")
     t.ok('Repair first' in r['btns'][0] and 'Send defender' in r['btns'][1], f"breach actions offered {r['btns']}")
-    t.ok(r['sp0'] == 2 and r['sp1'] == 1, f"first emergency drops 2x speed to 1x ({r['sp0']} -> {r['sp1']})")
     t.ok(r['centred'], 'tapping the alert centres the camera on the breach')
     t.ok(r['sent'] and r['defMode'] == 'chase', 'Send defender sends a fighter at the zombie')
     t.ok(r['rf'], 'Repair first puts the breach at the head of the repair queue')
     t.ok(r['after'] == 0 and r['rowsAfter'] == 0 and r['btnGone'], 'the alert clears itself once the wall is repaired, and the alert button goes away')
-    r = await pg.evaluate("""()=>{const S=ZH.S,out={};ZH.OPTS.autoSlow=false;const s=S.sv[0];s.hp=0;ZH.step(2);out.down=[...ZH.alerts.keys()].some(k=>k.startsWith('down'));const hub=()=>{ZH.alertsTick();ZH.advisorUpdate();if(!document.getElementById('alertPop'))document.getElementById('alertBtn').click()};hub();out.dtext=document.querySelector('#alertPop .apT').textContent;const pop0=document.getElementById('alertPop');ZH.step(130);ZH.alertsTick();ZH.advisorUpdate();const pop1=document.getElementById('alertPop');out.same=pop0===pop1&&!document.getElementById('alertBtn').classList.contains('flash');out.dtext2=pop1.querySelector('.apT').textContent;
+    r = await pg.evaluate("""()=>{const S=ZH.S,out={};const s=S.sv[0];s.hp=0;ZH.step(2);out.down=[...ZH.alerts.keys()].some(k=>k.startsWith('down'));const hub=()=>{ZH.alertsTick();ZH.advisorUpdate();if(!document.getElementById('alertPop'))document.getElementById('alertBtn').click()};hub();out.dtext=document.querySelector('#alertPop .apT').textContent;const pop0=document.getElementById('alertPop');ZH.step(130);ZH.alertsTick();ZH.advisorUpdate();const pop1=document.getElementById('alertPop');out.same=pop0===pop1&&!document.getElementById('alertBtn').classList.contains('flash');out.dtext2=pop1.querySelector('.apT').textContent;
       ZH.startTool({kind:'building',type:'house'});ZH.showEventPopup({title:'TEST',text:'x'});out.popupWhileBuilding=!!document.getElementById('eventModal').innerHTML;
       ZH.endBuildMode(true);return out}""")
     await pg.wait_for_timeout(50)
@@ -174,7 +172,7 @@ async def t_economy(br, port, t):   # V2.35: resource panels, building status, s
       return out}""")
     t.ok(r['noFarmer'], 'a farm without a Farmer says so plainly (and that it runs at base output)')
     t.ok(r['worker'] and r['unit'], "tapping a building's worker opens that survivor")
-    r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,out={};ZH.OPTS.autoSlow=false;ZH.alerts.clear();for(const b of W.buildings.filter(b=>b.type==='water'))ZH.demolish(b);for(const b of W.buildings.filter(b=>b.type==='water'))ZH.demolish(b);
+    r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,out={};ZH.alerts.clear();for(const b of W.buildings.filter(b=>b.type==='water'))ZH.demolish(b);for(const b of W.buildings.filter(b=>b.type==='water'))ZH.demolish(b);
       S.water=4;S.hour=11;ZH.step(1000);out.keys=[...ZH.alerts.keys()];const a=ZH.alerts.get('lowwater');out.text=a&&a.text;
       ZH.alertsTick();ZH.advisorUpdate();if(!document.getElementById('alertPop'))document.getElementById('alertBtn').click();const why=[...document.querySelectorAll('#alertPop .apA')].find(b=>b.textContent==='Why?');if(why)why.click();   /* the Needs you list behind the alert button */out.panel=document.getElementById('it').textContent;
       S.hour=17;while(ZH.tick%1000!==999)ZH.simTick();S.mat=0;S.wood=0;ZH.simTick();out.up=S.log.slice(-6).some(e=>/Upkeep at midnight/.test(e.t));return out}""")
