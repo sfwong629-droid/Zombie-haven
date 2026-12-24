@@ -15,7 +15,7 @@ const Q = require('./lib'); const path = require('path'); const out = path.join(
     const m = await p.evaluate(() => { const pop = document.getElementById('alertPop'), cs = getComputedStyle(pop), r = (e) => e.getBoundingClientRect(); return { note: pop.classList.contains('phNote'), blur: cs.backdropFilter || cs.webkitBackdropFilter || '', bg: cs.backgroundColor, title: parseFloat(getComputedStyle(pop.querySelector('.apH b')).fontSize), secs: [...pop.querySelectorAll('.apS')].map((e) => e.textContent),
       rows: [...pop.querySelectorAll('.apRow')].map((e) => { const q = r(e), i = r(e.querySelector('.apI')); return { t: e.querySelector('.apT').textContent, h: q.height, l: q.left, r: q.right, sign: getComputedStyle(e.querySelector('.apI')).backgroundColor, iw: i.width }; }), W: innerWidth, H: innerHeight, pr: r(pop) }; });
     console.log('  ', JSON.stringify(m.rows.map((x) => x.t)));
-    ok(m.note && /blur/.test(m.blur), 'a frosted glass sheet'); { const a = (m.bg.match(/[\d.]+/g) || []).map(Number); ok(a.length === 4 && a[3] <= .7, 'see-through tint (' + m.bg + ')'); }
+    ok(m.note && /blur/.test(m.blur), 'a frosted glass sheet'); { const a = (m.bg.match(/[\d.]+/g) || []).map(Number); ok(a.length === 4 && a[3] >= .85, 'the dark tint of 24 Dec (' + m.bg + ')'); }
     ok(m.title >= 20, 'a large title'); ok(m.secs[0] === 'Now' && m.secs.includes('Tips'), 'group titles Now and Tips (' + m.secs + ')');
     ok(m.rows.length >= 2 && m.rows.every((x) => x.h >= 44 && x.l >= 0 && x.r <= m.W && x.iw >= 30 && !/rgba\(0, 0, 0, 0\)/.test(x.sign)), 'rows 44 px+, on the screen, each with a coloured square sign'); ok(m.pr.bottom <= m.H, 'the sheet is on the screen');
     await p.screenshot({ path: path.join(out, `needs_phone_${n}.png`) });

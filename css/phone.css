@@ -1092,3 +1092,4 @@ html.phone .srT .apT svg { width: 68%; height: 68%; }
 html.phone .vmMap > svg { filter: brightness(.9) saturate(1.1); } html.phone .vmHerd { transform: translate(-50%, -100%); }
 html.phone .phHp:not(:has(i[style="width:0%"])) i { min-width: 7px; }   /* a nearly empty bar was a 1 px sliver */
 html.phone .resP .phFace { width: 52px; height: 52px; }
+html.phone .hvThread .txB:not(.me), html.phone .hvThread .hvApp, html.phone .hvThread .hvSnip, html.phone .hvThread .scCard { background: #3d434f; }   /* chat bubbles stand out from the new dark sheet */

@@ -29,7 +29,7 @@ const TAG = process.argv[3] || '';   /* 20 Dec: no build pinned by default (it f
     await open(); const a = await read(); if (i === 0) await p.screenshot({ path: path.join(__dirname, '../../runs/ui_samples/phone_people_list.png') });
     if (!a.show || a.title !== 'People') fail(`${S.n}: People did not open (${a.title})`);
     if (a.pn.x < 4 || a.pn.r > a.vw - 4 || a.pn.b > a.vh - 4) fail(`${S.n}: the sheet does not float inside the screen (${a.pn.x.toFixed(0)}, ${a.pn.r.toFixed(0)} of ${a.vw}, ${a.pn.b.toFixed(0)} of ${a.vh})`);
-    if (!(a.glassA <= .7) || !a.blur) fail(`${S.n}: the sheet is not see-through glass (tint ${a.glassA}, blur ${a.blur})`);   /* 3D.336: frosted glass, mockup A */
+    if (!(a.glassA >= .85) || !a.blur) fail(`${S.n}: the sheet is not the dark glass of 24 Dec (tint ${a.glassA}, blur ${a.blur})`);   /* 3D.336: frosted glass, mockup A */
     if (a.rows !== a.sv) fail(`${S.n}: ${a.rows} rows for ${a.sv} people`); if (!a.groups) fail(`${S.n}: no groups`);
     if (a.rowH < 43.5) fail(`${S.n}: a row is only ${a.rowH.toFixed(0)} px tall`);
     if (a.search || a.seg.length) fail(`${S.n}: search and filters show in a small town (${a.sv} people)`);   /* 3D.629: from 12 people */
