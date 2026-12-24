@@ -661,7 +661,17 @@ function loadGame() {
   if (had) { if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); blockSaves('load'); }
   return false;
 }
-function validSave(d, legacy) { return !!(d && typeof d.S === 'object' && d.S && (legacy || (Array.isArray(d.sv) && Array.isArray(d.buildings || [])))); }
+function validSave(d, legacy) { return !!(d && typeof d.S === 'object' && d.S && (legacy || (Array.isArray(d.sv) && Array.isArray(d.buildings || []) && (d.S.day === undefined || (Number.isFinite(d.S.day) && d.S.day >= 0))))); }   /* 24 Dec bug hunt: a save whose day is broken crashed after it loaded: its day backup is used instead */
+/* 24 Dec bug hunt: one broken value (a number saved as null, a list that is not one) loaded and then crashed the game or spread. It is put right here, the town is kept. */
+function mendSave(D) {
+  for (const k of ['food', 'water', 'mat', 'meds', 'wood']) if (!Number.isFinite(D[k]) && (k in D || k === 'meds')) D[k] = Number.isFinite(parseFloat(D[k])) ? parseFloat(D[k]) : 0;
+  if ('hour' in D && !Number.isFinite(D.hour)) D.hour = 8;
+  if (D.weather != null && (typeof D.weather !== 'object' || typeof D.weather.kind !== 'string')) D.weather = null;
+  for (const k of ['leads', 'sites']) if (k in D && !Array.isArray(D[k])) delete D[k];
+  if (D.lvUp != null && (typeof D.lvUp !== 'object' || !Number.isFinite(D.lvUp.to))) D.lvUp = null;
+}
+/* and no save without its ID counter gives a new person an ID that is taken */
+function mendSeq() { const ids = [...(S.sv || []), ...((S.trip && S.trip.members) || []), ...(S.shHome || []), ...(S.bodies || []), ...(S.kids || [])].map((q) => q && +q.id).filter(Number.isFinite); S.seq = Math.max(Number.isFinite(S.seq) ? S.seq : 0, ...ids); }
 /* 3D.101: a save from before the map grew: move everything OFF tiles east and south (every {x, y} point, "x,y" keys, road, wall and
    trap rows); the camera recentres. */
 function shiftSave(d) {
@@ -675,12 +685,13 @@ function shiftSave(d) {
 }
 function applySave(raw, legacy, prev) {
   try {
-    const d = JSON.parse(raw); if (!validSave(d, legacy)) return false;
+    const d = JSON.parse(raw); if (!validSave(d, legacy)) return false; if (!legacy) mendSave(d.S);
     if (!legacy && d.S && !d.S.mapOff) shiftSave(d);
     if (legacy) {   // V2.4 saves stored positions in screen-ish pixels (TW≈42, TH≈0.4TW); convert to tile units and clamp. Buildings were already tile based.
       Object.assign(S, d.S); S.sv = (d.S.sv || []).map((s) => { const a = (s.w?.x || 0) / 21, b = (s.w?.y || 0) / 8.4; const x = Math.max(0.5, Math.min(COLS - .5, (a + b) / 2)), y = Math.max(0.5, Math.min(ROWS - .5, (b - a) / 2)); return { ...s, w: { x, y }, weapon: s.weapon || weapons[0], path: null }; });
       d.buildings = (d.S.b || []).map((b) => ({ ...b })); d.roads = null; delete S.b;
     } else { Object.assign(S, d.S); S.sv = d.sv || []; }
+    mendSeq();
     for (const m of [...((S.hv || {}).msgs || []), ...((S.hv || {}).pend || []), ...Object.values(S.fac || {}).flatMap((F) => (F && F.msgs) || [])]) if (m && typeof m.t === 'string') m.t = m.t.replace(/\b([Tt])in(s|ned)?\b/g, (_, t, e) => (t === 'T' ? 'C' : 'c') + 'an' + (e || ''));   /* owner, 23 Dec: "can we replace tin with can": texts already on a saved town's phone too */
     { const t = Number.isFinite(S.tk) ? S.tk : Number.isFinite(S.lastSave) ? S.lastSave : 0; if (t > tick) tick = t; }   /* overnight save check: carry the tick count on (S.lastSave for saves made before S.tk) */
     if (legacy || prev) {   // V2.5 / V2.4 -> V2.6: money no longer exists. Leftover money becomes scrap (capped), income becomes supplies produced, missions reset.
