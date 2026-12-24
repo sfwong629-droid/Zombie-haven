@@ -351,11 +351,12 @@ async def t_saves(br, port, t):   # V2.42: slot isolation, day backup, damaged s
     t.ok(r['ok'] and r['slot'] == 2 and r['s1'] == 'SLOT1' and r['s3'] == 'SLOT3', f'playing slot 2 never touches slots 1 and 3 {r}')
     t.ok(set(r['keys']) - {'zombieHavenOpts', 'zombieHavenR1_s2_shot'} == {'zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s2_bak', 'zombieHavenR1_s3'}, f"slot 2 keeps its own day backup {r['keys']}")
     # 5. a second tab on the same slot stops this one from saving
+    await pg.evaluate("()=>{const n=Date.now.bind(Date);Date.now=()=>n()+20000}")   # in the first 10 seconds a page opens the newer town by itself instead
     pg2 = await ctx.new_page(); await pg2.goto(base + '?test=iso2&nocut=1'); await pg2.wait_for_function('window.ZH && ZH.S && ZH.S.sv.length>0')
     await pg2.evaluate("()=>ZH.saveGame()")
     try: await pg.wait_for_function("()=>ZH.saveBlocked==='tab'", timeout=5000)   # the other tab's storage event can take about a second to arrive with a big save (it was a fixed 200 ms)
     except Exception: pass
-    r = await pg.evaluate("()=>({blocked:ZH.saveBlocked,saved:ZH.saveGame(),alert:ZH.alerts.has('savetab')})")
+    r = await pg.evaluate("()=>{const saved=ZH.saveGame();return {saved,blocked:ZH.saveBlocked,alert:ZH.alerts.has('savetab')}}")   # the save itself looks in the slot, so it stops even when the message is late
     t.ok(r['blocked'] == 'tab' and not r['saved'] and r['alert'], f'a second tab on the same slot makes the first stop saving, with an alert {r}')
     # 4. storage full: reported, then recovers
     r = await pg2.evaluate("""()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(){const e=new Error('full');e.name='QuotaExceededError';throw e};const a=ZH.saveGame(),al=ZH.alerts.has('savefail'),err=ZH.saveErr;Storage.prototype.setItem=o;const b=ZH.saveGame();ZH.alertsTick&&ZH.alertsTick();return {a,al,err,b,cleared:!ZH.saveErr}}""")
