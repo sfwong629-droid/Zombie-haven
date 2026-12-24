@@ -8638,7 +8638,7 @@ const upOpen = () => { const p = $('infoPanel'); return !!(p && p.classList.cont
 /* ---- what a deed counts: nights, boss nights and day hordes ---- */
 function deedNight0() { S.nDown = dcN('down'); }   /* 20:00 */
 function deedDawn() {   /* 06:00: what the night was worth */
-  if (S.nDown != null) { deed('night'); if (dcN('down') === S.nDown) deed('nightClean'); S.nDown = null; }
+  if (S.nDown != null) { S.nw = [...(Array.isArray(S.nw) ? S.nw : []), dcN('down') - S.nDown].slice(-3); deed('night'); if (dcN('down') === S.nDown) deed('nightClean'); S.nDown = null; }
   const B = S.bn; S.bn = null; if (!B || (S.bossKills || 0) <= B.k) return; deed('boss'); if (dcN('die') === B.die) deed('bossLost0'); if (dcN('down') === B.down && dcN('die') === B.die) deed('bossDown0'); if (dcN('wall') === B.wall) deed('bossWall0'); if (B.lead) deed('bossLead');
 }
 const deedMark = () => ({ k: S.bossKills || 0, down: dcN('down'), die: dcN('die'), wall: dcN('wall') });   /* where the counts stood when a horde came */
@@ -8651,19 +8651,21 @@ function mustRows(c) { const q = lqNow(), pay = mustPay(q.to); return c.filter((
   t: r.k === 'banner' ? 'Raise a Banner' : r.k === 'up' ? `Upgrade ${r.need} building${r.need === 1 ? '' : 's'}` : `${r.need} buildings`, s: r.k === 'banner' ? (r.ok ? 'Flying' : `${Object.keys(BANNER_ROUTES).length} ways`) : r.ok ? (r.k === 'up' ? 'All upgraded' : 'All standing') : `${r.have} of ${r.need}${r.k === 'up' ? ' done' : ' standing'}` })); }
 function deedRows() { const q = lqNow(); return deedsFor(q.to).map((d, i) => { const x = q.done[i], n = deedNeed(d), h = deedHave(d); return { i, go: d.go || '', ok: !!x, t: d.t, f: h / n, n, s: x ? `Done on day ${x.d}` : (typeof d.s === 'function' ? d.s() : d.s) + (n > 1 ? ` · ${h} of ${n}` : '') }; }); }
 const lvBtnText = (c) => { const s = lqSum(), left = c.filter((r) => !r.ok && r.k !== 'ren').length; return s.tot < s.bar ? `${s.bar - s.tot} renown to go` : left ? `${left} must-do left` : 'Level up'; };
+/* nothing holds a town back any more, so the screen says when the nights are already hard: a third of the town down a night, over the last three */
+const nightsHard = () => { const L = Array.isArray(S.nw) ? S.nw : [], n = L.reduce((a, b) => a + b, 0); return L.length === 3 && n >= 3 && n / 3 >= S.sv.length / 3 ? `People went down ${n} times in the last 3 nights. The next level brings bigger hordes. A full bar keeps, so you can get stronger first.` : ''; };
 const lvPay = (n) => `+${Math.round(n)}`;
 function levelHtml(c) {   /* phone look: the bar with its gifts, the must-do goals, the deeds, one button */
-  const s = lqSum(), q = lqNow(), D = LV_DEED[q.to], ic = (n, z) => (window.ZHIcons ? ZHIcons.svg(n, z) : ''), G = (S.lvGifts || []).length, nx = q.gifts < 2 ? Math.ceil(s.bar * (q.gifts + 1) / 3) : 0;
+  const s = lqSum(), q = lqNow(), D = LV_DEED[q.to], ic = (n, z) => (window.ZHIcons ? ZHIcons.svg(n, z) : ''), G = (S.lvGifts || []).length, nx = q.gifts < 2 ? Math.ceil(s.bar * (q.gifts + 1) / 3) : 0, hard = s.tot >= s.bar ? nightsHard() : '';
   const row = (r, pay, attr) => `<div class="rlR${r.ok ? ' ok' : ''}" ${attr}><div class="rlL"><b>${r.t}</b>${r.ok ? `<span class="rlT">${ic('check', 18)}</span>` : ''}${pay ? `<span class="rlP">${lvPay(pay)}${ic('star', 18)}</span>` : r.ok ? '' : '<i class="phChv">' + phG('ch', 14) + '</i>'}</div>${!r.ok && r.bar ? `<span class="rlB"><i style="width:${Math.round(r.f * 100)}%"></i></span>` : ''}<small>${r.s}</small>${r.how ? `<small class="dt">${r.how}</small>` : ''}</div>`;
   const mark = (i) => `<span class="rlG${q.gifts >= i ? ' on' : ''}" style="left:${i * 100 / 3}%">${ic('gift', 15)}</span>`;
-  return `<div class="phCard rlv"><div class="rlN"><b>${s.tot}</b><span>of ${s.bar} renown</span></div><div class="rlBar"><i style="width:${100 * s.tot / s.bar}%"></i>${mark(1)}${mark(2)}</div><small>Everyday renown ${Math.floor(s.ev)} of ${s.half}. ${s.ev >= s.half ? 'Only goals and deeds count now.' : 'Deeds fill the rest.'}${nx ? `<br>Next gift at ${nx}.` : ''}</small></div>`
+  return `<div class="phCard rlv"><div class="rlN"><b>${s.tot}</b><span>of ${s.bar} renown</span></div><div class="rlBar"><i style="width:${100 * s.tot / s.bar}%"></i>${mark(1)}${mark(2)}</div><small>Everyday renown ${Math.floor(s.ev)} of ${s.half}. ${s.ev >= s.half ? 'Only goals and deeds count now.' : 'Deeds fill the rest.'}${nx ? `<br>Next gift at ${nx}.` : ''}</small>${hard ? `<small class="rlH">${hard}</small>` : ''}</div>`
     + (G ? `<button class="act go phWide" id="uGift">${G > 1 ? `Pick your gifts · ${G}` : 'Pick your gift'}</button>` : '')
     + `<div class="phSec">Must do</div><div class="phCard">${mustRows(c).map((r) => row({ ...r, bar: r.k !== 'banner' }, r.pay, `data-goal="${r.k}" role="button"`)).join('')}</div>`
     + `<div class="phSec">Deeds, any two are enough</div><div class="phCard">${deedRows().map((r) => row({ ...r, bar: r.n > 1 }, D, `data-deed="${r.i}"${r.go && !r.ok ? ` data-go="${r.go}" role="button"` : ''}`)).join('')}</div>`;
 }
 function levelHtmlOld(c) {   /* the looks before the phone look: the same, as cards */
   const s = lqSum(), q = lqNow(), D = LV_DEED[q.to], G = (S.lvGifts || []).length, row = (r, pay) => `<div class="crow"><span class="cname">${r.t}<small>${r.s}</small></span><span class="cneed">${pay ? lvPay(pay) + '★' : ''}</span><span class="cok ${r.ok ? 'y' : 'n'}">${r.ok ? '✔' : '✘'}</span></div>`;
-  return `<div class="card rlv"><b>Level ${q.to}: ${s.tot} of ${s.bar} renown</b>${progRow('Renown', s.tot, s.bar)}<div class="sm">Everyday renown ${Math.floor(s.ev)} of ${s.half}. Deeds fill the rest.</div>${G ? `<button class="act go" id="uGift">Pick your gift${G > 1 ? 's · ' + G : ''}</button>` : ''}</div>`
+  return `<div class="card rlv"><b>Level ${q.to}: ${s.tot} of ${s.bar} renown</b>${progRow('Renown', s.tot, s.bar)}<div class="sm">Everyday renown ${Math.floor(s.ev)} of ${s.half}. Deeds fill the rest.${s.tot >= s.bar && nightsHard() ? `<br><b>${nightsHard()}</b>` : ''}</div>${G ? `<button class="act go" id="uGift">Pick your gift${G > 1 ? 's · ' + G : ''}</button>` : ''}</div>`
     + `<div class="conds"><div class="ctitle">Must do</div>${mustRows(c).map((r) => row(r, r.pay)).join('')}</div><div class="conds"><div class="ctitle">Deeds, any two are enough</div>${deedRows().map((r) => row(r, D)).join('')}</div>`;
 }
 /* ---------------- save / load / migration ---------------- */

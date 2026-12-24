@@ -599,4 +599,7 @@ Not checked yet: whether traders, loot or the Armory already hand out era 3 and 
 
 ## Levels from renown and deeds (24 Dec, replaces the level timers of rule 1)
 Code: `src/game/14b-renown-levels.js` (LV_BAR, LV_DEED, DEEDS). Bar to reach level 2: 40, 3: 80, 4: 120, 5: 150, 6 to 10: 250, 11 to 15: 350, 16 to 20: 500. A deed pays 6, 12, 18, 23, 40, 55 or 75. Half + a fifth + two deeds is a full bar at every level; one deed is not (check: `tools/qa/renown_level_check.js`).
-Bot: `tools/balance/deeds_bot.js` on top of `ap.js` (does the deeds, picks the gifts). Results are in the build's note in 05-NOW.md.
+Bot: `tools/balance/deeds_bot.js` on top of `ap.js` (does the deeds, picks the gifts). Results, 24 Dec (three towns; files in the project's `balance/pacing-dec24/renown-build/`):
+- Bot at its own pace: level 5 at about 25 minutes of play, level 7 at 77 to 122, level 8 at 131 to 152. Its nights are mostly clean and 0 to 2 people died, but it often has only one of the two deeds, so it is slow from level 7.
+- Fast player (two deeds within two game days of every level, from the day-20 saves): level 20 after about 7 hours in the one town that got there (day 65, 33 people, 5 dead). The second was at level 17 when stopped. The third, already down to 4 people at level 14, died out at level 16.
+- Per person per night a fast town goes down about 0.4 to 0.5 times at levels 15 to 17, against 0.1 to 0.35 under the timers at levels 9 to 15. So rushing is roughly twice as rough from level 14. The level screen says so when the bar is full and the last three nights were hard (`nightsHard`); the choice stays the player's.

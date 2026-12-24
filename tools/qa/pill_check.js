@@ -19,8 +19,8 @@ const card = (p) => p.evaluate(() => { const c = document.getElementById('lpCard
     ok(!(await isl(p)), `${n}: an island with nothing running`);
     /* a level has no clock any more (14b-renown-levels.js): the squad on its way is the second thing here */
     const TRIP = (h) => { const k = Object.keys(ZH.EXP_DEFS)[0]; ZH.S.trip = { dest: k, risk: 'low', t0: ZH.expNow() - (2.6 - h) * ZH.EXP_HMS, dur: 2 * ZH.EXP_HMS, stage: 0, phase: 'out', backAt: 0, members: ZH.S.sv.slice(0, 3).map((q) => ({ id: q.id, name: q.name })), loot: {}, log: [] }; ZH.liveUpdate(); };
-    await p.evaluate(TRIP, 1.1); await p.waitForTimeout(200);
-    let I = await isl(p); ok(I && /^1:0[567]$/.test(I.t) && I.inStrip && I.clearDay && I.right <= I.w && I.signs === 1, `${n}: the squad's island alone: ${JSON.stringify(I)}`);
+    await p.evaluate(TRIP, 1.4); await p.waitForTimeout(200);
+    let I = await isl(p); ok(I && /^1:2[2345]$/.test(I.t) && I.inStrip && I.clearDay && I.right <= I.w && I.signs === 1, `${n}: the squad's island alone: ${JSON.stringify(I)}`);
     await p.evaluate(() => { ZH.S.nextBoss = ZH.S.day; ZH.S.hour = 15; ZH.liveUpdate(); }); await p.waitForTimeout(200);
     I = await isl(p); ok(I && I.two && /^6:00$|^6h$|^6:0\d$/.test(I.t) && I.signs === 2, `${n}: the horde first, the squad beside: ${JSON.stringify(I)}`);
     await p.screenshot({ path: path.join(out, `pill_built_${n}.png`) });
