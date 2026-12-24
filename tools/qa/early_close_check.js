@@ -18,5 +18,13 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
     const loading = await p.evaluate(() => document.getElementById('loading').style.display !== 'none'); if (!loading) bad.push('the game was not still loading, so this proves nothing ' + q);
     await leave(); const now = await saves(); if (now.join() !== first.join()) bad.push(`left while loading (${q || 'title'}): ${now.join(' | ')}`); hold = false; }
   await up(); await p.evaluate(() => { ZHG.S.day = 93; }); await leave(); const after = await saves(); if (!after[0].startsWith('Oldtown day 93')) bad.push('saving after the load does not work: ' + after.join(' | '));
-  console.log(bad.length ? 'FAIL: ' + bad.join('; ') : 'ok: leaving while the game loads keeps the town and its backup, and saving works once it is in'); if (errs.length) console.log('page errors:', errs.slice(0, 3)); await b.close(); srv.close(); process.exit(bad.length ? 1 : 0);
+  // the hours away: a level upgrade with 8 h left, 3 h away; leaving again before the credit must not lose the 3 h, and they count once
+  const age = () => p.evaluate(() => { const k = 'zombieHavenR1', d = JSON.parse(localStorage.getItem(k)); d.S.lvUp = { to: 2, left: 8 * 36e5, total: 8 * 36e5, rt: true }; d.S.savedAt = Date.now() - 3 * 36e5; localStorage.setItem(k, JSON.stringify(d)); });
+  const left = () => p.evaluate(() => (ZHG.S.lvUp ? (ZHG.S.lvUp.left / 36e5).toFixed(1) : 'none'));
+  await p.goto(u.replace('index.html', 'css/')); await age(); await p.goto(u + '?play=1', { waitUntil: 'commit' });
+  await p.waitForFunction(() => window.ZHG && ZHG.S.day === 93, null, { timeout: 60000, polling: 20 }); const l0 = await left(); await leave();
+  if (l0 !== '8.0') bad.push('the credit was already given, so leaving early proves nothing: ' + l0);
+  await p.goto(u + '?play=1'); await up(); await p.waitForTimeout(2500); const l1 = await left(); if (l1 !== '5.0') bad.push(`3 h away with 8 h left, left early once: ${l1} h left, not 5.0`);
+  await leave(); await p.goto(u + '?play=1'); await up(); await p.waitForTimeout(2500); const l2 = await left(); if (l2 !== '5.0') bad.push(`the 3 h were counted twice: ${l2} h left`);
+  console.log(bad.length ? 'FAIL: ' + bad.join('; ') : 'ok: leaving while the game loads keeps the town and its backup, saving works once it is in, and the hours away are credited once'); if (errs.length) console.log('page errors:', errs.slice(0, 3)); await b.close(); srv.close(); process.exit(bad.length ? 1 : 0);
 });
