@@ -19,7 +19,7 @@ const setUp = async (p) => { await Q.newGame(p); await p.waitForTimeout(800); aw
 (async () => { const b = await Q.launch();
   for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
     console.log(n); const errs = [];
-    const p = await Q.page(b, { w, h, look: '', dsf: 2, expose: 'lesOn, menuPaused, hvFlush, tutTick, stageCheck, suggestSpot, cmdFighters, cmdState, lesStop' }); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
+    const p = await Q.page(b, { w, h, look: '', dsf: 2, expose: 'lesOn, menuPaused, hvFlush, tutTick, stageCheck, suggestSpot, showEventPopup, cmdFighters, cmdState, lesStop' }); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
     await setUp(p); const eq0 = await p.evaluate(() => ZH.cmdFighters().map((q) => [q.name, q.eq && q.eq.weapon, q.eq && q.eq.armor])); console.log('   at the start: ' + JSON.stringify(eq0));
     let s = await waitLesson(p, 'gear'); ok(s.on && s.n === '1/6' && s.paused && s.seen, `${n}: the gear lesson, paused: ${JSON.stringify(s)}`); await shot(p, n, 'g1');
     for (const [i, re] of [[2, /Gear/], [3, /weapon slot/], [4, /Baseball Bat/], [5, /Clothing/], [6, /Work Jacket/]]) { s = await tapRing(p); ok(s.n === `${i}/6` && re.test(s.w) && s.seen, `${n}: ${s.n} ${s.w}${s.seen ? '' : ' (the ringed thing is covered or off the screen)'}`); await shot(p, n, 'g' + i); }
@@ -31,6 +31,9 @@ const setUp = async (p) => { await Q.newGame(p); await p.waitForTimeout(800); aw
     s = await tapRing(p); ok(s.n === '2/4' && s.cmd && s.paused && s.seen, `${n}: 2/4 ${s.w}`); await shot(p, n, 'f2');
     s = await tapRing(p); ok(s.n === '3/4' && s.paused && s.seen, `${n}: 3/4 ${s.w}`); await p.waitForTimeout(500); await shot(p, n, 'f3');
     s = await tapRing(p); ok(s.n === '4/4' && !s.paused, `${n}: 4/4 ${s.w}, the clock runs`); await p.waitForTimeout(1500); await shot(p, n, 'f4');
+    /* 24 Dec: a newcomer reaches the gate in the middle of it: the lesson steps aside, the card can be answered by hand, the fight goes on */
+    await p.evaluate(() => { window.__fn = 0; ZH.showEventPopup({ live: ZH.S.sv[0], short: 'Noah wants in', buttons: [{ label: 'Welcome', fn: () => { window.__fn = 1; } }] }); }); await p.waitForTimeout(700); const les = () => p.evaluate(() => getComputedStyle(document.getElementById('lesCard')).display !== 'none'); const up = await les();
+    const wb = await p.locator('#eventModal .lcBtns button').boundingBox(); await p.mouse.click(wb.x + wb.width / 2, wb.y + wb.height / 2); await p.waitForTimeout(600); s = await st(p); ok(!up && await les() && s.n === '4/4' && !s.paused && await p.evaluate(() => window.__fn === 1), `${n}: a newcomer in the middle of the fight can be answered, and it goes on`);
     let t = 0, low = 1; for (; t < 7200; t += 60) { const r = await p.evaluate(() => { if (!ZH.menuPaused()) ZH.step(60); return { end: !!document.querySelector('#lesCard.end'), left: ZH.S.z.filter((z) => z.tut && z.hp > 0).length, card: (document.querySelector('#eventModal .evBox') || {}).textContent, low: Math.min(...ZH.S.sv.map((q) => q.hp / q.max)) }; }); if (r.card) { ok(false, `${n}: a card opened over the fight: ${r.card.slice(0, 60)}`); break; } low = Math.min(low, r.low); if (r.end) break; await p.waitForTimeout(r.left ? 30 : 400); }
     s = await st(p); const left = await p.evaluate(() => ZH.S.z.filter((z) => z.tut && z.hp > 0).length); ok(/Take command/.test(s.w || '') && s.paused && !left, `${n}: all five down after about ${Math.round(t / 60)} s, lowest health ${Math.round(low * 100)}%: ${s.w}`); await shot(p, n, 'f5');
     await p.click('#lesPlay'); await p.waitForTimeout(400);
