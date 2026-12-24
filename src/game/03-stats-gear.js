@@ -233,10 +233,11 @@ function supPop() {   /* tap the bag: a small list of the supplies with names, c
   pop.querySelector('.supInv').onclick = (e) => { e.stopPropagation(); supClose(); showStash(); };
 }
 document.addEventListener('click', (e) => { if (document.getElementById('supPop') && !e.target.closest('#supPop, #plaque .bagChip')) supClose(); }, { capture: true });
-function ammoAlert(dry) {
-  const g = gunners().length; if (!g) return;
-  if (dry) note('critical', '🔸 Out of ammo: gunners are clubbing with empty guns. Make rounds at an Ammo Bench or loot the Military Checkpoint.', { key: 'dryammo', icon: '🔸', live: () => gunners().some((q) => q.dry) });   /* W147's extra: the row goes by itself once no gunner is clubbing with an empty gun (rounds came in, or they changed weapon) */
-  else if ((S.ammo || 0) < 8 * g) note('important', `🔸 Low ammo: ${Math.floor(S.ammo || 0)} rounds for ${g} gunner${g > 1 ? 's' : ''}. Tonight could run dry.`, { key: 'lowammo', icon: '🔸' });
+function ammoAlert(dry) {   /* while ammo making waits for scrap (ammoWaits, 11-town.js) that comes first: a phone shows only the start of an alert */
+  const g = gunners().length; if (!g) return; const why = () => (ammoWaits() ? `needs over ${ammoFloor()} scrap to make more. That much is kept for upkeep.` : '');
+  const out = () => '🔸 Out of ammo: ' + (why() || 'gunners are clubbing with empty guns. Make rounds at an Ammo Bench or loot the Military Checkpoint.');
+  if (dry) note('critical', out(), { key: 'dryammo', icon: '🔸', dyn: out, live: () => gunners().some((q) => q.dry) });   /* W147's extra: the row goes by itself once no gunner is clubbing with an empty gun (rounds came in, or they changed weapon) */
+  else if ((S.ammo || 0) < 8 * g) note('important', '🔸 Low ammo: ' + (why() || `${Math.floor(S.ammo || 0)} rounds for ${g} gunner${g > 1 ? 's' : ''}. Tonight could run dry.`), { key: 'lowammo', icon: '🔸' });
 }
 const RANGE = { pistol: 4, revolver: 4.2, shotgun: 3, smg: 4.2, rifle: 6, assault: 5.2, bow: 5, crossbow: 5.5 };   /* V2.33: ranged weapons fire from a distance (tiles) */
 const MELEE_R = (.45), ZREACH = (.45);   /* V3D.12: 3D bodies are bigger than the sprites; at .9 a bat swung at air two body-lengths away */
