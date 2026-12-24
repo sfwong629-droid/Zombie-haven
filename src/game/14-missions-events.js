@@ -354,9 +354,16 @@ const STORY = {
   gift: { cond: () => true, w: 1.5, run: () => { const e = TOWN_EVENT_DEFS[Math.floor(rnd() * TOWN_EVENT_DEFS.length)]; if (e.food) S.food += e.food; if (e.water) S.water += e.water; if (e.mat) S.mat += e.mat; if (e.ren) renownGain(e.ren, e.name); const g = []; if (e.food) g.push('+' + e.food + ' food'); if (e.water) g.push('+' + e.water + ' water'); if (e.mat) g.push('+' + e.mat + ' scrap'); if (e.ren) g.push('+' + e.ren + ' renown'); result(e.name.toUpperCase(), e.text, g.join(' · ')); ui(); } },
 };
 /* Claude's playtest, 24 Dec: a stray dog, a radio signal, "Today: Maya and Ben", Memories and "Update ready" opened over a breached gate with people bleeding out.
-   They wait while zombies are in or at the town or somebody is down. The day's event waits 8 game hours at most (S.evWait counts looks, about 17 to the hour). */
-const townBusy = () => cmdFoes().length > 0 || S.sv.some((q) => q.mode === 'down');
-function townEventTick() { if (tick % 24000 === 0 && tick > 0) S.evWait = 1; if (!S.evWait || tick % 60) return; if (townBusy() && ++S.evWait < 134) return; delete S.evWait; triggerTownEvent(); }
+   They wait while zombies in or at the town are after somebody or at a wall or a building, or somebody is down; one that only wanders about nearby is no fight (the
+   auditor: with those counted the test towns were "busy" 86 to 99% of the time and nothing ever came). Nothing waits longer than 8 game hours: S.evWait (the day's
+   event), S.updOwe (Update ready) and S.memOwe (Memories) count the looks, about 17 to the hour. */
+const FIGHT_MODES = new Set(['zattack', 'zchase', 'zbreak', 'zbash', 'zdig', 'zleap', 'zfuse']);
+const townBusy = () => S.sv.some((q) => q.mode === 'down') || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));
+const waitOver = (k) => { if (!S[k] || (townBusy() && ++S[k] < 134)) return false; delete S[k]; return true; };
+function townEventTick() {
+  if (tick % 24000 === 0 && tick > 0) S.evWait = 1; if (tick % 60) return;
+  if (waitOver('evWait')) triggerTownEvent(); if (waitOver('memOwe')) memWeek(true); if (waitOver('updOwe') && S.rankReady) updReady();
+}
 function triggerTownEvent() {   /* once a day: a due chain step first, else a random eligible event */
   S.storyQ = S.storyQ || []; const due = S.storyQ.find((q) => q.day <= S.day && !(q.id === 'toll3' && bossNear()));   /* 3D.252: the Toll Collector waits out a boss day */
   if (due) { S.storyQ = S.storyQ.filter((q) => q !== due); STORY[due.id] && STORY[due.id].run(); return; }
@@ -464,7 +471,7 @@ function nextEventPopup() {
   }
   if ((e.stage)) {   /* V3D.12: DV2-style stage card */
     m.innerHTML = `<div class="evBox frame stageCard"><div class="evTitle">${e.stage.head || 'News'}</div>${stageHtml(e.stage)}<div class="evLine">${e.short || e.title}</div>${e.chips ? `<div class="evChips">${e.chips.map((c) => `<span>${c}</span>`).join('')}</div>` : ''}${bt.map((b, i) => `<button class="act${bt.length === 1 || b.rec ? ' go' : ''} out" data-i="${i}"${i === 0 ? ' id="eventOk"' : ''}${b.disabled ? ' disabled' : ''}>${b.label}</button>`).join('')}</div>`; const t0 = performance.now(), hold = e.hold && (!navigator.webdriver || window.ZH_HOLD) ? e.hold : 0;   /* 24 Dec: a death card that opens under a finger busy with the fight is not closed by that tap */
-    m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { if (performance.now() - t0 < hold) return; const b = bt[+el.dataset.i]; m.innerHTML = ''; modalOpen = false; if (b && b.fn) b.fn(); nextEventPopup(); }; });
+    m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { if (performance.now() - Math.max(t0, rvShut) < hold) return; const b = bt[+el.dataset.i]; m.innerHTML = ''; modalOpen = false; if (b && b.fn) b.fn(); nextEventPopup(); }; });
     SFX(e.stage.scene === 'sad' || e.stage.scene === 'danger' ? 'alarm' : 'event'); return;
   }
   m.innerHTML = `<div class="evBox frame${e.x ? ' hasX' : ''}">${e.x ? '<button class="evX" aria-label="Close">×</button>' : ''}<div class="evTitle out">${e.title}</div><div class="evText">${e.text}</div>${e.gains ? `<div class="evGain">${e.gains}</div>` : ''}${bt.map((b, i) => `<button class="act${bt.length === 1 || b.rec ? ' go' : ''} out" data-i="${i}"${i === 0 ? ' id="eventOk"' : ''}${b.disabled ? ' disabled' : ''}>${b.label}</button>`).join('')}</div>`;
@@ -591,9 +598,8 @@ function updReady() {
 }
 function checkRank() {
   const c = rankConds(); if (!c) return; lvStepCheck(c); const ok = c.every((r) => r.ok);
-  if (S.updOwe && !townBusy()) { delete S.updOwe; if (S.rankReady && ok) updReady(); }
   if (ok && !S.rankReady && !S.lvUp) { S.rankReady = true; if (phoneOn()) { if (townBusy()) S.updOwe = 1; else updReady(); } else { banner('🏡 THE HAVEN CAN REACH LEVEL ' + ((S.lvl || 1) + 1)); say('Ready for the next level: open Upgrade (tap the Renown wheel or Town) to start it.', true); } }
-  if (!ok) S.rankReady = false; ui();
+  if (!ok) { S.rankReady = false; delete S.updOwe; } ui();
 }
 function upgradeTown() {   /* 3D.104 starts the level-up timer; the level arrives when it runs out */
   const c = rankConds(); if (!c || !c.every((r) => r.ok) || S.lvUp) return false; const to = (S.lvl || 1) + 1;

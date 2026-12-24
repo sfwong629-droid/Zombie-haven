@@ -161,7 +161,7 @@ function memAdd(k, t, sub, o) { S.mem = S.mem || []; S.mem.push(Object.assign({ 
 function memMorning(L, k, lost, joined) {
   try { S.memN = S.memN || []; const best = Object.entries(L.by || {}).sort((a, b) => b[1] - a[1])[0]; S.memN.push({ d: L.day != null ? L.day : S.day - 1, k, id: best ? +best[0] : null, n: best ? best[1] : 0 }); if (S.memN.length > 60) S.memN.splice(0, S.memN.length - 60);
     { const ids = allIds(), knew = S.memPpl || ids.filter((id) => { const q = S.sv.find((x) => x.id === id); return !q || (S.day <= 2 ? !!HV_CAST[q.name] : !joined.includes(q.name)); });   /* 24 Dec: only people who came between 20:00 and 06:00 were counted ("0 joined" in a week with four) */
-      for (const q of S.sv) if (!knew.includes(q.id) && !(q.parents || []).length) memAdd('joined', `${q.name} joined`, q.job, { id: q.id }); S.memPpl = ids; }
+      for (const q of S.sv) if (!knew.includes(q.id) && !(q.parents || []).length) memAdd('joined', `${q.name} joined`, q.job, { id: q.id }); S.memPpl = [...new Set(knew.concat(ids))]; }   /* one taken away and brought home has not joined again */
     for (const f of (S.fallen || []).slice(-lost)) if (lost) memAdd('lost', f.name, `${f.job || ''}${f.l ? ' · level ' + f.l : ''}`);
     S.memKinds = S.memKinds || null; const kinds = [...new Set(world.buildings.filter((b) => !b.burnt && !b.upg && DEFS[b.type]).map((b) => b.type))];
     if (S.memKinds) { for (const t of kinds) if (!S.memKinds.includes(t)) { S.memKinds.push(t); memAdd('build', `First ${DEFS[t].name}`, '', { b: t }); } } else S.memKinds = kinds;
@@ -177,7 +177,7 @@ function memSlides(w) {
   sl.push({ k: 'end', t: `Week ${w}`, s: '', rows: [[`${S.sv.length}`, 'people'], [`${world.buildings.filter((b) => !b.burnt).length}`, 'buildings'], [`${kills}`, 'put down'], [`${joined}`, 'joined']], joke: ['Same time next week. Bring snacks.', 'Nobody looked at the camera. Classic.', 'Filed under: we\'re still here.', 'Photos by whoever was holding the torch.'][w % 4] });
   return { w, sl };
 }
-function memWeek() { const w = Math.floor((S.day - 1) / 7); if (!phoneOn() || w < 1 || S.memShown === w || townBusy()) return;   /* in a fight it waits for the next morning */ S.memShown = w; const W = memSlides(w); if (W.sl.length < 4) return; showEventPopup({ title: 'Memories', mem: W, buttons: [{ label: 'Close' }] }); }
+function memWeek(now) { const w = Math.floor((S.day - 1) / 7); if (!phoneOn() || w < 1 || S.memShown === w) return; if (!now && townBusy()) { S.memOwe = 1; return; }   /* in a fight it waits (townEventTick) */ S.memShown = w; const W = memSlides(w); if (W.sl.length < 4) return; showEventPopup({ title: 'Memories', mem: W, buttons: [{ label: 'Close' }] }); }
 const MEM_TINT = { cover: ['#4a82c8', '#2b4f80'], joined: ['#c75f80', '#7a3550'], lost: ['#5a5f6a', '#2c2f36'], level: ['#cf9a3d', '#7d5a1c'], ally: ['#4f9c5e', '#2b5a34'], banner: ['#cb7a42', '#7a4520'], build: ['#cb7a42', '#6e3f1d'], night: ['#3c4b7a', '#151b30'], end: ['#8373bd', '#3f3570'] };
 const MEM_SIGN = { cover: 'town', level: 'town', build: 'build', joined: 'people', ally: 'moMsg', banner: 'explore', end: 'moMem' };
 function memPic(x) {

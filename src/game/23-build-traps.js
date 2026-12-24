@@ -182,7 +182,7 @@ function tryWall(x, y, type) {
 function checkPerimeter() {
   const p = Wd.perimeter(world); if (world.edges && [...world.edges.values()].some((e) => e.open)) return p;   /* a pushed gate has its own alert; it is not a hole in the wall */ if (p.sealed && !S.sealed) { note('important', '🛡 PERIMETER SEALED', { log: 'The perimeter is sealed. Zombies must break through.' }); }
   if (!p.sealed && S.sealed) { note('important', '⚠ PERIMETER OPEN', { log: p.ring ? `The wall closes, but only ${p.inside} of ${p.total} buildings are inside it.` : 'The perimeter is open: zombies can walk in through a gap.' }); }
-  const shut = !LES && !!shutIn(); if (shut && !S.shutIn) note('important', '🚪 YOUR WALL HAS NO GATE', { log: 'A closed wall has no gate: the people inside can\'t get out. Swap a piece of it for a Gate.' });
+  const shut = !LES && !!shutIn(); if (shut && !S.shutIn) note('important', hasGate() ? '🚪 A YARD HAS NO GATE' : '🚪 YOUR WALL HAS NO GATE', { log: 'A closed wall has no gate: the people inside can\'t get out. Swap a piece of it for a Gate.' });
   S.shutIn = shut; S.sealed = p.sealed; return p;
 }
 /* Whole-game review, 24 Dec: Fix on the wall gaps closed the last one with fence and said "Wall ring closed", in a town with no gate, so nobody
@@ -206,7 +206,7 @@ function shutIn() {
 function showNoGate() {   /* the Gate tool, with the best piece for it glowing; any other piece works too */
   const L = shutIn(); if (!L) { say('Your wall has a gate: people can get in and out.'); return; }
   startTool({ kind: 'wall', wtype: 'gate' }); objMarks = { spots: L.slice(0, 1), gaps: 1, gate: true, until: Infinity, t: performance.now() }; if (L.length) { const p = gapAt(L[0]); centerOn(p.x, p.y); } if (edgeOn()) edgePlanBar();
-  say(`Your wall has no gate, so the people inside can't get out. Tap ${L.length ? 'the glowing piece, or any other,' : 'a piece of the wall'}${edgeOn() ? ' then Confirm.' : '.'}`, true);
+  say(`${hasGate() ? 'One of your yards' : 'Your wall'} has no gate, so the people inside can't get out. Tap ${L.length ? 'the glowing piece, or any other,' : 'a piece of the wall'}${edgeOn() ? ' then Confirm.' : '.'}`, true);
 }
 /* ---------------- 3D.76 traps (3D.100: anywhere open, not only outside the wall ring), they wear out and are re-armed with scrap (a choice made before the night) ---------------- */
 const TRAP_DEFS = {

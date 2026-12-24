@@ -288,9 +288,9 @@ const FAMRES = (fam) => fam === 'pallet' ? 'wood' : fam === 'water' || fam === '
 /* 24 Dec (Claude's playtest: "Water: Plenty" with 5 water in store and people dying of thirst): the words look at what is in store first, then at the daily balance */
 function supplyWord(k, d, net, wide) {
   const n = S[k] || 0, day = rationNeed()[k === 'food' ? 'f' : 'w'], up = d === Infinity || net >= 0;
-  if (n < 1) return 'None left'; if (up && n >= day) return wide ? 'Stable' : 'Plenty'; if (up) return 'Low'; if (d < 1 || n < day) return wide ? 'Under a day left' : 'Under a day';
+  if (n < 1) return 'None left'; if (up && n >= day) return wide ? 'Stable' : 'Plenty'; if (up) return 'Low'; if (d < 1) return wide ? 'Under a day left' : 'Under a day';
   return `${wide ? 'Enough for ' : ''}${Math.floor(d)} day${Math.floor(d) === 1 ? '' : 's'}`; }
-const supplyLow = (k, d, net) => (S[k] || 0) < Math.max(1, rationNeed()[k === 'food' ? 'f' : 'w']) || (net < 0 && d < 2);
+const supplyLow = (k, d, net) => (S[k] || 0) < 1 || (d === Infinity || net >= 0 ? (S[k] || 0) < rationNeed()[k === 'food' ? 'f' : 'w'] : d < 2);
 function supplyStats() {         // per-day picture for the Town panel and the rank conditions (V2.35: from econ(), so every screen shows the same numbers)
   const e = econ(), need = rationNeed().f * 2, wUse = e.water.consumers.filter((q) => q.b).reduce((a, q) => a + q.v, 0);
   return { need, fIn: e.food.prod, wIn: e.water.prod, wUse, fNet: e.food.net, wNet: e.water.net, fDays: e.food.days, wDays: e.water.days };

@@ -1424,7 +1424,7 @@ function memAdd(k, t, sub, o) { S.mem = S.mem || []; S.mem.push(Object.assign({ 
 function memMorning(L, k, lost, joined) {
   try { S.memN = S.memN || []; const best = Object.entries(L.by || {}).sort((a, b) => b[1] - a[1])[0]; S.memN.push({ d: L.day != null ? L.day : S.day - 1, k, id: best ? +best[0] : null, n: best ? best[1] : 0 }); if (S.memN.length > 60) S.memN.splice(0, S.memN.length - 60);
     { const ids = allIds(), knew = S.memPpl || ids.filter((id) => { const q = S.sv.find((x) => x.id === id); return !q || (S.day <= 2 ? !!HV_CAST[q.name] : !joined.includes(q.name)); });   /* 24 Dec: only people who came between 20:00 and 06:00 were counted ("0 joined" in a week with four) */
-      for (const q of S.sv) if (!knew.includes(q.id) && !(q.parents || []).length) memAdd('joined', `${q.name} joined`, q.job, { id: q.id }); S.memPpl = ids; }
+      for (const q of S.sv) if (!knew.includes(q.id) && !(q.parents || []).length) memAdd('joined', `${q.name} joined`, q.job, { id: q.id }); S.memPpl = [...new Set(knew.concat(ids))]; }   /* one taken away and brought home has not joined again */
     for (const f of (S.fallen || []).slice(-lost)) if (lost) memAdd('lost', f.name, `${f.job || ''}${f.l ? ' · level ' + f.l : ''}`);
     S.memKinds = S.memKinds || null; const kinds = [...new Set(world.buildings.filter((b) => !b.burnt && !b.upg && DEFS[b.type]).map((b) => b.type))];
     if (S.memKinds) { for (const t of kinds) if (!S.memKinds.includes(t)) { S.memKinds.push(t); memAdd('build', `First ${DEFS[t].name}`, '', { b: t }); } } else S.memKinds = kinds;
@@ -1440,7 +1440,7 @@ function memSlides(w) {
   sl.push({ k: 'end', t: `Week ${w}`, s: '', rows: [[`${S.sv.length}`, 'people'], [`${world.buildings.filter((b) => !b.burnt).length}`, 'buildings'], [`${kills}`, 'put down'], [`${joined}`, 'joined']], joke: ['Same time next week. Bring snacks.', 'Nobody looked at the camera. Classic.', 'Filed under: we\'re still here.', 'Photos by whoever was holding the torch.'][w % 4] });
   return { w, sl };
 }
-function memWeek() { const w = Math.floor((S.day - 1) / 7); if (!phoneOn() || w < 1 || S.memShown === w || townBusy()) return;   /* in a fight it waits for the next morning */ S.memShown = w; const W = memSlides(w); if (W.sl.length < 4) return; showEventPopup({ title: 'Memories', mem: W, buttons: [{ label: 'Close' }] }); }
+function memWeek(now) { const w = Math.floor((S.day - 1) / 7); if (!phoneOn() || w < 1 || S.memShown === w) return; if (!now && townBusy()) { S.memOwe = 1; return; }   /* in a fight it waits (townEventTick) */ S.memShown = w; const W = memSlides(w); if (W.sl.length < 4) return; showEventPopup({ title: 'Memories', mem: W, buttons: [{ label: 'Close' }] }); }
 const MEM_TINT = { cover: ['#4a82c8', '#2b4f80'], joined: ['#c75f80', '#7a3550'], lost: ['#5a5f6a', '#2c2f36'], level: ['#cf9a3d', '#7d5a1c'], ally: ['#4f9c5e', '#2b5a34'], banner: ['#cb7a42', '#7a4520'], build: ['#cb7a42', '#6e3f1d'], night: ['#3c4b7a', '#151b30'], end: ['#8373bd', '#3f3570'] };
 const MEM_SIGN = { cover: 'town', level: 'town', build: 'build', joined: 'people', ally: 'moMsg', banner: 'explore', end: 'moMem' };
 function memPic(x) {
@@ -5548,9 +5548,9 @@ const FAMRES = (fam) => fam === 'pallet' ? 'wood' : fam === 'water' || fam === '
 /* 24 Dec (Claude's playtest: "Water: Plenty" with 5 water in store and people dying of thirst): the words look at what is in store first, then at the daily balance */
 function supplyWord(k, d, net, wide) {
   const n = S[k] || 0, day = rationNeed()[k === 'food' ? 'f' : 'w'], up = d === Infinity || net >= 0;
-  if (n < 1) return 'None left'; if (up && n >= day) return wide ? 'Stable' : 'Plenty'; if (up) return 'Low'; if (d < 1 || n < day) return wide ? 'Under a day left' : 'Under a day';
+  if (n < 1) return 'None left'; if (up && n >= day) return wide ? 'Stable' : 'Plenty'; if (up) return 'Low'; if (d < 1) return wide ? 'Under a day left' : 'Under a day';
   return `${wide ? 'Enough for ' : ''}${Math.floor(d)} day${Math.floor(d) === 1 ? '' : 's'}`; }
-const supplyLow = (k, d, net) => (S[k] || 0) < Math.max(1, rationNeed()[k === 'food' ? 'f' : 'w']) || (net < 0 && d < 2);
+const supplyLow = (k, d, net) => (S[k] || 0) < 1 || (d === Infinity || net >= 0 ? (S[k] || 0) < rationNeed()[k === 'food' ? 'f' : 'w'] : d < 2);
 function supplyStats() {         // per-day picture for the Town panel and the rank conditions (V2.35: from econ(), so every screen shows the same numbers)
   const e = econ(), need = rationNeed().f * 2, wUse = e.water.consumers.filter((q) => q.b).reduce((a, q) => a + q.v, 0);
   return { need, fIn: e.food.prod, wIn: e.water.prod, wUse, fNet: e.food.net, wNet: e.water.net, fDays: e.food.days, wDays: e.water.days };
@@ -7000,7 +7000,7 @@ function hvHead() {   /* the chat head over the town, above the dock */
   if (H && H.headBack && !hvIsOpen()) { if (H.headBack === H.cur && !(H.doneK && H.doneK[H.cur]) && !S.hvShow) H.head = 1; H.headBack = 0; }   /* 17 Dec: an ask that came in while you read the thread waits over the town when you shut it */
   if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel || hvCmd() || hvSiteUp(H.cur)) { if (el) el.remove(); return; }   /* 3D.618 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
-  const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '');   /* 3D.539: the ask, not the last text */
+  const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '') + '|' + hvBy(T.who);   /* 3D.539: the ask, not the last text */
   const d0 = $('lmenu'); if (d0) { const t0 = d0.getBoundingClientRect().top; if (t0 > 0) el.style.bottom = Math.round(innerHeight - t0 + 10) + 'px'; }
   if (el.dataset.sig === sig) return; el.dataset.sig = sig;   /* only redraw when the text changes */
   el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace(hvBy(T.who), 40)}<span class="t">${esc(last ? last.t : T.t)}<small>${esc(hvBy(T.who))} · The Haven</small></span></button><span class="hvBs">${T.how ? '<button id="hvHow">how?</button>' : ''}${T.show ? '<button class="go" id="hvShowB">Show me</button>' : '<button id="hvOk">ok</button>'}</span>`;
@@ -7299,7 +7299,7 @@ function advisorTips() {
   for (const b of world.buildings) { const d = DEFS[b.type]; if (!d.slot || b.staff || !FAMRES(d.fam)) continue; const free = S.sv.find((q) => (STAFF_JOBS[d.fam] || []).includes(q.job) && !q.post && q.hp > 0); add('staff' + b.x + ',' + b.y, 60, '👷', free ? `${d.name} has no worker: ${free.name} could take it` : `${d.name} has no ${(STAFF_JOBS[d.fam] || []).join(' or ')}: change someone's profession`, () => showBuildingInfo(b, 'overview')); }
   if (!S.lvUp && (S.rankReady || (rankConds() && rankConds().every((r) => r.ok)))) add('rank',   /* 3D.478 bug B45: not while the level-up is already running */ 85, '⭐', 'The Haven can reach the next level', () => showUpgrade('rank'));
   if (wallCount() >= 8 && !Wd.perimeter(world).sealed) { const g = gapCount(); if (g.n) add('gaps', 45, '🧱', `Your wall ring has ${g.txt} gap${g.n > 1 ? 's' : ''}`, () => showGaps()); }
-  if (!LES && shutIn()) add('noGate', 88, '🚪', 'Your wall has no gate: people inside can\'t get out', () => showNoGate());
+  if (!LES && shutIn()) add('noGate', 88, '🚪', (hasGate() ? 'A walled yard has no gate' : 'Your wall has no gate') + ': people inside can\'t get out', () => showNoGate());
   { const n = unhoused().length, c = campCap(), eb = world.buildings.filter((b) => isHousing(b) && !b.burnt && (b.res || []).length < cap(b));   /* 3D.30 housing */
     if (n && eb.length) add('emptyBeds', 55, '🛏', `${eb.reduce((a, b) => a + cap(b) - (b.res || []).length, 0)} empty bed${eb.length > 1 || cap(eb[0]) - (eb[0].res || []).length > 1 ? 's' : ''}: choose who moves in`, () => showResidents(eb[0]));
     else if (c && n > c) add('campFull', 65, '⛺', `Camp is over capacity: ${n}/${c}. Build housing`, () => { bCat = 'live'; showBuild(); }); }
@@ -8041,9 +8041,16 @@ const STORY = {
   gift: { cond: () => true, w: 1.5, run: () => { const e = TOWN_EVENT_DEFS[Math.floor(rnd() * TOWN_EVENT_DEFS.length)]; if (e.food) S.food += e.food; if (e.water) S.water += e.water; if (e.mat) S.mat += e.mat; if (e.ren) renownGain(e.ren, e.name); const g = []; if (e.food) g.push('+' + e.food + ' food'); if (e.water) g.push('+' + e.water + ' water'); if (e.mat) g.push('+' + e.mat + ' scrap'); if (e.ren) g.push('+' + e.ren + ' renown'); result(e.name.toUpperCase(), e.text, g.join(' · ')); ui(); } },
 };
 /* Claude's playtest, 24 Dec: a stray dog, a radio signal, "Today: Maya and Ben", Memories and "Update ready" opened over a breached gate with people bleeding out.
-   They wait while zombies are in or at the town or somebody is down. The day's event waits 8 game hours at most (S.evWait counts looks, about 17 to the hour). */
-const townBusy = () => cmdFoes().length > 0 || S.sv.some((q) => q.mode === 'down');
-function townEventTick() { if (tick % 24000 === 0 && tick > 0) S.evWait = 1; if (!S.evWait || tick % 60) return; if (townBusy() && ++S.evWait < 134) return; delete S.evWait; triggerTownEvent(); }
+   They wait while zombies in or at the town are after somebody or at a wall or a building, or somebody is down; one that only wanders about nearby is no fight (the
+   auditor: with those counted the test towns were "busy" 86 to 99% of the time and nothing ever came). Nothing waits longer than 8 game hours: S.evWait (the day's
+   event), S.updOwe (Update ready) and S.memOwe (Memories) count the looks, about 17 to the hour. */
+const FIGHT_MODES = new Set(['zattack', 'zchase', 'zbreak', 'zbash', 'zdig', 'zleap', 'zfuse']);
+const townBusy = () => S.sv.some((q) => q.mode === 'down') || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));
+const waitOver = (k) => { if (!S[k] || (townBusy() && ++S[k] < 134)) return false; delete S[k]; return true; };
+function townEventTick() {
+  if (tick % 24000 === 0 && tick > 0) S.evWait = 1; if (tick % 60) return;
+  if (waitOver('evWait')) triggerTownEvent(); if (waitOver('memOwe')) memWeek(true); if (waitOver('updOwe') && S.rankReady) updReady();
+}
 function triggerTownEvent() {   /* once a day: a due chain step first, else a random eligible event */
   S.storyQ = S.storyQ || []; const due = S.storyQ.find((q) => q.day <= S.day && !(q.id === 'toll3' && bossNear()));   /* 3D.252: the Toll Collector waits out a boss day */
   if (due) { S.storyQ = S.storyQ.filter((q) => q !== due); STORY[due.id] && STORY[due.id].run(); return; }
@@ -8151,7 +8158,7 @@ function nextEventPopup() {
   }
   if ((e.stage)) {   /* V3D.12: DV2-style stage card */
     m.innerHTML = `<div class="evBox frame stageCard"><div class="evTitle">${e.stage.head || 'News'}</div>${stageHtml(e.stage)}<div class="evLine">${e.short || e.title}</div>${e.chips ? `<div class="evChips">${e.chips.map((c) => `<span>${c}</span>`).join('')}</div>` : ''}${bt.map((b, i) => `<button class="act${bt.length === 1 || b.rec ? ' go' : ''} out" data-i="${i}"${i === 0 ? ' id="eventOk"' : ''}${b.disabled ? ' disabled' : ''}>${b.label}</button>`).join('')}</div>`; const t0 = performance.now(), hold = e.hold && (!navigator.webdriver || window.ZH_HOLD) ? e.hold : 0;   /* 24 Dec: a death card that opens under a finger busy with the fight is not closed by that tap */
-    m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { if (performance.now() - t0 < hold) return; const b = bt[+el.dataset.i]; m.innerHTML = ''; modalOpen = false; if (b && b.fn) b.fn(); nextEventPopup(); }; });
+    m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { if (performance.now() - Math.max(t0, rvShut) < hold) return; const b = bt[+el.dataset.i]; m.innerHTML = ''; modalOpen = false; if (b && b.fn) b.fn(); nextEventPopup(); }; });
     SFX(e.stage.scene === 'sad' || e.stage.scene === 'danger' ? 'alarm' : 'event'); return;
   }
   m.innerHTML = `<div class="evBox frame${e.x ? ' hasX' : ''}">${e.x ? '<button class="evX" aria-label="Close">×</button>' : ''}<div class="evTitle out">${e.title}</div><div class="evText">${e.text}</div>${e.gains ? `<div class="evGain">${e.gains}</div>` : ''}${bt.map((b, i) => `<button class="act${bt.length === 1 || b.rec ? ' go' : ''} out" data-i="${i}"${i === 0 ? ' id="eventOk"' : ''}${b.disabled ? ' disabled' : ''}>${b.label}</button>`).join('')}</div>`;
@@ -8278,9 +8285,8 @@ function updReady() {
 }
 function checkRank() {
   const c = rankConds(); if (!c) return; lvStepCheck(c); const ok = c.every((r) => r.ok);
-  if (S.updOwe && !townBusy()) { delete S.updOwe; if (S.rankReady && ok) updReady(); }
   if (ok && !S.rankReady && !S.lvUp) { S.rankReady = true; if (phoneOn()) { if (townBusy()) S.updOwe = 1; else updReady(); } else { banner('🏡 THE HAVEN CAN REACH LEVEL ' + ((S.lvl || 1) + 1)); say('Ready for the next level: open Upgrade (tap the Renown wheel or Town) to start it.', true); } }
-  if (!ok) S.rankReady = false; ui();
+  if (!ok) { S.rankReady = false; delete S.updOwe; } ui();
 }
 function upgradeTown() {   /* 3D.104 starts the level-up timer; the level arrives when it runs out */
   const c = rankConds(); if (!c || !c.every((r) => r.ok) || S.lvUp) return false; const to = (S.lvl || 1) + 1;
@@ -8952,7 +8958,7 @@ function liveCall(id) {   /* an incoming video call from the squad; false if it 
 function lvPlay(id, rec, back) {   /* the call full screen (B); rec: watching it again from The Haven */
   const C = LIVE_CALLS[id]; if (!C) return; const old = $('lvBox'); if (old) old.remove(); closeP();
   LV = { id, st: 'full', rec, t0: performance.now(), back }; const box = document.createElement('div'); box.id = 'lvBox'; box.className = 'lvF lvFull';
-  box.innerHTML = `${lvPic(C)}<div class="lvTop"><span class="lvLive${rec ? ' rec' : ''}">${rec ? 'VIDEO' : 'LIVE'}</span><b>${esc(hvBy(C.who))}</b><small id="lvT">0:00</small></div><div class="lvCap" id="lvCap"></div><div class="lvCtl"><button id="lvMute" aria-label="Mute"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button><button id="lvEnd" class="end" aria-label="End"><svg viewBox="0 0 24 24" width="26" height="26" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="lvSmall" aria-label="Make it small"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M14 10l6-6M20 9V4h-5M10 14l-6 6M4 15v5h5"/></svg></button></div><div class="lvPipT"><span class="lvLive${rec ? ' rec' : ''}">${rec ? 'VIDEO' : 'LIVE'}</span><b>${esc(C.who)}</b></div>`;
+  box.innerHTML = `${lvPic(C)}<div class="lvTop"><span class="lvLive${rec ? ' rec' : ''}">${rec ? 'VIDEO' : 'LIVE'}</span><b>${esc(hvBy(C.who))}</b><small id="lvT">0:00</small></div><div class="lvCap" id="lvCap"></div><div class="lvCtl"><button id="lvMute" aria-label="Mute"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M17 9l4 6M21 9l-4 6"/></svg></button><button id="lvEnd" class="end" aria-label="End"><svg viewBox="0 0 24 24" width="26" height="26" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="lvSmall" aria-label="Make it small"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M14 10l6-6M20 9V4h-5M10 14l-6 6M4 15v5h5"/></svg></button></div><div class="lvPipT"><span class="lvLive${rec ? ' rec' : ''}">${rec ? 'VIDEO' : 'LIVE'}</span><b>${esc(hvBy(C.who))}</b></div>`;
   document.body.appendChild(box); const v = box.querySelector('video');
   if (v) { v.muted = false; v.currentTime = 0; v.play && v.play().catch((e) => { if (e && e.name === 'NotAllowedError') { v.muted = true; v.play().catch(() => {}); } }); v.onended = () => lvEnd(); }
   let muted = false; $('lvMute').onclick = () => { muted = !muted; if (v) v.muted = muted; $('lvMute').classList.toggle('on', muted); };
@@ -9351,6 +9357,7 @@ function addLoot(loot, why) {   // into the stockpile, within caps
   for (const [k, v] of Object.entries(loot || {})) { if (!v) continue; const cap = k === 'food' || k === 'water' ? supplyCap() : resCap(k); const got = Math.max(0, Math.min(v, cap - (S[k] || 0))); S[k] = (S[k] || 0) + got; spill(k, v - got, why || ''); if (ECO.cur && ECO.cur[k]) flow(k, why, got); }
 }
 let revealCss = false;
+let rvShut = -1e9;   /* when the last one was closed: a card lying under it starts its own hold then */
 function lootReveal(o) {   // { title, sub, entries, note, best }: cards flip in one at a time; rare ones shine
   if (!revealCss) { revealCss = true; const st = document.createElement('style'); st.textContent = `
 #lootRev{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(30,20,12,.55);animation:lrFade .25s}
@@ -9379,7 +9386,7 @@ function lootReveal(o) {   // { title, sub, entries, note, best }: cards flip in
     + (o.note ? `<div class="lrNote">${o.note}</div>` : '') + `<button id="lrOk">Collect</button></div>`;
   document.body.appendChild(el); if (window.ZHIcons) ZHIcons.swap(el);
   E.forEach((e, i) => setTimeout(() => SFX(RARITY[e.rar].o >= 2 ? 'chime' : 'coin'), (i * step + .2) * 1000));
-  el.querySelector('#lrOk').onclick = () => { el.remove(); SFX('reward'); if (o.onClose) o.onClose(); };
+  el.querySelector('#lrOk').onclick = () => { el.remove(); rvShut = performance.now(); SFX('reward'); if (o.onClose) o.onClose(); };
 }
 /* 3D.227 (owner, 19 Nov; U42, W128, W131): the Inventory. The backpack chip on the resource bar opens it (it replaces the old Stash
    screen). Tabs: Gear (spare weapons, clothing, hats and extras as an icon grid, six to a row (3D.231), with empty slots so it reads as an
@@ -10398,9 +10405,9 @@ function shEnd(won, fled) {
   if (SHLAB && !won && !fled && !H.camp && H.units.some((u) => !u.ally) && H.units.every((u) => u.ally || u.hp <= 0)) return shKnockout(H);   /* overnight 20 Dec: the knockout, only in the Stronghold test */
   if (H.practice) { S.sh = null; shPanel(); showEventPopup({ title: won ? 'PRACTICE: CLEARED' : 'PRACTICE OVER', text: `${H.kills} enemies down in ${Math.round(H.t / 60)} s of fighting. Nothing was lost or gained.`, buttons: [{ label: 'AGAIN', fn: () => showShPractice() }, SHLAB ? { label: 'DONE', fn: () => showShPractice() } : { label: 'DONE' }] }); return; }
   const entry = (() => { for (const w of world.walls.values()) if (w.type === 'gate' && w.y < Wd.BUILD.y0) return tc(w.x, w.y + 1); return tc(7 + OFF, 7 + OFF); })();
-  const lost = [], hurt = [], loot = { ...H.loot }, lines0 = []; let recruit = null; const items = [];
+  const lost = [], gone = [], hurt = [], loot = { ...H.loot }, lines0 = []; let recruit = null; const items = [];
   for (const [i, s] of H.units.entries()) { if (s.ally) continue;   /* 3D.283 friends from a faction go home to their own people */
-    const down = s.hp <= 0; if (down && !won && rnd() < .04) { lost.push(s.name); bondsOnDeath(s); S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause: 'fell at ' + d.name, trait: s.trait }); note('important', `💀 ${s.name} did not come back from ${d.name}`); continue; }   /* 3D.165 counted like any other death */
+    const down = s.hp <= 0; if (down && !won && rnd() < .04) { lost.push(s.name); gone.push(s); logEvent(`${s.name} died: fell at ${d.name}.`); bondsOnDeath(s); S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause: 'fell at ' + d.name, trait: s.trait }); note('important', `💀 ${s.name} did not come back from ${d.name}`); continue; }   /* 3D.165 counted like any other death */
     if (down) { s.hp = Math.max(1, Math.round(s.max * .2)); hurt.push(s.name); }
     s.w = { x: entry.x + (i % 3 - 1) * .3, y: entry.y + Math.floor(i / 3) * .3 }; s.mode = 'free'; s.target = null; s.moving = false; s.reloadT = 0; s.moveTo = null; s.order = null; s.path = null; delete s.shHome; delete s.shPost; delete s.shPostDoor; delete s.shAim; s.stateTicks = 60; S.sv.push(s); if (won) gainXp(s, 10);
   }
@@ -10441,6 +10448,7 @@ function shEnd(won, fled) {
   if ((H.camp && fled) && !window.ZH_NO_REVEAL && (Object.keys(loot).length || items.length)) lootReveal({ title: 'RAID DONE', sub: `${d.icon} ${d.name}`, entries: lootEntries(loot, items.filter(Boolean)), note: lines.join('<br>') });
   else if ((won) && !window.ZH_NO_REVEAL) lootReveal({ title: H.raid ? 'RAID DONE' : 'STRONGHOLD CLEARED', sub: `${d.icon} ${d.name}`, entries: lootEntries(loot, items.filter(Boolean)), note: lines.join('<br>') });
   else showEventPopup({ title: won ? (H.raid ? 'RAID DONE' : 'STRONGHOLD CLEARED') : 'BACK HOME', text: lines.join('<br>'), buttons: [{ label: 'OK' }] });
+  for (const s of gone) obitAdd(s, 'fell at ' + d.name, { trip: d.name });
   if (!H.practice && (won || (H.camp && fled && !unseen))) paperTrip(H.dest, H.units.filter((s) => !s.ally).map((s) => s.name), true);   /* 3D.526 (W311): a stronghold's end hands out its papers like a trip (one, the next of its place's threads in order, level reached) */
   saveGame(); ui();
 }
@@ -12406,7 +12414,7 @@ function tryWall(x, y, type) {
 function checkPerimeter() {
   const p = Wd.perimeter(world); if (world.edges && [...world.edges.values()].some((e) => e.open)) return p;   /* a pushed gate has its own alert; it is not a hole in the wall */ if (p.sealed && !S.sealed) { note('important', '🛡 PERIMETER SEALED', { log: 'The perimeter is sealed. Zombies must break through.' }); }
   if (!p.sealed && S.sealed) { note('important', '⚠ PERIMETER OPEN', { log: p.ring ? `The wall closes, but only ${p.inside} of ${p.total} buildings are inside it.` : 'The perimeter is open: zombies can walk in through a gap.' }); }
-  const shut = !LES && !!shutIn(); if (shut && !S.shutIn) note('important', '🚪 YOUR WALL HAS NO GATE', { log: 'A closed wall has no gate: the people inside can\'t get out. Swap a piece of it for a Gate.' });
+  const shut = !LES && !!shutIn(); if (shut && !S.shutIn) note('important', hasGate() ? '🚪 A YARD HAS NO GATE' : '🚪 YOUR WALL HAS NO GATE', { log: 'A closed wall has no gate: the people inside can\'t get out. Swap a piece of it for a Gate.' });
   S.shutIn = shut; S.sealed = p.sealed; return p;
 }
 /* Whole-game review, 24 Dec: Fix on the wall gaps closed the last one with fence and said "Wall ring closed", in a town with no gate, so nobody
@@ -12430,7 +12438,7 @@ function shutIn() {
 function showNoGate() {   /* the Gate tool, with the best piece for it glowing; any other piece works too */
   const L = shutIn(); if (!L) { say('Your wall has a gate: people can get in and out.'); return; }
   startTool({ kind: 'wall', wtype: 'gate' }); objMarks = { spots: L.slice(0, 1), gaps: 1, gate: true, until: Infinity, t: performance.now() }; if (L.length) { const p = gapAt(L[0]); centerOn(p.x, p.y); } if (edgeOn()) edgePlanBar();
-  say(`Your wall has no gate, so the people inside can't get out. Tap ${L.length ? 'the glowing piece, or any other,' : 'a piece of the wall'}${edgeOn() ? ' then Confirm.' : '.'}`, true);
+  say(`${hasGate() ? 'One of your yards' : 'Your wall'} has no gate, so the people inside can't get out. Tap ${L.length ? 'the glowing piece, or any other,' : 'a piece of the wall'}${edgeOn() ? ' then Confirm.' : '.'}`, true);
 }
 /* ---------------- 3D.76 traps (3D.100: anywhere open, not only outside the wall ring), they wear out and are re-armed with scrap (a choice made before the night) ---------------- */
 const TRAP_DEFS = {
