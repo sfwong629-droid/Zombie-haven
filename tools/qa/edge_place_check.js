@@ -7,6 +7,7 @@
 // Serve the repo first (python3 -m http.server 8765) or set ZH_NOSERVER=1. Exit 0 ok, 1 a check failed.
 const Q = require('./lib'), path = require('path');
 (async () => { const b = await Q.launch(); const p = await Q.page(b, { expose: 'startTool, endBuildMode, project, unproject, centerOn, cam, edgeOn, wallCount' }); await Q.newGame(p); await Q.clearCards(p);
+  await p.evaluate(() => { const R = ZH3D.renderer, r0 = R.render; R.render = function () { return R.getRenderTarget() ? r0.apply(this, arguments) : undefined; }; });   /* no picture is looked at here, and the cloud draws a frame in seconds */
   const setup = await p.evaluate(() => { const S = ZH.S, W = window.ZHWorld, world = ZH.world; ZH.ARRIVE.low = ZH.ARRIVE.high = 1e9; S.z.length = 0; S.edgeWalls = true; world.walls = new Map(); world.edges = new Map(); W.bump(world); S.wood = 400; S.stone = 100; S.mat = 100;
     const B = W.BUILD; ZH.cam.z = .36; ZH.centerOn((B.x0 + B.x1 + 1) / 2, (B.y0 + B.y1 + 1) / 2 + .5); document.querySelectorAll('#eventModal button').forEach((x) => x.click());
     const hq = world.buildings[0], t = W.approachTile(hq); return { B, door: { x: t.x, y: t.y }, hq: { x: hq.x, y: hq.y, w: hq.w, h: hq.h } }; });

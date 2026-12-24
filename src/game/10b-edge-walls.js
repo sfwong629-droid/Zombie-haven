@@ -84,6 +84,7 @@ function edgeNear(wx, wy) {   /* the line nearest a point on the ground */
   return [{ s: 'v', x: fx, y: fy, d: ax }, { s: 'v', x: fx + 1, y: fy, d: 1 - ax }, { s: 'h', x: fx, y: fy, d: ay }, { s: 'h', x: fx, y: fy + 1, d: 1 - ay }].reduce((a, b) => (b.d < a.d ? b : a));
 }
 function edgeDoorOf(b) { const t = Wd.approachTile(b); return Wd.edgeOf(Math.max(b.x, Math.min(b.x + b.w - 1, t.x)), Math.max(b.y, Math.min(b.y + b.h - 1, t.y)), t.x, t.y); }
+const edgeBack = (ex, type) => (ex && ex.broken && type !== 'spk' && !edgeUpgrades(ex, type) ? ex.type : type);   /* 24 Dec: a broken stone wall or gate comes back as what it was, whatever wall is in hand (Show gaps gives Wood Fence) */
 function edgeWhy(e, type) {   /* why a wall of this type can't stand on this line, or null */
   if (type === 'spk') { const ex = world.edges && world.edges.get(Wd.ekey(e.s, e.x, e.y)); return !ex || ex.broken ? 'Spikes go on a wall that stands.' : SPK_ON.has(ex.type) ? null : `Spikes don't go on ${ex.type === 'gate' ? 'a Gate' : 'an Electric Fence'}.`; }
   const [a, b] = Wd.edgeTiles(e);
@@ -124,14 +125,14 @@ function edgeRun(a, b) {
   return out;
 }
 function draftMark(list, type) {   /* what each piece of the run would be: have (already there), new or up (paid), bad (can't), short (no money left) */
-  const wd = Wd.WALL_DEFS[type], lock = edgeLocked(type), left = {}; for (const r of ['wood', 'stone', 'mat']) left[r] = S[r] || 0; let cost = {};
+  const lock = edgeLocked(type), left = {}; for (const r of ['wood', 'stone', 'mat']) left[r] = S[r] || 0; let cost = {};
   const take = (c) => { for (const [r, v] of Object.entries(c)) if ((left[r] || 0) < v) return false; for (const [r, v] of Object.entries(c)) { left[r] -= v; cost[r] = (cost[r] || 0) + v; } return true; };
   for (const p of list) {
     const ex = world.edges.get(Wd.ekey(p.s, p.x, p.y));
-    if (edgeHas(ex, type)) { p.st = 'have'; continue; }
-    const why = lock || edgeWhy(p, type); if (why) { p.st = 'bad'; p.why = why; continue; }
-    if (ex && !edgeUpgrades(ex, type)) { p.st = 'bad'; p.why = 'Remove the ' + Wd.WALL_DEFS[ex.type].name + ' first.'; continue; }
-    p.st = take(bCost(wd)) ? (ex ? 'up' : 'new') : 'short';
+    const t = p.type = edgeBack(ex, type); if (edgeHas(ex, t)) { p.st = 'have'; continue; }
+    const why = (ex && ex.type === t ? null : lock) || edgeWhy(p, t); if (why) { p.st = 'bad'; p.why = why; continue; }
+    if (ex && !edgeUpgrades(ex, t)) { p.st = 'bad'; p.why = 'Remove the ' + Wd.WALL_DEFS[ex.type].name + ' first.'; continue; }
+    p.st = take(bCost(Wd.WALL_DEFS[t])) ? (ex ? 'up' : 'new') : 'short';
   }
   return { list, cost, type };
 }
@@ -139,7 +140,7 @@ function edgeDraftAt(a, b) { edgeDraft = a && b && (a.x !== b.x || a.y !== b.y) 
 function edgeDraftPlace() {
   const d = edgeDraft; edgeDraft = null; if (!d) return;
   const wd = Wd.WALL_DEFS[d.type]; let n = 0;
-  for (const p of d.list) { if (p.st !== 'new' && p.st !== 'up') continue; if (!canPay(bCost(wd))) break; payCost(bCost(wd)); const ex = world.edges.get(Wd.ekey(p.s, p.x, p.y)); if (ex) edgeRaise(ex, d.type); else putEdge(p.s, p.x, p.y, d.type); S.wallMine = 1; n++; }
+  for (const p of d.list) { if (p.st !== 'new' && p.st !== 'up') continue; const c = bCost(Wd.WALL_DEFS[p.type || d.type]); if (!canPay(c)) break; payCost(c); const ex = world.edges.get(Wd.ekey(p.s, p.x, p.y)); if (ex) edgeRaise(ex, p.type || d.type); else putEdge(p.s, p.x, p.y, d.type); S.wallMine = 1; n++; }
   const sh = d.list.filter((p) => p.st === 'short').length, bad = d.list.filter((p) => p.st === 'bad');
   if (n) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); }
   say(n ? `${n} × ${wd.name} built.${sh ? ` ${sh} more need more stock.` : ''}${bad.length ? ` ${bad.length} skipped: ${bad[0].why}` : ''}` : bad.length ? bad[0].why : sh ? 'Not enough: need ' + missText(bCost(wd)) + '.' : 'Already built.');
@@ -205,7 +206,7 @@ function edgePlanBar() {
 function edgePlanTap(e, type) {
   const k = Wd.ekey(e.s, e.x, e.y), ex = world.edges.get(k);
   if (edgePlan.has(k)) { edgePlan.delete(k); edgePlanBar(); return; }
-  if (ex && ex.broken && type !== 'spk' && !edgeUpgrades(ex, type)) type = ex.type;   /* a broken stone wall or gate comes back as what it was, whatever wall is in hand (Show gaps gives Wood Fence) */
+  type = edgeBack(ex, type);
   if (edgeHas(ex, type) && lesWall()) { say(type === 'gate' ? 'That is a gate already. Tap a piece of the fence.' : 'There is fence there already. Tap an empty line.'); return; }   /* 24 Dec: the lesson never takes down what stands */
   if (edgeHas(ex, type)) { edgePlan.set(k, { s: e.s, x: e.x, y: e.y, type, op: 'del' }); edgePlanBar(); return; }
   const why = edgeWhy(e, type) || (ex && ex.type === type ? null : edgeLocked(type)); if (why) { say(why); return; }
@@ -214,7 +215,7 @@ function edgePlanTap(e, type) {
 }
 function edgeDraftToPlan() {   /* a finished drag adds its run to the plan (pieces already there or that can't stand there are left out) */
   const d = edgeDraft; edgeDraft = null; if (!d) return; let n = 0; const bad = d.list.filter((p) => p.st === 'bad');
-  for (const p of d.list) { if (p.st === 'have' || p.st === 'bad') continue; const k = Wd.ekey(p.s, p.x, p.y); if (edgePlan.has(k)) continue; edgePlan.set(k, { s: p.s, x: p.x, y: p.y, type: d.type, op: world.edges.get(k) ? 'up' : 'add' }); n++; }
+  for (const p of d.list) { if (p.st === 'have' || p.st === 'bad') continue; const k = Wd.ekey(p.s, p.x, p.y); if (edgePlan.has(k)) continue; edgePlan.set(k, { s: p.s, x: p.x, y: p.y, type: p.type || d.type, op: world.edges.get(k) ? 'up' : 'add' }); n++; }
   edgePlanBar(); if (bad.length) say(`${bad.length} left out: ${bad[0].why}`);
 }
 function edgePlanConfirm() {
@@ -224,10 +225,10 @@ function edgePlanConfirm() {
     if (edgeWhy(p, p.type) || (ex && !edgeUpgrades(ex, p.type)) || edgeHas(ex, p.type)) { edgePlan.delete(k); continue; }   /* something moved in meanwhile */
     if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { const had = ex.spk; edgeRaise(ex, p.type); if (had && !ex.spk) off++; } else putEdge(p.s, p.x, p.y, p.type); S.wallMine = 1; edgePlan.delete(k); built++; }
   if (built || down) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); } if (built && LES && lesWall()) lesPlaced();
-  const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[sel.wtype]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
+  const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[[...edgePlan.values()][0].type]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
   edgePlanBar();
 }
-function edgeGhost() { const pl = edgePlan.size ? edgePlanList().list : [], d = edgeDraft ? edgeDraft.list.map((p) => ({ ...p, type: edgeDraft.type })) : []; return pl.length || d.length ? { list: pl.concat(d) } : null; }
+function edgeGhost() { const pl = edgePlan.size ? edgePlanList().list : [], d = edgeDraft ? edgeDraft.list.map((p) => ({ type: edgeDraft.type, ...p })) : []; return pl.length || d.length ? { list: pl.concat(d) } : null; }
 /* 3D.374 W269 step 3: zombies break pieces on the lines and workers repair them, from either side (rule in 02-DECISIONS, Town, walls, building:
    "zombies break a wall piece from the tile next to it, on either side; workers repair it the same way"). Tile walls and pieces on the lines go
    through the same code: allWalls() lists both, wc() is a wall's middle, wallLive() says it still stands where it was, wallId() names it. */
