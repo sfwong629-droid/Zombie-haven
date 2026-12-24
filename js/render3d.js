@@ -721,7 +721,7 @@ function trapPiece(P, t, cx, cz, y0, swing) {   // 3D.103 one trap (also used fo
     else P.put(new THREE.TorusGeometry(.2, .015, 4, 10), '#7d7466', M4(cx, y0 + .03, cz, 0, Math.PI / 2));
   } else if (t.type === 'trench') {   // 3D.104 Fire Trench: a dark ditch of brush, glowing when armed
     P.put(box(1.4, .05, .5), '#3a2a1e', M4(cx, y0 + .02, cz, s)); for (let k = -2; k <= 2; k++) P.put(new THREE.ConeGeometry(.12, .22, 5), live ? '#8a5a2a' : '#4a3a2a', M4(cx + Math.cos(s) * k * .26, y0 + .1, cz - Math.sin(s) * k * .26));
-    if (live) P.put(box(1.3, .02, .3), FXON.burn ? '#a8401a' : '#ff8a3a', M4(cx, y0 + .06, cz, s));
+    if (live) P.put(box(1.3, .02, .3), '#a8401a', M4(cx, y0 + .06, cz, s));
   } else if (t.type === 'mine') {   // 3D.104 Land Mine: a buried disc with a pressure cap
     P.put(cyl(.24, .26, .06, 12), live ? '#5f6b3e' : '#4a4038', M4(cx, y0 + .03, cz)); if (live) P.put(cyl(.06, .06, .05, 8), '#c8a040', M4(cx, y0 + .08, cz)); else P.put(dode(.25, 0).scale(1.4, .3, 1.2), '#3a3028', M4(cx, y0 + .02, cz));
   } else if (t.type === 'lure') {   // a pole with a bell and hanging cans
@@ -2167,9 +2167,8 @@ function syncBuildings() {
 }
 
 // ---------------------------------------------------------------- construction sites (V3D.12): the building rises out of
-// the ground inside wooden scaffolding on a dug plot with a plank stack; dust puffs drift up while work goes on
+// the ground inside wooden scaffolding on a dug plot with a plank stack; dust and wood chips fly at each hammer beat
 const siteMeshes = new Map();
-const dustT = lightTex(false), dustMat = new THREE.SpriteMaterial({ map: dustT, color: 0xd8c4a0, transparent: true, depthWrite: false, opacity: .6 });
 function makeSite(st, upg) {
   const W = st.w * T, D = st.h * T, cx = (st.x + st.w / 2) * T, cz = (st.y + st.h / 2) * T, g = new THREE.Group(), wood = toon('#b98a56'), dark = toon('#8a5f36');
   const plot = new THREE.Mesh(new THREE.PlaneGeometry(W + .3, D + .3).rotateX(-Math.PI / 2), toon('#9c7444')); plot.position.y = .015; plot.receiveShadow = true; g.add(plot);
@@ -2180,9 +2179,9 @@ function makeSite(st, upg) {
   const diag = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(W, .85), .05, .06), dark); diag.position.set(0, .43, D / 2 - .05); diag.rotation.z = Math.atan2(.85, W); g.add(diag);
   for (let i = 0; i < 3; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(.9, .07, .22), i % 2 ? dark : wood); pl.position.set(W / 2 + .35, .04 + i * .075, D / 2 - .2 - i * .03); pl.rotation.y = .2 * i; pl.castShadow = true; g.add(pl); addHull(pl, .012); }
   g.position.set(cx, 0, cz); scene.add(g);
-  if (upg) { plot.visible = false; return { g, model: null, puffs: [], next: 0, upg: true }; }   // V3D.23: an upgrade gets scaffolding round the working building
+  if (upg) { plot.visible = false; return { g, model: null, next: 0, upg: true }; }   // V3D.23: an upgrade gets scaffolding round the working building
   const model = makeBuilding(st); model.scale.y = .05; scene.add(model);
-  return { g, model, puffs: [], next: 0 };
+  return { g, model, next: 0 };
 }
 const confetti = [], CONF_COL = [0xffd45c, 0xff8a5c, 0x9be2ff, 0xffb0d0, 0x8fe07a, 0xfff6c2];
 function syncSites(dt) {
@@ -2191,25 +2190,18 @@ function syncSites(dt) {
   for (const [j, at, upg] of jobs) {
     seen.add(j); let e = siteMeshes.get(j); if (!e) { e = makeSite(at, upg); siteMeshes.set(j, e); }
     const on = ready(j), k = on ? 1 - j.cons / j.dur : 0; if (e.model) e.model.scale.y = .05 + .95 * k;
-    e.next -= dt; if (on && e.next <= 0 && FXON.build) { e.next = .5 + Math.random() * .3; fxWork(at); } else if (on && e.next <= 0) { e.next = .35 + Math.random() * .4; const sp = new THREE.Sprite(dustMat.clone()); sp.position.set(e.g.position.x + (Math.random() - .5) * at.w * T, .2, e.g.position.z + (Math.random() - .5) * at.h * T); sp.scale.setScalar(.4); scene.add(sp); e.puffs.push({ sp, t: 0 }); }
-    for (let i = e.puffs.length - 1; i >= 0; i--) { const q = e.puffs[i]; q.t += dt; q.sp.position.y += dt * .5; q.sp.scale.setScalar(.4 + q.t * .7); q.sp.material.opacity = .55 * Math.max(0, 1 - q.t / 1.4); if (q.t > 1.4) { scene.remove(q.sp); q.sp.material.dispose(); e.puffs.splice(i, 1); } }
+    e.next -= dt; if (on && e.next <= 0) { e.next = .5 + Math.random() * .3; fxWork(at); }
   }
-  for (const [st, e] of siteMeshes) if (!seen.has(st)) { scene.remove(e.g); if (e.model) scene.remove(e.model); for (const q of e.puffs) scene.remove(q.sp); siteMeshes.delete(st); }
-  // V3D.23 completion confetti: paper bits shoot up and flutter down, plus a ring of dust
-  { const X = window.ZH_BOOMS; while (X && X.length) { const b = X.shift(), x = b.x * T, z = b.y * T; if (FXON.boom && !b.burn || FXON.burn && b.burn) { fxBoom(x, z, b.r * T * .55, b.burn); continue; }   /* 3D.104 explosions: a quick fireball, then smoke */
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: b.burn ? 0xff7a28 : 0xffc04a, transparent: true, opacity: .9 })); m.position.set(x, .4, z); m.scale.setScalar(.3); scene.add(m);
-      confetti.push({ m, boom: true, R: b.r * T * .55, t: 0, v: new THREE.Vector3() });
-      for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(dustMat.clone()); const a = i / 8 * 6.283; sp.position.set(x + Math.cos(a) * .5, .5, z + Math.sin(a) * .5); sp.scale.setScalar(.9); sp.material.color = new THREE.Color(0x555048); scene.add(sp); confetti.push({ m: sp, v: new THREE.Vector3(Math.cos(a) * 1.4, 1.2, Math.sin(a) * 1.4), t: 0, dust: true }); } } }
+  for (const [st, e] of siteMeshes) if (!seen.has(st)) { scene.remove(e.g); if (e.model) scene.remove(e.model); siteMeshes.delete(st); }
+  // V3D.23 completion confetti: paper bits shoot up and flutter down, and dust rolls out from its foot
+  { const X = window.ZH_BOOMS; while (X && X.length) { const b = X.shift(); fxBoom(b.x * T, b.y * T, b.r * T * .55, b.burn); } }   /* 3D.104 explosions */
   const B = window.ZH_BURSTS; while (B && B.length) { const b = B.shift(), x = b.x * T, z = b.y * T;
     for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.11, .07), new THREE.MeshBasicMaterial({ color: CONF_COL[i % CONF_COL.length], side: THREE.DoubleSide, transparent: true })); m.position.set(x, 1.2, z); scene.add(m);
       const a = Math.random() * 6.283, sp = 1.2 + Math.random() * 2.2; confetti.push({ m, v: new THREE.Vector3(Math.cos(a) * sp, 4 + Math.random() * 3, Math.sin(a) * sp), r: new THREE.Vector3(Math.random() * 9, Math.random() * 9, 0), t: 0 }); }
-    if (FXON.build) { const q = G.world.buildings.find((o) => b.x >= o.x && b.x <= o.x + o.w && b.y >= o.y && b.y <= o.y + o.h); fxDone(x, z, (q ? q.w : 1) * T, (q ? q.h : 1) * T); continue; }
-    for (let i = 0; i < 10; i++) { const sp = new THREE.Sprite(dustMat.clone()); const a = i / 10 * 6.283; sp.position.set(x + Math.cos(a) * .9, .25, z + Math.sin(a) * .9); sp.scale.setScalar(.7); scene.add(sp); confetti.push({ m: sp, v: new THREE.Vector3(Math.cos(a) * 1.2, .5, Math.sin(a) * 1.2), dust: true, t: 0 }); } }
+    { const q = G.world.buildings.find((o) => b.x >= o.x && b.x <= o.x + o.w && b.y >= o.y && b.y <= o.y + o.h); fxDone(x, z, (q ? q.w : 1) * T, (q ? q.h : 1) * T); } }
   for (let i = confetti.length - 1; i >= 0; i--) { const c = confetti[i]; c.t += dt;
-    if (c.boom) { const k = Math.min(1, c.t / .35); c.m.scale.setScalar(.3 + c.R * k); c.m.material.opacity = .9 * (1 - k); if (c.t > .4) { scene.remove(c.m); c.m.material.dispose(); c.m.geometry.dispose(); confetti.splice(i, 1); } continue; }
-    if (c.dust) { c.m.position.addScaledVector(c.v, dt); c.m.scale.setScalar(.7 + c.t * 1.2); c.m.material.opacity = .6 * Math.max(0, 1 - c.t / 1.2); }
-    else { c.v.y -= 9 * dt; c.v.multiplyScalar(c.v.y < 0 ? .94 : 1); if (c.v.y < -1.6) c.v.y = -1.6; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.r.x * dt; c.m.rotation.y += c.r.y * dt; if (c.m.position.y < .03) { c.m.position.y = .03; c.v.set(0, 0, 0); } c.m.material.opacity = Math.max(0, Math.min(1, (3.2 - c.t) * 1.5)); }
-    if (c.t > (c.dust ? 1.2 : 3.2)) { scene.remove(c.m); c.m.material.dispose(); if (c.m.geometry && !c.dust) c.m.geometry.dispose(); confetti.splice(i, 1); } }
+    { c.v.y -= 9 * dt; c.v.multiplyScalar(c.v.y < 0 ? .94 : 1); if (c.v.y < -1.6) c.v.y = -1.6; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.r.x * dt; c.m.rotation.y += c.r.y * dt; if (c.m.position.y < .03) { c.m.position.y = .03; c.v.set(0, 0, 0); } c.m.material.opacity = Math.max(0, Math.min(1, (3.2 - c.t) * 1.5)); }
+    if (c.t > 3.2) { scene.remove(c.m); c.m.material.dispose(); c.m.geometry.dispose(); confetti.splice(i, 1); } }
 }
 
 // ---------------------------------------------------------------- characters
@@ -3989,7 +3981,7 @@ function freeTree(root) {
 }
 /* 3D.276 Strongholds chat: the things in a stronghold's rooms (B3), its floor hazards (B4) and its dark rooms (B5), drawn from the plan.
    Static things are merged per colour like the camp props; the group is rebuilt only when one of them changes (a switch worked, a crate picked up). */
-const shZoneMat = {}; const shZoneM = (k) => shZoneMat[k] || (shZoneMat[k] = new THREE.MeshBasicMaterial({ color: { water: 0x3f7fb0, fire: 0xff7a2a, gas: 0x9ad24a, cold: 0xdff2ff, heat: 0xff5a3a, ice: 0xcfe8ff, shred: 0x2a2a2a }[k] || 0xffffff, transparent: true, opacity: { water: .5, fire: .45, gas: .35, cold: .22, heat: .3, ice: .35, shred: .55 }[k] || .35, depthWrite: false }));
+const shZoneMat = {}; const shZoneM = (k) => shZoneMat[k] || (shZoneMat[k] = new THREE.MeshBasicMaterial({ color: { water: 0x3f7fb0, fire: 0xff7a2a, gas: 0x9ad24a, cold: 0xdff2ff, heat: 0xff5a3a, ice: 0xcfe8ff, shred: 0x2a2a2a }[k] || 0xffffff, transparent: true, opacity: { water: .5, fire: .18, gas: .14, cold: .09, heat: .12, ice: .35, shred: .55 }[k] || .35, depthWrite: false }));
 const shDarkMat = new THREE.MeshBasicMaterial({ color: 0x05070c, transparent: true, opacity: .62, depthWrite: false });
 /* 3D.311 (owner, 23 Nov: "if it's a hospital, it should look like a hospital"): a place's own look. plan.look = floor patterns and a wall band;
    plan.deco = set dressing that does nothing in the fight (drawn once with the arena; nothing here is taller than the dark slab over an unopened room, except what stands outside) */
@@ -4543,31 +4535,22 @@ const arrowProto = (() => { const g = new THREE.Group(), wood = new THREE.MeshBa
   const hd = new THREE.Mesh(new THREE.ConeGeometry(.034, .09, 6).rotateX(Math.PI / 2), tip); hd.position.z = .35; g.add(hd);
   for (const r of [0, Math.PI / 2]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(.07, .12), fl); f.rotation.set(Math.PI / 2, 0, r); f.position.z = -.26; g.add(f); }
   return g; })();
-const flashMat = new THREE.SpriteMaterial({ map: glowT, color: 0xffd76a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-const tracerMat = new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }), tracerGeo = new THREE.CylinderGeometry(.012, .012, .9, 4).rotateX(Math.PI / 2);
 function shotPt(w, h) { const x = w.x * T, z = w.y * T; return new THREE.Vector3(x, groundH(x, z) + h, z); }
 function syncShots(dt) {
   for (const sh of G.shots || []) {
     if (shotSeen.has(sh)) continue; shotSeen.add(sh);
     const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
     a.addScaledVector(dir, .32);   // from the weapon, not the chest
-    if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07), kind: 'arrow' }); }
-    else if (FXON.gun) fxGun(a, b, dir);
-    else { const f = new THREE.Sprite(flashMat); f.position.copy(a).addScaledVector(dir, .12); f.scale.setScalar(.55); scene.add(f); flights.push({ o: f, t: 0, dur: .07, kind: 'flash' });
-      const tr = new THREE.Mesh(tracerGeo, tracerMat); tr.position.copy(a); tr.lookAt(b); scene.add(tr); flights.push({ o: tr, a, b, t: 0, dur: Math.max(.05, a.distanceTo(b) / 45), kind: 'tracer' }); }
+    if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
+    else fxGun(a, b, dir);
   }
   for (let i = flights.length - 1; i >= 0; i--) { const f = flights[i]; f.t += dt; const u = Math.min(1, f.t / f.dur);
-    if (f.kind === 'arrow') { const p = f.a.clone().lerp(f.b, u); p.y += f.arc * 4 * u * (1 - u); const q = f.a.clone().lerp(f.b, Math.min(1, u + .02)); q.y += f.arc * 4 * (u + .02) * (1 - u - .02); f.o.position.copy(p); f.o.lookAt(q); }
-    else if (f.kind === 'tracer') f.o.position.copy(f.a.clone().lerp(f.b, u));
-    else f.o.scale.setScalar(.55 * (1 - u * .6));
+    { const p = f.a.clone().lerp(f.b, u); p.y += f.arc * 4 * u * (1 - u); const q = f.a.clone().lerp(f.b, Math.min(1, u + .02)); q.y += f.arc * 4 * (u + .02) * (1 - u - .02); f.o.position.copy(p); f.o.lookAt(q); }
     if (u >= 1) { scene.remove(f.o); flights.splice(i, 1); } }
 }
 // ---------------------------------------------------------------- effects (24 Dec, effects review): every short-lived effect in one draw call.
 // Painted puffs, sparks, flames, drops and chips from one 512 x 512 picture, drawn after the outlines are laid on (so nothing gets a drawn box round it
 // and no line of what is behind shows through), fading softly where they meet the ground. Night darkens smoke and dirt, not fire.
-// MOCK-UPS: each idea is off until switched on: ZFX.set({ hit, gun, boom, burn, rot, spit, level, rain, build, loot, zone: 1 }), or ?zfx=all / ?zfx=hit,gun
-const FXON = { hit: 0, gun: 0, boom: 0, burn: 0, rot: 0, spit: 0, level: 0, rain: 0, build: 0, loot: 0, zone: 0 };
-{ const q = new URLSearchParams(location.search).get('zfx'); if (q) for (const k of Object.keys(FXON)) FXON[k] = q === 'all' || q.split(',').includes(k) ? 1 : 0; }
 const FXC = { puff: 0, puff2: 1, glow: 2, burst: 3, streak: 4, chunk: 5, drop: 6, splat: 7, flame: 8, flame2: 9, star: 10, splash: 11, ripple: 12, scorch: 13, chip: 14, pool: 15 }, FXMAX = 900;
 const fxTex = (() => { const N = 128, c = document.createElement('canvas'); c.width = c.height = N * 4; const g = c.getContext('2d', { willReadFrequently: true }), R = rng(77);
   /* red = how bright (or how hot) that spot is, alpha = its shape */
@@ -4678,24 +4661,25 @@ function fxWork(at) {   /* one hammer beat on a building site */
 }
 /* what to watch: health going down (a hit), and the things that burn */
 const fxHp = new WeakMap(), fxTr = new WeakMap(); let fxAcc = 0, fxRainA = 0;
-function fxWatch(o, isZ) { const h = o.hp, p = fxHp.get(o); fxHp.set(o, h); if (p == null || h >= p || !o.w || !(o.hitT > 0) || p <= 0 && h <= 0) return; if (!isZ && (o.mode === 'away' || G.insideBuilding(o))) return; if (isZ && (o.hid || o.zoo)) return;
+function fxWatch(o, isZ) { const h = o.hp, p = fxHp.get(o); fxHp.set(o, h); if (o._haz) { o._haz = 0; return; }   /* standing in gas, fire, heat or cold is no blow */
+  if (p == null || h >= p || !o.w || !(o.hitT > 0) || p <= 0 && h <= 0) return; if (!isZ && (o.mode === 'away' || G.insideBuilding(o))) return; if (isZ && (o.hid || o.zoo)) return;
   fxHit(o, isZ, isZ && (o.type === 'boss' || o.type === 'brute' || o.type === 'alpha' || o.big), o._zap > 0 ? 'zap' : o.burnT > 0 && o.burnT % 60 === 0 && p - h <= 3 ? 'burn' : ''); }
 function syncFx(dt) {
-  const S = G.S, sh = !!(S.sh && S.sh.view); if (FXON.hit) { for (const z of S.z) fxWatch(z, true); for (const q of S.sv) fxWatch(q, false); if (sh) { for (const u of S.sh.units || []) fxWatch(u, false); for (const z of S.sh.zs || []) fxWatch(z, true); } }
+  const S = G.S, sh = !!(S.sh && S.sh.view); for (const z of S.z) fxWatch(z, true); for (const q of S.sv) fxWatch(q, false); if (sh) { for (const u of S.sh.units || []) fxWatch(u, false); for (const z of S.sh.zs || []) fxWatch(z, true); }
   if (dt > 0) {
-    if (FXON.burn && !sh) { fxAcc = Math.min(.12, fxAcc + dt); const n = Math.floor(fxAcc * 30); if (n) { fxAcc -= n / 30; let c = 0;
-      for (const z of S.z) { const on = z.burnT > 0, bz = z.type === 'burnt'; if (!on && !bz || z.hp <= 0 || c >= 24) continue; const x = z.w.x * T, wz = z.w.y * T; if (!fxSees(x, wz, 0)) continue; c++; for (let i = 0; i < n; i++) if (Math.random() < (on ? .62 : .3)) { const h = on ? fr(0, .62) : fr(.2, .7), a = fr(0, 6.28), v = fxNear(new THREE.Vector3(x + Math.cos(a) * .16, groundH(x, wz) + h, wz + Math.sin(a) * .16), .35); fxFlame(v.x, v.y, v.z, on ? fr(.42, .68) : fr(.24, .4)); } }
-      if (G.world.traps) for (const t of G.world.traps.values()) { if (t.type !== 'trench') continue; const last = fxTr.get(t); fxTr.set(t, t.ch); if (!(t.ch > 0)) continue; const cx = (t.x + .5) * T, cz = (t.y + .5) * T; if (!fxSees(cx, cz)) continue; const a = trapTurn(t), y = groundH(cx, cz), put = (s) => { const k = fr(-.6, .6), m = fr(-.12, .12); fxFlame(cx + Math.cos(a) * k + Math.sin(a) * m, y + .08, cz - Math.sin(a) * k + Math.cos(a) * m, s); }; if (last > t.ch) for (let i = 0; i < 12; i++) put(fr(.7, 1.1)); for (let i = 0; i < n; i++) if (Math.random() < .5) put(fr(.22, .42)); } } }
-    if (sh) for (const [k, o] of [['fire', .45], ['gas', .35], ['cold', .22], ['heat', .3]]) if (shZoneMat[k]) shZoneMat[k].opacity = o * (FXON.zone ? .4 : 1);
-    if (FXON.zone && sh) for (const z of S.sh.zones || []) { if (z.on === false || !['fire', 'gas', 'cold', 'heat'].includes(z.k)) continue; const x = () => (ZH.SH_AX + z.x + Math.random() * z.w) * T, y = () => (ZH.SH_AY + z.y + Math.random() * z.h) * T, ar = z.w * z.h; z._fx = Math.min(4, (z._fx || 0) + dt * Math.min(26, ar * (z.k === 'fire' ? 3.2 : z.k === 'heat' ? 1.5 : 1.7)));
+    { fxAcc = Math.min(.12, fxAcc + dt); const n = Math.floor(fxAcc * 30); if (n) { fxAcc -= n / 30; let c = 0;
+      for (const z of sh ? S.sh.zs || [] : S.z) { if (sh && z.burnT > 0 && (z._fb = (z._fb || 3) - n / 30) <= 0) z.burnT = z._fb = 0;   /* strongholds never count it down: three seconds of flames */
+        const on = z.burnT > 0, bz = z.type === 'burnt'; if (!on && !bz || z.hp <= 0 || c >= 24) continue; const x = z.w.x * T, wz = z.w.y * T; if (!fxSees(x, wz, 0)) continue; c++; for (let i = 0; i < n; i++) if (Math.random() < (on ? .62 : .3)) { const h = on ? fr(0, .62) : fr(.2, .7), a = fr(0, 6.28), v = fxNear(new THREE.Vector3(x + Math.cos(a) * .16, groundH(x, wz) + h, wz + Math.sin(a) * .16), .35); fxFlame(v.x, v.y, v.z, on ? fr(.42, .68) : fr(.24, .4)); } }
+      if (!sh && G.world.traps) for (const t of G.world.traps.values()) { if (t.type !== 'trench') continue; const last = fxTr.get(t); fxTr.set(t, t.ch); if (!(t.ch > 0)) continue; const cx = (t.x + .5) * T, cz = (t.y + .5) * T; if (!fxSees(cx, cz)) continue; const a = trapTurn(t), y = groundH(cx, cz), put = (s) => { const k = fr(-.6, .6), m = fr(-.12, .12); fxFlame(cx + Math.cos(a) * k + Math.sin(a) * m, y + .08, cz - Math.sin(a) * k + Math.cos(a) * m, s); }; if (last > t.ch) for (let i = 0; i < 12; i++) put(fr(.7, 1.1)); for (let i = 0; i < n; i++) if (Math.random() < .5) put(fr(.22, .42)); } } }
+    if (sh) for (const z of S.sh.zones || []) { if (z.on === false || !['fire', 'gas', 'cold', 'heat'].includes(z.k)) continue; const x = () => (ZH.SH_AX + z.x + Math.random() * z.w) * T, y = () => (ZH.SH_AY + z.y + Math.random() * z.h) * T, ar = z.w * z.h; z._fx = Math.min(4, (z._fx || 0) + dt * Math.min(26, ar * (z.k === 'fire' ? 3.2 : z.k === 'heat' ? 1.5 : 1.7)));
       while (z._fx >= 1) { z._fx--; const X = x(), Z = y(); if (!fxSees(X, Z)) continue; if (z.k === 'fire' || z.k === 'heat') { if (z.k === 'fire') fxFlame(X, .06, Z, fr(.35, .75)); else { if (Math.random() < .5) fxAdd({ x: X, y: .04, z: Z, flat: 1, c: FXC.glow, w: fr(1.6, 2.8), life: fr(1.4, 2.4), col: [1, .42, .12], a: .34, add: .55, inn: .35, out: .5 }); fxAdd({ x: X, y: .1, z: Z, vx: fr(-.15, .15), vy: fr(.7, 1.5), vz: fr(-.15, .15), c: FXC.glow, w: fr(.08, .15), life: fr(.8, 1.6), col: [1, .62, .2], add: .9, a: 1, inn: .1, out: .5, rot: 0 }); if (Math.random() < .3) fxAdd({ x: X, y: .3, z: Z, vy: fr(.5, .8), c: Math.random() * 2 | 0, w: .4, w1: 1.1, life: 1.6, col: [.95, .9, .86], a: .2, inn: .3, out: .4, soft: .4 }); } } else fxAdd({ x: X, y: fr(.15, .4), z: Z, vx: fr(-.2, .2), vy: fr(.02, .12), vz: fr(-.2, .2), c: Math.random() * 2 | 0, w: .7, w1: fr(1.5, 2.2), life: fr(2, 3), col: z.k === 'gas' ? [.6, .74, .28] : [.88, .95, 1], a: z.k === 'gas' ? .5 : .42, inn: .3, out: .5, vr: fr(-.2, .2), soft: .5 }); } }
-    if (FXON.rain && rain.visible && !indoors()) { const at = fallAt(), far = Math.max(1, (cam.right - cam.left) / 14); fxRainA = Math.min(30, fxRainA + dt * 800 * rainK * Math.min(2, far)); while (fxRainA >= 1) { fxRainA--; const [x, z] = at(Math.random(), Math.random()), y = groundH(x, z); if (fxL.length > 420) continue; fxAdd({ x, y: y + .1, z, c: FXC.splash, w: fr(.2, .3) * Math.min(1.5, far), w1: .38 * Math.min(1.5, far), life: .2, col: [.9, .96, 1], a: .85, rot: 0, out: .3 }); if (Math.random() < .45) fxAdd({ x, y: y + .03, z, flat: 1, c: FXC.ripple, w: .08, w1: fr(.4, .7), life: .5, col: [.86, .93, 1], a: .6, rot: 0, out: .1 }); } }
+    if (rain.visible && !indoors()) { const at = fallAt(), far = Math.max(1, (cam.right - cam.left) / 14); fxRainA = Math.min(30, fxRainA + dt * 800 * rainK * Math.min(2, far)); while (fxRainA >= 1) { fxRainA--; const [x, z] = at(Math.random(), Math.random()), y = groundH(x, z); if (fxL.length > 420) continue; fxAdd({ x, y: y + .1, z, c: FXC.splash, w: fr(.2, .3) * Math.min(1.5, far), w1: .38 * Math.min(1.5, far), life: .2, col: [.9, .96, 1], a: .85, rot: 0, out: .3 }); if (Math.random() < .45) fxAdd({ x, y: y + .03, z, flat: 1, c: FXC.ripple, w: .08, w1: fr(.4, .7), life: .5, col: [.86, .93, 1], a: .6, rot: 0, out: .1 }); } }
     for (let i = fxE.length - 1; i >= 0; i--) { const e = fxE[i]; e.t += dt; e.n += dt * e.rate; while (e.n >= 1) { e.n--; e.fn(e); } if (e.t >= e.dur) fxE.splice(i, 1); }
     for (const L of [fxF, fxL]) for (let i = L.length - 1; i >= 0; i--) { const p = L[i]; p.t += dt; if (p.t <= 0) continue; if (p.t >= p.life) { L.splice(i, 1); if (p.end) p.end(p); continue; } if (p.flat) continue; if (p.g) p.vy -= p.g * dt; if (p.dr) { const k = Math.exp(-p.dr * dt); p.vx *= k; p.vy = (p.vy || 0) * k; p.vz *= k; } p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; p.z += (p.vz || 0) * dt; if (p.vr) p.rot += p.vr * dt; if (p.floor != null && p.y < p.floor + .04) { p.y = p.floor + .04; p.vx = p.vy = p.vz = 0; p.vr = 0; p.g = 0; p.st = 0; } if (p.trail) p.trail(p); }
   }
   /* rainwater standing in the low spots: soft pools at fixed places, there only while it rains */
   let n = 0; const [A, B2, C, X] = fxA; const put = (p, a, w, h, rot, heat) => { const i = n++ * 4; A[i] = p.x; A[i + 1] = p.y; A[i + 2] = p.z; A[i + 3] = rot; B2[i] = w; B2[i + 1] = h; B2[i + 2] = p.c; B2[i + 3] = p.flat ? 1 : 0; C[i] = p.col[0]; C[i + 1] = p.col[1]; C[i + 2] = p.col[2]; C[i + 3] = a; X[i] = p.add || 0; X[i + 1] = heat; X[i + 2] = p.flat ? 0 : p.over ? -1 : p.soft || .05; };
-  if (FXON.rain && rain.visible && !indoors()) { const c = cam.position.clone().addScaledVector(DIR, -120), gx = Math.round(c.x / 3), gz = Math.round(c.z / 3), r = Math.min(8, Math.ceil((cam.top - cam.bottom) / 3)); for (let i = -r; i <= r; i++) for (let j = -r; j <= r && n < 150; j++) { const h = hash(gx + i, gz + j); if (h > .4) continue; const x = (gx + i + hash(gx + i + 9, gz + j) - .5) * 3, z = (gz + j + hash(gx + i, gz + j + 9) - .5) * 3; if (!fxSees(x, z, 1)) continue; const s = .9 + h * 3.6; put({ x, y: groundH(x, z) + .02, z, c: FXC.pool, flat: 1, col: [.44, .53, .62] }, Math.min(.55, rainK * 1.25), s, s * .8, h * 40, 0); } }
+  if (rain.visible && !indoors()) { const c = cam.position.clone().addScaledVector(DIR, -120), gx = Math.round(c.x / 3), gz = Math.round(c.z / 3), r = Math.min(8, Math.ceil((cam.top - cam.bottom) / 3)); for (let i = -r; i <= r; i++) for (let j = -r; j <= r && n < 150; j++) { const h = hash(gx + i, gz + j); if (h > .4) continue; const x = (gx + i + hash(gx + i + 9, gz + j) - .5) * 3, z = (gz + j + hash(gx + i, gz + j + 9) - .5) * 3; if (!fxSees(x, z, 1)) continue; const s = .9 + h * 3.6; put({ x, y: groundH(x, z) + .02, z, c: FXC.pool, flat: 1, col: [.44, .53, .62] }, Math.min(.55, rainK * 1.25), s, s * .8, h * 40, 0); } }
   _fr2.setFromMatrixColumn(cam.matrixWorld, 0); _fu.setFromMatrixColumn(cam.matrixWorld, 1);
   for (const L of [fxF, fxL]) for (const p of L) { if (p.t < 0 || n >= FXMAX) continue; const k = p.t / p.life, w = p.w1 != null ? p.w + (p.w1 - p.w) * (1 - (1 - k) * (1 - k)) : p.w, o = p.out == null ? .5 : p.out, a = (p.a == null ? 1 : p.a) * (p.inn ? Math.min(1, k / p.inn) : 1) * (k > o && o < 1 ? 1 - (k - o) / (1 - o) : 1); let rot = p.rot, h = w * (p.as || 1), q = p; if (p.root) { h *= .55 + .45 * Math.sin(Math.min(1, k * 1.15 + .1) * 3.1416); q = _rootP; Object.assign(q, { y: p.y + h * .42, x: p.x, z: p.z, c: p.c, col: p.col, add: p.add, soft: p.soft, over: p.over }); }
     if (p.st) { const u = (p.vx || 0) * _fr2.x + (p.vy || 0) * _fr2.y + (p.vz || 0) * _fr2.z, v = (p.vx || 0) * _fu.x + (p.vy || 0) * _fu.y + (p.vz || 0) * _fu.z; rot = Math.atan2(v, u); }
@@ -4704,7 +4688,7 @@ function syncFx(dt) {
   const nt = Math.max(0, Math.min(1, glowNow)); fxMat.uniforms.uAmb.value.set(1 - .56 * nt, 1 - .52 * nt, 1 - .36 * nt);
 }
 function drawFx(dep) { if (!fxGeo.instanceCount) return; const u = fxMat.uniforms; u.uDep.value = dep ? 1 : 0; u.tDep.value = dep || null; renderer.getDrawingBufferSize(_db); u.uPx.value.set(1 / _db.x, 1 / _db.y); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(fxScene, cam); renderer.autoClear = ac; }
-window.ZFX = { on: FXON, set: (o) => Object.assign(FXON, o), rot: fxRot, spit: fxSpit, level: fxLevel, clear: () => { fxF.length = fxL.length = fxE.length = 0; }, n: () => fxGeo.instanceCount };
+window.ZFX = { rot: fxRot, spit: fxSpit, level: fxLevel, clear: () => { fxF.length = fxL.length = fxE.length = 0; }, n: () => fxGeo.instanceCount };
 // ---------------------------------------------------------------- portraits (V3D.12): the People page's chest-up shots
 // rendered from the real 3D survivor in their outfit, weapon and armour (cached per look)
 const portraits = new Map(); let pRig = null;

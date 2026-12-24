@@ -1,1 +1,0 @@
-cd /tmp/fx; python3 apply.py; cp /home/user/zombie-haven/js/render3d.js /tmp/r.mjs; node --check /tmp/r.mjs || exit 1; pkill -9 -f rig.js; pkill -9 -f chrome-headless; sleep 1; timeout 100 ./up.sh; echo 'return await p.evaluate(()=>{for(const k in ZFX.on)ZFX.on[k]=1;return Object.keys(ZFX.on).length})' | ./x.sh
