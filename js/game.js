@@ -215,12 +215,7 @@ function bleedRing(s, p, dy = 0, dx = 0) {   /* 3D.531 (W320; owner, 15 Dec: "A:
   ctx.globalAlpha = f > .12 ? 1 : .3; ctx.strokeStyle = '#FFFDF4'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(11, 13.6); ctx.quadraticCurveTo(12.6, 11.4, 15.2, 11.2); ctx.quadraticCurveTo(16.2, 11.2, 17, 12.4); ctx.stroke();
   ctx.restore(); }
 /* V2.37 combat readability: hit sparks on real hits, contextual HP bars, who-attacks-whom for the selected fighter */
-function hitSpark(o, p) {
-  if (!(o.hitT > 0)) return; const tw = TWs(), k = o.hitT / 9, cy = p.y - CHAR_H * tw * .55, r = (4 + 6 * (1 - k)) * cam.z;
-  ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.4); ctx.strokeStyle = o.job !== undefined ? '#ff6e62' : '#fff3b0'; ctx.lineWidth = 2 * cam.z; ctx.beginPath();
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3; ctx.moveTo(p.x + Math.cos(a) * r * .4, cy + Math.sin(a) * r * .4); ctx.lineTo(p.x + Math.cos(a) * r, cy + Math.sin(a) * r); }
-  ctx.stroke(); ctx.restore(); o.hitT--;
-}
+function hitSpark(o) { if (o.hitT > 0) o.hitT--; }   /* only the count-down of a hit: the spark, blood and chips are drawn in js/render3d.js (fxHit) */
 const engaged = (z) => z.hp < z.max || (z.target && z.target.job !== undefined && ['zchase', 'zattack', 'zrecover'].includes(z.mode) && dist(z.w, z.target.w) < 3);
 const underAttack = (s) => S.z.some((z) => z.hp > 0 && z.target === s && ['zattack', 'zrecover'].includes(z.mode) && dist(z.w, s.w) < 1.6);
 function drawCombatFocus() {   // selected fighter: line to the target, ring on it, weapon range (green = in range)
@@ -329,17 +324,14 @@ function drawBagFx() {   /* glints on waiting bags, a burst of stars when one op
   }
 }
 const lvBursts = [];
-function levelUpFx(s) { s._lvT = 156; lvBursts.push({ s, f: 0, lv: s.l || 1, sp: Array.from({ length: 14 }, () => ({ a: Math.random() * 6.28, r: .4 + Math.random() * .6, v: .6 + Math.random() * .8, c: ['#ffd45c', '#fff6c2', '#9be2ff', '#ffb0d0'][(Math.random() * 4) | 0] })) }); }
+function levelUpFx(s) { s._lvT = 156; lvBursts.push({ s, f: 0, lv: s.l || 1 }); }
 function hudStar(x, y, r, rot) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, q = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); }
 function drawLevelUps() {
   for (let i = lvBursts.length - 1; i >= 0; i--) {   /* timed in drawn frames (60 a second), like the floats */
     const b = lvBursts[i], t = b.f++ / 60; if (b.s._lvT > 0) b.s._lvT--; if (t > 2.6 || !S.sv.includes(b.s) || !b.s.w) { b.s._lvT = 0; lvBursts.splice(i, 1); continue; }   /* 3D.30: never leave the level-up timer running (stuck cheering) */
     if (insideBuilding(b.s)) continue;
-    const u = hudU() * HUD_SMALL, fp = project(b.s.w.x, b.s.w.y), hy = fp.y - CHAR_H * TWs() - HUD_LIFT * u, k = t / 2.6, ring = Math.min(1, t / .35), fade = k > .7 ? (1 - k) / .3 : 1;
-    ctx.save(); ctx.globalAlpha = .55 * fade; ctx.strokeStyle = '#ffe58a'; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.ellipse(fp.x, fp.y, 26 * u * ring, 11 * u * ring, 0, 0, 7); ctx.stroke();
-    const pg = ctx.createLinearGradient(0, hy, 0, fp.y); pg.addColorStop(0, 'rgba(255,240,170,0)'); pg.addColorStop(1, 'rgba(255,230,140,.55)');
-    ctx.globalAlpha = .7 * fade * Math.min(1, t / .25); ctx.fillStyle = pg; ctx.fillRect(fp.x - 17 * u * ring, hy, 34 * u * ring, fp.y - hy);
-    for (const sp of b.sp) { const tt = Math.max(0, t - .1) * sp.v; if (tt > 1.6) continue; ctx.globalAlpha = Math.max(0, 1 - tt / 1.6); ctx.fillStyle = sp.c; hudStar(fp.x + Math.cos(sp.a) * 22 * u * sp.r, fp.y - tt * 64 * u - 8 * u, 4 * u * (1 - tt / 2.2), tt * 3); ctx.fill(); }
+    const u = hudU() * HUD_SMALL, fp = project(b.s.w.x, b.s.w.y), hy = fp.y - CHAR_H * TWs() - HUD_LIFT * u, k = t / 2.6, fade = k > .7 ? (1 - k) / .3 : 1;
+    ctx.save(); if (!b._fx && window.ZFX) { b._fx = 1; ZFX.level(b.s); }   /* the light and the sparkles (js/render3d.js, fxLevel) */
     const word = 'LEVEL UP!', sz = 22 * u, font = `${Math.round(sz)}px 'Lilita One', Fredoka, sans-serif`; ctx.font = font;
     const ws = [...word].map((c) => ctx.measureText(c).width), tot = ws.reduce((a, c) => a + c, 0), yb = hy - 30 * u + Math.sin(t * 7) * 2 * u; let x = fp.x - tot / 2;
     ctx.globalAlpha = fade;
@@ -355,7 +347,7 @@ function drawHuman(s) {
   if (insideBuilding(s)) return;   // hidden while inside
   const p = project(s.w.x, s.w.y); if (s.opOn) p.y -= opLift(s) * OP_H * CHAR_H * TWs();   /* up on an Outpost: the bars and bubbles go up too */
   if (s.mode === 'down' && beingCarried(s)) { if (s.bleed != null) bleedRing(s, project(s.rescuer.w.x, s.rescuer.w.y), -CHAR_H * TWs() * .62, TWs() * .45 * (facing(s.rescuer).right ? 1 : -1)); return; }   /* V2.33: drawn lying in the rescuer's cart */
-  const tw = TWs(), top = p.y - CHAR_H * tw - 3; hitSpark(s, p);
+  const tw = TWs(), top = p.y - CHAR_H * tw - 3; hitSpark(s);
   const hit0 = underAttack(s);
   let tagY = top - 2; const selU = selected && selected.ref === s, near = cam.z >= 1.7, fighting = ['attack', 'chase', 'recover'].includes(s.mode);   /* V3D.17: fewer markers on people */
   if (!S.cut && ((fighting && (s.hp < s.max || hit0)) || s.hp < s.max * .7 || selU || (near && s.hp < s.max))) {
@@ -405,7 +397,7 @@ function impactFx(z, w) {
 }
 /* 3D.38 toned down (owner: "way too much"); the same drawing runs on the Zombie Animation Board (fxDraw is copied there) */
 const FX_STRENGTH = 1;
-function fxDraw(g, f, q, p, tw, H, k = FX_STRENGTH) {   /* g: 2D context, f: effect, q: 0..1 progress, p: ground point (px), tw: tile width (px), H: survivor height (px) */
+function fxDraw(g, f, q, p, tw, H, k = FX_STRENGTH) { if (f.k === 'burst') { if (!f._fx && window.ZFX) { f._fx = 1; ZFX.rot(f.w.x, f.w.y); } return; }   /* the Rotbomb is js/render3d.js, fxRot. g: 2D context, f: effect, q: 0..1 progress, p: ground point (px), tw: tile width (px), H: survivor height (px) */
   g.save(); const px = tw / 40;
   if (f.k === 'slam') { const R0 = tw * .4 * f.big * k;
     for (const [d, c, w] of [[0, 'rgba(255,248,230,', 2.4], [.15, 'rgba(170,135,90,', 1.6]]) { const u = Math.max(0, q - d) / (1 - d), e = 1 - (1 - u) * (1 - u); g.globalAlpha = (1 - u) * .7; g.strokeStyle = c + '1)'; g.lineWidth = w * px; g.beginPath(); g.ellipse(p.x, p.y, R0 * e, R0 * e * .5, 0, 0, 7); g.stroke(); }
@@ -418,17 +410,6 @@ function fxDraw(g, f, q, p, tw, H, k = FX_STRENGTH) {   /* g: 2D context, f: eff
     for (let j = 0; j < 3; j++) { const u = Math.min(1, Math.max(0, q * 1.5 - j * .2)); if (u <= 0 || u >= 1) continue; g.globalAlpha = (1 - u) * .8; g.strokeStyle = j % 2 ? '#FFE14D' : '#c9a8ff'; g.lineWidth = (2.6 - j * .5) * px; g.beginPath(); g.ellipse(p.x, p.y, RX * u, RX * u * .5, 0, 0, 7); g.stroke(); }
     const hx = p.x, hy = p.y - H * .92; g.lineCap = 'round';
     for (let j = 0; j < 3; j++) { const u = (q * 2.2 + j / 3) % 1, r = (8 + u * 26) * px; g.globalAlpha = (1 - u) * (1 - q) * .9; g.strokeStyle = '#FFE14D'; g.lineWidth = 2 * px; for (const sd of [-1, 1]) { g.beginPath(); g.arc(hx, hy, r, sd > 0 ? -1.1 : Math.PI - .5, sd > 0 ? -.4 : Math.PI + .2); g.stroke(); } g.beginPath(); g.arc(hx, hy - r * .2, r, -Math.PI / 2 - .35, -Math.PI / 2 + .35); g.stroke(); } }
-  else if (f.k === 'burst') { const R0 = tw * .7 * ROT_R * .62, e = 1 - (1 - q) * (1 - q), cy = p.y - H * .35;   /* 3D.85 Rotbomb explosion */
-    if (q < .18) { const u = q / .18; g.globalAlpha = 1 - u; g.fillStyle = '#fff6c8'; g.beginPath(); g.ellipse(p.x, cy, R0 * (.3 + .5 * u), R0 * (.3 + .5 * u) * .8, 0, 0, 7); g.fill(); }   /* white-hot flash */
-    { const u = Math.min(1, q / .45), r = R0 * (.25 + .6 * u); g.globalAlpha = (1 - u) * .9;   /* fireball of rot gas: orange core, sickly green rim */
-      const gr = g.createRadialGradient(p.x, cy, r * .1, p.x, cy, r); gr.addColorStop(0, '#ffd25a'); gr.addColorStop(.45, '#e0782a'); gr.addColorStop(.8, '#8fae36'); gr.addColorStop(1, 'rgba(110,140,40,0)');
-      g.fillStyle = gr; g.beginPath(); g.ellipse(p.x, cy, r, r * .8, 0, 0, 7); g.fill(); }
-    g.globalAlpha = (1 - q) * .9; g.strokeStyle = '#f2e6b0'; g.lineWidth = 2.6 * px; g.beginPath(); g.ellipse(p.x, p.y, R0 * e, R0 * e * .5, 0, 0, 7); g.stroke();   /* shock ring on the ground, to the edge of the blast */
-    g.globalAlpha = (1 - q) * .25; g.fillStyle = '#9cc23e'; g.beginPath(); g.ellipse(p.x, p.y, R0 * e, R0 * e * .5, 0, 0, 7); g.fill();
-    for (const b of f.bits) { const r = R0 * e * b.v, h = Math.sin(Math.PI * Math.min(1, q * 1.3)) * H * .7 * b.v; g.globalAlpha = Math.min(1, (1 - q) * 1.6);   /* chunks flying out on arcs */
-      g.fillStyle = b.s < .4 ? '#7a8f2e' : b.s < .7 ? '#c9b24a' : '#6b3a2e'; g.beginPath(); g.arc(p.x + Math.cos(b.a) * r, p.y + Math.sin(b.a) * r * .5 - h, (2 + 2 * b.s) * px, 0, 7); g.fill(); }
-    for (let j = 0; j < 5; j++) { const a = j * 1.26 + .4, r = R0 * .45 * e, u = Math.max(0, q - .25) / .75; if (!u) continue; g.globalAlpha = (1 - u) * .35; g.fillStyle = '#6f7a4a';   /* green-grey smoke that lingers and rises */
-      g.beginPath(); g.arc(p.x + Math.cos(a) * r, cy + Math.sin(a) * r * .4 - H * .4 * u, (6 + 10 * u) * px, 0, 7); g.fill(); } }
   else if (f.k === 'lash') { const a = f.zr && f.zr.hp > 0 ? f.zr.w : f.w, b = f.qr && f.qr.w ? f.qr.w : f.to, pa = project(a.x, a.y), pb = project(b.x, b.y), ya = pa.y - H * .62, yb = pb.y - H * .45;   /* 3D.80 the Lasher's arm: a pale sinew line from it to the hooked survivor */
     const out = q < .3 ? q / .3 : 1, mx = pa.x + (pb.x - pa.x) * out, my = ya + (yb - ya) * out; g.globalAlpha = q < .8 ? .9 : (1 - q) * 4.5; g.lineCap = 'round';
     g.strokeStyle = '#3a2f2a'; g.lineWidth = 1.8 * px; g.beginPath(); g.moveTo(pa.x, ya); g.quadraticCurveTo((pa.x + mx) / 2, (ya + my) / 2 - 2.5 * px, mx, my); g.stroke();
@@ -482,21 +463,8 @@ function drawHitFx() {
   const tw = TWs(), H = CHAR_H * tw;
   for (let i = hitFx.length - 1; i >= 0; i--) { const f = hitFx[i], q = (tick - f.t0) / FX_DUR[f.k]; if (q > 1) { hitFx.splice(i, 1); continue; } fxDraw(ctx, f, q, project(f.w.x, f.w.y), tw, H); }
 }
-const SPIT_COL = ['#7cc242', '#8e4fb0', '#6b4a2b', '#a6d94a'], ROCK_COL = ['#8a7f72', '#6e655b', '#a39a8c', '#7a7066'];   /* 3D.126 the Thrower's rubble */   /* green, purple and brown mucus */
-function drawSpits() {   /* 3D.35: an arcing glob with a dripping trail; a splat where it lands */
-  const tw = TWs() * .55, H = CHAR_H * TWs();
-  for (let i = spits.length - 1; i >= 0; i--) {
-    const g = spits[i], k = (tick - g.t0) / g.dur, a = project(g.a.x, g.a.y), b = project(g.b.x, g.b.y);
-    if (k >= 1) { if (!g.splat) { g.splat = tick; g.drops = Array.from({ length: 7 }, (_, j) => ({ a: rnd() * 6.28, v: .5 + rnd(), c: (g.rock ? ROCK_COL : SPIT_COL)[j % 3] })); } const q = (tick - g.splat) / 40; if (q > 1) { spits.splice(i, 1); continue; }
-      ctx.save(); ctx.globalAlpha = 1 - q; ctx.fillStyle = g.rock ? 'rgba(120,105,90,.45)' : 'rgba(110,170,50,.55)'; ctx.beginPath(); ctx.ellipse(b.x, b.y, (8 + 10 * Math.min(1, q * 3)) * tw / 40, (4 + 5 * Math.min(1, q * 3)) * tw / 40, 0, 0, 7); ctx.fill();
-      for (const d of g.drops) { const r = Math.min(1, q * 2.5) * 16 * d.v * tw / 40; ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(b.x + Math.cos(d.a) * r, b.y - H * .35 + Math.sin(d.a) * r * .5 + q * q * H * .4, Math.max(1, 2.6 * tw / 40 * (1 - q * .5)), 0, 7); ctx.fill(); } ctx.restore(); continue; }
-    const pt = (u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u - H * (.7 - .38 * u) - Math.sin(Math.PI * u) * H * .45 });   /* 3D.36: from the mouth */
-    ctx.save();
-    for (let j = 6; j >= 1; j--) { const u = Math.max(0, k - j * .045), p = pt(u); ctx.globalAlpha = .75 - j * .1; ctx.fillStyle = (g.rock ? ROCK_COL : SPIT_COL)[(j + ((g.seed * 4) | 0)) % 3]; ctx.beginPath(); ctx.arc(p.x, p.y + j * .6, Math.max(1, (4.2 - j * .45) * tw / 40), 0, 7); ctx.fill(); }
-    const p = pt(k), r = 6 * tw / 40; ctx.globalAlpha = 1; ctx.fillStyle = g.rock ? '#8a7f72' : '#6fb53a'; ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.15, r, Math.atan2(b.y - a.y, b.x - a.x), 0, 7); ctx.fill();
-    ctx.fillStyle = '#8e4fb0'; ctx.beginPath(); ctx.arc(p.x - r * .35, p.y + r * .2, r * .45, 0, 7); ctx.fill(); ctx.fillStyle = '#6b4a2b'; ctx.beginPath(); ctx.arc(p.x + r * .4, p.y - r * .25, r * .32, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(p.x - r * .4, p.y - r * .45, r * .22, 0, 7); ctx.fill(); ctx.restore();
-  }
+function drawSpits() {   /* 3D.35: spit, and 3D.126 the Thrower's rubble: each is handed once to js/render3d.js (fxSpit), which draws its flight and where it lands */
+  for (let i = spits.length - 1; i >= 0; i--) { const g = spits[i]; if (!g._fx && window.ZFX) { g._fx = 1; ZFX.spit(g); } if (tick - g.t0 > g.dur) spits.splice(i, 1); }
 }
 function drawZombie(zm) {
   const p = project(zm.w.x, zm.w.y), tw = TWs();
@@ -504,13 +472,12 @@ function drawZombie(zm) {
     if (!zm.look) zm.look = { sex: rnd() < .3 ? 'f' : 'm', skin: Math.floor(rnd() * 4), hair: Math.floor(rnd() * 8) };
     if (!zm.wpn) zm.wpn = ['bat', 'knife', 'crowbar', 'pistol', 'machete'][Math.floor(rnd() * 5)];
     zm.eq = { weapon: zm.wpn };
-    const top = p.y - CHAR_H * tw - 3; hitSpark(zm, p); hpPill(zm, p.x, top - HUD_LIFT * hudU(), { col: '#f6c445' });
+    const top = p.y - CHAR_H * tw - 3; hitSpark(zm); hpPill(zm, p.x, top - HUD_LIFT * hudU(), { col: '#f6c445' });
     if (zm.carried) stampText('⚙' + zm.carried, p.x, top - 4, `600 ${Math.round(14 * .95 * hudU())}px Fredoka, Nunito, sans-serif`, '#ffe06b');
     return;
   }
   if (zm.dead != null) return; const top = p.y - CHAR_H * TWs() * (ZSCALE[zm.type] || 1);
   { const u = hudU();   /* 3D.32 new-zombie effects */
-    if (zm.type === 'burnt') { ctx.save(); for (let i = 0; i < 5; i++) { const t = ((tick + i * 23 + (zm.phase || 0) * 9) % 70) / 70, x = p.x + Math.sin(i * 2.3 + tick / 20) * 8 * u, y = p.y - t * CHAR_H * TWs() * 1.1; ctx.globalAlpha = 1 - t; ctx.fillStyle = t < .5 ? '#FFB347' : '#FF6A2A'; ctx.beginPath(); ctx.arc(x, y, (2.6 - t * 1.6) * u, 0, 7); ctx.fill(); } ctx.restore(); }
     if (zm.zoo) { const d = zombieTypes[zm.type] || {}, nm = zm.zn ? zm.zn : zm.bk && BOSS_KINDS[zm.bk] ? BOSS_KINDS[zm.bk].name : d.name || zm.type, y = top - (zm.type === 'boss' || zm.type === 'alpha' ? 40 : 28) * u; ctx.save(); ctx.font = `800 ${Math.round(12 * u)}px Manrope, sans-serif`; const tw2 = ctx.measureText(nm).width + 16 * u + (d.isNew ? 34 * u : 0), h = 20 * u;
       ctx.beginPath(); ctx.roundRect(p.x - tw2 / 2, y - h, tw2, h, h / 2); ctx.fillStyle = 'rgba(16,22,28,.78)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(nm, p.x - tw2 / 2 + 8 * u, y - h / 2);
       if (d.isNew) { const bx = p.x + tw2 / 2 - 32 * u; ctx.beginPath(); ctx.roundRect(bx, y - h + 3 * u, 26 * u, h - 6 * u, 7 * u); ctx.fillStyle = '#C6FF4D'; ctx.fill(); ctx.fillStyle = '#14200A'; ctx.font = `800 ${Math.round(9 * u)}px Manrope, sans-serif`; ctx.fillText('NEW', bx + 3.5 * u, y - h / 2); } ctx.restore(); }
@@ -520,7 +487,7 @@ function drawZombie(zm) {
   if (zm.type === 'boss') {
     { const u = hudU(), bt = hpPill(zm, p.x, top - (HUD_LIFT + 6) * u, { col: '#e8453c', w: 70 }); hudText('BOSS', p.x, bt - 4 * u, `600 ${Math.round(14 * u)}px Fredoka, sans-serif`, '#f2c8ff', '#5a3f31', 3.5 * u); return; }
   }
-  if (zm.hitT > 0) { if (zm._zap === zm.hitT) zm._zap--; else zm._lh = tick; } hitSpark(zm, p); if (zm.cut || !(zm._lh > tick - 120 || (selected && selected.kind === 'unit' && selected.ref.target === zm))) return;   /* W310: an ordinary zombie's bar for 2 s after a hit, or while it is the selected fighter's target; an Electric Fence shock makes its spark but no bar (_zap = what is left of the shock's spark), or a crowd on the fence would keep every bar up */
+  if (zm.hitT > 0) { if (zm._zap === zm.hitT) zm._zap--; else zm._lh = tick; } hitSpark(zm); if (zm.cut || !(zm._lh > tick - 120 || (selected && selected.kind === 'unit' && selected.ref.target === zm))) return;   /* W310: an ordinary zombie's bar for 2 s after a hit, or while it is the selected fighter's target; an Electric Fence shock makes its spark but no bar (_zap = what is left of the shock's spark), or a crowd on the fence would keep every bar up */
   hpPill(zm, p.x, top - 3 - HUD_LIFT * hudU(), { zed: true, w: 34 }); return;
 }
 
@@ -3583,7 +3550,7 @@ function lashPick(z) {   /* the nearest survivor holding a gun, bow or crossbow,
     const d = dist(q.w, z.w); if (d > ZREACH + .4 && d < bd) { bd = d; best = q; } }
   return best; }
 function rotBurst(z) {   /* 3D.80 Rotbomb: bursts when it dies. Hurts survivors out in the open, walls, and other zombies within ROT_R */
-  z.burst = true; z.fuseT = 0; SFX('alarm'); hitFx.push({ k: 'burst', w: { ...z.w }, t0: tick, bits: Array.from({ length: 14 }, () => ({ a: rnd() * 6.28, v: .4 + rnd() * .8, s: rnd() })) });   /* 3D.85 owner: the Rotbomb explodes (the Lasher still draws no effect) */
+  z.burst = true; z.fuseT = 0; SFX('alarm'); hitFx.push({ k: 'burst', w: { ...z.w }, t0: tick });   /* 3D.85 owner: the Rotbomb explodes (the Lasher still draws no effect) */
   let hurt = 0;
   for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && q.mode !== 'away' && dist(q.w, z.w) < ROT_R) { const dmg = Math.max(1, fairRound(16 * zPw(z) * (1 - dist(q.w, z.w) / ROT_R * .4) * (gearFx(q, 'gas') ? .5 : 1) * (1 - dmgReduce(q)))); q.hp -= dmg; q.hitT = 9; hurt++; floats.push({ w: { ...q.w }, t: '-' + dmg, col: '#b8d65a', a: 55 }); if (rnd() < .5) emote(q, '🤢', 70); }
   for (const wl of allWalls()) if (!wl.broken && dist(wc(wl), z.w) < ROT_R) { wl.hp -= 30; wl.hit = 14; if (wl.hp <= 0) wallBroken(wl); }
@@ -10377,7 +10344,7 @@ function shThrow(at) { const H = S.sh, k = ['grenade', 'pipebomb', 'molotov'].fi
   if (H.camp) for (const b of H.blds) if (!b.dead && campDist({ w: at }, b) < E.r) { const kk = Math.round(E.dmg * 1.5); b.hp -= kk; b.hitT = 12; shFx(b.w, '-' + kk, '#ffb060'); if (b.hp <= 0) campFall(b); campAlarm(at, 'The blast woke the camp'); }
   H.doors.forEach((d, i) => { if (d.sealed) { if (dist(shDoorW(i), at) < E.r) shFx(shDoorW(i), '🔐 It holds', '#ffe9b8'); return; } if (!d.broken && dist(shDoorW(i), at) < E.r) { shDoorOpen(d, 'break'); shFx(shDoorW(i), 'Door blown open!', '#ffb060'); } });
   for (const s of H.units) if (s.hp > 0 && dist(s.w, at) < E.r * .8) { const kk = Math.round(E.dmg * .25); s.hp = Math.max(0, s.hp - kk); shFx(s.w, '-' + kk, '#ff6e62'); }
-  (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r: E.r, burn: !!E.burn, t: performance.now() }); SFX('hit'); shFx(at, E.icon, '#ffd070'); H.throwMode = false; shPanel(); return true; }
+  (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r: E.r, burn: !!E.burn, t: performance.now() }); SFX('hit'); H.throwMode = false; shPanel(); return true; }
 function shCall(k) { const H = S.sh; if (!H || H.phase === 'done') return;
   if (k === 'focus') { H.focus = !H.focus; say(H.focus ? 'Focus the boss!' : 'Fight as you see fit.'); }
   else if (k === 'med') { if ((S.meds || 0) < 1 && !H.practice) { say('No medicine left in the stash.'); return; } const pool = H.sel.length ? H.units.filter((q) => H.sel.includes(q.id)) : H.units; const s = pool.slice().sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (!s) return; if (!H.practice) S.meds--; const up = s.hp <= 0; s.hp = Math.min(s.max, Math.max(s.hp, 0) + Math.round(s.max * .5)); if (up) s.mode = 'free'; shFx(s.w, '+' + Math.round(s.max * .5), '#7be08a'); say(`${s.name} used a medkit${up ? ' and is back up' : ''}.`); ui(); }
@@ -10877,7 +10844,7 @@ function shZoneSlow(o, who) { const H = S.sh; if (!H || !H.zones || !H.zones.len
 function shZoneHurt(H, live) { const warm = (H.things || []).filter((t) => t.warm && !t.out);
   for (const o of [...live, ...H.zs.filter((z) => z.hp > 0 && !z.human)]) { const z = shZoneAt(H, o.w); if (!z) continue; const isU = live.includes(o);
     let dm = 0; if (z.k === 'fire' && !(o.type === 'burnt')) dm = isU ? 3 : 4; else if (z.k === 'gas' && isU) dm = 2; else if (z.k === 'heat' && isU) dm = 2; else if (z.k === 'cold' && isU && !warm.some((t) => dist(shThingSpot(t), o.w) < (t.warm || 2.5))) dm = 1;
-    if (!dm) continue; o.hp -= dm; o.hitT = 6; if (H.t % 120 === 0) shFx(o.w, { fire: '🔥', gas: '☁', heat: '♨', cold: '❄' }[z.k] + ' -' + dm, '#ffb060'); if (isU && o.hp <= 0) { o.hp = 0; o.mode = 'down'; say(`${o.name} is down!`); } } }
+    if (!dm) continue; o.hp -= dm; o.hitT = 6; o._haz = 1; if (H.t % 120 === 0) shFx(o.w, { fire: '🔥', gas: '☁', heat: '♨', cold: '❄' }[z.k] + ' -' + dm, '#ffb060'); if (isU && o.hp <= 0) { o.hp = 0; o.mode = 'down'; say(`${o.name} is down!`); } } }
 function shHoldTick(H, live) { const h = H.hold; if (!h.on) return; const t = H.things[h.thing]; const inside = live.filter((s) => dist(s.w, shThingSpot(t)) < (t.r || 2)); if (inside.length) { h.p = (h.p || 0) + 1 / 60; if (H.t % 60 === 0) shFx(shThingSpot(t), `⏳ ${Math.floor(h.p)} / ${t.secs || 60} s`, '#ffe9b8'); }
   if (SHLAB && !inside.length && (h.p || 0) < (t.secs || 60)) { if (H.t % 90 === 0) shFx(shThingSpot(t), '⚠ Nobody in the ring', '#ff8a7a'); if (!h.warnT || H.t - h.warnT > 600) { h.warnT = H.t; say('⚠ Nobody is in the ring by the shed: the line stops until someone is.'); } }   /* overnight 20 Dec (playtest: the hold sat at 3 s for 100 s and nothing said why): Stronghold test only */
   if (h.seal != null && h.p >= (t.secs || 20)) { t.sealed = true; for (const z of H.zones) if (z.id === 'gas' + h.seal) z.on = false; shFx(shThingSpot(t), `✅ Tank ${h.seal + 1} sealed`, '#7be08a'); SFX('reward'); H.hold = null; shPanel(); } }   /* 3D.283 one tank's hold done */
@@ -12476,7 +12443,7 @@ const exCap = () => 3 + storeTiers();
 function exAdd(id, n) { S.ex = S.ex || {}; const room = Math.max(0, exCap() - (S.ex[id] || 0)), g = Math.min(n, room); S.ex[id] = (S.ex[id] || 0) + g; return g; }
 function boom(at, dmg, r, burn) {   /* an explosion: hurts every zombie and raider in reach */
   let n = 0; for (const z of S.z) { if (z.hp <= 0 || z.zoo) continue; const d = dist(z.w, at); if (d > r) continue; const big = z.type === 'boss' || z.type === 'alpha', k = Math.round(dmg * (d < r * .5 ? 1 : .6) * (big ? .5 : 1)); if (big) z.stunT = tick + 120; z.hp -= k; z.hitT = 12;   /* 3D.110 as approved: bosses take half and are stunned 2 s */ if (burn) z.burnT = 180; n++; zNum(z, null, k, '', '#ffb060', 50); if (z.hp <= 0) { S.kills++; if (z.human) raiderDown(z); } }
-  floats.push({ w: { ...at }, t: burn ? '🔥' : '💥', col: '#ffd070', a: 60, big: true }); (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r, burn: !!burn, t: performance.now() }); SFX('hit'); return n;
+  (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r, burn: !!burn, t: performance.now() }); SFX('hit'); return n;
 }
 function exTick() {   /* every half second: should a fighter throw something? */
   if (S.exAuto === false || !S.ex) return; if ((S.exCD || 0) > tick) return; const have = ['grenade', 'pipebomb', 'molotov'].filter((k) => (S.ex[k] || 0) > 0); if (!have.length) return;
