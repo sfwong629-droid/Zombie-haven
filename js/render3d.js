@@ -274,10 +274,10 @@ let _gmat = null;
 function lightTex(cone) {
   const S2 = 128, c = document.createElement('canvas'); c.width = c.height = S2; const g = c.getContext('2d');
   if (!cone) { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, S2, S2); }
-  else {   // a beam from the bottom centre widening upwards, brightest along its axis
+  else {   // a beam from the bottom centre widening upwards, brightest along its axis, gone by its far end (it used to stop at a hard line)
     const img = g.createImageData(S2, S2);
     for (let y = 0; y < S2; y++) for (let x = 0; x < S2; x++) { const v = 1 - y / S2, half = .08 + .42 * v, dx = Math.abs(x / S2 - .5) / half;
-      const a = dx < 1 ? (1 - dx * dx) * Math.min(1, v * 6) * (1 - v * v * .85) : 0, i = (y * S2 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = a * 255; }
+      const a = dx < 1 ? (1 - dx * dx) * Math.min(1, v * 6) * (1 - v * v) : 0, i = (y * S2 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = a * 255; }
     g.putImageData(img, 0, 0);
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
