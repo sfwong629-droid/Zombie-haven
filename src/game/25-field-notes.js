@@ -74,7 +74,7 @@ const TIP_SAY = {
   'f:fire': [['Ben', 'Fire! It can spread, so everyone is running to put it out.'], ['Ben', 'We can repair whatever burns.']],
   'f:trader': [['Lena', "there's a trader here!! swap what we have too much of for what we need"], ['Lena', 'they leave at dusk so be quick']],
   'b:generator': [['Ben', "The generator's running! It's loud, but the buildings close to it work faster."]],
-  'b:fuelstill': [['Ben', 'The still is ready. A mechanic can turn wood into fuel there.'], ['Ben', "Please don't drink it, Lena."]],
+  'b:fuelburn': [['Ben', 'The still is ready. A mechanic can turn wood into fuel there.'], ['Ben', "Please don't drink it, Lena."]],
   'b:ammobench': [['Marcus', 'The ammo bench is up. Put a mechanic on it and we get 16 rounds a day.']],
   'b:ammofactory': [['Marcus', 'The ammo factory is up. With power and a daily check it makes 64 rounds a day.']],
   'b:pump': [['Ben', "The pump's in, so no more buckets! It needs power, and a mechanic to look at it once a day."]],
@@ -178,7 +178,7 @@ function cutEnd(skip) {
   if (!S.mission) beginMission(); say('Day 1. Build up the camp before night falls.'); saveGame(); ui();
   if (S.sc2) { if (skip) S.sc2.charger = 1; else scAfterHello(); }   /* W321: Ben and the charger, right after Hello */
 }
-const INTRO_B = ['generator', 'fuelstill', 'ammobench', 'ammofactory', 'pump', 'greenhouse', 'coldstore', 'radio', 'armory', 'workshop', 'barracks', 'hospital', 'quarry', 'lumber', 'pallet'];
+const INTRO_B = ['generator', 'fuelburn', 'ammobench', 'ammofactory', 'pump', 'greenhouse', 'coldstore', 'radio', 'armory', 'workshop', 'barracks', 'hospital', 'quarry', 'lumber', 'pallet'];
 function introTick() {   /* every few seconds: what is new on screen? */
   if (tick % 60 || LES) return;   /* LES: the lesson's fight (the only lesson the clock runs in): no card, scene or new ask on top of it */ try { scTick(); scDay1Tick(); } catch (e) { /* a scene never stops the game */ } if (S.cut) return;   /* W328: a scene has just begun: the tips wait for the next round */ S.intro = S.intro || {}; if (tick % 240 === 120) { hvStartCheck(); tutTick(); }
   if (S.day <= 1 && S.hour < 9) for (const q of S.sv) S.intro['job:' + q.job] = S.intro['job:' + q.job] || 1;   /* the starting crew needs no introduction */
@@ -291,7 +291,7 @@ function bStatus(b) {
   if (b.unpaid) return { c: 'var(--bad)', t: 'Half output: yesterday\'s upkeep was not paid' };
   if (d.fam === 'pallet' && b.palletWait) return { c: '#c98a1e', t: `Waiting: scrap is under ${palletFloor()} (it keeps that much for repairs)` };
   if (d.fam === 'farm' && b.dry) return { c: '#ffb36b', t: 'Short of water: the plants are not fully irrigated' };
-  if (d.fam === 'fuel') { if (!b.staff) return { c: '#ffb36b', t: 'A quarter of its output: nobody works here' }; if (S.fat > 0) return { c: 'var(--good)', t: `Running on fat from the burn pile: about ${Math.max(.5, fatFuel(S.fat))} fuel to come` }; if ((S.wood || 0) < 1) return { c: '#ffb36b', t: 'Waiting for wood' }; return { c: 'var(--good)', t: `${esc(b.staff.name)} turns wood into fuel` }; }   /* it said "better meals" (23 Dec) */
+  if (d.fam === 'fuel') { if (!b.staff) return { c: '#ffb36b', t: 'A quarter of its output: nobody works here' }; if (S.fat > 0) return { c: 'var(--good)', t: `Running on fat from the bodies: about ${Math.max(.5, fatFuel(S.fat))} fuel to come` }; if ((S.wood || 0) < 1) return { c: '#ffb36b', t: 'Waiting for wood' }; return { c: 'var(--good)', t: `${esc(b.staff.name)} turns wood into fuel` }; }   /* it said "better meals" (23 Dec) */
   if (d.slot && !FAM_ICON[d.fam]) return b.staff ? (isWorking(b) ? { c: 'var(--good)', t: `${esc(b.staff.name)} on duty: ${d.fam === 'medical' ? 'faster, better care' : 'better meals'}` } : { c: 'var(--muted)', t: `Open, no one on duty: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` }) : { c: '#ffb36b', t: 'Open, but no one is assigned to work here' };
   if (!checkOk(b)) return { c: '#ffb36b', t: 'Half output: ' + checkNote(b) };
   if (emptyHalf(b)) return { c: '#ffb36b', t: 'Half output: nobody works here' };
@@ -388,6 +388,7 @@ function showBuildingInfo(b, tab) {
     if (RUSH_FAMS.includes(d.fam) && !b.burnt) { const rc = rushCheck(b); h += `<button class="act" id="bRush" ${rc.ok ? '' : 'disabled'}>⚡ Rush · ${Math.round(rushRisk(b) * 100)}% fire risk</button>${rc.ok ? '' : `<div class="sm">${esc(rc.why)}</div>`}`; }
     if (ph && d.fam === 'farm' && !b.burnt) h += `<div class="phSec">Crop</div><div class="phCard"><div class="phR"><span class="k">Growing</span><span class="v">${herbOn(b) ? 'Herbs (medicine)' : 'Food'}</span></div><div class="phR" id="bHerbs"><span class="k">${herbOn(b) ? 'Switch to food' : 'Switch to herbs'}</span><span class="v">${herbOn(b) ? '' : `💊 +${f1(d.out * HERB_RATE * expectedMult(b))} a day`}</span><span class="phChv">${phG('ch', 14)}</span></div></div>`; else
     if (d.fam === 'farm' && !b.burnt) h += `<div class="card row"><span class="sp">${herbOn(b) ? '🌿 Growing herbs: medicine instead of food' : '🥕 Growing food'}</span><button class="act" id="bHerbs">${herbOn(b) ? '🥕 Grow food' : `🌿 Grow herbs (💊 +${f1(d.out * HERB_RATE * expectedMult(b))}/day)`}</button></div>`;   /* 3D.301 herb beds */
+    if (b.type === 'fuelburn' && !b.burnt) { const on = ovenB() === b; h += ph ? `<div class="phSec">Furnace</div><div class="phCard"><div class="phR" id="bOven"><span class="k">Burn bodies here</span><span class="v${on ? ' good' : ''}">${on ? 'On' : ''}</span>${on ? '' : `<span class="phChv">${phG('ch', 14)}</span>`}</div></div>` : `<div><button class="act" id="bOven" ${on ? 'disabled' : ''}>${on ? 'Bodies are burned here' : 'Burn bodies here'}</button></div>`; }
     if (ph) h += `<div class="phSec">Manage</div><div class="phCard"><div class="phR" id="bMove"><span class="k">Move</span><span class="v"></span><span class="phChv">${phG('ch', 14)}</span></div></div>`; else
     h += `<div><button class="act" id="bMove">Move</button></div>`;
   } else if (ph) { h += bTabPhone(b, d, cb); /* 3D.377 (W249, W270): Details, Research and Craft in the phone look */
@@ -427,6 +428,7 @@ function showBuildingInfo(b, tab) {
   const bw = $('bWorker'); if (bw && b.staff) bw.onclick = () => { const q = b.staff; closeP(); selected = { kind: 'unit', ref: q }; unitPanel(q); };   /* V2.35: tap the worker to open their panel */
   $('ib').querySelectorAll('[data-ctool]').forEach((x) => { x.onclick = () => { craftTool(x.dataset.ctool); showBuildingInfo(b); }; }); { const sg = $('bSignal'); if (sg) sg.onclick = () => { closeP(); startFinale(); }; }
   { const up = $('bUp'); if (up) up.onclick = () => { upgradeBuilding(b); showBuildingInfo(b); }; const ux = $('bUpX'); if (ux) ux.onclick = () => { cancelUpgrade(b); showBuildingInfo(b); }; }
+  const ov = $('bOven'); if (ov) ov.onclick = () => { if (ovenB() !== b && ovenPick(b)) showBuildingInfo(b); };
   const mv = $('bMove'); if (mv) mv.onclick = () => moveBuilding(b); const dm = $('bDem'); if (dm) dm.onclick = () => demolish(b);
 }
 

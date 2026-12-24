@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.649', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.650', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -4965,6 +4965,9 @@ function gateCover(s, b) {   /* from startHide: is this building on the far side
      should just auto clean up the zombies"). Free: not fighting, on watch, on a shift, asleep, hurt or led by the player (cleanFree). They still look out for
      zombies while they do it. Call them off stops it until tomorrow (S.cleanOff, the day).
    - With no fighter free, one person with nothing else on clears them slowly from CLEAN.late; a pile left a whole day is lit without you, with no lift.
+   - The burn spot can also be the brick furnace of a Fuel Still (type fuelburn; owner, 23 Dec: "We should add a burning station for the fuel still building
+     also"): S.burn.st. No pile there: every cart goes straight into the fire and its fat to the still, nothing to light, so no lift either. It is used by itself
+     only while the player has not picked a spot (S.burn.own). S.oven = { until, n: burned today, d } is the fire in it.
    A survivor cleaning is in mode 'clean', with clP the step ('go', 'load', 'haul', 'drop'), clB the body's id, clT the ticks left, clL the load, clC the parked cart they
    are walking to.
    The bodies are drawn by js/render3d.js (syncBodies). Check: tools/qa/cleanup_check.js. */
@@ -5010,22 +5013,36 @@ function pileSpot() {
   if (!best) for (const [p] of C.slice(10)) if (Wd.findPath(world, from, tileOf(p))) { best = p; break; }
   if (best) return best; const t = Wd.nearestWalkable(world, Math.floor(c.x), Math.floor(c.y)); return t ? tc(t.x, t.y) : { x: c.x, y: c.y };
 }
+const ovens = () => world.buildings.filter((b) => b.type === 'fuelburn' && !b.burnt), ovenAt = (x, y) => ovens().find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+const ovenOf = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, st: true });
+const ovenB = () => (S.burn && S.burn.st && ovenAt(S.burn.x, S.burn.y)) || null;   /* the Fuel Still whose furnace is the burn spot */
+function ovenFront(b) {   /* where a cart stops: before the furnace door, which is on the right half of the front as js/render3d.js draws it */
+  const a = ((b.rot | 0) & 3) * Math.PI / 2, c = Math.cos(a), n = Math.sin(a), p = { x: b.x + b.w / 2 + .5 * c + .95 * n, y: b.y + b.h / 2 - .5 * n + .95 * c }; return Wd.walkable(world, Math.floor(p.x), Math.floor(p.y)) ? p : Wd.approachPoint(b);
+}
+function ovenPick(b) {   /* the player: burn them in this one */
+  if (S.pile && S.pile.n && !S.pile.lit) { say('Light the burn pile first, then the bodies can come here.'); return false; }
+  S.burn = Object.assign(ovenOf(b), { own: true }); if (S.pile && !S.pile.n) S.pile = null; bodyVer++; saveGame(); return true;
+}
+function ovenAdd(list) {   /* a cart load into the fire */
+  const n = list.length, o = S.oven && S.oven.d === S.day ? S.oven : { until: S.oven ? S.oven.until : 0, n: 0, d: S.day }, w = Math.min(S.wood || 0, n / 15); S.wood -= w; flow('wood', 'Furnace', -w); fatIn(n);
+  o.n += n; o.until = Math.min(Math.max(o.until, tick) + 200 + n * 60, tick + CLEAN.burnMax * 1000); S.oven = o; bodyVer++; SFX('crackle');
+}
 function burnAt() {   /* the one burn spot; an older town keeps the place its pile or its burnt patch is */
-  if (!S.burn) { const p = S.pile || S.ash || pileSpot(); S.burn = { x: p.x, y: p.y }; bodyVer++; } return S.burn;
+  if (!S.burn) { const o = !(S.pile && S.pile.n) && ovens()[0], p = S.pile || S.ash || (o ? null : pileSpot()); S.burn = o ? ovenOf(o) : { x: p.x, y: p.y }; bodyVer++; } return S.burn;
 }
 function burnWay(p) { const home = campB() || world.buildings[0], q = home ? Wd.approachTile(home) : S.sv[0] && tileOf(S.sv[0].w); return !q || !!Wd.findPath(world, q, tileOf(p)); }   /* can people walk there from the camp */
-const burnGone = (p) => !!Wd.buildingAt(world, Math.floor(p.x), Math.floor(p.y)) || !!solidWall(p.x, p.y) || fenceGap(p) < .5 || (S.sites || []).some((q) => p.x >= q.x && p.x < q.x + q.w && p.y >= q.y && p.y < q.y + q.h);   /* built over, or the fence has grown past it */
-function burnMove(why) { const p = pileSpot(); S.burn = { x: p.x, y: p.y }; if (S.pile) Object.assign(S.pile, S.burn); bodyVer++; note('routine', `The burn spot has moved: ${why}.`); }
+const burnGone = (p) => p.st ? !ovenB() : !!Wd.buildingAt(world, Math.floor(p.x), Math.floor(p.y)) || !!solidWall(p.x, p.y) || fenceGap(p) < .5 || (S.sites || []).some((q) => p.x >= q.x && p.x < q.x + q.w && p.y >= q.y && p.y < q.y + q.h);   /* built over, or the fence has grown past it */
+function burnMove(why) { const st = S.burn && S.burn.st, p = (st && S.pile) || pileSpot(); S.burn = { x: p.x, y: p.y }; if (S.pile) Object.assign(S.pile, S.burn); bodyVer++; note('routine', `The burn spot has moved: ${why}.`); }
 function burnWhy(x, y) {   /* why the burn spot can't go on this tile; '' when it can */
-  const p = tc(x, y), g = fenceGap(p); if (!Wd.inMap(x, y)) return 'Off the map'; if (g < CLEAN.gap) return g > 0 ? 'Too close to the fence' : 'It has to be outside the fence'; if (g > CLEAN.reach) return 'Too far out';
+  if (ovenAt(x, y)) return ''; const p = tc(x, y), g = fenceGap(p); if (!Wd.inMap(x, y)) return 'Off the map'; if (g < CLEAN.gap) return g > 0 ? 'Too close to the fence' : 'It has to be outside the fence'; if (g > CLEAN.reach) return 'Too far out';
   if (!burnOpen(x, y) || nodeKindAt(x, y)) return 'Something is in the way'; return burnWay(p) ? '' : 'Nobody can walk there';
 }
-function pileHere() {   /* the pile being used, made when there is none, always on the burn spot */
-  if (!S.pile) { const q = burnAt(); S.pile = { x: q.x, y: q.y, n: 0, t: [], d: S.day }; bodyVer++; } return S.pile;
+function pileHere(own) {   /* the pile being used, made when there is none, always on the burn spot; the furnace has none (own: made anyway, outside the fence) */
+  if (!S.pile) { let q = burnAt(); if (q.st) { if (!own) return null; q = pileSpot(); } S.pile = { x: q.x, y: q.y, n: 0, t: [], d: S.day }; bodyVer++; } return S.pile;
 }
 /* fuel from the bodies (owner, 23 Dec: "Yes for fuel still"): when the pile is lit in a town with a Fuel Still, the fat goes to the still (S.fat, counted
    in bodies, up to CLEAN.fatMax). The still uses it before wood: CLEAN.fat bodies make 1 fuel, no wood, CLEAN.fatFast times as fast (newProduce, 11-town.js). */
-const hasStill = () => world.buildings.some((b) => b.type === 'fuelstill' && !b.burnt);
+const hasStill = () => world.buildings.some((b) => ['fuelstill', 'fuelburn'].includes(b.type) && !b.burnt);
 const fatRoom = () => Math.max(0, CLEAN.fatMax - (S.fat || 0));
 function fatIn(n) { if (!hasStill()) return 0; const k = Math.min(n, fatRoom()); S.fat = (S.fat || 0) + k; return k; }
 const fatFuel = (n) => Math.round(n / CLEAN.fat * 2) / 2;   /* in halves, for the card */
@@ -5078,6 +5095,14 @@ function cleanTick(s) {
     if (b) { const two = load.length < cleanCap() - 1 ? bodies().find((q) => q !== b && dist(q, b) < .9 && !S.sv.some((o) => o !== s && o.clB === q.i)) : null;   /* two at a time where they lie close */
       for (const q of two ? [b, two] : [b]) { load.push({ i: q.i, t: q.t, mk: q.mk, bk: q.bk }); cleanFind(s); } const out = new Set(load.map((q) => q.i)); S.dead = bodies().filter((q) => !out.has(q.i)); bodyVer++; }
     cleanStep(s); return; }
+  if ((s.clP === 'haul' || s.clP === 'drop') && burnAt().st && !(S.pile && S.pile.n && !S.pile.lit)) {   /* to the furnace */
+    const o = ovenB(); if (!o) { s.moving = false; s.path = null; s.clP = 'haul'; return; }   /* just moved or lost: cleanWatch finds the next spot */
+    if (s.clP === 'haul') { const f = ovenFront(o); if (!s.clG || s.clG.px !== f.x || s.clG.py !== f.y) s.clG = { x: f.x, y: f.y, px: f.x, py: f.y };
+      const r = dist(s.w, f) < .5 ? 'arrived' : followPath(s, s.clG, CARRY * CLEAN.haul); if (r === 'moving') return; if (r === 'fail' && s.gateNo === tick) { s.path = null; s.moving = false; return; }
+      if (r === 'fail' && dist(s.w, f) > 1.3) { s.path = null; if (++s.clF < 5) return; s.clF = 0; if (!Wd.findPath(world, tileOf(s.w), tileOf(f))) burnMove('nobody could get to the furnace'); else { s.noClean = tick + 400; cleanEnd(s); } return; }
+      s.moving = false; s.path = null; s.clG = null; s.clP = 'drop'; s.clT = CLEAN.drop; s.faceW = { x: S.burn.x, y: S.burn.y }; s.why = 'At the furnace'; return; }
+    s.moving = false; if (--s.clT > 0) return; s.faceW = null; if (S.crew) S.crew.done = (S.crew.done || 0) + load.length; ovenAdd(load); s.clL = []; s.clF = 0; gainXp(s, 1);
+    if (!cleanLeft()) { cleanDone(); cleanEnd(s); return; } if (s.clX) { cleanEnd(s); return; } cleanStep(s); return; }
   if (s.clP === 'haul') { const p = pileHere(), a = Math.atan2(s.w.y - p.y, s.w.x - p.x), g = { x: p.x + Math.cos(a) * .75, y: p.y + Math.sin(a) * .75 };
     if (!s.clG || s.clG.px !== p.x || s.clG.py !== p.y) s.clG = { x: g.x, y: g.y, px: p.x, py: p.y };   /* one side of the pile per trip, so the path is not worked out again every step */
     const r = dist(s.w, p) < .85 ? 'arrived' : followPath(s, s.clG, CARRY * CLEAN.haul); if (r === 'moving') return;
@@ -5097,7 +5122,7 @@ function cleanStep(s) {   /* what next: another body close by, or off to the pil
   s.clB = null; if (load.length) { s.clP = 'haul'; s.clG = null; s.path = null; s.why = 'Taking bodies to the burn pile'; return; }
   s.noClean = tick + 600; cleanEnd(s);
 }
-function cleanDone() { const c = S.crew; S.crew = null; note('routine', `All clear: ${(S.pile || {}).n || 0} bodies on the burn pile${c && c.got ? `, ${c.got} things found` : ''}.`); cleanPill(); }
+function cleanDone() { const c = S.crew, o = burnAt().st && !(S.pile && S.pile.n); S.crew = null; note('routine', `All clear: ${o ? (S.oven || {}).n || 0 : (S.pile || {}).n || 0} bodies ${o ? 'burned in the furnace' : 'on the burn pile'}${c && c.got ? `, ${c.got} things found` : ''}.`); cleanPill(); }
 function cleanSend(ids, auto) {   /* the player's order; ids empty and not auto: call them off */
   S.crew = ids.length || auto ? { ids, auto: !!auto, d: S.day, big: bodies().length > CLEAN.big } : null; if (S.crew) pileHere(); const off = !S.crew; S.cleanOff = off ? S.day : null;
   for (const s of S.sv) { if (s.mode === 'clean' && !onCrew(s) && !(auto && !ids.length) && (off || !isFighter(s))) { if (s.clL && s.clL.length) { s.clX = true; if (s.clP !== 'drop') { s.clP = 'haul'; s.clG = null; s.path = null; s.clB = null; } } else cleanEnd(s); continue; }   /* a loaded cart is brought in first */
@@ -5106,11 +5131,13 @@ function cleanSend(ids, auto) {   /* the player's order; ids empty and not auto:
   cleanPill(); saveGame();
 }
 /* Lena's photo of the pile at level 2 (scene 'rot'): the pile she means stands outside the fence; if you have not lit it by her "on it", she does */
-function pileSeed() { const p = pileHere(); if (p.lit) return; while (p.n < 9) { p.n++; p.t.push({ i: S.bodyN = (S.bodyN || 0) + 1, t: 'walker' }); } p.d = S.day; bodyVer++; cleanPill(); }
+function pileSeed() { const p = pileHere(true); if (p.lit) return; while (p.n < 9) { p.n++; p.t.push({ i: S.bodyN = (S.bodyN || 0) + 1, t: 'walker' }); } p.d = S.day; bodyVer++; cleanPill(); }
 function cleanWatch() {   /* every 30 ticks */
   const p = S.pile, c = S.crew;
   if (c && (!cleanHours() || c.d !== S.day || (!cleanLeft() && !crewOf().length))) { S.crew = null; cleanPill(); }
-  if (S.burn && !(p && p.lit) && burnGone(S.burn)) burnMove('the town has grown over it');
+  if (S.burn && S.burn.st) { if (!ovenB() && !moving) { const o = ovens()[0]; if (o) { S.burn = Object.assign(ovenOf(o), S.burn.own ? { own: true } : {}); bodyVer++; } else burnMove('the furnace is gone'); } }   /* the Fuel Still was moved, or burnt down */
+  else if (S.burn && !S.burn.own && !(p && p.n) && ovens()[0]) { S.burn = ovenOf(ovens()[0]); S.pile = null; bodyVer++; note('routine', 'Bodies are burned in the furnace at the Fuel Still now.'); return; }
+  else if (S.burn && !(p && p.lit) && burnGone(S.burn)) burnMove('the town has grown over it');
   if (p && !p.lit && !p.n && !S.crew && !crewOf().length) { S.pile = null; bodyVer++; }   /* never used: only the ring of stones stays */
   if (p && p.lit) { if (tick % 240 < 30) { const q = project(p.x, p.y); if (q.x > 0 && q.x < VW && q.y > 0 && q.y < VH) SFX('crackle'); } if (tick >= p.until) { S.ash = { x: p.x, y: p.y, n: p.n, until: tick + 30000 }; S.pile = null; bodyVer++; } }
   else if (p && p.n && p.d < S.day && S.hour === 18 && !crewOf().length) pileLight(false);
@@ -5118,15 +5145,15 @@ function cleanWatch() {   /* every 30 ticks */
 }
 /* ---- moving the burn spot: tap the ground, then Burn here (the build bar, sel.kind 'burn') ---- */
 function burnPick(back) { startTool({ kind: 'burn', back }); const p = burnAt(); centerOn(p.x, p.y, Math.max(cam.z, 1.1)); burnBar(); }
-function burnTap(tx, ty) { sel.at = { x: tx + .5, y: ty + .5 }; sel.no = burnWhy(tx, ty); burnBar(); }
+function burnTap(tx, ty) { const o = ovenAt(tx, ty); sel.at = o ? ovenOf(o) : { x: tx + .5, y: ty + .5 }; sel.no = burnWhy(tx, ty); burnBar(); }
 function burnBar() {
   $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; $('noBuild').textContent = 'Cancel';
-  $('confirmName').textContent = !sel.at ? 'Tap where to burn the bodies' : sel.no || 'Burn the bodies here?'; const yb = $('yesBuild'), go = !!sel.at && !sel.no; yb.style.display = ''; yb.textContent = 'Burn here'; yb.disabled = !go; yb.style.opacity = go ? 1 : .45;
+  $('confirmName').textContent = !sel.at ? (ovens().length ? 'Tap the ground, or a Fuel Still' : 'Tap where to burn the bodies') : sel.no || (sel.at.st ? 'Burn the bodies in the furnace?' : 'Burn the bodies here?'); const yb = $('yesBuild'), go = !!sel.at && !sel.no; yb.style.display = ''; yb.textContent = 'Burn here'; yb.disabled = !go; yb.style.opacity = go ? 1 : .45;
 }
 function burnSet() {   /* Burn here */
-  const q = sel.at, back = sel.back; if (!q || sel.no) return; S.burn = { x: q.x, y: q.y, own: true }; if (S.pile && !S.pile.n) { S.pile.x = q.x; S.pile.y = q.y; } bodyVer++; endBuildMode(true); saveGame(); showClean(back);
+  const q = sel.at, back = sel.back; if (!q || sel.no) return; S.burn = { x: q.x, y: q.y, own: true }; if (q.st) { S.burn.st = true; if (S.pile && !S.pile.n) S.pile = null; } if (S.pile && !S.pile.n) { S.pile.x = q.x; S.pile.y = q.y; } bodyVer++; endBuildMode(true); saveGame(); showClean(back);
 }
-const burnMark = () => (sel && sel.kind === 'burn' && sel.at ? [{ k: 'ring', x: sel.at.x, y: sel.at.y, r: .42, col: sel.no ? '#ff6b5e' : '#c6f24e', a: .95 }] : []);   /* on the ground, with ordMarks */
+const burnMark = () => (sel && sel.kind === 'burn' && sel.at ? [{ k: 'ring', x: sel.at.x, y: sel.at.y, r: sel.at.st ? 1.1 : .42, col: sel.no ? '#ff6b5e' : '#c6f24e', a: .95 }] : []);   /* on the ground, with ordMarks */
 /* ---- the pill, the card and the picker ---- */
 function cleanPill() {
   if (typeof document === 'undefined') return; let b = $('cleanPill'); const n = cleanLeft(), p = S.pile, busy = S.crew ? n > 0 : n >= CLEAN.pill && crewOf().length > 0;
@@ -5151,7 +5178,7 @@ function showClean(was) {   /* was: who was ticked before the burn spot was move
   L.sort((a, b) => work(a) - work(b) || fight(a) - fight(b)); const want = Math.max(1, Math.min(4, Math.ceil(n / 8)));
   const pick = new Set(was || (busy ? (S.crew && S.crew.ids.length ? S.crew.ids : at.map((q) => q.id)) : L.filter((q) => !work(q) && !fight(q)).concat(L.filter((q) => !work(q) && fight(q))).slice(0, want).map((q) => q.id)));
   const held = !!(S.pile && S.pile.n); burnAt(); const job = (q) => (q.mode === 'clean' ? 'Clearing bodies' : work(q) && DEFS[q.post.type] ? `Works at the ${DEFS[q.post.type].name}` : 'Free'), ck = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#14181e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  $('ib').innerHTML = `<div class="cuWrap"><div class="cuTop"><b>${n}</b><span>bodies<small id="clEst"></small></span></div><div class="cuList">${L.map((q) => `<button class="cuR" data-id="${q.id}">${pplFace(q)}<span class="tx"><b>${esc(q.name)}</b><small>${q.job} · ${esc(job(q))}</small></span><i class="cuCk">${ck}</i></button>`).join('')}</div><button class="cuSpot" id="clSpot"${held ? ' disabled' : ''}><span class="tx"><b>Burn spot</b><small>${held ? 'Light the pile first, then you can move it' : 'The ring of stones outside the fence'}</small></span>${held ? '' : '<i>Move</i>'}</button><div class="cuBtns">${busy ? '<button class="act" id="clOff">Call them off</button>' : '<button class="act" id="clFree">Whoever is free</button>'}<button class="act go" id="clSend"></button></div></div>`;
+  $('ib').innerHTML = `<div class="cuWrap"><div class="cuTop"><b>${n}</b><span>bodies<small id="clEst"></small></span></div><div class="cuList">${L.map((q) => `<button class="cuR" data-id="${q.id}">${pplFace(q)}<span class="tx"><b>${esc(q.name)}</b><small>${q.job} · ${esc(job(q))}</small></span><i class="cuCk">${ck}</i></button>`).join('')}</div><button class="cuSpot" id="clSpot"${held ? ' disabled' : ''}><span class="tx"><b>Burn spot</b><small>${held ? 'Light the pile first, then you can move it' : burnAt().st ? 'The furnace at the Fuel Still' : 'The ring of stones outside the fence'}</small></span>${held ? '' : '<i>Move</i>'}</button><div class="cuBtns">${busy ? '<button class="act" id="clOff">Call them off</button>' : '<button class="act" id="clFree">Whoever is free</button>'}<button class="act go" id="clSend"></button></div></div>`;
   const upd = () => { $('ib').querySelectorAll('.cuR').forEach((r) => { const on = pick.has(+r.dataset.id); r.classList.toggle('on', on); r.setAttribute('aria-pressed', on); }); const k = pick.size, h = cleanEst(k || CLEAN.auto); $('clEst').textContent = k ? `about ${h} hour${h === 1 ? '' : 's'} with ${k}` : 'pick who goes'; const b = $('clSend'); b.disabled = !k; b.textContent = k ? `Send ${k}` : 'Send'; };
   $('ib').querySelectorAll('.cuR').forEach((r) => { r.onclick = () => { const id = +r.dataset.id; if (pick.has(id)) pick.delete(id); else pick.add(id); upd(); }; });
   $('clSpot').onclick = () => burnPick([...pick]);
@@ -6084,7 +6111,7 @@ function upgradeSpots(b, n) {
       if (!any && !other) other = c.why || ''; } }
   const byT = new Map(); for (const [o, k] of hit) { const e = byT.get(o.type) || { k: 0, n: 0 }; e.k += k; e.n++; byT.set(o.type, e); }
   const top = [...byT.entries()].sort((p, q) => q[1].k - p[1].k).slice(0, 2).map(([t, e]) => 'the ' + DEFS[t].name + (e.n > 1 ? 's' : '')), many = top.length > 1 || [...byT.values()].some((e) => e.n > 1);
-  return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear round it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
+  return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} or the ${DEFS[b.type].name} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear round it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
 }
 function upgradeBuilding(b, place) {
   const c = upgradeCheck(b); if (!c.ok) { say(c.why); return false; }
@@ -12320,13 +12347,14 @@ const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The fir
   pump: 'Water, without the bucket. Needs power and a check by a Mechanic once a day.',
   greenhouse: 'Summer in a box. Grows food all year; 40% more with power.',
   coldstore: 'The world\'s last cold drink. With power it stores 40 more food and water.',
+  fuelburn: 'Burns bodies in its furnace and turns the fat into fuel. 8 bodies make 1 fuel, twice as fast as wood. A Mechanic turns 2 wood into 1 fuel when there is no fat. Do not drink it.',
   fuelstill: 'Do not drink it. A Mechanic turns 2 wood into 1 fuel. Light a burn pile and it runs on the fat first: 8 bodies make 1 fuel, twice as fast.',
   ammobench: 'Bullets, made with love. A Mechanic loads 16 rounds a day.',
   tradepost: 'Open for business, closed for zombies. Traders come twice as often and pay 20% more.', kennel: 'Good dogs wanted. Keeps two dogs; strays turn up while there is room.', school: 'Homework survived too. Trains Intelligence; children grow up in 3 days, not 5.',
   floodlight: 'Zombies hate paparazzi. With power, zombies within 5 tiles are slowed at night.', turbine: 'Free power, slightly squeaky. +2 power, day and night.', solar: 'Sunshine, finally useful. +3 power in daylight.', pole: 'A stick with a job. Carries the Generator\'s boost 5 tiles further.',
   ammofactory: 'For when one bench is not enough. With power and a daily check it makes 64 rounds a day.',
 };
-const BCAT = [['live', 'Living', ['tent', 'bonfire', 'barrel', 'farm', 'canteen', 'crates', 'bench', 'scrapyard', 'tradepost', 'kennel', 'garage', 'townhall', 'market', 'watertower', 'lumber', 'pallet', 'quarry', 'generator', 'turbine', 'solar', 'pole', 'fuelstill', 'radio', 'pump', 'greenhouse', 'coldstore']], ['care', 'Care', ['medic']],
+const BCAT = [['live', 'Living', ['tent', 'bonfire', 'barrel', 'farm', 'canteen', 'crates', 'bench', 'scrapyard', 'tradepost', 'kennel', 'garage', 'townhall', 'market', 'watertower', 'lumber', 'pallet', 'quarry', 'generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio', 'pump', 'greenhouse', 'coldstore']], ['care', 'Care', ['medic']],
   ['train', 'Train', ['gym', 'library', 'school', 'lounge', 'range', 'track', 'sparring']], ['defend', 'Defend', ['road', 'wall:wood', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']]];
 let bCat = 'live';
 function bImg(k, bw, bh) {   /* a picture of the 3D building, fitted to a box (empty until the 3D view is ready) */
@@ -12344,7 +12372,7 @@ function wallIcon(t) { if (GLASS && window.ZHIcons) return ZHIcons.svg(t === 'ga
    The Glass look keeps the tabbed grid. */
 const BFOLD = [['shelter', 'Shelter', ['hq', 'tent', 'bonfire', 'medic', 'crates', 'townhall']], ['food', 'Food & water', ['barrel', 'farm', 'canteen', 'watertower', 'pump', 'greenhouse', 'coldstore']],
   ['defend', 'Defence', ['wall:wood', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
-  ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelstill', 'radio']],
+  ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio']],
   ['fun', 'Fun & training', ['lounge', 'kennel', 'gym', 'library', 'school', 'range', 'track', 'sparring']]];
 function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by */
   const pp = (key, fb) => { const u = window.ZH3D && ZH3D.ready && ZH3D.pthumb && ZH3D.pthumb(key, 208, 156); return u ? `<img src="${u}" alt="">` : fb; }, ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 30) : '');
@@ -13009,7 +13037,7 @@ const TIP_SAY = {
   'f:fire': [['Ben', 'Fire! It can spread, so everyone is running to put it out.'], ['Ben', 'We can repair whatever burns.']],
   'f:trader': [['Lena', "there's a trader here!! swap what we have too much of for what we need"], ['Lena', 'they leave at dusk so be quick']],
   'b:generator': [['Ben', "The generator's running! It's loud, but the buildings close to it work faster."]],
-  'b:fuelstill': [['Ben', 'The still is ready. A mechanic can turn wood into fuel there.'], ['Ben', "Please don't drink it, Lena."]],
+  'b:fuelburn': [['Ben', 'The still is ready. A mechanic can turn wood into fuel there.'], ['Ben', "Please don't drink it, Lena."]],
   'b:ammobench': [['Marcus', 'The ammo bench is up. Put a mechanic on it and we get 16 rounds a day.']],
   'b:ammofactory': [['Marcus', 'The ammo factory is up. With power and a daily check it makes 64 rounds a day.']],
   'b:pump': [['Ben', "The pump's in, so no more buckets! It needs power, and a mechanic to look at it once a day."]],
@@ -13113,7 +13141,7 @@ function cutEnd(skip) {
   if (!S.mission) beginMission(); say('Day 1. Build up the camp before night falls.'); saveGame(); ui();
   if (S.sc2) { if (skip) S.sc2.charger = 1; else scAfterHello(); }   /* W321: Ben and the charger, right after Hello */
 }
-const INTRO_B = ['generator', 'fuelstill', 'ammobench', 'ammofactory', 'pump', 'greenhouse', 'coldstore', 'radio', 'armory', 'workshop', 'barracks', 'hospital', 'quarry', 'lumber', 'pallet'];
+const INTRO_B = ['generator', 'fuelburn', 'ammobench', 'ammofactory', 'pump', 'greenhouse', 'coldstore', 'radio', 'armory', 'workshop', 'barracks', 'hospital', 'quarry', 'lumber', 'pallet'];
 function introTick() {   /* every few seconds: what is new on screen? */
   if (tick % 60 || LES) return;   /* LES: the lesson's fight (the only lesson the clock runs in): no card, scene or new ask on top of it */ try { scTick(); scDay1Tick(); } catch (e) { /* a scene never stops the game */ } if (S.cut) return;   /* W328: a scene has just begun: the tips wait for the next round */ S.intro = S.intro || {}; if (tick % 240 === 120) { hvStartCheck(); tutTick(); }
   if (S.day <= 1 && S.hour < 9) for (const q of S.sv) S.intro['job:' + q.job] = S.intro['job:' + q.job] || 1;   /* the starting crew needs no introduction */
@@ -13226,7 +13254,7 @@ function bStatus(b) {
   if (b.unpaid) return { c: 'var(--bad)', t: 'Half output: yesterday\'s upkeep was not paid' };
   if (d.fam === 'pallet' && b.palletWait) return { c: '#c98a1e', t: `Waiting: scrap is under ${palletFloor()} (it keeps that much for repairs)` };
   if (d.fam === 'farm' && b.dry) return { c: '#ffb36b', t: 'Short of water: the plants are not fully irrigated' };
-  if (d.fam === 'fuel') { if (!b.staff) return { c: '#ffb36b', t: 'A quarter of its output: nobody works here' }; if (S.fat > 0) return { c: 'var(--good)', t: `Running on fat from the burn pile: about ${Math.max(.5, fatFuel(S.fat))} fuel to come` }; if ((S.wood || 0) < 1) return { c: '#ffb36b', t: 'Waiting for wood' }; return { c: 'var(--good)', t: `${esc(b.staff.name)} turns wood into fuel` }; }   /* it said "better meals" (23 Dec) */
+  if (d.fam === 'fuel') { if (!b.staff) return { c: '#ffb36b', t: 'A quarter of its output: nobody works here' }; if (S.fat > 0) return { c: 'var(--good)', t: `Running on fat from the bodies: about ${Math.max(.5, fatFuel(S.fat))} fuel to come` }; if ((S.wood || 0) < 1) return { c: '#ffb36b', t: 'Waiting for wood' }; return { c: 'var(--good)', t: `${esc(b.staff.name)} turns wood into fuel` }; }   /* it said "better meals" (23 Dec) */
   if (d.slot && !FAM_ICON[d.fam]) return b.staff ? (isWorking(b) ? { c: 'var(--good)', t: `${esc(b.staff.name)} on duty: ${d.fam === 'medical' ? 'faster, better care' : 'better meals'}` } : { c: 'var(--muted)', t: `Open, no one on duty: ${esc(b.staff.name)} is away (${esc(b.staff.why || b.staff.mode)})` }) : { c: '#ffb36b', t: 'Open, but no one is assigned to work here' };
   if (!checkOk(b)) return { c: '#ffb36b', t: 'Half output: ' + checkNote(b) };
   if (emptyHalf(b)) return { c: '#ffb36b', t: 'Half output: nobody works here' };
@@ -13323,6 +13351,7 @@ function showBuildingInfo(b, tab) {
     if (RUSH_FAMS.includes(d.fam) && !b.burnt) { const rc = rushCheck(b); h += `<button class="act" id="bRush" ${rc.ok ? '' : 'disabled'}>⚡ Rush · ${Math.round(rushRisk(b) * 100)}% fire risk</button>${rc.ok ? '' : `<div class="sm">${esc(rc.why)}</div>`}`; }
     if (ph && d.fam === 'farm' && !b.burnt) h += `<div class="phSec">Crop</div><div class="phCard"><div class="phR"><span class="k">Growing</span><span class="v">${herbOn(b) ? 'Herbs (medicine)' : 'Food'}</span></div><div class="phR" id="bHerbs"><span class="k">${herbOn(b) ? 'Switch to food' : 'Switch to herbs'}</span><span class="v">${herbOn(b) ? '' : `💊 +${f1(d.out * HERB_RATE * expectedMult(b))} a day`}</span><span class="phChv">${phG('ch', 14)}</span></div></div>`; else
     if (d.fam === 'farm' && !b.burnt) h += `<div class="card row"><span class="sp">${herbOn(b) ? '🌿 Growing herbs: medicine instead of food' : '🥕 Growing food'}</span><button class="act" id="bHerbs">${herbOn(b) ? '🥕 Grow food' : `🌿 Grow herbs (💊 +${f1(d.out * HERB_RATE * expectedMult(b))}/day)`}</button></div>`;   /* 3D.301 herb beds */
+    if (b.type === 'fuelburn' && !b.burnt) { const on = ovenB() === b; h += ph ? `<div class="phSec">Furnace</div><div class="phCard"><div class="phR" id="bOven"><span class="k">Burn bodies here</span><span class="v${on ? ' good' : ''}">${on ? 'On' : ''}</span>${on ? '' : `<span class="phChv">${phG('ch', 14)}</span>`}</div></div>` : `<div><button class="act" id="bOven" ${on ? 'disabled' : ''}>${on ? 'Bodies are burned here' : 'Burn bodies here'}</button></div>`; }
     if (ph) h += `<div class="phSec">Manage</div><div class="phCard"><div class="phR" id="bMove"><span class="k">Move</span><span class="v"></span><span class="phChv">${phG('ch', 14)}</span></div></div>`; else
     h += `<div><button class="act" id="bMove">Move</button></div>`;
   } else if (ph) { h += bTabPhone(b, d, cb); /* 3D.377 (W249, W270): Details, Research and Craft in the phone look */
@@ -13362,6 +13391,7 @@ function showBuildingInfo(b, tab) {
   const bw = $('bWorker'); if (bw && b.staff) bw.onclick = () => { const q = b.staff; closeP(); selected = { kind: 'unit', ref: q }; unitPanel(q); };   /* V2.35: tap the worker to open their panel */
   $('ib').querySelectorAll('[data-ctool]').forEach((x) => { x.onclick = () => { craftTool(x.dataset.ctool); showBuildingInfo(b); }; }); { const sg = $('bSignal'); if (sg) sg.onclick = () => { closeP(); startFinale(); }; }
   { const up = $('bUp'); if (up) up.onclick = () => { upgradeBuilding(b); showBuildingInfo(b); }; const ux = $('bUpX'); if (ux) ux.onclick = () => { cancelUpgrade(b); showBuildingInfo(b); }; }
+  const ov = $('bOven'); if (ov) ov.onclick = () => { if (ovenB() !== b && ovenPick(b)) showBuildingInfo(b); };
   const mv = $('bMove'); if (mv) mv.onclick = () => moveBuilding(b); const dm = $('bDem'); if (dm) dm.onclick = () => demolish(b);
 }
 

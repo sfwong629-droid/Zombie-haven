@@ -1547,6 +1547,8 @@ function benchP(P, x, z, L = .7, ry = 0, col = '#8a6038') { const m = (a, b, c) 
   P.put(box(L, .05, .22), col, m(0, .3, 0)); P.put(box(L, .16, .04), col, m(0, .46, -.1)); for (const k of [-1, 1]) P.put(box(.05, .3, .2), '#5a3b23', m(k * (L / 2 - .06), .15, 0)); }
 function chairP(P, x, z, ry, col) { const m = (a, b, c) => M4(x + Math.cos(ry) * a + Math.sin(ry) * c, b, z - Math.sin(ry) * a + Math.cos(ry) * c, ry);
   P.put(box(.26, .05, .26), col, m(0, .28, 0)); P.put(box(.26, .3, .05), col, m(0, .45, -.11)); for (const [a, c] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) P.put(box(.035, .28, .035), '#5a3b23', m(a, .14, c)); }
+function wrapP(P, x, y, z, ry = 0) { const c = Math.cos(ry), n = Math.sin(ry), at = (k) => M4(x + c * k, y, z - n * k, ry), SH = '#a9a695', cap = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 14).rotateZ(Math.PI / 2); P.put(cap(.125, .2).scale(1, .85, 1.1), SH, at(.12)); P.put(cap(.085, .34).scale(1, .85, 1.1), SH, at(-.2)); P.put(new THREE.SphereGeometry(.09, 12, 8), SH, at(.4)); P.put(new THREE.SphereGeometry(.07, 10, 8).scale(.7, 1.25, 1.2), SH, at(-.45));
+  for (const [k, r] of [[.31, .088], [.08, .13], [-.16, .1], [-.36, .09]]) P.put(new THREE.CylinderGeometry(r, r, .025, 14).rotateZ(Math.PI / 2).scale(1, .88, 1.12), '#6a4a2c', at(k)); }   /* a body wrapped in a sheet, tied */
 function sandbags(P, x, z, n, ry = 0, rows = 2) { for (let r = 0; r < rows; r++) for (let i = 0; i < n - r; i++) { const a = (i - (n - r - 1) / 2) * .3;
   P.put(lump(.12, i * 7 + r * 3 + 1, .08).scale(1.32, .62, .82), (i + r) % 2 ? '#b0996c' : '#9a8860', M4(x + Math.cos(ry) * a, .07 + r * .12, z - Math.sin(ry) * a, ry + (hash(i, r) - .5) * .15)); } }
 function sackP(P, x, z, ry = 0, col = '#c8b48a') { P.put(box(.24, .26, .16), col, M4(x, .13, z, ry)); bx(P, .1, .05, .08, '#8a7a5a', x, .28, z, ry); }
@@ -1953,6 +1955,14 @@ const BUILD4 = {
     for (const s of [-1, 1]) { bx(P, W2 - .4, .05, .35, '#8a6038', -.1, .55, s * .4); for (let i = 0; i < 9; i++) { cy(P, .06, .05, .1, '#b2593a', -W2 / 2 + .35 + i * (W2 - .7) / 8, .63, s * .4); P.put(lump(.08, i, .3), i % 3 ? '#5f9a3a' : '#7fae4a', M4(-W2 / 2 + .35 + i * (W2 - .7) / 8, .76, s * .4)); } }
     for (let i = 0; i < 4; i++) { cy(P, .08, .06, .14, '#b2593a', W2 / 2 + .3, .07, -.6 + i * .22); P.put(lump(.08, i + 9, .3), '#e8a8c0', M4(W2 / 2 + .3, .2, -.6 + i * .22)); } cy(P, .08, .1, .18, '#5d8a6a', W2 / 2 + .35, .09, .55); },
   fuelstill: (P, w, d) => { const k = +(PICK.get('fs') || 3); BUILD4['fuelstill' + (k >= 1 && k <= 3 ? k : 3)](P, w, d); },   /* owner 19 Dec: styles to pick from (?fs=1..3); picked 3 ("three for the fuel still") */
+  fuelburn: (P, w, d) => { BUILD4.fuelstill3(xformP(P, -1.27, 0), w, d); const Q = xformP(P, 1.2, 0), BR = '#a8604a', BD = '#8c4c3a', IR = '#2e3236';   // owner, 23 Dec ("add a burning station for the fuel still ... 2x1"; picked "1 Brick furnace"): the tanks he picked on the left tile; on the right a brick furnace, its iron door open, a chimney, a loading tray on rails, a pipe for the fat. The fire, the smoke and the body on the tray: ovenLit
+    bx(Q, 2.1, .06, 2.2, '#8a857a', 0, .03, 0); bx(Q, 1.4, 1.0, 1.15, BR, 0, .56, -.5); for (let r = 0; r < 5; r++) bx(Q, 1.415, .018, 1.165, BD, 0, .2 + r * .19, -.5);
+    Q.put(new THREE.CylinderGeometry(.7, .7, 1.15, 24, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, .55, 1), '#b86c54', M4(0, 1.06, -.5)); for (const z of [-.95, -.1]) Q.put(new THREE.CylinderGeometry(.715, .715, .07, 24, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, .555, 1), IR, M4(0, 1.06, z));
+    bx(Q, .8, .72, .05, IR, 0, .62, .09); bx(Q, .66, .58, .05, '#1a120c', 0, .62, .1); bx(Q, .05, .66, .62, IR, .43, .62, .42, .35); for (const y of [.42, .82]) bx(Q, .07, .05, .64, '#5a6066', .43, y, .42, .35);
+    bx(Q, .42, 2.5, .42, BR, .3, 1.25, -.9); for (let r = 0; r < 9; r++) bx(Q, .43, .018, .43, BD, .3, .4 + r * .24, -.9); bx(Q, .54, .1, .54, '#8a857a', .3, 2.52, -.9); cy(Q, .13, .13, .16, IR, .3, 2.63, -.9);
+    for (const k of [-1, 1]) { rodP(Q, k * .24, .36, .12, k * .24, .36, 1.08, .025, '#8f9aa6'); bx(Q, .05, .34, .05, '#5a6066', k * .24, .18, 1.02); bx(Q, .05, .34, .05, '#5a6066', k * .24, .18, .5); } bx(Q, .58, .04, .8, '#6a7076', 0, .4, .66);
+    for (let i = 0; i < 6; i++) cy(Q, .06, .06, .5, i % 2 ? '#7a5232' : '#8a6038', .86, .1 + Math.floor(i / 3) * .11, -.4 + (i % 3) * .13 + Math.floor(i / 3) * .05, 0, 0, Math.PI / 2);
+    rodP(P, .5, .2, -.1, -1.25, .2, -.1, .05, '#c8732a'); cy(P, .09, .09, .05, '#5f666e', .46, .2, -.1, 0, 0, Math.PI / 2); cy(P, .07, .07, .12, '#c83a32', -.1, .3, -.1); },
   fuelstill2: (P, w, d) => {   // a reflux column still: a steel drum boiler on a brick firebox, a tall copper column with bands, a condenser to a jug
     bx(P, .9, .35, .6, '#a8604a', -.2, .175, -.2); P.win(box(.3, .12, .01), M4(-.2, .14, .105)); cy(P, .28, .28, .75, '#6a7076', -.2, .55, -.2, 0, 0, Math.PI / 2); for (const x of [-.48, .08]) cy(P, .3, .3, .04, '#4e555c', x, .55, -.2, 0, 0, Math.PI / 2);
     cy(P, .09, .09, 1.6, '#c4884a', -.2, 1.6, -.2); for (let i = 0; i < 6; i++) cy(P, .11, .11, .04, '#a8703a', -.2, .95 + i * .26, -.2); cy(P, .13, .1, .12, '#c4884a', -.2, 2.45, -.2); cy(P, .03, .03, .14, '#e8e2d4', -.1, 2.3, -.1, 0, Math.PI / 2);
@@ -2076,10 +2086,19 @@ function makeBuilding(b) {
     if (LOOK2 && b.type === 'turbine') { const R = new Parts(), rg = new THREE.Group(); turbineRotor(R, 0, 0, 0); R.build(rg, .02); rg.position.set(0, 3.9, .3); rg.userData.a0 = Math.random() * 6; g.add(rg); g.userData.rotor = rg; }   /* owner 19 Dec: "For the Wind Turbine, it should be swinging" */
     if (LOOK2) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z), g.userData.rotor ? Math.min(w, d) / 2 / 1.56 : 1); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
   }
+  if (b.type === 'fuelburn' && !b.burnt) ovenLit(g);
   if (b.burnt) g.traverse((o) => { if (o.isMesh && !o.userData.hull && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(b.wrecked ? .55 : .35); } });
   g.position.set((b.x + b.w / 2) * T, 0, (b.y + b.h / 2) * T); g.rotation.y = ((b.rot | 0) & 3) * Math.PI / 2;   // V3D.15: four entrance directions
   return g;
 }
+/* the furnace of a Fuel Still (G.S.oven, src/game/10l-cleanup.js): while bodies burn, flames behind the door, smoke from the chimney and a wrapped body on the
+   tray; a glow behind the door as long as the still runs on their fat */
+function ovenLit(g) {
+  const P = new Parts(), on = new THREE.Group(), glow = new THREE.Mesh(box(.56, .4, .02), winMat); wrapP(P, 1.2, .52, .66, -Math.PI / 2); P.build(on, .02); glow.position.set(1.2, .55, .125);
+  const f = fire2(1.2, .3, .16, .42, { embers: 5 }), s = fire2(1.5, 1.75, -.9, .75, { light: false, embers: 1 }); f.userData.f2.lk = .5; s.userData.f2.lvl = 0; s.userData.f2.smk = 2; on.add(f, s); on.visible = glow.visible = false; g.add(on, glow); g.userData.oven = { on, glow }; nrmSkipT = 0;
+}
+function syncOvens() { const S = G.S, lit = !!S.oven && G.tick() < S.oven.until, B = S.burn;
+  for (const [b, v] of bGroups) { const o = v.g.userData.oven; if (!o) continue; const here = !!B && !!B.st && B.x >= b.x && B.x < b.x + b.w && B.y >= b.y && B.y < b.y + b.h; o.on.visible = lit && here; o.glow.visible = o.on.visible || S.fat > 0; } }
 function syncBuildings() {
   let changed = false; const seen = new Set();
   for (const b of G.world.buildings) {
@@ -3255,7 +3274,7 @@ function syncBodies(dt) {
   const stand = S.carts || []; for (const c of stand) { let g = cartsG.get(c.i); if (!g) { g = makeCart(); cartsG.set(c.i, g); const s = S.sv.find((q) => q.id === c.by), pa = s && people.get(s), k = pa && pa.cart, x = c.x * T, z = c.y * T;
       if (k && Math.hypot(k.position.x - x, k.position.z - z) < 2.5) { g.position.copy(k.position); g.rotation.y = k.rotation.y; } else { g.position.set(x, groundH(x, z), z); g.rotation.y = (c.i * 2.399) % 6.283; } } onCart(c.L, g); }
   if (cartsG.size > stand.length) for (const [i, g] of cartsG) if (!stand.some((c) => c.i === i)) { scene.remove(g); cartsG.delete(i); }
-  syncBurn(S.burn);
+  syncBurn(S.burn && S.burn.st ? S.pile : S.burn); syncOvens();   /* no ring of stones for the furnace, unless a pile still stands outside */
   syncPile(dt, P, need, missed); lieDraw();
 }
 const cartsG = new Map(); let burnG = null;
@@ -3489,7 +3508,7 @@ function tickFire2(dt) {
     U.emb.E.forEach((e, k) => { e.t += dt / e.life; if (e.t >= 1) { e.t = 0; e.life = .8 + Math.random() * 1.4; e.x = (Math.random() - .5) * .35 * s; e.z = (Math.random() - .5) * .35 * s; e.vx = (Math.random() - .5) * .5; e.vz = (Math.random() - .5) * .5; }
       const up = e.t * (1.6 + e.life) * s, sw = Math.sin(t * 3 + k) * .12 * e.t; pa.setXYZ(k, e.x + e.vx * e.t * s + sw, .25 * s + up, e.z + e.vz * e.t * s); });
     pa.needsUpdate = true; U.emb.pts.material.opacity = lvl; U.emb.pts.visible = lvl > .05;
-    for (const sp of U.sm) { sp.userData.t += dt * .55; if (sp.userData.t > 3) sp.userData.t -= 3; const k = sp.userData.t / 3; sp.position.set(Math.sin(t * .7 + k * 4) * .15 * s, (1.3 + k * 2.4) * s, 0); sp.scale.setScalar((.5 + k * 1.5) * s); sp.material.opacity = .32 * (1 - k) * Math.min(1, k * 4) * Math.max(.3, lvl); }
+    for (const sp of U.sm) { sp.userData.t += dt * .55; if (sp.userData.t > 3) sp.userData.t -= 3; const k = sp.userData.t / 3; sp.position.set(Math.sin(t * .7 + k * 4) * .15 * s, (1.3 + k * 2.4) * s, 0); sp.scale.setScalar((.5 + k * 1.5) * s); sp.material.opacity = .32 * (1 - k) * Math.min(1, k * 4) * Math.max(U.smk || .3, lvl); }
     if (U.light) U.light.intensity = 13 * s * s * lvl * fk * U.lk;
   }
 }

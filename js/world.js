@@ -115,7 +115,8 @@
     pump:      D({ name: 'Electric Pump', role: 'water', fam: 'pump', tier: 3, daily: true, out: 16, a: 4, q: 10, stone: 6, mat: 10, fuel: 1, power: 1 }),
     greenhouse: D({ name: 'Greenhouse',   role: 'food', fam: 'greenhouse', tier: 3, w: 2, daily: true, out: 12, waterUse: 3, a: 8, q: 12, stone: 6, wood: 10, mat: 8, cloth: 2, power: 1, powerOpt: true }),
     coldstore: D({ name: 'Cold Store',    role: 'storage', fam: 'coldstore', tier: 3, a: 3, q: 9, stone: 10, mat: 10, power: 1 }),
-    fuelstill: D({ name: 'Fuel Still',    role: 'fuel', fam: 'fuel', tier: 2, slot: true, out: 3, a: 4, q: 9, wood: 10, mat: 6 }),
+    fuelstill: D({ name: 'Small Fuel Still', role: 'fuel', fam: 'fuel', tier: 2, next: 'fuelburn', slot: true, out: 3, a: 4, q: 9, wood: 10, mat: 6, hidden: true }),   // up to 3D.647 the only one; not built any more, kept in older towns, and upgrades to the one with the furnace
+    fuelburn:  D({ name: 'Fuel Still', like: 'fuelstill', role: 'fuel', fam: 'fuel', tier: 2, w: 2, slot: true, out: 3, a: 4, q: 9, wood: 10, mat: 6 }),   // owner, 23 Dec: "add a burning station for the fuel still ... it could be 2x1"; picked "1 Brick furnace" (10l-cleanup.js)
     ammobench: D({ name: 'Ammo Bench',    role: 'ammo', fam: 'ammo', tier: 2, slot: true, out: 16, a: 4, q: 9, wood: 8, mat: 8 }),
     ammofactory: D({ name: 'Ammo Factory', role: 'ammo', fam: 'ammo2', tier: 3, w: 2, daily: true, out: 64, a: 6, q: 12, stone: 12, mat: 16, fuel: 2, power: 2 }),
     // 3D.104 the building study (approved): civic, dogs, school and the power / defence extras
