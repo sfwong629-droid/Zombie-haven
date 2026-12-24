@@ -393,7 +393,7 @@ function snowPatch(m) {
       : '{ vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); float sn = uSnow * smoothstep(0.22, 0.7, wn.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), sn * 0.88); }\n#include <lights_toon_fragment>'); };
   m.customProgramCacheKey = () => (pk ? pk() : '') + '|snow' + (WX ? 'w' : ''); m.needsUpdate = true;
 }
-let snowScan = 0;
+let snowScan = 0; const SNOW_SKY = new THREE.Color(0xdfe9f8), SNOW_SUN = new THREE.Color(0xfff8ee);
 function snowWalk(o) { if (o.userData.actor || o.userData.hull) return; if (o.isMesh && !o.isSkinnedMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(snowPatch); for (const c of o.children) snowWalk(c); }
 const SNOW_N = 700, snowPos = new Float32Array(SNOW_N * 3), snowG = new THREE.BufferGeometry(); snowG.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
 const snowPts = new THREE.Points(snowG, new THREE.PointsMaterial({ color: 0xffffff, size: .16, transparent: true, opacity: .9, depthWrite: false })); snowPts.frustumCulled = false; snowPts.visible = false; scene.add(snowPts);
@@ -406,6 +406,7 @@ function syncSnow(dt) {
   if (SNOW.uSnow.value > .01 && (snowScan -= dt) <= 0) { snowScan = 2; snowWalk(scene); }
   const w = G.S.weather, fk = w && w.kind && w.kind.startsWith('snow') ? (w.kind === 'snow-heavy' ? 1 : .55) : 0; snowFallK += (fk - snowFallK) * Math.min(1, dt * .8); snowPts.visible = snowFallK > .02; if (!snowPts.visible) return;
   const n = Math.round(SNOW_N * snowFallK), at = fallAt();
+  { const k = SNOW.uSnow.value * (1 - glowNow); if (k > .01) { hemi.color.lerp(SNOW_SKY, .7 * k); sun.color.lerp(SNOW_SUN, .6 * k); } }   // by day the warm light made snow look like sand
   for (let i = 0; i < n; i++) { const sd = snowSeed[i]; sd[1] = (sd[1] - dt * (.12 + sd[2] * .06)) % 1; if (sd[1] < 0) { sd[1] += 1; sd[0] = Math.random(); sd[2] = Math.random(); } sd[3] += dt;
     const [x, z] = at(sd[0], sd[2]); snowPos.set([x + Math.sin(sd[3] * 1.3) * .3, sd[1] * 9, z + Math.cos(sd[3]) * .2], i * 3); }
   snowG.setDrawRange(0, n); snowG.attributes.position.needsUpdate = true;
