@@ -419,7 +419,7 @@ Owner: "When the gate open, the zombie will come in too if there is a swarm of t
 - People look first: they take another gate. If every gate has a swarm, those inside stay in, and those outside keep their distance and call for help, up to about an hour of game time, then run for it. Someone being chased takes cover on their side or runs in. Nobody waits who is starving, carrying or fetching somebody, or under the player's orders.
 - Fighters gather behind a gate and go out together once there are enough of them (one for every 1.5 zombies).
 - A pushed gate: fighters near by go for the zombies at it, then whoever is nearest leans on it until it is shut. An alert shows it.
-- From 3D.651: a pushed gate is shut after 2 game hours even with zombies near, 4 at the very most. Two or more holding a shut gate never open it by accident. Nobody steps back from a zombie on the other side of a wall or a shut gate.
-- From 3D.651, under Take command: a fighter with an order goes where they are sent, through a gate too; one without an order keeps to the gate rules above.
-- From 3D.651: people clearing bodies walk in at 19:00, or when a day horde is called, and leave the cart standing.
+- From 3D.653: a pushed gate is shut after 2 game hours even with zombies near, 4 at the very most. Two or more holding a shut gate never open it by accident. Nobody steps back from a zombie on the other side of a wall or a shut gate.
+- From 3D.653, under Take command: a fighter with an order goes where they are sent, through a gate too; one without an order keeps to the gate rules above.
+- From 3D.653: people clearing bodies walk in at 19:00, or when a day horde is called, and leave the cart standing.
 - The trader, medics and vehicles don't trigger the push.

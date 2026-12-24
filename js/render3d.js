@@ -688,14 +688,22 @@ function cullForest() {
 }
 
 // ---------------------------------------------------------------- 3D.76 traps (outside the wall ring; a spent trap lies flat and dull)
-function trapPiece(P, t, cx, cz, y0) {   // 3D.103 one trap (also used for the Build menu picture)
-  const s = hash(t.x, t.y), live = t.ch > 0;
+const LOG_Y = 1.78;   /* the height of the bar the Swinging Log hangs from */
+function logBody(P, q, ropes) {   // the log itself, hanging 1 below the bar (q: x, y from the bar, z, rx, rz)
+  P.put(cyl(.19, .2, 1.3, 12), '#8a5a34', q(0, -1, 0, 0, Math.PI / 2)); for (const k of [-1, 1]) { P.put(cyl(.175, .175, .03, 12), '#d8b684', q(k * .66, -1, 0, 0, Math.PI / 2)); P.put(cyl(.205, .205, .07, 12), '#5f666e', q(k * .42, -1, 0, 0, Math.PI / 2)); }
+  for (let i = -2; i <= 2; i++) for (const m of [-1, 1]) P.put(new THREE.ConeGeometry(.045, .24, 6), '#e6cfa0', q(i * .22, -1, m * .28, m * Math.PI / 2));
+  if (ropes) for (const k of [-1, 1]) P.put(cyl(.02, .02, 1.0, 5), '#c9b48a', q(k * .42, -.5, 0));
+}
+function trapTurn(t) {   /* owner, 24 Dec: the Spike Strip "is very angled, shouldn't it be parallel to the tile grid": traps lie along the grid, across the way in: along the side of town they are on */
+  const B = G.Wd && G.Wd.BUILD; if (!B) return 0; const out = (v, a, b) => Math.max(a - v, v - b), dx = out(t.x, B.x0, B.x1), dy = out(t.y, B.y0, B.y1); return dx > dy ? Math.PI / 2 : 0; }
+function trapPiece(P, t, cx, cz, y0, swing) {   // 3D.103 one trap (also used for the Build menu picture); swing: a live Swinging Log's log is drawn apart (buildTraps)
+  const s = ['spikes', 'wire', 'trench', 'log'].includes(t.type) ? trapTurn(t) : hash(t.x, t.y), live = t.ch > 0;
   if (t.type === 'spikes') {   // a plank with a row of stakes
     P.put(box(1.2, .08, .34), '#6f4a2c', M4(cx, y0 + .04, cz, s));
     for (let k = -2; k <= 2; k++) { const h = live ? .45 + hash(t.x + k, t.y) * .12 : .12; P.put(new THREE.ConeGeometry(.06, h, 5), live ? '#c9a46a' : '#7a6650', M4(cx + Math.cos(s) * k * .22, y0 + .08 + h / 2, cz - Math.sin(s) * k * .22, 0, live ? .25 : 1.2)); }
   } else if (t.type === 'wire') {   // two stakes and a coil between them
-    for (const k of [-1, 1]) P.put(cyl(.04, .05, .7, 5), '#6a4528', M4(cx + k * .5, y0 + .35, cz));
-    if (live) for (let k = -2; k <= 2; k++) P.put(new THREE.TorusGeometry(.17, .015, 4, 10), '#9aa0a6', M4(cx + k * .18, y0 + .3, cz, Math.PI / 2));
+    const q = (x, y, ry = 0) => M4(cx, y0, cz, s).multiply(M4(x, y, 0, ry)); for (const k of [-1, 1]) P.put(cyl(.04, .05, .7, 5), '#6a4528', q(k * .5, .35));
+    if (live) for (let k = -2; k <= 2; k++) P.put(new THREE.TorusGeometry(.17, .015, 4, 10), '#9aa0a6', q(k * .18, .3, Math.PI / 2));
     else P.put(new THREE.TorusGeometry(.2, .015, 4, 10), '#7d7466', M4(cx, y0 + .03, cz, 0, Math.PI / 2));
   } else if (t.type === 'trench') {   // 3D.104 Fire Trench: a dark ditch of brush, glowing when armed
     P.put(box(1.4, .05, .5), '#3a2a1e', M4(cx, y0 + .02, cz, s)); for (let k = -2; k <= 2; k++) P.put(new THREE.ConeGeometry(.12, .22, 5), live ? '#8a5a2a' : '#4a3a2a', M4(cx + Math.cos(s) * k * .26, y0 + .1, cz - Math.sin(s) * k * .26));
@@ -706,9 +714,25 @@ function trapPiece(P, t, cx, cz, y0) {   // 3D.103 one trap (also used for the B
     P.put(cyl(.05, .06, 1.4, 6), '#6a4528', M4(cx, y0 + .7, cz)); P.put(box(.5, .05, .05), '#6a4528', M4(cx, y0 + 1.35, cz, s));
     P.put(new THREE.ConeGeometry(.13, .2, 8), live ? '#d8b04a' : '#7a6a4a', M4(cx, y0 + 1.2, cz));
     for (const k of [-1, 1]) P.put(cyl(.06, .06, .14, 8), live ? '#b8bec4' : '#6f6a62', M4(cx + Math.cos(s) * k * .22, y0 + 1.15, cz - Math.sin(s) * k * .22));
+   } else if (t.type === 'decoy') {   // Scarecrow: a survivor's old shirt on a cross of sticks, a sack for a head; in rags it hangs on the bare pole
+    const q = (x, y, z, ry = 0, rx = 0, rz = 0) => M4(cx, y0, cz, .5).multiply(M4(x, y, z, ry, rx, rz)), WD = '#6a4528', SK = '#d9c08a';
+    P.put(cyl(.05, .06, live ? 1.45 : 1.0, 6), WD, q(0, live ? .72 : .5, 0, 0, 0, live ? 0 : .22)); P.put(dode(.2, 0).scale(1.4, .5, 1.4), '#7a5a3a', q(0, .05, 0));
+    if (live) {
+      P.put(cyl(.035, .035, 1.3, 6), WD, q(0, 1.0, 0, 0, 0, Math.PI / 2 + .06)); P.put(box(.46, .56, .24), '#a4453a', q(0, .86, 0)); P.put(box(.47, .1, .25), '#d8a83e', q(0, .84, 0));
+      for (const k of [-1, 1]) { P.put(box(.34, .17, .18), '#a4453a', q(k * .37, 1.01, 0, 0, 0, k * -.1)); for (let i = -1; i <= 1; i++) P.put(new THREE.ConeGeometry(.03, .2, 4), '#e0c46a', q(k * .62, .97 + i * .03, i * .05, 0, 0, k * -1.5 + i * .3)); }
+      P.put(box(.42, .3, .2), '#4a5f80', q(0, .48, 0)); for (let i = -2; i <= 2; i++) P.put(new THREE.ConeGeometry(.035, .2, 4), '#e0c46a', q(i * .08, .3, 0, 0, Math.PI, i * .12));
+      P.put(new THREE.SphereGeometry(.19, 12, 9), SK, q(0, 1.32, 0)); for (const k of [-1, 1]) P.put(box(.055, .055, .03), '#2e2622', q(k * .07, 1.36, .18, 0, 0, .7)); P.put(box(.16, .025, .03), '#2e2622', q(0, 1.25, .18, 0, 0, .08));
+      P.put(cyl(.3, .33, .035, 14), '#8a6a3a', q(0, 1.44, 0, 0, .06)); P.put(cyl(.14, .19, .2, 12), '#94733f', q(0, 1.54, 0, 0, .06)); P.put(cyl(.185, .195, .05, 12), '#a4453a', q(0, 1.47, 0, 0, .06));
+    } else { P.put(box(.5, .05, .4), '#7d3a32', q(.3, .05, .2, .5)); P.put(new THREE.SphereGeometry(.16, 10, 7).scale(1, .6, 1), '#b8a274', q(-.4, .1, .3)); for (let i = 0; i < 6; i++) P.put(box(.26, .02, .03), '#c9ae5c', q(-.3 + i * .13, .03, -.2 + (i % 3) * .2, i * 1.1)); }
+  } else if (t.type === 'log') {   // Swinging Log: an A-frame with a big log on ropes (logBody, which swings); spent, the log lies on the ground
+    const q = (x, y, z, ry = 0, rx = 0, rz = 0) => M4(cx, y0, cz, s).multiply(M4(x, y, z, ry, rx, rz)), WD = '#6a4528';
+    for (const k of [-1, 1]) for (const m of [-1, 1]) P.put(cyl(.05, .065, 1.95, 6), WD, q(k * .85, .92, m * .3, 0, m * -.32));
+    P.put(cyl(.055, .055, 1.95, 7), '#7a5230', q(0, LOG_Y, 0, 0, 0, Math.PI / 2)); for (const k of [-1, 1]) P.put(cyl(.1, .1, .16, 8), '#c9b48a', q(k * .85, LOG_Y, 0, 0, 0, Math.PI / 2));
+    if (!live) { logBody(P, (x, y, z, rx = 0, rz = 0) => q(x, y + .19 + 1, z + .3, 0, rx, rz), false); for (const k of [-1, 1]) P.put(cyl(.02, .02, .45, 5), '#a8946c', q(k * .42, 1.57, 0)); }
+    else if (!swing) logBody(P, (x, y, z, rx = 0, rz = 0) => q(x, y + LOG_Y, z, 0, rx, rz), true);
   }
 }
-let trapGroup = null, trapKey = '';
+let trapGroup = null, trapKey = '', logList = [];
 function buildTraps() {
   const W = G.world, list = W.traps ? [...W.traps.values()] : [];
   const key = list.map((t) => `${t.x},${t.y},${t.type},${t.ch > 0 ? 1 : 0}`).join(';');
@@ -716,10 +740,15 @@ function buildTraps() {
   if (trapGroup) { scene.remove(trapGroup); freeTree(trapGroup); }
   trapGroup = new THREE.Group(); scene.add(trapGroup);
   const P = new Parts();
-  for (const t of list) { const cx = (t.x + .5) * T, cz = (t.y + .5) * T; trapPiece(P, t, cx, cz, groundH(cx, cz)); }
+  logList = []; for (const t of list) { const cx = (t.x + .5) * T, cz = (t.y + .5) * T, y0 = groundH(cx, cz); trapPiece(P, t, cx, cz, y0, true); if (t.type !== 'log' || !(t.ch > 0)) continue;
+    const g = new THREE.Group(), L = new Parts(); logBody(L, (x, y, z, rx = 0, rz = 0) => M4(x, y, z, 0, rx, rz), true); L.build(g, .02); g.position.set(cx, y0 + LOG_Y, cz); g.rotation.order = 'YXZ'; g.rotation.y = trapTurn(t); trapGroup.add(g); logList.push({ t, g, n: t.swings || 0, at: -1e9 }); }
   P.build(trapGroup, .02, true, 24);
   return true;
 }
+const LOG_SW = { len: 2.4, wide: 1.25, turn: 5.2 };   /* seconds until it hangs still, radians, swings a second x 2 pi */
+function swingLogs(now) {   /* every frame: a log that has just struck swings out and settles; true while one moves */
+  let on = false; for (const o of logList) { const n = o.t.swings || 0; if (n !== o.n) { o.n = n; o.at = now; } const s = (now - o.at) / 1000, k = s >= 0 && s < LOG_SW.len ? 1 - s / LOG_SW.len : 0, a = k ? Math.sin(s * LOG_SW.turn) * LOG_SW.wide * k * k : 0; if (o.g.rotation.x !== a) { o.g.rotation.x = a; on = true; } }
+  return on; }
 // ---------------------------------------------------------------- 3D.101 the broken-down highway along the north-east edge
 // Two cracked asphalt lanes the width of the map with a ramp down towards the town: potholes where the asphalt is gone, a faded
 // yellow centre line, broken edge lines, concrete barriers (some knocked over) and a bent road sign. The cars on it are salvage nodes.
@@ -1067,6 +1096,11 @@ function linePanel(P, e) {
   const v = e.s === 'v', cx = (v ? e.x : e.x + .5) * T, cz = (v ? e.y + .5 : e.y) * T, ry = v ? Math.PI / 2 : 0, L = T, sd = hash(e.x * 2 + (v ? 1 : 0), e.y * 3 + 1);
   const at = (u, n = 0) => (v ? [cx + n, cz + u] : [cx + u, cz + n]), put = (g, col, u, y, n = 0, rx = 0, rz = 0) => { const [x, z] = at(u, n); P.put(g, col, M4(x, y, z, ry, rx, rz)); };
   const dmg = e.hp < e.max * .6;
+  if (e.spk && !e.broken) {   /* Wall Spikes: a row of big sharpened stakes, leaning out from the town */
+    const B = G.Wd && G.Wd.BUILD, o = !B || e.side ? 1 : Math.sign(v ? e.x - (B.x0 + B.x1 + 1) / 2 : e.y - (B.y0 + B.y1 + 1) / 2) || 1, off = e.type === 'metal' ? .16 : e.type === 'palisade' ? .13 : .07, tilt = .6, len = .85;
+    for (let i = 0; i < 4; i++) put(new THREE.ConeGeometry(.1, len, 7).translate(0, len / 2 - .1, 0).rotateX(o * tilt), i % 2 ? '#f0d6a2' : '#e2c48e', (i - 1.5) * L / 4, .5 + (i % 2) * .08, o * (off + .05));
+    put(box(L * .96, .1, .07), '#8a5a34', 0, .66, o * (off + .02));
+  }
   if (e.broken) {   /* rubble where it stood, one plank or stake knocked flat across the gap */
     put(dode(.32, 0).scale(1.7, .45, 1.2), '#6a5a48', -.15 + sd * .3, .1); put(box(L * .6, .07, .2), '#6f4a2c', .1, .07, .25, 0, .12);
     if (e.type === 'metal') put(dode(.26, 0).scale(1.2, .6, 1), '#8a8e92', .6, .14, -.2); return;
@@ -1203,7 +1237,7 @@ function syncEfence(dt) {
 let wallGroup = null, wallKey = '';
 function buildWalls() {
   const W = G.world, list = [...W.walls.values()], elist = W.edges ? [...W.edges.values()] : [];
-  const key = list.map((w) => `${w.x},${w.y},${w.type},${w.broken ? 1 : 0},${w.hp < w.max * .6 ? 1 : 0}`).join(';') + '|' + elist.map((e) => `${e.s}${e.x},${e.y},${e.type},${e.broken ? 1 : 0},${e.hp < e.max * .6 ? 1 : 0}`).join(';');
+  const key = list.map((w) => `${w.x},${w.y},${w.type},${w.broken ? 1 : 0},${w.hp < w.max * .6 ? 1 : 0}`).join(';') + '|' + elist.map((e) => `${e.s}${e.x},${e.y},${e.type}${e.spk ? '+' : ''},${e.broken ? 1 : 0},${e.hp < e.max * .6 ? 1 : 0}`).join(';');
   if (key === wallKey) return false; wallKey = key;
   if (wallGroup) { scene.remove(wallGroup); freeTree(wallGroup); }
   wallGroup = new THREE.Group(); scene.add(wallGroup);
@@ -3070,14 +3104,17 @@ function zombieShow(a, z) {
 function zombieAnim(a, z) {
   if (a.pin) { if (a.name !== a.pin.c) a.play(a.pin.c, true, true); if (a.cur) { a.cur.paused = false; a.cur.time = a.pin.t; a.cur.paused = true; } a.attacking = false; return; }   /* 3D.548 test hook (ZH3D.zPin): a pose held for a picture */
   if (z.fuseT > 0) { if (a.acts && a.acts.rot_swell && a.name !== 'rot_swell') a.play('rot_swell', true, true); return; }   /* 3D.85 */
+  { const kd = a.acts && a.acts.knockdown, t = G.tick ? G.tick() : 0;   /* struck by a Swinging Log (z.downT to z.stunT): it falls, lies there and gets up */
+    if (kd && z.downTo > t && z.stunT === z.downTo) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = KD.end * Math.min(1, (t - z.downT) / (z.stunT - z.downT)); a.downed = true; a.attacking = false; return; }
+    if (a.downed) { a.downed = false; if (kd) kd.paused = false; } }
   if (a.dog) { a.play(z.mode); return; }   /* 3D.32 */
-  if (a.src && a.src.crawl) { if (z.mode === 'zattack' || z.mode === 'zbreak' || (z.mode === 'zbash' && z.moving === false)) { if (!a.attacking || !a.cur.isRunning()) { a.play('crawl_attack', true, true); a.attacking = true; } return; } a.attacking = false; a.play('crawl'); return; }   /* 3D.34 */
+  if (a.src && a.src.crawl) { if (z.mode === 'zattack' || z.mode === 'zbreak' || ((z.mode === 'zbash' || z.decoy) && z.moving === false)) { if (!a.attacking || !a.cur.isRunning()) { a.play('crawl_attack', true, true); a.attacking = true; } return; } a.attacking = false; a.play('crawl'); return; }   /* 3D.34 */
   if (z.turned && z.mode === 'appear' && z.stateTicks > 70) { a.play('collapse', true); return; }
   if ((z.mode === 'zdig' || z.mode === 'zunder' || z.mode === 'zsurface' || z.mode === 'zbrush') && a.acts) { const c = z.mode === 'zsurface' ? 'digger_burst' : z.mode === 'zbrush' ? 'digger_brush' : 'digger_dig'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.540 the Digger's dig, its burst out of the ground and the brush-off */
   if ((z.mode === 'zraise' || z.mode === 'zpulse') && a.acts) { const c = z.mode === 'zraise' ? 'nurse_raise' : 'nurse_pulse'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.548 the Nurse gets a fallen zombie up; takes her own pulse */
   if ((z.mode === 'zleap' || z.mode === 'zperch') && a.acts) { const c = z.mode === 'zleap' ? 'leaper_jump' : 'leaper_perch'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.453 the Leaper's hurdle and gargoyle crouch */   // V3D.21: a survivor who died falls, lies still, then gets up a zombie
   if (z.type === 'raider' && z.mode === 'zattack') { if (!a.attacking || !a.cur.isRunning()) { z.swingN = (z.swingN || 0) + 1; a.play(z.ranged || (a.src && a.src.kind === 'gatling') ? 'gun_fire' : twoSwing(a, a.weapon, z.swingN) || (z.swingN % 2 ? 'melee_swing_a' : 'melee_swing_b'), true, true); a.attacking = true; } return; }   /* 3D.114 raiders fight like people; 3D.207 with both hands on the big weapons */
-  if (z.mode === 'zattack' || z.mode === 'zbreak' || z.mode === 'attack' || (z.mode === 'zbash' && z.moving === false)) { if (!a.attacking || !a.cur.isRunning()) { const spit = (a.src && a.src.kind === 'spitter') && a.acts.spit && z.mode === 'zattack'; a.play((a.src && a.src.kind === 'lasher') && z.lash && a.acts.lash ? 'lash' : z.smash && a.acts.smash ? 'smash' : a.src.atkClip && a.acts[a.src.atkClip] ? a.src.atkClip : (a.src && a.src.kind === 'bloated') && a.acts.bloated_attack ? 'bloated_attack' : (a.src && a.src.kind === 'brute') && a.acts.brute_attack ? 'brute_attack' : (a.src && a.src.kind === 'sporehead') && a.acts.spore_combo ? 'spore_combo' : (a.src && a.src.kind === 'screamer') && a.acts.scream ? 'scream' : spit ? 'spit' : z.type !== 'raider' && a.acts.zombie_attack ? 'zombie_attack' : 'punch', true, true); if (spit && a.cur) a.cur.timeScale = 1.65; a.attacking = true; } return; }   /* 3D.35 brute hammer fist (also the Alpha), spitter spit: the glob leaves the mouth ~20 ticks in */   // V3D.20 zombies claw-swipe
+  if (z.mode === 'zattack' || z.mode === 'zbreak' || z.mode === 'attack' || ((z.mode === 'zbash' || z.decoy) && z.moving === false)) { if (!a.attacking || !a.cur.isRunning()) { const spit = (a.src && a.src.kind === 'spitter') && a.acts.spit && z.mode === 'zattack'; a.play((a.src && a.src.kind === 'lasher') && z.lash && a.acts.lash ? 'lash' : z.smash && a.acts.smash ? 'smash' : a.src.atkClip && a.acts[a.src.atkClip] ? a.src.atkClip : (a.src && a.src.kind === 'bloated') && a.acts.bloated_attack ? 'bloated_attack' : (a.src && a.src.kind === 'brute') && a.acts.brute_attack ? 'brute_attack' : (a.src && a.src.kind === 'sporehead') && a.acts.spore_combo ? 'spore_combo' : (a.src && a.src.kind === 'screamer') && a.acts.scream ? 'scream' : spit ? 'spit' : z.type !== 'raider' && a.acts.zombie_attack ? 'zombie_attack' : 'punch', true, true); if (spit && a.cur) a.cur.timeScale = 1.65; a.attacking = true; } return; }   /* 3D.35 brute hammer fist (also the Alpha), spitter spit: the glob leaves the mouth ~20 ticks in */   // V3D.20 zombies claw-swipe
   a.attacking = false;
   if (z.type === 'raider') { const h = z.ranged || (a.src && a.src.kind === 'gatling') ? 'gun_hold' : 'melee_hold';   /* 3D.126 the Gatling Boss carries his gun on his arm */ a.play(z.moving === false ? (h === 'melee_hold' ? twoIdle(a, a.weapon) : h + '_idle') : z.mode === 'rflee' && !z.ranged ? 'run' : holdLoco(a, h.replace('_hold', ''))); return; }   /* 3D.192 raiders walk or jog with the weapon, like the townspeople */
   if (a.src && a.src.human && a.acts.walk) { const rc = a.acts[a.src.runClip] ? a.src.runClip : 'run', wc = a.acts[a.src.walkClip] ? a.src.walkClip : 'walk'; a.play(a.spd > (a.name === rc ? .6 : .75) ? rc : wc); return; }   /* 3D.82 Lasher and Stalker move like people */
@@ -3154,7 +3191,7 @@ function syncZombies(dt, vis) {
     if (!a && MALE.v2 && zWaiting(z)) continue;   /* 3D.126 its model is still loading: it appears a moment later */
     if (!a) { a = newZed(z); zeds.set(z, a); }
     if (z.denny && !a.dennyOn) dennyLook(a);   /* 3D.560 */
-    const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : (z.mode === 'zbash' && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
+    const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : ((z.mode === 'zbash' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */
     a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); tickMixer(a, dt, vis); if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75;   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
@@ -3608,12 +3645,12 @@ function syncGhost() {
 // 3D.359 W269: the run being dragged with the wall tool, as see-through slabs on the lines: green to build, blue already there, red can't
 let edgeGhost = null, edgeGhostKey = '';
 function syncEdgeGhost() {
-  const d = G.edgeDraft && G.edgeDraft(), key = d ? d.list.map((p) => p.s + p.x + ',' + p.y + p.st).join(';') : '';
+  const d = G.edgeDraft && G.edgeDraft(), key = d ? d.list.map((p) => p.s + p.x + ',' + p.y + p.st + (p.type === 'spk' ? '+' : '')).join(';') : '';
   if (key === edgeGhostKey) return; edgeGhostKey = key;
   if (edgeGhost) { scene.remove(edgeGhost); freeTree(edgeGhost); edgeGhost = null; } if (!d) return;
   edgeGhost = new THREE.Group(); const col = { new: 0x7fd36a, up: 0x7fd36a, have: 0x6aa8d8, bad: 0xe25b55, short: 0xe2a455, del: 0xe25b55 };   /* 3D.361 the plan too: del = marked to come down */
-  for (const p of d.list) { const v = p.s === 'v', m = new THREE.Mesh(box(v ? .16 : T * .96, 1.1, v ? T * .96 : .16), new THREE.MeshBasicMaterial({ color: col[p.st] || 0xffffff, transparent: true, opacity: .55, depthWrite: false }));
-    m.position.set((v ? p.x : p.x + .5) * T, .55, (v ? p.y + .5 : p.y) * T); edgeGhost.add(m); }
+  for (const p of d.list) { const v = p.s === 'v', k = p.type === 'spk', w = k ? .6 : .16, m = new THREE.Mesh(box(v ? w : T * .96, k ? .3 : 1.1, v ? T * .96 : w), new THREE.MeshBasicMaterial({ color: col[p.st] || 0xffffff, transparent: true, opacity: .55, depthWrite: false }));
+    m.position.set((v ? p.x : p.x + .5) * T, k ? .7 : .55, (v ? p.y + .5 : p.y) * T);   /* Wall Spikes: a band along the wall that stands, not a whole new piece */ edgeGhost.add(m); }
   scene.add(edgeGhost);
 }
 // 3D.366 planned traps and guard posts (planned, then built on Confirm): the real model, see-through, tinted green to build, orange short of stock, red to take away
@@ -4447,7 +4484,7 @@ function frame() {
   if (cullForest()) renderer.shadowMap.needsUpdate = true;
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
-  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
+  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
   hideOff(); if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } showOff();
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */
@@ -4609,7 +4646,8 @@ function thumbOf(g, W, H) {   // a transparent, inked three-quarter picture of a
 function propThumb(k, W = 208, H = 156) {
   if (!ready) return null; const key = 'prop|' + k + '|' + W + 'x' + H; if (bthumbs.has(key)) return bthumbs.get(key);
   const P = new Parts(), g = new THREE.Group();
-  if (k.startsWith('wall:')) {
+  if (k === 'wall:spk') lineWalls(P, [0, 1].map((x) => ({ s: 'h', x, y: 0, type: 'wood', hp: 1, max: 1, spk: 1, side: 1 })));
+  else if (k.startsWith('wall:')) {
     const t = k.slice(5), run = t === 'gate' ? [[0, 0, 'wood'], [1, 0, 'gate'], [2, 0, 'wood']] : [[0, 0, t], [1, 0, t], [2, 0, t]], at = new Map(run.map(([x, y, ty]) => [x + ',' + y, { x, y, type: ty, hp: 1, max: 1 }]));
     for (const w of at.values()) wallPiece(P, w, (x, y) => at.has(x + ',' + y), (w.x + .5) * T, (w.y + .5) * T);
   } else if (k === 'road') {

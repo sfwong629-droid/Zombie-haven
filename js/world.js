@@ -156,6 +156,7 @@
     metal: { name: 'Stone Wall',     mat: 0, wood: 1, stone: 4, hp: 240, rank: 1, tier: 3, lvl: 3 },   // V3D.23: the old Metal Wall, now stone (key kept)
     efence: { name: 'Electric Fence', mat: 3, wood: 1, stone: 2, hp: 200, rank: 1, tier: 3, lvl: 4, power: true },   // 3D.104 zaps zombies that hit it while the power is on
     gate:  { name: 'Gate',           mat: 2, wood: 3, hp: 140, rank: 1, tier: 1 },
+    spk:   { name: 'Wall Spikes',    mat: 1, wood: 1, hp: 0, rank: 1, tier: 1, need: 2, addon: true, dmg: 2 },   // owner, 24 Dec: "Can we add spike to the wall, maybe less damage then electric fence" (that one does 6). Not a wall of its own: they go on a Wood Fence, a Log Palisade or a Stone Wall (e.spk) and stay when it is upgraded
   };
   const WALLZONE = { x0: 1 + OFF, y0: 5 + OFF, x1: 14 + OFF, y1: 18 + OFF };   // build zone grown by one tile so a ring can enclose it
   function setTerritory(tier) {   // mutates BUILD and WALLZONE in place (everything reads them live)
