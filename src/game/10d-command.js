@@ -15,7 +15,7 @@
    - the gate rules (10l-gates.js) hold for a led fighter too, unless the player's order takes them through (cmdSent): with no order they wait behind a gate
      with a swarm at it, and help to clear and shut one that was pushed open.
    Decided on the night of 8 Dec (to change after test play): no slow-motion while someone is picked. Raids have had none since 3D.117
-   (owner: "match normal speed, no slow-down") and the standing rule says the emergency slow-down stays off, so with command on the game
+   (owner: "match normal speed, no slow-down") and the standing rule of the time said the emergency slow-down stays off (fights go to 1x by themselves since 24 Dec: fightTick), so with command on the game
    runs at 1x whatever the town's speed is. Nothing here is saved: a town loaded again has command off. */
 const CMD_STANCE = { attack: { icon: '⚔', name: 'Attack', why: '' }, hold: { icon: '✋', name: 'Hold', why: 'Holding this spot' }, guard: { icon: '🫂', name: 'Guard', why: 'Guarding' }, back: { icon: '↩', name: 'Pull back', why: 'Pulled back to the middle of town' } };
 const CMD_COL = ['#7cc8ff', '#f7b267'], CMD_END = 9;   /* command ends after 9 looks (3 seconds) with nothing left to fight */
@@ -75,6 +75,22 @@ function cmdTick() {   /* three times a second: show or hide the button, end com
     CMD.sel = CMD.sel.filter((id) => cmdFighters().some((q) => q.id === id)); cmdPanel();
   }
   cmdPill(can);
+}
+/* 24 Dec (owner, on the card "Should fights drop to normal speed by themselves, against your rule from 14 November?": "Yes, drop to normal speed"):
+   when a fight starts at 2x or 3x the game goes to 1x. The player can press the speed button again and that choice holds for the rest of the fight;
+   if they leave it, their own speed comes back once the fight has been over for FIGHT_END. The slow-down never touches the saved speed (zhSpeed).
+   A fight: a boss, raiders, or FIGHT_MIN zombies in the town or at its walls (cmdFoes). One or two strays don't slow the day. Settings: Normal speed in fights. */
+const FIGHT_MIN = 3, FIGHT_END = 600, fightSpeed = { on: false, was: 0, quiet: 0 };   /* was: the speed to go back to, 0 = nothing to undo */
+const speedSet = (n) => { simSpeed = n; const b = $('btnSpeed'); if (b) b.textContent = n + '×'; };
+function fightBack() { const w = fightSpeed.was; fightSpeed.was = 0; if (w > 1 && simSpeed === 1) { speedSet(w); banner(`⏱ Fight over · Back to ${w}×`); } }
+function fightSlowSet(on) { OPTS.fightSlow = on; saveOpts(); if (!on) fightBack(); }
+function fightTick() {   /* every third of a second of town time */
+  if (tick % 20 !== 7 || skipping || S.sh || S.cut || titleOn || ZOO) return;   /* a stronghold keeps its own pace; Skip night stops by itself when anything turns up */
+  const F = cmdFoes();
+  if (F.length >= FIGHT_MIN || F.some((z) => z.human || z.type === 'boss')) {
+    fightSpeed.quiet = 0; if (fightSpeed.on) return; fightSpeed.on = true;
+    if (OPTS.fightSlow && simSpeed > 1) { const w = simSpeed; speedSet(1); fightSpeed.was = w; banner('⏱ A fight has started · Normal speed'); }
+  } else if (fightSpeed.on && (fightSpeed.quiet += 20) >= FIGHT_END) { fightSpeed.on = false; fightBack(); }
 }
 function cmdPill(can) {   /* 1A: the red pill over the dock */
   let el = $('cmdPill'); const show = can && !CMD && !sel;

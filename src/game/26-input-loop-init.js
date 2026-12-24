@@ -80,7 +80,7 @@ $('closeInfo').onclick = closeP;
   pn.addEventListener('pointerup', end); pn.addEventListener('pointercancel', end); }
  $('pBack').onclick = () => { const f = panelBack; if (f) f(); };
 $('btnCenter').onclick = () => centerOn(7.5 + OFF, 10 + OFF, .9 * ((1.25)));   /* V3D.3: 3D tiles are bigger, zoom in a bit so people stay readable */
-$('btnSpeed').onclick = () => { simSpeed = simSpeed === 1 ? 2 : simSpeed === 2 ? 3 : 1; $('btnSpeed').textContent = simSpeed + '×'; try { localStorage.setItem('zhSpeed', simSpeed); } catch (e) { /* private mode */ } };
+$('btnSpeed').onclick = () => { fightSpeed.was = 0;   /* the player's own choice: kept for the rest of a fight, and after it */ simSpeed = simSpeed === 1 ? 2 : simSpeed === 2 ? 3 : 1; $('btnSpeed').textContent = simSpeed + '×'; try { localStorage.setItem('zhSpeed', simSpeed); } catch (e) { /* private mode */ } };
 try { const sp = +localStorage.getItem('zhSpeed'); if (sp >= 1 && sp <= 3) { simSpeed = sp; $('btnSpeed').textContent = sp + '×'; } } catch (e) { /* private mode */ }   /* V3D.13: the chosen speed sticks */
 $('btnLog').onclick = showLog; { const sv = $('btnSave'); if (sv) sv.onclick = () => { if (saveGame()) { say('Saved.'); banner('💾 SAVED'); } else say(saveBlocked ? 'This tab is not saving (see the alert).' : 'Saving failed: see the alert.'); }; }
 /* V3D.14 Clay icons (style A) on the top bar, left menu, Home and bottom bar */
@@ -102,7 +102,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('button')) SFX(
 $('btnDebug').onclick = () => { debug = !debug; $('btnDebug').classList.toggle('on', debug); };
 
 /* ---------------- loop ---------------- */
-function simTick() { Wd.touch(); cmdTick();
+function simTick() { Wd.touch(); cmdTick(); fightTick();
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { if (!(SHLAB && S.sh.paused)) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } }   /* overnight 20 Dec (owner: "place survivors in certain spots"): the Stronghold test's Pause stops the stronghold's clock */ if (S.sh && S.sh.practice) return; S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of S.sv) pvMark(o); for (const o of S.z) pvMark(o); if (S.trader) pvMark(S.trader);   /* V2.33: previous position, for smooth drawing between ticks */   /* speed study (20 Dec): same as movers() and a new {x, y} each, without the joined list or a new object a tick */
