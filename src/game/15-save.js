@@ -600,17 +600,25 @@ let shotAt = 0;
 /* overnight save check (20 Dec): the new game's choices (zhNewOpts, zhNewName) and the legacy (zhLegacy) were deleted as the page read them, but nothing
    saves during the opening, so closing the app then started a plain default town and the legacy was gone for good. They go after the first save. */
 const NEW_KEYS = new Set();
+/* 24 Dec bug hunt: until init() has loaded the town (or started a new one) S is an empty Day 1 town. Closing or hiding the page in that moment
+   (the menu pictures still loading, before the title is up) saved that empty town over the slot and over its day backup. No save before townIn. */
+let townIn = false;
+/* the same hunt: the time away is credited 1.2 s after a load. A save before that (or a second one while hidden) was stamped "now" and the hours away
+   were gone. Until they are credited, a save keeps the time they started from. */
+let awayFrom = 0; const saveStamp = () => awayFrom || hiddenAt || Date.now();
+/* one place gives the hours since awayFrom (the 1.2 s timer, or coming back before it ran), so no hour counts twice */
+function creditAway() { if (!awayFrom) return; const now = Date.now(), ms = now - awayFrom; awayFrom = 0; if (hiddenAt) hiddenAt = now; awayCredit(ms); }
 function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
-  if (titleOn || saveBlocked) return false;
+  if (!townIn || titleOn || saveBlocked) return false;
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
-  S.savedAt = Date.now(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
+  S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
   let r = writeKey(SAVE_KEY, data);
   if (r !== true) { try { localStorage.removeItem(BAK(SAVE_KEY)); localStorage.removeItem(BAD(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); }
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
-  S.lastSave = tick; savedAtMs = Date.now(); S.savedAt = savedAtMs; if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
+  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
   if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(240); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
   return true;
 }
@@ -704,7 +712,7 @@ function applySave(raw, legacy, prev) {
     { const RK = S.raidKeep; delete S.raidKeep; if (!Array.isArray(d.zs) && Array.isArray(RK) && RK.length) setTimeout(() => { for (const g of RK) { if (!g || !g.fk || !(g.n > 0)) continue; const k0 = S.z.length; spawnRaid(g.fk, !!g.leader); const add = S.z.slice(k0); let extra = add.length - g.n; for (const z of add) { if (extra <= 0) break; if (z.leader || z.esc) continue; z.hp = 0; extra--; } S.z = S.z.filter((z) => !(add.includes(z) && z.hp <= 0)); } }, 0); }
     { const BK = S.bossKeep; delete S.bossKeep; if (!Array.isArray(d.zs) && Array.isArray(BK) && BK.length) setTimeout(() => { for (const k of BK) { if (S.z.some((z) => z.type === 'boss' && z.hp > 0 && z.bk === k.bk)) continue; spawnBoss(BOSS_KINDS[k.bk] ? k.bk : null, true); const b = S.z.filter((z) => z.type === 'boss' && z.hp > 0).pop(); if (b && k.max > 0) { b.max = k.max; b.hp = Math.max(1, Math.min(k.hp, k.max)); b.helix = k.helix; b.alpha = k.alpha; } } }, 0); }   /* the boss that was in town when the game was closed, at the health it had, with a third of a horde */
     { const H = (S.fac || {}).hollow; if (H && H.shepOn) setTimeout(() => { if (H.shepOn && !S.z.some((z) => z.shep && z.hp > 0)) hollowShepherd(); }, 0); }   /* overnight save check (20 Dec): zombies are not saved, so a reload on the Hollow shepherd's night paid out his kill (renown, Hollow -25) with no fight. He walks back in */
-    Wd.bump(world); guideSkipDone(); alerts.clear(); setTimeout(restoreAlerts, 0); { const away = S.savedAt ? Date.now() - S.savedAt : 0; if (away > 0) setTimeout(() => awayCredit(away), 1200); } return d;
+    Wd.bump(world); guideSkipDone(); alerts.clear(); setTimeout(restoreAlerts, 0); { const away = S.savedAt ? Date.now() - S.savedAt : 0; awayFrom = away > 0 ? S.savedAt : 0; if (away > 0) setTimeout(creditAway, 1200); } return d;
   } catch (e) { console.warn('load failed', e); return false; }
 }
 
