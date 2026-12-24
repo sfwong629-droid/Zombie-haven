@@ -222,6 +222,15 @@ function openingToHello() {   /* Skip, or Act 4's last line: clean the stage, sh
   S.cut = { ph: 'hello', t: 0, z0: cutZoom(), props: null }; cutUi(false); document.getElementById('app').classList.add('cutMode'); if (window.SND) SND.music(false, 1);
   helloSetup(SLOT - 1);
 }
+/* 24 Dec: Start used to load the whole page again (a second loading screen, right after the story). The stage is a fresh new game that has not run yet, so it
+   becomes the town where it stands. False (then Start loads the page as before): another slot, a legacy start, or the slot was taken in the meantime. */
+function stageToTown(slot, name, o) {
+  if (!S.stageOpen || slot !== SLOT - 1 || o.legacy || (S.map || 'farm') !== 'farm') return false; const x = slotInfo(slot); if (x && !x.broken) return false; clearSlot(slot);
+  delete S.stageOpen; if (S.stageHq) { world.buildings.push(S.stageHq); delete S.stageHq; } S.nodeVer = (S.nodeVer || 0) + 1; Wd.bump(world);
+  S.townName = (name || 'The Haven').slice(0, 22); S.apps = o.apps.slice(); appsDock(); S.sc2 = {}; S.z.length = 0; S.hour = 6; S.cut = null;
+  S.sv.slice(0, 4).forEach((q, i) => { q.w = { ...CUT_SPOT[i] }; q.pv = { ...q.w }; q.bark = null; q.cutTag = null; q.cutFace = null; q.faceW = null; });
+  cutStart('build'); ui(); return true;
+}
 /* the choice of Act 3: two buttons in the game's style; the scene (sceneTick) picks Keep running after 12 s of no answer */
 function cutChoice(cb) {
   const box = document.getElementById('cutBox'); if (!box) { cb('keep'); return; } let done = false; const el = document.createElement('div'); el.className = 'scCh'; el.id = 'scCh';
@@ -235,7 +244,7 @@ function scDay1Tick() {
   const D = S.sc2; if (!D || S.cut) return;
   if (!D.dusk && (S.day > 1 || S.hour >= 19)) { D.dusk = 1; if (S.day === 1 && phoneOn()) hvDusk(); }   /* W332: texts, not a scene. radioHour sends them at 19:00; this is for a town saved between then and the old scene */
 }
-function scAfterHello() { const D = S.sc2; if (D && !D.charger) { D.charger = 1; setTimeout(() => { if (!S.cut) playCut('charger', { after: () => hvOpen(true) }); }, 600);   /* 16 Dec: then the chat opens with Ben handing the phone back (W322) */ } }
+function scAfterHello() { const D = S.sc2; if (D && !D.charger) { D.charger = 1; setTimeout(() => { if (!S.cut) playCut('charger', { after: () => { hvOpen(true); if (fdOn()) tutTick(); } }); }, 600);   /* 16 Dec: then the chat opens with Ben handing the phone back (W322) */ } }
 function scDawn(again) {   /* the first 06:00: the four by the fire, one line each, then "You made it" (morningCard) */
   const D = S.sc2; if (!D || D.dawn || S.day < 2 || S.day > 3 || !scSafe()) return false; D.dawn = 1; return playCut('dawn', { after: again }) ;
 }

@@ -141,12 +141,13 @@ let skipping = null;
 const nightClear = () => isNight() && !S.finale && !S.trip && !S.z.some((z) => z.hp > 0 && !z.human) && ![...alerts.values()].some((a) => !a.dismissed);
 function skipDawnTick() {
   if (typeof document === 'undefined') return; const w = nStack('nBot'); if (!w) return; let b = $('skipDawn');
+  fdWaitTick(); if (skipping && skipping.dusk) { if (!fdOn() || S.fd.ph !== 'wait' || S.hour >= FD_DARK || S.day > 1 || modalOpen || S.cut) { simSpeed = skipping.sp; $('btnSpeed').textContent = simSpeed + '×'; skipping = null; } return; }   /* Wait until dark (13c-first-day.js) */
   if (skipping && (!isNight() || (S.hour >= 4 && S.hour < 6) || S.z.some((z) => z.hp > 0 && !z.human) || modalOpen)) { simSpeed = skipping.sp; $('btnSpeed').textContent = simSpeed + '×'; skipping = null; }
   /* 3D.564 owner, 17 Dec ("too sudden"): Skip night stops at 04:00, so the dawn (first grey 04:00 to full day 10:00) plays at the chosen speed, not in one second at 30x */
   const show = !skipping && nightClear() && S.hour !== 4 && S.hour !== 5, last = nightWave() === 2 && (S.nightSpawned || 0) >= Math.round((S.nightCap || 0) * NIGHT_WAVES.reduce((a, b) => a + b, 0));   /* nights come in three waves (20:00, 23:00, 02:00) */
   if (!b && show) { b = document.createElement('button'); b.id = 'skipDawn'; b.className = 'skipDawn'; w.appendChild(b);
     b.onclick = (e) => { e.stopPropagation(); if (!nightClear()) return; skipping = { sp: simSpeed }; simSpeed = 30; b.style.display = 'none'; }; }
-  if (b) { b.style.display = show ? '' : 'none'; const t = last ? '⏩ Skip to dawn' : '⏩ Fast-forward to the next wave'; if (b.textContent !== t) b.textContent = t; }
+  if (b) { b.style.display = show ? '' : 'none'; const t = last || fdNight() ? '⏩ Skip to dawn' : '⏩ Fast-forward to the next wave'; if (b.textContent !== t) b.textContent = t; }
 }
 /* 3D.250 bug A13 (owner, 21 Nov): the game does not start until the graphics have loaded. Until the 3D world (survivors, gear, buildings, the
    first zombie kinds and the kinds already on the map) is ready, the clock stands still and a loading screen shows how far it has got. */

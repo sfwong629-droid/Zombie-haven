@@ -412,6 +412,7 @@ function defPlanOut(e) {   /* a tap with the Outpost tool: the wall line nearest
   defPlan.set(k, p); defPlanBar();
 }
 function defPlanConfirm() {
+  if (LES && LES.quick && LES.b.startsWith('trap:')) setTimeout(() => { if (LES && LES.quick && !defPlan.size) lesPlaced(); }, 0);   /* the first day's Scarecrow (13c-first-day.js) */
   const pl = defPlanList(); let built = 0, down = 0;
   for (const p of pl.list) if (p.st === 'del') { const k = defKey(p.kind, p.x, p.y);
     if (p.kind === 'trap') { const ex = trapAt(p.x, p.y); if (ex) { trapMap().delete(p.x + ',' + p.y); refundCost(bCost(TRAP_DEFS[ex.type]), .5); down++; } }

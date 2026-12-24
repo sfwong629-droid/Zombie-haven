@@ -43,6 +43,7 @@ function tutTick() { if (S.guideW && lesOK() && modalOpen && !lesLong()) return;
   else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ["Company at your fence? Here's a trick a caller taught me.", 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off, and the dead go and shout at the car instead of your walls.'], { chat: [['Lena', 'see that old car near them? i bet the alarm still works'], ['Lena', "tap it and set it off. they'll go and shout at the car instead of our fence"]], key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
   /* 24 Dec (owner: "try to scatter the tutorial a bit so the player doesn't feel overbearing"): day 1 is the camp, water, gear and the first fight, with hours between
      them; the gate, moving, Demolish, the clean-up and bite fever come later, one at a time (lesExtra) */
+  else if (fdOn() && !fdNight()) return;   /* the first day has its own order (13c-first-day.js) */
   else if (lesHold() && !S.tut.gear && lesFighter() && lesRest(3)) { S.tut.gear = 1; lesGearGift(); hvSend('gear'); }   /* 23 Dec: a bat and a jacket, then a small horde to lead the fighters against */
   else if (lesHold() && S.tut.gear && !S.tut.lead && lesDoneK('gear') && !isNight() && cmdFighters().length && lesRest(2)) { S.tut.lead = 1; hvSend('lead'); }
   else if (lesHold()) return;
@@ -451,6 +452,7 @@ const OBJ_MISSION = {
 function currentObjective() {
   if (S.stage === 0 && S.campAt) return { name: 'A Camp', desc: 'Set up a camp', how: 'Somewhere to sleep first. The four put it up themselves once it is marked.', prog: [0, 1], reward: '', reqs: [], spots: [], act: null };   /* 23 Dec: the camp comes before the water */
   if (S.stage === 0) return { name: 'Water First', desc: 'Build a Rain Barrel', how: 'Every survivor drinks a daily ration. A Rain Barrel makes water; staffed, it makes more. Upgrade it later to a Rain Collector and a Stone Well.', prog: [0, 1], reward: '', ...buildObj('barrel')() };
+  if (S.stage === 1 && fdOn()) return { name: 'The first night', desc: fdQuest(), how: 'Zombies come after 20:00. Marcus and Lena fight, and you lead them.', prog: [0, 1], reward: '+10 Renown', reqs: [], spots: [], act: null };
   if (S.stage === 1) return { name: 'First Blood', desc: 'Defeat 3 Walkers', how: 'Your fighters attack zombies that come close. Watch them work, or tap a survivor to see what they are doing.', prog: [Math.min(S.kills, 3), 3], reward: '+10 Renown', reqs: [], spots: zSpots((z) => !z.human), act: null };
   if (guideActive() && lesFenceNow()) return { ...OBJ_GUIDE[LES_FENCE](), name: LES_FENCE, desc: 'Close the gaps in the fence', how: 'Before the first boss night. Tap Show gaps, then each glowing line, then Confirm.', prog: [0, 1], reward: '', reqs: [{ label: `Left: ${lesGaps()}`, ok: false }], act: { label: 'Show gaps', fn: () => showGaps() } };
   if (guideActive() && S.guideW) return { name: 'Look after the Haven', desc: 'Nothing new to build for now', how: 'The next goal comes in a few hours.', prog: [0, 1], reward: '', reqs: [], spots: [], act: null };   /* 24 Dec: the goals are spread out; its building is not in Build yet */
@@ -678,7 +680,7 @@ function lesCan() {
   if (typeof navigator !== 'undefined' && navigator.webdriver && !window.ZH_LES) return null;
   if (!phoneOn() || titleOn || S.introOff || S.hvOff || S.cut || S.won || S.sh || sel || modalOpen || lockOn() || lootOn() || (S.sc && S.sc.cur) || (typeof CMD !== 'undefined' && CMD && !(S.hv && S.hv.cur === 'lead'))) return null;   /* 3D.618: never start a lesson in the middle of placing (it threw the placement away) */
   const H = S.hv, k = H && H.cur; if (!k || !lesB(k) || (H.doneK || {})[k] || (S.lesK || {})[k]) return null;
-  if (!H.msgs.some((m) => m.k === k && m.a)) return null;   /* the ask has come in */
+  if (!fdOn() && !H.msgs.some((m) => m.k === k && m.a)) return null;   /* the ask has come in */
   if (lesB(k) === 'barrel' ? (S.stage || 0) >= 1 : false) return null;
   if (lesB(k) === 'hq' && !campOpen()) return null;
   if (k === 'move' && !lesMoveB()) return null;
@@ -693,7 +695,7 @@ function lesCan() {
 function lesTick() {
   if (LES) { lesDraw(); return; }
   const k = lesCan(); if (!k) return;
-  LES = { k, b: lesB(k) }; if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; centerOn(mb.x + mb.w / 2, mb.y + mb.h / 2); } if (k === 'gear') { LES.tb = lesFighter(); uTab = 'stats'; centerOn(LES.tb.w.x, LES.tb.w.y); } if (k === 'lead') LES.z = S.z.filter((z) => z.tut && z.hp > 0); if (LES_X[k]) LES_X[k].go(); if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
+  LES = { k, b: lesB(k) }; if (fdOn()) { if (k === 'camp') LES.quick = 1; if (k === 'lead') LES.fn = 1; } if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; centerOn(mb.x + mb.w / 2, mb.y + mb.h / 2); } if (k === 'gear') { LES.tb = lesFighter(); uTab = 'stats'; centerOn(LES.tb.w.x, LES.tb.w.y); } if (k === 'lead') LES.z = S.z.filter((z) => z.tut && z.hp > 0); if (LES_X[k]) LES_X[k].go(); if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
   endBuildMode(true); closeP(); if (LES.b.startsWith('wall:')) lesFenceView(); if (typeof SFX === 'function') SFX('pop'); lesDraw();
 }
 function lesStop(skip) {
@@ -704,7 +706,7 @@ function lesStop(skip) {
   if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k]) { H.head = 1; hvHead(); } }
   saveGame();
 }
-function lesPlaced() { if (!LES || LES.end) return; LES.end = 1; (S.lesK = S.lesK || {})[LES.k] = 1; saveGame(); if (typeof SFX === 'function') SFX('chime'); lesDraw(); }   /* the site is marked: the last card */
+function lesPlaced() { if (!LES || LES.end) return; if (LES.quick) { SFX('chime'); endBuildMode(true); return lesStop(false); } LES.end = 1; (S.lesK = S.lesK || {})[LES.k] = 1; saveGame(); if (typeof SFX === 'function') SFX('chime'); lesDraw(); }   /* the site is marked: the last card */
 const lesWall = () => LES && LES.b.startsWith('wall:');
 const lesTool = () => LES && (LES.b === 'move' || LES.b === 'demo');
 const lesName = () => { if (lesExp()) return 'Squad'; if (LES.b === 'move') return LES.tb ? DEFS[LES.tb.type].name : 'Building'; if (LES.b === 'demo') return 'Demolish'; if (LES_END[LES.b]) return LES_END[LES.b][0]; const it = bItem(LES.b); return it ? it.name : DEFS[LES.b] ? DEFS[LES.b].name : LES.b; };
@@ -718,6 +720,7 @@ function lesStep() {   /* [n, of, words, the element or a {x, y, w, h} box to ri
     if (open && $('ib').querySelector('.vmMap')) { const L = lesLead(), pin = L && $('ib').querySelector(`[data-vm="${L.dest}"]`); return [2, 4, L ? `Tap ${VM_SHORT[L.dest] || EXP_DEFS[L.dest].name}` : 'Tap a place', pin && (pin.querySelector('.vmDot') || pin)]; }
     return [1, 4, 'Tap Explore', $('mExp') && ($('mExp').querySelector('.dkI') || $('mExp'))];
   }
+  if (LES.quick) return fdStep();
   if (LES.b === 'move') {   /* the building, Move, a new spot, turn it, Build */
     const b = LES.tb;
     if (sel && sel.kind === 'building' && moving === b) {
@@ -766,8 +769,8 @@ function lesDraw() {
   }
   const [n, of, words, tg, map] = lesStep(), sig = `${n}|${words}`; if (LES.end) return;   /* the step itself can end the lesson (Demolish: Done) */
   if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = LES.low ? 'low' : '';
-    c.innerHTML = `<div class="lsTop">${hvFace(hvBy(T.who), 34)}<span class="lsAsk">${esc(hvBy(T.who))}: ${esc(T.t)}</span><button id="lesSkip">Skip</button></div><div class="lsStep"><span class="lsN">${n}/${of}</span><b>${esc(words)}</b></div>${LES.run ? '<div class="lsSub">Tap the next zombie to send them at it.</div>' : ''}<div class="lsDots">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'd' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
-    $('lesSkip').onclick = () => { if (LES && LES.b === 'burn' && lesPile()) { const x = document.querySelector('#eventModal button[data-i="1"]'); if (x) x.click(); } endBuildMode(true); closeP(); lesStop(true); }; }
+    c.innerHTML = `<div class="lsTop">${hvFace(hvBy(T.who), 34)}<span class="lsAsk">${esc(hvBy(T.who))}: ${esc(T.t)}</span><button id="lesSkip">Skip</button></div><div class="lsStep"><span class="lsN">${n}/${of}</span><b>${esc(words)}</b></div>${LES.run ? `<div class="lsSub">Tap the next zombie to send them at it.${LES.fn && FD_PICK[S.fd.pick] ? ' ' + FD_PICK[S.fd.pick].sub : ''}</div>` : ''}<div class="lsDots">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'd' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
+    $('lesSkip').onclick = () => { if (LES && LES.b === 'burn' && lesPile()) { const x = document.querySelector('#eventModal button[data-i="1"]'); if (x) x.click(); } endBuildMode(true); closeP(); { const k = LES && LES.quick && LES.k; lesStop(true); if (k) fdSkip(k); } }; }
   if (map && n === 4 && !lesWall() && !lesTool() && LES.spot && !LES.cen) { LES.cen = 1; const d = DEFS[LES.b]; centerOn(LES.spot.x + d.w / 2, LES.spot.y + d.h / 2); }
   if ((n === 2 || LES.b === 'gear') && tg && tg.scrollIntoView && LES.sc !== sig) { LES.sc = sig; tg.scrollIntoView({ block: LES.b === 'gear' ? 'center' : 'nearest' }); }
   if ((LES_X[LES.b] || LES.b === 'move') && lesPanel() && tg && tg.scrollIntoView && (LES.scN || 0) < 20) { const a = tg.getBoundingClientRect(); if (a.top < c.getBoundingClientRect().bottom || a.bottom > innerHeight - 8) { LES.scN = (LES.scN || 0) + 1; tg.scrollIntoView({ block: 'center' }); } }   /* the ringed thing always shows, also after the page redraws itself */
@@ -841,14 +844,14 @@ function lesGearStep() {   /* the fighter, Gear, Weapon, the bat, Clothing, the 
   return [n, 6, slot === 'armor' ? 'Now tap Clothing' : 'Tap the weapon slot', q(`[data-slot="${slot}"]`)];
 }
 function lesHorde() {   /* five weak Walkers just north of the town; once, or again if a reload lost them */
-  if (S.z.some((z) => z.tut && z.hp > 0)) return; const B = Wd.BUILD, cx = Math.floor((B.x0 + B.x1) / 2); let n = 0;
+  if (fdNight() || S.z.some((z) => z.tut && z.hp > 0)) return; const B = Wd.BUILD, cx = Math.floor((B.x0 + B.x1) / 2); let n = 0;
   for (let i = 0; i < 40 && n < LES_HORDE; i++) { const x = cx + [0, 1, -1, 2, -2, 3, -3, 4][i % 8], y = B.y0 - 1 - Math.floor(i / 8); if (!Wd.walkable(world, x, y, true) || !nearTown({ x: x + .5, y: y + .5 })) continue;
     spawn(x, y, 'walker'); const z = S.z[S.z.length - 1]; z.tut = 1; z.pw *= .6; z.hp = z.max = Math.round(z.max * .8); z.stateTicks = 20 + n * 6; n++; }
 }
 function lesLeadStep() {   /* Take command, All, a zombie, then the fight */
   const left = LES.z.filter((z) => z.hp > 0 && S.z.includes(z)), F = cmdFighters();
-  if (!left.length || (LES.run && (!F.length || tick - LES.t0 > 7200))) { lesPlaced(); return [4, 4, '', null]; }   /* all down; nobody left to lead, or two minutes gone: it never hangs */
-  if (LES.run) return [4, 4, `Beat them all: ${left.length} left`, null, 1];
+  if (!left.length || (LES.run && (!F.length || tick - LES.t0 > (LES.fn ? 10800 : 7200)))) { lesPlaced(); return [4, 4, '', null]; }   /* all down; nobody left to lead, or two minutes gone: it never hangs */
+  if (LES.run) return [4, 4, LES.fn ? `The first night: ${left.length} of ${FD_HORDE} left` : `Beat them all: ${left.length} left`, null, 1];
   if (!CMD) { cmdPill(cmdCan()); return [1, 4, 'Tap Take command', $('cmdPill')]; }
   if (F.some((q) => q.cmd && q.cmd.order)) { LES.run = 1; LES.t0 = tick; return lesLeadStep(); }
   const P = $('cmdPanel'); if (!cmdSel().length) return F.length > 1 ? [2, 4, F.length === 2 ? 'Tap All to pick both' : 'Tap All to pick them', P && P.querySelector('[data-c="all"]')] : [2, 4, `Tap ${F[0] ? F[0].name.split(' ')[0] : 'your fighter'}`, P && P.querySelector('[data-c^="team:"]')];
