@@ -3862,8 +3862,10 @@ function renderInk() {
   scene.overrideMaterial = nrmMat; renderer.setRenderTarget(nrmRT); renderer.setClearColor(0x000000, 1); renderer.clear(); if (SPEED.on) renderer.info.render.frame = rf; renderer.render(scene, cam);
   scene.overrideMaterial = null;
   scene.matrixWorldAutoUpdate = mwa;   // the look study's card pass below shows things pass 2 hid: it keeps the full update
-  if (LOOK2) { const sw = []; for (const o of nrmSkip) if (o.userData.cardNrm) { sw.push([o, o.material]); o.material = o.userData.cardNrm; o.visible = true; } if (sw.length) { cam.layers.set(5); renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true; cam.layers.set(0); for (const [o, m] of sw) o.material = m; } }
-  { const wl = nrmSkip.filter((o) => o.userData.shWall && o.parent); if (wl.length) { const was = wl.map((o) => o.material); for (const o of wl) { o.material = wallNrm(); o.visible = true; o.layers.enable(5); } cam.layers.set(5); renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true; cam.layers.set(0); wl.forEach((o, i) => { o.material = was[i]; }); } }   /* stronghold walls: in the outline pass with the same holes as the picture */
+  {   /* then, with materials of their own: the leaves, and a stronghold's walls (the same holes as in the picture) */
+    const sw = [], own = (o, m) => { sw.push([o, o.material]); o.material = m; o.visible = true; o.layers.enable(5); };
+    for (const o of nrmSkip) if (LOOK2 && o.userData.cardNrm) own(o, o.userData.cardNrm); else if (o.userData.shWall && o.parent) own(o, wallNrm());
+    if (sw.length) { cam.layers.set(5); renderer.autoClear = false; renderer.render(scene, cam); renderer.autoClear = true; cam.layers.set(0); for (const [o, m] of sw) o.material = m; } }
   for (const o of nrmSkip) o.visible = true;
   scene.background = bg; scene.fog = fog; renderer.setClearColor(cc, ca); renderer.shadowMap.needsUpdate = su;
   renderer.setRenderTarget(null);
@@ -4014,11 +4016,10 @@ function wallNrm() { if (_wallNrm) return _wallNrm; const m = new THREE.MeshNorm
 /* 3D.315 (owner: "wall should be higher and have a fade out if a character is behind the wall so that the character can be seen"; "a little bit more gore with some blood and make it a little messy"):
    walls are see-through (a fine dot pattern, no sorting needed) where they stand between the camera and one of the squad or the dead; floors and walls carry old blood. */
 const SURF_U = { uWho: { value: Array.from({ length: 28 }, () => new THREE.Vector3(0, -999, 0)) }, uWhoN: { value: 0 }, uView: { value: new THREE.Vector3(0, -1, 0) }, uGore: { value: 1 }, uCut: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uCutA: { value: [0, 0, 0, 0, 0, 0] }, uCutN: { value: 0 } };
-/* wall kinds: true = a wall; 'd' = a door (never cut down) */
-function surfMat(c, wall, vc) { const key = c + (wall ? '|w' + (wall === 'd' ? 'd' : '') : '|f') + (vc ? 'v' : ''); if (_surfM[key]) return _surfM[key]; const m = new THREE.MeshToonMaterial({ color: new THREE.Color(c), gradientMap: grad, vertexColors: !!vc }); if (wall) m.alphaTest = .01;   /* keeps the outline pass off the walls: an outline would stay where the wall has faded */
+function surfMat(c, wall, vc) { const key = c + (wall ? '|w' : '|f') + (vc ? 'v' : ''); if (_surfM[key]) return _surfM[key]; const m = new THREE.MeshToonMaterial({ color: new THREE.Color(c), gradientMap: grad, vertexColors: !!vc }); if (wall) m.alphaTest = .01;   /* keeps the outline pass off the walls: an outline would stay where the wall has faded */
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, SURF_U); sh.vertexShader = 'varying vec3 vSP;' + (wall ? '' : ' attribute vec4 aRm; attribute float aKd; varying vec4 vRm; varying float vKd;') + '\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSP = (modelMatrix * vec4(position, 1.)).xyz;' + (wall ? '' : ' vRm = aRm; vKd = aKd;'));
     sh.fragmentShader = (wall ? CUT_GLSL : 'varying vec4 vRm; varying float vKd;\n') + 'varying vec3 vSP; uniform vec3 uWho[28]; uniform int uWhoN; uniform vec3 uView; uniform float uGore;\nfloat sfh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat sfn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(sfh(i), sfh(i + vec2(1., 0.)), f.x), mix(sfh(i + vec2(0., 1.)), sfh(i + 1.), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  { vec2 p = vSP.xz; float big = sfn(p * .3), mid = sfn(p * 1.6 + 4.), fine = sfn(p * 8.); vec3 BLOOD = vec3(.15, .016, .012);\n' + (wall
-      ? `    ${wall === 'd' ? '' : 'if (shCut(vSP)) discard;'} float grime = smoothstep(.5, .02, vSP.y) * .2 + smoothstep(.55, .9, sfn(vec2((p.x + p.y) * 2.6, vSP.y * .5))) * .1; diffuseColor.rgb *= (1. - grime) * (.93 + .12 * mid);
+      ? `    if (shCut(vSP)) discard; float grime = smoothstep(.5, .02, vSP.y) * .2 + smoothstep(.55, .9, sfn(vec2((p.x + p.y) * 2.6, vSP.y * .5))) * .1; diffuseColor.rgb *= (1. - grime) * (.93 + .12 * mid);
     float along = (p.x + p.y) * 1.1, sp = smoothstep(.80, .86, sfn(vec2(along * .5, 3.7))) * smoothstep(1.25, .2, vSP.y + sfn(vec2(along * 3., 9.)) * .7);   /* a splash low on the wall */
     float drip = smoothstep(.72, .8, sfn(vec2(along * 7., 1.3))) * smoothstep(.80, .86, sfn(vec2(along * .5, 3.7))) * smoothstep(1.2, .0, vSP.y);                 /* and what ran down from it */
     diffuseColor.rgb = mix(diffuseColor.rgb, BLOOD * (.8 + .4 * fine), clamp(sp * .75 + drip * .5, 0., .85) * uGore * step(.05, vSP.y) * .8);
@@ -4029,7 +4030,7 @@ function surfMat(c, wall, vc) { const key = c + (wall ? '|w' + (wall === 'd' ? '
     if (rm) {   /* blood: a few real pools with a dried rim and some spatter, indoors only */
       float q = sfn(p * .5 + 31.) + .10 * sfn(p * 3.1) - .05, pool = smoothstep(.845, .86, q), rimb = pool * (1. - smoothstep(.87, .9, q)), spat = smoothstep(.93, .95, sfn(p * 5.5 + 17.)) * smoothstep(.68, .8, q);
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.17, .014, .010), vec3(.085, .008, .007), rimb), clamp(pool * .93 + spat * .85, 0., .93) * uGore); }`) + '\n  }'); };
-  m.customProgramCacheKey = () => (wall ? 'zh-surf-wall-3' + (wall === 'd' ? 'd' : '') : 'zh-surf-floor-3') + (vc ? 'v' : ''); return _surfM[key] = m; }
+  m.customProgramCacheKey = () => (wall ? 'zh-surf-wall-3' : 'zh-surf-floor-3') + (vc ? 'v' : ''); return _surfM[key] = m; }
 /* each frame: who the walls must not hide (the squad, and the dead the squad can see) and which way the camera looks */
 function shWallFade(H) { const W = SURF_U.uWho.value; let n = 0; const put = (w) => { if (n < 28 && w) W[n++].set(w.x * T, 0, w.y * T); };
   if (H && !H.camp) { for (const s of H.units || []) if (s.hp > 0) put(s.w); const us = (H.units || []).filter((s) => s.hp > 0), near = (H.zs || []).filter((z) => z.hp > 0 && !z.hid && z.mode !== 'sleep').map((z) => [z, Math.min(...us.map((s) => Math.hypot(s.w.x - z.w.x, s.w.y - z.w.y)), 99)]).sort((a, b) => a[1] - b[1]); for (const [z] of near) put(z.w); }
