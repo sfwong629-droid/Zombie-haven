@@ -74,6 +74,10 @@ function edgeGuard() {
    when at least one of its tiles is in the build zone; never inside a building, on a building's doorway (a gate is fine) or across a
    road (a gate only). */
 const wallCount = () => world.walls.size + (world.edges ? world.edges.size : 0);
+/* 24 Dec bug hunt: has the player put up a wall of their own? A new town starts with the old farm fence on the lines (wood, some of it broken): it does
+   not count. Building or raising a piece sets S.wallMine; for saves from before it, more pieces standing than at the start, or any that is not plain wood. Once true it stays true, whatever a night breaks. */
+const FENCE_UP = 24, wallsUp = () => [...world.walls.values(), ...(world.edges ? world.edges.values() : [])].filter((e) => !e.broken).length;
+function wallsMine() { if (S.wallMine) return true; if (wallsUp() > (S.fence0 ?? FENCE_UP) || [...world.walls.values(), ...(world.edges ? world.edges.values() : [])].some((e) => e.type !== 'wood')) S.wallMine = 1; return !!S.wallMine; }
 const edgeTool = () => !!(sel && sel.kind === 'wall' && edgeOn());
 function edgeNear(wx, wy) {   /* the line nearest a point on the ground */
   const fx = Math.floor(wx), fy = Math.floor(wy), ax = wx - fx, ay = wy - fy;
@@ -108,6 +112,7 @@ function tryEdgeWall(e, type) {   /* one tap on a line */
   payCost(bCost(wd));
   if (ex) { const old = Wd.WALL_DEFS[ex.type].name, off = ex.spk && type !== 'spk' && !SPK_ON.has(type) ? ' The spikes came off.' : ''; edgeRaise(ex, type); say((type === 'spk' ? 'Spikes on the ' + old + '.' : type === 'gate' ? old + ' swapped for a Gate.' : old + ' upgraded to ' + wd.name + '.') + off); }
   else putEdge(e.s, e.x, e.y, type);
+  S.wallMine = 1;
   Wd.bump(world); checkPerimeter(); saveGame(); ui();
 }
 /* the drag: a straight run of lines between two corners */
@@ -134,7 +139,7 @@ function edgeDraftAt(a, b) { edgeDraft = a && b && (a.x !== b.x || a.y !== b.y) 
 function edgeDraftPlace() {
   const d = edgeDraft; edgeDraft = null; if (!d) return;
   const wd = Wd.WALL_DEFS[d.type]; let n = 0;
-  for (const p of d.list) { if (p.st !== 'new' && p.st !== 'up') continue; if (!canPay(bCost(wd))) break; payCost(bCost(wd)); const ex = world.edges.get(Wd.ekey(p.s, p.x, p.y)); if (ex) edgeRaise(ex, d.type); else putEdge(p.s, p.x, p.y, d.type); n++; }
+  for (const p of d.list) { if (p.st !== 'new' && p.st !== 'up') continue; if (!canPay(bCost(wd))) break; payCost(bCost(wd)); const ex = world.edges.get(Wd.ekey(p.s, p.x, p.y)); if (ex) edgeRaise(ex, d.type); else putEdge(p.s, p.x, p.y, d.type); S.wallMine = 1; n++; }
   const sh = d.list.filter((p) => p.st === 'short').length, bad = d.list.filter((p) => p.st === 'bad');
   if (n) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); }
   say(n ? `${n} × ${wd.name} built.${sh ? ` ${sh} more need more stock.` : ''}${bad.length ? ` ${bad.length} skipped: ${bad[0].why}` : ''}` : bad.length ? bad[0].why : sh ? 'Not enough: need ' + missText(bCost(wd)) + '.' : 'Already built.');
@@ -216,7 +221,7 @@ function edgePlanConfirm() {
   for (const p of pl.list) if (p.st === 'del') { const k = Wd.ekey(p.s, p.x, p.y), ex = world.edges.get(k); if (ex) { edgeTake(ex, p.type === 'spk' ? 'spk' : ex.type); down++; } edgePlan.delete(k); }
   for (const p of pl.list) { if (p.st === 'del') continue; const k = Wd.ekey(p.s, p.x, p.y), wd = Wd.WALL_DEFS[p.type], ex = world.edges.get(k);
     if (edgeWhy(p, p.type) || (ex && !edgeUpgrades(ex, p.type)) || edgeHas(ex, p.type)) { edgePlan.delete(k); continue; }   /* something moved in meanwhile */
-    if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { const had = ex.spk; edgeRaise(ex, p.type); if (had && !ex.spk) off++; } else putEdge(p.s, p.x, p.y, p.type); edgePlan.delete(k); built++; }
+    if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { const had = ex.spk; edgeRaise(ex, p.type); if (had && !ex.spk) off++; } else putEdge(p.s, p.x, p.y, p.type); S.wallMine = 1; edgePlan.delete(k); built++; }
   if (built || down) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); } if (built && LES && lesWall()) lesPlaced();
   const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[sel.wtype]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
   edgePlanBar();
