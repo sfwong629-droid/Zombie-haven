@@ -44,7 +44,7 @@ const INTRO = {
   'f:explore': ['🧭', 'Expeditions', 'Send a squad out to scavenge places on the map: food, scrap, medicine, fuel, ammo, and sometimes survivors.', 'Higher risk brings more loot and more danger. Always keep a fighter at home.'],
   'f:power': ['⚡', 'Power', 'Generators burn fuel and each gives 4 power. Powered buildings take it in order: water first, the Ammo Factory last.', 'Keep fuel coming (Gas Station trips, wrecks, a Fuel Still). Food and water never depend on power.'],
   'f:ammo': ['🔸', 'Ammo', 'Guns now use rounds from the town stock (the 🔸 count). Out of ammo, a gunner clubs with the empty gun.', 'A Mechanic at an Ammo Bench makes about 16 rounds a day. Crossbows and melee never need ammo.'],
-  'f:traps': ['🔺', 'Traps', 'Spike Strips, Barbed Wire and (rank 3) the Noise Lure go on any open ground, inside or outside the walls: best on the paths zombies come along.', 'They wear out: re-arm them with scrap before the night, especially on boss days.'],
+  'f:traps': ['🔺', 'Traps', 'Scarecrows, Spike Strips, Barbed Wire and the Swinging Log go on any open ground, inside or outside the walls: best on the paths zombies come along. Wall Spikes go on the fence itself.', 'They wear out: re-arm them with scrap before the night, especially on boss days.'],
   'f:convoy': ['🚚', 'The comeback convoy', 'When the town is down to its last few people, a convoy sometimes finds it with help and supplies.', 'Use the second chance: food and water first, then beds.'],
   'f:fire': ['🔥', 'Fire', 'A burning building spreads fire and stops working.', 'People rush to put it out; Firefighter Turnout Gear helps. Burnt buildings can be repaired.'],
   'f:trader': ['🛒', 'The trader', 'A travelling trader visits by day with goods to swap.', 'Trade spare food or water for what you lack. They leave at dusk.'],
@@ -69,7 +69,7 @@ const TIP_SAY = {
   'f:explore': [['Lena', 'we can send people out to search places now. food, scrap, medicine, sometimes even survivors'], ['Lena', 'the risky places have better stuff. leave a fighter at home though']],
   'f:power': [['Ben', "We've got power! Water gets it first, and the ammo factory last."], ['Ben', 'It runs on fuel, so bring some back when you go out.']],
   'f:ammo': [['Marcus', "Our guns use up ammo. When it runs out they're just clubs."], ['Marcus', 'A mechanic at an Ammo Bench can make more.']],
-  'f:traps': [['Lena', 'we can build traps now. spikes, barbed wire, all the good stuff'], ['Lena', 'put them where they walk in, and re-arm them before dark']],
+  'f:traps': [['Lena', 'we can build traps now. spike strips, spikes for the fence, all the good stuff'], ['Lena', 'put them where they walk in, and re-arm them before dark']],
   'f:convoy': [['Amy', "That convoy came just in time. Let's see to food and water first, then beds."]],
   'f:fire': [['Ben', 'Fire! It can spread, so everyone is running to put it out.'], ['Ben', 'We can repair whatever burns.']],
   'f:trader': [['Lena', "there's a trader here!! swap what we have too much of for what we need"], ['Lena', 'they leave at dusk so be quick']],
@@ -193,7 +193,7 @@ function introTick() {   /* every few seconds: what is new on screen? */
   if (S.day >= 2 && Object.keys(EXP_DEFS).some((k) => !expLocked(k)) && intro('f:explore')) return;
   if (gens().length && intro('f:power')) return;
   if (gunners().length && intro('f:ammo')) return;
-  if ((S.rank || 1) >= 2 && intro('f:traps')) return;
+  if ((S.lvl || 1) >= 2 && intro('f:traps')) return;
   if ((S.convoys || 0) > 0 && intro('f:convoy')) return;
   if (world.buildings.some((b) => b.fire) && intro('f:fire')) return;
   if (S.trader && intro('f:trader')) return;
@@ -218,7 +218,7 @@ const GUIDE_TXT = [
   ['The threat follows your level', 'The dead grow with your Haven level: each level brings slightly bigger nights, and new kinds turn up as you climb. Waiting never makes them stronger. Level up when you are ready for it.'],
   ['Power', 'Generators burn fuel (a quarter less when a Mechanic checks them) for 4 power each. Electric buildings need one check a day, half an hour each; without it they make half. Water gets power first, the Ammo Factory last. Food and water never depend on it: a pump without power works by hand. Electricity: the luxury of kings.'],
   ['Ammo', 'They use rounds from the town stock (🔸); crossbows and melee never do. Out of ammo, a gunner clubs with the empty gun. An Ammo Bench with a Mechanic makes about 16 a day, a powered Ammo Factory with its daily check about 64. Raiders and the Military Checkpoint drop rounds. Guns are hungry.'],
-  ['Traps', 'Build → Defend: Spike Strips, Barbed Wire and the Noise Lure go on any open ground, best on the zombies\' paths. They wear out: re-arm with scrap before night. Scouts warn you at noon when a boss is coming. Rude surprises, on purpose.'],
+  ['Traps', 'Build → Defence: Scarecrows, Spike Strips, Barbed Wire and the Swinging Log go on any open ground, best on the zombies\' paths. Wall Spikes go on a wall and hurt whatever hits it. They wear out: re-arm with scrap before night. Scouts warn you at noon when a boss is coming. Rude surprises, on purpose.'],
 ];
 /* 3D.365 (owner, 25 Nov, W249 "Ok next"; W270 less reading): the Guide in the phone look, like the iPhone's Tips: Goals and the Event log on top,
    then Field Notes (the tips switch and one row per note found), then How to play (one row per topic, a sign and a title); a row opens its

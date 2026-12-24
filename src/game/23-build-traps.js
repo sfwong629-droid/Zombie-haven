@@ -159,6 +159,7 @@ function tryRoad(x, y) {
   S.mat -= Wd.ROAD_COST; world.roads.add(Wd.key(x, y)); Wd.bump(world); ui();
 }
 function tryWall(x, y, type) {
+  if (type === 'spk') { say('Spikes go on a wall that stands.'); return; }
   const wd = Wd.WALL_DEFS[type];
   if (!Wd.inWallZone(x, y)) { say('Walls go around the town, inside the glowing area.'); return; }
   if (Wd.buildingAt(world, x, y)) { say('A building is in the way.'); return; }
@@ -192,7 +193,6 @@ const TRAP_DEFS = {
   lure:   { name: 'Noise Lure',  rank: 3, mat: 4, wood: 1, rearm: { mat: 3 }, ch: 1, pull: 3, reach: 12, hold: 1500, icon: '🔔', desc: 'When a boss attacks it rattles and pulls up to 3 of the horde aside; the boss ignores it. One use (re-arm: 3 scrap). Cans, a bell and terrible manners.' },
   /* defences for a Camp (owner, 24 Dec: "we should add some for lower level. The first boss night was tough"): before, levels 1 to 3 had only the Wood Fence, the Gate and two Guard Posts */
   decoy:  { name: 'Scarecrow', rank: 1, lvl: 1, mat: 2, wood: 2, rearm: { mat: 1, wood: 1 }, ch: 16, reach: 4.5, crowd: 6, icon: '🎃', desc: 'Up to 6 zombies stop to maul it instead of you; in rags after 16 blows (re-dress: 1 scrap, 1 wood). The bravest one in town.' },
-  bags:   { name: 'Sandbags', rank: 1, lvl: 2, mat: 3, rearm: { mat: 1 }, ch: 40, reach: 1.3, guard: .6, icon: '🧱', desc: 'Anyone fighting right beside them takes 40% less damage; torn after 40 hits (re-fill: 1 scrap). Works better than hiding behind Ben.' },
   log:    { name: 'Swinging Log', rank: 1, lvl: 3, mat: 2, wood: 4, rearm: { wood: 1 }, ch: 3, dmg: 30, r: 1.5, need: 3, icon: '🪵', desc: 'Swings when 3 or more bunch up: 30 damage and flat on their backs. 3 swings (re-set: 1 wood). Timber!' },
 };
 const trapMap = () => world.traps || (world.traps = new Map());
@@ -268,11 +268,10 @@ function trapStep(z, px, py) {   /* after a zombie moves: wire slows it, spikes 
 }
 function logSwing(t) {   /* Swinging Log: waits for a bunch (or a boss), then sweeps everyone near it off their feet */
   const D = TRAP_DEFS.log, at = { x: t.x + .5, y: t.y + .5 }, hit = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && z.mode !== 'appear' && dist(z.w, at) < D.r);
-  if (hit.length < D.need && !hit.some((z) => z.type === 'boss')) return; t.cd = tick + 180; t.ch--; t.swingT = tick;
+  if (hit.length < D.need && !hit.some((z) => z.type === 'boss')) return; t.cd = tick + 180; t.ch--; t.swings = (t.swings || 0) + 1;
   for (const z of hit) { const big = z.type === 'boss'; z.hp -= D.dmg; z.hitT = 12; z.stunT = tick + (big ? 40 : 120); S.trapHits = (S.trapHits || 0) + 1; zNum(z, null, D.dmg, '', '#ffcf6a', 45); if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } }
   SFX('hit'); if (t.ch <= 0) Wd.bump(world);
 }
-const bagK = (s) => { if (!s || !s.w || !trapMap().size) return 1; for (const t of trapMap().values()) if (t.type === 'bags' && t.ch > 0 && dist(s.w, { x: t.x + .5, y: t.y + .5 }) < TRAP_DEFS.bags.reach) { t.ch--; if (t.ch <= 0) Wd.bump(world); return TRAP_DEFS.bags.guard; } return 1; };   /* Sandbags: called once for each blow that lands */
 function decoyStep(z) {   /* Scarecrow: a zombie on its way in stops to maul it, unless someone is right there; a boss walks past */
   if (z.human || z.type === 'boss' || !trapMap().size) return false; const D = TRAP_DEFS.decoy;
   if (z.decoy && (z.decoy.ch <= 0 || trapAt(z.decoy.x, z.decoy.y) !== z.decoy)) z.decoy = null;

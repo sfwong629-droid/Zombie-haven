@@ -688,14 +688,22 @@ function cullForest() {
 }
 
 // ---------------------------------------------------------------- 3D.76 traps (outside the wall ring; a spent trap lies flat and dull)
-function trapPiece(P, t, cx, cz, y0) {   // 3D.103 one trap (also used for the Build menu picture)
-  const s = hash(t.x, t.y), live = t.ch > 0;
+const LOG_Y = 1.78;   /* the height of the bar the Swinging Log hangs from */
+function logBody(P, q, ropes) {   // the log itself, hanging 1 below the bar (q: x, y from the bar, z, rx, rz)
+  P.put(cyl(.19, .2, 1.3, 12), '#8a5a34', q(0, -1, 0, 0, Math.PI / 2)); for (const k of [-1, 1]) { P.put(cyl(.175, .175, .03, 12), '#d8b684', q(k * .66, -1, 0, 0, Math.PI / 2)); P.put(cyl(.205, .205, .07, 12), '#5f666e', q(k * .42, -1, 0, 0, Math.PI / 2)); }
+  for (let i = -2; i <= 2; i++) for (const m of [-1, 1]) P.put(new THREE.ConeGeometry(.045, .24, 6), '#e6cfa0', q(i * .22, -1, m * .28, m * Math.PI / 2));
+  if (ropes) for (const k of [-1, 1]) P.put(cyl(.02, .02, 1.0, 5), '#c9b48a', q(k * .42, -.5, 0));
+}
+function trapTurn(t) {   /* owner, 24 Dec: the Spike Strip "is very angled, shouldn't it be parallel to the tile grid": traps lie along the grid, across the way in: along the side of town they are on */
+  const B = G.Wd && G.Wd.BUILD; if (!B) return 0; const out = (v, a, b) => Math.max(a - v, v - b), dx = out(t.x, B.x0, B.x1), dy = out(t.y, B.y0, B.y1); return dx > dy ? Math.PI / 2 : 0; }
+function trapPiece(P, t, cx, cz, y0, swing) {   // 3D.103 one trap (also used for the Build menu picture); swing: a live Swinging Log's log is drawn apart (buildTraps)
+  const s = ['spikes', 'wire', 'trench', 'log'].includes(t.type) ? trapTurn(t) : hash(t.x, t.y), live = t.ch > 0;
   if (t.type === 'spikes') {   // a plank with a row of stakes
     P.put(box(1.2, .08, .34), '#6f4a2c', M4(cx, y0 + .04, cz, s));
     for (let k = -2; k <= 2; k++) { const h = live ? .45 + hash(t.x + k, t.y) * .12 : .12; P.put(new THREE.ConeGeometry(.06, h, 5), live ? '#c9a46a' : '#7a6650', M4(cx + Math.cos(s) * k * .22, y0 + .08 + h / 2, cz - Math.sin(s) * k * .22, 0, live ? .25 : 1.2)); }
   } else if (t.type === 'wire') {   // two stakes and a coil between them
-    for (const k of [-1, 1]) P.put(cyl(.04, .05, .7, 5), '#6a4528', M4(cx + k * .5, y0 + .35, cz));
-    if (live) for (let k = -2; k <= 2; k++) P.put(new THREE.TorusGeometry(.17, .015, 4, 10), '#9aa0a6', M4(cx + k * .18, y0 + .3, cz, Math.PI / 2));
+    const q = (x, y, ry = 0) => M4(cx, y0, cz, s).multiply(M4(x, y, 0, ry)); for (const k of [-1, 1]) P.put(cyl(.04, .05, .7, 5), '#6a4528', q(k * .5, .35));
+    if (live) for (let k = -2; k <= 2; k++) P.put(new THREE.TorusGeometry(.17, .015, 4, 10), '#9aa0a6', q(k * .18, .3, Math.PI / 2));
     else P.put(new THREE.TorusGeometry(.2, .015, 4, 10), '#7d7466', M4(cx, y0 + .03, cz, 0, Math.PI / 2));
   } else if (t.type === 'trench') {   // 3D.104 Fire Trench: a dark ditch of brush, glowing when armed
     P.put(box(1.4, .05, .5), '#3a2a1e', M4(cx, y0 + .02, cz, s)); for (let k = -2; k <= 2; k++) P.put(new THREE.ConeGeometry(.12, .22, 5), live ? '#8a5a2a' : '#4a3a2a', M4(cx + Math.cos(s) * k * .26, y0 + .1, cz - Math.sin(s) * k * .26));
@@ -716,21 +724,15 @@ function trapPiece(P, t, cx, cz, y0) {   // 3D.103 one trap (also used for the B
       P.put(new THREE.SphereGeometry(.19, 12, 9), SK, q(0, 1.32, 0)); for (const k of [-1, 1]) P.put(box(.055, .055, .03), '#2e2622', q(k * .07, 1.36, .18, 0, 0, .7)); P.put(box(.16, .025, .03), '#2e2622', q(0, 1.25, .18, 0, 0, .08));
       P.put(cyl(.3, .33, .035, 14), '#8a6a3a', q(0, 1.44, 0, 0, .06)); P.put(cyl(.14, .19, .2, 12), '#94733f', q(0, 1.54, 0, 0, .06)); P.put(cyl(.185, .195, .05, 12), '#a4453a', q(0, 1.47, 0, 0, .06));
     } else { P.put(box(.5, .05, .4), '#7d3a32', q(.3, .05, .2, .5)); P.put(new THREE.SphereGeometry(.16, 10, 7).scale(1, .6, 1), '#b8a274', q(-.4, .1, .3)); for (let i = 0; i < 6; i++) P.put(box(.26, .02, .03), '#c9ae5c', q(-.3 + i * .13, .03, -.2 + (i % 3) * .2, i * 1.1)); }
-  } else if (t.type === 'bags') {   // Sandbags: a chest-high bank, three rows; torn ones have slumped into a heap
-    const g = new THREE.SphereGeometry(.5, 12, 8), q = (x, y, z, ry = 0) => M4(cx, y0, cz, 0).multiply(M4(x, y, z, ry, 0, 0, .5, .25, .33)), C = ['#b9a06a', '#a68d58', '#c4ad78'];
-    if (live) { for (const [row, n] of [[0, 5], [1, 4], [2, 3]]) for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * .41; P.put(g, C[(i + row * 2) % 3], q(u, .12 + row * .19, -Math.cos(u * .9) * .12 + .1, (hash(i, row) - .5) * .25)); }
-      P.put(cyl(.035, .04, .95, 6), '#6a4528', M4(cx - .98, y0 + .47, cz + .1, 0, 0, .05)); P.put(box(.28, .2, .02), '#c8403a', M4(cx - .84, y0 + .83, cz + .1)); }
-    else for (let i = 0; i < 7; i++) P.put(g, i % 2 ? '#8f7a50' : '#9c8656', q((hash(i, 1) - .5) * 1.7, .08, (hash(i, 2) - .5) * .8, hash(i, 3) * 3));
-  } else if (t.type === 'log') {   // Swinging Log: a big log on ropes under an A-frame, spikes on both ends; spent it lies on the ground
-    const q = (x, y, z, ry = 0, rx = 0, rz = 0) => M4(cx, y0, cz, 0).multiply(M4(x, y, z, ry, rx, rz)), WD = '#6a4528';
+  } else if (t.type === 'log') {   // Swinging Log: an A-frame with a big log on ropes (logBody, which swings); spent, the log lies on the ground
+    const q = (x, y, z, ry = 0, rx = 0, rz = 0) => M4(cx, y0, cz, s).multiply(M4(x, y, z, ry, rx, rz)), WD = '#6a4528';
     for (const k of [-1, 1]) for (const m of [-1, 1]) P.put(cyl(.05, .065, 1.95, 6), WD, q(k * .85, .92, m * .3, 0, m * -.32));
-    P.put(cyl(.055, .055, 1.95, 7), '#7a5230', q(0, 1.78, 0, 0, 0, Math.PI / 2)); for (const k of [-1, 1]) P.put(cyl(.1, .1, .16, 8), '#c9b48a', q(k * .85, 1.78, 0, 0, 0, Math.PI / 2));
-    const y = live ? .78 : .19, z = live ? .16 : .3; P.put(cyl(.19, .2, 1.3, 12), '#8a5a34', q(0, y, z, 0, 0, Math.PI / 2)); for (const k of [-1, 1]) { P.put(cyl(.175, .175, .03, 12), '#d8b684', q(k * .66, y, z, 0, 0, Math.PI / 2)); P.put(cyl(.205, .205, .07, 12), '#5f666e', q(k * .42, y, z, 0, 0, Math.PI / 2)); }
-    for (let i = -2; i <= 2; i++) for (const m of [-1, 1]) P.put(new THREE.ConeGeometry(.045, .24, 6), '#e6cfa0', q(i * .22, y, z + m * .28, 0, m * Math.PI / 2));
-    if (live) for (const k of [-1, 1]) P.put(cyl(.02, .02, 1.0, 5), '#c9b48a', q(k * .42, 1.3, .08, 0, -.16)); else for (const k of [-1, 1]) P.put(cyl(.02, .02, .45, 5), '#a8946c', q(k * .42, 1.57, 0));
+    P.put(cyl(.055, .055, 1.95, 7), '#7a5230', q(0, LOG_Y, 0, 0, 0, Math.PI / 2)); for (const k of [-1, 1]) P.put(cyl(.1, .1, .16, 8), '#c9b48a', q(k * .85, LOG_Y, 0, 0, 0, Math.PI / 2));
+    if (!live) { logBody(P, (x, y, z, rx = 0, rz = 0) => q(x, y + .19 + 1, z + .3, 0, rx, rz), false); for (const k of [-1, 1]) P.put(cyl(.02, .02, .45, 5), '#a8946c', q(k * .42, 1.57, 0)); }
+    else if (!swing) logBody(P, (x, y, z, rx = 0, rz = 0) => q(x, y + LOG_Y, z, 0, rx, rz), true);
   }
 }
-let trapGroup = null, trapKey = '';
+let trapGroup = null, trapKey = '', logList = [];
 function buildTraps() {
   const W = G.world, list = W.traps ? [...W.traps.values()] : [];
   const key = list.map((t) => `${t.x},${t.y},${t.type},${t.ch > 0 ? 1 : 0}`).join(';');
@@ -738,10 +740,15 @@ function buildTraps() {
   if (trapGroup) { scene.remove(trapGroup); freeTree(trapGroup); }
   trapGroup = new THREE.Group(); scene.add(trapGroup);
   const P = new Parts();
-  for (const t of list) { const cx = (t.x + .5) * T, cz = (t.y + .5) * T; trapPiece(P, t, cx, cz, groundH(cx, cz)); }
+  logList = []; for (const t of list) { const cx = (t.x + .5) * T, cz = (t.y + .5) * T, y0 = groundH(cx, cz); trapPiece(P, t, cx, cz, y0, true); if (t.type !== 'log' || !(t.ch > 0)) continue;
+    const g = new THREE.Group(), L = new Parts(); logBody(L, (x, y, z, rx = 0, rz = 0) => M4(x, y, z, 0, rx, rz), true); L.build(g, .02); g.position.set(cx, y0 + LOG_Y, cz); g.rotation.order = 'YXZ'; g.rotation.y = trapTurn(t); trapGroup.add(g); logList.push({ t, g, n: t.swings || 0, at: -1e9 }); }
   P.build(trapGroup, .02, true, 24);
   return true;
 }
+const LOG_SW = { len: 2.4, wide: 1.25, turn: 5.2 };   /* seconds until it hangs still, radians, swings a second x 2 pi */
+function swingLogs(now) {   /* every frame: a log that has just struck swings out and settles; true while one moves */
+  let on = false; for (const o of logList) { const n = o.t.swings || 0; if (n !== o.n) { o.n = n; o.at = now; } const s = (now - o.at) / 1000, k = s >= 0 && s < LOG_SW.len ? 1 - s / LOG_SW.len : 0, a = k ? Math.sin(s * LOG_SW.turn) * LOG_SW.wide * k * k : 0; if (o.g.rotation.x !== a) { o.g.rotation.x = a; on = true; } }
+  return on; }
 // ---------------------------------------------------------------- 3D.101 the broken-down highway along the north-east edge
 // Two cracked asphalt lanes the width of the map with a ramp down towards the town: potholes where the asphalt is gone, a faded
 // yellow centre line, broken edge lines, concrete barriers (some knocked over) and a bent road sign. The cars on it are salvage nodes.
@@ -1089,6 +1096,11 @@ function linePanel(P, e) {
   const v = e.s === 'v', cx = (v ? e.x : e.x + .5) * T, cz = (v ? e.y + .5 : e.y) * T, ry = v ? Math.PI / 2 : 0, L = T, sd = hash(e.x * 2 + (v ? 1 : 0), e.y * 3 + 1);
   const at = (u, n = 0) => (v ? [cx + n, cz + u] : [cx + u, cz + n]), put = (g, col, u, y, n = 0, rx = 0, rz = 0) => { const [x, z] = at(u, n); P.put(g, col, M4(x, y, z, ry, rx, rz)); };
   const dmg = e.hp < e.max * .6;
+  if (e.spk && !e.broken) {   /* Wall Spikes: a row of big sharpened stakes, leaning out from the town */
+    const B = G.Wd && G.Wd.BUILD, o = !B || e.side ? 1 : Math.sign(v ? e.x - (B.x0 + B.x1 + 1) / 2 : e.y - (B.y0 + B.y1 + 1) / 2) || 1, off = e.type === 'metal' ? .16 : e.type === 'palisade' ? .13 : .07, tilt = .6, len = .85;
+    for (let i = 0; i < 4; i++) put(new THREE.ConeGeometry(.1, len, 7).translate(0, len / 2 - .1, 0).rotateX(o * tilt), i % 2 ? '#f0d6a2' : '#e2c48e', (i - 1.5) * L / 4, .5 + (i % 2) * .08, o * (off + .05));
+    put(box(L * .96, .1, .07), '#8a5a34', 0, .66, o * (off + .02));
+  }
   if (e.broken) {   /* rubble where it stood, one plank or stake knocked flat across the gap */
     put(dode(.32, 0).scale(1.7, .45, 1.2), '#6a5a48', -.15 + sd * .3, .1); put(box(L * .6, .07, .2), '#6f4a2c', .1, .07, .25, 0, .12);
     if (e.type === 'metal') put(dode(.26, 0).scale(1.2, .6, 1), '#8a8e92', .6, .14, -.2); return;
@@ -1225,7 +1237,7 @@ function syncEfence(dt) {
 let wallGroup = null, wallKey = '';
 function buildWalls() {
   const W = G.world, list = [...W.walls.values()], elist = W.edges ? [...W.edges.values()] : [];
-  const key = list.map((w) => `${w.x},${w.y},${w.type},${w.broken ? 1 : 0},${w.hp < w.max * .6 ? 1 : 0}`).join(';') + '|' + elist.map((e) => `${e.s}${e.x},${e.y},${e.type},${e.broken ? 1 : 0},${e.hp < e.max * .6 ? 1 : 0}`).join(';');
+  const key = list.map((w) => `${w.x},${w.y},${w.type},${w.broken ? 1 : 0},${w.hp < w.max * .6 ? 1 : 0}`).join(';') + '|' + elist.map((e) => `${e.s}${e.x},${e.y},${e.type}${e.spk ? '+' : ''},${e.broken ? 1 : 0},${e.hp < e.max * .6 ? 1 : 0}`).join(';');
   if (key === wallKey) return false; wallKey = key;
   if (wallGroup) { scene.remove(wallGroup); freeTree(wallGroup); }
   wallGroup = new THREE.Group(); scene.add(wallGroup);
@@ -4469,7 +4481,7 @@ function frame() {
   if (cullForest()) renderer.shadowMap.needsUpdate = true;
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
-  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
+  syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
   hideOff(); if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } showOff();
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */
@@ -4631,7 +4643,8 @@ function thumbOf(g, W, H) {   // a transparent, inked three-quarter picture of a
 function propThumb(k, W = 208, H = 156) {
   if (!ready) return null; const key = 'prop|' + k + '|' + W + 'x' + H; if (bthumbs.has(key)) return bthumbs.get(key);
   const P = new Parts(), g = new THREE.Group();
-  if (k.startsWith('wall:')) {
+  if (k === 'wall:spk') lineWalls(P, [0, 1].map((x) => ({ s: 'h', x, y: 0, type: 'wood', hp: 1, max: 1, spk: 1, side: 1 })));
+  else if (k.startsWith('wall:')) {
     const t = k.slice(5), run = t === 'gate' ? [[0, 0, 'wood'], [1, 0, 'gate'], [2, 0, 'wood']] : [[0, 0, t], [1, 0, t], [2, 0, t]], at = new Map(run.map(([x, y, ty]) => [x + ',' + y, { x, y, type: ty, hp: 1, max: 1 }]));
     for (const w of at.values()) wallPiece(P, w, (x, y) => at.has(x + ',' + y), (w.x + .5) * T, (w.y + .5) * T);
   } else if (k === 'road') {
