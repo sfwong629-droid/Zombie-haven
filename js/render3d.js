@@ -205,8 +205,6 @@ function lump(r, seed = 1, k = .16) { const g = new THREE.IcosahedronGeometry(r,
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.sin(v.x * 7.1 / r + seed) * Math.sin(v.y * 6.3 / r + seed * 2.1) * Math.sin(v.z * 5.7 / r + seed * 1.3); v.multiplyScalar(1 + n * k); p.setXYZ(i, v.x, v.y, v.z); }
   const m = mergeVertices(g.deleteAttribute('normal').deleteAttribute('uv')); m.computeVertexNormals(); return m; }
 const glassMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f2, transparent: true, opacity: .68, depthWrite: false, side: THREE.DoubleSide });
-/* BUILDING MOCK-UPS (24 Dec, review only, off): ?bmock=gym,flood or all; ZBM.set('...') switches them on a running page */
-const BM = new Set((new URLSearchParams(location.search).get('bmock') || '').split(',').filter(Boolean)), bm = (k) => BM.has('all') || BM.has(k);
 let bRuin = 0, bStage = -1, bKeep = false, bRoof = '';   /* what is being drawn: 1 wrecked, 2 burnt; the building stage 0..3; bKeep: pieces the ruin and stage passes leave alone */
 class Parts {
   constructor() { this.p = {}; this.glow = []; this.gls = []; }
@@ -2127,7 +2125,7 @@ const BUILD4 = {
 };
 if (LOOK2) Object.assign(BUILD, BUILD2, BUILD3, BUILD4);
 if (LOOK2) for (const k in ROOF_OF) { const f = BUILD[k]; if (f) BUILD[k] = (P, w, d) => { roofFor = k; try { return f(P, w, d); } finally { roofFor = ''; } }; }
-// ---------------------------------------------------------------- building mock-ups (review only, see BM)
+// ---------------------------------------------------------------- wrecks, building stages, backs and the 24 Dec buildings
 /* walls standing to hf(t, side) (t 0..1 along the wall): log rows cut to length, or board and stone strips of uneven height */
 function raggedWalls(P, w, d, H, wall, plank, hf) {
   for (const [side, L, ox, oz, ry] of [[0, w, 0, d / 2, 0], [1, d, w / 2, 0, Math.PI / 2], [2, w, 0, -d / 2, 0], [3, d, -w / 2, 0, Math.PI / 2]]) {
@@ -2265,7 +2263,7 @@ const hqStation = (P, w, d) => {   // an old fire station taken over: two storey
     /* roof: a siren on a post, an aerial, a hatch and a low sandbag nest */ const y = H + .12; cy(P, .04, .05, .7, '#5f666e', 1.2, y + .35, oz + .5); P.put(new THREE.CylinderGeometry(.2, .06, .26, 18).rotateZ(Math.PI / 2), '#d8362c', M4(1.36, y + .78, oz + .5)); P.put(new THREE.CylinderGeometry(.06, .2, .26, 18).rotateZ(Math.PI / 2), '#d8362c', M4(1.04, y + .78, oz + .5)); aerial(P, -1.5, y, oz - .5, 1.5); bx(P, .6, .3, .5, '#8a9298', .1, y + .15, oz - .55); const S = { put: (g, c, m) => P.put(g, c, new THREE.Matrix4().makeTranslation(0, y, 0).multiply(m)) }; sandbags(S, -.55, fz - .3, 4, 0, 2);
     sandbags(P, 1.35, fz + .42, 3, 0, 2); flag(P, -cw / 2 - .1, fz + .45, 3.0); };
 const B1 = { ...BUILD };
-const NEWB = {   /* owner, 24 Dec: Headquarters, the Scrapyard and the Camp */
+const NEWB = {   /* owner, 24 Dec: Headquarters, the Scrapyard, the Camp, the Gym and the Floodlight */
   hq3: hqStation,
   scrapyard: (P, w, d) => {   // owner, 24 Dec ("maybe do other things for scrap other than car?"): no car; crushed metal cubes, a stack of tyres, a washing machine and a fridge, rusty barrels, pipes and roof sheets, and the teardown table in front
     P.put(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2).scale(w * .46, 1, d * .46), '#6e5a45', M4(0, .012, 0));
@@ -2287,18 +2285,14 @@ const NEWB = {   /* owner, 24 Dec: Headquarters, the Scrapyard and the Camp */
     for (let i = 1; i < 5; i++) for (const k of [-1, 1]) P.put(box(.02, .035, td), '#9a8458', M4(x0 + k * tw * .5 * i / 5, H * (1 - i / 5) + .03, z0, 0, 0, -k * Math.atan2(H, tw / 2)));
     const Q = shiftP(P, 0, 0); const tx = 1.35, tz = 1.0; bx(Q, .6, .04, .4, '#8a6038', tx, .5, tz); for (const k of [-1, 1]) for (const j of [-1, 1]) bx(Q, .04, .5, .04, '#5a3b23', tx + k * .26, .25, tz + j * .16); bx(Q, .34, .01, .24, '#e8dcb8', tx - .08, .525, tz, .2); bx(Q, .14, .1, .1, '#3a3e42', tx + .18, .57, tz - .06); cy(Q, .005, .005, .3, '#3a3e42', tx + .22, .75, tz - .06);
     crates(P, -1.75, 1.35, 2); jerry(P, -1.15, 1.6, .3); flag(P, 1.95, -.9, 3.0); P.put(cyl(.16, .2, .1, 14), '#8c8478', M4(1.95, .05, -.9)); },
-};
-const BMOCK = {
-  gym: ['gym', (P, w, d) => {   // the same gear on a pale boarded floor with a blue mat; plates and the bag in colour, so each thing can be told apart
+  gym: (P, w, d) => {   // the same gear on a pale boarded floor with a blue mat; plates and the bag in colour, so each thing can be told apart
     const RE = { '#3a3c40': '#c2a070', '#2a2c30': '#9a7a4e', '#2a2a2e': '#4b5058', '#22252a': '#3f6e8a', '#4a5058': '#8a9298', '#5d6570': '#a4acb2', '#7a1f1c': '#c83a32', '#232325': '#33363a' };
-    B1.gym({ put: (g, c, m) => P.put(g, RE[c] || c, m), win: (g, m) => P.win(g, m) }, w, d); bx(P, w * .5, .012, d * .34, '#4f7f9a', -w * .16, .068, -d * .18); }],
-  floodlight: ['flood', (P, w, d) => {   // bigger lamp heads with a pale lens and a hood, so it reads as a light by day too
-    B1.floodlight(P, w, d); const H = 2.8; bx(P, .5, .06, .5, '#8a9298', 0, H + .06, 0); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, c = Math.sin(a), e = Math.cos(a); bx(P, .52, .4, .14, '#c8a23a', c * .36, H + .12, e * .36, a, .12); bx(P, .44, .32, .03, '#fbf4d2', c * .44, H + .11, e * .44, a, .12); for (const k of [-.11, .11]) bx(P, .02, .32, .035, '#a89a68', c * .445 + e * k, H + .11, e * .445 - c * k, a, .12); } }],
+    B1.gym({ put: (g, c, m) => P.put(g, RE[c] || c, m), win: (g, m) => P.win(g, m) }, w, d); bx(P, w * .5, .012, d * .34, '#4f7f9a', -w * .16, .068, -d * .18); },
+  floodlight: (P, w, d) => {   // bigger lamp heads with a pale lens and a hood, so it reads as a light by day too
+    B1.floodlight(P, w, d); const H = 2.8; bx(P, .5, .06, .5, '#8a9298', 0, H + .06, 0); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, c = Math.sin(a), e = Math.cos(a); bx(P, .52, .4, .14, '#c8a23a', c * .36, H + .12, e * .36, a, .12); bx(P, .44, .32, .03, '#fbf4d2', c * .44, H + .11, e * .44, a, .12); for (const k of [-.11, .11]) bx(P, .02, .32, .035, '#a89a68', c * .445 + e * k, H + .11, e * .445 - c * k, a, .12); } },
 };
 if (LOOK2) Object.assign(BUILD, NEWB);
-if (LOOK2) for (const k in BMOCK) { const [f, fn] = BMOCK[k], old = BUILD[k]; BUILD[k] = (P, w, d) => (bm(f) ? fn : old)(P, w, d); }
 if (LOOK2) for (const k in BACKS) { const old = BUILD[k]; BUILD[k] = (P, w, d) => { old(P, w, d); BACKS[k](P, w, d); }; }
-window.ZBM = { set: (l) => { BM.clear(); for (const k of (l || '').split(',').filter(Boolean)) BM.add(k); for (const v of bGroups.values()) v.key = ''; for (const [j, e] of siteMeshes) { scene.remove(e.g); if (e.model) scene.remove(e.model); siteMeshes.delete(j); } } };
 let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
 const bGroups = new Map();

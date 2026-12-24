@@ -1,9 +1,9 @@
 // tools/qa/bld_fit.js: does every building stay inside its own grid squares? Measures the real models at all four rotations: standing, burnt, wrecked, the four
-// building stages and the building site itself. Run (serve the repo first): node tools/qa/bld_fit.js [MOCK=all]. Prints what sticks out (in squares) and which models are shrunk to fit.
+// building stages and the building site itself. Run (serve the repo first): node tools/qa/bld_fit.js. Prints what sticks out (in squares) and which models are shrunk to fit.
 const Q = require('./lib'), path = require('path'), fs = require('fs');
 (async () => { const b = await Q.launch(), p = await Q.page(b, { w: 390, h: 400, dsf: 1, expose: 'bldAt' });
   await p.route(/js\/render3d\.js/, (r) => r.fulfill({ body: fs.readFileSync(path.join(__dirname, '../../js/render3d.js'), 'utf8') + '\nwindow.__fit = { THREE, T, makeBuilding, makeSite, scene };', contentType: 'application/javascript' }));
-  await p.goto(Q.BASE + '/index.html?3d=1&bld=1&look=2' + (process.env.MOCK ? '&bmock=' + process.env.MOCK : ''));
+  await p.goto(Q.BASE + '/index.html?3d=1&bld=1&look=2');
   await p.waitForFunction(() => window.ZH3D && ZH3D.ready && window.__fit && window.ZH && Object.keys(ZH.bldAt || {}).length > 40, null, { timeout: 100000 });
   const res = await p.evaluate(() => { window.requestAnimationFrame = () => 0; const { THREE, T, makeBuilding, makeSite, scene } = __fit, out = [], shrunk = {}; let n = 0;
     const over = (o, b) => { o.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(o, true); return Math.max(b.x - q.min.x / T, q.max.x / T - b.x - b.w, b.y - q.min.z / T, q.max.z / T - b.y - b.h); };
