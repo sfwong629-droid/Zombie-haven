@@ -162,11 +162,15 @@ function findGapsEdge0(max) {
      step. The same neighbour order, the same tests in the same order, so the same walk, the same gaps and the same list. */
   const NT = COLS * ROWS, F = FGE.q.length >= NT ? FGE : (FGE.q = new Int32Array(NT), FGE.pv = new Int32Array(NT), FGE.vs = new Int32Array(NT), FGE);
   const Q = F.q, PV = F.pv, VS = F.vs, DX = [1, -1, 0, 0], DY = [0, 0, 1, -1], pk = (ax, ay, bx, by) => (ay === by ? (Math.max(ax, bx) * ROWS + ay) * 2 : (ax * ROWS + Math.max(ay, by)) * 2 + 1);
+  /* 24 Dec (the lessons thread: it closed the main yard only and said "No gaps left" while buildings outside it stood open): with the town's own ring closed
+     the walk starts again from each building that can still be reached, and marks the holes of the wall round it. There a hole needs wall at both ends: a
+     building out in the open has no wall to close, and outsideText names it instead. */
+  let yards = null, strict = false; const nextYard = () => { if (!yards) yards = Wd.perimeter(world).outsideB.slice(); const b = yards.shift(); if (!b) return false; const t = Wd.approachTile(b); seed = Wd.walkable(world, t.x, t.y, true) ? t : Wd.nearestWalkable(world, t.x, t.y, true) || seed; return strict = true; };
   for (let it = 0; it < max; it++) {
     if (++F.g > 2e9) { F.g = 1; VS.fill(0); } const g = F.g, s0 = seed.x * ROWS + seed.y; VS[s0] = g; PV[s0] = -1; Q[0] = s0; let qn = 1, end = -1;
     for (let i = 0; i < qn && end < 0; i++) { const c = Q[i], cx = (c / ROWS) | 0, cy = c - cx * ROWS; if (cx === 0 || cy === 0 || cx === COLS - 1 || cy === ROWS - 1) { end = c; break; }
       for (let d = 0; d < 4; d++) { const nx = cx + DX[d], ny = cy + DY[d]; if (!Wd.inMap(nx, ny)) continue; const k = nx * ROWS + ny; if (VS[k] !== g && Wd.walkable(world, nx, ny, true) && Wd.stepOk(world, cx, cy, nx, ny, true) && !plug.has(pk(cx, cy, nx, ny))) { VS[k] = g; PV[k] = c; Q[qn++] = k; } } }
-    if (end < 0) break;
+    if (end < 0) { if (!nextYard()) break; it--; continue; }
     /* 3D.618 (fresh-player check: a new camp showed "4 gaps" that could never be closed, 48 found when counted in full): the gap is the hole in
        the wall the walk goes through: an open line with wall at both ends (or one end), nearest the town; only a walk that passes no wall at all
        falls back to where it leaves the build zone. A plugged line counts as wall, so a wide opening is counted piece by piece. */
@@ -176,12 +180,12 @@ function findGapsEdge0(max) {
        middle of a wide opening (1). A line whose own piece was knocked down is one for certain. */
     const side = (sd, x, y, dir) => { for (let i = 0; i < 3; i++) { const a = sd === 'h' ? wl('h', dir > 0 ? x + i : x - 1 - i, y) : wl('v', x, dir > 0 ? y + i : y - 1 - i), vx = sd === 'h' ? x + dir * i : x, vy = sd === 'h' ? y : y + dir * i;
         const b = sd === 'h' ? wl('v', vx, vy - 1) : wl('h', vx - 1, vy), c = sd === 'h' ? wl('v', vx, vy) : wl('h', vx, vy); if (a) return i ? 1 : 2; if (b || c) return b !== c ? 1 : 0; } return 0; };
-    const hole = (ax, ay, bx, by) => { const sd = ay === by ? 'v' : 'h', x = Math.max(ax, bx), y = Math.max(ay, by), ex = Wd.edgeAt(world, sd, x, y); if (ex && ex.broken) return 9; return side(sd, x, y, -1) + (sd === 'h' ? side(sd, x + 1, y, 1) : side(sd, x, y + 1, 1)); };
+    const hole = (ax, ay, bx, by) => { const sd = ay === by ? 'v' : 'h', x = Math.max(ax, bx), y = Math.max(ay, by), ex = Wd.edgeAt(world, sd, x, y); if (ex && ex.broken) return 9; const l = side(sd, x, y, -1), q = sd === 'h' ? side(sd, x + 1, y, 1) : side(sd, x, y + 1, 1); return strict && !(l && q) ? 0 : l + q; };
     let c = end, ga = -1, gb = -1, hs = 0, ha = -1, hb = -1; while (c >= 0) { const p = PV[c]; if (p >= 0) { const px = (p / ROWS) | 0, py = p % ROWS, cx = (c / ROWS) | 0, cy = c % ROWS;
         if (inB(px, py) && !inB(cx, cy)) { ga = p; gb = c; }
         if (Wd.inTown(px, py) || Wd.inTown(cx, cy)) { const h = hole(px, py, cx, cy); if (h && h >= hs) { hs = h; ha = p; hb = c; } } }
       c = p; }
-    if (hs) { ga = ha; gb = hb; }
+    if (hs) { ga = ha; gb = hb; } else if (strict) { if (!nextYard()) break; it--; continue; }
     if (ga < 0) break; const ax = (ga / ROWS) | 0, ay = ga % ROWS, bx = (gb / ROWS) | 0, by = gb % ROWS, e = Wd.edgeOf(ax, ay, bx, by); plug.add(pk(ax, ay, bx, by)); { const rd = Wd.isRoad(world, ax, ay) && Wd.isRoad(world, bx, by); out.push({ x: ax, y: ay, label: rd ? 'gate' : 'wall', edge: e, why: rd ? 'a road: it needs a Gate' : 'an open line' }); }   /* 3D.618: a reason, so Defense never says "6+ gaps:" and nothing */
   }
   return out;

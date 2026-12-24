@@ -611,4 +611,4 @@ Bot: `tools/balance/deeds_bot.js` on top of `ap.js` (does the deeds, picks the g
 | Hordes and nights 40% smaller for 3 days after a level-up | 27 | 461 | 1 |
 | Breather when half the town is down (`halfDownWatch`, HALF_DOWN) | 13 | 448 | 0 |
 
-  The breather: no new zombies or raiders for a game day, boss night, day horde and raids wait 1.5 days, raiders in town run, at most once in 3 game days. Bot towns, so a real player's numbers will differ. Check: `tools/qa/breather_check.js`. Status: recommended to the owner on a card, waiting for the answer.
+  The breather: no new zombies or raiders for a game day, boss night, day horde and raids wait 1.5 days, raiders in town run, at most once in 3 game days. Bot towns, so a real player's numbers will differ. Check: `tools/qa/breather_check.js`. Status: in the build; the owner hears about it when asked to publish, and can take it out.

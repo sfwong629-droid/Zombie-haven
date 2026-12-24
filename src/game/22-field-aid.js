@@ -144,6 +144,17 @@ function flLine(u) { if (!S.fl || (S.lvl || 1) < FL.show) return ''; const v = f
   return `<div class="flBox"><div class="flT">Freshlock<i class="${past ? 'bad' : 'ok'}">${past ? 'Past the line' : 'Below the line'}</i></div><div class="flM"><u style="left:${Math.round(v)}%"></u><b style="left:${FL.line}%">the line</b></div><div class="flP">${past ? `If ${esc(n)} dies, ${esc(n)} gets up. A jar of pickles a day brings it down: clear in about ${days} days.` : `If ${esc(n)} dies, ${esc(n)} stays down.`}</div></div>`
     + `<button class="flSw${u.jar ? ' on' : ''}" data-jar="${u.id}"><span>A jar of pickles a day<small>You have ${pk} · one is used each morning</small></span><em></em></button>`; }
 document.addEventListener('click', (e) => { const t = e.target && e.target.closest && e.target.closest('[data-jar]'); if (!t) return; const u = S.sv.find((x) => String(x.id) === String(t.dataset.jar)); if (!u) return; u.jar = !u.jar; const w = t.closest('.flWrap'); if (w) w.innerHTML = flLine(u); });
+/* Claude's playtest, 24 Dec ("Amy died and the game never told me"): every death has its Farewell card, on a trip too (that was a line in the trip's report).
+   What it says is kept in S.obit until the card is answered, so a game closed or reloaded before that shows it again (obitLoad). */
+function obitAdd(s, cause, o = {}) { const d = { name: s.name, job: s.job, l: s.l, cause, day: S.day, near: o.near || 0, trip: o.trip || null, b: o.body ? o.body.id : null }; (S.obit = S.obit || []).push(d); obitCard(d, s); }
+function obitCard(d, s) {
+  const body = d.b != null && (S.bodies || []).find((b) => b.id === d.b && !b.by), n = d.name.split(' ')[0], left = `${S.sv.length} survivor${S.sv.length === 1 ? ' remains' : 's remain'}`, done = () => { S.obit = (S.obit || []).filter((x) => x !== d); if (!S.obit.length) delete S.obit; };
+  showEventPopup({ hold: 700, onAnswer: done, stage: { scene: 'sad', head: 'Farewell', icon: '🕯️', badge: d.job + ' Lv.' + d.l, hero: s || null, crowd: s ? others(s) : S.sv.filter((q) => q.hp > 0).slice(0, 2) }, short: /bite fever/.test(d.cause) ? `${n} didn't wake. Bite fever, the third morning.` : d.trip ? `${d.name} did not come back from ${d.trip}.` : `${d.name} has died.`,
+    chips: (/bite fever/.test(d.cause) ? ['A jar of pickles breaks it overnight'] : /bled out/.test(d.cause) ? ['Bled out before help came'] : []).concat(body ? [`See to the body: ${Math.max(1, Math.ceil(body.t - nowH()))} h before it gets up`] : [], [left]),
+    title: 'LOST: ' + d.name.toUpperCase(), text: `${d.name}, a level ${d.l} ${d.job}, ${d.cause}. ${d.near ? d.near + ' survivors are shaken.' : ''} Their name is added to the memorial in the Town panel.`, gains: left,
+    buttons: body ? [{ label: 'See to the body now', fn: () => bodySee(body.id) }, { label: 'Later', fn: () => {} }] : [{ label: 'OK', fn: () => {} }] });
+}
+function obitLoad() { for (const d of (S.obit || []).slice()) obitCard(d); }
 function killSurvivor(s, cause) {
   if (!S.sv.includes(s)) return;
   S.sv = S.sv.filter((q) => q !== s); bondsOnDeath(s); endAid(s); for (const q of S.sv) if (q.aidTo === s) { endAid(q); if (q.mode === 'fieldAid') enterFree(q, 60); }
@@ -158,14 +169,14 @@ function killSurvivor(s, cause) {
   for (const q of S.sv) { const close = dist(q.w, s.w) < 6 || (q.job === s.job); const d = close ? 6 : 2; q.sat = Math.max(0, q.sat - d); moodAdd(q, -d, s.name + ' died'); if (close) near++; }
   S.griefUntil = nowH() + 18; for (const q of S.sv) emote(q, '😢', 160, true); barkSomeone('grief', { other: s.name }, { pri: 2 }, s.w);   /* V3D.14 mourning */
   deed('die'); S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause, trait: s.trait });
-  const body = S.fl ? flDeath(s) : null;
+  const body = S.fl ? flDeath(s) : null; logEvent(`${s.name} died: ${cause}.`, 'important');   /* 24 Dec: the event log had no line for a death */
   if (!S.fl && s.w && !insideBuilding(s)) {   /* V3D.21: the dead rise again: a walker in their clothes gets up where they fell (towns from before story job 4) */
     const n0 = S.z.length; spawn(Math.floor(s.w.x), Math.floor(s.w.y), 'walker'); const z = S.z.length > n0 ? S.z[S.z.length - 1] : null;
     if (z) { z.w = { x: s.w.x, y: s.w.y }; z.turned = { name: s.name, fem: (() => { try { return window.ZHChars && ZHChars.look(s).sex === 'f'; } catch (e) { return false; } })() }; z.mode = 'appear'; z.stateTicks = 240;
       note('important', `🧟 ${s.name} rose again as a zombie`, { at: z.w, float: '🧟 TURNED', col: '#a8e07a' }); }
   }
   autoStaff();
-  showEventPopup({ stage: { scene: 'sad', head: 'Farewell', icon: '🕯️', badge: s.job + ' Lv.' + s.l, hero: s, crowd: others(s) }, short: /bite fever/.test(cause) ? `${s.name.split(' ')[0]} didn't wake. Bite fever, the third morning.` : `${s.name} has died.`, chips: (/bite fever/.test(cause) ? ['A jar of pickles breaks it overnight'] : []).concat(body ? [`See to the body: ${FL.hours} h before it gets up`] : [], [S.sv.length + ' survivors remain']), title: 'LOST: ' + s.name.toUpperCase(), text: `${s.name}, a level ${s.l} ${s.job}, ${cause}. ${near ? near + ' survivors are shaken.' : ''} Their name is added to the memorial in the Town panel.`, gains: S.sv.length + ' survivors remain', buttons: body ? [{ label: 'See to the body now', fn: () => bodySee(body.id) }, { label: 'Later', fn: () => {} }] : undefined });
+  obitAdd(s, cause, { body, near });
   ui();
 }
 

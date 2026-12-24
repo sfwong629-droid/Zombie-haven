@@ -285,6 +285,12 @@ function spill(k, lost, why) { if (!(lost >= .5)) return; const sp = S.spill && 
   const t = `📦 ${RES_TITLE[k] || k} storage full: ${Math.round(lost)} ${RES_ICON[k] || ''}${why ? ' from ' + why : ''} went to waste`;
   if (first) note('important', t + (k === 'food' || k === 'water' ? '. A Storehouse or Cold Store holds more.' : '. Build more storage.'), { log: t }); else logEvent(t, 'routine'); }   /* audit: a cap that shrinks (Cold Store loses power) never deletes what is stored */
 const FAMRES = (fam) => fam === 'pallet' ? 'wood' : fam === 'water' || fam === 'pump' ? 'water' : fam === 'farm' || fam === 'greenhouse' ? 'food' : fam === 'fuel' ? 'fuel' : fam === 'ammo' || fam === 'ammo2' ? 'ammo' : fam === 'scrap' ? 'mat' : fam === 'lumber' ? 'wood' : fam === 'quarry' ? 'stone' : null;
+/* 24 Dec (Claude's playtest: "Water: Plenty" with 5 water in store and people dying of thirst): the words look at what is in store first, then at the daily balance */
+function supplyWord(k, d, net, wide) {
+  const n = S[k] || 0, day = rationNeed()[k === 'food' ? 'f' : 'w'], up = d === Infinity || net >= 0;
+  if (n < 1) return 'None left'; if (up && n >= day) return wide ? 'Stable' : 'Plenty'; if (up) return 'Low'; if (d < 1) return wide ? 'Under a day left' : 'Under a day';
+  return `${wide ? 'Enough for ' : ''}${Math.floor(d)} day${Math.floor(d) === 1 ? '' : 's'}`; }
+const supplyLow = (k, d, net) => (S[k] || 0) < 1 || (d === Infinity || net >= 0 ? (S[k] || 0) < rationNeed()[k === 'food' ? 'f' : 'w'] : d < 2);
 function supplyStats() {         // per-day picture for the Town panel and the rank conditions (V2.35: from econ(), so every screen shows the same numbers)
   const e = econ(), need = rationNeed().f * 2, wUse = e.water.consumers.filter((q) => q.b).reduce((a, q) => a + q.v, 0);
   return { need, fIn: e.food.prod, wIn: e.water.prod, wUse, fNet: e.food.net, wNet: e.water.net, fDays: e.food.days, wDays: e.water.days };
@@ -500,7 +506,7 @@ function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.t
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
   for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; SFX('coin');
-  if (o.k === 'item') { stashAdd(o.id); say(`Bought a ${ITEMS[o.id].name}. It's in the stash.`); }
+  if (o.k === 'item') { stashAdd(o.id); say(`Bought: ${ITEMS[o.id].name}. It's in the stash.`); }
   if (o.k === 'pet') { const p = newPet(o.id); (S.pets = S.pets || []).push(p); say(`Adopted ${p.name} the ${PETS[o.id].name}! Tap a survivor → Pet to give it an owner.`); }
   if (o.k === 'rp') { S.rp = (S.rp || 0) + o.n; say(`Bought research notes: +${o.n} RP.`); }
   if (o.k === 'ex') { const got = exAdd(o.id, o.n); say(`Bought ${got} ${EX_DEFS[o.id].name}${got > 1 ? 's' : ''}.`); }
