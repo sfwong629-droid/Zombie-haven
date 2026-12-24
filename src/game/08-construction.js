@@ -267,7 +267,7 @@ function unwedge(s) {
 function assignRescue() {   /* V2.37: anyone not already in an emergency can be called (eating, resting, sleeping, walking, working); a fighter only if no zombie is within reach of them;
    nobody but a fighter walks into a crowd of zombies around the downed survivor */
   const downs = downedUnassigned(); if (!downs.length) return false;
-  const OK = ['free', 'postCombat', 'wait', 'work', 'goWork', 'goFacility', 'useFacility', 'walk'];
+  const OK = ['free', 'postCombat', 'wait', 'work', 'goWork', 'goFacility', 'useFacility', 'walk', 'clean'];
   const BAL = window.ZH_BAL || {}, quiet = (q) => !S.z.some((z) => z.hp > 0 && !z.human && dist(z.w, q.w) < (BAL.hideR || 3.5));
   const free = S.sv.filter((r) => r.hp > r.max * .3 && !r.rescuing && !r.carrying && !((r.noRescueT || 0) > tick) && (((BAL.hiders ?? 1) && r.mode === 'hiding' && r.hideAt && downs.some(quiet) && !zombieNear(Wd.doorPoint(r.hideAt), BAL.hideR || 3.5)) || OK.includes(r.mode) && !(r.mode === 'useFacility' && r.facility && facilityRules[r.facility.type] && facilityRules[r.facility.type].need === 'injury')
     || (['chase', 'attack', 'recover'].includes(r.mode) && !S.z.some((z) => z.hp > 0 && dist(z.w, r.w) < Math.max(2.2, rangeOf(r) + 1))))); if (!free.length) return false;   /* 3D.63: a shooter mid-fight isn't 'free' just because no zombie is at arm's length */

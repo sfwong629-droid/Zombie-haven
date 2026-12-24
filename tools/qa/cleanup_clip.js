@@ -1,6 +1,6 @@
 // tools/qa/cleanup_clip.js — a clip of one whole clean-up from the real build, with the phone's screen: the pill, who goes, the burn spot moved, every cart to that one
 // spot, a zombie that scares a carrier off (the cart waits, then goes on to the same spot), and the pile lit (owner, 23 Dec: "The surivior should all just drop one spot").
-// OUT=DIR node tools/qa/cleanup_clip.js, then ffmpeg -framerate 15 -i DIR/f%04d.jpg. EV=n keeps every n-th frame. Serve the repo first, or ZH_NOSERVER=1.
+// OUT=DIR node tools/qa/cleanup_clip.js, then ffmpeg -framerate 15 -i DIR/f%04d.jpg. EV=n keeps every n-th frame. AUTO=1 films the free fighters doing it unasked. Serve the repo first, or ZH_NOSERVER=1.
 const Q = require('./lib'), path = require('path'), out = '/tmp', TT = process.env.ZH_TT || '9', N = +(process.env.ZH_N || 24);
 (async () => { const b = await Q.launch(); const p = await Q.page(b, { w: 390, h: 844, dsf: 1.5, expose: 'mobZombie, OPTS, applyLook, saveOpts, Wd, fenceGap, saveGame, serialize, tapAt, project, eventQueue, closeP, isFighter' }); const res = {}, bad = [], ok = (c, m) => { console.log(c ? '  ok ' : '  BAD', m); if (!c) bad.push(m); };
   const shot = (n) => p.screenshot({ path: path.join(out, `cleanup_${n}.png`), timeout: 200000 });
@@ -35,6 +35,9 @@ const Q = require('./lib'), path = require('path'), out = '/tmp', TT = process.e
   await wait(6);
   /* the clip's own burn spot: open ground near the bodies, to one side */
   const spot = await p.evaluate(() => ({ b0: { ...ZH.burnAt() }, to: { x: 17.5, y: 10.5 }, why: ZH.burnWhy(17, 10) })); log(JSON.stringify(spot));   /* town 9: the grass by the well */
+  if (process.env.AUTO) {   /* AUTO=1: nobody gives an order, the free fighters do it (owner, 23 Dec: "if a fighter of free they should just auto clean up the zombies") */
+    await p.evaluate((to) => { ZH.S.burn = { ...to, own: true }; ZH.S.hour = 7; let k = 0; window.__cam = () => { const S = ZH.S, B = S.burn; S.z.length = 0; for (const s of S.sv) s.fatigue = s.hunger = s.thirst = 5; k = Math.min(1, k + .02); ZH.cam.z = 1.1 + .25 * k; ZH.centerOn(__cx + (B.x - __cx) * .55 * k, __cy + (B.y - __cy) * .55 * k); if (k > .1) ZH.cleanPill(); }; }, spot.to);
+    for (let i = 0; i < 330 && await p.evaluate(() => ZH.cleanLeft() > 0); i++) await frame(i < 15 ? 3 : 12); log('left ' + await p.evaluate(() => JSON.stringify([ZH.cleanLeft(), ZH.S.hour, ZH.S.pile, ZH.S.crew]).slice(0, 200))); await go(1.5); log('frames ' + f); await b.close(); process.exit(0); }
   await p.evaluate(() => { ZH.S.z.length = 0; ZH.cleanPill(); }); await go(1.6); await p.evaluate(() => { window.__draw = 1; }); await tap('#cleanPill'); await go(1); await tap('.cuR:nth-child(3)'); await go(.6); await tap('#clSpot'); await go(1.2);
   await tap(await p.evaluate((t) => { const c = ZH.project(t.x, t.y); return { x: c.x, y: c.y }; }, spot.to)); await go(1.2); await tap('#yesBuild'); await go(.9); await tap('#clSend'); await p.evaluate(() => { window.__draw = 0; }); await go(.4);
   /* one camera over the bodies and the burn spot, the whole clean-up sped up; a zombie comes once a loaded cart is under way */
