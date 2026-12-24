@@ -133,7 +133,7 @@ function cutStart() {   /* the real game after Hello: the camp is raised, then D
   const C = S.cut = { lift: 0, ph: 'build', t: 0, cx: 0, cy: 0, hq: null, z0: cutZoom() };
   const crew = S.sv.slice(0, 4);
     const hi = world.buildings.findIndex((b) => b.type === 'hq'); if (hi >= 0) C.hq = world.buildings.splice(hi, 1)[0]; Wd.bump(world);
-    if (C.hq && campLesson()) { S.campAt = { x: C.hq.x, y: C.hq.y, rot: C.hq.rot | 0 }; S.lesNew = 1; C.hq = null; return cutEnd(false); }   /* 17 Dec: no camp raised by itself: the player builds it (campLesson) */
+    if (C.hq && campLesson()) { S.campAt = { x: C.hq.x, y: C.hq.y, rot: C.hq.rot | 0 }; S.lesNew = 1; fdBegin(); C.hq = null; return cutEnd(false); }   /* 17 Dec: no camp raised by itself: the player builds it (campLesson) */
     crew.forEach((q, i) => { q.w = { ...CUT_SPOT[i] }; q.mode = 'hammer'; q.path = null; q.dest = null; q.moving = false; q.pv = { ...q.w }; q.cutGo = i; });
     S.hour = 6; C.hr = null; if (window.SND) SND.music(false, S.day); SFX('build'); centerOn(CUT_SPOT[0].x - .5, CUT_SPOT[0].y + .2, C.z0 * 1.9); C.cx = CUT_SPOT[0].x - .5; C.cy = CUT_SPOT[0].y + .2;
     document.getElementById('app').classList.add('cutMode'); cutUi(true);
@@ -174,18 +174,19 @@ function cutEnd(skip) {
   crew.forEach((q, i) => { if (skip || !Wd.walkable(world, Math.floor(q.w.x), Math.floor(q.w.y))) q.w = { ...CUT_SPOT[i] }; q.pv = { ...q.w }; q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.bark = null; q.cutTag = null; q.cutWp = undefined; q.target = null; q.faceW = null; q.cutSw = undefined; q.stateTicks = 30 + i * 20; });
   S.hour = 6; tick += (1000 - tick % 1000) % 1000; if (window.SND) SND.music(false, S.day);   /* W313: sunrise; the clock reads 06:00 of day 1 and runs on from there */
   S.cut = null; cutUi(false); cam.z = C.z0; centerOn(7.5 + OFF, 10 + OFF); updateZoomLabel();
-  spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker');
+  if (!fdOn()) { spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker'); }
   if (!S.mission) beginMission(); say('Day 1. Build up the camp before night falls.'); saveGame(); ui();
   if (S.sc2) { if (skip) S.sc2.charger = 1; else scAfterHello(); }   /* W321: Ben and the charger, right after Hello */
 }
 const INTRO_B = ['generator', 'fuelburn', 'ammobench', 'ammofactory', 'pump', 'greenhouse', 'coldstore', 'radio', 'armory', 'workshop', 'barracks', 'hospital', 'quarry', 'lumber', 'pallet'];
 function introTick() {   /* every few seconds: what is new on screen? */
+  if (tick % 30 === 0) { try { fdTick(); } catch (e) { fdStop(); console.warn('first day', e); } }
   if (tick % 60 || LES) return;   /* LES: the lesson's fight (the only lesson the clock runs in): no card, scene or new ask on top of it */ try { scTick(); scDay1Tick(); } catch (e) { /* a scene never stops the game */ } if (S.cut) return;   /* W328: a scene has just begun: the tips wait for the next round */ S.intro = S.intro || {}; if (tick % 240 === 120) { hvStartCheck(); tutTick(); }
   if (S.day <= 1 && S.hour < 9) for (const q of S.sv) S.intro['job:' + q.job] = S.intro['job:' + q.job] || 1;   /* the starting crew needs no introduction */
   for (const z of S.z) if (z.hp > 0 && !z.zoo && z.mode !== 'appear') { if (z.type === 'boss') { if (intro('boss:' + (z.bk || 'mutant'))) return; } else if (intro('z:' + z.type)) return; }
   for (const q of S.sv) if (intro('job:' + q.job)) return;
   for (const b of world.buildings) if (INTRO_B.includes(b.type) && intro('b:' + b.type)) return;
-  if (isNight() && intro('f:night')) return;
+  if (isNight() && !fdOn() && intro('f:night')) return;
   if (S.sv.some((q) => q.mode === 'down') && intro('f:down')) return;
   if (S.day === S.nextBoss && S.hour >= 12 && S.hour < 21 && intro('f:boss')) return;
   if (rankConds() && S.day >= 2 && intro('f:rank')) return;

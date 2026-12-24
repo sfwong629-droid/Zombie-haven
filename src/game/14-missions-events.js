@@ -367,7 +367,8 @@ const townBusy = () => !!(S.finale && isNight()) || S.sv.some((q) => q.mode === 
 const waitOver = (k) => { if (!S[k] || (townBusy() && (++S[k] < 134 || (S.finale && isNight())))) return false;   /* a final stand night is longer than the limit: it waits for the morning */
   delete S[k]; return true; };
 function townEventTick() {
-  if (tick % 24000 === 0 && tick > 0) S.evWait = 1; if (tick % 60) return;
+  if (tick % 24000 === 0 && tick > 0 && !(S.fd && S.day <= 2)) S.evWait = 1;   /* the first morning has its own card and its own visitor */
+  if (tick % 60) return;
   if (waitOver('evWait')) triggerTownEvent(); if (waitOver('famOwe')) famNews(); if (waitOver('memOwe')) memWeek(true); if (waitOver('updOwe') && S.rankReady) updReady();
 }
 function triggerTownEvent() {   /* once a day: a due chain step first, else a random eligible event */
@@ -480,7 +481,7 @@ function nextEventPopup() {
     SFX('radio'); return;
   }
   if (e.report && phoneOn()) {   /* 3D.381 (W249): the morning report, "Yesterday at the Haven" */
-    m.innerHTML = `<div class="evBox frame rpBox">${e.report}<div class="rpBtns${bt.length > 1 ? ' two' : ''}">${bt.map((b, i) => `<button data-i="${i}" class="act${b.rec ? ' go' : bt.length === 1 ? ' rec' : ''}">${b.label}</button>`).join('')}</div></div>`;
+    m.innerHTML = `<div class="evBox frame rpBox${e.cls ? ' ' + e.cls : ''}">${e.report}<div class="rpBtns${bt.length > 1 ? ' two' : ''}">${bt.map((b, i) => `<button data-i="${i}" class="act${b.rec ? ' go' : bt.length === 1 ? ' rec' : ''}">${b.label}</button>`).join('')}</div></div>`;
     m.querySelectorAll('.rpT').forEach((r) => { r.onclick = () => r.classList.toggle('open'); });
     m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt[+el.dataset.i]; m.innerHTML = ''; modalOpen = false; if (b && b.fn) b.fn(); nextEventPopup(); }; });
     SFX('event'); return;
@@ -534,7 +535,7 @@ function earnBanner(route, why) {   /* a Banner raised over the Haven; one is sp
   showEventPopup({ stage: { scene: 'party', head: 'A Banner for the Haven!', icon: R.icon, badge: 'Banner', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `${R.name} raised: ${why}`, title: R.icon + ' ' + R.name.toUpperCase(), text: why + '<br>A Banner opens the next era of the Haven (level 5 → 6, 10 → 11 and 15 → 16).' });
   checkRank(); return true;
 }
-function levelUpDone(u = S.lvUp) {   /* the Haven reaches the next level: { to, banner } */
+function levelUpDone(u = S.lvUp, quiet = false) {   /* quiet: the first morning's card says it (13c-first-day.js) */   /* the Haven reaches the next level: { to, banner } */
   if (!u) return; S.lvUp = null; const from = S.lvl || 1; S.lvl = Math.min(LV_MAX, u.to); S.lvStep = 0; S.rankReady = false; const oldRank = S.rank || 1; S.rank = Math.max(oldRank, rankOfLvl(S.lvl));
   if (u.banner) { const b = (S.banners || []).find((q) => !q.used); if (b) b.used = true; }
   const t = Math.max(S.terr || 0, terrOfLvl(S.lvl)); if (t !== (S.terr || 0)) { S.terr = t; Wd.setTerritory(t); Wd.bump(world); landGrewNote(); }
@@ -543,7 +544,7 @@ function levelUpDone(u = S.lvUp) {   /* the Haven reaches the next level: { to, 
   if (S.rank > oldRank) { S.threat = threatNow(); rankReward(); S.mat += 4 + S.rank; for (const x of rankUnlocks(S.rank).filter((x) => !x.startsWith('+'))) lines.push(x); }
   else { S.food = keepCap(supplyCap(), S.food, 2, 'food'); S.water = keepCap(supplyCap(), S.water, 2, 'water'); S.mat += 2; }
   SFX('rankup'); renownGain(4 + S.lvl, 'Haven Level ' + S.lvl, true); lqNow(true); lqDue = true; memAdd('level', `Haven level ${S.lvl}`, eraOf(S.lvl) !== eraOf(from) ? `Era ${eraOf(S.lvl).n} · ${eraOf(S.lvl).name}` : '');
-  if (phoneOn()) { const w = updWhat(S.lvl, from, oldRank, true); showEventPopup({ title: 'Update complete', report: updCard(S.lvl, true, w), buttons: [{ label: 'OK', rec: true, fn: () => {} }] }); }   /* 3D.391 */
+  if (quiet) { /* no card */ } else if (phoneOn()) { const w = updWhat(S.lvl, from, oldRank, true); showEventPopup({ title: 'Update complete', report: updCard(S.lvl, true, w), buttons: [{ label: 'OK', rec: true, fn: () => {} }] }); }   /* 3D.391 */
   else showEventPopup({ stage: { scene: 'party', head: 'The Haven grows!', icon: '🏡', badge: 'Level ' + S.lvl, hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `The Haven is now Level ${S.lvl}!`, chips: S.rank > oldRank ? rankUnlocks(S.rank).filter((x) => x.startsWith('Buildings')).map((x) => '🔓 ' + x.replace('Buildings: ', '')) : [], title: '🏡 HAVEN LEVEL ' + S.lvl, text: lines.map((x) => '• ' + esc(x)).join('<br>'), gains: S.rank > oldRank ? '+' + (4 + S.rank) + ' scrap' : '+2 scrap' });
   say('HAVEN LEVEL ' + S.lvl + '!', true);
   if (needsBanner() && !bannersFree()) { const how = 'The next level needs a Banner over the Haven. Two ways to raise one: clear the Overrun Clinic on the Explore map, or finish a Trading Post or a Radio Tower.'; radio('dj', ["A tip for camps on the way up: nobody takes a place seriously until there's a Banner over the gate.", 'Clear the Overrun Clinic, or finish a Trading Post or a Radio Tower, and raise one.'], { chat: [['Marcus', 'The next level needs a banner over the Haven.'], ['Marcus', 'We can clear the Overrun Clinic and take one, or build a Trading Post or a Radio Tower.']], key: 'banner', title: 'The next level needs a Banner', level: 'important', more: how }); logEvent('🚩 ' + how, 'important'); }   /* 3D.162 play-test: two testers sat at level 5 for 13 days without learning what a Banner is (it was only in the Upgrade screen) */ saveGame(); ui();
@@ -906,6 +907,6 @@ function ui() {
     const ck = $('clock'), h = S.hour, sub = h >= 17 && h < 20 ? `🌙 Night in ${20 - h}h` : isNight() ? `☀ Dawn in ${(30 - h) % 24}h` : '', ph = h === 19 ? 'dusk' : isNight() ? 'night' : '';
     if (ck.dataset.sub !== sub || ck.dataset.ph !== ph) { const re = !ck.dataset.sub !== !sub; ck.dataset.sub = sub; ck.dataset.ph = ph; if (re) requestAnimationFrame(layoutTop); } }
   if (phoneOn()) { stripUpdate(); dockBadges(); liveUpdate(); ccWire(); holdWire(); srWire(); hvHead(); hvRing(); appsDock(); appsTick(); hvPump(); hvEchoTick(); }   /* 3D.383; 3D.393 badges; 3D.395 the live pill; 3D.396 Control Center; 3D.398 press and hold */
-  $('qt').textContent = S.stage === 0 && S.campAt ? 'Set up a camp' : S.stage === 0 ? 'Build a Rain Barrel' : S.stage === 1 ? `Defeat 3 Walkers (${Math.min(S.kills, 3)}/3)` : guideActive() ? (lesFenceNow() ? `Close the fence (${lesGaps()})` : S.guideW ? 'Look after the Haven' : `▶ ${GUIDE[S.guide].desc}`) : (S.mission ? `${S.mission.name}: ${Math.floor(S.mission.progress)}/${S.mission.goal}` : 'Grow the Haven!');
+  $('qt').textContent = S.stage === 0 && S.campAt ? 'Set up a camp' : S.stage === 0 ? 'Build a Rain Barrel' : (S.stage === 1 && fdOn()) || fdNight() ? fdQuest() : S.stage === 1 ? `Defeat 3 Walkers (${Math.min(S.kills, 3)}/3)` : guideActive() ? (lesFenceNow() ? `Close the fence (${lesGaps()})` : S.guideW ? 'Look after the Haven' : `▶ ${GUIDE[S.guide].desc}`) : (S.mission ? `${S.mission.name}: ${Math.floor(S.mission.progress)}/${S.mission.goal}` : 'Grow the Haven!');
 }
 

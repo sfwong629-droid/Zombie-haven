@@ -313,10 +313,11 @@ const LOG_DOWN = 150;   /* ticks from the blow until it is back on its feet (ren
 const DECOY_GIVE = 600, DECOY_REST = 1200;   /* a zombie that lands no blow for this long gives the Scarecrow up, and leaves them all alone for this long */
 function decoyStep(z) {   /* Scarecrow: a zombie on its way in stops to maul it, unless someone is right there; a boss walks past */
   if (z.human || z.type === 'boss' || !trapMap().size) return false; const D = TRAP_DEFS.decoy;
+  if (z.fdD && z.mode === 'zchase' && z.target && dist(z.target.w, z.w) > 1.3) { z.mode = 'zmarch'; z.target = null; }   /* the first night: not after somebody far off (13c-first-day.js) */
   const free = z.mode === 'zmarch' || z.mode === 'idle';   /* not breaking, attacking or going home at dawn */
   if (z.decoy && (!free || z.decoy.ch <= 0 || trapAt(z.decoy.x, z.decoy.y) !== z.decoy)) z.decoy = null;
   if (!z.decoy) { if (!free || z.noDecoy > tick || tick % 15 !== (z.phase | 0) % 15) return false;
-    for (const t of trapMap().values()) { if (t.type !== 'decoy' || t.ch <= 0) continue; const at = { x: t.x + .5, y: t.y + .5 }; if (dist(z.w, at) > D.reach || !openLine(z.w, at) || S.z.reduce((n, q) => n + (q.hp > 0 && q.decoy === t ? 1 : 0), 0) >= D.crowd) continue; z.decoy = t; z.decoyT = tick + 40; z.decoySt = tick; z.col = null; z.path = null; break; }
+    for (const t of trapMap().values()) { if (t.type !== 'decoy' || t.ch <= 0) continue; const at = { x: t.x + .5, y: t.y + .5 }; if (!z.fdD && (dist(z.w, at) > D.reach || !openLine(z.w, at)) || S.z.reduce((n, q) => n + (q.hp > 0 && q.decoy === t ? 1 : 0), 0) >= D.crowd) continue; z.decoy = t; z.decoyT = tick + 40; z.decoySt = tick; z.col = null; z.path = null; break; }
     if (!z.decoy) return false; }
   for (const s of S.sv) if (s.hp > 0 && !svDH(s.mode) && !farOff(s.w, z.w, 1.3) && dist(s.w, z.w) < 1.3 && !insideBuilding(s) && !wallSplit(z.w, s.w)) { z.decoy = null; return false; }
   const at = { x: z.decoy.x + .5, y: z.decoy.y + .5 }; if (dist(z.w, at) > .75) { moveSlide(z, at, zDef(z).chase * .8); z.decoyT = Math.max(z.decoyT, tick + 20); if (tick - z.decoySt > DECOY_GIVE) { z.decoy = null; z.noDecoy = tick + DECOY_REST; } return true; }
@@ -415,6 +416,7 @@ function defPlanOut(e) {   /* a tap with the Outpost tool: the wall line nearest
   defPlan.set(k, p); defPlanBar();
 }
 function defPlanConfirm() {
+  if (LES && LES.quick && LES.b.startsWith('trap:')) setTimeout(() => { if (LES && LES.quick && !defPlan.size) lesPlaced(); }, 0);   /* the first day's Scarecrow (13c-first-day.js) */
   const pl = defPlanList(); let built = 0, down = 0;
   for (const p of pl.list) if (p.st === 'del') { const k = defKey(p.kind, p.x, p.y);
     if (p.kind === 'trap') { const ex = trapAt(p.x, p.y); if (ex) { trapMap().delete(p.x + ',' + p.y); refundCost(bCost(TRAP_DEFS[ex.type]), .5); down++; } }

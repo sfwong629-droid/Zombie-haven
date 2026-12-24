@@ -120,6 +120,10 @@
   "starts": "/* ---------------- 24 Dec: the lessons, spread out (owner: \"start step by step lessions try to scatter the tutorial a bit so the player doesn't feel overbearing\") ----------------"
  },
  {
+  "file": "13c-first-day.js",
+  "starts": "/* ---------------- 24 Dec: the first day (Sik Fai: \"rework the opening so new players get hooked faster\"; the plan \"A new first 10 minutes\", picked \"Yes, build both parts\") ----------------"
+ },
+ {
   "file": "14-missions-events.js",
   "starts": "/* ---------------- V2.23 missions (10 kinds, scaled by rank) and story events with choices ---------------- */"
  },
