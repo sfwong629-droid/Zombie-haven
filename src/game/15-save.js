@@ -658,11 +658,15 @@ function loadGame() {
     const d = applySave(raw, kind === 'legacy', kind === 'prev'); if (d) { loadedFrom = kind; if (kind === 'bak' && failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; }
     if (kind === 'main') failedMain = raw; resetState();
   }
+  for (const [key, kind] of had ? tries : []) { const raw = dayFix(readKey(key)), d = raw && applySave(raw, false, false); if (d) { loadedFrom = kind; if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; } if (raw) resetState(); }   /* no copy with a good day: the town opens on the best guess of it */
   if (had) { if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); blockSaves('load'); }
   return false;
 }
 function validSave(d, legacy) { return !!(d && typeof d.S === 'object' && d.S && (legacy || (Array.isArray(d.sv) && Array.isArray(d.buildings || []) && (d.S.day === undefined || (Number.isFinite(d.S.day) && d.S.day >= 0))))); }   /* 24 Dec bug hunt: a save whose day is broken crashed after it loaded: its day backup is used instead */
 /* 24 Dec bug hunt: one broken value (a number saved as null, a list that is not one) loaded and then crashed the game or spread. It is put right here, the town is kept. */
+function dayFix(raw) {   /* a save that is whole except for its day: the same save with the day it last noted (its last day backup, or its goals), or null */
+  try { const d = typeof raw === 'string' ? JSON.parse(raw) : raw; if (!d || !d.S || validSave(d, false)) return null; const D = d.S, g = [parseFloat(D.day), D.bakDay, D.goals && D.goals.day].find((v) => Number.isFinite(v) && v >= 1); D.day = Math.floor(g || 1); return validSave(d, false) ? JSON.stringify(d) : null; } catch (e) { return null; }
+}
 function mendSave(D) {
   for (const k of ['food', 'water', 'mat', 'meds', 'wood']) if (!Number.isFinite(D[k]) && (k in D || k === 'meds')) D[k] = Number.isFinite(parseFloat(D[k])) ? parseFloat(D[k]) : 0;
   if ('hour' in D && !Number.isFinite(D.hour)) D.hour = 8;
