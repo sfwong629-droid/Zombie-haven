@@ -1248,7 +1248,7 @@ function answerSOS() {
 function engineerRepairs() {   /* idle Engineers patch damaged buildings: 1 wood, stone or scrap per 12 HP (3D.61: the building's own materials) */
   const dmg = world.buildings.filter((b) => !b.burnt && bHp(b) < b.max && tick - (b.lastHit || -9999) > 600 && (S[repStep(b)] || 0) >= 1); if (!dmg.length) return;
   if (S.repAll && S.sv.filter((q) => q.mode === 'fix').length >= REP_CREW) return;
-  for (const q of S.sv) { if ((q.job !== 'Engineer' && !S.repAll) || !['free', 'wait', 'walk'].includes(q.mode) || q.sleeping || q.purpose || q.carriedLoot || isNight() || insideBuilding(q) || threatOf(q)) continue;   /* 3D.63: not out of bed, not mid-delivery */ const b = dmg.sort((a, c) => dist(q.w, Wd.approachPoint(a)) - dist(q.w, Wd.approachPoint(c)))[0]; q.mode = 'fix'; q.fixB = b; q.path = null; q.why = 'Repairing the ' + DEFS[b.type].name; return; }
+  for (const q of S.sv) { if ((q.job !== 'Engineer' && !S.repAll) || !['free', 'wait', 'walk'].includes(q.mode) || q.sleeping || q.purpose || q.carriedLoot || isNight() || insideBuilding(q) || threatOf(q) || (cmdLed(q) && cmdTold(q.cmd))) continue;   /* 3D.63: not out of bed, not mid-delivery; nor somebody the player sent somewhere */ const b = dmg.sort((a, c) => dist(q.w, Wd.approachPoint(a)) - dist(q.w, Wd.approachPoint(c)))[0]; q.mode = 'fix'; q.fixB = b; q.path = null; q.why = 'Repairing the ' + DEFS[b.type].name; return; }
 }
 function fixTick(s) {
   if (s.fixW) { fixWallTick(s); return; }
@@ -3486,6 +3486,7 @@ function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5)
    of his horde still waited outside, the horde then broke, and a boss night brought half the zombies wanted or fewer (08-BALANCE, section 12).
    A boss that is not the level's boss night (a crisis, a faction's boss, the last stand) still arrives with its group, as before. */
 const BOSS_LAST = { share: 2 / 3, hours: 2 };
+function bossLater() { S.nextBoss++; const c = S.crisis; if (c && c.night && S.nextBoss >= c.night - 1 && S.nextBoss <= c.night) S.nextBoss = c.night + 2; }   /* a boss night that waits a day never lands on a crisis night or the day before it */
 function hordeStart() {
   if (S.nem && S.nem.prep) S.nem.prep.traps = nemTraps() >= NEM.traps ? 1 : 0;   /* counted now: its horde walks over them before it comes itself */
   if (S.bossDay == null && (S.lvl || 1) <= 5) S.firstBoss = S.day; S.bn = deedMark();
@@ -3565,20 +3566,20 @@ function breatherWatch() {
 const FIRST_RAID_LVL = 3, raidsOpen = () => (S.lvl || 1) >= FIRST_RAID_LVL;
 function eventSchedule() {   /* called every game hour */
   const now = S.day + S.hour / 24; breatherWatch(); finaleHour(); crisisHour(); comebackConvoy(); dayHordeHour();   /* 3D.426 */
-  if (!fac('toll').met && facOk('toll') && S.hour === 10 && !guest && !S.finale && (S.day >= 7 || (S.day >= 5 && rnd() < .5))) { S.lastStory = 'toll1'; STORY.toll1.run(); }   /* 3D.173 owner: the Toll Kings find the town by day 5-7 (round 3: first met on day 12-18, nothing to raid) */
+  if (!fac('toll').met && facOk('toll') && S.hour === 10 && !guest && !S.finale && !quietOn() && (S.day >= 7 || (S.day >= 5 && rnd() < .5))) { S.lastStory = 'toll1'; STORY.toll1.run(); }   /* 3D.173 owner: the Toll Kings find the town by day 5-7 (round 3: first met on day 12-18, nothing to raid) */
   if (S.day >= 4 && now >= S.nextRaid) {   /* 3D.64 balance: raiders from day 4 (was 2) */
   if (!raidsOpen()) S.nextRaid = now + 1 + rnd() * .5;   /* 3D.298 (overnight, W183 fix 4): no raiders before level 3, the first sitting; the first comes within 1.5 days of it */
   else if (graceOn()) S.nextRaid = now + 1; else if (bossNear()) S.nextRaid = Math.floor(now) + 1 + rnd() * .4;   /* 3D.245 (owner, 21 Nov, W172): never a raid on a boss day or the day before; the raiders wait for the first free day */
   else { spawnRaid(); S.nextRaid = now + (2 + rnd() * 1.5) * DF().raid; } }
-  if (S.day === S.nextBoss && S.hour === 17 && graceOn()) { S.nextBoss++;  }
+  if (S.day === S.nextBoss && S.hour === 17 && graceOn()) { bossLater();  }
      /* V3D.17: no warning in 3D; the boss card shows when it appears */
-  if (S.day === S.nextBoss && S.hour === 12 && !graceOn() && streetsFull() && (S.bossWaits || 0) < BOSS_WAIT_MAX) { S.nextBoss++; S.bossWaits = (S.bossWaits || 0) + 1; note('important', '🧟 THE BIG NIGHT WAITS', { log: townHurt() && activeZ() <= mobCap() / 2 ? 'The town is badly hurt. The boss\'s horde holds back a day: patch people up while you can.' : `${activeZ()} zombies from before still walk the streets. The boss's horde holds back a day: clear the streets while the sun weakens them.` }); }   /* 3D.298 A12 tuning */
+  if (S.day === S.nextBoss && S.hour === 12 && !graceOn() && streetsFull() && (S.bossWaits || 0) < BOSS_WAIT_MAX) { bossLater(); S.bossWaits = (S.bossWaits || 0) + 1; note('important', '🧟 THE BIG NIGHT WAITS', { log: townHurt() && activeZ() <= mobCap() / 2 ? 'The town is badly hurt. The boss\'s horde holds back a day: patch people up while you can.' : `${activeZ()} zombies from before still walk the streets. The boss's horde holds back a day: clear the streets while the sun weakens them.` }); }   /* 3D.298 A12 tuning */
   else if (S.day === S.nextBoss && S.hour === 12) S.bossWaits = 0;
   /* 3D.380 (W249): in the phone look the noon warning of a boss night is an emergency alert, said once (W270 rule 3): no radio message and no Field Note card with it */
   if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn() && phoneOn()) { S.intro = S.intro || {}; if (!S.intro['f:boss']) S.intro['f:boss'] = S.day;
     showEventPopup({ title: 'Boss night', alert: { title: 'Boss night · 21:00', line: `${S.nem ? S.nem.nm + ' is back and' : 'A boss'} leads tonight's horde down the ${bcSideName[bcSide()]} road.`, sub: `Patch the ${bcSideName[bcSide()]} fence. Re-arm the traps, heal the hurt.` }, buttons: [{ label: 'Show me', fn: () => showTown('defense') }, { label: 'OK' }] }); } else
   if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn()) radio('dj', rLine('boss'), { key: 'boss', level: 'important', more: `Scouts saw a huge mutant gathering a horde on the ${bcSideName[bcSide()]} road. It will hit the Haven at 21:00.<br><br>Patch the ${bcSideName[bcSide()]} fence, re-arm traps, heal up.` });   /* 3D.76: time to prepare */
-  if (S.day === S.nextBoss && S.hour === 21) { if (graceOn()) S.nextBoss++;   /* half the town went down after 17:00 */ else { hordeStart(); S.bossDay = S.day; S.nextBoss += bossGap(); } }   /* 3D.269: the horde first, its boss behind it */
+  if (S.day === S.nextBoss && S.hour === 21) { if (graceOn()) bossLater();   /* half the town went down after 17:00 */ else { hordeStart(); S.bossDay = S.day; S.nextBoss += bossGap(); } }   /* 3D.269: the horde first, its boss behind it */
   incidentRoll();
   if (!S.trader && S.day >= (S.nextTrader || 2) && S.hour === 9) traderArrive();
   if (S.trader && S.hour === 19) traderLeave();
@@ -5750,7 +5751,7 @@ function breakIn() {   /* a zombie gets into a building; whoever is inside is fo
 function incidentRoll() {   /* hourly, from day 2: about one incident every 2 days */
   if (S.day < 2 || world.buildings.some((b) => b.fire || b.burnt) || rnd() > 1 / 72) return;   /* about one every 3 days, never while a burnt building waits for repair */
   if (rnd() < .5) { const c = world.buildings.filter((b) => enclosedB(b) && !b.burnt); if (c.length) startFire(c[Math.floor(rnd() * c.length)], 30, 'An accident'); }
-  else breakIn();
+  else if (!quietOn()) breakIn();
 }
 /* pets */
 const PETS = {
@@ -8076,7 +8077,7 @@ function facHour() {
   if (H) { if (H.walk && S.hour === 3) { const q = S.sv.find((x) => x.id === H.walk); H.walk = 0; if (q && (q.sat || 0) < 25) hollowWalkOut(q); else if (q) q.hollow = 0; }
     if (H.nightAt === S.day && S.hour === 21 && quietOn()) H.nightAt++;
     if (H.nightAt === S.day && S.hour === 21) { radio('hollow', rLine('hollowNight'), { level: 'important', title: 'A shepherded horde', more: 'A Hollow shepherd walks in with tonight\'s horde. While he lives, more zombies arrive every hour until 02:00. Kill him and they stop coming.' }); hollowShepherd(); H.shepOn = true; }
-    if (H.shepOn && (S.hour >= 22 || S.hour <= 2) && !quietOn()) { if (S.z.some((z) => z.shep && z.hp > 0)) { const n = Math.min(3 + Math.floor((S.lvl || 1) / 3), mobCap() - activeZ()); for (let i = 0; i < n; i++) spawn(); }   /* 3D.290: only into the room left under the limit of 60 (W176) */ else { H.shepOn = false; H.int = Math.max(0, (H.int || 0) - 25); renownGain(4, 'The Shepherd'); say('The shepherd is down. The flock loses its way.', true); } }
+    if (H.shepOn && (S.hour >= 22 || S.hour <= 2)) { if (S.z.some((z) => z.shep && z.hp > 0)) { const n = Math.min(3 + Math.floor((S.lvl || 1) / 3), mobCap() - activeZ()); if (!quietOn()) for (let i = 0; i < n; i++) spawn(); }   /* 3D.290: only into the room left under the limit of 60 (W176) */ else { H.shepOn = false; H.int = Math.max(0, (H.int || 0) - 25); renownGain(4, 'The Shepherd'); say('The shepherd is down. The flock loses its way.', true); } }
     if (H.shepOn && S.hour === 6) { H.shepOn = false; for (const z of S.z) if (z.shep) z.mode = 'rflee'; }
     if (H.alphaDay === S.day && S.hour === 21 && quietOn()) H.alphaDay++;
     if (H.alphaDay === S.day && S.hour === 21) { radio('hollow', rLine('hollowAlpha'), { level: 'important' }); spawnBoss('butcher', true); const b = S.z.find((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.alpha); if (b) { b.alpha = true; b.hp = b.max = Math.round(b.max * 1.5); } for (let i = 0, n = Math.min(8 + (S.lvl || 1), mobCap() - activeZ()); i < n; i++) spawn(); } }   /* 3D.290: the alpha's pack too */
@@ -8177,7 +8178,7 @@ const STORY = {
      comes to the Haven through visits. The Toll Kings demand tolls on the highway; defy them twice and the Toll Collector rides in himself:
      beat him for a Victory Banner (they regroup after ~60 days). Greenwater trades and asks for help; at attitude 50 they offer an alliance
      (an Alliance Banner, and gifts every few days). */
-  toll1: { cond: () => S.day >= 5 && !bossNear() && facOk('toll') && (S.fac.toll.next || 0) <= S.day, w: 1.6, run: () => { const F = fac('toll'), toll = 6 + 2 * (S.lvl || 1); F.met = true; F.next = S.day + 5; F.tollUp = 1; showEventPopup({ thread: 'toll', ctx: 'Riders in road-sign armour block the highway ramp.' + (!chose('toll') ? ' Lena, at the gate: "it\'s up to you{, me}. either we pay them, or we fight."' : chose('toll') === 'pay' ? ' Last time you paid.' : ' Last time you refused.'), msgs: ['hey neighbour 👋 Toll Kings here', `the highway ramp is ours. ${toll} scrap and your people come and go in peace`, 'or don\'t pay and see what happens. no pressure', 'lots of pressure actually'], title: '👑 THE TOLL KINGS', text: `Riders in road-sign armour block the highway ramp. "This road belongs to the Toll Kings. ${toll} scrap, and your people come and go in peace. Or don't pay, and see what happens."`, stage: { scene: 'danger', head: 'The Toll Kings', icon: '👑', badge: 'Toll', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `The Toll Kings want ${toll} scrap.`, buttons: [
+  toll1: { cond: () => S.day >= 5 && !bossNear() && !quietOn() && facOk('toll') && (S.fac.toll.next || 0) <= S.day, w: 1.6, run: () => { const F = fac('toll'), toll = 6 + 2 * (S.lvl || 1); F.met = true; F.next = S.day + 5; F.tollUp = 1; showEventPopup({ thread: 'toll', ctx: 'Riders in road-sign armour block the highway ramp.' + (!chose('toll') ? ' Lena, at the gate: "it\'s up to you{, me}. either we pay them, or we fight."' : chose('toll') === 'pay' ? ' Last time you paid.' : ' Last time you refused.'), msgs: ['hey neighbour 👋 Toll Kings here', `the highway ramp is ours. ${toll} scrap and your people come and go in peace`, 'or don\'t pay and see what happens. no pressure', 'lots of pressure actually'], title: '👑 THE TOLL KINGS', text: `Riders in road-sign armour block the highway ramp. "This road belongs to the Toll Kings. ${toll} scrap, and your people come and go in peace. Or don't pay, and see what happens."`, stage: { scene: 'danger', head: 'The Toll Kings', icon: '👑', badge: 'Toll', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `The Toll Kings want ${toll} scrap.`, buttons: [
     { label: `Pay ${toll} scrap`, say: `Fine. ${toll} scrap, coming over.`, gain: 'No raids for 4 days', lose: `${toll} scrap. They will be back for more`, fn: () => { delete F.tollUp; tollChose('pay'); if (!pay({ mat: toll })) { F.att -= 10; F.defied = (F.defied || 0) + 1; spawnRaid('toll'); return result('👑 THEY ATTACK', 'You couldn\'t pay. The Toll Kings ride in!', '', ['you said you\'d pay', 'you did not pay', 'we\'re coming over 🐎']); } F.att = Math.min(100, F.att + 6); S.nextRaid = Math.max(S.nextRaid, S.day + S.hour / 24 + 4); result('👑 TOLL PAID', 'They take the scrap and leave. No raids for 4 days.', '', ['got it. pleasure doing business', 'no raids for 4 days. tell your friends', 'actually don\'t, we\'d have to charge them too']); } },
     { label: 'Refuse', say: 'It\'s a public road.', gain: 'You keep your scrap', lose: 'They attack now, and they remember', fn: () => { delete F.tollUp; tollChose('refuse'); F.att = Math.max(-100, F.att - 15); F.defied = (F.defied || 0) + 1; spawnRaid('toll'); if (F.defied >= 2 && !F.leaderDue) { F.leaderDue = true; storyLater('toll3', 2); } result('👑 THEY ATTACK', F.defied >= 2 ? 'The riders charge. One of them shouts back: "The Collector will hear of this!"' : 'The riders charge the Haven!', '', F.defied >= 2 ? ['twice??', 'riders are on their way 🐎', 'and the Collector WILL hear about this'] : ['wrong answer', 'riders are on their way 🐎', "and it's OUR road"]); } }] }); } },
   /* story job 2: the morning after your first answer to the toll, Lena tells you what it did */
@@ -8395,9 +8396,9 @@ const lvlOfRank = (r) => 1 + 3 * Math.max(0, (r || 1) - 1);   /* the level where
    reward" on the card. people: how many a level has room for while newcomers are paced (up to level 5, paceFull in 12-people.js); no longer a goal.
    kinds: different kinds of building, up to level 15 (24 Dec: a count of buildings asked for twelve wells). up: buildings upgraded at least once.
    tr: [how many people, job levels each gained here]. Tests: tools/balance/goal_dec22/results.md, docs/project/08-BALANCE.md */
-/* owner, 24 Dec: "dont force the player to building too much of a certain thing". kinds: at most 25 of the 35 kinds there are by level 15, so the player leaves out what they like; up: any buildings */
-const LV_MAX = 20, LV_REQ = [null, { people: 5, kinds: 4 }, { people: 6, kinds: 6 }, { people: 7, kinds: 8 },
-  { people: 8, kinds: 10 }, { people: 10, kinds: 12, tr: [3, 3] }, { people: 12, kinds: 14, up: 1, tr: [3, 4] }, { people: 13, kinds: 16, up: 2, tr: [4, 4] },
+/* owner, 24 Dec: "dont force the player to building too much of a certain thing". kinds: at most 8 of the 12 the first camp can build by level 5, and 25 of all 35 by level 15, so the player leaves out what they like; up: any buildings */
+const LV_MAX = 20, LV_REQ = [null, { people: 5, kinds: 4 }, { people: 6, kinds: 5 }, { people: 7, kinds: 7 },
+  { people: 8, kinds: 8 }, { people: 10, kinds: 12, tr: [3, 3] }, { people: 12, kinds: 14, up: 1, tr: [3, 4] }, { people: 13, kinds: 16, up: 2, tr: [4, 4] },
   { people: 15, kinds: 18, up: 3, tr: [5, 4] }, { people: 16, kinds: 20, up: 4, tr: [6, 4] }, { people: 17, kinds: 21, up: 5, tr: [6, 5] }, { people: 19, kinds: 22, up: 6, tr: [7, 5] },
   { people: 20, kinds: 23, up: 7, tr: [7, 5] }, { people: 21, kinds: 24, up: 8, tr: [8, 5] }, { people: 23, kinds: 25, up: 9, tr: [7, 6] }, { people: 25, tr: [8, 6] },
   { people: 27, tr: [8, 7] }, { people: 29, tr: [9, 7] }, { people: 31, tr: [10, 7] }, { people: 33, tr: [10, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */

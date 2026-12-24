@@ -402,7 +402,7 @@ function breakIn() {   /* a zombie gets into a building; whoever is inside is fo
 function incidentRoll() {   /* hourly, from day 2: about one incident every 2 days */
   if (S.day < 2 || world.buildings.some((b) => b.fire || b.burnt) || rnd() > 1 / 72) return;   /* about one every 3 days, never while a burnt building waits for repair */
   if (rnd() < .5) { const c = world.buildings.filter((b) => enclosedB(b) && !b.burnt); if (c.length) startFire(c[Math.floor(rnd() * c.length)], 30, 'An accident'); }
-  else breakIn();
+  else if (!quietOn()) breakIn();
 }
 /* pets */
 const PETS = {

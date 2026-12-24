@@ -340,6 +340,7 @@ function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5)
    of his horde still waited outside, the horde then broke, and a boss night brought half the zombies wanted or fewer (08-BALANCE, section 12).
    A boss that is not the level's boss night (a crisis, a faction's boss, the last stand) still arrives with its group, as before. */
 const BOSS_LAST = { share: 2 / 3, hours: 2 };
+function bossLater() { S.nextBoss++; const c = S.crisis; if (c && c.night && S.nextBoss >= c.night - 1 && S.nextBoss <= c.night) S.nextBoss = c.night + 2; }   /* a boss night that waits a day never lands on a crisis night or the day before it */
 function hordeStart() {
   if (S.nem && S.nem.prep) S.nem.prep.traps = nemTraps() >= NEM.traps ? 1 : 0;   /* counted now: its horde walks over them before it comes itself */
   if (S.bossDay == null && (S.lvl || 1) <= 5) S.firstBoss = S.day; S.bn = deedMark();
@@ -419,20 +420,20 @@ function breatherWatch() {
 const FIRST_RAID_LVL = 3, raidsOpen = () => (S.lvl || 1) >= FIRST_RAID_LVL;
 function eventSchedule() {   /* called every game hour */
   const now = S.day + S.hour / 24; breatherWatch(); finaleHour(); crisisHour(); comebackConvoy(); dayHordeHour();   /* 3D.426 */
-  if (!fac('toll').met && facOk('toll') && S.hour === 10 && !guest && !S.finale && (S.day >= 7 || (S.day >= 5 && rnd() < .5))) { S.lastStory = 'toll1'; STORY.toll1.run(); }   /* 3D.173 owner: the Toll Kings find the town by day 5-7 (round 3: first met on day 12-18, nothing to raid) */
+  if (!fac('toll').met && facOk('toll') && S.hour === 10 && !guest && !S.finale && !quietOn() && (S.day >= 7 || (S.day >= 5 && rnd() < .5))) { S.lastStory = 'toll1'; STORY.toll1.run(); }   /* 3D.173 owner: the Toll Kings find the town by day 5-7 (round 3: first met on day 12-18, nothing to raid) */
   if (S.day >= 4 && now >= S.nextRaid) {   /* 3D.64 balance: raiders from day 4 (was 2) */
   if (!raidsOpen()) S.nextRaid = now + 1 + rnd() * .5;   /* 3D.298 (overnight, W183 fix 4): no raiders before level 3, the first sitting; the first comes within 1.5 days of it */
   else if (graceOn()) S.nextRaid = now + 1; else if (bossNear()) S.nextRaid = Math.floor(now) + 1 + rnd() * .4;   /* 3D.245 (owner, 21 Nov, W172): never a raid on a boss day or the day before; the raiders wait for the first free day */
   else { spawnRaid(); S.nextRaid = now + (2 + rnd() * 1.5) * DF().raid; } }
-  if (S.day === S.nextBoss && S.hour === 17 && graceOn()) { S.nextBoss++;  }
+  if (S.day === S.nextBoss && S.hour === 17 && graceOn()) { bossLater();  }
      /* V3D.17: no warning in 3D; the boss card shows when it appears */
-  if (S.day === S.nextBoss && S.hour === 12 && !graceOn() && streetsFull() && (S.bossWaits || 0) < BOSS_WAIT_MAX) { S.nextBoss++; S.bossWaits = (S.bossWaits || 0) + 1; note('important', '🧟 THE BIG NIGHT WAITS', { log: townHurt() && activeZ() <= mobCap() / 2 ? 'The town is badly hurt. The boss\'s horde holds back a day: patch people up while you can.' : `${activeZ()} zombies from before still walk the streets. The boss's horde holds back a day: clear the streets while the sun weakens them.` }); }   /* 3D.298 A12 tuning */
+  if (S.day === S.nextBoss && S.hour === 12 && !graceOn() && streetsFull() && (S.bossWaits || 0) < BOSS_WAIT_MAX) { bossLater(); S.bossWaits = (S.bossWaits || 0) + 1; note('important', '🧟 THE BIG NIGHT WAITS', { log: townHurt() && activeZ() <= mobCap() / 2 ? 'The town is badly hurt. The boss\'s horde holds back a day: patch people up while you can.' : `${activeZ()} zombies from before still walk the streets. The boss's horde holds back a day: clear the streets while the sun weakens them.` }); }   /* 3D.298 A12 tuning */
   else if (S.day === S.nextBoss && S.hour === 12) S.bossWaits = 0;
   /* 3D.380 (W249): in the phone look the noon warning of a boss night is an emergency alert, said once (W270 rule 3): no radio message and no Field Note card with it */
   if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn() && phoneOn()) { S.intro = S.intro || {}; if (!S.intro['f:boss']) S.intro['f:boss'] = S.day;
     showEventPopup({ title: 'Boss night', alert: { title: 'Boss night · 21:00', line: `${S.nem ? S.nem.nm + ' is back and' : 'A boss'} leads tonight's horde down the ${bcSideName[bcSide()]} road.`, sub: `Patch the ${bcSideName[bcSide()]} fence. Re-arm the traps, heal the hurt.` }, buttons: [{ label: 'Show me', fn: () => showTown('defense') }, { label: 'OK' }] }); } else
   if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn()) radio('dj', rLine('boss'), { key: 'boss', level: 'important', more: `Scouts saw a huge mutant gathering a horde on the ${bcSideName[bcSide()]} road. It will hit the Haven at 21:00.<br><br>Patch the ${bcSideName[bcSide()]} fence, re-arm traps, heal up.` });   /* 3D.76: time to prepare */
-  if (S.day === S.nextBoss && S.hour === 21) { if (graceOn()) S.nextBoss++;   /* half the town went down after 17:00 */ else { hordeStart(); S.bossDay = S.day; S.nextBoss += bossGap(); } }   /* 3D.269: the horde first, its boss behind it */
+  if (S.day === S.nextBoss && S.hour === 21) { if (graceOn()) bossLater();   /* half the town went down after 17:00 */ else { hordeStart(); S.bossDay = S.day; S.nextBoss += bossGap(); } }   /* 3D.269: the horde first, its boss behind it */
   incidentRoll();
   if (!S.trader && S.day >= (S.nextTrader || 2) && S.hour === 9) traderArrive();
   if (S.trader && S.hour === 19) traderLeave();
