@@ -393,3 +393,9 @@ html.shlab .shList .shU { grid-template-columns: 32px minmax(0, 1fr) 40px auto; 
 html.shlab .shLHead button { min-height: 34px; min-width: 34px; }
 html.shlab #ib .vehB { min-height: 34px; min-width: 34px; justify-content: center; }
 html.shlabPage #plaque, html.shlabPage #quest, html.shlabPage #gauge, html.shlabPage #alerts { display: none !important; }
+/* 24 Dec (Claude's playtest): a card lay under the Take command bar and the raid bar (both at 40, the bar later in the page): "Good morning" could not be tapped. The bar steps aside while a card is up. */
+body:has(#eventModal:not(:empty)) .shPanel { visibility: hidden; }
+.shSt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.shSt button { min-height: 44px; font: 700 12.5px Fredoka, sans-serif; padding: 6px 2px; border-radius: 10px; border: 1.5px solid rgba(90, 63, 49, .45); background: #ffe9b8; color: #4a3428; cursor: pointer; white-space: nowrap; }
+html.glass .shSt button { background: var(--gl2); border: 1px solid var(--edge); color: var(--tx); font-family: var(--f); font-weight: 800; border-radius: 12px; }
+.shSt button.on, html.glass .shSt button.on { background: #c6f24e; color: #1d2a05; border-color: transparent; }
