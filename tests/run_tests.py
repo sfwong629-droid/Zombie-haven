@@ -401,7 +401,7 @@ async def t_saves(br, port, t):   # V2.42: slot isolation, day backup, damaged s
     first = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName"); await pg.click('#impGo')
     second = await pg.evaluate("()=>[JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName,JSON.parse(localStorage.getItem('zombieHavenR1_bak')).S.townName]")
     t.ok(first == 'Bak Town' and second == ['Replaced', 'Bak Town'], f'replacing a town takes two taps and keeps the old one as the day backup {first} {second}')
-    await pg.click('[data-imp="2"]'); await pg.set_input_files('#impFile', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': good.replace('Bak Town', 'File Town').encode()}]); await pg.wait_for_timeout(200)
+    await pg.click('[data-imp="2"]'); await pg.set_input_files('#impFile', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': good.replace('Bak Town', 'File Town').encode()}]); await pg.wait_for_function("()=>localStorage.getItem('zombieHavenR1_s3')", timeout=20000)   # reading a file takes its turn: behind the title the game draws the pictures for People and Build, slow without a graphics card
     r = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1_s3')||'{}').S?.townName"); t.ok(r == 'File Town', f'choosing a backup file imports it ({r})')
     sw = await pg.evaluate("()=>document.documentElement.scrollWidth"); t.ok(sw <= 320, f'Backups fit a 320 px screen ({sw})')
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
