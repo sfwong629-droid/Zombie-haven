@@ -401,7 +401,7 @@ function truckStart() {
   for (const q of S.sv) if (q.mode === 'down') { q.stable = true; q.why = 'Help is coming: Greenwater is nearly here'; }   /* the bleed stops: their medic talks the town through it on the radio */
   const path = truckRoute(); if (!path) { (S.help ||= {}).arrived = true; return; }   /* no way in for a truck: the team comes on foot as before */
   S.truck = { path, i: 0, leg: 'in', t: 0 }; SFX('caralarm'); banner('🚚 GREENWATER IS HERE'); }
-function admitRescued(q) { const b = careDest(); q.careAt = b; q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.hp = Math.max(1, q.hp); q.bleed = null; q.rescuer = null; q.stateTicks = careTicks(b); q.careTotal = q.stateTicks; q.why = 'Brought in by the Greenwater medics'; }
+function admitRescued(q) { fac('green').aid = 1;   /* June has been here: she never says hello as a stranger after this */ const b = careDest(); q.careAt = b; q.w = { ...sitePoint(b) }; q.mode = 'hospital'; q.hp = Math.max(1, q.hp); q.bleed = null; q.rescuer = null; q.stateTicks = careTicks(b); q.careTotal = q.stateTicks; q.why = 'Brought in by the Greenwater medics'; }
 /* 3D.306 (W129): "their medics carry the fallen into care". Two Greenwater medics get out of the parked truck, each walks to someone who is
    down, loads them on a stretcher cart and wheels them to the medical building (or the Camp), then fetches the next; when nobody is left
    down they walk back and the truck leaves. A medic remembers who they carry by id (the save file keeps no links between people).

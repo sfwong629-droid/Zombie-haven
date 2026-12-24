@@ -351,7 +351,7 @@ function finishFacility(s) {
   }
   gainXp(s, .5);   /* using town buildings teaches a little */
   if (isWorking(b) && b.staff !== s) gainXp(b.staff, r.need === 'injury' ? 3 : 1);   /* the staff member (medic, cook, farmer, engineer) learns from every visitor served */
-  if (!s.resident && s.founder) s.resident = true; else if (!s.resident && s.sat >= 35 && !s.requested) { s.requested = true; queueResidentRequest(s); }
+  if (!s.resident && s.founder) s.resident = true; else if (!s.resident && s.sat >= 35 && !s.requested && !(s.askDay > S.day)) { s.requested = true; queueResidentRequest(s); }
   if (s.sleeping) { s.fatigue = 0; s.sleeping = false; }
   /* V3D.15: one longer stay instead of in-and-out trips: keep resting / being treated while it is still needed (up to 3 extra rounds) */
   if (!onShift(s) && !threatOf(s) && (s.stays || 0) < (r.need === 'injury' && !zInTown() ? TENT_STAYS : 3) && ((r.need === 'fatigue' && s.fatigue > 30) || (r.need === 'injury' && s.hp < s.max * (zInTown() ? .7 : 1) && s.hunger < 100 && s.thirst < 100)))   /* 3D.285: with no zombie in town a patient stays until fully healed */ { s.stays = (s.stays || 0) + 1; s.stateTicks = r.use; s.mode = 'useFacility'; s.activity = r.label; return; }

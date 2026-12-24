@@ -11,6 +11,7 @@ function addLoot(loot, why) {   // into the stockpile, within caps
   for (const [k, v] of Object.entries(loot || {})) { if (!v) continue; const cap = k === 'food' || k === 'water' ? supplyCap() : resCap(k); const got = Math.max(0, Math.min(v, cap - (S[k] || 0))); S[k] = (S[k] || 0) + got; spill(k, v - got, why || ''); if (ECO.cur && ECO.cur[k]) flow(k, why, got); }
 }
 let revealCss = false;
+let rvOn = false;   /* the loot window holds the game like every other card (24 Dec: four hours went by behind it) */
 let rvShut = -1e9;   /* when the last one was closed: a card lying under it starts its own hold then */
 function lootReveal(o) { if (document.querySelector('#eventModal .evBox')) { setTimeout(() => lootReveal(o), 400); return; }   /* 24 Dec: not over a card that is still open */   // { title, sub, entries, note, best }: cards flip in one at a time; rare ones shine
   if (!revealCss) { revealCss = true; const st = document.createElement('style'); st.textContent = `
@@ -38,9 +39,9 @@ function lootReveal(o) { if (document.querySelector('#eventModal .evBox')) { set
   el.innerHTML = `<div class="lrBox"><h3>${esc(o.title || 'LOOT')}</h3><div class="lrSub">${o.sub || ''}${E.length ? ` · best find: <b style="color:${Object.values(RARITY)[best].c}">${Object.values(RARITY)[best].n}</b>` : ''}</div>`
     + (E.length ? `<div class="lrGrid">${E.map((e, i) => `<div class="lrCard r${RARITY[e.rar].o}" style="--rc:${RARITY[e.rar].c};animation-delay:${(i * step).toFixed(2)}s${RARITY[e.rar].o >= 2 ? `,${(i * step).toFixed(2)}s` : ''}"><div class="ic">${e.item ? itemIcon(e.item) : e.icon}</div><div class="n">${e.item ? '' : '+' + e.n}</div><div class="nm">${esc(e.name)}</div><div class="rr">${RARITY[e.rar].n}</div></div>`).join('')}</div>` : '<div class="lrSub">Nothing found this time.</div>')
     + (o.note ? `<div class="lrNote">${o.note}</div>` : '') + `<button id="lrOk">Collect</button></div>`;
-  document.body.appendChild(el); if (window.ZHIcons) ZHIcons.swap(el);
+  document.body.appendChild(el); rvOn = true; if (window.ZHIcons) ZHIcons.swap(el);
   E.forEach((e, i) => setTimeout(() => SFX(RARITY[e.rar].o >= 2 ? 'chime' : 'coin'), (i * step + .2) * 1000));
-  el.querySelector('#lrOk').onclick = () => { el.remove(); rvShut = performance.now(); SFX('reward'); if (o.onClose) o.onClose(); };
+  el.querySelector('#lrOk').onclick = () => { el.remove(); rvOn = false; rvShut = performance.now(); SFX('reward'); if (o.onClose) o.onClose(); };
 }
 /* 3D.227 (owner, 19 Nov; U42, W128, W131): the Inventory. The backpack chip on the resource bar opens it (it replaces the old Stash
    screen). Tabs: Gear (spare weapons, clothing, hats and extras as an icon grid, six to a row (3D.231), with empty slots so it reads as an

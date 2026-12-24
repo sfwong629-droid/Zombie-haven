@@ -156,6 +156,10 @@ function findGapsEdge(max = 8) {
 }
 function findGapsEdge0(max) {
   const B = Wd.BUILD, inB = (x, y) => x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1, plug = new Set(), out = [];
+  /* 24 Dec (Claude's playthrough: at level 16 "Fix" jumped to an empty field and wanted a new wall 120 lines long): in a town that has some wall, a way in that passes
+     no wall at all is marked two tiles from the buildings, not on the far edge of the town's new land */
+  const bx = { x0: 1e9, y0: 1e9, x1: -1, y1: -1 }; if (world.edges.size) for (const b of world.buildings) { bx.x0 = Math.min(bx.x0, b.x - 2); bx.y0 = Math.min(bx.y0, b.y - 2); bx.x1 = Math.max(bx.x1, b.x + b.w + 1); bx.y1 = Math.max(bx.y1, b.y + b.h + 1); }
+  const inT = (x, y) => inB(x, y) && x >= bx.x0 && x <= bx.x1 && y >= bx.y0 && y <= bx.y1;
   let seed = Wd.nearestWalkable(world, Math.floor((B.x0 + B.x1) / 2), Math.floor((B.y0 + B.y1) / 2), true); if (!seed) return [];
   /* speed study (20 Dec): the same breadth-first walks on tile numbers (x * ROWS + y; every tile it keeps is on the map: the seed is walkable and
      a step needs inMap), with typed arrays for "seen", the parents and the queue, and the plugged lines as numbers: no object, string or array per
@@ -181,11 +185,11 @@ function findGapsEdge0(max) {
     const side = (sd, x, y, dir) => { for (let i = 0; i < 3; i++) { const a = sd === 'h' ? wl('h', dir > 0 ? x + i : x - 1 - i, y) : wl('v', x, dir > 0 ? y + i : y - 1 - i), vx = sd === 'h' ? x + dir * i : x, vy = sd === 'h' ? y : y + dir * i;
         const b = sd === 'h' ? wl('v', vx, vy - 1) : wl('h', vx - 1, vy), c = sd === 'h' ? wl('v', vx, vy) : wl('h', vx, vy); if (a) return i ? 1 : 2; if (b || c) return b !== c ? 1 : 0; } return 0; };
     const hole = (ax, ay, bx, by) => { const sd = ay === by ? 'v' : 'h', x = Math.max(ax, bx), y = Math.max(ay, by), ex = Wd.edgeAt(world, sd, x, y); if (ex && ex.broken) return 9; const l = side(sd, x, y, -1), q = sd === 'h' ? side(sd, x + 1, y, 1) : side(sd, x, y + 1, 1); return strict && !(l && q) ? 0 : l + q; };
-    let c = end, ga = -1, gb = -1, hs = 0, ha = -1, hb = -1; while (c >= 0) { const p = PV[c]; if (p >= 0) { const px = (p / ROWS) | 0, py = p % ROWS, cx = (c / ROWS) | 0, cy = c % ROWS;
-        if (inB(px, py) && !inB(cx, cy)) { ga = p; gb = c; }
+    let c = end, ga = -1, gb = -1, ta = -1, tb = -1, hs = 0, ha = -1, hb = -1; while (c >= 0) { const p = PV[c]; if (p >= 0) { const px = (p / ROWS) | 0, py = p % ROWS, cx = (c / ROWS) | 0, cy = c % ROWS;
+        if (inB(px, py) && !inB(cx, cy)) { ga = p; gb = c; } if (inT(px, py) && !inT(cx, cy)) { ta = p; tb = c; }
         if (Wd.inTown(px, py) || Wd.inTown(cx, cy)) { const h = hole(px, py, cx, cy); if (h && h >= hs) { hs = h; ha = p; hb = c; } } }
       c = p; }
-    if (hs) { ga = ha; gb = hb; } else if (strict) { if (!nextYard()) break; it--; continue; }
+    if (hs) { ga = ha; gb = hb; } else if (strict) { if (!nextYard()) break; it--; continue; } else if (ta >= 0) { ga = ta; gb = tb; }
     if (ga < 0) break; const ax = (ga / ROWS) | 0, ay = ga % ROWS, bx = (gb / ROWS) | 0, by = gb % ROWS, e = Wd.edgeOf(ax, ay, bx, by); plug.add(pk(ax, ay, bx, by)); { const rd = Wd.isRoad(world, ax, ay) && Wd.isRoad(world, bx, by); out.push({ x: ax, y: ay, label: rd ? 'gate' : 'wall', edge: e, why: rd ? 'a road: it needs a Gate' : 'an open line' }); }   /* 3D.618: a reason, so Defense never says "6+ gaps:" and nothing */
   }
   return out;
