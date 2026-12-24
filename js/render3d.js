@@ -205,7 +205,7 @@ function lump(r, seed = 1, k = .16) { const g = new THREE.IcosahedronGeometry(r,
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.sin(v.x * 7.1 / r + seed) * Math.sin(v.y * 6.3 / r + seed * 2.1) * Math.sin(v.z * 5.7 / r + seed * 1.3); v.multiplyScalar(1 + n * k); p.setXYZ(i, v.x, v.y, v.z); }
   const m = mergeVertices(g.deleteAttribute('normal').deleteAttribute('uv')); m.computeVertexNormals(); return m; }
 const glassMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f2, transparent: true, opacity: .68, depthWrite: false, side: THREE.DoubleSide });
-/* BUILDING MOCK-UPS (24 Dec, review only, all off): ?bmock=ruin,back,fort,scrap,gym,tent,flood or all; ZBM.set('...') switches them on a running page */
+/* BUILDING MOCK-UPS (24 Dec, review only, off): ?bmock=gym,flood or all; ZBM.set('...') switches them on a running page */
 const BM = new Set((new URLSearchParams(location.search).get('bmock') || '').split(',').filter(Boolean)), bm = (k) => BM.has('all') || BM.has(k);
 let bRuin = 0, bStage = -1, bKeep = false, bRoof = '';   /* what is being drawn: 1 wrecked, 2 burnt; the building stage 0..3; bKeep: pieces the ruin and stage passes leave alone */
 class Parts {
@@ -1293,7 +1293,7 @@ function cabin(P, w, d, roof, o = {}) {
   if (o.sign) P.put(box(.5, .3, .05), o.sign, M4(w * .2, H - .15, d / 2 + .09));
   if (o.cross) { P.put(box(.32, .1, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); P.put(box(.1, .32, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); }
   if (LOOK2) cabinDetail(P, w, d, roof, H, rise, half, len, ang, o, wall);
-  if (bm('back')) cabinBack(P, w, d, H, rise, o, wall);
+  if (LOOK2) cabinBack(P, w, d, H, rise, o, wall);
 }
 /* LOOK STUDY: the details every cabin-built building gets: rows of shingles and a ridge cap, fascia boards and a gutter with a downpipe,
    a stone footing, framed windows with sills, shutters and a cross bar, a framed plank door with a handle, corner posts, a chimney cap */
@@ -2246,14 +2246,13 @@ const BACKS = {
   coldstore: (P, w, d) => { const z = -.16 - d * .3, cw = w * .74; for (let i = 1; i < 6; i++) bx(P, .015, 1.76, .01, '#c9d2d6', -cw / 2 + i * cw / 6, .98, z - .003); for (let i = 1; i < 4; i++) bx(P, .01, 1.76, .015, '#c9d2d6', -cw / 2 - .003, .98, -.16 - d * .3 + i * d * .6 / 4); bx(P, .7, .5, .16, '#9aa0a6', -.2, .42, z - .1); for (let i = 0; i < 6; i++) bx(P, .62, .02, .02, '#6a7076', -.2, .26 + i * .065, z - .19); for (const k of [-.05, .05]) rodP(P, .3 + k, .3, z - .05, .3 + k, 2.0, z - .05, .02, '#b0703a'); },
   townhall: (P, w, d) => { const z = -d * .08 - d * .26; for (const k of [-1.5, -.5, .5, 1.5]) backWin(P, k * w * .17, 1.05, z, .34, .72, '#a39b8e'); },
 };
-/* three looks for the last headquarters, none of them a castle (owner, 24 Dec: "way too old looking. Its like a castle"); each has one entrance, at the front */
+/* the last headquarters: Headquarters, an old fire station taken over (owner, 24 Dec: the Fort was "way too old looking. Its like a castle", picked look A); one entrance, at the front */
 const LETTERS = { H: [[-.09, 0, .05, .3], [.09, 0, .05, .3], [0, 0, .18, .05]], Q: [[-.09, 0, .05, .28], [.09, 0, .05, .28], [0, .125, .2, .05], [0, -.125, .2, .05], [.1, -.13, .05, .12, .7]] };
 const hqSign = (P, x, y, z, s = 1, bg = '#2e3f4c', c = '#f2ecd8') => { bx(P, .72 * s, .46 * s, .05, bg, x, y, z); ['H', 'Q'].forEach((l, i) => { for (const [u, v, a, b, r] of LETTERS[l]) bx(P, a * s, b * s, .03, c, x + (i ? .16 : -.17) * s + u * s, y + v * s, z + .035, 0, 0, r || 0); }); };
 const faceP = (P, ox, oz, ry) => (u, y, k, a, b, c, col, rz = 0) => P.put(box(a, b, c), col, M4(ox + Math.cos(ry) * u + Math.sin(ry) * k, y, oz - Math.sin(ry) * u + Math.cos(ry) * k, ry, 0, rz));
-const hqWin = (P, f, ox, oz, ry, u, y, a, b, F, boards) => { f(u, y, .02, a + .1, b + .1, .05, F); f(u, y, .04, a, b, .04, '#26323a'); P.win(box(a - .06, b - .06, .02), M4(ox + Math.cos(ry) * u + Math.sin(ry) * .062, y, oz - Math.sin(ry) * u + Math.cos(ry) * .062, ry)); if (boards === 'bars') for (let i = -1; i < 2; i++) f(u + i * a / 3.4, y, .08, .025, b + .06, .025, '#4a5056'); else if (boards) { f(u, y - .02, .08, a + .2, .13, .03, '#8a6038', .12); f(u, y + b * .3, .08, a + .2, .11, .03, '#9a6d3e', -.08); } else f(u, y, .07, .03, b, .03, F); };
+const hqWin = (P, f, ox, oz, ry, u, y, a, b, F, boards) => { f(u, y, .02, a + .1, b + .1, .05, F); f(u, y, .04, a, b, .04, '#26323a'); P.win(box(a - .06, b - .06, .02), M4(ox + Math.cos(ry) * u + Math.sin(ry) * .062, y, oz - Math.sin(ry) * u + Math.cos(ry) * .062, ry)); if (boards) { f(u, y - .02, .08, a + .2, .13, .03, '#8a6038', .12); f(u, y + b * .3, .08, a + .2, .11, .03, '#9a6d3e', -.08); } else f(u, y, .07, .03, b, .03, F); };
 const aerial = (P, x, y, z, h) => { cy(P, .025, .035, h, '#8f9aa6', x, y + h / 2, z); for (let i = 0; i < 3; i++) bx(P, .5 - i * .12, .02, .02, '#8f9aa6', x, y + h * (.6 + i * .14), z); P.win(new THREE.SphereGeometry(.05, 10, 6), M4(x, y + h + .04, z)); };
-const HQ3 = {
-  a: (P, w, d) => {   // an old fire station taken over: two storeys of red brick, one wide bay door with steel plates, boarded windows, a siren, sandbags on the roof
+const hqStation = (P, w, d) => {   // an old fire station taken over: two storeys of red brick, one wide bay door with steel plates, boarded windows, a siren, sandbags on the roof
     const oz = -.3, cw = w * .84, cd = d * .64, H = 2.75, fz = oz + cd / 2, BR = '#9a4a38', TR = '#d8cfbf'; P.doorX = -.45; bRoof = '#6a6f75';
     bx(P, cw + .16, .16, cd + .16, '#8a857a', 0, .08, oz); bx(P, cw, H, cd, BR, 0, H / 2, oz); bx(P, cw + .06, .1, cd + .06, TR, 0, 1.62, oz); bx(P, cw + .14, .16, cd + .14, TR, 0, H, oz); bx(P, cw - .1, .05, cd - .1, '#6a6f75', 0, H + .09, oz); for (const [x, z, a, c] of [[0, fz, cw + .14, .14], [0, oz - cd / 2, cw + .14, .14], [cw / 2, oz, .14, cd], [-cw / 2, oz, .14, cd]]) bx(P, a, .26, c, BR, x, H + .2, z); 
     const sides = [[0, fz, 0, cw], [cw / 2, oz, Math.PI / 2, cd], [0, oz - cd / 2, Math.PI, cw], [-cw / 2, oz, -Math.PI / 2, cd]].map(([x, z, ry, L]) => ({ f: faceP(P, x, z, ry), x, z, ry, L }));
@@ -2264,54 +2263,41 @@ const HQ3 = {
     W(F, 1.2, .95, .62, .6, 1); for (const u of [-1.35, -.55, .25]) W(F, u, 2.15, .5, .62, 0); hqSign(P, 1.28, 2.16, fz + .05, 1.25);
     for (const u of [-.75, .1]) W(R, u, 2.15, .5, .62, 0); W(R, -.75, .95, .5, .6, 1); R.f(.62, .85, .06, .5, .34, .1, '#b8322a'); R.f(.62, .85, .12, .3, .05, .02, TR); for (const u of [-1.2, 0, 1.2]) { W(B, u, 2.15, .5, .62, 0); W(B, u, .95, .5, .6, 1); } for (const u of [-.6, .6]) { W(L, u, 2.15, .5, .62, 0); W(L, u, .95, .5, .6, 1); }
     /* roof: a siren on a post, an aerial, a hatch and a low sandbag nest */ const y = H + .12; cy(P, .04, .05, .7, '#5f666e', 1.2, y + .35, oz + .5); P.put(new THREE.CylinderGeometry(.2, .06, .26, 18).rotateZ(Math.PI / 2), '#d8362c', M4(1.36, y + .78, oz + .5)); P.put(new THREE.CylinderGeometry(.06, .2, .26, 18).rotateZ(Math.PI / 2), '#d8362c', M4(1.04, y + .78, oz + .5)); aerial(P, -1.5, y, oz - .5, 1.5); bx(P, .6, .3, .5, '#8a9298', .1, y + .15, oz - .55); const S = { put: (g, c, m) => P.put(g, c, new THREE.Matrix4().makeTranslation(0, y, 0).multiply(m)) }; sandbags(S, -.55, fz - .3, 4, 0, 2);
-    sandbags(P, 1.35, fz + .42, 3, 0, 2); flag(P, -cw / 2 - .1, fz + .45, 3.0); },
-  b: (P, w, d) => {   // a field command post: a concrete ground floor with steel shutters, two steel cabins on top with a balcony, a big dish, solar panels and concrete barriers
-    const oz = -.3, cw = w * .84, cd = d * .62, H = 1.55, fz = oz + cd / 2, CO = '#a8aaa4', GR = '#5d6b4a'; P.doorX = 0; bRoof = '#7d858e';
-    bx(P, cw + .2, .14, cd + .2, '#85857e', 0, .07, oz); bx(P, cw, H, cd, CO, 0, H / 2, oz); bx(P, cw + .16, .14, cd + .16, '#8c8e88', 0, H, oz); for (let i = 1; i < 5; i++) for (const z of [fz, oz - cd / 2]) bx(P, .02, H - .1, .02, '#8f918a', -cw / 2 + i * cw / 5, H / 2, z); for (let i = 1; i < 4; i++) for (const x of [-1, 1]) bx(P, .02, H - .1, .02, '#8f918a', x * cw / 2, H / 2, oz - cd / 2 + i * cd / 4); for (const z of [fz, oz - cd / 2]) bx(P, cw + .01, .16, .015, '#d8a83a', 0, .3, z);
-    const f = faceP(P, 0, fz, 0), r = faceP(P, cw / 2, oz, Math.PI / 2), b = faceP(P, 0, oz - cd / 2, Math.PI), l = faceP(P, -cw / 2, oz, -Math.PI / 2);
-    f(0, .74, .04, .96, 1.36, .1, '#5a6066'); f(0, .7, .08, .76, 1.24, .08, '#3f4a3a'); f(0, 1.0, .13, .5, .16, .02, '#1f2528'); f(.27, .66, .14, .05, .2, .05, '#c9a640'); f(0, .05, .4, 1.2, .08, .6, '#9a958a'); hqSign(P, .98, 1.08, fz + .04, 1.0, '#3f4a3a');
-    const slit = (q, u) => { q(u, 1.0, .03, .74, .34, .05, '#5a6066'); q(u, 1.0, .05, .62, .2, .04, '#1f2528'); q(u, 1.2, .1, .8, .05, .2, '#5a6066'); }; slit(f, -1.25); for (const u of [-.65, .5]) slit(r, u); for (const u of [-1.1, .1, 1.2]) slit(b, u); slit(l, 0);
-    const y = H + .07, cab = (x, z, L, D, col) => { bx(P, L, 1.1, D, col, x, y + .55, z); bx(P, L + .06, .07, D + .06, '#4a5638', x, y + 1.13, z); const dk = '#' + new THREE.Color(col).multiplyScalar(.82).getHexString(); for (let i = 0; i < Math.round(L / .16); i++) for (const s of [-1, 1]) bx(P, .04, 1.0, .015, dk, x - L / 2 + (i + .5) * L / Math.round(L / .16), y + .55, z + s * D / 2); for (let i = 0; i < Math.round(D / .16); i++) for (const s of [-1, 1]) bx(P, .015, 1.0, .04, dk, x + s * L / 2, y + .55, z - D / 2 + (i + .5) * D / Math.round(D / .16)); };
-    cab(-.35, oz - .42, 2.7, 1.25, GR); cab(1.38, oz + .1, .95, 1.9, '#8a8f78'); for (const x of [-1.2, -.35, .5]) hqWin(P, faceP(P, 0, oz + .205, 0), 0, oz + .205, 0, x, y + .62, .46, .4, '#c8ccc0', 0); hqWin(P, faceP(P, 1.855, oz + .1, Math.PI / 2), 1.855, oz + .1, Math.PI / 2, 0, y + .62, .7, .4, '#c8ccc0', 0);
-    for (let i = 0; i < 9; i++) bx(P, .035, .42, .035, '#4a5056', -cw / 2 + .05 + i * .33, y + .21, fz + .02); bx(P, 2.72, .04, .05, '#4a5056', -cw / 2 + 1.36, y + .43, fz + .02);
-    for (const k of [0, 1]) { P.put(box(.86, .04, .62), '#26405e', M4(-1.0 + k * .95, y + 1.34, oz - .42, 0, .38)); P.put(box(.92, .03, .68), '#c8ccd0', M4(-1.0 + k * .95, y + 1.32, oz - .43, 0, .38)); } aerial(P, .72, y + 1.1, oz - .8, 1.3);
-    for (const [r0, r1, h, c, k] of [[.44, .12, .16, '#e8e6dc', 0], [.40, .40, .02, '#c4c6c2', .085]]) P.put(new THREE.CylinderGeometry(r0, r1, h, 26), c, M4(1.4, y + 1.5, oz + .2, .5, .95).multiply(M4(0, k, 0))); P.put(cyl(.02, .02, .34), '#5a6066', M4(1.4, y + 1.5, oz + .2, .5, .95).multiply(M4(0, .24, 0))); P.put(new THREE.SphereGeometry(.05, 10, 8), '#c8352c', M4(1.4, y + 1.5, oz + .2, .5, .95).multiply(M4(0, .42, 0))); cy(P, .04, .06, .3, '#5a6066', 1.38, y + 1.25, oz + .1);
-    for (const [x, ry] of [[-1.35, 0], [1.35, 0]]) { bx(P, 1.0, .2, .34, '#b4b6b0', x, .1, fz + .62, ry); bx(P, 1.0, .34, .16, '#b4b6b0', x, .36, fz + .62, ry); for (const k of [-.3, .1]) bx(P, .16, .3, .165, '#e8c33a', x + k, .36, fz + .62, ry); } flag(P, -cw / 2 - .1, fz + .5, 3.0, '#3f6e8a'); },
-  c: (P, w, d) => {   // a police station: pale walls with a blue band, glass front behind bars, a blue lamp over the door, a satellite dish, crash barriers
-    const oz = -.3, cw = w * .84, cd = d * .62, H = 2.6, fz = oz + cd / 2, WA = '#d9d4c6', BL = '#2f5f8f', GY = '#5a6066'; P.doorX = -.2; bRoof = '#6a7278';
-    bx(P, cw + .16, .16, cd + .16, '#8a857a', 0, .08, oz); bx(P, cw, H, cd, WA, 0, H / 2, oz); bx(P, cw + .04, .3, cd + .04, BL, 0, 1.52, oz); bx(P, cw + .16, .2, cd + .16, GY, 0, H, oz); bx(P, cw - .1, .05, cd - .1, '#8a9298', 0, H + .1, oz); bx(P, 1.5, .9, 1.1, WA, .85, H + .5, oz - .3); bx(P, 1.62, .12, 1.22, GY, .85, H + 1.0, oz - .3);
-    const sides = [[0, fz, 0], [cw / 2, oz, Math.PI / 2], [0, oz - cd / 2, Math.PI], [-cw / 2, oz, -Math.PI / 2]].map(([x, z, ry]) => ({ f: faceP(P, x, z, ry), x, z, ry })), [F, R, B, L] = sides, W = (q, u, y, a, b, bo) => hqWin(P, q.f, q.x, q.z, q.ry, u, y, a, b, GY, bo);
-    F.f(-.2, .72, .05, 1.16, 1.4, .1, GY); for (const k of [-1, 1]) { F.f(-.2 + k * .26, .68, .09, .48, 1.24, .06, '#9ab4c4'); F.f(-.2 + k * .26, .4, .13, .48, .1, .02, '#3a3e42'); F.f(-.2 + k * .06, .72, .14, .03, .4, .04, '#e8e2d4'); } F.f(-.2, 1.42, .3, 1.4, .1, .6, BL); F.f(-.2, .06, .42, 1.4, .12, .7, '#9a958a');
-    for (const k of [-1, 1]) { F.f(-.2 + k * .78, 1.12, .12, .05, .05, .2, '#3a3e42'); P.put(new THREE.SphereGeometry(.1, 14, 10), '#4f9fe0', M4(-.2 + k * .78, 1.12, fz + .24)); }
-    for (const u of [-1.4, 1.2]) W(F, u, .9, .66, .6, 'bars'); for (const u of [-1.4, -.2, 1.2]) W(F, u, 2.08, .66, .48, 0); for (const u of [-.7, .6]) { W(R, u, 2.08, .6, .48, 0); W(R, u, .9, .6, .6, 'bars'); W(L, u, 2.08, .6, .48, 0); W(L, u, .9, .6, .6, 'bars'); } for (const u of [-1.2, 0, 1.2]) { W(B, u, 2.08, .6, .48, 0); W(B, u, .9, .6, .6, 'bars'); } hqSign(P, .85, H + .52, oz + .28, 1.25, BL);
-    { const x = -1.2, z = oz - .1, y = H + .12; cy(P, .04, .06, .5, GY, x, y + .25, z); for (const [r0, r1, h, c, k] of [[.44, .12, .16, '#e8e6dc', 0], [.40, .40, .02, '#c4c6c2', .085]]) P.put(new THREE.CylinderGeometry(r0, r1, h, 26), c, M4(x, y + .62, z, .5, .95).multiply(M4(0, k, 0))); P.put(cyl(.02, .02, .34), '#5a6066', M4(x, y + .62, z, .5, .95).multiply(M4(0, .24, 0))); P.put(new THREE.SphereGeometry(.05, 10, 8), '#c8352c', M4(x, y + .62, z, .5, .95).multiply(M4(0, .42, 0))); } aerial(P, 1.35, H + 1.06, oz - .6, 1.2);
-    for (const x of [-1.45, 1.2]) { for (let i = 0; i < 3; i++) bx(P, .06, .5, .06, GY, x - .4 + i * .4, .25, fz + .72); bx(P, .95, .14, .05, '#e8e2d4', x, .46, fz + .76); for (let i = 0; i < 4; i++) bx(P, .12, .145, .055, '#c8352c', x - .36 + i * .24, .46, fz + .76); } sandbags(P, 1.3, fz + .4, 3, 0, 2); flag(P, -cw / 2 - .1, fz + .45, 3.2, BL); },
-};
+    sandbags(P, 1.35, fz + .42, 3, 0, 2); flag(P, -cw / 2 - .1, fz + .45, 3.0); };
 const B1 = { ...BUILD };
-const BMOCK = {
-  hq3: ['fort', (P, w, d) => HQ3[BM.has('hqb') ? 'b' : BM.has('hqc') ? 'c' : 'a'](P, w, d)],
-  scrapyard: ['scrap', (P, w, d) => {   // a real wreck at a survivor's size (owner, 24 Dec: "the car is way too small"): the car the garage has, on blocks, two wheels off, bonnet up, a crushed one flat on its roof; the teardown table in front
-    const K = .66, C = new THREE.Matrix4().compose(new THREE.Vector3(0, .1, -.5), new THREE.Quaternion(), new THREE.Vector3(K, K, K)), G2 = car2Geo(), q = (g, c, m) => P.put(g, c, C.clone().multiply(m)), I = new THREE.Matrix4(), col = '#a8452e';
-    q(G2.body.clone(), col, I); q(G2.cabin.clone(), '#2c3a42', I); q(G2.roof.clone(), col, I); q(G2.pillar.clone(), col, M4(-.25, 1.12, 0, 0, 0, -.06)); for (const [x, z] of [[-1.05, -.7], [1.1, -.7], [-1.05, .7]]) { q(G2.tyre.clone(), '#1f2023', M4(x, .34, z)); q(G2.hub.clone(), '#a7adb2', M4(x, .34, z)); }
-    q(box(.7, .05, 1.3), col, M4(1.02, 1.22, 0, 0, 0, .85)); q(box(.72, .1, 1.1), '#2a2622', M4(1.2, .88, 0)); q(box(.4, .26, .5), '#6a6f75', M4(1.18, .96, 0)); for (const z of [-.5, .5]) q(box(.06, .14, .3), '#f4eed8', M4(1.79, .66, z)); q(box(.22, .2, 1.5), '#3a3d42', M4(-1.78, .42, 0)); for (let i = 0; i < 3; i++) q(box(.5, .03, .4), ['#6a3f26', '#7a4a2a', '#5a3a28'][i], M4(-1.4 + i * .42, .91 + (i === 1 ? .52 : 0), (hash(i, 3) - .5) * .8, i)); q(box(.34, .3, .34), '#8c8478', M4(1.1, .1, .6));
-    const F = new THREE.Matrix4().compose(new THREE.Vector3(-.12, 1.0, -.52), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), .09), new THREE.Vector3(K * .92, K * .42, K * .92)), f = (g, c, m) => P.put(g, c, F.clone().multiply(m)); f(G2.body.clone(), '#3f6e8a', I); f(G2.cabin.clone(), '#26323a', I); f(G2.roof.clone(), '#3f6e8a', I); for (const z of [-.5, .5]) f(box(.06, .2, .3), '#6a6658', M4(1.79, .66, z));
-    B1.scrapyard({ put: (g, c, m) => P.put(g, c, new THREE.Matrix4().compose(new THREE.Vector3(.2, 0, .62), new THREE.Quaternion(), new THREE.Vector3(.72, .8, .6)).multiply(m)), win: () => 0 }, w, d);
-    P.put(new THREE.CylinderGeometry(.2, .2, .15, 22), '#1f2023', M4(-.95, .075, .72)); P.put(new THREE.CylinderGeometry(.2, .2, .15, 22), '#1f2023', M4(-.93, .225, .7)); }],
-  gym: ['gym', (P, w, d) => {   // the same gear on a pale boarded floor with a blue mat; plates and the bag in colour, so each thing can be told apart
-    const RE = { '#3a3c40': '#c2a070', '#2a2c30': '#9a7a4e', '#2a2a2e': '#4b5058', '#22252a': '#3f6e8a', '#4a5058': '#8a9298', '#5d6570': '#a4acb2', '#7a1f1c': '#c83a32', '#232325': '#33363a' };
-    B1.gym({ put: (g, c, m) => P.put(g, RE[c] || c, m), win: (g, m) => P.win(g, m) }, w, d); bx(P, w * .5, .012, d * .34, '#4f7f9a', -w * .16, .068, -d * .18); }],
-  tent: ['tent', (P, w, d) => B1.tent({ put: (g, c, m) => P.put(g, c, new THREE.Matrix4().makeScale(1.24, 1.28, 1.24).multiply(m)), win: (g, m) => P.win(g, new THREE.Matrix4().makeScale(1.24, 1.28, 1.24).multiply(m)) }, w, d)],
-  hq: ['tent', (P, w, d) => {   // the Camp: the big tent is a real command tent now, with the same small table, crates and flag
+const NEWB = {   /* owner, 24 Dec: Headquarters, the Scrapyard and the Camp */
+  hq3: hqStation,
+  scrapyard: (P, w, d) => {   // owner, 24 Dec ("maybe do other things for scrap other than car?"): no car; crushed metal cubes, a stack of tyres, a washing machine and a fridge, rusty barrels, pipes and roof sheets, and the teardown table in front
+    P.put(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2).scale(w * .46, 1, d * .46), '#6e5a45', M4(0, .012, 0));
+    /* bales from the crusher: dented blocks in old paint colours, strapped */
+    [[-.72, .24, -.78, '#a8452e', .06], [-.2, .24, -.82, '#3f6e8a', -.08], [-.48, .7, -.8, '#c8a23a', .12]].forEach(([x, y, z, c, r], n) => { bx(P, .46, .44, .44, c, x, y, z, r); const dk = '#' + new THREE.Color(c).multiplyScalar(.72).getHexString(); const cols = [dk, c, dk, '#9aa0a6', dk, '#8a5a3a']; for (let q = 0; q < 4; q++) for (let i = 0; i < 9; i++) { const a = r + q * Math.PI / 2, u = (hash(i + q * 11, n + 4) - .5) * .32, k = .215 + hash(i, q) * .02; P.put(box(.09 + hash(i, n + q) * .17, .04 + hash(n + q, i) * .08, .04), cols[i % 6], M4(x + Math.cos(a) * u + Math.sin(a) * k, y + (hash(i + q, n + 9) - .5) * .36, z - Math.sin(a) * u + Math.cos(a) * k, a + (hash(i, q + 3) - .5) * .3, 0, (hash(i + q, n + 2) - .5) * 1.6)); }
+      for (let i = 0; i < 6; i++) bx(P, .1 + hash(i, n) * .15, .04, .05 + hash(n, i) * .08, cols[(i + 2) % 6], x + (hash(i, n + 6) - .5) * .28, y + .21, z + (hash(i, n + 7) - .5) * .28, i, (hash(i, 8) - .5) * .3); for (const k of [-.13, .13]) bx(P, .03, .46, .46, '#3a3e42', x + k, y, z, r); });
+    /* roof sheets leaning on the bales, a bundle of pipes */
+    for (let i = 0; i < 3; i++) { const c = ['#8f9aa0', '#9a5a38', '#7d8a90'][i]; bx(P, .5, .95, .02, c, .2 + i * .1, .46, -.78 + i * .07, .1 * i, -.18, .06 * i); for (let k = -2; k < 3; k++) bx(P, .03, .95, .035, c, .2 + i * .1 + k * .1, .46, -.77 + i * .07, .1 * i, -.18, .06 * i); }
+    for (const [x, y] of [[0, .07], [.13, .07], [.26, .07], [.065, .18], [.195, .18]]) { cy(P, .06, .06, .95, y > .1 ? '#b0703a' : '#8a9298', -1.02 + x, y, -.02, 0, Math.PI / 2); cy(P, .035, .035, .02, '#26282b', -1.02 + x, y, .46, 0, Math.PI / 2); }
+    /* a stack of tyres, one more leaning on it */ for (let i = 0; i < 4; i++) tyreP(P, .85 + (hash(i, 3) - .5) * .06, .09 + i * .16, -.72 + (hash(i, 5) - .5) * .06); tyreP(P, .84, .27, -.38, .22);
+    /* a washing machine, and a fridge on its back with the door off */
+    { const x = -.42, z = -.12; bx(P, .42, .54, .4, '#e4e6e2', x, .29, z, .15); const m = (u, v, k) => M4(x + Math.cos(.15) * u + Math.sin(.15) * k, .29 + v, z - Math.sin(.15) * u + Math.cos(.15) * k, .15); P.put(box(.38, .08, .02), '#9ab0bc', m(0, .2, .2)); P.put(cyl(.13, .13, .03, 20).rotateX(Math.PI / 2), '#8a9298', m(0, -.04, .205)); P.put(cyl(.095, .095, .035, 20).rotateX(Math.PI / 2), '#26323a', m(0, -.04, .21)); P.put(cyl(.025, .025, .03, 10).rotateX(Math.PI / 2), '#3a3e42', m(.12, .2, .21)); }
+    { const x = .3, z = -.2; bx(P, .86, .3, .42, '#7fa89a', x, .17, z, -.1); bx(P, .76, .03, .33, '#dfe8e4', x, .325, z, -.1); bx(P, .03, .02, .33, '#a9b8b2', x + .12, .345, z, -.1); bx(P, .03, .12, .03, '#c8ccd0', x - .4, .38, z + .12, -.1, .4); }
+    drumP(P, .92, .16, '#9a4a2e'); drumP(P, .82, .72, '#3f6e8a', 1);
+    /* the teardown table */ B1.scrapyard({ put: (g, c, m) => { const e = m.elements; if (e[13] > .3 && e[14] < .2 && e[12] > -.16) P.put(g, c, new THREE.Matrix4().compose(new THREE.Vector3(-.42, 0, .74), new THREE.Quaternion(), new THREE.Vector3(.84, .82, .8)).multiply(m)); }, win: () => 0 }, w, d); jerry(P, -.9, .82, .3); for (let i = 0; i < 9; i++) P.put(lump(.05 + hash(i, 2) * .05, i * 5, .35), ['#6a6f75', '#8a5a3a', '#9a6a4a'][i % 3], M4((hash(i, 3) - .5) * 1.9, .05, .1 + hash(i, 5) * .85, i)); },
+  hq: (P, w, d) => {   // the Camp: the big tent is a real command tent now, with the same small table, crates and flag
     const x0 = -.35, z0 = -.55, tw = w * .66, td = d * .52, H = 1.95, S = shiftP(P, x0, z0); tentG(S, tw, td, '#c4ae84', { h: H, col2: '#b39c70' });
     for (const k of [-1, 1]) for (const j of [-1, 1]) guy(P, x0 + k * tw * .3, H * .4, z0 + j * td * .42, x0 + k * (tw * .5 + .22), z0 + j * td * .56);
     for (let i = 1; i < 5; i++) for (const k of [-1, 1]) P.put(box(.02, .035, td), '#9a8458', M4(x0 + k * tw * .5 * i / 5, H * (1 - i / 5) + .03, z0, 0, 0, -k * Math.atan2(H, tw / 2)));
     const Q = shiftP(P, 0, 0); const tx = 1.35, tz = 1.0; bx(Q, .6, .04, .4, '#8a6038', tx, .5, tz); for (const k of [-1, 1]) for (const j of [-1, 1]) bx(Q, .04, .5, .04, '#5a3b23', tx + k * .26, .25, tz + j * .16); bx(Q, .34, .01, .24, '#e8dcb8', tx - .08, .525, tz, .2); bx(Q, .14, .1, .1, '#3a3e42', tx + .18, .57, tz - .06); cy(Q, .005, .005, .3, '#3a3e42', tx + .22, .75, tz - .06);
-    crates(P, -1.75, 1.35, 2); jerry(P, -1.15, 1.6, .3); flag(P, 1.95, -.9, 3.0); P.put(cyl(.16, .2, .1, 14), '#8c8478', M4(1.95, .05, -.9)); }],
+    crates(P, -1.75, 1.35, 2); jerry(P, -1.15, 1.6, .3); flag(P, 1.95, -.9, 3.0); P.put(cyl(.16, .2, .1, 14), '#8c8478', M4(1.95, .05, -.9)); },
+};
+const BMOCK = {
+  gym: ['gym', (P, w, d) => {   // the same gear on a pale boarded floor with a blue mat; plates and the bag in colour, so each thing can be told apart
+    const RE = { '#3a3c40': '#c2a070', '#2a2c30': '#9a7a4e', '#2a2a2e': '#4b5058', '#22252a': '#3f6e8a', '#4a5058': '#8a9298', '#5d6570': '#a4acb2', '#7a1f1c': '#c83a32', '#232325': '#33363a' };
+    B1.gym({ put: (g, c, m) => P.put(g, RE[c] || c, m), win: (g, m) => P.win(g, m) }, w, d); bx(P, w * .5, .012, d * .34, '#4f7f9a', -w * .16, .068, -d * .18); }],
   floodlight: ['flood', (P, w, d) => {   // bigger lamp heads with a pale lens and a hood, so it reads as a light by day too
     B1.floodlight(P, w, d); const H = 2.8; bx(P, .5, .06, .5, '#8a9298', 0, H + .06, 0); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, c = Math.sin(a), e = Math.cos(a); bx(P, .52, .4, .14, '#c8a23a', c * .36, H + .12, e * .36, a, .12); bx(P, .44, .32, .03, '#fbf4d2', c * .44, H + .11, e * .44, a, .12); for (const k of [-.11, .11]) bx(P, .02, .32, .035, '#a89a68', c * .445 + e * k, H + .11, e * .445 - c * k, a, .12); } }],
 };
+if (LOOK2) Object.assign(BUILD, NEWB);
 if (LOOK2) for (const k in BMOCK) { const [f, fn] = BMOCK[k], old = BUILD[k]; BUILD[k] = (P, w, d) => (bm(f) ? fn : old)(P, w, d); }
-if (LOOK2) for (const k in BACKS) { const old = BUILD[k]; BUILD[k] = (P, w, d) => { old(P, w, d); if (bm('back')) BACKS[k](P, w, d); }; }
+if (LOOK2) for (const k in BACKS) { const old = BUILD[k]; BUILD[k] = (P, w, d) => { old(P, w, d); BACKS[k](P, w, d); }; }
 window.ZBM = { set: (l) => { BM.clear(); for (const k of (l || '').split(',').filter(Boolean)) BM.add(k); for (const v of bGroups.values()) v.key = ''; for (const [j, e] of siteMeshes) { scene.remove(e.g); if (e.model) scene.remove(e.model); siteMeshes.delete(j); } } };
 let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
@@ -2325,8 +2311,13 @@ function syncDoors() {   /* 3D.28: the game's door point (where survivors enter)
     if (P.doorX !== undefined) D.door = [D.w / 2 + P.doorX / T, D.h - .35];
   }
 }
+/* a wreck keeps the building's real size: a piece that fell over the edge is pushed back inside the building's own squares, instead of the whole wreck being shrunk */
+function keepIn(P, w, d) {
+  const hw = w / 2 - .05, hd = d / 2 - .05; for (const c in P.p) for (const g of P.p[c]) { const b = pieceBox(g), lx = b.max.x - b.min.x, lz = b.max.z - b.min.z, kx = Math.min(1, 2 * hw / lx), kz = Math.min(1, 2 * hd / lz); if (kx < 1 || kz < 1) { g.scale(kx, 1, kz); g.computeBoundingBox(); }
+    const q = g.boundingBox, dx = Math.max(0, -hw - q.min.x) - Math.max(0, q.max.x - hw), dz = Math.max(0, -hd - q.min.z) - Math.max(0, q.max.z - hd); if (dx || dz) g.translate(dx, 0, dz); }
+}
 function makeBuilding(b, stage = -1) {
-  bRuin = b.burnt && bm('ruin') ? (b.wrecked ? 1 : 2) : 0; bStage = stage; bRoof = '';
+  bRuin = b.burnt && LOOK2 ? (b.wrecked ? 1 : 2) : 0; bStage = stage; bRoof = '';
   try { return makeBuilding0(b); } finally { bRuin = 0; bStage = -1; }
 }
 function makeBuilding0(b) {
@@ -2336,7 +2327,7 @@ function makeBuilding0(b) {
   } else if (glbB[b.type]) {
     const m = glbB[b.type], t = m.scene.clone(); t.scale.setScalar(Math.min(w / m.sx, d / m.sz) * .95); g.add(t);
   } else {
-    const P = new Parts(); (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); if (bRuin) ruinParts(P, w, d); else if (bStage >= 0) stageParts(P); P.build(g, .028);
+    const P = new Parts(); (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); if (bRuin) { ruinParts(P, w, d); keepIn(P, w, d); } else if (bStage >= 0) stageParts(P); P.build(g, .028);
     if (LOOK2 && b.type === 'turbine' && !bRuin && bStage < 0) { const R = new Parts(), rg = new THREE.Group(); turbineRotor(R, 0, 0, 0); R.build(rg, .02); rg.position.set(0, 3.9, .3); rg.userData.a0 = Math.random() * 6; g.add(rg); g.userData.rotor = rg; }   /* owner 19 Dec: "For the Wind Turbine, it should be swinging" */
     if (LOOK2) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z), g.userData.rotor ? Math.min(w, d) / 2 / 1.56 : 1); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
   }
@@ -2373,13 +2364,13 @@ const siteMeshes = new Map();
 const dustT = lightTex(false), dustMat = new THREE.SpriteMaterial({ map: dustT, color: 0xd8c4a0, transparent: true, depthWrite: false, opacity: .6 });
 function makeSite(st, upg) {
   const W = st.w * T, D = st.h * T, cx = (st.x + st.w / 2) * T, cz = (st.y + st.h / 2) * T, g = new THREE.Group(), wood = toon('#b98a56'), dark = toon('#8a5f36');
-  const plot = new THREE.Mesh(new THREE.PlaneGeometry(W + .3, D + .3).rotateX(-Math.PI / 2), toon('#9c7444')); plot.position.y = .015; plot.receiveShadow = true; g.add(plot);
+  const plot = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2), toon('#9c7444')); plot.position.y = .015; plot.receiveShadow = true; g.add(plot);
   const pole = new THREE.CylinderGeometry(.045, .05, 2.3, 6).translate(0, 1.15, 0), H = 2.3;
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const m = new THREE.Mesh(pole, wood); m.position.set(sx * (W / 2 - .05), 0, sz * (D / 2 - .05)); m.castShadow = true; g.add(m); addHull(m, .018); }
-  for (const y of [.85, 1.7]) for (const [len, rx, px, pz] of [[W, 0, 0, -D / 2 + .05], [W, 0, 0, D / 2 - .05], [D, 1, -W / 2 + .05, 0], [D, 1, W / 2 - .05, 0]]) {
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const m = new THREE.Mesh(pole, wood); m.position.set(sx * (W / 2 - .08), 0, sz * (D / 2 - .08)); m.castShadow = true; g.add(m); addHull(m, .018); }
+  for (const y of [.85, 1.7]) for (const [len, rx, px, pz] of [[W - .06, 0, 0, -D / 2 + .08], [W - .06, 0, 0, D / 2 - .08], [D - .06, 1, -W / 2 + .08, 0], [D - .06, 1, W / 2 - .08, 0]]) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(len, .07, .09), y > 1 ? wood : dark); b.position.set(px, y, pz); if (rx) b.rotation.y = Math.PI / 2; b.castShadow = true; g.add(b); addHull(b, .015); }
-  const diag = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(W, .85), .05, .06), dark); diag.position.set(0, .43, D / 2 - .05); diag.rotation.z = Math.atan2(.85, W); g.add(diag);
-  for (let i = 0; i < 3; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(.9, .07, .22), i % 2 ? dark : wood); pl.position.set(W / 2 + .35, .04 + i * .075, D / 2 - .2 - i * .03); pl.rotation.y = .2 * i; pl.castShadow = true; g.add(pl); addHull(pl, .012); }
+  const diag = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(W, .85) - .1, .05, .06), dark); diag.position.set(0, .43, D / 2 - .08); diag.rotation.z = Math.atan2(.85, W); g.add(diag);
+  for (let i = 0; i < 3; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(.9, .07, .22), i % 2 ? dark : wood); pl.position.set(W / 2 - .62, .04 + i * .075, D / 2 - .3 - i * .03);   /* on the plot, not beside it (owner, 24 Dec: "are all the building still within the grid?") */ pl.rotation.y = .2 * i; pl.castShadow = true; g.add(pl); addHull(pl, .012); }
   g.position.set(cx, 0, cz); scene.add(g);
   if (upg) { plot.visible = false; return { g, model: null, puffs: [], next: 0, upg: true }; }   // V3D.23: an upgrade gets scaffolding round the working building
   const model = makeBuilding(st, 0); scene.add(model);
