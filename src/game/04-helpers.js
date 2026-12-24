@@ -144,9 +144,9 @@ function morningCard() {
   const joined = S.sv.filter((q) => !L.ids.includes(q.id)).map((q) => q.name), hurt = S.sv.filter((q) => q.hp < q.max * .6).map((q) => q.name);
   const dmgB = world.buildings.filter((b) => b.max && b.hp < b.max).length;
   const rows = [`🧟 Walkers stopped: ${k}`, `🏚 Buildings damaged: ${dmgB}${L.dmg ? ` (${L.dmg} damage)` : ''}`, `🩹 Hurt: ${hurt.length ? hurt.join(', ') : 'nobody'}`];
-  if (lost) rows.push(`🕯 Lost: ${lost}`); if (joined.length) rows.push(`👋 Joined: ${joined.join(', ')}`);
+  if (lost) rows.push(`🕯 Lost: ${(S.fallen || []).slice(-lost).map((f) => f.name).join(', ')}`); if (joined.length) rows.push(`👋 Joined: ${joined.join(', ')}`);
   { const sad = S.sv.filter((q) => q.resident && (q.sat || 0) < 15).sort((a, b) => (a.sat || 0) - (b.sat || 0)); if (sad.length) rows.push(`💔 Unhappy: ${sad.slice(0, 2).map((q) => `${q.name} ${moodLine(q)}`).join('; ')}${sad.length > 2 ? ` and ${sad.length - 2} more` : ''}`); }   /* 3D.168 */
-  const quip = lost ? 'We light a candle and get back to work.' : hurt.length ? 'Bandages first, breakfast second.' : dmgB ? "Grab a hammer, we've got things to fix." : k === 0 ? 'Quiet night. Suspiciously quiet. Enjoy it.' : 'Not a scratch on anyone. The tea is still terrible.';   /* 3D.161 it said "Not a scratch" under a list of hurt people */
+  const quip = lost ? 'We light a candle and get back to work.' : hurt.length ? 'Bandages first, breakfast second.' : dmgB ? "Grab a hammer, we've got things to fix." : k === 0 ? 'Quiet night. Suspiciously quiet. Enjoy it.' : S.sv.some((q) => q.hp < q.max * .9 || q.fever || q.wounded) ? 'Everyone is still here. That counts as a good night.' : 'Not a scratch on anyone. The tea is still terrible.';   /* 3D.161 it said "Not a scratch" under a list of hurt people */
   memMorning(L, k, lost, joined);   /* 3D.392: the night's moments for Memories */
   const made = phoneOn() && madeIt(k);   /* 3D.407: the first morning, "You made it" first */
   if (phoneOn()) { showEventPopup({ title: 'Last night', report: morningReport(L, k, lost, joined, hurt, dmgB, quip), buttons: [{ label: made ? 'Open the map' : 'Good morning', rec: !!made, fn: made ? () => openMapSoon() : undefined }] }); memWeek(); return; }   /* 3D.381; 3D.392 a week's Memories after the report */
@@ -160,7 +160,8 @@ function morningCard() {
 function memAdd(k, t, sub, o) { S.mem = S.mem || []; S.mem.push(Object.assign({ d: S.day, k, t, s: sub || '' }, o || {})); if (S.mem.length > 160) S.mem.splice(0, S.mem.length - 160); }
 function memMorning(L, k, lost, joined) {
   try { S.memN = S.memN || []; const best = Object.entries(L.by || {}).sort((a, b) => b[1] - a[1])[0]; S.memN.push({ d: L.day != null ? L.day : S.day - 1, k, id: best ? +best[0] : null, n: best ? best[1] : 0 }); if (S.memN.length > 60) S.memN.splice(0, S.memN.length - 60);
-    for (const nm of joined) { const q = S.sv.find((x) => x.name === nm); memAdd('joined', `${nm} joined`, q ? q.job : '', { id: q ? q.id : null }); }
+    { const ids = allIds(), knew = S.memPpl || ids.filter((id) => { const q = S.sv.find((x) => x.id === id); return !q || (S.day <= 2 ? !!HV_CAST[q.name] : !joined.includes(q.name)); });   /* 24 Dec: only people who came between 20:00 and 06:00 were counted ("0 joined" in a week with four) */
+      for (const q of S.sv) if (!knew.includes(q.id) && !(q.parents || []).length) memAdd('joined', `${q.name} joined`, q.job, { id: q.id }); S.memPpl = ids; }
     for (const f of (S.fallen || []).slice(-lost)) if (lost) memAdd('lost', f.name, `${f.job || ''}${f.l ? ' · level ' + f.l : ''}`);
     S.memKinds = S.memKinds || null; const kinds = [...new Set(world.buildings.filter((b) => !b.burnt && !b.upg && DEFS[b.type]).map((b) => b.type))];
     if (S.memKinds) { for (const t of kinds) if (!S.memKinds.includes(t)) { S.memKinds.push(t); memAdd('build', `First ${DEFS[t].name}`, '', { b: t }); } } else S.memKinds = kinds;
@@ -176,7 +177,7 @@ function memSlides(w) {
   sl.push({ k: 'end', t: `Week ${w}`, s: '', rows: [[`${S.sv.length}`, 'people'], [`${world.buildings.filter((b) => !b.burnt).length}`, 'buildings'], [`${kills}`, 'put down'], [`${joined}`, 'joined']], joke: ['Same time next week. Bring snacks.', 'Nobody looked at the camera. Classic.', 'Filed under: we\'re still here.', 'Photos by whoever was holding the torch.'][w % 4] });
   return { w, sl };
 }
-function memWeek() { const w = Math.floor((S.day - 1) / 7); if (!phoneOn() || w < 1 || S.memShown === w) return; S.memShown = w; const W = memSlides(w); if (W.sl.length < 4) return; showEventPopup({ title: 'Memories', mem: W, buttons: [{ label: 'Close' }] }); }
+function memWeek() { const w = Math.floor((S.day - 1) / 7); if (!phoneOn() || w < 1 || S.memShown === w || townBusy()) return;   /* in a fight it waits for the next morning */ S.memShown = w; const W = memSlides(w); if (W.sl.length < 4) return; showEventPopup({ title: 'Memories', mem: W, buttons: [{ label: 'Close' }] }); }
 const MEM_TINT = { cover: ['#4a82c8', '#2b4f80'], joined: ['#c75f80', '#7a3550'], lost: ['#5a5f6a', '#2c2f36'], level: ['#cf9a3d', '#7d5a1c'], ally: ['#4f9c5e', '#2b5a34'], banner: ['#cb7a42', '#7a4520'], build: ['#cb7a42', '#6e3f1d'], night: ['#3c4b7a', '#151b30'], end: ['#8373bd', '#3f3570'] };
 const MEM_SIGN = { cover: 'town', level: 'town', build: 'build', joined: 'people', ally: 'moMsg', banner: 'explore', end: 'moMem' };
 function memPic(x) {
@@ -216,7 +217,7 @@ function morningReport(L, k, lost, joined, hurt, dmgB, quip) {
   const bars = per.length ? `<div class="rpBars">${per.map((v, i) => `<i style="height:${v ? Math.max(6, Math.round(v / mx * 100)) : 2}%" title="${(20 + i) % 24}:00 · ${v}"></i>`).join('')}</div><div class="rpAx"><span>20:00</span><span>00:00</span><span>06:00</span></div>` : '';
   const row = (ic, t, v, dt, cls) => `<div class="phR rpR${dt ? ' rpT' : ''}" ${dt ? 'role="button"' : ''}><span class="rpI">${ic}</span><span class="tx"><b>${t}</b>${dt ? `<small class="dt">${esc(dt)}</small>` : ''}</span><span class="v ${cls || ''}">${v}</span></div>`;
   const sad = S.sv.filter((q) => q.resident && (q.sat || 0) < 15);
-  let rows = (hurt.length ? row('🩹', 'Hurt', hurt.length, hurt.join(', '), 'bad') : '') + (lost ? row('🕯', 'Lost', lost, '', 'bad') : '') + (joined.length ? row('👋', 'Joined', joined.length, joined.join(', '), 'good') : '')
+  let rows = (hurt.length ? row('🩹', 'Hurt', hurt.length, hurt.join(', '), 'bad') : '') + (lost ? row('🕯', 'Lost', lost, (S.fallen || []).slice(-lost).map((f) => f.name).join(', '), 'bad') : '') + (joined.length ? row('👋', 'Joined', joined.length, joined.join(', '), 'good') : '')
     + (dmgB ? row('🏚', 'Damaged', `${dmgB} building${dmgB > 1 ? 's' : ''}`, '', 'bad') : '') + (sad.length ? row('💔', 'Unhappy', sad.length, sad.map((q) => q.name).join(', '), 'bad') : '');
   if (!rows) rows = row('✓', 'Everyone safe', '', '', 'good');
   const st = L.st, d = st ? [['food', '🥕'], ['water', '💧'], ['wood', '🪵'], ['mat', '⚙']].map(([key, ic]) => [ic, Math.round((S[key] || 0) - (st[key] || 0))]).filter(([, v]) => v) : [];

@@ -85,7 +85,7 @@ function hbAvoid(s, w) { if (!hb()) return false; const b = s.pers && s.pers.bad
 /* 11: work and each other */
 function hbWorkMul(s) { if (!hb() || s.mode !== 'work' || !s.facility) return 0; return S.sv.some((q) => q !== s && q.mode === 'work' && q.facility === s.facility && hbFriend(s, q)) ? .05 : 0; }
 function hbHour() {   /* once a game hour, after persHour */
-  if (!hb()) return; const h = S.hour % 24; hbThanks(); if (h >= 18 && h <= 21) hbComfort(); if (h === 2) hbNightmare(); if (h === 7) spotlight();
+  if (!hb()) return; const h = S.hour % 24; hbThanks(); if (h >= 18 && h <= 21) hbComfort(); if (h === 2) hbNightmare(); if (h >= 7 && h <= 11 && S.spotTry !== S.day && !townBusy()) { S.spotTry = S.day; if (!((S.griefUntil || 0) > nowH())) spotlight(); }   /* 24 Dec: not in the middle of a fight, and not while the town mourns */
   /* teach: an experienced worker and a newer one on the same job */
   for (const s of S.sv) { if (s.mode !== 'work' || !s.facility) continue; const t = S.sv.find((q) => q !== s && q.mode === 'work' && q.facility === s.facility && (q.mastery || 0) >= (s.mastery || 0) + 30); if (t) { gainXp(s, 1); if (rnd() < .25) { emote(t, '📘', 80); emote(s, '💡', 80); } } }
   /* food short: share or grumble */
