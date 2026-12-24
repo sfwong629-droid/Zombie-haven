@@ -603,3 +603,12 @@ Bot: `tools/balance/deeds_bot.js` on top of `ap.js` (does the deeds, picks the g
 - Bot at its own pace: level 5 at about 25 minutes of play, level 7 at 77 to 122, level 8 at 131 to 152. Its nights are mostly clean and 0 to 2 people died, but it often has only one of the two deeds, so it is slow from level 7.
 - Fast player (two deeds within two game days of every level, from the day-20 saves): level 20 after about 7 hours in the one town that got there (day 65, 33 people, 5 dead). The second was at level 17 when stopped. The third, already down to 4 people at level 14, died out at level 16.
 - Per person per night a fast town goes down about 0.4 to 0.5 times at levels 15 to 17, against 0.1 to 0.35 under the timers at levels 9 to 15. So rushing is roughly twice as rough from level 14. The level screen says so when the bar is full and the last three nights were hard (`nightsHard`); the choice stays the player's.
+- **Why the weak town died, and the breather (24 Dec).** Not the horde's size: with raiders and leftover zombies inside, the rescuers went down one by one over about a day (levels 12 to 14). Waiting to level up until the town looked ready did not help (1 of 2 such towns still died out). Eight fast towns from three day-30 saves, 15 game days each:
+
+| | Lost people | Went down | Towns that collapsed (8 or more lost) |
+| --- | --- | --- | --- |
+| As built | 41 | 579 | 2 |
+| Hordes and nights 40% smaller for 3 days after a level-up | 27 | 461 | 1 |
+| Breather when half the town is down (`halfDownWatch`, HALF_DOWN) | 13 | 448 | 0 |
+
+  The breather: no new zombies or raiders for a game day, boss night, day horde and raids wait 1.5 days, raiders in town run, at most once in 3 game days. Bot towns, so a real player's numbers will differ. Check: `tools/qa/breather_check.js`. Status: recommended to the owner on a card, waiting for the answer.
