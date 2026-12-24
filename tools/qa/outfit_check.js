@@ -12,7 +12,7 @@ const OUTFITS = [['firecoat', true], ['jacket', false], ['hoodie', false], ['lea
   const b = await Q.launch(), shots = [];
   for (const sex of (process.env.OC_SEX || 'mf').split('')) for (const [w, h] of SIZES.filter(([w]) => !process.env.OC_W || process.env.OC_W.split(',').includes(String(w)))) {   /* 3D.520 both sexes */
     const SX = sex === 'f' ? 'F' : 'M';
-    const p = await Q.page(b, { w, h, look: '', expose: 'ui' }); await Q.newGame(p); await Q.clearCards(p);
+    const p = await Q.page(b, { w, h, look: '', expose: 'ui' }); await Q.newGame(p); await Q.clearCards(p); await p.waitForFunction(() => !ZH3D.armorsReady || ZH3D.armorsReady(), null, { timeout: 120000 }); await Q.clearCards(p);
     const who = await p.evaluate((sx) => { const S = ZH.S, q = S.sv.find((v) => v.hp > 0 && (sx === 'f') === !!ZH3D.isFem(v)); if (!q) return null; for (const v of S.sv) if (v !== q) v.w = { x: q.w.x + 30, y: q.w.y + 30 }; S.z.length = 0; q.eq = q.eq || {}; q.eq.armor = null; q.eq.weapon = 'bat'; return { id: q.id, name: q.name, founder: !!q.founder }; }, sex);
     ck(!!who, SX + w + ': a ' + (sex === 'f' ? 'female' : 'male') + ' survivor exists'); if (!who) { await p.close(); continue; }
     const get = () => p.evaluate((id) => ZH3D.outfitOf(ZH.S.sv.find((v) => v.id === id)), who.id);
