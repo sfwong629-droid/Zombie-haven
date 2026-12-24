@@ -11,6 +11,7 @@ function addLoot(loot, why) {   // into the stockpile, within caps
   for (const [k, v] of Object.entries(loot || {})) { if (!v) continue; const cap = k === 'food' || k === 'water' ? supplyCap() : resCap(k); const got = Math.max(0, Math.min(v, cap - (S[k] || 0))); S[k] = (S[k] || 0) + got; spill(k, v - got, why || ''); if (ECO.cur && ECO.cur[k]) flow(k, why, got); }
 }
 let revealCss = false;
+let rvShut = -1e9;   /* when the last one was closed: a card lying under it starts its own hold then */
 function lootReveal(o) {   // { title, sub, entries, note, best }: cards flip in one at a time; rare ones shine
   if (!revealCss) { revealCss = true; const st = document.createElement('style'); st.textContent = `
 #lootRev{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(30,20,12,.55);animation:lrFade .25s}
@@ -39,7 +40,7 @@ function lootReveal(o) {   // { title, sub, entries, note, best }: cards flip in
     + (o.note ? `<div class="lrNote">${o.note}</div>` : '') + `<button id="lrOk">Collect</button></div>`;
   document.body.appendChild(el); if (window.ZHIcons) ZHIcons.swap(el);
   E.forEach((e, i) => setTimeout(() => SFX(RARITY[e.rar].o >= 2 ? 'chime' : 'coin'), (i * step + .2) * 1000));
-  el.querySelector('#lrOk').onclick = () => { el.remove(); SFX('reward'); if (o.onClose) o.onClose(); };
+  el.querySelector('#lrOk').onclick = () => { el.remove(); rvShut = performance.now(); SFX('reward'); if (o.onClose) o.onClose(); };
 }
 /* 3D.227 (owner, 19 Nov; U42, W128, W131): the Inventory. The backpack chip on the resource bar opens it (it replaces the old Stash
    screen). Tabs: Gear (spare weapons, clothing, hats and extras as an icon grid, six to a row (3D.231), with empty slots so it reads as an
@@ -484,5 +485,5 @@ function expFinish(recalled) {
   note('routine', `Squad back from ${d.name}: ${tot.length ? tot.join(', ') : 'nothing found'}` + (t.lost.length ? ` · lost ${t.lost.join(', ')}` : '') + (t.members.some((m) => m.hp <= 0) ? ` · ${t.members.filter((m) => m.hp <= 0).map((m) => m.name).join(', ')} carried home` : '') + '.');
   S.lastTrip = { dest: t.dest, risk: t.risk, loot: t.loot, lost: t.lost.slice(), recalled: !!recalled, recruit: recruit && recruit.name };
   if (!recalled && t.stage >= EXP_STAGES && t.members.some((m) => m.hp > 0)) paperTrip(t.dest, t.members.map((m) => m.name));   /* 3D.427: maybe a paper came home (W282) */
-  vehReturn(t); S.trip = null; autoStaff(); if ((!window.ZH_NO_REVEAL)) lootReveal({ title: 'EXPEDITION BACK', sub: `${d.icon} ${d.name} · ${rk.label} risk`, entries: lootEntries(t.loot, t.items), note: body }); else showEventPopup({ title: 'EXPEDITION REPORT', text: `<b>${d.name}</b> · ${rk.label} risk<br>${body}`, gains: tot.length ? '+' + tot.join(' · +') : 'Nothing found' }); saveGame(); ui(); expTick();
+  vehReturn(t); S.trip = null; autoStaff(); if ((!window.ZH_NO_REVEAL)) lootReveal({ title: 'EXPEDITION BACK', sub: `${d.icon} ${d.name} · ${rk.label} risk`, entries: lootEntries(t.loot, t.items), note: body }); else showEventPopup({ title: 'EXPEDITION REPORT', text: `<b>${d.name}</b> · ${rk.label} risk<br>${body}`, gains: tot.length ? '+' + tot.join(' · +') : 'Nothing found' }); for (const m of t.lostSv || []) obitAdd(m, 'lost on a trip to ' + d.name, { trip: d.name }); saveGame(); ui(); expTick();
 }
