@@ -3453,7 +3453,7 @@ const MOB_LVL = [0, 16, 24, 56, 64, 64, 64, 76, 88, 100, 112, 150, 170, 190, 210
 /* 3D.616 (early-game balance, 20 Dec, tools/balance/early_dec20; owner, 22 Dec: "Start and make it go live"): levels 3 to 5 bring 56, 64 and 64 (were 32, 40, 48; level 6 has 64 too). With the crowd fix of 3D.615 on, 48 and 56 still left a level 3 boss night at about 0.4 people knocked down. Level 3 was too easy: a level 3 town lost nobody, even with the player doing nothing. */
 /* the first boss night of a town (24 Dec; owner: "The first boss night was tough"): it was meant to be a small one (3D.299: at most 24 zombies, the gentle boss), but most towns are level 3 by day 4
    and 3D.616 gave level 3 a horde of 56 and the full-strength boss. Now it is at most a level 2 boss night (24 zombies, the gentler boss); from the second one on it is the level's own. Studies can set ZH_BAL.first = 0. */
-const bossLvl = () => (((window.ZH_BAL || {}).first ?? 1) && (S.lvl || 1) <= 5 && (S.bossDay == null || S.firstBoss === S.day) ? Math.min(2, S.lvl || 1) : S.lvl || 1);
+const bossLvl = () => (((window.ZH_BAL || {}).first ?? 1) && (S.bossDay == null ? (S.lvl || 1) <= 5 : S.day - S.firstBoss <= 1) ? Math.min(2, S.lvl || 1) : S.lvl || 1);
 const bossMob = () => MOB_LVL[Math.max(1, Math.min(MOB_LVL.length - 1, bossLvl()))];
 const mobGap = () => Math.max(20, Math.min(BIG_HORDE.gap, Math.floor(4500 / Math.max(1, S.mobLeft0 || 1))));
 function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * (bossLvl() >= 3 && bossLvl() <= 5 ? BIG_HORDE.hp1 : BIG_HORDE.hp))); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
@@ -3463,7 +3463,7 @@ function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5)
    A boss that is not the level's boss night (a crisis, a faction's boss, the last stand) still arrives with its group, as before. */
 const BOSS_LAST = { share: 2 / 3, hours: 2 };
 function hordeStart() {
-  if (S.bossDay == null) S.firstBoss = S.day;
+  if (S.bossDay == null && (S.lvl || 1) <= 5) S.firstBoss = S.day;
   const side = bcSide(), col = bcStart(side), a = col || dhPoint(side), mob = bossMob(), first = Math.max(1, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* W307 step 1: from the named side, as one packed column (10f-boss-column.js) */   /* Balance chat, 5 Dec (fix C): the first group counts who already stands, as every later one has since 3D.274 (boss nights stood 70 to 76 at level 11 and up) */ S.mobAt = [a[0], a[1]]; if (col) bcQueue(first); else for (let i = 0; i < first; i++) mobZombie(a);
   S.vanguard = { mob, left: mob - first, until: nowD() + BOSS_LAST.hours / 24 }; S.mobLeft0 = mob - first; S.mobLeft = 0; lureFire(); SFX('boss'); banner('☠ THE HORDE IS HERE');
   note('critical', `A horde of ${mob} zombies is coming down the ${bcSideName[side]} road. Something big walks behind it.`, { key: 'boss', icon: '☠', log: `A horde of ${mob} zombies comes at the Haven from the ${bcSideName[side]}. Its leader walks behind it.`, threats: true, live: () => !!S.vanguard }); S.alert = 2400;
@@ -3635,7 +3635,7 @@ function zai0(z) {
     if (leapStart(z, wl)) return;   /* 3D.453 the Leaper clears a Wood Fence or a Gate */
     if (digStart(z, wl)) return;   /* 3D.540 the Digger goes under it */
     if (chLetGo(z)) return;   /* 10i-chase: the person it was after has moved on */
-    if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = z._zap = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ if (wl.spk && !z.human) { const k = Wd.WALL_DEFS.spk.dmg; z.hp -= k; z.hitT = 9; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) S.trapKills = (S.trapKills || 0) + 1; zNum(z, null, k, '', '#ffcf6a', 40); }   /* Wall Spikes: every blow on the wall costs the zombie */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
+    if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = z._zap = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ if (wl.spk && !z.human) { const k = Wd.WALL_DEFS.spk.dmg; z.hp -= k; z.hitT = 9; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } zNum(z, null, k, '', '#ffcf6a', 40); }   /* Wall Spikes: every blow on the wall costs the zombie */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
       if (wl.hp <= 0) wallBroken(wl); }
     let best = null, bd = 1.1; for (const s of S.sv) if (!farOff(s.w, z.w, bd) && s.hp > 0 && !svDH(s.mode)) {   /* 3D.566: someone just across the wall it is breaking is not a reason to stop */ const dd = dist(s.w, z.w); if (dd < bd && !insideBuilding(s) && !boxHid(s) && !wallSplit(z.w, s.w)) { bd = dd; best = s; } }
     if (best) { z.target = best; z.mode = 'zchase'; z.wallT = null; z.path = null; } return;
@@ -3913,12 +3913,12 @@ function setEdgeType(ex, type) { if (type === 'spk') { ex.spk = 1; return; } if 
 const edgeUpgrades = (ex, type) => { if (type === 'spk') return !ex.spk; const wd = Wd.WALL_DEFS[type], od = Wd.WALL_DEFS[ex.type]; return (type === 'gate' && ex.type !== 'gate') || (!!wd.lvl && !!od.lvl && wd.lvl > od.lvl); };
 function tryEdgeWall(e, type) {   /* one tap on a line */
   const wd = Wd.WALL_DEFS[type], k = Wd.ekey(e.s, e.x, e.y), ex = world.edges.get(k);
-  if (edgeHas(ex, type)) { if (!confirmTile('e' + e.s, e.x, e.y, `Tap the ${wd.name} again to remove it (half the cost back).`)) return; edgeTake(ex, type); Wd.bump(world); say(wd.name + ' removed.'); checkPerimeter(); saveGame(); ui(); return; }
+  if (edgeHas(ex, type)) { if (!confirmTile('e' + e.s, e.x, e.y, type === 'spk' ? 'Tap the Wall Spikes again to take them off.' : `Tap the ${wd.name} again to remove it (half the cost back).`)) return; edgeTake(ex, type); Wd.bump(world); say(wd.name + ' removed.'); checkPerimeter(); saveGame(); ui(); return; }
   const why = edgeWhy(e, type) || edgeLocked(type); if (why) { say(why); return; }
   if (ex && !edgeUpgrades(ex, type)) { say('Remove the ' + Wd.WALL_DEFS[ex.type].name + ' first.'); return; }
   if (!canPay(bCost(wd))) { say('Not enough: need ' + missText(bCost(wd)) + '.'); return; }
   payCost(bCost(wd));
-  if (ex) { const old = Wd.WALL_DEFS[ex.type].name; edgeRaise(ex, type); say(type === 'spk' ? 'Spikes on the ' + old + '.' : type === 'gate' ? old + ' swapped for a Gate.' : old + ' upgraded to ' + wd.name + '.'); }
+  if (ex) { const old = Wd.WALL_DEFS[ex.type].name, off = ex.spk && type !== 'spk' && !SPK_ON.has(type) ? ' The spikes came off.' : ''; edgeRaise(ex, type); say((type === 'spk' ? 'Spikes on the ' + old + '.' : type === 'gate' ? old + ' swapped for a Gate.' : old + ' upgraded to ' + wd.name + '.') + off); }
   else putEdge(e.s, e.x, e.y, type);
   Wd.bump(world); checkPerimeter(); saveGame(); ui();
 }
@@ -4006,7 +4006,7 @@ function edgePlanList() {   /* the plan with what each piece would be now: new /
 function edgePlanBar() {
   if (!(sel && sel.kind === 'wall' && edgeOn())) return; const wd = Wd.WALL_DEFS[sel.wtype], pl = edgePlanList(), n = (st) => pl.list.filter((p) => p.st === st).length;
   const add = n('new') + n('up'), sh = n('short'), del = n('del');
-  $('confirmName').textContent = edgePlan.size ? [add && `${add} to build · ${costShort(pl.cost) || 'free'}`, sh && `${sh} short of stock`, del && `${del} to take down`].filter(Boolean).join(' · ') : `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · tap a line or drag along the lines, then Confirm`;
+  $('confirmName').textContent = edgePlan.size ? [add && `${add} to build · ${costShort(pl.cost) || 'free'}`, sh && `${sh} short of stock`, del && `${del} to take down`].filter(Boolean).join(' · ') : `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · ${sel.wtype === 'spk' ? 'hurts zombies that hit the wall · tap a wall or drag along it' : 'tap a line or drag along the lines'}, then Confirm`;
   const yb = $('yesBuild'); yb.style.display = ''; yb.textContent = 'Confirm'; yb.disabled = !(add || del); yb.style.opacity = add || del ? 1 : .45; $('noBuild').textContent = edgePlan.size ? 'Cancel' : 'Done';
 }
 function edgePlanTap(e, type) {
@@ -4023,13 +4023,13 @@ function edgeDraftToPlan() {   /* a finished drag adds its run to the plan (piec
   edgePlanBar(); if (bad.length) say(`${bad.length} left out: ${bad[0].why}`);
 }
 function edgePlanConfirm() {
-  const pl = edgePlanList(); let built = 0, down = 0;
+  const pl = edgePlanList(); let built = 0, down = 0, off = 0;
   for (const p of pl.list) if (p.st === 'del') { const k = Wd.ekey(p.s, p.x, p.y), ex = world.edges.get(k); if (ex) { edgeTake(ex, p.type === 'spk' ? 'spk' : ex.type); down++; } edgePlan.delete(k); }
   for (const p of pl.list) { if (p.st === 'del') continue; const k = Wd.ekey(p.s, p.x, p.y), wd = Wd.WALL_DEFS[p.type], ex = world.edges.get(k);
     if (edgeWhy(p, p.type) || (ex && !edgeUpgrades(ex, p.type)) || edgeHas(ex, p.type)) { edgePlan.delete(k); continue; }   /* something moved in meanwhile */
-    if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) edgeRaise(ex, p.type); else putEdge(p.s, p.x, p.y, p.type); edgePlan.delete(k); built++; }
+    if (!canPay(bCost(wd))) continue; payCost(bCost(wd)); if (ex) { const had = ex.spk; edgeRaise(ex, p.type); if (had && !ex.spk) off++; } else putEdge(p.s, p.x, p.y, p.type); edgePlan.delete(k); built++; }
   if (built || down) { Wd.bump(world); checkPerimeter(); saveGame(); ui(); } if (built && LES && lesWall()) lesPlaced();
-  const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[sel.wtype]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
+  const left = edgePlan.size; say([built && `${built} built`, down && `${down} taken down`, off && `spikes came off ${off}`, left && `${left} still planned: need more ${missText(bCost(Wd.WALL_DEFS[sel.wtype]))}`].filter(Boolean).join(' · ') || 'Nothing to build.');
   edgePlanBar();
 }
 function edgeGhost() { const pl = edgePlan.size ? edgePlanList().list : [], d = edgeDraft ? edgeDraft.list : []; return pl.length || d.length ? { list: pl.concat(d) } : null; }
@@ -12120,14 +12120,14 @@ function checkPerimeter() {
 }
 /* ---------------- 3D.76 traps (3D.100: anywhere open, not only outside the wall ring), they wear out and are re-armed with scrap (a choice made before the night) ---------------- */
 const TRAP_DEFS = {
-  spikes: { name: 'Spike Strip', rank: 1, lvl: 2, mat: 2, wood: 2, rearm: { mat: 2 }, ch: 5, dmg: 15, icon: '🔺', desc: '15 damage and a stumble; blunt after 5 hits (re-arm: 2 scrap). Pointy end up.' },
-  wire:   { name: 'Barbed Wire', rank: 1, lvl: 3, mat: 3, wood: 1, rearm: { mat: 2 }, ch: 12, icon: '〰', desc: 'Zombies cross at half speed; torn after 12 crossings (re-arm: 2 scrap). Nobody likes a hug from this.' },
+  spikes: { name: 'Spike Strip', rank: 1, lvl: 2, mat: 2, wood: 2, rearm: { mat: 2 }, ch: 5, dmg: 15, icon: '🔺', tip: 'hurts zombies that step on it', desc: '15 damage and a stumble; blunt after 5 hits (re-arm: 2 scrap). Pointy end up.' },
+  wire:   { name: 'Barbed Wire', rank: 1, lvl: 3, mat: 3, wood: 1, rearm: { mat: 2 }, ch: 12, icon: '〰', tip: 'slows zombies down', desc: 'Zombies cross at half speed; torn after 12 crossings (re-arm: 2 scrap). Nobody likes a hug from this.' },
   trench: { name: 'Fire Trench', rank: 3, mat: 3, wood: 2, fuel: 1, rearm: { fuel: 1 }, ch: 6, dmg: 22, icon: '🔥', desc: 'Sets a crossing zombie alight for 22 damage; burns out after 6 (re-arm: 1 fuel). A barbecue nobody asked for.' },   /* 3D.104 */
   mine:   { name: 'Land Mine', rank: 3, mat: 6, fuel: 1, rearm: { mat: 6, fuel: 1 }, ch: 1, dmg: 70, icon: '💥', desc: '70 damage to every zombie within 1.5 tiles, once (re-arm: 6 scrap, 1 fuel). Do not step here. Ever.' },   /* 3D.104 explosives */
   lure:   { name: 'Noise Lure',  rank: 3, mat: 4, wood: 1, rearm: { mat: 3 }, ch: 1, pull: 3, reach: 12, hold: 1500, icon: '🔔', desc: 'When a boss attacks it rattles and pulls up to 3 of the horde aside; the boss ignores it. One use (re-arm: 3 scrap). Cans, a bell and terrible manners.' },
   /* defences for a Camp (owner, 24 Dec: "we should add some for lower level. The first boss night was tough"): before, levels 1 to 3 had only the Wood Fence, the Gate and two Guard Posts */
-  decoy:  { name: 'Scarecrow', rank: 1, lvl: 1, mat: 2, wood: 2, rearm: { mat: 1, wood: 1 }, ch: 16, reach: 4.5, crowd: 6, icon: '🎃', desc: 'Up to 6 zombies stop to maul it instead of you; in rags after 16 blows (re-dress: 1 scrap, 1 wood). The bravest one in town.' },
-  log:    { name: 'Swinging Log', rank: 1, lvl: 3, mat: 2, wood: 4, rearm: { wood: 1 }, ch: 3, dmg: 30, r: 1.5, need: 3, icon: '🪵', desc: 'Swings when 3 or more bunch up: 30 damage and flat on their backs. 3 swings (re-set: 1 wood). Timber!' },
+  decoy:  { name: 'Scarecrow', rank: 1, lvl: 1, mat: 2, wood: 2, rearm: { mat: 1, wood: 1 }, ch: 60, reach: 4.5, crowd: 6, icon: '🎃', tip: 'up to 6 zombies stop to maul it', desc: 'Up to 6 zombies stop to maul it instead of you; in rags after 60 blows (re-dress: 1 scrap, 1 wood). The bravest one in town.' },
+  log:    { name: 'Swinging Log', rank: 1, lvl: 3, mat: 2, wood: 4, rearm: { wood: 1 }, ch: 3, dmg: 30, r: 1.5, need: 3, icon: '🪵', tip: 'knocks down 3 or more zombies at once', desc: 'Swings when 3 or more bunch up: 30 damage and flat on their backs. 3 swings (re-set: 1 wood). Timber!' },
 };
 const trapMap = () => world.traps || (world.traps = new Map());
 const trapAt = (x, y) => trapMap().get(x + ',' + y) || null;
@@ -12147,11 +12147,15 @@ function tryTrap(x, y, type) {
   if (!canPay(bCost(td))) { say('Not enough: need ' + missText(bCost(td)) + '.'); return { ok: false, why: 'cost' }; }
   payCost(bCost(td)); trapMap().set(k, { x, y, type, ch: td.ch }); Wd.bump(world); saveGame(); ui(); return { ok: true, why: 'placed' };
 }
-function rearmAll() {   /* re-arm every spent trap the scrap pays for */
-  let n = 0; for (const t of trapsSpent()) { const c = TRAP_DEFS[t.type].rearm; if (!canPay(c)) break; payCost(c); t.ch = TRAP_DEFS[t.type].ch; n++; }
+function rearmAll() {   /* re-arm every spent trap the stock pays for */
+  let n = 0; for (const t of trapsSpent()) { const c = TRAP_DEFS[t.type].rearm; if (!canPay(c)) continue; payCost(c); t.ch = TRAP_DEFS[t.type].ch; n++; }
   if (n) { Wd.bump(world); saveGame(); } return n;
 }
-const rearmCost = () => trapsSpent().reduce((a, t) => a + (TRAP_DEFS[t.type].rearm.mat || 0), 0);
+const rearmCost = () => trapsSpent().reduce((a, t) => { for (const [k, v] of Object.entries(TRAP_DEFS[t.type].rearm)) a[k] = (a[k] || 0) + v; return a; }, {});
+function rearmTap() {   /* the Build menu's Re-arm button */
+  const n = rearmAll(), left = trapsSpent().length, need = left ? missText(rearmCost()) : '';
+  say((n ? `Re-armed ${n} trap${n > 1 ? 's' : ''}.` : 'Not enough to re-arm.') + (left ? ` ${left} left: need ${need}.` : '')); showBuild();
+}
 /* 3D.104 EXPLOSIVES (approved: limited stock). Pipe bombs and molotovs are made at the Ammo Bench and Fuel Still (a Mechanic, one a day each
    while there is room), grenades come from traders and military loot. Fighters throw one on their own at a tight crowd (4+) or a boss,
    never where a survivor would be caught in the blast. Stock is capped low. */
@@ -12194,27 +12198,37 @@ function trapStep(z, px, py) {   /* after a zombie moves: wire slows it, spikes 
   if (t.type === 'wire') { z.w.x = px + (z.w.x - px) * .5; z.w.y = py + (z.w.y - py) * .5; if (fresh) { t.ch--; if (t.ch <= 0) Wd.bump(world); } return; }
   if (t.type === 'trench' && fresh) { const dmg = TRAP_DEFS.trench.dmg; z.hp -= dmg; z.hitT = 9; t.ch--; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) S.trapKills = (S.trapKills || 0) + 1; zNum(z, null, dmg, '🔥', '#ffa040', 45); if (t.ch <= 0) Wd.bump(world); return; }
   if (t.type === 'mine' && fresh && !z.human) { const at = { x: tx + .5, y: ty + .5 }; boom(at, TRAP_DEFS.mine.dmg, 1.5); t.ch = 0; Wd.bump(world); return; }
-  if (t.type === 'log' && !z.human && !(t.cd > tick)) { logSwing(t); return; }
   if (t.type === 'spikes' && fresh) {
-    const dmg = Math.round(TRAP_DEFS.spikes.dmg * (townHyb('sapper') ? 1.3 : 1)); z.hp -= dmg; z.hitT = 9; z.stun = z.type === 'boss' ? 10 : 40; t.ch--; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) S.trapKills = (S.trapKills || 0) + 1;
+    const dmg = Math.round(TRAP_DEFS.spikes.dmg * (townHyb('sapper') ? 1.3 : 1)); z.hp -= dmg; z.hitT = 9; z.stun = z.type === 'boss' ? 10 : 40; t.ch--; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; }
     zNum(z, null, dmg, '', '#ffcf6a', 45); if (t.ch <= 0) { Wd.bump(world); floats.push({ w: { x: tx + .5, y: ty + .5 }, t: 'spikes blunt', col: '#c9c4b8', a: 70 }); }
   }
 }
-function logSwing(t) {   /* Swinging Log: waits for a bunch (or a boss), then sweeps everyone near it off their feet */
-  const D = TRAP_DEFS.log, at = { x: t.x + .5, y: t.y + .5 }, hit = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && z.mode !== 'appear' && dist(z.w, at) < D.r);
-  if (hit.length < D.need && !hit.some((z) => z.type === 'boss')) return; t.cd = tick + 180; t.ch--; t.swings = (t.swings || 0) + 1;
-  for (const z of hit) { const big = z.type === 'boss'; z.hp -= D.dmg; z.hitT = 12; z.stunT = tick + (big ? 40 : 120); S.trapHits = (S.trapHits || 0) + 1; zNum(z, null, D.dmg, '', '#ffcf6a', 45); if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } }
-  SFX('hit'); if (t.ch <= 0) Wd.bump(world);
+const UNDER = new Set(['appear', 'zdig', 'zunder', 'zsurface']);   /* not on the ground yet */
+function openLine(a, b) {   /* true when a zombie could walk straight from a to b: no wall, gate or building between them */
+  const n = Math.max(1, Math.ceil(dist(a, b) * 5)); let x = Math.floor(a.x), y = Math.floor(a.y);
+  for (let i = 1; i <= n; i++) { const u = Math.floor(a.x + (b.x - a.x) * i / n), v = Math.floor(a.y + (b.y - a.y) * i / n); if (u === x && v === y) continue; if (!Wd.walkable(world, u, v, true) || !Wd.stepOk(world, x, y, u, v, true)) return false; x = u; y = v; }
+  return true;
 }
+const spentNote = (t, txt) => { Wd.bump(world); floats.push({ w: { x: t.x + .5, y: t.y + .5 }, t: txt, col: '#c9c4b8', a: 90 }); };
+function logsTick() { for (const t of trapMap().values()) if (t.type === 'log' && t.ch > 0 && !(t.cd > tick)) logSwing(t); }
+function logSwing(t) {   /* Swinging Log: waits for a bunch (or a boss) within reach, then sweeps them all off their feet */
+  const D = TRAP_DEFS.log, at = { x: t.x + .5, y: t.y + .5 }, hit = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && !UNDER.has(z.mode) && dist(z.w, at) < D.r && openLine(at, z.w));
+  if (hit.length < D.need && !hit.some((z) => z.type === 'boss')) return; t.cd = tick + 180; t.ch--; t.swings = (t.swings || 0) + 1;
+  for (const z of hit) { const big = z.type === 'boss'; z.hp -= D.dmg; z.hitT = 12; z.stunT = tick + (big ? 40 : LOG_DOWN); if (!big) z.downT = tick; S.trapHits = (S.trapHits || 0) + 1; zNum(z, null, D.dmg, '', '#ffcf6a', 45); if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } }
+  SFX('hit'); if (t.ch <= 0) spentNote(t, 'log down');
+}
+const LOG_DOWN = 150;   /* ticks from the blow until it is back on its feet (render3d.js plays its fall and getting up over them) */
+const DECOY_GIVE = 600, DECOY_REST = 1200;   /* a zombie that lands no blow for this long gives the Scarecrow up, and leaves them all alone for this long */
 function decoyStep(z) {   /* Scarecrow: a zombie on its way in stops to maul it, unless someone is right there; a boss walks past */
   if (z.human || z.type === 'boss' || !trapMap().size) return false; const D = TRAP_DEFS.decoy;
-  if (z.decoy && (z.decoy.ch <= 0 || trapAt(z.decoy.x, z.decoy.y) !== z.decoy)) z.decoy = null;
-  if (!z.decoy) { if (!['zmarch', 'idle'].includes(z.mode) || tick % 15 !== (z.phase | 0) % 15) return false;
-    for (const t of trapMap().values()) { if (t.type !== 'decoy' || t.ch <= 0) continue; const at = { x: t.x + .5, y: t.y + .5 }; if (dist(z.w, at) > D.reach || wallSplit(z.w, at) || S.z.reduce((n, q) => n + (q.hp > 0 && q.decoy === t ? 1 : 0), 0) >= D.crowd) continue; z.decoy = t; z.decoyT = tick + 40; z.col = null; z.path = null; break; }
+  const free = z.mode === 'zmarch' || z.mode === 'idle';   /* not breaking, attacking or going home at dawn */
+  if (z.decoy && (!free || z.decoy.ch <= 0 || trapAt(z.decoy.x, z.decoy.y) !== z.decoy)) z.decoy = null;
+  if (!z.decoy) { if (!free || z.noDecoy > tick || tick % 15 !== (z.phase | 0) % 15) return false;
+    for (const t of trapMap().values()) { if (t.type !== 'decoy' || t.ch <= 0) continue; const at = { x: t.x + .5, y: t.y + .5 }; if (dist(z.w, at) > D.reach || !openLine(z.w, at) || S.z.reduce((n, q) => n + (q.hp > 0 && q.decoy === t ? 1 : 0), 0) >= D.crowd) continue; z.decoy = t; z.decoyT = tick + 40; z.decoySt = tick; z.col = null; z.path = null; break; }
     if (!z.decoy) return false; }
   for (const s of S.sv) if (s.hp > 0 && !svDH(s.mode) && !farOff(s.w, z.w, 1.3) && dist(s.w, z.w) < 1.3 && !insideBuilding(s) && !wallSplit(z.w, s.w)) { z.decoy = null; return false; }
-  const at = { x: z.decoy.x + .5, y: z.decoy.y + .5 }; if (dist(z.w, at) > .75) { moveSlide(z, at, zDef(z).chase * .8); z.decoyT = Math.max(z.decoyT, tick + 20); if (tick - (z.decoySt || tick) > 900) z.decoy = null; return true; }
-  z.moving = false; z.faceB = at; if (tick >= z.decoyT) { z.decoyT = tick + 55; z.punchT = tick; z.decoy.ch--; z.decoy.hitT = tick; S.decoyHits = (S.decoyHits || 0) + 1; if (z.decoy.ch <= 0) Wd.bump(world); }
+  const at = { x: z.decoy.x + .5, y: z.decoy.y + .5 }; if (dist(z.w, at) > .75) { moveSlide(z, at, zDef(z).chase * .8); z.decoyT = Math.max(z.decoyT, tick + 20); if (tick - z.decoySt > DECOY_GIVE) { z.decoy = null; z.noDecoy = tick + DECOY_REST; } return true; }
+  z.moving = false; z.faceB = at; if (tick >= z.decoyT) { z.decoyT = tick + 55; z.decoySt = z.punchT = tick; z.decoy.ch--; z.decoy.hitT = tick; S.decoyHits = (S.decoyHits || 0) + 1; if (z.decoy.ch <= 0) spentNote(z.decoy, 'in rags'); }
   return true;
 }
 /* 3D.147 car alarm lure: tap a wreck while zombies are near it and set its alarm off; the nearest few (never a boss) go to it and mill there until someone comes close */
@@ -12285,7 +12299,7 @@ function defPlanBar() {
   if (!defTool()) return; const pl = defPlanList(), n = (st) => pl.list.filter((p) => p.st === st).length, add = n('new'), sh = n('short'), del = n('del');
   const idle = sel.kind === 'outpost' ? `OUTPOST · ${costShort(bCost(OP_DEF))} · ${opList().length}/${opMax()} · tap a Stone Wall or Electric Fence, then Confirm`
     : sel.kind === 'post' ? `GUARD POST · ⚙${POST_COST} · ${gpList().length}/${postMax()} · tap tiles, then Confirm · tap a post to set it up`
-    : `${TRAP_DEFS[sel.ttype].name.toUpperCase()} · ${costShort(bCost(TRAP_DEFS[sel.ttype]))} · ${trapMap().size}/${trapMax()} · tap open ground, then Confirm · tap a spent one to re-arm`;
+    : `${TRAP_DEFS[sel.ttype].name.toUpperCase()} · ${costShort(bCost(TRAP_DEFS[sel.ttype]))} · ${trapMap().size}/${trapMax()}${TRAP_DEFS[sel.ttype].tip ? ' · ' + TRAP_DEFS[sel.ttype].tip : ''} · tap open ground, then Confirm${trapsSpent().some((t) => t.type === sel.ttype) ? ' · tap a spent one to re-arm' : ''}`;
   $('confirmName').textContent = defPlan.size ? [add && `${add} to build · ${costShort(pl.cost) || 'free'}`, sh && `${sh} short of stock`, del && `${del} to take away`].filter(Boolean).join(' · ') : idle;
   const yb = $('yesBuild'); yb.style.display = ''; yb.textContent = 'Confirm'; yb.disabled = !(add || del); yb.style.opacity = add || del ? 1 : .45; $('noBuild').textContent = defPlan.size ? 'Cancel' : 'Done';
 }
@@ -12434,7 +12448,7 @@ function showBuildPhone(chip) {   /* layout B (owner, 23 Nov, 21:53: "go with B"
   $('ib').innerHTML = `<div class="phBuild"><label class="phSearch"><span class="phMag"></span><input id="bQ" type="search" placeholder="Build something" autocomplete="off"></label><div id="bRes" style="display:none"></div><div id="bMain">`
     + `<div class="phChips" id="bChips">${(sg.list.length ? [['sug', sg.mission ? 'For your mission' : 'For you']] : []).concat(BFOLD.map((f) => [f[0], f[1]])).map(([k, t]) => `<button data-chip="${k}" class="${k === bChip ? 'on' : ''}"><span>${t}</span></button>`).join('')}</div>${cur}`
     + `<div class="phSec">Manage</div><div class="phCard">${hb ? `<div class="phR tall" id="bHQ" role="button"><span class="tx"><b>${esc(DEFS[hb.type].name)}</b><small>${hb.upg ? 'Upgrading to ' + esc(DEFS[hb.upg.to].name) : hn ? `Next: ${esc(hn.name)} · ${costShort(bCost(hn))}` : 'Top tier'}</small></span>${ch}</div>` : ''}`
-    + `<div class="phR" id="bDemo" role="button"><span class="k">Demolish</span><span class="v">Buildings, roads, walls, posts</span>${ch}</div>${sp ? `<div class="phR" id="bRearm" role="button"><span class="k">Re-arm ${sp} spent trap${sp > 1 ? 's' : ''}</span><span class="v">⚙ ${rearmCost()}</span>${ch}</div>` : ''}</div></div></div>`;
+    + `<div class="phR" id="bDemo" role="button"><span class="k">Demolish</span><span class="v">Buildings, roads, walls, posts</span>${ch}</div>${sp ? `<div class="phR" id="bRearm" role="button"><span class="k">Re-arm ${sp} spent trap${sp > 1 ? 's' : ''}</span><span class="v">${costShort(rearmCost())}</span>${ch}</div>` : ''}</div></div></div>`;
   showPanel('Build');
   const wire = (root) => {
     root.querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => buildDetail(b.dataset.b, here); });
@@ -12444,7 +12458,7 @@ function showBuildPhone(chip) {   /* layout B (owner, 23 Nov, 21:53: "go with B"
   };
   wire($('ib')); $('ib').querySelectorAll('[data-chip]').forEach((b) => { b.onclick = () => showBuildPhone(b.dataset.chip); });
   hvRingFollow();   /* 3D.563 the Show me ring moves from the Build button onto the thing to build (owner, 17 Dec) */
-  { const h = $('bHQ'); if (h && hb) h.onclick = () => showBuildingInfo(hb); const dm = $('bDemo'); if (dm) dm.onclick = () => startTool({ kind: 'demolish' }); const rb = $('bRearm'); if (rb) rb.onclick = () => { const n = rearmAll(); say(n ? `Re-armed ${n} trap${n > 1 ? 's' : ''}.` : 'Not enough scrap to re-arm.'); showBuildPhone(); }; }
+  { const h = $('bHQ'); if (h && hb) h.onclick = () => showBuildingInfo(hb); const dm = $('bDemo'); if (dm) dm.onclick = () => startTool({ kind: 'demolish' }); const rb = $('bRearm'); if (rb) rb.onclick = rearmTap; }
   const q = $('bQ'); q.oninput = () => { const v = q.value.trim().toLowerCase(), res = $('bRes'), xs = v ? rows(BFOLD.flatMap((f) => f[2])).filter((x) => x.name.toLowerCase().includes(v)) : [];
     $('bMain').style.display = v ? 'none' : ''; res.style.display = v ? '' : 'none'; res.innerHTML = v ? (xs.length ? grid(xs) : '<p class="sm phFoot">Nothing by that name.</p>') : ''; wire(res); };
 }
@@ -12461,13 +12475,13 @@ function showBuild() {
     return `<button class="bcard${lk ? ' lock' : ''}" data-b="${k}"><div class="im">${bImg(k, 104, 78)}</div><div class="nm">${d.name}</div><div class="co">${lk ? '🔒 ' + lk.replace('Research: ', '') : costShort(bCost(d))}</div></button>`;
   }).join('');
   const hb = hqB(), hn = hb && DEFS[DEFS[hb.type].next], hqCard = hb ? `<div class="card row" id="bHQ" style="cursor:pointer;gap:8px;margin-bottom:6px"><span class="sp"><b>${hqTier() >= 3 ? '🏰' : hqTier() >= 2 ? '🏡' : '🏕'} ${DEFS[hb.type].name}</b> <span class="sm">base tier ${hqTier()}</span><br><small>${hb.upg ? 'Upgrading to ' + DEFS[hb.upg.to].name : hn ? `Next: ${hn.name} (${costShort(bCost(hn))}) unlocks tier ${hn.tier} buildings` : 'Top tier'}. Higher tiers come from upgrading a building: tap it.</small></span><span style="color:var(--gold)">›</span></div>` : '';   /* V3D.23 */
-  $('ib').innerHTML = tabBar(BCAT.map((c) => [c[0], c[1], { live: 'living', care: 'care', train: 'train', defend: 'defend' }[c[0]]]), bCat) + hqCard + `<button class="act" id="bDemo" style="width:100%;margin:2px 0 8px;display:flex;align-items:center;justify-content:center;gap:6px">${uiIcon('demolish')} Demolish: buildings, roads, walls, posts</button>${bCat === 'defend' && trapsSpent().length ? `<button class="act" id="bRearm" style="width:100%;margin:0 0 8px">Re-arm ${trapsSpent().length} spent trap${trapsSpent().length > 1 ? 's' : ''} · ⚙ ${rearmCost()}</button>` : ''}<div class="bgrid">${cards}</div>`;   /* V2.41: Demolish lives in the Build menu */
+  $('ib').innerHTML = tabBar(BCAT.map((c) => [c[0], c[1], { live: 'living', care: 'care', train: 'train', defend: 'defend' }[c[0]]]), bCat) + hqCard + `<button class="act" id="bDemo" style="width:100%;margin:2px 0 8px;display:flex;align-items:center;justify-content:center;gap:6px">${uiIcon('demolish')} Demolish: buildings, roads, walls, posts</button>${bCat === 'defend' && trapsSpent().length ? `<button class="act" id="bRearm" style="width:100%;margin:0 0 8px">Re-arm ${trapsSpent().length} spent trap${trapsSpent().length > 1 ? 's' : ''} · ${costShort(rearmCost())}</button>` : ''}<div class="bgrid">${cards}</div>`;   /* V2.41: Demolish lives in the Build menu */
   showPanel('Build');
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { bCat = b.dataset.tab; showBuild(); }; });
   $('ib').querySelectorAll('[data-b]').forEach((b) => { b.onclick = () => buildDetail(b.dataset.b); }); { const h = $('bHQ'); if (h && hb) h.onclick = () => showBuildingInfo(hb); }
   $('ib').querySelectorAll('[data-wall]').forEach((b) => { b.onclick = () => { const t = b.dataset.wall; if ((Wd.WALL_DEFS[t].need || 1) > (S.lvl || 1)) { say(`${Wd.WALL_DEFS[t].name} needs Haven level ${Wd.WALL_DEFS[t].need}.`); return; } if (S.rank < Wd.WALL_DEFS[t].rank) { say(`${Wd.WALL_DEFS[t].name} needs Haven level ${lvlOfRank(Wd.WALL_DEFS[t].rank)}.`); return; } if ((Wd.WALL_DEFS[t].tier || 1) > hqTier()) { say(`${Wd.WALL_DEFS[t].name} needs the ${hqName(Wd.WALL_DEFS[t].tier)}.`); return; } startTool({ kind: 'wall', wtype: t }); }; });
   $('ib').querySelectorAll('[data-trap]').forEach((b) => { b.onclick = () => { const t = b.dataset.trap; if (!trapOpen(TRAP_DEFS[t])) { say(`${TRAP_DEFS[t].name} needs Haven level ${trapLvl(TRAP_DEFS[t])}.`); return; } startTool({ kind: 'trap', ttype: t }); }; });
-  { const rb = $('bRearm'); if (rb) rb.onclick = () => { const n = rearmAll(); say(n ? `Re-armed ${n} trap${n > 1 ? 's' : ''}.` : 'Not enough scrap to re-arm.'); showBuild(); }; }
+  { const rb = $('bRearm'); if (rb) rb.onclick = rearmTap; }
   $('ib').querySelectorAll('[data-tool]').forEach((b) => { b.onclick = () => toolTap(b.dataset.tool); });
   $('bDemo').onclick = () => startTool({ kind: 'demolish' });
 }
@@ -13781,7 +13795,7 @@ function simTick() { Wd.touch(); cmdTick();
   if (tick % 30 === 0) { alertsTick(); refreshNow(); for (let k = 0; k < 4 && assignRescue(); k++); } if (tick % 60 === 20) repelRaid(); if (tick % 15 === 7) hbTick(); if (tick % 300 === 150) rally() || militia(); if (tick % 120 === 0) { missionProgress(); bondTick(); } if (tick % 240 === 0) checkRank(); if (tick % 24000 === 0 && tick > 0) triggerTownEvent(); if (tick % 450 === 0) saveGame();
   if (tick % 300 === 0) { autoStaff(); postsAssign(); powerGrid(); } if (tick % 60 === 0) { tripUpdate(); expTick(); } if (tick % 60 === 0 && (world.walls.size || (world.edges && world.edges.size))) autoRepair(); if (tick % 240 === 0 && wallCount()) checkPerimeter();
   edgeGuard();   /* 3D.351 walls on the lines: nobody steps across one */   gateTick();   /* 10l-gates.js */   diggerTick();   /* 3D.540 */ nurseTick();   /* 3D.548 */
-  if (tick % 30 === 11) cleanWatch(); if (tick % 15 === 3) cleanPill();
+  if (tick % 10 === 5 && trapMap().size) logsTick(); if (tick % 30 === 11) cleanWatch(); if (tick % 15 === 3) cleanPill();
   if (tick % 100 === 0) for (const b of world.buildings) if (b.staff) { b.wsN = (b.wsN || 0) + 1; b.wsW = (b.wsW || 0) + (isWorking(b) ? 1 : 0); }
   if (tick % 60 === 30 && window.SND) { if (S.z.some((z) => z.hp > 0 && !z.zoo && ['zchase', 'zattack', 'zbash', 'zmarch'].includes(z.mode) && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y)))) S.musDanger = tick + 1500; SND.music(isNight(), S.day); SND.danger((S.musDanger || 0) > tick, S.z.some((z) => z.boss && z.hp > 0 && !z.zoo) || S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human).length >= 25); }   /* 3D.255: a boss or a big crowd plays The Tide */   /* 3D.50 music follows the clock and the fighting */
   barkWatch(); if (tick % 30 === 15 && lastStand()) for (const q of standing()) if (['chase', 'attack', 'recover'].includes(q.mode) && q.target) { const z = q.target; q.target = null; engage(q, z); }   /* 3D.48 */
