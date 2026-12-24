@@ -567,7 +567,7 @@ function swayMats(lo, hi, th, map) {   // the toon material and its outline both
   const m = new THREE.MeshToonMaterial(map ? { color: 0xffffff, gradientMap: grad, map, alphaTest: .45, side: THREE.DoubleSide } : { color: 0xffffff, gradientMap: grad });
   m.onBeforeCompile = (sh) => { sh.uniforms.uTime = SWAY.uTime;
     sh.vertexShader = 'uniform float uTime; varying float vShade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + swayCode(lo, hi));
-    if (WXT) sh.vertexShader = 'varying vec3 vTP; varying vec3 vTI;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTP = (instanceMatrix * vec4(transformed, 1.)).xyz; vTI = instanceMatrix[3].xyz;');
+    if (WXT) sh.vertexShader = 'varying vec3 vTP; varying vec3 vTI;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTP = (instanceMatrix * vec4(position, 1.)).xyz; vTI = instanceMatrix[3].xyz;');
     sh.fragmentShader = (WXT ? 'varying vec3 vTP; varying vec3 vTI;\n' + DETAIL_GLSL.split('vec3 surfDetail')[0] : '') + 'varying float vShade;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + (WXT
       ? `{ float sh = smoothstep(.0, 1., vShade), cl = dn(vTP * 4.5), id = dh(floor(vTI * 3.) + 7.);   /* weather: sunlit crowns, cool shade underneath, leaf clumps, each tree its own green */
           diffuseColor.rgb *= mix(vec3(.92, 1.04, .86), vec3(1.12, 1.02, .78), id) * mix(vec3(.6, .66, .76), vec3(1.25, 1.2, 1.04), sh) * (.84 + .32 * smoothstep(.35, .75, cl)); }`
