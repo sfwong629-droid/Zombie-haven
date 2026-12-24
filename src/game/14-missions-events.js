@@ -487,10 +487,13 @@ const RANK_REQ = [null, { ren: 60, flow: 2, events: 1, build: 'canteen', people:
 const lvlOfRank = (r) => 1 + 3 * Math.max(0, (r || 1) - 1);   /* the level where an old star rank begins */
 /* Owner, 22 Dec: "does it even make sense now to have people as part of the goal if the number of people is tie to the level?", then "Yes, make it a
    reward" on the card. people: how many a level has room for while newcomers are paced (up to level 5, paceFull in 12-people.js); no longer a goal.
-   up: buildings upgraded at least once, the goal from level 6. Tests: tools/balance/goal_dec22/results.md */
-const LV_MAX = 20, LV_REQ = [null, { people: 5, bld: 6 }, { people: 6, bld: 8 }, { people: 7, bld: 10 }, { people: 8, bld: 13 }, { people: 10, bld: 16 }, { people: 12, bld: 18, up: 1 }, { people: 13, bld: 21, up: 2 },
-  { people: 15, bld: 24, up: 3 }, { people: 16, bld: 26, up: 4 }, { people: 17, bld: 29, up: 5 }, { people: 19, bld: 32, up: 6 }, { people: 20, bld: 34, up: 7 }, { people: 21, bld: 37, up: 8 }, { people: 23, bld: 40, up: 9 },
-  { people: 25, bld: 43, up: 10 }, { people: 27, bld: 46, up: 11 }, { people: 29, bld: 49, up: 12 }, { people: 31, bld: 52, up: 13 }, { people: 33, bld: 55, up: 14 }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
+   kinds: different kinds of building, up to level 15 (24 Dec: a count of buildings asked for twelve wells). up: buildings upgraded at least once.
+   tr: [how many people, job levels each gained here]. Tests: tools/balance/goal_dec22/results.md, docs/project/08-BALANCE.md */
+const LV_MAX = 20, LV_REQ = [null, { people: 5, kinds: 4 }, { people: 6, kinds: 6 }, { people: 7, kinds: 8 },
+  { people: 8, kinds: 10 }, { people: 10, kinds: 14, tr: [3, 3] }, { people: 12, kinds: 17, up: 2, tr: [3, 4] }, { people: 13, kinds: 20, up: 4, tr: [4, 4] },
+  { people: 15, kinds: 23, up: 6, tr: [5, 4] }, { people: 16, kinds: 26, up: 8, tr: [6, 4] }, { people: 17, kinds: 28, up: 9, tr: [6, 5] }, { people: 19, kinds: 30, up: 10, tr: [7, 5] },
+  { people: 20, kinds: 31, up: 11, tr: [8, 5] }, { people: 21, kinds: 32, up: 12, tr: [8, 6] }, { people: 23, kinds: 33, up: 13, tr: [9, 6] }, { people: 25, tr: [9, 7] },
+  { people: 27, tr: [10, 7] }, { people: 29, tr: [11, 7] }, { people: 31, tr: [12, 7] }, { people: 33, tr: [13, 7] }];   /* 3D.113 Endgame A: levels 16-20, Era IV The City */
 const ERAS = [{ n: 'I', name: 'The Camp', from: 1, to: 5 }, { n: 'II', name: 'The Settlement', from: 6, to: 10 }, { n: 'III', name: 'The Town', from: 11, to: 15 }, { n: 'IV', name: 'The City', from: 16, to: 20 }];
 const eraOf = (l = S.lvl || 1) => ERAS.find((e) => l >= e.from && l <= e.to) || ERAS[ERAS.length - 1];
 const rankOfLvl = (l) => Math.min(5, 1 + Math.floor((l - 1) / 3));
@@ -506,6 +509,8 @@ const BANNER_ROUTES = { stronghold: { icon: '🏚', name: 'Stronghold Banner', h
 function oweIn(k, a, ms) { const o = { id: (S.owedN = (S.owedN || 0) + 1), k, a }; (S.owed = S.owed || []).push(o); setTimeout(() => owePay(o.id), ms); }
 function owePay(id) { const L = S.owed || [], i = L.findIndex((o) => o && o.id === id); if (i < 0) return; const o = L[i]; L.splice(i, 1); if (!L.length) delete S.owed; if (o.k === 'banner') earnBanner(...o.a); else if (o.k === 'veh' && VEH[o.a[0]] && !vehOf(o.a[0])) vehArrive(...o.a); }
 function owedLoad() { if (titleOn) return; for (const o of [...(S.owed || [])]) if (o) owePay(o.id); }
+/* the first Trading Post and the first Radio Tower raise a Banner; another of the same does not (24 Dec, Claude's playthrough: each extra one gave one more) */
+function civicNew(b) { S.civ = S.civ || {}; const had = S.civ[b.type] || world.buildings.some((x) => x !== b && x.type === b.type); S.civ[b.type] = 1; return !had; }
 function earnBanner(route, why) {   /* a Banner raised over the Haven; one is spent on each era gate */
   S.banners = S.banners || []; if (S.banners.some((b) => b.route === route && !b.used && route !== 'stronghold')) return false; const R = BANNER_ROUTES[route];
   S.banners.push({ route, day: S.day, used: false }); SFX('rankup'); renownGain(8, R.name); memAdd(route === 'ally' ? 'ally' : 'banner', route === 'ally' ? 'New friends' : R.name, why);
@@ -526,7 +531,7 @@ function levelUpDone(u = S.lvUp) {   /* the Haven reaches the next level: { to, 
   say('HAVEN LEVEL ' + S.lvl + '!', true);
   if (needsBanner() && !bannersFree()) { const how = 'The next level needs a Banner over the Haven. Two ways to raise one: clear the Overrun Clinic on the Explore map, or finish a Trading Post or a Radio Tower.'; radio('dj', ["A tip for camps on the way up: nobody takes a place seriously until there's a Banner over the gate.", 'Clear the Overrun Clinic, or finish a Trading Post or a Radio Tower, and raise one.'], { chat: [['Marcus', 'The next level needs a banner over the Haven.'], ['Marcus', 'We can clear the Overrun Clinic and take one, or build a Trading Post or a Radio Tower.']], key: 'banner', title: 'The next level needs a Banner', level: 'important', more: how }); logEvent('🚩 ' + how, 'important'); }   /* 3D.162 play-test: two testers sat at level 5 for 13 days without learning what a Banner is (it was only in the Upgrade screen) */ saveGame(); ui();
 }
-function lvTick() { if (S.lvUp) levelUpDone(); }   /* a town saved while a level timer was running (older builds) gets that level at once */
+function lvTick() { if (S.lvUp) levelUpDone(); if (!S.lqv && !titleOn) lvAdopt(); }   /* a town saved while a level timer was running (older builds) gets that level at once */
 const scrapCap = () => 100 + 25 * (S.lvl || 1) + 40 * storeTiers();   /* 3D.104 owner: stockpiles are limited by level */
 function rankUnlocks(r) {   /* V2.39: what reaching star r opens up (buildings, walls, events) and what it costs (threat) */
   const b = Object.entries(DEFS).filter(([, d]) => (d.rank || 1) === r).map(([k, d]) => d.name + (d.res && !researched(d.res) ? ` (after ${RESEARCH[d.res].name})` : ''));
@@ -536,17 +541,16 @@ function rankUnlocks(r) {   /* V2.39: what reaching star r opens up (buildings, 
   out.push(r > rankOfLvl(PACE_LVL - 1) && rankRoom() < NEW_MAX ? `Room for ${Math.min(NEW_MAX, rankRoom() + 4)} people (was ${rankRoom()}), and a newcomer hears of the Haven (needs a free bed)` : 'A newcomer hears of the Haven (needs a free bed)'); out.push('☠ Zombies grow with the town\'s level, not with the days: each level brings slightly bigger nights'); out.push(`+2 food, +2 water, everyone heals 25%`); out.push(`+${4 + r} scrap on upgrade`); return out;
 }
 
-const upgradedN = () => world.buildings.filter((b) => !b.burnt && DEFS[b.type] && DEFS[b.type].up).length;
+const upgradedN = () => world.buildings.filter((b) => DEFS[b.type] && DEFS[b.type].up).length;
 const roomLine = (nl) => { if (nl >= PACE_LVL) return ''; const n = LV_REQ[nl].people - LV_REQ[nl - 1].people; return `Room for ${n} more ${n === 1 ? 'person' : 'people'}`; };   /* what a level gives while newcomers are paced */
 function rankConds() {
-  if ((S.lvl || 1) >= LV_MAX) return null; const q = LV_REQ[S.lvl || 1]; if (!q) return null;
-  const nb = world.buildings.filter((b) => !b.burnt).length, nu = upgradedN();
-  const c = [
-    { k: 'bld', sic: 'home', short: 'Buildings', how: 'Any building counts, except burnt ones.', ic: 'living', name: 'Buildings standing', need: q.bld, have: nb, ok: nb >= q.bld, sub: 'any building counts; burnt ones don\'t until repaired' },
-  ];
-  if (q.up) c.push({ k: 'up', sic: 'build', short: 'Upgraded', how: hqTier() < 2 ? `Start with the ${DEFS[hqB() ? hqB().type : 'hq'].name}: tap it, then Upgrade. It counts too.` : 'Tap a building, then Upgrade. Each one counts once.', ic: 'haven', name: 'Buildings upgraded', need: q.up, have: nu, ok: nu >= q.up, sub: 'tap a building, then Upgrade; each one counts once' });
+  if ((S.lvl || 1) >= LV_MAX) return null; const q = lvPlan((S.lvl || 1) + 1), c = [], wrecks = world.buildings.filter((b) => b.burnt).length;
+  if (q.bld) { const n = world.buildings.length; c.push({ k: 'bld', sic: 'home', short: 'Buildings', how: wrecks ? 'Wrecks count too, but repair them.' : 'Any building counts.', ic: 'living', name: 'Buildings', need: q.bld, have: n, ok: n >= q.bld, sub: 'any building counts' }); }
+  if (q.kinds) { const n = kindsN(), left = n >= q.kinds ? [] : kindsLeft(); c.push({ k: 'kinds', sic: 'home', short: 'Kinds', how: n >= q.kinds ? '' : left.length ? `Not built yet: ${left.slice(0, 3).join(', ')}.` : `Upgrade the ${DEFS[hqB() ? hqB().type : 'hq'].name} to open more.`, ic: 'living', name: 'Kinds of building', need: q.kinds, have: n, ok: n >= q.kinds, sub: 'different buildings; a wreck still counts' }); }
+  if (q.up) { const nu = upgradedN(); c.push({ k: 'up', sic: 'build', short: 'Upgraded', how: hqTier() < 2 ? `Start with the ${DEFS[hqB() ? hqB().type : 'hq'].name}: tap it, then Upgrade. It counts too.` : 'Tap a building, then Upgrade. Each one counts once.', ic: 'haven', name: 'Buildings upgraded', need: q.up, have: nu, ok: nu >= q.up, sub: 'tap a building, then Upgrade; each one counts once' }); }
+  if (q.tr) { const h = trnReach(q.tr[1]); c.push({ k: 'tr', sic: 'people', short: 'Trained', how: h >= q.tr[0] ? '' : 'People gain job levels by working. It still counts if you lose them.', ic: 'living', name: 'People trained here', need: q.tr[0], have: h, ok: h >= q.tr[0], lv: q.tr[1], sub: `${q.tr[1]} job levels gained in town each` }); }
   if (needsBanner()) c.push({ k: 'banner', sic: 'flag', short: 'Banner', ic: 'rating', name: 'A Banner over the Haven', need: 1, have: bannersFree(), ok: bannersFree() > 0, sub: 'opens the next era: ' + Object.values(BANNER_ROUTES).map((r) => r.icon + ' ' + r.how).join(' · ') });
-  { const s = lqSum(); if (s) c.push({ k: 'ren', sic: 'star', short: 'Renown', how: '', ic: 'rating', name: 'Renown this level', need: s.bar, have: s.tot, ok: s.tot >= s.bar, sub: 'everyday renown fills half the bar; goals and deeds fill the rest' }); }
+  { const s = lqSum(); if (s) c.push({ k: 'ren', sic: 'star', short: 'Renown', how: '', ic: 'rating', name: 'Renown this level', need: s.bar, have: s.tot, ok: s.tot >= s.bar, sub: 'everyday renown fills part of the bar; goals and deeds fill the rest' }); }
   return c;
 }
 /* 3D.391 (W249, fun idea 10; owner, 23 Nov: "I like 1 to 6"; 27 Nov: "Yes push and publish. Next"): a level-up as the phone's software update.

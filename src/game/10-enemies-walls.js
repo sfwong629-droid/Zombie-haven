@@ -68,9 +68,10 @@ const LEGACY = [
 const LEGACY_NEED = 4, FINALE_NIGHTS = 3;
 const legacyDone = () => LEGACY.filter((g) => (S.legacy || {})[g.id]).length;
 function legacyCheck() {   /* daily, and when the goals panel opens */
-  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? 'The radio tower can call for the convoy (Goals).' : `Complete ${LEGACY_NEED} and reach ★5 to call for the convoy.`}`, gains: '+15 Renown · +10 scrap' }); } }
+  S.legacy = S.legacy || {}; for (const g of LEGACY) { if (S.legacy[g.id]) continue; const [a, b] = g.prog(); if (a >= b) { S.legacy[g.id] = S.day; S.mat += 10; renownGain(15, 'Legacy goal'); showEventPopup({ title: '🏅 LEGACY: ' + g.name.toUpperCase(), text: `${g.desc}: done on day ${S.day}.<br><br>${legacyDone()} of ${LEGACY.length} legacy goals. ${legacyDone() >= LEGACY_NEED ? 'The radio tower can call for the convoy (Goals).' : `Complete ${LEGACY_NEED} and reach Haven level ${FINAL_LVL} to call for the convoy.`}`, gains: '+15 Renown · +10 scrap' }); } }
 }
-const signalReady = () => !S.finale && !S.won && S.rank >= 5 && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
+const FINAL_LVL = 20;   /* 24 Dec (owner: "17 hours, in steps"): the final stand is the end of the story; it opened at level 13 */
+const signalReady = () => !S.finale && !S.won && (S.lvl || 1) >= FINAL_LVL && legacyDone() >= LEGACY_NEED && radioOk() && S.day >= (S.signalAgain || 0);
 /* 24 Dec bug hunt: everyone who is alive: at home, on a trip, and inside a stronghold (the ones who are down too: they come home hurt) */
 const popAll = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice ? S.sh.units.filter((q) => !q.ally).length : 0);
 function startFinale() {   /* the ending: hold out for three nights of escalating hordes until the convoy arrives */
@@ -93,9 +94,10 @@ function finaleHour() {
   if (S.hour === 6) f.q = [];   /* 3D.289: the night is over */
   if (S.hour === 6 && f.night >= FINALE_NIGHTS) winGame();
 }
+const SCORE_DAYS = 80;
 function scoreOf() {
   const lost = (S.fallen || []).length, alive = popAll();
-  return Math.max(100, Math.round((500 + 120 * alive + 150 * (S.rank || 1) + 120 * (S.terr || 0) + 10 * Math.min(60, world.buildings.length) + 120 * legacyDone() + 10 * Math.min(S.day, 35) - 80 * lost - 40 * (S.left || 0) - 8 * Math.max(0, S.day - 35)) * DF().score));   /* 3D.72: the score is about growing the town: people, rank, territory and buildings; losing people costs */
+  return Math.max(100, Math.round((500 + 120 * alive + 150 * (S.rank || 1) + 120 * (S.terr || 0) + 10 * Math.min(60, world.buildings.length) + 120 * legacyDone() + 350 * Math.min(1, S.day / SCORE_DAYS) - 80 * lost - 40 * (S.left || 0) - 2 * Math.max(0, S.day - SCORE_DAYS)) * DF().score));   /* 24 Dec: level 20 comes about game day 80 now, so the days pay up to day 80 and cost 2 each after it (were day 35 and 8) */   /* 3D.72: the score is about growing the town: people, rank, territory and buildings; losing people costs */
 }
 const REC_KEY = 'zhRecords';
 function records() { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } }
@@ -182,7 +184,7 @@ function monsterGeneration() {
    never bash a building or a wall, and any still out at dusk join the night as ordinary zombies. The first time a group comes near
    someone outside, the player is warned. (Part 2, the warned daytime horde, is its own build.) */
 const ROAM = { day: 2, min: 2, max: 4, hours: [3, 5], near: [4, 9], band: 7, warn: 9 };
-const roamOn = () => S.day >= ROAM.day && (S.stage || 0) >= 2 && !S.won && !dhToday();   /* 3D.426: no roamers on a day horde's day */
+const roamOn = () => S.day >= ROAM.day && (S.stage || 0) >= 2 && !dhToday();   /* 3D.426: no roamers on a day horde's day */
 const inTownW = (w) => Wd.inWallZone(Math.floor(w.x), Math.floor(w.y));
 const roamIn = (w) => (fenceOn() ? fenceGap(w) <= 0 : inTownW(w));   /* 10k-fence.js: inside the town's own line */
 const roamGap = (x, y) => { const Z = Wd.WALLZONE; return Math.max(Z.x0 - x, x - Z.x1, Z.y0 - y, y - Z.y1, 0); };

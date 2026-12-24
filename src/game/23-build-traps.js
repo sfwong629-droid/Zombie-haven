@@ -100,7 +100,7 @@ function sitesTick() {   /* V3D.12/23: work counts down once every material is i
   }
 }
 function celebrate(b, d, from) {
-  if (b && (b.type === 'radio' || b.type === 'tradepost')) oweIn('banner', ['civic', b.type === 'radio' ? 'The Radio Tower is finished: the Haven can be heard for miles.' : 'The Trading Post is open: traders come to the Haven now.'], 600);   /* 3D.104 civic projects raise a Banner */   /* the "it's done!" moment: confetti, a banner, a line on what it does */
+  if (b && (b.type === 'radio' || b.type === 'tradepost') && civicNew(b)) oweIn('banner', ['civic', b.type === 'radio' ? 'The Radio Tower is finished: the Haven can be heard for miles.' : 'The Trading Post is open: traders come to the Haven now.'], 600);   /* 3D.104 civic projects raise a Banner */   /* the "it's done!" moment: confetti, a banner, a line on what it does */
   SFX('reward'); banner((from ? '⬆ ' : '🏠 ') + d.name.toUpperCase() + ' COMPLETE'); doneFx.push({ b, f: 0, label: from ? d.name.toUpperCase() + '!' : 'DONE!' });
   (window.ZH_BURSTS ||= []).push({ x: b.x + b.w / 2, y: b.y + b.h / 2, t: performance.now() });
   const what = BDESC[d.key] || BDESC[d.like] || ''; if (what) screenToast(d.name + ': ' + what.split('.')[0]);

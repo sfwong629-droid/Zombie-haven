@@ -673,8 +673,9 @@ function mendSave(D) {
   if (D.weather != null && (typeof D.weather !== 'object' || typeof D.weather.kind !== 'string')) D.weather = null;
   for (const k of ['leads', 'sites']) if (k in D && !Array.isArray(D[k])) delete D[k];
   if (D.lvUp != null && (typeof D.lvUp !== 'object' || !Number.isFinite(D.lvUp.to))) D.lvUp = null;
-  if (D.lq != null && (typeof D.lq !== 'object' || !Number.isFinite(D.lq.to) || !Number.isFinite(D.lq.ev) || !['must', 'done', 'base'].every((k) => D.lq[k] && typeof D.lq[k] === 'object'))) delete D.lq;
+  if (D.lq != null && (typeof D.lq !== 'object' || !Number.isFinite(D.lq.to) || !Number.isFinite(D.lq.ev) || !['must', 'done', 'base'].every((k) => D.lq[k] && typeof D.lq[k] === 'object'))) delete D.lq; else if (D.lq && 'alt' in D.lq && (!D.lq.alt || typeof D.lq.alt !== 'object')) delete D.lq.alt;
   if ('dc' in D && (!D.dc || typeof D.dc !== 'object' || Array.isArray(D.dc))) delete D.dc; if ('lvGifts' in D && !Array.isArray(D.lvGifts)) delete D.lvGifts;
+  for (const k of ['trn', 'civ']) if (k in D && (!D[k] || typeof D[k] !== 'object' || Array.isArray(D[k]))) delete D[k]; if ('lvOld' in D && !Number.isFinite(D.lvOld)) delete D.lvOld;
 }
 /* and no save without its ID counter gives a new person an ID that is taken */
 function mendSeq() { const L = (v) => (Array.isArray(v) ? v : []), ids = [...L(S.sv), ...L(S.trip && S.trip.members), ...L(S.shHome), ...L(S.bodies), ...L(S.kids)].map((q) => q && +q.id).filter(Number.isFinite); S.seq = Math.max(Number.isFinite(S.seq) ? S.seq : 0, ...ids); }

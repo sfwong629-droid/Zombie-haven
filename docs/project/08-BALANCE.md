@@ -597,6 +597,20 @@ Not checked yet: whether traders, loot or the Armory already hand out era 3 and 
 
 **Armour clean-up (14 Dec, W319).** 15 armours removed (Pillow, Bubble Wrap, Cardboard Box, Mattress Vest, Phone Book, Tyre, Barrel, Duct Tape Suit, Cookware Cuirass, Hawaiian Shirt, Life Jacket, Car Door, Goalie Pads, Football Pads, Beekeeper Suit). Effects kept by moving: `hide` to Ghillie Suit, `rubble` to Scrap Plate, `wall` to Sports Pads; `gas` stays on Hazmat; `charge` stays on Samurai, `bite` on Knight. Dropped: blunt, regen (armour only; Medic Pouch keeps it), pop, rest, bounce, float, aloha, clang. The Football Pads and Cookware Cuirass recipes are gone from the Scrap Armour research.
 
+## Step 1 of the longer story (24 Dec; owner: "17 hours, in steps")
+Code: `src/game/14b-renown-levels.js` (`LV_BAR`, `LV_NEED`, `LV_EV`, `lvPlan`, `DEEDS`, `ALTS`), goals in `LV_REQ` (`14-missions-events.js`), check `tools/qa/renown_level_check.js`. This replaces the bars and goals of the section below; its results are from the shorter version.
+
+| To reach level | Bar | Deeds needed | Everyday renown fills at most | Kinds of building | Upgraded | Trained (people, job levels each) |
+|---|---|---|---|---|---|---|
+| 2, 3, 4, 5 | 40, 80, 250, 450 | 2 | half | 4, 6, 8, 10 | none | none |
+| 6 to 10 | 800 | 3 of 6 | 40% | 14, 17, 20, 23, 26 | 0, 2, 4, 6, 8 | 3 with 3, 3 with 4, 4 with 4, 5 with 4, 6 with 4 |
+| 11 to 15 | 350 | 2 | half | 28, 30, 31, 32, 33 | 9 to 13 | 6 with 5 up to 9 with 6 |
+| 16 to 20 | 500 | 2 | half | none | none | 9 with 7 up to 13 with 7 |
+
+The must-do goals pay a fifth of the bar. Score: the day bonus grows to 350 on day 80, then 2 points a day come off (was day 35 and 8 a day).
+Found with the bot: "Claim daily goals" can only be done three times a real day, so it was a clock in disguise and is out. "Gain stat points" never happened in 40 game days (people almost never train by themselves), so the deed asks for job levels. Deeds that were already done made levels 11 to 14 end in 1 to 5 minutes, so they are swapped at the start of the level.
+STEP1_RESULTS
+
 ## Levels from renown and deeds (24 Dec, replaces the level timers of rule 1)
 Code: `src/game/14b-renown-levels.js` (LV_BAR, LV_DEED, DEEDS). Bar to reach level 2: 40, 3: 80, 4: 120, 5: 150, 6 to 10: 250, 11 to 15: 350, 16 to 20: 500. A deed pays 6, 12, 18, 23, 40, 55 or 75. Half + a fifth + two deeds is a full bar at every level; one deed is not (check: `tools/qa/renown_level_check.js`).
 Bot: `tools/balance/deeds_bot.js` on top of `ap.js` (does the deeds, picks the gifts). Results, 24 Dec (three towns; files in the project's `balance/pacing-dec24/renown-build/`):
