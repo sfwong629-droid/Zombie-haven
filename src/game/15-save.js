@@ -383,7 +383,7 @@ const DAYMUS = { meadow: ['Meadow', 'A storybook waltz: flute over harp and stri
    pulled down from the right of the status strip (or tapped there): the phone's own layout (a dark blur, rounded tiles) with round, labelled
    switches: Pause, Speed, Music, Sound; the day music with back and next; Night lights, Tips, Pictures, Save. A tap outside or a swipe up closes it.
    Pause holds the game until it is switched off (the game also waits while Control Center is open). */
-let CC_PAUSE = false;
+let CC_PAUSE = false; const ccPauseKeep = () => { try { if (CC_PAUSE) sessionStorage.setItem('zhPause', SAVE_KEY); else sessionStorage.removeItem('zhPause'); } catch (e) { /* this visit only */ } };   /* save safety, second build: a paused game came back running after a reload. Kept for this tab only: opened again later, the game runs */
 const ccPaused = () => CC_PAUSE || !!(typeof document !== 'undefined' && document.getElementById('ccBox'));
 const CC_I = {
   pause: '<rect x="6.5" y="5" width="3.6" height="14" rx="1" fill="#fff" stroke="none"/><rect x="13.9" y="5" width="3.6" height="14" rx="1" fill="#fff" stroke="none"/>',
@@ -406,7 +406,7 @@ function showCC() {
     + `<div class="ccT ccRow">${rb('ccLights', ccIc('moon'), 'Night lights', !!OPTS.nightLights)}${rb('ccTips', ccIc('tips'), 'Tips', !!OPTS.advisor)}${rb('ccPics', ccIc('pics'), 'Pictures', OPTS.pics !== false)}${rb('ccSave', ccIc('save'), 'Save', false)}</div>`
     + `</div><div class="ccGrab"></div>`;
   const re = () => showCC(), snd = (mode) => { if (!window.SND) return; SND.unlock(); SND.setMode(mode); re(); };
-  $('ccPause').onclick = () => { CC_PAUSE = !CC_PAUSE; re(); };
+  $('ccPause').onclick = () => { CC_PAUSE = !CC_PAUSE; ccPauseKeep(); re(); };
   $('ccSpeed').onclick = () => { $('btnSpeed').click(); re(); };
   $('ccMusic').onclick = () => snd(m === 'all' ? 'sfx' : 'all'); $('ccSound').onclick = () => snd(m === 'off' ? 'sfx' : 'off');
   const tune = (d) => { const k = Object.keys(DAYMUS), n = k[(k.indexOf(SND.dayMusic) + d + k.length) % k.length]; SND.setDayMusic(n); SND.unlock(); re(); };
@@ -611,6 +611,7 @@ let townIn = false, townAt = 0;
 const NO_STORE = 'the browser blocked storage (private browsing?)'; let slotMark = null; const markOf = (raw) => (raw == null ? null : raw.length + raw.slice(0, 24) + raw.slice(-40));
 function slotCheck() {   /* '' the slot is ours (or empty), 'tab' another page saved here, 'read' our town could not be read when the game opened, 'blocked' it cannot be read now */
   let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return 'blocked'; }
+  if (SLOT_UNREAD && slotMark === '?') { try { if (SLOT_KEYS.some((k) => localStorage.getItem(k) != null)) return 'read'; } catch (e) { return 'blocked'; } }   /* which town was open could not be read: any town here may be the one */
   if (raw == null && slotMark === '?') { try { return localStorage.getItem(BAK(SAVE_KEY)) == null ? '' : 'read'; } catch (e) { return 'blocked'; } }   /* only the day backup is there, and it was not readable: that is the town */
   return raw == null || markOf(raw) === slotMark ? '' : slotMark === '?' ? 'read' : 'tab';
 }
@@ -627,12 +628,19 @@ function slotWatch() { if (!townIn || titleOn || ZOO || saveBlocked) return; con
 let awayFrom = 0; const saveStamp = () => awayFrom || hiddenAt || Date.now();
 /* one place gives the hours since awayFrom (the 1.2 s timer, or coming back before it ran), so no hour counts twice */
 function creditAway() { if (!awayFrom) return; const now = Date.now(), ms = now - awayFrom; awayFrom = 0; if (hiddenAt) hiddenAt = now; awayCredit(ms); }
+/* save safety, second build: one stray link (somebody's note that points at a person, a building or a zombie) made packing fail, and nothing was saved from then on.
+   Then the town is packed once more with such links left out, and everything else is kept. */
+function packSafe() {
+  const live = new Set([...S.sv, ...world.buildings, ...(S.z || []), ...world.walls.values()]), real = JSON.stringify;
+  JSON.stringify = (v) => { const up = []; return real(v, function (k, x) { while (up.length && up[up.length - 1] !== this) up.pop(); if (x && typeof x === 'object') { if (live.has(x) || up.includes(x)) return undefined; up.push(x); } return x; }); };
+  try { return serialize(); } finally { JSON.stringify = real; }
+}
 function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
   if (!townIn || titleOn || saveBlocked) return false;
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
   { const k = slotCheck(); if (k === 'blocked') { saveFail(NO_STORE); return false; } if (k) { slotLost(k); return false; } }
-  S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
+  S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { try { data = packSafe(); } catch (x) { saveFail('the town could not be packed (' + e.message + ')'); return false; } }
   let r = writeKey(SAVE_KEY, data);
   if (r !== true) { const bak = readKey(BAK(SAVE_KEY)); try { localStorage.removeItem(BAD(SAVE_KEY)); localStorage.removeItem(BAK(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); if (r !== true && bak) writeKey(BAK(SAVE_KEY), bak); }   /* no room even so: the day backup goes back, it can be the only good copy */
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
@@ -673,14 +681,19 @@ function relinkSurvivor(s) {
    locked against autosave, so a bug or a damaged file can never be replaced by a fresh town. */
 const S_INIT = JSON.stringify(S), ROADS_INIT = [...world.roads];
 function resetState() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
+/* the copy that would not open is put aside before the day backup is played on. No room: the menu pictures go first; still no room: this town does not save, so the copy stays where it is */
+function keepBad(raw) {
+  if (writeKey(BAD(SAVE_KEY), raw) === true) return true; for (const k of SLOT_KEYS) { try { localStorage.removeItem(k + '_shot'); } catch (e) { /* ignore */ } }
+  return writeKey(BAD(SAVE_KEY), raw) === true;
+}
 function loadGame() {
   const tries = [[SAVE_KEY, 'main'], [BAK(SAVE_KEY), 'bak']]; /* V3D.22: no carry-over from the scrap-only saves */
   let had = false, failedMain = null, noRead = false; const texts = {};   /* each copy is read once: what is loaded is what slotMark describes. Any copy that cannot be read ('?') means a later save must not go over it */
-  for (const [key] of tries) { try { texts[key] = localStorage.getItem(key); } catch (e) { texts[key] = null; noRead = true; } }
-  slotMark = noRead ? '?' : markOf(texts[SAVE_KEY]);
+  for (const [key] of tries) { try { texts[key] = localStorage.getItem(key); } catch (e) { texts[key] = null; if (key === SAVE_KEY || !texts[SAVE_KEY]) noRead = true; } }
+  slotMark = noRead || SLOT_UNREAD ? '?' : markOf(texts[SAVE_KEY]);
   for (const [key, kind] of tries) {
     const raw = texts[key]; if (!raw) continue; if ((kind === 'prev' || kind === 'legacy') && had) break; had = true;
-    const d = applySave(raw, kind === 'legacy', kind === 'prev'); if (d) { loadedFrom = kind; if (kind === 'bak' && failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; }
+    const d = applySave(raw, kind === 'legacy', kind === 'prev'); if (d) { loadedFrom = kind; if (kind === 'bak' && failedMain && !keepBad(failedMain)) blockSaves('load'); return d; }
     if (kind === 'main') failedMain = raw; resetState();
   }
   for (const [key, kind] of had ? tries : []) { const raw = dayFix(texts[key]), d = raw && applySave(raw, false, false); if (d) { loadedFrom = kind; if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; } if (raw) resetState(); }   /* no copy with a good day: the town opens on the best guess of it */
@@ -691,6 +704,14 @@ function validSave(d, legacy) { return !!(d && typeof d.S === 'object' && d.S &&
 /* 24 Dec bug hunt: one broken value (a number saved as null, a list that is not one) loaded and then crashed the game or spread. It is put right here, the town is kept. */
 function dayFix(raw) {   /* a save that is whole except for its day: the same save with the day it last noted (its last day backup, or its goals), or null */
   try { const d = typeof raw === 'string' ? JSON.parse(raw) : raw; if (!d || !d.S || validSave(d, false)) return null; const D = d.S, g = [parseFloat(D.day), D.bakDay, D.goals && D.goals.day].find((v) => Number.isFinite(v) && v >= 1); D.day = Math.floor(g || 1); return validSave(d, false) ? JSON.stringify(d) : null; } catch (e) { return null; }
+}
+function mendAll(d) {   /* save safety, second build: one empty entry in a list (a trap, a wall, a bag, a child, a building site), or a person without a place or health, crashed the game after the load or sent the player back to yesterday's backup */
+  const o = (v) => v && typeof v === 'object', D = d.S;
+  for (const k of ['roads', 'walls', 'edges', 'traps', 'buildings']) if (d[k] != null) d[k] = Array.isArray(d[k]) ? d[k].filter((v) => (k === 'roads' ? v != null : o(v))) : [];
+  for (const k of ['kids', 'bags', 'sites', 'tripUse', 'posts', 'bodies', 'pets', 'errands', 'fallen', 'log', 'banners', 'leads']) if (Array.isArray(D[k])) D[k] = D[k].filter((v) => v != null);
+  if (D.guide === null) delete D.guide;
+  if (o(D.fac)) for (const k of Object.keys(D.fac)) if (!o(D.fac[k])) delete D.fac[k];
+  for (const q of d.sv || []) { if (typeof q.name !== 'string') q.name = 'Sam'; if (!q.w || !Number.isFinite(q.w.x) || !Number.isFinite(q.w.y)) q.w = tc(7 + OFF, 10 + OFF); if (!Number.isFinite(q.max) && q.max !== undefined) delete q.max; if (!Number.isFinite(q.hp)) q.hp = Number.isFinite(q.max) ? q.max : 100; }
 }
 function mendSave(D) {
   for (const k of ['food', 'water', 'mat', 'meds', 'wood']) if (!Number.isFinite(D[k]) && (k in D || k === 'meds')) D[k] = Number.isFinite(parseFloat(D[k])) ? parseFloat(D[k]) : 0;
@@ -717,7 +738,7 @@ function shiftSave(d) {
 }
 function applySave(raw, legacy, prev) {
   try {
-    const d = JSON.parse(raw); if (!validSave(d, legacy)) return false; if (!legacy) mendSave(d.S);
+    const d = JSON.parse(raw); if (!validSave(d, legacy)) return false; if (!legacy) { mendAll(d); mendSave(d.S); }
     if (!legacy && d.S && !d.S.mapOff) shiftSave(d);
     if (legacy) {   // V2.4 saves stored positions in screen-ish pixels (TW≈42, TH≈0.4TW); convert to tile units and clamp. Buildings were already tile based.
       Object.assign(S, d.S); S.sv = (d.S.sv || []).map((s) => { const a = (s.w?.x || 0) / 21, b = (s.w?.y || 0) / 8.4; const x = Math.max(0.5, Math.min(COLS - .5, (a + b) / 2)), y = Math.max(0.5, Math.min(ROWS - .5, (b - a) / 2)); return { ...s, w: { x, y }, weapon: s.weapon || weapons[0], path: null }; });
@@ -732,7 +753,11 @@ function applySave(raw, legacy, prev) {
       delete S.money; delete S.earned; S.sv.forEach((q) => { delete q.money; });
     }
     if (S.produced === undefined) S.produced = 0; delete S.med;
-    if (d.roads) world.roads = new Set(d.roads.map((r) => (Array.isArray(r) ? r.join(',') : r))); world.buildings = (d.buildings || []).filter((b) => DEFS[b.type]).map((b) => ({ type: b.type, x: b.x, y: b.y, rot: (b.rot | 0) & 3, w: b.rot & 1 ? DEFS[b.type].h : DEFS[b.type].w, h: b.rot & 1 ? DEFS[b.type].w : DEFS[b.type].h, q: b.q ?? DEFS[b.type].q, a: b.a ?? DEFS[b.type].a, unpaid: !!b.unpaid, fire: b.fire || 0, burnt: !!b.burnt, rushT: b.rushT || 0, rushes: b.rushes || 0, staff: null, _staffId: b.staffId || null, ...bKeep(b) }));
+    if (d.roads) world.roads = new Set(d.roads.map((r) => (Array.isArray(r) ? r.join(',') : r))); { /* save safety, second build: a building this copy of the game does not know (the town was played on a newer copy) is kept aside in the save and comes back once the game knows it; it was dropped for good */
+      const cur = d.buildings || [], kept = (Array.isArray(d.S.later) ? d.S.later : []).filter((b) => b && b.type), hit = (b, q) => b.x < q.x + (q.w || 1) && q.x < b.x + (b.w || 1) && b.y < q.y + (q.h || 1) && q.y < b.y + (b.h || 1);
+      const back = kept.filter((b) => DEFS[b.type] && ![...cur, ...(d.S.sites || [])].some((q) => q && hit(b, q)));   /* its place has been built on since: it goes on waiting */
+      S.later = [...cur.filter((b) => !DEFS[b.type]), ...kept.filter((b) => !back.includes(b))]; if (!S.later.length) delete S.later; d.buildings = [...cur, ...back]; }
+    world.buildings = (d.buildings || []).filter((b) => DEFS[b.type]).map((b) => ({ type: b.type, x: b.x, y: b.y, rot: (b.rot | 0) & 3, w: b.rot & 1 ? DEFS[b.type].h : DEFS[b.type].w, h: b.rot & 1 ? DEFS[b.type].w : DEFS[b.type].h, q: b.q ?? DEFS[b.type].q, a: b.a ?? DEFS[b.type].a, unpaid: !!b.unpaid, fire: b.fire || 0, burnt: !!b.burnt, rushT: b.rushT || 0, rushes: b.rushes || 0, staff: null, _staffId: b.staffId || null, ...bKeep(b) }));
     world.traps = new Map(); for (const [x, y, type, ch] of (d.traps || [])) if (TRAP_DEFS[type]) world.traps.set(x + ',' + y, { x, y, type, ch: Math.max(0, Math.min(TRAP_DEFS[type].ch, ch | 0)) });
     world.walls = new Wd.KMap(); for (const [x, y, type, hp, br] of (d.walls || [])) { const def = Wd.WALL_DEFS[type]; if (def) { const mx = Math.round(def.hp * (researched('walls') ? 1.3 : 1)); world.walls.set(x + ',' + y, { x, y, type, hp: Math.max(0, Math.min(mx, hp)), max: mx, broken: !!br || hp <= 0 }); } }
     edgesLoad(d.edges);   /* 3D.351 walls on the lines between tiles */
