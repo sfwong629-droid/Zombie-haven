@@ -7,7 +7,7 @@ const Q = require('./lib'), path = require('path');
   await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.testTown && ZH.S.sv.length && !document.getElementById('worldLoad') && window.ZH3D && ZH3D.ready, null, { timeout: 200000 }); await p.waitForTimeout(1500); await Q.clearCards(p);
   const r = await p.evaluate(() => { const S = ZH.S, W = ZH.world, D = ZH.DEFS.fuelstill, C = ZH.CLEAN, o = {}; ZH.OPTS.look = 'phone'; ZH.saveOpts(); ZH.applyLook(); S.wood = 60; S.fat = 0; ZH.eventQueue.length = 0;
     const pile = (n) => { S.pile = null; const q = ZH.pileHere(); for (let i = 0; i < n; i++) { q.n++; q.t.push({ i: S.bodyN = (S.bodyN || 0) + 1, t: 'walker' }); } return q; };
-    W.buildings = W.buildings.filter((q) => q.type !== 'fuelstill'); pile(24); ZH.pileLight(true); o.none = S.fat || 0;
+    W.buildings = W.buildings.filter((q) => !['fuelstill', 'fuelburn'].includes(q.type)); pile(24); ZH.pileLight(true); o.none = S.fat || 0;
     const st = { type: 'fuelstill', x: 0, y: 0, w: D.w, h: D.h, hp: 80, max: 80, rot: 0, id: 99999, staff: S.sv[0] }; W.buildings.push(st);
     pile(24); ZH.pileCard(); o.card = document.getElementById('eventModal').innerText; for (const e of document.querySelectorAll('#eventModal button')) if (/Not yet/.test(e.textContent)) e.click();
     ZH.pileLight(true); o.fat = S.fat; ZH.pileAdd([{ i: 1e6, t: 'walker' }, { i: 1e6 + 1, t: 'walker' }]); o.late = S.fat; S.fat = 24; o.saved = JSON.parse(ZH.serialize()).S.fat;

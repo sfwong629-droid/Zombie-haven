@@ -1548,7 +1548,7 @@ function benchP(P, x, z, L = .7, ry = 0, col = '#8a6038') { const m = (a, b, c) 
 function chairP(P, x, z, ry, col) { const m = (a, b, c) => M4(x + Math.cos(ry) * a + Math.sin(ry) * c, b, z - Math.sin(ry) * a + Math.cos(ry) * c, ry);
   P.put(box(.26, .05, .26), col, m(0, .28, 0)); P.put(box(.26, .3, .05), col, m(0, .45, -.11)); for (const [a, c] of [[-.1, -.1], [.1, -.1], [-.1, .1], [.1, .1]]) P.put(box(.035, .28, .035), '#5a3b23', m(a, .14, c)); }
 function wrapP(P, x, y, z, ry = 0) { const c = Math.cos(ry), n = Math.sin(ry), at = (k) => M4(x + c * k, y, z - n * k, ry), SH = '#a9a695', cap = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 14).rotateZ(Math.PI / 2); P.put(cap(.125, .2).scale(1, .85, 1.1), SH, at(.12)); P.put(cap(.085, .34).scale(1, .85, 1.1), SH, at(-.2)); P.put(new THREE.SphereGeometry(.09, 12, 8), SH, at(.4)); P.put(new THREE.SphereGeometry(.07, 10, 8).scale(.7, 1.25, 1.2), SH, at(-.45));
-  for (const [k, r] of [[.31, .088], [.08, .13], [-.16, .1], [-.36, .09]]) P.put(new THREE.CylinderGeometry(r, r, .025, 14).rotateZ(Math.PI / 2).scale(1, .88, 1.12), '#6a4a2c', at(k)); }   /* mockup: a body wrapped in a sheet, tied */
+  for (const [k, r] of [[.31, .088], [.08, .13], [-.16, .1], [-.36, .09]]) P.put(new THREE.CylinderGeometry(r, r, .025, 14).rotateZ(Math.PI / 2).scale(1, .88, 1.12), '#6a4a2c', at(k)); }   /* a body wrapped in a sheet, tied */
 function sandbags(P, x, z, n, ry = 0, rows = 2) { for (let r = 0; r < rows; r++) for (let i = 0; i < n - r; i++) { const a = (i - (n - r - 1) / 2) * .3;
   P.put(lump(.12, i * 7 + r * 3 + 1, .08).scale(1.32, .62, .82), (i + r) % 2 ? '#b0996c' : '#9a8860', M4(x + Math.cos(ry) * a, .07 + r * .12, z - Math.sin(ry) * a, ry + (hash(i, r) - .5) * .15)); } }
 function sackP(P, x, z, ry = 0, col = '#c8b48a') { P.put(box(.24, .26, .16), col, M4(x, .13, z, ry)); bx(P, .1, .05, .08, '#8a7a5a', x, .28, z, ry); }
@@ -1954,28 +1954,15 @@ const BUILD4 = {
     bx(P, .015, H, D2, '#bfe0d4', W2 / 2, .45 + H / 2 - .2, 0); bx(P, .4, H - .05, .02, '#efebe2', W2 / 2 + .01, .5, .2);
     for (const s of [-1, 1]) { bx(P, W2 - .4, .05, .35, '#8a6038', -.1, .55, s * .4); for (let i = 0; i < 9; i++) { cy(P, .06, .05, .1, '#b2593a', -W2 / 2 + .35 + i * (W2 - .7) / 8, .63, s * .4); P.put(lump(.08, i, .3), i % 3 ? '#5f9a3a' : '#7fae4a', M4(-W2 / 2 + .35 + i * (W2 - .7) / 8, .76, s * .4)); } }
     for (let i = 0; i < 4; i++) { cy(P, .08, .06, .14, '#b2593a', W2 / 2 + .3, .07, -.6 + i * .22); P.put(lump(.08, i + 9, .3), '#e8a8c0', M4(W2 / 2 + .3, .2, -.6 + i * .22)); } cy(P, .08, .1, .18, '#5d8a6a', W2 / 2 + .35, .09, .55); },
-  fuelstill: (P, w, d) => { const o = window.ZH_FS; if (w > T * 1.5 && o) return BUILD4['fuelBurn' + o](P, w, d); const k = +(PICK.get('fs') || 3); BUILD4['fuelstill' + (k >= 1 && k <= 3 ? k : 3)](P, w, d); },
-  /* MOCKUPS (owner, 23 Dec: "add a burning station for the fuel still ... 2x1"): the picked tanks on the left tile, a burning station on the right one */
-  fuelBurnA: (P, w, d) => { BUILD4.fuelstill3(xformP(P, -1.27, 0), w, d); const Q = xformP(P, 1.2, 0), BR = '#a8604a', BD = '#8c4c3a', IR = '#2e3236';   // a brick furnace: iron door open on the fire, chimney, a loading tray on rails
+  fuelstill: (P, w, d) => { const k = +(PICK.get('fs') || 3); BUILD4['fuelstill' + (k >= 1 && k <= 3 ? k : 3)](P, w, d); },   /* owner 19 Dec: styles to pick from (?fs=1..3); picked 3 ("three for the fuel still") */
+  fuelburn: (P, w, d) => { BUILD4.fuelstill3(xformP(P, -1.27, 0), w, d); const Q = xformP(P, 1.2, 0), BR = '#a8604a', BD = '#8c4c3a', IR = '#2e3236';   // owner, 23 Dec ("add a burning station for the fuel still ... 2x1"; picked "1 Brick furnace"): the tanks he picked on the left tile; on the right a brick furnace, its iron door open, a chimney, a loading tray on rails, a pipe for the fat. The fire, the smoke and the body on the tray: ovenLit
     bx(Q, 2.1, .06, 2.2, '#8a857a', 0, .03, 0); bx(Q, 1.4, 1.0, 1.15, BR, 0, .56, -.5); for (let r = 0; r < 5; r++) bx(Q, 1.415, .018, 1.165, BD, 0, .2 + r * .19, -.5);
     Q.put(new THREE.CylinderGeometry(.7, .7, 1.15, 24, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, .55, 1), '#b86c54', M4(0, 1.06, -.5)); for (const z of [-.95, -.1]) Q.put(new THREE.CylinderGeometry(.715, .715, .07, 24, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, .555, 1), IR, M4(0, 1.06, z));
-    bx(Q, .8, .72, .05, IR, 0, .62, .09); bx(Q, .66, .58, .05, '#1a120c', 0, .62, .1); Q.win(box(.56, .4, .02), M4(0, .55, .125)); bx(Q, .05, .66, .62, IR, .43, .62, .42, .35); for (const y of [.42, .82]) bx(Q, .07, .05, .64, '#5a6066', .43, y, .42, .35);
+    bx(Q, .8, .72, .05, IR, 0, .62, .09); bx(Q, .66, .58, .05, '#1a120c', 0, .62, .1); bx(Q, .05, .66, .62, IR, .43, .62, .42, .35); for (const y of [.42, .82]) bx(Q, .07, .05, .64, '#5a6066', .43, y, .42, .35);
     bx(Q, .42, 2.5, .42, BR, .3, 1.25, -.9); for (let r = 0; r < 9; r++) bx(Q, .43, .018, .43, BD, .3, .4 + r * .24, -.9); bx(Q, .54, .1, .54, '#8a857a', .3, 2.52, -.9); cy(Q, .13, .13, .16, IR, .3, 2.63, -.9);
-    for (const k of [-1, 1]) { rodP(Q, k * .24, .36, .12, k * .24, .36, 1.08, .025, '#8f9aa6'); bx(Q, .05, .34, .05, '#5a6066', k * .24, .18, 1.02); bx(Q, .05, .34, .05, '#5a6066', k * .24, .18, .5); } bx(Q, .58, .04, .8, '#6a7076', 0, .4, .66); wrapP(Q, 0, .52, .66, -Math.PI / 2);
+    for (const k of [-1, 1]) { rodP(Q, k * .24, .36, .12, k * .24, .36, 1.08, .025, '#8f9aa6'); bx(Q, .05, .34, .05, '#5a6066', k * .24, .18, 1.02); bx(Q, .05, .34, .05, '#5a6066', k * .24, .18, .5); } bx(Q, .58, .04, .8, '#6a7076', 0, .4, .66);
     for (let i = 0; i < 6; i++) cy(Q, .06, .06, .5, i % 2 ? '#7a5232' : '#8a6038', .86, .1 + Math.floor(i / 3) * .11, -.4 + (i % 3) * .13 + Math.floor(i / 3) * .05, 0, 0, Math.PI / 2);
     rodP(P, .5, .2, -.1, -1.25, .2, -.1, .05, '#c8732a'); cy(P, .09, .09, .05, '#5f666e', .46, .2, -.1, 0, 0, Math.PI / 2); cy(P, .07, .07, .12, '#c83a32', -.1, .3, -.1); },
-  fuelBurnB: (P, w, d) => { BUILD4.fuelstill3(xformP(P, -1.27, 0), w, d); const Q = xformP(P, 1.2, 0), CB = '#9a958a', CD = '#7f7a70';   // an open burning pit: block walls on three sides, a steel grate the pile lies on, a gutter for the fat
-    bx(Q, 2.2, .05, 2.2, '#3a332c', 0, .025, 0); for (let r = 0; r < 2; r++) { for (let i = 0; i < 5; i++) { bx(Q, .43, .2, .17, (i + r) % 2 ? CB : '#a39e92', -.88 + i * .44, .13 + r * .21, -1.05); if (i < (r ? 3 : 5)) for (const k of [-1, 1]) bx(Q, .17, .2, .4, (i + r) % 2 ? CB : '#a39e92', k * 1.05, .13 + r * .21, -.86 + i * .43); } }
-    bx(Q, 2.0, .03, .06, CD, 0, .24, .98); for (let i = 0; i < 13; i++) rodP(Q, -.96 + i * .16, .3, -.95, -.96 + i * .16, .3, 1.02, .02, '#4a4e54'); for (const z of [-.9, 0, .95]) rodP(Q, -1.02, .27, z, 1.02, .27, z, .03, '#3a3e42'); for (const k of [-1, 1]) bx(Q, .07, .28, .07, '#3a3e42', k * .95, .14, .95);
-    for (let i = 0; i < 9; i++) Q.put(lump(.09, i * 3, .3), i % 3 ? '#4a4038' : '#d8622a', M4(-.8 + (i % 5) * .4, .07, -.5 + Math.floor(i / 5) * .8, i));
-    bx(P, .75, .06, .2, '#8f9aa6', -.12, .2, .45, 0, 0, .12); cy(P, .19, .17, .3, '#5f666e', -.52, .15, .88); cy(P, .15, .15, .02, '#d8b04a', -.52, .3, .88); rodP(P, -.52, .15, .88, -1.35, .2, .1, .035, '#c8732a');
-    for (const [x, c] of [[-.75, '#6a4528'], [-.6, '#3a3e42']]) rodP(Q, x, .45, -1.12, x + .1, 1.25, -1.0, .022, c); },
-  fuelBurnC: (P, w, d) => { BUILD4.fuelstill3(xformP(P, -1.27, 0), w, d); const Q = xformP(P, 1.2, 0), ST = '#6a7076', SD = '#4e555c', YL = '#e0a52e';   // a rendering vat: a big steel pot on a brick firebox, a hoist that lowers the bodies in, a pipe for the fat
-    bx(Q, 2.1, .05, 2.1, '#8a857a', 0, .025, 0); cy(Q, .78, .82, .42, '#a8604a', 0, .25, .02); for (const y of [.16, .32]) cy(Q, .815, .825, .018, '#8c4c3a', 0, y, .02); for (const [x, z, a] of [[0, .82, 0], [.8, .02, Math.PI / 2]]) { bx(Q, .44, .32, .06, '#2e3236', x, .24, z, a); Q.win(box(.32, .2, .02), M4(x + (a ? .035 : 0), .22, z + (a ? 0 : .035), a)); }
-    Q.put(new THREE.CylinderGeometry(.8, .7, .85, 28, 1, true), ST, M4(0, .88, .02)); for (const y of [.6, .95]) cy(Q, y > .8 ? .795 : .75, y > .8 ? .785 : .74, .05, SD, 0, y, .02); Q.put(new THREE.TorusGeometry(.8, .045, 8, 32).rotateX(Math.PI / 2), SD, M4(0, 1.31, .02)); Q.put(new THREE.CylinderGeometry(.77, .77, .03, 28), '#b5a468', M4(0, 1.18, .02)); for (let i = 0; i < 9; i++) Q.put(new THREE.SphereGeometry(.03 + hash(i, 3) * .04, 8, 6).scale(1, .5, 1), '#d8cb96', M4(Math.cos(i * 2.4) * .55 * hash(i, 5), 1.19, .02 + Math.sin(i * 2.4) * .55));
-    for (const k of [-1, 1]) { rodP(Q, k * 1.0, 0, -1.0, k * .85, 2.45, -.3, .045, YL); rodP(Q, k * 1.0, 0, .45, k * .85, 2.45, -.3, .045, YL); } rodP(Q, -.95, 2.45, -.3, .95, 2.45, -.3, .06, YL); bx(Q, .2, .16, .16, '#3a3e42', 0, 2.36, -.3); rodP(Q, 0, 2.3, -.3, 0, 1.92, -.3, .015, '#3a3e42'); for (const k of [-1, 1]) rodP(Q, 0, 1.94, -.3, k * .32, 1.74, -.3, .014, '#8a6a42'); wrapP(Q, 0, 1.66, -.3, 0);
-    for (const k of [-1, 1]) rodP(Q, .55 + k * .13, 0, 1.08, .42 + k * .13, 1.32, .72, .022, '#8a6038'); for (let i = 0; i < 5; i++) { const t = (i + .7) / 5.4, x = .55 - .13 * t; rodP(Q, x - .13, 1.32 * t, 1.08 - .36 * t, x + .13, 1.32 * t, 1.08 - .36 * t, .016, '#8a6038'); }
-    rodP(P, .48, .62, .02, -.05, .62, .02, .05, '#c8732a'); rodP(P, -.05, .62, .02, -.05, .22, .02, .05, '#c8732a'); rodP(P, -.05, .22, .02, -1.25, .22, .02, .05, '#c8732a'); cy(P, .09, .09, .03, '#c83a32', .18, .72, .02); cy(P, .018, .018, .1, '#3a3e42', .18, .67, .02); },
   fuelstill2: (P, w, d) => {   // a reflux column still: a steel drum boiler on a brick firebox, a tall copper column with bands, a condenser to a jug
     bx(P, .9, .35, .6, '#a8604a', -.2, .175, -.2); P.win(box(.3, .12, .01), M4(-.2, .14, .105)); cy(P, .28, .28, .75, '#6a7076', -.2, .55, -.2, 0, 0, Math.PI / 2); for (const x of [-.48, .08]) cy(P, .3, .3, .04, '#4e555c', x, .55, -.2, 0, 0, Math.PI / 2);
     cy(P, .09, .09, 1.6, '#c4884a', -.2, 1.6, -.2); for (let i = 0; i < 6; i++) cy(P, .11, .11, .04, '#a8703a', -.2, .95 + i * .26, -.2); cy(P, .13, .1, .12, '#c4884a', -.2, 2.45, -.2); cy(P, .03, .03, .14, '#e8e2d4', -.1, 2.3, -.1, 0, Math.PI / 2);
@@ -2099,13 +2086,19 @@ function makeBuilding(b) {
     if (LOOK2 && b.type === 'turbine') { const R = new Parts(), rg = new THREE.Group(); turbineRotor(R, 0, 0, 0); R.build(rg, .02); rg.position.set(0, 3.9, .3); rg.userData.a0 = Math.random() * 6; g.add(rg); g.userData.rotor = rg; }   /* owner 19 Dec: "For the Wind Turbine, it should be swinging" */
     if (LOOK2) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z), g.userData.rotor ? Math.min(w, d) / 2 / 1.56 : 1); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
   }
-  if (b.type === 'fuelstill' && b.w * b.h > 1 && window.ZH_FS) { const k = window.ZH_FS, add = (x, y, z, sz, l, o) => { const f = fire2(x, y, z, sz, o); f.userData.f2.lvl = l; f.userData.f2.lk = .5; f.userData.f2.smk = o && o.smk; g.add(f); };   /* mockup: fire and smoke */
-    if (k === 'A') { add(1.2, .3, .16, .42, 1, { embers: 5 }); add(1.5, 1.75, -.9, .75, 0, { light: false, smk: 2 }); }
-    if (k === 'B') { add(1.2, .5, .1, 1.25, 1, { smk: 2, lightK: .3 }); g.children[g.children.length - 1].userData.f2.lk = .22; add(.75, .35, .5, .85, .9, { light: false }); add(1.65, .35, .55, .8, .9, { light: false }); } if (k === 'C') { add(1.2, .06, .9, .36, 1, { embers: 5 }); add(2.06, .06, .02, .34, 1, { light: false, embers: 4 }); add(1.2, .45, 0, .75, 0, { light: false, smk: 1.3 }); } nrmSkipT = 0; }
+  if (b.type === 'fuelburn' && !b.burnt) ovenLit(g);
   if (b.burnt) g.traverse((o) => { if (o.isMesh && !o.userData.hull && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(b.wrecked ? .55 : .35); } });
   g.position.set((b.x + b.w / 2) * T, 0, (b.y + b.h / 2) * T); g.rotation.y = ((b.rot | 0) & 3) * Math.PI / 2;   // V3D.15: four entrance directions
   return g;
 }
+/* the furnace of a Fuel Still (G.S.oven, src/game/10l-cleanup.js): while bodies burn, flames behind the door, smoke from the chimney and a wrapped body on the
+   tray; a glow behind the door as long as the still runs on their fat */
+function ovenLit(g) {
+  const P = new Parts(), on = new THREE.Group(), glow = new THREE.Mesh(box(.56, .4, .02), winMat); wrapP(P, 1.2, .52, .66, -Math.PI / 2); P.build(on, .02); glow.position.set(1.2, .55, .125);
+  const f = fire2(1.2, .3, .16, .42, { embers: 5 }), s = fire2(1.5, 1.75, -.9, .75, { light: false, embers: 1 }); f.userData.f2.lk = .5; s.userData.f2.lvl = 0; s.userData.f2.smk = 2; on.add(f, s); on.visible = glow.visible = false; g.add(on, glow); g.userData.oven = { on, glow }; nrmSkipT = 0;
+}
+function syncOvens() { const S = G.S, lit = !!S.oven && G.tick() < S.oven.until, B = S.burn;
+  for (const [b, v] of bGroups) { const o = v.g.userData.oven; if (!o) continue; const here = !!B && !!B.st && B.x >= b.x && B.x < b.x + b.w && B.y >= b.y && B.y < b.y + b.h; o.on.visible = lit && here; o.glow.visible = o.on.visible || S.fat > 0; } }
 function syncBuildings() {
   let changed = false; const seen = new Set();
   for (const b of G.world.buildings) {
@@ -3281,7 +3274,7 @@ function syncBodies(dt) {
   const stand = S.carts || []; for (const c of stand) { let g = cartsG.get(c.i); if (!g) { g = makeCart(); cartsG.set(c.i, g); const s = S.sv.find((q) => q.id === c.by), pa = s && people.get(s), k = pa && pa.cart, x = c.x * T, z = c.y * T;
       if (k && Math.hypot(k.position.x - x, k.position.z - z) < 2.5) { g.position.copy(k.position); g.rotation.y = k.rotation.y; } else { g.position.set(x, groundH(x, z), z); g.rotation.y = (c.i * 2.399) % 6.283; } } onCart(c.L, g); }
   if (cartsG.size > stand.length) for (const [i, g] of cartsG) if (!stand.some((c) => c.i === i)) { scene.remove(g); cartsG.delete(i); }
-  syncBurn(S.burn);
+  syncBurn(S.burn && S.burn.st ? S.pile : S.burn); syncOvens();   /* no ring of stones for the furnace, unless a pile still stands outside */
   syncPile(dt, P, need, missed); lieDraw();
 }
 const cartsG = new Map(); let burnG = null;
@@ -3311,7 +3304,7 @@ function syncPile(dt, P, need, missed) {
   const A = G.S.ash; if (A && !ashM) { ashM = new THREE.Mesh(blobG, blobM.clone()); ashM.material.color = new THREE.Color(0x140f0c); ashM.material.opacity = .8; ashM.renderOrder = 1; scene.add(ashM); }
   if (ashM) { ashM.visible = !!A; if (A) { const k = 2.2 + Math.min(1.8, A.n * .02); ashM.position.set(A.x * T, groundH(A.x * T, A.y * T) + .035, A.y * T); ashM.scale.set(k, 1, k); } }
   if (!P) { if (pileG) { scene.remove(pileG); pileG = null; pileActs = []; pileK = ''; } return; }
-  const wx = P.x * T, wz = P.y * T, gy = groundH(wx, wz) + (P.up || 0), now = G.tick(), k = P.lit ? Math.max(0, Math.min(1, (now - P.lit) / Math.max(1, P.until - P.lit))) : 0, f = Math.max(1, Math.min(1.75, Math.cbrt(P.n / 24)));
+  const wx = P.x * T, wz = P.y * T, gy = groundH(wx, wz), now = G.tick(), k = P.lit ? Math.max(0, Math.min(1, (now - P.lit) / Math.max(1, P.until - P.lit))) : 0, f = Math.max(1, Math.min(1.75, Math.cbrt(P.n / 24)));
   if (!pileG) { pileG = new THREE.Group(); scene.add(pileG);
     const h = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), toon('#4b4a3a')); h.castShadow = true; pileG.add(h); pileG.userData.heap = h;
     const logs = merge([0, 1, 2, 3, 4, 5].map((i) => cyl(.055, .065, 1.7, 7).rotateZ(Math.PI / 2).rotateY(i * .55).translate(Math.sin(i * 2.1) * .2, .06 + (i % 2) * .08, Math.cos(i * 1.7) * .25))); const lm = new THREE.Mesh(logs, toon('#7a5636')); lm.castShadow = true; addHull(lm, .012); pileG.add(lm); pileG.userData.logs = lm; }

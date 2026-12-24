@@ -28,7 +28,7 @@
     Z.newSite(t, best.x, best.y); AP.built.push(t + '@d' + S.day); return true;
   }
   const PLAN = ['barrel', 'farm', 'tent', 'medic', 'bench', 'hq2', 'scrapyard', 'water', 'tent', 'lumber', 'crates', 'farm', 'quarry', 'pallet', 'armory', 'gym', 'cabin', 'library', 'storage', 'field', 'clinic', 'workshop'];
-  const LATE = ['garage', 'kennel', 'tradepost', 'school', 'turbine', 'solar', 'hq3', 'well', 'generator', 'stonehouse', 'irrig', 'fuelstill', 'radio', 'greenhouse', 'barracks', 'hospital', 'pump', 'mess', 'warehouse', 'ammofactory', 'coldstore', 'track', 'range', 'sparring', 'lounge', 'tent', 'cabin', 'scrapyard'];   /* 3D.77 power for growth, fuel and ammo */
+  const LATE = ['garage', 'kennel', 'tradepost', 'school', 'turbine', 'solar', 'hq3', 'well', 'generator', 'stonehouse', 'irrig', 'fuelburn', 'radio', 'greenhouse', 'barracks', 'hospital', 'pump', 'mess', 'warehouse', 'ammofactory', 'coldstore', 'track', 'range', 'sparring', 'lounge', 'tent', 'cabin', 'scrapyard'];   /* 3D.77 power for growth, fuel and ammo */
   const RES = ['blades', 'salvage', 'walls', 'medicine', 'gadgets', 'bodyArmor', 'firearms', 'stockpile'];
   function ring() {   /* wood ring on the WALLZONE border, gates next to roads */
     const Zn = Wd.WALLZONE, out = [];
@@ -237,7 +237,7 @@
     // 3D.77 ammo: gunners need rounds: an Ammo Bench and a Mechanic to run it (a second bench when ammo runs low)
     if (on('ammo') && Z.gunners) { const g = Z.gunners().length, nb = have('ammobench') + (S.sites || []).filter((q) => q.type === 'ammobench').length;
       if (g && ok('ammobench') && (nb === 0 || (nb < 2 && (S.ammo || 0) < 6 * g && S.hour === 14)) && S.mat - D.ammobench.mat >= reserve * .5) place('ammobench');
-      const needM = W.buildings.filter((b) => ['ammobench', 'ammofactory', 'fuelstill', 'generator', 'pump'].includes(b.type)).length;
+      const needM = W.buildings.filter((b) => ['ammobench', 'ammofactory', 'fuelstill', 'fuelburn', 'generator', 'pump'].includes(b.type)).length;
       if (S.hour === 9 && Z.changeProfession && S.sv.filter((q) => q.job === 'Mechanic').length < Math.min(2, needM)) { const c = S.sv.filter((q) => (q.job === 'Civilian' || q.job === 'Cook') && q.hp > q.max * .5 && !['down', 'hospital', 'away'].includes(q.mode))[0]; if (c) Z.changeProfession(c, 'Mechanic'); } }
     // 3D.76 traps (an attentive player): spikes and wire on the north side, re-armed and a lure set on boss days
     if (on('traps') && AP.expert && Z.tryTrap && S.rank >= 2 && S.hour === 16) { const Zn = Wd.WALLZONE, cx = Math.round((Zn.x0 + Zn.x1) / 2); let n = Z.trapMap().size;

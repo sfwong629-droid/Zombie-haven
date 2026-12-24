@@ -103,7 +103,7 @@ What each building does in the game now, taken from the game's own tables (`js/w
 | Lumber Camp | 4 | Makes wood. A Scavenger chops faster. |
 | Pallet Yard | 4 | A Scavenger turns 6 scrap into 4 wood a day; it waits when scrap runs low. |
 | Quarry | 4 | Makes stone. An Engineer digs faster. |
-| Fuel Still | 4 | A Mechanic turns 2 wood into 1 fuel (3 a day). After a burn pile is lit it runs on the fat first: 8 bodies make 1 fuel, no wood, twice as fast; holds the fat of 80 bodies. |
+| Fuel Still | 4 | A Mechanic turns 2 wood into 1 fuel (3 a day). After a burn pile is lit it runs on the fat first: 8 bodies make 1 fuel, no wood, twice as fast; holds the fat of 80 bodies. The 2x1 one has a furnace: bodies brought to it burn at once, 1 wood for 15 bodies, no mood lift. |
 | Supply Crates → Storehouse → Warehouse | 1 / 4 / 7 | Holds more food, water, wood and stone; more at each step. |
 | Cold Store | 7 | With power, stores 40 more food and water. |
 

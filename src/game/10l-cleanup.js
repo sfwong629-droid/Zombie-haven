@@ -11,6 +11,9 @@
      for it, or after CLEAN.keep ticks anybody cleaning does, and it goes straight to the burn spot. A body on a cart never lies on the ground again.
    - You tap the pile (or the pill) to light it: a little wood, and everybody feels a bit better. S.ash is the burnt patch afterwards.
    - Do nothing and one person with nothing else on clears them slowly from CLEAN.late; a pile left a whole day is lit without you, with no lift.
+   - The burn spot can also be the brick furnace of a Fuel Still (type fuelburn; owner, 23 Dec: "We should add a burning station for the fuel still building
+     also"): S.burn.st. No pile there: every cart goes straight into the fire and its fat to the still, nothing to light, so no lift either. It is used by itself
+     only while the player has not picked a spot (S.burn.own). S.oven = { until, n: burned today, d } is the fire in it.
    A survivor cleaning is in mode 'clean', with clP the step ('go', 'load', 'haul', 'drop'), clB the body's id, clT the ticks left, clL the load, clC the parked cart they
    are walking to.
    The bodies are drawn by js/render3d.js (syncBodies). Check: tools/qa/cleanup_check.js. */
@@ -55,22 +58,36 @@ function pileSpot() {
   if (!best) for (const [p] of C.slice(10)) if (Wd.findPath(world, from, tileOf(p))) { best = p; break; }
   if (best) return best; const t = Wd.nearestWalkable(world, Math.floor(c.x), Math.floor(c.y)); return t ? tc(t.x, t.y) : { x: c.x, y: c.y };
 }
+const ovens = () => world.buildings.filter((b) => b.type === 'fuelburn' && !b.burnt), ovenAt = (x, y) => ovens().find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+const ovenOf = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, st: true });
+const ovenB = () => (S.burn && S.burn.st && ovenAt(S.burn.x, S.burn.y)) || null;   /* the Fuel Still whose furnace is the burn spot */
+function ovenFront(b) {   /* where a cart stops: before the furnace door, which is on the right half of the front as js/render3d.js draws it */
+  const a = ((b.rot | 0) & 3) * Math.PI / 2, c = Math.cos(a), n = Math.sin(a), p = { x: b.x + b.w / 2 + .5 * c + .95 * n, y: b.y + b.h / 2 - .5 * n + .95 * c }; return Wd.walkable(world, Math.floor(p.x), Math.floor(p.y)) ? p : Wd.approachPoint(b);
+}
+function ovenPick(b) {   /* the player: burn them in this one */
+  if (S.pile && S.pile.n && !S.pile.lit) { say('Light the burn pile first, then the bodies can come here.'); return false; }
+  S.burn = Object.assign(ovenOf(b), { own: true }); if (S.pile && !S.pile.n) S.pile = null; bodyVer++; saveGame(); return true;
+}
+function ovenAdd(list) {   /* a cart load into the fire */
+  const n = list.length, o = S.oven && S.oven.d === S.day ? S.oven : { until: S.oven ? S.oven.until : 0, n: 0, d: S.day }, w = Math.min(S.wood || 0, n / 15); S.wood -= w; flow('wood', 'Furnace', -w); fatIn(n);
+  o.n += n; o.until = Math.min(Math.max(o.until, tick) + 200 + n * 60, tick + CLEAN.burnMax * 1000); S.oven = o; bodyVer++; SFX('crackle');
+}
 function burnAt() {   /* the one burn spot; an older town keeps the place its pile or its burnt patch is */
-  if (!S.burn) { const p = S.pile || S.ash || pileSpot(); S.burn = { x: p.x, y: p.y }; bodyVer++; } return S.burn;
+  if (!S.burn) { const o = !(S.pile && S.pile.n) && ovens()[0], p = S.pile || S.ash || (o ? null : pileSpot()); S.burn = o ? ovenOf(o) : { x: p.x, y: p.y }; bodyVer++; } return S.burn;
 }
 function burnWay(p) { const home = campB() || world.buildings[0], q = home ? Wd.approachTile(home) : S.sv[0] && tileOf(S.sv[0].w); return !q || !!Wd.findPath(world, q, tileOf(p)); }   /* can people walk there from the camp */
-const burnGone = (p) => !!Wd.buildingAt(world, Math.floor(p.x), Math.floor(p.y)) || !!solidWall(p.x, p.y) || fenceGap(p) < .5 || (S.sites || []).some((q) => p.x >= q.x && p.x < q.x + q.w && p.y >= q.y && p.y < q.y + q.h);   /* built over, or the fence has grown past it */
-function burnMove(why) { const p = pileSpot(); S.burn = { x: p.x, y: p.y }; if (S.pile) Object.assign(S.pile, S.burn); bodyVer++; note('routine', `The burn spot has moved: ${why}.`); }
+const burnGone = (p) => p.st ? !ovenB() : !!Wd.buildingAt(world, Math.floor(p.x), Math.floor(p.y)) || !!solidWall(p.x, p.y) || fenceGap(p) < .5 || (S.sites || []).some((q) => p.x >= q.x && p.x < q.x + q.w && p.y >= q.y && p.y < q.y + q.h);   /* built over, or the fence has grown past it */
+function burnMove(why) { const st = S.burn && S.burn.st, p = (st && S.pile) || pileSpot(); S.burn = { x: p.x, y: p.y }; if (S.pile) Object.assign(S.pile, S.burn); bodyVer++; note('routine', `The burn spot has moved: ${why}.`); }
 function burnWhy(x, y) {   /* why the burn spot can't go on this tile; '' when it can */
-  const p = tc(x, y), g = fenceGap(p); if (!Wd.inMap(x, y)) return 'Off the map'; if (g < CLEAN.gap) return g > 0 ? 'Too close to the fence' : 'It has to be outside the fence'; if (g > CLEAN.reach) return 'Too far out';
+  if (ovenAt(x, y)) return ''; const p = tc(x, y), g = fenceGap(p); if (!Wd.inMap(x, y)) return 'Off the map'; if (g < CLEAN.gap) return g > 0 ? 'Too close to the fence' : 'It has to be outside the fence'; if (g > CLEAN.reach) return 'Too far out';
   if (!burnOpen(x, y) || nodeKindAt(x, y)) return 'Something is in the way'; return burnWay(p) ? '' : 'Nobody can walk there';
 }
-function pileHere() {   /* the pile being used, made when there is none, always on the burn spot */
-  if (!S.pile) { const q = burnAt(); S.pile = { x: q.x, y: q.y, n: 0, t: [], d: S.day }; bodyVer++; } return S.pile;
+function pileHere(own) {   /* the pile being used, made when there is none, always on the burn spot; the furnace has none (own: made anyway, outside the fence) */
+  if (!S.pile) { let q = burnAt(); if (q.st) { if (!own) return null; q = pileSpot(); } S.pile = { x: q.x, y: q.y, n: 0, t: [], d: S.day }; bodyVer++; } return S.pile;
 }
 /* fuel from the bodies (owner, 23 Dec: "Yes for fuel still"): when the pile is lit in a town with a Fuel Still, the fat goes to the still (S.fat, counted
    in bodies, up to CLEAN.fatMax). The still uses it before wood: CLEAN.fat bodies make 1 fuel, no wood, CLEAN.fatFast times as fast (newProduce, 11-town.js). */
-const hasStill = () => world.buildings.some((b) => b.type === 'fuelstill' && !b.burnt);
+const hasStill = () => world.buildings.some((b) => ['fuelstill', 'fuelburn'].includes(b.type) && !b.burnt);
 const fatRoom = () => Math.max(0, CLEAN.fatMax - (S.fat || 0));
 function fatIn(n) { if (!hasStill()) return 0; const k = Math.min(n, fatRoom()); S.fat = (S.fat || 0) + k; return k; }
 const fatFuel = (n) => Math.round(n / CLEAN.fat * 2) / 2;   /* in halves, for the card */
@@ -122,6 +139,14 @@ function cleanTick(s) {
     if (b) { const two = load.length < cleanCap() - 1 ? bodies().find((q) => q !== b && dist(q, b) < .9 && !S.sv.some((o) => o !== s && o.clB === q.i)) : null;   /* two at a time where they lie close */
       for (const q of two ? [b, two] : [b]) { load.push({ i: q.i, t: q.t, mk: q.mk, bk: q.bk }); cleanFind(s); } const out = new Set(load.map((q) => q.i)); S.dead = bodies().filter((q) => !out.has(q.i)); bodyVer++; }
     cleanStep(s); return; }
+  if ((s.clP === 'haul' || s.clP === 'drop') && burnAt().st && !(S.pile && S.pile.n && !S.pile.lit)) {   /* to the furnace */
+    const o = ovenB(); if (!o) { s.moving = false; s.path = null; s.clP = 'haul'; return; }   /* just moved or lost: cleanWatch finds the next spot */
+    if (s.clP === 'haul') { const f = ovenFront(o); if (!s.clG || s.clG.px !== f.x || s.clG.py !== f.y) s.clG = { x: f.x, y: f.y, px: f.x, py: f.y };
+      const r = dist(s.w, f) < .5 ? 'arrived' : followPath(s, s.clG, CARRY * CLEAN.haul); if (r === 'moving') return; if (r === 'fail' && s.gateNo === tick) { s.path = null; s.moving = false; return; }
+      if (r === 'fail' && dist(s.w, f) > 1.3) { s.path = null; if (++s.clF < 5) return; s.clF = 0; if (!Wd.findPath(world, tileOf(s.w), tileOf(f))) burnMove('nobody could get to the furnace'); else { s.noClean = tick + 400; cleanEnd(s); } return; }
+      s.moving = false; s.path = null; s.clG = null; s.clP = 'drop'; s.clT = CLEAN.drop; s.faceW = { x: S.burn.x, y: S.burn.y }; s.why = 'At the furnace'; return; }
+    s.moving = false; if (--s.clT > 0) return; s.faceW = null; if (S.crew) S.crew.done = (S.crew.done || 0) + load.length; ovenAdd(load); s.clL = []; s.clF = 0; gainXp(s, 1);
+    if (!cleanLeft()) { cleanDone(); cleanEnd(s); return; } if (s.clX) { cleanEnd(s); return; } cleanStep(s); return; }
   if (s.clP === 'haul') { const p = pileHere(), a = Math.atan2(s.w.y - p.y, s.w.x - p.x), g = { x: p.x + Math.cos(a) * .75, y: p.y + Math.sin(a) * .75 };
     if (!s.clG || s.clG.px !== p.x || s.clG.py !== p.y) s.clG = { x: g.x, y: g.y, px: p.x, py: p.y };   /* one side of the pile per trip, so the path is not worked out again every step */
     const r = dist(s.w, p) < .85 ? 'arrived' : followPath(s, s.clG, CARRY * CLEAN.haul); if (r === 'moving') return;
@@ -140,7 +165,7 @@ function cleanStep(s) {   /* what next: another body close by, or off to the pil
   s.clB = null; if (load.length) { s.clP = 'haul'; s.clG = null; s.path = null; s.why = 'Taking bodies to the burn pile'; return; }
   s.noClean = tick + 600; cleanEnd(s);
 }
-function cleanDone() { const c = S.crew; S.crew = null; note('routine', `All clear: ${(S.pile || {}).n || 0} bodies on the burn pile${c && c.got ? `, ${c.got} things found` : ''}.`); cleanPill(); }
+function cleanDone() { const c = S.crew, o = burnAt().st && !(S.pile && S.pile.n); S.crew = null; note('routine', `All clear: ${o ? (S.oven || {}).n || 0 : (S.pile || {}).n || 0} bodies ${o ? 'burned in the furnace' : 'on the burn pile'}${c && c.got ? `, ${c.got} things found` : ''}.`); cleanPill(); }
 function cleanSend(ids, auto) {   /* the player's order; ids empty and not auto: call them off */
   S.crew = ids.length || auto ? { ids, auto: !!auto, d: S.day, big: bodies().length > CLEAN.big } : null; if (S.crew) pileHere();
   for (const s of S.sv) { if (s.mode === 'clean' && !onCrew(s) && !(auto && !ids.length)) { if (s.clL && s.clL.length) { s.clX = true; if (s.clP !== 'drop') { s.clP = 'haul'; s.clG = null; s.path = null; s.clB = null; } } else cleanEnd(s); continue; }   /* a loaded cart is brought in first */
@@ -149,11 +174,13 @@ function cleanSend(ids, auto) {   /* the player's order; ids empty and not auto:
   cleanPill(); saveGame();
 }
 /* Lena's photo of the pile at level 2 (scene 'rot'): the pile she means stands outside the fence; if you have not lit it by her "on it", she does */
-function pileSeed() { const p = pileHere(); if (p.lit) return; while (p.n < 9) { p.n++; p.t.push({ i: S.bodyN = (S.bodyN || 0) + 1, t: 'walker' }); } p.d = S.day; bodyVer++; cleanPill(); }
+function pileSeed() { const p = pileHere(true); if (p.lit) return; while (p.n < 9) { p.n++; p.t.push({ i: S.bodyN = (S.bodyN || 0) + 1, t: 'walker' }); } p.d = S.day; bodyVer++; cleanPill(); }
 function cleanWatch() {   /* every 30 ticks */
   const p = S.pile, c = S.crew;
   if (c && (!cleanHours() || c.d !== S.day || (!cleanLeft() && !crewOf().length))) { S.crew = null; cleanPill(); }
-  if (S.burn && !(p && p.lit) && burnGone(S.burn)) burnMove('the town has grown over it');
+  if (S.burn && S.burn.st) { if (!ovenB() && !moving) { const o = ovens()[0]; if (o) { S.burn = Object.assign(ovenOf(o), S.burn.own ? { own: true } : {}); bodyVer++; } else burnMove('the furnace is gone'); } }   /* the Fuel Still was moved, or burnt down */
+  else if (S.burn && !S.burn.own && !(p && p.n) && ovens()[0]) { S.burn = ovenOf(ovens()[0]); S.pile = null; bodyVer++; note('routine', 'Bodies are burned in the furnace at the Fuel Still now.'); return; }
+  else if (S.burn && !(p && p.lit) && burnGone(S.burn)) burnMove('the town has grown over it');
   if (p && !p.lit && !p.n && !S.crew && !crewOf().length) { S.pile = null; bodyVer++; }   /* never used: only the ring of stones stays */
   if (p && p.lit) { if (tick % 240 < 30) { const q = project(p.x, p.y); if (q.x > 0 && q.x < VW && q.y > 0 && q.y < VH) SFX('crackle'); } if (tick >= p.until) { S.ash = { x: p.x, y: p.y, n: p.n, until: tick + 30000 }; S.pile = null; bodyVer++; } }
   else if (p && p.n && p.d < S.day && S.hour === 18 && !crewOf().length) pileLight(false);
@@ -161,15 +188,15 @@ function cleanWatch() {   /* every 30 ticks */
 }
 /* ---- moving the burn spot: tap the ground, then Burn here (the build bar, sel.kind 'burn') ---- */
 function burnPick(back) { startTool({ kind: 'burn', back }); const p = burnAt(); centerOn(p.x, p.y, Math.max(cam.z, 1.1)); burnBar(); }
-function burnTap(tx, ty) { sel.at = { x: tx + .5, y: ty + .5 }; sel.no = burnWhy(tx, ty); burnBar(); }
+function burnTap(tx, ty) { const o = ovenAt(tx, ty); sel.at = o ? ovenOf(o) : { x: tx + .5, y: ty + .5 }; sel.no = burnWhy(tx, ty); burnBar(); }
 function burnBar() {
   $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; $('noBuild').textContent = 'Cancel';
-  $('confirmName').textContent = !sel.at ? 'Tap where to burn the bodies' : sel.no || 'Burn the bodies here?'; const yb = $('yesBuild'), go = !!sel.at && !sel.no; yb.style.display = ''; yb.textContent = 'Burn here'; yb.disabled = !go; yb.style.opacity = go ? 1 : .45;
+  $('confirmName').textContent = !sel.at ? (ovens().length ? 'Tap the ground, or a Fuel Still' : 'Tap where to burn the bodies') : sel.no || (sel.at.st ? 'Burn the bodies in the furnace?' : 'Burn the bodies here?'); const yb = $('yesBuild'), go = !!sel.at && !sel.no; yb.style.display = ''; yb.textContent = 'Burn here'; yb.disabled = !go; yb.style.opacity = go ? 1 : .45;
 }
 function burnSet() {   /* Burn here */
-  const q = sel.at, back = sel.back; if (!q || sel.no) return; S.burn = { x: q.x, y: q.y, own: true }; if (S.pile && !S.pile.n) { S.pile.x = q.x; S.pile.y = q.y; } bodyVer++; endBuildMode(true); saveGame(); showClean(back);
+  const q = sel.at, back = sel.back; if (!q || sel.no) return; S.burn = { x: q.x, y: q.y, own: true }; if (q.st) { S.burn.st = true; if (S.pile && !S.pile.n) S.pile = null; } if (S.pile && !S.pile.n) { S.pile.x = q.x; S.pile.y = q.y; } bodyVer++; endBuildMode(true); saveGame(); showClean(back);
 }
-const burnMark = () => (sel && sel.kind === 'burn' && sel.at ? [{ k: 'ring', x: sel.at.x, y: sel.at.y, r: .42, col: sel.no ? '#ff6b5e' : '#c6f24e', a: .95 }] : []);   /* on the ground, with ordMarks */
+const burnMark = () => (sel && sel.kind === 'burn' && sel.at ? [{ k: 'ring', x: sel.at.x, y: sel.at.y, r: sel.at.st ? 1.1 : .42, col: sel.no ? '#ff6b5e' : '#c6f24e', a: .95 }] : []);   /* on the ground, with ordMarks */
 /* ---- the pill, the card and the picker ---- */
 function cleanPill() {
   if (typeof document === 'undefined') return; let b = $('cleanPill'); const n = cleanLeft(), p = S.pile, busy = !!S.crew && n > 0;
@@ -194,7 +221,7 @@ function showClean(was) {   /* was: who was ticked before the burn spot was move
   L.sort((a, b) => work(a) - work(b) || fight(a) - fight(b)); const want = Math.max(1, Math.min(4, Math.ceil(n / 8)));
   const pick = new Set(was || (busy ? S.crew.ids : L.filter((q) => !work(q) && !fight(q)).concat(L.filter((q) => !work(q) && fight(q))).slice(0, want).map((q) => q.id)));
   const held = !!(S.pile && S.pile.n); burnAt(); const job = (q) => (work(q) && DEFS[q.post.type] ? `Works at the ${DEFS[q.post.type].name}` : 'Free'), ck = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#14181e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  $('ib').innerHTML = `<div class="cuWrap"><div class="cuTop"><b>${n}</b><span>bodies<small id="clEst"></small></span></div><div class="cuList">${L.map((q) => `<button class="cuR" data-id="${q.id}">${pplFace(q)}<span class="tx"><b>${esc(q.name)}</b><small>${q.job} · ${esc(job(q))}</small></span><i class="cuCk">${ck}</i></button>`).join('')}</div><button class="cuSpot" id="clSpot"${held ? ' disabled' : ''}><span class="tx"><b>Burn spot</b><small>${held ? 'Light the pile first, then you can move it' : 'The ring of stones outside the fence'}</small></span>${held ? '' : '<i>Move</i>'}</button><div class="cuBtns">${busy ? '<button class="act" id="clOff">Call them off</button>' : '<button class="act" id="clFree">Whoever is free</button>'}<button class="act go" id="clSend"></button></div></div>`;
+  $('ib').innerHTML = `<div class="cuWrap"><div class="cuTop"><b>${n}</b><span>bodies<small id="clEst"></small></span></div><div class="cuList">${L.map((q) => `<button class="cuR" data-id="${q.id}">${pplFace(q)}<span class="tx"><b>${esc(q.name)}</b><small>${q.job} · ${esc(job(q))}</small></span><i class="cuCk">${ck}</i></button>`).join('')}</div><button class="cuSpot" id="clSpot"${held ? ' disabled' : ''}><span class="tx"><b>Burn spot</b><small>${held ? 'Light the pile first, then you can move it' : burnAt().st ? 'The furnace at the Fuel Still' : 'The ring of stones outside the fence'}</small></span>${held ? '' : '<i>Move</i>'}</button><div class="cuBtns">${busy ? '<button class="act" id="clOff">Call them off</button>' : '<button class="act" id="clFree">Whoever is free</button>'}<button class="act go" id="clSend"></button></div></div>`;
   const upd = () => { $('ib').querySelectorAll('.cuR').forEach((r) => { const on = pick.has(+r.dataset.id); r.classList.toggle('on', on); r.setAttribute('aria-pressed', on); }); const k = pick.size, h = cleanEst(k || CLEAN.auto); $('clEst').textContent = k ? `about ${h} hour${h === 1 ? '' : 's'} with ${k}` : 'pick who goes'; const b = $('clSend'); b.disabled = !k; b.textContent = k ? `Send ${k}` : 'Send'; };
   $('ib').querySelectorAll('.cuR').forEach((r) => { r.onclick = () => { const id = +r.dataset.id; if (pick.has(id)) pick.delete(id); else pick.add(id); upd(); }; });
   $('clSpot').onclick = () => burnPick([...pick]);
