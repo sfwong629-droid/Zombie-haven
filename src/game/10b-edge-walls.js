@@ -93,12 +93,12 @@ function edgeWhy(e, type) {   /* why a wall of this type can't stand on this lin
 }
 /* Wall Spikes: an extra on a piece, not a kind of wall. The wall tool plans, pays for and takes them down like any other piece */
 const SPK_ON = new Set(['wood', 'palisade', 'metal']);
-const edgeHas = (ex, type) => !!ex && (type === 'spk' ? !!ex.spk : ex.type === type);
+const edgeHas = (ex, type) => !!ex && (type === 'spk' ? !!ex.spk : ex.type === type && !ex.broken);   /* 24 Dec: a piece that was knocked down is a gap: a tap or a drag puts it up again (half the price: the old one's half comes back), it no longer takes the rest of it away */
 function edgeRaise(ex, type) { if (type !== 'spk') refundCost(bCost(Wd.WALL_DEFS[ex.type]), .5); setEdgeType(ex, type); }   /* half of the old wall's cost back */
 function edgeTake(ex, type) { if (type === 'spk') ex.spk = 0; else world.edges.delete(Wd.ekey(ex.s, ex.x, ex.y)); refundCost(bCost(Wd.WALL_DEFS[type]), .5); }
 function edgeLocked(type) { const wd = Wd.WALL_DEFS[type]; if ((wd.need || 1) > (S.lvl || 1)) return wd.name + ' needs Haven level ' + wd.need + '.'; if (wd.rank > S.rank) return wd.name + ' needs Haven level ' + lvlOfRank(wd.rank) + '.'; if ((wd.tier || 1) > hqTier()) return wd.name + ' needs the ' + hqName(wd.tier) + '.'; return null; }
 function setEdgeType(ex, type) { if (type === 'spk') { ex.spk = 1; return; } if (!SPK_ON.has(type)) ex.spk = 0; ex.type = type; ex.broken = false; ex.open = 0; ex.hold = 0; ex.max = edgeMax(type); ex.hp = ex.max; }
-const edgeUpgrades = (ex, type) => { if (type === 'spk') return !ex.spk; const wd = Wd.WALL_DEFS[type], od = Wd.WALL_DEFS[ex.type]; return (type === 'gate' && ex.type !== 'gate') || (!!wd.lvl && !!od.lvl && wd.lvl > od.lvl); };
+const edgeUpgrades = (ex, type) => { if (type === 'spk') return !ex.spk; if (ex.broken && ex.type === type) return true; const wd = Wd.WALL_DEFS[type], od = Wd.WALL_DEFS[ex.type]; return (type === 'gate' && ex.type !== 'gate') || (!!wd.lvl && !!od.lvl && wd.lvl > od.lvl); };
 function tryEdgeWall(e, type) {   /* one tap on a line */
   const wd = Wd.WALL_DEFS[type], k = Wd.ekey(e.s, e.x, e.y), ex = world.edges.get(k);
   if (edgeHas(ex, type)) { if (!confirmTile('e' + e.s, e.x, e.y, type === 'spk' ? 'Tap the Wall Spikes again to take them off.' : `Tap the ${wd.name} again to remove it (half the cost back).`)) return; edgeTake(ex, type); Wd.bump(world); say(wd.name + ' removed.'); checkPerimeter(); saveGame(); ui(); return; }
@@ -106,7 +106,7 @@ function tryEdgeWall(e, type) {   /* one tap on a line */
   if (ex && !edgeUpgrades(ex, type)) { say('Remove the ' + Wd.WALL_DEFS[ex.type].name + ' first.'); return; }
   if (!canPay(bCost(wd))) { say('Not enough: need ' + missText(bCost(wd)) + '.'); return; }
   payCost(bCost(wd));
-  if (ex) { const old = Wd.WALL_DEFS[ex.type].name, off = ex.spk && type !== 'spk' && !SPK_ON.has(type) ? ' The spikes came off.' : ''; edgeRaise(ex, type); say((type === 'spk' ? 'Spikes on the ' + old + '.' : type === 'gate' ? old + ' swapped for a Gate.' : old + ' upgraded to ' + wd.name + '.') + off); }
+  if (ex) { const old = Wd.WALL_DEFS[ex.type].name, off = ex.spk && type !== 'spk' && !SPK_ON.has(type) ? ' The spikes came off.' : ''; edgeRaise(ex, type); say((type === 'spk' ? 'Spikes on the ' + old + '.' : old === wd.name ? old + ' put up again.' : type === 'gate' ? old + ' swapped for a Gate.' : old + ' upgraded to ' + wd.name + '.') + off); }
   else putEdge(e.s, e.x, e.y, type);
   Wd.bump(world); checkPerimeter(); saveGame(); ui();
 }
@@ -200,9 +200,10 @@ function edgePlanBar() {
 function edgePlanTap(e, type) {
   const k = Wd.ekey(e.s, e.x, e.y), ex = world.edges.get(k);
   if (edgePlan.has(k)) { edgePlan.delete(k); edgePlanBar(); return; }
+  if (ex && ex.broken && type !== 'spk' && !edgeUpgrades(ex, type)) type = ex.type;   /* a broken stone wall or gate comes back as what it was, whatever wall is in hand (Show gaps gives Wood Fence) */
   if (edgeHas(ex, type) && lesWall()) { say(type === 'gate' ? 'That is a gate already. Tap a piece of the fence.' : 'There is fence there already. Tap an empty line.'); return; }   /* 24 Dec: the lesson never takes down what stands */
   if (edgeHas(ex, type)) { edgePlan.set(k, { s: e.s, x: e.x, y: e.y, type, op: 'del' }); edgePlanBar(); return; }
-  const why = edgeWhy(e, type) || edgeLocked(type); if (why) { say(why); return; }
+  const why = edgeWhy(e, type) || (ex && ex.type === type ? null : edgeLocked(type)); if (why) { say(why); return; }
   if (ex && !edgeUpgrades(ex, type)) { say('Remove the ' + Wd.WALL_DEFS[ex.type].name + ' first.'); return; }
   edgePlan.set(k, { s: e.s, x: e.x, y: e.y, type, op: ex ? 'up' : 'add' }); edgePlanBar();
 }

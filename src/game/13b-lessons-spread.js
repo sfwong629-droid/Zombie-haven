@@ -12,7 +12,7 @@ const LES_GAP = 4;
 const LES_OPEN = FIRST_BOSS_DAY - 1, LES_FENCE = 'Hold the Line';
 const lesAside = (k) => !!(HV[k] && HV[k].aside) || (k === LES_FENCE && !!(S.tut && S.tut.fence));
 const lesFenceUp = () => wallCount() >= (S.tut.fenceN || 0) + 10;   /* ten new pieces: the farm's own old fence does not count */
-const lesFenceMore = () => !!(S.lesNew && S.tut && S.tut.fence && S.day <= FIRST_BOSS_DAY && findGaps(1).length), lesFenceNow = () => (S.guideW || S.day === FIRST_BOSS_DAY) && lesFenceMore(), lesGaps = () => { const g = gapCount(); return `${g.txt} gap${g.n === 1 ? '' : 's'}`; };   /* the fence is asked for and still open: the goal line says how many gaps are left while the next goal waits, and again on the day of the first boss night */
+const lesFenceMore = () => !!(S.lesNew && S.tut && S.tut.fence && S.day <= FIRST_BOSS_DAY && findGaps(1).length), lesFenceNow = () => lesOK() && (S.guideW || S.day === FIRST_BOSS_DAY) && lesFenceMore(), lesGaps = () => { const g = gapCount(); return `${g.txt} gap${g.n === 1 ? '' : 's'}`; };   /* the fence is asked for and still open: the goal line says how many gaps are left while the next goal waits, and again on the day of the first boss night */
 function lesFenceBack() { const H = S.hv; if (!H || H.cur !== LES_FENCE) return; const u = H.under; H.under = null; S.hvShow = null; H.cur = u && !(H.doneK || {})[u] ? u : null; H.head = H.cur && H.underHd ? 1 : 0; hvHead(); hvRing(); }   /* the fence takes a while to put up: the goal comes back meanwhile */
 const lesHour = () => S.day * 24 + (S.hour || 0);
 const lesNow = () => { S.lesAt = lesHour(); };
@@ -66,7 +66,8 @@ const LES_X = {
       if (sel && sel.kind === 'outpost') {
         if (defPlan.size) return [4, 4, 'Tap Confirm', $('yesBuild'), 1];
         const m = Wd.edgeMid(LES.e); if (!LES.cen) { LES.cen = 1; centerOn(m.x, m.y, Math.max(cam.z, 1)); }
-        const p = project(m.x, m.y), c = cv.getBoundingClientRect(), r = Math.max(24, .5 * TWs()); return [3, 4, 'Tap this piece of wall', { x: c.left + p.x - r, y: c.top + p.y - r, w: r * 2, h: r * 2 }, 1];
+        const p = project(m.x, m.y), c = cv.getBoundingClientRect(), r = Math.max(24, .5 * TWs()), now = performance.now(); if (p.x > 0 && p.x < c.width && p.y > 0 && p.y < c.height) LES.off = 0; else if (!LES.off) LES.off = now; else if (now - LES.off > 3000) { LES.off = 0; LES.cen = 0; }   /* dragged away from it: after 3 seconds the map comes back */
+        return [3, 4, 'Tap this piece of wall', { x: c.left + p.x - r, y: c.top + p.y - r, w: r * 2, h: r * 2 }, 1];
       }
       LES.cen = 0; if (lesPanel() && $('bMain')) { const t = hvBuildTile('outpost'), f = hvBuildFold('outpost'); return [2, 4, 'Tap Outpost', t || f && $('ib').querySelector(`[data-chip="${f}"]`)]; }
       if (lesPanel()) closeP(); return [1, 4, 'Tap Build', $('mBuild') && ($('mBuild').querySelector('.dkI') || $('mBuild'))];

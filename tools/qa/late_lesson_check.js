@@ -26,6 +26,7 @@ const wait = async (p, k) => { let s; for (let i = 0; i < (k === 'x' ? 5 : 20); 
     s = await p.evaluate(() => [ZH.opLock(), !!ZH.lesOpSpot()]); ok(!s[0] && s[1], `${n}: the town can build one: ${JSON.stringify(s)}`);
     s = await wait(p, 'outpost'); ok(s.k === 'outpost' && s.n === '1/4' && s.paused && s.seen, `${n}: the Outpost lesson, paused: ${JSON.stringify(s)}`); await shot(p, n, 'o1');
     for (let i = 0; i < 3 && s.n !== '3/4'; i++) { s = await tapRing(p); if (s.n === '2/4') await shot(p, n, 'o2'); } ok(s.n === '3/4' && s.seen && s.ring, `${n}: 3/4 ${s.w}`); await shot(p, n, 'o3');
+    await p.evaluate(() => ZH.centerOn(5, 5)); await p.waitForTimeout(5000); s = await st(p); ok(s.n === '3/4' && s.seen && s.ring.x > 0 && s.ring.x < w, `${n}: dragged away: the map comes back to the wall`);
     await p.evaluate(() => { document.getElementById('noBuild').click(); ZH.centerOn(5, 5); }); await p.waitForTimeout(600); for (let i = 0; i < 4 && (await st(p)).n !== '3/4'; i++) await tapRing(p); s = await st(p); ok(s.n === '3/4' && s.seen && s.ring && s.ring.x > 0 && s.ring.x < w, `${n}: Done and back in: the wall is on the screen again`);
     s = await tapRing(p); ok(s.n === '4/4' && s.seen, `${n}: 4/4 ${s.w}`); await shot(p, n, 'o4');
     s = await tapRing(p); ok(s.end && /built/.test(s.w) && await p.evaluate(() => ZH.opList().length === 1), `${n}: ${s.w}: ${s.sub}`); await shot(p, n, 'o5');
