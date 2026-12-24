@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.658', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.660', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -14448,12 +14448,11 @@ function showTitle() {
   if (phoneOn()) phTitle();   /* 3D.402 W280: the starting screen as a phone */
 }
 /* 3D.402 (W280 step 1, the starting screen; owner, 28 Nov: "C the first time, then B, with D behind a long press"; then "Start with the starting screen"):
-   in the phone look the title is a phone. No town yet: a phone lying on the road among the tins, Lena's "where are you??" on it, "Tap to pick it up"
+   in the phone look the title is a phone. No town yet: the cover picture, a glowing phone lying on the road among the tins, "Tap to pick it up"
    (it starts a new town). A town saved: the lock screen of the town last played (its day, hour, people, food and water), "Swipe up to go back"
    continues it, "Start a new town" is a second notification. A long press (or the round Towns button) opens the home screen: every town is an app,
    New town, Saves, Test towns and the three test pages, Continue in the dock. The old title stays for the Glass look. */
 const PT_CRACK = '<svg class="ptCrack" viewBox="0 0 390 844" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-width="1.6"><path d="M318 0l-22 96 34 58-58 92 22 70M296 96l-70 44-40-12M330 154l60 22M272 246l-96 30-44 78M272 246l40 120 78 30M176 276l-88-40-88 12"/></svg>';
-const PT_TIN = '<svg viewBox="0 0 40 52" width="100%" height="100%"><rect x="4" y="6" width="32" height="40" rx="3" fill="#b8bcc2"/><rect x="4" y="16" width="32" height="20" fill="#c9412f"/><text x="20" y="30" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" font-family="sans-serif">FF</text><ellipse cx="20" cy="6" rx="16" ry="4" fill="#d9dce0" stroke="#8f949a"/><path d="M4 46a16 4 0 0 0 32 0" fill="none" stroke="#8f949a"/></svg>';
 const ptTowns = () => [0, 1, 2].map((i) => [i, slotInfo(i)]).filter(([, x]) => x && !x.broken);
 const ptLatest = () => ptTowns().filter(([, x]) => !x.test).sort((a, b) => b[1].time - a[1].time)[0] || null;
 /* 3D.562: picking up the phone asks whose it is (the name stays with the phone, OPTS.me; Settings → Your name changes it).
@@ -14664,9 +14663,9 @@ function phTitle(mode) {
   mode = mode || (L ? 'lock' : 'found'); box.dataset.mode = mode;
   const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
   if (mode === 'found') {
-    box.innerHTML = `<div class="ptDim ptRoad"></div><span class="ptTin" style="left:11%;top:66%;--r:-64deg;width:40px">${PT_TIN}</span><span class="ptTin" style="right:10%;top:25%;--r:40deg;width:32px">${PT_TIN}</span><span class="ptTin" style="right:18%;top:76%;--r:100deg;width:28px">${PT_TIN}</span>`
-      + `<button class="ptFound" id="ptPick" aria-label="Pick up the phone"><span class="ptScr">${PT_CRACK}<span class="ptFt">04:52</span><span class="ptFn"><b>LENA</b>${esc(meSub('{me }') + 'where are you??')}</span><span class="ptFn"><b>BATTERY</b>4% left</span></span></button>`
-      + `<div class="ptTap">Tap to pick it up</div><div class="ptLogo" aria-label="Best Before"><b>Best<br>Before</b><i>LOT 0365 · FF</i></div>`;
+    /* the owner's cover picture (24 Dec: "Title A is good"): the name and the glowing phone are painted in it; the button lies over the phone. If it cannot load, the name is written instead. */
+    box.innerHTML = `<div class="ptDim ptNight"></div><div class="ptArt"><img src="assets/title/cover.webp" alt="Best Before" draggable="false"><button class="ptFound" id="ptPick" aria-label="Pick up the phone"></button><div class="ptTap">Tap to pick it up</div></div>`;
+    { const art = box.querySelector('.ptArt'), im = art.querySelector('img'), on = () => art.classList.add('on'); im.onload = on; im.onerror = () => { im.outerHTML = '<b class="ptName">Best Before</b>'; on(); }; if (im.complete && im.naturalWidth) on(); }   /* the glow and the words wait for the picture */
     $('ptPick').onclick = () => meAsk(() => ptNew());
   } else if (mode === 'lock') {
     const [i, x] = L, se = seasonOf(x.day), hh = String(x.hour).padStart(2, '0');

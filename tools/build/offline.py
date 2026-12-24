@@ -6,7 +6,7 @@
 
 Site: https://sfwong629-droid.github.io/Zombie-haven/ (GitHub Pages, branch gh-pages, folder / root).
 What it does: copies the game (index.html, js, css, vendor, the assets the game loads), adds the offline saver
-(tools/build/offline/sw.js, offline.js), a Home Screen icon and the manifest. The page is the repo's index.html with
+(tools/build/offline/sw.js, offline.js) and the manifest (the Home Screen icon is in assets/icon/). The page is the repo's index.html with
 the cache tag set to the game's BUILD_TAG and the real .glb models (the artifact host needs .glb.txt; GitHub Pages does not).
 The artifact (claude.ai) is not touched. Check: node tools/qa/offline_check.js OUT_DIR
 """
@@ -24,7 +24,7 @@ def build_tag():
 
 
 def game_files():
-    out = ['index.html', 'manifest.webmanifest', 'offline.js', 'icon-180.png', 'icon-512.png']
+    out = ['index.html', 'manifest.webmanifest', 'offline.js']
     for top in ('js', 'css', 'vendor', 'assets'):
         for d, _, fs in os.walk(os.path.join(R, top)):
             for f in fs:
@@ -37,24 +37,6 @@ def game_files():
     return out
 
 
-def make_icon(path, size):
-    from PIL import Image, ImageDraw, ImageFont
-    im = Image.new('RGB', (size, size), (16, 33, 42))
-    d = ImageDraw.Draw(im)
-    for y in range(size):  # dusk sky to dark ground
-        k = y / size
-        d.line([(0, y), (size, y)], fill=(int(30 + 40 * (1 - k)), int(52 + 30 * (1 - k)), int(66 + 20 * (1 - k))))
-    font = ImageFont.truetype(os.path.join(R, 'assets/fonts/Jersey15-Regular.ttf'), int(size * 0.34))
-    for txt, y, col in (('ZOMBIE', 0.20, (168, 224, 97)), ('HAVEN', 0.52, (255, 213, 107))):
-        w = d.textlength(txt, font=font)
-        x = (size - w) / 2
-        for dx in (-3, 0, 3):
-            for dy in (-3, 0, 3):
-                d.text((x + dx * size / 180, size * y + dy * size / 180), txt, font=font, fill=(16, 21, 26))
-        d.text((x, size * y), txt, font=font, fill=col)
-    im.save(path)
-
-
 def main():
     if len(sys.argv) < 2:
         print(__doc__); sys.exit(1)
@@ -65,7 +47,7 @@ def main():
     os.makedirs(out)
     files = game_files()
     for p in files:
-        if p in ('index.html', 'manifest.webmanifest', 'offline.js', 'icon-180.png', 'icon-512.png'):
+        if p in ('index.html', 'manifest.webmanifest', 'offline.js'):
             continue
         os.makedirs(os.path.dirname(os.path.join(out, p)), exist_ok=True)
         shutil.copy2(os.path.join(R, p), os.path.join(out, p))
@@ -73,18 +55,14 @@ def main():
     h = open(os.path.join(R, 'index.html')).read()
     h = re.sub(r'\?v=3d\.\d+', '?v=' + v, h)
     h = h.replace('<link rel="manifest" href="manifest.webmanifest">',
-                  '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">'
-                  '<meta name="apple-mobile-web-app-title" content="Zombie Haven">')
+                  '<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Best Before">')
     h = h.replace('<script src="js/iso.js', '<script>window.ZH_FORCE3D = true; window.ZH_OFFLINE_PAGE = \'' + tag + '\';</script>\n<script src="offline.js?v=' + v + '"></script>\n<script src="js/iso.js', 1)
     assert 'offline.js' in h and 'apple-touch-icon' in h
     open(os.path.join(out, 'index.html'), 'w').write(h)
     m = json.load(open(os.path.join(R, 'manifest.webmanifest')))
-    m.update({'start_url': './', 'scope': './', 'icons': [{'src': 'icon-180.png', 'sizes': '180x180', 'type': 'image/png'},
-                                                        {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'}]})
+    m.update({'start_url': './', 'scope': './'})   # the icons (assets/icon/) are in the manifest already
     json.dump(m, open(os.path.join(out, 'manifest.webmanifest'), 'w'))
     shutil.copy2(os.path.join(SRC, 'offline.js'), os.path.join(out, 'offline.js'))
-    make_icon(os.path.join(out, 'icon-180.png'), 180)
-    make_icon(os.path.join(out, 'icon-512.png'), 512)
     # the saver, with every file's hash
     lst = []
     for p in files:
