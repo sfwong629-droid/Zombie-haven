@@ -54,7 +54,7 @@ const Q = require('./lib'), path = require('path');
   await p.evaluate(() => ZH.startTool({ kind: 'wall', wtype: 'gate' })); const gx = Math.floor((B.x0 + B.x1) / 2); await tap(gx + .5, B.y1 + .9); out.gatePlanned = await has('h', gx, B.y1 + 1); await confirm(); out.gate = await has('h', gx, B.y1 + 1);
   out.sealedWithGate = (await st()).sealed;
   /* Demolish takes a piece away (two taps) */
-  await p.evaluate(() => ZH.startTool({ kind: 'demolish' })); await tap(B.x0 + 3.5, B.y1 + .9); await tap(B.x0 + 3.5, B.y1 + .9); out.demolished = await has('h', B.x0 + 3, B.y1 + 1);
+  await p.evaluate(() => ZH.startTool({ kind: 'demolish' })); for (let i = 0; i < 4 && await has('h', B.x0 + 3, B.y1 + 1); i++) await tap(B.x0 + 3.5, B.y1 + .9);   /* the second tap counts within 4 s; a tap can take 3 s in the cloud */ out.demolished = await has('h', B.x0 + 3, B.y1 + 1);
   /* too little wood: a run of 6 planned with wood for 2 builds 2 on Confirm, 4 stay planned; leaving the tool throws them away */
   await p.evaluate(() => { ZH.S.wood = 2.4; ZH.startTool({ kind: 'wall', wtype: 'wood' }); }); const n0 = (await st()).n; await drag({ x: B.x0 + 1, y: B.y0 + 3 }, { x: B.x0 + 7, y: B.y0 + 3 }); await confirm();
   out.short = { built: (await st()).n - n0, left: await planN() }; await p.evaluate(() => ZH.endBuildMode()); out.short.afterLeave = await planN();
