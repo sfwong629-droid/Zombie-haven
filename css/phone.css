@@ -1060,3 +1060,6 @@ html.phone .txO.txOk { align-items: center; justify-content: center; }
 html.phone body:has(#lootRev) #hvHead { visibility: hidden; }
 html.glass.phone #bottom { background: rgba(24, 28, 26, .5); }
 @media (min-width: 620px) { html.phone #ptBox[data-mode="lock"], html.phone #ptBox[data-mode="home"], html.phone #lkBox { left: 50%; right: auto; width: 560px; margin-left: -280px; } }   /* a PC: the lock screen and the towns page are the same column as the town, so the picture is not stretched */
+html.phone #lootRev #lrOk { position: sticky; bottom: 0; z-index: 1; }   /* a long list: Collect stays in view */
+html.phone .phLog .also { display: none; margin-top: 4px; font-size: 13px; opacity: .7; } html.phone .phLog .phR.lg.open .also { display: block; }
+html.phone .phJobs .wpIn { background: rgba(0, 0, 0, .16); } html.phone .phJobs .wpIn[hidden] { display: none; } html.phone .phJobs .wpIn .phR { min-height: 44px; padding-left: 74px; cursor: pointer; } html.phone .phJobs .phR[data-wpg] .phChv { transition: transform .15s; } html.phone .phJobs .phR[data-wpg][aria-expanded="true"] .phChv { transform: rotate(90deg); }

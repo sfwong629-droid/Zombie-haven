@@ -1654,7 +1654,7 @@ function nfPush(o, tries = 0) {   /* W330: a notification with its own place to 
   NF.list.unshift({ app: o.app, title: o.title, body: o.body || '', who: null, n: 1, at: performance.now(), go: o.go || null, hv: o.hv }); if (NF.list.length > 5) NF.list.length = 5;
   nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); SFX('pop');
 }
-const nfHeld = () => cardOpen();   /* news waits while a card is open: it covered the card's title */
+const nfHeld = () => cardOpen() || !!$('lootRev');   /* news waits while a card or a trip's result is open: it covered the title */
 function nfTick() { const now = performance.now(); if (nfHeld()) { NF.held = 1; NF.list.forEach((x) => { x.at = now; }); nfRender(); NF.t = setTimeout(nfTick, 400); return; } if (NF.held) { NF.held = 0; nfRender(); } const before = NF.list.length; NF.list = NF.list.filter((x, i) => now - x.at < (i ? 4600 : 4200)); if (NF.list.length !== before) nfRender(); if (NF.list.length) NF.t = setTimeout(nfTick, 400); }
 function nfOpen(app, go) {
   NF.list = []; nfRender(); if (cardOpen()) return; if (go) return go();   /* W330 */
@@ -7376,7 +7376,7 @@ function goalsPhone() {
   const now = (cur && !wait ? `<div class="phR tall gNow${goalsOpen.now ? ' open' : ''}"${cur.g ? ` data-fold="now" role="button" aria-expanded="${!!goalsOpen.now}"` : ''}><span class="ic">🎯</span><span class="tx"><b>${cur.desc}</b>${cur.g ? `<small>⚙ ${cur.g.parts} · 🪵 ${cur.g.parts * 2} · ★ ${cur.g.ren}</small>` : ''}</span>${cur.g ? `<span class="v">How?</span>${ch}` : ''}</div>${cur.g ? `<div class="gIn"${goalsOpen.now ? '' : ' hidden'}><div class="phPad">${cur.g.hint}</div></div>` : ''}` : '')
     + (S.mission ? `<div class="phR"><span class="ic">⚔</span><span class="k">${S.mission.desc}</span><span class="v">${Math.floor(S.mission.progress)} of ${S.mission.goal}</span></div>` : '');
   const left = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); return Math.max(1, Math.ceil((m - n) / 36e5)); }, G = S.goals || {};
-  const leg = LEGACY.map((g) => { const d = (S.legacy || {})[g.id], [a, b] = g.prog(); return line(g.desc, d ? tick : `${Math.min(a, b)} of ${b}`, d); }).join('');
+  const leg = LEGACY.map((g) => { const d = (S.legacy || {})[g.id], [a, b] = g.prog(); return line(`<b>${g.name}</b> · ${g.desc}`, d ? `Day ${d} ${tick}` : `${Math.min(a, b)} of ${b}`, d); }).join('');
   const tower = world.buildings.some((b) => b.type === 'radio'), need = [[`Haven level ${lvlOfRank(5)}`, S.rank >= 5, `Now ${S.lvl}`], [`${LEGACY_NEED} legacy goals`, legacyDone() >= LEGACY_NEED, `${legacyDone()} of ${LEGACY_NEED}`], ['Radio Tower on air', radioOk(), tower ? 'No power' : 'None yet']];
   const sig = S.won ? `<div class="phPad">The convoy came on day ${S.won.day}. Score ${S.won.score}. The town is yours to keep building.</div>` : S.finale ? `<div class="phPad">Hold out until dawn after night ${FINALE_NIGHTS}.</div>`
     : need.map(([t, ok, v]) => line(t, ok ? tick : v, ok)).join('') + `<div class="phPad">Then you can call for the convoy: ${FINALE_NIGHTS} nights of hordes, then the ending.</div>`;
@@ -7384,7 +7384,7 @@ function goalsPhone() {
   $('ib').innerHTML = `<div class="phSet phGoals">${signalReady() ? '<button class="act go phWide" id="gSignal">📻 Call for the convoy</button>' : ''}`
     + (now ? sec('Now') + grp(now) : '') + sec(`Today · ${left()} h left`) + grp(claims(G.daily, GOALS_DAILY, 'd')) + sec('This week') + grp(claims(G.weekly, GOALS_WEEKLY, 'w'))
     + sec('Long run') + grp((nDone < all.length ? fold('first', '🧭', 'First steps', `${nDone} of ${all.length}`, all.map((q) => line(q.desc, q.done ? tick : '', q.done)).join('')) : '')
-      + fold('leg', '🏅', 'Legacy goals', `${legacyDone()} of ${LEGACY.length}`, leg + '<div class="phPad">Each gives ★ 15 and ⚙ 10.</div>')
+      + fold('leg', '🏅', 'Legacy goals', `${legacyDone()} of ${LEGACY.length}`, leg + `<div class="phPad">Each gives ★ 15 and ⚙ 10. This town: ${DF().icon} ${DF().name}${modTag()}.</div>`)
       + fold('sig', '📻', 'The Signal', S.won ? 'Done' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}` : `${need.filter((q) => q[1]).length} of ${need.length}`, sig)
       + `<div class="phR" id="trOpen" role="button"><span class="ic">🏆</span><span class="k">Trophies</span><span class="v">${T.filter((t) => t.n > 0).length} of ${T.length}</span>${ch}</div>`
       + (legacyReady() ? `<div class="phR" id="legOpen" role="button"><span class="ic">🌳</span><span class="k">Founders' legacy</span><span class="v">Ready</span>${ch}</div>` : fold('found', '🌳', "Founders' legacy", 'Level 15', `<div class="phPad">Two veterans, an heirloom and perks for your next Haven.${sv ? ` Saved now: from ${esc(sv.from)}.` : ''}</div>`))) + '</div>';
@@ -7410,8 +7410,8 @@ function logPhone() {   /* 3D.368 (W249, W270): the Event log like the phone's n
   const day = (d) => d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : `Day ${d}`, groups = [];
   L.forEach((e) => { const g = groups[groups.length - 1]; if (g && g.d === e.d) g.r.push(e); else groups.push({ d: e.d, r: [e] }); });
   const hh = (e) => String(e.h).padStart(2, '0') + ':00';   /* the same line twice in a day is one row with a count; the hour shows once for the rows that share it */
-  groups.forEach((g) => { const m = new Map(); g.r.forEach((e) => { const q = m.get(e.t); if (q) q.n++; else m.set(e.t, { e, n: 1 }); }); g.r = [...m.values()]; });
-  const row = ({ e, n }, i, R) => `<div class="phR lg${e.l === 'critical' ? ' crit' : e.l === 'important' ? ' imp' : ''}" role="button"><span class="t">${i && hh(R[i - 1].e) === hh(e) ? '' : hh(e)}</span><i class="dot"></i><span class="k">${esc(e.t)}</span>${n > 1 ? `<span class="n">×${n}</span>` : ''}</div>`;
+  groups.forEach((g) => { const m = new Map(); g.r.forEach((e) => { const q = m.get(e.t); if (q) { q.n++; if (!q.at.includes(hh(e))) q.at.push(hh(e)); } else m.set(e.t, { e, n: 1, at: [hh(e)] }); }); g.r = [...m.values()]; });
+  const row = ({ e, n, at }, i, R) => `<div class="phR lg${e.l === 'critical' ? ' crit' : e.l === 'important' ? ' imp' : ''}" role="button"><span class="t">${i && hh(R[i - 1].e) === hh(e) ? '' : hh(e)}</span><i class="dot"></i><span class="k">${esc(e.t)}${at.length > 1 ? `<small class="also">Also at ${at.slice(1).join(', ')}</small>` : ''}</span>${n > 1 ? `<span class="n">×${n}</span>` : ''}</div>`;
   $('ib').innerHTML = `<div class="phSet phLog"><div class="phSeg">${[[0, 'All'], [1, 'Important']].map(([k, t]) => `<button data-lf="${k}" class="${+logOnlyKey === k ? 'on' : ''}">${t}</button>`).join('')}</div>`
     + (groups.length ? groups.map((g) => `<div class="phSec">${day(g.d)}</div><div class="phCard">${g.r.map(row).join('')}</div>`).join('') : `<div class="phCard" style="margin-top:14px"><div class="phR"><span class="k dim">Nothing yet</span></div></div>`)
     + `<div class="phSec">Town</div><div class="phCard"><div class="phR" id="logBak" role="button">${phSI('save', '#3fae7c')}<span class="k">Backup this town</span>${ch}</div></div></div>`;
@@ -9432,7 +9432,7 @@ function lootReveal(o) {   // { title, sub, entries, note, best }: cards flip in
   el.innerHTML = `<div class="lrBox"><h3>${esc(phoneOn() ? nfCase(o.title || 'LOOT') : o.title || 'LOOT')}</h3><div class="lrSub">${o.sub || ''}${E.length ? ` · best find: <b style="color:${Object.values(RARITY)[best].c}">${Object.values(RARITY)[best].n}</b>` : ''}</div>`
     + (E.length ? `<div class="lrGrid">${E.map((e, i) => `<div class="lrCard r${RARITY[e.rar].o}" style="--rc:${RARITY[e.rar].c};animation-delay:${(i * step).toFixed(2)}s${RARITY[e.rar].o >= 2 ? `,${(i * step).toFixed(2)}s` : ''}"><div class="ic">${e.item ? itemIcon(e.item) : e.icon}</div><div class="n">${e.item ? '' : '+' + e.n}</div><div class="nm">${esc(e.name)}</div><div class="rr">${RARITY[e.rar].n}</div></div>`).join('')}</div>` : '<div class="lrSub">Nothing found this time.</div>')
     + (o.story && phoneOn() ? `<details class="lrStory"><summary>What happened</summary><div>${o.story}</div></details>` : '') + (o.note ? `<div class="lrNote">${phoneOn() || !o.story ? o.note : o.story + '<br>' + o.note}</div>` : '') + `<button id="lrOk">Collect</button></div>`;
-  document.body.appendChild(el); if (window.ZHIcons) ZHIcons.swap(el);
+  document.body.appendChild(el); if (window.ZHIcons) ZHIcons.swap(el); if (phoneOn() && NF.list.length) nfRender();
   E.forEach((e, i) => setTimeout(() => SFX(RARITY[e.rar].o >= 2 ? 'chime' : 'coin'), (i * step + .2) * 1000));
   el.querySelector('#lrOk').onclick = () => { el.remove(); rvShut = performance.now(); SFX('reward'); if (o.onClose) o.onClose(); };
 }
@@ -11955,6 +11955,14 @@ const vmIc = (n, z) => (window.ZHIcons ? ZHIcons.svg(n, z) : '');
 /* 3D.364 (W247 step 3; owner, 25 Nov: "more on to step 3 next"): what is moving in the valley. The squad out on a trip walks the map from the
    Haven to its place and back (a dashed line, a dot with the boot sign and how many go); a tap on it opens the trip. The next boss night's horde
    comes down Route 9, nearer each day, with a word for when ("Horde · 2 days", "Horde · tomorrow", "Horde tonight"). Few numbers, no counts. */
+function vmHerdClear() {   /* the horde's sign moves to the nearest spot where it covers no place, name or word */
+  const h = $('ib').querySelector('.vmHerd'), m = $('ib').querySelector('.vmMap'); if (!h || !m) return; const M = m.getBoundingClientRect(), box = (e) => e.getBoundingClientRect();
+  const P = [...h.children].map(box), O = [...m.querySelectorAll('.vmPin > *, .vmBadge, .vmSquad > *')].map(box); let best = null;
+  for (let dx = -96; dx <= 96; dx += 8) for (let dy = -96; dy <= 96; dy += 8) { let hit = 0;
+    for (const a of P) { const l = a.left + dx - 2, r = a.right + dx + 2, t = a.top + dy - 2, b = a.bottom + dy + 2; if (l < M.left + 4 || r > M.right - 4 || t < M.top + 4 || b > M.bottom - 4) hit += 1e4; for (const o of O) hit += Math.max(0, Math.min(r, o.right) - Math.max(l, o.left)) * Math.max(0, Math.min(b, o.bottom) - Math.max(t, o.top)); }
+    const c = hit * 10 + Math.hypot(dx, dy); if (!best || c < best[0]) best = [c, dx, dy]; }
+  h.style.marginLeft = best[1] + 'px'; h.style.marginTop = best[2] + 'px';
+}
 function vmMoving() {
   const W = VM_W, H = VM_H, pct = (x, y) => `left:${(x / W * 100).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%`, lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
   let svg = '', html = '';
@@ -11998,7 +12006,7 @@ function showValley() {
   const mv = vmMoving();
   $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div></div>${card ? `<div class="vmDock">${card}</div>` : ''}`
     + `<div class="vmChips"><button class="vmChip" id="vmLeads"${nL ? '' : ' disabled'}>${vmIc('search', 18)}${nL ? `${nL} lead${nL > 1 ? 's' : ''}` : 'No leads'}</button>${S.trip ? `<button class="vmChip" id="vmTrip">${vmIc('boot', 18)}Squad out</button>` : S.lastTrip ? `<button class="vmChip" id="vmLast">${vmIc('boot', 18)}Last trip</button>` : ''}</div></div>`;
-  showPanel('Explore'); vmSee();
+  showPanel('Explore'); vmHerdClear(); vmSee();
   $('ib').querySelectorAll('[data-vm]').forEach((b) => { b.onclick = () => { vmCard = vmCard === b.dataset.vm ? null : b.dataset.vm; showValley(); }; });
   for (const [id, fn] of [['quarClean', () => quarClean()], ['pkBuy', () => buyPickles()], ['stBuy', () => buySteel()]]) { const b = $(id); if (b) b.onclick = () => { fn(); showValley(); }; }
   { const x = $('vmX'); if (x) x.onclick = () => { vmCard = null; showValley(); }; }
@@ -13207,9 +13215,9 @@ function jobsPhone(back, bk) {
     const L = slots.slice().sort((x, y) => DEFS[x.type].name.localeCompare(DEFS[y.type].name)), E = L.filter((b) => !b.staff), F = L.filter((b) => b.staff);
     const canFill = E.some((b) => freeFor(STAFF_JOBS[DEFS[b.type].fam] || []).length || (FAMRES(DEFS[b.type].fam) && freeFor(['Civilian']).length));
     const th = (b) => `<span class="th">${bImg(b.type, 46, 40)}</span>`;
-    const eGrp = [...E.reduce((m, b) => { const k = b.type + (b.noStaff ? '-' : ''); (m.get(k) || m.set(k, []).get(k)).push(b); return m; }, new Map()).values()];   /* five empty barrels are one row, ×5; a tap opens the first */
-    const eRow = ([b, ...rest]) => { const n = rest.length + 1; const jobs = STAFF_JOBS[DEFS[b.type].fam] || [], fr = freeFor(jobs).length;
-      return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}${n > 1 ? ` <span class="n">×${n}</span>` : ''}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>`; };
+    const eGrp = [...E.reduce((m, b) => { const k = b.type + (b.noStaff ? '-' : ''); (m.get(k) || m.set(k, []).get(k)).push(b); return m; }, new Map()).values()];   /* five empty barrels are one row, ×5; a tap lists them in place */
+    const eRow = ([b, ...rest]) => { const n = rest.length + 1, fold = n > 1 && b.type + (b.noStaff ? '-' : ''); const jobs = STAFF_JOBS[DEFS[b.type].fam] || [], fr = freeFor(jobs).length;
+      return `<div class="phR tall" ${fold ? `data-wpg="${fold}" aria-expanded="false"` : `data-wp="${world.buildings.indexOf(b)}"`} role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}${n > 1 ? ` <span class="n">×${n}</span>` : ''}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>${fold ? `<div class="wpIn" hidden>${[b, ...rest].map((q, i) => `<div class="phR" data-wp="${world.buildings.indexOf(q)}" role="button"><span class="k">${esc(DEFS[q.type].name)} ${i + 1}</span><span class="v"></span>${ch}</div>`).join('')}</div>` : ''}`; };
     const fRow = (b) => { const f = fitOf(b, b.staff);
       return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${f === 'wrong' ? `<small class="bad">Wrong job: slower</small>` : ''}</span><span class="v">${esc(b.staff.name)}</span>${ch}</div>`; };
     const DL = world.buildings.filter((b) => isDaily(b) && !b.burnt).sort((x, y) => checkOk(x) - checkOk(y) || DEFS[x.type].name.localeCompare(DEFS[y.type].name));
@@ -13247,6 +13255,7 @@ function showJobs(back, tab) {   /* More > Jobs: who does what, who can be promo
     $('ib').innerHTML = tabBar([['people', 'People'], ['work', 'Workplaces' + (emp ? ' (' + emp + ' empty)' : '')]], 'work') + workplacesHtml(); showPanel('Jobs', bk);
     $('ib').querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => showJobs(back, x.dataset.tab); });
     { const f = $('wpFill'); if (f) f.onclick = () => { fillSlots(); showJobs(back, 'work'); }; }
+    $('ib').querySelectorAll('[data-wpg]').forEach((el) => { el.onclick = () => { const x = el.nextElementSibling; x.hidden = !x.hidden; el.setAttribute('aria-expanded', !x.hidden); }; });
     $('ib').querySelectorAll('[data-wp]').forEach((el) => { el.onclick = () => { const b = world.buildings[+el.dataset.wp]; if (b) { showBuildingInfo(b); panelBack = () => showJobs(back, 'work'); $('pBack').style.display = 'block'; } }; });
     return;
   }
@@ -13751,7 +13760,7 @@ function showBuildingInfo(b, tab) {
     if (b.type === 'radio') status += `<div class="card"><b>📻 ${S.won ? 'The convoy came' : S.finale ? 'Signal on air: hold out!' : radioOk() ? 'Ready to transmit' : 'No power'}</b><div class="sm">${S.won ? '' : S.finale ? `Night ${S.finale.night} of ${FINALE_NIGHTS}.` : `To call the convoy: ★5 (you: ★${S.rank}), ${LEGACY_NEED} legacy goals (${legacyDone()} done) and a running Generator${radioOk() ? ' ✓' : ''}.`}</div>${signalReady() ? '<button class="act go" id="bSignal" style="width:100%">📻 Call for the convoy</button>' : ''}</div>`;
     { const d0 = DEFS[b.type], n = d0.next && DEFS[d0.next];   /* V3D.23 upgrades */
       if (b.upg) { const u = b.upg, m = jobMiss(u); status += `<div class="card"><b>⬆ Upgrading to ${DEFS[u.to].name}</b><div class="sm">${Object.keys(m).length ? 'Waiting for ' + costShort(m) + ': builders bring it from the stockpile, idle survivors gather what is missing.' : 'All materials in: building… ' + Math.round(100 * (1 - u.cons / u.dur)) + '%'}</div><button class="act" id="bUpX">Cancel upgrade</button></div>`; }
-      else if (n) { const c = upgradeCheck(b); status += `<div class="card"><b>⬆ ${n.name}</b> <span class="sm">${costShort(bCost(n))}</span><div class="sm">${esc(BDESC[n.key] || '')}</div><button class="act${c.ok ? ' go' : ''}" id="bUp" ${c.ok ? '' : 'disabled'}>${c.ok ? 'Upgrade' + (canPay(bCost(n)) ? '' : ' (start now, gather the rest)') : '🔒 ' + esc(c.why)}</button></div>`; } }
+      else if (n) { const c = upgradeCheck(b); status += `<div class="card"><b>⬆ ${n.name}</b> <span class="sm">${costShort(bCost(n))}</span><div class="sm">${esc(BDESC[n.key] || '')}${phoneOn() && n.out && d.out ? ` ${n.out} a day before bonuses, now ${d.out || 0}.` : ''}</div><button class="act${c.ok ? ' go' : ''}" id="bUp" ${c.ok ? '' : 'disabled'}>${c.ok ? 'Upgrade' + (canPay(bCost(n)) ? '' : ' (start now, gather the rest)') : '🔒 ' + esc(c.why)}</button></div>`; } }
     const worker = d.slot ? (b.staff ? `<div class="row" id="bWorker" style="gap:6px;cursor:pointer"><span>👷</span><span class="sp"><b>${esc(b.staff.name)}</b> <span class="sm">${b.staff.job} Lv.${b.staff.l} · on the job ${Math.round(workShare(b) * 100)}% of the day</span></span><span style="color:var(--gold)">›</span></div>`
       : `<div>👷 <span style="color:var(--bad)">No ${(STAFF_JOBS[d.fam] || []).join(' or ')} assigned</span><div class="sm">${sn}</div></div>`) : '';
     const assignBtn = d.slot ? `<button class="act go" id="bAssign" style="margin-top:6px">👷 ${b.staff ? 'Change worker' : 'Assign a worker'}</button> <button class="act" id="bWp" style="margin-top:6px">All workplaces</button>` : '';
@@ -14866,7 +14875,7 @@ function ptRename(i, name) {   /* the town's name in its save (and the day backu
 }
 function ptHoldWire(el, i) {   /* a tap opens the town; a hold of about 0.45 s opens its menu */
   let t = null, t0 = 0, x0 = 0, y0 = 0; const stop = () => { clearTimeout(t); t = null; }, fire = () => { stop(); el.dataset.held = 1; ptTownMenu(i, el); };
-  el.addEventListener('pointerdown', (e) => { if (e.button > 0) return; stop(); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); delete el.dataset.held; t = setTimeout(fire, 450); });
+  el.addEventListener('pointerdown', (e) => { delete el.dataset.held; if (e.button > 0) return; stop(); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); t = setTimeout(fire, 450); });
   el.addEventListener('pointerup', () => { if (t && performance.now() - t0 >= 450) fire(); else stop(); });   /* a slow timer still counts the hold */ el.addEventListener('pointercancel', stop); el.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stop(); });
   el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!el.dataset.held) fire(); });   /* a right click on a PC opens the same menu */
   el.addEventListener('click', (e) => { if (el.dataset.held) { delete el.dataset.held; e.stopPropagation(); e.preventDefault(); return; } playSlot(i); });
@@ -14898,6 +14907,8 @@ function lockKeys(box, words, text, go) {
   const key = (e) => { if (!box.isConnected) return removeEventListener('keydown', key); if (['Enter', ' ', 'ArrowUp'].includes(e.key) && !e.repeat && !/^(input|textarea)$/i.test(e.target.tagName) && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); go(); } };
   addEventListener('keydown', key); box.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 3) go(); }, { passive: true });
   box.addEventListener('click', (e) => { if (e.pointerType === 'mouse' && !box.dataset.held && !e.target.closest('button')) go(); });
+  const side = (e) => { if (!box.isConnected) return document.removeEventListener('click', side, true); if (e.pointerType === 'mouse' && !box.contains(e.target) && !e.target.closest('button, input') && e.clientX && (e.clientX < box.getBoundingClientRect().left || e.clientX > box.getBoundingClientRect().right)) go(); };
+  document.addEventListener('click', side, true);   /* a PC: the dark sides beside the column open it too */
 }
 function phTitle(mode) {
   ptClose(); $('title').style.display = 'none'; $('slots').style.display = 'none';
