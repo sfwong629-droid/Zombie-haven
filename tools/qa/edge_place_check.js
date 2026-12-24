@@ -7,6 +7,7 @@
 // Serve the repo first (python3 -m http.server 8765) or set ZH_NOSERVER=1. Exit 0 ok, 1 a check failed.
 const Q = require('./lib'), path = require('path');
 (async () => { const b = await Q.launch(); const p = await Q.page(b, { expose: 'startTool, endBuildMode, project, unproject, centerOn, cam, edgeOn, wallCount' }); await Q.newGame(p); await Q.clearCards(p);
+  await p.evaluate(() => { const R = ZH3D.renderer, r0 = R.render; R.render = function () { return R.getRenderTarget() ? r0.apply(this, arguments) : undefined; }; });   /* no picture is looked at here, and the cloud draws a frame in seconds */
   const setup = await p.evaluate(() => { const S = ZH.S, W = window.ZHWorld, world = ZH.world; ZH.ARRIVE.low = ZH.ARRIVE.high = 1e9; S.z.length = 0; S.edgeWalls = true; world.walls = new Map(); world.edges = new Map(); W.bump(world); S.wood = 400; S.stone = 100; S.mat = 100;
     const B = W.BUILD; ZH.cam.z = .36; ZH.centerOn((B.x0 + B.x1 + 1) / 2, (B.y0 + B.y1 + 1) / 2 + .5); document.querySelectorAll('#eventModal button').forEach((x) => x.click());
     const hq = world.buildings[0], t = W.approachTile(hq); return { B, door: { x: t.x, y: t.y }, hq: { x: hq.x, y: hq.y, w: hq.w, h: hq.h } }; });
@@ -21,7 +22,7 @@ const Q = require('./lib'), path = require('path');
   const { B, door, hq } = setup, out = {}, bad = [];
   out.corners = [await scr(B.x0, B.y0), await scr(B.x1 + 1, B.y0), await scr(B.x1 + 1, B.y1 + 1), await scr(B.x0, B.y1 + 1)].map((q) => [Math.round(q.x), Math.round(q.y)]);
   await p.evaluate(() => ZH.startTool({ kind: 'wall', wtype: 'wood' }));
-  const confirm = async () => { await p.click('#yesBuild'); await p.waitForTimeout(80); }, cancel = async () => { await p.click('#noBuild'); await p.waitForTimeout(80); };
+  const confirm = async () => { await p.evaluate(() => document.getElementById('yesBuild').click()); await p.waitForTimeout(80); }, cancel = async () => { await p.evaluate(() => document.getElementById('noBuild').click()); await p.waitForTimeout(80); };
   const planN = () => p.evaluate(() => { const g = window.ZHG.edgeDraft(); return g ? g.list.length : 0; });
   const bar = () => p.evaluate(() => ({ yes: getComputedStyle(document.getElementById('yesBuild')).display !== 'none' && document.getElementById('yesBuild').textContent, no: document.getElementById('noBuild').textContent }));
   /* a tap just inside the top edge of the build zone plans a piece on that line; nothing is paid until Confirm */
@@ -54,7 +55,7 @@ const Q = require('./lib'), path = require('path');
   await p.evaluate(() => ZH.startTool({ kind: 'wall', wtype: 'gate' })); const gx = Math.floor((B.x0 + B.x1) / 2); await tap(gx + .5, B.y1 + .9); out.gatePlanned = await has('h', gx, B.y1 + 1); await confirm(); out.gate = await has('h', gx, B.y1 + 1);
   out.sealedWithGate = (await st()).sealed;
   /* Demolish takes a piece away (two taps) */
-  await p.evaluate(() => ZH.startTool({ kind: 'demolish' })); for (let i = 0; i < 4 && await has('h', B.x0 + 3, B.y1 + 1); i++) await tap(B.x0 + 3.5, B.y1 + .9);   /* the second tap counts within 4 s; a tap can take 3 s in the cloud */ out.demolished = await has('h', B.x0 + 3, B.y1 + 1);
+  await p.evaluate((B) => { ZH.startTool({ kind: 'demolish' }); ZH.centerOn(B.x0 + 3.5, B.y1 + .9); }, B); await p.waitForTimeout(300);   /* since 3D.664 a closed ring moves the map to its gate */ for (let i = 0; i < 4 && await has('h', B.x0 + 3, B.y1 + 1); i++) await tap(B.x0 + 3.5, B.y1 + .9);   /* the second tap counts within 4 s; a tap can take 3 s in the cloud */ out.demolished = await has('h', B.x0 + 3, B.y1 + 1);
   /* too little wood: a run of 6 planned with wood for 2 builds 2 on Confirm, 4 stay planned; leaving the tool throws them away */
   await p.evaluate(() => { ZH.S.wood = 2.4; ZH.startTool({ kind: 'wall', wtype: 'wood' }); }); const n0 = (await st()).n; await drag({ x: B.x0 + 1, y: B.y0 + 3 }, { x: B.x0 + 7, y: B.y0 + 3 }); await confirm();
   out.short = { built: (await st()).n - n0, left: await planN() }; await p.evaluate(() => ZH.endBuildMode()); out.short.afterLeave = await planN();
