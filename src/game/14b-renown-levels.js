@@ -53,7 +53,7 @@ const fightersNow = () => S.sv.filter((q) => isFighter(q) && q.hp > 0), powerN =
 const masteredN = () => Math.max(dcN('master'), S.sv.filter((q) => q.mastered).length), beatenN = () => facN((F) => F.beaten > 0);
 /* each level: at least four without a boss night, a horde, a stronghold or a raid (fight marks the others), none again within three levels */
 const fight = (d) => ({ ...d, fight: 1 }), dTrain = (n) => cnt('jl', `Gain ${n} job levels`, 'Between everyone, by working', n, 'people'), dLand = (n) => own('Claim more land', 'In Town', () => ((S.terr || 0) >= n ? 1 : 0));
-const dMade = (n) => ({ t: `Produce ${n} food and water`, s: 'From your own farms and wells', n, go: '', have: () => (S.produced || 0) - (((lqNow() || {}).base || {}).made || 0) });
+const dMade = (n) => ({ t: `Produce ${n} food and water`, s: 'Farms, wells and trips', n, go: '', have: () => (S.produced || 0) - (((lqNow() || {}).base || {}).made || 0) });
 const dNem = () => ({ t: 'Beat a boss that came back', s: 'One that got away before', n: 1, go: 'defense', have: () => (S.nemKills || 0) - (((lqNow() || {}).base || {}).nem || 0) });
 const dStore = (n) => ({ t: `Stores ${n}% full`, s: 'Food and water, both', n, go: '', have: () => Math.floor(100 * Math.min(S.food, S.water) / Math.max(1, supplyCap())) });   /* no deed on daily goals: those come once a real day, which would be a clock again */
 /* the three big buildings of the City: any of them counts, so no level hangs on one building (owner, 24 Dec: "dont force the player to building too much of a certain thing") */
@@ -127,7 +127,7 @@ function showGift() {
     { label: `${esc(I.name)}<small class="encOdds">Goes to the Stash</small>`, fn: take(() => { stashAdd(g.wpn); say(`${I.name}: it is in the Stash.`, true); }) },
     { label: `${g.job}, level ${g.l}<small class="encOdds">${room ? 'Moves in today' : 'No free bed right now'}</small>`, disabled: !room, fn: () => { if (!(S.lvGifts && S.lvGifts[0] === g)) return; const v = newcomer(g.job, g.l); if (!v) { say('No free bed for them. The gift waits.', true); return; } v.src = 'gift'; take(() => say(`${v.name} the ${g.job} moves in.`, true))(); } }] });
 }
-const upOpen = () => { const p = $('infoPanel'); return !!(p && p.classList.contains('show') && document.querySelector('#ib .rlv')); };
+const upOpen = () => { const p = $('infoPanel'); return !!(p && p.classList.contains('show') && document.querySelector('#ib .rlv, #ib #uGift')); };
 /* ---- what a deed counts: nights, boss nights and day hordes ---- */
 function deedNight0() { S.nDown = dcN('down'); }   /* 20:00 */
 function deedDawn() {   /* 06:00: what the night was worth. A boss night counts when the town still stands at dawn, also if the boss left */

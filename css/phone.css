@@ -1087,3 +1087,5 @@ html.phone .phTown .phR.nmR { min-height: 62px; padding-top: 10px; padding-botto
 #endBox .enS { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .2); } #endBox .enS b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; } #endBox .enS span { font-size: 13.5px; color: rgba(255, 255, 255, .72); }
 #endBox .enB { padding: 10px 20px calc(env(safe-area-inset-bottom, 0px) + 16px); max-width: 620px; width: 100%; margin: 0 auto; box-sizing: border-box; } #endBox .enB .act { width: 100%; min-height: 52px; margin: 0; font-size: 17px; }
 #endBox .enP img { transform: scale(1.75); transform-origin: 50% 12%; } #endBox .enS + .enNo { margin-top: 16px; }
+/* 24 Dec: a card with answers is not covered by the trip bar */
+body:has(#eventModal.txA) #expBar { display: none !important; }

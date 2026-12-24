@@ -67,11 +67,16 @@ function repCost() {   /* what it all takes, about: the wrecks' own price, one o
   for (const b of repHurt()) add(repStep(b), Math.ceil((b.max - b.hp) / 12)); let w = 0; for (const x of repWalls()) w += (x.max - x.hp) / x.max * Wd.WALL_DEFS[x.type].mat * .6; add('mat', Math.ceil(w)); return C;
 }
 /* what it stands still for: nobody is on it and a material is gone */
-const repWait = () => { if (!S.repAll || S.sv.some((q) => q.mode === 'fix')) return ''; const k = Object.keys(repCost()).find((x) => (S[x] || 0) < 1); return k ? 'Waiting for ' + (k === 'mat' ? 'scrap' : k) : ''; };
+const repWait = () => {
+  if (!S.repAll || S.sv.some((q) => q.mode === 'fix')) return ''; const need = [...repHurt().map((b) => [repStep(b), 1]), ...(repWalls().length ? [['mat', 1]] : []), ...repBurnt().flatMap((b) => Object.entries(repairCost(b)))], k = need.find(([x, n]) => (S[x] || 0) < n);
+  return k ? 'Waiting for ' + (k[0] === 'mat' ? 'scrap' : (RES_NAME[k[0]] || k[0]).toLowerCase()) : '';
+};
 function repairAll() {
   const N = repNeed(); if (!N.n) { say('Nothing needs repair.'); return false; } let done = 0, short = 0;
   for (const b of repBurnt().sort((a, b) => !!b.staff - !!a.staff)) if (repairBurnt(b)) done++; else short++;
-  S.repAll = N.b + N.c > 0 ? 1 : 0; say(short ? `Not enough for ${short} wreck${short > 1 ? 's' : ''} yet.` : S.repAll ? 'Everyone free is on repairs.' : `${done} repaired.`, true); ui(); return true;
+  S.repAll = N.b + N.c + short > 0 ? 1 : 0; say(short ? `Not enough for ${short} wreck${short > 1 ? 's' : ''} yet.` : S.repAll ? 'Everyone free is on repairs.' : `${done} repaired.`, true); ui(); return true;
 }
 /* a piece nobody can get to (fixSkipped, 10-enemies-walls.js) does not keep it going */
-function repAllTick() { if (S.repAll && tick % 300 === 0 && !repHurt().length && repWalls().every(fixSkipped) && !S.sv.some((q) => q.mode === 'fix')) { S.repAll = 0; screenToast('🔨 ALL REPAIRED'); } }
+function repAllTick() {
+  if (S.repAll && tick % 300 === 0) for (const b of repBurnt()) if (repairBurnt(b)) break;   /* a wreck there was not enough for: as soon as there is */
+  if (S.repAll && tick % 300 === 0 && !repBurnt().length && !repHurt().length && repWalls().every(fixSkipped) && !S.sv.some((q) => q.mode === 'fix')) { S.repAll = 0; screenToast('🔨 ALL REPAIRED'); } }

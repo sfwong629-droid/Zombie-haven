@@ -612,6 +612,8 @@ Found with the bot: "Claim daily goals" can only be done three times a real day,
 
 (24 Dec, later: the kinds and upgrades came down from 14 to 33 kinds and up to 13 upgrades, after the owner's "dont force the player to building too much of a certain thing". The results below are from before that.)
 
+**After the lower goals and the audits' fixes (24 Dec, evening; files in the project's `balance/long-game-dec24/step1-final/`).** Three new towns: level 5 after 18 to 52 minutes, level 10 after 195 minutes in the one that got there; the other two stood still at level 8 or 9 because this bot had no wood and built no Lumber Camp. That town went on from day 41 with two seeds: levels 13 to 17 took 17, 34, 26, 31, 36 and 13, 29, 21, 60, 56 minutes, so level 17 comes at about 7 hours; 4 and 8 people lost in 36 and 38 days. Both stopped one deed short of level 18 (this bot builds no city building and skips the Mall). An old level 18 town took 22 minutes for level 20. No bot has played levels 1 to 20 in one run on this build. Before the fix, one of the two late towns died out at level 14: a horde came in the quiet day that `halfDownWatch` promises. Deaths against live 3D.671 (four towns each, 15 to 18 days): 0.5 a day against 0.6.
+
 Bot results at normal speed (own pace, day 1 on; files in the project's `balance/pacing-dec24/step1/`). Levels 2 to 11 from three towns; 12 to 20 from two of them, carried on from day 30 after the late levels were smoothed:
 
 | Level reached | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
