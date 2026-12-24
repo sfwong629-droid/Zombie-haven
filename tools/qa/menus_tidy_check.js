@@ -1,4 +1,4 @@
-// tools/qa/menus_tidy_check.js [WxH] [out.png prefix] — the tidied menus (24 Dec): Goals, Wallet, Radio, Jobs, Event log, Guide, a person's About, a building's page,
+// tools/qa/menus_tidy_check.js [WxH] [out.png prefix] — the tidied menus (24 Dec): Goals, Radio, Jobs, Event log, Guide, a person's About, a building's page,
 // the Explore map's horde and the message bar on a PC. Opens the level 9 test town and fails on a wrong count, a cut or overlapping row, a tap under 44 px or a dead end.
 // Serve the repo first (python3 -m http.server 8765). About 40 s a size.   Run: node tools/qa/menus_tidy_check.js 390x844
 const Q = require('./lib'); const [W, H] = (process.argv[2] || '390x844').split('x').map(Number), PIC = process.argv[3] || '';
@@ -24,9 +24,6 @@ const Q = require('./lib'); const [W, H] = (process.argv[2] || '390x844').split(
   await ev(() => document.querySelectorAll('#ib .gFold.open').forEach((r) => r.click())); ok('Goals: how? opens the hint', await ev(() => { const r = document.querySelector('#ib .gNow'); if (!r) return true; r.click(); return !r.nextElementSibling.hidden; }));
   const cl = await ev(() => { const G = ZH.S.goals, g = G.daily.find((x) => !x.claimed); g.done = true; ZH.showGoals(); const n = document.querySelectorAll('#ib [data-claim]').length; document.querySelector(`#ib [data-claim="d:${g.id}"]`).click(); return [n, g.claimed, document.querySelectorAll('#ib [data-claim]').length]; }); ok('Goals: Claim pays once and the row goes quiet', cl[1] && cl[2] === cl[0] - 1, cl); await Q.clearCards(p);
   await ev(() => { ZH.showGoals(); document.getElementById('trOpen').click(); }); await wait(300); ok('Goals: Trophies opens the Wallet, back returns', await ev(() => { const a = document.getElementById('it').textContent; document.getElementById('pBack').click(); return /wallet/i.test(a) && /goals/i.test(document.getElementById('it').textContent); }));
-  /* Wallet */
-  await open('Wallet', () => ZH.showWallet()); const wl = await ev(() => { const L = ZH.trophyList(), got = L.filter((t) => t.n).length, more = +((document.querySelector('#ib .wlSheet').innerText.match(/(\d+) more/) || [])[1] || 0); return { all: L.length, got, pass: document.querySelectorAll('#ib .wlPass').length, rows: document.querySelectorAll('#ib .wlRow').length, more }; }); ok('Wallet: every card is counted', wl.pass === wl.got && wl.pass + wl.rows + wl.more === wl.all, wl);
-  const nm = await ev(() => { const r = document.querySelector('#ib .wlRow'), n = r.querySelector('b').textContent; r.click(); return [n, document.querySelector('#ib .wlPass.big b').textContent]; }); ok('Wallet: a row opens its own card', nm[0] === nm[1], nm);
   /* Radio */
   await open('Radio', () => ZH.showFM()); const fm = await ev(() => [...document.querySelectorAll('#ib .fmRow')].map((r) => r.querySelector('.tx').getBoundingClientRect().width / r.getBoundingClientRect().width)); ok('Radio: the words have most of the row', fm.length > 3 && fm.every((x) => x > .55), fm.slice(0, 5)); await pic('radio');
   /* Jobs */

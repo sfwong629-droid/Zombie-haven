@@ -96,6 +96,8 @@ function resize() {
 /* 3D.159 owner (UI check): one size rule for the whole HUD. Everything on top of the map is drawn at --u times its phone size, worked out from
    the game's phone-shaped column: 390 px wide is 1, a small phone shrinks a little, a tablet or a computer window grows a little (0.85 .. 1.2). A phone on its side gets
    the compact layout (html.shortScr) instead of shrinking further. */
+/* Where a spot in the 3D town is on the page, in pixels. The town is a column in the middle on a PC, so its own box counts, not the window. null = outside the town's view. */
+function townXY(x, y, h) { const r = worldEl.getBoundingClientRect(), q = ZH3D.screenOf(x, y, h); if (q.x < 0 || q.x > 1 || q.y < 0 || q.y > 1) return null; return { x: r.left + q.x * r.width, y: r.top + q.y * r.height }; }
 let UI_U = 1;
 function uiScale() {
   const a = typeof document !== 'undefined' && document.getElementById('app'); if (!a) return; const r = a.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -1650,7 +1652,8 @@ function nfPush(o, tries = 0) {   /* W330: a notification with its own place to 
   NF.list.unshift({ app: o.app, title: o.title, body: o.body || '', who: null, n: 1, at: performance.now(), go: o.go || null, hv: o.hv }); if (NF.list.length > 5) NF.list.length = 5;
   nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); SFX('pop');
 }
-function nfTick() { const now = performance.now(); const before = NF.list.length; NF.list = NF.list.filter((x, i) => now - x.at < (i ? 4600 : 4200)); if (NF.list.length !== before) nfRender(); if (NF.list.length) NF.t = setTimeout(nfTick, 400); }
+const nfHeld = () => cardOpen();   /* news waits while a card is open: it covered the card's title */
+function nfTick() { const now = performance.now(); if (nfHeld()) { NF.held = 1; NF.list.forEach((x) => { x.at = now; }); nfRender(); NF.t = setTimeout(nfTick, 400); return; } if (NF.held) { NF.held = 0; nfRender(); } const before = NF.list.length; NF.list = NF.list.filter((x, i) => now - x.at < (i ? 4600 : 4200)); if (NF.list.length !== before) nfRender(); if (NF.list.length) NF.t = setTimeout(nfTick, 400); }
 function nfOpen(app, go) {
   NF.list = []; nfRender(); if (cardOpen()) return; if (go) return go();   /* W330 */
   try { ({ people: showSurvivors, explore: () => $('mExp').click(), town: () => $('mTown').click(), build: showBuild, moMsg: () => showMessages(), moFm: () => showFM(null), moJobs: () => showJobs(), moGuide: () => showGuide(), moSet: () => showSettings(), moMem: () => showMemories(), moWal: () => showWallet(), moLog: () => showLog() }[app] || (() => {}))(); } catch (e) { /* the app may not be ready */ }
@@ -1658,7 +1661,7 @@ function nfOpen(app, go) {
 function nfRender() {
   let box = $('nfBox'); if (!box) { box = document.createElement('div'); box.id = 'nfBox'; document.body.appendChild(box);
     let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 24) { NF.list = []; nfRender(); } else if (y0 != null) { const c = e.target.closest('.nfC'); if (c) nfOpen(c.dataset.app, (NF.list[+c.dataset.i] || {}).go); } y0 = null; }); }
-  const L = NF.list;
+  const L = nfHeld() ? [] : NF.list;
   box.innerHTML = L.slice(0, 3).map((x, i) => { const q = x.who != null && (typeof x.who === 'object' ? x.who : S.sv.find((s) => s.id === x.who));
     const pic = q && window.ZH3D && ZH3D.portrait ? ZH3D.portrait(q) : null;
     const fresh = !i && !x.shown; if (!i) x.shown = true;
@@ -2747,6 +2750,11 @@ function barkHour() {   /* once a game hour */
   else if (h === 22 && activeZ() === 0) barkSomeone('night', {}, {});
   if (h % 6 === 3 && S.sv.length) { const r = rationNeed(); if (S.food < r.f * 1.2) barkSomeone('lowFood', {}, { pri: 1 }); else if (S.water < r.w * 1.2) barkSomeone('lowWater', {}, { pri: 1 }); }
 }
+let barkEdge = { at: -99 };   /* the speed and recenter buttons at the right edge, in the town's own pixels: a speech bubble stops short of them */
+function barkRight(top, bottom) {
+  if (Math.abs(tick - barkEdge.at) > 30) { const el = $('bottom'), r = el && el.offsetParent !== null ? el.getBoundingClientRect() : null, w = worldEl.getBoundingClientRect(); barkEdge = r && r.width ? { at: tick, x: r.left - w.left, y0: r.top - w.top, y1: r.bottom - w.top } : { at: tick }; }
+  return barkEdge.x > W_() / 2 && bottom > barkEdge.y0 && top < barkEdge.y1 ? barkEdge.x : W_();
+}
 function drawBark(s, p, y) {   /* Bunker Comic speech bubble: cream + hard ink, jagged yellow for shouts, cloud for thoughts, dashed for whispers */
   const e = s.bark; if (!e) return; if (p.x < -10 || p.x > W_() + 10 || p.y < 0 || p.y > VH + 40) return;   /* 3D.30: no bubble pinned to the screen edge for someone off screen */
   const u = hudU() * HUD_SMALL, k = 1 - e.f / e.f0, pop = k < .06 ? .6 + k / .06 * .4 : 1, al = e.f < 15 ? e.f / 15 : 1, st = e.st;
@@ -2754,7 +2762,7 @@ function drawBark(s, p, y) {   /* Bunker Comic speech bubble: cream + hard ink, 
   const maxW = 128 * u, words = e.t.split(' '), lines = []; let cur = '';
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
   const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)), lh = fs * 1.12, padX = (st === 'shout' ? 13 : 9) * u, padY = (st === 'shout' ? 9 : 6) * u;
-  const bw = tw + padX * 2, bh = lines.length * lh + padY * 2, cx = Math.max(bw / 2 + 4, Math.min(W_() - bw / 2 - 4, p.x)), by = y - bh - 12 * u + Math.sin(tick / 14) * u;
+  const bw = tw + padX * 2, bh = lines.length * lh + padY * 2, by = y - bh - 12 * u + Math.sin(tick / 14) * u, cx = Math.max(bw / 2 + 4, Math.min(barkRight(by, by + bh) - bw / 2 - 4, p.x));
   ctx.globalAlpha = al; ctx.translate(cx, by + bh / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(by + bh / 2));
   const x0 = cx - bw / 2, ink = GLASS ? (st === 'shout' ? 'rgba(255,255,255,.35)' : 'rgba(30,36,42,.18)') : '#161616', fill = GLASS ? (st === 'shout' ? '#E5483A' : 'rgba(255,255,255,.97)') : st === 'shout' ? '#F2B533' : '#FFFDF4', lw = (GLASS ? 1.1 : 2.4) * u   /* 3D.41 owner: speech boxes are white; 3D.45 fight shouts are red with white text again */, tx = Math.max(x0 + 10 * u, Math.min(x0 + bw - 10 * u, p.x));
   const shape = (ox, oy) => { ctx.beginPath();
@@ -6031,9 +6039,10 @@ function lockScreen(ms, hours, got, built, gate) {
     + `<div class="lkWgs">${wg(Math.floor(S.food), 'Food')}${wg(Math.floor(S.water), 'Water')}${wg(S.sv.length, 'People')}${wg(mx ? Math.round(hp / mx * 100) + '%' : '–', 'Walls')}</div>`
     + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="${fmName()}">${appTile('moFm', 22)}</button><button class="lkSw" id="lkSw">Swipe up to play</button>`;
   document.body.appendChild(box);
-  const open = () => { if (!$('lkBox')) return; let c = 0; for (const b of world.buildings) if ((b.bonus || 0) >= 1 && collectBonus(b)) c++; box.classList.add('out'); setTimeout(() => box.remove(), 320); };
+  const open = () => { if ($('lkBox') !== box || box.classList.contains('out')) return; let c = 0; for (const b of world.buildings) if ((b.bonus || 0) >= 1 && collectBonus(b)) c++; box.classList.add('out'); setTimeout(() => box.remove(), 320); };
   $('lkSw').onclick = open; $('lkFm').onclick = () => { open(); setTimeout(() => showFM(null), 340); };
   let y0 = null; box.onpointerdown = (e) => { y0 = e.clientY; }; box.onpointerup = (e) => { if (y0 != null && y0 - e.clientY > 50) open(); y0 = null; };
+  lockKeys(box, $('lkSw'), 'Click to play', open);
 }
 function awayReport(ms, hours, got, built, gate) {
   const real = ms >= 36e5 ? (Math.round(ms / 36e5 * 10) / 10) + ' h' : Math.max(1, Math.round(ms / 6e4)) + ' min';
@@ -6251,7 +6260,7 @@ function guestAsk(v) {
   const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(cam.z, 1.5));
   showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
-      { label: `Give food (${HELP_FOOD} 🥕)`, disabled: S.food < HELP_FOOD, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
+      { label: `Give food <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, disabled: S.food < HELP_FOOD, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
       { label: 'Turn away', fn: () => { S.arrivalClock = 0; v.mode = 'leave'; v.path = null; v.faceW = null; logEvent(`${name} was turned away at the gate.`, 'routine'); say(name + ' walks off.', true); ui(); } }] });
 }
 function guestTick() {
@@ -6722,7 +6731,7 @@ function spotlight() {   /* 7:00: the two with the most going on in the last two
   if (c.length < 2 || c[0][1] < 3) return; S.spotD = S.day;
   const [a, b] = [c[0][0], c[1][0]], last = (q) => { const L = (q.pers.story || []).filter((e) => e.d >= S.day - 1); return L.sort((x, y) => y.w - x.w)[0]; };
   const dial = (q) => PDIALS.filter((x) => persOf(q).d[x.k]).map((x) => persWord(x.k, persOf(q).d[x.k])).slice(0, 2).join(' · ') || PSLEEP[persOf(q).sleep];
-  const face = (q) => `<div style="text-align:center;width:124px"><div style="transform:scale(1.45);margin:14px 0 18px">${pplFace(q)}</div><b>${esc(fn1(q))}</b><div style="font-size:12px;opacity:.8">${esc(dial(q))}</div></div>`;
+  const face = (q) => `<div style="text-align:center;width:124px"><div style="transform:scale(1.45);margin:14px 0 18px;display:grid;justify-items:center">${pplFace(q)}</div><b>${esc(fn1(q))}</b><div style="font-size:12px;opacity:.8">${esc(dial(q))}</div></div>`;
   const line = (q) => { const e = last(q); return e ? `<b>${esc(fn1(q))}:</b> ${esc(e.t)}` : ''; };
   hbN('spotlight');
   showEventPopup({ title: `Today: ${fn1(a)} and ${fn1(b)}`, text: `<div style="display:flex;gap:12px;justify-content:center;margin:6px 0 10px">${face(a)}${face(b)}</div><div style="font-size:15px;line-height:1.45;text-align:left">${line(a)}<br>${line(b)}</div>`,
@@ -8099,7 +8108,7 @@ function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
   if (S.cut) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
   if (eventQueue[0].live && menuPaused()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* 3D.486 bug B53: "Noah wants in" opened over the open Inventory; the newcomer waits at the gate until the menu closes */
-  const e = eventQueue.shift(); if (e.valid && !e.valid()) return nextEventPopup(); curEv = e; modalOpen = true;   /* 3D.169 round 2: a trip card that waited behind another card could already be decided */
+  const e = eventQueue.shift(); if (e.valid && !e.valid()) return nextEventPopup(); curEv = e; modalOpen = true; nfRender();   /* 3D.169 round 2: a trip card that waited behind another card could already be decided */
   const bt = e.buttons && e.buttons.length ? e.buttons : [{ label: 'OK' }];
   if (e.live) {   /* 3D.134 a small card under the real scene: the newcomer is standing there on the map, waving */
     const fg = window.ZH3D && ZH3D.figure ? ZH3D.figure(e.live, 'ready') : null; m.classList.add('live');
@@ -8127,7 +8136,7 @@ function nextEventPopup() {
     const seq = (list, done) => { const q = list.filter(Boolean); const step = (i) => { if (i >= q.length) return done(); typing(() => { say('them', q[i]); step(i + 1); }, i ? 300 + Math.min(900, q[i].length * 14) : 850); }; step(0); };
     const close = () => { m.innerHTML = ''; m.classList.remove('txA'); modalOpen = false; nextEventPopup(); };
     const bt2 = bt.map((b) => (b.label === 'OK' && !b.say && e.replyOk ? Object.assign({}, b, { say: e.replyOk }) : b));
-    const replies = () => { R.innerHTML = bt2.map((b, i) => `<button data-i="${i}" class="txO${b.rec ? ' go' : ''}"${b.disabled ? ' disabled' : ''}><span>${esc(b.say || b.label)}</span>${b.gain ? `<small class="txG">+ ${esc(b.gain)}</small>` : ''}${b.lose ? `<small class="txL">− ${esc(b.lose)}</small>` : ''}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`).join('');
+    const replies = () => { setTimeout(down, 0);   /* the answers make the texts' part shorter: keep the last text in view */ R.innerHTML = bt2.map((b, i) => `<button data-i="${i}" class="txO${b.rec ? ' go' : ''}"${b.disabled ? ' disabled' : ''}><span>${esc(b.say || b.label)}</span>${b.gain ? `<small class="txG">+ ${esc(b.gain)}</small>` : ''}${b.lose ? `<small class="txL">− ${esc(b.lose)}</small>` : ''}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`).join('');
       R.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt2[+el.dataset.i]; if (!b || b.disabled) return; if (e.ask && b.id) choose(e.ask, b.id); R.innerHTML = ''; say('me', b.say || b.label);
         const sink = txSink = { out: [] }; try { if (b.fn) b.fn(); } finally { txSink = null; }
         m.querySelector('.txMood').innerHTML = txMood(k);
@@ -8929,8 +8938,8 @@ function phoneDraw() {   /* the phones lying in town, like the bodies' markers *
   let box = document.getElementById('fpMks'); const L = (typeof S === 'object' && S && S.phones) || [];
   if (!L.length || !phoneOn()) { if (box) box.innerHTML = ''; return; } if (!window.ZH3D || !ZH3D.screenOf) return;
   if (!box) { box = document.createElement('div'); box.id = 'fpMks'; document.body.appendChild(box); box.addEventListener('click', (e) => { const t = e.target.closest('[data-fp]'); if (t) phoneOpen(t.dataset.fp, 'ground'); }); }
-  const ibR = ($('ib') || document.body).getBoundingClientRect(), open = (typeof modalOpen !== 'undefined' && modalOpen) || ($('ib') && ibR.height > 40 && ibR.top < innerHeight - 40) || phoneOpen_() || (typeof cardOpen === 'function' && cardOpen()); let o = '';
-  if (!open) for (const p of L) { let q; try { q = ZH3D.screenOf(p.w.x, p.w.y, .2); } catch (e) { continue; } o += `<button class="fpMk" data-fp="${p.k}" style="left:${Math.round(q.x * innerWidth)}px;top:${Math.round(q.y * innerHeight)}px" aria-label="A phone"><i><svg width="20" height="26" viewBox="0 0 22 28"><rect x="2" y="1" width="18" height="26" rx="4" fill="#33363d" stroke="#fff" stroke-width="1.6"/><path d="M6 6l6 5-3 4 6 6" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/></svg></i><b>A phone · ${esc(phoneName(p.k))}</b></button>`; }
+  const ibR = ($('ib') || document.body).getBoundingClientRect(), open = (typeof modalOpen !== 'undefined' && modalOpen) || ($('ib') && ibR.height > 40 && ibR.top < innerHeight - 40) || phoneOpen_() || (typeof cardOpen === 'function' && cardOpen()) || hubOpen; let o = '';   /* hubOpen: the Needs you list */
+  if (!open) for (const p of L) { let q; try { q = townXY(p.w.x, p.w.y, .2); } catch (e) { continue; } if (!q) continue; o += `<button class="fpMk" data-fp="${p.k}" style="left:${Math.round(q.x)}px;top:${Math.round(q.y)}px" aria-label="A phone"><i><svg width="20" height="26" viewBox="0 0 22 28"><rect x="2" y="1" width="18" height="26" rx="4" fill="#33363d" stroke="#fff" stroke-width="1.6"/><path d="M6 6l6 5-3 4 6 6" stroke="#fff" stroke-width="1" fill="none" opacity=".7"/></svg></i><b>A phone · ${esc(phoneName(p.k))}</b></button>`; }
   if (box.innerHTML !== o) box.innerHTML = o;
 }
 setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { phonePickUp(); phoneDraw(); } } catch (e) {} }, 250);
@@ -9235,7 +9244,7 @@ function saveGame(force) {
   if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
   S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
-  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(240); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
+  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(480); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
   return true;
 }
 function saveFail(why) { const first = !saveErr; saveErr = why; if (first) note('critical', `Saving failed: ${why}`, { key: 'savefail', icon: '💾', live: () => !!saveErr, dyn: () => `Saving failed: ${saveErr}. Export a backup now.`, acts: [{ label: 'Backup', fn: () => showBackup() }] }); }
@@ -9385,9 +9394,9 @@ function lootReveal(o) {   // { title, sub, entries, note, best }: cards flip in
   const old = document.getElementById('lootRev'); if (old) old.remove();
   const el = document.createElement('div'); el.id = 'lootRev'; const E = o.entries || [], step = Math.max(.12, Math.min(.32, 2.4 / Math.max(1, E.length)));
   const best = E.reduce((a, e) => Math.max(a, RARITY[e.rar].o), 0);
-  el.innerHTML = `<div class="lrBox"><h3>${esc(o.title || 'LOOT')}</h3><div class="lrSub">${o.sub || ''}${E.length ? ` · best find: <b style="color:${Object.values(RARITY)[best].c}">${Object.values(RARITY)[best].n}</b>` : ''}</div>`
+  el.innerHTML = `<div class="lrBox"><h3>${esc(phoneOn() ? nfCase(o.title || 'LOOT') : o.title || 'LOOT')}</h3><div class="lrSub">${o.sub || ''}${E.length ? ` · best find: <b style="color:${Object.values(RARITY)[best].c}">${Object.values(RARITY)[best].n}</b>` : ''}</div>`
     + (E.length ? `<div class="lrGrid">${E.map((e, i) => `<div class="lrCard r${RARITY[e.rar].o}" style="--rc:${RARITY[e.rar].c};animation-delay:${(i * step).toFixed(2)}s${RARITY[e.rar].o >= 2 ? `,${(i * step).toFixed(2)}s` : ''}"><div class="ic">${e.item ? itemIcon(e.item) : e.icon}</div><div class="n">${e.item ? '' : '+' + e.n}</div><div class="nm">${esc(e.name)}</div><div class="rr">${RARITY[e.rar].n}</div></div>`).join('')}</div>` : '<div class="lrSub">Nothing found this time.</div>')
-    + (o.note ? `<div class="lrNote">${o.note}</div>` : '') + `<button id="lrOk">Collect</button></div>`;
+    + (o.story && phoneOn() ? `<details class="lrStory"><summary>What happened</summary><div>${o.story}</div></details>` : '') + (o.note ? `<div class="lrNote">${phoneOn() || !o.story ? o.note : o.story + '<br>' + o.note}</div>` : '') + `<button id="lrOk">Collect</button></div>`;
   document.body.appendChild(el); if (window.ZHIcons) ZHIcons.swap(el);
   E.forEach((e, i) => setTimeout(() => SFX(RARITY[e.rar].o >= 2 ? 'chime' : 'coin'), (i * step + .2) * 1000));
   el.querySelector('#lrOk').onclick = () => { el.remove(); SFX('reward'); if (o.onClose) o.onClose(); };
@@ -9831,11 +9840,11 @@ function expFinish(recalled) {
   }
   if (t.dest === 'military' && !recalled && t.stage >= EXP_STAGES && exAdd('grenade', 1)) t.log.push('They found a grenade in an ammo crate.');
   if (d.stronghold && !recalled && t.stage >= EXP_STAGES && t.members.some((m) => m.hp > 0)) { t.log.push(`${d.name} is cleared. The squad brings home a Banner.`); oweIn('banner', ['stronghold', `The squad cleared ${d.name}.`], 400); }
-  const body = t.log.map((l) => esc(l)).join('<br>') + `<br><b>Returned:</b> ${t.members.map((m) => esc(m.name)).join(', ') || 'nobody'}.` + (t.lost.length ? `<br><b style="color:#ff8a7a">Lost:</b> ${t.lost.map(esc).join(', ')}.` : '');
+  const story = t.log.map((l) => esc(l)).join('<br>'), back = `<b>Returned:</b> ${t.members.map((m) => esc(m.name)).join(', ') || 'nobody'}.` + (t.lost.length ? `<br><b style="color:#ff8a7a">Lost:</b> ${t.lost.map(esc).join(', ')}.` : '');
   note('routine', `Squad back from ${d.name}: ${tot.length ? tot.join(', ') : 'nothing found'}` + (t.lost.length ? ` · lost ${t.lost.join(', ')}` : '') + (t.members.some((m) => m.hp <= 0) ? ` · ${t.members.filter((m) => m.hp <= 0).map((m) => m.name).join(', ')} carried home` : '') + '.');
   S.lastTrip = { dest: t.dest, risk: t.risk, loot: t.loot, lost: t.lost.slice(), recalled: !!recalled, recruit: recruit && recruit.name };
   if (!recalled && t.stage >= EXP_STAGES && t.members.some((m) => m.hp > 0)) paperTrip(t.dest, t.members.map((m) => m.name));   /* 3D.427: maybe a paper came home (W282) */
-  vehReturn(t); S.trip = null; autoStaff(); if ((!window.ZH_NO_REVEAL)) lootReveal({ title: 'EXPEDITION BACK', sub: `${d.icon} ${d.name} · ${rk.label} risk`, entries: lootEntries(t.loot, t.items), note: body }); else showEventPopup({ title: 'EXPEDITION REPORT', text: `<b>${d.name}</b> · ${rk.label} risk<br>${body}`, gains: tot.length ? '+' + tot.join(' · +') : 'Nothing found' }); saveGame(); ui(); expTick();
+  vehReturn(t); S.trip = null; autoStaff(); if ((!window.ZH_NO_REVEAL)) lootReveal({ title: 'EXPEDITION BACK', sub: `${d.icon} ${d.name} · ${rk.label} risk`, entries: lootEntries(t.loot, t.items), story, note: back }); else showEventPopup({ title: 'EXPEDITION REPORT', text: `<b>${d.name}</b> · ${rk.label} risk<br>${story}<br>${back}`, gains: tot.length ? '+' + tot.join(' · +') : 'Nothing found' }); saveGame(); ui(); expTick();
 }
 /* ---- 3D.113 Endgame A: the City stage. Levels 16-20 (Era IV), a Banner to enter it, City Limits territory at 16, +3 people a level,
    and three City buildings: Town Hall (renown every day, +1 Specialist and Hybrid slot), Market Square (a trader every day) and
@@ -9909,11 +9918,8 @@ function walPass(t, i, cls) { const c = WAL_COL[t.k] || '#555';
   return `<div class="wlPass${t.n ? '' : ' lock'}${cls ? ' ' + cls : ''}" role="button" data-i="${i}" style="--wc:${c}"><div class="wlTop"><span class="wlIc">${t.icon}</span><span class="wlNm"><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span><span class="wlN">${t.n ? '×' + t.n : WAL_LOCK}</span></div><div class="wlHow">${esc(t.how)}</div></div>`; }
 function showWallet(back) {
   endBuildMode(true); closeP(); const L = walOrder(), got = L.filter((t) => t.n).length;
-  /* the cards you have; the ones you know how to win as short rows; the ones still secret as one row (24 Dec: 12 of 14 were locked cards) */
-  const row = (t, i) => `<div class="phR tall wlRow" role="button" data-i="${i}"><span class="ic">${t.icon}</span><span class="tx"><b>${esc(t.name)}</b><small>${esc(t.how)}</small></span><i class="phChv">${phG('ch', 14)}</i></div>`, ix = L.map((t, i) => [t, i]), known = ix.filter(([t]) => !t.n && t.name !== '???'), sec = L.length - got - known.length;
-  $('ib').innerHTML = `<div class="wlSheet phSet">${got ? `<div class="wlCnt">${got} of ${L.length} earned</div><div class="wlStack">${ix.slice(0, got).map(([t, i]) => walPass(t, i, i === got - 1 ? 'open' : '')).join('')}</div>` : ''}`
-    + `<div class="phSec">Still to win</div><div class="phCard">${known.map(([t, i]) => row(t, i)).join('')}${sec ? `<div class="phR"><span class="ic">🔒</span><span class="k">${known.length ? sec + ' more' : sec}</span><span class="v">Secret for now</span></div>` : ''}</div></div>`;
-  $('ib').querySelectorAll('.wlPass, .wlRow').forEach((c) => { c.onclick = () => showWalletCard(+c.dataset.i, back); });
+  $('ib').innerHTML = `<div class="wlSheet"><div class="wlCnt">${got} of ${L.length} earned</div><div class="wlStack">${L.map((t, i) => walPass(t, i, i === L.length - 1 ? 'open' : '')).join('')}</div></div>`;
+  $('ib').querySelectorAll('.wlPass').forEach((c) => { c.onclick = () => showWalletCard(+c.dataset.i, back); });
   showPanel('Wallet', back || null); if (back) $('pBack').dataset.t = 'More';
 }
 function showWalletCard(i, back) {
@@ -12151,10 +12157,10 @@ function bodyCard(id) { const b = (S.bodies || []).find((x) => x.id === id); let
   document.body.appendChild(c); const g = c.querySelector('#bdGo'); if (g) g.onclick = () => { bodySee(id); c.remove(); }; c.querySelector('#bdNo').onclick = () => c.remove(); }
 function bodyDraw() { let box = document.getElementById('bdBox'); const B = (typeof S === 'object' && S && S.bodies) || [], Z = (typeof S === 'object' && S && S.z || []).filter((z) => z.turned && z.hp > 0);
   if (!B.length && !Z.length) { if (box) box.innerHTML = ''; return; } if (!window.ZH3D || !ZH3D.screenOf) return; if (!box) { box = document.createElement('div'); box.id = 'bdBox'; document.body.appendChild(box); box.addEventListener('click', (e) => { const t = e.target.closest('[data-bd]'); if (t) bodyCard(+t.dataset.bd); }); }
-  const h = nowH(), ibR = (document.getElementById('ib') || document.body).getBoundingClientRect(), open = (typeof modalOpen !== 'undefined' && modalOpen) || (document.getElementById('ib') && ibR.height > 40 && ibR.top < innerHeight - 40); let o = '';
-  if (!open) { for (const b of B) { let p; try { p = ZH3D.screenOf(b.w.x, b.w.y, .4); } catch (e) { continue; } const x = p.x * innerWidth, y = p.y * innerHeight, f = b.by ? Math.max(0, Math.min(1, 1 - (b.done - h) / FL.work)) : Math.max(0, Math.min(1, (b.t - h) / FL.hours)), left = b.t - h;
+  const h = nowH(), ibR = (document.getElementById('ib') || document.body).getBoundingClientRect(), open = (typeof modalOpen !== 'undefined' && modalOpen) || (document.getElementById('ib') && ibR.height > 40 && ibR.top < innerHeight - 40) || hubOpen; let o = '';
+  if (!open) { for (const b of B) { let p; try { p = townXY(b.w.x, b.w.y, .4); } catch (e) { continue; } if (!p) continue; const x = p.x, y = p.y, f = b.by ? Math.max(0, Math.min(1, 1 - (b.done - h) / FL.work)) : Math.max(0, Math.min(1, (b.t - h) / FL.hours)), left = b.t - h;
       o += `<div class="bdMk${b.by ? ' by' : ''}" data-bd="${b.id}" style="left:${Math.round(x - 23)}px;top:${Math.round(y - 52)}px;background:conic-gradient(${b.by ? '#8be28f' : '#E5484D'} 0 ${Math.round(f * 100)}%,rgba(255,255,255,.25) 0)"><i>${window.ZHIcons ? ZHIcons.svg('candle', 22) || '🕯️' : '🕯️'}</i><b>${b.by ? 'seen to' : left < 1 ? '< 1 h' : Math.ceil(left) + ' h left'}</b></div>`; }
-    for (const z of Z) { let p; try { p = ZH3D.screenOf(z.w.x, z.w.y, 1.9); } catch (e) { continue; } o += `<div class="bdNm" style="left:${Math.round(p.x * innerWidth)}px;top:${Math.round(p.y * innerHeight)}px">${esc(z.turned.name.split(' ')[0])}</div>`; } }
+    for (const z of Z) { let p; try { p = townXY(z.w.x, z.w.y, 1.9); } catch (e) { continue; } if (!p) continue; o += `<div class="bdNm" style="left:${Math.round(p.x)}px;top:${Math.round(p.y)}px">${esc(z.turned.name.split(' ')[0])}</div>`; } }
   if (box.innerHTML !== o) box.innerHTML = o; }
 setInterval(() => { try { if (typeof S === 'object' && S && S.sv) { bodyTick(); bodyDraw(); } } catch (e) {} }, 250);
 function flLine(u) { if (!S.fl || (S.lvl || 1) < FL.show) return ''; const v = flOf(u), past = v >= FL.line, days = past ? Math.ceil((v - FL.line + 1) / FL.jar) : 0, pk = Math.floor(S.pickles || 0), n = u.name.split(' ')[0];
@@ -12231,7 +12237,8 @@ let moving = null;   // building being moved (removed from world while placing)
 function closeP() { $('infoPanel').classList.remove('show'); $('infoPanel').classList.remove('phPerson', 'scr'); expOpen = false; panelBack = null; if (selected && selected.kind === 'post') selected = null; if (typeof hvRing === 'function' && S.hvShow) hvRing(); }   /* 3D.563: the ring goes back to the button */
 function endBuildMode(restore) {
   if (restore && moving) { world.buildings.push(moving); Wd.bump(world); }
-  moving = null; sel = null; preview = null; edgeDraft = null; edgePlan.clear(); defPlan.clear(); $('yesBuild').textContent = 'Build'; $('confirmBar').style.display = 'none'; renderAlerts(); setTimeout(nextEventPopup, 0); if (typeof hvHead === 'function') hvHead();   /* V2.34: pop-ups wait while you are placing something */
+  moving = null; sel = null; preview = null; if (demoPick) { if (selected && selected.ref === demoPick) selected = null; demoPick = null; }   /* Demolish closed: the picked building's yellow outline goes too */
+  edgeDraft = null; edgePlan.clear(); defPlan.clear(); $('yesBuild').textContent = 'Build'; $('confirmBar').style.display = 'none'; renderAlerts(); setTimeout(nextEventPopup, 0); if (typeof hvHead === 'function') hvHead();   /* V2.34: pop-ups wait while you are placing something */
 }
 function startTool(tool) {
   endBuildMode(true); closeP(); sel = tool; preview = null; renderAlerts(); if (typeof hvHead === 'function') hvHead();
@@ -14813,9 +14820,9 @@ function ptRename(i, name) {   /* the town's name in its save (and the day backu
 }
 function ptHoldWire(el, i) {   /* a tap opens the town; a hold of about 0.45 s opens its menu */
   let t = null, t0 = 0, x0 = 0, y0 = 0; const stop = () => { clearTimeout(t); t = null; }, fire = () => { stop(); el.dataset.held = 1; ptTownMenu(i, el); };
-  el.addEventListener('pointerdown', (e) => { stop(); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); delete el.dataset.held; t = setTimeout(fire, 450); });
+  el.addEventListener('pointerdown', (e) => { if (e.button > 0) return; stop(); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); delete el.dataset.held; t = setTimeout(fire, 450); });
   el.addEventListener('pointerup', () => { if (t && performance.now() - t0 >= 450) fire(); else stop(); });   /* a slow timer still counts the hold */ el.addEventListener('pointercancel', stop); el.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stop(); });
-  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!el.dataset.held) fire(); });   /* a right click on a PC opens the same menu */
   el.addEventListener('click', (e) => { if (el.dataset.held) { delete el.dataset.held; e.stopPropagation(); e.preventDefault(); return; } playSlot(i); });
 }
 function ptTownMenu(i, el) {
@@ -14838,6 +14845,14 @@ function ptDeleteSheet(i) {
   ptSheet(`<h3 id="ptDq">Delete ${esc(x.name)}?</h3><p>This can't be undone.</p><div class="ptBt"><button id="ptDc">Cancel</button><button id="ptDx" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptDc').onclick = ptSheetClose; s.querySelector('#ptDx').onclick = () => { clearSlot(i); phTitle('home'); }; });
 }
 const ptTile = (bg, sign) => `<span class="ptT" style="background:${bg}">${sign}</span>`;
+/* On a PC there is no swipe: a lock screen also opens on Enter, Space, the up arrow, the scroll wheel or a click on its empty part, and says so. */
+const hasMouse = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+function lockKeys(box, words, text, go) {
+  if (hasMouse()) words.textContent = text;
+  const key = (e) => { if (!box.isConnected) return removeEventListener('keydown', key); if (['Enter', ' ', 'ArrowUp'].includes(e.key) && !e.repeat && !/^(input|textarea)$/i.test(e.target.tagName) && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); go(); } };
+  addEventListener('keydown', key); box.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 3) go(); }, { passive: true });
+  box.addEventListener('click', (e) => { if (e.pointerType === 'mouse' && !box.dataset.held && !e.target.closest('button')) go(); });
+}
 function phTitle(mode) {
   ptClose(); $('title').style.display = 'none'; $('slots').style.display = 'none';
   const L = ptLatest(), box = document.createElement('div'); box.id = 'ptBox'; box.className = 'pt'; document.body.appendChild(box);
@@ -14857,9 +14872,10 @@ function phTitle(mode) {
       + `<div class="ptNs">${nf('ptGo', srT('town', 40), esc(x.name), ago(x.time) || 'now', `Day ${x.day} · ${x.pop} people`, 'Swipe up to go back')}</div>`
       + `<button class="ptRound" id="ptHome" aria-label="All towns"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></button>`
       + `<button class="ptSw" id="ptSw">Swipe up</button><div class="ptBrand l">BEST BEFORE</div>`;
-    const go = () => { box.classList.add('out'); playSlot(i); };
+    const go = () => { if (!box.isConnected || box.classList.contains('out')) return; box.classList.add('out'); playSlot(i); };
     $('ptGo').onclick = go; $('ptSw').onclick = go; $('ptHome').onclick = () => phTitle('home');
     let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 60) go(); y0 = null; });
+    lockKeys(box, $('ptSw'), 'Click to go back', go); if (hasMouse()) box.querySelector('#ptGo s').textContent = 'Click to go back';
   } else {
     const app = (id, tile, n, sub) => `<button class="ptA" id="${id}">${tile}<span>${esc(n)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
     /* 3D.501 (W314, B; owner, 13 Dec, 13:29: "Yeah, let's go with B."): one app per save place of the player (slots 1 and 2; slot 3 is the test slot, TT_SLOT,
@@ -14867,12 +14883,13 @@ function phTitle(mode) {
     const places = ptPlaces(), shotOf = (i) => { try { return localStorage.getItem(SLOT_KEYS[i] + '_shot'); } catch (e) { return null; } };
     const tiles = places.map(([i, x]) => { if (!x) return app('ptP' + i, '<span class="ptT ptEmpty"><b class="ptPlus">+</b></span>', 'New town', 'place ' + (i + 1)); const s = shotOf(i);
       return app('ptS' + i, s ? `<span class="srT ptShot" style="background-image:url(${s})"></span>` : srT('town', 62), x.name, 'Day ' + x.day); }).join('');
+    const ver = `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;   /* above the Continue bar, whatever its height */
     const U = window.ZH_UPDATE;   /* the offline copy's Update app (owner, 20 Dec: "add an update button in this menu"): tap to look for a new build and load it */
     const folder = `<span class="ptT ptFolder"><i style="background:#8a6fd0"></i><i style="background:#7aa35a"></i><i style="background:#c75f80"></i><i style="background:#cb7a42"></i></span>`;
     box.innerHTML = `<div class="ptDim h"></div><div class="ptSt"><span>${L ? String(L[1].hour).padStart(2, '0') + ':00' : ''}</span><span>${bars}FM</span></div><div class="ptHd"><span>BEST BEFORE</span><button id="ptDone">Done</button></div>`
       + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}${U ? app('ptUpd', ptUpdTile(), 'Update', ptUpdSub()) : ''}</div>`
-      + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}</div>` : '')
-      + `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;
+      + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}${ver}</div>` : '')
+      + (L ? '' : ver);
     places.forEach(([i, x]) => { if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => meAsk(() => ptNew(i)); });
     $('ptTests').onclick = ptTestsSheet;
     if (U) { $('ptUpd').onclick = () => U.run && U.run(); ptUpdWire(); }

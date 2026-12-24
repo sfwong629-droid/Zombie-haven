@@ -214,7 +214,7 @@ function spotlight() {   /* 7:00: the two with the most going on in the last two
   if (c.length < 2 || c[0][1] < 3) return; S.spotD = S.day;
   const [a, b] = [c[0][0], c[1][0]], last = (q) => { const L = (q.pers.story || []).filter((e) => e.d >= S.day - 1); return L.sort((x, y) => y.w - x.w)[0]; };
   const dial = (q) => PDIALS.filter((x) => persOf(q).d[x.k]).map((x) => persWord(x.k, persOf(q).d[x.k])).slice(0, 2).join(' · ') || PSLEEP[persOf(q).sleep];
-  const face = (q) => `<div style="text-align:center;width:124px"><div style="transform:scale(1.45);margin:14px 0 18px">${pplFace(q)}</div><b>${esc(fn1(q))}</b><div style="font-size:12px;opacity:.8">${esc(dial(q))}</div></div>`;
+  const face = (q) => `<div style="text-align:center;width:124px"><div style="transform:scale(1.45);margin:14px 0 18px;display:grid;justify-items:center">${pplFace(q)}</div><b>${esc(fn1(q))}</b><div style="font-size:12px;opacity:.8">${esc(dial(q))}</div></div>`;
   const line = (q) => { const e = last(q); return e ? `<b>${esc(fn1(q))}:</b> ${esc(e.t)}` : ''; };
   hbN('spotlight');
   showEventPopup({ title: `Today: ${fn1(a)} and ${fn1(b)}`, text: `<div style="display:flex;gap:12px;justify-content:center;margin:6px 0 10px">${face(a)}${face(b)}</div><div style="font-size:15px;line-height:1.45;text-align:left">${line(a)}<br>${line(b)}</div>`,

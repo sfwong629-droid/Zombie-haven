@@ -396,7 +396,7 @@ function nextEventPopup() {
   const m = $('eventModal'); if (!m || m.innerHTML || !eventQueue.length || sel) return;
   if (S.cut) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* W328 (owner, 22 Dec: "it freezes the screen"): a card never opens over a scene; it waits until the scene is over. It stood under the scene, stopped the clock the scene runs on, and could not be tapped */
   if (eventQueue[0].live && menuPaused()) { clearTimeout(nextEventPopup.t); nextEventPopup.t = setTimeout(nextEventPopup, 500); return; }   /* 3D.486 bug B53: "Noah wants in" opened over the open Inventory; the newcomer waits at the gate until the menu closes */
-  const e = eventQueue.shift(); if (e.valid && !e.valid()) return nextEventPopup(); curEv = e; modalOpen = true;   /* 3D.169 round 2: a trip card that waited behind another card could already be decided */
+  const e = eventQueue.shift(); if (e.valid && !e.valid()) return nextEventPopup(); curEv = e; modalOpen = true; nfRender();   /* 3D.169 round 2: a trip card that waited behind another card could already be decided */
   const bt = e.buttons && e.buttons.length ? e.buttons : [{ label: 'OK' }];
   if (e.live) {   /* 3D.134 a small card under the real scene: the newcomer is standing there on the map, waving */
     const fg = window.ZH3D && ZH3D.figure ? ZH3D.figure(e.live, 'ready') : null; m.classList.add('live');
@@ -424,7 +424,7 @@ function nextEventPopup() {
     const seq = (list, done) => { const q = list.filter(Boolean); const step = (i) => { if (i >= q.length) return done(); typing(() => { say('them', q[i]); step(i + 1); }, i ? 300 + Math.min(900, q[i].length * 14) : 850); }; step(0); };
     const close = () => { m.innerHTML = ''; m.classList.remove('txA'); modalOpen = false; nextEventPopup(); };
     const bt2 = bt.map((b) => (b.label === 'OK' && !b.say && e.replyOk ? Object.assign({}, b, { say: e.replyOk }) : b));
-    const replies = () => { R.innerHTML = bt2.map((b, i) => `<button data-i="${i}" class="txO${b.rec ? ' go' : ''}"${b.disabled ? ' disabled' : ''}><span>${esc(b.say || b.label)}</span>${b.gain ? `<small class="txG">+ ${esc(b.gain)}</small>` : ''}${b.lose ? `<small class="txL">− ${esc(b.lose)}</small>` : ''}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`).join('');
+    const replies = () => { setTimeout(down, 0);   /* the answers make the texts' part shorter: keep the last text in view */ R.innerHTML = bt2.map((b, i) => `<button data-i="${i}" class="txO${b.rec ? ' go' : ''}"${b.disabled ? ' disabled' : ''}><span>${esc(b.say || b.label)}</span>${b.gain ? `<small class="txG">+ ${esc(b.gain)}</small>` : ''}${b.lose ? `<small class="txL">− ${esc(b.lose)}</small>` : ''}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`).join('');
       R.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt2[+el.dataset.i]; if (!b || b.disabled) return; if (e.ask && b.id) choose(e.ask, b.id); R.innerHTML = ''; say('me', b.say || b.label);
         const sink = txSink = { out: [] }; try { if (b.fn) b.fn(); } finally { txSink = null; }
         m.querySelector('.txMood').innerHTML = txMood(k);
