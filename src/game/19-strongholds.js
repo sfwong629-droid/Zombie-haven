@@ -253,7 +253,7 @@ function shUnitAI(s, zs, live) {
   const st = s.stance || 'attack', hurt = s.hp < s.max * .3;
   if (st === 'back' && hurt) { const safe = live.filter((q) => q !== s).sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0]; const away = zs.filter((z) => dist(z.w, s.w) < 3); if (away.length) { const e = shWorld(1, 10); s.mode = 'walk'; shGo(s, safe && !away.some((z) => dist(z.w, safe.w) < 2) ? safe.w : e, .026, 'u'); return; } }
   const awake = zs.filter((z) => !z.hid && !z.frozen && (z.mode !== 'sleep' || dist(z.w, s.w) < 3));
-  let t = s.order || H.order || null; if (!t && H.focus) t = awake.find((z) => z.boss) || null;
+  if (H.order && H.order.hp <= 0) H.order = null;   /* whoever or whatever killed it */ let t = s.order || H.order || null; if (!t && H.focus) t = awake.find((z) => z.boss) || null;
   if (!t) { let bd = st === 'hold' ? reach + .2 : H.auto ? 1e9 : Math.max(reach + .2, 2.2); for (const z of awake) { const d0 = dist(s.w, z.w); if (z.post && d0 > reach + .5) continue; if (d0 < bd) { bd = d0; t = z; } } }   /* 3D.283 a rifleman up a tower is only a target once in range */
   if (SHLAB && !t && !H.auto && st !== 'hold' && s.use == null) { let bd = 1e9; for (const q of live) { if (q === s || dist(q.w, s.w) > 6) continue; for (const z of awake) { if (z.target !== q || z.post || z.mode === 'sleep' || dist(z.w, q.w) > 1.6) continue; const d0 = dist(z.w, s.w); if (d0 < bd) { bd = d0; t = z; } } } if (t && !s.helpT) { s.helpT = 1; shFx(s.w, '❗ Helps out', '#ffe9b8'); } }   /* overnight 20 Dec (playtest: "the squad stood by while Nadia was eaten 4 tiles away"): Stronghold test only: someone with no orders goes to help a teammate who is being attacked within 6 tiles */
   if (SHLAB && !t) s.helpT = 0;
@@ -336,9 +336,9 @@ function shEnd(won, fled) {
     if (down) { s.hp = Math.max(1, Math.round(s.max * .2)); hurt.push(s.name); }
     s.w = { x: entry.x + (i % 3 - 1) * .3, y: entry.y + Math.floor(i / 3) * .3 }; s.mode = 'free'; s.target = null; s.moving = false; s.reloadT = 0; s.moveTo = null; s.order = null; s.path = null; delete s.shHome; delete s.shPost; delete s.shPostDoor; delete s.shAim; s.stateTicks = 60; S.sv.push(s); if (won) gainXp(s, 10);
   }
-  const unseen = H.camp && fled && !H.alarm && !H.kills && !H.blds.some((b) => b.dead || b.looted || (b.hp != null && b.max && b.hp < b.max));   /* 3D.169 round 2: walking away unseen without touching anything is not a raid (it cost the Raider the Greenwater alliance) */
+  const unseen = H.camp && fled && !H.alarm && !H.kills && !H.blds.some((b) => !b.wasRuin && (b.dead || b.looted || (b.hp != null && b.max && b.hp < b.max)));   /* 3D.169 round 2: walking away unseen without touching anything is not a raid (it cost the Raider the Greenwater alliance) */
   if (unseen) lines0.push(`🤫 The squad slipped away unseen. ${(FACTIONS[H.raid] || {}).name || 'They'} never knew they were there.`);
-  if (H.camp && !unseen) { const F = fac(H.raid), down = H.blds.filter((b) => b.dead).length; F.att = Math.max(-100, (F.att || 0) - (H.raid === 'green' ? 120 : 15 + 4 * down)); F.raided = (F.raided || 0) + 1;
+  if (H.camp && !unseen) { const F = fac(H.raid), down = H.blds.filter((b) => b.dead && !b.wasRuin).length; F.att = Math.max(-100, (F.att || 0) - (H.raid === 'green' ? 120 : 15 + 4 * down)); F.raided = (F.raided || 0) + 1;
     if (H.raid === 'green') { F.ally = false; F.revenge = S.day + 3; lines0.push('🌿 Greenwater will never forgive this. The alliance is over, and they will hit back.'); if (S.tins != null && !H.practice && H.blds.some((b) => b.looted)) { S.pickles = (S.pickles || 0) + 12; lines0.push('🥒 Twelve jars of pickles from their cellar.'); }   /* 3D.415, story job 1, change 5 (W291) */ }
     if (H.raid === 'toll') { F.next = Math.min(F.next || 1e9, S.day + 2); F.revenge = S.day + 2; lines0.push('👑 The Toll Kings will come for revenge.'); }
     if (FAC_RAID[H.raid]) { F.revenge = S.day + 2; F.ally = false; lines0.push(`${FACTIONS[H.raid].icon} ${FACTIONS[H.raid].name} will hit back.`); }
