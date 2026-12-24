@@ -644,6 +644,8 @@ function saveGame(force) {
 function saveFail(why) { const first = !saveErr; saveErr = why; if (first) note('critical', `Saving failed: ${why}`, { key: 'savefail', icon: '💾', live: () => !!saveErr, dyn: () => `Saving failed: ${saveErr}. Export a backup now.`, acts: [{ label: 'Backup', fn: () => showBackup() }] }); }
 function blockSaves(kind) {
   if (saveBlocked) return; saveBlocked = kind;
+  if (kind === 'tab' || kind === 'read') {   /* the alert's strip shows for 3 seconds, and a tab in the background or a scene hid it: a card holds the game until it is answered, in front of any other card */
+    eventQueue.unshift({ title: '💾 NOT SAVING HERE', text: kind === 'tab' ? 'This town was opened in another tab or window, and that one has a newer save. <b>Your town is safe</b>, but nothing you do here will be kept.' : 'Your saved town could not be read when the game opened. <b>Your town is safe</b>, but this one is not being saved.', buttons: [{ label: 'RELOAD', rec: true, fn: () => location.reload() }, { label: 'LOOK AROUND' }] }); setTimeout(nextEventPopup, 0); }
   if (kind === 'tab') note('critical', 'This town was opened in another tab: this tab stopped saving', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'tab', acts: [{ label: 'Reload', fn: () => location.reload() }] });
   if (kind === 'read') note('critical', 'Your saved town could not be read when the game opened. It is safe, and this one is not being saved', { key: 'savetab', icon: '💾', live: () => saveBlocked === 'read', acts: [{ label: 'Reload', fn: () => location.reload() }] });
 }
