@@ -200,6 +200,7 @@ function edgePlanBar() {
 function edgePlanTap(e, type) {
   const k = Wd.ekey(e.s, e.x, e.y), ex = world.edges.get(k);
   if (edgePlan.has(k)) { edgePlan.delete(k); edgePlanBar(); return; }
+  if (edgeHas(ex, type) && lesWall()) { say(type === 'gate' ? 'That is a gate already. Tap a piece of the fence.' : 'There is fence there already. Tap an empty line.'); return; }   /* 24 Dec: the lesson never takes down what stands */
   if (edgeHas(ex, type)) { edgePlan.set(k, { s: e.s, x: e.x, y: e.y, type, op: 'del' }); edgePlanBar(); return; }
   const why = edgeWhy(e, type) || edgeLocked(type); if (why) { say(why); return; }
   if (ex && !edgeUpgrades(ex, type)) { say('Remove the ' + Wd.WALL_DEFS[ex.type].name + ' first.'); return; }

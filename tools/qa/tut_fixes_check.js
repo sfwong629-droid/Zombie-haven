@@ -53,7 +53,7 @@ const allChips = async (p) => { const seen = { b: new Set(), w: new Set() }; con
     s = await tapRing(p); const m1 = await menu(p); ok(m1.b.includes('barrel') && !m1.b.includes('farm'), `${n}: now the Rain Barrel is in Build, the Garden Plot still isn't`); await shot(p, n, 'd');
     await p.evaluate(() => { ZH.closeP(); ZH.lesStop(true); });
     /* the gate, after the fence lesson */
-    const g0 = await p.evaluate(() => { const S = ZH.S, H = S.hv; S.stage = 2; S.wood = 99; S.mat = 99; S.tut = Object.assign(S.tut || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, fight: 1 }); S.lesK = Object.assign(S.lesK || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, 'Hold the Line': 1 });
+    const g0 = await p.evaluate(() => { const S = ZH.S, H = S.hv; S.stage = 2; S.lesAt = null; S.hour = 10; S.wood = 99; S.mat = 99; S.tut = Object.assign(S.tut || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, fight: 1 }); S.lesK = Object.assign(S.lesK || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, 'Hold the Line': 1 });
       H.doneK = Object.assign(H.doneK || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, fight: 1 }); H.sent['Hold the Line'] = 1; H.cur = 'Hold the Line'; H.msgs.push({ w: 'Marcus', t: ZH.HV['Hold the Line'].t, k: 'Hold the Line', a: 1 });
       const hq = ZH.hqB(); let e = [...ZH.world.edges.values()].find((q) => q.type === 'wood'); if (!e) { ZH.putEdge('h', hq.x, hq.y + hq.h + 2, 'wood'); ZHWorld.bump(ZH.world); e = [...ZH.world.edges.values()].find((q) => q.type === 'wood'); }
       return { e: e && { s: e.s, x: e.x, y: e.y }, gateIn: false }; });
@@ -66,7 +66,7 @@ const allChips = async (p) => { const seen = { b: new Set(), w: new Set() }; con
     const pt = await p.evaluate((e) => { const c = document.querySelector('canvas').getBoundingClientRect(), m = e.s === 'v' ? [e.x, e.y + .5] : [e.x + .5, e.y], q = ZH.project(m[0], m[1]); return { x: c.left + q.x, y: c.top + q.y }; }, g0.e);
     await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(600); s = await st(p); await shot(p, n, 'f');
     ok(s.n === '4/4', `${n}: a tap on the fence: ${s.n} ${s.w}`);
-    s = await tapRing(p); ok(s.on && /Gate marked/.test(s.w), `${n}: the last card: ${s.w}`); await shot(p, n, 'g');
+    s = await tapRing(p); ok(s.on && /Gate is up/.test(s.w), `${n}: the last card: ${s.w}`); await shot(p, n, 'g');
     await p.click('#lesPlay'); await p.waitForTimeout(500); await p.evaluate(() => ZH.hvFlush());
     const g1 = await p.evaluate((e) => { const k = e.s + ',' + e.x + ',' + e.y, ed = [...ZH.world.edges.values()].find((q) => q.s === e.s && q.x === e.x && q.y === e.y); return { type: ed && ed.type, cur: ZH.S.hv.cur, gateDone: !!ZH.S.hv.doneK.gate, fenceOpen: !ZH.S.hv.doneK['Hold the Line'], on: ZH.lesOn() }; }, g0.e);
     ok(g1.type === 'gate' && g1.gateDone && g1.fenceOpen && g1.cur === 'Hold the Line' && !g1.on, `${n}: the gate stands in the fence, the fence goal stays open: ${JSON.stringify(g1)}`);

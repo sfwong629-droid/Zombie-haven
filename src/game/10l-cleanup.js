@@ -104,6 +104,7 @@ function pileLight(own) {   /* own: the player lit it */
   const p = S.pile; if (!p || p.lit || !p.n) return false; const c = pileCost();
   if (own && !canPay(c)) { say(`Lighting the pile takes ${c.wood} wood.`); return false; }
   { const w = Math.min(S.wood || 0, c.wood); S.wood -= w; flow('wood', 'Burn pile', -w); }
+  if (own) lesKnow('burn');
   p.lit = tick; p.until = tick + Math.round(1000 * Math.min(CLEAN.burnMax, CLEAN.burn + p.n * .03)); bodyVer++; SFX('crackle'); fatIn(p.n);
   if (own && S.pileMood !== S.day) { S.pileMood = S.day; for (const q of S.sv) if (q.hp > 0) { q.sat = Math.min(100, (q.sat || 0) + CLEAN.mood); moodAdd(q, CLEAN.mood, 'burning the dead'); }
     S.sv.filter((q) => q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down', 'hospital'].includes(q.mode)).sort((a, b) => dist(a.w, p) - dist(b.w, p)).slice(0, 4).forEach((q) => emote(q, '😌', 110, true)); }
@@ -191,7 +192,7 @@ function cleanSend(ids, auto) {   /* the player's order; ids empty and not auto:
   for (const s of S.sv) { if (s.mode === 'clean' && !onCrew(s) && !(auto && !ids.length) && (off || !isFighter(s))) { if (s.clL && s.clL.length) { s.clX = true; if (s.clP !== 'drop') { s.clP = 'haul'; s.clG = null; s.path = null; s.clB = null; } } else cleanEnd(s); continue; }   /* a loaded cart is brought in first */
     s.clX = false;
     if (!wait) cleanPull(s); }
-  if (wait) { S.crew.wait = 1; say('Nobody goes out until the day horde is over. The clean-up starts then.', true); } cleanPill(); saveGame();
+  if (wait) { S.crew.wait = 1; say('Nobody goes out until the day horde is over. The clean-up starts then.', true); } if (!off) lesKnow('clean'); cleanPill(); saveGame();
 }
 /* Lena's photo of the pile at level 2 (scene 'rot'): the pile she means stands outside the fence; if you have not lit it by her "on it", she does */
 function pileSeed() { const p = pileHere(true); if (p.lit) return; while (p.n < 9) { p.n++; p.t.push({ i: S.bodyN = (S.bodyN || 0) + 1, t: 'walker' }); } p.d = S.day; bodyVer++; cleanPill(); }
@@ -231,7 +232,7 @@ function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return fal
 function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
-  showEventPopup({ title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
+  showEventPopup({ pile: 1, title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
 }
 const canClean = (q) => q.hp > q.max * .4 && !q.fever && !['away', 'down', 'hospital', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
 function cleanEst(k) {   /* about how many hours for k people */

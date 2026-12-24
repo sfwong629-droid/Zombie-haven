@@ -35,6 +35,7 @@ To move a cut or add an area: edit `parts.json` (`starts` is the exact first lin
 | `11-town.js` | Supplies, upkeep, neighbour bonuses, research and crafting, economy, weekly review, incidents, pets, trader | 53 KB |
 | `12-people.js` | Bonds, couples and children, skill study, time away, daily and weekly goals | 42 KB |
 | `13-goals-advisor.js` | Guide goals, objectives, resource panel, town advisor | 41 KB |
+| `13b-lessons-spread.js` | Spacing of the lessons; the clean-up, burn pile and bite fever lessons | 8 KB |
 | `14-missions-events.js` | Missions and story events | 90 KB |
 | `15-save.js` | Save, load and old-save conversion | 19 KB |
 | `16-loot-expeditions.js` | Loot, the Stash, trips and trip situations | 63 KB |

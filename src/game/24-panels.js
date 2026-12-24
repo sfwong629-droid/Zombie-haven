@@ -445,7 +445,7 @@ function swWire(root) {
     t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
     w.querySelectorAll('.phSwB').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); swAct(+w.dataset.swid, b.dataset.swa); }; }); });
   if (!root._swW) { root._swW = 1; root.addEventListener('pointerdown', (e) => { if (swOpen && !swOpen.contains(e.target)) { swShut(); swJust = true; setTimeout(() => { swJust = false; }, 400); } }, true); }
-  if (!OPTS.swHint) { const f = root.querySelector('.phSw .phSwT'); if (f) { OPTS.swHint = 1; try { saveOpts(); } catch (_) {} setTimeout(() => { f.style.transform = 'translateX(-64px)'; setTimeout(() => { if (!f.closest('.phSw.open')) f.style.transform = ''; }, 700); }, 450); } }
+  if (!OPTS.swHint && !LES) { const f = root.querySelector('.phSw .phSwT'); if (f) { OPTS.swHint = 1; try { saveOpts(); } catch (_) {} setTimeout(() => { f.style.transform = 'translateX(-64px)'; setTimeout(() => { if (!f.closest('.phSw.open')) f.style.transform = ''; }, 700); }, 450); } }
 }
 function swAct(id, k) {
   const s = S.sv.find((x) => x.id === id); if (!s) return;
