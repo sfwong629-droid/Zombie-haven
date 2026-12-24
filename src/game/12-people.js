@@ -151,7 +151,7 @@ function comebackConvoy() {   /* Phase 1 (approved): a town down to its last few
 function hardshipCheck() {
   if (S.food < 1 || S.water < 1) S.hardship = (S.hardship || 0) + 1; else S.hardship = 0;
   if (S.hardship >= 2 && S.sv.length > 2) { const q = S.sv.filter((v) => !['down', 'hospital', 'away', 'errand'].includes(v.mode)).sort((a, b) => (a.sat || 0) - (b.sat || 0))[0];
-    if (q && rnd() < .6) { S.sv = S.sv.filter((v) => v !== q); for (const b of world.buildings) if (b.staff === q) b.staff = null; S.left = (S.left || 0) + 1;
+    if (q && rnd() < .6) { S.sv = S.sv.filter((v) => v !== q); for (const b of world.buildings) if (b.staff === q) b.staff = null; S.left = (S.left || 0) + 1; goneAdd(q);
       note('critical', `${q.name} left the Haven`, { icon: '🎒', ttl: 12000 /* W147's extra: nothing can be done about it, so the row goes by itself after 12 game hours; the event log keeps it */, log: `${q.name} couldn't take another day without ${S.food < 1 ? 'food' : 'water'} and left to find somewhere better.` }); } }
 }
 function orderEscorts(q) { const zs = S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 4); if (!zs.length) return [];
@@ -302,8 +302,8 @@ function endOfDay() {            // rations: every survivor eats half food, half
   const f1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
   note('routine', `Day ${S.day - 1} · Food +${f1(dayLog.foodIn)} −${f1(ef)} · Water +${f1(dayLog.waterIn)} −${f1(ew)} · Upkeep −${f1(up.paid)} scrap${up.unpaid ? ` (${up.unpaid} unpaid)` : ''}` + (open.length ? ` · Open staff slot: ${[...new Set(open)].join(', ')}` : ''));
   dayLog.foodIn = dayLog.waterIn = 0;
-  if (ff < 1) note('critical', 'Out of food: rations were short today', { key: 'nofood', icon: '🥕', live: () => S.food < rationNeed().f, dyn: () => `Out of food · ${S.food.toFixed(1)} of ${rationNeed().f.toFixed(1)} needed per day`, acts: [{ label: 'Why?', fn: () => showResource('food') }] }); else if (shortTomorrow('food', nf)) note('important', '⚠ FOOD: under 1 day left');
-  if (fw < 1) note('critical', 'Out of water: rations were short today', { key: 'nowater', icon: '💧', live: () => S.water < rationNeed().w, dyn: () => `Out of water · ${S.water.toFixed(1)} of ${rationNeed().w.toFixed(1)} needed per day`, acts: [{ label: 'Why?', fn: () => showResource('water') }] }); else if (shortTomorrow('water', nw)) note('important', '⚠ WATER: under 1 day left');
+  if (ff < 1) note('critical', 'Out of food: rations were short today', { key: 'nofood', icon: '🥕', live: () => S.food < rationNeed().f, dyn: () => `${S.food < 1 ? 'Out of food' : 'Food is short'} · ${S.food.toFixed(1)} of ${rationNeed().f.toFixed(1)} needed per day`, acts: [{ label: 'Why?', fn: () => showResource('food') }] }); else if (shortTomorrow('food', nf)) note('important', '⚠ FOOD: under 1 day left');
+  if (fw < 1) note('critical', 'Out of water: rations were short today', { key: 'nowater', icon: '💧', live: () => S.water < rationNeed().w, dyn: () => `${S.water < 1 ? 'Out of water' : 'Water is short'} · ${S.water.toFixed(1)} of ${rationNeed().w.toFixed(1)} needed per day`, acts: [{ label: 'Why?', fn: () => showResource('water') }] }); else if (shortTomorrow('water', nw)) note('important', '⚠ WATER: under 1 day left');
 }
 function releasePost(b) { if (b.staff) { if (b.staff.post === b) b.staff.post = null; b.staff = null; } }
 function showResidents(b) {   /* 3D.30: choose who lives in this housing */
@@ -320,7 +320,7 @@ function showAssign(b) {   /* V3D.13: pick who works at a building (matching pro
   const rank = (q) => (jobs.includes(q.job) ? 2 : q.job === 'Civilian' ? 1 : 0); can.sort((x, y) => (rank(y) - rank(x)) || (y.l - x.l));
   const row = (q) => { const m = jobs.includes(q.job), where = q.post && q.post !== b ? `works at the ${DEFS[q.post.type].name}` : q.post === b ? 'works here now' : 'free';
     return `<div class="card row${m ? ' fit' : ''}" data-as="${q.id}" style="cursor:pointer;gap:8px${m ? '' : ';opacity:.75'}">${portrait(q)}<div class="sp"><b>${esc(q.name)}</b> <span class="sm">${q.job} Lv.${q.l}</span>${m ? '<span class="fitTag">Best fit</span>' : ''}<div class="sm">${m ? '★ +' + Math.round(workBoost(q) * 100) + '% here' : q.job === 'Civilian' ? '+25% here (helping hands)' : '−25% here (wrong job)'} · ${where}</div></div><span style="color:var(--gold)">›</span></div>`; };
-  $('ib').innerHTML = `<div class="sm" style="margin-bottom:6px">Who works at the ${d.name}? ${jobs.length ? `${jobs.join(' / ')} get a bonus; a Civilian helps a little; anyone else slows it down.` : ''}</div><div class="lst">${can.map(row).join('')}<div class="card" data-as="none" style="cursor:pointer;text-align:center">Nobody</div></div>`;
+  $('ib').innerHTML = `<div class="sm" style="margin-bottom:6px">Who works at the ${d.name}? ${jobs.length ? `A ${jobs.join(' or ')} gets a bonus; a Civilian helps a little; anyone else slows it down.` : ''}</div><div class="lst">${can.map(row).join('')}<div class="card" data-as="none" style="cursor:pointer;text-align:center">Nobody</div></div>`;
   showPanel('Assign worker'); $('pBack').style.display = 'block'; panelBack = () => showBuildingInfo(b);
   $('ib').querySelectorAll('[data-as]').forEach((el) => { el.onclick = () => {
     if (el.dataset.as === 'none') { releasePost(b); b.noStaff = true; b.manual = false; say(`Nobody works at the ${d.name} now.`, true); }

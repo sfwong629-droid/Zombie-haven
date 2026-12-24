@@ -158,7 +158,7 @@ function dropWood(s) {   // (name kept) drop whatever the survivor carries: into
   ui();
 }
 function tapTree(x, y) {   // tap a node: mark / unmark it
-  const k = nodeKindAt(x, y), st = nodeState(x, y); if (!k || !st) return false; const K = NODE[k], nm = { tree: 'Tree', rock: 'Rock', wreck: 'Wreck', bin: 'Clothes bin' }[k];
+  const k = nodeKindAt(x, y), st = nodeState(x, y); if (!k || !st) return false; const K = NODE[k], nm = { tree: 'Tree', rock: 'Rock', wreck: 'Wreck', bin: 'Clothes bin', plank: 'Loose boards', junk: 'Old machine' }[k] || 'Salvage';
   if (st === 'empty') { const n = treeNode(x, y); say(`${k === 'tree' ? 'Stump' : k === 'rock' ? 'Broken rock' : k === 'bin' ? 'Empty bin' : 'Stripped wreck'}: back in about ${Math.max(1, Math.ceil(n.regrow - nowH()))} h.`, true); return true; }
   if (k === 'wreck' && !tapTree.alarmAsked && alarmCands(x, y).length) { tapTree.alarmAsked = true; showEventPopup({ x: true, onX: () => { tapTree.alarmAsked = false; }, title: '🚨 CAR ALARM', text: `The dead are close to this wreck. Its alarm still works: set it off and up to ${ALARM.pull} nearby zombies (not bosses) shamble over to it for a while. Once per wreck per day.`, buttons: [{ label: '🚨 Set it off', fn: () => { tapTree.alarmAsked = false; carAlarm(x, y); } }, { label: 'Mark for salvage', fn: () => { tapTree.alarmAsked = false; tapTree(x, y); } }] }); setTimeout(() => { tapTree.alarmAsked = false; }, 400); return true; }   /* 3D.147; 3D.240 (owner, 19 Nov): a ✕ to close it doing nothing */
   const n = treeNode(x, y); n.mark = !n.mark; S.nodeVer = (S.nodeVer || 0) + 1;

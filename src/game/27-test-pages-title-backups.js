@@ -491,7 +491,7 @@ function ptRename(i, name) {   /* the town's name in its save (and the day backu
 }
 function ptHoldWire(el, i) {   /* a tap opens the town; a hold of about 0.45 s opens its menu */
   let t = null, t0 = 0, x0 = 0, y0 = 0; const stop = () => { clearTimeout(t); t = null; }, fire = () => { stop(); el.dataset.held = 1; ptTownMenu(i, el); };
-  el.addEventListener('pointerdown', (e) => { if (e.button > 0) return; stop(); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); delete el.dataset.held; t = setTimeout(fire, 450); });
+  el.addEventListener('pointerdown', (e) => { delete el.dataset.held; if (e.button > 0) return; stop(); x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); t = setTimeout(fire, 450); });
   el.addEventListener('pointerup', () => { if (t && performance.now() - t0 >= 450) fire(); else stop(); });   /* a slow timer still counts the hold */ el.addEventListener('pointercancel', stop); el.addEventListener('pointermove', (e) => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) stop(); });
   el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!el.dataset.held) fire(); });   /* a right click on a PC opens the same menu */
   el.addEventListener('click', (e) => { if (el.dataset.held) { delete el.dataset.held; e.stopPropagation(); e.preventDefault(); return; } playSlot(i); });
@@ -523,6 +523,8 @@ function lockKeys(box, words, text, go) {
   const key = (e) => { if (!box.isConnected) return removeEventListener('keydown', key); if (['Enter', ' ', 'ArrowUp'].includes(e.key) && !e.repeat && !/^(input|textarea)$/i.test(e.target.tagName) && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); go(); } };
   addEventListener('keydown', key); box.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > 3) go(); }, { passive: true });
   box.addEventListener('click', (e) => { if (e.pointerType === 'mouse' && !box.dataset.held && !e.target.closest('button')) go(); });
+  const side = (e) => { if (!box.isConnected) return document.removeEventListener('click', side, true); if (e.pointerType === 'mouse' && !box.contains(e.target) && !e.target.closest('button, input') && e.clientX && (e.clientX < box.getBoundingClientRect().left || e.clientX > box.getBoundingClientRect().right)) go(); };
+  document.addEventListener('click', side, true);   /* a PC: the dark sides beside the column open it too */
 }
 function phTitle(mode) {
   ptClose(); $('title').style.display = 'none'; $('slots').style.display = 'none';

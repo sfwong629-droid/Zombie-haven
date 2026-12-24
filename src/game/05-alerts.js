@@ -88,7 +88,7 @@ function nfPush(o, tries = 0) {   /* W330: a notification with its own place to 
   NF.list.unshift({ app: o.app, title: o.title, body: o.body || '', who: null, n: 1, at: performance.now(), go: o.go || null, hv: o.hv }); if (NF.list.length > 5) NF.list.length = 5;
   nfRender(); clearTimeout(NF.t); NF.t = setTimeout(nfTick, 600); SFX('pop');
 }
-const nfHeld = () => cardOpen();   /* news waits while a card is open: it covered the card's title */
+const nfHeld = () => cardOpen() || !!$('lootRev');   /* news waits while a card or a trip's result is open: it covered the title */
 function nfTick() { const now = performance.now(); if (nfHeld()) { NF.held = 1; NF.list.forEach((x) => { x.at = now; }); nfRender(); NF.t = setTimeout(nfTick, 400); return; } if (NF.held) { NF.held = 0; nfRender(); } const before = NF.list.length; NF.list = NF.list.filter((x, i) => now - x.at < (i ? 4600 : 4200)); if (NF.list.length !== before) nfRender(); if (NF.list.length) NF.t = setTimeout(nfTick, 400); }
 function nfOpen(app, go) {
   NF.list = []; nfRender(); if (cardOpen()) return; if (go) return go();   /* W330 */

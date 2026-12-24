@@ -115,6 +115,14 @@ const vmIc = (n, z) => (window.ZHIcons ? ZHIcons.svg(n, z) : '');
 /* 3D.364 (W247 step 3; owner, 25 Nov: "more on to step 3 next"): what is moving in the valley. The squad out on a trip walks the map from the
    Haven to its place and back (a dashed line, a dot with the boot sign and how many go); a tap on it opens the trip. The next boss night's horde
    comes down Route 9, nearer each day, with a word for when ("Horde · 2 days", "Horde · tomorrow", "Horde tonight"). Few numbers, no counts. */
+function vmHerdClear() {   /* the horde's sign moves to the nearest spot where it covers no place, name or word */
+  const h = $('ib').querySelector('.vmHerd'), m = $('ib').querySelector('.vmMap'); if (!h || !m) return; const M = m.getBoundingClientRect(), box = (e) => e.getBoundingClientRect();
+  const P = [...h.children].map(box), O = [...m.querySelectorAll('.vmPin > *, .vmBadge, .vmSquad > *')].map(box); let best = null;
+  for (let dx = -96; dx <= 96; dx += 8) for (let dy = -96; dy <= 96; dy += 8) { let hit = 0;
+    for (const a of P) { const l = a.left + dx - 2, r = a.right + dx + 2, t = a.top + dy - 2, b = a.bottom + dy + 2; if (l < M.left + 4 || r > M.right - 4 || t < M.top + 4 || b > M.bottom - 4) hit += 1e4; for (const o of O) hit += Math.max(0, Math.min(r, o.right) - Math.max(l, o.left)) * Math.max(0, Math.min(b, o.bottom) - Math.max(t, o.top)); }
+    const c = hit * 10 + Math.hypot(dx, dy); if (!best || c < best[0]) best = [c, dx, dy]; }
+  h.style.marginLeft = best[1] + 'px'; h.style.marginTop = best[2] + 'px';
+}
 function vmMoving() {
   const W = VM_W, H = VM_H, pct = (x, y) => `left:${(x / W * 100).toFixed(2)}%;top:${(y / H * 100).toFixed(2)}%`, lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
   let svg = '', html = '';
@@ -158,7 +166,7 @@ function showValley() {
   const mv = vmMoving();
   $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div></div>${card ? `<div class="vmDock">${card}</div>` : ''}`
     + `<div class="vmChips"><button class="vmChip" id="vmLeads"${nL ? '' : ' disabled'}>${vmIc('search', 18)}${nL ? `${nL} lead${nL > 1 ? 's' : ''}` : 'No leads'}</button>${S.trip ? `<button class="vmChip" id="vmTrip">${vmIc('boot', 18)}Squad out</button>` : S.lastTrip ? `<button class="vmChip" id="vmLast">${vmIc('boot', 18)}Last trip</button>` : ''}</div></div>`;
-  showPanel('Explore'); vmSee();
+  showPanel('Explore'); vmHerdClear(); vmSee();
   $('ib').querySelectorAll('[data-vm]').forEach((b) => { b.onclick = () => { vmCard = vmCard === b.dataset.vm ? null : b.dataset.vm; showValley(); }; });
   for (const [id, fn] of [['quarClean', () => quarClean()], ['pkBuy', () => buyPickles()], ['stBuy', () => buySteel()]]) { const b = $(id); if (b) b.onclick = () => { fn(); showValley(); }; }
   { const x = $('vmX'); if (x) x.onclick = () => { vmCard = null; showValley(); }; }
