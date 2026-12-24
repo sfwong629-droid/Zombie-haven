@@ -278,7 +278,7 @@ function bOutput(b) {   // expected per-day output and inputs (same formulas as 
   const d = DEFS[b.type], m = expectedMult(b), o = { out: [], use: [] };
   if (d.fam === 'water') o.out.push(['💧', d.out * m, '']); if (d.fam === 'farm') { o.out.push(herbOn(b) ? ['💊', d.out * HERB_RATE * m, ''] : ['🥕', d.out * m, '']); o.use.push(['💧', farmWater(b), '🌱']); }
   if (d.fam === 'pump') o.out.push(['💧', d.out * m * (powered(b) ? 1 : PUMP_HAND), '']); if (d.fam === 'greenhouse') { o.out.push(['🥕', d.out * m * (powered(b) ? 1.4 : 1), '']); o.use.push(['💧', farmWater(b), '🌱']); }
-  if (d.fam === 'ammo2') { const v = powered(b) ? d.out * m : 0; o.out.push(['🔸', v, '']); o.use.push(['⚙', v / 4, '']); }
+  if (d.fam === 'ammo2') { const v = powered(b) && !ammoWaits() ? d.out * m : 0; o.out.push(['🔸', v, '']); if (v > 0) o.use.push(['⚙', v / 4, '']); }
   if (d.fam === 'fuel') { const fat = S.fat > 0, v = d.out * prodMult(b) * (b.staff ? 1 : .25) * (fat ? CLEAN.fatFast : 1); o.out.push(['⛽', v, '']); if (!fat) o.use.push(['🪵', v * 2, '']); }
   if (d.fam === 'pallet') { const v = d.out * m * palletK(b); o.out.push(['🪵', v, '']); o.use.push(['⚙', v * PALLET_RATE, '']); }
   if (d.fam === 'scrap') o.out.push(['⚙', d.out * m * (researched('salvage') ? 1.25 : 1), '']); if (d.fam === 'research') o.out.push(['🔬', (d.out * workShare(b) + 4 * (1 - workShare(b))) * prodMult(b, false), 'research points']);
@@ -288,6 +288,8 @@ function bStatus(b) {
   const d = DEFS[b.type];
   if (b.fire) return { c: '#ff9a3a', t: `On fire (${Math.round(b.fire)}%): no output until it is out` };
   if (b.burnt) return { c: 'var(--bad)', t: 'Burnt down: no output until repaired' };
+  if (d.fam === 'ammo2' && !powered(b)) return { c: 'var(--bad)', t: 'Off: no power' };
+  if (isAmmo(b) && ammoWaits()) return { c: '#c98a1e', t: `Waiting for scrap: it leaves ${ammoFloor()} for upkeep` };
   if (b.unpaid) return { c: 'var(--bad)', t: 'Half output: yesterday\'s upkeep was not paid' };
   if (d.fam === 'pallet' && b.palletWait) return { c: '#c98a1e', t: `Waiting: scrap is under ${palletFloor()} (it keeps that much for repairs)` };
   if (d.fam === 'farm' && b.dry) return { c: '#ffb36b', t: 'Short of water: the plants are not fully irrigated' };

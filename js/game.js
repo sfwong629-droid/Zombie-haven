@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.655', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.658', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -956,10 +956,11 @@ function supPop() {   /* tap the bag: a small list of the supplies with names, c
   pop.querySelector('.supInv').onclick = (e) => { e.stopPropagation(); supClose(); showStash(); };
 }
 document.addEventListener('click', (e) => { if (document.getElementById('supPop') && !e.target.closest('#supPop, #plaque .bagChip')) supClose(); }, { capture: true });
-function ammoAlert(dry) {
-  const g = gunners().length; if (!g) return;
-  if (dry) note('critical', '🔸 Out of ammo: gunners are clubbing with empty guns. Make rounds at an Ammo Bench or loot the Military Checkpoint.', { key: 'dryammo', icon: '🔸', live: () => gunners().some((q) => q.dry) });   /* W147's extra: the row goes by itself once no gunner is clubbing with an empty gun (rounds came in, or they changed weapon) */
-  else if ((S.ammo || 0) < 8 * g) note('important', `🔸 Low ammo: ${Math.floor(S.ammo || 0)} rounds for ${g} gunner${g > 1 ? 's' : ''}. Tonight could run dry.`, { key: 'lowammo', icon: '🔸' });
+function ammoAlert(dry) {   /* while ammo making waits for scrap (ammoWaits, 11-town.js) that comes first: a phone shows only the start of an alert */
+  const g = gunners().length; if (!g) return; const why = () => (ammoWaits() ? `needs over ${ammoFloor()} scrap to make more. That much is kept for upkeep.` : '');
+  const out = () => '🔸 Out of ammo: ' + (why() || 'gunners are clubbing with empty guns. Make rounds at an Ammo Bench or loot the Military Checkpoint.');
+  if (dry) note('critical', out(), { key: 'dryammo', icon: '🔸', dyn: out, live: () => gunners().some((q) => q.dry) });   /* W147's extra: the row goes by itself once no gunner is clubbing with an empty gun (rounds came in, or they changed weapon) */
+  else if ((S.ammo || 0) < 8 * g) note('important', '🔸 Low ammo: ' + (why() || `${Math.floor(S.ammo || 0)} rounds for ${g} gunner${g > 1 ? 's' : ''}. Tonight could run dry.`), { key: 'lowammo', icon: '🔸' });
 }
 const RANGE = { pistol: 4, revolver: 4.2, shotgun: 3, smg: 4.2, rifle: 6, assault: 5.2, bow: 5, crossbow: 5.5 };   /* V2.33: ranged weapons fire from a distance (tiles) */
 const MELEE_R = (.45), ZREACH = (.45);   /* V3D.12: 3D bodies are bigger than the sprites; at .9 a bat swung at air two body-lengths away */
@@ -1702,7 +1703,7 @@ function hubItems() {
 /* 3D.350 (owner, 24 Nov, W270: "lots of reading all over the place will not be helping to keep the attention of the players"; rules 3 and 4: the same
    warning once, with a count; titles of two to four words). Phone look only. Workplaces without a worker become one row that opens Workplaces;
    rows that read the same after shortening are one row with "×n"; long titles lose their explanation (after " · ", " (" or ": "). */
-const HUB_SHORT = [[/^The Haven can reach the next level$/, 'Ready to level up'], [/^(.+?) has no (?:worker|[A-Za-z ]+?): .*$/, '$1: no worker'],
+const HUB_SHORT = [[/^\W*Out of ammo: (needs over \d+ scrap).*$/, 'Out of ammo: $1'], [/^The Haven can reach the next level$/, 'Ready to level up'], [/^(.+?) has no (?:worker|[A-Za-z ]+?): .*$/, '$1: no worker'],
   [/^Your wall ring has (\d+\+?) gaps?$/, (m, n) => `${n} gap${parseInt(n) > 1 ? 's' : ''} in the wall`], [/^No backup this week.*$/, 'No backup this week'],
   [/^(\w+) runs out in about (\d+) (h|days?).*$/, '$1 gone in $2 $3'], [/^(\w+) runs out in about ([\d.]+) days$/, '$1 gone in $2 days'],
   [/^(.+?) slipped out of the (.+?) before it fell\.?$/, '$1 fled the $2'], [/^A horde of (\d+) zombies is at the walls.*$/, 'Horde of $1 at the walls'],
@@ -5264,6 +5265,9 @@ const dayLog = { foodIn: 0, waterIn: 0 };
 const UPKEEP = aliasT({ pallet: .2, pump: .5, greenhouse: .5, coldstore: .4, fuelstill: .3, ammobench: .3, ammofactory: .8, bonfire: .1, inn: .4, house: .2, water: .3, well: .5, farm: .3, field: .5, medic: .4, clinic: .7, hospital: 1.1, canteen: .4, armory: .4, workshop: .6, storage: .3, barracks: .6, scrapyard: .2, gym: .3, library: .3, lounge: .3, range: .4, track: .3, sparring: .3 });
 const upkeepOf = (b) => (UPKEEP[b.type] ?? .3) * (b.staff && hasSkill(b.staff, 'masterBuilder') ? .5 : 1) * DF().upkeep;
 const upkeepTotal = () => world.buildings.reduce((a, b) => a + upkeepOf(b), 0);
+const ammoFloor = () => Math.ceil(10 + upkeepTotal() * 2);   /* scrap the Ammo Bench and Factory never touch: 10 and two days of upkeep (owner, 24 Dec: "Yes, keep a reserve"), the base of what the Armory keeps back (gearUpgrade) */
+const isAmmo = (b) => ['ammo', 'ammo2'].includes((DEFS[b.type] || {}).fam), ammoAble = (b) => isAmmo(b) && !b.burnt && !b.fire && (DEFS[b.type].fam !== 'ammo2' || powered(b));   /* could make rounds, given scrap */
+const ammoWaits = () => S.mat <= ammoFloor() + .05 && (S.ammo || 0) < ammoCap() && world.buildings.some(ammoAble);
 function payUpkeep() {   /* at day end: pay in order of importance (water, food, medical first); what can't be paid runs at half output tomorrow */
   const order = ['barrel', 'water', 'well', 'pump', 'farm', 'field', 'irrig', 'greenhouse', 'medic', 'clinic', 'hospital', 'scrapyard', 'canteen', 'mess', 'house'];   /* audit: every water and food type, the new ones included */
   const list = [...world.buildings].sort((a, b) => ((order.indexOf(a.type) + 1) || 99) - ((order.indexOf(b.type) + 1) || 99));
@@ -5446,7 +5450,7 @@ function newProduce(b, d, cap) {   /* 3D.77: the power, fuel and ammo buildings 
     if (d.fam === 'greenhouse') { const full = S.food >= supplyCap() - .5, need = full ? 0 : farmWater(b) / 24, frac = full ? 0 : Math.min(1, (S.water || 0) / need); S.water -= need * frac; flow('water', 'Irrigation', -need * frac); const a = d.out / 24 * frac * prodMult(b) * base * (powered(b) ? 1.4 : 1), got = Math.min(a, Math.max(0, cap - S.food)); S.food += got; dayLog.foodIn += got; flow('food', d.name, got); outPop(b, got, '🥕', '#9fe58a'); return true; }   /* lamps with power: +40% */
     if (d.fam === 'fuel' && (S.fat || 0) > 0) { const a = Math.min(d.out / 24 * prodMult(b) * base * tk * CLEAN.fatFast, S.fat / CLEAN.fat, rareCap() - (S.fuel || 0)); if (a <= 0) return true; S.fat = Math.max(0, S.fat - a * CLEAN.fat); if (S.fat < .01) S.fat = 0; S.fuel = Math.min(rareCap(), (S.fuel || 0) + a); flow('fuel', d.name, a); outPop(b, a, '⛽', '#ffb36b'); return true; }   /* fat from the burn pile first (10l-cleanup.js) */
     if (d.fam === 'fuel') { const a = Math.min(d.out / 24 * prodMult(b) * base * tk, rareCap() - (S.fuel || 0)), wood = a * 2; if (a <= 0 || (S.wood || 0) < wood) return true; S.wood -= wood; S.fuel = Math.min(rareCap(), (S.fuel || 0) + a); flow('fuel', d.name, a); outPop(b, a, '⛽', '#ffb36b'); return true; }   /* 2 wood -> 1 fuel */
-    if (d.fam === 'ammo' || d.fam === 'ammo2') { if (d.fam === 'ammo2' && !powered(b)) return true; const a = Math.min(d.out / 24 * prodMult(b) * base * tk, ammoCap() - (S.ammo || 0)), scrap = a / 4; if (a <= 0 || S.mat < scrap) return true; S.mat -= scrap; S.ammo = (S.ammo || 0) + a; flow('mat', d.name, -scrap); flow('ammo', d.name, a); outPop(b, a, '🔸', '#ffd27a'); return true; }   /* 1 scrap -> 4 rounds */
+    if (d.fam === 'ammo' || d.fam === 'ammo2') { if (d.fam === 'ammo2' && !powered(b)) return true; const a = Math.min(d.out / 24 * prodMult(b) * base * tk, ammoCap() - (S.ammo || 0), Math.max(0, S.mat - ammoFloor()) * 4), scrap = a / 4; if (a <= 0) return true; S.mat -= scrap; S.ammo = (S.ammo || 0) + a; flow('mat', d.name, -scrap); flow('ammo', d.name, a); outPop(b, a, '🔸', '#ffd27a'); return true; }   /* 1 scrap -> 4 rounds */
     return false;
 }
 function hourlyProduction() {   // runs every game hour
@@ -12317,7 +12321,7 @@ function exTick() {   /* every half second: should a fighter throw something? */
     S.ex[id]--; S.exCD = tick + 240; const n = boom(at, E.dmg, E.r, E.burn); bark(q, 'kill', {}, { pri: 2, line: id === 'molotov' ? 'Light them up!' : 'Fire in the hole!', style: 'shout' }); note('routine', `${E.icon} ${q.name} threw a ${E.name}: ${n} hit.`); return; }
 }
 function exDaily() {   /* the workshops make a little each day */
-  if (bOf('ammobench').some((b) => isWorking(b)) && S.mat >= 20 && S.fuel >= 1 && exAdd('pipebomb', 1)) { S.mat -= 4; S.fuel -= 1; }
+  if (bOf('ammobench').some((b) => isWorking(b)) && S.mat >= Math.max(20, ammoFloor() + 4) && S.fuel >= 1 && exAdd('pipebomb', 1)) { S.mat -= 4; S.fuel -= 1; }
   if (bOf('fuelstill').some((b) => isWorking(b)) && (S.cloth || 0) >= 1 && S.fuel >= 2 && exAdd('molotov', 1)) { S.cloth -= 1; S.fuel -= 1; }
 }
 /* 3D.104 KENNEL and DOGS (approved). A Kennel keeps two dogs; while there is room a stray turns up every few days. A dog that follows someone works
@@ -13431,7 +13435,7 @@ function bOutput(b) {   // expected per-day output and inputs (same formulas as 
   const d = DEFS[b.type], m = expectedMult(b), o = { out: [], use: [] };
   if (d.fam === 'water') o.out.push(['💧', d.out * m, '']); if (d.fam === 'farm') { o.out.push(herbOn(b) ? ['💊', d.out * HERB_RATE * m, ''] : ['🥕', d.out * m, '']); o.use.push(['💧', farmWater(b), '🌱']); }
   if (d.fam === 'pump') o.out.push(['💧', d.out * m * (powered(b) ? 1 : PUMP_HAND), '']); if (d.fam === 'greenhouse') { o.out.push(['🥕', d.out * m * (powered(b) ? 1.4 : 1), '']); o.use.push(['💧', farmWater(b), '🌱']); }
-  if (d.fam === 'ammo2') { const v = powered(b) ? d.out * m : 0; o.out.push(['🔸', v, '']); o.use.push(['⚙', v / 4, '']); }
+  if (d.fam === 'ammo2') { const v = powered(b) && !ammoWaits() ? d.out * m : 0; o.out.push(['🔸', v, '']); if (v > 0) o.use.push(['⚙', v / 4, '']); }
   if (d.fam === 'fuel') { const fat = S.fat > 0, v = d.out * prodMult(b) * (b.staff ? 1 : .25) * (fat ? CLEAN.fatFast : 1); o.out.push(['⛽', v, '']); if (!fat) o.use.push(['🪵', v * 2, '']); }
   if (d.fam === 'pallet') { const v = d.out * m * palletK(b); o.out.push(['🪵', v, '']); o.use.push(['⚙', v * PALLET_RATE, '']); }
   if (d.fam === 'scrap') o.out.push(['⚙', d.out * m * (researched('salvage') ? 1.25 : 1), '']); if (d.fam === 'research') o.out.push(['🔬', (d.out * workShare(b) + 4 * (1 - workShare(b))) * prodMult(b, false), 'research points']);
@@ -13441,6 +13445,8 @@ function bStatus(b) {
   const d = DEFS[b.type];
   if (b.fire) return { c: '#ff9a3a', t: `On fire (${Math.round(b.fire)}%): no output until it is out` };
   if (b.burnt) return { c: 'var(--bad)', t: 'Burnt down: no output until repaired' };
+  if (d.fam === 'ammo2' && !powered(b)) return { c: 'var(--bad)', t: 'Off: no power' };
+  if (isAmmo(b) && ammoWaits()) return { c: '#c98a1e', t: `Waiting for scrap: it leaves ${ammoFloor()} for upkeep` };
   if (b.unpaid) return { c: 'var(--bad)', t: 'Half output: yesterday\'s upkeep was not paid' };
   if (d.fam === 'pallet' && b.palletWait) return { c: '#c98a1e', t: `Waiting: scrap is under ${palletFloor()} (it keeps that much for repairs)` };
   if (d.fam === 'farm' && b.dry) return { c: '#ffb36b', t: 'Short of water: the plants are not fully irrigated' };

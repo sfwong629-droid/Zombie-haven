@@ -28,7 +28,9 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   await leave(); await p.goto(u + '?play=1'); await up(); await p.waitForTimeout(2500); const l2 = await left(); if (l2 !== '5.0') bad.push(`the 3 h were counted twice: ${l2} h left`);
   // hiding and coming back (events and clock simulated): 3 h away, hidden before the credit, back 5 h later = 8 h once; the same when it loads while hidden
   const age20 = () => p.evaluate(() => { const k = 'zombieHavenR1', d = JSON.parse(localStorage.getItem(k)); d.S.lvUp = { to: 2, left: 20 * 36e5, total: 20 * 36e5, rt: true }; d.S.savedAt = Date.now() - 3 * 36e5; localStorage.setItem(k, JSON.stringify(d)); });
-  await p.addInitScript(() => { const now = Date.now.bind(Date); window.shift = 0; Date.now = () => now() + window.shift; let hid = false; Object.defineProperty(document, 'hidden', { get: () => hid }); window.setHidden = (v) => { hid = v; document.dispatchEvent(new Event('visibilitychange')); }; });
+  await p.addInitScript(() => { const now = Date.now.bind(Date); window.shift = 0; Date.now = () => now() + window.shift; let hid = location.hash === '#bg'; Object.defineProperty(document, 'hidden', { get: () => hid }); window.setHidden = (v) => { hid = v; document.dispatchEvent(new Event('visibilitychange')); }; });
+  await p.goto(u.replace('index.html', 'css/')); await age20(); await p.goto(u + '?play=1#bg'); await up(); await p.waitForTimeout(1600);   // opened in the background: no hide event ever comes
+  await p.evaluate(() => { window.shift = 5 * 36e5; setHidden(false); }); { const h = await left(); if (h !== '12.0') bad.push(`opened in the background: ${h} h left, not 12.0`); }
   for (const mid of [false, true]) { const nm = mid ? 'hidden while loading' : 'hidden before the credit';
     await p.goto(u.replace('index.html', 'css/')); await age20(); hold = mid; await p.goto(u + '?play=1', { waitUntil: 'commit' });
     await p.waitForFunction((m) => window.ZHG && (m || ZHG.S.day === 93), mid, { timeout: 60000, polling: 20 });
