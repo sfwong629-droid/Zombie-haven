@@ -159,6 +159,7 @@ function tryRoad(x, y) {
   S.mat -= Wd.ROAD_COST; world.roads.add(Wd.key(x, y)); Wd.bump(world); ui();
 }
 function tryWall(x, y, type) {
+  if (type === 'spk') { say('Spikes go on a wall that stands.'); return; }
   const wd = Wd.WALL_DEFS[type];
   if (!Wd.inWallZone(x, y)) { say('Walls go around the town, inside the glowing area.'); return; }
   if (Wd.buildingAt(world, x, y)) { say('A building is in the way.'); return; }
@@ -185,15 +186,19 @@ function checkPerimeter() {
 }
 /* ---------------- 3D.76 traps (3D.100: anywhere open, not only outside the wall ring), they wear out and are re-armed with scrap (a choice made before the night) ---------------- */
 const TRAP_DEFS = {
-  spikes: { name: 'Spike Strip', rank: 2, mat: 2, wood: 2, rearm: { mat: 2 }, ch: 5, dmg: 15, icon: '🔺', desc: '15 damage and a stumble; blunt after 5 hits (re-arm: 2 scrap). Pointy end up.' },
-  wire:   { name: 'Barbed Wire', rank: 2, mat: 3, wood: 1, rearm: { mat: 2 }, ch: 12, icon: '〰', desc: 'Zombies cross at half speed; torn after 12 crossings (re-arm: 2 scrap). Nobody likes a hug from this.' },
+  spikes: { name: 'Spike Strip', rank: 1, lvl: 2, mat: 2, wood: 2, rearm: { mat: 2 }, ch: 5, dmg: 15, icon: '🔺', tip: 'hurts zombies that step on it', desc: '15 damage and a stumble; blunt after 5 hits (re-arm: 2 scrap). Pointy end up.' },
+  wire:   { name: 'Barbed Wire', rank: 1, lvl: 3, mat: 3, wood: 1, rearm: { mat: 2 }, ch: 12, icon: '〰', tip: 'slows zombies down', desc: 'Zombies cross at half speed; torn after 12 crossings (re-arm: 2 scrap). Nobody likes a hug from this.' },
   trench: { name: 'Fire Trench', rank: 3, mat: 3, wood: 2, fuel: 1, rearm: { fuel: 1 }, ch: 6, dmg: 22, icon: '🔥', desc: 'Sets a crossing zombie alight for 22 damage; burns out after 6 (re-arm: 1 fuel). A barbecue nobody asked for.' },   /* 3D.104 */
   mine:   { name: 'Land Mine', rank: 3, mat: 6, fuel: 1, rearm: { mat: 6, fuel: 1 }, ch: 1, dmg: 70, icon: '💥', desc: '70 damage to every zombie within 1.5 tiles, once (re-arm: 6 scrap, 1 fuel). Do not step here. Ever.' },   /* 3D.104 explosives */
   lure:   { name: 'Noise Lure',  rank: 3, mat: 4, wood: 1, rearm: { mat: 3 }, ch: 1, pull: 3, reach: 12, hold: 1500, icon: '🔔', desc: 'When a boss attacks it rattles and pulls up to 3 of the horde aside; the boss ignores it. One use (re-arm: 3 scrap). Cans, a bell and terrible manners.' },
+  /* defences for a Camp (owner, 24 Dec: "we should add some for lower level. The first boss night was tough"): before, levels 1 to 3 had only the Wood Fence, the Gate and two Guard Posts */
+  decoy:  { name: 'Scarecrow', rank: 1, lvl: 1, mat: 2, wood: 2, rearm: { mat: 1, wood: 1 }, ch: 60, reach: 4.5, crowd: 6, icon: '🎃', tip: 'up to 6 zombies stop to maul it', desc: 'Up to 6 zombies stop to maul it instead of you; in rags after 60 blows (re-dress: 1 scrap, 1 wood). The bravest one in town.' },
+  log:    { name: 'Swinging Log', rank: 1, lvl: 3, mat: 2, wood: 4, rearm: { wood: 1 }, ch: 3, dmg: 30, r: 1.5, need: 3, icon: '🪵', tip: 'knocks down 3 or more zombies at once', desc: 'Swings when 3 or more bunch up: 30 damage and flat on their backs. 3 swings (re-set: 1 wood). Timber!' },
 };
 const trapMap = () => world.traps || (world.traps = new Map());
 const trapAt = (x, y) => trapMap().get(x + ',' + y) || null;
 const trapMax = () => 4 + 2 * (S.rank || 1);
+const trapOpen = (td) => (td.lvl ? (S.lvl || 1) >= td.lvl || S.rank >= 2 : S.rank >= td.rank), trapLvl = (td) => td.lvl || lvlOfRank(td.rank);
 const trapsSpent = () => [...trapMap().values()].filter((t) => t.ch <= 0);
 const trapOkTile = (x, y) => Wd.inMap(x, y) && x > 0 && y > 0 && x < Wd.COLS - 1 && y < Wd.ROWS - 1 && !Wd.buildingAt(world, x, y) && !Wd.wallAt(world, x, y) && !isTreeSpot(x, y);   /* 3D.100 owner: traps go anywhere open, inside the walls too */
 function tryTrap(x, y, type) {
@@ -203,16 +208,20 @@ function tryTrap(x, y, type) {
   if (ex && ex.type === type) { if (!confirmTile('t', x, y, `Tap the ${td.name} again to remove it.`)) return { ok: false, why: 'confirm' }; trapMap().delete(k); refundCost(bCost(td), .5); Wd.bump(world); say(td.name + ' removed.'); saveGame(); ui(); return { ok: true, why: 'removed' }; }
   if (ex) { say('A ' + TRAP_DEFS[ex.type].name + ' is already there.'); return { ok: false, why: 'taken' }; }
   if (!trapOkTile(x, y)) { say('Something is in the way.'); return { ok: false, why: 'tile' }; }
-  if (S.rank < td.rank) { say(td.name + ' needs Haven level ' + lvlOfRank(td.rank) + '.'); return { ok: false, why: 'rank' }; }
+  if (!trapOpen(td)) { say(td.name + ' needs Haven level ' + trapLvl(td) + '.'); return { ok: false, why: 'rank' }; }
   if (trapMap().size >= trapMax()) { say(`Room for ${trapMax()} traps at this rank.`); return { ok: false, why: 'max' }; }
   if (!canPay(bCost(td))) { say('Not enough: need ' + missText(bCost(td)) + '.'); return { ok: false, why: 'cost' }; }
   payCost(bCost(td)); trapMap().set(k, { x, y, type, ch: td.ch }); Wd.bump(world); saveGame(); ui(); return { ok: true, why: 'placed' };
 }
-function rearmAll() {   /* re-arm every spent trap the scrap pays for */
-  let n = 0; for (const t of trapsSpent()) { const c = TRAP_DEFS[t.type].rearm; if (!canPay(c)) break; payCost(c); t.ch = TRAP_DEFS[t.type].ch; n++; }
+function rearmAll() {   /* re-arm every spent trap the stock pays for */
+  let n = 0; for (const t of trapsSpent()) { const c = TRAP_DEFS[t.type].rearm; if (!canPay(c)) continue; payCost(c); t.ch = TRAP_DEFS[t.type].ch; n++; }
   if (n) { Wd.bump(world); saveGame(); } return n;
 }
-const rearmCost = () => trapsSpent().reduce((a, t) => a + (TRAP_DEFS[t.type].rearm.mat || 0), 0);
+const rearmCost = () => trapsSpent().reduce((a, t) => { for (const [k, v] of Object.entries(TRAP_DEFS[t.type].rearm)) a[k] = (a[k] || 0) + v; return a; }, {});
+function rearmTap() {   /* the Build menu's Re-arm button */
+  const n = rearmAll(), left = trapsSpent().length, need = left ? missText(rearmCost()) : '';
+  say((n ? `Re-armed ${n} trap${n > 1 ? 's' : ''}.` : 'Not enough to re-arm.') + (left ? ` ${left} left: need ${need}.` : '')); showBuild();
+}
 /* 3D.104 EXPLOSIVES (approved: limited stock). Pipe bombs and molotovs are made at the Ammo Bench and Fuel Still (a Mechanic, one a day each
    while there is room), grenades come from traders and military loot. Fighters throw one on their own at a tight crowd (4+) or a boss,
    never where a survivor would be caught in the blast. Stock is capped low. */
@@ -256,9 +265,37 @@ function trapStep(z, px, py) {   /* after a zombie moves: wire slows it, spikes 
   if (t.type === 'trench' && fresh) { const dmg = TRAP_DEFS.trench.dmg; z.hp -= dmg; z.hitT = 9; t.ch--; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) S.trapKills = (S.trapKills || 0) + 1; zNum(z, null, dmg, '🔥', '#ffa040', 45); if (t.ch <= 0) Wd.bump(world); return; }
   if (t.type === 'mine' && fresh && !z.human) { const at = { x: tx + .5, y: ty + .5 }; boom(at, TRAP_DEFS.mine.dmg, 1.5); t.ch = 0; Wd.bump(world); return; }
   if (t.type === 'spikes' && fresh) {
-    const dmg = Math.round(TRAP_DEFS.spikes.dmg * (townHyb('sapper') ? 1.3 : 1)); z.hp -= dmg; z.hitT = 9; z.stun = z.type === 'boss' ? 10 : 40; t.ch--; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) S.trapKills = (S.trapKills || 0) + 1;
+    const dmg = Math.round(TRAP_DEFS.spikes.dmg * (townHyb('sapper') ? 1.3 : 1)); z.hp -= dmg; z.hitT = 9; z.stun = z.type === 'boss' ? 10 : 40; t.ch--; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; }
     zNum(z, null, dmg, '', '#ffcf6a', 45); if (t.ch <= 0) { Wd.bump(world); floats.push({ w: { x: tx + .5, y: ty + .5 }, t: 'spikes blunt', col: '#c9c4b8', a: 70 }); }
   }
+}
+const OFF_GROUND = new Set(['appear', 'zdig', 'zunder', 'zsurface', 'zleap']);   /* not up yet, under the ground, or in the middle of a jump */
+function openLine(a, b) {   /* true when a zombie could walk straight from a to b: no wall, gate or building between them */
+  const n = Math.max(1, Math.ceil(dist(a, b) * 5)); let x = Math.floor(a.x), y = Math.floor(a.y);
+  for (let i = 1; i <= n; i++) { const u = Math.floor(a.x + (b.x - a.x) * i / n), v = Math.floor(a.y + (b.y - a.y) * i / n); if (u === x && v === y) continue; if (!Wd.walkable(world, u, v, true) || !Wd.stepOk(world, x, y, u, v, true)) return false; x = u; y = v; }
+  return true;
+}
+const spentNote = (t, txt) => { Wd.bump(world); floats.push({ w: { x: t.x + .5, y: t.y + .5 }, t: txt, col: '#c9c4b8', a: 90 }); };
+function logsTick() { for (const t of trapMap().values()) if (t.type === 'log' && t.ch > 0 && !(t.cd > tick)) logSwing(t); }
+function logSwing(t) {   /* Swinging Log: waits for a bunch (or a boss) within reach, then sweeps them all off their feet */
+  const D = TRAP_DEFS.log, at = { x: t.x + .5, y: t.y + .5 }, hit = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && !OFF_GROUND.has(z.mode) && dist(z.w, at) < D.r && openLine(at, z.w));
+  if (hit.length < D.need && !hit.some((z) => z.type === 'boss')) return; t.cd = tick + 180; t.ch--; t.swings = (t.swings || 0) + 1;
+  for (const z of hit) { const big = z.type === 'boss'; z.hp -= D.dmg; z.hitT = 12; z.stunT = tick + (big ? 40 : LOG_DOWN); if (!big) { z.downT = tick; z.downTo = z.stunT; } S.trapHits = (S.trapHits || 0) + 1; zNum(z, null, D.dmg, '', '#ffcf6a', 45); if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } }
+  SFX('hit'); if (t.ch <= 0) spentNote(t, 'log down');
+}
+const LOG_DOWN = 150;   /* ticks from the blow until it is back on its feet (render3d.js plays its fall and getting up over them) */
+const DECOY_GIVE = 600, DECOY_REST = 1200;   /* a zombie that lands no blow for this long gives the Scarecrow up, and leaves them all alone for this long */
+function decoyStep(z) {   /* Scarecrow: a zombie on its way in stops to maul it, unless someone is right there; a boss walks past */
+  if (z.human || z.type === 'boss' || !trapMap().size) return false; const D = TRAP_DEFS.decoy;
+  const free = z.mode === 'zmarch' || z.mode === 'idle';   /* not breaking, attacking or going home at dawn */
+  if (z.decoy && (!free || z.decoy.ch <= 0 || trapAt(z.decoy.x, z.decoy.y) !== z.decoy)) z.decoy = null;
+  if (!z.decoy) { if (!free || z.noDecoy > tick || tick % 15 !== (z.phase | 0) % 15) return false;
+    for (const t of trapMap().values()) { if (t.type !== 'decoy' || t.ch <= 0) continue; const at = { x: t.x + .5, y: t.y + .5 }; if (dist(z.w, at) > D.reach || !openLine(z.w, at) || S.z.reduce((n, q) => n + (q.hp > 0 && q.decoy === t ? 1 : 0), 0) >= D.crowd) continue; z.decoy = t; z.decoyT = tick + 40; z.decoySt = tick; z.col = null; z.path = null; break; }
+    if (!z.decoy) return false; }
+  for (const s of S.sv) if (s.hp > 0 && !svDH(s.mode) && !farOff(s.w, z.w, 1.3) && dist(s.w, z.w) < 1.3 && !insideBuilding(s) && !wallSplit(z.w, s.w)) { z.decoy = null; return false; }
+  const at = { x: z.decoy.x + .5, y: z.decoy.y + .5 }; if (dist(z.w, at) > .75) { moveSlide(z, at, zDef(z).chase * .8); z.decoyT = Math.max(z.decoyT, tick + 20); if (tick - z.decoySt > DECOY_GIVE) { z.decoy = null; z.noDecoy = tick + DECOY_REST; } return true; }
+  z.moving = false; z.faceB = at; if (tick >= z.decoyT) { z.decoyT = tick + 55; z.decoySt = z.punchT = tick; z.decoy.ch--; z.decoy.hitT = tick; S.decoyHits = (S.decoyHits || 0) + 1; if (z.decoy.ch <= 0) spentNote(z.decoy, 'in rags'); }
+  return true;
 }
 /* 3D.147 car alarm lure: tap a wreck while zombies are near it and set its alarm off; the nearest few (never a boss) go to it and mill there until someone comes close */
 const ALARM = { reach: 12, pull: 6, hold: 1500 };
@@ -304,7 +341,7 @@ function defWhy(p, plan) {   /* why a new trap or post can't go at p now; plan: 
   if (p.kind === 'trap') {
     const td = TRAP_DEFS[p.type], ex = trapAt(p.x, p.y); if (ex) return 'A ' + TRAP_DEFS[ex.type].name + ' is already there.';
     if (!trapOkTile(p.x, p.y)) return 'Something is in the way.';
-    if (S.rank < td.rank) return td.name + ' needs Haven level ' + lvlOfRank(td.rank) + '.';
+    if (!trapOpen(td)) return td.name + ' needs Haven level ' + trapLvl(td) + '.';
     if (trapMap().size + adds.length - dels.length >= trapMax()) return `Room for ${trapMax()} traps at this rank.`;
     return '';
   }
@@ -328,7 +365,7 @@ function defPlanBar() {
   if (!defTool()) return; const pl = defPlanList(), n = (st) => pl.list.filter((p) => p.st === st).length, add = n('new'), sh = n('short'), del = n('del');
   const idle = sel.kind === 'outpost' ? `OUTPOST · ${costShort(bCost(OP_DEF))} · ${opList().length}/${opMax()} · tap a Stone Wall or Electric Fence, then Confirm`
     : sel.kind === 'post' ? `GUARD POST · ⚙${POST_COST} · ${gpList().length}/${postMax()} · tap tiles, then Confirm · tap a post to set it up`
-    : `${TRAP_DEFS[sel.ttype].name.toUpperCase()} · ${costShort(bCost(TRAP_DEFS[sel.ttype]))} · ${trapMap().size}/${trapMax()} · tap open ground, then Confirm · tap a spent one to re-arm`;
+    : `${TRAP_DEFS[sel.ttype].name.toUpperCase()} · ${costShort(bCost(TRAP_DEFS[sel.ttype]))} · ${trapMap().size}/${trapMax()}${TRAP_DEFS[sel.ttype].tip ? ' · ' + TRAP_DEFS[sel.ttype].tip : ''} · tap open ground, then Confirm${trapsSpent().some((t) => t.type === sel.ttype) ? ' · tap a spent one to re-arm' : ''}`;
   $('confirmName').textContent = defPlan.size ? [add && `${add} to build · ${costShort(pl.cost) || 'free'}`, sh && `${sh} short of stock`, del && `${del} to take away`].filter(Boolean).join(' · ') : idle;
   const yb = $('yesBuild'); yb.style.display = ''; yb.textContent = 'Confirm'; yb.disabled = !(add || del); yb.style.opacity = add || del ? 1 : .45; $('noBuild').textContent = defPlan.size ? 'Cancel' : 'Done';
 }

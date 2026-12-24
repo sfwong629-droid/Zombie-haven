@@ -155,7 +155,11 @@ The town holds 600 rounds plus 300 per storage tier (crates 1, storehouse 2, war
 | Wood Fence, Log Palisade, Stone Wall, Electric Fence, Gate | 1 on | Walls of rising strength. The Electric Fence zaps zombies that hit it while the power is on. The gate is the one wall tile survivors can walk through. |
 | Guard post | 1 | A sandbagged spot a fighter holds on a day or night watch; the holder engages from farther away. |
 | Floodlight | 7 | With power, zombies within 5 tiles are slowed at night. |
-| Spike Strip, Barbed Wire | 4 | Traps: damage and a stumble; half speed for zombies crossing. |
+| Scarecrow | 1 | Up to 6 zombies within 4.5 tiles stop to maul it; 60 blows. Built, not live yet, like the next four rows. |
+| Wall Spikes | 2 | On a Wood Fence, Log Palisade or Stone Wall: 2 damage to a zombie for each blow it lands on that piece. |
+| Spike Strip | 2 (live: 4) | Trap: damage and a stumble. |
+| Barbed Wire | 3 (live: 4) | Trap: half speed for zombies crossing. |
+| Swinging Log | 3 | Trap: 30 damage to 3 or more zombies within 1.5 tiles (or a boss), and they fall; 3 swings. |
 | Fire Trench, Land Mine, Noise Lure | 7 | Traps: burns a crossing zombie; one blast in a small area; pulls part of a boss's horde aside. |
 
 **The City (levels 16–17)**
