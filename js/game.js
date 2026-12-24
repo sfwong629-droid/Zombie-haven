@@ -5052,6 +5052,7 @@ function pileLight(own) {   /* own: the player lit it */
   const p = S.pile; if (!p || p.lit || !p.n) return false; const c = pileCost();
   if (own && !canPay(c)) { say(`Lighting the pile takes ${c.wood} wood.`); return false; }
   { const w = Math.min(S.wood || 0, c.wood); S.wood -= w; flow('wood', 'Burn pile', -w); }
+  if (own) lesKnow('burn');
   p.lit = tick; p.until = tick + Math.round(1000 * Math.min(CLEAN.burnMax, CLEAN.burn + p.n * .03)); bodyVer++; SFX('crackle'); fatIn(p.n);
   if (own && S.pileMood !== S.day) { S.pileMood = S.day; for (const q of S.sv) if (q.hp > 0) { q.sat = Math.min(100, (q.sat || 0) + CLEAN.mood); moodAdd(q, CLEAN.mood, 'burning the dead'); }
     S.sv.filter((q) => q.hp > 0 && q.w && !insideBuilding(q) && !['away', 'down', 'hospital'].includes(q.mode)).sort((a, b) => dist(a.w, p) - dist(b.w, p)).slice(0, 4).forEach((q) => emote(q, '😌', 110, true)); }
@@ -5128,7 +5129,7 @@ function cleanSend(ids, auto) {   /* the player's order; ids empty and not auto:
   for (const s of S.sv) { if (s.mode === 'clean' && !onCrew(s) && !(auto && !ids.length) && (off || !isFighter(s))) { if (s.clL && s.clL.length) { s.clX = true; if (s.clP !== 'drop') { s.clP = 'haul'; s.clG = null; s.path = null; s.clB = null; } } else cleanEnd(s); continue; }   /* a loaded cart is brought in first */
     s.clX = false;
     if (onCrew(s) && !s.sleeping && ['free', 'wait', 'walk', 'work', 'goWork', 'chat', 'gather', 'hammer', 'pitch', 'goFacility'].includes(s.mode) && !s.carriedLoot && !s.haul) { if (s.mode === 'chat') endChat(s); if (s.mode === 'pitch') endPitch(s); if (s.hammerJob != null) endHammer(s); s.gatherAt = null; s.facility = null; s.noClean = 0; enterFree(s, 2); s.why = 'Off to clear the bodies'; } }
-  cleanPill(); saveGame();
+  if (!off) lesKnow('clean'); cleanPill(); saveGame();
 }
 /* Lena's photo of the pile at level 2 (scene 'rot'): the pile she means stands outside the fence; if you have not lit it by her "on it", she does */
 function pileSeed() { const p = pileHere(true); if (p.lit) return; while (p.n < 9) { p.n++; p.t.push({ i: S.bodyN = (S.bodyN || 0) + 1, t: 'walker' }); } p.d = S.day; bodyVer++; cleanPill(); }
@@ -5166,7 +5167,7 @@ function hitPile(px, py) { const p = S.pile; if (!p || !p.n || p.lit) return fal
 function pileShow() { const p = S.pile; if (!p) return; if (sel) endBuildMode(true); closeP(); centerOn(p.x, p.y, Math.max(cam.z, 1.3)); pileCard(); }
 function pileCard() {
   const p = S.pile; if (!p || !p.n || p.lit) return; const c = pileCost(), ok = canPay(c), n = cleanLeft();
-  showEventPopup({ title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
+  showEventPopup({ pile: 1, title: '🔥 BURN PILE', text: `<b>${p.n} bodies</b> stacked.${n ? ` ${n} still to bring; they can go on the fire too.` : ''}${hasStill() && fatFuel(Math.min(p.n, fatRoom())) ? `<br>The fat goes to the Fuel Still: about ${fatFuel(Math.min(p.n, fatRoom()))} fuel.` : ''}<br>Wood ${Math.floor(S.wood || 0)} / ${c.wood}`, buttons: [{ label: 'Light it', rec: ok, disabled: !ok, fn: () => pileLight(true) }, { label: 'Not yet' }] });
 }
 const canClean = (q) => q.hp > q.max * .4 && !q.fever && !['away', 'down', 'hospital', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
 function cleanEst(k) {   /* about how many hours for k people */
@@ -6708,20 +6709,20 @@ const TUT = {   /* W136 (approved 19 Nov; built in the dialogue pass, 16 Dec): t
   'More Land': ['Feeling cramped? Tap Town, then Expand territory.', 'More room to build. More sides for trouble to come from, too. Still worth it.'],
 };
 const guideLock = (g) => (g && g.name === 'Grow the Camp' && S.rank < (DEFS.hq2.rank || 1) ? ` It opens at Haven level ${lvlOfRank(DEFS.hq2.rank)}: get there first.` : '');   /* 3D.169 round 2 (four testers): the radio sent them to upgrade before they could */
-function guideIntro() { const g = GUIDE[S.guide]; if (g && phoneOn() && !S.introOff && !S.hvOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint, act: () => showGoals() }); }   /* 3D.135 was a pop-up in the middle of the screen */
-function tutTick() { if (S.cut || S.introOff || S.won) return; S.tut = S.tut || {}; if (S.stage === 1 && !S.tut.d1) S.tut.d1 = S.day;   /* the first two steps come before the goal list */
+function guideIntro() { const g = GUIDE[S.guide]; if (g && lesOK() && !lesRest(LES_GAP)) { S.guideW = 1; return; } S.guideW = 0;   /* 24 Dec: the next goal is asked for a few hours later (13b-lessons-spread.js); tutTick sends it */
+  if (g && phoneOn() && !S.introOff && !S.hvOff && HV[g.name]) { hvSend(g.name, guideLock(g)); return; } if (g) radio('dj', [`${rLine('goal')} ${g.desc.charAt(0).toLowerCase() + g.desc.slice(1)}.${guideLock(g)} ⚙ ${g.parts}  🪵 ${g.parts * 2}  ★ ${g.ren}`, ...(S.introOff ? [] : TUT[g.name] || [])], { key: 'goal', title: 'Next goal · ' + g.name, more: g.hint, act: () => showGoals() }); }   /* 3D.135 was a pop-up in the middle of the screen */
+function tutTick() { if (S.cut || S.won) return; if (S.guideW && guideActive() && (!lesOK() || lesRest(LES_GAP))) { S.guideW = 0; guideIntro(); return; } if (S.introOff) return; S.tut = S.tut || {}; if (S.stage === 1 && !S.tut.d1) S.tut.d1 = S.day;   /* the first two steps come before the goal list */
   if (S.campAt && !S.tut.camp && !hqB()) { S.tut.camp = 1; hvSend('camp'); }   /* 17 Dec: a town that starts with no camp: the four ask for one first */
   else if (S.campAt) return;   /* water waits until the camp stands */
-  else if (lesOK() && !S.tut.gate && S.hv && S.hv.sent['Hold the Line'] && lesDoneK('Hold the Line') && !cardOpen()) { S.tut.gate = 1; hvSend('gate'); }   /* 23 Dec: the gate, after the fence lesson */
   else if ((S.stage || 0) === 0 && !S.tut.start && S.day <= 2) { S.tut.start = 1; if (phoneOn() && !S.hvOff) hvSend('start'); else radio('dj', TUT.start, { key: 'tut', title: 'Getting started', more: 'Build → Rain Barrel, then tap a spot inside the fence. Builders carry the wood and scrap over and put it up.' }); }
   else if (!S.tut.alarm && S.day >= 3 && isNight() && tick % 960 === 120) { const w = nodeList().find((n) => n.k === 'wreck' && nodeState(n.x, n.y) && alarmCands(n.x, n.y).length >= 3); if (w) { S.tut.alarm = 1; radio('dj', ["Company at your fence? Here's a trick a caller taught me.", 'Tap a wreck near them. Most of those old cars still have a working alarm.', 'Set it off, and the dead go and shout at the car instead of your walls.'], { chat: [['Lena', 'see that old car near them? i bet the alarm still works'], ['Lena', "tap it and set it off. they'll go and shout at the car instead of our fence"]], key: 'tut', title: 'Car alarms', more: 'Tap a wreck with zombies near it, then Set it off: up to 6 of them (never a boss) walk to the wreck and stay there a while, unless someone comes close. Each wreck works once a day.' }); } }
-  else if (lesOK() && S.stage === 1 && !S.tut.move && bOf('barrel').length && !cardOpen()) { S.tut.move = 1; hvSend('move'); }   /* 23 Dec: once the water is in, moving and turning, then Demolish, then the fight */
-  else if (lesOK() && S.tut.move && !S.tut.demo && lesDoneK('move')) { S.tut.demo = 1; hvSend('demo'); }
-  else if (lesOK() && S.tut.move && !(lesDoneK('move') && (!S.tut.demo || lesDoneK('demo')))) return;
-  else if (lesHold() && !S.tut.gear && lesDoneK('move') && lesDoneK('demo') && lesFighter()) { S.tut.gear = 1; lesGearGift(); hvSend('gear'); }   /* 23 Dec: then a bat and a jacket, then a small horde to lead the fighters against */
-  else if (lesHold() && S.tut.gear && !S.tut.lead && lesDoneK('gear') && !isNight() && cmdFighters().length) { S.tut.lead = 1; hvSend('lead'); }
+  /* 24 Dec (owner: "try to scatter the tutorial a bit so the player doesn't feel overbearing"): day 1 is the camp, water, gear and the first fight, with hours between
+     them; the gate, moving, Demolish, the clean-up and bite fever come later, one at a time (lesExtra) */
+  else if (lesHold() && !S.tut.gear && lesFighter() && lesRest(2)) { S.tut.gear = 1; lesGearGift(); hvSend('gear'); }   /* 23 Dec: a bat and a jacket, then a small horde to lead the fighters against */
+  else if (lesHold() && S.tut.gear && !S.tut.lead && lesDoneK('gear') && !isNight() && cmdFighters().length && lesRest(1)) { S.tut.lead = 1; hvSend('lead'); }
   else if (lesHold()) return;
-  else if (S.stage === 1 && !S.tut.fight && !S.tut.lead) { S.tut.fight = 1; if (phoneOn() && !S.hvOff) hvSend('fight'); else radio('dj', TUT.fight, { key: 'tut', title: 'First blood', more: 'Guards, Police and Scavengers fight walkers on their own. Defeat 3 to finish this goal. Everyone else runs inside when zombies come close.' }); } }   /* 3D.135 was a pop-up in the middle of the screen */
+  else if (S.stage === 1 && !S.tut.fight && !S.tut.lead) { S.tut.fight = 1; if (phoneOn() && !S.hvOff) hvSend('fight'); else radio('dj', TUT.fight, { key: 'tut', title: 'First blood', more: 'Guards, Police and Scavengers fight walkers on their own. Defeat 3 to finish this goal. Everyone else runs inside when zombies come close.' }); }
+  else if (lesOK()) lesExtra(); }   /* 3D.135 was a pop-up in the middle of the screen */
 /* 3D.405 (W280 step 4, the Haven group chat that teaches; owner, 29 Nov: "Ok do it. If teaching something it should be send snip also.
    Show picture to teach"; B with D's "how?"). In the phone look the four text the first goals in a group chat, The Haven, in place of
    DJ Moth's radio lines (TUT): a chat head over the town above the dock with the line, Show me and how?; how? (or a tap on the line) opens
@@ -6738,8 +6739,12 @@ const HV_CAST = { Marcus: '#3b78d9', Lena: '#d9483b', Amy: '#9a5bd6', Ben: '#4a9
    voice (how: a line is the asker's, or [who, line]) and a reaction when you finish (done). The words are those of /home/claude/fire/haven_chat_review.md
    (docs/project/22-STORY-TEXTS.md, "The Haven chat", v7, owner 15 Dec). Banter is around the ask, never in it, and never carries the instruction. */
 const HV = {
-  move: { who: 'Ben', t: "The rain barrel is in an awkward spot. Can you move it?", pre: [['Lena', 'i walked into the barrel again']], how: ['Tap the barrel, then Move.', 'Pick a new spot. The round arrow turns it.'], done: [['Ben', 'That looks much better.'], ['Lena', "i'll still find a way to walk into it"]] },   /* 23 Dec (owner: "We should also teach them about demo and moving the building and rotating also"); stand-in words for the Story chat */
-  demo: { who: 'Marcus', t: "If something is in the wrong place for good, we can take it down.", how: ['Tap Build, then Demolish, then tap the building.', 'Tap it a second time to take it down. We get half the wood and scrap back.'], done: [['Marcus', 'Good. Now you know how.']] },
+  move: { aside: 1, who: 'Ben', t: "The rain barrel is in an awkward spot. Can you move it?", pre: [['Lena', 'i walked into the barrel again']], how: ['Tap the barrel, then Move.', 'Pick a new spot. The round arrow turns it.'], done: [['Ben', 'That looks much better.'], ['Lena', "i'll still find a way to walk into it"]] },   /* 23 Dec (owner: "We should also teach them about demo and moving the building and rotating also"); stand-in words for the Story chat */
+  demo: { aside: 1, who: 'Marcus', t: "If something is in the wrong place for good, we can take it down.", how: ['Tap Build, then Demolish, then tap the building.', 'Tap it a second time to take it down. We get half the wood and scrap back.'], done: [['Marcus', 'Good. Now you know how.']] },
+  /* 24 Dec (owner: "start step by step lessions"): the clean-up, the burn pile and bite fever; aside: 1 = asked beside the goal, which stays open. Stand-in words for the Story chat */
+  clean: { aside: 1, who: 'Amy', t: "We can't leave them lying there. Can someone clear the bodies away?", pre: [['Lena', "um. nobody's picking up the dead zombies??"]], how: ['Tap Clean up at the top, then pick who goes.', 'They look through the pockets too. Sometimes there is something we can use.'], done: [['Lena', 'why is it always me'], ['Amy', 'Because you do it well. Wear gloves, please.']] },
+  burn: { aside: 1, who: 'Marcus', t: "They're all on the pile. Light it when you're ready.", how: ['Tap Light the pile at the top, then Light it. It takes a little wood.'], done: [['Lena', 'ok that is a big fire 🔥'], ['Marcus', "Good. That's done properly."]] },
+  fever: { aside: 1, who: 'Amy', t: "One of us has bite fever. Please look at what we can give them.", get how() { return ['Tap People, then the one who is sick.', 'A jar of pickles breaks it overnight. Medicine helps, but it does not break it.']; }, done: [['Amy', "Thank you. I'll sit with them tonight."]] },
   gear: { who: 'Lena', t: "i found two bats and two old jackets in the shed. let's put them on", pre: [['Lena', 'guys look what i found']], post: [['Marcus', 'Good. A bat beats a bit of pipe.']], how: ['tap one of us, then Gear', 'tap the weapon slot to pick a bat. then Clothing for the jacket'], done: [['Lena', 'the other bat is mine. and the cooler jacket'], ['Ben', "Aren't they the same jacket?"], ['Lena', 'no']] },   /* 23 Dec (owner: "Do a tutorial about combat also. Let the player learn how to equip weapon. Give out some bat and weak armor to learn and then add a small horde of zombie to let the player take command to attack them."); stand-in words for the Story chat */
   lead: { who: 'Marcus', t: "There's a small group of them coming at us. You call it, we'll hit them.", pre: [['Lena', 'um guys. we have company']], how: ['Tap Take command, then All.', "Tap a zombie and we'll go for it. Tap the ground and we'll walk there."], done: [['Lena', 'we got them all 😎'], ['Amy', 'Did anyone get hurt? Please be honest.'], ['Lena', 'no'], ['Lena', 'ok maybe a scratch'], ['Amy', 'Lena. Come here and let me see it.']] },
   camp: { who: 'Marcus', t: "Let's set up a camp here before it gets dark.", pre: [['Lena', 'so where are we sleeping tonight']], post: [['Ben', 'My uncle has an old tent in the shed. We can use that.'], ['Lena', 'ooh a tent. fancy']], how: ['Tap Build, then Camp.', "Put it anywhere inside the fence. We'll build it for you."], done: [['Marcus', "The camp's ready. We can all sleep here tonight."], ['Lena', 'home sweet home i guess'], ['Ben', "It's leaning a bit. Is it supposed to do that?"], ['Marcus', "It'll hold. Get some rest."]], snip: ['build', 'hq'], show: ['build', 'hq'] },   /* 17 Dec (owner: "The four could arrive at the site and then say let's build a camp and the player go through the tutorial of using the build button"); stand-in words for the Story chat */
@@ -6847,7 +6852,8 @@ function hvHoldNote() {
 }
 function hvSend(k, extra) {
   const H = hv(), T = HV[k]; if (!T || H.sent[k]) return; H.sent[k] = 1;
-  if (H.cur && H.cur !== k && !H.doneK?.[H.cur] && !T.side) hvDone(H.cur, null, true);   /* a side ask (the gate) leaves the goal it sits beside open */
+  if (lesOK()) lesNow(); if (T.aside && H.cur && H.cur !== k && !H.doneK?.[H.cur]) { if (!HV[H.cur].aside) { H.under = H.cur; H.underHd = H.head; } }   /* 24 Dec: the goal waits under it (hvDone brings it back) */
+  else if (H.cur && H.cur !== k && !H.doneK?.[H.cur] && !T.side) hvDone(H.cur, null, true);   /* a side ask (the gate) leaves the goal it sits beside open */
   if (!H.opened) { if (!H.msgs.length) hvOpen(!!(S.sc2 && S.sc2.charger)); else H.opened = 1; }   /* 16 Dec: a town that came through the new opening has heard Marcus's and Ben's first two lines out loud (the opening's end, the charger scene) */
   const lv = extra && /level (\d+)/.exec(extra), L = (T.pre || []).map((x) => ({ w: x[0], t: x[1] }));
   H.cur = k; H.head = 0; S.hvShow = null; hvHead();
@@ -6857,8 +6863,8 @@ function hvSend(k, extra) {
 function hvDone(k, gift, quiet) {
   const H = hv(); H.doneK = H.doneK || {}; if (H.doneK[k]) return; H.doneK[k] = 1; const T = HV[k], L = [];
   if (T && T.done && !quiet && !S.hvOff) T.done.forEach((x) => L.push(Array.isArray(x) ? { w: x[0], t: x[1] } : x));
-  L.push({ w: 'sys', t: '✓ ' + (k === 'move' ? 'Moving and turning' : k === 'demo' ? 'Demolish' : k === 'gear' ? 'Weapon and armor' : k === 'lead' ? 'Take command' : k === 'camp' ? 'Camp' : k === 'gate' ? 'Gate' : k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
-  if (H.cur === k) { H.head = 0; S.hvShow = null; if (T && T.side && !H.doneK[T.side]) H.cur = T.side; hvHead(); hvRing(); } hvBurst(L);
+  L.push({ w: 'sys', t: '✓ ' + (k === 'move' ? 'Moving and turning' : k === 'demo' ? 'Demolish' : k === 'clean' ? 'Clean-up' : k === 'burn' ? 'Burn pile' : k === 'fever' ? 'Bite fever' : k === 'gear' ? 'Weapon and armor' : k === 'lead' ? 'Take command' : k === 'camp' ? 'Camp' : k === 'gate' ? 'Gate' : k === 'start' ? 'Water' : k === 'fight' ? 'First blood' : k) + (gift ? ' · ' + gift : '') });
+  if (H.cur === k) { H.head = 0; S.hvShow = null; if (T && T.side && !H.doneK[T.side]) H.cur = T.side; if (T && T.aside && H.under && !H.doneK[H.under]) { H.cur = H.under; H.head = H.underHd ? 1 : 0; } if (T && T.aside) H.under = null; hvHead(); hvRing(); } hvBurst(L);
 }
 /* 3D.539: Day 2, the four answer the choice of the run (S.story.bittenMan, 'left' or 'helped', set by the opening; unset: neither is sent). Marcus answers Lena. */
 const HV_ECHO = { left: [['Ben', 'I keep thinking about that man we left on the road.'], ['Ben', 'I know we had to. I just feel bad.'], ['Amy', "So do I, Ben. I don't think that goes away."], ['Marcus', "If we'd stopped, we'd all be dead. Come and get some breakfast."]],
@@ -7031,7 +7037,7 @@ function firstGift(k) { const g = FIRST_GIFTS[k]; S.gifts = S.gifts || {}; if (!
   note('important', '🎁 ' + g.line.charAt(0).toUpperCase() + g.line.slice(1), { log: 'A gift for the goal: ' + g.line + (g.item ? ' (in the stash).' : '.') }); return g.line; }
 function guideProgress() {
   const g = GUIDE[S.guide || 0]; if (!g || !g.done()) return;
-  S.mat += g.parts; S.wood = Math.min(matCap(), (S.wood || 0) + g.parts * 2); renownGain(g.ren, g.name); SFX('reward'); const gift = firstGift(g.name); if (phoneOn() && S.hv) hvDone(g.name, gift); banner('✔ GOAL COMPLETE · ' + g.name.toUpperCase() + (gift ? ' · 🎁' : '')); questFlash(); say(`Goal complete: ${g.name} (+${g.parts} scrap).`, true);
+  S.mat += g.parts; S.wood = Math.min(matCap(), (S.wood || 0) + g.parts * 2); renownGain(g.ren, g.name); SFX('reward'); const gift = firstGift(g.name); if (phoneOn() && S.hv) hvDone(g.name, gift, !!S.guideW);   /* met before it was asked for: no thanks for it in the chat */ banner('✔ GOAL COMPLETE · ' + g.name.toUpperCase() + (gift ? ' · 🎁' : '')); questFlash(); say(`Goal complete: ${g.name} (+${g.parts} scrap).`, true);
   S.guide = (S.guide || 0) + 1; if (S.guide < GUIDE.length && !GUIDE[S.guide].done()) guideIntro(); else if (S.guide >= GUIDE.length) { say('All guide goals done — missions from here on.'); beginMission(); }
   ui();
 }
@@ -7270,7 +7276,7 @@ function stageCheck() { if (S.stage === 1 && S.kills >= 3 && !lesHold()) { S.sta
    Skip puts the ask back on the chat head (Show me as before). Each ask teaches once (S.lesK). Tips off or the chat off: no lessons.
    Under a webdriver (the tests) lessons are off unless window.ZH_LES = 1. Check: tools/qa/lesson_check.js */
 const lesOn = () => !!LES && (!LES.run || !!LES.end);   /* the clock stops; not while the lesson's fight is on (LES.run) */
-const LES_OWN = ['move', 'demo', 'gear', 'lead'];   /* lessons that are not a building or Explore */
+const LES_OWN = ['move', 'demo', 'gear', 'lead', 'clean', 'burn', 'fever'];   /* lessons that are not a building or Explore */
 const lesB = (k) => { if (LES_OWN.includes(k)) return k; const T = HV[k]; return T && T.show && T.show[0] === 'build' && T.show[1] ? T.show[1] : T && T.show && T.show[0] === 'explore' ? 'explore' : null; };   /* 17 Dec (owner: "tutorial is needed for the explore"): Explore is taught the same way */
 const lesExp = () => LES && LES.b === 'explore';
 const lesLead = () => { leadsTidy(); const L = (S.leads || []).find((l) => VM_P[l.dest] && EXP_DEFS[l.dest] && !expLocked(l.dest)); return L || null; };
@@ -7285,18 +7291,20 @@ function lesCan() {
   if (k === 'demo' && !world.buildings.length) return null;
   if (k === 'gear' && !(lesFighter() && (S.inv || {}).bat && S.inv.jacket)) return null;
   if (k === 'lead') { lesHorde(); if (!cmdCan() || !S.z.some((z) => z.tut && z.hp > 0) || S.z.some((z) => z.tut && z.mode === 'appear')) return null; }   /* they have to be up and on their feet first */
+  if (LES_X[k] && !LES_X[k].can()) return null;
   if (lesB(k) === 'explore' && (S.trip || !lesLead())) return null;   /* a trip needs a lead on the map: the lesson waits for one */
   return k;
 }
 function lesTick() {
   if (LES) { lesDraw(); return; }
   const k = lesCan(); if (!k) return;
-  LES = { k, b: lesB(k) }; if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; } if (k === 'gear') { LES.tb = lesFighter(); uTab = 'stats'; centerOn(LES.tb.w.x, LES.tb.w.y); } if (k === 'lead') LES.z = S.z.filter((z) => z.tut && z.hp > 0); if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
+  LES = { k, b: lesB(k) }; if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; } if (k === 'gear') { LES.tb = lesFighter(); uTab = 'stats'; centerOn(LES.tb.w.x, LES.tb.w.y); } if (k === 'lead') LES.z = S.z.filter((z) => z.tut && z.hp > 0); if (LES_X[k]) LES_X[k].go(); if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
   endBuildMode(true); closeP(); if (typeof SFX === 'function') SFX('pop'); lesDraw();
 }
 function lesStop(skip) {
   const L = LES; LES = null; ['lesCard', 'lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
-  if (!L) return; if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if (L.k === 'gear') { closeP(); if (!skip) lesGearRest(); } if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k);
+  if (!L) return; if (L.b === 'demo' && sel && sel.kind === 'demolish') endBuildMode(true); (S.lesK = S.lesK || {})[L.k] = 1; if (L.k === 'gear' || LES_X[L.k]) closeP(); if (L.k === 'gear' && !skip) lesGearRest(); if (!skip && (LES_OWN.includes(L.k) || L.k === 'gate')) hvDone(L.k); lesNow();
+  if (skip && HV[L.k] && HV[L.k].aside) hvDone(L.k, null, true);   /* skipped: the goal it sat beside comes back; how? stays in Messages */
   if (skip) { const H = S.hv; if (H && H.cur === L.k && !(H.doneK || {})[L.k]) { H.head = 1; hvHead(); } }
   saveGame();
 }
@@ -7335,6 +7343,7 @@ function lesStep() {   /* [n, of, words, the element or a {x, y, w, h} box to ri
   }
   if (LES.b === 'gear') return lesGearStep();
   if (LES.b === 'lead') return lesLeadStep();
+  if (LES_X[LES.b]) return LES_X[LES.b].step();
   if (lesWall()) {
     if (sel && sel.kind === 'wall') return edgePlan.size ? [4, 4, 'Tap Confirm', $('yesBuild')] : [3, 4, LES.b === 'wall:gate' ? 'Tap a piece of the fence for the gate' : 'Tap a line by the fence', null, 1];
     if (lesPanel() && $('bMain')) { const t = hvBuildTile(LES.b); if (t) return [2, 4, `Tap ${nm}`, t]; const f = hvBuildFold(LES.b); return [2, 4, `Tap ${nm}`, f && $('ib').querySelector(`[data-chip="${f}"]`)]; }
@@ -7351,7 +7360,7 @@ function lesStep() {   /* [n, of, words, the element or a {x, y, w, h} box to ri
 }
 function lesDraw() {
   if (!LES) return; const T = HV[LES.k]; let c = $('lesCard'); if (!c) { c = document.createElement('div'); c.id = 'lesCard'; document.body.appendChild(c); } c.dataset.k = LES.k;
-  const hide = cardOpen(); c.style.display = hide ? 'none' : ''; { const r0 = $('lesRing'); if (r0) r0.style.display = hide ? 'none' : ''; } if (hide) return;   /* a card on top: the lesson waits under it */
+  const hide = lesCardUp(); c.style.display = hide ? 'none' : ''; { const r0 = $('lesRing'); if (r0) r0.style.display = hide ? 'none' : ''; } if (hide) return;   /* a card on top: the lesson waits under it */
   if (LES.end) {
     const sig = 'end'; ['lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
     if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = 'end';
@@ -7360,11 +7369,12 @@ function lesDraw() {
     return;
   }
   const [n, of, words, tg, map] = lesStep(), sig = `${n}|${words}`; if (LES.end) return;   /* the step itself can end the lesson (Demolish: Done) */
-  if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = '';
+  if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = LES.low ? 'low' : '';
     c.innerHTML = `<div class="lsTop">${hvFace(T.who, 34)}<span class="lsAsk">${esc(T.who)}: ${esc(T.t)}</span><button id="lesSkip">Skip</button></div><div class="lsStep"><span class="lsN">${n}/${of}</span><b>${esc(words)}</b></div>${LES.run ? '<div class="lsSub">Tap the next zombie to send them at it.</div>' : ''}<div class="lsDots">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'd' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
     $('lesSkip').onclick = () => { endBuildMode(true); closeP(); lesStop(true); }; }
   if (map && n === 4 && !lesWall() && !lesTool() && LES.spot && !LES.cen) { LES.cen = 1; const d = DEFS[LES.b]; centerOn(LES.spot.x + d.w / 2, LES.spot.y + d.h / 2); }
   if ((n === 2 || LES.b === 'gear') && tg && tg.scrollIntoView && LES.sc !== sig) { LES.sc = sig; tg.scrollIntoView({ block: LES.b === 'gear' ? 'center' : 'nearest' }); }
+  if (LES_X[LES.b] && lesPanel() && tg && tg.scrollIntoView && (LES.scN || 0) < 20) { const a = tg.getBoundingClientRect(); if (a.top < c.getBoundingClientRect().bottom || a.bottom > innerHeight - 8) { LES.scN = (LES.scN || 0) + 1; tg.scrollIntoView({ block: 'center' }); } }   /* the ringed thing always shows, also after the page redraws itself */
   const q = tg && (tg.getBoundingClientRect ? tg.getBoundingClientRect() : { left: tg.x, top: tg.y, width: tg.w, height: tg.h });
   LES.box = q && q.width ? q : null; LES.map = !!map; LES.el = tg && tg.getBoundingClientRect ? tg : null;
   let r = $('lesRing'); if (!LES.box) { if (r) r.remove(); return; }
@@ -7373,13 +7383,13 @@ function lesDraw() {
   Object.assign(r.style, { left: q.left - 5 + 'px', top: q.top - 5 + 'px', width: q.width + 10 + 'px', height: q.height + 10 + 'px' });
 }
 function lesGate(e) {   /* while a lesson is on, only the ringed thing (or the map, on the map step) and the coach card take a tap */
-  if (!LES || !e.isTrusted && !window.ZH_LES_GATE || cardOpen()) return; const t = e.target; if (t && t.closest && t.closest('#lesCard')) return;
+  if (!LES || !e.isTrusted && !window.ZH_LES_GATE || lesCardUp()) return; const t = e.target; if (t && t.closest && t.closest('#lesCard')) return;
   if (LES.end) { e.stopPropagation(); e.preventDefault(); return; }
   if ((LES.map && (t === cv || t.tagName === 'CANVAS')) || (sel && t && t.closest && t.closest('#confirmBar'))) return;   /* placing: the map step takes the map; the bar (Build, Confirm, Cancel) always works */
   if (LES.run && t && t.closest && t.closest('#cmdPanel, #cmdPill')) return;   /* the lesson's fight: the whole command bar works */
-  if (LES.el && t && LES.el.contains && LES.el.contains(t)) return;
+  if (!LES.look && LES.el && t && LES.el.contains && LES.el.contains(t)) return;
   const b = LES.box, pt = e.touches ? e.touches[0] || e.changedTouches && e.changedTouches[0] : e, x = pt && pt.clientX, y = pt && pt.clientY;
-  if (b && x != null && x >= b.left - 6 && x <= b.left + b.width + 6 && y >= b.top - 6 && y <= b.top + b.height + 6) return;
+  if (b && x != null && x >= b.left - 6 && x <= b.left + b.width + 6 && y >= b.top - 6 && y <= b.top + b.height + 6) { if (LES.look && e.type === 'click') { e.stopPropagation(); e.preventDefault(); lesPlaced(); } return; }   /* LES.look: something to read, a tap on it goes on */
   e.stopPropagation(); e.preventDefault();
 }
 if (typeof window !== 'undefined') { ['pointerdown', 'pointerup', 'click', 'touchstart'].forEach((ev) => window.addEventListener(ev, lesGate, { capture: true, passive: false })); setInterval(lesTick, 250); }
@@ -7410,7 +7420,8 @@ function lesFoot(b) { if (!b) return null; const pts = [project(b.x, b.y), proje
    runs for the fight itself (LES.run) and the last card comes when all five are down. The goal "Defeat 3 Walkers" waits for the lesson (lesHold), and the
    old first-fight text is only sent when the lessons are off or two days have gone by. Check: tools/qa/combat_lesson_check.js */
 const LES_HORDE = 5;
-const LES_END = { gear: ['Armed and ready', 'New gear goes to the stash. Tap anyone, then Gear, to change what they wear.'], lead: ["That's Take command", 'The red button comes up at every attack. With nobody leading, they fight on their own.'] };
+const LES_END = { gear: ['Armed and ready', 'New gear goes to the stash. Tap anyone, then Gear, to change what they wear.'], lead: ["That's Take command", 'The red button comes up at every attack. With nobody leading, they fight on their own.'],
+  clean: ['On their way', 'They search the bodies, then take them to the ring of stones outside the fence.'], burn: ['Up in smoke', 'Everyone feels better once they are burned. Forget, and somebody lights it the next evening.'], get fever() { return LES && LES.none ? ['Three days in bed', 'A jar of pickles breaks the fever overnight. Greenwater has them, once they like you. Medicine helps the odds.'] : LES && LES.med ? ['Medicine given', 'It helps, but it does not break the fever. A jar of pickles does; Greenwater has them.'] : ['Pickles given', 'The fever should break by morning. Greenwater has more, once they like you.']; } };
 const lesHold = () => lesOK() && S.stage === 1 && !!S.tut && !S.tut.fight && !lesDoneK('lead') && S.day <= (S.tut.d1 || S.day) + 2;   /* two days at most: a lesson that cannot start never holds the town back */
 const lesFighter = () => { const L = cmdFighters().filter((q) => !insideBuilding(q) && !(q.eq && q.eq.weapon === 'bat')); return L.find((q) => q.job === 'Guard') || L[0] || null; };
 function lesGearGift() { S.gifts = S.gifts || {}; S.gifts.walkers = 1; stashAdd('bat', 2); stashAdd('jacket', 2); }
@@ -7445,6 +7456,65 @@ function lesLeadStep() {   /* Take command, All, a zombie, then the fight */
   const P = $('cmdPanel'); if (!cmdSel().length) return F.length > 1 ? [2, 4, F.length === 2 ? 'Tap All to pick both' : 'Tap All to pick them', P && P.querySelector('[data-c="all"]')] : [2, 4, `Tap ${F[0] ? F[0].name.split(' ')[0] : 'your fighter'}`, P && P.querySelector('[data-c^="team:"]')];
   const m = F[0].w, z = LES.tz && LES.tz.hp > 0 ? LES.tz : (LES.tz = left.sort((a, b) => dist(a.w, m) - dist(b.w, m))[0]); if (!LES.cen) { LES.cen = 1; centerOn(z.w.x, z.w.y); }
   return [3, 4, 'Tap a zombie to attack it', lesBody(z), 1];
+}
+/* ---------------- 24 Dec: the lessons, spread out (owner: "start step by step lessions try to scatter the tutorial a bit so the player doesn't feel overbearing") ----------------
+   One new thing at a time. After an ask or a lesson nothing new is taught for a few game hours (lesRest): 2 before the gear, 1 before the first fight, LES_GAP before each
+   goal and each extra. Never at night and never in an attack (three zombies or more in the town). The extras (lesExtra) are asked beside the goal (HV: aside), at most one a day:
+   the gate after the fence, the clean-up from day 2 on the first morning bodies are left lying, moving a building and Demolish on later days.
+   Two do not count as the day's extra: lighting the pile (it ends the clean-up of that day) and bite fever (somebody is sick now).
+   What the player has already done by hand is never taught (lesKnow). Tips off, the chat off, the older looks: no lessons, and the goals come one after another as before.
+   Check: tools/qa/spread_lesson_check.js */
+const LES_GAP = 4;
+const lesHour = () => S.day * 24 + (S.hour || 0);
+const lesNow = () => { S.lesAt = lesHour(); };
+const lesCalm = () => S.hour >= 6 && S.hour < 20 && S.z.filter((z) => z.hp > 0 && !z.zoo && !z.human && Wd.inTown(Math.floor(z.w.x), Math.floor(z.w.y))).length < 3;   /* a stray or two wander through an open town all day: they hold nothing back */
+const lesRest = (h) => { const d = S.lesAt == null ? h : lesHour() - S.lesAt; return !LES && lesCalm() && (d >= h || d < 0); };
+const lesPile = () => cardOpen() && !!curEv && !!curEv.pile;
+const lesCardUp = () => cardOpen() && !(LES && LES.b === 'burn' && !LES.end && lesPile());   /* a card on top hides the lesson; the burn pile's own card is a step of it */
+function lesKnow(k, how) {   /* the player has just done what lesson k teaches */
+  if (LES && LES.k === k) { if (k === 'fever') LES.med = how === 'med'; lesPlaced(); return; }
+  (S.lesK = S.lesK || {})[k] = 1; const H = S.hv; if (H && H.cur === k) hvDone(k);
+}
+const lesPillT = () => { const b = $('cleanPill'); return (b && b.dataset.t) || ''; };   /* not its text: the emoji is swapped for a drawn icon */
+const lesSick = () => S.sv.find((q) => q.fever && q.hp > 0 && !q.fever.pick && (!q.fever.med || (S.pickles || 0) >= 1)) || null;
+/* can(): is there something to teach it with; go(): as it starts; step(): as lesStep */
+const LES_X = {
+  clean: { can: () => cleanLeft() >= CLEAN.pill && lesPillT().startsWith('🧹') && S.sv.some(canClean), go: () => {},
+    step: () => {
+      const send = lesPanel() && $('clSend'); LES.low = !send; if (!send) { LES.p0 = null; if (lesPanel()) closeP(); return [1, 3, 'Tap Clean up', $('cleanPill')]; }
+      const R = [...$('ib').querySelectorAll('.cuR')], on = R.filter((r) => r.classList.contains('on')), sig = on.map((r) => r.dataset.id).join(); if (LES.p0 == null) { LES.p0 = sig; LES.row = R.findIndex((r) => !r.classList.contains('on')); if (LES.row < 0) LES.row = 0; }
+      if (sig === LES.p0 && R.length > 1) { const add = !R[LES.row].classList.contains('on'); return [2, 3, add ? 'Tap one more to send along' : 'Tap someone to leave them out', R[LES.row]]; }
+      LES.p0 = '-'; return on.length ? [3, 3, `Tap Send ${on.length}`, send] : [2, 3, 'Pick at least one', R[0]];
+    } },
+  burn: { can: () => lesPillT().startsWith('🔥') && !!S.pile && canPay(pileCost()), go: () => {},
+    step: () => {
+      LES.low = true; if (lesPile()) return [2, 2, 'Tap Light it', document.querySelector('#eventModal button[data-i="0"]')];
+      return [1, 2, 'Tap Light the pile', $('cleanPill')];
+    } },
+  fever: { can: () => !!lesSick(), go: () => { LES.tb = lesSick(); LES.none = (S.pickles || 0) < 1 && (S.meds || 0) < 1; uTab = 'stats'; if (!hasApp('people')) appInstall('people'); },
+    step: () => {
+      const u = LES.tb, nm = u.name.split(' ')[0], q = (x) => $('ib').querySelector(x);
+      const row = lesPanel() && q(`.phRow[data-sv="${u.id}"]`); if (row) { LES.look = 0; return [2, 3, `Tap ${nm}`, row]; }   /* first: the last person looked at stays selected behind the People list */
+      if (lesPanel() && selected && selected.ref === u) {
+        if (uTab !== 'stats') return [3, 3, 'Tap Status', q('[data-tab="stats"]')];
+        if (LES.none) { LES.look = 1; return [3, 3, `See what can help ${nm}, then tap it`, q('.fvWrap')]; }
+        const pk = (S.pickles || 0) >= 1; return [3, 3, pk ? 'Give a jar of pickles' : 'No pickles yet. Give medicine', q(`[data-fv="${pk ? 'pick' : 'med'}"]`)];
+      }
+      LES.look = 0;
+      if (lesPanel()) closeP(); return [1, 3, 'Tap People', $('mSurv') && ($('mSurv').querySelector('.dkI') || $('mSurv'))];
+    } },
+};
+function lesExtra() {   /* from tutTick, once the first fight is over */
+  const H = S.hv, T = S.tut; if (!H || S.stage < 2 || cardOpen() || (S.sc && S.sc.cur) || (H.pend || []).length) return;
+  const c = H.cur, open = c && HV[c] && HV[c].aside && !(H.doneK || {})[c];
+  if (open) { if (LES_X[c] && !LES_X[c].can() && lesHour() - (S.lesAt || 0) >= 2) hvDone(c, null, true); else if (!LES_X[c] && lesHour() - (S.lesAt || 0) >= 24) hvDone(c, null, true); return; }   /* the bodies are gone, the fever is over: the ask is put away */
+  const go = (k) => { T[k] = 1; hvSend(k); }, fresh = (k) => !T[k] && !H.sent[k] && !lesDoneK(k);
+  if (fresh('fever') && LES_X.fever.can() && lesRest(1)) return go('fever');
+  if (fresh('burn') && T.clean && LES_X.burn.can() && !cleanLeft() && lesRest(1)) return go('burn');
+  if (fresh('gate') && H.sent['Hold the Line'] && lesDoneK('Hold the Line') && lesRest(1)) { S.lesX = S.day; return go('gate'); }   /* 23 Dec: the gate, after the fence lesson; soon, or nobody gets out */
+  if (S.lesX === S.day || S.day < 2 || !lesRest(LES_GAP)) return;
+  const k = fresh('clean') && LES_X.clean.can() ? 'clean' : S.lesNew && fresh('move') && lesMoveB() ? 'move' : S.lesNew && fresh('demo') && lesDoneK('move') && S.day >= 3 ? 'demo' : null;
+  if (k) { S.lesX = S.day; go(k); }
 }
 /* ---------------- V2.23 missions (10 kinds, scaled by rank) and story events with choices ---------------- */
 const MISSION_DEFS = [
@@ -8350,7 +8420,7 @@ function ui() {
     const ck = $('clock'), h = S.hour, sub = h >= 17 && h < 20 ? `🌙 Night in ${20 - h}h` : isNight() ? `☀ Dawn in ${(30 - h) % 24}h` : '', ph = h === 19 ? 'dusk' : isNight() ? 'night' : '';
     if (ck.dataset.sub !== sub || ck.dataset.ph !== ph) { const re = !ck.dataset.sub !== !sub; ck.dataset.sub = sub; ck.dataset.ph = ph; if (re) requestAnimationFrame(layoutTop); } }
   if (phoneOn()) { stripUpdate(); dockBadges(); liveUpdate(); ccWire(); holdWire(); srWire(); hvHead(); hvRing(); appsDock(); appsTick(); hvPump(); hvEchoTick(); }   /* 3D.383; 3D.393 badges; 3D.395 the live pill; 3D.396 Control Center; 3D.398 press and hold */
-  $('qt').textContent = S.stage === 0 && S.campAt ? 'Set up a camp' : S.stage === 0 ? 'Build a Rain Barrel' : S.stage === 1 ? `Defeat 3 Walkers (${Math.min(S.kills, 3)}/3)` : guideActive() ? `▶ ${GUIDE[S.guide].desc}` : (S.mission ? `${S.mission.name}: ${Math.floor(S.mission.progress)}/${S.mission.goal}` : 'Grow the Haven!');
+  $('qt').textContent = S.stage === 0 && S.campAt ? 'Set up a camp' : S.stage === 0 ? 'Build a Rain Barrel' : S.stage === 1 ? `Defeat 3 Walkers (${Math.min(S.kills, 3)}/3)` : guideActive() ? (S.guideW ? 'Look after the Haven' : `▶ ${GUIDE[S.guide].desc}`) : (S.mission ? `${S.mission.name}: ${Math.floor(S.mission.progress)}/${S.mission.goal}` : 'Grow the Haven!');
 }
 
 /* ---------------- save / load / migration ---------------- */
@@ -11805,6 +11875,7 @@ function feverGive(what, id) { const q = S.sv.find((x) => x.id === id && x.fever
   if (what === 'pick') { if (f.pick) return false; if ((S.pickles || 0) < 1) { say('No pickles. Greenwater sells them once they are warm to you.'); return false; } S.pickles -= 1; f.pick = true; SFX('build'); say(`${q.name.split(' ')[0]} gets a jar of pickles. The fever should break by morning.`); }
   else { if (f.med || f.pick) return false; if ((S.meds || 0) < 1) { say('No medicine.'); return false; } S.meds -= 1; flow('meds', 'Bite fever', -1); f.med = true; SFX('build'); say(`${q.name.split(' ')[0]} gets medicine. It helps. It does not break the fever.`); }
   ui(); return true; }
+function feverHand(what, id) { const ok = feverGive(what, id); if (ok) lesKnow('fever', what); return ok; }   /* the player gave it (not Ben, in the scene) */
 function feverMorning() {   /* once each morning, with the rations */
   for (const q of S.sv.slice()) { const f = q.fever; if (!f || f.day === S.day) continue; f.day = S.day;
     if (f.pick) { feverEnd(q, 'pick'); continue; }
@@ -11818,7 +11889,7 @@ function feverLine(u) { const f = u.fever, ic = (k) => window.ZHIcons ? ZHIcons.
   const can = !f.pick, pk = Math.floor(S.pickles || 0), md = Math.floor(S.meds || 0);
   return `<div class="fvBox"><div class="fvT">${ic('fever')} Bite fever<i>Day ${Math.min(f.d, FEVER.days)} of ${FEVER.days}</i></div><div class="fvBar"><u style="width:${Math.round(Math.min(f.d, FEVER.days) / FEVER.days * 100)}%"></u></div><div class="fvP">In bed. Can't work or fight.</div><div class="fvS">${f.pick ? 'A jar of pickles given. The fever should break by morning.' : f.med ? `Medicine given: 1 in ${Math.round(1 / FEVER.dieMed)} don't wake on the third morning.` : `Without help, 1 in ${Math.round(1 / FEVER.die)} don't wake on the third morning.`}</div></div>`
     + (can ? `<button class="fvB go${pk < 1 ? ' off' : ''}" data-fv="pick" data-id="${u.id}">Give a jar of pickles <small>· you have ${pk}</small></button>` + (f.med ? '' : `<button class="fvB${md < 1 ? ' off' : ''}" data-fv="med" data-id="${u.id}">Give medicine <small>· 1 in ${Math.round(1 / FEVER.dieMed)} instead · you have ${md}</small></button>`) : ''); }
-document.addEventListener('click', (e) => { const t = e.target && e.target.closest && e.target.closest('[data-fv]'); if (!t) return; if (feverGive(t.dataset.fv, isNaN(+t.dataset.id) ? t.dataset.id : +t.dataset.id)) { const n = document.getElementById('phNow'), u = S.sv.find((x) => String(x.id) === String(t.dataset.id)); if (n && u) { const box = n.querySelector('.fvWrap'); if (box) box.innerHTML = feverLine(u); } } });
+document.addEventListener('click', (e) => { const t = e.target && e.target.closest && e.target.closest('[data-fv]'); if (!t) return; if (feverHand(t.dataset.fv, isNaN(+t.dataset.id) ? t.dataset.id : +t.dataset.id)) { const n = document.getElementById('phNow'), u = S.sv.find((x) => String(x.id) === String(t.dataset.id)); if (n && u) { const box = n.querySelector('.fvWrap'); if (box) box.innerHTML = feverLine(u); } } });
 /* ---- Story job 4 (W291; owner, 5 Dec: "Mock up is ok keep the fight worse with someone you know"): getting up after death, and clearing ----
    Every person carries a hidden amount of Freshlock, 0 to 100 (q.fl); the line is at 55. The four start as the story says; newcomers are mostly above the line.
    A day on tins adds 1; a bite adds 15 (pickles that break the fever take it off again); a jar of pickles a day takes off 2; fresh food changes nothing.
@@ -12738,7 +12809,7 @@ function swWire(root) {
     t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
     w.querySelectorAll('.phSwB').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); swAct(+w.dataset.swid, b.dataset.swa); }; }); });
   if (!root._swW) { root._swW = 1; root.addEventListener('pointerdown', (e) => { if (swOpen && !swOpen.contains(e.target)) { swShut(); swJust = true; setTimeout(() => { swJust = false; }, 400); } }, true); }
-  if (!OPTS.swHint) { const f = root.querySelector('.phSw .phSwT'); if (f) { OPTS.swHint = 1; try { saveOpts(); } catch (_) {} setTimeout(() => { f.style.transform = 'translateX(-64px)'; setTimeout(() => { if (!f.closest('.phSw.open')) f.style.transform = ''; }, 700); }, 450); } }
+  if (!OPTS.swHint && !LES) { const f = root.querySelector('.phSw .phSwT'); if (f) { OPTS.swHint = 1; try { saveOpts(); } catch (_) {} setTimeout(() => { f.style.transform = 'translateX(-64px)'; setTimeout(() => { if (!f.closest('.phSw.open')) f.style.transform = ''; }, 700); }, 450); } }
 }
 function swAct(id, k) {
   const s = S.sv.find((x) => x.id === id); if (!s) return;

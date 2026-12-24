@@ -53,7 +53,7 @@ const allChips = async (p) => { const seen = { b: new Set(), w: new Set() }; con
     s = await tapRing(p); const m1 = await menu(p); ok(m1.b.includes('barrel') && !m1.b.includes('farm'), `${n}: now the Rain Barrel is in Build, the Garden Plot still isn't`); await shot(p, n, 'd');
     await p.evaluate(() => { ZH.closeP(); ZH.lesStop(true); });
     /* the gate, after the fence lesson */
-    const g0 = await p.evaluate(() => { const S = ZH.S, H = S.hv; S.stage = 2; S.wood = 99; S.mat = 99; S.tut = Object.assign(S.tut || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, fight: 1 }); S.lesK = Object.assign(S.lesK || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, 'Hold the Line': 1 });
+    const g0 = await p.evaluate(() => { const S = ZH.S, H = S.hv; S.stage = 2; S.lesAt = null; S.hour = 10; S.wood = 99; S.mat = 99; S.tut = Object.assign(S.tut || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, fight: 1 }); S.lesK = Object.assign(S.lesK || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, 'Hold the Line': 1 });
       H.doneK = Object.assign(H.doneK || {}, { start: 1, move: 1, demo: 1, gear: 1, lead: 1, fight: 1 }); H.sent['Hold the Line'] = 1; H.cur = 'Hold the Line'; H.msgs.push({ w: 'Marcus', t: ZH.HV['Hold the Line'].t, k: 'Hold the Line', a: 1 });
       const hq = ZH.hqB(); let e = [...ZH.world.edges.values()].find((q) => q.type === 'wood'); if (!e) { ZH.putEdge('h', hq.x, hq.y + hq.h + 2, 'wood'); ZHWorld.bump(ZH.world); e = [...ZH.world.edges.values()].find((q) => q.type === 'wood'); }
       return { e: e && { s: e.s, x: e.x, y: e.y }, gateIn: false }; });

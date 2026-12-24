@@ -108,6 +108,10 @@
   "starts": "/* ---------------- V2.19 guided goals (one system at a time, then random missions) + event log ---------------- */"
  },
  {
+  "file": "13b-lessons-spread.js",
+  "starts": "/* ---------------- 24 Dec: the lessons, spread out (owner: \"start step by step lessions try to scatter the tutorial a bit so the player doesn't feel overbearing\") ----------------"
+ },
+ {
   "file": "14-missions-events.js",
   "starts": "/* ---------------- V2.23 missions (10 kinds, scaled by rank) and story events with choices ---------------- */"
  },
