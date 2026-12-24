@@ -59,6 +59,9 @@ function placeCamera() {
   cam.updateProjectionMatrix();
 }
 
+// ART STYLE MOCK (24 Dec, review only): ZART.set({ ink, ppl, gnd, tree, col, night, big }) turns each idea on (0..1); all 0 = today's look
+const ART = { ink: { value: 0 }, ppl: { value: 0 }, gnd: { value: 0 }, tree: { value: 0 }, col: { value: 0 }, night: { value: 0 }, glow: { value: 0 } }; let artBig = 0, artRoof = 0;
+window.ZART = { set(o) { for (const k in ART) if (k !== 'glow') ART[k].value = +o[k] || 0; artBig = +o.big || 0; const r = +o.roof || 0; if (r !== artRoof) { artRoof = r; window.ZART.rebuild && window.ZART.rebuild(); } glowNow = -1; nrmSkipT = 0; } };
 // ---------------------------------------------------------------- light
 const hemi = new THREE.HemisphereLight(0xfff4dc, 0x5a5236, 1.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d0, 1.9); sun.castShadow = true;
@@ -106,7 +109,7 @@ function light(h, K = KEYS) {
     const f = Math.max(0, Math.min(1, (h - 6) / 14)), el = .75 + (Math.max(.12, Math.sin(Math.PI * f)) - .75) * dw, az = (f - .5) * 1.7 * dw, bx = -30, bz = 18, L = Math.hypot(bx, bz) * (1.25 - .45 * el);   /* 3D.58 the sun crosses the sky: long shadows morning and evening */
     const k = Math.round(h * 10) / 10; if (k !== sunH) { sunH = k; sun.position.set(MC.x + (bx * Math.cos(az) - bz * Math.sin(az)) / Math.hypot(bx, bz) * L, 22 + 34 * el, MC.z + (bx * Math.sin(az) + bz * Math.cos(az)) / Math.hypot(bx, bz) * L); renderer.shadowMap.needsUpdate = true; } }
   const g = Math.round(num(6) * 50) / 50;
-  if (g !== glowNow) { glowNow = g; winMat.color.set(0x4a3a28).lerp(new THREE.Color(0xffc864), g); poolMat.opacity = .8 * g; lampSprite.opacity = .9 * g; beamMat.opacity = .45 * g; haloMat.opacity = .5 * g; for (const m of charMats) m.emissive.setScalar(m.userData.nightGlow * g); }
+  if (g !== glowNow) { glowNow = g; winMat.color.set(0x4a3a28).lerp(new THREE.Color(0xffc864), g); poolMat.opacity = .8 * g; lampSprite.opacity = .9 * g; beamMat.opacity = .45 * g; haloMat.opacity = .5 * g; ART.glow.value = g; if (ART.night.value) { lampSprite.opacity = .42 * g; poolMat.opacity = .62 * g; } for (const m of charMats) m.emissive.setScalar(m.userData.nightGlow * g); }
 }
 
 // ---------------------------------------------------------------- materials, ink outline
@@ -297,9 +300,9 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
   const gs = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 165, 165, 165, 255, 205, 205, 205, 255, 235, 235, 235, 255, 255, 255, 255, 255]), 5, 1); gs.needsUpdate = true;   /* 3D.30: softer light steps on the ground (the 3-step toon ramp banded the slopes) */
   const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gs });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, RU);
+    Object.assign(sh.uniforms, RU); sh.uniforms.aGnd = ART.gnd;
     sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWP = (modelMatrix * vec4(position, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * normal);');
-    sh.fragmentShader = `varying vec3 vWP; varying vec3 vWN; uniform sampler2D uRoad; uniform vec2 uRO, uRN; uniform float uT; uniform int uRS;
+    sh.fragmentShader = `varying vec3 vWP; varying vec3 vWN; uniform sampler2D uRoad; uniform vec2 uRO, uRN; uniform float uT, aGnd; uniform int uRS;
       vec2 vor(vec2 q){ vec2 i = floor(q), f = fract(q); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(x, y), c = o + vec2(fract(sin(dot(i + o, vec2(127.1, 311.7))) * 43758.5), fract(sin(dot(i + o, vec2(269.5, 183.3))) * 43758.5)) * .8 + .1; float d = length(c - f); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return vec2(d1, d2); }
       float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1., 0.)), f.x), mix(gh(i + vec2(0., 1.)), gh(i + 1.), f.x), f.y); }
@@ -317,7 +320,8 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
         g = mix(g, g * vec3(1.08, 1.06, .97), smoothstep(.72, .90, fleck) * grass);      // sunlit blades (subtle)
         g *= 1. - .08 * (gn(p * 2.2 + 4.) - .5) * (1. - grass);                       // dirt: soft mottling, no specks
         g = mix(g, g * .80, smoothstep(.66, .80, gn(vec2(p.x * 1.6, p.y * 5.) + 11.)) * (1. - grass) * .7);   // ruts
-        ${TERR2 ? `{   /* look study (in the game for everyone since 19 Dec, owner: "The terrain, sure"): grass blades, clover and small flowers, dry bare patches; dirt with cracks, stones and boot prints */
+        vec3 gCalm = g;
+        ${TERR2 ? `if (aGnd < .99) {   /* look study (in the game for everyone since 19 Dec, owner: "The terrain, sure"): grass blades, clover and small flowers, dry bare patches; dirt with cracks, stones and boot prints */
           float bl = gn(vec2(p.x * 26. + p.y * 9., p.y * 26. - p.x * 9.)), bl2 = gn(vec2(p.x * 11. - p.y * 21., p.y * 11. + p.x * 21.) + 5.);
           g *= mix(1., .7 + .55 * bl * bl2, grass); g *= mix(1., .8 + .3 * gn(p * 1.1 + 2.), grass); g = mix(g, g * vec3(.72, .85, .6), grass * smoothstep(.6, .75, gn(p * 5.3 + 1.)) * .7);
           { vec2 q = p * 3.2, ci = floor(q), cf = fract(q); float on = step(.84, gh(ci + 2.)) * grass, dd = length(cf - vec2(gh(ci + 4.), gh(ci + 6.)) * .7 - .15);
@@ -347,6 +351,11 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
             vec3 sc = mix(vec3(.2, .18, .15), vec3(.3, .27, .22), gh(ci + 55.)) * (.75 + .45 * smoothstep(.0, rs, dot(d0, vec2(-.6, .8)) + rs * .4));
             g = mix(g, sc, on * st); }
         }` : ''}
+        if (aGnd > 0.) {   /* art mock: calm ground. Few big soft shapes, the small specks mostly gone, dirt less orange and paler, grass a cooler green */
+          float dirt2 = 1. - grass; vec3 q = gCalm * mix(1., .84 + .3 * gn(vec2(p.x * 9. + p.y * 3., p.y * 14. - p.x * 5.)), grass); float L = dot(q, vec3(.3, .59, .11));
+          vec3 dt = mix(q, L * vec3(1.20, .99, .66), .5) * 1.03; dt = mix(dt, dt * vec3(.86, .87, .9), smoothstep(.42, .62, gf(p * .16 + 41.)) * .55);
+          vec3 gt = mix(q, L * vec3(.70, 1.14, .34), .5) * .92; gt = mix(gt, gt * vec3(.8, .9, .82), smoothstep(.45, .6, gf(p * .3 + 9.)) * .5);
+          g = mix(g, mix(gt, dt, dirt2), aGnd); }
         float rm = texture2D(uRoad, (p / uT - uRO) / uRN).r + (gn(p * 1.7) - .5) * .12;   // wobbly road edge
         float rw = smoothstep(.42, .56, rm), rim = smoothstep(.36, .46, rm) * (1. - smoothstep(.5, .6, rm));
         vec3 road = vec3(.215, .118, .045) * (.85 + .3 * gf(p * 1.3 + 2.));             // packed earth (#7f5f3b, linear), mottled
@@ -565,10 +574,10 @@ const swayCode = (lo, hi) => `
     transformed.x += w * h * h * .03; transformed.z += w * h * h * .018; vShade = clamp((position.y - ${lo.toFixed(2)}) / ${(hi - lo).toFixed(2)}, 0., 1.); }`;
 function swayMats(lo, hi, th, map) {   // the toon material and its outline both bend the same way
   const m = new THREE.MeshToonMaterial(map ? { color: 0xffffff, gradientMap: grad, map, alphaTest: .45, side: THREE.DoubleSide } : { color: 0xffffff, gradientMap: grad });
-  m.onBeforeCompile = (sh) => { sh.uniforms.uTime = SWAY.uTime;
+  m.onBeforeCompile = (sh) => { sh.uniforms.uTime = SWAY.uTime; sh.uniforms.aTree = ART.tree;
     sh.vertexShader = 'uniform float uTime; varying float vShade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + swayCode(lo, hi));
     if (WXT) sh.vertexShader = 'varying vec3 vTP; varying vec3 vTI;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vTP = (instanceMatrix * vec4(position, 1.)).xyz; vTI = instanceMatrix[3].xyz;');
-    sh.fragmentShader = (WXT ? 'varying vec3 vTP; varying vec3 vTI;\n' + DETAIL_GLSL.split('vec3 surfDetail')[0] : '') + 'varying float vShade;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + (WXT
+    sh.fragmentShader = (WXT ? 'varying vec3 vTP; varying vec3 vTI;\n' + DETAIL_GLSL.split('vec3 surfDetail')[0] : '') + 'varying float vShade; uniform float aTree;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  ' + (map ? '' : lo >= .3 ? 'diffuseColor.rgb *= 1. - .5 * aTree;\n' : '') + (WXT
       ? `{ float sh = smoothstep(.0, 1., vShade), cl = dn(vTP * 4.5), id = dh(floor(vTI * 3.) + 7.);   /* weather: sunlit crowns, cool shade underneath, leaf clumps, each tree its own green */
           diffuseColor.rgb *= mix(vec3(.92, 1.04, .86), vec3(1.12, 1.02, .78), id) * mix(vec3(.6, .66, .76), vec3(1.25, 1.2, 1.04), sh) * (.84 + .32 * smoothstep(.35, .75, cl)); }`
       : 'diffuseColor.rgb *= mix(.7, 1.12, vShade);')); };
@@ -577,7 +586,7 @@ function swayMats(lo, hi, th, map) {   // the toon material and its outline both
     sh.vertexShader = 'uniform float uTime; varying float vShade;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${th.toFixed(4)};` + swayCode(lo, hi))
       .replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z += 0.0004 * gl_Position.w;'); };
   const key = lo.toFixed(2) + '_' + hi.toFixed(2) + '_' + th.toFixed(4) + (WXT ? 'w' : '');   /* lo/hi/th are baked into the shader: one program per range (all trees shared the first one) */
-  m.customProgramCacheKey = () => 'sway' + key; hm.customProgramCacheKey = () => 'swayh' + key;
+  m.customProgramCacheKey = () => 'sway' + key + (map ? 'm' : ''); hm.customProgramCacheKey = () => 'swayh' + key;
   return [m, hm];
 }
 function instSway(geo, list, colorFn, th, lo, hi, map) {
@@ -586,7 +595,7 @@ function instSway(geo, list, colorFn, th, lo, hi, map) {
   list.forEach(([x, z, s, r], i) => { m.compose(new THREE.Vector3(x, groundH(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * 6, 0)), new THREE.Vector3(s, s * (.9 + r * .25), s)); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(colorFn(r))); });
   im.castShadow = true; im.receiveShadow = true; scene.add(im);
   if (map) { im.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: .45, side: THREE.DoubleSide });
-    if (LOOK2) { im.userData.cardNrm = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(.5, .5, 1), alphaMap: map, alphaTest: .22, opacity: .5, side: THREE.DoubleSide }); im.layers.enable(5); }   /* look study: the leaves hide the ink lines of what stands behind them */
+    if (LOOK2) { im.userData.cardNrm = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(.5, .5, 1), alphaMap: map, alphaTest: .22, opacity: .5, side: THREE.DoubleSide }); im.userData.cardNrm.onBeforeCompile = (sh) => { sh.uniforms.aTree = ART.tree; sh.uniforms.uTime = SWAY.uTime; sh.vertexShader = 'uniform float uTime, aTree; varying float vShade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 tr0 = transformed;' + swayCode(lo, hi) + '\n transformed = mix(tr0, transformed, aTree);'); sh.fragmentShader = 'uniform float aTree;\n' + sh.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 1. - .75 * aTree;\n}'); }; im.layers.enable(5); }   /* look study: the leaves hide the ink lines of what stands behind them */
     return im; }
   const h = new THREE.InstancedMesh(geo, hm, im.count); h.instanceMatrix = im.instanceMatrix; h.userData.hull = true; h.castShadow = false; h.frustumCulled = false; im.add(h);
   return im;
@@ -1277,7 +1286,11 @@ function buildWalls() {
 // ---------------------------------------------------------------- buildings: one stand-in per type, built for its footprint
 /* owner 19 Dec ("double check the portion and scale of these building in relation to the survivor ... a miniature"): with the new look, walls are 1.3x taller and doors and windows are sized for a survivor 1.1 tall (a door 1.3, windows at chest height) */
 const CAB_K = 1.3, DOOR_H = LOOK2 ? 1.3 : .76, DOOR_W = LOOK2 ? .52 : .4, WIN_Y = LOOK2 ? 1.0 : .72;
+/* art mock: one roof colour per job, so the town can be read from far away */
+const ART_ROOF = (() => { const m = {}, put = (c, ...k) => k.forEach((q) => { m[q] = c; }); put('#94523a', 'cabin', 'stonehouse', 'house', 'inn', 'hq2'); put('#a8843c', 'canteen', 'mess'); put('#4a817c', 'clinic', 'hospital', 'medic'); put('#4d5f70', 'workshop', 'storage', 'warehouse', 'hq3'); put('#5a6b3a', 'armory', 'barracks'); put('#7a4f72', 'school', 'library', 'lounge'); return m; })();
+let artType = '';
 function cabin(P, w, d, roof, o = {}) {
+  if (artRoof && ART_ROOF[artType]) roof = ART_ROOF[artType];
   const H = (o.h || 1.2) * (LOOK2 ? CAB_K : 1), r = .08, n = Math.round(H / (2 * r)), wall = o.wall || ['#7b5232', '#6f4a2c'];
   if (o.plank) P.put(box(w, H, d), wall[0], M4(0, H / 2, 0));
   else for (let i = 0; i < n; i++) {
@@ -2134,7 +2147,7 @@ function syncDoors() {   /* 3D.28: the game's door point (where survivors enter)
     if (P.doorX !== undefined) D.door = [D.w / 2 + P.doorX / T, D.h - .35];
   }
 }
-function makeBuilding(b) {
+function makeBuilding(b) { artType = b.type;
   const g = new THREE.Group(), odd = (b.rot | 0) & 1, w = (odd ? b.h : b.w) * T, d = (odd ? b.w : b.h) * T;
   if (false && b.type === 'medic' && tentScene) {   /* 3D.41: the old Hunyuan tent is retired; the Medical Tent is built from toon parts */
     const t = tentScene.clone(); const s = Math.min(w / 2.2, d / 2.4) * .95; t.scale.setScalar(s); g.add(t);
@@ -2518,7 +2531,7 @@ class Actor {
       const h = this.hist || (this.hist = []); this.ht = (this.ht || 0) + dt; h.push([this.ht, x, z]); while (h.length > 2 && this.ht - h[0][0] > .15) h.shift();
       const v = Math.min(8, Math.hypot(x - this.last.x, z - this.last.z) / dt / scale), span = this.ht - h[0][0], vn = span > .04 ? Math.hypot(x - h[0][1], z - h[0][2]) / span / scale : v;
       this.spd += (v - this.spd) * Math.min(1, dt * 5); this.movT = vn > .07 ? 0 : (this.movT ?? 9) + dt; }   /* 3D.57: slow drifts (.07+) walk too, never glide in the idle pose */   /* 3D.41 movT: time since the body last really moved (raw, no smoothing lag) */   // V3D.20 ground speed (model units / s) for stride matching
-    const gy = groundH(x, z); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale); this.last = { x, z };
+    const gy = groundH(x, z); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale * (1 + artBig)); this.last = { x, z };
     this.sh.position.set(x, gy + .02, z); this.sh.scale.setScalar(scale);
     if (this.beam) { this.beam.position.set(x + Math.sin(this.yaw) * .25, gy + .05, z + Math.cos(this.yaw) * .25); this.beam.rotation.y = this.yaw + Math.PI; this.beam.visible = this.o.visible && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
   }
@@ -3788,15 +3801,15 @@ nrmMat.onBeforeCompile = (sh) => {   /* USE_SKINNING is only defined in the vert
   sh.fragmentShader = 'varying float vSk;\n' + sh.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 1. - .5 * vSk;\n}'); };
 const inkMat = new THREE.ShaderMaterial({
   uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 },
-    r: { value: 1.5 }, dJump: { value: .14 }, nBreak: { value: .5 }, strength: { value: .9 }, ink: { value: new THREE.Color(0x22160f) } },
+    r: { value: 1.5 }, dJump: { value: .14 }, nBreak: { value: .5 }, strength: { value: .9 }, ink: { value: new THREE.Color(0x22160f) }, aInk: ART.ink, aPpl: ART.ppl, aCol: ART.col, aTree: ART.tree, aNight: ART.night, uGlow: ART.glow },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: `uniform sampler2D tCol, tDep, tNrm; uniform vec2 px; uniform float near, far, r, dJump, nBreak, strength; uniform vec3 ink; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tCol, tDep, tNrm; uniform vec2 px; uniform float near, far, r, dJump, nBreak, strength, aInk, aPpl, aCol, aTree, aNight, uGlow; uniform vec3 ink; varying vec2 vUv;
     float D(vec2 u){ return near + texture2D(tDep, u).x * (far - near); }
     vec3 N(vec2 u){ return texture2D(tNrm, u).xyz * 2. - 1.; }
     void main(){
       float c = D(vUv); vec3 nc = N(vUv); float cs = step(.5, length(nc)) * step(.75, texture2D(tNrm, vUv).a);
       float de = 0., ne = 0.;
-      for (int i = 0; i < 8; i++) {
+      if (aInk < .99) for (int i = 0; i < 8; i++) {
         float a = float(i) * 0.785398;
         vec2 o = vec2(cos(a), sin(a)) * r * px;
         float d = D(vUv + o);
@@ -3805,8 +3818,22 @@ const inkMat = new THREE.ShaderMaterial({
         ne = max(ne, (1. - dot(nc, n)) * step(abs(d - c), 0.6) * solid * cs);   // a crease inside one solid surface
       }
       float e = max(smoothstep(dJump, dJump * 1.8, de), smoothstep(nBreak, nBreak * 1.6, ne));
-      vec4 col = texture2D(tCol, vUv);
-      gl_FragColor = vec4(mix(col.rgb, ink, e * strength), 1.);
+      vec4 col = texture2D(tCol, vUv); float me = texture2D(tNrm, vUv).a, solid0 = step(.5, length(nc));
+      float isP = solid0 * step(.35, me) * step(me, .75), isL = solid0 * step(me, .35); vec3 lineC = ink; float str = strength;
+      if (aInk > 0.) {   /* art mock: the line is the share of a 12-point ring that lies across an edge, so it fades over a pixel instead of ending in steps; inside corners are thinner and lighter; people get the full dark line */
+        float fo = 0., fc = 0., pn = isP;
+        for (int i = 0; i < 12; i++) { float a = float(i) * .523599 + .13; vec2 o = vec2(cos(a), sin(a)) * r * 1.08 * px, u = vUv + o; float d = D(u); vec4 t = texture2D(tNrm, u); vec3 n = t.xyz * 2. - 1.; float so = step(.5, length(n));
+          float leaf = isL * so * step(t.a, .35), q = d - c, near2 = q < 0. ? so : solid0 * .0;
+          fo += smoothstep(dJump, dJump * 1.8, abs(q)) * near2 * (1. - leaf); fc += smoothstep(nBreak, nBreak * 1.6, 1. - dot(nc, n)) * step(abs(q), .6) * so * cs;
+          if (q < -.05) pn = max(pn, so * step(.35, t.a) * step(t.a, .75)); }
+        fo /= 12.; fc /= 12.; float e2 = max(smoothstep(.03, .27, fo) * mix(.86, 1., pn), smoothstep(.06, .4, fc) * .6);
+        e = mix(e, e2, aInk); lineC = mix(ink, mix(col.rgb * .22, ink, max(pn, .45)), aInk); str = mix(strength, .95, aInk); }
+      if (aPpl > 0. && isP > .5) {   /* art mock: people and zombies stand off the ground: a little brighter, and a thin light along the edge that faces the sun */
+        float rim = pow(clamp(1. - nc.z, 0., 1.), 1.6) * smoothstep(-.1, .8, dot(normalize(nc.xy + 1e-4), normalize(vec2(-.55, .85))));
+        float L = dot(col.rgb, vec3(.3, .59, .11)); vec3 cc = mix(vec3(L), col.rgb, 1.04) * mix(1.16, 1.32, uGlow) + .01; cc += rim * mix(vec3(.22, .19, .14), vec3(.18, .24, .36), uGlow) * (.45 + L); col.rgb = mix(col.rgb, cc, aPpl); }
+      if (aCol > 0.) {   /* art mock: cool shade, warm light, a little more contrast */
+        float L = dot(col.rgb, vec3(.3, .59, .11)); float sh = 1. - smoothstep(.0, .22, L); vec3 cc = col.rgb * mix(vec3(1.05, 1.02, .98), vec3(.86, .97, 1.2), sh); cc = mix(cc, cc * cc * (3. - 2. * cc) * 1.05, .18) * 1.06; col.rgb = mix(col.rgb, cc, aCol); }
+      gl_FragColor = vec4(mix(col.rgb, lineC, e * str), 1.);
       #include <colorspace_fragment>
     }`,
   depthTest: false, depthWrite: false,
@@ -4508,7 +4535,7 @@ function frame() {
   _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   if (cullForest()) renderer.shadowMap.needsUpdate = true;
   zCount = G.S.z.length;
-  const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
+  const sp = G.simSpeed ? G.simSpeed() : 1, adt = window.ZART_FREEZE || G.paused && G.paused() ? 0 : dt * sp;
   syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
   hideOff(); if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } showOff();
   frames++; fpsT += dt;
@@ -4712,6 +4739,8 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; hideOff(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { showOff(); } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', 0.62); } catch (e) { return null; }
 }
+window.ZART.bench = () => { const g = renderer.getContext(), t = performance.now(); renderInk(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); return performance.now() - t; };   /* review only: one full frame drawn and waited for */
+window.ZART.rebuild = () => { for (const v of bGroups.values()) v.key = ''; };
 window.ZH3D = { gates: () => gateList.map((o) => ({ s: o.v ? 'v' : 'h', x: o.x, y: o.y, a: o.m.a, leaves: o.leaves.map((l) => l.g.rotation.y) })),   /* tools/qa/gate_swing_check.js: a > 0 is swung towards +x or +y */ efence: () => ({ shown: !!(efMesh && efMesh.visible), pieces: new Set(efPcs.map((p) => p.o)).size, meshes: scene.children.filter((o) => o.material === efMat).length, flashing: efMesh ? new Set(efPcs.filter((p) => EF_U.uT.value - efMesh.geometry.attributes.aZap.array[p.at] < .7).map((p) => p.o)).size : 0 }),   /* 22 Dec: tools/qa/efence_look_check.js */ actorOf: (o) => zeds.get(o) || people.get(o) || null, petShown: (s) => pets.has(s), petActor: (s) => pets.get(s) || null,   /* 21 Dec: the 3D pet dog (the 2D one is skipped for it) */   /* overnight 20 Dec: test hook, a zombie's or a person's 3D body (the polish check measures the bosses' height) */ headBrow: (k) => HEADS[k] && HEADS[k].brow, blood: () => { const by = bloodSets.map((st) => st.list.length); return { n: bloodN, by, drying: bloodSets.reduce((t, st) => t + st.list.filter((b) => b.dry !== null).length, 0), shown: bloodSets[0].m.visible, gore: SURF_U.uGore.value }; }, bloodPut: (x, y, k, s) => bloodPut(x, y, k, s), rt: () => lieClock, lying: () => ({ n: lying.length, sinking: sinking.length, dying: dead.size, frozen: lying.filter((a) => a.parts.length).length, pile: pileActs.length, cart: cartN, fire: !!(pileG && pileG.userData.f2) }), info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), zPin: (z, clip, t) => { const a = zeds.get(z); if (!a) return false; a.pin = clip ? { c: clip, t } : null; return true; }, sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, speed: SPEED, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => ARMOR3D_DONE || !CHAR_V2, wModel: (id) => WMODEL[id] || null, pickBuilding, bossModel, zWhen: (zt) => Promise.all((ZVAR[zt] || [zt]).filter((k) => ZMODEL[k]).map((k) => zLoad(k) || Promise.resolve())), zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, bview: buildingView, bbox: () => [...bGroups].map(([b, v]) => { const bb = new THREE.Box3().setFromObject(v.g); return { t: b.type, w: b.w, h: b.h, x0: bb.min.x - b.x * T, x1: bb.max.x - (b.x + b.w) * T, z0: bb.min.z - b.y * T, z1: bb.max.z - (b.y + b.h) * T, top: bb.max.y }; }), snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
 /* test hook for tools/qa/swing_check.js: pose a survivor at moments of a swing (with the corrected or the original arm keys) and give the right hand, head and wind-up moment */
 window.ZH3D.swingSet = (orig) => { for (const v of Object.values((window.ZH_SWINGFIX && window.ZH_SWINGFIX.orig) || {})) v.tr.values.set(orig ? v.o : v.n); };
