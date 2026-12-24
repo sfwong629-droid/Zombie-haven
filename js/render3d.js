@@ -2471,7 +2471,7 @@ class Actor {
     this.mixer = new THREE.AnimationMixer(this.o); this.acts = {}; for (const c of src.animations) this.acts[c.name] = this.mixer.clipAction(c);
     this.fing = []; if (src.m3) this.o.traverse((n) => { if (n.isBone && /^fingers\.?[LR]$/.test(n.name)) this.fing.push([n, n.quaternion.clone()]); });   /* 3D.107 the original male's finger bones */
     this.cur = null; this.name = ''; this.weapon = undefined; this.armor = undefined; this.yaw = 0; this.last = null; this.acc = 0; this.lite = lite; this.spd = 0;
-    this.sh = new THREE.Mesh(blobG, blobM); scene.add(this.sh);
+    this.sh = new THREE.Mesh(blobG, blobM); scene.add(this.sh); nrmSkipT = 0;   /* a new body's foot shadow is left out of the ink pass at once (it had a ring drawn round it for up to 20 frames) */
     if (faces) { this.beam = new THREE.Mesh(beamG, beamMat); this.beam.renderOrder = 2; this.halo = new THREE.Mesh(poolG, haloMat); this.halo.scale.set(1.7, 1, 1.7); this.halo.renderOrder = 2; this.beam.add(this.halo); this.halo.position.z = -.25; scene.add(this.beam); }   // survivors carry a flashlight at night
   }
   play(name, once = false, restart = false) {
@@ -2520,10 +2520,10 @@ const OWN_TOPS = { Farmer: [['#d3a32f', 'short'], ['#b8622c', 'long'], ['#d8c07a
   Guard: [['#66763f', 'long'], ['#7d8a55', 'short'], ['#566238', 'long']], Engineer: [['#3f73ab', 'long'], ['#d5752c', 'short'], ['#5d8fc4', 'short']], Mechanic: [['#3f73ab', 'long'], ['#5d8fc4', 'short']], Scavenger: [['#8d5b3b', 'long'], ['#a98a63', 'short', 'hoop', '#6b4a33'], ['#7a6a55', 'long']],
   'Police Officer': [['#35558c', 'long'], ['#4a6fae', 'short']], SWAT: [['#30353d', 'long']], Raider: [['#4b3a35', 'none'], ['#3b3b40', 'none'], ['#5a3c2c', 'none']], Civilian: [['#b5443a', 'short'], ['#7a5a94', 'long'], ['#e6e0d2', 'short', 'hoop', '#3f6a94'], ['#c9698a', 'short'], ['#4f8f6a', 'long'], ['#d8d2c4', 'long']] };
 const OWN_LEGS = { Guard: ['#3d4231', '#4b4534'], Medic: ['#2b7f79', '#4a5a66'], Cook: ['#46464e', '#5a4a3e'], Raider: ['#2b292c', '#3a3029'], SWAT: ['#22262c'], 'Police Officer': ['#222d47'] }, LEGS_ANY = ['#3f5d80', '#5b4a38', '#7a6c4e', '#39424e'], FEET_ANY = ['#6b4327', '#3a3230', '#8a6238'];
-const OWN_FOUNDER = { Marcus: { top: '#2f7d3f', sleeve: 'short', legs: '#3f5d80', foot: '#6b4327' }, Lena: { top: '#e8b84a', sleeve: 'short', legs: '#3f5d80', foot: '#6b4327' }, Ben: { top: '#e6e0d2', sleeve: 'long', pat: 'hoop', pat2: '#3f73ab', legs: '#5b4a38', foot: '#3a3230' }, Amy: { top: '#a8405a', sleeve: 'long', legs: '#39424e', foot: '#6b4327' } };
+const OWN_FOUNDER = { Marcus: { top: '#2f7d3f', sleeve: 'short', legs: '#3f5d80', foot: '#6b4327', waist: .53 }, Lena: { top: '#e8b84a', sleeve: 'short', legs: '#3f5d80', foot: '#6b4327', waist: .53 }, Ben: { top: '#e6e0d2', sleeve: 'long', pat: 'hoop', pat2: '#3f73ab', legs: '#5b4a38', foot: '#3a3230', waist: .53 }, Amy: { top: '#a8405a', sleeve: 'long', legs: '#39424e', foot: '#6b4327', waist: .53 } };
 function ownClothes(s) {   /* the painted clothes of a person who wears no outfit: an id in PAINT3D */
   const r = Math.imul((s.id || 1) + 71, 2654435761) >>> 0, fk = founderOf(s), job = OWN_TOPS[s.job] ? s.job : 'Civilian', T = OWN_TOPS[job], L = OWN_LEGS[job] || LEGS_ANY, i = r % T.length, j = (r >>> 6) % L.length, k = (r >>> 12) % FEET_ANY.length, id = fk ? 'own_' + fk : 'own_' + job + i + j + k;
-  if (!PAINT3D[id]) { const t = T[i]; PAINT3D[id] = fk ? OWN_FOUNDER[fk] : { top: t[0], sleeve: t[1], pat: t[2], pat2: t[3], legs: L[j], foot: FEET_ANY[k] }; } return id; }
+  if (!PAINT3D[id]) { const t = T[i]; PAINT3D[id] = fk ? OWN_FOUNDER[fk] : { top: t[0], sleeve: t[1], pat: t[2], pat2: t[3], legs: L[j], foot: FEET_ANY[k], waist: .53 }; } return id; }
 const HATS_ON = false;
 const HEAD = { x: .004, z: -.02, top: 1.14, r: .245 };
 function hatFor(job) {
@@ -2597,7 +2597,7 @@ function figHat(a, job) {
   const sk = a.fhead.skeleton, bi = sk.bones.indexOf(head), im = sk.boneInverses[bi]; h.matrix.copy(im); h.matrixAutoUpdate = false; h.matrixWorldNeedsUpdate = true; head.add(h); a.hat = h; figHair(a, H.tuck); return true;
 }
 /* heads up: people who stand, talk, walk or hold a weapon look ahead instead of at their feet. The turn is added to the clip's own head keys once, so it costs nothing while playing */
-const LOOK_AHEAD = { idle: 8, talk: 6, wave: 8, cheer: 10, walk: 4, walk_f: 4, jog: 4, melee_hold_idle: 3, melee_hold_walk: 2, gun_hold_idle: 3, gun_hold_walk: 2, carry_idle: 4, carry_walk: 3, melee2h_hold_idle: 3, spear_hold_idle: 2, sit: 4, sit_f: 4, melee_hold_jog: 2, gun_hold_jog: 2 }, HEADK = [];
+const LOOK_AHEAD = { idle: 17, talk: 15, wave: 15, cheer: 15, walk: 8, walk_f: 8, jog: 4, melee_hold_idle: 10, melee_hold_walk: 6, gun_hold_idle: 10, gun_hold_walk: 6, carry_idle: 10, carry_walk: 6, melee2h_hold_idle: 10, spear_hold_idle: 8, sit: 14, sit_f: 14, melee_hold_jog: 2, gun_hold_jog: 2 }, HEADK = [];
 let headKDone = false;
 function headUp(on) {
   if (!headKDone && on && MALE && MALE.v2) { headKDone = true; for (const src of [MALE, FEMALE3D]) { if (!src) continue; const o = SkeletonUtils.clone(src.scene), mx = new THREE.AnimationMixer(o), B = {}; o.traverse((n) => { if (n.isBone) B[n.name] = n; }); o.updateMatrixWorld(true); const q0 = B.head.getWorldQuaternion(new THREE.Quaternion()), fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(q0.clone().invert());
@@ -2606,7 +2606,7 @@ function headUp(on) {
   for (const h of HEADK) if (h.tr) h.tr.values.set(on ? h.v1 : h.v0);
 }
 /* clearer weapons: thin blades, clubs and handguns thicker and a little longer about the grip */
-const GUNS = new Set(['pistol', 'revolver', 'magnum', 'smg', 'bow']), FAT = { knife: [2, 1.9, 1.35], machete: [2, 1.6, 1.12], katana: [2.1, 1.5, 1], golf: [1.9, 1.5, 1], cleaver: [2, 1.5, 1.25], hatchet: [1.6, 1.4, 1.2], crowbar: [1.7, 1.6, 1.05], pipe: [1.4, 1.4, 1.05], pistol: [1.6, 1.4, 1.5], revolver: [1.6, 1.4, 1.5], magnum: [1.6, 1.4, 1.5], smg: [1.35, 1.2, 1.2], spear: [1.4, 1.4, 1], bow: [1.8, 1, 1], sledge: [1.25, 1.25, 1], axe: [1.35, 1.25, 1], roadsign: [1.2, 1.2, 1], shovel: [1.35, 1.35, 1] };
+const GUNS = new Set(['pistol', 'revolver', 'magnum', 'smg', 'bow']), FAT = { knife: [2, 1.9, 1.35], machete: [2, 1.6, 1.12], katana: [1.9, 1.35, 1], golf: [1.9, 1.5, 1], cleaver: [2, 1.5, 1.25], hatchet: [1.6, 1.4, 1.2], crowbar: [1.7, 1.6, 1.05], pipe: [1.4, 1.4, 1.05], pistol: [1.35, 1.3, 1.35], revolver: [1.35, 1.3, 1.35], magnum: [1.3, 1.25, 1.3], smg: [1.35, 1.2, 1.2], spear: [1.4, 1.4, 1], bow: [1.8, 1, 1], sledge: [1.25, 1.25, 1], axe: [1.35, 1.25, 1], roadsign: [1.2, 1.2, 1], shovel: [1.35, 1.35, 1] };
 function fatWeapons(on) { const each = (root) => root.traverse((n) => { if (!n.name || !n.name.startsWith('weapon_')) return; const k = FAT[n.name.slice(7)]; if (!k) return; if (!n.userData.m0) { n.updateMatrix(); n.userData.m0 = n.matrix.toArray(); } if (!n.userData.pv) { const w = new THREE.Matrix4(), bb = new THREE.Box3(), v = new THREE.Vector3(); n.updateWorldMatrix(true, true); w.copy(n.matrixWorld).invert(); n.traverse((q) => { if (!q.isMesh || q.userData.hull) return; const P = q.geometry.attributes.position; for (let i = 0; i < P.count; i++) bb.expandByPoint(v.fromBufferAttribute(P, i).applyMatrix4(q.matrixWorld).applyMatrix4(w)); }); const c = bb.getCenter(new THREE.Vector3()); n.userData.pv = GUNS.has(n.name.slice(7)) ? c.toArray() : [c.x, .434, 0]; } const G0 = new THREE.Vector3().fromArray(n.userData.pv), m = new THREE.Matrix4().fromArray(n.userData.m0); if (on) m.multiply(new THREE.Matrix4().makeTranslation(G0.x, G0.y, G0.z)).multiply(new THREE.Matrix4().makeScale(...k)).multiply(new THREE.Matrix4().makeTranslation(-G0.x, -G0.y, -G0.z)); m.decompose(n.position, n.quaternion, n.scale); });
   for (const s of [MALE, FEMALE3D]) if (s) each(s.scene); for (const a of people.values()) if (a.o) each(a.o); }
 /* foot shadow: soft edge, and never cut off by a bump in the ground */
