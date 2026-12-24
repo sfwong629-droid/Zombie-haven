@@ -3105,7 +3105,7 @@ function zombieAnim(a, z) {
   if (a.pin) { if (a.name !== a.pin.c) a.play(a.pin.c, true, true); if (a.cur) { a.cur.paused = false; a.cur.time = a.pin.t; a.cur.paused = true; } a.attacking = false; return; }   /* 3D.548 test hook (ZH3D.zPin): a pose held for a picture */
   if (z.fuseT > 0) { if (a.acts && a.acts.rot_swell && a.name !== 'rot_swell') a.play('rot_swell', true, true); return; }   /* 3D.85 */
   { const kd = a.acts && a.acts.knockdown, t = G.tick ? G.tick() : 0;   /* struck by a Swinging Log (z.downT to z.stunT): it falls, lies there and gets up */
-    if (kd && z.downT && z.stunT > t) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = KD.end * Math.min(1, (t - z.downT) / (z.stunT - z.downT)); a.downed = true; a.attacking = false; return; }
+    if (kd && z.downTo > t && z.stunT === z.downTo) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = KD.end * Math.min(1, (t - z.downT) / (z.stunT - z.downT)); a.downed = true; a.attacking = false; return; }
     if (a.downed) { a.downed = false; if (kd) kd.paused = false; } }
   if (a.dog) { a.play(z.mode); return; }   /* 3D.32 */
   if (a.src && a.src.crawl) { if (z.mode === 'zattack' || z.mode === 'zbreak' || ((z.mode === 'zbash' || z.decoy) && z.moving === false)) { if (!a.attacking || !a.cur.isRunning()) { a.play('crawl_attack', true, true); a.attacking = true; } return; } a.attacking = false; a.play('crawl'); return; }   /* 3D.34 */
@@ -3645,12 +3645,12 @@ function syncGhost() {
 // 3D.359 W269: the run being dragged with the wall tool, as see-through slabs on the lines: green to build, blue already there, red can't
 let edgeGhost = null, edgeGhostKey = '';
 function syncEdgeGhost() {
-  const d = G.edgeDraft && G.edgeDraft(), key = d ? d.list.map((p) => p.s + p.x + ',' + p.y + p.st).join(';') : '';
+  const d = G.edgeDraft && G.edgeDraft(), key = d ? d.list.map((p) => p.s + p.x + ',' + p.y + p.st + (p.type === 'spk' ? '+' : '')).join(';') : '';
   if (key === edgeGhostKey) return; edgeGhostKey = key;
   if (edgeGhost) { scene.remove(edgeGhost); freeTree(edgeGhost); edgeGhost = null; } if (!d) return;
   edgeGhost = new THREE.Group(); const col = { new: 0x7fd36a, up: 0x7fd36a, have: 0x6aa8d8, bad: 0xe25b55, short: 0xe2a455, del: 0xe25b55 };   /* 3D.361 the plan too: del = marked to come down */
-  for (const p of d.list) { const v = p.s === 'v', m = new THREE.Mesh(box(v ? .16 : T * .96, 1.1, v ? T * .96 : .16), new THREE.MeshBasicMaterial({ color: col[p.st] || 0xffffff, transparent: true, opacity: .55, depthWrite: false }));
-    m.position.set((v ? p.x : p.x + .5) * T, .55, (v ? p.y + .5 : p.y) * T); edgeGhost.add(m); }
+  for (const p of d.list) { const v = p.s === 'v', k = p.type === 'spk', w = k ? .6 : .16, m = new THREE.Mesh(box(v ? w : T * .96, k ? .3 : 1.1, v ? T * .96 : w), new THREE.MeshBasicMaterial({ color: col[p.st] || 0xffffff, transparent: true, opacity: .55, depthWrite: false }));
+    m.position.set((v ? p.x : p.x + .5) * T, k ? .7 : .55, (v ? p.y + .5 : p.y) * T);   /* Wall Spikes: a band along the wall that stands, not a whole new piece */ edgeGhost.add(m); }
   scene.add(edgeGhost);
 }
 // 3D.366 planned traps and guard posts (planned, then built on Confirm): the real model, see-through, tinted green to build, orange short of stock, red to take away

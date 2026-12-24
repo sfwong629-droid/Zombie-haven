@@ -269,7 +269,7 @@ function trapStep(z, px, py) {   /* after a zombie moves: wire slows it, spikes 
     zNum(z, null, dmg, '', '#ffcf6a', 45); if (t.ch <= 0) { Wd.bump(world); floats.push({ w: { x: tx + .5, y: ty + .5 }, t: 'spikes blunt', col: '#c9c4b8', a: 70 }); }
   }
 }
-const UNDER = new Set(['appear', 'zdig', 'zunder', 'zsurface']);   /* not on the ground yet */
+const OFF_GROUND = new Set(['appear', 'zdig', 'zunder', 'zsurface', 'zleap']);   /* not up yet, under the ground, or in the middle of a jump */
 function openLine(a, b) {   /* true when a zombie could walk straight from a to b: no wall, gate or building between them */
   const n = Math.max(1, Math.ceil(dist(a, b) * 5)); let x = Math.floor(a.x), y = Math.floor(a.y);
   for (let i = 1; i <= n; i++) { const u = Math.floor(a.x + (b.x - a.x) * i / n), v = Math.floor(a.y + (b.y - a.y) * i / n); if (u === x && v === y) continue; if (!Wd.walkable(world, u, v, true) || !Wd.stepOk(world, x, y, u, v, true)) return false; x = u; y = v; }
@@ -278,9 +278,9 @@ function openLine(a, b) {   /* true when a zombie could walk straight from a to 
 const spentNote = (t, txt) => { Wd.bump(world); floats.push({ w: { x: t.x + .5, y: t.y + .5 }, t: txt, col: '#c9c4b8', a: 90 }); };
 function logsTick() { for (const t of trapMap().values()) if (t.type === 'log' && t.ch > 0 && !(t.cd > tick)) logSwing(t); }
 function logSwing(t) {   /* Swinging Log: waits for a bunch (or a boss) within reach, then sweeps them all off their feet */
-  const D = TRAP_DEFS.log, at = { x: t.x + .5, y: t.y + .5 }, hit = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && !UNDER.has(z.mode) && dist(z.w, at) < D.r && openLine(at, z.w));
+  const D = TRAP_DEFS.log, at = { x: t.x + .5, y: t.y + .5 }, hit = S.z.filter((z) => z.hp > 0 && !z.human && !z.zoo && !OFF_GROUND.has(z.mode) && dist(z.w, at) < D.r && openLine(at, z.w));
   if (hit.length < D.need && !hit.some((z) => z.type === 'boss')) return; t.cd = tick + 180; t.ch--; t.swings = (t.swings || 0) + 1;
-  for (const z of hit) { const big = z.type === 'boss'; z.hp -= D.dmg; z.hitT = 12; z.stunT = tick + (big ? 40 : LOG_DOWN); if (!big) z.downT = tick; S.trapHits = (S.trapHits || 0) + 1; zNum(z, null, D.dmg, '', '#ffcf6a', 45); if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } }
+  for (const z of hit) { const big = z.type === 'boss'; z.hp -= D.dmg; z.hitT = 12; z.stunT = tick + (big ? 40 : LOG_DOWN); if (!big) { z.downT = tick; z.downTo = z.stunT; } S.trapHits = (S.trapHits || 0) + 1; zNum(z, null, D.dmg, '', '#ffcf6a', 45); if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } }
   SFX('hit'); if (t.ch <= 0) spentNote(t, 'log down');
 }
 const LOG_DOWN = 150;   /* ticks from the blow until it is back on its feet (render3d.js plays its fall and getting up over them) */
