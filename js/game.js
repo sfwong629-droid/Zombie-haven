@@ -9179,7 +9179,7 @@ function loadGame() {
   if (had) { if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); blockSaves('load'); }
   return false;
 }
-function validSave(d, legacy) { return !!(d && typeof d.S === 'object' && d.S && (legacy || (Array.isArray(d.sv) && Array.isArray(d.buildings || []) && (d.S.day === undefined || (Number.isFinite(d.S.day) && d.S.day >= 0))))); }   /* 24 Dec bug hunt: a save whose day is broken crashed after it loaded: its day backup is used instead */
+function validSave(d, legacy) { return !!(d && typeof d.S === 'object' && d.S && (legacy || (Array.isArray(d.sv) && d.sv.every((q) => q && typeof q === 'object') && Array.isArray(d.buildings || []) && (d.S.day === undefined || (Number.isFinite(d.S.day) && d.S.day >= 0))))); }   /* 24 Dec bug hunt: a save whose day is broken crashed after it loaded: its day backup is used instead */
 /* 24 Dec bug hunt: one broken value (a number saved as null, a list that is not one) loaded and then crashed the game or spread. It is put right here, the town is kept. */
 function dayFix(raw) {   /* a save that is whole except for its day: the same save with the day it last noted (its last day backup, or its goals), or null */
   try { const d = typeof raw === 'string' ? JSON.parse(raw) : raw; if (!d || !d.S || validSave(d, false)) return null; const D = d.S, g = [parseFloat(D.day), D.bakDay, D.goals && D.goals.day].find((v) => Number.isFinite(v) && v >= 1); D.day = Math.floor(g || 1); return validSave(d, false) ? JSON.stringify(d) : null; } catch (e) { return null; }
@@ -9192,7 +9192,7 @@ function mendSave(D) {
   if (D.lvUp != null && (typeof D.lvUp !== 'object' || !Number.isFinite(D.lvUp.to))) D.lvUp = null;
 }
 /* and no save without its ID counter gives a new person an ID that is taken */
-function mendSeq() { const ids = [...(S.sv || []), ...((S.trip && S.trip.members) || []), ...(S.shHome || []), ...(S.bodies || []), ...(S.kids || [])].map((q) => q && +q.id).filter(Number.isFinite); S.seq = Math.max(Number.isFinite(S.seq) ? S.seq : 0, ...ids); }
+function mendSeq() { const L = (v) => (Array.isArray(v) ? v : []), ids = [...L(S.sv), ...L(S.trip && S.trip.members), ...L(S.shHome), ...L(S.bodies), ...L(S.kids)].map((q) => q && +q.id).filter(Number.isFinite); S.seq = Math.max(Number.isFinite(S.seq) ? S.seq : 0, ...ids); }
 /* 3D.101: a save from before the map grew: move everything OFF tiles east and south (every {x, y} point, "x,y" keys, road, wall and
    trap rows); the camera recentres. */
 function shiftSave(d) {
@@ -14465,12 +14465,13 @@ function zooStart() {
   const clean = () => { if (S.z.some((z) => !z.zoo && !z.zooOut)) S.z = S.z.filter((z) => z.zoo || z.zooOut || !(z.escaped = true)); requestAnimationFrame(clean); }; clean();   /* 3D.188 every frame (was every 0.4 s), so a roamer is gone before it is drawn */   /* the game's own zombies (the day's roamers) stay off the test page */
 }
 /* ---------------- V2.40 title screen and save slots (the DV2-style start flow, original look) ---------------- */
-const goodRaw = (r) => { try { const d = JSON.parse(r); return validSave(d, !!d && !d.sv); } catch (e) { return false; } };
-function slotRaw(i) { const k = SLOT_KEYS[i], bak = readKey(BAK(k)); if (bak && readKey(k) && !goodRaw(readKey(k)) && goodRaw(bak)) return bak; if (readKey(k) && !goodRaw(readKey(k))) { const m = dayFix(readKey(k)) || dayFix(bak); if (m) return m; }   /* 24 Dec bug hunt: a damaged save: what the slot shows, and what is exported, is its day backup */
-  return readKey(k) || readKey(BAK(k)) || (i === 0 && (readKey(PREV_KEY) || readKey(OLD_KEY))) || null; }
+const goodRaw = (r) => { try { const d = JSON.parse(r); return validSave(d, false); } catch (e) { return false; } };
+function slotRaw(i) {   /* the copy the slot shows, and what is exported: the save, else its day backup, else either with its day mended, as it loads (24 Dec bug hunt) */
+  const k = SLOT_KEYS[i], main = readKey(k), bak = readKey(BAK(k)), good = [main, bak].find((r) => r && goodRaw(r)); if (good) return good;
+  return (main && dayFix(main)) || (bak && dayFix(bak)) || main || bak || (i === 0 && (readKey(PREV_KEY) || readKey(OLD_KEY))) || null; }
 function slotInfo(i) {   /* V2.42: a damaged slot shows its day backup if there is one */
   const k = SLOT_KEYS[i], main = readKey(k), bak = readKey(BAK(k)), raw = main || (i === 0 && (readKey(PREV_KEY) || readKey(OLD_KEY))) || bak; if (!raw) return null;
-  const info = (r) => { try { const d = JSON.parse(r); if (!validSave(d, !d.sv)) return null; const st = d.S || {}; return { name: st.townName || 'The Haven', day: st.day || 1, rank: st.rank || 1, pop: (d.sv || st.sv || []).length, mat: Math.floor(st.mat || 0), time: d.time || 0, ver: d.version || '', diff: st.diff || 'normal', start: st.start || 'camp', won: !!st.won, finale: !!st.finale, test: !!st.testTown, hour: st.hour == null ? 8 : st.hour, food: Math.floor(st.food || 0), water: Math.floor(st.water || 0) }; } catch (e) { return null; } };
+  const info = (r) => { try { const d = JSON.parse(r); if (!validSave(d, r !== main && r !== bak && !d.sv)) return null; const st = d.S || {}; return { name: st.townName || 'The Haven', day: st.day || 1, rank: st.rank || 1, pop: (d.sv || st.sv || []).length, mat: Math.floor(st.mat || 0), time: d.time || 0, ver: d.version || '', diff: st.diff || 'normal', start: st.start || 'camp', won: !!st.won, finale: !!st.finale, test: !!st.testTown, hour: st.hour == null ? 8 : st.hour, food: Math.floor(st.food || 0), water: Math.floor(st.water || 0) }; } catch (e) { return null; } };
   const x = info(raw); if (x) return main || raw !== bak ? x : { ...x, fromBak: true };
   const y = bak && raw !== bak && info(bak); if (y) return { ...y, fromBak: true }; const m = dayFix(main) || dayFix(bak); return (m && info(m)) || { broken: true };
 }
@@ -14809,7 +14810,7 @@ function parseBackup(text) {
 function importBackup(i, text) {
   const r = parseBackup(text); if (!r.ok) return r; if (r.newer) return { ok: false, why: `That backup is from V${r.ver}, newer than this game (V${VERSION}). Reload the page to update first.` };
   const k = SLOT_KEYS[i], old = readKey(k), data = JSON.stringify({ sid: 'import', ...r.save, sid: 'import', time: Date.now() });   /* sid first: an open tab on this slot sees the change and stops saving */
-  const bak = readKey(BAK(k)); if (old && goodRaw(old) && writeKey(BAK(k), old) !== true) return { ok: false, why: 'The browser storage is too full to keep a copy of the town this would replace, so nothing was changed. Delete a town you no longer need, then try again.' };   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: not a damaged one, over a good backup) */
+  const bak = readKey(BAK(k)), keep = !old || goodRaw(old) ? old : bak && goodRaw(bak) ? null : dayFix(old) || (bak && dayFix(bak)); if (keep && writeKey(BAK(k), keep) !== true) return { ok: false, why: 'The browser storage is too full to keep a copy of the town this would replace, so nothing was changed. Delete a town you no longer need, then try again.' };   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: a damaged one never goes over a good backup; one with only its day broken is kept mended) */
   const w = writeKey(k, data); if (w !== true) { if (bak) writeKey(BAK(k), bak); else { try { localStorage.removeItem(BAK(k)); } catch (e) { /* ignore */ } } } if (w !== true) return { ok: false, why: 'The browser storage is full or blocked.' };
   if (i === 0) { try { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } catch (e) { /* ignore */ } }
   return { ok: true, why: `Imported ${r.name} (Day ${r.day}) into slot ${i + 1}.` };
