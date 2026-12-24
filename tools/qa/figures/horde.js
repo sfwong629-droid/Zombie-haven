@@ -1,3 +1,0 @@
-await p.evaluate(()=>{ST.cx=12.9;ST.cy=28.9});
-for(const [t,fg] of [['a',{}],['b',{horde:1,shadow:1}]]){const u=await p.evaluate(async(fg)=>{const r=(i,k)=>((Math.sin(i*12.9898+k*78.233)*43758.5453)%1+1)%1;let sd=5;const R=Math.random;Math.random=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};try{window.FG=fg;ZFIG.set(fg);const L=[];for(let i=0;i<30;i++){const k=i%3===2?'runner':'walker';L.push({z:k,clip:k==='runner'?'zombie_run':'zombie_walk',t:r(i,1)*.7,x:-1.35+(i%6)*.5+r(i,2)*.25,y:-1.1+Math.floor(i/6)*.5+r(i,3)*.25,yaw:-.3+r(i,4)*.7})}ST.set(L,{hour:11});ST.fix();ST.shot(3.8,.1,.1);ZH3D.frame();ST.pose();ZH3D.frame();return ST.gl().toDataURL()}finally{Math.random=R}},fg);save('B5'+t+'.png',u)}
-return 1
