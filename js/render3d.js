@@ -2675,11 +2675,15 @@ function layOff(a) { if (!a.layOn) return; a.layOn = false; for (const k in a.lb
 function modelTurn(a, b, axis, ang) {   /* turn a bone about an axis given in the figure's own space */
   if (!b || Math.abs(ang) < 1e-3) return; _q1.identity(); for (let p = b.n.parent; p && p !== a.o; p = p.parent) _q1.premultiply(p.quaternion);
   _q2.setFromAxisAngle(axis, ang); _q3.copy(_q1).invert().multiply(_q2).multiply(_q1); b.n.quaternion.premultiply(_q3); }
+const _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+function modelAim(a, b, x, y, z, w) {   /* point a limb bone along a direction in the figure's own space, w = how much of the way (the rest is the clip's own swing) */
+  const c = b && (b.c ||= b.n.children.find((n) => n.isBone)); if (!c) return; _q1.identity(); for (let p = b.n.parent; p && p !== a.o; p = p.parent) _q1.premultiply(p.quaternion);
+  _v2.copy(c.position).applyQuaternion(b.n.quaternion).applyQuaternion(_q1).normalize(); _q2.setFromUnitVectors(_v2, _v3.set(x, y, z).normalize()); _q3.identity().slerp(_q2, w); _q2.copy(_q1).invert().multiply(_q3).multiply(_q1); b.n.quaternion.premultiply(_q2); }
 const DOWNED = /^(fall_|collapse|crawl_die|knockdown)/;
 function layPut(a, dt) {   /* what is added on top of the clip: a zombie's own crooked posture, and the jolt of a hit */
   const post = MV.crowd && a.post && !DOWNED.test(a.name), f = a.flinch; if (f) { f.t += dt; if (f.t > .6) a.flinch = null; } if (!post && !a.flinch) return;
   const L = layBones(a); for (const k in L) L[k].q.copy(L[k].n.quaternion); a.layOn = true;
-  if (post) { const w = a.attacking ? .3 : 1, P = a.post, X = _v1.set(1, 0, 0); modelTurn(a, L.chest, X, P.lean * w); modelTurn(a, L.head, X, P.nod * w); _v1.set(0, 0, 1); modelTurn(a, L.chest, _v1, P.side * w); modelTurn(a, L.head, _v1, P.tilt * w); _v1.set(1, 0, 0); modelTurn(a, L.upperarmL, _v1, P.armL * w); modelTurn(a, L.upperarmR, _v1, P.armR * w); }
+  if (post) { const w = a.attacking ? .3 : 1, P = a.post, X = _v1.set(1, 0, 0); modelTurn(a, L.chest, X, P.lean * w); modelTurn(a, L.head, X, P.nod * w); _v1.set(0, 0, 1); modelTurn(a, L.chest, _v1, P.side * w); modelTurn(a, L.head, _v1, P.tilt * w); if (!a.attacking) for (const [d, u, f, sx] of [[P.armL, L.upperarmL, L.forearmL, 1], [P.armR, L.upperarmR, L.forearmR, -1]]) if (d) { modelAim(a, u, sx * .22, -d, 1, .88); modelAim(a, f, -sx * .1, -d * .55, 1, .85); } }
   if (a.flinch) { const t = f.t, k = (t < .06 ? t / .06 : Math.exp(-(t - .06) / .15) * Math.cos((t - .06) * 9)) * f.p, late = (t < .11 ? t / .11 : Math.exp(-(t - .11) / .15) * Math.cos((t - .11) * 9)) * f.p;
     const ax = f.ax; modelTurn(a, L.chest, ax, .46 * k); modelTurn(a, L.head, ax, -.3 * k + .55 * late); modelTurn(a, L.upperarmL, ax, .55 * late); modelTurn(a, L.upperarmR, ax, .55 * late); _v1.set(0, 1, 0); modelTurn(a, L.chest, _v1, f.tw * k); modelTurn(a, L.pelvis, ax, -.10 * k); } }
 function hitWatch(a, o, from, big) {   /* health gone with the hit flash on: the body jolts away from whoever did it */
@@ -2692,7 +2696,7 @@ function jolt(a) {   /* the whole body: pushed back a little by a hit; leaning i
 const ZGAIT = ['zombie_walk', 'zombie_walk_m', 'zombie_drag', 'zombie_drag_m'];
 function crowdMake(a, seed) {   /* a zombie's own way of walking: which step, where in the step it starts, and how it holds itself */
   const r = (n) => seedOf(seed * 13 + n * 101), pm = (n, k) => (r(n) * 2 - 1) * k; a.ph = r(1); a.gait = ZGAIT[(r(2) * 4) | 0];
-  a.post = { lean: .06 + pm(3, .16), nod: pm(4, .22), side: pm(5, .16), tilt: pm(6, .38), armL: 0, armR: 0 }; const k = r(7), up = 1 + r(8) * .45; if (k < .3) { a.post.armL = -up; a.post.armR = -up * (.75 + r(9) * .3); } else if (k < .5) a.post.armL = -up; else if (k < .7) a.post.armR = -up; }   /* some reach out with both arms, some with one, some let them hang */
+  a.post = { lean: .06 + pm(3, .16), nod: pm(4, .22), side: pm(5, .16), tilt: pm(6, .38), armL: 0, armR: 0 }; const k = r(7), dn = .1 + r(8) * .5; if (k < .3) { a.post.armL = dn; a.post.armR = dn + .05 + r(9) * .35; } else if (k < .5) a.post.armL = dn; else if (k < .7) a.post.armR = dn; }   /* some reach out with both arms, some with one, some let them hang */
 /* the approved attacks (W216): hit = when the blow lands in the clip, at = when the game takes the health (seconds after the attack starts) */
 const ATK_NEW = { runner: ['runner_tackle', .5, .43], runner_f: ['runner_tackle', .5, .43], burnt: ['burnt_rush', .45, .43], burnt_f: ['burnt_rush', .45, .43], brute: ['brute_hammer', .65, .63], butcher: ['butcher_chop', .45, .43], riot: ['riot_charge', .93, .43], dog: ['dog_lunge', .5, .43],
   crawler: ['crawler_grab', .84, .43], crawler_m: ['crawler_grab', .84, .43], spitter: ['spitter_spit', .95, .33], thrower: ['thrower_pitch', 1.09, .57], sporehead: ['souphead_claws', .93, .85], screamer: ['screamer_scream', .55, .52], mutant: ['smash', 1.1, .43], alpha: ['alpha_attack', 1.1, .63] };
