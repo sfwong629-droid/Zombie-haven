@@ -212,7 +212,7 @@ class Parts {
   constructor() { this.p = {}; this.glow = []; this.gls = []; }
   glass(geo, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); this.gls.push(g); }   /* owner 19 Dec (greenhouse "white semi-transparent"): see-through film or glass, one mesh */
   addGlass(group) { if (this.gls.length) { const m = new THREE.Mesh(mergeGeometries(this.gls), glassMat); m.renderOrder = 3; group.add(m); } }
-  put(geo, col, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); if (bKeep) g.keep = 1; (this.p[col] ||= []).push(g); return this; }
+  put(geo, col, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); if (bKeep) g.keep = 1; else if (bRuin && /Box/.test(geo.type)) { g.computeBoundingBox(); g.bx = [g.boundingBox.clone(), m.clone()]; } g.applyMatrix4(m); (this.p[col] ||= []).push(g); return this; }
   win(geo, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); this.glow.push(g); }
   build(group, th = .03, shadows = true, cell = 0) {
     /* owner 18 Dec ("super laggy" with many buildings): every colour of a building used to be its own mesh (about 10 draw calls a
@@ -1341,7 +1341,15 @@ function fenceRing(P, w, d, h = .55, gapFront = true) {
   }
 }
 /* V3D.23 tier looks: canvas tents (camp), log cabins (timber), stone walls (stone) */
+/* a tent that came down: the canvas lies over what was inside, torn, one broken pole still holding a corner up */
+function tentDown(P, w, d, col, H) {
+  const nx = 16, nz = 16, v = [], at = (i, k) => { const u = i / nx, t = k / nz, e = Math.min(u, 1 - u, t, 1 - t), x = (u - .5) * w * 1.08 + (hash(i, k + 5) - .5) * .09, z = (t - .5) * d * 1.08 + (hash(i + 7, k) - .5) * .09, q = Math.hypot(u - .3, t - .25); return [x, .03 + Math.min(1, e * 6) * (.07 + .12 * hash(i >> 1, k >> 1) + .05 * Math.sin(i * 1.7 + k)) + H * .62 * Math.max(0, 1 - q * 3.4) + H * .2 * Math.max(0, 1 - Math.hypot(u - .72, t - .62) * 4.5), z]; };
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { if (hash(i >> 1, (k >> 1) + 21) < .16 || Math.abs(i - 8 - Math.round(Math.sin(k) * .8)) < 1 && k > 8) continue; const a = at(i, k), b = at(i + 1, k), c = at(i + 1, k + 1), e = at(i, k + 1); v.push(...a, ...e, ...b, ...b, ...e, ...c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const k0 = bKeep; bKeep = true;
+  P.put(g, bRuin === 2 ? '#4a3d30' : '#' + new THREE.Color(col).multiplyScalar(.72).getHexString(), M4(0, 0, 0)); rodP(P, -w * .2, 0, -d * .25, -w * .24, H * .82, -d * .28, .035, '#5a3a24'); rodP(P, w * .05, .12, d * .1, w * .5, .3, d * .42, .03, '#5a3a24'); bKeep = k0;
+}
 function tentG(P, w, d, col = '#c9b48a', o = {}) {
+  if (bRuin) return tentDown(P, w, d, col, o.h || 1.05);
   const H = o.h || 1.05, half = w / 2, len = Math.hypot(half, H), ang = Math.atan2(H, half);
   P.put(box(len, .05, d), col, M4(-half / 2, H / 2, 0, 0, 0, ang)); P.put(box(len, .05, d), o.col2 || col, M4(half / 2, H / 2, 0, 0, 0, -ang));
   P.put(cyl(.03, .03, d + .3, 6), '#6f4a2c', M4(0, H, 0, 0, Math.PI / 2));
@@ -1506,7 +1514,8 @@ const BUILD2 = {
     for (let i = 0; i < 5; i++) { const x = cx2 + .2 + (hash(i, 3) - .3) * .8, z = cz2 + .1 + (hash(i, 6) - .5) * .5; bx(P, .3, .08, .1, '#c8a46a', x, .04, z, hash(i, 1) * 3); }
     const fx = w * .25, fz = d * .32; leanTo(P, 1.5, .7, 1.4, '#6a5238', '#5a3b23', fx, fz); for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { cy(P, .08, .08, .55, (r + i) % 2 ? '#7a5230' : '#8a6038', fx - .55 + i * .2 + (r % 2) * .1, .09 + r * .15, fz, 0, Math.PI / 2); P.put(cyl(.075, .075, .01, 10), '#d9b07a', M4(fx - .55 + i * .2 + (r % 2) * .1, .09 + r * .15, fz + .28, 0, Math.PI / 2)); } },
   quarry: (P, w, d) => { // a stepped cut in the rock, cut blocks stacked on pallets, a hand winch on a tripod, a barrow and a pick, rubble
-    for (let k = 0; k < 3; k++) bx(P, w * (.7 - k * .18), .3, d * (.6 - k * .14), ['#8c8478', '#9a9080', '#a39b8e'][k], -w * .05, .15 + k * .3, -d * .1);
+    bKeep = true;   /* the rock itself is never wrecked */
+    for (let k = 0; k < 3; k++) bx(P, w * (.7 - k * .18), .3, d * (.6 - k * .14), ['#8c8478', '#9a9080', '#a39b8e'][k], -w * .05, .15 + k * .3, -d * .1); bKeep = false;
     for (let k = 0; k < 3; k++) for (let i = 0; i < 9 - k * 2; i++) { const W = w * (.7 - k * .18), D = d * (.6 - k * .14); P.put(dode(.12 + hash(i, k + 7) * .07, 0).scale(1.3, .7, 1), ['#7c7468', '#8c8478', '#968e82'][(i + k) % 3], M4(-w * .05 - W / 2 + (i + .5) * W / (9 - k * 2), .3 * (k + 1) - .02, -d * .1 + D / 2 - .02, i)); }   /* owner 19 Dec ("make it look like they're like actual stones"): rough rock along each step edge */
     const rb = (x, y, z, sx, sy, sz, i) => { const c = ['#b5ad9e', '#a8a092', '#bdb5a6'][i % 3]; P.put(new RoundedBoxGeometry(sx, sy, sz, 2, .03), c, M4(x, y + sy / 2, z, (hash(i, 3) - .5) * .25)); P.put(new RoundedBoxGeometry(sx * .9, .012, sz * .9, 1, .005), '#9a9284', M4(x, y + sy * .55, z, (hash(i, 3) - .5) * .25)); };
     for (let i = 0; i < 4; i++) rb(-w * .05 - .45 + i * .3, .9, -d * .12, .26, .15, .18, i);
@@ -2156,24 +2165,53 @@ function cabinShell(P, w, d, roof, o) {
   } finally { bKeep = was; }
 }
 const pieceBox = (g) => { g.computeBoundingBox(); return g.boundingBox; };
-/* any building, broken: what stood above the break leans over and sinks in one piece, posts and walls end under it, loose bits are gone; soot, rubble and shards round it */
+/* a curved shell or a tank, torn: its long faces are cut small, then everything above the ragged line is dropped */
+function tornShell(g, line) {
+  const a = g.attributes.position.array, out = [], st = [], mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  for (let i = 0; i < a.length; i += 9) st.push([[a[i], a[i + 1], a[i + 2]], [a[i + 3], a[i + 4], a[i + 5]], [a[i + 6], a[i + 7], a[i + 8]]]);
+  while (st.length) { const [p, q, r] = st.pop(), A = len(p, q), B = len(q, r), C = len(r, p), m = Math.max(A, B, C); if (Math.min(p[1], q[1], r[1]) > 2.3) continue;
+    if (m > .3) { if (m === A) { const k = mid(p, q); st.push([p, k, r], [k, q, r]); } else if (m === B) { const k = mid(q, r); st.push([p, q, k], [p, k, r]); } else { const k = mid(r, p); st.push([p, q, k], [k, q, r]); } continue; }
+    const x = (p[0] + q[0] + r[0]) / 3, y = (p[1] + q[1] + r[1]) / 3, z = (p[2] + q[2] + r[2]) / 3; if (y < line(x, z) * 1.05) out.push(...p, ...q, ...r); }
+  if (!out.length) return null; const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); h.computeVertexNormals(); return h;
+}
+/* any building, broken up. Every box remembers its own size and place: a solid block becomes torn walls round a burnt floor, a wall keeps a ragged stump, a flat roof falls
+   in as loose sheets, a long beam snaps and drops; what hung on the walls is gone and what stood inside is knocked over */
 function ruinParts(P, w, d) {
-  let top = .2; for (const c in P.p) for (const g of P.p[c]) if (!g.keep) top = Math.max(top, pieceBox(g).max.y);
-  const cut = top * .52, tilt = .2, sink = cut * .22, R = new THREE.Matrix4().makeRotationZ(-tilt), M = new THREE.Matrix4().makeTranslation(0, cut - sink, 0).multiply(R).multiply(new THREE.Matrix4().makeTranslation(0, -cut, 0));
-  const cabinBuilt = Object.values(P.p).some((l) => l.some((g) => g.keep)), np = {}, soot = new THREE.Color('#241d19'); let i = 0;
-  for (const c in P.p) { const out = []; for (const g of P.p[c]) { i++; const b = pieceBox(g);
-      if (g.keep) { out.push(g); continue; }
-      const sz = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), lose = hash(i, 71);
-      if (top < 1.1) { if (lose < .55 && b.max.y > .22) continue; }
-      else if (b.min.y > cut * .8) { if (cabinBuilt || lose < (sz > 1.6 ? 0 : sz > 1 ? .12 : .45) || (sz < .9 && b.min.y > cut * 1.2)) continue; g.applyMatrix4(M); }
-      else { const p = g.attributes.position; let hit = false; for (let k = 0; k < p.count; k++) { const lim = Math.max(.05, cut - sink - Math.tan(tilt) * p.getX(k) - (cabinBuilt ? .15 : .03)); if (p.getY(k) > lim) { p.setY(k, lim); hit = true; } } if (hit) g.computeVertexNormals(); if (!hit && sz < .5 && lose < .3) continue; }
-      out.push(g); }
-    if (out.length) { const k = '#' + new THREE.Color(c).lerp(soot, bRuin === 2 ? .74 : .34).getHexString(); (np[k] ||= []).push(...out); } }
-  P.p = np; if (bRuin === 2) P.glow = []; if (P.glow.length) P.glow = []; P.gls = [];
-  const dim = (c) => '#' + new THREE.Color(c).lerp(soot, bRuin === 2 ? .7 : .25).getHexString(), roof = bRoof || '#7d858e';
+  let top = .2, n = 0; for (const c in P.p) for (const g of P.p[c]) if (!g.keep) top = Math.max(top, pieceBox(g).max.y);
+  const old = P.p, out = {}, soot = new THREE.Color('#241d19'), dark = bRuin === 2 ? .74 : .3, shade = (c, k = dark) => '#' + new THREE.Color(c).lerp(soot, k).getHexString(), cabinBuilt = Object.values(old).some((l) => l.some((g) => g.keep));
+  const add = (c, g) => (out[c] ||= []).push(g), put = (geo, c, m) => { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); add(c, g); }, V = new THREE.Vector3();
+  /* the height a broken wall still has at a point: low in front, higher at the back and in one corner */
+  const stump = (x, z) => { const u = x / w + .5, v = z / d + .5; return top > 1.1 ? Math.min(top, 2.3) * (.12 + .34 * (1 - v) * (1 - v) + .3 * Math.pow(Math.abs(u - .5) * 2, 2) * (1 - v * .7) + .22 * hash(Math.round(x * 4.5) + 40, Math.round(z * 4.5) + 40)) : top; };
+  const strips = (c, M, L, h, th, x0, y0, z0, along) => { const k = Math.max(2, Math.round(L / .24)); for (let i = 0; i < k; i++) { const u = -L / 2 + (i + .5) * L / k; V.set(x0 + (along ? 0 : u), y0, z0 + (along ? u : 0)).applyMatrix4(M); const hh = Math.min(h, stump(V.x, V.z) - V.y); if (hh > .06) put(box(along ? th : L / k * 1.01, hh, along ? L / k * 1.01 : th), c, M.clone().multiply(new THREE.Matrix4().makeTranslation(x0 + (along ? 0 : u), y0 + hh / 2, z0 + (along ? u : 0)))); } };
+  const flat = (x, z, k, y = .06) => M4(Math.max(-w * .42, Math.min(w * .42, x)), y, Math.max(-d * .42, Math.min(d * .42, z)), k * 2.3, (hash(k, 61) - .5) * .5, (hash(k, 62) - .5) * .5);
+  for (const c0 in old) { const c = shade(c0); for (const g of old[c0]) { n++; const b = pieceBox(g), r = hash(n, 71), mx = (b.min.x + b.max.x) / 2, mz = (b.min.z + b.max.z) / 2, lx = b.max.x - b.min.x, ly = b.max.y - b.min.y, lz = b.max.z - b.min.z;
+    if (g.keep) { add(c, g); continue; }
+    if (top <= 1.1) {   /* a low thing (a ring, a garden, benches): the deck breaks into tilted pieces, what stood on it is snapped, scattered or gone */
+      if (g.bx && ly > .1 && lx > 1.2 && lz > .8 && b.min.y < .1) { const a = Math.round(lx / .45), e = Math.round(lz / .5); for (let i = 0; i < a; i++) for (let k = 0; k < e; k++) { const h = hash(n + i * 5, k * 7 + i); if (h > .3) put(box(lx / a * .96, .07, lz / e * .96), c, M4(b.min.x + (i + .5) * lx / a, .05 + ly * h * .7, b.min.z + (k + .5) * lz / e, 0, (h - .65) * .9, (hash(i, k + 9) - .5) * .8)); } continue; }
+      if (b.max.y < .16) { add(c, g); continue; } if (r < .45) continue;
+      g.translate(-mx, -b.min.y, -mz); if (Math.max(lx, lz) > .9) g.scale(.6, 1, .6); g.applyMatrix4(M4(mx, r > .75 ? .06 : b.min.y * .5 + .04, mz, r * 5, (r - .7) * 1.6, r > .6 ? 1.2 * (r > .8 ? 1 : -1) : .3)); add(c, g); continue; }
+    if (b.max.y < .24) { add(c, g); continue; }   /* floors and footings stay */
+    if (g.bx) { const [q, M] = g.bx, X = q.max.x - q.min.x, Y = q.max.y - q.min.y, Z = q.max.z - q.min.z, cx = (q.max.x + q.min.x) / 2, cz = (q.max.z + q.min.z) / 2, up = Math.abs(M.elements[5]) > .9 * Math.hypot(M.elements[4], M.elements[5], M.elements[6]);
+      if (up && Y > .7 && X > .7 && Z > .5) {   /* a solid block */
+        if (b.min.y > .8) { if (r < .5) put(box(X * .8, Y * .7, Z * .8), c, M4(mx * .5, Y * .3, d * .28, .6, .3, .5)); continue; }   /* a tower that stood on top lies in front */
+        for (const s of [-1, 1]) { strips(c, M, X, Y, .12, cx, q.min.y, cz + s * (Z / 2 - .06), false); strips(c, M, Z, Y, .12, cx + s * (X / 2 - .06), q.min.y, cz, true); } put(box(X - .1, .04, Z - .1), '#1f1a17', M.clone().multiply(new THREE.Matrix4().makeTranslation(cx, q.min.y + .06 + .02 * r, cz))); continue; }
+      if (up && Y > .5 && Math.max(X, Z) > .6 && Math.min(X, Z) < .5) { if (b.min.y < .7) strips(c, M, Math.max(X, Z), Y, Math.max(.05, Math.min(X, Z)), cx, q.min.y, cz, Z > X); continue; }   /* a wall */
+      if (b.min.y > .75 && ly < Math.max(lx, lz) && lx > .8 && lz > .5) {   /* a roof: loose sheets, most of them on the floor, some leaning on the back wall */
+        if (lx * lz < w * d * .12 && r < .5) continue; const a = Math.max(2, Math.round(lx / .55)), e = Math.max(1, Math.round(lz / .6)), t = Math.min(.07, Math.max(.03, ly));
+        for (let i = 0; i < a; i++) for (let j = 0; j < e; j++) { const h = hash(n * 7 + i * 3, j * 5 + i + 11); if (h < .4) continue; const x = b.min.x + (i + .5) * lx / a, z = b.min.z + (j + .5) * lz / e, back = z < 0 && h > .62; put(box(lx / a * .96, t, lz / e * .96), c, back ? M4(x, Math.max(.3, stump(x, -d * .3) * .62), z + .1, (h - .8) * .8, .85 + (h - .8), (h - .8) * 1.4) : flat(x + (h - .7) * .5, z + (hash(i, j) - .5) * .4, n + i * 5 + j, .12 + .16 * hash(j, i + 3))); } continue; }
+      if (Math.max(lx, ly, lz) > .9 && b.max.y > .6) { const L = Math.max(X, Y, Z), th = Math.max(.04, Math.min(.12, Math.min(X, Y, Z))); if (ly > .9 && b.min.y < .4 && Math.max(lx, lz) < .5) { const h = Math.max(.12, Math.min(ly, stump(mx, mz) * (.7 + r * .8))); put(box(Math.max(.04, lx), h, Math.max(.04, lz)), c, M4(mx, b.min.y + h / 2, mz)); } else if (r < .5) put(box(L * .55, th, th), c, flat(mx, mz, n, .1)); continue; }
+    }
+    if (ly > .7 && Math.max(lx, lz) < .9 && b.min.y < .5) { const lim = b.min.y + ly * (.18 + .5 * r), p = g.attributes.position; for (let k = 0; k < p.count; k++) if (p.getY(k) > lim) p.setY(k, lim - .08 * hash(Math.round(p.getX(k) * 20), Math.round(p.getZ(k) * 20))); g.computeVertexNormals(); add(c, g); continue; }   /* a column, a post, a tank leg: snapped */
+    if (Math.max(lx, lz) > .95 && ly > .5 && b.min.y < .6) {   /* a round roof or a big tank: torn open */
+const h = tornShell(g, stump); if (h) add(c, h); continue; }
+    if (cabinBuilt ? b.min.y > .55 : b.min.y > .5) { const sz = Math.max(lx, ly, lz); if (r < .72 || sz > 1.6 || sz < .08) { if (sz > .9 && r > .3 && !cabinBuilt) { g.translate(-mx, -(b.min.y + b.max.y) / 2, -mz); g.applyMatrix4(M4(mx * .6, Math.min(.5, sz * .28), Math.min(d * .25, mz * .5 + .2), r * 3, .9, .5)); add(c, g); } continue; } g.translate(-mx, -b.min.y, -mz); g.applyMatrix4(flat(mx, mz, n, .06)); add(c, g); continue; }
+    if (r < .22) continue; if (r > .66 && Math.max(lx, ly, lz) < 1.2 && ly > .2) { g.translate(-mx, -b.min.y, -mz); g.applyMatrix4(M4(mx, b.min.y + .05, mz, r * 4, .5 * (r - .4), .9 * (r > .83 ? 1 : -1))); }
+    add(c, g); } }
+  P.p = out; P.glow = []; P.gls = [];
+  const dim = (c) => shade(c, bRuin === 2 ? .7 : .25), roof = bRoof || '#7d858e';
   for (let k = 0; k < 5; k++) P.put(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2).scale(w * (.2 + hash(k, 9) * .16), 1, d * (.2 + hash(k, 5) * .16)), '#3a2f28', M4((hash(k, 1) - .5) * w * .42, .012 + k * .002, (hash(k, 2) - .5) * d * .42));
-  const n = Math.round(6 + w * d * .7); for (let k = 0; k < n; k++) { const a = hash(k, 21) * 6.283, x = Math.cos(a) * w * (.3 + hash(k, 22) * .15), z = Math.sin(a) * d * (.3 + hash(k, 23) * .15);
-    if (k % 3 === 0) P.put(lump(.07 + hash(k, 24) * .09, k, .3).scale(1.2, .75, 1), dim('#8c8478'), M4(x, .05, z, k)); else if (k % 3 === 1) P.put(box(.26, .03, .18), dim(roof), M4(x, .05, z, k * 1.7, .2, .15)); else P.put(box(.07, .06, .55 + hash(k, 25) * .5), k % 2 ? '#2b211b' : dim('#7a5232'), M4(x, .06, z, k * 2.1, .06)); }
+  const m = Math.round(9 + w * d * 1.1); for (let k = 0; k < m; k++) { const a = hash(k, 21) * 6.283, q = .22 + hash(k, 22) * .22, x = Math.cos(a) * w * q, z = Math.sin(a) * d * q;
+    if (k % 3 === 0) P.put(lump(.08 + hash(k, 24) * .12, k, .3).scale(1.2, .75, 1), dim('#8c8478'), M4(x, .07, z, k)); else if (k % 3 === 1) P.put(box(.3, .03, .2), dim(roof), M4(x, .07, z, k * 1.7, .25, .2)); else P.put(box(.08, .07, .6 + hash(k, 25) * .5), k % 2 ? '#2b211b' : dim('#7a5232'), M4(x, .1, z, k * 2.1, .12)); }
 }
 /* any building, part-way: pieces arrive from the ground up, with the materials for the rest lying beside it */
 function stageParts(P) {
@@ -2183,49 +2221,83 @@ function stageParts(P) {
   if (bStage < 3) { P.glow = []; P.gls = []; }
   const n = 4 - bStage; for (let r = 0; r < n; r++) for (let i = 0; i < 3; i++) P.put(box(.8, .05, .13), (i + r) % 2 ? '#c09a66' : '#a8794a', M4(-.55, .04 + r * .055, .72 + i * .15, r % 2 * .06)); for (let i = 0; i < n * 2; i++) P.put(box(.16, .1, .1), i % 2 ? '#9a948a' : '#8c8478', M4(.35 + (i % 3) * .18, .06 + Math.floor(i / 3) * .11, .85));
 }
-/* the sides nobody drew: windows with frames, a back door, boards or stone courses, a vent in each gable */
+/* the sides nobody drew: windows with frames, boards or stone courses, a vent in each gable */
 function cabinBack(P, w, d, H, rise, o, wall) {
   const F = o.woodTrim ? '#5a3b23' : '#c8b48a', dk = '#' + new THREE.Color(wall[0]).multiplyScalar(.84).getHexString(), stone = wall[0] === '#a8a196', faces = [[0, -d / 2, Math.PI, w], [w / 2, 0, Math.PI / 2, d], [-w / 2, 0, -Math.PI / 2, d]], out = o.plank ? 0 : .08;
   faces.forEach(([fx, fz, ry, L], n) => { const p = (u, y, k, a, b, c, col) => P.put(box(a, b, c), col, M4(fx + Math.cos(ry) * u + Math.sin(ry) * (k + out), y, fz - Math.sin(ry) * u + Math.cos(ry) * (k + out), ry));
     if (stone) { const rows = Math.floor((H - .3) / .26); for (let r = 0; r < rows; r++) for (let i = 0; i < Math.round(L / .5); i++) if (hash(i + n * 9, r * 3 + 1) > .5) p(-L / 2 + (i + .25 + (r % 2) * .5) * L / Math.round(L / .5), .36 + r * .26, .002, .36, .17, .03, hash(i, r) > .5 ? '#938d82' : '#b4aea2'); }
     else if (o.plank) for (let i = 1; i < Math.round(L / .28); i++) p(-L / 2 + i * L / Math.round(L / .28), H / 2 + .05, .001, .025, H - .1, .014, dk);
     const win = (u, y = WIN_Y) => { p(u, y, .02, .42, .36, .04, '#3b2a1a'); P.win(box(.32, .26, .02), M4(fx + Math.cos(ry) * u + Math.sin(ry) * (.045 + out), y, fz - Math.sin(ry) * u + Math.cos(ry) * (.045 + out), ry)); for (const [a, b, c, e] of [[0, .2, .5, .05], [0, -.2, .56, .05], [-.23, 0, .05, .42], [.23, 0, .05, .42], [0, 0, .03, .34], [0, 0, .4, .03]]) p(u + a, y + b, .06, c, e, .05, F); };
-    if (n === 0) { const k = Math.max(1, Math.round(w / 1.3)); for (let i = 0; i < k; i++) if (i || k === 1) win(-w / 2 + (i + .5) * w / k + (k === 1 ? -.3 : 0)); const u = k === 1 ? w * .25 : -w / 2 + .5 * w / k; p(u, DOOR_H / 2, .02, DOOR_W, DOOR_H, .05, '#4a3220'); for (const [a, b, c, e] of [[0, DOOR_H / 2 + .02, DOOR_W + .12, .07], [-DOOR_W / 2 - .03, 0, .06, DOOR_H], [DOOR_W / 2 + .03, 0, .06, DOOR_H]]) p(u + a, DOOR_H / 2 + b, .04, c, e, .06, F); p(u + .17, DOOR_H * .5, .06, .05, .05, .04, '#c9a640');
+    if (n === 0) { const k = Math.max(1, Math.round(w / 1.3)); for (let i = 0; i < k; i++) win(-w / 2 + (i + .5) * w / k);   /* windows only: a building has one entrance, at the front (owner, 24 Dec) */
       if (H > 2.4) for (let i = 0; i < k; i++) win(-w / 2 + (i + .5) * w / k, WIN_Y + 1.05); }
     else { if (n === 2 && d > 1.2) win(0); if (H > 2.4) for (const u of [-d * .22, d * .22]) win(u, WIN_Y + 1.05); p(0, H + rise * .36, .01, .3, .24, .04, F); for (let i = 0; i < 3; i++) p(0, H + rise * .36 - .07 + i * .07, .03, .22, .03, .03, '#3b2a1a'); } });
 }
+/* the flat-walled buildings' backs: windows, pipes and vents, never a door */
+const backWin = (P, x, y, z, w, h, F) => { const m = (a, b, c) => M4(x + a, y + b, z - c); P.put(box(w + .1, h + .1, .04), F, m(0, 0, .01)); P.put(box(w, h, .03), '#3b2a1a', m(0, 0, .03)); P.win(box(w - .06, h - .06, .02), m(0, 0, .045)); P.put(box(.03, h, .03), F, m(0, 0, .055)); };
+const BACKS = {
+  workshop: (P, w, d) => { const z = -.2 - d * .31 - .06; for (const k of [-1, 0, 1]) backWin(P, k * w * .24, 1.4, z, .62, .34, '#5a6066'); cy(P, .05, .05, 1.9, '#7d8388', w * .37, .95, z - .06); bx(P, .34, .5, .16, '#7a8a6e', -w * .34, .55, z - .08); rodP(P, -w * .34, .8, z - .08, -w * .34, 1.95, z - .08, .02, '#3a3e42'); },
+  ammofactory: (P, w, d) => { const z = -.18 - d * .3, cw = w * .66, x0 = -w * .1; for (let i = 0; i < 22; i++) bx(P, .03, 1.95, .01, '#6a7278', x0 - cw / 2 + .1 + i * (cw - .2) / 21, 1.1, z - .006); for (const k of [-1, 1]) { bx(P, .5, .36, .05, '#4a5056', x0 + k * cw * .24, 1.5, z - .03); for (let i = 0; i < 4; i++) bx(P, .44, .03, .05, '#9aa0a6', x0 + k * cw * .24, 1.38 + i * .08, z - .06, 0, .5); } cy(P, .07, .07, 2.1, '#5f666e', x0, 1.05, z - .09); bx(P, .3, .2, .2, '#5f666e', x0, .14, z - .1); },
+  coldstore: (P, w, d) => { const z = -.16 - d * .3, cw = w * .74; for (let i = 1; i < 6; i++) bx(P, .015, 1.76, .01, '#c9d2d6', -cw / 2 + i * cw / 6, .98, z - .003); for (let i = 1; i < 4; i++) bx(P, .01, 1.76, .015, '#c9d2d6', -cw / 2 - .003, .98, -.16 - d * .3 + i * d * .6 / 4); bx(P, .7, .5, .16, '#9aa0a6', -.2, .42, z - .1); for (let i = 0; i < 6; i++) bx(P, .62, .02, .02, '#6a7076', -.2, .26 + i * .065, z - .19); for (const k of [-.05, .05]) rodP(P, .3 + k, .3, z - .05, .3 + k, 2.0, z - .05, .02, '#b0703a'); },
+  townhall: (P, w, d) => { const z = -d * .08 - d * .26; for (const k of [-1.5, -.5, .5, 1.5]) backWin(P, k * w * .17, 1.05, z, .34, .72, '#a39b8e'); },
+};
+/* three looks for the last headquarters, none of them a castle (owner, 24 Dec: "way too old looking. Its like a castle"); each has one entrance, at the front */
+const LETTERS = { H: [[-.09, 0, .05, .3], [.09, 0, .05, .3], [0, 0, .18, .05]], Q: [[-.09, 0, .05, .28], [.09, 0, .05, .28], [0, .125, .2, .05], [0, -.125, .2, .05], [.1, -.13, .05, .12, .7]] };
+const hqSign = (P, x, y, z, s = 1, bg = '#2e3f4c', c = '#f2ecd8') => { bx(P, .72 * s, .46 * s, .05, bg, x, y, z); ['H', 'Q'].forEach((l, i) => { for (const [u, v, a, b, r] of LETTERS[l]) bx(P, a * s, b * s, .03, c, x + (i ? .16 : -.17) * s + u * s, y + v * s, z + .035, 0, 0, r || 0); }); };
+const faceP = (P, ox, oz, ry) => (u, y, k, a, b, c, col, rz = 0) => P.put(box(a, b, c), col, M4(ox + Math.cos(ry) * u + Math.sin(ry) * k, y, oz - Math.sin(ry) * u + Math.cos(ry) * k, ry, 0, rz));
+const hqWin = (P, f, ox, oz, ry, u, y, a, b, F, boards) => { f(u, y, .02, a + .1, b + .1, .05, F); f(u, y, .04, a, b, .04, '#26323a'); P.win(box(a - .06, b - .06, .02), M4(ox + Math.cos(ry) * u + Math.sin(ry) * .062, y, oz - Math.sin(ry) * u + Math.cos(ry) * .062, ry)); if (boards === 'bars') for (let i = -1; i < 2; i++) f(u + i * a / 3.4, y, .08, .025, b + .06, .025, '#4a5056'); else if (boards) { f(u, y - .02, .08, a + .2, .13, .03, '#8a6038', .12); f(u, y + b * .3, .08, a + .2, .11, .03, '#9a6d3e', -.08); } else f(u, y, .07, .03, b, .03, F); };
+const aerial = (P, x, y, z, h) => { cy(P, .025, .035, h, '#8f9aa6', x, y + h / 2, z); for (let i = 0; i < 3; i++) bx(P, .5 - i * .12, .02, .02, '#8f9aa6', x, y + h * (.6 + i * .14), z); P.win(new THREE.SphereGeometry(.05, 10, 6), M4(x, y + h + .04, z)); };
+const HQ3 = {
+  a: (P, w, d) => {   // an old fire station taken over: two storeys of red brick, one wide bay door with steel plates, boarded windows, a siren, sandbags on the roof
+    const oz = -.3, cw = w * .84, cd = d * .64, H = 2.75, fz = oz + cd / 2, BR = '#9a4a38', TR = '#d8cfbf'; P.doorX = -.45; bRoof = '#6a6f75';
+    bx(P, cw + .16, .16, cd + .16, '#8a857a', 0, .08, oz); bx(P, cw, H, cd, BR, 0, H / 2, oz); bx(P, cw + .06, .1, cd + .06, TR, 0, 1.62, oz); bx(P, cw + .14, .16, cd + .14, TR, 0, H, oz); bx(P, cw - .1, .05, cd - .1, '#6a6f75', 0, H + .09, oz); for (const [x, z, a, c] of [[0, fz, cw + .14, .14], [0, oz - cd / 2, cw + .14, .14], [cw / 2, oz, .14, cd], [-cw / 2, oz, .14, cd]]) bx(P, a, .26, c, BR, x, H + .2, z); 
+    const sides = [[0, fz, 0, cw], [cw / 2, oz, Math.PI / 2, cd], [0, oz - cd / 2, Math.PI, cw], [-cw / 2, oz, -Math.PI / 2, cd]].map(([x, z, ry, L]) => ({ f: faceP(P, x, z, ry), x, z, ry, L }));
+    for (const { f, L } of sides) for (let r = 0; r < 12; r++) for (let i = 0; i < Math.round(L / .34); i++) if (hash(i * 5 + r, r * 3 + Math.round(L * 9)) > .62) f(-L / 2 + (i + .5 + (r % 2) * .4 - .2) * L / Math.round(L / .34), .28 + r * .2, .001, .24, .1, .02, r % 3 ? '#a85642' : '#87402f');
+    const [F, R, B, L] = sides, W = (q, u, y, a, b, bo) => hqWin(P, q.f, q.x, q.z, q.ry, u, y, a, b, TR, bo);
+    F.f(-.45, .8, .03, 1.86, 1.6, .08, TR); F.f(-.45, .76, .06, 1.66, 1.5, .06, '#b8322a'); for (let i = 0; i < 5; i++) F.f(-.45, .2 + i * .3, .095, 1.66, .025, .02, '#7f221c'); F.f(-.45, 1.12, .1, 1.3, .16, .02, '#2c3a42'); for (const k of [-1, 1]) { F.f(-.45 + k * .5, .46, .11, .56, .6, .03, '#6a7076'); for (const [a, b] of [[-.22, -.24], [.22, -.24], [-.22, .24], [.22, .24]]) F.f(-.45 + k * .5 + a, .46 + b, .13, .05, .05, .02, '#3a3e42'); }
+    F.f(-.45, .02, .5, 1.8, .05, .9, '#9a958a'); for (const k of [-1, 1]) F.f(-.45 + k * 1.02, .3, .55, .1, .6, .1, '#e8c33a');
+    W(F, 1.2, .95, .62, .6, 1); for (const u of [-1.35, -.55, .25]) W(F, u, 2.15, .5, .62, 0); hqSign(P, 1.28, 2.16, fz + .05, 1.25);
+    for (const u of [-.75, .1]) W(R, u, 2.15, .5, .62, 0); W(R, -.75, .95, .5, .6, 1); R.f(.62, .85, .06, .5, .34, .1, '#b8322a'); R.f(.62, .85, .12, .3, .05, .02, TR); for (const u of [-1.2, 0, 1.2]) { W(B, u, 2.15, .5, .62, 0); W(B, u, .95, .5, .6, 1); } for (const u of [-.6, .6]) { W(L, u, 2.15, .5, .62, 0); W(L, u, .95, .5, .6, 1); }
+    /* roof: a siren on a post, an aerial, a hatch and a low sandbag nest */ const y = H + .12; cy(P, .04, .05, .7, '#5f666e', 1.2, y + .35, oz + .5); P.put(new THREE.CylinderGeometry(.2, .06, .26, 18).rotateZ(Math.PI / 2), '#d8362c', M4(1.36, y + .78, oz + .5)); P.put(new THREE.CylinderGeometry(.06, .2, .26, 18).rotateZ(Math.PI / 2), '#d8362c', M4(1.04, y + .78, oz + .5)); aerial(P, -1.5, y, oz - .5, 1.5); bx(P, .6, .3, .5, '#8a9298', .1, y + .15, oz - .55); const S = { put: (g, c, m) => P.put(g, c, new THREE.Matrix4().makeTranslation(0, y, 0).multiply(m)) }; sandbags(S, -.55, fz - .3, 4, 0, 2);
+    sandbags(P, 1.35, fz + .42, 3, 0, 2); flag(P, -cw / 2 - .1, fz + .45, 3.0); },
+  b: (P, w, d) => {   // a field command post: a concrete ground floor with steel shutters, two steel cabins on top with a balcony, a big dish, solar panels and concrete barriers
+    const oz = -.3, cw = w * .84, cd = d * .62, H = 1.55, fz = oz + cd / 2, CO = '#a8aaa4', GR = '#5d6b4a'; P.doorX = 0; bRoof = '#7d858e';
+    bx(P, cw + .2, .14, cd + .2, '#85857e', 0, .07, oz); bx(P, cw, H, cd, CO, 0, H / 2, oz); bx(P, cw + .16, .14, cd + .16, '#8c8e88', 0, H, oz); for (let i = 1; i < 5; i++) for (const z of [fz, oz - cd / 2]) bx(P, .02, H - .1, .02, '#8f918a', -cw / 2 + i * cw / 5, H / 2, z); for (let i = 1; i < 4; i++) for (const x of [-1, 1]) bx(P, .02, H - .1, .02, '#8f918a', x * cw / 2, H / 2, oz - cd / 2 + i * cd / 4); for (const z of [fz, oz - cd / 2]) bx(P, cw + .01, .16, .015, '#d8a83a', 0, .3, z);
+    const f = faceP(P, 0, fz, 0), r = faceP(P, cw / 2, oz, Math.PI / 2), b = faceP(P, 0, oz - cd / 2, Math.PI), l = faceP(P, -cw / 2, oz, -Math.PI / 2);
+    f(0, .74, .04, .96, 1.36, .1, '#5a6066'); f(0, .7, .08, .76, 1.24, .08, '#3f4a3a'); f(0, 1.0, .13, .5, .16, .02, '#1f2528'); f(.27, .66, .14, .05, .2, .05, '#c9a640'); f(0, .05, .4, 1.2, .08, .6, '#9a958a'); hqSign(P, .98, 1.08, fz + .04, 1.0, '#3f4a3a');
+    const slit = (q, u) => { q(u, 1.0, .03, .74, .34, .05, '#5a6066'); q(u, 1.0, .05, .62, .2, .04, '#1f2528'); q(u, 1.2, .1, .8, .05, .2, '#5a6066'); }; slit(f, -1.25); for (const u of [-.65, .5]) slit(r, u); for (const u of [-1.1, .1, 1.2]) slit(b, u); slit(l, 0);
+    const y = H + .07, cab = (x, z, L, D, col) => { bx(P, L, 1.1, D, col, x, y + .55, z); bx(P, L + .06, .07, D + .06, '#4a5638', x, y + 1.13, z); const dk = '#' + new THREE.Color(col).multiplyScalar(.82).getHexString(); for (let i = 0; i < Math.round(L / .16); i++) for (const s of [-1, 1]) bx(P, .04, 1.0, .015, dk, x - L / 2 + (i + .5) * L / Math.round(L / .16), y + .55, z + s * D / 2); for (let i = 0; i < Math.round(D / .16); i++) for (const s of [-1, 1]) bx(P, .015, 1.0, .04, dk, x + s * L / 2, y + .55, z - D / 2 + (i + .5) * D / Math.round(D / .16)); };
+    cab(-.35, oz - .42, 2.7, 1.25, GR); cab(1.38, oz + .1, .95, 1.9, '#8a8f78'); for (const x of [-1.2, -.35, .5]) hqWin(P, faceP(P, 0, oz + .205, 0), 0, oz + .205, 0, x, y + .62, .46, .4, '#c8ccc0', 0); hqWin(P, faceP(P, 1.855, oz + .1, Math.PI / 2), 1.855, oz + .1, Math.PI / 2, 0, y + .62, .7, .4, '#c8ccc0', 0);
+    for (let i = 0; i < 9; i++) bx(P, .035, .42, .035, '#4a5056', -cw / 2 + .05 + i * .33, y + .21, fz + .02); bx(P, 2.72, .04, .05, '#4a5056', -cw / 2 + 1.36, y + .43, fz + .02);
+    for (const k of [0, 1]) { P.put(box(.86, .04, .62), '#26405e', M4(-1.0 + k * .95, y + 1.34, oz - .42, 0, .38)); P.put(box(.92, .03, .68), '#c8ccd0', M4(-1.0 + k * .95, y + 1.32, oz - .43, 0, .38)); } aerial(P, .72, y + 1.1, oz - .8, 1.3);
+    for (const [r0, r1, h, c, k] of [[.44, .12, .16, '#e8e6dc', 0], [.40, .40, .02, '#c4c6c2', .085]]) P.put(new THREE.CylinderGeometry(r0, r1, h, 26), c, M4(1.4, y + 1.5, oz + .2, .5, .95).multiply(M4(0, k, 0))); P.put(cyl(.02, .02, .34), '#5a6066', M4(1.4, y + 1.5, oz + .2, .5, .95).multiply(M4(0, .24, 0))); P.put(new THREE.SphereGeometry(.05, 10, 8), '#c8352c', M4(1.4, y + 1.5, oz + .2, .5, .95).multiply(M4(0, .42, 0))); cy(P, .04, .06, .3, '#5a6066', 1.38, y + 1.25, oz + .1);
+    for (const [x, ry] of [[-1.35, 0], [1.35, 0]]) { bx(P, 1.0, .2, .34, '#b4b6b0', x, .1, fz + .62, ry); bx(P, 1.0, .34, .16, '#b4b6b0', x, .36, fz + .62, ry); for (const k of [-.3, .1]) bx(P, .16, .3, .165, '#e8c33a', x + k, .36, fz + .62, ry); } flag(P, -cw / 2 - .1, fz + .5, 3.0, '#3f6e8a'); },
+  c: (P, w, d) => {   // a police station: pale walls with a blue band, glass front behind bars, a blue lamp over the door, a satellite dish, crash barriers
+    const oz = -.3, cw = w * .84, cd = d * .62, H = 2.6, fz = oz + cd / 2, WA = '#d9d4c6', BL = '#2f5f8f', GY = '#5a6066'; P.doorX = -.2; bRoof = '#6a7278';
+    bx(P, cw + .16, .16, cd + .16, '#8a857a', 0, .08, oz); bx(P, cw, H, cd, WA, 0, H / 2, oz); bx(P, cw + .04, .3, cd + .04, BL, 0, 1.52, oz); bx(P, cw + .16, .2, cd + .16, GY, 0, H, oz); bx(P, cw - .1, .05, cd - .1, '#8a9298', 0, H + .1, oz); bx(P, 1.5, .9, 1.1, WA, .85, H + .5, oz - .3); bx(P, 1.62, .12, 1.22, GY, .85, H + 1.0, oz - .3);
+    const sides = [[0, fz, 0], [cw / 2, oz, Math.PI / 2], [0, oz - cd / 2, Math.PI], [-cw / 2, oz, -Math.PI / 2]].map(([x, z, ry]) => ({ f: faceP(P, x, z, ry), x, z, ry })), [F, R, B, L] = sides, W = (q, u, y, a, b, bo) => hqWin(P, q.f, q.x, q.z, q.ry, u, y, a, b, GY, bo);
+    F.f(-.2, .72, .05, 1.16, 1.4, .1, GY); for (const k of [-1, 1]) { F.f(-.2 + k * .26, .68, .09, .48, 1.24, .06, '#9ab4c4'); F.f(-.2 + k * .26, .4, .13, .48, .1, .02, '#3a3e42'); F.f(-.2 + k * .06, .72, .14, .03, .4, .04, '#e8e2d4'); } F.f(-.2, 1.42, .3, 1.4, .1, .6, BL); F.f(-.2, .06, .42, 1.4, .12, .7, '#9a958a');
+    for (const k of [-1, 1]) { F.f(-.2 + k * .78, 1.12, .12, .05, .05, .2, '#3a3e42'); P.put(new THREE.SphereGeometry(.1, 14, 10), '#4f9fe0', M4(-.2 + k * .78, 1.12, fz + .24)); }
+    for (const u of [-1.4, 1.2]) W(F, u, .9, .66, .6, 'bars'); for (const u of [-1.4, -.2, 1.2]) W(F, u, 2.08, .66, .48, 0); for (const u of [-.7, .6]) { W(R, u, 2.08, .6, .48, 0); W(R, u, .9, .6, .6, 'bars'); W(L, u, 2.08, .6, .48, 0); W(L, u, .9, .6, .6, 'bars'); } for (const u of [-1.2, 0, 1.2]) { W(B, u, 2.08, .6, .48, 0); W(B, u, .9, .6, .6, 'bars'); } hqSign(P, .85, H + .52, oz + .28, 1.25, BL);
+    { const x = -1.2, z = oz - .1, y = H + .12; cy(P, .04, .06, .5, GY, x, y + .25, z); for (const [r0, r1, h, c, k] of [[.44, .12, .16, '#e8e6dc', 0], [.40, .40, .02, '#c4c6c2', .085]]) P.put(new THREE.CylinderGeometry(r0, r1, h, 26), c, M4(x, y + .62, z, .5, .95).multiply(M4(0, k, 0))); P.put(cyl(.02, .02, .34), '#5a6066', M4(x, y + .62, z, .5, .95).multiply(M4(0, .24, 0))); P.put(new THREE.SphereGeometry(.05, 10, 8), '#c8352c', M4(x, y + .62, z, .5, .95).multiply(M4(0, .42, 0))); } aerial(P, 1.35, H + 1.06, oz - .6, 1.2);
+    for (const x of [-1.45, 1.2]) { for (let i = 0; i < 3; i++) bx(P, .06, .5, .06, GY, x - .4 + i * .4, .25, fz + .72); bx(P, .95, .14, .05, '#e8e2d4', x, .46, fz + .76); for (let i = 0; i < 4; i++) bx(P, .12, .145, .055, '#c8352c', x - .36 + i * .24, .46, fz + .76); } sandbags(P, 1.3, fz + .4, 3, 0, 2); flag(P, -cw / 2 - .1, fz + .45, 3.2, BL); },
+};
 const B1 = { ...BUILD };
 const BMOCK = {
-  hq3: ['fort', (P, w, d) => {   // a flat-roofed stone keep: battlements all round, corner buttresses, a double gate, arrow slits, banners (no watchtower, no fence: owner, 19 Dec)
-    const oz = -.3, cw = w * .8, cd = d * .66, H = 2.5, fz = oz + cd / 2, G = ['#a8a196', '#9a948a', '#b4aea2', '#8f897e'], roof = '#4d5f70'; P.doorX = 0; bRoof = '#8c8478';
-    bx(P, cw + .3, .3, cd + .3, '#7d776d', 0, .15, oz); bx(P, cw, H, cd, '#a19a8e', 0, H / 2, oz); bx(P, cw + .22, .16, cd + .22, '#7d776d', 0, H - .08, oz); bx(P, cw - .2, .06, cd - .2, roof, 0, H + .03, oz);
-    const side = (L, ry, ox, z0) => { const at = (u, y, k, a, b, c, col) => P.put(box(a, b, c), col, M4(ox + Math.cos(ry) * u + Math.sin(ry) * k, y, z0 - Math.sin(ry) * u + Math.cos(ry) * k, ry));
-      at(0, H + .14, 0, L + .22, .28, .2, '#a19a8e'); const n = Math.round(L / .42) | 1; for (let i = 0; i < n; i += 2) at(-L / 2 + i * L / (n - 1), H + .42, 0, L / n * 1.05, .3, .24, G[i % 4]);
-      for (let r = 0; r < 7; r++) for (let i = 0; i < Math.round(L / .5); i++) if (hash(i * 3 + ox * 5, r * 7 + ry * 3) > .45) at(-L / 2 + (i + .3 + (r % 2) * .4) * L / Math.round(L / .5), .48 + r * .27, .002, .38, .19, .035, G[(i + r) % 4]); return at; };
-    const f = side(cw, 0, 0, fz), r = side(cd, Math.PI / 2, cw / 2, oz), b = side(cw, Math.PI, 0, oz - cd / 2), l = side(cd, -Math.PI / 2, -cw / 2, oz);
-    for (const x of [-1, 1]) for (const z of [-1, 1]) { bx(P, .5, H + .25, .5, '#948d82', x * cw / 2, (H + .25) / 2, oz + z * cd / 2); bx(P, .6, .5, .6, '#7d776d', x * cw / 2, .25, oz + z * cd / 2); bx(P, .6, .22, .6, '#b4aea2', x * cw / 2, H + .34, oz + z * cd / 2); for (const [a, c] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) bx(P, .17, .2, .17, '#a8a196', x * cw / 2 + a, H + .54, oz + z * cd / 2 + c); }
-    /* the gate */ f(0, .82, .06, 1.42, 1.64, .1, '#7d776d'); f(0, 1.72, .08, 1.6, .2, .16, '#b4aea2'); for (const k of [-1, 1]) { f(k * .3, .76, .12, .58, 1.5, .06, '#6a4528'); for (const j of [-.18, 0, .18]) f(k * .3 + j, .76, .155, .02, 1.48, .01, '#3d2817'); for (const y of [.35, 1.15]) f(k * .3, y, .16, .56, .08, .02, '#3a3e42'); f(k * .08, .74, .17, .05, .14, .04, '#c9a640'); }
-    bx(P, 1.7, .1, .5, '#8c8478', 0, .05, fz + .35);
-    for (const [at, us] of [[f, [-1.32, 1.32]], [r, [-.7, .7]], [l, [-.7, .7]], [b, [-1.1, 0, 1.1]]]) for (const u of us) { at(u, 1.15, .03, .26, .62, .04, '#b4aea2'); at(u, 1.15, .05, .1, .48, .03, '#231d19'); }
-    for (const k of [-1, 1]) { f(k * 1.02, 1.62, .1, .42, 1.05, .03, '#8a2a20'); f(k * 1.02, 1.05, .1, .2, .16, .03, '#8a2a20'); f(k * 1.02, 1.72, .12, .2, .2, .02, '#d8b04a'); f(k * 1.02, 2.17, .1, .52, .05, .06, '#5a3b23'); lampPost(P, k * .95, fz + .5, .95); }
-    r(0, 1.7, .1, .6, 1.0, .03, '#8a2a20'); r(0, 1.76, .12, .26, .26, .02, '#d8b04a'); r(0, 2.22, .1, .72, .05, .06, '#5a3b23');
-    sandbags(P, 1.35, fz + .62, 3, 0, 2); sandbags(P, -1.35, fz + .62, 3, 0, 2);
-    const S = { put: (g, c, m) => P.put(g, c, new THREE.Matrix4().makeTranslation(0, H, oz - .3).multiply(m)) }; flag(S, 0, 0, 1.9); }],
-  scrapyard: ['scrap', (P, w, d) => {   // the teardown table stays, in front of a yard of scrap: two crushed cars, a hill of metal, sheet-iron screens at the back
-    B1.scrapyard(xformP(P, .08, .32, 0, .74), w, d); const zb = -d * .43, xb = -w * .43;
-    for (let i = 0; i < 9; i++) { const c = ['#7d858e', '#8a5a3a', '#6a7278', '#9a6a4a'][Math.floor(hash(i, 3) * 4)]; bx(P, .25, .85 + hash(i, 1) * .22, .04, c, -w * .39 + i * .245, .5, zb, 0, 0, (hash(i, 7) - .5) * .05); if (i < 5) bx(P, .04, .75 + hash(i, 4) * .22, .25, ['#8a5a3a', '#6a7278', '#7d858e'][i % 3], xb, .45, zb + .16 + i * .245); }
-    const car = (y, col, r) => { const R = M4(.5, y, -.62, r), q = (a, b, c, k, x, yy, z) => P.put(box(a, b, c), k, R.clone().multiply(M4(x, yy, z))); q(1.0, .2, .56, col, 0, .12, 0); q(.56, .1, .5, col, -.04, .26, 0); q(.5, .07, .52, '#2e3a42', -.04, .25, 0); for (const k of [-.34, .34]) { P.put(cyl(.1, .1, .04, 12), '#232325', R.clone().multiply(M4(k, .08, .28, 0, Math.PI / 2))); } q(.1, .06, .02, '#e8e2c8', .42, .14, .285); q(.3, .02, .02, '#5a3a28', 0, .06, .285); };
-    car(0, '#a8452e', .04); car(.31, '#3f6e8a', -.07); car(.62, '#c8a23a', .1);
-    for (let i = 0; i < 20; i++) { const a = i * 2.4, r = .5 * Math.sqrt((i + 1) / 20), h = .62 * (1 - r / .55); P.put(i % 3 ? lump(.12 + hash(i, 2) * .06, i * 5, .35) : box(.32, .05, .22), ['#7d858e', '#9a6a4a', '#5a5f66', '#b0793e', '#8a9499', '#7a3a2a'][i % 6], M4(-.55 + Math.cos(a) * r, .1 + Math.max(0, h) * .8, -.55 + Math.sin(a) * r * .8, i, hash(i, 6), hash(i, 8))); }
-    rodP(P, -.6, .4, -.6, -.3, 1.15, -.75, .03, '#8a5a3a'); P.put(new THREE.TorusGeometry(.16, .025, 6, 18), '#9aa0a6', M4(-.72, .68, -.42, .6, .5)); }],
+  hq3: ['fort', (P, w, d) => HQ3[BM.has('hqb') ? 'b' : BM.has('hqc') ? 'c' : 'a'](P, w, d)],
+  scrapyard: ['scrap', (P, w, d) => {   // a real wreck at a survivor's size (owner, 24 Dec: "the car is way too small"): the car the garage has, on blocks, two wheels off, bonnet up, a crushed one flat on its roof; the teardown table in front
+    const K = .66, C = new THREE.Matrix4().compose(new THREE.Vector3(0, .1, -.5), new THREE.Quaternion(), new THREE.Vector3(K, K, K)), G2 = car2Geo(), q = (g, c, m) => P.put(g, c, C.clone().multiply(m)), I = new THREE.Matrix4(), col = '#a8452e';
+    q(G2.body.clone(), col, I); q(G2.cabin.clone(), '#2c3a42', I); q(G2.roof.clone(), col, I); q(G2.pillar.clone(), col, M4(-.25, 1.12, 0, 0, 0, -.06)); for (const [x, z] of [[-1.05, -.7], [1.1, -.7], [-1.05, .7]]) { q(G2.tyre.clone(), '#1f2023', M4(x, .34, z)); q(G2.hub.clone(), '#a7adb2', M4(x, .34, z)); }
+    q(box(.7, .05, 1.3), col, M4(1.02, 1.22, 0, 0, 0, .85)); q(box(.72, .1, 1.1), '#2a2622', M4(1.2, .88, 0)); q(box(.4, .26, .5), '#6a6f75', M4(1.18, .96, 0)); for (const z of [-.5, .5]) q(box(.06, .14, .3), '#f4eed8', M4(1.79, .66, z)); q(box(.22, .2, 1.5), '#3a3d42', M4(-1.78, .42, 0)); for (let i = 0; i < 3; i++) q(box(.5, .03, .4), ['#6a3f26', '#7a4a2a', '#5a3a28'][i], M4(-1.4 + i * .42, .91 + (i === 1 ? .52 : 0), (hash(i, 3) - .5) * .8, i)); q(box(.34, .3, .34), '#8c8478', M4(1.1, .1, .6));
+    const F = new THREE.Matrix4().compose(new THREE.Vector3(-.12, 1.0, -.52), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), .09), new THREE.Vector3(K * .92, K * .42, K * .92)), f = (g, c, m) => P.put(g, c, F.clone().multiply(m)); f(G2.body.clone(), '#3f6e8a', I); f(G2.cabin.clone(), '#26323a', I); f(G2.roof.clone(), '#3f6e8a', I); for (const z of [-.5, .5]) f(box(.06, .2, .3), '#6a6658', M4(1.79, .66, z));
+    B1.scrapyard({ put: (g, c, m) => P.put(g, c, new THREE.Matrix4().compose(new THREE.Vector3(.2, 0, .62), new THREE.Quaternion(), new THREE.Vector3(.72, .8, .6)).multiply(m)), win: () => 0 }, w, d);
+    P.put(new THREE.CylinderGeometry(.2, .2, .15, 22), '#1f2023', M4(-.95, .075, .72)); P.put(new THREE.CylinderGeometry(.2, .2, .15, 22), '#1f2023', M4(-.93, .225, .7)); }],
   gym: ['gym', (P, w, d) => {   // the same gear on a pale boarded floor with a blue mat; plates and the bag in colour, so each thing can be told apart
     const RE = { '#3a3c40': '#c2a070', '#2a2c30': '#9a7a4e', '#2a2a2e': '#4b5058', '#22252a': '#3f6e8a', '#4a5058': '#8a9298', '#5d6570': '#a4acb2', '#7a1f1c': '#c83a32', '#232325': '#33363a' };
     B1.gym({ put: (g, c, m) => P.put(g, RE[c] || c, m), win: (g, m) => P.win(g, m) }, w, d); bx(P, w * .5, .012, d * .34, '#4f7f9a', -w * .16, .068, -d * .18); }],
   tent: ['tent', (P, w, d) => B1.tent({ put: (g, c, m) => P.put(g, c, new THREE.Matrix4().makeScale(1.24, 1.28, 1.24).multiply(m)), win: (g, m) => P.win(g, new THREE.Matrix4().makeScale(1.24, 1.28, 1.24).multiply(m)) }, w, d)],
-  hq: ['tent', (P, w, d) => {   // the Camp: the big tent is a real command tent now, with a fly over the door, bunting and the same small table, crates and flag
+  hq: ['tent', (P, w, d) => {   // the Camp: the big tent is a real command tent now, with the same small table, crates and flag
     const x0 = -.35, z0 = -.55, tw = w * .66, td = d * .52, H = 1.95, S = shiftP(P, x0, z0); tentG(S, tw, td, '#c4ae84', { h: H, col2: '#b39c70' });
     for (const k of [-1, 1]) for (const j of [-1, 1]) guy(P, x0 + k * tw * .3, H * .4, z0 + j * td * .42, x0 + k * (tw * .5 + .22), z0 + j * td * .56);
-    const fz = z0 + td / 2; for (const k of [-1, 1]) { cy(P, .03, .035, 1.35, '#6a4528', x0 + k * .62, .67, fz + .75); rodP(P, x0 + k * .62, 1.33, fz + .75, x0 + k * .85, .02, fz + 1.15, .008, '#d8d0b8'); } P.put(box(1.4, .03, .82), '#8a4a34', M4(x0, 1.4, fz + .38, 0, .16)); for (let i = 0; i < 3; i++) P.put(box(.16, .034, .82), '#d9c8a0', M4(x0 - .47 + i * .47, 1.402, fz + .38, 0, .16));
     for (let i = 1; i < 5; i++) for (const k of [-1, 1]) P.put(box(.02, .035, td), '#9a8458', M4(x0 + k * tw * .5 * i / 5, H * (1 - i / 5) + .03, z0, 0, 0, -k * Math.atan2(H, tw / 2)));
     const Q = shiftP(P, 0, 0); const tx = 1.35, tz = 1.0; bx(Q, .6, .04, .4, '#8a6038', tx, .5, tz); for (const k of [-1, 1]) for (const j of [-1, 1]) bx(Q, .04, .5, .04, '#5a3b23', tx + k * .26, .25, tz + j * .16); bx(Q, .34, .01, .24, '#e8dcb8', tx - .08, .525, tz, .2); bx(Q, .14, .1, .1, '#3a3e42', tx + .18, .57, tz - .06); cy(Q, .005, .005, .3, '#3a3e42', tx + .22, .75, tz - .06);
     crates(P, -1.75, 1.35, 2); jerry(P, -1.15, 1.6, .3); flag(P, 1.95, -.9, 3.0); P.put(cyl(.16, .2, .1, 14), '#8c8478', M4(1.95, .05, -.9)); }],
@@ -2233,6 +2305,7 @@ const BMOCK = {
     B1.floodlight(P, w, d); const H = 2.8; bx(P, .5, .06, .5, '#8a9298', 0, H + .06, 0); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, c = Math.sin(a), e = Math.cos(a); bx(P, .52, .4, .14, '#c8a23a', c * .36, H + .12, e * .36, a, .12); bx(P, .44, .32, .03, '#fbf4d2', c * .44, H + .11, e * .44, a, .12); for (const k of [-.11, .11]) bx(P, .02, .32, .035, '#a89a68', c * .445 + e * k, H + .11, e * .445 - c * k, a, .12); } }],
 };
 if (LOOK2) for (const k in BMOCK) { const [f, fn] = BMOCK[k], old = BUILD[k]; BUILD[k] = (P, w, d) => (bm(f) ? fn : old)(P, w, d); }
+if (LOOK2) for (const k in BACKS) { const old = BUILD[k]; BUILD[k] = (P, w, d) => { old(P, w, d); if (bm('back')) BACKS[k](P, w, d); }; }
 window.ZBM = { set: (l) => { BM.clear(); for (const k of (l || '').split(',').filter(Boolean)) BM.add(k); for (const v of bGroups.values()) v.key = ''; for (const [j, e] of siteMeshes) { scene.remove(e.g); if (e.model) scene.remove(e.model); siteMeshes.delete(j); } } };
 let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
