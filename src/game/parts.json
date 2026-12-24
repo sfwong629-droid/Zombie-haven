@@ -92,6 +92,10 @@
   "starts": "/* ---------------- town systems ---------------- */"
  },
  {
+  "file": "11b-trained.js",
+  "starts": "/* ---------------- 24 Dec (the longer game, step 1): what a trained person can do, and Repair all ----------------"
+ },
+ {
   "file": "12-people.js",
   "starts": "/* ---------------- V2.22 bonds: friendships, couples and children (Fallout Shelter style) ---------------- */"
  },

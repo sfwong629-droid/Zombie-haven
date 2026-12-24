@@ -1064,3 +1064,5 @@ html.phone #lootRev .lrBox { padding-bottom: 0; } html.phone #lootRev #lrOk { po
 html.phone .phLog .also { display: none; margin-top: 4px; font-size: 13px; opacity: .7; } html.phone .phLog .phR.lg.open .also { display: block; }
 html.phone .phJobs .wpIn { background: rgba(0, 0, 0, .16); } html.phone .phJobs .wpIn[hidden] { display: none; } html.phone .phJobs .wpIn .phR { min-height: 44px; padding-left: 74px; cursor: pointer; } html.phone .phJobs .phR[data-wpg] .phChv { transition: transform .15s; } html.phone .phJobs .phR[data-wpg][aria-expanded="true"] .phChv { transform: rotate(90deg); }
 html.phone .txBox .txList { flex: 1 1000 auto; } html.phone .txBox .txRep { flex: 0 1 auto; min-height: 0; overflow-y: auto; } html.phone .txBox .txRep > * { flex: none; }   /* four long answers on a small phone: the answers scroll */
+/* 24 Dec, the longer game step 1: a trained person's stars (11b-trained.js) */
+.abStar { font-style: normal; color: #ffc93c; margin-left: 5px; font-size: .82em; letter-spacing: 1px; }
