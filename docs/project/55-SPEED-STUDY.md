@@ -75,6 +75,8 @@ Measured on a test machine without a graphics card, at phone size, so read the n
 - **Fewer faces at normal zoom** (`LOD`): a shorter list of the same model's triangles, never moving an edge by more than a fifth of a screen pixel; the full model zoomed in and in pictures. `?lod=0` turns it off.
   Uses `vendor/three/addons/libs/meshopt_simplifier.module.js` (meshoptimizer 1.3.0, MIT). **It must be published with the build**; without it the game works, only with the full models.
 - **Work for a quiet moment** (`quietWork`): the lists, and the pictures of People and Build, are made while the lock screen, a menu or a card stops the town.
+  One piece at a time, never within 0.7 s of a touch, and a picture is drawn first and collected later, once the graphics card says it is finished. With the town's own drawing taken out,
+  the longest hold-up of a tap on the test machine went from 915 to about 170 ms, and reading a picture back from 250 ms to 1 ms.
 - Gameplay is unchanged: `sim_hash_det.js` gives the same fingerprints, day and night. Pictures of the same moment match except where a figure stands a step elsewhere (dice drawn while dressing).
 - Long play: memory grows in the first days as new kinds of zombies are seen. What is still not freed is small (about 30 tiny shapes a game day).
 - `tools/perf/phone_load.js` measures loading and memory.

@@ -4203,21 +4203,36 @@ function lodStep() {   /* makes one list that is still missing; false when there
   return false;
 }
 /* WORK FOR A QUIET MOMENT (speed on phones, 24 Dec): the lists above, then the pictures that People and Build show (30 faces and 55 buildings, all drawn at the
-   first open, froze a phone for half a second). While the lock screen, a menu or a card stops the town, up to 40 ms of it a frame (five frames a second then);
-   while the town runs, only a list, and at most four a second. */
-const QUIET = { t: 0, i: 0, b: 0, on: SPEED.on, keys: null };
+   first open, froze a phone for half a second). While the lock screen, a menu or a card stops the town, they are made one at a time. A tap always comes first: nothing
+   is made until 0.7 s after the last touch, key or scroll, nor while the graphics card still has a frame to finish (reading a picture back would wait for all of it),
+   and after each piece the page is left free for eight times as long as the piece took. While the town runs, only a list, and at most four a second. */
+const QUIET = { t: 0, i: 0, b: 0, on: SPEED.on, keys: null, touch: -1e9, rest: 0, timer: 0, sync: null, split: false, half: null };
+if (QUIET.on) for (const k of ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel', 'scroll', 'keydown', 'input', 'change']) window.addEventListener(k, () => { QUIET.touch = performance.now(); }, { capture: true, passive: true });
 const PROPS = ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'road', 'post', 'outpost', 'trap:decoy', 'trap:log', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine'];
 function quietPic() {   /* one picture; false when all are there */
-  const Z = window.ZH, L = G.S.sv; if (!Z || G.S.sh || G.S.cut) return false;
-  if (!(Z.OPTS && Z.OPTS.pics === false)) for (let k = 0; k < L.length; k++) { const s = L[QUIET.i++ % L.length]; if (personWait(s)) continue; const n = portraits.size; portraitOf(s); if (portraits.size > n) return true; }
+  const Z = window.ZH, L = G.S.sv, app = document.getElementById('app'); if (!Z || G.S.sh || G.S.cut || (app && app.classList.contains('titleMode'))) return false;   /* (not on the title: opening a town loads the page anew, and the pictures would be lost) */
+  if (!(Z.OPTS && Z.OPTS.pics === false)) for (let k = 0; k < L.length; k++) { const s = L[QUIET.i++ % L.length]; if (personWait(s)) continue; const n = portraits.size; portraitOf(s); if (QUIET.half || portraits.size > n) return true; }
   if (!QUIET.keys) QUIET.keys = PROPS.concat(Object.keys(G.DEFS).filter((k) => !G.DEFS[k].hidden));
-  while (QUIET.b < QUIET.keys.length) { const k = QUIET.keys[QUIET.b++], n = bthumbs.size; if (G.DEFS[k]) buildingThumb(k); else propThumb(k); if (bthumbs.size > n) return true; }
+  while (QUIET.b < QUIET.keys.length) { const k = QUIET.keys[QUIET.b++], n = bthumbs.size; if (G.DEFS[k]) buildingThumb(k); else propThumb(k); if (QUIET.half || bthumbs.size > n) return true; }
   return false;
 }
-function quietWork(now) {
-  if (!QUIET.on || document.hidden) return; const still = (G.paused && G.paused()) || !!(window.ZH && ZH.menuPaused && ZH.menuPaused());
-  if (!still) { if (now - QUIET.t >= 250) { QUIET.t = now; lodStep(); } return; }
-  const t = performance.now(); try { while (performance.now() - t < 40 && (lodStep() || quietPic())); } catch (e) { console.warn('quiet work', e); QUIET.on = false; }
+const quietStill = () => !document.hidden && ((G.paused && G.paused()) || !!(window.ZH && ZH.menuPaused && ZH.menuPaused()));
+function quietWork(now) {   /* after every frame */
+  if (!QUIET.on) return;
+  if (!quietStill()) { if (!document.hidden && now - QUIET.t >= 250) { QUIET.t = now; lodStep(); } return; }
+  const gl = renderer.getContext(); if (gl.fenceSync) { if (QUIET.sync) gl.deleteSync(QUIET.sync); QUIET.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+  if (!QUIET.timer) quietLater(50);
+}
+function quietLater(ms) { QUIET.timer = setTimeout(quietPiece, ms); }
+function quietPiece() {
+  QUIET.timer = 0; if (!QUIET.on || !quietStill()) return;   /* the next frame that stands still starts it again */
+  const t = performance.now(), wait = Math.max(QUIET.rest, QUIET.touch + 700) - t; if (wait > 0) { quietLater(wait); return; }
+  const gl = renderer.getContext(), h = QUIET.half, sy = h ? h.sync : QUIET.sync; if (sy && gl.getSyncParameter(sy, gl.SYNC_STATUS) !== gl.SIGNALED) { quietLater(30); return; }
+  let did = false; try {
+    if (h) { QUIET.half = null; gl.deleteSync(h.sync); did = true; if (h.ok()) h.finish(); else QUIET.b = 0; }   /* (another picture was drawn over it: look through the list again) */
+    else { QUIET.split = true; did = lodStep() || quietPic(); }
+  } catch (e) { console.warn('quiet work', e); QUIET.on = false; QUIET.half = null; return; } finally { QUIET.split = false; }
+  const took = performance.now() - t; QUIET.rest = performance.now() + (did ? Math.max(30, took * 8) : 1000); quietLater(QUIET.rest - performance.now());
 }
 function lodMake(g, err) {
   const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, n = P.count, pos = new Float32Array(n * 3), at = new Float32Array(n * 5);
@@ -4979,11 +4994,16 @@ function snapActor0(s, o, standIn) {   // o: { clip, t, half, dy, yaw, W, H, key
     const inv = c.matrixWorldInverse; let mx = 0, my = 0; for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const v = new THREE.Vector3(x, y, z).applyMatrix4(inv); mx = Math.max(mx, Math.abs(v.x)); my = Math.max(my, Math.abs(v.y)); }
     const h2 = Math.max(my, mx * H / W) * o.fit, w2 = h2 * W / H; c.left = -w2; c.right = w2; c.top = h2; c.bottom = -h2; c.updateProjectionMatrix(); }
   const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
-  renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
+  renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c);
   renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o);
-  const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+  return pictureOf(R, () => {   /* (at once, or in two steps in a quiet moment) */
+  renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf); const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
   if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96)));   // the hull is off on the #v2 models: draw a clean outline around the figure
-  g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); if (!zStandIn && !standIn) portraits.set(key, url); return url;
+  g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); if (!zStandIn && !standIn) portraits.set(key, url); return url; });
+}
+function pictureOf(R, finish) {   /* a picture just drawn into R: read back and made at once, or (in a quiet moment) left for quietPiece to collect when the graphics card has finished it, so that nothing waits */
+  R.n = (R.n || 0) + 1; const gl = renderer.getContext(); if (!QUIET.split || !gl.fenceSync) return finish();
+  const n = R.n; QUIET.half = { sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), ok: () => R.n === n, finish }; gl.flush(); return null;
 }
 let snapInfo = null;
 function snapSeq(s, o) {   // 3D.94 gear board: like snapActor but builds the survivor once and renders a list of poses o.frames = [[clip, t], ...] -> data URLs
@@ -5054,13 +5074,13 @@ function buildingThumb(type, W = 208, H = 156) {
   if (!pRig) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a44, 1.35)); const kl = new THREE.DirectionalLight(0xfff0d8, 1.7); kl.position.set(1.4, 2.2, 2.6); sc.add(kl); pRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!pRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; pRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
   const g = makeBuilding({ type, x: 0, y: 0, w: D.w, h: D.h, rot: 0 }); g.position.set(0, 0, 0); g.updateMatrixWorld(true);
-  const url = thumbOf(g, W, H); bthumbs.set(key, url); return url;
+  return thumbOf(g, W, H, (url) => bthumbs.set(key, url));
 }
 function buildingView(type, W, H, ang = 0) {   /* the Building test page (owner, 18 Dec): one building, big, turned by ang round its middle */
   const D = G.DEFS[type]; if (!ready || !D) return null; const g = makeBuilding({ type, x: 0, y: 0, w: D.w, h: D.h, rot: 0 }); g.position.set(0, 0, 0);
   const outer = new THREE.Group(); outer.add(g); outer.rotation.y = ang; return thumbOf(outer, W, H);
 }
-function thumbOf(g, W, H) {   // a transparent, inked three-quarter picture of any group (Build menu cards)
+function thumbOf(g, W, H, keep) {   // a transparent, inked three-quarter picture of any group (Build menu cards)
   if (!pRig) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a44, 1.35)); const kl = new THREE.DirectionalLight(0xfff0d8, 1.7); kl.position.set(1.4, 2.2, 2.6); sc.add(kl); pRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!pRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; pRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
   const R = pRig.rts[rk]; g.updateMatrixWorld(true);
@@ -5070,10 +5090,11 @@ function thumbOf(g, W, H) {   // a transparent, inked three-quarter picture of a
   for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const v = new THREE.Vector3(x, y, z).applyMatrix4(inv); mx = Math.max(mx, Math.abs(v.x)); my = Math.max(my, Math.abs(v.y)); }
   const hh = Math.max(my, mx * H / W) * 1.08 + .05, hw = hh * W / H; c.left = -hw; c.right = hw; c.top = hh; c.bottom = -hh; c.updateProjectionMatrix();
   pRig.sc.add(g); const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
-  renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
+  renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c);
   renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(g);   // (geometry is not freed: the tent / house GLB clones share theirs with the map)
-  const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
-  inkEdge(im.data, W, H, Math.max(2, Math.round(W / 90))); g2.putImageData(im, 0, 0); return R.cv.toDataURL('image/png');
+  return pictureOf(R, () => {
+  renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf); const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+  inkEdge(im.data, W, H, Math.max(2, Math.round(W / 90))); g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); if (keep) keep(url); return url; });
 }
 // 3D.103 Build menu pictures for the things that are not buildings: walls (a short run), the gate, roads, the guard post and traps
 function propThumb(k, W = 208, H = 156) {
@@ -5090,7 +5111,7 @@ function propThumb(k, W = 208, H = 156) {
   else if (k === 'outpost') { lineWalls(P, [0, 1, 2].map((x) => ({ s: 'h', x, y: 0, type: 'metal', hp: 1, max: 1 }))); outpostPiece(P, { s: 'h', x: 1, y: 0, side: 1 }, 0, POST_COL.night); }
   else if (k.startsWith('trap:')) trapPiece(P, { type: k.slice(5), x: 3, y: 5, ch: 1 }, 0, 0, 0);
   else return null;
-  P.build(g, .03, false); const url = thumbOf(g, W, H); bthumbs.set(key, url); return url;
+  P.build(g, .03, false); return thumbOf(g, W, H, (url) => bthumbs.set(key, url));
 }
 // People page: framed from the hair down to the chest, turned so the weapon hand is away from the face
 const portraitOf = (s) => snapActor(s, { key: 'bust', half: .46 });
