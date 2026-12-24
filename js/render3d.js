@@ -106,7 +106,7 @@ function light(h, K = KEYS) {
     const f = Math.max(0, Math.min(1, (h - 6) / 14)), el = .75 + (Math.max(.12, Math.sin(Math.PI * f)) - .75) * dw, az = (f - .5) * 1.7 * dw, bx = -30, bz = 18, L = Math.hypot(bx, bz) * (1.25 - .45 * el);   /* 3D.58 the sun crosses the sky: long shadows morning and evening */
     const k = Math.round(h * 10) / 10; if (k !== sunH) { sunH = k; sun.position.set(MC.x + (bx * Math.cos(az) - bz * Math.sin(az)) / Math.hypot(bx, bz) * L, 22 + 34 * el, MC.z + (bx * Math.sin(az) + bz * Math.cos(az)) / Math.hypot(bx, bz) * L); renderer.shadowMap.needsUpdate = true; } }
   const g = Math.round(num(6) * 50) / 50;
-  if (g !== glowNow) { glowNow = g; winMat.color.set(0x4a3a28).lerp(new THREE.Color(0xffc864), g); poolMat.opacity = .62 * g; lampSprite.opacity = .42 * g; beamMat.opacity = .45 * g; haloMat.opacity = .5 * g; GLOW.value = g; for (const m of charMats) m.emissive.setScalar(m.userData.nightGlow * g); }
+  if (g !== glowNow) { glowNow = g; winMat.color.set(0x4a3a28).lerp(new THREE.Color(0xffc864), g); poolMat.opacity = .62 * g; beamMat.opacity = .45 * g; haloMat.opacity = .5 * g; GLOW.value = g; for (const m of charMats) m.emissive.setScalar(m.userData.nightGlow * g); }
 }
 
 // ---------------------------------------------------------------- materials, ink outline
@@ -291,7 +291,6 @@ function doorLight(b) {   // world group: a pool of light on the ground at the d
   g.position.set(d.x * T, 0, d.y * T); return g;
 }
 const haloMat = addM(glowT, 0xffe2b0);   // the light a survivor's lamp throws around them
-const lampSprite = new THREE.SpriteMaterial({ map: glowT, color: 0xffd890, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
 function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow/green patches, darker clumps, light flecks (grass), pebbles and ruts (dirt)
   if (_gmat) return _gmat;
   const gs = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 165, 165, 165, 255, 205, 205, 205, 255, 235, 235, 235, 255, 255, 255, 255, 255]), 5, 1); gs.needsUpdate = true;   /* 3D.30: softer light steps on the ground (the 3-step toon ramp banded the slopes) */
@@ -309,6 +308,8 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
         vec2 p = vWP.xz;
         float grass = smoothstep(-.10, .0, diffuseColor.g - diffuseColor.r);           // 1 on grass, 0 on dirt and roads
         grass *= 1. - smoothstep(.70, .86, min(diffuseColor.r, diffuseColor.b));        // 3D.318 not on snow (near white, blue as high as red): it took the grass's yellow and green patches
+        float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)), grey = 1. - smoothstep(.25, .62, (hi - lo) / max(hi, .001));   // asphalt, concrete, paving and snow keep their own colour: no grass or dirt tint
+        grass *= 1. - grey;
         float big = gf(p * .09), mid = gf(p * .45), fine = gn(p * 7.), fleck = gn(p * 19. + 3.);
         vec3 patchTint = mix(vec3(1.06, 1.03, .80), vec3(.88, 1.04, .90), smoothstep(.35, .65, big));   // dry yellow vs fresh green
         vec3 g = diffuseColor.rgb * mix(vec3(1.), patchTint, grass);
@@ -321,7 +322,7 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
           vec3 q = g * mix(1., .84 + .3 * gn(vec2(p.x * 9. + p.y * 3., p.y * 14. - p.x * 5.)), grass); float L = dot(q, vec3(.3, .59, .11));
           vec3 dt = mix(q, L * vec3(1.20, .99, .66), .5) * 1.03; dt = mix(dt, dt * vec3(.86, .87, .9), smoothstep(.42, .62, gf(p * .16 + 41.)) * .55);
           vec3 gt = mix(q, L * vec3(.70, 1.14, .34), .5) * .92; gt = mix(gt, gt * vec3(.8, .9, .82), smoothstep(.45, .6, gf(p * .3 + 9.)) * .5);
-          g = mix(dt, gt, grass); }
+          g = mix(mix(dt, gt, grass), g * mix(.84, 1., smoothstep(.6, .8, lo)), grey); }
         float rm = texture2D(uRoad, (p / uT - uRO) / uRN).r + (gn(p * 1.7) - .5) * .12;   // wobbly road edge
         float rw = smoothstep(.42, .56, rm), rim = smoothstep(.36, .46, rm) * (1. - smoothstep(.5, .6, rm));
         vec3 road = vec3(.215, .118, .045) * (.85 + .3 * gf(p * 1.3 + 2.));             // packed earth (#7f5f3b, linear), mottled
@@ -407,9 +408,9 @@ function fallAt() { const c = cam.position.clone().addScaledVector(DIR, -120), W
 function syncSnow(dt) {
   const target = G.S.snowK || 0; SNOW.uSnow.value += (target - SNOW.uSnow.value) * Math.min(1, dt * .5);
   if (SNOW.uSnow.value > .01 && (snowScan -= dt) <= 0) { snowScan = 2; snowWalk(scene); }
+  { const k = SNOW.uSnow.value * (1 - glowNow); if (k > .01) { hemi.color.lerp(SNOW_SKY, .7 * k); sun.color.lerp(SNOW_SUN, .6 * k); } }   // by day the warm light made snow look like sand (also under a clear sky, while it lies)
   const w = G.S.weather, fk = w && w.kind && w.kind.startsWith('snow') ? (w.kind === 'snow-heavy' ? 1 : .55) : 0; snowFallK += (fk - snowFallK) * Math.min(1, dt * .8); snowPts.visible = snowFallK > .02; if (!snowPts.visible) return;
   const n = Math.round(SNOW_N * snowFallK), at = fallAt();
-  { const k = SNOW.uSnow.value * (1 - glowNow); if (k > .01) { hemi.color.lerp(SNOW_SKY, .7 * k); sun.color.lerp(SNOW_SUN, .6 * k); } }   // by day the warm light made snow look like sand
   for (let i = 0; i < n; i++) { const sd = snowSeed[i]; sd[1] = (sd[1] - dt * (.12 + sd[2] * .06)) % 1; if (sd[1] < 0) { sd[1] += 1; sd[0] = Math.random(); sd[2] = Math.random(); } sd[3] += dt;
     const [x, z] = at(sd[0], sd[2]); snowPos.set([x + Math.sin(sd[3] * 1.3) * .3, sd[1] * 9, z + Math.cos(sd[3]) * .2], i * 3); }
   snowG.setDrawRange(0, n); snowG.attributes.position.needsUpdate = true;
@@ -3814,8 +3815,8 @@ const inkMat = new THREE.ShaderMaterial({
       if (isP > .5) {   /* people and zombies stand off the ground: a little brighter, with a thin light along the edge that faces the sun (cool at night) */
         float L = dot(g, W), rim = pow(clamp(1. - n0.z, 0., 1.), 1.6) * smoothstep(-.1, .8, dot(normalize(n0.xy + 1e-4), vec2(-.543, .840)));
         g = mix(vec3(L), g, 1.04) * mix(1.16, 1.32, uGlow) + .01 + rim * mix(vec3(.22, .19, .14), vec3(.18, .24, .36), uGlow) * (.45 + L); }
-      { float sh = 1. - smoothstep(.0, .22, dot(g, W)); g *= mix(vec3(1.05, 1.02, .98), vec3(.86, .97, 1.2), sh);   /* cool shade, warm light, a little more contrast */
-        vec3 k = min(g, 1.); g = mix(g, k * k * (3. - 2. * k) * 1.05, .18) * 1.06; }
+      { vec3 g0 = g; float sh = 1. - smoothstep(.0, .22, dot(g, W)), hl = smoothstep(.5, .95, dot(g, W)); g *= mix(vec3(1.05, 1.02, .98), vec3(.86, .97, 1.2), sh);   /* cool shade, warm light, a little more contrast */
+        vec3 k = min(g, 1.); g = mix(g, k * k * (3. - 2. * k) * 1.05, .18) * 1.06; g = mix(g, g0 * vec3(.84, .88, .95), hl); }   /* near white (snow) stays cool and keeps its soft shapes */
       gl_FragColor = vec4(mix(g, line, e * strength), 1.);
       #include <colorspace_fragment>
     }`,
