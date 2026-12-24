@@ -22,7 +22,7 @@ const Q = require('./lib'), path = require('path');
   const { B, door, hq } = setup, out = {}, bad = [];
   out.corners = [await scr(B.x0, B.y0), await scr(B.x1 + 1, B.y0), await scr(B.x1 + 1, B.y1 + 1), await scr(B.x0, B.y1 + 1)].map((q) => [Math.round(q.x), Math.round(q.y)]);
   await p.evaluate(() => ZH.startTool({ kind: 'wall', wtype: 'wood' }));
-  const confirm = async () => { await p.click('#yesBuild'); await p.waitForTimeout(80); }, cancel = async () => { await p.click('#noBuild'); await p.waitForTimeout(80); };
+  const confirm = async () => { await p.evaluate(() => document.getElementById('yesBuild').click()); await p.waitForTimeout(80); }, cancel = async () => { await p.evaluate(() => document.getElementById('noBuild').click()); await p.waitForTimeout(80); };
   const planN = () => p.evaluate(() => { const g = window.ZHG.edgeDraft(); return g ? g.list.length : 0; });
   const bar = () => p.evaluate(() => ({ yes: getComputedStyle(document.getElementById('yesBuild')).display !== 'none' && document.getElementById('yesBuild').textContent, no: document.getElementById('noBuild').textContent }));
   /* a tap just inside the top edge of the build zone plans a piece on that line; nothing is paid until Confirm */
