@@ -11,7 +11,7 @@ const tapRing = async (p) => { const s = await st(p); if (s.ring) await p.mouse.
 const wait = async (p, k) => { let s; for (let i = 0; i < (k === 'x' ? 5 : 20); i++) { await Q.clearCards(p); await p.evaluate(() => { ZH.tutTick(); ZH.hvFlush(); }); await p.waitForTimeout(350); s = await st(p); if (s.k === k) return s; } return s; };
 (async () => { const b = await Q.launch();
   for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneL', 430, 932], ['pc', 1280, 800]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
-    console.log(n); const errs = [], p = await Q.page(b, { w, h, look: "", dsf: process.env.DSF ? +process.env.DSF : 1, expose: 'lesOn, lesStop, hvFlush, tutTick, opList, opLock, lesOpSpot, opGunner, isFighter, policy, setPolicy, endBuildMode' }); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
+    console.log(n); const errs = [], p = await Q.page(b, { w, h, look: "", dsf: process.env.DSF ? +process.env.DSF : 1, expose: 'centerOn, lesOn, lesStop, hvFlush, tutTick, opList, opLock, lesOpSpot, opGunner, isFighter, policy, setPolicy, endBuildMode' }); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
     await p.addInitScript((sv) => { try { localStorage.setItem('zombieHavenR1', sv); localStorage.setItem('zhSlot', '1'); } catch (e) {} }, save);
     await p.goto(Q.BASE + '/index.html?3d=1&play=1'); await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.sv.length && window.ZH3D && ZH3D.ready, null, { timeout: 90000 }); await p.waitForTimeout(2000);
     for (let i = 0; i < 12 && (i < 2 || await p.locator('#lkBox').isVisible().catch(() => false)); i++) { await p.evaluate(() => { const k = document.getElementById('lkSw'); if (k) k.click(); }); await p.waitForTimeout(600); }
@@ -26,6 +26,7 @@ const wait = async (p, k) => { let s; for (let i = 0; i < (k === 'x' ? 5 : 20); 
     s = await p.evaluate(() => [ZH.opLock(), !!ZH.lesOpSpot()]); ok(!s[0] && s[1], `${n}: the town can build one: ${JSON.stringify(s)}`);
     s = await wait(p, 'outpost'); ok(s.k === 'outpost' && s.n === '1/4' && s.paused && s.seen, `${n}: the Outpost lesson, paused: ${JSON.stringify(s)}`); await shot(p, n, 'o1');
     for (let i = 0; i < 3 && s.n !== '3/4'; i++) { s = await tapRing(p); if (s.n === '2/4') await shot(p, n, 'o2'); } ok(s.n === '3/4' && s.seen && s.ring, `${n}: 3/4 ${s.w}`); await shot(p, n, 'o3');
+    await p.evaluate(() => { document.getElementById('noBuild').click(); ZH.centerOn(5, 5); }); await p.waitForTimeout(600); for (let i = 0; i < 4 && (await st(p)).n !== '3/4'; i++) await tapRing(p); s = await st(p); ok(s.n === '3/4' && s.seen && s.ring && s.ring.x > 0 && s.ring.x < w, `${n}: Done and back in: the wall is on the screen again`);
     s = await tapRing(p); ok(s.n === '4/4' && s.seen, `${n}: 4/4 ${s.w}`); await shot(p, n, 'o4');
     s = await tapRing(p); ok(s.end && /built/.test(s.w) && await p.evaluate(() => ZH.opList().length === 1), `${n}: ${s.w}: ${s.sub}`); await shot(p, n, 'o5');
     await p.click('#lesPlay'); await p.waitForTimeout(500); ok(!(await st(p)).on && await p.evaluate(() => getComputedStyle(document.getElementById('confirmBar')).display === 'none'), `${n}: Play: the bar is gone`);
@@ -36,7 +37,8 @@ const wait = async (p, k) => { let s; for (let i = 0; i < (k === 'x' ? 5 : 20); 
     if (part('fight')) {
     await p.evaluate(() => { ZH.S.tut.outpost = 1; });
     await young(4); await wait(p, 'x'); ok(!(await p.evaluate(() => ZH.S.hv.sent.fightset)), `${n}: not before the first boss night is over`);
-    await young(5); s = await wait(p, 'fightset'); ok(s.k === 'fightset' && s.n === '1/4' && s.paused && s.seen, `${n}: Fight settings: ${JSON.stringify(s)}`); await shot(p, n, 'f1');
+    await young(5); await p.evaluate(() => { const d = document.createElement('div'); d.id = 'lootRev'; document.body.appendChild(d); }); await wait(p, 'x'); ok(!(await st(p)).on, `${n}: no lesson over a loot box`); await p.evaluate(() => document.getElementById('lootRev').remove());
+    s = await wait(p, 'fightset'); ok(s.k === 'fightset' && s.n === '1/4' && s.paused && s.seen, `${n}: Fight settings: ${JSON.stringify(s)}`); await shot(p, n, 'f1');
     for (const [i, re] of [[2, /Defense/], [3, /Fight settings/], [4, /Slide/]]) { s = await tapRing(p); ok(s.n === `${i}/4` && re.test(s.w) && s.seen, `${n}: ${s.n} ${s.w}`); await shot(p, n, 'f' + i); }
     const r = await p.locator('#retreatR').boundingBox(); await p.mouse.move(r.x + r.width * .44, r.y + r.height / 2); await p.mouse.down(); await p.mouse.move(r.x + r.width * .7, r.y + r.height / 2, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(700); s = await st(p);
     const v = await p.evaluate(() => ZH.S.retreat); ok(s.end && v > 35 && s.w.includes(v + '%'), `${n}: ${v}: ${s.w}: ${s.sub}`); await shot(p, n, 'f5'); await p.click('#lesPlay'); await p.waitForTimeout(400);
