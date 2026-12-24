@@ -3908,7 +3908,7 @@ function hideOff() {
    some 50 pixels tall. While the town is drawn, every body uses a shorter list of the same model's triangles, one that moves no edge by more than a fifth of a
    screen pixel at the present zoom (meshoptimizer's simplifier; the points, bones and picture are the model's own). Zoomed in, the full model is back. Pictures
    (portraits, items, cards) always use the full model: the short list is only in place between lodOn and lodOff. ?lod=0 turns it off. */
-const LOD = { S: null, on: SPEED.on && !/[?&]lod=0/.test(location.search), ERR: [.0045, .0018], PX: .2, geos: new Set(), used: [], t: 0 };
+const LOD = { S: null, on: SPEED.on && !/[?&]lod=0/.test(location.search), ERR: [.0045, .0018], PX: .2, geos: new Set(), used: [] };
 if (LOD.on) import('three/addons/libs/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; if (m.MeshoptSimplifier.supported) LOD.S = m.MeshoptSimplifier; }).catch((e) => console.warn('fewer faces: off', e));
 function lodSee(o) { const g = o.isSkinnedMesh && o.geometry; if (g && g.index && g.index.count > 6000 && g.attributes.normal && g.attributes.uv && !g.groups.length) { LOD.geos.add(g); if (!g.userData.lodSc) g.userData.lodSc = Math.max(1, o.matrixWorld.getMaxScaleOnAxis()); } }   /* (a boss is drawn bigger than his model) */
 const lodLevel = () => { const k = (cam.top - cam.bottom) > 0 ? size[1] / (cam.top - cam.bottom) * dpr : 1e9; return LOD.ERR.findIndex((e) => e * k <= LOD.PX); };   /* 0 the shortest list, 1 the middle one, -1 the full model */
@@ -3917,9 +3917,27 @@ function lodOn() {
   for (const g of LOD.geos) { const l = g.userData.lod, ix = l && (l[L] || l[1]); if (ix) { LOD.used.push(g, g.index); g.index = ix; } }
 }
 function lodOff() { for (let i = 0; i < LOD.used.length; i += 2) LOD.used[i].index = LOD.used[i + 1]; LOD.used.length = 0; }
-function lodStep(now) {   /* one list at a time, in the pauses between frames */
-  if (!LOD.S || now - LOD.t < 60) return; const L = lodLevel(); if (L < 0) return;
-  for (const g of LOD.geos) { const l = g.userData.lod || (g.userData.lod = [null, null]); if (l[L]) continue; LOD.t = now; try { l[L] = lodMake(g, LOD.ERR[L]); } catch (e) { console.warn('fewer faces', e); l[L] = g.index; } return; }
+function lodStep() {   /* makes one list that is still missing; false when there is none */
+  if (!LOD.S) return false; const L = lodLevel(); if (L < 0) return false;
+  for (const g of LOD.geos) { const l = g.userData.lod || (g.userData.lod = [null, null]); if (l[L]) continue; try { l[L] = lodMake(g, LOD.ERR[L]); } catch (e) { console.warn('fewer faces', e); l[L] = g.index; } return true; }
+  return false;
+}
+/* WORK FOR A QUIET MOMENT (speed on phones, 24 Dec): the lists above, then the pictures that People and Build show (30 faces and 55 buildings, all drawn at the
+   first open, froze a phone for half a second). While the lock screen, a menu or a card stops the town, up to 40 ms of it a frame (five frames a second then);
+   while the town runs, only a list, and at most four a second. */
+const QUIET = { t: 0, i: 0, b: 0, on: SPEED.on, keys: null };
+const PROPS = ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'road', 'post', 'outpost', 'trap:decoy', 'trap:log', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine'];
+function quietPic() {   /* one picture; false when all are there */
+  const Z = window.ZH, L = G.S.sv; if (!Z || G.S.sh || G.S.cut) return false;
+  if (!(Z.OPTS && Z.OPTS.pics === false)) for (let k = 0; k < L.length; k++) { const s = L[QUIET.i++ % L.length]; if (personWait(s)) continue; const n = portraits.size; portraitOf(s); if (portraits.size > n) return true; }
+  if (!QUIET.keys) QUIET.keys = PROPS.concat(Object.keys(G.DEFS).filter((k) => !G.DEFS[k].hidden));
+  while (QUIET.b < QUIET.keys.length) { const k = QUIET.keys[QUIET.b++], n = bthumbs.size; if (G.DEFS[k]) buildingThumb(k); else propThumb(k); if (bthumbs.size > n) return true; }
+  return false;
+}
+function quietWork(now) {
+  if (!QUIET.on || document.hidden) return; const still = (G.paused && G.paused()) || !!(window.ZH && ZH.menuPaused && ZH.menuPaused());
+  if (!still) { if (now - QUIET.t >= 250) { QUIET.t = now; lodStep(); } return; }
+  const t = performance.now(); try { while (performance.now() - t < 40 && (lodStep() || quietPic())); } catch (e) { console.warn('quiet work', e); QUIET.on = false; }
 }
 function lodMake(g, err) {
   const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, n = P.count, pos = new Float32Array(n * 3), at = new Float32Array(n * 5);
@@ -4608,7 +4626,7 @@ function frame() {
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
   syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
-  hideOff(); lodOn(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); } showOff(); lodStep(now);
+  hideOff(); lodOn(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); } showOff(); quietWork(now);
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */
 }
