@@ -16,7 +16,7 @@ const Q = require('./lib'), path = require('path'), out = path.join(__dirname, '
   /* the clock stands still from here; frames are asked for */
   const r = await p.evaluate(async () => { const S = ZH.S, R = {}, all = S.sv.slice(), Z = ZH.Wd.WALLZONE, cx = (Z.x0 + Z.x1) / 2, cy = Z.y0 - 2; window.requestAnimationFrame = () => 0; S.hour = 11; S.z.length = 0; S.dead = []; S.pets = [];
     const deg = (a, n) => { let h = null, e = null; a.o.updateMatrixWorld(true); a.o.traverse((q) => { if (q.isBone && q.name === n) h = q; }); return h; };
-    const L = all.slice(0, 13); S.sv = L; L.forEach((s, i) => { s.mode = 'free'; s.path = null; s.moving = false; s.eq = { weapon: null, armor: null, head: null, acc: null }; s.w = { x: cx - 2 + (i % 5) * .9, y: cy - 1 + Math.floor(i / 5) * .9 }; s.show = { clip: 'idle', yaw: .6 }; });
+    const L = all.slice(0, 13); S.sv = L; L.forEach((s, i) => { s.mode = 'free'; s.path = null; s.moving = false; s.eq = { weapon: null, armor: null, head: null, acc: null }; s.w = { x: cx - 1.2 + (i % 5) * .6, y: cy - .6 + Math.floor(i / 5) * .6 }; s.show = { clip: 'idle', yaw: .6 }; });
     ZH.cam.z = 3; ZH.centerOn(cx, cy); ZH3D.frame(.1); ZH3D.frame(.1); const A = L.map((s) => ZH3D.actorOf(s));
     R.people = L.length; R.looks = new Set(A.map((a) => a.skin[0].material.uuid)).size; R.heads = A.filter((a) => a.fhead).length; R.pic = (ZH3D.portrait(L[0]) || '').length;
     /* heads: how far the face looks below level, standing and walking */
