@@ -4654,8 +4654,9 @@ function inkEdge(d, W, H, r) {   // a dark outline r px wide just outside the op
   for (let i = 0; i < n; i++) if (m[i] && !a[i]) { d[i * 4] = 0x22; d[i * 4 + 1] = 0x16; d[i * 4 + 2] = 0x0f; d[i * 4 + 3] = 255; }
 }
 function levelHead(a) {   /* a picture is taken from the front, not from above like the town: take back most of the lift headUp gave the head */
-  const up = (LOOK_AHEAD[a.name] || 0) - 4, h = up > 0 && !a.zed && boneOf(a, 'head'); if (!h) return; a.o.updateMatrixWorld(true);
-  const P = h.parent.getWorldQuaternion(new THREE.Quaternion()); h.quaternion.premultiply(P.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), up * Math.PI / 180)).multiply(P));
+  const up = (LOOK_AHEAD[a.name] || 0) - 4, h = up > 0 && !a.zed && boneOf(a, 'head'), q0 = h && h.quaternion.clone(); if (!h) return () => {}; a.o.updateMatrixWorld(true);
+  const P = h.parent.getWorldQuaternion(new THREE.Quaternion()); h.quaternion.premultiply(P.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0).applyQuaternion(a.o.quaternion), up * Math.PI / 180)).multiply(P));
+  return () => h.quaternion.copy(q0);   /* put it back before the next pose: the mixer does not write a value that has not changed */
 }
 function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a transparent PNG of the survivor in a pose
   if (!ready || !MALE) return null;
@@ -4696,11 +4697,11 @@ function snapSeq(s, o) {   // 3D.94 gear board: like snapActor but builds the su
   const c = pRig.cam, hh = o.half || .8, hw = hh * W / H, tgt = new THREE.Vector3(0, o.dy ?? .75, 0); c.left = -hw; c.right = hw; c.top = hh; c.bottom = -hh; c.updateProjectionMatrix(); c.position.copy(tgt).add(new THREE.Vector3(0, .25, 5)); c.lookAt(tgt);
   const out = [], info = { stats: handStats(a), frames: [] }; snapInfo = info; const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha(), g2 = R.cv.getContext('2d'), row = W * 4;
   for (const [clip, t] of o.frames) {
-    a.play(clip, false, true); if (a.cur) { a.cur.time = 0; } a.mixer.update(0); if (a.cur) a.cur.time = t; a.mixer.update(0); a.hands(); a.o.updateMatrixWorld(true);
+    a.play(clip, false, true); if (a.cur) { a.cur.time = 0; } a.mixer.update(0); if (a.cur) a.cur.time = t; a.mixer.update(0); const back = levelHead(a); a.hands(); a.o.updateMatrixWorld(true);
     { c.updateMatrixWorld(true); const fr = {}; for (const sd of ['L', 'R']) { const b1 = boneOf(a, 'hand' + sd), b2 = boneOf(a, 'fingers' + sd); if (!b1) continue; const w = b1.getWorldPosition(new THREE.Vector3()); if (b2) w.lerp(b2.getWorldPosition(new THREE.Vector3()), .5); w.project(c); fr[sd] = { x: (w.x + 1) / 2 * W, y: (1 - w.y) / 2 * H }; const fa = boneOf(a, 'forearm' + sd); if (fa) { const q = fa.getWorldPosition(new THREE.Vector3()).project(c); fr[sd + 'f'] = { x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H }; } } { const hb = boneOf(a, 'head'); if (hb) { const w = hb.getWorldPosition(new THREE.Vector3()), q = w.clone().project(c); fr.hd = { x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H, wy: w.y }; if (a.fhKey) { const f = headFit(a), k = new THREE.Vector3(w.x + .05, HEADS[a.fhKey].brow - .05, f.front - .02).project(c); fr.ck = { x: (k.x + 1) / 2 * W, y: (1 - k.y) / 2 * H }; } } } info.frames.push(fr); }   /* 3D.521 test hook: where each hand is in the picture; 3D.525 and the head bone (picture position, height) */
     renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
     const im = g2.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
-    if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96))); g2.putImageData(im, 0, 0); out.push(R.cv.toDataURL('image/png')); }
+    if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96))); g2.putImageData(im, 0, 0); out.push(R.cv.toDataURL('image/png')); back(); }
   renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o);
   return out;
 }
