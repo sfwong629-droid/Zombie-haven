@@ -657,8 +657,8 @@ function showTown(tab) {
   $('ib').querySelectorAll('[data-fill]').forEach((b) => { b.onclick = () => { const k = b.dataset.fill; if (k === 'gaps') showGaps(); else if (k === 'wall') { closeP(); startTool({ kind: 'wall', wtype: 'wood' }); } else buildDetail(k, () => showTown()); }; });
   { const tm = $('tMission'); if (tm) tm.onclick = () => { closeP(); if ($('objBox')) $('objBox').click(); }; }
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showTown(b.dataset.tab); });
-  $('ib').querySelectorAll('[data-pol]').forEach((b) => { b.onclick = () => { setPolicy(b.dataset.pol); showTown(phoneOn() ? 'policy' : 'overview'); }; });
-  const rr = $('retreatR'); if (rr) rr.oninput = (e) => { S.retreat = +e.target.value; $('retreatV').textContent = S.retreat + '%'; };
+  $('ib').querySelectorAll('[data-pol]').forEach((b) => { b.onclick = () => { setPolicy(b.dataset.pol); showTown(phoneOn() ? 'policy' : 'overview'); lesKnow('policy'); }; });
+  const rr = $('retreatR'); if (rr) rr.oninput = (e) => { S.retreat = +e.target.value; $('retreatV').textContent = S.retreat + '%'; }; if (rr) rr.onchange = () => { saveGame(); lesKnow('fightset'); };
   const ts = $('tSave'); if (ts) ts.onclick = () => { say(saveGame() ? 'Saved.' : 'Not saved: see the alert.'); };
   const tl = $('tLog'); if (tl) tl.onclick = showLog; { const pg = $('perGaps'); if (pg) pg.onclick = () => showGaps(); }
   const tt = $('tTrade'); if (tt) tt.onclick = showTrader;
