@@ -22,12 +22,13 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     const app = await p.evaluate(() => { const a = document.getElementById('moWal'); return a ? { t: a.innerText.trim(), tile: !!a.querySelector('.apT svg'), h: a.getBoundingClientRect().height } : null; });
     ok(app && app.t === 'Wallet' && app.tile && app.h >= 44, `${n}: the Wallet app in More: ${JSON.stringify(app)}`);
     await p.click('#moWal'); await p.waitForTimeout(400);
-    const s = await p.evaluate(() => { const ib = document.getElementById('ib'), r = ib.getBoundingClientRect(), C = [...ib.querySelectorAll('.wlStack .wlPass')];
+    const s = await p.evaluate(() => { const ib = document.getElementById('ib'), r = ib.getBoundingClientRect(), C = [...ib.querySelectorAll('.wlStack .wlPass')], R = [...ib.querySelectorAll('.wlRow')];
       const strips = C.map((c, i) => { const a = c.getBoundingClientRect(), nx = C[i + 1] ? C[i + 1].getBoundingClientRect().top : a.bottom; return Math.round(nx - a.top); });
       const hits = C.map((c) => { c.scrollIntoView({ block: 'center' }); const a = c.getBoundingClientRect(); const e = document.elementFromPoint(a.left + 40, a.top + 20); return !!(e && e.closest('.wlPass') === c); });
       return { title: document.getElementById('it').innerText, cnt: (ib.querySelector('.wlCnt') || {}).innerText, names: C.map((c) => c.querySelector('.wlNm b').innerText), lock: C.map((c) => c.classList.contains('lock')), n: C.map((c) => c.querySelector('.wlN svg.wlLk') ? 'lock' : c.querySelector('.wlN').textContent),
-        strips, hits, open: C.length && C[C.length - 1].classList.contains('open'), wide: Math.max(...C.map((c) => c.getBoundingClientRect().right)) <= r.right + 1, back: (document.getElementById('pBack').dataset.t || '') }; });
-    const got = M.filter((t) => t.n), L = got.concat(M.filter((t) => !t.n));
+        strips, hits, open: C.length && C[C.length - 1].classList.contains('open'), wide: Math.max(...C.map((c) => c.getBoundingClientRect().right)) <= r.right + 1, back: (document.getElementById('pBack').dataset.t || ''), rows: R.map((r) => ({ n: r.querySelector('b').innerText, h: r.getBoundingClientRect().height })), more: +((ib.innerText.match(/(\d+) more/) || [])[1] || 0) }; });
+    const got = M.filter((t) => t.n), L = got, known = M.filter((t) => !t.n && t.name !== '???');   /* 24 Dec: only earned cards are cards; the known ones are rows, the secret ones a count */
+    ok(s.rows.every((r) => r.h >= 44) && s.rows.length + s.more === M.length - got.length && s.rows.every((r) => known.some((t) => t.name === r.n)), `${n}: still to win: ${JSON.stringify(s.rows)} + ${s.more}`);
     ok(/Wallet/i.test(s.title) && s.cnt === `${got.length} of ${M.length} earned`, `${n}: title and count: ${s.title} / ${s.cnt}`);
     ok(s.names.join('|') === L.map((t) => t.name).join('|'), `${n}: cards earned first: ${s.names.join(', ')}`);
     ok(s.lock.every((x, i) => x === !L[i].n) && s.n.every((x, i) => L[i].n ? x === '×' + L[i].n : x === 'lock'), `${n}: locks and counts: ${JSON.stringify(s.n)} ${JSON.stringify(s.lock)} ${JSON.stringify(L)}`);
@@ -43,7 +44,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     await p.click('#pBack'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !!document.querySelector('#ib .wlStack')), `${n}: back goes to the stack`);
     /* a locked card */
-    const li = s.lock.indexOf(true); await p.evaluate((i) => document.querySelectorAll('.wlStack .wlPass')[i].click(), li); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('#ib .wlRow').click()); await p.waitForTimeout(300);
     const lc = await p.evaluate(() => [...document.querySelectorAll('#ib .wlBack')].map((x) => x.innerText));
     ok(lc.length === 1 && /not met yet|Clear it|Kill|Come through|Earn|Not yet|Not your enemy/.test(lc[0]), `${n}: a locked card: ${JSON.stringify(lc)}`);
     await p.close();

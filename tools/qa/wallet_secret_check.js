@@ -12,11 +12,12 @@
 const Q = require('./lib'); const path = require('path'); const fs = require('fs'); const out = path.join(__dirname, '../../runs/ui_samples');
 const MODE = process.env.SHOTS === 'before' ? 'before' : 'after', CHECK = MODE === 'after';
 let bad = 0; const ok = (c, m) => { if (!CHECK) return; if (!c) { bad++; console.log('  FAIL ' + m); } };
-const cards = (p) => p.evaluate(() => [...document.querySelectorAll('#ib .wlStack .wlPass')].map((c) => ({ i: +c.dataset.i, b: c.querySelector('.wlNm b').textContent, s: c.querySelector('.wlNm small').textContent, how: c.querySelector('.wlHow').textContent, })));
+const cards = async (p) => { const [L, words] = await p.evaluate(() => [ZH.walOrder().map((t, i) => ({ i, b: t.name, s: t.sub, how: t.how, n: t.n })), document.getElementById('ib').innerText]);   /* 24 Dec: the secret ones are one row with a count, so the list itself is read and the page must not name them */
+  if (CHECK && (L.filter((t) => !t.n && t.b === '???').length || 0) !== +((words.match(/(\d+)(?: more)?\s+Secret for now/) || [])[1] || 0)) { bad++; console.log('  FAIL secret count: ' + words.slice(-200)); } return L; };
 (async () => { const b = await Q.launch();
   for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
     const shot = async (p, k) => { await p.waitForTimeout(600); await p.screenshot({ path: path.join(out, `walsec_${MODE}_${k}_${n}.png`), timeout: 200000 }); };
-    const p = await Q.page(b, { w, h, look: '', expose: 'showWallet, showWalletCard, closeP, FACTIONS, SH_DEFS' });
+    const p = await Q.page(b, { w, h, look: '', expose: 'walOrder, showWallet, showWalletCard, closeP, FACTIONS, SH_DEFS' });
     await Q.newGame(p); for (let k = 0; k < 6; k++) { await Q.clearCards(p); await p.waitForTimeout(200); }
     const lead = await p.evaluate(() => { const S = ZH.S; S.fac = S.fac || {}; const f = (k, o) => { S.fac[k] = Object.assign(S.fac[k] || {}, o); };
       f('green', { met: true, att: 70 }); f('toll', { met: true, att: -70, war: true }); f('foundry', { met: true, att: 0 }); f('quar', { met: false }); f('helix', { met: false });
