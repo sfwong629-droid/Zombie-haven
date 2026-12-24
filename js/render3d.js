@@ -706,6 +706,28 @@ function trapPiece(P, t, cx, cz, y0) {   // 3D.103 one trap (also used for the B
     P.put(cyl(.05, .06, 1.4, 6), '#6a4528', M4(cx, y0 + .7, cz)); P.put(box(.5, .05, .05), '#6a4528', M4(cx, y0 + 1.35, cz, s));
     P.put(new THREE.ConeGeometry(.13, .2, 8), live ? '#d8b04a' : '#7a6a4a', M4(cx, y0 + 1.2, cz));
     for (const k of [-1, 1]) P.put(cyl(.06, .06, .14, 8), live ? '#b8bec4' : '#6f6a62', M4(cx + Math.cos(s) * k * .22, y0 + 1.15, cz - Math.sin(s) * k * .22));
+   } else if (t.type === 'decoy') {   // Scarecrow: a survivor's old shirt on a cross of sticks, a sack for a head; in rags it hangs on the bare pole
+    const q = (x, y, z, ry = 0, rx = 0, rz = 0) => M4(cx, y0, cz, .5).multiply(M4(x, y, z, ry, rx, rz)), WD = '#6a4528', SK = '#d9c08a';
+    P.put(cyl(.05, .06, live ? 1.45 : 1.0, 6), WD, q(0, live ? .72 : .5, 0, 0, 0, live ? 0 : .22)); P.put(dode(.2, 0).scale(1.4, .5, 1.4), '#7a5a3a', q(0, .05, 0));
+    if (live) {
+      P.put(cyl(.035, .035, 1.3, 6), WD, q(0, 1.0, 0, 0, 0, Math.PI / 2 + .06)); P.put(box(.46, .56, .24), '#a4453a', q(0, .86, 0)); P.put(box(.47, .1, .25), '#d8a83e', q(0, .84, 0));
+      for (const k of [-1, 1]) { P.put(box(.34, .17, .18), '#a4453a', q(k * .37, 1.01, 0, 0, 0, k * -.1)); for (let i = -1; i <= 1; i++) P.put(new THREE.ConeGeometry(.03, .2, 4), '#e0c46a', q(k * .62, .97 + i * .03, i * .05, 0, 0, k * -1.5 + i * .3)); }
+      P.put(box(.42, .3, .2), '#4a5f80', q(0, .48, 0)); for (let i = -2; i <= 2; i++) P.put(new THREE.ConeGeometry(.035, .2, 4), '#e0c46a', q(i * .08, .3, 0, 0, Math.PI, i * .12));
+      P.put(new THREE.SphereGeometry(.19, 12, 9), SK, q(0, 1.32, 0)); for (const k of [-1, 1]) P.put(box(.055, .055, .03), '#2e2622', q(k * .07, 1.36, .18, 0, 0, .7)); P.put(box(.16, .025, .03), '#2e2622', q(0, 1.25, .18, 0, 0, .08));
+      P.put(cyl(.3, .33, .035, 14), '#8a6a3a', q(0, 1.44, 0, 0, .06)); P.put(cyl(.14, .19, .2, 12), '#94733f', q(0, 1.54, 0, 0, .06)); P.put(cyl(.185, .195, .05, 12), '#a4453a', q(0, 1.47, 0, 0, .06));
+    } else { P.put(box(.5, .05, .4), '#7d3a32', q(.3, .05, .2, .5)); P.put(new THREE.SphereGeometry(.16, 10, 7).scale(1, .6, 1), '#b8a274', q(-.4, .1, .3)); for (let i = 0; i < 6; i++) P.put(box(.26, .02, .03), '#c9ae5c', q(-.3 + i * .13, .03, -.2 + (i % 3) * .2, i * 1.1)); }
+  } else if (t.type === 'bags') {   // Sandbags: a chest-high bank, three rows; torn ones have slumped into a heap
+    const g = new THREE.SphereGeometry(.5, 12, 8), q = (x, y, z, ry = 0) => M4(cx, y0, cz, 0).multiply(M4(x, y, z, ry, 0, 0, .5, .25, .33)), C = ['#b9a06a', '#a68d58', '#c4ad78'];
+    if (live) { for (const [row, n] of [[0, 5], [1, 4], [2, 3]]) for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * .41; P.put(g, C[(i + row * 2) % 3], q(u, .12 + row * .19, -Math.cos(u * .9) * .12 + .1, (hash(i, row) - .5) * .25)); }
+      P.put(cyl(.035, .04, .95, 6), '#6a4528', M4(cx - .98, y0 + .47, cz + .1, 0, 0, .05)); P.put(box(.28, .2, .02), '#c8403a', M4(cx - .84, y0 + .83, cz + .1)); }
+    else for (let i = 0; i < 7; i++) P.put(g, i % 2 ? '#8f7a50' : '#9c8656', q((hash(i, 1) - .5) * 1.7, .08, (hash(i, 2) - .5) * .8, hash(i, 3) * 3));
+  } else if (t.type === 'log') {   // Swinging Log: a big log on ropes under an A-frame, spikes on both ends; spent it lies on the ground
+    const q = (x, y, z, ry = 0, rx = 0, rz = 0) => M4(cx, y0, cz, 0).multiply(M4(x, y, z, ry, rx, rz)), WD = '#6a4528';
+    for (const k of [-1, 1]) for (const m of [-1, 1]) P.put(cyl(.05, .065, 1.95, 6), WD, q(k * .85, .92, m * .3, 0, m * -.32));
+    P.put(cyl(.055, .055, 1.95, 7), '#7a5230', q(0, 1.78, 0, 0, 0, Math.PI / 2)); for (const k of [-1, 1]) P.put(cyl(.1, .1, .16, 8), '#c9b48a', q(k * .85, 1.78, 0, 0, 0, Math.PI / 2));
+    const y = live ? .78 : .19, z = live ? .16 : .3; P.put(cyl(.19, .2, 1.3, 12), '#8a5a34', q(0, y, z, 0, 0, Math.PI / 2)); for (const k of [-1, 1]) { P.put(cyl(.175, .175, .03, 12), '#d8b684', q(k * .66, y, z, 0, 0, Math.PI / 2)); P.put(cyl(.205, .205, .07, 12), '#5f666e', q(k * .42, y, z, 0, 0, Math.PI / 2)); }
+    for (let i = -2; i <= 2; i++) for (const m of [-1, 1]) P.put(new THREE.ConeGeometry(.045, .24, 6), '#e6cfa0', q(i * .22, y, z + m * .28, 0, m * Math.PI / 2));
+    if (live) for (const k of [-1, 1]) P.put(cyl(.02, .02, 1.0, 5), '#c9b48a', q(k * .42, 1.3, .08, 0, -.16)); else for (const k of [-1, 1]) P.put(cyl(.02, .02, .45, 5), '#a8946c', q(k * .42, 1.57, 0));
   }
 }
 let trapGroup = null, trapKey = '';
