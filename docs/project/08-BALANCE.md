@@ -118,7 +118,7 @@ What each building does in the game now, taken from the game's own tables (`js/w
 | Workbench → Workshop | 1 / 4 | Research and gear crafting. An Engineer works fastest. |
 | Armory | 4 | Survivors buy basic gear there with spare scrap. |
 | Barracks | 7 | Next to an Armory, gear gets cheaper. |
-| Ammo Bench | 4 | A Mechanic loads 16 rounds a day. |
+| Ammo Bench | 4 | A Mechanic loads 16 rounds a day, 4 for a scrap. It and the Factory leave 10 scrap plus two days of upkeep alone (3D.655). |
 | Ammo Factory | 7 | With power and a daily check it makes 64 rounds a day. A separate building, not an upgrade of the Ammo Bench. |
 
 The town holds 600 rounds plus 300 per storage tier (crates 1, storehouse 2, warehouse 3) from 3D.608; before, 60 plus 30.
