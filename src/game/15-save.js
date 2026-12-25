@@ -698,7 +698,7 @@ function loadGame() {
     const d = applySave(raw, kind === 'legacy', kind === 'prev', true); if (d) { loadedFrom = kind; if (kind === 'bak' && failedMain && !keepBad(failedMain)) { badHere = true; blockSaves('load'); } return d; }
     if (kind === 'main') failedMain = raw; resetState();
   }
-  for (const [key, kind] of had ? tries : []) { const raw = dayFix(texts[key]) || texts[key], d = raw && applySave(raw, false, false); if (d) { loadedFrom = kind; if (failedMain && !keepBad(failedMain) && kind === 'bak') { badHere = true; blockSaves('load'); } return d; } if (raw) resetState(); }   /* no whole copy with a good day: the town opens mended, on the best guess of its day */
+  for (const [key, kind] of had ? tries : []) { const raw = lastTry(texts[key]), d = raw && applySave(raw, false, false); if (d) { loadedFrom = kind; if (failedMain && !keepBad(failedMain) && kind === 'bak') { badHere = true; blockSaves('load'); } return d; } if (raw) resetState(); }   /* no whole copy with a good day: the town opens mended, on the best guess of its day */
   if (had) { if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); blockSaves('load'); }
   return false;
 }
@@ -707,14 +707,19 @@ function validSave(d, legacy) { return !!(d && typeof d.S === 'object' && d.S &&
 function dayFix(raw) {   /* a save that is whole except for its day: the same save with the day it last noted (its last day backup, or its goals), or null */
   try { const d = typeof raw === 'string' ? JSON.parse(raw) : raw; if (!d || !d.S || validSave(d, false)) return null; const D = d.S, g = [parseFloat(D.day), D.bakDay, D.goals && D.goals.day].find((v) => Number.isFinite(v) && v >= 1); D.day = Math.floor(g || 1); return validSave(d, false) ? JSON.stringify(d) : null; } catch (e) { return null; }
 }
+/* no whole copy to open: this one without its empty people (at home or on a trip), and with a good day */
+function lastTry(raw) {
+  try { const d = JSON.parse(raw), o = (v) => v && typeof v === 'object', T = d.S.trip; if (Array.isArray(d.sv) && d.sv.some(o)) d.sv = d.sv.filter(o); if (o(T)) T.members = Array.isArray(T.members) ? T.members.filter(o) : []; return dayFix(d) || JSON.stringify(d); } catch (e) { return raw; }
+}
 /* something the player made is gone from this save, and the day backup may still have it */
 function lostPart(d) {
   const o = (v) => v && typeof v === 'object', bad = (v) => v !== undefined && !(Array.isArray(v) && v.every(o));
-  return bad(d.buildings) || bad(d.S.kids) || ['walls', 'edges', 'traps', 'roads'].some((k) => d[k] !== undefined && !Array.isArray(d[k]));
+  return bad(d.buildings) || (d.buildings || []).some((b) => typeof b.type !== 'string') || bad(d.S.kids) || ['walls', 'edges', 'traps', 'roads'].some((k) => d[k] !== undefined && !Array.isArray(d[k]));
 }
 function mendAll(d) {   /* save safety, second build: one empty entry in a list (a trap, a wall, a bag, a child, a building site), or a person without a place or health, crashed the game after the load or sent the player back to yesterday's backup */
   const o = (v) => v && typeof v === 'object', D = d.S;
-  for (const k of ['roads', 'walls', 'edges', 'traps', 'buildings']) if (d[k] != null) d[k] = Array.isArray(d[k]) ? d[k].filter((v) => (k === 'roads' ? v != null : k === 'buildings' ? o(v) : Array.isArray(v))) : [];
+  if (d.roads === null) delete d.roads;
+  for (const k of ['roads', 'walls', 'edges', 'traps', 'buildings']) if (d[k] !== undefined) d[k] = Array.isArray(d[k]) ? d[k].filter((v) => (k === 'roads' ? v != null : k === 'buildings' ? o(v) && typeof v.type === 'string' : Array.isArray(v))) : [];
   for (const k of ['kids', 'bags', 'log', 'posts', 'banners', 'pets', 'fallen', 'bodies', 'errands', 'mods']) if (k in D && !Array.isArray(D[k])) delete D[k];
   for (const k of ['intro', 'inv', 'tut', 'lesK']) if (k in D && (!o(D[k]) || Array.isArray(D[k]))) delete D[k];
   for (const k of ['kids', 'bags', 'sites', 'tripUse', 'posts', 'bodies', 'pets', 'errands', 'fallen', 'log', 'banners', 'leads']) if (Array.isArray(D[k])) D[k] = D[k].filter((v) => v != null);
