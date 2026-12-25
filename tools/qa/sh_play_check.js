@@ -57,11 +57,11 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
     if (!c.kept || !c.gone) fail('the tip should outlast a say() and go after ~8 s ' + JSON.stringify(c)); else ok('the tip keeps its line when something else is said, and goes after ~8 s of play'); }
   /* 3 + 4 the Mast */
   await start('mast', 12, 6, { quiet: true }, true);
-  const m = await p.evaluate(() => { const H = ZH.S.sh, ti = H.things.findIndex((q) => q.fx === 'hold'), t = H.things[ti], at = ZH.shThingSpot(t); for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1;
+  const m = await p.evaluate(() => { const H = ZH.S.sh, ti = H.things.findIndex((q) => q.fx === 'hold'), t = H.things[ti], at = ZH.shThingSpot(t); H.things.forEach((q) => { if (q.task === t.need) q.done = true; }); /* the dish at the top is turned */ for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1;
     H.units.forEach((u, j) => { u.w = { x: at.x - .6 - (j % 3) * .5, y: at.y + .3 + (j >> 2) * .4 }; }); for (let i = 0; i < 60 * 4 && !H.hold; i++) ZH.step(1);
     const fixer = H.units.find((u) => u.shPost); const r = { started: !!H.hold, fixer: fixer && fixer.name, post: !!fixer }; let maxOut = 0;
     for (let i = 0; i < 60 * 40; i++) { ZH.step(1); if (fixer) maxOut = Math.max(maxOut, Math.hypot(fixer.w.x - at.x, fixer.w.y - at.y)); }
-    const sp = document.querySelector('#shTop [data-ti]'); r.p = Math.floor(H.hold ? H.hold.p : -1); r.pill = sp && sp.textContent; r.maxOut = +maxOut.toFixed(2); r.inRing = H.units.filter((u) => u.hp > 0 && Math.hypot(u.w.x - at.x, u.w.y - at.y) < (t.r || 2)).length; return r; });
+    const sp = [...document.querySelectorAll('#shTop [data-ti]')].find((e) => /\/60/.test(e.textContent)) || document.querySelector('#shTop [data-ti]'); r.p = Math.floor(H.hold ? H.hold.p : -1); r.pill = sp && sp.textContent; r.maxOut = +maxOut.toFixed(2); r.inRing = H.units.filter((u) => u.hp > 0 && Math.hypot(u.w.x - at.x, u.w.y - at.y) < (t.r || 2)).length; return r; });
   if (!m.started || !m.post || m.maxOut > 2.4) fail('the Mast: standing at the line should start it, and the fixer should hold the line ' + JSON.stringify(m)); else ok('the Mast: the squad standing at the line starts it; the fixer holds the line ' + JSON.stringify(m));
   const want = new RegExp(`\\b(${m.p - 1}|${m.p}|${m.p + 1})/60`); if (!m.pill || !want.test(m.pill)) fail('the top pill should count the hold up ' + JSON.stringify(m.pill) + ' at ' + m.p); else ok('the top pill counts up: "' + m.pill + '" at ' + m.p + ' s');
   const m2 = await p.evaluate(() => { const H = ZH.S.sh, t = H.things[H.hold.thing], at = ZH.shThingSpot(t); for (const u of H.units) { u.shPost = null; u.stance = 'hold'; u.w = { x: at.x - 5 - (H.units.indexOf(u) % 3) * .4, y: at.y + .5 }; u.moveTo = null; } const p0 = H.hold.p; let warn = false, said = '';
@@ -71,8 +71,8 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
   if (m3 < 3) fail('with nobody picked, the squad should gather in the ring while the hold runs: ' + m3); else ok(`with nobody picked, ${m3} of 6 walk back into the ring`);
   /* 5 help a teammate */
   await start('clinic', 6, 4, { quiet: true }, true);
-  const h5 = await p.evaluate(() => { const H = ZH.S.sh; for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; for (const z of H.zs) { z.hp = 0; } const [bq, a, c, d] = H.units; a.w = ZH.shWorld(8, 6.5); bq.w = ZH.shWorld(12, 6.5); c.w = ZH.shWorld(1, 12); d.w = ZH.shWorld(2, 12.5);
-    const z = { type: 'walker', room: 'hall', w: ZH.shWorld(8.6, 6.5), hp: 5000, max: 5000, atk: 1, spd: .001, mode: 'idle', stateTicks: 0, target: a, moving: false, phase: 0 }; H.zs.push(z); const d0 = Math.hypot(bq.w.x - z.w.x, bq.w.y - z.w.y);
+  const h5 = await p.evaluate(() => { const H = ZH.S.sh; for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; for (const z of H.zs) { z.hp = 0; } const [bq, a, c, d] = H.units; a.w = ZH.shWorld(8, 5.5); bq.w = ZH.shWorld(12, 5.5); c.w = ZH.shWorld(1, 12); d.w = ZH.shWorld(2, 12.5);
+    const z = { type: 'walker', room: 'hall', w: ZH.shWorld(8.6, 5.5), hp: 5000, max: 5000, atk: 1, spd: .001, mode: 'idle', stateTicks: 0, target: a, moving: false, phase: 0 }; H.zs.push(z); const d0 = Math.hypot(bq.w.x - z.w.x, bq.w.y - z.w.y);
     for (let i = 0; i < 60 * 6; i++) ZH.step(1); return { d0: +d0.toFixed(2), d1: +Math.hypot(bq.w.x - z.w.x, bq.w.y - z.w.y).toFixed(2), hit: z.hp < 5000, far: Math.round(Math.hypot(c.w.x - z.w.x, c.w.y - z.w.y)) }; });
   if (!(h5.d1 < 1.5 && h5.hit)) fail('an idle teammate 4 tiles off should come and help ' + JSON.stringify(h5)); else ok('a teammate under attack: the idle one 4 tiles away comes and fights ' + JSON.stringify(h5));
   /* 6 a move order with no way through */
@@ -81,7 +81,7 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
   /* 7 the Clinic's boss */
   await start('clinic', 6, 4, { quiet: true }, true);
   const c7 = await p.evaluate(() => { const H = ZH.S.sh, kc = H.things.find((q) => q.k === 'keycard'); kc.done = true; ZH.SH_FX.card(H, kc); const bz = H.zs.find((z) => z.boss); bz.hp = 0; for (let i = 0; i < 60; i++) ZH.step(1);
-    const r = { phase: H.phase, goalDone: !!H.goalDone, back: (document.querySelector('[data-c="back"]') || {}).textContent }; const lk = H.things.find((q) => q.task === 'locker'); lk.done = true; for (let i = 0; i < 60; i++) ZH.step(1); r.after = ZH.S.sh === H ? H.phase : 'ended';
+    const r = { phase: H.phase, goalDone: !!H.goalDone, back: (document.querySelector('[data-c="back"]') || {}).textContent }; const lk = H.things.find((q) => q.task === 'locker'); lk.done = true; H.things.forEach((q) => { if (q.task === 'power') q.done = true; }); for (let i = 0; i < 60; i++) ZH.step(1); r.after = ZH.S.sh === H ? H.phase : 'ended';
     r.popup = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' ').slice(0, 40); return r; });
   if (c7.phase === 'done' || !c7.goalDone || !/Get out/.test(c7.back || '') || !/CLEARED/.test(c7.popup)) fail('the Clinic: the Butcher down should leave the run going with 🏃 Get out; the side task then clears it ' + JSON.stringify(c7)); else ok('the Clinic: the Butcher down, the run goes on (🏃 Get out); emptying the locker clears it ' + JSON.stringify(c7));
   await start('clinic', 6, 4, { quiet: true }, true);
