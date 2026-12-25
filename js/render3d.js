@@ -3138,7 +3138,7 @@ function raidLate(z) { const k = raidKit(z); if (!k || !gearWait(k, false)) retu
 let raidT = 0; function raidSoon(now) {   /* the armour of a raid that is due is fetched beforehand */
   if (!CHAR_V2 || now - raidT < 5000) return; raidT = now; const S = G.S; if (S.day >= 4 && S.day + S.hour / 24 > S.nextRaid - .5) gearWait('toll', false);
   for (const k in S.fac || {}) if (FAC_GEAR3D[k] && S.fac[k] && S.fac[k].raidAt) gearWait(FAC_GEAR3D[k], false); }
-setInterval(() => { if (ready && wardPics.size && !document.hidden) for (const key in WARD) if (WARD[key].failed) wardLoad(key[0], key.slice(2)); }, 10000);   /* a picture still waits for a file that could not be fetched: ask again (wardLoad: at most every half minute) */
+setInterval(() => { if (ready && !document.hidden) for (const key in WARD) if (WARD[key].failed) wardLoad(key[0], key.slice(2)); }, 10000);   /* a file that could not be fetched is asked for again (wardLoad: at most every half minute): somebody is without their head or clothes */
 function wardArrived() {   /* something new in the wardrobe: whoever was waiting for it puts it on, and pictures taken without it are taken again */
   if (!ready) return; for (const [s, a] of people) if (a.skin && a.src && a.src !== LITE) { try { if (s.id) founderHead(a, s); a.clothSig = null; } catch (e) { console.warn('wardrobe', e); } }
   for (const [url, again] of [...wardPics]) { const u = again(); if (u === url) continue; wardPics.delete(url); if (!u) continue;
@@ -3584,7 +3584,7 @@ function syncZombies(dt, vis) {
   const seen = new Set();
   for (const z of (G.S.sh ? G.S.z.concat(G.S.sh.zs) : G.S.z)) {   /* 3D.108 the stronghold's dead too */
     if ((z.hp <= 0 && !(z.fuseT > 0)) || !z.w) continue; seen.add(z); let a = zeds.get(z);   /* 3D.85 a dying Rotbomb stays up while it swells */
-    if (a && a.kitLate && !a.fell && gearHas(a.kitLate, false)) { const ry = a.o.rotation.y; a.dispose(); a = newZed(z); a.o.rotation.y = ry; zeds.set(z, a); }   /* its armour came in after it did */
+    if (a && a.kitLate && !a.fell && gearHas(a.kitLate, false)) { const yaw = a.yaw; a.dispose(); a = newZed(z); a.o.rotation.y = a.yaw = yaw; zeds.set(z, a); }   /* its armour came in after it did */
     if (!a && MALE.v2 && zWaiting(z)) continue;   /* 3D.126 its model is still loading: it appears a moment later */
     if (!a) { a = newZed(z); const kit = raidKit(z); if (kit && !ARMOR3D[kit]) a.kitLate = kit; zeds.set(z, a); }
     if (z.denny && !a.dennyOn) dennyLook(a);   /* 3D.560 */

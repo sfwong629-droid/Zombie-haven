@@ -2045,7 +2045,7 @@ async def t_zsave(br, port, t):   # owner, 22 Dec ("one and two"): zombies, raid
         hum:live.filter(z=>z.human).length,pos:live.slice(0,3).map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1))};
       ZH.saveGame();return o}""")
     save = await pg.evaluate("()=>localStorage.getItem('zombieHavenR1')"); await ctx.close()
-    ctx, pg, errs2 = await open_game(br, port, 'zsave2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
+    ctx, pg, errs2 = await open_game(br, port, 'zsave2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}window.requestAnimationFrame=()=>0")   # (the clock stands still from the start: zombies that walk on while the page loads are not where they were)
     after = await pg.evaluate("""()=>{const S=ZH.S;const live=S.z.filter(z=>z.hp>0),b=live.find(z=>z.type==='boss');
       const o={n:live.length,kinds:live.map(z=>(z.human?'human':z.type)).sort().join(','),boss:b?Math.round(b.hp)+'/'+b.max:null,bossOn:S.bossOn,hum:live.filter(z=>z.human).length,
         pos:live.slice(0,3).map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1)),allpos:live.map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1)),links:live.filter(z=>z.target||z.path||z.bldT).length};

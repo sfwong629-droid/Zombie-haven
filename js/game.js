@@ -16007,7 +16007,7 @@ function ptTownMenu(i, el) {
 /* a save that will not open is not an empty place: it says so, and a new town goes over it only when the player says that */
 const ptBroken = (i) => { const x = slotInfo(i); return !!(x && x.broken); };
 function ptBrokenSheet(i, go) {
-  ptSheet(`<h3>This town won't open</h3><p>Its save is damaged. A new town here erases it.</p><div class="ptBt"><button id="ptDc">Keep it</button><button id="ptDx" class="red">Erase and start</button></div>`, (s) => { s.querySelector('#ptDc').onclick = ptSheetClose; s.querySelector('#ptDx').onclick = () => { ptSheetClose(); go(); }; });
+  ptSheet(`<h3>This town won't open</h3><p>Its save is damaged. A new town here erases it.</p><div class="ptBt" style="margin-bottom:10px"><button id="ptDb">Back up</button></div><div class="ptBt"><button id="ptDc">Keep it</button><button id="ptDx" class="red">Erase and start</button></div>`, (s) => { s.querySelector('#ptDc').onclick = ptSheetClose; s.querySelector('#ptDb').onclick = () => { ptSheetClose(); ptBackup(i); }; s.querySelector('#ptDx').onclick = () => { ptSheetClose(); go(); }; });
 }
 async function ptBackup(i) { const m = await exportBackup(i, 'share'); ptToast(m); }
 function ptRenameSheet(i) {
@@ -16033,7 +16033,7 @@ function lockKeys(box, words, text, go) {
 function phTitle(mode) {
   ptClose(); $('title').style.display = 'none'; $('slots').style.display = 'none';
   const L = ptLatest(), box = document.createElement('div'); box.id = 'ptBox'; box.className = 'pt'; document.body.appendChild(box);
-  mode = mode || (L ? 'lock' : 'found'); box.dataset.mode = mode;
+  mode = mode || (L ? 'lock' : SLOT_KEYS.some((k, i) => i !== TT_SLOT && ptBroken(i)) ? 'home' : 'found');   /* the only town is damaged: its tile says so, not the first-time cover */ box.dataset.mode = mode;
   const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
   if (mode === 'found') {
     /* the owner's cover picture (24 Dec: "Title A is good"): the name and the glowing phone are painted in it; the button lies over the phone. If it cannot load, the name is written instead. */
