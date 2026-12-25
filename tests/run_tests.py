@@ -92,6 +92,29 @@ async def t_storylevels(br, port, t):   # 24 Dec, the longer game, step 1: the a
     t.ok(r['ring'] and not r['road'], f'and his call rings from there: {r}')
     t.ok(not errs and not e2, f'no page errors: {(errs + e2)[:2]}'); await ctx.close()
 
+async def t_bossnight(br, port, t):   # owner, 25 Dec ("Yes, build it"): the boss waits on the road, comes himself, raids the stores or leaves at dawn (10n-boss-night.js). The horde's side of it: tools/qa/boss_last_check.js
+    js = """()=>{const S=ZH.S,o={};S.z.length=0;S.bossOn=null;S.vanguard=null;S.calmUntil=0;S.lvl=8;S.day=30;S.nextBoss=30;S.hour=21;S.grace=S.graceUntil=0;S.nextRaid=1e9;S.food=500;S.mat=300;
+      for(const q of S.sv){q.max=q.hp=99999;q.mode='away';}ZH.eventSchedule();const z=S.z.find(q=>q.type==='boss');for(let i=0;i<600&&!z.held;i++){ZH.step(20);S.hour=21;}
+      ZH.step(60);S.hour=21;o.held=!!z.held;o.left=S.vanguard.left;o.pos=[z.w.x,z.w.y];ZH.saveGame();return o}"""
+    ctx, pg, errs = await open_game(br, port, 'bossnight1'); await close_popups(pg); a = await pg.evaluate(js)
+    save = await pg.evaluate("()=>localStorage.getItem('zombieHavenR1')"); await ctx.close()
+    ctx, pg, errs2 = await open_game(br, port, 'bossnight2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}"); await close_popups(pg)
+    r = await pg.evaluate("""()=>{const S=ZH.S,o={},z=S.z.find(q=>q.type==='boss'&&q.hp>0);if(!z)return{gone:true};for(const q of S.sv)q.mode='away';
+      ZH.step(30);o.held=!!z.held;o.left=S.vanguard&&S.vanguard.left;o.pos=[z.w.x,z.w.y];
+      S.day=31;S.hour=2;ZH.step(2);o.come=!!z.come;o.van=!!S.vanguard;
+      /* left alone by the stores until 05:00 */
+      const st=ZH.world.buildings.find(b=>ZH.DEFS[b.type].fam==='storage'&&!b.burnt)||ZH.world.buildings.find(b=>ZH.DEFS[b.type].role==='hq');S.z=S.z.filter(q=>q===z);z.w.x=st.x+st.w/2;z.w.y=st.y+st.h+.6;z.roarT=0;z.target=null;S.hour=4;
+      let f0,m0;for(let i=0;i<900&&!z.loot;i++){f0=S.food;m0=S.mat;ZH.step(10);if(S.hour<4||S.hour>5)S.hour=5;for(const q of S.sv)q.mode='away';}
+      o.raid=!!z.raid;o.loot=z.loot;o.food=[f0,S.food];o.mat=[m0,S.mat];o.mode=z.mode;o.on=S.bossOn;o.hurt=z.hp<z.max;
+      return o}""")
+    print('      bossnight:', a, r)
+    t.ok(a['held'] and a['left'] > 0, 'he stops on the road with more of his horde still to send')
+    t.ok(not r.get('gone') and r['held'] and r['left'] and abs(r['pos'][0] - a['pos'][0]) < .6 and abs(r['pos'][1] - a['pos'][1]) < .6, 'after a reload he still waits where he stood')
+    t.ok(r['come'] and not r['van'], 'at 02:00 he comes himself')
+    t.ok(r['raid'] and r['loot'] and abs(r['loot']['food'] - r['food'][0] * .1) <= 1.5 and abs(r['loot']['mat'] - r['mat'][0] * .1) <= 1.5, f"left alone at a store until 05:00 he takes a tenth of the food and scrap: {r['loot']}")
+    t.ok(r['mode'] == 'zleave' and r['on'] is None, 'and he leaves with it; the boss night is over')
+    t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
+
 async def t_comesback(br, port, t):   # 24 Dec, the longer game, step 1: the boss that comes back (10m-comes-back.js) and the ending screen (17b-ending.js)
     ctx, pg, errs = await open_game(br, port, 'comesback'); await close_popups(pg)
     r = await pg.evaluate("""()=>{const S=ZH.S;S.introOff=true;S.stage=2;S.lvl=12;S.day=80;S.nextBoss=85;window.__clr=()=>{for(let i=0;i<20;i++){const b=[...document.querySelectorAll('#eventModal button')].pop();if(!b)break;b.click()}};
@@ -2233,7 +2256,7 @@ async def t_canwords(br, port, t):   # owner, 23 Dec: "can we replace tin with c
     t.ok(abs(r['tins'] - tins) < .01, f"the saved town keeps its canned food ({r['tins']} of {tins})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
-TESTS = [('storylevels', t_storylevels), ('comesback', t_comesback), ('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+TESTS = [('storylevels', t_storylevels), ('bossnight', t_bossnight), ('comesback', t_comesback), ('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
          ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('canwords', t_canwords), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('mothquiet', t_mothquiet), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():

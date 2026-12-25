@@ -23,7 +23,7 @@ let CMD = null, cmdN = 0, cmdPeak = 0, cmdSig = '';
 const cmdState = () => CMD;
 const cmdAble = (q) => q.hp > 0 && isFighter(q) && !q.dummy && S.sv.includes(q) && !['down', 'hospital', 'away', 'errand'].includes(q.mode);
 const cmdFighters = () => S.sv.filter(cmdAble);
-const cmdFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !['zleave', 'appear', 'rsneak', 'rflee'].includes(z.mode) && (nearTown(z.w) || ['zbreak', 'zbash'].includes(z.mode)));
+const cmdFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !z.hold && !['zleave', 'appear', 'rsneak', 'rflee'].includes(z.mode) && (nearTown(z.w) || ['zbreak', 'zbash'].includes(z.mode)));
 const cmdCan = () => !S.sh && !S.cut && !titleOn && !ZOO && cmdFoes().length > 0 && cmdFighters().length > 0;
 const cmdLed = (q) => !!(CMD && q && q.cmd);
 const cmdBar = (q) => Math.max(5, Math.min(95, retreatPct() + traitRetreat(q))) / 100, cmdFit = (q) => q.hp >= q.max * cmdBar(q);   /* above the bar at which retreatCheck2 sends them to be treated */

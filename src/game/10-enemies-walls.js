@@ -144,7 +144,7 @@ const zPw = (z) => (z.pw || 1) * (!z.human && !z.dh && !isNight() ? DAY_WEAK : 1
    quiet), and at dawn the followers leave with the boss. */
 function mobScatter() { for (const z of S.z) if (z.hp > 0 && !z.human && z.mob && z.type !== 'boss') z.mob = false; }   /* 3D.296 bug A12 (owner, 19 Nov: zombies never walk away): the boss's mob no longer flees; it stops being the boss's mob and fights on until killed */
 function bossDown(z, s) {   /* a boss is dead, whoever or whatever killed it (s: the fighter, or null for a trap, a mine or a fence): the loot, the count that ends the night (bossWatch) and the story it carries */
-  if (z.paid) return; z.paid = true; nemDown(z); if (z.helix) helixStalkerDown(); if (z.alpha) { const F = fac('hollow'); F.goneUntil = S.day + 60; F.alphaDay = 0; F.int = 0; oweIn('banner', ['faction', 'The Alpha fell. The Hollow have lost their flock.'], 900); } 
+  if (z.paid) return; z.paid = true; bnFell(z); nemDown(z); if (z.helix) helixStalkerDown(); if (z.alpha) { const F = fac('hollow'); F.goneUntil = S.day + 60; F.alphaDay = 0; F.int = 0; oweIn('banner', ['faction', 'The Alpha fell. The Hollow have lost their flock.'], 900); } 
   { const pool = ['katana', 'kevlar', 'shotgun', 'rifle', 'military', 'riot', 'crossbow', 'dogtags'], it = pool[Math.floor(rnd() * pool.length)]; dropBag(z.w, 15, s, { meds: 2, fuel: 2, cloth: 2, ...(rnd() < .7 ? { item: it } : {}) }, 'epic'); } S.bossKills = (S.bossKills || 0) + 1; screenToast('☠ BOSS DEFEATED'); SFX('reward');
 }
 function trapBossDown() { for (const z of S.z) if (z.human && z.hp <= 0 && !z.zoo) raiderDown(z);   /* 24 Dec: spikes, fences and fire beat a raider like a fighter does (once: raiderDown) */
@@ -162,10 +162,7 @@ function monsterGeneration() {
   bossWatch(); crisisTick(); finaleTick(); dayHordeTick();   /* 3D.426 */ bcTick();   /* W307 */
   const night = isNight(); if (night !== S.wasNight) { S.wasNight = night; S.nightSpawned = 0; S.waveN = 0; S.nightCap = 0; }
   if (fdOn()) return;   /* the first day has no strays, and the first night its own horde (13c-first-day.js) */
-  if (S.vanguard) {   /* 3D.269 (owner, 21 Nov, W201): the horde comes first and its boss last */
-    const v = S.vanguard;
-    if (v.left > 0 && tick % mobGap() === 0 && activeZ() < mobCap() && !(S.col && S.col.open && S.col.q > 0)) {   /* W307: the rest wait until the column is on the road */ mobZombie(S.mobAt || spawnPoint()); v.left--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
-    if (v.mob - v.left >= Math.ceil(v.mob * BOSS_LAST.share) || nowD() >= v.until) { S.vanguard = null; spawnBoss(null, false, v); } }
+  bnTick();   /* 10n-boss-night.js: he sends them in, then comes himself */
   if ((S.mobLeft || 0) > 0) {   /* 3D.199: the rest of the big horde streams in behind the boss */
     if (!night || S.bossOn == null || !S.z.some((z) => z.boss && z.hp > 0)) S.mobLeft = 0;
     else if (tick % mobGap() === 0 && activeZ() < mobCap()) { mobZombie(S.mobAt || spawnPoint()); S.mobLeft--;   /* 3D.274: the limit counts everyone standing, not only the horde */ S.nightSpawned = (S.nightSpawned || 0) + 1; } }
@@ -340,18 +337,16 @@ const bossLvl = () => (((window.ZH_BAL || {}).first ?? 1) && (S.bossDay == null 
 const bossMob = () => MOB_LVL[Math.max(1, Math.min(MOB_LVL.length - 1, bossLvl()))];
 const mobGap = () => Math.max(20, Math.min(BIG_HORDE.gap, Math.floor(4500 / Math.max(1, S.mobLeft0 || 1))));
 function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * (bossLvl() >= 3 && bossLvl() <= 5 ? BIG_HORDE.hp1 : BIG_HORDE.hp))); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
-/* 3D.269 (owner, 21 Nov, W201 "a"): on the level's boss night the horde arrives first and the boss walks in behind it, when BOSS_LAST.share of
-   the horde has come or BOSS_LAST.hours game hours have passed, whichever is first. Before, the boss led: the fighters killed him while most
-   of his horde still waited outside, the horde then broke, and a boss night brought half the zombies wanted or fewer (08-BALANCE, section 12).
+/* 3D.269 (owner, 21 Nov, W201 "a"): on the level's boss night the horde arrives first and the boss last (a boss who led died while most of his horde still waited
+   outside, 08-BALANCE, section 12). Since 25 Dec he waits on the road, sends them in and comes himself later: 10n-boss-night.js.
    A boss that is not the level's boss night (a crisis, a faction's boss, the last stand) still arrives with its group, as before. */
-const BOSS_LAST = { share: 2 / 3, hours: 2 };
 function bossLater() { S.nextBoss++; const c = S.crisis; if (c && c.night && S.nextBoss >= c.night - 1 && S.nextBoss <= c.night) S.nextBoss = c.night + 2; }   /* a boss night that waits a day never lands on a crisis night or the day before it */
 function hordeStart() {
   if (S.nem && S.nem.prep) S.nem.prep.traps = nemTraps() >= NEM.traps ? 1 : 0;   /* counted now: its horde walks over them before it comes itself */
   if (S.bossDay == null && (S.lvl || 1) <= 5) S.firstBoss = S.day; S.bn = deedMark();
   const side = bcSide(), col = bcStart(side), a = col || dhPoint(side), mob = bossMob(), first = Math.max(1, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* W307 step 1: from the named side, as one packed column (10f-boss-column.js) */   /* Balance chat, 5 Dec (fix C): the first group counts who already stands, as every later one has since 3D.274 (boss nights stood 70 to 76 at level 11 and up) */ S.mobAt = [a[0], a[1]]; if (col) bcQueue(first); else for (let i = 0; i < first; i++) mobZombie(a);
-  S.vanguard = { mob, left: mob - first, until: nowD() + BOSS_LAST.hours / 24 }; S.mobLeft0 = mob - first; S.mobLeft = 0; lureFire(); SFX('boss'); banner('☠ THE HORDE IS HERE');
-  note('critical', `A horde of ${mob} zombies is coming down the ${bcSideName[side]} road. Something big walks behind it.`, { key: 'boss', icon: '☠', log: `A horde of ${mob} zombies comes at the Haven from the ${bcSideName[side]}. Its leader walks behind it.`, threats: true, live: () => !!S.vanguard }); S.alert = 2400;
+  S.vanguard = { mob, left: mob - first }; S.mobLeft0 = mob - first; S.mobLeft = 0; const z = bnWait(S.vanguard); lureFire(); SFX('boss'); banner('☠ THE HORDE IS HERE');
+  note('critical', `The horde is coming down the ${bcSideName[side]} road. ${bnName(z)} is driving it.`, { key: 'boss', icon: '☠', log: `A horde comes at the Haven from the ${bcSideName[side]}. ${bnName(z)} is driving it.`, threats: true, at: () => (z.hp > 0 ? z.w : null), live: () => !!S.vanguard }); S.alert = 2400;
 }
 /* 3D.291 (overnight branch; owner, 21 Nov, W176: zombies grow with the level, never with the count of game days): the last danger numbers
    that followed the game day now follow the level. The boss's gentler start (a 40% weaker boss with a 25% softer hit) was for game days
@@ -360,18 +355,25 @@ function hordeStart() {
    count of that moment) is now a quarter of the level's day strength (hDay). Story timing (when factions are met, raids from day 4) is unchanged. */
 const ERA1_EARLY = (upTo) => bossLvl() <= upTo;
 const threatNow = () => Math.floor(hDay() / 4);
-function spawnBoss(force, escort, lead) {   /* lead (3D.269): the horde is already here (hordeStart); the boss walks in where it came in and brings no first group */   /* 3D.261: escort = a boss that is not the level's boss night (a crisis, a faction's boss, the last stand): it brings a third of the level's horde, about what it brought before */
-  const a = lead && S.mobAt ? S.mobAt : spawnPoint(), d = zombieTypes.boss, tr = S.terr || 0, ks = Object.keys(BOSS_KINDS).filter((k) => k !== S.lastBoss), N = nemDue(lead && !force), bk = force || (N ? N.bk : null) || (ERA1_EARLY(2) ? 'mutant' : ks[Math.floor(rnd() * ks.length)]), K = BOSS_KINDS[bk]; if (!force) S.lastBoss = bk;
+function bossBody(force, lead) {   /* the boss himself, at S.mobAt for a boss night's own (lead), and what he is called tonight */
+  const a = lead && S.mobAt ? S.mobAt : spawnPoint(), tr = S.terr || 0, ks = Object.keys(BOSS_KINDS).filter((k) => k !== S.lastBoss), N = nemDue(lead && !force), bk = force || (N ? N.bk : null) || (ERA1_EARLY(2) ? 'mutant' : ks[Math.floor(rnd() * ks.length)]), K = BOSS_KINDS[bk]; if (!force) S.lastBoss = bk;
   const L = avgLevel(), early = ERA1_EARLY(2) ? .6 : 1, bhp = Math.round((300 + 50 * L + 80 * tr) * (1 + .04 * hDay()) * DF().z * early);   /* V3D.13: gentler in the first two weeks */   /* V2.24: scales with the survivors' levels, not the Haven rank */
   /* 3D.616: the boss is gentler only up to level 2 now (was level 5), so level 3's boss night is a real fight */
-  S.z.push({ type: 'boss', bk, boss: true, pw: (1.25 + .03 * hDay()) * (ERA1_EARLY(2) ? .75 : 1), w: tc(a[0], a[1]), hp: bhp, max: bhp, cool: 40, phase: 0, dest: null, mode: 'appear', stateTicks: 60, target: null, path: null, siege: true, blocked: 0, goal: null, goalT: 0, wallT: null });
-  { const bz = S.z[S.z.length - 1]; bz.hp = bz.max = Math.round(bz.hp * K.hp); if (lead) bz.lead = 1; if (N) nemDress(bz); }   /* lead: the boss night's own leader; one that got away comes back (10m-comes-back.js) */
-  const K1 = N ? { name: N.nm, line: `${N.nm} is back.` } : K;
+  const z = { type: 'boss', bk, boss: true, pw: (1.25 + .03 * hDay()) * (ERA1_EARLY(2) ? .75 : 1), w: tc(a[0], a[1]), hp: bhp, max: bhp, cool: 40, phase: 0, dest: null, mode: 'appear', stateTicks: 60, target: null, path: null, siege: true, blocked: 0, goal: null, goalT: 0, wallT: null }; S.z.push(z);
+  z.hp = z.max = Math.round(z.hp * K.hp); if (lead) z.lead = 1; if (N) nemDress(z);   /* lead: the boss night's own leader; one that got away comes back (10m-comes-back.js) */
+  return { z, a };
+}
+function bossShow(z, lines) {   /* the card and the alert when a boss is here; lines: a boss night's leader, who has been on the road until now */
+  const K = BOSS_KINDS[z.bk], nm = z.nem ? z.nm : K.name, line = z.nem ? `${z.nm} is back.` : K.line, short = lines || line;
+  showEventPopup({ stage: { scene: 'boss', boss: z.bk, nem: z.nem || 0, head: 'Boss!' }, short, chips: [...(z.nem ? ['It got away ' + nemTimes(z.nem)] : []), lines ? '☠ Kill the leader and the horde breaks' : '☠ A horde follows'], title: nm.toUpperCase() });
+  note('critical', lines ? `${lines} Kill ${z.bk === 'bloater' ? 'her' : 'him'} and the horde breaks.` : `${line} A horde follows it.`, { key: 'boss', icon: '☠', log: lines ? `${bnName(z)} has lost patience and walks up to the fence.` : `${line} It leads a horde against the Haven.`, threats: true, at: () => (z.hp > 0 ? z.w : null), live: () => z.hp > 0 && z.mode !== 'zleave', acts: [{ label: () => (S.focusT > tick ? 'Focusing ⚔' : 'Focus the boss ⚔'), ok: () => !(S.focusT > tick), fn: () => focusBoss() }] }); S.alert = 2400;
+}
+function spawnBoss(force, escort, lead) {   /* a boss who comes with his group at once: a crisis, a faction's boss, the last stand (escort, 3D.261: a third of the level's horde, about what it brought before). The level's own boss night comes through hordeStart (10n-boss-night.js); lead: the same boss without the wait, for checks */
+  const { z, a } = bossBody(force, lead);
   const mob = lead ? lead.mob : escort ? Math.round(bossMob() / 3) : bossMob(), first = lead ? 0 : Math.max(0, Math.min(mobCap() - activeZ(), Math.round(mob * BIG_HORDE.first)));   /* 3D.274: the first group only fills the room left under the limit; the rest stream in */ for (let i = 0; i < first; i++) mobZombie(a); if (lead) S.mobLeft = lead.left; else S.mobLeft = S.mobLeft0 = mob - first; S.mobAt = [a[0], a[1]];   /* 3D.199: the rest follow in monsterGeneration */
   lureFire();   /* 3D.76 */
   S.bossOn = S.bossKills || 0;   /* 3D.68: the boss night is on (no fresh zombies join while it lives) */
-  SFX('boss'); showEventPopup({ stage: { scene: 'boss', boss: bk, nem: N ? N.n : 0, head: 'Boss!' }, short: K1.line, chips: [...(N ? ['It got away ' + nemTimes(N.n)] : []), lead ? `☠ the leader of the horde of ${mob}` : `☠ ${mob} zombies follow`], title: K1.name.toUpperCase() });
-  note('critical', lead ? `${K1.line} The horde's leader is here: kill it and the horde breaks.` : `${K1.line} ${mob} zombies follow it.`, { key: 'boss', icon: '☠', log: lead ? `${K1.line} It walks in behind its horde of ${mob}.` : `${K1.line} It leads ${mob} zombies against the Haven.`, threats: true, at: () => { const b = S.z.find((z) => z.type === 'boss' && z.hp > 0); return b ? b.w : null; }, live: () => S.z.some((z) => z.type === 'boss' && z.hp > 0), acts: [{ label: () => (S.focusT > tick ? 'Focusing ⚔' : 'Focus the boss ⚔'), ok: () => !(S.focusT > tick), fn: () => focusBoss() }] }); S.alert = 2400;
+  SFX('boss'); bossShow(z);
 }
 function dawnRetreat() {   /* balance study (Nov 8): the night horde used to stay inside the walls for good. At sunrise it shambles back out of town;
   the ones already locked onto someone finish that fight, then leave (z.dawn). Days are for repairs and recovery. */
@@ -437,7 +439,7 @@ function eventSchedule() {   /* called every game hour */
   /* 3D.380 (W249): in the phone look the noon warning of a boss night is an emergency alert, said once (W270 rule 3): no radio message and no Field Note card with it */
   if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn() && phoneOn()) { S.intro = S.intro || {}; if (!S.intro['f:boss']) S.intro['f:boss'] = S.day;
     showEventPopup({ title: 'Boss night', alert: { title: 'Boss night · 21:00', line: `${S.nem ? S.nem.nm + ' is back and' : 'A boss'} leads tonight's horde down the ${bcSideName[bcSide()]} road.`, sub: `Patch the ${bcSideName[bcSide()]} fence. Re-arm the traps, heal the hurt.` }, buttons: [{ label: 'Show me', fn: () => showTown('defense') }, { label: 'OK' }] }); } else
-  if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn()) radio('dj', rLine('boss'), { key: 'boss', level: 'important', more: `Scouts saw a huge mutant gathering a horde on the ${bcSideName[bcSide()]} road. It will hit the Haven at 21:00.<br><br>Patch the ${bcSideName[bcSide()]} fence, re-arm traps, heal up.` });   /* 3D.76: time to prepare */
+  if ((S.day === S.nextBoss) && S.hour === 12 && !graceOn()) radio('dj', rLine('boss'), { key: 'boss', level: 'important', more: `Scouts saw a huge mutant gathering a horde on the ${bcSideName[bcSide()]} road. It will hit the Haven at 21:00.<br><br>Traps on that side will catch the big one too. Patch the ${bcSideName[bcSide()]} fence, re-arm traps, heal up.` });   /* 3D.76: time to prepare */
   if (S.day === S.nextBoss && S.hour === 21) { if (graceOn()) bossLater();   /* half the town went down after 17:00 */ else { hordeStart(); S.bossDay = S.day; S.nextBoss += bossGap(); } }   /* 3D.269: the horde first, its boss behind it */
   incidentRoll();
   if (!S.trader && S.day >= (S.nextTrader || 2) && S.hour === 9) traderArrive();
@@ -446,7 +448,7 @@ function eventSchedule() {   /* called every game hour */
   if (S.hour === 6) { const n = activeZ(); if (n >= 8) note('important', `☀ DAWN SWEEP: ${n} ZOMBIES LEFT IN TOWN`, { log: `${n} zombies are still about from the night. In daylight they are slow and weak: the fighters go out after them.` }); }   /* 3D.299 A12 tuning */
   /* A12 tuning 3 (owner, 23 Nov: "Keep tuning"; then "Boss should not lose HP"): while a boss from last night still stands, no new ordinary
      night crowd comes: his leftovers are the night. (A first version also wore him down in daylight; taken out on the owner's word.) */
-  if (S.hour === 6) { S.bossOn = null; let n = 0; for (const z of S.z) if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde)) { const p = spawnPoint(); if (!p) continue; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); n++; }
+  if (S.hour === 6) { S.bossOn = null; S.vanguard = null; let n = 0; for (const z of S.z) if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde)) { const p = spawnPoint(); if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); n++; }
     if (n) note('important', '🌅 THE BOSS FALLS BACK', { log: 'At first light what is left of the boss\'s horde turns back into the dark, and the boss with it if he still stands. Every other zombie stays until it is killed.' }); }   /* A12 (owner, 23 Nov: "Boss leaves at dawn"; "Boss should not lose HP"): a boss still alive at 06:00 walks off with his own horde, at full health, and what is left of a boss's horde walks off even when he fell (z.horde); every other zombie stays until killed */
 }
 function alertPack(z, target) {   /* V2.12: zombies near one that spots a survivor join the chase */
@@ -478,7 +480,7 @@ function rotBurst(z) {   /* 3D.80 Rotbomb: bursts when it dies. Hurts survivors 
   for (const o of S.z) if (o !== z && o.hp > 0 && !o.human && dist(o.w, z.w) < ROT_R) { o.hp -= 25; o.hitT = 9; }
   if (hurt) note('important', `💥 A Rotbomb burst and hurt ${hurt} ${hurt === 1 ? 'survivor' : 'survivors'}.`);
 }
-function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if ((z.slowT > tick || z.slow3) && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (z.hp <= 0 && !z.zoo) return;   /* killed earlier in this tick: it does not land its bite */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !(lureStep(z) || decoyStep(z) || (z.fdW && fdWallStep(z)))) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && z.mode !== 'zdig' && z.mode !== 'zsurface' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
+function zai(z) { if (z.burnT > 0) { z.burnT--; if (z.burnT % 60 === 0) { z.hp -= 3; z.hitT = 6; if (z.hp <= 0) { S.kills++; return; } } }   /* 3D.104 molotov fire */ if ((z.slowT > tick || z.slow3) && tick % 3 === 0) return; if (z.stunT > tick) { z.moving = false; return; }   /* a dog has it by the leg */ if (z.fuseT > 0) { z.moving = false; return; }   /* 3D.85 a dying Rotbomb stands and swells */ if (z.hp <= 0 && !z.zoo) return;   /* killed earlier in this tick: it does not land its bite */ if (!z.zoo) zSpecial(z); const px = z.w.x, py = z.w.y; if (z.zoo || !(bnStep(z) || lureStep(z) || decoyStep(z) || (z.fdW && fdWallStep(z)))) zai0(z); if (!z.human && z.hp > 0) zPushOut(z); if (z.human && z.hp > 0 && z.mode !== 'appear') for (const o of S.z) if (o !== z && o.human && o.hp > 0) { const dx = z.w.x - o.w.x, dy = z.w.y - o.w.y, l = Math.hypot(dx, dy); if (l < .55) { const ux = l > .01 ? dx / l : Math.cos(z.phase), uy = l > .01 ? dy / l : Math.sin(z.phase); moveSlide(z, { x: z.w.x + ux, y: z.w.y + uy }, .012); break; } }   /* 3D.144 raiders walking together keep a shoulder apart */ if (z.hp > 0 && !z.zoo && z.mode !== 'zleap' && z.mode !== 'zdig' && z.mode !== 'zsurface' && (z.stun > 0 || trapMap().size)) trapStep(z, px, py); }
 function zai0(z) {
   if (z.zoo) { z.moving = false; z.mode = 'zoo'; return; }   /* 3D.32 test page: stand still on display */
   if (z.human && z.para > 0) { z.para--; z.moving = false; return; }   /* 3D.107 hooked by a Lasher */
@@ -517,7 +519,7 @@ function zai0(z) {
     if (chMarch(z, d)) return;   /* 10i-chase: everyone is behind a wall */
     if (tick % 20 === (z.phase | 0) % 20) { const b = bashTarget(z, d, true); if (b && startBash(z, b)) return; }   /* V3D.17 */
     if (--z.goalT <= 0) { z.goal = siegeGoal(z); z.goalT = 90; }
-    zMarchStep(z, z.goal, d.chase * .8); return;
+    zMarchStep(z, z.goal, d.chase * (z.come ? BN.stride : .8)); return;
   }
   if (z.mode === 'zbash') {   /* V3D.17: pounding on a building */
     const b = z.bldT; if (!b || !world.buildings.includes(b) || b.burnt || !occupied(b)) { z.bldT = null; z.mode = z.siege ? 'zmarch' : 'idle'; z.stateTicks = 30; return; }
@@ -661,7 +663,7 @@ function zSpreadOut() {
       while (lo < hi) { const m = (lo + hi) >> 1; if (ORD[m] <= ia) lo = m + 1; else hi = m; }   /* the first index above ia */
       for (let q = lo; q < e; q++) { const ib = ORD[q]; const bw = W[ib], dx = bw.x - aw.x, dy = bw.y - aw.y, R = ra + RA[ib]; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const d = Math.hypot(dx, dy); if (d >= R) continue;
         const ux = d > 1e-4 ? dx / d : Math.cos(a.phase || 0), uy = d > 1e-4 ? dy / d : Math.sin(a.phase || 0), k = Math.min(ZSEP.step, (R - d) * .3);
-        const b = L[ib], wa = a.boss ? .15 : b.boss ? .85 : .5; push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
+        const b = L[ib], wa = a.lead ? 1 : b.lead ? 0 : a.boss ? .15 : b.boss ? .85 : .5; push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
 }
 const ZSG = { cx: new Int32Array(0), cy: new Int32Array(0), ord: new Int32Array(0), st: new Int32Array(0), fill: new Int32Array(0), ok: new Uint8Array(0), os: new Int32Array(0), g: 0 };   /* speed study: zSpreadOut's reused cell tables */
 function zSpreadOutM(L, RA, W, push) {   /* the Map-of-cells form (kept for a crowd spread over a huge area or off the numbers) */
@@ -670,7 +672,7 @@ function zSpreadOutM(L, RA, W, push) {   /* the Map-of-cells form (kept for a cr
     for (let gy = ay - 1; gy <= ay + 1; gy++) for (let gx = ax - 1; gx <= ax + 1; gx++) { const B = G.get(key(gx, gy)); if (!B) continue;
       for (const ib of B) { if (ib <= ia) continue;   /* each pair once */ const bw = W[ib], dx = bw.x - aw.x, dy = bw.y - aw.y, R = ra + RA[ib]; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue; const d = Math.hypot(dx, dy); if (d >= R) continue;
         const ux = d > 1e-4 ? dx / d : Math.cos(a.phase || 0), uy = d > 1e-4 ? dy / d : Math.sin(a.phase || 0), k = Math.min(ZSEP.step, (R - d) * .3);
-        const b = L[ib], wa = a.boss ? .15 : b.boss ? .85 : .5;   /* a boss shoulders the small ones aside */ push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
+        const b = L[ib], wa = a.lead ? 1 : b.lead ? 0 : a.boss ? .15 : b.boss ? .85 : .5;   /* a boss shoulders the small ones aside; the leader of a boss night is not moved at all: his own horde carried him about (10n-boss-night.js) */ push(a, -ux * k * 2 * (1 - wa), -uy * k * 2 * (1 - wa)); push(b, ux * k * 2 * wa, uy * k * 2 * wa); } } }
 }
 function zWalk(z, goal, sp, viaPath = false) {   // slide toward the goal; when walls hold it still for a moment, start breaking the nearest one
   const bx = z.w.x, by = z.w.y; if (!goal) return; if (z.alphaNear) sp *= 1.2; moveSlide(z, goal, sp);   /* 3D.32 the Alpha's pack */
