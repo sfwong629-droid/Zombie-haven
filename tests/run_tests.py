@@ -326,12 +326,13 @@ async def t_input_staff(br, port, t):   # V2.39: touch gestures, roads, worker a
       cv.setPointerCapture=()=>{};const S=ZH.S,W=ZH.world,Wd=ZH.Wd;S.mat=99;ZH.cam.z=1;ZH.centerOn(7.5,11);
       let t=null;for(let y=Wd.BUILD.y0;y<=Wd.BUILD.y1&&!t;y++)for(let x=Wd.BUILD.x0;x<=Wd.BUILD.x1;x++)if(!Wd.isRoad(W,x,y)&&!Wd.buildingAt(W,x,y)){const p=ZH.project(x+.5,y+.5);if(p.x>40&&p.x<R.width-40&&p.y>200&&p.y<R.height-120){t={x,y,p};break}}
       ZH.startTool({kind:'road'});const n0=W.roads.size,cx0=ZH.cam.x;
-      ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+40,t.p.y+10);ev('pointerup',1,t.p.x+40,t.p.y+10);out.drag=ZH.cam.x!==cx0&&W.roads.size===n0;
+      ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+40,t.p.y+10);ev('pointerup',1,t.p.x+40,t.p.y+10);ZH.world.roads.size>n0&&document.getElementById('yesBuild').click();ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+80,t.p.y+44);out.held=W.roads.size===n0;ev('pointerup',1,t.p.x+80,t.p.y+44);out.drawn=ZH.cam.x===cx0&&W.roads.size>n0&&S.mat===99-(W.roads.size-n0);document.getElementById('yesBuild').click();out.undo=W.roads.size===n0&&S.mat===99;
       ZH.centerOn(7.5,11);const z0=ZH.cam.z;ev('pointerdown',1,t.p.x-30,t.p.y);ev('pointerdown',2,t.p.x+30,t.p.y);ev('pointermove',2,t.p.x+80,t.p.y);out.zoom=ZH.cam.z>z0;
       const cx1=ZH.cam.x;ev('pointerup',2,t.p.x+80,t.p.y);ev('pointermove',1,t.p.x+10,t.p.y);out.panAfter=ZH.cam.x!==cx1;ev('pointerup',1,t.p.x+10,t.p.y);out.noTapPinch=W.roads.size===n0;
       ZH.cam.z=1;ZH.centerOn(7.5,11);const p=ZH.project(t.x+.5,t.y+.5);ev('pointerdown',1,p.x,p.y);ev('pointerup',1,p.x,p.y);out.tap=Wd.isRoad(W,t.x,t.y);ZH.endBuildMode(true);
       ZH.tryRoad&&0;return out}""")
-    t.ok(r['drag'], 'dragging pans the map and does not place anything')
+    t.ok(r['held'] and r['drawn'], 'with the road tool one finger draws a road, laid and paid for when it lifts')
+    t.ok(r['undo'], 'Undo takes the drawn road up again and gives the scrap back')
     t.ok(r['zoom'], 'pinching zooms')
     t.ok(r['panAfter'], 'after a pinch, the finger left on the screen keeps panning')
     t.ok(r['noTapPinch'], 'a pinch never counts as a tap')

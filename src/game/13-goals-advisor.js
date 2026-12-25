@@ -498,6 +498,7 @@ function gapEdgeAt(wx, wy) {   /* a tap on a marked gap's tile (or right by its 
   return best ? { ...best.edge, d: 0 } : null;
 }
 function gapMarksTick() {   /* the marks stay while the wall tool is open and follow the count down */
+  if (sel && sel.kind === 'road' && performance.now() - planT > 700) { planT = performance.now(); roadBar(); }
   if (edgePlan.size && !edgeDraft && sel && sel.kind === 'wall' && performance.now() - planT > 700) { planT = performance.now(); edgePlanBar(); }   /* stock that comes in opens Confirm again */
   if (!objMarks || !objMarks.gaps) return; if (!(sel && sel.kind === 'wall')) { objMarks = null; return; }
   const now = performance.now(); if (now - objMarks.t < 700) return; objMarks.t = now;
