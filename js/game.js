@@ -8970,7 +8970,7 @@ function liveItems() {
   if (S.nextBoss === S.day && !S.bossOn && hr < 21) o.push({ k: 'horde', sign: 'horde', col: '#ff6961', left: 21 - hr, unit: 'h', title: S.nem ? S.nem.nm + ' is back' : 'Boss night', sub: `From the ${bcSideName[bcSide()]} · 21:00`, bar: Math.min(1, hr / 21), go: () => showTown('defense') });
   const D = S.dh; if (D && D.day === S.day && !D.came && hr < D.at) o.push({ k: 'dayhorde', sign: 'horde', col: '#ff6961', left: D.at - hr, unit: 'h', title: 'Day horde', sub: `About ${D.n} · from the ${dhSideName[D.side]}`, bar: Math.max(0, Math.min(1, (hr - DH.warn) / Math.max(1, D.at - DH.warn))), go: () => showTown('defense') });   /* 3D.426 */
   const t = S.trip; if (t && S.expMini) {   /* 25 Dec: one clock at a time: the trip bar shows it, or this pill once the bar is tucked away */ const left = Math.max(0, expTripLeft(t) / EXP_HMS), D = EXP_DEFS[t.dest] || {};
-    o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', txt: mmss(expTripLeft(t)), track: t, title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'} · ${t.members.length} ${t.members.length === 1 ? 'person' : 'people'}`,
+    o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', txt: mmss(expTripLeft(t)), track: t, title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'}`,
       go: () => $('mExp').click() }); }
   cmdLive(o);   /* 3D.449 Take command: an attack on the town comes first */
   return o;
@@ -8995,10 +8995,10 @@ function liveUpdate() {
   if (!x) { if (card) card.remove(); return; }
   if (!card) { card = document.createElement('div'); card.id = 'lpCard'; document.body.appendChild(card); }
   const faces = (x.faces || []).slice(0, 5).map((m) => { const q = S.sv.find((s) => s.id === m.id || s.name === m.name); return q ? pplFace(q) : ''; }).join('');
-  card.innerHTML = `<div class="r1"><span class="lpI">${liveSign(x, 22)}</span><span class="t"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="tm" style="color:${x.col}">${liveTime(x)}</span></div>`
+  card.innerHTML = `<div class="r1"><span class="lpI">${liveSign(x, 22)}</span><span class="t"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="tm" style="color:${x.col}">${liveTime(x)}</span>${x.track ? '<button class="lpBar" aria-label="Show the bar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg></button>' : ''}</div>`
     + (faces ? `<div class="fc">${faces}</div>` : '') + (x.track ? tripTrack(x.track) : `<div class="bar"><i style="width:${Math.round(x.bar * 100)}%;background:${x.col}"></i></div>`) + (x.ends ? `<div class="ends"><span>${esc(x.ends[0])}</span><span>${esc(x.ends[1])}</span></div>` : '')
     + `<div class="lpBt"><button class="lpX">Close</button><button class="act go lpGo${x.red ? ' lpRed' : ''}">${x.act || 'Show me'}</button></div>`;
-  if (x.track) ttMove(card, x.track); card.querySelector('.lpX').onclick = () => { LIVE.open = null; liveUpdate(); }; card.querySelector('.lpGo').onclick = () => { LIVE.open = null; liveUpdate(); x.go(); };
+  if (x.track) { ttMove(card, x.track); card.querySelector('.lpBar').onclick = () => { delete S.expMini; LIVE.open = null; expBar(); liveUpdate(); }; } card.querySelector('.lpX').onclick = () => { LIVE.open = null; liveUpdate(); }; card.querySelector('.lpGo').onclick = () => { LIVE.open = null; liveUpdate(); x.go(); };
 }
 function stripUpdate() {
   let st = $('stStrip');
@@ -10421,7 +10421,7 @@ function showInvItem(id) {
   showPanel(it.name, () => showInventory());
 }
 /* ---------------- expeditions (V2.8): a squad leaves the map for a timed trip in real time ---------------- */
-// Trips run on the real clock (Date.now), so they keep going while the game is closed; the town itself pauses while closed.
+// Trips run on the game clock: only while you play, faster at 2x, and they stop while a card is open.
 const EXP_DEFS = {
   houses:    { name: 'Abandoned Houses',   icon: '🏚️', desc: 'Food, water and cloth. Somebody\'s pantry, somebody\'s sock drawer.',          risks: ['low'],             lock: () => '', loot: { food: [1, 2], water: [1, 2], cloth: [1, 2] }, lines: ['The squad searches a row of empty houses.', 'They check cellars and cupboards.', 'A quiet street, a few useful cans.'] },
   pharmacy:  { name: 'Pharmacy and Clinic', icon: '🏥', desc: 'Medicine, a little scrap, sometimes survivors. The pills are out of date, and so is the pharmacist.', risks: ['low', 'medium'], lock: () => (wallsMine() ? '' : 'Build a wall first'), loot: { meds: [1, 2], mat: [1, 2] }, recruit: { low: .3, medium: .55 }, lines: ['The squad forces the pharmacy shutters.', 'Shelves are mostly bare, but the back room is intact.', 'They hear someone calling from the clinic.'] },
@@ -10718,7 +10718,7 @@ function encResolve(t, i, roll = Math.random()) {   /* i = player's choice (null
     for (const k of ['food', 'water', 'mat', 'wood', 'stone', 'fuel', 'meds', 'cloth', 'ammo']) if (o.win[k]) { const n = r(o.win[k]); t.loot[k] = (t.loot[k] || 0) + n; got.push(`${RES_ICON[k] || k} ${n}`); }
     if (o.win.mood) { encLive(t).forEach((m) => { m.sat = Math.min(100, (m.sat || 50) + o.win.mood); }); got.push(`(♥ +${o.win.mood} for the squad)`); }
     if (o.win.lead) { const opts = Object.keys(EXP_DEFS).filter((k) => k !== t.dest && !expLocked(k) && !EXP_DEFS[k].raid && !EXP_DEFS[k].stronghold && !(S.leads || []).some((l) => l.dest === k)); if (opts.length && (S.leads || []).length < 3) { const dk = opts[Math.floor(rnd() * opts.length)], D = EXP_DEFS[dk]; (S.leads ||= []).push({ id: 'l' + S.day + '_' + S.hour + '_e', dest: dk, risk: D.risks[0], text: 'Spotted on the last trip', untilH: nowH() + 16 }); got.push(`New lead: ${D.name}.`); } else got.push('Nothing new to see.'); }
-    if (o.win.item) { const pool = ['crowbar', 'machete', 'leather', 'hockey', 'goggles', 'charm', 'spear', 'axe', 'riot', 'revolver', 'kevlar', 'shotgun', 'strawhat', 'army', 'football', 'skisuit', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'knight', 'samurai'], id = (en.k !== 'raiders' && placeFind(t.dest, t.risk)) || pool[Math.floor(Math.random() * Math.min(pool.length, 4 + Math.round(rk.mult * 1.6)))]; t.items = (t.items || []).concat(id); got.push(ITEMS[id].name); }
+    if (o.win.item) { const pool = ['crowbar', 'machete', 'leather', 'hockey', 'goggles', 'charm', 'spear', 'axe', 'riot', 'revolver', 'kevlar', 'shotgun', 'strawhat', 'army', 'football', 'skisuit', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'knight', 'samurai'], id = (en.k === 'raiders' ? pzRaider(t.risk) : placeFind(t.dest, t.risk)) || pool[Math.floor(Math.random() * Math.min(pool.length, 4 + Math.round(rk.mult * 1.6)))]; t.items = (t.items || []).concat(id); got.push(ITEMS[id].name); }
     if (o.win.recruit) { if (newRoom() > 0) { tripFollow(t); got.push('The survivor will follow the squad home.'); } else { const n = r([1, 2]); t.loot.food += n; t.ren = (t.ren || 0) + 3; got.push(`The Haven has no room, so the survivor gave them ${n} food (+3 Renown)`); } }
     if (o.win.prize) pzTake(t, got);
     if (o.win.gift) { const n = r([1, 2]); t.loot.food += n; t.loot.water += n; got.push(`They threw down ${n} food and ${n} water in thanks.`); }
@@ -10749,7 +10749,7 @@ function encChoose(en, i) {   /* a stale pop-up (the squad already decided) does
 const tpFaces = (t) => `<div class="tpF">${t.members.map((m) => `<span class="tpM${m.hp <= 0 || m.collapsed ? ' out' : ''}">${pplFace(m)}<i><b style="width:${Math.max(0, Math.min(100, m.hp / m.max * 100)).toFixed(0)}%"></b></i><small>${esc(m.name.split(' ')[0])}</small></span>`).join('')}</div>`;
 function encPopup(t) {
   const en = t.enc, E = encDef(en, t), pz = en.k === 'prize';   /* 25 Dec: the squad as faces with a health bar in place of a line of numbers */
-  showEventPopup({ encRef: en, valid: () => !!S.trip && S.trip.enc === en, title: E.title, text: `<div class="tpC${pz ? ' pz' : ''}">${pz ? pzPic(t.prize) + (t.prize.k === 'person' ? '' : `<small>${pzWhy(t.prize)}</small>`) : ''}<p>${E.text}</p>${tpFaces(t)}</div>`, buttons: encButtons(t) });
+  showEventPopup({ encRef: en, valid: () => !!S.trip && S.trip.enc === en, title: E.title, text: `<div class="tpC${pz ? ' pz' : ''}">${pz ? pzPic(t.prize) + (t.prize.k === 'person' && newRoom() > 0 ? '' : `<small>${pzWhy(t.prize)}</small>`) : ''}<p>${E.text}</p>${tpFaces(t)}</div>`, buttons: encButtons(t) });
 }
 function tripUpdate(now = (expNow())) {
   const t = S.trip; if (!t) return;
@@ -10828,6 +10828,7 @@ const PLACE_GEAR = {
 const pzHas = (dest, id) => !PLACE_GEAR[dest] || PLACE_GEAR[dest].includes(id);   /* a place without a list (a stronghold, a season's place) keeps the old finds */
 const PZ_FIND = { low: 5, medium: 8, high: 18 };
 function placeFind(dest, risk) { const L = (PLACE_GEAR[dest] || []).filter((id) => ITEMS[id] && ITEMS[id].cost <= PZ_FIND[risk]); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
+const pzRaider = (risk) => { const L = ['crowbar', 'machete', 'nailbat', 'leather', 'biker', 'spiked', 'revolver', 'shotgun'].filter((id) => ITEMS[id].cost <= PZ_FIND[risk]); return L[Math.floor(Math.random() * L.length)]; };   /* what raiders carry: no police or army gear */
 const pzSeen = (t) => !!t.prize && (t.prize.spot !== undefined || !!t.prize.again);   /* the squad only knows what it is once they stand in front of it */
 const pzPlace = (dest) => !!PZ_SPOT[dest] && !!EXP_DEFS[dest];
 const pzPeople = () => S.sv.concat(S.trip ? S.trip.members : []).filter((q) => q.hp > 0 && !q.dummy);
@@ -10882,8 +10883,8 @@ function pzTake(t, got) {   /* it is theirs: into the pack, and home with them *
   else if (newRoom() > 0) { tripFollow(t); got.push('They will follow the squad home'); } else { p.full = true; t.loot.food += 6; t.ren = (t.ren || 0) + 3; got.push('No room at home, so they shared 6 food and went on to Greenwater'); }
 }
 const tripFollow = (t) => { t.recruitNow = (+t.recruitNow || 0) + 1; };   /* how many people follow the squad home (an older save has true: one) */
-function pzMissed(t) {   /* nobody took it, or nobody came back with it: a later lead can point there once more */
-  const p = t.prize; if (!p || p.again || (p.won && (t.members.length || p.k === 'person'))) return; S.pzLeft = { dest: t.dest, risk: t.risk, prize: Object.assign({}, p, { again: 1, tries: 0, hurt: '', gone: false, won: false }), d: S.day };
+function pzMissed(t) {   /* they saw it and nobody took it, or nobody came back with it: a later lead can point there once more */
+  const p = t.prize; if (!p || !pzSeen(t) || p.again || (p.won && (t.members.length || p.k === 'person'))) return; S.pzLeft = { dest: t.dest, risk: t.risk, prize: Object.assign({}, p, { again: 1, tries: 0, hurt: '', gone: false, won: false }), d: S.day };
 }
 function pzLead(l) {   /* a lead without a prize gets one (also the leads of an older save) */
   if (!l || l.prize !== undefined || !l.dest) return l; l.prize = prizeMake(l.dest, l.risk); return l;
@@ -12924,14 +12925,17 @@ function expTripLeft(t, now = (expNow())) { return t.phase === 'back' ? t.backAt
    the trip's page and on the live pill's card, and every place that shows the time counts to the same moment. Before: a small picture of walking people that hung over
    the edge and hid the house and the time, a red X, and two clocks that did not agree */
 let expBarT = null;
-function tripPos(t, now = expNow()) { return t.phase === 'out' ? Math.max(0, Math.min(1, (now - t.t0) / t.dur)) : (t.backPos ?? 1) * Math.max(0, Math.min(1, (t.backAt - now) / Math.max(1, t.backAt - (t.backFrom ?? t.backAt - 1)))); }
+/* the place is reached at the second stop, where the prize is; the last third of the time they are there, looking round */
+const ttAt = (f) => Math.min(1, f * EXP_STAGES / (EXP_STAGES - 1));
+function tripPos(t, now = expNow()) { return t.phase === 'out' ? ttAt(Math.max(0, (now - t.t0) / t.dur)) : ttAt(t.backPos ?? 1) * Math.max(0, Math.min(1, (t.backAt - now) / Math.max(1, t.backAt - (t.backFrom ?? t.backAt - 1)))); }
+const tripWhere = (t) => (t.phase === 'back' ? 'Walking home' : t.stage >= EXP_STAGES - 1 ? 'Arrived' : 'On the way');
 function tripTrack(t) {
   const p = VM_P[t.dest], ic = window.ZHIcons && p ? vmIc(p[2], 20) : (EXP_DEFS[t.dest] || {}).icon || '';
-  return `<div class="tt"><i class="ttL"><b></b></i><span class="ttP home">${window.ZHIcons ? vmIc('home', 20) : '🏠'}</span>${[1, 2].map((k) => `<i class="ttS" data-k="${k}" style="left:${k / 3 * 100}%"></i>`).join('')}<span class="ttP dest">${ic}</span><span class="ttSq">${t.members.slice(0, 4).map((m) => pplFace(m)).join('')}</span></div>`;
+  return `<div class="tt"><i class="ttL"><b></b></i><span class="ttP home">${window.ZHIcons ? vmIc('home', 20) : '🏠'}</span><i class="ttS" data-k="1" style="left:50%"></i><span class="ttP dest">${ic}</span><span class="ttSq">${t.members.slice(0, 4).map((m) => pplFace(m)).join('')}</span></div>`;
 }
 function ttMove(root, t) {
-  const p = tripPos(t) * 100, back = t.phase !== 'out'; root.querySelectorAll('.tt').forEach((e) => { e.classList.toggle('back', back); e.querySelector('.ttSq').style.left = `clamp(46px, ${p}%, calc(100% - 46px))`;   /* never on top of the two signs */ const L = e.querySelector('.ttL b'); L.style.left = back ? p + '%' : 0; L.style.width = (back ? (t.backPos ?? 1) * 100 - p : p) + '%';
-    e.querySelectorAll('.ttS').forEach((s) => s.classList.toggle('done', t.stage >= +s.dataset.k)); e.querySelector('.dest').classList.toggle('done', t.stage >= EXP_STAGES); });
+  const p = tripPos(t) * 100, back = t.phase !== 'out'; root.querySelectorAll('.tt').forEach((e) => { e.classList.toggle('back', back); e.querySelector('.ttSq').style.left = `clamp(46px, ${p}%, calc(100% - 46px))`;   /* never on top of the two signs */ const L = e.querySelector('.ttL b'); L.style.left = back ? p + '%' : 0; L.style.width = (back ? ttAt(t.backPos ?? 1) * 100 - p : p) + '%';
+    e.querySelectorAll('.ttS').forEach((s) => s.classList.toggle('done', t.stage >= +s.dataset.k)); e.querySelector('.dest').classList.toggle('done', t.stage >= EXP_STAGES - 1); });
 }
 function expBar() {
   const t = S.trip; let el = $('expBar'); const tuck = S.expMini && phoneOn();   /* tucked away: the live pill at the top has it alone */
@@ -12943,14 +12947,14 @@ function expBar() {
       const hb = el.querySelector('.ebHide'); if (hb) hb.onclick = (e) => { e.stopPropagation(); S.expMini = true; expBar(); liveUpdate(); }; }
     { const wh = innerWidth + 'x' + innerHeight + (el.offsetHeight ? '' : '-'); if (el.dataset.wh !== wh) { el.dataset.wh = wh; if (phoneOn()) { hvSpot(el); const h = $('hvHead'); if (h) hvSpot(h); } } }
     ttMove(el, t); el.querySelector('.ebTime').textContent = mmss(expTripLeft(t));
-    if (t.fx && t.fx.shown !== t.fx.at) { t.fx.shown = t.fx.at; el.querySelector('.ebFx').innerHTML = `<div class="ebPop ${t.fx.bad ? 'bad' : 'good'}" style="left:${Math.min(84, 8 + 25 * t.fx.stage)}%">${window.ZHIcons ? ZHIcons.svg(t.fx.bad ? 'zombie' : 'box', 22) : ''}<span>${t.fx.bad ? 'Trouble' : (t.fx.got || []).map((g) => '+' + g).join(' ')}</span></div>`; }
+    if (t.fx && t.fx.shown !== t.fx.at) { t.fx.shown = t.fx.at; const fx = el.querySelector('.ebFx'); clearTimeout(fx.z); fx.z = setTimeout(() => { fx.innerHTML = ''; }, 2700); fx.innerHTML = `<div class="ebPop ${t.fx.bad ? 'bad' : 'good'}">${window.ZHIcons ? ZHIcons.svg(t.fx.bad ? 'zombie' : 'box', 22) : ''}<span>${t.fx.bad ? 'Trouble' : (t.fx.got || []).map((g) => '+' + g).join(' ')}</span></div>`; }
   }
   if (!expBarT) expBarT = setInterval(expBar, 120);
 }
 function expTick() {   // called every second: chip on the HUD and the live numbers in the panel
   expBar();
   const t = S.trip, chip = $('tripChip'); if (chip) { chip.style.display = ('none'); if (t) $('tripTime').textContent = (t.phase === 'back' ? '↩ ' : '') + mmss(expTripLeft(t)); }
-  if (expOpen && t && $('expTime')) { ttMove($('ib'), t); $('expTime').textContent = mmss(expTripLeft(t)); const st = $('expStage'); if (st) st.textContent = t.phase === 'back' ? 'Walking home' : `Stop ${Math.min(EXP_STAGES, t.stage + 1)} of ${EXP_STAGES}`; }
+  if (expOpen && t && $('expTime')) { ttMove($('ib'), t); $('expTime').textContent = mmss(expTripLeft(t)); const st = $('expStage'); if (st) st.textContent = tripWhere(t); }
 }
 function expPreWhy(ids) {   /* 3D.30: say up front why the squad can't leave, instead of a button that silently does nothing */
   if (expMsg.t && performance.now() - expMsg.at < 5000) return expMsg.t;
@@ -13050,7 +13054,7 @@ function vmMoving() {
   let svg = '', html = '';
   const t = S.trip, P = t && VM_P[t.dest];
   if (t && P) { const now = expNow(), home = [180, 318], to = [P[0], P[1]];
-    const f = t.phase === 'back' ? Math.max(0, (t.backPos == null ? 1 : t.backPos) * (1 - Math.min(1, (now - (t.backFrom || now)) / Math.max(1, (t.backAt || now + 1) - (t.backFrom || now))))) : Math.max(.05, Math.min(1, (now - t.t0) / Math.max(1, t.dur)));
+    const f = t.phase === 'back' ? tripPos(t, now) : Math.max(.05, tripPos(t, now));
     const at = lerp(home, to, f);
     svg += `<path d="M${home[0]} ${home[1]} L${to[0]} ${to[1]}" stroke="#2b7de9" stroke-width="2.4" stroke-dasharray="5 4" fill="none" stroke-linecap="round" opacity=".85"/>`;
     html += `<button class="vmSquad" id="vmSquad" style="${pct(at[0], at[1])}" aria-label="The squad"><span class="vmDot sq">${vmIc('boot', 16)}<em class="vmN">${t.members.length}</em></span><span class="vmTag t_squad">${t.phase === 'back' ? 'Coming home' : 'Squad'}</span></button>`; }
@@ -13108,7 +13112,7 @@ function showExpedition() {
   if (t) {
     const d = EXP_DEFS[t.dest];
     const E = t.enc && encDef(t.enc, t), has = Object.entries(t.loot).filter(([, v]) => v).map(([k, v]) => `<span>${RES_ICON[k] || k} ${v}</span>`).concat(pzRest(t).map((id) => `<span>${esc(ITEMS[id].name)}</span>`)).join('');
-    $('ib').innerHTML = `<div class="tpHd"><b>${d.icon} ${d.name}</b><span><span id="expStage">${t.phase === 'back' ? 'Walking home' : `Stop ${Math.min(EXP_STAGES, t.stage + 1)} of ${EXP_STAGES}`}</span> · <b id="expTime">${mmss(expTripLeft(t))}</b></span></div>${tripTrack(t)}`
+    $('ib').innerHTML = `<div class="tpHd"><b>${d.icon} ${d.name}</b><span><span id="expStage">${tripWhere(t)}</span> · <b id="expTime">${mmss(expTripLeft(t))}</b></span></div>${tripTrack(t)}`
       + (pzSeen(t) ? `<div class="pzRow${t.prize.won ? ' won' : ''}">${pzPic(t.prize)}<span class="pzTx"><b>${esc(pzName(t.prize))}</b><small>${t.prize.won ? (t.prize.k !== 'person' ? 'They have it' : t.prize.full ? 'No room at home: they went on' : 'Walking with the squad') : t.prize.gone || t.phase === 'back' ? 'Left behind' : 'At the last stop'}</small></span></div>` : '') + tpFaces(t) + (has ? `<div class="tpLoot">${has}</div>` : '')
       + (E ? `<div class="card encCard"><b>${E.title}</b><div class="sm">${E.text}</div>${encButtons(t).map((b, i) => `<button class="act" data-enc="${i}" style="width:100%;margin:4px 0 0">${b.label}</button>`).join('')}</div>` : '')
       + `<details class="tpLog"><summary>What happened</summary><small>${t.log.map(esc).join('<br>')}</small></details>`
@@ -13138,7 +13142,7 @@ function showExpedition() {
     $('ib').querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { expSel.risk = b.dataset.r; showExpedition(); }; });
     $('ib').querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const id = +b.dataset.s, q = S.sv.find((x) => x.id === id); if (ids.includes(id)) expSel.ids = ids.filter((x) => x !== id); else if (q && expEligible(q) && ids.length < expMax()) expSel.ids = [...ids, id]; else expMsg(q && !expEligible(q) ? `${q.name} can’t go: ${expBlock(q) || 'busy right now'}` : ids.length >= expMax() ? `A squad is at most ${expMax()}` :   /* 3D.473 bug B38: quoted the ordinary trip's 4 for a raid of 6 */ 'That survivor can’t go right now'); showExpedition(); }; });
     $('ib').querySelectorAll('[data-goal]').forEach((b) => { b.onclick = () => { expSel.goal = b.dataset.goal; showExpedition(); }; }); $('ib').querySelectorAll('[data-veh]').forEach((b) => { b.onclick = () => { expSel.veh = b.dataset.veh || null; showExpedition(); }; }); $('ib').querySelectorAll('[data-vbuild]').forEach((b) => { b.onclick = () => { vehBuildCart(); showExpedition(); }; }); $('ib').querySelectorAll('[data-vfix]').forEach((b) => { b.onclick = () => { vehRepair(b.dataset.vfix); showExpedition(); }; });   /* 3D.109 */
-    $('expGo').onclick = () => { if (!expSel.force && !(S.leads || []).some((l) => l.id === expSel.lead)) { showExpedition(); say('That lead has gone cold.'); return; }   /* it ran out while the planner was open */ { const g = $('expGo'), w = tripWarn(expSel.dest, members, pv); if (w && (g.dataset.sure !== w || performance.now() < g.sureAt)) { if (g.dataset.sure !== w) g.sureAt = performance.now() + 800;   /* the second half of a double tap is no answer */ g.dataset.sure = w; g.textContent = w + ' · send anyway?'; g.style.background = '#E5483A'; g.style.color = '#fff'; return; } } const r = startExpedition(expSel.dest, expSel.risk, expSel.ids); if (!r.ok) { expMsg(r.why); return; } if (!expSel.force) S.leads = (S.leads || []).filter((l) => l.id !== expSel.lead); closeP(); expSel.ids = null; expSel.force = null; expSel.plan = false; if (lesExp()) lesPlaced(); };
+    $('expGo').onclick = () => { if (!expSel.force && !(S.leads || []).some((l) => l.id === expSel.lead)) { showExpedition(); say('That lead has gone cold.'); return; }   /* it ran out while the planner was open */ { const g = $('expGo'), w = tripWarn(expSel.dest, members, pv); if (w && (g.dataset.sure !== w || performance.now() < g.sureAt)) { if (g.dataset.sure !== w) g.sureAt = performance.now() + 800;   /* the second half of a double tap is no answer */ g.dataset.sure = w; g.textContent = w + ' · send anyway?'; g.style.background = '#E5483A'; g.style.color = '#fff'; return; } } const r = startExpedition(expSel.dest, expSel.risk, expSel.ids); if (!r.ok) { expMsg(r.why); return; } if (!expSel.force) { S.leads = (S.leads || []).filter((l) => l.id !== expSel.lead); saveGame(); } closeP(); expSel.ids = null; expSel.force = null; expSel.plan = false; if (lesExp()) lesPlaced(); };
   }
   showPanel();
   if (phoneOn()) { panelBack = () => { expSel.plan = false; expSel.force = null; expSel.tripView = false; showValley(); }; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Map'; }   /* the planner and the trip go back to the map */   /* 3D.362: the planner goes back to the map */
