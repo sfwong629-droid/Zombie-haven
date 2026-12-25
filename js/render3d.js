@@ -3489,7 +3489,7 @@ function syncPeople(dt, vis) {
     if (s.cutSnap) { s.cutSnap = 0; a.last = null; a.hist = null; a.spd = 0; a.movT = 9; const f = s.cutFace || s.faceW; if (f) a.yaw = Math.atan2(f.x - s.w.x, f.y - s.w.y); }   /* W326: a scene put them here while the picture was black: they already face the right way */
     if (s.show) { const sh = s.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.190 Survivor test: turning on the spot */
     a.place(s.w.x, s.w.y, tgt && s.mode === 'attack' ? tgt : s.show ? null : (!s.moving && s.faceW) || null, dt);   // V3D.14: chatting / at the fire: face them
-    if (s.opOn || a.upY > .01) { const gy = a.o.position.y, w = (OP_DECK + .03 - gy) * (G.opLift ? G.opLift(s) : 0); a.upY = s.opOn ? w : Math.max(0, a.upY - dt * 3); a.o.position.y += a.upY; a.sh.position.y += a.upY; } else a.upY = 0;   /* up on an Outpost; coming off it, a quick drop back to the ground */
+    if (s.opOn || a.upY > .01) { const gy = a.o.position.y, w = (OP_DECK + .03 - gy) * (G.opLift ? G.opLift(s) : 0); a.upY = s.opOn ? w : Math.max(0, a.upY - dt * 3); a.o.position.y += a.upY; a.sh.position.y += a.upY; } else a.upY = 0; if (s.gtRide) { a.spd = 0; a.movT = 9; a.hist = null; a.yaw = Math.PI / 2 - s.gtYaw; a.o.rotation.y = a.yaw; a.o.position.y += .72; a.sh.visible = false; }   /* the gun truck's gunner: stands in the bed, turned the way the gun points */   /* up on an Outpost; coming off it, a quick drop back to the ground */
     setClothing(a, s); setAccessory(a, s.eq && s.eq.acc);   /* 3D.28 */
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
@@ -3629,7 +3629,7 @@ function syncZombies(dt, vis) {
     const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : ((z.mode === 'zbash' || z.mode === 'zhold' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */
-    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.lmp) { a.lmpT = (a.lmpT || 0) + Math.min(a.spd, 1.2) * dt * 5.5; const d = Math.max(0, Math.sin(a.lmpT)); a.o.rotation.z = -.05 - .15 * d; a.o.position.y -= .05 * d; }   /* a leg caught in a trap: he drops to one side at every other step */ if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75;   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
+    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.lmp) { a.lmpT = (a.lmpT || 0) + Math.min(a.spd, 1.2) * dt * 5.5; const d = Math.max(0, Math.sin(a.lmpT)); a.o.rotation.z = -.05 - .15 * d; a.o.position.y -= .05 * d; }   /* a leg caught in a trap: he drops to one side at every other step */ if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75; if (z.gtF) { a.o.position.y += z.gtUp; a.o.rotation.x = -Math.abs(z.gtRoll) * .8; a.o.rotation.z = z.gtRoll * .5; } else if (z.gt) a.o.rotation.x = a.o.rotation.z = 0;   /* thrown by the gun truck */   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
   }
   syncFallen(dt, vis, seen);   /* 3D.548 */
   for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
@@ -4470,7 +4470,22 @@ function syncOpening() {
     for (const s of [-1, 1]) { b(.2, .44, .2, '#6a4528', 1.3 + s * .15, .22, 2.55, .25 * s); b(.22, .14, .44, '#4a2e1c', 1.3 + s * .15, .07, 2.67, .25 * s); } }   /* the boots, just right of the door */
   Q.build(openG, .02);
 }
-function syncVehicles() {
+/* the gun truck test (src/game/18b-gun-truck.js): a pickup with bars on its nose, a shield and a post for the gun in its bed, and its lamps' light on the road */
+let gtG = null;
+function gtModel() {
+  const g = new THREE.Group(), P = new Parts(), c = '#3f6e8c', G1 = '#6b7076', D = '#2b2d30', wheel = (x, z, r) => P.put(cyl(r, r, .14, 12), '#26262a', M4(x, r, z, 0, Math.PI / 2, 0)).put(cyl(r * .45, r * .45, .15, 8), '#9aa0a6', M4(x, r, z, 0, Math.PI / 2, 0));
+  P.put(box(2.4, .26, 1.1), c, M4(0, .42, 0)); P.put(box(.95, .55, 1.04), c, M4(.38, .82, 0)); P.put(box(.5, .3, 1.06), '#2b3a44', M4(.4, .9, 0)); P.put(box(.04, .3, .9), '#2b3a44', M4(.86, .88, 0)); P.put(box(.5, .3, 1.1), c, M4(1.0, .64, 0));
+  for (const z of [-1, 1]) P.put(box(1.15, .22, .06), c, M4(-.68, .66, z * .52)); P.put(box(.06, .22, 1.1), c, M4(-1.24, .66, 0)); P.put(box(.1, .14, 1.12), '#8a8f96', M4(-1.25, .38, 0)); for (const z of [-1, 1]) P.put(box(.04, .1, .18), '#fff2b8', M4(1.27, .6, z * .38));
+  for (const z of [-.42, -.14, .14, .42]) P.put(box(.07, .5, .07), G1, M4(1.35, .52, z)); for (const y of [.36, .74]) P.put(box(.09, .08, 1.04), G1, M4(1.36, y, 0)); for (const x of [-.75, .75]) for (const z of [-1, 1]) wheel(x, z * .55, .22); P.put(cyl(.05, .07, .62, 10), D, M4(-.576, .85, 0)); P.build(g, .026);
+  const gun = new THREE.Group(), Q = new Parts(); Q.put(box(.3, .1, .1), D, M4(.1, 0, 0)); Q.put(cyl(.028, .028, .5, 8), G1, M4(.46, .01, 0, 0, 0, Math.PI / 2)); Q.put(box(.04, .34, .46), '#77808a', M4(.26, .03, 0)); Q.build(gun, .015); gun.position.set(-.576, 1.17, 0); g.add(gun); g.userData.gun = gun;
+  const lamp = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowT, color: 0xffe2a0, transparent: true, opacity: .34, blending: THREE.AdditiveBlending, depthWrite: false })); lamp.position.set(2.2, .1, 0); lamp.renderOrder = 2; g.add(lamp); g.userData.lamp = lamp; return g;
+}
+function gtSync() {
+  const q = G.gt && G.gt(); if (!q) { if (gtG) { scene.remove(gtG); freeTree(gtG); gtG = null; } return; } if (!gtG) { gtG = gtModel(); gtG.scale.setScalar(1.3); gtG.rotation.order = 'YXZ'; scene.add(gtG); }
+  const t = q.t, x = t.w.x * T, z = t.w.y * T, now = performance.now(), dead = t.hp <= 0, k = t.hitT > 0 ? t.hitT / 8 : 0; gtG.position.set(x, groundH(x, z) + (t.v > .01 ? Math.abs(Math.sin(now / 55)) * .018 : 0) + k * .05, z); gtG.rotation.set(dead ? .09 : k * .05 * Math.sin(now / 20), -t.yaw, dead ? -.05 : k * .05);
+  gtG.userData.gun.rotation.y = -(t.aim - t.yaw); gtG.userData.lamp.visible = !dead;
+}
+function syncVehicles() { gtSync();
   const V = G.S.veh || {}, D = G.S.drive, gs = G.world.buildings.filter((b) => b.type === 'garage' && !b.unpaid), want = new Map();
   const motors = ['van', 'pickup'].filter((k) => V[k] && !V[k].waiting), trip = G.S.trip;
   motors.forEach((k, i) => { if (D && D.k === k) return; if (trip && trip.veh === k && !trip.vehBroke) return; if (V[k].broken && trip && trip.veh === k) return; const b = gs[i]; if (b) want.set(k, { b, x: .14, z: 0, tint: V[k].restoring > 0 }); });
@@ -5057,7 +5072,7 @@ function shotPt(w, h) { const x = w.x * T, z = w.y * T; return new THREE.Vector3
 function syncShots(dt) {
   for (const sh of G.shots || []) {
     if (shotSeen.has(sh)) continue; shotSeen.add(sh);
-    const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
+    const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
     a.addScaledVector(dir, .32);   // from the weapon, not the chest
     if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07), kind: 'arrow' }); }
     else { const f = new THREE.Sprite(flashMat); f.position.copy(a).addScaledVector(dir, .12); f.scale.setScalar(.55); scene.add(f); flights.push({ o: f, t: 0, dur: .07, kind: 'flash' });

@@ -1,6 +1,10 @@
 /* Zombie Haven V2.6 — game (single IIFE; built from tools/parts/p1..p3 by tools/build_game.sh). */
 (function () {
 'use strict';
+if (window.ZH_TRUCK) for (const n of ['localStorage', 'sessionStorage']) {   /* the gun truck's own test page keeps everything under names of its own: it can never touch a town saved by the real game at the same address */
+  let R = null; try { R = window[n]; } catch (e) { /* storage blocked */ } const P = 'gunTruckTest:', bar = () => { if (!R) throw new Error('storage blocked'); return R; };
+  Object.defineProperty(window, n, { configurable: true, value: { getItem: (k) => bar().getItem(P + k), setItem: (k, v) => bar().setItem(P + k, v), removeItem: (k) => bar().removeItem(P + k) } });
+}
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
 const VERSION = '2.57.0', BUILD_TAG = '3D.694', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
