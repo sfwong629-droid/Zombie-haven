@@ -13,8 +13,8 @@ function ttButton() {   /* the title's button, made here so the published page (
 function showTestTowns(msg) {
   $('title').style.display = 'none'; const box = $('slots'); box.style.display = 'flex'; box.querySelector('.sHead').textContent = 'Test towns'; $('sBak').style.display = 'none';
   const list = box.querySelector('.slist'); list.innerHTML = '<div class="card sm">Loading…</div>'; $('sBack').onclick = () => { ttArm = null; showTitle(); };
-  ttIndex().then((idx) => { const x = slotInfo(TT_SLOT), keep = x && !x.broken && !x.test;
-    list.innerHTML = (msg ? `<div class="card sm" id="ttMsg" style="color:#b0402a">${esc(msg)}</div>` : '') + `<div class="card sm" id="ttNote" style="color:#2a2a5a;background:#f3f6f9">Towns played ahead by the bot. One loads into <b>slot 3</b>${keep ? `, in place of ${esc(x.name)} (Day ${x.day}), which is kept as the slot's backup` : ''}. Slot 1 is never touched.</div>`
+  ttIndex().then((idx) => { const x = slotInfo(TT_SLOT), keep = x && !x.test;   /* a damaged town counts: it goes only on a second tap */
+    list.innerHTML = (msg ? `<div class="card sm" id="ttMsg" style="color:#b0402a">${esc(msg)}</div>` : '') + `<div class="card sm" id="ttNote" style="color:#2a2a5a;background:#f3f6f9">Towns played ahead by the bot. One loads into <b>slot 3</b>${keep && x.broken ? ', in place of the damaged town there, which is deleted' : keep ? `, in place of ${esc(x.name)} (Day ${x.day}), which is kept as the slot's backup` : ''}. Slot 1 is never touched.</div>`
       + idx.towns.map((t) => `<div class="slot" data-tt="${t.lvl}"><span class="snum">${t.lvl}</span><span class="sinfo"><b>Level ${t.lvl}</b><small>Day ${t.day} · 👥 ${t.pop} · 🏠 ${t.bld}</small><small class="sago">${ttArm === t.lvl ? 'Tap again to replace slot 3' : 'Made with ' + esc(idx.build || '?')}</small></span></div>`).join('');
     list.querySelectorAll('[data-tt]').forEach((el) => { el.onclick = () => ttLoad(+el.dataset.tt, keep, idx); });
   }).catch((e) => { list.innerHTML = `<div class="card sm" id="ttMsg">The test towns could not be loaded (${esc(String(e && e.message || e))}).</div>`; });

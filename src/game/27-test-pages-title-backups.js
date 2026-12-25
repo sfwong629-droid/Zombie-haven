@@ -280,14 +280,15 @@ function zooStart() {
 }
 /* ---------------- V2.40 title screen and save slots (the DV2-style start flow, original look) ---------------- */
 const goodRaw = (r) => { try { const d = JSON.parse(r); return validSave(d, false); } catch (e) { return false; } };
+const lastGood = (r) => { const q = r && lastTry(r); return q && goodRaw(q) ? q : null; };   /* the same last mending the game does when it opens the town (loadGame): what opens is never called damaged */
 function slotRaw(i) {   /* the copy the slot shows, and what is exported: the save, else its day backup, else either with its day mended, as it loads (24 Dec bug hunt) */
   const k = SLOT_KEYS[i], main = readKey(k), bak = readKey(BAK(k)), good = [main, bak].find((r) => r && goodRaw(r)); if (good) return good;
-  return (main && dayFix(main)) || (bak && dayFix(bak)) || main || bak || (i === 0 && (readKey(PREV_KEY) || readKey(OLD_KEY))) || null; }
+  return lastGood(main) || lastGood(bak) || main || bak || (i === 0 && (readKey(PREV_KEY) || readKey(OLD_KEY))) || null; }
 function slotInfo(i) {   /* V2.42: a damaged slot shows its day backup if there is one */
   const k = SLOT_KEYS[i], main = readKey(k), bak = readKey(BAK(k)), raw = main || (i === 0 && (readKey(PREV_KEY) || readKey(OLD_KEY))) || bak; if (!raw) return null;
   const info = (r) => { try { const d = JSON.parse(r); if (!validSave(d, r !== main && r !== bak && !d.sv)) return null; const st = d.S || {}; return { name: st.townName || 'The Haven', day: st.day || 1, rank: st.rank || 1, pop: (d.sv || st.sv || []).length, mat: Math.floor(st.mat || 0), time: d.time || 0, ver: d.version || '', diff: st.diff || 'normal', start: st.start || 'camp', won: !!st.won, finale: !!st.finale, test: !!st.testTown, hour: st.hour == null ? 8 : st.hour, food: Math.floor(st.food || 0), water: Math.floor(st.water || 0) }; } catch (e) { return null; } };
   const x = info(raw); if (x) return main || raw !== bak ? x : { ...x, fromBak: true };
-  const y = bak && raw !== bak && info(bak); if (y) return { ...y, fromBak: true }; const m = dayFix(main) || dayFix(bak); return (m && info(m)) || { broken: true };
+  const y = bak && raw !== bak && info(bak); if (y) return { ...y, fromBak: true }; const m = lastGood(main) || lastGood(bak); return (m && info(m)) || { broken: true };
 }
 function clearSlot(i) { try { const k = SLOT_KEYS[i]; [k, BAK(k), BAD(k), k + '_shot'].forEach((q) => localStorage.removeItem(q)); if (i === 0) { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } } catch (e) { /* ignore */ } }
 const ago = (t) => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
@@ -618,7 +619,7 @@ function backupText(i) {
   const st = (save && save.S) || {}, o = { zhBackup: 1, game: 'Best Before', slot: i + 1, exported: new Date().toISOString(), version: VERSION, name: st.townName || 'The Haven', day: st.day || 1 };
   return JSON.stringify(save ? { ...o, save } : { ...o, rawText: raw });
 }
-const backupName = (i) => { const x = slotInfo(i) || {}; return `best-before-${String(x.name || 'town').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'town'}-day${x.day || 1}.json`; };
+const backupName = (i) => { const x = slotInfo(i) || {}; if (x.broken) return `best-before-damaged-town-${i + 1}.json`; return `best-before-${String(x.name || 'town').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'town'}-day${x.day || 1}.json`; };
 function markExported(i) { try { const m = JSON.parse(localStorage.getItem(BAK_T) || '{}'); m[i] = Date.now(); localStorage.setItem(BAK_T, JSON.stringify(m)); } catch (e) { /* ignore */ } }
 function exportedAt(i) { try { return (JSON.parse(localStorage.getItem(BAK_T) || '{}'))[i] || 0; } catch (e) { return 0; } }
 async function exportBackup(i, how) {   /* how: 'share' (iPhone share sheet: Files, AirDrop, Notes…), 'file' (download) or 'copy' (clipboard) */
@@ -632,7 +633,7 @@ async function exportBackup(i, how) {   /* how: 'share' (iPhone share sheet: Fil
 const verNum = (v) => String(v || '0').split('.').map((n) => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 function parseBackup(text) {
   let o; try { o = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, why: 'That is not a Best Before backup (it could not be read).' }; }
-  let save = o && o.zhBackup ? o.save : o; if (save && !validSave(save, false)) { const m = dayFix(save); if (m) save = JSON.parse(m); }
+  let save = o && o.zhBackup ? o.save : o; if (save && !validSave(save, false)) { const m = lastGood(JSON.stringify(save)); if (m) save = JSON.parse(m); }
   if (!save || !validSave(save, false)) return { ok: false, why: o && o.rawText ? 'That backup holds a damaged save: it cannot be imported.' : 'That file is not a Best Before save.' };
   mendAll(save);   /* mended here: the game opens the day backup before a save with a part missing, and after an import that is the town it replaced */
   const newer = verNum(save.version) > verNum(VERSION);
