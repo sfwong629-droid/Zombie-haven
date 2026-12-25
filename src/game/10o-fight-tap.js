@@ -18,7 +18,7 @@ function ftSpot(L) {   /* a boss (one inside a store first), or the middle of th
   return { x: best.reduce((a, z) => a + z.w.x, 0) / best.length, y: best.reduce((a, z) => a + z.w.y, 0) / best.length };
 }
 function ftGo() { const L = ftFights(), p = L.length ? ftSpot(L) : ftAt; ftHide(); if (p) centerOn(p.x, p.y, Math.max(cam.z, 1)); }
-function ftLead() { const L = ftFights(); if (L.length && !L.some((z) => ftInView(z.w))) ftGo(); }   /* Take command: the view goes to the zombies if none is in it */
+function ftLead() { const L = ftFights(); if (L.length && ![...L, ...cmdFoes()].some((z) => !z.hold && ftInView(z.w))) ftGo(); }   /* Take command: the view goes to the zombies if none is in it */
 function ftHide() { ftSeen = ftGone = 0; ftAt = null; const el = $('fightTap'); if (el) el.remove(); }
 function ftFrame(t) { if (t - ftT < 330 && t >= ftT) return; ftT = t; ftTick(); }
 function ftTick() {

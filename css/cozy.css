@@ -407,8 +407,9 @@ html.glass .shSt button { background: var(--gl2); border: 1px solid var(--edge);
 .shSt button.on, html.glass .shSt button.on { background: #c6f24e; color: #1d2a05; border-color: transparent; }
 /* 25 Dec: the way to a fight that is off the screen (10o-fight-tap.js), under the recenter button; and the bag's one button (16b-best-gear.js) */
 #bottom #fightTap { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 48px; height: 52px; padding: 0 0 6px; border: 0; border-radius: 24px; background: #d93a2b; color: #fff; }
-html.shortScr #bottom #fightTap { position: absolute; right: calc(100% + 14px); top: 0; }   /* a phone on its side: beside the column, clear of Build */
+html.shortScr:not(.cmdOn) #bottom #fightTap { position: absolute; right: calc(100% + 14px); top: 0; }   /* a phone on its side: beside the column, clear of Build */
 html.cmdOn #bottom:has(#fightTap) { display: flex !important; } html.cmdOn #bottom:has(#fightTap) .bb:not(#fightTap) { display: none !important; }   /* leading: only this button of the column */
+html.cmdOn.shortScr #bottom:has(#fightTap) { margin-top: -12px; }   /* over the command bar's top row */
 #fightTap small { font: 700 12px/1 Manrope, system-ui, sans-serif; } #fightTap .ftA { position: absolute; inset: 0; pointer-events: none; } #fightTap .ftA::after { content: ''; position: absolute; left: calc(50% + 27px); top: 50%; margin-top: -6px; border: 6px solid transparent; border-left: 8px solid #ff5a4a; border-right: 0; }
 #invBestN { min-height: 48px; margin: 0 0 10px; display: flex; align-items: center; justify-content: center; font: 700 16px Manrope, system-ui, sans-serif; }
 #invBest { display: block; width: 100%; min-height: 48px; margin: 0 0 10px; font-size: 16px; }
