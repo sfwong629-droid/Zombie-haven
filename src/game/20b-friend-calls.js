@@ -5,7 +5,7 @@
    Rules: it never rings while the player is away, about once in six real days, never on a boss day or the day before; nobody dies on it; the size of the herd
    follows the town's level, never the day count.
    S.fcall = { next: real time (ms) of the next call at the earliest, d: game day it may ring from, st: '' | 'ring' | 'go' | 'fight', day, ids, owed: 1 while they owe you a night } ---- */
-const FC = { lvl: 5, wait: 6 * 864e5, days: 6, max: 4, home: 3, homes: 5, homeHp: 260, ren: 12, ruin: 3, see: 3, gapS: 14, every: 10, hold: 2.3, firstS: 20, n0: 40, nLv: 1.8, share: [.18, .22, .28, .32] };
+const FC = { lvl: 5, wait: 6 * 864e5, days: 6, max: 4, home: 3, homes: 5, homeHp: 260, ren: 12, ruin: 3, see: 3, gapS: 14, every: 10, hold: 2.3, firstS: 20, n0: 60, last: 3, share: [.18, .22, .28, .32] };
 const FC_WHO = [['June', 'crossbow'], ['Will', 'shovel'], ['Nell', 'bow']];
 const fcS = () => (S.fcall ||= { next: 0, d: S.day + 2, st: '' });
 const fcFit = (q) => q.hp > q.max * .5 && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
@@ -30,21 +30,24 @@ const fcNote = () => note('critical', 'Greenwater needs you at 20:00', { key: 'f
 function fcRest(owed) { S.fcall = { ...(S.fcall || {}), st: '', ids: null, day: 0, next: Date.now() + FC.wait, d: S.day + FC.days, owed: owed ? 1 : (S.fcall || {}).owed || 0 }; alerts.delete('fcall'); renderAlerts(); }
 function fcRuin(n) {   /* n of their homes gone for a while: they stand in ruins on their map for ten days */
   const F = fac('green'); F.ruins = [...(F.ruins || []).filter((r) => S.day - r.d < 10), ...Array.from({ length: n }, () => ({ t: 'cabin', d: S.day }))]; }
-function fcRefuse() { facAdd('green', -8); fcRuin(FC.ruin); fcRest(); storyLater('fcallNo', 1); saveGame(); ui(); }
-STORY.fcallNo = { chain: true, run: () => { if (!shAllyOf('green') && !fac('green').met) return; showEventPopup({ thread: 'green', msgs: ['We got through the night. Three homes didn\'t', 'Everyone\'s squeezed into the meeting house. It snores'], title: '🌿 GREENWATER HELD ON', text: '"We got through the night. Three homes didn\'t."', buttons: [{ label: 'OK', say: 'I\'m sorry, June', fn: () => {} }] }); } };
+const fcCool = () => { const F = fac('green'), a = F.att || 0; F.att = Math.max(Math.min(a, 60), a - 8); };   /* a little cooler, never so cold that a friend stops calling */
+function fcQuit() { showEventPopup({ title: '🌿 LEAVE GREENWATER?', text: 'The squad goes home now. Greenwater loses homes, and they will remember it.', buttons: [{ label: 'Stay', rec: true, fn: () => {} }, { label: 'Leave', fn: () => { if (S.sh && S.sh.defend) shEnd(false, true); } }] }); }
+function fcRefuse() { fcCool(); fcRuin(FC.ruin); fcRest(); storyLater('fcallNo', 1); saveGame(); ui(); }
+STORY.fcallNo = { chain: true, run: () => { if (!shAllyOf('green') && !fac('green').met) return; showEventPopup({ thread: 'green', msgs: ['We got through the night. Three homes didn\'t', 'Everyone\'s sleeping in the meeting house. Will snores'], title: '🌿 GREENWATER HELD ON', text: '"We got through the night. Three homes didn\'t."', buttons: [{ label: 'OK', say: 'I\'m sorry, June', fn: () => {} }] }); } };
 /* who goes: the best are already ticked, so closing the page is fine */
 function fcPick() { const C = fcS(); if (C.st !== 'go') return; C.ids = (C.ids || []).filter((id) => S.sv.some((q) => q.id === id)); const cap = fcCap(), L = S.sv.filter((q) => fcFit(q) || C.ids.includes(q.id)).sort((a, b) => C.ids.includes(b.id) - C.ids.includes(a.id) || shPower([b]) - shPower([a]));
   if (!fcPick.order || !panelIs('fcall')) fcPick.order = L.map((q) => q.id); L.sort((a, b) => fcPick.order.indexOf(a.id) - fcPick.order.indexOf(b.id));   /* a tap never makes the rows jump */
   const row = (q) => { const on = C.ids.includes(q.id); return `<div class="phR tall fcR${on ? ' on' : ''}" data-q="${q.id}" role="button"><span class="th">${hvFace(q.name, 34)}</span><span class="tx"><b>${esc(q.name)}</b><small>${esc(q.job)} · ${esc((weaponOf(q) || {}).name || 'Pipe')}${q.hp < q.max * .95 ? ` · ${Math.round(q.hp / q.max * 100)}% health` : ''}</small></span><i class="fcT">${on ? '✓' : ''}</i></div>`; };
-  $('ib').innerHTML = `<div class="phSet fcP"><div class="phSec">${C.ids.length} of ${cap} going · they leave at 20:00</div><div class="phCard">${L.map(row).join('')}</div><button class="act go phWide" id="fcOk">Ready</button></div>`;
+  $('ib').innerHTML = `<div class="phSet fcP"><div class="phSec">${C.ids.length} of ${cap} going · ${S.day > C.day || S.hour >= 20 ? 'they leave now' : 'they leave at 20:00'}</div><div class="phCard">${L.map(row).join('')}</div><button class="act go phWide" id="fcOk">Ready</button></div>`;
   const sc = $('ib').scrollTop; showPanel('Who goes?'); $('ib').dataset.pg = 'fcall'; $('ib').scrollTop = sc;
   $('ib').querySelectorAll('[data-q]').forEach((el) => { el.onclick = () => { const id = +el.dataset.q, i = C.ids.indexOf(id); if (i >= 0) { if (C.ids.length < 2) return say('Someone has to go.'); C.ids.splice(i, 1); } else { if (C.ids.length >= cap) return say(cap < FC.max ? `Keep at least ${FC.home} at home.` : 'Four at most.'); C.ids.push(id); } const y = $('ib').scrollTop; fcPick(); $('ib').scrollTop = y; }; });
-  $('fcOk').onclick = () => { closeP(); saveGame(); }; }
+  $('fcOk').onclick = () => { closeP(); saveGame(); if (S.day > C.day || S.hour >= 20) fcLeave(); }; }
 const panelIs = (k) => $('infoPanel').classList.contains('show') && !!$('ib').querySelector('.fcP') && k === 'fcall';
-function fcLeave() { if (fcUp) return; const C = fcS(); C.ids = (C.ids || []).filter((id) => S.sv.some((q) => q.id === id && fcFit(q))); if (!C.ids.length) C.ids = fcBest();
+function fcLeave() { if (fcUp) return; const C = fcS(); if (!shAllyOf('green') || !facOk('green') || S.finale) { fcRest(); return; }   /* things changed since the call */
+  const cap = fcCap(), want = Math.min(cap, Math.max(1, (C.ids || []).length)); C.ids = (C.ids || []).filter((id) => S.sv.some((q) => q.id === id && fcFit(q))).slice(0, cap); for (const id of fcBest()) if (C.ids.length < want && !C.ids.includes(id)) C.ids.push(id);   /* someone hurt or away since: the next best takes the place, and the card says who goes */
   if (!C.ids.length) { fcRest(); fcRuin(1); logEvent('🌿 Nobody was fit to go to Greenwater. June says they will manage.', 'important'); return; }
-  fcUp = true; fcCallCard('"We can hear them. There are two gaps in the hedge and not enough of us."', '', [
-    { label: 'We\'re coming', fn: () => { fcUp = false; fcStart(); } },
+  fcUp = true; fcCallCard('"We can hear them. There are two gaps in the hedge and not enough of us."', `Going: ${C.ids.map((id) => esc(S.sv.find((q) => q.id === id).name)).join(', ')}`, [
+    { label: 'We\'re coming', fn: () => { fcUp = false; fcStart(); } }, { label: 'Who goes', fn: () => { fcUp = false; fcPick(); } },
     { label: 'We can\'t', fn: () => { fcUp = false; choose('fcall', 'broke'); fcRefuse(); } }]); }
 function fcStart() { const C = fcS(); closeP(); const r = startStronghold('raid_green', C.ids, { defend: 'green', night: true, quiet: true }); if (!r.ok) { say(r.why); return false; } C.st = 'fight'; alerts.delete('fcall'); renderAlerts(); saveGame(); return true; }
 
@@ -61,7 +64,7 @@ function fcSetup() { const H = S.sh, G = H.cg, g = H.grid, F1 = G.y1; H.alarm = 
   H.homes = hs; for (const b of H.blds) { b.looted = true; b.loot = {}; b.items = []; b.keys = null; } for (const b of hs) { b.home = true; b.hp = b.max = FC.homeHp; b.looted = false; }
   const u = H.units; u.forEach((s, i) => { const k = H.gaps[u.length > 2 && i >= 2 ? 1 : 0]; s.w = shWorld(k.x - .5 + (i % 2) * .9 - .2, F1 - 1.4); s.stance = 'attack'; s.fcAt = null; s.fcOwn = false; });
   shAllies(H, FC_WHO.map(([n, w]) => ['Farmer', w, n, 'green']), shWorld); u.slice(-3).forEach((s, i) => { s.w = shWorld((H.gaps[0].x + H.gaps[1].x) / 2 - 1.2 + i * 1.1, F1 - 2.2); s.eq.head = ITEMS.strawhat ? 'strawhat' : null; });
-  const nn = Math.round((FC.n0 + FC.nLv * (H.lvl || 5)) * (.55 + .1125 * u.filter((s) => !s.ally).length)); H.wv = { i: 0, n: FC.share.map((k) => Math.max(3, Math.round(nn * k))), q: [], at: H.t + 60 * FC.firstS, said: false, big: 1 + Math.floor((H.lvl || 5) / 7) };
+  const nn = Math.round(FC.n0 * (.55 + .1125 * u.filter((s) => !s.ally).length)); H.wv = { i: 0, n: FC.share.map((k) => Math.max(3, Math.round(nn * k))), q: [], at: H.t + 60 * FC.firstS, said: false, big: 1 + Math.floor((H.lvl || 5) / 7) };
   H.cx = SH_AX + (H.gaps[0].x + H.gaps[1].x) / 2 + 1.8; H.cy = SH_AY + F1 + .4; H.cz = innerWidth < 360 ? 1.15 : 1.32; H.free = true; }   /* both gaps in view; picking a team follows it */
 const fcGapsOf = (i) => (i === 0 ? [0] : i === 1 ? [1] : [0, 1]);
 const fcMark = (at, t, col = '#ffe9b8') => { S.sh.fx.push({ w: { ...at }, t, col, a: 150 }); };
@@ -72,22 +75,23 @@ function fcTick(H, live) { const W = H.wv, F1 = H.cg.y1, up = H.zs.filter((z) =>
     for (let k = 0; k < n; k++) W.q.push([W.i === 3 && k >= 4 && k < 4 + W.big ? 'brute' : k % 5 === 4 && lv >= 7 ? 'runner' : k % 7 === 6 ? 'bloated' : 'walker', gs[k % gs.length], H.t + k * FC.every]); W.i++; W.said = false; W.at = 1e12; }
   while (W.q.length && W.q[0][2] <= H.t && up < 45) { const [ty, k] = W.q.shift(), gp = H.gaps[k], zd = zombieTypes[ty] || zombieTypes.walker, x = Math.max(1, Math.min(H.gw - 2, gp.x - .5 + (rnd() - .5) * 5)), gr = 1 + .015 * Math.max(0, (H.lvl || 5) - 5);
     let w = shWorld(x, H.gh - 1); { const c = shCell(w); if (shOpen(c.x, c.y, 'z') !== true) w = shWorld(gp.x - .5, H.gh - 1); }
-    H.zs.push({ type: ty, human: false, room: 'y', w, gate: k, hp: Math.round(zd.hp * gr), max: Math.round(zd.hp * gr), atk: zd.atk * gr, spd: (zd.chase || .012) * (1.1 + rnd() * .35), off: (rnd() - .5) * 3.4, mode: 'idle', stateTicks: 0, target: null, moving: false, phase: rnd() * 100 }); break; }
+    H.zs.push({ type: ty, human: false, room: 'y', w, gate: k, hp: Math.round(zd.hp * gr), max: Math.round(zd.hp * gr), atk: zd.atk * gr, spd: (zd.chase || .012) * (1.1 + rnd() * .35), off: (rnd() - .5) * 3.4, sly: rnd() < .35, mode: 'idle', stateTicks: 0, target: null, moving: false, phase: rnd() * 100 }); break; }
   if (W.at > 1e11 && !W.q.length && (up <= 2 || (W.i < 4 && H.t % 60 === 0 && up <= 5))) { if (W.i < 4) W.at = H.t + 60 * FC.gapS; else if (!up) return shEnd(true); }
   if (H.homes.length && H.homes.every((b) => b.dead)) return shEnd(false); }
 function fcZed(z, live) { const H = S.sh; if (z.stuckT > H.t) { z.moving = false; return; }
   if (z.hbT > 0) { z.moving = false; if (--z.hbT > 0) return; const b = z.hb; if (b && !b.dead && campDist(z, b) < 1.5) { b.hp -= Math.max(1, Math.round(z.atk)); b.hitT = 9; SFX('hit'); if (b.hp <= 0) { b.hp = 0; b.dead = true; fcMark(b.w, '💥 A home is gone', '#ff6e62'); shPanelTick(); } } z.mode = 'zrecover'; z.stateTicks = 45; z.target = null; return; }
-  const busy = z.mode === 'zattack' || z.mode === 'zrecover', near = live.filter((s) => dist(s.w, z.w) < (z.hitT > 0 || busy ? FC.see + 1.6 : FC.see)); if (z.hitT > 0) z.hitT--;
+  const busy = z.mode === 'zattack' || z.mode === 'zrecover', near = live.filter((s) => dist(s.w, z.w) < (z.hitT > 0 || busy ? FC.see + 1.6 : z.sly ? 1.1 : FC.see)); if (z.hitT > 0) z.hitT--;
   if (near.length) { if (z.mode === 'patrol') z.mode = 'idle'; shZombieAI(z, near); return; }
   if (z.mode === 'zrecover' && --z.stateTicks > 0) { z.moving = false; return; }
   if (!z.inn) { const gp = H.gaps[z.gate || 0], to = shWorld(gp.x - .5 + z.off, gp.y + 1.3), c = shCell(to); if (z.w.y > to.y + .4 && shOpen(c.x, c.y, 'z') === true) { z.target = null; z.mode = 'zchase'; if (!shGo(z, to, z.spd, 'z')) { if (z.path) return; } } z.inn = 1; z.path = null; }   /* a crowd, not a queue: each comes at the gap on its own line */
   if (!z.hb || z.hb.dead) { z.hb = H.homes.filter((b) => !b.dead).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w))[0] || null; z.hbAt = z.hb && campSpot(z.hb, z); } const b = z.hb; if (!b) { z.moving = false; return; }
   if (campDist(z, b) < 1.05) { z.mode = 'zattack'; z.hbT = 26; z.moving = false; z.target = b; z.faceW = { ...b.w }; return; }
   z.target = null; z.mode = 'zchase'; shGo(z, z.hbAt, z.spd, 'z'); if (!z.path && campDist(z, b) >= 1.05) z.hb = null; }
-function fcUnit(s, zs, live) {   /* they hold the ground you give them: a blade steps out about two tiles and comes back. June's people go where the herd goes until you send them somewhere */
-  const H = S.sh; if (s.moveTo) { s.fcAt = { ...s.moveTo }; s.fcOwn = true; } if (s.ally && !s.fcOwn && H.wv.said) { const gs = fcGapsOf(H.wv.i), g = H.gaps[gs[(H.units.indexOf(s) + (gs.length < 2 ? 0 : 1)) % gs.length]], k = H.units.filter((q) => q.ally).indexOf(s); s.fcAt = shWorld(g.x - 1.4 + k * .9, g.y - 2); }
-  if (!s.fcAt) s.fcAt = { ...s.w }; const w = weaponOf(s), far = w.ranged ? 9 : FC.hold, L = s.order ? zs : zs.filter((z) => dist(z.w, s.fcAt) < far); if (s.target && s.target.hp > 0 && s.mode === 'chase' && !s.order && !L.includes(s.target)) s.target = null;
-  campUnitAI(s, L, live); if (s.hp > 0 && s.mode === 'free' && !s.moveTo && !s.order && !(s.reloadT > 0) && dist(s.w, s.fcAt) > .6) { s.mode = 'walk'; if (!shGo(s, s.fcAt, .024, 'u') && !s.path) s.fcAt = { ...s.w }; } }
+function fcUnit(s, zs, live) {   /* they hold the ground you give them: a blade steps out about two tiles and comes back. Only the last few of the herd are hunted down wherever they are. June's people hold the gate until you send them somewhere */
+  const H = S.sh; if (s.moveTo) { s.fcAt = { ...s.moveTo }; s.fcOwn = true; } if (s.ally && !s.fcAt) { const g = H.gaps[0], k = H.units.filter((q) => q.ally).indexOf(s); s.fcAt = shWorld(g.x - 1.4 + k * .9, g.y - 2); }
+  if (!s.fcAt) s.fcAt = { ...s.w }; const w = weaponOf(s), far = w.ranged ? 9 : FC.hold, W = H.wv, end = W.i > 3 && !W.q.length && zs.length && zs.length <= FC.last, L = s.order || end ? zs : zs.filter((z) => dist(z.w, s.fcAt) < far); if (s.target && s.target.hp > 0 && s.mode === 'chase' && !L.includes(s.target)) s.target = null;
+  campUnitAI(s, L, live); if (end && s.hp > 0 && s.mode === 'free' && !s.moveTo && !s.order && !(s.reloadT > 0)) { const z = zs.reduce((a, b) => (dist(b.w, s.w) < dist(a.w, s.w) ? b : a)); if (dist(z.w, s.w) > 1.2) { s.mode = 'walk'; shGo(s, z.w, .03, 'u'); } return; }
+  if (s.hp > 0 && s.mode === 'free' && !s.moveTo && !s.order && !(s.reloadT > 0) && dist(s.w, s.fcAt) > .6) { s.mode = 'walk'; if (!shGo(s, s.fcAt, .024, 'u') && !s.path) s.fcAt = { ...s.w }; } }
 const fcLeft = (H) => (H.homes || []).filter((b) => !b.dead).length;
 function fcTop(H) { const W = H.wv, s = Math.max(0, Math.ceil((W.at - H.t) / 60)), up = H.zs.filter((z) => z.hp > 0).length + W.q.length; return `<span class="sm">🏠 ${fcLeft(H)}/${H.homes.length} · ${W.at < 1e11 ? `Wave ${W.i + 1} of 4 in 0:${String(Math.min(59, s)).padStart(2, '0')}` : `Wave ${W.i} of 4 · ${up} left`}</span>`; }
 function fcEnd(H, won, fled) {   /* everyone comes home; what still stands decides the thanks */
@@ -95,7 +99,7 @@ function fcEnd(H, won, fled) {   /* everyone comes home; what still stands decid
   for (const [i, s] of H.units.filter((q) => !q.ally).entries()) { if (s.hp <= 0) { s.hp = Math.max(1, Math.round(s.max * .2)); hurt.push(s.name); }
     s.w = { x: entry.x + (i % 3 - 1) * .3, y: entry.y + Math.floor(i / 3) * .3 }; s.mode = 'free'; s.target = null; s.moving = false; s.reloadT = 0; s.moveTo = null; s.order = null; s.path = null; delete s.shHome; delete s.fcAt; delete s.fcOwn; s.stateTicks = 60; S.sv.push(s); if (won) gainXp(s, 10); }
   S.sh = null; shPanel(); if (lostN) fcRuin(lostN); fcRest(won); let gift = null;
-  if (won) { gift = { food: 4 + 3 * left, meds: left === n ? 3 : 1, cloth: left >= 3 ? 2 : 0 }; addLoot(gift, 'Greenwater'); facAdd('green', 12); renownGain(FC.ren, 'Greenwater defended'); choose('fcallEnd', 'won'); } else { facAdd('green', fled ? -8 : 2); choose('fcallEnd', fled ? 'left' : 'lost'); }
+  if (won) { gift = { food: 4 + 3 * left, meds: left === n ? 3 : 1, cloth: left >= 3 ? 2 : 0 }; addLoot(gift, 'Greenwater'); facAdd('green', 12); renownGain(FC.ren, 'Greenwater defended'); choose('fcallEnd', 'won'); } else { if (fled) fcCool(); else facAdd('green', 2); choose('fcallEnd', fled ? 'left' : 'lost'); }
   autoStaff(); statAdd('exp'); const hm = (k) => ['No homes', 'One home', 'Two homes', 'Three homes', 'Four homes', 'Five homes'][k] || k + ' homes';
   const msgs = won ? [left === n ? 'Every home is still standing. EVERY one 😭' : `${hm(left)} still standing. We'd have lost them all`, 'Put your next boss night on our calendar. We\'re coming', 'Will is bringing the shovel. He won\'t put it down'] : fled ? ['You left. We saw', `${hm(lostN)} gone. The rest of us are okay`] : ['It was too many. You still came', `${hm(lostN)} gone. Everyone's alive`];
   const ctx = hurt.length ? `${hurt.join(', ')} came home hurt.` : 'Everyone came home.';
