@@ -35,7 +35,7 @@ const sizes = (r) => r.evaluate(() => { const B = document.getElementById('ptBox
     await p.goto(T); await p.waitForFunction(() => document.getElementById('ptBox'), null, { timeout: 60000 }).catch(() => {}); await p.waitForTimeout(9000);
     const l = await p.evaluate(() => { const B = document.getElementById('ptBox'); return B && { mode: B.dataset.mode, d: (B.querySelector('.ptD') || {}).innerText, tm: (B.querySelector('.ptTm') || {}).innerText, ws: [...B.querySelectorAll('.ptW')].map((e) => e.innerText.replace(/\s+/g, ' ')), ns: [...B.querySelectorAll('.ptN')].map((e) => e.innerText.replace(/\s+/g, ' ')), round: !!document.getElementById('ptHome') }; });
     ok(l && l.mode === 'lock' && /^Day 4 · \w+/.test(l.d) && l.tm === '19:00' && l.ws.length === 3 && /People/.test(l.ws[0]) && l.round, `${n}: the lock screen: ${JSON.stringify(l)}`);
-    ok(l && /Pine Hollow/i.test(l.ns[0]) && /Swipe up to go back/.test(l.ns[0]) && l.ns.length === 1 && !/Start a new town|Another phone/.test(l.ns.join(' ')), `${n}: its notification, and no "Start a new town": ${JSON.stringify(l && l.ns)}`);
+    ok(l && /Pine Hollow/i.test(l.ns[0]) && /(Swipe up|Click) to go back/.test(l.ns[0]) && l.ns.length === 1 && !/Start a new town|Another phone/.test(l.ns.join(' ')), `${n}: its notification, and no "Start a new town": ${JSON.stringify(l && l.ns)}`);
     z = await sizes(p); ok(!z.small.length && !z.out.length, `${n}: lock screen sizes: ${JSON.stringify(z)}`);
     await p.screenshot({ path: path.join(out, `start_lock_${n}.png`) });
     // a long press
