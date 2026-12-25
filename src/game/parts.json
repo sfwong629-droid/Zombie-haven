@@ -1,7 +1,7 @@
 [
  {
   "file": "01-core.js",
-  "starts": "/* Zombie Haven V2.6 — game (single IIFE; built from tools/parts/p1..p3 by tools/build_game.sh). */"
+  "starts": "/* Zombie Haven V2.6 \u2014 game (single IIFE; built from tools/parts/p1..p3 by tools/build_game.sh). */"
  },
  {
   "file": "02-draw.js",
@@ -162,6 +162,10 @@
  {
   "file": "19b-stronghold-maps.js",
   "starts": "/* ---- 3D.276 Strongholds chat (owner, 22 Nov: \"you will run and make all the maps and rooms and props\"; plan in docs/project/15-STRONGHOLDS.md)."
+ },
+ {
+  "file": "19c-stronghold-visits.js",
+  "starts": "/* ---------------- strongholds in reach (longer game, step 2, build 1) ----------------"
  },
  {
   "file": "20-raid-camps.js",

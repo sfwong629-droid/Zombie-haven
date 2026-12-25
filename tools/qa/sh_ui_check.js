@@ -35,7 +35,7 @@ const boxes = (p) => p.evaluate(() => { const g = (id) => { const e = document.g
   await p.evaluate(() => { const H = ZH.S.sh; H.free = true; ZH.shCall('team:0'); ZH.shCall('hold'); ZH.shMoveTo(ZH.shWorld(3, 6)); ZH.shCall('team:1'); ZH.shCall('hold'); ZH.shAct({ k: 'd', o: { d: H.doors[0], i: 0, w: ZH.shDoorW(0) } }); ZH.shCall('clear'); ZH.step(200); ZH.shCall('team:2'); H.free = true; ZH.shPanel(); });
   await p.waitForTimeout(500);
   const bar = await measure(p, '#shPanel .shBtns button'); judge('bar (7 buttons with ⌖ Follow)', bar);
-  const words = bar.map((q) => q.t.replace(/[^A-Za-z ]/g, '').trim()); chk(['Squad', 'Medkit', 'Bomb', 'Fall back', 'Town', 'Pause', 'Follow'].every((w) => words.includes(w)), `bar: every word whole (${words.join(' / ')})`, `bar: a word missing or cut (${words.join(' / ')})`);
+  const words = bar.map((q) => q.t.replace(/[^A-Za-z ]/g, '').trim()); chk(['Squad', 'Medkit', 'Bomb', 'Pull back', 'Town', 'Pause', 'Follow'].every((w) => words.includes(w)), `bar: every word whole (${words.join(' / ')})`, `bar: a word missing or cut (${words.join(' / ')})`);
   judge('pair row (Stance, Hold, ✕)', await measure(p, '#shPanel .shSel button, #shPanel .shSel .nm'));
   judge('team chips, 3 teams (A holding, B on a door)', await measure(p, '#shPanel .shT'));
   const tags = await p.evaluate(() => [...document.querySelectorAll('#shPanel .shHoldT')].map((e) => e.textContent)); chk(tags.length === 2, `chips: holding tags "${tags.join('", "')}"`, 'chips: the hold tags are missing ' + tags);
