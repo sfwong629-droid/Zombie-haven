@@ -53,10 +53,10 @@ const autoRun = (p) => p.evaluate(() => { const H = ZH.S.sh, orders = H.plan.bot
   // 2. the Mast
   r = await Q.practice(p, 'mast', 19, 6, true); if (!r.ok) fail('mast: no start ' + r.why); await p.waitForTimeout(600); await Q.clearCards(p);
   const mast = await p.evaluate(() => { const H = ZH.S.sh, P = H.plan, lw = P.waves[P.waves.length - 1], ti = H.things.findIndex((t) => t.task === 'line'), out = { atStart: H.zs.some((z) => z.boss), lastWaveBoss: !!lw.boss, lastAt: lw.onHold, from: lw.from, tasks: H.tasks.map((T) => T.label) };
-    for (const z of H.zs) z.hp = 0; for (const u of H.units) u.w = ZH.shWorld(16, 2); H.hold = { on: true, thing: ti, p: lw.onHold - 3 }; P.waves.forEach((w) => { if (w !== lw) w.sent = true; }); H.things[ti].done = true; for (const T of H.tasks) if (T.k === 'use' && !T.opt) { T.done = true; H.things.forEach((q) => { if (q.task === T.id) q.done = true; }); }
+    for (const z of H.zs) z.hp = 0; for (const u of H.units) u.w = ZH.shWorld(...P.at(16, 2)); H.hold = { on: true, thing: ti, p: lw.onHold - 3 }; P.waves.forEach((w) => { if (w !== lw) w.sent = true; }); H.things[ti].done = true; for (const T of H.tasks) if (T.k === 'use' && !T.opt) { T.done = true; H.things.forEach((q) => { if (q.task === T.id) q.done = true; }); }
     ZH.step(60); out.before = H.zs.some((z) => z.boss && z.hp > 0); for (let k = 0; k < 40 && !H.zs.some((q) => q.boss); k++) ZH.step(10); const z = H.zs.find((q) => q.boss); out.after = !!z; if (!z) return out; out.room = ZH.shRoomAt(z.w);
     out.m = P.route.filter((r) => /^path/.test(r)).length; out.name = z.name; out.big = z.big; const at = ZH.shShedSpot(H), d0 = Math.hypot(z.w.x - at.x, z.w.y - at.y);
-    let k = 0; for (; k < 60 && Math.hypot(z.w.x - at.x, z.w.y - at.y) > .5; k++) { for (const u of H.units) u.w = ZH.shWorld(1.5, P.H - 2); ZH.step(30); } out.reach = Math.hypot(z.w.x - at.x, z.w.y - at.y) <= .5 ? Math.round(k / 2) : null; out.d0 = d0;
+    let k = 0; for (; k < 60 && Math.hypot(z.w.x - at.x, z.w.y - at.y) > .5; k++) { for (const u of H.units) u.w = ZH.shWorld(...P.at(1.5, 20)); ZH.step(30); } out.reach = Math.hypot(z.w.x - at.x, z.w.y - at.y) <= .5 ? Math.round(k / 2) : null; out.d0 = d0;
     H.hold.p = 61; for (const q of H.zs) if (!q.boss) q.hp = 0; ZH.step(60 * 2); out.holdDoneWhileUp = H.tasks.find((T) => T.k === 'hold').done; out.endedWhileUp = H.phase === 'done' || ZH.S.sh !== H; return out; });
   if (mast.atStart || !mast.lastWaveBoss || mast.from !== 'path') fail('mast: the Ringleader should not be there at the start and should come with the last wave, up the path ' + JSON.stringify(mast));
   else if (mast.before || !mast.after) fail('mast: the Ringleader should arrive when the last wave is due ' + JSON.stringify(mast));
@@ -69,8 +69,8 @@ const autoRun = (p) => p.evaluate(() => { const H = ZH.S.sh, orders = H.plan.bot
   // the shed: left alone at the door he smashes it and the visit is lost
   r = await Q.practice(p, 'mast', 19, 6, true); await p.waitForTimeout(400); await Q.clearCards(p);
   const shed = await p.evaluate(() => { const H = ZH.S.sh, P = H.plan, lw = P.waves[P.waves.length - 1], ti = H.things.findIndex((t) => t.task === 'line'); for (const z of H.zs) z.hp = 0; P.waves.forEach((w) => { if (w !== lw) w.sent = true; }); H.things[ti].done = true; for (const T of H.tasks) if (T.k === 'use' && !T.opt) { T.done = true; H.things.forEach((q) => { if (q.task === T.id) q.done = true; }); } H.hold = { on: true, thing: ti, p: lw.onHold };
-    ZH.step(30); const z = H.zs.find((q) => q.boss); for (const q of H.zs) if (!q.boss) q.hp = 0; z.w = { ...ZH.shShedSpot(H) }; for (const u of H.units) u.w = ZH.shWorld(1.5, P.H - 2); const hp0 = H.shed.hp; let t = 0;
-    for (; t < 60 * 90 && ZH.S.sh === H && H.phase !== 'done'; t += 30) { ZH.step(30); for (const u of H.units) u.w = ZH.shWorld(1.5, P.H - 2); }
+    ZH.step(30); const z = H.zs.find((q) => q.boss); for (const q of H.zs) if (!q.boss) q.hp = 0; z.w = { ...ZH.shShedSpot(H) }; for (const u of H.units) u.w = ZH.shWorld(...P.at(1.5, 20)); const hp0 = H.shed.hp; let t = 0;
+    for (; t < 60 * 90 && ZH.S.sh === H && H.phase !== 'done'; t += 30) { ZH.step(30); for (const u of H.units) u.w = ZH.shWorld(...P.at(1.5, 20)); }
     const txt = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' | '); return { hp0, hp: H.shed.hp, secs: Math.round(t / 60), lost: /PRACTICE OVER/.test(txt) }; });
   if (!(shed.hp <= 0) || !shed.lost) fail('mast: the Ringleader left at the shed should break it and lose the visit ' + JSON.stringify(shed)); else ok(`mast: left alone at the door he breaks the shed (${shed.hp0} health) in ${shed.secs} s and the visit is lost`);
   await done(p); await Q.clearCards(p);

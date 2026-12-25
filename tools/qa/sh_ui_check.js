@@ -103,7 +103,7 @@ const boxes = (p) => p.evaluate(() => { const g = (id) => { const e = document.g
   p = await start(b, true, 'clinic', 6, 4);
   const ft = await p.evaluate(() => { const H = ZH.S.sh, P = H.plan, [x0, y0, w, h] = P.rooms[P.bossRoom], z = H.zs.find((q) => q.boss); H.doors.forEach((d) => { if (!d.locked) d.open = true; d.sealed = null; }); H.rev[P.bossRoom] = 1; H.woke[P.bossRoom] = H.t; for (const q of H.zs) if (!q.boss) q.hp = 0;
     z.w = ZH.shWorld(x0 + w / 2, y0 + h / 2); z.mode = 'idle'; z.stuckT = H.t + 1e6; z.patT = H.t + 1e6; z.hp = Math.round(z.max * .7); const sp = [[-.6, .5], [.5, .6], [-.4, -.6], [.6, -.4]]; H.units.forEach((u, i) => { u.w = { x: z.w.x + sp[i][0], y: z.w.y + sp[i][1] }; u.crit = i % 2 ? 100 : 0; u.order = z; });
-    for (let i = 0; i < 6; i++) ZH.shFx({ x: z.w.x + .05 * i, y: z.w.y }, '-' + (90 + i), '#ff6e62'); H.cx = z.w.x + .2; H.cy = z.w.y + .2; H.free = true; return { n: H.units.length }; });
+    for (let i = 0; i < 6; i++) ZH.shFx({ x: z.w.x + .05 * i, y: z.w.y }, '-' + (90 + i), '#ff6e62'); H.cx = z.w.x + .2; H.cy = z.w.y + .2; H.free = true; H.flr = P.flrs ? P.flrs.findIndex((f) => x0 >= f.x - 1 && x0 < f.x + f.w + 1) : 0; return { n: H.units.length }; });
   await p.waitForTimeout(500); R = await rec(p, 400);
   const letters = R.filter((q) => /^[A-D]$/.test(q.t)).length, dmg = R.filter((q) => /^-9[0-5]$/.test(q.t)), ys = dmg.map((q) => Math.round(q.y)), dup = ys.length - new Set(ys).size;
   chk(!letters, 'boss fight: no team letters over a squad in the thick of it', `boss fight: ${letters} team letters still drawn`);
@@ -112,7 +112,7 @@ const boxes = (p) => p.evaluate(() => { const g = (id) => { const e = document.g
   /* 5. things you can use show a label in the dark */
   await p.evaluate(() => { ZH.S.sh = null; }); await Q.clearCards(p);
   const r7 = await Q.practice(p, 'lab7', 10, 4, true, { auto: false }); await p.waitForTimeout(700); await Q.clearCards(p); await hide(p);
-  await p.evaluate(() => { const H = ZH.S.sh, g = H.things.find((t) => t.k === 'generator'); H.rev = Object.fromEntries(Object.keys(H.plan.rooms).map((k) => [k, 1])); for (const z of H.zs) z.hp = 0; const w = ZH.shWorld(g.x + .5, g.y + .5); H.units.forEach((u, i) => { u.w = { x: w.x + 1.5 + i * .4, y: w.y + 1.2 }; }); H.cx = w.x + .8; H.cy = w.y + 1; H.cz = 2.3; H.free = true; H.view = true; });
+  await p.evaluate(() => { const H = ZH.S.sh, g = H.things.find((t) => t.k === 'generator'); H.rev = Object.fromEntries(Object.keys(H.plan.rooms).map((k) => [k, 1])); for (const z of H.zs) z.hp = 0; const w = ZH.shWorld(g.x + .5, g.y + .5); H.units.forEach((u, i) => { u.w = { x: w.x + 1.5 + i * .4, y: w.y + 1.2 }; }); { const F = H.plan.flrs; if (F) H.flr = F.findIndex((f) => g.x >= f.x - 1 && g.x < f.x + f.w + 1); } H.cx = w.x + .8; H.cy = w.y + 1; H.cz = 2.3; H.free = true; H.view = true; });
   await p.waitForTimeout(800); R = await rec(p, 400); const tg = [...new Set(R.map((q) => q.t).filter((t) => /Generator|Search|Files|Lever|Locker|Keycard/.test(t)))];
   chk(tg.includes('⚡ Generator'), `things: labels in the lab: ${tg.join(', ')}`, 'things: no label on the generator ' + JSON.stringify(tg));
   await Q.shot(p, path.join(PIC, 'ui-thing-labels.png'));

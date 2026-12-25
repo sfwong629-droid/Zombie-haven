@@ -122,6 +122,7 @@ function shSolids(P) { const g = {}, key = (x, y) => x + ',' + y; for (const [x0
    turned as a whole, floor by floor, so that the squad comes in from the right (E), from the back (N) or from the front (S). What stood against a back wall
    stays against a back wall, or the front one, never in the middle of a room. */
 const SH_TURN = { sh_autumn: 'E', sh_winter: 'E', plant_line: 'E', lab7: 'N', sh_spring: 'N', plant_gate: 'N', records: 'S', mast: 'S', plant_tanks: 'S' };
+const shInward = (P) => ({ E: [-1, 0], N: [0, 1], S: [0, -1] })[P.turn] || [1, 0];   /* the way in from the entrance */
 function shTurn(P, dir) { if (!dir || P.turn) return P; P.turn = dir; const F0 = P.flrs ? P.flrs.map((f) => ({ ...f })) : [{ x: 0, y: 0, w: P.W, h: P.H }], tr = dir !== 'E', F1 = []; let ox = 0, mh = 0;
   for (const f of F0) { const w = tr ? f.h : f.w, h = tr ? f.w : f.h, y = tr ? 0 : f.y; F1.push({ x: ox, y, w, h }); ox += w + 1 + SH_FLOOR_GAP; mh = Math.max(mh, y + h); }
   const ix = (x) => { let b = 0, bd = 1e9; F0.forEach((f, i) => { const d = Math.max(f.x - x, x - f.x - f.w, 0); if (d < bd) { bd = d; b = i; } }); return b; };
@@ -129,6 +130,7 @@ function shTurn(P, dir) { if (!dir || P.turn) return P; P.turn = dir; const F0 =
   const box = (x, y, w, h) => { const i = ix(x + w / 2), f = F0[i], q = F1[i], u = x - f.x, v = y - f.y; return dir === 'E' ? [q.x + f.w - u - w, y, w, h] : dir === 'N' ? [q.x + v, u, h, w] : [q.x + v, f.w - u - w, h, w]; };
   const near = (n) => Math.round(n * 1000) / 1000, pt = (o) => { const [x, y] = box(o.x, o.y, 1, 1); o.x = near(x); o.y = near(y); return o; }, rect = (o) => { const [x, y, w, h] = box(o.x, o.y, o.w, o.h); o.x = near(x); o.y = near(y); o.w = w; o.h = h; return o; };
   const turnR = (r) => ((dir === 'E' ? -r : dir === 'N' ? 1 - r : 1 + r) % 4 + 4) % 4, key = (k) => { const [x, y] = k.split(',').map(Number), q = box(x, y, 1, 1); return q[0] + ',' + q[1]; };
+  Object.defineProperty(P, 'at', { value: (x, y) => box(x, y, 1, 1).slice(0, 2), enumerable: false });   /* where a tile of the plan went: for the checks */
   for (const t of P.things) { const long = t.w > 1 ? t.w : t.k === 'bed' ? 2 : 1; if (long > 1 && dir === 'E') { t.x += long - 1; pt(t); } else pt(t); if (tr && !['pump', 'hold'].includes(t.k)) t.r = turnR(t.r || 0); if (t.toSpot) t.toSpot = pt({ ...t.toSpot }); }
   for (const t of P.deco) { pt(t); t.r = turnR(t.r || 0); }
   for (const k in P.rooms) P.rooms[k] = box(...P.rooms[k]); for (const d of P.doors) { const b = box(d[2], d[3], d[4], d[5]); for (let i = 0; i < 4; i++) d[2 + i] = b[i]; }
@@ -247,7 +249,7 @@ function shWaveTick(H) { for (const wv of H.plan.waves) { if (wv.sent) continue;
 function shBossArrive(H, B, sp) { const D = SH_DEFS[H.dest], TK = (D.tough || 1) * (H.plan.tough || 1) * shLvGrow(H.plan.lv, D), w = shWorld(sp.x, sp.y);
   H.zs.push({ type: B.type, boss: true, name: B.name, room: shRoomAt(w) || B.room, big: B.big, w, hp: Math.round(B.hp * TK), max: Math.round(B.hp * TK), atk: B.atk * TK, spd: B.spd, mode: 'idle', target: null, moving: false, pat: B.pat || null, patGap: B.patGap, ring: B.ring, tag: B.tag, draw: B.draw, glow: B.glow, phase: 0 });
   H.woke[B.room] = 1; H.rev[B.room] = 1; if (B.ring) H.shed = { hp: H.plan.shedHp || 100, max: H.plan.shedHp || 100 }; banner(`☠ ${B.name.toUpperCase()}`); shPanel(); }
-function shShedSpot(H) { const d = SH_DOORS[H.plan.shedDoor]; return d ? shWorld(d[2] - .7, d[3] + (d[5] - 1) / 2) : null; }
+function shShedSpot(H) { const d = SH_DOORS[H.plan.shedDoor], t = H.plan.turn, a = .7; if (!d) return null; const mx = d[2] + (d[4] - 1) / 2, my = d[3] + (d[5] - 1) / 2; return t === 'N' ? shWorld(mx, d[3] - a) : t === 'S' ? shWorld(mx, d[3] + d[5] - 1 + a) : t === 'E' ? shWorld(d[2] + d[4] - 1 + a, my) : shWorld(d[2] - a, my); }   /* outside the shed's door, whichever way the hill was turned */
 /* the Ringleader walks for the shed and only stops for someone right in his way; at the door he smashes it (his slam still hits anyone round him) */
 function shRingAI(z, live) { const H = S.sh, at = shShedSpot(H); if (!at || !H.shed) return false; const near = live.filter((s) => dist(s.w, z.w) < 1.1).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w))[0];
   if (dist(z.w, at) > .35) { if (near && dist(z.w, at) > 1.2) return false; z.target = null; z.mode = 'zchase'; shGo(z, at, z.spd, 'z'); return !z.bash; }   /* a shut door in his way: the usual bashing takes over */
@@ -750,8 +752,8 @@ SH_FX.hold = (H, t, s) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 
 /* where the story strongholds sit in the trip list (until the story's scenes are built they open by level; the Mast waits for the three proofs) */
 Object.assign(SH_DEFS, {
   lab7: { tough: 1.2, grow: 0, rec: 630, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Security Ring', spawn: [] }, { name: 'Containment', spawn: [] }], floor: ['#c5cacc', '#b8bdbf', '#aeb4b6'], wall: '#e4e8ea', props: 'clinic', side: 'The Generator Room', wings: ['Lab 7A', 'Lab 7B'] },
-  records: { tough: 1.14, moreLv: .05, rec: 510, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Stairs', spawn: [] }, { name: 'The Board Room', spawn: [] }], floor: ['#c9c0a8', '#cfc7b0', '#d9d4c4'], wall: '#d9d4c4', props: 'clinic', side: 'Filing', wings: ['Legal', 'Payroll'] },
-  mast: { tough: 1.7, rec: 500, areas: [{ name: 'The Foot of the Hill', spawn: [] }, { name: 'The Hill Path', spawn: [] }, { name: "Moth's Shed", spawn: [] }], floor: ['#7a8a52', '#7a8a52', '#8a8a6a'], wall: '#6a5a44', props: 'camp', side: 'The Yard', wings: ['The Path', 'The Path'] } });
+  records: { tough: 1, moreLv: .05, rec: 510, areas: [{ name: 'Reception', spawn: [] }, { name: 'The Stairs', spawn: [] }, { name: 'The Board Room', spawn: [] }], floor: ['#c9c0a8', '#cfc7b0', '#d9d4c4'], wall: '#d9d4c4', props: 'clinic', side: 'Filing', wings: ['Legal', 'Payroll'] },
+  mast: { tough: 1.58, rec: 500, areas: [{ name: 'The Foot of the Hill', spawn: [] }, { name: 'The Hill Path', spawn: [] }, { name: "Moth's Shed", spawn: [] }], floor: ['#7a8a52', '#7a8a52', '#8a8a6a'], wall: '#6a5a44', props: 'camp', side: 'The Yard', wings: ['The Path', 'The Path'] } });
 const shProofs = () => ['proof1', 'proof2', 'proof3'].filter((k) => (S.keyItems || {})[k]).length;
 Object.assign(EXP_DEFS, {
   lab7: { name: 'Helix Lab 7', icon: '🧪', desc: "The Helix tower: Amy's old lab, sealed. The night shift is still inside, on every floor. The build-up tables are in the basement vault, the code is at the top. Probably fine.", risks: ['high'], lock: () => ((S.lvl || 1) >= 17 ? '' : 'Needs Haven level 17'), loot: { meds: [3, 5], mat: [3, 5], fuel: [1, 2] }, gear: 3.5, stronghold: true, lines: ['The squad forces the lab doors.'] },
@@ -762,7 +764,7 @@ Object.assign(EXP_DEFS, {
    Each opens after the one before. B8: friends in the fight: a friendly faction sends people who fight beside the squad. ---- */
 const shAllyOf = (k) => { const f = (S.fac || {})[k]; return !!(f && (f.ally || (f.att || 0) >= 60)); };
 function shAllies(H, list) { for (const [job, wpn, nm, fk] of list) { const q = mk(nm, job, Math.min(14, (H.lvl || 15) - 2), 0, 0, H.units.length); q.eq = { weapon: ITEMS[wpn] ? wpn : 'bat', armor: null, head: null, acc: null }; setMaxHp(q); q.hp = q.max; q.ammo = 99; q.id = 70000 + H.units.length; q.ally = fk; q.stance = 'attack'; q.mode = 'free'; q.target = null; q.moving = false; q.abT = 0; q.crit = 0;
-    const i = H.units.length; q.w = shWorld(H.plan.start.x + 2 + (i % 3) * .9, H.plan.start.y + Math.floor(i / 3) * 1.1); H.units.push(q); } }
+    const i = H.units.length; const [ax, ay] = shInward(H.plan); q.w = shWorld(H.plan.start.x + ax * 2 + (i % 3) * .9, H.plan.start.y + ay * 2 + Math.floor(i / 3) * (ay < 0 ? -1.1 : 1.1)); H.units.push(q); } }
 /* the Gate: the open road up to the plant wall, guard towers either side of the gate, the courtyard behind it */
 function shPlanGate(lv) { /* 25 Dec (owner: "bigger", "2, 3 or more floors"), second layout: two gate towers 3 x 3 with a real upper floor over the wall. Upstairs: the barracks, the wall walk between the towers, and Vance's post at its end. A tile is about 3.5 m */
   const X1 = 28 + SH_FLOOR_GAP, P = shNewPlan(X1 + 17, 17, { theme: 'plant', wall: '#6f7780', ground: '#7d776c', noEdgeProps: true, layout: 2 }), D = (...a) => shDeco(P, ...a);
@@ -870,9 +872,9 @@ SH_FX.vat = (H, t) => { (H.shutVat ||= {})[t.vat] = true; say(`Valve ${t.vat + 1
 SH_FX.belts = (H) => { for (const z of H.zones) if (z.k === 'belt') z.on = false; say('The belts grind to a stop.'); };
 SH_FX.seal = (H, t) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 0, seal: t.tank }; say(`Tank ${t.tank + 1}'s pump is running: stay by it.`); };
 Object.assign(SH_DEFS, {
-  plant_gate: { tough: 1.06, moreLv: .05, recGrow: .02, rec: 541, areas: [{ name: 'The Road', spawn: [] }, { name: 'The Courtyard', spawn: [] }, { name: "Vance's Post", spawn: [] }], floor: ['#8a8378', '#7d776c', '#73765f'], wall: '#6f7780', props: 'camp', side: 'A tower', wings: ['Gate tower', 'Gate tower'] },
-  plant_line: { tough: 1.58, recGrow: .02, rec: 541, areas: [{ name: 'The Dock', spawn: [] }, { name: 'The Factory Floor', spawn: [] }, { name: "The Foreman's Office", spawn: [] }], floor: ['#77736d', '#827a70', '#6c6862'], wall: '#5f666e', props: 'camp', side: 'The Walkway', wings: ['', ''] },
-  plant_tanks: { tough: 1.22, recGrow: .02, rec: 541, areas: [{ name: 'The Pipe Bridge', spawn: [] }, { name: 'The Tank Hall', spawn: [] }, { name: 'The Last Tank', spawn: [] }], floor: ['#6f7780', '#7d776c', '#6c6862'], wall: '#7c858e', props: 'camp', side: '', wings: ['', ''] } });
+  plant_gate: { tough: 1, moreLv: .06, recGrow: .02, rec: 541, areas: [{ name: 'The Road', spawn: [] }, { name: 'The Courtyard', spawn: [] }, { name: "Vance's Post", spawn: [] }], floor: ['#8a8378', '#7d776c', '#73765f'], wall: '#6f7780', props: 'camp', side: 'A tower', wings: ['Gate tower', 'Gate tower'] },
+  plant_line: { tough: 1.62, recGrow: .02, rec: 541, areas: [{ name: 'The Dock', spawn: [] }, { name: 'The Factory Floor', spawn: [] }, { name: "The Foreman's Office", spawn: [] }], floor: ['#77736d', '#827a70', '#6c6862'], wall: '#5f666e', props: 'camp', side: 'The Walkway', wings: ['', ''] },
+  plant_tanks: { tough: 1.16, recGrow: .02, rec: 541, areas: [{ name: 'The Pipe Bridge', spawn: [] }, { name: 'The Tank Hall', spawn: [] }, { name: 'The Last Tank', spawn: [] }], floor: ['#6f7780', '#7d776c', '#6c6862'], wall: '#7c858e', props: 'camp', side: '', wings: ['', ''] } });
 const shPlantLock = (need) => () => ((S.lvl || 1) < 20 ? 'Needs Haven level 20' : !(S.shCleared || {}).mast ? 'After the broadcast (the Dusk Radio Mast)' : need && !(S.plant || {})[need] ? `Take the ${need === 'gate' ? 'Gate' : 'Line'} first` : (S.plant || {})[{ '': 'gate', gate: 'line', line: 'tanks' }[need || '']] ? 'Taken' : '');
 Object.assign(EXP_DEFS, {
   plant_gate: { name: 'The Plant: the Gate', icon: '🏭', desc: 'Shut the Line, part one. The plant wall, the gate, and Quarantine Command on the towers. Orders are orders.', risks: ['high'], lock: shPlantLock(''), loot: { ammo: [12, 18], mat: [4, 6] }, gear: 4, stronghold: true, lines: ['The squad goes up the road to the plant.'] },
