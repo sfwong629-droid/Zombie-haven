@@ -10703,7 +10703,7 @@ function expRecall() {
   t.phase = 'back'; t.backAt = now + back; t.backFrom = now; t.backPos = Math.min(1, (now - t.t0) / t.dur); if (t.enc) { t.enc = null; t.log.push('The squad left the situation behind.'); } t.log.push(`Recalled during stage ${t.stage + 1}. Loot from finished stages is kept; walking home.`); say('The squad is on its way home.', true); saveGame(); ui(); return true;
 }
 function expAllLost(t) {   /* 25 Dec bug hunt: nobody came back, so nothing they had found does either, and the vehicle stays out there */
-  if (t.allLost) return; t.allLost = 1; t.enc = null; for (const k in t.loot) t.loot[k] = 0; t.items = []; t.found = null; t.ren = 0; t.recruitNow = false;
+  if (t.allLost) return; t.allLost = 1; if (t.enc && curEv && curEv.encRef === t.enc) { const m = $('eventModal'); if (m && m.innerHTML) { m.innerHTML = ''; m.className = m.className.replace(/\blive\b/, ''); modalOpen = false; curEv = null; setTimeout(nextEventPopup, 0); } }   /* its open choice card goes with them (as encResolve closes it) */ t.enc = null; for (const k in t.loot) t.loot[k] = 0; t.items = []; t.found = null; t.ren = 0; t.recruitNow = false;
   if (t.veh && !t.vehBroke && vehOf(t.veh)) { t.vehBroke = true; vehOf(t.veh).broken = true; t.log.push(`The ${VEH[t.veh].name} was left on the road: it needs a repair.`); } t.log.push('What they had found is lost with them.');
 }
 function expFinish(recalled) {
@@ -10712,7 +10712,7 @@ function expFinish(recalled) {
   if (recalled && !t.members.length && (t.lostSv || []).length) expAllLost(t);   /* 25 Dec audit: the last of them fell on the way home */
   /* 3D.165 play-test (Rosa, Lena, June): someone lost on a trip only showed up inside the trip report. Now the town mourns them like any other death,
      they count on the morning card, and the news keeps a line that says so */
-  for (const m of t.lostSv || []) { bondsOnDeath(m); if (t.members.length) for (const sl of SLOTS) { const id = m.eq && m.eq[sl]; if (id && id !== 'pipe' && rnd() < .5) stashAdd(id); }   /* 25 Dec: with nobody left to carry it, their gear stays out there too */ S.fallen = S.fallen || []; S.fallen.push({ name: m.name, job: m.job, l: m.l, day: S.day, cause: 'lost on a trip to ' + d.name, trait: m.trait }); note('important', `💀 ${m.name} did not come back from ${d.name}`); }
+  for (const m of t.lostSv || []) { bondsOnDeath(m); for (const sl of SLOTS) { const id = m.eq && m.eq[sl]; if (id && id !== 'pipe' && rnd() < .5) stashAdd(id); } S.fallen = S.fallen || []; S.fallen.push({ name: m.name, job: m.job, l: m.l, day: S.day, cause: 'lost on a trip to ' + d.name, trait: m.trait }); note('important', `💀 ${m.name} did not come back from ${d.name}`); }
   for (const n of t.lost) if (!(t.lostSv || []).some((m) => m.name === n)) note('important', `💀 ${n} did not come back from ${d.name}`);
   (t.items || []).forEach((id) => stashAdd(id)); const cap = supplyCap(), f0 = S.food; S.food = keepCap(cap, S.food, t.loot.food, 'food', 'the trip'); slFound(S.food - f0); S.water = keepCap(cap, S.water, t.loot.water, 'water', 'the trip'); S.mat += t.loot.mat; addLoot({ wood: t.loot.wood, stone: t.loot.stone, cloth: t.loot.cloth, meds: t.loot.meds, fuel: t.loot.fuel, ammo: t.loot.ammo }, 'Expedition'); S.produced += t.loot.food + t.loot.water;
   const entry = (() => { for (const w of world.walls.values()) if (w.type === 'gate' && w.y < Wd.BUILD.y0) return tc(w.x, w.y + 1); return tc(7 + OFF, 7 + OFF); })();
