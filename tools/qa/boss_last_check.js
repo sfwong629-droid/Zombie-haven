@@ -1,6 +1,6 @@
 // tools/qa/boss_last_check.js — the shape of a level's boss night (owner, 25 Dec: "Yes, build it"; before that 3D.269, 21 Nov, "the boss comes last").
 // Case 1, a town that keeps killing (level 8, horde 88): at 21:00 the first group and the boss, who stops on the road short of the fence; no more come until he
-// roars; once a third have been put down he comes himself and nobody else comes from the road. Case 2, a town that kills nothing: he still comes, at 02:00.
+// roars; once enough of the ones he sent are down he comes himself and nobody else comes from the road. Case 2, a town that kills nothing: he still comes, at 02:00.
 // Case 3: somebody hits him on the road: he comes at once with the rest behind him. Case 4: when he falls the horde breaks. Case 5: at 21:00 a trap on his way makes him limp.
 // Serve the repo first (python3 -m http.server 8765). Exit 0 ok, 1 failed.
 const Q = require('./lib');
@@ -20,7 +20,7 @@ const Q = require('./lib');
     /* 2. a town that kills nothing */
     start(); const z2 = boss(); run(120, 23, () => false); out.early = !!z2.come; S.day = 31; S.hour = 1; run(20, 1, () => false); out.at1 = !!z2.come; S.hour = 2; ZH.step(2); out.at2 = !!z2.come;
     /* 3. hit on the road */
-    start(); const z3 = boss(); run(600, 21, () => z3.held); const left = S.vanguard.left + (S.col ? S.col.q : 0); z3.hp -= 1; ZH.step(1); out.hurt = !!z3.come; out.hurtLeft = S.mobLeft; out.hurtWant = left;
+    start(); const z3 = boss(); run(600, 21, () => z3.held); const left = S.vanguard.left + (S.col ? S.col.q : 0); z3.hp -= 1; ZH.step(1); out.scratch = !!z3.come; { const q = S.sv[0]; q.mode = 'attack'; q.target = z3; } ZH.step(1); out.hurt = !!z3.come; out.hurtLeft = S.mobLeft; out.hurtWant = left;
     /* 5. a trap set at 21:00 on his way */
     z3.trs = [[Math.floor(z3.w.x), Math.floor(z3.w.y)]]; ZH.step(10); out.limp = !!z3.lmp;
     return out; });
@@ -29,11 +29,12 @@ const Q = require('./lib');
   if (r.first + r.left0 !== r.mob) bad.push('the first group and the rest do not add up (' + r.first + ' + ' + r.left0 + ' of ' + r.mob + ')');
   if (!r.held || r.gap < 4 || r.moved > .5) bad.push('he does not wait on the road short of the fence (gap ' + r.gap + ', moved ' + r.moved + ')');
   if (r.leftBefore !== r.left0 || !(r.leftAfterRoar < r.left0)) bad.push('the rest did not wait for his roar (' + r.left0 + ', ' + r.leftBefore + ', ' + r.leftAfterRoar + ')');
-  if (!r.comes || r.vanAfter || r.mobLeft || r.q || r.more > 0 || !r.bossOn) bad.push('with a third put down he should come himself and nobody after him');
+  if (!r.comes || r.vanAfter || r.mobLeft || r.q || r.more > 0 || !r.bossOn) bad.push('with enough put down he should come himself and nobody after him');
   if (r.early || r.at1 || !r.at2) bad.push('a town that kills nothing should meet him at 02:00');
   if (!r.hurt || r.hurtLeft !== r.hurtWant) bad.push('hit on the road he should come at once with the rest behind him (' + r.hurtLeft + ' of ' + r.hurtWant + ')');
+  if (r.scratch) bad.push('a scratch from a trap on the road brought him in');
   if (!r.limp) bad.push('a trap on his way did not make him limp');
   if (r.mobAfterKill !== 0 || r.bossOnAfter) bad.push('the horde did not break when the boss fell');
   if (p.errs.length) bad.push('page errors: ' + p.errs.slice(0, 3));
-  console.log(bad.length ? 'FAIL: ' + bad.join('; ') : 'ok: he waits on the road and roars them in, comes himself after a third or at 02:00 or when hit, limps from a trap, and the horde breaks when he falls'); await b.close(); process.exit(bad.length ? 1 : 0);
+  console.log(bad.length ? 'FAIL: ' + bad.join('; ') : 'ok: he waits on the road and roars them in, comes himself when enough are down, or at 02:00 or when hit, limps from a trap, and the horde breaks when he falls'); await b.close(); process.exit(bad.length ? 1 : 0);
 })();
