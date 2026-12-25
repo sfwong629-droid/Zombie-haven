@@ -24,7 +24,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, decodeURICom
   await p.goto(u.replace('index.html', 'css/')); await age(); await p.goto(u + '?play=1', { waitUntil: 'commit' });
   await p.waitForFunction(() => window.ZHG && ZHG.S.day === 93, null, { timeout: 60000, polling: 20 }); const l0 = await left(); await leave();
   if (l0 !== '8.0') bad.push('the credit was already given, so leaving early proves nothing: ' + l0);
-  await p.goto(u + '?play=1'); await up(); await p.waitForTimeout(2500); const l1 = await left(); if (l1 !== '5.0') bad.push(`3 h away with 8 h left, left early once: ${l1} h left, not 5.0`);
+  await p.goto(u + '?play=1'); await up(); await p.waitForTimeout(2500); let l1 = await left().catch(() => ''); for (let i = 0; i < 16 && l1 !== '5.0'; i++) { await p.waitForTimeout(500); l1 = await left().catch(() => ''); }   /* the page may open the town once more by itself (slotLost), just now: then the hours come a moment later */ if (l1 !== '5.0') bad.push(`3 h away with 8 h left, left early once: ${l1} h left, not 5.0`);
   await leave(); await p.goto(u + '?play=1'); await up(); await p.waitForTimeout(2500); const l2 = await left(); if (l2 !== '5.0') bad.push(`the 3 h were counted twice: ${l2} h left`);
   // hiding and coming back (events and clock simulated): 3 h away, hidden before the credit, back 5 h later = 8 h once; the same when it loads while hidden
   const age20 = () => p.evaluate(() => { const JOB = (h) => [{ type: 'barrel', x: 20, y: 20, rot: 0, w: 1, h: 1, need: {}, got: {}, inb: {}, id: 9999, cons: h * 216e3, dur: h * 216e3 }], k = 'zombieHavenR1', d = JSON.parse(localStorage.getItem(k)); d.S.sites = JOB(20); d.S.savedAt = Date.now() - 3 * 36e5; localStorage.setItem(k, JSON.stringify(d)); });

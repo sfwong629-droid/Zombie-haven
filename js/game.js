@@ -3,11 +3,11 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.680', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.682', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
-let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +(sessionStorage.getItem('zhSlot') || localStorage.getItem('zhSlot')) || 1)); } catch (e) { /* storage blocked */ }   /* 3D.484 bug B51: this tab's own town first (sessionStorage is per tab and survives a reload); with two tabs open, reloading one opened the other's town, the last one saved */
+let SLOT = 1, SLOT_UNREAD = false; try { let k = null; try { k = sessionStorage.getItem('zhSlot'); } catch (e) { /* this browser keeps nothing per tab */ } SLOT = Math.min(3, Math.max(1, +(k || localStorage.getItem('zhSlot')) || 1)); } catch (e) { SLOT_UNREAD = true; /* storage blocked: which town was open is not known */ }   /* 3D.484 bug B51: this tab's own town first (sessionStorage is per tab and survives a reload); with two tabs open, reloading one opened the other's town, the last one saved */
 let titleOn = false, SAVE_KEY = SLOT_KEYS[SLOT - 1];   /* 25 Dec: both change once, when the title's page becomes the opening (stageHere, 27-test-pages-title-backups.js) */ const SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut', 'bld', 'shlab'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), BLD = QS.has('bld'), SHLAB = QS.has('shlab') || !!window.ZH_SHLAB, ZOO = QS.has('zoo') || GEAR || SVT || BLD || QS.has('shlab');   /* 3D.580 ?shlab = Stronghold test (owner, 19 Dec: "do a stronghold test app... I don't want to mix it into the actual game"): the new stronghold play lives only there */   /* ?bld = Building test (owner, 18 Dec) */   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
 /* V2.42 save safety: a day backup per slot (<key>_bak), a copy of a save that would not load (<key>_bad), a session id so a second tab on the same slot is noticed */
 const BAK = (k) => k + '_bak', BAD = (k) => k + '_bad', SID = Math.random().toString(36).slice(2, 10);
@@ -1174,7 +1174,7 @@ function helpTick() {
     /* 3D.326 (Balance chat; owner, 23 Nov: "The truck also comes when people are bleeding out and no one can reach them"): someone down is in
        the last stretch of bleeding out (the "bleeding out!" warning) and nobody is on the way to them. Still at most once every 3 game days. */
     const unreached = S.sv.filter((q) => q.mode === 'down' && !q.stable && !q.rescuer && q.bleed != null && q.bleed <= BLEED_CALL);
-    if (!h0.coming && (h0.auto || 0) <= S.day && (allDown || unreached.length)) {
+    if (!h0.coming && !S.truck && ((h0.auto || 0) <= S.day ? (allDown || unreached.length) : allDown && S.sv.some((q) => q.mode === 'down' && !q.stable && q.bleed != null && q.bleed <= BLEED_CALL))) {   /* 25 Dec bug hunt (W172, "a town is never lost"): inside the three days the truck still comes when EVERYONE is down and someone is about to bleed out. Before, a visit for one person used the three days up, the radio call was refused for the favour owed, and a whole town bled out to nobody */
       S.help = { ...h0, coming: tick + 300, auto: S.day + AUTO_HELP_DAYS, self: true };
       note('critical', allDown ? '📻 Nobody is left standing: Greenwater is coming' : `📻 ${unreached.length === 1 ? unreached[0].name + ' is' : unreached.length + ' people are'} bleeding out: Greenwater is coming`, { key: 'helpcoming', live: () => !!(S.help && S.help.coming), log: allDown ? 'The Haven went quiet on the radio, so Greenwater is sending the truck without being asked. Medics on board.' : 'Someone is bleeding out where nobody can reach them. Greenwater heard it on the radio and is sending the truck. Medics on board.' }); banner('📻 GREENWATER IS COMING'); } }
   const h = S.help; if (!h) return;
@@ -5873,6 +5873,7 @@ function traderTick() {
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
+  if (o.k === 'ex' && exCap() - ((S.ex || {})[o.id] || 0) < o.n) { say(`No room for ${o.n} more ${EX_DEFS[o.id].name}${o.n > 1 ? 's' : ''}: the shelf holds ${exCap()}.`); return false; }   /* 25 Dec bug hunt: the scrap was taken and no grenade came ("Bought 0 Grenade") */
   for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; if (!T.dealt) { T.dealt = 1; deed('trade'); } SFX('coin');
   if (o.k === 'item') { stashAdd(o.id); say(`Bought: ${ITEMS[o.id].name}. It's in the stash.`); }
   if (o.k === 'pet') { const p = newPet(o.id); (S.pets = S.pets || []).push(p); say(`Adopted ${p.name} the ${PETS[o.id].name}! Tap a survivor → Pet to give it an owner.`); }
@@ -6084,7 +6085,7 @@ const roomWhy = () => { const c = popCap(), beds = bedCount(), rr = rankRoom(), 
   if (rr <= beds) { const rk = S.rank || 1, nx = 3 * rk + 1; return { k: 'level', t: `Haven level ${S.lvl || 1} makes room for ${Math.max(8, rr)}` + (rk < 5 ? `; level ${nx} makes room for ${Math.max(8, rr) + 4}` : '; more ground (territory) makes room') }; }
   return { k: 'beds', t: `${beds} beds: build Tents or Cabins for more` }; };
 const waitingCouples = () => S.sv.filter((q) => q.partner && q.id < q.partner && !(S.kids || []).some((k) => k.parents.includes(q.id))).length;
-const popNow = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.kids || []).length;
+const popNow = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice && S.sh.phase !== 'done' ? S.sh.units.filter((q) => !q.ally).length : 0) + (S.kids || []).length;   /* 25 Dec bug hunt: a squad inside a stronghold lives here too (the town took 26 people for 22 beds while four were inside); not while shEnd is bringing them home, they are in S.sv by then */
 /* places left for someone new. Taken already: the newcomer at the gate until they are answered, a survivor walking home with a squad, and Denny once he was asked to come */
 const newRoom = () => popCap() - popNow() - (guest && guest.mode !== 'leave' ? 1 : 0) - (S.trip && S.trip.recruitNow ? 1 : 0) - (S.denny && S.denny.pick === 'come' && !S.denny.in ? 1 : 0);
 const bornRoom = () => popNow() < bedCount();
@@ -6210,7 +6211,7 @@ function awayCredit(ms) {
   }
   const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬', meds: '💊' }, parts = Object.entries(got).filter(([, v]) => v >= .5).map(([k, v]) => `${ic[k]} ${Math.round(v)}`);
   const real = ms >= 36e5 ? Math.round(ms / 36e5 * 10) / 10 + ' h' : Math.round(ms / 6e4) + ' min';
-  const txt = `You were away ${real}. Your people kept their shifts for ${hours} game hour${hours > 1 ? 's' : ''}` + (parts.length ? `. Waiting in the trays: ${parts.join(' · ')}. Tap the bubbles to collect.` : ', but nothing was staffed to produce.') + (S.trip ? ' The expedition carried on too.' : '') + (gate ? ` ${gate === 1 ? 'Someone is' : gate + ' people are'} waiting at the gate.` : '') + (built ? ` ${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` : '');
+  const txt = `You were away ${real}. Your people kept their shifts for ${hours} game hour${hours > 1 ? 's' : ''}` + (parts.length ? `. Waiting in the trays: ${parts.join(' · ')}. Tap the bubbles to collect.` : ', but nothing was staffed to produce.') + (S.trip ? ' The squad is still out: a trip only moves while you play.' : '')   /* 25 Dec bug hunt: it said the trip carried on; trips run on the game's clock (V3D.18) */ + (gate ? ` ${gate === 1 ? 'Someone is' : gate + ' people are'} waiting at the gate.` : '') + (built ? ` ${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` : '');
   note('important', '🌅 WHILE YOU WERE AWAY', { log: txt }); if (phoneOn()) { try { lockScreen(ms, hours, got, built, gate); } catch (e) { /* the note is enough */ } } else if (parts.length) try { showEventPopup({ title: '🌅 WHILE YOU WERE AWAY', text: txt }); } catch (e) { /* the note is enough */ }
   return { hours, got, built };
 }
@@ -10044,6 +10045,7 @@ let townIn = false, townAt = 0;
 const NO_STORE = 'the browser blocked storage (private browsing?)'; let slotMark = null; const markOf = (raw) => (raw == null ? null : raw.length + raw.slice(0, 24) + raw.slice(-40));
 function slotCheck() {   /* '' the slot is ours (or empty), 'tab' another page saved here, 'read' our town could not be read when the game opened, 'blocked' it cannot be read now */
   let raw; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { return 'blocked'; }
+  if (SLOT_UNREAD && slotMark === '?') { try { if (SLOT_KEYS.some((k) => localStorage.getItem(k) != null)) return 'read'; } catch (e) { return 'blocked'; } }   /* which town was open could not be read: any town here may be the one */
   if (raw == null && slotMark === '?') { try { return localStorage.getItem(BAK(SAVE_KEY)) == null ? '' : 'read'; } catch (e) { return 'blocked'; } }   /* only the day backup is there, and it was not readable: that is the town */
   return raw == null || markOf(raw) === slotMark ? '' : slotMark === '?' ? 'read' : 'tab';
 }
@@ -10060,13 +10062,20 @@ function slotWatch() { if (!townIn || titleOn || ZOO || saveBlocked) return; con
 let awayFrom = 0; const saveStamp = () => awayFrom || hiddenAt || Date.now();
 /* one place gives the hours since awayFrom (the 1.2 s timer, or coming back before it ran), so no hour counts twice */
 function creditAway() { if (!awayFrom) return; const now = Date.now(), ms = now - awayFrom; awayFrom = 0; if (hiddenAt) hiddenAt = now; awayCredit(ms); }
+/* save safety, second build: one stray link (somebody's note that points at a person, a building or a zombie) made packing fail, and nothing was saved from then on.
+   Then the town is packed once more with such links left out, and everything else is kept. */
+function packSafe() {
+  const live = new Set([...S.sv, ...world.buildings, ...(S.z || []), ...world.walls.values()]), real = JSON.stringify;
+  JSON.stringify = (v) => { const up = []; return real(v, function (k, x) { while (up.length && up[up.length - 1] !== this) up.pop(); if (x && typeof x === 'object') { if (live.has(x) || up.includes(x)) return undefined; up.push(x); } return x; }); };
+  try { return serialize(); } finally { JSON.stringify = real; }
+}
 function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
   if (!townIn || titleOn || saveBlocked) return false;
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
   { const k = slotCheck(); if (k === 'blocked') { saveFail(NO_STORE); return false; } if (k) { slotLost(k); return false; } }
-  S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { saveFail('the town could not be packed (' + e.message + ')'); return false; }
-  let r = writeKey(SAVE_KEY, data);
+  S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { try { data = packSafe(); } catch (x) { saveFail('the town could not be packed (' + e.message + ')'); return false; } }
+  let r = writeKey(SAVE_KEY, data); if (r !== true) { dropShots(); r = writeKey(SAVE_KEY, data); }   /* the menu pictures go first */
   if (r !== true) { const bak = readKey(BAK(SAVE_KEY)); try { localStorage.removeItem(BAD(SAVE_KEY)); localStorage.removeItem(BAK(SAVE_KEY)); } catch (e) { /* ignore */ } r = writeKey(SAVE_KEY, data); if (r !== true && bak) writeKey(BAK(SAVE_KEY), bak); }   /* no room even so: the day backup goes back, it can be the only good copy */
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   slotMark = markOf(data); if (saveErr) { saveErr = ''; renderAlerts(); }
@@ -10092,7 +10101,7 @@ function relinkSurvivor(s) {
   if (!s.last) s.last = pickLast();   /* V3D.17 */
   if ((s.eq) && s.eq.weapon === 'pipe') s.eq.weapon = null;   /* V3D.15: the old default pipe goes; equipment is shown only when given */
   if (!s.st) s.st = rollStats(s.job, s.l); if (!s.tp) s.tp = {}; if (!s.eq) { const nm = s.weapon && s.weapon[0], id = Object.keys(ITEMS).find((k) => ITEMS[k].name === nm) || 'pipe'; s.eq = { weapon: id, armor: null, acc: null }; } delete s.weapon;   /* V2.14 save upgrade: stats + gear slots */
-  if (!s.cls) { s.cls = { [s.job]: { l: s.l || 1, xp: s.mastery || 0 } }; } if (!s.skills) s.skills = []; learnSkills(s, true); syncClass(s); { const m = baseMax(s); if (m > s.max) { if (s.hp > 0) s.hp += m - s.max; s.max = m; } }   /* 3D.259 bug B19: someone down (0 health) stays down when the town is loaded */   /* V2.12 save upgrade: class levels + earned skills */
+  if (!s.cls) { s.cls = { [s.job]: { l: s.l || 1, xp: s.mastery || 0 } }; } if (!s.skills) s.skills = []; learnSkills(s, true); syncClass(s); { const m = baseMax(s); if (!Number.isFinite(s.max)) { s.max = m; s.hp = Math.min(s.hp, m); } if (m > s.max) { if (s.hp > 0) s.hp += m - s.max; s.max = m; } }   /* 3D.259 bug B19: someone down (0 health) stays down when the town is loaded */   /* V2.12 save upgrade: class levels + earned skills */
   if (!TRAITS[s.trait]) { s.trait = rollTrait(s); const m = baseMax(s); if (m > s.max) { s.hp += m - s.max; s.max = m; } }   /* V2.43 save upgrade: everyone gets a personality */
   s.post = null; s.target = s.facility = s.rescuer = s.rescuing = s.carrying = null; s.path = null; s.moving = false; s.why = s.why || 'Back from a break'; s.purpose = null; s.idleBubble = '';
   const onErrand = s.errand != null && (S.errands || []).some((e) => e.id === s.errand) && (s.mode === 'errand' || s.mode === 'away');   /* overnight save check: a load used to call everyone off an errand, and the errand then ended with nobody (the scout came back with nothing) */
@@ -10106,17 +10115,24 @@ function relinkSurvivor(s) {
    locked against autosave, so a bug or a damaged file can never be replaced by a fresh town. */
 const S_INIT = JSON.stringify(S), ROADS_INIT = [...world.roads];
 function resetState() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
+/* the copy that would not open is put aside before the day backup is played on. No room: the menu pictures go first; still no room: this town does not save, so the copy stays where it is */
+const dropShots = () => { for (const k of SLOT_KEYS) { try { localStorage.removeItem(k + '_shot'); } catch (e) { /* ignore */ } } };
+let badHere = false;   /* no room to put it aside: the damaged copy is still in the slot */
+function keepBad(raw) {
+  if (writeKey(BAD(SAVE_KEY), raw) === true) return true; dropShots();
+  return writeKey(BAD(SAVE_KEY), raw) === true;
+}
 function loadGame() {
   const tries = [[SAVE_KEY, 'main'], [BAK(SAVE_KEY), 'bak']]; /* V3D.22: no carry-over from the scrap-only saves */
   let had = false, failedMain = null, noRead = false; const texts = {};   /* each copy is read once: what is loaded is what slotMark describes. Any copy that cannot be read ('?') means a later save must not go over it */
-  for (const [key] of tries) { try { texts[key] = localStorage.getItem(key); } catch (e) { texts[key] = null; noRead = true; } }
-  slotMark = noRead ? '?' : markOf(texts[SAVE_KEY]);
+  for (const [key] of tries) { try { texts[key] = localStorage.getItem(key); } catch (e) { texts[key] = null; if (key === SAVE_KEY || !texts[SAVE_KEY]) noRead = true; } }
+  slotMark = noRead || SLOT_UNREAD ? '?' : markOf(texts[SAVE_KEY]);
   for (const [key, kind] of tries) {
     const raw = texts[key]; if (!raw) continue; if ((kind === 'prev' || kind === 'legacy') && had) break; had = true;
-    const d = applySave(raw, kind === 'legacy', kind === 'prev'); if (d) { loadedFrom = kind; if (kind === 'bak' && failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; }
+    const d = applySave(raw, kind === 'legacy', kind === 'prev', true); if (d) { loadedFrom = kind; if (kind === 'bak' && failedMain && !keepBad(failedMain)) { badHere = true; blockSaves('load'); } return d; }
     if (kind === 'main') failedMain = raw; resetState();
   }
-  for (const [key, kind] of had ? tries : []) { const raw = dayFix(texts[key]), d = raw && applySave(raw, false, false); if (d) { loadedFrom = kind; if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); return d; } if (raw) resetState(); }   /* no copy with a good day: the town opens on the best guess of it */
+  for (const [key, kind] of had ? tries : []) { const raw = lastTry(texts[key]), d = raw && applySave(raw, false, false); if (d) { loadedFrom = kind; if (failedMain && !keepBad(failedMain) && kind === 'bak') { badHere = true; blockSaves('load'); } return d; } if (raw) resetState(); }   /* no whole copy with a good day: the town opens mended, on the best guess of its day */
   if (had) { if (failedMain) writeKey(BAD(SAVE_KEY), failedMain); blockSaves('load'); }
   return false;
 }
@@ -10124,6 +10140,29 @@ function validSave(d, legacy) { return !!(d && typeof d.S === 'object' && d.S &&
 /* 24 Dec bug hunt: one broken value (a number saved as null, a list that is not one) loaded and then crashed the game or spread. It is put right here, the town is kept. */
 function dayFix(raw) {   /* a save that is whole except for its day: the same save with the day it last noted (its last day backup, or its goals), or null */
   try { const d = typeof raw === 'string' ? JSON.parse(raw) : raw; if (!d || !d.S || validSave(d, false)) return null; const D = d.S, g = [parseFloat(D.day), D.bakDay, D.goals && D.goals.day].find((v) => Number.isFinite(v) && v >= 1); D.day = Math.floor(g || 1); return validSave(d, false) ? JSON.stringify(d) : null; } catch (e) { return null; }
+}
+/* no whole copy to open: this one without its empty people (at home or on a trip), and with a good day */
+function lastTry(raw) {
+  try { const d = JSON.parse(raw), o = (v) => v && typeof v === 'object', T = d.S.trip; if (Array.isArray(d.sv) && d.sv.some(o)) d.sv = d.sv.filter(o); if (o(T)) T.members = Array.isArray(T.members) ? T.members.filter(o) : []; return dayFix(d) || JSON.stringify(d); } catch (e) { return raw; }
+}
+/* something the player made is gone from this save, and the day backup may still have it */
+function lostPart(d) {
+  const o = (v) => v && typeof v === 'object', bad = (v) => v !== undefined && !(Array.isArray(v) && v.every(o));
+  return bad(d.buildings) || (d.buildings || []).some((b) => typeof b.type !== 'string') || bad(d.S.kids) || ['walls', 'edges', 'traps', 'roads'].some((k) => d[k] !== undefined && !Array.isArray(d[k]));
+}
+function mendAll(d) {   /* save safety, second build: one empty entry in a list (a trap, a wall, a bag, a child, a building site), or a person without a place or health, crashed the game after the load or sent the player back to yesterday's backup */
+  const o = (v) => v && typeof v === 'object', D = d.S;
+  if (d.roads === null) delete d.roads;
+  for (const k of ['roads', 'walls', 'edges', 'traps', 'buildings']) if (d[k] !== undefined) d[k] = Array.isArray(d[k]) ? d[k].filter((v) => (k === 'roads' ? v != null : k === 'buildings' ? o(v) && typeof v.type === 'string' : Array.isArray(v))) : [];
+  for (const k of ['kids', 'bags', 'log', 'posts', 'banners', 'pets', 'fallen', 'bodies', 'errands', 'mods']) if (k in D && !Array.isArray(D[k])) delete D[k];
+  for (const k of ['intro', 'inv', 'tut', 'lesK']) if (k in D && (!o(D[k]) || Array.isArray(D[k]))) delete D[k];
+  for (const k of ['kids', 'bags', 'sites', 'tripUse', 'posts', 'bodies', 'pets', 'errands', 'fallen', 'log', 'banners', 'leads']) if (Array.isArray(D[k])) D[k] = D[k].filter((v) => v != null);
+  for (const k of D.kids || []) if (!Array.isArray(k.parents)) k.parents = [];
+  if (Array.isArray(D.sites)) for (const j of D.sites) for (const k of ['need', 'got', 'inb']) if (!o(j[k])) j[k] = {};
+  if (D.trader && (!D.trader.w || !Number.isFinite(D.trader.w.x) || !Number.isFinite(D.trader.w.y))) D.trader = null;
+  if (D.guide === null) delete D.guide;
+  if (o(D.fac)) for (const k of Object.keys(D.fac)) if (!o(D.fac[k])) delete D.fac[k];
+  for (const q of d.sv || []) { if (q.mLog != null) q.mLog = Array.isArray(q.mLog) ? q.mLog.filter(o) : []; if (q.pers && !(o(q.pers.d) && Array.isArray(q.pers.likes) && Array.isArray(q.pers.habits))) delete q.pers;   /* made again, the same: it comes from the person */ if (typeof q.name !== 'string') q.name = 'Sam'; if (!q.w || !Number.isFinite(q.w.x) || !Number.isFinite(q.w.y)) q.w = tc(7 + OFF, 10 + OFF); if (!Number.isFinite(q.max) && q.max !== undefined) delete q.max; if (!Number.isFinite(q.hp)) q.hp = Number.isFinite(q.max) ? q.max : 100; }
 }
 function mendSave(D) {
   for (const k of ['food', 'water', 'mat', 'meds', 'wood']) if (!Number.isFinite(D[k]) && (k in D || k === 'meds')) D[k] = Number.isFinite(parseFloat(D[k])) ? parseFloat(D[k]) : 0;
@@ -10148,9 +10187,9 @@ function shiftSave(d) {
   d.walls = (d.walls || []).map((w) => [w[0] + OFF, w[1] + OFF, ...w.slice(2)]); d.edges = (d.edges || []).map((e) => [e[0] + OFF, e[1] + OFF, ...e.slice(2)]); d.traps = (d.traps || []).map((t) => [t[0] + OFF, t[1] + OFF, ...t.slice(2)]);
   delete d.cam; delete d.S.cam; d.S.mapOff = OFF;
 }
-function applySave(raw, legacy, prev) {
+function applySave(raw, legacy, prev, whole) {   /* whole: not if a child, a building or a whole list of walls is missing from it (loadGame looks at the day backup first) */
   try {
-    const d = JSON.parse(raw); if (!validSave(d, legacy)) return false; if (!legacy) mendSave(d.S);
+    const d = JSON.parse(raw); if (!validSave(d, legacy) || (whole && lostPart(d))) return false; if (!legacy) { mendAll(d); mendSave(d.S); }
     if (!legacy && d.S && !d.S.mapOff) shiftSave(d);
     if (legacy) {   // V2.4 saves stored positions in screen-ish pixels (TW≈42, TH≈0.4TW); convert to tile units and clamp. Buildings were already tile based.
       Object.assign(S, d.S); S.sv = (d.S.sv || []).map((s) => { const a = (s.w?.x || 0) / 21, b = (s.w?.y || 0) / 8.4; const x = Math.max(0.5, Math.min(COLS - .5, (a + b) / 2)), y = Math.max(0.5, Math.min(ROWS - .5, (b - a) / 2)); return { ...s, w: { x, y }, weapon: s.weapon || weapons[0], path: null }; });
@@ -10165,7 +10204,12 @@ function applySave(raw, legacy, prev) {
       delete S.money; delete S.earned; S.sv.forEach((q) => { delete q.money; });
     }
     if (S.produced === undefined) S.produced = 0; delete S.med;
-    if (d.roads) world.roads = new Set(d.roads.map((r) => (Array.isArray(r) ? r.join(',') : r))); world.buildings = (d.buildings || []).filter((b) => DEFS[b.type]).map((b) => ({ type: b.type, x: b.x, y: b.y, rot: (b.rot | 0) & 3, w: b.rot & 1 ? DEFS[b.type].h : DEFS[b.type].w, h: b.rot & 1 ? DEFS[b.type].w : DEFS[b.type].h, q: b.q ?? DEFS[b.type].q, a: b.a ?? DEFS[b.type].a, unpaid: !!b.unpaid, fire: b.fire || 0, burnt: !!b.burnt, rushT: b.rushT || 0, rushes: b.rushes || 0, staff: null, _staffId: b.staffId || null, ...bKeep(b) }));
+    if (d.roads) world.roads = new Set(d.roads.map((r) => (Array.isArray(r) ? r.join(',') : r))); { /* save safety, second build: a building this copy of the game does not know (the town was played on a newer copy) is kept aside in the save and comes back once the game knows it; it was dropped for good */
+      const cur = d.buildings || [], kept = (Array.isArray(d.S.later) ? d.S.later : []).filter((b) => b && b.type), hit = (b, q) => b.x < q.x + (q.w || 1) && q.x < b.x + (b.w || 1) && b.y < q.y + (q.h || 1) && q.y < b.y + (b.h || 1);
+      const back = kept.filter((b) => DEFS[b.type] && ![...cur, ...(d.S.sites || [])].some((q) => q && hit(b, q)));   /* its place has been built on since: it goes on waiting */
+      for (const b of back) { if (cur.some((q) => q && q.staffId && q.staffId === b.staffId)) delete b.staffId; if (Array.isArray(b.res)) b.res = b.res.filter((id) => !cur.some((q) => q && Array.isArray(q.res) && q.res.includes(id))); }   /* its worker or its people have another place by now */
+      S.later = [...cur.filter((b) => !DEFS[b.type]), ...kept.filter((b) => !back.includes(b))]; if (!S.later.length) delete S.later; d.buildings = [...cur, ...back]; }
+    world.buildings = (d.buildings || []).filter((b) => DEFS[b.type]).map((b) => ({ type: b.type, x: b.x, y: b.y, rot: (b.rot | 0) & 3, w: b.rot & 1 ? DEFS[b.type].h : DEFS[b.type].w, h: b.rot & 1 ? DEFS[b.type].w : DEFS[b.type].h, q: b.q ?? DEFS[b.type].q, a: b.a ?? DEFS[b.type].a, unpaid: !!b.unpaid, fire: b.fire || 0, burnt: !!b.burnt, rushT: b.rushT || 0, rushes: b.rushes || 0, staff: null, _staffId: b.staffId || null, ...bKeep(b) }));
     world.traps = new Map(); for (const [x, y, type, ch] of (d.traps || [])) if (TRAP_DEFS[type]) world.traps.set(x + ',' + y, { x, y, type, ch: Math.max(0, Math.min(TRAP_DEFS[type].ch, ch | 0)) });
     world.walls = new Wd.KMap(); for (const [x, y, type, hp, br] of (d.walls || [])) { const def = Wd.WALL_DEFS[type]; if (def) { const mx = Math.round(def.hp * (researched('walls') ? 1.3 : 1)); world.walls.set(x + ',' + y, { x, y, type, hp: Math.max(0, Math.min(mx, hp)), max: mx, broken: !!br || hp <= 0 }); } }
     edgesLoad(d.edges);   /* 3D.351 walls on the lines between tiles */
@@ -10464,7 +10508,7 @@ function expResolveStage(t, quiet) {
   const kinds = new Set(ms.map(expKind).filter((k) => k !== 'other')).size, avgL = ms.reduce((a, s) => a + (s.l || 1), 0) / (ms.length || 1), f = rk.mult * (1 + .12 * Math.max(0, kinds - 1)) * (1 + .04 * (avgL - 1)) * (1 + .15 * ms.filter((m) => hasSkill(m, 'lootSense')).length) * (1 + .2 * ms.filter((m) => hasSkill(m, 'treasureHunter')).length) * expTraitLoot(ms) * vehLoot(t);
   const got = [], r = (a) => a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1));
   for (const k in d.loot) { const n = Math.max(1, Math.round(r(d.loot[k]) * f)); t.loot[k] = (t.loot[k] || 0) + n; got.push(`${RES_ICON[k] || k} ${n}`); }
-  if (Math.random() < .2 * Math.sqrt(rk.mult) * (d.gear || 1) * (ms.some((m) => hasSkill(m, 'treasureHunter')) ? 2 : 1)) { const pool = ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'backpack', 'hikerpack', 'watch', 'walkie', 'medpouch', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactcap', 'gasmask', 'shovel', 'roadsign', 'leather', 'hockey', 'biker', 'crowbar', 'nailbat', 'machete', 'spear', 'axe', 'bow', 'revolver', 'riot', 'kevlar', 'rifle', 'shotgun', 'plate', 'dogtags', 'katana', 'smg', 'military', 'assault'], id = pool[Math.floor(Math.random() * Math.min(pool.length, 7 + Math.round(rk.mult * 1.3)))]; t.items = (t.items || []).concat(id); got.push(ITEMS[id].name); }   /* V2.14: gear finds */
+  if (Math.random() < .2 * Math.sqrt(rk.mult) * (d.gear || 1) * (ms.some((m) => hasSkill(m, 'treasureHunter')) ? 2 : 1)) { const pool = ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'backpack', 'hikerpack', 'watch', 'walkie', 'medpouch', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactcap', 'gasmask', 'shovel', 'roadsign', 'leather', 'hockey', 'biker', 'crowbar', 'nailbat', 'machete', 'spear', 'axe', 'bow', 'revolver', 'riot', 'kevlar', 'rifle', 'shotgun', 'plate', 'dogtags', 'katana', 'smg', 'military', 'assault'], reach = pool.slice(0, Math.min(pool.length, 7 + Math.round(rk.mult * 1.3))).concat(['leather', 'hockey', 'biker', 'crowbar', 'nailbat', 'machete', 'spear', 'axe'].slice(0, rk.mult >= 5 ? 8 : rk.mult >= 2.5 ? 4 : 2)), id = reach[Math.floor(Math.random() * reach.length)]; t.items = (t.items || []).concat(id); got.push(ITEMS[id].name); }   /* V2.14: gear finds */   /* 25 Dec bug hunt: 3D.29 put 13 accessories at the front of the list and the reach stayed 8 / 10 / 14, so no trip found a weapon or body armour since. What a trip of each risk could find before 3D.29 is back (2 / 4 / 8 pieces), beside what it finds today */
   const rm = expRiskMult(t); let trouble = [];
   for (const m of [...ms]) {
     const x = Math.random(), tm = hasT(m, 'cautious') ? .7 : 1, dead = rk.death * rm * tm, collapse = rk.hurt * rm * .35 * tm, hurt = rk.hurt * rm * tm;
@@ -10658,7 +10702,7 @@ function encPopup(t) {
 function tripUpdate(now = (expNow())) {
   const t = S.trip; if (!t) return;
   if (t.phase === 'out') {
-    let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { expFinish(false); return; } }
+    let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { expAllLost(t); expFinish(false); return; }   /* 25 Dec bug hunt: nobody came back, and the town still got the haul and the vehicle */ }
     if (t.phase === 'out' && t.stage >= EXP_STAGES) { t.phase = 'back'; t.home = true; t.backFrom = now; t.backPos = 1; t.backAt = now + t.dur * .3; t.log.push('Heading home with the loot.'); }
   } else if (t.phase === 'back' && now >= t.backAt) expFinish(!t.home);
 }
@@ -10666,9 +10710,14 @@ function expRecall() {
   const t = S.trip; if (!t || t.phase !== 'out') return false; const now = (expNow()), back = (Math.max(.4 * EXP_HMS, (now - t.t0) * .5));
   t.phase = 'back'; t.backAt = now + back; t.backFrom = now; t.backPos = Math.min(1, (now - t.t0) / t.dur); if (t.enc) { t.enc = null; t.log.push('The squad left the situation behind.'); } t.log.push(`Recalled during stage ${t.stage + 1}. Loot from finished stages is kept; walking home.`); say('The squad is on its way home.', true); saveGame(); ui(); return true;
 }
+function expAllLost(t) {   /* 25 Dec bug hunt: nobody came back, so nothing they had found does either, and the vehicle stays out there */
+  if (t.allLost) return; t.allLost = 1; if (t.enc && curEv && curEv.encRef === t.enc) { const m = $('eventModal'); if (m && m.innerHTML) { m.innerHTML = ''; m.className = m.className.replace(/\blive\b/, ''); modalOpen = false; curEv = null; setTimeout(nextEventPopup, 0); } }   /* its open choice card goes with them (as encResolve closes it) */ t.enc = null; for (const k in t.loot) t.loot[k] = 0; t.items = []; t.found = null; t.ren = 0; t.recruitNow = false;
+  if (t.veh && !t.vehBroke && vehOf(t.veh)) { t.vehBroke = true; vehOf(t.veh).broken = true; t.log.push(`The ${VEH[t.veh].name} was left on the road: it needs a repair.`); } t.log.push('What they had found is lost with them.');
+}
 function expFinish(recalled) {
-  const t = S.trip; if (!t) return; if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
+  const t = S.trip; if (!t) return; if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
   if (recalled && t.risk !== 'low') for (const m of [...t.members]) if (Math.random() < EXP_BACK_DEATH * expRiskMult(t))   /* 3D.171 owner: low risk never kills (stage death 0 too) */ { t.members.splice(t.members.indexOf(m), 1); t.lost.push(m.name); (t.lostSv = t.lostSv || []).push(m); t.log.push(`${m.name} fell on the way home.`); }
+  if (recalled && !t.members.length && (t.lostSv || []).length) expAllLost(t);   /* 25 Dec audit: the last of them fell on the way home */
   /* 3D.165 play-test (Rosa, Lena, June): someone lost on a trip only showed up inside the trip report. Now the town mourns them like any other death,
      they count on the morning card, and the news keeps a line that says so */
   for (const m of t.lostSv || []) { bondsOnDeath(m); for (const sl of SLOTS) { const id = m.eq && m.eq[sl]; if (id && id !== 'pipe' && rnd() < .5) stashAdd(id); } S.fallen = S.fallen || []; S.fallen.push({ name: m.name, job: m.job, l: m.l, day: S.day, cause: 'lost on a trip to ' + d.name, trait: m.trait }); note('important', `💀 ${m.name} did not come back from ${d.name}`); }
@@ -10685,7 +10734,7 @@ function expFinish(recalled) {
     const names = ['Noah', 'Maya', 'Eli', 'Nadia', 'Rosa', 'Theo', 'Iris', 'Omar'], nm = freeFirst(names), jobs = ['Civilian', 'Scavenger', 'Guard', 'Medic', 'Farmer', 'Engineer', 'Cook', ...(hqTier() >= 2 ? ['Mechanic'] : [])], jb = jobs[Math.floor(Math.random() * jobs.length)];
     recruit = mk(nm, jb, 1, entry.x, entry.y + .6, S.sv.length); recruit.sat = 3; recruit.stateTicks = 80; recruit.src = 'trip'; S.sv.push(recruit); t.log.push(`${nm}, a ${jb} (${TRAITS[recruit.trait].icon} ${TRAITS[recruit.trait].name}), was found and followed the squad home.`);
   }
-  if (t.dest === 'military' && !recalled && t.stage >= EXP_STAGES && exAdd('grenade', 1)) t.log.push('They found a grenade in an ammo crate.');
+  if (t.dest === 'military' && !recalled && t.stage >= EXP_STAGES && t.members.length && exAdd('grenade', 1)) t.log.push('They found a grenade in an ammo crate.');
   if (d.stronghold && !recalled && t.stage >= EXP_STAGES && t.members.some((m) => m.hp > 0)) { t.log.push(`${d.name} is cleared. The squad brings home a Banner.`); oweIn('banner', ['stronghold', `The squad cleared ${d.name}.`], 400); }
   const story = t.log.map((l) => esc(l)).join('<br>'), back = `<b>Returned:</b> ${t.members.map((m) => esc(m.name)).join(', ') || 'nobody'}.` + (t.lost.length ? `<br><b style="color:#ff8a7a">Lost:</b> ${t.lost.map(esc).join(', ')}.` : '');
   note('routine', `Squad back from ${d.name}: ${tot.length ? tot.join(', ') : 'nothing found'}` + (t.lost.length ? ` · lost ${t.lost.join(', ')}` : '') + (t.members.some((m) => m.hp <= 0) ? ` · ${t.members.filter((m) => m.hp <= 0).map((m) => m.name).join(', ')} carried home` : '') + '.');
@@ -11261,7 +11310,7 @@ function shThrow(at) { const H = S.sh, k = ['grenade', 'pipebomb', 'molotov'].fi
   (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r: E.r, burn: !!E.burn, t: performance.now() }); SFX('hit'); shFx(at, E.icon, '#ffd070'); H.throwMode = false; shPanel(); return true; }
 function shCall(k) { const H = S.sh; if (!H || H.phase === 'done') return;
   if (k === 'focus') { H.focus = !H.focus; say(H.focus ? 'Focus the boss!' : 'Fight as you see fit.'); }
-  else if (k === 'med') { if ((S.meds || 0) < 1 && !H.practice) { say('No medicine left in the stash.'); return; } const pool = H.sel.length ? H.units.filter((q) => H.sel.includes(q.id)) : H.units; const s = pool.slice().sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (!s) return; if (!H.practice) S.meds--; const up = s.hp <= 0; s.hp = Math.min(s.max, Math.max(s.hp, 0) + Math.round(s.max * .5)); if (up) s.mode = 'free'; shFx(s.w, '+' + Math.round(s.max * .5), '#7be08a'); say(`${s.name} used a medkit${up ? ' and is back up' : ''}.`); ui(); }
+  else if (k === 'med') { if ((S.meds || 0) < 1 && !H.practice) { say('No medicine left in the stash.'); return; } const pool = H.sel.length ? H.units.filter((q) => H.sel.includes(q.id)) : H.units; const s = pool.slice().sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (!s) return; if (s.hp >= s.max) { say('Nobody here needs a medkit.'); return; }   /* 25 Dec bug hunt: it spent one on a squad at full health */ if (!H.practice) S.meds--; const up = s.hp <= 0; s.hp = Math.min(s.max, Math.max(s.hp, 0) + Math.round(s.max * .5)); if (up) s.mode = 'free'; shFx(s.w, '+' + Math.round(s.max * .5), '#7be08a'); say(`${s.name} used a medkit${up ? ' and is back up' : ''}.`); ui(); }
   else if (k === 'back') { if (H.back) return; if (H.camp) { H.back = true; H.backT = H.t; say('Everyone out through the gate!'); } else if (H.goalDone && (H.raid || (SHLAB && H.stayOn))) { H.back = true; H.backT = H.t; H.winOnExit = true; say('Out, with the goods!'); } else { H.back = true; H.backT = H.t; say('Fall back! The squad retreats to the entrance.'); } }
   else if (k === 'view') { H.view = !H.view; if (!H.view) H.list = false; shTapLayer(); }   /* 3D.485 bug B52: back in the town the Squad drawer stayed open over the dock */
   else if (k === 'follow') { H.free = false; }
@@ -13099,6 +13148,7 @@ function starve(s) {
 function useBandage(s) {
   if (s.mode !== 'down') return false;
   BANDAGE_COST = researched('medicine') ? 1 : 2; BANDAGE_TICKS = researched('medicine') ? 5400 : 3600;
+  if (s.bleed != null && s.bleed > bleedMax() + BANDAGE_TICKS - 600) { say(s.name + '\'s bandage is fresh: another one adds nothing yet.'); return false; }   /* 25 Dec bug hunt: a second bandage took the cloth and added nothing (the timer was at its limit) */
   if ((S.cloth || 0) >= 1) S.cloth -= 1; else if ((S.meds || 0) >= 1) S.meds -= 1; else if (S.mat >= BANDAGE_COST * 2) S.mat -= BANDAGE_COST * 2; else { say('A bandage needs 1 cloth, 1 meds or ' + BANDAGE_COST * 2 + ' scrap.'); return false; }   /* 3D.163 play-test: a town died with 20 meds in store and no cloth; meds now patch a wound too */   /* V3D.25: bandages are cloth; scrap rags cost double */ if (s.bleed == null) s.bleed = bleedMax(); s.bleed = Math.min(s.bleed + BANDAGE_TICKS, bleedMax() + BANDAGE_TICKS); s.warned = false; say('Bandaged ' + s.name + ' · +60 s'); ui(); return true;
 }
 const routing = () => { let d = 0; for (const q of S.sv) if (q.mode === 'down') d++;   /* speed study (20 Dec): a count, no list (asked for every survivor every tick) */ return d >= 3 || (d >= 2 && S.z.some((z) => z.type === 'boss' && z.hp > 0)); };   /* V2.37: the fight is being lost */
@@ -15233,8 +15283,9 @@ async function init() {
   if (S.cutPending) { const cp = S.cutPending; delete S.cutPending; if (cp === 'opening') openingStart(); else cutStart('build'); } else if (QS.get('cut') && CUTS[QS.get('cut')]) playCut(QS.get('cut'));   /* W321 ?cut=test: a scene of the player, in a new game without the opening */ autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.mission && !S.cut) beginMission(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
   if (QS.has('shlab')) shlabStart(); else if (BLD) bldStart(); else if (GEAR) gearStart(); else if (SVT) svtStart(); else if (ZOO) zooStart();
   keepSaves();
-  if (loadedFrom === 'bak') note('important', '💾 LOADED THE DAY BACKUP', { log: `The latest save of this slot was damaged, so the backup from Day ${S.day} was loaded. The damaged copy was kept.` });
-  if (saveBlocked === 'load') showEventPopup({ title: '💾 SAVE COULD NOT BE OPENED', text: `The town in slot ${SLOT} could not be loaded. <b>Nothing was overwritten</b>: this town will not save while you look around.<br><br>On the main screen, <b>Start → Backups</b> can export the file or import an older backup.`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
+  if (loadedFrom === 'bak' && !badHere) note('important', '💾 LOADED THE DAY BACKUP', { log: `The latest save of this slot was damaged, so the backup from Day ${S.day} was loaded. The damaged copy was kept.` });
+  if (saveBlocked === 'load' && badHere) showEventPopup({ title: '💾 NOT SAVING HERE', text: `The latest save in slot ${SLOT} is damaged, so an earlier copy is open (Day ${S.day}). The browser's storage is full, so there is no room to keep the damaged save as well. <b>Nothing was overwritten</b>, but this town will not save.<br><br>${SLOT_KEYS.some((k) => k !== SAVE_KEY && localStorage.getItem(k)) ? `To play on: on the main screen, ${phoneOn() ? 'hold a town you no longer need and tap <b>Delete town</b>' : 'delete a town you no longer need'}. Then open this one again.` : 'To play on, free some space on this device, then open this town again. <b>Do not delete this town.</b>'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
+  else if (saveBlocked === 'load') showEventPopup({ title: '💾 SAVE COULD NOT BE OPENED', text: `The town in slot ${SLOT} could not be loaded. <b>Nothing was overwritten</b>: this town will not save while you look around.<br><br>${phoneOn() ? 'On the main screen, hold the town and tap <b>Back up</b> to keep a copy of the file.' : 'On the main screen, <b>Start → Backups</b> can export the file or import an older backup.'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
 }
 /* ---------------- 3D.379 W274 step 1: test towns (owner, 25 Nov: "A large part of the game I am not able to test because it will take time to
    reach the level or area"; "w274 yes to plan"). Title screen → Test towns: ready-made towns the balance bot played up to levels 3 to 20
@@ -15655,7 +15706,7 @@ function keepSaves() { try { if (navigator.storage && navigator.storage.persist)
 /* The title and the game it became share one page, so Back and Forward between them load it anew */
 let pageQs = location.search; addEventListener('popstate', () => { if (location.search !== pageQs) location.reload(); });
 function stageHere(i, opts) {
-  if (!titleOn || !townIn || ZOO || S.stageOpen || saveBlocked || ['start', 'diff', 'map', 'mods'].some((k) => QS.has(k)) || (S.map || 'farm') !== 'farm' || [0, 1, 2].every((n) => slotInfo(n))) return false;
+  if (!titleOn || !townIn || ZOO || S.stageOpen || saveBlocked || SLOT_UNREAD || ['start', 'diff', 'map', 'mods'].some((k) => QS.has(k)) || (S.map || 'farm') !== 'farm' || [0, 1, 2].every((n) => slotInfo(n))) return false;
   i = playSlot(i, 'The Haven', opts, true); if (i == null) return false;
   SLOT = i + 1; SAVE_KEY = SLOT_KEYS[i]; slotMark = null; NEW_KEYS.add('zhNewOpts'); NEW_KEYS.add('zhNewName'); try { history.pushState(null, '', location.pathname + '?play=1' + location.hash); pageQs = location.search; } catch (e) { /* the address stays the title's */ }
   titleOn = false; document.getElementById('app').classList.remove('titleMode'); $('title').style.display = 'none'; $('slots').style.display = 'none'; ptClose();
@@ -15996,6 +16047,7 @@ function parseBackup(text) {
   let o; try { o = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, why: 'That is not a Best Before backup (it could not be read).' }; }
   let save = o && o.zhBackup ? o.save : o; if (save && !validSave(save, false)) { const m = dayFix(save); if (m) save = JSON.parse(m); }
   if (!save || !validSave(save, false)) return { ok: false, why: o && o.rawText ? 'That backup holds a damaged save: it cannot be imported.' : 'That file is not a Best Before save.' };
+  mendAll(save);   /* mended here: the game opens the day backup before a save with a part missing, and after an import that is the town it replaced */
   const newer = verNum(save.version) > verNum(VERSION);
   return { ok: true, save, name: save.S.townName || 'The Haven', day: save.S.day || 1, ver: save.version || '', newer };
 }
