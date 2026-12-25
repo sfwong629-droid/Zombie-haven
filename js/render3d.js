@@ -300,10 +300,11 @@ function roadPaint(lv) {   // colour: the surface; alpha: loose stones, each wit
   const im = g.getImageData(0, 0, N, N), al = a.getImageData(0, 0, N, N).data; for (let i = 0; i < al.length; i += 4) im.data[i + 3] = al[i];
   const t = new THREE.DataTexture(new Uint8Array(im.data.buffer), N, N); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
+let roadPainted = 0;   // the kind the surface picture shows
 function roadMask() {   // the distance to the road's edge in tiles (below 0 on the road, .5 or more away from it: 255), for the part of the map that has roads
   const W = G.world, lv = roadLv(); if (RU.uRoad.value) { RU.uRoad.value.dispose(); RU.uRoad.value = null; }
   if (!W.roads.size) { RU.uRS.value = 0; return; }
-  if (RU.uRS.value !== lv) { if (RU.uRTex.value) RU.uRTex.value.dispose(); RU.uRTex.value = roadPaint(lv); RU.uRS.value = lv; }
+  RU.uRS.value = lv; if (roadPainted !== lv) { if (RU.uRTex.value) RU.uRTex.value.dispose(); RU.uRTex.value = roadPaint(lv); roadPainted = lv; }
   const L = [...W.roads].map((k) => k.split(',').map(Number)), on = (x, y) => W.roads.has(x + ',' + y), ends = (i, f) => L.reduce((m, q) => f(m, q[i]), L[0][i]);
   const x0 = ends(0, Math.min) - 1, y0 = ends(1, Math.min) - 1, w = ends(0, Math.max) + 2 - x0, h = ends(1, Math.max) + 2 - y0, NX = w * ROAD_SD, NY = h * ROAD_SD, D = new Uint8Array(NX * NY).fill(255);
   const put = (ax, ay, bx, by, hw) => {   // a straight piece from one point to another: round ends, or square ones for concrete

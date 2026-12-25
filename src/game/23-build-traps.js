@@ -161,11 +161,11 @@ const roadFree = (x, y) => Wd.inTown(x, y) && !Wd.buildingAt(world, x, y) && !Wd
 function roadDraftAt(a, b) {
   const L = [[a.x, a.y]], wide = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y); let { x, y } = a;
   for (const k of wide ? ['x', 'y'] : ['y', 'x']) while ((k === 'x' ? x : y) !== b[k]) { if (k === 'x') x += Math.sign(b.x - x); else y += Math.sign(b.y - y); L.push([x, y]); }
-  const lay = L.filter(([u, v]) => roadFree(u, v)).slice(0, Math.floor(S.mat / Wd.ROAD_COST)); roadDraft = { L: lay, short: lay.length < L.filter(([u, v]) => roadFree(u, v)).length };
+  const lay = L.filter(([u, v]) => roadFree(u, v)).slice(0, Math.max(0, Math.floor(S.mat / Wd.ROAD_COST))); roadDraft = { L: lay, short: lay.length < L.filter(([u, v]) => roadFree(u, v)).length };
   say(roadDraft.short ? 'Not enough scrap for all of it.' : `${lay.length} road · ${lay.length * Wd.ROAD_COST} scrap`);
 }
 function roadDraftLay() {
-  const d = roadDraft; roadDraft = null; if (!d || !d.L.length) return; for (const [x, y] of d.L) world.roads.add(Wd.key(x, y));
+  const d = roadDraft; roadDraft = null; if (!d) return; d.L = d.L.filter(([x, y]) => roadFree(x, y)).slice(0, Math.max(0, Math.floor(S.mat / Wd.ROAD_COST)));   /* the town spends scrap while the finger is down */ if (!d.L.length) return; for (const [x, y] of d.L) world.roads.add(Wd.key(x, y));
   S.mat -= d.L.length * Wd.ROAD_COST; Wd.bump(world); SFX('build'); saveGame(); ui(); roadLast = d.L; $('yesBuild').textContent = 'Undo'; $('yesBuild').disabled = false; $('yesBuild').style.opacity = 1; $('yesBuild').style.display = '';
 }
 let roadLast = null;   /* the last piece drawn: Undo takes it up again and gives the scrap back */
