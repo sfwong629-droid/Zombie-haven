@@ -451,7 +451,7 @@ function eventSchedule() {   /* called every game hour */
   if (S.hour === 6) { const n = activeZ(); if (n >= 8) note('important', `☀ DAWN SWEEP: ${n} ZOMBIES LEFT IN TOWN`, { log: `${n} zombies are still about from the night. In daylight they are slow and weak: the fighters go out after them.` }); }   /* 3D.299 A12 tuning */
   /* A12 tuning 3 (owner, 23 Nov: "Keep tuning"; then "Boss should not lose HP"): while a boss from last night still stands, no new ordinary
      night crowd comes: his leftovers are the night. (A first version also wore him down in daylight; taken out on the owner's word.) */
-  if (S.hour === 6) { S.bossOn = null; S.vanguard = null; let n = 0; for (const z of S.z) if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde)) { const p = spawnPoint(); if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); n++; }
+  if (S.hour === 6) { S.bossOn = null; S.vanguard = null; let n = 0; for (const z of S.z) if (z.hp > 0 && !z.human && (z.type === 'boss' || z.mob || z.horde)) { const p = (z.lead && S.mobAt) || spawnPoint();   /* the boss night's own boss goes back by the road he came */ if (!p) continue; if (z.mode === 'zleave' && z.loot) continue; z.hold = null; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); n++; }
     if (n) note('important', '🌅 THE BOSS FALLS BACK', { log: 'At first light what is left of the boss\'s horde turns back into the dark, and the boss with it if he still stands. Every other zombie stays until it is killed.' }); }   /* A12 (owner, 23 Nov: "Boss leaves at dawn"; "Boss should not lose HP"): a boss still alive at 06:00 walks off with his own horde, at full health, and what is left of a boss's horde walks off even when he fell (z.horde); every other zombie stays until killed */
 }
 function alertPack(z, target) {   /* V2.12: zombies near one that spots a survivor join the chase */
@@ -503,7 +503,7 @@ function zai0(z) {
   if (z.dawn && !isNight() && !['zattack', 'zrecover', 'zleave'].includes(z.mode)) { const p = spawnPoint(); if (p) { z.dawn = false; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); } }   /* 3D.219 bug B1: caught mid-fight at dawn, it finishes that blow and then leaves */
   if (z.mode === 'zleave') {   /* V2.37: bored zombies wander back out of the map in daylight */
     if (!z.retreat) for (const s of S.sv) if (!farOff(s.w, z.w, d.aggro * .7) && s.hp > 0 && !svDH(s.mode) && dist(s.w, z.w) < d.aggro * .7 && !insideBuilding(s)) { z.target = s; z.mode = 'zchase'; z.path = null; z.bored = 0; return; }
-    if (z.type === 'boss' && bnWalkOff(z, d)) return;   /* a boss is seen all the way out */
+    if (z.lead && bnWalkOff(z, d)) return;   /* the boss night's boss is seen all the way out */
     const r = followPath(z, z.leaveTo, d.chase * (z.retreat ? 1 : .6)); if (r !== 'moving' || dist(z.w, z.leaveTo) < .8) { z.hp = 0; z.escaped = true; if (z.boss) nemAway(z); } return;
   }
   if (z.roam) { if (isNight() || z.boss) z.roam = null; else if (roamStep(z, d)) return; }   /* 3D.310 the daytime threat: a roaming group outside the walls */
@@ -544,6 +544,7 @@ function zai0(z) {
     if (chLetGo(z)) return;   /* 10i-chase: the person it was after has moved on */
     if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = z._zap = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ if (wl.spk && !z.human) { const k = Wd.WALL_DEFS.spk.dmg; z.hp -= k; z.hitT = 9; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } zNum(z, null, k, '', '#ffcf6a', 40); }   /* Wall Spikes: every blow on the wall costs the zombie */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
       if (wl.hp <= 0) wallBroken(wl); }
+    if (z.off) return;   /* on his way out he breaks through whoever stands by */
     let best = null, bd = 1.1; for (const s of S.sv) if (!farOff(s.w, z.w, bd) && s.hp > 0 && !svDH(s.mode)) {   /* 3D.566: someone just across the wall it is breaking is not a reason to stop */ const dd = dist(s.w, z.w); if (dd < bd && !insideBuilding(s) && !boxHid(s) && !wallSplit(z.w, s.w)) { bd = dd; best = s; } }
     if (best) { z.target = best; z.mode = 'zchase'; z.wallT = null; z.path = null; } return;
   }

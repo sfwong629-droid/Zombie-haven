@@ -128,7 +128,7 @@ async def t_bossleaves(br, port, t):   # 25 Dec (audit): a limping boss counted 
       if(loot)z.loot={food:5,mat:5};S.hour=5;let last=null,to=null,n=0;for(;n<1500&&S.z.includes(z)&&z.hp>0;n++){last={...z.w};ZH.step(10);if(S.hour<6&&n>120)S.hour=6;for(const q of S.sv)q.mode='away';if(z.leaveTo)to=z.leaveTo;}
       out.push({loot,kind,gone:!S.z.includes(z)||z.hp<=0,left:to?+Math.hypot(last.x-to.x,last.y-to.y).toFixed(1):null,ticks:n*10});}return out}""")
     print('      bossleaves:', r)
-    t.ok(all(q['gone'] and q['left'] is not None and q['left'] < 1.8 and q['ticks'] < 9500 for q in r), 'limping at dawn, with loot or without, he walks to the edge of the map before he is gone')
+    t.ok(all(q['gone'] and q['left'] is not None and q['left'] < 1.8 and q['ticks'] < 8000 for q in r), 'limping at dawn, with loot or without, he walks to the edge of the map before he is gone')
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_comesback(br, port, t):   # 24 Dec, the longer game, step 1: the boss that comes back (10m-comes-back.js) and the ending screen (17b-ending.js)

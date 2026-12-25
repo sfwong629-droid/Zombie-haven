@@ -9,9 +9,9 @@
       alone there until 05:00 he smashes one and walks off with a tenth of the food and scrap. A badly hurt town is spared that. They go after him while he carries it off, and
       killed with it on him he drops it.
    Zombies already here stay until they are put down (owner, 19 Nov). Only the level's own boss night works like this: a crisis, a faction's boss and the last stand do not.
-   S.vanguard = { mob, left, until, k0: kills when it began, tr: traps set at 21:00, grp: how many this roar still sends, roarT, bn: he is on the road }, saved with the town.
+   S.vanguard = { mob, left, until, tr: traps set at 21:00, grp: how many this roar still sends, roarT, bn: he is on the road }, saved with the town.
    Check: tests/run_tests.py bossnight, tools/qa/boss_last_check.js */
-const BN = { fell: 1 / 3, late: 5, out: 8, side: 1.9, pace: 2, send: .25, gap: 420, roar: 110, limp: 3.5, nerve: 5, near: 2.6, meet: 3, raid: 2, done: 5, reach: 5, stand: .7, stride: 1.5, rush: .026, hobble: .012, take: .1, bash: 170 };
+const BN = { fell: 1 / 3, late: 5, out: 8, side: 1.9, pace: 2, send: .25, gap: 420, roar: 110, limp: 3.5, nerve: 5, near: 2.6, meet: 3, raid: 2, done: 5, reach: 5, stand: .7, flee: 3, off: 5000, stride: 1.5, rush: .026, hobble: .012, take: .1, bash: 170 };
 const bnBoss = () => S.z.find((z) => z.type === 'boss' && z.lead && z.hp > 0 && !zGone(z)) || null;
 const zGone = (z) => z.mode === 'zleave' && !z.loot;   /* walking off, and let go; not the boss with the town's food on his back: they go after him */
 const bnUp = (s) => s.focusUntil > tick && !!s.target && !!s.target.come && !!(s.target.raid || s.target.loot || s.target.lmp) && s.hp >= s.max * BN.stand;   /* he limps, or he is at the stores or making off with them: whoever is fit stays on him however many are close (hbCrowd) */
@@ -28,11 +28,11 @@ function bnSpot() {   /* where he stops: beside the horde's road, BN.out tiles b
   return a;
 }
 function bnWait(v) {   /* hordeStart: he walks in with them. A town saved in the middle of a boss night of the old kind gets him here too */
-  const z = bossBody(null, true).z; z.hold = bnSpot(); v.bn = 1; v.k0 = S.kills || 0; v.tr = bnTraps(); v.grp = 0; v.until = S.hour >= 12 ? S.day + (21 + BN.late) / 24 : S.day + (21 + BN.late - 24) / 24;
+  const z = bossBody(null, true).z; z.hold = bnSpot(); v.bn = 1; v.tr = bnTraps(); v.grp = 0; v.until = S.hour >= 12 ? S.day + (21 + BN.late) / 24 : S.day + (21 + BN.late - 24) / 24;
   S.bossOn = S.bossKills || 0; S.mobLeft = 0; return z;
 }
 function bnRoar(z) { z.roarT = tick + BN.roar; SFX('boss'); hitFx.push({ k: 'scream', w: { ...z.w }, t0: tick, r: 2.6 }); }
-const bnFallen = (v) => Math.max((S.kills || 0) - v.k0, v.mob - v.left - (S.col ? S.col.q : 0) - S.z.filter((z) => z.mob && z.hp > 0).length);   /* how many of the horde are down; whatever a trench or an Electric Fence finished counts too */
+const bnFallen = (v) => v.mob - v.left - (S.col ? S.col.q : 0) - S.z.filter((z) => z.mob && z.hp > 0).length;   /* how many of the horde are down; whatever put them down, and nobody else's */
 function bnTick() {   /* every tick, from monsterGeneration */
   const v = S.vanguard, z = v && !v.bn ? bnWait(v) : bnBoss(); if (!z) { if (v) { S.vanguard = null; if (S.col) S.col.q = 0; } return; }   /* he fell on the road: nobody is left to send them */
   if (!v) { if (z.come) bnAtTown(z); return; }
@@ -72,9 +72,17 @@ function bnTake(z, b) {
   bnLeave(z); S.mobLeft = 0; S.calmUntil = S.day + 6 / 24;
 }
 function bnLeave(z) { const p = S.mobAt || spawnPoint(); z.mode = 'zleave'; z.retreat = true; z.siege = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(Math.round(p[0]), Math.round(p[1])); }
-function bnWalkOff(z, d) {   /* zai0, 'zleave': he walks all the way to the edge of the map, limping or not, and breaks out if the fence is whole again; before, a slow or crowded one counted as stuck and was gone in plain sight. False: he is there (or it has taken him most of a day) */
-  z.off = (z.off || 0) + 1; if (!z.leaveTo || dist(z.w, z.leaveTo) < 1.4 || z.off > 9000) return false;
-  zMarchStep(z, z.leaveTo, d.chase * (isNight() ? 1 : 1 / DAY_SLOW)); return true;   /* daylight does not hold a leaving boss back: at half speed and limping he was in town till the evening */
+function bnWayOut(z) {   /* the edge of the map with the shortest walk from where he is: from the middle of town his own road can be the long way round the fence */
+  const t = tileOf(z.w), X = Math.max(0, Math.min(COLS - 1, t.x)), Y = Math.max(0, Math.min(ROWS - 1, t.y)); let best = null, bl = 1e9;
+  for (const [ex, ey, dx, dy] of [[X, 0, 1, 0], [X, ROWS - 1, 1, 0], [0, Y, 0, 1], [COLS - 1, Y, 0, 1]]) for (let k = 0; k < 24; k++) {   /* the open tile of that side nearest to him */
+    const o = (k + 1 >> 1) * (k % 2 ? 1 : -1), x = ex + dx * o, y = ey + dy * o; if (!Wd.inMap(x, y) || !bnOpen(x, y)) continue;
+    const p = Wd.findPath(world, t, { x, y }, true, 160); if (p && p.length < bl) { bl = p.length; best = tc(x, y); } break; }
+  return best;
+}
+function bnWalkOff(z, d) {   /* zai0, 'zleave': he walks all the way to the edge of the map, limping or not, and breaks out if the fence is whole again; before, a slow or crowded one counted as stuck and was gone in plain sight. False: he is there, or it has taken him too long (BN.off) */
+  if (!z.off) z.leaveTo = bnWayOut(z) || z.leaveTo;
+  z.off = (z.off || 0) + 1; if (!z.leaveTo || dist(z.w, z.leaveTo) < 1.4) return false; if (z.off > BN.off) { z.leaveTo = { ...z.w }; return false; }
+  zMarchStep(z, z.leaveTo, d.chase * (z.loot ? BN.stride : BN.flee) * (isNight() ? 1 : 1 / DAY_SLOW)); return true;   /* daylight does not hold a leaving boss back: at half speed and limping he was in town till the evening */
 }
 function bnFell(z) {   /* bossDown: he drops what he was carrying off, and the morning report says so */
   if (!z.lead) return; if (z.loot) { S.food += z.loot.food; S.mat += z.loot.mat; if (z.loot.food) flow('food', 'The boss', z.loot.food); if (z.loot.mat) flow('mat', 'The boss', z.loot.mat); floats.push({ w: { ...z.w }, t: 'the stores are back', col: '#C6FF4D', a: 120, big: true }); z.loot = null; }

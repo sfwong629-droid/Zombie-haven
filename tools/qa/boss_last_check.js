@@ -13,7 +13,7 @@ const Q = require('./lib');
     start(); out.mob = ZH.bossMob(); out.first = mobs().length + (S.col ? S.col.q : 0); out.boss0 = !!boss(); out.left0 = S.vanguard ? S.vanguard.left : -1;
     const z = boss(); let before = null; run(600, 21, () => { if (!z.held) before = S.vanguard.left; return z.held; }); out.held = !!z.held; out.gap = ZH.fenceGap(z.w); out.leftBefore = before;
     const at = { ...z.w }; run(150, 21, () => false); out.moved = Math.hypot(z.w.x - at.x, z.w.y - at.y); out.leftAfterRoar = S.vanguard ? S.vanguard.left : -1; out.standing = mobs().length;
-    S.kills = (S.kills || 0) + Math.ceil(out.mob / 3); ZH.step(2); out.comes = !!z.come; out.vanAfter = !!S.vanguard; out.mobLeft = S.mobLeft; out.q = S.col ? S.col.q : 0; out.bossOn = S.bossOn != null;
+    { let k = Math.ceil(out.mob / 3); for (const q of S.z) if (q.mob && q.hp > 0 && k-- > 0) q.hp = 0; S.z = S.z.filter((q) => q.hp > 0); } ZH.step(25); out.comes = !!z.come; out.vanAfter = !!S.vanguard; out.mobLeft = S.mobLeft; out.q = S.col ? S.col.q : 0; out.bossOn = S.bossOn != null;
     const n0 = mobs().length; run(60, 22, () => false); out.more = mobs().length - n0;
     /* 4. he falls: the horde breaks */
     S.bossKills = (S.bossKills || 0) + 1; for (const q of S.z) if (q.boss) q.hp = 0; S.z = S.z.filter((q) => q.hp > 0 || q.boss); ZH.step(40); out.mobAfterKill = mobs().length; out.bossOnAfter = S.bossOn != null;
