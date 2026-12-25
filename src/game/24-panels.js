@@ -81,16 +81,16 @@ const BFOLD = [['shelter', 'Shelter', ['hq', 'tent', 'bonfire', 'medic', 'crates
   ['defend', 'Defence', ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
   ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio']],
   ['fun', 'Fun & training', ['lounge', 'kennel', 'gym', 'library', 'school', 'range', 'track', 'sparring']]];
-function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by */
+function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by. The picture is only drawn when asked for: a list of 55 to pick six from froze a phone (24 Dec) */
   const pp = (key, fb) => { const u = window.ZH3D && ZH3D.ready && ZH3D.pthumb && ZH3D.pthumb(key, 208, 156); return u ? `<img src="${u}" alt="">` : fb; }, ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 30) : '');
   if (lesHid(k)) return null;   /* 23 Dec: taught by a lesson that hasn't come yet */
-  if (k === 'road') return { k, name: 'Road', pic: pp('road', ic('road')), cost: '⚙ ' + Wd.ROAD_COST, lock: '', have: 0, attr: 'data-tool="road"' };
-  if (k === 'post') return { k, name: 'Guard Post', pic: pp('post', ic('post')), cost: '⚙ ' + POST_COST, lock: '', have: gpList().length, max: postMax(), attr: 'data-tool="post"' };
-  if (k === 'outpost') return { k, name: OP_DEF.name, pic: pp('outpost', ic('wall')), cost: costShort(bCost(OP_DEF)), lock: opLock(), have: opList().length, max: opMax(), attr: 'data-tool="outpost"' };
-  if (k.startsWith('trap:')) { const t = k.slice(5), td = TRAP_DEFS[t]; return { k, name: td.name, pic: pp(k, td.icon), cost: costShort(bCost(td)), lock: trapOpen(td) ? '' : 'Level ' + trapLvl(td), have: 0, attr: `data-trap="${t}"` }; }
-  if (k.startsWith('wall:')) { const t = k.slice(5), wd = Wd.WALL_DEFS[t]; return { k, name: wd.name, pic: pp(k, ic(t === 'gate' ? 'door' : t === 'metal' ? 'wall' : 'wood')), cost: costShort(bCost(wd)), lock: (wd.need || 1) > (S.lvl || 1) ? 'Level ' + wd.need : (wd.tier || 1) > hqTier() ? hqName(wd.tier) : S.rank < wd.rank ? 'Level ' + lvlOfRank(wd.rank) : '', have: 0, attr: `data-wall="${t}"` }; }
-  const d = DEFS[k]; if (!d || (d.hidden && !(k === 'hq' && campOpen()))) return null; const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(k, 208, 156);
-  return { k, name: d.name, pic: u ? `<img src="${u}" alt="">` : '', cost: costShort(bCost(d)), lock: buildLock(k).replace('Research: ', '').replace(/^Needs /, ''), have: bOf(k).length, attr: `data-b="${k}"`, b: true };
+  if (k === 'road') return { k, name: 'Road', get pic() { return pp('road', ic('road')); }, cost: '⚙ ' + Wd.ROAD_COST, lock: '', have: 0, attr: 'data-tool="road"' };
+  if (k === 'post') return { k, name: 'Guard Post', get pic() { return pp('post', ic('post')); }, cost: '⚙ ' + POST_COST, lock: '', have: gpList().length, max: postMax(), attr: 'data-tool="post"' };
+  if (k === 'outpost') return { k, name: OP_DEF.name, get pic() { return pp('outpost', ic('wall')); }, cost: costShort(bCost(OP_DEF)), lock: opLock(), have: opList().length, max: opMax(), attr: 'data-tool="outpost"' };
+  if (k.startsWith('trap:')) { const t = k.slice(5), td = TRAP_DEFS[t]; return { k, name: td.name, get pic() { return pp(k, td.icon); }, cost: costShort(bCost(td)), lock: trapOpen(td) ? '' : 'Level ' + trapLvl(td), have: 0, attr: `data-trap="${t}"` }; }
+  if (k.startsWith('wall:')) { const t = k.slice(5), wd = Wd.WALL_DEFS[t]; return { k, name: wd.name, get pic() { return pp(k, ic(t === 'gate' ? 'door' : t === 'metal' ? 'wall' : 'wood')); }, cost: costShort(bCost(wd)), lock: (wd.need || 1) > (S.lvl || 1) ? 'Level ' + wd.need : (wd.tier || 1) > hqTier() ? hqName(wd.tier) : S.rank < wd.rank ? 'Level ' + lvlOfRank(wd.rank) : '', have: 0, attr: `data-wall="${t}"` }; }
+  const d = DEFS[k]; if (!d || (d.hidden && !(k === 'hq' && campOpen()))) return null;
+  return { k, name: d.name, get pic() { const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(k, 208, 156); return u ? `<img src="${u}" alt="">` : ''; }, cost: costShort(bCost(d)), lock: buildLock(k).replace('Research: ', '').replace(/^Needs /, ''), have: bOf(k).length, attr: `data-b="${k}"`, b: true };
 }
 function bSuggest() {   /* up to six: the building the current goal names (ringed), then open buildings the town has none of */
   const o = currentObjective(), all = BFOLD.flatMap((f) => f[2]).map(bItem).filter((x) => x && x.b && !x.lock), txt = o ? (o.desc || '') + ' ' + (o.name || '') : '';
@@ -292,9 +292,9 @@ const FX_TEXT = { cook: 'Cooking at a kitchen: meals fill 25% more', medic: 'Tre
 
 function statsHtml(u) {
   const rows = ['str', 'agi', 'int', 'end', 'per', 'cha'].map((k) => { const base = (u.st && u.st[k]) || 5, tot = stat(u, k), main = (JOB_STATS[u.job] || []).includes(k);
-    return `<div class="statC${main ? ' main' : ''}">${SI(k)}<b>${tot}</b>${tot !== base ? `<small>${tot > base ? '+' : ''}${tot - base}</small>` : ''}</div>`; }).join('');
+    return `<div class="statC${main ? ' main' : ''}">${SI(k)}${phoneOn() ? `<em class="stN">${SI_LABEL[k]}</em>` : ''}<b>${tot}</b>${tot !== base ? `<small>${tot > base ? '+' : ''}${tot - base}</small>` : ''}</div>`; }).join('');
   const w = weaponOf(u), dmg = Math.round(4 + w.atk * .55 + (w.ranged ? stat(u, 'per') : stat(u, 'str')) * .6 + (professions[u.job]?.combat || 0) + skillDmg(u));
-  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ <b>${dmg}</b></span><span>🛡 <b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">gold = ${u.job} stats</span></div>`;
+  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ ${phoneOn() ? 'Damage ' : ''}<b>${dmg}</b></span><span>🛡 ${phoneOn() ? 'Armor ' : ''}<b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">${phoneOn() ? `gold = ${u.job}` : `gold = ${u.job} stats`}</span></div>`;
 }
 function gearHtml(u, picking) {
   if (picking) {
@@ -486,6 +486,7 @@ let jTab = 'people';
 /* 3D.358 (owner, 24 Nov, W249: "do next screen"; W270: less reading): Jobs in the phone look. People: who can be promoted first, then everyone under
    their job, one line each (name, level, Specialist or Hybrid icon). Workplaces: a staffed bar and one Fill button, then Empty and Staffed lists,
    a second line only when something is wrong (no one free, wrong job). The rules are behind "How it works ›". Same ids as the old screen. */
+let wpOpen = {};   /* the ×n rows left open, so coming back from a building keeps your place */
 function jobsPhone(back, bk) {
   const ch = `<i class="phChv">${phG('ch', 14)}</i>`, sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => `<div class="phCard">${x}</div>`;
   const slots = slotBs(), emp = slots.filter((b) => !b.staff).length;
@@ -494,26 +495,27 @@ function jobsPhone(back, bk) {
     const L = slots.slice().sort((x, y) => DEFS[x.type].name.localeCompare(DEFS[y.type].name)), E = L.filter((b) => !b.staff), F = L.filter((b) => b.staff);
     const canFill = E.some((b) => freeFor(STAFF_JOBS[DEFS[b.type].fam] || []).length || (FAMRES(DEFS[b.type].fam) && freeFor(['Civilian']).length));
     const th = (b) => `<span class="th">${bImg(b.type, 46, 40)}</span>`;
-    const eRow = (b) => { const jobs = STAFF_JOBS[DEFS[b.type].fam] || [], fr = freeFor(jobs).length;
-      return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>`; };
+    const eGrp = [...E.reduce((m, b) => { const k = b.type + (b.noStaff ? '-' : ''); (m.get(k) || m.set(k, []).get(k)).push(b); return m; }, new Map()).values()];   /* five empty barrels are one row, ×5; a tap lists them in place */
+    const eRow = ([b, ...rest]) => { const n = rest.length + 1, fold = n > 1 && b.type + (b.noStaff ? '-' : ''); const jobs = STAFF_JOBS[DEFS[b.type].fam] || [], fr = freeFor(jobs).length;
+      return `<div class="phR tall" ${fold ? `data-wpg="${fold}" aria-expanded="${!!wpOpen[fold]}"` : `data-wp="${world.buildings.indexOf(b)}"`} role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}${n > 1 ? ` <span class="n">×${n}</span>` : ''}</b>${fr ? '' : `<small class="bad">No free ${jobs.join(' or ')}</small>`}</span><span class="v">${b.noStaff ? 'Off' : fr ? `${fr} free` : ''}</span>${ch}</div>${fold ? `<div class="wpIn"${wpOpen[fold] ? '' : ' hidden'}>${[b, ...rest].map((q, i) => `<div class="phR" data-wp="${world.buildings.indexOf(q)}" role="button"><span class="k">${esc(DEFS[q.type].name)} ${i + 1}</span><span class="v"></span>${ch}</div>`).join('')}</div>` : ''}`; };
     const fRow = (b) => { const f = fitOf(b, b.staff);
       return `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${f === 'wrong' ? `<small class="bad">Wrong job: slower</small>` : ''}</span><span class="v">${esc(b.staff.name)}</span>${ch}</div>`; };
     const DL = world.buildings.filter((b) => isDaily(b) && !b.burnt).sort((x, y) => checkOk(x) - checkOk(y) || DEFS[x.type].name.localeCompare(DEFS[y.type].name));
     const pct = L.length ? Math.round(F.length / L.length * 100) : 0;
     h += grp(`<div class="phR phBar"><b>Staffed</b><span class="phBarT"><i style="width:${pct}%;background:${emp ? '#f0a24a' : '#7fd6a8'}"></i></span><em>${F.length} of ${L.length}</em></div>`)
       + (emp ? (canFill ? `<button class="act go phWide" id="wpFill">Fill ${emp} empty</button>` : '') : '')
-      + (L.length ? (E.length ? sec('Empty') + grp(E.map(eRow).join('')) : '') + (F.length ? sec('Staffed') + grp(F.map(fRow).join('')) : '') : `<div class="phFootN">No workplaces yet.</div>`)
+      + (L.length ? (E.length ? sec('Empty') + grp(eGrp.map(eRow).join('')) : '') + (F.length ? sec('Staffed') + grp(F.map(fRow).join('')) : '') : `<div class="phFootN">No workplaces yet.</div>`)
       + (DL.length ? sec('Daily checks') + grp(DL.map((b) => `<div class="phR tall" data-wp="${world.buildings.indexOf(b)}" role="button">${th(b)}<span class="tx"><b>${esc(DEFS[b.type].name)}</b>${checkOk(b) ? '' : `<small class="bad">Half output</small>`}</span><span class="v">${checker(b) ? esc(checker(b).name) : checkOk(b) ? 'Running' : 'Not checked'}</span>${ch}</div>`).join('')) : '')
       + sec('') + grp(`<div class="phR" id="jHow" role="button"><span class="k">How it works</span><span class="v"></span>${ch}</div>`)
       + `<div class="phHow" style="display:none">${grp(`<div class="phPad">Each workplace takes one worker. The right job: +50%. A Civilian: +25%. Anyone else: slower. Empty food, water, scrap, wood and stone buildings make half. Electric buildings need no worker, only a short check by a Mechanic once a day; without it they make half.</div>` + Object.entries(Object.entries(STAFF_JOBS).reduce((a, [f, js]) => { for (const j of js) (a[j] = a[j] || new Set()).add(f); return a; }, {})).map(([j, fs]) => `<div class="phR tall"><span class="tx"><b>${j}</b><small>${[...new Set([...fs].flatMap((f) => Object.values(DEFS).filter((d) => d.fam === f && d.slot).map((d) => d.name)))].join(', ')}</small></span></div>`).join(''))}</div>`;
   } else {
     const ready = (q) => { const sp = SPECS[q.job]; return (sp && !q.spec && !specWhy(q)) || (!q.hyb && hybOptions(q).some((hh) => !hybWhy(q, hh))); };
     const badge = (q) => { const hb = q.hyb && HYBRIDS.find((x) => x.k === q.hyb); return hb ? hb.icon : q.spec && SPECS[q.spec] ? SPECS[q.spec].icon : ''; };
-    const row = (q) => `<div class="phR tall" data-sv="${q.id}" role="button">${pplFace(q)}<span class="tx"><b>${esc(fullName(q))} <span class="n">${badge(q)}</span></b></span><span class="v">${ready(q) ? '<b class="go">Promote</b>' : 'Lv ' + q.l}</span>${ch}</div>`;
+    const row = (q) => `<div class="phR tall" data-sv="${q.id}" role="button">${pplFace(q)}<span class="tx"><b>${esc(fullName(q))} <span class="n">${badge(q)}</span></b></span><span class="v">${ready(q) ? '<b class="go">Promote</b>' : `${q.job} · ${q.l}`}</span>${ch}</div>`;
     const all = S.sv.slice().sort((a, b) => (b.l || 1) - (a.l || 1) || a.name.localeCompare(b.name)), R = all.filter(ready), jobs = [...new Set(all.map((q) => q.job))].sort();
     h += (specSlots() + hybSlots() ? grp(`<div class="phR"><span class="k">Specialists</span><span class="v">${specsUsed()} of ${specSlots()}</span></div>` + (hybSlots() ? `<div class="phR"><span class="k">Hybrids</span><span class="v">${hybsUsed()} of ${hybSlots()}</span></div>` : '')) : '')
       + (R.length ? sec('Ready to promote') + grp(R.map(row).join('')) : '')
-      + jobs.map((j) => sec(j) + grp(all.filter((q) => q.job === j && !R.includes(q)).map(row).join(''))).filter((x) => !x.endsWith('<div class="phCard"></div>')).join('')
+      + (R.length < all.length ? sec('Job and level') + grp(jobs.map((j) => all.filter((q) => q.job === j && !R.includes(q)).map(row).join('')).join('')) : '')   /* one list in the order of the jobs: most jobs have one or two people, so a heading each made it twice as long */
       + sec('') + grp(`<div class="phR" id="jHow" role="button"><span class="k">How it works</span><span class="v"></span>${ch}</div>`)
       + `<div class="phHow" style="display:none">${sec('Specialists · Haven level 4 · job level 5 · ' + costShort(SPEC_COST))}${grp(Object.entries(SPECS).map(([j, sp]) => `<div class="phR tall"><span class="tx"><b>${sp.icon} ${sp.name}</b><small>${j}: ${sp.desc}</small></span></div>`).join(''))}${sec('Hybrids · Haven level 9 · level 10 in two jobs · ' + costShort(HYB_COST))}${grp(HYBRIDS.map((x) => `<div class="phR tall"><span class="tx"><b>${x.icon} ${x.name}</b><small>${x.a} + ${x.b}: ${x.desc}</small></span></div>`).join(''))}</div>`;
   }
@@ -521,6 +523,7 @@ function jobsPhone(back, bk) {
   $('ib').querySelectorAll('[data-tab]').forEach((x) => { x.onclick = () => showJobs(back, x.dataset.tab); });
   { const f = $('wpFill'); if (f) f.onclick = () => { fillSlots(); showJobs(back, 'work'); }; }
   { const w = $('jHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; w.classList.toggle('open', o); if (o) hw.scrollIntoView({ block: 'nearest' }); }; }
+  $('ib').querySelectorAll('[data-wpg]').forEach((el) => { el.onclick = () => { const x = el.nextElementSibling; wpOpen[el.dataset.wpg] = x.hidden; x.hidden = !x.hidden; el.setAttribute('aria-expanded', !x.hidden); }; });
   $('ib').querySelectorAll('[data-wp]').forEach((el) => { el.onclick = () => { const b = world.buildings[+el.dataset.wp]; if (b) { showBuildingInfo(b); panelBack = () => showJobs(back, 'work'); $('pBack').style.display = 'block'; } }; });
   $('ib').querySelectorAll('[data-sv]').forEach((el) => { el.onclick = () => { const q = S.sv.find((x) => x.id === +el.dataset.sv); if (q) { uTab = 'skills'; unitPanel(q); panelBack = () => showJobs(back); $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Jobs'; } }; });
 }
