@@ -2,7 +2,7 @@
 // St. Mary's: Lena goes, her call rings, her question follows; "Come with us" brings seven as beds allow (a nurse, two too ill to work, medicine each
 // week); "Stay" costs a crate of medicine and patches a squad up on its way home. No server needed. Exit 0 ok, 1 a check failed.
 const Q = require('./sh_lib');
-(async () => { const b = await Q.launch(); const p = await Q.open(b, { expose: 's3Hour, s3Clinic, s3Work, slSlow, SL_ASK, SCENES, scStore, chose, choose, newRoom, mk', look: 'phone' }); await Q.newGame(p); const bad = [], ok = (c, m) => { if (!c) bad.push(m); };
+(async () => { const b = await Q.launch(); const p = await Q.open(b, { expose: 's3Hour, s3Clinic, s3Work, slSlow, SL_ASK, SCENES, scStore, chose, choose, newRoom, mk, fac', look: 'phone' }); await Q.newGame(p); const bad = [], ok = (c, m) => { if (!c) bad.push(m); };
   await p.waitForTimeout(1200); await Q.clearCards(p);
   const h = await p.evaluate(async () => { const S = ZH.S, o = {}, C = ZH.scStore(); S.lvl = 9; S.stage = 2; S.hour = 9; S.z = []; while (S.sv.filter((x) => x.hp > 0).length < 5) S.sv.push(ZH.mk('Extra' + S.sv.length, 'Guard', 2, 0, 0, S.sv.length)); for (const q of S.sv) { q.hp = q.max; q.mode = 'free'; q.errand = null; q.carrying = null; } S.errands = [];
     ZH.SCENES.stmarys.end(); const e = (S.errands || []).find((x) => x.kind === 'stmarys'); o.errand = !!e; o.go = C.go && C.go.st; if (!e) return o; o.lena = S.sv.find((q) => q.errand === e.id).name; e.phase = 'away'; e.until = 1e12; ZH.s3Hour(); o.ring = !!document.getElementById('lvBox'); if (!o.ring) return o;
@@ -15,6 +15,11 @@ const Q = require('./sh_lib');
   await Q.clearCards(p);
   const s = await p.evaluate(() => { const S = ZH.S, o = {}; S.meds = 3; const A = ZH.SL_ASK.stmarys(); o.need = A.opts[1].need && A.opts[1].need.meds; S.meds = 8; A.opts[1].fn(); o.meds = S.meds; ZH.choose('stmarys', 'stay'); const q = S.sv[0]; q.hp = Math.round(q.max * .4); const h0 = q.hp; ZH.s3Clinic({ members: [{ id: q.id }] }); o.heal = (q.hp - h0) / q.max; return o; });
   console.log('stay:', JSON.stringify(s)); ok(s.need === 5 && s.meds === 3, 'Stay does not cost a crate of medicine'); ok(s.heal > .28 && s.heal < .32, 'a squad is not patched up on its way home');
+  await Q.clearCards(p);
+  const l = await p.evaluate(() => { const S = ZH.S, o = {}, C = ZH.scStore(); S.lvl = 13; S.hour = 10; C.done.barrel = S.day - 1; delete C.sd; const F = ZH.fac('helix'); F.met = true; F.att = 0; while (S.sv.length < 8) S.sv.push(ZH.mk('Towns' + S.sv.length, 'Farmer', 2, 0, 0, S.sv.length)); for (const q of S.sv) q.mode = 'free';
+    o.when = ZH.SCENES.leak.when(); ZH.choose('voss', 'give'); o.gave = ZH.SCENES.leak.when(); ZH.choose('voss', 'refuse'); o.lines = ZH.SCENES.leak.L.length; ZH.SCENES.leak.end(); const who = S.sv.find((q) => q.id === C.leak); o.who = who && who.name; o.founder = /^(Marcus|Lena|Amy|Ben)/.test(o.who || '');
+    const n0 = S.sv.length; let A = ZH.SL_ASK.leak(); o.lose = A.opts[0].lose; A.opts[1].fn(); o.kept = S.sv.length === n0 && who.leak === 1; o.low = C.leakLow - S.day; A.opts[0].fn(); o.left = n0 - S.sv.length; return o; });
+  console.log('leak:', JSON.stringify(l)); ok(l.when && !l.gave && l.lines === 2 && l.who && !l.founder, 'the leak does not come to a town that refused Voss, or comes to one that gave the blood, or names a founder'); ok(l.kept && l.low === 3 && l.left === 1 && new RegExp(l.who).test(l.lose), 'the leak\'s answers do not keep or lose that survivor');
   if (p.errs.length) { console.log('page errors:', p.errs.slice(0, 5)); bad.push('page errors'); }
   console.log(bad.length ? 'FAIL:\n  ' + bad.join('\n  ') : "ok: St. Mary's plays as a trip, a call and one choice, and each answer does what its card says"); await b.close(); process.exit(bad.length ? 1 : 0);
 })();

@@ -43,4 +43,16 @@ function s3Clinic(t) {   /* from the trip home: the squad was patched up at St. 
   if (chose('stmarys') !== 'stay' || !t || !t.members) return; let n = 0; for (const m of t.members) { const q = S.sv.find((x) => x.id === m.id); if (q && q.hp > 0 && q.hp < q.max) { q.hp = Math.min(q.max, q.hp + Math.round(q.max * S3_PATCH)); n++; } }
   if (n) say("The squad was patched up at St. Mary's on the way home.", true);
 }
-function s3Hour() { const C = scStore(); s3Go(C); if (C.s3q) s3Join(C); s3MaryHour(C); }
+/* ---- level 13: the leak. Somebody in town has been texting Helix where the barrel is. No leak if the town gave Voss the blood. The raid night
+   that follows is the factions build's; it reads chose('leak') ('leave' | 'stay') ---- */
+function s3LeakWho() { const f = new Set(Object.keys(HV_CAST)), par = new Set((S.kids || []).flatMap((k) => k.parents || []));
+  return S.sv.filter((q) => q.hp > 0 && !f.has(q.name.split(' ')[0]) && !q.immune && !q.denny && !q.frail && q.name !== 'Jo Mercer' && !q.partner && !par.has(q.id) && !par.has(q.name) && !['down', 'hospital', 'away', 'errand'].includes(q.mode)).sort((a, b) => (a.sat || 0) - (b.sat || 0))[0] || null; }
+const s3Leak = () => S.sv.find((q) => q.id === S.sc.leak && q.hp > 0) || null;
+slScene('leak', [13, 20], () => { const F = (S.fac || {}).helix; return !!(slDone('barrel') && S.day > slDone('barrel') && F && F.met && facOk('helix') && !F.ally && chose('voss') !== 'give' && S.sv.length > 6 && slDay(9, 18) && s3LeakWho()); },
+  () => { const q = s3LeakWho(), n = q ? q.name.split(' ')[0] : 'Someone'; return [['say', 'Lena', 'somebody in this town has been texting the white vans where the barrel is'], ['say', n, 'Twenty years I ate it. Twenty. They said their treatment would fix me. They said it would fix me.']]; },
+  { key: ['Lena'], end: () => { const q = s3LeakWho(); if (q) { S.sc.leak = q.id; slAsk('leak'); } } });
+SL_ASK.leak = () => { const q = s3Leak(), n = q ? q.name : 'They'; return { who: hvBy('Amy'), lines: [[hvBy('Amy'), "They're scared of what's in them. I was too, for a year. It's your town."]], opts: [
+  { id: 'leave', label: 'They leave tonight', gain: 'Mood goes up. No risk', lose: q ? `You lose ${n}` : 'You lose that survivor', fn: () => { const x = s3Leak(); if (x) { S.sv = S.sv.filter((v) => v !== x); if (x.post) releasePost(x.post); for (const b of world.buildings) if (b.staff === x) b.staff = null; for (const sl of SLOTS) { const id = x.eq && x.eq[sl]; if (id && id !== 'pipe') stashAdd(id); } if (x.pet) { (S.pets = S.pets || []).push(x.pet); x.pet = null; } S.left = (S.left || 0) + 1; goneAdd(x); logEvent(`${x.name} left the Haven that night.`, 'important'); } for (const v of S.sv) moodAdd(v, 5, 'the town is safe again'); } },
+  { id: 'stay', label: 'They stay, and text what we tell them', gain: `You keep ${q ? n : 'them'}, with a jar a day like Marcus. They send Helix to the wrong building`, lose: 'Mood drops for some days', fn: () => { const x = s3Leak(); if (x && S.fl && (S.pickles || 0) >= 1) x.jar = true; if (x) x.leak = 1; S.sc.leakLow = S.day + 3; for (const v of S.sv) moodAdd(v, -4, 'the one who texted Helix stays'); } }] }; };
+function s3Hour() { const C = scStore(); s3Go(C); if (C.s3q) s3Join(C); s3MaryHour(C);
+  if (C.leakLow && S.hour === 9) { if (S.day >= C.leakLow) delete C.leakLow; else for (const v of S.sv) moodAdd(v, -3, 'the one who texted Helix stays'); } }
