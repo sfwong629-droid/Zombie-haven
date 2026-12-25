@@ -8,7 +8,7 @@ const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: med
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
 let SLOT = 1; try { SLOT = Math.min(3, Math.max(1, +(sessionStorage.getItem('zhSlot') || localStorage.getItem('zhSlot')) || 1)); } catch (e) { /* storage blocked */ }   /* 3D.484 bug B51: this tab's own town first (sessionStorage is per tab and survives a reload); with two tabs open, reloading one opened the other's town, the last one saved */
-let titleOn = false; const SAVE_KEY = SLOT_KEYS[SLOT - 1], SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut', 'bld', 'shlab'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), BLD = QS.has('bld'), SHLAB = QS.has('shlab') || !!window.ZH_SHLAB, ZOO = QS.has('zoo') || GEAR || SVT || BLD || QS.has('shlab');   /* 3D.580 ?shlab = Stronghold test (owner, 19 Dec: "do a stronghold test app... I don't want to mix it into the actual game"): the new stronghold play lives only there */   /* ?bld = Building test (owner, 18 Dec) */   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
+let titleOn = false, SAVE_KEY = SLOT_KEYS[SLOT - 1];   /* 25 Dec: both change once, when the title's page becomes the opening (stageHere, 27-test-pages-title-backups.js) */ const SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut', 'bld', 'shlab'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), BLD = QS.has('bld'), SHLAB = QS.has('shlab') || !!window.ZH_SHLAB, ZOO = QS.has('zoo') || GEAR || SVT || BLD || QS.has('shlab');   /* 3D.580 ?shlab = Stronghold test (owner, 19 Dec: "do a stronghold test app... I don't want to mix it into the actual game"): the new stronghold play lives only there */   /* ?bld = Building test (owner, 18 Dec) */   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
 /* V2.42 save safety: a day backup per slot (<key>_bak), a copy of a save that would not load (<key>_bad), a session id so a second tab on the same slot is noticed */
 const BAK = (k) => k + '_bak', BAD = (k) => k + '_bad', SID = Math.random().toString(36).slice(2, 10);
 let saveBlocked = '', saveErr = '', loadedFrom = '';
@@ -9283,7 +9283,7 @@ function levelHtmlOld(c) {   /* the looks before the phone look: the same, as ca
     + `<div class="conds"><div class="ctitle">Must do</div>${mustRows(c).map((r) => row(r, r.pay)).join('')}</div><div class="conds"><div class="ctitle">${deedHead(q.to)}</div>${deedRows().map((r) => row(r, D)).join('')}</div>`;
 }
 /* ---------------- save / load / migration ---------------- */
-const SKIP = new Set(['gateW', 'gateT', 'gateGo', 'gateNo', 'gateSaid', 'shutG', 'shutN', 'opOn', 'opSeen', 'opHot', 'opNo', 'opGo', 'chP', 'cmd', 'fixW', 'fixWAt', 'skipZ', 'sentZ', 'noReach', 'noWork', 'fixB', 'order', 'moveTo', 'para', 'aidTo', 'aidBy', 'aidT', 'comboZ', 'comboQ', 'comboStep', 'reloadT', 'avoid', 'visits', 'stays', 'emo', 'chatWith', 'chatLines', 'chatStep', 'chatT', 'faceW', 'fire', 'helpAt', 'helpT', '_lastKills', 'lootId', '_lvT', '_ghost', '_ghostHold', 'post', 'target', 'facility', 'rescuer', 'rescuing', 'carrying', 'path', 'pathGoal', 'pathVer', 'lastFacility', 'moving', 'stuck', 'lastD', 'hideAt', 'fireAt', 'careAt', 'fixB', 'careTo', 'arrG', 'prog', 'nearT', 'talk', 'talkBy']);   /* 3D.58: fixB (a building) broke saves while someone was repairing */   /* V2.36: hideAt / fireAt are building links too: saving while someone hid in a staffed building failed silently */
+const SKIP = new Set(['act', 'actAt', 'actN', 'gateW', 'gateT', 'gateGo', 'gateNo', 'gateSaid', 'shutG', 'shutN', 'opOn', 'opSeen', 'opHot', 'opNo', 'opGo', 'chP', 'cmd', 'fixW', 'fixWAt', 'skipZ', 'sentZ', 'noReach', 'noWork', 'fixB', 'order', 'moveTo', 'para', 'aidTo', 'aidBy', 'aidT', 'comboZ', 'comboQ', 'comboStep', 'reloadT', 'avoid', 'visits', 'stays', 'emo', 'chatWith', 'chatLines', 'chatStep', 'chatT', 'faceW', 'fire', 'helpAt', 'helpT', '_lastKills', 'lootId', '_lvT', '_ghost', '_ghostHold', 'post', 'target', 'facility', 'rescuer', 'rescuing', 'carrying', 'path', 'pathGoal', 'pathVer', 'lastFacility', 'moving', 'stuck', 'lastD', 'hideAt', 'fireAt', 'careAt', 'fixB', 'careTo', 'arrG', 'prog', 'nearT', 'talk', 'talkBy']);   /* 3D.58: fixB (a building) broke saves while someone was repairing */   /* V2.36: hideAt / fireAt are building links too: saving while someone hid in a staffed building failed silently */
 /* Overnight bug hunt, 20 Dec: what a building holds was lost at every load: an upgrade under way and what had been carried to it (b.upg), its
    damage (b.hp: a reload repaired it), who lives in it (b.res) or owns it (b.owner, a House), a Garden Plot's herbs, "Nobody works here"
    (noStaff, manual), and its tray of goods (bonus). bKeep copies them both ways; a building lifted for a move (moving) is saved at its old place.
@@ -14586,7 +14586,7 @@ function sceneUi(D) {
 #cutBox .ocCard{position:absolute;left:0;right:0;top:20%;text-align:center;color:#fff;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.8);opacity:0;animation:ocCard var(--d,4.2s) ease both}#cutBox .ocCard b{display:block;font:800 30px/1.1 Manrope,system-ui,sans-serif;letter-spacing:.05em}#cutBox .ocCard span{display:block;margin-top:8px;font:700 15px/1.3 Manrope,system-ui,sans-serif;color:#f3e6c8}@keyframes ocCard{0%{opacity:0}14%{opacity:1}80%{opacity:1}100%{opacity:0}}
 #cutBox .ocNote{position:absolute;left:14px;right:14px;top:calc(18% + env(safe-area-inset-top,0px));display:flex;gap:11px;align-items:center;padding:12px 14px;border-radius:20px;background:rgba(240,240,243,.95);color:#16181b;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:ocNote .35s ease-out,scShake .5s linear .35s 2;pointer-events:none;font-family:-apple-system,system-ui,sans-serif}#cutBox .ocNote i{flex:0 0 40px;height:40px;border-radius:50%;background:#d9483b;color:#fff;display:grid;place-items:center;font:700 19px system-ui;font-style:normal}#cutBox .ocNote small{display:block;font-size:12px;color:#5d646b}#cutBox .ocNote b{display:block;font-size:16px;line-height:1.25}#cutBox .ocNote em{font-style:normal;font-size:15px}@keyframes ocNote{from{transform:translateY(-40px);opacity:0}}@keyframes scShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}\n#cutBox .bar{transition:height .45s}#cutBox.play .bar{height:0!important}#cutBox.play .scBub{display:none!important}#cutBox .scPl{position:absolute;inset:0;touch-action:none;font-family:Manrope,system-ui,sans-serif}
 #cutBox .scHc{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));padding:10px 14px 12px;border-radius:22px;background:#fdfdf8;color:#1b2227;box-shadow:0 8px 24px rgba(0,0,0,.35)}#cutBox .scHc .lsTop{display:flex;gap:9px;align-items:center;font:700 14px/1.25 Manrope,system-ui,sans-serif;color:#4a5359}#cutBox .scHc .lsTop>:first-child{flex:none}#cutBox .scDo{display:block;margin-top:6px;font:800 19px/1.2 Manrope,system-ui,sans-serif}
-#cutBox.play .skip{top:auto;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:5}#cutBox .scRing{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:4px solid #C6FF4D;border-radius:50%;box-sizing:border-box;box-shadow:0 0 14px rgba(198,255,77,.6);animation:scPulse 1s ease-in-out infinite;pointer-events:none}#cutBox .scRing.set{border-color:#ff6b5e;box-shadow:0 0 14px rgba(255,107,94,.6);animation:none}@keyframes scPulse{50%{transform:scale(1.14)}}
+#cutBox.play .skip{top:auto;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:5}#cutBox .scRing{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:4px solid #C6FF4D;border-radius:50%;box-sizing:border-box;box-shadow:0 0 14px rgba(198,255,77,.6);animation:scPulse 1s ease-in-out infinite;pointer-events:none}#cutBox .scRing.set{border-color:#ff6b5e;box-shadow:0 0 14px rgba(255,107,94,.6);animation:none}#cutBox .scPop{position:absolute;width:0;height:0;pointer-events:none;z-index:4}#cutBox .scPop u{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;box-sizing:border-box;border:7px solid #fff;animation:scPopU .34s ease-out both}#cutBox .scPop i{position:absolute;left:0;top:0}#cutBox .scPop s{position:absolute;left:14px;top:-3px;width:26px;height:7px;border-radius:7px;background:#ffd23e;animation:scPopS .36s ease-out both}#cutBox .scPop.big u{width:120px;height:120px;margin:-60px 0 0 -60px;border-color:#C6FF4D}#cutBox .scPop.big s{background:#C6FF4D;width:34px}#cutBox .scPop.small{zoom:.6}#cutBox .scPop.dust u{width:44px;height:44px;margin:-22px 0 0 -22px;border-color:rgba(214,196,160,.75);border-width:4px}#cutBox .scPop b{position:absolute;left:0;top:-64px;transform:translateX(-50%);font:800 24px/1 Manrope,system-ui,sans-serif;color:#C6FF4D;text-shadow:0 2px 0 #16200a,0 0 8px #000;white-space:nowrap;animation:scPopB .6s ease-out both}#cutBox .scPk.up{animation:scUp .35s ease-out}@keyframes scUp{40%{transform:scale(1.12);background:#3f6a12}}@keyframes scPopU{from{transform:scale(.25);opacity:1}to{transform:scale(1);opacity:0}}@keyframes scPopS{from{transform:translateX(-6px) scaleX(.5);opacity:1}to{transform:translateX(24px);opacity:0}}@keyframes scPopB{0%{margin-top:16px;opacity:0}25%{margin-top:0;opacity:1}100%{margin-top:-22px;opacity:0}}@keyframes scPulse{50%{transform:scale(1.14)}}
 #cutBox .scPk{position:absolute;left:14px;bottom:calc(22px + env(safe-area-inset-bottom,0px));padding:12px 16px;border-radius:999px;background:rgba(16,22,28,.85);color:#fff;font:800 14px/1 Manrope,system-ui,sans-serif;white-space:nowrap}#cutBox .scPk span{display:inline-block;vertical-align:middle;width:84px;height:8px;margin-left:9px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}#cutBox .scPk span i{display:block;height:100%;width:0;background:#C6FF4D}
 #cutBox .scTr{position:absolute;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));padding:16px 14px 14px;border-radius:26px;background:rgba(16,22,28,.92);color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.45);animation:ocNote .35s ease-out}#cutBox .scTr h3{margin:0 0 9px 4px;font:800 21px/1.1 Manrope,system-ui,sans-serif}#cutBox .scIt{display:flex;align-items:center;gap:12px;min-height:62px;padding:5px 14px 5px 10px;margin-bottom:8px;border-radius:18px;background:rgba(255,255,255,.09)}#cutBox .scIt span{width:46px;height:46px}#cutBox .scIt b{flex:1;font:800 17px/1.2 Manrope,system-ui,sans-serif}#cutBox .scIt small{font:700 13px/1 Manrope,system-ui,sans-serif;color:#c3ccd3}#cutBox .scGo{width:100%;min-height:54px;margin-top:3px;border:0;border-radius:18px;background:#C6FF4D;color:#16200a;font:800 clamp(15px,4.4vw,17px)/1.2 Manrope,system-ui,sans-serif;padding:8px 10px}
 #cutBox .scCh .scQ{color:#fff;text-align:center;font:800 18px/1.2 Manrope,system-ui,sans-serif;text-shadow:0 2px 6px #000}#cutBox .scCh .scT{height:8px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}#cutBox .scCh .scT i{display:block;height:100%;background:#E5483A;transform-origin:left;animation:scT 12s linear both}@keyframes scT{to{transform:scaleX(0)}}@media (max-height:620px){#cutBox .scIt{min-height:48px;margin-bottom:6px}#cutBox .scIt span{width:38px;height:38px}#cutBox .scTr{padding:11px 12px}#cutBox .scTr h3{font-size:18px;margin-bottom:6px}}@media (min-width:520px){#cutBox .scHc,#cutBox .scTr,#cutBox .scCh{left:50%;right:auto;width:420px;margin-left:-210px}#cutBox .scPk{left:50%;margin-left:-270px}}@media (min-width:520px) and (max-height:520px){#cutBox .scHc{left:12px;width:230px;margin-left:0}#cutBox .scTr,#cutBox .scCh{left:auto;right:12px;margin-left:0;width:270px}#cutBox .scGo{font-size:15px;white-space:normal}#cutBox .scIt b{font-size:15px}#cutBox .scPk{left:14px;margin-left:0}}`; document.head.appendChild(st); }
@@ -14608,6 +14608,21 @@ function sceneShow() {   /* paint the current line in the look that is on */
 }
 function sceneClear(q, R, y0, x, w, hh) {   /* W326: the bubble goes above any other head it would cover (45 px at most), its tail pointing at the speaker */
   let up = 0; for (const o of S.sv.slice(0, 4).concat(S.cut.extras || [])) { if (o === q || !o.w) continue; let h = null; try { h = ZH3D.screenOf(o.w.x, o.w.y, o.mode === 'campfire' ? 1.0 : 1.3); } catch (e) { return 0; } if (!h) continue; const hx = R.left + h.x * R.width, hy = R.top + h.y * R.height; if (Math.abs(hx - x) < w / 2 + 6 && hy < y0 && hy > y0 - hh - 30) up = Math.max(up, y0 - hy); } return Math.min(45, up); }
+/* 25 Dec (owner: "All four of them were just staying there"): who does what while they talk. A line's a: is what its speaker does (ACTS in js/render3d.js; talk when it has none),
+   at: who or where they look; everyone else in the picture turns to the speaker, or does what the line's others: says. Between lines the ones at a fire warm their hands. */
+const scActor = (q, act, at) => { if (q.act !== act) q.actN = (q.actN || 0) + 1; q.act = act; q.actAt = at || null; };
+const scCast = (C) => S.sv.slice(0, 4).concat(C.extras || []);
+const scStill = (q) => q.mode === 'cutIdle' || q.mode === 'campfire';
+function scAct(C, L) {
+  const who = L && (L.q || sceneWho(L.who)), ot = (L && L.others) || {}, spot = (v) => (typeof v === 'string' ? sceneWho(v).w : v);
+  scCast(C).forEach((q, i) => { const n = q.cutName || q.name.split(' ')[0], run = q.moving || !scStill(q);
+    if (q === who) { const to = spot(L.at) || (S.sv.slice(0, 4).find((o) => o !== q && !o.moving && dist(o.w, q.w) < 5) || {}).w; scActor(q, run ? (L.shout && q.mode !== 'gather' ? 'shout' : 'look') : L.a || (L.shout ? 'shout' : 'talk'), run && q.mode === 'gather' ? null : to); return; }
+    if (q.mode === 'gather') return scActor(q, null); if (ot[n]) return scActor(q, ot[n], who && who.w);
+    if (who && dist(who.w, q.w) < 7) return scActor(q, run ? 'look' : 'listen', who.w);
+    scActor(q, q.mode === 'campfire' && i % 2 ? 'warm' : null); });
+}
+function scRest(C) { scCast(C).forEach((q, i) => { if (q.act !== 'scared' && q.act !== 'sad') scActor(q, q.mode === 'campfire' && i % 2 === 0 ? 'warm' : q.act === 'warm' ? 'warm' : null); }); }
+const scCalm = (C) => { for (const q of scCast(C)) { delete q.act; delete q.actAt; delete q.actN; } };   /* nothing of it goes into the town or its save */
 function sceneTick() {
   const C = S.cut, now = performance.now(), dt = Math.min(120, C.last ? now - C.last : 16); C.last = now; C.t += dt;
   if (C.camTo) { C.camK = Math.min(1, C.camK + dt / 1000 / C.camTo.move); const k = C.camTo.lin ? C.camK : C.camK * C.camK * (3 - 2 * C.camK), f = C.camFrom, o = C.camTo; C.cx = f.x + (o.x - f.x) * k; C.cy = f.y + (o.y - f.y) * k; C.cz = f.z + (o.z - f.z) * k; if (C.camK >= 1) C.camTo = null; centerOn(C.cx, C.cy, C.cz); }
@@ -14625,10 +14640,10 @@ function sceneTick() {
   C.cur = C.ev.shift(); if (!C.cur) { C.ph = 'out'; C.timer = C.then ? 200 : 700; const bx = document.getElementById('cutBox'); if (bx && !C.then) bx.classList.add('out'); sceneShow(); return; }
   const e = C.cur;
   if (e.k === 'cam') { const m = e.cam.move || 0; C.timer = 0; if (m <= 0) { C.camTo = null; C.cx = e.cam.x; C.cy = e.cam.y; C.cz = C.z0 * e.cam.z; centerOn(C.cx, C.cy, C.cz); if (e.cam.to) { C.camFrom = { x: C.cx, y: C.cy, z: C.cz }; C.camTo = { x: e.cam.to.x ?? C.cx, y: e.cam.to.y ?? C.cy, z: C.z0 * (e.cam.to.z || e.cam.z), move: e.cam.secs || 8, lin: 1 }; C.camK = 0; } } else { C.camFrom = { x: C.cx, y: C.cy, z: C.cz }; C.camTo = { x: e.cam.x, y: e.cam.y, z: C.z0 * e.cam.z, move: m }; C.camK = 0; } }
-  else if (e.k === 'wait') C.timer = e.ms; else if (e.k === 'black') { C.timer = e.ms; sceneBlack(e.on); }
+  else if (e.k === 'wait') { C.timer = e.ms; if (C.talked && e.ms > 600) { scRest(C); C.talked = 0; } } else if (e.k === 'black') { C.timer = e.ms; sceneBlack(e.on); }
   else if (e.k === 'play') { C.timer = 0; C.play = e.fn(C); }
   else if (e.k === 'choice') { C.timer = 12000; C.pickFn = cutChoice((k) => { if (S.cut !== C) return; C.pick = k; C.pickFn = null; C.cur = null; C.timer = 0; e.fn(C, k); }); }   /* no answer in 12 s: Keep running (below) */
-  else if (e.k === 'line') { C.typed = 0; C.timer = e.hold || cutRead(e.text) * (C.quick || 1); if (e.text) SFX('click'); }
+  else if (e.k === 'line') { if (e.text) { scAct(C, e); C.talked = 1; } C.typed = 0; C.timer = e.hold || cutRead(e.text) * (C.quick || 1); if (e.text) SFX('click'); }
   else if (e.k === 'do') { C.timer = 0; try { e.fn(C); } catch (er) { console.warn('scene do', er); } }
   sceneShow();
 }
@@ -14637,7 +14652,7 @@ function sceneEnd(skip) {
   if (skip && S.stageOpen) return openingToHello();   /* Skip in Acts 2 to 4: on to Hello */
   for (const w of C.zs || []) { const k = S.z.indexOf(w); if (k >= 0) S.z.splice(k, 1); }
   if (C.then && !skip) { const f = C.then; S.cut = null; f(C); return; }   /* the next act, without the bars going away */
-  crew.forEach((q, i) => { const b = C.back[i]; if (b) { q.w = b.w; q.pv = { ...b.w }; } q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.cutTag = null; });
+  scCalm(C); crew.forEach((q, i) => { const b = C.back[i]; if (b) { q.w = b.w; q.pv = { ...b.w }; } q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.cutTag = null; });
   S.cut = null; cutUi(false); cam.x = C.cam0.x; cam.y = C.cam0.y; cam.z = C.cam0.z; clampCam(); updateZoomLabel(); if (window.SND) SND.music(false, S.day);
   if (!S.mission) beginMission(); ui(); if (C.after) C.after(skip);
 }
@@ -14658,7 +14673,7 @@ const SC_FOUR = ['Marcus', 'Amy', 'Lena', 'Ben'], SC_BM = 'Bandaged man';
 const scPose = (who, mode, o) => { const q = sceneWho(who); q.mode = mode; q.moving = false; Object.assign(q, o || {}); return q; };
 const scStop = (C, q) => { C.walks = C.walks.filter((w) => w.q !== q); q.moving = false; };
 function scPut(C, who, x, y, face, mode) {   /* place someone (only while the picture is black): standing there, already facing that way */
-  const q = typeof who === 'string' ? sceneWho(who) : who; scStop(C, q); q.w = { x, y }; q.pv = { x, y }; q.mode = mode || 'cutIdle'; q.path = null; q.dest = null; q.bark = null; q.faceW = face || null; q.cutFace = face || null; q.cutSnap = 1; return q; }
+  const q = typeof who === 'string' ? sceneWho(who) : who; scStop(C, q); q.w = { x, y }; q.pv = { x, y }; q.mode = mode || 'cutIdle'; q.path = null; q.dest = null; q.bark = null; q.faceW = face || null; q.cutFace = face || null; q.cutSnap = 1; q.act = null; q.actAt = null; return q; }
 const scLook = (who, at) => { const q = sceneWho(who); q.faceW = typeof at === 'string' ? sceneWho(at).w : at; return q; };
 function scGo(C, who, pts, spd, o) {   /* walk or run through these points; o.go = already moving at full speed when the shot opens; o.then = what they do there */
   const q = typeof who === 'string' ? sceneWho(who) : who; o = o || {}; q.mode = o.mode || (spd >= .015 ? 'cutRun' : 'cutIdle'); q.moving = true; if (o.go) q.cutFace = { x: pts[0][0], y: pts[0][1] };
@@ -14679,14 +14694,14 @@ CUTS.camp = { title: '', hr: 4.72,
   setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y } }; C.noMusic = 1; C.quick = .8; C.lift = .45; ['Marcus', 'Lena', 'Ben'].forEach((n) => scSit(C, n, SC_C)); const d = scBandaged(C); scPut(C, d, SC_DN.x, SC_DN.y, { x: SC_DN.x + .6, y: SC_DN.y - .5 }, 'campfire'); scPut(C, 'Amy', SC_DN.x + .42, SC_DN.y - .36, SC_DN, 'gather').gatherK = 'bin'; },
   shots: [
     { cam: { x: 30.2, y: 5.2, z: 1.35, to: { z: 1.55 }, secs: 7 }, card: { a: 'ONE YEAR LATER', b: 'The highway camp, before sunrise', secs: 3.8 }, pre: 3.6, post: 0 },
-    { cam: { x: 29.5, y: 6.35, z: 3 }, pre: .8, post: .9, lines: [{ who: SC_BM, text: "It's only a scratch, honest. Thank you." }] },
-    { cam: { x: 29.5, y: 6.35, z: 3 }, pre: .9, post: 0, do: [(C) => { scPose('Amy', 'cutIdle'); scLook('Amy', SC_DN); }] },   /* she looks at it a second too long */
-    { dip: 1, cam: { x: 30.6, y: 4.15, z: 2.5, to: { z: 2.7 }, secs: 34 }, pre: 1.5, post: .3,
+    { cam: { x: 29.5, y: 6.35, z: 3 }, pre: .8, post: .9, lines: [{ who: SC_BM, text: "It's only a scratch, honest. Thank you.", a: 'worry', at: 'Amy' }] },
+    { cam: { x: 29.5, y: 6.35, z: 3 }, pre: .9, post: 0, do: [(C) => { scPose('Amy', 'cutIdle'); scLook('Amy', SC_DN); scActor(sceneWho('Amy'), 'worry', SC_DN); }] },   /* she looks at it a second too long */
+    { dip: 1, cam: { x: 30.55, y: 4.15, z: 2.55, to: { z: 2.68 }, secs: 34 }, pre: 1.5, post: .3,
       set: [(C) => { scPut(C, 'Amy', 29.9, 5.9, SC_C); const p = scSeat(SC_C, SC_SEAT.Amy); scGo(C, 'Amy', [[29.35, 4.4], [29.7, 3.2], [p.x, p.y]], SC_WALK * 1.25, { go: 1, then: () => scPose('Amy', 'campfire', { faceW: { ...SC_C } }) }); }],
-      lines: [{ who: 'Lena', job: 'Scavenger', text: "we're missing a can of food. i counted them twice." }, { who: 'Marcus', job: 'Guard', text: 'Then we make it last. Everyone eats a bit less tonight.' }, { who: 'Ben', job: 'Farmer', text: "When this is over, I'm going to grow so much food we'll never have to count it again." }, { who: 'Lena', text: 'amy, do you ever miss your old job?' }, { who: 'Amy', job: 'Medic', text: 'No. Not even for a day. Now eat, before it gets cold.' }] },
-    { pre: 1, post: .1, do: [(C) => { SFX('alarm'); [['Marcus', 350], ['Lena', 700], ['Amy', 900], ['Ben', 1250]].forEach(([n, ms]) => scLater(C, ms, () => { scPose(n, 'cutIdle'); scLook(n, { x: 40, y: 4 }); })); }], lines: [{ who: 'Marcus', text: "That's the alarm bell! Grab your packs, we're leaving!", shout: true, hold: 2800 }] },
+      lines: [{ who: 'Lena', job: 'Scavenger', text: "we're missing a can of food. i counted them twice.", a: 'count', others: { Ben: 'warm' } }, { who: 'Marcus', job: 'Guard', text: 'Then we make it last. Everyone eats a bit less tonight.', a: 'talk', at: 'Lena', others: { Ben: 'sad' } }, { who: 'Ben', job: 'Farmer', text: "When this is over, I'm going to grow so much food we'll never have to count it again.", a: 'dream' }, { who: 'Lena', text: 'amy, do you ever miss your old job?', at: 'Amy', others: { Marcus: 'warm' } }, { who: 'Amy', job: 'Medic', text: 'No. Not even for a day. Now eat, before it gets cold.', a: 'no', at: 'Lena' }] },
+    { pre: 1, post: .1, do: [(C) => { SFX('alarm'); [['Marcus', 350], ['Lena', 700], ['Amy', 900], ['Ben', 1250]].forEach(([n, ms]) => scLater(C, ms, () => { scPose(n, 'cutIdle'); scLook(n, { x: 40, y: 4 }); scActor(sceneWho(n), 'scared'); })); }], lines: [{ who: 'Marcus', text: "That's the alarm bell! Grab your packs, we're leaving!", shout: true, hold: 2800, others: { Lena: 'scared', Amy: 'scared', Ben: 'scared' } }] },
     { dip: 1, cam: { x: 38.2, y: 3.4, z: 1.7 }, set: [(C) => { C.lift = .85; scDead(C, [[38.9, 3.5], [39.4, 4.3], [39.9, 3.7], [40.4, 4.5], [40.8, 3.4], [41.3, 4.1]], -9, SC_DEAD * 1.15); }], pre: 1.2, post: 2.6, do: [(C) => { SFX('groan'); scLater(C, 900, () => sceneNote('Lena', 'THEY GOT THROUGH THE FENCE', meSub('run{, me}! now!'))); }], lines: [] },
-    { dip: 1, cam: { x: 35.6, y: 4.1, z: 2.0 }, set: [(C) => { C.lift = .95; scNoDead(C); scPut(C, 'Marcus', 34.3, 4.5, { x: 40, y: 4.5 }); scPut(C, 'Lena', 34.5, 3.4, { x: 40, y: 3.4 }); scPut(C, 'Amy', 33.8, 3.1, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; scPut(C, 'Ben', 33.1, 2.9, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; }], pre: .3, post: 0, lines: [], play: scHold },
+    { dip: 1, cam: { x: 35.55, y: 4.15, z: 2.2 }, set: [(C) => { C.lift = .95; scNoDead(C); scPut(C, 'Marcus', 34.3, 4.5, { x: 40, y: 4.5 }); scPut(C, 'Lena', 34.5, 3.4, { x: 40, y: 3.4 }); scPut(C, 'Amy', 33.8, 3.1, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; scPut(C, 'Ben', 33.1, 2.9, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; }], pre: .3, post: 0, lines: [], play: scHold },
   ] };
 
 /* ---- Act 3: the run, up the empty highway. x falls as they go; the camera goes with them. */
@@ -14698,18 +14713,18 @@ const SC_CH = 11.7;   /* where the four stop */
 const SC_TWO = { x: 13.95, y: 3.7, z: 1.36 };   /* the picture of the choice: the four on the left, the man in the middle, the dead behind him on the right */
 const SC_TK = { Marcus: [19.75, 9.35], Lena: [19.1, 8.55], Amy: [19.85, 7.85], Ben: [19.0, 9.5] };
 const scTruck = { dip: 1, hr: 5.6, hrV: .006, cam: { x: 19.9, y: 8.7, z: 1.9 }, pre: 2.9, post: 1.6,
-  set: [(C) => { scNoDead(C); C.props = { truck: { ...Wd.FARM.truck } }; C.lift = .35; SC_FOUR.forEach((n, i) => { const [x, y] = SC_TK[n]; scPut(C, n, 19.5 + (i % 2) * .7, 5.6 - i * .45); scGo(C, n, [[x, y]], n === 'Marcus' ? .0145 : .0125, { go: 1, mode: 'cutRun', then: () => { scPose(n, 'cutIdle'); scLook(n, Wd.FARM.truck); } }); }); }],
-  lines: [{ who: 'Marcus', text: "That's a Route 9 truck. I used to drive one just like it." }, { who: 'Ben', text: 'My uncle has a farm near here. We could be safe there.' }], play: () => scSearch() };
+  set: [(C) => { scNoDead(C); C.props = { truck: { ...Wd.FARM.truck } }; C.lift = .35; SC_FOUR.forEach((n, i) => { const [x, y] = SC_TK[n]; scPut(C, n, 19.5 + (i % 2) * .7, 5.6 - i * .45); scGo(C, n, [[x, y]], n === 'Marcus' ? .0145 : .0125, { go: 1, mode: 'cutRun', then: () => { if (n === 'Lena') { scPose(n, 'gather').gatherK = 'bin'; scLook(n, Wd.FARM.truck); return; }   /* 25 Dec: Lena goes through the back at once */ scPose(n, 'cutIdle'); scLook(n, Wd.FARM.truck); if (n === 'Amy') scActor(sceneWho(n), 'scared'); } }); }); }],
+  lines: [{ who: 'Marcus', text: "That's a Route 9 truck. I used to drive one just like it.", a: 'point', at: Wd.FARM.truck, others: { Amy: 'scared' } }, { who: 'Ben', text: 'My uncle has a farm near here. We could be safe there.', a: 'point', at: { x: 14, y: 12 } }], play: () => scSearch() };
 const scOnward = (lines) => ({ dip: 1, hr: 5.45, hrV: .006, cam: scPace(9, 3.9, 2, 8), set: [(C) => { scNoDead(C); C.lift = .55; C.extras.length = 0; scRunAll(C, 9, 12); }], pre: 1.2, post: 1, lines });
 const SC_KEEP = [
   { cam: SC_TWO, pre: 3.6, post: .3, do: [(C) => { SC_FOUR.forEach((n, i) => scLater(C, 150 + i * 190, () => scGo(C, n, [[SC_STOP[n][0] - 7, SC_STOP[n][1]]], SC_RUN))); scStop(C, sceneWho(SC_BM)); }], lines: [] },   /* they go; he stops. The dead are still behind him when it cuts */
   scOnward([{ who: 'Amy', text: 'We had to leave him. I still feel awful about it.' }]), scTruck];
 const SC_HELP = [
-  { cam: SC_TWO, pre: .3, post: .5, do: [(C) => { const b = sceneWho(SC_BM); scStop(C, b); scGo(C, 'Amy', [[b.w.x - .62, b.w.y - .1]], SC_RUN * .8, { then: () => { scPose('Amy', 'cutIdle'); scLook('Amy', b.w); } }); C.zw.forEach((w) => { w.spd *= .45; }); }], lines: [{ who: 'Marcus', text: 'Okay, but be quick! Ten seconds, then we have to go!' }] },
+  { cam: SC_TWO, pre: .3, post: .5, do: [(C) => { const b = sceneWho(SC_BM); scStop(C, b); scGo(C, 'Amy', [[b.w.x - .62, b.w.y - .1]], SC_RUN * .8, { then: () => { scPose('Amy', 'cutIdle'); scLook('Amy', b.w); } }); C.zw.forEach((w) => { w.spd *= .45; }); }], lines: [{ who: 'Marcus', text: 'Okay, but be quick! Ten seconds, then we have to go!', a: 'shout', at: { x: 17, y: 4.1 } }] },
   { dip: 1, cam: { x: 13.1, y: 3.7, z: 2.6, to: { z: 2.85 }, secs: 18 }, pre: .5, post: .4,
     set: [(C) => { const b = sceneWho(SC_BM); scPut(C, b, 13.6, 4.0, { x: 13, y: 4.2 }); scPut(C, 'Amy', 12.95, 4.2, b.w, 'gather').gatherK = 'bin'; scPut(C, 'Marcus', 12.0, 4.6, { x: 18, y: 4 }); scPut(C, 'Lena', 10.9, 3.5, b.w); scPut(C, 'Ben', 10.6, 4.5, b.w); scDead(C, [[17.5, 3.5], [17.8, 4.5], [18.5, 3.9], [18.9, 4.6]], -3.1, SC_LIMP * .72); }]   /* they come into the picture as Marcus says Time */,
-    lines: [{ who: 'Amy', text: "You're the man I bandaged at the camp. Hold still for me." }, { who: SC_BM, text: "I'm still me, I swear. I've seen people turn, and it doesn't look like this." }, { who: 'Amy', text: "I can't cure a bite. All I can do is wrap it. Keep it clean, alright?" }, { who: SC_BM, text: "You're the only ones who stopped for me. Now go. I'd only slow you down." }] },
-  { pre: .3, post: 1.3, do: [(C) => { scPose('Amy', 'cutIdle'); const b = sceneWho(SC_BM); scGo(C, b, [[13.2, 5.6], [12.6, 8]], SC_LIMP * 1.5); }], lines: [{ who: 'Marcus', text: "Time's up! They're almost here, move!" }] },
+    lines: [{ who: 'Amy', text: "You're the man I bandaged at the camp. Hold still for me." }, { who: SC_BM, text: "I'm still me, I swear. I've seen people turn, and it doesn't look like this.", a: 'plead', at: 'Amy' }, { who: 'Amy', text: "I can't cure a bite. All I can do is wrap it. Keep it clean, alright?" }, { who: SC_BM, text: "You're the only ones who stopped for me. Now go. I'd only slow you down.", a: 'sad' }] },
+  { pre: .3, post: 1.3, do: [(C) => { scPose('Amy', 'cutIdle'); const b = sceneWho(SC_BM); scGo(C, b, [[13.2, 5.6], [12.6, 8]], SC_LIMP * 1.5); }], lines: [{ who: 'Marcus', text: "Time's up! They're almost here, move!", a: 'shout', at: { x: 18, y: 4 } }] },
   scOnward([]), scTruck];
 CUTS.run = { title: '', hr: 4.8,
   setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y } }; C.noMusic = 1; C.lift = .4; },
@@ -14717,9 +14732,9 @@ CUTS.run = { title: '', hr: 4.8,
     { dip: 1, hr: 5.2, hrV: .003, cam: scPace(23.6, 3.9, 1.9, 12.5), set: [(C) => { C.lift = .95; scRunAll(C, 23.4, 16); const b = scPut(C, SC_BM, 25.5, 4.3); scGo(C, b, [[12, 4.3]], SC_RUN * .86, { go: 1 }); b.hp = 100; scDead(C, [[29.2, 3.7], [30, 4.5], [30.6, 3.9], [31.5, 4.4], [32, 3.6]], -20); }], pre: 1.4, post: .6,
       lines: [{ who: 'Marcus', text: 'The north fence is down. I know these roads, so stay close to me.' }, { who: 'Lena', text: "i grabbed two packs of food. that's all i could carry" }] },
     { dip: 1, cam: { x: 17.1, y: 3.7, z: 2.15 }, set: [(C) => { const b = sceneWho(SC_BM); b.hp = 20; scPut(C, b, 17.3, 4.1); scGo(C, b, [[SC_CH + 2.9, 4.1]], SC_LIMP, { go: 1 }); SC_FOUR.forEach((n) => { const [dx, y] = SC_LANE[n]; scPut(C, n, 14.4 + dx, y); scGo(C, n, [[SC_CH + dx, y]], SC_RUN, { go: 1 }); }); scDead(C, [[19.1, 3.5], [19.4, 4.5], [20.1, 3.9], [20.6, 4.6], [21, 3.3]], -3.5, SC_LIMP * .85); }], pre: 1.2, post: .4,
-      lines: [{ who: SC_BM, text: "I'm not one of them! Please, wait for me!", shout: 1, hold: 4200 }] },
+      lines: [{ who: SC_BM, text: "I'm not one of them! Please, wait for me!", shout: 1, a: 'plead', hold: 4200 }] },
     { dip: 1, cam: { x: 11.75, y: 3.6, z: 2.4 }, set: [(C) => SC_FOUR.forEach((n) => scPut(C, n, ...SC_STOP[n], { x: 17, y: 4.1 }))], pre: .7, post: .3,
-      lines: [{ who: 'Amy', text: "He's been bitten. I'm sorry, but we can't stop for him." }, { who: 'Marcus', text: "It's your call{, me}. Do we stop for him or keep running?" }] },
+      lines: [{ who: 'Amy', text: "He's been bitten. I'm sorry, but we can't stop for him.", a: 'no', others: { Ben: 'scared', Lena: 'worry' } }, { who: 'Marcus', text: "It's your call{, me}. Do we stop for him or keep running?", a: 'point', at: { x: 17, y: 4.1 }, others: { Amy: 'sad', Ben: 'scared' } }] },
     { cam: SC_TWO, pre: .2, post: 0, lines: [], choice(C, k) { S.bittenMan = k === 'help' ? 'helped' : 'left'; sceneShots(C, k === 'help' ? SC_HELP : SC_KEEP); } },
   ] };
 
@@ -14729,17 +14744,17 @@ CUTS.farm = { title: '', hr: 5.72,
   setup(C) { C.noMusic = 1; C.hrMax = 6; },
   shots: [
     { dip: 500, hr: 5.8, hrV: .008, cam: { x: 14.2, y: 11.9, z: 1.15, to: { z: 1.28 }, secs: 7 }, card: { a: "BEN'S UNCLE'S FARM", b: 'Sunrise', secs: 5 }, pre: 6.2, post: 0, set: [(C) => { C.props = {}; C.lift = .1; SC_FOUR.forEach((n, i) => { const [x, y] = SC_YARD[n]; scPut(C, n, x + 2.6, y + .35); scGo(C, n, [[x, y]], SC_WALK * (n === 'Ben' ? 1.05 : .95 - i * .02), { go: 1, then: () => scLook(n, { x: 12.6, y: 10 }) }); }); }] },
-    { dip: 1, cam: { x: 13.35, y: 11.15, z: 2.55 }, pre: 1.6, post: 1.4, set: [(C) => { SC_FOUR.forEach((n) => scPut(C, n, SC_YARD[n][0], SC_YARD[n][1], n === 'Ben' ? Wd.FARM.barn.boots : sceneWho('Ben').w)); }], lines: [{ who: 'Ben', text: "Those are my uncle's boots. I really thought he'd be here." }] },
+    { dip: 1, cam: { x: 13.35, y: 11.15, z: 2.55 }, pre: 1.6, post: 1.4, set: [(C) => { SC_FOUR.forEach((n) => scPut(C, n, SC_YARD[n][0], SC_YARD[n][1], n === 'Ben' ? Wd.FARM.barn.boots : sceneWho('Ben').w)); }], lines: [{ who: 'Ben', text: "Those are my uncle's boots. I really thought he'd be here.", a: 'sad', at: Wd.FARM.barn.boots, others: { Amy: 'worry', Marcus: 'sad' } }] },
     { dip: 600, hr: 5.9, hrV: .004, cam: () => { const c = cutPit(); return { x: c.x - .4, y: c.y - .4, z: 2.5, to: { z: 2.7 }, secs: 26 }; }, pre: 1.6, post: .6, set: [(C) => { const c = cutPit(); C.props = { pit: { ...c, lit: 1 } }; scRing(c); }],
-      lines: [{ who: 'Ben', text: "This is my uncle's fire pit. We used to sit out here every summer." }, { who: 'Lena', text: "everyone else from the camp is gone. it's just us now." }, { who: 'Amy', text: "There are five of us. That's enough to start again." }] },
-    { hr: 5.98, hrV: .01, pre: .8, post: 2.2, do: [() => { SFX('dawn'); if (window.SND) SND.music(false, S.day); }], lines: [{ who: 'Marcus', text: 'You got us out of there{, me}. So you tell us what we do next.' }] },
+      lines: [{ who: 'Ben', text: "This is my uncle's fire pit. We used to sit out here every summer.", a: 'dream', others: { Lena: 'warm' } }, { who: 'Lena', text: "everyone else from the camp is gone. it's just us now.", a: 'sad', others: { Marcus: 'sad', Ben: 'warm' } }, { who: 'Amy', text: "There are five of us. That's enough to start again.", a: 'count' }] },
+    { hr: 5.98, hrV: .01, pre: .8, post: 2.2, do: [() => { SFX('dawn'); if (window.SND) SND.music(false, S.day); }], lines: [{ a: 'point', who: 'Marcus', text: 'You got us out of there{, me}. So you tell us what we do next.' }] },
   ] };
-CUTS.charger = { title: '', hr: null, shots: [{ cam: { x: 'crew', y: 0, z: 2.5, move: 0 }, pre: .9, post: 1.0, lines: [{ who: 'Ben', text: "My uncle kept an old wind-up charger. Give me your phone and I'll get it going." }] }] };
+CUTS.charger = { title: '', hr: null, shots: [{ cam: { x: 'crew', y: 0, z: 2.5, move: 0 }, pre: .9, post: 1.0, lines: [{ who: 'Ben', text: "My uncle kept an old wind-up charger. Give me your phone and I'll get it going.", a: 'plead' }] }] };
 CUTS.dawn = { title: 'Day 2 · 06:00', hr: null,
   setup(C, crew) { const h = world.buildings.find((b) => b.type === 'hq') || { x: 14, y: 17, w: 3, h: 3 }, px = h.x + h.w + 1.3, py = h.y + h.h * .5; C.props = { pit: { x: px, y: py, lit: 1 } };
 scRing({ x: px, y: py });  C.pit = { x: px, y: py }; },
   shots: [{ cam: { x: 'crew', y: 0, z: 2.5, move: 0 }, pre: .6, post: 1.0, 
-    lines: [{ who: 'Marcus', text: 'We made it through the night. Good work, everyone.' }, { who: 'Lena', text: "i normally hate mornings. i'll take this one though" }, { who: 'Amy', text: 'Is anyone hurt? Let me take a look at everyone before you eat.' }, { who: 'Ben', text: "The kettle's on. Tea in five minutes!" }] }] };
+    lines: [{ who: 'Marcus', text: 'We made it through the night. Good work, everyone.', a: 'dream' }, { who: 'Lena', text: "i normally hate mornings. i'll take this one though" }, { who: 'Amy', text: 'Is anyone hurt? Let me take a look at everyone before you eat.' }, { who: 'Ben', text: "The kettle's on. Tea in five minutes!", a: 'point' }] }] };
 /* the stage: Act 2 begins, and each act hands over to the next */
 function openingStart() {
   S.stageOpen = 1; S.hour = 23; const crew = S.sv.slice(0, 4);
@@ -14747,6 +14762,7 @@ function openingStart() {
   playCut('camp', { then: (C) => playCut('run', { chain: 1, back: C.back, cam0: C.cam0, from: C, then: (D) => playCut('farm', { chain: 1, back: D.back, cam0: D.cam0, from: D, then: openingToHello }) }) });
 }
 function openingToHello() {   /* Skip, or Act 4's last line: clean the stage, show Hello over the paused view; Start reloads into the real game */
+  scCalm({});
   for (const z of S.z.slice()) if (z.cut) { const k = S.z.indexOf(z); if (k >= 0) S.z.splice(k, 1); }
   S.hour = 6;
   S.cut = { ph: 'hello', t: 0, z0: cutZoom(), props: null }; cutUi(false); document.getElementById('app').classList.add('cutMode'); if (window.SND) SND.music(false, 1);
@@ -14782,30 +14798,35 @@ window.ZHCUT = { len: (id) => { const D = CUTS[id]; let ms = 0; D.shots.forEach(
 /* ---------------- 24 Dec: the escape is played, not only watched (Sik Fai, on the plan "A new first 10 minutes": "Yes, build both parts") ----------------
    Two pieces of play inside the opening's scenes, which keep their order and their words. A shot with play: fn runs fn(C) when its turn comes; that returns a step(dt),
    called every frame until it answers false. No letterbox bars meanwhile (#cutBox.play). Skip works all along.
-   - scHold: the camp's gap. Tap a zombie and Marcus and Lena go for it while Amy and Ben grab the packs. It ends when the packs are ready and cannot be lost;
-     nobody has to tap (the two hit whatever comes close).
+   - scHold: the camp's gap. Every tap throws a stone: the nearest zombie is hit there and then (a thud, a burst, a splash, it reels back), three hits drop it, and Marcus and
+     Lena go for the one you hit while Amy and Ben grab the packs. A tap on nothing kicks up dust, so no tap is ever silent (25 Dec, owner: "I click but there isn't any
+     feedback"). It ends when the packs are ready and cannot be lost; nobody has to tap (the two hit whatever comes close).
    - scSearch: the Route 9 truck. Two bats and two jackets, one tap gives them to Marcus and Lena (by itself after SC_WAIT). They keep them in the town (S.escG; S.truck is Greenwater's rescue truck).
    Check: tools/qa/escape_check.js */
-const SC_HOLD = { secs: 24, per: .05, posts: { Marcus: [34.3, 4.5], Lena: [34.5, 3.4] }, line: 34.9, car: 35.7, spd: .0085, hits: 3, max: 9, every: 2300 }, SC_WAIT = 25000;
+const SC_HOLD = { secs: 24, per: .05, posts: { Marcus: [34.3, 4.5], Lena: [34.5, 3.4] }, line: 34.9, car: 35.7, spd: .0085, hits: 3, max: 30, every: 2300, min: 2, reel: 430, back: .34 }, SC_WAIT = 25000;
 /* Skip moves down to the thumb when a played piece starts: whoever was tapping the talk along must not hit it by accident. It takes nothing for the first 1.5 s, nor while that tapping goes on */
 let scQuiet = 0; const scSkipHeld = () => { const now = performance.now(); if (!S.cut || !document.querySelector('#cutBox.play') || now >= scQuiet) return false; scQuiet = Math.max(scQuiet, now + 700); return true; };
 const scPlayUi = (html) => { const box = document.getElementById('cutBox'); if (!box) return null; scQuiet = performance.now() + 1500; box.querySelectorAll('.ocNote').forEach((e) => e.remove()); box.classList.add('play'); const e = document.createElement('div'); e.className = 'scPl'; e.innerHTML = html; box.appendChild(e); return e; };
 function scPlayOff() { const box = document.getElementById('cutBox'); if (box) { box.classList.remove('play'); box.querySelectorAll('.scPl').forEach((e) => e.remove()); } }
 const scHcard = (who, t, b) => `<div class="scHc"><div class="lsTop">${hvFace(who, 34)}<span class="lsAsk">${who}: ${esc(t)}</span></div><b class="scDo">${esc(b)}</b></div>`;
 function scHold(C) {
-  const el = scPlayUi(scHcard('Marcus', 'Hold them at the gap! Amy and Ben need a minute.', 'Tap a zombie: Marcus and Lena go for it') + '<i class="scRing"></i><div class="scPk">Packs ready<span><i></i></span></div>'), H = { t: 0, next: 0, made: 0, kills: 0, led: 0, taps: 0, tgt: null }; C.hold = H;
+  const el = scPlayUi(scHcard('Marcus', 'Hold them at the gap! Amy and Ben need a minute.', 'Tap the zombies to hit them!') + '<i class="scRing"></i><div class="scPk">Packs ready<span><i></i></span></div>'), H = { t: 0, next: 0, made: 0, kills: 0, led: 0, taps: 0, tgt: null }; H.thrown = 0; C.hold = H;
   const two = ['Marcus', 'Lena'].map((n) => ({ q: sceneWho(n), post: { x: SC_HOLD.posts[n][0], y: SC_HOLD.posts[n][1] }, cd: 0, hit: 0, z: null }));
   const live = () => C.zs.filter((z) => z.hp > 0), at = (z) => { try { const p = ZH3D.screenOf(z.w.x, z.w.y, .6); const r = cv.getBoundingClientRect(); return p && { x: r.left + p.x * r.width, y: r.top + p.y * r.height, on: p.x > .06 && p.x < .94 && p.y > .05 && p.y < .95 }; } catch (e) { return null; } };
   const add = (x, y) => { scWalkers(C, [[x, y]]); const z = C.zs[C.zs.length - 1]; z.hits = SC_HOLD.hits; z.lane = y; z.spd = SC_HOLD.spd * (1 + (H.made % 3) * .12); H.made++; };
   [[36, 5.2], [37, 2.9], [38.1, 5.25]].forEach(([x, y]) => add(x, y));
-  if (el) el.addEventListener('pointerdown', (e) => { let best = null, bd = 74; for (const z of live()) { const p = at(z); if (!p) continue; const d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; best = z; } } if (best) { H.tgt = best; H.taps++; SFX('click'); } });
+  if (el) el.addEventListener('pointerdown', (e) => { let best = null, bd = 74; for (const z of live()) { const p = at(z); if (!p) continue; const d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; best = z; } } H.taps++; const p = best && at(best); if (!best) { pop(e.clientX, e.clientY, 'dust'); SFX('click'); return; } H.tgt = best; H.thrown++; hit(best, p); });
   /* the green wreck stands in the road from x 35 on, between y 3.3 and 4.8: whoever changes sides goes round its nose */
   const round = (a, to) => { const m = Math.abs(to.y - a.y) > .4; if (m && a.x > 35.05) return { x: 34.95, y: a.y }; if (m && to.x > 35.05) return { x: 34.95, y: to.y }; return to.x > 35.05 && to.y > 3.3 && to.y < 4.8 ? { x: 35.05, y: to.y } : to; };
-  const strike = (F, z) => { z.hits--; z.hitT = 9; z.w.x += .12; SFX('hit'); if (z.hits > 0) return; z.hp = 0; H.kills++; if (H.tgt === z) { H.tgt = null; H.led++; } };   /* led: the ones the player sent them at; each brings the packs nearer */
+  const pop = (x, y, c, t) => { if (!el) return; const b = document.createElement('div'); b.className = 'scPop ' + c; b.style.left = x + 'px'; b.style.top = y + 'px'; b.innerHTML = '<u></u>' + (c === 'dust' ? '' : [0, 1, 2, 3, 4, 5, 6].map((i) => `<i style="transform:rotate(${i * 51 + (H.taps * 23) % 50}deg)"><s></s></i>`).join('')) + (t ? `<b>${t}</b>` : ''); el.appendChild(b); setTimeout(() => b.remove(), 620); };
+  const fall = (z, led) => { z.hp = 0; H.kills++; delete z.act; const i = S.z.indexOf(z); if (i >= 0) S.z.splice(i, 1); SFX('kill'); if (H.tgt === z) H.tgt = null; if (led) { H.led++; const b = el && el.querySelector('.scPk'); if (b) { b.classList.remove('up'); void b.offsetWidth; b.classList.add('up'); } } };   /* off the list: it falls where it stands (js/render3d.js). led: the ones the player had a hand in; each brings the packs nearer */
+  const reel = (z, back) => { z.hitT = 9; z.hp = Math.max(1, z.hp - 1); z.w.x += back; z.reel = SC_HOLD.reel; z.act = 'jolt'; z.actN = (z.actN || 0) + 1; };
+  const hit = (z, p) => { z.hits--; z.mine = 1; reel(z, SC_HOLD.back); SFX('hit'); try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { /* no buzz */ } const down = z.hits <= 0; if (p) pop(p.x, p.y, down ? 'big' : 'hit', down ? 'Down!' : ''); if (down) fall(z, 1); };   /* the player's own hit, in the frame of the tap */
+  const strike = (F, z) => { z.hits--; reel(z, .12); SFX('hit'); const p = at(z); if (p && p.on) pop(p.x, p.y, 'hit small'); if (z.hits <= 0) fall(z, z.mine); };
   return (dt) => {
     H.t += dt; const L = live(), k = Math.min(1, H.t / 1000 / SC_HOLD.secs + H.led * SC_HOLD.per);
-    if (H.t > H.next + SC_HOLD.every && L.length < 5 && H.made < SC_HOLD.max) { H.next = H.t; add(39.6, H.made % 2 ? 2.9 : 5.25); }
-    for (const z of L) { const near = two.map((F) => F.q).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w))[0], d = dist(near.w, z.w); z.pv = { ...z.w };
+    if ((H.t > H.next + SC_HOLD.every || (L.length < SC_HOLD.min && H.t > H.next + 500)) && L.length < 5 && H.made < SC_HOLD.max) { H.next = H.t;   /* never an empty road to tap on */ add(L.length < 2 ? 38.2 : 39.6, [5.25, 2.9, 5.45][H.made % 3]); }   /* two of three come down the near side of the wreck, where they are easy to see */
+    for (const z of L) { const near = two.map((F) => F.q).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w))[0], d = dist(near.w, z.w); z.pv = { ...z.w }; if (z.reel > 0) { z.reel -= dt; z.moving = false; z.mode = 'zchase'; if (z.reel <= 0) delete z.act; continue; }   /* knocked back: it needs a moment */
       if (d < .75 || z.w.x <= SC_HOLD.line) { z.moving = false; z.mode = 'zattack'; z.target = near; } else { z.mode = 'zchase'; z.moving = true; const to = d < 2 && z.w.x <= SC_HOLD.car ? round(z.w, near.w) : z.w.x > SC_HOLD.car ? { x: SC_HOLD.car - .1, y: z.lane } : { x: SC_HOLD.line, y: z.lane > 4 ? 4.5 : 3.4 }; stepToward(z, to, z.spd * dt / 16.67); } }
     for (const F of two) { const q = F.q; q.pv = { ...q.w }; F.cd -= dt;
       if (F.hit > 0 && (F.hit -= dt) <= 0 && F.z && F.z.hp > 0 && dist(q.w, F.z.w) < 1.2) strike(F, F.z);
@@ -14813,8 +14834,8 @@ function scHold(C) {
       const go = z ? { x: Math.min(SC_HOLD.car, z.w.x - .55), y: z.w.y + (F === two[0] ? .22 : -.22) } : F.post, to = round(q.w, go), d = Math.hypot(to.x - q.w.x, to.y - q.w.y);
       if (d > .12 && !(z && dist(q.w, z.w) < .8)) { if (F.cd <= 250) { q.mode = 'cutRun'; q.target = null; q.faceW = null; stepToward(q, round(q.w, go), SC_RUN * 1.15 * dt / 16.67); } }
       else { q.moving = false; if (z && dist(q.w, z.w) < 1.2) { q.target = z; q.mode = 'attack'; if (F.cd <= 0) { F.cd = H.tgt === z ? 480 : 950; F.hit = 240; F.z = z; } } else { q.mode = 'cutIdle'; q.target = null; q.faceW = { x: 40, y: q.w.y }; } } }
-    if (el) { el.querySelector('.scPk span i').style.width = Math.round(k * 100) + '%'; const r = el.querySelector('.scRing'), z = H.tgt || L.filter((o) => o.hp > 0 && (at(o) || {}).on).sort((a, b) => a.w.x - b.w.x)[0], p0 = z && at(z), p = p0 && p0.on ? p0 : null; r.style.display = p ? '' : 'none'; r.classList.toggle('set', !!H.tgt); if (p) { r.style.left = p.x + 'px'; r.style.top = p.y + 'px'; }
-      const w = H.kills ? `${H.kills} down. Keep them off the packs` : 'Tap a zombie: Marcus and Lena go for it', b = el.querySelector('.scDo'); if (b.textContent !== w) b.textContent = w; }
+    if (el) { el.querySelector('.scPk span i').style.width = Math.round(k * 100) + '%'; const r = el.querySelector('.scRing'), z = (H.tgt && H.tgt.hp > 0 && H.tgt) || L.filter((o) => o.hp > 0 && (at(o) || {}).on).sort((a, b) => a.w.x - b.w.x)[0], p0 = z && at(z), p = p0 && p0.on ? p0 : null; r.style.display = p ? '' : 'none'; r.classList.toggle('set', !!H.tgt); if (p) { r.style.left = p.x + 'px'; r.style.top = p.y + 'px'; }
+      const w = H.kills ? `${H.kills} down. Keep hitting!` : 'Tap the zombies to hit them!', b = el.querySelector('.scDo'); if (b.textContent !== w) b.textContent = w; }
     if (k < 1) return true; for (const F of two) { F.q.target = null; F.q.mode = 'cutIdle'; F.q.moving = false; } scPlayOff(); return false;
   };
 }
@@ -15430,10 +15451,23 @@ function slotInfo(i) {   /* V2.42: a damaged slot shows its day backup if there 
 }
 function clearSlot(i) { try { const k = SLOT_KEYS[i]; [k, BAK(k), BAD(k), k + '_shot'].forEach((q) => localStorage.removeItem(q)); if (i === 0) { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } } catch (e) { /* ignore */ } }
 const ago = (t) => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
-function playSlot(i, newName, opts) {
+function playSlot(i, newName, opts, stay) {   /* stay: only choose the slot and write what the new town starts with; answers the slot */
   if (newName != null) { const taken = (n) => { const x = slotInfo(n); return x && !x.broken; }; if (taken(i)) { const e = [0, 1, 2].find((n) => n !== TT_SLOT && !slotInfo(n)) ?? [0, 1, 2].find((n) => !slotInfo(n)); if (e == null) { location.href = location.pathname + location.hash; return; } i = e; } }   /* 24 Dec bug hunt: a town made in this slot since (in another tab) was deleted: the new one takes an empty slot, and with none left nothing happens */
   try { localStorage.setItem('zhSlot', String(i + 1)); try { sessionStorage.setItem('zhSlot', String(i + 1)); } catch (e) { /* this tab only */ } if (newName != null) { clearSlot(i); localStorage.setItem('zhNewName', newName || 'The Haven'); localStorage.setItem('zhNewOpts', JSON.stringify(opts || {})); } } catch (e) { /* storage blocked: play without saving */ }
+  if (stay) return i;
   location.href = location.pathname + '?play=1' + location.hash;   // V3D.19: keep #v2 (test character) when the game starts
+}
+/* 25 Dec (owner: "there are a loading screen between the news clip and the 1 year later. Ther shouldn't be one"): the page used to load again after the phone's story, and with it the
+   whole 3D world. The title's page already holds a fresh new game (init runs the same start with titleOn, the clock standing still) and the 3D world, which loads behind the phone
+   while the story plays: it becomes the opening's stage where it stands, in the slot the new town takes. The address and the stored choices are the same as after a page load, so
+   a reload in the middle starts the scenes again, as before. False (then the page loads as it used to): not a plain title page. */
+function stageHere(i, opts) {
+  if (!titleOn || !townIn || ZOO || S.stageOpen || saveBlocked || ['start', 'diff', 'map', 'mods'].some((k) => QS.has(k)) || (S.map || 'farm') !== 'farm' || [0, 1, 2].every((n) => slotInfo(n))) return false;
+  i = playSlot(i, 'The Haven', opts, true); if (i == null) return false;
+  SLOT = i + 1; SAVE_KEY = SLOT_KEYS[i]; slotMark = null; NEW_KEYS.add('zhNewOpts'); NEW_KEYS.add('zhNewName'); try { history.replaceState(null, '', location.pathname + '?play=1' + location.hash); } catch (e) { /* the address stays the title's */ }
+  titleOn = false; document.getElementById('app').classList.remove('titleMode'); $('title').style.display = 'none'; $('slots').style.display = 'none'; ptClose();
+  S.z.length = 0; S.townName = 'The Haven'; townAt = Date.now(); last = 0; acc = 0; setTimeout(slotWatch, 2500);
+  openingStart(); autoStaff(); updateZoomLabel(); ui(); return true;
 }
 function backToTitle() { saveGame(true); location.href = location.pathname + location.hash; }
 function showTitle() {
@@ -15474,7 +15508,7 @@ function meAsk(go) {
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
   if (e == null) { phTitle('home'); return; }
-  prologue((skipped) => { if (skipped) ptNewForm(e); else playSlot(e, 'The Haven', { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }); });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
+  prologue((skipped) => { if (skipped) ptNewForm(e); else { const o = { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }; if (!stageHere(e, o)) playSlot(e, 'The Haven', o); } });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
 }
 function ptNewForm(e) {
   if (phoneOn()) { helloSetup(e); return; }   /* 3D.404: Hello */
@@ -15578,7 +15612,7 @@ function prologue(done) {
   if (!phoneOn()) { done(true); return; }
   plWarm();
   const old = $('plBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'plBox'; document.body.appendChild(box);
-  let fin = false; const finish = (skip) => { if (fin) return; fin = true; if (box._wake) box._wake(); const v = $('plVid'); if (v) v.remove(); if (skip) { box.remove(); done(true); } else { box.classList.add('plOutNow'); setTimeout(() => { box.remove(); done(false); }, 450); } };
+  let fin = false; const finish = (skip) => { if (fin) return; fin = true; if (box._wake) box._wake(); const v = $('plVid'); if (v) v.remove(); if (skip) { box.remove(); done(true); } else { try { done(false); } finally { box.classList.add('plOutNow'); setTimeout(() => box.remove(), 450); } } };
   const nf = (id, bg, ic, app, when, b, sub) => `<button class="ptN plN" id="${id}"><span class="ptT" style="background:${bg}">${ic}</span><span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${b}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
   const PLAY = '<i class="plPl">▶</i>', st = (l, pct, red) => `<span${red ? ' style="color:#ff6b5e"' : ''}>${l}</span><span${red ? ' style="color:#ff6b5e"' : ''}>${Math.round(pct * 100)}%<span class="plBat"><i style="width:${Math.max(2, Math.round(18 * pct))}px"></i></span></span>`;
   const sleep = (ms) => new Promise((r) => { const t = setTimeout(r, ms); box._wake = () => { clearTimeout(t); r(); }; });   /* a tap wakes the wait early */
