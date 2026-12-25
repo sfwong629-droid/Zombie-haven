@@ -6292,8 +6292,8 @@ function guestAsk(v) {
   const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(cam.z, 1.5));
   showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
-      { label: `Give food <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, get disabled() { return S.food < HELP_FOOD; }, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
-      { label: 'Turn away', fn: () => { S.arrivalClock = 0; v.mode = 'leave'; v.path = null; v.faceW = null; logEvent(`${name} was turned away at the gate.`, 'routine'); say(name + ' walks off.', true); ui(); } }] });
+      { label: `Give food <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, get disabled() { return S.food < HELP_FOOD; }, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); fdMet(); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
+      { label: 'Turn away', fn: () => { S.arrivalClock = 0; v.mode = 'leave'; v.path = null; v.faceW = null; logEvent(`${name} was turned away at the gate.`, 'routine'); say(name + ' walks off.', true); fdMet(); ui(); } }] });
 }
 function guestTick() {
   if (tick % 15 === 0) guestPill();
@@ -7469,6 +7469,7 @@ function lesCan() {
   if (!phoneOn() || titleOn || S.introOff || S.hvOff || S.cut || S.won || S.sh || sel || modalOpen || lockOn() || lootOn() || (S.sc && S.sc.cur) || (typeof CMD !== 'undefined' && CMD && !(S.hv && S.hv.cur === 'lead'))) return null;   /* 3D.618: never start a lesson in the middle of placing (it threw the placement away) */
   const H = S.hv, k = H && H.cur; if (!k || !lesB(k) || (H.doneK || {})[k] || (S.lesK || {})[k]) return null;
   if (!fdOn() && !H.msgs.some((m) => m.k === k && m.a)) return null;   /* the ask has come in */
+  if (fdGuest && S.fd && S.fd.gate) return null;   /* the first morning: first the one at the gate, then the next lesson */
   if (lesB(k) === 'barrel' ? (S.stage || 0) >= 1 : false) return null;
   if (lesB(k) === 'hq' && !campOpen()) return null;
   if (k === 'move' && !lesMoveB()) return null;
@@ -7782,9 +7783,10 @@ HV.fdMedic = { who: 'Amy', t: 'Anywhere is fine, as long as you can reach me.' }
 function fdBegin() { S.fd = { ph: 'camp' }; (S.intro = S.intro || {})['z:walker'] = 1; }   /* the player met the Walkers in the opening: no card about them */
 function fdStop() { if (S.fd) S.fd.ph = 'done'; }
 let fdGuest = false;
+function fdMet() { const F = S.fd; if (!F || !F.gate) return; F.gate = 0; delete F.gst; saveGame(); }   /* the one at the gate was answered: gone from the save at once */
 function fdTick() {   /* twice a second of play */
   const F = S.fd; if (!F || S.cut || titleOn) return;
-  if (F.gate) { if (S.day > 3 || (F.gst && !fdGuest && S.sv.some((q) => q.name === F.gst.name))) { F.gate = 0; delete F.gst; } else if (fdGuest) { if (!guest || guest.mode === 'leave') {   /* answered */ F.gate = 0; delete F.gst; saveGame(); } } else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { if (F.gst && !guest) guest = JSON.parse(JSON.stringify(F.gst)); /* a copy: what happens at the gate is not written into the save's */ else { visitorArrival('gate'); if (guest) F.gst = JSON.parse(JSON.stringify(guest)); } fdGuest = !!guest; } }   /* kept until they are answered: a page closed on the card has them at the gate again */
+  if (F.gate) { if (S.day > 3 || (F.gst && !fdGuest && S.sv.some((q) => q.name === F.gst.name))) { F.gate = 0; delete F.gst; } else if (fdGuest) { if (!guest || guest.mode === 'leave') {   /* answered */ fdMet(); } } else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { if (F.gst && !guest) guest = { ...JSON.parse(JSON.stringify(F.gst)), asked: 0, mode: 'arrive' }; /* a copy: what happens at the gate is not written into the save's */ else { visitorArrival('gate'); if (guest) F.gst = JSON.parse(JSON.stringify(guest)); } fdGuest = !!guest; } }   /* kept until they are answered: a page closed on the card has them at the gate again */
   if (F.ph === 'done') return;
   if ((!lesOK() && !fdNight()) || S.day > 2 || (S.day === 2 && S.hour > 6)) return fdStop();   /* S.hour 6 itself: the scene and the morning card may still be on */
   const night = S.day > 1 || S.hour >= FD_DARK;

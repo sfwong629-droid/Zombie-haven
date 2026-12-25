@@ -23,9 +23,10 @@ HV.fdMedic = { who: 'Amy', t: 'Anywhere is fine, as long as you can reach me.' }
 function fdBegin() { S.fd = { ph: 'camp' }; (S.intro = S.intro || {})['z:walker'] = 1; }   /* the player met the Walkers in the opening: no card about them */
 function fdStop() { if (S.fd) S.fd.ph = 'done'; }
 let fdGuest = false;
+function fdMet() { const F = S.fd; if (!F || !F.gate) return; F.gate = 0; delete F.gst; saveGame(); }   /* the one at the gate was answered: gone from the save at once */
 function fdTick() {   /* twice a second of play */
   const F = S.fd; if (!F || S.cut || titleOn) return;
-  if (F.gate) { if (S.day > 3 || (F.gst && !fdGuest && S.sv.some((q) => q.name === F.gst.name))) { F.gate = 0; delete F.gst; } else if (fdGuest) { if (!guest || guest.mode === 'leave') {   /* answered */ F.gate = 0; delete F.gst; saveGame(); } } else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { if (F.gst && !guest) guest = JSON.parse(JSON.stringify(F.gst)); /* a copy: what happens at the gate is not written into the save's */ else { visitorArrival('gate'); if (guest) F.gst = JSON.parse(JSON.stringify(guest)); } fdGuest = !!guest; } }   /* kept until they are answered: a page closed on the card has them at the gate again */
+  if (F.gate) { if (S.day > 3 || (F.gst && !fdGuest && S.sv.some((q) => q.name === F.gst.name))) { F.gate = 0; delete F.gst; } else if (fdGuest) { if (!guest || guest.mode === 'leave') {   /* answered */ fdMet(); } } else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { if (F.gst && !guest) guest = { ...JSON.parse(JSON.stringify(F.gst)), asked: 0, mode: 'arrive' }; /* a copy: what happens at the gate is not written into the save's */ else { visitorArrival('gate'); if (guest) F.gst = JSON.parse(JSON.stringify(guest)); } fdGuest = !!guest; } }   /* kept until they are answered: a page closed on the card has them at the gate again */
   if (F.ph === 'done') return;
   if ((!lesOK() && !fdNight()) || S.day > 2 || (S.day === 2 && S.hour > 6)) return fdStop();   /* S.hour 6 itself: the scene and the morning card may still be on */
   const night = S.day > 1 || S.hour >= FD_DARK;
