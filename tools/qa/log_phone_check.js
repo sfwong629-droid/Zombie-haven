@@ -1,6 +1,6 @@
 // tools/qa/log_phone_check.js [tag] — UI chat, 3D.368 (W249, W270). In the phone look the Event log is like the phone's notification history:
 // All / Important as a segmented control (Important keeps only critical and important rows), the rows grouped under Today, Yesterday, Day N, newest
-// first; each row one line (time, a coloured dot, the words), 44 px+, on the screen; a tap on a row opens its full words and a second tap closes them;
+// first; each row one line (time, a sign, a few words), 44 px+, on the screen; a tap on a row opens its full words and a second tap closes them;
 // Backup this town at the bottom opens the backup; the three switches the old log held are gone from it, and Night lights is now in Settings.
 // With the look off, the old log.
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples'); const TAG = process.argv[2] || ''; let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
@@ -14,12 +14,12 @@ const Q = require('./lib'); const path = require('path'); const out = path.join(
       { d: 3, h: 9, t: 'Rosa built a Garden Plot.', l: 'routine' }, { d: 3, h: 18, t: 'A newcomer is at the gate.', l: 'important' },
       { d: 4, h: 6, t: 'Dawn. The streets are quiet.', l: 'routine' }, { d: 4, h: 8, t: 'Water gone in 5 h.', l: 'important' }]; ZH.showLog(); }); await p.waitForTimeout(400);
     const m = await p.evaluate(() => { const ib = document.getElementById('ib'), r = (e) => e.getBoundingClientRect(); return { log: !!ib.querySelector('.phLog'), title: document.getElementById('it').textContent,
-      seg: [...ib.querySelectorAll('.phSeg button')].map((e) => e.textContent), secs: [...ib.querySelectorAll('.phSec')].map((e) => e.textContent), first: (ib.querySelector('.phR.lg .k') || {}).textContent,
+      seg: [...ib.querySelectorAll('.phSeg button')].map((e) => e.textContent), secs: [...ib.querySelectorAll('.phSec')].map((e) => e.textContent), first: ((ib.querySelector('.phR.lg .k') || { childNodes: [{}] }).childNodes[0]).textContent,
       rows: [...ib.querySelectorAll('.phR.lg')].map((e) => { const q = r(e), k = e.querySelector('.k'); return { h: q.height, l: q.left, r: q.right, one: k.scrollHeight <= k.clientHeight + 2 }; }),
       crit: ib.querySelectorAll('.phR.lg.crit').length, imp: ib.querySelectorAll('.phR.lg.imp').length, old: ['logSlow', 'logLights', 'logAdv', 'logFilt'].filter((id) => document.getElementById(id)).length, bak: !!document.getElementById('logBak'), W: innerWidth }; });
     console.log('   sections', JSON.stringify(m.secs), 'rows', m.rows.length);
     ok(m.log && m.title === 'Event log', 'the phone log with its title'); ok(m.seg.join() === 'All,Important', 'All / Important');
-    ok(m.secs.join() === 'Today,Yesterday,Day 2,Town', 'grouped Today, Yesterday, Day 2, then Town'); ok(m.first === 'Water gone in 5 h.', 'newest first');
+    ok(m.secs.join() === 'Today,Yesterday,Day 2,Town', 'grouped Today, Yesterday, Day 2, then Town'); ok(m.first === 'Water gone in 5 h', 'newest first');
     ok(m.rows.length === 6 && m.crit === 1 && m.imp === 2, 'a row per entry, with the critical and important ones marked');
     ok(m.rows.every((x) => x.h >= 44 && x.l >= 0 && x.r <= m.W + .5 && x.h < 64), 'every row two lines at most, 44 px+, on the screen'); ok(m.old === 0 && m.bak, 'no switches in the log; Backup is there');
     await p.screenshot({ path: path.join(out, `log_phone_${n}.png`) });
