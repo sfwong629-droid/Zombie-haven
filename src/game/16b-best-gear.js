@@ -3,7 +3,8 @@
    nothing is taken from anyone for somebody else. The same scores as the Armory (gearSco). This is the player's own order, so it also replaces gear
    they gave by hand (the Armory never does), except a piece worn for what it does (a gas mask, a headlamp). A gun goes out only when the town can
    fill its magazine and still keep 8 rounds for every gun (the bag's own "low" line), so nobody trades a good axe for an empty rifle.
-   A shooter stays a shooter: a gun or bow that works only makes way for a better gun or bow (an outpost needs one). */
+   A shooter stays a shooter: a gun or bow that works only makes way for a better gun or bow (an outpost needs one), and a bow, which never
+   runs out, only for a better bow. */
 function bestGearPlan() {   /* [{ q, slot, id }]: what would change, nothing is touched */
   const inv = { ...(S.inv || {}) }, out = [], free = !!(S.testTown && S.testTown.freeAmmo);
   const who = S.sv.filter((q) => q.hp > 0 && !q.dummy && !['down', 'away'].includes(q.mode)).sort((a, b) => isFighter(b) - isFighter(a) || (b.l || 1) - (a.l || 1) || a.id - b.id);
@@ -19,7 +20,7 @@ function bestGearPlan() {   /* [{ q, slot, id }]: what would change, nothing is 
     for (let go = true, n = 0; go && n < 8; n++) { go = false;
       for (const q of who) { const cur = on.get(q); if (kept(q, cur)) continue;
         let best = null, bs = score(q, cur) + .01;
-        for (const id of Object.keys(inv)) { if (!(inv[id] > 0) || !ITEMS[id] || ITEMS[id].slot !== slot || (shoots(q, cur) && !ITEMS[id].ranged)) continue; const v = gearSco(q, ITEMS[id]); if (v > bs && loads(q, id, cur) && !others(q, id)) { bs = v; best = id; } }
+        for (const id of Object.keys(inv)) { if (!(inv[id] > 0) || !ITEMS[id] || ITEMS[id].slot !== slot || (shoots(q, cur) && (!ITEMS[id].ranged || (isGun(id) && !isGun(cur) && !free)))) continue; const v = gearSco(q, ITEMS[id]); if (v > bs && loads(q, id, cur) && !others(q, id)) { bs = v; best = id; } }
         if (!best) continue; inv[best]--; if (cur && cur !== 'pipe') inv[cur] = (inv[cur] || 0) + 1;
         guns += isGun(best) - isGun(cur); pool += inGun(q, cur) - (isGun(best) ? ITEMS[best].mag : 0); on.set(q, best); go = true; } }
     for (const [q, id] of on) if (id !== has(q)) out.push({ q, slot, id });
