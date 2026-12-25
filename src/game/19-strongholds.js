@@ -11,7 +11,7 @@
    Player control: select survivors (portraits or All), tap the floor to move, an enemy to attack, a door to open or close;
    time runs at 25% while someone is selected. Stances (Attack, Hold, Guard, Pull back) and one ability per profession.
    Explosives from the town's stock can be thrown where you tap. ---- */
-const SH_AX = -150, SH_AY = 2, SH_GW = 46, SH_GH = 19;
+const SH_AX = -420, SH_AY = 2, SH_GW = 46, SH_GH = 19;   /* 25 Dec: further off (was -150): a place with floors is up to 300 tiles long and must not reach the town */
 /* 3D.128 one layout per stronghold (review step 7): the same ten rooms (entrance R0, side room S, hall R1, wings A and C, boss room B, four locked rooms),
    laid out differently: the clinic is a row of wards, the prison a big yard with a cell corridor, the greenhouse one great glasshouse with rooms down its side;
    the refinery, the fair and the depot are the same three turned over. x, y, w, h in grid tiles; doors: a, b, x, y, w, h, locked. */

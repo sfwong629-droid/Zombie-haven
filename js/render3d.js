@@ -4373,7 +4373,7 @@ const shInst = (g) => { const l = []; g.traverse((o) => { if (o.isInstancedMesh 
 let arena = null;
 /* ---- what each stronghold is made of. out = its open-air rooms, edge = what stands round them, up/low = wall paint, fl = floor kinds, roof, items on the walls, mood = [sky, ambient colour, ambient, sun colour, sun, lamp] */
 const SHP = {
-  clinic: { out: ['court'], up: '#d9dccd', low: '#6f9f90', fl: { _: 1, wait: 2, service: 3, court: 0 }, roof: ['#6c7472', 'flat'], items: ['poster', 'board', 'vent', 'clock', 'ext', 'plaster', 'sign'], sign: '#c9412e', mood: [0x10181a, 0x9db4ae, 1.485, 0xd8e4d8, 1.124, 0xe8fff0] },
+  clinic: { out: ['court', 'bay', 'pad'], up: '#d9dccd', low: '#6f9f90', fl: { _: 1, wait: 2, service: 3, court: 0, chapel: 2, pad: 4, bay: 4, morgue: 1, boiler: 3, tunnel: 3, stores: 3, laundry: 3 }, roof: ['#6c7472', 'flat'], items: ['poster', 'board', 'vent', 'clock', 'ext', 'plaster', 'sign'], sign: '#c9412e', mood: [0x10181a, 0x9db4ae, 1.485, 0xd8e4d8, 1.124, 0xe8fff0] },
   prison: { out: ['yard', 'warden'], edge: 'mesh', leaf: '#7f8d95', up: '#a9aca4', low: '#5f7a6a', fl: { _: 3, control: 1 }, roof: ['#6b6f70', 'flat'], items: ['pipe', 'vent', 'cage', 'plaster', 'sign'], sign: '#e0b23a', mood: [0x10141a, 0xb4bab8, 1.7, 0xe8e4d8, 1.35, 0xffe0a0] },
   sh_spring: { out: [], up: '#bcd6c8', low: '#9a6248', ribs: 1, fl: { _: 3 }, roof: ['#8fb3a2', 'glass'], items: [], mood: [0x16201a, 0xa8c4ae, 1.583, 0xf0f4d0, 1.45, 0xf4ffd8] },
   sh_summer: { out: ['gate', 'racks', 'tanks', 'tower'], edge: 'mesh', up: '#a2978a', low: '#5a5048', fl: { _: 3, control: 1 }, roof: ['#5f4f44', 'metal'], items: ['pipe', 'vent', 'board', 'sign'], sign: '#e0852a', mood: [0x2e2620, 0xdcd2ca, 2.0, 0xffdcb8, 2.0, 0xffb060] },
