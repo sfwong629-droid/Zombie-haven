@@ -13,15 +13,24 @@ function nemAway(z) {   /* it has walked off the map (zai0, 'zleave') */
   if (!z.lead || z.zoo || (S.lvl || 1) < NEM.lvl || S.finale || !BOSS_KINDS[z.bk]) return; const o = S.nem && z.nem ? S.nem : null, L = NEM_NAME[z.bk] || [BOSS_KINDS[z.bk].name], used = (S.nemLog || []).filter((x) => x.bk === z.bk).length;
   S.nem = { bk: z.bk, nm: o ? o.nm : L[used % L.length], n: (o ? o.n : 0) + 1, d: S.day, prep: {} }; saveGame();
   const N = S.nem, t = `The ${BOSS_KINDS[N.bk].name.replace(/^The /, '')} walked off ${z.loot ? 'with your food' : 'at dawn'}. ${N.n > 1 ? `That is ${nemTimes(N.n)} now.` : `Your people call it ${N.nm}.`}`; logEvent(`${N.nm} got away. It will be back on day ${S.nextBoss}.`, 'important');
+  nemOwe({ away: t });
+}
+function nemAwayCard(t) { const N = S.nem; if (!N) return;
   showEventPopup({ nem: 1, valid: () => !!S.nem, stage: { scene: 'boss', boss: N.bk, nem: N.n, nm: N.nm, head: `${N.nm} got away` }, title: N.nm.toUpperCase() + ' GOT AWAY', short: t, text: t, chips: [`Back on day ${S.nextBoss}`, 'At full health'], buttons: [{ label: 'Get ready', rec: true, fn: () => showNem() }, { label: 'Later' }] });
 }
+/* its two cards wait until the fight is over (S.nemMsg), at most as long as other news waits (waitOver) */
+function nemOwe(m) { S.nemMsg = { ...m, w: 0 }; nemNews(); }
+function nemNews() { const m = S.nemMsg; if (!m || (fightNear() && (++m.w < 134 || (S.finale && isNight())))) return; delete S.nemMsg; if (m.away) nemAwayCard(m.away); else nemDeadCard(m); }
 function nemDue(lead) { return lead && S.nem && BOSS_KINDS[S.nem.bk] && !S.finale ? S.nem : null; }   /* spawnBoss: who leads tonight */
 function nemDress(z) { const N = S.nem; z.nem = N.n; z.nm = N.nm; if (N.prep.traps || nemTraps() >= NEM.traps) z.slow3 = 1; if (N.prep.trail) z.hurtAt = 1; if (N.prep.ammo) z.heavy = 1; }   /* its health is the full health of tonight's boss */
 const nemHit = (z, ranged) => (z.hurtAt ? NEM.hit : 1) * (z.heavy && ranged ? NEM.gun : 1) * (z.lmp ? BN.limp : 1);   /* a fighter's hit on it (09-posts-survivor-ai.js) */
 function nemDown(z) {   /* beaten (bossDown) */
   if (!z.nem) return; const N = S.nem; S.nemKills = (S.nemKills || 0) + 1; (S.nemLog = S.nemLog || []).push({ bk: z.bk, nm: z.nm, n: z.nem, d: S.day }); if (N && N.nm === z.nm) S.nem = null; renownGain(NEM.ren, z.nm + ' is dead');
   const it = { mutant: 'samurai', bloater: 'plate', stalker: 'katana', butcher: 'cleaver', gatling: 'assault' }[z.bk], id = ITEMS[it] ? it : 'katana'; stashAdd(id);
-  showEventPopup({ stage: { scene: 'party', head: `${z.nm} is dead`, icon: '☠️', badge: 'It got away ' + nemTimes(z.nem), hero: S.sv.find((q) => isFighter(q) && q.hp > 0) || S.sv[0], crowd: S.sv.filter((q) => isFighter(q) && q.hp > 0).slice(1, 3) }, title: z.nm.toUpperCase() + ' IS DEAD', short: 'It will not be back.', text: 'It will not be back.', chips: [`+${NEM.ren} Renown`, ITEMS[id].name] });
+  nemOwe({ nm: z.nm, n: z.nem, id });
+}
+function nemDeadCard(z) { const id = ITEMS[z.id] ? z.id : 'katana';
+  showEventPopup({ stage: { scene: 'party', head: `${z.nm} is dead`, icon: '☠️', badge: 'It got away ' + nemTimes(z.n), hero: S.sv.find((q) => isFighter(q) && q.hp > 0) || S.sv[0], crowd: S.sv.filter((q) => isFighter(q) && q.hp > 0).slice(1, 3) }, title: z.nm.toUpperCase() + ' IS DEAD', short: 'It will not be back.', text: 'It will not be back.', chips: [`+${NEM.ren} Renown`, ITEMS[id].name] });
 }
 const nemErrand = () => ({ out: 'edge', hours: NEM.hours, why: 'Following its trail', done(e, ms) { const N = S.nem; if (!N || !ms.length) return; N.prep.trail = 1; news('town', `${ms[0].name} found where ${N.nm} is hurt`, 'Every hit on it lands harder.', () => showNem()); } });
 const nemSent = () => { const e = (S.errands || []).find((x) => x.kind === 'trail'); return e ? S.sv.find((q) => q.errand === e.id) || null : null; };

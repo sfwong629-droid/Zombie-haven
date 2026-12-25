@@ -69,7 +69,7 @@ async def t_storylevels(br, port, t):   # 24 Dec, the longer game, step 1: the a
     r = await pg.evaluate("()=>{const S=ZH.S;__clr();S.eat='fresh';delete S.sc.done.fresh;S.day++;S.hour=9;ZH.scHour();let g=0;while(S.sc.cur&&g++<4000)ZH.scTick();ZH.saveGame();const o=JSON.parse(localStorage.getItem('zombieHavenR1')||'{}');return {ask:S.sc.ask,saved:!!(o.S&&o.S.sc&&o.S.sc.ask)}}")
     t.ok(r['ask'] == 'eat' and r['saved'], f'an unanswered question is saved: {r}')
     r = await pg.evaluate("()=>{const S=ZH.S;document.getElementById('eventModal').innerHTML='';ZH.eventQueue.length=0;return 1}"); await pg.reload(); await pg.wait_for_function('window.ZH && ZH.S && ZH.S.sc && ZH.S.sc.ask && ZH.S.sv.length > 0', timeout=30000)
-    r = await pg.evaluate("()=>{window.requestAnimationFrame=()=>0;const S=ZH.S;S.hour=12;ZH.scHour();return document.getElementById('eventModal').innerText+'|'+ZH.eventQueue.map(e=>e.ask).join()}")
+    r = await pg.evaluate("()=>{window.requestAnimationFrame=()=>0;const S=ZH.S;S.z.length=0;S.sv.forEach(q=>{if(q.mode==='down')q.mode='free'});S.hour=12;ZH.scHour();return document.getElementById('eventModal').innerText+'|'+ZH.eventQueue.map(e=>e.ask).join()}")
     t.ok('How do we eat' in r or 'sl_eat' in r, f'and asked again after the load: {r[:200]}')
     await ctx.close()
     # level 10 to 13, the chain with its choices, in a won town (nothing stops after the last stand)

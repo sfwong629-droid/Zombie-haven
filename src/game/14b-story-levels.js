@@ -17,7 +17,7 @@ function slScene(id, lv, when, L, o = {}) {
 /* A question from one of the four: their face, their last words, and the answers with what each gives and costs. A card is not saved, so the open question is
    (S.sc.ask) and it is asked again within the hour after a load. The answer goes in the store of choices (choose). */
 const SL_ASK = {};
-function slAsk(id) { S.sc.ask = id; const A = SL_ASK[id](); showEventPopup({ ask: 'sl_' + id, fnd: A.who, sub: A.sub, lines: A.lines, title: A.title || A.who.toUpperCase(), text: A.lines.map((l) => l[1]).join('<br>'),
+function slAsk(id) { S.sc.ask = id; if (fightNear()) return;   /* slHour asks again */ const A = SL_ASK[id](); showEventPopup({ ask: 'sl_' + id, fnd: A.who, sub: A.sub, lines: A.lines, title: A.title || A.who.toUpperCase(), text: A.lines.map((l) => l[1]).join('<br>'),
   buttons: A.opts.map((b) => ({ ...b, fn: () => { delete S.sc.ask; if (b.id) choose(id, b.id); if (b.fn) b.fn(); saveGame(); ui(); } })) }); }
 function slAskDraw(m, e, bt) {   /* from nextEventPopup */
   m.classList.add('txA'); m.innerHTML = `<div class="txWash"></div><div class="txBox" role="dialog"><div class="txHd">${hvFace(e.fnd, 40)}<div class="txWho"><b>${esc(e.fnd)}</b><small>${esc(e.sub || 'In town, to you')}</small></div></div><div class="txList">`
@@ -34,7 +34,7 @@ SL_ASK.eat = () => ({ who: hvBy('Ben'), lines: [[hvBy('Ben'), SL_EAT]], opts: [
   { id: 'none', label: 'No canned food', gain: 'Only fresh food', lose: 'Your gardens must feed everyone', fn: () => setEat('none') }] });
 /* ---- level 7: the inspection. Okafor at the gate, in the army's own thread; then Lena ---- */
 slScene('inspect', [7, 10], () => slFac('quar') && slDay(9, 17), [], { end: () => slInspect() });
-function slInspect() { S.sc.ask = 'inspect'; showEventPopup({ ask: 'sl_inspect', thread: 'quar', ctx: 'Quarantine Command at the gate.', msgs: ['Major Okafor, Quarantine Command. Routine check. Line up, sleeves up.'], title: '🪖 QUARANTINE COMMAND', text: '"Major Okafor, Quarantine Command. Routine check. Line up, sleeves up."',
+function slInspect() { S.sc.ask = 'inspect'; if (fightNear()) return; showEventPopup({ ask: 'sl_inspect', thread: 'quar', ctx: 'Quarantine Command at the gate.', msgs: ['Major Okafor, Quarantine Command. Routine check. Line up, sleeves up.'], title: '🪖 QUARANTINE COMMAND', text: '"Major Okafor, Quarantine Command. Routine check. Line up, sleeves up."',
   buttons: [{ label: 'And if we say no?', fn: () => { delete S.sc.ask; hvBurst([{ w: 'pic', t: hvBy('Lena') + '|' + SL_FORM }, ['Lena', 'why does the army care how many cans we eat']], { notif: true }); saveGame(); }, ans: ['Then I write that down too.', '📷 Bites: __ · Cans per person, per week: __', 'Fill it in by Friday. Every settlement gets one.', 'And nobody crosses the wire. The valley is closed.'] }] }); }
 const SL_FORM = 'a form'; Object.assign(PIC_ART, { [SL_FORM]: 'form', 'the bottom of a can': 'tin_date', 'a steel drum': 'drum', 'a ration pack': 'ration_pack' });
 /* ---- level 8 ---- */
