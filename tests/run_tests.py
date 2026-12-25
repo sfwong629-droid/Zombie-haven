@@ -523,7 +523,7 @@ async def t_expchoices(br, port, t):   # V2.44: expedition situations with choic
     t.ok(await pg.evaluate(SETUP, 'medium'), 'a medium-risk squad can leave')
     r = await pg.evaluate("""()=>{const t=ZH.S.trip;t.loot={food:6,water:4,mat:8};ZH.expEncounter(t,'raiders');ZH.encResolve(t,0);return t.loot}""")
     t.ok(r == {'food': 3, 'water': 2, 'mat': 4}, f"paying the raiders' toll costs half the haul {r}")
-    r = await pg.evaluate("""()=>{const t=ZH.S.trip;ZH.expEncounter(t,'stranger');const pend=!!t.enc,ser=JSON.parse(ZH.serialize()).S.trip.enc;ZH.tripUpdate(t.t0+t.dur/3*2+1);return {pend,saved:!!ser&&ser.k==='stranger',done:!t.enc||t.enc.k!=='stranger',log:t.log.join(' | ')}}""")
+    r = await pg.evaluate("""()=>{const t=ZH.S.trip;ZH.expEncounter(t,'stranger');const pend=!!t.enc,ser=JSON.parse(ZH.serialize()).S.trip.enc;const R=Math.random;Math.random=()=>.6;try{ZH.tripUpdate(t.t0+t.dur/3*2+1)}finally{Math.random=R}return {pend,saved:!!ser&&ser.k==='stranger',done:!t.enc||t.enc.k!=='stranger',log:t.log.join(' | ')}}""")
     t.ok(r['pend'] and r['saved'], 'a pending choice is saved with the trip')
     t.ok(r['done'] and 'no orders came' in r['log'], f"if no order comes before the next stage, the squad decides and it is logged")
     await pg.evaluate("()=>{const t=ZH.S.trip;t.enc=null;ZH.expEncounter(t,'cry');ZH.eventQueue.length=0;document.getElementById('eventModal').innerHTML='';ZH.encPopup(t)}")
@@ -533,7 +533,7 @@ async def t_expchoices(br, port, t):   # V2.44: expedition situations with choic
     r = await pg.evaluate("()=>({left:!ZH.S.trip.enc,log:ZH.S.trip.log[ZH.S.trip.log.length-1]})")
     t.ok(r['left'] and 'Keep moving' in r['log'], f"tapping an option resolves it {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S,t=S.trip;ZH.expEncounter(t,'cry');const en=t.enc;ZH.encResolve(t,0,0);let err=null;try{ZH.encChoose(en,0)}catch(e){err=String(e)}
-      const n=S.sv.length+t.members.length,rec=t.recruitNow;t.phase='back';t.backAt=0;ZH.tripUpdate(Date.now()+1);return {rec,err,grew:S.sv.length-n,trip:!!S.trip,last:(S.lastTrip||{}).recruit}}""")
+      const n=S.sv.length+t.members.length,rec=t.recruitNow;t.phase='back';t.backAt=0;{const R=Math.random;Math.random=()=>.6;try{ZH.tripUpdate(Date.now()+1)}finally{Math.random=R}}return {rec,err,grew:S.sv.length-n,trip:!!S.trip,last:(S.lastTrip||{}).recruit}}""")
     t.ok(r['rec'] and r['grew'] == 1 and not r['err'] and not r['trip'], f"rescuing the survivor brings them home with the squad; a stale tap does nothing {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S;S.leads=[{id:'t1',dest:'houses',risk:'low',text:'test lead',untilH:S.day*24+S.hour+10}];ZH.showExpedition();{const vm=document.querySelector('[data-vm=houses]');if(vm){vm.click();document.getElementById('vmGo').click();}}const h1=document.getElementById('ib').innerHTML;ZH.closeP();return {hint:h1.includes('If something turns up:')&&h1.includes('Trip check')}}""")
     t.ok(r['hint'], 'the Explore panel shows the trip check with the real odds before sending')   # 3D.169 replaced the general hint with the trip's own odds
