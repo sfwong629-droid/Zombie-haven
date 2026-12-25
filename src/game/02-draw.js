@@ -433,13 +433,13 @@ function draw() {
   } else if (sel) {
     for (let y = Wd.BUILD.y0; y <= Wd.BUILD.y1; y++) for (let x = Wd.BUILD.x0; x <= Wd.BUILD.x1; x++) {
       const occ = Wd.buildingAt(world, x, y), road = Wd.isRoad(world, x, y);
-      if (sel.kind === 'road') diamond(x, y, road ? 'rgba(113,129,138,.55)' : (occ ? 'rgba(183,90,85,.45)' : 'rgba(95,174,97,.30)'), road ? '#b4c2c8' : 'rgba(155,220,133,.5)');
+      if (sel.kind === 'road') { if (!road) diamond(x, y, occ ? 'rgba(183,90,85,.45)' : 'rgba(95,174,97,.22)', 'rgba(155,220,133,.4)'); }   /* the road itself shows as it is */
       else diamond(x, y, road ? 'rgba(113,129,138,.35)' : (occ || Wd.wallAt(world, x, y) ? 'rgba(183,90,85,.40)' : 'rgba(95,174,97,.22)'), 'rgba(155,220,133,.35)');   /* 3D.133 a wall or fence tile is taken (was shown green) */
     }
     if (preview && sel.kind === 'building') for (let yy = 0; yy < preview.h; yy++) for (let xx = 0; xx < preview.w; xx++) diamond(preview.x + xx, preview.y + yy, preview.ok ? 'rgba(114,217,223,.62)' : 'rgba(226,91,85,.62)', preview.ok ? '#d7ffff' : '#ffb0a8');
     if ((preview) && sel.kind === 'building') entranceArrow(preview);
   }
-  drawTileConfirm();
+  drawTileConfirm(); drawRoadDraft();
   if (sel && sel.kind === 'outpost' && world.edges) for (const e of world.edges.values()) { if (e.broken || !OP_WALLS.has(e.type) || opAt(e.s, e.x, e.y)) continue;   /* the pieces an Outpost can go on */
     const a = project(e.x, e.y), b = e.s === 'v' ? project(e.x, e.y + 1) : project(e.x + 1, e.y), h = CHAR_H * TWs() * 1.35; ctx.beginPath(); ctx.moveTo(a.x, a.y - h); ctx.lineTo(b.x, b.y - h); ctx.strokeStyle = 'rgba(198,255,77,.85)'; ctx.lineWidth = Math.max(2, 3 * cam.z); ctx.stroke(); }
   for (const p of S.posts || []) if ((sel && sel.kind === 'post') || (selected && selected.kind === 'post' && selected.ref === p)) drawPostRange(p, !!(selected && selected.ref === p));

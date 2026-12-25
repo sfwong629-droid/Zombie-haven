@@ -117,10 +117,25 @@ slQuiet(15, [['say', 'Ben', 'Planted an apple tree. Someone here will eat from i
 slQuiet(16, [['tx', 'Lena', "sunnyside's billboard is still smiling at us"], ['tx', 'Marcus', "Don't wave back."]], { ok: () => !!(S.calls || {}).V4 });
 slQuiet(17, [['say', 'Amy', 'I keep counting the years in my head. Stop me.'], ['say', 'Marcus', 'Amy. Eat something.'], ['say', 'Ben', "Come sit. I'll talk about tomatoes."]]);
 slQuiet(19, [['say', 'Marcus', 'Almost there. Rest tonight.'], ['say', 'Ben', "Kettle's on."]], { end: () => hvReact(hv().msgs[hv().msgs.length - 1], 'Amy', '👍') });
+/* ---- the town's road: dirt, then gravel, then concrete (S.roadLv, drawn by js/render3d.js). Owner, 25 Dec: "people should offer it slowly" and "Yes, build all
+   three roads". Once the town has a road and has grown, one of the four offers it. "Not now" costs nothing and it comes up again some days later. It is laid
+   overnight (S.roadTo) over every road at once; a tile laid later gets the same road for the same scrap. Check: tools/qa/road_check.js ---- */
+const ROAD_UP = { 2: { lvl: 8, by: 'Marcus', t: 'Every time it rains the road is mud. We could put gravel down.', cost: (n) => ({ stone: Math.min(40, 6 + Math.ceil(n / 4)) }) },
+  3: { lvl: 14, by: 'Marcus', t: "The gravel's done well. There's enough stone now to pour concrete.", cost: (n) => ({ stone: Math.min(60, 12 + Math.ceil(n / 3)), mat: Math.min(30, 6 + Math.ceil(n / 6)) }) } }, ROAD_MIN = 8, ROAD_WAIT = 6;
+const roadNext = () => ROAD_UP[(S.roadLv || 1) + 1] || null, roadPrice = () => roadNext().cost(world.roads.size);
+for (const k of [2, 3]) SL_ASK['road' + k] = () => { const U = ROAD_UP[k], c = U.cost(world.roads.size); return { who: hvBy(U.by), lines: [[hvBy(U.by), U.t]], opts: [
+  { label: 'Go ahead', gain: 'Laid by morning', lose: '−' + costShort(c).trim(), fn: () => { S.roadAt = S.day; if ((S.roadLv || 1) + 1 !== k || S.roadTo) return; if (!canPay(c)) { say('Not enough for the road yet.'); return; } payCost(c); for (const [r, v] of Object.entries(c)) flow(r, 'Road', -v); S.roadTo = { lv: k, day: S.day + 1 }; } },
+  { label: 'Not now', fn: () => { S.roadAt = S.day; } }] }; };
+function roadHour() {
+  if (S.roadTo) { if (S.day > S.roadTo.day || S.day === S.roadTo.day && S.hour >= 6) { S.roadLv = S.roadTo.lv; S.roadAt = S.day; delete S.roadTo; say(S.roadLv === 3 ? 'The concrete road is done.' : 'The gravel road is done.', true); saveGame(); } return; }
+  const C = scStore(), U = roadNext(); if (!U || (S.lvl || 1) < U.lvl || world.roads.size < ROAD_MIN || C.ask || C.cur || C.sd === S.day || S.finale || S.day === S.nextBoss || !slDay(9, 18) || (S.roadAt && S.day < S.roadAt + ROAD_WAIT) || cardOpen() || sel || !canPay(roadPrice())) return;
+  C.sd = S.day; slAsk('road' + ((S.roadLv || 1) + 1));
+}
 /* each hour, before scHour: the open question again after a load, the bodies once the town knows, the morning after, the week after the loft */
 function slHour() {
   const C = scStore(); slRoad();
   if (C.ask && !eventQueue.some((e) => e.ask === 'sl_' + C.ask) && !(modalOpen && curEv && curEv.ask === 'sl_' + C.ask)) { if (C.ask === 'inspect') slInspect(); else if (SL_ASK[C.ask]) slAsk(C.ask); else delete C.ask; }
+  roadHour();
   if (chose('tell') === 'tell' && S.sv.some((x) => x.hp > 0 && !['down', 'hospital', 'away'].includes(x.mode))) for (const b of (S.bodies || []).slice()) if (!b.by) bodySee(b.id);
   if (S.hour === 8 && C.dug && S.day > C.dug) { delete C.dug; if (slFac('green')) facText('green', ['Heard you dug a hole. Gran says come to supper.']); }
   if (S.hour === 19 && C.keep && S.day > C.keep) { delete C.keep; const q = pickSv((x) => !HV_CAST[x.name.split(' ')[0]]), t = 'What were you four whispering about last night?'; if (q) { bark(q, null, {}, { line: t, pri: 3, f: 400 }); hvLog(q.name.split(' ')[0], t); } }
