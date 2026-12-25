@@ -1,6 +1,6 @@
 // tools/qa/short_answers_check.js — 25 Dec (Sik Fai: "there are a lot of words and reading"; "The mood or friendliness ... can be shown after the player rmake a choice").
 // Every question a faction asks, phone look, in a ready-made town, at three phone sizes:
-//  - no answer says how they or your people feel, no piece of a line has more than six words, the signs do not break a line, everything is inside the screen;
+//  - no answer says how they or your people feel (but selling a person to Helix warns that everyone will be much less happy: Sik Fai, 25 Dec), no piece of a line has more than six words, the signs do not break a line, everything is inside the screen;
 //  - each answer is then given: the chat says how they feel (and how your people feel, when that changed) exactly when it did change, once, before OK; OK closes the chat.
 // Run: ZH_NOSERVER=1 node tools/qa/short_answers_check.js   (ONE=phone|phoneN|phoneL)   (ASK=truth, ASK=story or question names for a part; parts can run side by side). Pictures: runs/ui_samples/answers_<size>_<question>.png
 const Q = require('./lib'), path = require('path'), out = path.join(__dirname, '../../runs/ui_samples');
@@ -22,7 +22,7 @@ async function size(b, [n, w, h]) {
   for (const k of Object.keys(ASK)) { if (process.env.ASK && !process.env.ASK.split(',').includes(k)) continue; const nb = ASK[k][1], f = ASK[k][0];
     for (let i = 0; i < nb; i++) { await ask(k);
       if (!i) { const r = await p.evaluate(() => ({ W: innerWidth, H: innerHeight, B: [...document.querySelectorAll('.txRep .txO')].map((x) => { const q = x.getBoundingClientRect(); return { t: x.innerText.replace(/\s+/g, ' ').trim(), sp: [...x.querySelectorAll('.txG span, .txL span')].map((s) => { const a = s.getBoundingClientRect(); return { w: s.innerText.trim().split(/\s+/).length, h: a.height, in: a.left >= q.left && a.right <= q.right }; }), q: [q.left, q.right, q.top, q.bottom] }; }), list: document.querySelector('.txList').clientHeight, top: document.querySelector('.txBox').getBoundingClientRect().top }));
-        ok(!r.B.some((x) => /likes? you|trusts? you|pleased|happ(y|ier)/i.test(x.t)), `${n} ${k}: no feelings on the answers: ${r.B.map((x) => x.t).join(' | ')}`);
+        ok(!r.B.some((x) => /likes? you|trusts? you|pleased|happ(y|ier)/i.test(k === 'helix2' ? x.t.replace('Everyone is much less happy', '') : x.t)) && (k !== 'helix2' || /Everyone is much less happy/.test(r.B[1].t)), `${n} ${k}: no feelings on the answers: ${r.B.map((x) => x.t).join(' | ')}`);
         ok(r.B.every((x) => x.sp.every((s) => s.w <= 6 && s.h <= 26 && s.in)), `${n} ${k}: short pieces, one line each ${JSON.stringify(r.B.flatMap((x) => x.sp.filter((s) => s.w > 6 || s.h > 26 || !s.in)))}`);
         ok(r.B.every((x) => x.q[0] >= 0 && x.q[1] <= r.W && x.q[2] >= 0 && x.q[3] <= r.H) && r.list >= 60 && r.top >= 0, `${n} ${k}: inside the screen, ${r.list} px left for their words`);
         if (PIC.includes(k)) await p.screenshot({ path: path.join(out, `answers_${n}_${k}.png`), timeout: 200000 }); }
