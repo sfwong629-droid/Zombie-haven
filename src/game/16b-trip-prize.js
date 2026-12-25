@@ -16,6 +16,22 @@ const PZ_SPOT = {
   mall: [['{it} is past the food court. The food court is full.', ['Straight through', 'fight'], ['Along the balcony', 'agi']], ['{it} is behind a steel shutter.', ['Force it up', 'str'], ['Find the switch', 'int']]],
   warehouse: [['{it} is at the far end. The aisle is moving.', ['Clear the aisle', 'fight'], ['Climb over the shelves', 'agi']], ['{it} is in the cage at the back.', ['Bend the bars', 'str'], ['Look for the key', 'per']]],
 };
+/* what a place can hold (owner, 25 Dec: "Shopping mall with riot gear is kind of weird. Just make sure the reward make sense"): prizes, finds on the
+   way and the choice cards all draw from it. Police and army things only at the checkpoint; hunting and sports things at the mall; tools where people worked */
+const PLACE_GEAR = {
+  houses: ['golf', 'bat', 'cleaver', 'hatchet', 'crowbar', 'leather', 'skisuit', 'raincoat', 'garden', 'bikehelm', 'football', 'glasses', 'charm', 'watch', 'shoes', 'backpack'],
+  pharmacy: ['medic', 'hazmat', 'gasmask', 'medpouch', 'glasses', 'gloves', 'watch'],
+  lumberyard: ['hatchet', 'crowbar', 'spear', 'axe', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'toolbelt'],
+  gasstation: ['crowbar', 'nailbat', 'roadsign', 'revolver', 'shotgun', 'mechanic', 'biker', 'leather', 'cap', 'glasses', 'charm', 'toolbelt'],
+  military: ['pistol', 'smg', 'rifle', 'assault', 'army', 'tactcap', 'gasmask', 'kevlar', 'military', 'tactical', 'hazmat', 'ghillie', 'dogtags', 'walkie', 'medpouch'],
+  quarrysite: ['crowbar', 'shovel', 'sledge', 'hivis', 'hardhat', 'gloves', 'belt', 'kneepads', 'toolbelt'],
+  mall: ['bat', 'golf', 'machete', 'bow', 'crossbow', 'rifle', 'katana', 'hockey', 'football', 'bikehelm', 'biker', 'skisuit', 'leather', 'hikerpack', 'shoes', 'watch', 'goggles', 'kneepads'],
+  warehouse: ['crowbar', 'shovel', 'nailbat', 'axe', 'sledge', 'spiked', 'hardhat', 'hivis', 'mechanic', 'plate', 'gloves', 'belt', 'toolbelt', 'walkie'],
+};
+const pzHas = (dest, id) => !PLACE_GEAR[dest] || PLACE_GEAR[dest].includes(id);   /* a place without a list (a stronghold, a season's place) keeps the old finds */
+const PZ_FIND = { low: 5, medium: 8, high: 18 };
+function placeFind(dest, risk) { const L = (PLACE_GEAR[dest] || []).filter((id) => ITEMS[id] && ITEMS[id].cost <= PZ_FIND[risk]); return L.length ? L[Math.floor(Math.random() * L.length)] : null; }
+const pzSeen = (t) => !!t.prize && (t.prize.spot !== undefined || !!t.prize.again);   /* the squad only knows what it is once they stand in front of it */
 const pzPlace = (dest) => !!PZ_SPOT[dest] && !!EXP_DEFS[dest];
 const pzPeople = () => S.sv.concat(S.trip ? S.trip.members : []).filter((q) => q.hp > 0 && !q.dummy);
 function pzFor(id, who) {   /* who gains most from it: a fighter first; null when nobody would. who: the one it was promised to keeps it while it still helps them */
@@ -24,9 +40,9 @@ function pzFor(id, who) {   /* who gains most from it: a fighter first; null whe
   const near = who === undefined ? L.filter((x) => x.d >= bv * .8) : []; if (near.length) best = near[Math.floor(Math.random() * near.length)].q;   /* a new prize: not the same person every time */
   return best && { q: best, d: bv };
 }
-function pzGear(risk) {   /* the thing that helps somebody most, out of three picked by chance; always better than the best spare in the bag, and in step with the town's level */
+function pzGear(dest, risk) {   /* of what the place can hold, the thing that helps somebody most, out of three picked by chance; always better than the best spare in the bag, and in step with the town's level */
   const [lo, hi0] = PZ_BAND[risk], hi = Math.max(lo + 1, Math.min(hi0, 6 + (S.lvl || 1))), spare = {}; for (const id in S.inv || {}) if (S.inv[id] > 0 && ITEMS[id]) spare[ITEMS[id].slot] = Math.max(spare[ITEMS[id].slot] || 0, itemScore(ITEMS[id]));
-  const L = Object.keys(ITEMS).filter((id) => { const it = ITEMS[id]; return ['weapon', 'armor', 'head'].includes(it.slot) && it.cost >= lo && it.cost <= hi && it.name.length <= 18 && itemScore(it) > (spare[it.slot] || 0); });
+  const L = Object.keys(ITEMS).filter((id) => { const it = ITEMS[id]; return pzHas(dest, id) && ['weapon', 'armor', 'head'].includes(it.slot) && it.cost >= lo && it.cost <= hi && it.name.length <= 18 && itemScore(it) > (spare[it.slot] || 0); });
   const got = L.map((id) => ({ id, w: pzFor(id) })).filter((x) => x.w).sort((a, b) => b.w.d - a.w.d).slice(0, 8);
   const g = got[Math.floor(Math.random() * got.length)]; return g ? { k: 'gear', id: g.id, who: g.w.q.id } : null;
 }
@@ -35,7 +51,7 @@ function pzHaul(dest, risk) {   /* what the place has that the town is shortest 
   const k = ks[0], [f, lo, hi] = PZ_HAUL[risk]; return { k: 'haul', res: k, n: Math.round(Math.max(lo, Math.min(hi, cap(k) * f)) * (k === 'ammo' ? 2 : 1)), low: (S[k] || 0) < cap(k) * .2 };
 }
 function prizeMake(dest, risk) {
-  if (!pzPlace(dest) || !PZ_BAND[risk]) return null; const g = pzGear(risk), h = pzHaul(dest, risk), x = Math.random();
+  if (!pzPlace(dest) || !PZ_BAND[risk]) return null; const g = pzGear(dest, risk), h = pzHaul(dest, risk), x = Math.random();
   if (S.expCount && x < .2 && newRoom() > 0) return { k: 'person' };   /* never the first trip: it teaches with a thing you can hold */
   if (h && (!g || x > (h.low ? .5 : .75))) return h; return g || h;
 }

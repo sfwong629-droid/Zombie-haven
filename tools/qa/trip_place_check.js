@@ -8,9 +8,9 @@ const Q = require('./lib');
   const bad = [];
   const look = () => p.evaluate(() => { const e = document.getElementById('expBar'), c = document.getElementById('confirmBar'); const vis = (x) => x && getComputedStyle(x).display !== 'none' && x.getBoundingClientRect().height > 0; const er = e && e.getBoundingClientRect(), cr = c && c.getBoundingClientRect();
     const over = vis(e) && vis(c) && er.left < cr.right && er.right > cr.left && er.top < cr.bottom && er.bottom > cr.top; return { bar: vis(e), placing: vis(c), over }; });
-  for (const mini of [false, true]) { await p.evaluate((m) => { ZH.S.expMini = m; const e = document.getElementById('expBar'); if (e) { e.dataset.k = ''; } ZH.expBar(); }, mini); await p.waitForTimeout(300);
+  for (const mini of [false]) { await p.evaluate((m) => { ZH.S.expMini = m; const e = document.getElementById('expBar'); if (e) { e.dataset.k = ''; } ZH.expBar(); }, mini); await p.waitForTimeout(300);
     const a = await look(); await p.evaluate(() => { ZH.startTool({ kind: 'building', type: 'barrel' }); const B = ZH.Wd.BUILD; for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) { ZH.updatePreview(x, y); if (getComputedStyle(document.getElementById('confirmBar')).display !== 'none') return; } });   /* the placing bar opens once a tile is picked */ await p.waitForTimeout(500); const b2 = await look();
-    await p.evaluate(() => document.getElementById('noBuild').click()); await p.waitForTimeout(500); const c = await look();
+    await p.evaluate(() => document.getElementById('noBuild').click()); await p.waitForTimeout(500); await Q.clearCards(p); await p.waitForTimeout(200); const c = await look();
     console.log(mini ? 'small timer' : 'trip bar', JSON.stringify({ before: a, placing: b2, after: c }));
     if (!a.bar) bad.push(`${mini ? 'small timer' : 'trip bar'} not shown before placing`); if (!b2.placing) bad.push('the placing bar did not open');
     if (b2.bar || b2.over) bad.push(`${mini ? 'small timer' : 'trip bar'} still shown while placing${b2.over ? ', over the placing bar' : ''}`); if (!c.bar) bad.push(`${mini ? 'small timer' : 'trip bar'} not back after Cancel`); }
