@@ -630,6 +630,7 @@ function parseBackup(text) {
   let o; try { o = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, why: 'That is not a Best Before backup (it could not be read).' }; }
   let save = o && o.zhBackup ? o.save : o; if (save && !validSave(save, false)) { const m = dayFix(save); if (m) save = JSON.parse(m); }
   if (!save || !validSave(save, false)) return { ok: false, why: o && o.rawText ? 'That backup holds a damaged save: it cannot be imported.' : 'That file is not a Best Before save.' };
+  mendAll(save);   /* mended here: the game opens the day backup before a save with a part missing, and after an import that is the town it replaced */
   const newer = verNum(save.version) > verNum(VERSION);
   return { ok: true, save, name: save.S.townName || 'The Haven', day: save.S.day || 1, ver: save.version || '', newer };
 }
