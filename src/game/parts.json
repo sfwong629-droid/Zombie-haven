@@ -62,6 +62,10 @@
  {
   "file": "10p-combat-bar.js",
   "starts": "/* ---------------- one combat menu for the town (Take command, 10d) and the strongholds and raids (19) ---------------- */"
+  },
+  {
+  "file": "10o-fight-tap.js",
+  "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
  {
   "file": "10e-leaper.js",
@@ -150,6 +154,10 @@
  {
   "file": "16-loot-expeditions.js",
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
+ },
+ {
+  "file": "16b-best-gear.js",
+  "starts": "/* ---------------- one button gives everyone the best gear in the bag (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
  {
   "file": "17-endgame-trophies-crises.js",
