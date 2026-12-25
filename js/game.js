@@ -4363,7 +4363,7 @@ const cmdJoinAll = () => { for (const q of cmdFighters()) if (!q.cmd) cmdJoin(q)
 function cmdStart() {
   if (CMD || !cmdCan()) return false; CMD = { sel: [], quiet: 0, list: false, mark: null }; cmdSig = ''; if (S.bn) S.bn.lead = 1;
   for (const q of S.sv) delete q.cmd; for (const q of cmdFighters().sort((a, b) => a.id - b.id)) cmdJoin(q);
-  closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null;
+  closePick(); closeP(); selected = null; ftLead(); if (typeof LIVE !== 'undefined') LIVE.open = null;
   document.documentElement.classList.add('cmdOn'); cmdPill(false); cmdPanel(); hvHead(); if (phoneOn()) liveUpdate();
   say('Tap a fighter or a team, then the ground to move or a zombie to attack.', true); return true;
 }
@@ -4582,27 +4582,30 @@ function drawCmd() {
   ctx.restore();
 }
 /* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: "yes to both") ---------------- */
-/* A red button under the recenter button. It shows only while people or walls are being hit and none of it is on the part of the screen you can
-   see (the edges under the bars and buttons do not count), at night, or by day once a real fight is on (fightTick). A tap moves the view to the
-   biggest of the fights, a boss inside the town first. Nothing is saved. */
-const FT_ON = 2, FT_OFF = 6;   /* looks (three a second) before it comes up, and before it goes once the hitting stops: a fight pauses between blows */
-let ftSeen = 0, ftGone = 0, ftAt = null;
-const ftBoss = (z) => z.type === 'boss' && ((z.raid && !z.raid.over) || z.come);   /* the boss night: he comes to the fence himself, or is after a store */
-function ftFights() {   /* every zombie or raider in a fight now */
+/* A red button under the recenter button. It shows only while none of the fight is on the part of the screen you can see (the edges under the bars
+   and buttons do not count): people or walls being hit at night, or any time Take command is lit or on (three new players of 25 Dec took command
+   and never found the zombies). A tap moves the view to the biggest of the fights, a boss first; Take command does the same by itself when there is
+   nothing to see. It looks three times a second of real time, so it is right while the game is paused too. Nothing is saved. */
+const FT_ON = 3, FT_OFF = 6;   /* looks before it comes up, and before it goes once the hitting stops: a fight pauses between blows */
+let ftSeen = 0, ftGone = 0, ftAt = null, ftT = 0;
+function ftFights() {   /* every zombie or raider in a fight now; with none, those Take command is lit for. A boss who waits on the road (z.hold, the boss night) is neither */
   const hit = new Set(); for (const s of S.sv) if (s.hp > 0 && (s.mode === 'attack' || s.mode === 'recover') && s.target) hit.add(s.target);
-  return S.z.filter((z) => z.hp > 0 && !z.zoo && !z.hold && !['zleave', 'appear', 'rsneak', 'rflee'].includes(z.mode) && (ftBoss(z) || hit.has(z) || ['zattack', 'zrecover', 'zbash', 'zbreak'].includes(z.mode)));
+  const L = S.z.filter((z) => z.hp > 0 && !z.zoo && !z.hold && !['zleave', 'appear', 'rsneak', 'rflee'].includes(z.mode) && (z.come || (z.raid && !z.raid.over) || hit.has(z) || ['zattack', 'zrecover', 'zbash', 'zbreak'].includes(z.mode) || (z.mode === 'zchase' && z.target && z.target.w && dist(z.w, z.target.w) < 3)));
+  if (L.length && (isNight() || fightSpeed.on)) return L; if (!CMD && !cmdCan()) return [];
+  return L.length ? L : cmdFoes().filter((z) => !z.hold);
 }
-function ftInView(w) { const p = project(w.x, w.y), u = UI_U; return p.x > 24 * u && p.x < VW - 72 * u && p.y > 130 * u && p.y < VH - 150 * u; }
-function ftSpot(L) {   /* the middle of the biggest group; a boss who is coming or raiding first */
-  const b = L.find((z) => z.type === 'boss' && z.raid && !z.raid.over) || L.find(ftBoss); if (b) return { x: b.w.x, y: b.w.y };
+function ftInView(w) { const p = project(w.x, w.y), u = UI_U; return p.x > 24 * u && p.x < VW - 72 * u && p.y > Math.min(130 * u, VH * .3) && p.y < VH - Math.min(150 * u, VH * .3); }
+function ftSpot(L) {   /* a boss (one inside a store first), or the middle of the biggest group */
+  const b = L.find((z) => z.type === 'boss' && z.raid && !z.raid.over) || L.find((z) => z.type === 'boss'); if (b) return { x: b.w.x, y: b.w.y };
   const step = Math.ceil(L.length / 40); let best = null; for (let i = 0; i < L.length; i += step) { const z = L[i], g = L.filter((q) => dist(q.w, z.w) < 4); if (!best || g.length > best.length) best = g; }
   return { x: best.reduce((a, z) => a + z.w.x, 0) / best.length, y: best.reduce((a, z) => a + z.w.y, 0) / best.length };
 }
 function ftGo() { const L = ftFights(), p = L.length ? ftSpot(L) : ftAt; ftHide(); if (p) centerOn(p.x, p.y, Math.max(cam.z, 1)); }
+function ftLead() { const L = ftFights(); if (L.length && !L.some((z) => ftInView(z.w))) ftGo(); }   /* Take command: the view goes to the zombies if none is in it */
 function ftHide() { ftSeen = ftGone = 0; ftAt = null; const el = $('fightTap'); if (el) el.remove(); }
-function ftTick() {   /* three times a second */
-  if (tick % 20 !== 13) return;
-  if (S.sh || S.cut || titleOn || ZOO || LES || sel || moving || !(isNight() || fightSpeed.on)) { ftHide(); return; }
+function ftFrame(t) { if (t - ftT < 330 && t >= ftT) return; ftT = t; ftTick(); }
+function ftTick() {
+  if (S.sh || S.cut || titleOn || ZOO || LES || sel || moving) { ftHide(); return; }
   const L = ftFights(); if (L.some((z) => ftInView(z.w))) { ftHide(); return; }
   if (!L.length) { if (!ftAt || ++ftGone >= FT_OFF || ftInView(ftAt)) ftHide(); else ftDraw(); return; }
   ftGone = 0; ftAt = ftSpot(L); if (++ftSeen >= FT_ON) ftDraw();
@@ -4613,7 +4616,7 @@ function ftDraw() {
     if (ftSeen < FT_ON) return; el = document.createElement('button'); el.id = 'fightTap'; el.className = 'bb'; el.setAttribute('aria-label', 'Go to the fight');
     el.innerHTML = `<i class="ftA"></i>${window.ZHIcons ? ZHIcons.svg('fight', 20) : '⚔'}<small>Fight</small>`; bar.appendChild(el); el.onclick = (e) => { e.stopPropagation(); ftGo(); };
   }
-  const p = project(ftAt.x, ftAt.y); el.querySelector('.ftA').style.transform = `rotate(${Math.round(Math.atan2(p.y - VH * .46, p.x - VW / 2) * 180 / Math.PI)}deg)`;
+  const p = project(ftAt.x, ftAt.y), r = `rotate(${Math.round(Math.atan2(p.y - VH * .46, p.x - VW / 2) * 180 / Math.PI)}deg)`, a = el.querySelector('.ftA'); if (a.style.transform !== r) a.style.transform = r;
 }
 /* ---------------- 3D.453 the Leaper (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 25 and 28 Nov) ----------------
    The first of the eleven new kinds. It jumps fences and first-level walls and lands inside: a Wood Fence or a Gate (lvl 1 or the gate)
@@ -10556,21 +10559,26 @@ function expFinish(recalled) {
 /* ---------------- one button gives everyone the best gear in the bag (owner, 25 Dec: "yes to both") ---------------- */
 /* Fighters choose first, then the highest level; what they take off goes to the next person. It only uses what is in the bag: nothing is bought and
    nothing is taken from anyone for somebody else. The same scores as the Armory (gearSco). This is the player's own order, so it also replaces gear
-   they gave by hand (the Armory never does), except a piece worn for what it does (a gas mask, a headlamp). Guns go out only while there are
-   rounds for them (8 a gun, the bag's own "low" line). */
+   they gave by hand (the Armory never does), except a piece worn for what it does (a gas mask, a headlamp). A gun goes out only when the town can
+   fill its magazine and still keep 8 rounds for every gun (the bag's own "low" line), so nobody trades a good axe for an empty rifle. */
 function bestGearPlan() {   /* [{ q, slot, id }]: what would change, nothing is touched */
-  const inv = { ...(S.inv || {}) }, out = [], free = S.testTown && S.testTown.freeAmmo;
+  const inv = { ...(S.inv || {}) }, out = [], free = !!(S.testTown && S.testTown.freeAmmo);
   const who = S.sv.filter((q) => q.hp > 0 && !q.dummy && !['down', 'away'].includes(q.mode)).sort((a, b) => isFighter(b) - isFighter(a) || (b.l || 1) - (a.l || 1) || a.id - b.id);
   for (const slot of SLOTS) {
-    const on = new Map(who.map((q) => [q, (q.eq || {})[slot] || null])), isGun = (id) => !!(id && usesAmmo(ITEMS[id]));
-    let guns = slot === 'weapon' ? gunners().length : 0; const rounds = (n) => free || (S.ammo || 0) >= 8 * n;
-    const score = (q, id) => (!id || !ITEMS[id] ? -1 : isGun(id) && q.dry && !free ? itemScore(GUN_BUTT) : gearSco(q, ITEMS[id]));   /* an empty slot takes anything, a gun with no rounds is a club */
-    for (let go = true, n = 0; go && n < 6; n++) { go = false;
-      for (const q of who) { const cur = on.get(q); if (cur && q.mine && q.mine[slot] === cur && ITEMS[cur] && ITEMS[cur].fx) continue;
+    const has = (q) => (q.eq || {})[slot] || null, on = new Map(who.map((q) => [q, has(q)])), isGun = (id) => !!(id && usesAmmo(ITEMS[id]));
+    let guns = slot === 'weapon' ? gunners().length : 0, pool = Math.floor(S.ammo || 0);
+    const inGun = (q, id) => (!isGun(id) ? 0 : id === has(q) ? Math.max(0, Math.floor(q.ammo || 0)) : ITEMS[id].mag);   /* the rounds that come back when it is put away */
+    const loads = (q, id, cur) => free || !isGun(id) || pool + inGun(q, cur) >= ITEMS[id].mag + 8 * (guns + (isGun(cur) ? 0 : 1));
+    const score = (q, id) => (!id || !ITEMS[id] ? -1 : isGun(id) && q.dry && !free && pool < 8 ? itemScore(GUN_BUTT) : gearSco(q, ITEMS[id]));   /* an empty slot takes anything, a gun with no rounds is a club */
+    const kept = (q, cur) => !!(cur && q.mine && q.mine[slot] === cur && ITEMS[cur] && ITEMS[cur].fx);
+    const others = (q, id) => { const job = GEAR_JOB[ITEMS[id].fx]; return !!job && q.job !== job && who.some((o) => o.job === job && !kept(o, on.get(o)) && gearSco(o, ITEMS[id]) > score(o, on.get(o)) + .01); };   /* the chef's whites wait for the Cook */
+    for (let go = true, n = 0; go && n < 8; n++) { go = false;
+      for (const q of who) { const cur = on.get(q); if (kept(q, cur)) continue;
         let best = null, bs = score(q, cur) + .01;
-        for (const id of Object.keys(inv)) { if (!(inv[id] > 0) || !ITEMS[id] || ITEMS[id].slot !== slot || (isGun(id) && !rounds(guns + (isGun(cur) ? 0 : 1)))) continue; const v = gearSco(q, ITEMS[id]); if (v > bs) { bs = v; best = id; } }
-        if (!best) continue; inv[best]--; if (cur && cur !== 'pipe') inv[cur] = (inv[cur] || 0) + 1; guns += isGun(best) - isGun(cur); on.set(q, best); go = true; } }
-    for (const [q, id] of on) if (id !== ((q.eq || {})[slot] || null)) out.push({ q, slot, id });
+        for (const id of Object.keys(inv)) { if (!(inv[id] > 0) || !ITEMS[id] || ITEMS[id].slot !== slot) continue; const v = gearSco(q, ITEMS[id]); if (v > bs && loads(q, id, cur) && !others(q, id)) { bs = v; best = id; } }
+        if (!best) continue; inv[best]--; if (cur && cur !== 'pipe') inv[cur] = (inv[cur] || 0) + 1;
+        guns += isGun(best) - isGun(cur); pool += inGun(q, cur) - (isGun(best) ? ITEMS[best].mag : 0); on.set(q, best); go = true; } }
+    for (const [q, id] of on) if (id !== has(q)) out.push({ q, slot, id });
   }
   return out;
 }
@@ -14980,7 +14988,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('button')) SFX(
 $('btnDebug').onclick = () => { debug = !debug; $('btnDebug').classList.toggle('on', debug); };
 
 /* ---------------- loop ---------------- */
-function simTick() { Wd.touch(); cmdTick(); fightTick(); ftTick();
+function simTick() { Wd.touch(); cmdTick(); fightTick();
   if (S.cut) { for (const o of movers()) o.pv = { x: o.w.x, y: o.w.y }; if (!S.cut.scene) tick++; cutTick(); return; }   /* 3D.102 the opening cutscene runs instead of the town */
   if (S.sh) { if (!(SHLAB && S.sh.paused)) { S.shAcc = (S.shAcc || 0) + (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) / simSpeed; while (S.sh && S.shAcc >= 1) { S.shAcc--; shTick(); } }   /* overnight 20 Dec (owner: "place survivors in certain spots"): the Stronghold test's Pause stops the stronghold's clock */ if (S.sh && S.sh.practice) return; S.shSlow = (S.shSlow || 0) + 1; if (S.shSlow % 4) return; }   /* 3D.115 the squad's own pace, not the town speed */   /* practice: the town waits */   /* 3D.108 the town keeps running, slowed right down, while the squad is inside */
   for (const o of S.sv) pvMark(o); for (const o of S.z) pvMark(o); if (S.trader) pvMark(S.trader);   /* V2.33: previous position, for smooth drawing between ticks */   /* speed study (20 Dec): same as movers() and a new {x, y} each, without the joined list or a new object a tick */
@@ -15052,7 +15060,7 @@ function loadScreen(on) {
    skipped in between. ?fps=60 lifts the cap (for a before/after).
    3D.348: while a menu or a card is open the game is paused and the town only shows behind the glass: 5 frames a second. */
 const FPS_CAP = Math.max(10, Math.min(120, +QS.get('fps') || 30)); let lastDraw = -1e9;
-function frame(t) { if (titleOn) { const k = t / 1000; centerOn(7.5 + OFF + Math.sin(k * .07) * 3, 10 + OFF + Math.cos(k * .05) * 2.5, Math.max(.8, Math.min(1.2, VW / 400))); } if (!last) last = t; const wOK = titleOn || worldReady(); acc += titleOn || !wOK || (!sceneRuns() && (modalOpen || menuPaused())) ? 0 : Math.min(100, t - last) * (CMD ? 1 : simSpeed);   /* 3D.449: 1x while you lead the fighters. Overnight horde run (20 Dec): the world's loading is checked even while a card or the lock screen holds the clock, else its loading screen stayed over them for good */ last = t; let n = 0; const cap = skipping ? 30 : 12, k0 = tick; hubInFrame = true; try { while (acc >= STEP && n < cap) { simTick(); acc -= STEP; n++; } } finally { hubInFrame = false; } if (n === cap) acc = 0; if (n ? Math.floor(tick / 30) !== Math.floor(k0 / 30) : !(tick % 30) || (skipping && modalOpen)) skipDawnTick();   /* overnight horde run (20 Dec): every 30 steps passed, not only a frame that ends on one (at 30 steps a frame the remainder never changed and Skip to dawn never ended) */ const still = !titleOn && !sceneRuns() && (modalOpen || menuPaused()); if (t - lastDraw >= (still ? 200 : 1000 / FPS_CAP) - 2) { lastDraw = t; drawSmooth(modalOpen ? 1 : Math.min(1, acc / STEP)); } if (hubLayQ) hubPlace(); requestAnimationFrame(frame); }   /* speed study: the alert button's place, read once at the end of the frame */
+function frame(t) { ftFrame(t); if (titleOn) { const k = t / 1000; centerOn(7.5 + OFF + Math.sin(k * .07) * 3, 10 + OFF + Math.cos(k * .05) * 2.5, Math.max(.8, Math.min(1.2, VW / 400))); } if (!last) last = t; const wOK = titleOn || worldReady(); acc += titleOn || !wOK || (!sceneRuns() && (modalOpen || menuPaused())) ? 0 : Math.min(100, t - last) * (CMD ? 1 : simSpeed);   /* 3D.449: 1x while you lead the fighters. Overnight horde run (20 Dec): the world's loading is checked even while a card or the lock screen holds the clock, else its loading screen stayed over them for good */ last = t; let n = 0; const cap = skipping ? 30 : 12, k0 = tick; hubInFrame = true; try { while (acc >= STEP && n < cap) { simTick(); acc -= STEP; n++; } } finally { hubInFrame = false; } if (n === cap) acc = 0; if (n ? Math.floor(tick / 30) !== Math.floor(k0 / 30) : !(tick % 30) || (skipping && modalOpen)) skipDawnTick();   /* overnight horde run (20 Dec): every 30 steps passed, not only a frame that ends on one (at 30 steps a frame the remainder never changed and Skip to dawn never ended) */ const still = !titleOn && !sceneRuns() && (modalOpen || menuPaused()); if (t - lastDraw >= (still ? 200 : 1000 / FPS_CAP) - 2) { lastDraw = t; drawSmooth(modalOpen ? 1 : Math.min(1, acc / STEP)); } if (hubLayQ) hubPlace(); requestAnimationFrame(frame); }   /* speed study: the alert button's place, read once at the end of the frame */
 document.addEventListener('visibilitychange', () => { if (window.SND) SND.pause(document.hidden); if (document.hidden) { hiddenAt = Date.now(); saveGame(); } else if (!townIn) hiddenAt = 0;   /* still loading: nobody was away from this empty town */ else { slotWatch(); last = 0; tripUpdate(); expTick(); if (awayFrom) { hiddenAt = 0; creditAway(); } else if (hiddenAt) { const ms = Date.now() - hiddenAt; hiddenAt = 0; awayCredit(ms); } } }); window.addEventListener('pagehide', () => { leaving = true; saveGame(); }); window.addEventListener('pageshow', (e) => { leaving = false; if (e.persisted) slotWatch(); });   /* a page brought back by the Back button is as old as when it was left */
 
 /* ---------------- init ---------------- */

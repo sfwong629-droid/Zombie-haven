@@ -55,7 +55,7 @@ const cmdJoinAll = () => { for (const q of cmdFighters()) if (!q.cmd) cmdJoin(q)
 function cmdStart() {
   if (CMD || !cmdCan()) return false; CMD = { sel: [], quiet: 0, list: false, mark: null }; cmdSig = ''; if (S.bn) S.bn.lead = 1;
   for (const q of S.sv) delete q.cmd; for (const q of cmdFighters().sort((a, b) => a.id - b.id)) cmdJoin(q);
-  closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null;
+  closePick(); closeP(); selected = null; ftLead(); if (typeof LIVE !== 'undefined') LIVE.open = null;
   document.documentElement.classList.add('cmdOn'); cmdPill(false); cmdPanel(); hvHead(); if (phoneOn()) liveUpdate();
   say('Tap a fighter or a team, then the ground to move or a zombie to attack.', true); return true;
 }
