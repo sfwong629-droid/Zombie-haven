@@ -193,7 +193,7 @@ html.phone .phInv .phSec { margin: 16px 16px 6px; font: 700 12px Manrope, system
 html.phone .phInv .phPad { padding: 12px 14px; font-size: 15px; line-height: 1.4; } html.phone .phInv .phR.tall .tx small { white-space: normal; } html.phone .phInv #invHow.open .phChv { transform: rotate(90deg); }
 html.phone .phInv .phChips { margin: 2px 0 8px; } html.phone .phInv .invG { gap: 4px; }
 html.phone .phInv .invT { border-radius: 10px; border: 0; background: rgba(255, 255, 255, .08); box-shadow: inset 0 -3px 0 var(--rc); } html.phone .phInv .invT.empty { border: 0; background: rgba(255, 255, 255, .04); box-shadow: none; }
-html.phone .phInv .phBar b { width: 68px; } html.phone .phInv .phBar .ic { width: 24px; justify-content: center; font-size: 18px; } html.phone .phInv .phBar em { width: auto; min-width: 66px; color: #fff; } html.phone .phInv .phBarT i { display: block; height: 6px; border-radius: 3px; } html.phone .phInv .phBarT.none { background: none; }
+html.phone .phInv .phBar b { width: 68px; } html.phone .phInv .phBar { min-height: 50px; } html.phone .phInv .phBar .ic { width: 40px; margin-left: -6px; justify-content: center; font-size: 18px; } html.phone .phInv .phBar em { width: auto; min-width: 66px; color: #fff; } html.phone .phInv .phBarT i { display: block; height: 6px; border-radius: 3px; } html.phone .phInv .phBarT.none { background: none; }
 html.phone .phItem .reStage { margin: 0 0 4px; border-radius: 16px; height: 220px; border: 0; } html.phone .phItem .phStat { margin: 8px 14px 10px; }
 html.phone .phItem .phR.tall .v { flex: none; font-size: 14px; } html.phone .phItem .phR .v .up { color: #9be28a; font-weight: 700; } html.phone .phItem .phR.tall:has(.phFace) + .phR.tall::before { left: 72px; }
 html.phone .phItem .phFootN { font-style: italic; } html.phone .phItem .phMini { min-width: 64px; }
@@ -1126,6 +1126,38 @@ html.glass.phone #infoPanel.show:has(#ib > .phInv > .phSeg) { height: 100vh; }  
 /* 25 Dec: Explore with nothing to search says so on the map itself (the chips are below the screen's edge on a small phone and on a PC) */
 html.phone .vmNoLead { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); padding: 4px 10px; border-radius: 12px; background: rgba(28, 30, 34, .86); color: #fff; font: 600 12.5px/1.25 Manrope, system-ui, sans-serif; text-align: center; pointer-events: none; }
 @keyframes scChIn { from { opacity: 0; } }
+/* 25 Dec, art polish (owner: "some of the art graphic still need more polishing. Like the beginning screen to swipe up"): the two lock screens.
+   A sharp town with the hour's light on it, no menus showing through, signs on the numbers, arrows that rise over "Swipe up" */
+html.phone .lkSky { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(16, 26, 58, .78) 0%, rgba(24, 38, 76, .38) 24%, rgba(24, 38, 76, 0) 42%), linear-gradient(0deg, rgba(10, 12, 22, .86) 0%, rgba(10, 12, 22, .5) 20%, rgba(10, 12, 22, 0) 42%); }
+html.phone [data-sky="dawn"] .lkSky { background: linear-gradient(180deg, rgba(52, 44, 92, .8) 0%, rgba(214, 120, 88, .36) 26%, rgba(255, 190, 120, .06) 46%, transparent 56%), linear-gradient(0deg, rgba(18, 14, 30, .86) 0%, rgba(18, 14, 30, .48) 20%, rgba(18, 14, 30, 0) 42%); }
+html.phone [data-sky="dusk"] .lkSky { background: linear-gradient(180deg, rgba(34, 28, 78, .84) 0%, rgba(168, 72, 74, .42) 26%, rgba(240, 140, 70, .1) 46%, transparent 58%), linear-gradient(0deg, rgba(16, 12, 28, .88) 0%, rgba(16, 12, 28, .5) 20%, rgba(16, 12, 28, 0) 42%); }
+html.phone [data-sky="night"] .lkSky { background: linear-gradient(180deg, rgba(8, 14, 48, .86) 0%, rgba(12, 24, 72, .52) 28%, rgba(14, 26, 70, .26) 60%, rgba(8, 10, 24, .3) 100%), linear-gradient(0deg, rgba(8, 9, 20, .86) 0%, rgba(8, 9, 20, .46) 20%, rgba(8, 9, 20, 0) 42%); }
+html.phone .lkBg { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.phone body:has(> #lkBox:not(.out)) :is(#app > :not(#world), #world > :not(canvas), #world:has(> canvas:not(#game)) > #game, #stStrip, #lpIsl, #lpCard, #srPill, #nfBox, #expBar, #cmdPill, #cmdPanel, #hvHead, #hvRing, #fpMks, #bdBox, #ttJump) { opacity: 0 !important; transition: none !important; }
+html.phone .lkWgs, html.phone .ptWs { gap: 8px; padding: 0 14px; max-width: 420px; margin: 0 auto; }
+html.phone .lkWg, html.phone .ptW { flex: 1 1 0; min-width: 0; max-width: 104px; width: auto; height: 58px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: rgba(18, 22, 34, .5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+html.phone .lkWg b, html.phone .ptW b { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 18px; font-weight: 800; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; } html.phone .lkWg b svg, html.phone .ptW b svg, html.phone .lkWg b img, html.phone .ptW b img { width: 20px; height: 20px; }
+html.phone .lkWg small, html.phone .ptW small { font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .82); opacity: 1; }
+html.phone .lkUp { position: absolute; left: 50%; margin-left: -14px; bottom: calc(66px + env(safe-area-inset-bottom)); pointer-events: none; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); } html.phone .lkUp path { animation: lkUp 1.8s ease-in-out infinite; } html.phone .lkUp path:nth-child(2) { animation-delay: -.22s; }
+@keyframes lkUp { 0%, 100% { opacity: .25; transform: translateY(3px); } 45% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { html.phone .lkUp path { animation: none; } }
+html.phone .lkSw, html.phone .ptSw { font-size: 16px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+html.phone .lkT, html.phone .ptTm { text-shadow: 0 2px 0 rgba(10, 14, 34, .35), 0 6px 22px rgba(6, 8, 24, .45); }
+html.phone .lkN1, html.phone #ptBox .ptN { background: rgba(20, 24, 36, .66) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 8px 22px rgba(0, 0, 0, .28); }
+html.phone #ptBox .ptN b { font-size: 18px; }
+html.phone .lkC { display: grid; place-items: center; left: 34px; bottom: calc(26px + env(safe-area-inset-bottom)); } html.phone .lkC .apT { position: static; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; }
+/* 25 Dec: an item's page without a made picture shows its own drawing, large, standing in the light of its rarity */
+html.phone .phItem .reStage { background: radial-gradient(ellipse at 50% 54%, color-mix(in srgb, var(--rc) 34%, #56636f) 0%, #26303a 56%, #12171d 100%); }
+/* the smallest phones: four numbers side by side, and the three notes under them, all fit */
+@media (max-width: 410px) { html.phone .lkWg b { font-size: 16.5px; gap: 3px; } html.phone .lkWg b svg, html.phone .lkWg b img { width: 18px; height: 18px; } }
+@media (max-width: 350px) { html.phone .lkWgs { gap: 6px; padding: 0 10px; } html.phone .lkWg b { font-size: 13.5px; gap: 2px; letter-spacing: -.2px; } html.phone .lkWg b svg, html.phone .lkWg b img { width: 14px; height: 14px; } }
+@media (max-height: 600px) { html.phone .lkWgs { top: calc(144px + env(safe-area-inset-top)); } html.phone .lkWg { height: 50px; } }
+@media (max-height: 670px) { html.phone .lkN1:nth-child(n+4) { display: none; } }   /* four notes would cover the numbers and the clock */
+@media (max-height: 480px) {   /* a phone held sideways */
+  html.phone .lkD, html.phone .ptD { top: calc(10px + env(safe-area-inset-top)); font-size: 16px; } html.phone .lkT, html.phone .ptTm { top: calc(30px + env(safe-area-inset-top)); font-size: 60px; line-height: 1; }
+  html.phone .lkWgs, html.phone .ptWs { top: calc(97px + env(safe-area-inset-top)); } html.phone .lkWg, html.phone .ptW { height: 46px; }
+  html.phone .lkNs, html.phone .ptNs { bottom: calc(92px + env(safe-area-inset-bottom)); } html.phone .lkN1:nth-child(n+2) { display: none; }
+}
 /* 25 Dec the trip's line (tripTrack, 21-expedition-ui.js): the Haven, the stops, the place, the squad's faces on it. On the bar, the trip's page and the live pill's card */
 .tt { position: relative; flex: 1; height: 34px; margin: 0 16px; } .tt .ttL { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(255, 255, 255, .26); } .tt .ttL b { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: #c6ff4d; }
 .tt .ttP { position: absolute; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: #1d2329; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .45); font-size: 17px; } .tt .ttP.home { left: 0; } .tt .ttP.dest { left: 100%; } .tt .ttP.dest.done { box-shadow: 0 0 0 2px #c6ff4d; } .tt .ttP svg { display: block; }
