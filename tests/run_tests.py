@@ -644,7 +644,7 @@ async def t_research(br, port, t):
 async def t_bonds(br, port, t):
     ctx, pg, errs = await open_game(br, port, 'bonds')
     r = await pg.evaluate("""()=>{const S=ZH.S,[a,b]=S.sv;a.resident=b.resident=true;a.sat=b.sat=60;S.food=S.water=40;a.rel={[b.id]:85};b.rel={[a.id]:85};const r0=Math.random;Math.random=()=>.01;
-      ZH.bondsDaily();const couple=a.partner===b.id;ZH.bondsDaily();const kid=S.kids.length;for(let d=0;d<5;d++)ZH.bondsDaily();Math.random=r0;const grown=S.sv[S.sv.length-1];
+      ZH.bondsDaily();const couple=a.partner===b.id;S.day++;ZH.bondsDaily();const kid=S.kids.length;for(let d=0;d<5;d++)ZH.bondsDaily();Math.random=r0;const grown=S.sv[S.sv.length-1];
       ZH.killSurvivor(a,'test');return {couple,kid,grown:grown.resident&&grown.job==='Civilian',grief:b.partner===null&&/Grieving/.test(b.why)}}""")
     t.ok(r['couple'], 'close friends become a couple'); t.ok(r['kid'] >= 1, 'a couple has a baby'); t.ok(r['grown'], 'the child grows up into a resident'); t.ok(r['grief'], 'a partner grieves')
     await close_popups(pg); t.ok(not errs, 'no page errors'); await ctx.close()

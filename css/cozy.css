@@ -349,8 +349,11 @@ html.glass .shPair { border: 1px solid var(--edge); } html.glass .shPair.on { bo
 #cmdPill small { font-weight: 600; font-size: 14px; opacity: .85; } #cmdPill:active { transform: translateX(-50%) scale(.96); }
 /* 3D.487 bug B54: the pill covered the bottom row of an open Needs you list (#alertPop); it hides while the list is open, as under every menu */
 body:has(#alertPop) #cmdPill, body:has(#infoPanel.show) #cmdPill, body:has(#eventModal:not(:empty):not(.live)) #cmdPill, html.shView #cmdPill, #app.cutMode ~ #cmdPill, #app.titleMode ~ #cmdPill { display: none !important; }
+/* 24 Dec (the auditor: with a squad out the trip bar lay on a card and covered its buttons on a small phone) */
+body:has(#eventModal:not(:empty):not(.live)) #expBar { display: none !important; }
 body:has(#cmdPill) #srPill, html.cmdOn #srPill, html.cmdOn #lmenu, html.cmdOn #bottom, html.cmdOn #dock { display: none !important; }
 body:has(#infoPanel.show) #cmdPanel { display: none !important; }
+body:has(#lootRev) #cmdPanel, body:has(#lootRev) #cmdPill { display: none !important; }   /* 24 Dec: nor over the loot window */
 .cmdPanel .shBtns button, .cmdPanel .shSel button, .cmdPanel .shT { min-height: 44px; } .cmdPanel .shSel button.x { min-width: 44px; }
 .cmdPanel .shBtns button.cmdBack, html.glass .cmdPanel .shBtns button.cmdBack { background: #c6f24e; color: #1d2a05; border-color: transparent; }
 .cmdPanel .shU .shPair { pointer-events: none; }
@@ -359,6 +362,9 @@ body:has(#infoPanel.show) #cmdPanel { display: none !important; }
 .cmdPanel .shList .ctl button { width: 44px; height: 44px; font-size: 17px; } .cmdPanel .shLHead button { min-height: 44px; min-width: 44px; }
 .cmdPanel .shSel button.med { min-width: 44px; padding-left: 0; padding-right: 0; } .cmdPanel .shBtns button[data-c="throw"].on, html.glass .cmdPanel .shBtns button[data-c="throw"].on { background: #f7b267; color: #2a1a05; }
 html body:has(#cmdPill) #nBot, html.glass.phone body:has(#cmdPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 168px) / var(--u, 1)); }   /* 24 Dec review: Take command lay on the messages; they sit 12 px over it (#nBot is zoomed by --u, the pill is not) */
+/* 24 Dec (Claude's playthrough: the pill hid the trip's bar and the X on it): with a squad out the pill sits over the bar, the messages over the pill */
+body:has(#expBar) #cmdPill { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); } html.cmdOn #expBar { display: none; } html body:has(#expBar) #srPill { display: none !important; }
+html body:has(#expBar):has(#cmdPill) #nBot, html.glass.phone body:has(#expBar):has(#cmdPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 224px) / var(--u, 1)); }
 html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bottom: var(--cmdH, 200px); }
 @media (max-width: 360px) { .cmdPanel .shSel { flex-wrap: wrap; } .cmdPanel .shSel .nm { flex: 1 0 100%; } .cmdPanel .shSel button:not(.x):not(.med) { flex: 1 1 auto; } }
 

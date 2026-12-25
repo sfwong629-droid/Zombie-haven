@@ -70,7 +70,7 @@ $('rotBuild').onclick = () => { if (!sel || sel.kind !== 'building') return; sel
 $('nudge').addEventListener('click', (e) => { const bt = e.target.closest('button'); if (!bt || !preview) return; const [dx, dy] = bt.dataset.d.split(',').map(Number); updatePreview(preview.x + dx, preview.y + dy); });
 $('yesBuild').onclick = confirmPreview; $('noBuild').onclick = () => { if (edgeTool() && edgePlan.size) { edgePlan.clear(); edgePlanBar(); say('Plan cleared.'); return; } if (defTool() && defPlan.size) { defPlan.clear(); defPlanBar(); say('Plan cleared.'); return; } if (sel && sel.kind === 'burn') { const b = sel.back; endBuildMode(true); showClean(b); return; } endBuildMode(true); say(sel ? '' : 'Done.'); };   /* 3D.361 Cancel throws a wall plan away first */
 $('mBuild').onclick = showBuild; $('gauge').onclick = () => showUpgrade('rank'); $('btnHome').onclick = () => { if (titleOn) return; backToTitle(); }; $('mSurv').onclick = showSurvivors; $('mTown').onclick = showTown; $('mGuide').onclick = () => (HUD_B ? showMore() : showGuide()); $('mExp').onclick = showExplore; $('tripChip').onclick = showExplore;   /* 3D.362: the valley map first */
-$('closeInfo').onclick = closeP;
+$('closeInfo').onclick = () => { if (selected && selected.kind === 'building') selected = null; closeP(); };   /* 24 Dec: the yellow square stayed on the ground for hours */
 /* 3D.335: in the phone look a menu is a sheet with a handle: drag its top (the handle and title row) down to close it */
 { const pn = $('infoPanel'); let y0 = null, dy = 0;
   pn.addEventListener('pointerdown', (e) => { if (!phoneOn() || !pn.classList.contains('show') || e.target.closest('button, input, #ib')) return; const r = pn.getBoundingClientRect(); if (e.clientY - r.top > 64) return; y0 = e.clientY; dy = 0; pn.style.transition = 'none'; try { pn.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -132,7 +132,7 @@ function drawSmooth(alpha) {   /* V2.33: draw everyone between their last two si
   try { draw(); } finally { for (const [o, w] of moved) o.w = w; }
 }
 /* 3D.159 owner: People, Build, Town and a survivor's details pause the game (a "Paused" chip shows); map pop-ups, news and the radio do not */
-let menuEl = null; const menuPaused = () => { if (lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
+let menuEl = null; const menuPaused = () => { if (rvOn || lesOn() || ccPaused() || srOpen() || scanOpen() || phoneOpen_() || lvOpen() || lockOn()) return true; if (!menuEl) menuEl = typeof document !== 'undefined' && document.getElementById('infoPanel'); return !!(menuEl && menuEl.classList.contains('show')); };   /* 3D.396: Control Center's Pause too */
 const sceneRuns = () => !!(S.cut && S.cut.scene) && !lockOn();   /* W328: a scene keeps its own time: no card or menu under it can stop it. Only the lock screen, which lies over it, does */
 /* 3D.160 the UX study: nights never become waiting. Once every walker is down, a "Skip to dawn" button fast-forwards to 06:00;
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is
