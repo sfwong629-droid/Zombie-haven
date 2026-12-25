@@ -172,14 +172,14 @@ function facHour() {
   if (X) { if (X.raidAt === S.day && bossNear()) X.raidAt = S.day + 1;
     if (X.raidAt === S.day && S.hour === 21 && quietOn()) X.raidAt++;
     if (X.raidAt === S.day && S.hour === 21) { X.raidAt = 0; banner('🧬 HELIX RETRIEVAL TEAM'); spawnRaid('helix', X.teams % 3 === 0); }
-    if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22 && quietOn()) { X.stalkAt++; X.stalk.next = Math.max(X.stalk.next || 0, X.stalkAt + 1); } if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
+    if (X.stalkAt && !X.stalk) X.stalkAt = 0;   /* a save from before the fix */ if (X.stalkAt === S.day && S.hour === 22 && (quietOn() || bossTonight())) { X.stalkAt++; X.stalk.next = Math.max(X.stalk.next || 0, X.stalkAt + 1); } if (X.stalkAt === S.day && S.hour === 22) { X.stalkAt = 0; if (X.stalk.n === 1) radio('helix', rLine('helixStalk'), { level: 'important' }); spawnBoss('stalker', true); const b = S.z[S.z.findIndex((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.lead)]; if (b) { b.helix = true; b.hp = b.max = Math.round(b.max * (.8 + .2 * X.stalk.n)); } } }
   if (H) { if (H.walk && S.hour === 3) { const q = S.sv.find((x) => x.id === H.walk); H.walk = 0; if (q && (q.sat || 0) < 25) hollowWalkOut(q); else if (q) q.hollow = 0; }
     if (H.nightAt === S.day && S.hour === 21 && quietOn()) H.nightAt++;
     if (H.nightAt === S.day && S.hour === 21) { radio('hollow', rLine('hollowNight'), { level: 'important', title: 'A shepherded horde', more: 'A Hollow shepherd walks in with tonight\'s horde. While he lives, more zombies arrive every hour until 02:00. Kill him and they stop coming.' }); hollowShepherd(); H.shepOn = true; }
     if (H.shepOn && (S.hour >= 22 || S.hour <= 2)) { if (S.z.some((z) => z.shep && z.hp > 0)) { const n = Math.min(3 + Math.floor((S.lvl || 1) / 3), mobCap() - activeZ()); if (!quietOn()) for (let i = 0; i < n; i++) spawn(); }   /* 3D.290: only into the room left under the limit of 60 (W176) */ else { H.shepOn = false; H.int = Math.max(0, (H.int || 0) - 25); renownGain(4, 'The Shepherd'); say('The shepherd is down. The flock loses its way.', true); } }
     if (H.shepOn && S.hour === 6) { H.shepOn = false; for (const z of S.z) if (z.shep) z.mode = 'rflee'; }
-    if (H.alphaDay === S.day && S.hour === 21 && quietOn()) H.alphaDay++;
-    if (H.alphaDay === S.day && S.hour === 21) { radio('hollow', rLine('hollowAlpha'), { level: 'important' }); spawnBoss('butcher', true); const b = S.z.find((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.alpha); if (b) { b.alpha = true; b.hp = b.max = Math.round(b.max * 1.5); } for (let i = 0, n = Math.min(8 + (S.lvl || 1), mobCap() - activeZ()); i < n; i++) spawn(); } }   /* 3D.290: the alpha's pack too */
+    if (H.alphaDay === S.day && S.hour === 21 && (quietOn() || bossTonight())) H.alphaDay++;
+    if (H.alphaDay === S.day && S.hour === 21) { radio('hollow', rLine('hollowAlpha'), { level: 'important' }); spawnBoss('butcher', true); const b = S.z.find((z) => z.type === 'boss' && z.hp > 0 && !z.helix && !z.alpha && !z.lead); if (b) { b.alpha = true; b.hp = b.max = Math.round(b.max * 1.5); } for (let i = 0, n = Math.min(8 + (S.lvl || 1), mobCap() - activeZ()); i < n; i++) spawn(); } }   /* 3D.290: the alpha's pack too */
   const X2 = (S.fac || {}).helix; if (X2 && X2.immune && !X2.taken) { const q = S.sv.find((x) => x.immune); if (q && q.mode === 'down' && S.z.some((z) => z.human && z.fac === 'helix' && z.hp > 0 && dist(z.w, q.w) < 6)) helixTake(q); }
 }
 /* story events: one a day at most; some are chains that continue a few days later */
@@ -719,9 +719,9 @@ function liveItems() {
   const o = [], hr = S.hour + (S.min || 0) / 60;
   if (S.nextBoss === S.day && !S.bossOn && hr < 21) o.push({ k: 'horde', sign: 'horde', col: '#ff6961', left: 21 - hr, unit: 'h', title: S.nem ? S.nem.nm + ' is back' : 'Boss night', sub: `From the ${bcSideName[bcSide()]} · 21:00`, bar: Math.min(1, hr / 21), go: () => showTown('defense') });
   const D = S.dh; if (D && D.day === S.day && !D.came && hr < D.at) o.push({ k: 'dayhorde', sign: 'horde', col: '#ff6961', left: D.at - hr, unit: 'h', title: 'Day horde', sub: `About ${D.n} · from the ${dhSideName[D.side]}`, bar: Math.max(0, Math.min(1, (hr - DH.warn) / Math.max(1, D.at - DH.warn))), go: () => showTown('defense') });   /* 3D.426 */
-  const t = S.trip; if (t) { const now = expNow(), end = t.phase === 'back' ? (t.backAt || now) : t.t0 + t.dur + t.dur * .3, left = Math.max(0, (end - now) / EXP_HMS), D = EXP_DEFS[t.dest] || {};
-    o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'} · ${t.members.length} ${t.members.length === 1 ? 'person' : 'people'}`,
-      faces: t.members, bar: Math.max(0, Math.min(1, 1 - left / Math.max(.1, (end - t.t0) / EXP_HMS))), ends: [D.name || 'Out', 'Haven'], go: () => $('mExp').click() }); }
+  const t = S.trip; if (t && S.expMini) {   /* 25 Dec: one clock at a time: the trip bar shows it, or this pill once the bar is tucked away */ const left = Math.max(0, expTripLeft(t) / EXP_HMS), D = EXP_DEFS[t.dest] || {};
+    o.push({ k: 'squad', sign: 'explore', col: '#7cc4ff', left, unit: 'h', txt: mmss(expTripLeft(t)), track: t, title: t.phase === 'back' ? 'Squad coming home' : 'Squad out', sub: `${t.phase === 'back' ? 'From' : 'At'} ${D.name || 'the valley'}`,
+      go: () => $('mExp').click() }); }
   cmdLive(o);   /* 3D.449 Take command: an attack on the town comes first */
   return o;
 }
@@ -745,10 +745,10 @@ function liveUpdate() {
   if (!x) { if (card) card.remove(); return; }
   if (!card) { card = document.createElement('div'); card.id = 'lpCard'; document.body.appendChild(card); }
   const faces = (x.faces || []).slice(0, 5).map((m) => { const q = S.sv.find((s) => s.id === m.id || s.name === m.name); return q ? pplFace(q) : ''; }).join('');
-  card.innerHTML = `<div class="r1"><span class="lpI">${liveSign(x, 22)}</span><span class="t"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="tm" style="color:${x.col}">${liveTime(x)}</span></div>`
-    + (faces ? `<div class="fc">${faces}</div>` : '') + `<div class="bar"><i style="width:${Math.round(x.bar * 100)}%;background:${x.col}"></i></div>` + (x.ends ? `<div class="ends"><span>${esc(x.ends[0])}</span><span>${esc(x.ends[1])}</span></div>` : '')
+  card.innerHTML = `<div class="r1"><span class="lpI">${liveSign(x, 22)}</span><span class="t"><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></span><span class="tm" style="color:${x.col}">${liveTime(x)}</span>${x.track ? '<button class="lpBar" aria-label="Show the bar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg></button>' : ''}</div>`
+    + (faces ? `<div class="fc">${faces}</div>` : '') + (x.track ? tripTrack(x.track) : `<div class="bar"><i style="width:${Math.round(x.bar * 100)}%;background:${x.col}"></i></div>`) + (x.ends ? `<div class="ends"><span>${esc(x.ends[0])}</span><span>${esc(x.ends[1])}</span></div>` : '')
     + `<div class="lpBt"><button class="lpX">Close</button><button class="act go lpGo${x.red ? ' lpRed' : ''}">${x.act || 'Show me'}</button></div>`;
-  card.querySelector('.lpX').onclick = () => { LIVE.open = null; liveUpdate(); }; card.querySelector('.lpGo').onclick = () => { LIVE.open = null; liveUpdate(); x.go(); };
+  if (x.track) { ttMove(card, x.track); card.querySelector('.lpBar').onclick = () => { delete S.expMini; LIVE.open = null; expBar(); liveUpdate(); }; } card.querySelector('.lpX').onclick = () => { LIVE.open = null; liveUpdate(); }; card.querySelector('.lpGo').onclick = () => { LIVE.open = null; liveUpdate(); x.go(); };
 }
 function stripUpdate() {
   let st = $('stStrip');

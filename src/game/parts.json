@@ -56,6 +56,10 @@
   "starts": "/* ---------------- the boss that comes back (longer game, step 1) ---------------- */"
  },
  {
+  "file": "10n-boss-night.js",
+  "starts": "/* ---------------- the boss night as a story (owner, 25 Dec: \"Yes, build it\") ---------------- */"
+ },
+ {
   "file": "10d-command.js",
   "starts": "/* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */"
  },
@@ -156,6 +160,10 @@
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
  },
  {
+  "file": "16b-trip-prize.js",
+  "starts": "/* ---------------- 25 Dec the prize of a trip: what the squad goes after, and the moment they reach for it ----------------"
+  },
+  {
   "file": "16b-best-gear.js",
   "starts": "/* ---------------- one button gives everyone the best gear in the bag (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
@@ -178,6 +186,10 @@
  {
   "file": "19b-stronghold-maps.js",
   "starts": "/* ---- 3D.276 Strongholds chat (owner, 22 Nov: \"you will run and make all the maps and rooms and props\"; plan in docs/project/15-STRONGHOLDS.md)."
+ },
+ {
+  "file": "19c-stronghold-visits.js",
+  "starts": "/* ---------------- strongholds in reach (longer game, step 2, build 1) ----------------"
  },
  {
   "file": "20-raid-camps.js",
