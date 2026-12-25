@@ -30,7 +30,7 @@ One text, one glowing thing to tap, one reward. Texts are one short line (W270).
 Pictures: 4 (the first text and one app), 5 (the group chat), 6 (an app installing), 7 (the call), 8 (the first morning).
 
 ### 3a. The escape is played since 24 Dec (`src/game/25c-escape.js`, 3D.675)
-- **Hold the gap** (after the camp's alarm): a tap on a zombie sends Marcus and Lena at it while Amy and Ben pack. 24 seconds at most, each kill the player led brings the packs nearer; it cannot be lost and needs no tap.
+- **Hold the gap** (after the camp's alarm): since 24 Dec every tap on a zombie is a hit of the player's own, in the same moment (burst, sound, knocked back, three put it down), and it also sends Marcus and Lena there, while Amy and Ben pack. 24 seconds at most, each kill the player led brings the packs nearer; it cannot be lost and needs no tap.
 - **The choice** asks "Do we stop for him?" with a bar that runs out in 12 s (no answer: Keep running).
 - **The truck**: two Baseball Bats and two Work Jackets, one tap gives them to Marcus and Lena, who wear them in the town (`S.escG`). By itself after 25 s. Skipped: the gear comes on the first night, as before.
 - Skip works all along, but takes nothing in the first 1.5 s of a played piece or while a tapping streak goes on (`scSkipHeld`).
