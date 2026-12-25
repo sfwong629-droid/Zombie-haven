@@ -374,3 +374,10 @@ Owner, 19 Dec (voice): stronghold play "closer to like Last Day on Earth... some
   - Playtest fixes: card doors can't be bashed, the Mast ring keeps its fixer and warns when empty, the task pill counts live, idle survivors help a teammate, stuck orders drop, killing the Clinic's Butcher no longer ends the run; icon-led bar that fits 390 px, coach above the row with a 4th card for the new controls, camera keeps a pan and centres the followed team, labels on usable things in the dark, squad power on the test page.
   - Checks: `sh_controls_check`, `sh_knockout_check`, `sh_bosses_check`, `sh_polish_check`, `sh_play_check`, `sh_ui_check` (plus the earlier ones). Probe: `tools/balance/sh_probe_lab.js`. Pictures: project files `pictures/strongholds/overnight/`.
   - Still open: the real game's Records Office at level 18 also wipes a squad of 6 (left alone); the bosses are stand-in models; the knockout doesn't move the day forward.
+
+## 15. The six faction camps redrawn (25 Dec; built, NOT live)
+Owner, 25 Dec: "Rework they map even more to be it better asethetically", "they don't have to be all square or rectangular shape", "The landmark of the music should be part of our inside the fence map" and "The entrance direction is the same direction for all of them. Mix them up."
+- Each camp has its own outline, walls and landmark, and the landmark stands inside the walls.
+- **Gates** (`CAMP_TURN`, `campTurn` in 20-raid-camps.js): the Toll Kings west, Checkpoint Bravo north, Helix and the Foundry east, the Hollow and Greenwater south.
+- `H.cg` stays in the directions the camp was drawn in; `H.box`, the exit, the buildings and the fence are turned. `campAt(G, x, y)`, `campBack` and `campFrom(G, w)` convert.
+- Fights were tuned with `tools/balance/sh_camps.js`: Toll Kings 1.25, Foundry .6, the Hollow 1.15.
