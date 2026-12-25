@@ -16,7 +16,7 @@ const SIZES = process.argv[2] ? [process.argv[2].split('x').map(Number)] : [[375
     const r = await p.evaluate(() => {
       const S = ZH.S, out = {}, q = __q; let t = performance.now(); performance.now = () => t;
       const R = ZH3D.renderer, r0 = R.render; let draw = false; R.render = function () { return draw ? r0.apply(this, arguments) : undefined; };
-      const go = (n) => { let top = 0; for (let i = 0; i < n; i++) { draw = i === n - 1; t += 34; for (const cb of q.splice(0)) cb(t); draw = false; top = Math.max(top, ZFX.n()); } return top; };
+      let wet = false; /* the forecast can start rain on any hour, which would count as pieces that never clear away */ const go = (n) => { let top = 0; for (let i = 0; i < n; i++) { if (!wet) S.weather = null; draw = i === n - 1; t += 34; for (const cb of q.splice(0)) cb(t); draw = false; top = Math.max(top, ZFX.n()); } return top; };
       go(3); const s = S.sv.find((x) => x.hp > 0 && x.w && x.mode !== 'away'), at = { x: s.w.x, y: s.w.y }; ZH.cam.z = 2; ZH.centerOn(at.x, at.y); go(3);
       const near = (d) => ({ x: at.x + d, y: at.y }), calls = () => { R.info.autoReset = false; R.info.reset(); go(1); const n = R.info.render.calls; R.info.autoReset = true; return n; };
       const each = (k, set, n = 10, rest = 90) => { ZFX.clear(); go(1); const a = ZFX.n(); set(); const top = go(n); out[k] = [a, top]; go(rest); out[k].push(ZFX.n()); };
@@ -31,7 +31,7 @@ const SIZES = process.argv[2] ? [process.argv[2].split('x').map(Number)] : [[375
       each('level', () => ZH.levelUpFx(s), 20, 110);
       each('built', () => (window.ZH_BURSTS ||= []).push({ ...near(1) }), 6, 120);
       z = zed('burnt'); each('burnt', () => { z.w = near(1); }, 12, 1); S.z.length = 0; go(60); out.dry = ZFX.n();
-      each('rain', () => { for (let i = 0; i < 60; i++) { S.weather = { kind: 'rain-heavy', h: 9 }; go(1); } }, 10, 1);   /* set each time: the game's own forecast changes it on the hour */ S.weather = null; go(240); out.after = ZFX.n();
+      wet = true; each('rain', () => { for (let i = 0; i < 60; i++) { S.weather = { kind: 'rain-heavy', h: 9 }; go(1); } }, 10, 1);   /* set each time: the game's own forecast changes it on the hour */ wet = false; S.weather = null; go(240); out.after = ZFX.n();
       const base = calls(); ZH.boom(near(1), 0, 1.9, false); for (let i = 0; i < 6; i++) ZFX.rot(at.x + i * .3, at.y); go(2); out.calls = [base, calls()];
       let str = ''; ZH3D.renderer && (str = R.getContext().getError()); out.gl = str;
       ZFX.clear(); try { ZH.startStronghold('plant_tanks', S.sv.slice(0, 1).map((x) => x.id), { practice: true, lv: 10, quiet: true }); const H = S.sh; H.units.forEach((u) => { u.max = u.hp = 9999; }); H.free = true;
