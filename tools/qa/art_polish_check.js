@@ -1,5 +1,5 @@
 // tools/qa/art_polish_check.js — 25 Dec (owner: "Do a couple more art reviews like item 3D etc, some of the art graphic still need more polishing. Like the
-// beginning screen to swipe up"). Three phone sizes, phone look:
+// beginning screen to swipe up"). Three phone sizes and one held sideways, phone look (and the item drawing in the glass look, ONE=glass):
 //  - every item page shows a made picture (ITEM_ART) or the item's own large drawing (ZHItemIcons.big), never a still of the 3D model, whole inside its stage;
 //  - the coming-back lock screen shows only the town: no menu, sign or bar of the game through it, four numbers with a sign each; they come back after the swipe;
 //  - the saved town's lock screen: a wallpaper at least 860 px wide, the light of its hour, three numbers with a sign, the arrows, all inside the screen;
@@ -7,9 +7,9 @@
 // Pictures: runs/ui_samples/polish_*.png. ONE=phone runs one size.
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
-const inside = (sel) => [...document.querySelectorAll(sel)].every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth + .5 && r.top >= 0 && r.bottom <= innerHeight + .5; });
+const inside = (sel) => [...document.querySelectorAll(sel)].filter((e) => getComputedStyle(e).display !== 'none').every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth + .5 && r.top >= 0 && r.bottom <= innerHeight + .5; });
 (async () => { const b = await Q.launch(), tt = JSON.parse(require('fs').readFileSync(path.join(__dirname, '../../assets/testtowns/L12.json'))).save; delete tt.S.testTown; tt.S.townName = 'The Haven';
-  for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
+  for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932], ['phoneSide', 844, 390]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
     const p = await Q.page(b, { w, h, look: '', expose: 'showInvItem, closeP, ITEMS, ITEM_ART, saveGame, awayCredit, seasonOf' });
     await p.addInitScript((s) => { if (!sessionStorage.getItem('zhPut')) { sessionStorage.setItem('zhPut', '1'); localStorage.setItem('zombieHavenR1', s); } }, JSON.stringify({ ...tt, time: Date.now() }));
     await p.goto(Q.BASE + '/index.html?play=1&3d=1'); await p.waitForFunction(() => window.ZH3D && window.ZH && ZH.S.sv.length && ZH3D.ready && ZH3D.people().size, null, { timeout: 150000 }); await p.waitForTimeout(2500);
@@ -19,9 +19,10 @@ const inside = (sel) => [...document.querySelectorAll(sel)].every((e) => { const
     ok(items.length >= 75, `${n}: ${items.length} items`); const wrong = items.filter((i) => !(i.made ? /^assets\/items\/art/.test(i.art) : i.big) || !i.fit); ok(!wrong.length, `${n}: item pages without their picture: ${JSON.stringify(wrong.slice(0, 5))}`);
     await p.evaluate(() => ZH.showInvItem('shotgun')); await p.waitForTimeout(500); await Q.shot(p, path.join(out, `polish_item_${n}.png`)); await p.evaluate(() => ZH.closeP());
     if (n === 'phone') { const worn = await p.evaluate(() => { const o = []; for (const who of [ZH.S.sv.find((s) => ZH3D.isFem(s)), ZH.S.sv.find((s) => !ZH3D.isFem(s))]) for (const id of Object.keys(ZH.ITEMS).filter((k) => ZH.ITEMS[k].slot === 'acc')) { try { const u = ZH3D.snap({ ...who, eq: { weapon: null, armor: null, head: null, acc: id } }, { key: 'pol' + who.id + id, W: 120, H: 150, half: 1, fit: 1.05 }); if (!u) o.push(id + ' empty'); } catch (e) { o.push(id + ' ' + e.message); } } return o; }); ok(!worn.length, 'worn accessories: ' + worn.join(', ')); }
+    await p.evaluate(() => { for (const id of ['expBar', 'cmdPill', 'hvHead', 'lpCard']) if (!document.getElementById(id)) { const e = document.createElement('div'); e.id = id; e.textContent = id; e.style.cssText = 'position:fixed;left:20px;top:300px;display:block;z-index:39'; document.body.appendChild(e); } });   /* a trip on its way, an attack: signs that sit on the page itself */
     await p.evaluate(() => ZH.awayCredit(3 * 36e5)); await p.waitForTimeout(900);
-    const lap = await p.evaluate(() => { const g = document.querySelector('.lkWgs').getBoundingClientRect(), m = Math.min(...[...document.querySelectorAll('#lkBox .lkN1')].map((e) => e.getBoundingClientRect().top)); return Math.round(m - g.bottom); }); ok(!(lap < 4), `${n}: the notes sit on the numbers (${lap} px)`);
-    const seen = () => p.evaluate(() => [...document.querySelectorAll('#app > *, #world > *, #stStrip, #lpIsl, #srPill, #nfBox')].filter((e) => e.id !== 'world' && !(e.tagName === 'CANVAS' && e.id !== 'game') && getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > 0 && e.getBoundingClientRect().width > 0).map((e) => e.id || e.className));
+    const lap = await p.evaluate(() => { const g = document.querySelector('.lkWgs').getBoundingClientRect(), m = Math.min(...[...document.querySelectorAll('#lkBox .lkN1')].filter((e) => e.offsetHeight).map((e) => e.getBoundingClientRect().top)); return Math.round(m - g.bottom); }); ok(!(lap < 4), `${n}: the notes sit on the numbers (${lap} px)`);
+    const seen = () => p.evaluate(() => [...document.querySelectorAll('#app > *, #world > *, body > :not(#app, #lkBox, #eventModal, script, style)')].filter((e) => e.id !== 'world' && !(e.tagName === 'CANVAS' && e.id !== 'game') && getComputedStyle(e).display !== 'none' && +getComputedStyle(e).opacity > 0 && e.getBoundingClientRect().width > 0).map((e) => e.id || e.className));
     const s1 = await seen(), lk = await p.evaluate(() => { const l = document.getElementById('lkBox'); return l && { sky: l.dataset.sky, wg: [...l.querySelectorAll('.lkWg')].map((e) => [e.innerText.replace(/\s+/g, ' ').trim(), !!e.querySelector('svg, img'), [...e.querySelectorAll("b, small")].every((x) => { const g = document.createRange(); g.selectNodeContents(x); const a = g.getBoundingClientRect(), t = e.getBoundingClientRect(); return a.left >= t.left + 3 && a.right <= t.right - 3; })]), up: !!l.querySelector('.lkUp') }; });
     ok(!s1.length, `${n}: shows through the lock screen: ${s1.join(', ')}`); ok(lk && lk.sky && lk.up && lk.wg.length === 4 && lk.wg.every((x) => x[1] && x[2]) && await p.evaluate(inside, '.lkWg, .lkN1, .lkC, .lkSw, .lkUp'), `${n}: the coming-back lock screen: ${JSON.stringify(lk)}`);
     await Q.shot(p, path.join(out, `polish_away_${n}.png`)); await p.click('#lkSw'); await p.waitForTimeout(700); ok((await seen()).includes('lmenu'), `${n}: the menus did not come back after the swipe`);
@@ -30,5 +31,9 @@ const inside = (sel) => [...document.querySelectorAll(sel)].every((e) => { const
     ok(pt.w >= 860 && pt.kb < 600 && pt.sky === 'dusk' && pt.ws.length === 3 && pt.ws.every((x) => x[1] && x[2]) && await p.evaluate(inside, '.ptW, .ptN, .ptRound, .ptSw, .lkUp'), `${n}: the saved town's lock screen: ${JSON.stringify(pt)}`);
     await Q.shot(p, path.join(out, `polish_lock_${n}.png`)); ok(!p.errs.length, `${n}: page errors ${p.errs.slice(0, 2)}`); await p.close();
   }
+  if (!process.env.ONE || process.env.ONE === 'glass') for (const [w, h] of [[390, 844], [1280, 720]]) {   // the older look: the same drawing, whole in its stage
+    const p = await Q.page(b, { w, h, look: 'glass', expose: 'showInvItem' }); await Q.newGame(p); await Q.clearCards(p);
+    const r = await p.evaluate(() => ['shotgun', 'samurai', 'crossbow'].map((id) => { ZH.S.inv[id] = 1; ZH.showInvItem(id); const s = document.querySelector('.reStage').getBoundingClientRect(), g = document.querySelector('.reStage svg.zi-big').getBoundingClientRect(); return [id, Math.round(g.height), g.height > 100 && g.top >= s.top - 1 && g.bottom <= s.bottom + 1]; }));
+    ok(r.every((x) => x[2]) && !p.errs.length, `glass ${w}: ${JSON.stringify(r)} ${p.errs.slice(0, 2)}`); await Q.shot(p, path.join(out, `polish_item_glass_${w}.png`)); await p.close(); }
   await b.close(); console.log(bad ? `art_polish_check: ${bad} FAIL` : 'art_polish_check: all ok'); process.exit(bad ? 1 : 0);
 })();

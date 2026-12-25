@@ -10080,7 +10080,7 @@ function saveGame(force) {
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   slotMark = markOf(data); if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
-  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
+  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && (writeKey(BAK(SAVE_KEY), data) === true || (dropShots(), writeKey(BAK(SAVE_KEY), data) === true))) S.bakDay = S.day;   /* first save of each day becomes the backup */
   if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { for (const w of [860, 480]) { const u = ZH3D.townShot(w); if (!u) break; try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); break; } catch (e) { /* no room: the smaller picture, or the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
   return true;
 }

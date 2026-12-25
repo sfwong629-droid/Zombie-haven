@@ -2585,11 +2585,19 @@ function attachTo(a, bone, g) {   // g is built in model space at the rest pose;
   g.updateMatrix(); g.applyMatrix4(m); bone.add(g); return g;
 }
 function bonePos(a, name) { const b = boneOf(a, name); if (!b) return null; a.o.updateMatrixWorld(true); const v = new THREE.Vector3(); b.getWorldPosition(v); return v.applyMatrix4(new THREE.Matrix4().copy(a.o.matrixWorld).invert()); }
+/* An accessory's pieces joined into one mesh per colour and one outline per width: a town in packs costs a few draws a person, not twenty */
+function accMerge(g) {
+  if (g.children.some((m) => !m.isMesh)) return g;
+  const by = new Map(), hulls = new Map(), put = (map, k, geo) => { if (!map.has(k)) map.set(k, []); map.get(k).push(geo); }, res = new THREE.Group();
+  for (const m of g.children) { m.updateMatrix(); const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix), h = m.children.find((c) => c.userData.hull); put(by, m.material, geo); if (h) put(hulls, h.material, geo); }
+  const one = (list, mat) => { const q = mergeGeometries(list); return q && new THREE.Mesh(q, mat); }, made = [...by].map(([mat, l]) => one(l, mat)), outl = [...hulls].map(([mat, l]) => { const h = one(l, mat); if (h) { h.userData.hull = true; h.castShadow = false; h.frustumCulled = false; } return h; });
+  if ([...made, ...outl].some((m) => !m)) return g; res.add(...made, ...outl); res.position.copy(g.position); res.quaternion.copy(g.quaternion); res.scale.copy(g.scale); return res;
+}
 function accFor(a, id) {   // -> [[bone, group], ...]
   const f = headFit(a); if (!f) return []; const M = (c) => toon(c), out = [];
   const mesh = (geo, c, x, y, z, hull = .006) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); if (hull) addHull(m, hull); return m; };
   /* 25 Dec, art polish: soft-edged pieces and curved straps in place of plain boxes and straight rods */
-  const soft = (w, h, d, k = .3) => new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * k), tube = (pts, rad, c, hull = .004) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), 18, rad, 6), c, 0, 0, 0, hull);
+  const soft = (w, h, d, k = .3) => new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * k), tube = (pts, rad, c, hull = .004) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), 18, rad, 6), c, 0, 0, 0, hull);
   const r = f.r, eyeY = f.hb + (f.top - f.hb) * .3, fz = f.front;
   if (id === 'glasses' || id === 'goggles') {
     const g = new THREE.Group(), gog = id === 'goggles', lr = r * (gog ? .25 : .19), dx = r * (gog ? .36 : .33), y = gog ? eyeY + r * .42 : eyeY;
@@ -2629,7 +2637,7 @@ function accFor(a, id) {   // -> [[bone, group], ...]
       g.add(mesh(soft(r * .09, h * .34, r * .06), c3, T.p.x + sx * w * .24, y + h * .16, zb - d * .06, 0)); g.add(mesh(soft(r * .13, r * .11, r * .08), '#e3b04b', T.p.x + sx * w * .24, y + h * .02, zb - d * .08, 0)); }   /* the lid's straps and buckles */
     if (big) { g.add(mesh(new THREE.CylinderGeometry(d * .3, d * .3, w * 1.12, 14).rotateZ(Math.PI / 2), '#c08a4e', T.p.x, y + h * .6, z, .008)); for (const sx of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(d * .325, d * .325, r * .1, 14).rotateZ(Math.PI / 2), c3, T.p.x + sx * w * .32, y + h * .6, z, 0)); }
     else g.add(tube([[T.p.x - w * .14, y + h * .49, z], [T.p.x, y + h * .62, z], [T.p.x + w * .14, y + h * .49, z]], r * .04, c3));   /* the carry loop */
-    for (const sx of [-1, 1]) { const sxp = T.p.x + sx * (T.t.x1 - T.t.x0) * .3, at = (yy, k) => sliceFit(a, 'strap' + k + sx, (v) => Math.abs(v.y - yy) < r * .12 && Math.abs(v.x - sxp) < r * .12), sh = sliceFit(a, 'strapT' + sx, (v) => Math.abs(v.x - sxp) < r * .1 && v.y > T.y && v.y < f.hb + r * .2), y1 = T.y + (T.n.y - T.y) * .55, y2 = T.y - h * .2, q1 = at(y1, 1), q2 = at(y2, 2), top = sh ? Math.min(sh.y1, T.n.y + r * .1) : T.n.y;
+    for (const sx of [-1, 1]) { const sxp = T.p.x + sx * (T.t.x1 - T.t.x0) * .3, at = (yy, k) => sliceFit(a, 'strap' + id + k + sx, (v) => Math.abs(v.y - yy) < r * .12 && Math.abs(v.x - sxp) < r * .12), sh = sliceFit(a, 'strapT' + id + sx, (v) => Math.abs(v.x - sxp) < r * .1 && v.y > T.y && v.y < f.hb + r * .2), y1 = T.y + (T.n.y - T.y) * .55, y2 = T.y - h * .2, q1 = at(y1, 1), q2 = at(y2, 2), top = sh ? Math.min(sh.y1, T.n.y + r * .1) : T.n.y;
       const o = r * .05; g.add(tube([[sxp, y + h * .36, z + d * .4], [sxp, top + o, (T.t.z0 + T.t.z1) / 2 - r * .1], [sxp, top - r * .1, (T.t.z0 + T.t.z1) / 2 + (T.t.z1 - T.t.z0) * .3 + o], [sxp, y1, (q1 ? q1.z1 : T.t.z1) + o], [sxp + sx * r * .06, y2, (q2 ? q2.z1 : T.t.z1) + o], [sxp + sx * r * .1, y2 - r * .14, (q2 ? q2.z1 : T.t.z1) - r * .16]], r * .075, c3, .004)); }
     out.push(['chest', g]); } }
   if (id === 'toolbelt' || id === 'medpouch') { const p = bonePos(a, 'pelvis'), c = bonePos(a, 'chest'); if (p && c) { const y = p.y + (c.y - p.y) * .3, wf = sliceFit(a, 'waist', (v) => Math.abs(v.y - y) < r * .08 && Math.abs(v.x - p.x) < f.hw * 1.05);
@@ -2648,7 +2656,7 @@ function accFor(a, id) {   // -> [[bone, group], ...]
   if (id === 'kneepads') for (const side of ['L', 'R']) { const k = bonePos(a, 'shin' + side); if (!k) continue; const kf = sliceFit(a, 'knee' + side, (v) => Math.abs(v.y - k.y) < r * .1 && v.distanceTo(k) < r * .6);
     if (kf) { const g = new THREE.Group(); const w = kf.x1 - kf.x0, d = kf.z1 - kf.z0; g.add(mesh(soft(w * .86, r * .5, r * .16, .45), '#4a5058', kf.cx, k.y, kf.z1 + r * .01)); g.add(mesh(soft(w * .56, r * .32, r * .12, .45), '#7f8a94', kf.cx, k.y + r * .02, kf.z1 + r * .08, .004)); for (const dy of [-.16, .16]) { const st = mesh(new THREE.CylinderGeometry(1, 1, r * .07, 16), '#8a5a30', kf.cx, k.y + dy * r, kf.cz, 0); st.scale.set(w * .5, 1, d * .52); g.add(st); } out.push(['shin' + side, g]); } }
   if (id === 'walkie') { const T = torso(); if (T) { const g = new THREE.Group(), x = T.p.x + (T.t.x1 - T.t.x0) * .26, y = T.y + (T.n.y - T.y) * .35, z = T.t.z1 + r * .08; g.add(mesh(soft(r * .28, r * .44, r * .16, .25), '#4a5058', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .03, r * .03, r * .32, 6), '#23272c', x + r * .07, y + r * .36, z, 0)); g.add(mesh(soft(r * .18, r * .1, r * .02), '#9be08a', x, y + r * .11, z + r * .08, 0)); out.push(['chest', g]); } }
-  return out;
+  return out.map(([bn, g]) => [bn, accMerge(g)]);
 }
 /* 3D.560 Denny Marsh as a Walker (45-STORY-OPENING-SLOWER.md §9, Path A): a hairnet, a lunch-cook's apron and a name tag, DENNY, on the
    ordinary Walker model. Low detail like the accessories: a net cap over the hair, the apron's bib on the chest and its skirt on the hips, the tag pinned on the bib. */
@@ -2697,7 +2705,7 @@ function nemLook(a, n) {
 }
 function setAccessory(a, id) {   // add / swap the accessory pieces
   { const od = a.outKey && OUTFIT3D[a.outKey]; if (od && ((id === 'gloves' && od.gloves) || (id === 'shoes' && od.boots))) id = null; }   /* 3D.509 */
-  if (a.accId === (id || null)) return; for (const g of a.accParts || []) g.parent && g.parent.remove(g); a.accParts = []; a.accId = id || null;   /* 3D.176 bug A1: this list was called a.acc, the same name as the animation clock in tickMixer; it turned the clock into text, and anyone off screen at that moment (or wearing an accessory) never animated again */ if (!id || !MALE || !MALE.v2) return;
+  if (a.accId === (id || null)) return; for (const g of a.accParts || []) { g.parent && g.parent.remove(g); g.traverse((m) => m.geometry && m.geometry.dispose()); } a.accParts = [];   /* the shapes are this person's own */  a.accId = id || null;   /* 3D.176 bug A1: this list was called a.acc, the same name as the animation clock in tickMixer; it turned the clock into text, and anyone off screen at that moment (or wearing an accessory) never animated again */ if (!id || !MALE || !MALE.v2) return;
   const keep = [a.o.position.clone(), a.o.rotation.clone()]; a.o.position.set(0, 0, 0); a.o.rotation.set(0, 0, 0);
   for (const [bn, g] of accFor(a, id)) { const b = boneOf(a, bn); if (b) a.accParts.push(attachTo(a, b, g)); }
   a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.updateMatrixWorld(true);
