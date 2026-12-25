@@ -5,7 +5,7 @@
    toll1 (14-missions-events.js). */
 /* ---- the Hollow: one deed. At the chapel: prisoners freed, the larder taken or the Shepherd down. Or one of their nights with nobody down ---- */
 const S2_LARDER = ['storage', 'canteen'];
-const s2HollowS = () => (slFac0('hollow') || (fac('hollow').goneUntil || 0) > S.day ? 'Raid their chapel, or hold their night with nobody down' : 'They have not found you yet');
+const s2HollowS = () => (slFac0('hollow') || (fac('hollow').goneUntil || 0) > S.day ? 'Raid the chapel, or a night with nobody down' : 'Not met yet');
 const s2HollowDeed = () => fight(cnt('hollow', 'Stand up to the Hollow', s2HollowS, 1, 'explore'));   /* in the list a level 11 town works on (DEEDS()[12]): the Hollow find a town at level 11 */
 function s2Raid(H, won, fled) {   /* from shEnd: what the squad did at the chapel */
   if (!H || H.raid !== 'hollow' || H.practice || !(won || fled)) return;
@@ -32,13 +32,13 @@ function s2Hollis(C) {   /* each hour: his call once he is there, then his quest
   if (C.hol === 2 || !e) { delete C.hol; if (scWho('Marcus') || S.sv.some((q) => q.name.split(' ')[0] === 'Marcus' && q.hp > 0)) slAsk('hollis'); }
 }
 SL_ASK.hollis = () => ({ who: 'Marcus', sub: 'From Hollis, to you', lines: [['Marcus', S2_HOLLIS]], opts: [
-  { id: 'tell', label: 'Tell them', gain: newRoom() >= S2_FOUR ? 'Four new people join now' : 'Four new people join, as you have beds for them', lose: 'The other five shut the hatch and are lost', fn: () => { S.sc.holJoin = S2_FOUR; s2Join(S.sc); } },
-  { id: 'quiet', label: 'Say nothing yet', gain: 'All nine survive', lose: 'No new hands for nine levels. Marcus works slower', fn: () => { S.sc.holAt = S2_WAIT(); S.sc.holDay = S.day + 30; } }] });
+  { id: 'tell', label: 'Tell them', gain: newRoom() >= S2_FOUR ? '4 people join now' : '4 people join, as beds allow', lose: 'The other 5 are lost', fn: () => { S.sc.holJoin = S2_FOUR; s2Join(S.sc); } },
+  { id: 'quiet', label: 'Say nothing yet', gain: 'All 9 survive', lose: 'Nobody joins yet. Marcus works slower', fn: () => { S.sc.holAt = S2_WAIT(); S.sc.holDay = S.day + 30; } }] });
 const S2_JOBS = ['Farmer', 'Scavenger', 'Engineer', 'Medic', 'Farmer', 'Scavenger', 'Guard', 'Farmer', 'Engineer'];
 function s2Join(C) {   /* the people of Hollis come as there are beds for them */
   let n = 0; while (C.holJoin > 0 && newRoom() > 0) { const q = newcomer(S2_JOBS[(C.holJoin - 1) % S2_JOBS.length], 2); if (!q) break; q.from = 'Hollis'; C.holJoin--; n++; }
   if (!(C.holJoin > 0)) delete C.holJoin;
-  if (n) { logEvent(`${n === 1 ? 'One more' : n} from Hollis joined the Haven.`, 'important'); news('town', `${n} from Hollis ${n === 1 ? 'has' : 'have'} joined`, 'They came down the road from the co-op cellar.'); }
+  if (n) { logEvent(`${n === 1 ? 'One more' : n} from Hollis joined the Haven.`, 'important'); news('town', `${n} from Hollis joined`, ''); }
 }
 const S2_WAIT = () => ((S.lvl || 1) >= 20 ? 99 : Math.min(20, (S.lvl || 1) + 9));   /* nine levels on, or the last level. A town that has won and will not level again waits 30 days (holDay) */
 const s2Slow = (q) => (S.sc && S.sc.holAt && q && q.name.split(' ')[0] === 'Marcus' ? S2_SLOW : 1);   /* it weighs on him (slSlow) */
@@ -48,14 +48,14 @@ const s2Paper = () => !!fileStore().p['deals.0'];
 slScene('buyer', [11, 20], () => s2Paper() && slDay(9, 17) && S.day !== S.nextBoss, [], { end: () => slAsk('buyer') });
 const s2TollOn = () => { const F = (S.fac || {}).toll; return !!(F && F.met && facOk('toll') && !F.ally); }, s2SearchOn = () => { const F = (S.fac || {}).quar; return !!(F && F.met && facOk('quar') && !F.ally); };
 SL_ASK.buyer = () => ({ who: hvBy('Marcus'), sub: 'At the gate, to you', lines: [['Penhallow', "A small matter! Some company property seems to have ended up with you. Films, paperwork. We'd so like it back ☀️"], ['The buyer', "Company papers and company films only. Your family letters are your own. Here's our offer, in writing."], [hvBy('Marcus'), "That's more scrap than we've seen in a year. Your call."]], opts: [
-  { id: 'refuse', label: 'Refuse', gain: 'You keep them all', lose: 'Sunnyside squeezes you: prices up' + (s2TollOn() ? ', the toll doubled' : '') + (s2SearchOn() ? ', a search' : ''), fn: () => { const C = S.sc; C.sq = S.day + S2_DAYS; if (s2TollOn()) C.sqToll = 1; if (s2SearchOn()) C.sqSearch = S.day + 3; } },
-  { id: 'sell', label: 'Sell', gain: `${S2_PAY.mat} scrap, ${S2_PAY.meds} medicine, ${S2_PAY.fuel} fuel. Sunnyside leaves you alone`, lose: "The army's contract and the films are gone", fn: () => { const P = fileStore().p; for (const id of Object.keys(P)) if (id.split('.')[0] === 'deals') delete P[id]; S.sc.sold = S.day; S.mat += S2_PAY.mat; flow('mat', 'Papers sold', S2_PAY.mat); addLoot({ meds: S2_PAY.meds, fuel: S2_PAY.fuel }, 'The buyer'); } }] });
+  { id: 'refuse', label: 'Refuse', gain: 'You keep the papers', lose: 'Prices up' + (s2TollOn() ? ', toll doubled' : '') + (s2SearchOn() ? ', a search' : ''), fn: () => { const C = S.sc; C.sq = S.day + S2_DAYS; if (s2TollOn()) C.sqToll = 1; if (s2SearchOn()) C.sqSearch = S.day + 3; } },
+  { id: 'sell', label: 'Sell', gain: `${S2_PAY.mat} scrap, ${S2_PAY.meds} medicine, ${S2_PAY.fuel} fuel`, lose: 'The contract is gone', fn: () => { const P = fileStore().p; for (const id of Object.keys(P)) if (id.split('.')[0] === 'deals') delete P[id]; S.sc.sold = S.day; S.mat += S2_PAY.mat; flow('mat', 'Papers sold', S2_PAY.mat); addLoot({ meds: S2_PAY.meds, fuel: S2_PAY.fuel }, 'The buyer'); } }] });
 const s2Price = () => (S.sc && S.sc.sq > S.day ? S2_PRICE : 1);   /* priced (11-town.js): a trader's prices, up by a quarter for two weeks */
 const s2Toll = () => (S.sc && S.sc.sqToll ? 2 : 1);   /* toll1: the next toll, once; used up when it is answered (tollChose) */
 function s2TollDone() { if (S.sc) delete S.sc.sqToll; }
 function s2Search(C) {   /* three days after the refusal, at 10:00: the army goes through the shelves, on Sunnyside's word. Nothing is taken */
   if (!C.sqSearch || S.day < C.sqSearch || S.hour < 10 || fightNear()) return; delete C.sqSearch; if (!s2SearchOn()) return;
-  facText('quar', ['Document inspection. Stand aside.'], { more: 'They went through every shelf and took nothing. The town is rattled.' }); for (const q of S.sv) moodAdd(q, -3, 'the search');
+  facText('quar', ['Document inspection. Stand aside.'], { more: 'Nothing taken.' }); for (const q of S.sv) moodAdd(q, -3, 'the search');
 }
 const s2Sold = () => chose('buyer') === 'sell';   /* the break-in does not come to a town that sold */
 function s2Hour() { const C = scStore(); s2Night(C); s2Hollis(C); if (C.holJoin > 0) s2Join(C); s2Search(C); if (C.holAt && ((S.lvl || 1) >= C.holAt || S.won && S.day >= (C.holDay || 0))) { delete C.holAt; delete C.holDay; C.hol9 = S.day; C.holJoin = S2_NINE; } }
