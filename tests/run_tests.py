@@ -326,12 +326,13 @@ async def t_input_staff(br, port, t):   # V2.39: touch gestures, roads, worker a
       cv.setPointerCapture=()=>{};const S=ZH.S,W=ZH.world,Wd=ZH.Wd;S.mat=99;ZH.cam.z=1;ZH.centerOn(7.5,11);
       let t=null;for(let y=Wd.BUILD.y0;y<=Wd.BUILD.y1&&!t;y++)for(let x=Wd.BUILD.x0;x<=Wd.BUILD.x1;x++)if(!Wd.isRoad(W,x,y)&&!Wd.buildingAt(W,x,y)){const p=ZH.project(x+.5,y+.5);if(p.x>40&&p.x<R.width-40&&p.y>200&&p.y<R.height-120){t={x,y,p};break}}
       ZH.startTool({kind:'road'});const n0=W.roads.size,cx0=ZH.cam.x;
-      ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+40,t.p.y+10);ev('pointerup',1,t.p.x+40,t.p.y+10);out.drag=ZH.cam.x!==cx0&&W.roads.size===n0;
+      ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+40,t.p.y+10);ev('pointerup',1,t.p.x+40,t.p.y+10);ZH.world.roads.size>n0&&document.getElementById('yesBuild').click();ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+80,t.p.y+44);out.held=W.roads.size===n0;ev('pointerup',1,t.p.x+80,t.p.y+44);out.drawn=ZH.cam.x===cx0&&W.roads.size>n0&&S.mat===99-(W.roads.size-n0);document.getElementById('yesBuild').click();out.undo=W.roads.size===n0&&S.mat===99;
       ZH.centerOn(7.5,11);const z0=ZH.cam.z;ev('pointerdown',1,t.p.x-30,t.p.y);ev('pointerdown',2,t.p.x+30,t.p.y);ev('pointermove',2,t.p.x+80,t.p.y);out.zoom=ZH.cam.z>z0;
       const cx1=ZH.cam.x;ev('pointerup',2,t.p.x+80,t.p.y);ev('pointermove',1,t.p.x+10,t.p.y);out.panAfter=ZH.cam.x!==cx1;ev('pointerup',1,t.p.x+10,t.p.y);out.noTapPinch=W.roads.size===n0;
       ZH.cam.z=1;ZH.centerOn(7.5,11);const p=ZH.project(t.x+.5,t.y+.5);ev('pointerdown',1,p.x,p.y);ev('pointerup',1,p.x,p.y);out.tap=Wd.isRoad(W,t.x,t.y);ZH.endBuildMode(true);
       ZH.tryRoad&&0;return out}""")
-    t.ok(r['drag'], 'dragging pans the map and does not place anything')
+    t.ok(r['held'] and r['drawn'], 'with the road tool one finger draws a road, laid and paid for when it lifts')
+    t.ok(r['undo'], 'Undo takes the drawn road up again and gives the scrap back')
     t.ok(r['zoom'], 'pinching zooms')
     t.ok(r['panAfter'], 'after a pinch, the finger left on the screen keeps panning')
     t.ok(r['noTapPinch'], 'a pinch never counts as a tap')
@@ -462,7 +463,7 @@ async def t_saves(br, port, t):   # V2.42: slot isolation, day backup, damaged s
     r = await pg.evaluate("()=>({s2:JSON.parse(localStorage.getItem('zombieHavenR1_s2')||'{}').S?.townName,msg:(document.getElementById('bakMsg')||{}).textContent})")
     t.ok(r['s2'] == 'Pasted Town', f'pasting a backup into an empty slot imports it {r}')
     await pg.click('[data-imp="0"]'); await pg.fill('#impText', good.replace('Bak Town', 'Replaced')); await pg.click('#impGo')
-    first = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName"); await pg.click('#impGo')
+    first = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName"); await pg.wait_for_timeout(700); await pg.click('#impGo')
     second = await pg.evaluate("()=>[JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName,JSON.parse(localStorage.getItem('zombieHavenR1_bak')).S.townName]")
     t.ok(first == 'Bak Town' and second == ['Replaced', 'Bak Town'], f'replacing a town takes two taps and keeps the old one as the day backup {first} {second}')
     await pg.click('[data-imp="2"]'); await pg.set_input_files('#impFile', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': good.replace('Bak Town', 'File Town').encode()}]); await pg.wait_for_function("()=>localStorage.getItem('zombieHavenR1_s3')", timeout=5000)   # reading a file takes its turn: over a second while the town is drawn without a graphics card
@@ -1960,7 +1961,7 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     ctx, pg, errs10 = await open_game(br, port, 'keep10')
     rs = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.hour=22;ZH.spawnRaid('drifters',false);const live=S.z.filter(z=>z.human&&z.hp>0);live.slice(2).forEach(z=>z.hp=0);return {save:ZH.serialize(),n:S.z.filter(z=>z.human&&z.hp>0).length}}""")
     await ctx.close()
-    ctx, pg, errs11 = await open_game(br, port, 'keep11', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(rs['save'])})}}")
+    ctx, pg, errs11 = await open_game(br, port, 'keep11', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(rs['save'])})}}window.requestAnimationFrame=()=>0")   # (the clock stands still from the start, as in zsave: a new town has nothing to steal, so raiders turn round at once and leave, reload or not, and a slow page saw only one)
     m = await pg.evaluate("()=>ZH.S.z.filter(z=>z.human&&z.fk==='drifters').length")
     t.ok(rs['n'] == 2 and m == 2, f"the 2 raiders left in town come back after a reload ({rs['n']} -> {m})")
     t.ok(not errs10 and not errs11, f'no page errors {(errs10 + errs11)[:1]}'); await ctx.close()
