@@ -2713,19 +2713,24 @@ function layOff(a) { if (!a.layOn) return; a.layOn = false; for (const b of a.lb
 function turnIn(b, up, d) { b.n.quaternion.premultiply(_mr.copy(up).conjugate().multiply(d).multiply(up)); }   /* turn a bone by d, given in the figure's own space; up = how its parent stands there */
 function aimIn(b, up, x, y, z, w) {   /* point a limb bone along a direction in the figure's own space; w = how much of the way (the rest is the clip's own swing) */
   _mv.copy(b.c.position).applyQuaternion(b.n.quaternion).applyQuaternion(up).normalize(); const t = _mq[5].setFromUnitVectors(_mv, _mw.set(x, y, z).normalize()); turnIn(b, up, _mq[6].copy(QID).slerp(t, w)); }
+const POSED = /^(zombie_(walk|run|drag)|idle)/, ease = (v, to, e) => (Math.abs(to - v) < .02 ? to : v + (to - v) * e);
+const posture = (full, less, w, m) => (w === 1 && m === 1 ? full : _mq[4].copy(QID).slerp(_mq[7].copy(less).slerp(full, w), m));   /* the whole of it walking or standing, a third in an attack */
 function layPut(a, dt) {   /* what goes on top of the clip: a zombie's own crooked posture, and the jolt of a hit */
-  const P = a.post && !DOWNED.test(a.name) ? a.post : null, f = a.flinch; if (f && (f.t += dt) > .6) a.flinch = null; if (!P && !a.flinch) return;
+  const loco = POSED.test(a.name), e = Math.min(1, dt * 9), f = a.flinch; if (f && (f.t += dt) > .6) a.flinch = null;
+  let P = DOWNED.test(a.name) ? null : a.post, m = 1, w = 1; if (P) { a.pm = m = ease(a.pm ?? 1, loco || a.attacking ? 1 : 0, e); a.pw = w = ease(a.pw ?? 1, loco && !a.attacking ? 1 : 0, e); if (!m) P = null; }   /* m: how much of the posture; w: how much of its arms. A move of its own (a dig, a perch, a pulse) is left as it was made */
+  const g = a.glance; if (g) { g.t += dt; g.w = ease(g.w, /idle$/.test(a.name) ? 1 : 0, e); if (g.t > g.d || (!g.w && g.t > .3)) a.glance = null; }
+  if (!P && !a.flinch && !a.glance) return;
   const L = layBones(a); if (!a.lbOk) return; for (const b of a.lbs) b.q.copy(b.n.quaternion); a.layOn = true;
   let k = 0, late = 0; if (a.flinch) { const t = f.t; k = (t < .06 ? t / .06 : Math.exp(-(t - .06) / .15) * Math.cos((t - .06) * 9)) * f.p; late = (t < .11 ? t / .11 : Math.exp(-(t - .11) / .15) * Math.cos((t - .11) * 9)) * f.p; }
   const root = _mq[0].identity(); for (const p of a.lbUp) root.multiply(p.quaternion); if (k) turnIn(L.pelvis, root, _mq[4].setFromAxisAngle(f.ax, -.1 * k));
   const hip = _mq[1].copy(root).multiply(L.pelvis.n.quaternion);
-  if (P) turnIn(L.chest, hip, a.attacking ? P.chest3 : P.chest); if (k) { turnIn(L.chest, hip, _mq[4].setFromAxisAngle(f.ax, .46 * k)); turnIn(L.chest, hip, _mq[4].setFromAxisAngle(AXY, f.tw * k)); }
+  if (P) turnIn(L.chest, hip, posture(P.chest, P.chest3, w, m)); if (k) { turnIn(L.chest, hip, _mq[4].setFromAxisAngle(f.ax, .46 * k)); turnIn(L.chest, hip, _mq[4].setFromAxisAngle(AXY, f.tw * k)); }
   const chest = _mq[2].copy(hip).multiply(L.chest.n.quaternion), neck = _mq[3].copy(chest).multiply(L.neck.n.quaternion);
-  if (P) turnIn(L.head, neck, a.attacking ? P.head3 : P.head); if (k || late) turnIn(L.head, neck, _mq[4].setFromAxisAngle(f.ax, -.3 * k + .55 * late));
-  if (P && !a.attacking) { if (P.armL) armOut(L.upperarmL, L.forearmL, chest, P.armL, 1); if (P.armR) armOut(L.upperarmR, L.forearmR, chest, P.armR, -1); }
+  if (P) turnIn(L.head, neck, posture(P.head, P.head3, w, m)); if (a.glance) turnIn(L.head, neck, _mq[4].setFromAxisAngle(AXY, g.s * g.w * .85 * Math.sin(g.t / g.d * Math.PI * 2) * Math.min(1, g.t * 3, (g.d - g.t) * 3))); if (k || late) turnIn(L.head, neck, _mq[4].setFromAxisAngle(f.ax, -.3 * k + .55 * late));
+  if (P && w) { if (P.armL) armOut(L.upperarmL, L.forearmL, chest, P.armL, 1, w); if (P.armR) armOut(L.upperarmR, L.forearmR, chest, P.armR, -1, w); }
   if (late) { const d = _mq[4].setFromAxisAngle(f.ax, .55 * late); turnIn(L.upperarmL, chest, d); turnIn(L.upperarmR, chest, d); }
 }
-function armOut(u, l, chest, drop, sx) { aimIn(u, chest, sx * .22, -drop, 1, .88); aimIn(l, _mq[4].copy(chest).multiply(u.n.quaternion), -sx * .1, -drop * .55, 1, .85); }   /* an arm held out in front, reaching */
+function armOut(u, l, chest, drop, sx, w) { aimIn(u, chest, sx * .22, -drop, 1, .88 * w); aimIn(l, _mq[4].copy(chest).multiply(u.n.quaternion), -sx * .1, -drop * .55, 1, .85 * w); }   /* an arm held out in front, reaching */
 function hitWatch(a, o, from, big) {   /* health gone with the hit flash on: the body jolts away from whoever did it */
   const h = o.hp, p = a.hp0; a.hp0 = h; if (p == null || h >= p || h <= 0 || !(o.hitT > 0) || (a.flinch && a.flinch.t < .22)) return;
   let wx = -Math.sin(a.yaw), wz = -Math.cos(a.yaw); if (from) { const dx = o.w.x - from.x, dz = o.w.y - from.y, l = Math.hypot(dx, dz); if (l > .05) { wx = dx / l; wz = dz / l; } }
@@ -2754,9 +2759,9 @@ function zMoves(g) { if (!g.stride || !g.stride.zombie_walk || g.human) return; 
 /* the approved attacks (W216): [clip, when the blow lands in it, when the game takes the health (s after the attack starts), only in a real attack (not at a wall)] */
 const ATK_OWN = { runner: ['runner_tackle', .5, .43], runner_f: ['runner_tackle', .5, .43], burnt: ['burnt_rush', .45, .43], burnt_f: ['burnt_rush', .45, .43], brute: ['brute_hammer', .65, .63], alpha: ['alpha_attack', 1.1, .63], butcher: ['butcher_chop', .45, .43], riot: ['riot_charge', .93, .43], dog: ['dog_lunge', .5, .43],
   crawler: ['crawler_grab', .84, .43], crawler_m: ['crawler_grab', .84, .43], spitter: ['spitter_spit', .95, .33, 1], thrower: ['thrower_pitch', 1.09, .57, 1], sporehead: ['souphead_claws', .93, .85], screamer: ['screamer_scream', .55, .52, 1], mutant: ['smash', 1.1, .43], gatling: ['gatling_melee', .5, .43], lasher: ['lasher_swipe', .6, .43] };
-function atkOwn(a, z) {   /* its own attack, played so that the blow lands with the damage; false if it has none here */
+function atkOwn(a, z) {   /* its own attack, played so that the blow lands with the damage (the 2x and 3x speeds are already in the mixer's time); false if it has none here */
   const d = a.src && ATK_OWN[a.src.zkey]; if (!d || !a.acts[d[0]] || (d[3] && z.mode !== 'zattack')) return false;
-  const at = z.lash ? .54 : d[2], sp = G.simSpeed ? G.simSpeed() : 1, ts = Math.max(.8, Math.min(1.45, d[1] / at)); a.play(d[0], true, true); a.cur.time = Math.max(0, d[1] - at * ts); a.cur.timeScale = ts * sp; a.attacking = true; return true;
+  const at = z.lash ? .54 : d[2], ts = Math.max(.8, Math.min(1.45, d[1] / at)); a.play(d[0], true, true); a.cur.time = Math.max(0, d[1] - at * ts); a.cur.timeScale = ts; a.attacking = true; return true;
 }
 /* jobs: what each post looks like at work: [clip, tool], or a list changed every few seconds, each person in their own time */
 const JOB_MOVES = { well: [['work_haul']], water: [['work_haul']], barrel: [['work_haul'], ['work_tinker', 'wrench']], radio: [['work_radio']], bonfire: [['work_warm']], scrapyard: [['work_pry', 'crowbar'], ['work_tinker', 'wrench'], ['work_pry', 'crowbar']], farm: [['work_dig', 'hoe'], ['work_sow']], field: [['work_sow'], ['work_dig', 'hoe']], irrig: [['work_sow'], ['work_tinker', 'wrench']],
@@ -2764,13 +2769,15 @@ const JOB_MOVES = { well: [['work_haul']], water: [['work_haul']], barrel: [['wo
 function jobMove(a, s) {
   const b = s.mode === 'work' ? s.post : s.mode === 'useFacility' ? s.facility : null, J = b && JOB_MOVES[b.type]; if (!J || a.isMov()) return false;
   const slot = Math.floor(((G.tick ? G.tick() : 0) / 60 + (s.id || 0) * 3.7) / 7), [c, tool] = J[(slot + (s.id || 0)) % J.length]; if (!a.acts[c]) return false;
-  a.attacking = false; a.setWeapon(tool && a.w[tool] ? tool : null); if (a.w.plank) a.w.plank.visible = false; a.play(c); return true;
+  a.attacking = false; a.setWeapon(tool && a.w[tool] ? tool : null); if (a.w.plank) a.w.plank.visible = false; a.play(c); a.onJob = true; return true;
 }
 const HABITS = ['idle_look', 'idle_scratch', 'idle_look', 'idle_stretch'];
 function habit(a, s, dt) {   /* standing about: now and then a look round, a stretch or a scratch */
+  if (a.onJob) { a.habT = 0; return; }
   if (HABITS.includes(a.name)) { if (s.act || (a.cur && !a.cur.isRunning())) { a.habT = 0; a.play('idle'); } return; }
-  if (a.name !== 'idle' || s.act) { a.habT = 0; return; } a.habN ??= 2 + mvRnd() * 5; a.habT = (a.habT || 0) + dt; if (a.habT < a.habN) return; a.habT = 0; if (s.target || G.S.z.some((z) => z.hp > 0 && z.w && Math.abs(z.w.x - s.w.x) + Math.abs(z.w.y - s.w.y) < 12)) return;   /* not with a zombie about */
-  a.habN = 4 + mvRnd() * 6; a.habK = ((a.habK ?? (mvRnd() * 4) | 0) + 1) % 4; if (a.acts[HABITS[a.habK]]) a.play(HABITS[a.habK], true, true);
+  const armed = /_hold_idle$/.test(a.name); if ((a.name !== 'idle' && !armed) || s.act) { a.habT = 0; return; } a.habN ??= 2 + mvRnd() * 5; a.habT = (a.habT || 0) + dt; if (a.habT < a.habN) return; a.habT = 0; if (s.target || G.S.z.some((z) => z.hp > 0 && z.w && Math.abs(z.w.x - s.w.x) + Math.abs(z.w.y - s.w.y) < 12)) return;   /* not with a zombie about */
+  a.habN = 4 + mvRnd() * 6; if (armed) { a.glance = { t: 0, d: 2.6 + mvRnd() * 1.4, s: mvRnd() < .5 ? -1 : 1, w: 1 }; return; }   /* with a weapon in the hands: they look about over it */
+  a.habK = ((a.habK ?? (mvRnd() * 4) | 0) + 1) % 4; if (a.acts[HABITS[a.habK]]) a.play(HABITS[a.habK], true, true);
 }
 /* how long one move takes to become the next: a blow starts at once, a walk melts into a run */
 const LOCO2 = /walk|jog|run|drag/, HITTY = /attack|swing|punch|fire|tackle|rush|hammer|charge|lunge|grab$|chop|claws|smash|stab|swipe|melee$/;
@@ -3443,6 +3450,7 @@ function everyday(a, s, anim, hold) {   // returns a clip name when one of the e
   return c && has(c) ? c : null;
 }
 function personAnim(a, s, dt) {
+  a.onJob = false;
   const wid = s.mode === 'work' ? null : s.eq && s.eq.weapon, model = wid ? WMODEL[wid] || 'bat' : null, cls = model ? (s.dry && WCLASS[model] === 'gun' ? 'melee' : WCLASS[model]) : null;   /* 3D.77: out of ammo, they swing the gun */
   a.setWeapon(model);
   const arm = s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !gearWait(s.eq.armor, a.src === FEMALE3D) && !outfitOf(a, s.eq.armor); a.setArmor(!!arm && !a.arm3d);   /* 3D.148 a fitted 3D armour never gets the old grey plates too */
@@ -3451,7 +3459,7 @@ function personAnim(a, s, dt) {
   if (anim !== 'walk' && anim !== 'run' && anim !== 'carry' && anim !== 'collapse' && !ATTACK.has(anim) && a.isMov() && !(a.attacking && a.cur && a.cur.isRunning() && STRIKE_RE.test(a.name) && performance.now() - (a.atkT || 0) < 600)) anim = 'walk';
   if (anim === 'run' && a.last && a.spd < (a.name === 'run' ? .65 : .8)) anim = 'walk';   /* 3D.45 audit: 'run' at walking pace looked like a slow-motion sprint */   /* 3D.41: anything 'standing' while the body moves walks (owner: Marcus, Noah still sliding) */   /* 3D.39: the sim says 'standing' (fight stance, waiting, cooldown) but the body is moving: walk, never slide (owner video: Noah) */
   const hold = cls === 'gun' ? 'gun' : cls ? 'melee' : null;
-  if (anim === 'collapse') { if (G.beingCarried(s)) { a.play('collapse', true); return; } a.play(a.falls ||= fallOf(a, (s.id || 0) + (((G.S && G.S.day) || 0) * 7)), true); return; } a.falls = null;
+  if (anim === 'collapse') { const down = !!a.falls, was = a.name; a.falls = G.beingCarried(s) ? 'collapse' : a.falls || fallOf(a, (s.id || 0) + (((G.S && G.S.day) || 0) * 7)); a.play(a.falls, true); if (down && a.name !== was && a.cur) a.cur.time = a.cur.getClip().duration; return; }   /* on the cart they lie straight; from one way of lying to another nobody gets up and falls again */ a.falls = null;
   if (s.mode === 'greet' && a.acts.wave && !a.isMov()) { a.attacking = false; a.setWeapon(null); a.play('wave'); return; }   /* 3D.134 the newcomer at the edge of town: the real wave */
   if (s.mode === 'rescueCarry') { a.setWeapon(null); a.play('rescue'); return; }
   if (s.mode === 'clean') { a.attacking = false; a.setWeapon(null); if (s.clP === 'load' || s.clP === 'drop') { const k = s.clP + s.clB + (s.clL || []).length; if (a.clK !== k) { a.clK = k; a.play(a.acts.pickup ? 'pickup' : 'idle', true, true); } else if (a.cur && !a.cur.isRunning()) a.play('idle'); } else { a.clK = null; a.play(!a.isMov() ? 'idle' : s.clC != null ? 'walk' : 'rescue'); } return; }   /* the clean-up: pushing the cart, bending down to a body */
@@ -3481,7 +3489,7 @@ function personAnim(a, s, dt) {
   if (anim === 'walk' && rush && a.spd > (a.name === 'run' ? .65 : .8)) { a.play('run'); return; }   /* 3D.45: only sprint when actually moving fast */
   if (anim === 'walk' && !hold && s.hp < s.max * .3 && a.acts.limp_walk && !rush) { a.play('limp_walk'); return; }   /* 3D.107 badly hurt: limps */
   if (anim === 'walk' || anim === 'carry') { a.play(hold ? holdLoco(a, hold) : 'walk'); return; }
-  if (!hold && HABITS.includes(a.name) && a.cur && a.cur.isRunning()) return;
+  if (!hold && HABITS.includes(a.name) && a.cur && a.cur.isRunning() && a.cur.loop === THREE.LoopOnce) return;
   a.play(hold === 'melee' ? twoIdle(a, model) : hold ? hold + '_hold_idle' : 'idle');   /* 3D.207 two-handed weapons have their own ready stance */
 }
 /* 3D.32 Infected Dog: a low-detail toon dog built from boxes, legs swing with its ground speed (no rig needed) */
@@ -3682,12 +3690,13 @@ function syncZombies(dt, vis) {
   }
   syncFallen(dt, vis, seen);   /* 3D.548 */
   for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
-  for (const [z, a] of zeds) if (!seen.has(z)) { zeds.delete(z); if (z.type === 'raider' ? !(z.hp <= 0) : !a.lite || z.escaped || z.burst) { a.dispose(); continue; }   /* 3D.85 a burst Rotbomb leaves no body */   /* escaped: walked off the map, no death fall */ bodyFell(z, a); dead.set(a, 0); layOff(a); a.flinch = null; a.play(fallOf(a, z.bid ?? z.cv ?? zCount + dead.size), true, true); bloodGone(z); }
+  for (const [z, a] of zeds) if (!seen.has(z)) { zeds.delete(z); if (z.type === 'raider' ? !(z.hp <= 0) : !a.lite || z.escaped || z.burst) { a.dispose(); continue; }   /* 3D.85 a burst Rotbomb leaves no body */   /* escaped: walked off the map, no death fall */ bodyFell(z, a); dead.set(a, 0); layOff(a); a.flinch = null; if (a.beam) { scene.remove(a.beam); a.beam = null; } a.play(fallOf(a, z.bid ?? z.cv ?? zCount + dead.size), true, true); bloodGone(z); }
   for (const c of G.corpses) c.__3d = true;
+  lieMade = 0;   /* at most two new lying shapes a frame: a whole crowd falling at once does not stop the picture */
   for (const [a, t0] of dead) {   // fall, lie still, then sink away (the 2D corpse fades over the same time)
     const t = t0 + dt; dead.set(a, t); tickMixer(a, dt, vis);
-    if (a.stay && t > LIE.still) { dead.delete(a); lieDown(a); continue; }   /* it stays where it fell until it is cleared away */
-    if (t < 3 && !a.dog) { const h = layBones(a).pelvis; if (h) { h.n.getWorldPosition(_mv); a.sh.position.x = _mv.x; a.sh.position.z = _mv.z; } }   /* the shadow goes down with the body, not left where it stood */
+    if (a.stay && t > LIE.still && (lieMade < 2 || t > LIE.still + 1.5)) { dead.delete(a); lieDown(a); continue; }   /* it stays where it fell until it is cleared away */
+    if (t < 3 && !a.dog) { const h = layBones(a).pelvis; if (h) { h.n.getWorldPosition(_mv); a.sh.position.x = _mv.x; a.sh.position.z = _mv.z; } if (a.o.rotation.x || a.o.rotation.z) { const k = Math.max(0, 1 - dt * 8); a.o.rotation.x *= k; a.o.rotation.z *= k; } }   /* the shadow goes down with the body, not left where it stood */
     if (t > 3) a.o.position.y = -(t - 3) * .4; if (t > 4.2) { a.dispose(); dead.delete(a); }
   }
   lyingTick(dt); syncBodies(dt);
@@ -3749,11 +3758,12 @@ function lieLighter(n, inv, sc) {   /* one mesh of a posed body, as a plain shap
   if (SI) o.setAttribute('lieR', new THREE.Float32BufferAttribute(rest, 4));   /* where each corner sits on the standing figure, and its bone: painted clothes are placed by these */
   o.setAttribute('lieSk', new THREE.BufferAttribute(new Float32Array(own.length).fill(1), 1)); o.setIndex(idx); return o;   /* lieSk: the ink pass treats it like a living body (no lines on its creases) */
 }
+let lieMade = 0;
 function lieDown(a) {   /* freeze the body as it lies now */
   const o = a.o, yaw = o.rotation.y, sc = o.scale.x, p = o.position.clone(), vis = []; o.visible = true; o.matrixWorldAutoUpdate = true;
   { const walk = (n) => { if (!n.visible && !n.userData.hull) return; if (n.isMesh && !n.userData.hull && n.geometry) vis.push(n); for (const c of n.children) walk(c); }; walk(o); }
   const key = [lieId(a.src || o), a.name, a.cur ? Math.round(a.cur.time * 20) : 0, ...vis.map((n) => lieId(n.geometry))].join();
-  let S = lieShapes.get(key); if (!S) { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrixWorld(true); for (const n of vis) if (n.skeleton) n.skeleton.update(); _lm.copy(o.matrixWorld); const inv = o.matrixWorld.clone().invert();
+  let S = lieShapes.get(key); if (!S) { lieMade++; o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrixWorld(true); for (const n of vis) if (n.skeleton) n.skeleton.update(); _lm.copy(o.matrixWorld); const inv = o.matrixWorld.clone().invert();
     const h = o.getObjectByName('hips') || o.getObjectByName('Hips') || o.getObjectByName('pelvis'), hp = h ? h.getWorldPosition(new THREE.Vector3()) : { x: 0, z: 0 }; lieShapes.set(key, S = { hip: { x: hp.x, z: hp.z }, geos: vis.map((n) => lieLighter(n, inv, sc)) }); }
   a.parts = S.geos.map((g, i) => ({ g, m: vis[i].material })).filter((q) => q.g.index.count); a.hip = S.hip; a.sc = sc; a.m = new THREE.Matrix4(); a.pos = p; a.rot = [0, yaw, 0]; a.dispose(); a.o = a.mixer = a.acts = a.cur = a.skin = null; lieMat(a); lying.push(a);
 }
