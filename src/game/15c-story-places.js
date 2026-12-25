@@ -54,5 +54,25 @@ slScene('leak', [13, 20], () => { const F = (S.fac || {}).helix; return !!(slDon
 SL_ASK.leak = () => { const q = s3Leak(), n = q ? q.name : 'They'; return { who: hvBy('Amy'), lines: [[hvBy('Amy'), "They're scared of what's in them. I was too, for a year. It's your town."]], opts: [
   { id: 'leave', label: 'They leave tonight', gain: 'Mood goes up. No risk', lose: q ? `You lose ${n}` : 'You lose that survivor', fn: () => { const x = s3Leak(); if (x) { S.sv = S.sv.filter((v) => v !== x); if (x.post) releasePost(x.post); for (const b of world.buildings) if (b.staff === x) b.staff = null; for (const sl of SLOTS) { const id = x.eq && x.eq[sl]; if (id && id !== 'pipe') stashAdd(id); } if (x.pet) { (S.pets = S.pets || []).push(x.pet); x.pet = null; } S.left = (S.left || 0) + 1; goneAdd(x); logEvent(`${x.name} left the Haven that night.`, 'important'); } for (const v of S.sv) moodAdd(v, 5, 'the town is safe again'); } },
   { id: 'stay', label: 'They stay, and text what we tell them', gain: `You keep ${q ? n : 'them'}, with a jar a day like Marcus. They send Helix to the wrong building`, lose: 'Mood drops for some days', fn: () => { const x = s3Leak(); if (x && S.fl && (S.pickles || 0) >= 1) x.jar = true; if (x) x.leak = 1; S.sc.leakLow = S.day + 3; for (const v of S.sv) moodAdd(v, -4, 'the one who texted Helix stays'); } }] }; };
+/* ---- level 12: Rook. The Toll Kings' boss comes himself; he is Lena's brother. Not if their leader was already beaten.
+   chose('rook') = 'let' | 'fight'; chose('crown') = 'stay' | 'go' ---- */
+const S3_CANS = 40, S3_HORDE = 1.08, S3_LOW = .8;
+const s3Toll = () => { const F = (S.fac || {}).toll; return F && F.met && facOk('toll') && !F.beaten ? F : null; };
+slScene('rook', [12, 20], () => !!s3Toll() && !s3Toll().ally && slDay(9, 17) && S.day !== S.nextBoss, [['say', 'Lena', 'I know that walk. Take the mask off, Rook.']],
+  { key: ['Lena'], end: () => { facText('toll', ['hey sis', "that's why we don't eat them. saw it myself", "food that never goes bad. everybody needs it and I've got it. that's just business", "there's a bed for you here"]); slAsk('rook'); } });
+SL_ASK.rook = () => ({ who: 'Lena', lines: [['Lena', "he's my brother. but it's your gate."]], opts: [
+  { id: 'let', label: 'Let him ride off', gain: 'The Kings warm up', lose: 'The toll goes on. Hordes a little bigger (they keep selling cans)', fn: () => { facAdd('toll', 20); S.sc.rookCans = 1; } },
+  { id: 'fight', label: 'Call the fighters', gain: 'The toll ends now. Their can store is yours', lose: 'The Kings become enemies and raid you. Lena fights worse for a week', fn: () => { const F = fac('toll'), C = S.sc; C.noToll = 1; delete F.tollUp; F.att = -80; F.ally = false; F.revenge = S.day + 2; C.lenaLow = S.day + 7; addLoot({ food: S3_CANS }, "The Kings' can store"); spawnRaid('toll'); } }] });
+const s3NoToll = () => !!(S.sc && S.sc.noToll);   /* toll1: no more tolls */
+const s3Horde = () => (S.sc && S.sc.rookCans ? S3_HORDE : 1);   /* bossMob: the Kings keep selling cans, so more of the dead get up */
+const s3Fight = (q) => (S.sc && S.sc.lenaLow > S.day && q && q.name.split(' ')[0] === 'Lena' ? S3_LOW : 1);   /* her hits, for a week */
+/* Lena · the crown: some days after he rode off, with a boss night inside the next three days */
+ERRANDS.crown = { out: 'edge', hours: 72, why: 'With her brother, at the Kings\' fort', done(e, ms) { if (!ms.length) return; const F = fac('toll'), C = scStore(); F.ally = true; F.att = Math.max(F.att || 0, 80); F.war = false; F.revenge = 0; C.noToll = 1; delete C.rookCans;
+  C.s3q = [...(C.s3q || []), ...[0, 1, 2, 3].map(() => ({ from: 'the Kings', job: 'Guard', l: 5 }))]; s3Join(C); logEvent('Lena is home. The Toll Kings are friends for good, and the toll is over.', 'important'); news('town', 'Lena is home', 'The Kings are friends for good. The toll is over.'); } };
+slScene('crown', [13, 20], () => chose('rook') === 'let' && !!s3Toll() && !s3Toll().ally && S.day >= slDone('rook') + 4 && S.nextBoss > S.day && S.nextBoss <= S.day + 2 && slDay(8, 12) && !(S.errands || []).length && !S.trip && !S.sc.go && !!s3Who('Lena'), [],
+  { key: ['Lena'], end: () => { facText('toll', ["half my riders want to stop selling cans. the other half want my head for saying so. can't hold it alone, sis"]); slAsk('crown'); } });
+SL_ASK.crown = () => ({ who: 'Lena', lines: [['Lena', "if I go, you're a fighter short for three days, and there's a boss night in them. say the word and I stay."]], opts: [
+  { id: 'stay', label: 'Stay', gain: 'Your best fighter stays on the wall', lose: 'The Kings stay as they are, toll and all', fn: () => {} },
+  { id: 'go', label: 'Go. Come back', gain: 'The Kings are friends for good. The toll ends. Four riders join', lose: 'Lena is away three days, with one boss night inside them', fn: () => { const q = s3Who('Lena'); if (q) startErrand('crown', [q]); } }] });
 function s3Hour() { const C = scStore(); s3Go(C); if (C.s3q) s3Join(C); s3MaryHour(C);
   if (C.leakLow && S.hour === 9) { if (S.day >= C.leakLow) delete C.leakLow; else for (const v of S.sv) moodAdd(v, -3, 'the one who texted Helix stays'); } }
