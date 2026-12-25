@@ -6,7 +6,9 @@
    - scSearch: the Route 9 truck. Two bats and two jackets, one tap gives them to Marcus and Lena (by itself after SC_WAIT). They keep them in the town (S.escG; S.truck is Greenwater's rescue truck).
    Check: tools/qa/escape_check.js */
 const SC_HOLD = { secs: 24, per: .05, posts: { Marcus: [34.3, 4.5], Lena: [34.5, 3.4] }, line: 34.9, car: 35.7, spd: .0085, hits: 3, max: 9, every: 2300 }, SC_WAIT = 25000;
-const scPlayUi = (html) => { const box = document.getElementById('cutBox'); if (!box) return null; box.classList.add('play'); const e = document.createElement('div'); e.className = 'scPl'; e.innerHTML = html; box.appendChild(e); return e; };
+/* Skip moves down to the thumb when a played piece starts: whoever was tapping the talk along must not hit it by accident. It takes nothing for the first 1.5 s, nor while that tapping goes on */
+let scQuiet = 0; const scSkipHeld = () => { const now = performance.now(); if (!S.cut || !document.querySelector('#cutBox.play') || now >= scQuiet) return false; scQuiet = Math.max(scQuiet, now + 700); return true; };
+const scPlayUi = (html) => { const box = document.getElementById('cutBox'); if (!box) return null; scQuiet = performance.now() + 1500; box.querySelectorAll('.ocNote').forEach((e) => e.remove()); box.classList.add('play'); const e = document.createElement('div'); e.className = 'scPl'; e.innerHTML = html; box.appendChild(e); return e; };
 function scPlayOff() { const box = document.getElementById('cutBox'); if (box) { box.classList.remove('play'); box.querySelectorAll('.scPl').forEach((e) => e.remove()); } }
 const scHcard = (who, t, b) => `<div class="scHc"><div class="lsTop">${hvFace(who, 34)}<span class="lsAsk">${who}: ${esc(t)}</span></div><b class="scDo">${esc(b)}</b></div>`;
 function scHold(C) {

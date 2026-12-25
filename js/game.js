@@ -13732,7 +13732,7 @@ function cutUi(on) {
 #cutBox .ttl{position:absolute;top:calc(2.6% + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font:800 clamp(14px,2vw,18px)/1 system-ui,sans-serif;letter-spacing:.2em;color:#bfae8a;text-transform:uppercase}
 #cutBox .skip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(11% + env(safe-area-inset-top,0px) + 10px);background:rgba(13,10,7,.75);color:#f3e6c8;border:1.5px solid #6d5a3c;border-radius:8px;padding:7px 14px;font:700 14px system-ui,sans-serif;cursor:pointer}
 #cutBox.out .bar{height:0}#cutBox.out .sub,#cutBox.out .ttl,#cutBox.out .skip{opacity:0;transition:opacity .4s}`; document.head.appendChild(st); }
-  if (!el) { el = document.createElement('div'); el.id = 'cutBox'; el.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div class="ttl">${esc(S.townName || 'The Haven')} · Day 1</div><div class="sub" id="cutSub"></div><button class="skip" id="cutSkip">Skip ▸▸</button>`; document.body.appendChild(el); el.querySelector('#cutSkip').onclick = (e) => { e.stopPropagation(); cutEnd(true); }; }
+  if (!el) { el = document.createElement('div'); el.id = 'cutBox'; el.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div class="ttl">${esc(S.townName || 'The Haven')} · Day 1</div><div class="sub" id="cutSub"></div><button class="skip" id="cutSkip">Skip ▸▸</button>`; document.body.appendChild(el); el.querySelector('#cutSkip').onclick = (e) => { e.stopPropagation(); if (scSkipHeld()) return; cutEnd(true); }; }
 }
 function cutTick() {
   if (S.cut.scene) return sceneTick();   /* W321: a scene of the player (25b-scenes.js) */
@@ -14073,7 +14073,7 @@ const sceneShots = (C, shots) => C.ev.unshift(...shots.flatMap((sh) => shotEv(C,
 const scLater = (C, ms, fn) => C.later.push({ t: ms, fn });
 function sceneBlack(on) { const b = document.getElementById('scBlk'); if (b) b.classList.toggle('on', !!on); }
 function sceneCard(c) { const box = document.getElementById('cutBox'); if (!box) return; const o = box.querySelector('.ocCard'); if (o) o.remove(); const e = document.createElement('div'); e.className = 'ocCard'; e.style.setProperty('--d', (c.secs || 4.2) + 's'); e.innerHTML = `<b>${esc(c.a)}</b>${c.b ? `<span>${esc(c.b)}</span>` : ''}`; box.appendChild(e); }
-function sceneNote(who, b, t) { const box = document.getElementById('cutBox'); if (!box) return; const e = document.createElement('div'); e.className = 'ocNote'; e.innerHTML = `<i>${esc(who[0])}</i><span><small>${esc(who)} · now</small><b>${esc(b)}</b><em>${esc(t)}</em></span>`; box.appendChild(e); SFX('buzz'); if (S.cut && S.cut.later) scLater(S.cut, 3600, () => { e.style.transition = 'opacity .4s'; e.style.opacity = 0; }); }
+function sceneNote(who, b, t) { const box = document.getElementById('cutBox'); if (!box || box.classList.contains('play')) return; const e = document.createElement('div'); e.className = 'ocNote'; e.innerHTML = `<i>${esc(who[0])}</i><span><small>${esc(who)} · now</small><b>${esc(b)}</b><em>${esc(t)}</em></span>`; box.appendChild(e); SFX('buzz'); if (S.cut && S.cut.later) scLater(S.cut, 3600, () => { e.style.transition = 'opacity .4s'; e.style.opacity = 0; }); }
 function sceneUi(D) {
   const box = document.getElementById('cutBox'); if (!box) return;
   if (!document.getElementById('scCss')) { const st = document.createElement('style'); st.id = 'scCss'; st.textContent = `
@@ -14290,7 +14290,9 @@ window.ZHCUT = { len: (id) => { const D = CUTS[id]; let ms = 0; D.shots.forEach(
    - scSearch: the Route 9 truck. Two bats and two jackets, one tap gives them to Marcus and Lena (by itself after SC_WAIT). They keep them in the town (S.escG; S.truck is Greenwater's rescue truck).
    Check: tools/qa/escape_check.js */
 const SC_HOLD = { secs: 24, per: .05, posts: { Marcus: [34.3, 4.5], Lena: [34.5, 3.4] }, line: 34.9, car: 35.7, spd: .0085, hits: 3, max: 9, every: 2300 }, SC_WAIT = 25000;
-const scPlayUi = (html) => { const box = document.getElementById('cutBox'); if (!box) return null; box.classList.add('play'); const e = document.createElement('div'); e.className = 'scPl'; e.innerHTML = html; box.appendChild(e); return e; };
+/* Skip moves down to the thumb when a played piece starts: whoever was tapping the talk along must not hit it by accident. It takes nothing for the first 1.5 s, nor while that tapping goes on */
+let scQuiet = 0; const scSkipHeld = () => { const now = performance.now(); if (!S.cut || !document.querySelector('#cutBox.play') || now >= scQuiet) return false; scQuiet = Math.max(scQuiet, now + 700); return true; };
+const scPlayUi = (html) => { const box = document.getElementById('cutBox'); if (!box) return null; scQuiet = performance.now() + 1500; box.querySelectorAll('.ocNote').forEach((e) => e.remove()); box.classList.add('play'); const e = document.createElement('div'); e.className = 'scPl'; e.innerHTML = html; box.appendChild(e); return e; };
 function scPlayOff() { const box = document.getElementById('cutBox'); if (box) { box.classList.remove('play'); box.querySelectorAll('.scPl').forEach((e) => e.remove()); } }
 const scHcard = (who, t, b) => `<div class="scHc"><div class="lsTop">${hvFace(who, 34)}<span class="lsAsk">${who}: ${esc(t)}</span></div><b class="scDo">${esc(b)}</b></div>`;
 function scHold(C) {
