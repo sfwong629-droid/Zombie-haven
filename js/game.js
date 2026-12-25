@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.681', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.682', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -1174,7 +1174,7 @@ function helpTick() {
     /* 3D.326 (Balance chat; owner, 23 Nov: "The truck also comes when people are bleeding out and no one can reach them"): someone down is in
        the last stretch of bleeding out (the "bleeding out!" warning) and nobody is on the way to them. Still at most once every 3 game days. */
     const unreached = S.sv.filter((q) => q.mode === 'down' && !q.stable && !q.rescuer && q.bleed != null && q.bleed <= BLEED_CALL);
-    if (!h0.coming && (h0.auto || 0) <= S.day && (allDown || unreached.length)) {
+    if (!h0.coming && !S.truck && ((h0.auto || 0) <= S.day ? (allDown || unreached.length) : allDown && S.sv.some((q) => q.mode === 'down' && !q.stable && q.bleed != null && q.bleed <= BLEED_CALL))) {   /* 25 Dec bug hunt (W172, "a town is never lost"): inside the three days the truck still comes when EVERYONE is down and someone is about to bleed out. Before, a visit for one person used the three days up, the radio call was refused for the favour owed, and a whole town bled out to nobody */
       S.help = { ...h0, coming: tick + 300, auto: S.day + AUTO_HELP_DAYS, self: true };
       note('critical', allDown ? '📻 Nobody is left standing: Greenwater is coming' : `📻 ${unreached.length === 1 ? unreached[0].name + ' is' : unreached.length + ' people are'} bleeding out: Greenwater is coming`, { key: 'helpcoming', live: () => !!(S.help && S.help.coming), log: allDown ? 'The Haven went quiet on the radio, so Greenwater is sending the truck without being asked. Medics on board.' : 'Someone is bleeding out where nobody can reach them. Greenwater heard it on the radio and is sending the truck. Medics on board.' }); banner('📻 GREENWATER IS COMING'); } }
   const h = S.help; if (!h) return;
@@ -5873,6 +5873,7 @@ function traderTick() {
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
+  if (o.k === 'ex' && exCap() - ((S.ex || {})[o.id] || 0) < o.n) { say(`No room for ${o.n} more ${EX_DEFS[o.id].name}${o.n > 1 ? 's' : ''}: the shelf holds ${exCap()}.`); return false; }   /* 25 Dec bug hunt: the scrap was taken and no grenade came ("Bought 0 Grenade") */
   for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; if (!T.dealt) { T.dealt = 1; deed('trade'); } SFX('coin');
   if (o.k === 'item') { stashAdd(o.id); say(`Bought: ${ITEMS[o.id].name}. It's in the stash.`); }
   if (o.k === 'pet') { const p = newPet(o.id); (S.pets = S.pets || []).push(p); say(`Adopted ${p.name} the ${PETS[o.id].name}! Tap a survivor → Pet to give it an owner.`); }
@@ -6084,7 +6085,7 @@ const roomWhy = () => { const c = popCap(), beds = bedCount(), rr = rankRoom(), 
   if (rr <= beds) { const rk = S.rank || 1, nx = 3 * rk + 1; return { k: 'level', t: `Haven level ${S.lvl || 1} makes room for ${Math.max(8, rr)}` + (rk < 5 ? `; level ${nx} makes room for ${Math.max(8, rr) + 4}` : '; more ground (territory) makes room') }; }
   return { k: 'beds', t: `${beds} beds: build Tents or Cabins for more` }; };
 const waitingCouples = () => S.sv.filter((q) => q.partner && q.id < q.partner && !(S.kids || []).some((k) => k.parents.includes(q.id))).length;
-const popNow = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.kids || []).length;
+const popNow = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice && S.sh.phase !== 'done' ? S.sh.units.filter((q) => !q.ally).length : 0) + (S.kids || []).length;   /* 25 Dec bug hunt: a squad inside a stronghold lives here too (the town took 26 people for 22 beds while four were inside); not while shEnd is bringing them home, they are in S.sv by then */
 /* places left for someone new. Taken already: the newcomer at the gate until they are answered, a survivor walking home with a squad, and Denny once he was asked to come */
 const newRoom = () => popCap() - popNow() - (guest && guest.mode !== 'leave' ? 1 : 0) - (S.trip && S.trip.recruitNow ? 1 : 0) - (S.denny && S.denny.pick === 'come' && !S.denny.in ? 1 : 0);
 const bornRoom = () => popNow() < bedCount();
@@ -6210,7 +6211,7 @@ function awayCredit(ms) {
   }
   const ic = { food: '🥕', water: '💧', mat: '⚙', wood: '🪵', stone: '🪨', rp: '🔬', meds: '💊' }, parts = Object.entries(got).filter(([, v]) => v >= .5).map(([k, v]) => `${ic[k]} ${Math.round(v)}`);
   const real = ms >= 36e5 ? Math.round(ms / 36e5 * 10) / 10 + ' h' : Math.round(ms / 6e4) + ' min';
-  const txt = `You were away ${real}. Your people kept their shifts for ${hours} game hour${hours > 1 ? 's' : ''}` + (parts.length ? `. Waiting in the trays: ${parts.join(' · ')}. Tap the bubbles to collect.` : ', but nothing was staffed to produce.') + (S.trip ? ' The expedition carried on too.' : '') + (gate ? ` ${gate === 1 ? 'Someone is' : gate + ' people are'} waiting at the gate.` : '') + (built ? ` ${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` : '');
+  const txt = `You were away ${real}. Your people kept their shifts for ${hours} game hour${hours > 1 ? 's' : ''}` + (parts.length ? `. Waiting in the trays: ${parts.join(' · ')}. Tap the bubbles to collect.` : ', but nothing was staffed to produce.') + (S.trip ? ' The squad is still out: a trip only moves while you play.' : '')   /* 25 Dec bug hunt: it said the trip carried on; trips run on the game's clock (V3D.18) */ + (gate ? ` ${gate === 1 ? 'Someone is' : gate + ' people are'} waiting at the gate.` : '') + (built ? ` ${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` : '');
   note('important', '🌅 WHILE YOU WERE AWAY', { log: txt }); if (phoneOn()) { try { lockScreen(ms, hours, got, built, gate); } catch (e) { /* the note is enough */ } } else if (parts.length) try { showEventPopup({ title: '🌅 WHILE YOU WERE AWAY', text: txt }); } catch (e) { /* the note is enough */ }
   return { hours, got, built };
 }
@@ -10499,7 +10500,7 @@ function expResolveStage(t, quiet) {
   const kinds = new Set(ms.map(expKind).filter((k) => k !== 'other')).size, avgL = ms.reduce((a, s) => a + (s.l || 1), 0) / (ms.length || 1), f = rk.mult * (1 + .12 * Math.max(0, kinds - 1)) * (1 + .04 * (avgL - 1)) * (1 + .15 * ms.filter((m) => hasSkill(m, 'lootSense')).length) * (1 + .2 * ms.filter((m) => hasSkill(m, 'treasureHunter')).length) * expTraitLoot(ms) * vehLoot(t);
   const got = [], r = (a) => a[0] + Math.floor(Math.random() * (a[1] - a[0] + 1));
   for (const k in d.loot) { const n = Math.max(1, Math.round(r(d.loot[k]) * f)); t.loot[k] = (t.loot[k] || 0) + n; got.push(`${RES_ICON[k] || k} ${n}`); }
-  if (Math.random() < .2 * Math.sqrt(rk.mult) * (d.gear || 1) * (ms.some((m) => hasSkill(m, 'treasureHunter')) ? 2 : 1)) { const pool = ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'backpack', 'hikerpack', 'watch', 'walkie', 'medpouch', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactcap', 'gasmask', 'shovel', 'roadsign', 'leather', 'hockey', 'biker', 'crowbar', 'nailbat', 'machete', 'spear', 'axe', 'bow', 'revolver', 'riot', 'kevlar', 'rifle', 'shotgun', 'plate', 'dogtags', 'katana', 'smg', 'military', 'assault'], id = pool[Math.floor(Math.random() * Math.min(pool.length, 7 + Math.round(rk.mult * 1.3)))]; t.items = (t.items || []).concat(id); got.push(ITEMS[id].name); }   /* V2.14: gear finds */
+  if (Math.random() < .2 * Math.sqrt(rk.mult) * (d.gear || 1) * (ms.some((m) => hasSkill(m, 'treasureHunter')) ? 2 : 1)) { const pool = ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'backpack', 'hikerpack', 'watch', 'walkie', 'medpouch', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactcap', 'gasmask', 'shovel', 'roadsign', 'leather', 'hockey', 'biker', 'crowbar', 'nailbat', 'machete', 'spear', 'axe', 'bow', 'revolver', 'riot', 'kevlar', 'rifle', 'shotgun', 'plate', 'dogtags', 'katana', 'smg', 'military', 'assault'], reach = pool.slice(0, Math.min(pool.length, 7 + Math.round(rk.mult * 1.3))).concat(['leather', 'hockey', 'biker', 'crowbar', 'nailbat', 'machete', 'spear', 'axe'].slice(0, rk.mult >= 5 ? 8 : rk.mult >= 2.5 ? 4 : 2)), id = reach[Math.floor(Math.random() * reach.length)]; t.items = (t.items || []).concat(id); got.push(ITEMS[id].name); }   /* V2.14: gear finds */   /* 25 Dec bug hunt: 3D.29 put 13 accessories at the front of the list and the reach stayed 8 / 10 / 14, so no trip found a weapon or body armour since. What a trip of each risk could find before 3D.29 is back (2 / 4 / 8 pieces), beside what it finds today */
   const rm = expRiskMult(t); let trouble = [];
   for (const m of [...ms]) {
     const x = Math.random(), tm = hasT(m, 'cautious') ? .7 : 1, dead = rk.death * rm * tm, collapse = rk.hurt * rm * .35 * tm, hurt = rk.hurt * rm * tm;
@@ -10693,7 +10694,7 @@ function encPopup(t) {
 function tripUpdate(now = (expNow())) {
   const t = S.trip; if (!t) return;
   if (t.phase === 'out') {
-    let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { expFinish(false); return; } }
+    let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { expAllLost(t); expFinish(false); return; }   /* 25 Dec bug hunt: nobody came back, and the town still got the haul and the vehicle */ }
     if (t.phase === 'out' && t.stage >= EXP_STAGES) { t.phase = 'back'; t.home = true; t.backFrom = now; t.backPos = 1; t.backAt = now + t.dur * .3; t.log.push('Heading home with the loot.'); }
   } else if (t.phase === 'back' && now >= t.backAt) expFinish(!t.home);
 }
@@ -10701,9 +10702,14 @@ function expRecall() {
   const t = S.trip; if (!t || t.phase !== 'out') return false; const now = (expNow()), back = (Math.max(.4 * EXP_HMS, (now - t.t0) * .5));
   t.phase = 'back'; t.backAt = now + back; t.backFrom = now; t.backPos = Math.min(1, (now - t.t0) / t.dur); if (t.enc) { t.enc = null; t.log.push('The squad left the situation behind.'); } t.log.push(`Recalled during stage ${t.stage + 1}. Loot from finished stages is kept; walking home.`); say('The squad is on its way home.', true); saveGame(); ui(); return true;
 }
+function expAllLost(t) {   /* 25 Dec bug hunt: nobody came back, so nothing they had found does either, and the vehicle stays out there */
+  if (t.allLost) return; t.allLost = 1; if (t.enc && curEv && curEv.encRef === t.enc) { const m = $('eventModal'); if (m && m.innerHTML) { m.innerHTML = ''; m.className = m.className.replace(/\blive\b/, ''); modalOpen = false; curEv = null; setTimeout(nextEventPopup, 0); } }   /* its open choice card goes with them (as encResolve closes it) */ t.enc = null; for (const k in t.loot) t.loot[k] = 0; t.items = []; t.found = null; t.ren = 0; t.recruitNow = false;
+  if (t.veh && !t.vehBroke && vehOf(t.veh)) { t.vehBroke = true; vehOf(t.veh).broken = true; t.log.push(`The ${VEH[t.veh].name} was left on the road: it needs a repair.`); } t.log.push('What they had found is lost with them.');
+}
 function expFinish(recalled) {
-  const t = S.trip; if (!t) return; if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
+  const t = S.trip; if (!t) return; if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else if (!t.members.length) t.enc = null; else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
   if (recalled && t.risk !== 'low') for (const m of [...t.members]) if (Math.random() < EXP_BACK_DEATH * expRiskMult(t))   /* 3D.171 owner: low risk never kills (stage death 0 too) */ { t.members.splice(t.members.indexOf(m), 1); t.lost.push(m.name); (t.lostSv = t.lostSv || []).push(m); t.log.push(`${m.name} fell on the way home.`); }
+  if (recalled && !t.members.length && (t.lostSv || []).length) expAllLost(t);   /* 25 Dec audit: the last of them fell on the way home */
   /* 3D.165 play-test (Rosa, Lena, June): someone lost on a trip only showed up inside the trip report. Now the town mourns them like any other death,
      they count on the morning card, and the news keeps a line that says so */
   for (const m of t.lostSv || []) { bondsOnDeath(m); for (const sl of SLOTS) { const id = m.eq && m.eq[sl]; if (id && id !== 'pipe' && rnd() < .5) stashAdd(id); } S.fallen = S.fallen || []; S.fallen.push({ name: m.name, job: m.job, l: m.l, day: S.day, cause: 'lost on a trip to ' + d.name, trait: m.trait }); note('important', `💀 ${m.name} did not come back from ${d.name}`); }
@@ -10720,7 +10726,7 @@ function expFinish(recalled) {
     const names = ['Noah', 'Maya', 'Eli', 'Nadia', 'Rosa', 'Theo', 'Iris', 'Omar'], nm = freeFirst(names), jobs = ['Civilian', 'Scavenger', 'Guard', 'Medic', 'Farmer', 'Engineer', 'Cook', ...(hqTier() >= 2 ? ['Mechanic'] : [])], jb = jobs[Math.floor(Math.random() * jobs.length)];
     recruit = mk(nm, jb, 1, entry.x, entry.y + .6, S.sv.length); recruit.sat = 3; recruit.stateTicks = 80; recruit.src = 'trip'; S.sv.push(recruit); t.log.push(`${nm}, a ${jb} (${TRAITS[recruit.trait].icon} ${TRAITS[recruit.trait].name}), was found and followed the squad home.`);
   }
-  if (t.dest === 'military' && !recalled && t.stage >= EXP_STAGES && exAdd('grenade', 1)) t.log.push('They found a grenade in an ammo crate.');
+  if (t.dest === 'military' && !recalled && t.stage >= EXP_STAGES && t.members.length && exAdd('grenade', 1)) t.log.push('They found a grenade in an ammo crate.');
   if (d.stronghold && !recalled && t.stage >= EXP_STAGES && t.members.some((m) => m.hp > 0)) { t.log.push(`${d.name} is cleared. The squad brings home a Banner.`); oweIn('banner', ['stronghold', `The squad cleared ${d.name}.`], 400); }
   const story = t.log.map((l) => esc(l)).join('<br>'), back = `<b>Returned:</b> ${t.members.map((m) => esc(m.name)).join(', ') || 'nobody'}.` + (t.lost.length ? `<br><b style="color:#ff8a7a">Lost:</b> ${t.lost.map(esc).join(', ')}.` : '');
   note('routine', `Squad back from ${d.name}: ${tot.length ? tot.join(', ') : 'nothing found'}` + (t.lost.length ? ` · lost ${t.lost.join(', ')}` : '') + (t.members.some((m) => m.hp <= 0) ? ` · ${t.members.filter((m) => m.hp <= 0).map((m) => m.name).join(', ')} carried home` : '') + '.');
@@ -11296,7 +11302,7 @@ function shThrow(at) { const H = S.sh, k = ['grenade', 'pipebomb', 'molotov'].fi
   (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r: E.r, burn: !!E.burn, t: performance.now() }); SFX('hit'); shFx(at, E.icon, '#ffd070'); H.throwMode = false; shPanel(); return true; }
 function shCall(k) { const H = S.sh; if (!H || H.phase === 'done') return;
   if (k === 'focus') { H.focus = !H.focus; say(H.focus ? 'Focus the boss!' : 'Fight as you see fit.'); }
-  else if (k === 'med') { if ((S.meds || 0) < 1 && !H.practice) { say('No medicine left in the stash.'); return; } const pool = H.sel.length ? H.units.filter((q) => H.sel.includes(q.id)) : H.units; const s = pool.slice().sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (!s) return; if (!H.practice) S.meds--; const up = s.hp <= 0; s.hp = Math.min(s.max, Math.max(s.hp, 0) + Math.round(s.max * .5)); if (up) s.mode = 'free'; shFx(s.w, '+' + Math.round(s.max * .5), '#7be08a'); say(`${s.name} used a medkit${up ? ' and is back up' : ''}.`); ui(); }
+  else if (k === 'med') { if ((S.meds || 0) < 1 && !H.practice) { say('No medicine left in the stash.'); return; } const pool = H.sel.length ? H.units.filter((q) => H.sel.includes(q.id)) : H.units; const s = pool.slice().sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (!s) return; if (s.hp >= s.max) { say('Nobody here needs a medkit.'); return; }   /* 25 Dec bug hunt: it spent one on a squad at full health */ if (!H.practice) S.meds--; const up = s.hp <= 0; s.hp = Math.min(s.max, Math.max(s.hp, 0) + Math.round(s.max * .5)); if (up) s.mode = 'free'; shFx(s.w, '+' + Math.round(s.max * .5), '#7be08a'); say(`${s.name} used a medkit${up ? ' and is back up' : ''}.`); ui(); }
   else if (k === 'back') { if (H.back) return; if (H.camp) { H.back = true; H.backT = H.t; say('Everyone out through the gate!'); } else if (H.goalDone && (H.raid || (SHLAB && H.stayOn))) { H.back = true; H.backT = H.t; H.winOnExit = true; say('Out, with the goods!'); } else { H.back = true; H.backT = H.t; say('Fall back! The squad retreats to the entrance.'); } }
   else if (k === 'view') { H.view = !H.view; if (!H.view) H.list = false; shTapLayer(); }   /* 3D.485 bug B52: back in the town the Squad drawer stayed open over the dock */
   else if (k === 'follow') { H.free = false; }
@@ -13134,6 +13140,7 @@ function starve(s) {
 function useBandage(s) {
   if (s.mode !== 'down') return false;
   BANDAGE_COST = researched('medicine') ? 1 : 2; BANDAGE_TICKS = researched('medicine') ? 5400 : 3600;
+  if (s.bleed != null && s.bleed > bleedMax() + BANDAGE_TICKS - 600) { say(s.name + '\'s bandage is fresh: another one adds nothing yet.'); return false; }   /* 25 Dec bug hunt: a second bandage took the cloth and added nothing (the timer was at its limit) */
   if ((S.cloth || 0) >= 1) S.cloth -= 1; else if ((S.meds || 0) >= 1) S.meds -= 1; else if (S.mat >= BANDAGE_COST * 2) S.mat -= BANDAGE_COST * 2; else { say('A bandage needs 1 cloth, 1 meds or ' + BANDAGE_COST * 2 + ' scrap.'); return false; }   /* 3D.163 play-test: a town died with 20 meds in store and no cloth; meds now patch a wound too */   /* V3D.25: bandages are cloth; scrap rags cost double */ if (s.bleed == null) s.bleed = bleedMax(); s.bleed = Math.min(s.bleed + BANDAGE_TICKS, bleedMax() + BANDAGE_TICKS); s.warned = false; say('Bandaged ' + s.name + ' · +60 s'); ui(); return true;
 }
 const routing = () => { let d = 0; for (const q of S.sv) if (q.mode === 'down') d++;   /* speed study (20 Dec): a count, no list (asked for every survivor every tick) */ return d >= 3 || (d >= 2 && S.z.some((z) => z.type === 'boss' && z.hp > 0)); };   /* V2.37: the fight is being lost */
