@@ -2474,6 +2474,21 @@ async function applyShoulderFix(models) {
         for (const v of Object.values(S.orig)) if (v.tr === tc || kids.some(([, t]) => t === v.tr)) { v.tr.times = v.t1; v.tr.values = v.v1; } S.applied++; } }
   } catch (e) { console.warn('shoulder fix', e); }
 }
+/* 25 Dec (owner, after playing the opening: "Also there is still the head tiling issues"): the shoulder fix above levelled the shoulders but kept the neck's own lean, so the
+   head still tipped up to 13 degrees to the side standing still and stayed about 8 degrees over all through a run; sitting by a fire, everybody looked up at the sky.
+   headLevel takes most of the sideways lean out of the head (HEAD_LEAN of it stays, so it is not stiff) and turns a sitting face down to the fire. It works on the
+   head bone's own keys, for every survivor and outfit, whatever the clip's chest and neck do; it must run after the shoulder fix and before any Actor is built. */
+const HEAD_LEAN = .2, HEAD_LOW = { sit: .3, sit_f: .3 }, HEAD_CLIPS = /^(idle|talk|wave|sit|sit_f|eat|walk|walk_f|run|jog|limp_walk|carry_idle|carry_walk|(melee|gun|melee2h|spear)_hold_(idle|walk|jog))$/;
+function headLevel(srcs) {
+  const S = window.ZH_HEADLEVEL = { applied: 0, was: {}, now: {} }, Q = () => new THREE.Quaternion(), X = new THREE.Vector3(), Z = new THREE.Vector3(), E = new THREE.Euler();
+  for (const [src, key] of srcs) { if (!src || !src.animations) continue; let head = null; src.scene.traverse((n) => { if (n.isBone && n.name === 'head') head = n; }); if (!head) continue;
+    const up = []; for (let n = head.parent; n && n !== src.scene; n = n.parent) up.unshift(n); const r0 = Q(); for (const n of up) r0.multiply(n.quaternion); r0.multiply(head.quaternion); const ri = r0.clone().invert();   /* the head as it stands at rest: straight */
+    for (const clip of src.animations) { if (!HEAD_CLIPS.test(clip.name)) continue; const tk = (n) => clip.tracks.find((t) => t.name === n.name + '.quaternion'), th = tk(head); if (!th) continue;
+      const ch = up.map((n) => { const t = tk(n); return t ? t.createInterpolant() : n.quaternion.clone(); }), ih = th.createInterpolant(), U = [...new Set([th, ...up.map(tk)].filter(Boolean).flatMap((t) => [...t.times]).map((x) => Math.round(x * 1e4) / 1e4))].sort((a, b) => a - b), out = new Float32Array(U.length * 4), low = HEAD_LOW[clip.name] || 0; let w0 = 0, w1 = 0;
+      const last = Q(); for (let i = 0; i < U.length; i++) { const P = Q(), q = Q(); for (const c of ch) P.multiply(c.isQuaternion ? c : q.fromArray(c.evaluate(U[i]))); const W = P.clone().multiply(q.fromArray(ih.evaluate(U[i]))), d = W.multiply(ri);   /* d: how the head is turned from standing straight, in the figure's own space */
+        E.setFromQuaternion(d, 'YXZ'); w0 = Math.max(w0, Math.abs(E.z)); E.z *= HEAD_LEAN; E.x += low; w1 = Math.max(w1, Math.abs(E.z)); const L = P.invert().multiply(Q().setFromEuler(E)).multiply(r0); if (i && L.dot(last) < 0) L.set(-L.x, -L.y, -L.z, -L.w); last.copy(L); L.toArray(out, i * 4); }
+      th.times = Float32Array.from(U); th.values = out; S.applied++; S.was[key + '|' + clip.name] = Math.round(w0 * 573) / 10; S.now[key + '|' + clip.name] = Math.round(w1 * 573) / 10; } }
+}
 let MALE = null, LITE = null, ZMALE = null;   /* 3D.107 ZMALE: the V-pose male, kept for reskinned zombies (their textures fit its UVs) */
 const JOB_SHIRT = { Mechanic: '#3f5f7f', Civilian: null, Farmer: '#6f8a3a', Medic: '#8fc4d8', Engineer: '#d9822e', Cook: '#f2eadb', Scavenger: '#8a6a48', Guard: '#5d6b44', 'Police Officer': '#2f4a7a', SWAT: '#2a2f36', Raider: '#7a2e28', Trader: '#6b4f8c' };
 const JOB_PANTS = { Guard: '#4a5236', 'Police Officer': '#1f2a44', SWAT: '#1d2126', Raider: '#3a2a22', Cook: '#3a3a3a', Trader: '#3b3346' };
@@ -3444,7 +3459,7 @@ function syncPeople(dt, vis) {
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
     if (s.denny && !a.dennyOn && s.w) dennyLook(a);   /* 3D.560 Denny Marsh in the Haven (Path B): his hairnet, apron and name tag, as at Greenwater */
-    if (s.show) survivorShow(a, s); else personAnim(a, s, dt); a.setMood(s.emo && s.emo.face);
+    if (s.show) survivorShow(a, s); else personAnim(a, s, dt); if (s.act) a.actS = s; a.setMood(s.emo && s.emo.face);
     { const clean = s.mode === 'clean' && s.clC == null, still = clean && (s.clP === 'load' || s.clP === 'drop'), pushing = (s.mode === 'rescueCarry' && s.carrying) || clean; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer, or of someone clearing bodies (it stands still while they load it)
       if (a.cart) { const was = a.cart.visible; a.cart.visible = !!pushing; if (pushing && !(still && was)) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
     { const wn = a.weapon && a.w[a.weapon]; if (wn) { if (!wn.userData.q0) wn.userData.q0 = wn.quaternion.clone();   // V3D.16 reload: the gun tips down and rattles
@@ -3577,7 +3592,7 @@ function syncZombies(dt, vis) {
     const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : ((z.mode === 'zbash' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */
-    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); tickMixer(a, dt, vis); if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75;   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
+    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75;   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
   }
   syncFallen(dt, vis, seen);   /* 3D.548 */
   for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
@@ -4092,11 +4107,48 @@ function strideOf(a) {
   return a.src.zkey && !a.src.crawl && !a.dogM ? v * (a.o.scale.x || 1) : v;   /* 3D.147 zombie strides are measured at model size (tools/art/stride/measure.html); a Brute drawn 1.32x big steps 1.32x as far */
 }
 const recRun = (a) => a.name === 'run' && !!(a.src && a.src.m3);   /* 3D.197 the recorded run of the two survivor models */
+/* 25 Dec (owner: "When the character is talking between themselves, maybe add some movement to them? Add some additional small movement to show emotion"): acting on top of a clip.
+   A scene says what someone does (s.act = one of ACTS; s.actAt = where they look); their head, chest and arms ease into it over a fifth of a second and back out. It works
+   sitting, standing and running, since only the turn of eight bones is added after the clip. Used by the scenes only (25b-scenes.js scAct); in the town s.act is never set.
+   Numbers: chest [forward, turn, side], head the same, then each arm [weight, upper arm x y z, forearm x y z] as directions in the figure's own space (x: its left, y up, z ahead). */
+const AW = (t, hz, a) => Math.sin(t * hz * 6.283) * a, NOARM = [0, 0, -1, .1, 0, -1, .1];
+const ACTS = {
+  listen: (t) => [[.04, 0, 0], [.03 + .16 * Math.max(0, AW(t, .55, 1)) ** 6, 0, AW(t, .13, .06)], NOARM, NOARM],
+  look: (t) => [[0, 0, 0], [0, 0, 0], NOARM, NOARM],
+  talk: (t) => { const k = Math.sin(t * 1.1) > -.2 ? 1 : .25; return [[.09 + AW(t, .8, .04), AW(t, .35, .1), 0], [AW(t, 1.35, .11), AW(t, .4, .12), AW(t, .5, .05)], [.85 * (1.1 - k), .3, -.8, .5, .1, .1 + AW(t, 1.2, .3), 1], [.95 * k, -.35, -.65, .65, -.2 + AW(t, .6, .3), .45 + AW(t, 1.35, .45), .9]]; },
+  count: (t) => [[.14, 0, 0], [.36 + AW(t, 1.6, .07), AW(t, .4, .08), 0], [.95, .25, -.75, .6, -.35, .05, 1], [.95, -.25, -.7, .65, .45, .25 + AW(t, 1.6, .4), .95]],
+  dream: (t) => { const o = .5 + .5 * Math.sin(Math.min(1, t / 1.4) * 3.14 - 1.57) + AW(t, .45, .16); return [[-.08, AW(t, .3, .1), 0], [-.12, AW(t, .3, .18), 0], [.95, .25 + .6 * o, -.45, .7, .2 + .8 * o, .5, .7], [.95, -.25 - .6 * o, -.45, .7, -.2 - .8 * o, .5, .7]]; },
+  no: (t) => [[.05, 0, 0], [.1, AW(t, 1.15, .42), 0], NOARM, [.9, -.35, -.75, .55, -.15 + AW(t, 1.15, .45), .35, 1]],
+  sad: (t) => [[.22, 0, 0], [.42 + AW(t, .3, .05), AW(t, .22, .14), .08], NOARM, NOARM],
+  worry: (t) => [[.12, 0, 0], [.26, AW(t, .3, .1), .06], NOARM, [.95, -.2, -.45, .8, .35, 1, .25]],
+  scared: (t) => [[.2, AW(t, .42, .28), 0], [-.02, AW(t, .42, .5), 0], [.9, .3, -.75, .6, -.2, .55, .8], [.9, -.3, -.75, .6, .2, .55 + AW(t, 3, .05), .8]],
+  shout: (t) => [[.16 + AW(t, 1.8, .06), 0, 0], [-.16, AW(t, .9, .12), 0], [.9, .55, -.35, .6, .35, .5 + AW(t, 1.8, .35), .8], [.97, -.55, .45, .4, -.15 + AW(t, 1.8, .55), 1, .15]],
+  point: (t) => [[.1, .1, 0], [-.02, AW(t, .5, .05), 0], NOARM, [.98, -.12, .02 + AW(t, 1.1, .06), 1, .02, .06 + AW(t, 1.1, .06), 1]],
+  plead: (t) => [[.24, AW(t, .5, .05), 0], [-.1 + AW(t, 1.2, .08), 0, .08], [.95, .3, -.3, .95, -.05, .3 + AW(t, 1.2, .2), 1], [.95, -.3, -.3, .95, .05, .3 + AW(t, 1.2, .2), 1]],
+  warm: (t) => [[.16, 0, 0], [.1 + AW(t, .2, .06), AW(t, .17, .12), 0], [.92, .22, -.6, .8, -.22, .06 + AW(t, 2.1, .05), 1 + AW(t, 2.1, .14)], [.92, -.22, -.6, .8, .22, .06 - AW(t, 2.1, .05), 1 - AW(t, 2.1, .14)]],
+  jolt: (t) => { const k = Math.exp(-t * 5.5) * Math.cos(t * 9); return [[-.75 * k, .35 * k, 0], [-.6 * k, 0, .3 * k], [.8 * Math.max(0, k), .8, .2, .5, .7, .6, .5], [.8 * Math.max(0, k), -.8, .2, .5, -.7, .6, .5]]; } };
+const ACT_B = ['pelvis', 'chest', 'neck', 'head', 'upperarmL', 'upperarmR', 'forearmL', 'forearmR'], _aq = Array.from({ length: 8 }, () => new THREE.Quaternion()), _ae = new THREE.Euler(), _av = new THREE.Vector3(), _aw = new THREE.Vector3(), AID = new THREE.Quaternion();
+const actTurn = (n, up, d) => { n.quaternion.premultiply(_aq[7].copy(up).conjugate().multiply(d).multiply(up)); };   /* turn a bone by d, given in the figure's own space; up = how its parent stands there */
+function actAim(n, up, x, y, z, w) { const c = n.children.find((k) => k.isBone); if (!c || w < .01) return; _av.copy(c.position).applyQuaternion(n.quaternion).applyQuaternion(up).normalize(); _aq[5].setFromUnitVectors(_av, _aw.set(x, y, z).normalize()); actTurn(n, up, _aq[6].copy(AID).slerp(_aq[5], Math.min(1, w))); }
+function actOff(a) { if (!a.actOn) return; a.actOn = false; for (const b of a.actL) b.n.quaternion.copy(b.q); }   /* the clip's own pose back before the mixer steps (it only writes what changed) */
+function actPut(a, dt) {
+  const s = a.actS, k = s && s.act && ACTS[s.act] ? s.act : ''; if (!a.actL) { const B = {}; a.o.traverse((n) => { if (n.isBone && ACT_B.includes(n.name)) B[n.name] = n; }); a.actM = B; a.actL = Object.values(B).map((n) => ({ n, q: new THREE.Quaternion() })); a.actOk = ACT_B.every((n) => B[n]); a.actV = new Float32Array(20); }
+  if (!a.actOk) return; const n = k + '|' + (s.actN || 0); if (a.actK !== n) { a.actK = n; a.actT = 0; } a.actT += dt; const V = a.actV, T = [0, 0, 0, 0, 0, 0, ...NOARM, ...NOARM];
+  if (k) { const [c, h, L, R] = ACTS[k](a.actT + (k === 'jolt' ? 0 : ((s.id | 0) % 7) * .37)); for (let i = 0; i < 3; i++) { T[i] = c[i]; T[3 + i] = h[i]; } for (let i = 0; i < 7; i++) { T[6 + i] = L[i]; T[13 + i] = R[i]; }
+    if (s.actAt && k !== 'jolt') { let d = Math.atan2(s.actAt.x - s.w.x, s.actAt.y - s.w.y) - a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); d = Math.abs(d) > 2.5 ? 0 : Math.max(-1.15, Math.min(1.15, d)); T[4] += d * .68; T[1] += d * .32; } }   /* the eyes go to whoever is talking: most of it the head, the rest the chest */
+  const e = k === 'jolt' ? 1 : Math.min(1, dt * 7); let sum = 0; for (let i = 0; i < 20; i++) { const w = i === 6 || i === 13, arm = i > 5 && !w; V[i] += (T[i] - V[i]) * (arm && V[i < 13 ? 6 : 13] < .02 ? 1 : e); if (!arm) sum += Math.abs(V[i]); }
+  if (!k && sum < .01) { V.fill(0); a.actS = null; a.actK = ''; return; }
+  const B = a.actM; for (const b of a.actL) b.q.copy(b.n.quaternion); a.actOn = true;
+  const up = []; for (let p = B.pelvis; p && p !== a.o; p = p.parent) up.unshift(p); const hip = _aq[0].identity(); for (const p of up) hip.multiply(p.quaternion);
+  if (B.chest.parent !== B.pelvis) return; actTurn(B.chest, hip, _aq[4].setFromEuler(_ae.set(V[0], V[1], V[2], 'YXZ'))); const chest = _aq[1].copy(hip).multiply(B.chest.quaternion), neck = _aq[2].copy(chest).multiply(B.neck.quaternion);
+  actTurn(B.head, neck, _aq[4].setFromEuler(_ae.set(V[3] - V[0] * .6, V[4], V[5], 'YXZ')));   /* leaning does not push the face into the ground */
+  for (const [o, u, f] of [[6, B.upperarmL, B.forearmL], [13, B.upperarmR, B.forearmR]]) if (V[o] > .01) { actAim(u, chest, V[o + 1], V[o + 2], V[o + 3], V[o]); actAim(f, _aq[3].copy(chest).multiply(u.quaternion), V[o + 4], V[o + 5], V[o + 6], V[o]); }
+}
 function tickMixer(a, dt, vis) {
   const st = a.cur && strideOf(a); if (st) { const run = /run/.test(a.name), slow = run && !recRun(a); a.cur.timeScale = Math.max(.15, Math.min((run ? 1.25 : 1.45) * (G.simSpeed ? G.simSpeed() : 1), (a.spd / st) * (slow ? .85 : 1))); }   /* 3D.197 the survivors' run is a recording of a real run: it plays at its true pace, with no 85% slow-down (that was for the old hand-made run, and still is for the zombies') */   /* the caps grow with the 2x/3x game speed so nobody skates */   /* 3D.123 owner: the run played too fast; it now plays at 85% and no clip is pushed past 1.25x (run) or 1.45x (walk) */   /* 3D.57: slow walkers step slowly instead of skating (min was .35) */   /* 3D.45 audit: at 2x-3x game speed the old cap of 3 left the feet skating (the 'sliding' the owner saw) */
   a.acc += dt; _sph.center.set(a.o.position.x, .6, a.o.position.z);
   const seen = _fr.intersectsSphere(_sph), every = !seen ? .25 : (a.lite && zCount > 40 ? (TEX_CAP && zCount > 150 ? 1 / 15 : 1 / 30) : 0);   /* 3D.596 (owner, 20 Dec, of the 300 and 500 hordes: "it still has a little lack"): on a touch screen, with more than 150 about, the plain zombies step their animation 15 times a second */
-  if (a.acc >= every) { a.mixer.update(a.acc); a.hands(); a.acc = 0; }
+  if (a.acc >= every) { const at = a.acc; actOff(a); a.mixer.update(at); a.hands(); if (a.actS) actPut(a, at); a.acc = 0; }
   const cs = seen && a.cur && CLIP_SFX[a.name]; if (cs) { const d = a.cur.getClip().duration, ph = d ? (a.cur.time % d) / d : 0; if (a.sfxPh != null && a.sfxPh < cs[0] && ph >= cs[0] && window.SND) SND.play(cs[1]); a.sfxPh = ph; } else a.sfxPh = null;   /* 3D.57 the axe and hammer sound when the tool lands */
 }
 /* 3D.58 animation tracker: for each survivor, compares how fast the body really moves (over the last .3 s) with what the
@@ -5220,6 +5272,7 @@ inkButton();
   if (CHAR_V2) { try { const f = await load('assets/characters/ai3d_v2/survivor_f3.glb'); f.body = null; f.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body') f.body = o; }); if (!f.body) f.scene.traverse((o) => { if (o.isSkinnedMesh && !f.body) f.body = o; }); toonScene(f.scene, null, true); f.v2 = true; f.m3 = true; f.stride = STRIDE.f3; FEMALE3D = f; } catch (e) { console.warn('female model', e); FEMALE3D = ZFEMALE; } }   /* 3D.124 the owner's original female (rigged like the original male, with finger bones) */
   if (CHAR_V2) await applySwingFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.521 W319 (owner, 14 Dec: "B: out to the side"): the one-handed swing wind-up keeps the right arm out to the side, not folded behind the head */
   if (CHAR_V2) await applyShoulderFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.535: level shoulders (owner, 15 Dec) */
+  if (CHAR_V2) { try { headLevel([[MALE, 'm3'], [FEMALE3D, 'f3']]); } catch (e) { console.warn('head level', e); } }
   if (CHAR_V2) { try { const gr = await load('assets/characters/ai3d_v2/gear_weapons.glb'); toonScene(gr.scene, null, true); fitGear(gr, [MALE, FEMALE3D]); } catch (e) { console.warn('gear models', e); } }   /* 3D.94 */
   if (CHAR_V2) for (const f of [fatWeapons, headUp]) try { f(); } catch (e) { console.warn('figures', e); }
   if (CHAR_V2) { for (const s of (G.S && G.S.sv) || []) if (s.hp > 0) personWait(s); await Promise.all(Object.values(WARD).map((e) => e.p)); }   /* the wardrobe: the four founders' heads, and what the town's people wear */
