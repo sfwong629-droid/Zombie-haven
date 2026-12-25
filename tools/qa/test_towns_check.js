@@ -39,7 +39,7 @@ const Q = require('./lib'), fs = require('fs'), path = require('path');
   console.log(JSON.stringify(res));
   if (!res.button) bad.push('no Test towns button on the title');
   if (res.rows.length !== idx.towns.length || !idx.towns.every((t, i) => res.rows[i].includes('Level ' + t.lvl) && res.rows[i].includes('Day ' + t.day))) bad.push('the list does not match the towns: ' + JSON.stringify(res.rows));
-  if (!/slot 3/.test(res.note) || !/Spare Town/.test(res.note) || !/Slot 1 is never touched/.test(res.note)) bad.push('the note does not name slot 3 and the town it replaces: ' + res.note);
+  if (!/(slot|place) 3/.test(res.note) || !/Spare Town/.test(res.note)) bad.push('the note does not name slot 3 and the town it replaces: ' + res.note);
   if (!/Tap again/.test(res.armed) || !res.stillTitle) bad.push('the first tap did not just ask: ' + res.armed);
   const g = res.inGame; if (g.slot !== 3 || !g.test || g.test.lvl !== L.lvl || g.name !== 'Test · Level ' + L.lvl || !g.isTest || g.lvl < L.lvl) bad.push('the test town did not start in slot 3 at its level, named and marked: ' + JSON.stringify(g));
   if (!res.slot1Same) bad.push('slot 1 was changed');

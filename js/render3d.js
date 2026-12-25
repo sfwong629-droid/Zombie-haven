@@ -267,8 +267,59 @@ const regrow = (x, y) => {   // town tiles where grass creeps back: near the tow
   const B = G.Wd.BUILD, d = Math.min(x - B.x0, B.x1 - x, y - B.y0, B.y1 - y), c = hash(Math.floor(x / 3) * 7 + 1, Math.floor(y / 3) * 5 + 3);
   return (d === 0 && hash(x * 5, y * 3) < .6) || (d === 1 && hash(x * 3, y * 7) < .3) || (c < .22 && hash(x, y * 11) < .55);
 };
-const ROAD_STYLE = (() => { try { const q = new URLSearchParams(location.search).get('road'); if (q) localStorage.setItem('zh_road', q); return +(q || localStorage.getItem('zh_road') || 1); } catch (e) { return 1; } })();   // V3D.21 road look: 0 dirt track, 1 light gravel (default), 2 cobbles, 3 flagstones, 4 cracked asphalt
-const RU = { uRoad: { value: null }, uRO: { value: new THREE.Vector2() }, uRN: { value: new THREE.Vector2(1, 1) }, uT: { value: T }, uRS: { value: ROAD_STYLE } };
+/* the town's road (owner, 25 Dec: "Yes, build all three roads"): packed dirt, then gravel, then concrete, for the whole town at once (S.roadLv, 1 to 3).
+   The surface is painted once per kind onto a small picture that repeats without a seam (roadPaint); where the road runs is a picture of the distance
+   to its edge (roadMask), so the edge stays sharp at any zoom and laying a tile repaints nothing. groundMat puts the two together. */
+const ROAD_W = .42, ROAD_REP = 6, ROAD_PX = 128, ROAD_SD = 16;   // half the road's width in tiles; tiles before the surface repeats; its pixels a tile; distance samples a tile
+const roadLv = () => Math.max(1, Math.min(3, G.S.roadLv | 0 || 1));
+const RU = { uRoad: { value: null }, uRO: { value: new THREE.Vector2() }, uRN: { value: new THREE.Vector2(1, 1) }, uT: { value: T }, uRS: { value: 0 }, uRTex: { value: null } };
+function roadPaint(lv) {   // colour: the surface; alpha: loose stones, each with its own rank, so fewer and fewer lie further from the road
+  const N = ROAD_REP * ROAD_PX, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(ROAD_PX, ROAD_PX); return g; }, g = mk(), a = mk();
+  let sd = lv * 977 + 13; const rnd = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }, rr = (u, v) => u + (v - u) * rnd(), pick = (l) => l[(rnd() * l.length) | 0], R = ROAD_REP;
+  const each = (den, fn) => { for (let k = Math.round(den * R * R); k > 0; k--) fn(rnd() * R, rnd() * R); };
+  const wrap = (c, x, y, r, col, P) => { c.fillStyle = col; for (const ox of x < r ? [0, R] : x > R - r ? [0, -R] : [0]) for (const oy of y < r ? [0, R] : y > R - r ? [0, -R] : [0]) { c.beginPath(); for (let i = 0; i < P.length; i += 2) c.lineTo(P[i] + ox, P[i + 1] + oy); c.fill(); } };
+  const ring = (x, y, rx, ry, an, k, j) => { const P = [], ca = Math.cos(an), sa = Math.sin(an); for (let i = 0; i < k; i++) { const t = i / k * 6.283, q = 1 + rr(-j, j), u = Math.cos(t) * rx * q, v = Math.sin(t) * ry * q; P.push(x + u * ca - v * sa, y + u * sa + v * ca); } return P; };
+  const blot = (x, y, rx, ry, col) => wrap(g, x, y, rx * 1.3, col, ring(x, y, rx, ry, rnd() * 3.14, 16, .1));
+  const speck = (x, y, r, col) => wrap(g, x, y, r * 1.3, col, ring(x, y, r, r * .8, rnd() * 3, 5, .2));
+  const stone = (x, y, r, col, loose) => { const an = rnd() * 3.14, B = ring(x, y, r, r * .82, an, 6, .2); wrap(g, x, y, r * 2, 'rgba(66,50,32,.42)', ring(x + r * .3, y + r * .32, r, r * .85, an, 7, .12)); wrap(g, x, y, r * 2, col, B); wrap(g, x, y, r * 2, 'rgba(255,246,222,.2)', ring(x - r * .18, y - r * .2, r * .55, r * .4, an, 5, .2));
+    if (loose) { const v = 110 + Math.round(rnd() * 145); wrap(a, x, y, r * 2, `rgb(${v},${v},${v})`, B); } };
+  const fog = (x, y, r, col, al) => { for (const ox of x < r ? [0, R] : x > R - r ? [0, -R] : [0]) for (const oy of y < r ? [0, R] : y > R - r ? [0, -R] : [0]) { const z = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); z.addColorStop(0, `rgba(${col},${al})`); z.addColorStop(.55, `rgba(${col},${al * .6})`); z.addColorStop(1, `rgba(${col},0)`); g.fillStyle = z; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } };
+  const PEB = ['#8f8878', '#b5ad9a', '#7f7868', '#a59c88', '#c4bca8', '#98876c'], EAR = ['#a08a66', '#c3ad86', '#94805e', '#b8a27c', '#8f7f66'];
+  a.fillStyle = '#000'; a.fillRect(0, 0, R, R); g.fillStyle = ['#b49b72', '#a39a86', '#ada59e'][lv - 1]; g.fillRect(0, 0, R, R);
+  if (lv === 1) {   // packed dirt: soft light and dark patches, grit, a few stones
+    each(6.5, (x, y) => blot(x, y, rr(.14, .34), rr(.08, .16), pick(['rgba(196,176,138,.34)', 'rgba(166,140,98,.32)', 'rgba(192,170,130,.3)'])));
+    each(140, (x, y) => speck(x, y, rr(.006, .013), pick(['rgba(122,98,64,.6)', 'rgba(210,190,152,.7)', 'rgba(142,118,82,.6)'])));
+    each(14, (x, y) => stone(x, y, rnd() < .12 ? rr(.022, .034) : rr(.009, .02), pick(rnd() < .5 ? PEB : EAR))); each(28, (x, y) => stone(x, y, rr(.009, .025), pick(rnd() < .5 ? PEB : EAR), 1));
+  } else if (lv === 2) {   // gravel: small stones all over, the earth showing where they have thinned
+    each(5.5, (x, y) => blot(x, y, rr(.2, .4), rr(.08, .16), pick(['rgba(176,168,148,.55)', 'rgba(140,130,110,.4)'])));
+    const thin = []; each(1, (x, y) => { const rx = rr(.14, .26), ry = rr(.07, .12); thin.push([x, y, (rx + ry) / 2]); blot(x, y, rx * 1.2, ry * 1.25, 'rgba(172,146,106,.5)'); blot(x, y, rx, ry, 'rgba(172,144,103,.75)'); blot(x + .03, y + .02, rx * .5, ry * .45, 'rgba(140,112,74,.35)'); });
+    const C = ['#8f8878', '#b5ad9a', '#7f7868', '#a59c88', '#c4bca8', '#98876c'], put = (loose) => (x, y) => { if (thin.some((q) => Math.hypot(x - q[0], y - q[1]) < q[2] * .8) && rnd() < .68) return; stone(x, y, rnd() < .15 ? rr(.027, .04) : rr(.012, .026), pick(C), loose); };
+    each(130, put(0)); each(80, put(1));
+  } else {   // concrete: one plain pour, softly mottled, fine grain
+    each(10, (x, y) => fog(x, y, rr(.12, .3), pick(['98,90,84', '104,96,90', '202,192,183']), rr(.1, .2))); each(17, (x, y) => fog(x, y, rr(.035, .1), pick(['92,84,78', '100,92,85', '196,186,176']), rr(.12, .22)));
+    each(250, (x, y) => speck(x, y, rr(.004, .0095), pick(['rgba(88,80,74,.36)', 'rgba(212,203,194,.42)', 'rgba(112,103,96,.34)'])));
+  }
+  const im = g.getImageData(0, 0, N, N), al = a.getImageData(0, 0, N, N).data; for (let i = 0; i < al.length; i += 4) im.data[i + 3] = al[i];
+  const t = new THREE.DataTexture(new Uint8Array(im.data.buffer), N, N); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+let roadPainted = 0;   // the kind the surface picture shows
+function roadMask() {   // the distance to the road's edge in tiles (below 0 on the road, .5 or more away from it: 255), for the part of the map that has roads
+  const W = G.world, lv = roadLv(); if (RU.uRoad.value) { RU.uRoad.value.dispose(); RU.uRoad.value = null; }
+  if (!W.roads.size) { RU.uRS.value = 0; return; }
+  RU.uRS.value = lv; if (roadPainted !== lv) { if (RU.uRTex.value) RU.uRTex.value.dispose(); RU.uRTex.value = roadPaint(lv); roadPainted = lv; }
+  const L = [...W.roads].map((k) => k.split(',').map(Number)), on = (x, y) => W.roads.has(x + ',' + y), ends = (i, f) => L.reduce((m, q) => f(m, q[i]), L[0][i]);
+  const x0 = ends(0, Math.min) - 1, y0 = ends(1, Math.min) - 1, w = ends(0, Math.max) + 2 - x0, h = ends(1, Math.max) + 2 - y0, NX = w * ROAD_SD, NY = h * ROAD_SD, D = new Uint8Array(NX * NY).fill(255);
+  const put = (ax, ay, bx, by, hw) => {   // a straight piece from one point to another: round ends, or square ones for concrete
+    const cx = (ax + bx) / 2, cy = (ay + by) / 2, ex = Math.abs(bx - ax) / 2, ey = Math.abs(by - ay) / 2, m = hw + .5;
+    for (let j = Math.max(0, Math.floor((cy - ey - m - y0) * ROAD_SD)); j < Math.min(NY, (cy + ey + m - y0) * ROAD_SD); j++) for (let i = Math.max(0, Math.floor((cx - ex - m - x0) * ROAD_SD)); i < Math.min(NX, (cx + ex + m - x0) * ROAD_SD); i++) {
+      let u = Math.abs(x0 + (i + .5) / ROAD_SD - cx) - ex, v = Math.abs(y0 + (j + .5) / ROAD_SD - cy) - ey, d;
+      if (lv === 3) { u -= hw; v -= hw; d = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0); } else d = Math.hypot(Math.max(u, 0), Math.max(v, 0)) - hw;
+      const q = Math.max(0, Math.min(255, Math.round((d + .5) * 255))), k = j * NX + i; if (q < D[k]) D[k] = q; } };
+  for (const [x, y] of L) { const r = on(x + 1, y), d = on(x, y + 1), all = r && d && on(x + 1, y + 1), cx = x + .5, cy = y + .5;
+    if (all) put(cx, cy, cx + 1, cy + 1, ROAD_W); else { if (r) put(cx, cy, cx + 1, cy, ROAD_W); if (d) put(cx, cy, cx, cy + 1, ROAD_W); if (!r && !d) put(cx, cy, cx, cy, ROAD_W); } }
+  for (const b of W.buildings) { const t = G.Wd.approachTile(b); if (!t || !on(t.x, t.y)) continue; const p = G.Wd.doorPoint(b), dx = p.x - t.x - .5, dy = p.y - t.y - .5; if (Math.abs(dx) > Math.abs(dy)) put(t.x + .5, p.y, p.x, p.y, .3); else put(p.x, t.y + .5, p.x, p.y, .3); }   // and up to the door of a building it passes
+  const t = new THREE.DataTexture(D, NX, NY, THREE.RedFormat); t.unpackAlignment = 1; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; RU.uRoad.value = t; RU.uRO.value.set(x0, y0); RU.uRN.value.set(w, h);
+}
 let _gmat = null;
 // ---------------------------------------------------------------- night lights (V3D.12): warm light pools at every
 // door and a flashlight beam ahead of each survivor outside. Additive ground decals, so they
@@ -300,8 +351,7 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, RU);
     sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWP = (modelMatrix * vec4(position, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * normal);');
-    sh.fragmentShader = `varying vec3 vWP; varying vec3 vWN; uniform sampler2D uRoad; uniform vec2 uRO, uRN; uniform float uT; uniform int uRS;
-      vec2 vor(vec2 q){ vec2 i = floor(q), f = fract(q); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(x, y), c = o + vec2(fract(sin(dot(i + o, vec2(127.1, 311.7))) * 43758.5), fract(sin(dot(i + o, vec2(269.5, 183.3))) * 43758.5)) * .8 + .1; float d = length(c - f); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return vec2(d1, d2); }
+    sh.fragmentShader = `varying vec3 vWP; varying vec3 vWN; uniform sampler2D uRoad, uRTex; uniform vec2 uRO, uRN; uniform float uT; uniform int uRS;
       float gh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1., 0.)), f.x), mix(gh(i + vec2(0., 1.)), gh(i + 1.), f.x), f.y); }
       float gf(vec2 p){ return .5 * gn(p) + .25 * gn(p * 2.03 + 7.1) + .125 * gn(p * 4.1 + 3.3) + .125 * gn(p * 8.3 + 1.7); }
@@ -325,50 +375,33 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
           vec3 dt = mix(q, L * vec3(1.20, .99, .66), .5) * 1.03; dt = mix(dt, dt * vec3(.86, .87, .9), smoothstep(.42, .62, gf(p * .16 + 41.)) * .55);
           vec3 gt = mix(q, L * vec3(.70, 1.14, .34), .5) * .92; gt = mix(gt, gt * vec3(.8, .9, .82), smoothstep(.45, .6, gf(p * .3 + 9.)) * .5);
           g = mix(mix(dt, gt, grass), g * mix(.84, 1., smoothstep(.6, .8, lo)), grey); }
-        float rm = texture2D(uRoad, (p / uT - uRO) / uRN).r + (gn(p * 1.7) - .5) * .12;   // wobbly road edge
-        float rw = smoothstep(.42, .56, rm), rim = smoothstep(.36, .46, rm) * (1. - smoothstep(.5, .6, rm));
-        vec3 road = vec3(.215, .118, .045) * (.85 + .3 * gf(p * 1.3 + 2.));             // packed earth (#7f5f3b, linear), mottled
-        road = mix(road, road * .78, smoothstep(.80, .90, gn(p * 9. + 21.)) * .6);       // a few dark stones
-        // V3D.21 road detail (it read as a brown smudge): pale dusty middle, two wheel ruts, a grassy crown, pebbles, footprints of wear
-        road = mix(road, road * vec3(1.28, 1.22, 1.12), smoothstep(.55, .75, gf(p * .7 + 5.)) * .55);          // sun-bleached dusty patches
-        float brk = smoothstep(.25, .45, gn(p * 2.3 + 13.));                                                      // ruts come and go
-        float rut = (1. - smoothstep(.0, .045, abs(rm - .79))) * brk;
-        road = mix(road, road * .62, rut * .85);                                                                  // two dark wheel ruts either side of the middle
-        road = mix(road, road * 1.18, (1. - smoothstep(.0, .03, abs(rm - .755))) * brk * .6);                   // their pale lip
-        float crown = smoothstep(.93, .99, rm) * smoothstep(.62, .82, gn(p * 13. + 31.));
-        road = mix(road, vec3(.16, .23, .05), crown * .75);                                                       // grass blades down the middle
-        { vec2 q = p * 1.3, ci = floor(q), cf = fract(q); vec2 c = vec2(gh(ci), gh(ci + 3.7)) * .7 + .15; float dd = length(cf - c), on = step(.62, gh(ci + 7.3)), rs = .07 + .07 * gh(ci + 9.1);
-          road = mix(road, road * .55, on * (1. - smoothstep(rs, rs + .05, length(cf - c - vec2(.03, -.04)))));   // pebble shadow
-          road = mix(road, mix(vec3(.42, .34, .22), vec3(.30, .26, .21), gh(ci + 2.2)), on * (1. - smoothstep(rs - .02, rs, dd))); }   // pebbles, sandy or grey
-        { vec2 q = p * 4.5, ci = floor(q), cf = fract(q); float dd = length(cf - vec2(gh(ci + 1.3), gh(ci + 5.9)) * .8 - .1);
-          road = mix(road, road * 1.35, step(.7, gh(ci + 4.4)) * (1. - smoothstep(.05, .09, dd))); }             // grit
-        if (uRS == 1) {   // gravel, light: packed tan dirt with a scatter of grey chips (thicker in the middle, thinning to the edges)
-          vec3 base = mix(vec3(.25, .17, .09), vec3(.32, .24, .14), gf(p * .8)) * (.92 + .16 * gn(p * 3.));
-          vec2 v = vor(p * 4.5); vec2 ci = floor(p * 4.5); float t = gh(ci + 3.), dens = .22 + .2 * smoothstep(.6, .95, rm);
-          float chip = step(1. - dens, gh(ci + 8.1)) * (1. - smoothstep(.14, .2, v.x));
-          vec3 stone = mix(vec3(.26, .24, .21), vec3(.40, .37, .31), t);
-          road = mix(base, base * .78, (1. - smoothstep(.0, .05, abs(rm - .79))) * smoothstep(.25, .45, gn(p * 2.3 + 13.)) * .6);   // faint ruts
-          road = mix(road, road * .7, chip * .5 * (1. - smoothstep(.1, .22, length(v.x - .03))));   // chip shadow
-          road = mix(road, stone, chip);
-        } else if (uRS == 2) {   // cobbles: rounded grey-brown stones in dark joints
-          vec2 v = vor(p * 2.6); float edge = smoothstep(.03, .14, v.y - v.x), dome = 1. - smoothstep(.0, .45, v.x);
-          vec3 st = mix(vec3(.20, .17, .13), vec3(.30, .26, .20), gh(floor(p * 2.6) + 1.)) * (.8 + .35 * dome);
-          road = mix(vec3(.07, .055, .04), st, edge); road = mix(road, vec3(.12, .19, .04), (1. - edge) * smoothstep(.6, .8, gn(p * 6.)) * .7);   // moss in the joints
-        } else if (uRS == 3) {   // flagstones: big flat pale slabs with grass between
-          vec2 v = vor(p * 1.1); float edge = smoothstep(.02, .09, v.y - v.x);
-          vec3 st = mix(vec3(.33, .30, .25), vec3(.42, .38, .31), gh(floor(p * 1.1) + 5.)) * (.85 + .25 * gf(p * 1.7));
-          road = mix(vec3(.12, .17, .05), st, edge);
-        } else if (uRS == 4) {   // cracked asphalt: dark grey, faded patches, cracks with weeds, worn middle line
-          vec3 a = vec3(.075, .075, .08) * (.85 + .35 * gf(p * .9)); a = mix(a, a * 1.5, smoothstep(.6, .8, gf(p * .5 + 3.)) * .6);
-          vec2 v = vor(p * .9); float crack = 1. - smoothstep(.0, .025, v.y - v.x);
-          a = mix(a, vec3(.03, .03, .03), crack * smoothstep(.35, .55, gn(p * 1.4 + 2.)));
-          a = mix(a, vec3(.10, .17, .04), crack * smoothstep(.55, .75, gn(p * 3. + 7.)));
-          float mid = (1. - smoothstep(.0, .025, abs(rm - .985))) * step(.5, fract(gn(p * .2) * 3. + p.x * .25 + p.y * .25)) * smoothstep(.4, .6, gn(p * 2.));
-          road = mix(a, vec3(.55, .42, .10), mid * .7);
+        if (uRS > 0) {   // the town's road
+          vec2 q = p / uT, qr = (q - uRO) / uRN; float d = texture2D(uRoad, qr).r - .5, aa = clamp(fwidth(q.x) + fwidth(q.y), .001, .2); vec4 rt = texture2D(uRTex, q / ${ROAD_REP}.);
+          if (qr.x > 0. && qr.y > 0. && qr.x < 1. && qr.y < 1. && d < .3) {
+            vec3 turf = vec3(.24, .30, .055);
+            if (uRS == 3) {   // concrete: a straight edge, a thin dark gap where the earth meets it, short grass here and there, a joint across at every tile
+              float e = d + (gn(q * 34.) - .5) * .014, on = 1. - smoothstep(-.5 * aa, .5 * aa, e);
+              g = mix(g, turf, .5 * smoothstep(.34, .56, gn(q * .9 + 5.)) * (1. - smoothstep(.03, .2, d + (gn(q * 8.) - .5) * .1)));
+              g = mix(g, vec3(.069, .042, .018), .6 * (1. - smoothstep(.012, .024 + .5 * aa, e)));
+              {   /* a little depth (owner, 25 Dec: "give it a very little depth"): the slab stands a hand above the ground, so its two sides towards the camera show, and it throws a thin shadow away from the sun */
+                float h = .062, sx = texture2D(uRoad, (q - vec2(h, 0.) - uRO) / uRN).r - .5, sd = min(texture2D(uRoad, (q - h * .5 - uRO) / uRN).r, texture2D(uRoad, (q - h - uRO) / uRN).r) - .5, sh = texture2D(uRoad, (q - vec2(h * 2.3, h * 1.3) - uRO) / uRN).r - .5;
+                g = mix(g, g * .45, .8 * (1. - smoothstep(-.01, .03, sh)));
+                g = mix(g, rt.rgb * mix(.34, .52, smoothstep(-.5 * aa, .5 * aa, sx)), 1. - smoothstep(-.5 * aa, .5 * aa, sd)); }
+              vec3 slab = rt.rgb; float v = gh(floor(q) + 3.); slab *= v < .35 ? .955 : v < .6 ? 1.035 : 1.;
+              slab = mix(slab, vec3(.216, .162, .07), .3 * (1. - smoothstep(.0, .13, -d)) * smoothstep(.45, .75, gn(q * 3. + 8.)));   // dust at the sides
+              vec2 jv = abs(fract(q + .5) - .5); float j = min(jv.x, jv.y);
+              slab = mix(slab, vec3(.09, .073, .062), .16 * (1. - smoothstep(.012, .024 + aa, j)) + .62 * (1. - smoothstep(.0065 - .5 * aa, .0065 + .5 * aa, j)) * min(1., .016 / aa));
+              slab *= 1. + .24 * (1. - smoothstep(.0, .026 + .5 * aa, -e));   // the worn edge catches the light
+              g = mix(g, slab, on);
+            } else {   // dirt and gravel: an uneven edge that runs out into the ground, with loose stones beside it
+              float e = d + (gn(q * 2.1 + 3.) - .5) * .2 + (gn(q * 5.3 + 9.) - .5) * .1;
+              g = mix(g, turf, .3 * smoothstep(.5, .72, gn(q * 3.3 + 21.)) * (1. - smoothstep(.0, .13, abs(e - .02))));
+              float on = uRS == 1 ? 1. - smoothstep(-.03, .09, e) : max(.4 * (1. - smoothstep(.03, .06, e)), 1. - smoothstep(-.02, .004, e));
+              float th = .4 + .6 * smoothstep(-.02, .26, d); on = max(on, smoothstep(th, th + .12, rt.a));
+              g = mix(g, rt.rgb, on);
+            }
+          }
         }
-        g = mix(g, g * .82, rim);                                                        // darker trodden edge
-        g = mix(g, vec3(.12, .19, .04), rim * smoothstep(.6, .8, gn(p * 17. + 8.)) * .8);  // grass tufts along the edge
-        g = mix(g, road, rw);
         float hs = dot(normalize(vWN), normalize(vec3(-.55, 1., .35)));                    // V3D.21 hill shading: sunny slopes lighter, the far sides darker,
         g *= mix(1., clamp(.55 + .62 * hs, .7, 1.25), .9) * (.93 + .14 * smoothstep(-.4, .4, vWP.y));   // hollows a touch darker than the tops
         diffuseColor.rgb = g;
@@ -428,12 +461,13 @@ let landMemo = null, landId = 0, landStr = '';
 function landKey() {
   const W = G.world, st = G.S.sites || [], m = landMemo; if (m && m.W === W && m.ver === W.ver && m.r === W.roads.size && m.b === W.buildings.length && m.w === W.walls.size && m.s === st.length) return landId;
   landMemo = { W, ver: W.ver, r: W.roads.size, b: W.buildings.length, w: W.walls.size, s: st.length };
-  const at = (b) => b.x + ',' + b.y + ',' + b.w + ',' + b.h, str = [...W.roads].join(';') + '|' + W.buildings.map(at).join(';') + '|' + st.map(at).join(';') + '|' + [...W.walls.values()].map((w) => w.x + ',' + w.y).join(';');
+  const door = (b) => { if (!W.roads.size) return ''; const t = G.Wd.approachTile(b); if (!G.Wd.isRoad(W, t.x, t.y)) return ''; const p = G.Wd.doorPoint(b); return '>' + p.x + ',' + p.y; };   /* the road runs up to a door it passes: turned on the same spot, a building takes that piece with it */
+  const at = (b) => b.x + ',' + b.y + ',' + b.w + ',' + b.h, str = [...W.roads].join(';') + '|' + W.buildings.map((b) => at(b) + door(b)).join(';') + '|' + st.map(at).join(';') + '|' + [...W.walls.values()].map((w) => w.x + ',' + w.y).join(';');
   if (str !== landStr) { landStr = str; landId++; } return landId;
 }
 function buildGround() {
   const W = G.world, B = G.Wd.BUILD, WZ = G.Wd.WALLZONE;
-  const key = [B.x0, B.y0, B.x1, B.y1, landKey(), season(), G.Wd.farmIsOn() ? 'f' : ''].join(',');
+  const key = [B.x0, B.y0, B.x1, B.y1, landKey(), roadLv(), season(), G.Wd.farmIsOn() ? 'f' : ''].join(',');
   if (key === groundKey) return false; groundKey = key;
   if (groundMesh) { scene.remove(groundMesh); groundMesh.geometry.dispose(); }
   const pos = [], col = [], c = new THREE.Color();
@@ -458,11 +492,7 @@ function buildGround() {
     for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const xx = x + dx - X0, yy = y + dy - Y0; if (xx < 0 || yy < 0 || xx >= NX || yy >= NY) continue; const i = (yy * NX + xx) * 3; r += tc[i]; g += tc[i + 1]; b += tc[i + 2]; n++; }
     return [r / n, g / n, b / n];
   };
-  const rm = new Uint8Array(NX * NY);   // V3D.7: roads as a smooth mask (bilinear between tile centres): ~1 tile wide, rounded corners, soft edges
-  for (let y = Y0; y < Y0 + NY; y++) for (let x = X0; x < X0 + NX; x++) if (G.Wd.isRoad(W, x, y)) rm[(y - Y0) * NX + (x - X0)] = 255;
-  if (RU.uRoad.value) RU.uRoad.value.dispose();
-  const rt = new THREE.DataTexture(rm, NX, NY, THREE.RedFormat); rt.magFilter = rt.minFilter = THREE.LinearFilter; rt.needsUpdate = true;
-  RU.uRoad.value = rt; RU.uRO.value.set(X0, Y0); RU.uRN.value.set(NX, NY);
+  roadMask();
   buildHeights(X0, Y0, NX, NY);
   const ccol = (x, y) => { const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, a = corner(x0, y0), b = corner(x0 + 1, y0), c2 = corner(x0, y0 + 1), d2 = corner(x0 + 1, y0 + 1); return [0, 1, 2].map((k) => (a[k] * (1 - fx) + b[k] * fx) * (1 - fy) + (c2[k] * (1 - fx) + d2[k] * fx) * fy); };
   for (let y = Y0; y < Y0 + NY; y++) for (let x = X0; x < X0 + NX; x++) for (let sy = 0; sy < 2; sy++) for (let sx = 0; sx < 2; sx++)   // two by two quads per tile, so the rises are smooth
@@ -642,6 +672,11 @@ function buildForest() {
   for (const [x, y] of G.CRATE_SPOTS) if (!blocked(x, y)) crates.push([(x + .5) * T, (y + .5) * T, 1, hash(x, y)]);
   const tufts = [], bushes = [], pebbles = [], planks = [], junk = [], barrels = [], tyres = [], lone = [], B = G.Wd.BUILD;
   for (let y = -PAD + 1; y < G.ROWS + PAD - 1; y++) for (let x = -PAD + 1; x < G.COLS + PAD - 1; x++) {   // V3D.5: grass tufts, autumn bushes, pebbles
+    if (G.Wd.isRoad(W, x, y)) {   // short grass along the road's open sides
+      const lv = roadLv(), n = [1, 2, 4][lv - 1];
+      for (const [i, dx, dy] of [[0, 1, 0], [1, -1, 0], [2, 0, 1], [3, 0, -1]]) { if (G.Wd.isRoad(W, x + dx, y + dy) || blocked(x + dx, y + dy)) continue;
+        for (let k = 0; k < n; k++) { const r = hash(x * 19 + i * 5 + k * 7, y * 23 + k * 11), o = hash(x * 3 + k * 13, y * 29 + i * 17), u = hash(x * 31 + k, y * 7 + i + k * 3); if (r > (lv === 1 ? .6 : lv === 2 ? .7 : .62)) continue;
+          const c = ROAD_W + .02 + .1 * o, s = u - .5; tufts.push([(x + .5 + dx * c + dy * s) * T, (y + .5 + dy * c + dx * s) * T, lv === 3 ? .4 + .25 * o : .55 + .4 * o, r]); } } }
     if (blocked(x, y)) continue;
     const inB = x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1, h1 = hash(x * 13 + 5, y * 7 + 2), h2 = hash(x * 3 + 11, y * 17 + 4), h3 = hash(x * 29 + 1, y * 11 + 9);
     const at = (a, b) => [(x + a) * T, (y + b) * T];
@@ -3503,6 +3538,8 @@ function zombieAnim(a, z) {
   { const kd = a.acts && a.acts.knockdown, t = G.tick ? G.tick() : 0;   /* struck by a Swinging Log (z.downT to z.stunT): it falls, lies there and gets up */
     if (kd && z.downTo > t && z.stunT === z.downTo) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = KD.end * Math.min(1, (t - z.downT) / (z.stunT - z.downT)); a.downed = true; a.attacking = false; return; }
     if (a.downed) { a.downed = false; if (kd) kd.paused = false; } }
+  if (z.roarT > (G.tick ? G.tick() : 0) && a.acts && a.acts.scream) { if (!a.roared) { a.roared = true; a.play('scream', true, true); } a.attacking = false; return; } a.roared = false;   /* the boss sends his horde in, or comes himself (10n-boss-night.js) */
+  if (z.mode === 'zhold' && z.moving === false && a.acts && a.acts.idle) { a.attacking = false; a.play('idle'); return; }
   if (a.dog) { a.play(z.mode); return; }   /* 3D.32 */
   if (a.src && a.src.crawl) { if (z.mode === 'zattack' || z.mode === 'zbreak' || ((z.mode === 'zbash' || z.decoy) && z.moving === false)) { if (!a.attacking || !a.cur.isRunning()) { a.play('crawl_attack', true, true); a.attacking = true; } return; } a.attacking = false; a.play('crawl'); return; }   /* 3D.34 */
   if (z.turned && z.mode === 'appear' && z.stateTicks > 70) { a.play('collapse', true); return; }
@@ -3589,10 +3626,10 @@ function syncZombies(dt, vis) {
     if (!a) { a = newZed(z); const kit = raidKit(z); if (kit && !ARMOR3D[kit]) a.kitLate = kit; zeds.set(z, a); }
     if (z.denny && !a.dennyOn) dennyLook(a);   /* 3D.560 */
     if (z.nem && a.nemN !== z.nem) nemLook(a, z.nem);   /* the boss that comes back: its marks */
-    const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : ((z.mode === 'zbash' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
+    const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : ((z.mode === 'zbash' || z.mode === 'zhold' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */
-    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75;   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
+    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.lmp) { a.lmpT = (a.lmpT || 0) + Math.min(a.spd, 1.2) * dt * 5.5; const d = Math.max(0, Math.sin(a.lmpT)); a.o.rotation.z = -.05 - .15 * d; a.o.position.y -= .05 * d; }   /* a leg caught in a trap: he drops to one side at every other step */ if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75;   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
   }
   syncFallen(dt, vis, seen);   /* 3D.548 */
   for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
@@ -5183,15 +5220,15 @@ function thumbOf(g, W, H, keep) {   // a transparent, inked three-quarter pictur
 }
 // 3D.103 Build menu pictures for the things that are not buildings: walls (a short run), the gate, roads, the guard post and traps
 function propThumb(k, W = 208, H = 156) {
-  if (!ready) return null; const key = 'prop|' + k + '|' + W + 'x' + H; if (bthumbs.has(key)) return bthumbs.get(key);
+  if (!ready) return null; const key = 'prop|' + k + (k === 'road' ? roadLv() : '') + '|' + W + 'x' + H; if (bthumbs.has(key)) return bthumbs.get(key);
   const P = new Parts(), g = new THREE.Group();
   if (k === 'wall:spk') lineWalls(P, [0, 1].map((x) => ({ s: 'h', x, y: 0, type: 'wood', hp: 1, max: 1, spk: 1, side: 1 })));
   else if (k.startsWith('wall:')) {
     const t = k.slice(5), run = t === 'gate' ? [[0, 0, 'wood'], [1, 0, 'gate'], [2, 0, 'wood']] : [[0, 0, t], [1, 0, t], [2, 0, t]], at = new Map(run.map(([x, y, ty]) => [x + ',' + y, { x, y, type: ty, hp: 1, max: 1 }]));
     for (const w of at.values()) wallPiece(P, w, (x, y) => at.has(x + ',' + y), (w.x + .5) * T, (w.y + .5) * T);
   } else if (k === 'road') {
-    P.put(box(T * 1.6, .06, T), '#8a6a44', M4(0, .03, 0)); for (const z of [-.5, .5]) P.put(box(T * 1.6, .065, .16), '#6a4f30', M4(0, .035, z)); P.put(box(T * 1.6, .07, .12), '#6f8a3a', M4(0, .04, 0));
-    for (let i = 0; i < 7; i++) P.put(dode(.06, 0), '#9a8a74', M4(-1.6 + i * .52, .07, (hash(i, 3) - .5) * 1.6));
+    const lv = roadLv(), col = ['#b49b72', '#a39a86', '#ada59e'][lv - 1]; P.put(box(T * 1.6, .03, T), '#8fa045', M4(0, .015, 0)); P.put(box(T * 1.6, .07, T * .8), col, M4(0, .035, 0));
+    if (lv === 3) for (const x of [-.8, .8]) P.put(box(.03, .075, T * .8), '#7d756e', M4(x, .035, 0)); else for (let i = 0; i < (lv === 1 ? 7 : 26); i++) P.put(dode(.045 + .03 * hash(i, 5), 0), ['#8f8878', '#c4bca8', '#7f7868'][i % 3], M4((hash(i, 9) - .5) * T * 1.5, .07, (hash(i, 3) - .5) * 1.8));
   } else if (k === 'post') postPiece(P, { sched: 'night' }, 0, 0, 0, new THREE.SphereGeometry(.5, 8, 5));
   else if (k === 'outpost') { lineWalls(P, [0, 1, 2].map((x) => ({ s: 'h', x, y: 0, type: 'metal', hp: 1, max: 1 }))); outpostPiece(P, { s: 'h', x: 1, y: 0, side: 1 }, 0, POST_COL.night); }
   else if (k.startsWith('trap:')) trapPiece(P, { type: k.slice(5), x: 3, y: 5, ch: 1 }, 0, 0, 0);
@@ -5228,6 +5265,7 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
 }
 window.ZH3D = { lod: LOD, lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
   makeBuilding,   /* tools/qa/bad_signal_check.js */
+  roadAt: (x, y) => { const t = RU.uRoad.value; if (!t) return false; const i = Math.floor((x - RU.uRO.value.x) * ROAD_SD), j = Math.floor((y - RU.uRO.value.y) * ROAD_SD), w = t.image.width; return i >= 0 && j >= 0 && i < w && j < t.image.height && t.image.data[j * w + i] < 128; },   /* tools/qa/road_check.js: is this point drawn as road */
   gates: () => gateList.map((o) => ({ s: o.v ? 'v' : 'h', x: o.x, y: o.y, a: o.m.a, leaves: o.leaves.map((l) => l.g.rotation.y) })),   /* tools/qa/gate_swing_check.js: a > 0 is swung towards +x or +y */ efence: () => ({ shown: !!(efMesh && efMesh.visible), pieces: new Set(efPcs.map((p) => p.o)).size, meshes: scene.children.filter((o) => o.material === efMat).length, flashing: efMesh ? new Set(efPcs.filter((p) => EF_U.uT.value - efMesh.geometry.attributes.aZap.array[p.at] < .7).map((p) => p.o)).size : 0 }),   /* 22 Dec: tools/qa/efence_look_check.js */ actorOf: (o) => zeds.get(o) || people.get(o) || null, petShown: (s) => pets.has(s), petActor: (s) => pets.get(s) || null,   /* 21 Dec: the 3D pet dog (the 2D one is skipped for it) */   /* overnight 20 Dec: test hook, a zombie's or a person's 3D body (the polish check measures the bosses' height) */ headBrow: (k) => HEADS[k] && HEADS[k].brow, blood: () => { const by = bloodSets.map((st) => st.list.length); return { n: bloodN, by, drying: bloodSets.reduce((t, st) => t + st.list.filter((b) => b.dry !== null).length, 0), shown: bloodSets[0].m.visible, gore: SURF_U.uGore.value }; }, bloodPut: (x, y, k, s) => bloodPut(x, y, k, s), rt: () => lieClock, lying: () => ({ n: lying.length, sinking: sinking.length, dying: dead.size, frozen: lying.filter((a) => a.parts.length).length, pile: pileActs.length, cart: cartN, fire: !!(pileG && pileG.userData.f2) }), info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), zPin: (z, clip, t) => { const a = zeds.get(z); if (!a) return false; a.pin = clip ? { c: clip, t } : null; return true; }, sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, speed: SPEED, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; for (const s of (G.S && G.S.sv) || []) if (s.hp > 0 && personLate(s)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => { if (CHAR_V2 && ready && !ARMOR3D_ASK) ARMOR3D_ASK = wardAll().then(() => { ARMOR3D_DONE = true; }); return ARMOR3D_DONE || !CHAR_V2; }, wardrobe: () => Object.fromEntries(Object.entries(WARD).map(([k, e]) => [k, e.ok ? 1 : e.failed ? -1 : 0])), wModel: (id) => WMODEL[id] || null, pickBuilding, bossModel, zWhen: (zt) => Promise.all((ZVAR[zt] || [zt]).filter((k) => ZMODEL[k]).map((k) => zLoad(k) || Promise.resolve())), zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, bview: buildingView, bbox: () => [...bGroups].map(([b, v]) => { const bb = new THREE.Box3().setFromObject(v.g); return { t: b.type, w: b.w, h: b.h, x0: bb.min.x - b.x * T, x1: bb.max.x - (b.x + b.w) * T, z0: bb.min.z - b.y * T, z1: bb.max.z - (b.y + b.h) * T, top: bb.max.y }; }), snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
 /* test hook for tools/qa/swing_check.js: pose a survivor at moments of a swing (with the corrected or the original arm keys) and give the right hand, head and wind-up moment */
 window.ZH3D.swingSet = (orig) => { for (const v of Object.values((window.ZH_SWINGFIX && window.ZH_SWINGFIX.orig) || {})) v.tr.values.set(orig ? v.o : v.n); };
