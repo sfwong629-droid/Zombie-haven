@@ -2771,11 +2771,13 @@ function hitWatch(a, o, from, big) {   /* health gone with the hit flash on: the
   let wx = -Math.sin(a.yaw), wz = -Math.cos(a.yaw); if (from) { const dx = o.w.x - from.x, dz = o.w.y - from.y, l = Math.hypot(dx, dz); if (l > .05) { wx = dx / l; wz = dz / l; } }
   const c = Math.cos(a.yaw), s = Math.sin(a.yaw), mx = wx * c - wz * s, mz = wx * s + wz * c; a.flinch = { t: 0, p: big ? .35 : 1, ax: new THREE.Vector3(mz, 0, -mx).normalize(), tw: mvRnd() < .5 ? -.3 : .3, wx, wz };
 }
+const foes = () => (G.S.sh ? G.S.sh.zs : G.S.z);   /* in a stronghold or a camp the enemies are its own */
 function hitFrom(o, list, r) { let w = null; for (const q of list) if (q.target === o && q.w && q.hp > 0) { const d = Math.hypot(q.w.x - o.w.x, q.w.y - o.w.y); if (d < r) { r = d; w = q.w; } } return w; }   /* the nearest one fighting it */
 function jolt(a) {   /* the whole body: pushed back a little by a hit; leaning into a start, a stop and a turn */
   const o = a.o, f = a.flinch; if (f) { const k = Math.sin(Math.min(1, f.t / .45) * Math.PI) * .09 * f.p; o.position.x += f.wx * k; o.position.z += f.wz * k; }
   if ((a.lp || a.lr || o.rotation.x || o.rotation.z)) { const up = DOWNED.test(a.name) ? 0 : 1; o.rotation.set(a.lp * up, a.yaw, a.lr * up, 'YXZ'); }
 }
+function level(a, dt) { const k = Math.max(0, 1 - dt * 8), r = a.o.rotation; r.x = Math.abs(r.x * k) < .002 ? 0 : r.x * k; r.z = Math.abs(r.z * k) < .002 ? 0 : r.z * k; a.lp = a.lr = 0; }   /* a body that falls while leaning comes to lie flat */
 const ZGAIT = ['zombie_walk', 'zombie_walk_m', 'zombie_drag', 'zombie_drag_m'];
 function crowdMake(a, seed) {   /* a zombie's own way of walking: which walk, where in the step it starts, how it holds itself */
   const r = (n) => seedOf(seed * 13 + n * 101), pm = (n, k) => (r(n) * 2 - 1) * k, two = (x, z, w) => new THREE.Quaternion().setFromAxisAngle(AXZ, z * w).multiply(new THREE.Quaternion().setFromAxisAngle(AXX, x * w));
@@ -2795,9 +2797,9 @@ function zMoves(g) { if (!g.stride || !g.stride.zombie_walk || g.human) return; 
 const ATK_OWN = { runner: ['runner_tackle', .5, .43], runner_f: ['runner_tackle', .5, .43], burnt: ['burnt_rush', .45, .43], burnt_f: ['burnt_rush', .45, .43], brute: ['brute_hammer', .65, .63], alpha: ['alpha_attack', 1.1, .63], butcher: ['butcher_chop', .45, .43], riot: ['riot_charge', .93, .43], dog: ['dog_lunge', .5, .43],
   crawler: ['crawler_grab', .84, .43], crawler_m: ['crawler_grab', .84, .43], spitter: ['spitter_spit', .95, .33, 1], thrower: ['thrower_pitch', 1.09, .57, 1], sporehead: ['souphead_claws', .93, .85], screamer: ['screamer_scream', .55, .52, 1], mutant: ['smash', 1.1, .43], gatling: ['gatling_melee', .5, .43], lasher: ['lasher_swipe', .6, .43] };
 const OWN_CLIPS = new Set([...Object.values(ATK_OWN).map((d) => d[0]), 'smash']);
-function swingNow(a, hit, fresh) {   /* does a swing start now? A new attack always swings. A swing that ends before its attack does is not done again if it is the zombie's own; an old clip goes round again, as it always did, but is not then played out after the attack */
+function swingNow(a, hit, fresh, show) {   /* does a swing start now? A new attack always swings. A swing that ends before its attack does is not done again if it is the zombie's own; an old clip goes round again, as it always did (and so does any on the Zombie test page), but is not then played out after the attack */
   if (!a.attacking || fresh || !hit) { const go = !a.attacking || fresh || !a.cur.isRunning(); if (go) a.again = false; return go; }
-  if (a.cur.isRunning() || OWN_CLIPS.has(a.name)) return false; a.again = true; return true;
+  if (a.cur.isRunning() || (OWN_CLIPS.has(a.name) && !show)) return false; a.again = true; return true;
 }
 function atkOwn(a, z) {   /* its own attack, played so that the blow lands with the damage (the 2x and 3x speeds are already in the mixer's time); false if it has none here */
   const d = a.src && ATK_OWN[a.src.zkey]; if (!d || !a.acts[d[0]] || (d[3] && z.mode !== 'zattack')) return false;
@@ -2815,7 +2817,7 @@ const HABITS = ['idle_look', 'idle_scratch', 'idle_look', 'idle_stretch'];
 function habit(a, s, dt) {   /* standing about: now and then a look round, a stretch or a scratch */
   if (a.onJob) { a.habT = 0; return; }
   if (HABITS.includes(a.name)) { if (s.act || (a.cur && !a.cur.isRunning())) { a.habT = 0; a.play('idle'); } return; }
-  const armed = /_hold_idle$/.test(a.name); if ((a.name !== 'idle' && !armed) || s.act) { a.habT = 0; return; } a.habN ??= 2 + mvRnd() * 5; a.habT = (a.habT || 0) + dt; if (a.habT < a.habN) return; a.habT = 0; if (s.target || G.S.z.some((z) => z.hp > 0 && z.w && Math.abs(z.w.x - s.w.x) + Math.abs(z.w.y - s.w.y) < 12)) return;   /* not with a zombie about */
+  const armed = /_hold_idle$/.test(a.name); if ((a.name !== 'idle' && !armed) || s.act) { a.habT = 0; return; } a.habN ??= 2 + mvRnd() * 5; a.habT = (a.habT || 0) + dt; if (a.habT < a.habN) return; a.habT = 0; if (s.target || foes().some((z) => z.hp > 0 && z.w && Math.abs(z.w.x - s.w.x) + Math.abs(z.w.y - s.w.y) < 12)) return;   /* not with a zombie about */
   a.habN = 4 + mvRnd() * 6; if (armed) { a.glance = { t: 0, d: 2.6 + mvRnd() * 1.4, s: mvRnd() < .5 ? -1 : 1, w: 1 }; return; }   /* with a weapon in the hands: they look about over it */
   a.habK = ((a.habK ?? (mvRnd() * 4) | 0) + 1) % 4; if (a.acts[HABITS[a.habK]]) a.play(HABITS[a.habK], true, true);
 }
@@ -3590,7 +3592,7 @@ function syncPeople(dt, vis) {
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
     if (s.denny && !a.dennyOn && s.w) dennyLook(a);   /* 3D.560 Denny Marsh in the Haven (Path B): his hairnet, apron and name tag, as at Greenwater */
-    if (s.show) survivorShow(a, s); else personAnim(a, s, dt); if (!s.show) habit(a, s, dt); if (s.act) a.actS = s; hitWatch(a, s, s.hp < a.hp0 ? hitFrom(s, G.S.z, 9) : null, false); a.setMood(s.emo && s.emo.face);
+    if (s.show) survivorShow(a, s); else personAnim(a, s, dt); if (!s.show) habit(a, s, dt); if (s.act) a.actS = s; hitWatch(a, s, s.hp < a.hp0 ? hitFrom(s, foes(), 9) : null, false); a.setMood(s.emo && s.emo.face);
     { const clean = s.mode === 'clean' && s.clC == null, still = clean && (s.clP === 'load' || s.clP === 'drop'), pushing = (s.mode === 'rescueCarry' && s.carrying) || clean; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer, or of someone clearing bodies (it stands still while they load it)
       if (a.cart) { const was = a.cart.visible; a.cart.visible = !!pushing; if (pushing && !(still && was)) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
     { const wn = a.weapon && a.w[a.weapon]; if (wn) { if (!wn.userData.q0) wn.userData.q0 = wn.quaternion.clone();   // V3D.16 reload: the gun tips down and rattles
@@ -3638,14 +3640,14 @@ function zombieAnim(a, z) {
   if (z.roarT > (G.tick ? G.tick() : 0) && a.acts && a.acts.scream) { if (!a.roared) { a.roared = true; a.play('scream', true, true); } a.attacking = false; return; } a.roared = false;   /* the boss sends his horde in, or comes himself (10n-boss-night.js) */
   if (z.mode === 'zhold' && z.moving === false && a.acts && a.acts.idle) { a.attacking = false; a.play('idle'); return; }
   if (a.dog) { a.play(z.mode); return; }   /* 3D.32 */
-  if (a.src && a.src.crawl) { if (z.mode === 'zrecover' && a.attacking && !a.again && a.cur && a.cur.isRunning()) return; if (z.mode === 'zattack' || z.mode === 'zbreak' || ((z.mode === 'zbash' || z.decoy) && z.moving === false)) { if (swingNow(a, hit, fresh)) { if (!atkOwn(a, z)) a.play('crawl_attack', true, true); a.attacking = true; } return; } a.attacking = false; a.play('crawl'); return; }   /* 3D.34 */
+  if (a.src && a.src.crawl) { if (z.mode === 'zrecover' && a.attacking && !a.again && a.cur && a.cur.isRunning()) return; if (z.mode === 'zattack' || z.mode === 'zbreak' || ((z.mode === 'zbash' || z.decoy) && z.moving === false)) { if (swingNow(a, hit, fresh, z.show)) { if (!atkOwn(a, z)) a.play('crawl_attack', true, true); a.attacking = true; } return; } a.attacking = false; a.play('crawl'); return; }   /* 3D.34 */
   if (z.turned && z.mode === 'appear' && z.stateTicks > 70) { a.play('collapse', true); return; }
   if ((z.mode === 'zdig' || z.mode === 'zunder' || z.mode === 'zsurface' || z.mode === 'zbrush') && a.acts) { const c = z.mode === 'zsurface' ? 'digger_burst' : z.mode === 'zbrush' ? 'digger_brush' : 'digger_dig'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.540 the Digger's dig, its burst out of the ground and the brush-off */
   if ((z.mode === 'zraise' || z.mode === 'zpulse') && a.acts) { const c = z.mode === 'zraise' ? 'nurse_raise' : 'nurse_pulse'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.548 the Nurse gets a fallen zombie up; takes her own pulse */
   if ((z.mode === 'zleap' || z.mode === 'zperch') && a.acts) { const c = z.mode === 'zleap' ? 'leaper_jump' : 'leaper_perch'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.453 the Leaper's hurdle and gargoyle crouch */   // V3D.21: a survivor who died falls, lies still, then gets up a zombie
   if (z.mode === 'zrecover' && z.moving === false && a.attacking && !a.again && a.cur && a.cur.isRunning()) return;   /* the blow is played out: it was cut off the moment the damage landed */
   if (z.type === 'raider' && z.mode === 'zattack') { if (!a.attacking || !a.cur.isRunning()) { z.swingN = (z.swingN || 0) + 1; a.play(z.ranged || (a.src && a.src.kind === 'gatling') ? 'gun_fire' : twoSwing(a, a.weapon, z.swingN) || (z.swingN % 2 ? 'melee_swing_a' : 'melee_swing_b'), true, true); a.attacking = true; } return; }   /* 3D.114 raiders fight like people; 3D.207 with both hands on the big weapons */
-  if (z.mode === 'zattack' || z.mode === 'zbreak' || z.mode === 'attack' || ((z.mode === 'zbash' || z.decoy) && z.moving === false)) { if (swingNow(a, hit, fresh)) { if (atkOwn(a, z)) return; const spit = (a.src && a.src.kind === 'spitter') && a.acts.spit && z.mode === 'zattack'; a.play((a.src && a.src.kind === 'lasher') && z.lash && a.acts.lash ? 'lash' : z.smash && a.acts.smash ? 'smash' : a.src.atkClip && a.acts[a.src.atkClip] ? a.src.atkClip : (a.src && a.src.kind === 'bloated') && a.acts.bloated_attack ? 'bloated_attack' : (a.src && a.src.kind === 'brute') && a.acts.brute_attack ? 'brute_attack' : (a.src && a.src.kind === 'sporehead') && a.acts.spore_combo ? 'spore_combo' : (a.src && a.src.kind === 'screamer') && a.acts.scream ? 'scream' : spit ? 'spit' : z.type !== 'raider' && a.acts.zombie_attack ? 'zombie_attack' : 'punch', true, true); if (spit && a.cur) a.cur.timeScale = 1.65; a.attacking = true; } return; }   /* 3D.35 brute hammer fist (also the Alpha), spitter spit: the glob leaves the mouth ~20 ticks in */   // V3D.20 zombies claw-swipe
+  if (z.mode === 'zattack' || z.mode === 'zbreak' || z.mode === 'attack' || ((z.mode === 'zbash' || z.decoy) && z.moving === false)) { if (swingNow(a, hit, fresh, z.show)) { if (atkOwn(a, z)) return; const spit = (a.src && a.src.kind === 'spitter') && a.acts.spit && z.mode === 'zattack'; a.play((a.src && a.src.kind === 'lasher') && z.lash && a.acts.lash ? 'lash' : z.smash && a.acts.smash ? 'smash' : a.src.atkClip && a.acts[a.src.atkClip] ? a.src.atkClip : (a.src && a.src.kind === 'bloated') && a.acts.bloated_attack ? 'bloated_attack' : (a.src && a.src.kind === 'brute') && a.acts.brute_attack ? 'brute_attack' : (a.src && a.src.kind === 'sporehead') && a.acts.spore_combo ? 'spore_combo' : (a.src && a.src.kind === 'screamer') && a.acts.scream ? 'scream' : spit ? 'spit' : z.type !== 'raider' && a.acts.zombie_attack ? 'zombie_attack' : 'punch', true, true); if (spit && a.cur) a.cur.timeScale = 1.65; a.attacking = true; } return; }   /* 3D.35 brute hammer fist (also the Alpha), spitter spit: the glob leaves the mouth ~20 ticks in */   // V3D.20 zombies claw-swipe
   a.attacking = false;
   if (z.type === 'raider') { const h = z.ranged || (a.src && a.src.kind === 'gatling') ? 'gun_hold' : 'melee_hold';   /* 3D.126 the Gatling Boss carries his gun on his arm */ a.play(z.moving === false ? (h === 'melee_hold' ? twoIdle(a, a.weapon) : h + '_idle') : z.mode === 'rflee' && !z.ranged ? 'run' : holdLoco(a, h.replace('_hold', ''))); return; }   /* 3D.192 raiders walk or jog with the weapon, like the townspeople */
   if (a.src && a.src.human && a.acts.walk) { const rc = a.acts[a.src.runClip] ? a.src.runClip : 'run', wc = a.acts[a.src.walkClip] ? a.src.walkClip : 'walk'; a.play(a.spd > (a.name === rc ? .6 : .75) ? rc : wc); return; }   /* 3D.82 Lasher and Stalker move like people */
@@ -3683,7 +3685,7 @@ const KD = { fl: 34 / 30, end: 81 / 30 };   /* knockdown: lying flattest, back o
 function syncFallen(dt, vis, seen) {
   const NU = G.NURSE || { raise: 300, up: 186 }, sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   for (const f of G.fallen || []) { const z = f.z, a = zeds.get(z); if (!a) continue; seen.add(z);
-    if (!a.fell) { a.fell = { t: 0 }; if (a.name !== 'collapse') a.play('collapse', true, true); }
+    if (a.o.rotation.x || a.o.rotation.z) level(a, dt); if (!a.fell) { a.fell = { t: 0 }; if (a.name !== 'collapse') a.play('collapse', true, true); }
     const n = f.by, na = n && zeds.get(n), kd = a.acts.knockdown;
     if (na && kd) {
       if (!a.fell.kd) { a.fell.kd = true; a.fell.y0 = a.yaw; a.fell.p0 = { x: a.o.position.x / T, y: a.o.position.z / T }; a.fell.k = 0; a.play('knockdown', true, true); kd.paused = true; kd.time = KD.fl; }
@@ -3739,7 +3741,7 @@ function syncZombies(dt, vis) {
   for (const [a, t0] of dead) {   // fall, lie still, then sink away (the 2D corpse fades over the same time)
     const t = t0 + dt; dead.set(a, t); tickMixer(a, dt, vis);
     if (a.stay && t > LIE.still && lieMade < 2) { dead.delete(a); lieDown(a); continue; }   /* it stays where it fell until it is cleared away */
-    if (t < 3 && !a.dog) { const h = layBones(a).pelvis; if (h) { h.n.getWorldPosition(_mv); a.sh.position.x = _mv.x; a.sh.position.z = _mv.z; } if (a.o.rotation.x || a.o.rotation.z) { const k = Math.max(0, 1 - dt * 8); a.o.rotation.x *= k; a.o.rotation.z *= k; } }   /* the shadow goes down with the body, not left where it stood */
+    if (t < 3 && !a.dog) { const h = layBones(a).pelvis; if (h) { h.n.getWorldPosition(_mv); a.sh.position.x = _mv.x; a.sh.position.z = _mv.z; } if (a.o.rotation.x || a.o.rotation.z) level(a, dt); }   /* the shadow goes down with the body, not left where it stood */
     if (a.stay) continue;   /* waiting its turn to be made a lying shape: it stays on the ground */
     if (t > 3) a.o.position.y = -(t - 3) * .4; if (t > 4.2) { a.dispose(); dead.delete(a); }
   }
