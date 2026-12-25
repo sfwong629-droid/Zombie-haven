@@ -70,3 +70,22 @@ All 22 jobs are approved to start. Each is still shown as a picture first where 
 10. **The three new places** (Strongholds chat), last.
 Alongside, not blocking: the Files app (UI); the barn, graveyard, horns and icons (Art); the words and Moth's lines (Story); the numbers and the bot run of every road (Balance).
 
+
+## Step 2 of the longer game (levels 6 to 15): what is built, and the choices kept for later builds (25 Dec)
+
+Built on `claude/project-thread-c3uhmt`, not live. Code: `src/game/15b-story-level11.js` (level 11) and `src/game/15c-story-places.js` (the places). Checks: `tools/qa/level11_check.js`, `tools/qa/places_check.js`. A later build reads a choice with `chose('<name>')` and the day of a scene with `slDone('<name>')`.
+
+| Scene | Level | `chose()` name and answers | What it does now | Waits for a later build |
+|---|---|---|---|---|
+| St. Mary's | 9 | `stmarys`: `come`, `stay` | come: seven join as beds allow, Jo Mercer heals the wounded 2% an hour, two are too ill to work (`q.frail`), 2 medicine a week. stay: 5 medicine now, a squad home from a trip gets 30% health back | The hospital as a map to walk through |
+| The buyer | 11 | `buyer`: `refuse`, `sell` | refuse: trader prices +25% for 14 days, the next toll doubled, a search. sell: 80 scrap, 6 medicine, 4 fuel, `deals.*` leave Files, no break-in | "Proof 0 of 3" and the second copy of the contract |
+| Hollis | 11 | `hollis`: `tell`, `quiet` | tell: four join. quiet: Marcus at 85%, the nine come nine levels on (`S.sc.holAt`) | The night of "the Hollis five" after `tell` |
+| Rook | 12 | `rook`: `let`, `fight` | let: Kings +20, boss hordes +8% (`S.sc.rookCans`). fight: no more tolls (`S.sc.noToll`), 40 cans, a raid and revenge, Lena hits at 80% for a week | The thread renamed "Rook", clip V16, the scene if Rook died in a raid before this, riders on the Loudest Night |
+| Lena · the crown | 13 to 15 | `crown`: `stay`, `go` | go: Lena away 72 hours with a boss night inside them; home: Kings allies, no toll, four riders join | |
+| The leak | 13 | `leak`: `leave`, `stay`; the person is `S.sc.leak` (id), `q.leak` | leave: they go, mood +5. stay: a jar a day, mood down three days | Helix's raid night (the factions build) reads it and sets `fac('helix').barrelNight = S.day` |
+| Voss quits | 14 | none | Not built: it plays the morning after `fac('helix').barrelNight`, which nothing sets yet | The raid night; clip V13 and the plant's plans |
+| Channel 6 | 12 | `ch6` (planned): `radio`, `okafor` | Not built | Both answers promise the Loudest Night or a squad at the gate |
+| Fort Harlan | 14 | `harlan` (planned) | Not built | One answer promises the Loudest Night |
+| "We need paper" | 15 | `paper` (planned): `moth`, `amy`, `nobody` | Not built | All three roads (the Mast, the broadcast, the Loudest Night) |
+
+New words, not yet approved by the owner: Lena's "st mary's still has a light on upstairs. i'm going to look" (the storylevels test fails on this line until it is on the approved page), and Quarantine Command's "Document inspection. Stand aside." (the search after refusing the buyer).
