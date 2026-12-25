@@ -8,7 +8,7 @@ const MISSION_DEFS = [
   { id: 'raiders', name: 'Bandit Hunt', desc: (g) => `Defeat ${g} raider${g > 1 ? 's' : ''}`, goal: 2, parts: 7, ren: 7, count: () => S.raiderKills || 0, step: .4, cond: () => S.day >= 3 },
   { id: 'expedition', name: 'Into the Wasteland', desc: () => 'Finish a trip', goal: 1, parts: 5, ren: 6, count: () => S.expCount || 0, step: 0, cond: () => S.sv.length >= 5 },
   { id: 'friends', name: 'Community Spirit', desc: () => 'Two people become friends', goal: 1, parts: 4, ren: 6, count: () => S.friendsMade || 0, step: 0, cond: () => S.sv.length >= 4 },
-  { id: 'stockpile', name: 'Full Pantry', desc: (g) => `Hold ${g} food and water`, goal: 40, parts: 5, ren: 5, state: () => Math.min(S.food, S.water), step: .15, cond: () => supplyCap() >= 50 },
+  { id: 'stockpile', name: 'Full Pantry', desc: (g) => `Hold ${g} food, ${g} water`, goal: 40, parts: 5, ren: 5, state: () => Math.min(S.food, S.water), step: .15, cond: () => supplyCap() >= 50 },
   { id: 'seal', name: 'Close the Gaps', desc: () => 'Close the walls', goal: 1, parts: 6, ren: 7, state: () => (Wd.perimeter(world).sealed ? 1 : 0), step: 0, cond: () => wallsMine() && wallCount() >= 8 && !Wd.perimeter(world).sealed },
 ];
 function beginMission(id = null) {

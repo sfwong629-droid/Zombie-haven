@@ -58,8 +58,8 @@ function applyStart(key) {   /* builds the opening town for a starting condition
 const LEGACY = [
   { id: 'month', icon: '📅', name: 'A Month of Dawns', desc: 'Survive 30 days', prog: () => [S.day - 1, 30] },
   { id: 'town', icon: '👥', name: 'A Real Town', desc: '12 people in town', prog: () => [S.sv.length + (S.trip ? S.trip.members.length : 0), 12] },
-  { id: 'land', icon: '🗺️', name: 'Room to Breathe', desc: 'Expand territory 3 times', prog: () => [S.terr || 0, 3] },
-  { id: 'giants', icon: '☠️', name: 'Giant Slayers', desc: 'Defeat 4 bosses', prog: () => [S.bossKills || 0, 4] },
+  { id: 'land', icon: '🗺️', name: 'Room to Breathe', desc: 'Land grows 3 times', prog: () => [S.terr || 0, 3] },
+  { id: 'giants', icon: '☠️', name: 'Giant Slayers', desc: 'Defeat 4 bosses in town', prog: () => [S.bossKills || 0, 4] },
   { id: 'know', icon: '🔬', name: 'Know-How', desc: 'Finish 6 research projects', prog: () => [Object.keys(S.res || {}).filter((k) => S.res[k]).length, 6] },
   { id: 'trips', icon: '🧭', name: 'Far Horizons', desc: 'Finish 12 trips', prog: () => [S.expCount || 0, 12] },
   { id: 'family', icon: '👶', name: 'Next Generation', desc: 'A child grows up', prog: () => [S.grown || 0, 1] },
