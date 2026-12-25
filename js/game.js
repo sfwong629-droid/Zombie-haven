@@ -12584,7 +12584,7 @@ function fcSetup() { const H = S.sh, G = H.cg, g = H.grid, F1 = G.y1; H.alarm = 
   const u = H.units; u.forEach((s, i) => { const k = H.gaps[u.length > 2 && i >= 2 ? 1 : 0]; s.w = shWorld(k.x - .5 + (i % 2) * .9 - .2, F1 - 1.4); s.stance = 'attack'; s.fcAt = null; s.fcOwn = false; });
   shAllies(H, FC_WHO.map(([n, w]) => ['Farmer', w, n, 'green']), shWorld); u.slice(-3).forEach((s, i) => { s.w = shWorld((H.gaps[0].x + H.gaps[1].x) / 2 - 1.2 + i * 1.1, F1 - 2.2); s.eq.head = ITEMS.strawhat ? 'strawhat' : null; });
   const nn = Math.round(FC.n0 * (.55 + .1125 * u.filter((s) => !s.ally).length)); H.wv = { i: 0, n: FC.share.map((k) => Math.max(3, Math.round(nn * k))), q: [], at: H.t + 60 * FC.firstS, said: false, big: 1 + Math.floor((H.lvl || 5) / 7) };
-  H.cx = SH_AX + (H.gaps[0].x + H.gaps[1].x) / 2 + 1.8; H.cy = SH_AY + F1 + .4; H.cz = innerWidth < 360 ? 1.15 : 1.32; H.free = true; }   /* both gaps in view; picking a team follows it */
+  H.cx = SH_AX + (H.gaps[0].x + H.gaps[1].x) / 2 + 1.1; H.cy = SH_AY + F1 + 1.1; H.cz = innerWidth < 360 ? 1.15 : 1.32; H.free = true; }   /* both gaps in view; and they stay there when you pick a team */
 const fcGapsOf = (i) => (i === 0 ? [0] : i === 1 ? [1] : [0, 1]);
 const fcMark = (at, t, col = '#ffe9b8') => { S.sh.fx.push({ w: { ...at }, t, col, a: 150 }); };
 function fcTick(H, live) { const W = H.wv, F1 = H.cg.y1, up = H.zs.filter((z) => z.hp > 0).length;
