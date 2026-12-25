@@ -239,7 +239,7 @@ function leadsHour() {   /* hourly: new leads at 7:00 and 15:00 (not every time)
   const opts = Object.keys(EXP_DEFS).filter((k) => !expLocked(k) && !EXP_DEFS[k].raid && !(S.leads || []).some((l) => l.dest === k)); if (!opts.length) return;   /* 25 Dec: one lead for a place at a time (the map has one pin for it) */
   const wantB = needsBanner() && !bannersFree() && opts.includes('clinic') && !(S.leads || []).some((l) => l.dest === 'clinic'), seas = opts.find((k) => k.startsWith('sh_') && !(S.leads || []).some((l) => l.dest === k)), dest = first ? 'houses' : wantB && rnd() < .6 ? 'clinic' : seas && rnd() < .5 ? seas : opts[Math.floor(rnd() * opts.length)], d = EXP_DEFS[dest], risk = d.risks[Math.floor(rnd() * d.risks.length)];
   const T = LEAD_TEXT[dest] || ['A new place to search']; S.leadSeen = true;
-  const lf = S.pzLeft && !expLocked(S.pzLeft.dest) && !(S.leads || []).some((l) => l.dest === S.pzLeft.dest) ? S.pzLeft : null; if (lf || (S.pzLeft && S.day - S.pzLeft.d > 6)) S.pzLeft = null;   /* 25 Dec: the prize nobody took is still there; it waits while another lead points there or the place is shut */
+  const lf = pzWaiting();   /* 25 Dec: the prize nobody took is still there; it waits while another lead points there or the place is shut */
   if (lf) { (S.leads ||= []).push({ id: 'l' + S.day + '_' + S.hour, dest: lf.dest, risk: lf.risk, text: 'It is still there', untilH: nowH() + 10, prize: lf.prize }); vmKnow(lf.dest); banner(`🧭 Still there: ${pzTag(lf.prize)}`); logEvent(`${EXP_DEFS[lf.dest].name}: what the squad left behind is still there. Open Explore to try again.`, 'important'); ui(); return; }
   (S.leads ||= []).push(pzLead({ id: 'l' + S.day + '_' + S.hour, dest, risk, text: T[Math.floor(rnd() * T.length)], untilH: nowH() + 10 }));
   vmKnow(dest);   /* 3D.363: a lead puts its place on the valley map for good */
@@ -453,7 +453,7 @@ function encResolve(t, i, roll = Math.random()) {   /* i = player's choice (null
   }
   if (en.k === 'prize' && !o.safe && !ok) { t.prize.tries = (t.prize.tries || 0) + 1; t.prize.hurt = who; t.prize.soft = o.fail === 'none'; if (t.prize.tries > 1 || !mine) t.prize.gone = true; }
   const left = en.k === 'prize' && !mine && o.recall; if (left) t.prize.gone = true;   /* no order: they leave it and finish the trip */
-  const txt = (left ? 'The squad left it.' : ok ? o.winT : o.failT || '').replace('{who}', who).replace('{got}', got.join(', ') || 'nothing much');
+  const txt = (left ? 'The squad left it.' : ok ? o.winT : o.failT || '').replaceAll('{who}', who).replace('{got}', got.join(', ') || 'nothing much');
   t.log.push(`${(en.k === 'prize' ? E.title : E.title.replace(/^\S+\s/, ''))}: ${lead ? `no orders came, so ${lead.name}${TRAITS[lead.trait] ? ' (' + TRAITS[lead.trait].name + ')' : ''} chose “${o.label}”. ` : `“${o.label}”: `}${txt}`);
   t.choices = (t.choices || 0) + 1; if (o.recall && !left && t.phase === 'out') expRecall(); else if (en.k === 'prize' && mine && !ok) pzMoment(t);   /* one more try */ return { ok, text: txt, opt: o.id };
 }

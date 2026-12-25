@@ -7417,7 +7417,7 @@ const hvCmd = () => hvReq() || !!document.querySelector('#eventModal.live .evBox
 function hvSpot(el) {   /* above the dock and as wide as it: on a PC it used to run across the whole window */
   const d = $('lmenu'), r = d && d.getBoundingClientRect(); if (!r || !(r.top > 0) || !(r.width > 0)) return;
   const x = el.id !== 'expBar' && $('expBar'), xr = x && x.getBoundingClientRect(), top = xr && xr.height > 0 ? xr.top : r.top;   /* 25 Dec: over the trip bar when a squad is out, and the bar itself sits on the dock */
-  el.style.bottom = Math.round(innerHeight - top + (el.id === 'expBar' ? 7 : 10)) + 'px'; el.style.left = Math.round(Math.max(10, r.left)) + 'px'; el.style.right = Math.round(Math.max(10, innerWidth - r.right)) + 'px';
+  el.style.bottom = Math.round(innerHeight - top + (el.id === 'expBar' ? 7 : 10)) + 'px'; el.style.left = Math.round(Math.max(10, r.left)) + 'px'; el.style.right = Math.round(Math.max(10, innerWidth - r.right) + (innerHeight <= 430 ? 58 : 0)) + 'px';   /* a phone held sideways: the speed and centre buttons stand right beside it */
 }
 function hvHead() {   /* the chat head over the town, above the dock */
   document.body.classList.toggle('placing', !!sel || !!moving);   /* the stay card waits from the moment a tool is in hand (glass.css) */
@@ -10734,7 +10734,7 @@ function leadsHour() {   /* hourly: new leads at 7:00 and 15:00 (not every time)
   const opts = Object.keys(EXP_DEFS).filter((k) => !expLocked(k) && !EXP_DEFS[k].raid && !(S.leads || []).some((l) => l.dest === k)); if (!opts.length) return;   /* 25 Dec: one lead for a place at a time (the map has one pin for it) */
   const wantB = needsBanner() && !bannersFree() && opts.includes('clinic') && !(S.leads || []).some((l) => l.dest === 'clinic'), seas = opts.find((k) => k.startsWith('sh_') && !(S.leads || []).some((l) => l.dest === k)), dest = first ? 'houses' : wantB && rnd() < .6 ? 'clinic' : seas && rnd() < .5 ? seas : opts[Math.floor(rnd() * opts.length)], d = EXP_DEFS[dest], risk = d.risks[Math.floor(rnd() * d.risks.length)];
   const T = LEAD_TEXT[dest] || ['A new place to search']; S.leadSeen = true;
-  const lf = S.pzLeft && !expLocked(S.pzLeft.dest) && !(S.leads || []).some((l) => l.dest === S.pzLeft.dest) ? S.pzLeft : null; if (lf || (S.pzLeft && S.day - S.pzLeft.d > 6)) S.pzLeft = null;   /* 25 Dec: the prize nobody took is still there; it waits while another lead points there or the place is shut */
+  const lf = pzWaiting();   /* 25 Dec: the prize nobody took is still there; it waits while another lead points there or the place is shut */
   if (lf) { (S.leads ||= []).push({ id: 'l' + S.day + '_' + S.hour, dest: lf.dest, risk: lf.risk, text: 'It is still there', untilH: nowH() + 10, prize: lf.prize }); vmKnow(lf.dest); banner(`🧭 Still there: ${pzTag(lf.prize)}`); logEvent(`${EXP_DEFS[lf.dest].name}: what the squad left behind is still there. Open Explore to try again.`, 'important'); ui(); return; }
   (S.leads ||= []).push(pzLead({ id: 'l' + S.day + '_' + S.hour, dest, risk, text: T[Math.floor(rnd() * T.length)], untilH: nowH() + 10 }));
   vmKnow(dest);   /* 3D.363: a lead puts its place on the valley map for good */
@@ -10948,7 +10948,7 @@ function encResolve(t, i, roll = Math.random()) {   /* i = player's choice (null
   }
   if (en.k === 'prize' && !o.safe && !ok) { t.prize.tries = (t.prize.tries || 0) + 1; t.prize.hurt = who; t.prize.soft = o.fail === 'none'; if (t.prize.tries > 1 || !mine) t.prize.gone = true; }
   const left = en.k === 'prize' && !mine && o.recall; if (left) t.prize.gone = true;   /* no order: they leave it and finish the trip */
-  const txt = (left ? 'The squad left it.' : ok ? o.winT : o.failT || '').replace('{who}', who).replace('{got}', got.join(', ') || 'nothing much');
+  const txt = (left ? 'The squad left it.' : ok ? o.winT : o.failT || '').replaceAll('{who}', who).replace('{got}', got.join(', ') || 'nothing much');
   t.log.push(`${(en.k === 'prize' ? E.title : E.title.replace(/^\S+\s/, ''))}: ${lead ? `no orders came, so ${lead.name}${TRAITS[lead.trait] ? ' (' + TRAITS[lead.trait].name + ')' : ''} chose “${o.label}”. ` : `“${o.label}”: `}${txt}`);
   t.choices = (t.choices || 0) + 1; if (o.recall && !left && t.phase === 'out') expRecall(); else if (en.k === 'prize' && mine && !ok) pzMoment(t);   /* one more try */ return { ok, text: txt, opt: o.id };
 }
@@ -11098,7 +11098,11 @@ function pzTake(t, got) {   /* it is theirs: into the pack, and home with them *
 }
 const tripFollow = (t) => { t.recruitNow = (+t.recruitNow || 0) + 1; };   /* how many people follow the squad home (an older save has true: one) */
 function pzMissed(t) {   /* they saw it and nobody took it, or nobody came back with it: a later lead can point there once more */
-  const p = t.prize; if (!p || !pzSeen(t) || p.again || (p.won && (t.members.length || p.k === 'person'))) return; S.pzLeft = { dest: t.dest, risk: t.risk, prize: Object.assign({}, p, { again: 1, tries: 0, hurt: '', gone: false, won: false }), d: S.day };
+  const p = t.prize; if (!p || !pzSeen(t) || p.again || (p.won && (t.members.length || p.k === 'person'))) return; const L = { dest: t.dest, risk: t.risk, prize: Object.assign({}, p, { again: 1, tries: 0, hurt: '', gone: false, won: false }), d: S.day }; if (S.pzLeft) S.pzMore = [...(S.pzMore || []), L].slice(-3); else S.pzLeft = L;
+}
+function pzWaiting() {   /* the first one left behind that a lead can point at now, taken off the list (S.pzLeft, then S.pzMore); after 6 days they are gone */
+  const A = [S.pzLeft, ...(S.pzMore || [])].filter(Boolean), i = A.findIndex((q) => !expLocked(q.dest) && !(S.leads || []).some((l) => l.dest === q.dest)), hit = i < 0 ? null : A.splice(i, 1)[0], rest = A.filter((q) => S.day - q.d <= 6);
+  S.pzLeft = rest.shift() || null; if (rest.length) S.pzMore = rest; else delete S.pzMore; return hit;
 }
 function pzLead(l) {   /* a lead without a prize gets one (also the leads of an older save) */
   if (!l || l.prize !== undefined || !l.dest) return l; l.prize = prizeMake(l.dest, l.risk); return l;

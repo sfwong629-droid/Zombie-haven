@@ -87,7 +87,11 @@ function pzTake(t, got) {   /* it is theirs: into the pack, and home with them *
 }
 const tripFollow = (t) => { t.recruitNow = (+t.recruitNow || 0) + 1; };   /* how many people follow the squad home (an older save has true: one) */
 function pzMissed(t) {   /* they saw it and nobody took it, or nobody came back with it: a later lead can point there once more */
-  const p = t.prize; if (!p || !pzSeen(t) || p.again || (p.won && (t.members.length || p.k === 'person'))) return; S.pzLeft = { dest: t.dest, risk: t.risk, prize: Object.assign({}, p, { again: 1, tries: 0, hurt: '', gone: false, won: false }), d: S.day };
+  const p = t.prize; if (!p || !pzSeen(t) || p.again || (p.won && (t.members.length || p.k === 'person'))) return; const L = { dest: t.dest, risk: t.risk, prize: Object.assign({}, p, { again: 1, tries: 0, hurt: '', gone: false, won: false }), d: S.day }; if (S.pzLeft) S.pzMore = [...(S.pzMore || []), L].slice(-3); else S.pzLeft = L;
+}
+function pzWaiting() {   /* the first one left behind that a lead can point at now, taken off the list (S.pzLeft, then S.pzMore); after 6 days they are gone */
+  const A = [S.pzLeft, ...(S.pzMore || [])].filter(Boolean), i = A.findIndex((q) => !expLocked(q.dest) && !(S.leads || []).some((l) => l.dest === q.dest)), hit = i < 0 ? null : A.splice(i, 1)[0], rest = A.filter((q) => S.day - q.d <= 6);
+  S.pzLeft = rest.shift() || null; if (rest.length) S.pzMore = rest; else delete S.pzMore; return hit;
 }
 function pzLead(l) {   /* a lead without a prize gets one (also the leads of an older save) */
   if (!l || l.prize !== undefined || !l.dest) return l; l.prize = prizeMake(l.dest, l.risk); return l;
