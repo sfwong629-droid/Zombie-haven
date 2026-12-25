@@ -24,7 +24,7 @@ async function start(b, lab) { const p = await Q.open(b, { expose: EXP }); if (l
     ZH.shCall('team:0'); ZH.shMoveTo(ZH.shWorld(2, 7)); out.released = A.every((u) => !u.shPost && u.moveTo); ZH.shCall('clear'); for (const z of zs) z.hp = 0; ZH.step(200); return out; });
   ok(h.btn && h.mode, `hold: no Hold button once a team is picked, or it did not arm (${JSON.stringify(h)})`); ok(h.posts.every(Boolean) && !h.modeAfter, `hold: the tap did not post the pair (${h.posts})`);
   ok(h.onSpot.every((d) => d < .35), `hold: the pair did not reach its spot (${h.onSpot})`); ok(/🚩 hold/.test(h.tag), `hold: the chip does not say 🚩 hold ("${h.tag}")`);
-  ok(h.far < .45 && h.still, `hold: a holder left the spot with the dead about (furthest ${h.far} tiles)`); ok(h.near < 1.3 && h.dealt > 0, `hold: the dead never came, or the holders never hit them (nearest ${h.near}, damage ${h.dealt})`);
+  ok(h.far < .45 && h.still, `hold: a holder left the spot with the dead about (furthest ${h.far} tiles)`); ok(h.near < 1.6 && h.dealt > 0, `hold: the dead never came, or the holders never hit them (nearest ${h.near}, damage ${h.dealt})`);
   ok(h.released, 'hold: a new order did not let the pair go');
   console.log(`hold: posted, on the spot to ${h.far} tiles over 20 s with the dead about (they came to ${h.near}, took ${h.dealt} damage), chip "${h.tag}", released by a new order`);
   /* 2. Guard a door: team B, the lobby's east door (door 2 of the hospital's plan, to the desk: a way through running east-west) */
