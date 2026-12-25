@@ -1,11 +1,10 @@
 /* ---------------- V2.34 notifications: three levels ----------------
  * critical  : persistent alert row (top of the map), one per unresolved issue (deduplicated by key), tap = centre the camera on it,
- *             optional action buttons, pulsing marker in the world + an arrow at the screen edge when it is off screen,
- *             optional "drop to 1x speed" on the first emergency (Event log → settings).
+ *             optional action buttons, pulsing marker in the world + an arrow at the screen edge when it is off screen.
  * important : one banner at a time (queued, never overlapping), and the event log.
  * routine   : event log only (plus floating text in the world when it has a place). */
-const alerts = new Map(); let bannerQ = [], bannerOn = null, lastSlow = -1e9; const lastBanner = new Map();
-const OPT_KEY = 'zombieHavenOpts', OPTS = { autoSlow: false, nightLights: true, advisor: true }; try { Object.assign(OPTS, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); if (!OPTS.v313) { OPTS.autoSlow = false; OPTS.v313 = 1; localStorage.setItem(OPT_KEY, JSON.stringify(OPTS)); } } catch (e) { /* private mode */ }   /* V3D.13: emergencies no longer drop the speed to 1x (owner's request); the Log panel still has the switch */
+const alerts = new Map(); let bannerQ = [], bannerOn = null; const lastBanner = new Map();
+const OPT_KEY = 'zombieHavenOpts', OPTS = { fightSlow: true, nightLights: true, advisor: true }; try { Object.assign(OPTS, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); } catch (e) { /* private mode */ }   /* fightSlow (24 Dec): on for everyone, new and old players; once switched off it stays off. It takes the place of autoSlow (1x on the first emergency, off since V3D.13), which is no longer read */
 /* 3D.317 (owner, 23 Nov, W249): the phone look, built screen by screen behind Settings -> Phone look; off is the Glass look as it was.
    Its sheet (css/phone.css) is added by the game, so the published page itself does not change. */
 /* 3D.333 (owner, 23 Nov: "We are going with the phone look"; "how come the phone type UI wasn't published?"): the phone look is ON unless the player switched it off (OPTS.look === 'glass'). */
@@ -20,11 +19,10 @@ function note(level, text, o = {}) {
   if (level === 'important') { banner(o.banner || text, o.who); return; }
   const key = o.key || text, a = alerts.get(key);
   if (a) { a.text = text; if (o.at) a.at = o.at; renderAlerts(); return; }
-  const first = ![...alerts.values()].some((q) => !q.dismissed); critStrip(text, o.icon || '⚠', o.at);
+  critStrip(text, o.icon || '⚠', o.at);
   const goAt = o.at && !(o.acts && o.acts.length) ? [{ label: 'Go', fn: () => { const p = typeof o.at === 'function' ? o.at() : o.at; if (p) { centerOn(p.x, p.y); hubOpen = false; alertHub(); } } }] : null;   /* 3D.618: an alert with a place (SOS, fire) gets a Go, like every other row */
   alerts.set(key, { key, text, icon: o.icon || '⚠', at: o.at || null, live: o.live || null, dyn: o.dyn || null, acts: o.acts || goAt || [], threats: !!o.threats, t0: tick, ttl: o.ttl || 0, seen: performance.now() });
   { const a2 = alerts.get(key); if (a2.dyn) try { a2.text = a2.dyn(); } catch (e) { /* keep the first text */ } }
-  if (first && OPTS.autoSlow && simSpeed > 1 && performance.now() - lastSlow > 60000) { lastSlow = performance.now(); simSpeed = 1; $('btnSpeed').textContent = '1×'; banner('⏸ Back to 1× speed: emergency'); }
   renderAlerts();
 }
 /* 3D.159 owner + the UX study: every message has a priority and a home.
@@ -276,7 +274,7 @@ function downAlert(s) {
   s.downAt = tick; s.whyLogged = false;
   note('critical', s.name + ' is down', { key: 'down' + (s.id || s.name), icon: '🩸', log: s.name + ' collapsed! Rescue within ' + Math.round(s.bleed / 60) + ' s.', at: () => s.w, live: () => s.mode === 'down' && S.sv.includes(s),
     dyn: () => `${s.name} is down · ${Math.max(0, Math.ceil((s.bleed || 0) / 60))} s left · ` + (s.rescuer ? (s.rescuer.carrying === s ? `${s.rescuer.name} is bringing them in` : `${s.rescuer.name} is on the way`) : 'no rescuer: ' + noRescueWhy(s)),
-    acts: [{ label: () => (s.ordered ? 'Rescue sent 🛡' : 'Send rescue 🛡'), ok: () => !s.ordered, fn: () => orderRescue(s) }, { label: () => (S.cloth || 0) >= 1 ? 'Bandage 🧵1' : 'Bandage ⚙' + BANDAGE_COST * 2, ok: () => (S.cloth || 0) >= 1 || S.mat >= BANDAGE_COST * 2, fn: () => useBandage(s) }] });
+    acts: [{ label: () => (s.ordered && s.rescuer ? 'Rescue sent 🛡' : 'Send rescue 🛡'), ok: () => !(s.ordered && s.rescuer), fn: () => orderRescue(s) }, { label: () => (S.cloth || 0) >= 1 ? 'Bandage 🧵1' : 'Bandage ⚙' + BANDAGE_COST * 2, ok: () => (S.cloth || 0) >= 1 || S.mat >= BANDAGE_COST * 2, fn: () => useBandage(s) }] });
 }
 function raidAlert(n) {
   const alive = () => S.z.filter((z) => z.human && z.hp > 0 && !z.escaped);
@@ -301,8 +299,8 @@ function breachAlert(wl) {
       { label: 'Send defender', ok: () => near() > 0 && !!bestDefender(c), fn: () => sendDefender(c) }] });
 }
 function restoreAlerts() {   // alerts are not saved: re-raise the ones whose emergency is still going on after a load
-  const was = OPTS.autoSlow; OPTS.autoSlow = false; for (const q of S.sv) if (q.mode === 'down') downAlert(q); for (const wl of allWalls()) if (wl.broken) breachAlert(wl); else if (wl.open) gateAlert(wl);
-  for (const b of world.buildings) if (b.fire) note('critical', `Fire at the ${DEFS[b.type].name}`, { key: 'fire' + b.x + ',' + b.y, icon: '🔥', at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => !!b.fire && world.buildings.includes(b) }); OPTS.autoSlow = was;
+  for (const q of S.sv) if (q.mode === 'down') downAlert(q); for (const wl of allWalls()) if (wl.broken) breachAlert(wl); else if (wl.open) gateAlert(wl);
+  for (const b of world.buildings) if (b.fire) note('critical', `Fire at the ${DEFS[b.type].name}`, { key: 'fire' + b.x + ',' + b.y, icon: '🔥', at: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, live: () => !!b.fire && world.buildings.includes(b) });
 }
 function drawAlertMarks() {   // pulsing ring on the spot, red rings on nearby threats, an arrow at the screen edge when the spot is off screen
   const t = performance.now() / 1000;

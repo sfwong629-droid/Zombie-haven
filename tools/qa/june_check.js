@@ -18,7 +18,7 @@ const W = [...sec.split('\n').slice(1).join('\n').matchAll(/✉️ June[^:]*: "(
     ok(JSON.stringify(await p.evaluate(() => ZH.JUNE)) === JSON.stringify(W), `${n}: June's four lines are the page's, word for word`);
     await p.evaluate(() => { const S = ZH.S; S.day = 3; S.food = 14; S.tins = 14; S.fPrev = 14; S.water = 5; S.pickles = 0; ZH.STORY.green1.run(); }); await waitO(p, 4);
     let g = await box(p);
-    ok(g && g.them.slice(-2).join('|') === W[0] + '|' + W[1] && g.rep.length === 4 && g.rep[0].t === why && g.rep.every((x) => x.in) && g.rep.slice(1).every((x) => x.g.length > 3 && x.l.length > 3), `${n}: the first visit is June's two lines, four replies inside the screen with a gain and a cost: ${JSON.stringify(g)}`);
+    ok(g && g.them.slice(-2).join('|') === W[0] + '|' + W[1] && g.rep.length === 4 && g.rep[0].t === why && g.rep.every((x) => x.in) && g.rep.slice(1, 3).every((x) => x.g.length > 3 && x.l.length > 3), `${n}: the first visit is June's two lines, four replies inside the screen, the trade and the meal with a gain and a cost: ${JSON.stringify(g)}`);
     ok(g && g.rep[1].all.includes(grey), `${n}: the trade says of the tins "${grey}": ${g && g.rep[1].all}`);
     if (n === 'phone') await p.screenshot({ path: path.join(out, 'scene_june.png') }); if (n === 'phoneN') await p.screenshot({ path: path.join(out, 'scene_june_small.png') });
     await p.click('#eventModal .txO[data-i="0"]'); await p.waitForTimeout(1200); await waitO(p, 3); g = await box(p);

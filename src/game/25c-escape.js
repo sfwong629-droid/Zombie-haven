@@ -1,0 +1,46 @@
+/* ---------------- 24 Dec: the escape is played, not only watched (Sik Fai, on the plan "A new first 10 minutes": "Yes, build both parts") ----------------
+   Two pieces of play inside the opening's scenes, which keep their order and their words. A shot with play: fn runs fn(C) when its turn comes; that returns a step(dt),
+   called every frame until it answers false. No letterbox bars meanwhile (#cutBox.play). Skip works all along.
+   - scHold: the camp's gap. Tap a zombie and Marcus and Lena go for it while Amy and Ben grab the packs. It ends when the packs are ready and cannot be lost;
+     nobody has to tap (the two hit whatever comes close).
+   - scSearch: the Route 9 truck. Two bats and two jackets, one tap gives them to Marcus and Lena (by itself after SC_WAIT). They keep them in the town (S.escG; S.truck is Greenwater's rescue truck).
+   Check: tools/qa/escape_check.js */
+const SC_HOLD = { secs: 24, per: .05, posts: { Marcus: [34.3, 4.5], Lena: [34.5, 3.4] }, line: 34.9, car: 35.7, spd: .0085, hits: 3, max: 9, every: 2300 }, SC_WAIT = 25000;
+/* Skip moves down to the thumb when a played piece starts: whoever was tapping the talk along must not hit it by accident. It takes nothing for the first 1.5 s, nor while that tapping goes on */
+let scQuiet = 0; const scSkipHeld = () => { const now = performance.now(); if (!S.cut || !document.querySelector('#cutBox.play') || now >= scQuiet) return false; scQuiet = Math.max(scQuiet, now + 700); return true; };
+const scPlayUi = (html) => { const box = document.getElementById('cutBox'); if (!box) return null; scQuiet = performance.now() + 1500; box.querySelectorAll('.ocNote').forEach((e) => e.remove()); box.classList.add('play'); const e = document.createElement('div'); e.className = 'scPl'; e.innerHTML = html; box.appendChild(e); return e; };
+function scPlayOff() { const box = document.getElementById('cutBox'); if (box) { box.classList.remove('play'); box.querySelectorAll('.scPl').forEach((e) => e.remove()); } }
+const scHcard = (who, t, b) => `<div class="scHc"><div class="lsTop">${hvFace(who, 34)}<span class="lsAsk">${who}: ${esc(t)}</span></div><b class="scDo">${esc(b)}</b></div>`;
+function scHold(C) {
+  const el = scPlayUi(scHcard('Marcus', 'Hold them at the gap! Amy and Ben need a minute.', 'Tap a zombie: Marcus and Lena go for it') + '<i class="scRing"></i><div class="scPk">Packs ready<span><i></i></span></div>'), H = { t: 0, next: 0, made: 0, kills: 0, led: 0, taps: 0, tgt: null }; C.hold = H;
+  const two = ['Marcus', 'Lena'].map((n) => ({ q: sceneWho(n), post: { x: SC_HOLD.posts[n][0], y: SC_HOLD.posts[n][1] }, cd: 0, hit: 0, z: null }));
+  const live = () => C.zs.filter((z) => z.hp > 0), at = (z) => { try { const p = ZH3D.screenOf(z.w.x, z.w.y, .6); const r = cv.getBoundingClientRect(); return p && { x: r.left + p.x * r.width, y: r.top + p.y * r.height, on: p.x > .06 && p.x < .94 && p.y > .05 && p.y < .95 }; } catch (e) { return null; } };
+  const add = (x, y) => { scWalkers(C, [[x, y]]); const z = C.zs[C.zs.length - 1]; z.hits = SC_HOLD.hits; z.lane = y; z.spd = SC_HOLD.spd * (1 + (H.made % 3) * .12); H.made++; };
+  [[36, 5.2], [37, 2.9], [38.1, 5.25]].forEach(([x, y]) => add(x, y));
+  if (el) el.addEventListener('pointerdown', (e) => { let best = null, bd = 74; for (const z of live()) { const p = at(z); if (!p) continue; const d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; best = z; } } if (best) { H.tgt = best; H.taps++; SFX('click'); } });
+  /* the green wreck stands in the road from x 35 on, between y 3.3 and 4.8: whoever changes sides goes round its nose */
+  const round = (a, to) => { const m = Math.abs(to.y - a.y) > .4; if (m && a.x > 35.05) return { x: 34.95, y: a.y }; if (m && to.x > 35.05) return { x: 34.95, y: to.y }; return to.x > 35.05 && to.y > 3.3 && to.y < 4.8 ? { x: 35.05, y: to.y } : to; };
+  const strike = (F, z) => { z.hits--; z.hitT = 9; z.w.x += .12; SFX('hit'); if (z.hits > 0) return; z.hp = 0; H.kills++; if (H.tgt === z) { H.tgt = null; H.led++; } };   /* led: the ones the player sent them at; each brings the packs nearer */
+  return (dt) => {
+    H.t += dt; const L = live(), k = Math.min(1, H.t / 1000 / SC_HOLD.secs + H.led * SC_HOLD.per);
+    if (H.t > H.next + SC_HOLD.every && L.length < 5 && H.made < SC_HOLD.max) { H.next = H.t; add(39.6, H.made % 2 ? 2.9 : 5.25); }
+    for (const z of L) { const near = two.map((F) => F.q).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w))[0], d = dist(near.w, z.w); z.pv = { ...z.w };
+      if (d < .75 || z.w.x <= SC_HOLD.line) { z.moving = false; z.mode = 'zattack'; z.target = near; } else { z.mode = 'zchase'; z.moving = true; const to = d < 2 && z.w.x <= SC_HOLD.car ? round(z.w, near.w) : z.w.x > SC_HOLD.car ? { x: SC_HOLD.car - .1, y: z.lane } : { x: SC_HOLD.line, y: z.lane > 4 ? 4.5 : 3.4 }; stepToward(z, to, z.spd * dt / 16.67); } }
+    for (const F of two) { const q = F.q; q.pv = { ...q.w }; F.cd -= dt;
+      if (F.hit > 0 && (F.hit -= dt) <= 0 && F.z && F.z.hp > 0 && dist(q.w, F.z.w) < 1.2) strike(F, F.z);
+      let z = H.tgt && H.tgt.hp > 0 ? H.tgt : null; if (!z || z.w.x > 36.4) z = L.filter((o) => o.hp > 0 && dist(o.w, F.post) < 1.7).sort((a, b) => dist(a.w, q.w) - dist(b.w, q.w))[0] || z;   /* the one you picked is still far off: whoever is near first */
+      const go = z ? { x: Math.min(SC_HOLD.car, z.w.x - .55), y: z.w.y + (F === two[0] ? .22 : -.22) } : F.post, to = round(q.w, go), d = Math.hypot(to.x - q.w.x, to.y - q.w.y);
+      if (d > .12 && !(z && dist(q.w, z.w) < .8)) { if (F.cd <= 250) { q.mode = 'cutRun'; q.target = null; q.faceW = null; stepToward(q, round(q.w, go), SC_RUN * 1.15 * dt / 16.67); } }
+      else { q.moving = false; if (z && dist(q.w, z.w) < 1.2) { q.target = z; q.mode = 'attack'; if (F.cd <= 0) { F.cd = H.tgt === z ? 480 : 950; F.hit = 240; F.z = z; } } else { q.mode = 'cutIdle'; q.target = null; q.faceW = { x: 40, y: q.w.y }; } } }
+    if (el) { el.querySelector('.scPk span i').style.width = Math.round(k * 100) + '%'; const r = el.querySelector('.scRing'), z = H.tgt || L.filter((o) => o.hp > 0 && (at(o) || {}).on).sort((a, b) => a.w.x - b.w.x)[0], p0 = z && at(z), p = p0 && p0.on ? p0 : null; r.style.display = p ? '' : 'none'; r.classList.toggle('set', !!H.tgt); if (p) { r.style.left = p.x + 'px'; r.style.top = p.y + 'px'; }
+      const w = H.kills ? `${H.kills} down. Keep them off the packs` : 'Tap a zombie: Marcus and Lena go for it', b = el.querySelector('.scDo'); if (b.textContent !== w) b.textContent = w; }
+    if (k < 1) return true; for (const F of two) { F.q.target = null; F.q.mode = 'cutIdle'; F.q.moving = false; } scPlayOff(); return false;
+  };
+}
+function truckGive() { if (S.escG) return; S.escG = 1; lesGearGift(); for (const n of ['Marcus', 'Lena']) { const q = sceneWho(n); if (q) for (const id of ['bat', 'jacket']) if ((S.inv || {})[id]) equip(q, id); } SFX('reward'); }
+function scSearch() {
+  const ic = (id) => (window.ZHItemIcons && ZHItemIcons.has(id) ? ZHItemIcons.svg(id, 46) : ''), row = (id, n, v) => `<div class="scIt"><span>${ic(id)}</span><b>${n}</b><small>${v}</small></div>`; let t = 0, done = 0;
+  const el = scPlayUi(`<div class="scTr"><h3>In the truck</h3>${row('bat', '2 Baseball Bats', 'ATK ' + ITEMS.bat.atk)}${row('jacket', '2 Work Jackets', 'DEF ' + ITEMS.jacket.def)}<button class="scGo" id="scGive">Give them to Marcus and Lena</button></div>`); SFX('event');
+  const give = () => { if (done) return; done = 1; truckGive(); if (el) el.remove(); }; if (el) el.querySelector('#scGive').onclick = (e) => { e.stopPropagation(); give(); };
+  return (dt) => { t += dt; if (!done && (!el || t > SC_WAIT)) give(); if (!done) return true; scPlayOff(); return false; };
+}

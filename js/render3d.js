@@ -2952,6 +2952,23 @@ function dennyLook(a) {
   a.dennyParts = []; for (const [bn, g] of parts) { const b = boneOf(a, bn); if (b) a.dennyParts.push(attachTo(a, b, g)); }
   a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.scale.copy(keep[2]); a.o.updateMatrixWorld(true);
 }
+/* 24 Dec, the boss that comes back (src/game/10m-comes-back.js): what the last fight left in it. Once away: a stitched cut over the face and an arrow in the shoulder;
+   twice: a length of rebar through the back; three times or more: a second arrow and a rope still tied round it. Fixed to the bones as Denny's things are (dennyLook). */
+function nemLook(a, n) {
+  if (a.nemN === n || !MALE || !MALE.v2) return; const keep = [a.o.position.clone(), a.o.rotation.clone(), a.o.scale.clone()]; a.o.position.set(0, 0, 0); a.o.rotation.set(0, 0, 0); a.o.scale.set(1, 1, 1); a.o.updateMatrixWorld(true);
+  const back = () => { a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.scale.copy(keep[2]); a.o.updateMatrixWorld(true); }, f = headFit(a), p = bonePos(a, 'pelvis'), nk = bonePos(a, 'neck'); if (!f || !p || !nk) return back(); a.nemN = n;
+  const r = f.r, parts = [], K = 'nm_' + ((a.src && a.src.zkey) || 'z') + '_', mesh = (geo, c, hull = .006) => { const m = new THREE.Mesh(geo, toon(c)); if (hull) addHull(m, hull); return m; };
+  const arrow = (x, y, z, rx, rz) => { const g = new THREE.Group(), L = r * 2.1, sh = mesh(new THREE.CylinderGeometry(r * .07, r * .07, L, 6), '#a9793f'); sh.position.y = L / 2 - r * .4; g.add(sh);
+    for (const t of [0, Math.PI / 2]) { const v = mesh(new THREE.BoxGeometry(r * .42, r * .5, r * .04), '#e0523f', .004); v.position.y = L - r * .55; v.rotation.y = t; g.add(v); } g.rotation.set(rx, 0, rz); g.position.set(x, y, z); const h = new THREE.Group(); h.add(g); return h; };
+  { const g = new THREE.Group(), y0 = f.hb + (f.top - f.hb) * .5, fz = f.front + r * .02, cut = mesh(new THREE.BoxGeometry(r * .12, r * 1.05, r * .1), '#b3202a', 0); cut.position.set(f.x + r * .34, y0, fz - r * .1); cut.rotation.z = -.35; g.add(cut);
+    for (let i = -1; i <= 1; i++) { const st = mesh(new THREE.BoxGeometry(r * .42, r * .07, r * .12), '#1d1a18', 0); st.position.set(f.x + r * .34 + i * r * .11, y0 + i * r * .3, fz - r * .08); st.rotation.z = -.35; g.add(st); } parts.push(['head', g]); }
+  const yc = p.y + (nk.y - p.y) * .72, t = sliceFit(a, K + 'chest', (v) => Math.abs(v.y - yc) < r * .14 && Math.abs(v.x - p.x) < f.hw * 1.6);
+  if (t) { parts.push(['chest', arrow(t.cx + (t.x1 - t.x0) * .3, yc + r * .5, t.cz - r * .1, -.5, -.55)]);
+    if (n >= 2) { const g = new THREE.Group(), L = (t.z1 - t.z0) + r * 2.6, bar = mesh(new THREE.CylinderGeometry(r * .1, r * .1, L, 7), '#8d8f94'); bar.rotation.x = Math.PI / 2 - .3; bar.position.set(t.cx - (t.x1 - t.x0) * .2, yc - r * .1, t.cz); g.add(bar); parts.push(['chest', g]); }
+    if (n >= 3) { parts.push(['chest', arrow(t.cx - (t.x1 - t.x0) * .34, yc + r * .4, t.cz - r * .1, -.75, .4)]); const yw = p.y + (nk.y - p.y) * .3, w = sliceFit(a, K + 'waist', (v) => Math.abs(v.y - yw) < r * .12 && Math.abs(v.x - p.x) < f.hw * 1.6);
+      if (w) { const g = new THREE.Group(); for (const dy of [-.1, .12]) { const rp = mesh(new THREE.TorusGeometry(1, .06, 6, 26), '#d9c08a', 0); rp.rotation.x = Math.PI / 2; rp.scale.set((w.x1 - w.x0) * .54, (w.z1 - w.z0) * .56, r); rp.position.set(w.cx, yw + dy * r, w.cz); g.add(rp); } parts.push(['pelvis', g]); } } }
+  for (const [bn, g] of parts) { const b = boneOf(a, bn); if (b) attachTo(a, b, g); } back();
+}
 function setAccessory(a, id) {   // add / swap the accessory pieces
   { const od = a.outKey && OUTFIT3D[a.outKey]; if (od && ((id === 'gloves' && od.gloves) || (id === 'shoes' && od.boots))) id = null; }   /* 3D.509 */
   if (a.accId === (id || null)) return; for (const g of a.accParts || []) g.parent && g.parent.remove(g); a.accParts = []; a.accId = id || null;   /* 3D.176 bug A1: this list was called a.acc, the same name as the animation clock in tickMixer; it turned the clock into text, and anyone off screen at that moment (or wearing an accessory) never animated again */ if (!id || !MALE || !MALE.v2) return;
@@ -3545,6 +3562,7 @@ function syncZombies(dt, vis) {
     if (!a && MALE.v2 && zWaiting(z)) continue;   /* 3D.126 its model is still loading: it appears a moment later */
     if (!a) { a = newZed(z); zeds.set(z, a); }
     if (z.denny && !a.dennyOn) dennyLook(a);   /* 3D.560 */
+    if (z.nem && a.nemN !== z.nem) nemLook(a, z.nem);   /* the boss that comes back: its marks */
     const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : ((z.mode === 'zbash' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */
@@ -3659,7 +3677,7 @@ function syncBodies(dt) {
     if (P) for (const b of P.t) keep.add(b.i);
     for (const [i, a] of bodyA) if (!keep.has(i)) { bodyA.delete(i); if (dead.has(a)) { a.stay = false; continue; } lieDrop(a); if (a.at !== 'cart' && a.at !== 'pile') lieUp(a, 0); }
   }
-  cartN = 0; const onCart = (L, c) => L.forEach((b, k) => { let a = bodyA.get(b.i); if (a && dead.has(a)) { dead.delete(a); lieDown(a); } a = a || need(b); if (!a) return; cartN++; a.at = 'cart'; const side = (k % 2 ? 1 : -1) * .09, lay = k >> 1; if (a.cx === c.position.x && a.cz === c.position.z && a.ck === k && a.cy === c.rotation.y) return; a.cx = c.position.x; a.cz = c.position.z; a.ck = k; a.cy = c.rotation.y;
+  cartN = 0; const onCart = (L, c) => L.forEach((b, k) => { let a = bodyA.get(b.i); if (a && dead.has(a)) { dead.delete(a); if (a.cur) { a.mixer.update(.2); a.cur.time = a.cur.getClip().duration; a.mixer.update(0); }   /* bug hunt, 25 Dec (a new player: two grey zombies standing still that nobody could attack): a body taken up while it was still falling was frozen on its feet; at 3x a search is over in .6 s, and the second body of a pair is not waited for at all. The fall is played to its end first (as bodyMake does) */ lieDown(a); } a = a || need(b); if (!a) return; cartN++; a.at = 'cart'; const side = (k % 2 ? 1 : -1) * .09, lay = k >> 1; if (a.cx === c.position.x && a.cz === c.position.z && a.ck === k && a.cy === c.rotation.y) return; a.cx = c.position.x; a.cz = c.position.z; a.ck = k; a.cy = c.rotation.y;
     const cs = Math.cos(c.rotation.y), sn = Math.sin(c.rotation.y); bodyPut(a, c.position.x + side * cs, c.position.y + .33 + lay * .13, c.position.z - side * sn, c.rotation.y + (k % 2 ? Math.PI : 0) + ((b.i * 7) % 5 - 2) * .06); });
   for (const s of S.sv) { const L = s.clL; if (!L || !L.length) continue; const pa = people.get(s), c = pa && pa.cart; if (c && c.visible) onCart(L, c); }
   /* a cart left standing by someone pulled away: where they let go of it, with its load */
@@ -4985,7 +5003,7 @@ function snapActor0(s, o, standIn) {   // o: { clip, t, half, dy, yaw, W, H, key
     pRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!pRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; pRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
   const R = pRig.rts[rk], a = o.zt ? ((MALE.v2 && (zombieOwn(o.zt) || zombieV2(o.zt, false, 0))) || zStandBy(o.zt, 0)) : (s.id && MALE.v2 && FEMALE3D && isFemale(s) ? newPerson(s) : new Actor(MALE, jobMaterial(s.job, o.face || 'neutral', s.id ? lookOf(s) : null), false, null)); if (!o.zt && s.id) founderHead(a, s); if (!o.zt) { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; addHat(a, shape ? HAT_SHAPE[shape] : s.job, !!shape); } if (!o.zt && !o.plain) { setClothing(a, s); setAccessory(a, s.eq && s.eq.acc); setHair(a, s); }   /* 3D.28: the equipped hat shows in the picture */ scene.remove(a.o); scene.remove(a.sh); pRig.sc.add(a.o);
-  a.setWeapon(o.zt ? null : model); a.setArmor(o.zt ? false : arm); a.play(o.clip ? o.clip(cls) : cls === 'gun' ? 'gun_hold_idle' : cls ? 'melee_hold_idle' : 'idle'); a.mixer.update(o.t ?? .35); levelHead(a); a.hands(); a.o.rotation.y = o.yaw ?? -.5; if (o.bend) { const B = {}; a.o.traverse((n) => { if (n.isBone) B[n.name] = n; }); o.bend(B); } a.o.updateMatrixWorld(true);
+  if (o.nem) nemLook(a, o.nem); a.setWeapon(o.zt ? null : model); a.setArmor(o.zt ? false : arm); a.play(o.clip ? o.clip(cls) : cls === 'gun' ? 'gun_hold_idle' : cls ? 'melee_hold_idle' : 'idle'); a.mixer.update(o.t ?? .35); levelHead(a); a.hands(); a.o.rotation.y = o.yaw ?? -.5; if (o.bend) { const B = {}; a.o.traverse((n) => { if (n.isBone) B[n.name] = n; }); o.bend(B); } a.o.updateMatrixWorld(true);
   let head = null; a.o.traverse((n) => { if (n.isBone && n.name === 'head') head = n; }); const hp = new THREE.Vector3(); head.getWorldPosition(hp);
   const c = pRig.cam, hh = o.half, hw = hh * W / H, tgt = new THREE.Vector3(0, o.dy === undefined ? hp.y - .03 + (a.fhKey ? .035 : 0) : o.dy, 0);   /* 3D.534 a founder's head sits 3.5 cm higher: the portrait frames the face as before */ if (o.dy === undefined) { tgt.x = hp.x; tgt.z = hp.z; }
   c.left = -hw; c.right = hw; c.top = hh; c.bottom = -hh; c.updateProjectionMatrix(); c.position.copy(tgt).add(new THREE.Vector3(0, o.elev ?? .25, 5)); c.lookAt(tgt);
@@ -5132,7 +5150,7 @@ const figureOf = (s, pose = 'wave') => snapActor(s, { key: 'fig_' + pose, half: 
 const zClipOf = (zt, run) => { const k = (ZVAR[zt] || [zt]).find((q) => ZSRC[q]), g = k && ZSRC[k], has = (c) => !!(g && g.animations.some((a) => a.name === c)); if (!g) return run ? 'zombie_run' : 'zombie_walk'; if (g.crawl) return 'crawl';
   if (run) return g.runClip || (has('zombie_run') ? 'zombie_run' : g.walkClip || 'zombie_walk'); return g.walkClip || (has('zombie_walk') ? 'zombie_walk' : has('bloated_walk') ? 'bloated_walk' : has('walk') ? 'walk' : 'zombie_walk'); };
 const bossModel = (bk) => ZBOSS[bk] || 'mutant';
-const zombieFigure = (zt, k = 0, run = false) => snapActor({}, { zt, key: 'zfig_' + zt + (run ? 'r' : 'w') + k, clip: () => zClipOf(zt, run), t: k ? .62 : .18, yaw: -1.05, half: .82, dy: .66, W: 192, H: 256 });
+const zombieFigure = (zt, k = 0, run = false, nem = 0) => snapActor({}, { zt, nem, key: 'zfig_' + zt + (run ? 'r' : 'w') + k + (nem ? 'n' + nem : ''), clip: () => zClipOf(zt, run), t: k ? .62 : .18, yaw: -1.05, half: .82, dy: .66, W: 192, H: 256 });
 // 3D.102 Field Note picture of a new zombie: the game's own iso angle (from above, three-quarter turn), standing in the middle of the card
 const zombieIso = (zt) => snapActor({}, { zt, key: 'ziso_' + zt, clip: () => zClipOf(zt, false), t: .18, yaw: -.62, elev: 2.9, half: 1, fit: .86, W: 256, H: 256 });
 /* 3D.178 bug A5: the "New: Raiders" note showed a walker. A raider is a person: drawn in the Toll Kings' kit (red bandana, black vest; owner's pick, 16 Nov) with a bat, from the same angle as the zombie pictures. Until the kit model has loaded, the plain drifter the game draws for a raider with no faction. */
