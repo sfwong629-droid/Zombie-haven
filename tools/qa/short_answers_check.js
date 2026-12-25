@@ -33,11 +33,22 @@ async function size(b, [n, w, h]) {
       const ended = await p.waitForFunction(() => { const m = document.getElementById('eventModal'); return m.querySelector('.txOk') ? 'ok' : !m.innerHTML ? 'shut' : ''; }, null, { timeout: 30000 }).then((x) => x.jsonValue());
       const L = await p.evaluate(() => [...document.querySelectorAll('.txFelt')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
       if (!off && !(k === 'june' && !i)) { const d = now.att - was.att, want = (d || (now.ally && !was.ally) ? 1 : 0) + (Math.abs(now.sat) >= 1 ? 1 : 0), dirOk = !d || (now.ally && !was.ally) || L.some((x) => x.includes(d > 0 ? 'more' : 'less') && x.startsWith(d > 0 ? '▲ They' : '▼ They'));
-        ok(L.length === want && dirOk && (ended === 'ok' || !want), `${n} ${k} answer ${i + 1}: feeling ${d}, people ${Math.round(now.sat)}: ${JSON.stringify(L)}`);
+        ok(!(await p.evaluate(() => [...document.querySelectorAll('.txFelt')].some((x) => x.offsetHeight > 36 || x.scrollWidth > x.clientWidth + 1))) && L.length === want && dirOk && (ended === 'ok' || !want), `${n} ${k} answer ${i + 1}: feeling ${d}, people ${Math.round(now.sat)}: ${JSON.stringify(L)}`);
         const dbl = await p.evaluate(() => [...document.querySelectorAll('.txGain')].map((x) => x.textContent).filter((t) => /likes? you|trusts? you|pleased|\+mood|less happy/i.test(t))); ok(!dbl.length, `${n} ${k} answer ${i + 1}: said once ${dbl}`); }
       if ((k === 'toll1' && i === 1) || (k === 'helix2' && i === 1)) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(out, `answers_${n}_${k}_after.png`), timeout: 200000 }); }
       if (ended === 'ok') await p.evaluate(() => document.querySelector('.txOk').click()); await p.waitForTimeout(200);
 await shut(); } }
+  if (!process.env.ASK) { /* what an answer promises is true (the auditor, 25 Dec) */
+    const txt = () => p.evaluate(() => [...document.querySelectorAll('.txRep .txO')].map((x) => [x.innerText.replace(/\s+/g, ' ').trim(), x.disabled]));
+    const with_ = async (k, js) => { await shut(); await p.evaluate(js); await ask(k); const r = await txt(); await shut(); return r; };
+    let r = await with_('quar2high', () => { for (const q of ZH.S.sv) { q.hp = q.max; q.wounded = false; } }); ok(!/treat/.test(r[0][0]), `${n} inspection, nobody hurt: ${r[0][0]}`);
+    r = await with_('quar2high', () => { const q = ZH.S.sv[0]; q.hp = q.max; q.wounded = true; }); ok(/treat your worst case/.test(r[0][0]), `${n} inspection, one hurt: ${r[0][0]}`); await p.evaluate(() => { ZH.S.sv[0].wounded = false; });
+    r = await with_('toll1', () => { ZH.fac('toll').defied = 0; ZH.fac('toll').leaderDue = false; }); ok(!/leader/.test(r[1][0]), `${n} toll, first refusal: ${r[1][0]}`);
+    r = await with_('toll1', () => { ZH.fac('toll').defied = 1; ZH.fac('toll').leaderDue = false; }); ok(/Their leader comes next/.test(r[1][0]), `${n} toll, second refusal: ${r[1][0]}`);
+    await shut(); await p.evaluate(() => { ZH.S.food = 1; ZH.juneFirst(); }); await p.waitForFunction(() => document.querySelectorAll('.txRep .txO').length === 4, null, { timeout: 30000 }); r = await txt(); ok(r[1][1] && r[2][1] && !r[0][1] && !r[3][1] && /short 5/.test(r[1][0]) && /short 4/.test(r[2][0]), `${n} June, one fresh food: ${JSON.stringify(r)}`); await shut();
+    const room = await p.evaluate(() => ZH.newRoom()); r = await with_('quar3', () => {}); ok(room > 0 ? /A soldier joins/.test(r[0][0]) : /No room for their soldier/.test(r[0][0]) && !/joins/.test(r[0][0]), `${n} Safe Zone, room for ${room}: ${r[0][0]}`);
+    r = await with_('quar3', () => { let i = 0; while (ZH.newRoom() > 0 && i++ < 60) ZH.S.sv.push({ ...ZH.S.sv[0], id: 'x' + i, w: { ...ZH.S.sv[0].w } }); }); ok(await p.evaluate(() => ZH.newRoom()) <= 0 && /No room for their soldier/.test(r[0][0]) && !/joins/.test(r[0][0]), `${n} Safe Zone, town full: ${r[0][0]}`);
+  }
   ok(!p.errs.length, `${n}: no page errors ${p.errs.slice(0, 3)}`); await p.close(); }
 (async () => { const b = await Q.launch(); for (const s of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneL', 430, 932]]) if (!process.env.ONE || process.env.ONE === s[0]) await size(b, s);
   await b.close(); console.log(bad ? `short_answers_check: ${bad} FAILED` : 'short_answers_check: PASS'); process.exit(bad ? 1 : 0); })().catch((e) => { console.error(e); process.exit(1); });
