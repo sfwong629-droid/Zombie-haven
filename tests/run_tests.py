@@ -109,7 +109,7 @@ async def t_bossnight(br, port, t):   # owner, 25 Dec ("Yes, build it"): the bos
       /* they go after him while he carries it, and get it back */
       for(const q of S.sv){q.max=100;q.hp=100;q.mode='free';}const g=S.sv.find(q=>['Guard','Police Officer','Soldier'].includes(q.job))||S.sv[0];g.job='Guard';g.w={x:z.w.x+1,y:z.w.y};g.target=null;S.day=31;
       for(let i=0;i<40&&!o.chased;i++){ZH.step(10);o.chased=S.sv.some(q=>q.target===z);}
-      const f1=S.food;S.bossKills=S.bossKills||0;z.hp=0;ZH.step(3);o.back=S.food-f1;
+      const f1=S.food;S.bossKills=S.bossKills||0;S.day=31;S.hour=6;S.nightLog={day:30,kills:0,dmg:0,ids:S.sv.map(q=>q.id),fallen:0,st:{food:S.food,water:0,wood:0,mat:0},h:[],bn:{k:'raid',nm:'The Boss',food:50,mat:30}};let ev=null;const words=()=>ZH.bnWords(ev.bn);ev=S.nightLog;ZH.morningCard();o.w0=words();z.hp=0;ZH.step(3);o.back=S.food-f1;o.w1=words();
       return o}""")
     print('      bossnight:', a, r)
     t.ok(a['held'] and a['left'] > 0, 'he stops on the road with more of his horde still to send')
@@ -118,6 +118,7 @@ async def t_bossnight(br, port, t):   # owner, 25 Dec ("Yes, build it"): the bos
     t.ok(r['raid'] and r['loot'] and abs(r['loot']['food'] - r['food'][0] * .1) <= 1.5 and abs(r['loot']['mat'] - r['mat'][0] * .1) <= 1.5, f"left alone at a store until 05:00 he takes a tenth of the food and scrap: {r['loot']}")
     t.ok(r['mode'] == 'zleave' and r['on'] is not None, 'and he leaves with it')
     t.ok(r['chased'] and r['back'] >= r['loot']['food'] - 2, f"the fighters go after him, and the food is back when he falls: {r['chased']}, {r['back']}")
+    t.ok('getting away' in r['w0'] and 'the stores are back' in r['w1'], f"the morning report follows what happened: {r['w0']} -> {r['w1']}")
     t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
 
 async def t_bossleaves(br, port, t):   # 25 Dec (audit): a limping boss counted as stuck at dawn and was gone in plain sight, with the food; he walks all the way out now

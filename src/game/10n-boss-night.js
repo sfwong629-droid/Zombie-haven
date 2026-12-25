@@ -91,8 +91,8 @@ function bnWalkOff(z, d) {   /* zai0, 'zleave': he walks all the way to the edge
   zMarchStep(z, z.leaveTo, d.chase * (z.loot ? BN.stride : BN.flee) * (isNight() ? 1 : 1 / DAY_SLOW)); return true;   /* daylight does not hold a leaving boss back: at half speed and limping he was in town till the evening */
 }
 function bnFell(z) {   /* bossDown: he drops what he was carrying off, and the morning report says so */
-  if (!z.lead) return; if (z.loot) { S.food += z.loot.food; S.mat += z.loot.mat; if (z.loot.food) flow('food', 'The boss', z.loot.food); if (z.loot.mat) flow('mat', 'The boss', z.loot.mat); floats.push({ w: { ...z.w }, t: 'the stores are back', col: '#C6FF4D', a: 120, big: true }); z.loot = null; }
-  if (S.nightLog) S.nightLog.bn = { k: 'dead', nm: bnName(z) };
+  if (!z.lead) return; const back = !!(z.loot && (z.loot.food || z.loot.mat)); if (back) logEvent(`${bnName(z)} is dead. ${z.loot.food} food and ${z.loot.mat} scrap are back in the stores.`, 'important'); if (z.loot) { S.food += z.loot.food; S.mat += z.loot.mat; if (z.loot.food) flow('food', 'The boss', z.loot.food); if (z.loot.mat) flow('mat', 'The boss', z.loot.mat); floats.push({ w: { ...z.w }, t: 'the stores are back', col: '#C6FF4D', a: 120, big: true }); z.loot = null; }
+  const L = S.nightLog || (bnLast && S.day - bnLast.day <= 1 ? bnLast : null); if (L) L.bn = { k: 'dead', nm: bnName(z), back };
 }
 function bnStep(z) {   /* zai: on the road he only walks to his spot and stands there; on the way to the stores only somebody who fights him stops him */
   if (z.say && tick % 20 === 0) { if (tick > z.say.t) z.say = null; else bnSay(z, z.say.line); }
@@ -104,4 +104,6 @@ function bnStep(z) {   /* zai: on the road he only walks to his spot and stands 
   if (!z.held) { z.mode = 'zmarch'; const r = dist(z.w, z.hold) < .3 ? 'arrived' : followPath(z, z.hold, zombieTypes.walker.chase * .8 * BN.pace); if (r === 'arrived' || (r === 'fail' && (z.lost = (z.lost || 0) + 1) > 5)) z.held = 1; else return true; }
   z.mode = 'zhold'; z.moving = false; z.faceB = townCentre(); return true;
 }
-const bnRow = (row, L) => { const N = L.bn; return !N ? '' : N.k === 'dead' ? row('☠', esc(N.nm) + ' is dead', '', '', 'good') : row('☠', `${esc(N.nm)} got to the stores`, [N.food && `−${N.food} food`, N.mat && `−${N.mat} scrap`].filter(Boolean).join(' ') || 'nothing to take', '', 'bad'); };
+let bnLast = null;   /* last night's log, kept after the morning report took it */
+const bnWords = (N) => `${esc(N.nm)} ${N.k === 'dead' ? (N.back ? 'is dead, the stores are back' : 'is dead') : S.z.some((z) => z.lead && z.loot && z.hp > 0) ? 'is getting away with your stores' : 'robbed the stores'}`;
+const bnRow = (row, L) => { const N = L.bn; return !N ? '' : N.k === 'dead' ? row('☠', bnWords(N), '', '', 'good') : row('☠', bnWords(N), [N.food && `−${N.food} food`, N.mat && `−${N.mat} scrap`].filter(Boolean).join(' ') || 'nothing to take', '', 'bad'); };
