@@ -1,5 +1,5 @@
 // tools/qa/item_art_check.js — Planning chat, 3D.503 (W296; owner, 13 Dec, 13:07: "the items picture is okay"):
-// every one of the 75 items opens its page with its own picture, assets/items/art/<id>.webp, loaded (22 made in ChatGPT, 53 by tools/art/item_art3d.py on 25 Dec).
+// every one of the 75 items opens its page with its own picture, assets/items/art/<id>.webp, loaded (18 made in ChatGPT, 56 by tools/art/item_iso.py and the shotgun on 25 Dec).
 // At three phone sizes, phone look. Pictures: runs/ui_samples/itemart_<id>_<size>.png; sheet (phone size) runs/ui_samples/itemart_built_sheet.png.
 const Q = require('./lib'); const path = require('path'); const out = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };

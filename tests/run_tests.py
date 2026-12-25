@@ -92,6 +92,61 @@ async def t_storylevels(br, port, t):   # 24 Dec, the longer game, step 1: the a
     t.ok(r['ring'] and not r['road'], f'and his call rings from there: {r}')
     t.ok(not errs and not e2, f'no page errors: {(errs + e2)[:2]}'); await ctx.close()
 
+async def t_bossnight(br, port, t):   # owner, 25 Dec ("Yes, build it"): the boss waits on the road, comes himself, raids the stores or leaves at dawn (10n-boss-night.js). The horde's side of it: tools/qa/boss_last_check.js
+    js = """()=>{const S=ZH.S,o={};S.z.length=0;S.bossOn=null;S.vanguard=null;S.calmUntil=0;S.lvl=8;S.day=30;S.nextBoss=30;S.hour=21;S.grace=S.graceUntil=0;S.nextRaid=1e9;S.food=500;S.mat=300;
+      for(const q of S.sv){q.max=q.hp=99999;q.mode='away';}ZH.eventSchedule();const z=S.z.find(q=>q.type==='boss');for(let i=0;i<600&&!z.held;i++){ZH.step(20);S.hour=21;}
+      ZH.step(60);S.hour=21;o.held=!!z.held;o.left=S.vanguard.left;o.pos=[z.w.x,z.w.y];ZH.saveGame();return o}"""
+    ctx, pg, errs = await open_game(br, port, 'bossnight1'); await close_popups(pg); a = await pg.evaluate(js)
+    save = await pg.evaluate("()=>localStorage.getItem('zombieHavenR1')"); await ctx.close()
+    ctx, pg, errs2 = await open_game(br, port, 'bossnight2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}"); await close_popups(pg)
+    r = await pg.evaluate("""()=>{const S=ZH.S,o={},z=S.z.find(q=>q.type==='boss'&&q.hp>0);if(!z)return{gone:true};for(const q of S.sv)q.mode='away';
+      ZH.step(30);o.held=!!z.held;o.left=S.vanguard&&S.vanguard.left;o.pos=[z.w.x,z.w.y];
+      S.day=31;S.hour=2;ZH.step(2);o.come=!!z.come;o.van=!!S.vanguard;
+      /* left alone by the stores until 05:00 */
+      const st=ZH.world.buildings.find(b=>ZH.DEFS[b.type].fam==='storage'&&!b.burnt)||ZH.world.buildings.find(b=>ZH.DEFS[b.type].role==='hq');S.z=S.z.filter(q=>q===z);z.w.x=st.x+st.w/2;z.w.y=st.y+st.h+.6;z.roarT=0;z.target=null;S.hour=4;
+      let f0,m0;for(let i=0;i<900&&!z.loot;i++){f0=S.food;m0=S.mat;ZH.step(10);if(S.hour<4||S.hour>5)S.hour=5;for(const q of S.sv)q.mode='away';}
+      o.raid=!!z.raid;o.loot=z.loot;o.food=[f0,S.food];o.mat=[m0,S.mat];o.mode=z.mode;o.on=S.bossOn;o.hurt=z.hp<z.max;
+      /* they go after him while he carries it, and get it back */
+      for(const q of S.sv){q.max=100;q.hp=100;q.mode='free';}const g=S.sv.find(q=>['Guard','Police Officer','Soldier'].includes(q.job))||S.sv[0];g.job='Guard';g.w={x:z.w.x+1,y:z.w.y};g.target=null;S.day=31;
+      for(let i=0;i<40&&!o.chased;i++){ZH.step(10);o.chased=S.sv.some(q=>q.target===z);}
+      const f1=S.food;S.bossKills=S.bossKills||0;S.day=31;S.hour=6;S.nightLog={day:30,kills:0,dmg:0,ids:S.sv.map(q=>q.id),fallen:0,st:{food:S.food,water:0,wood:0,mat:0},h:[],bn:{k:'raid',nm:'The Boss',food:50,mat:30}};let ev=null;const words=()=>ZH.bnWords(ev.bn);ev=S.nightLog;ZH.morningCard();o.w0=words();z.hp=0;ZH.step(3);o.back=S.food-f1;o.w1=words();
+      return o}""")
+    print('      bossnight:', a, r)
+    t.ok(a['held'] and a['left'] > 0, 'he stops on the road with more of his horde still to send')
+    t.ok(not r.get('gone') and r['held'] and r['left'] and abs(r['pos'][0] - a['pos'][0]) < .6 and abs(r['pos'][1] - a['pos'][1]) < .6, 'after a reload he still waits where he stood')
+    t.ok(r['come'] and not r['van'], 'at 02:00 he comes himself')
+    t.ok(r['raid'] and r['loot'] and abs(r['loot']['food'] - r['food'][0] * .1) <= 1.5 and abs(r['loot']['mat'] - r['mat'][0] * .1) <= 1.5, f"left alone at a store until 05:00 he takes a tenth of the food and scrap: {r['loot']}")
+    t.ok(r['mode'] == 'zleave' and r['on'] is not None, 'and he leaves with it')
+    t.ok(r['chased'] and r['back'] >= r['loot']['food'] - 2, f"the fighters go after him, and the food is back when he falls: {r['chased']}, {r['back']}")
+    t.ok('escaping' in r['w0'] and 'stores recovered' in r['w1'], f"the morning report follows what happened: {r['w0']} -> {r['w1']}")
+    t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
+
+async def t_bossreport(br, port, t):   # 25 Dec (audit of 3D.692): the report was read twice, so "The story of the night" was gone every morning; a boss who left with nothing was not in it
+    ctx, pg, errs = await open_game(br, port, 'bossreport'); await close_popups(pg)
+    r = await pg.evaluate("""()=>{const S=ZH.S,o={};S.z.length=0;S.crisis=null;S.day=12;
+      const card=(bn)=>{document.getElementById('eventModal').innerHTML='';S.stNight=[{t:'Tess got them all out.',w:3,ids:[S.sv[0].id]}];S.nightLog={day:11,kills:0,dmg:0,ids:S.sv.map(q=>q.id),fallen:(S.fallen||[]).length,st:{food:S.food,water:S.water,wood:S.wood,mat:S.mat},h:[],bn};S.hour=6;ZH.morningCard();const m=document.getElementById('eventModal'),h=m.innerText.replace(/\\s+/g,' ');const b=[...m.querySelectorAll('button')].pop();if(b)b.click();return h;};
+      o.left=card({k:'left',nm:'The Boss'});o.raid=card({k:'raid',nm:'The Boss',food:6,mat:37});o.none=card({k:'raid',nm:'The Boss',food:0,mat:0});{const was=ZH.OPTS.look;ZH.OPTS.look='glass';const m=document.getElementById('eventModal');o.old=card({k:'dead',nm:'The Boss'});
+        ZH.showEventPopup({title:'First',text:'one',buttons:[{label:'OK'}]});S.nightLog={day:11,kills:0,dmg:0,ids:S.sv.map(q=>q.id),fallen:(S.fallen||[]).length,st:{},h:[],bn:{k:'raid',nm:'The Boss',food:6,mat:7}};const N=S.nightLog;S.hour=6;ZH.morningCard();N.bn={k:'dead',nm:'The Boss',back:true};[...m.querySelectorAll('button')].pop().click();o.old2=m.innerText.replace(/\\s+/g,' ');const b=[...m.querySelectorAll('button')].pop();if(b)b.click();ZH.OPTS.look=was;}
+      /* a boss still in town at 06:00 */
+      S.day=30;S.nextBoss=30;S.hour=21;S.lvl=8;S.nextRaid=1e9;S.grace=0;S.graceUntil=0;S.vanguard=null;S.bossOn=null;S.nightLog=null;ZH.nightStart?ZH.nightStart():0;ZH.eventSchedule();const L=S.nightLog;S.day=31;S.hour=6;ZH.eventSchedule();o.dawn=L?L.bn:'no log';{const b=S.z.find(z=>z.type==='boss');S.z=[b];b.hp=b.max;b.loot={food:5,mat:5};b.mode='zleave';b.w={x:-3,y:-3};S.hour=7;for(const q of S.sv){q.hp=q.max;if(['away','down','hospital'].includes(q.mode))q.mode='free';}S.sv[0].job='Guard';o.far=ZH.cmdCan()&&ZH.ftFights().includes(b);}return o}""")
+    print('      bossreport:', r)
+    t.ok(all('Tess got them all out.' in r[k] for k in ('left', 'raid', 'none')), 'the story of the night stands in the report')
+    t.ok(r['far'], 'the fight button and Take command stay with a boss who carries the stores away, out of town too'); t.ok('The Boss left at dawn' in r['left'], 'a boss who left with nothing is in the report'); t.ok('−6' in r['raid'] and '−37' in r['raid'], 'and what one took')
+    t.ok('The Boss is dead' in r['old'] and 'MORNING' in r['old2'] and 'stores recovered' in r['old2'], f"the older look's report too, as things stand when it is shown: {r['old']} / {r['old2']}")
+    t.ok('took nothing' in r['none'], 'or that there was nothing to take'); t.ok(r['dawn'] and r['dawn'] != 'no log' and r['dawn']['k'] == 'left', f"dawn writes it down: {r['dawn']}")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_bossleaves(br, port, t):   # 25 Dec (audit): a limping boss counted as stuck at dawn and was gone in plain sight, with the food; he walks all the way out now
+    ctx, pg, errs = await open_game(br, port, 'bossleaves'); await close_popups(pg)
+    r = await pg.evaluate("""()=>{const S=ZH.S,out=[];for(const loot of [false,true])for(const kind of ['mutant','bloater']){
+      S.z.length=0;S.bossOn=null;S.vanguard=null;S.calmUntil=0;S.lvl=8;S.day=30;S.nextBoss=30;S.hour=21;S.grace=S.graceUntil=0;S.nextRaid=1e9;for(const q of S.sv){q.max=q.hp=99999;q.mode='away';}
+      ZH.eventSchedule();const z=S.z.find(q=>q.type==='boss');z.bk=kind;S.day=31;S.hour=2;ZH.step(2);S.z=S.z.filter(q=>q===z);const B=ZH.Wd.BUILD;z.w.x=(B.x0+B.x1)/2;z.w.y=(B.y0+B.y1)/2;z.path=null;z.lmp=1;z.slow3=1;z.roarT=0;z.target=null;z.mode='zmarch';
+      if(loot)z.loot={food:5,mat:5};S.hour=5;let last=null,to=null,n=0;for(;n<1500&&S.z.includes(z)&&z.hp>0;n++){last={...z.w};ZH.step(10);if(S.hour<6&&n>120)S.hour=6;for(const q of S.sv)q.mode='away';if(z.leaveTo)to=z.leaveTo;}
+      out.push({loot,kind,gone:!S.z.includes(z)||z.hp<=0,left:to?+Math.hypot(last.x-to.x,last.y-to.y).toFixed(1):null,ticks:n*10});}return out}""")
+    print('      bossleaves:', r)
+    t.ok(all(q['gone'] and q['left'] is not None and q['left'] < 1.8 and q['ticks'] < 8000 for q in r), 'limping at dawn, with loot or without, he walks to the edge of the map before he is gone')
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
 async def t_comesback(br, port, t):   # 24 Dec, the longer game, step 1: the boss that comes back (10m-comes-back.js) and the ending screen (17b-ending.js)
     ctx, pg, errs = await open_game(br, port, 'comesback'); await close_popups(pg)
     r = await pg.evaluate("""()=>{const S=ZH.S;S.introOff=true;S.stage=2;S.lvl=12;S.day=80;S.nextBoss=85;window.__clr=()=>{for(let i=0;i<20;i++){const b=[...document.querySelectorAll('#eventModal button')].pop();if(!b)break;b.click()}};
@@ -2256,7 +2311,7 @@ async def t_bestgear(br, port, t):   # 25 Dec: "Give everyone the best gear" in 
     t.ok(r['mask'] == 'gasmask', 'a gas mask put on by hand stays'); t.ok(r['guns'] <= 1 and not r['empty'], f"40 rounds: one rifle at most, and it is full ({r['guns']}, {r['empty']} not full)"); t.ok(r['vest'], 'the one vest goes to a fighter'); t.ok(r['again'] == 0, 'a second look finds nothing to do')
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
-TESTS = [('genload', t_genload), ('bestgear', t_bestgear), ('storylevels', t_storylevels), ('comesback', t_comesback), ('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+TESTS = [('genload', t_genload), ('bestgear', t_bestgear), ('storylevels', t_storylevels), ('bossnight', t_bossnight), ('bossleaves', t_bossleaves), ('bossreport', t_bossreport), ('comesback', t_comesback), ('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
          ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('canwords', t_canwords), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('mothquiet', t_mothquiet), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():

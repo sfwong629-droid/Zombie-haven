@@ -26,7 +26,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     await p.evaluate(() => { ZH.S.day += 3; ZH.S.mat = 5; ZH.showExplore(); if (!document.getElementById('stBuy')) document.querySelector('[data-vm="raid_foundry"]').click();   /* the map keeps the open card, and a second tap closes it */ }); await p.waitForTimeout(400);
     r = await p.evaluate(() => { const x = document.getElementById('stBuy'); return x ? { t: x.innerText, dis: x.disabled } : null; }); ok(r && /^28 scrap/.test(r.t) && r.dis, `${n}: an enemy sees 28 scrap, greyed without the scrap: ${JSON.stringify(r)}`);
     await p.evaluate(() => ZH.showFaction('foundry')); await p.waitForTimeout(400);
-    r = await p.evaluate(() => { const g = document.querySelector('.fcPg'); return g ? { t: g.innerText.replace(/\s+/g, ' '), in: [...g.querySelectorAll('.fcB')].every((x) => { const q = x.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth; }) } : null; });
+    r = await p.evaluate(() => { const g = document.querySelector('.fcPg'); return g ? { t: g.textContent.replace(/\s+/g, ' '), in: [...g.querySelectorAll('.fcB')].every((x) => { const q = x.getBoundingClientRect(); return q.left >= 0 && q.right <= innerWidth; }) } : null; });
     ok(r && /10 scrap/.test(r.t) && /16 scrap/.test(r.t) && /28 scrap/.test(r.t) && r.in, `${n}: the Foundry's page says the three prices: ${JSON.stringify(r).slice(0, 300)}`);
     if (n === 'phone') await p.screenshot({ path: path.join(out, 'foundry_price_page.png') });
     ok(!p.errs.length, `${n}: no page errors: ${p.errs[0]}`); await p.close();
