@@ -503,8 +503,8 @@ function buildGround() {
   groundMesh = new THREE.Mesh(g, groundMat()); groundMesh.receiveShadow = true; scene.add(groundMesh);
   return true;
 }
-const ni = (g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); return n; };
-const merge = (list) => mergeGeometries(list.map(ni));
+const ni = (g, keep) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal' && !(keep && k === 'color')) n.deleteAttribute(k); return n; };
+const merge = (list) => { const keep = list.every((g) => g.attributes.color); return mergeGeometries(list.map((g) => ni(g, keep))); };
 // V3D.8 trees: layered pines, lumpy leaf crowns, bare dead trees; they sway in the wind (vertex shader, phase from position)
 const pineG = merge([0, 1, 2, 3, 4].map((i) => new THREE.ConeGeometry([.95, .8, .64, .48, .3][i], [1.1, 1.0, .9, .8, .7][i], 9).rotateY(i * .41).translate(Math.sin(i * 2.1) * .04, [.75, 1.2, 1.6, 1.98, 2.32][i], Math.cos(i * 1.7) * .04)));
 const pineTrunkG = cyl(.09, .13, .8, 6).translate(0, .4, 0);
@@ -551,21 +551,24 @@ function cardGeometry(cards) {   // cards: [centre(Vector3), normal-for-light(Ve
 }
 const CAM_DIR = new THREE.Vector3(Math.cos(Math.PI / 6) / Math.SQRT2, Math.sin(Math.PI / 6), Math.cos(Math.PI / 6) / Math.SQRT2);
 const BLOBS = [[0, 1.8, 0, .66], [.46, 1.54, .16, .5], [-.42, 1.58, -.2, .48], [.08, 1.46, -.46, .44], [-.12, 2.2, .14, .44], [.3, 2.04, .32, .4], [-.32, 1.44, .36, .4]];
-const crownCardsG = (() => {
-  const R = rng(3), cards = [], ctr = new THREE.Vector3(0, 1.75, 0);
-  for (const [x, y, z, r] of BLOBS) {
-    const n = Math.round(22 * (r / .45) ** 2 * (LOOK2 ? 1.7 : 1));
+function leafBall(blobs, ctr, seed, count, size, round) {   /* round: leaves face all four sides, so it looks full however it is turned */   // leaf cards all round a few balls (a tree's crown, a bush)
+  const R = rng(seed), cards = [];
+  for (const [x, y, z, r] of blobs) {
+    const n = count(r);
     for (let i = 0; i < n; i++) {
       const d = new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1); if (d.lengthSq() < .01) continue; d.normalize();
       const c = new THREE.Vector3(x, y, z).addScaledVector(d, r * (.55 + R() * .4));
-      const face = d.clone().multiplyScalar(.45).addScaledVector(CAM_DIR, .55).normalize();
-      const t1 = new THREE.Vector3(0, 1, 0).cross(face).normalize(), t2 = face.clone().cross(t1).normalize(), a = R() * 6.28, sz = .26 + R() * .14;
+      const face = d.clone().multiplyScalar(.45).addScaledVector(round ? CAM_DIR.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), i * Math.PI / 2) : CAM_DIR, .55).normalize();
+      const t1 = new THREE.Vector3(0, 1, 0).cross(face).normalize(), t2 = face.clone().cross(t1).normalize(), a = R() * 6.28, sz = size + R() * size * .54;
       const ua = t1.clone().multiplyScalar(Math.cos(a)).addScaledVector(t2, Math.sin(a)).multiplyScalar(sz), va = t2.clone().multiplyScalar(Math.cos(a)).addScaledVector(t1, -Math.sin(a)).multiplyScalar(sz);
       cards.push([c, c.clone().sub(ctr).normalize(), ua, va]);
     }
   }
   return cardGeometry(cards);
-})();
+}
+const crownCardsG = leafBall(BLOBS, new THREE.Vector3(0, 1.75, 0), 3, (r) => Math.round(22 * (r / .45) ** 2 * (LOOK2 ? 1.7 : 1)), .26);
+const BUSH = [[0, .24, 0, .27], [.23, .17, .08, .2], [-.2, .16, -.1, .19], [-.02, .15, .22, .17]];
+const bushCardsG = leafBall(BUSH, new THREE.Vector3(0, .08, 0), 11, (r) => Math.round(34 * (r / .2)), .115, true);   /* 25 Dec: bushes have leaves too (they were smooth balls) */
 const crownCoreG = merge(BLOBS.map(([x, y, z, r], i) => (LOOK2 ? lump(r * .66, i, .08) : new THREE.IcosahedronGeometry(r * .62, 0)).translate(x, y, z)));
 const TIERS = [[.75, .98], [1.2, .82], [1.6, .66], [1.98, .5], [2.32, .34]];
 const pineCardsG = (() => {
@@ -621,29 +624,50 @@ function instSway(geo, list, colorFn, th, lo, hi, map) {
   const h = new THREE.InstancedMesh(geo, hm, im.count); h.instanceMatrix = im.instanceMatrix; h.userData.hull = true; h.castShadow = false; h.frustumCulled = false; im.add(h);
   return im;
 }
-const rubbleG = merge([dode(.22, 0).scale(1.4, .5, 1).translate(0, .06, 0), box(.36, .1, .14).rotateY(.6).translate(.12, .12, .05), box(.3, .08, .1).rotateY(-.4).translate(-.15, .1, -.08)]);
-const crateG = box(.36, .36, .36).translate(0, .18, 0);
+/* 25 Dec (owner: "There are so much more art"): the small things on the ground, made of real pieces. pc() gives a piece its own shade, multiplied with
+   the colour of the whole thing, so one draw call still shows light boards, dark gaps, iron bands and nail heads */
+const pc = (geo, c = 1, topLight = 0) => { const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, a = new Float32Array(n * 3), k = Array.isArray(c) ? c : [c, c, c], N = g.attributes.normal; for (let i = 0; i < n; i++) { const l = 1 + topLight * Math.max(0, N.getY(i)); a[i * 3] = k[0] * l; a[i * 3 + 1] = k[1] * l; a[i * 3 + 2] = k[2] * l; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+const bb = (w, h, d, x, y, z, c, ry = 0, rx = 0, rz = 0) => pc(new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateZ(rz).rotateY(ry).translate(x, y, z), c);
+const boardG = (L, w, seed = 0, c = 1) => {   // a board with one split end, a paler sawn end and two nail heads
+  const s = new THREE.Shape(), h = L / 2, q = w / 2, j = (i) => hash(seed * 7 + i, 3) * .09; s.moveTo(-h, -q); s.lineTo(h - j(1), -q); s.lineTo(h - .1 - j(2), -q * .4); s.lineTo(h + .02 - j(3), -q * .1); s.lineTo(h - .13 - j(4), q * .35); s.lineTo(h - j(5) * .6, q); s.lineTo(-h, q); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false }).rotateX(-Math.PI / 2); return merge([pc(g, c), bb(.02, .044, w * .94, -h - .004, .025, 0, c * 1.45), ...[-1, 1].map((k) => bb(.035, .012, .035, -h + .09, .054, k * w * .24, [.32, .36, .44])), bb(L * .5, .006, .012, -.05, .052, w * .12 * (seed % 2 ? 1 : -1), c * .6)]); };
+const crateOf = (w, h) => { const p = [bb(w * .88, h * .9, w * .88, 0, h * .47, 0, .42)], n = 3, sh = h / n;   // a nailed crate: dark inside, three boards a side, corner posts, a lid of boards
+  for (const [dx, dz, ry] of [[0, 1, 0], [0, -1, 0], [1, 0, Math.PI / 2], [-1, 0, Math.PI / 2]]) for (let i = 0; i < n; i++) p.push(bb(w * .94, sh * .84, .026, dx * w * .46, sh * (i + .5), dz * w * .46, .9 + .16 * ((i * 2 + (dx > 0 ? 1 : 0)) % 3) - .1, ry));
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { p.push(bb(w * .15, h * 1.02, w * .15, a * w * .44, h * .51, b * w * .44, 1.12)); }
+  for (let i = 0; i < 4; i++) p.push(bb(w * .98, .03, w * .21, 0, h + .012, (i - 1.5) * w * .245, [1.18, 1.02, 1.12, .96][i])); for (const a of [-1, 1]) p.push(bb(w * .1, .024, w * .94, a * w * .34, h + .036, 0, .86)); return merge(p); };
+const cartonG = (w, h, d) => merge([bb(w, h, d, 0, h / 2, 0, [1.5, 1.42, 1.3]), bb(w * .9, .012, d * .9, 0, h + .002, 0, [.55, .5, .45]), bb(w, .012, d * .42, 0, h + .05, d * .62, [1.7, 1.6, 1.45], 0, .5), bb(w, .012, d * .42, 0, h + .05, -d * .62, [1.6, 1.5, 1.38], 0, -.5), bb(.05, h * .55, .006, 0, h * .7, d / 2 + .003, [1.9, 1.8, 1.5]), bb(w * .3, h * .22, .006, w * .24, h * .3, d / 2 + .003, [2.1, 2.1, 2.1])]);
+const rubbleG = merge([   // a heap of car parts and scrap: an engine block with its pipes, a bent door, a wheel, a beam, broken stones underneath
+  pc(dode(.24, 0).scale(1.5, .4, 1.15).translate(0, .05, 0), .8), pc(dode(.13, 0).scale(1.2, .7, 1).translate(.34, .06, .2), 1.05), pc(dode(.12, 0).scale(1, .7, 1.2).translate(-.34, .05, -.2), .95),
+  bb(.26, .19, .2, -.06, .2, -.06, [.72, .78, .86], .4), ...[-1, 0, 1].map((k) => pc(new THREE.CylinderGeometry(.026, .026, .1, 8).translate(k * .075, .33, 0).rotateY(.4).translate(-.06, 0, -.06), [1.05, 1.1, 1.2])), pc(new THREE.TorusGeometry(.09, .022, 6, 12, Math.PI).rotateY(.4).translate(-.14, .2, .08), [.95, .6, .42]),
+  bb(.42, .3, .035, .2, .17, .13, [1.35, .62, .46], .5, -.75), bb(.26, .1, .04, .2, .245, .1, [.35, .45, .52], .5, -.75), bb(.09, .02, .05, .3, .17, .17, [1.4, 1.4, 1.4], .5, -.75),
+  pc(new THREE.TorusGeometry(.115, .045, 8, 16).rotateX(1.25).rotateZ(.3).translate(-.27, .13, .18), [.32, .31, .3]), pc(new THREE.CylinderGeometry(.07, .07, .05, 12).rotateZ(.3).rotateX(-.3).translate(-.27, .13, .18), [1.2, 1.2, 1.2]),
+  bb(.62, .045, .06, .02, .3, -.2, [1.05, .66, .46], -.5, 0, .28), pc(new THREE.CylinderGeometry(.024, .024, .46, 8).rotateZ(1.2).rotateY(.9).translate(.1, .22, -.12), [1.15, 1.2, 1.25])]);
+const crateG = crateOf(.38, .34);
 let forest = [], forestKey = '';
 function inst(geo, list, colorFn, th) {
-  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
+  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, vertexColors: !!geo.attributes.color }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
   im.count = list.length;
   list.forEach(([x, z, s, r], i) => { m.compose(new THREE.Vector3(x, groundH(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * 6, 0)), new THREE.Vector3(s, s * (.9 + r * .25), s)); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(colorFn(r))); });
   im.castShadow = true; im.receiveShadow = true; scene.add(im); addHull(im, th); return im;
 }
 const tuftG = merge([0, 1, 2, 3, 4].map((i) => new THREE.ConeGeometry(.035, .3 + (i % 3) * .07, 3, 1, true).translate(0, .15, 0).rotateZ((i - 2) * .22).rotateY(i * 1.3).translate(Math.cos(i * 2.4) * .06, 0, Math.sin(i * 2.4) * .06)));
 const bushG = merge([lump(.3, 1, .1).scale(1, .95, 1).translate(0, .2, 0), lump(.22, 2, .1).scale(1, .75, 1).translate(.24, .14, .08), lump(.2, 3, .1).scale(1, .7, 1).translate(-.2, .13, -.1)]);
-const plankG = box(.9, .05, .16).translate(0, .025, 0);
-const planksG = merge([box(.95, .05, .15).translate(0, .025, 0), box(.85, .05, .15).rotateY(.18).translate(.05, .075, .2), box(.7, .05, .14).rotateY(-.3).translate(-.1, .025, -.24)]);
-const smallCrateG = merge([box(.34, .3, .34).translate(0, .15, 0), box(.26, .22, .26).rotateY(.5).translate(.36, .11, .1)]);
-const barrelG = cyl(.15, .15, .42, 10).translate(0, .21, 0);
-const tyreG = new THREE.TorusGeometry(.17, .07, LOOK2 ? 10 : 6, LOOK2 ? 28 : 12).rotateX(Math.PI / 2).translate(0, .07, 0);
+const bushCoreG = merge(BUSH.map(([x, y, z, r], i) => lump(r * .7, i + 1, .1).translate(x, y, z)));
+const bushesOf = (list, pal) => { const c = (r) => pal[(r * 5) | 0]; return LOOK2 ? [instSway(bushCoreG, list, (r) => '#' + new THREE.Color(c(r)).multiplyScalar(.62).getHexString(), .012, -.1, .5), instSway(bushCardsG, list, c, 0, -.1, .5, LEAF_TEX)] : [instD(bushG, list, c, true)]; };
+const plankG = boardG(.92, .15, 1);
+const planksG = merge([boardG(.98, .15, 2, 1.06), boardG(.85, .15, 3, .86).rotateY(.18).translate(.05, .052, .2), boardG(.7, .13, 4, 1.2).rotateY(-.3 + Math.PI).translate(-.1, .004, -.24)]);
+const smallCrateG = merge([crateOf(.33, .28), cartonG(.25, .19, .2).rotateY(.5).translate(.37, 0, .12)]);
+const barrelG = merge([pc(cyl(.148, .148, .42, 20).translate(0, .21, 0), 1), ...[.015, .15, .28, .412].map((y, i) => pc(new THREE.TorusGeometry(.15, i % 3 ? .009 : .013, 6, 24).rotateX(Math.PI / 2).translate(0, y, 0), i % 3 ? .82 : 1.25)), pc(new THREE.CircleGeometry(.136, 22).rotateX(-Math.PI / 2).translate(0, .4215, 0), .62), pc(new THREE.CylinderGeometry(.026, .026, .02, 10).translate(.075, .43, .03), 1.5), pc(new THREE.CylinderGeometry(.1495, .1495, .1, 20, 1, true, .4, 1.5).translate(0, .215, 0), [1.55, 1.5, 1.35]), pc(new THREE.CylinderGeometry(.1492, .1492, .16, 16, 1, true, 3.6, .7).translate(0, .1, 0), [1.15, .62, .4])]);
+const tyreG = merge([pc(new THREE.TorusGeometry(.17, .068, 10, 28).rotateX(Math.PI / 2).translate(0, .07, 0), 1, .5), ...Array.from({ length: 22 }, (_, i) => bb(.016, .1, .026, .232, .07, 0, .66).rotateY(i / 22 * Math.PI * 2)), pc(new THREE.TorusGeometry(.115, .012, 6, 24).rotateX(Math.PI / 2).translate(0, .115, 0), 1.9), pc(new THREE.CircleGeometry(.11, 20).rotateX(-Math.PI / 2).translate(0, .012, 0), [1.6, 1.2, .8])]);
 /* V3D.22 chopped trees: a stump; marked trees: an orange ribbon round the trunk */
-const rockG = (LOOK2 ? lump(.42, 4, .2) : dode(.42, 0)).scale(1.25, .8, 1).translate(0, .2, 0), rockG2 = (LOOK2 ? lump(.26, 5, .2) : dode(.26, 0)).scale(1, .9, 1.2).translate(.38, .14, .2), rubbleFlatG = merge([dode(.16, 0).scale(1.3, .4, 1).translate(0, .04, 0), dode(.12, 0).scale(1, .4, 1.2).translate(.22, .03, .12), dode(.1, 0).scale(1.2, .4, 1).translate(-.18, .03, -.1)]);
-const binG = merge([new THREE.BoxGeometry(.62, .62, .42).translate(0, .31, 0), new THREE.BoxGeometry(.66, .05, .46).translate(0, .14, 0)]), binLidG = new THREE.BoxGeometry(.66, .06, .46).translate(0, .65, 0), binLidOpenG = new THREE.BoxGeometry(.66, .06, .46).rotateX(-1.1).translate(0, .82, -.3);   // V3D.25 clothes bins
-const stumpG = cyl(.15, .2, .26, 8).translate(0, .13, 0), stumpTopG = cyl(.135, .135, .03, 8).translate(0, .275, 0), ribbonG = cyl(.16, .16, .1, 10).translate(0, .42, 0), flagG = merge([cyl(.02, .02, .9, 5).translate(0, .45, 0), new THREE.BoxGeometry(.28, .17, .015).translate(.15, .8, 0)]);
+const mossy = (g) => { const q = g.index ? g.toNonIndexed() : g, P = q.attributes.position, N = q.attributes.normal, a = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) {   /* a rock: pale worn top, darker foot, a little moss on the shady side */
+  const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = N.getY(i), l = .72 + .34 * Math.min(1, Math.max(0, y / .5)) + .16 * Math.max(0, u), m = Math.max(0, Math.min(1, (Math.sin(x * 9 + 1) + Math.sin(z * 11 + y * 7) - .55) * 1.6)) * Math.max(0, u * .8 + .2) * (N.getX(i) < .35 ? 1 : .2); a[i * 3] = l * (1 - .34 * m); a[i * 3 + 1] = l * (1 - .04 * m); a[i * 3 + 2] = l * (1 - .52 * m); } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; };
+const rockG = merge([mossy((LOOK2 ? lump(.42, 4, .2) : dode(.42, 0)).scale(1.25, .8, 1).translate(0, .2, 0)), mossy(dode(.13, 0).scale(1.2, .7, 1).translate(-.42, .05, .26)), mossy(dode(.09, 0).scale(1.1, .7, 1).translate(-.2, .04, .46))]), rockG2 = mossy((LOOK2 ? lump(.26, 5, .2) : dode(.26, 0)).scale(1, .9, 1.2).translate(.38, .14, .2)), rubbleFlatG = merge([dode(.16, 0).scale(1.3, .4, 1).translate(0, .04, 0), dode(.12, 0).scale(1, .4, 1.2).translate(.22, .03, .12), dode(.1, 0).scale(1.2, .4, 1).translate(-.18, .03, -.1)]);
+const binG = merge([bb(.62, .56, .42, 0, .34, 0, 1), bb(.655, .05, .455, 0, .09, 0, .6), bb(.655, .035, .455, 0, .6, 0, .8), bb(.44, .1, .02, 0, .5, .212, .22), bb(.48, .025, .05, 0, .445, .225, 1.35), bb(.3, .19, .012, -.08, .29, .212, [2.6, 2.4, 2.1]), bb(.2, .025, .016, -.08, .33, .215, .7), bb(.14, .025, .016, -.08, .28, .215, .7), bb(.05, .09, .03, .24, .29, .215, .45), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => bb(.07, .08, .07, a * .24, .04, b * .15, .35))), bb(.014, .4, .3, .312, .34, 0, .86), bb(.014, .4, .3, -.312, .34, 0, .86)]), binLidG = new THREE.BoxGeometry(.66, .06, .46).translate(0, .65, 0), binLidOpenG = new THREE.BoxGeometry(.66, .06, .46).rotateX(-1.1).translate(0, .82, -.3);   // V3D.25 clothes bins
+const stumpG = merge([pc(cyl(.15, .19, .26, 14).translate(0, .13, 0), 1), ...[0, 1, 2, 3, 4].map((i) => pc(new THREE.ConeGeometry(.055, .24, 5).rotateZ(-1.25).translate(.2, .035, 0).rotateY(i * 1.26 + (i % 2) * .3), .86)), ...Array.from({ length: 9 }, (_, i) => bb(.012, .22, .03, .172, .13, 0, i % 2 ? .62 : 1.3, 0, 0, .15).rotateY(i * .7))]), stumpTopG = merge([pc(cyl(.135, .135, .03, 14).translate(0, .275, 0), 1), ...[.045, .085, .118].map((q) => pc(new THREE.RingGeometry(q - .007, q, 18).rotateX(-Math.PI / 2).translate(0, .2915, 0), .62))]), ribbonG = cyl(.16, .16, .1, 10).translate(0, .42, 0), flagG = merge([cyl(.02, .02, .9, 5).translate(0, .45, 0), new THREE.BoxGeometry(.28, .17, .015).translate(.15, .8, 0)]);
 const pebbleG = merge([new THREE.OctahedronGeometry(.07, 0).scale(1.2, .55, 1).translate(0, .03, 0), new THREE.OctahedronGeometry(.05, 0).scale(1, .55, 1.2).translate(.11, .02, .05)]);
 function instD(geo, list, colorFn, shadow) {   // small scatter: no outline, one draw call each
-  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
+  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, vertexColors: !!geo.attributes.color }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
   im.count = list.length;
   list.forEach(([x, z, s, r], i) => { m.compose(new THREE.Vector3(x, groundH(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * 9, 0)), new THREE.Vector3(s, s * (.8 + r * .4), s)); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(colorFn(r))); });
   im.castShadow = !!shadow; im.receiveShadow = true; scene.add(im); return im;
@@ -703,7 +727,7 @@ function buildForest() {
   forest.push(instD(tyreG, tyres, () => '#2e2c2a', true));
   const SP = SEASON_PAL[season()];
   { const t = instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0]); t.userData.noInk = true; forest.push(t); }   // grass tufts are too thin to ink
-  forest.push(instD(bushG, bushes, (r) => SP.bush[(r * 5) | 0], true));
+  forest.push(...bushesOf(bushes, SP.bush));
   { const t = instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0]); t.userData.noInk = true; forest.push(t); }
   for (const t of [...pines, ...rounds]) t[2] *= 1.35;   // V3D.5: bigger trees for the 2.4-unit tiles (mockup proportions)
   const dead = rounds.filter((t) => hash(t[0] * 3.1, t[1] * 7.7) < .2), leafy = rounds.filter((t) => !dead.includes(t));
@@ -1002,8 +1026,8 @@ function buildFarm() {
   { const m = F.mailbox, mx = m.x * T, mz = m.y * T; P.put(cyl(.05, .06, 1.15, 5), '#6a5238', M4(mx, .57, mz, 0, 0, .06)); P.put(box(.7, .08, .1), '#6a5238', M4(mx, .95, mz));
     P.put(box(.62, .24, .3), '#4a5058', M4(mx, 1.15, mz)); P.put(cyl(.15, .15, .62, 8, 1, false), '#4a5058', M4(mx, 1.27, mz, 0, 0, Math.PI / 2)); P.put(box(.05, .28, .04), '#b8322a', M4(mx + .27, 1.34, mz + .17)); P.put(box(.1, .06, .05), '#b8322a', M4(mx + .27, 1.5, mz + .17)); }
   { const s = F.stop, sx = s.x * T, sz = s.y * T; P.put(cyl(.045, .05, 2.3, 6), '#7d8388', M4(sx, 1.15, sz));
-    for (const f of [1, -1]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95), new THREE.MeshBasicMaterial({ map: stopTexture(), side: THREE.FrontSide })); sg.position.set(sx, 2.3, sz + f * .035); sg.rotation.y = f > 0 ? 0 : Math.PI; farmGroup.add(sg); }
-    P.put(cyl(.5, .5, .05, 8), '#8a8f94', M4(sx, 2.3, sz, Math.PI / 8, Math.PI / 2)); }
+    for (const f of [1, -1]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95), new THREE.MeshBasicMaterial({ map: stopTexture(), side: THREE.FrontSide, alphaTest: .5 })); sg.position.set(sx, 2.3, sz + f * .068); sg.rotation.y = f > 0 ? 0 : Math.PI; farmGroup.add(sg); }
+    P.put(cyl(.47, .47, .12, 8), '#8a8f94', M4(sx, 2.3, sz, Math.PI / 8, Math.PI / 2));   /* 25 Dec: the plate is thick enough to cover the pole; the picture has no black corners */ }
   // ---- the telephone poles and wires
   { const ps = F.poles, top = (p) => [p[0] * T, p[1] * T]; for (const p of ps) { const [x, z] = top(p); P.put(cyl(.09, .13, 5.2, 6), '#5a4630', M4(x, 2.6, z, 0, 0, (hash(p[0], p[1]) - .5) * .06)); P.put(box(1.5, .09, .12), '#4a3a28', M4(x, 4.75, z)); P.put(box(1.1, .08, .11), '#4a3a28', M4(x, 4.25, z));
       for (const dx of [-.65, 0, .65]) P.put(cyl(.04, .04, .14, 6), '#cfd6d4', M4(x + dx, 4.88, z)); }
@@ -2872,7 +2896,7 @@ class Actor {
   }
   isMov() { return !!this.last && (this.movT ?? 9) < .25; }   /* 3D.100: unknown = not moving (paused at the start, they all walked on the spot) */   /* 3D.41: moving right now, measured from the body itself */
   show(v) { if (!v) { this.spd = 0; this.last = null; this.movT = 9; this.hist = null; } this.o.visible = v; this.sh.visible = v; if (this.beam) this.beam.visible = v && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
-  dispose() { scene.remove(this.o); scene.remove(this.sh); if (this.beam) scene.remove(this.beam); const sk = new Set(); this.o.traverse((n) => { if (n.skeleton) sk.add(n.skeleton); }); for (const k of sk) k.dispose(); }   /* 3D.169: each skinned model owns a bone texture; never freed, it piled up with every zombie killed (play-test crashes) */
+  dispose() { scene.remove(this.o); scene.remove(this.sh); if (this.beam) scene.remove(this.beam); const sk = new Set(); this.o.traverse((n) => { if (n.skeleton) sk.add(n.skeleton); }); for (const k of sk) k.dispose(); accFree(this); }   /* 3D.169: each skinned model owns a bone texture; never freed, it piled up with every zombie killed (play-test crashes) */
 }
 // ---------------------------------------------------------------- job hats (V3D.12): simple toon shapes parented to the head
 // bone, sized from the rig's head (bone at y .73, hair top 1.14, about .47 wide, centred slightly back)
@@ -2938,7 +2962,7 @@ function figHat(a, job) {
     let tuck = { rim, H: .15, rx: X, rz: Z };
     switch (kind) {
       case 'bandana': dome('#b8352c', .135); band('#8f241f', rim + .006, .034, 1.03); for (const [x, y, z] of [[.05, .1, .085], [-.045, .105, .08], [0, .13, .03], [.085, .085, .02], [-.085, .085, .02], [.05, .11, -.05], [-.05, .11, -.05]]) put(new S(.011, 6, 5), '#f0e2cf', x, rim + y - .005, z); put(new S(.024, 8, 6), '#8f241f', 0, rim + .005, -Z - .012); put(new B(.022, .085, .01), '#b8352c', .022, rim - .045, -Z - .016, { rz: .35 }); put(new B(.022, .07, .01), '#b8352c', -.02, rim - .038, -Z - .016, { rz: -.4 }); break;
-      case 'cap': { band('#1b2438', rim + .016, .04, 1.02); const g = new K(1.24, 1.02, .062, 30, 1, true); put(g, '#34568f', 0, rim + .066, 0, { s: [X, 1, Z] }); put(new S(1, 30, 6, 0, PI * 2, 0, PI / 2), '#3d63a3', 0, rim + .096, 0, { s: [X * 1.24, .03, Z * 1.24] }); peak('#12182a', rim + .002, .075, .42); put(new K(.022, .022, .01, 6), '#f0c24a', 0, rim + .066, Z * 1.16, { rx: PI / 2 }); tuck = { rim, H: .1, rx: X, rz: Z, flat: 1 }; break; }
+      case 'cap': dome('#34568f', .14); band('#28447a', rim + .006, .036, 1.03); peak('#34568f', rim + .004, .115, .30, .84); put(new S(.018, 10, 6), '#b8352c', 0, rim + .138, 0); break;   /* the blue ball cap with the red button, as in its picture */
       case 'beanie': dome('#b4532f', .16); band('#d98a4a', rim + .012, .05, 1.07); put(new R(1, .16, 6, 30), '#d98a4a', 0, rim + .036, 0, { rx: PI / 2, s: null }); parts.pop(); put(new S(.032, 10, 8), '#efe3cc', 0, rim + .172, 0); break;
       case 'straw': { const prof = [[1.0, 0], [1.35, -.004], [1.75, -.016], [2.0, -.03]], pts = prof.map(([r, y]) => new THREE.Vector2(r, y)); put(new THREE.LatheGeometry(pts, 32), '#e6c76e', 0, rim + .012, 0, { s: [X, 1, Z] }); const pt2 = prof.map(([r, y]) => new THREE.Vector2(r, y - .012)).reverse(); put(new THREE.LatheGeometry(pt2, 32), '#b8924a', 0, rim + .012, 0, { s: [X, 1, Z] }); put(new K(.84, 1.02, .095, 30, 1, true), '#ecd07c', 0, rim + .055, 0, { s: [X, 1, Z] }); put(new S(1, 30, 6, 0, PI * 2, 0, PI / 2), '#f0d88c', 0, rim + .102, 0, { s: [X * .84, .022, Z * .84] }); band('#a5402f', rim + .024, .03, 1.03); tuck = { rim, H: .105, rx: X, rz: Z, flat: 1 }; break; }
       case 'hard': { dome('#f2b01e', .15, rim, 1.05); const g = new K(1, 1, .012, 30); g.scale(X * 1.16, 1, Z * 1.16); put(g, '#d9920f', 0, rim, .006); peak('#d9920f', rim + .002, .07, .16, .95); for (const x of [-.045, 0, .045]) put(new R(1, .1, 5, 18, PI), '#ffd05a', x, rim + .004, 0, { ry: PI / 2, s: null }); parts.splice(-3); for (const x of [-.042, 0, .042]) { const q = Math.sqrt(1 - (x / (X * 1.05)) ** 2), t = new R(1, .012 / .14, 5, 20, PI); t.rotateY(PI / 2); t.scale(.14, .152 * q, Z * 1.055 * q); put(t, '#ffd05a', x, rim, 0); } break; }
@@ -3021,53 +3045,79 @@ function attachTo(a, bone, g) {   // g is built in model space at the rest pose;
   g.updateMatrix(); g.applyMatrix4(m); bone.add(g); return g;
 }
 function bonePos(a, name) { const b = boneOf(a, name); if (!b) return null; a.o.updateMatrixWorld(true); const v = new THREE.Vector3(); b.getWorldPosition(v); return v.applyMatrix4(new THREE.Matrix4().copy(a.o.matrixWorld).invert()); }
+/* An accessory's pieces joined into one mesh per colour and one outline per width: a town in packs costs a few draws a person, not twenty */
+function accMerge(g) {
+  const inv = new THREE.Matrix4(), list = []; g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert(); g.traverse((m) => { if (m.isMesh && !m.userData.hull) list.push(m); }); if (!list.length) return g;
+  const by = new Map(), hulls = new Map(), put = (map, k, geo) => { if (!map.has(k)) map.set(k, []); map.get(k).push(geo); }, res = new THREE.Group();
+  for (const m of list) { const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld).applyMatrix4(inv), h = m.children.find((c) => c.userData.hull); put(by, m.material, geo); if (h) put(hulls, h.material, geo); }
+  const one = (list, mat) => { const q = mergeGeometries(list); return q && new THREE.Mesh(q, mat); }, made = [...by].map(([mat, l]) => one(l, mat)), outl = [...hulls].map(([mat, l]) => { const h = one(l, mat); if (h) { h.userData.hull = true; h.castShadow = false; h.frustumCulled = false; } return h; });
+  if ([...made, ...outl].some((m) => !m)) return g; res.add(...made, ...outl); res.position.copy(g.position); res.quaternion.copy(g.quaternion); res.scale.copy(g.scale); return res;
+}
 function accFor(a, id) {   // -> [[bone, group], ...]
   const f = headFit(a); if (!f) return []; const M = (c) => toon(c), out = [];
   const mesh = (geo, c, x, y, z, hull = .006) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); if (hull) addHull(m, hull); return m; };
+  /* 25 Dec, art polish: soft-edged pieces and curved straps in place of plain boxes and straight rods */
+  const soft = (w, h, d, k = .3) => new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * k), tube = (pts, rad, c, hull = .004) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), 18, rad, 6), c, 0, 0, 0, hull);
   const r = f.r, eyeY = f.hb + (f.top - f.hb) * .3, fz = f.front;
   if (id === 'glasses' || id === 'goggles') {
-    const g = new THREE.Group(), gog = id === 'goggles', lr = r * (gog ? .28 : .2), dx = r * (gog ? .36 : .33), y = gog ? eyeY + r * .42 : eyeY;
+    const g = new THREE.Group(), gog = id === 'goggles', lr = r * (gog ? .25 : .19), dx = r * (gog ? .36 : .33), y = gog ? eyeY + r * .42 : eyeY;
     for (const sx of [-1, 1]) {
-      g.add(mesh(new THREE.TorusGeometry(lr, r * (gog ? .07 : .045), 8, 20), gog ? '#3a3a3a' : '#2a1d14', f.x + sx * dx, y, fz + r * .02));
-      const lens = mesh(new THREE.CircleGeometry(lr * .9, 20), gog ? '#7fd3e8' : '#d8eef5', f.x + sx * dx, y, fz + r * .025, 0); lens.material = new THREE.MeshToonMaterial({ color: gog ? 0x7fd3e8 : 0xe6f4f8, gradientMap: grad, transparent: true, opacity: gog ? .85 : .45 }); g.add(lens);
+      g.add(mesh(new THREE.TorusGeometry(lr, r * (gog ? .06 : .028), 8, 20), gog ? '#4a4f55' : '#4a2f1c', f.x + sx * dx, y, fz - r * (gog ? .1 : .17), gog ? .006 : .003));
+      const lens = mesh(new THREE.CircleGeometry(lr * .9, 20), gog ? '#7fd3e8' : '#d8eef5', f.x + sx * dx, y, fz - r * (gog ? .095 : .165), 0); lens.material = new THREE.MeshToonMaterial({ color: gog ? 0x7fd3e8 : 0xe6f4f8, gradientMap: grad, transparent: true, opacity: gog ? .85 : .45 }); g.add(lens);
     }
-    g.add(mesh(new THREE.BoxGeometry(dx * .7, r * .05, r * .05), gog ? '#3a3a3a' : '#2a1d14', f.x, y + (gog ? 0 : r * .04), fz + r * .02, 0));
+    g.add(mesh(new THREE.BoxGeometry(dx * .7, r * .05, r * .05), gog ? '#3a3a3a' : '#2a1d14', f.x, y + (gog ? 0 : r * .04), fz - r * (gog ? .1 : .17), 0));
     if (gog) { const band = mesh(new THREE.TorusGeometry(f.hw * 1.02, r * .06, 6, 30).rotateX(Math.PI / 2), '#5b3a22', f.x, y, f.z, 0); band.scale.set(1, 1, (fz - f.z) / f.hw * 1.02); g.add(band); }
     out.push(['head', g]);
   }
   if (id === 'dogtags' || id === 'charm') {
     const n = bonePos(a, 'neck'), c = bonePos(a, 'chest'); if (n && c) {
       const yb = c.y + (n.y - c.y) * .45, ch = sliceFit(a, 'chestband', (v) => Math.abs(v.y - yb) < .03 && Math.abs(v.x - n.x) < f.hw * .9), nk = sliceFit(a, 'neckband', (v) => Math.abs(v.y - (n.y + .01)) < .02 && Math.abs(v.x - n.x) < f.hw);
-      if (ch && nk) { const g = new THREE.Group(), col = id === 'charm' ? '#c9a24a' : '#b9c0c4', fz2 = ch.z1 + r * .03, top = n.y + .01;
-        for (const sx of [-1, 1]) { const len = Math.hypot(fz2 - nk.cz, top - yb), seg = mesh(new THREE.CylinderGeometry(r * .022, r * .022, len, 6), col, n.x + sx * (nk.x1 - nk.x0) * .32, (top + yb) / 2, (nk.z1 + fz2) / 2, 0); seg.rotation.x = Math.atan2(fz2 - nk.z1, top - yb); seg.rotation.z = -sx * .35; g.add(seg); }
-        if (id === 'dogtags') for (const k of [0, 1]) { const t = mesh(new THREE.BoxGeometry(r * .17, r * .27, r * .03), '#d5dadd', n.x + (k - .5) * r * .1, yb - k * r * .06, fz2 + k * .003); t.rotation.z = (k - .5) * .5; g.add(t); }
-        else g.add(mesh(new THREE.OctahedronGeometry(r * .13), '#d9443a', n.x, yb - r * .05, fz2 + r * .03));
+      if (ch && nk) { const g = new THREE.Group(), col = id === 'charm' ? '#c9a24a' : '#b9c0c4', fz2 = ch.z1 + r * .15, top = n.y + .01;
+        const zAt = (y) => { const q = sliceFit(a, 'neckl' + Math.round((y - yb) * 200), (v) => Math.abs(v.y - y) < .025 && Math.abs(v.x - n.x) < f.hw * .5); return (q ? q.z1 + r * .16 : fz2); }, hx = (nk.x1 - nk.x0) * .46;
+        for (const sx of [-1, 1]) g.add(tube([[n.x + sx * hx, top, nk.cz], [n.x + sx * hx * .92, top - (top - yb) * .22, zAt(top - (top - yb) * .22) - r * .05], [n.x + sx * hx * .55, top - (top - yb) * .62, zAt(top - (top - yb) * .62)], [n.x, yb + r * .06, fz2 + r * .02]], r * .026, col, 0));
+        if (id === 'dogtags') for (const k of [0, 1]) { const t = mesh(soft(r * .2, r * .3, r * .05, .45), '#d5dadd', n.x + (k - .5) * r * .12, yb - r * .06 - k * r * .05, fz2 + r * .04 + k * r * .04, .004); t.rotation.z = (k - .5) * .5; g.add(t); }
+        else { const hs = mesh(new THREE.TorusGeometry(r * .13, r * .045, 8, 16, Math.PI * 1.45), '#d6a93f', n.x, yb - r * .12, fz2 + r * .05, .004); hs.rotation.z = Math.PI * .775 - Math.PI / 2 - Math.PI * .5 + Math.PI * .5; g.add(hs); g.add(mesh(new THREE.SphereGeometry(r * .055, 8, 6), '#4f9a3d', n.x + r * .16, yb - r * .02, fz2 + r * .06, .003)); }
         out.push(['chest', g]); } }
   }
   if (id === 'gloves') for (const side of ['L', 'R']) { const h = bonePos(a, 'hand' + side); if (!h) continue; const hf = sliceFit(a, 'hand' + side, (v) => v.distanceTo(h) < r * .55 && v.y < h.y + r * .05);
-    if (hf) { const g = new THREE.Group(), rr = Math.max(hf.x1 - hf.x0, hf.z1 - hf.z0, hf.y1 - hf.y0) * .58; g.add(mesh(new THREE.SphereGeometry(rr, 12, 10), '#6b4a2b', hf.cx, hf.cy, hf.cz)); g.add(mesh(new THREE.CylinderGeometry(rr * .9, rr * .9, rr * .5, 12), '#4a3220', hf.cx, hf.y1 + rr * .1, hf.cz, 0)); out.push(['hand' + side, g]); } }
+    if (hf) { const g = new THREE.Group(), w = (hf.x1 - hf.x0) * .64, h2 = (hf.y1 - hf.y0) * .56, d = (hf.z1 - hf.z0) * .62, s = mesh(new THREE.SphereGeometry(1, 14, 10), '#3b3f45', hf.cx, hf.cy + h2 * .18, hf.cz, 0); s.scale.set(w, h2 * .92, d); g.add(s);
+      const cuff = mesh(new THREE.CylinderGeometry(1, .94, r * .2, 14), '#c23b32', hf.cx, hf.y1 + r * .02, hf.cz, 0); cuff.scale.set(w * .92, 1, d * .92); g.add(cuff); out.push(['hand' + side, g]); } }
   if (id === 'shoes') for (const side of ['L', 'R']) { const ft = bonePos(a, 'foot' + side); if (!ft) continue; const sf = sliceFit(a, 'foot' + side, (v) => v.y < ft.y + r * .15 && Math.sign(v.x - f.x) === Math.sign(ft.x - f.x) && Math.abs(v.x - ft.x) < r * .7);
-    if (sf) { const g = new THREE.Group(), w = (sf.x1 - sf.x0) * 1.12, d = (sf.z1 - sf.z0) * 1.1, hgt = (sf.y1 - sf.y0) * .8; g.add(mesh(new THREE.BoxGeometry(w, hgt, d), '#ece7dc', sf.cx, sf.y0 + hgt / 2, sf.cz)); g.add(mesh(new THREE.BoxGeometry(w * 1.02, hgt * .22, d * 1.02), '#d9443a', sf.cx, sf.y0 + hgt * .11, sf.cz, 0)); out.push(['foot' + side, g]); } }
+    if (sf) { const g = new THREE.Group(), w = (sf.x1 - sf.x0) * 1.14, d = (sf.z1 - sf.z0) * 1.18, hgt = (sf.y1 - sf.y0) * .92; g.add(mesh(soft(w, hgt, d, .42), '#a9c23a', sf.cx, sf.y0 + hgt / 2, sf.cz)); g.add(mesh(soft(w * 1.04, hgt * .26, d * 1.03, .4), '#ece7dc', sf.cx, sf.y0 + hgt * .11, sf.cz, 0)); out.push(['foot' + side, g]); } }
   if (id === 'belt') { const p = bonePos(a, 'pelvis'), c = bonePos(a, 'chest'); if (p && c) { const y = p.y + (c.y - p.y) * .3, wf = sliceFit(a, 'waist', (v) => Math.abs(v.y - y) < r * .08 && Math.abs(v.x - p.x) < f.hw * 1.05);
-    if (wf) { const g = new THREE.Group(), rx = (wf.x1 - wf.x0) / 2 * 1.1, rz = (wf.z1 - wf.z0) / 2 * 1.12; const b = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, r * .34, 28, 1, true), new THREE.MeshToonMaterial({ color: 0x5b3a22, gradientMap: grad, side: THREE.DoubleSide })); b.scale.set(rx, 1, rz); b.position.set(wf.cx, y, wf.cz); g.add(b); g.add(mesh(new THREE.BoxGeometry(r * .3, r * .28, r * .06), '#c9a24a', wf.cx, y, wf.cz + rz)); out.push(['pelvis', g]); } } }
+    if (wf) { const g = new THREE.Group(), rx = (wf.x1 - wf.x0) / 2 * 1.13, rz = (wf.z1 - wf.z0) / 2 * 1.16, hoop = (c, h, dy, k) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, h, 28, 1, true), new THREE.MeshToonMaterial({ color: c, gradientMap: grad, side: THREE.DoubleSide })); b.scale.set(rx * k, 1, rz * k); b.position.set(wf.cx, y + dy, wf.cz); g.add(b); };
+      hoop(0x35302d, r * .56, 0, 1); hoop(0xc9742e, r * .03, r * .20, 1.012); hoop(0xc9742e, r * .03, -r * .20, 1.012); g.add(mesh(soft(r * .62, r * .46, r * .10), '#4a443f', wf.cx, y, wf.cz + rz)); out.push(['pelvis', g]); } } }
   /* 3D.28 new accessories (low detail, one or two boxes each) */
   const torso = () => { const p = bonePos(a, 'pelvis'), n = bonePos(a, 'neck'); if (!p || !n) return null; const y = p.y + (n.y - p.y) * .55, t = sliceFit(a, 'torso', (v) => Math.abs(v.y - y) < r * .1 && Math.abs(v.x - p.x) < f.hw * 1.1); return t && { p, n, y, t }; };
   if (id === 'backpack' || id === 'hikerpack') { const T = torso(); if (T) { const g = new THREE.Group(), big = id === 'hikerpack', w = (T.t.x1 - T.t.x0) * (big ? .82 : .72), h = (T.n.y - T.p.y) * (big ? .95 : .7), d = r * (big ? .55 : .42), z = T.t.z0 - d / 2 + r * .04, y = T.y - h * .08;
-    g.add(mesh(new THREE.BoxGeometry(w, h, d), big ? '#3f6b4a' : '#d9573c', T.p.x, y, z)); g.add(mesh(new THREE.BoxGeometry(w * .7, h * .3, d * .35), big ? '#335a3d' : '#2f6fb0', T.p.x, y - h * .18, z - d * .6, 0));
-    if (big) g.add(mesh(new THREE.CylinderGeometry(d * .32, d * .32, w * 1.05, 12).rotateZ(Math.PI / 2), '#8a6a3c', T.p.x, y + h * .58, z));
-    for (const sx of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(r * .1, h * .8, r * .03), '#2b2b2b', T.p.x + sx * w * .3, y + h * .05, T.t.z1 + r * .01, 0));
+    const c1 = big ? '#3f6b4a' : '#d2503a', c2 = big ? '#2f5038' : '#2f6fb0', c3 = big ? '#8a5a30' : '#7c2a20', zb = z - d / 2;
+    g.add(mesh(soft(w, h, d, big ? .32 : .46), c1, T.p.x, y, z, .008));
+    g.add(mesh(soft(w * .98, h * .34, d * 1.06, .42), big ? '#4c7d58' : '#e0654c', T.p.x, y + h * .34, z - d * .02, .006));   /* the lid */
+    g.add(mesh(soft(w * .7, h * .36, d * .4, .4), c2, T.p.x, y - h * .2, zb - d * .06, .006)); g.add(mesh(soft(w * .5, r * .05, r * .05), '#e3b04b', T.p.x, y - h * .1, zb - d * .26, 0));   /* the front pocket and its zip */
+    for (const sx of [-1, 1]) { if (big) g.add(mesh(soft(r * .24, h * .42, d * .62, .42), c2, T.p.x + sx * (w / 2 + r * .06), y - h * .16, z, .006));   /* side pockets */
+      g.add(mesh(soft(r * .09, h * .34, r * .06), c3, T.p.x + sx * w * .24, y + h * .16, zb - d * .06, 0)); g.add(mesh(soft(r * .13, r * .11, r * .08), '#e3b04b', T.p.x + sx * w * .24, y + h * .02, zb - d * .08, 0)); }   /* the lid's straps and buckles */
+    if (big) { g.add(mesh(new THREE.CylinderGeometry(d * .3, d * .3, w * 1.12, 14).rotateZ(Math.PI / 2), '#c08a4e', T.p.x, y + h * .6, z, .008)); for (const sx of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(d * .325, d * .325, r * .1, 14).rotateZ(Math.PI / 2), c3, T.p.x + sx * w * .32, y + h * .6, z, 0)); }
+    else g.add(tube([[T.p.x - w * .14, y + h * .49, z], [T.p.x, y + h * .62, z], [T.p.x + w * .14, y + h * .49, z]], r * .04, c3));   /* the carry loop */
+    for (const sx of [-1, 1]) { const sxp = T.p.x + sx * (T.t.x1 - T.t.x0) * .3, at = (yy, k) => sliceFit(a, 'strap' + id + k + sx, (v) => Math.abs(v.y - yy) < r * .12 && Math.abs(v.x - sxp) < r * .12), sh = sliceFit(a, 'strapT' + id + sx, (v) => Math.abs(v.x - sxp) < r * .1 && v.y > T.y && v.y < f.hb + r * .2), y1 = T.y + (T.n.y - T.y) * .55, y2 = T.y - h * .2, q1 = at(y1, 1), q2 = at(y2, 2), top = sh ? Math.min(sh.y1, T.n.y + r * .1) : T.n.y;
+      const o = r * .05; g.add(tube([[sxp, y + h * .36, z + d * .4], [sxp, top + o, (T.t.z0 + T.t.z1) / 2 - r * .1], [sxp, top - r * .1, (T.t.z0 + T.t.z1) / 2 + (T.t.z1 - T.t.z0) * .3 + o], [sxp, y1, (q1 ? q1.z1 : T.t.z1) + o], [sxp + sx * r * .06, y2, (q2 ? q2.z1 : T.t.z1) + o], [sxp + sx * r * .1, y2 - r * .14, (q2 ? q2.z1 : T.t.z1) - r * .16]], r * .075, c3, .004)); }
     out.push(['chest', g]); } }
   if (id === 'toolbelt' || id === 'medpouch') { const p = bonePos(a, 'pelvis'), c = bonePos(a, 'chest'); if (p && c) { const y = p.y + (c.y - p.y) * .3, wf = sliceFit(a, 'waist', (v) => Math.abs(v.y - y) < r * .08 && Math.abs(v.x - p.x) < f.hw * 1.05);
     if (wf) { const g = new THREE.Group(), rx = (wf.x1 - wf.x0) / 2 * 1.1, rz = (wf.z1 - wf.z0) / 2 * 1.12, med = id === 'medpouch';
       const b = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, r * .26, 28, 1, true), new THREE.MeshToonMaterial({ color: med ? 0x2b2b2b : 0x8a5a2a, gradientMap: grad, side: THREE.DoubleSide })); b.scale.set(rx, 1, rz); b.position.set(wf.cx, y, wf.cz); g.add(b);
-      if (med) { g.add(mesh(new THREE.BoxGeometry(r * .5, r * .45, r * .3), '#f2efe6', wf.cx + rx * .85, y - r * .12, wf.cz + rz * .35)); g.add(mesh(new THREE.BoxGeometry(r * .3, r * .08, r * .02), '#d9443a', wf.cx + rx * .85, y - r * .12, wf.cz + rz * .35 + r * .16, 0)); g.add(mesh(new THREE.BoxGeometry(r * .08, r * .3, r * .02), '#d9443a', wf.cx + rx * .85, y - r * .12, wf.cz + rz * .35 + r * .16, 0)); }
-      else for (const sx of [-1, 1]) { g.add(mesh(new THREE.BoxGeometry(r * .32, r * .38, r * .22), '#6b4226', wf.cx + sx * rx * .8, y - r * .15, wf.cz + rz * .55)); g.add(mesh(new THREE.BoxGeometry(r * .05, r * .45, r * .05), sx < 0 ? '#c9b98a' : '#9aa3a8', wf.cx + sx * rx * .8, y + r * .05, wf.cz + rz * .62, 0)); }
+      g.add(mesh(soft(r * .24, r * .24, r * .08), '#c9a24a', wf.cx, y, wf.cz + rz, .004));
+      const at = (deg, out2) => { const A = deg * Math.PI / 180, h = new THREE.Group(); h.position.set(wf.cx + Math.sin(A) * (rx + out2), y, wf.cz + Math.cos(A) * (rz + out2)); h.rotation.y = Math.atan2(Math.sin(A) / rx, Math.cos(A) / rz); g.add(h); return h; };   /* a spot round the belt, facing out */
+      if (med) for (const [dg, k] of [[142, 1], [38, .74]]) { const h = at(dg, r * .1); h.add(mesh(soft(r * .62 * k, r * .52 * k, r * .3, .3), '#c9402f', 0, -r * .14, 0)); h.add(mesh(soft(r * .64 * k, r * .2 * k, r * .33, .3), '#a83226', 0, r * .04, 0, 0)); h.add(mesh(new THREE.CylinderGeometry(r * .15 * k, r * .15 * k, r * .02, 16).rotateX(Math.PI / 2), '#f6f2e8', 0, -r * .2 * k, r * .155, 0)); for (const [bw, bh] of [[.2, .07], [.07, .2]]) h.add(mesh(new THREE.BoxGeometry(r * bw * k, r * bh * k, r * .02), '#d9443a', 0, -r * .2 * k, r * .17, 0)); }
+      else { for (const dg of [44, -44, 150]) { const h = at(dg, r * .08); h.add(mesh(soft(r * .38, r * .42, r * .24, .3), '#6b4226', 0, -r * .16, 0)); h.add(mesh(soft(r * .4, r * .16, r * .27, .35), '#8a5a30', 0, -r * .02, 0, 0)); }
+        { const h = at(-150, r * .1); h.add(mesh(new THREE.CylinderGeometry(r * .045, r * .055, r * .75, 8), '#c68a4d', 0, -r * .3, 0, .004)); h.add(mesh(soft(r * .4, r * .16, r * .16, .25), '#9aa5ad', 0, r * .1, 0, .005)); } }   /* a hammer in its loop */
       out.push(['pelvis', g]); } } }
-  if (id === 'watch') { const h = bonePos(a, 'handL'), fa = bonePos(a, 'forearmL'); if (h && fa) { const g = new THREE.Group(), wp = h.clone().lerp(fa, .12), rr = r * .17; const band = mesh(new THREE.SphereGeometry(rr, 10, 8), '#2b2b2b', wp.x, wp.y, wp.z, 0); band.scale.set(1, .55, 1); g.add(band); g.add(mesh(new THREE.BoxGeometry(rr * .9, rr * .9, rr * .9), '#c9a24a', wp.x, wp.y, wp.z + rr * .55)); out.push(['forearmL', g]); } }
+  if (id === 'watch') { const h = bonePos(a, 'handL'), fa = bonePos(a, 'forearmL'); if (h && fa) { const wp = h.clone().lerp(fa, .2), ax = fa.clone().sub(h).normalize(), wf = sliceFit(a, 'wrist', (v) => v.distanceTo(wp) < r * .3 && Math.abs(v.clone().sub(wp).dot(ax)) < r * .06);
+    if (wf) { const g = new THREE.Group(), rr = Math.max(wf.z1 - wf.z0, wf.x1 - wf.x0) * .5 + r * .025, in2 = new THREE.Group(); in2.position.set(wf.cx, wf.cy, wf.cz); in2.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
+      in2.add(mesh(new THREE.CylinderGeometry(rr, rr, r * .12, 16), '#7b4a28', 0, 0, 0, .004)); const sx = Math.sign(wf.cx - f.x) || 1, face = new THREE.Group(); face.rotation.y = sx * .9; in2.add(face);
+      face.add(mesh(new THREE.CylinderGeometry(r * .14, r * .14, r * .06, 16).rotateX(Math.PI / 2), '#d6a93f', 0, 0, rr + r * .02, .004)); face.add(mesh(new THREE.CylinderGeometry(r * .1, r * .1, r * .02, 16).rotateX(Math.PI / 2), '#f6f2e8', 0, 0, rr + r * .055, 0)); g.add(in2); out.push(['forearmL', g]); } } }
   if (id === 'kneepads') for (const side of ['L', 'R']) { const k = bonePos(a, 'shin' + side); if (!k) continue; const kf = sliceFit(a, 'knee' + side, (v) => Math.abs(v.y - k.y) < r * .1 && v.distanceTo(k) < r * .6);
-    if (kf) { const g = new THREE.Group(); g.add(mesh(new THREE.BoxGeometry((kf.x1 - kf.x0) * .9, r * .36, r * .12), '#2f3338', kf.cx, k.y, kf.z1 + r * .03)); out.push(['shin' + side, g]); } }
-  if (id === 'walkie') { const T = torso(); if (T) { const g = new THREE.Group(), x = T.p.x + (T.t.x1 - T.t.x0) * .26, y = T.y + (T.n.y - T.y) * .35, z = T.t.z1 + r * .08; g.add(mesh(new THREE.BoxGeometry(r * .26, r * .42, r * .14), '#2b2f35', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .025, r * .025, r * .35, 6), '#1a1a1a', x + r * .07, y + r * .36, z, 0)); g.add(mesh(new THREE.BoxGeometry(r * .07, r * .05, r * .02), '#ffb347', x - r * .05, y + r * .12, z + r * .075, 0)); out.push(['chest', g]); } }
-  return out;
+    if (kf) { const g = new THREE.Group(); const w = kf.x1 - kf.x0, d = kf.z1 - kf.z0; g.add(mesh(soft(w * .86, r * .5, r * .16, .45), '#4a5058', kf.cx, k.y, kf.z1 + r * .01)); g.add(mesh(soft(w * .56, r * .32, r * .12, .45), '#7f8a94', kf.cx, k.y + r * .02, kf.z1 + r * .08, .004)); for (const dy of [-.16, .16]) { const st = mesh(new THREE.CylinderGeometry(1, 1, r * .07, 16), '#8a5a30', kf.cx, k.y + dy * r, kf.cz, 0); st.scale.set(w * .5, 1, d * .52); g.add(st); } out.push(['shin' + side, g]); } }
+  if (id === 'walkie') { const T = torso(); if (T) { const g = new THREE.Group(), x = T.p.x + (T.t.x1 - T.t.x0) * .26, y = T.y + (T.n.y - T.y) * .35, z = T.t.z1 + r * .08; g.add(mesh(soft(r * .28, r * .44, r * .16, .25), '#4a5058', x, y, z)); g.add(mesh(new THREE.CylinderGeometry(r * .03, r * .03, r * .32, 6), '#23272c', x + r * .07, y + r * .36, z, 0)); g.add(mesh(soft(r * .18, r * .1, r * .02), '#9be08a', x, y + r * .11, z + r * .08, 0)); out.push(['chest', g]); } }
+  return out.map(([bn, g]) => [bn, accMerge(g)]);
 }
 /* 3D.560 Denny Marsh as a Walker (45-STORY-OPENING-SLOWER.md §9, Path A): a hairnet, a lunch-cook's apron and a name tag, DENNY, on the
    ordinary Walker model. Low detail like the accessories: a net cap over the hair, the apron's bib on the chest and its skirt on the hips, the tag pinned on the bib. */
@@ -3114,9 +3164,10 @@ function nemLook(a, n) {
       if (w) { const g = new THREE.Group(); for (const dy of [-.1, .12]) { const rp = mesh(new THREE.TorusGeometry(1, .06, 6, 26), '#d9c08a', 0); rp.rotation.x = Math.PI / 2; rp.scale.set((w.x1 - w.x0) * .54, (w.z1 - w.z0) * .56, r); rp.position.set(w.cx, yw + dy * r, w.cz); g.add(rp); } parts.push(['pelvis', g]); } } }
   for (const [bn, g] of parts) { const b = boneOf(a, bn); if (b) attachTo(a, b, g); } back();
 }
+function accFree(a) { for (const g of a.accParts || []) { g.parent && g.parent.remove(g); g.traverse((m) => m.geometry && m.geometry.dispose()); } a.accParts = []; }   /* the shapes are this person's own: freed when it comes off, and with the person or the picture */
 function setAccessory(a, id) {   // add / swap the accessory pieces
   { const od = a.outKey && OUTFIT3D[a.outKey]; if (od && ((id === 'gloves' && od.gloves) || (id === 'shoes' && od.boots))) id = null; }   /* 3D.509 */
-  if (a.accId === (id || null)) return; for (const g of a.accParts || []) g.parent && g.parent.remove(g); a.accParts = []; a.accId = id || null;   /* 3D.176 bug A1: this list was called a.acc, the same name as the animation clock in tickMixer; it turned the clock into text, and anyone off screen at that moment (or wearing an accessory) never animated again */ if (!id || !MALE || !MALE.v2) return;
+  if (a.accId === (id || null)) return; accFree(a); a.accId = id || null;   /* 3D.176 bug A1: this list was called a.acc, the same name as the animation clock in tickMixer; it turned the clock into text, and anyone off screen at that moment (or wearing an accessory) never animated again */ if (!id || !MALE || !MALE.v2) return;
   const keep = [a.o.position.clone(), a.o.rotation.clone()]; a.o.position.set(0, 0, 0); a.o.rotation.set(0, 0, 0);
   for (const [bn, g] of accFor(a, id)) { const b = boneOf(a, bn); if (b) a.accParts.push(attachTo(a, b, g)); }
   a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.updateMatrixWorld(true);
@@ -4656,7 +4707,7 @@ function shGroundGroup(H) { const g = new THREE.Group(), PL = H.plan || {}, LK =
     const nt = h1 < .5 ? 2 : h1 < .85 ? 1 : 0; for (let k = 0; k < nt; k++) { const a = hash(x + k * 31, y - k * 7), b = hash(x - k * 5, y + k * 19); tufts.push([...at(x, y, .1 + .8 * a, .1 + .8 * b), 1.1 + a * .9, b]); }
     if (h2 < .09) bushes.push([...at(x, y, .2 + .6 * h3, .2 + .6 * h1), 1 + h2 * 6, h3]); if (h3 < .12) pebbles.push([...at(x, y, .15 + .7 * h2, .15 + .7 * h1), 1.5 + h1 * 1.4, h2]); }
   const put = (m) => { g.add(m); return m; }, dead = rounds.filter((t) => hash(t[0] * 3.1, t[1] * 7.7) < .2), leafy = rounds.filter((t) => !dead.includes(t)), PINE = ['#3d7048', '#386a44', '#447a4e', '#33613f', '#4a7f50'], CROWN = SP.crown, dk = (c) => '#' + new THREE.Color(c).multiplyScalar(.7).getHexString();
-  put(instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0])).userData.noInk = true; put(instD(bushG, bushes, (r) => SP.bush[(r * 5) | 0], true)); put(instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0])).userData.noInk = true;
+  put(instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0])).userData.noInk = true; bushesOf(bushes, SP.bush).forEach((m) => put(m)); put(instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0])).userData.noInk = true;
   put(instSway(pineTrunkG, pines, () => '#5a3b23', .03, 0, .8)); put(instSway(pineCoreG, pines, (r) => dk(PINE[(r * 5) | 0]), .03, .3, 2.7)); put(instSway(pineCardsG, pines, (r) => PINE[(r * 5) | 0], 0, .3, 2.7, NEEDLE_TEX));
   put(instSway(trunkG, leafy, () => '#5a3b23', .03, 0, 1.4)); put(instSway(crownCoreG, leafy, (r) => dk(CROWN[(r * 6) | 0]), .03, 1.0, 2.5)); put(instSway(crownCardsG, leafy, (r) => CROWN[(r * 6) | 0], 0, 1.0, 2.6, LEAF_TEX)); put(instSway(deadG, dead, (r) => ['#5e4a3a', '#6a5544', '#54443a'][(r * 3) | 0], .03, 0, 2.0));
   put(instD(rockG, rocks, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0], true)); put(instD(rockG2, rocks, (r) => ['#a39b8e', '#8f887c'][(r * 2) | 0], true));
@@ -5002,7 +5053,7 @@ function buildArena() {
     const put = (m) => { g.add(m); return m; };
     put(instD(planksG, planks, (r) => ['#8a6a44', '#7a6248', '#9a7a52', '#6e5a44'][(r * 4) | 0], true)); put(instD(plankG, lone, (r) => ['#8a6a44', '#9a7a52', '#7a6248'][(r * 3) | 0]));
     put(instD(smallCrateG, junk, (r) => ['#9a6d3e', '#8a6038', '#a57a48'][(r * 3) | 0], true)); put(instD(barrelG, barrels, (r) => ['#5a6e7a', '#7a4a32', '#6a6e58'][(r * 3) | 0], true)); put(instD(tyreG, tyres, () => '#2e2c2a', true));
-    put(instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0])).userData.noInk = true; put(instD(bushG, bushes, (r) => SP.bush[(r * 5) | 0], true)); put(instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0])).userData.noInk = true;
+    put(instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0])).userData.noInk = true; bushesOf(bushes, SP.bush).forEach((m) => put(m)); put(instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0])).userData.noInk = true;
     const dead = rounds.filter((t) => hash(t[0] * 3.1, t[1] * 7.7) < .2), leafy = rounds.filter((t) => !dead.includes(t)), PINE = ['#3d7048', '#386a44', '#447a4e', '#33613f', '#4a7f50'], CROWN = SP.crown, dk = (c) => '#' + new THREE.Color(c).multiplyScalar(.7).getHexString();
     put(instSway(pineTrunkG, pines, () => '#5a3b23', .03, 0, .8)); put(instSway(pineCoreG, pines, (r) => dk(PINE[(r * 5) | 0]), .03, .3, 2.7)); put(instSway(pineCardsG, pines, (r) => PINE[(r * 5) | 0], 0, .3, 2.7, NEEDLE_TEX));
     put(instSway(trunkG, leafy, () => '#5a3b23', .03, 0, 1.4)); put(instSway(crownCoreG, leafy, (r) => dk(CROWN[(r * 6) | 0]), .03, 1.0, 2.5)); put(instSway(crownCardsG, leafy, (r) => CROWN[(r * 6) | 0], 0, 1.0, 2.6, LEAF_TEX)); put(instSway(deadG, dead, (r) => ['#5e4a3a', '#6a5544', '#54443a'][(r * 3) | 0], .03, 0, 2.0));
@@ -5224,7 +5275,7 @@ function snapActor0(s, o, standIn) {   // o: { clip, t, half, dy, yaw, W, H, key
     const h2 = Math.max(my, mx * H / W) * o.fit, w2 = h2 * W / H; c.left = -w2; c.right = w2; c.top = h2; c.bottom = -h2; c.updateProjectionMatrix(); }
   const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
   renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c);
-  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o);
+  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o); accFree(a);
   return pictureOf(R, () => {   /* (at once, or in two steps in a quiet moment) */
   renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf); const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
   if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96)));   // the hull is off on the #v2 models: draw a clean outline around the figure
@@ -5251,7 +5302,7 @@ function snapSeq(s, o) {   // 3D.94 gear board: like snapActor but builds the su
     renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
     const im = g2.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
     if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96))); g2.putImageData(im, 0, 0); out.push(R.cv.toDataURL('image/png')); back(); }
-  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o);
+  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o); accFree(a);
   return out;
 }
 /* Inventory (owner, 19 Nov; U42): a picture of one item on its own, from its 3D model, at any turn (yaw), for the inventory grid and the
@@ -5292,7 +5343,7 @@ function snapItem(id, o = {}) {
   const fit = o.fit || 1.12, h2 = Math.max(my, mx * H / W) * fit, w2 = h2 * W / H; c.left = -w2; c.right = w2; c.top = h2; c.bottom = -h2; c.updateProjectionMatrix();
   const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
   renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(iRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
-  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); iRig.sc.remove(a.o); if (piv) iRig.sc.remove(piv);
+  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); iRig.sc.remove(a.o); if (piv) iRig.sc.remove(piv); accFree(a);
   const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
   if (o.ink) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 110))); g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); iShots.set(key, url); return url;
 }
@@ -5368,7 +5419,7 @@ const zombieIso = (zt) => snapActor({}, { zt, key: 'ziso_' + zt, clip: () => zCl
 const raiderIso = (wpn) => { wpn = WMODEL[wpn] ? wpn : 'bat';   /* 3D.187: the weapon of the raider that came (a bat when none is known) */ const kit = gearWait('toll', false) || !!ARMOR3D.toll, o = { key: (kit ? 'riso_toll_' : 'riso_') + wpn, t: .18, yaw: -.62, elev: 2.9, half: 1, fit: .86, W: 256, H: 256 }; return kit ? snapActor({ job: 'Raider', eq: { weapon: wpn, armor: 'toll' } }, o) : snapActor({ job: 'Raider', eq: { weapon: wpn } }, { ...o, plain: 1 }); };
 function townShot(w) {   /* 3D.408: a small picture of the town as it is now, for the lock screen's wallpaper (the HUD is not in the canvas) */
   try { w = w || 240; hideOff(); lodOn(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); showOff(); } const src = renderer.domElement; if (!src.width) return null;
-    const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', 0.62); } catch (e) { return null; }
+    const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', w > 600 ? .74 : .62); } catch (e) { return null; }
 }
 window.ZH3D = { lod: LOD, lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
   makeBuilding,   /* tools/qa/bad_signal_check.js */
