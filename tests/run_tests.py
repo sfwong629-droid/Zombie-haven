@@ -127,10 +127,10 @@ async def t_bossreport(br, port, t):   # 25 Dec (audit of 3D.692): the report wa
       const card=(bn)=>{document.getElementById('eventModal').innerHTML='';S.stNight=[{t:'Tess got them all out.',w:3,ids:[S.sv[0].id]}];S.nightLog={day:11,kills:0,dmg:0,ids:S.sv.map(q=>q.id),fallen:(S.fallen||[]).length,st:{food:S.food,water:S.water,wood:S.wood,mat:S.mat},h:[],bn};S.hour=6;ZH.morningCard();const m=document.getElementById('eventModal'),h=m.innerText.replace(/\\s+/g,' ');const b=[...m.querySelectorAll('button')].pop();if(b)b.click();return h;};
       o.left=card({k:'left',nm:'The Boss'});o.raid=card({k:'raid',nm:'The Boss',food:6,mat:37});o.none=card({k:'raid',nm:'The Boss',food:0,mat:0});
       /* a boss still in town at 06:00 */
-      S.day=30;S.nextBoss=30;S.hour=21;S.lvl=8;S.nextRaid=1e9;S.grace=0;S.graceUntil=0;S.vanguard=null;S.bossOn=null;S.nightLog=null;ZH.nightStart?ZH.nightStart():0;ZH.eventSchedule();const L=S.nightLog;S.day=31;S.hour=6;ZH.eventSchedule();o.dawn=L?L.bn:'no log';return o}""")
+      S.day=30;S.nextBoss=30;S.hour=21;S.lvl=8;S.nextRaid=1e9;S.grace=0;S.graceUntil=0;S.vanguard=null;S.bossOn=null;S.nightLog=null;ZH.nightStart?ZH.nightStart():0;ZH.eventSchedule();const L=S.nightLog;S.day=31;S.hour=6;ZH.eventSchedule();o.dawn=L?L.bn:'no log';{const b=S.z.find(z=>z.type==='boss');S.z=[b];b.hp=b.max;b.loot={food:5,mat:5};b.mode='zleave';b.w={x:-3,y:-3};S.hour=7;for(const q of S.sv){q.hp=q.max;if(['away','down','hospital'].includes(q.mode))q.mode='free';}S.sv[0].job='Guard';o.far=ZH.cmdCan()&&ZH.ftFights().includes(b);}return o}""")
     print('      bossreport:', r)
     t.ok(all('Tess got them all out.' in r[k] for k in ('left', 'raid', 'none')), 'the story of the night stands in the report')
-    t.ok('The Boss left at dawn' in r['left'], 'a boss who left with nothing is in the report'); t.ok('−6' in r['raid'] and '−37' in r['raid'], 'and what one took')
+    t.ok(r['far'], 'the fight button and Take command stay with a boss who carries the stores away, out of town too'); t.ok('The Boss left at dawn' in r['left'], 'a boss who left with nothing is in the report'); t.ok('−6' in r['raid'] and '−37' in r['raid'], 'and what one took')
     t.ok('took nothing' in r['none'], 'or that there was nothing to take'); t.ok(r['dawn'] and r['dawn'] != 'no log' and r['dawn']['k'] == 'left', f"dawn writes it down: {r['dawn']}")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
