@@ -118,7 +118,28 @@ function shSolids(P) { const g = {}, key = (x, y) => x + ',' + y; for (const [x0
     const add = []; for (let y = Math.floor(R[1]); y <= Math.floor(R[3]); y++) for (let x = Math.floor(R[0]); x <= Math.floor(R[2]); x++) if (g[key(x, y)] && !blocked[key(x, y)] && x + .5 > R[0] - .12 && x + .5 < R[2] + .12 && y + .5 > R[1] - .12 && y + .5 < R[3] + .12) add.push(key(x, y));
     for (const k of add) blocked[k] = 1; if (add.length && !sound()) { for (const k of add) delete blocked[k]; continue; } P.solids.push(R); }
   P.solidT = blocked; return P; }
-function shMakePlan(dest, lv) { const f = SH_PLANS[dest]; const P = f ? f(lv) : shLegacyPlan(dest); P.dest = dest; P.lv = lv; if (P.deco && P.deco.length) shSolids(P); return P; }
+/* 25 Dec (owner: "The entrance direction is the same direction for all of them. Mix them up."): every plan is written with its way in on the left; a place in this list is
+   turned as a whole, floor by floor, so that the squad comes in from the right (E), from the back (N) or from the front (S). What stood against a back wall
+   stays against a back wall, or the front one, never in the middle of a room. */
+const SH_TURN = { sh_autumn: 'E', sh_winter: 'E', plant_line: 'E', lab7: 'N', sh_spring: 'N', plant_gate: 'N', records: 'S', mast: 'S', plant_tanks: 'S' };
+function shTurn(P, dir) { if (!dir || P.turn) return P; P.turn = dir; const F0 = P.flrs ? P.flrs.map((f) => ({ ...f })) : [{ x: 0, y: 0, w: P.W, h: P.H }], tr = dir !== 'E', F1 = []; let ox = 0, mh = 0;
+  for (const f of F0) { const w = tr ? f.h : f.w, h = tr ? f.w : f.h, y = tr ? 0 : f.y; F1.push({ x: ox, y, w, h }); ox += w + 1 + SH_FLOOR_GAP; mh = Math.max(mh, y + h); }
+  const ix = (x) => { let b = 0, bd = 1e9; F0.forEach((f, i) => { const d = Math.max(f.x - x, x - f.x - f.w, 0); if (d < bd) { bd = d; b = i; } }); return b; };
+  /* a box: its corner and its size; e: how far a tile's own size counts (1 for a thing on a tile, 0 for a point) */
+  const box = (x, y, w, h) => { const i = ix(x + w / 2), f = F0[i], q = F1[i], u = x - f.x, v = y - f.y; return dir === 'E' ? [q.x + f.w - u - w, y, w, h] : dir === 'N' ? [q.x + v, u, h, w] : [q.x + v, f.w - u - w, h, w]; };
+  const near = (n) => Math.round(n * 1000) / 1000, pt = (o) => { const [x, y] = box(o.x, o.y, 1, 1); o.x = near(x); o.y = near(y); return o; }, rect = (o) => { const [x, y, w, h] = box(o.x, o.y, o.w, o.h); o.x = near(x); o.y = near(y); o.w = w; o.h = h; return o; };
+  const turnR = (r) => ((dir === 'E' ? -r : dir === 'N' ? 1 - r : 1 + r) % 4 + 4) % 4, key = (k) => { const [x, y] = k.split(',').map(Number), q = box(x, y, 1, 1); return q[0] + ',' + q[1]; };
+  for (const t of P.things) { const long = t.w > 1 ? t.w : t.k === 'bed' ? 2 : 1; if (long > 1 && dir === 'E') { t.x += long - 1; pt(t); } else pt(t); if (tr && !['pump', 'hold'].includes(t.k)) t.r = turnR(t.r || 0); if (t.toSpot) t.toSpot = pt({ ...t.toSpot }); }
+  for (const t of P.deco) { pt(t); t.r = turnR(t.r || 0); }
+  for (const k in P.rooms) P.rooms[k] = box(...P.rooms[k]); for (const d of P.doors) { const b = box(d[2], d[3], d[4], d[5]); for (let i = 0; i < 4; i++) d[2 + i] = b[i]; }
+  for (const z of P.zones || []) { rect(z); if (z.dx && dir === 'E') z.dx = -z.dx; } const L = P.look || {}; for (const k of ['ground', 'clear', 'pads', 'holes']) for (const q of L[k] || []) rect(q);
+  for (const k in P.spots || {}) P.spots[k] = pt({ ...P.spots[k] }); if (P.exit) pt(P.exit);
+  if (P.start) { const s = pt({ ...P.start }), r = Object.values(P.rooms).find((q) => s.x >= q[0] && s.x < q[0] + q[2] && s.y >= q[1] && s.y < q[1] + q[3]); P.start = r ? { x: Math.max(r[0], Math.min(s.x, r[0] + r[2] - 3)), y: Math.max(r[1], Math.min(s.y, r[1] + r[3] - 2)) } : s; }   /* they stand three abreast, to the right of the start */
+  if (P.stairT) { const T0 = {}; for (const k in P.stairT) { const [x, y, z] = P.stairT[k], q = box(x, y, 1, 1); T0[key(k)] = [q[0], q[1], z]; } P.stairT = T0; for (const q of P.stairs) { pt(q); if (tr) q.side = 1; } }
+  const CP = { E: { East: 'West', West: 'East' }, N: { North: 'West', South: 'East', West: 'North', East: 'South' }, S: { North: 'West', South: 'East', West: 'South', East: 'North' } }[dir], says = (v) => (typeof v === 'string' ? v.replace(/\b(North|South|East|West|north|south|east|west)\b/g, (m) => { const K = m[0].toUpperCase() + m.slice(1), r = CP[K] || K; return m === K ? r : r.toLowerCase(); }) : v);
+  for (const o of [P.names, P.lockName]) for (const k in o || {}) o[k] = says(o[k]); P.tip = says(P.tip); for (const T of P.tasks || []) T.label = says(T.label); for (const t of P.things) { t.label = says(t.label); t.sub = says(t.sub); }
+  if (P.flrs) P.flrs.forEach((f, i) => Object.assign(f, F1[i])); P.W = ox - SH_FLOOR_GAP; P.H = mh + 1; return P; }
+function shMakePlan(dest, lv) { const f = SH_PLANS[dest]; const P = f ? f(lv) : shLegacyPlan(dest); P.dest = dest; P.lv = lv; shTurn(P, SH_TURN[dest]); if (P.deco && P.deco.length) shSolids(P); return P; }
 /* the rooms a squad can open and where it starts and leaves */
 const shPlanOf = () => (S.sh && S.sh.plan) || null;
 /* ---- floors (25 Dec, owner: "maybe there should be 2, 3 or more floors", "Yes, all 12, grandest first"). Every floor of a place lies in the one plan, side by side with a wide
@@ -849,7 +870,7 @@ SH_FX.vat = (H, t) => { (H.shutVat ||= {})[t.vat] = true; say(`Valve ${t.vat + 1
 SH_FX.belts = (H) => { for (const z of H.zones) if (z.k === 'belt') z.on = false; say('The belts grind to a stop.'); };
 SH_FX.seal = (H, t) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 0, seal: t.tank }; say(`Tank ${t.tank + 1}'s pump is running: stay by it.`); };
 Object.assign(SH_DEFS, {
-  plant_gate: { tough: 1.06, moreLv: .05, recGrow: .02, rec: 541, areas: [{ name: 'The Road', spawn: [] }, { name: 'The Courtyard', spawn: [] }, { name: "Vance's Post", spawn: [] }], floor: ['#8a8378', '#7d776c', '#73765f'], wall: '#6f7780', props: 'camp', side: 'A tower', wings: ['North tower', 'South tower'] },
+  plant_gate: { tough: 1.06, moreLv: .05, recGrow: .02, rec: 541, areas: [{ name: 'The Road', spawn: [] }, { name: 'The Courtyard', spawn: [] }, { name: "Vance's Post", spawn: [] }], floor: ['#8a8378', '#7d776c', '#73765f'], wall: '#6f7780', props: 'camp', side: 'A tower', wings: ['Gate tower', 'Gate tower'] },
   plant_line: { tough: 1.58, recGrow: .02, rec: 541, areas: [{ name: 'The Dock', spawn: [] }, { name: 'The Factory Floor', spawn: [] }, { name: "The Foreman's Office", spawn: [] }], floor: ['#77736d', '#827a70', '#6c6862'], wall: '#5f666e', props: 'camp', side: 'The Walkway', wings: ['', ''] },
   plant_tanks: { tough: 1.22, recGrow: .02, rec: 541, areas: [{ name: 'The Pipe Bridge', spawn: [] }, { name: 'The Tank Hall', spawn: [] }, { name: 'The Last Tank', spawn: [] }], floor: ['#6f7780', '#7d776c', '#6c6862'], wall: '#7c858e', props: 'camp', side: '', wings: ['', ''] } });
 const shPlantLock = (need) => () => ((S.lvl || 1) < 20 ? 'Needs Haven level 20' : !(S.shCleared || {}).mast ? 'After the broadcast (the Dusk Radio Mast)' : need && !(S.plant || {})[need] ? `Take the ${need === 'gate' ? 'Gate' : 'Line'} first` : (S.plant || {})[{ '': 'gate', gate: 'line', line: 'tanks' }[need || '']] ? 'Taken' : '');
