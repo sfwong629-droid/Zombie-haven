@@ -652,9 +652,13 @@ function logPhone() {   /* 3D.368 (W249, W270): the Event log like the phone's n
   const L = (S.log || []).slice().reverse().filter((e) => !logOnlyKey || e.l === 'critical' || e.l === 'important'), ch = `<i class="phChv">${phG('ch', 14)}</i>`;
   const day = (d) => d === S.day ? 'Today' : d === S.day - 1 ? 'Yesterday' : `Day ${d}`, groups = [];
   L.forEach((e) => { const g = groups[groups.length - 1]; if (g && g.d === e.d) g.r.push(e); else groups.push({ d: e.d, r: [e] }); });
-  const hh = (e) => String(e.h).padStart(2, '0') + ':00';   /* the same line twice in a day is one row with a count; the hour shows once for the rows that share it */
-  groups.forEach((g) => { const m = new Map(); g.r.forEach((e) => { const q = m.get(e.t); if (q) { q.n++; if (!q.at.includes(hh(e))) q.at.push(hh(e)); } else m.set(e.t, { e, n: 1, at: [hh(e)] }); }); g.r = [...m.values()]; });
-  const row = ({ e, n, at }, i, R) => `<div class="phR lg${e.l === 'critical' ? ' crit' : e.l === 'important' ? ' imp' : ''}" role="button"><span class="t">${i && hh(R[i - 1].e) === hh(e) ? '' : hh(e)}</span><i class="dot"></i><span class="k">${esc(e.t)}${at.length > 1 ? `<small class="also">Also at ${at.slice(1).join(', ')}</small>` : ''}</span>${n > 1 ? `<span class="n">×${n}</span>` : ''}</div>`;
+  const hh = (e) => String(e.h).padStart(2, '0') + ':00';   /* the hour shows once for the rows that share it */
+  groups.forEach((g) => { g.r = logRows(g.r); });   /* a sign and a few words; the same news is one row (13d-log-lines.js). A tap shows the full lines */
+  const same = (a) => String(a || '').replace(LOG_LEAD, '').replace(/\.$/, '');   /* nothing more to say: no second line */
+  const full = (g) => { if (g.all.length === 1 && same(g.e.t) === same(g.t)) return ''; const T = new Map(), one = new Set(g.all.map(hh)).size === 1, r = g.q.r;
+    if (r && r[2].names && g.who.length > 2) { for (const e of g.all) { const w = [r[2].one(r[0].exec(e.t) || [])].flat(), A = T.get(hh(e)) || []; T.set(hh(e), [...new Set([...A, ...w])]); } return [...T].map(([h, a]) => `<small class="also">${one ? '' : `<b>${h}</b> `}${esc(a.join(', '))}</small>`).join(''); }
+    g.all.forEach((e) => { T.set(e.t, [...new Set([...(T.get(e.t) || []), hh(e)])]); }); return [...T].map(([t, at]) => `<small class="also">${one ? '' : `<b>${at.join(', ')}</b> `}${esc(t)}</small>`).join(''); };
+  const row = (g, i, R) => `<div class="phR lg${g.l === 'critical' ? ' crit' : g.l === 'important' ? ' imp' : ''}" role="button"><span class="t">${i && hh(R[i - 1].e) === hh(g.e) ? '' : hh(g.e)}</span><span class="ei">${esc(g.ic)}</span><span class="k">${esc(g.t)}${full(g)}</span>${g.n > 1 ? `<span class="n">×${g.n}</span>` : ''}</div>`;
   $('ib').innerHTML = `<div class="phSet phLog"><div class="phSeg">${[[0, 'All'], [1, 'Important']].map(([k, t]) => `<button data-lf="${k}" class="${+logOnlyKey === k ? 'on' : ''}">${t}</button>`).join('')}</div>`
     + (groups.length ? groups.map((g) => `<div class="phSec">${day(g.d)}</div><div class="phCard">${g.r.map(row).join('')}</div>`).join('') : `<div class="phCard" style="margin-top:14px"><div class="phR"><span class="k dim">Nothing yet</span></div></div>`)
     + `<div class="phSec">Town</div><div class="phCard"><div class="phR" id="logBak" role="button">${phSI('save', '#3fae7c')}<span class="k">Backup this town</span>${ch}</div></div></div>`;
