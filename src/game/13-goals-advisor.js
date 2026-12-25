@@ -234,7 +234,7 @@ const hvCmd = () => hvReq() || !!document.querySelector('#eventModal.live .evBox
 function hvSpot(el) {   /* above the dock and as wide as it: on a PC it used to run across the whole window */
   const d = $('lmenu'), r = d && d.getBoundingClientRect(); if (!r || !(r.top > 0) || !(r.width > 0)) return;
   const x = el.id !== 'expBar' && $('expBar'), xr = x && x.getBoundingClientRect(), top = xr && xr.height > 0 ? xr.top : r.top;   /* 25 Dec: over the trip bar when a squad is out, and the bar itself sits on the dock */
-  el.style.bottom = Math.round(innerHeight - top + (el.id === 'expBar' ? 7 : 10)) + 'px'; el.style.left = Math.round(Math.max(10, r.left)) + 'px'; el.style.right = Math.round(Math.max(10, innerWidth - r.right) + (innerHeight <= 430 ? 58 : 0)) + 'px';   /* a phone held sideways: the speed and centre buttons stand right beside it */
+  el.style.bottom = Math.round(innerHeight - top + (el.id === 'expBar' ? 7 : 10)) + 'px'; el.style.left = Math.round(Math.max(10, r.left)) + 'px'; el.style.right = Math.round(Math.max(10, innerWidth - r.right) + (innerWidth > innerHeight && innerHeight <= 500 ? 58 : 0)) + 'px';   /* a phone held sideways: the speed and centre buttons stand right beside it */
 }
 function hvHead() {   /* the chat head over the town, above the dock */
   document.body.classList.toggle('placing', !!sel || !!moving);   /* the stay card waits from the moment a tool is in hand (glass.css) */
@@ -255,7 +255,6 @@ function hvHead() {   /* the chat head over the town, above the dock */
   el.innerHTML = `<button class="hvHt" id="hvOpen">${hvFace(hvBy(T.who), 40)}<span class="t">${esc(last ? last.t : T.t)}<small>${esc(hvBy(T.who))} · The Haven</small></span></button><span class="hvBs">${T.how ? '<button id="hvHow">how?</button>' : ''}${T.show ? '<button class="go" id="hvShowB">Show me</button>' : '<button id="hvOk">ok</button>'}</span>`;
   $('hvOpen').onclick = () => showHaven(); if ($('hvHow')) $('hvHow').onclick = () => { hvAsk(); showHaven(); };
   if ($('hvShowB')) $('hvShowB').onclick = () => hvShowMe(); if ($('hvOk')) $('hvOk').onclick = () => { H.head = 0; hvHead(); };
-  const d = $('lmenu'); if (d) { const t = d.getBoundingClientRect().top; if (t > 0) el.style.bottom = Math.round(innerHeight - t + 10) + 'px'; }
 }
 function hvAsk() { const H = hv(), k = H.cur, T = HV[k]; if (!T || H.asked[k]) return; H.asked[k] = 1; const L = [{ w: 'me', t: 'how?' }];
   T.how.forEach((l) => L.push(typeof l === 'string' ? { w: hvBy(T.who), t: l, k } : { w: l[0], t: l[1], k })); if (T.snip) L.push({ w: 'snip', t: T.snip.join('|'), k }); hvBurst(L); }
