@@ -260,7 +260,7 @@ const GOALS_DAILY = {
   kills:   { icon: '🧟', name: 'Clear the streets', desc: (n) => `Defeat ${n} zombies`, n: () => 12 + 4 * S.rank, now: () => S.kills || 0, reward: { mat: 6 } },
   trays:   { icon: '🧺', name: 'Bring it in', desc: (n) => `Collect ${n} supply bubbles`, n: () => 8, now: () => (S.stat || {}).trays || 0, reward: { food: 4, water: 4 } },
   produce: { icon: '🌾', name: 'Stock up', desc: (n) => `Produce ${n} food and water`, n: () => 15 + 5 * S.rank, now: () => S.produced || 0, reward: { mat: 5 } },
-  build:   { icon: '🔨', name: 'Raise something', desc: () => 'Build or upgrade something', n: () => 1, now: () => world.buildings.length + world.buildings.reduce((a, b) => a + (DEFS[b.type].tier || 1), 0), reward: { wood: 5, mat: 3 } },
+  build:   { icon: '🔨', name: 'Raise something', desc: () => 'Finish a building or upgrade', n: () => 1, now: () => world.buildings.length + world.buildings.reduce((a, b) => a + (DEFS[b.type].tier || 1), 0), reward: { wood: 5, mat: 3 } },
   exped:   { icon: '🧭', name: 'Head out', desc: () => 'Send a squad out', n: () => 1, now: () => (S.stat || {}).exp || 0, reward: { cloth: 2, meds: .5 } },
   saved:   { icon: '🩹', name: 'Nobody left behind', desc: () => 'Rescue someone', n: () => 1, now: () => (S.stat || {}).saved || 0, reward: { meds: 1 } },
   study:   { icon: '🔬', name: 'Learn something', desc: () => 'Finish a research project', n: () => 1, now: () => Object.keys(RESEARCH).filter((k) => researched(k)).length, reward: { mat: 6 } },
