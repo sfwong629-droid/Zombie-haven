@@ -4,7 +4,7 @@ function closeP() { $('infoPanel').classList.remove('show'); $('infoPanel').clas
 function endBuildMode(restore) {
   if (restore && moving) { world.buildings.push(moving); Wd.bump(world); }
   moving = null; sel = null; preview = null; if (demoPick) { if (selected && selected.ref === demoPick) selected = null; demoPick = null; }   /* Demolish closed: the picked building's yellow outline goes too */
-  edgeDraft = null; edgePlan.clear(); defPlan.clear(); $('yesBuild').textContent = 'Build'; $('confirmBar').style.display = 'none'; renderAlerts(); setTimeout(nextEventPopup, 0); if (typeof hvHead === 'function') hvHead(); cmdPill(cmdCan());   /* V2.34: pop-ups wait while you are placing something */
+  edgeDraft = null; roadDraft = roadLast = null; edgePlan.clear(); defPlan.clear(); $('yesBuild').textContent = 'Build'; $('yesBuild').disabled = false; $('yesBuild').style.opacity = 1; $('confirmBar').style.display = 'none'; renderAlerts(); setTimeout(nextEventPopup, 0); if (typeof hvHead === 'function') hvHead(); cmdPill(cmdCan());   /* V2.34: pop-ups wait while you are placing something */
 }
 function startTool(tool) {
   endBuildMode(true); closeP(); sel = tool; preview = null; renderAlerts(); if (typeof hvHead === 'function') hvHead(); cmdPill(false);   /* 24 Dec: with the game paused the red pill stayed, over Turn, Cancel and Build */
@@ -13,7 +13,7 @@ function startTool(tool) {
   else if (tool.kind === 'trap' || tool.kind === 'post' || tool.kind === 'outpost') { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; defPlanBar(); }   /* 3D.366 traps and posts: plan, then Confirm */
   else if (tool.kind === 'burn') burnBar();   /* 10l-cleanup.js */
   else if (tool.kind === 'demolish') { $('confirmName').textContent = 'DEMOLISH · tap a building, road or wall to remove it · buildings and walls give back half their scrap'; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; demoPick = null; }
-  else if (tool.kind === 'road') { $('confirmName').textContent = `ROAD · ${Wd.ROAD_COST} scrap per tile · tap a tile to add, tap a road to remove`; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
+  else if (tool.kind === 'road') { $('confirmName').textContent = `Road · ${costShort({ mat: Wd.ROAD_COST }).trim()} a tile`; roadBar(); $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
   else { $('yesBuild').textContent = 'Build'; $('yesBuild').style.display = ''; $('nudge').style.display = ''; $('rotBuild').style.display = ''; $('noBuild').textContent = 'CANCEL'; say('Tap where the building’s front corner should go, the one nearest to you.'); }
 }
 function placeChk(x, y, rot) {   /* may this building stand here, turned this way? */
@@ -47,7 +47,7 @@ function carryOccupants(ob, nb, od, inside) {   /* 3D.568 (owner, 17 Dec: "if i 
     else if (u.facility === nb || u.hideAt === nb || u.post === nb) u.path = null;   // on their way there: re-route to the new door
   }
 }
-function confirmPreview() { if (sel && sel.kind === 'burn') { burnSet(); return; }
+function confirmPreview() { if (sel && sel.kind === 'burn') { burnSet(); return; } if (roadTool()) { if (roadLast) roadUndo(); else roadAskNow(); return; }
   if (sel && sel.kind === 'wall' && edgeOn()) { edgePlanConfirm(); return; }   /* 3D.361 */
   if (defTool()) { defPlanConfirm(); return; }   /* 3D.366 */
   if (!preview || !sel || sel.kind !== 'building') return; const d = Wd.rotDef(DEFS[sel.type], sel.rot);
@@ -165,9 +165,38 @@ function tryDemolish(px, py, x, y) {   /* V2.33: one Demolish tool for buildings
   if (Wd.isRoad(world, x, y)) { if (!confirmTile('r', x, y, 'Tap the road again to remove it.')) return; world.roads.delete(Wd.key(x, y)); Wd.bump(world); say('Road removed.'); saveGame(); ui(); return; }
   demoSay('Nothing to demolish there.');
 }
+/* a road is drawn with one finger (owner, 25 Dec: "would the player be adding the road like in dungeon village?"): along the longer way first, then round one
+   corner. The tiles show while the finger is down and are laid, and paid for, when it lifts. A tap still lays one tile, or takes one up. */
+let roadDraft = null;   /* { L: the tiles, [x, y] each; ok: how many of them get laid } */
+const roadTool = () => !!(sel && sel.kind === 'road');
+const roadTaken = (x, y) => !!Wd.buildingAt(world, x, y) || (S.sites || []).some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);   /* a building, or one still being built */
+const roadFree = (x, y) => Wd.inTown(x, y) && !roadTaken(x, y) && !Wd.isRoad(world, x, y);
+function roadDraftAt(a, b) {
+  const L = [[a.x, a.y]], wide = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y); let { x, y } = a;
+  for (const k of wide ? ['x', 'y'] : ['y', 'x']) while ((k === 'x' ? x : y) !== b[k]) { if (k === 'x') x += Math.sign(b.x - x); else y += Math.sign(b.y - y); L.push([x, y]); }
+  const lay = L.filter(([u, v]) => roadFree(u, v)).slice(0, Math.max(0, Math.floor(S.mat / Wd.ROAD_COST))); roadDraft = { L: lay, short: lay.length < L.filter(([u, v]) => roadFree(u, v)).length };
+  if (roadDraft.short) say('Not enough scrap.');
+}
+function roadDraftLay() {
+  const d = roadDraft; roadDraft = null; if (!d) return; d.L = d.L.filter(([x, y]) => roadFree(x, y)).slice(0, Math.max(0, Math.floor(S.mat / Wd.ROAD_COST)));   /* the town spends scrap while the finger is down */ if (!d.L.length) return; for (const [x, y] of d.L) world.roads.add(Wd.key(x, y));
+  S.mat -= d.L.length * Wd.ROAD_COST; Wd.bump(world); SFX('build'); saveGame(); ui(); roadLast = d.L; roadBar();
+}
+/* the bar's second button: Undo right after drawing; else the road that was offered and put off (owner, 25 Dec: "if the player say no for now. How will the player do it if
+   they want to do it after?"), with its price. It brings the same question back; grey while the town can't pay */
+function roadBar() {
+  const b = $('yesBuild'), up = !roadLast && roadOpen(), pay = !up || canPay(roadPrice()); b.style.display = roadLast || up ? '' : 'none'; b.disabled = !pay; b.style.opacity = pay ? 1 : .45;
+  b.textContent = roadLast ? 'Undo' : up ? `${(S.roadLv || 1) === 1 ? 'Gravel' : 'Concrete'} · ${costShort(roadPrice()).trim()}` : 'Build';
+}
+function roadAskNow() { if (!roadOpen() || !canPay(roadPrice())) return; if (fightNear()) { say('Not during a fight.'); return; } endBuildMode(true); if (!S.sc || !S.sc.ask && !S.sc.cur) slAsk('road' + ((S.roadLv || 1) + 1)); else say('Someone is asking you something first.'); }
+let roadLast = null;   /* the last piece drawn: Undo takes it up again and gives the scrap back */
+function roadUndo() {
+  let n = 0; for (const [x, y] of roadLast || []) if (world.roads.delete(Wd.key(x, y))) n++; roadLast = null; roadBar(); if (!n) return;
+  S.mat += n * Wd.ROAD_COST; Wd.bump(world); saveGame(); ui();
+}
+function drawRoadDraft() { if (roadDraft) for (const [x, y] of roadDraft.L) diamond(x, y, 'rgba(200,232,92,.45)', '#c8e85c'); }
 function tryRoad(x, y) {
   if (!Wd.inTown(x, y)) { say('Roads only inside the build zone.'); return; }
-  if (Wd.buildingAt(world, x, y)) { say('A building is in the way.'); return; }
+  if (roadTaken(x, y) && !Wd.isRoad(world, x, y)) { say('A building is in the way.'); return; }
   if (Wd.isRoad(world, x, y)) { if (!confirmTile('r', x, y, 'Tap the road again to remove it.')) return; world.roads.delete(Wd.key(x, y)); Wd.bump(world); say('Road removed.'); ui(); return; }
   if (S.mat < Wd.ROAD_COST) { say('Not enough scrap.'); return; }
   S.mat -= Wd.ROAD_COST; world.roads.add(Wd.key(x, y)); Wd.bump(world); ui();

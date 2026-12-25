@@ -26,7 +26,7 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
       for (let t = 0; t < 45 && S.sh === H && H.phase !== 'done'; t++) { if (!auto && t === 3) { H.sel = H.units.map((u) => u.id); const r = H.plan.route[1] || H.plan.route[0], R = H.plan.rooms[r]; ZH.shMoveTo(ZH.shWorld(R[0] + R[2] / 2, R[1] + R[3] / 2)); }
         if (!auto && t === 20 && H.things.findIndex((q) => q.use) >= 0) { const u = H.units.find((q) => q.hp > 0); if (u) u.use = H.things.findIndex((q) => q.use); }
         ZH.step(60); mix(H.t); for (const u of H.units) mix(u.hp + ',' + u.w.x.toFixed(3) + ',' + u.w.y.toFixed(3) + u.mode); for (const z of H.zs) mix(z.hp + ',' + z.w.x.toFixed(3) + ',' + z.w.y.toFixed(3) + z.mode); mix(H.doors.map((d) => +d.open + '' + +!!d.broken + Math.round(d.hp)).join('')); }
-      const top = document.getElementById('shTop'), pan = document.getElementById('shPanel'); mix(top ? top.innerHTML : '-'); mix(pan ? pan.innerHTML.replace(/style="width:\d+%"/g, '') : '-'); mix(H.phase + H.kills);
+      const top = document.getElementById('shTop'), pan = document.getElementById('shPanel'); mix(top ? top.innerHTML : '-'); mix(H.phase + H.kills);
       out.push(map + (auto ? 'A' : 'P') + ':' + (h >>> 0).toString(36)); if (S.sh === H) S.sh = null; Math.random = R0; for (const q of document.querySelectorAll('#eventModal button')) q.click(); }
     return out.join(' '); });
   { const p = await fpPage(false); const fp = await fingerprint(p); await p.close();
@@ -105,4 +105,4 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
     await st2('clinic', 6, 4, { quiet: true }, true); await pp.evaluate(() => { const H = ZH.S.sh, kc = H.things.find((q) => q.k === 'keycard'); kc.done = true; ZH.SH_FX.card(H, kc); const bz = H.zs.find((z) => z.boss); for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; H.units.forEach((u, j) => { u.w = { x: bz.w.x - 1.2 - (j % 2) * .6, y: bz.w.y + (j >> 1) * .6 }; }); bz.hp = 0; H.free = true; H.cx = bz.w.x; H.cy = bz.w.y + 1.6; H.cz = 2.4; });
     await pp.waitForTimeout(1500); await Q.shot(pp, path.join(OUT, 'play-clinic-done.png')); await pp.close(); ok('pictures in ' + OUT); }
   console.log(bad ? `FAILED (${bad})` : 'ok: the playtest fixes work in the Stronghold test, and the real game is unchanged'); await b.close(); process.exit(bad ? 1 : 0); })();
-const FP_BASE = 'clinicA:lzwe5k clinicP:13l96n4 prisonA:sg0aiv prisonP:2spc3f lab7A:oynaaf lab7P:yj9k5q recordsA:cl1kwm recordsP:i10z32 mastA:c7c0ll mastP:itvij8';   /* 25 Dec, joined with 3D.685: every place but the Clinic (its new layout) gives 3D.685's own print */
+const FP_BASE = 'clinicA:f5gxzd clinicP:tdpc03 prisonA:necta3 prisonP:19rgzq lab7A:97snfy lab7P:1krmwdr recordsA:1bvwkh6 recordsP:4w5jl1 mastA:xf22p7 mastP:18tdi1a';   /* 25 Dec, the new combat menus: the self-led runs (A) are the same as in the build before it (387ad99c4, without the bar's html in the mix); the player-led ones (P) differ, because somebody with no orders now helps a teammate */
