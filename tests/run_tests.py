@@ -85,8 +85,8 @@ async def t_storylevels(br, port, t):   # 24 Dec, the longer game, step 1: the a
     r = await pg.evaluate("()=>{const S=ZH.S;S.lvl=11;S.fallen=[{name:'A B',job:'Guard',day:S.day-1}];const D0=__day();S.lvl=12;__pick.loft=0;const n0=S.sv.length;const D=[__day(),__day()];S.hour=9;const h=ZH.tinHunger();S.lvl=13;const E=[__day(),__day()];return {D0,D,E,h,tell:ZH.chose('tell'),n0,jar:!!S.sv.find(q=>q.name.startsWith('Marcus')).jar}}")
     t.ok(r['tell'] == 'tell' and 'ask:loft' in r['D'][0] and 'loft2' in r['D'][0] and r['h'] == 1.2, f'the first death asks, the loft makes a hungry week: {r}')
     t.ok('barrel' in sum(r['E'], []) and r['jar'], f"June's barrel, and Marcus on his jar: {r}")
-    # Sunnyside: Marcus really goes, and calls
-    r = await pg.evaluate("()=>{const S=ZH.S;S.lvl=16;S.trip=null;S.errands=[];const fit=()=>{for(const q of S.sv){q.hp=q.max;q.mode='free';q.carrying=null}};let k=0;while(!S.sc.done.sunny&&k++<6){fit();__day([8,9,10,11])}const q=S.sv.find(q=>q.name.startsWith('Marcus'));return {k,err:(S.errands||[]).map(e=>e.kind),mode:q.mode,road:S.sc.road}}")
+    # Sunnyside: Marcus really goes, and calls (Hollis, his level 11 trip, has its own check: tools/qa/level11_check.js; here it is behind him)
+    r = await pg.evaluate("()=>{const S=ZH.S;S.lvl=16;S.sc.done.hollis=S.day;delete S.sc.hol;for(const q of S.sv)q.errand=null;S.trip=null;S.errands=[];const fit=()=>{for(const q of S.sv){q.hp=q.max;q.mode='free';q.carrying=null}};let k=0;while(!S.sc.done.sunny&&k++<6){fit();__day([8,9,10,11])}const q=S.sv.find(q=>q.name.startsWith('Marcus'));return {k,err:(S.errands||[]).map(e=>e.kind),mode:q.mode,road:S.sc.road}}")
     t.ok(r['err'] == ['sunny'] and r['mode'] in ('errand', 'away'), f'level 16: Marcus walks out to look at Sunnyside: {r}')
     r = await pg.evaluate("()=>{const S=ZH.S;S.errands[0].phase='away';__clr();ZH.closeP&&ZH.closeP();ZH.slHour();return {ring:!!document.getElementById('lvBox'),road:S.sc.road||null}}")
     t.ok(r['ring'] and not r['road'], f'and his call rings from there: {r}')

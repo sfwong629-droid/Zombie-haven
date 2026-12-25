@@ -5831,7 +5831,7 @@ function drawPet(s, pp) {
 const TRADES = [{ give: { food: 6 }, get: { mat: 4 } }, { give: { water: 6 }, get: { mat: 4 } }, { give: { mat: 5 }, get: { food: 6 } }, { give: { mat: 5 }, get: { water: 6 } }, { give: { mat: 8 }, get: { wood: 4 } }];   /* 3D.131 owner: spare scrap buys wood, at a poor rate (scrap piled up to 300-480 with nothing to spend it on) */
 const RES_NAME = { food: 'food', water: 'water', mat: 'scrap', wood: 'wood', stone: 'stone', cloth: 'cloth', meds: 'medicine', fuel: 'fuel', ammo: 'ammo' };
 function traderDisc() { const c = Math.max(5, ...S.sv.filter((q) => q.hp > 0 && q.mode !== 'away').map((q) => stat(q, 'cha'))); return Math.min(.35, Math.max(0, (c - 5) * .02) + (bOf('tradepost').length ? .15 : 0)); }   /* 3D.104 a Trading Post: better deals */
-const priced = (cost) => Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, Math.max(1, Math.ceil(v * (1 - traderDisc())))]));
+const priced = (cost) => Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, Math.max(1, Math.ceil(v * (1 - traderDisc()) * s2Price()))]));
 const costText = (c) => Object.entries(c).map(([k, v]) => (RES_ICON[k] || RES_NAME[k]) + ' ' + v).join('  ');   /* 3D.133 owner: icons, not words */
 const canPay = (c) => Object.entries(c).every(([k, v]) => (S[k] || 0) >= v);
 /* V3D.22 resources: costs are objects { wood, mat (= scrap), ... } */
@@ -8337,7 +8337,7 @@ const STORY = {
      comes to the Haven through visits. The Toll Kings demand tolls on the highway; defy them twice and the Toll Collector rides in himself:
      beat him for a Victory Banner (they regroup after ~60 days). Greenwater trades and asks for help; at attitude 50 they offer an alliance
      (an Alliance Banner, and gifts every few days). */
-  toll1: { cond: () => S.day >= 5 && !bossNear() && !quietOn() && facOk('toll') && (S.fac.toll.next || 0) <= S.day, w: 1.6, run: () => { const F = fac('toll'), toll = 6 + 2 * (S.lvl || 1); F.met = true; F.next = S.day + 5; F.tollUp = 1; showEventPopup({ thread: 'toll', ctx: 'Riders in road-sign armour block the highway ramp.' + (!chose('toll') ? ' Lena, at the gate: "it\'s up to you{, me}. either we pay them, or we fight."' : chose('toll') === 'pay' ? ' Last time you paid.' : ' Last time you refused.'), msgs: ['hey neighbour 👋 Toll Kings here', `the highway ramp is ours. ${toll} scrap and your people come and go in peace`, 'or don\'t pay and see what happens. no pressure', 'lots of pressure actually'], title: '👑 THE TOLL KINGS', text: `Riders in road-sign armour block the highway ramp. "This road belongs to the Toll Kings. ${toll} scrap, and your people come and go in peace. Or don't pay, and see what happens."`, stage: { scene: 'danger', head: 'The Toll Kings', icon: '👑', badge: 'Toll', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `The Toll Kings want ${toll} scrap.`, buttons: [
+  toll1: { cond: () => S.day >= 5 && !bossNear() && !quietOn() && facOk('toll') && (S.fac.toll.next || 0) <= S.day, w: 1.6, run: () => { const F = fac('toll'), toll = (6 + 2 * (S.lvl || 1)) * s2Toll(); F.met = true; F.next = S.day + 5; F.tollUp = 1; showEventPopup({ thread: 'toll', ctx: 'Riders in road-sign armour block the highway ramp.' + (!chose('toll') ? ' Lena, at the gate: "it\'s up to you{, me}. either we pay them, or we fight."' : chose('toll') === 'pay' ? ' Last time you paid.' : ' Last time you refused.'), msgs: ['hey neighbour 👋 Toll Kings here', `the highway ramp is ours. ${toll} scrap and your people come and go in peace`, 'or don\'t pay and see what happens. no pressure', 'lots of pressure actually'], title: '👑 THE TOLL KINGS', text: `Riders in road-sign armour block the highway ramp. "This road belongs to the Toll Kings. ${toll} scrap, and your people come and go in peace. Or don't pay, and see what happens."`, stage: { scene: 'danger', head: 'The Toll Kings', icon: '👑', badge: 'Toll', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: `The Toll Kings want ${toll} scrap.`, buttons: [
     { need: { mat: toll }, label: `Pay ${toll} scrap`, say: `Fine. ${toll} scrap, coming over.`, gain: 'No raids for 4 days', lose: `${toll} scrap. They will be back for more`, fn: () => { delete F.tollUp; tollChose('pay'); if (!pay({ mat: toll })) { F.att -= 10; F.defied = (F.defied || 0) + 1; spawnRaid('toll'); return result('👑 THEY ATTACK', 'You couldn\'t pay. The Toll Kings ride in!', '', ['you said you\'d pay', 'you did not pay', 'we\'re coming over 🐎']); } F.att = Math.min(100, F.att + 6); S.nextRaid = Math.max(S.nextRaid, S.day + S.hour / 24 + 4); result('👑 TOLL PAID', 'They take the scrap and leave. No raids for 4 days.', '', ['got it. pleasure doing business', 'no raids for 4 days. tell your friends', 'actually don\'t, we\'d have to charge them too']); } },
     { label: 'Refuse', say: 'It\'s a public road.', gain: 'You keep your scrap', lose: 'They attack now, and they remember', fn: () => { delete F.tollUp; tollChose('refuse'); F.att = Math.max(-100, F.att - 15); F.defied = (F.defied || 0) + 1; spawnRaid('toll'); if (F.defied >= 2 && !F.leaderDue) { F.leaderDue = true; storyLater('toll3', 2); } result('👑 THEY ATTACK', F.defied >= 2 ? 'The riders charge. One of them shouts back: "The Collector will hear of this!"' : 'The riders charge the Haven!', '', F.defied >= 2 ? ['twice??', 'riders are on their way 🐎', 'and the Collector WILL hear about this'] : ['wrong answer', 'riders are on their way 🐎', "and it's OUR road"]); } }] }); } },
   /* story job 2: the morning after your first answer to the toll, Lena tells you what it did */
@@ -9058,14 +9058,14 @@ SL_ASK.loft = () => ({ who: hvBy('Ben'), lines: [["Ben", "The two beds the crows
   { id: 'pull', label: 'Pull them up', gain: 'Clean food. Greenwater trusts you more', lose: 'About a week of hunger and low mood', fn: () => { facAdd('green', 14); S.sc.loft = S.day + SL_LOFT_DAYS; } },
   { id: 'sell', label: 'Sell them', gain: `${slSeed()} scrap. No hunger`, lose: 'Greenwater trusts you less. Marcus works slower for a week', fn: () => { const n = slSeed(); S.mat += n; flow('mat', 'Seed sold', n); facAdd('green', -12); S.sc.slow = S.day + SL_LOFT_DAYS; } }] });
 const slHungry = () => (S.sc && S.sc.loft > S.day ? 1.2 : 1);   /* the week after the beds were pulled up: everyone eats a fifth more (tinHunger) */
-const slSlow = (q) => (S.sc && S.sc.slow > S.day && q && q.name.split(' ')[0] === 'Marcus' ? .75 : 1);   /* prodMult */
+const slSlow = (q) => (S.sc && S.sc.slow > S.day && q && q.name.split(' ')[0] === 'Marcus' ? .75 : 1) * s2Slow(q);   /* prodMult */
 slScene('loft2', [12, 20], () => chose('loft') === 'pull' && slDone('loft') === S.day && slDay(17, 23), [['say', 'Ben', 'Best empty field I ever dug.']], { more: 1, key: ['Ben'] });
 /* ---- level 13: June's barrel. The cure itself (the Brewery) is a later step; from here Marcus has his jar a day while there are jars ---- */
 slScene('barrel', [13, 20], () => slFac('green') && slDone('pit') && slDay(9, 17), [['say', 'June', "This barrel's a hundred years old. My family's kept it going the whole time. Gran's rule: never eat anything that can't spoil."], ['say', 'Amy', "It's alive. Bacteria. They're eating the Freshlock."], ['say', 'Amy', "A bite puts a dead mouth's worth of it into you at once. That's the fever. The pickles eat it before it takes hold."], ['say', 'Amy', 'Marcus. A jar a day. Starting now.'], ['say', 'Marcus', 'How long?'], ['say', 'Amy', "Months. I don't know. Eat."], ['say', 'Ben', 'Would it work on the ones already walking?'], ['say', 'June', "Not like this, hon. You'd need it far stronger."]],
   { key: ['Amy'], skip: (i) => (i >= 3 && i <= 5 && !scWho('Marcus')) || (i === 7 && !scWho('Ben')), end: () => { const q = scWho('Marcus'); if (q && S.fl && (S.pickles || 0) >= 1) q.jar = true; } });
 /* ---- levels 14 to 18 ---- */
 const SL_THIEF = "Six of them, over the east wall. They went straight for the papers. Never touched the food.";
-slScene('breakin', [14, 20], () => slDone('rations') && slDay(6, 10), [['say', 'Ben', SL_THIEF], ['say', 'Lena', 'one dropped his phone']], { end: () => slAsk('phone') });
+slScene('breakin', [14, 20], () => slDone('rations') && !s2Sold() && slDay(6, 10), [['say', 'Ben', SL_THIEF], ['say', 'Lena', 'one dropped his phone']], { end: () => slAsk('phone') });
 SL_ASK.phone = () => ({ who: 'Penhallow', sub: 'On his phone, to him', title: '📱 HIS PHONE', lines: [['Penhallow', 'Papers and films only. Nobody is to be hurt if it can be avoided. We are not that kind of company ☀️']], opts: [{ label: 'OK' }] });
 /* Sunnyside from the road: Marcus (and one more) really walk out to look; their call comes from there, and they are home by the evening */
 ERRANDS.trail = nemErrand();   /* 10m-comes-back.js */
@@ -9091,7 +9091,7 @@ slQuiet(17, [['say', 'Amy', 'I keep counting the years in my head. Stop me.'], [
 slQuiet(19, [['say', 'Marcus', 'Almost there. Rest tonight.'], ['say', 'Ben', "Kettle's on."]], { end: () => hvReact(hv().msgs[hv().msgs.length - 1], 'Amy', '👍') });
 /* each hour, before scHour: the open question again after a load, the bodies once the town knows, the morning after, the week after the loft */
 function slHour() {
-  const C = scStore(); slRoad();
+  const C = scStore(); slRoad(); s2Hour();
   if (C.ask && !eventQueue.some((e) => e.ask === 'sl_' + C.ask) && !(modalOpen && curEv && curEv.ask === 'sl_' + C.ask)) { if (C.ask === 'inspect') slInspect(); else if (SL_ASK[C.ask]) slAsk(C.ask); else delete C.ask; }
   if (chose('tell') === 'tell' && S.sv.some((x) => x.hp > 0 && !['down', 'hospital', 'away'].includes(x.mode))) for (const b of (S.bodies || []).slice()) if (!b.by) bodySee(b.id);
   if (S.hour === 8 && C.dug && S.day > C.dug) { delete C.dug; if (slFac('green')) facText('green', ['Heard you dug a hole. Gran says come to supper.']); }
@@ -9169,7 +9169,7 @@ const DEEDS = () => ({
   8: [own(`Build the ${DEFS.hq3.name}`, `Upgrade the ${DEFS.hq2.name}`, () => (hqTier() >= 3 ? 1 : 0)), cnt('research', 'Finish 2 research projects', 'At the Workshop', 2), dTrip('military', 'Search the Checkpoint'), dEvent('caravan'), cnt('craft', 'Make 3 items or tools', 'At the Workshop', 3), fight(dBoss('Stand through a boss night', '', 'boss'))],
   9: [dEvent('festival', '12 people, mood 60'), dBuild('generator'), dTrip('lumberyard', 'Search the Lumber Yard'), dTrip('gasstation', 'Search the Gas Station'), cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), fight(cnt('sh', 'Win a stronghold', 'From Explore', 1, 'explore'))],
   10: [own('Arm 6 people', 'A weapon and armour each', () => S.sv.filter((q) => q.eq && q.eq.weapon && q.eq.armor).length, 6, 'people'), cnt('trip:highAll', 'A high-risk trip, all home', 'Everyone comes back', 1, 'explore'), dTrain(10), cnt('gB', 'Get a B in the Haven Review', 'Once a week'), own('Train a Hybrid', 'Level 10 in two jobs', () => Math.max(dcN('hyb'), hybsUsed()), 1, 'people'), fight(own('Clear Blackgate Prison', 'From Explore', () => ((S.shCleared || {}).prison ? 1 : 0), 1, 'explore'))],
-  11: [dBuild('hospital'), own('Restore a vehicle', 'Found on trips. Needs a Garage', () => ['pickup', 'van'].filter((k) => { const v = vehOf(k); return v && !v.waiting && !(v.restoring > 0); }).length, 1, 'explore'), dTrip('quarrysite', 'Search the Old Quarry'), dEvent('bonfire'), cnt('trade', 'Trade on 2 visits', 'Any deal with the trader', 2), fight(dBoss('A boss night, the walls hold', '', 'bossWall0'))],
+  11: [dBuild('hospital'), own('Restore a vehicle', 'Found on trips. Needs a Garage', () => ['pickup', 'van'].filter((k) => { const v = vehOf(k); return v && !v.waiting && !(v.restoring > 0); }).length, 1, 'explore'), dTrip('quarrysite', 'Search the Old Quarry'), dEvent('bonfire'), cnt('trade', 'Trade on 2 visits', 'Any deal with the trader', 2), fight(dBoss('A boss night, the walls hold', '', 'bossWall0')), s2HollowDeed()],
   12: [own('Power 3 buildings', 'All running at once', powerN, 3, 'build'), cnt('master', 'Master a job', 'Level 10 and all the practice', 1, 'people'), dEvent('sports'), dTrip('warehouse', 'Search the Warehouse District'), cnt('craft', 'Make 4 items or tools', 'At the Workshop', 4), fight(own('Beat a faction leader', 'In their camp or at your gate', beatenN, 1, 'explore'))],
   13: [cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), dBuild('ammofactory', 'Build an Ammo Factory'), cnt('ev', 'Hold 3 events', 'One a day', 3, 'events'), dTrip('pharmacy', 'Search the Pharmacy'), fight(dDay('', 'dh')), fight(dNem())],
   14: [cnt('trip:medium', 'Finish 3 hard trips', 'Medium or high risk', 3, 'explore'), dBuild('greenhouse'), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dMade(300), fight(dBoss('A boss night, nobody down', '', 'bossDown0'))],
@@ -10027,6 +10027,65 @@ function applySave(raw, legacy, prev) {
   } catch (e) { console.warn('load failed', e); return false; }
 }
 
+/* ---------------- level 11: the Hollow's chapel, Hollis, the buyer (longer game, step 2, build 2) ---------------- */
+/* Owner, 25 Dec: "Yes, the chapel" (the Hollow's chapel is level 11's new thing: one deed, never a must-do), "Yes, trip, call and choice" (a story
+   place plays as: someone asks to go, they call from the place, one choice). The words are the approved ones (22-STORY-TEXTS.md, "The buyer", "Hollis").
+   Hooks: DEEDS()[11] (14b-renown-levels.js), shEnd (19-strongholds.js), slHour, slSlow and the break-in (14b-story-levels.js), priced (11-town.js),
+   toll1 (14-missions-events.js). */
+/* ---- the Hollow: one deed. At the chapel: prisoners freed, the larder taken or the Shepherd down. Or one of their nights with nobody down ---- */
+const S2_LARDER = ['storage', 'canteen'];
+const s2HollowS = () => (slFac0('hollow') || (fac('hollow').goneUntil || 0) > S.day ? 'Raid their chapel, or hold their night with nobody down' : 'They have not found you yet');
+const s2HollowDeed = () => cnt('hollow', 'Stand up to the Hollow', s2HollowS, 1, 'explore');
+function s2Raid(H, won, fled) {   /* from shEnd: what the squad did at the chapel */
+  if (!H || H.raid !== 'hollow' || H.practice || !(won || fled)) return;
+  const larder = (H.blds || []).some((b) => S2_LARDER.includes(b.type) && b.looted && !b.wasRuin && !b.fence), freed = (H.blds || []).some((b) => b.type === 'kennel' && b.pris > 0 && b.looted);
+  if (H.bossDown || larder || freed) deed('hollow');
+}
+function s2Night(C) {   /* each hour: a night the Shepherd walked in, and nobody went down or died before he left */
+  const F = (S.fac || {}).hollow, n = dcN('down') + dcN('die');
+  if (F && F.shepOn) { if (C.hn == null) C.hn = n; } else if (C.hn != null) { if (n === C.hn && S.hour >= 6 && S.hour < 20 && S.sv.some((q) => q.hp > 0)) deed('hollow'); delete C.hn; }
+}
+/* ---- Hollis: Marcus asks, goes, calls from the cellar, and asks once ---- */
+const S2_HOLLIS = 'They trust me. Do I tell them what I was bringing them all those years?', S2_SLOW = .85, S2_FOUR = 4, S2_NINE = 9;
+ERRANDS.hollis = { out: 'edge', hours: 6, why: 'Gone up to Hollis', done() {} };
+const S2_CELLAR = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><rect width="390" height="700" fill="#14100d"/><path d="M120 0h150l60 250H60z" fill="#f3d9a0" opacity=".16"/><rect x="118" y="0" width="154" height="26" fill="#f3d9a0" opacity=".7"/>'
+  + Array.from({ length: 5 }, (_, r) => `<rect x="14" y="${250 + r * 62}" width="362" height="5" fill="#3a2c1f"/>` + Array.from({ length: 14 }, (_, i) => `<rect x="${20 + i * 25.5}" y="${218 + r * 62}" width="19" height="32" rx="2" fill="${(i + r) % 4 === 1 ? '#b23a2e' : '#c9b98f'}"/><rect x="${20 + i * 25.5}" y="${228 + r * 62}" width="19" height="9" fill="#f2c230"/>`).join('')).join('')
+  + Array.from({ length: 9 }, (_, i) => `<g transform="translate(${34 + i * 40},${590 + (i % 2) * 22})"><circle r="15" cy="-22" fill="#2a2420"/><path d="M-22 44q0-48 22-48t22 48z" fill="#2a2420"/></g>`).join('') + '<rect y="560" width="390" height="140" fill="#14100d" opacity=".35"/></svg>';
+LIVE_CALLS.H1 = { who: 'Marcus', where: 'Hollis, the co-op cellar', len: 9, src: null, sc: S2_CELLAR, cap: [{ at: .5, by: 'a woman', t: "You're the Tuesday man. You're late." }, { at: 4, t: "...Yes ma'am. About a year." }, { at: 6.6, t: '(Nine people. Shelves of cans to the ceiling.)' }] };
+slScene('hollis', [11, 20], () => !!slDone('pit') && slDay(8, 11) && S.day !== S.nextBoss && !(S.errands || []).length && !S.trip && !!slLook(), [['say', 'Marcus', "Hollis was the second stop on my old route. I want to see it. In the pickup if it runs. On foot if it doesn't."]],
+  { key: ['Marcus'], end: () => { const q = slLook(); if (q) { startErrand('hollis', [q]); S.sc.hol = 1; } } });
+function s2Hollis(C) {   /* each hour: his call once he is there, then his question; the question also if the call could not ring */
+  if (!C.hol || C.ask) return; if (cardOpen() || lockOn() || LV) return;
+  const e = (S.errands || []).find((x) => x.kind === 'hollis');
+  if (C.hol === 1 && e && e.phase === 'away') { if (liveCall('H1')) C.hol = 2; return; }
+  if (C.hol === 2 || !e) { delete C.hol; if (scWho('Marcus') || S.sv.some((q) => q.name.split(' ')[0] === 'Marcus' && q.hp > 0)) slAsk('hollis'); }
+}
+SL_ASK.hollis = () => ({ who: 'Marcus', sub: 'From Hollis, to you', lines: [['Marcus', S2_HOLLIS]], opts: [
+  { id: 'tell', label: 'Tell them', gain: newRoom() >= S2_FOUR ? 'Four new people join now' : 'Four new people join, as you have beds for them', lose: 'The other five shut the hatch and are lost', fn: () => { S.sc.holJoin = S2_FOUR; s2Join(S.sc); } },
+  { id: 'quiet', label: 'Say nothing yet', gain: 'All nine survive', lose: 'No new hands for nine levels. Marcus works slower', fn: () => {} }] });
+const S2_JOBS = ['Farmer', 'Scavenger', 'Engineer', 'Medic', 'Farmer', 'Scavenger', 'Guard', 'Farmer', 'Engineer'];
+function s2Join(C) {   /* the people of Hollis come as there are beds for them */
+  let n = 0; while (C.holJoin > 0 && newRoom() > 0) { const q = newcomer(S2_JOBS[(C.holJoin - 1) % S2_JOBS.length], 2); if (!q) break; q.from = 'Hollis'; C.holJoin--; n++; }
+  if (!(C.holJoin > 0)) delete C.holJoin;
+  if (n) { logEvent(`${n === 1 ? 'One more' : n} from Hollis joined the Haven.`, 'important'); news('town', `${n} from Hollis ${n === 1 ? 'has' : 'have'} joined`, 'They came down the road from the co-op cellar.'); }
+}
+const s2Slow = (q) => (chose('hollis') === 'quiet' && !S.won && q && q.name.split(' ')[0] === 'Marcus' ? S2_SLOW : 1);   /* it weighs on him (slSlow) */
+/* ---- the buyer: Sunnyside's man at the gate. Only a town that holds the army's contract is asked ---- */
+const S2_PAY = { mat: 80, meds: 6, fuel: 4 }, S2_PRICE = 1.25, S2_DAYS = 14;
+const s2Paper = () => !!fileStore().p['deals.0'];
+slScene('buyer', [11, 13], () => s2Paper() && slDay(9, 17) && S.day !== S.nextBoss, [], { end: () => slAsk('buyer') });
+const s2TollOn = () => { const F = (S.fac || {}).toll; return !!(F && F.met && facOk('toll') && !F.ally); }, s2SearchOn = () => { const F = (S.fac || {}).quar; return !!(F && F.met && facOk('quar') && !F.ally); };
+SL_ASK.buyer = () => ({ who: hvBy('Marcus'), sub: 'At the gate, to you', lines: [['Penhallow', "A small matter! Some company property seems to have ended up with you. Films, paperwork. We'd so like it back ☀️"], ['The buyer', "Company papers and company films only. Your family letters are your own. Here's our offer, in writing."], [hvBy('Marcus'), "That's more scrap than we've seen in a year. Your call."]], opts: [
+  { id: 'refuse', label: 'Refuse', gain: 'You keep them all', lose: 'Sunnyside squeezes you: prices up' + (s2TollOn() ? ', the toll doubled' : '') + (s2SearchOn() ? ', a search' : ''), fn: () => { const C = S.sc; C.sq = S.day + S2_DAYS; if (s2TollOn()) C.sqToll = 1; if (s2SearchOn()) C.sqSearch = S.day + 3; } },
+  { id: 'sell', label: 'Sell', gain: `${S2_PAY.mat} scrap, ${S2_PAY.meds} medicine, ${S2_PAY.fuel} fuel. Sunnyside leaves you alone`, lose: "The army's contract and the films are gone", fn: () => { const P = fileStore().p; for (const id of Object.keys(P)) if (id.split('.')[0] === 'deals') delete P[id]; S.sc.sold = S.day; S.mat += S2_PAY.mat; flow('mat', 'Papers sold', S2_PAY.mat); addLoot({ meds: S2_PAY.meds, fuel: S2_PAY.fuel }, 'The buyer'); } }] });
+const s2Price = () => (S.sc && S.sc.sq > S.day ? S2_PRICE : 1);   /* priced (11-town.js): a trader's prices, up by a quarter for two weeks */
+function s2Toll() { const C = S.sc; if (!C || !C.sqToll) return 1; delete C.sqToll; return 2; }   /* toll1: the next toll, once */
+function s2Search(C) {   /* three days after the refusal, at 10:00: the army goes through the shelves, on Sunnyside's word. Nothing is taken */
+  if (!C.sqSearch || S.day < C.sqSearch || S.hour < 10 || fightNear()) return; delete C.sqSearch; if (!s2SearchOn()) return;
+  facText('quar', ['Document inspection. Stand aside.'], { more: 'They went through every shelf and took nothing. The town is rattled.' }); for (const q of S.sv) moodAdd(q, -3, 'the search');
+}
+const s2Sold = () => chose('buyer') === 'sell';   /* the break-in does not come to a town that sold */
+function s2Hour() { const C = scStore(); s2Night(C); s2Hollis(C); if (C.holJoin > 0) s2Join(C); s2Search(C); if (chose('hollis') === 'quiet' && S.won && !C.hol9) { C.hol9 = S.day; C.holJoin = S2_NINE; } }
 /* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */
 const RARITY = { common: { n: 'Common', c: '#c9b8a4', o: 0 }, uncommon: { n: 'Uncommon', c: '#7cc95a', o: 1 }, rare: { n: 'Rare', c: '#5aa8f0', o: 2 }, epic: { n: 'Epic', c: '#b072f0', o: 3 } };
 const RES_RAR = { food: 'common', water: 'common', wood: 'common', stone: 'common', mat: 'common', cloth: 'uncommon', meds: 'rare', fuel: 'rare', ammo: 'uncommon' };
@@ -11129,7 +11188,7 @@ function shEnd(won, fled) {
     F.raidUntil = S.day + 4; F.ruins = [...(F.ruins || []).filter((r) => S.day - r.d < 10), ...H.blds.filter((b) => b.dead && !b.wasRuin).map((b) => ({ t: b.type, d: S.day }))];   /* 3D.125 review bug 2: a camp is on high alert for 4 days after a raid, and what was burnt stays burnt for 10 */
     if (down) lines0.push(`💥 ${down} of their buildings brought down.`); if (fled) renownGain(5 + 2 * down + (H.bossDown ? 10 : 0), d.name); if (!fled) H.loot = {}; }
   if ((won || fled) && H.found) { const n = Math.min(H.found, newRoom()); for (let i = 0; i < n; i++) { const q = mk(freeFirst(), ['Scavenger', 'Farmer', 'Medic'][i % 3], 2, entry.x, entry.y + .6, S.sv.length); q.src = 'trip'; q.sat = 3; S.sv.push(q); } if (n > 0) lines0.push(`🙋 ${n} survivor${n > 1 ? 's' : ''} found behind a locked door came home with the squad.`); }
-  shStoryEnd(H, won, fled, lines0, entry);   /* 3D.304 */
+  shStoryEnd(H, won, fled, lines0, entry);   /* 3D.304 */ s2Raid(H, won, fled);
   if (won || fled) items.push(...(H.items || []));
   if (fled) { const r = { ...H.loot }; S.mat += r.mat || 0; addLoot({ wood: r.wood, stone: r.stone, cloth: r.cloth, meds: r.meds, fuel: r.fuel, ammo: r.ammo, food: r.food, water: r.water }, d.name); items.filter(Boolean).forEach((id) => stashAdd(id)); if (Object.keys(r).length || items.length) lines0.push('📦 They got out with what they found in the side rooms.'); H.loot = {}; }
   if (won) { const r = (a) => a[0] + Math.floor(rnd() * (a[1] - a[0] + 1)), mult = H.raid ? (H.goal === 'loot' ? 3 : 1) : 3; for (const k in d.loot) loot[k] = (loot[k] || 0) + r(d.loot[k]) * mult;

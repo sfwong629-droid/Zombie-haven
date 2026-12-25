@@ -140,6 +140,10 @@
   "starts": "/* ---------------- save / load / migration ---------------- */"
  },
  {
+  "file": "15b-story-level11.js",
+  "starts": "/* ---------------- level 11: the Hollow's chapel, Hollis, the buyer (longer game, step 2, build 2) ---------------- */"
+ },
+ {
   "file": "16-loot-expeditions.js",
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
  },
