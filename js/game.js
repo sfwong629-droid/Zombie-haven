@@ -15326,7 +15326,7 @@ let worldOK = false;
 function worldReady() {
   if (worldOK || window.ZH_NO_LOAD_WAIT) return true; const R = window.ZH3D;   /* ZH_NO_LOAD_WAIT: set by the test suite, which drives the sim itself */
   const ok = !!(R && R.ready && !(R.zWaitingAny && R.zWaitingAny(S.z)));
-  if (ok || (R && R.failed) || worldReady.skip) { worldOK = true; loadScreen(false); try { if (ok && R.loadProgress) localStorage.setItem('zhLoadN', String(R.loadProgress().started)); } catch (e) { /* ignore */ } if (!ok && R && R.failed) say('The 3D world could not load: close and reopen the game', true); return true; }
+  if (ok || (R && R.failed) || worldReady.skip) { worldOK = true; lastDraw = -1e9;   /* the town is drawn in this same turn, whatever was drawn a moment ago: else the loading screen went and left an empty one until the next drawing */ loadScreen(false); try { if (ok && R.loadProgress) localStorage.setItem('zhLoadN', String(R.loadProgress().started)); } catch (e) { /* ignore */ } if (!ok && R && R.failed) say('The 3D world could not load: close and reopen the game', true); return true; }
   if (!titleOn) loadScreen(true); return false;
 }
 function loadScreen(on) {
