@@ -3,7 +3,8 @@
    1. A sealed place already remembers between visits (3D.302: killed is killed), but the game never said so. Now the top pill counts the dead put down,
       the way out reads "Pull back" and says what is kept, the result says it again, and the map card shows how far the place is (the planning screen already did: shCardLine).
    2. A faction that trusts you (an ally, or attitude 60 and up) sends two fighters on a visit to a stronghold. They fight beside the squad and go home
-      to their own people afterwards (the friendly units of 3D.283). Not into faction camps, not in practice, not where the place brings its own friends.
+      to their own people afterwards (the friendly units of 3D.283). Not into faction camps, not in practice, not to the plant, which brings its own friends. They do not carry on alone: when every one of the
+      town's own is down the visit is over (shTick), and the Medkit button picks one of the town's own unless the player picks a friend.
    Nothing here is saved: the counts are read from S.shMem and from the visit. */
 function shProgOf(dest) {   /* { k, n, day }: of the dead that were in a remembered place, how many are put down. null: never been in, or secured */
   const M = shRemembers(dest) ? shMemOf(dest) : null; if (!M || !M.doors || M.secured || (M.layout || 1) !== shLayoutOf(dest, M.lvl)) return null; const k = (M.dead || []).length, n = k + (M.left || 0); return n > 0 ? { k, n, day: M.day } : null; }
@@ -15,13 +16,13 @@ function shProgNow(H) {   /* the same, in the middle of a visit */
 function shProgPill(H) { const p = shProgNow(H); return p ? `<span class="shGoal shProg" title="What the squad kills here stays dead">☠ <i>${p.k} of ${p.n}</i></span>` : ''; }
 function shProgTick(H) { const el = document.querySelector('#shTop .shProg i'); if (!el) return; const p = shProgNow(H); if (p) { const t = `${p.k} of ${p.n}`; if (el.textContent !== t) el.textContent = t; } }
 const shKeeps = (H) => !!(H && !H.practice && !H.camp && shRemembers(H.dest));
-function shKeptLine(H) { if (!shKeeps(H)) return ''; const p = shProgOf(H.dest); return p ? ` What they killed stays dead: ${p.k} of ${p.n}. The open doors stay open.` : ''; }
+function shKeptLine(H, short) { if (!shKeeps(H)) return ''; const p = shProgOf(H.dest); return p ? ` What they killed stays dead: ${p.k} of ${p.n}.${short ? '' : ' The open doors stay open.'}` : ''; }
 function shVisitLine(dest) {   /* the planning screen: who comes along. (How far the place is, is already there: shCardLine's "Inside" line) */
   const fk = shFriendOf(dest); return fk ? `<div class="etLine shVis"><span class="etK">Friends</span> ${FACTIONS[fk].icon} ${esc(FACTIONS[fk].name)} sends two fighters</div>` : ''; }
 /* who sends people: the friendliest faction that trusts you. The Hollow do not fight the dead */
 const SH_FRIENDS = { green: [['Farmer', 'bow', 'Tam of Greenwater'], ['Farmer', 'spear', 'Odell of Greenwater']], toll: [['Scavenger', 'machete', 'Jax of the Kings'], ['Scavenger', 'nailbat', 'Mo of the Kings']],
   quar: [['Guard', 'rifle', 'Cpl. Reyes'], ['Guard', 'rifle', 'Pvt. Shaw']], foundry: [['Mechanic', 'sledge', 'Bram of the Foundry'], ['Mechanic', 'crowbar', 'Ida of the Foundry']], helix: [['Guard', 'pistol', 'Lin of Helix'], ['Medic', 'pistol', 'Oro of Helix']] };
-function shFriendOf(dest) { const D = SH_DEFS[dest]; if (!D || D.raid || expLocked(dest) || shSecured(dest)) return null; let best = null, ba = -1e9;
+function shFriendOf(dest) { const D = SH_DEFS[dest]; if (!D || D.raid || dest.startsWith('plant_') || expLocked(dest) || shSecured(dest)) return null;   /* the plant brings its own friends (3D.283) */ let best = null, ba = -1e9;
   for (const k of Object.keys(SH_FRIENDS)) { const F = (S.fac || {})[k]; if (!F || !F.met || !shAllyOf(k) || (F.goneUntil || 0) > S.day || (F.revenge || 0) > S.day) continue; const a = (F.att || 0) + (F.ally ? 1000 : 0); if (a > ba) { ba = a; best = k; } } return best; }
 function shFriends(H, opts) { if (!H || H.practice || H.camp || !H.plan || (opts && opts.noFriends) || H.units.some((u) => u.ally)) return; const fk = shFriendOf(H.dest); if (!fk) return;
   shAllies(H, SH_FRIENDS[fk].map(([job, wpn, nm]) => [job, wpn, nm, fk])); H.friends = fk; if (!(opts && opts.quiet)) setTimeout(() => say(`${FACTIONS[fk].icon} ${FACTIONS[fk].name} sent two to fight beside the squad.`, true), 2600); }
