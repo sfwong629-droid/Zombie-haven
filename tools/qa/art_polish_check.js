@@ -1,6 +1,6 @@
 // tools/qa/art_polish_check.js — 25 Dec (owner: "Do a couple more art reviews like item 3D etc, some of the art graphic still need more polishing. Like the
 // beginning screen to swipe up"). Three phone sizes and one held sideways, phone look (and the item drawing in the glass look, ONE=glass):
-//  - every item page shows a made picture (ITEM_ART) or the item's own large drawing (ZHItemIcons.big), never a still of the 3D model, whole inside its stage;
+//  - every item page shows a made picture (ITEM_ART), never a still of the 3D model, whole inside its stage;
 //  - the coming-back lock screen shows only the town: no menu, sign or bar of the game through it, four numbers with a sign each; they come back after the swipe;
 //  - the saved town's lock screen: a wallpaper at least 860 px wide, the light of its hour, three numbers with a sign, the arrows, all inside the screen;
 //  - every accessory can be worn by a man and a woman without an error.
@@ -14,9 +14,9 @@ const inside = (sel) => [...document.querySelectorAll(sel)].filter((e) => getCom
     await p.addInitScript((s) => { if (!sessionStorage.getItem('zhPut')) { sessionStorage.setItem('zhPut', '1'); localStorage.setItem('zombieHavenR1', s); } }, JSON.stringify({ ...tt, time: Date.now() }));
     await p.goto(Q.BASE + '/index.html?play=1&3d=1'); await p.waitForFunction(() => window.ZH3D && window.ZH && ZH.S.sv.length && ZH3D.ready && ZH3D.people().size, null, { timeout: 150000 }); await p.waitForTimeout(2500);
     await p.evaluate(() => { const l = document.getElementById('lkSw'); if (l) l.click(); }); await p.waitForTimeout(600); await Q.clearCards(p); await p.addStyleTag({ content: '#eventModal { display: none !important; }' });
-    const items = await p.evaluate(() => { const o = []; for (const id of Object.keys(ZH.ITEMS)) { ZH.S.inv[id] = 1; ZH.showInvItem(id); const st = document.querySelector('#ib .reStage'), art = st.querySelector('img'), big = st.querySelector('svg.zi-big'), r = st.getBoundingClientRect(), q = (art || big || st).getBoundingClientRect();
-      o.push({ id, art: art ? art.getAttribute('src').slice(0, 24) : '', big: !!big && big.querySelectorAll('path').length > 6, made: !!ZH.ITEM_ART[id], fit: q.height > 100 && q.top >= r.top - 1 && q.bottom <= r.bottom + 1 }); } ZH.closeP(); return o; });
-    ok(items.length >= 75, `${n}: ${items.length} items`); const wrong = items.filter((i) => !(i.made ? /^assets\/items\/art/.test(i.art) : i.big) || !i.fit); ok(!wrong.length, `${n}: item pages without their picture: ${JSON.stringify(wrong.slice(0, 5))}`);
+    const items = await p.evaluate(() => { const o = []; for (const id of Object.keys(ZH.ITEMS)) { ZH.S.inv[id] = 1; ZH.showInvItem(id); const st = document.querySelector('#ib .reStage'), art = st.querySelector('img'), r = st.getBoundingClientRect(), q = (art || st).getBoundingClientRect();
+      o.push({ id, art: art ? art.getAttribute('src').slice(0, 24) : '', made: !!ZH.ITEM_ART[id], fit: q.height > 100 && q.top >= r.top - 1 && q.bottom <= r.bottom + 1 }); } ZH.closeP(); return o; });
+    ok(items.length >= 75, `${n}: ${items.length} items`); const wrong = items.filter((i) => !i.made || !/^assets\/items\/art/.test(i.art) || !i.fit); ok(!wrong.length, `${n}: item pages without their picture: ${JSON.stringify(wrong.slice(0, 5))}`);
     await p.evaluate(() => ZH.showInvItem('shotgun')); await p.waitForTimeout(500); await Q.shot(p, path.join(out, `polish_item_${n}.png`)); await p.evaluate(() => ZH.closeP());
     if (n === 'phone') { const worn = await p.evaluate(() => { const o = []; for (const who of [ZH.S.sv.find((s) => ZH3D.isFem(s)), ZH.S.sv.find((s) => !ZH3D.isFem(s))]) for (const id of Object.keys(ZH.ITEMS).filter((k) => ZH.ITEMS[k].slot === 'acc')) { try { const u = ZH3D.snap({ ...who, eq: { weapon: null, armor: null, head: null, acc: id } }, { key: 'pol' + who.id + id, W: 120, H: 150, half: 1, fit: 1.05 }); if (!u) o.push(id + ' empty'); } catch (e) { o.push(id + ' ' + e.message); } } return o; }); ok(!worn.length, 'worn accessories: ' + worn.join(', ')); }
     await p.evaluate(() => { for (const id of ['expBar', 'cmdPill', 'hvHead', 'lpCard']) if (!document.getElementById(id)) { const e = document.createElement('div'); e.id = id; e.textContent = id; e.style.cssText = 'position:fixed;left:20px;top:300px;display:block;z-index:39'; document.body.appendChild(e); } });   /* a trip on its way, an attack: signs that sit on the page itself */
@@ -33,7 +33,7 @@ const inside = (sel) => [...document.querySelectorAll(sel)].filter((e) => getCom
   }
   if (!process.env.ONE || process.env.ONE === 'glass') for (const [w, h] of [[390, 844], [1280, 720]]) {   // the older look: the same drawing, whole in its stage
     const p = await Q.page(b, { w, h, look: 'glass', expose: 'showInvItem' }); await Q.newGame(p); await Q.clearCards(p);
-    const r = await p.evaluate(() => ['shotgun', 'samurai', 'crossbow'].map((id) => { ZH.S.inv[id] = 1; ZH.showInvItem(id); const s = document.querySelector('.reStage').getBoundingClientRect(), g = document.querySelector('.reStage svg.zi-big').getBoundingClientRect(); return [id, Math.round(g.height), g.height > 100 && g.top >= s.top - 1 && g.bottom <= s.bottom + 1]; }));
+    const r = await p.evaluate(() => ['shotgun', 'samurai', 'crossbow'].map((id) => { ZH.S.inv[id] = 1; ZH.showInvItem(id); const s = document.querySelector('.reStage').getBoundingClientRect(), g = document.querySelector('#reImg').getBoundingClientRect(); return [id, Math.round(g.height), g.height > 100 && g.top >= s.top - 1 && g.bottom <= s.bottom + 1]; }));
     ok(r.every((x) => x[2]) && !p.errs.length, `glass ${w}: ${JSON.stringify(r)} ${p.errs.slice(0, 2)}`); await Q.shot(p, path.join(out, `polish_item_glass_${w}.png`)); await p.close(); }
   await b.close(); console.log(bad ? `art_polish_check: ${bad} FAIL` : 'art_polish_check: all ok'); process.exit(bad ? 1 : 0);
 })();

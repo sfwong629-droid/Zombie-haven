@@ -136,8 +136,8 @@
   const mix = (c, to, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - k) + parseInt(to.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
   const DIR = { d: 'x2="1" y2="1"', v: 'x2="0" y2="1"', h: 'x2="1" y2="0"' }, J = 'stroke-linejoin="round" stroke-linecap="round"';
   let serial = 0;   /* every drawing on a page needs its own colour names */
-  function body(parts, fine) {   /* fine: the big picture (no white edge, a thinner outline) */
-    const LW = fine ? 1.7 : 2.2;
+  function body(parts) {
+    const LW = 2.2;
     const own = 'zii' + (serial++).toString(36) + '_', defs = new Map();
     const fill = (c, dir) => { if (!dir || c === INK) return c; const key = c + dir; if (!defs.has(key)) { const id = own + defs.size, lite = mix(c, '#ffffff', .3), dark = mix(c, '#1a1f3a', .28), a = dir === 'd' ? [.24, .68] : [.26, .66];
       defs.set(key, [id, `<linearGradient id="${id}" x1="0" y1="0" ${DIR[dir]}><stop offset="${a[0]}" stop-color="${lite}"/><stop offset="${a[0]}" stop-color="${c}"/><stop offset="${a[1]}" stop-color="${c}"/><stop offset="${a[1]}" stop-color="${dark}"/></linearGradient>`]); } return `url(#${defs.get(key)[0]})`; };
@@ -145,22 +145,8 @@
     const under = (c, w) => solid.map((p) => path(p, p.k === 'S' ? `fill="${c}" stroke="${c}" stroke-width="${w}"` : `fill="none" stroke="${c}" stroke-width="${p.w + w}"`)).join('');
     const top = parts.map((p) => (p.k === 'S' ? path(p, `fill="${fill(p.c, p.dir)}" stroke="${INK}" stroke-width="${LW}"`) : p.k === 'R' ? path(p, `fill="none" stroke="${INK}" stroke-width="${p.w + LW}"`) + path(p, `fill="none" stroke="${p.c}" stroke-width="${Math.max(1, p.w - 1)}"`)
       : p.k === 'F' ? path(p, `fill="${p.c}"`) : p.k === 'L' ? path(p, `fill="none" stroke="${p.c}" stroke-width="${p.w}"`) : path(p, `fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="${p.w}"`))).join('');
-    return `<defs>${[...defs.values()].map((v) => v[1]).join('')}</defs><g ${J}>${fine ? '' : `<g>${under(EDGE, 11)}</g>`}<g>${under(INK, fine ? 3.4 : 5)}</g>${top}</g>`;
+    return `<defs>${[...defs.values()].map((v) => v[1]).join('')}</defs><g ${J}><g>${under(EDGE, 11)}</g><g>${under(INK, 5)}</g>${top}</g>`;
   }
   const svg = (id, px = 32) => { if (!P[id]) return ''; const b = BOX[id] || [-20, -20, 104]; return `<svg class="zi-item" xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="${b[0]} ${b[1]} ${b[2]} ${b[2]}" aria-hidden="true">${body(P[id])}</svg>`; };
-  /* The big picture on an item's own page: the same drawing without the sticker's white edge, with a finer outline and the wear of a year
-     outside (scratches, scuffs, print grain), so it sits beside the made pictures in assets/items/art/. The wear is laid out from the item's
-     name, so an item always looks the same. */
-  function big(id) {
-    if (!P[id]) return ''; const b = BOX[id] || [-20, -20, 104], own = 'zib' + (serial++).toString(36) + '_', solid = P[id].filter((p) => p.k === 'S');
-    let seed = 7; for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
-    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, n1 = (v) => v.toFixed(1);
-    let wear = ''; for (let i = 0; i < 14; i++) { const x = b[0] + b[2] * (.1 + rnd() * .8), y = b[1] + b[2] * (.1 + rnd() * .8), l = 1.2 + rnd() * 3.2, a = (-55 + rnd() * 40) * Math.PI / 180, light = i % 3;
-      wear += `<path d="M${n1(x)} ${n1(y)}l${n1(Math.cos(a) * l)} ${n1(Math.sin(a) * l)}" stroke="${light ? '#fff' : INK}" stroke-opacity="${light ? .3 : .28}" stroke-width="${(light ? .5 : .8).toFixed(1)}"/>`; }
-    for (let i = 0; i < 7; i++) { const x = b[0] + b[2] * (.15 + rnd() * .7), y = b[1] + b[2] * (.35 + rnd() * .55), r = 1.2 + rnd() * 2.6; wear += `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${n1(r * 1.5)}" ry="${n1(r)}" fill="#5a3c22" fill-opacity=".16"/>`; }
-    const clip = `<clipPath id="${own}c">${solid.map((p) => `<path d="${p.d}"${p.t ? ` transform="${p.t}"` : ''}/>`).join('')}</clipPath>`;
-    const grain = `<filter id="${own}g" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .06  0 0 0 1.5 -.68"/></filter>`;
-    return `<svg class="zi-big" xmlns="http://www.w3.org/2000/svg" viewBox="${b[0]} ${b[1]} ${b[2]} ${b[2]}" aria-hidden="true"><defs>${clip}${grain}</defs>${body(P[id], true)}<g clip-path="url(#${own}c)" ${J}>${wear}<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[2]}" filter="url(#${own}g)" opacity=".35"/></g></svg>`;
-  }
-  window.ZHItemIcons = { svg, big, has: (id) => !!P[id], P };
+  window.ZHItemIcons = { svg, has: (id) => !!P[id], P };
 })();
