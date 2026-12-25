@@ -365,7 +365,7 @@ html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bott
 /* 25 Dec (the owner's yes to the review of both combat menus): one combat menu for the town and the strongholds (src/game/10p-combat-bar.js).
    Every button is at least 44 px, and an icon sits over its word so that no word is cut on a 320 px phone. */
 .shPanel > [data-sec]:empty { display: none; } .shPanel .shTeams { margin-bottom: 0; }
-.shPanel.town { width: auto; }
+.shPanel.town { width: auto; min-width: 120px; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } body:has(#expBar) .shPanel.town { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); }   /* over the dock, not on its Town button */
 .shPanel button.cbB { position: relative; min-width: 44px; min-height: 48px; padding: 5px 3px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; overflow: visible; line-height: 1; }
 .shPanel button.cbB .ic { position: relative; display: block; height: 20px; font-size: 18px; line-height: 20px; } .shPanel button.cbB .ic svg, .shPanel button.cbB .ic img { width: 20px; height: 20px; vertical-align: top; }
 .shPanel button.cbB .lb { display: block; font-size: 11.5px; line-height: 14px; letter-spacing: -.1px; }

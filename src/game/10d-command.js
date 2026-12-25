@@ -73,7 +73,7 @@ function cmdTick() {   /* three times a second: show or hide the button, end com
     if (can) CMD.quiet = 0; else if (++CMD.quiet >= CMD_END) { cmdEnd(true); return; }
     cmdJoinAll();   /* a fighter who is back on their feet joins the smaller team */
     for (const q of S.sv) if (q.cmd && !cmdAble(q)) delete q.cmd;
-    CMD.sel = CMD.sel.filter((id) => cmdFighters().some((q) => q.id === id)); cmdPanel();
+    CMD.sel = CMD.sel.filter((id) => cmdFighters().some((q) => q.id === id)); if (!CMD.sel.length) CMD.holdMode = false; cmdPanel();
   }
   if (foes >= 3 && !can && !CMD && !S.sh && !S.cut && !titleOn && !ZOO && S.sv.length) { if (cmdNone !== S.day) { cmdNone = S.day; banner('⚔ Fighters · Nobody is fit to fight right now, so nobody can be led'); } }   /* 24 Dec: Take command went away without a word */
   cmdPill(can);
@@ -158,7 +158,7 @@ function cmdCall(k) {
   else if (k === 'follow') cmdShow(true);
   else if (k.startsWith('pair:')) { const q = F.find((x) => x.id === +k.slice(5)); if (q) { q.cmd.tm = q.cmd.tm ? 0 : 1; SFX('chime'); } }   /* a tap on the letter: over to the other team */
   else if (k.startsWith('skill:')) for (const q of cbSkillWho(cmdSkillL(cmdSel()), k.slice(6))) cmdUseAbil(q);
-  else if (k === 'med') cmdMed(null); else if (k.startsWith('med:')) cmdMed(+k.slice(4));
+  else if (k === 'med' || k === 'med:sel') cmdMed(null); else if (k.startsWith('med:')) cmdMed(+k.slice(4));
   else if (k === 'throw') { if (!CMD.throwMode && !cmdExN()) say('No explosives in stock.'); else { CMD.throwMode = !CMD.throwMode; CMD.holdMode = false; if (CMD.throwMode) say('Tap where to throw.'); } }
   else if (k.startsWith('ab:')) cmdUseAbil(F.find((x) => x.id === +k.slice(3)));
   if (!CMD.sel.length) CMD.holdMode = false;
@@ -166,7 +166,7 @@ function cmdCall(k) {
 }
 const cmdSkillL = (L) => L.map((q) => ({ q, A: cmdAbil(q), left: cmdCdLeft(q) }));
 /* the picked are out of sight: the view goes to them (not within 20 s of the player's own drag: they are looking at where to send them; ⌖ over the bar does it) */
-const cmdPanned = () => { if (CMD) CMD.panAt = performance.now(); };
+let cmdPanT = 0; const cmdPanned = () => { if (!CMD) return; CMD.panAt = performance.now(); if (CMD.paused && !cmdPanT) cmdPanT = setTimeout(() => { cmdPanT = 0; cmdPanel(); }, 150); };   /* paused: nothing else writes the bar, and Show them belongs on it now */
 function cmdSeen(q) { const p = project(q.w.x, q.w.y), r0 = cv.getBoundingClientRect(), el = $('cmdPanel'), y1 = el ? el.getBoundingClientRect().top - r0.top : VH; return p.x > 0 && p.x < VW && p.y > 70 && p.y < y1 + 10; }
 function cmdShow(now) { if (!CMD) return; const L = cmdSel(); if (!L.length || L.some(cmdSeen) || (!now && performance.now() - (CMD.panAt || -1e9) < 20000)) return; const q = L.slice().sort((a, b) => cmdFit(b) - cmdFit(a))[0]; centerOn(q.w.x, q.w.y); CMD.panAt = 0; }
 function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter picks, a zombie is attacked, the ground is walked to */
@@ -239,7 +239,7 @@ function cmdPanel() {
   let card = ''; if (L.length && !CMD.list) { const st = L.every((q) => (q.cmd.st || 'attack') === (L[0].cmd.st || 'attack')) ? L[0].cmd.st || 'attack' : '', hurt = L.filter((q) => q.hp < q.max).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
     card = cbCard({ name: L.length === 1 ? L[0].name : all ? 'Everyone' : tm != null ? 'Team ' + 'AB'[tm] : `${L.length} picked`, one: L.length === 1 ? L[0] : null, line: cmdLine(L),
       orders: Object.entries(CMD_STANCE).map(([k, s]) => (k === 'hold' ? cbB('hold', s.icon, CMD.holdMode ? 'Tap a spot' : s.name, { on: st === k && !CMD.holdMode, cls: CMD.holdMode ? 'amber' : '' }) : cbB('set:' + k, s.icon, s.name, { on: st === k && !CMD.holdMode }))).join(''),
-      skills: cbSkills(cmdSkillL(L)) + (hurt ? cbB('med:' + hurt.id, cbMedIcon(), 'Heal ' + hurt.name.split(' ')[0], { dis: medkits() < 1 }) : '') }); }
+      skills: cbSkills(cmdSkillL(L)) + (hurt ? cbB('med:sel', cbMedIcon(), 'Heal ' + hurt.name.split(' ')[0], { dis: medkits() < 1 }) : '') }); }
   const list = CMD.list ? `<div class="shList"><div class="shLHead"><b>Squad</b><small class="shPairTip">Tap a letter to change team</small><button data-c="all">${all ? 'Let go' : 'Pick all'}</button><button data-c="list" class="x" aria-label="Close">✕</button></div>${F.map((q) => cbRow({ q, job: q.job, team: 'AB'[q.cmd.tm], col: CMD_COL[q.cmd.tm], tip: 'Change team', sel: CMD.sel.includes(q.id), A: cmdAbil(q), left: cmdCdLeft(q) })).join('')}</div>` : '';
   const chip = (i) => { const T = cmdTeam(i); if (!T.length) return ''; const ok = T.filter(cmdFit).length, h = T.length - ok; return `<button data-c="team:${i}" class="shT ${tm === i ? 'on' : ''}" style="--tc:${CMD_COL[i]}"><b>${'AB'[i]}</b><span><i><u data-k="w">${T.length === 1 ? esc(T[0].name.split(' ')[0]) + (h ? ' <span class="hurt">hurt</span>' : '') : `${ok ? ok + ' ready' : ''}${ok && h ? ' ' : ''}${h ? `<span class="hurt">${h} hurt</span>` : ''}`}</u><em><b data-k="t" style="width:${Math.round(T.reduce((a, q) => a + Math.max(0, q.hp / q.max), 0) / T.length * 100)}%"></b></em></i></span></button>`; };
   cbPut(el, 'top', L.length && !L.some(cmdSeen) ? `<div class="cbTop"><i></i>${cbB('follow', '⌖', 'Show them')}</div>` : '');
