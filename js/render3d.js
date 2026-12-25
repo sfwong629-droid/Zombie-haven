@@ -2795,7 +2795,7 @@ class Actor {
     let dx, dz; const mv = this.last ? Math.hypot(x - this.last.x, z - this.last.z) / Math.max(dt, 1e-3) / scale : 0;   /* 3D.57 audit: a body that is really moving faces where it goes, even with a target (no sideways or backwards walking) */
     if (faceTo && !(mv > .12 && this.spd > .12)) {   /* 3D.100 owner's log (Lena, Marcus SIDEWAYS): a body drifting at .12+ faces where it goes (was .3) */
       dx = faceTo.x * T - x; dz = faceTo.y * T - z; } else if (this.last) { dx = x - this.last.x; dz = z - this.last.z; }
-    if (dx !== undefined && Math.abs(dx) + Math.abs(dz) > 1e-4) { const want = Math.atan2(dx, dz); let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (dt > 0) { const w = Math.max(-1, Math.min(1, d / .5)) * (this.spd > .2 ? 9 : 6.5); this.yv = (this.yv || 0) + (w - (this.yv || 0)) * Math.min(1, dt * 14); let st = this.yv * dt; if (Math.abs(st) > Math.abs(d)) st = d; this.yaw += st; } }   /* the turn itself speeds up and slows down */
+    if (dx !== undefined && Math.abs(dx) + Math.abs(dz) > 1e-4) { const want = Math.atan2(dx, dz); let d = want - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (dt > 0) { const go = mv > .12, top = go ? 22 : 7, w = Math.max(-top, Math.min(top, d * (go ? 14 : 12))); this.yv = (this.yv || 0) + (w - (this.yv || 0)) * Math.min(1, dt * (go ? 30 : 14)); let st = this.yv * dt; if (Math.abs(st) > Math.abs(d)) st = d; this.yaw += st; } }   /* standing, the turn itself speeds up and slows down; on the move it is quick, so nobody walks backwards or sideways */
     if (dt > 0) { const acc = (this.spd - (this.sp0 ?? this.spd)) / dt; this.sp0 = this.spd; const e = Math.min(1, dt * 7), run = Math.min(1, this.spd / 2); this.lp = (this.lp || 0) + (Math.max(-.12, Math.min(.16, acc * .055)) + .05 * run - (this.lp || 0)) * e; const still = !(dx !== undefined && Math.abs(dx) + Math.abs(dz) > 1e-4); if (still) this.yv = 0; this.lr = (this.lr || 0) + (-Math.max(-.16, Math.min(.16, (this.yv || 0) * run * .04)) - (this.lr || 0)) * e; }
     if (this.last && dt > 0) {   /* 3D.100 owner's log (Maya sliding, FEET TOO FAST / WALK IN PLACE): 'moving' is the body's NET travel over the last .15 s, so a body
        jostled back and forth on the spot counts as standing (per-frame speed saw that jitter as walking); the feet still follow the per-frame speed */
@@ -4163,10 +4163,10 @@ function tickMixer(a, dt, vis) {
 const TRACK = { on: false, log: [], rows: new Map(), t0: performance.now() };
 const LOCO_RE = /walk|run|jog|crawl$|rescue/, ATK_RE = /punch|swing|blunt|fire|attack|shoot/;
 function trackActor(a, s, dt) {
-  const now = performance.now(), h = a.trk || (a.trk = []); a.trkT = (a.trkT || 0) + dt; h.push([a.trkT, a.o.position.x, a.o.position.z]); while (h.length > 2 && a.trkT - h[0][0] > .3) h.shift();   // game time, the same clock the animation runs on
-  const [t0, x0, z0] = h[0], span = a.trkT - t0, sp = G.simSpeed ? G.simSpeed() : 1, v = span > .05 ? Math.hypot(a.o.position.x - x0, a.o.position.z - z0) / span : 0;
+  const at = a.last || a.o.position /* where they are, without the push of a hit */, now = performance.now(), h = a.trk || (a.trk = []); a.trkT = (a.trkT || 0) + dt; h.push([a.trkT, at.x, at.z]); while (h.length > 2 && a.trkT - h[0][0] > .3) h.shift();   // game time, the same clock the animation runs on
+  const [t0, x0, z0] = h[0], span = a.trkT - t0, sp = G.simSpeed ? G.simSpeed() : 1, v = span > .05 ? Math.hypot(at.x - x0, at.z - z0) / span : 0;
   const n = a.name || '', loco = LOCO_RE.test(n), st = loco ? strideOf(a) : 0, ts = a.cur ? a.cur.timeScale : 1, foot = st ? st * ts : 0;
-  const mvAng = span > .05 && v > .1 ? Math.atan2(a.o.position.x - x0, a.o.position.z - z0) : null, side = mvAng == null ? 0 : Math.abs(Math.atan2(Math.sin(mvAng - a.yaw), Math.cos(mvAng - a.yaw))) * 57.3;
+  const mvAng = span > .05 && v > .1 ? Math.atan2(at.x - x0, at.z - z0) : null, side = mvAng == null ? 0 : Math.abs(Math.atan2(Math.sin(mvAng - a.yaw), Math.cos(mvAng - a.yaw))) * 57.3;
   let flag = '';
   if (v > .12 && !loco && !ATK_RE.test(n) && !/collapse|fall_|cheer|pickup/.test(n)) flag = 'SLIDE (no walk clip)';
   else if (v > .12 && ATK_RE.test(n)) flag = 'SLIDE (attacking while moving)';
