@@ -381,10 +381,15 @@ function groundMat() {   // V3D.5: painted ground. World-space noise: big yellow
               float e = d + (gn(q * 34.) - .5) * .014, on = 1. - smoothstep(-.5 * aa, .5 * aa, e);
               g = mix(g, turf, .5 * smoothstep(.34, .56, gn(q * .9 + 5.)) * (1. - smoothstep(.03, .2, d + (gn(q * 8.) - .5) * .1)));
               g = mix(g, vec3(.069, .042, .018), .6 * (1. - smoothstep(.012, .024 + .5 * aa, e)));
+              {   /* a little depth (owner, 25 Dec: "give it a very little depth"): the slab stands a hand above the ground, so its two sides towards the camera show, and it throws a thin shadow away from the sun */
+                float h = .062, sx = texture2D(uRoad, (q - vec2(h, 0.) - uRO) / uRN).r - .5, sd = min(texture2D(uRoad, (q - h * .5 - uRO) / uRN).r, texture2D(uRoad, (q - h - uRO) / uRN).r) - .5, sh = texture2D(uRoad, (q - vec2(h * 2.3, h * 1.3) - uRO) / uRN).r - .5;
+                g = mix(g, g * .45, .8 * (1. - smoothstep(-.01, .03, sh)));
+                g = mix(g, rt.rgb * mix(.34, .52, smoothstep(-.5 * aa, .5 * aa, sx)), 1. - smoothstep(-.5 * aa, .5 * aa, sd)); }
               vec3 slab = rt.rgb; float v = gh(floor(q) + 3.); slab *= v < .35 ? .955 : v < .6 ? 1.035 : 1.;
               slab = mix(slab, vec3(.216, .162, .07), .3 * (1. - smoothstep(.0, .13, -d)) * smoothstep(.45, .75, gn(q * 3. + 8.)));   // dust at the sides
               vec2 jv = abs(fract(q + .5) - .5); float j = min(jv.x, jv.y);
               slab = mix(slab, vec3(.09, .073, .062), .16 * (1. - smoothstep(.012, .024 + aa, j)) + .62 * (1. - smoothstep(.0065 - .5 * aa, .0065 + .5 * aa, j)) * min(1., .016 / aa));
+              slab *= 1. + .24 * (1. - smoothstep(.0, .026 + .5 * aa, -e));   // the worn edge catches the light
               g = mix(g, slab, on);
             } else {   // dirt and gravel: an uneven edge that runs out into the ground, with loose stones beside it
               float e = d + (gn(q * 2.1 + 3.) - .5) * .2 + (gn(q * 5.3 + 9.) - .5) * .1;
