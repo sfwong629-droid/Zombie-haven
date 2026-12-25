@@ -305,7 +305,7 @@ function chooseLifePurpose(s) {
     s.mode = 'wait'; s.dest = null; s.path = null; s.moving = false; s.sleeping = 'rough'; s.stateTicks = Math.min(9500, ((S.hour >= 20 ? 30 : 6) - S.hour) * 1000 - (tick % 1000) + wakeOff(s)); s.why = 'Sleeping rough: no free bed (build a Shelter)'; s.idleBubble = '💤'; return;
   }
   if (nightPrep(s)) return;
-  if (woodFirst(s) && tryGather(s, 'wood')) return;   /* wood nearly out: before the bodies */
+  if (woodGo(s)) return;   /* wood nearly out: before the bodies */
   if (isFighter(s) && S.food >= 1 && S.water >= 1 && cleanGo(s)) return;   /* a free fighter: the bodies before helping at the barrels, unless there is nothing left to eat or drink */
   if (pitchIn(s)) return;
   if (cleanGo(s)) return;   /* nobody picked: whoever has nothing on (fighters: all of them) */

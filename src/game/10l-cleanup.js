@@ -112,8 +112,10 @@ function pileLight(own) {   /* own: the player lit it */
 }
 /* ---- one survivor at work ---- */
 /* wood nearly out: the free ones who chop do that before the bodies (a small town has one or two people free, and the bodies of every night took all their time). Not over an order from the
-   player (S.crew), and a cart of their own is brought in first. Guards don't chop, so they go on clearing. Check: tools/qa/wood_first_check.js */
-const woodFirst = (s) => (S.wood || 0) < CLEAN.wood && !S.crew && !!(bodies().length || carts().length) && cleanHours() && s.job !== 'Guard' && chopOn(s) && resWant('wood') > 0 && !urgentNeed(s) && !carts().some((c) => c.by === s.id);
+   player (S.crew), and a cart of their own is brought in first. Guards don't chop, so they go on clearing.
+   Bodies that have lain a whole day come first again, for one person at a time: a big site takes every log, so the store can stay empty for days. Not while the food or the water is out. Check: tools/qa/wood_first_check.js */
+const woodFirst = (s) => (S.wood || 0) < CLEAN.wood && S.food >= 1 && S.water >= 1 && !(bodies().some((b) => b.d < S.day - 1) && !crewOf().some((q) => q !== s)) && !S.crew && !!(bodies().length || carts().length) && cleanHours() && s.job !== 'Guard' && chopOn(s) && resWant('wood') > 0 && !urgentNeed(s) && !carts().some((c) => c.by === s.id);
+const woodGo = (s) => woodFirst(s) && tryGather(s, 'wood');
 function cleanGo(s, picked) {   /* from chooseLifePurpose: true when this person goes to clean */
   if (!(bodies().length || carts().length) || !cleanHours() || isNight() || dhCalled() || (!isFighter(s) && zInTown())) return false;   /* a fighter has just looked for one to fight (acquireEnemy); bodies with a zombie near them are left (cleanNext) */
   const own = S.cleanOff !== S.day && carts().some((c) => c.by === s.id);   /* their own cart is standing somewhere: they go back for it first, unless the player has called it off for today */
@@ -178,7 +180,7 @@ function cleanTick(s) {
 }
 function cleanStep(s) {   /* what next: another body close by, or off to the pile */
   if (!cleanOut()) { cleanEnd(s); return; }
-  const load = s.clL || []; if (!load.length && woodFirst(s)) { cleanEnd(s); return; }
+  const load = s.clL || []; if (!load.length && woodGo(s)) { cleanLost(s); return; }   /* only when there is a tree to go to: otherwise they go on clearing */
   if (!onCrew(s) && !cleanFree(s)) { if (!load.length) { cleanEnd(s); return; } s.clX = true; }   /* their shift or watch has started: this load, then off */
   const c = load.length ? null : cartNext(s); if (c) { s.clP = 'go'; s.clB = null; s.clC = c.i; s.path = null; s.why = 'Fetching a cart left standing'; return; }
   const b = s.clX || load.length >= cleanCap() ? null : cleanNext(s, load.length ? CLEAN.near : 1e9);
