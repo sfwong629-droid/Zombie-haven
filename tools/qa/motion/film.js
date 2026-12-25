@@ -20,10 +20,4 @@ async function open({ w = 400, h = 400, dsf = 1, tt = '3' } = {}) {
   p.browser_ = b; return p;
 }
 const save = (f, d) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); };
-/* the new clips, straight from the Blender scripts' files: <model>.<clip>.json; put in before anyone who plays them is on screen */
-async function clips(p, dirs, only) {
-  const L = []; for (const d of dirs) for (const f of fs.readdirSync(d)) { const m = f.match(/^(?:survivor_)?([a-z0-9_]+?)\.([a-z0-9_.-]+)\.json$/); if (m && !/prop$/.test(m[2])) { const k = m[1], c = NAME[m[2]] || m[2]; if (!only || only.includes(k)) L.push([k, c, path.join(d, f)]); } }
-  await p.evaluate(async (ks) => { for (const k of ks) if (!/^[mf]3$/.test(k)) await ZH3D.zLoad(k); }, [...new Set(L.map((x) => x[0]))]);
-  const bad = []; for (const [k, c, f] of L) if (!await p.evaluate(([k, c, t]) => ZMOVE.clip(k, c, JSON.parse(t)), [k, c, fs.readFileSync(f, 'utf8')])) bad.push(k + '.' + c); if (bad.length) console.log('not put in', bad.join(' ')); return L.length; }
-const NAME = { 'runner.tackle': 'runner_tackle', 'runner.bounce': 'runner_bounce', 'crawler.grab': 'crawler_grab', 'dog.lunge': 'dog_lunge', 'dog.shake': 'dog_shake', 'burnt.rush': 'burnt_rush', 'brute.hammer': 'brute_hammer', 'brute.pound': 'brute_pound', 'butcher.chop': 'butcher_chop', 'spitter.spit': 'spitter_spit', 'thrower.pitch': 'thrower_pitch', 'riot.charge': 'riot_charge', 'souphead.claws': 'souphead_claws', 'screamer.scream': 'screamer_scream', 'alpha.attack': 'alpha_attack', 'gatling.-': 'gatling_fire', 'gatling_melee.-': 'gatling_melee', 'gatling_roar.-': 'gatling_roar' };
-module.exports = { clips, open, save, Q };
+module.exports = { open, save, Q };
