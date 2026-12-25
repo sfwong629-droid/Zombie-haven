@@ -172,6 +172,7 @@
       AP.nf = S.fallen.length; }
     // accept move-in requests (a player would)
     let g = 0; while (S.requests.length && document.getElementById('acceptReq') && g++ < 10) document.getElementById('acceptReq').click();
+    if (on('gear') && Z.bestGearGo && S.hour % 6 === 1 && Z.bestGearGo()) AP.events.push('gear@d' + S.day);   /* 25 Dec: puts the best gear in the stash on people, as the player's Best gear button does. Since 3D.677 arming someone is one of the deeds for level 2, and the bot never did it: some of its towns stayed at level 1 for good */
     // expeditions: one squad out at a time
     if (on('exp') && AP.exp && !S.trip && S.sv.length >= 5 && (AP.long ? S.food > Math.max(20, .4 * Z.supplyCap()) && S.water > Math.max(20, .4 * Z.supplyCap()) : S.food > 12 && S.water > 12)) {   /* AP.long (21 Nov): a trip only from a pantry that is 40% full; at 12 the trips' own supplies kept water near 10 for 100 days */
       const sq = Z.expAutoSquad(3).map((q) => q.id), lvl = S.sv.reduce((a, q) => a + q.l, 0) / S.sv.length;
@@ -248,6 +249,9 @@
     // trader
     if (on('trader') && S.trader && S.trader.mode === 'stay') {
       const pi = S.trader.stock.findIndex((o) => o.k === 'pet' && !o.sold); if (pi >= 0 && S.food > 18 && S.water > 18) { if (Z.traderBuy(pi)) AP.events.push('pet@d' + S.day); }
+      /* 25 Dec: nobody has a weapon and armor yet: buy the missing piece, the cheapest one, with scrap left over for building */
+      if (on('gear') && Z.ITEMS && Z.bestGearGo && !S.sv.some((q) => q.eq && q.eq.weapon && q.eq.armor)) for (const slot of ['weapon', 'armor']) { const has = (id) => (Z.ITEMS[id] || {}).slot === slot; if (Object.keys(S.inv || {}).some((id) => S.inv[id] > 0 && has(id)) || S.sv.some((q) => q.eq && q.eq[slot] && q.eq[slot] !== 'pipe')) continue;
+        const o = S.trader.stock.filter((o) => o.k === 'item' && !o.sold && has(o.id) && S.mat - o.cost.mat >= reserve).sort((a, b) => a.cost.mat - b.cost.mat)[0]; if (o && Z.traderBuy(S.trader.stock.indexOf(o))) AP.events.push('bought ' + o.id + '@d' + S.day); }
       const owner = S.sv.find((q) => !q.pet); if ((S.pets || []).length && owner) Z.givePet(owner, 0);
       if (S.food > Z.supplyCap() * .8) Z.traderTrade(0); if (S.water > Z.supplyCap() * .8) Z.traderTrade(1);
     }
