@@ -67,12 +67,12 @@ How to use it: before changing a number, find the target it serves. If a change 
 - The general look rules (low-poly, chunky, no chibi) stay in `01-VISION.md`; model files are tracked in `06-ASSETS.md`.
 
 ## 9. The buildings today (build 3D.183)
-What each building does in the game now, taken from the game's own tables (`js/world.js`) and building notes. "Opens" is the Haven level where it can first be built: Camp buildings at level 1, Timber buildings with the Lodge at level 4, Stone buildings with the Fort at level 7. This section describes today's game; it is not a target.
+What each building does in the game now, taken from the game's own tables (`js/world.js`) and building notes. "Opens" is the Haven level where it can first be built: Camp buildings at level 1, Timber buildings with the Lodge at level 4, Stone buildings with Headquarters at level 7. This section describes today's game; it is not a target.
 
 **Headquarters**
 | Building | Opens | What it does |
 |---|---|---|
-| Camp → Lodge → Fort | 1 / 4 / 7 | The town's centre. Upgrading it unlocks the next set of buildings (Timber, then Stone) and more land. |
+| Camp → Lodge → Headquarters (was the Fort) | 1 / 4 / 7 | The town's centre. Upgrading it unlocks the next set of buildings (Timber, then Stone) and more land. |
 
 **Homes and daily life**
 | Building | Opens | What it does |
@@ -187,7 +187,7 @@ Section 9 was checked against the targets and the owner approved this plan. Each
 | 8 | Quarry, Fuel Still, Archery Range, Fire Trench |
 | 9 | Generator, Power Pole, Floodlight, Ammo Bench, Obstacle Course |
 | 10 | Radio Tower, Electric Pump, Sparring Ring, Land Mine, Noise Lure, **Landmark 2** |
-| 11 | Fort, Stone House, Stone Wall, **Forge** |
+| 11 | Headquarters, Stone House, Stone Wall, **Forge** |
 | 12 | Stone Well, Irrigated Farm, Wind Turbine, **Shelter Bunker** |
 | 13 | Warehouse, Mess Hall, Cold Store, Electric Fence |
 | 14 | Hospital, Greenhouse, Solar Array |

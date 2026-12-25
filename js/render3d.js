@@ -24,7 +24,8 @@ const DIR = new THREE.Vector3(Math.cos(ELEV) / SQ2, Math.sin(ELEV), Math.cos(ELE
 
 // ---------------------------------------------------------------- renderer + camera matched to the game projection
 const worldEl = document.getElementById('world'), gameCv = document.getElementById('game');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+let INK = (() => { const q = new URLSearchParams(location.search).get('ink'); if (q === '0' || q === '1') return q === '1'; try { return localStorage.getItem('zh3d_ink') !== '0'; } catch (e) { return true; } })();
+const renderer = new THREE.WebGLRenderer({ antialias: !INK });   /* with the ink outlines the town is smoothed in its own buffer (inkRT) and the screen only gets the finished picture: smoothing the screen as well cost some 20 MB and changed nothing */
 const canvas = renderer.domElement;
 Object.assign(canvas.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '0' });
 worldEl.insertBefore(canvas, gameCv);
@@ -205,11 +206,12 @@ function lump(r, seed = 1, k = .16) { const g = new THREE.IcosahedronGeometry(r,
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = Math.sin(v.x * 7.1 / r + seed) * Math.sin(v.y * 6.3 / r + seed * 2.1) * Math.sin(v.z * 5.7 / r + seed * 1.3); v.multiplyScalar(1 + n * k); p.setXYZ(i, v.x, v.y, v.z); }
   const m = mergeVertices(g.deleteAttribute('normal').deleteAttribute('uv')); m.computeVertexNormals(); return m; }
 const glassMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f2, transparent: true, opacity: .68, depthWrite: false, side: THREE.DoubleSide });
+let bRuin = 0, bStage = -1, bKeep = false, bPlain = false, bRoof = '';   /* what is being drawn: 1 wrecked, 2 burnt; the building stage 0..3; bKeep: pieces the ruin and stage passes leave alone */
 class Parts {
   constructor() { this.p = {}; this.glow = []; this.gls = []; }
   glass(geo, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); this.gls.push(g); }   /* owner 19 Dec (greenhouse "white semi-transparent"): see-through film or glass, one mesh */
   addGlass(group) { if (this.gls.length) { const m = new THREE.Mesh(mergeGeometries(this.gls), glassMat); m.renderOrder = 3; group.add(m); } }
-  put(geo, col, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); (this.p[col] ||= []).push(g); return this; }
+  put(geo, col, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); if (bKeep) g.keep = 1; else if ((bRuin || bStage >= 0) && /Box/.test(geo.type)) { g.computeBoundingBox(); g.bx = [g.boundingBox.clone(), m.clone()]; } g.applyMatrix4(m); (this.p[col] ||= []).push(g); return this; }
   win(geo, m) { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); this.glow.push(g); }
   build(group, th = .03, shadows = true, cell = 0) {
     /* owner 18 Dec ("super laggy" with many buildings): every colour of a building used to be its own mesh (about 10 draw calls a
@@ -453,9 +455,19 @@ function syncSnow(dt) {
   snowG.setDrawRange(0, n); snowG.attributes.position.needsUpdate = true;
   hemi.intensity *= 1 - .08 * snowFallK; sun.intensity *= 1 - .3 * snowFallK;
 }
+/* What the ground, the farm and the woods are drawn round: roads, buildings, sites and tile walls. W.ver also moves when a gate swings, a wall breaks or a
+   trap goes off, and each of those used to rebuild all three (0.7 s on a computer, some seconds on a phone, several times in a night's fight). */
+let landMemo = null, landId = 0, landStr = '';
+function landKey() {
+  const W = G.world, st = G.S.sites || [], m = landMemo; if (m && m.W === W && m.ver === W.ver && m.r === W.roads.size && m.b === W.buildings.length && m.w === W.walls.size && m.s === st.length) return landId;
+  landMemo = { W, ver: W.ver, r: W.roads.size, b: W.buildings.length, w: W.walls.size, s: st.length };
+  const door = (b) => { if (!W.roads.size) return ''; const t = G.Wd.approachTile(b); if (!G.Wd.isRoad(W, t.x, t.y)) return ''; const p = G.Wd.doorPoint(b); return '>' + p.x + ',' + p.y; };   /* the road runs up to a door it passes: turned on the same spot, a building takes that piece with it */
+  const at = (b) => b.x + ',' + b.y + ',' + b.w + ',' + b.h, str = [...W.roads].join(';') + '|' + W.buildings.map((b) => at(b) + door(b)).join(';') + '|' + st.map(at).join(';') + '|' + [...W.walls.values()].map((w) => w.x + ',' + w.y).join(';');
+  if (str !== landStr) { landStr = str; landId++; } return landId;
+}
 function buildGround() {
   const W = G.world, B = G.Wd.BUILD, WZ = G.Wd.WALLZONE;
-  const key = [B.x0, B.y0, B.x1, B.y1, W.roads.size, roadLv(), W.ver, season(), G.Wd.farmIsOn() ? 'f' : ''].join(',');
+  const key = [B.x0, B.y0, B.x1, B.y1, landKey(), roadLv(), season(), G.Wd.farmIsOn() ? 'f' : ''].join(',');
   if (key === groundKey) return false; groundKey = key;
   if (groundMesh) { scene.remove(groundMesh); groundMesh.geometry.dispose(); }
   const pos = [], col = [], c = new THREE.Color();
@@ -637,7 +649,7 @@ function instD(geo, list, colorFn, shadow) {   // small scatter: no outline, one
   im.castShadow = !!shadow; im.receiveShadow = true; scene.add(im); return im;
 }
 function buildForest() {
-  const W = G.world, wr = G.wreckSpots(), key = groundKey + '|' + G.FARM_SALV.length + '|' + W.buildings.length + '|' + W.walls.size + '|' + wr.length + '|' + season() + '|' + (G.nodeVer ? G.nodeVer() : 0) + '|' + (G.S.sites || []).length + '|' + (G.S.posts || []).filter((p) => p.op).map((p) => p.x + ',' + p.y + p.op.s).join(' ');
+  const W = G.world, wr = G.wreckSpots(), key = groundKey + '|' + G.FARM_SALV.length + '|' + W.buildings.length + '|' + W.walls.size + '|' + wr.length + '|' + season() + '|' + (G.nodeVer ? G.nodeVer() : 0) + '|' + (G.S.sites || []).length + '|' + (G.S.stageOpen ? 1 : 0) + '|' + (G.S.posts || []).filter((p) => p.op).map((p) => p.x + ',' + p.y + p.op.s).join(' ');
   if (key === forestKey) return false; forestKey = key;
   for (const o of forest) { scene.remove(o); } forest = [];
   const pines = [], rounds = [], rubble = [], crates = [];
@@ -934,10 +946,16 @@ function cropPlant(Q, crop, x, z, h0) {
   else { const s = .14 + h0 * .12; Q.put(lump(s, h0 * 9, .25).scale(1.3, .7, 1.1), h0 > .6 ? '#7a8a3a' : h0 > .25 ? '#5f7a34' : '#6e7432', M4(x, s * .45, z));
     if (h0 > .7) Q.put(cyl(.01, .012, .5, 4), '#8a8f3e', M4(x + .05, .3, z, 0, .2, .2)); }
 }
+let farmUn = null;
+function farmUnder(Wd, W, B) {   /* the field tiles a building stands on: all the farm needs to know about the town's buildings */
+  const id = landKey() + ',' + B.x0 + ',' + B.y0 + ',' + B.x1 + ',' + B.y1; if (farmUn && farmUn.id === id) return farmUn.s; const l = [];
+  Wd.FARM.fields.forEach((f, i) => { for (const q of W.buildings) for (let y = Math.max(f.y, q.y); y < Math.min(f.y + f.h, q.y + q.h); y++) for (let x = Math.max(f.x, q.x); x < Math.min(f.x + f.w, q.x + q.w); x++) if (!(x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1)) l.push(i + ':' + x + ':' + y); });
+  farmUn = { id, s: l.sort().join(' ') }; return farmUn.s;
+}
 function buildFarm() {
   const Wd = G.Wd, on = Wd.farmIsOn(), W = G.world, B = Wd.BUILD, hq = W.buildings.some((b) => b.type === 'hq' && !b.cut);
   const cutPit = !!(G.S.cut && G.S.cut.props && G.S.cut.props.pit);   /* 16 Dec: while the opening shows its own fire pit there, the farm's cold one stays hidden */
-  const key = on ? [B.x0, B.y0, B.x1, B.y1, W.buildings.length, hq ? 1 : 0, season(), W.ver, cutPit ? 1 : 0].join(',') : 'off';
+  const key = on ? [B.x0, B.y0, B.x1, B.y1, hq ? 1 : 0, season(), cutPit ? 1 : 0, farmUnder(Wd, W, B)].join(',') : 'off';
   if (key === farmKey) return false; farmKey = key;
   if (farmGroup) { scene.remove(farmGroup); freeTree(farmGroup); farmGroup = null; }
   if (!on) return true;
@@ -1305,7 +1323,8 @@ const CAB_K = 1.3, DOOR_H = LOOK2 ? 1.3 : .76, DOOR_W = LOOK2 ? .52 : .4, WIN_Y 
 const ROOF_OF = {}; for (const [c, l] of [['#94523a', 'cabin stonehouse house inn hq2'], ['#4a817c', 'clinic hospital'], ['#4d5f70', 'storage warehouse hq3'], ['#7a4f72', 'school library lounge']]) for (const k of l.split(' ')) ROOF_OF[k] = c;
 let roofFor = '';   // the building being made (set round every BUILD call below)
 function cabin(P, w, d, roof, o = {}) {
-  roof = ROOF_OF[roofFor] || roof;
+  roof = ROOF_OF[roofFor] || roof; bRoof = roof;
+  if (bRuin || bStage >= 0) return cabinShell(P, w, d, roof, o);
   const H = (o.h || 1.2) * (LOOK2 ? CAB_K : 1), r = .08, n = Math.round(H / (2 * r)), wall = o.wall || ['#7b5232', '#6f4a2c'];
   if (o.plank) P.put(box(w, H, d), wall[0], M4(0, H / 2, 0));
   else for (let i = 0; i < n; i++) {
@@ -1327,6 +1346,7 @@ function cabin(P, w, d, roof, o = {}) {
   if (o.sign) P.put(box(.5, .3, .05), o.sign, M4(w * .2, H - .15, d / 2 + .09));
   if (o.cross) { P.put(box(.32, .1, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); P.put(box(.1, .32, .04), '#c83a32', M4(w * .2, H - .15, d / 2 + .12)); }
   if (LOOK2) cabinDetail(P, w, d, roof, H, rise, half, len, ang, o, wall);
+  if (LOOK2 && !bPlain) cabinBack(P, w, d, H, rise, o, wall);
 }
 /* LOOK STUDY: the details every cabin-built building gets: rows of shingles and a ridge cap, fascia boards and a gutter with a downpipe,
    a stone footing, framed windows with sills, shutters and a cross bar, a framed plank door with a handle, corner posts, a chimney cap */
@@ -1374,7 +1394,15 @@ function fenceRing(P, w, d, h = .55, gapFront = true) {
   }
 }
 /* V3D.23 tier looks: canvas tents (camp), log cabins (timber), stone walls (stone) */
+/* a tent that came down: the canvas lies over what was inside, torn, one broken pole still holding a corner up */
+function tentDown(P, w, d, col, H) {
+  const nx = 16, nz = 16, v = [], at = (i, k) => { const u = i / nx, t = k / nz, e = Math.min(u, 1 - u, t, 1 - t), x = (u - .5) * w * 1.08 + (hash(i, k + 5) - .5) * .09, z = (t - .5) * d * 1.08 + (hash(i + 7, k) - .5) * .09, q = Math.hypot(u - .3, t - .25); return [x, .03 + Math.min(1, e * 6) * (.07 + .12 * hash(i >> 1, k >> 1) + .05 * Math.sin(i * 1.7 + k)) + H * .62 * Math.max(0, 1 - q * 3.4) + H * .2 * Math.max(0, 1 - Math.hypot(u - .72, t - .62) * 4.5), z]; };
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { if (hash(i >> 1, (k >> 1) + 21) < .16 || Math.abs(i - 8 - Math.round(Math.sin(k) * .8)) < 1 && k > 8) continue; const a = at(i, k), b = at(i + 1, k), c = at(i + 1, k + 1), e = at(i, k + 1); v.push(...a, ...e, ...b, ...b, ...e, ...c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const k0 = bKeep; bKeep = true;
+  P.put(g, bRuin === 2 ? '#4a3d30' : '#' + new THREE.Color(col).multiplyScalar(.72).getHexString(), M4(0, 0, 0)); rodP(P, -w * .2, 0, -d * .25, -w * .24, H * .82, -d * .28, .035, '#5a3a24'); rodP(P, w * .05, .12, d * .1, w * .5, .3, d * .42, .03, '#5a3a24'); bKeep = k0;
+}
 function tentG(P, w, d, col = '#c9b48a', o = {}) {
+  if (bRuin) return tentDown(P, w, d, col, o.h || 1.05);
   const H = o.h || 1.05, half = w / 2, len = Math.hypot(half, H), ang = Math.atan2(H, half);
   P.put(box(len, .05, d), col, M4(-half / 2, H / 2, 0, 0, 0, ang)); P.put(box(len, .05, d), o.col2 || col, M4(half / 2, H / 2, 0, 0, 0, -ang));
   P.put(cyl(.03, .03, d + .3, 6), '#6f4a2c', M4(0, H, 0, 0, Math.PI / 2));
@@ -1539,7 +1567,8 @@ const BUILD2 = {
     for (let i = 0; i < 5; i++) { const x = cx2 + .2 + (hash(i, 3) - .3) * .8, z = cz2 + .1 + (hash(i, 6) - .5) * .5; bx(P, .3, .08, .1, '#c8a46a', x, .04, z, hash(i, 1) * 3); }
     const fx = w * .25, fz = d * .32; leanTo(P, 1.5, .7, 1.4, '#6a5238', '#5a3b23', fx, fz); for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { cy(P, .08, .08, .55, (r + i) % 2 ? '#7a5230' : '#8a6038', fx - .55 + i * .2 + (r % 2) * .1, .09 + r * .15, fz, 0, Math.PI / 2); P.put(cyl(.075, .075, .01, 10), '#d9b07a', M4(fx - .55 + i * .2 + (r % 2) * .1, .09 + r * .15, fz + .28, 0, Math.PI / 2)); } },
   quarry: (P, w, d) => { // a stepped cut in the rock, cut blocks stacked on pallets, a hand winch on a tripod, a barrow and a pick, rubble
-    for (let k = 0; k < 3; k++) bx(P, w * (.7 - k * .18), .3, d * (.6 - k * .14), ['#8c8478', '#9a9080', '#a39b8e'][k], -w * .05, .15 + k * .3, -d * .1);
+    bKeep = true;   /* the rock itself is never wrecked */
+    for (let k = 0; k < 3; k++) bx(P, w * (.7 - k * .18), .3, d * (.6 - k * .14), ['#8c8478', '#9a9080', '#a39b8e'][k], -w * .05, .15 + k * .3, -d * .1); bKeep = false;
     for (let k = 0; k < 3; k++) for (let i = 0; i < 9 - k * 2; i++) { const W = w * (.7 - k * .18), D = d * (.6 - k * .14); P.put(dode(.12 + hash(i, k + 7) * .07, 0).scale(1.3, .7, 1), ['#7c7468', '#8c8478', '#968e82'][(i + k) % 3], M4(-w * .05 - W / 2 + (i + .5) * W / (9 - k * 2), .3 * (k + 1) - .02, -d * .1 + D / 2 - .02, i)); }   /* owner 19 Dec ("make it look like they're like actual stones"): rough rock along each step edge */
     const rb = (x, y, z, sx, sy, sz, i) => { const c = ['#b5ad9e', '#a8a092', '#bdb5a6'][i % 3]; P.put(new RoundedBoxGeometry(sx, sy, sz, 2, .03), c, M4(x, y + sy / 2, z, (hash(i, 3) - .5) * .25)); P.put(new RoundedBoxGeometry(sx * .9, .012, sz * .9, 1, .005), '#9a9284', M4(x, y + sy * .55, z, (hash(i, 3) - .5) * .25)); };
     for (let i = 0; i < 4; i++) rb(-w * .05 - .45 + i * .3, .9, -d * .12, .26, .15, .18, i);
@@ -2150,6 +2179,175 @@ const BUILD4 = {
 };
 if (LOOK2) Object.assign(BUILD, BUILD2, BUILD3, BUILD4);
 if (LOOK2) for (const k in ROOF_OF) { const f = BUILD[k]; if (f) BUILD[k] = (P, w, d) => { roofFor = k; try { return f(P, w, d); } finally { roofFor = ''; } }; }
+// ---------------------------------------------------------------- wrecks, building stages, backs and the 24 Dec buildings
+/* walls standing to hf(t, side) (t 0..1 along the wall): log rows cut to length, or board and stone strips of uneven height */
+function raggedWalls(P, w, d, H, wall, plank, hf) {
+  for (const [side, L, ox, oz, ry] of [[0, w, 0, d / 2, 0], [1, d, w / 2, 0, Math.PI / 2], [2, w, 0, -d / 2, 0], [3, d, -w / 2, 0, Math.PI / 2]]) {
+    const n = Math.max(3, Math.round(L / (plank && wall[0] === '#a8a196' ? .42 : .22))), at = (t) => [ox + (ry ? 0 : (t - .5) * L), oz + (ry ? (t - .5) * L : 0)];
+    if (plank) for (let i = 0; i < n; i++) { const t = (i + .5) / n, h = Math.min(H, hf(t, side)), [x, z] = at(t); if (h > .08) P.put(box(L / n * 1.01, h, .12), wall[i % wall.length], M4(x, h / 2, z, ry)); }
+    else { const r = .08, rows = Math.round(H / (2 * r));
+      for (let k = 0; k < rows; k++) { const y = r + k * 2 * r; let a = -1; for (let i = 0; i <= n; i++) { const on = i < n && hf((i + .5) / n, side) > y; if (on && a < 0) a = i; if (!on && a >= 0) { const l = (i - a) / n * L + (i === n || a === 0 ? .1 : 0), [x, z] = at((a + i) / 2 / n); P.put(cyl(r, r, l, 7), wall[k % 2], M4(x, y + (ry ? r * .5 : 0), z, ry, 0, Math.PI / 2)); a = -1; } } } }
+  }
+}
+/* a cabin-built house as a ruin, or part-way through being built */
+function cabinShell(P, w, d, roof, o) {
+  const H = (o.h || 1.2) * CAB_K, wall = o.wall || ['#7b5232', '#6f4a2c'], rise = o.rise || .7, half = d / 2 + .22, len = Math.hypot(half, rise), ang = Math.atan2(rise, half), was = bKeep; bKeep = true;
+  if (P.doorX === undefined) P.doorX = -w * .2;
+  const dk = '#' + new THREE.Color(roof).multiplyScalar(.72).getHexString(), foot = () => { for (const [L, x, z, ry] of [[w, 0, d / 2, 0], [w, 0, -d / 2, 0], [d, w / 2, 0, Math.PI / 2], [d, -w / 2, 0, Math.PI / 2]]) P.put(box(L + .16, .18, .2), '#8c8478', M4(x, .09, z, ry)); };
+  try {
+    foot();
+    if (bRuin) {
+      const S = w * 13 + d * 7, hf = (t, sd) => { const c = Math.abs(t - .5) * 2, n = hash(Math.floor(t * 9) + sd * 11, Math.round(S)); return H * ((sd === 0 ? .16 : sd === 1 ? .3 : .55) + (sd === 0 ? .5 : .45) * c * c + (n - .5) * (wall[0] === '#a8a196' ? .16 : .28)); };
+      P.put(box(w - .1, .06, d - .1), '#1f1a17', M4(0, .06, 0)); raggedWalls(P, w, d, H, wall, o.plank, hf);
+      /* a slab of the roof hangs off the back wall into the room, the rest is rafters and shards */
+      for (let k = 0; k < 5; k++) P.put(box(w * .52, .05, .24), k % 2 ? dk : roof, M4(w * .16, H * .74 - k * .17, -d * .36 + k * .17, 0, .78, .1));
+      for (let i = 0; i < 4; i++) P.put(box(.07, .07, d * (.7 + hash(i, 4) * .3)), i % 2 ? '#2b211b' : '#3a2a20', M4(-w * .36 + i * w * .2, H * (.3 + .12 * (i % 2)), (hash(i, 8) - .5) * .3, (hash(i, 6) - .5) * .9, .45 + hash(i, 2) * .35));
+      if (o.chimney) { P.put(box(.3, H * .95, .3), '#8c8478', M4(w * .3, H * .47, -d * .3)); P.put(box(.2, .18, .3), '#7a7268', M4(w * .3 + .05, H * .98, -d * .3)); }
+      for (let i = 0; i < 9; i++) P.put(lump(.08 + hash(i, 3) * .1, i * 7, .3).scale(1.2, .7, 1), o.plank ? wall[i % 2] : ['#5a4a3e', '#6b5a4a'][i % 2], M4((hash(i, 1) - .5) * w * .8, .12, (hash(i, 5) - .5) * d * .8, i));
+    } else {
+      const q = bStage, wood = '#c09a66', post = '#a8794a';
+      P.put(box(w - .1, .05, d - .1), '#b98a56', M4(0, .16, 0)); for (let i = 1; i < 8; i++) P.put(box(.015, .055, d - .1), '#8a6038', M4(-w / 2 + i * w / 8, .16, 0));
+      raggedWalls(P, w, d, H, wall, o.plank, (t, sd) => { if (sd === 0 && Math.abs((t - .5) * w + w * .2) < DOOR_W * .62) return 0; return q === 0 ? .18 : q === 1 ? H * (sd === 2 || sd === 3 ? .62 : .34) : H; });
+      const n = Math.max(3, Math.round(w / .5)); if (q < 3) for (const z of [-d / 2, d / 2]) for (let i = 0; i <= n; i++) if (q > 0 || i === 0 || i === n) P.put(box(.08, H, .08), post, M4(-w / 2 + i * w / n, H / 2, z));
+      if (q > 0) { for (const z of [-d / 2, d / 2]) P.put(box(w + .1, .08, .1), wood, M4(0, H, z)); for (const x of [-w / 2, w / 2]) P.put(box(.1, .08, d), wood, M4(x, H, 0)); }
+      if (q >= 2) { P.put(box(w + .3, .09, .08), wood, M4(0, H + rise, 0)); for (let i = 0; i <= n; i++) for (const sd of [1, -1]) P.put(box(.06, .08, len), i % 2 ? wood : post, M4(-w / 2 + i * w / n, H + rise / 2, half / 2 * sd, 0, ang * sd)); }
+      if (q === 3) for (const sd of [1, -1]) { const N = Math.max(4, Math.round(len / .22)); for (let k = 0; k < N; k++) { if (sd > 0 && k < N * .5) continue; const u = (k + .5) / N; P.put(box(w + .42, .04, len / N * 1.05), k % 2 ? dk : roof, M4(0, H + rise * (1 - u) + .07, half * u * sd, 0, ang * sd)); } }
+      if (q === 3 && o.chimney) P.put(box(.3, .8, .3), '#8c8478', M4(w * .3, H + .5, -d * .2));
+    }
+  } finally { bKeep = was; }
+}
+const pieceBox = (g) => { g.computeBoundingBox(); return g.boundingBox; };
+/* a curved shell or a tank, torn: its long faces are cut small, then everything above the ragged line is dropped */
+function tornShell(g, line) {
+  const a = g.attributes.position.array, out = [], st = [], mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2], len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  for (let i = 0; i < a.length; i += 9) st.push([[a[i], a[i + 1], a[i + 2]], [a[i + 3], a[i + 4], a[i + 5]], [a[i + 6], a[i + 7], a[i + 8]]]);
+  while (st.length) { const [p, q, r] = st.pop(), A = len(p, q), B = len(q, r), C = len(r, p), m = Math.max(A, B, C); if (Math.min(p[1], q[1], r[1]) > 2.3) continue;
+    if (m > .3) { if (m === A) { const k = mid(p, q); st.push([p, k, r], [k, q, r]); } else if (m === B) { const k = mid(q, r); st.push([p, q, k], [p, k, r]); } else { const k = mid(r, p); st.push([p, q, k], [k, q, r]); } continue; }
+    const x = (p[0] + q[0] + r[0]) / 3, y = (p[1] + q[1] + r[1]) / 3, z = (p[2] + q[2] + r[2]) / 3; if (y < line(x, z) * 1.05) out.push(...p, ...q, ...r); }
+  if (!out.length) return null; const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); h.computeVertexNormals(); return h;
+}
+/* any building, broken up. Every box remembers its own size and place: a solid block becomes torn walls round a burnt floor, a wall keeps a ragged stump, a flat roof falls
+   in as loose sheets, a long beam snaps and drops; what hung on the walls is gone and what stood inside is knocked over */
+function ruinParts(P, w, d) {
+  let top = .2, n = 0; for (const c in P.p) for (const g of P.p[c]) if (!g.keep) top = Math.max(top, pieceBox(g).max.y);
+  const old = P.p, out = {}, soot = new THREE.Color('#241d19'), dark = bRuin === 2 ? .74 : .3, shade = (c, k = dark) => '#' + new THREE.Color(c).lerp(soot, k).getHexString(), cabinBuilt = Object.values(old).some((l) => l.some((g) => g.keep));
+  const add = (c, g) => (out[c] ||= []).push(g), put = (geo, c, m) => { const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m); add(c, g); }, V = new THREE.Vector3();
+  /* the height a broken wall still has at a point: low in front, higher at the back and in one corner */
+  const stump = (x, z) => { const u = x / w + .5, v = z / d + .5; return top > 1.1 ? Math.min(top, 2.3) * (.12 + .34 * (1 - v) * (1 - v) + .3 * Math.pow(Math.abs(u - .5) * 2, 2) * (1 - v * .7) + .22 * hash(Math.round(x * 4.5) + 40, Math.round(z * 4.5) + 40)) : top; };
+  const strips = (c, M, L, h, th, x0, y0, z0, along) => { const k = Math.max(2, Math.round(L / .24)); for (let i = 0; i < k; i++) { const u = -L / 2 + (i + .5) * L / k; V.set(x0 + (along ? 0 : u), y0, z0 + (along ? u : 0)).applyMatrix4(M); const hh = Math.min(h, stump(V.x, V.z) - V.y); if (hh > .06) put(box(along ? th : L / k * 1.01, hh, along ? L / k * 1.01 : th), c, M.clone().multiply(new THREE.Matrix4().makeTranslation(x0 + (along ? 0 : u), y0 + hh / 2, z0 + (along ? u : 0)))); } };
+  const flat = (x, z, k, y = .06) => M4(Math.max(-w * .42, Math.min(w * .42, x)), y, Math.max(-d * .42, Math.min(d * .42, z)), k * 2.3, (hash(k, 61) - .5) * .5, (hash(k, 62) - .5) * .5);
+  for (const c0 in old) { const c = shade(c0); for (const g of old[c0]) { n++; const b = pieceBox(g), r = hash(n, 71), mx = (b.min.x + b.max.x) / 2, mz = (b.min.z + b.max.z) / 2, lx = b.max.x - b.min.x, ly = b.max.y - b.min.y, lz = b.max.z - b.min.z;
+    if (g.keep) { add(c, g); continue; }
+    if (top <= 1.1) {   /* a low thing (a ring, a garden, benches): the deck breaks into tilted pieces, what stood on it is snapped, scattered or gone */
+      if (g.bx && ly > .1 && lx > 1.2 && lz > .8 && b.min.y < .1) { const a = Math.round(lx / .45), e = Math.round(lz / .5); for (let i = 0; i < a; i++) for (let k = 0; k < e; k++) { const h = hash(n + i * 5, k * 7 + i); if (h > .3) put(box(lx / a * .96, .07, lz / e * .96), c, M4(b.min.x + (i + .5) * lx / a, .05 + ly * h * .7, b.min.z + (k + .5) * lz / e, 0, (h - .65) * .9, (hash(i, k + 9) - .5) * .8)); } continue; }
+      if (b.max.y < .16) { add(c, g); continue; } if (r < .45) continue;
+      g.translate(-mx, -b.min.y, -mz); if (Math.max(lx, lz) > .9) g.scale(.6, 1, .6); g.applyMatrix4(M4(mx, r > .75 ? .06 : b.min.y * .5 + .04, mz, r * 5, (r - .7) * 1.6, r > .6 ? 1.2 * (r > .8 ? 1 : -1) : .3)); add(c, g); continue; }
+    if (b.max.y < .24) { add(c, g); continue; }   /* floors and footings stay */
+    if (g.bx) { const [q, M] = g.bx, X = q.max.x - q.min.x, Y = q.max.y - q.min.y, Z = q.max.z - q.min.z, cx = (q.max.x + q.min.x) / 2, cz = (q.max.z + q.min.z) / 2, up = Math.abs(M.elements[5]) > .9 * Math.hypot(M.elements[4], M.elements[5], M.elements[6]);
+      if (up && Y > .7 && X > .7 && Z > .5) {   /* a solid block */
+        if (b.min.y > .8) { if (r < .5) put(box(X * .8, Y * .7, Z * .8), c, M4(mx * .5, Y * .3, d * .28, .6, .3, .5)); continue; }   /* a tower that stood on top lies in front */
+        for (const s of [-1, 1]) { strips(c, M, X, Y, .12, cx, q.min.y, cz + s * (Z / 2 - .06), false); strips(c, M, Z, Y, .12, cx + s * (X / 2 - .06), q.min.y, cz, true); } put(box(X - .1, .04, Z - .1), '#1f1a17', M.clone().multiply(new THREE.Matrix4().makeTranslation(cx, q.min.y + .06 + .02 * r, cz))); continue; }
+      if (up && Y > .5 && Math.max(X, Z) > .6 && Math.min(X, Z) < .5) { if (b.min.y < .7) strips(c, M, Math.max(X, Z), Y, Math.max(.05, Math.min(X, Z)), cx, q.min.y, cz, Z > X); continue; }   /* a wall */
+      if (b.min.y > .75 && ly < Math.max(lx, lz) && lx > .8 && lz > .5) {   /* a roof: loose sheets, most of them on the floor, some leaning on the back wall */
+        if (lx * lz < w * d * .12 && r < .5) continue; const a = Math.max(2, Math.round(lx / .55)), e = Math.max(1, Math.round(lz / .6)), t = Math.min(.07, Math.max(.03, ly));
+        for (let i = 0; i < a; i++) for (let j = 0; j < e; j++) { const h = hash(n * 7 + i * 3, j * 5 + i + 11); if (h < .4) continue; const x = b.min.x + (i + .5) * lx / a, z = b.min.z + (j + .5) * lz / e, back = z < 0 && h > .62; put(box(lx / a * .96, t, lz / e * .96), c, back ? M4(x, Math.max(.3, stump(x, -d * .3) * .62), z + .1, (h - .8) * .8, .85 + (h - .8), (h - .8) * 1.4) : flat(x + (h - .7) * .5, z + (hash(i, j) - .5) * .4, n + i * 5 + j, .12 + .16 * hash(j, i + 3))); } continue; }
+      if (Math.max(lx, ly, lz) > .9 && b.max.y > .6) { const L = Math.max(X, Y, Z), th = Math.max(.04, Math.min(.12, Math.min(X, Y, Z))); if (ly > .9 && b.min.y < .4 && Math.max(lx, lz) < .5) { const h = Math.max(.12, Math.min(ly, stump(mx, mz) * (.7 + r * .8))); put(box(Math.max(.04, lx), h, Math.max(.04, lz)), c, M4(mx, b.min.y + h / 2, mz)); } else if (r < .5) put(box(L * .55, th, th), c, flat(mx, mz, n, .1)); continue; }
+    }
+    if (ly > .7 && Math.max(lx, lz) < .9 && b.min.y < .5) { const lim = b.min.y + ly * (.18 + .5 * r), p = g.attributes.position; for (let k = 0; k < p.count; k++) if (p.getY(k) > lim) p.setY(k, lim - .08 * hash(Math.round(p.getX(k) * 20), Math.round(p.getZ(k) * 20))); g.computeVertexNormals(); add(c, g); continue; }   /* a column, a post, a tank leg: snapped */
+    if (Math.max(lx, lz) > .95 && ly > .5 && b.min.y < .6) {   /* a round roof or a big tank: torn open */
+const h = tornShell(g, stump); if (h) add(c, h); continue; }
+    if (cabinBuilt ? b.min.y > .55 : b.min.y > .5) { const sz = Math.max(lx, ly, lz); if (r < .72 || sz > 1.6 || sz < .08) { if (sz > .9 && r > .3 && !cabinBuilt) { g.translate(-mx, -(b.min.y + b.max.y) / 2, -mz); g.applyMatrix4(M4(mx * .6, Math.min(.5, sz * .28), Math.min(d * .25, mz * .5 + .2), r * 3, .9, .5)); add(c, g); } continue; } g.translate(-mx, -b.min.y, -mz); g.applyMatrix4(flat(mx, mz, n, .06)); add(c, g); continue; }
+    if (r < .22) continue; if (r > .66 && Math.max(lx, ly, lz) < 1.2 && ly > .2) { g.translate(-mx, -b.min.y, -mz); g.applyMatrix4(M4(mx, b.min.y + .05, mz, r * 4, .5 * (r - .4), .9 * (r > .83 ? 1 : -1))); }
+    add(c, g); } }
+  P.p = out; P.glow = []; P.gls = [];
+  const dim = (c) => shade(c, bRuin === 2 ? .7 : .25), roof = bRoof || '#7d858e';
+  for (let k = 0; k < 5; k++) P.put(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2).scale(w * (.2 + hash(k, 9) * .16), 1, d * (.2 + hash(k, 5) * .16)), '#3a2f28', M4((hash(k, 1) - .5) * w * .42, .012 + k * .002, (hash(k, 2) - .5) * d * .42));
+  const m = Math.round(9 + w * d * 1.1); for (let k = 0; k < m; k++) { const a = hash(k, 21) * 6.283, q = .22 + hash(k, 22) * .22, x = Math.cos(a) * w * q, z = Math.sin(a) * d * q;
+    if (k % 3 === 0) P.put(lump(.08 + hash(k, 24) * .12, k, .3).scale(1.2, .75, 1), dim('#8c8478'), M4(x, .07, z, k)); else if (k % 3 === 1) P.put(box(.3, .03, .2), dim(roof), M4(x, .07, z, k * 1.7, .25, .2)); else P.put(box(.08, .07, .6 + hash(k, 25) * .5), k % 2 ? '#2b211b' : dim('#7a5232'), M4(x, .1, z, k * 2.1, .12)); }
+}
+/* any building, part-way: pieces arrive from the ground up, with the materials for the rest lying beside it */
+function stageParts(P) {
+  let top = .2; for (const c in P.p) for (const g of P.p[c]) if (!g.keep) top = Math.max(top, pieceBox(g).max.y);
+  let main = 0, area = 1.2; for (const c in P.p) for (const g of P.p[c]) if (g.bx && !g.keep) { const b = pieceBox(g), A = (b.max.x - b.min.x) * (b.max.z - b.min.z); if (b.max.y - b.min.y > .9 && b.min.y < .4 && A > area) { area = A; main = b.max.y; } }   /* the building's own solid block: a clock tower or an aerial on top must not hurry the walls */
+  const cabinBuilt = Object.values(P.p).some((l) => l.some((g) => g.keep)), lim = cabinBuilt ? (bStage === 3 ? .5 : .06) : main && bStage < 3 ? main * [.12, .45, .97][bStage] : top * [.12, .4, .7, .92][bStage];
+  /* a flat-roofed building has no log rows to stack: its solid walls are cut at today's height and left open on top */
+  const grow = []; if (!cabinBuilt) for (const c in P.p) for (const g of P.p[c]) { if (!g.bx || g.keep) continue; const [q, M] = g.bx, X = q.max.x - q.min.x, Y = q.max.y - q.min.y, Z = q.max.z - q.min.z, b = pieceBox(g); if (Y < .7 || b.min.y > lim - .1 || b.max.y <= lim || Math.max(X, Z) < .4 || Math.abs(M.elements[5]) < .9 * Math.hypot(M.elements[4], M.elements[5], M.elements[6])) continue;
+    const h = lim - b.min.y, cx = (q.min.x + q.max.x) / 2, cz = (q.min.z + q.max.z) / 2, wall = (a, e, x, z) => grow.push([box(a, h, e), c, M.clone().multiply(new THREE.Matrix4().makeTranslation(x, q.min.y + h / 2, z))]);
+    if (Math.min(X, Z) > .5) { for (const k of [-1, 1]) { wall(X, .12, cx, cz + k * (Z / 2 - .06)); wall(.12, Z - .24, cx + k * (X / 2 - .06), cz); } grow.push([box(X - .2, .04, Z - .2), '#9a8f7c', M.clone().multiply(new THREE.Matrix4().makeTranslation(cx, q.min.y + .06, cz))]); } else wall(X, Z, cx, cz); }
+  for (const c in P.p) { P.p[c] = P.p[c].filter((g) => g.keep || pieceBox(g).max.y <= lim + .001 || (!cabinBuilt && bStage > 0 && g.boundingBox.min.y < .3 && g.boundingBox.max.y > top * .7 && g.boundingBox.max.x - g.boundingBox.min.x < .4)); if (!P.p[c].length) delete P.p[c]; }
+  for (const [g, c, m] of grow) P.put(g, c, m);
+  if (bStage < 3) { P.glow = []; P.gls = []; }
+  const n = 4 - bStage; for (let r = 0; r < n; r++) for (let i = 0; i < 3; i++) P.put(box(.8, .05, .13), (i + r) % 2 ? '#c09a66' : '#a8794a', M4(-.55, .04 + r * .055, .72 + i * .15, r % 2 * .06)); for (let i = 0; i < n * 2; i++) P.put(box(.16, .1, .1), i % 2 ? '#9a948a' : '#8c8478', M4(.35 + (i % 3) * .18, .06 + Math.floor(i / 3) * .11, .85));
+}
+/* the sides nobody drew: windows with frames, boards or stone courses, a vent in each gable */
+function cabinBack(P, w, d, H, rise, o, wall) {
+  const F = o.woodTrim ? '#5a3b23' : '#c8b48a', dk = '#' + new THREE.Color(wall[0]).multiplyScalar(.84).getHexString(), stone = wall[0] === '#a8a196', faces = [[0, -d / 2, Math.PI, w], [w / 2, 0, Math.PI / 2, d], [-w / 2, 0, -Math.PI / 2, d]], out = o.plank ? 0 : .08;
+  faces.forEach(([fx, fz, ry, L], n) => { const p = (u, y, k, a, b, c, col) => P.put(box(a, b, c), col, M4(fx + Math.cos(ry) * u + Math.sin(ry) * (k + out), y, fz - Math.sin(ry) * u + Math.cos(ry) * (k + out), ry));
+    if (stone) { const rows = Math.floor((H - .3) / .26); for (let r = 0; r < rows; r++) for (let i = 0; i < Math.round(L / .5); i++) if (hash(i + n * 9, r * 3 + 1) > .5) p(-L / 2 + (i + .25 + (r % 2) * .5) * L / Math.round(L / .5), .36 + r * .26, .002, .36, .17, .03, hash(i, r) > .5 ? '#938d82' : '#b4aea2'); }
+    else if (o.plank) for (let i = 1; i < Math.round(L / .28); i++) p(-L / 2 + i * L / Math.round(L / .28), H / 2 + .05, .001, .025, H - .1, .014, dk);
+    const win = (u, y = WIN_Y) => { p(u, y, .02, .42, .36, .04, '#3b2a1a'); P.win(box(.32, .26, .02), M4(fx + Math.cos(ry) * u + Math.sin(ry) * (.045 + out), y, fz - Math.sin(ry) * u + Math.cos(ry) * (.045 + out), ry)); for (const [a, b, c, e] of [[0, .2, .5, .05], [0, -.2, .56, .05], [-.23, 0, .05, .42], [.23, 0, .05, .42], [0, 0, .03, .34], [0, 0, .4, .03]]) p(u + a, y + b, .06, c, e, .05, F); };
+    if (n === 0) { const k = Math.max(1, Math.round(w / 1.3)); for (let i = 0; i < k; i++) win(-w / 2 + (i + .5) * w / k);   /* windows only: a building has one entrance, at the front (owner, 24 Dec) */
+      if (H > 2.4) for (let i = 0; i < k; i++) win(-w / 2 + (i + .5) * w / k, WIN_Y + 1.05); }
+    else { if (n === 2 && d > 1.2) win(0); if (H > 2.4) for (const u of [-d * .22, d * .22]) win(u, WIN_Y + 1.05); p(0, H + rise * .36, .01, .3, .24, .04, F); for (let i = 0; i < 3; i++) p(0, H + rise * .36 - .07 + i * .07, .03, .22, .03, .03, '#3b2a1a'); } });
+}
+/* the flat-walled buildings' backs: windows, pipes and vents, never a door */
+const backWin = (P, x, y, z, w, h, F) => { const m = (a, b, c) => M4(x + a, y + b, z - c); P.put(box(w + .1, h + .1, .04), F, m(0, 0, .01)); P.put(box(w, h, .03), '#3b2a1a', m(0, 0, .03)); P.win(box(w - .06, h - .06, .02), m(0, 0, .045)); P.put(box(.03, h, .03), F, m(0, 0, .055)); };
+const BACKS = {
+  workshop: (P, w, d) => { const z = -.2 - d * .31 - .06; for (const k of [-1, 0, 1]) backWin(P, k * w * .24, 1.4, z, .62, .34, '#5a6066'); cy(P, .05, .05, 1.9, '#7d8388', w * .37, .95, z - .06); bx(P, .34, .5, .16, '#7a8a6e', -w * .34, .55, z - .08); rodP(P, -w * .34, .8, z - .08, -w * .34, 1.95, z - .08, .02, '#3a3e42'); },
+  ammofactory: (P, w, d) => { const z = -.18 - d * .3, cw = w * .66, x0 = -w * .1; for (let i = 0; i < 22; i++) bx(P, .03, 1.95, .01, '#6a7278', x0 - cw / 2 + .1 + i * (cw - .2) / 21, 1.1, z - .006); for (const k of [-1, 1]) { bx(P, .5, .36, .05, '#4a5056', x0 + k * cw * .24, 1.5, z - .03); for (let i = 0; i < 4; i++) bx(P, .44, .03, .05, '#9aa0a6', x0 + k * cw * .24, 1.38 + i * .08, z - .06, 0, .5); } cy(P, .07, .07, 2.1, '#5f666e', x0, 1.05, z - .09); bx(P, .3, .2, .2, '#5f666e', x0, .14, z - .1); },
+  coldstore: (P, w, d) => { const z = -.16 - d * .3, cw = w * .74; for (let i = 1; i < 6; i++) bx(P, .015, 1.76, .01, '#c9d2d6', -cw / 2 + i * cw / 6, .98, z - .003); for (let i = 1; i < 4; i++) bx(P, .01, 1.76, .015, '#c9d2d6', -cw / 2 - .003, .98, -.16 - d * .3 + i * d * .6 / 4); bx(P, .7, .5, .16, '#9aa0a6', -.2, .42, z - .1); for (let i = 0; i < 6; i++) bx(P, .62, .02, .02, '#6a7076', -.2, .26 + i * .065, z - .19); for (const k of [-.05, .05]) rodP(P, .3 + k, .3, z - .05, .3 + k, 2.0, z - .05, .02, '#b0703a'); },
+  townhall: (P, w, d) => { const z = -d * .08 - d * .26; for (const k of [-1.5, -.5, .5, 1.5]) backWin(P, k * w * .17, 1.05, z, .34, .72, '#a39b8e'); },
+};
+/* the last headquarters: Headquarters, an old fire station taken over (owner, 24 Dec: the Fort was "way too old looking. Its like a castle", picked look A); one entrance, at the front */
+const LETTERS = { H: [[-.09, 0, .05, .3], [.09, 0, .05, .3], [0, 0, .18, .05]], Q: [[-.09, 0, .05, .28], [.09, 0, .05, .28], [0, .125, .2, .05], [0, -.125, .2, .05], [.1, -.13, .05, .12, .7]] };
+const hqSign = (P, x, y, z, s = 1, bg = '#2e3f4c', c = '#f2ecd8') => { bx(P, .72 * s, .46 * s, .05, bg, x, y, z); ['H', 'Q'].forEach((l, i) => { for (const [u, v, a, b, r] of LETTERS[l]) bx(P, a * s, b * s, .03, c, x + (i ? .16 : -.17) * s + u * s, y + v * s, z + .035, 0, 0, r || 0); }); };
+const faceP = (P, ox, oz, ry) => (u, y, k, a, b, c, col, rz = 0) => P.put(box(a, b, c), col, M4(ox + Math.cos(ry) * u + Math.sin(ry) * k, y, oz - Math.sin(ry) * u + Math.cos(ry) * k, ry, 0, rz));
+const hqWin = (P, f, ox, oz, ry, u, y, a, b, F, boards) => { f(u, y, .02, a + .1, b + .1, .05, F); f(u, y, .04, a, b, .04, '#26323a'); P.win(box(a - .06, b - .06, .02), M4(ox + Math.cos(ry) * u + Math.sin(ry) * .062, y, oz - Math.sin(ry) * u + Math.cos(ry) * .062, ry)); if (boards) { f(u, y - .02, .08, a + .2, .13, .03, '#8a6038', .12); f(u, y + b * .3, .08, a + .2, .11, .03, '#9a6d3e', -.08); } else f(u, y, .07, .03, b, .03, F); };
+const aerial = (P, x, y, z, h) => { cy(P, .025, .035, h, '#8f9aa6', x, y + h / 2, z); for (let i = 0; i < 3; i++) bx(P, .5 - i * .12, .02, .02, '#8f9aa6', x, y + h * (.6 + i * .14), z); P.win(new THREE.SphereGeometry(.05, 10, 6), M4(x, y + h + .04, z)); };
+const hqStation = (P, w, d) => {   // an old fire station taken over: two storeys of red brick, one wide bay door with steel plates, boarded windows, a siren, sandbags on the roof
+    const oz = -.3, cw = w * .84, cd = d * .64, H = 2.75, fz = oz + cd / 2, BR = '#9a4a38', TR = '#d8cfbf'; P.doorX = -.45; bRoof = '#6a6f75';
+    bx(P, cw + .16, .16, cd + .16, '#8a857a', 0, .08, oz); bx(P, cw, H, cd, BR, 0, H / 2, oz); bx(P, cw + .06, .1, cd + .06, TR, 0, 1.62, oz); bx(P, cw + .14, .16, cd + .14, TR, 0, H, oz); bx(P, cw - .1, .05, cd - .1, '#6a6f75', 0, H + .09, oz); for (const [x, z, a, c] of [[0, fz, cw + .14, .14], [0, oz - cd / 2, cw + .14, .14], [cw / 2, oz, .14, cd], [-cw / 2, oz, .14, cd]]) bx(P, a, .26, c, BR, x, H + .2, z); 
+    const sides = [[0, fz, 0, cw], [cw / 2, oz, Math.PI / 2, cd], [0, oz - cd / 2, Math.PI, cw], [-cw / 2, oz, -Math.PI / 2, cd]].map(([x, z, ry, L]) => ({ f: faceP(P, x, z, ry), x, z, ry, L }));
+    for (const { f, L } of sides) for (let r = 0; r < 12; r++) for (let i = 0; i < Math.round(L / .34); i++) if (hash(i * 5 + r, r * 3 + Math.round(L * 9)) > .62) f(-L / 2 + (i + .5 + (r % 2) * .4 - .2) * L / Math.round(L / .34), .28 + r * .2, .001, .24, .1, .02, r % 3 ? '#a85642' : '#87402f');
+    const [F, R, B, L] = sides, W = (q, u, y, a, b, bo) => hqWin(P, q.f, q.x, q.z, q.ry, u, y, a, b, TR, bo);
+    F.f(-.45, .8, .03, 1.86, 1.6, .08, TR); F.f(-.45, .76, .06, 1.66, 1.5, .06, '#b8322a'); for (let i = 0; i < 5; i++) F.f(-.45, .2 + i * .3, .095, 1.66, .025, .02, '#7f221c'); F.f(-.45, 1.12, .1, 1.3, .16, .02, '#2c3a42'); for (const k of [-1, 1]) { F.f(-.45 + k * .5, .46, .11, .56, .6, .03, '#6a7076'); for (const [a, b] of [[-.22, -.24], [.22, -.24], [-.22, .24], [.22, .24]]) F.f(-.45 + k * .5 + a, .46 + b, .13, .05, .05, .02, '#3a3e42'); }
+    F.f(-.45, .02, .5, 1.8, .05, .9, '#9a958a'); for (const k of [-1, 1]) F.f(-.45 + k * 1.02, .3, .55, .1, .6, .1, '#e8c33a');
+    W(F, 1.2, .95, .62, .6, 1); for (const u of [-1.35, -.55, .25]) W(F, u, 2.15, .5, .62, 0); hqSign(P, 1.28, 2.16, fz + .05, 1.25);
+    for (const u of [-.75, .1]) W(R, u, 2.15, .5, .62, 0); W(R, -.75, .95, .5, .6, 1); R.f(.62, .85, .06, .5, .34, .1, '#b8322a'); R.f(.62, .85, .12, .3, .05, .02, TR); for (const u of [-1.2, 0, 1.2]) { W(B, u, 2.15, .5, .62, 0); W(B, u, .95, .5, .6, 1); } for (const u of [-.6, .6]) { W(L, u, 2.15, .5, .62, 0); W(L, u, .95, .5, .6, 1); }
+    /* roof: a siren on a post, an aerial, a hatch and a low sandbag nest */ const y = H + .12; cy(P, .04, .05, .7, '#5f666e', 1.2, y + .35, oz + .5); P.put(new THREE.CylinderGeometry(.2, .06, .26, 18).rotateZ(Math.PI / 2), '#d8362c', M4(1.36, y + .78, oz + .5)); P.put(new THREE.CylinderGeometry(.06, .2, .26, 18).rotateZ(Math.PI / 2), '#d8362c', M4(1.04, y + .78, oz + .5)); aerial(P, -1.5, y, oz - .5, 1.5); bx(P, .6, .3, .5, '#8a9298', .1, y + .15, oz - .55); const S = { put: (g, c, m) => P.put(g, c, new THREE.Matrix4().makeTranslation(0, y, 0).multiply(m)) }; sandbags(S, -.55, fz - .3, 4, 0, 2);
+    sandbags(P, 1.35, fz + .42, 3, 0, 2); flag(P, -cw / 2 - .1, fz + .45, 3.0); };
+const B1 = { ...BUILD };
+const NEWB = {   /* owner, 24 Dec: Headquarters, the Scrapyard, the Camp, the Gym and the Floodlight */
+  hq3: hqStation,
+  scrapyard: (P, w, d) => {   // owner, 24 Dec ("maybe do other things for scrap other than car?"): no car; crushed metal cubes, a stack of tyres, a washing machine and a fridge, rusty barrels, pipes and roof sheets, and the teardown table in front
+    P.put(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2).scale(w * .46, 1, d * .46), '#6e5a45', M4(0, .012, 0));
+    /* bales from the crusher: dented blocks in old paint colours, strapped */
+    [[-.72, .24, -.78, '#a8452e', .06], [-.2, .24, -.82, '#3f6e8a', -.08], [-.48, .7, -.8, '#c8a23a', .12]].forEach(([x, y, z, c, r], n) => { bx(P, .46, .44, .44, c, x, y, z, r); const dk = '#' + new THREE.Color(c).multiplyScalar(.72).getHexString(); const cols = [dk, c, dk, '#9aa0a6', dk, '#8a5a3a']; for (let q = 0; q < 4; q++) for (let i = 0; i < 9; i++) { const a = r + q * Math.PI / 2, u = (hash(i + q * 11, n + 4) - .5) * .32, k = .215 + hash(i, q) * .02; P.put(box(.09 + hash(i, n + q) * .17, .04 + hash(n + q, i) * .08, .04), cols[i % 6], M4(x + Math.cos(a) * u + Math.sin(a) * k, y + (hash(i + q, n + 9) - .5) * .36, z - Math.sin(a) * u + Math.cos(a) * k, a + (hash(i, q + 3) - .5) * .3, 0, (hash(i + q, n + 2) - .5) * 1.6)); }
+      for (let i = 0; i < 6; i++) bx(P, .1 + hash(i, n) * .15, .04, .05 + hash(n, i) * .08, cols[(i + 2) % 6], x + (hash(i, n + 6) - .5) * .28, y + .21, z + (hash(i, n + 7) - .5) * .28, i, (hash(i, 8) - .5) * .3); for (const k of [-.13, .13]) bx(P, .03, .46, .46, '#3a3e42', x + k, y, z, r); });
+    /* roof sheets leaning on the bales, a bundle of pipes */
+    for (let i = 0; i < 3; i++) { const c = ['#8f9aa0', '#9a5a38', '#7d8a90'][i]; bx(P, .5, .95, .02, c, .2 + i * .1, .46, -.78 + i * .07, .1 * i, -.18, .06 * i); for (let k = -2; k < 3; k++) bx(P, .03, .95, .035, c, .2 + i * .1 + k * .1, .46, -.77 + i * .07, .1 * i, -.18, .06 * i); }
+    for (const [x, y] of [[0, .07], [.13, .07], [.26, .07], [.065, .18], [.195, .18]]) { cy(P, .06, .06, .95, y > .1 ? '#b0703a' : '#8a9298', -1.02 + x, y, -.02, 0, Math.PI / 2); cy(P, .035, .035, .02, '#26282b', -1.02 + x, y, .46, 0, Math.PI / 2); }
+    /* a stack of tyres, one more leaning on it */ for (let i = 0; i < 4; i++) tyreP(P, .85 + (hash(i, 3) - .5) * .06, .09 + i * .16, -.72 + (hash(i, 5) - .5) * .06); tyreP(P, .84, .27, -.38, .22);
+    /* a washing machine, and a fridge on its back with the door off */
+    { const x = -.42, z = -.12; bx(P, .42, .54, .4, '#e4e6e2', x, .29, z, .15); const m = (u, v, k) => M4(x + Math.cos(.15) * u + Math.sin(.15) * k, .29 + v, z - Math.sin(.15) * u + Math.cos(.15) * k, .15); P.put(box(.38, .08, .02), '#9ab0bc', m(0, .2, .2)); P.put(cyl(.13, .13, .03, 20).rotateX(Math.PI / 2), '#8a9298', m(0, -.04, .205)); P.put(cyl(.095, .095, .035, 20).rotateX(Math.PI / 2), '#26323a', m(0, -.04, .21)); P.put(cyl(.025, .025, .03, 10).rotateX(Math.PI / 2), '#3a3e42', m(.12, .2, .21)); }
+    { const x = .3, z = -.2; bx(P, .86, .3, .42, '#7fa89a', x, .17, z, -.1); bx(P, .76, .03, .33, '#dfe8e4', x, .325, z, -.1); bx(P, .03, .02, .33, '#a9b8b2', x + .12, .345, z, -.1); bx(P, .03, .12, .03, '#c8ccd0', x - .4, .38, z + .12, -.1, .4); }
+    drumP(P, .92, .16, '#9a4a2e'); drumP(P, .82, .72, '#3f6e8a', 1);
+    /* the teardown table */ B1.scrapyard({ put: (g, c, m) => { const e = m.elements; if (e[13] > .3 && e[14] < .2 && e[12] > -.16) P.put(g, c, new THREE.Matrix4().compose(new THREE.Vector3(-.42, 0, .74), new THREE.Quaternion(), new THREE.Vector3(.84, .82, .8)).multiply(m)); }, win: () => 0 }, w, d); jerry(P, -.9, .82, .3); for (let i = 0; i < 9; i++) P.put(lump(.05 + hash(i, 2) * .05, i * 5, .35), ['#6a6f75', '#8a5a3a', '#9a6a4a'][i % 3], M4((hash(i, 3) - .5) * 1.9, .05, .1 + hash(i, 5) * .85, i)); },
+  hq: (P, w, d) => {   // the Camp: the big tent is a real command tent now, with the same small table, crates and flag
+    const x0 = -.35, z0 = -.55, tw = w * .66, td = d * .52, H = 1.95, S = shiftP(P, x0, z0); tentG(S, tw, td, '#c4ae84', { h: H, col2: '#b39c70' });
+    for (const k of [-1, 1]) for (const j of [-1, 1]) guy(P, x0 + k * tw * .3, H * .4, z0 + j * td * .42, x0 + k * (tw * .5 + .22), z0 + j * td * .56);
+    for (let i = 1; i < 5; i++) for (const k of [-1, 1]) P.put(box(.02, .035, td), '#9a8458', M4(x0 + k * tw * .5 * i / 5, H * (1 - i / 5) + .03, z0, 0, 0, -k * Math.atan2(H, tw / 2)));
+    const Q = shiftP(P, 0, 0); const tx = 1.35, tz = 1.0; bx(Q, .6, .04, .4, '#8a6038', tx, .5, tz); for (const k of [-1, 1]) for (const j of [-1, 1]) bx(Q, .04, .5, .04, '#5a3b23', tx + k * .26, .25, tz + j * .16); bx(Q, .34, .01, .24, '#e8dcb8', tx - .08, .525, tz, .2); bx(Q, .14, .1, .1, '#3a3e42', tx + .18, .57, tz - .06); cy(Q, .005, .005, .3, '#3a3e42', tx + .22, .75, tz - .06);
+    crates(P, -1.75, 1.35, 2); jerry(P, -1.15, 1.6, .3); flag(P, 1.95, -.9, 3.0); P.put(cyl(.16, .2, .1, 14), '#8c8478', M4(1.95, .05, -.9)); },
+  gym: (P, w, d) => {   // the same gear on a pale boarded floor with a blue mat; plates and the bag in colour, so each thing can be told apart
+    const RE = { '#3a3c40': '#c2a070', '#2a2c30': '#9a7a4e', '#2a2a2e': '#4b5058', '#22252a': '#3f6e8a', '#4a5058': '#8a9298', '#5d6570': '#a4acb2', '#7a1f1c': '#c83a32', '#232325': '#33363a' };
+    B1.gym({ put: (g, c, m) => P.put(g, RE[c] || c, m), win: (g, m) => P.win(g, m) }, w, d); bx(P, w * .5, .012, d * .34, '#4f7f9a', -w * .16, .068, -d * .18); },
+  floodlight: (P, w, d) => {   // bigger lamp heads with a pale lens and a hood, so it reads as a light by day too
+    B1.floodlight(P, w, d); const H = 2.8; bx(P, .5, .06, .5, '#8a9298', 0, H + .06, 0); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, c = Math.sin(a), e = Math.cos(a); bx(P, .52, .4, .14, '#c8a23a', c * .36, H + .12, e * .36, a, .12); bx(P, .44, .32, .03, '#fbf4d2', c * .44, H + .11, e * .44, a, .12); for (const k of [-.11, .11]) bx(P, .02, .32, .035, '#a89a68', c * .445 + e * k, H + .11, e * .445 - c * k, a, .12); } },
+};
+{ const old = BUILD.hq3; BUILD.oldfort = (P, w, d) => { bPlain = true; try { old(P, w, d); } finally { bPlain = false; } }; }   /* the stone Fort stays in the raid camps (campB): an enemy camp must not show the player's own Headquarters */
+if (LOOK2) Object.assign(BUILD, NEWB);
+if (LOOK2) for (const k in BACKS) { const old = BUILD[k]; BUILD[k] = (P, w, d) => { old(P, w, d); BACKS[k](P, w, d); }; }
 let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
 const bGroups = new Map();
@@ -2162,19 +2360,28 @@ function syncDoors() {   /* 3D.28: the game's door point (where survivors enter)
     if (P.doorX !== undefined) D.door = [D.w / 2 + P.doorX / T, D.h - .35];
   }
 }
-function makeBuilding(b) {
+/* a wreck keeps the building's real size: a piece that fell over the edge is pushed back inside the building's own squares, instead of the whole wreck being shrunk */
+function keepIn(P, w, d) {
+  const hw = w / 2 - .05, hd = d / 2 - .05; for (const c in P.p) for (const g of P.p[c]) { const b = pieceBox(g), lx = b.max.x - b.min.x, lz = b.max.z - b.min.z, kx = Math.min(1, 2 * hw / lx), kz = Math.min(1, 2 * hd / lz); if (kx < 1 || kz < 1) { g.scale(kx, 1, kz); g.computeBoundingBox(); }
+    const q = g.boundingBox, dx = Math.max(0, -hw - q.min.x) - Math.max(0, q.max.x - hw), dz = Math.max(0, -hd - q.min.z) - Math.max(0, q.max.z - hd); if (dx || dz) g.translate(dx, 0, dz); }
+}
+function makeBuilding(b, stage = -1) {
+  bRuin = b.burnt && LOOK2 ? (b.wrecked ? 1 : 2) : 0; bStage = stage; bRoof = '';
+  try { return makeBuilding0(b); } finally { bRuin = 0; bStage = -1; }
+}
+function makeBuilding0(b) {
   const g = new THREE.Group(), odd = (b.rot | 0) & 1, w = (odd ? b.h : b.w) * T, d = (odd ? b.w : b.h) * T;
   if (false && b.type === 'medic' && tentScene) {   /* 3D.41: the old Hunyuan tent is retired; the Medical Tent is built from toon parts */
     const t = tentScene.clone(); const s = Math.min(w / 2.2, d / 2.4) * .95; t.scale.setScalar(s); g.add(t);
-  } else if (glbB[b.type]) {
+  } else if (glbB[b.type] && !bRuin && bStage < 0) {   /* (a ruin or a building site is put together from parts, which can be broken up; a loaded model can't) */
     const m = glbB[b.type], t = m.scene.clone(); t.scale.setScalar(Math.min(w / m.sx, d / m.sz) * .95); g.add(t);
   } else {
-    const P = new Parts(); (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); P.build(g, .028);
-    if (LOOK2 && b.type === 'turbine') { const R = new Parts(), rg = new THREE.Group(); turbineRotor(R, 0, 0, 0); R.build(rg, .02); rg.position.set(0, 3.9, .3); rg.userData.a0 = Math.random() * 6; g.add(rg); g.userData.rotor = rg; }   /* owner 19 Dec: "For the Wind Turbine, it should be swinging" */
+    const P = new Parts(); (BUILD[b.type] || ((P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {})))(P, w, d); if (bRuin) { ruinParts(P, w, d); keepIn(P, w, d); } else if (bStage >= 0) stageParts(P); P.build(g, .028);
+    if (LOOK2 && b.type === 'turbine' && !bRuin && bStage < 0) { const R = new Parts(), rg = new THREE.Group(); turbineRotor(R, 0, 0, 0); R.build(rg, .02); rg.position.set(0, 3.9, .3); rg.userData.a0 = Math.random() * 6; g.add(rg); g.userData.rotor = rg; }   /* owner 19 Dec: "For the Wind Turbine, it should be swinging" */
     if (LOOK2) { const bb = new THREE.Box3().setFromObject(g), k = Math.min(1, (w / 2) / Math.max(-bb.min.x, bb.max.x), (d / 2) / Math.max(-bb.min.z, bb.max.z), g.userData.rotor ? Math.min(w, d) / 2 / 1.56 : 1); if (k < .995) g.scale.setScalar(k); }   /* owner 19 Dec ("they are still within the tile set correct?"): nothing hangs over its own tiles; a model that would is scaled down to fit */
   }
   if (b.type === 'fuelburn' && !b.burnt) ovenLit(g);
-  if (b.burnt) g.traverse((o) => { if (o.isMesh && !o.userData.hull && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(b.wrecked ? .55 : .35); } });
+  if (b.burnt && !bRuin) g.traverse((o) => { if (o.isMesh && !o.userData.hull && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(b.wrecked ? .55 : .35); } });
   g.position.set((b.x + b.w / 2) * T, 0, (b.y + b.h / 2) * T); g.rotation.y = ((b.rot | 0) & 3) * Math.PI / 2;   // V3D.15: four entrance directions
   return g;
 }
@@ -2206,16 +2413,16 @@ const siteMeshes = new Map();
 const dustT = lightTex(false), dustMat = new THREE.SpriteMaterial({ map: dustT, color: 0xd8c4a0, transparent: true, depthWrite: false, opacity: .6 });
 function makeSite(st, upg) {
   const W = st.w * T, D = st.h * T, cx = (st.x + st.w / 2) * T, cz = (st.y + st.h / 2) * T, g = new THREE.Group(), wood = toon('#b98a56'), dark = toon('#8a5f36');
-  const plot = new THREE.Mesh(new THREE.PlaneGeometry(W + .3, D + .3).rotateX(-Math.PI / 2), toon('#9c7444')); plot.position.y = .015; plot.receiveShadow = true; g.add(plot);
+  const plot = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2), toon('#9c7444')); plot.position.y = .015; plot.receiveShadow = true; g.add(plot);
   const pole = new THREE.CylinderGeometry(.045, .05, 2.3, 6).translate(0, 1.15, 0), H = 2.3;
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const m = new THREE.Mesh(pole, wood); m.position.set(sx * (W / 2 - .05), 0, sz * (D / 2 - .05)); m.castShadow = true; g.add(m); addHull(m, .018); }
-  for (const y of [.85, 1.7]) for (const [len, rx, px, pz] of [[W, 0, 0, -D / 2 + .05], [W, 0, 0, D / 2 - .05], [D, 1, -W / 2 + .05, 0], [D, 1, W / 2 - .05, 0]]) {
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const m = new THREE.Mesh(pole, wood); m.position.set(sx * (W / 2 - .08), 0, sz * (D / 2 - .08)); m.castShadow = true; g.add(m); addHull(m, .018); }
+  for (const y of [.85, 1.7]) for (const [len, rx, px, pz] of [[W - .06, 0, 0, -D / 2 + .08], [W - .06, 0, 0, D / 2 - .08], [D - .06, 1, -W / 2 + .08, 0], [D - .06, 1, W / 2 - .08, 0]]) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(len, .07, .09), y > 1 ? wood : dark); b.position.set(px, y, pz); if (rx) b.rotation.y = Math.PI / 2; b.castShadow = true; g.add(b); addHull(b, .015); }
-  const diag = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(W, .85), .05, .06), dark); diag.position.set(0, .43, D / 2 - .05); diag.rotation.z = Math.atan2(.85, W); g.add(diag);
-  for (let i = 0; i < 3; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(.9, .07, .22), i % 2 ? dark : wood); pl.position.set(W / 2 + .35, .04 + i * .075, D / 2 - .2 - i * .03); pl.rotation.y = .2 * i; pl.castShadow = true; g.add(pl); addHull(pl, .012); }
+  const diag = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(W, .85) - .1, .05, .06), dark); diag.position.set(0, .43, D / 2 - .08); diag.rotation.z = Math.atan2(.85, W); g.add(diag);
+  for (let i = 0; i < 3; i++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(.9, .07, .22), i % 2 ? dark : wood); pl.position.set(W / 2 - .62, .04 + i * .075, D / 2 - .3 - i * .03);   /* on the plot, not beside it (owner, 24 Dec: "are all the building still within the grid?") */ pl.rotation.y = .2 * i; pl.castShadow = true; g.add(pl); addHull(pl, .012); }
   g.position.set(cx, 0, cz); scene.add(g);
   if (upg) { plot.visible = false; return { g, model: null, puffs: [], next: 0, upg: true }; }   // V3D.23: an upgrade gets scaffolding round the working building
-  const model = makeBuilding(st); model.scale.y = .05; scene.add(model);
+  const model = makeBuilding(st, 0); scene.add(model);
   return { g, model, puffs: [], next: 0 };
 }
 const confetti = [], CONF_COL = [0xffd45c, 0xff8a5c, 0x9be2ff, 0xffb0d0, 0x8fe07a, 0xfff6c2];
@@ -2224,7 +2431,7 @@ function syncSites(dt) {
   const jobs = [...(G.S.sites || []).map((st) => [st, st, false]), ...G.world.buildings.filter((b) => b.upg).map((b) => [b.upg, b, true])];
   for (const [j, at, upg] of jobs) {
     seen.add(j); let e = siteMeshes.get(j); if (!e) { e = makeSite(at, upg); siteMeshes.set(j, e); }
-    const on = ready(j), k = on ? 1 - j.cons / j.dur : 0; if (e.model) e.model.scale.y = .05 + .95 * k;
+    const on = ready(j), k = on ? 1 - j.cons / j.dur : 0; if (e.model) {   /* owner 24 Dec ("building going up in stage is good"): footings, part walls, full walls, roof, instead of the finished model rising out of the ground */ const q = Math.min(3, Math.floor(k * 4)); if (q !== (e.q || 0)) { e.q = q; scene.remove(e.model); freeTree(e.model); e.model = makeBuilding(at, q); scene.add(e.model); nrmSkipT = 0; } }
     e.next -= dt; if (on && e.next <= 0) { e.next = .35 + Math.random() * .4; const sp = new THREE.Sprite(dustMat.clone()); sp.position.set(e.g.position.x + (Math.random() - .5) * at.w * T, .2, e.g.position.z + (Math.random() - .5) * at.h * T); sp.scale.setScalar(.4); scene.add(sp); e.puffs.push({ sp, t: 0 }); }
     for (let i = e.puffs.length - 1; i >= 0; i--) { const q = e.puffs[i]; q.t += dt; q.sp.position.y += dt * .5; q.sp.scale.setScalar(.4 + q.t * .7); q.sp.material.opacity = .55 * Math.max(0, 1 - q.t / 1.4); if (q.t > 1.4) { scene.remove(q.sp); q.sp.material.dispose(); e.puffs.splice(i, 1); } }
   }
@@ -2249,12 +2456,14 @@ function syncSites(dt) {
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const parse = (buf) => new Promise((ok, bad) => loader.parse(buf, '', ok, bad));
 const LP = { started: 0, done: 0 };   /* 3D.250 bug A13: model files started and finished, for the loading screen */
-async function load(url) { LP.started++; try { return texCap(await load0(url)); } finally { LP.done++; } }
+const PRE = new Map();   /* files the start asks for all at once, picked up in order below (they used to be asked for one after another) */
+const early = (url) => { const p = load(url); p.catch(() => {}); PRE.set(url, p); };
+async function load(url) { const p = PRE.get(url); if (p) { PRE.delete(url); return p; } LP.started++; try { return texCap(await load0(url)); } finally { LP.done++; } }
 /* 3D.595 (owner, 20 Dec: "I can't run the level 20 test town also": iOS killed the page, "A problem repeatedly occurred"): every outfit, head and armour
    model carries its own 2048 x 2048 colour picture, and a level 20 town shows about 18 of them: some 77 million pixels, about 400 MB of graphics memory
    with mipmaps, more than an iPhone lets one page have. On a touch screen each picture is redrawn at 1024 x 1024 (a quarter of the memory; the
    characters are a few hundred pixels tall on a phone, so nothing is lost). A computer keeps 2048. ?tex=full keeps them too. */
-const TEX_CAP = /[?&]tex=full/.test(location.search) || !(window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 0 : 1024, texDone = new Map();
+const TEX_CAP = /[?&]tex=full/.test(location.search) || !(window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 0 : 1024, texDone = new WeakMap();   /* (weak: the full-size picture and an unused small one can go) */
 function texCap(g) { if (!TEX_CAP || !g || !g.scene) return g;
   g.scene.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m) continue;
     for (const k of ['map', 'normalMap', 'emissiveMap', 'roughnessMap', 'metalnessMap', 'aoMap']) { const t = m[k], im = t && t.image; if (!im || !(im.width > TEX_CAP || im.height > TEX_CAP)) continue;
@@ -2299,6 +2508,21 @@ async function applyShoulderFix(models) {
           S.orig[key + '|' + cn + '|' + bn] = { tr, t0: tr.times, v0: tr.values, t1: Float32Array.from(U), v1: out }; }
         for (const v of Object.values(S.orig)) if (v.tr === tc || kids.some(([, t]) => t === v.tr)) { v.tr.times = v.t1; v.tr.values = v.v1; } S.applied++; } }
   } catch (e) { console.warn('shoulder fix', e); }
+}
+/* 25 Dec (owner, after playing the opening: "Also there is still the head tiling issues"): the shoulder fix above levelled the shoulders but kept the neck's own lean, so the
+   head still tipped up to 13 degrees to the side standing still and stayed about 8 degrees over all through a run; sitting by a fire, everybody looked up at the sky.
+   headLevel takes most of the sideways lean out of the head (HEAD_LEAN of it stays, so it is not stiff) and turns a sitting face down to the fire. It works on the
+   head bone's own keys, for every survivor and outfit, whatever the clip's chest and neck do; it must run after the shoulder fix and before any Actor is built. */
+const HEAD_LEAN = .2, HEAD_LOW = { sit: .3, sit_f: .3 }, HEAD_CLIPS = /^(idle|talk|wave|sit|sit_f|eat|walk|walk_f|run|jog|limp_walk|carry_idle|carry_walk|(melee|gun|melee2h|spear)_hold_(idle|walk|jog))$/;
+function headLevel(srcs) {
+  const S = window.ZH_HEADLEVEL = { applied: 0, was: {}, now: {} }, Q = () => new THREE.Quaternion(), X = new THREE.Vector3(), Z = new THREE.Vector3(), E = new THREE.Euler();
+  for (const [src, key] of srcs) { if (!src || !src.animations) continue; let head = null; src.scene.traverse((n) => { if (n.isBone && n.name === 'head') head = n; }); if (!head) continue;
+    const up = []; for (let n = head.parent; n && n !== src.scene; n = n.parent) up.unshift(n); const r0 = Q(); for (const n of up) r0.multiply(n.quaternion); r0.multiply(head.quaternion); const ri = r0.clone().invert();   /* the head as it stands at rest: straight */
+    for (const clip of src.animations) { if (!HEAD_CLIPS.test(clip.name)) continue; const tk = (n) => clip.tracks.find((t) => t.name === n.name + '.quaternion'), th = tk(head); if (!th) continue;
+      const ch = up.map((n) => { const t = tk(n); return t ? t.createInterpolant() : n.quaternion.clone(); }), ih = th.createInterpolant(), U = [...new Set([th, ...up.map(tk)].filter(Boolean).flatMap((t) => [...t.times]).map((x) => Math.round(x * 1e4) / 1e4))].sort((a, b) => a - b), out = new Float32Array(U.length * 4), low = HEAD_LOW[clip.name] || 0; let w0 = 0, w1 = 0;
+      const last = Q(); for (let i = 0; i < U.length; i++) { const P = Q(), q = Q(); for (const c of ch) P.multiply(c.isQuaternion ? c : q.fromArray(c.evaluate(U[i]))); const W = P.clone().multiply(q.fromArray(ih.evaluate(U[i]))), d = W.multiply(ri);   /* d: how the head is turned from standing straight, in the figure's own space */
+        E.setFromQuaternion(d, 'YXZ'); w0 = Math.max(w0, Math.abs(E.z)); E.z *= HEAD_LEAN; E.x += low; w1 = Math.max(w1, Math.abs(E.z)); const L = P.invert().multiply(Q().setFromEuler(E)).multiply(r0); if (i && L.dot(last) < 0) L.set(-L.x, -L.y, -L.z, -L.w); last.copy(L); L.toArray(out, i * 4); }
+      th.times = Float32Array.from(U); th.values = out; S.applied++; S.was[key + '|' + clip.name] = Math.round(w0 * 573) / 10; S.now[key + '|' + clip.name] = Math.round(w1 * 573) / 10; } }
 }
 let MALE = null, LITE = null, ZMALE = null;   /* 3D.107 ZMALE: the V-pose male, kept for reskinned zombies (their textures fit its UVs) */
 const JOB_SHIRT = { Mechanic: '#3f5f7f', Civilian: null, Farmer: '#6f8a3a', Medic: '#8fc4d8', Engineer: '#d9822e', Cook: '#f2eadb', Scavenger: '#8a6a48', Guard: '#5d6b44', 'Police Officer': '#2f4a7a', SWAT: '#2a2f36', Raider: '#7a2e28', Trader: '#6b4f8c' };
@@ -2439,13 +2663,14 @@ function zKeys(z) {   /* the models this zombie needs */
   if (z.mk && ZMODEL[z.mk]) return [z.mk];   /* 3D.182 a zombie told which model to wear */
   if (z.type === 'raider') return zGat(z) ? ['gatling'] : []; if (z.type === 'boss') return [ZBOSS[z.bk] || 'mutant'];
   return (ZVAR[z.type] || [z.type]).filter((k) => ZMODEL[k]); }
-function zWaiting(z) { let w = false; for (const k of zKeys(z)) if (!ZSRC[k] && !ZFAIL[k]) { zLoad(k); w = true; } return w; }   /* 3D.80 the user's dog (four-legged rig, tools/art/b3d/ai_dog.py) */   /* 3D.39 the user's riot zombie (helmet, pads and vest are part of the model) */   /* 3D.38 the user's screamer */   /* 3D.37 the user's sporehead */   /* 3D.35 the user's spitter */   /* 3D.34 the user's legless crawler: lies face down, pulls itself on its arms */
-function zombieOwn(type, fem) {   /* 3D.126 every zombie wears the owner's model for its type, in its own colours; fem picks the female / male variant */
+function zWaiting(z) { let w = raidLate(z); for (const k of zKeys(z)) if (!ZSRC[k] && !ZFAIL[k]) { zLoad(k); w = true; } return w; }   /* 3D.80 the user's dog (four-legged rig, tools/art/b3d/ai_dog.py) */   /* 3D.39 the user's riot zombie (helmet, pads and vest are part of the model) */   /* 3D.38 the user's screamer */   /* 3D.37 the user's sporehead */   /* 3D.35 the user's spitter */   /* 3D.34 the user's legless crawler: lies face down, pulls itself on its arms */
+function zombieOwn(type, fem, mix) {   /* 3D.126 every zombie wears the owner's model for its type, in its own colours; fem picks the female / male variant */
   const keys = (ZVAR[type] || [type]).filter((k) => ZSRC[k]); for (const k of ZVAR[type] || [type]) if (!ZSRC[k]) zLoad(k);
   let k = keys.length ? keys[(Math.random() * keys.length) | 0] : null; if (keys.length > 1 && fem !== undefined) k = keys.find((q) => /_f$/.test(q) === !!fem) || k;
   const src = k ? ZSRC[k] : ZSRC[ZALIAS[type]]; if (!src) return null; const key = 'own|' + (k || 'alias|' + type);   /* 3D.179 bug A7: the stand-in model (a Runner for the Stalker, while its own file loads) saved its skin under the Stalker's name, so the real Stalker then wore the Runner's skin for the rest of the session */
-  const m = zMats[key] ||= nightLit(new THREE.MeshToonMaterial({ map: src.body.material.map, gradientMap: grad }), .2);
-  return new Actor(src, m, true);
+  const zv = mix && ZCLOTH[k] ? mix % 7 : 0;
+  const m = zMats[key + (zv ? '|c' + zv : '')] ||= nightLit(zv ? hordeMat(src, k, zv) : new THREE.MeshToonMaterial({ map: src.body.material.map, gradientMap: grad }), .2);
+  const za = new Actor(src, m, true); if (mix && ZCLOTH[k]) za.vs = .93 + ((mix / 7) | 0) % 7 * .14 / 6; return za;   /* a horde is not a line of copies: seven sets of clothes, and up to 7% taller or shorter */
 }
 const OWN_SHARE = {};   /* 3D.126 was walker .7: no more repainted survivors among the walkers */
 function zombieV2(type, female, v, noOwn = false) {
@@ -2515,7 +2740,7 @@ class Actor {
     this.mixer = new THREE.AnimationMixer(this.o); this.acts = {}; for (const c of src.animations) this.acts[c.name] = this.mixer.clipAction(c);
     this.fing = []; if (src.m3) this.o.traverse((n) => { if (n.isBone && /^fingers\.?[LR]$/.test(n.name)) this.fing.push([n, n.quaternion.clone()]); });   /* 3D.107 the original male's finger bones */
     this.cur = null; this.name = ''; this.weapon = undefined; this.armor = undefined; this.yaw = 0; this.last = null; this.acc = 0; this.lite = lite; this.spd = 0;
-    this.sh = new THREE.Mesh(blobG, blobM); scene.add(this.sh);
+    this.sh = new THREE.Mesh(blobG, blobM); scene.add(this.sh); nrmSkipT = 0;   /* a new body's foot shadow is left out of the ink pass at once (it had a ring drawn round it for up to 20 frames) */
     if (faces) { this.beam = new THREE.Mesh(beamG, beamMat); this.beam.renderOrder = 2; this.halo = new THREE.Mesh(poolG, haloMat); this.halo.scale.set(1.7, 1, 1.7); this.halo.renderOrder = 2; this.beam.add(this.halo); this.halo.position.z = -.25; scene.add(this.beam); }   // survivors carry a flashlight at night
   }
   play(name, once = false, restart = false) {
@@ -2546,7 +2771,7 @@ class Actor {
       const h = this.hist || (this.hist = []); this.ht = (this.ht || 0) + dt; h.push([this.ht, x, z]); while (h.length > 2 && this.ht - h[0][0] > .15) h.shift();
       const v = Math.min(8, Math.hypot(x - this.last.x, z - this.last.z) / dt / scale), span = this.ht - h[0][0], vn = span > .04 ? Math.hypot(x - h[0][1], z - h[0][2]) / span / scale : v;
       this.spd += (v - this.spd) * Math.min(1, dt * 5); this.movT = vn > .07 ? 0 : (this.movT ?? 9) + dt; }   /* 3D.57: slow drifts (.07+) walk too, never glide in the idle pose */   /* 3D.41 movT: time since the body last really moved (raw, no smoothing lag) */   // V3D.20 ground speed (model units / s) for stride matching
-    const gy = groundH(x, z); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale); this.last = { x, z };
+    const gy = groundH(x, z); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale * (this.vs || 1)); this.last = { x, z };
     this.sh.position.set(x, gy + .02, z); this.sh.scale.setScalar(scale);
     if (this.beam) { this.beam.position.set(x + Math.sin(this.yaw) * .25, gy + .05, z + Math.cos(this.yaw) * .25); this.beam.rotation.y = this.yaw + Math.PI; this.beam.visible = this.o.visible && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
   }
@@ -2556,6 +2781,16 @@ class Actor {
 }
 // ---------------------------------------------------------------- job hats (V3D.12): simple toon shapes parented to the head
 // bone, sized from the rig's head (bone at y .73, hair top 1.14, about .47 wide, centred slightly back)
+/* 24 Dec (owner: "All of them"): the figures. Own clothes, hats made for the real heads, heads up, clearer weapons, mixed hordes, soft foot shadows */
+/* own clothes: each job has its colours (the same family as the new roof colours), each person their own mix of shirt, sleeves, trousers and boots */
+const OWN_TOPS = { Farmer: [['#d3a32f', 'short'], ['#b8622c', 'long'], ['#d8c07a', 'short', 'hoop', '#a8752c']], Cook: [['#eee8da', 'short'], ['#eee8da', 'long'], ['#e3b23c', 'short']], Medic: [['#2fa197', 'short'], ['#e9ece8', 'short'], ['#5cbdb0', 'long']],
+  Guard: [['#66763f', 'long'], ['#7d8a55', 'short'], ['#566238', 'long']], Engineer: [['#3f73ab', 'long'], ['#d5752c', 'short'], ['#5d8fc4', 'short']], Mechanic: [['#3f73ab', 'long'], ['#5d8fc4', 'short']], Scavenger: [['#8d5b3b', 'long'], ['#a98a63', 'short', 'hoop', '#6b4a33'], ['#7a6a55', 'long']],
+  'Police Officer': [['#35558c', 'long'], ['#4a6fae', 'short']], SWAT: [['#30353d', 'long']], Raider: [['#4b3a35', 'none'], ['#3b3b40', 'none'], ['#5a3c2c', 'none']], Civilian: [['#b5443a', 'short'], ['#7a5a94', 'long'], ['#e6e0d2', 'short', 'hoop', '#3f6a94'], ['#c9698a', 'short'], ['#4f8f6a', 'long'], ['#d8d2c4', 'long']] };
+const OWN_LEGS = { Guard: ['#3d4231', '#4b4534'], Medic: ['#2b7f79', '#4a5a66'], Cook: ['#46464e', '#5a4a3e'], Raider: ['#2b292c', '#3a3029'], SWAT: ['#22262c'], 'Police Officer': ['#222d47'] }, LEGS_ANY = ['#3f5d80', '#5b4a38', '#7a6c4e', '#39424e'], FEET_ANY = ['#6b4327', '#3a3230', '#8a6238'];
+const OWN_FOUNDER = { Marcus: { top: '#2f7d3f', sleeve: 'short', legs: '#3f5d80', foot: '#6b4327', waist: .53 }, Lena: { top: '#e8b84a', sleeve: 'short', legs: '#3f5d80', foot: '#6b4327', waist: .53 }, Ben: { top: '#e6e0d2', sleeve: 'long', pat: 'hoop', pat2: '#3f73ab', legs: '#5b4a38', foot: '#3a3230', waist: .53 }, Amy: { top: '#a8405a', sleeve: 'long', legs: '#39424e', foot: '#6b4327', waist: .53 } };
+function ownClothes(s) {   /* the painted clothes of a person who wears no outfit: an id in PAINT3D */
+  const r = Math.imul((s.id || 1) + 71, 2654435761) >>> 0, fk = founderOf(s), job = OWN_TOPS[s.job] ? s.job : 'Civilian', T = OWN_TOPS[job], L = OWN_LEGS[job] || LEGS_ANY, i = r % T.length, j = (r >>> 6) % L.length, k = (r >>> 12) % FEET_ANY.length, id = fk ? 'own_' + fk : 'own_' + job + i + j + k;
+  if (!PAINT3D[id]) { const t = T[i]; PAINT3D[id] = fk ? OWN_FOUNDER[fk] : { top: t[0], sleeve: t[1], pat: t[2], pat2: t[3], legs: L[j], foot: FEET_ANY[k], waist: .53 }; } return id; }
 const HATS_ON = false;
 const HEAD = { x: .004, z: -.02, top: 1.14, r: .245 };
 function hatFor(job) {
@@ -2581,7 +2816,77 @@ function hatFor(job) {
   }
   g.position.set(HEAD.x, 0, HEAD.z); g.rotation.x = -.06; return g;
 }
-const HAT_SHAPE = { bandana: 'Raider', cap: 'Police Officer', beanie: 'Scavenger', straw: 'Farmer', hard: 'Engineer', bike: 'SWAT', football: 'SWAT', army: 'Guard', riot: 'SWAT', headlamp: 'Headlamp', gasmask: 'GasMask', tactcap: 'TactCap', swathelm: 'SwatHelm' };
+/* ---- hats drawn for the real heads. Each is one mesh (vertex colours), made to the size of the head at the eyebrows; hair above the rim is tucked inside ---- */
+const HAT_SHAPE = { bandana: 'N_bandana', cap: 'N_cap', beanie: 'N_beanie', straw: 'N_straw', hard: 'N_hard', bike: 'N_bike', football: 'N_football', army: 'N_army', riot: 'N_riot', headlamp: 'N_headlamp', gasmask: 'N_gasmask', tactcap: 'N_tactcap', swathelm: 'N_swathelm' }, HAT_OLD = { N_bandana: 'Raider', N_cap: 'Police Officer', N_beanie: 'Scavenger', N_straw: 'Farmer', N_hard: 'Engineer', N_bike: 'SWAT', N_football: 'SWAT', N_army: 'Guard', N_riot: 'SWAT', N_headlamp: 'Headlamp', N_gasmask: 'GasMask', N_tactcap: 'TactCap', N_swathelm: 'SwatHelm' },   /* the simple hats, for a figure without its own head model (it failed to load) */
+  figHeads = new Map(), figHatG = new Map(), tuckG = new Map();
+let figHatM = null, figGlassM = null;
+function figHeadBox(a) {   /* the head at the eyebrows: centre, half width, half depth (skull, not big hair), front of the face, top */
+  const k = a.fhKey; if (!k || !a.fhead) return null; if (figHeads.has(k)) return figHeads.get(k); const m = a.fhead, P = m.geometry.attributes.position, v = new THREE.Vector3(), b = HEADS[k].brow, sl = (lo, hi) => { const q = [9, -9, 9, -9]; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix); if (v.y < lo || v.y > hi) continue; q[0] = Math.min(q[0], v.x); q[1] = Math.max(q[1], v.x); q[2] = Math.min(q[2], v.z); q[3] = Math.max(q[3], v.z); } return q; };
+  let top = -9; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix); top = Math.max(top, v.y); }
+  const w = sl(b, b + .05), j = sl(b - .12, b - .06), rx = Math.min(.122, Math.max(.106, (w[1] - w[0]) / 2)), rz = Math.min(.132, Math.max(.115, (w[3] - w[2]) / 2)), cx = (j[0] + j[1]) / 2, cz = Math.min(w[3], .125) + .004 - rz, f = { b, rx, rz, cx, cz, top, face: j[3], hx: (w[1] - w[0]) / 2, hz: (w[3] - w[2]) / 2, hcx: (w[0] + w[1]) / 2, hcz: (w[2] + w[3]) / 2, jx: (j[1] - j[0]) / 2 };
+  figHeads.set(k, f); return f;
+}
+function figHair(a, o) {   /* the head with its hair pressed in under the hat: { rim, H, rx, rz }; null puts the hair back */
+  const m = a.fhead; if (!m) return; const full = m.userData.fullHead || m.geometry; if (!o) { m.geometry = full; return; } m.userData.fullHead = full; const key = a.fhKey + '|' + o.key; let g = tuckG.get(key);
+  if (!g) { const f = figHeadBox(a), P = full.attributes.position, Q = P.clone(), v = new THREE.Vector3(), inv = m.bindMatrix.clone().invert(); g = new THREE.BufferGeometry(); for (const n in full.attributes) if (n !== 'position') g.setAttribute(n, full.attributes[n]); g.setIndex(full.index); g.boundingSphere = full.boundingSphere;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix); const t = (v.y - o.rim) / o.H; if (t < -.25) continue; const dx = (v.x - f.cx) / o.rx, dz = (v.z - f.cz) / o.rz, d = Math.hypot(dx, dz), tt = Math.max(0, t), s = Math.hypot(d, o.flat ? tt * .8 : tt), lim = .93; if (s <= lim) continue; const k = lim / s, w = Math.min(1, (t + .25) / .25); const e = 1 + (k - 1) * w; v.x = f.cx + dx * o.rx * e; v.z = f.cz + dz * o.rz * e; if (t > 0) v.y = o.rim + t * o.H * k; v.applyMatrix4(inv); Q.setXYZ(i, v.x, v.y, v.z); }
+    g.setAttribute('position', Q); tuckG.set(key, g); }
+  m.geometry = g;
+}
+function figHat(a, job) {
+  if (!/^N_/.test(job)) job = job === 'Raider' ? 'N_bandana' : job; if (!/^N_/.test(job)) return false; const f = figHeadBox(a); if (!f) return false; const head = boneOf(a, 'head'); if (!head) return false;
+  const kind = job.slice(2), key = a.fhKey + '|' + kind; let H = figHatG.get(key);
+  if (!H) { const parts = [], glass = [], C = new THREE.Color(), put = (g, c, x = 0, y = 0, z = 0, o = {}) => { g = g.index ? g.toNonIndexed() : g; if (o.s) g.scale(...o.s); if (o.rx) g.rotateX(o.rx); if (o.ry) g.rotateY(o.ry); if (o.rz) g.rotateZ(o.rz); g.translate(f.cx + x, y, f.cz + z); C.set(c); const n = g.attributes.position.count, q = new Float32Array(n * 3); for (let i = 0; i < n; i++) { q[i * 3] = C.r; q[i * 3 + 1] = C.g; q[i * 3 + 2] = C.b; } g.setAttribute('color', new THREE.BufferAttribute(q, 3)); (o.glass ? glass : parts).push(g); };
+    const rim = f.b + .022, X = f.rx + .012, Z = f.rz + .012, S = THREE.SphereGeometry, B = THREE.BoxGeometry, K = THREE.CylinderGeometry, R = THREE.TorusGeometry, PI = Math.PI;
+    const dome = (c, h, y = rim, k = 1, e = PI / 2) => put(new S(1, 26, 12, 0, PI * 2, 0, e), c, 0, y, 0, { s: [X * k, h, Z * k] }), band = (c, y, h, k = 1.02, k2 = k) => put(new K(1, 1, 1, 30, 1, true).toNonIndexed(), c, 0, y, 0, { s: [X * k, h, Z * k] }), peak = (c, y, len, tilt = .28, w = .86) => { const g = new K(1, 1, .012, 22, 1, false, -PI / 2, PI); g.scale(X * w, 1, len); g.rotateX(tilt); put(g, c, 0, y - Math.sin(tilt) * .01, Z * .72); };
+    const curve = (r, y, z0, ry, c) => put(new R(r, .006, 5, 20, ry), c, 0, y, z0);
+    let tuck = { rim, H: .15, rx: X, rz: Z };
+    switch (kind) {
+      case 'bandana': dome('#b8352c', .135); band('#8f241f', rim + .006, .034, 1.03); for (const [x, y, z] of [[.05, .1, .085], [-.045, .105, .08], [0, .13, .03], [.085, .085, .02], [-.085, .085, .02], [.05, .11, -.05], [-.05, .11, -.05]]) put(new S(.011, 6, 5), '#f0e2cf', x, rim + y - .005, z); put(new S(.024, 8, 6), '#8f241f', 0, rim + .005, -Z - .012); put(new B(.022, .085, .01), '#b8352c', .022, rim - .045, -Z - .016, { rz: .35 }); put(new B(.022, .07, .01), '#b8352c', -.02, rim - .038, -Z - .016, { rz: -.4 }); break;
+      case 'cap': { band('#1b2438', rim + .016, .04, 1.02); const g = new K(1.24, 1.02, .062, 30, 1, true); put(g, '#34568f', 0, rim + .066, 0, { s: [X, 1, Z] }); put(new S(1, 30, 6, 0, PI * 2, 0, PI / 2), '#3d63a3', 0, rim + .096, 0, { s: [X * 1.24, .03, Z * 1.24] }); peak('#12182a', rim + .002, .075, .42); put(new K(.022, .022, .01, 6), '#f0c24a', 0, rim + .066, Z * 1.16, { rx: PI / 2 }); tuck = { rim, H: .1, rx: X, rz: Z, flat: 1 }; break; }
+      case 'beanie': dome('#b4532f', .16); band('#d98a4a', rim + .012, .05, 1.07); put(new R(1, .16, 6, 30), '#d98a4a', 0, rim + .036, 0, { rx: PI / 2, s: null }); parts.pop(); put(new S(.032, 10, 8), '#efe3cc', 0, rim + .172, 0); break;
+      case 'straw': { const prof = [[1.0, 0], [1.35, -.004], [1.75, -.016], [2.0, -.03]], pts = prof.map(([r, y]) => new THREE.Vector2(r, y)); put(new THREE.LatheGeometry(pts, 32), '#e6c76e', 0, rim + .012, 0, { s: [X, 1, Z] }); const pt2 = prof.map(([r, y]) => new THREE.Vector2(r, y - .012)).reverse(); put(new THREE.LatheGeometry(pt2, 32), '#b8924a', 0, rim + .012, 0, { s: [X, 1, Z] }); put(new K(.84, 1.02, .095, 30, 1, true), '#ecd07c', 0, rim + .055, 0, { s: [X, 1, Z] }); put(new S(1, 30, 6, 0, PI * 2, 0, PI / 2), '#f0d88c', 0, rim + .102, 0, { s: [X * .84, .022, Z * .84] }); band('#a5402f', rim + .024, .03, 1.03); tuck = { rim, H: .105, rx: X, rz: Z, flat: 1 }; break; }
+      case 'hard': { dome('#f2b01e', .15, rim, 1.05); const g = new K(1, 1, .012, 30); g.scale(X * 1.16, 1, Z * 1.16); put(g, '#d9920f', 0, rim, .006); peak('#d9920f', rim + .002, .07, .16, .95); for (const x of [-.045, 0, .045]) put(new R(1, .1, 5, 18, PI), '#ffd05a', x, rim + .004, 0, { ry: PI / 2, s: null }); parts.splice(-3); for (const x of [-.042, 0, .042]) { const q = Math.sqrt(1 - (x / (X * 1.05)) ** 2), t = new R(1, .012 / .14, 5, 20, PI); t.rotateY(PI / 2); t.scale(.14, .152 * q, Z * 1.055 * q); put(t, '#ffd05a', x, rim, 0); } break; }
+      case 'bike': { dome('#2e78b8', .15, rim - .004, 1.06); for (const x of [-.055, 0, .055]) { const q = Math.sqrt(1 - (x / (X * 1.06)) ** 2), t = new R(1, .1, 4, 18, PI * .8); t.rotateZ(PI * .1); t.rotateY(PI / 2); t.scale(.14, .15 * q, Z * 1.05 * q); put(t, '#16324e', x, rim - .002, 0); } band('#e9edf0', rim + .002, .02, 1.075); for (const s of [-1, 1]) put(new B(.008, .13, .012), '#22262b', s * (f.jx + .004), rim - .07, .01, { rz: s * .06 }); break; }
+      case 'football': { put(new S(1, 28, 16, 0, PI * 2, 0, PI * .56), '#8c2f39', 0, rim, -.004, { s: [X * 1.12, .16, Z * 1.1] }); for (const s of [-1, 1]) { put(new S(1, 14, 12), '#8c2f39', s * X * 1.0, rim - .055, -.022, { s: [.028, .085, .085] }); put(new K(.02, .02, .012, 10), '#efe9dc', s * (X * 1.0 + .026), rim - .055, -.015, { rz: PI / 2 }); } put(new S(1, 18, 10, PI * .15, PI * .7, PI * .5, PI * .28), '#8c2f39', 0, rim, -.01, { s: [X * 1.1, .16, Z * 1.08], ry: PI }); { const t = new R(1, .13, 4, 24, PI); t.rotateY(PI / 2); t.scale(.12, .165, Z * 1.115); put(t, '#efe9dc', 0, rim, -.004); } for (const y of [-.06, -.1]) { const t = new R(1, .07, 5, 20, PI); t.rotateX(PI / 2); t.scale(X * 1.08, .1, Z * 1.22); put(t, '#d9dde0', 0, rim + y, .0); } put(new B(.012, .05, .012), '#d9dde0', 0, rim - .08, Z * 1.22); break; }
+      case 'army': dome('#66733f', .155, rim - .012, 1.08); { const g = new K(1.13, 1.17, .02, 30, 1, true); put(g, '#525d33', 0, rim - .014, 0, { s: [X, 1, Z] }); } band('#434c2b', rim + .02, .018, 1.085); put(new B(.03, .03, .012), '#cdbf92', .05, rim + .03, Z * 1.02); for (const s of [-1, 1]) put(new B(.008, .14, .014), '#3b3526', s * (f.jx + .004), rim - .08, .01, { rz: s * .06 }); break;
+      case 'riot': dome('#27303d', .16, rim - .006, 1.1); for (const s of [-1, 1]) put(new S(1, 12, 10), '#27303d', s * X * 1.0, rim - .05, -.02, { s: [.026, .075, .075] }); band('#e8ecef', rim + .024, .016, 1.1); { const g = new K(1.2, 1.16, .15, 24, 1, true, -PI / 2.7, PI / 1.35); put(g, '#a9d3e6', 0, rim - .062, .004, { s: [X, 1, Z], glass: 1 }); const t = new R(1, .045, 5, 24, PI / 1.35); t.rotateX(PI / 2); t.rotateY(-PI / 2 + PI / 2.7 - 0); t.scale(X * 1.2, .1, Z * 1.2); } break;
+      case 'headlamp': case 'gasmask': { const hx = f.hx + .004, hz = f.hz + .004, ox = f.hcx - f.cx, oz = f.hcz - f.cz; const strap = (y, c, h, k = 1) => put(new K(1, 1, h, 30, 1, true), c, ox, y, oz, { s: [hx * k, 1, hz * k] });
+        if (kind === 'headlamp') { strap(rim + .014, '#2d3138', .028); put(new B(.062, .05, .035), '#d8482f', ox, rim + .016, oz + hz + .014); put(new K(.021, .024, .014, 14), '#fff3b0', ox, rim + .016, oz + hz + .036, { rx: PI / 2 }); tuck = null; }
+        else { const fz = f.face - f.cz; put(new S(1, 20, 14), '#3b4248', 0, f.b - .055, fz - .055, { s: [f.jx * .92, .083, .078] }); for (const s of [-1, 1]) { put(new K(.036, .04, .02, 16), '#20252a', s * .044, f.b - .03, fz + .012, { rx: PI / 2 - .1, rz: 0, ry: 0 }); put(new K(.029, .029, .006, 16), '#a7dbe6', s * .044, f.b - .029, fz + .024, { rx: PI / 2 - .1 }); put(new K(.021, .024, .04, 12), '#6b7680', s * .042, f.b - .105, fz + .012, { rx: PI / 2 + .5, ry: s * .5 }); } put(new K(.026, .03, .03, 14), '#565f68', 0, f.b - .092, fz + .024, { rx: PI / 2 + .1 }); strap(f.b - .02, '#20252a', .018, 1.0); tuck = null; } break; }
+      case 'tactcap': dome('#b39a68', .13, rim, 1.02); band('#927c50', rim + .008, .026, 1.035); peak('#927c50', rim + .004, .095, .3, .84); put(new B(.05, .032, .01), '#4d5638', 0, rim + .058, Z * .93, { rx: -.42 }); put(new S(.01, 6, 5), '#927c50', 0, rim + .13, 0); tuck = { rim, H: .13, rx: X, rz: Z }; break;
+      case 'swathelm': dome('#2b3038', .155, rim - .004, 1.08); band('#1c2026', rim + .004, .03, 1.09); for (const s of [-1, 1]) { put(new K(.036, .036, .03, 14), '#4a525c', s * (X * 1.0 + .006), rim - .055, -.012, { rz: PI / 2 }); put(new B(.012, .05, .02), '#1c2026', s * (X * 1.05), rim - .015, -.012); } put(new B(.13, .05, .03), '#1c2026', 0, rim + .052, Z * 1.02, { rx: -.3 }); for (const s of [-1, 1]) put(new S(1, 12, 8), '#63c7b4', s * .031, rim + .054, Z * 1.02 + .014, { s: [.026, .019, .01] }); break;
+      default: return false; }
+    const join = (L) => { if (!L.length) return null; const g = new THREE.BufferGeometry(); for (const [n, w] of [['position', 3], ['normal', 3], ['color', 3]]) { let c = 0; for (const p of L) c += p.attributes[n].array.length; const q = new Float32Array(c); let o = 0; for (const p of L) { q.set(p.attributes[n].array, o); o += p.attributes[n].array.length; } g.setAttribute(n, new THREE.BufferAttribute(q, w)); } return g; };
+    H = { g: join(parts), glass: join(glass), tuck: tuck && { ...tuck, key: kind } }; figHatG.set(key, H); }
+  figHatM ||= new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad, side: THREE.DoubleSide }); figGlassM ||= new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad, transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false });
+  const h = new THREE.Group(); h.userData.fig = kind; h.add(new THREE.Mesh(H.g, figHatM)); if (H.glass) h.add(new THREE.Mesh(H.glass, figGlassM));
+  /* the hat is built in the head file's rest space, so it goes on the head bone through that file's own bone inverse */
+  const sk = a.fhead.skeleton, bi = sk.bones.indexOf(head), im = sk.boneInverses[bi]; h.matrix.copy(im); h.matrixAutoUpdate = false; h.matrixWorldNeedsUpdate = true; head.add(h); a.hat = h; figHair(a, H.tuck); return true;
+}
+/* heads up: people who stand, talk, walk or hold a weapon look ahead instead of at their feet. The turn is added to the clip's own head keys once, so it costs nothing while playing */
+const LOOK_AHEAD = { idle: 17, talk: 15, wave: 15, cheer: 15, walk: 8, walk_f: 8, jog: 4, melee_hold_idle: 10, melee_hold_walk: 6, gun_hold_idle: 10, gun_hold_walk: 6, carry_idle: 10, carry_walk: 6, melee2h_hold_idle: 10, spear_hold_idle: 8, melee_hold_jog: 2, gun_hold_jog: 2 };
+function headUp() {
+  if (!MALE || !MALE.v2) return; { for (const src of [MALE, FEMALE3D]) { if (!src) continue; const o = SkeletonUtils.clone(src.scene), mx = new THREE.AnimationMixer(o), B = {}; o.traverse((n) => { if (n.isBone) B[n.name] = n; }); o.updateMatrixWorld(true); const q0 = B.head.getWorldQuaternion(new THREE.Quaternion()), fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(q0.clone().invert());
+    for (const c of src.animations) { const want = LOOK_AHEAD[c.name]; if (want === undefined) continue; const tr = c.tracks.find((t) => t.name === 'head.quaternion'); if (!tr) continue; const ac = mx.clipAction(c); mx.stopAllAction(); ac.reset().play(); let pit = 0; const N = 8, Ps = []; for (let i = 0; i < N; i++) { ac.time = c.duration * i / N; mx.update(0); o.updateMatrixWorld(true); const f = fwd.clone().applyQuaternion(B.head.getWorldQuaternion(new THREE.Quaternion())); pit += Math.atan2(f.y, Math.hypot(f.x, f.z)) / N; if (i === 0) { Ps.push(B.head.parent.getWorldQuaternion(new THREE.Quaternion())); Ps.push(f); } }
+      const d = want * Math.PI / 180 - pit; if (d < .03) continue; const f = Ps[1], ax = new THREE.Vector3(-f.z, 0, f.x).normalize(), W = new THREE.Quaternion().setFromAxisAngle(ax, Math.min(d, .75)), Pw = Ps[0], D = Pw.clone().invert().multiply(W).multiply(Pw), v1 = new Float32Array(tr.values.length), q = new THREE.Quaternion(); for (let i = 0; i < v1.length; i += 4) { q.fromArray(tr.values, i).premultiply(D).toArray(v1, i); } tr.values.set(v1); } mx.uncacheRoot(o); } }
+}
+/* clearer weapons: thin blades, clubs and handguns thicker and a little longer about the grip */
+const GUNS = new Set(['pistol', 'revolver', 'magnum', 'smg', 'bow']), FAT = { knife: [2, 1.9, 1.35], machete: [2, 1.6, 1.12], katana: [1.9, 1.35, 1], golf: [1.9, 1.5, 1], cleaver: [2, 1.5, 1.25], hatchet: [1.6, 1.4, 1.2], crowbar: [1.7, 1.6, 1.05], pipe: [1.4, 1.4, 1.05], pistol: [1.35, 1.3, 1.35], revolver: [1.35, 1.3, 1.35], magnum: [1.3, 1.25, 1.3], smg: [1.35, 1.2, 1.2], spear: [1.4, 1.4, 1], bow: [1.8, 1, 1], sledge: [1.25, 1.25, 1], axe: [1.35, 1.25, 1], roadsign: [1.2, 1.2, 1], shovel: [1.35, 1.35, 1] };
+function fatWeapons() { const each = (root) => root.traverse((n) => { if (!n.name || !n.name.startsWith('weapon_')) return; const k = FAT[n.name.slice(7)]; if (!k) return; n.updateMatrix(); const w = new THREE.Matrix4(), bb = new THREE.Box3(), v = new THREE.Vector3(); n.updateWorldMatrix(true, true); w.copy(n.matrixWorld).invert(); n.traverse((q) => { if (!q.isMesh || q.userData.hull) return; const P = q.geometry.attributes.position; for (let i = 0; i < P.count; i++) bb.expandByPoint(v.fromBufferAttribute(P, i).applyMatrix4(q.matrixWorld).applyMatrix4(w)); }); const c = bb.getCenter(new THREE.Vector3()); const G0 = GUNS.has(n.name.slice(7)) ? c : new THREE.Vector3(c.x, .434, 0), m = n.matrix.clone(); m.multiply(new THREE.Matrix4().makeTranslation(G0.x, G0.y, G0.z)).multiply(new THREE.Matrix4().makeScale(...k)).multiply(new THREE.Matrix4().makeTranslation(-G0.x, -G0.y, -G0.z)); m.decompose(n.position, n.quaternion, n.scale); });
+  for (const s of [MALE, FEMALE3D]) if (s) each(s.scene); }
+/* mixed hordes: the common zombies wear one of seven sets of clothes. Same model and texture, the cloth recoloured in the shader (not hands, head or blood) */
+const ZCLOTH = { walker: 1, walker_f: 1, runner: 2, runner_f: 2 }, ZC_TOP = { 1: ['', '#a07c34', '#74486a', '#94503c', '#aaa392', '#4f6e48', '#50545e'], 2: ['', '#46688c', '#8d8d90', '#b5743c', '#3c3e46', '#4f7359', '#6d5274'] }, ZC_LEG = ['', '#5a4a3a', '#3b4252', '#6e6248', '#4a4a50', '#5b3f38', '#3f5470'];
+function hordeMat(src, k, v) { const m = new THREE.MeshToonMaterial({ map: src.body.material.map, gradientMap: grad }), kind = ZCLOTH[k], T = new THREE.Color(ZC_TOP[kind][v]), L = new THREE.Color(ZC_LEG[(v * 3 + (/_f$/.test(k) ? 2 : 0)) % 6 + 1]);
+  m.onBeforeCompile = (sh) => { sh.uniforms.zcT = { value: new THREE.Vector3(T.r, T.g, T.b) }; sh.uniforms.zcL = { value: new THREE.Vector3(L.r, L.g, L.b) };
+    sh.vertexShader = LIE_GLSL + 'varying vec3 vZc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvZc = vec3(0.);\n#ifdef USE_SKINNING\nfor (int i = 0; i < 4; i++) { float w = skinWeight[i]; int b = int(skinIndex[i] + .5); if (b == 3 || b == 4 || b == 7 || b == 8 || b == 11 || b == 12) vZc.x += w; else if (b >= 13) vZc.y += w; }\n#else\n{ int b = int(lieR.w + .5); if (b == 3 || b == 4 || b == 7 || b == 8 || b == 11 || b == 12) vZc.x = 1.; else if (b >= 13) vZc.y = 1.; }\n#endif\n');
+    sh.fragmentShader = 'uniform vec3 zcT; uniform vec3 zcL; varying vec3 vZc;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+{ vec3 g = pow(max(diffuseColor.rgb, vec3(0.)), vec3(.4545)); float mx = max(g.r, max(g.g, g.b)), mn = min(g.r, min(g.g, g.b)), sat = (mx - mn) / max(mx, .01), body = 1. - smoothstep(.3, .6, vZc.x);
+  float leg = step(.5, vZc.y);
+  float cloth = ${kind === 1 ? 'mix(smoothstep(.0, .035, g.b - g.g) * smoothstep(.0, .04, g.b - g.r), smoothstep(-.03, .0, g.b - g.g) * smoothstep(.0, .03, g.b - g.r), leg)' : 'mix(smoothstep(.45, .6, sat) * smoothstep(.3, .42, g.r) * step(g.g, g.r * .5), (1. - smoothstep(.32, .42, mx)) , leg)'};
+  vec3 c = mix(zcT, zcL, leg) * clamp(mx / ${kind === 1 ? '.48' : 'mix(.72, .27, leg)'}, .45, 1.35); diffuseColor.rgb = mix(diffuseColor.rgb, c, cloth * body); }`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;'); };
+  m.customProgramCacheKey = () => 'horde' + kind; return m; }
+
 const headFits = new Map();
 function headFit(a) {   // 3D.28: measure this model's head (top of the hair, centre, width) so hats fit any rig, not just the old one
   const hk = a.fhKey || a.src; if (headFits.has(hk)) return headFits.get(hk);   /* 3D.523 a founder's own head is measured on its own mesh */
@@ -2592,9 +2897,11 @@ function headFit(a) {   // 3D.28: measure this model's head (top of the hair, ce
   if (top < -1e8) return null; const f = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, top, r: Math.max(x1 - x0, z1 - z0) / 2, hb: hb.y, front: z1, hw: (x1 - x0) / 2 }; headFits.set(hk, f); return f;
 }
 function addHat(a, job, equipped = false) {   // parent to the head bone, placed at the rest pose
+  figHair(a, null);
   if (!HATS_ON && !equipped) { if (a.hat) { a.hat.parent && a.hat.parent.remove(a.hat); a.hat = null; } return; }   // V3D.16: no job hats; equipped hats (the Hat slot) do show
   if (a.hat) { a.hat.parent && a.hat.parent.remove(a.hat); a.hat = null; }
-  const h0 = hatFor(job); if (!h0) return; let h = h0;
+  if (MALE && MALE.v2 && equipped && figHat(a, job)) return;
+  const h0 = hatFor(HAT_OLD[job] || job); if (!h0) return; let h = h0;
   if (MALE && MALE.v2) { const f = headFit(a); if (!f) return; const k = f.r / HEAD.r * 1.13; h = new THREE.Group(); h0.position.set(h0.position.x - HEAD.x, -HEAD.top, h0.position.z - HEAD.z); h.add(h0); h.scale.setScalar(k); h.position.set(f.x, f.top + .015 * k, f.z); if (a.fhKey) { const fd = HEADS[a.fhKey], want = fd.brow + HAT_ABOVE_BROW; if (HELM_SHAPES.has(job)) {   /* 3D.529 a full helmet: as wide and deep as the head (not the old hair-sized hat), rim at the eyebrows, crown just over the top of the hair */
         h.scale.set(1, 1, 1); h.position.set(0, 0, 0); h.updateMatrixWorld(true); const b0 = new THREE.Box3().setFromObject(h, true), kx = (f.r + .004) / (Math.max(b0.max.x - b0.min.x, b0.max.z - b0.min.z) / 2); h.scale.set(kx, Math.max(.2, (f.top + .02 - want) / (b0.max.y - b0.min.y)), kx); h.position.set(f.x - (b0.min.x + b0.max.x) / 2 * kx, 0, f.z - (b0.min.z + b0.max.z) / 2 * kx); }
       h.updateMatrixWorld(true); const lo = new THREE.Box3().setFromObject(h, true).min.y; h.position.y += want - lo; } }   /* 3D.28: refit the old hats to the new head; 3D.525 a founder's hat starts above the eyebrows, not at the top of the hair volume */
@@ -2774,6 +3081,7 @@ function headZone(a) {   // 3D.31: where the face is, in the model's rest space,
   a.o.updateMatrixWorld(true); const M = new THREE.Matrix4().copy(a.o.matrixWorld).invert().multiply(m.matrixWorld);
   const z = { M, brow: f.hb + (f.top - f.hb) * .46, cz: f.z, cx: f.x, hw: f.hw }; headZones.set(a.src, z); return z;
 }
+const LIE_GLSL = '#ifndef USE_SKINNING\nattribute vec4 lieR;\n#endif\n';   /* a frozen body (lieLighter) */
 const SHORTS3D = {}, SLEEVE3D = {},   /* short sleeves painted on the upper arm, down to this height */
    FLORAL3D = {};   /* 3D.148 soft clothes are painted on the survivor's own clothes: shorts turn the legs below this height to skin, a floral shirt gets flowers */
 /* 3D.154 the painted layer. Cloth (shirt, sleeves, trousers, gloves, boots) is painted on the survivor's own body by body part
@@ -2788,14 +3096,14 @@ const PAINT3D = {
 };
 const PANTS3D = { toll: '#1d1f24', foundry: '#3b3836', quar: '#5d6b44', green: '#7a5a3c', hollow: '#2e2833' }, CAMO3D = { quar: 1 };   /* 3D.144 owner: a shirt and a trouser colour per faction; Quarantine Command in green-and-brown camouflage; the Toll Kings dark */
 function clothMaterial(fem, id, lk, zone, suit = null) {   // the v2 texture with skin, hair and (Clothing) shirt recoloured; suit: everything below the neck that isn't skin in one colour (under a 3D armour set)
-  const col = CLOTHES[id], sk = lk ? lk.sk : -1, skc = lk && lk.skc || '', hr = lk ? lk.hr : -1, pt = PANTS3D[id] || null, cm = CAMO3D[id] ? 1 : FLORAL3D[id] ? 2 : 0, shy = SHORTS3D[id] || 0, sly = SLEEVE3D[id] || 0, pn = (suit === 'paint' && PAINT3D[id]) || null, key = (pn ? 'P' + id + '|' : '') + skc + (fem ? 'f' : 'm') + (col || '') + '|' + sk + '|' + hr + (zone ? 'z' : '') + (suit || '') + (suit && SUITSKIN3D[id] ? 'k' : '') + (pt || '') + cm + (shy ? 'h' : '') + (sly ? 'v' + sly : ''); if (clothMats[key]) return clothMats[key];
+  const col = CLOTHES[id], sk = lk ? lk.sk : -1, skc = lk && lk.skc || '', hr = lk ? lk.hr : -1, pt = PANTS3D[id] || null, cm = CAMO3D[id] ? 1 : FLORAL3D[id] ? 2 : 0, shy = SHORTS3D[id] || 0, sly = SLEEVE3D[id] || 0, pn = (suit === 'paint' && PAINT3D[id]) || null, key = (pn ? 'P' + id + '|' : '') + skc + (fem ? 'f' : 'm') + (col || '') + '|' + sk + '|' + hr + (zone ? zone === NOHAIR ? 'n' : 'z' : '') + (suit || '') + (suit && SUITSKIN3D[id] ? 'k' : '') + (pt || '') + cm + (shy ? 'h' : '') + (sly ? 'v' + sly : ''); if (clothMats[key]) return clothMats[key];
   const src = fem ? FEMALE3D : MALE, m = new THREE.MeshToonMaterial({ map: src.body.material.map, gradientMap: grad });
   const c = new THREE.Color(col || '#000'), su = suit && !pn ? new THREE.Color(suit) : null, ref = SKIN_REF2[fem ? 'f' : 'm'], st = skc ? new THREE.Color(skc) : sk >= 0 ? new THREE.Color(SKIN2[sk]) : ref, ht = hr >= 0 ? new THREE.Color(HAIR2[hr]) : null;
   m.onBeforeCompile = (sh) => { { const V = (c, on = 1) => { if (!c) return new THREE.Vector4(0, 0, 0, 0); if (c === 'skin') return new THREE.Vector4(0, 0, 0, 2); const k = new THREE.Color(c); return new THREE.Vector4(k.r, k.g, k.b, on); }, q = pn || {}, armC = q.arm || q.top;
       sh.uniforms.pTop = { value: V(q.top) }; sh.uniforms.pUp = { value: q.sleeve === 'none' ? V('skin') : V(armC) }; sh.uniforms.pFore = { value: q.sleeve === 'long' ? V(armC) : pn ? V('skin') : V(null) }; sh.uniforms.pHand = { value: V(q.hand) }; sh.uniforms.pLeg = { value: V(q.legs) }; sh.uniforms.pShin = { value: q.shorts ? V('skin') : V(q.shin || q.legs) }; sh.uniforms.pFoot = { value: V(q.foot) };
       sh.uniforms.pPat = { value: new THREE.Vector4(q.pat === 'check' ? 1 : q.pat === 'stripe' ? 2 : 0, q.pat === 'flower' ? 1 : q.pat === 'hoop' ? 2 : 0, q.waist || .47, pn ? 1 : 0) }; sh.uniforms.pPat2 = { value: V(q.pat2 || '#111') }; }
     sh.uniforms.shirt = { value: new THREE.Vector3(c.r, c.g, c.b) }; sh.uniforms.suit = { value: su ? new THREE.Vector3(su.r, su.g, su.b) : new THREE.Vector3(-1, 0, 0) }; sh.uniforms.suitSk = { value: su && SUITSKIN3D[id] ? 1 : 0 }; { const pc = pt ? new THREE.Color(pt) : null; sh.uniforms.pants = { value: pc ? new THREE.Vector3(pc.r, pc.g, pc.b) : new THREE.Vector3(-1, 0, 0) }; sh.uniforms.camo = { value: cm }; sh.uniforms.shortsY = { value: shy }; sh.uniforms.sleeveY = { value: sly || 9 }; sh.uniforms.skinC = { value: new THREE.Vector3(st.r, st.g, st.b) }; } sh.uniforms.skinK = { value: new THREE.Vector3(st.r / ref.r, st.g / ref.g, st.b / ref.b) }; sh.uniforms.hairT = { value: ht ? new THREE.Vector3(ht.r, ht.g, ht.b) : new THREE.Vector3(-1, 0, 0) }; sh.uniforms.zhM = { value: zone ? zone.M : new THREE.Matrix4() }; sh.uniforms.zhZ = { value: new THREE.Vector4(zone ? zone.brow : -1e9, zone ? zone.cz : 1e9, zone ? zone.cx : 0, zone ? zone.hw * .5 : 0) };
-    sh.vertexShader = 'uniform mat4 zhM; varying vec3 vZh; varying float vPy; varying float vPx; varying vec4 vPa; varying vec4 vPb; varying vec3 vPp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvZh = (zhM * vec4(position, 1.)).xyz; vPy = position.y; vPx = abs(position.x); vPp = position; vPa = vec4(0.); vPb = vec4(0.);\n#ifdef USE_SKINNING\nfor (int i = 0; i < 4; i++) { float w = skinWeight[i]; int b = int(skinIndex[i] + .5); if (b == 5 || b == 9) vPa.x += w; else if (b == 6 || b == 10) vPa.y += w; else if (b == 7 || b == 8 || b == 11 || b == 12) vPa.z += w; else if (b == 3 || b == 4) vPa.w += w; else if (b == 13 || b == 16) vPb.x += w; else if (b == 14 || b == 17) vPb.y += w; else if (b == 15 || b == 18) vPb.z += w; }\n#endif\n');   /* 3D.154 vPa = upper arm, forearm, hand, head; vPb = thigh, shin, foot (how much of this vertex each body part owns) */
+    sh.vertexShader = LIE_GLSL + 'uniform mat4 zhM; varying vec3 vZh; varying float vPy; varying float vPx; varying vec4 vPa; varying vec4 vPb; varying vec3 vPp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvZh = (zhM * vec4(position, 1.)).xyz; vPy = position.y; vPx = abs(position.x); vPp = position; vPa = vec4(0.); vPb = vec4(0.);\n#ifdef USE_SKINNING\nfor (int i = 0; i < 4; i++) { float w = skinWeight[i]; int b = int(skinIndex[i] + .5); if (b == 5 || b == 9) vPa.x += w; else if (b == 6 || b == 10) vPa.y += w; else if (b == 7 || b == 8 || b == 11 || b == 12) vPa.z += w; else if (b == 3 || b == 4) vPa.w += w; else if (b == 13 || b == 16) vPb.x += w; else if (b == 14 || b == 17) vPb.y += w; else if (b == 15 || b == 18) vPb.z += w; }\n#else\nif (dot(lieR.xyz, lieR.xyz) > 0.) { int b = int(lieR.w + .5); vPp = lieR.xyz; vPy = vPp.y; vPx = abs(vPp.x); if (b == 5 || b == 9) vPa.x = 1.; else if (b == 6 || b == 10) vPa.y = 1.; else if (b == 7 || b == 8 || b == 11 || b == 12) vPa.z = 1.; else if (b == 3 || b == 4) vPa.w = 1.; else if (b == 13 || b == 16) vPb.x = 1.; else if (b == 14 || b == 17) vPb.y = 1.; else if (b == 15 || b == 18) vPb.z = 1.; }\n#endif\n');   /* 3D.154 vPa = upper arm, forearm, hand, head; vPb = thigh, shin, foot (how much of this vertex each body part owns) */
     sh.fragmentShader = 'uniform vec4 pTop, pUp, pFore, pHand, pLeg, pShin, pFoot, pPat, pPat2; varying vec4 vPa; varying vec4 vPb; varying vec3 vPp;\nuniform vec3 shirt; uniform vec3 suit; uniform float suitSk; uniform vec3 pants; uniform float camo; uniform float shortsY; uniform float sleeveY; varying float vPx; uniform vec3 skinC; varying float vPy; uniform vec3 skinK; uniform vec3 hairT; uniform vec4 zhZ; varying vec3 vZh;\nvec3 zhHsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-10)),d/(q.x+1e-10),q.x);}\n' +
       sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 { vec3 lin = diffuseColor.rgb, h = zhHsv(lin), sc = zhHsv(pow(max(lin, vec3(0.)), vec3(.4545)));
@@ -2830,9 +3138,52 @@ function clothMaterial(fem, id, lk, zone, suit = null) {   // the v2 texture wit
   m.customProgramCacheKey = () => 'look2' + (fem ? 'f' : 'm') + (col ? 's' : '');   // suit is a uniform: same program
   return (clothMats[key] = nightLit(m, .32));
 }
+/* THE WARDROBE (speed on phones, 24 Dec): the 20 heads, 38 outfits and 17 armours are about 1 MB each. All of them used to load at every start (95 files,
+   105 MB, some 400 MB of pictures in memory), though a town shows a handful. Now each one loads the first time somebody wears it, like the zombies
+   (zWaiting): the start waits for what the town's own people wear, a newcomer appears once their head and clothes are in, and a survivor who changes
+   clothes keeps the old ones until the new ones are in. The test pages ask for everything (armorsReady). */
+const WARD = {}, WARD_WAIT = 8000, FACTION_ARMOR = new Set(['foundry', 'toll', 'quar', 'helix', 'green', 'hollow']);   /* the armours that are not also an outfit (an outfit always wins, so the other armour files are never worn) */
+const wardPics = new Map();   /* a picture taken before the clothes were in -> how to take it again */
+const skinnedIn = (g) => { let r = null; toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh && !r) r = n; }); return r; };
+const WARD_KIND = {
+  h: [(k) => HEADS[k].url, (k, m) => { const d = HEADS[k]; if (d.size && d.size !== 1) sizeHead(m, d); toneHead(m); d.skc = headSkin(m, d.brow); if (d.skc) { const kk = d.fem ? .91 : .97; d.skc = '#' + [1, 3, 5].map((i) => Math.round(parseInt(d.skc.slice(i, i + 2), 16) * kk).toString(16).padStart(2, '0')).join(''); } /* the body's skin texels run a little brighter than the head's: calibrated so the arms match the cheeks */ HEAD_SRC[k] = m; }],
+  a: [(id) => `assets/characters/ai3d_v2/armor_${id}_m3.glb`, (id, m) => { ARMOR3D[id] = m; }],
+  m: [(id) => OUTFIT3D[id].url, (id, m) => { OUTFIT_SRC[id] = m; }],
+  f: [(id) => OUTFIT3D[id].furl, (id, m) => { OUTFIT_SRCF[id] = m; }] };
+function wardLoad(kind, id) {   /* one file, once; after a failure (no signal) it is asked for again half a minute later */
+  const key = kind + ':' + id, e = WARD[key]; if (e && (!e.failed || performance.now() - e.failed < 30000)) return e;
+  const n = WARD[key] = { ok: false, failed: 0, t0: performance.now(), p: null }, [url, put] = WARD_KIND[kind];
+  n.p = load(url(id)).then((g) => { const m = skinnedIn(g); if (!m) throw new Error('no body in the file'); put(id, m); n.ok = true; wardArrived(); }).catch((err) => { console.warn('wardrobe', key, err); n.failed = performance.now(); if (ready) wardArrived(); });
+  return n;
+}
+const wardWait = (kind, id) => { const e = wardLoad(kind, id); return !e.ok && !e.failed; };   /* true while the file is on its way */
+function gearWait(id, fem) { if (!CHAR_V2 || !id) return false; const od = OUTFIT3D[id]; return od ? wardWait(fem && od.furl && FEMALE3D ? 'f' : 'm', id) : FACTION_ARMOR.has(id) && wardWait('a', id); }
+const femOf = (s) => { try { return !!(s.id && isFemale(s)); } catch (e) { return false; } };
+function personWait(s) {   /* someone new: are their head and clothes still on their way? */
+  if (!CHAR_V2) return false; const k = s.id ? headOf(s) : null, h = !!k && wardWait('h', k), g = gearWait(s.eq && s.eq.armor, femOf(s)); return h || g; }
+function personLate(s) {   /* the same, but never longer than a few seconds: on a bad signal they come in plain clothes and change later */
+  if (!personWait(s)) return false; const now = performance.now(); if (!s.id) return true; const t = lateT.get(s) || (lateT.set(s, now), now); return now - t < WARD_WAIT; }
+const lateT = new WeakMap();
+const wardHas = (kind, id) => { wardLoad(kind, id); return WARD[kind + ':' + id].ok; };   /* the file is in (not on its way, and not failed) */
+const gearHas = (id, fem) => { if (!CHAR_V2 || !id) return true; const od = OUTFIT3D[id]; return od ? wardHas(fem && od.furl && FEMALE3D ? 'f' : 'm', id) : !FACTION_ARMOR.has(id) || wardHas('a', id); };
+const headHas = (s) => { const k = CHAR_V2 && s.id ? headOf(s) : null; return !k || wardHas('h', k); }, personHas = (s) => { const h = headHas(s), g = gearHas(s.eq && s.eq.armor, femOf(s)); return h && g; };
+/* a raider waits for the faction's armour too, but only a moment, because it can already hit: then it comes in plain raider clothes and puts the armour on when it is in (syncZombies) */
+const RAID_WAIT = 2500, raidKit = (z) => (z.type === 'raider' && !z.worker && FAC_GEAR3D[z.fk || z.fac]) || null;
+function raidLate(z) { const k = raidKit(z); if (!k || !gearWait(k, false)) return false; const now = performance.now(), t = lateT.get(z) || (lateT.set(z, now), now); return now - t < RAID_WAIT; }
+let raidT = 0; function raidSoon(now) {   /* the armour of a raid that is due is fetched beforehand */
+  if (!CHAR_V2 || now - raidT < 5000) return; raidT = now; const S = G.S; if (S.day >= 4 && S.day + S.hour / 24 > S.nextRaid - .5) gearWait('toll', false);
+  for (const k in S.fac || {}) if (FAC_GEAR3D[k] && S.fac[k] && S.fac[k].raidAt) gearWait(FAC_GEAR3D[k], false); }
+setInterval(() => { if (ready && !document.hidden) for (const key in WARD) if (WARD[key].failed) wardLoad(key[0], key.slice(2)); }, 10000);   /* a file that could not be fetched is asked for again (wardLoad: at most every half minute): somebody is without their head or clothes */
+function wardArrived() {   /* something new in the wardrobe: whoever was waiting for it puts it on, and pictures taken without it are taken again */
+  if (!ready) return; for (const [s, a] of people) if (a.skin && a.src && a.src !== LITE) { try { if (s.id) founderHead(a, s); a.clothSig = null; } catch (e) { console.warn('wardrobe', e); } }
+  for (const [url, again] of [...wardPics]) { const u = again(); if (u === url) continue; wardPics.delete(url); if (!u) continue;
+    const fix = () => { for (const im of document.querySelectorAll('img')) if (im.src === url) im.src = u; }; fix(); for (const t of [1, 3, 8, 20, 60]) setTimeout(fix, t * 1000); }   /* again over the next minute, as zPicLater does: a card still waiting in line */
+}
+let wardN = 0; const wardMark = (url, again) => { const u = url + '#w' + (++wardN); wardPics.set(u, () => again(u)); return u; }, NO_PIC = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';   /* the mark makes each waiting picture's address its own */
+const wardAll = () => Promise.all([...Object.keys(HEADS).map((k) => ['h', k]), ...[...FACTION_ARMOR].map((k) => ['a', k]), ...Object.entries(OUTFIT3D).flatMap(([k, d]) => d.furl && FEMALE3D ? [['m', k], ['f', k]] : [['m', k]])].map(([a, b]) => wardLoad(a, b).p));
 /* 3D.96 converter-made armour sets, fitted to the male rig by tools/art/b3d/fit_armor.py. Bound to the wearer's own skeleton
    (bones matched by name, the set's bind pose), so they bend with every clip. */
-let ARMOR3D_DONE = false;   /* 3D.151 the Gear test page waits for every fitted armour */
+let ARMOR3D_DONE = false, ARMOR3D_ASK = null;   /* 3D.151 the Gear test page waits for every fitted armour (asking is what loads them all) */
 const HEAD3D = { quar: 1, helix: 1, foundry: 1, green: 1, hollow: 1 }, ARMOR3D = {}, SUIT3D = { riot: '#262b35', helix: '#e6eaec', skisuit: '#f07a12', chef: '#efece4', medic: '#25978a', mechanic: '#2f4170', garden: '#5f7a35', hivis: '#c9a46a', swatarmor: '#262a30', military: '#5d6b44', knight: '#3c3f47', samurai: '#2b2b3d' }, SUITSKIN3D = { skisuit: 1 }, FAC_GEAR3D = { foundry: 'foundry', toll: 'toll', quar: 'quar', helix: 'helix', green: 'green', hollow: 'hollow' };   /* 3D.142 the owner's Tripo kits, one per faction (Helix: a white suit under the hood and harness) */   // the undersuit colour: shirt, trousers and boots under the set
 function setArmor3D(a, id) {
   const key = id && ARMOR3D[id] && (a.src === MALE || a.src === FEMALE3D) ? id : '';
@@ -2854,7 +3205,7 @@ const OUTFIT3D = { firecoat: { url: 'assets/characters/ai3d_v2/outfit_firecoat_m
   medic: { url: 'assets/characters/ai3d_v2/outfit_medic_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_medic_f3.glb', gloves: false, boots: false }, hockey: { url: 'assets/characters/ai3d_v2/outfit_sportspads_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_sportspads_f3.glb', gloves: false, boots: false }, ghillie: { url: 'assets/characters/ai3d_v2/outfit_ghillie_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_ghillie_f3.glb', gloves: false, boots: false }, plate: { url: 'assets/characters/ai3d_v2/outfit_scrapplate_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_scrapplate_f3.glb', gloves: false, boots: false },
   skisuit: { url: 'assets/characters/ai3d_v2/outfit_parka_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_parka_f3.glb', gloves: false, boots: true },
   knight: { url: 'assets/characters/ai3d_v2/outfit_knight_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_knight_f3.glb', gloves: true, boots: true }, samurai: { url: 'assets/characters/ai3d_v2/outfit_samurai_m3.glb', furl: 'assets/characters/ai3d_v2/outfit_samurai_f3.glb', gloves: true, boots: true } }   /* 3D.518+ (W319) Knight and Samurai */   /* 3D.517 (W319) the Winter Parka */   /* 3D.516 (W319 batch 4) four more */   /* 3D.515 (W319 batch 3) five more */   /* 3D.513 (W319 batch 2) five more */   /* 3D.511 (W319 batch 1) five more */   /* 3D.509 an outfit with its own gloves / boots hides the gloves / shoes item's look (stats still count) */, OUTFIT_SRC = {}, OUTFIT_SRCF = {}, OUTFIT_HEAD = new Map();   /* 3D.520 OUTFIT_SRCF = the same outfits fitted on the female body (outfit_<k>_f3.glb); an id without one keeps the old female look */
-const hasOutfit = (id, fem) => !!(id && OUTFIT3D[id] && (!fem || OUTFIT_SRCF[id])), outfitOf = (a, id) => a.src === MALE ? hasOutfit(id, false) : !!FEMALE3D && a.src === FEMALE3D && hasOutfit(id, true);
+const hasOutfit = (id, fem) => !!(id && OUTFIT3D[id] && (!fem || OUTFIT_SRCF[id] || gearWait(id, true))), outfitOf = (a, id) => a.src === MALE ? hasOutfit(id, false) : !!FEMALE3D && a.src === FEMALE3D && hasOutfit(id, true);
 function subGeo(g0, keep, tag) { const g = new THREE.BufferGeometry(); for (const k of Object.keys(g0.attributes)) g.setAttribute(k, g0.attributes[k]); g.setIndex(keep); g.boundingSphere = g0.boundingSphere ? g0.boundingSphere.clone() : new THREE.Sphere(new THREE.Vector3(0, .6, 0), 1.2); g.userData[tag] = true; return g; }
 const OUTFIT_HANDS = new Map(), OUTFIT_NOHAND = new Map(), HAND_RE = /^(hand|fingers)[.]?[LR]$/;
 function idxOf(g0) { return g0.index ? g0.index.array : Array.from({ length: g0.attributes.position.count }, (_, i) => i); }
@@ -2952,7 +3303,9 @@ const HEAD_SAT = .8, HEAD_BRIGHT = .94;
 function toneHead(src) {   /* 3D.529 owner: "Marcus reads very orange": the baked head textures are brighter and more saturated than the Blender pictures once the game's light is on them; a calmer copy of each (14% less colour, 6% darker) */
   const t = src.material.map, im = t && t.image; if (!im || !im.width || t.userData.toned) return; const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height), q = d.data;
   for (let i = 0; i < q.length; i += 4) { const l = .3 * q[i] + .59 * q[i + 1] + .11 * q[i + 2]; for (let c = 0; c < 3; c++) q[i + c] = Math.min(255, (l + (q[i + c] - l) * HEAD_SAT) * HEAD_BRIGHT); }
-  cx.putImageData(d, 0, 0); const n = t.clone(); n.image = cv; n.needsUpdate = true; n.userData.toned = true; src.material = src.material.clone(); src.material.map = n;
+  cx.putImageData(d, 0, 0); const n = new THREE.Texture(cv); n.copy(t); n.source = new THREE.Source(cv); n.needsUpdate = true; n.userData.toned = true; src.material = src.material.clone(); src.material.map = n;
+  if (im.close) im.close(); else im.width = im.height = 0;   /* the untoned picture is not used again: 4 MB a head */
+  n.onUpdate = () => { n.onUpdate = null; cv.width = cv.height = 0; };   /* once it is on the graphics card, the page's own copy goes too (headSkin has read it by then) */
 }
 function headSkin(src, brow) {   /* 3D.525 the face's own skin colour: the median of the skin-coloured texels (not hair, brows, eyes, glasses, beard) on the front of the face, from the eyebrows down to the mouth; a hex string */
   const im = src.material.map && src.material.map.image, uv = src.geometry.attributes.uv, P = src.geometry.attributes.position; if (!im || !uv || !im.width) return null;
@@ -2983,13 +3336,16 @@ function founderHead(a, s) {   // bind the founder's head glb to this actor's sk
   m.parent.add(sm); sm.updateMatrixWorld(true); sm.bind(new THREE.Skeleton(bones, src.skeleton.boneInverses), src.bindMatrix); sm.frustumCulled = false; sm.castShadow = false;
   /* the body ends a little inside the head's neck: the head file's lowest point + a hair */
   if (src.userData.minY == null) { const P = src.geometry.attributes.position, v = new THREE.Vector3(); let lo = 1e9; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(src.bindMatrix); if (v.y < lo) lo = v.y; } src.userData.minY = lo; }
-  a.fhead = sm; a.fhKey = k; a.fhCut = src.userData.minY + FOUNDER_CUT; a.hairSig = null; applyBody(a);
+  a.fhead = sm; a.fhKey = k; a.fhCut = src.userData.minY + FOUNDER_CUT; a.hairSig = null; a.hatId = undefined; applyBody(a);
 }
 const HELM_SHAPES = new Set(['SwatHelm', 'SWAT', 'Guard']), FOUNDER_CUT = .012, HAT_ABOVE_BROW = .02;
+const NOHAIR = { M: new THREE.Matrix4(), brow: 1e9, cz: -1e9, cx: 0, hw: 1e9 };   /* a body whose head is its own model has no hair on it (its hair colour used to spill onto the women's shirts) */
 function setClothing(a, s) {   // 3D.28 shirt colour from the Clothing slot; 3D.31 plus skin and hair colour (v2 models only)
-  const id = (s.eq && s.eq.armor) || null, lk = s.id ? look2(s) : null, sig = id + '|' + (lk ? lk.sk + '.' + lk.hr + (lk.skc || '') : ''); if (a.clothSig === sig || !MALE || !MALE.v2) return; a.clothSig = sig; a.clothId = id;
+  let id = (s.eq && s.eq.armor) || null; if (id && gearWait(id, a.src === FEMALE3D)) { if (a.clothSig) return; id = null; }   /* the wardrobe: the old clothes (or plain ones) until these are in */
+  const lk = s.id ? look2(s) : null, sig = id + '|' + (id ? '' : s.job) + (lk ? lk.sk + '.' + lk.hr + (lk.skc || '') : ''); if (a.clothSig === sig || !MALE || !MALE.v2) return; a.clothSig = sig; a.clothId = id;
   const of = !!(id && outfitOf(a, id));   /* 3D.511 a male survivor in a full outfit: no painted shirt / suit colour and no rigid armour pieces (the female survivors keep today's look) */
-  const mat = clothMaterial(a.src === FEMALE3D, of ? null : id, lk, lk && !a.fhead ? headZone(a) : null, !of && id && (a.src === MALE || a.src === FEMALE3D) ? (PAINT3D[id] ? 'paint' : ARMOR3D[id] ? SUIT3D[id] : null) : null); for (const n of a.skin) n.material = mat; a.faces = () => mat;
+  if (!id && (a.src === MALE || a.src === FEMALE3D)) { const own = ownClothes(s), m2 = clothMaterial(a.src === FEMALE3D, own, lk, lk && !a.fhead ? headZone(a) : NOHAIR, 'paint'); for (const n of a.skin) n.material = m2; a.faces = () => m2; setArmor3D(a, null); wearOutfit(a, null); return; }
+  const mat = clothMaterial(a.src === FEMALE3D, of ? null : id, lk, lk && !a.fhead ? headZone(a) : NOHAIR, !of && id && (a.src === MALE || a.src === FEMALE3D) ? (PAINT3D[id] ? 'paint' : ARMOR3D[id] ? SUIT3D[id] : null) : null); for (const n of a.skin) n.material = mat; a.faces = () => mat;
   setArmor3D(a, of ? null : id); wearOutfit(a, id);
 }
 function hairFor(a, style, col) {   // -> [{ g, top }] pieces in model space at the rest pose
@@ -3013,7 +3369,10 @@ function setHair(a, s) {   // 3D.31 add / swap the hairstyle pieces; pieces on t
   for (const { g, top } of hairFor(a, style, HAIR2[lk.hr])) { if ((top && a.hat) || cap) continue; a.hair.push(attachTo(a, head, g)); }   /* 3D.143 owner: no hair sticking out of a helmet, hood or hat */
   a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.scale.copy(keep[2]); a.o.updateMatrixWorld(true);
 }
-const blobG = new THREE.CircleGeometry(.3, 20).rotateX(-Math.PI / 2), blobM = new THREE.MeshBasicMaterial({ color: 0x1a140c, transparent: true, opacity: .3, depthWrite: false });
+const blobG = new THREE.CircleGeometry(.3, 20).rotateX(-Math.PI / 2), blobFlat = new THREE.MeshBasicMaterial({ color: 0x1a140c, transparent: true, opacity: .3, depthWrite: false });
+const blobM = (() => {   /* a figure's foot shadow: soft edge, drawn a little towards the camera so a bump in the ground does not cut it off */
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const m = new THREE.MeshBasicMaterial({ color: 0x1a140c, transparent: true, opacity: .6, depthWrite: false, map: new THREE.CanvasTexture(c) }); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.); mvPosition.z += .12; gl_Position = projectionMatrix * mvPosition;'); }; return m; })();
 const people = new Map(), zeds = new Map(), dead = new Map();
 const ATTACK = new Set(['punch', 'blunt', 'shoot']), STRIKE_RE = /punch|swing|fire|attack|blunt|shoot/;
 const TOOL_OF = { work_barricade: 'hammer', work_chop: 'axe', work_hammer: 'hammer', work_dig: 'hoe', work_tinker: 'wrench', eat: 'bowl', carry_walk: 'crate', carry_idle: 'crate' };   // props shown with each everyday clip
@@ -3040,7 +3399,7 @@ function everyday(a, s, anim, hold) {   // returns a clip name when one of the e
 function personAnim(a, s, dt) {
   const wid = s.mode === 'work' ? null : s.eq && s.eq.weapon, model = wid ? WMODEL[wid] || 'bat' : null, cls = model ? (s.dry && WCLASS[model] === 'gun' ? 'melee' : WCLASS[model]) : null;   /* 3D.77: out of ammo, they swing the gun */
   a.setWeapon(model);
-  const arm = s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !outfitOf(a, s.eq.armor); a.setArmor(!!arm && !a.arm3d);   /* 3D.148 a fitted 3D armour never gets the old grey plates too */
+  const arm = s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !gearWait(s.eq.armor, a.src === FEMALE3D) && !outfitOf(a, s.eq.armor); a.setArmor(!!arm && !a.arm3d);   /* 3D.148 a fitted 3D armour never gets the old grey plates too */
   let [anim] = G.humanAnim(s, G.facing(s));
   if (anim === 'walk' && a.last && a.spd < .06 && !a.isMov()) anim = 'idle';   // V3D.21: the sim can say 'walking' while they wait in place: no walking on the spot
   if (anim !== 'walk' && anim !== 'run' && anim !== 'carry' && anim !== 'collapse' && !ATTACK.has(anim) && a.isMov() && !(a.attacking && a.cur && a.cur.isRunning() && STRIKE_RE.test(a.name) && performance.now() - (a.atkT || 0) < 600)) anim = 'walk';
@@ -3117,6 +3476,7 @@ function syncPeople(dt, vis) {
   const seen = new Set();
   for (const s of (G.S.cut && G.S.cut.extras && G.S.cut.extras.length ? G.S.sv.concat(G.S.cut.extras) : G.S.sh ? G.S.sv.concat(G.S.sh.units) : G.guest ? G.S.sv.concat([G.guest]) : G.S.sv)) {   /* 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
     seen.add(s); let a = people.get(s);
+    if (!a && personLate(s)) continue;   /* their head and clothes are still loading: they appear a moment later */
     if (!a) { a = newPerson(s); addHat(a, s.job); people.set(s, a); a.job = s.job; }
     if (a.job !== s.job) { a.dispose(); a = newPerson(s); addHat(a, s.job); people.set(s, a); a.job = s.job; }
     const carried = s.mode === 'down' && G.beingCarried(s), ra = carried && people.get(s.rescuer);
@@ -3134,7 +3494,7 @@ function syncPeople(dt, vis) {
     { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; if (a.hatId !== (shape || null)) { a.hatId = shape || null; addHat(a, shape ? HAT_SHAPE[shape] : null, !!shape); } }   // V3D.16 equipped hat
     setHair(a, s);   /* 3D.31 */
     if (s.denny && !a.dennyOn && s.w) dennyLook(a);   /* 3D.560 Denny Marsh in the Haven (Path B): his hairnet, apron and name tag, as at Greenwater */
-    if (s.show) survivorShow(a, s); else personAnim(a, s, dt); a.setMood(s.emo && s.emo.face);
+    if (s.show) survivorShow(a, s); else personAnim(a, s, dt); if (s.act) a.actS = s; a.setMood(s.emo && s.emo.face);
     { const clean = s.mode === 'clean' && s.clC == null, still = clean && (s.clP === 'load' || s.clP === 'drop'), pushing = (s.mode === 'rescueCarry' && s.carrying) || clean; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer, or of someone clearing bodies (it stands still while they load it)
       if (a.cart) { const was = a.cart.visible; a.cart.visible = !!pushing; if (pushing && !(still && was)) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
     { const wn = a.weapon && a.w[a.weapon]; if (wn) { if (!wn.userData.q0) wn.userData.q0 = wn.quaternion.clone();   // V3D.16 reload: the gun tips down and rattles
@@ -3145,6 +3505,7 @@ function syncPeople(dt, vis) {
     a.show(true); a.place(T.w.x, T.w.y, null, dt); a.play(T.moving ? (a.acts.jog && a.spd > (a.name === 'jog' ? JOG_OFF : JOG_ON) * (G.simSpeed ? G.simSpeed() : 1) ? 'jog' : 'walk') : 'idle'); tickMixer(a, dt, vis); }
   for (const m of (G.S.truck && G.S.truck.medics) || []) {   /* 3D.306 Greenwater's medics: a Medic figure in Greenwater green, pushing a stretcher cart when carrying someone */
     if (m.mode === 'in' || !m.w) continue; seen.add(m); let a = people.get(m);
+    if (!a && personLate(m)) continue;
     if (!a) { a = newPerson({ job: 'Medic', id: m.id, name: m.name }); addHat(a, 'Medic'); a.setWeapon(null); a.setArmor(false); people.set(m, a); }
     a.show(true); a.place(m.w.x, m.w.y, null, dt); a.play(m.moving ? (m.mode === 'rescueCarry' && a.acts.rescue ? 'rescue' : 'jog') : m.mode === 'go' && a.acts.pick_up ? 'pick_up' : 'idle'); tickMixer(a, dt, vis);
     const pushing = m.mode === 'rescueCarry'; if (pushing && !a.cart) a.cart = makeCart();
@@ -3239,9 +3600,9 @@ function newZed(z) {   /* a zombie's 3D body, by its kind (also for a body lying
   if (z.mk && ZSRC[z.mk]) { a = zombieOwn(z.mk); a.setWeapon(null); a.setArmor(false); if (ZMODEL[z.mk].four) a.dogM = true; }   /* 3D.182 */
   else if (z.type === 'raider' && zGat(z) && ZSRC.gatling) { a = zombieOwn('gatling'); a.setWeapon(null); a.setArmor(false); a.big = 1.2; }   /* the Toll Kings' leader: the Gatling Boss */
   else if (z.type === 'boss' && ZSRC[ZBOSS[z.bk] || 'mutant']) { a = zombieOwn(ZBOSS[z.bk] || 'mutant'); a.setWeapon(null); a.setArmor(false); a.bossOwn = true; }
-  else if (z.type !== 'raider' && z.type !== 'dog' && z.type !== 'boss' && (ZVAR[z.type] || [z.type]).some((k) => ZSRC[k])) { a = zombieOwn(z.type, z.denny ? false : z.turned ? !!z.turned.fem : undefined); a.setWeapon(null); a.setArmor(false); }
+  else if (z.type !== 'raider' && z.type !== 'dog' && z.type !== 'boss' && (ZVAR[z.type] || [z.type]).some((k) => ZSRC[k])) { a = zombieOwn(z.type, z.denny ? false : z.turned ? !!z.turned.fem : undefined, z.denny || z.zoo ? 0 : z.cv ??= (Math.random() * 49) | 0); a.setWeapon(null); a.setArmor(false); }
   else if (z.type === 'raider' && FAC_GEAR3D[z.fk || z.fac] && ARMOR3D[FAC_GEAR3D[z.fk || z.fac]] && !z.worker) { { const fg = FAC_GEAR3D[z.fk || z.fac], fm = MALE.v2 ? clothMaterial(false, fg, null, null, SUIT3D[fg] || null) : jobMaterial('Raider'); a = new Actor(MALE, fm, false, () => fm); } a.setWeapon(WMODEL[z.wpn] || 'bat'); a.setArmor(false); setArmor3D(a, FAC_GEAR3D[z.fk || z.fac]); }   /* 3D.141 each faction's own gear, fitted to the survivor body */
-  else if (z.type === 'raider') { a = new Actor(MALE, jobMaterial('Raider'), false, (e) => jobMaterial('Raider', e)); addHat(a, 'Raider'); const m = WMODEL[z.wpn] || 'bat'; a.setWeapon(m); a.setArmor(!!z.leader); }   /* 3D.104 the Toll Collector is bigger and armoured */
+  else if (z.type === 'raider') { a = new Actor(MALE, jobMaterial('Raider'), false, (e) => jobMaterial('Raider', e)); addHat(a, 'Raider'); if (MALE.v2) { const fm = clothMaterial(false, ownClothes({ id: z.id || 1, job: 'Raider' }), null, null, 'paint'); for (const n of a.skin) n.material = fm; a.faces = () => fm; } const m = WMODEL[z.wpn] || 'bat'; a.setWeapon(m); a.setArmor(!!z.leader); }   /* 3D.104 the Toll Collector is bigger and armoured */
   else if (z.type === 'dog') { a = (ZSRC.dog && zombieOwn('dog')) || new DogActor(); if (!a.dog) { a.dogM = true; a.setWeapon(null); a.setArmor(false); } }   /* 3D.32 box dog; 3D.80 the user's dog model */
   else if (z.type === 'boss' && z.bk === 'stalker' && ZSRC.stalker) { a = zombieOwn('stalker'); a.setWeapon(null); a.setArmor(false); }   /* 3D.80 */
   else if ((z.type === 'lasher' || z.type === 'rotbomb') && ZSRC[z.type]) { a = zombieOwn(z.type); a.setWeapon(null); a.setArmor(false); }   /* 3D.80 no weapons on any zombie */
@@ -3258,14 +3619,15 @@ function syncZombies(dt, vis) {
   const seen = new Set();
   for (const z of (G.S.sh ? G.S.z.concat(G.S.sh.zs) : G.S.z)) {   /* 3D.108 the stronghold's dead too */
     if ((z.hp <= 0 && !(z.fuseT > 0)) || !z.w) continue; seen.add(z); let a = zeds.get(z);   /* 3D.85 a dying Rotbomb stays up while it swells */
+    if (a && a.kitLate && !a.fell && gearHas(a.kitLate, false)) { const yaw = a.yaw; a.dispose(); a = newZed(z); a.o.rotation.y = a.yaw = yaw; zeds.set(z, a); }   /* its armour came in after it did */
     if (!a && MALE.v2 && zWaiting(z)) continue;   /* 3D.126 its model is still loading: it appears a moment later */
-    if (!a) { a = newZed(z); zeds.set(z, a); }
+    if (!a) { a = newZed(z); const kit = raidKit(z); if (kit && !ARMOR3D[kit]) a.kitLate = kit; zeds.set(z, a); }
     if (z.denny && !a.dennyOn) dennyLook(a);   /* 3D.560 */
     if (z.nem && a.nemN !== z.nem) nemLook(a, z.nem);   /* the boss that comes back: its marks */
     const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : ((z.mode === 'zbash' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */
-    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); tickMixer(a, dt, vis); if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75;   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
+    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75;   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
   }
   syncFallen(dt, vis, seen);   /* 3D.548 */
   for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
@@ -3322,16 +3684,17 @@ const lieShapes = new Map(), lieIds = new WeakMap(), lieSets = new Map(); let li
 const lieId = (o) => { let n = lieIds.get(o); if (!n) lieIds.set(o, n = ++lieIdN); return n; };
 const _lv = new THREE.Vector3(), _lm = new THREE.Matrix4(), _lq = new THREE.Quaternion(), _le = new THREE.Euler(), _ls = new THREE.Vector3();
 function lieLighter(n, inv, sc) {   /* one mesh of a posed body, as a plain shape with fewer corners */
-  const g = n.geometry, P = g.attributes.position, U = g.attributes.uv, C = g.attributes.color, ix = g.index, N = ix ? ix.count : P.count, at = (i) => (ix ? ix.getX(i) : i), c = LIE.cell / sc, cellOf = new Int32Array(P.count), rep = new Int32Array(P.count), cells = new Map(), reps = new Map(), sum = [], uv = [], col = [], own = [];
+  const g = n.geometry, P = g.attributes.position, U = g.attributes.uv, C = g.attributes.color, ix = g.index, N = ix ? ix.count : P.count, at = (i) => (ix ? ix.getX(i) : i), c = LIE.cell / sc, cellOf = new Int32Array(P.count), rep = new Int32Array(P.count), cells = new Map(), reps = new Map(), sum = [], uv = [], col = [], own = [], rest = [], SI = n.isSkinnedMesh && g.attributes.skinIndex, SW = SI && g.attributes.skinWeight, bone = (i) => { let b = 0, w = -1; for (let k = 0; k < 4; k++) { const q = SW.getComponent(i, k); if (q > w) { w = q; b = SI.getComponent(i, k); } } return b; };
   _lm.multiplyMatrices(inv, n.matrixWorld);
   for (let i = 0; i < P.count; i++) { _lv.fromBufferAttribute(P, i); if (n.isSkinnedMesh) n.applyBoneTransform(i, _lv); _lv.applyMatrix4(_lm);
     const k = Math.round(_lv.x / c) + ',' + Math.round(_lv.y / c) + ',' + Math.round(_lv.z / c); let q = cells.get(k); if (q === undefined) { cells.set(k, q = sum.length); sum.push([0, 0, 0, 0]); } const s = sum[q]; s[0] += _lv.x; s[1] += _lv.y; s[2] += _lv.z; s[3]++; cellOf[i] = q;
-    const u = U ? U.getX(i) : 0, v = U ? U.getY(i) : 0, k2 = q + '|' + Math.round(u * 24) + ',' + Math.round(v * 24); let r = reps.get(k2); if (r === undefined) { reps.set(k2, r = own.length); own.push(q); uv.push(u, v); if (C) col.push(C.getX(i), C.getY(i), C.getZ(i)); } rep[i] = r; }
+    const u = U ? U.getX(i) : 0, v = U ? U.getY(i) : 0, k2 = q + '|' + Math.round(u * 24) + ',' + Math.round(v * 24); let r = reps.get(k2); if (r === undefined) { reps.set(k2, r = own.length); own.push(q); uv.push(u, v); if (SI) rest.push(P.getX(i), P.getY(i), P.getZ(i), bone(i)); if (C) col.push(C.getX(i), C.getY(i), C.getZ(i)); } rep[i] = r; }
   const idx = [], done = new Set(); for (let i = 0; i + 2 < N; i += 3) { const a = at(i), b = at(i + 1), d = at(i + 2), x = cellOf[a], y = cellOf[b], z = cellOf[d]; if (x === y || y === z || x === z) continue; const m = Math.min(x, y, z), k = m === x ? x + ',' + y + ',' + z : m === y ? y + ',' + z + ',' + x : z + ',' + x + ',' + y; if (done.has(k)) continue; done.add(k); idx.push(rep[a], rep[b], rep[d]); }
   /* smooth normals from the joined corners, so a seam in the picture does not show as an edge */
   const nr = new Float32Array(sum.length * 3), mid = sum.map((s) => [s[0] / s[3], s[1] / s[3], s[2] / s[3]]); for (let i = 0; i < idx.length; i += 3) { const a = own[idx[i]], b = own[idx[i + 1]], d = own[idx[i + 2]], A = mid[a], B = mid[b], D = mid[d], e = B[0] - A[0], f = B[1] - A[1], h = B[2] - A[2], p = D[0] - A[0], q = D[1] - A[1], r = D[2] - A[2], nx = f * r - h * q, ny = h * p - e * r, nz = e * q - f * p; for (const k of [a, b, d]) { nr[k * 3] += nx; nr[k * 3 + 1] += ny; nr[k * 3 + 2] += nz; } }
   const o = new THREE.BufferGeometry(), pos = new Float32Array(own.length * 3), nor = new Float32Array(own.length * 3); own.forEach((q, i) => { pos.set(mid[q], i * 3); const l = Math.hypot(nr[q * 3], nr[q * 3 + 1], nr[q * 3 + 2]) || 1; for (let k = 0; k < 3; k++) nor[i * 3 + k] = nr[q * 3 + k] / l; });
   o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); if (U) o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (C) o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  if (SI) o.setAttribute('lieR', new THREE.Float32BufferAttribute(rest, 4));   /* where each corner sits on the standing figure, and its bone: painted clothes are placed by these */
   o.setAttribute('lieSk', new THREE.BufferAttribute(new Float32Array(own.length).fill(1), 1)); o.setIndex(idx); return o;   /* lieSk: the ink pass treats it like a living body (no lines on its creases) */
 }
 function lieDown(a) {   /* freeze the body as it lies now */
@@ -3359,7 +3722,7 @@ function lieDraw() {   /* every lying body into its shape's set */
   for (const [k, q] of lieSets) { q.need = 0; if (!q.im) continue; if (!q.n) { scene.remove(q.im); q.im.dispose(); lieSets.delete(k); continue; } q.im.count = q.n; q.im.instanceMatrix.needsUpdate = true; q.im.boundingSphere = null; }
 }
 function bodyMake(b) {   /* a body with no figure yet (after a reload, or one of Lena's): made lying down */
-  const z = { type: b.t, mk: b.mk, bk: b.bk }; if (MALE.v2 && zWaiting(z)) return null;
+  const z = { type: b.t, mk: b.mk, bk: b.bk, cv: b.cv || 0 }; if (MALE.v2 && zWaiting(z)) return null;
   const a = newZed(z); a.bid = b.i; a.stay = true; const sc = zedScale(a, z); a.place(b.x || 0, b.y || 0, null, 0, sc); a.sc0 = sc; a.yaw = (b.i * 2.399) % 6.283; a.o.rotation.y = a.yaw; a.play('collapse', true, true);
   if (a.cur) { a.cur.time = a.cur.getClip().duration; a.mixer.update(0); } bodyA.set(b.i, a); lieDown(a); return a;
 }
@@ -3391,7 +3754,7 @@ function syncBurn(B) {
   if (!B) { if (burnG) burnG.visible = false; return; }
   if (!burnG) { burnG = new THREE.Group(); const N = 13, st = merge(Array.from({ length: N }, (_, i) => { const a = i / N * 6.283 + Math.sin(i * 5.1) * .08, r = 1.5 + Math.sin(i * 3.7) * .06, s = .15 + .05 * Math.abs(Math.sin(i * 2.3)); return new THREE.IcosahedronGeometry(1, 1).scale(s * 1.25, s * .8, s).rotateY(i * 1.9).translate(Math.cos(a) * r, s * .4, Math.sin(a) * r); }));
     const m = new THREE.Mesh(st, toon('#9a9a94')); m.castShadow = m.receiveShadow = true; addHull(m, .014); burnG.add(m);
-    const d = new THREE.Mesh(blobG, blobM.clone()); d.material.color = new THREE.Color(0x2a2018); d.material.opacity = .55; d.renderOrder = 1; d.position.y = .03; d.scale.set(4.6, 1, 4.6); burnG.add(d); scene.add(burnG); }
+    const d = new THREE.Mesh(blobG, blobFlat.clone()); d.material.color = new THREE.Color(0x2a2018); d.material.opacity = .55; d.renderOrder = 1; d.position.y = .03; d.scale.set(4.6, 1, 4.6); burnG.add(d); scene.add(burnG); }
   const x = B.x * T, z = B.y * T; burnG.visible = true; if (burnG.position.x !== x || burnG.position.z !== z) burnG.position.set(x, groundH(x, z), z);
 }
 /* the burn pile: the first bodies brought (up to CLEAN.show) stacked in rings, on a dark heap that grows with the count; lit, it burns with the live
@@ -3409,7 +3772,7 @@ function charOf(m) {
 const charMat = new THREE.MeshToonMaterial({ color: 0x2a2220, gradientMap: grad }), PILE_L = [[10, .74, .02], [9, .56, .2], [7, .4, .38], [5, .25, .56], [4, .16, .72], [3, .1, .86], [2, .06, .98]];
 const pileSlot = (j) => { let k = j; for (const [n, r, y] of PILE_L) { if (k < n) return { a: k / n * 6.283 + y * 5, r, y }; k -= n; } return { a: j, r: .1, y: .98 }; };
 function syncPile(dt, P, need, missed) {
-  const A = G.S.ash; if (A && !ashM) { ashM = new THREE.Mesh(blobG, blobM.clone()); ashM.material.color = new THREE.Color(0x140f0c); ashM.material.opacity = .8; ashM.renderOrder = 1; scene.add(ashM); }
+  const A = G.S.ash; if (A && !ashM) { ashM = new THREE.Mesh(blobG, blobFlat.clone()); ashM.material.color = new THREE.Color(0x140f0c); ashM.material.opacity = .8; ashM.renderOrder = 1; scene.add(ashM); }
   if (ashM) { ashM.visible = !!A; if (A) { const k = 2.2 + Math.min(1.8, A.n * .02); ashM.position.set(A.x * T, groundH(A.x * T, A.y * T) + .035, A.y * T); ashM.scale.set(k, 1, k); } }
   if (!P) { if (pileG) { scene.remove(pileG); pileG = null; pileActs = []; pileK = ''; } return; }
   const wx = P.x * T, wz = P.y * T, gy = groundH(wx, wz), now = G.tick(), k = P.lit ? Math.max(0, Math.min(1, (now - P.lit) / Math.max(1, P.until - P.lit))) : 0, f = Math.max(1, Math.min(1.75, Math.cbrt(P.n / 24)));
@@ -3779,11 +4142,48 @@ function strideOf(a) {
   return a.src.zkey && !a.src.crawl && !a.dogM ? v * (a.o.scale.x || 1) : v;   /* 3D.147 zombie strides are measured at model size (tools/art/stride/measure.html); a Brute drawn 1.32x big steps 1.32x as far */
 }
 const recRun = (a) => a.name === 'run' && !!(a.src && a.src.m3);   /* 3D.197 the recorded run of the two survivor models */
+/* 25 Dec (owner: "When the character is talking between themselves, maybe add some movement to them? Add some additional small movement to show emotion"): acting on top of a clip.
+   A scene says what someone does (s.act = one of ACTS; s.actAt = where they look); their head, chest and arms ease into it over a fifth of a second and back out. It works
+   sitting, standing and running, since only the turn of eight bones is added after the clip. Used by the scenes only (25b-scenes.js scAct); in the town s.act is never set.
+   Numbers: chest [forward, turn, side], head the same, then each arm [weight, upper arm x y z, forearm x y z] as directions in the figure's own space (x: its left, y up, z ahead). */
+const AW = (t, hz, a) => Math.sin(t * hz * 6.283) * a, NOARM = [0, 0, -1, .1, 0, -1, .1];
+const ACTS = {
+  listen: (t) => [[.04, 0, 0], [.03 + .16 * Math.max(0, AW(t, .55, 1)) ** 6, 0, AW(t, .13, .06)], NOARM, NOARM],
+  look: (t) => [[0, 0, 0], [0, 0, 0], NOARM, NOARM],
+  talk: (t) => { const k = Math.sin(t * 1.1) > -.2 ? 1 : .25; return [[.09 + AW(t, .8, .04), AW(t, .35, .1), 0], [AW(t, 1.35, .11), AW(t, .4, .12), AW(t, .5, .05)], [.85 * (1.1 - k), .3, -.8, .5, .1, .1 + AW(t, 1.2, .3), 1], [.95 * k, -.35, -.65, .65, -.2 + AW(t, .6, .3), .45 + AW(t, 1.35, .45), .9]]; },
+  count: (t) => [[.14, 0, 0], [.36 + AW(t, 1.6, .07), AW(t, .4, .08), 0], [.95, .25, -.75, .6, -.35, .05, 1], [.95, -.25, -.7, .65, .45, .25 + AW(t, 1.6, .4), .95]],
+  dream: (t) => { const o = .5 + .5 * Math.sin(Math.min(1, t / 1.4) * 3.14 - 1.57) + AW(t, .45, .16); return [[-.08, AW(t, .3, .1), 0], [-.12, AW(t, .3, .18), 0], [.95, .25 + .6 * o, -.45, .7, .2 + .8 * o, .5, .7], [.95, -.25 - .6 * o, -.45, .7, -.2 - .8 * o, .5, .7]]; },
+  no: (t) => [[.05, 0, 0], [.1, AW(t, 1.15, .42), 0], NOARM, [.9, -.35, -.75, .55, -.15 + AW(t, 1.15, .45), .35, 1]],
+  sad: (t) => [[.22, 0, 0], [.42 + AW(t, .3, .05), AW(t, .22, .14), .08], NOARM, NOARM],
+  worry: (t) => [[.12, 0, 0], [.26, AW(t, .3, .1), .06], NOARM, [.95, -.2, -.45, .8, .35, 1, .25]],
+  scared: (t) => [[.2, AW(t, .42, .28), 0], [-.02, AW(t, .42, .5), 0], [.9, .3, -.75, .6, -.2, .55, .8], [.9, -.3, -.75, .6, .2, .55 + AW(t, 3, .05), .8]],
+  shout: (t) => [[.16 + AW(t, 1.8, .06), 0, 0], [-.16, AW(t, .9, .12), 0], [.9, .55, -.35, .6, .35, .5 + AW(t, 1.8, .35), .8], [.97, -.55, .45, .4, -.15 + AW(t, 1.8, .55), 1, .15]],
+  point: (t) => [[.1, .1, 0], [-.02, AW(t, .5, .05), 0], NOARM, [.98, -.12, .02 + AW(t, 1.1, .06), 1, .02, .06 + AW(t, 1.1, .06), 1]],
+  plead: (t) => [[.24, AW(t, .5, .05), 0], [-.1 + AW(t, 1.2, .08), 0, .08], [.95, .3, -.3, .95, -.05, .3 + AW(t, 1.2, .2), 1], [.95, -.3, -.3, .95, .05, .3 + AW(t, 1.2, .2), 1]],
+  warm: (t) => [[.16, 0, 0], [.1 + AW(t, .2, .06), AW(t, .17, .12), 0], [.92, .22, -.6, .8, -.22, .06 + AW(t, 2.1, .05), 1 + AW(t, 2.1, .14)], [.92, -.22, -.6, .8, .22, .06 - AW(t, 2.1, .05), 1 - AW(t, 2.1, .14)]],
+  jolt: (t) => { const k = Math.exp(-t * 5.5) * Math.cos(t * 9); return [[-.75 * k, .35 * k, 0], [-.6 * k, 0, .3 * k], [.8 * Math.max(0, k), .8, .2, .5, .7, .6, .5], [.8 * Math.max(0, k), -.8, .2, .5, -.7, .6, .5]]; } };
+const ACT_B = ['pelvis', 'chest', 'neck', 'head', 'upperarmL', 'upperarmR', 'forearmL', 'forearmR'], _aq = Array.from({ length: 8 }, () => new THREE.Quaternion()), _ae = new THREE.Euler(), _av = new THREE.Vector3(), _aw = new THREE.Vector3(), AID = new THREE.Quaternion();
+const actTurn = (n, up, d) => { n.quaternion.premultiply(_aq[7].copy(up).conjugate().multiply(d).multiply(up)); };   /* turn a bone by d, given in the figure's own space; up = how its parent stands there */
+function actAim(n, up, x, y, z, w) { const c = n.children.find((k) => k.isBone); if (!c || w < .01) return; _av.copy(c.position).applyQuaternion(n.quaternion).applyQuaternion(up).normalize(); _aq[5].setFromUnitVectors(_av, _aw.set(x, y, z).normalize()); actTurn(n, up, _aq[6].copy(AID).slerp(_aq[5], Math.min(1, w))); }
+function actOff(a) { if (!a.actOn) return; a.actOn = false; for (const b of a.actL) b.n.quaternion.copy(b.q); }   /* the clip's own pose back before the mixer steps (it only writes what changed) */
+function actPut(a, dt) {
+  const s = a.actS, k = s && s.act && ACTS[s.act] ? s.act : ''; if (!a.actL) { const B = {}; a.o.traverse((n) => { if (n.isBone && ACT_B.includes(n.name)) B[n.name] = n; }); a.actM = B; a.actL = Object.values(B).map((n) => ({ n, q: new THREE.Quaternion() })); a.actOk = ACT_B.every((n) => B[n]); a.actV = new Float32Array(20); }
+  if (!a.actOk) return; const n = k + '|' + (s.actN || 0); if (a.actK !== n) { a.actK = n; a.actT = 0; } a.actT += dt; const V = a.actV, T = [0, 0, 0, 0, 0, 0, ...NOARM, ...NOARM];
+  if (k) { const [c, h, L, R] = ACTS[k](a.actT + (k === 'jolt' ? 0 : ((s.id | 0) % 7) * .37)); for (let i = 0; i < 3; i++) { T[i] = c[i]; T[3 + i] = h[i]; } for (let i = 0; i < 7; i++) { T[6 + i] = L[i]; T[13 + i] = R[i]; }
+    if (s.actAt && k !== 'jolt') { let d = Math.atan2(s.actAt.x - s.w.x, s.actAt.y - s.w.y) - a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); d = Math.abs(d) > 2.5 ? 0 : Math.max(-1.15, Math.min(1.15, d)); T[4] += d * .68; T[1] += d * .32; } }   /* the eyes go to whoever is talking: most of it the head, the rest the chest */
+  const e = k === 'jolt' ? 1 : Math.min(1, dt * 7); let sum = 0; for (let i = 0; i < 20; i++) { const w = i === 6 || i === 13, arm = i > 5 && !w; V[i] += (T[i] - V[i]) * (arm && V[i < 13 ? 6 : 13] < .02 ? 1 : e); if (!arm) sum += Math.abs(V[i]); }
+  if (!k && sum < .01) { V.fill(0); a.actS = null; a.actK = ''; return; }
+  const B = a.actM; for (const b of a.actL) b.q.copy(b.n.quaternion); a.actOn = true;
+  const up = []; for (let p = B.pelvis; p && p !== a.o; p = p.parent) up.unshift(p); const hip = _aq[0].identity(); for (const p of up) hip.multiply(p.quaternion);
+  if (B.chest.parent !== B.pelvis) return; actTurn(B.chest, hip, _aq[4].setFromEuler(_ae.set(V[0], V[1], V[2], 'YXZ'))); const chest = _aq[1].copy(hip).multiply(B.chest.quaternion), neck = _aq[2].copy(chest).multiply(B.neck.quaternion);
+  actTurn(B.head, neck, _aq[4].setFromEuler(_ae.set(V[3] - V[0] * .6, V[4], V[5], 'YXZ')));   /* leaning does not push the face into the ground */
+  for (const [o, u, f] of [[6, B.upperarmL, B.forearmL], [13, B.upperarmR, B.forearmR]]) if (V[o] > .01) { actAim(u, chest, V[o + 1], V[o + 2], V[o + 3], V[o]); actAim(f, _aq[3].copy(chest).multiply(u.quaternion), V[o + 4], V[o + 5], V[o + 6], V[o]); }
+}
 function tickMixer(a, dt, vis) {
   const st = a.cur && strideOf(a); if (st) { const run = /run/.test(a.name), slow = run && !recRun(a); a.cur.timeScale = Math.max(.15, Math.min((run ? 1.25 : 1.45) * (G.simSpeed ? G.simSpeed() : 1), (a.spd / st) * (slow ? .85 : 1))); }   /* 3D.197 the survivors' run is a recording of a real run: it plays at its true pace, with no 85% slow-down (that was for the old hand-made run, and still is for the zombies') */   /* the caps grow with the 2x/3x game speed so nobody skates */   /* 3D.123 owner: the run played too fast; it now plays at 85% and no clip is pushed past 1.25x (run) or 1.45x (walk) */   /* 3D.57: slow walkers step slowly instead of skating (min was .35) */   /* 3D.45 audit: at 2x-3x game speed the old cap of 3 left the feet skating (the 'sliding' the owner saw) */
   a.acc += dt; _sph.center.set(a.o.position.x, .6, a.o.position.z);
   const seen = _fr.intersectsSphere(_sph), every = !seen ? .25 : (a.lite && zCount > 40 ? (TEX_CAP && zCount > 150 ? 1 / 15 : 1 / 30) : 0);   /* 3D.596 (owner, 20 Dec, of the 300 and 500 hordes: "it still has a little lack"): on a touch screen, with more than 150 about, the plain zombies step their animation 15 times a second */
-  if (a.acc >= every) { a.mixer.update(a.acc); a.hands(); a.acc = 0; }
+  if (a.acc >= every) { const at = a.acc; actOff(a); a.mixer.update(at); a.hands(); if (a.actS) actPut(a, at); a.acc = 0; }
   const cs = seen && a.cur && CLIP_SFX[a.name]; if (cs) { const d = a.cur.getClip().duration, ph = d ? (a.cur.time % d) / d : 0; if (a.sfxPh != null && a.sfxPh < cs[0] && ph >= cs[0] && window.SND) SND.play(cs[1]); a.sfxPh = ph; } else a.sfxPh = null;   /* 3D.57 the axe and hammer sound when the tool lands */
 }
 /* 3D.58 animation tracker: for each survivor, compares how fast the body really moves (over the last .3 s) with what the
@@ -3836,7 +4236,6 @@ const CLIP_SFX = { work_chop: [.55, 'chop'], work_hammer: [.45, 'hammer'] };
 // (1) depth jumps: every silhouette against what is behind it, and (2) normal breaks: roof/wall corners, box edges, folds.
 // Lines are a fixed width on screen (no wobble), dark cocoa, and fade a little with distance so far crowds stay readable.
 // The old inverted-hull outlines are hidden while ink is on, so edges are not doubled. Toggle: the pen button, ?ink=0/1.
-let INK = (() => { const q = new URLSearchParams(location.search).get('ink'); if (q === '0' || q === '1') return q === '1'; try { return localStorage.getItem('zh3d_ink') !== '0'; } catch (e) { return true; } })();
 let inkRT = null, nrmRT = null;
 const inkCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), inkScene = new THREE.Scene();
 const nrmMat = new THREE.MeshNormalMaterial();
@@ -3887,8 +4286,8 @@ inkScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), inkMat));
 const _db = new THREE.Vector2();
 let hullsShown = true, nrmSkip = [], nrmSkipT = 0;
 function showHulls(v, force) { if (hullsShown === v && !force) return; hullsShown = v; scene.traverse((o) => { if (o.userData.hull) o.visible = v; }); }
-function nrmSkipList() {   // things that must not go into the normals pass: sprites, particles, lines, see-through and cut-out leaves
-  const l = []; scene.traverse((o) => { if (!o.visible) return; const m = o.material; if (o.userData.noInk || o.isSprite || o.isPoints || o.isLine || (m && (m.transparent || m.alphaTest > 0 || (Array.isArray(m) && m.some((x) => x.transparent))))) l.push(o); }); return l;
+function nrmSkipList() {   LOD.geos.clear();   // things that must not go into the normals pass: sprites, particles, lines, see-through and cut-out leaves
+  const l = []; scene.traverse((o) => { if (!o.visible) return; if (o.isSkinnedMesh) lodSee(o); const m = o.material; if (o.userData.noInk || o.isSprite || o.isPoints || o.isLine || (m && (m.transparent || m.alphaTest > 0 || (Array.isArray(m) && m.some((x) => x.transparent))))) l.push(o); }); return l;
 }
 /* speed study: a horde is mostly off the screen, and three.js still re-derived every off-screen walker's ~100 bone and part matrices each pass
    (its outfit parts are never culled, so they were drawn too). For the frame's render only, a walker whose whole body (it reaches at most
@@ -3897,9 +4296,65 @@ function nrmSkipList() {   // things that must not go into the normals pass: spr
    bones the first time it is back in view, as for any part that turns visible. */
 const offHid = [], _ofr = new THREE.Frustum(), _osph = new THREE.Sphere(new THREE.Vector3(), 1), _opm = new THREE.Matrix4();
 function hideOff() {
-  offHid.length = 0; if (!SPEED.on || renderer.shadowMap.needsUpdate || !zeds.size) return;
+  offHid.length = 0; if (!SPEED.on || renderer.shadowMap.needsUpdate) return;   /* people too since 24 Dec: their beam, shadow and cart are things of their own and stay */
   cam.updateMatrixWorld(); _ofr.setFromProjectionMatrix(_opm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-  for (const a of zeds.values()) { const o = a.o; if (!o.visible || o.parent !== scene) continue; const s = Math.max(o.scale.x, o.scale.y, o.scale.z); _osph.center.set(o.position.x, o.position.y + s, o.position.z); _osph.radius = 1.6 * s + .3; if (!_ofr.intersectsSphere(_osph)) { o.visible = false; offHid.push(o); } }
+  for (const set of [zeds, people]) for (const a of set.values()) { const o = a.o; if (!o.visible || o.parent !== scene) continue; const s = Math.max(o.scale.x, o.scale.y, o.scale.z); _osph.center.set(o.position.x, o.position.y + s, o.position.z); _osph.radius = 1.6 * s + .3; if (!_ofr.intersectsSphere(_osph)) { o.visible = false; offHid.push(o); } }
+}
+/* FEWER FACES AT NORMAL ZOOM (speed on phones, 24 Dec). A survivor is 39,000 triangles, an outfit or a head 16,000, a zombie 20,000, and at normal zoom each stands
+   some 50 pixels tall. While the town is drawn, every body uses a shorter list of the same model's triangles, one that moves no edge by more than a fifth of a
+   screen pixel at the present zoom (meshoptimizer's simplifier; the points, bones and picture are the model's own). Zoomed in, the full model is back. Pictures
+   (portraits, items, cards) always use the full model: the short list is only in place between lodOn and lodOff. ?lod=0 turns it off. */
+const LOD = { S: null, on: SPEED.on && !/[?&]lod=0/.test(location.search), ERR: [.0045, .0018], PX: .2, geos: new Set(), used: [] };
+if (LOD.on) import('three/addons/libs/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; if (m.MeshoptSimplifier.supported) LOD.S = m.MeshoptSimplifier; }).catch((e) => console.warn('fewer faces: off', e));
+function lodSee(o) { const g = o.isSkinnedMesh && o.geometry; if (g && g.index && g.index.count > 6000 && g.attributes.normal && g.attributes.uv && !g.groups.length) { LOD.geos.add(g); if (!g.userData.lodSc) g.userData.lodSc = Math.max(1, o.matrixWorld.getMaxScaleOnAxis()); } }   /* (a boss is drawn bigger than his model) */
+const lodLevel = () => { const k = (cam.top - cam.bottom) > 0 ? size[1] / (cam.top - cam.bottom) * dpr : 1e9; return LOD.ERR.findIndex((e) => e * k <= LOD.PX); };   /* 0 the shortest list, 1 the middle one, -1 the full model */
+function lodOn() {
+  if (!LOD.S || LOD.used.length) return; const L = lodLevel(); if (L < 0) return;
+  for (const g of LOD.geos) { const l = g.userData.lod, ix = l && (l[L] || l[1]); if (ix) { LOD.used.push(g, g.index); g.index = ix; } }
+}
+function lodOff() { for (let i = 0; i < LOD.used.length; i += 2) LOD.used[i].index = LOD.used[i + 1]; LOD.used.length = 0; }
+function lodStep() {   /* makes one list that is still missing; false when there is none */
+  if (!LOD.S) return false; const L = lodLevel(); if (L < 0) return false;
+  for (const g of LOD.geos) { const l = g.userData.lod || (g.userData.lod = [null, null]); if (l[L]) continue; try { l[L] = lodMake(g, LOD.ERR[L]); } catch (e) { console.warn('fewer faces', e); l[L] = g.index; } return true; }
+  return false;
+}
+/* WORK FOR A QUIET MOMENT (speed on phones, 24 Dec): the lists above, then the pictures that People and Build show (30 faces and 55 buildings, all drawn at the
+   first open, froze a phone for half a second). While the lock screen, a menu or a card stops the town, they are made one at a time. A tap always comes first: nothing
+   is made until 0.7 s after the last touch, key or scroll, nor while the graphics card still has a frame to finish (reading a picture back would wait for all of it),
+   and after each piece the page is left free for eight times as long as the piece took. While the town runs, only a list, and at most four a second. */
+const QUIET = { t: 0, i: 0, b: 0, on: SPEED.on, keys: null, touch: -1e9, rest: 0, timer: 0, sync: null, split: false, half: null };
+if (QUIET.on) for (const k of ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel', 'scroll', 'keydown', 'input', 'change']) window.addEventListener(k, () => { QUIET.touch = performance.now(); }, { capture: true, passive: true });
+const PROPS = ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'road', 'post', 'outpost', 'trap:decoy', 'trap:log', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine'];
+function quietPic() {   /* one picture; false when all are there */
+  const Z = window.ZH, L = G.S.sv, app = document.getElementById('app'); if (!Z || G.S.sh || G.S.cut || (app && app.classList.contains('titleMode'))) return false;   /* (not on the title: opening a town loads the page anew, and the pictures would be lost) */
+  if (!(Z.OPTS && Z.OPTS.pics === false)) for (let k = 0; k < L.length; k++) { const s = L[QUIET.i++ % L.length]; if (!personHas(s)) continue; const n = portraits.size; portraitOf(s); if (QUIET.half || portraits.size > n) return true; }
+  if (!QUIET.keys) QUIET.keys = PROPS.concat(Object.keys(G.DEFS).filter((k) => !G.DEFS[k].hidden));
+  while (QUIET.b < QUIET.keys.length) { const k = QUIET.keys[QUIET.b++], n = bthumbs.size; if (G.DEFS[k]) buildingThumb(k); else propThumb(k); if (QUIET.half || bthumbs.size > n) return true; }
+  return false;
+}
+const quietStill = () => !document.hidden && ((G.paused && G.paused()) || !!(window.ZH && ZH.menuPaused && ZH.menuPaused()));
+function quietWork(now) {   /* after every frame */
+  if (!QUIET.on) return;
+  if (!quietStill()) { if (!document.hidden && now - QUIET.t >= 250) { QUIET.t = now; lodStep(); raidSoon(now); } return; }
+  const gl = renderer.getContext(); if (gl.fenceSync) { if (QUIET.sync) gl.deleteSync(QUIET.sync); QUIET.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+  if (!QUIET.timer) quietLater(50);
+}
+function quietLater(ms) { QUIET.timer = setTimeout(quietPiece, ms); }
+function quietPiece() {
+  QUIET.timer = 0; if (!QUIET.on || !quietStill()) return;   /* the next frame that stands still starts it again */
+  const t = performance.now(), wait = Math.max(QUIET.rest, QUIET.touch + 700) - t; if (wait > 0) { quietLater(wait); return; }
+  const gl = renderer.getContext(), h = QUIET.half, sy = h ? h.sync : QUIET.sync; if (sy && gl.getSyncParameter(sy, gl.SYNC_STATUS) !== gl.SIGNALED) { quietLater(30); return; }
+  let did = false; try {
+    if (h) { QUIET.half = null; gl.deleteSync(h.sync); did = true; if (h.ok()) h.finish(); else QUIET.b = 0; }   /* (another picture was drawn over it: look through the list again) */
+    else { QUIET.split = true; did = lodStep() || quietPic(); }
+  } catch (e) { console.warn('quiet work', e); QUIET.on = false; QUIET.half = null; return; } finally { QUIET.split = false; }
+  const took = performance.now() - t; QUIET.rest = performance.now() + (did ? Math.max(30, took * 8) : 1000); quietLater(QUIET.rest - performance.now());
+}
+function lodMake(g, err) {
+  const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, n = P.count, pos = new Float32Array(n * 3), at = new Float32Array(n * 5);
+  for (let i = 0; i < n; i++) { pos[i * 3] = P.getX(i); pos[i * 3 + 1] = P.getY(i); pos[i * 3 + 2] = P.getZ(i); at[i * 5] = N.getX(i); at[i * 5 + 1] = N.getY(i); at[i * 5 + 2] = N.getZ(i); at[i * 5 + 3] = U.getX(i); at[i * 5 + 4] = U.getY(i); }
+  const ix = g.index.array, r = LOD.S.simplifyWithAttributes(ix instanceof Uint32Array ? ix : new Uint32Array(ix), pos, 3, at, 5, [.02, .02, .02, .1, .1], null, 0, err / (g.userData.lodSc || 1), ['ErrorAbsolute'])[0];
+  return r.length < g.index.count * .8 ? new THREE.BufferAttribute(n < 65536 ? new Uint16Array(r) : r, 1) : g.index;
 }
 function showOff() { for (const o of offHid) o.visible = true; offHid.length = 0; }
 function renderInk() {
@@ -4548,7 +5003,7 @@ function campProps(H, P) {
   Q.build(g, .03); if (glow.length) { const m = new THREE.Mesh(mergeGeometries(glow), emberMat); g.add(m); }
   return g;
 }
-function campB(b) { return makeBuilding({ type: b.type, x: ZH.SH_AX + b.x, y: ZH.SH_AY + b.y, w: b.bw, h: b.bh, rot: b.rot, burnt: b.dead, wrecked: b.dead }); }
+function campB(b) { return makeBuilding({ type: b.type === 'hq3' ? 'oldfort' : b.type, x: ZH.SH_AX + b.x, y: ZH.SH_AY + b.y, w: b.bw, h: b.bh, rot: b.rot, burnt: b.dead, wrecked: b.dead }); }
 function syncArenaBits(H) {   /* barricades and snares come and go; 3D.276 and the things in the rooms (switches, beds, crates), the floor hazards and the dark */
   const bk = (H.blocks || []).filter((b) => b.hp > 0).map((b) => b.x + ',' + b.y).join('|') + '/' + (H.snares || []).filter((q) => !q.used).length + '/' + shThingsKey(H); if (bk === arena.bitKey) return; arena.bitKey = bk;
   while (arena.bits.children.length) arena.bits.remove(arena.bits.children[0]);
@@ -4582,7 +5037,7 @@ function frame() {
   zCount = G.S.z.length;
   const sp = G.simSpeed ? G.simSpeed() : 1, adt = G.paused && G.paused() ? 0 : dt * sp;
   syncPeople(adt, true); syncZombies(adt, true); syncPets(adt, true); syncGates(adt); swingLogs(performance.now()); syncBlood(adt); syncOrders(); syncMounds(adt, fireT); syncBags(dt); syncCrates(dt); syncSites(dt * (G.simSpeed ? G.simSpeed() : 1)); syncGhost(); syncEdgeGhost(); syncDefGhost(); syncShots(adt); fireT += dt; syncFires(dt, fireT); syncBeacons(fireT); syncEfence(dt); if (NEWFIRE) tickFire2(dt); syncRain(dt); syncSnow(dt);
-  hideOff(); if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } showOff();
+  hideOff(); lodOn(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); } showOff(); quietWork(now);
   frames++; fpsT += dt;
   if (fpsT > 1) { const fps = frames / fpsT, cap = G.fpsCap ? G.fpsCap() : 60; frames = 0; fpsT = 0; fastT = fps > cap * .95 ? fastT + 1 : 0; const nd = fps < cap * .75 ? Math.max(1, dpr - .25) : fastT >= 4 ? Math.min(DPR_MAX, dpr + .125) : dpr; if (nd !== dpr) { dprNext = nd; fastT = 0; } window.ZH3D.fps = fps; }   /* 3D.347: the bars are a share of the frame cap (were 57 and 45 of 60), so at 30 a second it does not drop the picture for nothing. 3D.133 owner: 'a black flash every now and then'. Changing the resolution right after drawing cleared the picture for one frame, and it stepped up and down about once a second. Now it changes before the next frame is drawn, and only steps up after four good seconds */
 }
@@ -4624,10 +5079,24 @@ function inkEdge(d, W, H, r) {   // a dark outline r px wide just outside the op
     for (let k = 0; k < off.length; k += 2) { const xx = x + off[k], yy = y + off[k + 1]; if (xx >= 0 && xx < W && yy >= 0 && yy < H) m[yy * W + xx] = 1; } }
   for (let i = 0; i < n; i++) if (m[i] && !a[i]) { d[i * 4] = 0x22; d[i * 4 + 1] = 0x16; d[i * 4 + 2] = 0x0f; d[i * 4 + 3] = 255; }
 }
-function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a transparent PNG of the survivor in a pose
+function levelHead(a) {   /* a picture is taken from the front, not from above like the town: take back most of the lift headUp gave the head */
+  const up = (LOOK_AHEAD[a.name] || 0) - 4, h = up > 0 && !a.zed && boneOf(a, 'head'), q0 = h && h.quaternion.clone(); if (!h) return () => {}; a.o.updateMatrixWorld(true);
+  const P = h.parent.getWorldQuaternion(new THREE.Quaternion()); h.quaternion.premultiply(P.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0).applyQuaternion(a.o.quaternion), up * Math.PI / 180)).multiply(P));
+  return () => h.quaternion.copy(q0);   /* put it back before the next pose: the mixer does not write a value that has not changed */
+}
+const lateShots = new WeakMap();   /* a person -> their waiting pictures, so that a page drawn again uses the same one */
+function snapActor(s, o) {   /* the wardrobe: a picture of someone whose head or clothes are not in yet is taken plain, not kept, and taken again when they are in */
+  if (o.zt || !ready || !MALE || personHas(s)) return snapActor0(s, o);
+  const s1 = { ...s, eq: { ...s.eq } }, id = o.key + '|' + s.job + '|' + JSON.stringify(s.eq || 0), L = lateShots.get(s) || (lateShots.set(s, {}), lateShots.get(s)); if (L[id] && wardPics.has(L[id])) return L[id];
+  const headWait = () => { const k = s1.id ? headOf(s1) : null; return s1.id ? !!k && wardWait('h', k) : gearWait(s1.eq.armor, false); }, plain = () => snapActor0({ ...s1, eq: { ...s1.eq, armor: null } }, o, true);
+  let empty = headWait();   /* not with a wrong face while the head is on its way: an empty picture. Only when it could not be fetched, the plain face stands in until it can */
+  const again = (u1) => { if (personHas(s1)) return snapActor0(s1, o); if (!empty || headWait()) return u1; empty = false; const u = plain(); return u ? (L[id] = wardMark(u, again)) : u1; };
+  const u = empty ? NO_PIC : plain(); return u && (L[id] = wardMark(u, again));
+}
+function snapActor0(s, o, standIn) {   // o: { clip, t, half, dy, yaw, W, H, key }: a transparent PNG of the survivor in a pose
   if (!ready || !MALE) return null;
   const wid = s.eq && s.eq.weapon, model = o.noWeapon ? null : wid ? WMODEL[wid] || 'bat' : null, cls = model ? WCLASS[model] : null;
-  const arm = !!(s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !hasOutfit(s.eq.armor, !!(s.id && isFemale(s)))), lk = s.id ? look2(s) : { sk: 0, hr: 0, hs: 0 }, key = o.zt ? 'z|' + o.key : [o.key, s.job, model, arm ? 1 : 0, (s.eq && s.eq.head) || '', (s.eq && s.eq.armor) || '', (s.eq && s.eq.acc) || '', o.face || '', lk.sk, lk.hr, lk.hs, s.id && isFemale(s) ? 'f' : 'm', s.id && headOf(s) || ''].join('|');
+  const arm = !!(s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !hasOutfit(s.eq.armor, !!(s.id && isFemale(s)))), lk = s.id ? look2(s) : { sk: 0, hr: 0, hs: 0 }, key = o.zt ? 'z|' + o.key : [o.key, s.job, model, arm ? 1 : 0, (s.eq && s.eq.head) || '', (s.eq && s.eq.armor) || '', (s.eq && s.eq.acc) || '', o.face || '', lk.sk, lk.hr, lk.hs, s.id && isFemale(s) ? 'f' : 'm', s.id && headOf(s) || '', s.eq && s.eq.armor ? '' : ownClothes(s)].join('|');
   if (portraits.has(key)) return portraits.get(key);
   if (o.zt && MALE.v2 && (ZVAR[o.zt] || [o.zt]).some((k) => ZMODEL[k]) && !(ZVAR[o.zt] || [o.zt]).some((k) => ZSRC[k])) { for (const k of ZVAR[o.zt] || [o.zt]) zLoad(k); return null; }   /* 3D.571 owner, 17 Dec: "the mutant zombie card is still using the old zombie from long ago": until a zombie's own model has loaded there is no picture (the caller redraws it once the file is in), never the old repainted survivor */
   const zStandIn = !!o.zt && !(ZVAR[o.zt] || [o.zt]).some((k) => ZSRC[k]);   /* 3D.179 bug A7: a picture taken with the stand-in model is not kept, so the real one replaces it once its file has loaded */
@@ -4636,7 +5105,7 @@ function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a tran
     pRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!pRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; pRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
   const R = pRig.rts[rk], a = o.zt ? ((MALE.v2 && (zombieOwn(o.zt) || zombieV2(o.zt, false, 0))) || zStandBy(o.zt, 0)) : (s.id && MALE.v2 && FEMALE3D && isFemale(s) ? newPerson(s) : new Actor(MALE, jobMaterial(s.job, o.face || 'neutral', s.id ? lookOf(s) : null), false, null)); if (!o.zt && s.id) founderHead(a, s); if (!o.zt) { const hid = s.eq && s.eq.head, shape = hid && G.ITEMS[hid] && G.ITEMS[hid].shape; addHat(a, shape ? HAT_SHAPE[shape] : s.job, !!shape); } if (!o.zt && !o.plain) { setClothing(a, s); setAccessory(a, s.eq && s.eq.acc); setHair(a, s); }   /* 3D.28: the equipped hat shows in the picture */ scene.remove(a.o); scene.remove(a.sh); pRig.sc.add(a.o);
-  if (o.nem) nemLook(a, o.nem); a.setWeapon(o.zt ? null : model); a.setArmor(o.zt ? false : arm); a.play(o.clip ? o.clip(cls) : cls === 'gun' ? 'gun_hold_idle' : cls ? 'melee_hold_idle' : 'idle'); a.mixer.update(o.t ?? .35); a.hands(); a.o.rotation.y = o.yaw ?? -.5; if (o.bend) { const B = {}; a.o.traverse((n) => { if (n.isBone) B[n.name] = n; }); o.bend(B); } a.o.updateMatrixWorld(true);
+  if (o.nem) nemLook(a, o.nem); a.setWeapon(o.zt ? null : model); a.setArmor(o.zt ? false : arm); a.play(o.clip ? o.clip(cls) : cls === 'gun' ? 'gun_hold_idle' : cls ? 'melee_hold_idle' : 'idle'); a.mixer.update(o.t ?? .35); levelHead(a); a.hands(); a.o.rotation.y = o.yaw ?? -.5; if (o.bend) { const B = {}; a.o.traverse((n) => { if (n.isBone) B[n.name] = n; }); o.bend(B); } a.o.updateMatrixWorld(true);
   let head = null; a.o.traverse((n) => { if (n.isBone && n.name === 'head') head = n; }); const hp = new THREE.Vector3(); head.getWorldPosition(hp);
   const c = pRig.cam, hh = o.half, hw = hh * W / H, tgt = new THREE.Vector3(0, o.dy === undefined ? hp.y - .03 + (a.fhKey ? .035 : 0) : o.dy, 0);   /* 3D.534 a founder's head sits 3.5 cm higher: the portrait frames the face as before */ if (o.dy === undefined) { tgt.x = hp.x; tgt.z = hp.z; }
   c.left = -hw; c.right = hw; c.top = hh; c.bottom = -hh; c.updateProjectionMatrix(); c.position.copy(tgt).add(new THREE.Vector3(0, o.elev ?? .25, 5)); c.lookAt(tgt);
@@ -4645,11 +5114,16 @@ function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a tran
     const inv = c.matrixWorldInverse; let mx = 0, my = 0; for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const v = new THREE.Vector3(x, y, z).applyMatrix4(inv); mx = Math.max(mx, Math.abs(v.x)); my = Math.max(my, Math.abs(v.y)); }
     const h2 = Math.max(my, mx * H / W) * o.fit, w2 = h2 * W / H; c.left = -w2; c.right = w2; c.top = h2; c.bottom = -h2; c.updateProjectionMatrix(); }
   const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
-  renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
+  renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c);
   renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o);
-  const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+  return pictureOf(R, () => {   /* (at once, or in two steps in a quiet moment) */
+  renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf); const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
   if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96)));   // the hull is off on the #v2 models: draw a clean outline around the figure
-  g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); if (!zStandIn) portraits.set(key, url); return url;
+  g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); if (!zStandIn && !standIn) portraits.set(key, url); return url; });
+}
+function pictureOf(R, finish) {   /* a picture just drawn into R: read back and made at once, or (in a quiet moment) left for quietPiece to collect when the graphics card has finished it, so that nothing waits */
+  R.n = (R.n || 0) + 1; const gl = renderer.getContext(); if (!QUIET.split || !gl.fenceSync) return finish();
+  const n = R.n; QUIET.half = { sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), ok: () => R.n === n, finish }; gl.flush(); return null;
 }
 let snapInfo = null;
 function snapSeq(s, o) {   // 3D.94 gear board: like snapActor but builds the survivor once and renders a list of poses o.frames = [[clip, t], ...] -> data URLs
@@ -4663,11 +5137,11 @@ function snapSeq(s, o) {   // 3D.94 gear board: like snapActor but builds the su
   const c = pRig.cam, hh = o.half || .8, hw = hh * W / H, tgt = new THREE.Vector3(0, o.dy ?? .75, 0); c.left = -hw; c.right = hw; c.top = hh; c.bottom = -hh; c.updateProjectionMatrix(); c.position.copy(tgt).add(new THREE.Vector3(0, .25, 5)); c.lookAt(tgt);
   const out = [], info = { stats: handStats(a), frames: [] }; snapInfo = info; const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha(), g2 = R.cv.getContext('2d'), row = W * 4;
   for (const [clip, t] of o.frames) {
-    a.play(clip, false, true); if (a.cur) { a.cur.time = 0; } a.mixer.update(0); if (a.cur) a.cur.time = t; a.mixer.update(0); a.hands(); a.o.updateMatrixWorld(true);
+    a.play(clip, false, true); if (a.cur) { a.cur.time = 0; } a.mixer.update(0); if (a.cur) a.cur.time = t; a.mixer.update(0); const back = levelHead(a); a.hands(); a.o.updateMatrixWorld(true);
     { c.updateMatrixWorld(true); const fr = {}; for (const sd of ['L', 'R']) { const b1 = boneOf(a, 'hand' + sd), b2 = boneOf(a, 'fingers' + sd); if (!b1) continue; const w = b1.getWorldPosition(new THREE.Vector3()); if (b2) w.lerp(b2.getWorldPosition(new THREE.Vector3()), .5); w.project(c); fr[sd] = { x: (w.x + 1) / 2 * W, y: (1 - w.y) / 2 * H }; const fa = boneOf(a, 'forearm' + sd); if (fa) { const q = fa.getWorldPosition(new THREE.Vector3()).project(c); fr[sd + 'f'] = { x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H }; } } { const hb = boneOf(a, 'head'); if (hb) { const w = hb.getWorldPosition(new THREE.Vector3()), q = w.clone().project(c); fr.hd = { x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H, wy: w.y }; if (a.fhKey) { const f = headFit(a), k = new THREE.Vector3(w.x + .05, HEADS[a.fhKey].brow - .05, f.front - .02).project(c); fr.ck = { x: (k.x + 1) / 2 * W, y: (1 - k.y) / 2 * H }; } } } info.frames.push(fr); }   /* 3D.521 test hook: where each hand is in the picture; 3D.525 and the head bone (picture position, height) */
     renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
     const im = g2.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
-    if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96))); g2.putImageData(im, 0, 0); out.push(R.cv.toDataURL('image/png')); }
+    if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96))); g2.putImageData(im, 0, 0); out.push(R.cv.toDataURL('image/png')); back(); }
   renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o);
   return out;
 }
@@ -4678,6 +5152,8 @@ let iRig = null; const iShots = new Map();
 function snapItem(id, o = {}) {
   const it = G.ITEMS[id]; if (!ready || !MALE || !it) return null; const W = o.W || 256, H = o.H || 256, yaw = o.yaw ?? -.6, key = id + '|' + W + 'x' + H + '|' + yaw.toFixed(3) + '|' + (o.ink ? 1 : 0) + '|' + (o.roll ?? '');
   if (iShots.has(key)) return iShots.get(key);
+  if (it.slot === 'head' && CHAR_V2 && !wardHas('h', 'nm4')) return wardMark(NO_PIC, (u1) => (!wardHas('h', 'nm4') ? u1 : snapItem(id, o)));   /* a hat is made for a real head: it waits for the one that shows it */
+  if (it.slot === 'armor' && !gearHas(id, false)) return wardMark(NO_PIC, (u1) => (!gearHas(id, false) ? u1 : snapItem(id, o)));   /* the wardrobe: an empty picture until the clothes are in */
   if (!iRig) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x55606a, 1.25)); const kl = new THREE.DirectionalLight(0xfff0d8, 2.0); kl.position.set(1.6, 2.6, 2.4); sc.add(kl); const rl = new THREE.DirectionalLight(0x9fc8ff, .9); rl.position.set(-2.2, 1.2, -2.0); sc.add(rl);
     iRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!iRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; iRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
@@ -4686,7 +5162,7 @@ function snapItem(id, o = {}) {
   let keep = [];
   try {
     if (it.slot === 'weapon') { const m = WMODEL[id]; if (m) { a.setWeapon(m); if (a.w[m]) keep = [a.w[m]]; } }
-    else if (it.slot === 'head') { const sh = it.shape && HAT_SHAPE[it.shape]; if (sh) { addHat(a, sh, true); if (a.hat) keep = [a.hat]; } }
+    else if (it.slot === 'head') { founderHead(a, { id: 9e6, name: 'Finn', headK: 'nm4' }); const sh = it.shape && HAT_SHAPE[it.shape]; if (sh) { addHat(a, sh, true); if (a.hat) keep = [a.hat]; } }
     else if (it.slot === 'acc') { setAccessory(a, id); keep = (a.accParts || []).slice(); }
     else if (it.slot === 'armor') { setClothing(a, s); if (a.arm3d) keep = [a.arm3d]; else if (a.outfit) keep = [a.outfit]; else if ((it.def || 0) >= 7 && !outfitOf(a, s.eq.armor)) { a.setArmor(true); keep = a.arm.slice(); } }
   } catch (e) { keep = []; }
@@ -4718,13 +5194,13 @@ function buildingThumb(type, W = 208, H = 156) {
   if (!pRig) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a44, 1.35)); const kl = new THREE.DirectionalLight(0xfff0d8, 1.7); kl.position.set(1.4, 2.2, 2.6); sc.add(kl); pRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!pRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; pRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
   const g = makeBuilding({ type, x: 0, y: 0, w: D.w, h: D.h, rot: 0 }); g.position.set(0, 0, 0); g.updateMatrixWorld(true);
-  const url = thumbOf(g, W, H); bthumbs.set(key, url); return url;
+  return thumbOf(g, W, H, (url) => bthumbs.set(key, url));
 }
 function buildingView(type, W, H, ang = 0) {   /* the Building test page (owner, 18 Dec): one building, big, turned by ang round its middle */
   const D = G.DEFS[type]; if (!ready || !D) return null; const g = makeBuilding({ type, x: 0, y: 0, w: D.w, h: D.h, rot: 0 }); g.position.set(0, 0, 0);
   const outer = new THREE.Group(); outer.add(g); outer.rotation.y = ang; return thumbOf(outer, W, H);
 }
-function thumbOf(g, W, H) {   // a transparent, inked three-quarter picture of any group (Build menu cards)
+function thumbOf(g, W, H, keep) {   // a transparent, inked three-quarter picture of any group (Build menu cards)
   if (!pRig) { const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4dc, 0x6a5a44, 1.35)); const kl = new THREE.DirectionalLight(0xfff0d8, 1.7); kl.position.set(1.4, 2.2, 2.6); sc.add(kl); pRig = { sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50), rts: {} }; }
   const rk = W + 'x' + H; if (!pRig.rts[rk]) { const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace; pRig.rts[rk] = { rt, buf: new Uint8Array(W * H * 4), cv: Object.assign(document.createElement('canvas'), { width: W, height: H }) }; }
   const R = pRig.rts[rk]; g.updateMatrixWorld(true);
@@ -4734,10 +5210,11 @@ function thumbOf(g, W, H) {   // a transparent, inked three-quarter picture of a
   for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const v = new THREE.Vector3(x, y, z).applyMatrix4(inv); mx = Math.max(mx, Math.abs(v.x)); my = Math.max(my, Math.abs(v.y)); }
   const hh = Math.max(my, mx * H / W) * 1.08 + .05, hw = hh * W / H; c.left = -hw; c.right = hw; c.top = hh; c.bottom = -hh; c.updateProjectionMatrix();
   pRig.sc.add(g); const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
-  renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
+  renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c);
   renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(g);   // (geometry is not freed: the tent / house GLB clones share theirs with the map)
-  const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
-  inkEdge(im.data, W, H, Math.max(2, Math.round(W / 90))); g2.putImageData(im, 0, 0); return R.cv.toDataURL('image/png');
+  return pictureOf(R, () => {
+  renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf); const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
+  inkEdge(im.data, W, H, Math.max(2, Math.round(W / 90))); g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); if (keep) keep(url); return url; });
 }
 // 3D.103 Build menu pictures for the things that are not buildings: walls (a short run), the gate, roads, the guard post and traps
 function propThumb(k, W = 208, H = 156) {
@@ -4754,7 +5231,7 @@ function propThumb(k, W = 208, H = 156) {
   else if (k === 'outpost') { lineWalls(P, [0, 1, 2].map((x) => ({ s: 'h', x, y: 0, type: 'metal', hp: 1, max: 1 }))); outpostPiece(P, { s: 'h', x: 1, y: 0, side: 1 }, 0, POST_COL.night); }
   else if (k.startsWith('trap:')) trapPiece(P, { type: k.slice(5), x: 3, y: 5, ch: 1 }, 0, 0, 0);
   else return null;
-  P.build(g, .03, false); const url = thumbOf(g, W, H); bthumbs.set(key, url); return url;
+  P.build(g, .03, false); return thumbOf(g, W, H, (url) => bthumbs.set(key, url));
 }
 // People page: framed from the hair down to the chest, turned so the weapon hand is away from the face
 const portraitOf = (s) => snapActor(s, { key: 'bust', half: .46 });
@@ -4779,12 +5256,15 @@ const zombieFigure = (zt, k = 0, run = false, nem = 0) => snapActor({}, { zt, ne
 // 3D.102 Field Note picture of a new zombie: the game's own iso angle (from above, three-quarter turn), standing in the middle of the card
 const zombieIso = (zt) => snapActor({}, { zt, key: 'ziso_' + zt, clip: () => zClipOf(zt, false), t: .18, yaw: -.62, elev: 2.9, half: 1, fit: .86, W: 256, H: 256 });
 /* 3D.178 bug A5: the "New: Raiders" note showed a walker. A raider is a person: drawn in the Toll Kings' kit (red bandana, black vest; owner's pick, 16 Nov) with a bat, from the same angle as the zombie pictures. Until the kit model has loaded, the plain drifter the game draws for a raider with no faction. */
-const raiderIso = (wpn) => { wpn = WMODEL[wpn] ? wpn : 'bat';   /* 3D.187: the weapon of the raider that came (a bat when none is known) */ const kit = !!ARMOR3D.toll, o = { key: (kit ? 'riso_toll_' : 'riso_') + wpn, t: .18, yaw: -.62, elev: 2.9, half: 1, fit: .86, W: 256, H: 256 }; return kit ? snapActor({ job: 'Raider', eq: { weapon: wpn, armor: 'toll' } }, o) : snapActor({ job: 'Raider', eq: { weapon: wpn } }, { ...o, plain: 1 }); };
+const raiderIso = (wpn) => { wpn = WMODEL[wpn] ? wpn : 'bat';   /* 3D.187: the weapon of the raider that came (a bat when none is known) */ const kit = gearWait('toll', false) || !!ARMOR3D.toll, o = { key: (kit ? 'riso_toll_' : 'riso_') + wpn, t: .18, yaw: -.62, elev: 2.9, half: 1, fit: .86, W: 256, H: 256 }; return kit ? snapActor({ job: 'Raider', eq: { weapon: wpn, armor: 'toll' } }, o) : snapActor({ job: 'Raider', eq: { weapon: wpn } }, { ...o, plain: 1 }); };
 function townShot(w) {   /* 3D.408: a small picture of the town as it is now, for the lock screen's wallpaper (the HUD is not in the canvas) */
-  try { w = w || 240; hideOff(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { showOff(); } const src = renderer.domElement; if (!src.width) return null;
+  try { w = w || 240; hideOff(); lodOn(); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); showOff(); } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', 0.62); } catch (e) { return null; }
 }
-window.ZH3D = { gates: () => gateList.map((o) => ({ s: o.v ? 'v' : 'h', x: o.x, y: o.y, a: o.m.a, leaves: o.leaves.map((l) => l.g.rotation.y) })),   /* tools/qa/gate_swing_check.js: a > 0 is swung towards +x or +y */ efence: () => ({ shown: !!(efMesh && efMesh.visible), pieces: new Set(efPcs.map((p) => p.o)).size, meshes: scene.children.filter((o) => o.material === efMat).length, flashing: efMesh ? new Set(efPcs.filter((p) => EF_U.uT.value - efMesh.geometry.attributes.aZap.array[p.at] < .7).map((p) => p.o)).size : 0 }),   /* 22 Dec: tools/qa/efence_look_check.js */ actorOf: (o) => zeds.get(o) || people.get(o) || null, petShown: (s) => pets.has(s), petActor: (s) => pets.get(s) || null,   /* 21 Dec: the 3D pet dog (the 2D one is skipped for it) */   /* overnight 20 Dec: test hook, a zombie's or a person's 3D body (the polish check measures the bosses' height) */ headBrow: (k) => HEADS[k] && HEADS[k].brow, blood: () => { const by = bloodSets.map((st) => st.list.length); return { n: bloodN, by, drying: bloodSets.reduce((t, st) => t + st.list.filter((b) => b.dry !== null).length, 0), shown: bloodSets[0].m.visible, gore: SURF_U.uGore.value }; }, bloodPut: (x, y, k, s) => bloodPut(x, y, k, s), rt: () => lieClock, lying: () => ({ n: lying.length, sinking: sinking.length, dying: dead.size, frozen: lying.filter((a) => a.parts.length).length, pile: pileActs.length, cart: cartN, fire: !!(pileG && pileG.userData.f2) }), info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), zPin: (z, clip, t) => { const a = zeds.get(z); if (!a) return false; a.pin = clip ? { c: clip, t } : null; return true; }, sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, speed: SPEED, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => ARMOR3D_DONE || !CHAR_V2, wModel: (id) => WMODEL[id] || null, pickBuilding, bossModel, zWhen: (zt) => Promise.all((ZVAR[zt] || [zt]).filter((k) => ZMODEL[k]).map((k) => zLoad(k) || Promise.resolve())), zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, bview: buildingView, bbox: () => [...bGroups].map(([b, v]) => { const bb = new THREE.Box3().setFromObject(v.g); return { t: b.type, w: b.w, h: b.h, x0: bb.min.x - b.x * T, x1: bb.max.x - (b.x + b.w) * T, z0: bb.min.z - b.y * T, z1: bb.max.z - (b.y + b.h) * T, top: bb.max.y }; }), snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
+window.ZH3D = { lod: LOD, lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
+  makeBuilding,   /* tools/qa/bad_signal_check.js */
+  roadAt: (x, y) => { const t = RU.uRoad.value; if (!t) return false; const i = Math.floor((x - RU.uRO.value.x) * ROAD_SD), j = Math.floor((y - RU.uRO.value.y) * ROAD_SD), w = t.image.width; return i >= 0 && j >= 0 && i < w && j < t.image.height && t.image.data[j * w + i] < 128; },   /* tools/qa/road_check.js: is this point drawn as road */
+  gates: () => gateList.map((o) => ({ s: o.v ? 'v' : 'h', x: o.x, y: o.y, a: o.m.a, leaves: o.leaves.map((l) => l.g.rotation.y) })),   /* tools/qa/gate_swing_check.js: a > 0 is swung towards +x or +y */ efence: () => ({ shown: !!(efMesh && efMesh.visible), pieces: new Set(efPcs.map((p) => p.o)).size, meshes: scene.children.filter((o) => o.material === efMat).length, flashing: efMesh ? new Set(efPcs.filter((p) => EF_U.uT.value - efMesh.geometry.attributes.aZap.array[p.at] < .7).map((p) => p.o)).size : 0 }),   /* 22 Dec: tools/qa/efence_look_check.js */ actorOf: (o) => zeds.get(o) || people.get(o) || null, petShown: (s) => pets.has(s), petActor: (s) => pets.get(s) || null,   /* 21 Dec: the 3D pet dog (the 2D one is skipped for it) */   /* overnight 20 Dec: test hook, a zombie's or a person's 3D body (the polish check measures the bosses' height) */ headBrow: (k) => HEADS[k] && HEADS[k].brow, blood: () => { const by = bloodSets.map((st) => st.list.length); return { n: bloodN, by, drying: bloodSets.reduce((t, st) => t + st.list.filter((b) => b.dry !== null).length, 0), shown: bloodSets[0].m.visible, gore: SURF_U.uGore.value }; }, bloodPut: (x, y, k, s) => bloodPut(x, y, k, s), rt: () => lieClock, lying: () => ({ n: lying.length, sinking: sinking.length, dying: dead.size, frozen: lying.filter((a) => a.parts.length).length, pile: pileActs.length, cart: cartN, fire: !!(pileG && pileG.userData.f2) }), info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), zPin: (z, clip, t) => { const a = zeds.get(z); if (!a) return false; a.pin = clip ? { c: clip, t } : null; return true; }, sceneRef: scene, zSeek: (z, clip, t) => { const a = zeds.get(z); if (!a || !a.acts[clip]) return false; if (a.name !== clip) a.play(clip, true, true); a.cur.paused = false; a.cur.time = t; a.mixer.update(0); a.hands(); a.cur.paused = true; return true; },   /* 3D.540 test hook: hold a zombie at a moment of a clip, for the pictures */ headFitOf: (q) => { const a = people.get(q); return a ? headFit(a) : null; }, renderer, speed: SPEED, townShot, loadProgress: () => ({ ...LP }), zWaitingAny: (zs) => { let w = false; for (const z of zs) if (zWaiting(z)) w = true; for (const s of (G.S && G.S.sv) || []) if (s.hp > 0 && personLate(s)) w = true; return w; },   /* 3D.250 bug A13: the game waits for these before it starts */ failed: false, raiderIso, snapItem, isFem: (q) => isFemale(q), clipNames: () => MALE.animations.map((c) => c.name), dbgBones: () => [MALE, FEMALE3D].map((m) => m && m.body && m.body.skeleton.bones.map((b) => b.name).join(',')), armor3d: (id) => !!ARMOR3D[id] || !!OUTFIT_SRC[id], outfitOf: (q) => { const a = people.get(q); return a ? { arm3d: !!a.arm3d, rigid: !!a.armor, texMean: a.outfit && a.outfit.material.map && a.outfit.material.map.image ? (() => { const im = a.outfit.material.map.image, c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; return [r / n, g / n, b / n]; })() : null, accParts: (a.accParts || []).length, accId: a.accId || null, has: !!a.outfit, bound: !!(a.outfit && a.outfit.skeleton && a.outfit.skeleton.bones.length), bones: a.outfit ? a.outfit.skeleton.bones.length : 0, sameSkel: !!(a.outfit && a.skin[0] && a.outfit.skeleton.bones.every((b) => a.skin[0].skeleton.bones.includes(b))), headOnly: a.skin.some((n) => n.geometry.userData.headOnly), withHands: a.skin.some((n) => n.geometry.userData.withHands), hands: handStats(a), tris: a.skin.map((n) => (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3), mat: a.outfit ? a.outfit.material.type : null } : null; }, armorsReady: () => { if (CHAR_V2 && ready && !ARMOR3D_ASK) ARMOR3D_ASK = wardAll().then(() => { ARMOR3D_DONE = true; }); return ARMOR3D_DONE || !CHAR_V2; }, wardrobe: () => Object.fromEntries(Object.entries(WARD).map(([k, e]) => [k, e.ok ? 1 : e.failed ? -1 : 0])), wModel: (id) => WMODEL[id] || null, pickBuilding, bossModel, zWhen: (zt) => Promise.all((ZVAR[zt] || [zt]).filter((k) => ZMODEL[k]).map((k) => zLoad(k) || Promise.resolve())), zLoad: (k) => zLoad(k), zReady: (k) => !!ZSRC[k], zWorn: (z) => { const a = zeds.get(z); return a && a.src ? a.src.zkey || null : null; }, survivorClips: (fem) => ((fem && FEMALE3D) || MALE).animations.map((c) => ({ name: c.name, dur: c.duration })),   /* 3D.190 */ screenOf: (x, y, h = 0) => { _shv.set(x * T, h, y * T).project(cam); return { x: (_shv.x + 1) / 2, y: (1 - _shv.y) / 2 }; },   /* 3D.200 test hook: where a spot on the ground is on the screen, as shares of its width and height */ pClip: (q) => { const a = people.get(q); return a ? { clip: a.name, rate: a.cur ? a.cur.timeScale : 0, spd: a.spd, st: strideOf(a) || 0, fem: a.src === FEMALE3D } : null; },   /* 3D.189 test hook: the clip a survivor is playing, how fast, and the ground speed */ zClip: (z) => { const a = zeds.get(z); return a ? { clip: a.name, yaw: a.yaw, x: a.o.position.x, z: a.o.position.z, rate: a.cur ? a.cur.timeScale : 0, sc: a.o.scale.y } : null; },   /* 3D.183 test hook */   /* 3D.182 test hook: the model file a zombie is wearing */ zFail: (k) => !!ZFAIL[k], zKeysAll: () => Object.keys(ZMODEL), vehModel, vehShown: () => vehShown, shProject, zombieIso, pthumb: propThumb, track: TRACK, trackPanel, people: () => people, zeds: () => zeds, bthumb: buildingThumb, bview: buildingView, bbox: () => [...bGroups].map(([b, v]) => { const bb = new THREE.Box3().setFromObject(v.g); return { t: b.type, w: b.w, h: b.h, x0: bb.min.x - b.x * T, x1: bb.max.x - (b.x + b.w) * T, z0: bb.min.z - b.y * T, z1: bb.max.z - (b.y + b.h) * T, top: bb.max.y }; }), snap: (s, o) => snapActor(s, o), snapSeq: (s, o) => snapSeq(s, o), snapInfo: () => snapInfo, scene: () => scene, actors: () => [...people.values(), ...zeds.values()], snow: SNOW, portrait: portraitOf, figure: figureOf, zombieFigure, clearPics: () => portraits.clear(), frame, ready: false, fps: 0, setInk: (v) => { INK = !!v; }, inkMat };
 /* test hook for tools/qa/swing_check.js: pose a survivor at moments of a swing (with the corrected or the original arm keys) and give the right hand, head and wind-up moment */
 window.ZH3D.swingSet = (orig) => { for (const v of Object.values((window.ZH_SWINGFIX && window.ZH_SWINGFIX.orig) || {})) v.tr.values.set(orig ? v.o : v.n); };
 window.ZH3D.swingProbe = (s, clip, ts, orig) => {
@@ -4818,6 +5298,7 @@ window.ZH3D.shoulderProbe = (s, clip, n, orig, weapon) => {
 inkButton();
 (async () => {
   const base = 'assets/characters/ai3d_male/realtime/';
+  if (CHAR_V2) { early('assets/characters/ai3d_v2/survivor_m3.glb'); early('assets/characters/ai3d_v2/survivor_f3.glb'); early('assets/characters/ai3d_v2/gear_weapons.glb'); for (const k of Object.keys(FOUNDER_HEAD)) wardLoad('h', k); ZFIRST.forEach((k) => zLoad(k)); } Object.values(BGLB).forEach(early);
   const [m, l, t] = await Promise.all([load(CHAR_V2 ? 'assets/characters/ai3d_v2/survivor_m3.glb' : base + 'male_mid.glb'), load(base + 'male_lite.glb'), load('assets/buildings/ai3d/medic/medical_tent_realtime.glb').catch(() => null)]);
   for (const src of [m, l]) { src.body = null; src.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body') src.body = o; }); if (!src.body) src.scene.traverse((o) => { if (o.isSkinnedMesh && !src.body) src.body = o; }); }
   m.bodyImage = m.body.material.map && m.body.material.map.image;
@@ -4825,14 +5306,14 @@ inkButton();
   MALE = m; LITE = l; MALE.body = m.body; MALE.bodyImage = m.bodyImage; MALE.v2 = CHAR_V2; MALE.m3 = CHAR_V2; if (CHAR_V2) MALE.stride = STRIDE.m3;
   /* 3D.126 the old survivor bases (survivor_v2, survivor_v2_f) and their zombie skins are no longer loaded: every zombie type has its own model */
   if (CHAR_V2) { try { const f = await load('assets/characters/ai3d_v2/survivor_f3.glb'); f.body = null; f.scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body') f.body = o; }); if (!f.body) f.scene.traverse((o) => { if (o.isSkinnedMesh && !f.body) f.body = o; }); toonScene(f.scene, null, true); f.v2 = true; f.m3 = true; f.stride = STRIDE.f3; FEMALE3D = f; } catch (e) { console.warn('female model', e); FEMALE3D = ZFEMALE; } }   /* 3D.124 the owner's original female (rigged like the original male, with finger bones) */
-  if (CHAR_V2) await Promise.all(Object.entries(HEADS).map(async ([k, d]) => { try { const g = await load(d.url); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh && !HEAD_SRC[k]) HEAD_SRC[k] = n; }); if (HEAD_SRC[k]) { if (d.size && d.size !== 1) sizeHead(HEAD_SRC[k], d); toneHead(HEAD_SRC[k]); d.skc = headSkin(HEAD_SRC[k], d.brow); if (d.skc) { const kk = d.fem ? .91 : .97; d.skc = '#' + [1, 3, 5].map((i) => Math.round(parseInt(d.skc.slice(i, i + 2), 16) * kk).toString(16).padStart(2, '0')).join(''); } }   /* the body's skin texels run a little brighter than the head's: calibrated so the arms match the cheeks */ } catch (e) { console.warn('head model', k, e); } }));   /* 3D.523; W319 the newcomer heads too, loaded side by side */
   if (CHAR_V2) await applySwingFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.521 W319 (owner, 14 Dec: "B: out to the side"): the one-handed swing wind-up keeps the right arm out to the side, not folded behind the head */
   if (CHAR_V2) await applyShoulderFix([[MALE, 'm3'], [FEMALE3D, 'f3']]);   /* 3D.535: level shoulders (owner, 15 Dec) */
+  if (CHAR_V2) { try { headLevel([[MALE, 'm3'], [FEMALE3D, 'f3']]); } catch (e) { console.warn('head level', e); } }
   if (CHAR_V2) { try { const gr = await load('assets/characters/ai3d_v2/gear_weapons.glb'); toonScene(gr.scene, null, true); fitGear(gr, [MALE, FEMALE3D]); } catch (e) { console.warn('gear models', e); } }   /* 3D.94 */
-  if (CHAR_V2) for (const id of ['riot', 'foundry', 'toll', 'quar', 'helix', 'green', 'hollow', 'skisuit', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'swatarmor', 'military', 'knight', 'samurai']) { try { const g = await load(`assets/characters/ai3d_v2/armor_${id}_m3.glb`); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) ARMOR3D[id] = n; }); } catch (e) { console.warn('armor model', id, e); } }   /* 3D.96 */ for (const [id, od] of Object.entries(OUTFIT3D)) { try { const g = await load(od.url); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) OUTFIT_SRC[id] = n; }); } catch (e) { console.warn('outfit model', id, e); }
-    if (od.furl && FEMALE3D) try { const g = await load(od.furl); toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh) OUTFIT_SRCF[id] = n; }); } catch (e) { console.warn('female outfit model', id, e); } }   /* 3D.508, 3D.520 */ ARMOR3D_DONE = true;
+  if (CHAR_V2) for (const f of [fatWeapons, headUp]) try { f(); } catch (e) { console.warn('figures', e); }
+  if (CHAR_V2) { for (const s of (G.S && G.S.sv) || []) if (s.hp > 0) personWait(s); await Promise.all(Object.values(WARD).map((e) => e.p)); }   /* the wardrobe: the four founders' heads, and what the town's people wear */
   const il = new THREE.ImageLoader();
-  await Promise.all(['angry', 'hurt', 'ko', 'happy'].map((e) => il.loadAsync(base + 'male_mid_face_' + e + '.png').then((img) => { FACE_OVL[e] = imgTex(img); }).catch(() => {})));
+  if (!CHAR_V2) await Promise.all(['angry', 'hurt', 'ko', 'happy'].map((e) => il.loadAsync(base + 'male_mid_face_' + e + '.png').then((img) => { FACE_OVL[e] = imgTex(img); }).catch(() => {})));
   if (CHAR_V2) await Promise.all(ZFIRST.map((k) => zLoad(k)));   /* 3D.126 the rest load on first sight */
   if (!CHAR_V2) LITE.zTex = (await Promise.all([0, 1, 2, 3].map((i) => il.loadAsync(base + 'male_lite_zombie_' + i + '.webp').then(imgTex).catch(() => null)))).filter(Boolean);
   if (t) { toonScene(t.scene); t.scene.traverse((o) => { if (o.isMesh) o.castShadow = true; }); tentScene = t.scene; }

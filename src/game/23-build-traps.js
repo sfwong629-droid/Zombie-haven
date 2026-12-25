@@ -4,7 +4,7 @@ function closeP() { $('infoPanel').classList.remove('show'); $('infoPanel').clas
 function endBuildMode(restore) {
   if (restore && moving) { world.buildings.push(moving); Wd.bump(world); }
   moving = null; sel = null; preview = null; if (demoPick) { if (selected && selected.ref === demoPick) selected = null; demoPick = null; }   /* Demolish closed: the picked building's yellow outline goes too */
-  edgeDraft = null; roadDraft = roadLast = null; edgePlan.clear(); defPlan.clear(); $('yesBuild').textContent = 'Build'; $('confirmBar').style.display = 'none'; renderAlerts(); setTimeout(nextEventPopup, 0); if (typeof hvHead === 'function') hvHead(); cmdPill(cmdCan());   /* V2.34: pop-ups wait while you are placing something */
+  edgeDraft = null; roadDraft = roadLast = null; edgePlan.clear(); defPlan.clear(); $('yesBuild').textContent = 'Build'; $('yesBuild').disabled = false; $('yesBuild').style.opacity = 1; $('confirmBar').style.display = 'none'; renderAlerts(); setTimeout(nextEventPopup, 0); if (typeof hvHead === 'function') hvHead(); cmdPill(cmdCan());   /* V2.34: pop-ups wait while you are placing something */
 }
 function startTool(tool) {
   endBuildMode(true); closeP(); sel = tool; preview = null; renderAlerts(); if (typeof hvHead === 'function') hvHead(); cmdPill(false);   /* 24 Dec: with the game paused the red pill stayed, over Turn, Cancel and Build */
@@ -13,11 +13,23 @@ function startTool(tool) {
   else if (tool.kind === 'trap' || tool.kind === 'post' || tool.kind === 'outpost') { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; defPlanBar(); }   /* 3D.366 traps and posts: plan, then Confirm */
   else if (tool.kind === 'burn') burnBar();   /* 10l-cleanup.js */
   else if (tool.kind === 'demolish') { $('confirmName').textContent = 'DEMOLISH · tap a building, road or wall to remove it · buildings and walls give back half their scrap'; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; demoPick = null; }
-  else if (tool.kind === 'road') { $('confirmName').textContent = `ROAD · ${Wd.ROAD_COST} scrap a tile · draw to add, tap to remove`; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
+  else if (tool.kind === 'road') { $('confirmName').textContent = `ROAD · ${Wd.ROAD_COST} scrap a tile · draw to add, tap to remove`; roadBar(); $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
   else { $('yesBuild').textContent = 'Build'; $('yesBuild').style.display = ''; $('nudge').style.display = ''; $('rotBuild').style.display = ''; $('noBuild').textContent = 'CANCEL'; say('Tap where the building’s front corner should go, the one nearest to you.'); }
 }
+function placeChk(x, y, rot) {   /* may this building stand here, turned this way? */
+  const d = Wd.rotDef(DEFS[sel.type], rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok) { const at = Wd.approachTile({ type: sel.type, x, y, w: d.w, h: d.h, rot: rot | 0 }); if (opIn(x, y, d.w, d.h)) { chk.ok = false; chk.why = 'An Outpost is in the way: take it down first'; } else if (opIn(at.x, at.y, 1, 1)) { chk.ok = false; chk.why = 'The door would open onto an Outpost: turn it or move it'; } } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
+  return chk;
+}
+/* 25 Dec (new-player playtest: a 1x1 Garden Plot or Campfire refused three or four times in a row, "THE DOOR WOULD FACE A FENCE", "ENTRANCE UNREACHABLE"): a tap on a tile
+   where only the way in is wrong turns the building by itself to the first way that fits. The turn button still turns it as before. */
+function autoTurn(tx, ty) {
+  if (!sel || sel.kind !== 'building' || sel.upgFrom || (typeof LES !== 'undefined' && LES && LES.b === 'move')) return;   /* the move lesson teaches the turn button itself */
+  const at = (rot) => { const d = Wd.rotDef(DEFS[sel.type], rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h); return placeChk(o.x, o.y, rot); };
+  const c = at(sel.rot | 0); if (c.ok || !/door|entrance/i.test(c.why || '')) return;
+  for (let k = 1; k < 4; k++) { const r = ((sel.rot | 0) + k) & 3; if (at(r).ok) { sel.rot = r; return; } }
+}
 function updatePreview(x, y) {
-  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok) { const at = Wd.approachTile({ type: sel.type, x, y, w: d.w, h: d.h, rot: sel.rot | 0 }); if (opIn(x, y, d.w, d.h)) { chk.ok = false; chk.why = 'An Outpost is in the way: take it down first'; } else if (opIn(at.x, at.y, 1, 1)) { chk.ok = false; chk.why = 'The door would open onto an Outpost: turn it or move it'; } } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
+  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = placeChk(x, y, sel.rot);
   preview = { type: sel.type, x, y, w: d.w, h: d.h, rot: (sel.rot | 0) & 3, q: d.q, a: d.a, ok: chk.ok, why: chk.why };
   const afford = true;   /* V3D.23: a site can start before you have everything; builders bring materials as they come */
   $('confirmName').textContent = `${d.name.toUpperCase()} · ${d.w}×${d.h}` + (moving ? ' · MOVE (free)' : sel.upgFrom ? ` · UPGRADE · ${costShort(bCost(d))}` : ` · ${costShort(bCost(d))}`) + (!chk.ok ? ' · ' + chk.why.toUpperCase() : !moving && !canPay(bCost(d)) ? ' · STILL NEED ' + missText(bCost(d)).toUpperCase() : '') + (chk.ok ? (() => { const pv = { type: sel.type, x, y, w: d.w, h: d.h }, c = combos(pv); comboCache.map.delete(pv); return c.names.length ? ' · ★ ' + c.names.map((n) => n.split(' (')[0]).join(', ') : ''; })() : '');
@@ -35,7 +47,7 @@ function carryOccupants(ob, nb, od, inside) {   /* 3D.568 (owner, 17 Dec: "if i 
     else if (u.facility === nb || u.hideAt === nb || u.post === nb) u.path = null;   // on their way there: re-route to the new door
   }
 }
-function confirmPreview() { if (sel && sel.kind === 'burn') { burnSet(); return; } if (roadTool()) { roadUndo(); return; }
+function confirmPreview() { if (sel && sel.kind === 'burn') { burnSet(); return; } if (roadTool()) { if (roadLast) roadUndo(); else roadAskNow(); return; }
   if (sel && sel.kind === 'wall' && edgeOn()) { edgePlanConfirm(); return; }   /* 3D.361 */
   if (defTool()) { defPlanConfirm(); return; }   /* 3D.366 */
   if (!preview || !sel || sel.kind !== 'building') return; const d = Wd.rotDef(DEFS[sel.type], sel.rot);
@@ -166,11 +178,18 @@ function roadDraftAt(a, b) {
 }
 function roadDraftLay() {
   const d = roadDraft; roadDraft = null; if (!d) return; d.L = d.L.filter(([x, y]) => roadFree(x, y)).slice(0, Math.max(0, Math.floor(S.mat / Wd.ROAD_COST)));   /* the town spends scrap while the finger is down */ if (!d.L.length) return; for (const [x, y] of d.L) world.roads.add(Wd.key(x, y));
-  S.mat -= d.L.length * Wd.ROAD_COST; Wd.bump(world); SFX('build'); saveGame(); ui(); roadLast = d.L; $('yesBuild').textContent = 'Undo'; $('yesBuild').disabled = false; $('yesBuild').style.opacity = 1; $('yesBuild').style.display = '';
+  S.mat -= d.L.length * Wd.ROAD_COST; Wd.bump(world); SFX('build'); saveGame(); ui(); roadLast = d.L; roadBar();
 }
+/* the bar's second button: Undo right after drawing; else the road that was offered and put off (owner, 25 Dec: "if the player say no for now. How will the player do it if
+   they want to do it after?"), with its price. It brings the same question back; grey while the town can't pay */
+function roadBar() {
+  const b = $('yesBuild'), up = !roadLast && roadOpen(), pay = !up || canPay(roadPrice()); b.style.display = roadLast || up ? '' : 'none'; b.disabled = !pay; b.style.opacity = pay ? 1 : .45;
+  b.textContent = roadLast ? 'Undo' : up ? `${(S.roadLv || 1) === 1 ? 'Gravel' : 'Concrete'} · ${costShort(roadPrice()).trim()}` : 'Build';
+}
+function roadAskNow() { if (!roadOpen() || !canPay(roadPrice())) return; if (fightNear()) { say('Not during a fight.'); return; } endBuildMode(true); if (!S.sc || !S.sc.ask) slAsk('road' + ((S.roadLv || 1) + 1)); else say('Someone is asking you something first.'); }
 let roadLast = null;   /* the last piece drawn: Undo takes it up again and gives the scrap back */
 function roadUndo() {
-  let n = 0; for (const [x, y] of roadLast || []) if (world.roads.delete(Wd.key(x, y))) n++; roadLast = null; $('yesBuild').style.display = 'none'; if (!n) return;
+  let n = 0; for (const [x, y] of roadLast || []) if (world.roads.delete(Wd.key(x, y))) n++; roadLast = null; roadBar(); if (!n) return;
   S.mat += n * Wd.ROAD_COST; Wd.bump(world); saveGame(); ui();
 }
 function drawRoadDraft() { if (roadDraft) for (const [x, y] of roadDraft.L) diamond(x, y, 'rgba(200,232,92,.45)', '#c8e85c'); }

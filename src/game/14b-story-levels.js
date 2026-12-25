@@ -124,8 +124,9 @@ const ROAD_UP = { 2: { lvl: 8, by: 'Marcus', t: 'Every time it rains the road is
   3: { lvl: 14, by: 'Marcus', t: "The gravel's done well. There's enough stone now to pour concrete.", cost: (n) => ({ stone: Math.min(60, 12 + Math.ceil(n / 3)), mat: Math.min(30, 6 + Math.ceil(n / 6)) }) } }, ROAD_MIN = 8, ROAD_WAIT = 6;
 const roadNext = () => ROAD_UP[(S.roadLv || 1) + 1] || null, roadPrice = () => roadNext().cost(world.roads.size);
 for (const k of [2, 3]) SL_ASK['road' + k] = () => { const U = ROAD_UP[k], c = U.cost(world.roads.size); return { who: hvBy(U.by), lines: [[hvBy(U.by), U.t]], opts: [
-  { label: phoneOn() ? 'Go ahead' : `Go ahead (${costShort(c).trim()})`, gain: 'Laid by morning', lose: '−' + costShort(c).trim(), fn: () => { S.roadAt = S.day; if ((S.roadLv || 1) + 1 !== k || S.roadTo) return; if (!canPay(c)) { say('Not enough for the road yet.'); return; } payCost(c); for (const [r, v] of Object.entries(c)) flow(r, 'Road', -v); S.roadTo = { lv: k, day: S.day + 1 }; } },
-  { label: 'Not now', fn: () => { S.roadAt = S.day; } }] }; };
+  { label: phoneOn() ? 'Go ahead' : `Go ahead (${costShort(c).trim()})`, gain: 'Laid by morning', lose: '−' + costShort(c).trim(), fn: () => { S.roadAt = S.day; if ((S.roadLv || 1) + 1 !== k || S.roadTo) return; if (!canPay(c)) { S.roadNo = k; say('Not enough for the road yet.'); return; } payCost(c); for (const [r, v] of Object.entries(c)) flow(r, 'Road', -v); S.roadTo = { lv: k, day: S.day + 1 }; } },
+  { label: 'Not now', fn: () => { S.roadAt = S.day; S.roadNo = k; } }] }; };
+const roadOpen = () => !!S.roadNo && !S.roadTo && !!roadNext() && S.roadNo === (S.roadLv || 1) + 1;   /* offered, and the answer was Not now */
 function roadHour() {
   if (S.roadTo) { if (S.day > S.roadTo.day || S.day === S.roadTo.day && S.hour >= 6) { S.roadLv = S.roadTo.lv; S.roadAt = S.day; delete S.roadTo; say(S.roadLv === 3 ? 'The concrete road is done.' : 'The gravel road is done.', true); saveGame(); } return; }
   const C = scStore(), U = roadNext(), mine = /^road/.test(C.ask || '');
