@@ -22,16 +22,18 @@ function slAsk(id) { S.sc.ask = id; if (fightNear()) return;   /* slHour asks ag
 function slAskDraw(m, e, bt) {   /* from nextEventPopup */
   m.classList.add('txA'); m.innerHTML = `<div class="txWash"></div><div class="txBox" role="dialog"><div class="txHd">${hvFace(e.fnd, 40)}<div class="txWho"><b>${esc(e.fnd)}</b><small>${esc(e.sub || 'In town, to you')}</small></div></div><div class="txList">`
     + e.lines.map(([w, t], i) => `${i && e.lines[i - 1][0] === w ? '' : `<div class="hvWho">${esc(w)}</div>`}<div class="txB them">${esc(t)}</div>`).join('')
-    + `</div><div class="txRep">${bt.map((b, i) => `<button data-i="${i}" class="txO${bt.length === 1 ? ' go txOk' : ''}"><span>${esc(b.label)}</span>${b.gain ? `<small class="txG">+ ${esc(b.gain)}</small>` : ''}${b.lose ? `<small class="txL">− ${esc(b.lose)}</small>` : ''}</button>`).join('')}</div></div>`;
-  m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt[+el.dataset.i]; m.innerHTML = ''; m.classList.remove('txA'); modalOpen = false; if (b.fn) b.fn(); nextEventPopup(); }; }); SFX('event');
+    + `</div><div class="txRep">${bt.map((b, i) => `<button data-i="${i}" class="txO${bt.length === 1 ? ' go txOk' : ''}"><span>${esc(b.label)}</span>${txGL(b)}</button>`).join('')}</div></div>`;
+  m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt[+el.dataset.i], close = () => { m.innerHTML = ''; m.classList.remove('txA'); modalOpen = false; nextEventPopup(); }, was = txFeel('green'); if (b.fn) b.fn();
+    const felt = txFelt('green', was, 'Greenwater'); if (!felt.length) return close();   /* how Greenwater and your people feel: shown after the choice, not on the answer (Sik Fai, 25 Dec) */
+    const L = m.querySelector('.txList'); L.insertAdjacentHTML('beforeend', `<div class="txB me">${esc(b.label)}</div>` + felt.map(txFeltRow).join('')); m.querySelector('.txRep').innerHTML = '<button class="txO go txOk">OK</button>'; m.querySelector('.txOk').onclick = close; L.scrollTop = L.scrollHeight; }; }); SFX('event');
 }
 /* ---- level 6: how the town eats (the setting "The town's food", asked for the first time) ---- */
 const SL_EAT = "It's your town. How do we eat?";
 slScene('fresh', [6, 9], () => S.tins != null && slDay(8, 17), [['say', 'Lena', "ok i'll say it. what if it's the cans"], ['say', 'Marcus', "It's a guess. I'm not burying a year of food on a guess."], ['say', 'Amy', 'Then eat from the garden first, and open cans only when it runs short. It costs us nothing.'], ['say', 'Ben', SL_EAT]], { end: () => slAsk('eat') });
 SL_ASK.eat = () => ({ who: hvBy('Ben'), lines: [[hvBy('Ben'), SL_EAT]], opts: [
-  { id: 'tins', label: 'Canned first', gain: 'Food is never short', lose: 'Everyone stays hungry and eats more', fn: () => setEat('tins') },
-  { id: 'fresh', label: 'Fresh first', gain: 'The garden first', lose: 'Cans when it runs short', fn: () => setEat('fresh') },
-  { id: 'none', label: 'No canned food', gain: 'Only fresh food', lose: 'Your gardens must feed everyone', fn: () => setEat('none') }] });
+  { id: 'tins', label: 'Canned first', gain: 'Food is never short', lose: 'People get hungrier and eat more', fn: () => setEat('tins') },
+  { id: 'fresh', label: 'Fresh first', gain: 'Garden food first · Cans when it runs out', fn: () => setEat('fresh') },
+  { id: 'none', label: 'No canned food', gain: 'Only fresh food', lose: 'No cans if it runs out', fn: () => setEat('none') }] });
 /* ---- level 7: the inspection. Okafor at the gate, in the army's own thread; then Lena ---- */
 slScene('inspect', [7, 10], () => slFac('quar') && slDay(9, 17), [], { end: () => slInspect() });
 function slInspect() { S.sc.ask = 'inspect'; if (fightNear()) return; showEventPopup({ ask: 'sl_inspect', thread: 'quar', ctx: 'Quarantine Command at the gate.', msgs: ['Major Okafor, Quarantine Command. Routine check. Line up, sleeves up.'], title: '🪖 QUARANTINE COMMAND', text: '"Major Okafor, Quarantine Command. Routine check. Line up, sleeves up."',
@@ -59,8 +61,8 @@ slScene('store', [10, 20], () => slDone('marcus') && S.day > slDone('marcus') &&
 const SL_CANS = 10, SL_CAN_PAY = 1.5;
 const slCans = () => (S.eat === 'none' ? Math.floor(S.tinStore || 0) : tinsNow());
 SL_ASK.store = () => { const n = slCans(); return { who: hvBy('Lena'), lines: [[hvBy('Lena'), SL_STORE]], opts: [
-  { id: 'sell', label: 'Keep selling', gain: `Steady scrap from every trader: ${SL_CANS * SL_CAN_PAY} for ${SL_CANS} cans`, lose: 'Greenwater trusts you less', fn: () => { facAdd('green', -12); } },
-  { id: 'bury', label: 'Bury them', gain: 'Greenwater trusts you more', lose: `${n ? n + (n === 1 ? ' can' : ' cans') + ' gone, and no' : 'No'} income from cans, ever again`, fn: () => { facAdd('green', 14); if (S.eat === 'none') S.tinStore = 0; else { S.food = Math.max(0, S.food - tinsNow()); S.tins = 0; S.fPrev = S.food; } S.sc.dug = S.day; } }] }; };
+  { id: 'sell', label: 'Keep selling', gain: `${SL_CANS * SL_CAN_PAY} ⚙️ for every ${SL_CANS} cans`, fn: () => { facAdd('green', -12); } },
+  { id: 'bury', label: 'Bury them', lose: `${n ? `−${n} 🥫 can${n === 1 ? '' : 's'} · ` : ''}You can never sell cans`, fn: () => { facAdd('green', 14); if (S.eat === 'none') S.tinStore = 0; else { S.food = Math.max(0, S.food - tinsNow()); S.tins = 0; S.fPrev = S.food; } S.sc.dug = S.day; } }] }; };
 function slSell() { if (chose('store') !== 'sell' || S.tins == null) return 0; const spare = S.eat === 'none' ? 1e9 : Math.max(0, Math.floor((S.food || 0) - 2 * rationNeed().f)), n = Math.min(SL_CANS, slCans(), spare), g = Math.round(n * SL_CAN_PAY); if (n < 1) return 0;
   if (S.eat === 'none') S.tinStore -= n; else { S.tins -= n; S.food -= n; S.fPrev = S.food; } S.mat += g; flow('mat', 'Cans sold', g); say(`The trader took ${n} can${n === 1 ? '' : 's'} for ${g} scrap.`); return n; }
 function slFound(n) { if (S.tins == null || !(n > 0)) return; if (S.eat === 'none') { S.food -= n; S.tinStore = (S.tinStore || 0) + n; } else { S.food -= n; tinsNow(); S.food += n; S.tins += n; } S.fPrev = S.food; }   /* food brought home from a trip or a crate is in cans */
@@ -69,8 +71,8 @@ const SL_TELL = 'Everyone here ate what I ate. Do we tell them?';
 slScene('tell', [10, 14], () => slDone('pit') && (S.fallen || []).length > (S.sc.f0 || 0) && S.fallen[S.fallen.length - 1].day >= S.day - 2 && slDay(7, 20), [['say', 'Ben', "A year I've done this and never once asked why."], ['say', 'Marcus', SL_TELL]], { more: 1, end: () => slAsk('tell') });
 function slLeavers() { const f = new Set(Object.keys(HV_CAST)), par = new Set((S.kids || []).flatMap((k) => k.parents || [])); if (S.sv.length <= 10) return []; return S.sv.filter((q) => q.hp > 0 && !f.has(q.name.split(' ')[0]) && !q.partner && !q.immune && !q.denny && !par.has(q.id) && !par.has(q.name) && !['down', 'hospital', 'away', 'errand'].includes(q.mode)).sort((a, b) => (a.sat || 0) - (b.sat || 0)).slice(0, 2); }
 SL_ASK.tell = () => { const n = slLeavers().length; return { who: hvBy('Marcus'), lines: [[hvBy('Marcus'), SL_TELL]], opts: [
-  { id: 'tell', label: 'Tell them', gain: 'Nobody is caught by surprise: every body is seen to at once', lose: 'Mood drops.' + (n ? ` ${n === 1 ? 'One person leaves' : 'Two people leave'}` : ''), fn: slTold },
-  { id: 'keep', label: 'Keep it among the four', gain: 'The town stays calm', lose: 'A body nobody sees to in time still gets up', fn: () => { S.sc.keep = S.day; } }] }; };
+  { id: 'tell', label: 'Tell them', gain: 'Dead bodies are handled at once', lose: n ? (n === 1 ? 'One person leaves' : 'Two people leave') : '', fn: slTold },
+  { id: 'keep', label: 'Keep it among the four', gain: 'Nobody leaves', lose: 'A dead body can get up', fn: () => { S.sc.keep = S.day; } }] }; };
 function slTold() { const go = slLeavers(); for (const q of go) { S.sv = S.sv.filter((v) => v !== q); if (q.post) releasePost(q.post); for (const b of world.buildings) if (b.staff === q) b.staff = null; for (const sl of SLOTS) { const id = q.eq && q.eq[sl]; if (id && id !== 'pipe') stashAdd(id); } if (q.pet) { (S.pets = S.pets || []).push(q.pet); q.pet = null; } S.left = (S.left || 0) + 1; goneAdd(q); logEvent(`${q.name} left the Haven after hearing about the cans.`, 'important'); }
   for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 8); moodAdd(q, -8, 'heard what is in the cans'); } if (go.length) news('town', `${go.map((q) => q.name).join(' and ')} left`, 'They heard what is in the cans.'); }
 /* ---- level 11: the Hollow's first night: only on a day their shepherd is coming with the horde at 21:00 ---- */
@@ -81,8 +83,8 @@ const SL_LOFT = "It's my uncle's seed. I can't be the one to say. You say.", SL_
 slScene('loft', [12, 20], () => slDay(8, 17), [['say', 'Ben', 'These were in the loft. I planted two beds from them, the second day.'], ['say', 'Ben', "The two beds the crows wouldn't touch. It's these."], ['say', 'Ben', "This one's sat on the windowsill a month. Not a mark on it."], ['say', 'Ben', 'He wrote that the week it all started.'], ['say', 'Ben', SL_LOFT]], { key: ['Ben'], said: (i) => { if (i === 2 && fileAdd('deals', 1)) say("In Files: The growing contract."); }, end: () => slAsk('loft') });
 const slSeed = () => 30 + 5 * (S.lvl || 1);
 SL_ASK.loft = () => ({ who: hvBy('Ben'), lines: [["Ben", "The two beds the crows wouldn't touch. It's these."], ['Ben', SL_LOFT]], opts: [
-  { id: 'pull', label: 'Pull them up', gain: 'Clean food. Greenwater trusts you more', lose: 'About a week of hunger and low mood', fn: () => { facAdd('green', 14); S.sc.loft = S.day + SL_LOFT_DAYS; } },
-  { id: 'sell', label: 'Sell them', gain: `${slSeed()} scrap. No hunger`, lose: 'Greenwater trusts you less. Marcus works slower for a week', fn: () => { const n = slSeed(); S.mat += n; flow('mat', 'Seed sold', n); facAdd('green', -12); S.sc.slow = S.day + SL_LOFT_DAYS; } }] });
+  { id: 'pull', label: 'Pull them up', gain: 'Clean food', lose: 'People eat more for a week', fn: () => { facAdd('green', 14); S.sc.loft = S.day + SL_LOFT_DAYS; } },
+  { id: 'sell', label: 'Sell them', gain: `+${slSeed()} ⚙️ scrap`, lose: 'Marcus works slower for a week', fn: () => { const n = slSeed(); S.mat += n; flow('mat', 'Seed sold', n); facAdd('green', -12); S.sc.slow = S.day + SL_LOFT_DAYS; } }] });
 const slHungry = () => (S.sc && S.sc.loft > S.day ? 1.2 : 1);   /* the week after the beds were pulled up: everyone eats a fifth more (tinHunger) */
 const slSlow = (q) => (S.sc && S.sc.slow > S.day && q && q.name.split(' ')[0] === 'Marcus' ? .75 : 1);   /* prodMult */
 slScene('loft2', [12, 20], () => chose('loft') === 'pull' && slDone('loft') === S.day && slDay(17, 23), [['say', 'Ben', 'Best empty field I ever dug.']], { more: 1, key: ['Ben'] });
