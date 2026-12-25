@@ -192,6 +192,10 @@
   "starts": "/* ---------------- W321 step 1 (owner, 15 Dec: \"Yes, go\"): the scene player for the slower opening (docs/project/45-STORY-OPENING-SLOWER.md)."
  },
  {
+  "file": "25c-escape.js",
+  "starts": "/* ---------------- 24 Dec: the escape is played, not only watched (Sik Fai, on the plan \"A new first 10 minutes\": \"Yes, build both parts\") ----------------"
+ },
+ {
   "file": "26-input-loop-init.js",
   "starts": "/* ---------------- input ---------------- */"
  },

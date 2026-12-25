@@ -351,7 +351,7 @@ const HL_FOUR = [['Marcus', '#3b78d9', 1, 'Guard'], ['Lena', '#d9483b', 3, 'Scav
 const hlFace = ([n, , id, job]) => { try { return OPTS.pics !== false && window.ZH3D && ZH3D.ready && ZH3D.portrait ? ZH3D.portrait({ id, name: n, job, eq: {} }) : null; } catch (e) { return null; } };
 function hlFaces() { const B = $('hlBox'); if (!B || B.dataset.pg !== '0') return; const I = B.querySelectorAll('.hlFour i'); if (!I.length || I[0].querySelector('img')) return;
   const u = HL_FOUR.map(hlFace); if (u.some((x) => !x)) { setTimeout(hlFaces, 500); return; } I.forEach((e, k) => { e.classList.add('face'); e.innerHTML = `<img src="${u[k]}" alt="">`; }); }
-const hlOpen = () => ({ opened: 1, ...(S.bittenMan ? { bitten: S.bittenMan } : {}) });   /* W321: the town started through the new opening; the pick of Act 3 travels with it */
+const hlOpen = () => ({ opened: 1, ...(S.bittenMan ? { bitten: S.bittenMan } : {}), ...(S.escG ? { gear: 1 } : {}) });   /* W321: the town started through the new opening; the pick of Act 3 travels with it */
 function helloSetup(slot, pg, nm) {
   /* 3D.436 (owner, 16 Dec: "no more land to choose from, no more difficult or different catch. Just one game mode."): Hello is one page now. Name this place,
      Start. Every new town gets the farm, the Survivor mode and no twists (the legacy start, when one is saved, is still a switch under the name). */
@@ -418,7 +418,7 @@ async function plFirstNight(box, sleep, sfx, gone) {
   for (const [k, t, needMe] of PL_NIGHT) { if (gone()) return; if (needMe && !me) continue;
     const e = document.createElement('div'); e.className = k === 'd' ? 'plNd' : k === 'f' ? 'plNf' : 'plNb ' + k; if (k === 'f') e.innerHTML = [['Lena', 'finds things'], ['Marcus', 'keeps watch'], ['Amy', 'the medic'], ['Ben', 'grows food']].map(([n, j]) => `<span>${hvFace(n, 58)}<b>${n}</b><small>${j}</small></span>`).join(''); else e.textContent = meSub(t); L.appendChild(e);
     if (k === 'l' && t.includes('tent 9')) { v.querySelector('.plNh i').textContent = 'L'; v.querySelector('.plNh i').style.background = '#d9483b'; v.querySelector('.plNw').textContent = 'Lena'; }   /* you saved her number */
-    if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : k === 'f' ? 4200 : Math.max(1700, 900 + t.length * 45)); }
+    if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : k === 'f' ? 3300 : Math.max(1400, 700 + t.length * 36)); }
   if (gone()) return; await sleep(1200); box.querySelector('.plBlack').classList.add('on'); await sleep(1100); v.remove();
 }
 /* W326: the year, on the same cracked phone: a day counter that runs from 1 to 365 and stops for a text; the sky behind it goes from autumn through winter and summer to autumn again */
@@ -432,7 +432,7 @@ async function plYear(box, sleep, sfx, gone) {
   paint(1); box.querySelector('.plBlack').classList.remove('on'); await sleep(1500); let at = 1;
   for (const [to, ...tx] of PL_YEAR.slice(1)) { const from = at, k = Math.max(9, Math.round((to - from) / 7)); T.innerHTML = '';
     for (let i = 1; i <= k; i++) { if (gone()) return; paint(Math.round(from + (to - from) * i / k)); if (i % 3 === 0) sfx('tap'); await sleep(75); } at = to;
-    for (const t of tx) { if (gone()) return; T.insertAdjacentHTML('beforeend', `<div class="ptN"><span class="ptT" style="background:#d9483b">L</span><span class="t"><span class="a"><span>Lena</span><span>now</span></span><b>${esc(t)}</b></span></div>`); sfx('ping'); await sleep(Math.max(2100, 1100 + t.length * 45)); } }
+    for (const t of tx) { if (gone()) return; T.insertAdjacentHTML('beforeend', `<div class="ptN"><span class="ptT" style="background:#d9483b">L</span><span class="t"><span class="a"><span>Lena</span><span>now</span></span><b>${esc(t)}</b></span></div>`); sfx('ping'); await sleep(Math.max(1700, 800 + t.length * 36)); } }
   if (gone()) return; await sleep(500); box.querySelector('.plBlack').classList.add('on'); await sleep(1000); v.remove();
 }
 function prologue(done) {
@@ -455,16 +455,16 @@ function prologue(done) {
   $('plSkip').onclick = () => finish(true);
   box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
   (async () => {
-    await sleep(4400); if (fin) return;
-    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(3200); if (fin) return;
-    add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(3200); if (fin) return;
-    add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(3200); if (fin) return;
+    await sleep(3400); if (fin) return;
+    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(2300); if (fin) return;
+    add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(2300); if (fin) return;
+    add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(2300); if (fin) return;
     clock('21:05', .64); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; });
-    add(nf('plMum2', '#5d6b7a', 'M', 'Mum', 'now', 'are you watching the news', 'ring me')); await sleep(3000); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
-    add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(2600); if (fin) return;
+    add(nf('plMum2', '#5d6b7a', 'M', 'Mum', 'now', 'are you watching the news', 'ring me')); await sleep(2300); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
+    add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(1700); if (fin) return;
     await clip('v8'); if (fin) return;
     clock('23:40', .41); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; glow(''); });
-    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(1200); if (fin) return; }
+    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(850); if (fin) return; }
     add(nf('plEm', '#7d1f1f', '!', 'Emergency alert', 'now', 'Do not bring your dead to hospital'), 'event'); await sleep(1500); if (fin) return;
     ns().classList.add('plBuzz'); sfx('buzz'); await sleep(900); if (fin) return; sfx('buzz'); await sleep(1000); if (fin) return;
     box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;

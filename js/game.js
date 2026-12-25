@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.674', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.675', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -7951,7 +7951,8 @@ function fdStop() { if (S.fd) S.fd.ph = 'done'; }
 let fdGuest = false;
 function fdMet() { const F = S.fd; if (!F || !F.gate) return; F.gate = 0; delete F.gst; saveGame(); }   /* the one at the gate was answered: gone from the save at once */
 function fdTick() {   /* twice a second of play */
-  const F = S.fd; if (!F || S.cut || titleOn) return;
+  if (S.escO && !S.cut && !titleOn) { delete S.escO; truckGive(); }
+  const F = S.fd; if (!F || S.cut || titleOn) return; if (S.escG && !(S.tut || {}).gear) { (S.tut = S.tut || {}).gear = 1; (S.lesK = S.lesK || {}).gear = 1; lesGearRest(); }   /* they have the bats and jackets from the truck (25c-escape.js) */
   if (F.gate) { if (S.day > 3 || (F.gst && !fdGuest && S.sv.some((q) => q.name === F.gst.name))) { F.gate = 0; delete F.gst; } else if (fdGuest) { if (!guest || guest.mode === 'leave') {   /* answered */ fdMet(); } } else if (!modalOpen && !sel && !CMD && !LES && !menuPaused()) { if (F.gst && !guest) guest = { ...JSON.parse(JSON.stringify(F.gst)), asked: 0, mode: 'arrive' }; /* a copy: what happens at the gate is not written into the save's */ else { visitorArrival('gate'); if (guest) F.gst = JSON.parse(JSON.stringify(guest)); } fdGuest = !!guest; } }   /* kept until they are answered: a page closed on the card has them at the gate again */
   if (F.ph === 'done') return;
   if ((!lesOK() && !fdNight()) || S.day > 2 || (S.day === 2 && S.hour > 6)) return fdStop();   /* S.hour 6 itself: the scene and the morning card may still be on */
@@ -14197,7 +14198,7 @@ function cutUi(on) {
 #cutBox .ttl{position:absolute;top:calc(2.6% + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font:800 clamp(14px,2vw,18px)/1 system-ui,sans-serif;letter-spacing:.2em;color:#bfae8a;text-transform:uppercase}
 #cutBox .skip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(11% + env(safe-area-inset-top,0px) + 10px);background:rgba(13,10,7,.75);color:#f3e6c8;border:1.5px solid #6d5a3c;border-radius:8px;padding:7px 14px;font:700 14px system-ui,sans-serif;cursor:pointer}
 #cutBox.out .bar{height:0}#cutBox.out .sub,#cutBox.out .ttl,#cutBox.out .skip{opacity:0;transition:opacity .4s}`; document.head.appendChild(st); }
-  if (!el) { el = document.createElement('div'); el.id = 'cutBox'; el.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div class="ttl">${esc(S.townName || 'The Haven')} · Day 1</div><div class="sub" id="cutSub"></div><button class="skip" id="cutSkip">Skip ▸▸</button>`; document.body.appendChild(el); el.querySelector('#cutSkip').onclick = (e) => { e.stopPropagation(); cutEnd(true); }; }
+  if (!el) { el = document.createElement('div'); el.id = 'cutBox'; el.innerHTML = `<div class="bar t"></div><div class="bar b"></div><div class="ttl">${esc(S.townName || 'The Haven')} · Day 1</div><div class="sub" id="cutSub"></div><button class="skip" id="cutSkip">Skip ▸▸</button>`; document.body.appendChild(el); el.querySelector('#cutSkip').onclick = (e) => { e.stopPropagation(); if (scSkipHeld()) return; cutEnd(true); }; }
 }
 function cutTick() {
   if (S.cut.scene) return sceneTick();   /* W321: a scene of the player (25b-scenes.js) */
@@ -14532,13 +14533,13 @@ function shotEv(C, sh) {
   if (sh.card) ev.push({ k: 'do', fn: () => sceneCard(sh.card) });
   (sh.do || []).forEach((fn) => ev.push({ k: 'do', fn })); ev.push({ k: 'wait', ms: (sh.pre != null ? sh.pre : .8) * 1000 });
   (sh.lines || []).forEach((l, i) => { if (i) ev.push({ k: 'wait', ms: 350 }); ev.push({ k: 'line', ...l }); }); ev.push({ k: 'wait', ms: (sh.post != null ? sh.post : .5) * 1000 });
-  if (sh.choice) ev.push({ k: 'choice', fn: sh.choice }); return ev;
+  if (sh.play) ev.push({ k: 'play', fn: sh.play }); if (sh.choice) ev.push({ k: 'choice', fn: sh.choice }); return ev;
 }
 const sceneShots = (C, shots) => C.ev.unshift(...shots.flatMap((sh) => shotEv(C, sh)));   /* a branch: these shots come next */
 const scLater = (C, ms, fn) => C.later.push({ t: ms, fn });
 function sceneBlack(on) { const b = document.getElementById('scBlk'); if (b) b.classList.toggle('on', !!on); }
 function sceneCard(c) { const box = document.getElementById('cutBox'); if (!box) return; const o = box.querySelector('.ocCard'); if (o) o.remove(); const e = document.createElement('div'); e.className = 'ocCard'; e.style.setProperty('--d', (c.secs || 4.2) + 's'); e.innerHTML = `<b>${esc(c.a)}</b>${c.b ? `<span>${esc(c.b)}</span>` : ''}`; box.appendChild(e); }
-function sceneNote(who, b, t) { const box = document.getElementById('cutBox'); if (!box) return; const e = document.createElement('div'); e.className = 'ocNote'; e.innerHTML = `<i>${esc(who[0])}</i><span><small>${esc(who)} · now</small><b>${esc(b)}</b><em>${esc(t)}</em></span>`; box.appendChild(e); SFX('buzz'); if (S.cut && S.cut.later) scLater(S.cut, 3600, () => { e.style.transition = 'opacity .4s'; e.style.opacity = 0; }); }
+function sceneNote(who, b, t) { const box = document.getElementById('cutBox'); if (!box || box.classList.contains('play')) return; const e = document.createElement('div'); e.className = 'ocNote'; e.innerHTML = `<i>${esc(who[0])}</i><span><small>${esc(who)} · now</small><b>${esc(b)}</b><em>${esc(t)}</em></span>`; box.appendChild(e); SFX('buzz'); if (S.cut && S.cut.later) scLater(S.cut, 3600, () => { e.style.transition = 'opacity .4s'; e.style.opacity = 0; }); }
 function sceneUi(D) {
   const box = document.getElementById('cutBox'); if (!box) return;
   if (!document.getElementById('scCss')) { const st = document.createElement('style'); st.id = 'scCss'; st.textContent = `
@@ -14548,11 +14549,16 @@ function sceneUi(D) {
 #cutBox .scB .scTx{font:700 16px/1.35 Manrope,system-ui,sans-serif;color:#fff}#cutBox .scTx .h{visibility:hidden}#cutBox .scB .scTxt{flex:1;min-width:0}
 #cutBox .scBub{position:absolute;width:max-content;max-width:min(240px,64vw);padding:8px 12px 9px;border-radius:16px;background:#fff;color:#1b2227;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:Manrope,system-ui,sans-serif;transform:translate(-50%,-100%);transition:opacity .25s;pointer-events:none}
 #cutBox .scBub::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}#cutBox .scBub b{display:block;font:800 11px/1 Manrope,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#3f7a12;margin-bottom:4px}#cutBox .scBub span{font:700 14px/1.3 Manrope,system-ui,sans-serif;display:block}
-#cutBox .scBub.shout{background:#E5483A;color:#fff}#cutBox .scBub.shout::after{border-top-color:#E5483A}#cutBox .scBub.shout b{color:#ffe3de}#cutBox .scBub.nm{padding:3px 10px;border-radius:999px;background:rgba(13,10,7,.62);box-shadow:none;transform:translate(-50%,0)}#cutBox .scBub.nm::after{display:none}#cutBox .scBub.nm span{display:none}#cutBox .scBub.nm b{margin:0;color:#f3e6c8}\n#cutBox .scCh{position:absolute;left:18px;right:18px;bottom:calc(46px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}#cutBox .scCh button{min-height:54px;border-radius:16px;border:2px solid #C6FF4D;background:rgba(16,22,28,.86);color:#fff;font:800 17px Manrope,system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.4)}#cutBox .scCh button:first-child{background:#C6FF4D;color:#16200a}\n#cutBox .ttl.sc{opacity:.85}
+#cutBox .scBub.shout{background:#E5483A;color:#fff}#cutBox .scBub.shout::after{border-top-color:#E5483A}#cutBox .scBub.shout b{color:#ffe3de}#cutBox .scBub.nm{padding:3px 10px;border-radius:999px;background:rgba(13,10,7,.62);box-shadow:none;transform:translate(-50%,0)}#cutBox .scBub.nm::after{display:none}#cutBox .scBub.nm span{display:none}#cutBox .scBub.nm b{margin:0;color:#f3e6c8}\n#cutBox .scCh{position:absolute;left:18px;right:18px;bottom:calc(46px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}#cutBox .scCh button{min-height:54px;border-radius:16px;border:2px solid #C6FF4D;background:rgba(16,22,28,.86);color:#fff;font:800 17px Manrope,system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.4)}\n#cutBox .ttl.sc{opacity:.85}
 #cutBox .scBub::after{left:calc(50% + var(--tx,0px))}#cutBox .scBub b i{font-style:normal;color:#7b858c;letter-spacing:.02em;text-transform:none;font-weight:700;margin-left:6px}#cutBox .scBub.shout b i{color:#ffd0c8}
 #cutBox .scBlk{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .22s;pointer-events:none}#cutBox .scBlk.on{opacity:1}#cutBox .skip{z-index:3}
 #cutBox .ocCard{position:absolute;left:0;right:0;top:20%;text-align:center;color:#fff;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.8);opacity:0;animation:ocCard var(--d,4.2s) ease both}#cutBox .ocCard b{display:block;font:800 30px/1.1 Manrope,system-ui,sans-serif;letter-spacing:.05em}#cutBox .ocCard span{display:block;margin-top:8px;font:700 15px/1.3 Manrope,system-ui,sans-serif;color:#f3e6c8}@keyframes ocCard{0%{opacity:0}14%{opacity:1}80%{opacity:1}100%{opacity:0}}
-#cutBox .ocNote{position:absolute;left:14px;right:14px;top:calc(18% + env(safe-area-inset-top,0px));display:flex;gap:11px;align-items:center;padding:12px 14px;border-radius:20px;background:rgba(240,240,243,.95);color:#16181b;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:ocNote .35s ease-out,scShake .5s linear .35s 2;pointer-events:none;font-family:-apple-system,system-ui,sans-serif}#cutBox .ocNote i{flex:0 0 40px;height:40px;border-radius:50%;background:#d9483b;color:#fff;display:grid;place-items:center;font:700 19px system-ui;font-style:normal}#cutBox .ocNote small{display:block;font-size:12px;color:#5d646b}#cutBox .ocNote b{display:block;font-size:16px;line-height:1.25}#cutBox .ocNote em{font-style:normal;font-size:15px}@keyframes ocNote{from{transform:translateY(-40px);opacity:0}}@keyframes scShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}`; document.head.appendChild(st); }
+#cutBox .ocNote{position:absolute;left:14px;right:14px;top:calc(18% + env(safe-area-inset-top,0px));display:flex;gap:11px;align-items:center;padding:12px 14px;border-radius:20px;background:rgba(240,240,243,.95);color:#16181b;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:ocNote .35s ease-out,scShake .5s linear .35s 2;pointer-events:none;font-family:-apple-system,system-ui,sans-serif}#cutBox .ocNote i{flex:0 0 40px;height:40px;border-radius:50%;background:#d9483b;color:#fff;display:grid;place-items:center;font:700 19px system-ui;font-style:normal}#cutBox .ocNote small{display:block;font-size:12px;color:#5d646b}#cutBox .ocNote b{display:block;font-size:16px;line-height:1.25}#cutBox .ocNote em{font-style:normal;font-size:15px}@keyframes ocNote{from{transform:translateY(-40px);opacity:0}}@keyframes scShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}\n#cutBox .bar{transition:height .45s}#cutBox.play .bar{height:0!important}#cutBox.play .scBub{display:none!important}#cutBox .scPl{position:absolute;inset:0;touch-action:none;font-family:Manrope,system-ui,sans-serif}
+#cutBox .scHc{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));padding:10px 14px 12px;border-radius:22px;background:#fdfdf8;color:#1b2227;box-shadow:0 8px 24px rgba(0,0,0,.35)}#cutBox .scHc .lsTop{display:flex;gap:9px;align-items:center;font:700 14px/1.25 Manrope,system-ui,sans-serif;color:#4a5359}#cutBox .scHc .lsTop>:first-child{flex:none}#cutBox .scDo{display:block;margin-top:6px;font:800 19px/1.2 Manrope,system-ui,sans-serif}
+#cutBox.play .skip{top:auto;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:5}#cutBox .scRing{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:4px solid #C6FF4D;border-radius:50%;box-sizing:border-box;box-shadow:0 0 14px rgba(198,255,77,.6);animation:scPulse 1s ease-in-out infinite;pointer-events:none}#cutBox .scRing.set{border-color:#ff6b5e;box-shadow:0 0 14px rgba(255,107,94,.6);animation:none}@keyframes scPulse{50%{transform:scale(1.14)}}
+#cutBox .scPk{position:absolute;left:14px;bottom:calc(22px + env(safe-area-inset-bottom,0px));padding:12px 16px;border-radius:999px;background:rgba(16,22,28,.85);color:#fff;font:800 14px/1 Manrope,system-ui,sans-serif;white-space:nowrap}#cutBox .scPk span{display:inline-block;vertical-align:middle;width:84px;height:8px;margin-left:9px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}#cutBox .scPk span i{display:block;height:100%;width:0;background:#C6FF4D}
+#cutBox .scTr{position:absolute;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));padding:16px 14px 14px;border-radius:26px;background:rgba(16,22,28,.92);color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.45);animation:ocNote .35s ease-out}#cutBox .scTr h3{margin:0 0 9px 4px;font:800 21px/1.1 Manrope,system-ui,sans-serif}#cutBox .scIt{display:flex;align-items:center;gap:12px;min-height:62px;padding:5px 14px 5px 10px;margin-bottom:8px;border-radius:18px;background:rgba(255,255,255,.09)}#cutBox .scIt span{width:46px;height:46px}#cutBox .scIt b{flex:1;font:800 17px/1.2 Manrope,system-ui,sans-serif}#cutBox .scIt small{font:700 13px/1 Manrope,system-ui,sans-serif;color:#c3ccd3}#cutBox .scGo{width:100%;min-height:54px;margin-top:3px;border:0;border-radius:18px;background:#C6FF4D;color:#16200a;font:800 clamp(15px,4.4vw,17px)/1.2 Manrope,system-ui,sans-serif;padding:8px 10px}
+#cutBox .scCh .scQ{color:#fff;text-align:center;font:800 18px/1.2 Manrope,system-ui,sans-serif;text-shadow:0 2px 6px #000}#cutBox .scCh .scT{height:8px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}#cutBox .scCh .scT i{display:block;height:100%;background:#E5483A;transform-origin:left;animation:scT 12s linear both}@keyframes scT{to{transform:scaleX(0)}}@media (max-height:620px){#cutBox .scIt{min-height:48px;margin-bottom:6px}#cutBox .scIt span{width:38px;height:38px}#cutBox .scTr{padding:11px 12px}#cutBox .scTr h3{font-size:18px;margin-bottom:6px}}@media (min-width:520px){#cutBox .scHc,#cutBox .scTr,#cutBox .scCh{left:50%;right:auto;width:420px;margin-left:-210px}#cutBox .scPk{left:50%;margin-left:-270px}}@media (min-width:520px) and (max-height:520px){#cutBox .scHc{left:12px;width:230px;margin-left:0}#cutBox .scTr,#cutBox .scCh{left:auto;right:12px;margin-left:0;width:270px}#cutBox .scGo{font-size:15px;white-space:normal}#cutBox .scIt b{font-size:15px}#cutBox .scPk{left:14px;margin-left:0}}`; document.head.appendChild(st); }
   const t = box.querySelector('.ttl'); if (t) { t.textContent = D.title || ''; t.classList.add('sc'); } const sub = box.querySelector('#cutSub'); if (sub) sub.remove();
   if (!document.getElementById('scBub')) box.insertAdjacentHTML('beforeend', `<div class="scB off" id="scB"><div class="scFace"><img alt="" id="scImg"></div><div class="scTxt"><div class="scNm" id="scNm"></div><div class="scTx" id="scTx"></div></div></div><div class="scBlk" id="scBlk"></div><div class="scBub off" id="scBub"><b id="scBn"></b><span id="scBt"></span></div>`);
   if (!box.dataset.sc) { box.dataset.sc = 1; box.addEventListener('click', (e) => { if (e.target.closest('#cutSkip') || e.target.closest('.scCh')) return; const C = S.cut; if (C && !C.scene) { if (C.cur) C.lineT = Math.min(C.lineT, 20); return; } if (!C || !C.scene) return; if (C.cur && C.cur.k === 'line') { if (C.typed < C.cur.text.length) { C.typed = C.cur.text.length; C.timer = Math.min(C.timer, 900); } else C.timer = 0; } else if (!C.cur || C.cur.k !== 'choice') C.timer = Math.min(C.timer, 0); }); }   /* a tap hurries the line; nobody has to tap */
@@ -14581,6 +14587,7 @@ function sceneTick() {
     if (r) { w.pts.shift(); if (!w.pts.length) { w.done = true; w.q.moving = false; if (w.then) w.then(); } } }
   for (const w of C.zw) if (!w.done) { w.z.pv = { ...w.z.w }; w.z.moving = true; if (stepToward(w.z, w.to, w.spd * dt / 16.67)) { w.done = true; w.z.moving = false; } }   /* W326: the scene's dead shamble in a straight line and never reach anyone */
   if (C.ph === 'out') { if ((C.timer -= dt) <= 0) sceneEnd(false); return; }
+  if (C.play) { if (C.play(dt)) return; C.play = null; C.cur = null; C.timer = 0; }   /* the player's turn (25c-escape.js) */
   if (C.cur && C.cur.k === 'line') C.typed = Math.min(C.cur.text.length, (C.typed || 0) + dt * .034);   /* about 34 characters a second */
   if (C.cur && (C.timer -= dt) > 0) { if (C.cur.k === 'line') sceneShow(); return; }
   if (C.pickFn) { C.pickFn('keep'); return; }
@@ -14588,8 +14595,9 @@ function sceneTick() {
   const e = C.cur;
   if (e.k === 'cam') { const m = e.cam.move || 0; C.timer = 0; if (m <= 0) { C.camTo = null; C.cx = e.cam.x; C.cy = e.cam.y; C.cz = C.z0 * e.cam.z; centerOn(C.cx, C.cy, C.cz); if (e.cam.to) { C.camFrom = { x: C.cx, y: C.cy, z: C.cz }; C.camTo = { x: e.cam.to.x ?? C.cx, y: e.cam.to.y ?? C.cy, z: C.z0 * (e.cam.to.z || e.cam.z), move: e.cam.secs || 8, lin: 1 }; C.camK = 0; } } else { C.camFrom = { x: C.cx, y: C.cy, z: C.cz }; C.camTo = { x: e.cam.x, y: e.cam.y, z: C.z0 * e.cam.z, move: m }; C.camK = 0; } }
   else if (e.k === 'wait') C.timer = e.ms; else if (e.k === 'black') { C.timer = e.ms; sceneBlack(e.on); }
+  else if (e.k === 'play') { C.timer = 0; C.play = e.fn(C); }
   else if (e.k === 'choice') { C.timer = 12000; C.pickFn = cutChoice((k) => { if (S.cut !== C) return; C.pick = k; C.pickFn = null; C.cur = null; C.timer = 0; e.fn(C, k); }); }   /* no answer in 12 s: Keep running (below) */
-  else if (e.k === 'line') { C.typed = 0; C.timer = e.hold || cutRead(e.text); if (e.text) SFX('click'); }
+  else if (e.k === 'line') { C.typed = 0; C.timer = e.hold || cutRead(e.text) * (C.quick || 1); if (e.text) SFX('click'); }
   else if (e.k === 'do') { C.timer = 0; try { e.fn(C); } catch (er) { console.warn('scene do', er); } }
   sceneShow();
 }
@@ -14637,16 +14645,17 @@ const scDead = (C, list, dx, spd) => { scNoDead(C); scWalkers(C, list).forEach((
 /* ---- Act 2: the camp. One place, one fire. Who the four are, what a year has been like, and the man with the bandage. */
 const SC_DN = { x: 29.55, y: 7.0 };
 CUTS.camp = { title: '', hr: 4.72,
-  setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y } }; C.noMusic = 1; C.lift = .45; ['Marcus', 'Lena', 'Ben'].forEach((n) => scSit(C, n, SC_C)); const d = scBandaged(C); scPut(C, d, SC_DN.x, SC_DN.y, { x: SC_DN.x + .6, y: SC_DN.y - .5 }, 'campfire'); scPut(C, 'Amy', SC_DN.x + .42, SC_DN.y - .36, SC_DN, 'gather').gatherK = 'bin'; },
+  setup(C) { C.props = { camp: { x: SC_C.x, y: SC_C.y } }; C.noMusic = 1; C.quick = .8; C.lift = .45; ['Marcus', 'Lena', 'Ben'].forEach((n) => scSit(C, n, SC_C)); const d = scBandaged(C); scPut(C, d, SC_DN.x, SC_DN.y, { x: SC_DN.x + .6, y: SC_DN.y - .5 }, 'campfire'); scPut(C, 'Amy', SC_DN.x + .42, SC_DN.y - .36, SC_DN, 'gather').gatherK = 'bin'; },
   shots: [
-    { cam: { x: 30.2, y: 5.2, z: 1.35, to: { z: 1.55 }, secs: 7 }, card: { a: 'ONE YEAR LATER', b: 'The highway camp, before sunrise', secs: 5.4 }, pre: 6, post: 0 },
-    { cam: { x: 29.5, y: 6.35, z: 3 }, pre: 1.1, post: 1.6, lines: [{ who: SC_BM, text: "It's only a scratch, honest. Thank you." }] },
-    { cam: { x: 29.5, y: 6.35, z: 3 }, pre: 1.3, post: 0, do: [(C) => { scPose('Amy', 'cutIdle'); scLook('Amy', SC_DN); }] },   /* she looks at it a second too long */
-    { dip: 1, cam: { x: 30.6, y: 4.15, z: 2.5, to: { z: 2.7 }, secs: 34 }, pre: 2.4, post: .5,
+    { cam: { x: 30.2, y: 5.2, z: 1.35, to: { z: 1.55 }, secs: 7 }, card: { a: 'ONE YEAR LATER', b: 'The highway camp, before sunrise', secs: 3.8 }, pre: 3.6, post: 0 },
+    { cam: { x: 29.5, y: 6.35, z: 3 }, pre: .8, post: .9, lines: [{ who: SC_BM, text: "It's only a scratch, honest. Thank you." }] },
+    { cam: { x: 29.5, y: 6.35, z: 3 }, pre: .9, post: 0, do: [(C) => { scPose('Amy', 'cutIdle'); scLook('Amy', SC_DN); }] },   /* she looks at it a second too long */
+    { dip: 1, cam: { x: 30.6, y: 4.15, z: 2.5, to: { z: 2.7 }, secs: 34 }, pre: 1.5, post: .3,
       set: [(C) => { scPut(C, 'Amy', 29.9, 5.9, SC_C); const p = scSeat(SC_C, SC_SEAT.Amy); scGo(C, 'Amy', [[29.35, 4.4], [29.7, 3.2], [p.x, p.y]], SC_WALK * 1.25, { go: 1, then: () => scPose('Amy', 'campfire', { faceW: { ...SC_C } }) }); }],
       lines: [{ who: 'Lena', job: 'Scavenger', text: "we're missing a can of food. i counted them twice." }, { who: 'Marcus', job: 'Guard', text: 'Then we make it last. Everyone eats a bit less tonight.' }, { who: 'Ben', job: 'Farmer', text: "When this is over, I'm going to grow so much food we'll never have to count it again." }, { who: 'Lena', text: 'amy, do you ever miss your old job?' }, { who: 'Amy', job: 'Medic', text: 'No. Not even for a day. Now eat, before it gets cold.' }] },
     { pre: 1, post: .1, do: [(C) => { SFX('alarm'); [['Marcus', 350], ['Lena', 700], ['Amy', 900], ['Ben', 1250]].forEach(([n, ms]) => scLater(C, ms, () => { scPose(n, 'cutIdle'); scLook(n, { x: 40, y: 4 }); })); }], lines: [{ who: 'Marcus', text: "That's the alarm bell! Grab your packs, we're leaving!", shout: true, hold: 2800 }] },
-    { dip: 1, cam: { x: 38.2, y: 3.4, z: 1.7 }, set: [(C) => { C.lift = .85; scDead(C, [[38.9, 3.5], [39.4, 4.3], [39.9, 3.7], [40.4, 4.5], [40.8, 3.4], [41.3, 4.1]], -9, SC_DEAD * 1.15); }], pre: 1.6, post: 4.2, do: [(C) => { SFX('groan'); scLater(C, 1500, () => sceneNote('Lena', 'THEY GOT THROUGH THE FENCE', meSub('run{, me}! now!'))); }], lines: [] },
+    { dip: 1, cam: { x: 38.2, y: 3.4, z: 1.7 }, set: [(C) => { C.lift = .85; scDead(C, [[38.9, 3.5], [39.4, 4.3], [39.9, 3.7], [40.4, 4.5], [40.8, 3.4], [41.3, 4.1]], -9, SC_DEAD * 1.15); }], pre: 1.2, post: 2.6, do: [(C) => { SFX('groan'); scLater(C, 900, () => sceneNote('Lena', 'THEY GOT THROUGH THE FENCE', meSub('run{, me}! now!'))); }], lines: [] },
+    { dip: 1, cam: { x: 35.6, y: 4.1, z: 2.0 }, set: [(C) => { C.lift = .95; scNoDead(C); scPut(C, 'Marcus', 34.3, 4.5, { x: 40, y: 4.5 }); scPut(C, 'Lena', 34.5, 3.4, { x: 40, y: 3.4 }); scPut(C, 'Amy', 33.8, 3.1, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; scPut(C, 'Ben', 33.1, 2.9, { x: 33.4, y: 3.6 }, 'gather').gatherK = 'bin'; }], pre: .3, post: 0, lines: [], play: scHold },
   ] };
 
 /* ---- Act 3: the run, up the empty highway. x falls as they go; the camera goes with them. */
@@ -14659,7 +14668,7 @@ const SC_TWO = { x: 13.95, y: 3.7, z: 1.36 };   /* the picture of the choice: th
 const SC_TK = { Marcus: [19.75, 9.35], Lena: [19.1, 8.55], Amy: [19.85, 7.85], Ben: [19.0, 9.5] };
 const scTruck = { dip: 1, hr: 5.6, hrV: .006, cam: { x: 19.9, y: 8.7, z: 1.9 }, pre: 2.9, post: 1.6,
   set: [(C) => { scNoDead(C); C.props = { truck: { ...Wd.FARM.truck } }; C.lift = .35; SC_FOUR.forEach((n, i) => { const [x, y] = SC_TK[n]; scPut(C, n, 19.5 + (i % 2) * .7, 5.6 - i * .45); scGo(C, n, [[x, y]], n === 'Marcus' ? .0145 : .0125, { go: 1, mode: 'cutRun', then: () => { scPose(n, 'cutIdle'); scLook(n, Wd.FARM.truck); } }); }); }],
-  lines: [{ who: 'Marcus', text: "That's a Route 9 truck. I used to drive one just like it." }, { who: 'Ben', text: 'My uncle has a farm near here. We could be safe there.' }] };
+  lines: [{ who: 'Marcus', text: "That's a Route 9 truck. I used to drive one just like it." }, { who: 'Ben', text: 'My uncle has a farm near here. We could be safe there.' }], play: () => scSearch() };
 const scOnward = (lines) => ({ dip: 1, hr: 5.45, hrV: .006, cam: scPace(9, 3.9, 2, 8), set: [(C) => { scNoDead(C); C.lift = .55; C.extras.length = 0; scRunAll(C, 9, 12); }], pre: 1.2, post: 1, lines });
 const SC_KEEP = [
   { cam: SC_TWO, pre: 3.6, post: .3, do: [(C) => { SC_FOUR.forEach((n, i) => scLater(C, 150 + i * 190, () => scGo(C, n, [[SC_STOP[n][0] - 7, SC_STOP[n][1]]], SC_RUN))); scStop(C, sceneWho(SC_BM)); }], lines: [] },   /* they go; he stops. The dead are still behind him when it cuts */
@@ -14724,7 +14733,7 @@ function stageToTown(slot, name, o) {
 /* the choice of Act 3: two buttons in the game's style; the scene (sceneTick) picks Keep running after 12 s of no answer */
 function cutChoice(cb) {
   const box = document.getElementById('cutBox'); if (!box) { cb('keep'); return; } let done = false; const el = document.createElement('div'); el.className = 'scCh'; el.id = 'scCh';
-  el.innerHTML = '<button data-k="keep">Keep running</button><button data-k="help">Help him</button>'; box.appendChild(el);
+  el.innerHTML = '<div class="scQ">Do we stop for him?</div><div class="scT"><i></i></div><button data-k="keep">Keep running</button><button data-k="help">Help him</button>'; box.appendChild(el);
   const pick = (k) => { if (done) return; done = true; el.remove(); cb(k); }; el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); pick(b.dataset.k); }; }); return pick;
 }
 /* Day 1's scenes: only in a safe moment (nobody of the dead near the four, no card open); once each; only in a town that started through Hello (S.sc2) */
@@ -14739,6 +14748,52 @@ function scDawn(again) {   /* the first 06:00: the four by the fire, one line ea
   const D = S.sc2; if (!D || D.dawn || S.day < 2 || S.day > 3 || !scSafe()) return false; D.dawn = 1; return playCut('dawn', { after: again }) ;
 }
 window.ZHCUT = { len: (id) => { const D = CUTS[id]; let ms = 0; D.shots.forEach((sh) => { ms += (sh.pre != null ? sh.pre : .8) * 1000; (sh.lines || []).forEach((l, i) => { if (i) ms += 350; ms += l.hold || cutRead(l.text); }); ms += (sh.post != null ? sh.post : .5) * 1000; }); return ms / 1000; }, play: (id) => playCut(id || 'test'), look: (v) => { if (v === 'A' || v === 'B') { cutLook = v; sceneLook(); } return cutLook; }, state: () => S.cut && S.cut.scene ? { scene: S.cut.scene, ph: S.cut.ph, ev: S.cut.ev.length, cur: S.cut.cur, typed: S.cut.typed } : null, hurry: () => { const C = S.cut; if (C && C.scene) C.timer = 0; }, CUTS };
+/* ---------------- 24 Dec: the escape is played, not only watched (Sik Fai, on the plan "A new first 10 minutes": "Yes, build both parts") ----------------
+   Two pieces of play inside the opening's scenes, which keep their order and their words. A shot with play: fn runs fn(C) when its turn comes; that returns a step(dt),
+   called every frame until it answers false. No letterbox bars meanwhile (#cutBox.play). Skip works all along.
+   - scHold: the camp's gap. Tap a zombie and Marcus and Lena go for it while Amy and Ben grab the packs. It ends when the packs are ready and cannot be lost;
+     nobody has to tap (the two hit whatever comes close).
+   - scSearch: the Route 9 truck. Two bats and two jackets, one tap gives them to Marcus and Lena (by itself after SC_WAIT). They keep them in the town (S.escG; S.truck is Greenwater's rescue truck).
+   Check: tools/qa/escape_check.js */
+const SC_HOLD = { secs: 24, per: .05, posts: { Marcus: [34.3, 4.5], Lena: [34.5, 3.4] }, line: 34.9, car: 35.7, spd: .0085, hits: 3, max: 9, every: 2300 }, SC_WAIT = 25000;
+/* Skip moves down to the thumb when a played piece starts: whoever was tapping the talk along must not hit it by accident. It takes nothing for the first 1.5 s, nor while that tapping goes on */
+let scQuiet = 0; const scSkipHeld = () => { const now = performance.now(); if (!S.cut || !document.querySelector('#cutBox.play') || now >= scQuiet) return false; scQuiet = Math.max(scQuiet, now + 700); return true; };
+const scPlayUi = (html) => { const box = document.getElementById('cutBox'); if (!box) return null; scQuiet = performance.now() + 1500; box.querySelectorAll('.ocNote').forEach((e) => e.remove()); box.classList.add('play'); const e = document.createElement('div'); e.className = 'scPl'; e.innerHTML = html; box.appendChild(e); return e; };
+function scPlayOff() { const box = document.getElementById('cutBox'); if (box) { box.classList.remove('play'); box.querySelectorAll('.scPl').forEach((e) => e.remove()); } }
+const scHcard = (who, t, b) => `<div class="scHc"><div class="lsTop">${hvFace(who, 34)}<span class="lsAsk">${who}: ${esc(t)}</span></div><b class="scDo">${esc(b)}</b></div>`;
+function scHold(C) {
+  const el = scPlayUi(scHcard('Marcus', 'Hold them at the gap! Amy and Ben need a minute.', 'Tap a zombie: Marcus and Lena go for it') + '<i class="scRing"></i><div class="scPk">Packs ready<span><i></i></span></div>'), H = { t: 0, next: 0, made: 0, kills: 0, led: 0, taps: 0, tgt: null }; C.hold = H;
+  const two = ['Marcus', 'Lena'].map((n) => ({ q: sceneWho(n), post: { x: SC_HOLD.posts[n][0], y: SC_HOLD.posts[n][1] }, cd: 0, hit: 0, z: null }));
+  const live = () => C.zs.filter((z) => z.hp > 0), at = (z) => { try { const p = ZH3D.screenOf(z.w.x, z.w.y, .6); const r = cv.getBoundingClientRect(); return p && { x: r.left + p.x * r.width, y: r.top + p.y * r.height, on: p.x > .06 && p.x < .94 && p.y > .05 && p.y < .95 }; } catch (e) { return null; } };
+  const add = (x, y) => { scWalkers(C, [[x, y]]); const z = C.zs[C.zs.length - 1]; z.hits = SC_HOLD.hits; z.lane = y; z.spd = SC_HOLD.spd * (1 + (H.made % 3) * .12); H.made++; };
+  [[36, 5.2], [37, 2.9], [38.1, 5.25]].forEach(([x, y]) => add(x, y));
+  if (el) el.addEventListener('pointerdown', (e) => { let best = null, bd = 74; for (const z of live()) { const p = at(z); if (!p) continue; const d = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (d < bd) { bd = d; best = z; } } if (best) { H.tgt = best; H.taps++; SFX('click'); } });
+  /* the green wreck stands in the road from x 35 on, between y 3.3 and 4.8: whoever changes sides goes round its nose */
+  const round = (a, to) => { const m = Math.abs(to.y - a.y) > .4; if (m && a.x > 35.05) return { x: 34.95, y: a.y }; if (m && to.x > 35.05) return { x: 34.95, y: to.y }; return to.x > 35.05 && to.y > 3.3 && to.y < 4.8 ? { x: 35.05, y: to.y } : to; };
+  const strike = (F, z) => { z.hits--; z.hitT = 9; z.w.x += .12; SFX('hit'); if (z.hits > 0) return; z.hp = 0; H.kills++; if (H.tgt === z) { H.tgt = null; H.led++; } };   /* led: the ones the player sent them at; each brings the packs nearer */
+  return (dt) => {
+    H.t += dt; const L = live(), k = Math.min(1, H.t / 1000 / SC_HOLD.secs + H.led * SC_HOLD.per);
+    if (H.t > H.next + SC_HOLD.every && L.length < 5 && H.made < SC_HOLD.max) { H.next = H.t; add(39.6, H.made % 2 ? 2.9 : 5.25); }
+    for (const z of L) { const near = two.map((F) => F.q).sort((a, b) => dist(a.w, z.w) - dist(b.w, z.w))[0], d = dist(near.w, z.w); z.pv = { ...z.w };
+      if (d < .75 || z.w.x <= SC_HOLD.line) { z.moving = false; z.mode = 'zattack'; z.target = near; } else { z.mode = 'zchase'; z.moving = true; const to = d < 2 && z.w.x <= SC_HOLD.car ? round(z.w, near.w) : z.w.x > SC_HOLD.car ? { x: SC_HOLD.car - .1, y: z.lane } : { x: SC_HOLD.line, y: z.lane > 4 ? 4.5 : 3.4 }; stepToward(z, to, z.spd * dt / 16.67); } }
+    for (const F of two) { const q = F.q; q.pv = { ...q.w }; F.cd -= dt;
+      if (F.hit > 0 && (F.hit -= dt) <= 0 && F.z && F.z.hp > 0 && dist(q.w, F.z.w) < 1.2) strike(F, F.z);
+      let z = H.tgt && H.tgt.hp > 0 ? H.tgt : null; if (!z || z.w.x > 36.4) z = L.filter((o) => o.hp > 0 && dist(o.w, F.post) < 1.7).sort((a, b) => dist(a.w, q.w) - dist(b.w, q.w))[0] || z;   /* the one you picked is still far off: whoever is near first */
+      const go = z ? { x: Math.min(SC_HOLD.car, z.w.x - .55), y: z.w.y + (F === two[0] ? .22 : -.22) } : F.post, to = round(q.w, go), d = Math.hypot(to.x - q.w.x, to.y - q.w.y);
+      if (d > .12 && !(z && dist(q.w, z.w) < .8)) { if (F.cd <= 250) { q.mode = 'cutRun'; q.target = null; q.faceW = null; stepToward(q, round(q.w, go), SC_RUN * 1.15 * dt / 16.67); } }
+      else { q.moving = false; if (z && dist(q.w, z.w) < 1.2) { q.target = z; q.mode = 'attack'; if (F.cd <= 0) { F.cd = H.tgt === z ? 480 : 950; F.hit = 240; F.z = z; } } else { q.mode = 'cutIdle'; q.target = null; q.faceW = { x: 40, y: q.w.y }; } } }
+    if (el) { el.querySelector('.scPk span i').style.width = Math.round(k * 100) + '%'; const r = el.querySelector('.scRing'), z = H.tgt || L.filter((o) => o.hp > 0 && (at(o) || {}).on).sort((a, b) => a.w.x - b.w.x)[0], p0 = z && at(z), p = p0 && p0.on ? p0 : null; r.style.display = p ? '' : 'none'; r.classList.toggle('set', !!H.tgt); if (p) { r.style.left = p.x + 'px'; r.style.top = p.y + 'px'; }
+      const w = H.kills ? `${H.kills} down. Keep them off the packs` : 'Tap a zombie: Marcus and Lena go for it', b = el.querySelector('.scDo'); if (b.textContent !== w) b.textContent = w; }
+    if (k < 1) return true; for (const F of two) { F.q.target = null; F.q.mode = 'cutIdle'; F.q.moving = false; } scPlayOff(); return false;
+  };
+}
+function truckGive() { if (S.escG) return; S.escG = 1; lesGearGift(); for (const n of ['Marcus', 'Lena']) { const q = sceneWho(n); if (q) for (const id of ['bat', 'jacket']) if ((S.inv || {})[id]) equip(q, id); } SFX('reward'); }
+function scSearch() {
+  const ic = (id) => (window.ZHItemIcons && ZHItemIcons.has(id) ? ZHItemIcons.svg(id, 46) : ''), row = (id, n, v) => `<div class="scIt"><span>${ic(id)}</span><b>${n}</b><small>${v}</small></div>`; let t = 0, done = 0;
+  const el = scPlayUi(`<div class="scTr"><h3>In the truck</h3>${row('bat', '2 Baseball Bats', 'ATK ' + ITEMS.bat.atk)}${row('jacket', '2 Work Jackets', 'DEF ' + ITEMS.jacket.def)}<button class="scGo" id="scGive">Give them to Marcus and Lena</button></div>`); SFX('event');
+  const give = () => { if (done) return; done = 1; truckGive(); if (el) el.remove(); }; if (el) el.querySelector('#scGive').onclick = (e) => { e.stopPropagation(); give(); };
+  return (dt) => { t += dt; if (!done && (!el || t > SC_WAIT)) give(); if (!done) return true; scPlayOff(); return false; };
+}
 /* ---------------- input ---------------- */
 const pointers = new Map(); let gesture = null, tapStart = null;
 const local = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
@@ -14925,7 +14980,7 @@ async function init() {
   const restored = titleOn || ZOO ? null : loadGame();
   if (!restored) {
     let o = {}; if (!titleOn) { try { o = JSON.parse(localStorage.getItem('zhNewOpts') || '{}') || {}; NEW_KEYS.add('zhNewOpts'); } catch (e) { o = {}; } } const tq = (k) => QS.get(k);   /* V2.46: chosen on the new-game screen (?start=&diff= for testing) */
-    S.diff = DIFFS[tq('diff') || o.diff] ? (tq('diff') || o.diff) : 'normal'; S.mods = modList(tq('mods') ? tq('mods').split(',') : o.mods); setMap(tq('map') || o.map || 'farm'); applyStart(tq('start') || o.start || 'camp'); if (o.legacy) applyLegacy(); if (Array.isArray(o.apps)) S.apps = o.apps.slice(); if (o.hvOff) S.hvOff = 1;   /* 3D.112; 3D.406 apps arrive */ if (o.opened && !o.hvOff) S.sc2 = {}; if (o.bitten === 'left' || o.bitten === 'helped') S.bittenMan = o.bitten;   /* W321: Day 1's scenes only in a town that came through Hello; the pick of Act 3 is remembered */
+    S.diff = DIFFS[tq('diff') || o.diff] ? (tq('diff') || o.diff) : 'normal'; S.mods = modList(tq('mods') ? tq('mods').split(',') : o.mods); setMap(tq('map') || o.map || 'farm'); applyStart(tq('start') || o.start || 'camp'); if (o.legacy) applyLegacy(); if (Array.isArray(o.apps)) S.apps = o.apps.slice(); if (o.hvOff) S.hvOff = 1;   /* 3D.112; 3D.406 apps arrive */ if (o.opened && !o.hvOff) S.sc2 = {}; if (o.bitten === 'left' || o.bitten === 'helped') S.bittenMan = o.bitten; if (o.gear) S.escO = 1;   /* the bats and jackets from the truck come along too (fdTick) */   /* W321: Day 1's scenes only in a town that came through Hello; the pick of Act 3 is remembered */
     cutFence(); if ((!titleOn && !ZOO) && !QS.get('nocut') && !QS.has('cut')) S.cutPending = o.opening ? 'opening' : true; else { spawn(5 + OFF, 3 + OFF, 'walker'); spawn(9 + OFF, 3 + OFF, 'crawler'); spawn(12 + OFF, 4 + OFF, 'walker'); }   /* 3D.102 the broken farm fence; the opening cutscene (the zombies come after it) */
   } else { if (!Array.isArray(restored.zs)) for (let i = 0; i < 3; i++) spawn();   /* only a save from before zombies were kept (3D.620): with its own zombies back, three more came with every load and stayed */ if (restored.cam && restored.cam.z) { cam.z = restored.cam.z; cam.x = restored.cam.x; cam.y = restored.cam.y; clampCam(); } }
   townIn = true; townAt = Date.now(); setTimeout(slotWatch, 2500); if (hiddenAt || document.hidden) hiddenAt = Date.now();   /* loaded while hidden: the load itself counts the time up to now */   /* the town is in: saves are allowed from here (saveGame) */
@@ -15404,7 +15459,7 @@ const HL_FOUR = [['Marcus', '#3b78d9', 1, 'Guard'], ['Lena', '#d9483b', 3, 'Scav
 const hlFace = ([n, , id, job]) => { try { return OPTS.pics !== false && window.ZH3D && ZH3D.ready && ZH3D.portrait ? ZH3D.portrait({ id, name: n, job, eq: {} }) : null; } catch (e) { return null; } };
 function hlFaces() { const B = $('hlBox'); if (!B || B.dataset.pg !== '0') return; const I = B.querySelectorAll('.hlFour i'); if (!I.length || I[0].querySelector('img')) return;
   const u = HL_FOUR.map(hlFace); if (u.some((x) => !x)) { setTimeout(hlFaces, 500); return; } I.forEach((e, k) => { e.classList.add('face'); e.innerHTML = `<img src="${u[k]}" alt="">`; }); }
-const hlOpen = () => ({ opened: 1, ...(S.bittenMan ? { bitten: S.bittenMan } : {}) });   /* W321: the town started through the new opening; the pick of Act 3 travels with it */
+const hlOpen = () => ({ opened: 1, ...(S.bittenMan ? { bitten: S.bittenMan } : {}), ...(S.escG ? { gear: 1 } : {}) });   /* W321: the town started through the new opening; the pick of Act 3 travels with it */
 function helloSetup(slot, pg, nm) {
   /* 3D.436 (owner, 16 Dec: "no more land to choose from, no more difficult or different catch. Just one game mode."): Hello is one page now. Name this place,
      Start. Every new town gets the farm, the Survivor mode and no twists (the legacy start, when one is saved, is still a switch under the name). */
@@ -15471,7 +15526,7 @@ async function plFirstNight(box, sleep, sfx, gone) {
   for (const [k, t, needMe] of PL_NIGHT) { if (gone()) return; if (needMe && !me) continue;
     const e = document.createElement('div'); e.className = k === 'd' ? 'plNd' : k === 'f' ? 'plNf' : 'plNb ' + k; if (k === 'f') e.innerHTML = [['Lena', 'finds things'], ['Marcus', 'keeps watch'], ['Amy', 'the medic'], ['Ben', 'grows food']].map(([n, j]) => `<span>${hvFace(n, 58)}<b>${n}</b><small>${j}</small></span>`).join(''); else e.textContent = meSub(t); L.appendChild(e);
     if (k === 'l' && t.includes('tent 9')) { v.querySelector('.plNh i').textContent = 'L'; v.querySelector('.plNh i').style.background = '#d9483b'; v.querySelector('.plNw').textContent = 'Lena'; }   /* you saved her number */
-    if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : k === 'f' ? 4200 : Math.max(1700, 900 + t.length * 45)); }
+    if (k !== 'd') sfx(k === 'l' ? 'ping' : 'tap'); await sleep(k === 'd' ? 900 : k === 'f' ? 3300 : Math.max(1400, 700 + t.length * 36)); }
   if (gone()) return; await sleep(1200); box.querySelector('.plBlack').classList.add('on'); await sleep(1100); v.remove();
 }
 /* W326: the year, on the same cracked phone: a day counter that runs from 1 to 365 and stops for a text; the sky behind it goes from autumn through winter and summer to autumn again */
@@ -15485,7 +15540,7 @@ async function plYear(box, sleep, sfx, gone) {
   paint(1); box.querySelector('.plBlack').classList.remove('on'); await sleep(1500); let at = 1;
   for (const [to, ...tx] of PL_YEAR.slice(1)) { const from = at, k = Math.max(9, Math.round((to - from) / 7)); T.innerHTML = '';
     for (let i = 1; i <= k; i++) { if (gone()) return; paint(Math.round(from + (to - from) * i / k)); if (i % 3 === 0) sfx('tap'); await sleep(75); } at = to;
-    for (const t of tx) { if (gone()) return; T.insertAdjacentHTML('beforeend', `<div class="ptN"><span class="ptT" style="background:#d9483b">L</span><span class="t"><span class="a"><span>Lena</span><span>now</span></span><b>${esc(t)}</b></span></div>`); sfx('ping'); await sleep(Math.max(2100, 1100 + t.length * 45)); } }
+    for (const t of tx) { if (gone()) return; T.insertAdjacentHTML('beforeend', `<div class="ptN"><span class="ptT" style="background:#d9483b">L</span><span class="t"><span class="a"><span>Lena</span><span>now</span></span><b>${esc(t)}</b></span></div>`); sfx('ping'); await sleep(Math.max(1700, 800 + t.length * 36)); } }
   if (gone()) return; await sleep(500); box.querySelector('.plBlack').classList.add('on'); await sleep(1000); v.remove();
 }
 function prologue(done) {
@@ -15508,16 +15563,16 @@ function prologue(done) {
   $('plSkip').onclick = () => finish(true);
   box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
   (async () => {
-    await sleep(4400); if (fin) return;
-    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(3200); if (fin) return;
-    add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(3200); if (fin) return;
-    add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(3200); if (fin) return;
+    await sleep(3400); if (fin) return;
+    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(2300); if (fin) return;
+    add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(2300); if (fin) return;
+    add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(2300); if (fin) return;
     clock('21:05', .64); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; });
-    add(nf('plMum2', '#5d6b7a', 'M', 'Mum', 'now', 'are you watching the news', 'ring me')); await sleep(3000); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
-    add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(2600); if (fin) return;
+    add(nf('plMum2', '#5d6b7a', 'M', 'Mum', 'now', 'are you watching the news', 'ring me')); await sleep(2300); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
+    add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(1700); if (fin) return;
     await clip('v8'); if (fin) return;
     clock('23:40', .41); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; glow(''); });
-    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(1200); if (fin) return; }
+    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(850); if (fin) return; }
     add(nf('plEm', '#7d1f1f', '!', 'Emergency alert', 'now', 'Do not bring your dead to hospital'), 'event'); await sleep(1500); if (fin) return;
     ns().classList.add('plBuzz'); sfx('buzz'); await sleep(900); if (fin) return; sfx('buzz'); await sleep(1000); if (fin) return;
     box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
