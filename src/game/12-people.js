@@ -346,7 +346,7 @@ function autoStaff() {           // one slot per building; a matching profession
   const st = supplyStats(), grown = (b) => isFam(b, 'farm') && b.staff && !b.burnt, first = !world.buildings.some(grown);
   const lean = first ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
   if (lean) {
-    const idle = S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
+    const idle = S.sv.some((q) => !q.post && !q.frail && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
     const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
     if (from) { const f = from.staff; releasePost(from); to.staff = f; f.post = to; note('routine', `${f.name} moves to the ${DEFS[to.type].name}.`); }
   }
@@ -357,9 +357,9 @@ function autoStaff() {           // one slot per building; a matching profession
     if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
     if (b.noStaff) continue;   /* V3D.13: the player chose 'nobody' */
     if (b.staff) continue;
-    const c = S.sv.filter((q) => !q.post && q.hp > 0 && !['down', 'hospital'].includes(q.mode) && jobs.includes(q.job)).sort((x, y) => (y.l - x.l) || (dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b))));
+    const c = S.sv.filter((q) => !q.post && !q.frail && q.hp > 0 && !['down', 'hospital'].includes(q.mode) && jobs.includes(q.job)).sort((x, y) => (y.l - x.l) || (dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b))));
     if (c.length) { b.staff = c[0]; c[0].post = b; note('routine', `${c[0].name} will staff the ${d.name}.`); }
-    else { const cv = S.sv.filter((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Civilian').sort((x, y) => dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b)))[0]; if (cv && FAMRES(d.fam)) { b.staff = cv; cv.post = b; note('routine', `${cv.name} lends a hand at the ${d.name}.`); } }   /* 3D.67: Civilians fill gaps (+25%) */
+    else { const cv = S.sv.filter((q) => !q.post && !q.frail && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Civilian').sort((x, y) => dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b)))[0]; if (cv && FAMRES(d.fam)) { b.staff = cv; cv.post = b; note('routine', `${cv.name} lends a hand at the ${d.name}.`); } }   /* 3D.67: Civilians fill gaps (+25%) */
   }
 }
 function upgradeCheck(b) {   /* V3D.23: an upgrade is a construction job on the building; it keeps working meanwhile */

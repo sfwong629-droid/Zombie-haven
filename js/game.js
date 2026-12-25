@@ -6355,7 +6355,7 @@ function autoStaff() {           // one slot per building; a matching profession
   const st = supplyStats(), grown = (b) => isFam(b, 'farm') && b.staff && !b.burnt, first = !world.buildings.some(grown);
   const lean = first ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
   if (lean) {
-    const idle = S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
+    const idle = S.sv.some((q) => !q.post && !q.frail && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
     const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
     if (from) { const f = from.staff; releasePost(from); to.staff = f; f.post = to; note('routine', `${f.name} moves to the ${DEFS[to.type].name}.`); }
   }
@@ -6366,9 +6366,9 @@ function autoStaff() {           // one slot per building; a matching profession
     if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
     if (b.noStaff) continue;   /* V3D.13: the player chose 'nobody' */
     if (b.staff) continue;
-    const c = S.sv.filter((q) => !q.post && q.hp > 0 && !['down', 'hospital'].includes(q.mode) && jobs.includes(q.job)).sort((x, y) => (y.l - x.l) || (dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b))));
+    const c = S.sv.filter((q) => !q.post && !q.frail && q.hp > 0 && !['down', 'hospital'].includes(q.mode) && jobs.includes(q.job)).sort((x, y) => (y.l - x.l) || (dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b))));
     if (c.length) { b.staff = c[0]; c[0].post = b; note('routine', `${c[0].name} will staff the ${d.name}.`); }
-    else { const cv = S.sv.filter((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Civilian').sort((x, y) => dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b)))[0]; if (cv && FAMRES(d.fam)) { b.staff = cv; cv.post = b; note('routine', `${cv.name} lends a hand at the ${d.name}.`); } }   /* 3D.67: Civilians fill gaps (+25%) */
+    else { const cv = S.sv.filter((q) => !q.post && !q.frail && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Civilian').sort((x, y) => dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b)))[0]; if (cv && FAMRES(d.fam)) { b.staff = cv; cv.post = b; note('routine', `${cv.name} lends a hand at the ${d.name}.`); } }   /* 3D.67: Civilians fill gaps (+25%) */
   }
 }
 function upgradeCheck(b) {   /* V3D.23: an upgrade is a construction job on the building; it keeps working meanwhile */
@@ -8276,7 +8276,7 @@ const ERRANDS = {
   kid: { out: 'edge', hours: 5, why: 'Searching for a lost child', done(e, ms) { if (ms.length && rnd() < .8 && newRoom() > 0) { S.kids = S.kids || []; const name = KID_NAMES.find((n) => !S.sv.some((q) => q.name.split(' ')[0] === n) && !S.kids.some((k) => k.name === n)) || 'Kid'; S.kids.push({ name, age: 2, parents: [], st: Object.fromEntries(STATS.map((k) => [k, 4 + Math.floor(rnd() * 3)])) }); renownGain(8, 'A child saved'); showEventPopup({ stage: { scene: 'party', head: 'Safe!', icon: '🧒', badge: name, hero: ms[0], crowd: ms.slice(1) }, short: `${name} is safe and will grow up in the Haven.`, chips: ['+8 Renown'] }); } else { const s = ms.find(isFighter) || ms[0]; if (s) s.hp = Math.max(1, Math.round(s.max * .5)); showEventPopup({ stage: { scene: 'sad', head: 'Too late', icon: '🧒', hero: s || S.sv[0] }, short: 'They searched until dark and found nothing.' }); } } },
   drop: { out: 'crate', grab: 300, why: 'Fetching the supply crate', done(e, ms) { const c = (S.crates || []).find((x) => x.id === e.data.crate); S.crates = (S.crates || []).filter((x) => x !== c); if (!ms.length || !c) { banner('📦 The crate was lost'); return; } const k = c.k, n = c.n; if (c.loot) { addLoot(c.loot, 'Supply drop'); (c.items || []).forEach((id) => stashAdd(id)); } else S[k] += n; ui(); SFX('reward'); if ((c.loot) && !window.ZH_NO_REVEAL) { lootReveal({ title: 'SUPPLY CRATE', sub: `${ms.map((q) => q.name).join(' and ')} brought it home · ${RARITY[c.rar].n} crate`, entries: lootEntries(c.loot, c.items) }); return; } showEventPopup({ stage: { scene: 'party', head: 'Got it!', icon: k === 'mat' ? '⚙️' : k === 'food' ? '🥕' : '💧', badge: '+' + n, hero: ms[0], crowd: ms.slice(1) }, short: `${ms.map((q) => q.name).join(' and ')} brought the crate home.` }); } },
 };
-const errandOk = (q) => q.hp > q.max * .6 && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry', 'chase', 'attack', 'recover'].includes(q.mode) && !q.carrying && !q.errand;
+const errandOk = (q) => !q.frail && q.hp > q.max * .6 && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry', 'chase', 'attack', 'recover'].includes(q.mode) && !q.carrying && !q.errand;
 function errandTeam(kind, n) {   /* who goes: scouts and fighters first, healthiest first; never the last people at home */
   const pref = (q) => (kind === 'scout' ? (q.job === 'Scavenger' ? 30 : 0) : 0) + (isFighter(q) ? 20 : 0) + q.hp / q.max * 10 + (q.l || 1);
   const c = S.sv.filter(errandOk).sort((a, b) => pref(b) - pref(a)); return S.sv.length - n < 2 ? [] : c.slice(0, n);
@@ -8345,7 +8345,7 @@ const STORY = {
     if (phoneOn()) hvBurst(pay ? [['Lena', "no bikers on the road this morning. we're low on scrap now though"], ['Ben', "I'd rather be low on scrap than get robbed."], ['Marcus', "They'll be back for more. People like that always are."]] : [['Lena', "there are bikers up on the ridge. i think they're watching us"], ['Marcus', 'I see them too. Everyone stay alert.'], ['Amy', 'Then I want everyone inside the walls tonight, please.']]); } },   /* 3D.539: kept in The Haven, with the answers */
   /* story job 2, change 2: the morning after your first answer to Dr. Voss */
   vossAfter: { chain: true, run: () => { const c = (S.ch || {}).voss || {}, w = c.who || 'They'; banner(c.first === 'give' ? `The Haven · ${w}: he said one tube of blood. he took three` : c.first === 'sell' ? `The Haven · ${hvBy('Lena')}: nobody's talking at breakfast. they can't believe we sold someone` : "Helix · Dr. Voss: That's a pity. The offer is still open. We're very patient 😊"); } },
-  toll3: { chain: true, run: () => { const F = fac('toll'); spawnRaid('toll', true); showEventPopup({ title: '👑 THE TOLL COLLECTOR', text: 'The leader of the Toll Kings rides in himself, a road sign for a shield, with his best riders. Beat him and the Toll Kings are finished on this road.', stage: { scene: 'danger', head: 'The Toll Collector', icon: '👑', badge: 'Leader', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: 'The Toll Collector attacks!' }); F.leaderDue = false; } },
+  toll3: { chain: true, run: () => { const F = fac('toll'); if (F.ally) { F.leaderDue = false; return; }   /* friends since Lena's days at the fort (15c-story-places.js) */ spawnRaid('toll', true); showEventPopup({ title: '👑 THE TOLL COLLECTOR', text: 'The leader of the Toll Kings rides in himself, a road sign for a shield, with his best riders. Beat him and the Toll Kings are finished on this road.', stage: { scene: 'danger', head: 'The Toll Collector', icon: '👑', badge: 'Leader', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: 'The Toll Collector attacks!' }); F.leaderDue = false; } },
   green1: { cond: () => S.day >= 3 && facOk('green') && fac('green').att < 50, w: 1.4, run: () => { const F = fac('green'), met0 = F.met; if (!F.met && S.tins != null && phoneOn()) { F.met = true; F.juneUp = 1; return juneFirst(); }   /* the story's scene "June": Greenwater's first trade */ F.met = true; showEventPopup({ ask: 'green1', thread: 'green', ctx: 'Farmers from Greenwater stop at the gate with a handcart.', msgs: [met0 || F.aid ? "Hi, it's June again 🌿" : 'Hi! June, from Greenwater. The commune by the river 🌿', "We're here to trade, not to take anything. Do you have any food to spare?", "We've got water with us if you need some"], title: '🌿 GREENWATER COMMUNE', text: 'Farmers from Greenwater, a commune by the river, stop at the Haven with a handcart. "We\'re here to trade, not to take anything. Do you have any food to spare?"', stage: { scene: 'arrive', head: 'Greenwater Commune', icon: '🌿', badge: 'Visitors', hero: S.sv[0], crowd: S.sv.slice(1, 3) }, short: 'Greenwater farmers want to trade.', buttons: [
     { need: { food: 6 }, id: 'trade', label: 'Trade 6 food for 10 water', say: 'Our food for your water?', gain: '10 water. Greenwater likes you more', lose: '6 food', fn: () => { if (!pay({ food: 6 })) return result('🌿 NOTHING TO TRADE', 'You have no food to spare. They wave and move on.', '', ['You\'re out of food? No worries. Another time 👋']); S.water = keepCap(supplyCap(), S.water, 10, 'water'); F.att = Math.min(100, F.att + 8); ui(); result('🌿 A FAIR TRADE', 'They swap water barrels for your food and promise to come back.', '+10 water · Greenwater likes you more', ['Deal! Your water\'s coming over 💧', "Thank you! We'll come by again soon"]); } },
     { need: { food: 5 }, id: 'meal', label: 'Share a meal', say: 'Stay for dinner!', gain: 'Greenwater likes you a lot more. Your people are happier', lose: '5 food', fn: () => { if (!pay({ food: 5 })) return result('🌿 NOTHING TO SHARE', 'There is nothing to share. They understand.', '', ['Oh no, you\'re short too? We get it. Next time ❤️']); F.att = Math.min(100, F.att + 15); for (const q of S.sv) q.sat = Math.min(100, (q.sat || 0) + 4); renownGain(3, 'Greenwater'); result('🌿 A GOOD EVENING', 'Stories and laughter around the fire. Greenwater will remember this.', 'Greenwater likes you a lot more · +mood', ['What a night 🔥 Thank you', "Everyone's still talking about it on the way home", 'Also I think I left a sock at yours 😅']); } },
@@ -8996,7 +8996,7 @@ function slAsk(id) { S.sc.ask = id; if (fightNear()) return;   /* slHour asks ag
 function slAskDraw(m, e, bt) {   /* from nextEventPopup */
   m.classList.add('txA'); m.innerHTML = `<div class="txWash"></div><div class="txBox" role="dialog"><div class="txHd">${hvFace(e.fnd, 40)}<div class="txWho"><b>${esc(e.fnd)}</b><small>${esc(e.sub || 'In town, to you')}</small></div></div><div class="txList">`
     + e.lines.map(([w, t], i) => `${i && e.lines[i - 1][0] === w ? '' : `<div class="hvWho">${esc(w)}</div>`}<div class="txB them">${esc(t)}</div>`).join('')
-    + `</div><div class="txRep">${bt.map((b, i) => `<button data-i="${i}" class="txO${bt.length === 1 ? ' go txOk' : ''}"><span>${esc(b.label)}</span>${b.gain ? `<small class="txG">+ ${esc(b.gain)}</small>` : ''}${b.lose ? `<small class="txL">− ${esc(b.lose)}</small>` : ''}</button>`).join('')}</div></div>`;
+    + `</div><div class="txRep">${bt.map((b, i) => `<button data-i="${i}" class="txO${bt.length === 1 ? ' go txOk' : ''}"${b.need && !canPay(b.need) ? ' disabled' : ''}><span>${esc(b.label)}</span>${b.gain ? `<small class="txG">+ ${esc(b.gain)}</small>` : ''}${b.lose ? `<small class="txL">− ${esc(b.lose)}</small>` : ''}</button>`).join('')}</div></div>`;
   m.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt[+el.dataset.i]; m.innerHTML = ''; m.classList.remove('txA'); modalOpen = false; if (b.fn) b.fn(); nextEventPopup(); }; }); SFX('event');
 }
 /* ---- level 6: how the town eats (the setting "The town's food", asked for the first time) ---- */
@@ -10055,7 +10055,7 @@ LIVE_CALLS.H1 = { who: 'Marcus', where: 'Hollis, the co-op cellar', len: 12, src
 slScene('hollis', [11, 20], () => !!slDone('pit') && slDay(8, 11) && S.day !== S.nextBoss && !(S.errands || []).length && !S.trip && !!slLook(), [['say', 'Marcus', "Hollis was the second stop on my old route. I want to see it. In the pickup if it runs. On foot if it doesn't."]],
   { key: ['Marcus'], end: () => { const q = slLook(); if (q) { startErrand('hollis', [q]); S.sc.hol = 1; } } });
 function s2Hollis(C) {   /* each hour: his call once he is there, then his question; the question also if the call could not ring */
-  if (!C.hol || C.ask) return; if (cardOpen() || lockOn() || LV) return;
+  if (!C.hol || C.ask) return; if (cardOpen() || lockOn() || LV || fightNear()) return;
   const e = (S.errands || []).find((x) => x.kind === 'hollis');
   if (C.hol === 1 && e && e.phase === 'away') { if (liveCall('H1')) C.hol = 2; return; }
   if (C.hol === 2 || !e) { delete C.hol; if (scWho('Marcus') || S.sv.some((q) => q.name.split(' ')[0] === 'Marcus' && q.hp > 0)) slAsk('hollis'); }
@@ -10096,19 +10096,23 @@ function s2Hour() { const C = scStore(); s2Night(C); s2Hollis(C); if (C.holJoin 
 const S3_TRIPS = {};
 function s3Trip(id, lv, who, ask, hours, why, when) {
   ERRANDS[id] = { out: 'edge', hours, why, done() {} }; S3_TRIPS[id] = { who };
-  slScene(id, lv, () => slDay(8, 11) && S.day !== S.nextBoss && !(S.errands || []).length && !S.trip && !S.sc.go && !S.sc.hol && !!s3Who(who) && (!when || when()), [['say', who, ask]],
-    { key: [who], end: () => { const q = s3Who(who); if (q) { startErrand(id, [q]); S.sc.go = { id, st: 1 }; } } });
+  slScene(id, lv, () => slDay(8, 11) && S.day !== S.nextBoss && !(S.errands || []).length && !S.trip && !S.sc.go && !S.sc.hol && !S.sc.s3w && !!s3Who(who) && (!when || when()), [['say', who, ask]],
+    { key: [who], end: () => { S.sc.s3w = { id, who }; s3Wait(S.sc); } });
+}
+function s3Wait(C) {   /* the one who goes sets out as soon as they can: not hurt, not in a fight, nobody else away */
+  const W = C.s3w; if (!W) return; if (!S.sv.some((q) => q.name.split(' ')[0] === W.who && q.hp > 0)) { delete C.s3w; return; } if ((S.errands || []).length || S.trip || C.go || C.hol || fightNear()) return; const q = s3Who(W.who); if (!q) return;
+  delete C.s3w; startErrand(W.id, [q]); if (S3_TRIPS[W.id]) C.go = { id: W.id, st: 1 };
 }
 function s3Who(n) { const q = scWho(hvBy(n)); return q && q.name.split(' ')[0] === n && errandOk(q) && S.sv.filter((x) => x.hp > 0).length > 3 ? q : null; }
 function s3Go(C) {
-  const G = C.go; if (!G || C.ask) return; if (cardOpen() || lockOn() || LV) return; const e = (S.errands || []).find((x) => x.kind === G.id), T = S3_TRIPS[G.id];
+  const G = C.go; if (!G || C.ask) return; if (cardOpen() || lockOn() || LV || fightNear()) return; const e = (S.errands || []).find((x) => x.kind === G.id), T = S3_TRIPS[G.id];
   if (!T) { delete C.go; return; } if (G.st === 1 && e && e.phase === 'away') { if (liveCall(G.id)) G.st = 2; return; }
   if (G.st === 2 || !e) { delete C.go; if (S.sv.some((q) => q.name.split(' ')[0] === T.who && q.hp > 0)) slAsk(G.id); }
 }
 /* people who come to town as there are beds for them: S.sc.s3q = [{ from, job, l, name, frail }] */
 function s3Join(C) {
   const Q = C.s3q; if (!Q || !Q.length) { delete C.s3q; return; } const got = [];
-  while (Q.length && newRoom() > 0) { const p = Q[0], q = newcomer(p.job, p.l || 2); if (!q) break; Q.shift(); q.from = p.from; if (p.name) q.name = p.name; if (p.frail) q.frail = true; got.push(q); }
+  while (Q.length && newRoom() > 0) { const p = Q[0], q = newcomer(p.job, p.l || 2); if (!q) break; Q.shift(); q.from = p.from; if (p.name) { q.name = p.name; q.last = p.last || q.last; } if (p.nurse) q.nurse = true; if (p.frail) { q.frail = true; q.why = 'Too ill to work'; } got.push(q); if (Q[0] && Q[0].from !== p.from) break; }
   if (!Q.length) delete C.s3q; if (!got.length) return; const from = got[0].from, ill = got.filter((q) => q.frail);
   logEvent(`${got.length === 1 ? got[0].name : got.length + ' people'} from ${from} joined the Haven.`, 'important'); news('town', `${got.length} from ${from} ${got.length === 1 ? 'has' : 'have'} joined`, ill.length ? `${ill.map((q) => q.name).join(' and ')} ${ill.length === 1 ? 'is' : 'are'} too ill to work.` : 'They came in at the gate.');
 }
@@ -10119,29 +10123,30 @@ const S3_MEDS = 5, S3_WEEK = 2, S3_PATCH = .3, S3_MARY = "St. Mary's";
 LIVE_CALLS.stmarys = { who: 'Lena', where: "St. Mary's Hospital", len: 17, src: null, sc: S3_WARD, cap: [{ at: .5, t: "they're in the beds. all of them. don't make a sound" }, { at: 4.5, t: 'these were opened from the inside' }, { at: 8, by: 'Jo Mercer', t: 'Are you real? Say something only a real person would say.' }, { at: 12, by: 'Jo Mercer', t: 'Six patients and me. A year on the pharmacy and the canteen\'s cans. People die in a hospital every night. That night, they got up.' }] };
 s3Trip('stmarys', [9, 20], 'Lena', "st mary's still has a light on upstairs. i'm going to look", 6, "Gone to St. Mary's Hospital");
 SL_ASK.stmarys = () => ({ who: 'Lena', sub: "From St. Mary's, to you", lines: [['Lena', 'seven of them up here. bring them or leave them. your call']], opts: [
-  { id: 'come', label: '"Come with us."', gain: 'Seven people. One is a nurse: your wounded heal faster', lose: "Her patients need medicine every week. Two can't work", fn: () => { const C = S.sc; C.s3q = [...(C.s3q || []), { from: S3_MARY, job: 'Medic', l: 6, name: 'Jo Mercer' }, ...['Farmer', 'Scavenger', 'Engineer', 'Farmer'].map((job) => ({ from: S3_MARY, job })), { from: S3_MARY, job: 'Farmer', frail: 1 }, { from: S3_MARY, job: 'Farmer', frail: 1 }]; C.smDue = S.day + 7; s3Join(C); } },
-  { id: 'stay', label: '"Stay. We\'ll bring supplies."', need: { meds: S3_MEDS }, gain: 'A clinic: squads heading east can be patched up there', lose: 'A crate of your medicine now. Nobody joins the town', fn: () => { S.meds = Math.max(0, (S.meds || 0) - S3_MEDS); flow('meds', "St. Mary's", -S3_MEDS); } }] });
-const s3Mary = () => S.sv.filter((q) => q.from === S3_MARY && q.hp > 0), s3Nurse = () => S.sv.some((q) => q.name === 'Jo Mercer' && q.hp > 0 && !['away', 'errand', 'down', 'hospital'].includes(q.mode));
+  { id: 'come', label: '"Come with us."', gain: 'Seven people. One is a nurse: your wounded heal faster', lose: "Her patients need medicine every week. Two can't work", fn: () => { const C = S.sc; C.s3q = [...(C.s3q || []), { from: S3_MARY, job: 'Medic', l: 6, name: 'Jo', last: 'Mercer', nurse: 1 }, ...['Farmer', 'Scavenger', 'Engineer', 'Farmer'].map((job) => ({ from: S3_MARY, job })), { from: S3_MARY, job: 'Farmer', frail: 1 }, { from: S3_MARY, job: 'Farmer', frail: 1 }]; C.smDue = S.day + 7; s3Join(C); } },
+  { id: 'stay', label: '"Stay. We\'ll bring supplies."', need: { meds: S3_MEDS }, gain: 'A clinic: squads heading east can be patched up there', lose: `A crate of your medicine now (${S3_MEDS}). Nobody joins the town`, fn: () => { S.meds = Math.max(0, (S.meds || 0) - S3_MEDS); flow('meds', "St. Mary's", -S3_MEDS); } }] });
+const s3Mary = () => S.sv.filter((q) => q.from === S3_MARY && q.hp > 0), s3Nurse = () => S.sv.some((q) => q.nurse && q.hp > 0 && !['away', 'errand', 'down', 'hospital'].includes(q.mode));
 function s3MaryHour(C) {
   if (chose('stmarys') !== 'come') return;
   if (s3Nurse() && !zInTown()) for (const q of S.sv) if (q.hp > 0 && q.hp < q.max && !['down', 'away', 'errand'].includes(q.mode)) q.hp = Math.min(q.max, q.hp + Math.max(1, Math.round(q.max * .02)));   /* the nurse: two in a hundred an hour, on top of what heals already */
-  if (C.smDue && S.day >= C.smDue && S.hour >= 9) { C.smDue = S.day + 7; const P = s3Mary().filter((q) => q.name !== 'Jo Mercer'); if (!P.length) { delete C.smDue; return; }
+  if (C.smDue && S.day >= C.smDue && S.hour >= 9) { C.smDue = S.day + 7; const P = s3Mary().filter((q) => !q.nurse); if (!P.length) { if (!(C.s3q || []).some((x) => x.from === S3_MARY)) delete C.smDue; return; }
     if ((S.meds || 0) >= S3_WEEK) { S.meds -= S3_WEEK; flow('meds', "The patients' week", -S3_WEEK); say(`The patients from St. Mary's had their medicine: ${S3_WEEK} used.`, true); }
     else { for (const q of P) moodAdd(q, -6, 'no medicine this week'); say("No medicine for the patients from St. Mary's this week.", true); } }
 }
 function s3Clinic(t) {   /* from the trip home: the squad was patched up at St. Mary's on the way */
-  if (chose('stmarys') !== 'stay' || !t || !t.members) return; let n = 0; for (const m of t.members) { const q = S.sv.find((x) => x.id === m.id); if (q && q.hp > 0 && q.hp < q.max) { q.hp = Math.min(q.max, q.hp + Math.round(q.max * S3_PATCH)); n++; } }
+  if (chose('stmarys') !== 'stay' || !t || !t.members) return; let n = 0; for (const q of t.members) if (q && q.hp > 0 && q.hp < q.max) { q.hp = Math.min(q.max, q.hp + Math.round(q.max * S3_PATCH)); n++; }
   if (n) say("The squad was patched up at St. Mary's on the way home.", true);
 }
 /* ---- level 13: the leak. Somebody in town has been texting Helix where the barrel is. No leak if the town gave Voss the blood. The raid night
    that follows is the factions build's; it reads chose('leak') ('leave' | 'stay') ---- */
 function s3LeakWho() { const f = new Set(Object.keys(HV_CAST)), par = new Set((S.kids || []).flatMap((k) => k.parents || []));
-  return S.sv.filter((q) => q.hp > 0 && !f.has(q.name.split(' ')[0]) && !q.immune && !q.denny && !q.frail && q.name !== 'Jo Mercer' && !q.partner && !par.has(q.id) && !par.has(q.name) && !['down', 'hospital', 'away', 'errand'].includes(q.mode)).sort((a, b) => (a.sat || 0) - (b.sat || 0))[0] || null; }
+  return S.sv.filter((q) => q.hp > 0 && !f.has(q.name.split(' ')[0]) && !q.immune && !q.denny && !q.frail && !q.nurse && !q.partner && !par.has(q.id) && !par.has(q.name) && !['down', 'hospital', 'away', 'errand'].includes(q.mode)).sort((a, b) => (a.sat || 0) - (b.sat || 0))[0] || null; }
 const s3Leak = () => S.sv.find((q) => q.id === S.sc.leak && q.hp > 0) || null;
 slScene('leak', [13, 20], () => { const F = (S.fac || {}).helix; return !!(slDone('barrel') && S.day > slDone('barrel') && F && F.met && facOk('helix') && !F.ally && chose('voss') !== 'give' && S.sv.length > 6 && slDay(9, 18) && s3LeakWho()); },
-  () => { const q = s3LeakWho(), n = q ? q.name.split(' ')[0] : 'Someone'; return [['say', 'Lena', 'somebody in this town has been texting the white vans where the barrel is'], ['say', n, 'Twenty years I ate it. Twenty. They said their treatment would fix me. They said it would fix me.']]; },
-  { key: ['Lena'], end: () => { const q = s3LeakWho(); if (q) { S.sc.leak = q.id; slAsk('leak'); } } });
-SL_ASK.leak = () => { const q = s3Leak(), n = q ? q.name : 'They'; return { who: hvBy('Amy'), lines: [[hvBy('Amy'), "They're scared of what's in them. I was too, for a year. It's your town."]], opts: [
+  () => { const q = s3Leak() || s3LeakWho(), n = q ? q.name.split(' ')[0] : 'Someone'; if (q) S.sc.leak = q.id; return [['say', 'Lena', 'somebody in this town has been texting the white vans where the barrel is'], ['say', n, 'Twenty years I ate it. Twenty. They said their treatment would fix me. They said it would fix me.']]; },
+  { key: ['Lena'], end: () => { const q = s3Leak() || s3LeakWho(); if (q) { S.sc.leak = q.id; slAsk('leak'); } } });
+SL_ASK.leak = () => { const q = s3Leak(), n = q ? q.name : 'They'; if (!q) return { who: hvBy('Amy'), lines: [[hvBy('Amy'), "They're scared of what's in them. I was too, for a year. It's your town."]], opts: [{ label: 'OK' }] };   /* the one it was about is gone: nothing to decide */
+  return { who: hvBy('Amy'), lines: [[hvBy('Amy'), "They're scared of what's in them. I was too, for a year. It's your town."]], opts: [
   { id: 'leave', label: 'They leave tonight', gain: 'Mood goes up. No risk', lose: q ? `You lose ${n}` : 'You lose that survivor', fn: () => { const x = s3Leak(); if (x) { S.sv = S.sv.filter((v) => v !== x); if (x.post) releasePost(x.post); for (const b of world.buildings) if (b.staff === x) b.staff = null; for (const sl of SLOTS) { const id = x.eq && x.eq[sl]; if (id && id !== 'pipe') stashAdd(id); } if (x.pet) { (S.pets = S.pets || []).push(x.pet); x.pet = null; } S.left = (S.left || 0) + 1; goneAdd(x); logEvent(`${x.name} left the Haven that night.`, 'important'); } for (const v of S.sv) moodAdd(v, 5, 'the town is safe again'); } },
   { id: 'stay', label: 'They stay, and text what we tell them', gain: `You keep ${q ? n : 'them'}, with a jar a day like Marcus. They send Helix to the wrong building`, lose: 'Mood drops for some days', fn: () => { const x = s3Leak(); if (x && S.fl && (S.pickles || 0) >= 1) x.jar = true; if (x) x.leak = 1; S.sc.leakLow = S.day + 3; for (const v of S.sv) moodAdd(v, -4, 'the one who texted Helix stays'); } }] }; };
 /* ---- level 12: Rook. The Toll Kings' boss comes himself; he is Lena's brother. Not if their leader was already beaten.
@@ -10154,17 +10159,17 @@ SL_ASK.rook = () => ({ who: 'Lena', lines: [['Lena', "he's my brother. but it's 
   { id: 'let', label: 'Let him ride off', gain: 'The Kings warm up', lose: 'The toll goes on. Hordes a little bigger (they keep selling cans)', fn: () => { facAdd('toll', 20); S.sc.rookCans = 1; } },
   { id: 'fight', label: 'Call the fighters', gain: 'The toll ends now. Their can store is yours', lose: 'The Kings become enemies and raid you. Lena fights worse for a week', fn: () => { const F = fac('toll'), C = S.sc; C.noToll = 1; delete F.tollUp; F.att = -80; F.ally = false; F.revenge = S.day + 2; C.lenaLow = S.day + 7; addLoot({ food: S3_CANS }, "The Kings' can store"); spawnRaid('toll'); } }] });
 const s3NoToll = () => !!(S.sc && S.sc.noToll);   /* toll1: no more tolls */
-const s3Horde = () => (S.sc && S.sc.rookCans ? S3_HORDE : 1);   /* bossMob: the Kings keep selling cans, so more of the dead get up */
+const s3Horde = () => (S.sc && S.sc.rookCans && s3Toll() ? S3_HORDE : 1);   /* bossMob: the Kings keep selling cans, so more of the dead get up */
 const s3Fight = (q) => (S.sc && S.sc.lenaLow > S.day && q && q.name.split(' ')[0] === 'Lena' ? S3_LOW : 1);   /* her hits, for a week */
 /* Lena · the crown: some days after he rode off, with a boss night inside the next three days */
-ERRANDS.crown = { out: 'edge', hours: 72, why: 'With her brother, at the Kings\' fort', done(e, ms) { if (!ms.length) return; const F = fac('toll'), C = scStore(); F.ally = true; F.att = Math.max(F.att || 0, 80); F.war = false; F.revenge = 0; C.noToll = 1; delete C.rookCans;
+ERRANDS.crown = { out: 'edge', hours: 72, why: 'With her brother, at the Kings\' fort', done(e, ms) { if (!ms.length) return; const F = fac('toll'), C = scStore(); F.ally = true; F.att = Math.max(F.att || 0, 80); F.war = false; F.revenge = 0; F.leaderDue = false; C.noToll = 1; delete C.rookCans;
   C.s3q = [...(C.s3q || []), ...[0, 1, 2, 3].map(() => ({ from: 'the Kings', job: 'Guard', l: 5 }))]; s3Join(C); logEvent('Lena is home. The Toll Kings are friends for good, and the toll is over.', 'important'); news('town', 'Lena is home', 'The Kings are friends for good. The toll is over.'); } };
 slScene('crown', [13, 20], () => chose('rook') === 'let' && !!s3Toll() && !s3Toll().ally && S.day >= slDone('rook') + 4 && S.nextBoss > S.day && S.nextBoss <= S.day + 2 && slDay(8, 12) && !(S.errands || []).length && !S.trip && !S.sc.go && !!s3Who('Lena'), [],
   { key: ['Lena'], end: () => { facText('toll', ["half my riders want to stop selling cans. the other half want my head for saying so. can't hold it alone, sis"]); slAsk('crown'); } });
 SL_ASK.crown = () => ({ who: 'Lena', lines: [['Lena', "if I go, you're a fighter short for three days, and there's a boss night in them. say the word and I stay."]], opts: [
   { id: 'stay', label: 'Stay', gain: 'Your best fighter stays on the wall', lose: 'The Kings stay as they are, toll and all', fn: () => {} },
-  { id: 'go', label: 'Go. Come back', gain: 'The Kings are friends for good. The toll ends. Four riders join', lose: 'Lena is away three days, with one boss night inside them', fn: () => { const q = s3Who('Lena'); if (q) startErrand('crown', [q]); } }] });
-function s3Hour() { const C = scStore(); s3Go(C); if (C.s3q) s3Join(C); s3MaryHour(C);
+  { id: 'go', label: 'Go. Come back', gain: 'The Kings are friends for good. The toll ends. Four riders join', lose: 'Lena is away three days, with one boss night inside them', fn: () => { S.sc.s3w = { id: 'crown', who: 'Lena' }; s3Wait(S.sc); } }] });
+function s3Hour() { const C = scStore(); s3Wait(C); s3Go(C); if (C.s3q) s3Join(C); s3MaryHour(C);
   if (C.leakLow && S.hour === 9) { if (S.day >= C.leakLow) delete C.leakLow; else for (const v of S.sv) moodAdd(v, -3, 'the one who texted Helix stays'); } }
 /* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */
 const RARITY = { common: { n: 'Common', c: '#c9b8a4', o: 0 }, uncommon: { n: 'Uncommon', c: '#7cc95a', o: 1 }, rare: { n: 'Rare', c: '#5aa8f0', o: 2 }, epic: { n: 'Epic', c: '#b072f0', o: 3 } };

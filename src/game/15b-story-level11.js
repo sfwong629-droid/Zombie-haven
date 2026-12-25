@@ -26,7 +26,7 @@ LIVE_CALLS.H1 = { who: 'Marcus', where: 'Hollis, the co-op cellar', len: 12, src
 slScene('hollis', [11, 20], () => !!slDone('pit') && slDay(8, 11) && S.day !== S.nextBoss && !(S.errands || []).length && !S.trip && !!slLook(), [['say', 'Marcus', "Hollis was the second stop on my old route. I want to see it. In the pickup if it runs. On foot if it doesn't."]],
   { key: ['Marcus'], end: () => { const q = slLook(); if (q) { startErrand('hollis', [q]); S.sc.hol = 1; } } });
 function s2Hollis(C) {   /* each hour: his call once he is there, then his question; the question also if the call could not ring */
-  if (!C.hol || C.ask) return; if (cardOpen() || lockOn() || LV) return;
+  if (!C.hol || C.ask) return; if (cardOpen() || lockOn() || LV || fightNear()) return;
   const e = (S.errands || []).find((x) => x.kind === 'hollis');
   if (C.hol === 1 && e && e.phase === 'away') { if (liveCall('H1')) C.hol = 2; return; }
   if (C.hol === 2 || !e) { delete C.hol; if (scWho('Marcus') || S.sv.some((q) => q.name.split(' ')[0] === 'Marcus' && q.hp > 0)) slAsk('hollis'); }
