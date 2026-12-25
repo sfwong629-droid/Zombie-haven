@@ -84,8 +84,13 @@ const popText = (sep = ' of ') => (popNow() > popCap() ? `${popNow()}` : `${popN
 const KID_NAMES = ['Ivy', 'Finn', 'Nora', 'Kai', 'Wren', 'Juno', 'Milo', 'Pip', 'Remy', 'Tess', 'Zane', 'Bea', 'Ash', 'Lux', 'Rio', 'Sage', 'Cole', 'Dot', 'Fern', 'Hugo', 'Otis', 'Lark', 'Bram', 'Cleo', 'Dex', 'Elsa', 'Gus', 'Hazel', 'Ike', 'Jade', 'Kit', 'Lola', 'Moss', 'Nell', 'Olive', 'Pax', 'Quinn', 'Rue', 'Sol', 'Tam', 'Uma', 'Vic', 'Wes', 'Yara', 'Zeke', 'Bo', 'Cass', 'Drew', 'Etta', 'Flo'];
 /* long towns ran out of the 20 names (grown children keep theirs) and babies were called "Kid 3", "Kid 4" (long-run finding 14; bug sweep, 8 Dec): 50 names now, and when
    every one is in use a baby takes a name no other child has (a grown-up may share it: they have a last name) */
-const kidName = () => { const kid = (n) => S.kids.some((k) => k.name === n), free = KID_NAMES.filter((n) => !kid(n)); return free.find((n) => !S.sv.some((q) => q.name === n)) || free[(S.born || 0) % Math.max(1, free.length)] || KID_NAMES[(S.born || 0) % KID_NAMES.length]; };
+const kidName = () => { const kid = (n) => S.kids.some((k) => k.name === n), free = KID_NAMES.filter((n) => !kid(n)), gone = goneFirst(), own = (n) => S.sv.some((q) => q.name === n); return free.find((n) => !own(n) && !gone.has(n)) || free.find((n) => !own(n)) ||   /* 24 Dec: a baby Ivy five days after Ivy died */ free[(S.born || 0) % Math.max(1, free.length)] || KID_NAMES[(S.born || 0) % KID_NAMES.length]; };
 function kidsRename() { if (!Array.isArray(S.kids)) S.kids = []; let n = 0; for (const q of [...S.sv, ...S.kids]) if (/^Kid \d+$/.test(q.name || '')) { q.name = ''; q.name = kidName(); n++; } return n; }
+/* Claude's playthrough, 24 Dec: couples, babies and grown children came as up to eight cards in a row at midnight, in the middle of a boss attack. They are
+   kept (S.famN, in the save) until the town is quiet, and more than one is one card. */
+function famAdd(icon, title, text, gains, who) { (S.famN = S.famN || []).push({ icon, title, text, gains, who }); S.famOwe = S.famOwe || 1; logEvent(`${icon} ${text}`, 'routine'); }
+function famNews() { const L = S.famN || []; delete S.famN; if (!L.length) return; SFX('reward'); if (L.length === 1) { const n = L[0]; showEventPopup({ title: `${n.icon} ${n.title}`, text: n.text, gains: n.gains }); return; }
+  showEventPopup({ title: '👪 FAMILY NEWS', text: [['💑', (w) => `<b>New couple${w.length > 1 ? 's' : ''}:</b> ${w.join(', ')}.`], ['👶', (w) => `<b>Born:</b> ${w.join(', ')}.`], ['🧑', (w) => `<b>Grown up:</b> ${w.join(', ')}. Give ${w.length > 1 ? 'them jobs from their own pages' : 'them a job from their own page'} (Job tab).`]].map(([ic, f]) => { const w = L.filter((n) => n.icon === ic).map((n) => n.who); return w.length ? `${ic} ${f(w)}` : ''; }).filter(Boolean).join('<br><br>') }); }
 function bondsDaily() {
   S.kids = S.kids || []; bondDay.clear();
   for (const s of S.sv) if (s.rel) for (const id in s.rel) if (+id !== s.partner && s.rel[id] < 90) s.rel[id] = Math.max(0, s.rel[id] - 1);   /* bonds fade a little unless kept up */
@@ -94,16 +99,17 @@ function bondsDaily() {
   const kin = (a, b) => (a.parents || []).includes(b.id) || (b.parents || []).includes(a.id) || (a.parents || []).some((p) => (b.parents || []).includes(p));   /* never a parent and their grown child (bond 90 from the start), or two of the same parents */
   const single = S.sv.filter((q) => q.resident && !q.partner && q.hp > 0 && q.mode !== 'away');
   for (let i = 0; i < single.length; i++) for (let j = i + 1; j < single.length; j++) { const a = single[i], b = single[j]; if (a.partner || b.partner || kin(a, b) || bondOf(a, b) < BOND.close || rnd() > .2) continue;
-    a.partner = b.id; b.partner = a.id; SFX('chime'); showEventPopup({ title: '💑 A NEW COUPLE', text: `${a.name} and ${b.name} have grown close and are now a couple.`, gains: 'They may start a family when the Haven has room (a free bed is enough).' }); }
+    a.partner = b.id; b.partner = a.id; a.pairDay = b.pairDay = S.day; famAdd('💑', 'A NEW COUPLE', `${a.name} and ${b.name} have grown close and are now a couple.`, 'They may start a family when the Haven has room (a free bed is enough).', `${a.name} and ${b.name}`); }
   // children grow up
   for (const k of [...S.kids]) { k.age = (k.age || 0) + 1; if (k.age >= (bOf('school').length ? 3 : 5)) growUp(k); }   /* 3D.104 a School: children grow up in 3 days */
   // new babies
   for (const a of S.sv) { if (!a.partner || a.id > a.partner) continue; const b = S.sv.find((q) => q.id === a.partner); if (!b) continue;
     if ([a, b].some((q) => q.hp <= 0 || ['down', 'hospital'].includes(q.mode))) continue;   /* bug B15: no baby is announced while a parent lies down or is in the Greenwater hospital */
+    if (a.pairDay === S.day) continue;   /* 24 Dec: "are now a couple" and their baby came in the same minute */
     if (S.kids.some((k) => k.parents.includes(a.id)) || !bornRoom() || (a.sat || 0) < 40 || (b.sat || 0) < 40 || S.food < 10 || S.water < 10 || rnd() > .45) continue;
     const name = kidName();
     barkSomeone('baby', {}, { pri: 2 }); S.born = (S.born || 0) + 1; S.kids.push({ name, age: 0, parents: [a.id, b.id], st: Object.fromEntries(STATS.map((k) => [k, Math.round((((a.st && a.st[k]) || 5) + ((b.st && b.st[k]) || 5)) / 2)])) });
-    SFX('reward'); renownGain(5, 'A baby is born'); showEventPopup({ title: '👶 A BABY IS BORN', text: `${a.name} and ${b.name} welcome little ${name}. ${name} will grow up in the Houses and join the Haven in 5 days.`, gains: `Inherits the parents' stats · eats half a ration until grown` });
+    renownGain(5, 'A baby is born'); famAdd('👶', 'A BABY IS BORN', `${a.name} and ${b.name} welcome little ${name}. ${name} will grow up here and join the Haven in ${bOf('school').length ? 3 : 5} days.`, `Inherits the parents' stats · eats half a ration until grown`, `${name}, to ${a.name} and ${b.name}`);
   }
 }
 function growUp(k) {
@@ -112,7 +118,7 @@ function growUp(k) {
   const v = mk(k.name, 'Civilian', 1, Math.floor(p.x), Math.floor(p.y), S.sv.length); v.w = { x: p.x, y: p.y };
   for (const s of STATS) v.st[s] = Math.min(STAT_CAP, Math.max(1, (k.st[s] || 5) + (rnd() < .5 ? 1 : 0))); v.max = baseMax(v); v.hp = v.max; v.resident = true; v.sat = 40; v.parents = [...k.parents];
   v.rel = {}; for (const pid of k.parents) { const par = S.sv.find((q) => q.id === pid); if (par) { v.rel[pid] = 90; par.rel = par.rel || {}; par.rel[v.id] = 90; } }
-  v.src = 'grown'; v.age = 18; S.sv.push(v); SFX('reward'); showEventPopup({ title: '🧑 ' + k.name.toUpperCase() + ' HAS GROWN UP', text: `${k.name} is ready to help the Haven. Give them a profession from the survivor panel (Job tab).`, gains: 'New resident · Civilian Lv.1 · stats from the parents' + traitTag(v) }); ui();
+  v.src = 'grown'; v.age = 18; S.sv.push(v); famAdd('🧑', k.name.toUpperCase() + ' HAS GROWN UP', `${k.name} has grown up and is ready to help. Give them a job from their own page (Job tab).`, 'New resident · Civilian Lv.1 · stats from the parents' + traitTag(v), k.name); ui();
 }
 function bondsOnDeath(s) {   /* grief, and the bonds are cleared */
   for (const q of S.sv) persLoss(q, s);   /* personality step 5: a loss changes them for a while */
@@ -157,11 +163,13 @@ function hardshipCheck() {
 function orderEscorts(q) { const zs = S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 4); if (!zs.length) return [];
   const esc = S.sv.filter((f) => isFighter(f) && canFight(f) && f.hp >= f.max * .6 && !f.rescuing && !f.carrying && !['down', 'hospital', 'away', 'errand', 'chase', 'attack', 'recover'].includes(f.mode)).sort((a, b) => dist(a.w, q.w) - dist(b.w, q.w)).slice(0, 2);
   esc.forEach((f, i) => { f.sentZ = zs[i % zs.length]; engage(f, f.sentZ); f.why = `Clearing the way to ${q.name}`; }); return esc; }
+/* Claude's playthrough, 24 Dec: with nine people down the green Rescue did nothing at all: the reason was a line under the open People page */
+function rescueNo(q, t) { if (!(layerUp() || document.getElementById('alertPop'))) say(t); else { tapT = performance.now(); showEventPopup({ title: `NOBODY CAN GO FOR ${q.name.split(' ')[0].toUpperCase()} YET`, text: `${t}<br><br>A Bandage buys ${q.name.split(' ')[0]} more time.` }); } }
 function orderRescue(q) {   /* the player's call: escorts clear the way and a rescuer goes in even if zombies are close */
   if (!q || q.mode !== 'down') return false;
   const crowd0 = S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 4).length, esc = orderEscorts(q);
-  if (crowd0 && !esc.length) { say(`No fighter is fit to cover a rescue of ${q.name} yet.`); return false; }   /* 3D.75: no cover, no rescue into zombies */ q.ordered = true;
-  if (!q.rescuer) assignRescue(); say(q.rescuer ? `${q.rescuer.name} is going for ${q.name}${esc.length ? ', ' + esc.map((f) => f.name).join(' and ') + ' covering' : ''}.` : `Nobody can reach ${q.name} right now.`);
+  if (crowd0 && !esc.length) { rescueNo(q, `No fighter is fit to cover a rescue of ${q.name} yet. With zombies this close it takes a fighter who is free and has at least 60% health.`); return false; }   /* 3D.75: no cover, no rescue into zombies */ q.ordered = true;
+  if (!q.rescuer) assignRescue(); if (!q.rescuer) { rescueNo(q, `Nobody can reach ${q.name} right now: everyone is hurt, busy or cut off.${esc.length ? ` ${esc.map((f) => f.name).join(' and ')} will clear the way first.` : ' The first one who can will go.'}`); return esc.length > 0; } say(q.rescuer ? `${q.rescuer.name} is going for ${q.name}${esc.length ? ', ' + esc.map((f) => f.name).join(' and ') + ' covering' : ''}.` : `Nobody can reach ${q.name} right now.`);
   return !!q.rescuer || esc.length > 0;
 }
 function focusBoss() { const b = S.z.find((z) => z.type === 'boss' && z.hp > 0); if (!b) return false; let n = 0;
@@ -223,7 +231,7 @@ function lockScreen(ms, hours, got, built, gate) {
   const wg = (v, l) => `<div class="lkWg"><b>${v}</b><small>${l}</small></div>`;
   let box = $('lkBox'); if (box) box.remove(); box = document.createElement('div'); box.id = 'lkBox';
   box.innerHTML = `<div class="lkBg"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}${(() => { const w = wxLine(); return w ? ` · <span class="lkWx">${w}</span>` : ''; })()}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
-    + `<div class="lkWgs">${wg(Math.floor(S.food), 'Food')}${wg(Math.floor(S.water), 'Water')}${wg(S.sv.length, 'People')}${wg(mx ? Math.round(hp / mx * 100) + '%' : '–', 'Walls')}</div>`
+    + `<div class="lkWgs">${wg(Math.floor(S.food), 'Food')}${wg(Math.floor(S.water), 'Water')}${wg(S.sv.length, 'People')}${wg(!mx ? '–' : gapCount().n ? 'Open' : Math.round(hp / mx * 100) + '%', 'Walls')}</div>`
     + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="${fmName()}">${appTile('moFm', 22)}</button><button class="lkSw" id="lkSw">Swipe up to play</button>`;
   document.body.appendChild(box);
   const open = () => { if ($('lkBox') !== box || box.classList.contains('out')) return; let c = 0; for (const b of world.buildings) if ((b.bonus || 0) >= 1 && collectBonus(b)) c++; box.classList.add('out'); setTimeout(() => box.remove(), 320); };
@@ -390,7 +398,7 @@ function showNextRequest() {
   const box = $('requestBox'); if (!box || box.innerHTML || !S.requests.length) return; const q = S.requests[0], s = q.s;
   box.innerHTML = `<div class="request frame"><b class="out">🏠 Wants to stay for good</b><br>${esc(s.name)} (${s.job}, here ${Math.max(1, Math.round(s.daysHere || 1))} day${Math.round(s.daysHere || 1) > 1 ? 's' : ''}) wants to become a resident. <span style="color:#ff9ab0">♥${Math.floor(s.sat)}</span><br><button class="act go out" id="acceptReq">Accept</button><button class="act out" id="declineReq">Not yet</button></div>`; hvHead();
   $('acceptReq').onclick = () => { s.resident = true; renownGain(4, 'New resident'); say(s.name + ' became a resident!', true); S.requests.shift(); box.innerHTML = ''; showNextRequest(); hvHead(); ui(); };
-  $('declineReq').onclick = () => { s.requested = false; s.sat = Math.max(20, s.sat - 5); S.requests.shift(); box.innerHTML = ''; showNextRequest(); hvHead(); ui(); };
+  $('declineReq').onclick = () => { s.requested = false; s.askDay = S.day + 3;   /* 24 Dec: it was asked again four hours after Not yet */ s.sat = Math.max(20, s.sat - 5); S.requests.shift(); box.innerHTML = ''; showNextRequest(); hvHead(); ui(); };
 }
 const ARRIVE = { low: 8000, high: 14000 };   /* 3D.72: growth is the goal, and the rank limit keeps the town from filling too fast */    /* V3D.21 ticks between newcomers at the gate (1000 ticks = 1 game hour): every 12 h below 60% of the room, every 24 h above (was 1.1 h / 2.2 h: the town filled in 2 days) */
 /* Owner, 22 Dec: "the people that are coming, and it's just way too rapid. We have like two or three already or before level one." Up to level
@@ -448,7 +456,7 @@ function guestAsk(v) {
   const name = v.name, job = v.job, lv = v.l; centerOn(v.w.x, v.w.y, Math.max(cam.z, 1.5));
   showEventPopup({ live: v, short: `${fullName(v)} wants in`, chips: [job + ' Lv.' + lv].concat(TRAITS[v.trait] ? [TRAITS[v.trait].icon + ' ' + TRAITS[v.trait].name] : [], v.quirk ? ['💬 ' + v.quirk] : []), title: 'NEWCOMER',
     buttons: [{ label: 'Welcome', fn: () => { guest = null; S.arrivalClock = 0; v.guest = false; v.mode = 'free'; v.stateTicks = 80; v.faceW = null; v.i = S.sv.length; S.sv.push(v); say(name + ' joined the Haven!', true); if (!bark(v, 'newcomer', {}, { pri: 2 })) emote(v, '😊', 120, true); barkSomeone('welcome', { other: name }, { pri: 2 }, v.w, v); logEvent(`${name} (${job} Lv.${lv}) joined the Haven.${v.quirk ? ' ' + v.quirk + '.' : ''}`, 'important'); ui(); } },
-      { label: `Give food <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, disabled: S.food < HELP_FOOD, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
+      { label: `Give food <span style="white-space:nowrap">(${HELP_FOOD} 🥕)</span>`, get disabled() { return S.food < HELP_FOOD; }, fn: () => { S.arrivalClock = 0; S.food -= HELP_FOOD; v.mode = 'leave'; v.path = null; v.faceW = null; emote(v, '😊', 120, true); renownGain(2, 'helped ' + name); logEvent(`${name} got food for the road and walked on, grateful. +2 Renown.`, 'routine'); say(name + ' waves thanks and walks on.', true); ui(); } },   /* 3D.160 the UX study: saying no does not have to be cruel */
       { label: 'Turn away', fn: () => { S.arrivalClock = 0; v.mode = 'leave'; v.path = null; v.faceW = null; logEvent(`${name} was turned away at the gate.`, 'routine'); say(name + ' walks off.', true); ui(); } }] });
 }
 function guestTick() {
