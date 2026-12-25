@@ -199,7 +199,8 @@ const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members)
 function tripWarn(dest, members, pv) {
   if (!members.length || SH_DEFS[dest] || (EXP_DEFS[dest] || {}).raid) return ''; const v = expSel.veh && VEH[expSel.veh] && vehReady(expSel.veh) ? VEH[expSel.veh] : null;
   const lost = 1 - Math.pow(1 - pv.deathPerStage * (v ? v.safe : 1), members.length * EXP_STAGES);
-  return Math.floor(S.water - pv.need) <= 0 ? 'Leaves no water' : Math.floor(S.food - pv.need) <= 0 ? 'Leaves no food' : lost >= .04 ? 'Someone may die' : '';
+  const dry = Math.floor(S.water - pv.need) <= 0 ? 'water' : Math.floor(S.food - pv.need) <= 0 ? 'food' : '', die = lost >= .01;   /* 1% is where the trip sheet starts to show a number */
+  return dry && die ? `No ${dry} left, may die` : dry ? `Leaves no ${dry}` : die ? 'Someone may die' : '';
 }
 function tripCheck(dest, risk, members, pv) {
   if (!members.length) return '';

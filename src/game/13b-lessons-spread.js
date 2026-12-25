@@ -1,7 +1,7 @@
 /* ---------------- 24 Dec: the lessons, spread out (owner: "start step by step lessions try to scatter the tutorial a bit so the player doesn't feel overbearing") ----------------
    One new thing at a time. After an ask or a lesson nothing new is taught for a few game hours (lesRest): 3 before the gear, 2 before the first fight, LES_GAP before each
    goal and each extra. Never at night and never in an attack (three zombies or more in the town). The extras (lesExtra) are asked beside the goal (HV: aside), at most one a day:
-   the fence on day 2 and its gate an hour later (the first boss comes soon), the clean-up on the next free day with bodies left lying, moving a building and Demolish on later days.
+   the fence on day 2 (only while it has a gap, 25 Dec) and its gate an hour later (the first boss comes soon), the clean-up on the next free day with bodies left lying, moving a building and Demolish on later days.
    Two do not count as the day's extra: lighting the pile (it ends the clean-up of that day) and bite fever (somebody is sick now).
    What the player has already done by hand is never taught (lesKnow). Tips off, the chat off, the older looks: no lessons, and the goals come one after another as before.
    Check: tools/qa/spread_lesson_check.js */
@@ -11,7 +11,7 @@ const LES_GAP = 4;
    building only until the day before the first boss night: from then on everything is in Build, taught or not (lesHid). */
 const LES_OPEN = FIRST_BOSS_DAY - 1, LES_FENCE = 'Hold the Line';
 const lesAside = (k) => !!(HV[k] && HV[k].aside) || (k === LES_FENCE && !!(S.tut && S.tut.fence));
-const lesFenceUp = () => wallCount() >= (S.tut.fenceN || 0) + 10;   /* ten new pieces: the farm's own old fence does not count */
+const lesFenceUp = () => wallCount() >= (S.tut.fenceN || 0) + 10 || !findGaps(1).length;   /* ten new pieces (the farm's own old fence does not count), or no gap left: one missing piece is one piece of work */
 const lesFenceMore = () => !!(S.lesNew && S.tut && S.tut.fence && S.day <= FIRST_BOSS_DAY && findGaps(1).length), lesFenceNow = () => lesOK() && (S.guideW || S.day === FIRST_BOSS_DAY) && lesFenceMore(), lesGaps = () => { const g = gapCount(); return `${g.txt} gap${g.n === 1 ? '' : 's'}`; };   /* the fence is asked for and still open: the goal line says how many gaps are left while the next goal waits, and again on the day of the first boss night */
 function lesFenceBack() { const H = S.hv; if (!H || H.cur !== LES_FENCE) return; const u = H.under; H.under = null; S.hvShow = null; H.cur = u && !(H.doneK || {})[u] ? u : null; H.head = H.cur && H.underHd ? 1 : 0; hvHead(); hvRing(); }   /* the fence takes a while to put up: the goal comes back meanwhile */
 const lesHour = () => S.day * 24 + (S.hour || 0);

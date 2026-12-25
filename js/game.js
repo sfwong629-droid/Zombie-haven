@@ -7827,7 +7827,7 @@ function lesLeadStep() {   /* Take command, All, a zombie, then the fight */
 /* ---------------- 24 Dec: the lessons, spread out (owner: "start step by step lessions try to scatter the tutorial a bit so the player doesn't feel overbearing") ----------------
    One new thing at a time. After an ask or a lesson nothing new is taught for a few game hours (lesRest): 3 before the gear, 2 before the first fight, LES_GAP before each
    goal and each extra. Never at night and never in an attack (three zombies or more in the town). The extras (lesExtra) are asked beside the goal (HV: aside), at most one a day:
-   the fence on day 2 and its gate an hour later (the first boss comes soon), the clean-up on the next free day with bodies left lying, moving a building and Demolish on later days.
+   the fence on day 2 (only while it has a gap, 25 Dec) and its gate an hour later (the first boss comes soon), the clean-up on the next free day with bodies left lying, moving a building and Demolish on later days.
    Two do not count as the day's extra: lighting the pile (it ends the clean-up of that day) and bite fever (somebody is sick now).
    What the player has already done by hand is never taught (lesKnow). Tips off, the chat off, the older looks: no lessons, and the goals come one after another as before.
    Check: tools/qa/spread_lesson_check.js */
@@ -7837,7 +7837,7 @@ const LES_GAP = 4;
    building only until the day before the first boss night: from then on everything is in Build, taught or not (lesHid). */
 const LES_OPEN = FIRST_BOSS_DAY - 1, LES_FENCE = 'Hold the Line';
 const lesAside = (k) => !!(HV[k] && HV[k].aside) || (k === LES_FENCE && !!(S.tut && S.tut.fence));
-const lesFenceUp = () => wallCount() >= (S.tut.fenceN || 0) + 10;   /* ten new pieces: the farm's own old fence does not count */
+const lesFenceUp = () => wallCount() >= (S.tut.fenceN || 0) + 10 || !findGaps(1).length;   /* ten new pieces (the farm's own old fence does not count), or no gap left: one missing piece is one piece of work */
 const lesFenceMore = () => !!(S.lesNew && S.tut && S.tut.fence && S.day <= FIRST_BOSS_DAY && findGaps(1).length), lesFenceNow = () => lesOK() && (S.guideW || S.day === FIRST_BOSS_DAY) && lesFenceMore(), lesGaps = () => { const g = gapCount(); return `${g.txt} gap${g.n === 1 ? '' : 's'}`; };   /* the fence is asked for and still open: the goal line says how many gaps are left while the next goal waits, and again on the day of the first boss night */
 function lesFenceBack() { const H = S.hv; if (!H || H.cur !== LES_FENCE) return; const u = H.under; H.under = null; S.hvShow = null; H.cur = u && !(H.doneK || {})[u] ? u : null; H.head = H.cur && H.underHd ? 1 : 0; hvHead(); hvRing(); }   /* the fence takes a while to put up: the goal comes back meanwhile */
 const lesHour = () => S.day * 24 + (S.hour || 0);
@@ -10246,7 +10246,8 @@ const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members)
 function tripWarn(dest, members, pv) {
   if (!members.length || SH_DEFS[dest] || (EXP_DEFS[dest] || {}).raid) return ''; const v = expSel.veh && VEH[expSel.veh] && vehReady(expSel.veh) ? VEH[expSel.veh] : null;
   const lost = 1 - Math.pow(1 - pv.deathPerStage * (v ? v.safe : 1), members.length * EXP_STAGES);
-  return Math.floor(S.water - pv.need) <= 0 ? 'Leaves no water' : Math.floor(S.food - pv.need) <= 0 ? 'Leaves no food' : lost >= .04 ? 'Someone may die' : '';
+  const dry = Math.floor(S.water - pv.need) <= 0 ? 'water' : Math.floor(S.food - pv.need) <= 0 ? 'food' : '', die = lost >= .01;   /* 1% is where the trip sheet starts to show a number */
+  return dry && die ? `No ${dry} left, may die` : dry ? `Leaves no ${dry}` : die ? 'Someone may die' : '';
 }
 function tripCheck(dest, risk, members, pv) {
   if (!members.length) return '';
@@ -12688,8 +12689,8 @@ function showValley() {
       + (loot && !P[3] ? `<div class="vmBrings"><span>Brings</span>${loot}</div>` : '') + (P[3] ? facActs(P[3]) : '') + (go ? `<div class="vmBtns">${go}</div>` : '') + '</div>'; }
   const nL = (S.leads || []).length;
   const mv = vmMoving();
-  $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div></div>${card ? `<div class="vmDock">${card}</div>` : ''}`
-    + `<div class="vmChips"><button class="vmChip" id="vmLeads">${vmIc('search', 18)}${nL ? `${nL} lead${nL > 1 ? 's' : ''}` : 'No leads yet · they come twice a day'}</button>${S.trip ? `<button class="vmChip" id="vmTrip">${vmIc('boot', 18)}Squad out</button>` : S.lastTrip ? `<button class="vmChip" id="vmLast">${vmIc('boot', 18)}Last trip</button>` : ''}</div></div>`;
+  $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div>${nL || card ? '' : '<div class="vmNoLead">No places to search yet. Most days bring one.</div>'}</div>${card ? `<div class="vmDock">${card}</div>` : ''}`
+    + `<div class="vmChips"><button class="vmChip" id="vmLeads">${vmIc('search', 18)}${nL ? `${nL} lead${nL > 1 ? 's' : ''}` : 'No leads yet'}</button>${S.trip ? `<button class="vmChip" id="vmTrip">${vmIc('boot', 18)}Squad out</button>` : S.lastTrip ? `<button class="vmChip" id="vmLast">${vmIc('boot', 18)}Last trip</button>` : ''}</div></div>`;
   showPanel('Explore'); vmHerdClear(); vmSee();
   $('ib').querySelectorAll('[data-vm]').forEach((b) => { b.onclick = () => { vmCard = vmCard === b.dataset.vm ? null : b.dataset.vm; showValley(); }; });
   for (const [id, fn] of [['quarClean', () => quarClean()], ['pkBuy', () => buyPickles()], ['stBuy', () => buySteel()]]) { const b = $(id); if (b) b.onclick = () => { fn(); showValley(); }; }
@@ -12996,7 +12997,8 @@ function placeChk(x, y, rot) {   /* may this building stand here, turned this wa
 /* 25 Dec (new-player playtest: a 1x1 Garden Plot or Campfire refused three or four times in a row, "THE DOOR WOULD FACE A FENCE", "ENTRANCE UNREACHABLE"): a tap on a tile
    where only the way in is wrong turns the building by itself to the first way that fits. The turn button still turns it as before. */
 function autoTurn(tx, ty) {
-  if (!sel || sel.kind !== 'building' || sel.upgFrom) return; const at = (rot) => { const d = Wd.rotDef(DEFS[sel.type], rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h); return placeChk(o.x, o.y, rot); };
+  if (!sel || sel.kind !== 'building' || sel.upgFrom || (typeof LES !== 'undefined' && LES && LES.b === 'move')) return;   /* the move lesson teaches the turn button itself */
+  const at = (rot) => { const d = Wd.rotDef(DEFS[sel.type], rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h); return placeChk(o.x, o.y, rot); };
   const c = at(sel.rot | 0); if (c.ok || !/door|entrance/i.test(c.why || '')) return;
   for (let k = 1; k < 4; k++) { const r = ((sel.rot | 0) + k) & 3; if (at(r).ok) { sel.rot = r; return; } }
 }
@@ -14658,13 +14660,14 @@ function sceneTick() {
    talk jumps on to the next played piece or question, or to the next act when none is left. Everything the skipped shots set up still happens, at once. */
 const skipAll = () => typeof navigator !== 'undefined' && !!navigator.webdriver && !window.ZH_SKIP1;   /* the checks and bots keep the old jump straight to Hello; window.ZH_SKIP1 = 1 gives them the player's Skip */
 function sceneSkip(C) {
-  if (C.ph === 'out') return; if (C.pickFn) { C.pickFn('keep'); return; }
+  if (C.ph === 'out') return; if (C.pickFn) { if (performance.now() >= (C.skipQ || 0)) C.pickFn('keep'); return; }   /* skipQ: a second quick tap on Skip does not answer a question nobody has read */
   if (C.play) { if (C.playEnd) C.playEnd(); scPlayOff(); C.play = C.playEnd = null; C.cur = null; C.timer = 0; return; }
   const flush = () => { for (const w of C.walks) if (!w.done) { const p = w.pts[w.pts.length - 1]; w.q.w = { x: p.x, y: p.y }; w.q.pv = { ...w.q.w }; w.done = true; w.q.moving = false; if (w.then) w.then(); } for (const l of C.later.splice(0)) { try { l.fn(C); } catch (er) { console.warn('scene later', er); } } };
   flush(); let e;
   while ((e = C.ev[0]) && e.k !== 'play' && e.k !== 'choice') { C.ev.shift();
     if (e.k === 'do') { try { e.fn(C); } catch (er) { console.warn('scene do', er); } flush(); }
     else if (e.k === 'cam') { C.camTo = null; C.cx = e.cam.x; C.cy = e.cam.y; C.cz = C.z0 * e.cam.z; centerOn(C.cx, C.cy, C.cz); } }
+  if (e && e.k === 'choice') C.skipQ = performance.now() + 1500;
   sceneBlack(false); { const o = document.querySelector('#cutBox .ocCard'); if (o) o.remove(); document.querySelectorAll('#cutBox .ocNote').forEach((n) => n.remove()); } C.cur = null; C.timer = 0; C.typed = 0; sceneShow();
   if (!C.ev.length) sceneEnd(false);
 }
@@ -14681,7 +14684,7 @@ function sceneEnd(skip) {
 /* ---------------- W321 the new opening (docs/project/45-STORY-OPENING-SLOWER.md; the words are section 8, approved 15 Dec) ----------------
    Act 1 is the phone (prologue, 27-test-pages-title-backups.js). The game then starts as a STAGE (S.stageOpen: it is never saved; zhNewOpts.opening):
    Act 2 the highway camp, Act 3 the run, Act 4 the farm at sunrise, then Hello (naming); Start reloads into the real game (opts.opened, opts.bitten)
-   where the camp is raised and Day 1 begins. The camp and the fire pit are drawn from the game's own pieces (js/render3d.js, syncOpening). Skip anywhere = Hello.
+   where the camp is raised and Day 1 begins. The camp and the fire pit are drawn from the game's own pieces (js/render3d.js, syncOpening). Skip ends only the piece on screen (sceneSkip, 25 Dec).
    W326 (owner, 22 Dec: "it's just very hard to follow", "the camera, it's kind of a little bit all over the place", "three of them is not even facing the fire",
    "it seems to glitch around the zombies"): told again as one line of time, in fixed shots. The rules:
    - one idea a shot; the camera stands still, pushes in slowly, or runs beside the people at exactly their pace; it never chases or swings from one to the next;
@@ -15511,7 +15514,7 @@ function meAsk(go) {
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
   if (e == null) { phTitle('home'); return; }
-  prologue((skipped) => { if (skipped && skipAll()) ptNewForm(e); else playSlot(e, 'The Haven', { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }); });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
+  prologue((skipped) => { if (skipped && skipAll()) ptNewForm(e); else playSlot(e, 'The Haven', { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }); });   /* W321: Acts 2 to 4 in 3D, then Hello. 25 Dec: Skip on the lock screens ends only the lock screens (skipAll: the checks still go straight to Hello) */
 }
 function ptNewForm(e) {
   if (phoneOn()) { helloSetup(e); return; }   /* 3D.404: Hello */

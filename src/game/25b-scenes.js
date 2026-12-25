@@ -115,13 +115,14 @@ function sceneTick() {
    talk jumps on to the next played piece or question, or to the next act when none is left. Everything the skipped shots set up still happens, at once. */
 const skipAll = () => typeof navigator !== 'undefined' && !!navigator.webdriver && !window.ZH_SKIP1;   /* the checks and bots keep the old jump straight to Hello; window.ZH_SKIP1 = 1 gives them the player's Skip */
 function sceneSkip(C) {
-  if (C.ph === 'out') return; if (C.pickFn) { C.pickFn('keep'); return; }
+  if (C.ph === 'out') return; if (C.pickFn) { if (performance.now() >= (C.skipQ || 0)) C.pickFn('keep'); return; }   /* skipQ: a second quick tap on Skip does not answer a question nobody has read */
   if (C.play) { if (C.playEnd) C.playEnd(); scPlayOff(); C.play = C.playEnd = null; C.cur = null; C.timer = 0; return; }
   const flush = () => { for (const w of C.walks) if (!w.done) { const p = w.pts[w.pts.length - 1]; w.q.w = { x: p.x, y: p.y }; w.q.pv = { ...w.q.w }; w.done = true; w.q.moving = false; if (w.then) w.then(); } for (const l of C.later.splice(0)) { try { l.fn(C); } catch (er) { console.warn('scene later', er); } } };
   flush(); let e;
   while ((e = C.ev[0]) && e.k !== 'play' && e.k !== 'choice') { C.ev.shift();
     if (e.k === 'do') { try { e.fn(C); } catch (er) { console.warn('scene do', er); } flush(); }
     else if (e.k === 'cam') { C.camTo = null; C.cx = e.cam.x; C.cy = e.cam.y; C.cz = C.z0 * e.cam.z; centerOn(C.cx, C.cy, C.cz); } }
+  if (e && e.k === 'choice') C.skipQ = performance.now() + 1500;
   sceneBlack(false); { const o = document.querySelector('#cutBox .ocCard'); if (o) o.remove(); document.querySelectorAll('#cutBox .ocNote').forEach((n) => n.remove()); } C.cur = null; C.timer = 0; C.typed = 0; sceneShow();
   if (!C.ev.length) sceneEnd(false);
 }
@@ -138,7 +139,7 @@ function sceneEnd(skip) {
 /* ---------------- W321 the new opening (docs/project/45-STORY-OPENING-SLOWER.md; the words are section 8, approved 15 Dec) ----------------
    Act 1 is the phone (prologue, 27-test-pages-title-backups.js). The game then starts as a STAGE (S.stageOpen: it is never saved; zhNewOpts.opening):
    Act 2 the highway camp, Act 3 the run, Act 4 the farm at sunrise, then Hello (naming); Start reloads into the real game (opts.opened, opts.bitten)
-   where the camp is raised and Day 1 begins. The camp and the fire pit are drawn from the game's own pieces (js/render3d.js, syncOpening). Skip anywhere = Hello.
+   where the camp is raised and Day 1 begins. The camp and the fire pit are drawn from the game's own pieces (js/render3d.js, syncOpening). Skip ends only the piece on screen (sceneSkip, 25 Dec).
    W326 (owner, 22 Dec: "it's just very hard to follow", "the camera, it's kind of a little bit all over the place", "three of them is not even facing the fire",
    "it seems to glitch around the zombies"): told again as one line of time, in fixed shots. The rules:
    - one idea a shot; the camera stands still, pushes in slowly, or runs beside the people at exactly their pace; it never chases or swings from one to the next;
