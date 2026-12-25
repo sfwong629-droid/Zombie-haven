@@ -27,6 +27,7 @@ function trophyList() {
   for (const k of ['toll', 'green', 'foundry', 'quar', 'helix', 'hollow']) { const D = SH_DEFS['raid_' + k], b = D && D.areas[2] && D.areas[2].boss, n = (F[k] || {}).beaten || 0; out.push({ k, icon: '👑', name: b ? b.name : FACTIONS[k].name, sub: FACTIONS[k].name, n, how: (F[k] || {}).met ? 'Beat the leader of ' + FACTIONS[k].name : 'A faction you have not met yet' }); }
   for (const k of ['sh_spring', 'sh_summer', 'sh_autumn', 'sh_winter']) { const n = (S.trophies || []).filter((t) => t.k === k).length; out.push({ k, icon: EXP_DEFS[k].icon, name: EXP_DEFS[k].name, sub: 'Seasonal stronghold', n, how: 'Clear it in its season' }); }
   out.push({ k: 'boss', icon: '☠️', name: 'Mutant Bosses', sub: 'Put down', n: S.bossKills || 0, how: 'Kill a Mutant Boss' });
+  for (const x of S.nemLog || []) out.push({ k: 'nem', icon: '💀', name: x.nm, sub: 'It got away ' + nemTimes(x.n), n: 1, d: x.d, how: '' });   /* the bosses that came back and were beaten */
   out.push({ k: 'crisis', icon: '🏅', name: 'Crises', sub: 'Weathered', n: S.medals || 0, how: 'Come through a town crisis' });
   out.push({ k: 'banner', icon: '🏴', name: 'Banners', sub: 'Earned', n: (S.banners || []).length, how: 'Earn a Banner' });
   out.push({ k: 'convoy', icon: '🚚', name: 'The Convoy', sub: S.won ? 'Day ' + S.won.day + ' · score ' + S.won.score : 'The ending', n: S.won ? 1 : 0, how: 'Call the convoy and hold out' });
@@ -34,7 +35,7 @@ function trophyList() {
 }
 /* 3D.399 (W249, phone idea 11; owner, 28 Nov: "then do the wallet" … "Do it like you suggested"): More → Wallet, the trophies as cards in a stack
    like the phone's Wallet (earned first, the rest dark with a lock); a tap opens a card: its front, the story (facts first, joke last) and when it was won. */
-const WAL_COL = { toll: '#b8862b', green: '#4f9c5e', foundry: '#8a5a3b', quar: '#5a6a7a', helix: '#6b5aa6', hollow: '#4a4a58', sh_spring: '#7aa35a', sh_summer: '#d0a038', sh_autumn: '#c46a2e', sh_winter: '#5f86b8', boss: '#b0303a', crisis: '#d9922b', banner: '#4a82c8', convoy: '#3fa39a' };
+const WAL_COL = { toll: '#b8862b', green: '#4f9c5e', foundry: '#8a5a3b', quar: '#5a6a7a', helix: '#6b5aa6', hollow: '#4a4a58', sh_spring: '#7aa35a', sh_summer: '#d0a038', sh_autumn: '#c46a2e', sh_winter: '#5f86b8', boss: '#b0303a', nem: '#8a2433', crisis: '#d9922b', banner: '#4a82c8', convoy: '#3fa39a' };
 const WAL_JOKE = { toll: 'Nobody has paid a toll since.', green: 'The compost heap is under new management.', foundry: 'The furnace is cold. So is he.', quar: 'Quarantine lifted. Permanently.', helix: 'His lab coat is a dish towel now.', hollow: 'The Hollow is a little hollower.',
   sh_spring: 'The flowers were not impressed.', sh_summer: 'Hot work. Nobody asked for sunscreen.', sh_autumn: 'They fell like leaves.', sh_winter: 'Cold out there. Colder for them.',
   boss: 'They were big. Not big enough.', crisis: 'The town is still standing. Mostly.', banner: 'Flags are cheap. These were not.', convoy: 'The convoy came. Somebody has to drive it.' };
@@ -43,6 +44,7 @@ function walStory(t) {
   const F = (S.fac || {})[t.k]; if (!t.n) return t.how + '.';
   if (FACTIONS[t.k]) return `${t.name} led ${FACTIONS[t.k].name}. Beaten ${t.n === 1 ? 'once' : t.n + ' times'}. ${WAL_JOKE[t.k]}`;
   if (EXP_DEFS[t.k]) return `${t.name}, cleared in its season ${t.n === 1 ? 'once' : t.n + ' times'}. ${WAL_JOKE[t.k]}`;
+  if (t.k === 'nem') return `${t.name} came back until it was beaten.`;
   if (t.k === 'boss') return `${t.n} Mutant Boss${t.n > 1 ? 'es' : ''} put down. ${WAL_JOKE.boss}`;
   if (t.k === 'crisis') return `${t.n} town crisis${t.n > 1 ? 'es' : ''} weathered. ${WAL_JOKE.crisis}`;
   if (t.k === 'banner') return `${t.n} Banner${t.n > 1 ? 's' : ''} raised over the Haven. ${WAL_JOKE.banner}`;
@@ -52,6 +54,7 @@ function walStory(t) {
 function walWon(t) {   /* the days we know; otherwise the count */
   if (!t.n) return '';
   if (EXP_DEFS[t.k]) return (S.trophies || []).filter((x) => x.k === t.k).map((x) => 'Day ' + x.day).join(' · ');
+  if (t.k === 'nem') return 'Day ' + t.d;
   if (t.k === 'banner') return (S.banners || []).map((b) => 'Day ' + b.day + ' · ' + ((BANNER_ROUTES[b.route] || {}).name || 'Banner')).join('<br>');
   if (t.k === 'convoy' && S.won) return 'Day ' + S.won.day + ' · score ' + S.won.score;
   return '×' + t.n;
@@ -136,12 +139,12 @@ function applyLegacy() {
 const CRISIS_LVL = 15, CRISIS_EVERY = 7;
 const CRISES = {
   siege: { icon: '👑', name: 'The Toll Kings ride in force', fits: () => facOk('toll'), desc: 'Three raid waves tomorrow night, the Toll Collector in the last one. Hold until dawn.',
-    start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && [21, 22, 23].includes(S.hour)) { spawnRaid('toll', S.hour === 23); c.waves = (c.waves || 0) + 1; } if (S.day === c.night + 1 && S.hour === 6) crisisEnd(S.z.filter((z) => z.human && z.hp > 0 && !z.escaped).length === 0 && (c.lost || 0) === 0 ? 'won' : 'held'); } },
+    start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && S.hour === 21 && quietOn()) { c.night++; if (S.nextBoss - c.night < 2 && S.nextBoss >= c.night) S.nextBoss = c.night + 2; } if (S.day === c.night && [21, 22, 23].includes(S.hour)) { spawnRaid('toll', S.hour === 23); c.waves = (c.waves || 0) + 1; } if (S.day === c.night + 1 && S.hour === 6) crisisEnd(S.z.filter((z) => z.human && z.hp > 0 && !z.escaped).length === 0 && (c.lost || 0) === 0 ? 'won' : 'held'); } },
   blight: { icon: '🌿', name: 'Blight at Greenwater', fits: () => { const g = (S.fac || {}).green; return !!(g && g.met && g.att > -20); }, desc: "Greenwater's fields have rotted. They ask for 25 food and 6 medicine within 3 days.",
     start: (c) => { c.until = S.day + 3; c.need = { food: 25, meds: 6 }; }, act: () => { const c = S.crisis; if (S.food < c.need.food || (S.meds || 0) < c.need.meds) { say(`Greenwater needs ${c.need.food} food and ${c.need.meds} medicine.`); return false; } S.food -= c.need.food; S.meds -= c.need.meds; fac('green').att = Math.min(100, fac('green').att + 20); S.seedUntil = S.day + 7; crisisEnd('won'); return true; },
     actNeed: () => S.crisis.need, actLabel: 'Send the aid', day: (c) => { if (S.day >= c.until) { fac('green').att -= 15; crisisEnd('lost'); } } },
   tide: { icon: '🌊', name: 'The Tide', fits: () => true, desc: 'The radio warns of the biggest horde in months. It reaches the walls tomorrow at 21:00, in three waves.',
-    start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && [21, 22, 23].includes(S.hour)) { c.q = (c.q || 0) + Math.round((14 + 4 * (S.hour - 20) + Math.floor(hDay() / 6)) * DF().count); if (S.hour === 23) spawnBoss(null, true); }
+    start: (c) => { c.night = S.day + 1; }, hour: (c) => { if (S.day === c.night && S.hour === 21 && quietOn()) { c.night++; if (S.nextBoss - c.night < 2 && S.nextBoss >= c.night) S.nextBoss = c.night + 2; } if (S.day === c.night && [21, 22, 23].includes(S.hour)) { c.q = (c.q || 0) + Math.round((14 + 4 * (S.hour - 20) + Math.floor(hDay() / 6)) * DF().count); if (S.hour === 23) spawnBoss(null, true); }
       if (S.day === c.night + 1 && S.hour === 7) crisisEnd((c.lost || 0) === 0 ? 'won' : 'held'); } },
   refugees: { icon: '🚌', name: 'A refugee column', fits: () => true, desc: 'Six people from a fallen town are on the highway. Take them in within 2 days: you need the beds and 3 food each.',
     start: (c) => { c.until = S.day + 2; }, act: () => { const room = newRoom(), n = Math.min(6, room); if (n < 3) { say(`Not enough room: ${roomWhy().t}.`); return false; } if (S.food < n * 3) { say(`Taking in ${n} people needs ${n * 3} food.`); return false; } S.food -= n * 3; const e = tc(7 + OFF, 10 + OFF); for (let i = 0; i < n; i++) { const q = mk(freeFirst(), ['Farmer', 'Engineer', 'Guard', 'Medic', 'Cook', 'Scavenger'][i % 6], 2 + (i % 3), e.x + (i % 3) * .3, e.y + (i >> 1) * .3, S.sv.length); q.src = 'event'; q.sat = 2; S.sv.push(q); } crisisEnd('won', `${n} refugees joined the Haven.`); return true; },
@@ -169,10 +172,11 @@ function crisisDaily() {
 const TIDE_CAP = 60;
 function crisisTick() { const c = S.crisis; if (!c || !(c.q > 0) || tick % 20) return; if (activeZ() >= TIDE_CAP) return;
   c.qi = (c.qi || 0) + 1; spawn(null, null, c.qi % 9 === 0 ? 'brute' : c.qi % 4 === 0 ? 'runner' : null); const z = S.z[S.z.length - 1]; if (z && !z.human) { z.siege = true; z.mob = true; } c.q--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
+const crisisNight = () => !!(S.crisis && ((S.crisis.night === S.day && S.hour >= 22) || S.crisis.q > 0));   /* its raiders or horde are on the way in */
 function crisisHour() { const c = S.crisis; if (!c) return; const C = CRISES[c.k]; c.lost = (S.fallen || []).length - (c.f0 ?? (c.f0 = (S.fallen || []).length)); if (C.hour) C.hour(c); }
 function crisisEnd(how, extra = '') {
   const c = S.crisis; if (!c) return; const C = CRISES[c.k]; S.crisis = null; S.crisisLog = [...(S.crisisLog || []).slice(-9), { k: c.k, day: S.day, how }];
-  if (how === 'won') { S.medals = (S.medals || 0) + 1; renownGain(30, C.name); const pool = ['katana', 'kevlar', 'shotgun', 'rifle', 'military', 'swathelm', 'tactvest', 'hikerpack'].filter((id) => ITEMS[id]); const it = pool[Math.floor(rnd() * pool.length)]; const h = hqB(); if ((h)) dropBag(tc(h.x + 1, h.y + h.h + .5), 20, null, { meds: 3, fuel: 3, cloth: 3, item: it }, 'epic'); else { S.mat += 20; if (it) stashAdd(it); }
+  if (how === 'won' || how === 'held') deed('crisis'); if (how === 'won') { deed('crisisWon'); S.medals = (S.medals || 0) + 1; renownGain(30, C.name); const pool = ['katana', 'kevlar', 'shotgun', 'rifle', 'military', 'swathelm', 'tactvest', 'hikerpack'].filter((id) => ITEMS[id]); const it = pool[Math.floor(rnd() * pool.length)]; const h = hqB(); if ((h)) dropBag(tc(h.x + 1, h.y + h.h + .5), 20, null, { meds: 3, fuel: 3, cloth: 3, item: it }, 'epic'); else { S.mat += 20; if (it) stashAdd(it); }
     banner(`🏅 CRISIS OVERCOME · ${C.name.toUpperCase()}`); note('important', `🏅 ${C.name}: overcome. A Crisis Medal, 30 renown and an epic crate by the HQ. ${extra}`); }
   else if (how === 'held') { renownGain(12, C.name); note('important', `${C.icon} ${C.name}: the Haven held, but people were lost. 12 renown, no medal.`); }
   else note('important', `${C.icon} ${C.name}: the chance passed.`);

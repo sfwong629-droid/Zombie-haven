@@ -15,7 +15,7 @@
    - the gate rules (10l-gates.js) hold for a led fighter too, unless the player's order takes them through (cmdSent): with no order they wait behind a gate
      with a swarm at it, and help to clear and shut one that was pushed open.
    Decided on the night of 8 Dec (to change after test play): no slow-motion while someone is picked. Raids have had none since 3D.117
-   (owner: "match normal speed, no slow-down") and the standing rule says the emergency slow-down stays off, so with command on the game
+   (owner: "match normal speed, no slow-down") and the standing rule of the time said the emergency slow-down stays off (fights go to 1x by themselves since 24 Dec: fightTick), so with command on the game
    runs at 1x whatever the town's speed is. Nothing here is saved: a town loaded again has command off. */
 const CMD_STANCE = { attack: { icon: '⚔', name: 'Attack', why: '' }, hold: { icon: '✋', name: 'Hold', why: 'Holding this spot' }, guard: { icon: '🫂', name: 'Guard', why: 'Guarding' }, back: { icon: '↩', name: 'Pull back', why: 'Pulled back to the middle of town' } };
 const CMD_COL = ['#7cc8ff', '#f7b267'], CMD_END = 9;   /* command ends after 9 looks (3 seconds) with nothing left to fight */
@@ -53,7 +53,7 @@ const cmdTeam = (i) => cmdFighters().filter((q) => q.cmd && q.cmd.tm === i);
 function cmdJoin(q) { const n = [0, 1].map((i) => cmdTeam(i).length); q.cmd = { st: 'attack', tm: n[1] < n[0] ? 1 : 0 }; }
 const cmdJoinAll = () => { for (const q of cmdFighters()) if (!q.cmd) cmdJoin(q); };   /* someone back on their feet since the last look: a tap or the bar must find their team */
 function cmdStart() {
-  if (CMD || !cmdCan()) return false; CMD = { sel: [], quiet: 0, list: false, mark: null }; cmdSig = '';
+  if (CMD || !cmdCan()) return false; CMD = { sel: [], quiet: 0, list: false, mark: null }; cmdSig = ''; if (S.bn) S.bn.lead = 1;
   for (const q of S.sv) delete q.cmd; for (const q of cmdFighters().sort((a, b) => a.id - b.id)) cmdJoin(q);
   closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null;
   document.documentElement.classList.add('cmdOn'); cmdPill(false); cmdPanel(); hvHead(); if (phoneOn()) liveUpdate();
@@ -76,6 +76,22 @@ function cmdTick() {   /* three times a second: show or hide the button, end com
   }
   if (foes >= 3 && !can && !CMD && !S.sh && !S.cut && !titleOn && !ZOO && S.sv.length) { if (cmdNone !== S.day) { cmdNone = S.day; banner('⚔ Fighters · Nobody is fit to fight right now, so nobody can be led'); } }   /* 24 Dec: Take command went away without a word */
   cmdPill(can);
+}
+/* 24 Dec (owner, on the card "Should fights drop to normal speed by themselves, against your rule from 14 November?": "Yes, drop to normal speed"):
+   when a fight starts at 2x or 3x the game goes to 1x. The player can press the speed button again and that choice holds for the rest of the fight;
+   if they leave it, their own speed comes back once the fight has been over for FIGHT_END. The slow-down never touches the saved speed (zhSpeed).
+   A fight: a boss, raiders, or FIGHT_MIN zombies in the town or at its walls (cmdFoes). One or two strays don't slow the day. Settings: Normal speed in fights. */
+const FIGHT_MIN = 3, FIGHT_END = 600, fightSpeed = { on: false, was: 0, quiet: 0 };   /* was: the speed to go back to, 0 = nothing to undo */
+const speedSet = (n) => { simSpeed = n; const b = $('btnSpeed'); if (b) b.textContent = n + '×'; };
+function fightBack() { const w = fightSpeed.was; fightSpeed.was = 0; if (w > 1 && simSpeed === 1) { speedSet(w); banner(`⏱ Fight over · Back to ${w}×`); } }
+function fightSlowSet(on) { OPTS.fightSlow = on; saveOpts(); if (!on) fightBack(); }
+function fightTick() {   /* every third of a second of town time */
+  if (tick % 20 !== 7 || skipping || S.sh || S.cut || titleOn || ZOO) return;   /* a stronghold keeps its own pace; Skip night stops by itself when anything turns up */
+  const F = cmdFoes();
+  if (F.length >= FIGHT_MIN || F.some((z) => z.human || z.type === 'boss')) {
+    fightSpeed.quiet = 0; if (fightSpeed.on) return; fightSpeed.on = true;
+    if (OPTS.fightSlow && simSpeed > 1) { const w = simSpeed; speedSet(1); fightSpeed.was = w; banner('⏱ A fight has started · Normal speed'); }
+  } else if (fightSpeed.on && (fightSpeed.quiet += 20) >= FIGHT_END) { fightSpeed.on = false; fightBack(); }
 }
 let cmdNone = -1;
 function cmdPill(can) {   /* 1A: the red pill over the dock */
@@ -106,7 +122,7 @@ const cmdHurt = (t) => (CMD && t && t.cmd && t.cmd.tauntT > tick ? .5 : 1);   /*
 const cmdAbLabel = (q, short) => { const A = cmdAbil(q), cd = cmdCdLeft(q), s = Math.ceil(cd / 60); return short ? A.icon + (cd ? `<i>${s}</i>` : '') : `${A.icon} ${A.name}${cd ? ` ${s}s` : ''}`; };
 function cmdUseAbil(q) {
   if (!CMD || !q || !q.cmd || !cmdAble(q)) return false; const A = cmdAbil(q), left = cmdCdLeft(q); if (left) { say(`${A.name} is ready in ${Math.ceil(left / 60)} s.`); return false; }
-  cmdCd[q.id] = tick + A.cd; const fx = (t, col) => floats.push({ w: { ...q.w }, t, col, a: 70 });
+  cmdCd[q.id] = tick + Math.round(A.cd * abilCd(q)); const fx = (t, col) => floats.push({ w: { ...q.w }, t, col, a: 70 });
   if (A.k === 'taunt') { q.cmd.tauntT = tick + 360; for (const z of S.z) if (z.hp > 0 && !z.zoo && !['zleave', 'appear', 'rsneak', 'rflee'].includes(z.mode) && dist(z.w, q.w) < 4) { z.target = q; if (!['zattack', 'zrecover'].includes(z.mode)) { z.mode = 'zchase'; z.path = null; z.blocked = 0; } } fx('🛡 TAUNT', '#9fd8ff'); }
   else if (A.k === 'aim') { q.cmd.aim = true; fx('🎯 AIM', '#ffd56b'); }
   else { for (const o of cmdFighters()) if (o.cmd) o.cmd.rallyT = tick + 360; fx('📣 RALLY!', '#ffd56b'); }

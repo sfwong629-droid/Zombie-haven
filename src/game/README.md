@@ -1,6 +1,6 @@
 # src/game: the game code by area
 
-`js/game.js` is the file the game loads and the file that gets published. It is kept here as 27 area files so that a change
+`js/game.js` is the file the game loads and the file that gets published. It is kept here as 50 area files so that a change
 only needs the area it touches. The area files are plain cuts of `game.js`: joined in order, with nothing added, they are
 exactly `game.js`.
 
@@ -33,10 +33,12 @@ To move a cut or add an area: edit `parts.json` (`starts` is the exact first lin
 | `10-enemies-walls.js` | Zombies, difficulty and endings, raiders, bosses, wall breaking and repair | 60 KB |
 | `10i-chase.js` | Zombies go after people behind a wall, not after walls; the smarter kinds break in | 13 KB |
 | `11-town.js` | Supplies, upkeep, neighbour bonuses, research and crafting, economy, weekly review, incidents, pets, trader | 53 KB |
+| `11b-trained.js` | What a trained person can do (Patch up, Brace, stars) and Repair all | 9 KB |
 | `12-people.js` | Bonds, couples and children, skill study, time away, daily and weekly goals | 42 KB |
 | `13-goals-advisor.js` | Guide goals, objectives, resource panel, town advisor | 41 KB |
 | `13b-lessons-spread.js` | Spacing of the lessons; the clean-up, burn pile, bite fever, Fight settings, Policy and Outpost lessons | 13 KB |
 | `14-missions-events.js` | Missions and story events | 90 KB |
+| `14b-renown-levels.js` | The renown bar of each level, its must-do goals, deeds and gifts; the level screen | 21 KB |
 | `15-save.js` | Save, load and old-save conversion | 19 KB |
 | `16-loot-expeditions.js` | Loot, the Stash, trips and trip situations | 63 KB |
 | `17-endgame-trophies-crises.js` | The City stage, legacy start, trophies, weekly crises | 17 KB |
