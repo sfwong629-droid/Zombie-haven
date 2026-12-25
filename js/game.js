@@ -8896,13 +8896,14 @@ function nextEventPopup() {
       + `<div class="txList">${txRows(old)}${old.length && old[old.length - 1].d === S.day ? '' : `<div class="txDay">Today</div>`}</div><div class="txRep"></div></div>`;
     const L = m.querySelector('.txList'), R = m.querySelector('.txRep'), down = () => { L.scrollTop = L.scrollHeight; };
     const typing = (then, ms) => { L.insertAdjacentHTML('beforeend', '<div class="txB them txTy"><i></i><i></i><i></i></div>'); down(); setTimeout(() => { const t = L.querySelector('.txTy'); if (t) t.remove(); then(); }, ms || 850); };
-    const say = (w, t) => { if (!t) return; txLog(k, w, t); L.insertAdjacentHTML('beforeend', txRow({ w, t })); down(); };
+    let held = e.ask && askOpen(e.ask) ? [] : null;   /* an offer opened again: its texts are kept only when the answer is no longer no, so that asking and saying no many times does not fill the chat */
+    const say = (w, t) => { if (!t) return; if (held) held.push([w, t]); else txLog(k, w, t); L.insertAdjacentHTML('beforeend', txRow({ w, t })); down(); };
     /* 3D.389 (owner, 27 Nov: "change the language of the faction in the message to sound like a real conversation"): several short texts, "typing..." before each */
     const seq = (list, done) => { const q = list.filter(Boolean); const step = (i) => { if (i >= q.length) return done(); typing(() => { say('them', q[i]); step(i + 1); }, i ? 300 + Math.min(900, q[i].length * 14) : 850); }; step(0); };
     const close = () => { m.innerHTML = ''; m.classList.remove('txA'); modalOpen = false; nextEventPopup(); };
     const bt2 = bt.map((b) => (b.label === 'OK' && !b.say && e.replyOk ? Object.assign({}, b, { say: e.replyOk }) : b));
     const replies = () => { setTimeout(down, 0);   /* the answers make the texts' part shorter: keep the last text in view */ R.innerHTML = bt2.map((b, i) => `<button data-i="${i}" class="txO${b.rec ? ' go' : ''}"${b.disabled ? ' disabled' : ''}><span>${esc(b.say || b.label)}</span>${txGL(b)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`).join('');
-      R.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt2[+el.dataset.i]; if (!b || b.disabled) return; if (e.ask && b.id) choose(e.ask, b.id); R.innerHTML = ''; say('me', b.say || b.label);
+      R.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt2[+el.dataset.i]; if (!b || b.disabled) return; if (e.ask && b.id) choose(e.ask, b.id); if (held && b.id !== 'no') { const q = held; held = null; for (const x of q) txLog(k, ...x); } R.innerHTML = ''; say('me', b.say || b.label);
         const was = txFeel(k), sink = txSink = { out: [] }; try { if (b.fn) b.fn(); } finally { txSink = null; }
         m.querySelector('.txMood').innerHTML = txMood(k);
         const felt = txFelt(k, was);
@@ -10405,7 +10406,7 @@ function relinkSurvivor(s) {
   if (s.haul) { S[s.haul.r] = (S[s.haul.r] || 0) + s.haul.n; s.haul = null; } else if (s.carriedLoot && s.carryAmt > 0 && RES_ICON[s.carriedLoot]) { const k = s.carriedLoot; S[k] = Math.max(S[k] || 0, Math.min(resCap(k), (S[k] || 0) + s.carryAmt)); }   /* 24 Dec bug hunt: what a gatherer was bringing home vanished at a load */ s.carriedLoot = null; s.carryAmt = 0; s.gjob = null; s.hammerJob = null; s.gatherAt = null;   /* V3D.23 */
   if (s.mode === 'postCombat') { s.mode = 'free'; s.stateTicks = 40; } if (!s.id) s.id = ++S.seq;
   if (s.founder) s.resident = true;   /* 3D.618: the four were asked "wants to stay for good" in older towns */
-  if (s.requested && !s.resident) s.requested = false;   /* overnight save check: the waiting "can I stay?" card is not saved, so they ask again (they never did) */
+  if (s.requested && !s.resident) { s.requested = false; s.askDay = s.askDay || S.day || 1; /* they have asked: the button on their page stays (stayAsk) */ }   /* overnight save check: the waiting "can I stay?" card is not saved, so they ask again (they never did) */
 }
 /* V2.42: try the slot, then its day backup; only a slot with no save at all falls back to the pre-V2.6 keys. A save that fails to load is copied aside and the slot is
    locked against autosave, so a bug or a damaged file can never be replaced by a fresh town. */
