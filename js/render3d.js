@@ -2317,10 +2317,10 @@ let tentScene = null;
 const BGLB = { house: 'assets/buildings/ai3d/house/house_realtime.glb' }, glbB = {};   // V3D.3: Hunyuan models from export_prop3d.py (origin = footprint centre, door faces +Z = front-left); scaled to fill the footprint
 const bGroups = new Map();
 function buildingKey(b) { return [b.type, b.x, b.y, b.w, b.h, (b.rot | 0) & 3, b.burnt ? 1 : 0, b.wrecked ? 1 : 0].join(','); }
-function syncDoors() {   /* 3D.28: the game's door point (where survivors enter) follows the door drawn on each 3D building */
+async function syncDoors() {   /* 3D.28: the game's door point (where survivors enter) follows the door drawn on each 3D building */
   const def = (P2, w2, d2) => cabin(P2, w2 * .8, d2 * .75, '#8a4a2a', {});
-  for (const [k, D] of Object.entries(G.DEFS)) {
-    if (!D || D.door || glbB[k]) continue; const f = BUILD[k] || def, P = new Parts();
+  let t = performance.now(); for (const [k, D] of Object.entries(G.DEFS)) {
+    if (!D || D.door || glbB[k]) continue; if (performance.now() - t > 25) { await breathe(); t = performance.now(); }   /* 60 buildings to measure: the loading screen keeps moving */ const f = BUILD[k] || def, P = new Parts();
     try { f(P, D.w * T, D.h * T); } catch (e) { continue; }
     if (P.doorX !== undefined) D.door = [D.w / 2 + P.doorX / T, D.h - .35];
   }
@@ -3111,14 +3111,16 @@ const WARD = {}, WARD_WAIT = 8000, FACTION_ARMOR = new Set(['foundry', 'toll', '
 const wardPics = new Map();   /* a picture taken before the clothes were in -> how to take it again */
 const skinnedIn = (g) => { let r = null; toonScene(g.scene, null, true); g.scene.updateMatrixWorld(true); g.scene.traverse((n) => { if (n.isSkinnedMesh && !r) r = n; }); return r; };
 const WARD_KIND = {
-  h: [(k) => HEADS[k].url, (k, m) => { const d = HEADS[k]; if (d.size && d.size !== 1) sizeHead(m, d); toneHead(m); d.skc = headSkin(m, d.brow); if (d.skc) { const kk = d.fem ? .91 : .97; d.skc = '#' + [1, 3, 5].map((i) => Math.round(parseInt(d.skc.slice(i, i + 2), 16) * kk).toString(16).padStart(2, '0')).join(''); } /* the body's skin texels run a little brighter than the head's: calibrated so the arms match the cheeks */ HEAD_SRC[k] = m; }],
+  h: [(k) => HEADS[k].url, (k, m) => { const d = HEADS[k]; if (d.size && d.size !== 1) sizeHead(m, d); const px = toneHead(m); d.skc = headSkin(m, d.brow, px); if (d.skc) { const kk = d.fem ? .91 : .97; d.skc = '#' + [1, 3, 5].map((i) => Math.round(parseInt(d.skc.slice(i, i + 2), 16) * kk).toString(16).padStart(2, '0')).join(''); } /* the body's skin texels run a little brighter than the head's: calibrated so the arms match the cheeks */ HEAD_SRC[k] = m; }],
   a: [(id) => `assets/characters/ai3d_v2/armor_${id}_m3.glb`, (id, m) => { ARMOR3D[id] = m; }],
   m: [(id) => OUTFIT3D[id].url, (id, m) => { OUTFIT_SRC[id] = m; }],
   f: [(id) => OUTFIT3D[id].furl, (id, m) => { OUTFIT_SRCF[id] = m; }] };
+/* files that arrive together are taken in one at a time, with the page free in between: a town's twenty heads in one go held everything still for seconds, the loading screen too */
+let wardLast = Promise.resolve(); const breathe = () => new Promise((r) => setTimeout(r, 0)), wardTurn = (g) => (wardLast = wardLast.then(breathe).then(() => g));
 function wardLoad(kind, id) {   /* one file, once; after a failure (no signal) it is asked for again half a minute later */
   const key = kind + ':' + id, e = WARD[key]; if (e && (!e.failed || performance.now() - e.failed < 30000)) return e;
   const n = WARD[key] = { ok: false, failed: 0, t0: performance.now(), p: null }, [url, put] = WARD_KIND[kind];
-  n.p = load(url(id)).then((g) => { const m = skinnedIn(g); if (!m) throw new Error('no body in the file'); put(id, m); n.ok = true; wardArrived(); }).catch((err) => { console.warn('wardrobe', key, err); n.failed = performance.now(); if (ready) wardArrived(); });
+  n.p = load(url(id)).then(wardTurn).then((g) => { const m = skinnedIn(g); if (!m) throw new Error('no body in the file'); put(id, m); n.ok = true; wardArrived(); }).catch((err) => { console.warn('wardrobe', key, err); n.failed = performance.now(); if (ready) wardArrived(); });
   return n;
 }
 const wardWait = (kind, id) => { const e = wardLoad(kind, id); return !e.ok && !e.failed; };   /* true while the file is on its way */
@@ -3266,15 +3268,16 @@ function founderOf(s) {   /* the key of the founder this survivor is, or null: t
 }
 const HEAD_SAT = .8, HEAD_BRIGHT = .94;
 function toneHead(src) {   /* 3D.529 owner: "Marcus reads very orange": the baked head textures are brighter and more saturated than the Blender pictures once the game's light is on them; a calmer copy of each (14% less colour, 6% darker) */
-  const t = src.material.map, im = t && t.image; if (!im || !im.width || t.userData.toned) return; const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height), q = d.data;
-  for (let i = 0; i < q.length; i += 4) { const l = .3 * q[i] + .59 * q[i + 1] + .11 * q[i + 2]; for (let c = 0; c < 3; c++) q[i + c] = Math.min(255, (l + (q[i + c] - l) * HEAD_SAT) * HEAD_BRIGHT); }
+  const t = src.material.map, im = t && t.image; if (!im || !im.width || t.userData.toned) return null; const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height), q = d.data;
+  const kc = HEAD_SAT * HEAD_BRIGHT, kl = (1 - HEAD_SAT) * HEAD_BRIGHT; for (let i = 0, n = q.length; i < n; i += 4) { const R = q[i], g = q[i + 1], b = q[i + 2], l = (.3 * R + .59 * g + .11 * b) * kl; q[i] = l + R * kc; q[i + 1] = l + g * kc; q[i + 2] = l + b * kc; }   /* a million points a head: one plain line, several times faster than a loop over the colours (the array itself keeps them within 0 to 255) */
   cx.putImageData(d, 0, 0); const n = new THREE.Texture(cv); n.copy(t); n.source = new THREE.Source(cv); n.needsUpdate = true; n.userData.toned = true; src.material = src.material.clone(); src.material.map = n;
   if (im.close) im.close(); else im.width = im.height = 0;   /* the untoned picture is not used again: 4 MB a head */
-  n.onUpdate = () => { n.onUpdate = null; cv.width = cv.height = 0; };   /* once it is on the graphics card, the page's own copy goes too (headSkin has read it by then) */
+  n.onUpdate = () => { n.onUpdate = null; cv.width = cv.height = 0; };   /* once it is on the graphics card, the page's own copy goes too */
+  return q;   /* for headSkin, so that it need not read the picture back a second time */
 }
-function headSkin(src, brow) {   /* 3D.525 the face's own skin colour: the median of the skin-coloured texels (not hair, brows, eyes, glasses, beard) on the front of the face, from the eyebrows down to the mouth; a hex string */
+function headSkin(src, brow, px) {   /* 3D.525 the face's own skin colour: the median of the skin-coloured texels (not hair, brows, eyes, glasses, beard) on the front of the face, from the eyebrows down to the mouth; a hex string */
   const im = src.material.map && src.material.map.image, uv = src.geometry.attributes.uv, P = src.geometry.attributes.position; if (!im || !uv || !im.width) return null;
-  const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); const px = cx.getImageData(0, 0, cv.width, cv.height).data, v = new THREE.Vector3(), L = [], W = [];
+  if (!px) { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); px = cx.getImageData(0, 0, cv.width, cv.height).data; } const v = new THREE.Vector3(), L = [], W = [];
   let zf = -1e9, xc = 0, n = 0; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(src.bindMatrix); W.push(v.x, v.y, v.z); if (v.y > brow - .15 && v.y < brow + .1) { zf = Math.max(zf, v.z); xc += v.x; n++; } } xc /= Math.max(1, n);
   for (let i = 0; i < P.count; i++) { const x = W[i * 3], y = W[i * 3 + 1], z = W[i * 3 + 2]; if (z > zf - .09 && y > brow - .1 && y < brow - .02 && Math.abs(x - xc) > .025 && Math.abs(x - xc) < .09) { const X = Math.min(im.width - 1, Math.max(0, Math.floor(uv.getX(i) * im.width))), Y = Math.min(im.height - 1, Math.max(0, Math.floor(uv.getY(i) * im.height))), o = (Y * im.width + X) * 4, r = px[o], g = px[o + 1], b = px[o + 2];
       if (r > g && g > b && r - b > 25 && .3 * r + .59 * g + .11 * b > 80) L.push([r, g, b]); } }
@@ -4989,7 +4992,7 @@ function frame() {
   const now = performance.now(), dt = lastT ? Math.min(.1, (now - lastT) / 1000) : 0; lastT = now;
   SWAY.uTime.value = now / 1000;
   placeCamera();
-  let dirty = buildGround(); dirty = buildWalls() || dirty; dirty = buildTraps() || dirty; dirty = buildPosts() || dirty; dirty = buildHighway() || dirty; dirty = buildFarm() || dirty; dirty = syncBuildings() || dirty; dirty = buildForest() || dirty;
+  let dirty = !frame.begun; frame.begun = true; dirty = buildGround() || dirty; dirty = buildWalls() || dirty; dirty = buildTraps() || dirty; dirty = buildPosts() || dirty; dirty = buildHighway() || dirty; dirty = buildFarm() || dirty; dirty = syncBuildings() || dirty; dirty = buildForest() || dirty;
   if (dirty) { renderer.shadowMap.needsUpdate = true; nrmSkipT = 0; }   /* 3D.58: rebuilt grass is left out of the ink pass at once (it flashed an outline for up to 20 frames) */
   dirty = buildArena() || dirty; syncVehicles(); syncOpening();
   const GLOOM = !!(G.S.sh && G.S.sh.view && G.S.sh.gloom && !G.S.sh.lit);
@@ -5283,5 +5286,8 @@ inkButton();
   if (t) { toonScene(t.scene); t.scene.traverse((o) => { if (o.isMesh) o.castShadow = true; }); tentScene = t.scene; }
   await Promise.all(Object.entries(BGLB).map(async ([k, url]) => { try { const r = await load(url); toonScene(r.scene); r.scene.traverse((o) => { if (o.isMesh) o.castShadow = true; }); const sz = new THREE.Box3().setFromObject(r.scene).getSize(new THREE.Vector3()); glbB[k] = { scene: r.scene, sx: sz.x, sz: sz.z }; } catch (e) { console.warn('building model', k, e); } }));
   bGroups.forEach((v) => scene.remove(v.g)); bGroups.clear();
-  syncDoors(); ready = true; window.ZH3D.ready = true;
+  await syncDoors();
+  /* the town itself, one kind of thing at a time, before the first picture (each of these does nothing when it is asked for again unchanged): else the first picture holds the phone still while it builds everything */
+  if (G.S && G.S.sv && G.S.sv.length && !G.S.sh) for (const f of [buildGround, buildWalls, buildTraps, buildPosts, buildHighway, buildFarm, syncBuildings, buildForest]) { await breathe(); try { f(); } catch (e) { console.warn('build ahead', e); } }
+  await breathe(); ready = true; window.ZH3D.ready = true;
 })().catch((e) => { console.error('3D load failed', e); window.ZH3D.failed = true; const b = document.getElementById('crash'); if (b) { b.style.display = 'block'; b.textContent = '3D: ' + e.message; } });
