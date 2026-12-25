@@ -6,7 +6,7 @@
 //        Focus the boss.
 //  camp  the Toll camp: Hold, helping, holding fire while unseen.
 //  town  the level 9 test town: the same menu; Hold a spot; Pause; team skills; swapping teams; hurt people counted; the view goes to a team off the screen.
-// ONE=phone|phoneN|phoneXL, PART=sh|prop|camp|town: only that. Needs a web server for 'town' (tools/qa/lib.js). Pictures: runs/ui_samples/cbar_<part>_<size>_<state>.png
+// ONE=phone|phoneN|phoneXL, PART=sh|prop|camp|town: only that; PLACE=lab7,mast: only those places of 'prop' (it takes about half a minute a place). Needs a web server for 'town' (tools/qa/lib.js). Pictures: runs/ui_samples/cbar_<part>_<size>_<state>.png
 const Q = require('./sh_lib'), path = require('path'); const PIC = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0, good = 0; const ok = (c, m) => { if (c) good++; else { bad++; console.log('  FAIL ' + m); } };
 const sizes = [['phone', 390, 844], ['phoneN', 320, 568], ['phoneXL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE), part = (k) => !process.env.PART || process.env.PART === k;
@@ -68,11 +68,16 @@ async function doSh(b, [n, w, h]) { const p = await squad(b, w, h, 'clinic', 8, 
   await click(p, P, 'view'); ok((await txt(p, '#shPanel')) === 'Squad', T('in the town view one button is left: "' + await txt(p, '#shPanel') + '"')); await click(p, P, 'view');
   ok(!p.errs.length, T('page errors ' + p.errs.slice(0, 3))); await p.close(); }
 
-/* 25 Dec: one small piece in the clinic (tile 3,6) trapped whoever stood beside it: sent past it, they stopped dead and said "Can't get there". By the player's own orders only, both ways. */
-async function doProp(b, [n, w, h]) { const p = await squad(b, w, h, 'clinic', 8, 1);
-  const s = await p.evaluate(() => { const H = ZH.S.sh, u = H.units[0], out = []; for (const z of H.zs) if (!z.boss) z.hp = 0; H.spawnQ = []; u.hp = u.max = 9999; const go = (x) => { const at = ZH.shWorld(x, 6); H.sel = [u.id]; ZH.shBot.move(at); ZH.step(600); return +ZH.dist(u.w, at).toFixed(2); };
-    go(2); for (const side of [2.7, 3, 3.45]) for (const past of [6, 1]) { go(side); out.push(go(past)); } return { out, prop: !!(H.plan.solidT || {})['3,6'] }; });
-  ok(s.prop && s.out.every((d) => d < .3), `prop ${n}: sent past a prop they stand beside, both ways: ` + JSON.stringify(s)); await p.close(); }
+/* 25 Dec: a prop covers part of a tile, and whoever stood by one could be held there: sent past it they stopped dead and said "Can't get there" (Lab 7: 82 of 368 short walks).
+   One person, by orders, from beside every solid piece to the other side of it, in every place (phone size only; the clinic on all sizes). The walks: from the stronghold art thread's test. */
+async function doProp(b, [n, w, h]) { for (const [map, lv] of n === 'phone' ? [['clinic', 8], ['clinic', 18], ['prison', 8], ['records', 18], ['mast', 18], ['lab7', 18], ['sh_spring', 12], ['sh_summer', 12], ['sh_autumn', 12], ['sh_winter', 12]] : [['clinic', 8]]) { if (process.env.PLACE && !process.env.PLACE.split(',').includes(map)) continue; const p = await squad(b, w, h, map, lv, 1);
+  const s = await p.evaluate(() => { const H = ZH.S.sh, u = H.units[0], L = H.plan.solids, g = ZH.shGridOf(), m = .1, o = ZH.shWorld(0, 0), AX = o.x - .5, AY = o.y - .5, bad = []; let n = 0; H.zs.length = 0; H.spawnQ = []; for (const d of H.doors) { d.open = true; d.locked = false; d.broken = true; } for (const k in H.plan.rooms) H.rev[k] = 1;
+    const free = (x, y) => !!(g[Math.floor(y)] || [])[Math.floor(x)] && !L.some((q) => x > q[0] - m && x < q[2] + m && y > q[1] - m && y < q[3] + m), room = (x, y) => (Object.entries(H.plan.rooms).find(([, [a, c, w, h]]) => x >= a && x < a + w && y >= c && y < c + h) || [])[0];
+    for (const R of L) { const cx = (R[0] + R[2]) / 2, cy = (R[1] + R[3]) / 2, e = .13; for (const a of [[R[0] - e, cy], [R[2] + e, cy], [cx, R[1] - e], [cx, R[3] + e], [R[0] - e, R[1] - e], [R[2] + e, R[3] + e]]) { const r = room(...a); if (!r || !free(...a)) continue; const dx = cx - a[0], dy = cy - a[1], l = Math.hypot(dx, dy), across = Math.abs(dx) > Math.abs(dy);
+      for (const k of [1, 2]) { const t = [cx + dx / l * ((across ? (R[2] - R[0]) / 2 : (R[3] - R[1]) / 2) + k * .8), cy + dy / l * ((across ? 0 : (R[3] - R[1]) / 2) + k * .8)]; if (!free(...t) || room(...t) !== r) continue;
+        u.w = { x: a[0] + AX, y: a[1] + AY }; u.path = null; u.moveTo = null; u.hp = u.max; H.sel = [u.id]; ZH.shBot.move({ x: t[0] + AX, y: t[1] + AY }); const to = { ...u.moveTo }; n++; for (let j = 0; j < 420 && u.moveTo; j++) ZH.step(1); if (ZH.S.sh !== H) return { n, over: true, bad: [] }; const d = ZH.dist(u.w, to); if (d > .35) bad.push([a, t, d].flat().map((v) => +v.toFixed(1)).join(' ')); } } }
+    return { n, bad }; });
+  ok(!s.over && s.n > 50 && !s.bad.length, `prop ${n}: ${map} ${lv}: ${s.bad.length} of ${s.n} short walks past a prop got stuck: ${s.bad.slice(0, 4).join(' | ')}`); await p.close(); } }
 
 async function doCamp(b, [n, w, h]) { const p = await squad(b, w, h, 'raid_toll', 8, 8), P = 'shPanel', T = (m) => `camp ${n}: ${m}`;
   await click(p, P, 'all'); await p.waitForTimeout(300); ok(!(await wrong(p, P)), T('eight picked: ' + await wrong(p, P))); await snap(p, `camp_${n}_all`); ok(/Get out/.test(await txt(p, '#shPanel .cbBar')), T('the way out is there')); await click(p, P, 'clear');
