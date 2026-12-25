@@ -4,7 +4,7 @@ const Q = require('../lib'), fs = require('fs'), path = require('path');
 async function open({ w = 400, h = 400, dsf = 1, tt = '3' } = {}) {
   const b = await Q.launch(), p = await Q.page(b, { w, h, dsf, expose: 'mobZombie, Wd, spawn, simTick, drawSmooth', film: true });
   await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => (window.__held ? 0 : raf(cb)); const pn = performance.now.bind(performance); let t0 = 0; performance.now = () => (window.__held ? (t0 || (t0 = pn())) + window.__ms : pn()); window.__ms = 0; });
-  await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForSelector('#tTT', { timeout: 120000 }); await p.click('#tTT'); await p.waitForTimeout(800); await p.evaluate((t) => { const e = document.querySelector(`[data-tt="${t}"]`); setTimeout(() => e.click(), 0); }, tt);
+  await p.goto(Q.BASE + '/index.html?3d=1'); await p.waitForSelector('#tTT', { timeout: 120000 }); await p.click('#tTT'); await p.waitForSelector(`[data-tt="${tt}"]`, { state: 'attached', timeout: 60000 }); await p.evaluate((t) => { const e = document.querySelector(`[data-tt="${t}"]`); setTimeout(() => e.click(), 0); }, tt);
   await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.testTown && ZH.S.sv && ZH.S.sv.length && !document.getElementById('worldLoad') && window.ZH3D && ZH3D.ready, null, { timeout: 200000 });
   await Q.clearCards(p);
   await p.evaluate(() => { window.__held = true; window.__film = 1; /* the picture size must never drop while filming */ ZHG.fpsCap = () => 1; const S = ZH.S, Z = ZH.Wd.WALLZONE; S.hour = 11; S.z.length = 0; S.dead = []; S.bags = []; window.C = { x: (Z.x0 + Z.x1) / 2, y: Z.y1 + 3 };
