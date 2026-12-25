@@ -644,7 +644,7 @@ function importBackup(i, text) {
   const r = parseBackup(text); if (!r.ok) return r; if (r.newer) return { ok: false, why: `That backup is from V${r.ver}, newer than this game (V${VERSION}). Reload the page to update first.` };
   const k = SLOT_KEYS[i], old = readKey(k), data = JSON.stringify({ sid: 'import', ...r.save, sid: 'import', time: Date.now() });   /* sid first: an open tab on this slot sees the change and stops saving */
   const bak = readKey(BAK(k)), keep = !old || goodRaw(old) ? old : bak && goodRaw(bak) ? null : dayFix(old) || (bak && dayFix(bak)); if (keep && writeKey(BAK(k), keep) !== true) return { ok: false, why: 'The browser storage is too full to keep a copy of the town this would replace, so nothing was changed. Delete a town you no longer need, then try again.' };   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: a damaged one never goes over a good backup; one with only its day broken is kept mended) */
-  const w = writeKey(k, data); if (w !== true) { if (bak) writeKey(BAK(k), bak); else { try { localStorage.removeItem(BAK(k)); } catch (e) { /* ignore */ } } } if (w !== true) return { ok: false, why: 'The browser storage is full or blocked.' };
+  let w = writeKey(k, data); if (w !== true) { dropShots(); w = writeKey(k, data); } if (w !== true) { if (bak) writeKey(BAK(k), bak); else { try { localStorage.removeItem(BAK(k)); } catch (e) { /* ignore */ } } } if (w !== true) return { ok: false, why: 'The browser storage is full or blocked.' };
   if (i === 0) { try { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } catch (e) { /* ignore */ } }
   return { ok: true, why: `Imported ${r.name} (Day ${r.day}) into slot ${i + 1}.` };
 }

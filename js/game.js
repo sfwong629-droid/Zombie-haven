@@ -10119,7 +10119,7 @@ function saveGame(force) {
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   slotMark = markOf(data); if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
-  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && (writeKey(BAK(SAVE_KEY), data) === true || (dropShots(), writeKey(BAK(SAVE_KEY), data) === true))) S.bakDay = S.day;   /* first save of each day becomes the backup */
+  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && (writeKey(BAK(SAVE_KEY), data) === true || (bakTry !== S.day && (bakTry = S.day, dropShots(), writeKey(BAK(SAVE_KEY), data) === true)))) S.bakDay = S.day;   /* first save of each day becomes the backup */
   if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { for (const w of [860, 480]) { const u = ZH3D.townShot(w); if (!u) break; try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); break; } catch (e) { /* no room: the smaller picture, or the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
   return true;
 }
@@ -10155,6 +10155,7 @@ function relinkSurvivor(s) {
 const S_INIT = JSON.stringify(S), ROADS_INIT = [...world.roads];
 function resetState() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
 /* the copy that would not open is put aside before the day backup is played on. No room: the menu pictures go first; still no room: this town does not save, so the copy stays where it is */
+let bakTry = 0;   /* the day the pictures last made room for the day backup: once a day is enough */
 const dropShots = () => { for (const k of SLOT_KEYS) { try { localStorage.removeItem(k + '_shot'); } catch (e) { /* ignore */ } } };
 let badHere = false;   /* no room to put it aside: the damaged copy is still in the slot */
 function keepBad(raw) {
@@ -16067,7 +16068,7 @@ function importBackup(i, text) {
   const r = parseBackup(text); if (!r.ok) return r; if (r.newer) return { ok: false, why: `That backup is from V${r.ver}, newer than this game (V${VERSION}). Reload the page to update first.` };
   const k = SLOT_KEYS[i], old = readKey(k), data = JSON.stringify({ sid: 'import', ...r.save, sid: 'import', time: Date.now() });   /* sid first: an open tab on this slot sees the change and stops saving */
   const bak = readKey(BAK(k)), keep = !old || goodRaw(old) ? old : bak && goodRaw(bak) ? null : dayFix(old) || (bak && dayFix(bak)); if (keep && writeKey(BAK(k), keep) !== true) return { ok: false, why: 'The browser storage is too full to keep a copy of the town this would replace, so nothing was changed. Delete a town you no longer need, then try again.' };   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: a damaged one never goes over a good backup; one with only its day broken is kept mended) */
-  const w = writeKey(k, data); if (w !== true) { if (bak) writeKey(BAK(k), bak); else { try { localStorage.removeItem(BAK(k)); } catch (e) { /* ignore */ } } } if (w !== true) return { ok: false, why: 'The browser storage is full or blocked.' };
+  let w = writeKey(k, data); if (w !== true) { dropShots(); w = writeKey(k, data); } if (w !== true) { if (bak) writeKey(BAK(k), bak); else { try { localStorage.removeItem(BAK(k)); } catch (e) { /* ignore */ } } } if (w !== true) return { ok: false, why: 'The browser storage is full or blocked.' };
   if (i === 0) { try { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } catch (e) { /* ignore */ } }
   return { ok: true, why: `Imported ${r.name} (Day ${r.day}) into slot ${i + 1}.` };
 }

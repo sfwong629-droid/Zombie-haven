@@ -2518,7 +2518,7 @@ class Actor {
   }
   isMov() { return !!this.last && (this.movT ?? 9) < .25; }   /* 3D.100: unknown = not moving (paused at the start, they all walked on the spot) */   /* 3D.41: moving right now, measured from the body itself */
   show(v) { if (!v) { this.spd = 0; this.last = null; this.movT = 9; this.hist = null; } this.o.visible = v; this.sh.visible = v; if (this.beam) this.beam.visible = v && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
-  dispose() { scene.remove(this.o); scene.remove(this.sh); if (this.beam) scene.remove(this.beam); const sk = new Set(); this.o.traverse((n) => { if (n.skeleton) sk.add(n.skeleton); }); for (const k of sk) k.dispose(); }   /* 3D.169: each skinned model owns a bone texture; never freed, it piled up with every zombie killed (play-test crashes) */
+  dispose() { scene.remove(this.o); scene.remove(this.sh); if (this.beam) scene.remove(this.beam); const sk = new Set(); this.o.traverse((n) => { if (n.skeleton) sk.add(n.skeleton); }); for (const k of sk) k.dispose(); accFree(this); }   /* 3D.169: each skinned model owns a bone texture; never freed, it piled up with every zombie killed (play-test crashes) */
 }
 // ---------------------------------------------------------------- job hats (V3D.12): simple toon shapes parented to the head
 // bone, sized from the rig's head (bone at y .73, hair top 1.14, about .47 wide, centred slightly back)
@@ -2587,9 +2587,9 @@ function attachTo(a, bone, g) {   // g is built in model space at the rest pose;
 function bonePos(a, name) { const b = boneOf(a, name); if (!b) return null; a.o.updateMatrixWorld(true); const v = new THREE.Vector3(); b.getWorldPosition(v); return v.applyMatrix4(new THREE.Matrix4().copy(a.o.matrixWorld).invert()); }
 /* An accessory's pieces joined into one mesh per colour and one outline per width: a town in packs costs a few draws a person, not twenty */
 function accMerge(g) {
-  if (g.children.some((m) => !m.isMesh)) return g;
+  const inv = new THREE.Matrix4(), list = []; g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert(); g.traverse((m) => { if (m.isMesh && !m.userData.hull) list.push(m); }); if (!list.length) return g;
   const by = new Map(), hulls = new Map(), put = (map, k, geo) => { if (!map.has(k)) map.set(k, []); map.get(k).push(geo); }, res = new THREE.Group();
-  for (const m of g.children) { m.updateMatrix(); const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix), h = m.children.find((c) => c.userData.hull); put(by, m.material, geo); if (h) put(hulls, h.material, geo); }
+  for (const m of list) { const geo = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld).applyMatrix4(inv), h = m.children.find((c) => c.userData.hull); put(by, m.material, geo); if (h) put(hulls, h.material, geo); }
   const one = (list, mat) => { const q = mergeGeometries(list); return q && new THREE.Mesh(q, mat); }, made = [...by].map(([mat, l]) => one(l, mat)), outl = [...hulls].map(([mat, l]) => { const h = one(l, mat); if (h) { h.userData.hull = true; h.castShadow = false; h.frustumCulled = false; } return h; });
   if ([...made, ...outl].some((m) => !m)) return g; res.add(...made, ...outl); res.position.copy(g.position); res.quaternion.copy(g.quaternion); res.scale.copy(g.scale); return res;
 }
@@ -2703,9 +2703,10 @@ function nemLook(a, n) {
       if (w) { const g = new THREE.Group(); for (const dy of [-.1, .12]) { const rp = mesh(new THREE.TorusGeometry(1, .06, 6, 26), '#d9c08a', 0); rp.rotation.x = Math.PI / 2; rp.scale.set((w.x1 - w.x0) * .54, (w.z1 - w.z0) * .56, r); rp.position.set(w.cx, yw + dy * r, w.cz); g.add(rp); } parts.push(['pelvis', g]); } } }
   for (const [bn, g] of parts) { const b = boneOf(a, bn); if (b) attachTo(a, b, g); } back();
 }
+function accFree(a) { for (const g of a.accParts || []) { g.parent && g.parent.remove(g); g.traverse((m) => m.geometry && m.geometry.dispose()); } a.accParts = []; }   /* the shapes are this person's own: freed when it comes off, and with the person or the picture */
 function setAccessory(a, id) {   // add / swap the accessory pieces
   { const od = a.outKey && OUTFIT3D[a.outKey]; if (od && ((id === 'gloves' && od.gloves) || (id === 'shoes' && od.boots))) id = null; }   /* 3D.509 */
-  if (a.accId === (id || null)) return; for (const g of a.accParts || []) { g.parent && g.parent.remove(g); g.traverse((m) => m.geometry && m.geometry.dispose()); } a.accParts = [];   /* the shapes are this person's own */  a.accId = id || null;   /* 3D.176 bug A1: this list was called a.acc, the same name as the animation clock in tickMixer; it turned the clock into text, and anyone off screen at that moment (or wearing an accessory) never animated again */ if (!id || !MALE || !MALE.v2) return;
+  if (a.accId === (id || null)) return; accFree(a); a.accId = id || null;   /* 3D.176 bug A1: this list was called a.acc, the same name as the animation clock in tickMixer; it turned the clock into text, and anyone off screen at that moment (or wearing an accessory) never animated again */ if (!id || !MALE || !MALE.v2) return;
   const keep = [a.o.position.clone(), a.o.rotation.clone()]; a.o.position.set(0, 0, 0); a.o.rotation.set(0, 0, 0);
   for (const [bn, g] of accFor(a, id)) { const b = boneOf(a, bn); if (b) a.accParts.push(attachTo(a, b, g)); }
   a.o.position.copy(keep[0]); a.o.rotation.copy(keep[1]); a.o.updateMatrixWorld(true);
@@ -4637,7 +4638,7 @@ function snapActor(s, o) {   // o: { clip, t, half, dy, yaw, W, H, key }: a tran
     const h2 = Math.max(my, mx * H / W) * o.fit, w2 = h2 * W / H; c.left = -w2; c.right = w2; c.top = h2; c.bottom = -h2; c.updateProjectionMatrix(); }
   const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
   renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
-  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o);
+  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o); accFree(a);
   const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
   if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96)));   // the hull is off on the #v2 models: draw a clean outline around the figure
   g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); if (!zStandIn) portraits.set(key, url); return url;
@@ -4659,7 +4660,7 @@ function snapSeq(s, o) {   // 3D.94 gear board: like snapActor but builds the su
     renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(pRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
     const im = g2.createImageData(W, H); for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
     if (MALE.v2) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 96))); g2.putImageData(im, 0, 0); out.push(R.cv.toDataURL('image/png')); }
-  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o);
+  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); pRig.sc.remove(a.o); accFree(a);
   return out;
 }
 /* Inventory (owner, 19 Nov; U42): a picture of one item on its own, from its 3D model, at any turn (yaw), for the inventory grid and the
@@ -4698,7 +4699,7 @@ function snapItem(id, o = {}) {
   const fit = o.fit || 1.12, h2 = Math.max(my, mx * H / W) * fit, w2 = h2 * W / H; c.left = -w2; c.right = w2; c.top = h2; c.bottom = -h2; c.updateProjectionMatrix();
   const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
   renderer.setRenderTarget(R.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(iRig.sc, c); renderer.readRenderTargetPixels(R.rt, 0, 0, W, H, R.buf);
-  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); iRig.sc.remove(a.o); if (piv) iRig.sc.remove(piv);
+  renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); iRig.sc.remove(a.o); if (piv) iRig.sc.remove(piv); accFree(a);
   const g2 = R.cv.getContext('2d'), im = g2.createImageData(W, H), row = W * 4; for (let y = 0; y < H; y++) im.data.set(R.buf.subarray((H - 1 - y) * row, (H - y) * row), y * row);
   if (o.ink) inkEdge(im.data, W, H, Math.max(2, Math.round(W / 110))); g2.putImageData(im, 0, 0); const url = R.cv.toDataURL('image/png'); iShots.set(key, url); return url;
 }
