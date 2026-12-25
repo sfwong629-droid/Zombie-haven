@@ -322,8 +322,9 @@ function chooseLifePurpose(s) {
   s.dest = roamDest(s); s.mode = 'walk'; s.purpose = 'roam'; s.why = 'Strolling through town'; s.stateTicks = 600;
 }
 const activeZ = () => S.z.filter((z) => z.hp > 0 && !z.human).length;
+const GEAR_JOB = { cook: 'Cook', medic: 'Medic', fix: 'Mechanic', farm: 'Farmer', hivis: 'Engineer' }, gearSco = (s, it) => itemScore(it) + (it && GEAR_JOB[it.fx] === s.job ? 6 : 0);   /* 3D.155 a survivor prefers the gear of their own profession */
 function gearUpgrade(s) { if (s.dummy) return null;   /* best improvement for any slot: free from the stash first, else buy basic gear at the Armory with scrap */
-  let best = null, gain = 0; const JOBFX = { cook: 'Cook', medic: 'Medic', fix: 'Mechanic', farm: 'Farmer', hivis: 'Engineer' }, sco = (it) => itemScore(it) + (it && JOBFX[it.fx] === s.job ? 6 : 0);   /* 3D.155 a survivor prefers the gear of their own profession */
+  let best = null, gain = 0; const sco = (it) => gearSco(s, it);
   for (const slot of SLOTS) { if (s.mine && s.mine[slot] && (s.eq || {})[slot] === s.mine[slot]) continue;   /* 3D.464 bug B4: the player's own pick stays on */
     const cur = sco(itemOf(s, slot)), opts = [];
     for (const id of Object.keys(S.inv || {})) if (ITEMS[id] && ITEMS[id].slot === slot) opts.push({ id, buy: false });
