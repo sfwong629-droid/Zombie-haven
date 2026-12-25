@@ -579,7 +579,7 @@ async def t_expchoices(br, port, t):   # V2.44: expedition situations with choic
     t.ok(await pg.evaluate(SETUP, 'medium'), 'a medium-risk squad can leave')
     r = await pg.evaluate("""()=>{const t=ZH.S.trip;t.loot={food:6,water:4,mat:8};ZH.expEncounter(t,'raiders');ZH.encResolve(t,0);return t.loot}""")
     t.ok(r == {'food': 3, 'water': 2, 'mat': 4}, f"paying the raiders' toll costs half the haul {r}")
-    r = await pg.evaluate("""()=>{const t=ZH.S.trip;ZH.expEncounter(t,'stranger');const pend=!!t.enc,ser=JSON.parse(ZH.serialize()).S.trip.enc;ZH.tripUpdate(t.t0+t.dur/3*2+1);return {pend,saved:!!ser&&ser.k==='stranger',done:!t.enc||t.enc.k!=='stranger',log:t.log.join(' | ')}}""")
+    r = await pg.evaluate("""()=>{const t=ZH.S.trip;ZH.expEncounter(t,'stranger');const pend=!!t.enc,ser=JSON.parse(ZH.serialize()).S.trip.enc;const R=Math.random;Math.random=()=>.6;try{ZH.tripUpdate(t.t0+t.dur/3*2+1)}finally{Math.random=R}return {pend,saved:!!ser&&ser.k==='stranger',done:!t.enc||t.enc.k!=='stranger',log:t.log.join(' | ')}}""")
     t.ok(r['pend'] and r['saved'], 'a pending choice is saved with the trip')
     t.ok(r['done'] and 'no orders came' in r['log'], f"if no order comes before the next stage, the squad decides and it is logged")
     await pg.evaluate("()=>{const t=ZH.S.trip;t.enc=null;ZH.expEncounter(t,'cry');ZH.eventQueue.length=0;document.getElementById('eventModal').innerHTML='';ZH.encPopup(t)}")
@@ -589,7 +589,7 @@ async def t_expchoices(br, port, t):   # V2.44: expedition situations with choic
     r = await pg.evaluate("()=>({left:!ZH.S.trip.enc,log:ZH.S.trip.log[ZH.S.trip.log.length-1]})")
     t.ok(r['left'] and 'Keep moving' in r['log'], f"tapping an option resolves it {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S,t=S.trip;ZH.expEncounter(t,'cry');const en=t.enc;ZH.encResolve(t,0,0);let err=null;try{ZH.encChoose(en,0)}catch(e){err=String(e)}
-      const n=S.sv.length+t.members.length,rec=t.recruitNow;t.phase='back';t.backAt=0;ZH.tripUpdate(Date.now()+1);return {rec,err,grew:S.sv.length-n,trip:!!S.trip,last:(S.lastTrip||{}).recruit}}""")
+      const n=S.sv.length+t.members.length,rec=t.recruitNow;t.phase='back';t.backAt=0;{const R=Math.random;Math.random=()=>.6;try{ZH.tripUpdate(Date.now()+1)}finally{Math.random=R}}return {rec,err,grew:S.sv.length-n,trip:!!S.trip,last:(S.lastTrip||{}).recruit}}""")
     t.ok(r['rec'] and r['grew'] == 1 and not r['err'] and not r['trip'], f"rescuing the survivor brings them home with the squad; a stale tap does nothing {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S;S.leads=[{id:'t1',dest:'houses',risk:'low',text:'test lead',untilH:S.day*24+S.hour+10}];ZH.showExpedition();{const vm=document.querySelector('[data-vm=houses]');if(vm){vm.click();document.getElementById('vmGo').click();}}const h1=document.getElementById('ib').innerHTML;ZH.closeP();return {hint:h1.includes('If something turns up:')&&h1.includes('Trip check')}}""")
     t.ok(r['hint'], 'the Explore panel shows the trip check with the real odds before sending')   # 3D.169 replaced the general hint with the trip's own odds
@@ -803,13 +803,18 @@ async def t_sound(br, port, t):
     t.ok(len(r) >= 15, f'{len(r)} sound effects'); t.ok(all(.05 < v < .99 for v in r.values()), f'every effect is audible and does not clip {r}')
     t.ok(not errs, 'no page errors'); await ctx.close()
 
-async def t_sim(br, port, t):
-    ctx, pg, errs = await open_game(br, port, 'sim')
-    await pg.evaluate("()=>{let x=5;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};const b0=Date.now();Date.now=()=>b0+ZH.tick*1000/60;}")
-    await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true}")
-    r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return {...AP.snap(), sv: ZH.popNow()}}")   # 3D.628: people out on a trip count too
-    t.ok(r['sv'] >= 4, f"12-day auto-played town survives ({r['sv']} survivors, {r['fallen']} fallen, rank {r['rank']})"); print('      sim:', {k: r[k] for k in ('sv', 'fallen', 'rank', 'nb') if k in r})
-    t.ok(r['nb'] >= 10, f"it grows ({r['nb']} buildings)")   # 3D.58: 10 (was 12): the game starts with 1 building instead of 3; t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+async def t_sim(br, port, t):   # 25 Dec: three towns, the middle one has to grow (was one town: about one in eight runs out of wood, so any change to the game could fail it by luck)
+    async def town(seed):
+        ctx, pg, errs = await open_game(br, port, 'sim')
+        await pg.evaluate("(x)=>{Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};const b0=Date.now();Date.now=()=>b0+ZH.tick*1000/60;}", seed)
+        await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true}")
+        r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return {...AP.snap(), sv: ZH.popNow()}}")   # 3D.628: people out on a trip count too
+        await ctx.close(); return r, errs
+    R = await asyncio.gather(*(town(s) for s in (5, 1005, 2005)))
+    print('      sim:', [{k: r[k] for k in ('sv', 'fallen', 'rank', 'nb') if k in r} for r, _ in R])
+    for r, _ in R: t.ok(r['sv'] >= 4, f"12-day auto-played town survives ({r['sv']} survivors, {r['fallen']} fallen, rank {r['rank']})")
+    nb = sorted(r['nb'] for r, _ in R); t.ok(nb[1] >= 10, f"it grows ({nb} buildings)")   # 3D.58: 10 (was 12): the game starts with 1 building instead of 3
+    errs = [e for _, es in R for e in es]; t.ok(not errs, f'no page errors {errs[:1]}')
 
 async def t_profession(br, port, t):   # 3D.67 profession balance: field aid, wrong-job penalty, Police range, care without a Medic
     ctx, pg, errs = await open_game(br, port, 'profession')
@@ -1351,13 +1356,13 @@ async def t_fixloop(br, port, t):   # bug sweep, 8 Dec (the Balance chat's "two 
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_workwall(br, port, t):   # bug sweep, 8 Dec: a workplace whose door is walled in: its worker tried again every 2 game minutes for ever ("Couldn't reach work" 350 times in 8 days), and nothing told the player
-    ctx, pg, errs = await open_game(br, port, 'workwall')
+    ctx, pg, errs = await open_game(br, port, 'workwall', init='window.requestAnimationFrame=()=>0')   # (the clock stands still outside the steps below: on a slow page the worker had missed once before the count began)
     await pg.evaluate(PLACE, 'barrel')
     r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd; S.z.length = 0; S.hour = 8; if (!W.edges) W.edges = new Map(); const b = W.buildings.find((o) => o.type === 'barrel'); if (!b.staff) { b.staff = S.sv[0]; S.sv[0].post = b; }
       for (const e of [...W.edges.values(), ...W.walls.values()]) { e.hp = e.max; e.broken = false; }
       const s = b.staff, d = Wd.approachPoint(b), dx = Math.floor(d.x), dy = Math.floor(d.y), put = [];   /* the tile in front of the door, shut in on its three open sides */
       for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = dx + ax, ny = dy + ay; if (nx >= b.x && nx < b.x + b.w && ny >= b.y && ny < b.y + b.h) continue; const o = Wd.edgeOf(dx, dy, nx, ny), e = { s: o.s, x: o.x, y: o.y, type: 'wood', hp: 100, max: 100, broken: false, edge: true }, m = Wd.edgeMid(e); e.cx = m.x; e.cy = m.y; W.edges.set(Wd.ekey(o.s, o.x, o.y), e); put.push(Wd.ekey(o.s, o.x, o.y)); }
-      Wd.bump(W); s.w = { x: dx + 4.5, y: dy + 3.5 }; s.mode = 'free'; s.stateTicks = 1; s.sleeping = false; s.fatigue = 0; s.hunger = 0; s.thirst = 0;
+      Wd.bump(W); s.w = { x: dx + 4.5, y: dy + 3.5 }; s.mode = 'free'; s.stateTicks = 1; s.sleeping = false; s.fatigue = 0; s.hunger = 0; s.thirst = 0;  s.noWork = null; s.why = '';
       let miss = 0, last = '', rowAt = null; const row = () => [...ZH.alerts.keys()].some((k) => k.startsWith('nodoor')); const k0 = ZH.tick;
       while (ZH.tick - k0 < 7000) { ZH.step(5); S.z.length = 0; if (S.hour >= 16) S.hour = 8; s.fatigue = 0; s.hunger = 0; s.thirst = 0; const w = s.why || ''; if (w !== last) { last = w; if (/Couldn.t reach work/.test(w)) miss++; } if (rowAt == null && row()) rowAt = miss; }
       ZH.alertsTick(); const rowOn = row(); for (const k of put) W.edges.delete(k); Wd.bump(W);
