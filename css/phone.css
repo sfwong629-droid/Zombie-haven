@@ -1149,8 +1149,9 @@ html.phone .lkC { display: grid; place-items: center; left: 34px; bottom: calc(2
 /* 25 Dec: an item's page without a made picture shows its own drawing, large, standing in the light of its rarity */
 html.phone .phItem .reStage { background: radial-gradient(ellipse at 50% 54%, color-mix(in srgb, var(--rc) 34%, #56636f) 0%, #26303a 56%, #12171d 100%); }
 /* the smallest phones: four numbers side by side, and the three notes under them, all fit */
-@media (max-width: 410px) { html.phone .lkWg b { font-size: 16.5px; gap: 3px; } html.phone .lkWg b svg, html.phone .lkWg b img { width: 18px; height: 18px; } }
-@media (max-width: 350px) { html.phone .lkWgs { gap: 6px; padding: 0 10px; } html.phone .lkWg b { font-size: 13.5px; gap: 2px; letter-spacing: -.2px; } html.phone .lkWg b svg, html.phone .lkWg b img { width: 14px; height: 14px; } }
+@media (max-width: 410px) { html.phone .lkWg b { font-size: 15.5px; gap: 2px; } html.phone .lkWg b svg, html.phone .lkWg b img { width: 17px; height: 17px; } }
+@media (max-width: 380px) { html.phone .lkWgs { gap: 7px; padding: 0 11px; } html.phone .lkWg b { font-size: 14.5px; letter-spacing: -.1px; } html.phone .lkWg b svg, html.phone .lkWg b img { width: 15px; height: 15px; } }
+@media (max-width: 350px) { html.phone .lkWgs { gap: 5px; padding: 0 8px; } html.phone .lkWg b { font-size: 13px; gap: 2px; letter-spacing: -.2px; } html.phone .lkWg b svg, html.phone .lkWg b img { width: 13px; height: 13px; } }
 @media (max-height: 600px) { html.phone .lkWgs { top: calc(144px + env(safe-area-inset-top)); } html.phone .lkWg { height: 50px; } }
 @media (max-height: 670px) { html.phone .lkN1:nth-child(n+4) { display: none; } }   /* four notes would cover the numbers and the clock */
 @media (max-height: 480px) {   /* a phone held sideways */
