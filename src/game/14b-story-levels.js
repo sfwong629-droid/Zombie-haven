@@ -31,7 +31,7 @@ function slAskDraw(m, e, bt) {   /* from nextEventPopup */
 const SL_EAT = "It's your town. How do we eat?";
 slScene('fresh', [6, 9], () => S.tins != null && slDay(8, 17), [['say', 'Lena', "ok i'll say it. what if it's the cans"], ['say', 'Marcus', "It's a guess. I'm not burying a year of food on a guess."], ['say', 'Amy', 'Then eat from the garden first, and open cans only when it runs short. It costs us nothing.'], ['say', 'Ben', SL_EAT]], { end: () => slAsk('eat') });
 SL_ASK.eat = () => ({ who: hvBy('Ben'), lines: [[hvBy('Ben'), SL_EAT]], opts: [
-  { id: 'tins', label: 'Canned first', gain: 'Food lasts longer', lose: 'People get hungrier and eat more', fn: () => setEat('tins') },
+  { id: 'tins', label: 'Canned first', gain: 'Saves the garden food', lose: 'People get hungrier and eat more', fn: () => setEat('tins') },
   { id: 'fresh', label: 'Fresh first', gain: 'Garden food first · Cans when it runs out', fn: () => setEat('fresh') },
   { id: 'none', label: 'No canned food', gain: 'Only fresh food', lose: 'All cans are put away', fn: () => setEat('none') }] });
 /* ---- level 7: the inspection. Okafor at the gate, in the army's own thread; then Lena ---- */
