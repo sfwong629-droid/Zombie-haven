@@ -698,7 +698,7 @@ function shStoryTick(H, live) { const P = H.plan, W = P.who;
     if (at && live.length && !H.zs.some((z) => z.hp > 0 && z.room === W.by && !z.bed)) { const d = H.doors[di], m = (H.myst || {})[W.room]; if (m) { m.took = true; m.told = true; } if (!d.open) shDoorOpen(d, 'pick'); shStoryWho(H, at); } }
   if (!H.stuck || H.back || H.goalDone) return; const route = P.route.filter((r) => !H.sealed[r] && !(H.behind || {})[r]);
   const busy = H.zs.some((z) => z.hp > 0 && !z.frozen && !z.post && (z.mode !== 'sleep' || (!z.bed && route.includes(z.room)))) || route.some((r) => !H.woke[r]);
-  if (busy) { H.stuckT = 0; return; } if (!H.stuckT) { H.stuckT = H.t; banner('🔐 NOTHING MORE HERE TODAY'); say(`${H.plan.names[H.stuck] || 'The last room'} stays shut. ${H.sealed[H.stuck]}. What the squad did here stays done: search what is left, then ↩ Fall back.`, true); shPanel(); }
+  if (busy) { H.stuckT = 0; return; } if (!H.stuckT) { H.stuckT = H.t; banner('🔐 NOTHING MORE HERE TODAY'); say(`${H.plan.names[H.stuck] || 'The last room'} stays shut. ${H.sealed[H.stuck]}. What the squad did here stays done: search what is left, then Leave.`, true); shPanel(); }
   else if (!H.coachAct && H.t - H.stuckT > 360) { H.back = true; H.backT = H.t; say('Nothing more to do here today: the squad heads for the way out.'); shPanel(); } }   /* a squad nobody is leading goes home by itself */
 function shStoryEnd(H, won, fled, lines, entry) { if (!H || H.practice || H.camp || !H.plan) return; const W = H.plan.who;
   if (W && H.whoNew) { if (newRoom() > 0) { const q = mk(freeFirst([W.name]), W.job, 4, entry.x, entry.y + .6, S.sv.length); q.sat = 3; q.stateTicks = 80; q.src = 'trip'; S.sv.push(q); lines.push(`🙋 ${esc(q.name)}, the Clinic's last doctor, joined.`); }

@@ -339,7 +339,7 @@ const MOB_LVL = [0, 16, 24, 56, 64, 64, 64, 76, 88, 100, 112, 150, 170, 190, 210
 /* the first boss night of a town (24 Dec; owner: "The first boss night was tough"): it was meant to be a small one (3D.299: at most 24 zombies, the gentle boss), but most towns are level 3 by day 4
    and 3D.616 gave level 3 a horde of 56 and the full-strength boss. Now it is at most a level 2 boss night (24 zombies, the gentler boss); from the second one on it is the level's own. Studies can set ZH_BAL.first = 0. */
 const bossLvl = () => (((window.ZH_BAL || {}).first ?? 1) && (S.bossDay == null ? (S.lvl || 1) <= 5 : S.day - S.firstBoss <= 1) ? Math.min(2, S.lvl || 1) : S.lvl || 1);
-const bossMob = () => Math.round(MOB_LVL[Math.max(1, Math.min(MOB_LVL.length - 1, bossLvl()))] * s3Horde());   /* s3Horde: Rook's cans (15c-story-places.js) */
+const bossMob = () => MOB_LVL[Math.max(1, Math.min(MOB_LVL.length - 1, bossLvl()))];
 const mobGap = () => Math.max(20, Math.min(BIG_HORDE.gap, Math.floor(4500 / Math.max(1, S.mobLeft0 || 1))));
 function mobZombie(a) { spawn(Math.max(0, Math.min(COLS - 1, a[0] + (rnd() - .5) * 3)), Math.max(0, Math.min(ROWS - 1, a[1] + (rnd() - .5) * 3))); const z = S.z[S.z.length - 1]; z.siege = true; z.mob = true; z.horde = true; z.hp = z.max = Math.max(1, Math.round(z.max * (bossLvl() >= 3 && bossLvl() <= 5 ? BIG_HORDE.hp1 : BIG_HORDE.hp))); z.pw = (z.pw || 1) * BIG_HORDE.hit; return z; }
 /* 3D.269 (owner, 21 Nov, W201 "a"): on the level's boss night the horde arrives first and the boss walks in behind it, when BOSS_LAST.share of

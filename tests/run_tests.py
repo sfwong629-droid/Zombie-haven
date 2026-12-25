@@ -85,8 +85,8 @@ async def t_storylevels(br, port, t):   # 24 Dec, the longer game, step 1: the a
     r = await pg.evaluate("()=>{const S=ZH.S;S.lvl=11;S.fallen=[{name:'A B',job:'Guard',day:S.day-1}];const D0=__day();S.lvl=12;__pick.loft=0;const n0=S.sv.length;const D=[__day(),__day()];S.hour=9;const h=ZH.tinHunger();S.lvl=13;const E=[__day(),__day()];return {D0,D,E,h,tell:ZH.chose('tell'),n0,jar:!!S.sv.find(q=>q.name.startsWith('Marcus')).jar}}")
     t.ok(r['tell'] == 'tell' and 'ask:loft' in r['D'][0] and 'loft2' in r['D'][0] and r['h'] == 1.2, f'the first death asks, the loft makes a hungry week: {r}')
     t.ok('barrel' in sum(r['E'], []) and r['jar'], f"June's barrel, and Marcus on his jar: {r}")
-    # Sunnyside: Marcus really goes, and calls (Hollis, his level 11 trip, has its own check: tools/qa/level11_check.js; here it is behind him)
-    r = await pg.evaluate("()=>{const S=ZH.S;S.lvl=16;S.sc.done.hollis=S.day;delete S.sc.hol;for(const q of S.sv)q.errand=null;S.trip=null;S.errands=[];const fit=()=>{for(const q of S.sv){q.hp=q.max;q.mode='free';q.carrying=null}};let k=0;while(!S.sc.done.sunny&&k++<6){fit();__day([8,9,10,11])}const q=S.sv.find(q=>q.name.startsWith('Marcus'));return {k,err:(S.errands||[]).map(e=>e.kind),mode:q.mode,road:S.sc.road}}")
+    # Sunnyside: Marcus really goes, and calls
+    r = await pg.evaluate("()=>{const S=ZH.S;S.lvl=16;S.trip=null;S.errands=[];const fit=()=>{for(const q of S.sv){q.hp=q.max;q.mode='free';q.carrying=null}};let k=0;while(!S.sc.done.sunny&&k++<6){fit();__day([8,9,10,11])}const q=S.sv.find(q=>q.name.startsWith('Marcus'));return {k,err:(S.errands||[]).map(e=>e.kind),mode:q.mode,road:S.sc.road}}")
     t.ok(r['err'] == ['sunny'] and r['mode'] in ('errand', 'away'), f'level 16: Marcus walks out to look at Sunnyside: {r}')
     r = await pg.evaluate("()=>{const S=ZH.S;S.errands[0].phase='away';__clr();ZH.closeP&&ZH.closeP();ZH.slHour();return {ring:!!document.getElementById('lvBox'),road:S.sc.road||null}}")
     t.ok(r['ring'] and not r['road'], f'and his call rings from there: {r}')
@@ -326,12 +326,13 @@ async def t_input_staff(br, port, t):   # V2.39: touch gestures, roads, worker a
       cv.setPointerCapture=()=>{};const S=ZH.S,W=ZH.world,Wd=ZH.Wd;S.mat=99;ZH.cam.z=1;ZH.centerOn(7.5,11);
       let t=null;for(let y=Wd.BUILD.y0;y<=Wd.BUILD.y1&&!t;y++)for(let x=Wd.BUILD.x0;x<=Wd.BUILD.x1;x++)if(!Wd.isRoad(W,x,y)&&!Wd.buildingAt(W,x,y)){const p=ZH.project(x+.5,y+.5);if(p.x>40&&p.x<R.width-40&&p.y>200&&p.y<R.height-120){t={x,y,p};break}}
       ZH.startTool({kind:'road'});const n0=W.roads.size,cx0=ZH.cam.x;
-      ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+40,t.p.y+10);ev('pointerup',1,t.p.x+40,t.p.y+10);out.drag=ZH.cam.x!==cx0&&W.roads.size===n0;
+      ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+40,t.p.y+10);ev('pointerup',1,t.p.x+40,t.p.y+10);ZH.world.roads.size>n0&&document.getElementById('yesBuild').click();ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+80,t.p.y+44);out.held=W.roads.size===n0;ev('pointerup',1,t.p.x+80,t.p.y+44);out.drawn=ZH.cam.x===cx0&&W.roads.size>n0&&S.mat===99-(W.roads.size-n0);document.getElementById('yesBuild').click();out.undo=W.roads.size===n0&&S.mat===99;
       ZH.centerOn(7.5,11);const z0=ZH.cam.z;ev('pointerdown',1,t.p.x-30,t.p.y);ev('pointerdown',2,t.p.x+30,t.p.y);ev('pointermove',2,t.p.x+80,t.p.y);out.zoom=ZH.cam.z>z0;
       const cx1=ZH.cam.x;ev('pointerup',2,t.p.x+80,t.p.y);ev('pointermove',1,t.p.x+10,t.p.y);out.panAfter=ZH.cam.x!==cx1;ev('pointerup',1,t.p.x+10,t.p.y);out.noTapPinch=W.roads.size===n0;
       ZH.cam.z=1;ZH.centerOn(7.5,11);const p=ZH.project(t.x+.5,t.y+.5);ev('pointerdown',1,p.x,p.y);ev('pointerup',1,p.x,p.y);out.tap=Wd.isRoad(W,t.x,t.y);ZH.endBuildMode(true);
       ZH.tryRoad&&0;return out}""")
-    t.ok(r['drag'], 'dragging pans the map and does not place anything')
+    t.ok(r['held'] and r['drawn'], 'with the road tool one finger draws a road, laid and paid for when it lifts')
+    t.ok(r['undo'], 'Undo takes the drawn road up again and gives the scrap back')
     t.ok(r['zoom'], 'pinching zooms')
     t.ok(r['panAfter'], 'after a pinch, the finger left on the screen keeps panning')
     t.ok(r['noTapPinch'], 'a pinch never counts as a tap')
@@ -462,10 +463,10 @@ async def t_saves(br, port, t):   # V2.42: slot isolation, day backup, damaged s
     r = await pg.evaluate("()=>({s2:JSON.parse(localStorage.getItem('zombieHavenR1_s2')||'{}').S?.townName,msg:(document.getElementById('bakMsg')||{}).textContent})")
     t.ok(r['s2'] == 'Pasted Town', f'pasting a backup into an empty slot imports it {r}')
     await pg.click('[data-imp="0"]'); await pg.fill('#impText', good.replace('Bak Town', 'Replaced')); await pg.click('#impGo')
-    first = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName"); await pg.click('#impGo')
+    first = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName"); await pg.wait_for_timeout(700); await pg.click('#impGo')
     second = await pg.evaluate("()=>[JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName,JSON.parse(localStorage.getItem('zombieHavenR1_bak')).S.townName]")
     t.ok(first == 'Bak Town' and second == ['Replaced', 'Bak Town'], f'replacing a town takes two taps and keeps the old one as the day backup {first} {second}')
-    await pg.click('[data-imp="2"]'); await pg.set_input_files('#impFile', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': good.replace('Bak Town', 'File Town').encode()}]); await pg.wait_for_timeout(200)
+    await pg.click('[data-imp="2"]'); await pg.set_input_files('#impFile', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': good.replace('Bak Town', 'File Town').encode()}]); await pg.wait_for_function("()=>localStorage.getItem('zombieHavenR1_s3')", timeout=5000)   # reading a file takes its turn: over a second while the town is drawn without a graphics card
     r = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1_s3')||'{}').S?.townName"); t.ok(r == 'File Town', f'choosing a backup file imports it ({r})')
     sw = await pg.evaluate("()=>document.documentElement.scrollWidth"); t.ok(sw <= 320, f'Backups fit a 320 px screen ({sw})')
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
@@ -1584,8 +1585,8 @@ async def t_medspeck(br, port, t):   # 3D.472 bug B37 (ChatGPT playtest, 10 Dec)
       ZH.cmdEnd && ZH.cmdEnd(); return out; }""")
     print('      medspeck:', r)
     v = list(r.values())
-    t.ok(v[0] and v[0]['txt'].endswith(' 0') and v[0]['off'], f"a speck of medicine shows 0 and the button is off ({v[0]}; before: 'Medkit 1.2434497875801753e-14', on)")
-    t.ok(v[1] and v[1]['txt'].endswith(' 2') and not v[1]['off'], f"2.75 shows 2 whole medkits ({v[1]})")
+    t.ok(v[0] and v[0]['txt'].startswith('0') and v[0]['off'], f"a speck of medicine shows 0 and the button is off ({v[0]}; before: 'Medkit 1.2434497875801753e-14', on)")
+    t.ok(v[1] and v[1]['txt'].startswith('2') and not v[1]['off'], f"2.75 shows 2 whole medkits ({v[1]})")
     t.ok(all('e-' not in (x or {}).get('txt', '') and '.' not in (x or {}).get('txt', '') for x in v), f"never a fraction or float on the bar ({v})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
@@ -1960,7 +1961,7 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     ctx, pg, errs10 = await open_game(br, port, 'keep10')
     rs = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.hour=22;ZH.spawnRaid('drifters',false);const live=S.z.filter(z=>z.human&&z.hp>0);live.slice(2).forEach(z=>z.hp=0);return {save:ZH.serialize(),n:S.z.filter(z=>z.human&&z.hp>0).length}}""")
     await ctx.close()
-    ctx, pg, errs11 = await open_game(br, port, 'keep11', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(rs['save'])})}}")
+    ctx, pg, errs11 = await open_game(br, port, 'keep11', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(rs['save'])})}}window.requestAnimationFrame=()=>0")   # (the clock stands still from the start, as in zsave: a new town has nothing to steal, so raiders turn round at once and leave, reload or not, and a slow page saw only one)
     m = await pg.evaluate("()=>ZH.S.z.filter(z=>z.human&&z.fk==='drifters').length")
     t.ok(rs['n'] == 2 and m == 2, f"the 2 raiders left in town come back after a reload ({rs['n']} -> {m})")
     t.ok(not errs10 and not errs11, f'no page errors {(errs10 + errs11)[:1]}'); await ctx.close()
@@ -2045,7 +2046,7 @@ async def t_zsave(br, port, t):   # owner, 22 Dec ("one and two"): zombies, raid
         hum:live.filter(z=>z.human).length,pos:live.slice(0,3).map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1))};
       ZH.saveGame();return o}""")
     save = await pg.evaluate("()=>localStorage.getItem('zombieHavenR1')"); await ctx.close()
-    ctx, pg, errs2 = await open_game(br, port, 'zsave2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
+    ctx, pg, errs2 = await open_game(br, port, 'zsave2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}window.requestAnimationFrame=()=>0")   # (the clock stands still from the start: zombies that walk on while the page loads are not where they were)
     after = await pg.evaluate("""()=>{const S=ZH.S;const live=S.z.filter(z=>z.hp>0),b=live.find(z=>z.type==='boss');
       const o={n:live.length,kinds:live.map(z=>(z.human?'human':z.type)).sort().join(','),boss:b?Math.round(b.hp)+'/'+b.max:null,bossOn:S.bossOn,hum:live.filter(z=>z.human).length,
         pos:live.slice(0,3).map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1)),allpos:live.map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1)),links:live.filter(z=>z.target||z.path||z.bldT).length};
@@ -2233,7 +2234,29 @@ async def t_canwords(br, port, t):   # owner, 23 Dec: "can we replace tin with c
     t.ok(abs(r['tins'] - tins) < .01, f"the saved town keeps its canned food ({r['tins']} of {tins})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
-TESTS = [('storylevels', t_storylevels), ('comesback', t_comesback), ('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+async def t_genload(br, port, t):   # 24 Dec: which Generators run is kept over a reload: the one with fuel smokes, the one without does not
+    tt = json.load(open(os.path.join(ROOT, 'assets', 'testtowns', 'L20.json'))); sv = tt['save']; sv['time'] = int(time.time() * 1000)
+    g = next(b for b in sv['buildings'] if b['type'] == 'generator'); far = dict(g); far['x'] = g['x'] + 40; far['staffId'] = None; sv['buildings'].append(far)
+    ctx, pg, errs = await open_game(br, port, 'genload', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(json.dumps(sv))})}}")
+    q = "()=>ZH.S.power&&(ZH.world||ZH.S.world).buildings.filter(b=>b.type==='generator').map(b=>ZHG.genOn(b))"
+    old = await pg.evaluate(q); await pg.evaluate("()=>{ZH.S.fuel=.13;ZH.step(1200)}"); ran = await pg.evaluate(q)
+    await pg.evaluate("()=>ZH.saveGame()"); await pg.reload(); await pg.wait_for_function('()=>window.ZH&&ZH.S&&ZH.S.sv.length&&window.ZHG'); back = await pg.evaluate(q)
+    t.ok(old == [True, True], f"an older save runs them all until the next hour ({old})")
+    t.ok(sorted(ran) == [False, True], f"fuel for one: one runs ({ran})"); t.ok(back == ran, f"the same one runs after a reload ({back})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_bestgear(br, port, t):   # 25 Dec: "Give everyone the best gear" in the bag (16b-best-gear.js)
+    ctx, pg, errs = await open_game(br, port, 'bestgear')
+    r = await pg.evaluate("""()=>{const S=ZH.S,L=S.sv.filter(q=>q.hp>0),SL=ZH.SLOTS;for(const q of L){q.eq={};q.mine=null;q.ammo=0;q.dry=false;}
+      L[0].eq={head:'gasmask'};L[0].mine={head:'gasmask'};L[1].eq={weapon:'bat'};L[1].mine={weapon:'bat'};S.ammo=40;S.inv={katana:L.length,assault:L.length,swathelm:L.length,kevlar:1};
+      const tot=()=>{const o={};for(const[k,v]of Object.entries(S.inv))o[k]=(o[k]||0)+v;for(const q of S.sv)for(const s of SL){const k=q.eq&&q.eq[s];if(k)o[k]=(o[k]||0)+1;}return JSON.stringify(Object.entries(o).sort());};
+      const a=tot(),n=ZH.bestGearGo(),vest=L.find(q=>q.eq.armor==='kevlar');return{same:a===tot(),n,all:L.every(q=>q.eq.weapon),mask:L[0].eq.head,hand:L[1].eq.weapon,guns:L.filter(q=>q.eq.weapon==='assault').length,empty:L.filter(q=>q.eq.weapon==='assault'&&q.ammo<30).length,vest:ZH.isFighter(vest)||!L.some(ZH.isFighter),again:ZH.bestGearPlan().length,shooter:(()=>{for(const q of L){q.eq={weapon:'crowbar'};q.mine=null;}L[0].eq={weapon:'rifle'};L[0].ammo=5;L[0].dry=false;S.ammo=300;S.inv={axe:1,katana:1};ZH.bestGearGo();const a=L[0].eq.weapon;const k=L.filter(q=>q.eq.weapon==='katana').length;L[0].eq={weapon:'bow'};S.inv={assault:1};ZH.bestGearGo();const w=L[0].eq.weapon;for(const q of L)q.eq={};S.inv={pipe:2};ZH.bestGearGo();return [a,k,w,S.inv.pipe];})()};}""")
+    t.ok(r['same'] and r['n'] > 1, f"people change and no item is lost or made ({r})"); t.ok(r['all'] and r['hand'] != 'bat', 'everyone is armed, and a bat given by hand makes way')
+    t.ok(r['shooter'] == ['rifle', 1, 'bow', 2], f"a shooter keeps the rifle, the katana goes to someone else, an archer keeps the bow, pipes stay in the bag ({r['shooter']})")
+    t.ok(r['mask'] == 'gasmask', 'a gas mask put on by hand stays'); t.ok(r['guns'] <= 1 and not r['empty'], f"40 rounds: one rifle at most, and it is full ({r['guns']}, {r['empty']} not full)"); t.ok(r['vest'], 'the one vest goes to a fighter'); t.ok(r['again'] == 0, 'a second look finds nothing to do')
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+TESTS = [('genload', t_genload), ('bestgear', t_bestgear), ('storylevels', t_storylevels), ('comesback', t_comesback), ('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
          ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('canwords', t_canwords), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('mothquiet', t_mothquiet), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():

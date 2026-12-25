@@ -9,7 +9,7 @@
 //    top pill; the Hold, throw and PAUSED hints sit just above the bar; every usable thing in a lit room shows its icon and a word.
 // 5. The test page (?shlab=1): the squad's power beside each "rec. N", the level set to the recommendation, nothing under 32 px, the gloom line names
 //    every gloom place, the town's top bar, mission and alerts hidden in a run, the knockout card clear of the alert badge.
-// 6. The real game (no ZH_SHLAB): the old bar, row, coach (3 cards), camera offset (+1.8, +1.5), canvas labels and practice page.
+// 6. The real game (no ZH_SHLAB): since 25 Dec the same bar, card, coach (4 cards), camera and hints (10p-combat-bar.js; combat_menu_check.js); the gloom, the close zoom and the canvas labels stay in the test.
 // Pictures (phone): PICDIR/ui-*.png. Prints ok: ... or FAIL: ..., exit 1 on a failure.
 const Q = require('./sh_lib'); const path = require('path'), fs = require('fs');
 const PIC = process.argv[2] || path.join(__dirname, '..', '..', 'runs', 'strongholds', 'ui'); fs.mkdirSync(PIC, { recursive: true });
@@ -34,20 +34,19 @@ const boxes = (p) => p.evaluate(() => { const g = (id) => { const e = document.g
   let p = await start(b, true, 'clinic', 6, 6);
   await p.evaluate(() => { const H = ZH.S.sh; H.free = true; ZH.shCall('team:0'); ZH.shCall('hold'); ZH.shMoveTo(ZH.shWorld(3, 6)); ZH.shCall('team:1'); ZH.shCall('hold'); ZH.shAct({ k: 'd', o: { d: H.doors[0], i: 0, w: ZH.shDoorW(0) } }); ZH.shCall('clear'); ZH.step(200); ZH.shCall('team:2'); H.free = true; ZH.shPanel(); });
   await p.waitForTimeout(500);
-  const bar = await measure(p, '#shPanel .shBtns button'); judge('bar (7 buttons with ⌖ Follow)', bar);
-  const words = bar.map((q) => q.t.replace(/[^A-Za-z ]/g, '').trim()); chk(['Squad', 'Medkit', 'Bomb', 'Pull back', 'Town', 'Pause', 'Follow'].every((w) => words.includes(w)), `bar: every word whole (${words.join(' / ')})`, `bar: a word missing or cut (${words.join(' / ')})`);
-  judge('pair row (Stance, Hold, ✕)', await measure(p, '#shPanel .shSel button, #shPanel .shSel .nm'));
+  const bar = await measure(p, '#shPanel .shBtns button'); judge('bar', bar);
+  const words = bar.map((q) => q.t.replace(/[^A-Za-z ]/g, '').trim()); chk(['Squad', 'Heal', 'Bomb', 'Pause', 'Town', 'Leave'].every((w) => words.includes(w)) && !!(await p.$('#shPanel .cbTop [data-c="follow"]')), `bar: every word whole (${words.join(' / ')})`, `bar: a word missing or cut (${words.join(' / ')})`);
+  judge('the card, a pair picked', await measure(p, '#shPanel .shSel button, #shPanel .cbHd > b'));
   judge('team chips, 3 teams (A holding, B on a door)', await measure(p, '#shPanel .shT'));
   const tags = await p.evaluate(() => [...document.querySelectorAll('#shPanel .shHoldT')].map((e) => e.textContent)); chk(tags.length === 2, `chips: holding tags "${tags.join('", "')}"`, 'chips: the hold tags are missing ' + tags);
   await Q.shot(p, path.join(PIC, 'ui-bar-and-chips.png'));
   await p.evaluate(() => { const H = ZH.S.sh; H.sel = [H.units[0].id]; H.units[0].crit = 100; H.units[0].hp = Math.round(H.units[0].max * .6); ZH.shPanel(); }); await p.waitForTimeout(300);
-  const one = await measure(p, '#shPanel .shSel button, #shPanel .shSel .nm'); judge('one-person row (stance, ability, Crit, 💊, Hold, ✕)', one);
-  const nmW = await p.evaluate(() => { const e = document.querySelector('#shPanel .shSel .nm'); return { w: Math.round(e.getBoundingClientRect().width), t: e.innerText.trim() }; }); chk(nmW.w >= 150, `one-person row: the name has ${nmW.w} px ("${nmW.t}")`, 'one-person row: the name is squeezed ' + JSON.stringify(nmW));
+  const one = await measure(p, '#shPanel .shSel button, #shPanel .cbHd > b'); judge('the card, one picked', one);
   await Q.shot(p, path.join(PIC, 'ui-select-row.png'));
   await p.evaluate(() => { ZH.shCall('clear'); ZH.shCall('list'); }); await p.waitForTimeout(300);
   judge('Squad list', await measure(p, '#shPanel .shList button, #shPanel .shList .nm'));
   const job = await p.evaluate(() => [...document.querySelectorAll('#shPanel .shList .nm small')].map((e) => ({ t: e.textContent, cut: e.scrollWidth > e.clientWidth + 1 || e.parentNode.scrollWidth > e.parentNode.clientWidth + 1 })));
-  chk(job.some((j) => j.t === 'Police Officer' && !j.cut) && !job.some((j) => j.cut), 'Squad list: "Police Officer" and every job whole', 'Squad list: a job is cut ' + JSON.stringify(job));
+  chk(job.some((j) => /Police Officer/.test(j.t) && !j.cut) && !job.some((j) => j.cut), 'Squad list: "Police Officer" and every job whole', 'Squad list: a job is cut ' + JSON.stringify(job));
   await Q.shot(p, path.join(PIC, 'ui-squad-list.png')); await p.evaluate(() => ZH.shCall('list'));
 
   /* ---------- 4. the canvas: hints just above the bar, PAUSED readable ---------- */
@@ -127,7 +126,7 @@ const boxes = (p) => p.evaluate(() => { const g = (id) => { const e = document.g
   await Q.shot(p, path.join(PIC, 'ui-coach-above-row.png'));
   await p.evaluate(() => { ZH.S.sh.coachAct = true; ZH.shPanel(); }); await p.waitForTimeout(200); const nx = await p.evaluate(() => { const q = document.querySelector('#shCoach button[data-next]'); if (!q) return null; const r = q.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, n: document.querySelector('#shCoach .n').textContent }; });
   if (nx) await p.mouse.click(nx.x, nx.y); await p.waitForTimeout(300); const c4 = await p.evaluate(() => { const c = document.getElementById('shCoach'); return c ? { n: c.querySelector('.n').textContent, t: c.querySelector('.t').textContent, h: c.querySelector('.t').innerHTML, coached: !!ZH.S.shCoached } : null; });
-  chk(nx && nx.n === '3/4' && c4 && c4.n === '4/4' && /Hold, then tap a spot or a door\. Drag from the flag to aim\. .{0,3}to stop and plan\./.test(c4.t) && /⏸|svg/.test(c4.h) && !c4.coached, `coach: Next on 3/4 opens 4/4: "${c4 && c4.t}"`, 'coach: no 4th card ' + JSON.stringify({ nx, c4 }));
+  chk(nx && nx.n === '3/4' && c4 && c4.n === '4/4' && /tap Hold a spot, then the ground or a door\. Drag from their flag to aim them\./.test(c4.t) && !c4.coached, `coach: Next on 3/4 opens 4/4: "${c4 && c4.t}"`, 'coach: no 4th card ' + JSON.stringify({ nx, c4 }));
   await Q.shot(p, path.join(PIC, 'ui-coach-step4.png'));
   const gi = await p.evaluate(() => { const q = document.querySelector('#shCoach button'); const r = q.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); await p.mouse.click(gi.x, gi.y); await p.waitForTimeout(200);
   chk(await p.evaluate(() => !!ZH.S.shCoached && !document.getElementById('shCoach')), 'coach: Got it closes it', 'coach: Got it did not close it');
@@ -154,16 +153,15 @@ const boxes = (p) => p.evaluate(() => { const g = (id) => { const e = document.g
 
   /* ---------- 6. the real game ---------- */
   p = await start(b, false, 'clinic', 6, 4, false);
-  const real = await p.evaluate(() => { const H = ZH.S.sh, out = {}; out.cls = document.documentElement.classList.contains('shlab'); out.lab = !!document.querySelector('#shPanel .shLab, #shPanel .shIB'); out.med = (document.querySelector('#shPanel [data-c="med"]') || {}).textContent; out.coach = (document.querySelector('#shCoach .n') || {}).textContent;
-    ZH.shCall('team:0'); out.one = !!document.querySelector('#shPanel .shSel.one'); H.free = true; H.panAt = performance.now(); ZH.shCall('clear'); ZH.shCall('team:0'); out.freeAfterTeam = H.free;
-    for (const z of H.zs) if (!z.boss) z.hp = 0; H.units.forEach((u) => { u.moveTo = null; }); ZH.step(600); const A = H.units.slice(0, 2), mx = (A[0].w.x + A[1].w.x) / 2, my = (A[0].w.y + A[1].w.y) / 2; out.off = [+(H.cx - mx).toFixed(2), +(H.cy - my).toFixed(2)]; return out; });
-  chk(!real.cls && !real.lab && /Medkit/.test(real.med) && real.coach === '1/3' && !real.one && real.freeAfterTeam === false && Math.abs(real.off[0] - 1.8) < .1 && Math.abs(real.off[1] - 1.5) < .1, `real game: the old bar ("${real.med.trim()}"), coach ${real.coach}, a team tap still recentres, the camera offset still ${real.off}`, 'real game changed: ' + JSON.stringify(real));
+  const real = await p.evaluate(() => { const H = ZH.S.sh, out = {}; out.cls = document.documentElement.classList.contains('shlab'); out.gloom = !!H.gloom; out.paused = !!H.paused; out.bar = document.querySelector('#shPanel .cbBar').textContent; out.coach = (document.querySelector('#shCoach .n') || {}).textContent;
+    ZH.shCall('team:0'); out.card = !!document.querySelector('#shPanel .cbCard [data-c="hold"]'); H.free = true; H.panAt = performance.now(); ZH.shCall('clear'); ZH.shCall('team:0'); out.freeAfterTeam = H.free; return out; });
+  chk(!real.cls && !real.gloom && !real.paused && /Heal/.test(real.bar) && /Pause/.test(real.bar) && real.coach === '1/4' && real.card && real.freeAfterTeam === true, `real game: the new bar, the card with Hold, coach ${real.coach}, a team tap keeps a camera just panned; no gloom, not paused at the start`, 'real game: ' + JSON.stringify(real));
   await p.evaluate(() => { const H = ZH.S.sh, z = H.zs.find((q) => !q.boss); z.hp = z.max = 9999; z.w = { x: H.units[0].w.x + .5, y: H.units[0].w.y }; z.mode = 'idle'; z.hid = false; z.room = H.plan.startRoom; z.stuckT = H.t + 1e6; z.atk = 0; H.cx = H.units[0].w.x + 1; H.cy = H.units[0].w.y + 1; H.free = true; ZH.shCall('throw'); });
   R = await rec(p, 500); const rl = { letters: R.filter((q) => /^[A-B]$/.test(q.t)).length, th: R.find((q) => /Tap where to throw/.test(q.t)) };
-  chk(rl.letters > 0 && rl.th && Math.round(rl.th.y) === 110, `real game: team letters still drawn in a fight (${rl.letters}), the throw hint still at y 110`, 'real game canvas changed ' + JSON.stringify(rl));
+  chk(rl.letters > 0 && rl.th && rl.th.y > 300, `real game: team letters still drawn in a fight (${rl.letters}), the throw hint just above the bar`, 'real game canvas changed ' + JSON.stringify(rl));
   await p.evaluate(() => { ZH.shCall('throw'); ZH.S.sh = null; ZH.shPanel(); }); await p.evaluate(() => ZH.showShPractice && ZH.showShPractice()); await p.waitForTimeout(300);
   const rp = await p.evaluate(() => (document.getElementById('ib') || {}).innerText || ''); chk(!/squad \d/.test(rp) && /rec\. \d+/.test(rp), 'real game: the practice page shows "rec. N" alone', 'real game practice page changed: ' + rp.slice(0, 200));
   if (p.errs.length) fail('page errors (real game): ' + p.errs.slice(0, 3)); await p.close();
 
-  console.log(bad ? `FAIL: ${bad} check(s) failed` : 'ok: Stronghold test screen fixes: bar, rows, chips and list fit 390 px with no cut words and 32 px taps; the coach sits above the row with a 4th card; the camera keeps a pan, leaves a holding pair, centres the followed team and follows the fight; hints sit above the bar, the boss name below the pill, things show labels; the test page shows power and the recommended level; the real game unchanged');
+  console.log(bad ? `FAIL: ${bad} check(s) failed` : 'ok: Stronghold test screen fixes: bar, rows, chips and list fit 390 px with no cut words and 32 px taps; the coach sits above the row with a 4th card; the camera keeps a pan, leaves a holding pair, centres the followed team and follows the fight; hints sit above the bar, the boss name below the pill, things show labels; the test page shows power and the recommended level; the real game has the same bar');
   await b.close(); process.exit(bad ? 1 : 0); })().catch((e) => { console.log('FAIL:', e.stack); process.exit(1); });

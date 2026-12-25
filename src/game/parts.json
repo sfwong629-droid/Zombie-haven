@@ -1,7 +1,7 @@
 [
  {
   "file": "01-core.js",
-  "starts": "/* Zombie Haven V2.6 \u2014 game (single IIFE; built from tools/parts/p1..p3 by tools/build_game.sh). */"
+  "starts": "/* Zombie Haven V2.6 — game (single IIFE; built from tools/parts/p1..p3 by tools/build_game.sh). */"
  },
  {
   "file": "02-draw.js",
@@ -58,6 +58,14 @@
  {
   "file": "10d-command.js",
   "starts": "/* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */"
+ },
+ {
+  "file": "10p-combat-bar.js",
+  "starts": "/* ---------------- one combat menu for the town (Take command, 10d) and the strongholds and raids (19) ---------------- */"
+  },
+  {
+  "file": "10o-fight-tap.js",
+  "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
  {
   "file": "10e-leaper.js",
@@ -124,6 +132,10 @@
   "starts": "/* ---------------- 24 Dec: the first day (Sik Fai: \"rework the opening so new players get hooked faster\"; the plan \"A new first 10 minutes\", picked \"Yes, build both parts\") ----------------"
  },
  {
+  "file": "13d-log-lines.js",
+  "starts": "/* ---- the Event log in few words ----"
+ },
+ {
   "file": "14-missions-events.js",
   "starts": "/* ---------------- V2.23 missions (10 kinds, scaled by rank) and story events with choices ---------------- */"
  },
@@ -140,16 +152,12 @@
   "starts": "/* ---------------- save / load / migration ---------------- */"
  },
  {
-  "file": "15b-story-level11.js",
-  "starts": "/* ---------------- level 11: the Hollow's chapel, Hollis, the buyer (longer game, step 2, build 2) ---------------- */"
- },
- {
-  "file": "15c-story-places.js",
-  "starts": "/* ---------------- levels 6 to 15: the story places (longer game, step 2, build 3) ---------------- */"
- },
- {
   "file": "16-loot-expeditions.js",
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
+ },
+ {
+  "file": "16b-best-gear.js",
+  "starts": "/* ---------------- one button gives everyone the best gear in the bag (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
  {
   "file": "17-endgame-trophies-crises.js",

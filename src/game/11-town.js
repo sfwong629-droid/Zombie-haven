@@ -150,7 +150,7 @@ const TAP_R = 22;
 function hitSign(px, py, pick, k) { let best = null, bd = 1e9; for (const b of world.buildings) { const c = pick(b); if (!c) continue; const d = Math.hypot(px - c.x, py - c.y); if (d < Math.max(TAP_R, c.r * k) && d < bd) { bd = d; best = b; } } return best; }
 function hitBonus(px, py) { return hitSign(px, py, (b) => b._cb && tick - b._cb.t < 8 ? b._cb : null, 1.5); }
 function drawBonus(b, cx, cy, z) {   /* white glass bubble with the resource icon and the amount, bobbing; tappable */
-  const n = Math.floor(b.bonus || 0); if (n < 1 || !window.ZHIcons) return; const full = TAP_COLLECT && b.trayFull; const im = ZHIcons.img({ water: 'water', food: 'fresh', mat: 'parts', wood: 'wood', stone: 'stone', rp: 'research' }[b.bonusRes]);
+  const n = Math.floor(b.bonus || 0); if (n < 1 || !window.ZHIcons || CMD) return; const full = TAP_COLLECT && b.trayFull; const im = ZHIcons.img({ water: 'water', food: 'fresh', mat: 'parts', wood: 'wood', stone: 'stone', rp: 'research' }[b.bonusRes]);
   const r = (full ? 22 : 19) * z, x = cx, y = cy - 58 * z + Math.sin(tick / (full ? 5 : 10) + b.x) * (full ? 4 : 2.5) * z;
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8 * z; ctx.shadowOffsetY = 3 * z;
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill(); ctx.shadowColor = 'transparent';
@@ -189,7 +189,7 @@ function collectNight(b) {
 }
 function hitNight(px, py) { const now = performance.now(); return hitSign(px, py, (b) => b._ns && b._ns.ready && now - b._ns.ms < 600 ? b._ns : null, 1.6); }
 function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job runs; a white bubble with a moon-blue rim when it is done */
-  const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
+  const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons || CMD) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
   ctx.save();
   if (!b.ns.ready) { const r = 11 * z, y = cy - 50 * z, k = 1 - Math.max(0, b.ns.t) / b.ns.T;
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(22,30,58,.82)'; ctx.fill();
@@ -463,7 +463,7 @@ function drawPet(s, pp) {
 const TRADES = [{ give: { food: 6 }, get: { mat: 4 } }, { give: { water: 6 }, get: { mat: 4 } }, { give: { mat: 5 }, get: { food: 6 } }, { give: { mat: 5 }, get: { water: 6 } }, { give: { mat: 8 }, get: { wood: 4 } }];   /* 3D.131 owner: spare scrap buys wood, at a poor rate (scrap piled up to 300-480 with nothing to spend it on) */
 const RES_NAME = { food: 'food', water: 'water', mat: 'scrap', wood: 'wood', stone: 'stone', cloth: 'cloth', meds: 'medicine', fuel: 'fuel', ammo: 'ammo' };
 function traderDisc() { const c = Math.max(5, ...S.sv.filter((q) => q.hp > 0 && q.mode !== 'away').map((q) => stat(q, 'cha'))); return Math.min(.35, Math.max(0, (c - 5) * .02) + (bOf('tradepost').length ? .15 : 0)); }   /* 3D.104 a Trading Post: better deals */
-const priced = (cost) => Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, Math.max(1, Math.ceil(v * (1 - traderDisc()) * s2Price()))]));
+const priced = (cost) => Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, Math.max(1, Math.ceil(v * (1 - traderDisc())))]));
 const costText = (c) => Object.entries(c).map(([k, v]) => (RES_ICON[k] || RES_NAME[k]) + ' ' + v).join('  ');   /* 3D.133 owner: icons, not words */
 const canPay = (c) => Object.entries(c).every(([k, v]) => (S[k] || 0) >= v);
 /* V3D.22 resources: costs are objects { wood, mat (= scrap), ... } */
@@ -505,6 +505,7 @@ function traderTick() {
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
+  if (o.k === 'ex' && exCap() - ((S.ex || {})[o.id] || 0) < o.n) { say(`No room for ${o.n} more ${EX_DEFS[o.id].name}${o.n > 1 ? 's' : ''}: the shelf holds ${exCap()}.`); return false; }   /* 25 Dec bug hunt: the scrap was taken and no grenade came ("Bought 0 Grenade") */
   for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; if (!T.dealt) { T.dealt = 1; deed('trade'); } SFX('coin');
   if (o.k === 'item') { stashAdd(o.id); say(`Bought: ${ITEMS[o.id].name}. It's in the stash.`); }
   if (o.k === 'pet') { const p = newPet(o.id); (S.pets = S.pets || []).push(p); say(`Adopted ${p.name} the ${PETS[o.id].name}! Tap a survivor → Pet to give it an owner.`); }

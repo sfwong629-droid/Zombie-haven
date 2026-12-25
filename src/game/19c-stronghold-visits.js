@@ -25,4 +25,7 @@ const SH_FRIENDS = { green: [['Farmer', 'bow', 'Tam of Greenwater'], ['Farmer', 
 function shFriendOf(dest) { const D = SH_DEFS[dest]; if (!D || D.raid || dest.startsWith('plant_') || expLocked(dest) || shSecured(dest)) return null;   /* the plant brings its own friends (3D.283) */ let best = null, ba = -1e9;
   for (const k of Object.keys(SH_FRIENDS)) { const F = (S.fac || {})[k]; if (!F || !F.met || !shAllyOf(k) || (F.goneUntil || 0) > S.day || (F.revenge || 0) > S.day) continue; const a = (F.att || 0) + (F.ally ? 1000 : 0); if (a > ba) { ba = a; best = k; } } return best; }
 function shFriends(H, opts) { if (!H || H.practice || H.camp || !H.plan || (opts && opts.noFriends) || H.units.some((u) => u.ally)) return; const fk = shFriendOf(H.dest); if (!fk) return;
-  shAllies(H, SH_FRIENDS[fk].map(([job, wpn, nm]) => [job, wpn, nm, fk])); H.friends = fk; }   /* no line: their two chips are on screen */
+  const own = H.units.slice(); shAllies(H, SH_FRIENDS[fk].map(([job, wpn, nm]) => [job, wpn, nm, fk])); H.friends = fk;
+  H.units.filter((u) => u.ally).forEach((u, i) => { const o = own[i % own.length]; if (o) u.w = { x: o.w.x + .02 * (i + 1), y: o.w.y }; }); }   /* 3D.691 audit: they start where the squad stands (the plant's spot put them in the next room, a wall or the first door on other maps) */
+/* 3D.691 audit: the town's medkits go to the town's own people; to a friend only when nobody else is picked */
+function shMedPool(H, L) { const own = L.filter((q) => !q.ally); return own.length ? own : L; }   /* no line: their two chips are on screen */

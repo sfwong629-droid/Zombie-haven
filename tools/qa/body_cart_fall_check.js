@@ -1,0 +1,27 @@
+// tools/qa/body_cart_fall_check.js — 25 Dec (bug hunt; a new player: "two grey zombies standing still that nobody could attack"):
+// a body put on a clean-up cart while it is still falling must be frozen LYING, not on its feet (js/render3d.js, onCart).
+// Real 3D, level 3 Test town: two Walkers die side by side, their bodies go on a cart at once and again .3 s later; each frozen body's head must be low.
+// Starts its own small web server.   Run: node tools/qa/body_cart_fall_check.js
+const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path'); const ROOT = path.join(__dirname, '..', '..');
+const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.svg': 'image/svg+xml' };
+const HOOK = "function lieDown(a) {", LOG = " (window.__lie = window.__lie || []).push({ t: a.cur ? a.cur.time : -1, d: a.cur ? a.cur.getClip().duration : 0, head: (() => { a.o.updateMatrixWorld(true); let h = null; a.o.traverse((n) => { if (!h && n.isBone && /head/i.test(n.name)) h = n; }); return h ? h.getWorldPosition(new THREE.Vector3()).y - a.o.position.y : null; })() });";
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };
+(async () => { const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } let body = fs.readFileSync(f);
+    if (f.endsWith(path.join('js', 'game.js'))) body = body.toString('utf8').replace('window.ZH = { BUILD_TAG,', 'window.ZH = { BUILD_TAG, fenceBox, bodyBump: () => bodyVer++, tickN: () => tick,');
+    if (f.endsWith(path.join('js', 'render3d.js'))) { const t = body.toString('utf8'); if (!t.includes(HOOK)) { console.log('  FAIL lieDown not found'); process.exit(1); } body = t.replace(HOOK, HOOK + LOG); }
+    r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(body); });
+  await new Promise((go) => srv.listen(0, '127.0.0.1', go)); const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/testtowns/L3.json'), 'utf8')), sv = d.save || d; sv.S.testTown = { lvl: 3, build: '' }; sv.S.savedAt = Date.now();
+  for (const wait of [1, 300]) { const ctx = await br.newContext({ viewport: { width: 390, height: 844 } }); await ctx.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
+    await ctx.addInitScript((t) => { try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('zombieHavenR1', t); const o = JSON.parse(localStorage.getItem('zombieHavenOpts') || '{}'); o.meAsked = 1; o.meTest = 1; localStorage.setItem('zombieHavenOpts', JSON.stringify(o)); } } catch (e) { /* */ } }, JSON.stringify(sv));
+    const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.goto('http://127.0.0.1:' + srv.address().port + '/index.html?test=bodycart&nocut=1'); await p.waitForFunction('window.ZH && ZH.S && ZH.S.sv.length > 0 && window.ZH3D', null, { timeout: 60000 }); await p.waitForTimeout(12000);
+    const cards = () => p.evaluate(() => { for (let i = 0; i < 6; i++) { const bs = [...document.querySelectorAll('#eventModal button')]; if (bs.length) bs[0].click(); } });
+    await cards(); await p.evaluate(() => { const S = ZH.S, b = ZH.fenceBox(); S.z.length = 0; window.__z = []; for (let k = 0; k < 2; k++) { ZH.spawn(null, null, 'walker'); const z = S.z[S.z.length - 1]; z.w = { x: (b.x0 + b.x1) / 2 + k * .6, y: b.y0 - 2.5 }; z.mode = 'appear'; z.stateTicks = 9999; window.__z.push(z); } });
+    await p.waitForTimeout(5000); for (let i = 0; i < 3; i++) { await cards(); await p.waitForTimeout(600); }
+    await p.evaluate(() => { for (const z of window.__z) z.hp = 0; }); for (let i = 0; i < 40 && !await p.evaluate(() => window.__z.every((z) => z.bid != null)); i++) { await cards(); await p.waitForTimeout(40); } await p.waitForTimeout(wait);
+    const n = await p.evaluate(() => { const S = ZH.S, ids = window.__z.map((z) => z.bid), L = (S.dead || []).filter((b) => ids.includes(b.i)); S.dead = S.dead.filter((b) => !L.includes(b)); (S.carts = S.carts || []).push({ i: S.cartN = (S.cartN || 0) + 1, x: L[0].x, y: L[0].y, L, by: S.sv[0].id, t: ZH.tickN() }); ZH.bodyBump(); return L.length; });   /* as cleanTick does when a cleaner with a load is pulled away */
+    await p.waitForTimeout(4000); const L = await p.evaluate(() => window.__lie || []);
+    ok(n === 2 && L.length === 2, `${wait} ms after the fall: both bodies are on the cart (${n}, ${L.length} frozen)`);
+    for (const q of L) ok(q.head != null && q.head < .45 && q.t >= q.d - .01, `${wait} ms: frozen lying, head ${q.head == null ? '?' : q.head.toFixed(2)} high, fall played ${q.t.toFixed(2)} of ${q.d.toFixed(2)} s`);
+    ok(!errs.length, `${wait} ms: no page errors ${errs.slice(0, 2).join(' | ')}`); await ctx.close(); }
+  await br.close(); srv.close(); console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0); })();

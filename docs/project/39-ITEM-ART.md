@@ -336,8 +336,6 @@ The contract Lena photographs and sends to every faction (The contract; Okafor's
 | C2 | `call/v4_billboard` | Closer: beside the gate a giant billboard, sun-bleached, of a smiling farmer in a straw hat holding up a tin, cheerful 1950s advert style, flat printed colours. Under him on the billboard, exactly: "Forever Fresh". A loudspeaker on a pole beside it. |
 | C3 | `call/v4_queue` | Closer again: a hatch in the container wall with a queue of families waiting at it, parents and children, thin, quiet, orderly; a hand reaches out of the hatch giving a tin to a child at the front. Seen from far enough that faces are small. |
 
-- **H1, Hollis, the co-op cellar** (level 11, a call from Marcus; 25 Dec, step 2 of the longer game, build 2). One still, upright, **AFTER**, looking down through a floor hatch. In the game now: `call/h1_cellar`, drawn by hand by Claude in the flat thick-line look (not from the picture maker the other stills came from). Prompt for a made one, after "CALL STILL, upright, AFTER, looking down through an open hatch in a shop floor:" A cellar lit by one lantern. An old woman in a cardigan and glasses at the foot of a ladder squints up into the light, one hand shading her eyes. Behind her eight more people, thin and quiet, faces small. Shelves on every wall filled to the ceiling with cans, cream with a yellow band, a few red.
-
 - **V20, the hills turn** (a call from Lena, then the alert for The Loudest Night). A moving clip is the point (they all turn at once). Until it is made, two stills, upright, **AFTER**, from the top of a radio tower at night.
 
 | # | File | Prompt (after "CALL STILL, upright, AFTER, looking down from a radio tower at night:") |
