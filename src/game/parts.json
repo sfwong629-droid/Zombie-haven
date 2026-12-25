@@ -52,8 +52,16 @@
   "starts": "/* ---------------- W307 step 1: the boss night's horde as one packed column from the named side ----------------"
  },
  {
+  "file": "10m-comes-back.js",
+  "starts": "/* ---------------- the boss that comes back (longer game, step 1) ---------------- */"
+ },
+ {
   "file": "10d-command.js",
   "starts": "/* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */"
+ },
+ {
+  "file": "10o-fight-tap.js",
+  "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
  {
   "file": "10e-leaper.js",
@@ -92,6 +100,10 @@
   "starts": "/* ---------------- town systems ---------------- */"
  },
  {
+  "file": "11b-trained.js",
+  "starts": "/* ---------------- 24 Dec (the longer game, step 1): what a trained person can do, and Repair all ----------------"
+ },
+ {
   "file": "12-people.js",
   "starts": "/* ---------------- V2.22 bonds: friendships, couples and children (Fallout Shelter style) ---------------- */"
  },
@@ -112,8 +124,24 @@
   "starts": "/* ---------------- 24 Dec: the lessons, spread out (owner: \"start step by step lessions try to scatter the tutorial a bit so the player doesn't feel overbearing\") ----------------"
  },
  {
+  "file": "13c-first-day.js",
+  "starts": "/* ---------------- 24 Dec: the first day (Sik Fai: \"rework the opening so new players get hooked faster\"; the plan \"A new first 10 minutes\", picked \"Yes, build both parts\") ----------------"
+ },
+ {
+  "file": "13d-log-lines.js",
+  "starts": "/* ---- the Event log in few words ----"
+ },
+ {
   "file": "14-missions-events.js",
   "starts": "/* ---------------- V2.23 missions (10 kinds, scaled by rank) and story events with choices ---------------- */"
+ },
+ {
+  "file": "14b-story-levels.js",
+  "starts": "/* ---------------- the story at levels 6 to 20, first part (longer game, step 1) ---------------- */"
+ },
+ {
+  "file": "14b-renown-levels.js",
+  "starts": "/* ---------------- levels from renown and deeds ----------------"
  },
  {
   "file": "15-save.js",
@@ -124,8 +152,16 @@
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
  },
  {
+  "file": "16b-best-gear.js",
+  "starts": "/* ---------------- one button gives everyone the best gear in the bag (owner, 25 Dec: \"yes to both\") ---------------- */"
+ },
+ {
   "file": "17-endgame-trophies-crises.js",
   "starts": "/* ---- 3D.113 Endgame A: the City stage. Levels 16-20 (Era IV), a Banner to enter it, City Limits territory at 16, +3 people a level,"
+ },
+ {
+  "file": "17b-ending.js",
+  "starts": "/* ---------------- the ending screen (longer game, step 1) ---------------- */"
  },
  {
   "file": "18-vehicles.js",
@@ -166,6 +202,10 @@
  {
   "file": "25b-scenes.js",
   "starts": "/* ---------------- W321 step 1 (owner, 15 Dec: \"Yes, go\"): the scene player for the slower opening (docs/project/45-STORY-OPENING-SLOWER.md)."
+ },
+ {
+  "file": "25c-escape.js",
+  "starts": "/* ---------------- 24 Dec: the escape is played, not only watched (Sik Fai, on the plan \"A new first 10 minutes\": \"Yes, build both parts\") ----------------"
  },
  {
   "file": "26-input-loop-init.js",

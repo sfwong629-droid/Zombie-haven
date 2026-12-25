@@ -596,3 +596,46 @@ Not checked yet: whether traders, loot or the Armory already hand out era 3 and 
 
 
 **Armour clean-up (14 Dec, W319).** 15 armours removed (Pillow, Bubble Wrap, Cardboard Box, Mattress Vest, Phone Book, Tyre, Barrel, Duct Tape Suit, Cookware Cuirass, Hawaiian Shirt, Life Jacket, Car Door, Goalie Pads, Football Pads, Beekeeper Suit). Effects kept by moving: `hide` to Ghillie Suit, `rubble` to Scrap Plate, `wall` to Sports Pads; `gas` stays on Hazmat; `charge` stays on Samurai, `bite` on Knight. Dropped: blunt, regen (armour only; Medic Pouch keeps it), pop, rest, bounce, float, aloha, clang. The Football Pads and Cookware Cuirass recipes are gone from the Scrap Armour research.
+
+## Step 1 of the longer story (24 Dec; owner: "17 hours, in steps")
+Code: `src/game/14b-renown-levels.js` (`LV_BAR`, `LV_NEED`, `LV_EV`, `lvPlan`, `DEEDS`, `ALTS`), goals in `LV_REQ` (`14-missions-events.js`), check `tools/qa/renown_level_check.js`. This replaces the bars and goals of the section below; its results are from the shorter version.
+
+| To reach level | Bar | Deeds needed | Everyday renown fills at most | Kinds of building | Upgraded | Trained (people, job levels each) |
+|---|---|---|---|---|---|---|
+| 2, 3, 4, 5 | 40, 80, 250, 450 | 2 | half | 4, 5, 7, 8 | none | none |
+| 6 to 10 | 800 | 3 of 6 | 40% | 12, 14, 16, 18, 20 | 0, 1, 2, 3, 4 | 3 with 3, 3 with 4, 4 with 4, 5 with 4, 6 with 4 |
+| 11 to 15 | 350 | 2 | half | 21 to 25 | 5 to 9 | 6 with 5, 7 with 5, 7 with 5, 8 with 5, 7 with 6 |
+| 16 to 20 | 500 | 2 | half | none | none | 8 with 6, 8 with 7, 9 with 7, 10 with 7, 10 with 7 |
+
+The must-do goals pay a fifth of the bar. Score: the day bonus grows to 350 on day 80, then 2 points a day come off (was day 35 and 8 a day).
+Found with the bot: "Claim daily goals" can only be done three times a real day, so it was a clock in disguise and is out. "Gain stat points" never happened in 40 game days (people almost never train by themselves), so the deed asks for job levels. Deeds that were already done made levels 11 to 14 end in 1 to 5 minutes, so they are swapped at the start of the level.
+
+(24 Dec, later: the kinds and upgrades came down from 14 to 33 kinds and up to 13 upgrades, after the owner's "dont force the player to building too much of a certain thing". The results below are from before that.)
+
+**After the lower goals and the audits' fixes (24 Dec, evening; files in the project's `balance/long-game-dec24/step1-final/`).** Three new towns: level 5 after 17 to 52 minutes, level 10 after 195 minutes in the one that got there; the other two stood still at level 8 or 9 because this bot had no wood and built no Lumber Camp. That town went on from day 41 with two seeds: levels 13 to 17 took 17, 34, 26, 31, 36 and 13, 29, 21, 60, 56 minutes, so level 17 comes at about 7 hours; 4 and 8 people lost in 36 and 38 days. Both stopped one deed short of level 18 (this bot builds no city building and skips the Mall). An old level 18 town took 22 minutes for level 20. No bot has played levels 1 to 20 in one run on this build. Before the fix, one of the two late towns died out at level 14: a horde came in the quiet day that `halfDownWatch` promises. Deaths against live 3D.671 (four towns each, 15 to 18 days): 0.5 a day against 0.6.
+
+Bot results at normal speed (own pace, day 1 on; files in the project's `balance/pacing-dec24/step1/`). Levels 2 to 11 from three towns; 12 to 20 from two of them, carried on from day 30 after the late levels were smoothed:
+
+| Level reached | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Minutes, each town | 6 6 6 | 7 3 7 | 3 3 3 | 5 8 34 | 51 14 15 | 33 33 20 | 4 24 26 | 103 56 43 | 46 42 49 | 5 13 5 | 3 47 | 23 32 | 71 22 | 20 28 | 58 58 | 58 147 | 31 | 10 | 23 |
+
+- Levels 6 to 10 take about 37 minutes each on average. One town reached level 20 after about 10 hours (day 92, 41 people, 13 lost). The other stopped at level 17 with one deed missing: this bot never builds the Market Square and has few masters; a player can.
+- Levels 11 and 12 can still be short (3 to 13 minutes), because their bars wait for the new content of steps 2 and 3. The trained-people goal is what holds levels 12 to 17.
+- The level 9 test town (day 92, almost no food) shrinks to a few people within a month with the bot, on this version and on the version before it (782cb2a), so that is the town and not the new levels.
+
+## Levels from renown and deeds (24 Dec, replaces the level timers of rule 1)
+Code: `src/game/14b-renown-levels.js` (LV_BAR, LV_DEED, DEEDS). Bar to reach level 2: 40, 3: 80, 4: 120, 5: 150, 6 to 10: 250, 11 to 15: 350, 16 to 20: 500. A deed pays 6, 12, 18, 23, 40, 55 or 75. Half + a fifth + two deeds is a full bar at every level; one deed is not (check: `tools/qa/renown_level_check.js`).
+Bot: `tools/balance/deeds_bot.js` on top of `ap.js` (does the deeds, picks the gifts). Results, 24 Dec (three towns; files in the project's `balance/pacing-dec24/renown-build/`):
+- Bot at its own pace: level 5 at about 25 minutes of play, level 7 at 77 to 122, level 8 at 131 to 152. Its nights are mostly clean and 0 to 2 people died, but it often has only one of the two deeds, so it is slow from level 7.
+- Fast player (two deeds within two game days of every level, from the day-20 saves): level 20 after about 7 hours in the one town that got there (day 65, 33 people, 5 dead). The second was at level 17 when stopped. The third, already down to 4 people at level 14, died out at level 16.
+- Per person per night a fast town goes down about 0.4 to 0.5 times at levels 15 to 17, against 0.1 to 0.35 under the timers at levels 9 to 15. So rushing is roughly twice as rough from level 14. The level screen says so when the bar is full and the last three nights were hard (`nightsHard`); the choice stays the player's.
+- **Why the weak town died, and the breather (24 Dec).** Not the horde's size: with raiders and leftover zombies inside, the rescuers went down one by one over about a day (levels 12 to 14). Waiting to level up until the town looked ready did not help (1 of 2 such towns still died out). Eight fast towns from three day-30 saves, 15 game days each:
+
+| | Lost people | Went down | Towns that collapsed (8 or more lost) |
+| --- | --- | --- | --- |
+| As built | 41 | 579 | 2 |
+| Hordes and nights 40% smaller for 3 days after a level-up | 27 | 461 | 1 |
+| Breather when half the town is down (`halfDownWatch`, HALF_DOWN) | 13 | 448 | 0 |
+
+  The breather: no new zombies or raiders for a game day, boss night, day horde and raids wait 1.5 days, raiders in town run, at most once in 3 game days. Bot towns, so a real player's numbers will differ. Check: `tools/qa/breather_check.js`. Status: in the build; the owner hears about it when asked to publish, and can take it out.
