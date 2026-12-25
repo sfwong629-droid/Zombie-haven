@@ -301,13 +301,16 @@ function playSlot(i, newName, opts, stay) {   /* stay: only choose the slot and 
    whole 3D world. The title's page already holds a fresh new game (init runs the same start with titleOn, the clock standing still) and the 3D world, which loads behind the phone
    while the story plays: it becomes the opening's stage where it stands, in the slot the new town takes. The address and the stored choices are the same as after a page load, so
    a reload in the middle starts the scenes again, as before. False (then the page loads as it used to): not a plain title page. */
+function keepSaves() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* not supported */ } }   /* V2.42: ask the browser not to evict saves */
+/* The title and the game it became share one page, so Back and Forward between them load it anew */
+let pageQs = location.search; addEventListener('popstate', () => { if (location.search !== pageQs) location.reload(); });
 function stageHere(i, opts) {
   if (!titleOn || !townIn || ZOO || S.stageOpen || saveBlocked || ['start', 'diff', 'map', 'mods'].some((k) => QS.has(k)) || (S.map || 'farm') !== 'farm' || [0, 1, 2].every((n) => slotInfo(n))) return false;
   i = playSlot(i, 'The Haven', opts, true); if (i == null) return false;
-  SLOT = i + 1; SAVE_KEY = SLOT_KEYS[i]; slotMark = null; NEW_KEYS.add('zhNewOpts'); NEW_KEYS.add('zhNewName'); try { history.replaceState(null, '', location.pathname + '?play=1' + location.hash); } catch (e) { /* the address stays the title's */ }
+  SLOT = i + 1; SAVE_KEY = SLOT_KEYS[i]; slotMark = null; NEW_KEYS.add('zhNewOpts'); NEW_KEYS.add('zhNewName'); try { history.pushState(null, '', location.pathname + '?play=1' + location.hash); pageQs = location.search; } catch (e) { /* the address stays the title's */ }
   titleOn = false; document.getElementById('app').classList.remove('titleMode'); $('title').style.display = 'none'; $('slots').style.display = 'none'; ptClose();
   S.z.length = 0; S.townName = 'The Haven'; townAt = Date.now(); last = 0; acc = 0; setTimeout(slotWatch, 2500);
-  openingStart(); autoStaff(); updateZoomLabel(); ui(); return true;
+  openingStart(); autoStaff(); updateZoomLabel(); ui(); keepSaves(); return true;
 }
 function backToTitle() { saveGame(true); location.href = location.pathname + location.hash; }
 function showTitle() {

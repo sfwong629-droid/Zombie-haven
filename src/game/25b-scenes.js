@@ -120,7 +120,7 @@ function sceneTick() {
   if (e.k === 'cam') { const m = e.cam.move || 0; C.timer = 0; if (m <= 0) { C.camTo = null; C.cx = e.cam.x; C.cy = e.cam.y; C.cz = C.z0 * e.cam.z; centerOn(C.cx, C.cy, C.cz); if (e.cam.to) { C.camFrom = { x: C.cx, y: C.cy, z: C.cz }; C.camTo = { x: e.cam.to.x ?? C.cx, y: e.cam.to.y ?? C.cy, z: C.z0 * (e.cam.to.z || e.cam.z), move: e.cam.secs || 8, lin: 1 }; C.camK = 0; } } else { C.camFrom = { x: C.cx, y: C.cy, z: C.cz }; C.camTo = { x: e.cam.x, y: e.cam.y, z: C.z0 * e.cam.z, move: m }; C.camK = 0; } }
   else if (e.k === 'wait') { C.timer = e.ms; if (C.talked && e.ms > 600) { scRest(C); C.talked = 0; } } else if (e.k === 'black') { C.timer = e.ms; sceneBlack(e.on); }
   else if (e.k === 'play') { C.timer = 0; C.play = e.fn(C); }
-  else if (e.k === 'choice') { C.timer = 12000; C.pickFn = cutChoice((k) => { if (S.cut !== C) return; C.pick = k; C.pickFn = null; C.cur = null; C.timer = 0; e.fn(C, k); }); }   /* no answer in 12 s: Keep running (below) */
+  else if (e.k === 'choice') { C.timer = 12000; scQuiet = performance.now() + 1500; C.pickFn = cutChoice((k) => { if (S.cut !== C) return; C.pick = k; C.pickFn = null; C.cur = null; C.timer = 0; e.fn(C, k); }); }   /* no answer in 12 s: Keep running (below) */
   else if (e.k === 'line') { if (e.text) { scAct(C, e); C.talked = 1; } C.typed = 0; C.timer = e.hold || cutRead(e.text) * (C.quick || 1); if (e.text) SFX('click'); }
   else if (e.k === 'do') { C.timer = 0; try { e.fn(C); } catch (er) { console.warn('scene do', er); } }
   sceneShow();
