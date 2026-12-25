@@ -11515,8 +11515,9 @@ function campLoot(type, H) {   /* what each building holds */
 function campSize(raid, lv) { const n = Math.max(16, Math.min(30, Math.round(12.5 + .85 * (lv || 5))));
   const sh = { toll: [1.45, .65], quar: [1.12, .85], helix: [1, 1], hollow: [1.05, .95], foundry: [1, 1], green: [1.2, 1] }[raid] || [1, 1];
   return { iw: Math.max(16, Math.round(n * sh[0])), ih: Math.max(12, Math.round(n * sh[1])), n }; }
-function campGeom(raid, lv) { const { iw, ih, n } = campSize(raid, lv), x0 = 5, y0 = 7, x1 = x0 + iw + 1, y1 = y0 + ih + 1, gx = Math.floor(x0 + (iw + 1) / 2 - .5), sq = Math.floor(y0 + (ih + 1) / 2 - .5);
-  return { W: x1 + 6, H: y1 + 4, x0, y0, x1, y1, gx, sq, n, iw, ih, gate: [gx, gx + 1], east: raid === 'toll' ? [x1, sq] : null }; }
+const CAMP_LAND = 5;   /* 25 Dec (owner: "the landmark should be part of inside the fence"): so many rows at the back are for the faction's landmark, at the head of the street from the gate */
+function campGeom(raid, lv) { const q0 = campSize(raid, lv), { iw, n } = q0, ih = q0.ih + CAMP_LAND, x0 = 5, y0 = 7, x1 = x0 + iw + 1, y1 = y0 + ih + 1, gx = Math.floor(x0 + (iw + 1) / 2 - .5), sq = Math.floor(y0 + CAMP_LAND + (q0.ih + 1) / 2 - .5);
+  return { W: x1 + 6, H: y1 + 4, x0, y0, x1, y1, gx, sq, n, iw, ih, gate: [gx, gx + 1], land: { x: gx - 1, y: y0 + 1, w: 4, h: 4 }, east: raid === 'toll' ? [x1, sq] : null }; }
 const CAMP_KEYS = { toll: { warehouse: ['salt', 'ledger'] }, quar: { hq3: ['proof1', 'order9'] }, helix: { hospital: ['glass', 'memo7'] }, hollow: { hq2: ['shepherd_tin'] }, foundry: { workshop: ['vat', 'shift5'] }, green: { storage: ['old_brine'] } };
 const CAMP_SPECIAL = { toll: { type: 'generator', name: 'The gate winch', icon: '⛓', fx: 'winch' }, quar: { type: 'generator', name: 'The floodlight generator', icon: '💡', fx: 'lights' }, hollow: { type: 'radio', name: 'The chapel bell', icon: '🔔', fx: 'bell' }, foundry: { type: 'pump', name: 'The steam valve', icon: '♨', fx: 'steam' } };
 /* 25 Dec (owner: "they don't have to be all square or rectangular shape"): each faction's own outline, cut out of the old rectangle. The gate, the square and the
@@ -11558,21 +11559,22 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
   const rows = []; for (const y of rys) for (const side of ['W', 'E']) rows.push({ y, side, cur: side === 'W' ? G.gx - 2 : G.gx + 3, last: null });
   /* a row is 5 tiles; buildings of the same kind stand shoulder to shoulder (a terrace), different kinds leave one tile between */
   const lot = (row, w, t) => { const gap = row.last === null || (t && row.last === t) ? 0 : 1; if (row.side === 'W') { const x0 = row.cur - gap - w + 1; if (x0 < FX0 + 2) return -1; row.cur = x0 - 1; row.last = t; return x0; } const x0 = row.cur + gap; if (x0 + w - 1 > FX1 - 2) return -1; row.cur = x0 + w; row.last = t; return x0; };
-  const free = (x, y, w) => { for (let i = x; i < x + w; i++) if (g[y][i] !== 'y' || nearW(i, y)) return false; return true; };   /* inside the outline, and a clear tile from the wall */
-  const more = Math.max(0, Math.round((G.iw * G.ih) / 256 - 1) * 2);   /* a bigger camp: more of their work buildings and homes */
+  const L0 = G.land, Lc = []; for (let y = L0.y; y < L0.y + L0.h; y++) for (let x = L0.x; x < L0.x + L0.w; x++) { Lc.push([x, y, g[y][x]]); g[y][x] = 'P'; }   /* the landmark's ground is taken first */
+  const free = (x, y, w) => { if (y <= L0.y + L0.h && x + w - 1 >= L0.x - 1 && x <= L0.x + L0.w) return false; for (let i = x; i < x + w; i++) if (g[y][i] !== 'y' || nearW(i, y)) return false; return true; };   /* inside the outline, and a clear tile from the wall */
+  const more = Math.max(0, Math.round((G.iw * (G.ih - CAMP_LAND)) / 256 - 1) * 2);   /* a bigger camp: more of their work buildings and homes */
   const extra = []; for (let k = 0; k < more; k++) extra.push(P.mid[k % P.mid.length], P.outer[k % P.outer.length], K.homes[k % K.homes.length], K.homes[(k + 3) % K.homes.length]);
   const all = [...P.inner, ...P.mid, ...P.outer.slice().sort(), '*kit', ...K.homes, ...extra].filter((t) => t === '*kit' || DEFS[t]); let back = false, kn = 0;
   const kitNext = () => K.kit[Math.floor(kn / 2) % K.kit.length];
   for (const t of all) { if (t === '*kit') { for (let i = 0; i < (K.kitN ?? 8); i++) { const k = kitNext(); for (const row of rows) { let x = -1; while ((x = lot(row, 1, k)) >= 0 && !free(x, row.y, 1)); if (x >= 0) { putP(k, x, row.y, 0); kn++; break; } } } continue; }   /* the faction's own things sit among the work buildings, before the homes fill the outer rows */
     const d = DEFS[t];
     if (d.role === 'hq' && !H.blds.some((b) => DEFS[b.type].role === 'hq')) { putB(t, G.gx, G.sq); continue; }
-    if (d.h > 1) { if (!back) { back = true; putB(t, G.gx, FY0 + 3); } continue; }
+    if (d.h > 1) { if (!back) { back = true; putB(t, G.gx, FY0 + CAMP_LAND + 3); } continue; }
     for (const row of rows) { let x = -1; while ((x = lot(row, d.w, t)) >= 0 && !free(x, row.y, d.w)); if (x >= 0) { putB(t, x, row.y); break; } } }
   /* 3D.339 (Strongholds chat, owner 23 Nov: "next: the six raid camps", dressed like the strongholds, at real sizes from references):
      each camp gets the set pieces of the real place it is (a toll plaza, an army checkpoint, a field lab, a supermarket and its car park,
      an iron works, a farm). H.deco are stronghold set pieces (drawn by the strongholds' own kit), H.gnd hard ground by tile.
      A piece that fills tiles makes them solid ('P'); it is only put down if every building can still be reached. */
-  H.deco = []; H.gnd = [];
+  H.deco = [{ k: { toll: 'tk_throne', foundry: 'fd_blast', quar: 'qb_dome', helix: 'hx_tower', hollow: 'hw_spire', green: 'gw_oak' }[H.raid], x: L0.x + L0.w / 2 - .5, y: L0.y + L0.h / 2 - .5, cells: Lc, out: 0 }]; H.gnd = [];
   const BVs = (x) => x >= G.gx - 1 && x <= G.gx + 2, strt = (x, y) => BVs(x) || y === G.sq || y === G.sq + 1 || x <= FX0 + 1 || x >= FX1 - 1 || y <= FY0 + 1 || y >= F1 - 1 || nearW(x, y);
   const fits = (x, y, tw, th, out) => { if (out && x + tw > FX0 - 1 && x <= FX1 + 1 && y + th > FY0 - 1 && y <= F1 + 1) { for (let yy = y - 1; yy <= y + th; yy++) for (let xx = x - 1; xx <= x + tw; xx++) if (campIn(G, xx, yy)) return false; } for (let yy = y; yy < y + th; yy++) for (let xx = x; xx < x + tw; xx++) { const v = g[yy] && g[yy][xx]; if (out) { if (v !== 'o' || (BVs(xx) && yy > F1) || (G.east && xx > FX1 && (yy === G.east[1] || yy === G.east[1] + 1)) ) return false; } else if (v !== 'y' || strt(xx, yy)) return false; } return true; };
   const putD = (k, x, y, tw, th, o, out) => { if (!fits(x, y, tw, th, out)) return null; const cells = []; for (let yy = y; yy < y + th; yy++) for (let xx = x; xx < x + tw; xx++) { cells.push([xx, yy, g[yy][xx]]); g[yy][xx] = 'P'; }
@@ -11689,7 +11691,6 @@ function campDress(H, G, K) { const { nearD, flat, gnd, W, Ht } = K, x0 = G.x0, 
     for (const [fx, fy, fw, fh, c] of [[0, y0 + 1, 4, y1 - y0 - 1, 0], [x1 + 2, y0 + 1, 4, sq - y0 - 2, 1], [x1 + 2, sq + 2, 4, y1 - sq - 2, 2], [x0 + 1, 1, gx - x0 - 3, 4, 1], [gx + 4, 1, x1 - gx - 5, 4, 0]]) { if (fw < 2 || fh < 2) continue; gnd(fx, fy, fw, fh, 'soil'); flat('field', fx + fw / 2 - .5, fy + fh / 2 - .5, { w: fw, h: fh, crop: c }); }
     nearD('haybale', gx - 3, y1 + 2, 1, 1, { n: 3 }, 1, 1); nearD('applecrate', gx + 4, y1 + 2, 1, 1, {}, 1, 1); nearD('barrow', gx + 5, y1 + 3, 1, 1, {}, 1, 1);
   }
-  const LAND = { toll: ['tk_throne', x0 + 1, y0], foundry: ['fd_blast', x1 - 4, y0], quar: ['qb_dome', x1 - 3, y0], helix: ['hx_tower', x0 + 1, y0 + 1], hollow: ['hw_spire', x1 - 3, y0 - 1], green: ['gw_oak', x0, y0] }[r]; nearD(LAND[0], LAND[1], LAND[2], 4, r === 'toll' ? 3 : 4, {}, 1, 7);   /* the landmark, in the corner the outline leaves free at the back */
   const MARK = { foundry: ['slab', 'ash', 'moss', 'ash'], quar: ['tracks', 'tracks', 'moss', 'ash'], helix: ['drain', 'bay', 'drain'], hollow: ['paper', 'wax', 'paper', 'moss'], green: ['flowers', 'steps', 'flowers'] }[r];   /* worn and marked ground between the buildings; nothing solid */
   if (MARK) for (let k = 0, n = Math.round((x1 - x0) * (y1 - y0) / 13); k < n; k++) { const x = x0 + 2 + ((k * 7.31) % (x1 - x0 - 3)), y = y0 + 2 + ((k * 4.57) % (y1 - y0 - 3)), cx = Math.round(x), cy = Math.round(y); if (K.open(cx - 1, cy - 1, 3, 3) && Math.abs(cy - sq - .5) > 1.5 && (cx < gx - 1 || cx > gx + 2)) flat('ck_mark', cx, cy, { m: MARK[k % MARK.length], v: k, r: k % 2 }); }
   /* a big camp has room left over: more of the faction's own things, in rows, two clear tiles round each (cover to fight from, and no bare yard) */
@@ -11699,7 +11700,7 @@ function campDress(H, G, K) { const { nearD, flat, gnd, W, Ht } = K, x0 = G.x0, 
 function campCheck() { const H = S.sh, G = H.cg, g = H.grid, seen = new Set(), q = [[G.gx, G.y1 + 2]], bad = [];
   while (q.length) { const [x, y] = q.pop(), k = x + ',' + y; if (seen.has(k) || !g[y] || !g[y][x]) continue; const v = g[y][x]; if (v === 'W' || v === 'P' || v[0] === 'K') { seen.add(k); continue; } seen.add(k); q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
   for (const b of H.blds) { let ok = false; for (let y = b.y - 1; y <= b.y + b.bh && !ok; y++) for (let x = b.x - 1; x <= b.x + b.bw && !ok; x++) { const v = g[y] && g[y][x]; if ((v === 'y' || v === 'G' || v === 'o') && seen.has(x + ',' + y)) ok = true; } if (!ok) bad.push(`the ${b.name} cannot be reached`); }
-  for (let y = G.y0 + 1; y < G.y1; y++) for (let x = G.gx; x <= G.gx + 1; x++) if (g[y][x] === 'P') bad.push(`a prop stands on the boulevard at ${x},${y}`);
+  for (let y = G.land.y + G.land.h; y < G.y1; y++) for (let x = G.gx; x <= G.gx + 1; x++) if (g[y][x] === 'P') bad.push(`a prop stands on the boulevard at ${x},${y}`);
   return bad; }
 /* 3D.279 the house rules at work */
 function campBrawl(a, b) { const H = S.sh; a.target = b; const reach = a.ranged ? 4 : .8; if (dist(a.w, b.w) > reach) { a.mode = a.human ? 'chase' : 'zchase'; shGo(a, b.w, a.spd, 'z'); return; }
