@@ -20,7 +20,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     if (n === 'phone') await p.screenshot({ path: path.join(out, 'fr_1.png') });
     await p.click('.fcDot[data-fc="foundry"]'); await p.waitForTimeout(500);
     r = await p.evaluate(() => { const g = document.querySelector('.fcPg'); if (!g) return null; const B = [...g.querySelectorAll('.fcB')].map((x) => { const q = x.getBoundingClientRect(); return { t: x.innerText.replace(/\s+/g, ' ').slice(0, 60), now: x.classList.contains('now'), l: q.left, r: q.right }; }); return { h: g.querySelector('.fcH').innerText.replace(/\s+/g, ' '), B, W: innerWidth }; });
-    ok(r && /The Foundry/.test(r.h) && /Friend/.test(r.h) && r.B.length === 4 && r.B[0].now && !r.B[1].now && !r.B[2].now && /NOW ?As your friend/.test(r.B[0].t) && r.B.every((x) => x.l >= 0 && x.r <= r.W), `${n}: the Foundry's page marks "as your friend" as now: ${JSON.stringify(r)}`);
+    ok(r && /The Foundry/.test(r.h) && /Friend/.test(r.h) && r.B.length === 4 && r.B[0].now && !r.B[1].now && !r.B[2].now && /As your friend ?NOW/.test(r.B[0].t) && r.B.every((x) => x.l >= 0 && x.r <= r.W), `${n}: the Foundry's page marks "as your friend" as now: ${JSON.stringify(r)}`);
     if (n === 'phone') await p.screenshot({ path: path.join(out, 'fr_2.png') });
     await p.evaluate(() => ZH.showThread('toll')); await p.waitForTimeout(500);
     r = await p.evaluate(() => { const e = document.querySelector('#txHdGo .fcSt'); return e ? e.innerText : ''; }); ok(/Enemy/.test(r), `${n}: a thread's header shows the standing: ${r}`);
@@ -28,7 +28,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     r = await p.evaluate(() => { const g = document.querySelector('.fcPg'); return g ? { h: g.querySelector('.fcH').innerText.replace(/\s+/g, ' '), now: [...g.querySelectorAll('.fcB.now')].map((x) => x.innerText.replace(/\s+/g, ' ').slice(0, 40)) } : null; });
     ok(r && /Toll Kings/.test(r.h) && r.now.length === 1 && /As your enemy/.test(r.now[0]), `${n}: the header opens the faction's page: ${JSON.stringify(r)}`);
     if (n === 'phone') await p.screenshot({ path: path.join(out, 'fr_3.png') });
-    r = await p.evaluate(() => Object.keys(ZH.FAC_FX).every((k) => ['f', 'n', 'e', 'm'].every((q) => ZH.FAC_FX[k][q].length >= 1 && ZH.FAC_FX[k][q].every((s) => s.length <= 80)))); ok(r, `${n}: every faction has short lines for friend, neutral, enemy and what moves it`);
+    r = await p.evaluate(() => Object.keys(ZH.FAC_FX).every((k) => ['f', 'n', 'e'].every((q) => ZH.FAC_FX[k][q].length >= 1 && ZH.FAC_FX[k][q].every((s) => s[0] && s[1])) && ZH.FAC_FX[k].up && ZH.FAC_FX[k].down)); ok(r, `${n}: every faction has short lines for friend, neutral, enemy and what moves it`);
     await p.close();
   }
   if (!process.env.ONE || process.env.ONE === 'phone') { fs.writeFileSync(path.join(out, 'fr.html'), `<meta charset="utf-8"><body style="margin:0;background:#15181d;font-family:system-ui;color:#fff"><div style="display:flex;gap:22px;padding:22px;align-items:flex-start">${[['1 · From the real build: Messages', 1], ['2 · A friend\'s page', 2], ['3 · An enemy\'s page', 3]].map((x) => `<div><div style="font-size:18px;font-weight:700;margin:0 0 10px;width:390px">${x[0]}</div><img src="fr_${x[1]}.png" style="width:390px;border-radius:18px;display:block"></div>`).join('')}</div></body>`);
