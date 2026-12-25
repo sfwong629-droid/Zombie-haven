@@ -23,7 +23,7 @@ let CMD = null, cmdN = 0, cmdPeak = 0, cmdSig = '';
 const cmdState = () => CMD;
 const cmdAble = (q) => q.hp > 0 && isFighter(q) && !q.dummy && S.sv.includes(q) && !['down', 'hospital', 'away', 'errand'].includes(q.mode);
 const cmdFighters = () => S.sv.filter(cmdAble);
-const cmdFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !z.hold && !['zleave', 'appear', 'rsneak', 'rflee'].includes(z.mode) && (nearTown(z.w) || ['zbreak', 'zbash'].includes(z.mode)));
+const cmdFoes = () => S.z.filter((z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'rsneak', 'rflee'].includes(z.mode) && (z.hold ? S.sv.some((q) => q.cmd && q.cmd.order === z) : nearTown(z.w) || ['zbreak', 'zbash'].includes(z.mode)));
 const cmdCan = () => !S.sh && !S.cut && !titleOn && !ZOO && cmdFoes().length > 0 && cmdFighters().length > 0;
 const cmdLed = (q) => !!(CMD && q && q.cmd);
 const cmdBar = (q) => Math.max(5, Math.min(95, retreatPct() + traitRetreat(q))) / 100, cmdFit = (q) => q.hp >= q.max * cmdBar(q);   /* above the bar at which retreatCheck2 sends them to be treated */
@@ -194,7 +194,7 @@ function cmdAi(s) {
     return true;
   }
   if (c.order) {   /* the zombie the player marked: kept until it is down or gone */
-    const z = c.order; if (z.hp <= 0 || !S.z.includes(z) || z.mode === 'zleave') c.order = null;
+    const z = c.order; if (z.hp <= 0 || !S.z.includes(z) || zGone(z)) c.order = null;
     else if (s.skipZ && s.skipZ.z === z && s.skipZ.t > tick) { c.order = null; say(`${s.name} can't get to that one.`, true); }
     else { if (!cmdFit(s)) return false; if (!fight || s.target !== z) { engage(s, z); if (s.mode === 'chase') s.why = `Attacking the ${(zombieTypes[z.type] || zombieTypes.walker).name.toLowerCase()} you marked`; } return false; }
   }
@@ -209,7 +209,7 @@ function cmdAi(s) {
   const inLim = (z) => (lim < 0 ? dist(z.w, s.w) <= reach + .4 && !past(z) : dist(z.w, A) <= lim);
   if (fight && st === 'hold' && dist(s.w, A) > 1.2) { s.target = null; s.path = null; s.mode = 'walk'; s.purpose = 'cmd'; s.why = why; followPath(s, A, CHASE); return true; }   /* pushed or stepped off the spot (a shooter backs away from a zombie up close): back onto it first */
   if (fight) { if (past(s.target) || (s.mode === 'chase' && !inLim(s.target) && dist(s.target.w, s.w) > reach + .4)) { s.gateW = null; s.target = null; s.mode = 'free'; s.path = null; } else return false; }
-  if (canFight(s)) { let z = null, bd = 1e9; for (const q of S.z) if (q.hp > 0 && !q.zoo && q.mode !== 'zleave' && q.mode !== 'appear' && inLim(q) && !(s.skipZ && s.skipZ.z === q && s.skipZ.t > tick)) { const d = dist(q.w, s.w); if (d < bd) { bd = d; z = q; } }
+  if (canFight(s)) { let z = null, bd = 1e9; for (const q of S.z) if (q.hp > 0 && !q.zoo && !zGone(q) && q.mode !== 'appear' && inLim(q) && !(s.skipZ && s.skipZ.z === q && s.skipZ.t > tick)) { const d = dist(q.w, s.w); if (d < bd) { bd = d; z = q; } }
     if (z) { c.stand = false; engage(s, z); return false; } }
   { const th = threatOf(s); if (th && dist(th.w, s.w) <= reach + .4 && !past(th)) { c.stand = false; engage(s, th); return false; } }   /* too hurt to pick a fight, but not to hit back */
   if (dist(s.w, A) > stand) { s.mode = 'walk'; s.purpose = 'cmd'; s.target = null; s.why = why; c.stand = false; const r = followPath(s, A, CHASE); if (r === 'fail') { if (st === 'hold' || st === 'attack') c.at = { ...s.w }; else if (st === 'back') c.home = { ...s.w }; } return true; }

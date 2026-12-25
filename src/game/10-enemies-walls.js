@@ -152,7 +152,7 @@ function bossDown(z, s) {   /* a boss is dead, whoever or whatever killed it (s:
 function trapBossDown() { for (const z of S.z) if (z.human && z.hp <= 0 && !z.zoo) raiderDown(z);   /* 24 Dec: spikes, fences and fire beat a raider like a fighter does (once: raiderDown) */
   for (const z of S.z) if (z.type === 'boss' && z.hp <= 0 && !z.escaped && !z.zoo && !z.paid) { bossDown(z, null); const d = zombieTypes.boss; renownGain(d.ren, d.name + ' defeated'); say('The defences finished off the ' + d.name + '!'); } }
 function bossWatch() {
-  if (S.bossOn == null || S.z.some((z) => z.type === 'boss' && z.hp > 0 && z.mode !== 'zleave')) return;
+  if (S.bossOn == null || S.z.some((z) => z.type === 'boss' && z.hp > 0 && !zGone(z))) return;
   const killed = (S.bossKills || 0) > S.bossOn; S.bossOn = null;
   if (killed) { mobScatter(); S.calmUntil = S.day + (S.hour >= 6 ? 1 : 0) + 6 / 24; note('important', '☠ THE HORDE BREAKS', { log: 'With its leader dead, no more come out of the dark tonight. The ones already here still have to be put down.' }); }
 }
@@ -399,6 +399,7 @@ const BOSS_WAIT_MAX = 2, streetsFull = () => activeZ() > mobCap() / 2 || townHur
 /* 3D.300 (A12 tuning): the boss night also waits while the town is badly hurt: the people standing average under 60% health (the level 14
    bot town went into a boss night at 37% after a day of leftovers and lost 11 people). Same wait, at most twice in a row. */
 const HURT_LINE = .6, townHurt = () => { const up = S.sv.filter((q) => q.hp > 0 && q.mode !== 'away'); return up.length > 0 && up.reduce((a, q) => a + q.hp / q.max, 0) / up.length < HURT_LINE; };
+const bossTonight = () => S.day === S.nextBoss || S.bossDay === S.day || S.bossOn != null || !!S.vanguard;   /* a story boss (Helix's Stalker, the Hollow's Alpha) waits a day, so there are never two */
 const bossNear = () => S.day === S.nextBoss || S.day === S.nextBoss - 1 || S.bossDay === S.day || S.bossOn != null || !!S.vanguard;
 /* 3D.292 (overnight branch; owner, 21 Nov, W176, rule 3 of 13-LONG-GAME: "a breather after a bad night"): when a night costs a life, or
    everyone went down and the neighbours had to come, the next two nights are a breather: the night's crowd is a quarter smaller, the boss

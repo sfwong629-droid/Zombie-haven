@@ -106,13 +106,18 @@ async def t_bossnight(br, port, t):   # owner, 25 Dec ("Yes, build it"): the bos
       const st=ZH.world.buildings.find(b=>ZH.DEFS[b.type].fam==='storage'&&!b.burnt)||ZH.world.buildings.find(b=>ZH.DEFS[b.type].role==='hq');S.z=S.z.filter(q=>q===z);z.w.x=st.x+st.w/2;z.w.y=st.y+st.h+.6;z.roarT=0;z.target=null;S.hour=4;
       let f0,m0;for(let i=0;i<900&&!z.loot;i++){f0=S.food;m0=S.mat;ZH.step(10);if(S.hour<4||S.hour>5)S.hour=5;for(const q of S.sv)q.mode='away';}
       o.raid=!!z.raid;o.loot=z.loot;o.food=[f0,S.food];o.mat=[m0,S.mat];o.mode=z.mode;o.on=S.bossOn;o.hurt=z.hp<z.max;
+      /* they go after him while he carries it, and get it back */
+      for(const q of S.sv){q.max=100;q.hp=100;q.mode='free';}const g=S.sv.find(q=>['Guard','Police Officer','Soldier'].includes(q.job))||S.sv[0];g.job='Guard';g.w={x:z.w.x+1,y:z.w.y};g.target=null;S.day=31;
+      for(let i=0;i<40&&!o.chased;i++){ZH.step(10);o.chased=S.sv.some(q=>q.target===z);}
+      const f1=S.food;S.bossKills=S.bossKills||0;z.hp=0;ZH.step(3);o.back=S.food-f1;
       return o}""")
     print('      bossnight:', a, r)
     t.ok(a['held'] and a['left'] > 0, 'he stops on the road with more of his horde still to send')
     t.ok(not r.get('gone') and r['held'] and r['left'] and abs(r['pos'][0] - a['pos'][0]) < .6 and abs(r['pos'][1] - a['pos'][1]) < .6, 'after a reload he still waits where he stood')
     t.ok(r['come'] and not r['van'], 'at 02:00 he comes himself')
     t.ok(r['raid'] and r['loot'] and abs(r['loot']['food'] - r['food'][0] * .1) <= 1.5 and abs(r['loot']['mat'] - r['mat'][0] * .1) <= 1.5, f"left alone at a store until 05:00 he takes a tenth of the food and scrap: {r['loot']}")
-    t.ok(r['mode'] == 'zleave' and r['on'] is None, 'and he leaves with it; the boss night is over')
+    t.ok(r['mode'] == 'zleave' and r['on'] is not None, 'and he leaves with it')
+    t.ok(r['chased'] and r['back'] >= r['loot']['food'] - 2, f"the fighters go after him, and the food is back when he falls: {r['chased']}, {r['back']}")
     t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
 
 async def t_comesback(br, port, t):   # 24 Dec, the longer game, step 1: the boss that comes back (10m-comes-back.js) and the ending screen (17b-ending.js)

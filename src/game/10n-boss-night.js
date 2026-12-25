@@ -6,12 +6,16 @@
       town only holds on, he comes at 02:00 anyway. Somebody who goes out and hits him on the road makes him come at once, with the rest of the horde behind him. Traps
       that catch him on the way in make him limp (z.lmp): slower, and easier to hurt. The fighters go for him by themselves once he is at the fence.
    3. He dies and the horde breaks (bossWatch), or he leaves at dawn (owner, 23 Nov). From 02:00 (04:00 when he limps), once he is in or at the fence, he goes for the stores (z.raid): left
-      alone there until 05:00 he smashes one and walks off with a tenth of the food and scrap. A badly hurt town is spared that. Killed with it on him, he drops it.
+      alone there until 05:00 he smashes one and walks off with a tenth of the food and scrap. A badly hurt town is spared that. They go after him while he carries it off, and
+      killed with it on him he drops it.
    Zombies already here stay until they are put down (owner, 19 Nov). Only the level's own boss night works like this: a crisis, a faction's boss and the last stand do not.
    S.vanguard = { mob, left, until, k0: kills when it began, tr: traps set at 21:00, grp: how many this roar still sends, roarT, bn: he is on the road }, saved with the town.
    Check: tests/run_tests.py bossnight, tools/qa/boss_last_check.js */
-const BN = { fell: 1 / 3, late: 5, out: 8, side: 1.9, pace: 2, send: .25, gap: 420, roar: 110, limp: 2.5, nerve: 5, near: 2.6, meet: 3, raid: 2, done: 5, reach: 5, stride: 1.5, rush: .026, hobble: .012, take: .1, bash: 170 };
-const bnBoss = () => S.z.find((z) => z.type === 'boss' && z.lead && z.hp > 0 && z.mode !== 'zleave') || null;
+const BN = { fell: 1 / 3, late: 5, out: 8, side: 1.9, pace: 2, send: .25, gap: 420, roar: 110, limp: 3.5, nerve: 5, near: 2.6, meet: 3, raid: 2, done: 5, reach: 5, stand: .7, stride: 1.5, rush: .026, hobble: .012, take: .1, bash: 170 };
+const bnBoss = () => S.z.find((z) => z.type === 'boss' && z.lead && z.hp > 0 && !zGone(z)) || null;
+const zGone = (z) => z.mode === 'zleave' && !z.loot;   /* walking off, and let go; not the boss with the town's food on his back: they go after him */
+const bnUp = (s) => s.focusUntil > tick && !!s.target && !!s.target.come && !!(s.target.raid || s.target.loot || s.target.lmp) && s.hp >= s.max * BN.stand;   /* he limps, or he is at the stores or making off with them: whoever is fit stays on him however many are close (hbCrowd) */
+const bnSpare = () => { const P = S.sv.filter((q) => q.mode !== 'away'), up = P.filter((q) => q.hp > 0 && !svDH(q.mode)); return P.length > 0 && (up.length * 2 <= P.length || P.reduce((a, q) => a + (up.includes(q) ? q.hp / q.max : 0), 0) / P.length < HURT_LINE); };   /* a badly hurt town keeps its stores; somebody who is down counts as nothing (townHurt leaves them out) */
 const bnHe = (z) => (z.bk === 'bloater' ? 'She' : 'He'), bnHis = (z) => (z.bk === 'bloater' ? 'her' : 'his'), bnHim = (z) => (z.bk === 'bloater' ? 'herself' : 'himself');
 const bnName = (z) => z.nm || 'The ' + BOSS_KINDS[z.bk].name.replace(/^The /, '');
 const bnSay = (z, line) => barkSomeone('boss', {}, { pri: 2, line, style: 'shout' }, z.w);
@@ -45,7 +49,7 @@ function bnAtTown(z) {   /* he is on his way in, or in */
   if (!z.lmp && tick % 5 === 0) for (const [x, y] of [...(z.trs || []), ...bnTraps()]) if (Math.hypot(x + .5 - z.w.x, y + .5 - z.w.y) < BN.near) {   /* a trap set at 21:00 counts even when his horde has worn it out since: it was set for him */
     z.lmp = 1; z.slow3 = 1; z.hitT = 12; SFX('hit'); bnSay(z, `The traps got ${bnHis(z)} leg!`); break; }
   if (tick % 60 === 0 && !CMD && !(S.focusT > tick + 900) && fenceGap(z.w) < BN.meet) focusBoss(true);   /* every ten seconds: some have broken off to hide or to get patched up */
-  if (!z.raid && S.hour >= BN.raid + (z.lmp ? 2 : 0) && S.hour < 6 && tick % 30 === 0 && fenceGap(z.w) < BN.reach && (!z.target || S.hour > BN.raid) && !townHurt()) {
+  if (!z.raid && S.hour >= BN.raid + (z.lmp ? 2 : 0) && S.hour < 6 && tick % 30 === 0 && fenceGap(z.w) < BN.reach && (!z.target || S.hour > BN.raid) && !bnSpare()) {
     const far = (q) => dist(q, z.w) + (DEFS[q.type].fam === 'storage' ? 0 : DEFS[q.type].role === 'hq' ? 6 : 3), b = [...bOf('storage'), ...bOf('canteen'), ...world.buildings.filter((q) => DEFS[q.type].role === 'hq')].filter((q) => !q.burnt).sort((p, q) => far(p) - far(q))[0], p = b && bashSpot(z, b); if (!p) return;
     z.raid = { x: b.x, y: b.y, p: { x: p.x, y: p.y }, n: 0 }; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.mode = 'zmarch';
   }
@@ -58,17 +62,17 @@ function bnRaidStep(z) {   /* straight for a store late in the night, through a 
   if (dist(z.w, R.p) > (R.n ? 2 : .4)) { z.mode = 'zmarch'; z.target = null; zMarchStep(z, R.p, z.lmp ? BN.hobble : BN.rush); if (!R.said && fenceGap(z.w) <= 0 && dist(z.w, R.p) < 5) { R.said = 1; bnSay(z, `${bnHe(z)}'s at the stores!`); } return true; }
   z.mode = 'zbash'; z.target = null; z.bldT = b; z.bpt = R.p; z.moving = false; z.faceB = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
   if (++R.n % 50 === 0) { z.punchT = tick; impactFx(z, { x: (z.w.x * 3 + z.faceB.x) / 4, y: (z.w.y * 3 + z.faceB.y) / 4 }); SFX('hit'); }
-  if (R.n >= BN.bash && S.hour >= BN.done) bnTake(z, b); return true;
+  if (R.n >= BN.bash && S.hour >= BN.done) { if (bnSpare()) { R.over = 1; z.mode = 'zmarch'; z.bldT = null; z.goalT = 0; } else bnTake(z, b); } return true;
 }
 function bnTake(z, b) {
   const food = Math.floor((S.food || 0) * BN.take), mat = Math.floor((S.mat || 0) * BN.take), nm = DEFS[b.type].name; z.raid.over = 1; S.food -= food; S.mat -= mat; if (food) flow('food', 'The boss', -food); if (mat) flow('mat', 'The boss', -mat); z.loot = { food, mat };
   floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, t: [food && `−${food} food`, mat && `−${mat} scrap`].filter(Boolean).join('  ') || 'nothing left to take', col: '#ff9d7a', a: 150, big: true });
   if (DEFS[b.type].role !== 'hq') wreck(b, bnName(z)); logEvent(`${bnName(z)} broke into the ${nm} and left with ${food} food and ${mat} scrap.`, 'important'); if (S.nightLog) S.nightLog.bn = { k: 'raid', nm: bnName(z), b: nm, food, mat };
-  bnLeave(z); S.bossOn = null; S.mobLeft = 0; S.calmUntil = S.day + 6 / 24;
+  bnLeave(z); S.mobLeft = 0; S.calmUntil = S.day + 6 / 24;
 }
 function bnLeave(z) { const p = S.mobAt || spawnPoint(); z.mode = 'zleave'; z.retreat = true; z.siege = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(Math.round(p[0]), Math.round(p[1])); }
 function bnFell(z) {   /* bossDown: he drops what he was carrying off, and the morning report says so */
-  if (!z.lead) return; if (z.loot) { S.food += z.loot.food; S.mat += z.loot.mat; floats.push({ w: { ...z.w }, t: 'the stores are back', col: '#C6FF4D', a: 120, big: true }); z.loot = null; }
+  if (!z.lead) return; if (z.loot) { S.food += z.loot.food; S.mat += z.loot.mat; if (z.loot.food) flow('food', 'The boss', z.loot.food); if (z.loot.mat) flow('mat', 'The boss', z.loot.mat); floats.push({ w: { ...z.w }, t: 'the stores are back', col: '#C6FF4D', a: 120, big: true }); z.loot = null; }
   if (S.nightLog) S.nightLog.bn = { k: 'dead', nm: bnName(z) };
 }
 function bnStep(z) {   /* zai: on the road he only walks to his spot and stands there; on the way to the stores only somebody who fights him stops him */

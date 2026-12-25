@@ -329,16 +329,17 @@ Read with care: two towns each, and towns differ a lot from run to run. The dail
 - **More than 60 stand at once at level 13 too** (101 to 169 on two nights, in both versions), with no crisis running. Cause not found yet.
 - **Not measured:** level 20 (the bot tool fails when started from a level 20 backup), the daily and keen players.
 
-**Boss nights that depend on the player, 25 Dec (owner: "Yes, build it"; not live yet when written).** Replaces "the boss comes last" below. The numbers are `BN` in `src/game/10n-boss-night.js`: he comes himself after a third of the horde is down or at 02:00; each roar sends a quarter; hits on a limping boss count 2.5 times; he goes for the stores from 02:00 (04:00 when he limps) and takes 10% of food and scrap at 05:00 or later. Bot nights on test towns of level 5 to 20 (not real players):
+**Boss nights that depend on the player, 25 Dec (owner: "Yes, build it"; not live yet when written).** Replaces "the boss comes last" below. The numbers are `BN` in `src/game/10n-boss-night.js`: he comes himself after a third of the horde is down or at 02:00; each roar sends a quarter; hits on a limping boss count 3.5 times, and fighters with 70% health or more stay on him however big the crowd; he goes for the stores from 02:00 (04:00 when he limps) and takes 10% of food and scrap at 05:00 or later. Bot nights on test towns of level 5 to 20 (not real players):
 
 | What the player did | Nights | Boss dead | Stores raided |
 |---|---|---|---|
-| Nothing | 12 | 0 | 7 |
-| Got ready (traps, healing, posts), did not lead | 18 | 3 | 1 |
-| Led the fight, did not get ready | 12 | 8 | 2 |
+| Nothing | 12 | 0 | 2 |
+| Nothing, and everyone half hurt | 12 | 0 | 1 |
+| Got ready (traps, healing, posts), did not lead | 18 | 8 | 0 |
+| Led the fight, did not get ready | 12 | 10 | 0 |
 | Both | 12 | 12 | 0 |
 
-Nobody died in any of them. Getting ready alone keeps the stores safe but seldom kills him (1 of 18 before the change).
+Nobody died in any of them. People going down in a night: about 2 without leading, under 1 when the player leads. Before the change, getting ready alone killed him in 1 of 18.
 
 **The boss comes last, 21 Nov (build 3D.269; owner, W201).** On the level's boss night the horde arrives at 21:00 and its boss walks in behind it when two thirds have come, or at 23:00 at the latest (in every measured night it was 23:00). Killing him still breaks the horde. The bot tool now counts each boss night's horde from its first zombie until the horde is gone; the counts in the rows above stopped at the tool's day line and are too low by an unknown amount. Before (3D.262) and after, the same starts:
 
