@@ -14947,7 +14947,7 @@ function openingToHello() {   /* Skip, or Act 4's last line: clean the stage, sh
 /* 24 Dec: Start used to load the whole page again (a second loading screen, right after the story). The stage is a fresh new game that has not run yet, so it
    becomes the town where it stands. False (then Start loads the page as before): another slot, a legacy start, or the slot was taken in the meantime. */
 function stageToTown(slot, name, o) {
-  if (!S.stageOpen || slot !== SLOT - 1 || o.legacy || (S.map || 'farm') !== 'farm') return false; const x = slotInfo(slot); if (x && !x.broken) return false; clearSlot(slot);
+  if (!S.stageOpen || slot !== SLOT - 1 || o.legacy || (S.map || 'farm') !== 'farm') return false; if (slotInfo(slot)) return false; clearSlot(slot);   /* a damaged town counts too: playSlot finds the new one another place */
   delete S.stageOpen; if (S.stageHq) { world.buildings.push(S.stageHq); delete S.stageHq; } S.nodeVer = (S.nodeVer || 0) + 1; Wd.bump(world);
   S.townName = (name || 'The Haven').slice(0, 22); S.apps = o.apps.slice(); appsDock(); S.sc2 = {}; S.z.length = 0; S.hour = 6; S.cut = null;
   S.sv.slice(0, 4).forEach((q, i) => { q.w = { ...CUT_SPOT[i] }; q.pv = { ...q.w }; q.bark = null; q.cutTag = null; q.cutFace = null; q.faceW = null; });
@@ -15216,7 +15216,7 @@ async function init() {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* not supported */ }   /* V2.42: ask the browser not to evict saves */
   if (loadedFrom === 'bak' && !badHere) note('important', '💾 LOADED THE DAY BACKUP', { log: `The latest save of this slot was damaged, so the backup from Day ${S.day} was loaded. The damaged copy was kept.` });
   if (saveBlocked === 'load' && badHere) showEventPopup({ title: '💾 NOT SAVING HERE', text: `The latest save in slot ${SLOT} is damaged, so an earlier copy is open (Day ${S.day}). The browser's storage is full, so there is no room to keep the damaged save as well. <b>Nothing was overwritten</b>, but this town will not save.<br><br>${SLOT_KEYS.some((k) => k !== SAVE_KEY && localStorage.getItem(k)) ? `To play on: on the main screen, ${phoneOn() ? 'hold a town you no longer need and tap <b>Delete town</b>' : 'delete a town you no longer need'}. Then open this one again.` : 'To play on, free some space on this device, then open this town again. <b>Do not delete this town.</b>'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
-  else if (saveBlocked === 'load') showEventPopup({ title: '💾 SAVE COULD NOT BE OPENED', text: `The town in slot ${SLOT} could not be loaded. <b>Nothing was overwritten</b>: this town will not save while you look around.<br><br>${phoneOn() ? 'On the main screen, hold the town and tap <b>Back up</b> to keep a copy of the file.' : 'On the main screen, <b>Start → Backups</b> can export the file or import an older backup.'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
+  else if (saveBlocked === 'load') showEventPopup({ title: '💾 SAVE COULD NOT BE OPENED', text: `The town in slot ${SLOT} could not be loaded. <b>Nothing was overwritten</b>: this town will not save while you look around.<br><br>${phoneOn() ? ((slotInfo(SLOT - 1) || {}).broken ? 'On the main screen, tap <b>Damaged</b> to back it up.' : 'On the main screen, hold the town and tap <b>Back up</b> to keep a copy of the file.') : 'On the main screen, <b>Start → Backups</b> can export the file or import an older backup.'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
 }
 /* ---------------- 3D.379 W274 step 1: test towns (owner, 25 Nov: "A large part of the game I am not able to test because it will take time to
    reach the level or area"; "w274 yes to plan"). Title screen → Test towns: ready-made towns the balance bot played up to levels 3 to 20
@@ -15623,8 +15623,8 @@ function slotInfo(i) {   /* V2.42: a damaged slot shows its day backup if there 
 }
 function clearSlot(i) { try { const k = SLOT_KEYS[i]; [k, BAK(k), BAD(k), k + '_shot'].forEach((q) => localStorage.removeItem(q)); if (i === 0) { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } } catch (e) { /* ignore */ } }
 const ago = (t) => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
-function playSlot(i, newName, opts) {
-  if (newName != null) { const taken = (n) => { const x = slotInfo(n); return x && !x.broken; }; if (taken(i)) { const e = [0, 1, 2].find((n) => n !== TT_SLOT && !slotInfo(n)) ?? [0, 1, 2].find((n) => !slotInfo(n)); if (e == null) { location.href = location.pathname + location.hash; return; } i = e; } }   /* 24 Dec bug hunt: a town made in this slot since (in another tab) was deleted: the new one takes an empty slot, and with none left nothing happens */
+function playSlot(i, newName, opts, over) {   /* over: the player chose to start over in a slot whose save is damaged; else a damaged town counts as a town, and is never written over */
+  if (newName != null) { const taken = (n) => { const x = slotInfo(n); return x && !(over && x.broken); }; if (taken(i)) { const e = [0, 1, 2].find((n) => n !== TT_SLOT && !slotInfo(n)) ?? [0, 1, 2].find((n) => !slotInfo(n)); if (e == null) { location.href = location.pathname + location.hash; return; } i = e; } }   /* 24 Dec bug hunt: a town made in this slot since (in another tab) was deleted: the new one takes an empty slot, and with none left nothing happens */
   try { localStorage.setItem('zhSlot', String(i + 1)); try { sessionStorage.setItem('zhSlot', String(i + 1)); } catch (e) { /* this tab only */ } if (newName != null) { clearSlot(i); localStorage.setItem('zhNewName', newName || 'The Haven'); localStorage.setItem('zhNewOpts', JSON.stringify(opts || {})); } } catch (e) { /* storage blocked: play without saving */ }
   location.href = location.pathname + '?play=1' + location.hash;   // V3D.19: keep #v2 (test character) when the game starts
 }
@@ -15807,7 +15807,7 @@ function prologue(done) {
   })();
 }
 function ptClose() { const b = $('ptBox'); if (b) b.remove(); }
-const ptPlaces = () => [0, 1, 2].filter((i) => i !== TT_SLOT || (slotInfo(i) && !slotInfo(i).broken && !slotInfo(i).test)).map((i) => { const x = slotInfo(i); return [i, x && !x.broken && !x.test ? x : null]; });
+const ptPlaces = () => [0, 1, 2].filter((i) => i !== TT_SLOT || (slotInfo(i) && !slotInfo(i).test)).map((i) => { const x = slotInfo(i); return [i, x && !x.test ? x : null]; });   /* x.broken: a town that can't be opened, never shown as an empty place (starting there deleted it) */
 function ptToast(m) { const b = $('ptBox'); if (!b) return; let t = $('ptToast'); if (!t) { t = document.createElement('div'); t.id = 'ptToast'; b.appendChild(t); } t.textContent = m; clearTimeout(t._t); t._t = setTimeout(() => t.remove(), 3500); }
 function ptSheet(html, wire) { const b = $('ptBox'); ptSheetClose(); const s = document.createElement('div'); s.id = 'ptSheet'; s.innerHTML = `<div class="ptSD"></div><div class="ptSB">${html}</div>`; b.appendChild(s); s.querySelector('.ptSD').onclick = ptSheetClose; wire(s); return s; }
 function ptSheetClose() { const s = $('ptSheet'); if (s) s.remove(); }
@@ -15837,6 +15837,9 @@ function ptTownMenu(i, el) {
   document.body.appendChild(box); box.querySelector('.hDim').onclick = closeHold; box.querySelector('.hIc').onclick = closeHold;
   box.querySelectorAll('.hR').forEach((b) => { b.onclick = () => { const q = L[+b.dataset.i]; closeHold(); q[2](); }; });
 }
+function ptDamagedSheet(i) {
+  ptSheet(`<h3>Damaged town</h3><p>The save in place ${i + 1} can't be opened. It is still on this phone. Back it up before you delete it.</p><div class="ptBt"><button id="ptBb" class="go">Back up</button><button id="ptBd" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptBb').onclick = () => { ptSheetClose(); ptBackup(i); }; s.querySelector('#ptBd').onclick = () => ptDeleteSheet(i); });
+}
 async function ptBackup(i) { const m = await exportBackup(i, 'share'); ptToast(m); }
 function ptRenameSheet(i) {
   const x = slotInfo(i); if (!x) return;
@@ -15845,7 +15848,7 @@ function ptRenameSheet(i) {
 }
 function ptDeleteSheet(i) {
   const x = slotInfo(i); if (!x) return;
-  ptSheet(`<h3 id="ptDq">Delete ${esc(x.name)}?</h3><p>This can't be undone.</p><div class="ptBt"><button id="ptDc">Cancel</button><button id="ptDx" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptDc').onclick = ptSheetClose; s.querySelector('#ptDx').onclick = () => { clearSlot(i); phTitle('home'); }; });
+  ptSheet(`<h3 id="ptDq">Delete ${x.broken ? 'the damaged town' : esc(x.name)}?</h3><p>This can't be undone.</p><div class="ptBt"><button id="ptDc">Cancel</button><button id="ptDx" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptDc').onclick = ptSheetClose; s.querySelector('#ptDx').onclick = () => { clearSlot(i); phTitle('home'); }; });
 }
 const ptTile = (bg, sign) => `<span class="ptT" style="background:${bg}">${sign}</span>`;
 /* On a PC there is no swipe: a lock screen also opens on Enter, Space, the up arrow, the scroll wheel or a click on its empty part, and says so. */
@@ -15861,7 +15864,8 @@ function lockKeys(box, words, text, go) {
 function phTitle(mode) {
   ptClose(); $('title').style.display = 'none'; $('slots').style.display = 'none';
   const L = ptLatest(), box = document.createElement('div'); box.id = 'ptBox'; box.className = 'pt'; document.body.appendChild(box);
-  mode = mode || (L ? 'lock' : 'found'); box.dataset.mode = mode;
+  const lone = !L && ptPlaces().some(([, x]) => x);   /* only a damaged town here: the home screen shows it, not the phone on the road */
+  mode = mode || (L ? 'lock' : lone ? 'home' : 'found'); box.dataset.mode = mode;
   const bars = '<span class="ptBars"><i></i><i></i><i></i><i></i></span>';
   if (mode === 'found') {
     /* the owner's cover picture (24 Dec: "Title A is good"): the name and the glowing phone are painted in it; the button lies over the phone. If it cannot load, the name is written instead. */
@@ -15886,19 +15890,19 @@ function phTitle(mode) {
     /* 3D.501 (W314, B; owner, 13 Dec, 13:29: "Yeah, let's go with B."): one app per save place of the player (slots 1 and 2; slot 3 is the test slot, TT_SLOT,
        and shows here only while it holds a real town of the player's), a saved town with its own picture, an empty place as "+ New town", one Tests folder. */
     const places = ptPlaces(), shotOf = (i) => { try { return localStorage.getItem(SLOT_KEYS[i] + '_shot'); } catch (e) { return null; } };
-    const tiles = places.map(([i, x]) => { if (!x) return app('ptP' + i, '<span class="ptT ptEmpty"><b class="ptPlus">+</b></span>', 'New town', 'place ' + (i + 1)); const s = shotOf(i);
+    const tiles = places.map(([i, x]) => { if (!x) return app('ptP' + i, '<span class="ptT ptEmpty"><b class="ptPlus">+</b></span>', 'New town', 'place ' + (i + 1)); if (x.broken) return app('ptB' + i, '<span class="ptT ptDmg"><b>!</b></span>', 'Damaged', 'place ' + (i + 1)); const s = shotOf(i);
       return app('ptS' + i, s ? `<span class="srT ptShot" style="background-image:url(${s})"></span>` : srT('town', 62), x.name, 'Day ' + x.day); }).join('');
     const ver = `<div class="ptVer">${esc($('tVer').textContent || '')}</div>`;   /* above the Continue bar, whatever its height */
     const U = window.ZH_UPDATE;   /* the offline copy's Update app (owner, 20 Dec: "add an update button in this menu"): tap to look for a new build and load it */
     const folder = `<span class="ptT ptFolder"><i style="background:#8a6fd0"></i><i style="background:#7aa35a"></i><i style="background:#c75f80"></i><i style="background:#cb7a42"></i></span>`;
-    box.innerHTML = `<div class="ptDim h"></div><div class="ptSt"><span>${L ? String(L[1].hour).padStart(2, '0') + ':00' : ''}</span><span>${bars}FM</span></div><div class="ptHd"><span>BEST BEFORE</span><button id="ptDone">Done</button></div>`
+    box.innerHTML = `<div class="ptDim h"></div><div class="ptSt"><span>${L ? String(L[1].hour).padStart(2, '0') + ':00' : ''}</span><span>${bars}FM</span></div><div class="ptHd"><span>BEST BEFORE</span>${lone ? '' : '<button id="ptDone">Done</button>'}</div>`
       + `<div class="ptGrid">${tiles}${app('ptTests', folder, 'Tests')}${U ? app('ptUpd', ptUpdTile(), 'Update', ptUpdSub()) : ''}</div>`
       + (L ? `<div class="ptDock">${app('ptCont', ptTile('linear-gradient(180deg,#d4f55e,#9cc22a)', '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5l11 7-11 7z" fill="#1c2a08"/></svg>'), 'Continue', L[1].name)}${ver}</div>` : '')
       + (L ? '' : ver);
-    places.forEach(([i, x]) => { if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => meAsk(() => ptNew(i)); });
+    places.forEach(([i, x]) => { if (x && x.broken) $('ptB' + i).onclick = () => ptDamagedSheet(i); else if (x) ptHoldWire($('ptS' + i), i); else $('ptP' + i).onclick = () => meAsk(() => ptNew(i)); });
     $('ptTests').onclick = ptTestsSheet;
     if (U) { $('ptUpd').onclick = () => U.run && U.run(); ptUpdWire(); }
-    if (L) $('ptCont').onclick = () => playSlot(L[0]); $('ptDone').onclick = () => phTitle();
+    if (L) $('ptCont').onclick = () => playSlot(L[0]); if (!lone) $('ptDone').onclick = () => phTitle();
   }
   if (mode !== 'home') {   /* a long press anywhere opens the home screen */
     let t = null, t0 = 0; const stop = () => { clearTimeout(t); t = null; }, fire = () => { stop(); box.dataset.held = 1; phTitle('home'); };
@@ -15936,7 +15940,7 @@ function newSlot(i, keepName) {   /* V2.46: name, starting condition and difficu
     <div class="row" style="gap:8px;margin-top:10px;justify-content:center"><button class="act" id="sCancel">Cancel</button><button class="act go" id="sGo">Start</button></div></div>`;
   { const lb = $('sLeg'); if (lb) lb.onclick = () => { newOpt.legacy = !newOpt.legacy; newSlot(i, ($('sName').value || '').trim() || 'The Haven'); }; }
   const nmNow = () => ($('sName').value || '').trim() || 'The Haven';
-  $('sCancel').onclick = showSlots; $('sGo').onclick = () => playSlot(i, nmNow(), { start: 'camp', diff: 'normal', map: 'farm', legacy: !!newOpt.legacy });
+  $('sCancel').onclick = showSlots; $('sGo').onclick = () => playSlot(i, nmNow(), { start: 'camp', diff: 'normal', map: 'farm', legacy: !!newOpt.legacy }, true);
 }
 /* ---------------- V2.42 backups: export a slot to a file (or the clipboard / share sheet), import one into any slot ---------------- */
 const BAK_T = 'zhBackupAt';
