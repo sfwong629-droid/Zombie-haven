@@ -6421,7 +6421,7 @@ function focusBoss(quiet) { const b = S.z.find((z) => z.type === 'boss' && z.hp 
 let hiddenAt = 0;
 const AWAY_MIN_PER_H = 10, AWAY_MAX_H = 24;   /* 3D.293 (overnight branch; owner, 21 Nov, W175, rule 1 of 13-LONG-GAME: time away pays up to about a day's production; was 8 game hours, a third of a day). 24 game hours fill after 4 real hours away. */
 function statAdd(k, n = 1) { S.stat = S.stat || {}; S.stat[k] = (S.stat[k] || 0) + n; }
-function awayCredit(ms) { if (GT || (gtArm && testTown())) return null;   /* the gun truck test: no hours away */
+function awayCredit(ms) { if (gtHas()) return null;   /* the gun truck test: no hours away */
   if (titleOn || S.stageOpen || S.finale || !(ms > 0)) return null; lvTick(); const built = sitesAway(ms);   /* 3D.305 building carries on while away. 3D.104 a level upgrade keeps going while away; 3D.166 at the away rate, uncapped */ const hours = Math.min(AWAY_MAX_H, Math.floor(ms / 60000 / AWAY_MIN_PER_H)); goalsTick(); const gate = gateAway(hours);
   if (hours < 1 && built && phoneOn()) { lockScreen(ms, 0, {}, built, gate); return { hours: 0, got: {}, built }; }   /* 3D.385; 3D.397 the lock screen */
   if (hours < 1) return built ? (note('important', '🌅 WHILE YOU WERE AWAY', { log: `${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` }), { hours: 0, got: {}, built }) : null; const got = {};
@@ -7894,6 +7894,7 @@ function lesCan() {
   return k;
 }
 function lesTick() {
+  if (gtHas()) return;   /* the gun truck test: no lessons over it */
   if (LES) { lesDraw(); return; }
   const k = lesCan(); if (!k) return;
   LES = { k, b: lesB(k) }; if (fdOn()) { if (k === 'camp') LES.quick = 1; if (k === 'lead') LES.fn = 1; } if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; centerOn(mb.x + mb.w / 2, mb.y + mb.h / 2); } if (k === 'gear') { LES.tb = lesFighter(); uTab = 'stats'; centerOn(LES.tb.w.x, LES.tb.w.y); } if (k === 'lead') LES.z = S.z.filter((z) => z.tut && z.hp > 0); if (LES_X[k]) LES_X[k].go(); if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();
@@ -8867,7 +8868,7 @@ const layerUp = () => !!document.getElementById('lootRev') || !!(menuEl || (menu
 /* Claude's playthrough, 24 Dec: "Sending 2 medicine now" and "Loading the wagon now" stood there with none in store, and a tap got the angry answer.
    need: what a choice costs. With less than that in store the button is grey and says what is short. */
 function needOff(o) { const chat = o.thread && phoneOn(); for (const b of o.buttons || []) { if (!b.need || canPay(b.need)) continue; b.disabled = true; b.rec = false; if (chat) { b.gain = ''; b.lose = ''; b.sub = 'Not enough in store: short ' + missText(b.need); } else b.label += ' · short ' + missText(b.need); } }
-function showEventPopup(o) { if (GT || (gtArm && testTown())) return;   /* the gun truck test: no cards of the ordinary town over it */ if (performance.now() - tapT > 600) o.auto = 1; for (const k of ['ctx', 'text']) if (typeof o[k] === 'string') o[k] = meSub(o[k]); if (Array.isArray(o.msgs)) o.msgs = o.msgs.map(meSub);   /* owner, 21 Dec: the player's name in a card's words ({, me}) */
+function showEventPopup(o) { if (gtHas()) return;   /* the gun truck test: no cards of the ordinary town over it */ if (performance.now() - tapT > 600) o.auto = 1; for (const k of ['ctx', 'text']) if (typeof o[k] === 'string') o[k] = meSub(o[k]); if (Array.isArray(o.msgs)) o.msgs = o.msgs.map(meSub);   /* owner, 21 Dec: the player's name in a card's words ({, me}) */
   if (o.onAnswer) { for (const b of o.buttons || []) { const f = b.fn; b.fn = (...x) => { o.onAnswer(); return f && f(...x); }; } }   /* overnight save check (20 Dec): a card that must come back after a reload clears its mark when answered */
   if (o.encRef) eventQueue.unshift(o); else eventQueue.push(o); nextEventPopup(); }   /* 3D.172 round 3: a trip card goes to the front, so it is not decided while it waits behind a move-in request */
 function nextEventPopup() {
@@ -11478,7 +11479,7 @@ const GTW = [{ n: 18, side: 's', kinds: ['walker', 'walker', 'walker', 'walker',
   { n: 32, side: 'e', kinds: ['walker', 'walker', 'runner', 'walker', 'burnt'], big: 1, say: 'Now from the east, with a Brute.' },
   { n: 44, side: 'se', kinds: ['walker', 'runner', 'walker', 'burnt'], big: 2, boss: 1, say: 'Last wave, with the Butcher.' }];
 var GT = null, gtArm = !!window.ZH_TRUCK;
-const gtCtl = () => !!GT;
+const gtCtl = () => !!GT, gtHas = () => !!GT || (gtArm && testTown());   /* gtHas: the test runs, or is about to */
 const gtBig = (z) => z.type === 'brute' || z.type === 'boss';
 const gtNews = (t, hot) => { GT.news = { t, hot: !!hot, at: performance.now() }; };
 const gtFloat = (w, t, col = '#fff') => { if (floats.length < 40) floats.push({ w: { ...w }, t, col, a: 60 }); };
@@ -11492,7 +11493,7 @@ function gtBox() { let x0 = 99, y0 = 99, x1 = 0, y1 = 0; const G = []; for (cons
 function gtStart() {
   if (!testTown() || S.sh || S.cut) return 'Only in a test town.';
   if (GT) gtBack(); const box = gtBox(), up = S.sv.filter((s) => s.hp > 0 && s.w && s.mode !== 'away'); if (!box.gates.length) return 'Needs a fence with a gate.'; if (up.length < 2) return 'Needs two people at home.'; awayFrom = 0; { const l = $('lkBox'); if (l) l.remove(); }
-  eventQueue.length = 0; { const m = $('eventModal'); if (m) { m.innerHTML = ''; m.className = ''; } } modalOpen = false; closePick(); closeP(); if (CMD) cmdEnd(true);
+  eventQueue.length = 0; { const m = $('eventModal'); if (m) { m.innerHTML = ''; m.className = ''; } } modalOpen = false; closePick(); closeP(); if (CMD) cmdEnd(true); LES = null; for (const i of ['lesCard', 'lesRing', 'lesSpot']) { const e = $(i); if (e) e.remove(); }   /* 25 Dec (Sik Fai: "I can't press the button to start driving"): a lesson, hidden under the test, took every tap (lesGate) */
   S.z.length = 0; S.trader = null; S.dh = null; S.crisis = null; S.vanguard = null; S.bossOn = null; S.bags = []; S.drive = null; selected = null; sel = null; speedSet(1); S.hour = 20; tick += 1000 - tick % 1000; floats.length = 0; shots.length = 0;
   const F = up.filter(isFighter).concat(up.filter((s) => !isFighter(s))).slice(0, 2), g = box.gates.reduce((a, b) => (b.y > a.y ? b : a));
   GT = { ph: 'card', card: 'start', box, keep: S.sv.map((s) => ({ s, mode: s.mode, w: s.w && { ...s.w }, hp: s.hp, eq: { ...(s.eq || {}) } })), crew: F, wave: -1, left: 0, spT: 0, lull: 60, fence: GTC.fence, ran: 0, shot: 0, t0: tick, news: null, pause: false, mark: null, goal: null, hold: null, trees: new Set(), fx: [], saw: {},

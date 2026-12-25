@@ -12,7 +12,7 @@ const GTW = [{ n: 18, side: 's', kinds: ['walker', 'walker', 'walker', 'walker',
   { n: 32, side: 'e', kinds: ['walker', 'walker', 'runner', 'walker', 'burnt'], big: 1, say: 'Now from the east, with a Brute.' },
   { n: 44, side: 'se', kinds: ['walker', 'runner', 'walker', 'burnt'], big: 2, boss: 1, say: 'Last wave, with the Butcher.' }];
 var GT = null, gtArm = !!window.ZH_TRUCK;
-const gtCtl = () => !!GT;
+const gtCtl = () => !!GT, gtHas = () => !!GT || (gtArm && testTown());   /* gtHas: the test runs, or is about to */
 const gtBig = (z) => z.type === 'brute' || z.type === 'boss';
 const gtNews = (t, hot) => { GT.news = { t, hot: !!hot, at: performance.now() }; };
 const gtFloat = (w, t, col = '#fff') => { if (floats.length < 40) floats.push({ w: { ...w }, t, col, a: 60 }); };
@@ -26,7 +26,7 @@ function gtBox() { let x0 = 99, y0 = 99, x1 = 0, y1 = 0; const G = []; for (cons
 function gtStart() {
   if (!testTown() || S.sh || S.cut) return 'Only in a test town.';
   if (GT) gtBack(); const box = gtBox(), up = S.sv.filter((s) => s.hp > 0 && s.w && s.mode !== 'away'); if (!box.gates.length) return 'Needs a fence with a gate.'; if (up.length < 2) return 'Needs two people at home.'; awayFrom = 0; { const l = $('lkBox'); if (l) l.remove(); }
-  eventQueue.length = 0; { const m = $('eventModal'); if (m) { m.innerHTML = ''; m.className = ''; } } modalOpen = false; closePick(); closeP(); if (CMD) cmdEnd(true);
+  eventQueue.length = 0; { const m = $('eventModal'); if (m) { m.innerHTML = ''; m.className = ''; } } modalOpen = false; closePick(); closeP(); if (CMD) cmdEnd(true); LES = null; for (const i of ['lesCard', 'lesRing', 'lesSpot']) { const e = $(i); if (e) e.remove(); }   /* 25 Dec (Sik Fai: "I can't press the button to start driving"): a lesson, hidden under the test, took every tap (lesGate) */
   S.z.length = 0; S.trader = null; S.dh = null; S.crisis = null; S.vanguard = null; S.bossOn = null; S.bags = []; S.drive = null; selected = null; sel = null; speedSet(1); S.hour = 20; tick += 1000 - tick % 1000; floats.length = 0; shots.length = 0;
   const F = up.filter(isFighter).concat(up.filter((s) => !isFighter(s))).slice(0, 2), g = box.gates.reduce((a, b) => (b.y > a.y ? b : a));
   GT = { ph: 'card', card: 'start', box, keep: S.sv.map((s) => ({ s, mode: s.mode, w: s.w && { ...s.w }, hp: s.hp, eq: { ...(s.eq || {}) } })), crew: F, wave: -1, left: 0, spT: 0, lull: 60, fence: GTC.fence, ran: 0, shot: 0, t0: tick, news: null, pause: false, mark: null, goal: null, hold: null, trees: new Set(), fx: [], saw: {},
