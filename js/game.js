@@ -9686,9 +9686,10 @@ const OPEN_ASK = {
   helix3: { f: 'helix', label: 'Agree to the partnership', re: ['You came back! The partnership is still on the table 😊'], ok: (F) => !F.ally && !F.taken && !F.revenge && F.att >= ASK_ALLY },
   foundry3: { f: 'foundry', label: 'Become sister towns', re: ["Hale here. The offer's the same. Sister towns?"], ok: (F) => !F.ally && !F.war && !F.revenge && F.att >= ASK_ALLY },
   foundry4: { f: 'foundry', label: 'Pay for a truce', cost: () => ({ mat: truceCost() }), re: () => [`You want to talk? ${truceCost()} scrap and we'll stop the raids.`], ok: (F) => !F.ally && (F.war || F.att <= -40) },
-  green2: { f: 'green', days: 2, label: 'Send 2 medicine', cost: () => ({ meds: 2 }), re: ['Did you find some medicine? The fever is still bad 🤒'], ok: (F) => !F.ally, icon: '🌿', need: "June's sick child", act: 'Answer' },
-  radio1: { days: 3, ok: () => true, icon: '📻', need: 'Radio signal', act: 'Listen', can: () => !!errandTeam('scout', 1).length },
+  green2: { f: 'green', days: 2, label: 'Send 2 medicine', cost: () => ({ meds: 2 }), re: ['Did you find some medicine? The fever is still bad 🤒'], ok: (F) => !F.ally && !F.revenge, icon: '🌿', need: "June's sick child", act: 'Answer' },
+  radio1: { days: 3, ok: () => true, icon: '📻', need: 'Radio signal', act: 'Listen', can: () => !askFight() && !!errandTeam('scout', 1).length },
 };
+const askFight = () => !!(S.finale && isNight()) || cmdFoes().some((z) => FIGHT_MODES.has(z.mode));   /* nobody is sent out through a fight (as townBusy, but somebody lying down does not hold it back) */
 const truceCost = () => 20 + 4 * (S.lvl || 1);
 function askOpen(k) { const d = (S.openAsk || {})[k], O = OPEN_ASK[k]; if (d == null || !O || (O.days && S.day > d + O.days)) return false; if (!O.f) return O.ok(); const F = facLive(O.f); return !!F && O.ok(F); }
 function askNo(k, re, cost) { if (re) return; if (cost) cost(); (S.openAsk = S.openAsk || {})[k] = S.day; }   /* the first no: what it costs, and the offer stays */
@@ -9705,10 +9706,10 @@ const crateFree = (c) => !c.taken && !c.gone && tick <= c.until && (S.crates || 
 function askTick() {
   const A = S.openAsk; if (A) for (const k of Object.keys(A)) { if (!askOpen(k)) { delete A[k]; continue; } const O = OPEN_ASK[k]; if (!O.days) continue;
     askNote('ask:' + k, { icon: O.icon, live: () => askOpen(k), dyn: () => { const n = (S.openAsk || {})[k] + O.days - S.day; return `${O.need} · ${n > 0 ? `${n} day${n > 1 ? 's' : ''} left` : 'last day'}`; }, acts: [{ label: O.act, ok: () => !O.can || O.can(), fn: () => askAgain(k) }] }); }
-  if (!modalOpen && !eventQueue.length) for (const c of S.crates || []) if (crateFree(c)) askNote('crate:' + c.id, { icon: '📦', at: c.w, live: () => crateFree(c), dyn: () => `Supply crate · ${Math.max(1, Math.ceil((c.until - tick) / 1000))} h left`, acts: [{ label: 'Fetch it', ok: () => !!errandTeam('drop', 2).length, fn: () => crateCard(c, true) }] });
+  if (!modalOpen && !eventQueue.length) for (const c of S.crates || []) if (crateFree(c)) askNote('crate:' + c.id, { icon: '📦', at: c.w, live: () => crateFree(c), dyn: () => `Supply crate · ${Math.max(1, Math.ceil((c.until - tick) / 1000))} h left`, acts: [{ label: 'Fetch it', ok: () => !askFight() && !!errandTeam('drop', 2).length, fn: () => crateCard(c, true) }] });
 }
 /* the crate's card: when it lands, from Needs you, and from a tap on the crate */
-function crateCard(c, later) { if (later) { endBuildMode(true); if (eventQueue.some((e) => e.crate === c.id)) return nextEventPopup(); } const t = errandTeam('drop', 2); if (!t.length) { say('Nobody can go for the crate right now.'); return; }
+function crateCard(c, later) { if (later && askFight()) { say('Too close to the fight. Nobody goes out now.'); return; } if (later) { endBuildMode(true); if (eventQueue.some((e) => e.crate === c.id)) return nextEventPopup(); } const t = errandTeam('drop', 2); if (!t.length) { say('Nobody can go for the crate right now.'); return; }
   showEventPopup({ crate: c.id, valid: () => crateFree(c), title: later ? '📦 SUPPLY CRATE' : '📦 SUPPLY DROP', text: later ? 'The crate is still outside the walls.' : 'A parachute crate is coming down outside the walls.', stage: { scene: later ? 'radio' : 'drop', quiet: !!later, head: later ? 'Supply crate' : 'Supply drop!', team: t, who: t.map((q) => q.name).join(' & ') + ' can fetch it' }, short: 'The noise will wake the dead.', chips: [later ? 'Outside the walls' : 'Lands outside the walls'], buttons: [
     { label: `Send ${t.map((q) => q.name).join(' & ')}`, fn: () => { startErrand('drop', t, { crate: c.id }); centerOn(c.w.x, c.w.y); } },
     { label: 'Leave it', fn: () => { c.left = true; if (!later) say('It waits in Needs you.'); } }] }); }
