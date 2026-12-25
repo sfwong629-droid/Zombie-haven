@@ -503,6 +503,7 @@ function zai0(z) {
   if (z.dawn && !isNight() && !['zattack', 'zrecover', 'zleave'].includes(z.mode)) { const p = spawnPoint(); if (p) { z.dawn = false; z.mode = 'zleave'; z.retreat = true; z.siege = false; z.mob = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(p[0], p[1]); } }   /* 3D.219 bug B1: caught mid-fight at dawn, it finishes that blow and then leaves */
   if (z.mode === 'zleave') {   /* V2.37: bored zombies wander back out of the map in daylight */
     if (!z.retreat) for (const s of S.sv) if (!farOff(s.w, z.w, d.aggro * .7) && s.hp > 0 && !svDH(s.mode) && dist(s.w, z.w) < d.aggro * .7 && !insideBuilding(s)) { z.target = s; z.mode = 'zchase'; z.path = null; z.bored = 0; return; }
+    if (z.type === 'boss' && bnWalkOff(z, d)) return;   /* a boss is seen all the way out */
     const r = followPath(z, z.leaveTo, d.chase * (z.retreat ? 1 : .6)); if (r !== 'moving' || dist(z.w, z.leaveTo) < .8) { z.hp = 0; z.escaped = true; if (z.boss) nemAway(z); } return;
   }
   if (z.roam) { if (isNight() || z.boss) z.roam = null; else if (roamStep(z, d)) return; }   /* 3D.310 the daytime threat: a roaming group outside the walls */
@@ -520,7 +521,7 @@ function zai0(z) {
     if (best && bd < d.aggro) { z.col = null; z.target = best; z.mode = 'zchase'; z.path = null; z.blocked = 0; alertPack(z, best); SFX('groan'); return; }
     if (z.col && bcStep(z)) return;   /* W307: in the column it keeps its place */
     if (chMarch(z, d)) return;   /* 10i-chase: everyone is behind a wall */
-    if (tick % 20 === (z.phase | 0) % 20) { const b = bashTarget(z, d, true); if (b && startBash(z, b)) return; }   /* V3D.17 */
+    if (tick % 20 === (z.phase | 0) % 20 && !(z.come && fenceGap(z.w) > BN.meet)) { const b = bashTarget(z, d, true); if (b && startBash(z, b)) return; }   /* V3D.17 */
     if (--z.goalT <= 0) { z.goal = siegeGoal(z); z.goalT = 90; }
     zMarchStep(z, z.goal, d.chase * (z.come ? BN.stride : .8)); return;
   }

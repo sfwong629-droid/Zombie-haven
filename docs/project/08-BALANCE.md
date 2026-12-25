@@ -333,13 +333,15 @@ Read with care: two towns each, and towns differ a lot from run to run. The dail
 
 | What the player did | Nights | Boss dead | Stores raided |
 |---|---|---|---|
-| Nothing | 12 | 0 | 2 |
+| Nothing | 12 | 2 | 1 |
 | Nothing, and everyone half hurt | 12 | 0 | 1 |
-| Got ready (traps, healing, posts), did not lead | 18 | 8 | 0 |
+| Got ready (traps, healing, posts), did not lead | 21 | 11 | 0 |
 | Led the fight, did not get ready | 12 | 10 | 0 |
 | Both | 12 | 12 | 0 |
 
 Nobody died in any of them. People going down in a night: about 2 without leading, under 1 when the player leads. Before the change, getting ready alone killed him in 1 of 18.
+
+Thirty days in a row, four weak level 5 towns (two fighters, almost no food), the live game against this one: people at the end 32 and 35, deaths 4 and 1, people going down 64 and 77, wrecked buildings 14 and 24. Losing a boss night does not drag a weak town down, but it leaves more to repair.
 
 **The boss comes last, 21 Nov (build 3D.269; owner, W201).** On the level's boss night the horde arrives at 21:00 and its boss walks in behind it when two thirds have come, or at 23:00 at the latest (in every measured night it was 23:00). Killing him still breaks the horde. The bot tool now counts each boss night's horde from its first zombie until the horde is gone; the counts in the rows above stopped at the tool's day line and are too low by an unknown amount. Before (3D.262) and after, the same starts:
 

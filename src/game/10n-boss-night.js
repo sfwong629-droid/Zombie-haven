@@ -32,11 +32,12 @@ function bnWait(v) {   /* hordeStart: he walks in with them. A town saved in the
   S.bossOn = S.bossKills || 0; S.mobLeft = 0; return z;
 }
 function bnRoar(z) { z.roarT = tick + BN.roar; SFX('boss'); hitFx.push({ k: 'scream', w: { ...z.w }, t0: tick, r: 2.6 }); }
+const bnFallen = (v) => Math.max((S.kills || 0) - v.k0, v.mob - v.left - (S.col ? S.col.q : 0) - S.z.filter((z) => z.mob && z.hp > 0).length);   /* how many of the horde are down; whatever a trench or an Electric Fence finished counts too */
 function bnTick() {   /* every tick, from monsterGeneration */
   const v = S.vanguard, z = v && !v.bn ? bnWait(v) : bnBoss(); if (!z) { if (v) { S.vanguard = null; if (S.col) S.col.q = 0; } return; }   /* he fell on the road: nobody is left to send them */
   if (!v) { if (z.come) bnAtTown(z); return; }
   if (z.hp < z.max) return bnCome(z, true);
-  if ((S.kills || 0) - v.k0 >= v.mob * BN.fell || nowD() >= v.until || !isNight()) return bnCome(z);
+  if ((tick % 20 === 0 && bnFallen(v) >= v.mob * BN.fell) || nowD() >= v.until || !isNight()) return bnCome(z);
   const room = activeZ() < mobCap() && !(S.col && S.col.open && S.col.q > 0);   /* W307: the rest wait until the column is on the road */
   if (z.held && tick >= (v.roarT || 0) && (!v.said || (v.left > 0 && v.grp <= 0 && room))) { bnRoar(z); v.grp = Math.ceil(v.mob * BN.send); v.roarT = tick + BN.gap; if (!v.said) { v.said = 1; bnSay(z, `${bnHe(z)}'s sending them in!`); } }
   if (v.left > 0 && v.grp > 0 && room && tick % mobGap() === 0) { mobZombie(S.mobAt || spawnPoint()); v.left--; v.grp--; S.nightSpawned = (S.nightSpawned || 0) + 1; }
@@ -71,6 +72,10 @@ function bnTake(z, b) {
   bnLeave(z); S.mobLeft = 0; S.calmUntil = S.day + 6 / 24;
 }
 function bnLeave(z) { const p = S.mobAt || spawnPoint(); z.mode = 'zleave'; z.retreat = true; z.siege = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(Math.round(p[0]), Math.round(p[1])); }
+function bnWalkOff(z, d) {   /* zai0, 'zleave': he walks all the way to the edge of the map, limping or not, and breaks out if the fence is whole again; before, a slow or crowded one counted as stuck and was gone in plain sight. False: he is there (or it has taken him most of a day) */
+  z.off = (z.off || 0) + 1; if (!z.leaveTo || dist(z.w, z.leaveTo) < 1.4 || z.off > 9000) return false;
+  zMarchStep(z, z.leaveTo, d.chase * (isNight() ? 1 : 1 / DAY_SLOW)); return true;   /* daylight does not hold a leaving boss back: at half speed and limping he was in town till the evening */
+}
 function bnFell(z) {   /* bossDown: he drops what he was carrying off, and the morning report says so */
   if (!z.lead) return; if (z.loot) { S.food += z.loot.food; S.mat += z.loot.mat; if (z.loot.food) flow('food', 'The boss', z.loot.food); if (z.loot.mat) flow('mat', 'The boss', z.loot.mat); floats.push({ w: { ...z.w }, t: 'the stores are back', col: '#C6FF4D', a: 120, big: true }); z.loot = null; }
   if (S.nightLog) S.nightLog.bn = { k: 'dead', nm: bnName(z) };
@@ -78,6 +83,7 @@ function bnFell(z) {   /* bossDown: he drops what he was carrying off, and the m
 function bnStep(z) {   /* zai: on the road he only walks to his spot and stands there; on the way to the stores only somebody who fights him stops him */
   if (z.type !== 'boss' || z.mode === 'appear' || z.mode === 'zleave') return false;
   if (z.roarT > tick && (z.held || z.come)) { z.moving = false; return true; }   /* he stands while he roars */
+  if (z.off && z.mode !== 'zbreak') { z.mode = 'zleave'; z.target = null; return false; }   /* through the fence, and on */
   if (z.raid) return bnRaidStep(z);
   if (!z.hold) return false;
   if (!z.held) { z.mode = 'zmarch'; const r = dist(z.w, z.hold) < .3 ? 'arrived' : followPath(z, z.hold, zombieTypes.walker.chase * .8 * BN.pace); if (r === 'arrived' || (r === 'fail' && (z.lost = (z.lost || 0) + 1) > 5)) z.held = 1; else return true; }
