@@ -32,7 +32,7 @@ Pictures: 4 (the first text and one app), 5 (the group chat), 6 (an app installi
 ### 3a. The escape is played since 24 Dec (`src/game/25c-escape.js`, 3D.675)
 - **Hold the gap** (after the camp's alarm): since 24 Dec every tap on a zombie is a hit of the player's own, in the same moment (burst, sound, knocked back, three put it down), and it also sends Marcus and Lena there, while Amy and Ben pack. 24 seconds at most, each kill the player led brings the packs nearer; it cannot be lost and needs no tap.
 - **The choice** asks "Do we stop for him?" with a bar that runs out in 12 s (no answer: Keep running).
-- **The truck**: two Baseball Bats and two Work Jackets, one tap gives them to Marcus and Lena, who wear them in the town (`S.escG`). By itself after 25 s. Skipped: the gear comes on the first night, as before.
+- **The truck**: two Baseball Bats and two Work Jackets, one tap gives them to Marcus and Lena, who wear them in the town (`S.escG`). By itself after 25 s. Skipped (25 Dec, with the new Skip): the gear is given all the same. Only the checks' old Skip, straight to Hello, still leaves it for the first night.
 - Skip works all along, but takes nothing in the first 1.5 s of a played piece or while a tapping streak goes on (`scSkipHeld`).
 - **25 Dec (owner: "thats ok"; not live yet): Skip ends only the piece on screen** (`sceneSkip`): talk jumps to the next played piece or question, the fight ends, the question is Keep running, the truck still gives its gear. Before, any Skip went straight to Hello, and two of three new players missed the whole escape that way.
 

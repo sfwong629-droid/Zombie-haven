@@ -164,8 +164,8 @@ function showValley() {
       + (loot && !P[3] ? `<div class="vmBrings"><span>Brings</span>${loot}</div>` : '') + (P[3] ? facActs(P[3]) : '') + (go ? `<div class="vmBtns">${go}</div>` : '') + '</div>'; }
   const nL = (S.leads || []).length;
   const mv = vmMoving();
-  $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div></div>${card ? `<div class="vmDock">${card}</div>` : ''}`
-    + `<div class="vmChips"><button class="vmChip" id="vmLeads">${vmIc('search', 18)}${nL ? `${nL} lead${nL > 1 ? 's' : ''}` : 'No leads yet · they come twice a day'}</button>${S.trip ? `<button class="vmChip" id="vmTrip">${vmIc('boot', 18)}Squad out</button>` : S.lastTrip ? `<button class="vmChip" id="vmLast">${vmIc('boot', 18)}Last trip</button>` : ''}</div></div>`;
+  $('ib').innerHTML = `<div class="vmWrap"><div class="vmMap">${vmMapSvg(Object.keys(shown).length, Object.keys(shown).map((k) => VM_P[k]))}${mv.svg}<div class="vmPins">${pins}${mv.html}</div>${nL || card ? '' : '<div class="vmNoLead">No places to search yet. Most days bring one.</div>'}</div>${card ? `<div class="vmDock">${card}</div>` : ''}`
+    + `<div class="vmChips"><button class="vmChip" id="vmLeads">${vmIc('search', 18)}${nL ? `${nL} lead${nL > 1 ? 's' : ''}` : 'No leads yet'}</button>${S.trip ? `<button class="vmChip" id="vmTrip">${vmIc('boot', 18)}Squad out</button>` : S.lastTrip ? `<button class="vmChip" id="vmLast">${vmIc('boot', 18)}Last trip</button>` : ''}</div></div>`;
   showPanel('Explore'); vmHerdClear(); vmSee();
   $('ib').querySelectorAll('[data-vm]').forEach((b) => { b.onclick = () => { vmCard = vmCard === b.dataset.vm ? null : b.dataset.vm; showValley(); }; });
   for (const [id, fn] of [['quarClean', () => quarClean()], ['pkBuy', () => buyPickles()], ['stBuy', () => buySteel()]]) { const b = $(id); if (b) b.onclick = () => { fn(); showValley(); }; }

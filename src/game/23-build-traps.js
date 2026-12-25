@@ -23,7 +23,8 @@ function placeChk(x, y, rot) {   /* may this building stand here, turned this wa
 /* 25 Dec (new-player playtest: a 1x1 Garden Plot or Campfire refused three or four times in a row, "THE DOOR WOULD FACE A FENCE", "ENTRANCE UNREACHABLE"): a tap on a tile
    where only the way in is wrong turns the building by itself to the first way that fits. The turn button still turns it as before. */
 function autoTurn(tx, ty) {
-  if (!sel || sel.kind !== 'building' || sel.upgFrom) return; const at = (rot) => { const d = Wd.rotDef(DEFS[sel.type], rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h); return placeChk(o.x, o.y, rot); };
+  if (!sel || sel.kind !== 'building' || sel.upgFrom || (typeof LES !== 'undefined' && LES && LES.b === 'move')) return;   /* the move lesson teaches the turn button itself */
+  const at = (rot) => { const d = Wd.rotDef(DEFS[sel.type], rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h); return placeChk(o.x, o.y, rot); };
   const c = at(sel.rot | 0); if (c.ok || !/door|entrance/i.test(c.why || '')) return;
   for (let k = 1; k < 4; k++) { const r = ((sel.rot | 0) + k) & 3; if (at(r).ok) { sel.rot = r; return; } }
 }
