@@ -290,11 +290,9 @@ html.cozy .lm { position: relative; }
 .shPanel.town { width: auto; }
 /* 3D.485 bug B52: nothing of a stronghold or practice floats over an open menu (Messages, Town...): the bar, the drawer and the pill on top hide while a menu shows */
 html:has(#infoPanel.show) .shPanel, html:has(#infoPanel.show) .shTop, html:has(#infoPanel.show) #shCoach { display: none !important; }
-.shPanel.town .shSel, .shPanel.town .shBtns button:not([data-c="view"]) { display: none; }
 .shBtns { flex-wrap: nowrap; gap: 5px; }
 .shBtns button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 0 rgba(90, 63, 49, .3); }
 .shBtns button small { font: 700 11px Fredoka, sans-serif; opacity: .75; }
-.shBtns button[data-c="follow"] { flex: 0 0 40px; }
 .shSel { display: flex; align-items: center; gap: 5px; background: #fff8ec; border: 2px solid #5aa0d8; border-radius: 12px; padding: 4px 6px; }
 .shSel .nm { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .shSel .nm em { height: 5px; background: #e8dccb; border-radius: 4px; overflow: hidden; display: block; } .shSel .nm em b { display: block; height: 100%; background: #5fae61; }
@@ -318,7 +316,6 @@ html.shView #lmenu, html.shView #bottom, html.shView #dock { display: none !impo
 .shList .ctl { display: flex; gap: 4px; } .shList .ctl button { position: relative; width: 32px; height: 30px; padding: 0; border-radius: 9px; border: 1.5px solid rgba(90, 63, 49, .4); background: #fff8ec; font-size: 15px; cursor: pointer; }
 .shList .ctl button:disabled { opacity: .45; } .shList .ctl button i { position: absolute; right: -3px; bottom: -4px; font: 700 10px Fredoka, sans-serif; font-style: normal; background: #4a3428; color: #fff; border-radius: 6px; padding: 0 3px; }
 .shList .ctl button.crit { background: #ffe08a; border-color: #c98a1e; } .shList .ctl button.med { background: #e3f4dc; }
-@media (max-width: 520px) { .shList .shU { grid-template-columns: 28px minmax(0, 64px) 1fr auto; gap: 4px; } .shPair { width: 28px; height: 28px; } .shList .ctl button { width: 29px; height: 28px; font-size: 14px; } }
 .shPick { position: fixed; z-index: 46; }
 
 /* 3D.328 teams of two: a chip for each pair above the stronghold's bar */
@@ -342,49 +339,67 @@ body:has(#eventModal:not(:empty):not(.live)) #expBar { display: none !important;
 body:has(#cmdPill) #srPill, html.cmdOn #srPill, html.cmdOn #lmenu, html.cmdOn #bottom, html.cmdOn #dock { display: none !important; }
 body:has(#infoPanel.show) #cmdPanel { display: none !important; }
 body:has(#lootRev) #cmdPanel, body:has(#lootRev) #cmdPill { display: none !important; }   /* 24 Dec: nor over the loot window */
-.cmdPanel .shBtns button, .cmdPanel .shSel button, .cmdPanel .shT { min-height: 44px; } .cmdPanel .shSel button.x { min-width: 44px; }
 .cmdPanel .shBtns button.cmdBack, html.glass .cmdPanel .shBtns button.cmdBack { background: #c6f24e; color: #1d2a05; border-color: transparent; }
-.cmdPanel .shU .shPair { pointer-events: none; }
 #lpCard .lpBt button.lpRed, html.phone #lpCard .lpBt button.lpRed { background: #d93a2b; color: #fff; }
-/* 3D.452 Take command, second build: Medkit, Throw and each fighter's ability. Every button a full 44 px, the Squad list's too. */
-.cmdPanel .shList .ctl button { width: 44px; height: 44px; font-size: 17px; } .cmdPanel .shLHead button { min-height: 44px; min-width: 44px; }
-.cmdPanel .shSel button.med { min-width: 44px; padding-left: 0; padding-right: 0; } .cmdPanel .shBtns button[data-c="throw"].on, html.glass .cmdPanel .shBtns button[data-c="throw"].on { background: #f7b267; color: #2a1a05; }
 html body:has(#cmdPill) #nBot, html.glass.phone body:has(#cmdPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 168px) / var(--u, 1)); }   /* 24 Dec review: Take command lay on the messages; they sit 12 px over it (#nBot is zoomed by --u, the pill is not) */
 /* 24 Dec (Claude's playthrough: the pill hid the trip's bar and the X on it): with a squad out the pill sits over the bar, the messages over the pill */
 body:has(#expBar) #cmdPill { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); } html.cmdOn #expBar { display: none; } html body:has(#expBar) #srPill { display: none !important; }
 html body:has(#expBar):has(#cmdPill) #nBot, html.glass.phone body:has(#expBar):has(#cmdPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 224px) / var(--u, 1)); }
 html.cmdOn #nBot, html.glass.phone.cmdOn #nBot, html.shortScr.cmdOn #nBot { bottom: var(--cmdH, 200px); }
-@media (max-width: 360px) { .cmdPanel .shSel { flex-wrap: wrap; } .cmdPanel .shSel .nm { flex: 1 0 100%; } .cmdPanel .shSel button:not(.x):not(.med) { flex: 1 1 auto; } }
 
-/* overnight 20 Dec (owner: "place survivors in certain spots"): Stronghold test only: Hold, the holding line on a team chip, Pause */
-.shSel button.shHoldB.on, .shBtns button.shPause.on { background: #f7b267; border-color: #c98a1e; }
-.shBtns button.shPause { flex: 0 0 44px; font-size: 17px; }
-/* overnight 20 Dec (owner: "the ⏸ shows as a small bar"; "the ✕ shrinks to ~22 px when Hold shows"), Stronghold test only: a drawn pause sign (two bars) on the bar, and the selection row's ✕ kept at least 34 x 32 */
-.shBtns button.shPause .shPz { display: inline-block; width: 14px; height: 16px; border-left: 5px solid currentColor; border-right: 5px solid currentColor; box-sizing: border-box; vertical-align: -2px; }
-.shSel button.x.shX { flex: 0 0 auto; min-width: 34px; min-height: 32px; font-size: 15px; padding-left: 0; padding-right: 0; }
+/* the holding line on a team chip */
 .shT small.shHoldT { display: block; font: 700 10px Fredoka, sans-serif; line-height: 1.05; color: #7a4a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 
-/* overnight 20 Dec (playtest at 390 px: cut words on the bar, the chips and the selection row; buttons under 32 px): Stronghold test only (html.shlab) */
-html.shlab .shBtns.shLab { gap: 4px; }
-html.shlab .shBtns.shLab button.shIB { flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 4px 3px 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; white-space: nowrap; }
-html.shlab .shBtns.shLab button.shIB .ic { position: relative; display: block; font-size: 18px; line-height: 20px; height: 20px; }
-html.shlab .shBtns.shLab button.shIB .ic .zi-t svg { width: 18px; height: 18px; vertical-align: -3px; }
-html.shlab .shBtns.shLab button.shIB .ic small { position: absolute; left: 100%; top: -4px; margin-left: -4px; font: 800 9.5px/1 Manrope, system-ui, sans-serif; padding: 1px 3px; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; opacity: 1; }
-html.shlab .shBtns.shLab button.shIB .lb { display: block; font-size: 10.5px; line-height: 12px; letter-spacing: -.1px; }
-html.shlab .shBtns.shLab button.shPause .shPz { width: 14px; height: 16px; vertical-align: -2px; }
-html.shlab .shSel button { min-height: 34px; }
-html.shlab .shSel.one { flex-wrap: wrap; row-gap: 4px; }
-html.shlab .shSel.one .nm { flex: 1 0 100%; flex-direction: row; align-items: center; gap: 8px; }
-html.shlab .shSel.one .nm em { flex: 0 0 90px; height: 6px; }
-html.shlab .shSel.one button { flex: 1 1 auto; padding-left: 4px; padding-right: 4px; }
-html.shlab .shSel.one button.x.shX { flex: 0 0 36px; }
-html.shlab .shTeams { gap: 4px; }
-html.shlab .shT { padding: 4px 5px; gap: 4px; }
-html.shlab .shT > b { flex: 0 0 20px; height: 20px; font-size: 12px; }
-html.shlab .shT.all { flex: 0 0 42px; } html.shlab .shT.all > b { width: 32px; flex-basis: 32px; }
-html.shlab .shList .ctl button { width: 34px; height: 34px; } html.shlab .shPair { width: 32px; height: 32px; }
-html.shlab .shList .shU { grid-template-columns: 32px minmax(0, 1fr) 40px auto; gap: 4px; }
-html.shlab .shLHead button { min-height: 34px; min-width: 34px; }
+/* 25 Dec (the owner's yes to the review of both combat menus): one combat menu for the town and the strongholds (src/game/10p-combat-bar.js).
+   Every button is at least 44 px, and an icon sits over its word so that no word is cut on a 320 px phone. */
+.shPanel > [data-sec]:empty { display: none; } .shPanel .shTeams { margin-bottom: 0; }
+.shPanel.town { width: auto; min-width: 120px; bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } body:has(#expBar) .shPanel.town { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); }   /* over the dock, not on its Town button */
+.shPanel button.cbB { position: relative; min-width: 44px; min-height: 48px; padding: 5px 3px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; overflow: visible; line-height: 1; }
+.shPanel button.cbB .ic { position: relative; display: block; height: 20px; font-size: 18px; line-height: 20px; } .shPanel button.cbB .ic svg, .shPanel button.cbB .ic img { width: 20px; height: 20px; vertical-align: top; }
+.shPanel button.cbB .lb { display: block; font-size: 11.5px; line-height: 14px; letter-spacing: -.1px; }
+.shPanel button.cbB .ic small { position: absolute; left: 100%; top: -4px; margin-left: -3px; padding: 2px 4px; border-radius: 7px; font: 800 10.5px/1 Manrope, system-ui, sans-serif; background: rgba(0, 0, 0, .62); color: #fff; opacity: 1; }
+.shPanel .shPz { display: inline-block; width: 14px; height: 16px; margin-top: 2px; border-left: 5px solid currentColor; border-right: 5px solid currentColor; box-sizing: border-box; vertical-align: top; } .shPanel .ic small .shPz { width: 7px; height: 8px; margin: 0; border-width: 0 2.5px; }
+.shPanel .cbBar { gap: 5px; } .shPanel .cbBar button.cbB { flex: 1 1 0; min-height: 54px; }
+.shPanel .cbTop { display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; } .shPanel .cbTop button.cbB { pointer-events: auto; flex-direction: row; gap: 6px; min-height: 44px; padding: 4px 12px; border-radius: 22px; border: 2px solid var(--cocoa, #5a3f31); background: #fff8ec; color: #4a3428; font: 700 13px Fredoka, sans-serif; cursor: pointer; } .shPanel .cbTop button.cbB .lb { font-size: 13px; }
+.shPanel .cbCard { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 4px 6px 6px; }
+.cbHd { display: flex; align-items: center; gap: 8px; min-height: 40px; padding-left: 4px; } .cbHd > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.cbHd > em { flex: 0 0 52px; height: 6px; border-radius: 4px; overflow: hidden; background: #e8dccb; } .cbHd > em b { display: block; height: 100%; background: #5fae61; }
+.cbHd > small { flex: 1 1 0; min-width: 0; text-align: right; font-size: 12px; line-height: 1.2; opacity: .8; } .shPanel .cbHd button.x { flex: 0 0 44px; min-height: 44px; }
+.cbOrd, .cbAct { display: flex; flex-wrap: wrap; gap: 6px; } .shPanel .cbOrd button.cbB { flex: 1 1 0; } .shPanel .cbAct button.cbB { flex: 1 1 auto; min-width: 62px; padding-left: 6px; padding-right: 6px; }
+/* the skills in even rows: three, or four when there are seven or more */
+.shPanel .cbAct.a5 button.cbB, .shPanel .cbAct.a6 button.cbB { flex-basis: 30%; } .shPanel .cbAct.a7 button.cbB, .shPanel .cbAct.a8 button.cbB, .shPanel .cbAct.a9 button.cbB { flex-basis: 22%; }
+.shPanel button.cbB.amber { background: #f7b267; color: #2a1a05; border-color: transparent; }
+.shPanel .shList .shU.cbU { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; padding: 3px 4px; } .shPanel .shList .shPair { width: 44px; height: 44px; font-size: 17px; }
+.shPanel .shList .cbU .nm { gap: 3px; } .shPanel .cbU .nm .nn { flex: none; overflow: hidden; text-overflow: ellipsis; } .shPanel .shList .cbU .nm small { font-size: 11px; overflow: hidden; text-overflow: ellipsis; } .cbU .nm small i { font-style: normal; font-weight: 800; }
+.shPanel .shList .cbU .nm em { flex: none; height: 6px; }
+.shPanel .shList .ctl button { width: 44px; height: 44px; font-size: 18px; } .shPanel .shList .ctl button i { right: 1px; bottom: 1px; font-size: 11px; padding: 1px 4px; }
+.shPanel .shLHead button { white-space: nowrap; min-width: 44px; min-height: 44px; } .shPanel .shT u .hurt { color: #c0392b; display: inline-block; white-space: nowrap; } html.glass .shPanel .shT u .hurt { color: #ff9a8a; }
+.shPanel .shT em b { display: block; height: 100%; background: #5fae61; } html.glass .shPanel .shT em b { background: #7BD389; }
+.shPanel .shT { min-width: 44px; } .shPanel .shT.all { flex: 0 0 48px; padding: 5px; } .cmdPanel .shT i u { font-size: 12px; line-height: 1.25; }
+.shPanel .shTeams.n3 .shT, .shPanel .shTeams.n4 .shT { padding: 5px; gap: 5px; } .shPanel .shTeams.n3 .shT > b, .shPanel .shTeams.n4 .shT > b { flex-basis: 20px; height: 20px; font-size: 12px; } .shPanel .shTeams.n3 .shT.all > b, .shPanel .shTeams.n4 .shT.all > b { flex-basis: 32px; height: 26px; }
+html.glass .shPanel .shT small.shHoldT { color: #ffcf8a; font-family: var(--f); }
+html.glass .shPanel .cbTop button.cbB { background: rgba(16, 22, 28, .72); border: 1px solid var(--edge); color: var(--tx); font-family: var(--f); font-weight: 800; }
+html.glass .shPanel .cbBar button.cbB { padding: 5px 2px 4px; font: 800 11.5px var(--f); } html.glass .shPanel button.cbB .ic small { font: 800 10.5px/1 var(--f); color: #fff; }
+html.glass .shPanel .shSel.cbCard, html.glass .shPanel .shList { background: rgba(16, 22, 28, .78); }
+html.glass .shPanel button.cbB.on { background: var(--lime); color: var(--limeInk); border-color: transparent; }
+html.glass .shPanel button.cbB.amber { background: #f7b267; color: #2a1a05; border-color: transparent; }
+html.glass .cbHd > em { background: rgba(255, 255, 255, .18); } html.glass .cbHd > em b { background: #7BD389; } html.glass .cbHd > b { font: 800 15px var(--f); } html.glass .cbHd > small { font: 700 12px/1.2 var(--f); }
+.shPanel button.cbB:not(.on):not(.amber):not(.cmdBack) { background-clip: padding-box; } .shPanel button.cbB:disabled { opacity: .45; }
+/* a short phone: five skills or more run in one row that slides sideways, so the fight stays in sight */
+/* a short phone keeps more of the map: a low name line (tap the team, All or the person again to let go), lower buttons */
+@media (max-height: 640px) and (orientation: portrait) { .cbHd { min-height: 26px; padding-right: 4px; } .shPanel .cbHd button.x { display: none; } .shPanel button.cbB { min-height: 44px !important; height: auto; padding-top: 3px !important; padding-bottom: 3px !important; } .shPanel .cbCard { padding-top: 4px !important; padding-bottom: 6px !important; } }
+@media (max-height: 640px) { .shPanel .cbAct.a5, .shPanel .cbAct.a6, .shPanel .cbAct.a7, .shPanel .cbAct.a8, .shPanel .cbAct.a9 { flex-wrap: nowrap; overflow-x: auto; padding-top: 6px; margin-top: -6px; scrollbar-width: none; } .shPanel .cbAct.a5 button.cbB, .shPanel .cbAct.a6 button.cbB, .shPanel .cbAct.a7 button.cbB, .shPanel .cbAct.a8 button.cbB, .shPanel .cbAct.a9 button.cbB { flex: 0 0 auto; min-width: 64px; } }
+/* a phone on its side: two low rows, so the squad and the ground stay in sight: the orders and skills in one row that slides, the teams beside the bar */
+@media (max-height: 500px) and (orientation: landscape) { .shPanel:not(.town) { flex-flow: row wrap; align-items: flex-end; gap: 5px; width: min(556px, calc(100vw - 12px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); }
+  .shPanel > [data-sec="top"], .shPanel > [data-sec="main"] { flex: 1 0 100%; min-width: 0; } .shPanel > [data-sec="teams"] { flex: 1 1 0; min-width: 0; } .shPanel > [data-sec="bar"] { flex: 0 0 286px; min-width: 0; } .shPanel > [data-sec="teams"]:empty + [data-sec="bar"] { flex: 1 0 100%; }
+  .shPanel .cbCard { flex-flow: row wrap; gap: 3px 6px; padding: 3px 6px 6px; } .shPanel .cbHd { flex: 1 0 100%; min-height: 20px; padding-right: 4px; } .shPanel .cbHd button.x { display: none; }
+  .shPanel .cbOrd { flex: 0 0 auto; display: flex; gap: 5px; } .shPanel .cbCard .cbAct { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: nowrap; gap: 5px; overflow-x: auto; padding-top: 6px; margin-top: -6px; scrollbar-width: none; }
+  .shPanel .cbOrd button.cbB { flex: 0 0 auto; min-width: 64px; } .shPanel .cbCard .cbAct button.cbB { flex: 1 0 auto; min-width: 60px; } .shPanel button.cbB, .shPanel .cbBar button.cbB { min-height: 44px; padding: 2px 4px; } .shPanel .cbBar { gap: 4px; } .shPanel .cbBar button.cbB { min-width: 44px; } .shPanel button.cbB .lb { font-size: 10.5px; }
+  .shPanel .shTeams { gap: 4px; } .shPanel:not(.cmdPanel) .shT { flex: 1 1 0; padding: 3px; gap: 3px; } .shPanel:not(.cmdPanel) .shT i u, .shPanel:not(.cmdPanel) .shT small.shHoldT { display: none; } .shPanel:not(.cmdPanel) .shT > b { flex-basis: 20px; height: 20px; font-size: 12px; } .shPanel .shT.all { flex: 0 0 44px; }
+  .cmdPanel .shT { padding: 2px 6px; gap: 5px; } .cmdPanel .shT i u { white-space: normal; font-size: 11px; line-height: 12px; max-height: 24px; } .cmdPanel .shT > b { flex-basis: 22px; height: 22px; font-size: 13px; } }
+@media (max-width: 350px) { .cmdPanel .shT i u { font-size: 10.5px; } .cmdPanel .shT { padding: 5px; gap: 5px; } .cmdPanel .shT > b { flex-basis: 22px; height: 22px; font-size: 13px; } .shPanel .cbBar { gap: 4px; } .shPanel button.cbB .lb { font-size: 10.5px; letter-spacing: -.2px; } .cbHd > small { font-size: 11px !important; } .shPanel .shTeams { gap: 4px; } }
+/* the mission, the renown and the alerts step aside while you lead the fighters */
+html.cmdOn #quest #qt, html.cmdOn #gauge, html.cmdOn #alertBtn, html.cmdOn #alerts { display: none !important; }
 html.shlab #ib .vehB { min-height: 34px; min-width: 34px; justify-content: center; }
 html.shlabPage #plaque, html.shlabPage #quest, html.shlabPage #gauge, html.shlabPage #alerts { display: none !important; }
 /* 24 Dec (Claude's playtest): a card lay under the Take command bar and the raid bar (both at 40, the bar later in the page): "Good morning" could not be tapped. The bar steps aside while a card is up. */
