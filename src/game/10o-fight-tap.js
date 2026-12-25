@@ -11,7 +11,8 @@ function ftFights() {   /* every zombie or raider in a fight now; with none, tho
   if (L.length && (isNight() || fightSpeed.on)) return L; if (!CMD && !cmdCan()) return [];
   return L.length ? L : cmdFoes().filter((z) => !z.hold);
 }
-function ftInView(w) { const p = project(w.x, w.y), u = UI_U; return p.x > 24 * u && p.x < VW - 72 * u && p.y > Math.min(130 * u, VH * .3) && p.y < VH - Math.min(150 * u, VH * .3); }
+const ftBar = () => { const el = CMD && $('cmdPanel'); return el ? Math.min(VH * .55, cv.getBoundingClientRect().top + VH - el.getBoundingClientRect().top) : 0; };   /* leading: what is under the command menu is not seen (it is taller while a team is picked) */
+function ftInView(w) { const p = project(w.x, w.y), u = UI_U; return p.x > 24 * u && p.x < VW - 72 * u && p.y > Math.min(130 * u, VH * .3) && p.y < VH - Math.max(Math.min(150 * u, VH * .3), ftBar()); }
 function ftSpot(L) {   /* a boss (one inside a store first), or the zombie nearest the middle of the biggest group */
   const b = L.find((z) => z.type === 'boss' && z.raid && !z.raid.over) || L.find((z) => z.type === 'boss'); if (b) return { x: b.w.x, y: b.w.y };
   const step = Math.ceil(L.length / 40); let best = null; for (let i = 0; i < L.length; i += step) { const z = L[i], g = L.filter((q) => dist(q.w, z.w) < 4); if (!best || g.length > best.length) best = g; }
