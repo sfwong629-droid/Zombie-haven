@@ -473,8 +473,8 @@ function buildGround() {
   groundMesh = new THREE.Mesh(g, groundMat()); groundMesh.receiveShadow = true; scene.add(groundMesh);
   return true;
 }
-const ni = (g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); return n; };
-const merge = (list) => mergeGeometries(list.map(ni));
+const ni = (g, keep) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal' && !(keep && k === 'color')) n.deleteAttribute(k); return n; };
+const merge = (list) => { const keep = list.every((g) => g.attributes.color); return mergeGeometries(list.map((g) => ni(g, keep))); };
 // V3D.8 trees: layered pines, lumpy leaf crowns, bare dead trees; they sway in the wind (vertex shader, phase from position)
 const pineG = merge([0, 1, 2, 3, 4].map((i) => new THREE.ConeGeometry([.95, .8, .64, .48, .3][i], [1.1, 1.0, .9, .8, .7][i], 9).rotateY(i * .41).translate(Math.sin(i * 2.1) * .04, [.75, 1.2, 1.6, 1.98, 2.32][i], Math.cos(i * 1.7) * .04)));
 const pineTrunkG = cyl(.09, .13, .8, 6).translate(0, .4, 0);
@@ -521,21 +521,24 @@ function cardGeometry(cards) {   // cards: [centre(Vector3), normal-for-light(Ve
 }
 const CAM_DIR = new THREE.Vector3(Math.cos(Math.PI / 6) / Math.SQRT2, Math.sin(Math.PI / 6), Math.cos(Math.PI / 6) / Math.SQRT2);
 const BLOBS = [[0, 1.8, 0, .66], [.46, 1.54, .16, .5], [-.42, 1.58, -.2, .48], [.08, 1.46, -.46, .44], [-.12, 2.2, .14, .44], [.3, 2.04, .32, .4], [-.32, 1.44, .36, .4]];
-const crownCardsG = (() => {
-  const R = rng(3), cards = [], ctr = new THREE.Vector3(0, 1.75, 0);
-  for (const [x, y, z, r] of BLOBS) {
-    const n = Math.round(22 * (r / .45) ** 2 * (LOOK2 ? 1.7 : 1));
+function leafBall(blobs, ctr, seed, count, size, round) {   /* round: leaves face all four sides, so it looks full however it is turned */   // leaf cards all round a few balls (a tree's crown, a bush)
+  const R = rng(seed), cards = [];
+  for (const [x, y, z, r] of blobs) {
+    const n = count(r);
     for (let i = 0; i < n; i++) {
       const d = new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1); if (d.lengthSq() < .01) continue; d.normalize();
       const c = new THREE.Vector3(x, y, z).addScaledVector(d, r * (.55 + R() * .4));
-      const face = d.clone().multiplyScalar(.45).addScaledVector(CAM_DIR, .55).normalize();
-      const t1 = new THREE.Vector3(0, 1, 0).cross(face).normalize(), t2 = face.clone().cross(t1).normalize(), a = R() * 6.28, sz = .26 + R() * .14;
+      const face = d.clone().multiplyScalar(.45).addScaledVector(round ? CAM_DIR.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), i * Math.PI / 2) : CAM_DIR, .55).normalize();
+      const t1 = new THREE.Vector3(0, 1, 0).cross(face).normalize(), t2 = face.clone().cross(t1).normalize(), a = R() * 6.28, sz = size + R() * size * .54;
       const ua = t1.clone().multiplyScalar(Math.cos(a)).addScaledVector(t2, Math.sin(a)).multiplyScalar(sz), va = t2.clone().multiplyScalar(Math.cos(a)).addScaledVector(t1, -Math.sin(a)).multiplyScalar(sz);
       cards.push([c, c.clone().sub(ctr).normalize(), ua, va]);
     }
   }
   return cardGeometry(cards);
-})();
+}
+const crownCardsG = leafBall(BLOBS, new THREE.Vector3(0, 1.75, 0), 3, (r) => Math.round(22 * (r / .45) ** 2 * (LOOK2 ? 1.7 : 1)), .26);
+const BUSH = [[0, .24, 0, .27], [.23, .17, .08, .2], [-.2, .16, -.1, .19], [-.02, .15, .22, .17]];
+const bushCardsG = leafBall(BUSH, new THREE.Vector3(0, .08, 0), 11, (r) => Math.round(34 * (r / .2)), .115, true);   /* 25 Dec: bushes have leaves too (they were smooth balls) */
 const crownCoreG = merge(BLOBS.map(([x, y, z, r], i) => (LOOK2 ? lump(r * .66, i, .08) : new THREE.IcosahedronGeometry(r * .62, 0)).translate(x, y, z)));
 const TIERS = [[.75, .98], [1.2, .82], [1.6, .66], [1.98, .5], [2.32, .34]];
 const pineCardsG = (() => {
@@ -591,29 +594,50 @@ function instSway(geo, list, colorFn, th, lo, hi, map) {
   const h = new THREE.InstancedMesh(geo, hm, im.count); h.instanceMatrix = im.instanceMatrix; h.userData.hull = true; h.castShadow = false; h.frustumCulled = false; im.add(h);
   return im;
 }
-const rubbleG = merge([dode(.22, 0).scale(1.4, .5, 1).translate(0, .06, 0), box(.36, .1, .14).rotateY(.6).translate(.12, .12, .05), box(.3, .08, .1).rotateY(-.4).translate(-.15, .1, -.08)]);
-const crateG = box(.36, .36, .36).translate(0, .18, 0);
+/* 25 Dec (owner: "There are so much more art"): the small things on the ground, made of real pieces. pc() gives a piece its own shade, multiplied with
+   the colour of the whole thing, so one draw call still shows light boards, dark gaps, iron bands and nail heads */
+const pc = (geo, c = 1, topLight = 0) => { const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, a = new Float32Array(n * 3), k = Array.isArray(c) ? c : [c, c, c], N = g.attributes.normal; for (let i = 0; i < n; i++) { const l = 1 + topLight * Math.max(0, N.getY(i)); a[i * 3] = k[0] * l; a[i * 3 + 1] = k[1] * l; a[i * 3 + 2] = k[2] * l; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+const bb = (w, h, d, x, y, z, c, ry = 0, rx = 0, rz = 0) => pc(new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateZ(rz).rotateY(ry).translate(x, y, z), c);
+const boardG = (L, w, seed = 0, c = 1) => {   // a board with one split end, a paler sawn end and two nail heads
+  const s = new THREE.Shape(), h = L / 2, q = w / 2, j = (i) => hash(seed * 7 + i, 3) * .09; s.moveTo(-h, -q); s.lineTo(h - j(1), -q); s.lineTo(h - .1 - j(2), -q * .4); s.lineTo(h + .02 - j(3), -q * .1); s.lineTo(h - .13 - j(4), q * .35); s.lineTo(h - j(5) * .6, q); s.lineTo(-h, q); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false }).rotateX(-Math.PI / 2); return merge([pc(g, c), bb(.02, .044, w * .94, -h - .004, .025, 0, c * 1.45), ...[-1, 1].map((k) => bb(.035, .012, .035, -h + .09, .054, k * w * .24, [.32, .36, .44])), bb(L * .5, .006, .012, -.05, .052, w * .12 * (seed % 2 ? 1 : -1), c * .6)]); };
+const crateOf = (w, h) => { const p = [bb(w * .88, h * .9, w * .88, 0, h * .47, 0, .42)], n = 3, sh = h / n;   // a nailed crate: dark inside, three boards a side, corner posts, a lid of boards
+  for (const [dx, dz, ry] of [[0, 1, 0], [0, -1, 0], [1, 0, Math.PI / 2], [-1, 0, Math.PI / 2]]) for (let i = 0; i < n; i++) p.push(bb(w * .94, sh * .84, .026, dx * w * .46, sh * (i + .5), dz * w * .46, .9 + .16 * ((i * 2 + (dx > 0 ? 1 : 0)) % 3) - .1, ry));
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { p.push(bb(w * .15, h * 1.02, w * .15, a * w * .44, h * .51, b * w * .44, 1.12)); }
+  for (let i = 0; i < 4; i++) p.push(bb(w * .98, .03, w * .21, 0, h + .012, (i - 1.5) * w * .245, [1.18, 1.02, 1.12, .96][i])); for (const a of [-1, 1]) p.push(bb(w * .1, .024, w * .94, a * w * .34, h + .036, 0, .86)); return merge(p); };
+const cartonG = (w, h, d) => merge([bb(w, h, d, 0, h / 2, 0, [1.5, 1.42, 1.3]), bb(w * .9, .012, d * .9, 0, h + .002, 0, [.55, .5, .45]), bb(w, .012, d * .42, 0, h + .05, d * .62, [1.7, 1.6, 1.45], 0, .5), bb(w, .012, d * .42, 0, h + .05, -d * .62, [1.6, 1.5, 1.38], 0, -.5), bb(.05, h * .55, .006, 0, h * .7, d / 2 + .003, [1.9, 1.8, 1.5]), bb(w * .3, h * .22, .006, w * .24, h * .3, d / 2 + .003, [2.1, 2.1, 2.1])]);
+const rubbleG = merge([   // a heap of car parts and scrap: an engine block with its pipes, a bent door, a wheel, a beam, broken stones underneath
+  pc(dode(.24, 0).scale(1.5, .4, 1.15).translate(0, .05, 0), .8), pc(dode(.13, 0).scale(1.2, .7, 1).translate(.34, .06, .2), 1.05), pc(dode(.12, 0).scale(1, .7, 1.2).translate(-.34, .05, -.2), .95),
+  bb(.26, .19, .2, -.06, .2, -.06, [.72, .78, .86], .4), ...[-1, 0, 1].map((k) => pc(new THREE.CylinderGeometry(.026, .026, .1, 8).translate(k * .075, .33, 0).rotateY(.4).translate(-.06, 0, -.06), [1.05, 1.1, 1.2])), pc(new THREE.TorusGeometry(.09, .022, 6, 12, Math.PI).rotateY(.4).translate(-.14, .2, .08), [.95, .6, .42]),
+  bb(.42, .3, .035, .2, .17, .13, [1.35, .62, .46], .5, -.75), bb(.26, .1, .04, .2, .245, .1, [.35, .45, .52], .5, -.75), bb(.09, .02, .05, .3, .17, .17, [1.4, 1.4, 1.4], .5, -.75),
+  pc(new THREE.TorusGeometry(.115, .045, 8, 16).rotateX(1.25).rotateZ(.3).translate(-.27, .13, .18), [.32, .31, .3]), pc(new THREE.CylinderGeometry(.07, .07, .05, 12).rotateZ(.3).rotateX(-.3).translate(-.27, .13, .18), [1.2, 1.2, 1.2]),
+  bb(.62, .045, .06, .02, .3, -.2, [1.05, .66, .46], -.5, 0, .28), pc(new THREE.CylinderGeometry(.024, .024, .46, 8).rotateZ(1.2).rotateY(.9).translate(.1, .22, -.12), [1.15, 1.2, 1.25])]);
+const crateG = crateOf(.38, .34);
 let forest = [], forestKey = '';
 function inst(geo, list, colorFn, th) {
-  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
+  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, vertexColors: !!geo.attributes.color }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
   im.count = list.length;
   list.forEach(([x, z, s, r], i) => { m.compose(new THREE.Vector3(x, groundH(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * 6, 0)), new THREE.Vector3(s, s * (.9 + r * .25), s)); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(colorFn(r))); });
   im.castShadow = true; im.receiveShadow = true; scene.add(im); addHull(im, th); return im;
 }
 const tuftG = merge([0, 1, 2, 3, 4].map((i) => new THREE.ConeGeometry(.035, .3 + (i % 3) * .07, 3, 1, true).translate(0, .15, 0).rotateZ((i - 2) * .22).rotateY(i * 1.3).translate(Math.cos(i * 2.4) * .06, 0, Math.sin(i * 2.4) * .06)));
 const bushG = merge([lump(.3, 1, .1).scale(1, .95, 1).translate(0, .2, 0), lump(.22, 2, .1).scale(1, .75, 1).translate(.24, .14, .08), lump(.2, 3, .1).scale(1, .7, 1).translate(-.2, .13, -.1)]);
-const plankG = box(.9, .05, .16).translate(0, .025, 0);
-const planksG = merge([box(.95, .05, .15).translate(0, .025, 0), box(.85, .05, .15).rotateY(.18).translate(.05, .075, .2), box(.7, .05, .14).rotateY(-.3).translate(-.1, .025, -.24)]);
-const smallCrateG = merge([box(.34, .3, .34).translate(0, .15, 0), box(.26, .22, .26).rotateY(.5).translate(.36, .11, .1)]);
-const barrelG = cyl(.15, .15, .42, 10).translate(0, .21, 0);
-const tyreG = new THREE.TorusGeometry(.17, .07, LOOK2 ? 10 : 6, LOOK2 ? 28 : 12).rotateX(Math.PI / 2).translate(0, .07, 0);
+const bushCoreG = merge(BUSH.map(([x, y, z, r], i) => lump(r * .7, i + 1, .1).translate(x, y, z)));
+const bushesOf = (list, pal) => { const c = (r) => pal[(r * 5) | 0]; return LOOK2 ? [instSway(bushCoreG, list, (r) => '#' + new THREE.Color(c(r)).multiplyScalar(.62).getHexString(), .012, -.1, .5), instSway(bushCardsG, list, c, 0, -.1, .5, LEAF_TEX)] : [instD(bushG, list, c, true)]; };
+const plankG = boardG(.92, .15, 1);
+const planksG = merge([boardG(.98, .15, 2, 1.06), boardG(.85, .15, 3, .86).rotateY(.18).translate(.05, .052, .2), boardG(.7, .13, 4, 1.2).rotateY(-.3 + Math.PI).translate(-.1, .004, -.24)]);
+const smallCrateG = merge([crateOf(.33, .28), cartonG(.25, .19, .2).rotateY(.5).translate(.37, 0, .12)]);
+const barrelG = merge([pc(cyl(.148, .148, .42, 20).translate(0, .21, 0), 1), ...[.015, .15, .28, .412].map((y, i) => pc(new THREE.TorusGeometry(.15, i % 3 ? .009 : .013, 6, 24).rotateX(Math.PI / 2).translate(0, y, 0), i % 3 ? .82 : 1.25)), pc(new THREE.CircleGeometry(.136, 22).rotateX(-Math.PI / 2).translate(0, .4215, 0), .62), pc(new THREE.CylinderGeometry(.026, .026, .02, 10).translate(.075, .43, .03), 1.5), pc(new THREE.CylinderGeometry(.1495, .1495, .1, 20, 1, true, .4, 1.5).translate(0, .215, 0), [1.55, 1.5, 1.35]), pc(new THREE.CylinderGeometry(.1492, .1492, .16, 16, 1, true, 3.6, .7).translate(0, .1, 0), [1.15, .62, .4])]);
+const tyreG = merge([pc(new THREE.TorusGeometry(.17, .068, 10, 28).rotateX(Math.PI / 2).translate(0, .07, 0), 1, .5), ...Array.from({ length: 22 }, (_, i) => bb(.016, .1, .026, .232, .07, 0, .66).rotateY(i / 22 * Math.PI * 2)), pc(new THREE.TorusGeometry(.115, .012, 6, 24).rotateX(Math.PI / 2).translate(0, .115, 0), 1.9), pc(new THREE.CircleGeometry(.11, 20).rotateX(-Math.PI / 2).translate(0, .012, 0), [1.6, 1.2, .8])]);
 /* V3D.22 chopped trees: a stump; marked trees: an orange ribbon round the trunk */
-const rockG = (LOOK2 ? lump(.42, 4, .2) : dode(.42, 0)).scale(1.25, .8, 1).translate(0, .2, 0), rockG2 = (LOOK2 ? lump(.26, 5, .2) : dode(.26, 0)).scale(1, .9, 1.2).translate(.38, .14, .2), rubbleFlatG = merge([dode(.16, 0).scale(1.3, .4, 1).translate(0, .04, 0), dode(.12, 0).scale(1, .4, 1.2).translate(.22, .03, .12), dode(.1, 0).scale(1.2, .4, 1).translate(-.18, .03, -.1)]);
-const binG = merge([new THREE.BoxGeometry(.62, .62, .42).translate(0, .31, 0), new THREE.BoxGeometry(.66, .05, .46).translate(0, .14, 0)]), binLidG = new THREE.BoxGeometry(.66, .06, .46).translate(0, .65, 0), binLidOpenG = new THREE.BoxGeometry(.66, .06, .46).rotateX(-1.1).translate(0, .82, -.3);   // V3D.25 clothes bins
-const stumpG = cyl(.15, .2, .26, 8).translate(0, .13, 0), stumpTopG = cyl(.135, .135, .03, 8).translate(0, .275, 0), ribbonG = cyl(.16, .16, .1, 10).translate(0, .42, 0), flagG = merge([cyl(.02, .02, .9, 5).translate(0, .45, 0), new THREE.BoxGeometry(.28, .17, .015).translate(.15, .8, 0)]);
+const mossy = (g) => { const q = g.index ? g.toNonIndexed() : g, P = q.attributes.position, N = q.attributes.normal, a = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) {   /* a rock: pale worn top, darker foot, a little moss on the shady side */
+  const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = N.getY(i), l = .72 + .34 * Math.min(1, Math.max(0, y / .5)) + .16 * Math.max(0, u), m = Math.max(0, Math.min(1, (Math.sin(x * 9 + 1) + Math.sin(z * 11 + y * 7) - .55) * 1.6)) * Math.max(0, u * .8 + .2) * (N.getX(i) < .35 ? 1 : .2); a[i * 3] = l * (1 - .34 * m); a[i * 3 + 1] = l * (1 - .04 * m); a[i * 3 + 2] = l * (1 - .52 * m); } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; };
+const rockG = merge([mossy((LOOK2 ? lump(.42, 4, .2) : dode(.42, 0)).scale(1.25, .8, 1).translate(0, .2, 0)), mossy(dode(.13, 0).scale(1.2, .7, 1).translate(-.42, .05, .26)), mossy(dode(.09, 0).scale(1.1, .7, 1).translate(-.2, .04, .46))]), rockG2 = mossy((LOOK2 ? lump(.26, 5, .2) : dode(.26, 0)).scale(1, .9, 1.2).translate(.38, .14, .2)), rubbleFlatG = merge([dode(.16, 0).scale(1.3, .4, 1).translate(0, .04, 0), dode(.12, 0).scale(1, .4, 1.2).translate(.22, .03, .12), dode(.1, 0).scale(1.2, .4, 1).translate(-.18, .03, -.1)]);
+const binG = merge([bb(.62, .56, .42, 0, .34, 0, 1), bb(.655, .05, .455, 0, .09, 0, .6), bb(.655, .035, .455, 0, .6, 0, .8), bb(.44, .1, .02, 0, .5, .212, .22), bb(.48, .025, .05, 0, .445, .225, 1.35), bb(.3, .19, .012, -.08, .29, .212, [2.6, 2.4, 2.1]), bb(.2, .025, .016, -.08, .33, .215, .7), bb(.14, .025, .016, -.08, .28, .215, .7), bb(.05, .09, .03, .24, .29, .215, .45), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => bb(.07, .08, .07, a * .24, .04, b * .15, .35))), bb(.014, .4, .3, .312, .34, 0, .86), bb(.014, .4, .3, -.312, .34, 0, .86)]), binLidG = new THREE.BoxGeometry(.66, .06, .46).translate(0, .65, 0), binLidOpenG = new THREE.BoxGeometry(.66, .06, .46).rotateX(-1.1).translate(0, .82, -.3);   // V3D.25 clothes bins
+const stumpG = merge([pc(cyl(.15, .19, .26, 14).translate(0, .13, 0), 1), ...[0, 1, 2, 3, 4].map((i) => pc(new THREE.ConeGeometry(.055, .24, 5).rotateZ(-1.25).translate(.2, .035, 0).rotateY(i * 1.26 + (i % 2) * .3), .86)), ...Array.from({ length: 9 }, (_, i) => bb(.012, .22, .03, .172, .13, 0, i % 2 ? .62 : 1.3, 0, 0, .15).rotateY(i * .7))]), stumpTopG = merge([pc(cyl(.135, .135, .03, 14).translate(0, .275, 0), 1), ...[.045, .085, .118].map((q) => pc(new THREE.RingGeometry(q - .007, q, 18).rotateX(-Math.PI / 2).translate(0, .2915, 0), .62))]), ribbonG = cyl(.16, .16, .1, 10).translate(0, .42, 0), flagG = merge([cyl(.02, .02, .9, 5).translate(0, .45, 0), new THREE.BoxGeometry(.28, .17, .015).translate(.15, .8, 0)]);
 const pebbleG = merge([new THREE.OctahedronGeometry(.07, 0).scale(1.2, .55, 1).translate(0, .03, 0), new THREE.OctahedronGeometry(.05, 0).scale(1, .55, 1.2).translate(.11, .02, .05)]);
 function instD(geo, list, colorFn, shadow) {   // small scatter: no outline, one draw call each
-  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
+  const im = new THREE.InstancedMesh(geo, matDetail(new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, vertexColors: !!geo.attributes.color }), true), Math.max(1, list.length)), m = new THREE.Matrix4();
   im.count = list.length;
   list.forEach(([x, z, s, r], i) => { m.compose(new THREE.Vector3(x, groundH(x, z), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r * 9, 0)), new THREE.Vector3(s, s * (.8 + r * .4), s)); im.setMatrixAt(i, m); im.setColorAt(i, new THREE.Color(colorFn(r))); });
   im.castShadow = !!shadow; im.receiveShadow = true; scene.add(im); return im;
@@ -668,7 +692,7 @@ function buildForest() {
   forest.push(instD(tyreG, tyres, () => '#2e2c2a', true));
   const SP = SEASON_PAL[season()];
   { const t = instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0]); t.userData.noInk = true; forest.push(t); }   // grass tufts are too thin to ink
-  forest.push(instD(bushG, bushes, (r) => SP.bush[(r * 5) | 0], true));
+  forest.push(...bushesOf(bushes, SP.bush));
   { const t = instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0]); t.userData.noInk = true; forest.push(t); }
   for (const t of [...pines, ...rounds]) t[2] *= 1.35;   // V3D.5: bigger trees for the 2.4-unit tiles (mockup proportions)
   const dead = rounds.filter((t) => hash(t[0] * 3.1, t[1] * 7.7) < .2), leafy = rounds.filter((t) => !dead.includes(t));
@@ -967,8 +991,8 @@ function buildFarm() {
   { const m = F.mailbox, mx = m.x * T, mz = m.y * T; P.put(cyl(.05, .06, 1.15, 5), '#6a5238', M4(mx, .57, mz, 0, 0, .06)); P.put(box(.7, .08, .1), '#6a5238', M4(mx, .95, mz));
     P.put(box(.62, .24, .3), '#4a5058', M4(mx, 1.15, mz)); P.put(cyl(.15, .15, .62, 8, 1, false), '#4a5058', M4(mx, 1.27, mz, 0, 0, Math.PI / 2)); P.put(box(.05, .28, .04), '#b8322a', M4(mx + .27, 1.34, mz + .17)); P.put(box(.1, .06, .05), '#b8322a', M4(mx + .27, 1.5, mz + .17)); }
   { const s = F.stop, sx = s.x * T, sz = s.y * T; P.put(cyl(.045, .05, 2.3, 6), '#7d8388', M4(sx, 1.15, sz));
-    for (const f of [1, -1]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95), new THREE.MeshBasicMaterial({ map: stopTexture(), side: THREE.FrontSide })); sg.position.set(sx, 2.3, sz + f * .035); sg.rotation.y = f > 0 ? 0 : Math.PI; farmGroup.add(sg); }
-    P.put(cyl(.5, .5, .05, 8), '#8a8f94', M4(sx, 2.3, sz, Math.PI / 8, Math.PI / 2)); }
+    for (const f of [1, -1]) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(.95, .95), new THREE.MeshBasicMaterial({ map: stopTexture(), side: THREE.FrontSide, alphaTest: .5 })); sg.position.set(sx, 2.3, sz + f * .068); sg.rotation.y = f > 0 ? 0 : Math.PI; farmGroup.add(sg); }
+    P.put(cyl(.47, .47, .12, 8), '#8a8f94', M4(sx, 2.3, sz, Math.PI / 8, Math.PI / 2));   /* 25 Dec: the plate is thick enough to cover the pole; the picture has no black corners */ }
   // ---- the telephone poles and wires
   { const ps = F.poles, top = (p) => [p[0] * T, p[1] * T]; for (const p of ps) { const [x, z] = top(p); P.put(cyl(.09, .13, 5.2, 6), '#5a4630', M4(x, 2.6, z, 0, 0, (hash(p[0], p[1]) - .5) * .06)); P.put(box(1.5, .09, .12), '#4a3a28', M4(x, 4.75, z)); P.put(box(1.1, .08, .11), '#4a3a28', M4(x, 4.25, z));
       for (const dx of [-.65, 0, .65]) P.put(cyl(.04, .04, .14, 6), '#cfd6d4', M4(x + dx, 4.88, z)); }
@@ -4538,7 +4562,7 @@ function shGroundGroup(H) { const g = new THREE.Group(), PL = H.plan || {}, LK =
     const nt = h1 < .5 ? 2 : h1 < .85 ? 1 : 0; for (let k = 0; k < nt; k++) { const a = hash(x + k * 31, y - k * 7), b = hash(x - k * 5, y + k * 19); tufts.push([...at(x, y, .1 + .8 * a, .1 + .8 * b), 1.1 + a * .9, b]); }
     if (h2 < .09) bushes.push([...at(x, y, .2 + .6 * h3, .2 + .6 * h1), 1 + h2 * 6, h3]); if (h3 < .12) pebbles.push([...at(x, y, .15 + .7 * h2, .15 + .7 * h1), 1.5 + h1 * 1.4, h2]); }
   const put = (m) => { g.add(m); return m; }, dead = rounds.filter((t) => hash(t[0] * 3.1, t[1] * 7.7) < .2), leafy = rounds.filter((t) => !dead.includes(t)), PINE = ['#3d7048', '#386a44', '#447a4e', '#33613f', '#4a7f50'], CROWN = SP.crown, dk = (c) => '#' + new THREE.Color(c).multiplyScalar(.7).getHexString();
-  put(instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0])).userData.noInk = true; put(instD(bushG, bushes, (r) => SP.bush[(r * 5) | 0], true)); put(instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0])).userData.noInk = true;
+  put(instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0])).userData.noInk = true; bushesOf(bushes, SP.bush).forEach((m) => put(m)); put(instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0])).userData.noInk = true;
   put(instSway(pineTrunkG, pines, () => '#5a3b23', .03, 0, .8)); put(instSway(pineCoreG, pines, (r) => dk(PINE[(r * 5) | 0]), .03, .3, 2.7)); put(instSway(pineCardsG, pines, (r) => PINE[(r * 5) | 0], 0, .3, 2.7, NEEDLE_TEX));
   put(instSway(trunkG, leafy, () => '#5a3b23', .03, 0, 1.4)); put(instSway(crownCoreG, leafy, (r) => dk(CROWN[(r * 6) | 0]), .03, 1.0, 2.5)); put(instSway(crownCardsG, leafy, (r) => CROWN[(r * 6) | 0], 0, 1.0, 2.6, LEAF_TEX)); put(instSway(deadG, dead, (r) => ['#5e4a3a', '#6a5544', '#54443a'][(r * 3) | 0], .03, 0, 2.0));
   put(instD(rockG, rocks, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0], true)); put(instD(rockG2, rocks, (r) => ['#a39b8e', '#8f887c'][(r * 2) | 0], true));
@@ -4884,7 +4908,7 @@ function buildArena() {
     const put = (m) => { g.add(m); return m; };
     put(instD(planksG, planks, (r) => ['#8a6a44', '#7a6248', '#9a7a52', '#6e5a44'][(r * 4) | 0], true)); put(instD(plankG, lone, (r) => ['#8a6a44', '#9a7a52', '#7a6248'][(r * 3) | 0]));
     put(instD(smallCrateG, junk, (r) => ['#9a6d3e', '#8a6038', '#a57a48'][(r * 3) | 0], true)); put(instD(barrelG, barrels, (r) => ['#5a6e7a', '#7a4a32', '#6a6e58'][(r * 3) | 0], true)); put(instD(tyreG, tyres, () => '#2e2c2a', true));
-    put(instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0])).userData.noInk = true; put(instD(bushG, bushes, (r) => SP.bush[(r * 5) | 0], true)); put(instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0])).userData.noInk = true;
+    put(instD(tuftG, tufts, (r) => SP.tuft[(r * 4) | 0])).userData.noInk = true; bushesOf(bushes, SP.bush).forEach((m) => put(m)); put(instD(pebbleG, pebbles, (r) => ['#8c8478', '#9a9080', '#7c7468'][(r * 3) | 0])).userData.noInk = true;
     const dead = rounds.filter((t) => hash(t[0] * 3.1, t[1] * 7.7) < .2), leafy = rounds.filter((t) => !dead.includes(t)), PINE = ['#3d7048', '#386a44', '#447a4e', '#33613f', '#4a7f50'], CROWN = SP.crown, dk = (c) => '#' + new THREE.Color(c).multiplyScalar(.7).getHexString();
     put(instSway(pineTrunkG, pines, () => '#5a3b23', .03, 0, .8)); put(instSway(pineCoreG, pines, (r) => dk(PINE[(r * 5) | 0]), .03, .3, 2.7)); put(instSway(pineCardsG, pines, (r) => PINE[(r * 5) | 0], 0, .3, 2.7, NEEDLE_TEX));
     put(instSway(trunkG, leafy, () => '#5a3b23', .03, 0, 1.4)); put(instSway(crownCoreG, leafy, (r) => dk(CROWN[(r * 6) | 0]), .03, 1.0, 2.5)); put(instSway(crownCardsG, leafy, (r) => CROWN[(r * 6) | 0], 0, 1.0, 2.6, LEAF_TEX)); put(instSway(deadG, dead, (r) => ['#5e4a3a', '#6a5544', '#54443a'][(r * 3) | 0], .03, 0, 2.0));
