@@ -180,6 +180,10 @@
   "starts": "/* ---- 3D.276 Strongholds chat (owner, 22 Nov: \"you will run and make all the maps and rooms and props\"; plan in docs/project/15-STRONGHOLDS.md)."
  },
  {
+  "file": "19c-stronghold-visits.js",
+  "starts": "/* ---------------- strongholds in reach (longer game, step 2, build 1) ----------------"
+ },
+ {
   "file": "20-raid-camps.js",
   "starts": "/* ---- 3D.116 owner: a raid is a camp map like the town. Their buildings, their guards and workers. Send the squad at a building,"
  },
