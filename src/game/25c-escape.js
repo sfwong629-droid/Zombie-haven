@@ -26,6 +26,7 @@ function scHold(C) {
   const reel = (z, back) => { z.hitT = 9; z.hp = Math.max(1, z.hp - 1); z.w.x += back; z.reel = SC_HOLD.reel; z.act = 'jolt'; z.actN = (z.actN || 0) + 1; };
   const hit = (z, p) => { z.hits--; z.mine = 1; reel(z, SC_HOLD.back); SFX('hit'); try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { /* no buzz */ } const down = z.hits <= 0; if (p) pop(p.x, p.y, down ? 'big' : 'hit', down ? 'Down!' : ''); if (down) fall(z, 1); };   /* the player's own hit, in the frame of the tap */
   const strike = (F, z) => { z.hits--; reel(z, .12); SFX('hit'); const p = at(z); if (p && p.on) pop(p.x, p.y, 'hit small'); if (z.hits <= 0) fall(z, z.mine); };
+  C.playEnd = () => { for (const F of two) { F.q.target = null; F.q.mode = 'cutIdle'; F.q.moving = false; } };   /* Skip: the packs are ready (sceneSkip) */
   return (dt) => {
     H.t += dt; const L = live(), k = Math.min(1, H.t / 1000 / SC_HOLD.secs + H.led * SC_HOLD.per);
     if ((H.t > H.next + SC_HOLD.every || (L.length < SC_HOLD.min && H.t > H.next + 500)) && L.length < 5 && H.made < SC_HOLD.max) { H.next = H.t;   /* never an empty road to tap on */ add(L.length < 2 ? 38.2 : 39.6, [5.25, 2.9, 5.45][H.made % 3]); }   /* two of three come down the near side of the wreck, where they are easy to see */
@@ -43,9 +44,9 @@ function scHold(C) {
   };
 }
 function truckGive() { if (S.escG) return; S.escG = 1; lesGearGift(); for (const n of ['Marcus', 'Lena']) { const q = sceneWho(n); if (q) for (const id of ['bat', 'jacket']) if ((S.inv || {})[id]) equip(q, id); } SFX('reward'); }
-function scSearch() {
+function scSearch(C) {
   const ic = (id) => (window.ZHItemIcons && ZHItemIcons.has(id) ? ZHItemIcons.svg(id, 46) : ''), row = (id, n, v) => `<div class="scIt"><span>${ic(id)}</span><b>${n}</b><small>${v}</small></div>`; let t = 0, done = 0;
   const el = scPlayUi(`<div class="scTr"><h3>In the truck</h3>${row('bat', '2 Baseball Bats', 'ATK ' + ITEMS.bat.atk)}${row('jacket', '2 Work Jackets', 'DEF ' + ITEMS.jacket.def)}<button class="scGo" id="scGive">Give them to Marcus and Lena</button></div>`); SFX('event');
-  const give = () => { if (done) return; done = 1; truckGive(); if (el) el.remove(); }; if (el) el.querySelector('#scGive').onclick = (e) => { e.stopPropagation(); give(); };
+  const give = () => { if (done) return; done = 1; truckGive(); if (el) el.remove(); }; if (C) C.playEnd = give; if (el) el.querySelector('#scGive').onclick = (e) => { e.stopPropagation(); give(); };
   return (dt) => { t += dt; if (!done && (!el || t > SC_WAIT)) give(); if (!done) return true; scPlayOff(); return false; };
 }

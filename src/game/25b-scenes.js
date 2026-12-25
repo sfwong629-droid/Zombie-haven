@@ -125,9 +125,24 @@ function sceneTick() {
   else if (e.k === 'do') { C.timer = 0; try { e.fn(C); } catch (er) { console.warn('scene do', er); } }
   sceneShow();
 }
+/* 25 Dec (Sik Fai: "thats ok", on "make Skip jump only the scene you're watching"): two of three new players pressed Skip in the first minutes and never saw the fight,
+   the choice or the truck. In the opening, Skip now ends only the piece on screen: a played piece or the question ends (the question as Keep running, the truck gives its gear);
+   talk jumps on to the next played piece or question, or to the next act when none is left. Everything the skipped shots set up still happens, at once. */
+const skipAll = () => typeof navigator !== 'undefined' && !!navigator.webdriver && !window.ZH_SKIP1;   /* the checks and bots keep the old jump straight to Hello; window.ZH_SKIP1 = 1 gives them the player's Skip */
+function sceneSkip(C) {
+  if (C.ph === 'out') return; if (C.pickFn) { C.pickFn('keep'); return; }
+  if (C.play) { if (C.playEnd) C.playEnd(); scPlayOff(); C.play = C.playEnd = null; C.cur = null; C.timer = 0; return; }
+  const flush = () => { for (const w of C.walks) if (!w.done) { const p = w.pts[w.pts.length - 1]; w.q.w = { x: p.x, y: p.y }; w.q.pv = { ...w.q.w }; w.done = true; w.q.moving = false; if (w.then) w.then(); } for (const l of C.later.splice(0)) { try { l.fn(C); } catch (er) { console.warn('scene later', er); } } };
+  flush(); let e;
+  while ((e = C.ev[0]) && e.k !== 'play' && e.k !== 'choice') { C.ev.shift();
+    if (e.k === 'do') { try { e.fn(C); } catch (er) { console.warn('scene do', er); } flush(); }
+    else if (e.k === 'cam') { C.camTo = null; C.cx = e.cam.x; C.cy = e.cam.y; C.cz = C.z0 * e.cam.z; centerOn(C.cx, C.cy, C.cz); } }
+  sceneBlack(false); { const o = document.querySelector('#cutBox .ocCard'); if (o) o.remove(); document.querySelectorAll('#cutBox .ocNote').forEach((n) => n.remove()); } C.cur = null; C.timer = 0; C.typed = 0; sceneShow();
+  if (!C.ev.length) sceneEnd(false);
+}
 function sceneEnd(skip) {
   const C = S.cut; if (!C || !C.scene) return; const crew = S.sv.slice(0, 4);
-  if (skip && S.stageOpen) return openingToHello();   /* Skip in Acts 2 to 4: on to Hello */
+  if (skip && S.stageOpen) return skipAll() ? openingToHello() : sceneSkip(C);   /* Skip in Acts 2 to 4. 25 Dec: only what is on screen now (sceneSkip) */
   for (const w of C.zs || []) { const k = S.z.indexOf(w); if (k >= 0) S.z.splice(k, 1); }
   if (C.then && !skip) { const f = C.then; S.cut = null; f(C); return; }   /* the next act, without the bars going away */
   scCalm(C); crew.forEach((q, i) => { const b = C.back[i]; if (b) { q.w = b.w; q.pv = { ...b.w }; } q.mode = 'free'; q.moving = false; q.path = null; q.dest = null; q.cutTag = null; });
@@ -192,7 +207,7 @@ const SC_TWO = { x: 13.95, y: 3.7, z: 1.36 };   /* the picture of the choice: th
 const SC_TK = { Marcus: [19.75, 9.35], Lena: [19.1, 8.55], Amy: [19.85, 7.85], Ben: [19.0, 9.5] };
 const scTruck = { dip: 1, hr: 5.6, hrV: .006, cam: { x: 19.9, y: 8.7, z: 1.9 }, pre: 2.9, post: 1.6,
   set: [(C) => { scNoDead(C); C.props = { truck: { ...Wd.FARM.truck } }; C.lift = .35; SC_FOUR.forEach((n, i) => { const [x, y] = SC_TK[n]; scPut(C, n, 19.5 + (i % 2) * .7, 5.6 - i * .45); scGo(C, n, [[x, y]], n === 'Marcus' ? .0145 : .0125, { go: 1, mode: 'cutRun', then: () => { if (n === 'Lena') { scPose(n, 'gather').gatherK = 'bin'; scLook(n, Wd.FARM.truck); return; }   /* 25 Dec: Lena goes through the back at once */ scPose(n, 'cutIdle'); scLook(n, Wd.FARM.truck); if (n === 'Amy') scActor(sceneWho(n), 'scared'); } }); }); }],
-  lines: [{ who: 'Marcus', text: "That's a Route 9 truck. I used to drive one just like it.", a: 'point', at: Wd.FARM.truck, others: { Amy: 'scared' } }, { who: 'Ben', text: 'My uncle has a farm near here. We could be safe there.', a: 'point', at: { x: 14, y: 12 } }], play: () => scSearch() };
+  lines: [{ who: 'Marcus', text: "That's a Route 9 truck. I used to drive one just like it.", a: 'point', at: Wd.FARM.truck, others: { Amy: 'scared' } }, { who: 'Ben', text: 'My uncle has a farm near here. We could be safe there.', a: 'point', at: { x: 14, y: 12 } }], play: (C) => scSearch(C) };
 const scOnward = (lines) => ({ dip: 1, hr: 5.45, hrV: .006, cam: scPace(9, 3.9, 2, 8), set: [(C) => { scNoDead(C); C.lift = .55; C.extras.length = 0; scRunAll(C, 9, 12); }], pre: 1.2, post: 1, lines });
 const SC_KEEP = [
   { cam: SC_TWO, pre: 3.6, post: .3, do: [(C) => { SC_FOUR.forEach((n, i) => scLater(C, 150 + i * 190, () => scGo(C, n, [[SC_STOP[n][0] - 7, SC_STOP[n][1]]], SC_RUN))); scStop(C, sceneWho(SC_BM)); }], lines: [] },   /* they go; he stops. The dead are still behind him when it cuts */

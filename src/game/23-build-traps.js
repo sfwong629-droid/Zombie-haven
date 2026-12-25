@@ -16,8 +16,19 @@ function startTool(tool) {
   else if (tool.kind === 'road') { $('confirmName').textContent = `ROAD · ${Wd.ROAD_COST} scrap per tile · tap a tile to add, tap a road to remove`; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
   else { $('yesBuild').textContent = 'Build'; $('yesBuild').style.display = ''; $('nudge').style.display = ''; $('rotBuild').style.display = ''; $('noBuild').textContent = 'CANCEL'; say('Tap where the building’s front corner should go, the one nearest to you.'); }
 }
+function placeChk(x, y, rot) {   /* may this building stand here, turned this way? */
+  const d = Wd.rotDef(DEFS[sel.type], rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok) { const at = Wd.approachTile({ type: sel.type, x, y, w: d.w, h: d.h, rot: rot | 0 }); if (opIn(x, y, d.w, d.h)) { chk.ok = false; chk.why = 'An Outpost is in the way: take it down first'; } else if (opIn(at.x, at.y, 1, 1)) { chk.ok = false; chk.why = 'The door would open onto an Outpost: turn it or move it'; } } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
+  return chk;
+}
+/* 25 Dec (new-player playtest: a 1x1 Garden Plot or Campfire refused three or four times in a row, "THE DOOR WOULD FACE A FENCE", "ENTRANCE UNREACHABLE"): a tap on a tile
+   where only the way in is wrong turns the building by itself to the first way that fits. The turn button still turns it as before. */
+function autoTurn(tx, ty) {
+  if (!sel || sel.kind !== 'building' || sel.upgFrom) return; const at = (rot) => { const d = Wd.rotDef(DEFS[sel.type], rot), o = Iso.originFromSouthTile(tx, ty, d.w, d.h); return placeChk(o.x, o.y, rot); };
+  const c = at(sel.rot | 0); if (c.ok || !/door|entrance/i.test(c.why || '')) return;
+  for (let k = 1; k < 4; k++) { const r = ((sel.rot | 0) + k) & 3; if (at(r).ok) { sel.rot = r; return; } }
+}
 function updatePreview(x, y) {
-  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = Wd.placementCheck(world, x, y, d, sel.upgFrom || null); if (chk.ok && sel.upgFrom && !Iso.rectsOverlap(sel.upgFrom, { x, y, w: d.w, h: d.h })) { chk.ok = false; chk.why = 'Must cover the old building'; } if (chk.ok) { const at = Wd.approachTile({ type: sel.type, x, y, w: d.w, h: d.h, rot: sel.rot | 0 }); if (opIn(x, y, d.w, d.h)) { chk.ok = false; chk.why = 'An Outpost is in the way: take it down first'; } else if (opIn(at.x, at.y, 1, 1)) { chk.ok = false; chk.why = 'The door would open onto an Outpost: turn it or move it'; } } if (chk.ok && (S.posts || []).some((p) => p.x >= x && p.x < x + d.w && p.y >= y && p.y < y + d.h)) { chk.ok = false; chk.why = 'A guard post is in the way'; }
+  const d = Wd.rotDef(DEFS[sel.type], sel.rot), chk = placeChk(x, y, sel.rot);
   preview = { type: sel.type, x, y, w: d.w, h: d.h, rot: (sel.rot | 0) & 3, q: d.q, a: d.a, ok: chk.ok, why: chk.why };
   const afford = true;   /* V3D.23: a site can start before you have everything; builders bring materials as they come */
   $('confirmName').textContent = `${d.name.toUpperCase()} · ${d.w}×${d.h}` + (moving ? ' · MOVE (free)' : sel.upgFrom ? ` · UPGRADE · ${costShort(bCost(d))}` : ` · ${costShort(bCost(d))}`) + (!chk.ok ? ' · ' + chk.why.toUpperCase() : !moving && !canPay(bCost(d)) ? ' · STILL NEED ' + missText(bCost(d)).toUpperCase() : '') + (chk.ok ? (() => { const pv = { type: sel.type, x, y, w: d.w, h: d.h }, c = combos(pv); comboCache.map.delete(pv); return c.names.length ? ' · ★ ' + c.names.map((n) => n.split(' (')[0]).join(', ') : ''; })() : '');

@@ -348,7 +348,7 @@ function meAsk(go) {
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
   if (e == null) { phTitle('home'); return; }
-  prologue((skipped) => { if (skipped) ptNewForm(e); else { const o = { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }; if (!stageHere(e, o)) playSlot(e, 'The Haven', o); } });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
+  prologue((skipped) => { if (skipped && skipAll()) ptNewForm(e); else { const o = { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }; if (!stageHere(e, o)) playSlot(e, 'The Haven', o); } });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
 }
 function ptNewForm(e) {
   if (phoneOn()) { helloSetup(e); return; }   /* 3D.404: Hello */

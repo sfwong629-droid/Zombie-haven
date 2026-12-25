@@ -1099,3 +1099,5 @@ html.phone .phTown .phR.nmR { min-height: 62px; padding-top: 10px; padding-botto
 #endBox .enP img { transform: scale(1.75); transform-origin: 50% 12%; } #endBox .enS + .enNo { margin-top: 16px; }
 /* 24 Dec: a card with answers is not covered by the trip bar */
 body:has(#eventModal.txA) #expBar { display: none !important; }
+/* 25 Dec (new-player playtest): a sheet with tabs keeps one height, so the tabs never move under the finger (a tap meant for "Stone" set "No canned food") */
+html.glass.phone #infoPanel.show.tabTop, html.glass.phone #infoPanel.show.phPerson { height: 100vh; }
