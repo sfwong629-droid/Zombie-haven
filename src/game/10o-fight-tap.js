@@ -7,7 +7,7 @@ const FT_ON = 3, FT_OFF = 6;   /* looks before it comes up, and before it goes o
 let ftSeen = 0, ftGone = 0, ftAt = null, ftT = 0;
 function ftFights() {   /* every zombie or raider in a fight now; with none, those Take command is lit for. A boss who waits on the road (z.hold, the boss night) is neither */
   const hit = new Set(); for (const s of S.sv) if (s.hp > 0 && (s.mode === 'attack' || s.mode === 'recover') && s.target) hit.add(s.target);
-  const L = S.z.filter((z) => z.hp > 0 && !z.zoo && !z.hold && !zGone(z) && !['appear', 'rsneak', 'rflee'].includes(z.mode) && ((z.come && z.mode !== 'zleave') || z.loot || (z.raid && !z.raid.over) || hit.has(z) || ['zattack', 'zrecover', 'zbash', 'zbreak'].includes(z.mode) || (z.mode === 'zchase' && z.target && z.target.w && dist(z.w, z.target.w) < 3)));
+  const L = S.z.filter((z) => z.hp > 0 && !z.zoo && !z.hold && !zGone(z) && !['appear', 'rsneak', 'rflee'].includes(z.mode) && ((z.come && z.mode !== 'zleave') || (z.lead && z.loot) || (z.raid && !z.raid.over) || hit.has(z) || ['zattack', 'zrecover', 'zbash', 'zbreak'].includes(z.mode) || (z.mode === 'zchase' && z.target && z.target.w && dist(z.w, z.target.w) < 3)));
   if (L.length && (isNight() || fightSpeed.on)) return L; if (!CMD && !cmdCan()) return [];
   return L.length ? L : cmdFoes().filter((z) => !z.hold);
 }

@@ -13,7 +13,7 @@
    Check: tests/run_tests.py bossnight, tools/qa/boss_last_check.js */
 const BN = { fell: 1 / 3, sick: .4, sore: .85, late: 5, out: 8, side: 1.9, pace: 2, send: .25, gap: 420, roar: 110, limp: 3.5, nerve: 5, near: 2.6, meet: 3, raid: 2, done: 5, reach: 5, stand: .7, flee: 3, off: 5000, stride: 1.5, rush: .026, hobble: .012, take: .1, bash: 170 };
 const bnBoss = () => S.z.find((z) => z.type === 'boss' && z.lead && z.hp > 0 && !zGone(z)) || null;
-const zGone = (z) => z.mode === 'zleave' && !z.loot;   /* walking off, and let go; not the boss with the town's food on his back: they go after him */
+const zGone = (z) => z.mode === 'zleave' && !(z.lead && z.loot);   /* walking off, and let go; not the boss with the town's food on his back: they go after him */
 const bnUp = (s) => s.focusUntil > tick && !!s.target && !!s.target.come && !!(s.target.raid || s.target.loot || s.target.lmp) && s.hp >= s.max * BN.stand;   /* he limps, or he is at the stores or making off with them: whoever is fit stays on him however many are close (hbCrowd) */
 const bnSpare = () => { const P = S.sv.filter((q) => q.mode !== 'away'), up = P.filter((q) => q.hp > 0 && !svDH(q.mode)); return P.length > 0 && (up.length * 2 <= P.length || P.reduce((a, q) => a + (up.includes(q) ? q.hp / q.max : 0), 0) / P.length < HURT_LINE); };   /* a badly hurt town keeps its stores; somebody who is down counts as nothing (townHurt leaves them out) */
 const bnHe = (z) => (z.bk === 'bloater' ? 'She' : 'He'), bnHis = (z) => (z.bk === 'bloater' ? 'her' : 'his'), bnHim = (z) => (z.bk === 'bloater' ? 'herself' : 'himself');
@@ -72,10 +72,10 @@ function bnRaidStep(z) {   /* straight for a store late in the night, through a 
   if (R.n >= BN.bash && S.hour >= BN.done) { if (bnSpare()) { R.over = 1; z.mode = 'zmarch'; z.bldT = null; z.goalT = 0; } else bnTake(z, b); } return true;
 }
 function bnTake(z, b) {
-  const food = Math.floor((S.food || 0) * BN.take), mat = Math.floor((S.mat || 0) * BN.take), nm = DEFS[b.type].name; z.raid.over = 1; S.food -= food; S.mat -= mat; if (food) flow('food', 'The boss', -food); if (mat) flow('mat', 'The boss', -mat); z.loot = { food, mat };
+  const food = Math.floor((S.food || 0) * BN.take), mat = Math.floor((S.mat || 0) * BN.take), nm = DEFS[b.type].name; z.raid.over = 1; S.food -= food; S.mat -= mat; if (food) flow('food', 'The boss', -food); if (mat) flow('mat', 'The boss', -mat); if (food || mat) z.loot = { food, mat };
   floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, t: [food && `−${food} food`, mat && `−${mat} scrap`].filter(Boolean).join('  ') || 'nothing left to take', col: '#ff9d7a', a: 150, big: true });
-  if (DEFS[b.type].role !== 'hq') wreck(b, bnName(z)); logEvent(`${bnName(z)} broke into the ${nm} and left with ${food} food and ${mat} scrap.`, 'important'); if (S.nightLog) S.nightLog.bn = { k: 'raid', nm: bnName(z), b: nm, food, mat };
-  bnLeave(z); bnSay(z, `${bnHe(z)}'s got our ${food ? 'food' : 'scrap'}!`); S.mobLeft = 0; S.calmUntil = S.day + 6 / 24;
+  if (DEFS[b.type].role !== 'hq') wreck(b, bnName(z)); logEvent(`${bnName(z)} broke into the ${nm} ${z.loot ? `and left with ${food} food and ${mat} scrap` : 'and found nothing to take'}.`, 'important'); if (S.nightLog) S.nightLog.bn = { k: 'raid', nm: bnName(z), b: nm, food, mat };
+  bnLeave(z); if (z.loot) bnSay(z, `${bnHe(z)}'s got our ${food ? 'food' : 'scrap'}!`); S.mobLeft = 0; S.calmUntil = S.day + 6 / 24;
 }
 function bnLeave(z) { const p = S.mobAt || spawnPoint(); z.mode = 'zleave'; z.retreat = true; z.siege = false; z.target = null; z.path = null; z.wallT = null; z.bldT = null; z.leaveTo = tc(Math.round(p[0]), Math.round(p[1])); }
 function bnWayOut(z) {   /* the edge of the map with the shortest walk from where he is: from the middle of town his own road can be the long way round the fence */
@@ -90,9 +90,11 @@ function bnWalkOff(z, d) {   /* zai0, 'zleave': he walks all the way to the edge
   z.off = (z.off || 0) + 1; if (!z.leaveTo || dist(z.w, z.leaveTo) < 1.4) return false; if (z.off > BN.off) { z.leaveTo = { ...z.w }; return false; }
   zMarchStep(z, z.leaveTo, d.chase * (z.loot ? BN.stride : BN.flee) * (isNight() ? 1 : 1 / DAY_SLOW)); return true;   /* daylight does not hold a leaving boss back: at half speed and limping he was in town till the evening */
 }
+const bnLog = () => S.nightLog || (bnLast && S.day - bnLast.day <= 1 ? bnLast : null);
+function bnLeft(z) { const L = z.lead && z.type === 'boss' && bnLog(); if (L && !L.bn) L.bn = { k: 'left', nm: bnName(z) }; }   /* dawn, and he takes nothing with him: the morning report says that too */
 function bnFell(z) {   /* bossDown: he drops what he was carrying off, and the morning report says so */
   if (!z.lead) return; const back = !!(z.loot && (z.loot.food || z.loot.mat)); if (back) logEvent(`${bnName(z)} is dead. ${z.loot.food} food and ${z.loot.mat} scrap are back in the stores.`, 'important'); if (z.loot) { S.food += z.loot.food; S.mat += z.loot.mat; if (z.loot.food) flow('food', 'The boss', z.loot.food); if (z.loot.mat) flow('mat', 'The boss', z.loot.mat); floats.push({ w: { ...z.w }, t: 'the stores are back', col: '#C6FF4D', a: 120, big: true }); z.loot = null; }
-  const L = S.nightLog || (bnLast && S.day - bnLast.day <= 1 ? bnLast : null); if (L) L.bn = { k: 'dead', nm: bnName(z), back };
+  const L = bnLog(); if (L) L.bn = { k: 'dead', nm: bnName(z), back };
 }
 function bnStep(z) {   /* zai: on the road he only walks to his spot and stands there; on the way to the stores only somebody who fights him stops him */
   if (z.say && tick % 20 === 0) { if (tick > z.say.t) z.say = null; else bnSay(z, z.say.line); }
@@ -105,5 +107,5 @@ function bnStep(z) {   /* zai: on the road he only walks to his spot and stands 
   z.mode = 'zhold'; z.moving = false; z.faceB = townCentre(); return true;
 }
 let bnLast = null;   /* last night's log, kept after the morning report took it */
-const bnWords = (N) => `${esc(N.nm)} ${N.k === 'dead' ? (N.back ? 'is dead, stores recovered' : 'is dead') : S.z.some((z) => z.lead && z.loot && z.hp > 0) ? 'is escaping with your stores' : 'robbed the stores'}`;
-const bnRow = (row, L) => { const N = L.bn; return !N ? '' : N.k === 'dead' ? row('☠', bnWords(N), '', '', 'good') : row('☠', bnWords(N), [N.food && `−${N.food} food`, N.mat && `−${N.mat} scrap`].filter(Boolean).join(' ') || 'nothing to take', '', 'bad'); };
+const bnWords = (N) => `${esc(N.nm)} ${N.k === 'dead' ? (N.back ? 'is dead, stores recovered' : 'is dead') : N.k === 'left' ? 'left at dawn' : !N.food && !N.mat ? 'broke in, took nothing' : S.z.some((z) => z.lead && z.loot && z.hp > 0) ? 'is escaping with your stores' : 'robbed the stores'}`;
+const bnRow = (row, L) => { const N = L.bn; return !N ? '' : row('☠', bnWords(N), [N.food && `🥕 −${N.food}`, N.mat && `⚙ −${N.mat}`].filter(Boolean).join(' '), '', N.k === 'dead' ? 'good' : 'bad'); };   /* the signs of "Stock overnight" below it: in words the numbers were cut off on a phone */
