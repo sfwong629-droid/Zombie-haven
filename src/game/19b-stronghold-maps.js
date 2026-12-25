@@ -535,8 +535,8 @@ Object.assign(EXP_DEFS, {
 /* ---- 3D.283 Shut the Line: the Sunnyside plant as three campaign strongholds (13-LONG-GAME.md 7.3; 09-STORY.md S1 to S3), the hardest in the game.
    Each opens after the one before. B8: friends in the fight: a friendly faction sends people who fight beside the squad. ---- */
 const shAllyOf = (k) => { const f = (S.fac || {})[k]; return !!(f && (f.ally || (f.att || 0) >= 60)); };
-function shAllies(H, list) { for (const [job, wpn, nm, fk] of list) { const q = mk(nm, job, Math.min(14, (H.lvl || 15) - 2), 0, 0, H.units.length); q.eq = { weapon: ITEMS[wpn] ? wpn : 'bat', armor: null, head: null, acc: null }; setMaxHp(q); q.hp = q.max; q.ammo = 99; q.id = 70000 + H.units.length; q.ally = fk; q.stance = 'attack'; q.mode = 'free'; q.target = null; q.moving = false; q.abT = 0; q.crit = 0;
-    const i = H.units.length; q.w = shWorld(H.plan.start.x + 2 + (i % 3) * .9, H.plan.start.y + Math.floor(i / 3) * 1.1); H.units.push(q); } }
+function shAllies(H, list, at) { for (const [job, wpn, nm, fk] of list) { const q = mk(nm, job, Math.min(14, (H.lvl || 15) - 2), 0, 0, H.units.length); q.eq = { weapon: ITEMS[wpn] ? wpn : 'bat', armor: null, head: null, acc: null }; setMaxHp(q); q.hp = q.max; q.ammo = 99; q.id = 70000 + H.units.length; q.ally = fk; q.stance = 'attack'; q.mode = 'free'; q.target = null; q.moving = false; q.abT = 0; q.crit = 0;
+    const i = H.units.length; q.w = H.plan ? shWorld(H.plan.start.x + 2 + (i % 3) * .9, H.plan.start.y + Math.floor(i / 3) * 1.1) : at || { ...H.units[0].w }; H.units.push(q); } }
 /* the Gate: the open road up to the plant wall, guard towers either side of the gate, the courtyard behind it */
 function shPlanGate(lv) { /* 3D.338 real sizes (a tile is about 3.5 m): the approach road is 5 tiles wide (a four-lane road with its verges), the guard towers 2 x 2, the courtyard 8 x 5 */
   const P = shNewPlan(23, 13, { theme: 'plant', wall: '#6f7780', ground: '#7d776c', noEdgeProps: true });

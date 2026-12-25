@@ -168,6 +168,10 @@
   "starts": "/* ---- 3D.116 owner: a raid is a camp map like the town. Their buildings, their guards and workers. Send the squad at a building,"
  },
  {
+  "file": "20b-friend-calls.js",
+  "starts": "/* ---- A friend calls for help (Sik Fai, 25 Dec: \"sending squad to help greenwater if they are in needed\", picture approved the same day; W234, 15-STRONGHOLDS.md 10.9)."
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
  },

@@ -1099,3 +1099,6 @@ html.phone .phTown .phR.nmR { min-height: 62px; padding-top: 10px; padding-botto
 #endBox .enP img { transform: scale(1.75); transform-origin: 50% 12%; } #endBox .enS + .enNo { margin-top: 16px; }
 /* 24 Dec: a card with answers is not covered by the trip bar */
 body:has(#eventModal.txA) #expBar { display: none !important; }
+/* who goes to defend a friend (src/game/20b-friend-calls.js) */
+html.phone .fcP .fcT { flex: none; width: 26px; height: 26px; border-radius: 13px; border: 2px solid rgba(255, 255, 255, .3); display: grid; place-items: center; font: 800 15px Manrope, system-ui, sans-serif; color: #1d2a05; } html.phone .fcP .fcR.on .fcT { background: #c6ff4d; border-color: #c6ff4d; } html.phone .fcP .phWide { position: sticky; bottom: 6px; z-index: 2; margin-top: 14px; }
+html.shView #guestPill { display: none !important; }   /* the newcomer at your gate is not a line over the squad's fight */

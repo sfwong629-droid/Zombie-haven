@@ -3080,8 +3080,8 @@ function makeCart() {   // V3D.17 rescue cart: a wooden barrow on two wheels wit
   scene.add(g); return g;
 }
 function syncPeople(dt, vis) {
-  const seen = new Set();
-  for (const s of (G.S.cut && G.S.cut.extras && G.S.cut.extras.length ? G.S.sv.concat(G.S.cut.extras) : G.S.sh ? G.S.sv.concat(G.S.sh.units) : G.guest ? G.S.sv.concat([G.guest]) : G.S.sv)) {   /* 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
+  const seen = new Set(), pplL = G.S.cut && G.S.cut.extras && G.S.cut.extras.length ? G.S.sv.concat(G.S.cut.extras) : G.S.sh ? G.S.sv.concat(G.S.sh.units) : G.guest ? G.S.sv.concat([G.guest]) : G.S.sv;
+  for (const s of G.S.frnd && !G.S.cut ? pplL.concat(G.S.frnd.ppl) : pplL) {   /* a friend's people at your fence (20b-friend-calls.js); 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
     seen.add(s); let a = people.get(s);
     if (!a) { a = newPerson(s); addHat(a, s.job); people.set(s, a); a.job = s.job; }
     if (a.job !== s.job) { a.dispose(); a = newPerson(s); addHat(a, s.job); people.set(s, a); a.job = s.job; }

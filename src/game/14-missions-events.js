@@ -165,6 +165,7 @@ function hollowWalkOut(q) {   /* talked round: walks out at night and leaves a g
 /* ---- hourly: raids, teams, the Stalker, the Shepherd's nights ---- */
 function hollowShepherd() { spawnRaid('hollow', true); const L = S.z[S.z.length - 1]; if (!L) return; L.shep = true; L.leaderDone = true; for (const z of S.z) if (z.fac === 'hollow' && z !== L) z.hp = 0; S.z = S.z.filter((z) => !(z.fac === 'hollow' && z !== L)); }
 function facHour() {
+  fcHour();   /* 20b-friend-calls.js */
   const Q = facLive('quar'), X = facLive('helix'), H = facLive('hollow');
   if (Q && Q.raidAt === S.day && bossNear()) Q.raidAt = S.day + 1;
   if (Q && Q.raidAt === S.day && S.hour === 20 && quietOn()) Q.raidAt++;
