@@ -152,6 +152,10 @@
   "starts": "/* ---------------- levels from renown and deeds ----------------"
  },
  {
+  "file": "14c-ask-again.js",
+  "starts": "/* ---------------- a \"no\" that can become a yes ---------------- */"
+ },
+ {
   "file": "15-save.js",
   "starts": "/* ---------------- save / load / migration ---------------- */"
  },
