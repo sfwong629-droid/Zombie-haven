@@ -29,6 +29,12 @@ One text, one glowing thing to tap, one reward. Texts are one short line (W270).
 | 7 | 06:00: **"You made it."** A tick for each step, and **Explore installs** ("Amy found a road map") | Open the map | The goal list carries on as texts in the same chat |
 Pictures: 4 (the first text and one app), 5 (the group chat), 6 (an app installing), 7 (the call), 8 (the first morning).
 
+### 3a. The escape is played since 24 Dec (`src/game/25c-escape.js`, 3D.675)
+- **Hold the gap** (after the camp's alarm): a tap on a zombie sends Marcus and Lena at it while Amy and Ben pack. 24 seconds at most, each kill the player led brings the packs nearer; it cannot be lost and needs no tap.
+- **The choice** asks "Do we stop for him?" with a bar that runs out in 12 s (no answer: Keep running).
+- **The truck**: two Baseball Bats and two Work Jackets, one tap gives them to Marcus and Lena, who wear them in the town (`S.escG`). By itself after 25 s. Skipped: the gear comes on the first night, as before.
+- Skip works all along, but takes nothing in the first 1.5 s of a played piece or while a tapping streak goes on (`scSkipHeld`).
+
 ### 3b. The first day since 24 Dec (`src/game/13c-first-day.js`)
 Only in a town that starts through the opening with the lessons on; older towns, tips off and the chat off go on as before. `S.fd.ph` says where it is.
 1. **Start turns the stage into the town** (`stageToTown`): no second loading screen, except with a legacy start.
