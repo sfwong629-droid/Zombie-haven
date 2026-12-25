@@ -12,10 +12,11 @@ function ftFights() {   /* every zombie or raider in a fight now; with none, tho
   return L.length ? L : cmdFoes().filter((z) => !z.hold);
 }
 function ftInView(w) { const p = project(w.x, w.y), u = UI_U; return p.x > 24 * u && p.x < VW - 72 * u && p.y > Math.min(130 * u, VH * .3) && p.y < VH - Math.min(150 * u, VH * .3); }
-function ftSpot(L) {   /* a boss (one inside a store first), or the middle of the biggest group */
+function ftSpot(L) {   /* a boss (one inside a store first), or the zombie nearest the middle of the biggest group */
   const b = L.find((z) => z.type === 'boss' && z.raid && !z.raid.over) || L.find((z) => z.type === 'boss'); if (b) return { x: b.w.x, y: b.w.y };
   const step = Math.ceil(L.length / 40); let best = null; for (let i = 0; i < L.length; i += step) { const z = L[i], g = L.filter((q) => dist(q.w, z.w) < 4); if (!best || g.length > best.length) best = g; }
-  return { x: best.reduce((a, z) => a + z.w.x, 0) / best.length, y: best.reduce((a, z) => a + z.w.y, 0) / best.length };
+  const x = best.reduce((a, z) => a + z.w.x, 0) / best.length, y = best.reduce((a, z) => a + z.w.y, 0) / best.length;
+  const m = best.reduce((a, z) => (dist(z.w, { x, y }) < dist(a.w, { x, y }) ? z : a)); return { x: m.w.x, y: m.w.y };   /* the one nearest the middle, not the middle: zoomed in close, that can be empty ground */
 }
 function ftGo() { const L = ftFights(), p = L.length ? ftSpot(L) : ftAt; ftHide(); if (p) centerOn(p.x, p.y, Math.max(cam.z, 1)); }
 function ftLead() { const L = ftFights(); if (L.length && ![...L, ...cmdFoes()].some((z) => !z.hold && ftInView(z.w))) ftGo(); }   /* Take command: the view goes to the zombies if none is in it */

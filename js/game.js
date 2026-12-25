@@ -4595,10 +4595,11 @@ function ftFights() {   /* every zombie or raider in a fight now; with none, tho
   return L.length ? L : cmdFoes().filter((z) => !z.hold);
 }
 function ftInView(w) { const p = project(w.x, w.y), u = UI_U; return p.x > 24 * u && p.x < VW - 72 * u && p.y > Math.min(130 * u, VH * .3) && p.y < VH - Math.min(150 * u, VH * .3); }
-function ftSpot(L) {   /* a boss (one inside a store first), or the middle of the biggest group */
+function ftSpot(L) {   /* a boss (one inside a store first), or the zombie nearest the middle of the biggest group */
   const b = L.find((z) => z.type === 'boss' && z.raid && !z.raid.over) || L.find((z) => z.type === 'boss'); if (b) return { x: b.w.x, y: b.w.y };
   const step = Math.ceil(L.length / 40); let best = null; for (let i = 0; i < L.length; i += step) { const z = L[i], g = L.filter((q) => dist(q.w, z.w) < 4); if (!best || g.length > best.length) best = g; }
-  return { x: best.reduce((a, z) => a + z.w.x, 0) / best.length, y: best.reduce((a, z) => a + z.w.y, 0) / best.length };
+  const x = best.reduce((a, z) => a + z.w.x, 0) / best.length, y = best.reduce((a, z) => a + z.w.y, 0) / best.length;
+  const m = best.reduce((a, z) => (dist(z.w, { x, y }) < dist(a.w, { x, y }) ? z : a)); return { x: m.w.x, y: m.w.y };   /* the one nearest the middle, not the middle: zoomed in close, that can be empty ground */
 }
 function ftGo() { const L = ftFights(), p = L.length ? ftSpot(L) : ftAt; ftHide(); if (p) centerOn(p.x, p.y, Math.max(cam.z, 1)); }
 function ftLead() { const L = ftFights(); if (L.length && ![...L, ...cmdFoes()].some((z) => !z.hold && ftInView(z.w))) ftGo(); }   /* Take command: the view goes to the zombies if none is in it */
@@ -10778,7 +10779,7 @@ function expFinish(recalled) {
    they gave by hand (the Armory never does), except a piece worn for what it does (a gas mask, a headlamp). A gun goes out only when the town can
    fill its magazine and still keep 8 rounds for every gun (the bag's own "low" line), so nobody trades a good axe for an empty rifle.
    A shooter stays a shooter: a gun or bow that works only makes way for a better gun or bow (an outpost needs one), and a bow, which never
-   runs out, only for a better bow. */
+   runs out, only for a better bow. A Lead Pipe stays in the bag: worn, it counts as nothing and is gone when it comes off (equip). */
 function bestGearPlan() {   /* [{ q, slot, id }]: what would change, nothing is touched */
   const inv = { ...(S.inv || {}) }, out = [], free = !!(S.testTown && S.testTown.freeAmmo);
   const who = S.sv.filter((q) => q.hp > 0 && !q.dummy && !['down', 'away'].includes(q.mode)).sort((a, b) => isFighter(b) - isFighter(a) || (b.l || 1) - (a.l || 1) || a.id - b.id);
@@ -10794,7 +10795,7 @@ function bestGearPlan() {   /* [{ q, slot, id }]: what would change, nothing is 
     for (let go = true, n = 0; go && n < 8; n++) { go = false;
       for (const q of who) { const cur = on.get(q); if (kept(q, cur)) continue;
         let best = null, bs = score(q, cur) + .01;
-        for (const id of Object.keys(inv)) { if (!(inv[id] > 0) || !ITEMS[id] || ITEMS[id].slot !== slot || (shoots(q, cur) && (!ITEMS[id].ranged || (isGun(id) && !isGun(cur) && !free)))) continue; const v = gearSco(q, ITEMS[id]); if (v > bs && loads(q, id, cur) && !others(q, id)) { bs = v; best = id; } }
+        for (const id of Object.keys(inv)) { if (!(inv[id] > 0) || id === 'pipe' || !ITEMS[id] || ITEMS[id].slot !== slot || (shoots(q, cur) && (!ITEMS[id].ranged || (isGun(id) && !isGun(cur) && !free)))) continue; const v = gearSco(q, ITEMS[id]); if (v > bs && loads(q, id, cur) && !others(q, id)) { bs = v; best = id; } }
         if (!best) continue; inv[best]--; if (cur && cur !== 'pipe') inv[cur] = (inv[cur] || 0) + 1;
         guns += isGun(best) - isGun(cur); pool += inGun(q, cur) - (isGun(best) ? ITEMS[best].mag : 0); on.set(q, best); go = true; } }
     for (const [q, id] of on) if (id !== has(q)) out.push({ q, slot, id });
