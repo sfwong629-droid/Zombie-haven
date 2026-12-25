@@ -2,7 +2,7 @@
 // Every question a faction asks, phone look, in a ready-made town, at three phone sizes:
 //  - no answer says how they or your people feel, no piece of a line has more than six words, the signs do not break a line, everything is inside the screen;
 //  - each answer is then given: the chat says how they feel (and how your people feel, when that changed) exactly when it did change, once, before OK; OK closes the chat.
-// Run: ZH_NOSERVER=1 node tools/qa/short_answers_check.js   (ONE=phone|phoneN|phoneL). Pictures: runs/ui_samples/answers_<size>_<question>.png
+// Run: ZH_NOSERVER=1 node tools/qa/short_answers_check.js   (ONE=phone|phoneN|phoneL)   (ASK=truth, ASK=story or question names for a part; parts can run side by side). Pictures: runs/ui_samples/answers_<size>_<question>.png
 const Q = require('./lib'), path = require('path'), out = path.join(__dirname, '../../runs/ui_samples');
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } else console.log('  ok   ' + m); };
 const ASK = { toll1: ['toll', 2, 60], green1: ['green', 3, 20], green2: ['green', 2, 20], green3: ['green', 2, 60], quar2: ['quar', 3, 20], quar2high: ['quar', 3, 20], quar3: ['quar', 2, 60], helix2: ['helix', 3, 0], helix3: ['helix', 2, 60], foundry1: ['foundry', 3, 0], foundry2: ['foundry', 3, 20], foundry3: ['foundry', 2, 60], foundry4: ['foundry', 2, -50], june: ['green', 4, 0], denny: ['green', 2, 20] };
@@ -38,7 +38,7 @@ async function size(b, [n, w, h]) {
       if ((k === 'toll1' && i === 1) || (k === 'helix2' && i === 1)) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(out, `answers_${n}_${k}_after.png`), timeout: 200000 }); }
       if (ended === 'ok') await p.evaluate(() => document.querySelector('.txOk').click()); await p.waitForTimeout(200);
 await shut(); } }
-  if (!process.env.ASK) { /* what an answer promises is true (the auditor, 25 Dec) */
+  if (!process.env.ASK || process.env.ASK === 'truth') { /* what an answer promises is true (the auditor, 25 Dec) */
     const txt = () => p.evaluate(() => [...document.querySelectorAll('.txRep .txO')].map((x) => [x.innerText.replace(/\s+/g, ' ').trim(), x.disabled]));
     const with_ = async (k, js) => { await shut(); await p.evaluate(js); await ask(k); const r = await txt(); await shut(); return r; };
     let r = await with_('quar2high', () => { for (const q of ZH.S.sv) { q.hp = q.max; q.wounded = false; } }); ok(!/treat/.test(r[0][0]), `${n} inspection, nobody hurt: ${r[0][0]}`);
