@@ -258,18 +258,18 @@ const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear
 const weekKey = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };   /* weeks start on Monday */
 const GOALS_DAILY = {
   kills:   { icon: '🧟', name: 'Clear the streets', desc: (n) => `Defeat ${n} zombies`, n: () => 12 + 4 * S.rank, now: () => S.kills || 0, reward: { mat: 6 } },
-  trays:   { icon: '🧺', name: 'Bring it in', desc: (n) => `Collect from production bubbles ${n} times`, n: () => 8, now: () => (S.stat || {}).trays || 0, reward: { food: 4, water: 4 } },
+  trays:   { icon: '🧺', name: 'Bring it in', desc: (n) => `Collect ${n} supply bubbles`, n: () => 8, now: () => (S.stat || {}).trays || 0, reward: { food: 4, water: 4 } },
   produce: { icon: '🌾', name: 'Stock up', desc: (n) => `Produce ${n} food and water`, n: () => 15 + 5 * S.rank, now: () => S.produced || 0, reward: { mat: 5 } },
-  build:   { icon: '🔨', name: 'Raise something', desc: () => 'Finish a building or an upgrade', n: () => 1, now: () => world.buildings.length + world.buildings.reduce((a, b) => a + (DEFS[b.type].tier || 1), 0), reward: { wood: 5, mat: 3 } },
-  exped:   { icon: '🧭', name: 'Head out', desc: () => 'Send out an expedition', n: () => 1, now: () => (S.stat || {}).exp || 0, reward: { cloth: 2, meds: .5 } },
-  saved:   { icon: '🩹', name: 'Nobody left behind', desc: () => 'Bring someone back from being down', n: () => 1, now: () => (S.stat || {}).saved || 0, reward: { meds: 1 } },
-  study:   { icon: '🔬', name: 'Learn something', desc: () => 'Finish a research topic', n: () => 1, now: () => Object.keys(RESEARCH).filter((k) => researched(k)).length, reward: { mat: 6 } },
+  build:   { icon: '🔨', name: 'Raise something', desc: () => 'Build or upgrade something', n: () => 1, now: () => world.buildings.length + world.buildings.reduce((a, b) => a + (DEFS[b.type].tier || 1), 0), reward: { wood: 5, mat: 3 } },
+  exped:   { icon: '🧭', name: 'Head out', desc: () => 'Send a squad out', n: () => 1, now: () => (S.stat || {}).exp || 0, reward: { cloth: 2, meds: .5 } },
+  saved:   { icon: '🩹', name: 'Nobody left behind', desc: () => 'Rescue someone', n: () => 1, now: () => (S.stat || {}).saved || 0, reward: { meds: 1 } },
+  study:   { icon: '🔬', name: 'Learn something', desc: () => 'Finish a research project', n: () => 1, now: () => Object.keys(RESEARCH).filter((k) => researched(k)).length, reward: { mat: 6 } },
 };
 const GOALS_WEEKLY = {
-  grow:    { icon: '👥', name: 'A growing Haven', desc: (n) => `Have ${n} people living in the Haven`, n: () => Math.min(NEW_MAX, popNow() + ((S.lvl || 1) < PACE_LVL ? 1 : 3)), now: () => popNow(), abs: true, reward: { mat: 20, food: 10, water: 10 } },
-  rank:    { icon: '🏡', name: 'Moving up', desc: () => 'Raise the Haven one level', n: () => 1, now: () => S.lvl || 1, reward: { mat: 25, wood: 10 } },
-  hunter:  { icon: '⚔', name: 'Hold the line', desc: (n) => `Defeat ${n} zombies this week`, n: () => 120 + 20 * S.rank, now: () => S.kills || 0, reward: { mat: 15, meds: 2 } },
-  builder: { icon: '🏗', name: 'Town planner', desc: (n) => `Finish ${n} buildings or upgrades`, n: () => 5, now: () => GOALS_DAILY.build.now(), reward: { mat: 15, wood: 15, stone: 8 } },
+  grow:    { icon: '👥', name: 'A growing Haven', desc: (n) => `${n} people in town`, n: () => Math.min(NEW_MAX, popNow() + ((S.lvl || 1) < PACE_LVL ? 1 : 3)), now: () => popNow(), abs: true, reward: { mat: 20, food: 10, water: 10 } },
+  rank:    { icon: '🏡', name: 'Moving up', desc: () => 'Gain one Haven level', n: () => 1, now: () => S.lvl || 1, reward: { mat: 25, wood: 10 } },
+  hunter:  { icon: '⚔', name: 'Hold the line', desc: (n) => `Defeat ${n} zombies`, n: () => 120 + 20 * S.rank, now: () => S.kills || 0, reward: { mat: 15, meds: 2 } },
+  builder: { icon: '🏗', name: 'Town planner', desc: (n) => `${n} buildings or upgrades`, n: () => 5, now: () => GOALS_DAILY.build.now(), reward: { mat: 15, wood: 15, stone: 8 } },
 };
 function seededPick(keys, k, seed) { let x = 0; for (const c of seed) x = (x * 31 + c.charCodeAt(0)) >>> 0; const a = keys.slice(), out = []; while (out.length < k && a.length) { x = (x * 1103515245 + 12345) >>> 0; out.push(a.splice(x % a.length, 1)[0]); } return out; }
 function makeGoal(set, id) { const g = set[id], n = g.n(); return { id, n, start: g.abs ? 0 : g.now(), done: false, claimed: false }; }
