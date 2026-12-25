@@ -333,11 +333,10 @@ Read with care: two towns each, and towns differ a lot from run to run. The dail
 
 | What the player did | Nights | Boss dead | Stores raided |
 |---|---|---|---|
-| Nothing | 12 | 2 | 1 |
-| Nothing, and everyone half hurt | 12 | 0 | 1 |
-| Got ready (traps, healing, posts), did not lead | 21 | 11 | 0 |
-| Led the fight, did not get ready | 12 | 10 | 0 |
-| Both | 12 | 12 | 0 |
+| Nothing | 21 | 0 | 6 |
+| Got ready (traps, healing, posts), did not lead | 21 | 12 | 4 |
+| Led the fight, did not get ready | 14 | 10 | 0 |
+| Both | 14 | 14 | 0 |
 
 Nobody died in any of them. People going down in a night: about 2 without leading, under 1 when the player leads. Before the change, getting ready alone killed him in 1 of 18.
 

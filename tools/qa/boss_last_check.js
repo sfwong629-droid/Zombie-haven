@@ -8,7 +8,7 @@ const Q = require('./lib');
   const r = await p.evaluate(() => { const S = ZH.S, out = {}; for (const q of S.sv) { q.max = q.hp = 99999; q.mode = 'away'; }
     const mobs = () => S.z.filter((z) => z.mob && z.hp > 0), boss = () => S.z.find((z) => z.type === 'boss' && z.hp > 0);
     const start = () => { S.z.length = 0; S.bossOn = null; S.vanguard = null; S.mobLeft = 0; S.calmUntil = 0; S.lvl = 8; S.day = 30; S.nextBoss = 30; S.hour = 21; S.nextRaid = 1e9; S.grace = 0; S.graceUntil = 0; ZH.eventSchedule(); };
-    const run = (n, h, stop) => { for (let i = 0; i < n && !stop(); i++) { ZH.step(20); S.hour = h; S.day = h < 12 ? 31 : 30; } };
+    const run = (n, h, stop) => { for (let i = 0; i < n && !stop(); i++) { for (const q of S.sv) { q.mode = 'away'; q.target = null; } ZH.step(20); S.hour = h; S.day = h < 12 ? 31 : 30; } };
     /* 1. a town that keeps killing */
     start(); out.mob = ZH.bossMob(); out.first = mobs().length + (S.col ? S.col.q : 0); out.boss0 = !!boss(); out.left0 = S.vanguard ? S.vanguard.left : -1;
     const z = boss(); let before = null; run(600, 21, () => { if (!z.held) before = S.vanguard.left; return z.held; }); out.held = !!z.held; out.gap = ZH.fenceGap(z.w); out.leftBefore = before;
