@@ -252,12 +252,14 @@ function campTake(b, s) { const H = S.sh; let room = campBag(H) - campBagLoad(H)
   for (const [k, n] of Object.entries(b.loot)) { const t = Math.min(n, room); if (t > 0) { H.loot[k] = (H.loot[k] || 0) + t; b.loot[k] = n - t; room -= t; got.push((RES_ICON[k] || k) + ' +' + t); } }
   (H.items ||= []).push(...b.items); got.push(...b.items.map((k) => '🎁 ' + ITEMS[k].name)); b.items = []; if (b.keys && b.keys.length) { (H.keys ||= []).push(...b.keys); got.push(...b.keys.map((k) => '🔑 ' + (SH_KEYS[k] || { name: k }).name)); b.keys = []; } const left = Object.values(b.loot).some((n) => n > 0) || !!(b.keys && b.keys.length); b.looted = !left;
   shFx(s.w, got.join('  ') || (left ? '🎒 Bags are full' : 'Nothing left'), '#ffe9b8'); if (left) say(`The squad can't carry any more (${campBagLoad(H)}/${campBag(H)}). Time to get out.`); SFX('reward'); shPanel(); }
+/* who the squad may fight without being told to. 3D.130: while the camp has not seen them they hold their fire, but defend themselves at arm's length */
+const campFair = (H, z, d0) => !((z.worker && !H.alarm) || z.passive || (z.tame && !z.angry) || (!H.alarm && d0 > 1.6));
 function campUnitAI(s, zs, live) {
   const H = S.sh; if (s.hp <= 0) { s.mode = 'down'; s.moving = false; s.loot = null; return; }
   if (s.reloadT > 0) { s.moving = false; if (--s.reloadT <= 0) reloadGun(s); return; }
   const w = weaponOf(s), reach = (w.ranged ? Math.min(4.5, rangeOf(s)) : .8) + (s.aimNext ? 1.5 : 0);
   if (s.mode === 'attack') { s.moving = false; if (--s.stateTicks > 0) return; const z = s.target;
-    if (z && z.hp > 0 && campDist(s, z) <= reach + .3) { const cr = !!s.critNext || !!s.aimNext; let dm = shUnitDmg(s, z.bld ? { type: 'bld' } : z) * (cr ? 3 : 1); if (cr) { s.critNext = false; s.aimNext = false; shFx({ x: z.w.x, y: z.w.y - .4 }, 'CRIT!', '#ffd56b'); } else s.crit = Math.min(100, (s.crit || 0) + 14);
+    if (z && z.hp > 0 && campDist(s, z) <= (s.shPost && !z.bld ? shReachTo(s, z, reach) : reach) + .3) { const cr = !!s.critNext || !!s.aimNext; let dm = shUnitDmg(s, z.bld ? { type: 'bld' } : z) * (cr ? 3 : 1); if (cr) { s.critNext = false; s.aimNext = false; shFx({ x: z.w.x, y: z.w.y - .4 }, 'CRIT!', '#ffd56b'); } else s.crit = Math.min(100, (s.crit || 0) + 14);
       if (z.bld) dm = Math.max(1, Math.round(dm * .35 * (['Mechanic', 'Engineer'].includes(s.job) ? 2 : 1)));
       z.hp -= dm; z.hitT = 9; SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : z.bld ? '#ffe9b8' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, bow: w.kind === 'bow' });
       if (w.ranged && usesAmmo(w)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
@@ -269,12 +271,15 @@ function campUnitAI(s, zs, live) {
       if (campDist(s, b) > .95) { s.mode = 'walk'; s.target = null; if (!shGo(s, s.lootAt || (s.lootAt = campSpot(b, s)), .024, 'u') && !s.path && campDist(s, b) > .95) { s.loot = null; say(`${s.name} can't get to the ${b.name}.`); } return; }
       s.mode = 'fix'; s.moving = false; s.faceW = b.w; s.lootT = (s.lootT || 0) + 1; b.prog = s.lootT / 150; if (s.lootT >= 150) { campTake(b, s); b.prog = 0; s.loot = null; s.lootT = 0; s.mode = 'free'; } return; } }
   if (s.moveTo) { s.mode = 'walk'; s.target = null; if (shGo(s, s.moveTo, .024, 'u')) { s.moveTo = null; s.mode = 'free'; } else shJam(s); return; }
+  if (s.shPost) return shHoldAI(s, zs, reach);   /* 25 Dec: sent to hold a spot */
   if (s.order && s.order.hp <= 0) s.order = null;
   const st = s.stance || 'attack', hurt = s.hp < s.max * .3;
   if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.exit, .026, 'u'); return; }
-  let t = s.order && !s.order.bld ? s.order : null;
-  if (!t) { let bd = st === 'hold' ? reach + .2 : w.ranged ? Math.max(reach, 3) : 3.2; for (const z of zs) { if ((z.worker && !H.alarm) || z.passive || (z.tame && !z.angry)) continue; const d0 = dist(s.w, z.w); if (!H.alarm && d0 > 1.6) continue;   /* 3D.130 while the camp has not seen them the squad holds its fire (the riflemen used to open up on the gate guards at once, so no raid was ever quiet); it still defends itself at arm's length and attacks whoever you point at */ if (d0 < bd) { bd = d0; t = z; } } }
+  let t = s.order && !s.order.bld ? s.order : null; if (!t && !s.order && H.focus && H.alarm) t = shBossUp(H);
+  if (!t) { let bd = st === 'hold' ? reach + .2 : w.ranged ? Math.max(reach, 3) : 3.2; for (const z of zs) { const d0 = dist(s.w, z.w); if (!campFair(H, z, d0)) continue;   /* 3D.130 while the camp has not seen them the squad holds its fire (the riflemen used to open up on the gate guards at once, so no raid was ever quiet); it still defends itself at arm's length and attacks whoever you point at */ if (d0 < bd) { bd = d0; t = z; } } }
   if (!t && s.order && s.order.bld) t = s.order;
+  if (!t && H.alarm && st !== 'hold') { let bd = 1e9; for (const q of live) { if (q === s || dist(q.w, s.w) > 6) continue; for (const z of zs) { if (z.target !== q || z.post || !campFair(H, z, 0) || !['zattack', 'zrecover'].includes(z.mode)) continue; const d0 = dist(z.w, s.w); if (d0 < bd) { bd = d0; t = z; } } } if (t && !s.helpT) { s.helpT = 1; shFx(s.w, '❗ Helps out', '#ffe9b8'); } }   /* 25 Dec (review: "a teammate 4 tiles away was being hit and nobody moved"): somebody with nothing to do goes to help, as in a stronghold */
+  if (!t) s.helpT = 0;
   s.target = t;
   if (t) { const d0 = campDist(s, t); if (d0 > reach) { if (st === 'hold' && !s.order) { s.mode = 'free'; s.moving = false; return; } s.mode = 'chase'; if (t.bld) { if (!s.spotFor || s.spotFor !== t) { s.spotFor = t; s.spotAt = campSpot(t, s); } if (!w.ranged || d0 > reach) shGo(s, s.spotAt, .022, 'u'); } else shGo(s, t.w, .02, 'u'); } else { s.mode = 'attack'; s.stateTicks = 14; s.moving = false; s.faceW = { ...t.w }; } return; }
   s.mode = 'free'; s.moving = false; }
