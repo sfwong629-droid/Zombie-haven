@@ -71,8 +71,8 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
   if (m3 < 3) fail('with nobody picked, the squad should gather in the ring while the hold runs: ' + m3); else ok(`with nobody picked, ${m3} of 6 walk back into the ring`);
   /* 5 help a teammate */
   await start('clinic', 6, 4, { quiet: true }, true);
-  const h5 = await p.evaluate(() => { const H = ZH.S.sh; for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; for (const z of H.zs) { z.hp = 0; } const [bq, a, c, d] = H.units; a.w = ZH.shWorld(8, 6.5); bq.w = ZH.shWorld(12, 6.5); c.w = ZH.shWorld(1, 12); d.w = ZH.shWorld(2, 12.5);
-    const z = { type: 'walker', room: 'hall', w: ZH.shWorld(8.6, 6.5), hp: 5000, max: 5000, atk: 1, spd: .001, mode: 'idle', stateTicks: 0, target: a, moving: false, phase: 0 }; H.zs.push(z); const d0 = Math.hypot(bq.w.x - z.w.x, bq.w.y - z.w.y);
+  const h5 = await p.evaluate(() => { const H = ZH.S.sh; for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; for (const z of H.zs) { z.hp = 0; } const [bq, a, c, d] = H.units; a.w = ZH.shWorld(8, 5.5); bq.w = ZH.shWorld(12, 5.5); c.w = ZH.shWorld(1, 12); d.w = ZH.shWorld(2, 12.5);
+    const z = { type: 'walker', room: 'hall', w: ZH.shWorld(8.6, 5.5), hp: 5000, max: 5000, atk: 1, spd: .001, mode: 'idle', stateTicks: 0, target: a, moving: false, phase: 0 }; H.zs.push(z); const d0 = Math.hypot(bq.w.x - z.w.x, bq.w.y - z.w.y);
     for (let i = 0; i < 60 * 6; i++) ZH.step(1); return { d0: +d0.toFixed(2), d1: +Math.hypot(bq.w.x - z.w.x, bq.w.y - z.w.y).toFixed(2), hit: z.hp < 5000, far: Math.round(Math.hypot(c.w.x - z.w.x, c.w.y - z.w.y)) }; });
   if (!(h5.d1 < 1.5 && h5.hit)) fail('an idle teammate 4 tiles off should come and help ' + JSON.stringify(h5)); else ok('a teammate under attack: the idle one 4 tiles away comes and fights ' + JSON.stringify(h5));
   /* 6 a move order with no way through */
@@ -105,4 +105,4 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
     await st2('clinic', 6, 4, { quiet: true }, true); await pp.evaluate(() => { const H = ZH.S.sh, kc = H.things.find((q) => q.k === 'keycard'); kc.done = true; ZH.SH_FX.card(H, kc); const bz = H.zs.find((z) => z.boss); for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; H.units.forEach((u, j) => { u.w = { x: bz.w.x - 1.2 - (j % 2) * .6, y: bz.w.y + (j >> 1) * .6 }; }); bz.hp = 0; H.free = true; H.cx = bz.w.x; H.cy = bz.w.y + 1.6; H.cz = 2.4; });
     await pp.waitForTimeout(1500); await Q.shot(pp, path.join(OUT, 'play-clinic-done.png')); await pp.close(); ok('pictures in ' + OUT); }
   console.log(bad ? `FAILED (${bad})` : 'ok: the playtest fixes work in the Stronghold test, and the real game is unchanged'); await b.close(); process.exit(bad ? 1 : 0); })();
-const FP_BASE = 'clinicA:1bpl674 clinicP:nfvhyg prisonA:sg0aiv prisonP:1s63pky lab7A:oynaaf lab7P:gmfkop recordsA:cl1kwm recordsP:i10z32 mastA:c7c0ll mastP:s51zem';   /* ZH_FP=1 at a0edecee (3D.590, the build before these fixes went in) */
+const FP_BASE = 'clinicA:lzwe5k clinicP:13l96n4 prisonA:sg0aiv prisonP:2spc3f lab7A:oynaaf lab7P:yj9k5q recordsA:cl1kwm recordsP:i10z32 mastA:c7c0ll mastP:itvij8';   /* 25 Dec, joined with 3D.685: every place but the Clinic (its new layout) gives 3D.685's own print */

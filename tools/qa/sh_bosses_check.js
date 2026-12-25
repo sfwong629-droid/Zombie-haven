@@ -12,9 +12,9 @@ const OUT = process.argv[2] || path.join(__dirname, '..', '..', 'runs', 'strongh
 let bad = 0; const fail = (m) => { console.log('FAIL:', m); bad++; }, ok = (m) => console.log('ok:', m);
 const done = (p) => p.evaluate(() => { for (const q of document.querySelectorAll('#eventModal button')) if (/^done$/i.test(q.textContent.trim())) q.click(); });
 /* run the auto squad until the visit ends, giving the orders a player must give (the probe's way) */
-const autoRun = (p) => p.evaluate(() => { const H = ZH.S.sh, orders = H.plan.botOrders || []; for (let i = 0; i < 60 * 60 * 9 && ZH.S.sh === H && H.phase !== 'done'; i += 60) { ZH.step(60); if (ZH.S.sh !== H) break;
+const autoRun = (p) => p.evaluate(async () => { const H = ZH.S.sh, orders = H.plan.botOrders || []; for (let i = 0; i < 60 * 60 * 9 && ZH.S.sh === H && H.phase !== 'done'; i += 60) { ZH.step(60); if (ZH.S.sh !== H) break;
     for (const s of H.units) if (s.hp > 0 && s.use == null && s.carry == null && !s.moveTo) { const ti = H.things.findIndex((t) => (t.use || t.carry) && !t.done && t.carried == null && !t.delivered && orders.includes(t.task) && !H.units.some((u) => u.use === H.things.indexOf(t)) && (!t.need || H.things.filter((q) => q.task === t.need).every((q) => q.done))); if (ti >= 0 && (i / 60) % 7 === 0) { s.use = ti; break; } } }
-  const txt = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' | '); return { won: /PRACTICE: CLEARED/.test(txt), secs: Math.round(H.t / 60), bossDown: !!H.bossDown, tasks: H.tasks.map((T) => T.label + (T.done ? ' ✓' : ' ✗')).join('; ') }; });
+  await window.__card(); const txt = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' | '); return { won: /PRACTICE: CLEARED/.test(txt), secs: Math.round(H.t / 60), bossDown: !!H.bossDown, tasks: H.tasks.map((T) => T.label + (T.done ? ' ✓' : ' ✗')).join('; ') }; });
 
 (async () => { const b = await Q.launch();
   /* ---------- the Stronghold test ---------- */
@@ -63,15 +63,15 @@ const autoRun = (p) => p.evaluate(() => { const H = ZH.S.sh, orders = H.plan.bot
   else ok(`mast: ${mast.name} (big ${mast.big}) is not there at the start and comes up the path with the last wave (at ${mast.lastAt} s of the hold)`);
   if (mast.reach == null || mast.room !== 'path' + (mast.m - 1)) fail('mast: the Ringleader should come up the last bend of the path and walk to the shed door ' + JSON.stringify(mast)); else ok(`mast: he comes up the last bend and walks to the shed door by himself (${mast.d0.toFixed(1)} tiles away, there in ${mast.reach} s)`);
   if (!mast.holdDoneWhileUp || mast.endedWhileUp) fail('mast: a held minute with the Ringleader up should not end the visit ' + JSON.stringify(mast)); else ok('mast: the minute is held but the visit goes on while the Ringleader stands (tasks: ' + mast.tasks.join('; ') + ')');
-  const kill = await p.evaluate(() => { const H = ZH.S.sh; const z = H.zs.find((q) => q.boss); z.hp = 0; ZH.step(60); const txt = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' | '); return { won: /PRACTICE: CLEARED/.test(txt), ended: ZH.S.sh !== H }; });
+  const kill = await p.evaluate(async () => { const H = ZH.S.sh; const z = H.zs.find((q) => q.boss); z.hp = 0; ZH.step(60); await window.__card(); const txt = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' | '); return { won: /PRACTICE: CLEARED/.test(txt), ended: ZH.S.sh !== H }; });
   if (!kill.won) fail('mast: putting the Ringleader down after the minute should win ' + JSON.stringify(kill)); else ok('mast: once he is down, the hold is won');
   await done(p); await Q.clearCards(p);
   // the shed: left alone at the door he smashes it and the visit is lost
   r = await Q.practice(p, 'mast', 19, 6, true); await p.waitForTimeout(400); await Q.clearCards(p);
-  const shed = await p.evaluate(() => { const H = ZH.S.sh, P = H.plan, lw = P.waves[P.waves.length - 1], ti = H.things.findIndex((t) => t.task === 'line'); for (const z of H.zs) z.hp = 0; P.waves.forEach((w) => { if (w !== lw) w.sent = true; }); H.things[ti].done = true; H.hold = { on: true, thing: ti, p: lw.onHold };
+  const shed = await p.evaluate(async () => { const H = ZH.S.sh, P = H.plan, lw = P.waves[P.waves.length - 1], ti = H.things.findIndex((t) => t.task === 'line'); for (const z of H.zs) z.hp = 0; P.waves.forEach((w) => { if (w !== lw) w.sent = true; }); H.things[ti].done = true; H.hold = { on: true, thing: ti, p: lw.onHold };
     ZH.step(30); const z = H.zs.find((q) => q.boss); for (const q of H.zs) if (!q.boss) q.hp = 0; z.w = { ...ZH.shShedSpot(H) }; for (const u of H.units) u.w = ZH.shWorld(1.5, P.H - 2); const hp0 = H.shed.hp; let t = 0;
     for (; t < 60 * 90 && ZH.S.sh === H && H.phase !== 'done'; t += 30) { ZH.step(30); for (const u of H.units) u.w = ZH.shWorld(1.5, P.H - 2); }
-    const txt = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' | '); return { hp0, hp: H.shed.hp, secs: Math.round(t / 60), lost: /PRACTICE OVER/.test(txt) }; });
+    await window.__card(); const txt = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' | '); return { hp0, hp: H.shed.hp, secs: Math.round(t / 60), lost: /PRACTICE OVER/.test(txt) }; });
   if (!(shed.hp <= 0) || !shed.lost) fail('mast: the Ringleader left at the shed should break it and lose the visit ' + JSON.stringify(shed)); else ok(`mast: left alone at the door he breaks the shed (${shed.hp0} health) in ${shed.secs} s and the visit is lost`);
   await done(p); await Q.clearCards(p);
   // 3. a strong squad left to itself finishes both

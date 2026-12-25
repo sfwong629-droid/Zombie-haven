@@ -5236,7 +5236,7 @@ function fxRot(tx, ty) {   /* the Rotbomb: a wet burst of rot and gas */
   fxAdd({ x, y: y + .03, z, flat: 1, c: FXC.splat, w: R * 1.7, life: 40, col: [.34, .3, .1], a: .8, inn: .004, out: .7 }); fxAdd({ x: p.x, y: p.y, z: p.z, c: FXC.glow, w: R * 1.8, life: .12, col: [.95, 1, .6], a: .8, add: .7, over: 1 });
   fxAdd({ x: p.x, y: p.y, z: p.z, c: FXC.burst, w: R * .9, w1: R * 1.6, life: .11, col: [.93, 1, .62], add: .3, out: .5, over: 1 });
   for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283 + fr(-.3, .3), v = R * fr(.9, 2.3); fxAdd({ x: p.x, y: p.y - .1, z: p.z, vx: Math.cos(a) * v, vy: fr(0, .7), vz: Math.sin(a) * v, dr: 3, c: i % 2, w: R * .22, w1: R * fr(.45, .75), life: fr(.6, 1.25), col: i % 3 ? [.6, .6, .3] : [.7, .58, .32], a: .5, inn: .03, out: .15, vr: fr(-.8, .8), soft: .35 }); }
-  for (let i = 0; i < 22; i++) { const a = fr(0, 6.28), v = R * fr(.6, 2); fxAdd({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * v, vy: fr(2, 5.5), vz: Math.sin(a) * v, g: 11, c: i % 3 ? FXC.drop : FXC.chunk, w: i % 3 ? fr(.14, .3) : fr(.16, .32), as: i % 3 ? .7 : 1, life: fr(.5, .9), col: i % 3 ? (i % 2 ? [.6, .66, .2] : BLOOD_C) : [.5, .17, .13], st: i % 3 ? 1 : 0, vr: fr(-8, 8), floor: y }); }
+  for (let i = 0; i < 22; i++) { const a = fr(0, 6.28), v = R * fr(.6, 2); fxAdd({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * v, vy: fr(2, 5.5), vz: Math.sin(a) * v, g: 11, c: i % 3 ? FXC.drop : FXC.chunk, w: i % 3 ? fr(.14, .3) : fr(.16, .32), as: i % 3 ? .7 : 1, life: fr(.5, .9), col: i % 3 ? (i % 2 || !bloodOn ? [.6, .66, .2] : BLOOD_C) : bloodOn ? [.5, .17, .13] : [.4, .4, .16], st: i % 3 ? 1 : 0, vr: fr(-8, 8), floor: y }); }
 }
 function fxSpit(g) {   /* a glob of spit, or the Thrower's rock, on its way */
   const a = shotPt(g.a, .85), b = shotPt(g.b, .55), dur = g.dur / 60, rock = !!g.rock, arc = Math.min(.9, a.distanceTo(b) * .14), C = rock ? [.6, .55, .5] : [.56, .68, .24];
@@ -5287,7 +5287,7 @@ function syncFx(dt) {
   fxGeo.instanceCount = n; if (n) for (const a of ['iP', 'iS', 'iC', 'iX']) { const t = fxGeo.attributes[a]; t.clearUpdateRanges && t.clearUpdateRanges(); t.addUpdateRange && t.addUpdateRange(0, n * 4); t.needsUpdate = true; }
   const nt = Math.max(0, Math.min(1, glowNow)); fxMat.uniforms.uAmb.value.set(1 - .56 * nt, 1 - .52 * nt, 1 - .36 * nt);
 }
-function drawFx(dep) { if (!fxGeo.instanceCount) return; const u = fxMat.uniforms; u.uDep.value = dep ? 1 : 0; u.tDep.value = dep || null; renderer.getDrawingBufferSize(_db); u.uPx.value.set(1 / _db.x, 1 / _db.y); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(fxScene, cam); renderer.autoClear = ac; }
+function drawFx(dep) { if (!fxGeo.instanceCount) return; const u = fxMat.uniforms; u.uDep.value = dep ? 1 : 0; u.tDep.value = dep || null; fxMat.depthTest = !dep;   /* outlines off: no depth picture to read, so the screen's own depth hides what is behind a roof or a tree */ renderer.getDrawingBufferSize(_db); u.uPx.value.set(1 / _db.x, 1 / _db.y); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(fxScene, cam); renderer.autoClear = ac; }
 window.ZFX = { rot: fxRot, spit: fxSpit, level: fxLevel, clear: () => { fxF.length = fxL.length = fxE.length = 0; }, n: () => fxGeo.instanceCount };
 // ---------------------------------------------------------------- portraits (V3D.12): the People page's chest-up shots
 // rendered from the real 3D survivor in their outfit, weapon and armour (cached per look)
