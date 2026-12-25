@@ -188,7 +188,7 @@ const pickSv = (f = () => true) => { const c = S.sv.filter((q) => q.hp > 0 && ![
    choose('toll', 'pay') keeps the last answer, the first answer, the day and level, how often, and the last twelve answers. */
 function choose(k, a) { const C = S.ch || (S.ch = {}), c = C[k] || (C[k] = { n: 0, log: [] }); c.a = a; c.day = S.day; c.lvl = S.lvl || 1; c.n++; if (!c.first) c.first = a; c.log.push([S.day, a]); if (c.log.length > 12) c.log.shift(); return c; }
 function chose(k) { return ((S.ch || {})[k] || {}).a || null; }
-function tollChose(a) { const c = choose('toll', a); if (c.n === 1) storyLater('tollAfter', 1); }
+function tollChose(a) { s2TollDone(); const c = choose('toll', a); if (c.n === 1) storyLater('tollAfter', 1); }
 function vossChose(a, q) { const c = choose('voss', a); if (c.n === 1) { c.who = q && q.name; storyLater('vossAfter', 1); } }
 function choseN(k, a) { return (((S.ch || {})[k] || {}).log || []).filter((x) => !a || x[1] === a).length; }
 const storyLater = (id, days) => { S.storyQ = S.storyQ || []; S.storyQ.push({ id, day: S.day + days }); };

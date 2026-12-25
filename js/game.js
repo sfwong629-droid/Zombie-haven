@@ -8248,7 +8248,7 @@ const pickSv = (f = () => true) => { const c = S.sv.filter((q) => q.hp > 0 && ![
    choose('toll', 'pay') keeps the last answer, the first answer, the day and level, how often, and the last twelve answers. */
 function choose(k, a) { const C = S.ch || (S.ch = {}), c = C[k] || (C[k] = { n: 0, log: [] }); c.a = a; c.day = S.day; c.lvl = S.lvl || 1; c.n++; if (!c.first) c.first = a; c.log.push([S.day, a]); if (c.log.length > 12) c.log.shift(); return c; }
 function chose(k) { return ((S.ch || {})[k] || {}).a || null; }
-function tollChose(a) { const c = choose('toll', a); if (c.n === 1) storyLater('tollAfter', 1); }
+function tollChose(a) { s2TollDone(); const c = choose('toll', a); if (c.n === 1) storyLater('tollAfter', 1); }
 function vossChose(a, q) { const c = choose('voss', a); if (c.n === 1) { c.who = q && q.name; storyLater('vossAfter', 1); } }
 function choseN(k, a) { return (((S.ch || {})[k] || {}).log || []).filter((x) => !a || x[1] === a).length; }
 const storyLater = (id, days) => { S.storyQ = S.storyQ || []; S.storyQ.push({ id, day: S.day + days }); };
@@ -9169,8 +9169,8 @@ const DEEDS = () => ({
   8: [own(`Build the ${DEFS.hq3.name}`, `Upgrade the ${DEFS.hq2.name}`, () => (hqTier() >= 3 ? 1 : 0)), cnt('research', 'Finish 2 research projects', 'At the Workshop', 2), dTrip('military', 'Search the Checkpoint'), dEvent('caravan'), cnt('craft', 'Make 3 items or tools', 'At the Workshop', 3), fight(dBoss('Stand through a boss night', '', 'boss'))],
   9: [dEvent('festival', '12 people, mood 60'), dBuild('generator'), dTrip('lumberyard', 'Search the Lumber Yard'), dTrip('gasstation', 'Search the Gas Station'), cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), fight(cnt('sh', 'Win a stronghold', 'From Explore', 1, 'explore'))],
   10: [own('Arm 6 people', 'A weapon and armour each', () => S.sv.filter((q) => q.eq && q.eq.weapon && q.eq.armor).length, 6, 'people'), cnt('trip:highAll', 'A high-risk trip, all home', 'Everyone comes back', 1, 'explore'), dTrain(10), cnt('gB', 'Get a B in the Haven Review', 'Once a week'), own('Train a Hybrid', 'Level 10 in two jobs', () => Math.max(dcN('hyb'), hybsUsed()), 1, 'people'), fight(own('Clear Blackgate Prison', 'From Explore', () => ((S.shCleared || {}).prison ? 1 : 0), 1, 'explore'))],
-  11: [dBuild('hospital'), own('Restore a vehicle', 'Found on trips. Needs a Garage', () => ['pickup', 'van'].filter((k) => { const v = vehOf(k); return v && !v.waiting && !(v.restoring > 0); }).length, 1, 'explore'), dTrip('quarrysite', 'Search the Old Quarry'), dEvent('bonfire'), cnt('trade', 'Trade on 2 visits', 'Any deal with the trader', 2), fight(dBoss('A boss night, the walls hold', '', 'bossWall0')), s2HollowDeed()],
-  12: [own('Power 3 buildings', 'All running at once', powerN, 3, 'build'), cnt('master', 'Master a job', 'Level 10 and all the practice', 1, 'people'), dEvent('sports'), dTrip('warehouse', 'Search the Warehouse District'), cnt('craft', 'Make 4 items or tools', 'At the Workshop', 4), fight(own('Beat a faction leader', 'In their camp or at your gate', beatenN, 1, 'explore'))],
+  11: [dBuild('hospital'), own('Restore a vehicle', 'Found on trips. Needs a Garage', () => ['pickup', 'van'].filter((k) => { const v = vehOf(k); return v && !v.waiting && !(v.restoring > 0); }).length, 1, 'explore'), dTrip('quarrysite', 'Search the Old Quarry'), dEvent('bonfire'), cnt('trade', 'Trade on 2 visits', 'Any deal with the trader', 2), fight(dBoss('A boss night, the walls hold', '', 'bossWall0'))],
+  12: [own('Power 3 buildings', 'All running at once', powerN, 3, 'build'), cnt('master', 'Master a job', 'Level 10 and all the practice', 1, 'people'), dEvent('sports'), dTrip('warehouse', 'Search the Warehouse District'), cnt('craft', 'Make 4 items or tools', 'At the Workshop', 4), fight(own('Beat a faction leader', 'In their camp or at your gate', beatenN, 1, 'explore')), s2HollowDeed()],
   13: [cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), dBuild('ammofactory', 'Build an Ammo Factory'), cnt('ev', 'Hold 3 events', 'One a day', 3, 'events'), dTrip('pharmacy', 'Search the Pharmacy'), fight(dDay('', 'dh')), fight(dNem())],
   14: [cnt('trip:medium', 'Finish 3 hard trips', 'Medium or high risk', 3, 'explore'), dBuild('greenhouse'), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dMade(300), fight(dBoss('A boss night, nobody down', '', 'bossDown0'))],
   15: [own('Make an ally', 'A faction that trusts you', () => facN((F) => F.ally)), cnt('trip', 'Finish 4 trips', 'Any place', 4, 'explore'), cnt('trip:highAll', '2 high-risk trips, all home', 'Everyone comes back', 2, 'explore'), dStore(60), fight(dBoss('Lead a boss night', 'Use Take command', 'bossLead'))],
@@ -10035,7 +10035,7 @@ function applySave(raw, legacy, prev) {
 /* ---- the Hollow: one deed. At the chapel: prisoners freed, the larder taken or the Shepherd down. Or one of their nights with nobody down ---- */
 const S2_LARDER = ['storage', 'canteen'];
 const s2HollowS = () => (slFac0('hollow') || (fac('hollow').goneUntil || 0) > S.day ? 'Raid their chapel, or hold their night with nobody down' : 'They have not found you yet');
-const s2HollowDeed = () => cnt('hollow', 'Stand up to the Hollow', s2HollowS, 1, 'explore');
+const s2HollowDeed = () => fight(cnt('hollow', 'Stand up to the Hollow', s2HollowS, 1, 'explore'));   /* in the list a level 11 town works on (DEEDS()[12]): the Hollow find a town at level 11 */
 function s2Raid(H, won, fled) {   /* from shEnd: what the squad did at the chapel */
   if (!H || H.raid !== 'hollow' || H.practice || !(won || fled)) return;
   const larder = (H.blds || []).some((b) => S2_LARDER.includes(b.type) && b.looted && !b.wasRuin && !b.fence), freed = (H.blds || []).some((b) => b.type === 'kennel' && b.pris > 0 && b.looted);
@@ -10043,7 +10043,7 @@ function s2Raid(H, won, fled) {   /* from shEnd: what the squad did at the chape
 }
 function s2Night(C) {   /* each hour: a night the Shepherd walked in, and nobody went down or died before he left */
   const F = (S.fac || {}).hollow, n = dcN('down') + dcN('die');
-  if (F && F.shepOn) { if (C.hn == null) C.hn = n; } else if (C.hn != null) { if (n === C.hn && S.hour >= 6 && S.hour < 20 && S.sv.some((q) => q.hp > 0)) deed('hollow'); delete C.hn; }
+  if (F && F.shepOn) { if (C.hn == null) C.hn = n; } else if (C.hn != null && S.hour >= 6 && S.hour < 20) { if (n === C.hn && S.sv.some((q) => q.hp > 0)) deed('hollow'); delete C.hn; }   /* judged in the morning, also when he was killed in the night */
 }
 /* ---- Hollis: Marcus asks, goes, calls from the cellar, and asks once ---- */
 const S2_HOLLIS = 'They trust me. Do I tell them what I was bringing them all those years?', S2_SLOW = .85, S2_FOUR = 4, S2_NINE = 9;
@@ -10062,30 +10062,32 @@ function s2Hollis(C) {   /* each hour: his call once he is there, then his quest
 }
 SL_ASK.hollis = () => ({ who: 'Marcus', sub: 'From Hollis, to you', lines: [['Marcus', S2_HOLLIS]], opts: [
   { id: 'tell', label: 'Tell them', gain: newRoom() >= S2_FOUR ? 'Four new people join now' : 'Four new people join, as you have beds for them', lose: 'The other five shut the hatch and are lost', fn: () => { S.sc.holJoin = S2_FOUR; s2Join(S.sc); } },
-  { id: 'quiet', label: 'Say nothing yet', gain: 'All nine survive', lose: 'No new hands for nine levels. Marcus works slower', fn: () => {} }] });
+  { id: 'quiet', label: 'Say nothing yet', gain: 'All nine survive', lose: 'No new hands for nine levels. Marcus works slower', fn: () => { S.sc.holAt = S2_WAIT(); S.sc.holDay = S.day + 30; } }] });
 const S2_JOBS = ['Farmer', 'Scavenger', 'Engineer', 'Medic', 'Farmer', 'Scavenger', 'Guard', 'Farmer', 'Engineer'];
 function s2Join(C) {   /* the people of Hollis come as there are beds for them */
   let n = 0; while (C.holJoin > 0 && newRoom() > 0) { const q = newcomer(S2_JOBS[(C.holJoin - 1) % S2_JOBS.length], 2); if (!q) break; q.from = 'Hollis'; C.holJoin--; n++; }
   if (!(C.holJoin > 0)) delete C.holJoin;
   if (n) { logEvent(`${n === 1 ? 'One more' : n} from Hollis joined the Haven.`, 'important'); news('town', `${n} from Hollis ${n === 1 ? 'has' : 'have'} joined`, 'They came down the road from the co-op cellar.'); }
 }
-const s2Slow = (q) => (chose('hollis') === 'quiet' && !S.won && q && q.name.split(' ')[0] === 'Marcus' ? S2_SLOW : 1);   /* it weighs on him (slSlow) */
+const S2_WAIT = () => ((S.lvl || 1) >= 20 ? 99 : Math.min(20, (S.lvl || 1) + 9));   /* nine levels on, or the last level. A town that has won and will not level again waits 30 days (holDay) */
+const s2Slow = (q) => (S.sc && S.sc.holAt && q && q.name.split(' ')[0] === 'Marcus' ? S2_SLOW : 1);   /* it weighs on him (slSlow) */
 /* ---- the buyer: Sunnyside's man at the gate. Only a town that holds the army's contract is asked ---- */
 const S2_PAY = { mat: 80, meds: 6, fuel: 4 }, S2_PRICE = 1.25, S2_DAYS = 14;
 const s2Paper = () => !!fileStore().p['deals.0'];
-slScene('buyer', [11, 13], () => s2Paper() && slDay(9, 17) && S.day !== S.nextBoss, [], { end: () => slAsk('buyer') });
+slScene('buyer', [11, 20], () => s2Paper() && slDay(9, 17) && S.day !== S.nextBoss, [], { end: () => slAsk('buyer') });
 const s2TollOn = () => { const F = (S.fac || {}).toll; return !!(F && F.met && facOk('toll') && !F.ally); }, s2SearchOn = () => { const F = (S.fac || {}).quar; return !!(F && F.met && facOk('quar') && !F.ally); };
 SL_ASK.buyer = () => ({ who: hvBy('Marcus'), sub: 'At the gate, to you', lines: [['Penhallow', "A small matter! Some company property seems to have ended up with you. Films, paperwork. We'd so like it back ☀️"], ['The buyer', "Company papers and company films only. Your family letters are your own. Here's our offer, in writing."], [hvBy('Marcus'), "That's more scrap than we've seen in a year. Your call."]], opts: [
   { id: 'refuse', label: 'Refuse', gain: 'You keep them all', lose: 'Sunnyside squeezes you: prices up' + (s2TollOn() ? ', the toll doubled' : '') + (s2SearchOn() ? ', a search' : ''), fn: () => { const C = S.sc; C.sq = S.day + S2_DAYS; if (s2TollOn()) C.sqToll = 1; if (s2SearchOn()) C.sqSearch = S.day + 3; } },
   { id: 'sell', label: 'Sell', gain: `${S2_PAY.mat} scrap, ${S2_PAY.meds} medicine, ${S2_PAY.fuel} fuel. Sunnyside leaves you alone`, lose: "The army's contract and the films are gone", fn: () => { const P = fileStore().p; for (const id of Object.keys(P)) if (id.split('.')[0] === 'deals') delete P[id]; S.sc.sold = S.day; S.mat += S2_PAY.mat; flow('mat', 'Papers sold', S2_PAY.mat); addLoot({ meds: S2_PAY.meds, fuel: S2_PAY.fuel }, 'The buyer'); } }] });
 const s2Price = () => (S.sc && S.sc.sq > S.day ? S2_PRICE : 1);   /* priced (11-town.js): a trader's prices, up by a quarter for two weeks */
-function s2Toll() { const C = S.sc; if (!C || !C.sqToll) return 1; delete C.sqToll; return 2; }   /* toll1: the next toll, once */
+const s2Toll = () => (S.sc && S.sc.sqToll ? 2 : 1);   /* toll1: the next toll, once; used up when it is answered (tollChose) */
+function s2TollDone() { if (S.sc) delete S.sc.sqToll; }
 function s2Search(C) {   /* three days after the refusal, at 10:00: the army goes through the shelves, on Sunnyside's word. Nothing is taken */
   if (!C.sqSearch || S.day < C.sqSearch || S.hour < 10 || fightNear()) return; delete C.sqSearch; if (!s2SearchOn()) return;
   facText('quar', ['Document inspection. Stand aside.'], { more: 'They went through every shelf and took nothing. The town is rattled.' }); for (const q of S.sv) moodAdd(q, -3, 'the search');
 }
 const s2Sold = () => chose('buyer') === 'sell';   /* the break-in does not come to a town that sold */
-function s2Hour() { const C = scStore(); s2Night(C); s2Hollis(C); if (C.holJoin > 0) s2Join(C); s2Search(C); if (chose('hollis') === 'quiet' && S.won && !C.hol9) { C.hol9 = S.day; C.holJoin = S2_NINE; } }
+function s2Hour() { const C = scStore(); s2Night(C); s2Hollis(C); if (C.holJoin > 0) s2Join(C); s2Search(C); if (C.holAt && ((S.lvl || 1) >= C.holAt || S.won && S.day >= (C.holDay || 0))) { delete C.holAt; delete C.holDay; C.hol9 = S.day; C.holJoin = S2_NINE; } }
 /* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */
 const RARITY = { common: { n: 'Common', c: '#c9b8a4', o: 0 }, uncommon: { n: 'Uncommon', c: '#7cc95a', o: 1 }, rare: { n: 'Rare', c: '#5aa8f0', o: 2 }, epic: { n: 'Epic', c: '#b072f0', o: 3 } };
 const RES_RAR = { food: 'common', water: 'common', wood: 'common', stone: 'common', mat: 'common', cloth: 'uncommon', meds: 'rare', fuel: 'rare', ammo: 'uncommon' };
