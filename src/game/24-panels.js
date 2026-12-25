@@ -321,7 +321,8 @@ function phUnitBody(u, picking, gearPick, busy) {
     return sec('Needs') + grp(bar('heart', 'Health', u.hp / u.max * 100, '#ff5b6b', Math.ceil(u.hp) + '/' + u.max) + bar('food', 'Food', 100 - hu, '#f0a24a', hu >= 100 ? 'Starving' : hu >= 75 ? 'Very hungry' : hu >= 50 ? 'Getting hungry' : 'Fed') + bar('water', 'Water', 100 - th, '#5db4ff', th >= 100 ? 'Dying of thirst' : th >= 75 ? 'Very thirsty' : th >= 50 ? 'Thirsty' : 'Fine') + bar('bed', 'Rest', 100 - fa, '#7fd6a8', fa >= 75 ? 'Exhausted' : fa >= 50 ? 'Tired' : 'Rested') + bar('happy', 'Mood', sa, '#b79bff', sa < 25 ? 'Unhappy' : sa < 50 ? 'Low' : sa < 75 ? 'Content' : 'Happy'))
       + note(esc(moodLine(u))) + '<div id="phNow">' + careLine(u) + `<div class="flWrap">${flLine(u)}</div>`
       + sec('Today') + grp(row('Now', esc(PRIO[n.prio][0] + (doing ? ' · ' + doing : ''))) + (n.dest ? row('Going to', esc(n.dest), n.destB ? 'uDest' : '') : '') + row('Works at', post ? esc('the ' + DEFS[post.type].name) + (onShift(u) ? ' · on shift' : '') : 'No workplace', post ? 'uPost' : '') + row('Lives in', home ? esc('the ' + DEFS[home.type].name) : 'No home of their own')) + '</div>'
-      + sec('Orders') + grp(`<div class="phR gTog"><span class="k on">Gather when free</span><span class="v"></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}" aria-label="Gather when free"><i></i></button></div>`);
+      + sec('Orders') + grp(`<div class="phR gTog"><span class="k on">Gather when free</span><span class="v"></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}" aria-label="Gather when free"><i></i></button></div>`)
+      + (stayAsk(u) ? sec('Wants to stay for good') + '<button class="act go phWide" id="uStay">Let them stay</button>' : '');
   }
   if (uTab === 'gear') {
     if (gearPick) {
@@ -358,7 +359,7 @@ function unitExtra(u, picking = false, gearPick = null, tab = null) {
   const ph = phoneOn();
   if (ph) body = phUnitBody(u, picking, gearPick, busy);
   else
-  if (uTab === 'stats') body = statsHtml(u) + nowCard(u) + `<div class="card row gTog"><span class="sp"><b>${window.ZHIcons ? ZHIcons.svg('wood', 20) : '🪵'} Gather</b><div class="sm">${chopOn(u) ? 'Chops and gathers when free' : 'Never gathers'}</div></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}"><i></i></button></div>`;
+  if (uTab === 'stats') body = statsHtml(u) + nowCard(u) + `<div class="card row gTog"><span class="sp"><b>${window.ZHIcons ? ZHIcons.svg('wood', 20) : '🪵'} Gather</b><div class="sm">${chopOn(u) ? 'Chops and gathers when free' : 'Never gathers'}</div></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}"><i></i></button></div>` + (stayAsk(u) ? '<button class="act go" id="uStay">Let them stay for good</button>' : '');
   else if (uTab === 'about') body = traitCard(u) + bondsHtml(u);
   else if (uTab === 'gear') {
     body = gearHtml(u, gearPick);
@@ -372,6 +373,7 @@ function unitExtra(u, picking = false, gearPick = null, tab = null) {
   box.innerHTML = (ph ? `<div class="phActs">${[['stats', 'Status'], ['gear', 'Gear'], ['skills', 'Job'], ['about', 'About']].map(([k, t]) => `<button data-tab="${k}" class="${k === uTab ? 'on' : ''}">${phG(k)}<span>${t}</span></button>`).join('')}</div>` : tabBar([['stats', 'Status'], ['gear', 'Gear'], ['skills', 'Job'], ['about', 'About']], uTab)) + body;
   const old = $('unitExtra'); if (old) old.remove(); $('ib').appendChild(box); wireSI(box); wireSI($('ib'));
   { const us = $('uSpec'); if (us) us.onclick = () => { if (promoteSpec(u)) unitPanel(u); }; box.querySelectorAll('[data-hyb]').forEach((b) => { b.onclick = () => { if (promoteHyb(u, b.dataset.hyb)) unitPanel(u); }; }); const uj = $('uJobs'); if (uj) uj.onclick = () => showJobs(() => unitPanel(u));
+    const st = $('uStay'); if (st) st.onclick = () => { residentYes(u); saveGame(); unitPanel(u); };
     const cb = $('uChop'); if (cb) cb.onclick = () => { u.chop = !chopOn(u); if (!u.chop && (u.purpose === 'gath-out' || u.mode === 'gather')) { u.gatherAt = null; enterFree(u, 10); } saveGame(); unitPanel(u); }; const nd = unitNow(u), dd = $('uDest'), pp = $('uPost'); if (dd && nd.destB) dd.onclick = () => showBuildingInfo(nd.destB); if (pp) pp.onclick = () => showBuildingInfo(u.post); }
   box.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => unitExtra(u, false, null, b.dataset.tab); });
   const cj = $('chgJob'); if (cj && !busy) cj.onclick = () => unitExtra(u, true);
@@ -674,7 +676,7 @@ function showTown(tab) {
   const tt = $('tTrade'); if (tt) tt.onclick = showTrader;
   const tx = $('tExpand'); if (tx) tx.onclick = () => { if (expandTerritory()) showTown(); };
   { const ea = $('tExAuto'); if (ea) ea.onclick = () => { S.exAuto = S.exAuto === false; showTown(phoneOn() ? 'fight' : 'defense'); }; }
-  { const pr = $('shPrac'); if (pr) pr.onclick = () => showShPractice(() => showTown('defense')); const qc = $('quarClean'); if (qc) qc.onclick = () => { quarClean(); showTown('factions'); }; const pk = $('pkBuy'); if (pk) pk.onclick = () => { buyPickles(); showTown('defense'); }; { const st = $('stBuy'); if (st) st.onclick = () => { buySteel(); showTown('defense'); }; } $('ib').querySelectorAll('[data-raid]').forEach((b) => { b.onclick = () => { expSel.force = b.dataset.raid; expSel.ids = null; showExpedition(); }; }); }
+  { const pr = $('shPrac'); if (pr) pr.onclick = () => showShPractice(() => showTown('defense')); const qc = $('quarClean'); if (qc) qc.onclick = () => { quarClean(); showTown('factions'); }; askWire($('ib')); const pk = $('pkBuy'); if (pk) pk.onclick = () => { buyPickles(); showTown('defense'); }; { const st = $('stBuy'); if (st) st.onclick = () => { buySteel(); showTown('defense'); }; } $('ib').querySelectorAll('[data-raid]').forEach((b) => { b.onclick = () => { expSel.force = b.dataset.raid; expSel.ids = null; showExpedition(); }; }); }
   { const ca = $('crisisAct'); if (ca) ca.onclick = () => { const c = S.crisis; if (c && CRISES[c.k].act && CRISES[c.k].act()) showTown('defense'); }; }
   { const w = $('tDefHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; if (o) hw.scrollIntoView({ block: 'nearest' }); }; }   /* 3D.371 */
   const tu = $('tUpg'); if (tu) tu.onclick = () => showUpgrade('rank');

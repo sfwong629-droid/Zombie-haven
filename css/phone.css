@@ -423,6 +423,7 @@ html.phone .moLbl { font-size: 12px; font-weight: 600; color: #e9ecef; text-alig
 html.phone .moBdg { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px; background: #ff4d3d; color: #fff; font: 800 13px/22px Manrope, system-ui, sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 2px rgba(20, 22, 26, .9); }
 html.phone .msRow .txAv { width: 40px; height: 40px; font-size: 20px; margin-right: 2px; } html.phone .msRow .tx small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 html.phone .msRow .tx { min-width: 0; flex: 1; } html.phone .msRow .tx b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } html.phone .msEmpty { color: #9aa0a8; font-size: 14px; }
+html.phone .msThread .txRep { position: sticky; bottom: 0; z-index: 2; padding: 6px 0; } html.phone .msThread .txRep .txO { background: #26361a; } html.phone .msThread .txRep .txO:disabled { opacity: 1; color: #9aa39a; border-color: #5d6b45; }   /* an offer that is still open: always in sight under a long chat */
 html.phone .msThread .txHd { border-radius: 16px; margin-bottom: 6px; } html.phone .msThread .txList { overflow: visible; padding: 4px 2px 10px; }
 html.phone #ib .msRow .tx small, html.phone #ib .msRow .tx b { display: block; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset; }
 /* 3D.390: one set of app icons (appTile) for the dock and More */

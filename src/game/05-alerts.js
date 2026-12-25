@@ -141,7 +141,7 @@ function hubItems() {
 /* 3D.350 (owner, 24 Nov, W270: "lots of reading all over the place will not be helping to keep the attention of the players"; rules 3 and 4: the same
    warning once, with a count; titles of two to four words). Phone look only. Workplaces without a worker become one row that opens Workplaces;
    rows that read the same after shortening are one row with "×n"; long titles lose their explanation (after " · ", " (" or ": "). */
-const HUB_SHORT = [[/^\W*Out of ammo: (needs over \d+ scrap).*$/, 'Out of ammo: $1'], [/^The Haven can reach the next level$/, 'Ready to level up'], [/^(.+?) has no (?:worker|[A-Za-z ]+?): .*$/, '$1: no worker'],
+const HUB_SHORT = [[/^(Supply crate|Radio signal|June's sick child) · (.+)$/, '$1 · $2'], [/^\W*Out of ammo: (needs over \d+ scrap).*$/, 'Out of ammo: $1'], [/^The Haven can reach the next level$/, 'Ready to level up'], [/^(.+?) has no (?:worker|[A-Za-z ]+?): .*$/, '$1: no worker'],
   [/^Your wall ring has (\d+\+?) gaps?$/, (m, n) => `${n} gap${parseInt(n) > 1 ? 's' : ''} in the wall`], [/^No backup this week.*$/, 'No backup this week'],
   [/^(\w+) runs out in about (\d+) (h|days?).*$/, '$1 gone in $2 $3'], [/^(\w+) runs out in about ([\d.]+) days$/, '$1 gone in $2 days'],
   [/^(.+?) slipped out of the (.+?) before it fell\.?$/, '$1 fled the $2'], [/^A horde of (\d+) zombies is at the walls.*$/, 'Horde of $1 at the walls'],
