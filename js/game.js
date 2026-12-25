@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.695', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.696', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -900,7 +900,7 @@ function convertItemIds(o, depth) {   /* walks a loaded save: equipped gear (eq)
 const IQUIP = {   /* 3D.146 owner: funny first, facts second. One line of character per item, shown above its numbers */
   chef: "Yes, chef.", medic: "Walk it off. No, really, stop walking.", mechanic: "Have you tried turning the apocalypse off and on again?", garden: "Grows on you.", hivis: "Highly visible. To zombies too.",
   skisuit: "Après-ski, après-world.",
-  knight: "Polished plate with hinges at every joint. Every step announces you, which is rude after dark.", samurai: "Red lacquered plates laced with yellow cord. The honour is not included, the cord is.",
+  knight: "Polished plate with hinges at every joint. Every step announces you, which is rude after dark.", samurai: "Red lacquered plates laced with blue cord. The honour is not included, the cord is.",
   pipe: "Plumbing, repurposed.", knife: "Still smells of onions.", bat: "Batter up.", crowbar: "Opens doors and arguments.", nailbat: "A bat with opinions.", machete: "Gardening, but angrier.", spear: "Pointy stick, version two.", axe: "In case of zombie, break glass.", sledge: "For when subtle has failed.", katana: "Someone's mall-ninja dream came true.", pistol: "Small, loud, hungry for ammo.", revolver: "Six chances to be right.", shotgun: "Aiming is optional.", smg: "Eats ammo like popcorn.", rifle: "For conversations at a distance.", assault: "Very loud. Very thirsty.", bow: "Quiet, reusable, judgemental.", crossbow: "A bow that went to the gym.", jacket: "Pockets for days.", leather: "Cool, and a bit bite-proof.", hockey: "Body-checks the dead.", biker: "Loud fashion.", riot: "Previously owned by the law.", kevlar: "Stops a lot. Not everything.", military: "Heavy, ugly, alive.", plate: "Bin lids, but hopeful.", gloves: "Grip it and rip it.", belt: "Lift with your legs anyway.", shoes: "Not running away. Running towards safety.", goggles: "See them before they see you.", glasses: "Read the manual. Finally.", charm: "Luck you can wear.", dogtags: "Somebody's story. Wear it well.", bandana: "Instant charm, no washing required.", cap: "Shade for the eyes, focus for the aim.", beanie: "Warm head, warm heart.", strawhat: "Farmer chic.", hardhat: "Safety first. Zombies second.", bikehelm: "Brain bucket.", football: "Huddle up.", army: "Standard issue, non-standard times.", riothelm: "A visor between you and drool.", golf: "Fore!", hatchet: "Small axe, big plans.", cleaver: "The butcher's best friend.", shovel: "Digs graves. Fills them too.", roadsign: "STOP. It means it.", spiked: "Medieval, but make it scrap.", magnum: "Six shots of very bad news.", hoodie: "Hood up, problems down.", raincoat: "Dry outside, scared inside.", firecoat: "Hot stuff, handled.", hazmat: "Fashionably airtight.", ghillie: "Is that a bush? Yes. Definitely.", tactical: "So many pouches.", swatarmor: "Kicks in doors for you.", headlamp: "Hands free, nights brighter.", gasmask: "Breathe easy. Look terrifying.", tactcap: "Looks like it knows something.", swathelm: "Built for bad days.", backpack: "Still has a maths book in it.", hikerpack: "The trail is long. The pack is longer.", toolbelt: "A place for every wrench.", medpouch: "Bandages within reach.", watch: "Knows when dinner is.", kneepads: "Crawl with confidence.", walkie: "Over. Over? Hello?" };
 const iQuip = (id) => (IQUIP[id] ? `<br><i style="opacity:.75">${IQUIP[id]}</i>` : '');   /* owner: numbers first, the joke last */
 const SLOTS = ['head', 'acc', 'armor', 'weapon'], SLOT_NAME = { weapon: 'Weapon', armor: 'Clothing', head: 'Hat', acc: 'Accessory' };   /* 3D.28: four gear slots: hat, accessory, clothing (the old armour slot, key kept for saves), weapon; all show on the 3D model */
@@ -6471,11 +6471,11 @@ function lockScreen(ms, hours, got, built, gate) {
   if (gate) n('people', `${gate} at the gate`, 'Waiting to be let in.');
   if (S.trip) n('explore', 'Squad still out', `${(EXP_DEFS[S.trip.dest] || {}).name || 'In the valley'}`);
   if (S.rankReady) n('town', `Haven level ${(S.lvl || 1) + 1}`, 'Ready');
-  const wg = (v, l) => `<div class="lkWg"><b>${v}</b><small>${l}</small></div>`;
+  const wg = (ic, v, l) => `<div class="lkWg"><b>${ic} ${v}</b><small>${l}</small></div>`;
   let box = $('lkBox'); if (box) box.remove(); box = document.createElement('div'); box.id = 'lkBox';
-  box.innerHTML = `<div class="lkBg"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}${(() => { const w = wxLine(); return w ? ` · <span class="lkWx">${w}</span>` : ''; })()}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
-    + `<div class="lkWgs">${wg(Math.floor(S.food), 'Food')}${wg(Math.floor(S.water), 'Water')}${wg(S.sv.length, 'People')}${wg(!mx ? '–' : gapCount().n ? 'Open' : Math.round(hp / mx * 100) + '%', 'Walls')}</div>`
-    + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="${fmName()}">${appTile('moFm', 22)}</button><button class="lkSw" id="lkSw">Swipe up to play</button>`;
+  box.dataset.sky = lockSky(S.hour); box.innerHTML = `<div class="lkBg"></div><div class="lkSky"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}${(() => { const w = wxLine(); return w ? ` · <span class="lkWx">${w}</span>` : ''; })()}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
+    + `<div class="lkWgs">${wg('🥕', Math.floor(S.food), 'Food')}${wg('💧', Math.floor(S.water), 'Water')}${wg('👥', S.sv.length, 'People')}${wg('🧱', !mx ? '–' : gapCount().n ? 'Open' : Math.round(hp / mx * 100) + '%', 'Walls')}</div>`
+    + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="${fmName()}">${appTile('moFm', 22)}</button>${LOCK_UP}<button class="lkSw" id="lkSw">Swipe up to play</button>`;
   document.body.appendChild(box);
   const open = () => { if ($('lkBox') !== box || box.classList.contains('out')) return; let c = 0; for (const b of world.buildings) if ((b.bonus || 0) >= 1 && collectBonus(b)) c++; box.classList.add('out'); setTimeout(() => box.remove(), 320); };
   $('lkSw').onclick = open; $('lkFm').onclick = () => { open(); setTimeout(() => showFM(null), 340); };
@@ -10385,8 +10385,8 @@ function saveGame(force) {
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   slotMark = markOf(data); if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
-  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
-  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(480); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
+  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && (writeKey(BAK(SAVE_KEY), data) === true || (bakTry !== S.day && (bakTry = S.day, dropShots(), writeKey(BAK(SAVE_KEY), data) === true)))) S.bakDay = S.day;   /* first save of each day becomes the backup */
+  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { for (const w of [860, 480]) { const u = ZH3D.townShot(w); if (!u) break; try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); break; } catch (e) { /* no room: the smaller picture, or the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
   return true;
 }
 function saveFail(why) { const first = !saveErr; saveErr = why; if (first) note('critical', `Saving failed: ${why}`, { key: 'savefail', icon: '💾', live: () => !!saveErr, dyn: () => `Saving failed: ${saveErr}. Export a backup now.`, acts: [{ label: 'Backup', fn: () => showBackup() }] }); }
@@ -10421,6 +10421,7 @@ function relinkSurvivor(s) {
 const S_INIT = JSON.stringify(S), ROADS_INIT = [...world.roads];
 function resetState() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
 /* the copy that would not open is put aside before the day backup is played on. No room: the menu pictures go first; still no room: this town does not save, so the copy stays where it is */
+let bakTry = 0;   /* the day the pictures last made room for the day backup: once a day is enough */
 const dropShots = () => { for (const k of SLOT_KEYS) { try { localStorage.removeItem(k + '_shot'); } catch (e) { /* ignore */ } } };
 let badHere = false;   /* no room to put it aside: the damaged copy is still in the slot */
 function keepBad(raw) {
@@ -10597,8 +10598,10 @@ function lootReveal(o) { if ((document.getElementById('eventModal') || {}).inner
    3D.227), the numbers, the joke, then Give to: everyone who could use it, best first, with what they would gain. The Combat, Tools and
    Story tabs come in later builds (one tab per build). Pictures come from each item's own 3D model (ZH3D.snapItem). */
 let invTab = 'gear', invFilt = 'all';
-const ITEM_ART = Object.fromEntries(['crowbar', 'riot', 'pipe', 'knife', 'bat', 'golf', 'hatchet', 'cleaver', 'machete', 'pistol', 'jacket', 'hoodie', 'leather', 'hockey', 'bandana', 'beanie', 'cap', 'hardhat', 'gloves', 'belt', 'shoes', 'charm'].map((k) => [k, k + '.webp']));   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest; 3D.503 (W296, owner, 13 Dec: "the items picture is okay"): all 22 in the flat thick-line look, each drawn from its own 3D model, the Crowbar and Riot Vest redone to match */
+const ITEM_ART = Object.fromEntries(['crowbar', 'riot', 'pipe', 'knife', 'bat', 'golf', 'hatchet', 'cleaver', 'machete', 'pistol', 'jacket', 'hoodie', 'leather', 'hockey', 'bandana', 'beanie', 'cap', 'hardhat', 'gloves', 'belt', 'shoes', 'charm',
+  'nailbat', 'spear', 'axe', 'sledge', 'katana', 'shovel', 'roadsign', 'spiked', 'revolver', 'magnum', 'shotgun', 'smg', 'rifle', 'assault', 'bow', 'crossbow', 'biker', 'kevlar', 'military', 'plate', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'skisuit', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactical', 'swatarmor', 'knight', 'samurai', 'strawhat', 'bikehelm', 'football', 'army', 'riothelm', 'headlamp', 'gasmask', 'tactcap', 'swathelm', 'goggles', 'glasses', 'dogtags', 'backpack', 'hikerpack', 'toolbelt', 'medpouch', 'watch', 'kneepads', 'walkie'].map((k) => [k, k + '.webp']));   /* 25 Dec (owner: "Make it looks a little more 3d"): all of them but the shotgun, whose look they follow, are solids drawn after the 3D models by tools/art/item_iso.py */   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest; 3D.503 (W296, owner, 13 Dec: "the items picture is okay"): all 22 in the flat thick-line look, each drawn from its own 3D model, the Crowbar and Riot Vest redone to match */
 const INV_FILT = [['all', 'All'], ['weapon', 'Weapons'], ['armor', 'Clothing'], ['head', 'Hats'], ['acc', 'Extras']];
+const supPic = (k) => `<img class="supI" src="assets/items/art/sup_${k}.webp" alt="" draggable="false">`;   /* 25 Dec: the supplies' own pictures (tools/art/item_iso.py), in the Inventory only; prices and bubbles keep the small signs */
 const invPic = (id, W, yaw) => { try { return window.ZH3D && ZH3D.snapItem ? ZH3D.snapItem(id, { W, H: W, yaw }) : null; } catch (e) { return null; } };
 function showStash() { showInventory(); }   /* the old name: anything that opened the Stash opens the Inventory */
 /* 3D.360 (owner, 24 Nov, W249 "next"; W270 less reading): the Inventory in the phone look. Gear and Supplies as a segmented control; Gear has the
@@ -10613,7 +10616,7 @@ function invPhone() {
   let h = `<div class="phInv"><div class="phSeg">${[['gear', 'Gear'], ['sup', 'Supplies']].map(([k, t]) => `<button data-tab="${k}" class="${k === invTab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   if (invTab === 'sup') {
     const row = (k) => { const cap = k === 'food' || k === 'water' ? supplyCap() : k === 'mat' ? 0 : resCap(k), v = Math.floor(S[k] || 0), p = cap ? Math.max(0, Math.min(100, v / cap * 100)) : 0;
-      return `<div class="phR phBar"><span class="ic">${RES_ICON[k]}</span><b>${RES_TITLE[k]}</b>${cap ? `<span class="phBarT"><i style="width:${p}%;background:${INV_COL[k]}"></i></span>` : '<span class="phBarT none"></span>'}<em>${cap ? `${v} of ${cap}` : v}</em></div>`; };
+      return `<div class="phR phBar"><span class="ic">${supPic(k)}</span><b>${RES_TITLE[k]}</b>${cap ? `<span class="phBarT"><i style="width:${p}%;background:${INV_COL[k]}"></i></span>` : '<span class="phBarT none"></span>'}<em>${cap ? `${v} of ${cap}` : v}</em></div>`; };
     h += grp(INV_RES.map(row).join('')) + sec('') + grp(`<div class="phR" id="invHow" role="button"><span class="k">How it works</span><span class="v"></span>${ch}</div>`)
       + `<div class="phHow" style="display:none">${grp(`<div class="phPad">Storage buildings (Supply Crates, Storehouse, Warehouse) hold more of everything.</div>` + INV_RES.map((k) => `<div class="phR tall"><span class="tx"><b>${RES_ICON[k]} ${RES_TITLE[k]}</b><small>${INV_WHERE[k]}</small></span></div>`).join(''))}</div>`;
   } else {
@@ -10650,7 +10653,7 @@ function showInventory(tab) {
   if (invTab === 'sup') {
     const WHERE = { food: 'Garden Plots, farms; Abandoned Houses trips', water: 'Rain Barrels and Collectors, wells', wood: 'chopping trees, a Lumber Camp; Lumber Yard trips', stone: 'breaking rocks, a Quarry; Old Quarry trips',
       mat: 'salvaging wrecks, the Scrapyard, zombie bags; Warehouse trips', cloth: 'clothes bins past the walls; Abandoned Houses trips; some zombies', meds: 'Pharmacy trips, bloated and spitter zombies, supply drops', fuel: 'Gas Station trips, siphoning wrecks, raiders, supply drops' };
-    const row = (k) => { const cap = k === 'food' || k === 'water' ? supplyCap() : k === 'mat' ? 0 : resCap(k), v = Math.floor(S[k] || 0); return `<div class="card" style="padding:7px 10px"><div class="row" style="gap:8px"><span style="font-size:22px">${RES_ICON[k]}</span><span class="sp"><b>${RES_TITLE[k]}</b> <small style="color:${RARITY[RES_RAR[k]].c};font-weight:700">${RARITY[RES_RAR[k]].n}</small><br><small>${WHERE[k]}</small></span><b>${v}${cap ? ' / ' + cap : ''}</b></div></div>`; };
+    const row = (k) => { const cap = k === 'food' || k === 'water' ? supplyCap() : k === 'mat' ? 0 : resCap(k), v = Math.floor(S[k] || 0); return `<div class="card" style="padding:7px 10px"><div class="row" style="gap:8px">${supPic(k)}<span class="sp"><b>${RES_TITLE[k]}</b> <small style="color:${RARITY[RES_RAR[k]].c};font-weight:700">${RARITY[RES_RAR[k]].n}</small><br><small>${WHERE[k]}</small></span><b>${v}${cap ? ' / ' + cap : ''}</b></div></div>`; };
     $('ib').innerHTML = tabs + `<div class="sm" style="margin-bottom:6px">Storage buildings (Supply Crates → Storehouse → Warehouse) hold more of everything.</div>` + ['food', 'water', 'wood', 'stone', 'mat', 'cloth', 'meds', 'fuel'].map(row).join('');
   } else {
     const ids = Object.keys(S.inv || {}).filter((id) => S.inv[id] > 0 && ITEMS[id] && (invFilt === 'all' || ITEMS[id].slot === invFilt)).sort((a, b) => (ITEMS[b].cost || 0) - (ITEMS[a].cost || 0) || ITEMS[a].name.localeCompare(ITEMS[b].name));
@@ -10676,7 +10679,7 @@ function showInvItem(id) {
   const it = ITEMS[id]; if (!it || !(S.inv || {})[id]) { showInventory(); return; } if (phoneOn()) return invItemPhone(id); const R = RARITY[itemRar(id)];
   const who = S.sv.filter((q) => q.hp > 0 && !q.dummy && !['down', 'away'].includes(q.mode)).map((q) => ({ q, g: invGain(q, it) })).sort((a, b) => b.g.d - a.g.d);
   /* 3D.232 (owner, 19 Nov, W139): the page shows a still picture, no turning. The made picture (ChatGPT, from the Art chat; listed in
-     ITEM_ART) replaces it when there is one; until then it is the item's 3D model, still. */
+     ITEM_ART) replaces it when there is one; until then it is a still of its 3D model. */
   const art = ITEM_ART[id], big = art ? `assets/items/art/${art}` : invPic(id, 320, -.6), up = (d) => (d > 0 ? `<span class="up">+${d}</span>` : d < 0 ? `<span class="dn">${d}</span>` : '');
   $('ib').innerHTML = `<div class="reStage${art ? ' art' : ''}" id="reStage" style="--rc:${R.c}">${big ? `<img id="reImg" src="${big}" alt="${esc(it.name)}" draggable="false">` : `<div class="reIcon">${itemIcon(id)}</div>`}</div>`
     + `<div class="reName">${esc(it.name)}${S.inv[id] > 1 ? ` <span class="sm">×${S.inv[id]}</span>` : ''}</div><div class="reMeta"><b style="color:${R.c}">${R.n}</b> · ${SLOT_NAME[it.slot]} · ${itemText(it)}</div>`
@@ -16528,6 +16531,10 @@ function ptDeleteSheet(i) {
 const ptTile = (bg, sign) => `<span class="ptT" style="background:${bg}">${sign}</span>`;
 /* On a PC there is no swipe: a lock screen also opens on Enter, Space, the up arrow, the scroll wheel or a click on its empty part, and says so. */
 const hasMouse = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+/* 25 Dec (owner: "the beginning screen to swipe up" still needs polishing): both lock screens share a light by the hour (the night blue of the
+   cover, dawn, day, dusk) over a sharp picture of the town, and two arrows that rise above the words */
+const lockSky = (h) => (h < 5 || h >= 21 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : 'dusk');
+const LOCK_UP = '<svg class="lkUp" viewBox="0 0 28 26" width="28" height="26" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l9-8 9 8"/><path d="M5 22l9-8 9 8"/></svg>';
 function lockKeys(box, words, text, go) {
   if (hasMouse()) words.textContent = text;
   const key = (e) => { if (!box.isConnected) return removeEventListener('keydown', key, true); if (['Enter', ' ', 'ArrowUp'].includes(e.key) && !e.repeat && !/^(input|textarea)$/i.test(e.target.tagName) && !(box.contains(e.target) && e.target.closest('button'))) { e.preventDefault(); e.stopPropagation(); go(); } };   /* a button of the town behind the lock can still hold the focus: the key is for the lock, not for it */
@@ -16551,11 +16558,13 @@ function phTitle(mode) {
     const [i, x] = L, se = seasonOf(x.day), hh = String(x.hour).padStart(2, '0');
     const nf = (id, tile, app, when, b, sub) => `<button class="ptN" id="${id}">${tile}<span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${esc(b)}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
     let shot = null; try { shot = localStorage.getItem(SLOT_KEYS[i] + '_shot'); } catch (e) { /* none */ }   /* 3D.408 (owner: "C is ok"): the town as it was left */
-    box.innerHTML = `<div class="ptDim${shot ? ' wp' : ''}"${shot ? ` style="background-image:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 52%,rgba(0,0,0,.62) 100%),url(${shot})"` : ''}></div><div class="ptSt"><span>No service</span><span>${bars}FM</span></div><div class="ptD">Day ${x.day} · ${se ? se.name : ''}</div><div class="ptTm">${hh}:00</div>`
-      + `<div class="ptWs"><span class="ptW">${x.pop}<small>People</small></span><span class="ptW">${x.food}<small>Food</small></span><span class="ptW">${x.water}<small>Water</small></span></div>`
-      + `<div class="ptNs">${nf('ptGo', srT('town', 40), esc(x.name), ago(x.time) || 'now', `Day ${x.day} · ${x.pop} people`, 'Swipe up to go back')}</div>`
+    const W = (ic, v, l) => `<span class="ptW"><b>${ic} ${v}</b><small>${l}</small></span>`;
+    box.dataset.sky = lockSky(x.hour);
+    box.innerHTML = `<div class="ptDim${shot ? ' wp' : ''}"${shot ? ` style="background-image:url(${shot})"` : ''}></div><div class="lkSky"></div><div class="ptSt"><span>No service</span><span>${bars}FM</span></div><div class="ptD">Day ${x.day} · ${se ? se.name : ''}</div><div class="ptTm">${hh}:00</div>`
+      + `<div class="ptWs">${W('👥', x.pop, 'People')}${W('🥕', x.food, 'Food')}${W('💧', x.water, 'Water')}</div>`
+      + `<div class="ptNs">${nf('ptGo', srT('town', 40), 'Town', ago(x.time) || 'now', x.name, 'Swipe up to go back')}</div>`
       + `<button class="ptRound" id="ptHome" aria-label="All towns"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></button>`
-      + `<button class="ptSw" id="ptSw">Swipe up</button><div class="ptBrand l">BEST BEFORE</div>`;
+      + `${LOCK_UP}<button class="ptSw" id="ptSw">Swipe up</button><div class="ptBrand l">BEST BEFORE</div>`;
     const go = () => { if (!box.isConnected || box.classList.contains('out')) return; box.classList.add('out'); playSlot(i); };
     $('ptGo').onclick = go; $('ptSw').onclick = go; $('ptHome').onclick = () => phTitle('home');
     let y0 = null; box.addEventListener('pointerdown', (e) => { y0 = e.clientY; }); box.addEventListener('pointerup', (e) => { if (y0 != null && y0 - e.clientY > 60) go(); y0 = null; });
@@ -16648,8 +16657,8 @@ function parseBackup(text) {
 function importBackup(i, text) {
   const r = parseBackup(text); if (!r.ok) return r; if (r.newer) return { ok: false, why: `That backup is from V${r.ver}, newer than this game (V${VERSION}). Reload the page to update first.` };
   const k = SLOT_KEYS[i], old = readKey(k), data = JSON.stringify({ sid: 'import', ...r.save, sid: 'import', time: Date.now() });   /* sid first: an open tab on this slot sees the change and stops saving */
-  const bak = readKey(BAK(k)), keep = !old || goodRaw(old) ? old : bak && goodRaw(bak) ? null : lastGood(old) || lastGood(bak); if (keep && writeKey(BAK(k), keep) !== true) return { ok: false, why: 'The browser storage is too full to keep a copy of the town this would replace, so nothing was changed. Delete a town you no longer need, then try again.' };   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: a damaged one never goes over a good backup; one with only its day broken is kept mended) */
-  const w = writeKey(k, data); if (w !== true) { if (bak) writeKey(BAK(k), bak); else { try { localStorage.removeItem(BAK(k)); } catch (e) { /* ignore */ } } } if (w !== true) return { ok: false, why: 'The browser storage is full or blocked.' };
+  const bak = readKey(BAK(k)), keep = !old || goodRaw(old) ? old : bak && goodRaw(bak) ? null : lastGood(old) || lastGood(bak); if (keep && writeKey(BAK(k), keep) !== true && (dropShots(), writeKey(BAK(k), keep) !== true)) return { ok: false, why: 'The browser storage is too full to keep a copy of the town this would replace, so nothing was changed. Delete a town you no longer need, then try again.' };   /* the town being replaced stays as this slot's day backup until it is played (24 Dec bug hunt: a damaged one never goes over a good backup; one with only its day broken is kept mended) */
+  let w = writeKey(k, data); if (w !== true) { dropShots(); w = writeKey(k, data); } if (w !== true) { if (bak) writeKey(BAK(k), bak); else { try { localStorage.removeItem(BAK(k)); } catch (e) { /* ignore */ } } } if (w !== true) return { ok: false, why: 'The browser storage is full or blocked.' };
   if (i === 0) { try { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } catch (e) { /* ignore */ } }
   return { ok: true, why: `Imported ${r.name} (Day ${r.day}) into slot ${i + 1}.` };
 }
