@@ -30,26 +30,27 @@ function shUseLayout(dest) { const P0 = S.sh && S.sh.plan; if (P0) { if (SH_LKEY
 /* 3D.115 owner: doors and locked rooms like Zomboid: every door starts shut, you can't see into a room until it is opened, and a locked room may hold good loot, nothing, or a nest */
 const SH_PACE = 1, SH_SLOW = 1;   /* owner: it felt sped up (it was running at the town's 2x/3x). 3D.117 owner: match normal speed, no slow-down: always 1x, whatever the town speed is */
 const SH_LROOM = { S: 'the side room', L1: 'a locked office', L2: 'a locked storeroom', L3: 'a locked closet', L4: 'the back room' };
+/* 25 Dec: the bigger layouts, set with tools/balance/sh_sweep.js so that a normal squad at the recommended power wins about half and a careful one about 8 in 10 */
 const SH_DEFS = {
   clinic: { tough: 1.92,   /* the first stronghold, met with bats and a pistol: 1.38 beat a real early squad too often */ rec: 275, areas: [
     { name: 'The Lobby', spawn: [['walker', 6], ['runner', 2]] },
     { name: 'The Wards', spawn: [['walker', 6], ['runner', 2], ['bloated', 1], ['spitter', 1]] },
     { name: 'The Operating Theatre', spawn: [['walker', 3]], boss: { type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011 } } ],
     floor: ['#cfd6d2', '#d9d4c4', '#c9d3d6'], wall: '#e6ece6', props: 'clinic', side: 'A supply closet', wings: ['The East Ward', 'The Storerooms'] },
-  prison: { tough: .92,   /* 3D.442 (Balance chat, stronghold probe, tools/balance/sh_probe2.js): was 1.5, set for the old room plan. On the map of 3D.278 the control room's lever lets every cell out at once, and a squad left to itself at the recommended power was wiped 12 times in 12 (at every town level); at .75 it wins about 7 in 10 */ rec: 460, areas: [
+  prison: { tough: 0.9,   /* 3D.442 (Balance chat, stronghold probe, tools/balance/sh_probe2.js): was 1.5, set for the old room plan. On the map of 3D.278 the control room's lever lets every cell out at once, and a squad left to itself at the recommended power was wiped 12 times in 12 (at every town level); at .75 it wins about 7 in 10 */ rec: 460, areas: [
     { name: 'The Outer Yard', spawn: [['walker', 7], ['runner', 2], ['riot', 1]] },
     { name: 'Cell Block C', spawn: [['walker', 6], ['riot', 2], ['brute', 1]] },
     { name: "The Warden's Yard", spawn: [['riot', 1], ['walker', 3]], boss: { type: 'riot', name: 'The Warden', hp: 860, atk: 14, big: 1.55, spd: .012 } } ],
     floor: ['#a9a395', '#9a9a96', '#a9a395'], wall: '#7d7f84', props: 'prison', side: 'The guard post', wings: ['Cell Block C', 'The Laundry'] },
 };
 Object.assign(SH_DEFS, {
-  sh_spring: { tough: 2.68, grow: .01, recGrow: .02, rec: 541, areas: [ { name: 'The Potting Sheds', spawn: [['walker', 8], ['bloated', 2], ['spitter', 2]] }, { name: 'The Flooded Glasshouse', spawn: [['bloated', 2], ['sporehead', 1], ['walker', 6]] },
+  sh_spring: { tough: 1.4, grow: .033, recGrow: .02, rec: 541, areas: [ { name: 'The Potting Sheds', spawn: [['walker', 8], ['bloated', 2], ['spitter', 2]] }, { name: 'The Flooded Glasshouse', spawn: [['bloated', 2], ['sporehead', 1], ['walker', 6]] },
     { name: 'The Pump House', spawn: [['bloated', 2], ['walker', 4]], boss: { type: 'bloated', name: 'The Mire Mother', hp: 1100, atk: 16, big: 1.9, spd: .009 } } ], floor: ['#8fa38a', '#9cb39a', '#7d9479'], wall: '#cfe0d6', props: 'clinic', side: 'A seed store', wings: ['The Palm House', 'The Orchid Rooms'] },
-  sh_summer: { tough: 2.24, more: 1.4, grow: -.018, recGrow: .02, rec: 541, areas: [ { name: 'The Gate Yard', spawn: [['burnt', 8], ['runner', 3]] }, { name: 'The Tank Farm', spawn: [['burnt', 7], ['brute', 1], ['rotbomb', 2]] },
+  sh_summer: { tough: 1.36, more: 1.4, grow: 0.013, recGrow: .02, rec: 541, areas: [ { name: 'The Gate Yard', spawn: [['burnt', 8], ['runner', 3]] }, { name: 'The Tank Farm', spawn: [['burnt', 7], ['brute', 1], ['rotbomb', 2]] },
     { name: 'The Cracking Tower', spawn: [['burnt', 4], ['runner', 2]], boss: { type: 'brute', name: 'Cinder', hp: 1100, atk: 17, big: 1.7, spd: .012 } } ], floor: ['#a68f74', '#9a8166', '#8a6f58'], wall: '#6b5d52', props: 'prison', side: 'A control room', wings: ['The Pipe Racks', 'The Pump Station'] },
-  sh_autumn: { tough: 1.97, grow: .011, recGrow: .02, rec: 541, areas: [ { name: 'The Midway', spawn: [['walker', 8], ['runner', 3], ['rotbomb', 1]] }, { name: 'The Livestock Barns', spawn: [['walker', 6], ['dog', 3], ['lasher', 1]] },
+  sh_autumn: { tough: 1.88, grow: .018, recGrow: .02, rec: 541, areas: [ { name: 'The Midway', spawn: [['walker', 8], ['runner', 3], ['rotbomb', 1]] }, { name: 'The Livestock Barns', spawn: [['walker', 6], ['dog', 3], ['lasher', 1]] },
     { name: 'The Haunted Ride', spawn: [['lasher', 2], ['walker', 4]], boss: { type: 'lasher', name: 'The Scarecrow', hp: 1050, atk: 16, big: 1.7, spd: .013 } } ], floor: ['#b39064', '#a68458', '#9a7a52'], wall: '#8a5a32', props: 'prison', side: 'A prize booth', wings: ['The Barns', 'The Hall of Mirrors'] },
-  sh_winter: { tough: 1.78, grow: .0037, recGrow: .02, rec: 541, areas: [ { name: 'The Snowed Gate', spawn: [['walker', 9], ['riot', 2]] }, { name: 'The Barracks', spawn: [['riot', 2], ['walker', 6], ['brute', 1]] },
+  sh_winter: { tough: 0.97, grow: 0.0127, recGrow: .02, rec: 541, areas: [ { name: 'The Snowed Gate', spawn: [['walker', 9], ['riot', 2]] }, { name: 'The Barracks', spawn: [['riot', 2], ['walker', 6], ['brute', 1]] },
     { name: 'The Hangar', spawn: [['riot', 2], ['walker', 4]], boss: { type: 'brute', name: 'The Frostbite Giant', hp: 1200, atk: 18, big: 1.85, spd: .01 } } ], floor: ['#dfe6ec', '#cfd8de', '#e8eef2'], wall: '#9aa6b0', props: 'prison', side: 'The quartermaster', wings: ['The Barracks', 'The Motor Pool'] },
   /* faction camps: human enemies; north wing = their stockpile, south wing = the prisoners, boss room = the leader */
   raid_toll: { rec: 300, raid: 'toll', areas: [ { name: 'The Toll Gate', spawn: [['raider', 4], ['raiderG', 1]] }, { name: 'The Truck Yard', spawn: [['raider', 4], ['raiderG', 2]] },
@@ -264,7 +265,7 @@ function shUnitAI(s, zs, live) {
   /* nothing to fight and no orders: move on to the next room on the route (Hold stays put) */
   if ((H.auto || SHLAB) && H.hold && H.hold.on && H.things[H.hold.thing] && st !== 'hold' && !H.sel.includes(s.id)) { const t = H.things[H.hold.thing], i = H.units.indexOf(s), to = shWorld(t.x - 1 + (i % 3) * .8, t.y - .4 + Math.floor(i / 3) * .7), c = shCell(to); if (shOpen(c.x, c.y, 'u') === true && dist(s.w, to) > .5) { s.mode = 'walk'; shGo(s, to, .022, 'u'); return; } if (dist(s.w, to) <= .5 || dist(s.w, shThingSpot(t)) < (t.r || 2)) { s.mode = 'free'; s.moving = false; return; } }   /* 3D.282 while a hold runs, everyone without orders gathers at it */
   if (SHLAB && !H.auto && !H.hold && s.use == null && s.carry == null) { const ti = (H.things || []).findIndex((q) => q.fx === 'hold' && !q.done && shThingReady(q) && dist(s.w, shThingSpot(q)) < 1.6); if (ti >= 0 && !H.units.some((q) => q.use === ti)) { s.use = ti; shFx(s.w, `${H.things[ti].icon || '⚙'} ${s.name}: on it`, '#ffe9b8'); return; } }   /* overnight 20 Dec (playtest: "walking into the shed doesn't start it"): Stronghold test only: someone with nothing to do who stands at the line starts fixing it */
-  if (H.auto && st !== 'hold' && !H.sel.includes(s.id)) { const nx = shNextRoom(); if (nx) { const [x0, y0, w, h] = SH_ROOMS[nx], i = H.units.indexOf(s), to = shWorld(x0 + 1.5 + (i % 3) * .9, y0 + h / 2 - 1 + Math.floor(i / 3) * .9); if (dist(s.w, to) > .5) { s.mode = 'walk'; shGo(s, to, .022, 'u'); return; } } }
+  if (H.auto && st !== 'hold' && !H.sel.includes(s.id)) { const nx = shNextRoom(); if (nx) { const [x0, y0, w, h] = SH_ROOMS[nx], i = H.units.indexOf(s), to = shWorld(Math.min(x0 + w - 1, x0 + Math.min(1.5, w / 2 - .5) + (i % 3) * Math.min(.9, w / 4)), Math.max(y0, Math.min(y0 + h - 1, y0 + h / 2 - 1 + Math.floor(i / 3) * .9))); if (dist(s.w, to) > .5) { s.mode = 'walk'; shGo(s, to, .022, 'u'); return; } } }
   s.mode = 'free'; s.moving = false;
 }
 function shNextRoom() {   /* the default route: entrance, hall, the wing for the goal (north for the stockpile, south for the prisoners), boss room */
@@ -288,7 +289,8 @@ function shZombieAI(z, live) {
   if (z.mode === 'zrecover') { z.moving = false; if (--z.stateTicks > 0) return; z.mode = 'idle'; }
   if (z.bash) { z.mode = 'zattack'; z.stateTicks = 30; return; }
   if (z.ranged && d0 < 2.2) { const dx = z.w.x - t.w.x, dy = z.w.y - t.w.y, l = Math.hypot(dx, dy) || 1, to = { x: z.w.x + dx / l, y: z.w.y + dy / l }, c = shCell(to); if (shOpen(c.x, c.y, 'u') === true) { z.mode = 'rflee'; shGo(z, to, z.spd, 'z'); return; } }
-  if (d0 > reach) { z.mode = 'zchase'; shGo(z, t.w, z.spd, 'z'); } else { z.mode = 'zattack'; z.stateTicks = z.boss ? 38 : z.type === 'brute' ? 34 : z.ranged ? 30 : 26; z.moving = false; }
+  if (d0 > reach || (z.hid && d0 > .9)) { z.mode = 'zchase'; shGo(z, t.w, z.spd, 'z'); }   /* 25 Dec: a spitter in a room nobody has opened spat through the wall, and the squad couldn't see it to shoot back: it has to come out */
+   else { z.mode = 'zattack'; z.stateTicks = z.boss ? 38 : z.type === 'brute' ? 34 : z.ranged ? 30 : 26; z.moving = false; }
 }
 function shGoalDone() { const H = S.sh; if (!H || H.goalDone) return; H.goalDone = true; SFX('reward');
   if (SHLAB && !H.raid && !H.camp && !H.auto && (H.tasks || []).some((T) => T.opt && !T.done)) { H.stayOn = true; H.winOnExit = true; banner('✓ MAIN TASKS DONE'); say('Main tasks done. Finish the side task too, or tap 🏃 Get out: the place counts as cleared either way.', true); shPanel(); return; }   /* overnight 20 Dec (playtest: "killing the Butcher ended the run at once, the pharmacy was never reached"): Stronghold test only: with a side task left the run goes on; getting out (or finishing it) wins */
