@@ -654,7 +654,7 @@ function logPhone() {   /* 3D.368 (W249, W270): the Event log like the phone's n
   L.forEach((e) => { const g = groups[groups.length - 1]; if (g && g.d === e.d) g.r.push(e); else groups.push({ d: e.d, r: [e] }); });
   const hh = (e) => String(e.h).padStart(2, '0') + ':00';   /* the hour shows once for the rows that share it */
   groups.forEach((g) => { g.r = logRows(g.r); });   /* a sign and a few words; the same news is one row (13d-log-lines.js). A tap shows the full lines */
-  const same = (a) => a.replace(LOG_LEAD, '').replace(/\.$/, '');   /* nothing more to say: no second line */
+  const same = (a) => String(a || '').replace(LOG_LEAD, '').replace(/\.$/, '');   /* nothing more to say: no second line */
   const full = (g) => { if (g.all.length === 1 && same(g.e.t) === same(g.t)) return ''; const T = new Map(), one = new Set(g.all.map(hh)).size === 1, r = g.q.r;
     if (r && r[2].names && g.who.length > 2) { for (const e of g.all) { const w = [r[2].one(r[0].exec(e.t) || [])].flat(), A = T.get(hh(e)) || []; T.set(hh(e), [...new Set([...A, ...w])]); } return [...T].map(([h, a]) => `<small class="also">${one ? '' : `<b>${h}</b> `}${esc(a.join(', '))}</small>`).join(''); }
     g.all.forEach((e) => { T.set(e.t, [...new Set([...(T.get(e.t) || []), hh(e)])]); }); return [...T].map(([t, at]) => `<small class="also">${one ? '' : `<b>${at.join(', ')}</b> `}${esc(t)}</small>`).join(''); };

@@ -6,10 +6,11 @@ const LOG_IC = { Food: '🥕', Water: '💧', Wood: '🪵', Scrap: '⚙️', Sto
 const logList = (a, many = 'people') => (a.length === 1 ? a[0] : a.length === 2 ? `${a[0]} and ${a[1]}` : `${a.length} ${many}`);
 const logWho = (words) => ({ names: 1, one: (m) => m[1], say: (a) => `${logList(a)} ${words}` });
 /* [what the line looks like, sign, how it reads, key, whole day]. "How it reads" is a text ($1 = the first part), a function of the match, or { one, say }: who or what each line
-   is about, and the words for all of them together (names: a tap on three or more people lists just their names). Lines with the same key are one row: in the same hour, or the whole day with a 1 at the end. A key without { one, say } shows the newest line. */
+   is about, and the words for all of them together (names: a tap on three or more people lists just their names). Lines with the same key are one row: in the same hour, the whole day with a 1 at the end,
+   or with a 2 while they keep coming (no more than two hours apart), so that old trouble is not told as new. A key without { one, say } shows the newest line. */
 const LOG_RULES = [
-  [/^(.+) is dying of thirst$/, '💧', logWho('dying of thirst'), 'thirst', 1],
-  [/^(.+) is starving$/, '🥕', logWho('starving'), 'starve', 1],
+  [/^(.+) is dying of thirst$/, '💧', logWho('dying of thirst'), 'thirst', 2],
+  [/^(.+) is starving$/, '🥕', logWho('starving'), 'starve', 2],
   [/^Out of (food|water): rations/, '⚠️', { one: (m) => m[1], say: (a) => 'Out of ' + [...a].sort().join(' and ') }, 'rations'],
   [/^(\w+) runs out in about (\d+) h$/, (m) => LOG_IC[m[1]], (m) => `${m[1]} for ${m[2]} hour${m[2] === '1' ? '' : 's'}`, 'left$1', 1],
   [/^(\w+) is going down by .* about ([\d.]+) days left/, (m) => LOG_IC[m[1]], (m) => `${m[1]} for ${+m[2]} day${+m[2] === 1 ? '' : 's'}`, 'left$1', 1],
@@ -21,7 +22,7 @@ const LOG_RULES = [
   /* hurt, rescued, dead */
   [/^(.+) collapsed! Rescue/, '🩸', logWho('collapsed'), 'down'],
   [/^(.+) is bleeding out!$/, '🩸', logWho('bleeding out'), 'bleed'],
-  [/^🩸 Nobody is reaching (.+?): /, '🩸', { one: (m) => m[1], say: (a) => `Nobody is reaching ${logList(a)}` }, 'noreach', 1],
+  [/^🩸 Nobody is reaching (.+?): /, '🩸', { one: (m) => m[1], say: (a) => `Nobody is reaching ${logList(a)}` }, 'noreach', 2],
   [/^(.+) is rescuing (.+)\.$/, '🩹', '$1 went to rescue $2', 'resc$2', 1],
   [/^(.+) picked up (.+)\.$/, '🩹', '$1 picked up $2', 'resc$2', 1],
   [/^(.+) reached (safety|the .+?)(?: \(no medical bed free.*)?\.$/, '🩹', '$1 got to $2', 'resc$1', 1],
@@ -51,10 +52,10 @@ const LOG_RULES = [
   [/^(.+) and (.+) are now (close )?friends\.$/, '🙂', { one: (m) => `${m[1]} and ${m[2]}: ${m[3] || ''}friends`, say: (a) => (a.length === 1 ? a[0] : `${a.length} new friendships`) }, 'friends', 1],
   [/^(.+) scrounged some scrap/, '⚙️', logWho('found scrap'), 'scrounge', 1],
   [/^(.+) learned (.+) \(kept/, '⭐', '$1 learned $2'],
-  [/^(.+)'s (.+) rose to (\d+)\.$/, '📈', { one: (m) => m[1], say: (a, m, n) => (n === 1 ? `${m[1]}: ${m[2]} ${m[3]}` : `${logList(a)} got better`) }, 'stat', 1],
+  [/^(.+)'s (.+) rose to (\d+)\.$/, '📈', { one: (m) => m[1], say: (a, m, n) => (n === 1 ? `${m[1]}: ${m[2]} ${m[3]}` : `${logList(a)} improved`) }, 'stat', 1],
   [/^🎓 (.+) mastered (.+)!$/, '🏅', '$1 mastered $2'],
   [/^★+ (.+?): (.+?)\. /, '⭐', '$1: $2'],
-  [/^(.+) (?:took|bought) an? (.+?) at the Armory/, '🛡️', { one: (m) => m[1], say: (a, m, n) => (n === 1 ? `${m[1]} got a ${m[2]}` : `${logList(a)} got new gear`) }, 'gear', 1],
+  [/^(.+) (?:took|bought) (an? .+?) at the Armory/, '🛡️', { one: (m) => m[1], say: (a, m, n) => (n === 1 ? `${m[1]} got ${m[2].replace(/^a (?=[AEIOU])/, 'an ')}` : `${logList(a)} got new gear`) }, 'gear', 1],
   [/^(.+) moved into a free bed/, '🛏️', logWho('got a bed'), 'bed', 1],
   [/^(.+) moved into a House/, '🏡', logWho('got a House'), 'house', 1],
   [/^(.+) now works at the (.+)\.$/, '👷', '$1 works at the $2'],
@@ -82,7 +83,7 @@ const LOG_RULES = [
   [/^Town policy set to (.+?): /, '📜', 'New rule: $1'],
   /* nights and fights */
   [/^Night falls at 20:00/, '🌙', 'Night in 1 hour'], [/^Night falls: /, '🌙', 'Night fell'], [/^Dawn: fewer zombies/, '☀️', 'Dawn'],
-  [/^🌅 Dawn: (\d+) zombies/, '☀️', '$1 zombies left at dawn'],
+  [/^🌅 Dawn: (\d+) zombies/, '☀️', '$1 zombies walked off at dawn'],
   [/^A horde of (\d+) zombies comes at the Haven from the (.+?)\./, '🧟', 'Horde of $1, from the $2'],
   [/^(.+?) has appeared! /, '👑', '$1 came'],
   [/^More of them are coming out of the dark/, '🧟', 'Another wave'],
@@ -91,7 +92,7 @@ const LOG_RULES = [
   [/^(\d+) zombies are still about from the night/, '🧟', '$1 zombies left in town'],
   [/^(\d+) raiders are sneaking/, '🏴', '$1 raiders came'],
   [/^A raider escaped with (.+)\.$/, '🏴', 'A raider stole $1'],
-  [/^⚔ RALLY: FIGHTERS MOVE TO COVER (.)(.*)$/, '⚔️', (m) => `Fighters cover ${m[1]}${m[2].toLowerCase()}`],
+  [/^⚔ RALLY: FIGHTERS MOVE TO COVER (.)(.*)$/, '⚔️', (m) => 'Fighters cover ' + (m[1] + m[2]).toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase())],
   [/^(.+) got away\. It will be back on day (\d+)/, '👑', '$1 got away, back on day $2'],
   [/^After last night \(/, '🌙', 'Two quieter nights ahead'],
   [/^\d+ of \d+ people are down or badly hurt/, '🩸', 'Half the town is down'],
@@ -109,7 +110,7 @@ const LOG_RULES = [
   [/^All clear: (\d+) bodies/, '✅', 'Cleaned up: $1 bodies'],
   /* trips, goals, messages */
   [/^New lead: (.+?) \(/, '🧭', { one: (m) => m[1], say: (a) => (a.length === 1 ? `New place: ${a[0]}` : `${a.length} new places to search`) }, 'lead', 1],
-  [/^Squad back from (.+?): .* · lost ([^·]+)/, '🧭', 'Squad back, lost $2'],
+  [/^Squad back from (.+?): .* · lost ([^·]+)/, '🧭', 'Squad back from $1, lost $2'],
   [/^Squad back from (.+?): /, '🧭', 'Squad back from $1'],
   [/^(.+) left for (.+)\.$/, '🧭', 'Squad left for $2'],
   [/^(.+): done! Claim the reward/, '🎯', 'Goal done: $1'],
@@ -118,22 +119,25 @@ const LOG_RULES = [
   [/^HAVEN LEVEL (\d+)!/, '⭐', 'Haven level $1'],
   [/^Weather report: /, '🌤', 'Weather report'], [/^(\w+) has come\./, '🍂', '$1 is here'],
   [/^💬 (.+?): /, '💬', 'Message from $1', 'msg$1', 1],
+  [/^📻 FINAL STAND · NIGHT (\d+) OF (\d+)/, '🧟', 'Final stand, night $1 of $2: horde at 21:00'],
   [/^📻 (.+?): /, '📻', 'Radio: $1', 'fm$1', 1],
   [/^📞 Voicemail from (.+?) \(/, '📞', 'Voicemail from $1'],
 ];
 const LOG_LEAD = /^((?:\p{Extended_Pictographic}|[★☠⚔⚙⚠✊])\uFE0F?)\s*/u;
-function logRead(t) {   /* one full line -> { ic, m, r } (r: its rule) or { ic, x } (no rule: its first sentence) */
+const logFirst = (t) => t.split(/(?<=.{12}[.!?])\s+(?=[A-Z"“0-9])/)[0].replace(/([^.])\.$/, '$1');
+function logRead(t, l) {   /* one full line -> { ic, m, r } (r: its rule) or { ic, x } (no rule: its first sentence) */
+  t = String(t || ''); { const m = l && l !== 'routine' && /^(💬|📻) (?!FINAL|A daytime)(.+?): (.+)$/su.exec(t); if (m) return { ic: m[1], x: `${m[2]}: ${logFirst(m[3])}` }; }   /* an important message (a war, a last warning) keeps its first sentence */
   for (const r of LOG_RULES) { const m = r[0].exec(t); if (m) return { r, m, ic: (typeof r[1] === 'function' ? r[1](m) : r[1]) || '📜' }; }
-  const e = LOG_LEAD.exec(t); let x = (e ? t.slice(e[0].length) : t).split(/(?<=.{12}[.!?])\s+(?=[A-Z"“0-9])/)[0].replace(/([^.])\.$/, '$1'); if (/[A-Z]{4}/.test(x) && x === x.toUpperCase()) x = x[0] + x.slice(1).toLowerCase();
+  const e = LOG_LEAD.exec(t); let x = logFirst(e ? t.slice(e[0].length) : t); if (/[A-Z]{4}/.test(x) && x === x.toUpperCase()) x = x[0] + x.slice(1).toLowerCase();
   return { ic: e ? e[1] : '', x };
 }
 const logFill = (s, m) => s.replace(/\$(\d)/g, (_, i) => m[+i] || '');
 function logRows(L) {   /* the lines of one day, newest first -> rows { e (the newest line), ic, t, all (every full line), n (how often, when the words do not say it) } */
   const M = new Map(), R = [], esc1 = new Map();
   for (const e of L) {
-    const q = logRead(e.t), say = q.r && q.r[2] && q.r[2].say; let k = q.r && q.r[3] ? logFill(q.r[3], q.m) + (q.r[4] ? '' : '@' + e.h) : '=' + e.t;
+    const q = logRead(e.t, e.l), say = q.r && q.r[2] && q.r[2].say; let k = q.r && q.r[3] ? logFill(q.r[3], q.m) + (q.r[4] ? '' : '@' + e.h) : '=' + e.t;
     if (q.r && q.r[3] === 'esc$1') esc1.set(q.r[2].one(q.m) + '|' + q.m[1], k); else if (q.r && q.r[3] === 'trap$1') { const w = q.r[2].one(q.m) + '|' + q.m[1]; if (esc1.has(w)) { M.get(esc1.get(w)).all.push(e); esc1.delete(w); continue; } }   /* trapped, then out: one row */
-    let g = M.get(k); if (!g) { g = { e, q, l: e.l, all: [], who: [], c: 0 }; M.set(k, g); R.push(g); }
+    let g = M.get(k); if (g && q.r && q.r[4] === 2 && g.all[g.all.length - 1].h - e.h > 2) g = null; if (!g) { g = { e, q, l: e.l, all: [], who: [], c: 0 }; M.set(k, g); R.push(g); }
     g.all.push(e); g.c++; if (e.l === 'critical' || (e.l === 'important' && g.l !== 'critical')) g.l = e.l; if (say) for (const w of [q.r[2].one(q.m)].flat()) if (!g.who.includes(w)) g.who.push(w);
   }
   for (const g of R) { const { r, m, x } = g.q, h = r && r[2]; g.ic = g.q.ic || (g.l === 'critical' ? '⚠️' : '📜'); g.t = !r ? x : h.say ? h.say(g.who, m, g.c) : typeof h === 'function' ? h(m) : logFill(h, m); g.n = r && r[3] && !/^(msg|fm|wallbroke)/.test(r[3]) ? 1 : g.c; }
