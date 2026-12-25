@@ -60,6 +60,10 @@
   "starts": "/* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */"
  },
  {
+  "file": "10o-fight-tap.js",
+  "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
+ },
+ {
   "file": "10e-leaper.js",
   "starts": "/* ---------------- 3D.453 the Leaper (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 25 and 28 Nov) ----------------"
  },
@@ -124,6 +128,10 @@
   "starts": "/* ---------------- 24 Dec: the first day (Sik Fai: \"rework the opening so new players get hooked faster\"; the plan \"A new first 10 minutes\", picked \"Yes, build both parts\") ----------------"
  },
  {
+  "file": "13d-log-lines.js",
+  "starts": "/* ---- the Event log in few words ----"
+ },
+ {
   "file": "14-missions-events.js",
   "starts": "/* ---------------- V2.23 missions (10 kinds, scaled by rank) and story events with choices ---------------- */"
  },
@@ -142,6 +150,10 @@
  {
   "file": "16-loot-expeditions.js",
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
+ },
+ {
+  "file": "16b-best-gear.js",
+  "starts": "/* ---------------- one button gives everyone the best gear in the bag (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
  {
   "file": "17-endgame-trophies-crises.js",

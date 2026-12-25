@@ -505,6 +505,7 @@ function traderTick() {
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
+  if (o.k === 'ex' && exCap() - ((S.ex || {})[o.id] || 0) < o.n) { say(`No room for ${o.n} more ${EX_DEFS[o.id].name}${o.n > 1 ? 's' : ''}: the shelf holds ${exCap()}.`); return false; }   /* 25 Dec bug hunt: the scrap was taken and no grenade came ("Bought 0 Grenade") */
   for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; if (!T.dealt) { T.dealt = 1; deed('trade'); } SFX('coin');
   if (o.k === 'item') { stashAdd(o.id); say(`Bought: ${ITEMS[o.id].name}. It's in the stash.`); }
   if (o.k === 'pet') { const p = newPet(o.id); (S.pets = S.pets || []).push(p); say(`Adopted ${p.name} the ${PETS[o.id].name}! Tap a survivor → Pet to give it an owner.`); }

@@ -198,6 +198,7 @@ function starve(s) {
 function useBandage(s) {
   if (s.mode !== 'down') return false;
   BANDAGE_COST = researched('medicine') ? 1 : 2; BANDAGE_TICKS = researched('medicine') ? 5400 : 3600;
+  if (s.bleed != null && s.bleed > bleedMax() + BANDAGE_TICKS - 600) { say(s.name + '\'s bandage is fresh: another one adds nothing yet.'); return false; }   /* 25 Dec bug hunt: a second bandage took the cloth and added nothing (the timer was at its limit) */
   if ((S.cloth || 0) >= 1) S.cloth -= 1; else if ((S.meds || 0) >= 1) S.meds -= 1; else if (S.mat >= BANDAGE_COST * 2) S.mat -= BANDAGE_COST * 2; else { say('A bandage needs 1 cloth, 1 meds or ' + BANDAGE_COST * 2 + ' scrap.'); return false; }   /* 3D.163 play-test: a town died with 20 meds in store and no cloth; meds now patch a wound too */   /* V3D.25: bandages are cloth; scrap rags cost double */ if (s.bleed == null) s.bleed = bleedMax(); s.bleed = Math.min(s.bleed + BANDAGE_TICKS, bleedMax() + BANDAGE_TICKS); s.warned = false; say('Bandaged ' + s.name + ' · +60 s'); ui(); return true;
 }
 const routing = () => { let d = 0; for (const q of S.sv) if (q.mode === 'down') d++;   /* speed study (20 Dec): a count, no list (asked for every survivor every tick) */ return d >= 3 || (d >= 2 && S.z.some((z) => z.type === 'boss' && z.hp > 0)); };   /* V2.37: the fight is being lost */

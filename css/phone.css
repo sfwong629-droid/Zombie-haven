@@ -247,8 +247,6 @@ html.phone .phGuide .phSec { margin: 18px 16px 6px; font: 700 12px Manrope, syst
 html.phone .phLog .phSec { margin: 18px 16px 6px; font: 700 12px Manrope, system-ui, sans-serif; letter-spacing: .4px; color: rgba(255, 255, 255, .52); }
 html.phone .phLog .phR.lg { gap: 10px; cursor: pointer; }
 html.phone .phLog .phR.lg .t { flex: none; width: 42px; font: 600 13px Manrope, system-ui, sans-serif; color: rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
-html.phone .phLog .phR.lg .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
-html.phone .phLog .phR.lg.imp .dot { background: #f0a73a; } html.phone .phLog .phR.lg.crit .dot { background: #ff6b55; box-shadow: 0 0 6px rgba(255, 107, 85, .6); }
 html.phone .phLog .phR.lg .k { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(255, 255, 255, .78); }
 html.phone .phLog .phR.lg.imp .k, html.phone .phLog .phR.lg.crit .k { color: #fff; font-weight: 600; }
 html.phone .phLog .phR.lg.open .k { white-space: normal; overflow: visible; line-height: 1.35; padding: 6px 0; }
@@ -1080,7 +1078,8 @@ html.phone body:has(#lootRev) #hvHead { visibility: hidden; }
 html.glass.phone #bottom { background: rgba(24, 28, 26, .5); }
 @media (min-width: 620px) { html.phone #ptBox[data-mode="lock"], html.phone #ptBox[data-mode="home"], html.phone #lkBox { left: 50%; right: auto; width: 560px; margin-left: -280px; } }   /* a PC: the lock screen and the towns page are the same column as the town, so the picture is not stretched */
 html.phone #lootRev .lrBox { padding-bottom: 0; } html.phone #lootRev #lrOk { position: sticky; bottom: 16px; z-index: 1; margin-bottom: 16px; box-shadow: 0 0 0 16px rgb(29, 32, 31); clip-path: inset(-12px -16px -16px); }   /* a long list: Collect stays in view */
-html.phone .phLog .also { display: none; margin-top: 4px; font-size: 13px; opacity: .7; } html.phone .phLog .phR.lg.open .also { display: block; }
+html.phone .phLog .also { display: none; margin-top: 4px; font: 500 14px/1.4 Manrope, system-ui, sans-serif; color: rgba(255, 255, 255, .72); } html.phone .phLog .phR.lg.open .also { display: block; } html.phone .phLog .also b { font-weight: 600; color: rgba(255, 255, 255, .5); }
+html.phone .phLog .phR.lg { min-height: 46px; } html.phone .phLog .phR.lg .k { font-size: 16px; } html.phone .phLog .phR.lg .ei { flex: none; width: 26px; height: 26px; display: grid; place-items: center; font-size: 21px; line-height: 26px; } html.phone .phLog .phR.lg .ei img, html.phone .phLog .phR.lg .ei svg { width: 24px; height: 24px; } @media (max-width: 350px) { html.phone .phLog .phR.lg { gap: 7px; padding-left: 10px; padding-right: 8px; } html.phone .phLog .phR.lg .t { width: 36px; font-size: 12px; } html.phone .phLog .phR.lg .k { font-size: 14.5px; } html.phone .phLog .phR.lg .ei { width: 22px; } html.phone .phLog .phR.lg .ei img, html.phone .phLog .phR.lg .ei svg { width: 21px; height: 21px; } }   /* 25 Dec: a sign for each row of the Event log */
 html.phone .phJobs .wpIn { background: rgba(0, 0, 0, .16); } html.phone .phJobs .wpIn[hidden] { display: none; } html.phone .phJobs .wpIn .phR { min-height: 44px; padding-left: 74px; cursor: pointer; } html.phone .phJobs .phR[data-wpg] .phChv { transition: transform .15s; } html.phone .phJobs .phR[data-wpg][aria-expanded="true"] .phChv { transform: rotate(90deg); }
 html.phone .txBox .txList { flex: 1 1000 auto; } html.phone .txBox .txRep { flex: 0 1 auto; min-height: 0; overflow-y: auto; } html.phone .txBox .txRep > * { flex: none; }   /* four long answers on a small phone: the answers scroll */
 /* 24 Dec, the longer game step 1: a trained person's stars (11b-trained.js) */
@@ -1102,3 +1101,9 @@ body:has(#eventModal.txA) #expBar { display: none !important; }
 /* who goes to defend a friend (src/game/20b-friend-calls.js) */
 html.phone .fcP .fcT { flex: none; width: 26px; height: 26px; border-radius: 13px; border: 2px solid rgba(255, 255, 255, .3); display: grid; place-items: center; font: 800 15px Manrope, system-ui, sans-serif; color: #1d2a05; } html.phone .fcP .fcR.on .fcT { background: #c6ff4d; border-color: #c6ff4d; } html.phone .fcP .phWide { position: sticky; bottom: 6px; z-index: 2; margin-top: 14px; }
 html.shView #guestPill { display: none !important; }   /* the newcomer at your gate is not a line over the squad's fight */
+/* 25 Dec (new-player playtest): a sheet with tabs keeps one height, so the tabs never move under the finger (a tap meant for "Stone" set "No canned food") */
+html.glass.phone #infoPanel.show.tabTop, html.glass.phone #infoPanel.show.phPerson { height: 100vh; }
+html.glass.phone #infoPanel.show:has(#ib > .phInv > .phSeg) { height: 100vh; }   /* the bag's Gear and Supplies too */
+/* 25 Dec: Explore with nothing to search says so on the map itself (the chips are below the screen's edge on a small phone and on a PC) */
+html.phone .vmNoLead { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); padding: 4px 10px; border-radius: 12px; background: rgba(28, 30, 34, .86); color: #fff; font: 600 12.5px/1.25 Manrope, system-ui, sans-serif; text-align: center; pointer-events: none; }
+@keyframes scChIn { from { opacity: 0; } }
