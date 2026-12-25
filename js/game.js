@@ -11597,12 +11597,15 @@ function shFine(from, to, path) {
 const shOnProp = (sT, w) => { const c = shCell(w); return !!sT[c.x + ',' + c.y]; };
 const shByProp = (w) => { const x = w.x - SH_AX, y = w.y - SH_AY; return S.sh.plan.solids.some((R) => x > R[0] - .5 && x < R[2] + .5 && y > R[1] - .5 && y < R[3] + .5); };   /* somebody held up by a crowd, with no prop near, needs no way round */
 function shFineGo(o, to, T) { const f = shFine(o.w, to, o.path); o.fineT = T + (f ? 40 : 60); if (f) { o.path = f; o.pathT = 240; o.fine = 1; } }   /* a way that was found is walked to its end before the tiles are looked at again */
+/* a corner behind a counter has bare floor that the tiles know no way out of (Clinic, Autumn fair): with no tile path at all, go round the pieces to the nearest tile that has one */
+function shFineOut(o, to, T, who) { o.fineT = T + 60; const sT = S.sh.plan.solidT || {}, c = shCell(o.w), g = shGrid(), L = []; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const x = c.x + dx, y = c.y + dy; if ((dx || dy) && g[y] && g[y][x] && !sT[x + ',' + y] && !shDoorAt(x, y)) L.push(shWorld(x, y)); }
+  L.sort((a, b) => dist(a, o.w) - dist(b, o.w)); for (let i = 0, n = 0; i < L.length && n < 3; i++) { const f0 = shFine(o.w, L[i], null); if (!f0) continue; n++; const p = shPath(L[i], to, who); if (!p) continue; o.path = shFine(o.w, to, [L[i], ...p]) || f0.concat(p); o.pathT = 240; o.fine = 1; o.fineT = T + 40; return; } }
 function shGo(o, to, sp, who) {   /* walk toward a point along the grid; returns true when there */
   to = shSolidOut(to);   /* 3D.321 a spot inside a solid piece: go to its edge */
   const d = dist(o.w, to); if (d < .08) { o.moving = false; o.path = null; return true; }
   const sol = S.sh.plan && S.sh.plan.solids && S.sh.plan.solids.length ? S.sh.plan.solidT || {} : null, T = S.sh.t || 0;
   if (!o.path || !o.pathTo || dist(o.pathTo, to) > .6 || (o.pathT = (o.pathT || 0) - 1) < 0) { const fresh = !o.pathTo || dist(o.pathTo, to) > .6; o.path = shPath(o.w, to, who); o.pathTo = { ...to }; o.pathT = 40; o.fine = 0;
-    if (sol && d < SH_FR && (!o.path || shOnProp(sol, o.w) || shOnProp(sol, to) || (o.path.length > d * 2 + 4 && shByProp(o.w))) && (fresh || !(o.fineT > T))) shFineGo(o, to, T); if (!o.path) { o.moving = false; return false; } }
+    if (sol && d < SH_FR && (!o.path || shOnProp(sol, o.w) || shOnProp(sol, to) || (o.path.length > d * 2 + 4 && shByProp(o.w))) && (fresh || !(o.fineT > T))) shFineGo(o, to, T); if (sol && !o.path && d >= SH_FR && (fresh || !(o.fineT > T)) && (shOnProp(sol, o.w) || shByProp(o.w))) shFineOut(o, to, T, who); if (!o.path) { o.moving = false; return false; } }
   else if (sol && o.gone > .3) { const f = o.goneAt; if (f && dist(f, o.w) < .1 && !(o.fineT > T) && shByProp(o.w)) shFineGo(o, to, T); o.gone = 0; o.goneAt = { ...o.w }; }   /* walked .3 of a tile and got nowhere */
   let n = o.path[0]; while (n && dist(o.w, n) < (o.fine ? .015 : .12) && o.path.length > 1) { o.path.shift(); n = o.path[0]; } if (!n) return true;
   if (o.fine && S.sh.blocks && S.sh.blocks.length) { const q = shCell({ x: o.w.x + Math.sign(n.x - o.w.x) * .15, y: o.w.y + Math.sign(n.y - o.w.y) * .15 }); if (S.sh.blocks.some((b) => b.x === q.x && b.y === q.y && b.hp > 0)) { o.path = null; o.fine = 0; o.moving = false; return false; } }   /* a barricade went up on the way they had found */
