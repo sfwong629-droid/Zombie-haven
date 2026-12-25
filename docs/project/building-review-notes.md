@@ -131,3 +131,12 @@ Pictures: `pictures/world-look/buildings/` (numbers match the sheets).
 ## Round 2 (typed)
 - "the crop in irrigated farm looks smaller than the fence farm. The mess hall, you can be one tile empty with the kitchen showing. The seating area can be below the cover. For the Wind Turbine, it should be swinging."
 - Done (round 2): irrigated farm crops now as big as the fenced farm's (corn row, staked tomatoes, big cabbages); mess hall is an open kitchen on the left tile (grill, pots, fridge, prep table, sink) with the tables under a steel roof on the right tile; the Wind Turbine's blades turn all the time (stop when the building is burnt). Pictures: pictures/world-look/buildings/round2/.
+
+## 24 Dec (owner)
+- Wrecks: the Workshop was "not borken enough"; every type now breaks right up, at the building's real size, inside its own squares.
+- "building going up in stage is good": footings, part walls, full walls, roof.
+- The Fort was "way too old looking. Its like a castle": it is now Headquarters, an old fire station (look A of three).
+- Camp: no entrance canopy. One entrance per building, never a door at the back; backs have windows, vents and pipes.
+- Scrapyard: "maybe do other things for scrap other than car?": crushed blocks, tyres, barrels, a washing machine, a fridge, pipes. No car.
+- New Gym (pale floor, colours) and Floodlight (bigger lamp heads): "looks good".
+- "are all the building still within the grid?": `node tools/qa/bld_fit.js` measures every type, rotation, wreck, stage and site.

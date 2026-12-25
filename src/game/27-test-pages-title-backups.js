@@ -523,7 +523,7 @@ function ptTownMenu(i, el) {
   box.querySelectorAll('.hR').forEach((b) => { b.onclick = () => { const q = L[+b.dataset.i]; closeHold(); q[2](); }; });
 }
 function ptDamagedSheet(i) {
-  ptSheet(`<h3>Damaged town</h3><p>The save in place ${i + 1} can't be opened. It is still on this phone. Back it up before you delete it.</p><div class="ptBt"><button id="ptBb" class="go">Back up</button><button id="ptBd" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptBb').onclick = () => { ptSheetClose(); ptBackup(i); }; s.querySelector('#ptBd').onclick = () => ptDeleteSheet(i); });
+  ptSheet(`<h3>Damaged town</h3><p>It can't be opened. Back it up first.</p><div class="ptBt"><button id="ptBb" class="go">Back up</button><button id="ptBd" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptBb').onclick = () => { ptSheetClose(); ptBackup(i); }; s.querySelector('#ptBd').onclick = () => ptDeleteSheet(i); });
 }
 async function ptBackup(i) { const m = await exportBackup(i, 'share'); ptToast(m); }
 function ptRenameSheet(i) {
@@ -677,7 +677,7 @@ function showBackups(msg) {   /* title screen → Start → Backups */
 }
 function importView(i, msg) {
   const list = $('slots').querySelector('.slist'), x = slotInfo(i);
-  list.innerHTML = `<div class="card" style="color:#2a2a5a;background:#f3f6f9"><b>Import into slot ${i + 1}</b>${x && x.broken ? '<div class="sm" style="color:#b0402a">This deletes the damaged town in this slot. Export it first to keep a copy.</div>' : x ? `<div class="sm" style="color:#b0402a">This replaces ${esc(x.name)} (Day ${x.day}). It is kept as the slot's day backup until you play.</div>` : ''}
+  list.innerHTML = `<div class="card" style="color:#2a2a5a;background:#f3f6f9"><b>Import into slot ${i + 1}</b>${x && x.broken ? '<div class="sm" style="color:#b0402a">This deletes the damaged town here. Export it first.</div>' : x ? `<div class="sm" style="color:#b0402a">This replaces ${esc(x.name)} (Day ${x.day}). It is kept as the slot's day backup until you play.</div>` : ''}
     <label class="act" style="display:block;text-align:center;margin:8px 0">Choose a backup file<input type="file" id="impFile" accept=".json,application/json,text/plain" style="display:none"></label>
     <div class="sm" style="color:#5b6b7a">…or paste the backup text:</div><textarea id="impText" rows="4" style="width:100%;box-sizing:border-box;font:14px monospace;border:2px solid #7f93a6;border-radius:6px;background:#f7fafc;color:#1f2a33"></textarea>
     ${msg ? `<div class="sm" id="bakMsg" style="color:#b0402a">${esc(msg)}</div>` : ''}<button class="act go" id="impGo" style="width:100%;margin-top:6px">${bakArm === i ? 'Tap again to replace the town' : 'Import'}</button></div>`;

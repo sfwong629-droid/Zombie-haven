@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.683', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.685', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -741,7 +741,7 @@ const facilityRules = aliasT({   // V2.6: no prices. Survivors are fed by the da
   canteen: { need: 'hunger', use: 145, sat: 2, benefit: 26, label: 'Eating' },
   house: { need: 'fatigue', use: 175, sat: 1, benefit: 34, label: 'Resting' },
   inn: { need: 'fatigue', use: 175, sat: 1, benefit: 34, label: 'Resting' },   /* V3D.12 */
-  hq: { need: 'fatigue', use: 175, sat: 0, benefit: 26, label: 'Sleeping at the Camp' }, hq2: { need: 'fatigue', use: 175, sat: 0, benefit: 28, label: 'Sleeping at the Lodge' }, hq3: { need: 'fatigue', use: 175, sat: 0, benefit: 30, label: 'Sleeping at the Fort' },   /* 3D.30 */
+  hq: { need: 'fatigue', use: 175, sat: 0, benefit: 26, label: 'Sleeping at the Camp' }, hq2: { need: 'fatigue', use: 175, sat: 0, benefit: 28, label: 'Sleeping at the Lodge' }, hq3: { need: 'fatigue', use: 175, sat: 0, benefit: 30, label: 'Sleeping at Headquarters' },   /* 3D.30 */
   medic: { need: 'injury', use: 190, sat: 2, benefit: 34, label: 'Treatment' },
   cabin: { need: 'fatigue', use: 165, sat: 1, benefit: 38, label: 'Resting' },
   stonehouse: { need: 'fatigue', use: 155, sat: 2, benefit: 44, label: 'Resting' },
@@ -2293,7 +2293,7 @@ function checkNote(b) {   /* the panel's words */
 }
 const genFuel = (b) => { const q = checker(b); return .125 * (q && q.job === 'Mechanic' ? (hasSkill(q, 'fuelSaver') ? .5 : .75) : 1); };   /* 3D.77: a Mechanic saves fuel */
 const genPower = (g) => { const q = checker(g); return POWER_PER_GEN * emptyK(g) + (q && hasSkill(q, 'gearhead') ? 2 : 0) + (q && hasSpec(q, 'electrician') ? 2 : 0); };
-let genRun = [];   /* the Generators running this hour (not saved: rebuilt by powerTick) */
+let genRun = [];   /* the Generators running this hour (rebuilt by powerTick; each Generator's gOn is saved, so a load knows which ran) */
 function powerGrid() {   /* 3D.77: which powered buildings get power (hourly, on load, and when buildings change) */
   const sup = (S.power ? genRun.filter((g) => world.buildings.includes(g) && !g.burnt).reduce((a, g) => a + genPower(g), 0) : 0) + renewPower();
   const users = world.buildings.filter((b) => DEFS[b.type] && DEFS[b.type].power && !b.burnt).sort((a, b) => POWER_ORDER.indexOf(a.type) - POWER_ORDER.indexOf(b.type));
@@ -2307,7 +2307,7 @@ function powerTick() {   // hourly: run as many Generators as the fuel allows (M
   const all = [...gens()].sort((a, b) => genFuel(a) - genFuel(b)); let fuel = S.fuel || 0; const run = [];
   for (const g of all) { const f = genFuel(g); if (fuel < f) break; fuel -= f; run.push(g); }
   const burn = (S.fuel || 0) - fuel; if (burn > 0) { S.fuel = fuel; flow('fuel', 'Generator', -burn); }
-  const was = S.power; S.power = run.length > 0 || renewPower() > 0; genRun = run;
+  const was = S.power; S.power = run.length > 0 || renewPower() > 0; genRun = run; for (const g of all) g.gOn = run.includes(g) ? 1 : 0;
   if (S.power && !was) { say('⚡ The generator is running.', true); barkSomeone('power', {}, { pri: 1 }); }
   if (!S.power && was) { barkSomeone('noPower', {}, { pri: 1 }); note('important', '⚡ The generator ran out of fuel: send a squad to the Gas Station, salvage wrecks, or run a Fuel Still', { key: 'nofuel', icon: '⛽' }); }
   const off = powerGrid();
@@ -3068,7 +3068,7 @@ function ai(s) {
   if (s.mode === 'goFacility') {
     if (!s.facility || !world.buildings.includes(s.facility)) { s.facility = null; enterFree(s, 25); return; }
     const r = followPath(s, Wd.doorPoint(s.facility), WALK * 1.15);
-    if (r === 'arrived') { const ru = facilityRules[s.facility.type]; if (!OPEN_AIR.has(s.facility.type)) s.w = { ...Wd.doorPoint(s.facility) }; s.mode = 'useFacility';   /* 3D.61: in through the door */ s.activity = ru.label; s.stateTicks = ru.use + (ru.need === 'injury' ? Math.round(900 * (1 - s.hp / s.max)) : 0); s.path = null; s.why = / at the /.test(ru.label) ? ru.label : ru.label + ' at ' + DEFS[s.facility.type].name;   /* bug B27: "Sleeping at the Camp at Camp" (the Camp's, Lodge's and Fort's labels already say where) */
+    if (r === 'arrived') { const ru = facilityRules[s.facility.type]; if (!OPEN_AIR.has(s.facility.type)) s.w = { ...Wd.doorPoint(s.facility) }; s.mode = 'useFacility';   /* 3D.61: in through the door */ s.activity = ru.label; s.stateTicks = ru.use + (ru.need === 'injury' ? Math.round(900 * (1 - s.hp / s.max)) : 0); s.path = null; s.why = / at the /.test(ru.label) ? ru.label : ru.label + ' at ' + DEFS[s.facility.type].name;   /* bug B27: "Sleeping at the Camp at Camp" (the Camp's, Lodge's and Headquarters' labels already say where) */
       if (ru.need === 'fatigue' && isNight()) { s.sleeping = true; s.activity = 'Sleeping'; s.stateTicks = Math.min(9500, ((S.hour >= 20 ? 30 : 6) - S.hour) * 1000 - (tick % 1000) + wakeOff(s)); s.why = `Sleeping at the ${DEFS[s.facility.type].name} until ${wakeText(s)}`; } }   /* V2.36: a bed for the night = fully rested */
     else if (r === 'fail') { const gn = s.gateNo === tick; s.noReach = { b: s.facility, t: tick + (gn ? 300 : 3000) }; s.facility = null; enterFree(s, 90); s.why = gn ? 'Staying in: zombies at the gate' : "Couldn't reach it — trying later"; } return;
   }
@@ -5182,7 +5182,7 @@ const bodies = () => S.dead || (S.dead = []);
 const carts = () => S.carts || (S.carts = []);   /* loads left standing: { i, x, y, L: the bodies, by: whose, t: since when } */
 function bodyAdd(z) {   /* from simTick, for each zombie that has just died for good */
   if (z.zoo || z.human || z.type === 'raider' || z.escaped || z.burst || z.fuseT > 0 || S.cut || !z.w || z.bid != null) return;
-  const L = bodies(), b = { i: S.bodyN = (S.bodyN || 0) + 1, x: Math.round(z.w.x * 100) / 100, y: Math.round(z.w.y * 100) / 100, t: z.type, d: S.day }; if (z.mk) b.mk = z.mk; if (z.bk) b.bk = z.bk;
+  const L = bodies(), b = { i: S.bodyN = (S.bodyN || 0) + 1, x: Math.round(z.w.x * 100) / 100, y: Math.round(z.w.y * 100) / 100, t: z.type, d: S.day }; if (z.mk) b.mk = z.mk; if (z.bk) b.bk = z.bk; if (z.cv) b.cv = z.cv;   /* cv: which clothes it had on (js/render3d.js newZed) */
   z.bid = b.i; L.push(b); if (L.length > CLEAN.max) L.shift(); bodyVer++;
 }
 function bodyUp(z) { if (z.bid == null) return; S.dead = bodies().filter((b) => b.i !== z.bid); z.bid = null; bodyVer++; }   /* a Nurse got it back on its feet */
@@ -5306,7 +5306,7 @@ function cleanTick(s) {
   if (s.clP === 'load') { s.moving = false; if (--s.clT > 0) return;
     const k = s.clB, b = bodies().find((q) => q.i === k); s.faceW = null;
     if (b) { const two = load.length < cleanCap() - 1 ? bodies().find((q) => q !== b && dist(q, b) < .9 && !S.sv.some((o) => o !== s && o.clB === q.i)) : null;   /* two at a time where they lie close */
-      for (const q of two ? [b, two] : [b]) { load.push({ i: q.i, t: q.t, mk: q.mk, bk: q.bk }); cleanFind(s); } const out = new Set(load.map((q) => q.i)); S.dead = bodies().filter((q) => !out.has(q.i)); bodyVer++; }
+      for (const q of two ? [b, two] : [b]) { load.push({ i: q.i, t: q.t, mk: q.mk, bk: q.bk, cv: q.cv }); cleanFind(s); } const out = new Set(load.map((q) => q.i)); S.dead = bodies().filter((q) => !out.has(q.i)); bodyVer++; }
     cleanStep(s); return; }
   if ((s.clP === 'haul' || s.clP === 'drop') && burnAt().st && !(S.pile && S.pile.n && !S.pile.lit)) {   /* to the furnace */
     const o = ovenB(); if (!o) { s.moving = false; s.path = null; s.clP = 'haul'; return; }   /* just moved or lost: cleanWatch finds the next spot */
@@ -7526,7 +7526,7 @@ function showResource(k) {
     + (rTab === 'food' ? eatCard() : '')   /* story job 1, change 3: the town's food */
     + `<div class="card"><div class="kv"><div><span>In stock</span><span><b>${Math.floor(e.stock)}</b>${e.cap ? ' / ' + e.cap : ''}</span></div><div><span>Produced / day</span><span style="color:var(--good)">${sgn(e.prod)}</span></div><div><span>Used / day</span><span style="color:#ffb36b">−${f1(e.use)}</span></div><div><span><b>Net / day</b></span><span style="color:${e.net >= 0 ? 'var(--good)' : 'var(--bad)'}"><b>${sgn(e.net)}</b></span></div></div>`
     + (e.cap ? `<div style="height:8px;background:#1d242b;border-radius:4px;margin:5px 0;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, 100 * e.stock / e.cap)}%;background:${e.full ? 'var(--gold)' : '#6fb3e0'};border-radius:4px"></i></div>` : '')
-    + `<div style="color:${fc.c}">${fc.t}</div>` + (rTab === 'wood' || rTab === 'stone' ? `<div class="card row gTog" style="gap:10px;align-items:center"><span class="sp"><b>${rTab === 'wood' ? 'Chop trees' : 'Break rocks'}</b><div class="sm">${S.gatherPause && S.gatherPause[rTab] ? `Paused: nobody ${rTab === 'wood' ? 'chops trees' : 'breaks rocks'} (a Lumber Camp or Quarry keeps working)` : `Idle survivors ${rTab === 'wood' ? 'chop trees' : 'break rocks'} when the town needs ${rTab}`}</div></span><button class="tgl${S.gatherPause && S.gatherPause[rTab] ? '' : ' on'}" id="gPause" role="switch" aria-label="${rTab === 'wood' ? 'Chop trees' : 'Break rocks'}"></button></div>` : '') + (rTab === 'mat' ? '<div class="sm">Scrap also comes from zombie kills, missions and expeditions, and goes to repairs, gear and building. Those swing day to day, so they are in "Last 24 h" below, not in the daily rate.</div>' : rTab === 'stone' ? '<div class="sm">Stone comes from rock outcrops around the town (survivors break them with a pick) and from a staffed Quarry. Rocks you tap get mined first. Broken rocks come back after about 4 days. Stone builds the stone tier (Fort, Stone House, Stone Well…).</div>' : rTab === 'wood' ? '<div class="sm">Wood comes from chopping trees: idle survivors chop on their own in the daytime, and you can tap a tree to mark it (marked trees go first, even far ones). Chopped trees leave a stump that grows back in about 3 days. Storage holds more.</div>' : '') + '</div>'
+    + `<div style="color:${fc.c}">${fc.t}</div>` + (rTab === 'wood' || rTab === 'stone' ? `<div class="card row gTog" style="gap:10px;align-items:center"><span class="sp"><b>${rTab === 'wood' ? 'Chop trees' : 'Break rocks'}</b><div class="sm">${S.gatherPause && S.gatherPause[rTab] ? `Paused: nobody ${rTab === 'wood' ? 'chops trees' : 'breaks rocks'} (a Lumber Camp or Quarry keeps working)` : `Idle survivors ${rTab === 'wood' ? 'chop trees' : 'break rocks'} when the town needs ${rTab}`}</div></span><button class="tgl${S.gatherPause && S.gatherPause[rTab] ? '' : ' on'}" id="gPause" role="switch" aria-label="${rTab === 'wood' ? 'Chop trees' : 'Break rocks'}"></button></div>` : '') + (rTab === 'mat' ? '<div class="sm">Scrap also comes from zombie kills, missions and expeditions, and goes to repairs, gear and building. Those swing day to day, so they are in "Last 24 h" below, not in the daily rate.</div>' : rTab === 'stone' ? '<div class="sm">Stone comes from rock outcrops around the town (survivors break them with a pick) and from a staffed Quarry. Rocks you tap get mined first. Broken rocks come back after about 4 days. Stone builds the stone tier (Headquarters, Stone House, Stone Well…).</div>' : rTab === 'wood' ? '<div class="sm">Wood comes from chopping trees: idle survivors chop on their own in the daytime, and you can tap a tree to mark it (marked trees go first, even far ones). Chopped trees leave a stump that grows back in about 3 days. Storage holds more.</div>' : '') + '</div>'
     + (e.issues.length ? `<div class="card" style="border-color:#c0574a"><b style="color:var(--bad)">Problems</b>${e.issues.map((i) => `<div class="row" data-b="${world.buildings.indexOf(i.b)}" style="gap:6px"><span class="sp">⚠ ${esc(i.t)}</span><span style="color:var(--gold)">›</span></div>`).join('')}</div>` : '')
     + `<div class="card"><b>Producers</b>${e.producers.length ? e.producers.map((q) => row(q, 1)).join('') : `<div class="sm">None yet: ${rTab === 'food' ? 'build a Garden Plot' : rTab === 'water' ? 'build a Rain Barrel' : rTab === 'wood' ? 'idle survivors chop trees; a Lumber Camp chops all day' : rTab === 'stone' ? 'idle survivors break rocks; a Quarry digs all day' : 'build a Scrapyard'}.</div>`}</div>`
     + `<div class="card"><b>Users</b>${e.consumers.length ? grp(e.consumers).map((q) => row(q, -1)).join('') : '<div class="sm">Nothing uses it every day.</div>'}</div>`
@@ -9478,7 +9478,7 @@ const SKIP = new Set(['act', 'actAt', 'actN', 'gateW', 'gateT', 'gateGo', 'gateN
    (noStaff, manual), and its tray of goods (bonus). bKeep copies them both ways; a building lifted for a move (moving) is saved at its old place.
    Check: tests/run_tests.py bldsave. The old-save check (20 Dec) adds the day of fire safety after a repair (safeUntil) and the worker hours (wh);
    an upgrade's materials still on the way (inb) start again from zero, as nobody is carrying them after a load (checks: savekeep, oldring). */
-const B_KEEP = ['upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy'];
+const B_KEEP = ['upg', 'hp', 'max', 'res', 'owner', 'herbs', 'noStaff', 'manual', 'bonus', 'bonusRes', 'trayCap', 'trayFull', 'safeUntil', 'wh', 'chk', 'chkBy', 'gOn'];
 function bKeep(b) { const o = {}; for (const k of B_KEEP) if (b[k] != null && b[k] !== false) o[k] = k === 'upg' ? { ...JSON.parse(JSON.stringify(b.upg)), inb: {} } : Array.isArray(b[k]) ? b[k].slice() : b[k]; return o; }
 /* owner, 22 Dec ("Yeah, go ahead... one and two"): zombies are saved. Until now S.z was emptied on every load, so a reload mid boss night kept
    3 of 46 zombies and the night was over; a day horde, raiders and Denny's walker vanished the same way. Each zombie is saved as its own plain
@@ -10265,7 +10265,8 @@ function applySave(raw, legacy, prev, whole) {   /* whole: not if a child, a bui
     for (const q of S.sv) if (q.careB) { const [x, y] = q.careB, b = world.buildings.find((o) => o.x === x && o.y === y); if (b && q.mode === 'hospital') q.careAt = b; delete q.careB; }
     if ((S.owed || []).length) setTimeout(owedLoad, 1500); if ((S.obit || []).length) setTimeout(obitLoad, 1500); setTimeout(endingLoad, 1600);
     if (!(d.buildings || []).some((b) => b.res)) fillBeds(null);   /* overnight bug hunt, 20 Dec: a save from before residents were kept (every save up to 3D.585, the test towns) has empty Tents; filled at once, not at the next hour, or everyone who goes to bed before then sleeps rough all night */
-    genRun = S.power ? gens() : []; powerGrid();   /* audit: power after staff are relinked */
+    genRun = S.power ? gens().filter((g) => g.gOn !== 0) : [];   /* only the Generators that had fuel this hour run (and smoke) after a load; an older save doesn't say, so all of them do */
+    powerGrid();   /* audit: power after staff are relinked */
     for (const q of S.sv) if (q.ammo == null && usesAmmo(itemOf(q, 'weapon'))) { q.ammo = 0; reloadGun(q); }   /* audit: guns from older saves load from the stock, not a free magazine */
     { const G = (S.fac || {}).green, T = (S.fac || {}).toll; if (G && G.juneUp) { G.met = false; delete G.juneUp; } if (T && T.tollUp) { T.next = S.day; delete T.tollUp; } }   /* June's first visit and the Toll Kings' toll, open when the app closed: they come again */
     if (S.radioUp === 1) { S.radioDone = false; delete S.radioUp; } else if (S.radioUp === 2) { delete S.radioUp; setTimeout(() => STORY.radio2.run(null), 0); }   /* the radio-signal cards: the first is offered again, the bunker card comes back */
@@ -12518,7 +12519,7 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
   const c = G.gx + .5, ring = (x, y, w, h) => Math.max(Math.abs(x + w / 2 - c), Math.abs(y + h / 2 - (G.sq + .5))) * 1.25 * 16 / Math.max(16, G.n), K = CAMP_KIT[H.raid] || CAMP_KIT.toll; H.props = [];
   const putB = (type, x, y, ex) => { const d = DEFS[type], w = d.w, h = d.h, i = H.blds.length, L = campLoot(type, H), rr = ring(x, y, w, h), inner = rr <= 4.5, hp = Math.round((w * h >= 4 ? 240 : w * h >= 2 ? 150 : 90) * (inner ? 1.4 : 1) * (type === 'bonfire' ? .4 : 1));
     const keys = ((CAMP_KEYS[H.raid] || {})[type] && !H.blds.some((q) => q.keys && q.type === type)) ? CAMP_KEYS[H.raid][type].slice() : null;
-    H.blds.push({ i, bld: true, type, name: L.name || d.name, x, y, bw: w, bh: h, rot: 0, hp, max: hp, icon: L.icon, loot: L.loot, items: L.items.filter(Boolean), pris: L.pris || 0, dead: false, looted: false, inner, w: shWorld(x + w / 2 - .5, y + h / 2 - .5), ...(keys ? { keys, name: { warehouse: 'The Larder', hq3: 'The command tent', hospital: 'The lab', hq2: "The Shepherd's hall", workshop: 'The works office', storage: 'The granary' }[type] || d.name } : {}), ...(ex || {}) });
+    H.blds.push({ i, bld: true, type, name: L.name || (type === 'hq3' ? 'Fort' : d.name), x, y, bw: w, bh: h, rot: 0, hp, max: hp, icon: L.icon, loot: L.loot, items: L.items.filter(Boolean), pris: L.pris || 0, dead: false, looted: false, inner, w: shWorld(x + w / 2 - .5, y + h / 2 - .5), ...(keys ? { keys, name: { warehouse: 'The Larder', hq3: 'The command tent', hospital: 'The lab', hq2: "The Shepherd's hall", workshop: 'The works office', storage: 'The granary' }[type] || d.name } : {}), ...(ex || {}) });
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) g[yy][xx] = 'K' + i; return H.blds[i]; };
   const putP = (k, x, y, r) => { if (!g[y] || g[y][x] !== 'y') return; g[y][x] = 'P'; H.props.push({ k, x, y, r: r || 0, v: rnd() }); };
   /* rows of lots, nearest the hall first: above the square every two tiles, below it from three tiles; the west rows fill from the boulevard outward, the east rows the same */
@@ -13784,16 +13785,16 @@ const BFOLD = [['shelter', 'Shelter', ['hq', 'tent', 'bonfire', 'medic', 'crates
   ['defend', 'Defence', ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
   ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio']],
   ['fun', 'Fun & training', ['lounge', 'kennel', 'gym', 'library', 'school', 'range', 'track', 'sparring']]];
-function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by */
+function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by. The picture is only drawn when asked for: a list of 55 to pick six from froze a phone (24 Dec) */
   const pp = (key, fb) => { const u = window.ZH3D && ZH3D.ready && ZH3D.pthumb && ZH3D.pthumb(key, 208, 156); return u ? `<img src="${u}" alt="">` : fb; }, ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 30) : '');
   if (lesHid(k)) return null;   /* 23 Dec: taught by a lesson that hasn't come yet */
-  if (k === 'road') return { k, name: 'Road', pic: pp('road', ic('road')), cost: '⚙ ' + Wd.ROAD_COST, lock: '', have: 0, attr: 'data-tool="road"' };
-  if (k === 'post') return { k, name: 'Guard Post', pic: pp('post', ic('post')), cost: '⚙ ' + POST_COST, lock: '', have: gpList().length, max: postMax(), attr: 'data-tool="post"' };
-  if (k === 'outpost') return { k, name: OP_DEF.name, pic: pp('outpost', ic('wall')), cost: costShort(bCost(OP_DEF)), lock: opLock(), have: opList().length, max: opMax(), attr: 'data-tool="outpost"' };
-  if (k.startsWith('trap:')) { const t = k.slice(5), td = TRAP_DEFS[t]; return { k, name: td.name, pic: pp(k, td.icon), cost: costShort(bCost(td)), lock: trapOpen(td) ? '' : 'Level ' + trapLvl(td), have: 0, attr: `data-trap="${t}"` }; }
-  if (k.startsWith('wall:')) { const t = k.slice(5), wd = Wd.WALL_DEFS[t]; return { k, name: wd.name, pic: pp(k, ic(t === 'gate' ? 'door' : t === 'metal' ? 'wall' : 'wood')), cost: costShort(bCost(wd)), lock: (wd.need || 1) > (S.lvl || 1) ? 'Level ' + wd.need : (wd.tier || 1) > hqTier() ? hqName(wd.tier) : S.rank < wd.rank ? 'Level ' + lvlOfRank(wd.rank) : '', have: 0, attr: `data-wall="${t}"` }; }
-  const d = DEFS[k]; if (!d || (d.hidden && !(k === 'hq' && campOpen()))) return null; const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(k, 208, 156);
-  return { k, name: d.name, pic: u ? `<img src="${u}" alt="">` : '', cost: costShort(bCost(d)), lock: buildLock(k).replace('Research: ', '').replace(/^Needs /, ''), have: bOf(k).length, attr: `data-b="${k}"`, b: true };
+  if (k === 'road') return { k, name: 'Road', get pic() { return pp('road', ic('road')); }, cost: '⚙ ' + Wd.ROAD_COST, lock: '', have: 0, attr: 'data-tool="road"' };
+  if (k === 'post') return { k, name: 'Guard Post', get pic() { return pp('post', ic('post')); }, cost: '⚙ ' + POST_COST, lock: '', have: gpList().length, max: postMax(), attr: 'data-tool="post"' };
+  if (k === 'outpost') return { k, name: OP_DEF.name, get pic() { return pp('outpost', ic('wall')); }, cost: costShort(bCost(OP_DEF)), lock: opLock(), have: opList().length, max: opMax(), attr: 'data-tool="outpost"' };
+  if (k.startsWith('trap:')) { const t = k.slice(5), td = TRAP_DEFS[t]; return { k, name: td.name, get pic() { return pp(k, td.icon); }, cost: costShort(bCost(td)), lock: trapOpen(td) ? '' : 'Level ' + trapLvl(td), have: 0, attr: `data-trap="${t}"` }; }
+  if (k.startsWith('wall:')) { const t = k.slice(5), wd = Wd.WALL_DEFS[t]; return { k, name: wd.name, get pic() { return pp(k, ic(t === 'gate' ? 'door' : t === 'metal' ? 'wall' : 'wood')); }, cost: costShort(bCost(wd)), lock: (wd.need || 1) > (S.lvl || 1) ? 'Level ' + wd.need : (wd.tier || 1) > hqTier() ? hqName(wd.tier) : S.rank < wd.rank ? 'Level ' + lvlOfRank(wd.rank) : '', have: 0, attr: `data-wall="${t}"` }; }
+  const d = DEFS[k]; if (!d || (d.hidden && !(k === 'hq' && campOpen()))) return null;
+  return { k, name: d.name, get pic() { const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(k, 208, 156); return u ? `<img src="${u}" alt="">` : ''; }, cost: costShort(bCost(d)), lock: buildLock(k).replace('Research: ', '').replace(/^Needs /, ''), have: bOf(k).length, attr: `data-b="${k}"`, b: true };
 }
 function bSuggest() {   /* up to six: the building the current goal names (ringed), then open buildings the town has none of */
   const o = currentObjective(), all = BFOLD.flatMap((f) => f[2]).map(bItem).filter((x) => x && x.b && !x.lock), txt = o ? (o.desc || '') + ' ' + (o.name || '') : '';
@@ -14594,7 +14595,7 @@ const GUIDE_TXT = [
   ['Building', 'Build → pick a building → Build. Tap the ground where its front corner goes, nudge it with the arrows, ↻ turns it so the entrance faces the other way, then tap Build. Buildings cost wood, scrap and (later) stone, and a little scrap upkeep each day.'],
   ['Food and water', 'Everyone eats a daily ration: half food, half water. Rain Barrels and Collectors make water, Garden Plots make food. Watch the Town panel to see how many days you have left.'],
   ['Workers', 'Buildings with a work slot are staffed automatically by the right job (Farmer, Engineer, Medic, Cook…). A green dot means someone is on shift.'],
-  ['Walls', 'Build → Defend: Wood Fence, Log Palisade (Lodge), Stone Wall (Fort) or Gate, then tap or drag along the lines between tiles round the town and press Confirm. Walls take no land. Put a stronger wall on a weaker one to upgrade it. Close every gap to SEAL the perimeter. Broken walls turn to rubble; workers repair them. Zombies are bad at doors.'],
+  ['Walls', 'Build → Defend: Wood Fence, Log Palisade (Lodge), Stone Wall (Headquarters) or Gate, then tap or drag along the lines between tiles round the town and press Confirm. Walls take no land. Put a stronger wall on a weaker one to upgrade it. Close every gap to SEAL the perimeter. Broken walls turn to rubble; workers repair them. Zombies are bad at doors.'],
   ['Fighting', 'Guards, Police and Scavengers fight; everyone else very sensibly runs inside. A survivor knocked down bleeds out unless someone carries them to a medic in time, or a Medic treats them where they fell.'],
   ['Running the town', 'Beds give people a place to sleep; the Haven\'s level sets how many it can take in, so level up to grow. Hungry or thirsty people work at 70% and hit softer, and after two days with an empty store they start leaving. Newcomers come sooner to a town with spare beds, food and water. Someone down? Tap Send rescue. A boss? Tap Focus the boss (+30% damage). More people, more buildings, fewer zombies inside.'],
   ['Professions', 'Guards hold the line (+20% HP, 20% less damage). Police shoot further and hit raiders harder. Scavengers fetch wood and scrap. Medics patch people up (to 75%). Engineers build fastest. Cooks stretch rations. Farmers grow food and water. Mechanics run the machines. Civilians fill any job and carry twice the load. The wrong job works at 75%. Everyone is good at something.'],
@@ -15365,8 +15366,8 @@ async function init() {
   if (QS.has('shlab')) shlabStart(); else if (BLD) bldStart(); else if (GEAR) gearStart(); else if (SVT) svtStart(); else if (ZOO) zooStart();
   keepSaves();
   if (loadedFrom === 'bak' && !badHere) note('important', '💾 LOADED THE DAY BACKUP', { log: `The latest save of this slot was damaged, so the backup from Day ${S.day} was loaded. The damaged copy was kept.` });
-  if (saveBlocked === 'load' && badHere) showEventPopup({ title: '💾 NOT SAVING HERE', text: `The latest save in ${phoneOn() ? 'place' : 'slot'} ${SLOT} is damaged, so an earlier copy is open (Day ${S.day}). The browser's storage is full, so there is no room to keep the damaged save as well. <b>Nothing was overwritten</b>, but this town will not save.<br><br>${SLOT_KEYS.some((k) => k !== SAVE_KEY && localStorage.getItem(k)) ? `To play on: on the main screen, ${phoneOn() ? 'hold a town you no longer need and tap <b>Delete town</b>' : 'delete a town you no longer need'}. Then open this one again.` : 'To play on, free some space on this device, then open this town again. <b>Do not delete this town.</b>'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
-  else if (saveBlocked === 'load') showEventPopup({ title: '💾 SAVE COULD NOT BE OPENED', text: `The town in ${phoneOn() ? 'place' : 'slot'} ${SLOT} could not be loaded. <b>Nothing was overwritten</b>: this town will not save while you look around.<br><br>${phoneOn() ? ((slotInfo(SLOT - 1) || {}).broken ? 'On the main screen, tap <b>Damaged</b> to back it up.' : 'On the main screen, hold the town and tap <b>Back up</b> to keep a copy of the file.') : 'On the main screen, <b>Start → Backups</b> can export the file or import an older backup.'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
+  if (saveBlocked === 'load' && badHere) showEventPopup({ title: '💾 NOT SAVING HERE', text: `The latest save in ${phoneOn() ? 'place' : 'slot'} ${SLOT} is damaged, so an earlier copy (Day ${S.day}) is open. Storage is full, so <b>this town will not save</b>.<br><br>${SLOT_KEYS.some((k) => k !== SAVE_KEY && localStorage.getItem(k)) ? `To play on: on the main screen, ${phoneOn() ? 'hold a town you no longer need and tap <b>Delete town</b>' : 'delete a town you no longer need'}. Then open this one again.` : 'To play on, free some space on this device, then open this town again. <b>Do not delete this town.</b>'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
+  else if (saveBlocked === 'load') showEventPopup({ title: '💾 SAVE COULD NOT BE OPENED', text: `<b>Nothing was overwritten.</b> ${phoneOn() ? ((slotInfo(SLOT - 1) || {}).broken ? 'On the main screen, tap <b>Damaged</b> to back it up.' : 'On the main screen, hold the town and tap <b>Back up</b>.') : 'On the main screen, <b>Start → Backups</b> can export the file or import an older backup.'}`, buttons: [{ label: 'MAIN SCREEN', fn: () => { location.href = location.pathname; } }, { label: 'LOOK AROUND' }] });
 }
 /* ---------------- 3D.379 W274 step 1: test towns (owner, 25 Nov: "A large part of the game I am not able to test because it will take time to
    reach the level or area"; "w274 yes to plan"). Title screen → Test towns: ready-made towns the balance bot played up to levels 3 to 20
@@ -15384,8 +15385,8 @@ function showTestTowns(msg) {
   $('title').style.display = 'none'; const box = $('slots'); box.style.display = 'flex'; box.querySelector('.sHead').textContent = 'Test towns'; $('sBak').style.display = 'none';
   const list = box.querySelector('.slist'); list.innerHTML = '<div class="card sm">Loading…</div>'; $('sBack').onclick = () => { ttArm = null; showTitle(); };
   ttIndex().then((idx) => { const x = slotInfo(TT_SLOT), keep = x && !x.test;   /* a damaged town counts: it goes only on a second tap */
-    list.innerHTML = (msg ? `<div class="card sm" id="ttMsg" style="color:#b0402a">${esc(msg)}</div>` : '') + `<div class="card sm" id="ttNote" style="color:#2a2a5a;background:#f3f6f9">Towns played ahead by the bot. One loads into <b>slot 3</b>${keep && x.broken ? ', in place of the damaged town there, which is deleted' : keep ? `, in place of ${esc(x.name)} (Day ${x.day}), which is kept as the slot's backup` : ''}. Slot 1 is never touched.</div>`
-      + idx.towns.map((t) => `<div class="slot" data-tt="${t.lvl}"><span class="snum">${t.lvl}</span><span class="sinfo"><b>Level ${t.lvl}</b><small>Day ${t.day} · 👥 ${t.pop} · 🏠 ${t.bld}</small><small class="sago">${ttArm === t.lvl ? 'Tap again to replace slot 3' : 'Made with ' + esc(idx.build || '?')}</small></span></div>`).join('');
+    list.innerHTML = (msg ? `<div class="card sm" id="ttMsg" style="color:#b0402a">${esc(msg)}</div>` : '') + `<div class="card sm" id="ttNote" style="color:#2a2a5a;background:#f3f6f9">Loads into <b>${phoneOn() ? 'place' : 'slot'} 3</b>.${keep && x.broken ? ' Deletes the damaged town there.' : keep ? ` ${esc(x.name)} (Day ${x.day}) is kept as a backup.` : ''}</div>`
+      + idx.towns.map((t) => `<div class="slot" data-tt="${t.lvl}"><span class="snum">${t.lvl}</span><span class="sinfo"><b>Level ${t.lvl}</b><small>Day ${t.day} · 👥 ${t.pop} · 🏠 ${t.bld}</small><small class="sago">${ttArm === t.lvl ? 'Tap again to replace' : 'Made with ' + esc(idx.build || '?')}</small></span></div>`).join('');
     list.querySelectorAll('[data-tt]').forEach((el) => { el.onclick = () => ttLoad(+el.dataset.tt, keep, idx); });
   }).catch((e) => { list.innerHTML = `<div class="card sm" id="ttMsg">The test towns could not be loaded (${esc(String(e && e.message || e))}).</div>`; });
 }
@@ -16005,7 +16006,7 @@ function ptTownMenu(i, el) {
   box.querySelectorAll('.hR').forEach((b) => { b.onclick = () => { const q = L[+b.dataset.i]; closeHold(); q[2](); }; });
 }
 function ptDamagedSheet(i) {
-  ptSheet(`<h3>Damaged town</h3><p>The save in place ${i + 1} can't be opened. It is still on this phone. Back it up before you delete it.</p><div class="ptBt"><button id="ptBb" class="go">Back up</button><button id="ptBd" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptBb').onclick = () => { ptSheetClose(); ptBackup(i); }; s.querySelector('#ptBd').onclick = () => ptDeleteSheet(i); });
+  ptSheet(`<h3>Damaged town</h3><p>It can't be opened. Back it up first.</p><div class="ptBt"><button id="ptBb" class="go">Back up</button><button id="ptBd" class="red">Delete</button></div>`, (s) => { s.querySelector('#ptBb').onclick = () => { ptSheetClose(); ptBackup(i); }; s.querySelector('#ptBd').onclick = () => ptDeleteSheet(i); });
 }
 async function ptBackup(i) { const m = await exportBackup(i, 'share'); ptToast(m); }
 function ptRenameSheet(i) {
@@ -16159,7 +16160,7 @@ function showBackups(msg) {   /* title screen → Start → Backups */
 }
 function importView(i, msg) {
   const list = $('slots').querySelector('.slist'), x = slotInfo(i);
-  list.innerHTML = `<div class="card" style="color:#2a2a5a;background:#f3f6f9"><b>Import into slot ${i + 1}</b>${x && x.broken ? '<div class="sm" style="color:#b0402a">This deletes the damaged town in this slot. Export it first to keep a copy.</div>' : x ? `<div class="sm" style="color:#b0402a">This replaces ${esc(x.name)} (Day ${x.day}). It is kept as the slot's day backup until you play.</div>` : ''}
+  list.innerHTML = `<div class="card" style="color:#2a2a5a;background:#f3f6f9"><b>Import into slot ${i + 1}</b>${x && x.broken ? '<div class="sm" style="color:#b0402a">This deletes the damaged town here. Export it first.</div>' : x ? `<div class="sm" style="color:#b0402a">This replaces ${esc(x.name)} (Day ${x.day}). It is kept as the slot's day backup until you play.</div>` : ''}
     <label class="act" style="display:block;text-align:center;margin:8px 0">Choose a backup file<input type="file" id="impFile" accept=".json,application/json,text/plain" style="display:none"></label>
     <div class="sm" style="color:#5b6b7a">…or paste the backup text:</div><textarea id="impText" rows="4" style="width:100%;box-sizing:border-box;font:14px monospace;border:2px solid #7f93a6;border-radius:6px;background:#f7fafc;color:#1f2a33"></textarea>
     ${msg ? `<div class="sm" id="bakMsg" style="color:#b0402a">${esc(msg)}</div>` : ''}<button class="act go" id="impGo" style="width:100%;margin-top:6px">${bakArm === i ? 'Tap again to replace the town' : 'Import'}</button></div>`;
