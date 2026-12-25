@@ -1117,3 +1117,9 @@ html.phone #lootRev .pzRow #pzGive { background: #c6ff4d; color: #14210a; border
 @media (max-width: 360px) { html.phone #eventModal .evBox:has(.tpC) .act { font-size: 15px; padding: 5px 10px; column-gap: 8px; line-height: 1.15; } .encOdds em { font-size: 11.5px; } }
 /* the moment on a phone held sideways: the picture and the words on the left, the answers on the right */
 @media (max-height: 430px) and (min-width: 600px) { html.phone #eventModal .evBox:has(.tpC) { width: calc(100% - 20px); max-width: none; left: 10px; right: 10px; top: 36px !important; margin: 0; padding: 12px 14px; box-sizing: border-box; display: grid; grid-template-columns: 5fr 7fr; grid-auto-flow: row dense; column-gap: 14px; align-items: center; } html.phone #eventModal .evBox:has(.tpC) > .evTitle { grid-area: 1 / 1; } html.phone #eventModal .evBox:has(.tpC) > .evText { grid-area: 2 / 1 / span 3; } html.phone #eventModal .evBox:has(.tpC) > .act { grid-column: 2; font-size: 15px; padding: 5px 12px; line-height: 1.15; } }
+/* 25 Dec (new-player playtest): a sheet with tabs keeps one height, so the tabs never move under the finger (a tap meant for "Stone" set "No canned food") */
+html.glass.phone #infoPanel.show.tabTop, html.glass.phone #infoPanel.show.phPerson { height: 100vh; }
+html.glass.phone #infoPanel.show:has(#ib > .phInv > .phSeg) { height: 100vh; }   /* the bag's Gear and Supplies too */
+/* 25 Dec: Explore with nothing to search says so on the map itself (the chips are below the screen's edge on a small phone and on a PC) */
+html.phone .vmNoLead { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); padding: 4px 10px; border-radius: 12px; background: rgba(28, 30, 34, .86); color: #fff; font: 600 12.5px/1.25 Manrope, system-ui, sans-serif; text-align: center; pointer-events: none; }
+@keyframes scChIn { from { opacity: 0; } }

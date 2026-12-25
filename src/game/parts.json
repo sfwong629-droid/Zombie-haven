@@ -60,6 +60,10 @@
   "starts": "/* ---------------- 3D.449 Take command (W294): lead the fighters yourself while the town is attacked ---------------- */"
  },
  {
+  "file": "10o-fight-tap.js",
+  "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
+ },
+ {
   "file": "10e-leaper.js",
   "starts": "/* ---------------- 3D.453 the Leaper (02-DECISIONS, Zombies; moves in 14-ZOMBIE-MOVES, previews approved 25 and 28 Nov) ----------------"
  },
@@ -150,6 +154,10 @@
  {
   "file": "16b-trip-prize.js",
   "starts": "/* ---------------- 25 Dec the prize of a trip: what the squad goes after, and the moment they reach for it ----------------"
+  },
+  {
+  "file": "16b-best-gear.js",
+  "starts": "/* ---------------- one button gives everyone the best gear in the bag (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
  {
   "file": "17-endgame-trophies-crises.js",
