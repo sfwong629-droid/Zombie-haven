@@ -20,7 +20,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m);
     if (n === 'phone') await p.screenshot({ path: path.join(out, 'fr_1.png') });
     await p.click('.fcDot[data-fc="foundry"]'); await p.waitForTimeout(500);
     r = await p.evaluate(() => { const g = document.querySelector('.fcPg'); if (!g) return null; const B = [...g.querySelectorAll('.fcB')].map((x) => { const q = x.getBoundingClientRect(); return { t: x.innerText.replace(/\s+/g, ' ').slice(0, 60), now: x.classList.contains('now'), l: q.left, r: q.right }; }); return { h: g.querySelector('.fcH').innerText.replace(/\s+/g, ' '), B, W: innerWidth }; });
-    ok(r && /The Foundry/.test(r.h) && /Friend/.test(r.h) && r.B.length === 4 && r.B[0].now && !r.B[1].now && !r.B[2].now && /As your friend ?NOW/.test(r.B[0].t) && r.B.every((x) => x.l >= 0 && x.r <= r.W), `${n}: the Foundry's page marks "as your friend" as now: ${JSON.stringify(r)}`);
+    ok(r && /The Foundry/.test(r.h) && /Ally/.test(r.h) && r.B.length === 4 && r.B[0].now && !r.B[1].now && !r.B[2].now && /As your friend ?NOW/.test(r.B[0].t) && r.B.every((x) => x.l >= 0 && x.r <= r.W), `${n}: the Foundry's page marks "as your friend" as now: ${JSON.stringify(r)}`);
     if (n === 'phone') await p.screenshot({ path: path.join(out, 'fr_2.png') });
     await p.evaluate(() => ZH.showThread('toll')); await p.waitForTimeout(500);
     r = await p.evaluate(() => { const e = document.querySelector('#txHdGo .fcSt'); return e ? e.innerText : ''; }); ok(/Enemy/.test(r), `${n}: a thread's header shows the standing: ${r}`);
