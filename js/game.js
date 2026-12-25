@@ -2150,15 +2150,14 @@ function resWant(r) {   // how badly the town wants more of r right now (0 = not
   if (r === 'cloth') return have < 6 ? .5 : .15;
   return have < 8 ? 1.8 : have < 15 ? 1 : .5;
 }
-function tryGather(s, only) {   /* only: this resource and nothing else, without the roll whether they feel like it */
+function tryGather(s) {
   if (isNight() || s.job === 'Guard' || dhCalled()) return false;
   { const w = persStayIn(s); if (w) { s.why = w; return false; } }   /* personality: afraid of the dark, shaken after a hard night */   /* 3D.426: nobody sets out while the day horde is called in */   /* 3D.64 owner: Guards don't chop wood; they patrol */
   const busy = new Set(S.sv.filter((q) => q !== s && q.gatherAt).map((q) => q.gatherAt)), town = { x: (Wd.BUILD.x0 + Wd.BUILD.x1 + 1) / 2, y: (Wd.BUILD.y0 + Wd.BUILD.y1 + 1) / 2 };
   const live = nodeList().filter((n) => { const st = nodeState(n.x, n.y); return (st === 'full' || st === 'marked') && !busy.has(nodeKey(n.x, n.y)) && resWant(NODE[n.k].res) > 0 && !zombieNear(tc(n.x, n.y), 6) && !hbAvoid(s, tc(n.x, n.y)); });
   const ref = s.buddyAt || s.w, near = (l) => l.sort((a, b) => dist(ref, tc(a.x, a.y)) - dist(ref, tc(b.x, b.y)))[0];   /* a gathering buddy picks the spot next to their friend's */
   let t = null; const marked = live.filter((n) => nodeState(n.x, n.y) === 'marked');
-  if (only) t = near(live.filter((n) => NODE[n.k].res === only && (nodeState(n.x, n.y) === 'marked' || dist(tc(n.x, n.y), town) < 12)));
-  else if (marked.length && rnd() < .9) t = near(marked);
+  if (marked.length && rnd() < .9) t = near(marked);
   else {
     const W = { wood: resWant('wood'), stone: resWant('stone'), mat: resWant('mat'), cloth: resWant('cloth') }, tot = W.wood + W.stone + W.mat + W.cloth; if (tot <= 0) return false;
     if (rnd() > Math.min(.85, .35 + tot * .12)) return false;
@@ -2913,7 +2912,6 @@ function chooseLifePurpose(s) {
     s.mode = 'wait'; s.dest = null; s.path = null; s.moving = false; s.sleeping = 'rough'; s.stateTicks = Math.min(9500, ((S.hour >= 20 ? 30 : 6) - S.hour) * 1000 - (tick % 1000) + wakeOff(s)); s.why = 'Sleeping rough: no free bed (build a Shelter)'; s.idleBubble = '💤'; return;
   }
   if (nightPrep(s)) return;
-  if (woodGo(s)) return;   /* wood nearly out: before the bodies */
   if (isFighter(s) && S.food >= 1 && S.water >= 1 && cleanGo(s)) return;   /* a free fighter: the bodies before helping at the barrels, unless there is nothing left to eat or drink */
   if (pitchIn(s)) return;
   if (cleanGo(s)) return;   /* nobody picked: whoever has nothing on (fighters: all of them) */
@@ -5364,7 +5362,7 @@ function gateCover(s, b) {   /* from startHide: is this building on the far side
    A survivor cleaning is in mode 'clean', with clP the step ('go', 'load', 'haul', 'drop'), clB the body's id, clT the ticks left, clL the load, clC the parked cart they
    are walking to.
    The bodies are drawn by js/render3d.js (syncBodies). Check: tools/qa/cleanup_check.js. */
-const CLEAN = { from: 6, late: 10, to: 19, cap: 6, big: 40, bigCap: 10, load: 110, drop: 90, near: 7, walk: 1.6, haul: 1.75, find: .14, max: 220, pill: 3, auto: 3, burn: 3, burnMax: 6, mood: 2, show: 40, keep: 500, gap: 1, reach: 9, wood: 10, fat: 8, fatMax: 80, fatFast: 2 };
+const CLEAN = { from: 6, late: 10, to: 19, cap: 6, big: 40, bigCap: 10, load: 110, drop: 90, near: 7, walk: 1.6, haul: 1.75, find: .14, max: 220, pill: 3, auto: 3, burn: 3, burnMax: 6, mood: 2, show: 40, keep: 500, gap: 1, reach: 9, fat: 8, fatMax: 80, fatFast: 2 };
 let bodyVer = 0;   /* goes up with every change to the bodies or the pile (the 3D view looks again) */
 const bodies = () => S.dead || (S.dead = []);
 const carts = () => S.carts || (S.carts = []);   /* loads left standing: { i, x, y, L: the bodies, by: whose, t: since when } */
@@ -5453,11 +5451,6 @@ function pileLight(own) {   /* own: the player lit it */
   logEvent(own ? `You lit the burn pile: ${p.n} bodies.` : `The burn pile was lit: ${p.n} bodies.`, 'routine'); cleanPill(); ui(); return true;
 }
 /* ---- one survivor at work ---- */
-/* wood nearly out: the free ones who chop do that before the bodies (a small town has one or two people free, and the bodies of every night took all their time). Not over an order from the
-   player (S.crew), and a cart of their own is brought in first. Guards don't chop, so they go on clearing.
-   Bodies that have lain a whole day come first again, for one person at a time: a big site takes every log, so the store can stay empty for days. Not while the food or the water is out. Check: tools/qa/wood_first_check.js */
-const woodFirst = (s) => (S.wood || 0) < CLEAN.wood && S.food >= 1 && S.water >= 1 && !(bodies().some((b) => b.d < S.day - 1) && !crewOf().some((q) => q !== s)) && !S.crew && !!(bodies().length || carts().length) && cleanHours() && s.job !== 'Guard' && chopOn(s) && resWant('wood') > 0 && !urgentNeed(s) && !carts().some((c) => c.by === s.id);
-const woodGo = (s) => woodFirst(s) && tryGather(s, 'wood');
 function cleanGo(s, picked) {   /* from chooseLifePurpose: true when this person goes to clean */
   if (!(bodies().length || carts().length) || !cleanHours() || isNight() || dhCalled() || (!isFighter(s) && zInTown())) return false;   /* a fighter has just looked for one to fight (acquireEnemy); bodies with a zombie near them are left (cleanNext) */
   const own = S.cleanOff !== S.day && carts().some((c) => c.by === s.id);   /* their own cart is standing somewhere: they go back for it first, unless the player has called it off for today */
@@ -5522,8 +5515,7 @@ function cleanTick(s) {
 }
 function cleanStep(s) {   /* what next: another body close by, or off to the pile */
   if (!cleanOut()) { cleanEnd(s); return; }
-  const load = s.clL || []; if (!load.length && woodGo(s)) { cleanLost(s); return; }   /* only when there is a tree to go to: otherwise they go on clearing */
-  if (!onCrew(s) && !cleanFree(s)) { if (!load.length) { cleanEnd(s); return; } s.clX = true; }   /* their shift or watch has started: this load, then off */
+  const load = s.clL || []; if (!onCrew(s) && !cleanFree(s)) { if (!load.length) { cleanEnd(s); return; } s.clX = true; }   /* their shift or watch has started: this load, then off */
   const c = load.length ? null : cartNext(s); if (c) { s.clP = 'go'; s.clB = null; s.clC = c.i; s.path = null; s.why = 'Fetching a cart left standing'; return; }
   const b = s.clX || load.length >= cleanCap() ? null : cleanNext(s, load.length ? CLEAN.near : 1e9);
   if (b) { s.clP = 'go'; s.clB = b.i; s.path = null; s.why = 'Clearing the bodies'; return; }
