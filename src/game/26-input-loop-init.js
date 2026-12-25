@@ -51,7 +51,7 @@ function tapAt(px, py) {
   { const cb = hitBonus(px, py); if (cb && collectBonus(cb)) return; }   /* 3D.28 tap a bonus bubble to collect */
   { const nb = hitNight(px, py); if (nb && collectNight(nb)) return; }   /* idea 5, the night shift */
   { const bg = hitBag(px, py); if (bg && tapBag(bg)) return; }
-  { const cr = hitCrate(px, py); if (cr) { crateCard(cr); return; } }   /* a supply crate that was left */
+  { const cr = hitCrate(px, py); if (cr) { crateCard(cr, true); return; } }   /* a supply crate that was left */
   if (hitPile(px, py)) { pileCard(); return; }   /* idea 1: tap a dropped bag to pick it up */
   {   /* V3D.17: people and a building under the same tap → a small chooser instead of guessing */
     const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * TWs())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
@@ -140,7 +140,7 @@ const sceneRuns = () => !!(S.cut && S.cut.scene) && !lockOn();   /* W328: a scen
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is
    "Fast-forward to the next wave" and stops when that wave arrives. */
 let skipping = null;
-const nightClear = () => isNight() && !S.finale && !S.trip && !S.z.some((z) => z.hp > 0 && !z.human) && ![...alerts.values()].some((a) => !a.dismissed);
+const nightClear = () => isNight() && !S.finale && !S.trip && !S.z.some((z) => z.hp > 0 && !z.human) && ![...alerts.values()].some((a) => !a.dismissed && !a.quiet);
 function skipDawnTick() {
   if (typeof document === 'undefined') return; const w = nStack('nBot'); if (!w) return; let b = $('skipDawn');
   fdWaitTick(); if (skipping && skipping.dusk) { if (!fdOn() || S.fd.ph !== 'wait' || S.hour >= FD_DARK || S.day > 1 || modalOpen || S.cut) { simSpeed = skipping.sp; $('btnSpeed').textContent = simSpeed + '×'; skipping = null; } return; }   /* Wait until dark (13c-first-day.js) */

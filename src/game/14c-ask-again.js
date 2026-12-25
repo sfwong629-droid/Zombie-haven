@@ -19,24 +19,24 @@ function askOpen(k) { const d = (S.openAsk || {})[k], O = OPEN_ASK[k]; if (d == 
 function askNo(k, re, cost) { if (re) return; if (cost) cost(); (S.openAsk = S.openAsk || {})[k] = S.day; }   /* the first no: what it costs, and the offer stays */
 function askYes(k) { if (S.openAsk) delete S.openAsk[k]; }
 const askRe = (k) => { const r = OPEN_ASK[k].re; return typeof r === 'function' ? r() : r; };
-const askTip = (k) => (OPEN_ASK[k].days ? `You can still say yes for ${OPEN_ASK[k].days} days, here in Messages.` : 'You can still say yes later, here in Messages.');
-function askAgain(k) { if (!askOpen(k)) return; closeP(); if (eventQueue.some((e) => e.ask === k) || (modalOpen && curEv && curEv.ask === k)) return nextEventPopup(); STORY[k].run(true); }
+const askTip = (k) => (OPEN_ASK[k].days ? `Open for ${OPEN_ASK[k].days} days in Messages` : 'Still open in Messages');
+function askAgain(k) { if (!askOpen(k)) return; endBuildMode(true); closeP();   /* with a build tool in hand no card opens */  if (eventQueue.some((e) => e.ask === k) || (modalOpen && curEv && curEv.ask === k)) return nextEventPopup(); STORY[k].run(true); }
 function askBtns(f, cls = 'txO go') { return Object.keys(OPEN_ASK).filter((k) => OPEN_ASK[k].f === f && askOpen(k)).map((k) => { const O = OPEN_ASK[k], c = O.cost && O.cost(), no = c && !canPay(c);
   return `<button class="${cls}" data-askre="${k}"${no ? ' disabled' : ''}><span>${esc(O.label)}</span>${no ? `<small>Not enough in store: short ${missText(c)}</small>` : c && c.mat ? `<small>${c.mat} ⚙️ scrap</small>` : ''}</button>`; }).join(''); }
 function askWire(el) { el.querySelectorAll('[data-askre]').forEach((b) => { b.onclick = () => { if (!b.disabled) askAgain(b.dataset.askre); }; }); }
 /* a quiet row in Needs you: no red strip, and it is made again after a load (alerts are not saved) */
-function askNote(key, o) { if (!alerts.has(key)) { alerts.set(key, { key, text: o.dyn(), icon: o.icon, at: o.at || null, live: o.live, dyn: o.dyn, acts: o.acts, threats: false, t0: tick, ttl: 0, seen: performance.now() }); renderAlerts(); } }
+function askNote(key, o) { if (!alerts.has(key)) { alerts.set(key, { key, text: o.dyn(), icon: o.icon, at: o.at || null, live: o.live, dyn: o.dyn, acts: o.acts, threats: false, quiet: true /* never holds back Skip to dawn (nightClear) */, t0: tick, ttl: 0, seen: performance.now() }); renderAlerts(); } }
 const crateFree = (c) => !c.taken && !c.gone && tick <= c.until && (S.crates || []).includes(c) && !(S.errands || []).some((e) => e.data && e.data.crate === c.id);
 function askTick() {
   const A = S.openAsk; if (A) for (const k of Object.keys(A)) { if (!askOpen(k)) { delete A[k]; continue; } const O = OPEN_ASK[k]; if (!O.days) continue;
     askNote('ask:' + k, { icon: O.icon, live: () => askOpen(k), dyn: () => { const n = (S.openAsk || {})[k] + O.days - S.day; return `${O.need} · ${n > 0 ? `${n} day${n > 1 ? 's' : ''} left` : 'last day'}`; }, acts: [{ label: O.act, ok: () => !O.can || O.can(), fn: () => askAgain(k) }] }); }
-  if (!modalOpen && !eventQueue.length) for (const c of S.crates || []) if (crateFree(c)) askNote('crate:' + c.id, { icon: '📦', at: c.w, live: () => crateFree(c), dyn: () => `Supply crate · ${Math.max(1, Math.ceil((c.until - tick) / 1000))} h left`, acts: [{ label: 'Fetch it', ok: () => !!errandTeam('drop', 2).length, fn: () => crateCard(c) }] });
+  if (!modalOpen && !eventQueue.length) for (const c of S.crates || []) if (crateFree(c)) askNote('crate:' + c.id, { icon: '📦', at: c.w, live: () => crateFree(c), dyn: () => `Supply crate · ${Math.max(1, Math.ceil((c.until - tick) / 1000))} h left`, acts: [{ label: 'Fetch it', ok: () => !!errandTeam('drop', 2).length, fn: () => crateCard(c, true) }] });
 }
 /* the crate's card: when it lands, from Needs you, and from a tap on the crate */
-function crateCard(c) { const t = errandTeam('drop', 2); if (!t.length) { say('Nobody can go for the crate right now.'); return; }
-  showEventPopup({ valid: () => crateFree(c), title: '📦 SUPPLY DROP', text: 'A parachute crate is coming down outside the walls.', stage: { scene: 'drop', head: 'Supply drop!', team: t, who: t.map((q) => q.name).join(' & ') + ' can fetch it' }, short: 'The noise will wake the dead.', chips: ['Lands outside the walls'], buttons: [
+function crateCard(c, later) { if (later) { endBuildMode(true); if (eventQueue.some((e) => e.crate === c.id)) return nextEventPopup(); } const t = errandTeam('drop', 2); if (!t.length) { say('Nobody can go for the crate right now.'); return; }
+  showEventPopup({ crate: c.id, valid: () => crateFree(c), title: later ? '📦 SUPPLY CRATE' : '📦 SUPPLY DROP', text: later ? 'The crate is still outside the walls.' : 'A parachute crate is coming down outside the walls.', stage: { scene: later ? 'radio' : 'drop', quiet: !!later, head: later ? 'Supply crate' : 'Supply drop!', team: t, who: t.map((q) => q.name).join(' & ') + ' can fetch it' }, short: 'The noise will wake the dead.', chips: [later ? 'Outside the walls' : 'Lands outside the walls'], buttons: [
     { label: `Send ${t.map((q) => q.name).join(' & ')}`, fn: () => { startErrand('drop', t, { crate: c.id }); centerOn(c.w.x, c.w.y); } },
-    { label: 'Leave it', fn: () => { c.left = true; } }] }); }
+    { label: 'Leave it', fn: () => { c.left = true; if (!later) say('It waits in Needs you.'); } }] }); }
 function hitCrate(px, py) { return (S.crates || []).find((c) => { if (!crateFree(c)) return false; const p = project(c.w.x, c.w.y); return Math.hypot(px - p.x, py - p.y) < Math.max(24, .45 * TWs()); }) || null; }
 /* "Wants to stay for good": the answer from the card, or later from the person's own page */
 function residentYes(s) { if (s.resident) return; s.resident = true; const top = S.requests[0], i = S.requests.findIndex((r) => r.s === s); if (i >= 0) S.requests.splice(i, 1); if (top && top.s === s) { const b = $('requestBox'); if (b) b.innerHTML = ''; }

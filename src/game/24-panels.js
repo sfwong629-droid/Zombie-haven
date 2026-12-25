@@ -322,7 +322,7 @@ function phUnitBody(u, picking, gearPick, busy) {
       + note(esc(moodLine(u))) + '<div id="phNow">' + careLine(u) + `<div class="flWrap">${flLine(u)}</div>`
       + sec('Today') + grp(row('Now', esc(PRIO[n.prio][0] + (doing ? ' · ' + doing : ''))) + (n.dest ? row('Going to', esc(n.dest), n.destB ? 'uDest' : '') : '') + row('Works at', post ? esc('the ' + DEFS[post.type].name) + (onShift(u) ? ' · on shift' : '') : 'No workplace', post ? 'uPost' : '') + row('Lives in', home ? esc('the ' + DEFS[home.type].name) : 'No home of their own')) + '</div>'
       + sec('Orders') + grp(`<div class="phR gTog"><span class="k on">Gather when free</span><span class="v"></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}" aria-label="Gather when free"><i></i></button></div>`)
-      + (stayAsk(u) ? sec('Wants to stay for good') + '<button class="act go phWide" id="uStay">Let them stay</button>' : '');
+      + (stayAsk(u) ? '<button class="act go phWide" id="uStay">Let them stay for good</button>' : '');
   }
   if (uTab === 'gear') {
     if (gearPick) {
