@@ -218,7 +218,7 @@ function spotlight() {   /* 7:00: the two with the most going on in the last two
   const line = (q) => { const e = last(q); return e ? `<b>${esc(fn1(q))}:</b> ${esc(e.t)}` : ''; };
   hbN('spotlight');
   showEventPopup({ title: `Today: ${fn1(a)} and ${fn1(b)}`, text: `<div style="display:flex;gap:12px;justify-content:center;margin:6px 0 10px">${face(a)}${face(b)}</div><div style="font-size:15px;line-height:1.45;text-align:left">${line(a)}<br>${line(b)}</div>`,
-    buttons: [{ label: '⭐ Follow them today', rec: true, fn: () => { S.follow = { ids: [a.id, b.id], d: S.day }; } }, { label: 'Later' }] });
+    buttons: [{ label: '⭐ Follow them today', rec: true, fn: () => { S.follow = { ids: [a.id, b.id], d: S.day }; } }, { label: 'Not today' }] });
 }
 function storyHtml(u, tall) {   /* the person's card: their story, newest first */
   if (!stOn() || !u.pers) return ''; const L = (u.pers.story || []).slice(-6).reverse(); if (!L.length) return '';
