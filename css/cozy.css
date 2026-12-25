@@ -399,3 +399,9 @@ body:has(#eventModal:not(:empty)) .shPanel { visibility: hidden; }
 .shSt button { min-height: 44px; font: 700 12.5px Fredoka, sans-serif; padding: 6px 2px; border-radius: 10px; border: 1.5px solid rgba(90, 63, 49, .45); background: #ffe9b8; color: #4a3428; cursor: pointer; white-space: nowrap; }
 html.glass .shSt button { background: var(--gl2); border: 1px solid var(--edge); color: var(--tx); font-family: var(--f); font-weight: 800; border-radius: 12px; }
 .shSt button.on, html.glass .shSt button.on { background: #c6f24e; color: #1d2a05; border-color: transparent; }
+/* 25 Dec: a stronghold's floors: one button each, highest on top */
+.shFlr { position: fixed; right: 10px; top: 50%; transform: translateY(-62%); z-index: 41; display: flex; flex-direction: column; gap: 5px; }
+.shFlr button { position: relative; width: 44px; height: 44px; padding: 0 0 6px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(16, 22, 28, .72); color: #fff; font: 800 17px/1 Manrope, system-ui, sans-serif; }
+.shFlr button.on { background: #b8f23a; color: #14210a; border-color: #b8f23a; }
+.shFlr button i { position: absolute; left: 0; right: 0; bottom: 3px; font: 900 11px/8px system-ui, sans-serif; letter-spacing: 0; color: #ffd668; }
+.shFlr button.on i { color: #14210a; }
