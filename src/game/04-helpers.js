@@ -154,7 +154,8 @@ function morningCard() {
   const made = phoneOn() && madeIt(k);   /* 3D.407: the first morning, "You made it" first */
   if (phoneOn()) { const tale = storyNightHtml();   /* once: reading it starts the next night's list */
     showEventPopup({ title: 'Last night', get report() { return morningReport(L, k, lost, joined, hurt, dmgB, quip, tale); },   /* written when it is shown: it can wait behind another card while the stores are won back */ buttons: [{ label: made ? 'Open the map' : 'Good morning', rec: !!made, fn: made ? () => openMapSoon() : undefined }] }); memWeek(); return; }   /* 3D.381; 3D.392 a week's Memories after the report */
-  showEventPopup({ title: `🌅 MORNING · DAY ${S.day}`, get text() { return [...rows.slice(0, at), ...bnLine(), ...rows.slice(at)].map(esc).join('<br>') + `<br><br><i>${quip}</i>`; }, buttons: [{ label: 'Good morning' }] });
+  const words = () => [...rows.slice(0, at), ...bnLine(), ...rows.slice(at)].map(esc).join('<br>') + `<br><br><i>${quip}</i>`;
+  const card = { title: `🌅 MORNING · DAY ${S.day}`, text: words(), valid: () => { card.text = meSub(words()); return true; },   /* asked just before it is shown: the boss's line as it stands now */ buttons: [{ label: 'Good morning' }] }; showEventPopup(card);
 }
 /* 3D.392 (W249, fun idea 11, Memories; owner, 23 Nov: "I like 1 to 6"; 27 Nov: "Yes ok push and next"): the town keeps its moments
    (S.mem: who joined, who was lost, each level, each Banner or new friends, the first of each building) and each night's kills (S.memN).
