@@ -51,7 +51,6 @@ function tapAt(px, py) {
   { const cb = hitBonus(px, py); if (cb && collectBonus(cb)) return; }   /* 3D.28 tap a bonus bubble to collect */
   { const nb = hitNight(px, py); if (nb && collectNight(nb)) return; }   /* idea 5, the night shift */
   { const bg = hitBag(px, py); if (bg && tapBag(bg)) return; }
-  { const cr = hitCrate(px, py); if (cr) { crateCard(cr, true); return; } }   /* a supply crate that was left */
   if (hitPile(px, py)) { pileCard(); return; }   /* idea 1: tap a dropped bag to pick it up */
   {   /* V3D.17: people and a building under the same tap → a small chooser instead of guessing */
     const us = S.sv.filter((s) => !insideBuilding(s) && s.mode !== 'away' && s.w).map((s) => { const p = project(s.w.x, s.w.y); return [s, Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .5))]; }).filter(([, d]) => d < Math.max(26, .45 * TWs())).sort((a, b) => a[1] - b[1]).map(([s]) => s);
@@ -61,6 +60,7 @@ function tapAt(px, py) {
   }
   if (hitTrader(px, py)) { showTrader(); return; }
   const u = hitUnit(px, py); if (u) { unitPanel(u); return; }
+  { const cr = hitCrate(px, py); if (cr) { crateCard(cr, true); return; } }   /* a supply crate that was left */
   { const t0 = unproject(px, py), st = (S.sites || []).find((q) => t0.x >= q.x && t0.x < q.x + q.w && t0.y >= q.y && t0.y < q.y + q.h); if (st) { const mi = jobMiss(st), secs = Math.ceil(st.cons / 60 / simSpeedNow()); say(`${DEFS[st.type].name}: ` + (Object.keys(mi).length ? `waiting for ${costShort(mi)}. Builders bring it from the stockpile; idle survivors gather what is missing. (Demolish tool cancels it.)` : `building, ${secs >= 60 ? Math.ceil(secs / 60) + ' min' : secs + ' s'} left.`), true); return; } }
   const b = hitBuilding(px, py); if (b) { showBuildingInfo(b); return; }
   { const t = unproject(px, py), en = world.edges && world.edges.size ? edgeNear(t.x, t.y) : null, gp = postAt(Math.floor(t.x), Math.floor(t.y)) || (en && en.d < .3 ? opAt(en.s, en.x, en.y) : null); if (gp) { showPost(gp); return; } }

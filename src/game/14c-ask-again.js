@@ -2,14 +2,14 @@
 /* Sik Fai, 25 Dec, on Marcus's roads ("if the player say no for now. How will the player do it if they want to do it after?"), then "Check for similar situation in
    choice and see if any of them need fixing" and "Some choice player definitely can't revisit but some are able to". Offers whose own words say they stay open had no
    way back. S.openAsk[k] = the day the player said no. While it is open the question comes back from a button: in the faction's chat (askBtns), and for the ones that run
-   out also in Needs you (askTick). Saying no a second time costs nothing. Story choices stay final. ok: it still makes sense; days: how long it waits (none: as long as ok).
+   out also in Needs you (askTick). Saying no a second time costs nothing. Not while they still want revenge for a raid. Story choices stay final. ok: it still makes sense; days: how long it waits (none: as long as ok).
    Check: tools/qa/ask_again_check.js */
 const ASK_ALLY = 25;   /* an alliance stays on offer while they are still Warm to you (it is first made at 50) */
 const OPEN_ASK = {
   green3: { f: 'green', label: 'Become allies', re: ['Changed your mind? The elders are still hoping 🌿'], ok: (F) => !F.ally && F.att >= ASK_ALLY },
-  quar3: { f: 'quar', label: 'Accept Safe Zone status', re: ['Okafor here. The Safe Zone offer is still open.'], ok: (F) => !F.ally && F.att >= ASK_ALLY },
-  helix3: { f: 'helix', label: 'Agree to the partnership', re: ['You came back! The partnership is still on the table 😊'], ok: (F) => !F.ally && !F.taken && F.att >= ASK_ALLY },
-  foundry3: { f: 'foundry', label: 'Become sister towns', re: ["Hale here. The offer's the same. Sister towns?"], ok: (F) => !F.ally && !F.war && F.att >= ASK_ALLY },
+  quar3: { f: 'quar', label: 'Accept Safe Zone status', re: ['Okafor here. The Safe Zone offer is still open.'], ok: (F) => !F.ally && !F.revenge && F.att >= ASK_ALLY },
+  helix3: { f: 'helix', label: 'Agree to the partnership', re: ['You came back! The partnership is still on the table 😊'], ok: (F) => !F.ally && !F.taken && !F.revenge && F.att >= ASK_ALLY },
+  foundry3: { f: 'foundry', label: 'Become sister towns', re: ["Hale here. The offer's the same. Sister towns?"], ok: (F) => !F.ally && !F.war && !F.revenge && F.att >= ASK_ALLY },
   foundry4: { f: 'foundry', label: 'Pay for a truce', cost: () => ({ mat: truceCost() }), re: () => [`You want to talk? ${truceCost()} scrap and we'll stop the raids.`], ok: (F) => !F.ally && (F.war || F.att <= -40) },
   green2: { f: 'green', days: 2, label: 'Send 2 medicine', cost: () => ({ meds: 2 }), re: ['Did you find some medicine? The fever is still bad 🤒'], ok: (F) => !F.ally, icon: '🌿', need: "June's sick child", act: 'Answer' },
   radio1: { days: 3, ok: () => true, icon: '📻', need: 'Radio signal', act: 'Listen', can: () => !!errandTeam('scout', 1).length },
