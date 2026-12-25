@@ -36,7 +36,12 @@ function cbKids(l, e) {
     if (!c) { const n = w.cloneNode(false); l.insertBefore(n, at); cbMorph(n, w); continue; }   /* a new one, before what is still to come */
     while (at !== c) { const x = at; at = at.nextElementSibling; x.remove(); } cbMorph(c, w); at = c.nextElementSibling; }
   while (at) { const x = at; at = at.nextElementSibling; x.remove(); } }
-function cbPut(el, key, html) {
+/* while a finger is down on the menu nothing in it moves: a new button or row (Heal comes when somebody is first hurt) would push the pressed one
+   away from under it. The menu is written again by the tap itself or by the next look; two seconds at most */
+let cbDownT = -1e9; const cbHeld = () => performance.now() - cbDownT < 2000, cbFree = () => { cbDownT = -1e9; };
+document.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.shPanel')) cbDownT = performance.now(); }, true);
+document.addEventListener('click', cbFree, true); document.addEventListener('pointercancel', cbFree, true); document.addEventListener('pointerup', () => setTimeout(cbFree, 60), true);
+function cbPut(el, key, html) { if (cbHeld()) return;
   let d = [...el.children].find((e) => e.dataset.sec === key); if (!d) { d = document.createElement('div'); d.dataset.sec = key; el.appendChild(d); }
   if (d._html === html) return; d._html = html; const t = document.createElement('template'); t.innerHTML = html; cbKids(d, t.content); }
 /* a big PAUSED sign just over the bar, in the town as in a stronghold */

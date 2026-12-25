@@ -152,7 +152,7 @@ function cmdCall(k) {
   else if (k === 'all') CMD.sel = CMD.sel.length === F.length ? [] : F.map((q) => q.id);
   else if (k.startsWith('team:')) { const T = cmdTeam(+k.slice(5)).map((q) => q.id), on = T.length && T.length === CMD.sel.length && T.every((id) => CMD.sel.includes(id)); CMD.sel = on ? [] : T; cmdShow(); }
   else if (k.startsWith('sel:')) { const id = +k.slice(4); CMD.sel = CMD.sel.length === 1 && CMD.sel[0] === id ? [] : [id]; cmdShow(); }
-  else if (k.startsWith('set:')) { const L = cmdSel(), s = k.slice(4); if (L.length && CMD_STANCE[s]) { for (const q of L) { q.cmd.moveTo = null; q.cmd.go = false; q.cmd.order = null; q.cmd.at = null; if (q.mode === 'walk' && q.purpose === 'cmd') enterFree(q, 0); } setSt(L, s); } CMD.holdMode = false; }
+  else if (k.startsWith('set:')) { const L = cmdSel(), s = k.slice(4); if (L.length && CMD_STANCE[s]) { for (const q of L) { q.cmd.moveTo = null; q.cmd.go = false; q.cmd.order = null; q.cmd.at = null; if (q.mode === 'walk' && q.purpose === 'cmd') enterFree(q, 0); } setSt(L, s); } CMD.holdMode = CMD.throwMode = false; }
   else if (k === 'hold') { const L = cmdSel(); CMD.throwMode = false; if (CMD.holdMode) { cmdCall('set:hold'); return; } CMD.holdMode = L.length > 0; }   /* the next tap on the ground posts them there; a second tap on the button: right where they stand */
   else if (k === 'pause') CMD.paused = !CMD.paused;
   else if (k === 'follow') cmdShow(true);
@@ -183,7 +183,7 @@ function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter 
   cmdSend(unproject(px, py), false); cmdPanel(); return true;
 }
 function cmdSend(t, hold) {   /* the picked walk there: to fight around it, or to hold it */
-  const L = cmdSel(); CMD.holdMode = false; if (!nearTown(t, 4)) { say('Too far from the Haven.', true); return true; }
+  const L = cmdSel(); if (!nearTown(t, 4)) { say('Too far from the Haven.', true); return true; } CMD.holdMode = false;
   let n = 0; L.forEach((q, i) => { let w = { x: t.x + (L.length > 1 ? ((i % 3) - 1) * .7 : 0), y: t.y + Math.floor(i / 3) * .7 }, gx = Math.floor(w.x), gy = Math.floor(w.y);
     if (!Wd.walkable(world, gx, gy)) { const c = Wd.nearestWalkable(world, gx, gy); if (!c) return; w = { x: c.x + .5, y: c.y + .5 }; }
     if (!Wd.findPath(world, tileOf(q.w), tileOf(w), false, 0)) return;   /* walled off from there */

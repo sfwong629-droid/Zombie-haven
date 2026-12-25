@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.685', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.687', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -4460,7 +4460,7 @@ function cmdCall(k) {
   else if (k === 'all') CMD.sel = CMD.sel.length === F.length ? [] : F.map((q) => q.id);
   else if (k.startsWith('team:')) { const T = cmdTeam(+k.slice(5)).map((q) => q.id), on = T.length && T.length === CMD.sel.length && T.every((id) => CMD.sel.includes(id)); CMD.sel = on ? [] : T; cmdShow(); }
   else if (k.startsWith('sel:')) { const id = +k.slice(4); CMD.sel = CMD.sel.length === 1 && CMD.sel[0] === id ? [] : [id]; cmdShow(); }
-  else if (k.startsWith('set:')) { const L = cmdSel(), s = k.slice(4); if (L.length && CMD_STANCE[s]) { for (const q of L) { q.cmd.moveTo = null; q.cmd.go = false; q.cmd.order = null; q.cmd.at = null; if (q.mode === 'walk' && q.purpose === 'cmd') enterFree(q, 0); } setSt(L, s); } CMD.holdMode = false; }
+  else if (k.startsWith('set:')) { const L = cmdSel(), s = k.slice(4); if (L.length && CMD_STANCE[s]) { for (const q of L) { q.cmd.moveTo = null; q.cmd.go = false; q.cmd.order = null; q.cmd.at = null; if (q.mode === 'walk' && q.purpose === 'cmd') enterFree(q, 0); } setSt(L, s); } CMD.holdMode = CMD.throwMode = false; }
   else if (k === 'hold') { const L = cmdSel(); CMD.throwMode = false; if (CMD.holdMode) { cmdCall('set:hold'); return; } CMD.holdMode = L.length > 0; }   /* the next tap on the ground posts them there; a second tap on the button: right where they stand */
   else if (k === 'pause') CMD.paused = !CMD.paused;
   else if (k === 'follow') cmdShow(true);
@@ -4491,7 +4491,7 @@ function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter 
   cmdSend(unproject(px, py), false); cmdPanel(); return true;
 }
 function cmdSend(t, hold) {   /* the picked walk there: to fight around it, or to hold it */
-  const L = cmdSel(); CMD.holdMode = false; if (!nearTown(t, 4)) { say('Too far from the Haven.', true); return true; }
+  const L = cmdSel(); if (!nearTown(t, 4)) { say('Too far from the Haven.', true); return true; } CMD.holdMode = false;
   let n = 0; L.forEach((q, i) => { let w = { x: t.x + (L.length > 1 ? ((i % 3) - 1) * .7 : 0), y: t.y + Math.floor(i / 3) * .7 }, gx = Math.floor(w.x), gy = Math.floor(w.y);
     if (!Wd.walkable(world, gx, gy)) { const c = Wd.nearestWalkable(world, gx, gy); if (!c) return; w = { x: c.x + .5, y: c.y + .5 }; }
     if (!Wd.findPath(world, tileOf(q.w), tileOf(w), false, 0)) return;   /* walled off from there */
@@ -4635,7 +4635,12 @@ function cbKids(l, e) {
     if (!c) { const n = w.cloneNode(false); l.insertBefore(n, at); cbMorph(n, w); continue; }   /* a new one, before what is still to come */
     while (at !== c) { const x = at; at = at.nextElementSibling; x.remove(); } cbMorph(c, w); at = c.nextElementSibling; }
   while (at) { const x = at; at = at.nextElementSibling; x.remove(); } }
-function cbPut(el, key, html) {
+/* while a finger is down on the menu nothing in it moves: a new button or row (Heal comes when somebody is first hurt) would push the pressed one
+   away from under it. The menu is written again by the tap itself or by the next look; two seconds at most */
+let cbDownT = -1e9; const cbHeld = () => performance.now() - cbDownT < 2000, cbFree = () => { cbDownT = -1e9; };
+document.addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('.shPanel')) cbDownT = performance.now(); }, true);
+document.addEventListener('click', cbFree, true); document.addEventListener('pointercancel', cbFree, true); document.addEventListener('pointerup', () => setTimeout(cbFree, 60), true);
+function cbPut(el, key, html) { if (cbHeld()) return;
   let d = [...el.children].find((e) => e.dataset.sec === key); if (!d) { d = document.createElement('div'); d.dataset.sec = key; el.appendChild(d); }
   if (d._html === html) return; d._html = html; const t = document.createElement('template'); t.innerHTML = html; cbKids(d, t.content); }
 /* a big PAUSED sign just over the bar, in the town as in a stronghold */
@@ -11377,7 +11382,7 @@ function shSep(list, r) { for (let i = 0; i < list.length; i++) for (let j = i +
 /* 24 Dec bug hunt: an order to go somewhere ends when the walker has got nowhere for a second and a half (against a prop, a wall, each other, or with no way
    through): close by counts as arrived, further off they say so. Before, the order never ended, and nobody fights while they have one. */
 function shJam(s) { const m = s.moveTo, j = s.jam; if (!j || j.tx !== m.x || j.ty !== m.y || dist(j, s.w) > .3) { s.jam = { x: s.w.x, y: s.w.y, tx: m.x, ty: m.y, t: 0 }; return false; } if (++j.t < 90) return false;
-  s.jam = null; if (s.shPost && dist(s.w, s.shPost) > .35) { if (dist(s.w, s.shPost) > 1.2) s.shPostDoor = null; s.shPost = { ...s.w }; }   /* sent to hold a spot they can't reach, or somebody stands on it: they hold where they got to */ s.moveTo = null; s.path = null; s.moving = false; s.mode = 'free'; if (dist(s.w, m) > 1.2) { shFx(s.w, "✋ Can't get there", '#ffb060'); say(`${s.name} can't get there.`); } return true; }
+  s.jam = null; if (s.shPost && dist(s.w, s.shPost) > .35) { if (dist(s.w, s.shPost) > 2) s.shPostDoor = null; s.shPost = { ...s.w }; }   /* sent to hold a spot they can't reach, or somebody stands on it: they hold where they got to */ s.moveTo = null; s.path = null; s.moving = false; s.mode = 'free'; if (dist(s.w, m) > 1.2) { shFx(s.w, "✋ Can't get there", '#ffb060'); say(`${s.name} can't get there.`); } return true; }
 function shUnitAI(s, zs, live) {
   const H = S.sh; if (s.hp <= 0) { s.mode = 'down'; s.moving = false; s.use = null; return; }   /* W300 (3): someone who goes down lets go of the job they were on (Lab 7's tables stayed booked to a downed survivor, so the rest stood about) */
   if (s.reloadT > 0) { s.moving = false; if (--s.reloadT <= 0) reloadGun(s); return; }
@@ -11462,7 +11467,7 @@ function shCall(k) { const H = S.sh; if (!H || H.phase === 'done') return; shPic
   else if (k === 'follow') { H.free = false; }
   else if (k === 'list') { H.list = !H.list; }
   else if (k.startsWith('med:')) { const s = H.units.find((q) => q.id === +k.slice(4)); if (!s) return; if ((S.meds || 0) < 1 && !H.practice) { say('No medicine left in the stash.'); return; } if (s.hp >= s.max) return; if (!H.practice) S.meds--; const up = s.hp <= 0, add = Math.round(s.max * .5); s.hp = Math.min(s.max, Math.max(s.hp, 0) + add); if (up) s.mode = 'free'; shFx(s.w, '+' + add, '#7be08a'); say(`${s.name} used a medkit${up ? ' and is back up' : ''}.`); ui(); }
-  else if (k.startsWith('set:')) { const st = k.slice(4) === 'back' ? 'back' : 'attack', L = H.units.filter((q) => H.sel.includes(q.id) && q.hp > 0); for (const q of L) { q.stance = st; q.moveTo = q.shPost ? null : q.moveTo; q.shPost = null; q.shPostDoor = null; q.shAim = null; } H.holdMode = false; H.aimFor = null; if (L[0]) shFx(L[0].w, SH_STANCE[st].icon + ' ' + SH_STANCE[st].name, '#ffe9b8'); }
+  else if (k.startsWith('set:')) { const st = k.slice(4) === 'back' ? 'back' : 'attack', L = H.units.filter((q) => H.sel.includes(q.id) && q.hp > 0); if (L.length && H.order) { for (const q of H.units) if (q.hp > 0 && !q.order && !H.sel.includes(q.id)) q.order = H.order; H.order = null; }   /* the enemy marked for everyone stays marked for the others */ for (const q of L) { q.stance = st; q.moveTo = null; q.order = null; q.path = null; q.shPost = null; q.shPostDoor = null; q.shAim = null; } H.holdMode = H.throwMode = false; H.aimFor = null; if (L[0]) shFx(L[0].w, SH_STANCE[st].icon + ' ' + SH_STANCE[st].name, '#ffe9b8'); }
   else if (k.startsWith('skill:')) { for (const q of cbSkillWho(shSkillL(H, H.units.filter((o) => H.sel.includes(o.id) && o.hp > 0)), k.slice(6))) shUseAbil(q); }
   else if (k === 'all') { H.sel = H.sel.length === H.units.filter((q) => q.hp > 0).length ? [] : H.units.filter((q) => q.hp > 0).map((q) => q.id); }
   else if (k === 'throw') { if (!H.throwMode && !H.practice && !shExN()) { say('No explosives in stock.'); return; } H.throwMode = !H.throwMode; H.holdMode = false; H.aimFor = null; }
@@ -11649,7 +11654,7 @@ function shTap(px, py) {   /* 3D.118 owner: when a tap lands on several things, 
   if (H.holdMode && H.sel.length) { const d = c.find((q) => q.k === 'd'); if (d && d.d < 30) shAct(d); else if (at) shMoveTo(at); return; }   /* 25 Dec: the tap is the spot (or the door) to hold, whoever stands on it */
   /* 25 Dec (review: half the taps on an enemy in a fight opened a list of up to six lines, and the fight ran on under it): a tap on people never asks. An enemy wins over
      whoever is already picked; somebody not picked yet and nearest to the tap is picked. The list is left for a door, a thing or a building with something else on it */
-  if (c.length > 1 && (c[0].k === 'z' || c[0].k === 'u')) { const pk = (q) => q.k === 'u' && H.sel.includes(q.o.id), z = c.find((q) => q.k === 'z'); const w = !pk(c[0]) ? c[0] : z || c.find((q) => q.k !== 'u') || c.find((q) => !pk(q)) || c[0]; shAct(w); return; }
+  if (c.length > 1 && (c[0].k === 'z' || c[0].k === 'u')) { const pk = (q) => q.k === 'u' && H.sel.includes(q.o.id), z = c.find((q) => q.k === 'z'); const w = !pk(c[0]) ? c[0] : z || c.find((q) => q.k === 'u' && !pk(q)) || c[0]; shAct(w); return; }
   if (c.length > 1) { shPickMenu(px, py, c, at); return; }
   if (c.length === 1 && (c[0].k !== 'b' || c[0].o.fence)) { shAct(c[0]); return; }
   if (c.length === 1) { shPickMenu(px, py, c, null); return; }
