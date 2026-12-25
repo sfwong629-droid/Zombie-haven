@@ -15,8 +15,8 @@ from PIL import Image
 
 GUNS = {'revolver', 'magnum', 'shotgun', 'smg', 'rifle', 'assault', 'crossbow', 'bow'}
 HAND = {'nailbat', 'spear', 'axe', 'sledge', 'katana', 'shovel', 'roadsign', 'spiked'}
-CLOTH = {'biker', 'kevlar', 'military', 'plate', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'skisuit', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactical', 'swatarmor', 'knight', 'samurai'}
-WOOD = {'#c68a4d', '#8a5a36', '#8a5a38', '#b87740', '#b8733c', '#8a5230', '#b9814a', '#9c6237', '#6b4e37', '#c0672f'}
+CLOTH = {'sup_cloth', 'biker', 'kevlar', 'military', 'plate', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'skisuit', 'raincoat', 'firecoat', 'hazmat', 'ghillie', 'tactical', 'swatarmor', 'knight', 'samurai'}
+WOOD = {'#c68a4d', '#8a5a36', '#8a5a38', '#b87740', '#b8733c', '#8a5230', '#b9814a', '#9c6237', '#6b4e37', '#c0672f', '#96643c', '#7d5130'}
 def lin(h): h = h if len(h) == 7 else '#' + ''.join(q * 2 for q in h[1:]); return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
 smooth = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
@@ -47,7 +47,8 @@ def build(src, id):
         x0, y0, w, h = p['box']; a = np.frombuffer(base64.b64decode(p['a']), np.uint8).reshape(h, w) / 255.; S = (slice(y0, y0 + h), slice(x0, x0 + w)); c = lin(p['c'])
         if p['k'] in 'SR':
             k += 1; m = a > .5; z = inflate(a) / U; metal = c.max() - c.min() < .13 and c.mean() > .2 and not cloth or p['c'] in ('#c9d3da', '#a8b5bf', '#dbe3e8', '#9fadb8', '#b4c0c9', '#9aa7b1', '#e3ae3f')
-            wood = p['c'] in WOOD and (gun or hand); size = m.sum() / area
+            if id.startswith('sup_') and id != 'sup_mat': metal = False   # bottles, bandages and stones are not metal
+            wood = p['c'] in WOOD and (gun or hand or id in ('sup_food', 'sup_wood')); size = m.sum() / area
             cap = (3.6 if metal else 4.6) if gun else (3.2 if metal and size > .3 else 5.5) if hand else 9 if cloth and size > .5 else 5 if cloth else 11 if size > .5 else 5
             if p['dir'] == '': cap *= .45
             z = cap * np.tanh(z / cap)
@@ -58,6 +59,7 @@ def build(src, id):
             if wood:
                 ys, xs = np.nonzero(m); e = np.linalg.eigh(np.cov(np.stack([xs, ys])))[1][:, 1]; gr = noise(rng, N, 1.7, (np.arctan2(e[1], e[0]), 16))[S]; col = col * (1 + .11 * gr[..., None]); col = np.where((gr < -1.5)[..., None], col * .72, col)
             col = col * (1 + .05 * big[S] + .035 * mid[S])[..., None]
+            if id == 'sup_stone': col = col * (1 + .09 * fine[S] + .06 * mid[S])[..., None]
             dirt = smooth(big[S] * .7 + mid[S] * .55, 1.15, 1.5)[..., None]; col = col * (1 - dirt * .2) + np.array([.3, .2, .12]) * dirt * .1
             ed = nd.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] / U
             if metal:   # worn bright along the edges, spots of rust, scratches
@@ -118,7 +120,7 @@ def picture(src, out, id):
     for ax in (0, 1): e |= (np.roll(idv, 1, ax) != idv) & mask; j = np.abs(np.roll(Z, 1, ax) - Z) > 11; e |= j & mask
     vary = 1 + .3 * nd.gaussian_filter(np.random.default_rng(5).standard_normal((M, M)), 22) * 22 * 1.8; ln = nd.distance_transform_edt(~e); ink = 1 - smooth(ln, 1.9 * np.clip(vary, .7, 1.4), 1.9 * np.clip(vary, .7, 1.4) + 1.3); I = np.array([.105, .075, .062])
     rgb = rgb * (1 - ink[..., None]) + I * ink[..., None]; od = nd.distance_transform_edt(~mask); al = 1 - smooth(od, 6.2, 7.4); solid = nd.gaussian_filter(mask.astype(np.float32), .7)[..., None]; rgb = np.where(mask[..., None], rgb, I) * solid + I * (1 - solid)
-    im = np.concatenate([np.clip(rgb, 0, 1) * al[..., None], al[..., None]], -1); im = im.reshape(M // 2, 2, M // 2, 2, 4).mean((1, 3)); A = im[..., 3:]; im = np.concatenate([np.where(A > 0, im[..., :3] / np.maximum(A, 1e-4), 0), A], -1)
+    im = np.concatenate([np.clip(rgb, 0, 1) * al[..., None], al[..., None]], -1); im = im.reshape(M // 2, 2, M // 2, 2, 4).mean((1, 3)); im = im[:, :].reshape(160, 4, 160, 4, 4).mean((1, 3)) if id.startswith('sup_') else im   # a supply is a small picture in a row; A = im[..., 3:]; im = np.concatenate([np.where(A > 0, im[..., :3] / np.maximum(A, 1e-4), 0), A], -1)
     Image.fromarray((im * 255 + .5).astype(np.uint8)).save(os.path.join(out, id + '.webp'), quality=86, method=5); print(id, os.path.getsize(os.path.join(out, id + '.webp')) // 1024, 'KB', flush=True)
 
 if __name__ == '__main__':
