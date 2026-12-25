@@ -406,7 +406,7 @@ html.phone .txB.me { align-self: flex-end; background: #2f6fd6; border-bottom-ri
 html.phone .txGain { align-self: flex-start; margin: -1px 0 2px 6px; font-size: 12px; font-weight: 700; color: #c7ccd3; }
 html.phone .txTy { display: flex; gap: 4px; padding: 12px 14px; } html.phone .txTy i { width: 7px; height: 7px; border-radius: 50%; background: #9aa0a8; animation: txDot 1s infinite; } html.phone .txTy i:nth-child(2) { animation-delay: .15s; } html.phone .txTy i:nth-child(3) { animation-delay: .3s; }
 html.phone .txRep { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding: 8px 12px 12px; } html.phone .txRep:empty { padding: 0 0 6px; }
-html.phone .txO { min-height: 48px; max-width: 86%; padding: 9px 16px; border-radius: 22px; border: 1.5px solid #2f6fd6; background: rgba(47, 111, 214, .14); color: #fff; font: 700 15px Manrope, system-ui, sans-serif; text-align: right; cursor: pointer; }
+html.phone .txO { min-height: 48px; max-width: 96%; padding: 9px 16px; border-radius: 22px; border: 1.5px solid #2f6fd6; background: rgba(47, 111, 214, .14); color: #fff; font: 700 15px Manrope, system-ui, sans-serif; text-align: right; cursor: pointer; }
 html.phone .txO.go { border-color: #c6ff4d; background: rgba(198, 255, 77, .14); } html.phone .txO:disabled { opacity: .4; }
 html.phone .txO.txOk { align-self: stretch; max-width: none; text-align: center; align-items: center; justify-content: center; background: #c6ff4d; color: #1c2410; }
 @keyframes txIn { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
@@ -414,7 +414,8 @@ html.phone .txO.txOk { align-self: stretch; max-width: none; text-align: center;
 html.phone:has(#eventModal .txBox) .radioCard, #app:has(#eventModal .txBox) #nTop { opacity: 0 !important; pointer-events: none; }
 html.phone .txO { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; } html.phone .txO small { font-size: 11.5px; font-weight: 600; color: #aeb8c8; } html.phone .txO.go small { color: #d8e8b4; }
 /* story job 2 (W291): a reply shows what it gives (green) and what it costs (red) before you answer */
-html.phone .txO small.txG { color: #8be28f; font-weight: 700; } html.phone .txO small.txL { color: #ff8f85; font-weight: 700; }
+html.phone .txO small.txG, html.phone .txO small.txL { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 12px; margin-top: 2px; font: 700 14px/20px Manrope, system-ui, sans-serif; opacity: 1; } html.phone .txO small.txG { color: #8be28f; } html.phone .txO small.txL { color: #ff8f85; }
+html.phone .txFelt { align-self: center; display: inline-flex; align-items: center; gap: 7px; margin: 6px 0 2px; padding: 5px 14px 5px 8px; border-radius: 16px; font-size: 14px; font-weight: 800; color: #a9ecb0; background: rgba(110, 215, 130, .16); animation: txIn .22s ease-out; } html.phone .txFelt.dn { color: #ffb0a7; background: rgba(255, 143, 133, .16); } html.phone .txFelt i { font-style: normal; font-size: 11px; }
 /* 3D.389 (owner, 27 Nov): More as a home screen of app icons; Messages */
 html.phone .moGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 6px; padding: 14px 4px 10px; }
 html.phone .moApp { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: #fff; cursor: pointer; min-height: 44px; font: inherit; }
