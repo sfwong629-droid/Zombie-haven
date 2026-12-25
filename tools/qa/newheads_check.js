@@ -29,8 +29,10 @@ const KEYS = []; for (let i = 1; i <= 8; i++) KEYS.push('nm' + i, 'nw' + i);
   // hats and outfits on a newcomer man and woman
   for (const [k, it] of [['nm3', 'cap'], ['nw2', 'beanie'], ['nm5', 'hardhat'], ['nw6', 'swathelm']]) {
     await p.evaluate(({ k, it }) => { ZH.S.sv.find((q) => q.tagK === k).eq.head = it; }, { k, it }); await p.waitForTimeout(1500);
-    const h = await p.evaluate((k) => { const s = ZH.S.sv.find((q) => q.tagK === k), a = ZH3D.people().get(s); if (!a || !a.hat) return null; a.o.updateMatrixWorld(true); let y0 = 1e9, y1 = -1e9; a.hat.traverse((m) => { if (m.isMesh) { m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); y0 = Math.min(y0, bb.min.y); y1 = Math.max(y1, bb.max.y); } }); return { y0, y1 }; }, k);
-    const brow = await p.evaluate((k) => ZH3D.headBrow(k), k); ck(h && h.y0 >= brow - .01 && h.y0 < brow + .12 && h.y1 > h.y0, k + ' in ' + it + ': on the head, at or above the brows (' + (h ? h.y0.toFixed(3) : '-') + ')');
+    /* 24 Dec: the hats are made for the real heads: measured in the head file's own space (head upright), without the see-through visor. eyes = corners of the hat in front of the eyes */
+    const h = await p.evaluate((k) => { const s = ZH.S.sv.find((q) => q.tagK === k), a = ZH3D.people().get(s), b = ZH3D.headBrow(k); if (!a || !a.hat) return null; let y0 = 1e9, y1 = -1e9, eyes = 0; const v = new a.hat.position.constructor();
+      a.hat.traverse((m) => { if (!m.isMesh || m.material.transparent) return; const Q = m.geometry.attributes.position; for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i); y1 = Math.max(y1, v.y); if (v.z > .06 && Math.abs(v.x) < .07) { y0 = Math.min(y0, v.y); if (v.y < b - .03) eyes++; } } }); return { y0, y1, eyes, b }; }, k);
+    ck(h && !h.eyes && h.y0 < h.b + .07 && h.y1 > h.b + .06, k + ' in ' + it + ': on the head, the eyes free (front down to ' + (h ? h.y0.toFixed(3) : '-') + ', brows ' + (h ? h.b.toFixed(3) : '-') + ')');
     if (sheet && h) { const r = await snapPx(k, -0.6); fs.writeFileSync(path.join(sheet, k + '_' + it + '.png'), Buffer.from(r.url.split(',')[1], 'base64')); }
     await p.evaluate((k) => { ZH.S.sv.find((q) => q.tagK === k).eq.head = null; }, k); await p.waitForTimeout(400); }
   for (const [k, o] of [['nm1', 'hoodie'], ['nw4', 'chef'], ['nm7', 'firecoat'], ['nw8', 'knight']]) {

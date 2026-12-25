@@ -5,7 +5,7 @@
 // Exit 0 ok, 1 the note shows the zombie picture (or no picture), 2 the note could not be opened.
 const Q = require('./lib');
 (async () => { const b = await Q.launch(); const p = await Q.page(b, { w: 390, h: 844, expose: 'intro' }); await Q.newGame(p); await Q.clearCards(p);
-  await p.waitForFunction(() => ZH3D.armorsReady(), null, { timeout: 120000 }).catch(() => {});   // the raider wears the Toll Kings' kit once that model is in
+  await p.waitForFunction(() => ZH3D.armorsReady(), null, { timeout: 120000 }).catch(() => {}); await Q.clearCards(p);   // the raider wears the Toll Kings' kit once that model is in
   const r = await p.evaluate(() => { ZH.S.introOff = false; if (ZH.S.intro) delete ZH.S.intro['z:raider']; ZH.intro('z:raider');
     const box = [...document.querySelectorAll('#eventModal .evBox')].find((e) => /RAIDERS/.test(e.textContent)), img = box && box.querySelector('img');
     const src = img ? img.src : null, z = ZH3D.zombieIso('raider'), w = ZH3D.zombieIso('walker'), rd = ZH3D.raiderIso ? ZH3D.raiderIso() : null;
