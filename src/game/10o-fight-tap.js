@@ -19,7 +19,7 @@ function ftSpot(L) {   /* a boss (one inside a store first), or the middle of th
 }
 function ftGo() { const L = ftFights(), p = L.length ? ftSpot(L) : ftAt; ftHide(); if (p) centerOn(p.x, p.y, Math.max(cam.z, 1)); }
 function ftLead() { const L = ftFights(); if (L.length && ![...L, ...cmdFoes()].some((z) => !z.hold && ftInView(z.w))) ftGo(); }   /* Take command: the view goes to the zombies if none is in it */
-function ftHide() { ftSeen = ftGone = 0; ftAt = null; const el = $('fightTap'); if (el) el.remove(); }
+function ftHide() { ftSeen = ftGone = 0; ftAt = null; const el = $('fightTap'); if (el) { el.remove(); layoutTop(); } }
 function ftFrame(t) { if (t - ftT < 330 && t >= ftT) return; ftT = t; ftTick(); }
 function ftTick() {
   if (S.sh || S.cut || titleOn || ZOO || LES || sel || moving) { ftHide(); return; }
@@ -31,7 +31,7 @@ function ftDraw() {
   let el = $('fightTap'); const bar = $('bottom'); if (!bar) return;
   if (!el) {
     if (ftSeen < FT_ON) return; el = document.createElement('button'); el.id = 'fightTap'; el.className = 'bb'; el.setAttribute('aria-label', 'Go to the fight');
-    el.innerHTML = `<i class="ftA"></i>${window.ZHIcons ? ZHIcons.svg('fight', 20) : '⚔'}<small>Fight</small>`; bar.appendChild(el); el.onclick = (e) => { e.stopPropagation(); ftGo(); };
+    el.innerHTML = `<i class="ftA"></i>${window.ZHIcons ? ZHIcons.svg('fight', 20) : '⚔'}<small>Fight</small>`; bar.appendChild(el); el.onclick = (e) => { e.stopPropagation(); ftGo(); }; layoutTop();   /* the column is centred on its height: move it now, or on a small phone with a trip out the button came up behind Take command */
   }
   const p = project(ftAt.x, ftAt.y), r = `rotate(${Math.round(Math.atan2(p.y - VH * .46, p.x - VW / 2) * 180 / Math.PI)}deg)`, a = el.querySelector('.ftA'); if (a.style.transform !== r) a.style.transform = r;
 }
