@@ -21,6 +21,7 @@ function scHold(C) {
   /* the green wreck stands in the road from x 35 on, between y 3.3 and 4.8: whoever changes sides goes round its nose */
   const round = (a, to) => { const m = Math.abs(to.y - a.y) > .4; if (m && a.x > 35.05) return { x: 34.95, y: a.y }; if (m && to.x > 35.05) return { x: 34.95, y: to.y }; return to.x > 35.05 && to.y > 3.3 && to.y < 4.8 ? { x: 35.05, y: to.y } : to; };
   const strike = (F, z) => { z.hits--; z.hitT = 9; z.w.x += .12; SFX('hit'); if (z.hits > 0) return; z.hp = 0; H.kills++; if (H.tgt === z) { H.tgt = null; H.led++; } };   /* led: the ones the player sent them at; each brings the packs nearer */
+  C.playEnd = () => { for (const F of two) { F.q.target = null; F.q.mode = 'cutIdle'; F.q.moving = false; } };   /* Skip: the packs are ready (sceneSkip) */
   return (dt) => {
     H.t += dt; const L = live(), k = Math.min(1, H.t / 1000 / SC_HOLD.secs + H.led * SC_HOLD.per);
     if (H.t > H.next + SC_HOLD.every && L.length < 5 && H.made < SC_HOLD.max) { H.next = H.t; add(39.6, H.made % 2 ? 2.9 : 5.25); }
@@ -38,9 +39,9 @@ function scHold(C) {
   };
 }
 function truckGive() { if (S.escG) return; S.escG = 1; lesGearGift(); for (const n of ['Marcus', 'Lena']) { const q = sceneWho(n); if (q) for (const id of ['bat', 'jacket']) if ((S.inv || {})[id]) equip(q, id); } SFX('reward'); }
-function scSearch() {
+function scSearch(C) {
   const ic = (id) => (window.ZHItemIcons && ZHItemIcons.has(id) ? ZHItemIcons.svg(id, 46) : ''), row = (id, n, v) => `<div class="scIt"><span>${ic(id)}</span><b>${n}</b><small>${v}</small></div>`; let t = 0, done = 0;
   const el = scPlayUi(`<div class="scTr"><h3>In the truck</h3>${row('bat', '2 Baseball Bats', 'ATK ' + ITEMS.bat.atk)}${row('jacket', '2 Work Jackets', 'DEF ' + ITEMS.jacket.def)}<button class="scGo" id="scGive">Give them to Marcus and Lena</button></div>`); SFX('event');
-  const give = () => { if (done) return; done = 1; truckGive(); if (el) el.remove(); }; if (el) el.querySelector('#scGive').onclick = (e) => { e.stopPropagation(); give(); };
+  const give = () => { if (done) return; done = 1; truckGive(); if (el) el.remove(); }; if (C) C.playEnd = give; if (el) el.querySelector('#scGive').onclick = (e) => { e.stopPropagation(); give(); };
   return (dt) => { t += dt; if (!done && (!el || t > SC_WAIT)) give(); if (!done) return true; scPlayOff(); return false; };
 }

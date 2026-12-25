@@ -194,6 +194,13 @@ function expSafety(ms) { return ms.reduce((a, s) => a + 1 + .08 * (s.l || 1) + .
 const expTraitLoot = (ms) => (1 + .15 * ms.filter((m) => hasT(m, 'scrounger')).length) * (ms.length <= 2 ? 1 + .25 * ms.filter((m) => hasT(m, 'loner')).length : 1);   /* V2.43 */
 const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members))) * (t.short ? 1.5 : 1) * vehSafe(t);   /* 3D.109 the Armored Van */
 /* 3D.169 play-test (Explorer: "show trip cost and real odds before sending"). The same numbers the trip rolls, for the whole trip */
+/* 25 Dec (new-player playtest: one tap on the bright Send squad lost Ben for good on day 2; the odds stood in small grey print): a trip that may kill somebody, or that
+   takes the town's last water or food, asks once more on the button itself. The same numbers as the Trip check below. */
+function tripWarn(dest, members, pv) {
+  if (!members.length || SH_DEFS[dest] || (EXP_DEFS[dest] || {}).raid) return ''; const v = expSel.veh && VEH[expSel.veh] && vehReady(expSel.veh) ? VEH[expSel.veh] : null;
+  const lost = 1 - Math.pow(1 - pv.deathPerStage * (v ? v.safe : 1), members.length * EXP_STAGES);
+  return Math.floor(S.water - pv.need) <= 0 ? 'Leaves no water' : Math.floor(S.food - pv.need) <= 0 ? 'Leaves no food' : lost >= .04 ? 'Someone may die' : '';
+}
 function tripCheck(dest, risk, members, pv) {
   if (!members.length) return '';
   const v = expSel.veh && VEH[expSel.veh] && vehReady(expSel.veh) ? VEH[expSel.veh] : null, vs = v ? v.safe : 1, rolls = members.length * EXP_STAGES;
