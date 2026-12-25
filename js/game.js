@@ -7772,7 +7772,7 @@ function lesOK() { return phoneOn() && !S.introOff && !S.hvOff && !(typeof navig
    might be able to build it ahead of time"): in a town that began with the camp lesson (S.lesNew) and with the lessons on, a building a lesson teaches stays out of
    Build until its ask comes in; after that it stays. Older towns, tips off: everything shows. */
 const LES_TEACH = (() => { const m = { library: 'Train Up', lounge: 'Train Up' }; for (const [k, T] of Object.entries(HV)) { const t = T.show && T.show[0] === 'build' && T.show[1]; if (t && t !== 'hq' && !m[t]) m[t] = k; } return m; })();
-function lesHid(k) { const a = LES_TEACH[k], H = S.hv; return !!a && !!S.lesNew && lesOK() && S.day < LES_OPEN && !(H && (H.sent[a] || (H.doneK || {})[a])); }
+function lesHid(k) { const a = LES_TEACH[k], H = S.hv; return !!a && !!S.lesNew && lesOK() && S.day < LES_OPEN && !(H && (H.sent[a] || (H.doneK || {})[a])) && !(a === LES_FENCE && S.day >= 2 && !findGaps(1).length /* 25 Dec: no fence lesson comes for a closed fence, so the fence is in Build */); }
 const lesDoneK = (k) => !!((S.hv && S.hv.doneK || {})[k] || (S.lesK || {})[k]);
 const lesMoveB = () => bOf('barrel').find((b) => !b.burnt) || null;
 function lesFoot(b) { if (!b) return null; const pts = [project(b.x, b.y), project(b.x + b.w, b.y), project(b.x + b.w, b.y + b.h), project(b.x, b.y + b.h)], xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), c = cv.getBoundingClientRect(), hgt = (Math.max(...xs) - Math.min(...xs)) * .9;

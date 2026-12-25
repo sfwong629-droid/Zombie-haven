@@ -1,4 +1,4 @@
-// tools/qa/livecard_menu_check.js [tag] — overnight UI hunt, 20 Dec (3D.585). The newcomer's "wants in" card (Welcome / Give food / Turn away)
+// tools/qa/livecard_menu_check.js [tag] — overnight UI hunt, 20 Dec (3D.585). The newcomer's "wants in" card (Welcome / Food for the road / Turn away)
 // lets the town run underneath, so the dock still takes taps; a tap on People, Town or Build opened the menu UNDER the card: the card and its
 // shade sat on top of the open menu (04-UI.md B: nothing floats over an open menu; U22 did this for the move-in card). Checks in the phone look
 // at 390x844 and 320x568: with the card up, a real tap on each of People, Town and Build opens the menu, and the card is not drawn over it
