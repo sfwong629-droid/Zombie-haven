@@ -3484,7 +3484,7 @@ function everyday(a, s, anim, hold) {   // returns a clip name when one of the e
   else if (still && s.mode === 'hammer') c = 'work_hammer';
   else if (still && s.mode === 'wait' && s.purpose === 'check') c = 'work_tinker';   /* the daily check of an electric building */
   else if (anim === 'carry') c = still ? 'carry_idle' : 'carry_walk';
-  else if (still && s.mode === 'chat') c = s.bark || s.emo ? 'talk' : 'idle';   /* the one speaking; the other listens (feel) */
+  else if (still && s.mode === 'chat') c = (s.bark || s.emo) && !(a.fe && a.fe.k === 'down') ? 'talk' : 'idle';   /* the one speaking; the other listens (feel) */
   else if (still && s.mode === 'campfire') c = a.src === FEMALE3D && a.acts.sit_f ? 'sit_f' : 'sit';
   else if (still && s.mode === 'fix' && has('work_barricade')) c = 'work_barricade';   /* 3D.107 boarding up a wall */
   else if (still && (s.mode === 'fix' || s.mode === 'pitch')) c = 'work_hammer';
@@ -4275,6 +4275,7 @@ const ACTS = {
   warm: (t) => [[.16, 0, 0], [.1 + AW(t, .2, .06), AW(t, .17, .12), 0], [.92, .22, -.6, .8, -.22, .06 + AW(t, 2.1, .05), 1 + AW(t, 2.1, .14)], [.92, -.22, -.6, .8, .22, .06 - AW(t, 2.1, .05), 1 - AW(t, 2.1, .14)]],
   jolt: (t) => { const k = Math.exp(-t * 5.5) * Math.cos(t * 9); return [[-.75 * k, .35 * k, 0], [-.6 * k, 0, .3 * k], [.8 * Math.max(0, k), .8, .2, .5, .7, .6, .5], [.8 * Math.max(0, k), -.8, .2, .5, -.7, .6, .5]]; } };
 const ACT_B = ['pelvis', 'chest', 'neck', 'head', 'upperarmL', 'upperarmR', 'forearmL', 'forearmR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'], _aq = Array.from({ length: 12 }, () => new THREE.Quaternion()), _ae = new THREE.Euler(), _av = new THREE.Vector3(), _aw = new THREE.Vector3(), AID = new THREE.Quaternion(), _ap = Array.from({ length: 12 }, () => new THREE.Vector3()), _knee = [new THREE.Vector3(), new THREE.Vector3()];
+const LEGS = ['L', 'R'].map((n, i) => ({ n, x: i ? -1 : 1, q: new THREE.Quaternion(), at: new THREE.Vector3() }));   /* kept between pictures, so that nothing is thrown away */
 const actTurn = (n, up, d) => { n.quaternion.premultiply(_aq[7].copy(up).conjugate().multiply(d).multiply(up)); };   /* turn a bone by d, given in the figure's own space; up = how its parent stands there */
 function actAim(n, up, x, y, z, w) { const c = n.children.find((k) => k.isBone); if (!c || w < .01) return; _av.copy(c.position).applyQuaternion(n.quaternion).applyQuaternion(up).normalize(); _aq[5].setFromUnitVectors(_av, _aw.set(x, y, z).normalize()); actTurn(n, up, _aq[6].copy(AID).slerp(_aq[5], Math.min(1, w))); }
 function bend2(S, P, l1, l2, pole, E) {   /* a limb of two bones from S towards P: where the elbow or the knee goes (E); P is pulled in to what it can reach */
@@ -4290,7 +4291,7 @@ function townAct(a, s, T) {   /* the town's own acting (feel() chose it), cut to
   for (let i = 0; i < 3; i++) { T[i] = r.c[i] * body; T[3 + i] = r.h[i] * body; }
   if (r.p && STANDS.test(nm) && !a.isMov()) for (let i = 0; i < 4; i++) T[20 + i] = r.p[i];
   let L = r.l, R = r.r; if (!g && (L || R)) { const k = Math.min(1, Math.max(0, (AW(a.mdT + (s.id | 0) * 1.7, .075, 1) + .35) * 4)); if (L) L = [L[0] * k, ...L.slice(1)]; if (R) R = [R[0] * k, ...R.slice(1)]; }   /* a mood: the hands come and go */
-  if (one && F) { if (R && (!L || F.arms)) L = otherArm(R); R = null; }   /* a weapon in the right hand stays where it is */ else if (!free && !one) L = R = null; if (nm === 'jog' && F && F.p) L = R = null;
+  if (one && F) { if (R && (!L || F.arms)) L = otherArm(R); R = null; }   /* a weapon in the right hand stays where it is */ else if (!free && !one) L = R = null; if (a.isMov()) { if (nm === 'jog' && !JOG_ARMS.has(g ? g.k : a.md)) L = R = null; if (L && L[1] === 'k') L = R = null; }
   if (a.look && !(F && F.d && F.d < 1.5)) { let d = Math.atan2(a.look.x - s.w.x, a.look.y - s.w.y) - a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); d = Math.abs(d) > 2.6 ? 0 : Math.max(-1.1, Math.min(1.1, d)); T[4] += d * .68; T[1] += d * .3 * body; }
   return [L, R, F && F.fast ? 18 : g ? 5 + 13 * Math.min(1, a.mdT / .45) : 5];
 }
@@ -4305,9 +4306,9 @@ function actPut(a, dt) {
   const B = a.actM; for (const b of a.actL) b.q.copy(b.n.quaternion); a.actP.copy(B.pelvis.position); a.actOn = true;
   const root = _aq[0].identity(); for (let p = B.pelvis.parent; p && p !== a.o; p = p.parent) root.premultiply(p.quaternion); const hip = _aq[1].copy(root).multiply(B.pelvis.quaternion), hp = _ap[0].copy(B.pelvis.position);   /* the bones above the pelvis have no offset of their own */
   if (Math.abs(V[20]) + Math.abs(V[21]) + Math.abs(V[22]) + Math.abs(V[23]) > .002) {   /* hips bent, dropped or swayed: the knees give and the feet stay where the clip has them */
-    const legs = [[B.thighL, B.shinL, B.footL, 1], [B.thighR, B.shinR, B.footR, -1]].map(([th, sh, ft, x]) => { const q = new THREE.Quaternion().copy(hip).multiply(th.quaternion), kn = sh.position.clone().applyQuaternion(q), at = th.position.clone().applyQuaternion(hip).add(hp).add(kn); q.multiply(sh.quaternion); at.add(_av.copy(ft.position).applyQuaternion(q)); return { th, sh, ft, x, at, q: q.multiply(ft.quaternion) }; });
+    for (const g of LEGS) { g.th = B['thigh' + g.n]; g.sh = B['shin' + g.n]; g.ft = B['foot' + g.n]; const q = g.q.copy(hip).multiply(g.th.quaternion); g.at.copy(g.th.position).applyQuaternion(hip).add(hp).add(_av.copy(g.sh.position).applyQuaternion(q)); q.multiply(g.sh.quaternion); g.at.add(_av.copy(g.ft.position).applyQuaternion(q)); q.multiply(g.ft.quaternion); }
     hp.x += V[22]; hp.y -= V[21]; hp.z -= V[23]; B.pelvis.position.copy(_av.copy(hp).applyQuaternion(_aq[2].copy(root).invert())); actTurn(B.pelvis, root, _aq[4].setFromAxisAngle(AXX, V[20])); hip.copy(root).multiply(B.pelvis.quaternion);
-    for (const g of legs) { const S = _ap[1].copy(g.th.position).applyQuaternion(hip).add(hp), l1 = g.sh.position.length(), l2 = g.ft.position.length(), E = bend2(S, g.at, l1, l2, _ap[2].set(g.x * .28, 0, 1), _ap[3]);
+    for (const g of LEGS) { const S = _ap[1].copy(g.th.position).applyQuaternion(hip).add(hp), l1 = g.sh.position.length(), l2 = g.ft.position.length(), E = bend2(S, g.at, l1, l2, _ap[2].set(g.x * .28, 0, 1), _ap[3]);
       actAim(g.th, hip, E.x - S.x, E.y - S.y, E.z - S.z, 1); const tq = _aq[8].copy(hip).multiply(g.th.quaternion); actAim(g.sh, tq, g.at.x - E.x, g.at.y - E.y, g.at.z - E.z, 1); tq.multiply(g.sh.quaternion); g.ft.quaternion.copy(tq.invert()).multiply(g.q); _knee[g.x > 0 ? 0 : 1].copy(E); } }
   else for (const [i, th, sh] of [[0, B.thighL, B.shinL], [1, B.thighR, B.shinR]]) if ((i ? aR : aL) && (i ? aR : aL)[1] === 'k') _knee[i].copy(sh.position).applyQuaternion(_aq[8].copy(hip).multiply(th.quaternion)).add(_av.copy(th.position).applyQuaternion(hip)).add(hp);
   actTurn(B.chest, hip, _aq[4].setFromEuler(_ae.set(V[0], V[1], V[2], 'YXZ'))); const chest = _aq[2].copy(hip).multiply(B.chest.quaternion), cp = _ap[4].copy(B.chest.position).applyQuaternion(hip).add(hp), neck = _aq[3].copy(chest).multiply(B.neck.quaternion);
@@ -4330,14 +4331,14 @@ const FEELS = {
   /* good */
   glad: { d: 2.6, f: (t) => ({ c: [-.09, AW(t, .4, .12), AW(t, .8, .09)], h: [-.1 + AW(t, 1.6, .08), 0, AW(t, .8, .17)], p: [0, .018 + AW(t, 1.6, .018), AW(t, .8, .028), 0] }) },
   hum: { d: 4, f: (t) => ({ c: [0, AW(t, .55, .12), AW(t, 1.1, .05)], h: [.04 + AW(t, 2.2, .05), AW(t, .55, .1), AW(t, 1.1, .17)], p: [0, .012 + AW(t, 2.2, .012), AW(t, 1.1, .022), 0] }) },
-  laugh: { d: 2.6, f: (t) => { const k = bump(t, 0, .25, 2, 2.6), q = Math.abs(Math.sin(t * 13)) * k; return { c: [-.16 * k + .34 * bump(t, .6, 1, 1.7, 2.2) + q * .07, AW(t, .5, .06), 0], h: [-.26 * k + .3 * bump(t, .6, 1, 1.7, 2.2) - q * .06, 0, .1 * k], r: [k, 'c', -.02, .02, .175, .5], p: [.1 * bump(t, .6, 1, 1.7, 2.2), .02 * k + q * .012, 0, .02 * k] }; } },
+  laugh: { d: 2.6, f: (t) => { const k = bump(t, 0, .25, 2, 2.6), q = Math.abs(Math.sin(t * 13)) * k; return { c: [-.1 * k + .13 * bump(t, .7, 1.1, 1.6, 2.1) + q * .11, AW(t, .5, .06), 0], h: [-.34 * k + .1 * bump(t, .7, 1.1, 1.6, 2.1) - q * .1, AW(t, .7, .1), .1 * k], r: [k, 'c', .0, .085, .165, .5], p: [.03 * k, .015 * k + q * .02, 0, .02 * k] }; } },
   heart: { d: 2.4, f: (t) => { const k = bump(t, 0, .3, 1.9, 2.4); return { c: [.05 * k, 0, 0], h: [.12 * k, 0, .16 * k], r: [k, 'c', .04, .135, .155, .5] }; } },
   thank: { d: 2.4, f: (t) => { const k = bump(t, 0, .3, 1.8, 2.4), n = bump(t, .4, .75, 1.1, 1.5); return { c: [.08 * k + .16 * n, 0, 0], h: [.06 * k + .24 * n, 0, 0], l: [k, 'c', .012, .15, .2, .8], r: [k, 'c', -.012, .15, .2, .8], p: [.06 * n, 0, 0, .01 * n] }; } },
   proud: { d: 2.2, arms: 1, f: (t) => { const k = bump(t, 0, .3, 1.7, 2.2), q = bump(t, .3, .5, .62, .85); return { c: [-.1 * k + .1 * q, -.12 * k, 0], h: [-.12 * k + .12 * q, .08 * k, 0], l: [k, 'c', .19, .06 + .1 * q, .13, .7], p: [0, .03 * q, 0, 0] }; } },
   win: { d: 2.8, arms: 1, f: (t) => { const k = bump(t, 0, .25, 2.3, 2.8), q = .5 + .5 * Math.sin(t * 9); return { c: [-.12 * k, .14 * k, .05 * k], h: [-.22 * k, 0, 0], r: [k, -.32, .5 + .8 * q, .3 - .2 * q, -.12, 1, .12 + .15 * (1 - q)], l: [k * .8, 'c', .19, .03, .1, .8], p: [0, .035 * k * (1 - q), 0, 0] }; } },
   clap: { d: 2.6, f: (t) => { const k = bump(t, 0, .25, 2.1, 2.6), q = .07 * Math.abs(Math.sin(t * 11)); return { c: [.03 * k, 0, 0], h: [-.05 * k, 0, AW(t, .9, .08)], l: [k, 'c', .014 + q, .13, .23, .8], r: [k, 'c', -.014 - q, .13, .23, .8], p: [0, .01 + q * .12, 0, 0] }; } },
   wave: { d: 2, f: (t) => { const k = bump(t, 0, .25, 1.6, 2), q = Math.sin(t * 12) * .45; return { c: [0, 0, .06 * k], h: [-.06 * k, 0, -.12 * k], r: [k, -.75, .45, .3, -.25 + q, 1, .12] }; } },
-  nod: { d: 1.3, f: (t) => { const q = bump(t, .1, .35, .4, .7) + .5 * bump(t, .65, .85, .9, 1.2); return { c: [.08 * q, 0, 0], h: [.44 * q, 0, 0] }; } },
+  nod: { d: 1.3, f: (t) => { const q = bump(t, .1, .35, .4, .7) + .5 * bump(t, .65, .85, .9, 1.2); return { c: [.08 * q, 0, 0], h: [.5 * q, 0, 0] }; } },
   thumb: { d: 1.8, f: (t) => { const k = bump(t, 0, .25, 1.4, 1.8); return { c: [0, .1 * k, 0], h: [.18 * bump(t, .3, .5, .6, .9), 0, .08 * k], r: [k, -.35, -.35, .8, 0, .25, 1] }; } },
   toast: { d: 2.4, f: (t) => { const k = bump(t, 0, .35, 1.9, 2.4); return { c: [-.08 * k, .08 * k, 0], h: [-.18 * k, 0, 0], r: [k, -.3, .3 + AW(t, 1.2, .1), .75, 0, 1, .35] }; } },
   yum: { d: 2.2, f: (t) => { const k = bump(t, 0, .3, 1.8, 2.2); return { c: [-.06 * k, 0, 0], h: [-.04 * k, 0, AW(t, 1, .08)], r: [k, 'c', -.01 + Math.cos(t * 7) * .04, -.0 + Math.sin(t * 7) * .035, .175, .5] }; } },
@@ -4358,29 +4359,29 @@ const FEELS = {
   /* afraid */
   startle: { fast: 1, d: 1.3, arms: 1, f: (t) => { const k = Math.exp(-t * 2.6) * Math.min(1, t * 14), q = k * (1 - up01(t, .9, 1.3)); return { c: [-.3 * q, 0, 0], h: [-.12 * q, 0, 0], l: [Math.min(1, q * 1.6), .55, -.1, .7, .1, .9, .5], r: [Math.min(1, q * 1.6), -.55, -.1, .7, -.1, .9, .5], p: [-.05 * q, .05 * q, 0, -.03 * q] }; } },
   afraid: { f: (t) => { const s = AW(t, 9, .008); return { c: [.16 + s, AW(t, .23, .14), 0], h: [.02, Math.max(-1, Math.min(1, AW(t, .23, 1.7))) * .5, 0], l: [1, 'c', -.06, .085, .165, .5], r: [1, 'c', .06, .105, .18, .5], p: [.04, .03 + s * .3, 0, .01] }; } },
-  shock: { fast: 1, d: 2.4, f: (t) => { const k = bump(t, 0, .24, 1.7, 2.4); return { c: [-.06 * k + .16 * up01(t, .4, 1.2) * k, 0, 0], h: [-.08 * k, AW(t, 1.6, .06) * k, 0], l: [k, 'h', .13, .0, .15, .7], r: [k, 'h', -.13, .0, .15, .7], p: [0, .03 * k, 0, 0] }; } },
+  shock: { fast: 1, d: 2.4, f: (t) => { const k = bump(t, 0, .24, 1.7, 2.4); return { c: [-.06 * k + .16 * up01(t, .4, 1.2) * k, 0, 0], h: [-.04 * k, AW(t, .9, .16) * k * up01(t, .5, .8), 0], l: [k, 'h', .1, -.07 - .05 * up01(t, .8, 1.5), .165, .7], r: [k, 'h', -.1, -.07 - .05 * up01(t, .8, 1.5), .165, .7], p: [0, .03 * k, 0, 0] }; } },
   fret: { f: (t) => ({ c: [.12, AW(t, .19, .06), 0], h: [.12 + AW(t, .3, .03), AW(t, .37, .05), .07], l: [1, 'c', .012, .19, .2, .5], r: [1, 'c', -.012, .175, .205, .5], p: [.02, .012, AW(t, .21, .022), 0] }) },
   signal: { d: 2.6, f: (t) => { const k = bump(t, 0, .2, 2.2, 2.6), q = Math.sin(t * 9) * .55; return { c: [-.05 * k, 0, 0], h: [-.12 * k, 0, 0], l: [k, .5 + q * .5, .8, .25, q * .6, 1, .1], r: [k, -.5 - q * .5, .8, .25, -q * .6, 1, .1], p: [0, .015 + Math.abs(q) * .02, 0, 0] }; } },
   duck: { fast: 1, d: 1.6, f: (t) => { const k = bump(t, 0, .2, .95, 1.6); return { c: [.4 * k, 0, 0], h: [.3 * k, 0, 0], l: [k, .5, .7, .5, -.75, .6, -.25], r: [k, -.5, .7, .5, .75, .6, -.25], p: [.2 * k, .11 * k, 0, .03 * k] }; } },
   /* cross */
-  angry: { d: 2.4, f: (t) => { const k = bump(t, 0, .2, 1.9, 2.4), q = Math.max(0, Math.sin(t * 8.5)); return { c: [.12 * k, AW(t, .6, .05), 0], h: [.02 * k + q * .06, AW(t, 1.4, .08) * k, 0], r: [k, -.3, -.5, .7, .1, .25 + .5 * q, .9], l: [k * .8, .35, -.95, .1, .1, -.7, .5] }; } },
+  angry: { d: 2.4, f: (t) => { const k = bump(t, 0, .2, 1.9, 2.4), q = Math.max(0, Math.sin(t * 8.5)); return { c: [.16 * k + q * .05, AW(t, .6, .05), 0], h: [.06 * k + q * .12, AW(t, 1.4, .08) * k, 0], r: [k, -.3, -.5, .7, .1, .25 + .5 * q, .9], l: [k * .8, .35, -.95, .1, .1, -.7, .5] }; } },
   huff: { d: 3.4, f: (t) => { const k = bump(t, 0, .35, 2.8, 3.4); return { c: [-.05 * k, .1 * k, 0], h: [-.03 * k, bump(t, .3, .7, 2.4, 3) * .5, .05 * k], l: [k, 'c', -.09, .08, .17, .9], r: [k, 'c', .09, .055, .19, .9], p: [0, 0, .02 * k, 0] }; } },
   no: { d: 2, f: (t) => { const k = bump(t, 0, .25, 1.5, 2); return { c: [.04 * k, 0, 0], h: [.08 * k, Math.sin(t * 7) * .32 * k, 0], r: [k * .9, -.35, -.7, .6, -.1 + Math.sin(t * 7) * .4, .35, 1] }; } },
   /* talking */
   say: { arms: 1, f: (t) => { const k = Math.sin(t * 1.3) > -.35 ? 1 : .3; return { c: [.05 + AW(t, .8, .03), AW(t, .35, .1), 0], h: [AW(t, 1.3, .09), AW(t, .4, .1), AW(t, .5, .07)], r: [.9 * k, -.34, -.62, .62, -.15 + AW(t, .6, .3), .3 + AW(t, 1.3, .4), .95], l: [.8 * (1.15 - k), .34, -.65, .6, .1, .25 + AW(t, 1.1, .35), 1] }; } },
   ask: { arms: 1, f: (t) => { const k = bump(t, .1, .45, 1.6, 2.1); return { c: [.07, 0, 0], h: [-.04 + AW(t, .9, .05), 0, .17 * k], l: [k, .5, -.5, .6, .45, .1, .9], r: [k, -.5, -.5, .6, -.45, .1, .9] }; } },
   call: { arms: 1, f: (t) => { const q = AW(t, 1.9, 1); return { c: [.12 + q * .04, 0, 0], h: [-.12, 0, 0], l: [.95, 'h', .1, -.02, .2, .9], r: [.95, -.55, .5, .55, -.2 + q * .35, .95, .35] }; } },
-  hear: { f: (t) => ({ c: [.04, AW(t, .11, .05), 0], h: [.02 + .15 * Math.max(0, AW(t, .42, 1)) ** 5, 0, AW(t, .12, .08)] }) },
+  hear: { f: (t) => ({ c: [.04, AW(t, .11, .05), 0], h: [.02 + .26 * Math.max(0, AW(t, .42, 1)) ** 5, 0, AW(t, .12, .08)] }) },
   point: { d: 2.4, arms: 1, f: (t) => { const k = bump(t, 0, .18, 1.9, 2.4); return { c: [.08 * k, .06 * k, 0], h: [-.02 * k, 0, 0], r: [k, -.12, .02 + AW(t, 1.6, .05), 1, .02, .06, 1], p: [0, .01, 0, 0] }; } },
   mull: { d: 3, f: (t) => { const k = bump(t, 0, .35, 2.4, 3); return { c: [.05 * k, -.06 * k, 0], h: [.1 * k + AW(t, .4, .04), AW(t, .25, .14) * k, .13 * k], r: [k, 'h', -.02, -.075, .195, .25], l: [k, 'c', -.06, .06, .17, .6] }; } },
   idea: { d: 2, f: (t) => { const k = bump(t, .05, .25, 1.5, 2); return { c: [-.07 * k, 0, 0], h: [-.14 * k, 0, .06 * k], r: [k, -.5, -.05, .75, -.1, 1, .25], p: [0, .025 * bump(t, .05, .2, .25, .4), 0, 0] }; } },
-  offer: { d: 2, f: (t) => { const k = bump(t, 0, .3, 1.5, 2); return { c: [.12 * k, .1 * k, 0], h: [.05 * k, 0, 0], r: [k, -.12, -.35, .95, .02, AW(t, 2.4, .2), 1], p: [.05 * k, 0, 0, 0] }; } },
+  offer: { d: 2, f: (t) => { const k = bump(t, 0, .3, 1.5, 2); return { c: [.12 * k, .1 * k, 0], h: [.05 * k, 0, 0], r: [k, -.12, -.15, .95, .02, AW(t, 2.4, .2), 1], p: [.05 * k, 0, 0, 0] }; } },
   /* small things while nothing is on */
   cross: { d: 6, f: (t) => { const k = bump(t, 0, .45, 5.4, 6); return { c: [-.04 * k, AW(t, .13, .08), 0], h: [0, AW(t, .13, .28) * k, 0], l: [k, 'c', -.09, .08, .17, .9], r: [k, 'c', .09, .055, .19, .9], p: [0, 0, .03 * k * Math.sin(t * .9), 0] }; } },
   akimbo: { d: 5, f: (t) => { const k = bump(t, 0, .4, 4.4, 5); return { c: [-.07 * k, AW(t, .14, .12) * k, 0], h: [-.03 * k, AW(t, .14, .3) * k, 0], l: [k, 'c', .15, -.06, .02, 1.8], r: [k, 'c', -.15, -.06, .02, 1.8], p: [0, 0, .015 * k, 0] }; } },
   sky: { d: 3.6, f: (t) => { const k = bump(t, 0, .6, 3, 3.6); return { c: [-.14 * k, .06 * k, 0], h: [-.52 * k, AW(t, .2, .2) * k, 0] }; } },
   shift: { d: 4, f: (t) => { const k = bump(t, 0, .6, 1.7, 2.3) - bump(t, 1.7, 2.3, 3.4, 4); return { c: [0, 0, .06 * k], h: [.04, .1 * k, -.05 * k], p: [0, .008 * Math.abs(k), -.035 * k, 0] }; } },
-  shade: { d: 3.4, f: (t) => { const k = bump(t, 0, .35, 2.9, 3.4); return { c: [.02 * k, AW(t, .22, .16) * k, 0], h: [-.02 * k, AW(t, .22, .42) * k, 0], r: [k, 'h', -.07, .125, .19, 1] }; } },
+  shade: { d: 3.4, f: (t) => { const k = bump(t, 0, .35, 2.9, 3.4); return { c: [.02 * k, AW(t, .22, .16) * k, 0], h: [-.02 * k, AW(t, .22, .42) * k, 0], r: [k, 'h', -.08, .15, .185, 1] }; } },
   read: { d: 5, f: (t) => { const k = bump(t, 0, .4, 4.4, 5); return { c: [.06 * k, 0, 0], h: [.32 * k, AW(t, .5, .1) * k, 0], l: [k, 'c', .04, .1, .21, .6], r: [k, 'c', -.03 + AW(t, .9, .012), .105 + AW(t, 2.7, .008), .22, .6] }; } },
   munch: { d: 3.6, f: (t) => { const k = bump(t, 0, .3, 3.1, 3.6), q = .5 + .5 * Math.sin(t * 5.2); return { c: [.08 * k, 0, 0], h: [.14 * k - .04 * q, 0, 0], r: [k, 'h', -.015, -.03 - .11 * q, .225 + .03 * q, .6], l: [k, 'c', .04, .08, .19, .6] }; } },
   drink: { d: 3, f: (t) => { const k = bump(t, 0, .35, 2.5, 3), q = bump(t, .5, .9, 1.8, 2.3); return { c: [-.1 * q, 0, 0], h: [-.28 * q, 0, 0], l: [k, 'h', .03, -.02 - .12 * (1 - q), .23, .8], r: [k, 'h', -.03, -.02 - .12 * (1 - q), .23, .8] }; } },
@@ -4395,10 +4396,11 @@ const FEELS = {
 };
 /* the emoji over a head -> what the body does with it */
 const EMO_FEEL = { '😊': 'glad', '😌': 'glad', '🙂': 'glad', '😄': 'glad', '🎶': 'hum', '😂': 'laugh', '😅': 'laugh', '❤️': 'heart', '🙏': 'thank', '☔🙏': 'thank', '💪': 'proud', '😎': 'proud', '😤': 'proud', '🌱💪': 'proud', '💧💪': 'proud', '🎉': 'toast', '☕': 'toast', '👍': 'thumb', '👌': 'thumb', '💧👍': 'thumb', '👋': 'wave',
-  '🤝': 'offer', '🫂': 'heart', '🤔': 'mull', '💡': 'idea', '📘': 'say', '🤡': 'say', '💬': 'say', '😋': 'yum', '🥫': 'munch', '🥕': 'hungry', '🍞': 'offer', '🍲': 'yum', '💧': 'thirsty', '🥕❓': 'hungry', '💧❓': 'thirsty', '😟': 'hungry', '🥱': 'yawn', '😮‍💨': 'pant', '😩': 'pant', '😢': 'weep', '🕯': 'sigh', '😞': 'sigh', '😣': 'wince', '😖': 'wince', '😵': 'dizzy', '🤢': 'sick', '🌡️': 'dizzy',
+  '🤝': 'offer', '🫂': 'heart', '🤔': 'mull', '💡': 'idea', '📘': 'say', '🤡': 'say', '💬': 'say', '😋': 'yum', '🥫': 'munch', '🥕': 'hungry', '🍞': 'offer', '🍲': 'yum', '💧': 'thirsty', '🥕❓': 'hungry', '💧❓': 'thirsty', '😟': 'fret', '🥱': 'yawn', '😮‍💨': 'pant', '😩': 'pant', '😢': 'weep', '🕯': 'sigh', '😞': 'sigh', '😣': 'wince', '😖': 'wince', '😵': 'dizzy', '🤢': 'sick', '🌡️': 'dizzy',
   '😰': 'afraid', '😨': 'afraid', '😱': 'startle', '❗': 'startle', '🆘': 'signal', '😠': 'angry', '😒': 'huff', '🙄': 'huff', '☔': 'rain', '🔥': 'fire', '🔥🙂': 'fire', '🌙': 'sky', '🌅': 'shade', '📓': 'read', '📚': 'read', '🧟': 'point', '🧟💥': 'win', '🛡️': 'proud', '🔧': 'say', '🥕❓': 'hungry' };
 const BARK_FEEL = { spot: 'point', horde: 'point', boss: 'point', warn: 'point', mark: 'point', help: 'signal', grief: 'weep', chatGrief: 'down', farewell: 'down', sad: 'sigh', tired: 'pant', sleep: 'yawn', hungry: 'hungry', lowFood: 'hungry', eat: 'yum', thirsty: 'thirsty', lowWater: 'thirsty', scared: 'afraid', fear: 'afraid', hurt: 'wince', rain: 'rain', calm: 'relief', bossKill: 'win', kill: 'proud', bad: 'no', grumble: 'huff', happy: 'glad', returnHurt: 'pant', greetSquad: 'wave', welcome: 'wave', trader: 'point', traderBye: 'wave', fire: 'call', noPower: 'ask', rainStop: 'sky', idle: 'say' };
-const barkFeel = (b) => (b.k && BARK_FEEL[b.k]) || (b.st === 'shout' ? 'call' : b.st === 'think' ? 'mull' : /^(no\b|nope|never|not |don't|can't|won't)/i.test(b.t) ? 'no' : /\?\W*$/.test(b.t) ? 'ask' : /^(yes|yeah|sure|okay|ok\b|deal|right|good)/i.test(b.t) ? 'nod' : /thank/i.test(b.t) ? 'thank' : /ha ?ha/i.test(b.t) ? 'laugh' : 'say');
+const barkFeel = (b) => (/\bsorry\b/i.test(b.t) ? 'sigh' : b.k && BARK_FEEL[b.k]) || (b.st === 'shout' ? 'call' : b.st === 'think' ? 'mull' : /^(no\b|nope|never|not |don't|can't|won't)/i.test(b.t) ? 'no' : /\?\W*$/.test(b.t) ? 'ask' : /^(yes|yeah|sure|okay|ok\b|deal|right|good)/i.test(b.t) ? 'nod' : /thank/i.test(b.t) ? 'thank' : /ha ?ha/i.test(b.t) ? 'laugh' : 'say');
+const JOG_ARMS = new Set(['wave', 'ache', 'point', 'call', 'signal']), ON_THE_WAY = new Set(['goWork', 'goFacility', 'loot', 'fix', 'goSleep', 'errand']);   /* at a jog the arms keep swinging, but for these; on the way somewhere tiredness and pain still show */
 const CALM = new Set(['free', 'wait', 'walk', 'chat', 'campfire', 'greet', 'idle', 'stay', 'postCombat', 'cutIdle']), FREE_ARMS = /^(idle|talk|sit|sit_f|walk|walk_f|jog)$/, ONE_ARM = /^melee_hold_(idle|walk)$/, NO_ARMS = /^(melee2h_hold|spear_hold|gun_hold|carry)_(idle|walk)$|^(limp_walk|work_|gun_hold_jog|melee_hold_jog)/, STANDS = /^(idle|talk)$|_hold_idle$/;
 const JOBS = /^work_/;
 /* what goes on in town that others react to: looked at four times a second */
@@ -4407,7 +4409,7 @@ const nearD = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function townTell(k, w, r, by) { TOWN.ev.push({ k, w: w && { x: w.x, y: w.y }, r, by, t: TOWN.t }); if (TOWN.ev.length > 12) TOWN.ev.shift(); }
 function townFeel(dt) {
   const O = TOWN, S = G.S; O.t += dt; if (O.t < O.at) return; O.at = O.t + .25; const out = [];
-  if (O.S !== S.sv) { O.S = S.sv; O.dn.clear(); O.lv.clear(); O.ev.length = 0; O.lost = null; O.high = 0; }
+  if (O.S !== S.sv) { if (!O.S || !S.sv.some((s) => O.S.includes(s))) { O.dn.clear(); O.lv.clear(); O.ev.length = 0; O.lost = null; O.high = 0; } O.S = S.sv; }   /* another town loaded (the list is also a new one whenever somebody leaves or dies) */
   let n = 0; for (const z of foes()) if (z.hp > 0 && !z.zoo && z.mode !== 'zleave' && z.mode !== 'appear') n++;
   const lost = (S.fallen || []).length; if (n > O.high) O.high = n; if (n === 0 && O.high >= 2) { townTell(O.lost != null && lost > O.lost ? 'mourn' : 'win', null, 99); O.high = 0; O.lost = lost; } if (O.lost == null || (n === 0 && !O.high)) O.lost = lost;
   for (const s of S.sv) { if (!s.w) continue; const dn = s.mode === 'down'; if (dn && !O.dn.has(s.id)) { O.dn.add(s.id); townTell('down', s.w, 7, s); } else if (!dn) O.dn.delete(s.id);
@@ -4423,11 +4425,12 @@ function feelGo(a, k, at, wait = 0, pri = 1) {   /* begin one of FEELS; at: some
   if (!FEELS[k] || (a.fe && a.fe.pri > pri && a.fe.t < (a.fe.d || 9))) return false; a.fe = { k, at: at || null, t: -wait, d: FEELS[k].d || 0, pri }; return true;
 }
 const REACT = {   /* what someone does about it: [feel, seconds before they do] */
-  win: (a, s) => ((s.fear || 0) > 40 || s.hp < s.max * .5 ? 'relief' : a.weapon && WCLASS[a.weapon] === 'gun' ? 'sigh' : ((q) => (q < .5 ? 'win' : q < .65 && !a.weapon ? 'clap' : 'relief'))(mvRnd())), mourn: () => 'weep', up: (a) => (a.weapon ? 'nod' : 'clap'), down: () => 'shock', boom: () => 'duck' };
+  win: (a, s) => (sorrow(s) ? 'sigh' : TOWN.dn.size ? '' : (s.fear || 0) > 40 || s.hp < s.max * .5 ? 'relief' : a.weapon && WCLASS[a.weapon] === 'gun' ? 'sigh' : ((q) => (q < .5 ? 'win' : q < .65 && !a.weapon ? 'clap' : 'relief'))(mvRnd())), mourn: (a) => (a.fe && a.fe.k === 'weep' ? '' : 'weep'), up: (a) => (a.weapon ? 'nod' : 'clap'), down: () => 'shock', boom: () => 'duck' };
 const ownGrief = (s) => !!(s.pers && s.pers.grief && s.pers.grief.until > G.S.day), hourNow = () => G.S.day * 24 + G.S.hour;
+const sorrow = (s) => ownGrief(s) || (G.S.griefUntil || 0) > hourNow();
 const dryGear = (s) => ['head', 'armor', 'acc'].some((k) => { const it = s.eq && s.eq[k] && G.ITEMS[s.eq[k]]; return it && it.fx === 'rain'; });
 function moodOf(a, s) {   /* how someone carries themselves while nothing else is going on */
-  const S = G.S; if ((s.fear || 0) >= 45) return 'afraid'; if (s.hp < s.max * .4) return 'ache'; if (ownGrief(s) || (S.griefUntil || 0) > hourNow()) return 'down'; if ((s.fatigue || 0) > 75) return 'tired'; if (s.sat != null && s.sat < 22) return 'down'; return '';
+  const S = G.S; if ((s.fear || 0) >= 45) return 'afraid'; if (s.hp < s.max * .4) return 'ache'; if (sorrow(s)) return 'down'; if ((s.fatigue || 0) > 75) return 'tired'; if (s.sat != null && s.sat < 22) return 'down'; return '';
 }
 const PASTIME = ['cross', 'akimbo', 'sky', 'shift', 'shift', 'shade', 'mull'];
 function feel(a, s, dt) {   /* choose what the body shows: a scene first, then what just happened, then words, then the emoji, then the mood */
@@ -4435,15 +4438,16 @@ function feel(a, s, dt) {   /* choose what the body shows: a scene first, then w
   const f = a.fe; if (f) { f.t += dt; if (f.d && f.t >= f.d) a.fe = null; else if (f.while && !f.while()) a.fe = null; }
   const calm = CALM.has(s.mode), arm = FREE_ARMS.test(a.name), busy = !calm && !(s.mode === 'work' || s.mode === 'gather' || s.mode === 'hammer' || s.mode === 'pitch' || s.mode === 'useFacility' || s.mode === 'fieldAid' || s.mode === 'hide');
   for (const e of TOWN.ev) if (e.t > (a.evT || 0)) { a.evT = e.t; if (a.evT0 == null) { a.evT0 = 1; if (TOWN.t - e.t > 1) continue; } if (e.by === s || busy || TOWN.t - e.t > 2 || (e.w && nearD(e.w, s.w) > e.r) || (!calm && e.k !== 'boom')) continue; const w = REACT[e.k](a, s); feelGo(a, w, e.w ? e.by || e.w : null, e.k === 'boom' || e.k === 'down' ? mvRnd() * .15 : .2 + mvRnd() * .9, 3); }
-  if (busy) { if (a.fe && a.fe.pri < 9) a.fe = null; a.md = ''; a.look = null; return; }
+  if (busy) { if (a.fe && a.fe.pri < 9) a.fe = null; a.md = ON_THE_WAY.has(s.mode) ? moodOf(a, s) : ''; a.look = null; return; }
   const mate = s.chatWith || (s.talk && s.talk.q) || (s.talkBy && s.talkBy.talk && s.talkBy.talk.q === s ? s.talkBy : null) || (s.aidBy && s.aidBy.aidTo === s && s.aidBy.aidT > 0 ? s.aidBy : null);
   if (s.mode === 'fieldAid') { const q = s.aidTo; if (q && !a.isMov() && s.aidT > 0) { const k = q.mode === 'down' ? 'tend' : 'dress'; if (!a.fe || a.fe.k !== k) a.fe = { k, at: q, t: 0, d: 0, pri: 2, while: () => s.mode === 'fieldAid' && s.aidT > 0 }; } }
-  else if (s.bark && s.bark !== a.bk) { a.bk = s.bark; const k = barkFeel(s.bark), z = k === 'point' ? nearFoe(s) : null; feelGo(a, k === 'point' && !z ? 'say' : k, z || mate || (s.bark.st === 'talk' ? nearPal(s) : null), 0, 2); if (a.fe && !a.fe.d) { const b = s.bark; a.fe.while = () => s.bark === b; }
+  else if (s.bark && s.bark !== a.bk) { a.bk = s.bark; let k = barkFeel(s.bark); if (k === 'say' && sorrow(s)) k = 'down'; const z = k === 'point' ? nearFoe(s) : null; feelGo(a, k === 'point' && !z ? 'say' : k, z || mate || (s.bark.st === 'talk' ? nearPal(s) : null), 0, 2); if (a.fe && !a.fe.d) { const b = s.bark; a.fe.while = () => s.bark === b; }
     if (s.bark.st === 'shout' && a.shT !== s.bark) { a.shT = s.bark; for (const [q, b] of people) if (q !== s && q.w && nearD(q.w, s.w) < 5 && CALM.has(q.mode) && !b.fe) b.turnTo = { at: z || s, till: TOWN.t + 1.6 + mvRnd() }; } }   /* people near a shout look round */
-  else if (s.emo && s.emo !== a.em) { a.em = s.emo; let k = EMO_FEEL[s.emo.t]; if (k === 'afraid' && isMovFast(a)) k = null; if (s.emo.t === '🥕' && s.mode === 'useFacility') k = 'munch'; if (k) { feelGo(a, k, k === 'point' ? null : mate, 0, 2); if (a.fe && !a.fe.d) a.fe.d = 3; } }
+  else if (s.emo && s.emo !== a.em) { a.em = s.emo; let k = EMO_FEEL[s.emo.t]; if (k === 'afraid' && isMovFast(a)) k = null; if (s.emo.t === '🥕' && !((s.hunger || 0) > 70)) k = 'munch'; if (s.emo.t === '😤' && s.sulk) k = 'huff'; if (k === 'point' && mate) k = 'say'; if (k === 'laugh' && sorrow(s)) k = 'sigh';
+    if (k) { feelGo(a, k, mate, k === 'weep' ? mvRnd() * .8 : k === 'laugh' || k === 'munch' ? mvRnd() * .45 : 0, 2); if (a.fe && !a.fe.d) a.fe.d = 3; } }
   if (!s.bark) a.bk = null; if (!s.emo) a.em = null;
   const wk = JOBS.test(a.name) && !a.isMov(); if (wk) { a.wkT = (a.wkT || 0) + dt; a.wkN ??= 7 + mvRnd() * 14; if (a.wkT > a.wkN && !a.fe && a.name !== 'work_radio' && a.name !== 'work_warm') { a.wkT = 0; a.wkN = ((s.fatigue || 0) > 60 ? 8 : 14) + mvRnd() * 12; if (feelGo(a, mvRnd() < .6 ? 'wipe' : 'ease', null, 0, 1)) a.fe.m = s.mode; } }
-  a.md = ''; const hurt = calm && !mate && TOWN.dn.size && !a.weapon ? G.S.sv.find((q) => q !== s && q.mode === 'down' && q.w && nearD(q.w, s.w) < 6) : null; if (!a.fe) { if (mate) a.md = 'hear'; else if (hurt && !a.isMov()) a.md = 'fret'; else if (calm || wk) a.md = moodOf(a, s); }
+  a.md = ''; const hurt = calm && !mate && TOWN.dn.size && !a.weapon ? G.S.sv.find((q) => q !== s && q.mode === 'down' && q.w && nearD(q.w, s.w) < 6) : null; if (!a.fe || a.fe.t < 0) { if (mate) a.md = 'hear'; else if (hurt && !a.isMov()) a.md = 'fret'; else if (calm || wk) a.md = moodOf(a, s); }
   const seat = SEATED.has(a.name); if (seat && !a.fe && !mate && s.mode === 'campfire') { a.sitT = (a.sitT || 0) + dt; if (a.sitT > (a.sitN ??= 3 + mvRnd() * 6)) { a.sitT = 0; a.sitN = 7 + mvRnd() * 8; feelGo(a, mvRnd() < .7 ? 'fire' : 'sky'); } }
   const g = a.fe, tt = a.turnTo; if (tt && (TOWN.t > tt.till || g)) a.turnTo = null; const at = g ? g.at : mate || hurt || (a.turnTo && a.turnTo.at) || null; a.look = at ? at.w || at : null;
 }
