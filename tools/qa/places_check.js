@@ -1,0 +1,20 @@
+// tools/qa/places_check.js — the story places of levels 6 to 15 (longer game, step 2, build 3; owner, 25 Dec: "Yes, trip, call and choice").
+// St. Mary's: Lena goes, her call rings, her question follows; "Come with us" brings seven as beds allow (a nurse, two too ill to work, medicine each
+// week); "Stay" costs a crate of medicine and patches a squad up on its way home. No server needed. Exit 0 ok, 1 a check failed.
+const Q = require('./sh_lib');
+(async () => { const b = await Q.launch(); const p = await Q.open(b, { expose: 's3Hour, s3Clinic, s3Work, slSlow, SL_ASK, SCENES, scStore, chose, choose, newRoom, mk', look: 'phone' }); await Q.newGame(p); const bad = [], ok = (c, m) => { if (!c) bad.push(m); };
+  await p.waitForTimeout(1200); await Q.clearCards(p);
+  const h = await p.evaluate(async () => { const S = ZH.S, o = {}, C = ZH.scStore(); S.lvl = 9; S.stage = 2; S.hour = 9; S.z = []; while (S.sv.filter((x) => x.hp > 0).length < 5) S.sv.push(ZH.mk('Extra' + S.sv.length, 'Guard', 2, 0, 0, S.sv.length)); for (const q of S.sv) { q.hp = q.max; q.mode = 'free'; q.errand = null; q.carrying = null; } S.errands = [];
+    ZH.SCENES.stmarys.end(); const e = (S.errands || []).find((x) => x.kind === 'stmarys'); o.errand = !!e; o.go = C.go && C.go.st; if (!e) return o; o.lena = S.sv.find((q) => q.errand === e.id).name; e.phase = 'away'; e.until = 1e12; ZH.s3Hour(); o.ring = !!document.getElementById('lvBox'); if (!o.ring) return o;
+    document.getElementById('lvYes').click(); await new Promise((r) => setTimeout(r, 1500)); document.getElementById('lvEnd').click(); ZH.s3Hour(); o.ask = C.ask; o.card = (document.getElementById('eventModal') || {}).textContent || ''; return o; });
+  console.log('trip:', JSON.stringify({ ...h, card: (h.card || '').slice(0, 120) })); ok(h.errand && h.go === 1 && /^Lena/.test(h.lena || ''), 'Lena did not set out for St. Mary\'s'); ok(h.ring, 'her call did not ring'); ok(h.ask === 'stmarys' && /seven of them/.test(h.card) && /Come with us/.test(h.card), 'her question does not follow the call');
+  const c = await p.evaluate(() => { const S = ZH.S, o = {}, C = ZH.scStore(), n0 = S.sv.length, room = ZH.newRoom(); document.querySelectorAll('#eventModal button[data-i]')[0].click(); o.room = room; o.came = S.sv.length - n0; o.wait = (C.s3q || []).length; o.chose = ZH.chose('stmarys');
+    const all = [...S.sv.slice(n0)]; o.jo = all.some((q) => q.name === 'Jo Mercer') || (C.s3q || []).some((x) => x.name === 'Jo Mercer'); const fr = ZH.mk('Ill', 'Farmer', 2, 0, 0, 99); fr.frail = true; o.frail = ZH.slSlow(fr); o.well = ZH.slSlow(S.sv[0]);
+    S.meds = 5; S.day = C.smDue; S.hour = 9; const P = ZH.mk('Pat', 'Farmer', 2, 0, 0, 98); P.from = "St. Mary's"; S.sv.push(P); ZH.s3Hour(); o.week = 5 - S.meds; o.next = C.smDue - S.day; S.sv = S.sv.filter((q) => q !== P); return o; });
+  console.log('come:', JSON.stringify(c)); ok(c.chose === 'come' && c.came + c.wait === 7 && c.came === Math.max(0, Math.min(7, c.room)) && c.jo, 'seven from St. Mary\'s do not come as beds allow, with the nurse'); ok(c.frail === 0 && c.well === 1, 'the two who are too ill still work'); ok(c.week === 2 && c.next === 7, 'the patients\' medicine is not taken each week');
+  await Q.clearCards(p);
+  const s = await p.evaluate(() => { const S = ZH.S, o = {}; S.meds = 3; const A = ZH.SL_ASK.stmarys(); o.need = A.opts[1].need && A.opts[1].need.meds; S.meds = 8; A.opts[1].fn(); o.meds = S.meds; ZH.choose('stmarys', 'stay'); const q = S.sv[0]; q.hp = Math.round(q.max * .4); const h0 = q.hp; ZH.s3Clinic({ members: [{ id: q.id }] }); o.heal = (q.hp - h0) / q.max; return o; });
+  console.log('stay:', JSON.stringify(s)); ok(s.need === 5 && s.meds === 3, 'Stay does not cost a crate of medicine'); ok(s.heal > .28 && s.heal < .32, 'a squad is not patched up on its way home');
+  if (p.errs.length) { console.log('page errors:', p.errs.slice(0, 5)); bad.push('page errors'); }
+  console.log(bad.length ? 'FAIL:\n  ' + bad.join('\n  ') : "ok: St. Mary's plays as a trip, a call and one choice, and each answer does what its card says"); await b.close(); process.exit(bad.length ? 1 : 0);
+})();

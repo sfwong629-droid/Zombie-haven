@@ -144,6 +144,10 @@
   "starts": "/* ---------------- level 11: the Hollow's chapel, Hollis, the buyer (longer game, step 2, build 2) ---------------- */"
  },
  {
+  "file": "15c-story-places.js",
+  "starts": "/* ---------------- levels 6 to 15: the story places (longer game, step 2, build 3) ---------------- */"
+ },
+ {
   "file": "16-loot-expeditions.js",
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
  },

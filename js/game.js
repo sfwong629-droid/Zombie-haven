@@ -9058,7 +9058,7 @@ SL_ASK.loft = () => ({ who: hvBy('Ben'), lines: [["Ben", "The two beds the crows
   { id: 'pull', label: 'Pull them up', gain: 'Clean food. Greenwater trusts you more', lose: 'About a week of hunger and low mood', fn: () => { facAdd('green', 14); S.sc.loft = S.day + SL_LOFT_DAYS; } },
   { id: 'sell', label: 'Sell them', gain: `${slSeed()} scrap. No hunger`, lose: 'Greenwater trusts you less. Marcus works slower for a week', fn: () => { const n = slSeed(); S.mat += n; flow('mat', 'Seed sold', n); facAdd('green', -12); S.sc.slow = S.day + SL_LOFT_DAYS; } }] });
 const slHungry = () => (S.sc && S.sc.loft > S.day ? 1.2 : 1);   /* the week after the beds were pulled up: everyone eats a fifth more (tinHunger) */
-const slSlow = (q) => (S.sc && S.sc.slow > S.day && q && q.name.split(' ')[0] === 'Marcus' ? .75 : 1) * s2Slow(q);   /* prodMult */
+const slSlow = (q) => (S.sc && S.sc.slow > S.day && q && q.name.split(' ')[0] === 'Marcus' ? .75 : 1) * s2Slow(q) * s3Work(q);   /* prodMult */
 slScene('loft2', [12, 20], () => chose('loft') === 'pull' && slDone('loft') === S.day && slDay(17, 23), [['say', 'Ben', 'Best empty field I ever dug.']], { more: 1, key: ['Ben'] });
 /* ---- level 13: June's barrel. The cure itself (the Brewery) is a later step; from here Marcus has his jar a day while there are jars ---- */
 slScene('barrel', [13, 20], () => slFac('green') && slDone('pit') && slDay(9, 17), [['say', 'June', "This barrel's a hundred years old. My family's kept it going the whole time. Gran's rule: never eat anything that can't spoil."], ['say', 'Amy', "It's alive. Bacteria. They're eating the Freshlock."], ['say', 'Amy', "A bite puts a dead mouth's worth of it into you at once. That's the fever. The pickles eat it before it takes hold."], ['say', 'Amy', 'Marcus. A jar a day. Starting now.'], ['say', 'Marcus', 'How long?'], ['say', 'Amy', "Months. I don't know. Eat."], ['say', 'Ben', 'Would it work on the ones already walking?'], ['say', 'June', "Not like this, hon. You'd need it far stronger."]],
@@ -9091,7 +9091,7 @@ slQuiet(17, [['say', 'Amy', 'I keep counting the years in my head. Stop me.'], [
 slQuiet(19, [['say', 'Marcus', 'Almost there. Rest tonight.'], ['say', 'Ben', "Kettle's on."]], { end: () => hvReact(hv().msgs[hv().msgs.length - 1], 'Amy', '👍') });
 /* each hour, before scHour: the open question again after a load, the bodies once the town knows, the morning after, the week after the loft */
 function slHour() {
-  const C = scStore(); slRoad(); s2Hour();
+  const C = scStore(); slRoad(); s2Hour(); s3Hour();
   if (C.ask && !eventQueue.some((e) => e.ask === 'sl_' + C.ask) && !(modalOpen && curEv && curEv.ask === 'sl_' + C.ask)) { if (C.ask === 'inspect') slInspect(); else if (SL_ASK[C.ask]) slAsk(C.ask); else delete C.ask; }
   if (chose('tell') === 'tell' && S.sv.some((x) => x.hp > 0 && !['down', 'hospital', 'away'].includes(x.mode))) for (const b of (S.bodies || []).slice()) if (!b.by) bodySee(b.id);
   if (S.hour === 8 && C.dug && S.day > C.dug) { delete C.dug; if (slFac('green')) facText('green', ['Heard you dug a hole. Gran says come to supper.']); }
@@ -10088,6 +10088,52 @@ function s2Search(C) {   /* three days after the refusal, at 10:00: the army goe
 }
 const s2Sold = () => chose('buyer') === 'sell';   /* the break-in does not come to a town that sold */
 function s2Hour() { const C = scStore(); s2Night(C); s2Hollis(C); if (C.holJoin > 0) s2Join(C); s2Search(C); if (C.holAt && ((S.lvl || 1) >= C.holAt || S.won && S.day >= (C.holDay || 0))) { delete C.holAt; delete C.holDay; C.hol9 = S.day; C.holJoin = S2_NINE; } }
+/* ---------------- levels 6 to 15: the story places (longer game, step 2, build 3) ---------------- */
+/* Owner, 25 Dec: "Yes, trip, call and choice": a story place plays as someone asks to go, they call from the place, and the player decides once.
+   The words are the approved ones (22-STORY-TEXTS.md); the three "asks to go" lines are new (shown to the owner with the build).
+   Choices kept for later builds: chose('stmarys') = 'come' | 'stay'. Hooks: slHour and slSlow (14b-story-levels.js), the trip home (16-loot-expeditions.js). */
+/* one trip at a time: S.sc.go = { id, st } (1 on the way, 2 the call has rung); the question follows the call, also if it could not ring */
+const S3_TRIPS = {};
+function s3Trip(id, lv, who, ask, hours, why, when) {
+  ERRANDS[id] = { out: 'edge', hours, why, done() {} }; S3_TRIPS[id] = { who };
+  slScene(id, lv, () => slDay(8, 11) && S.day !== S.nextBoss && !(S.errands || []).length && !S.trip && !S.sc.go && !S.sc.hol && !!s3Who(who) && (!when || when()), [['say', who, ask]],
+    { key: [who], end: () => { const q = s3Who(who); if (q) { startErrand(id, [q]); S.sc.go = { id, st: 1 }; } } });
+}
+function s3Who(n) { const q = scWho(hvBy(n)); return q && q.name.split(' ')[0] === n && errandOk(q) && S.sv.filter((x) => x.hp > 0).length > 3 ? q : null; }
+function s3Go(C) {
+  const G = C.go; if (!G || C.ask) return; if (cardOpen() || lockOn() || LV) return; const e = (S.errands || []).find((x) => x.kind === G.id), T = S3_TRIPS[G.id];
+  if (!T) { delete C.go; return; } if (G.st === 1 && e && e.phase === 'away') { if (liveCall(G.id)) G.st = 2; return; }
+  if (G.st === 2 || !e) { delete C.go; if (S.sv.some((q) => q.name.split(' ')[0] === T.who && q.hp > 0)) slAsk(G.id); }
+}
+/* people who come to town as there are beds for them: S.sc.s3q = [{ from, job, l, name, frail }] */
+function s3Join(C) {
+  const Q = C.s3q; if (!Q || !Q.length) { delete C.s3q; return; } const got = [];
+  while (Q.length && newRoom() > 0) { const p = Q[0], q = newcomer(p.job, p.l || 2); if (!q) break; Q.shift(); q.from = p.from; if (p.name) q.name = p.name; if (p.frail) q.frail = true; got.push(q); }
+  if (!Q.length) delete C.s3q; if (!got.length) return; const from = got[0].from, ill = got.filter((q) => q.frail);
+  logEvent(`${got.length === 1 ? got[0].name : got.length + ' people'} from ${from} joined the Haven.`, 'important'); news('town', `${got.length} from ${from} ${got.length === 1 ? 'has' : 'have'} joined`, ill.length ? `${ill.map((q) => q.name).join(' and ')} ${ill.length === 1 ? 'is' : 'are'} too ill to work.` : 'They came in at the gate.');
+}
+const s3Work = (q) => (q && q.frail ? 0 : 1);   /* too ill to work (slSlow) */
+/* ---- level 9: St. Mary's Hospital ---- */
+const S3_WARD = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><rect width="390" height="700" fill="#10161a"/><rect x="0" y="430" width="390" height="270" fill="#1a2227"/>' + Array.from({ length: 4 }, (_, i) => `<g transform="translate(${20 + i * 95},${330 + (i % 2) * 14})"><rect x="0" y="60" width="78" height="150" rx="6" fill="#2c3a40"/><rect x="6" y="66" width="66" height="34" rx="5" fill="#3d4d53"/><path d="M10 110q29-22 58 0v92H10z" fill="#56666b"/></g>`).join('') + '<rect x="150" y="120" width="90" height="150" fill="#0b1013"/><rect x="158" y="128" width="74" height="60" fill="#25343a"/></svg>';
+const S3_MEDS = 5, S3_WEEK = 2, S3_PATCH = .3, S3_MARY = "St. Mary's";
+LIVE_CALLS.stmarys = { who: 'Lena', where: "St. Mary's Hospital", len: 17, src: null, sc: S3_WARD, cap: [{ at: .5, t: "they're in the beds. all of them. don't make a sound" }, { at: 4.5, t: 'these were opened from the inside' }, { at: 8, by: 'Jo Mercer', t: 'Are you real? Say something only a real person would say.' }, { at: 12, by: 'Jo Mercer', t: 'Six patients and me. A year on the pharmacy and the canteen\'s cans. People die in a hospital every night. That night, they got up.' }] };
+s3Trip('stmarys', [9, 20], 'Lena', "st mary's still has a light on upstairs. i'm going to look", 6, "Gone to St. Mary's Hospital");
+SL_ASK.stmarys = () => ({ who: 'Lena', sub: "From St. Mary's, to you", lines: [['Lena', 'seven of them up here. bring them or leave them. your call']], opts: [
+  { id: 'come', label: '"Come with us."', gain: 'Seven people. One is a nurse: your wounded heal faster', lose: "Her patients need medicine every week. Two can't work", fn: () => { const C = S.sc; C.s3q = [...(C.s3q || []), { from: S3_MARY, job: 'Medic', l: 6, name: 'Jo Mercer' }, ...['Farmer', 'Scavenger', 'Engineer', 'Farmer'].map((job) => ({ from: S3_MARY, job })), { from: S3_MARY, job: 'Farmer', frail: 1 }, { from: S3_MARY, job: 'Farmer', frail: 1 }]; C.smDue = S.day + 7; s3Join(C); } },
+  { id: 'stay', label: '"Stay. We\'ll bring supplies."', need: { meds: S3_MEDS }, gain: 'A clinic: squads heading east can be patched up there', lose: 'A crate of your medicine now. Nobody joins the town', fn: () => { S.meds = Math.max(0, (S.meds || 0) - S3_MEDS); flow('meds', "St. Mary's", -S3_MEDS); } }] });
+const s3Mary = () => S.sv.filter((q) => q.from === S3_MARY && q.hp > 0), s3Nurse = () => S.sv.some((q) => q.name === 'Jo Mercer' && q.hp > 0 && !['away', 'errand', 'down', 'hospital'].includes(q.mode));
+function s3MaryHour(C) {
+  if (chose('stmarys') !== 'come') return;
+  if (s3Nurse() && !zInTown()) for (const q of S.sv) if (q.hp > 0 && q.hp < q.max && !['down', 'away', 'errand'].includes(q.mode)) q.hp = Math.min(q.max, q.hp + Math.max(1, Math.round(q.max * .02)));   /* the nurse: two in a hundred an hour, on top of what heals already */
+  if (C.smDue && S.day >= C.smDue && S.hour >= 9) { C.smDue = S.day + 7; const P = s3Mary().filter((q) => q.name !== 'Jo Mercer'); if (!P.length) { delete C.smDue; return; }
+    if ((S.meds || 0) >= S3_WEEK) { S.meds -= S3_WEEK; flow('meds', "The patients' week", -S3_WEEK); say(`The patients from St. Mary's had their medicine: ${S3_WEEK} used.`, true); }
+    else { for (const q of P) moodAdd(q, -6, 'no medicine this week'); say("No medicine for the patients from St. Mary's this week.", true); } }
+}
+function s3Clinic(t) {   /* from the trip home: the squad was patched up at St. Mary's on the way */
+  if (chose('stmarys') !== 'stay' || !t || !t.members) return; let n = 0; for (const m of t.members) { const q = S.sv.find((x) => x.id === m.id); if (q && q.hp > 0 && q.hp < q.max) { q.hp = Math.min(q.max, q.hp + Math.round(q.max * S3_PATCH)); n++; } }
+  if (n) say("The squad was patched up at St. Mary's on the way home.", true);
+}
+function s3Hour() { const C = scStore(); s3Go(C); if (C.s3q) s3Join(C); s3MaryHour(C); }
 /* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */
 const RARITY = { common: { n: 'Common', c: '#c9b8a4', o: 0 }, uncommon: { n: 'Uncommon', c: '#7cc95a', o: 1 }, rare: { n: 'Rare', c: '#5aa8f0', o: 2 }, epic: { n: 'Epic', c: '#b072f0', o: 3 } };
 const RES_RAR = { food: 'common', water: 'common', wood: 'common', stone: 'common', mat: 'common', cloth: 'uncommon', meds: 'rare', fuel: 'rare', ammo: 'uncommon' };
@@ -10561,7 +10607,7 @@ function expFinish(recalled) {
   for (const n of t.lost) if (!(t.lostSv || []).some((m) => m.name === n)) note('important', `💀 ${n} did not come back from ${d.name}`);
   (t.items || []).forEach((id) => stashAdd(id)); const cap = supplyCap(), f0 = S.food; S.food = keepCap(cap, S.food, t.loot.food, 'food', 'the trip'); slFound(S.food - f0); S.water = keepCap(cap, S.water, t.loot.water, 'water', 'the trip'); S.mat += t.loot.mat; addLoot({ wood: t.loot.wood, stone: t.loot.stone, cloth: t.loot.cloth, meds: t.loot.meds, fuel: t.loot.fuel, ammo: t.loot.ammo }, 'Expedition'); S.produced += t.loot.food + t.loot.water;
   const entry = (() => { for (const w of world.walls.values()) if (w.type === 'gate' && w.y < Wd.BUILD.y0) return tc(w.x, w.y + 1); return tc(7 + OFF, 7 + OFF); })();
-  deedTrip(t);
+  deedTrip(t); s3Clinic(t);
   barkSquad = { ids: t.members.map((m) => m.id), lost: (t.lost || []).length, at: tick + 90 };
   if (t.ren) renownGain(t.ren, 'Expedition'); t.members.forEach((m, i) => { if (m.hp > 0) gainXp(m, 3 * Math.max(1, t.stage) + (m.xpB || 0)); delete m.xpB; m.w = { x: entry.x + (i - 1) * .3, y: entry.y + (i % 2) * .3 }; delete m.collapsed; if (m.hp <= 0 && t.risk === 'low') m.hp = Math.max(1, Math.round(m.max * .1));   /* 3D.171 low risk never kills: the carried come home weak, not bleeding */
     if (m.hp > 0) m.mode = 'free'; else { m.mode = 'down'; } m.cool = 20; m.stateTicks = 60; const o = { ...m }; relinkSurvivor(o); o.why = m.hp <= 0 ? 'Collapsed — needs rescue' : 'Back from the expedition'; S.sv.push(o); });

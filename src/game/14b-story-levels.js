@@ -84,7 +84,7 @@ SL_ASK.loft = () => ({ who: hvBy('Ben'), lines: [["Ben", "The two beds the crows
   { id: 'pull', label: 'Pull them up', gain: 'Clean food. Greenwater trusts you more', lose: 'About a week of hunger and low mood', fn: () => { facAdd('green', 14); S.sc.loft = S.day + SL_LOFT_DAYS; } },
   { id: 'sell', label: 'Sell them', gain: `${slSeed()} scrap. No hunger`, lose: 'Greenwater trusts you less. Marcus works slower for a week', fn: () => { const n = slSeed(); S.mat += n; flow('mat', 'Seed sold', n); facAdd('green', -12); S.sc.slow = S.day + SL_LOFT_DAYS; } }] });
 const slHungry = () => (S.sc && S.sc.loft > S.day ? 1.2 : 1);   /* the week after the beds were pulled up: everyone eats a fifth more (tinHunger) */
-const slSlow = (q) => (S.sc && S.sc.slow > S.day && q && q.name.split(' ')[0] === 'Marcus' ? .75 : 1) * s2Slow(q);   /* prodMult */
+const slSlow = (q) => (S.sc && S.sc.slow > S.day && q && q.name.split(' ')[0] === 'Marcus' ? .75 : 1) * s2Slow(q) * s3Work(q);   /* prodMult */
 slScene('loft2', [12, 20], () => chose('loft') === 'pull' && slDone('loft') === S.day && slDay(17, 23), [['say', 'Ben', 'Best empty field I ever dug.']], { more: 1, key: ['Ben'] });
 /* ---- level 13: June's barrel. The cure itself (the Brewery) is a later step; from here Marcus has his jar a day while there are jars ---- */
 slScene('barrel', [13, 20], () => slFac('green') && slDone('pit') && slDay(9, 17), [['say', 'June', "This barrel's a hundred years old. My family's kept it going the whole time. Gran's rule: never eat anything that can't spoil."], ['say', 'Amy', "It's alive. Bacteria. They're eating the Freshlock."], ['say', 'Amy', "A bite puts a dead mouth's worth of it into you at once. That's the fever. The pickles eat it before it takes hold."], ['say', 'Amy', 'Marcus. A jar a day. Starting now.'], ['say', 'Marcus', 'How long?'], ['say', 'Amy', "Months. I don't know. Eat."], ['say', 'Ben', 'Would it work on the ones already walking?'], ['say', 'June', "Not like this, hon. You'd need it far stronger."]],
@@ -117,7 +117,7 @@ slQuiet(17, [['say', 'Amy', 'I keep counting the years in my head. Stop me.'], [
 slQuiet(19, [['say', 'Marcus', 'Almost there. Rest tonight.'], ['say', 'Ben', "Kettle's on."]], { end: () => hvReact(hv().msgs[hv().msgs.length - 1], 'Amy', '👍') });
 /* each hour, before scHour: the open question again after a load, the bodies once the town knows, the morning after, the week after the loft */
 function slHour() {
-  const C = scStore(); slRoad(); s2Hour();
+  const C = scStore(); slRoad(); s2Hour(); s3Hour();
   if (C.ask && !eventQueue.some((e) => e.ask === 'sl_' + C.ask) && !(modalOpen && curEv && curEv.ask === 'sl_' + C.ask)) { if (C.ask === 'inspect') slInspect(); else if (SL_ASK[C.ask]) slAsk(C.ask); else delete C.ask; }
   if (chose('tell') === 'tell' && S.sv.some((x) => x.hp > 0 && !['down', 'hospital', 'away'].includes(x.mode))) for (const b of (S.bodies || []).slice()) if (!b.by) bodySee(b.id);
   if (S.hour === 8 && C.dug && S.day > C.dug) { delete C.dug; if (slFac('green')) facText('green', ['Heard you dug a hole. Gran says come to supper.']); }

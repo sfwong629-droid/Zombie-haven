@@ -1,0 +1,46 @@
+/* ---------------- levels 6 to 15: the story places (longer game, step 2, build 3) ---------------- */
+/* Owner, 25 Dec: "Yes, trip, call and choice": a story place plays as someone asks to go, they call from the place, and the player decides once.
+   The words are the approved ones (22-STORY-TEXTS.md); the three "asks to go" lines are new (shown to the owner with the build).
+   Choices kept for later builds: chose('stmarys') = 'come' | 'stay'. Hooks: slHour and slSlow (14b-story-levels.js), the trip home (16-loot-expeditions.js). */
+/* one trip at a time: S.sc.go = { id, st } (1 on the way, 2 the call has rung); the question follows the call, also if it could not ring */
+const S3_TRIPS = {};
+function s3Trip(id, lv, who, ask, hours, why, when) {
+  ERRANDS[id] = { out: 'edge', hours, why, done() {} }; S3_TRIPS[id] = { who };
+  slScene(id, lv, () => slDay(8, 11) && S.day !== S.nextBoss && !(S.errands || []).length && !S.trip && !S.sc.go && !S.sc.hol && !!s3Who(who) && (!when || when()), [['say', who, ask]],
+    { key: [who], end: () => { const q = s3Who(who); if (q) { startErrand(id, [q]); S.sc.go = { id, st: 1 }; } } });
+}
+function s3Who(n) { const q = scWho(hvBy(n)); return q && q.name.split(' ')[0] === n && errandOk(q) && S.sv.filter((x) => x.hp > 0).length > 3 ? q : null; }
+function s3Go(C) {
+  const G = C.go; if (!G || C.ask) return; if (cardOpen() || lockOn() || LV) return; const e = (S.errands || []).find((x) => x.kind === G.id), T = S3_TRIPS[G.id];
+  if (!T) { delete C.go; return; } if (G.st === 1 && e && e.phase === 'away') { if (liveCall(G.id)) G.st = 2; return; }
+  if (G.st === 2 || !e) { delete C.go; if (S.sv.some((q) => q.name.split(' ')[0] === T.who && q.hp > 0)) slAsk(G.id); }
+}
+/* people who come to town as there are beds for them: S.sc.s3q = [{ from, job, l, name, frail }] */
+function s3Join(C) {
+  const Q = C.s3q; if (!Q || !Q.length) { delete C.s3q; return; } const got = [];
+  while (Q.length && newRoom() > 0) { const p = Q[0], q = newcomer(p.job, p.l || 2); if (!q) break; Q.shift(); q.from = p.from; if (p.name) q.name = p.name; if (p.frail) q.frail = true; got.push(q); }
+  if (!Q.length) delete C.s3q; if (!got.length) return; const from = got[0].from, ill = got.filter((q) => q.frail);
+  logEvent(`${got.length === 1 ? got[0].name : got.length + ' people'} from ${from} joined the Haven.`, 'important'); news('town', `${got.length} from ${from} ${got.length === 1 ? 'has' : 'have'} joined`, ill.length ? `${ill.map((q) => q.name).join(' and ')} ${ill.length === 1 ? 'is' : 'are'} too ill to work.` : 'They came in at the gate.');
+}
+const s3Work = (q) => (q && q.frail ? 0 : 1);   /* too ill to work (slSlow) */
+/* ---- level 9: St. Mary's Hospital ---- */
+const S3_WARD = '<svg viewBox="0 0 390 700" preserveAspectRatio="xMidYMid slice"><rect width="390" height="700" fill="#10161a"/><rect x="0" y="430" width="390" height="270" fill="#1a2227"/>' + Array.from({ length: 4 }, (_, i) => `<g transform="translate(${20 + i * 95},${330 + (i % 2) * 14})"><rect x="0" y="60" width="78" height="150" rx="6" fill="#2c3a40"/><rect x="6" y="66" width="66" height="34" rx="5" fill="#3d4d53"/><path d="M10 110q29-22 58 0v92H10z" fill="#56666b"/></g>`).join('') + '<rect x="150" y="120" width="90" height="150" fill="#0b1013"/><rect x="158" y="128" width="74" height="60" fill="#25343a"/></svg>';
+const S3_MEDS = 5, S3_WEEK = 2, S3_PATCH = .3, S3_MARY = "St. Mary's";
+LIVE_CALLS.stmarys = { who: 'Lena', where: "St. Mary's Hospital", len: 17, src: null, sc: S3_WARD, cap: [{ at: .5, t: "they're in the beds. all of them. don't make a sound" }, { at: 4.5, t: 'these were opened from the inside' }, { at: 8, by: 'Jo Mercer', t: 'Are you real? Say something only a real person would say.' }, { at: 12, by: 'Jo Mercer', t: 'Six patients and me. A year on the pharmacy and the canteen\'s cans. People die in a hospital every night. That night, they got up.' }] };
+s3Trip('stmarys', [9, 20], 'Lena', "st mary's still has a light on upstairs. i'm going to look", 6, "Gone to St. Mary's Hospital");
+SL_ASK.stmarys = () => ({ who: 'Lena', sub: "From St. Mary's, to you", lines: [['Lena', 'seven of them up here. bring them or leave them. your call']], opts: [
+  { id: 'come', label: '"Come with us."', gain: 'Seven people. One is a nurse: your wounded heal faster', lose: "Her patients need medicine every week. Two can't work", fn: () => { const C = S.sc; C.s3q = [...(C.s3q || []), { from: S3_MARY, job: 'Medic', l: 6, name: 'Jo Mercer' }, ...['Farmer', 'Scavenger', 'Engineer', 'Farmer'].map((job) => ({ from: S3_MARY, job })), { from: S3_MARY, job: 'Farmer', frail: 1 }, { from: S3_MARY, job: 'Farmer', frail: 1 }]; C.smDue = S.day + 7; s3Join(C); } },
+  { id: 'stay', label: '"Stay. We\'ll bring supplies."', need: { meds: S3_MEDS }, gain: 'A clinic: squads heading east can be patched up there', lose: 'A crate of your medicine now. Nobody joins the town', fn: () => { S.meds = Math.max(0, (S.meds || 0) - S3_MEDS); flow('meds', "St. Mary's", -S3_MEDS); } }] });
+const s3Mary = () => S.sv.filter((q) => q.from === S3_MARY && q.hp > 0), s3Nurse = () => S.sv.some((q) => q.name === 'Jo Mercer' && q.hp > 0 && !['away', 'errand', 'down', 'hospital'].includes(q.mode));
+function s3MaryHour(C) {
+  if (chose('stmarys') !== 'come') return;
+  if (s3Nurse() && !zInTown()) for (const q of S.sv) if (q.hp > 0 && q.hp < q.max && !['down', 'away', 'errand'].includes(q.mode)) q.hp = Math.min(q.max, q.hp + Math.max(1, Math.round(q.max * .02)));   /* the nurse: two in a hundred an hour, on top of what heals already */
+  if (C.smDue && S.day >= C.smDue && S.hour >= 9) { C.smDue = S.day + 7; const P = s3Mary().filter((q) => q.name !== 'Jo Mercer'); if (!P.length) { delete C.smDue; return; }
+    if ((S.meds || 0) >= S3_WEEK) { S.meds -= S3_WEEK; flow('meds', "The patients' week", -S3_WEEK); say(`The patients from St. Mary's had their medicine: ${S3_WEEK} used.`, true); }
+    else { for (const q of P) moodAdd(q, -6, 'no medicine this week'); say("No medicine for the patients from St. Mary's this week.", true); } }
+}
+function s3Clinic(t) {   /* from the trip home: the squad was patched up at St. Mary's on the way */
+  if (chose('stmarys') !== 'stay' || !t || !t.members) return; let n = 0; for (const m of t.members) { const q = S.sv.find((x) => x.id === m.id); if (q && q.hp > 0 && q.hp < q.max) { q.hp = Math.min(q.max, q.hp + Math.round(q.max * S3_PATCH)); n++; } }
+  if (n) say("The squad was patched up at St. Mary's on the way home.", true);
+}
+function s3Hour() { const C = scStore(); s3Go(C); if (C.s3q) s3Join(C); s3MaryHour(C); }
