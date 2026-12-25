@@ -105,5 +105,5 @@ function bnStep(z) {   /* zai: on the road he only walks to his spot and stands 
   z.mode = 'zhold'; z.moving = false; z.faceB = townCentre(); return true;
 }
 let bnLast = null;   /* last night's log, kept after the morning report took it */
-const bnWords = (N) => `${esc(N.nm)} ${N.k === 'dead' ? (N.back ? 'is dead, the stores are back' : 'is dead') : S.z.some((z) => z.lead && z.loot && z.hp > 0) ? 'is getting away with your stores' : 'robbed the stores'}`;
+const bnWords = (N) => `${esc(N.nm)} ${N.k === 'dead' ? (N.back ? 'is dead, stores recovered' : 'is dead') : S.z.some((z) => z.lead && z.loot && z.hp > 0) ? 'is escaping with your stores' : 'robbed the stores'}`;
 const bnRow = (row, L) => { const N = L.bn; return !N ? '' : N.k === 'dead' ? row('☠', bnWords(N), '', '', 'good') : row('☠', bnWords(N), [N.food && `−${N.food} food`, N.mat && `−${N.mat} scrap`].filter(Boolean).join(' ') || 'nothing to take', '', 'bad'); };

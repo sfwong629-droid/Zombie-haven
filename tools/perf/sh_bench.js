@@ -27,7 +27,7 @@ const avg = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
   await p.addInitScript(() => { window.ZH_SH_AUTO = true; let x = 12345; window.__seed = (v) => { x = v; }; Math.random = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; });
   const tLoad = Date.now(); await p.goto(BASE + '/index.html?3d=1&play=1' + (A.qs || ''));
   await p.waitForFunction(() => window.ZH3D && window.ZH && ZH.S && ZH.S.sv.length && ZH3D.people().size && ZH3D.ready, null, { timeout: 300000 }); await p.waitForTimeout(3000);
-  await p.evaluate(() => { const k = document.getElementById('cutSkip'); if (k) k.click(); }); await p.waitForTimeout(1000);
+  await p.evaluate(() => { for (const i of ['cutSkip', 'lkSw']) { const k = document.getElementById(i); if (k) k.click(); } }); await p.waitForTimeout(1000);
   const loadS = (Date.now() - tLoad) / 1000;
   await p.evaluate(() => { for (let i = 0; i < 8; i++) { const bs = [...document.querySelectorAll('#eventModal .evBox:not(.liveCard) button')]; if (!bs.length) break; (bs.find((x) => /got it|ok|good|later|no more|close|accept/i.test(x.textContent)) || bs[bs.length - 1]).click(); } });
   /* the hand-driven clock */

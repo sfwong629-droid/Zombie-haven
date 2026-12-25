@@ -52,3 +52,31 @@ button and list by snapshots of the real page (identical apart from the CSS puls
 ## Tools (tools/perf/)
 `bench.js` (frame time under load), `sim_hash_det.js` (the gate; `sim_hash.js` is the first version, which is not repeatable on a busy
 machine), `sh_hash.js` / `sh_bench.js` / `sh_path_eq.js` (strongholds), `long_probe.js` (growth per game day), `save_bench.js`, `top.py`.
+
+# Phones, 24 December 2026 (loading, memory, freezes)
+Measured on a test machine without a graphics card, at phone size, so read the numbers as shares and not as a phone's own speed. The live build was 3D.669.
+
+| | Before | After |
+|---|---|---|
+| Downloaded before a level 20 town opens | 104.7 MB, 95 models | 40 MB, 37 models |
+| The same for a level 3 town | 104.7 MB | 22.9 MB, 18 models |
+| Decoded pictures held, level 20 | 254 MB and 161 MB of canvases | 78 MB and 9 MB |
+| JavaScript memory, level 20 | 255 MB | 183 MB |
+| Gate swings, wall breaks, trap fires | 514 ms freeze | 1 ms |
+| A building goes up / comes down | 516 / 547 ms | 113 / 213 ms |
+| Triangles a frame, level 20 town | 2.6 million | 0.9 million |
+| Triangles a frame, level 20 Clinic, with the stronghold art build | 2.6 million | 1.1 million |
+| First open of Build (55 pictures) | 1.6 s | 0.6 s, or 0.2 s after a pause |
+| First open of People (30 faces) | 2.7 s | 0.05 s after a pause (as before with no pause first) |
+
+- **The wardrobe** (`WARD` in js/render3d.js): heads, faction armour and outfits load when somebody first needs them. A newcomer appears once dressed (8 s at most); changed clothes stay as they were until the
+  new ones are in; a picture taken too early is taken again. `ZH3D.armorsReady()` still loads everything: the test pages and checks use it. `ZH3D.wardrobe()` says what is in.
+- **Ground, farm and forest** are rebuilt only when what they show has changed (`landKey`, `farmUnder`), not at every change of the world's version.
+- **Fewer faces at normal zoom** (`LOD`): a shorter list of the same model's triangles, never moving an edge by more than a fifth of a screen pixel; the full model zoomed in and in pictures. `?lod=0` turns it off.
+  Uses `vendor/three/addons/libs/meshopt_simplifier.module.js` (meshoptimizer 1.3.0, MIT). **It must be published with the build**; without it the game works, only with the full models.
+- **Work for a quiet moment** (`quietWork`): the lists, and the pictures of People and Build, are made while the lock screen, a menu or a card stops the town.
+  One piece at a time, never within 0.7 s of a touch, and a picture is drawn first and collected later, once the graphics card says it is finished. With the town's own drawing taken out,
+  the longest hold-up of a tap on the test machine went from 915 to about 170 ms, and reading a picture back from 250 ms to 1 ms.
+- Gameplay is unchanged: `sim_hash_det.js` gives the same fingerprints, day and night. Pictures of the same moment match except where a figure stands a step elsewhere (dice drawn while dressing).
+- Long play: memory grows in the first days as new kinds of zombies are seen. What is still not freed is small (about 30 tiny shapes a game day).
+- `tools/perf/phone_load.js` measures loading and memory.
