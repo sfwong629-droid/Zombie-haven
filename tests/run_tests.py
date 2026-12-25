@@ -462,7 +462,7 @@ async def t_saves(br, port, t):   # V2.42: slot isolation, day backup, damaged s
     r = await pg.evaluate("()=>({s2:JSON.parse(localStorage.getItem('zombieHavenR1_s2')||'{}').S?.townName,msg:(document.getElementById('bakMsg')||{}).textContent})")
     t.ok(r['s2'] == 'Pasted Town', f'pasting a backup into an empty slot imports it {r}')
     await pg.click('[data-imp="0"]'); await pg.fill('#impText', good.replace('Bak Town', 'Replaced')); await pg.click('#impGo')
-    first = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName"); await pg.click('#impGo')
+    first = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName"); await pg.wait_for_timeout(700); await pg.click('#impGo')
     second = await pg.evaluate("()=>[JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName,JSON.parse(localStorage.getItem('zombieHavenR1_bak')).S.townName]")
     t.ok(first == 'Bak Town' and second == ['Replaced', 'Bak Town'], f'replacing a town takes two taps and keeps the old one as the day backup {first} {second}')
     await pg.click('[data-imp="2"]'); await pg.set_input_files('#impFile', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': good.replace('Bak Town', 'File Town').encode()}]); await pg.wait_for_function("()=>localStorage.getItem('zombieHavenR1_s3')", timeout=5000)   # reading a file takes its turn: over a second while the town is drawn without a graphics card
