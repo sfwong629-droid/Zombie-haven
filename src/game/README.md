@@ -36,6 +36,7 @@ To move a cut or add an area: edit `parts.json` (`starts` is the exact first lin
 | `11b-trained.js` | What a trained person can do (Patch up, Brace, stars) and Repair all | 9 KB |
 | `12-people.js` | Bonds, couples and children, skill study, time away, daily and weekly goals | 42 KB |
 | `13-goals-advisor.js` | Guide goals, objectives, resource panel, town advisor | 41 KB |
+| `13d-log-lines.js` | The Event log in few words: how each kind of line reads, and which lines share a row | 16 KB |
 | `13b-lessons-spread.js` | Spacing of the lessons; the clean-up, burn pile, bite fever, Fight settings, Policy and Outpost lessons | 13 KB |
 | `14-missions-events.js` | Missions and story events | 90 KB |
 | `14b-renown-levels.js` | The renown bar of each level, its must-do goals, deeds and gifts; the level screen | 21 KB |
