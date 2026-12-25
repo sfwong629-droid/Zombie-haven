@@ -228,11 +228,11 @@ function lockScreen(ms, hours, got, built, gate) {
   if (gate) n('people', `${gate} at the gate`, 'Waiting to be let in.');
   if (S.trip) n('explore', 'Squad still out', `${(EXP_DEFS[S.trip.dest] || {}).name || 'In the valley'}`);
   if (S.rankReady) n('town', `Haven level ${(S.lvl || 1) + 1}`, 'Ready');
-  const wg = (v, l) => `<div class="lkWg"><b>${v}</b><small>${l}</small></div>`;
+  const wg = (ic, v, l) => `<div class="lkWg"><b>${ic} ${v}</b><small>${l}</small></div>`;
   let box = $('lkBox'); if (box) box.remove(); box = document.createElement('div'); box.id = 'lkBox';
-  box.innerHTML = `<div class="lkBg"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}${(() => { const w = wxLine(); return w ? ` · <span class="lkWx">${w}</span>` : ''; })()}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
-    + `<div class="lkWgs">${wg(Math.floor(S.food), 'Food')}${wg(Math.floor(S.water), 'Water')}${wg(S.sv.length, 'People')}${wg(!mx ? '–' : gapCount().n ? 'Open' : Math.round(hp / mx * 100) + '%', 'Walls')}</div>`
-    + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="${fmName()}">${appTile('moFm', 22)}</button><button class="lkSw" id="lkSw">Swipe up to play</button>`;
+  box.dataset.sky = lockSky(S.hour); box.innerHTML = `<div class="lkBg"></div><div class="lkSky"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}${(() => { const w = wxLine(); return w ? ` · <span class="lkWx">${w}</span>` : ''; })()}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
+    + `<div class="lkWgs">${wg('🥕', Math.floor(S.food), 'Food')}${wg('💧', Math.floor(S.water), 'Water')}${wg('👥', S.sv.length, 'People')}${wg('🧱', !mx ? '–' : gapCount().n ? 'Open' : Math.round(hp / mx * 100) + '%', 'Walls')}</div>`
+    + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="${fmName()}">${appTile('moFm', 22)}</button>${LOCK_UP}<button class="lkSw" id="lkSw">Swipe up to play</button>`;
   document.body.appendChild(box);
   const open = () => { if ($('lkBox') !== box || box.classList.contains('out')) return; let c = 0; for (const b of world.buildings) if ((b.bonus || 0) >= 1 && collectBonus(b)) c++; box.classList.add('out'); setTimeout(() => box.remove(), 320); };
   $('lkSw').onclick = open; $('lkFm').onclick = () => { open(); setTimeout(() => showFM(null), 340); };

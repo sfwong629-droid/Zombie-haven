@@ -52,6 +52,9 @@ let invTab = 'gear', invFilt = 'all';
 const ITEM_ART = Object.fromEntries(['crowbar', 'riot', 'pipe', 'knife', 'bat', 'golf', 'hatchet', 'cleaver', 'machete', 'pistol', 'jacket', 'hoodie', 'leather', 'hockey', 'bandana', 'beanie', 'cap', 'hardhat', 'gloves', 'belt', 'shoes', 'charm'].map((k) => [k, k + '.webp']));   /* 3D.232 (W139): item id -> picture file in assets/items/art/ (made in ChatGPT, added by the Art chat); review of 13 Dec (W296): the two trial pictures, Crowbar and Riot Vest; 3D.503 (W296, owner, 13 Dec: "the items picture is okay"): all 22 in the flat thick-line look, each drawn from its own 3D model, the Crowbar and Riot Vest redone to match */
 const INV_FILT = [['all', 'All'], ['weapon', 'Weapons'], ['armor', 'Clothing'], ['head', 'Hats'], ['acc', 'Extras']];
 const invPic = (id, W, yaw) => { try { return window.ZH3D && ZH3D.snapItem ? ZH3D.snapItem(id, { W, H: W, yaw }) : null; } catch (e) { return null; } };
+/* 25 Dec (owner: "item 3D etc, some of the art graphic still need more polishing"): an item without a made picture shows its own drawing, large
+   (ZHItemIcons.big), in place of a still of its rough 3D model */
+const itemBig = (id) => (window.ZHItemIcons && ZHItemIcons.big && ZHItemIcons.has(id) ? ZHItemIcons.big(id) : '');
 function showStash() { showInventory(); }   /* the old name: anything that opened the Stash opens the Inventory */
 /* 3D.360 (owner, 24 Nov, W249 "next"; W270 less reading): the Inventory in the phone look. Gear and Supplies as a segmented control; Gear has the
    filters as chips and the grid of pictures, six to a row with empty slots (W141), and no sentence under it; Supplies is one grouped list, a bar
@@ -85,10 +88,10 @@ function invPhone() {
 function invItemPhone(id) {
   const it = ITEMS[id], R = RARITY[itemRar(id)], sec = (t) => `<div class="phSec">${t}</div>`, grp = (x) => `<div class="phCard">${x}</div>`;
   const who = S.sv.filter((q) => q.hp > 0 && !q.dummy && !['down', 'away'].includes(q.mode)).map((q) => ({ q, g: invGain(q, it) })).sort((a, b) => b.g.d - a.g.d);
-  const art = ITEM_ART[id], big = art ? `assets/items/art/${art}` : invPic(id, 320, -.6);
+  const art = ITEM_ART[id], drawn = !art && itemBig(id), big = art ? `assets/items/art/${art}` : drawn ? '' : invPic(id, 320, -.6);
   const short = (g) => { const t = g.txt.replace(/^now: [^·]*· /, ''); return /^now: nothing/.test(t) ? 'Free slot' : /^now: /.test(t) ? 'Swap' : t; };
   const stats = itemText(it).split(' · ').filter((x) => x && x !== '—');
-  $('ib').innerHTML = `<div class="phInv phItem"><div class="reStage${art ? ' art' : ''}" id="reStage" style="--rc:${R.c}">${big ? `<img id="reImg" src="${big}" alt="${esc(it.name)}" draggable="false">` : `<div class="reIcon">${itemIcon(id)}</div>`}</div>`
+  $('ib').innerHTML = `<div class="phInv phItem"><div class="reStage${art ? ' art' : ''}" id="reStage" style="--rc:${R.c}">${big ? `<img id="reImg" src="${big}" alt="${esc(it.name)}" draggable="false">` : drawn || `<div class="reIcon">${itemIcon(id)}</div>`}</div>`
     + `<div class="phStat"><b style="color:${R.c}">${R.n}</b> · ${SLOT_NAME[it.slot]}${S.inv[id] > 1 ? ` · ×${S.inv[id]}` : ''}</div>`
     + (stats.length ? grp(stats.map((s) => `<div class="phR"><span class="k">${s}</span></div>`).join('')) : '') + (IQUIP[id] ? `<div class="phFootN">${IQUIP[id]}</div>` : '')
     + sec('Give to') + (who.length ? grp(who.map((w, i) => `<div class="phR tall">${pplFace(w.q)}<span class="tx"><b>${esc(w.q.name)}</b></span><span class="v">${short(w.g)}${w.g.d > 0 ? ` <b class="up">+${w.g.d}</b>` : ''}</span><button class="act phMini${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('')) : '<div class="phFootN">Nobody can take it now.</div>') + '</div>';
@@ -128,9 +131,9 @@ function showInvItem(id) {
   const it = ITEMS[id]; if (!it || !(S.inv || {})[id]) { showInventory(); return; } if (phoneOn()) return invItemPhone(id); const R = RARITY[itemRar(id)];
   const who = S.sv.filter((q) => q.hp > 0 && !q.dummy && !['down', 'away'].includes(q.mode)).map((q) => ({ q, g: invGain(q, it) })).sort((a, b) => b.g.d - a.g.d);
   /* 3D.232 (owner, 19 Nov, W139): the page shows a still picture, no turning. The made picture (ChatGPT, from the Art chat; listed in
-     ITEM_ART) replaces it when there is one; until then it is the item's 3D model, still. */
-  const art = ITEM_ART[id], big = art ? `assets/items/art/${art}` : invPic(id, 320, -.6), up = (d) => (d > 0 ? `<span class="up">+${d}</span>` : d < 0 ? `<span class="dn">${d}</span>` : '');
-  $('ib').innerHTML = `<div class="reStage${art ? ' art' : ''}" id="reStage" style="--rc:${R.c}">${big ? `<img id="reImg" src="${big}" alt="${esc(it.name)}" draggable="false">` : `<div class="reIcon">${itemIcon(id)}</div>`}</div>`
+     ITEM_ART) replaces it when there is one; until then it is the item's own drawing, large. */
+  const art = ITEM_ART[id], drawn = !art && itemBig(id), big = art ? `assets/items/art/${art}` : drawn ? '' : invPic(id, 320, -.6), up = (d) => (d > 0 ? `<span class="up">+${d}</span>` : d < 0 ? `<span class="dn">${d}</span>` : '');
+  $('ib').innerHTML = `<div class="reStage${art ? ' art' : ''}" id="reStage" style="--rc:${R.c}">${big ? `<img id="reImg" src="${big}" alt="${esc(it.name)}" draggable="false">` : drawn || `<div class="reIcon">${itemIcon(id)}</div>`}</div>`
     + `<div class="reName">${esc(it.name)}${S.inv[id] > 1 ? ` <span class="sm">×${S.inv[id]}</span>` : ''}</div><div class="reMeta"><b style="color:${R.c}">${R.n}</b> · ${SLOT_NAME[it.slot]} · ${itemText(it)}</div>`
     + `<div class="reQuip">${iQuip(id).replace(/^<br>/, '')}</div>`
     + `<div class="invSec">GIVE TO · BEST FIRST</div>` + (who.length ? who.map((w, i) => `<div class="card giveR"><div class="sp"><b>${esc(w.q.name)}</b> <span class="sm">${esc(w.q.job)}</span><div class="sm">${w.g.txt} ${up(w.g.d)}</div></div><button class="act${i === 0 && w.g.d > 0 ? ' go' : ''}" data-give="${w.q.id}">Give</button></div>`).join('') : '<p class="sm">Nobody in town can take it right now.</p>');
