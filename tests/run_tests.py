@@ -748,13 +748,18 @@ async def t_sound(br, port, t):
     t.ok(len(r) >= 15, f'{len(r)} sound effects'); t.ok(all(.05 < v < .99 for v in r.values()), f'every effect is audible and does not clip {r}')
     t.ok(not errs, 'no page errors'); await ctx.close()
 
-async def t_sim(br, port, t):
-    ctx, pg, errs = await open_game(br, port, 'sim')
-    await pg.evaluate("()=>{let x=5;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};const b0=Date.now();Date.now=()=>b0+ZH.tick*1000/60;}")
-    await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true}")
-    r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return {...AP.snap(), sv: ZH.popNow()}}")   # 3D.628: people out on a trip count too
-    t.ok(r['sv'] >= 4, f"12-day auto-played town survives ({r['sv']} survivors, {r['fallen']} fallen, rank {r['rank']})"); print('      sim:', {k: r[k] for k in ('sv', 'fallen', 'rank', 'nb') if k in r})
-    t.ok(r['nb'] >= 10, f"it grows ({r['nb']} buildings)")   # 3D.58: 10 (was 12): the game starts with 1 building instead of 3; t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+async def t_sim(br, port, t):   # 25 Dec: three towns, the middle one has to grow (was one town: about one in eight runs out of wood, so any change to the game could fail it by luck)
+    async def town(seed):
+        ctx, pg, errs = await open_game(br, port, 'sim')
+        await pg.evaluate("(x)=>{Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};const b0=Date.now();Date.now=()=>b0+ZH.tick*1000/60;}", seed)
+        await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true}")
+        r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return {...AP.snap(), sv: ZH.popNow()}}")   # 3D.628: people out on a trip count too
+        await ctx.close(); return r, errs
+    R = await asyncio.gather(*(town(s) for s in (5, 1005, 2005)))
+    print('      sim:', [{k: r[k] for k in ('sv', 'fallen', 'rank', 'nb') if k in r} for r, _ in R])
+    for r, _ in R: t.ok(r['sv'] >= 4, f"12-day auto-played town survives ({r['sv']} survivors, {r['fallen']} fallen, rank {r['rank']})")
+    nb = sorted(r['nb'] for r, _ in R); t.ok(nb[1] >= 10, f"it grows ({nb} buildings)")   # 3D.58: 10 (was 12): the game starts with 1 building instead of 3
+    errs = [e for _, es in R for e in es]; t.ok(not errs, f'no page errors {errs[:1]}')
 
 async def t_profession(br, port, t):   # 3D.67 profession balance: field aid, wrong-job penalty, Police range, care without a Medic
     ctx, pg, errs = await open_game(br, port, 'profession')
