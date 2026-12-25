@@ -35,7 +35,7 @@ function lootReveal(o) { if ((document.getElementById('eventModal') || {}).inner
 @keyframes lrFade{from{opacity:0}}`; document.head.appendChild(st); }
   const old = document.getElementById('lootRev'); if (old) old.remove();
   const el = document.createElement('div'); el.id = 'lootRev'; const E = o.entries || [], step = Math.max(.12, Math.min(.32, 2.4 / Math.max(1, E.length)));
-  const best = E.reduce((a, e) => Math.max(a, RARITY[e.rar].o), 0);
+  const best = E.reduce((a, e) => Math.max(a, RARITY[e.rar].o), o.prize && o.prize.p.k === 'gear' ? RARITY[itemRar(o.prize.p.id)].o : 0);
   el.innerHTML = `<div class="lrBox"><h3>${esc(phoneOn() ? nfCase(o.title || 'LOOT') : o.title || 'LOOT')}</h3><div class="lrSub">${o.sub || ''}${E.length ? ` · best find: <b style="color:${Object.values(RARITY)[best].c}">${Object.values(RARITY)[best].n}</b>` : ''}</div>`
     + (o.prize ? `<div class="pzRow won">${pzPic(o.prize.p)}<span class="pzTx"><b>${esc(pzName(o.prize.p))}</b><small>${o.prize.line}</small></span>${o.prize.give ? `<button id="pzGive" class="act go">Give</button>` : ''}</div>` : '')
     + (E.length ? `<div class="lrGrid">${E.map((e, i) => `<div class="lrCard r${RARITY[e.rar].o}" style="--rc:${RARITY[e.rar].c};animation-delay:${(i * step).toFixed(2)}s${RARITY[e.rar].o >= 2 ? `,${(i * step).toFixed(2)}s` : ''}"><div class="ic">${e.item ? itemIcon(e.item) : e.icon}</div><div class="n">${e.item ? '' : '+' + e.n}</div><div class="nm">${esc(e.name)}</div><div class="rr">${RARITY[e.rar].n}</div></div>`).join('')}</div>` : '<div class="lrSub">Nothing found this time.</div>')
@@ -227,9 +227,10 @@ const LEAD_TEXT = { mall: ['Someone saw lights in the old mall: the shops were n
 function leadsTidy() { const h = nowH(); S.leads = (S.leads || []).filter((l) => l.untilH > h); S.leads.forEach(pzLead); }
 function leadsHour() {   /* hourly: new leads at 7:00 and 15:00 (not every time), at most two waiting; the first one comes on day 1 */
   leadsTidy(); const first = !S.leadSeen && S.day === 1 && S.hour === 9; if (!first && ![7, 15].includes(S.hour)) return; if ((S.leads || []).length >= 2 || (!first && rnd() > .7)) return;
-  const opts = Object.keys(EXP_DEFS).filter((k) => !expLocked(k) && !EXP_DEFS[k].raid), wantB = needsBanner() && !bannersFree() && opts.includes('clinic') && !(S.leads || []).some((l) => l.dest === 'clinic'), seas = opts.find((k) => k.startsWith('sh_') && !(S.leads || []).some((l) => l.dest === k)), dest = first ? 'houses' : wantB && rnd() < .6 ? 'clinic' : seas && rnd() < .5 ? seas : opts[Math.floor(rnd() * opts.length)], d = EXP_DEFS[dest], risk = d.risks[Math.floor(rnd() * d.risks.length)];
+  const opts = Object.keys(EXP_DEFS).filter((k) => !expLocked(k) && !EXP_DEFS[k].raid && !(S.leads || []).some((l) => l.dest === k)); if (!opts.length) return;   /* 25 Dec: one lead for a place at a time (the map has one pin for it) */
+  const wantB = needsBanner() && !bannersFree() && opts.includes('clinic') && !(S.leads || []).some((l) => l.dest === 'clinic'), seas = opts.find((k) => k.startsWith('sh_') && !(S.leads || []).some((l) => l.dest === k)), dest = first ? 'houses' : wantB && rnd() < .6 ? 'clinic' : seas && rnd() < .5 ? seas : opts[Math.floor(rnd() * opts.length)], d = EXP_DEFS[dest], risk = d.risks[Math.floor(rnd() * d.risks.length)];
   const T = LEAD_TEXT[dest] || ['A new place to search']; S.leadSeen = true;
-  const lf = S.pzLeft && !expLocked(S.pzLeft.dest) && !(S.leads || []).some((l) => l.dest === S.pzLeft.dest) ? S.pzLeft : null; if (S.pzLeft && !first) S.pzLeft = null;   /* 25 Dec: the prize nobody took is still there */
+  const lf = S.pzLeft && !expLocked(S.pzLeft.dest) && !(S.leads || []).some((l) => l.dest === S.pzLeft.dest) ? S.pzLeft : null; if (lf || (S.pzLeft && S.day - S.pzLeft.d > 6)) S.pzLeft = null;   /* 25 Dec: the prize nobody took is still there; it waits while another lead points there or the place is shut */
   if (lf) { (S.leads ||= []).push({ id: 'l' + S.day + '_' + S.hour, dest: lf.dest, risk: lf.risk, text: 'It is still there', untilH: nowH() + 10, prize: lf.prize }); vmKnow(lf.dest); banner(`🧭 Still there: ${pzTag(lf.prize)}`); logEvent(`${EXP_DEFS[lf.dest].name}: what the squad left behind is still there. Open Explore to try again.`, 'important'); ui(); return; }
   (S.leads ||= []).push(pzLead({ id: 'l' + S.day + '_' + S.hour, dest, risk, text: T[Math.floor(rnd() * T.length)], untilH: nowH() + 10 }));
   vmKnow(dest);   /* 3D.363: a lead puts its place on the valley map for good */
@@ -256,7 +257,7 @@ function startExpedition0(destId, riskId, ids) {
   for (const q of ms) if (q.clP) cleanLost(q);   /* a cart they were pushing stays here */
   S.sv = S.sv.filter((q) => !ms.includes(q));
   S.trip = { dest: destId, risk: riskId, t0: expNow(), dur: ((EXP_HOURS[riskId] * EXP_HMS)), stage: 0, phase: 'out', backAt: 0, short: pv.short, members: ms.map(expPlain), loot: { food: 0, water: 0, mat: 0, wood: 0, stone: 0, cloth: 0, meds: 0, fuel: 0 }, log: [`Departed for ${d.name} (${rk.label} risk).` + (pv.short ? ' Short on supplies: the trip is riskier.' : '')], lost: [], hurt: [], troubleSeen: 0 };
-  ms.forEach((q) => { const m = S.trip.members.find((x) => x.id === q.id); m.mode = 'away'; }); { const ld = (S.leads || []).find((l) => l.dest === destId && l.risk === riskId); if (ld && ld.prize) S.trip.prize = Object.assign({}, ld.prize); }   /* 25 Dec: what they go after */ vehDepart(S.trip, expSel.veh);   /* 3D.109 */
+  ms.forEach((q) => { const m = S.trip.members.find((x) => x.id === q.id); m.mode = 'away'; }); { const L = (S.leads || []).filter((l) => l.dest === destId && l.risk === riskId), ld = L.find((l) => l.id === expSel.lead) || L[0]; if (ld && ld.prize) S.trip.prize = Object.assign({}, ld.prize); }   /* 25 Dec: what they go after */ vehDepart(S.trip, expSel.veh);   /* 3D.109 */
   autoStaff(); barkSomeone('farewell', { dest: d.name }, { pri: 1 }); say(`${ms.map((q) => q.name).join(', ')} left for ${d.name}.`, true); saveGame(); ui(); expTick(); return { ok: true, why: '' };
 }
 const expStageAt = (t, k) => t.t0 + k * t.dur / EXP_STAGES;
@@ -277,7 +278,7 @@ function expResolveStage(t, quiet) {
   if (!ms.length) { t.log.push('Nobody came back.'); return 'wiped'; }
   if (t.enc) encResolve(t, null);   /* V2.44: no order came during the last stage */
   if (t.stage < EXP_STAGES && encLive(t).length && (t.prize && t.stage === EXP_STAGES - 1 ? pzMoment(t) : Math.random() < EXP_ENC_CHANCE && expEncounter(t))) { if (quiet) encResolve(t, null); else encPopup(t); }
-  if ((trouble.length && !quiet && t.stage < EXP_STAGES)) banner(`⚠ ${trouble.join(', ')} · tap the trip bar to recall`);
+  if ((trouble.length && !quiet && t.stage < EXP_STAGES)) banner(`⚠ ${trouble.join(', ')} · tap the trip bar to call them home`);
   else if (trouble.length && !quiet && t.stage < EXP_STAGES) showEventPopup({ title: 'SQUAD IN TROUBLE', text: `${trouble.join(', ')} on stage ${t.stage} of ${EXP_STAGES}. Recall the squad now, or keep going?`, buttons: [{ label: 'RECALL', fn: () => expRecall() }, { label: 'KEEP GOING' }] });
   return trouble.length ? 'trouble' : 'ok';
 }
@@ -428,7 +429,7 @@ function encResolve(t, i, roll = Math.random()) {   /* i = player's choice (null
     if (o.win.mood) { encLive(t).forEach((m) => { m.sat = Math.min(100, (m.sat || 50) + o.win.mood); }); got.push(`(♥ +${o.win.mood} for the squad)`); }
     if (o.win.lead) { const opts = Object.keys(EXP_DEFS).filter((k) => k !== t.dest && !expLocked(k) && !EXP_DEFS[k].raid && !EXP_DEFS[k].stronghold && !(S.leads || []).some((l) => l.dest === k)); if (opts.length && (S.leads || []).length < 3) { const dk = opts[Math.floor(rnd() * opts.length)], D = EXP_DEFS[dk]; (S.leads ||= []).push({ id: 'l' + S.day + '_' + S.hour + '_e', dest: dk, risk: D.risks[0], text: 'Spotted on the last trip', untilH: nowH() + 16 }); got.push(`New lead: ${D.name}.`); } else got.push('Nothing new to see.'); }
     if (o.win.item) { const pool = ['crowbar', 'machete', 'leather', 'hockey', 'goggles', 'charm', 'spear', 'axe', 'riot', 'revolver', 'kevlar', 'shotgun', 'strawhat', 'army', 'football', 'skisuit', 'chef', 'medic', 'mechanic', 'garden', 'hivis', 'knight', 'samurai'], id = pool[Math.floor(Math.random() * Math.min(pool.length, 4 + Math.round(rk.mult * 1.6)))]; t.items = (t.items || []).concat(id); got.push(ITEMS[id].name); }
-    if (o.win.recruit) { if (newRoom() > 0) { t.recruitNow = true; got.push('The survivor will follow the squad home.'); } else { const n = r([1, 2]); t.loot.food += n; t.ren = (t.ren || 0) + 3; got.push(`The Haven has no room, so the survivor gave them ${n} food (+3 Renown)`); } }
+    if (o.win.recruit) { if (newRoom() > 0) { tripFollow(t); got.push('The survivor will follow the squad home.'); } else { const n = r([1, 2]); t.loot.food += n; t.ren = (t.ren || 0) + 3; got.push(`The Haven has no room, so the survivor gave them ${n} food (+3 Renown)`); } }
     if (o.win.prize) pzTake(t, got);
     if (o.win.gift) { const n = r([1, 2]); t.loot.food += n; t.loot.water += n; got.push(`They threw down ${n} food and ${n} water in thanks.`); }
     if (o.win.ren) { t.ren = (t.ren || 0) + o.win.ren; got.push(`(+${o.win.ren} Renown)`); }
@@ -442,13 +443,14 @@ function encResolve(t, i, roll = Math.random()) {   /* i = player's choice (null
     if (o.fail === 'sick' && actor) { actor.hp = Math.max(1, Math.round(actor.hp - actor.max * .15)); if (!t.hurt.includes(actor.name)) t.hurt.push(actor.name); }
   }
   if (en.k === 'prize' && !o.safe && !ok) { t.prize.tries = (t.prize.tries || 0) + 1; t.prize.hurt = who; t.prize.soft = o.fail === 'none'; if (t.prize.tries > 1 || !mine) t.prize.gone = true; }
-  const txt = (ok ? o.winT : o.failT || '').replace('{who}', who).replace('{got}', got.join(', ') || 'nothing much');
+  const left = en.k === 'prize' && !mine && o.recall; if (left) t.prize.gone = true;   /* no order: they leave it and finish the trip */
+  const txt = (left ? 'The squad left it.' : ok ? o.winT : o.failT || '').replace('{who}', who).replace('{got}', got.join(', ') || 'nothing much');
   t.log.push(`${(en.k === 'prize' ? E.title : E.title.replace(/^\S+\s/, ''))}: ${lead ? `no orders came, so ${lead.name}${TRAITS[lead.trait] ? ' (' + TRAITS[lead.trait].name + ')' : ''} chose “${o.label}”. ` : `“${o.label}”: `}${txt}`);
-  t.choices = (t.choices || 0) + 1; if (o.recall && t.phase === 'out') expRecall(); else if (en.k === 'prize' && mine && !ok) pzMoment(t);   /* one more try */ return { ok, text: txt, opt: o.id };
+  t.choices = (t.choices || 0) + 1; if (o.recall && !left && t.phase === 'out') expRecall(); else if (en.k === 'prize' && mine && !ok) pzMoment(t);   /* one more try */ return { ok, text: txt, opt: o.id };
 }
 function encButtons(t) {
   const en = t.enc, E = encDef(en, t), face = (id) => { const m = id && t.members.find((q) => q.id === id); return m ? pplFace(m) : ''; };
-  return E.opts.map((o, i) => { const od = en.opts[i]; return { label: `${face(od.whoId)}${o.label}<small class="encOdds">${o.safe ? (o.toll ? 'lose half the haul' : o.recall && en.k !== 'prize' ? 'safe · ends the trip' : 'safe') : `${o.chk === 'fight' ? 'Everyone' : esc(od.who)} · ${Math.round(od.chance * 100)}%${o.miss ? `<em>${o.miss}</em>` : ''}`}</small>`, fn: () => encChoose(en, i) }; });
+  return E.opts.map((o, i) => { const od = en.opts[i]; return { label: `${face(od.whoId)}${o.label}<small class="encOdds">${o.safe ? (o.toll ? 'lose half the haul' : o.recall ? (t.risk === 'low' ? 'safe' : 'nearly safe') + (en.k === 'prize' ? '' : ' · ends the trip') : 'safe') : `${o.chk === 'fight' ? 'Everyone' : esc(od.who)} · ${Math.round(od.chance * 100)}%${o.miss ? `<em>${o.miss}</em>` : ''}`}</small>`, fn: () => encChoose(en, i) }; });
 }
 function encChoose(en, i) {   /* a stale pop-up (the squad already decided) does nothing */
   const t = S.trip; if (!t || t.enc !== en) { say('The squad already decided.'); return; }
@@ -462,7 +464,7 @@ function encPopup(t) {
 function tripUpdate(now = (expNow())) {
   const t = S.trip; if (!t) return;
   if (t.phase === 'out') {
-    let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { for (const k in t.loot) t.loot[k] = 0; t.items = []; t.found = null; t.ren = 0; t.recruitNow = false; if (t.veh && !t.vehBroke && vehOf(t.veh)) { t.vehBroke = true; vehOf(t.veh).broken = true; t.log.push(`The ${VEH[t.veh].name} was left on the road: it needs a repair.`); } t.log.push('What they had found is lost with them.'); expFinish(false); return; }   /* 25 Dec bug hunt: nobody came back, and the town still got the haul and the vehicle */ }
+    let guard = 0; while (t.phase === 'out' && t.stage < EXP_STAGES && now >= expStageAt(t, t.stage + 1) && guard++ < 5) { const res = expResolveStage(t, now - expStageAt(t, t.stage + 1) > ((3 * EXP_HMS))); if ((res !== 'wiped')) t.fx = { stage: t.stage, at: now, bad: res === 'trouble', got: t.lastGot }; if (res === 'wiped') { expFinish(false); return; } }
     if (t.phase === 'out' && t.stage >= EXP_STAGES) { t.phase = 'back'; t.home = true; t.backFrom = now; t.backPos = 1; t.backAt = now + t.dur * .3; t.log.push('Heading home with the loot.'); }
   } else if (t.phase === 'back' && now >= t.backAt) expFinish(!t.home);
 }
@@ -470,22 +472,27 @@ function expRecall() {
   const t = S.trip; if (!t || t.phase !== 'out') return false; const now = (expNow()), back = (Math.max(.4 * EXP_HMS, (now - t.t0) * .5));
   t.phase = 'back'; t.backAt = now + back; t.backFrom = now; t.backPos = Math.min(1, (now - t.t0) / t.dur); if (t.enc) { t.enc = null; t.log.push('The squad left the situation behind.'); } t.log.push(`Recalled during stage ${t.stage + 1}. Loot from finished stages is kept; walking home.`); say('The squad is on its way home.', true); saveGame(); ui(); return true;
 }
+function tripGone(t) {   /* 25 Dec bug hunt: nobody came back, and the town still got the haul and the vehicle (also when the last one falls on the walk home) */
+  for (const k in t.loot) t.loot[k] = 0; t.items = []; t.found = null; t.ren = 0; t.recruitNow = 0; if (t.veh && !t.vehBroke && vehOf(t.veh)) { t.vehBroke = true; vehOf(t.veh).broken = true; t.log.push(`The ${VEH[t.veh].name} was left on the road: it needs a repair.`); } t.log.push('What they had found is lost with them.');
+}
 function expFinish(recalled) {
   const t = S.trip; if (!t) return; if (t.enc) { if (recalled) { t.enc = null; t.log.push('The squad left the situation behind on the way home.'); } else encResolve(t, null); } S.expCount = (S.expCount || 0) + 1; const d = EXP_DEFS[t.dest], rk = EXP_RISK[t.risk], lines = [];
   if (recalled && t.risk !== 'low') for (const m of [...t.members]) if (Math.random() < EXP_BACK_DEATH * expRiskMult(t))   /* 3D.171 owner: low risk never kills (stage death 0 too) */ { t.members.splice(t.members.indexOf(m), 1); t.lost.push(m.name); (t.lostSv = t.lostSv || []).push(m); t.log.push(`${m.name} fell on the way home.`); }
+  if (!t.members.length) tripGone(t);
   /* 3D.165 play-test (Rosa, Lena, June): someone lost on a trip only showed up inside the trip report. Now the town mourns them like any other death,
      they count on the morning card, and the news keeps a line that says so */
   for (const m of t.lostSv || []) { bondsOnDeath(m); if (t.members.length) for (const sl of SLOTS) { const id = m.eq && m.eq[sl]; if (id && id !== 'pipe' && rnd() < .5) stashAdd(id); }   /* 25 Dec: with nobody left to carry it, their gear stays out there too */ S.fallen = S.fallen || []; S.fallen.push({ name: m.name, job: m.job, l: m.l, day: S.day, cause: 'lost on a trip to ' + d.name, trait: m.trait }); note('important', `💀 ${m.name} did not come back from ${d.name}`); }
   for (const n of t.lost) if (!(t.lostSv || []).some((m) => m.name === n)) note('important', `💀 ${n} did not come back from ${d.name}`);
-  (t.items || []).forEach((id) => stashAdd(id)); const cap = supplyCap(), f0 = S.food; S.food = keepCap(cap, S.food, t.loot.food, 'food', 'the trip'); slFound(S.food - f0); S.water = keepCap(cap, S.water, t.loot.water, 'water', 'the trip'); S.mat += t.loot.mat; addLoot({ wood: t.loot.wood, stone: t.loot.stone, cloth: t.loot.cloth, meds: t.loot.meds, fuel: t.loot.fuel, ammo: t.loot.ammo }, 'Expedition'); S.produced += t.loot.food + t.loot.water;
+  (t.items || []).forEach((id) => stashAdd(id)); const pzR = t.prize && t.prize.won && t.prize.k === 'haul' ? t.prize.res : null, pz0 = pzR ? S[pzR] || 0 : 0, cap = supplyCap(), f0 = S.food; S.food = keepCap(cap, S.food, t.loot.food, 'food', 'the trip'); slFound(S.food - f0); S.water = keepCap(cap, S.water, t.loot.water, 'water', 'the trip'); S.mat += t.loot.mat; addLoot({ wood: t.loot.wood, stone: t.loot.stone, cloth: t.loot.cloth, meds: t.loot.meds, fuel: t.loot.fuel, ammo: t.loot.ammo }, 'Expedition'); S.produced += t.loot.food + t.loot.water; if (pzR) t.prize.kept = Math.min(t.prize.n, Math.floor((S[pzR] || 0) - pz0 + 1e-6));
   const entry = (() => { for (const w of world.walls.values()) if (w.type === 'gate' && w.y < Wd.BUILD.y0) return tc(w.x, w.y + 1); return tc(7 + OFF, 7 + OFF); })();
   deedTrip(t); pzMissed(t);
   barkSquad = { ids: t.members.map((m) => m.id), lost: (t.lost || []).length, at: tick + 90 };
   if (t.ren) renownGain(t.ren, 'Expedition'); t.members.forEach((m, i) => { if (m.hp > 0) gainXp(m, 3 * Math.max(1, t.stage) + (m.xpB || 0)); delete m.xpB; m.w = { x: entry.x + (i - 1) * .3, y: entry.y + (i % 2) * .3 }; delete m.collapsed; if (m.hp <= 0 && t.risk === 'low') m.hp = Math.max(1, Math.round(m.max * .1));   /* 3D.171 low risk never kills: the carried come home weak, not bleeding */
     if (m.hp > 0) m.mode = 'free'; else { m.mode = 'down'; } m.cool = 20; m.stateTicks = 60; const o = { ...m }; relinkSurvivor(o); o.why = m.hp <= 0 ? 'Collapsed — needs rescue' : 'Back from the expedition'; S.sv.push(o); });
   let recruit = null; const tot = Object.entries(t.loot).filter(([, v]) => v).map(([k, v]) => `${RES_ICON[k] || k} ${v}`).concat((t.items || []).map((id) => ITEMS[id].name));
-  const spare = newRoom() + t.members.length + (t.recruitNow ? 1 : 0);   /* the squad is home already, and the trip still counts it */
-  if (t.members.length && spare > 0 && (t.recruitNow || (d.recruit && t.stage >= EXP_STAGES && S.sv.length < 10 && Math.random() < d.recruit[t.risk]))) {
+  const spare = newRoom() + t.members.length + (+t.recruitNow || 0);   /* the squad is home already, and the trip still counts it */
+  const come = !t.members.length ? 0 : Math.min(Math.max(0, spare), +t.recruitNow || (d.recruit && t.stage >= EXP_STAGES && S.sv.length < 10 && Math.random() < d.recruit[t.risk] ? 1 : 0)); if (t.prize && t.prize.k === 'person' && t.prize.won && !come) t.prize.full = true;   /* the last bed went while they walked */
+  for (let i = 0; i < come; i++) {
     const names = ['Noah', 'Maya', 'Eli', 'Nadia', 'Rosa', 'Theo', 'Iris', 'Omar'], nm = freeFirst(names), jobs = ['Civilian', 'Scavenger', 'Guard', 'Medic', 'Farmer', 'Engineer', 'Cook', ...(hqTier() >= 2 ? ['Mechanic'] : [])], jb = jobs[Math.floor(Math.random() * jobs.length)];
     recruit = mk(nm, jb, 1, entry.x, entry.y + .6, S.sv.length); recruit.sat = 3; recruit.stateTicks = 80; recruit.src = 'trip'; S.sv.push(recruit); t.log.push(`${nm}, a ${jb} (${TRAITS[recruit.trait].icon} ${TRAITS[recruit.trait].name}), was found and followed the squad home.`);
   }
@@ -495,5 +502,5 @@ function expFinish(recalled) {
   note('routine', `Squad back from ${d.name}: ${tot.length ? tot.join(', ') : 'nothing found'}` + (t.lost.length ? ` · lost ${t.lost.join(', ')}` : '') + (t.members.some((m) => m.hp <= 0) ? ` · ${t.members.filter((m) => m.hp <= 0).map((m) => m.name).join(', ')} carried home` : '') + '.');
   S.lastTrip = { dest: t.dest, risk: t.risk, loot: t.loot, lost: t.lost.slice(), recalled: !!recalled, recruit: recruit && recruit.name };
   if (!recalled && t.stage >= EXP_STAGES && t.members.some((m) => m.hp > 0)) paperTrip(t.dest, t.members.map((m) => m.name));   /* 3D.427: maybe a paper came home (W282) */
-  vehReturn(t); S.trip = null; autoStaff(); if ((!window.ZH_NO_REVEAL)) lootReveal({ title: 'EXPEDITION BACK', sub: `${d.icon} ${d.name} · ${rk.label} risk`, entries: lootEntries(t.loot, pzHome(t) && t.prize.k === 'gear' ? t.items.filter((id, i, L) => i !== L.indexOf(t.prize.id)) : t.items), story, note: back, prize: pzHome(t) }); else showEventPopup({ title: 'EXPEDITION REPORT', text: `<b>${d.name}</b> · ${rk.label} risk<br>${story}<br>${back}`, gains: tot.length ? '+' + tot.join(' · +') : 'Nothing found' }); for (const m of t.lostSv || []) obitAdd(m, 'lost on a trip to ' + d.name, { trip: d.name }); saveGame(); ui(); expTick();
+  vehReturn(t); S.trip = null; autoStaff(); if ((!window.ZH_NO_REVEAL)) lootReveal({ title: 'EXPEDITION BACK', sub: `${d.icon} ${d.name} · ${rk.label} risk`, entries: lootEntries(pzR ? { ...t.loot, [pzR]: Math.max(0, t.loot[pzR] - t.prize.n) } : t.loot, pzRest(t)), story, note: back, prize: pzHome(t) }); else showEventPopup({ title: 'EXPEDITION REPORT', text: `<b>${d.name}</b> · ${rk.label} risk<br>${story}<br>${back}`, gains: tot.length ? '+' + tot.join(' · +') : 'Nothing found' }); for (const m of t.lostSv || []) obitAdd(m, 'lost on a trip to ' + d.name, { trip: d.name }); saveGame(); ui(); expTick();
 }

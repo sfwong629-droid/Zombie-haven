@@ -41,9 +41,10 @@ function prizeMake(dest, risk) {
 }
 const pzName = (p) => (p.k === 'gear' ? ITEMS[p.id].name : p.k === 'person' ? 'A survivor' : `${p.n} ${PZ_WHAT[p.res]}`);
 const pzTag = (p) => (p.k === 'gear' ? ITEMS[p.id].name : p.k === 'person' ? 'Survivor' : PZ_WHAT[p.res][0].toUpperCase() + PZ_WHAT[p.res].slice(1));
+const pzAre = (p) => (p.k === 'gear' && /[^s]s$/.test(ITEMS[p.id].name) ? 'are' : 'is');   /* the Biker Leathers are upstairs */
 const pzIt = (p) => (p.k === 'gear' ? 'The ' + ITEMS[p.id].name : p.k === 'person' ? 'Someone alive' : 'The ' + PZ_WHAT[p.res]);
 function pzWhy(p) {   /* one short line: why it matters to this town, today */
-  if (p.k === 'person') return 'Waving from a window'; if (p.k === 'haul') { const v = Math.floor(S[p.res] || 0); return `You have ${v}`; }
+  if (p.k === 'person') return newRoom() > 0 ? 'Waving from a window' : 'No room at home for them'; if (p.k === 'haul') { const v = Math.floor(S[p.res] || 0); return `You have ${v}`; }
   const w = pzFor(p.id, p.who || 0); if (!w) return 'A spare for the bag'; const cur = itemOf(w.q, ITEMS[p.id].slot), n = esc(w.q.name.split(' ')[0]), sl = ITEMS[p.id].slot;
   return `For ${n} · ${cur && (w.q.eq || {})[sl] !== 'pipe' ? 'has ' + esc(cur.name) : sl === 'weapon' ? 'nothing to fight with' : sl === 'armor' ? 'no armor' : 'no helmet'}`;
 }
@@ -54,8 +55,8 @@ function pzPic(p) {   /* the picture: the item's own art, the resource's sign, o
 const pzRow = (p, cls = '') => `<div class="pzRow ${cls}">${pzPic(p)}<span class="pzTx"><b>${esc(pzName(p))}</b><small>${pzWhy(p)}</small></span></div>`;
 /* the moment itself: made like the other trip cards (EXP_ENC), from the place's own lines. The first way is loud: a miss hurts somebody. The second is quiet: a miss hurts nobody, and uses up a try */
 function pzCard(t) {
-  const p = t.prize, [text, a, b] = PZ_SPOT[t.dest][p.spot || 0], w = (o, id, quiet) => ({ id, label: o[0], chk: o[1], job: o[1] === 'agi' ? { Scavenger: .1 } : o[1] === 'int' ? { Engineer: .1, Mechanic: .1 } : o[1] === 'str' ? { Guard: .05 } : null, win: { prize: 1 }, fail: quiet ? 'none' : o[1] === 'fight' ? 'hurt2' : 'hurt', miss: quiet ? 'miss: nobody hurt' : o[1] === 'fight' ? 'miss: two hurt' : 'miss: hurt', winT: '{who} got it: {got}.', failT: quiet ? '{who} had to back off.' : '{who} got hurt and had to let go.' });
-  return { title: pzName(p), text: (p.tries ? `${esc(p.hurt || 'The squad')} ${p.soft ? 'had to back off' : 'got hurt'}. ${pzIt(p)} is still there.` : text.replace('{it}', pzIt(p))), opts: [w(a, 'a'), w(b, 'b', true), { id: 'back', label: `Go home without ${p.k === 'person' ? 'them' : 'it'}`, safe: true, recall: true, winT: `The squad left ${p.k === 'person' ? 'them' : 'it'} and turned for home.` }] };
+  const p = t.prize, one = encLive(t).length < 2, [text, a, b] = PZ_SPOT[t.dest][p.spot || 0], w = (o, id, quiet) => ({ id, label: o[0], chk: o[1], job: o[1] === 'agi' ? { Scavenger: .1 } : o[1] === 'int' ? { Engineer: .1, Mechanic: .1 } : o[1] === 'str' ? { Guard: .05 } : null, win: { prize: 1 }, fail: quiet ? 'none' : o[1] === 'fight' ? 'hurt2' : 'hurt', miss: quiet ? 'miss: nobody hurt' : o[1] === 'fight' && !one ? 'miss: two hurt' : 'miss: hurt', winT: p.k === 'person' ? '{who} got them out. {got}.' : '{who} got it: {got}.', failT: quiet ? '{who} had to back off.' : '{who} got hurt and had to let go.' });
+  return { title: pzName(p), text: (p.tries ? `${esc(p.hurt || 'The squad')} ${p.soft ? 'had to back off' : 'got hurt'}. ${pzIt(p)} ${pzAre(p)} still there.` : text.replace('{it} is', `${pzIt(p)} ${pzAre(p)}`)), opts: [w(a, 'a'), w(b, 'b', true), { id: 'back', label: `Go home without ${p.k === 'person' ? 'them' : 'it'}`, safe: true, recall: true, winT: `The squad left ${p.k === 'person' ? 'them' : 'it'} and turned for home.` }] };
 }
 const encDef = (en, t) => (en.k === 'prize' ? pzCard(t || S.trip) : EXP_ENC[en.k]);
 function pzMoment(t) {
@@ -63,17 +64,20 @@ function pzMoment(t) {
   t.enc = { k: 'prize', stage: t.stage, opts: pzCard(t).opts.map((o) => { const od = encOdds(t, o); if (!o.safe) od.chance = Math.max(.1, Math.min(PZ_TOP, od.chance) - (t.prize.tries ? PZ_AGAIN : 0)); return { id: o.id, ...od }; }) }; return t.enc;
 }
 function pzTake(t, got) {   /* it is theirs: into the pack, and home with them */
-  const p = t.prize; p.won = true; got.push(p.k === 'person' ? 'a survivor' : pzName(p));
+  const p = t.prize; p.won = true; if (p.k !== 'person') got.push(pzName(p));
   if (p.k === 'gear') t.items = (t.items || []).concat(p.id); else if (p.k === 'haul') t.loot[p.res] = (t.loot[p.res] || 0) + p.n;
-  else if (newRoom() > 0) t.recruitNow = true; else { p.full = true; t.loot.food += 6; t.ren = (t.ren || 0) + 3; t.log.push('The Haven has no room for them. They shared 6 food and went on to Greenwater.'); }
+  else if (newRoom() > 0) { tripFollow(t); got.push('They will follow the squad home'); } else { p.full = true; t.loot.food += 6; t.ren = (t.ren || 0) + 3; got.push('No room at home, so they shared 6 food and went on to Greenwater'); }
 }
-function pzMissed(t) {   /* nobody took it: a later lead can point there once more */
-  const p = t.prize; if (!p || p.won || p.again || !t.members.length) return; S.pzLeft = { dest: t.dest, risk: t.risk, prize: Object.assign({}, p, { again: 1, tries: 0, hurt: '', gone: false }), d: S.day };
+const tripFollow = (t) => { t.recruitNow = (+t.recruitNow || 0) + 1; };   /* how many people follow the squad home (an older save has true: one) */
+function pzMissed(t) {   /* nobody took it, or nobody came back with it: a later lead can point there once more */
+  const p = t.prize; if (!p || p.again || (p.won && (t.members.length || p.k === 'person'))) return; S.pzLeft = { dest: t.dest, risk: t.risk, prize: Object.assign({}, p, { again: 1, tries: 0, hurt: '', gone: false, won: false }), d: S.day };
 }
 function pzLead(l) {   /* a lead without a prize gets one (also the leads of an older save) */
   if (!l || l.prize !== undefined || !l.dest) return l; l.prize = prizeMake(l.dest, l.risk); return l;
 }
 function pzHome(t) {   /* on the report: the prize first, with one tap to hand it over */
-  const p = t.prize; if (!p || !p.won || !t.members.length || p.full) return null; if (p.k !== 'gear') return { p, line: p.k === 'person' ? 'Came home with the squad' : 'In the store' };
+  const p = t.prize; if (!p || !p.won || !t.members.length) return null; if (p.k === 'person') return { p, line: p.full ? 'No room at home: they went on' : 'Came home with the squad' };
+  if (p.k === 'haul') return { p, line: p.kept === undefined || p.kept >= p.n ? 'In the store' : p.kept > 0 ? `Store full: ${p.kept} kept` : 'Store full: none kept' };
   const w = pzFor(p.id, p.who || 0); return { p, line: w ? pzWhy(p) : 'In the bag', give: w && S.sv.includes(w.q) && !['down', 'away'].includes(w.q.mode) ? w.q.id : 0, who: w ? w.q.name.split(' ')[0] : '' };
 }
+const pzRest = (t) => (t.prize && t.prize.won && t.prize.k === 'gear' ? (t.items || []).filter((id, i, L) => i !== L.indexOf(t.prize.id)) : t.items || []);   /* what else they carry: the prize has its own row */
