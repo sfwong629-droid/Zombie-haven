@@ -129,6 +129,6 @@ def item_crossbow():
 
 def item_machete():
     B = [(-.42, .13), (.2, .21), (.9, .36), (1.24, .46), (1.36, .20), (1.24, -.06), (.9, -.24), (.4, -.28), (-.1, -.22), (-.42, -.13)]; blade = poly(B, .05, .012, .30); G = poly([(-1.38, .02), (-1.30, .15), (-.90, .16), (-.45, .17), (-.42, -.15), (-.62, -.17), (-.80, -.13), (-1.0, -.17), (-1.18, -.14), (-1.40, -.22), (-1.46, -.08)], .10, .06)
-    low = lambda P: np.interp(P[0], [-.42, -.1, .4, .9, 1.24, 1.36], [-.13, -.22, -.28, -.24, -.06, .2]); edge = lambda P, c: np.where(((P[1] - low(P)) < .085 + .01 * np.sin(P[0] * 19))[:, None], lin('#cfd2ce'), c)
-    q = [('blade', '#9b9f9e', 'metal', blade, edge), ('grip', '#373a45', 'leather', G)] + [('r%d' % i, '#cfd2ce', 'metal', stud(a, 0, .10, .048)) for i, a in enumerate((-.58, -.88, -1.18))]
+    low = lambda P: np.interp(P[0], [-.42, -.1, .4, .9, 1.24, 1.36], [-.13, -.22, -.28, -.24, -.06, .2]); edge = lambda P, c: np.where(((P[1] - low(P)) < .085 + .01 * np.sin(P[0] * 19))[:, None], lin('#a9aca2'), c)
+    q = [('blade', '#6f736b', 'metal', blade, edge), ('grip', '#373a45', 'leather', G)] + [('r%d' % i, '#cfd2ce', 'metal', stud(a, 0, .10, .048)) for i, a in enumerate((-.58, -.88, -1.18))]
     return posed(q, 46, 18, 20)
