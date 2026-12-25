@@ -108,6 +108,7 @@ function lqTick() {   /* pays the must-do goals and the deeds that are done, and
   lqDue = false; if (titleOn || SHLAB || !S.sv.length) return; lvAdopt(); const q = lqNow(true); if (!q) return; const P = lvPlan(q.to), pay = mustPay(q.to), c = rankConds() || [];
   for (const k of MUST_K) { const r = c.find((x) => x.k === k); if (r && r.ok && pay[k] && !q.must[k]) { q.must[k] = { p: pay[k], d: S.day }; renownGain(pay[k], `${r.short}: done`, true); } }
   deedsFor(q.to).forEach((d, i) => { if (q.done[i] || deedHave(d) < deedNeed(d)) return; const more = Object.keys(q.done).length >= P.need, x = lqSum(), p = more ? Math.max(P.pay, Math.ceil(P.bar * (1 - LV_MUST) - x.ev - x.deeds)) : P.pay;   /* one more than needed fills what everyday renown still lacks */ q.done[i] = { p, d: S.day }; SFX('chime'); renownGain(P.pay, 'Deed: ' + d.t, true); });
+  if (fdOn()) return;   /* no gift card over the first day; its morning gives level 2 itself (13c-first-day.js) */
   const s = lqSum(); while (q.gifts < 2 && s.tot >= Math.ceil(s.bar * (q.gifts + 1) / 3)) { q.gifts++; giftGive(q.to); }
 }
 /* ---- the gifts ---- */
