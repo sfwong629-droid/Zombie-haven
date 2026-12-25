@@ -150,7 +150,7 @@ const TAP_R = 22;
 function hitSign(px, py, pick, k) { let best = null, bd = 1e9; for (const b of world.buildings) { const c = pick(b); if (!c) continue; const d = Math.hypot(px - c.x, py - c.y); if (d < Math.max(TAP_R, c.r * k) && d < bd) { bd = d; best = b; } } return best; }
 function hitBonus(px, py) { return hitSign(px, py, (b) => b._cb && tick - b._cb.t < 8 ? b._cb : null, 1.5); }
 function drawBonus(b, cx, cy, z) {   /* white glass bubble with the resource icon and the amount, bobbing; tappable */
-  const n = Math.floor(b.bonus || 0); if (n < 1 || !window.ZHIcons) return; const full = TAP_COLLECT && b.trayFull; const im = ZHIcons.img({ water: 'water', food: 'fresh', mat: 'parts', wood: 'wood', stone: 'stone', rp: 'research' }[b.bonusRes]);
+  const n = Math.floor(b.bonus || 0); if (n < 1 || !window.ZHIcons || CMD) return; const full = TAP_COLLECT && b.trayFull; const im = ZHIcons.img({ water: 'water', food: 'fresh', mat: 'parts', wood: 'wood', stone: 'stone', rp: 'research' }[b.bonusRes]);
   const r = (full ? 22 : 19) * z, x = cx, y = cy - 58 * z + Math.sin(tick / (full ? 5 : 10) + b.x) * (full ? 4 : 2.5) * z;
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8 * z; ctx.shadowOffsetY = 3 * z;
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill(); ctx.shadowColor = 'transparent';
@@ -189,7 +189,7 @@ function collectNight(b) {
 }
 function hitNight(px, py) { const now = performance.now(); return hitSign(px, py, (b) => b._ns && b._ns.ready && now - b._ns.ms < 600 ? b._ns : null, 1.6); }
 function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job runs; a white bubble with a moon-blue rim when it is done */
-  const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
+  const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons || CMD) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
   ctx.save();
   if (!b.ns.ready) { const r = 11 * z, y = cy - 50 * z, k = 1 - Math.max(0, b.ns.t) / b.ns.T;
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(22,30,58,.82)'; ctx.fill();
