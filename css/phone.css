@@ -1099,3 +1099,9 @@ html.phone .phTown .phR.nmR { min-height: 62px; padding-top: 10px; padding-botto
 #endBox .enP img { transform: scale(1.75); transform-origin: 50% 12%; } #endBox .enS + .enNo { margin-top: 16px; }
 /* 24 Dec: a card with answers is not covered by the trip bar */
 body:has(#eventModal.txA) #expBar { display: none !important; }
+/* 25 Dec (new-player playtest): a sheet with tabs keeps one height, so the tabs never move under the finger (a tap meant for "Stone" set "No canned food") */
+html.glass.phone #infoPanel.show.tabTop, html.glass.phone #infoPanel.show.phPerson { height: 100vh; }
+html.glass.phone #infoPanel.show:has(#ib > .phInv > .phSeg) { height: 100vh; }   /* the bag's Gear and Supplies too */
+/* 25 Dec: Explore with nothing to search says so on the map itself (the chips are below the screen's edge on a small phone and on a PC) */
+html.phone .vmNoLead { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); padding: 4px 10px; border-radius: 12px; background: rgba(28, 30, 34, .86); color: #fff; font: 600 12.5px/1.25 Manrope, system-ui, sans-serif; text-align: center; pointer-events: none; }
+@keyframes scChIn { from { opacity: 0; } }

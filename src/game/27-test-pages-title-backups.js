@@ -292,10 +292,26 @@ function slotInfo(i) {   /* V2.42: a damaged slot shows its day backup if there 
 }
 function clearSlot(i) { try { const k = SLOT_KEYS[i]; [k, BAK(k), BAD(k), k + '_shot'].forEach((q) => localStorage.removeItem(q)); if (i === 0) { localStorage.removeItem(PREV_KEY); localStorage.removeItem(OLD_KEY); } } catch (e) { /* ignore */ } }
 const ago = (t) => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
-function playSlot(i, newName, opts, over) {   /* over: the player chose to start over in a slot whose save is damaged; else a damaged town counts as a town, and is never written over */
+function playSlot(i, newName, opts, { over, stay } = {}) {   /* stay: only choose the slot and write what the new town starts with; answers the slot. over: the player chose to start over in a slot whose save is damaged; else a damaged town counts as a town, and is never written over */
   if (newName != null) { const taken = (n) => { const x = slotInfo(n); return x && !(over && x.broken); }; if (taken(i)) { const e = [0, 1, 2].find((n) => n !== TT_SLOT && !slotInfo(n)) ?? [0, 1, 2].find((n) => !slotInfo(n)); if (e == null) { location.href = location.pathname + location.hash; return; } i = e; } }   /* 24 Dec bug hunt: a town made in this slot since (in another tab) was deleted: the new one takes an empty slot, and with none left nothing happens */
   try { localStorage.setItem('zhSlot', String(i + 1)); try { sessionStorage.setItem('zhSlot', String(i + 1)); } catch (e) { /* this tab only */ } if (newName != null) { clearSlot(i); localStorage.setItem('zhNewName', newName || 'The Haven'); localStorage.setItem('zhNewOpts', JSON.stringify(opts || {})); } } catch (e) { /* storage blocked: play without saving */ }
+  if (stay) return i;
   location.href = location.pathname + '?play=1' + location.hash;   // V3D.19: keep #v2 (test character) when the game starts
+}
+/* 25 Dec (owner: "there are a loading screen between the news clip and the 1 year later. Ther shouldn't be one"): the page used to load again after the phone's story, and with it the
+   whole 3D world. The title's page already holds a fresh new game (init runs the same start with titleOn, the clock standing still) and the 3D world, which loads behind the phone
+   while the story plays: it becomes the opening's stage where it stands, in the slot the new town takes. The address and the stored choices are the same as after a page load, so
+   a reload in the middle starts the scenes again, as before. False (then the page loads as it used to): not a plain title page. */
+function keepSaves() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then((p) => p || navigator.storage.persist()).catch(() => {}); } catch (e) { /* not supported */ } }   /* V2.42: ask the browser not to evict saves */
+/* The title and the game it became share one page, so Back and Forward between them load it anew */
+let pageQs = location.search; addEventListener('popstate', () => { if (location.search !== pageQs) location.reload(); });
+function stageHere(i, opts) {
+  if (!titleOn || !townIn || ZOO || S.stageOpen || saveBlocked || SLOT_UNREAD || ['start', 'diff', 'map', 'mods'].some((k) => QS.has(k)) || (S.map || 'farm') !== 'farm' || [0, 1, 2].every((n) => slotInfo(n))) return false;
+  i = playSlot(i, 'The Haven', opts, { stay: 1 }); if (i == null) return false;
+  SLOT = i + 1; SAVE_KEY = SLOT_KEYS[i]; slotMark = null; NEW_KEYS.add('zhNewOpts'); NEW_KEYS.add('zhNewName'); try { history.pushState(null, '', location.pathname + '?play=1' + location.hash); pageQs = location.search; } catch (e) { /* the address stays the title's */ }
+  titleOn = false; document.getElementById('app').classList.remove('titleMode'); $('title').style.display = 'none'; $('slots').style.display = 'none'; ptClose();
+  S.z.length = 0; S.townName = 'The Haven'; townAt = Date.now(); last = 0; acc = 0; setTimeout(slotWatch, 2500);
+  openingStart(); autoStaff(); updateZoomLabel(); ui(); keepSaves(); return true;
 }
 function backToTitle() { saveGame(true); location.href = location.pathname + location.hash; }
 function showTitle() {
@@ -336,7 +352,7 @@ function meAsk(go) {
 function ptNew(at) {   /* a new town in the first empty slot, after the prologue (Hello replaces the form in a later build); all full: the Saves list */
   const e = typeof at === 'number' ? at : [0, 1, 2].find((i) => i !== TT_SLOT && !slotInfo(i)); ptClose(); $('title').style.display = 'none';
   if (e == null) { phTitle('home'); return; }
-  prologue((skipped) => { if (skipped) ptNewForm(e); else playSlot(e, 'The Haven', { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }); });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
+  prologue((skipped) => { if (skipped && skipAll()) ptNewForm(e); else { const o = { start: 'camp', diff: 'normal', map: 'farm', opening: 1 }; if (!stageHere(e, o)) playSlot(e, 'The Haven', o); } });   /* W321: skipped = Hello at once; seen = Acts 2 to 4 in 3D, then Hello */
 }
 function ptNewForm(e) {
   if (phoneOn()) { helloSetup(e); return; }   /* 3D.404: Hello */
@@ -440,7 +456,7 @@ function prologue(done) {
   if (!phoneOn()) { done(true); return; }
   plWarm();
   const old = $('plBox'); if (old) old.remove(); const box = document.createElement('div'); box.id = 'plBox'; document.body.appendChild(box);
-  let fin = false; const finish = (skip) => { if (fin) return; fin = true; if (box._wake) box._wake(); const v = $('plVid'); if (v) v.remove(); if (skip) { box.remove(); done(true); } else { box.classList.add('plOutNow'); setTimeout(() => { box.remove(); done(false); }, 450); } };
+  let fin = false; const finish = (skip) => { if (fin) return; fin = true; if (box._wake) box._wake(); const v = $('plVid'); if (v) v.remove(); if (skip) { box.remove(); done(true); } else { try { done(false); } finally { box.classList.add('plOutNow'); setTimeout(() => box.remove(), 450); } } };
   const nf = (id, bg, ic, app, when, b, sub) => `<button class="ptN plN" id="${id}"><span class="ptT" style="background:${bg}">${ic}</span><span class="t"><span class="a"><span>${app}</span><span>${when}</span></span><b>${b}</b>${sub ? `<s>${sub}</s>` : ''}</span></button>`;
   const PLAY = '<i class="plPl">▶</i>', st = (l, pct, red) => `<span${red ? ' style="color:#ff6b5e"' : ''}>${l}</span><span${red ? ' style="color:#ff6b5e"' : ''}>${Math.round(pct * 100)}%<span class="plBat"><i style="width:${Math.max(2, Math.round(18 * pct))}px"></i></span></span>`;
   const sleep = (ms) => new Promise((r) => { const t = setTimeout(r, ms); box._wake = () => { clearTimeout(t); r(); }; });   /* a tap wakes the wait early */
@@ -609,7 +625,7 @@ function newSlot(i, keepName) {   /* V2.46: name, starting condition and difficu
     <div class="row" style="gap:8px;margin-top:10px;justify-content:center"><button class="act" id="sCancel">Cancel</button><button class="act go" id="sGo">Start</button></div></div>`;
   { const lb = $('sLeg'); if (lb) lb.onclick = () => { newOpt.legacy = !newOpt.legacy; newSlot(i, ($('sName').value || '').trim() || 'The Haven'); }; }
   const nmNow = () => ($('sName').value || '').trim() || 'The Haven';
-  $('sCancel').onclick = showSlots; $('sGo').onclick = () => playSlot(i, nmNow(), { start: 'camp', diff: 'normal', map: 'farm', legacy: !!newOpt.legacy }, true);
+  $('sCancel').onclick = showSlots; $('sGo').onclick = () => playSlot(i, nmNow(), { start: 'camp', diff: 'normal', map: 'farm', legacy: !!newOpt.legacy }, { over: 1 });
 }
 /* ---------------- V2.42 backups: export a slot to a file (or the clipboard / share sheet), import one into any slot ---------------- */
 const BAK_T = 'zhBackupAt';

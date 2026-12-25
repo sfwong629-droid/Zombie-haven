@@ -5,7 +5,7 @@
 const Q = require('./lib'), fs = require('fs'), path = require('path');
 const T = JSON.parse(fs.readFileSync(path.join(__dirname, '../../assets/testtowns/L12.json'), 'utf8')), o = { ...(T.save || T), sid: 'import', time: Date.now() }; delete o.S.testTown; const GOOD = JSON.stringify(o), CUT = GOOD.slice(0, -40), K = 'zombieHavenR1';
 const bad = [], ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) bad.push(m); }, U = Q.BASE + '/index.html';
-(async () => { const b = await Q.launch(), SIZES = [[390, 844], [375, 667], [430, 932]];
+(async () => { const b = await Q.launch(), SIZES = [[390, 844], [375, 667], [320, 568], [844, 390]];
   const open = async (seed, size = SIZES[0], url = U) => { const c = await b.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, acceptDownloads: true }), p = await c.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message)); await p.addInitScript((s) => { if (sessionStorage.seeded) return; sessionStorage.seeded = 1; for (const k in s) localStorage.setItem(k, s[k]); }, seed);
     if (url === U) { await p.goto(url); await p.waitForSelector('#ptBox', { timeout: 60000 }); } else { await p.goto(url); await p.waitForFunction(() => window.ZH && document.getElementById('loading').style.display === 'none', null, { timeout: 60000 }); } return p; };
   const shot = async (p, n) => { if (process.env.ZH_SHOT) { await p.waitForTimeout(500); await p.screenshot({ path: path.join(process.env.ZH_SHOT, n + '.png') }); } }, raw = (p, k = K) => p.evaluate((k) => localStorage.getItem(k), k), txt = (p) => p.evaluate(() => document.getElementById('ptBox').innerText.replace(/\s+/g, ' '));
