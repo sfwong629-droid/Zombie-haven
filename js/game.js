@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.682', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.683', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -4369,7 +4369,7 @@ function cmdStart() {
 }
 function cmdEnd(auto) {
   if (!CMD) return; for (const q of S.sv) if (q.cmd) { if ((q.mode === 'walk' && q.purpose === 'cmd') || (q.mode === 'wait' && q.cmd.stand)) enterFree(q, 0); delete q.cmd; if (q.mode === 'free') fenceBack(q); }
-  CMD = null; document.documentElement.classList.remove('cmdOn'); const el = $('cmdPanel'); if (el) el.remove();
+  CMD = null; document.documentElement.classList.remove('cmdOn'); layoutTop();   /* the right-hand column is whole again: centre it, or Fight lands behind Take command */ const el = $('cmdPanel'); if (el) el.remove();
   banner(auto === 'none' ? '⚔ Fighters · Nobody left to lead' : auto ? '⚔ The attack is over · They fight on their own again' : '⚔ Fighters · They fight on their own again');
   cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate();
 }

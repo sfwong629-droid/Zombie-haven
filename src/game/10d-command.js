@@ -61,7 +61,7 @@ function cmdStart() {
 }
 function cmdEnd(auto) {
   if (!CMD) return; for (const q of S.sv) if (q.cmd) { if ((q.mode === 'walk' && q.purpose === 'cmd') || (q.mode === 'wait' && q.cmd.stand)) enterFree(q, 0); delete q.cmd; if (q.mode === 'free') fenceBack(q); }
-  CMD = null; document.documentElement.classList.remove('cmdOn'); const el = $('cmdPanel'); if (el) el.remove();
+  CMD = null; document.documentElement.classList.remove('cmdOn'); layoutTop();   /* the right-hand column is whole again: centre it, or Fight lands behind Take command */ const el = $('cmdPanel'); if (el) el.remove();
   banner(auto === 'none' ? '⚔ Fighters · Nobody left to lead' : auto ? '⚔ The attack is over · They fight on their own again' : '⚔ Fighters · They fight on their own again');
   cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate();
 }
