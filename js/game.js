@@ -11466,7 +11466,7 @@ const CAMP_W = 28, CAMP_H = 28, CAMP_GATE = [13, 14];
    homes in the outer rows). Lots that are left over hold the faction's own things, set down in order (CAMP_KIT), not scattered.
    Props stand on a tile: they block the way and give cover. */
 const CAMP_KIT = {
-  toll: { homes: ['cabin', 'cabin', 'cabin', 'cabin', 'tent', 'tent', 'tent', 'tent'], kit: ['tyres', 'spikes', 'sign', 'drums', 'stack'], street: 'lamp' },
+  toll: { homes: ['cabin', 'cabin', 'cabin', 'cabin', 'tent', 'tent', 'tent', 'tent'], kit: ['tyres', 'spikes', 'sign', 'drums', 'stack'], street: 'lamp', kitN: 2, tidy: 1 },
   foundry: { homes: ['cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin'], kit: ['chimney', 'furnace', 'anvil', 'beams', 'coal', 'slag', 'cart', 'drums'], street: 'lamp' },
   quar: { homes: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent'], kit: ['sandbags', 'ocrate', 'mast', 'wire', 'flagpole', 'drums'], street: 'mast' },
   helix: { homes: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'cabin', 'cabin'], kit: ['container', 'hazard', 'cage', 'dish', 'container'], street: 'lamp' },
@@ -11546,7 +11546,7 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
   const extra = []; for (let k = 0; k < more; k++) extra.push(P.mid[k % P.mid.length], P.outer[k % P.outer.length], K.homes[k % K.homes.length], K.homes[(k + 3) % K.homes.length]);
   const all = [...P.inner, ...P.mid, ...P.outer.slice().sort(), '*kit', ...K.homes, ...extra].filter((t) => t === '*kit' || DEFS[t]); let back = false, kn = 0;
   const kitNext = () => K.kit[Math.floor(kn / 2) % K.kit.length];
-  for (const t of all) { if (t === '*kit') { for (let i = 0; i < 8; i++) { const k = kitNext(); for (const row of rows) { const x = lot(row, 1, k); if (x >= 0) { putP(k, x, row.y, 0); kn++; break; } } } continue; }   /* the faction's own things sit among the work buildings, before the homes fill the outer rows */
+  for (const t of all) { if (t === '*kit') { for (let i = 0; i < (K.kitN ?? 8); i++) { const k = kitNext(); for (const row of rows) { const x = lot(row, 1, k); if (x >= 0) { putP(k, x, row.y, 0); kn++; break; } } } continue; }   /* the faction's own things sit among the work buildings, before the homes fill the outer rows */
     const d = DEFS[t];
     if (d.role === 'hq' && !H.blds.some((b) => DEFS[b.type].role === 'hq')) { putB(t, G.gx, G.sq); continue; }
     if (d.h > 1) { if (!back) { back = true; putB(t, G.gx, FY0 + 3); } continue; }
@@ -11565,7 +11565,7 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
   campDress(H, G, { nearD, putD, flat, gnd, W, Ht });
   if (H.raid === 'hollow') { /* the old supermarket: long aisles of shelves on the rows between the buildings, with a gap every few shelves */ for (let y = FY0 + 2; y <= F1 - 2; y++) { if (rys.includes(y) || y === G.sq || y === G.sq + 1) continue; for (let x = FX0 + 2; x <= FX1 - 2; x++) { if (x >= G.gx - 1 && x <= G.gx + 2) continue; if ((x - FX0) % 6 === 0) continue; if ([g[y - 1][x], g[y + 1][x], g[y - 1][x - 1], g[y + 1][x + 1], g[y - 1][x + 1], g[y + 1][x - 1]].some((v) => v && v[0] === 'K')) continue; putP('shelf', x, y, 0); } } }   /* never against a building: every door stays reachable */
   /* what is left of the rows: the faction's own things, two of a kind side by side */
-  if (H.raid !== 'hollow') for (const row of rows) for (let k = kitNext(), x = lot(row, 1, k); x >= 0; k = kitNext(), x = lot(row, 1, k)) { putP(k, x, row.y, 0); kn++; }
+  if (H.raid !== 'hollow' && !K.tidy) for (const row of rows) for (let k = kitNext(), x = lot(row, 1, k); x >= 0; k = kitNext(), x = lot(row, 1, k)) { putP(k, x, row.y, 0); kn++; }
   /* the house rule's own building (a winch, a generator, a bell, a valve), near where it matters */
   const SP = CAMP_SPECIAL[H.raid]; if (SP) { const want = SP.fx === 'winch' ? [FX1 - 2, G.sq - 2] : SP.fx === 'steam' ? [G.gx - 4, FY0 + 3] : SP.fx === 'bell' ? [G.gx + 3, FY0 + 2] : [FX0 + 3, F1 - 3]; let put = false;
     for (let r = 0; r < 6 && !put; r++) for (let dy = -r; dy <= r && !put; dy++) for (let dx = -r; dx <= r && !put; dx++) { const x = want[0] + dx, y = want[1] + dy; if (g[y] && g[y][x] === 'y' && !(x >= G.gx - 1 && x <= G.gx + 2)) { const b = putB(SP.type, x, y, { special: SP.fx, icon: SP.icon }); b.name = SP.name; b.loot = SP.fx === 'lights' ? { fuel: 2 } : {}; b.items = []; b.hp = b.max = 120; put = true; } } }
@@ -11609,15 +11609,22 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
 function campDress(H, G, K) { const { nearD, flat, gnd, W, Ht } = K, x0 = G.x0, x1 = G.x1, y0 = G.y0, y1 = G.y1, gx = G.gx, sq = G.sq, r = H.raid, bOf = (t) => H.blds.find((b) => b.type === t), near = (b, dx, dy) => b ? [b.x + (dx || 0), b.y + (dy || 0)] : null;
   const CAR = ['#7a8fa3', '#a34a3a', '#d8d4c6', '#4a6a52', '#3d4a5c', '#c9a23a'];
   gnd(gx - 1, y1 + 1, 4, 44, 'asphalt');   /* the road to the gate */
-  if (r === 'toll') {   /* a fort built across the highway: the toll plaza is their east gate */
-    gnd(0, sq, W, 2, 'asphalt'); gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'asphalt'); flat('road', W / 2 - .5, sq + .5, { len: W + 16, w: 2, nokerb: 1 });
+  if (r === 'toll') {   /* 25 Dec (owner: "Rework they map even more to be it better asethetically"): the toll plaza is their throne room. The highway runs through it, the walls are shipping containers, buses and crushed cars (drawn by tollFence), and the ground is theirs: a fighting pit, the tribute heap, a row of bikes, caravans to live in */
+    gnd(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, 'tarmac'); gnd(0, sq, W, 2, 'asphalt'); gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'asphalt'); flat('road', W / 2 - .5, sq + .5, { len: W + 16, w: 2, nokerb: 1 });
     if (G.east) { nearD('tollbooth', x1 + 2, sq - 1, 2, 1, { arm: 1 }, 1, 0); nearD('tollbooth', x1 + 2, sq + 2, 2, 1, { arm: -1 }, 1, 0); flat('tollroof', x1 + 2.5, sq + .5, { lanes: 4 }); flat('gantry', x1 + 4.6, sq + .5, { lanes: 4 }); }
     for (const [i, [dx, dy, k]] of [[1, 0, 'car'], [1, 1, 'bus'], [3, 0, 'car']].entries()) nearD(k, dx, sq + dy, 2, 1, k === 'car' ? { wreck: 1, col: CAR[i] } : {}, 1, 1);   /* the pile-up on the far side of the west wall */
-    nearD('mbike', x1 - 3, sq - 1, 1, 1, { n: 3 }); nearD('mbike', x1 - 3, sq + 2, 1, 1, { n: 2 }); nearD('mbike', gx + 4, sq + 2, 1, 1, { n: 3 });
-    for (const [i, [ax, ay]] of [[x0 + 3, y0 + 2], [x1 - 4, y0 + 2], [x0 + 3, y1 - 2], [x1 - 5, y1 - 2]].entries()) nearD('isocont', ax, ay, 2, 1, { col: ['#a34a3a', '#3d5a78', '#c9772e', '#4a6a52'][i], stack: i % 2 }, 0, 4);
-    const wh = bOf('warehouse'); if (wh) nearD('lorry', wh.x + 2, wh.y, 2, 1, { col: '#b83a2e' }, 0, 4);
-    nearD('car', gx - 5, sq + 2, 2, 1, { wreck: 1, col: CAR[1] }, 0, 3); nearD('fueltank', gx + 5, sq - 1, 1, 1, { col: '#8a4a2c' }, 0, 3);
-    nearD('barrier', gx - 3, y1 + 2, 1, 1, {}, 1, 1); nearD('barrier', gx + 4, y1 + 2, 1, 1, {}, 1, 1); nearD('sign', gx + 4, y1 + 3, 1, 1, { col: '#b83a2e', dot: '#e0b23a' }, 1, 1);
+    nearD('tk_pit', gx - 7, sq + 4, 3, 3, {}, 0, 4) || nearD('tk_pit', gx + 7, sq - 5, 3, 3, {}, 0, 5);
+    nearD('tk_tribute', gx + 4, sq - 3, 2, 2, {}, 0, 5);
+    nearD('mbike', gx + 4, sq + 2, 2, 1, { n: 4 }, 0, 2); nearD('mbike', x1 - 4, sq - 1, 2, 1, { n: 4 }, 0, 2); nearD('mbike', x1 - 4, sq + 2, 1, 1, { n: 2 }, 0, 2);
+    const wh = bOf('warehouse'); if (wh) nearD('lorry', wh.x + 2, wh.y, 3, 1, { col: '#b83a2e' }, 0, 5);
+    for (const [ax, ay, o] of [[x0 + 3, y0 + 2, { v: 0 }], [x0 + 6, y0 + 2, { v: 1 }], [x1 - 4, y0 + 2, { v: 2 }], [x1 - 7, y0 + 2, { v: 3 }], [x0 + 3, y1 - 2, { v: 2 }], [x1 - 5, y1 - 2, { v: 1 }], [x1 - 8, y1 - 2, { v: 0 }]]) nearD('tk_van', ax, ay, 2, 1, o, 0, 3);
+    for (const [ax, ay, v] of [[gx - 4, sq - 1, 0], [gx + 7, sq + 2, 1], [gx - 6, sq + 2, 2]]) nearD('tk_stall', ax, ay, 2, 1, { v }, 0, 3);
+    nearD('bus', x0 + 4, sq - 3, 3, 1, { col: '#c9a23a' }, 0, 4); nearD('fueltank', x1 - 6, sq - 3, 1, 1, { col: '#8a4a2c' }, 0, 4); nearD('tk_crush', x1 - 4, sq + 5, 2, 1, {}, 0, 5); nearD('tk_crush', x0 + 3, sq + 5, 2, 1, { v: 1 }, 0, 5);
+    for (const [ax, ay] of [[gx - 2, sq - 2], [gx + 3, sq - 2], [gx - 2, y1 - 3], [gx + 3, y1 - 3], [x0 + 5, sq + 3], [x1 - 6, sq + 3]]) nearD('tk_fire', ax, ay, 1, 1, {}, 0, 2);
+    for (let y = sq + 3; y < y1 - 1; y += 3) flat('tk_lights', gx + .5, y, { w: 4 }); for (let x = x0 + 3; x < x1 - 2; x += 5) if (x < gx - 2 || x > gx + 3) flat('tk_lights', x, sq + .5, { w: 2.6, r: 1 });
+    flat('tk_gate', gx + .5, y1, {});
+    for (let k = 0; k < Math.round((x1 - x0) * (y1 - y0) / 22); k++) flat('tk_stain', x0 + 2 + ((k * 7.31) % (x1 - x0 - 3)), y0 + 2 + ((k * 4.57) % (y1 - y0 - 3)), { v: k });
+    nearD('car', gx - 5, y1 + 3, 2, 1, { wreck: 1, col: CAR[1] }, 1, 2); nearD('car', gx + 6, y1 + 2, 2, 1, { wreck: 1, col: CAR[5], r: 1 }, 1, 2); nearD('barrier', gx - 3, y1 + 2, 1, 1, {}, 1, 1); nearD('barrier', gx + 4, y1 + 2, 1, 1, {}, 1, 1); nearD('sign', gx + 4, y1 + 3, 1, 1, { col: '#b83a2e', dot: '#e0b23a' }, 1, 1);
   } else if (r === 'quar') {   /* an army checkpoint: an entry lane between blast walls, wire round the fence, a tent line, a motor pool, a helipad */
     gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'gravel'); gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'gravel');
     for (const x of [gx - 2, gx + 3]) nearD('hesco', x, y1 + 2, 1, 2, { n: 2, r: 1 }, 1, 0);
