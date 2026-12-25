@@ -9303,7 +9303,7 @@ const ROAD_UP = { 2: { lvl: 8, by: 'Marcus', t: 'Every time it rains the road is
   3: { lvl: 14, by: 'Marcus', t: "The gravel's done well. There's enough stone now to pour concrete.", cost: (n) => ({ stone: Math.min(60, 12 + Math.ceil(n / 3)), mat: Math.min(30, 6 + Math.ceil(n / 6)) }) } }, ROAD_MIN = 8, ROAD_WAIT = 6;
 const roadNext = () => ROAD_UP[(S.roadLv || 1) + 1] || null, roadPrice = () => roadNext().cost(world.roads.size);
 for (const k of [2, 3]) SL_ASK['road' + k] = () => { const U = ROAD_UP[k], c = U.cost(world.roads.size); return { who: hvBy(U.by), lines: [[hvBy(U.by), U.t]], opts: [
-  { label: 'Go ahead', gain: 'Laid by morning', lose: '−' + costShort(c).trim(), fn: () => { S.roadAt = S.day; if ((S.roadLv || 1) + 1 !== k || S.roadTo) return; if (!canPay(c)) { say('Not enough for the road yet.'); return; } payCost(c); for (const [r, v] of Object.entries(c)) flow(r, 'Road', -v); S.roadTo = { lv: k, day: S.day + 1 }; } },
+  { label: phoneOn() ? 'Go ahead' : `Go ahead (${costShort(c).trim()})`, gain: 'Laid by morning', lose: '−' + costShort(c).trim(), fn: () => { S.roadAt = S.day; if ((S.roadLv || 1) + 1 !== k || S.roadTo) return; if (!canPay(c)) { say('Not enough for the road yet.'); return; } payCost(c); for (const [r, v] of Object.entries(c)) flow(r, 'Road', -v); S.roadTo = { lv: k, day: S.day + 1 }; } },
   { label: 'Not now', fn: () => { S.roadAt = S.day; } }] }; };
 function roadHour() {
   if (S.roadTo) { if (S.day > S.roadTo.day || S.day === S.roadTo.day && S.hour >= 6) { S.roadLv = S.roadTo.lv; S.roadAt = S.day; delete S.roadTo; say(S.roadLv === 3 ? 'The concrete road is done.' : 'The gravel road is done.', true); saveGame(); } return; }
@@ -13275,7 +13275,7 @@ function startTool(tool) {
   else if (tool.kind === 'trap' || tool.kind === 'post' || tool.kind === 'outpost') { $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('confirmBar').style.display = 'block'; defPlanBar(); }   /* 3D.366 traps and posts: plan, then Confirm */
   else if (tool.kind === 'burn') burnBar();   /* 10l-cleanup.js */
   else if (tool.kind === 'demolish') { $('confirmName').textContent = 'DEMOLISH · tap a building, road or wall to remove it · buildings and walls give back half their scrap'; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; demoPick = null; }
-  else if (tool.kind === 'road') { $('confirmName').textContent = `ROAD · ${Wd.ROAD_COST} scrap a tile · draw with one finger`; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
+  else if (tool.kind === 'road') { $('confirmName').textContent = `ROAD · ${Wd.ROAD_COST} scrap a tile · draw to add, tap to remove`; $('yesBuild').style.display = 'none'; $('nudge').style.display = 'none'; $('rotBuild').style.display = 'none'; $('noBuild').textContent = 'DONE'; $('confirmBar').style.display = 'block'; }
   else { $('yesBuild').textContent = 'Build'; $('yesBuild').style.display = ''; $('nudge').style.display = ''; $('rotBuild').style.display = ''; $('noBuild').textContent = 'CANCEL'; say('Tap where the building’s front corner should go, the one nearest to you.'); }
 }
 function updatePreview(x, y) {
