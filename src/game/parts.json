@@ -160,6 +160,10 @@
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
  },
  {
+  "file": "16b-trip-prize.js",
+  "starts": "/* ---------------- 25 Dec the prize of a trip: what the squad goes after, and the moment they reach for it ----------------"
+  },
+  {
   "file": "16b-best-gear.js",
   "starts": "/* ---------------- one button gives everyone the best gear in the bag (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
