@@ -161,7 +161,7 @@ def picture(out, id, M=1280):
 
 if __name__ == '__main__':
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.modules['item_iso'] = sys.modules['__main__']
-    for name in ('iso_clothes', 'iso_hats', 'iso_weapons', 'iso_gear', 'iso_supplies'):
+    for name in ('iso_clothes', 'iso_hats', 'iso_weapons', 'iso_gear', 'iso_supplies', 'iso_older'):
         try: m = __import__(name)
         except ModuleNotFoundError: continue
         ITEMS.update({k[5:]: v for k, v in vars(m).items() if k.startswith('item_')})
