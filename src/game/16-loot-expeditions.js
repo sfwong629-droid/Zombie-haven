@@ -72,12 +72,12 @@ function invPhone() {
     const ids = Object.keys(S.inv || {}).filter((id) => S.inv[id] > 0 && ITEMS[id] && (invFilt === 'all' || ITEMS[id].slot === invFilt)).sort((a, b) => (ITEMS[b].cost || 0) - (ITEMS[a].cost || 0) || ITEMS[a].name.localeCompare(ITEMS[b].name));
     const slots = Math.max(24, Math.ceil((ids.length + 1) / 6) * 6);
     const tile = (id) => `<button class="invT" data-inv="${id}" style="--rc:${RARITY[itemRar(id)].c}" aria-label="${esc(ITEMS[id].name)}">${itemIcon(id)}${S.inv[id] > 1 ? `<span class="n">×${S.inv[id]}</span>` : ''}</button>`;
-    h += `<div class="phChips">${INV_FILT.map(([k, l]) => `<button data-if="${k}" class="${k === invFilt ? 'on' : ''}"><span>${l}</span></button>`).join('')}</div>`
+    h += `<div class="phChips">${INV_FILT.map(([k, l]) => `<button data-if="${k}" class="${k === invFilt ? 'on' : ''}"><span>${l}</span></button>`).join('')}</div>` + bestGearBtn()
       + `<div class="invG">${ids.map(tile).join('')}${'<div class="invT empty"></div>'.repeat(slots - ids.length)}</div>` + (ids.length ? '' : `<div class="phFootN">Nothing spare.</div>`);
   }
   $('ib').innerHTML = h + '</div>';
   $('ib').querySelectorAll('[data-if]').forEach((b) => { b.onclick = () => { invFilt = b.dataset.if; showInventory(); }; });
-  $('ib').querySelectorAll('[data-inv]').forEach((b) => { b.onclick = () => showInvItem(b.dataset.inv); });
+  $('ib').querySelectorAll('[data-inv]').forEach((b) => { b.onclick = () => showInvItem(b.dataset.inv); }); bestGearWire();
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showInventory(b.dataset.tab); });
   { const w = $('invHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; w.classList.toggle('open', o); if (o) hw.scrollIntoView({ block: 'nearest' }); }; }
   showPanel('Inventory');
@@ -108,11 +108,11 @@ function showInventory(tab) {
     const ids = Object.keys(S.inv || {}).filter((id) => S.inv[id] > 0 && ITEMS[id] && (invFilt === 'all' || ITEMS[id].slot === invFilt)).sort((a, b) => (ITEMS[b].cost || 0) - (ITEMS[a].cost || 0) || ITEMS[a].name.localeCompare(ITEMS[b].name));
     const slots = Math.max(24, Math.ceil((ids.length + 1) / 6) * 6);   /* 3D.231 (owner, 19 Nov, W141): six to a row, room for many more items */
     const tile = (id) => `<button class="invT" data-inv="${id}" style="--rc:${RARITY[itemRar(id)].c}" aria-label="${esc(ITEMS[id].name)}">${itemIcon(id)}${S.inv[id] > 1 ? `<span class="n">×${S.inv[id]}</span>` : ''}</button>`;   /* the sticker first; the 3D picture replaces it a moment later (below) */
-    $('ib').innerHTML = tabs + `<div class="invF">${INV_FILT.map(([k, l]) => `<button data-if="${k}" class="${k === invFilt ? 'on' : ''}">${l}</button>`).join('')}</div>`
+    $('ib').innerHTML = tabs + `<div class="invF">${INV_FILT.map(([k, l]) => `<button data-if="${k}" class="${k === invFilt ? 'on' : ''}">${l}</button>`).join('')}</div>` + bestGearBtn()
       + `<div class="invG">${ids.map(tile).join('')}${'<div class="invT empty"></div>'.repeat(slots - ids.length)}</div>`
       + `<div class="sm" style="margin-top:10px">${ids.length ? 'Tap an item to look at it and give it to someone.' : invFilt === 'all' ? 'Nothing spare. The Armory sells basics; trips and crafting find more.' : 'Nothing of this kind spare.'} What people wear is under People.</div>`;
     $('ib').querySelectorAll('[data-if]').forEach((b) => { b.onclick = () => { invFilt = b.dataset.if; showInventory(); }; });
-    $('ib').querySelectorAll('[data-inv]').forEach((b) => { b.onclick = () => showInvItem(b.dataset.inv); });
+    $('ib').querySelectorAll('[data-inv]').forEach((b) => { b.onclick = () => showInvItem(b.dataset.inv); }); bestGearWire();
   }
   $('ib').querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => showInventory(b.dataset.tab); });
   showPanel('Inventory');
