@@ -13,11 +13,11 @@ const CAMP_W = 28, CAMP_H = 28, CAMP_GATE = [13, 14];
    Props stand on a tile: they block the way and give cover. */
 const CAMP_KIT = {
   toll: { homes: ['cabin', 'cabin', 'cabin', 'cabin', 'tent', 'tent', 'tent', 'tent'], kit: ['tyres', 'spikes', 'sign', 'drums', 'stack'], street: 'lamp', kitN: 2, tidy: 1 },
-  foundry: { homes: ['cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin'], kit: ['chimney', 'furnace', 'anvil', 'beams', 'coal', 'slag', 'cart', 'drums'], street: 'lamp' },
-  quar: { homes: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent'], kit: ['sandbags', 'ocrate', 'mast', 'wire', 'flagpole', 'drums'], street: 'mast' },
-  helix: { homes: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'cabin', 'cabin'], kit: ['container', 'hazard', 'cage', 'dish', 'container'], street: 'lamp' },
-  hollow: { homes: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent'], kit: ['candles', 'ragpole', 'stakes', 'bones'], street: 'ragpole', tower: 'ragpole' },
-  green: { homes: ['cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'house', 'house'], kit: ['beds', 'hay', 'fruit', 'scarecrow', 'line', 'beds'], street: 'fruit' },
+  foundry: { homes: ['cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin'], kit: ['chimney', 'furnace', 'chimney', 'anvil'], street: 'lamp', kitN: 6, tidy: 1 },
+  quar: { homes: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent'], kit: ['sandbags', 'ocrate'], street: 'mast', kitN: 4, tidy: 1 },
+  helix: { homes: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'cabin', 'cabin'], kit: ['hazard', 'dish'], street: 'lamp', kitN: 3, tidy: 1 },
+  hollow: { homes: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'tent'], kit: ['candles', 'ragpole'], street: 'ragpole', tower: 'ragpole', kitN: 4 },
+  green: { homes: ['cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'cabin', 'house', 'house'], kit: ['hay', 'line', 'scarecrow'], street: 'fruit', kitN: 5, tidy: 1 },
 };
 const CAMP_PLAN = {   /* 20 Dec balance sweep (tools/balance/sh_camps.js): tough set so a town's usual squad at the level it meets the faction gets out with full bags about half the time (sneaking in with medkits: about 8 in 10). Was: toll .95, foundry 1.4, quar 1.1, helix 1.2, hollow 1, green 1.1 */
   toll: { dirt: ['#9a8566', '#93805f', '#9e896a', '#8d7a5c'], path: '#b59c74', flag: '#b83a2e', inner: ['hq3', 'armory', 'ammobench'], mid: ['warehouse', 'storage', 'workshop', 'medic', 'kennel', 'generator', 'crates'], outer: ['barrel', 'barrel', 'well', 'farm', 'farm', 'tent', 'tent', 'tent', 'scrapyard', 'bonfire', 'bonfire'],
@@ -77,6 +77,7 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
   for (let y = FY0; y <= F1; y++) for (let x = FX0; x <= FX1; x++) if (g[y][x] === 'W') { if (H.raid === 'green' && (x + y) % 4 === 0 && y !== F1 && x !== FX0 && x !== FX1 && y !== FY0) { g[y][x] = 'y'; continue; }   /* Greenwater: hedges with gaps, no wall */
     if (H.raid === 'green' && (x + y * 3) % 5 === 0 && !(y === F1 && G.gate.includes(x))) { g[y][x] = 'y'; continue; }
     H.fence[x + ',' + y] = { bld: true, fence: true, type: fType, name: H.raid === 'green' ? 'hedge' : 'fence', x, y, bw: 1, bh: 1, hp: fHp, max: fHp, dead: false, looted: true, loot: {}, items: [], w: shWorld(x, y) }; }
+  for (const x of [G.gx - 1, G.gx + 2]) { delete H.fence[x + ',' + F1]; g[F1][x] = 'W'; }   /* 25 Dec: the gate's own two pillars stand whatever happens to the fence */
   const c = G.gx + .5, ring = (x, y, w, h) => Math.max(Math.abs(x + w / 2 - c), Math.abs(y + h / 2 - (G.sq + .5))) * 1.25 * 16 / Math.max(16, G.n), K = CAMP_KIT[H.raid] || CAMP_KIT.toll; H.props = [];
   const putB = (type, x, y, ex) => { const d = DEFS[type], w = d.w, h = d.h, i = H.blds.length, L = campLoot(type, H), rr = ring(x, y, w, h), inner = rr <= 4.5, hp = Math.round((w * h >= 4 ? 240 : w * h >= 2 ? 150 : 90) * (inner ? 1.4 : 1) * (type === 'bonfire' ? .4 : 1));
     const keys = ((CAMP_KEYS[H.raid] || {})[type] && !H.blds.some((q) => q.keys && q.type === type)) ? CAMP_KEYS[H.raid][type].slice() : null;
@@ -171,45 +172,49 @@ function campDress(H, G, K) { const { nearD, flat, gnd, W, Ht } = K, x0 = G.x0, 
     flat('tk_gate', gx + .5, y1, {});
     for (let k = 0; k < Math.round((x1 - x0) * (y1 - y0) / 22); k++) flat('tk_stain', x0 + 2 + ((k * 7.31) % (x1 - x0 - 3)), y0 + 2 + ((k * 4.57) % (y1 - y0 - 3)), { v: k });
     nearD('car', gx - 5, y1 + 3, 2, 1, { wreck: 1, col: CAR[1] }, 1, 2); nearD('car', gx + 6, y1 + 2, 2, 1, { wreck: 1, col: CAR[5], r: 1 }, 1, 2); nearD('barrier', gx - 3, y1 + 2, 1, 1, {}, 1, 1); nearD('barrier', gx + 4, y1 + 2, 1, 1, {}, 1, 1); nearD('sign', gx + 4, y1 + 3, 1, 1, { col: '#b83a2e', dot: '#e0b23a' }, 1, 1);
-  } else if (r === 'quar') {   /* an army checkpoint: an entry lane between blast walls, wire round the fence, a tent line, a motor pool, a helipad */
-    gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'gravel'); gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'gravel');
-    for (const x of [gx - 2, gx + 3]) nearD('hesco', x, y1 + 2, 1, 2, { n: 2, r: 1 }, 1, 0);
-    nearD('guardbooth', gx - 3, y1 + 2, 1, 1, { up: 1, r: 3 }, 1, 1); nearD('sign', gx + 4, y1 + 2, 1, 1, { col: '#5f6b45', dot: '#c9412e' }, 1, 1);
-    for (let x = x0; x < x1; x += 3) { if (x + 3 < gx - 1 || x > gx + 2) flat('razor', x + 1, y1 + .62, { n: 3 }); flat('razor', x + 1, y0 - .62, { n: 3 }); } for (let y = y0; y < y1; y += 3) { flat('razor', x0 - .62, y + 1, { n: 3, r: 1 }); flat('razor', x1 + .62, y + 1, { n: 3, r: 1 }); }
-    gnd(x1 + 2, sq - 2, 4, 5, 'concrete'); flat('helipad', x1 + 3.5, sq, {}); nearD('heli', x1 + 3, sq, 2, 1, {}, 1, 1);
+  } else if (r === 'quar') {   /* Checkpoint Bravo, 25 Dec: an army post in sand and olive. Blast walls and sand cages, a barrier under a sandbag bridge, a drill yard, rows of tents, a landing pad */
+    gnd(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, 'sand'); gnd(gx - 1, y0 + 1, 4, y1 - y0 - 1, 'concrete'); gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'concrete');
+    for (const x of [gx - 2, gx + 3]) nearD('hesco', x, y1 + 2, 1, 2, { n: 2, r: 1 }, 1, 0); nearD('guardbooth', gx - 3, y1 + 2, 1, 1, { up: 1, r: 3 }, 1, 1); nearD('sign', gx + 4, y1 + 2, 1, 1, { col: '#5f6b45', dot: '#c9412e' }, 1, 1);
+    flat('qb_gate', gx + .5, y1, {}); gnd(x1 + 2, sq - 1, 4, 3, 'concrete'); flat('qb_pad', x1 + 3.5, sq, {}); nearD('qb_heli', x1 + 3, sq - 1, 2, 3, {}, 1, 1);
+    nearD('qb_net', gx - 6, sq + 3, 2, 1, {}, 0, 5); nearD('qb_quarantine', gx + 5, sq + 3, 2, 1, {}, 0, 5); nearD('qb_range', x1 - 5, y1 - 2, 3, 1, {}, 0, 5) || nearD('qb_range', x0 + 3, y0 + 2, 3, 1, {}, 0, 6);
     for (const [ax, ay] of [[x0 + 2, y0 + 2], [x0 + 5, y0 + 2], [x1 - 3, y0 + 2], [x1 - 6, y0 + 2]]) nearD('gptent', ax, ay, 2, 3, {}, 0, 4) || nearD('gptent', ax, ay, 2, 2, { short: 1 }, 0, 5);
-    if (!H.deco.some((d) => d.k === 'gptent')) { nearD('gptent', x0 + 2, 2, 2, 3, {}, 1, 3); nearD('gptent', x0 + 5, 2, 2, 3, {}, 1, 3); }   /* a small camp: the tent line stands outside the north wire */
+    if (!H.deco.some((d) => d.k === 'gptent')) { nearD('gptent', x0 + 2, 2, 2, 3, {}, 1, 3); nearD('gptent', x0 + 5, 2, 2, 3, {}, 1, 3); }   /* a small camp: the tent line stands outside the north wall */
     nearD('atruck', x0 + 3, y1 - 2, 2, 1, {}, 0, 4); nearD('jeep', x0 + 6, y1 - 2, 2, 1, {}, 0, 4); nearD('jeep', x1 - 4, y1 - 2, 2, 1, {}, 0, 4);
     nearD('sandbags', gx - 2, y1 - 3, 1, 1, { n: 1 }, 0, 2); nearD('sandbags', gx + 3, y1 - 3, 1, 1, { n: 1 }, 0, 2);
-    const rd = bOf('radio'); nearD('radar', rd ? rd.x + 1 : gx + 5, rd ? rd.y : sq - 2, 1, 1, {}, 0, 4); nearD('fueltank', x1 - 3, sq + 2, 1, 1, {}, 0, 4); nearD('acrates', gx - 5, sq - 1, 1, 1, {}, 0, 3); nearD('genset', x0 + 4, y1 - 4, 1, 1, { col: '#5f6b45' }, 0, 3);
-  } else if (r === 'helix') {   /* a field laboratory: white lab tents and lab containers on hard standing, a wash line at the gate, warning signs on the wire */
-    gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'concrete'); gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'concrete'); gnd(gx - 1, y0 + 1, 4, sq - y0 - 1, 'concrete');
-    for (const [i, [ax, ay]] of [[gx - 4, sq + 3], [gx - 7, sq + 3], [gx + 4, sq + 3]].entries()) nearD('labtent', ax, ay, 2, 1, { col: '#eef2f2', band: '#3f8fb5' }, 0, 4);
-    for (const [i, [ax, ay]] of [[gx + 4, sq - 2], [gx + 7, sq - 2], [gx - 5, sq - 2], [x0 + 3, y0 + 2]].entries()) nearD('isocont', ax, ay, 2, 1, { col: '#e4e8ea', band: '#3f8fb5', lab: 1 }, 0, 4);
-    nearD('shower', gx - 2, y1 - 3, 1, 1, { r: 1 }, 0, 2); nearD('shower', gx + 3, y1 - 3, 1, 1, { r: 3 }, 0, 2);
-    nearD('genset', x1 - 3, y1 - 3, 1, 1, { col: '#e4e8ea' }, 0, 4); nearD('fueltank', x1 - 5, y1 - 3, 1, 1, { col: '#e4e8ea' }, 0, 4); nearD('gascyl', x0 + 3, y1 - 3, 1, 1, { n: 4 }, 0, 4); nearD('tube', gx + 5, sq + 5, 1, 1, {}, 0, 4); nearD('spot', x0 + 2, sq - 1, 1, 1, {}, 0, 3); nearD('spot', x1 - 2, sq + 2, 1, 1, { r: 2 }, 0, 3);
-    for (let x = x0 + 2; x < x1; x += 4) if (x < gx - 2 || x > gx + 3) flat('hazsign', x, y1 + .7, {}); for (let y = y0 + 2; y < y1; y += 4) { flat('hazsign', x0 - .7, y, { r: 1 }); flat('hazsign', x1 + .7, y, { r: 1 }); }
+    const rd = bOf('radio'); nearD('radar', rd ? rd.x + 1 : gx + 5, rd ? rd.y : sq - 2, 1, 1, {}, 0, 4); nearD('fueltank', x1 - 3, sq + 2, 1, 1, { col: '#6a7650' }, 0, 4); nearD('acrates', gx - 5, sq - 1, 1, 1, {}, 0, 3); nearD('genset', x0 + 4, y1 - 4, 1, 1, { col: '#5f6b45' }, 0, 3);
+  } else if (r === 'helix') {   /* Helix, 25 Dec: a clean white laboratory in the middle of nowhere. White panels, one blue line to follow, a glass dome, and the dead in a row of cages */
+    gnd(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, 'pale'); gnd(gx - 1, y0 + 1, 4, y1 - y0 - 1, 'cool'); gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'cool');
+    flat('hx_gate', gx + .5, y1, {}); for (let y = sq + 4; y < y1 - 1; y += 4) for (const dx of [-1.4, 2.4]) flat('hx_line', gx + dx, y, { w: 3.4, r: 1 }); for (let x = x0 + 3; x < x1 - 2; x += 4) if (x < gx - 2 || x > gx + 3) for (const dy of [-.4, 1.4]) flat('hx_line', x, sq + dy, { w: 3.4 });
+    nearD('hx_lab', gx + 4, sq + 3, 3, 1, {}, 0, 5) || nearD('hx_lab', gx - 6, y0 + 2, 3, 1, {}, 0, 6); nearD('hx_cages', gx - 7, sq + 3, 3, 1, {}, 0, 6); nearD('hx_statue', gx - 2, sq + 2, 1, 1, {}, 0, 2); nearD('hx_statue', gx + 3, sq + 2, 1, 1, {}, 0, 2);
+    nearD('hx_tanks', gx + 4, sq - 2, 2, 1, {}, 0, 5); nearD('hx_tanks', gx - 5, sq - 2, 2, 1, { v: 1 }, 0, 5); nearD('hx_lab', x0 + 3, y0 + 2, 3, 1, {}, 0, 5); nearD('hx_lab', x1 - 6, y1 - 3, 3, 1, {}, 0, 5);
+    nearD('labtent', x0 + 4, y1 - 3, 2, 1, { col: '#eef2f2', band: '#3f8fb5' }, 0, 4); nearD('shower', gx - 2, y1 - 3, 1, 1, { r: 1 }, 0, 2); nearD('shower', gx + 3, y1 - 3, 1, 1, { r: 3 }, 0, 2);
+    nearD('genset', x1 - 3, y1 - 3, 1, 1, { col: '#e4e8ea' }, 0, 4); nearD('fueltank', x1 - 3, y0 + 3, 1, 1, { col: '#e4e8ea' }, 0, 4); nearD('gascyl', x0 + 3, y1 - 3, 1, 1, { n: 4 }, 0, 4); nearD('spot', x0 + 2, sq - 1, 1, 1, {}, 0, 3); nearD('spot', x1 - 2, sq + 2, 1, 1, { r: 2 }, 0, 3);
+    for (let x = x0 + 2; x < x1; x += 6) if (x < gx - 2 || x > gx + 3) flat('hazsign', x, y1 + .7, {}); for (let y = y0 + 3; y < y1; y += 6) flat('hazsign', x1 + .7, y, { r: 1 });
     nearD('ambulance', gx + 4, y1 + 2, 2, 1, {}, 1, 1); nearD('barrier', gx - 3, y1 + 2, 1, 1, {}, 1, 1); nearD('biosign', gx - 3, y1 + 3, 1, 1, {}, 1, 1);
-  } else if (r === 'hollow') {   /* the old supermarket: its car park outside, the tills by the doors, trolleys everywhere, a lorry still at the loading bay */
-    gnd(x0 - 4, y1 + 1, x1 - x0 + 9, 6, 'asphalt'); gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'paving'); gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'paving');
+  } else if (r === 'hollow') {   /* the Hollow, 25 Dec: a supermarket with its roof gone, turned into a chapel. Shelves for walls, a candle on everything, an altar where the bakery was; its car park still outside */
+    gnd(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, 'lino'); gnd(x0 - 4, y1 + 1, x1 - x0 + 9, 6, 'asphalt'); gnd(gx - 1, y0 + 1, 4, y1 - y0, 'paving'); gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'paving'); flat('hw_gate', gx + .5, y1, {});
     let ci = 0; for (let x = x0 + 1; x <= x1 - 1; x++) { if (x >= gx - 2 && x <= gx + 3) continue; flat('bayline', x - .5, y1 + 2.5, {}); if ((x * 7 + 3) % 5 < 2) nearD('car', x, y1 + 2, 1, 2, { r: 1, col: CAR[ci++ % 6], wreck: ci % 3 === 0 ? 1 : 0 }, 1, 0); else if ((x * 7 + 3) % 5 === 3) nearD('trolleys', x, y1 + 2, 1, 1, { n: 3, r: 1 }, 1, 0); }
-    nearD('trolleybay', gx - 4, y1 + 2, 1, 2, { r: 1 }, 1, 1); nearD('sign', gx + 4, y1 + 2, 1, 1, { col: '#3f7a4a', dot: '#c9412e', w: 2.2 }, 1, 1);
+    nearD('trolleybay', gx - 4, y1 + 2, 1, 2, { r: 1 }, 1, 1);
+    nearD('hw_altar', gx - 5, sq - 3, 2, 2, {}, 0, 4) || nearD('hw_altar', gx + 4, sq + 3, 2, 2, {}, 0, 5); nearD('hw_pews', gx - 5, sq + 2, 2, 2, {}, 0, 5); nearD('hw_freezer', gx + 5, y0 + 2, 2, 1, {}, 0, 5); nearD('hw_freezer', gx - 6, y0 + 2, 2, 1, {}, 0, 5); flat('hw_ring', gx + .5, sq + 3.6, {});
     for (const dx of [-3, -5, -7]) nearD('checkout', gx + dx, y1 - 2, 1, 1, { r: 1 }, 0, 1); for (const dx of [4, 6, 8]) nearD('checkout', gx + dx, y1 - 2, 1, 1, { r: 1 }, 0, 1);
     nearD('trolleys', gx - 2, y1 - 3, 1, 1, { n: 4 }, 0, 2); nearD('trolleys', gx + 3, sq + 2, 1, 1, { n: 2, r: 1 }, 0, 2);
     const st = bOf('storage'); if (st) { nearD('canstack', st.x + 1, st.y, 1, 1, { h: 3 }, 0, 3); nearD('pallet', st.x - 1, st.y, 1, 1, { tarp: 1 }, 0, 3); }
     gnd(gx + 2, y0 - 4, 6, 3, 'asphalt'); nearD('lorry', gx + 3, y0 - 3, 2, 1, { col: '#3f7a4a' }, 1, 2); nearD('pallet', gx + 6, y0 - 3, 1, 1, {}, 1, 2); nearD('canstack', gx + 7, y0 - 3, 1, 1, { h: 2 }, 1, 2);
-  } else if (r === 'foundry') {   /* an iron works: the cupola furnace and its charging stage, a gantry crane over the casting floor, scrap heaps, ingots, a rail spur */
-    gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'ash'); gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'ash'); gnd(gx - 1, y0 + 1, 4, sq - y0 - 1, 'ash');
-    const ws = bOf('workshop'); nearD('cupola', ws ? ws.x - 2 : gx - 5, ws ? ws.y - 2 : sq - 3, 2, 2, {}, 0, 5); if (!H.deco.some((d) => d.k === 'cupola')) nearD('cupola', gx + 4, y0 - 6, 2, 2, {}, 1, 3);   /* a small works: the furnace stands by the rail spur */ nearD('gcrane', gx + 4, sq + 3, 3, 2, {}, 0, 5) || nearD('gcrane', gx - 6, sq + 3, 3, 2, {}, 0, 5);
-    const sy = bOf('scrapyard'); nearD('scrapheap', sy ? sy.x + 1 : x1 - 4, sy ? sy.y : y1 - 3, 2, 1, {}, 0, 4); nearD('scrapheap', x0 + 3, y1 - 3, 2, 1, { v: 1 }, 0, 4);
-    for (const [ax, ay] of [[gx + 4, sq - 1], [gx - 4, sq + 2]]) nearD('ladle', ax, ay, 1, 1, {}, 0, 3); for (const [ax, ay] of [[gx + 6, sq + 2], [gx - 6, sq - 1], [x1 - 3, sq - 1]]) nearD('ingots', ax, ay, 1, 1, {}, 0, 3);
-    nearD('forklift', gx + 3, y1 - 3, 1, 1, { r: 1 }, 0, 3); nearD('scaffold', x1 - 3, y0 + 3, 1, 1, { h: 2 }, 0, 3); nearD('isocont', x0 + 3, y0 + 2, 2, 1, { col: '#8a4a2c' }, 0, 4);
+  } else if (r === 'foundry') {   /* the Foundry, 25 Dec: a brick iron works that never went out. Brick walls with railings, an iron arch over the gate, the furnace hall glowing at the end of the street, iron running into the moulds */
+    gnd(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, 'slab'); gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'asphalt'); gnd(gx - 1, y0 + 1, 4, y1 - y0 - 1, 'asphalt'); flat('fd_gate', gx + .5, y1, {});
+    const ws = bOf('workshop'); nearD('cupola', ws ? ws.x - 2 : gx - 5, ws ? ws.y - 2 : sq - 3, 2, 2, {}, 0, 5); if (!H.deco.some((d) => d.k === 'cupola')) nearD('cupola', gx + 4, y0 - 6, 2, 2, {}, 1, 3);   /* a small works: the furnace stands by the rail spur */
+    nearD('fd_cast', gx + 4, sq + 2, 3, 1, {}, 0, 5) || nearD('fd_cast', gx - 6, sq + 3, 3, 1, {}, 0, 5); nearD('gcrane', gx - 6, sq + 3, 3, 2, {}, 0, 5) || nearD('gcrane', gx + 4, sq + 3, 3, 2, {}, 0, 5);
+    const sy = bOf('scrapyard'); nearD('fd_scrap', sy ? sy.x + 1 : x1 - 4, sy ? sy.y : y1 - 3, 2, 1, {}, 0, 4); nearD('fd_scrap', x0 + 3, y1 - 3, 2, 1, { v: 1 }, 0, 4); nearD('fd_rack', x1 - 4, y1 - 2, 2, 1, {}, 0, 5); nearD('fd_rack', x0 + 3, y0 + 2, 2, 1, {}, 0, 4);
+    for (const [ax, ay] of [[gx + 4, sq - 1], [gx - 4, sq + 2]]) nearD('ladle', ax, ay, 1, 1, {}, 0, 3); for (const [ax, ay] of [[gx + 6, sq + 2], [gx - 6, sq - 1], [x1 - 3, sq - 1]]) nearD('ingots', ax, ay, 1, 1, {}, 0, 3); nearD('forklift', gx + 3, y1 - 3, 1, 1, { r: 1 }, 0, 3);
     gnd(x0 - 1, y0 - 4, x1 - x0 + 3, 2, 'gravel'); flat('track', (x0 + x1) / 2, y0 - 3, { n: x1 - x0 + 4 }); nearD('orecar', x0 + 3, y0 - 3, 1, 1, {}, 1, 0); nearD('orecar', x0 + 4, y0 - 3, 1, 1, { v: 1 }, 1, 0); nearD('orecar', x1 - 3, y0 - 3, 1, 1, {}, 1, 0);
-    nearD('lorry', gx + 4, y1 + 2, 2, 1, { col: '#6f7780' }, 1, 1); nearD('scrapheap', gx - 4, y1 + 2, 2, 1, {}, 1, 1);
-  } else if (r === 'green') {   /* a farm: a barn with its silo, a wind pump, hens, hives, a tractor, and fields all round the hedge */
+    nearD('lorry', gx + 4, y1 + 2, 2, 1, { col: '#6f7780' }, 1, 1); nearD('fd_scrap', gx - 4, y1 + 2, 2, 1, {}, 1, 1);
+  } else if (r === 'green') {   /* Greenwater, 25 Dec: the village everyone would like to live in. Hedges, a timber gate with flowers, a mill pond, an orchard, and one long table for all of them */
+    gnd(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, 'lawn'); gnd(gx, y0 + 1, 2, y1 - y0 + 5, 'lane'); gnd(gx - 1, y1 + 1, 4, 44, 'lane'); gnd(x0 + 1, sq, x1 - x0 - 1, 2, 'lane'); flat('gw_gate', gx + .5, y1, {});
+    nearD('gw_wheel', gx - 6, sq + 3, 3, 3, {}, 0, 4) || nearD('gw_wheel', gx + 4, sq - 5, 3, 3, {}, 0, 5) || nearD('gw_wheel', x1 + 2, y1 + 1, 3, 3, {}, 1, 3);
     const st = bOf('storage'); nearD('barn', st ? st.x + 2 : gx + 4, st ? st.y - 1 : sq - 3, 3, 2, {}, 0, 6); const bn = H.deco.find((d) => d.k === 'barn'); nearD('silo', bn ? bn.x + 2.5 : gx + 7, bn ? bn.y - .5 : sq - 3, 1, 1, {}, 0, 3);
-    const wl = bOf('well'); nearD('windpump', wl ? wl.x + 1 : gx - 4, wl ? wl.y : sq + 2, 1, 1, {}, 0, 4); nearD('coop', x0 + 3, y1 - 3, 2, 1, {}, 0, 5); nearD('hives', x1 - 3, y0 + 3, 1, 1, { n: 3 }, 0, 4); nearD('hives', x1 - 3, y0 + 5, 1, 1, { n: 2 }, 0, 4);
-    nearD('tractor', gx + 4, y1 - 3, 2, 1, {}, 0, 4); nearD('pen', x0 + 3, y0 + 2, 2, 2, { w: 2, h: 2 }, 0, 4); nearD('watertank', gx - 4, y0 + 3, 1, 1, {}, 0, 4);
+    nearD('gw_table', gx + 4, sq + 2, 3, 1, {}, 0, 4); nearD('gw_orchard', x1 - 5, y0 + 2, 3, 2, {}, 0, 5); nearD('gw_orchard', x0 + 2, y1 - 4, 3, 2, {}, 0, 5) || nearD('gw_orchard', x0 + 2, 2, 3, 2, {}, 1, 3);
+    for (const [i, [ax, ay]] of [[gx + 4, y1 - 3], [x0 + 3, sq + 3], [x1 - 4, sq + 4], [gx - 5, y0 + 2]].entries()) nearD('gw_beds', ax, ay, 2, 1, { v: i }, 0, 4);
+    const wl = bOf('well'); nearD('windpump', wl ? wl.x + 1 : gx - 4, wl ? wl.y : sq + 2, 1, 1, {}, 0, 4); nearD('coop', x0 + 3, y1 - 3, 2, 1, {}, 0, 5); nearD('hives', x1 - 3, y0 + 3, 1, 1, { n: 3 }, 0, 4); nearD('tractor', gx + 4, y1 - 3, 2, 1, {}, 0, 4); nearD('pen', x0 + 3, y0 + 2, 2, 2, { w: 2, h: 2 }, 0, 4);
     for (const [fx, fy, fw, fh, c] of [[0, y0 + 1, 4, y1 - y0 - 1, 0], [x1 + 2, y0 + 1, 4, sq - y0 - 2, 1], [x1 + 2, sq + 2, 4, y1 - sq - 2, 2], [x0 + 1, 1, gx - x0 - 3, 4, 1], [gx + 4, 1, x1 - gx - 5, 4, 0]]) { if (fw < 2 || fh < 2) continue; gnd(fx, fy, fw, fh, 'soil'); flat('field', fx + fw / 2 - .5, fy + fh / 2 - .5, { w: fw, h: fh, crop: c }); }
     nearD('haybale', gx - 3, y1 + 2, 1, 1, { n: 3 }, 1, 1); nearD('applecrate', gx + 4, y1 + 2, 1, 1, {}, 1, 1); nearD('barrow', gx + 5, y1 + 3, 1, 1, {}, 1, 1);
   } }
