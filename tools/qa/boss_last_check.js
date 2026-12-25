@@ -20,7 +20,7 @@ const Q = require('./lib');
     /* 2. a town that kills nothing */
     start(); const z2 = boss(); run(120, 23, () => false); out.early = !!z2.come; for (let i = 0; i < 1001 && S.hour === 23; i++) ZH.step(1);   /* to the start of an hour: it could strike 2 during the look at 01:00 */ S.day = 31; S.hour = 1; run(20, 1, () => false); out.at1 = !!z2.come; S.hour = 2; ZH.step(2); out.at2 = !!z2.come;
     /* 3. hit on the road */
-    start(); const z3 = boss(); run(600, 21, () => z3.held); const left = S.vanguard.left + (S.col ? S.col.q : 0); z3.hp -= 1; ZH.step(1); out.scratch = !!z3.come; { const q = S.sv[0]; q.mode = 'attack'; q.target = z3; } ZH.step(1); out.hurt = !!z3.come; out.hurtLeft = S.mobLeft; out.hurtWant = left;
+    start(); const z3 = boss(); run(600, 21, () => z3.held); z3.hp -= 1; ZH.step(1); out.scratch = !!z3.come; const left = S.vanguard ? S.vanguard.left + (S.col ? S.col.q : 0) : -1; { const q = S.sv[0]; q.mode = 'attack'; q.target = z3; } ZH.step(1); out.hurt = !!z3.come; out.hurtLeft = S.mobLeft; out.hurtWant = left;
     /* 5. a trap set at 21:00 on his way */
     z3.trs = [[Math.floor(z3.w.x), Math.floor(z3.w.y)]]; ZH.step(10); out.limp = !!z3.lmp;
     return out; });
