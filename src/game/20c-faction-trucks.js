@@ -74,8 +74,8 @@ function ftkSend() {   /* the button over the truck: the nearest fit fighters go
 const ftkFit = (q) => isFighter(q) && canFight(q) && q.hp > q.max * .4 && !q.carrying && !q.rescuing && !(q.opOn && opUp(q)) && !['down', 'away', 'errand', 'hospital', 'rescueTo', 'rescueCarry'].includes(q.mode) && q.w;
 const ftkTeam = (T) => S.sv.filter((q) => q.sentZ === T && q.hp > 0);
 function ftkGo(q, T) { if (insideBuilding(q)) q.w = { ...Wd.approachPoint(insideBuilding(q)) }; if (q.mode === 'chat') endChat(q); if (q.mode === 'pitch') endPitch(q); q.sleeping = false; q.skipZ = null; q.chP = null; q.sentZ = T; engage(q, T); q.why = 'Stopping the truck'; }
-function ftkKeep(T) {   /* those sent stay on it: one who broke off to help somebody, or for breath, goes back; one who is badly hurt, or told something else, is let go */
-  for (const q of ftkTeam(T)) { if (q.target === T) continue; if (!ftkFit(q) || (cmdLed(q) && cmdTold(q.cmd) && q.cmd.order !== T)) { q.sentZ = null; continue; } if (['chase', 'attack', 'recover'].includes(q.mode) && q.target && q.target.hp > 0 || q.fleeT > 0 || q.mode === 'hide') continue; ftkGo(q, T); } }
+function ftkKeep(T) {   /* those sent stay on it: one who broke off for breath, or for a raider in the way, goes back; one who is badly hurt, or told something else, is let go */
+  for (const q of ftkTeam(T)) { if (q.target === T) continue; if (!ftkFit(q) || (cmdLed(q) && cmdTold(q.cmd) && q.cmd.order !== T)) { q.sentZ = null; continue; } if (['chase', 'attack', 'recover'].includes(q.mode) && q.target && q.target.hp > 0 && q.target.target === q && dist(q.w, q.target.w) < 1.4 || q.fleeT > 0 || q.mode === 'hide') continue; ftkGo(q, T); } }
 const ftkOn = () => { const T = S.ftk; return T ? S.sv.filter((q) => q.target === T && q.hp > 0).length : 0; };
 
 /* ---- the visit ---- */
@@ -103,8 +103,8 @@ function ftkRaidTick(T) {
   if (T.leg === 'in') { if (!ftkStep(T, FTK.v, FTK.acc, true)) return; T.leg = 'stop'; T.t = 0; T.v = 0;
     C.sort((a, b) => (RK(a).steal ? 1 : 0) - (RK(b).steal ? 1 : 0)).forEach((z, i) => {   /* the fighters jump out first and draw the town's people; the Thieves run after them */ const p = ftkSide(T, i); z.ab = 0; z.w = { ...p }; z.home = { ...p }; z.mode = 'appear'; z.stateTicks = 8 + i * 26 + (RK(z).steal ? 90 : 0); z.path = null; }); return; }
   if (T.leg === 'stop') { if (tick % 20) return; const out = C.filter((z) => !z.ab), thief = out.some((z) => RK(z).steal && !z.esc && !z.leader), rest = out.filter((z) => !z.leader && !z.esc), late = !out.some((z) => z.leader) && (T.t > FTK.wait || T.t > (T.end || 1e9));   /* a leader stays to fight it out: the truck waits for him */
-    if (thief) T.end = 0; else T.end ||= T.t + FTK.last;   /* it does not wait long for the ones still fighting */
-    if (!thief || late) for (const z of late ? out : rest) if (z.mode !== 'rflee' && z.mode !== 'appear') { z.mode = 'rflee'; z.target = null; z.path = null; }   /* the haul is in, or there is nobody left to steal: everyone back to the truck */
+    if (thief) { T.end = 0; T.th = 1; } else T.end ||= T.t + FTK.last * (T.th ? 1 : 3);   /* it does not wait long for the ones still fighting */
+    if ((T.th && !thief) || late) for (const z of late ? out : rest) if (z.mode !== 'rflee' && z.mode !== 'appear') { z.mode = 'rflee'; z.target = null; z.path = null; }   /* the haul is in, or there is nobody left to steal: everyone back to the truck. A raid that never had a Thief gets its time to fight */
     if (C.some((z) => z.ab) && (late || (!out.length && T.t > 120))) { T.leg = 'go'; T.t = 0; for (const z of out) z.ftk = 0; note('important', ftkFull(T) ? 'Their truck is leaving with your things' : 'Their truck is leaving', { icon: '🛻', at: () => (S.ftk ? S.ftk.w : T.w), live: ftkLive }); } return; }
   if (T.leg === 'go') { if (T.t > FTK.go) ftkOut(T); return; }   /* the engine takes a moment to start */
   if (ftkStep(T, FTK.out, FTK.outAcc, false)) ftkAway(T); }
