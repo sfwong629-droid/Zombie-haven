@@ -3641,7 +3641,7 @@ function zai0(z) {
   if (z.mode === 'zleave') {   /* V2.37: bored zombies wander back out of the map in daylight */
     if (!z.retreat) for (const s of S.sv) if (!farOff(s.w, z.w, d.aggro * .7) && s.hp > 0 && !svDH(s.mode) && dist(s.w, z.w) < d.aggro * .7 && !insideBuilding(s)) { z.target = s; z.mode = 'zchase'; z.path = null; z.bored = 0; return; }
     if (z.lead && bnWalkOff(z, d)) return;   /* the boss night's boss is seen all the way out */
-    const r = followPath(z, z.leaveTo, d.chase * (z.retreat ? 1 : .6)); if (r !== 'moving' || dist(z.w, z.leaveTo) < .8) { z.hp = 0; z.escaped = true; if (z.boss) nemAway(z); } return;
+    const r = followPath(z, z.leaveTo, d.chase * (z.retreat ? 1 : .6)); if (r !== 'moving' && heapInside(z)) { z.mode = 'zmarch'; z.siege = true; z.retreat = false; z.path = null; z.goalT = 0; z.leaveTo = null; return; }   /* it climbed in and the wall is whole: no way out, so it fights on */ if (r !== 'moving' || dist(z.w, z.leaveTo) < .8) { z.hp = 0; z.escaped = true; if (z.boss) nemAway(z); } return;
   }
   if (z.roam) { if (isNight() || z.boss) z.roam = null; else if (roamStep(z, d)) return; }   /* 3D.310 the daytime threat: a roaming group outside the walls */
   if ((z.mode === 'zmarch' || z.mode === 'idle') && z.type !== 'boss' && tick % 30 === 0) {   // nothing to chase for a long while in daylight → leave
@@ -5449,6 +5449,7 @@ function heapOut(e) {   /* which side of a piece is outside: 1 right of or below
 const heapKey = (e, o) => `${e.s},${e.x},${e.y},${o}`;   /* o: which side of the line the heap is on, 1 right of or below it */
 function heapSide(e, w) { return (e.s === 'v' ? w.x - e.x : w.y - e.y) >= 0 ? 1 : -1; }
 function heapJoin(z) {   /* the heap a zombie that dies here falls on, or null */
+  if (z.leap && z.leap.heap) return !z.leap.p && heapList().some((h) => h.key === z.leap.heap) ? z.leap.heap : null;   /* killed on the way up: it falls back on the heap. Over the top: it lies inside (heapFell) */
   if (!heapOn() || z.mode === 'zleap' || !world.edges || !world.edges.size) return null; const x = Math.floor(z.w.x), y = Math.floor(z.w.y); let f = null, bd = 1e9;
   for (const [s, ex, ey] of [['v', x, y], ['v', x + 1, y], ['h', x, y], ['h', x, y + 1]]) { const e = Wd.edgeAt(world, s, ex, ey); if (!e || e.broken || e.open || !HEAP.need[e.type]) continue; const d = Math.abs(s === 'v' ? z.w.x - ex : z.w.y - ey); if (d < bd && heapOut(e) === heapSide(e, z.w)) { bd = d; f = { e, m: wc(e) }; } }
   if (!f) return null; const o = heapSide(f.e, z.w), key = heapKey(f.e, o), H = heapList(), own = H.find((h) => h.key === key); let best = own;
@@ -5462,6 +5463,8 @@ function heapList() {   /* every heap: { key, e, o, m, n }, looked up again when
   for (const h of by.values()) if (h.e) h.h = heapHigh(h.n);
   HEAPS.L = [...by.values()].filter((h) => h.e); return HEAPS.L;   /* a wall that is down has no heap: its bodies lie on the ground */
 }
+const heapFell = (z) => { if (z.leap && z.leap.heap && z.leap.p) z.w = { ...z.leap.b }; };
+const heapInside = (z) => { const x = Math.floor(z.w.x), y = Math.floor(z.w.y); return !!z.over && Wd.inMap(x, y) && !heapOutMap()[x * ROWS + y]; };   /* it climbed in and is still inside the wall */
 const heapHigh = (n) => (n < 4 ? 0 : Math.min(1.9, .14 * n));   /* the heap's height against the wall */
 function heapY(x, y) {   /* how high somebody stands at x, y because of a heap */
   let v = 0; for (const h of heapList()) { if (!h.h) continue; const V = h.e.s === 'v', d = (V ? x - h.e.x : y - h.e.y) * h.o, u = Math.abs(V ? y - h.m.y : x - h.m.x); if (d < 0 || d > 1.05 || u > .95) continue; v = Math.max(v, h.h * (1 - d / 1.05) * (1 - u * u / .9025)); } return v;
@@ -5481,7 +5484,7 @@ function heapStep(z) {   /* up the heap, over the top, down on its face inside a
   if (k < HEAP.up) { const t = k / HEAP.up; mix(L.a, L.t, t); z.lift = L.y0 + (L.y1 - L.y0) * t * t * (3 - 2 * t); L.p = 0; }
   else if (k < HEAP.up + HEAP.over) { const t = (k - HEAP.up) / HEAP.over; mix(L.t, L.b, t); z.lift = L.y1 * (1 - t * t); L.p = 1; }
   else { z.w.x = L.b.x; z.w.y = L.b.y; z.lift = 0; L.p = 2; L.k = (k - HEAP.up - HEAP.over) / HEAP.rise; }
-  if (z.stateTicks <= 0) { z.leap = null; z.lift = 0; z.faceB = null; z.siege = true; z.mode = 'zmarch'; z.goalT = 0; z.stateTicks = 10; z.path = null; z.prey = null; }
+  if (z.stateTicks <= 0) { z.leap = null; z.lift = 0; z.faceB = null; z.siege = true; z.over = true; z.mode = 'zmarch'; z.goalT = 0; z.stateTicks = 10; z.path = null; z.prey = null; }
 }
 const heapTile = (h) => (h.e.s === 'v' ? { x: h.o > 0 ? h.e.x : h.e.x - 1, y: h.e.y } : { x: h.e.x, y: h.o > 0 ? h.e.y : h.e.y - 1 });
 function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it, on the same side of the wall */
@@ -5489,10 +5492,11 @@ function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it,
 }
 function heapTick() {   /* four times a second */
   if (tick % 15 !== 9 || !(S.dead || []).length || S.sh && S.sh.practice) return; const on = heapOn(), H = heapList(); if (!H.length) return;
+  if (H.some((h) => h.e.open)) { for (const h of H) if (h.e.open) { HEAPS.st.delete(h.key); for (const b of h.L) { delete b.h; delete b.f; } } bodyVer++; return; }   /* a gate thrown wide knocks its heap over */
   for (const h of H) { const q = heapState(h), need = HEAP.need[h.e.type], V = h.e.s === 'v';
     if (q.fire) { if (tick >= q.fire) { q.fire = 0; q.next = tick + HEAP.gap; const gone = new Set(h.L.map((b) => b.i)); S.dead = S.dead.filter((b) => !gone.has(b.i)); bodyVer++; } continue; }
     if (h.L.some((b) => b.f)) { q.fire = tick + HEAP.burn; continue; }   /* loaded while it was burning */
-    if (!on || h.e.open) continue;
+    if (!on) continue;
     if (h.n >= need - HEAP.warn) { const t = heapTrench(h);
       if (t) { t.ch--; if (t.ch <= 0) Wd.bump(world); q.fire = tick + HEAP.burn; for (const b of h.L) b.f = 1; SFX('crackle'); note('routine', 'The Fire Trench is burning the bodies at the wall.', { at: { ...h.m }, float: '🔥', col: '#ffa040' }); continue; }
       const d = heapNight() + (isNight() ? 'n' : 'd'); if (S.heapTold !== d) { S.heapTold = d; const key = h.key; note('critical', 'Bodies piling up', { key: 'heap', icon: '⚠', at: { ...h.m }, log: 'Bodies are piling up at the wall. Soon zombies can climb over there.', live: () => heapList().some((o) => o.key === key) && heapOn() }); } }
@@ -5544,10 +5548,10 @@ const bodies = () => S.dead || (S.dead = []);
 const carts = () => S.carts || (S.carts = []);   /* loads left standing: { i, x, y, L: the bodies, by: whose, t: since when } */
 function bodyAdd(z) {   /* from simTick, for each zombie that has just died for good */
   if (z.zoo || z.human || z.type === 'raider' || z.escaped || z.burst || z.fuseT > 0 || S.cut || !z.w || z.bid != null) return;
-  const L = bodies(), b = { i: S.bodyN = (S.bodyN || 0) + 1, x: Math.round(z.w.x * 100) / 100, y: Math.round(z.w.y * 100) / 100, t: z.type, d: S.day }; if (z.mk) b.mk = z.mk; if (z.bk) b.bk = z.bk; if (z.cv) b.cv = z.cv; { const h = heapJoin(z); if (h) b.h = h; }   /* 10r-body-heap.js */   /* cv: which clothes it had on (js/render3d.js newZed) */
+  heapFell(z); const L = bodies(), b = { i: S.bodyN = (S.bodyN || 0) + 1, x: Math.round(z.w.x * 100) / 100, y: Math.round(z.w.y * 100) / 100, t: z.type, d: S.day }; if (z.mk) b.mk = z.mk; if (z.bk) b.bk = z.bk; if (z.cv) b.cv = z.cv; { const h = heapJoin(z); if (h) { b.h = h; z.inHeap = true; } }   /* 10r-body-heap.js */   /* cv: which clothes it had on (js/render3d.js newZed) */
   z.bid = b.i; L.push(b); if (L.length > CLEAN.max) L.splice(Math.max(0, L.findIndex((q) => !q.h)), 1);   /* the oldest that is not in a heap */ bodyVer++;
 }
-function bodyUp(z) { if (z.bid == null) return; S.dead = bodies().filter((b) => b.i !== z.bid); z.bid = null; bodyVer++; }   /* a Nurse got it back on its feet */
+function bodyUp(z) { if (z.bid == null) return; S.dead = bodies().filter((b) => b.i !== z.bid); z.bid = null; z.inHeap = false; bodyVer++; }   /* a Nurse got it back on its feet */
 const crewOf = () => S.sv.filter((q) => q.mode === 'clean');
 const cleanFree = (s) => S.cleanOff !== S.day && !s.cmd && !onShift(s) && !postActive(myPost(s));   /* nobody told them to: may they start, or go on */
 const onCrew = (s) => !!S.crew && !!S.crew.ids && S.crew.ids.includes(s.id);

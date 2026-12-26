@@ -33,6 +33,7 @@ function heapOut(e) {   /* which side of a piece is outside: 1 right of or below
 const heapKey = (e, o) => `${e.s},${e.x},${e.y},${o}`;   /* o: which side of the line the heap is on, 1 right of or below it */
 function heapSide(e, w) { return (e.s === 'v' ? w.x - e.x : w.y - e.y) >= 0 ? 1 : -1; }
 function heapJoin(z) {   /* the heap a zombie that dies here falls on, or null */
+  if (z.leap && z.leap.heap) return !z.leap.p && heapList().some((h) => h.key === z.leap.heap) ? z.leap.heap : null;   /* killed on the way up: it falls back on the heap. Over the top: it lies inside (heapFell) */
   if (!heapOn() || z.mode === 'zleap' || !world.edges || !world.edges.size) return null; const x = Math.floor(z.w.x), y = Math.floor(z.w.y); let f = null, bd = 1e9;
   for (const [s, ex, ey] of [['v', x, y], ['v', x + 1, y], ['h', x, y], ['h', x, y + 1]]) { const e = Wd.edgeAt(world, s, ex, ey); if (!e || e.broken || e.open || !HEAP.need[e.type]) continue; const d = Math.abs(s === 'v' ? z.w.x - ex : z.w.y - ey); if (d < bd && heapOut(e) === heapSide(e, z.w)) { bd = d; f = { e, m: wc(e) }; } }
   if (!f) return null; const o = heapSide(f.e, z.w), key = heapKey(f.e, o), H = heapList(), own = H.find((h) => h.key === key); let best = own;
@@ -46,6 +47,8 @@ function heapList() {   /* every heap: { key, e, o, m, n }, looked up again when
   for (const h of by.values()) if (h.e) h.h = heapHigh(h.n);
   HEAPS.L = [...by.values()].filter((h) => h.e); return HEAPS.L;   /* a wall that is down has no heap: its bodies lie on the ground */
 }
+const heapFell = (z) => { if (z.leap && z.leap.heap && z.leap.p) z.w = { ...z.leap.b }; };
+const heapInside = (z) => { const x = Math.floor(z.w.x), y = Math.floor(z.w.y); return !!z.over && Wd.inMap(x, y) && !heapOutMap()[x * ROWS + y]; };   /* it climbed in and is still inside the wall */
 const heapHigh = (n) => (n < 4 ? 0 : Math.min(1.9, .14 * n));   /* the heap's height against the wall */
 function heapY(x, y) {   /* how high somebody stands at x, y because of a heap */
   let v = 0; for (const h of heapList()) { if (!h.h) continue; const V = h.e.s === 'v', d = (V ? x - h.e.x : y - h.e.y) * h.o, u = Math.abs(V ? y - h.m.y : x - h.m.x); if (d < 0 || d > 1.05 || u > .95) continue; v = Math.max(v, h.h * (1 - d / 1.05) * (1 - u * u / .9025)); } return v;
@@ -65,7 +68,7 @@ function heapStep(z) {   /* up the heap, over the top, down on its face inside a
   if (k < HEAP.up) { const t = k / HEAP.up; mix(L.a, L.t, t); z.lift = L.y0 + (L.y1 - L.y0) * t * t * (3 - 2 * t); L.p = 0; }
   else if (k < HEAP.up + HEAP.over) { const t = (k - HEAP.up) / HEAP.over; mix(L.t, L.b, t); z.lift = L.y1 * (1 - t * t); L.p = 1; }
   else { z.w.x = L.b.x; z.w.y = L.b.y; z.lift = 0; L.p = 2; L.k = (k - HEAP.up - HEAP.over) / HEAP.rise; }
-  if (z.stateTicks <= 0) { z.leap = null; z.lift = 0; z.faceB = null; z.siege = true; z.mode = 'zmarch'; z.goalT = 0; z.stateTicks = 10; z.path = null; z.prey = null; }
+  if (z.stateTicks <= 0) { z.leap = null; z.lift = 0; z.faceB = null; z.siege = true; z.over = true; z.mode = 'zmarch'; z.goalT = 0; z.stateTicks = 10; z.path = null; z.prey = null; }
 }
 const heapTile = (h) => (h.e.s === 'v' ? { x: h.o > 0 ? h.e.x : h.e.x - 1, y: h.e.y } : { x: h.e.x, y: h.o > 0 ? h.e.y : h.e.y - 1 });
 function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it, on the same side of the wall */
@@ -73,10 +76,11 @@ function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it,
 }
 function heapTick() {   /* four times a second */
   if (tick % 15 !== 9 || !(S.dead || []).length || S.sh && S.sh.practice) return; const on = heapOn(), H = heapList(); if (!H.length) return;
+  if (H.some((h) => h.e.open)) { for (const h of H) if (h.e.open) { HEAPS.st.delete(h.key); for (const b of h.L) { delete b.h; delete b.f; } } bodyVer++; return; }   /* a gate thrown wide knocks its heap over */
   for (const h of H) { const q = heapState(h), need = HEAP.need[h.e.type], V = h.e.s === 'v';
     if (q.fire) { if (tick >= q.fire) { q.fire = 0; q.next = tick + HEAP.gap; const gone = new Set(h.L.map((b) => b.i)); S.dead = S.dead.filter((b) => !gone.has(b.i)); bodyVer++; } continue; }
     if (h.L.some((b) => b.f)) { q.fire = tick + HEAP.burn; continue; }   /* loaded while it was burning */
-    if (!on || h.e.open) continue;
+    if (!on) continue;
     if (h.n >= need - HEAP.warn) { const t = heapTrench(h);
       if (t) { t.ch--; if (t.ch <= 0) Wd.bump(world); q.fire = tick + HEAP.burn; for (const b of h.L) b.f = 1; SFX('crackle'); note('routine', 'The Fire Trench is burning the bodies at the wall.', { at: { ...h.m }, float: '🔥', col: '#ffa040' }); continue; }
       const d = heapNight() + (isNight() ? 'n' : 'd'); if (S.heapTold !== d) { S.heapTold = d; const key = h.key; note('critical', 'Bodies piling up', { key: 'heap', icon: '⚠', at: { ...h.m }, log: 'Bodies are piling up at the wall. Soon zombies can climb over there.', live: () => heapList().some((o) => o.key === key) && heapOn() }); } }
