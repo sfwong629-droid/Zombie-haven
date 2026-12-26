@@ -11847,7 +11847,7 @@ const trkSaved = () => trkRide().map((q) => { const g = GT.gate, o = { ...q, w: 
 const MTC = { v: .062, crawl: .3, acc: .0032, brake: .006, turn: .11, near: 3, ride: 1.6, rev: 7.5, give: 3.2, slow: 50, cap: 20, bite: 5, run: 7, mend: .3, fix: .042, walk: 1.5, lull: 480 };
 const MTW = [{ n: 16, side: 'e', kinds: ['walker', 'walker', 'walker', 'walker', 'walker', 'walker', 'walker', 'runner'], say: 'They come from the east.' },
   { n: 25, side: 'e', gap: 1, kinds: ['walker', 'walker', 'walker', 'walker', 'runner'], say: 'The fence is broken! Lead them away.' },
-  { n: 25, side: 'es', big: 1, kinds: ['walker', 'walker', 'walker', 'runner'], say: 'Last wave. A Brute won’t follow you.' }];
+  { n: 22, side: 'es', big: 1, kinds: ['walker', 'walker', 'walker', 'runner'], say: 'Last wave. A Brute won’t follow you.' }];
 const MT_TRAPS = ['spikes 25 35', 'wire 27 35', 'spikes 28 35', 'trench 30 35', 'spikes 32 35', 'trench 26 36', 'spikes 27 36', 'log 29 36', 'trench 31 36', 'spikes 33 36', 'spikes 25 37', 'trench 27 37', 'spikes 30 37', 'trench 32 37', 'mine 28 38', 'spikes 26 38', 'mine 31 38'], MT_POST = [[28.5, 33.35], [31.35, 24.6]], MT_GUN = ['crossbow', 'pistol'], MT_GAP = [32, 28];
 const mtLed = () => S.z.filter((z) => z.on && z.hp > 0);
 const mtClear = (x, y) => x > 23 && x < 34 && y > 33 && y < 40;   /* no trees over the traps */
@@ -11887,7 +11887,7 @@ function mtWaves() {
   const W = MTW[GT.wave], B = GT.box; if (GT.left > 0 || GT.big) { if (--GT.spT <= 0 && gtAlive().length < 50) { GT.spT = 400 + rnd() * 120; const side = W.side[Math.floor(rnd() * W.side.length)], c = side === 's' ? { x: B.x0 + 4 + rnd() * 9, y: ROWS - 1.4 } : { x: COLS - 1.4, y: B.y0 + 11 + rnd() * 10 }, at = () => { const w = { x: c.x + (rnd() - .5) * 3, y: c.y + (rnd() - .5) * 4 }; gtKeep(w); return [w.x, w.y]; };
       for (let i = 0; i < 9 && GT.left > 0; i++, GT.left--) mtSpawn(W.kinds[Math.floor(rnd() * W.kinds.length)], ...at()); if (GT.big && GT.left < W.n * .6) { GT.big--; mtSpawn('brute', ...at()); } } return; }
   if (gtAlive().length) return; if (GT.wave >= MTW.length - 1) { GT.ph = 'end'; GT.card = 'won'; SFX('reward'); return; }
-  GT.lull = MTC.lull; GT.fence = Math.min(GTC.fence, GT.fence + GTC.fence * .3); for (const t of trapMap().values()) t.ch = TRAP_DEFS[t.type].ch; Wd.bump(world); gtNews('Quiet for now. Traps are set again.'); SFX('chime'); }
+  GT.t.hp = Math.min(100, GT.t.hp + 35); GT.lull = MTC.lull; GT.fence = Math.min(GTC.fence, GT.fence + GTC.fence * .3); for (const t of trapMap().values()) t.ch = TRAP_DEFS[t.type].ch; Wd.bump(world); gtNews('Quiet for now. Traps are set again.'); SFX('chime'); }
 function mtGap() {   /* one length of the east fence is down, and somebody works on it from inside */
   const e = world.edges && [...world.edges.values()].find((q) => q.s === 'v' && q.x === MT_GAP[0] && q.y === MT_GAP[1] && q.type !== 'gate'); GT.gap = { e, was: e ? e.broken : false, x: MT_GAP[0], y: MT_GAP[1] + .5, fix: 0 }; if (e) { e.broken = true; Wd.bump(world); } SFX('breach');
   const s = GT.fixer; if (s) { s.w = { x: MT_GAP[0] - .75, y: MT_GAP[1] + .5 }; s.mode = 'hammer'; s.moving = false; } }
