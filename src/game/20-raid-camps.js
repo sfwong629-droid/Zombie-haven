@@ -62,8 +62,8 @@ function campSize(raid, lv) { const n = Math.max(16, Math.min(30, Math.round(12.
   const sh = { toll: [1.45, .65], quar: [1.12, .85], helix: [1, 1], hollow: [1.05, .95], foundry: [1, 1], green: [1.2, 1] }[raid] || [1, 1];
   return { iw: Math.max(16, Math.round(n * sh[0])), ih: Math.max(12, Math.round(n * sh[1])), n }; }
 const CAMP_LAND = 5;   /* 25 Dec (owner: "the landmark should be part of inside the fence"): so many rows at the back are for the faction's landmark, at the head of the street from the gate */
-function campGeom(raid, lv) { const q0 = campSize(raid, lv), { iw, n } = q0, ih = q0.ih + CAMP_LAND, x0 = 5, y0 = 7, x1 = x0 + iw + 1, y1 = y0 + ih + 1, gx = Math.floor(x0 + (iw + 1) / 2 - .5), sq = Math.floor(y0 + CAMP_LAND + (q0.ih + 1) / 2 - .5);
-  return { W: x1 + 6, H: y1 + 4, x0, y0, x1, y1, gx, sq, n, iw, ih, gate: [gx, gx + 1], land: { x: gx - 1, y: y0 + 1, w: 4, h: 4 }, east: raid === 'toll' ? [x1, sq] : null }; }
+function campGeom(raid, lv, deep) { const q0 = campSize(raid, lv), { iw, n } = q0, ih = q0.ih + CAMP_LAND, x0 = 5, y0 = 7, x1 = x0 + iw + 1, y1 = y0 + ih + 1, gx = Math.floor(x0 + (iw + 1) / 2 - .5), sq = Math.floor(y0 + CAMP_LAND + (q0.ih + 1) / 2 - .5);
+  return { W: x1 + 6, H: y1 + 4 + (deep || 0), x0, y0, x1, y1, gx, sq, n, iw, ih, gate: [gx, gx + 1], land: { x: gx - 1, y: y0 + 1, w: 4, h: 4 }, east: raid === 'toll' ? [x1, sq] : null }; }
 const CAMP_KEYS = { toll: { warehouse: ['salt', 'ledger'] }, quar: { hq3: ['proof1', 'order9'] }, helix: { hospital: ['glass', 'memo7'] }, hollow: { hq2: ['shepherd_tin'] }, foundry: { workshop: ['vat', 'shift5'] }, green: { storage: ['old_brine'] } };
 const CAMP_SPECIAL = { toll: { type: 'generator', name: 'The gate winch', icon: '⛓', fx: 'winch' }, quar: { type: 'generator', name: 'The floodlight generator', icon: '💡', fx: 'lights' }, hollow: { type: 'radio', name: 'The chapel bell', icon: '🔔', fx: 'bell' }, foundry: { type: 'pump', name: 'The steam valve', icon: '♨', fx: 'steam' } };
 /* 25 Dec (owner: "they don't have to be all square or rectangular shape"): each faction's own outline, cut out of the old rectangle. The gate, the square and the
@@ -99,7 +99,7 @@ function campTurn(H, G, dir) { if (!dir) return; G.turn = dir; const side = dir 
   { const [ax, ay] = campAt(G, G.x0, G.y0), [bx, by] = campAt(G, G.x1, G.y1); H.box = [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)]; }
   const c = campFrom(G, { x: cx, y: cy }); S.sh.cx = c.x; S.sh.cy = c.y; }
 function campBuild() {   /* lay out the camp: a fenced compound, the gate south, rows of buildings with the valuables in the middle */
-  const H = S.sh, P = CAMP_PLAN[H.raid] || CAMP_PLAN.toll, lv = H.lvl || S.lvl || 5, G = H.cg = campGeom(H.raid, lv), W = G.W, Ht = G.H, g = [], gs = 1 + Math.max(0, lv - 5) * .06;
+  const H = S.sh, P = CAMP_PLAN[H.raid] || CAMP_PLAN.toll, lv = H.lvl || S.lvl || 5, G = H.cg = campGeom(H.raid, lv, H.defend ? 5 : 0), W = G.W, Ht = G.H, g = [], gs = 1 + Math.max(0, lv - 5) * .06;
   for (let y = 0; y < Ht; y++) { g.push(new Array(W).fill('o')); } const FX0 = G.x0, FX1 = G.x1, FY0 = G.y0, F1 = G.y1;
   H.box = [FX0, FY0, FX1, F1];
   /* the outline: every tile inside it that touches the outside is wall; edge remembers which way the wall runs there and which side is out, so it can be drawn bent */
@@ -330,7 +330,7 @@ function campUnitAI(s, zs, live) {
       z.hp -= dm; z.hitT = 9; SFX(hitSfx(w)); shFx(z.w, '-' + dm, z.boss ? '#ffd56b' : z.bld ? '#ffe9b8' : '#ffffff'); if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, bow: w.kind === 'bow' });
       if (w.ranged && usesAmmo(w)) { s.ammo = (s.ammo == null ? w.mag : s.ammo) - 1; if (s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); }
       if (!H.alarm && (z.fence ? H.zs.some((q) => q.hp > 0 && !q.worker && !q.asleep && dist(q.w, z.w) < 7 * (H.night ? .6 : 1)) : z.bld ? H.zs.some((q) => q.hp > 0 && !q.asleep && dist(q.w, z.w) < ((CAMP_PLAN[H.raid] || {}).hear || 99) * (H.night ? .6 : 1) * (q.worker ? .5 : 1)) : (!z.worker || rnd() < .5))) campAlarm(z.w, z.fence ? 'A guard heard the fence going down' : z.bld ? `They heard the ${z.name} being smashed` : 'A guard shouts');
-      if (z.hp <= 0) { if (z.bld) campFall(z); else { H.kills++; if (!H.practice) { S.kills++; S.raiderKills = (S.raiderKills || 0) + 1; gainXp(s, z.boss ? 12 : 2); } } for (const q of H.units) if (q.order === z) q.order = null; } }
+      if (z.hp <= 0) { if (z.bld) campFall(z); else { H.kills++; if (!H.practice) { S.kills++; if (z.human) S.raiderKills = (S.raiderKills || 0) + 1; gainXp(s, z.boss ? 12 : 2); } } for (const q of H.units) if (q.order === z) q.order = null; } }
     s.mode = 'recover'; s.stateTicks = s.recDur = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); return; }
   if (s.mode === 'recover') { s.moving = false; if (--s.stateTicks > 0) return; s.mode = 'free'; }
   if (s.loot != null) { const b = H.blds[s.loot]; if (!b || b.looted) { s.loot = null; s.lootT = 0; } else { const near = zs.find((z) => !z.worker && dist(z.w, s.w) < 2); if (near) { s.target = near; s.mode = 'attack'; s.stateTicks = 14; return; }
@@ -340,7 +340,7 @@ function campUnitAI(s, zs, live) {
   if (s.shPost) return shHoldAI(s, zs, reach);   /* 25 Dec: sent to hold a spot */
   if (s.order && s.order.hp <= 0) s.order = null;
   const st = s.stance || 'attack', hurt = s.hp < s.max * .3;
-  if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.exit, .026, 'u'); return; }
+  if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.safe || H.exit, .026, 'u'); return; }
   let t = s.order && !s.order.bld ? s.order : null; if (!t && !s.order && H.focus && H.alarm) t = shBossUp(H);
   if (!t) { let bd = st === 'hold' ? reach + .2 : w.ranged ? Math.max(reach, 3) : 3.2; for (const z of zs) { const d0 = dist(s.w, z.w); if (!campFair(H, z, d0)) continue;   /* 3D.130 while the camp has not seen them the squad holds its fire (the riflemen used to open up on the gate guards at once, so no raid was ever quiet); it still defends itself at arm's length and attacks whoever you point at */ if (d0 < bd) { bd = d0; t = z; } } }
   if (!t && s.order && s.order.bld) t = s.order;
