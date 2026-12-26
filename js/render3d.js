@@ -2459,7 +2459,7 @@ function syncSites(dt) {
   }
   for (const [st, e] of siteMeshes) if (!seen.has(st)) { scene.remove(e.g); if (e.model) scene.remove(e.model); siteMeshes.delete(st); }
   // V3D.23 completion confetti: paper bits shoot up and flutter down, and dust rolls out from its foot
-  { const X = window.ZH_BOOMS; while (X && X.length) { const b = X.shift(); fxBoom(b.x * T, b.y * T, b.r * T * .55, b.burn); } }   /* 3D.104 explosions */
+  { const X = window.ZH_BOOMS; while (X && X.length) { const b = X.shift(); if (b.slam) fxSlam(b.x * T, b.y * T, b.r * T * .55); else fxBoom(b.x * T, b.y * T, b.r * T * .55, b.burn); } }   /* 3D.104 explosions */
   const B = window.ZH_BURSTS; while (B && B.length) { const b = B.shift(), x = b.x * T, z = b.y * T;
     for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.11, .07), new THREE.MeshBasicMaterial({ color: CONF_COL[i % CONF_COL.length], side: THREE.DoubleSide, transparent: true })); m.position.set(x, 1.2, z); scene.add(m);
       const a = Math.random() * 6.283, sp = 1.2 + Math.random() * 2.2; confetti.push({ m, v: new THREE.Vector3(Math.cos(a) * sp, 4 + Math.random() * 3, Math.sin(a) * sp), r: new THREE.Vector3(Math.random() * 9, Math.random() * 9, 0), t: 0 }); }
@@ -4484,7 +4484,7 @@ function heldPut(a, dt) {   /* after the pose of this frame: each thing goes whe
 /* fighting a fire: a bucket of water from the tub beside them, thrown at the flames; with no water in town they beat at it with a wet sack */
 function fireAct(a, s, dt) {
   const b = s.fireAt; if (!b || a.isMov() || G.S.cut) return false; const at = { x: b.x + b.w / 2, y: b.y + b.h / 2 }, wet = (G.S.water || 0) >= .1; a.md = ''; a.look = at; a.fbT = (a.fbT ?? ((s.id | 0) % 5) * .31) + dt; const t = a.fbT; setFeel(a, s, wet ? 'bucket' : 'beat', t);
-  if (wet) { const c = t % 1.6, g = held(a, 'bucket'), u = g.userData; held(a, 'tub'); u.full = c > .3 && c < .7; u.tip = .15 - .5 * bump(c, .1, .3, .4, .55) + 1.25 * bump(c, .56, .74, 1, 1.3); if (a.fbC != null && a.fbC < .68 && c >= .68) fxWater(a, at, b); a.fbC = c; }
+  if (wet) { const c = t % 1.6, g = held(a, 'bucket'), u = g.userData; if (!folk().some((q) => { const o = q !== s && q.w && q.mode === 'fightFire' && nearD(q.w, s.w) < .8 && people.get(q); return o && o.held && o.held.tub && o.held.tub.visible; })) held(a, 'tub'); u.full = c > .3 && c < .7; u.tip = .15 - .5 * bump(c, .1, .3, .4, .55) + 1.25 * bump(c, .56, .74, 1, 1.3); if (a.fbC != null && a.fbC < .68 && c >= .68) fxWater(a, at, b); a.fbC = c; }
   else { held(a, 'cloth'); const c = t % 1.05; if (a.fbC != null && a.fbC < .56 && c >= .56) fxBeat(a); a.fbC = c; }
   return true;
 }
@@ -4513,14 +4513,19 @@ function fxTorch(a, b) {   /* the torch, end over end, onto the building */
    lowers its head and runs through, throws its head back and calls, or plants its feet and fires */
 function bossTell(a, z, dt) {
   const H = G.S.sh, now = H.t, A = a.acts, tell = z.tellT ? Math.max(0, z.tellT - now) : 0, total = z.pat === 'gun' ? 70 : 55, k = 1 - tell / total, scrub = (c, t) => { if (a.name !== c) { a.play(c, true, true); a.cur.paused = true; } a.cur.time = Math.min(t, a.cur.getClip().duration - .01); a.attacking = false; };
-  if (z.pat === 'slam') { const c = A.brute_hammer ? 'brute_hammer' : 'smash', hit = A.brute_hammer ? .84 : 1.1; if (z.tellT && A[c]) { a.tell = c; scrub(c, k < .72 ? hit * .74 * up01(k, 0, .5) : hit * (.74 + .26 * (k - .72) / .28)); return true; } }   /* up quickly, held there, then down */
+  if (z.pat === 'slam') { const c = A.brute_hammer ? 'brute_hammer' : 'smash', hit = A.brute_hammer ? .66 : 1.1, up = A.brute_hammer ? .48 : .8; if (z.tellT && A[c]) { a.tell = c; scrub(c, k < .8 ? up * up01(k, 0, .45) + .02 * Math.sin(k * 60) * up01(k, .4, .5) : up + (hit - up) * (k - .8) / .2); return true; } }   /* up quickly, held there, then down */
   else if (z.pat === 'summon' && A.scream) { if (z.tellT) { a.tell = 'scream'; scrub('scream', a.acts.scream.getClip().duration * .62 * k); return true; } }
   else if (z.pat === 'charge') { const run = z.chargeT > now; if (z.tellT || run) { a.attacking = false; if (z.tellT) { a.play('idle'); setFeel(a, z, 'paw', k * total / 60); } else { a.play(A[a.src.runClip] ? a.src.runClip : A.zombie_run ? 'zombie_run' : 'run'); a.rmT = (a.rmT || 0) + dt; setFeel(a, z, 'ram', a.rmT); fxDust(a, dt); } a.tell = 'charge'; return true; } }
   else if (z.pat === 'gun') { const fire = z.burst > 0; if (z.tellT || fire) { const own = !!A.gatling_fire; a.tell = own ? 'gatling_fire' : 'gun'; a.attacking = false;
-      if (own) scrub('gatling_fire', fire ? 1.15 + (now - z.burstT) / 60 : 1.15 * k); else { a.brT = fire ? 2 : k * total / 60; setFeel(a, z, 'brace', a.brT); if (fire && a.brN !== z.burst) { a.brN = z.burst; a.play('gun_fire', true, true); } else if (!fire) a.play('gun_hold_idle'); } return true; } }
+      if (own) { scrub('gatling_fire', fire ? 1.15 + (now - z.burstT) / 60 : 1.15 * k); if (fire) fxBarrels(a, dt); } else { a.brT = fire ? 2 : k * total / 60; setFeel(a, z, 'brace', a.brT); if (fire && a.brN !== z.burst) { a.brN = z.burst; a.play('gun_fire', true, true); } else if (!fire) a.play('gun_hold_idle'); } return true; } }
   if (a.tell) { const c = a.tell; if (a.fe) a.fe = null; a.brN = null; if (c !== 'charge' && c !== 'gun' && a.name === c && a.cur && z.mode !== 'zattack' && z.moving === false) { a.cur.paused = false; if (a.cur.time < a.cur.getClip().duration - .03) return true; } if (a.cur) a.cur.paused = false; a.tell = null; }
   return false;
 }
+function bossMuzzle(w) {   /* where a stronghold boss's gun ends, for a shot that starts at w (a figure half as big again as the rest) */
+  const H = G.S.sh; if (!H) return null; const z = H.zs.find((q) => q.pat === 'gun' && q.boss && q.w && nearD(q.w, w) < .05), a = z && zeds.get(z); return a && a.tell ? muzzleOf(a) : null;
+}
+function muzzleOf(a) { const own = !!a.acts.gatling_fire; let h = null; a.o.traverse((n) => { if (n.isBone && n.name === (own ? 'handL' : 'handR')) h = n; }); if (!h) return null; const p = h.getWorldPosition(new THREE.Vector3()), k = (own ? .16 : .3) * a.o.scale.x; p.x += Math.sin(a.yaw) * k; p.z += Math.cos(a.yaw) * k; return p; }
+function fxBarrels(a, dt) { if (Math.random() > dt * 26) return; const p = muzzleOf(a); if (!p || !fxSees(p.x, p.z)) return; fxAdd({ x: p.x, y: p.y, z: p.z, c: FXC.burst, w: fr(.3, .5), w1: fr(.45, .7), life: .07, col: [1, .86, .45], a: .95, add: .6, over: 1 }); fxAdd({ x: p.x, y: p.y, z: p.z, vx: fr(-1, 1), vy: fr(1.4, 2.4), vz: fr(-1, 1), g: 9, c: FXC.chip, w: .07, as: .6, life: .45, col: [.86, .68, .3], vr: fr(-14, 14) }); }   /* the barrels flicker and brass flies between the shots that count */
 function fxDust(a, dt) { if (Math.random() > dt * 22) return; const x = a.o.position.x, z = a.o.position.z; if (fxSees(x, z)) fxAdd({ x: x + fr(-.2, .2), y: a.o.position.y + .1, z: z + fr(-.2, .2), vx: fr(-.4, .4), vy: fr(.2, .6), vz: fr(-.4, .4), dr: 1.6, c: Math.random() * 2 | 0, w: .25, w1: fr(.6, .95), life: fr(.5, .8), col: [.74, .69, .62], a: .55, inn: .1, out: .25 }); }
 /* somebody down and bleeding (owner, 26 Dec: "Do all of them"): breathing, a hand on the wound, the head up now and then; an arm out to whoever comes for them. Less and less as the time runs out */
 function downAct(a, s, dt) {
@@ -5961,7 +5966,7 @@ function syncShots(dt) {
   for (const sh of G.shots || []) {
     if (shotSeen.has(sh)) continue; shotSeen.add(sh);
     const a = shotPt(sh.a, .74 + (sh.up ? OP_DECK : 0) + (sh.h || 0)), b = shotPt(sh.b, .62), dir = b.clone().sub(a); dir.y = 0; const len = dir.length(); if (len < .05) continue; dir.normalize();
-    a.addScaledVector(dir, .32);   // from the weapon, not the chest
+    { const m = bossMuzzle(sh.a); if (m) a.copy(m).addScaledVector(dir, .1); else a.addScaledVector(dir, .32); }   // from the weapon, not the chest
     if (sh.bow) { const o = arrowProto.clone(); o.scale.setScalar(1.5); o.position.copy(a); scene.add(o); flights.push({ o, a, b, t: 0, dur: Math.max(.22, a.distanceTo(b) / 13), arc: Math.min(.6, a.distanceTo(b) * .07) }); }
     else fxGun(a, b, dir);
   }
@@ -6051,6 +6056,12 @@ function fxBoom(x, z, R, burn) {
     for (let i = 0; i < 14; i++) { const a = fr(0, 6.28), v = R * fr(.8, 2); fxAdd({ x, y: y + .2, z, vx: Math.cos(a) * v, vy: fr(3.5, 7), vz: Math.sin(a) * v, g: 13, c: FXC.chunk, w: fr(.09, .26), life: fr(.7, 1.1), col: i % 3 ? DIRT_C : [.3, .28, .27], vr: fr(-9, 9), out: .85, floor: y }); }
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + fr(-.2, .2); fxAdd({ x: x + Math.cos(a) * R * .4, y: y + .12, z: z + Math.sin(a) * R * .4, vx: Math.cos(a) * R * fr(1.6, 2.4), vy: .25, vz: Math.sin(a) * R * fr(1.6, 2.4), dr: 3.4, c: i % 2, w: R * .3, w1: R * .8, life: fr(.6, 1), col: [.76, .66, .5], a: .34, inn: .3, out: .35, soft: .5 }); } }
   for (let i = 0; i < (burn ? 6 : 16); i++) { const a = fr(0, 6.28), v = R * fr(1.6, 3.6); fxAdd({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * v, vy: fr(2, 5.5), vz: Math.sin(a) * v, g: 9, c: FXC.streak, w: fr(.3, .55), as: .16, life: fr(.3, .6), col: [1, .78, .36], add: .8, st: 1 }); }
+}
+function fxSlam(x, z, R) {   /* a boss's fists on the ground: cracks, a ring of dust running outwards and bits of floor; no fire, so the blow itself stays in sight */
+  const y = groundH(x, z); if (!fxSees(x, z, 8)) return;
+  fxAdd({ x, y: y + .03, z, flat: 1, c: FXC.scorch, w: R * 1.5, life: 14, col: [.2, .18, .16], a: .5, inn: .003, out: .6 });
+  for (let i = 0; i < 22; i++) { const a = i / 22 * 6.283 + fr(-.12, .12), c = Math.cos(a), n = Math.sin(a), v = R * fr(2.6, 3.4); fxAdd({ x: x + c * R * .3, y: y + .14, z: z + n * R * .3, vx: c * v, vy: fr(.15, .5), vz: n * v, dr: 3.2, c: i % 2, w: R * .22, w1: R * fr(.45, .65), life: fr(.55, .85), col: [.8, .74, .64], a: .72, inn: .04, out: .35, vr: fr(-.5, .5), soft: .4 }); }
+  for (let i = 0; i < 16; i++) { const a = fr(0, 6.28), v = R * fr(.7, 1.7); fxAdd({ x: x + Math.cos(a) * .3, y: y + .15, z: z + Math.sin(a) * .3, vx: Math.cos(a) * v, vy: fr(2.4, 5), vz: Math.sin(a) * v, g: 13, c: FXC.chunk, w: fr(.08, .2), life: fr(.6, .95), col: i % 3 ? [.52, .48, .43] : [.34, .32, .31], vr: fr(-9, 9), out: .85, floor: y }); }
 }
 function fxRot(tx, ty) {   /* the Rotbomb: a wet burst of rot and gas */
   const x = tx * T, z = ty * T, y = groundH(x, z), R = 1.9 * T * .5; if (!fxSees(x, z, 6)) return; const p = fxNear(new THREE.Vector3(x, y + .55, z), .8);
