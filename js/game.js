@@ -7,7 +7,7 @@ if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'session
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.710', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.711', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -10817,11 +10817,11 @@ function expBlock(s) {   // why a survivor can't go on an expedition (null = fre
 }
 const expEligible = (s) => s.hp > 0 && s.hp >= s.max * .6 && s.hunger < 75 && s.thirst < 75 && !s.rescuing && !s.carrying && ['free', 'wait', 'postCombat', 'work', 'goWork', 'walk', 'goFacility', 'useFacility', 'clean'].includes(s.mode);
 const expFit = (s) => (s.hp / s.max) * (1 - Math.max(s.hunger, s.thirst) / 200) * (1 + .1 * (s.l || 1));
+const expKey = (q) => world.buildings.some((b) => b.staff === q && DEFS[b.type] && (DEFS[b.type].fam === 'water' || DEFS[b.type].fam === 'farm')) || (expKind(q) === 'medic' && S.sv.filter((v) => expKind(v) === 'medic' && v.hp > 0).length < 2);   /* keeps the town fed or watered, or is its only medic */
 function expAutoSquad(size = 3) {   // a balanced squad of healthy, fed, idle people: one guard, one medic, one scavenger, then the fittest
   /* 3D.618 (fresh-player check: the squad picked for you took the only farmer and the only medic): people who keep the town fed and watered, and an only medic, go last */
-  const key = (q) => world.buildings.some((b) => b.staff === q && DEFS[b.type] && (DEFS[b.type].fam === 'water' || DEFS[b.type].fam === 'farm')) || (expKind(q) === 'medic' && S.sv.filter((v) => expKind(v) === 'medic' && v.hp > 0).length < 2);
-  const pool = S.sv.filter(expEligible).sort((a, b) => expFit(b) * (key(b) ? .4 : 1) - expFit(a) * (key(a) ? .4 : 1)), out = [], limit = Math.max(0, Math.min(EXP_MAX_SQUAD, size, S.sv.length - EXP_HOME_MIN));
-  for (const k of ['guard', 'medic', 'scav']) { const c = pool.find((q) => expKind(q) === k && !out.includes(q) && !key(q)); if (c && out.length < limit) out.push(c); }
+  const pool = S.sv.filter(expEligible).sort((a, b) => expFit(b) * (expKey(b) ? .4 : 1) - expFit(a) * (expKey(a) ? .4 : 1)), out = [], limit = Math.max(0, Math.min(EXP_MAX_SQUAD, size, S.sv.length - EXP_HOME_MIN));
+  for (const k of ['guard', 'medic', 'scav']) { const c = pool.find((q) => expKind(q) === k && !out.includes(q) && !expKey(q)); if (c && out.length < limit) out.push(c); }
   for (const q of pool) if (out.length < limit && !out.includes(q)) out.push(q);
   return out;
 }
@@ -14467,7 +14467,7 @@ function expPreWhy(ids) {   /* 3D.30: say up front why the squad can't leave, in
   if (S.sv.length - ids.length < EXP_HOME_MIN) return `Keep at least ${EXP_HOME_MIN} survivors at home`;
   return '';
 }
-function expMsg(t) { expMsg.t = t; expMsg.at = performance.now(); const e = $('expWhy'); if (!e) { say(t); return; } e.textContent = t; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
+function expMsg(t) { expMsg.t = t; expMsg.at = performance.now(); const e = $('expWhy'); if (!e) { say(t); return; } e.textContent = t; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); if ($('sqAll')) { e.classList.remove('good'); setTimeout(sqLine, 5050); } }
 /* 3D.362 (owner, 24 Nov, W249 "go next"; the valley map settled in W245 and W247: look C street map, no counts of the dead, few numbers, a
    faction's mood as faces on its card; W270 less reading). Step 1 of 4: Explore opens on a map of the valley in place of the trip list. Every
    place the game knows is a pin where 15-STRONGHOLDS.md 10.10 puts it, coloured by its state (a lead, locked, a stronghold, secured, a season's
@@ -14602,13 +14602,14 @@ function showValley() {
   { const l = $('vmLeads'); if (l && !nL) l.onclick = () => say('No leads yet. New places to search come in the morning and the afternoon, by scouts and the radio.', true); if (l && nL) l.onclick = () => { const ids = (S.leads || []).map((q) => q.dest).filter((q) => VM_P[q]), i = ids.indexOf(vmCard); vmCard = ids[(i + 1) % ids.length] || null; showValley(); }; }
   for (const id of ['vmSquad', 'vmTrip']) { const b = $(id); if (b) b.onclick = () => { expSel.tripView = true; showExpedition(); }; }
   { const l = $('vmLast'); if (l) l.onclick = () => say(`Last trip: ${EXP_DEFS[S.lastTrip.dest].name}${S.lastTrip.lost.length ? ' · lost ' + S.lastTrip.lost.join(', ') : ''}`, true); }
-  { const g = $('vmGo'); if (g) g.onclick = () => { const id = vmCard, P = VM_P[id]; if (P[3]) expSel.force = id; else { const ld = (S.leads || []).find((l) => l.dest === id); if (ld) expSel.lead = ld.id; } expSel.plan = true; expSel.ids = null; showExpedition(); }; }
+  { const g = $('vmGo'); if (g) g.onclick = () => { const id = vmCard, P = VM_P[id]; if (P[3]) expSel.force = id; else { const ld = (S.leads || []).find((l) => l.dest === id); if (ld) expSel.lead = ld.id; } expSel.plan = true; expSel.ids = null; expMsg.t = ''; showExpedition(); }; }
 }
 function vmSee() {   /* the card stays at the foot of the sheet however tall the map is (a laptop's sheet shows part of it); the tapped place moves up from behind it */
   const ib = $('ib'), c = ib.querySelector('.vmCard'), p = ib.querySelector('.vmPin.sel'); if (!c || !p) return; const d = p.getBoundingClientRect().bottom + 10 - c.getBoundingClientRect().top; if (d > 0) ib.scrollTop += d;
   const up = ib.getBoundingClientRect().top + 4 - c.getBoundingClientRect().top; if (up > 0) ib.scrollTop -= up;   /* a phone on its side: the card fills the sheet; its name and X stay in view */
 }
 function showExplore() { expSel.plan = false; expSel.force = null; expSel.tripView = false; showExpedition(); }   /* the Explore button and the trip chip: the map first */
+const expGoHrs = () => Math.max(1, Math.round(EXP_HOURS[expSel.risk] * (1 + EXP_HOME) * (expSel.veh && vehReady(expSel.veh) ? VEH[expSel.veh].speed : 1)));   /* there and back, in the vehicle picked */
 function showExpedition() {
   endBuildMode(true); closeP(); expOpen = true; $('it').textContent = 'Explore'; const t = S.trip;
   if (phoneOn() && !(t && expSel.tripView) && !expSel.plan && !expSel.force) { if (!t) expSel.tripView = false; return showValley(); }   /* 3D.364: the map comes first even with a squad out; a tap on the squad opens the trip */
@@ -14631,21 +14632,23 @@ function showExpedition() {
     }
     if (!EXP_DEFS[expSel.dest] || expLocked(expSel.dest)) expSel.dest = 'houses';
     const d = EXP_DEFS[expSel.dest]; if (!d.risks.includes(expSel.risk)) expSel.risk = d.risks[0];
-    let ids = (expSel.ids || []).filter((id) => S.sv.some((q) => q.id === id && expEligible(q))); if (!ids.length) ids = expAutoSquad().map((q) => q.id); ids = ids.slice(0, expMax());   /* 24 Dec bug hunt: a raid's squad of 8 stayed picked for a trip of 4 */ expSel.ids = ids;
+    let ids = (expSel.ids || []).filter((id) => S.sv.some((q) => q.id === id && expEligible(q))); if (!ids.length && !(phoneOn() && expSel.ids && !(expSel.ids || []).length)) ids = phoneOn() ? sqPick(expSel.dest) : expAutoSquad().map((q) => q.id); ids = ids.slice(0, expMax());   /* 24 Dec bug hunt: a raid's squad of 8 stayed picked for a trip of 4 */ expSel.ids = ids;
     const members = ids.map((id) => S.sv.find((q) => q.id === id)).filter(Boolean), pv = expPreview(expSel.dest, expSel.risk, members), rk = EXP_RISK[expSel.risk];
     const ready = S.sv.filter(expEligible);
     const where = (`<div class="sm">Leads</div><div class="lst">${(S.leads || []).map((l) => { const v = EXP_DEFS[l.dest], on = l.id === expSel.lead; return `<div class="card" data-lead="${l.id}" style="${on ? 'border-color:var(--gold)' : ''}"><span style="font-size:28px">${v.icon}</span><div class="sp"><b>${v.name}</b> <span class="sm">${EXP_RISK[l.risk].label} risk · ${expHrs(l.risk)} h trip</span><div class="sm">${l.prize && l.prize.again ? 'Still there: ' + esc(pzName(l.prize)) : esc(l.text)} · gone in ${Math.max(1, Math.round(l.untilH - nowH()))} h</div></div>${on ? '<b>✔</b>' : ''}</div>`; }).join('')}</div>`);
     const lootTxt = Object.entries(d.loot || {}).map(([r, [a0, a1]]) => `${(RES_ICON[r] || RES_NAME[r] || r)} ${Math.round(a0 * EXP_STAGES * pv.mult)}–${Math.round(a1 * EXP_STAGES * pv.mult)}`).join('  ');   /* 3D.41: a rough total for the whole trip */
     const pl = expSel.force ? null : (S.leads || []).find((l) => l.id === expSel.lead), prz = pl && pl.dest === expSel.dest && pl.prize && pl.prize.again ? pl.prize : null;   /* 25 Dec (owner: "Don't put prize on the map"): the squad finds out when they stand in front of it; one they saw and left is known */
-    $('ib').innerHTML = (`<div class="card expTop">${prz ? pzRow(prz, 'big') : ''}<div class="etRow"><span class="etN"><b>${ids.length}/${expMax()}</b><small>squad</small></span><button class="act go" id="expGo">${(SH_DEFS[expSel.dest]) ? 'Enter the stronghold' : `Send squad · ${Math.max(1, Math.round(EXP_HOURS[expSel.risk] * (1 + EXP_HOME) * (expSel.veh && vehReady(expSel.veh) ? VEH[expSel.veh].speed : 1)))} h`}</button></div>${vehCard()}${EXP_DEFS[expSel.dest].raid ? `<div class="etLine sm">Their camp: pick which buildings to bring down and what to loot. Gear, ammo and the leader are in the middle. Get out through the gate with what you took.</div>` : ''}${(SH_DEFS[expSel.dest]) ? (() => { const pw = shPower(members), pf = shPower(members, true), rc = shRecNow(expSel.dest); return `<div class="etLine"><span class="etK">Power</span> <b style="color:${pw >= rc ? 'var(--good)' : pw >= rc * .85 ? '#c98a1e' : 'var(--bad)'}">${pw}</b> / ${rc} recommended${pf > pw ? ` <small>(${pf} at full health)</small>` : ''} · you watch the fight and give the calls</div>` + shVisitLine(expSel.dest) + shCardLine(expSel.dest); })() : ''}<div class="etLine"><span class="etK">Cost</span> 🥕${pv.need} 💧${pv.need}${pv.short ? ' <span style="color:var(--bad)">(short: riskier)</span>' : ''}</div><div class="etLine"><span class="etK">${prz ? 'Also' : 'Loot'}</span> ${lootTxt || '×' + pv.mult.toFixed(1)}</div>${(SH_DEFS[expSel.dest]) ? '' : tripCheck(expSel.dest, expSel.risk, members, pv)}${ready.length ? '' : '<div class="sm">Nobody is healthy and free right now.</div>'}<div id="expWhy" class="expWhy">${expPreWhy(ids)}</div></div>`
+    if (phoneOn()) { $('it').textContent = 'Squad'; $('ib').innerHTML = sqHtml(d, expSel.dest, ids, members, pv, lootTxt, prz); sqWire(expSel.dest, ids); }
+    else $('ib').innerHTML = (`<div class="card expTop">${prz ? pzRow(prz, 'big') : ''}<div class="etRow"><span class="etN"><b>${ids.length}/${expMax()}</b><small>squad</small></span><button class="act go" id="expGo">${(SH_DEFS[expSel.dest]) ? 'Enter the stronghold' : `Send squad · ${expGoHrs()} h`}</button></div>${vehCard()}${EXP_DEFS[expSel.dest].raid ? `<div class="etLine sm">Their camp: pick which buildings to bring down and what to loot. Gear, ammo and the leader are in the middle. Get out through the gate with what you took.</div>` : ''}${(SH_DEFS[expSel.dest]) ? (() => { const pw = shPower(members), pf = shPower(members, true), rc = shRecNow(expSel.dest); return `<div class="etLine"><span class="etK">Power</span> <b style="color:${pw >= rc ? 'var(--good)' : pw >= rc * .85 ? '#c98a1e' : 'var(--bad)'}">${pw}</b> / ${rc} recommended${pf > pw ? ` <small>(${pf} at full health)</small>` : ''} · you watch the fight and give the calls</div>` + shVisitLine(expSel.dest) + shCardLine(expSel.dest); })() : ''}<div class="etLine"><span class="etK">Cost</span> 🥕${pv.need} 💧${pv.need}${pv.short ? ' <span style="color:var(--bad)">(short: riskier)</span>' : ''}</div><div class="etLine"><span class="etK">${prz ? 'Also' : 'Loot'}</span> ${lootTxt || '×' + pv.mult.toFixed(1)}</div>${(SH_DEFS[expSel.dest]) ? '' : tripCheck(expSel.dest, expSel.risk, members, pv)}${ready.length ? '' : '<div class="sm">Nobody is healthy and free right now.</div>'}<div id="expWhy" class="expWhy">${expPreWhy(ids)}</div></div>`
       + where + `<div class="sm">Squad (1–${expMax()}, ${EXP_HOME_MIN} stay home)</div>${pfBar()}<div class="lst">${pfList(S.sv.slice()).map((q) => { const on = ids.includes(q.id), ok = expEligible(q); return `<div class="card" data-s="${q.id}" style="${on ? 'border-color:var(--good)' : ''}${ok || on ? '' : ';opacity:.45'}">${portrait(q)}<div class="sp">${esc(q.name)} ${traitIcon(q)} <span class="sm">${q.job} Lv.${q.l}</span><div class="sm">${ok ? 'Ready' : expBlock(q) || 'Busy'}</div></div>${on ? '<b style="color:var(--good)">✔</b>' : ''}</div>`; }).join('')}</div>`);
     { const D = $('ib').querySelector('.tripChk'); if (D) D.ontoggle = () => { expSel.chk = D.open; }; }
     $('ib').querySelectorAll('[data-lead]').forEach((b) => { b.onclick = () => { expSel.lead = b.dataset.lead; if (expSel.force) { expSel.force = null; expSel.plan = true; }   /* 24 Dec bug hunt: a raid planned before kept the squad's course */ showExpedition(); }; }); pfWire($('ib'), showExpedition);
     $('ib').querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { if (expLocked(b.dataset.d)) { say(expLocked(b.dataset.d)); return; } expSel.dest = b.dataset.d; showExpedition(); }; });
     $('ib').querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { expSel.risk = b.dataset.r; showExpedition(); }; });
-    $('ib').querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const id = +b.dataset.s, q = S.sv.find((x) => x.id === id); if (ids.includes(id)) expSel.ids = ids.filter((x) => x !== id); else if (q && expEligible(q) && ids.length < expMax()) expSel.ids = [...ids, id]; else expMsg(q && !expEligible(q) ? `${q.name} can’t go: ${expBlock(q) || 'busy right now'}` : ids.length >= expMax() ? `A squad is at most ${expMax()}` :   /* 3D.473 bug B38: quoted the ordinary trip's 4 for a raid of 6 */ 'That survivor can’t go right now'); showExpedition(); }; });
-    $('ib').querySelectorAll('[data-goal]').forEach((b) => { b.onclick = () => { expSel.goal = b.dataset.goal; showExpedition(); }; }); $('ib').querySelectorAll('[data-veh]').forEach((b) => { b.onclick = () => { expSel.veh = b.dataset.veh || null; showExpedition(); }; }); $('ib').querySelectorAll('[data-vbuild]').forEach((b) => { b.onclick = () => { vehBuildCart(); showExpedition(); }; }); $('ib').querySelectorAll('[data-vfix]').forEach((b) => { b.onclick = () => { vehRepair(b.dataset.vfix); showExpedition(); }; });   /* 3D.109 */
-    $('expGo').onclick = () => { if (!expSel.force && !(S.leads || []).some((l) => l.id === expSel.lead)) { showExpedition(); say('That lead has gone cold.'); return; }   /* it ran out while the planner was open */ { const g = $('expGo'), w = tripWarn(expSel.dest, members, pv); if (w && (g.dataset.sure !== w || performance.now() < g.sureAt)) { if (g.dataset.sure !== w) g.sureAt = performance.now() + 800;   /* the second half of a double tap is no answer */ g.dataset.sure = w; g.textContent = w + ' · send anyway?'; g.style.background = '#E5483A'; g.style.color = '#fff'; return; } } const r = startExpedition(expSel.dest, expSel.risk, expSel.ids); if (!r.ok) { expMsg(r.why); return; } if (!expSel.force) { S.leads = (S.leads || []).filter((l) => l.id !== expSel.lead); saveGame(); } closeP(); expSel.ids = null; expSel.force = null; expSel.plan = false; if (lesExp()) lesPlaced(); };
+    $('ib').querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { const id = +b.dataset.s, q = S.sv.find((x) => x.id === id); if (ids.includes(id)) expSel.ids = ids.filter((x) => x !== id); else if (q && expEligible(q) && ids.length < expMax()) expSel.ids = [...ids, id]; else expMsg(q && !expEligible(q) ? `${q.name} can’t go: ${expBlock(q) || 'busy right now'}` : ids.length >= expMax() ? `A squad is at most ${expMax()}` :   /* 3D.473 bug B38: quoted the ordinary trip's 4 for a raid of 6 */ 'That survivor can’t go right now'); if (expSel.ids !== ids) expMsg.t = ''; if (phoneOn()) sqAgain(expSel.ids !== ids); else showExpedition(); }; });
+    const redo = () => (phoneOn() ? sqAgain(true) : showExpedition());
+    $('ib').querySelectorAll('[data-goal]').forEach((b) => { b.onclick = () => { expSel.goal = b.dataset.goal; showExpedition(); }; }); $('ib').querySelectorAll('[data-veh]').forEach((b) => { b.onclick = () => { expSel.veh = b.dataset.veh || null; redo(); }; }); $('ib').querySelectorAll('[data-vbuild]').forEach((b) => { b.onclick = () => { vehBuildCart(); redo(); }; }); $('ib').querySelectorAll('[data-vfix]').forEach((b) => { b.onclick = () => { vehRepair(b.dataset.vfix); redo(); }; });   /* 3D.109 */
+    $('expGo').onclick = () => { if (!expSel.force && !(S.leads || []).some((l) => l.id === expSel.lead)) { showExpedition(); say('That lead has gone cold.'); return; }   /* it ran out while the planner was open */ { const g = $('expGo'), w = tripWarn(expSel.dest, members, pv); if (w && (g.dataset.sure !== w || performance.now() < g.sureAt)) { if (g.dataset.sure !== w) g.sureAt = performance.now() + 800;   /* the second half of a double tap is no answer */ g.dataset.sure = w; g.textContent = w + ' · send anyway?'; g.style.background = '#E5483A'; g.style.color = '#fff'; return; } } const was = S.shOrder; if (phoneOn() && SH_DEFS[expSel.dest] && expSel.ids.length) sqTeams(expSel.ids); const r = startExpedition(expSel.dest, expSel.risk, expSel.ids); if (!r.ok) { S.shOrder = was; expMsg(r.why); return; } if (!expSel.force) { S.leads = (S.leads || []).filter((l) => l.id !== expSel.lead); saveGame(); } closeP(); expSel.ids = null; expSel.force = null; expSel.plan = false; if (lesExp()) lesPlaced(); };
   }
   showPanel();
   if (phoneOn()) { panelBack = () => { expSel.plan = false; expSel.force = null; expSel.tripView = false; showValley(); }; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'Map'; }   /* the planner and the trip go back to the map */   /* 3D.362: the planner goes back to the map */
@@ -14658,6 +14661,88 @@ function medTier() { const m = medSite(); return m ? m.type : 'none'; }
 function bleedMax() { return Math.round(BLEED_TICKS[medTier()] * DF().bleed * ((window.ZH_BAL || {}).bleed || 1.5)   /* balance study (Nov 8): every long-run death was a bleed-out; the downed hold on 50% longer */ * (medTier() === 'hospital' && anyPowered('hospital') ? 1.4 : 1)); }   /* 3D.77: surgery: a powered Hospital gives the dying 40% longer */
 function careTicks(b) { if (b !== undefined && (!b || isCamp(b))) return Math.round(CARE_TICKS.medic * 1.5);   /* 3D.46 camp care: half again as long as a Medical Tent */
   const t = b ? b.type : medTier(), m = b || medSite(), st = m && isWorking(m) ? Math.max(.6, 1 - (stat(m.staff, 'int') - 5) * .03) : 1; return Math.round((CARE_TICKS[t] || CARE_TICKS.medic) * st * (m ? 1 - combos(m).care : 1) * (m && m.unpaid ? 1.4 : 1) * (m && !(isWorking(m) && m.staff && m.staff.job === 'Medic') ? 1.3 : 1) * (m && isWorking(m) && gearFx(m.staff, 'medic') ? .8 : 1)); }   /* 3D.69: care without a Medic on staff is 1.3x slower (was 1.6x in 3D.67: made the Medic too essential) */
+/* ---------------- 26 Dec: the squad screen (Sik Fai, on the card "Pick a squad screen to build": "A: faces in a row") ----------------
+   Phone look only; the Glass look keeps the old list. The squad as faces, a sign for what each one does, what is missing, Pick for me, and up to three saved squads.
+   A role is what the game really does with them: a Medic patches people up, a Scavenger opens locks faster and counts for a trip's loot, a Guard or a Police Officer
+   fights with what they hold, and a Worker (shown by their job) hits half as hard (TUNE.nfDmg). A Scavenger hits as hard as a fighter, so one with a gun or a bow counts as a shooter too.
+   Pick for me goes by the place. In about 350 test fights (project files: squad-makeup-dec26) one of each kind was the worst squad in a stronghold and fronts with
+   shooters among the best, so a fight gets those two in equal parts and a medic as the fifth (the town's only one too: the picture Sik Fai chose has them in it); a supply trip gets one of each kind (each kind adds to the loot: expPreview). */
+const SQ_ROLE = { Front: ['shield', '#8fc7ff'], Shooter: ['target', '#ffb36b'], Medic: ['medic', '#ff9d9d'], Scout: ['search', '#a8e08a'], Worker: ['worker', '#c9cdd2'] }, SQ_MAX = 3;
+const sqRole = (s) => (s.job === 'Medic' ? 'Medic' : s.job === 'Scavenger' ? 'Scout' : !['Guard', 'Police Officer'].includes(s.job) ? 'Worker' : weaponOf(s).ranged ? 'Shooter' : 'Front');
+const sqFight = (dest) => !!SH_DEFS[dest];
+const sqShoots = (s) => isFighter(s) && !!weaponOf(s).ranged, sqWant = (cap) => Math.max(1, Math.floor((cap - (cap >= 5 ? 1 : 0)) / 2));   /* shooters a fight wants */
+const sqKeep = (ids) => { const last = (S.shOrder || []).slice(0, ids.length); return ids.length && ids.every((id) => last.includes(id)) ? last : ids; };   /* the same people keep the teams they last fought in */
+function sqPick(dest) {   /* the ids, in the order of the teams: a front and a shooter in each pair */
+  if (!sqFight(dest)) return expAutoSquad().map((q) => q.id);
+  const lim = Math.max(0, Math.min(expMax(), S.sv.length - EXP_HOME_MIN)), by = {}; for (const q of S.sv.filter((s) => expEligible(s) && (s.job === 'Medic' || !expKey(s))).sort((a, b) => shPower([b]) - shPower([a]))) (by[sqRole(q)] ||= []).push(q);
+  const F = by.Front || [], bow = (by.Scout || []).filter(sqShoots), H = (by.Shooter || []).concat(bow), med = lim >= 5 && by.Medic ? 1 : 0, n = lim - med; let h = Math.min(H.length, Math.ceil(n / 2)); const f = Math.min(F.length, n - h); h = Math.min(H.length, n - f);
+  const out = []; for (let i = 0; i < Math.max(f, h); i++) { if (i < f) out.push(F[i]); if (i < h) out.push(H[i]); }
+  for (const q of (by.Scout || [])) if (out.length < n && !out.includes(q)) out.push(q);
+  for (const q of (by.Medic || [])) if (out.length < lim && (med || !expKey(q))) out.push(q);   /* a squad of four leaves an only medic at home */
+  if (out.length < 3) for (const q of expAutoSquad()) if (out.length < Math.min(3, lim) && !out.includes(q)) out.push(q);   /* a small town: whoever can, as before */
+  return sqKeep(out.map((q) => q.id));
+}
+function sqNeed(dest, ms) {   /* [words, all well]: only what somebody at home could fill (two always stay there), and what a fight cannot do without */
+  if (!ms.length) return ['', false]; const n = (k) => ms.filter((q) => sqRole(q) === k).length, free = S.sv.filter((q) => !ms.includes(q) && expEligible(q) && !expKey(q)), home = (k) => free.some((q) => sqRole(q) === k);
+  if (sqFight(dest)) { const cap = expMax(), h = ms.filter(sqShoots).length, w = sqWant(cap), room = Math.min(cap - ms.length, S.sv.length - EXP_HOME_MIN - ms.length), arms = free.filter(isFighter).length, more = S.sv.length - EXP_HOME_MIN > ms.length; if (!h) return ['No shooter', false];
+    if (h < w && more && free.some(sqShoots)) return [`${w - h} more shooter${w - h > 1 ? 's' : ''}`, false]; if (!n('Front') && more && home('Front')) return ['No front', false]; if (room > 0 && arms) return [`Room for ${Math.min(room, arms)} more`, false]; if (n('Worker') && arms) return ['Swap in fighters', false];
+    return shPower(ms) < shRecNow(dest) * .85 ? ['Low power', false] : ['Good squad', true]; }
+  if (!ms.some(isFighter)) return ['No fighter', false]; if (S.sv.length - EXP_HOME_MIN > ms.length) for (const k of ['Medic', 'Scout']) if (!n(k) && home(k)) return ['No ' + k.toLowerCase(), false];
+  return ['Good mix', true];
+}
+/* ---- saved squads: S.squads = [{ n: name, ids }]. Somebody who left, or is hurt today, is only skipped, never taken out of it ---- */
+const sqCan = (o) => o.ids.filter((id) => S.sv.some((q) => q.id === id && expEligible(q))).slice(0, expMax());
+const sqSame = (a, b) => a.length > 0 && a.length === b.length && a.every((id) => b.includes(id));
+function sqSave(dest, ids) {
+  const L = (S.squads ||= []); if (!ids.length) return; if (L.length >= SQ_MAX) { expSel.sqFull = true; expMsg('Remove one first'); return; }
+  const w = sqFight(dest) ? 'Fights' : 'Supplies'; let n = w; for (let i = 2; L.some((o) => o.n === n); i++) n = w + ' ' + i; L.push({ n, ids: ids.slice() }); saveGame();
+}
+function sqLoad(o) {
+  const L = sqCan(o), out = o.ids.map((id) => S.sv.find((q) => q.id === id)).filter((q) => q && !expEligible(q)); if (!L.length) { expMsg('Nobody in it can go now'); return; }
+  expSel.ids = L; expMsg.t = ''; const over = o.ids.filter((id) => S.sv.some((q) => q.id === id)).length - out.length > L.length;   /* somebody who died or left is not 'too many' */
+  if (out.length) expMsg(`${out.map((q) => q.name).join(', ')} can’t go`); else if (over) expMsg(`Only ${expMax()} can go`);
+}
+const sqTeams = (ids) => { S.shOrder = [...ids, ...(S.shOrder || []).filter((id) => !ids.includes(id))]; };   /* the pairs on the screen are the teams in the fight (startStronghold sorts by it) */
+/* ---- the screen ---- */
+const sqVar = (s) => `--rc:${SQ_ROLE[sqRole(s)][1]}`;
+function sqSlot(q) {
+  if (!q) return '<button class="sqS" data-sqadd="1" aria-label="Add someone"><span class="sqE">+</span><span class="sqN">&nbsp;</span></button>';
+  return `<button class="sqS" data-s="${q.id}" aria-label="${esc(q.name)}, ${sqRole(q)}. Tap to take out"><span class="sqF" style="${sqVar(q)}">${pplFace(q)}<em>${vmIc(SQ_ROLE[sqRole(q)][0], 16)}</em></span><span class="sqN">${esc(q.name)}</span></button>`; }
+function sqHtml(d, dest, ids, members, pv, lootTxt, prz) {
+  const st = sqFight(dest), cap = expMax(), sl = [...members, ...Array(Math.max(0, cap - members.length)).fill(null)], need = sqNeed(dest, members), why = expPreWhy(ids), ld = expSel.force ? null : (S.leads || []).find((l) => l.id === expSel.lead);
+  let pairs = ''; for (let i = 0; i < sl.length; i += 2) { const p = sl.slice(i, i + 2); pairs += `<div class="sqP" style="flex-grow:${p.length}"><div class="sqR">${p.map(sqSlot).join('')}</div>${st ? `<i>${String.fromCharCode(65 + i / 2)}</i>` : ''}</div>`; }
+  const pw = st ? shPower(members) : 0, rc = st ? shRecNow(dest) : 0, sub = ld ? `${EXP_RISK[expSel.risk].label} risk · ${Math.max(1, Math.round(ld.untilH - nowH()))} h left` : '';
+  const full = expSel.sqFull, del = expSel.sqDel; expSel.sqFull = false; expSel.sqDel = null;   /* no place for a fourth: every saved squad shows its ✕ once, and the one just made is not lost */
+  const same = (S.squads || []).map((o) => sqSame(sqCan(o), ids)), at = same[expSel.sqAt] ? expSel.sqAt : same.indexOf(true);   /* two can come down to the same people: one is lit */
+  const saved = (S.squads || []).map((o, i) => { const L = sqCan(o), on = i === at; if (i === del) return `<span class="sqC del"><button class="sqX" data-sqy="${i}">Remove?</button></span>`; return `<span class="sqC${on ? ' on' : ''}${L.length ? '' : ' no'}"><button data-sq="${i}">${esc(o.n)}</button>${on || full || !L.length ? `<button class="sqX" data-sqx="${i}" aria-label="Remove ${esc(o.n)}">✕</button>` : ''}</span>`; }).join(''), isSaved = at >= 0;
+  const miss = need[1] ? '' : /shooter/.test(need[0]) ? 'Shooter' : /medic/.test(need[0]) ? 'Medic' : /scout/.test(need[0]) ? 'Scout' : '', RK = ['Front', 'Shooter', 'Scout', 'Medic', 'Worker'], fits = (q) => +(miss === 'Shooter' ? sqShoots(q) : sqRole(q) === miss);
+  const rest = S.sv.filter((q) => !ids.includes(q.id)).sort((a, b) => expEligible(b) - expEligible(a) || fits(b) - fits(a) || (st ? (sqRole(a) === 'Worker') - (sqRole(b) === 'Worker') : 0) || (b.l || 1) - (a.l || 1) || RK.indexOf(sqRole(a)) - RK.indexOf(sqRole(b)));
+  return `<div id="sqAll"><div class="card expTop sqTop">${prz ? pzRow(prz, 'big') : ''}<div class="sqH"><b>${esc(d.name)}${sub ? `<small>${sub}</small>` : ''}</b>${st ? `<span class="sqPw" style="color:${pw >= rc * .85 ? '#9be28a' : pw >= rc * .7 ? '#ffb36b' : '#ff8a7a'}">${pw}<small> / ${rc} power</small></span>` : `<span class="sqPw">${ids.length}<small> / ${cap}</small></span>`}</div>`
+    + `<div class="sqL${cap > 6 ? ' two' : ''}">${pairs}</div><div class="sqW"><span id="expWhy" class="${why || !need[1] ? '' : 'good'}">${esc(why || need[0])}</span><button class="act" id="sqPick">Pick for me</button></div>`
+    + `<button class="act go" id="expGo" ${ids.length ? '' : 'disabled'}>${st ? 'Enter' : `Send squad · ${expGoHrs()} h`}</button>`
+    + `${vehCard()}${d.raid ? '<div class="etLine sm">Break in, take what you can, leave by the gate</div>' : ''}${st ? shVisitLine(dest) + shCardLine(dest) : ''}<div class="etLine"><span class="etK">Cost</span> 🥕${pv.need} 💧${pv.need}${pv.short ? ' <span style="color:var(--bad)">(short: riskier)</span>' : ''}</div><div class="etLine"><span class="etK">${prz ? 'Also' : 'Loot'}</span> ${lootTxt || '×' + pv.mult.toFixed(1)}</div>${st ? '' : tripCheck(dest, expSel.risk, members, pv)}</div>`
+    + `<div class="sqSv">${saved}${ids.length && !isSaved && !full ? `<button class="sqAdd" id="sqSave" aria-label="Save squad">${saved && S.squads.length > 1 ? '+' : '+ Save'}</button>` : ''}</div>`
+    + `<div class="sqLs" id="sqLs">${rest.map((q) => { const ok = expEligible(q), w = q.eq && q.eq.weapon; return `<button class="sqQ${ok ? '' : ' off'}" data-s="${q.id}" style="${sqVar(q)}">${pplFace(q)}<span class="n">${esc(q.name)}<small>${ok ? (sqRole(q) === 'Worker' ? q.job : sqRole(q)) : esc((expBlock(q) || 'busy').replace(/^./, (c) => c.toUpperCase()))}</small></span>${w ? itemIcon(w, 'weapon') : ''}<span class="l">Lv ${q.l || 1}</span><i>+</i></button>`; }).join('')}</div></div>`;
+}
+/* What comes under the finger after a redraw is not what was tapped, so the second half of a double tap (the same spot, soon after) does nothing; Go and ✕ wait
+   a little longer. Two quick taps on two people both count. sqT: when this screen was last drawn, for whatever reason; sqP: where the last tap was. */
+let sqT = 0, sqP = null, sqWas = [];   /* sqWas: where everybody was before the last redraw. The first of two quick taps moves the others up a place: the second still means who was there */
+document.addEventListener('click', (e) => { if (!e.detail) return; const p = sqP, t = e.target; sqP = { x: e.clientX, y: e.clientY }; if (!p || !t.closest || !t.closest('#sqAll')) return;
+  if (Math.hypot(p.x - sqP.x, p.y - sqP.y) > 28) { const w = e.timeStamp - sqT < 350 && sqWas.find((o) => e.clientX >= o.l && e.clientX <= o.r && e.clientY >= o.t && e.clientY <= o.b), b = t.closest('[data-s]'); if (!w || (b && b.dataset.s === w.id)) return;
+    e.stopPropagation(); e.preventDefault(); const q = document.querySelector(`#sqAll [data-s="${w.id}"]`); if (q) q.click(); return; }
+  if (e.timeStamp - sqT < (t.closest('#expGo, .sqX') ? 700 : 300)) { e.stopPropagation(); e.preventDefault(); } }, true);
+const sqAgain = (keep) => { const ib = $('ib'), y = ib.scrollTop, was = [...ib.querySelectorAll('#sqAll [data-s]')].map((b) => { const o = b.getBoundingClientRect(); return { id: b.dataset.s, l: o.left, r: o.right, t: o.top, b: o.bottom }; }); showExpedition(); sqWas = was; if (keep && $('sqAll')) ib.scrollTop = y; };   /* showPanel goes to the top; adding people from the list, or picking a vehicle, stays where it was */
+function sqLine() {   /* a refusal has been up for its five seconds: back to what is missing */
+  const e = $('sqAll') && $('expWhy'); if (!e || (expMsg.t && performance.now() - expMsg.at < 5000)) return; const ms = (expSel.ids || []).map((id) => S.sv.find((q) => q.id === id)).filter(Boolean), why = expPreWhy(expSel.ids || []), need = sqNeed(expSel.dest, ms);
+  e.textContent = why || need[0]; e.className = why || !need[1] ? '' : 'good';
+}
+function sqWire(dest, ids) {
+  const pk = $('sqPick'), sv = $('sqSave'), all = (k, f) => $('ib').querySelectorAll(`[data-${k}]`).forEach((b) => { b.onclick = () => f(+b.dataset[k], b); });
+  sqT = performance.now(); sqWas = [];
+  pk.onclick = () => { expSel.ids = sqPick(dest); expMsg.t = ''; sqAgain(); }; if (sv) sv.onclick = () => { sqSave(dest, ids); sqAgain((S.squads || []).some((o) => sqSame(o.ids, ids))); };
+  all('sq', (i) => { expSel.sqAt = i; sqLoad(S.squads[i]); sqAgain(); }); all('sqx', (i) => { expSel.sqDel = i; sqAgain(true); }); all('sqy', (i) => { S.squads.splice(i, 1); expSel.sqAt = null; saveGame(); sqAgain(true); });
+  all('sqadd', () => $('sqLs').scrollIntoView({ block: 'start', behavior: 'smooth' }));
+}
 /* ---------------- 3D.67 Medic field aid. A Medic patches the hurt where they stand and gets the downed back on their feet, but only so far:
    a field dressing heals to 60% at most (3D.286: 75%, see PATCH_CAP; 60% is now only the limit of a field wound), and someone revived in the field gets up at 30% Wounded (no healing past 60% until a medical
    building treats them). Being downed twice in a day is too serious for the field: the Medic stabilises them (the bleed stops) and carries them in.
