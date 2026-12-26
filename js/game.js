@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.698', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.699', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -217,12 +217,7 @@ function bleedRing(s, p, dy = 0, dx = 0) {   /* 3D.531 (W320; owner, 15 Dec: "A:
   ctx.globalAlpha = f > .12 ? 1 : .3; ctx.strokeStyle = '#FFFDF4'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(11, 13.6); ctx.quadraticCurveTo(12.6, 11.4, 15.2, 11.2); ctx.quadraticCurveTo(16.2, 11.2, 17, 12.4); ctx.stroke();
   ctx.restore(); }
 /* V2.37 combat readability: hit sparks on real hits, contextual HP bars, who-attacks-whom for the selected fighter */
-function hitSpark(o, p) {
-  if (!(o.hitT > 0)) return; const tw = TWs(), k = o.hitT / 9, cy = p.y - CHAR_H * tw * .55, r = (4 + 6 * (1 - k)) * cam.z;
-  ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.4); ctx.strokeStyle = o.job !== undefined ? '#ff6e62' : '#fff3b0'; ctx.lineWidth = 2 * cam.z; ctx.beginPath();
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + .3; ctx.moveTo(p.x + Math.cos(a) * r * .4, cy + Math.sin(a) * r * .4); ctx.lineTo(p.x + Math.cos(a) * r, cy + Math.sin(a) * r); }
-  ctx.stroke(); ctx.restore(); o.hitT--;
-}
+function hitSpark(o) { if (o.hitT > 0) o.hitT--; }   /* only the count-down of a hit: the spark, blood and chips are drawn in js/render3d.js (fxHit) */
 const engaged = (z) => z.hp < z.max || (z.target && z.target.job !== undefined && ['zchase', 'zattack', 'zrecover'].includes(z.mode) && dist(z.w, z.target.w) < 3);
 const underAttack = (s) => S.z.some((z) => z.hp > 0 && z.target === s && ['zattack', 'zrecover'].includes(z.mode) && dist(z.w, s.w) < 1.6);
 function drawCombatFocus() {   // selected fighter: line to the target, ring on it, weapon range (green = in range)
@@ -331,17 +326,14 @@ function drawBagFx() {   /* glints on waiting bags, a burst of stars when one op
   }
 }
 const lvBursts = [];
-function levelUpFx(s) { s._lvT = 156; lvBursts.push({ s, f: 0, lv: s.l || 1, sp: Array.from({ length: 14 }, () => ({ a: Math.random() * 6.28, r: .4 + Math.random() * .6, v: .6 + Math.random() * .8, c: ['#ffd45c', '#fff6c2', '#9be2ff', '#ffb0d0'][(Math.random() * 4) | 0] })) }); }
+function levelUpFx(s) { s._lvT = 156; lvBursts.push({ s, f: 0, lv: s.l || 1 }); }
 function hudStar(x, y, r, rot) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, q = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); }
 function drawLevelUps() {
   for (let i = lvBursts.length - 1; i >= 0; i--) {   /* timed in drawn frames (60 a second), like the floats */
     const b = lvBursts[i], t = b.f++ / 60; if (b.s._lvT > 0) b.s._lvT--; if (t > 2.6 || !S.sv.includes(b.s) || !b.s.w) { b.s._lvT = 0; lvBursts.splice(i, 1); continue; }   /* 3D.30: never leave the level-up timer running (stuck cheering) */
     if (insideBuilding(b.s)) continue;
-    const u = hudU() * HUD_SMALL, fp = project(b.s.w.x, b.s.w.y), hy = fp.y - CHAR_H * TWs() - HUD_LIFT * u, k = t / 2.6, ring = Math.min(1, t / .35), fade = k > .7 ? (1 - k) / .3 : 1;
-    ctx.save(); ctx.globalAlpha = .55 * fade; ctx.strokeStyle = '#ffe58a'; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.ellipse(fp.x, fp.y, 26 * u * ring, 11 * u * ring, 0, 0, 7); ctx.stroke();
-    const pg = ctx.createLinearGradient(0, hy, 0, fp.y); pg.addColorStop(0, 'rgba(255,240,170,0)'); pg.addColorStop(1, 'rgba(255,230,140,.55)');
-    ctx.globalAlpha = .7 * fade * Math.min(1, t / .25); ctx.fillStyle = pg; ctx.fillRect(fp.x - 17 * u * ring, hy, 34 * u * ring, fp.y - hy);
-    for (const sp of b.sp) { const tt = Math.max(0, t - .1) * sp.v; if (tt > 1.6) continue; ctx.globalAlpha = Math.max(0, 1 - tt / 1.6); ctx.fillStyle = sp.c; hudStar(fp.x + Math.cos(sp.a) * 22 * u * sp.r, fp.y - tt * 64 * u - 8 * u, 4 * u * (1 - tt / 2.2), tt * 3); ctx.fill(); }
+    const u = hudU() * HUD_SMALL, fp = project(b.s.w.x, b.s.w.y), hy = fp.y - CHAR_H * TWs() - HUD_LIFT * u, k = t / 2.6, fade = k > .7 ? (1 - k) / .3 : 1;
+    ctx.save(); if (!b._fx && window.ZFX) { b._fx = 1; ZFX.level(b.s); }   /* the light and the sparkles (js/render3d.js, fxLevel) */
     const word = 'LEVEL UP!', sz = 22 * u, font = `${Math.round(sz)}px 'Lilita One', Fredoka, sans-serif`; ctx.font = font;
     const ws = [...word].map((c) => ctx.measureText(c).width), tot = ws.reduce((a, c) => a + c, 0), yb = hy - 30 * u + Math.sin(t * 7) * 2 * u; let x = fp.x - tot / 2;
     ctx.globalAlpha = fade;
@@ -357,7 +349,7 @@ function drawHuman(s) {
   if (insideBuilding(s)) return;   // hidden while inside
   const p = project(s.w.x, s.w.y); if (s.opOn) p.y -= opLift(s) * OP_H * CHAR_H * TWs();   /* up on an Outpost: the bars and bubbles go up too */
   if (s.mode === 'down' && beingCarried(s)) { if (s.bleed != null) bleedRing(s, project(s.rescuer.w.x, s.rescuer.w.y), -CHAR_H * TWs() * .62, TWs() * .45 * (facing(s.rescuer).right ? 1 : -1)); return; }   /* V2.33: drawn lying in the rescuer's cart */
-  const tw = TWs(), top = p.y - CHAR_H * tw - 3; hitSpark(s, p);
+  const tw = TWs(), top = p.y - CHAR_H * tw - 3; hitSpark(s);
   const hit0 = underAttack(s);
   let tagY = top - 2; const selU = selected && selected.ref === s, near = cam.z >= 1.7, fighting = ['attack', 'chase', 'recover'].includes(s.mode);   /* V3D.17: fewer markers on people */
   if (!S.cut && ((fighting && (s.hp < s.max || hit0)) || s.hp < s.max * .7 || selU || (near && s.hp < s.max))) {
@@ -407,7 +399,7 @@ function impactFx(z, w) {
 }
 /* 3D.38 toned down (owner: "way too much"); the same drawing runs on the Zombie Animation Board (fxDraw is copied there) */
 const FX_STRENGTH = 1;
-function fxDraw(g, f, q, p, tw, H, k = FX_STRENGTH) {   /* g: 2D context, f: effect, q: 0..1 progress, p: ground point (px), tw: tile width (px), H: survivor height (px) */
+function fxDraw(g, f, q, p, tw, H, k = FX_STRENGTH) { if (f.k === 'burst') { if (!f._fx && window.ZFX) { f._fx = 1; ZFX.rot(f.w.x, f.w.y); } return; }   /* the Rotbomb is js/render3d.js, fxRot. g: 2D context, f: effect, q: 0..1 progress, p: ground point (px), tw: tile width (px), H: survivor height (px) */
   g.save(); const px = tw / 40;
   if (f.k === 'slam') { const R0 = tw * .4 * f.big * k;
     for (const [d, c, w] of [[0, 'rgba(255,248,230,', 2.4], [.15, 'rgba(170,135,90,', 1.6]]) { const u = Math.max(0, q - d) / (1 - d), e = 1 - (1 - u) * (1 - u); g.globalAlpha = (1 - u) * .7; g.strokeStyle = c + '1)'; g.lineWidth = w * px; g.beginPath(); g.ellipse(p.x, p.y, R0 * e, R0 * e * .5, 0, 0, 7); g.stroke(); }
@@ -420,17 +412,6 @@ function fxDraw(g, f, q, p, tw, H, k = FX_STRENGTH) {   /* g: 2D context, f: eff
     for (let j = 0; j < 3; j++) { const u = Math.min(1, Math.max(0, q * 1.5 - j * .2)); if (u <= 0 || u >= 1) continue; g.globalAlpha = (1 - u) * .8; g.strokeStyle = j % 2 ? '#FFE14D' : '#c9a8ff'; g.lineWidth = (2.6 - j * .5) * px; g.beginPath(); g.ellipse(p.x, p.y, RX * u, RX * u * .5, 0, 0, 7); g.stroke(); }
     const hx = p.x, hy = p.y - H * .92; g.lineCap = 'round';
     for (let j = 0; j < 3; j++) { const u = (q * 2.2 + j / 3) % 1, r = (8 + u * 26) * px; g.globalAlpha = (1 - u) * (1 - q) * .9; g.strokeStyle = '#FFE14D'; g.lineWidth = 2 * px; for (const sd of [-1, 1]) { g.beginPath(); g.arc(hx, hy, r, sd > 0 ? -1.1 : Math.PI - .5, sd > 0 ? -.4 : Math.PI + .2); g.stroke(); } g.beginPath(); g.arc(hx, hy - r * .2, r, -Math.PI / 2 - .35, -Math.PI / 2 + .35); g.stroke(); } }
-  else if (f.k === 'burst') { const R0 = tw * .7 * ROT_R * .62, e = 1 - (1 - q) * (1 - q), cy = p.y - H * .35;   /* 3D.85 Rotbomb explosion */
-    if (q < .18) { const u = q / .18; g.globalAlpha = 1 - u; g.fillStyle = '#fff6c8'; g.beginPath(); g.ellipse(p.x, cy, R0 * (.3 + .5 * u), R0 * (.3 + .5 * u) * .8, 0, 0, 7); g.fill(); }   /* white-hot flash */
-    { const u = Math.min(1, q / .45), r = R0 * (.25 + .6 * u); g.globalAlpha = (1 - u) * .9;   /* fireball of rot gas: orange core, sickly green rim */
-      const gr = g.createRadialGradient(p.x, cy, r * .1, p.x, cy, r); gr.addColorStop(0, '#ffd25a'); gr.addColorStop(.45, '#e0782a'); gr.addColorStop(.8, '#8fae36'); gr.addColorStop(1, 'rgba(110,140,40,0)');
-      g.fillStyle = gr; g.beginPath(); g.ellipse(p.x, cy, r, r * .8, 0, 0, 7); g.fill(); }
-    g.globalAlpha = (1 - q) * .9; g.strokeStyle = '#f2e6b0'; g.lineWidth = 2.6 * px; g.beginPath(); g.ellipse(p.x, p.y, R0 * e, R0 * e * .5, 0, 0, 7); g.stroke();   /* shock ring on the ground, to the edge of the blast */
-    g.globalAlpha = (1 - q) * .25; g.fillStyle = '#9cc23e'; g.beginPath(); g.ellipse(p.x, p.y, R0 * e, R0 * e * .5, 0, 0, 7); g.fill();
-    for (const b of f.bits) { const r = R0 * e * b.v, h = Math.sin(Math.PI * Math.min(1, q * 1.3)) * H * .7 * b.v; g.globalAlpha = Math.min(1, (1 - q) * 1.6);   /* chunks flying out on arcs */
-      g.fillStyle = b.s < .4 ? '#7a8f2e' : b.s < .7 ? '#c9b24a' : '#6b3a2e'; g.beginPath(); g.arc(p.x + Math.cos(b.a) * r, p.y + Math.sin(b.a) * r * .5 - h, (2 + 2 * b.s) * px, 0, 7); g.fill(); }
-    for (let j = 0; j < 5; j++) { const a = j * 1.26 + .4, r = R0 * .45 * e, u = Math.max(0, q - .25) / .75; if (!u) continue; g.globalAlpha = (1 - u) * .35; g.fillStyle = '#6f7a4a';   /* green-grey smoke that lingers and rises */
-      g.beginPath(); g.arc(p.x + Math.cos(a) * r, cy + Math.sin(a) * r * .4 - H * .4 * u, (6 + 10 * u) * px, 0, 7); g.fill(); } }
   else if (f.k === 'lash') { const a = f.zr && f.zr.hp > 0 ? f.zr.w : f.w, b = f.qr && f.qr.w ? f.qr.w : f.to, pa = project(a.x, a.y), pb = project(b.x, b.y), ya = pa.y - H * .62, yb = pb.y - H * .45;   /* 3D.80 the Lasher's arm: a pale sinew line from it to the hooked survivor */
     const out = q < .3 ? q / .3 : 1, mx = pa.x + (pb.x - pa.x) * out, my = ya + (yb - ya) * out; g.globalAlpha = q < .8 ? .9 : (1 - q) * 4.5; g.lineCap = 'round';
     g.strokeStyle = '#3a2f2a'; g.lineWidth = 1.8 * px; g.beginPath(); g.moveTo(pa.x, ya); g.quadraticCurveTo((pa.x + mx) / 2, (ya + my) / 2 - 2.5 * px, mx, my); g.stroke();
@@ -484,21 +465,8 @@ function drawHitFx() {
   const tw = TWs(), H = CHAR_H * tw;
   for (let i = hitFx.length - 1; i >= 0; i--) { const f = hitFx[i], q = (tick - f.t0) / FX_DUR[f.k]; if (q > 1) { hitFx.splice(i, 1); continue; } fxDraw(ctx, f, q, project(f.w.x, f.w.y), tw, H); }
 }
-const SPIT_COL = ['#7cc242', '#8e4fb0', '#6b4a2b', '#a6d94a'], ROCK_COL = ['#8a7f72', '#6e655b', '#a39a8c', '#7a7066'];   /* 3D.126 the Thrower's rubble */   /* green, purple and brown mucus */
-function drawSpits() {   /* 3D.35: an arcing glob with a dripping trail; a splat where it lands */
-  const tw = TWs() * .55, H = CHAR_H * TWs();
-  for (let i = spits.length - 1; i >= 0; i--) {
-    const g = spits[i], k = (tick - g.t0) / g.dur, a = project(g.a.x, g.a.y), b = project(g.b.x, g.b.y);
-    if (k >= 1) { if (!g.splat) { g.splat = tick; g.drops = Array.from({ length: 7 }, (_, j) => ({ a: rnd() * 6.28, v: .5 + rnd(), c: (g.rock ? ROCK_COL : SPIT_COL)[j % 3] })); } const q = (tick - g.splat) / 40; if (q > 1) { spits.splice(i, 1); continue; }
-      ctx.save(); ctx.globalAlpha = 1 - q; ctx.fillStyle = g.rock ? 'rgba(120,105,90,.45)' : 'rgba(110,170,50,.55)'; ctx.beginPath(); ctx.ellipse(b.x, b.y, (8 + 10 * Math.min(1, q * 3)) * tw / 40, (4 + 5 * Math.min(1, q * 3)) * tw / 40, 0, 0, 7); ctx.fill();
-      for (const d of g.drops) { const r = Math.min(1, q * 2.5) * 16 * d.v * tw / 40; ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(b.x + Math.cos(d.a) * r, b.y - H * .35 + Math.sin(d.a) * r * .5 + q * q * H * .4, Math.max(1, 2.6 * tw / 40 * (1 - q * .5)), 0, 7); ctx.fill(); } ctx.restore(); continue; }
-    const pt = (u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u - H * (.7 - .38 * u) - Math.sin(Math.PI * u) * H * .45 });   /* 3D.36: from the mouth */
-    ctx.save();
-    for (let j = 6; j >= 1; j--) { const u = Math.max(0, k - j * .045), p = pt(u); ctx.globalAlpha = .75 - j * .1; ctx.fillStyle = (g.rock ? ROCK_COL : SPIT_COL)[(j + ((g.seed * 4) | 0)) % 3]; ctx.beginPath(); ctx.arc(p.x, p.y + j * .6, Math.max(1, (4.2 - j * .45) * tw / 40), 0, 7); ctx.fill(); }
-    const p = pt(k), r = 6 * tw / 40; ctx.globalAlpha = 1; ctx.fillStyle = g.rock ? '#8a7f72' : '#6fb53a'; ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 1.15, r, Math.atan2(b.y - a.y, b.x - a.x), 0, 7); ctx.fill();
-    ctx.fillStyle = '#8e4fb0'; ctx.beginPath(); ctx.arc(p.x - r * .35, p.y + r * .2, r * .45, 0, 7); ctx.fill(); ctx.fillStyle = '#6b4a2b'; ctx.beginPath(); ctx.arc(p.x + r * .4, p.y - r * .25, r * .32, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(p.x - r * .4, p.y - r * .45, r * .22, 0, 7); ctx.fill(); ctx.restore();
-  }
+function drawSpits() {   /* 3D.35: spit, and 3D.126 the Thrower's rubble: each is handed once to js/render3d.js (fxSpit), which draws its flight and where it lands */
+  for (let i = spits.length - 1; i >= 0; i--) { const g = spits[i]; if (!g._fx && window.ZFX) { g._fx = 1; ZFX.spit(g); } if (tick - g.t0 > g.dur) spits.splice(i, 1); }
 }
 function drawZombie(zm) {
   const p = project(zm.w.x, zm.w.y), tw = TWs();
@@ -506,13 +474,12 @@ function drawZombie(zm) {
     if (!zm.look) zm.look = { sex: rnd() < .3 ? 'f' : 'm', skin: Math.floor(rnd() * 4), hair: Math.floor(rnd() * 8) };
     if (!zm.wpn) zm.wpn = ['bat', 'knife', 'crowbar', 'pistol', 'machete'][Math.floor(rnd() * 5)];
     zm.eq = { weapon: zm.wpn };
-    const top = p.y - CHAR_H * tw - 3; hitSpark(zm, p); hpPill(zm, p.x, top - HUD_LIFT * hudU(), { col: '#f6c445' });
+    const top = p.y - CHAR_H * tw - 3; hitSpark(zm); hpPill(zm, p.x, top - HUD_LIFT * hudU(), { col: '#f6c445' });
     if (zm.carried) stampText('⚙' + zm.carried, p.x, top - 4, `600 ${Math.round(14 * .95 * hudU())}px Fredoka, Nunito, sans-serif`, '#ffe06b');
     return;
   }
   if (zm.dead != null) return; const top = p.y - CHAR_H * TWs() * (ZSCALE[zm.type] || 1);
   { const u = hudU();   /* 3D.32 new-zombie effects */
-    if (zm.type === 'burnt') { ctx.save(); for (let i = 0; i < 5; i++) { const t = ((tick + i * 23 + (zm.phase || 0) * 9) % 70) / 70, x = p.x + Math.sin(i * 2.3 + tick / 20) * 8 * u, y = p.y - t * CHAR_H * TWs() * 1.1; ctx.globalAlpha = 1 - t; ctx.fillStyle = t < .5 ? '#FFB347' : '#FF6A2A'; ctx.beginPath(); ctx.arc(x, y, (2.6 - t * 1.6) * u, 0, 7); ctx.fill(); } ctx.restore(); }
     if (zm.zoo) { const d = zombieTypes[zm.type] || {}, nm = zm.zn ? zm.zn : zm.bk && BOSS_KINDS[zm.bk] ? BOSS_KINDS[zm.bk].name : d.name || zm.type, y = top - (zm.type === 'boss' || zm.type === 'alpha' ? 40 : 28) * u; ctx.save(); ctx.font = `800 ${Math.round(12 * u)}px Manrope, sans-serif`; const tw2 = ctx.measureText(nm).width + 16 * u + (d.isNew ? 34 * u : 0), h = 20 * u;
       ctx.beginPath(); ctx.roundRect(p.x - tw2 / 2, y - h, tw2, h, h / 2); ctx.fillStyle = 'rgba(16,22,28,.78)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(nm, p.x - tw2 / 2 + 8 * u, y - h / 2);
       if (d.isNew) { const bx = p.x + tw2 / 2 - 32 * u; ctx.beginPath(); ctx.roundRect(bx, y - h + 3 * u, 26 * u, h - 6 * u, 7 * u); ctx.fillStyle = '#C6FF4D'; ctx.fill(); ctx.fillStyle = '#14200A'; ctx.font = `800 ${Math.round(9 * u)}px Manrope, sans-serif`; ctx.fillText('NEW', bx + 3.5 * u, y - h / 2); } ctx.restore(); }
@@ -522,7 +489,7 @@ function drawZombie(zm) {
   if (zm.type === 'boss') {
     { const u = hudU(), bt = hpPill(zm, p.x, top - (HUD_LIFT + 6) * u, { col: '#e8453c', w: 70 }); hudText(zm.nm ? zm.nm.toUpperCase() : 'BOSS', p.x, bt - 4 * u, `600 ${Math.round(14 * u)}px Fredoka, sans-serif`, '#f2c8ff', '#5a3f31', 3.5 * u); return; }
   }
-  if (zm.hitT > 0) { if (zm._zap === zm.hitT) zm._zap--; else zm._lh = tick; } hitSpark(zm, p); if (zm.cut || !(zm._lh > tick - 120 || (selected && selected.kind === 'unit' && selected.ref.target === zm))) return;   /* W310: an ordinary zombie's bar for 2 s after a hit, or while it is the selected fighter's target; an Electric Fence shock makes its spark but no bar (_zap = what is left of the shock's spark), or a crowd on the fence would keep every bar up */
+  if (zm.hitT > 0) { if (zm._zap === zm.hitT) zm._zap--; else zm._lh = tick; } hitSpark(zm); if (zm.cut || !(zm._lh > tick - 120 || (selected && selected.kind === 'unit' && selected.ref.target === zm))) return;   /* W310: an ordinary zombie's bar for 2 s after a hit, or while it is the selected fighter's target; an Electric Fence shock makes its spark but no bar (_zap = what is left of the shock's spark), or a crowd on the fence would keep every bar up */
   hpPill(zm, p.x, top - 3 - HUD_LIFT * hudU(), { zed: true, w: 34 }); return;
 }
 
@@ -3629,7 +3596,7 @@ function lashPick(z) {   /* the nearest survivor holding a gun, bow or crossbow,
     const d = dist(q.w, z.w); if (d > ZREACH + .4 && d < bd) { bd = d; best = q; } }
   return best; }
 function rotBurst(z) {   /* 3D.80 Rotbomb: bursts when it dies. Hurts survivors out in the open, walls, and other zombies within ROT_R */
-  z.burst = true; z.fuseT = 0; SFX('alarm'); hitFx.push({ k: 'burst', w: { ...z.w }, t0: tick, bits: Array.from({ length: 14 }, () => ({ a: rnd() * 6.28, v: .4 + rnd() * .8, s: rnd() })) });   /* 3D.85 owner: the Rotbomb explodes (the Lasher still draws no effect) */
+  z.burst = true; z.fuseT = 0; SFX('alarm'); hitFx.push({ k: 'burst', w: { ...z.w }, t0: tick });   /* 3D.85 owner: the Rotbomb explodes (the Lasher still draws no effect) */
   let hurt = 0;
   for (const q of S.sv) if (q.hp > 0 && q.w && !insideBuilding(q) && q.mode !== 'away' && dist(q.w, z.w) < ROT_R) { const dmg = Math.max(1, fairRound(16 * zPw(z) * (1 - dist(q.w, z.w) / ROT_R * .4) * (gearFx(q, 'gas') ? .5 : 1) * (1 - dmgReduce(q)))); q.hp -= dmg; q.hitT = 9; hurt++; floats.push({ w: { ...q.w }, t: '-' + dmg, col: '#b8d65a', a: 55 }); if (rnd() < .5) emote(q, '🤢', 70); }
   for (const wl of allWalls()) if (!wl.broken && dist(wc(wl), z.w) < ROT_R) { wl.hp -= 30; wl.hit = 14; if (wl.hp <= 0) wallBroken(wl); }
@@ -11496,7 +11463,7 @@ function shUseLayout(dest) { const P0 = S.sh && S.sh.plan; if (P0) { if (SH_LKEY
 const SH_PACE = 1, SH_SLOW = 1;   /* owner: it felt sped up (it was running at the town's 2x/3x). 3D.117 owner: match normal speed, no slow-down: always 1x, whatever the town speed is */
 const SH_LROOM = { S: 'the side room', L1: 'a locked office', L2: 'a locked storeroom', L3: 'a locked closet', L4: 'the back room' };
 const SH_DEFS = {
-  clinic: { tough: 1.92,   /* the first stronghold, met with bats and a pistol: 1.38 beat a real early squad too often */ rec: 275, areas: [
+  clinic: { tough: 1.78,   /* the first stronghold, met with bats and a pistol: 1.38 beat a real early squad too often */ rec: 275, areas: [
     { name: 'The Lobby', spawn: [['walker', 6], ['runner', 2]] },
     { name: 'The Wards', spawn: [['walker', 6], ['runner', 2], ['bloated', 1], ['spitter', 1]] },
     { name: 'The Operating Theatre', spawn: [['walker', 3]], boss: { type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011 } } ],
@@ -11767,7 +11734,7 @@ function shThrow(at) { const H = S.sh, k = ['grenade', 'pipebomb', 'molotov'].fi
   if (H.camp) for (const b of H.blds) if (!b.dead && campDist({ w: at }, b) < E.r) { const kk = Math.round(E.dmg * 1.5); b.hp -= kk; b.hitT = 12; shFx(b.w, '-' + kk, '#ffb060'); if (b.hp <= 0) campFall(b); campAlarm(at, 'The blast woke the camp'); }
   H.doors.forEach((d, i) => { if (d.sealed) { if (dist(shDoorW(i), at) < E.r) shFx(shDoorW(i), '🔐 It holds', '#ffe9b8'); return; } if (!d.broken && dist(shDoorW(i), at) < E.r) { shDoorOpen(d, 'break'); shFx(shDoorW(i), 'Door blown open!', '#ffb060'); } });
   for (const s of H.units) if (s.hp > 0 && dist(s.w, at) < E.r * .8) { const kk = Math.round(E.dmg * .25); s.hp = Math.max(0, s.hp - kk); shFx(s.w, '-' + kk, '#ff6e62'); }
-  (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r: E.r, burn: !!E.burn, t: performance.now() }); SFX('hit'); shFx(at, E.icon, '#ffd070'); H.throwMode = false; shPanel(); return true; }
+  (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r: E.r, burn: !!E.burn, t: performance.now() }); SFX('hit'); H.throwMode = false; shPanel(); return true; }
 function shCall(k) { const H = S.sh; if (!H || H.phase === 'done') return; shPickClose();
   if (H.back && (k === 'hold' || k === 'focus' || k.startsWith('set:'))) { say('They are leaving. Tap Stay to stop them.'); return; }
   if (k === 'focus') { H.focus = !H.focus; if (H.focus) { H.order = null; H.holdMode = false; H.aimFor = null; for (const q of H.units) if (q.hp > 0 && q.use == null && q.carry == null) { q.order = null; q.moveTo = null; q.path = null; q.shPost = null; q.shPostDoor = null; q.shAim = null; q.pick = null; q.loot = null; } }   /* everyone means everyone: also who held a spot or had another order; not who works on a task or carries */ say(H.focus ? 'Focus the boss!' : 'Fight as you see fit.'); }
@@ -11993,7 +11960,7 @@ function shMoveTo(at) { const H = S.sh; H.coachAct = true; const who = H.units.f
   { const mx = who.length > 2 ? .7 : who.length === 2 ? .5 : .2, my = .2 + Math.floor((who.length - 1) / 3) * .5; tap = { x: Math.max(SH_AX + .2, Math.min(SH_AX + shW() - .2, at.x)), y: Math.max(SH_AY + .2, Math.min(SH_AY + shH() - .2, at.y)) }; at = { x: Math.max(SH_AX + mx, Math.min(SH_AX + shW() - mx, at.x)), y: Math.max(SH_AY + .2, Math.min(SH_AY + shH() - my, at.y)) }; }   /* 24 Dec bug hunt: at the edge of the map (or a tap just past it) the whole group moves in, so everyone has a place of their own on the map */
   who.forEach((q, i) => { q.moveTo = who.length === 2 ? { x: at.x + (i ? .3 : -.3), y: at.y } : who.length === 1 ? { x: at.x, y: at.y } : { x: at.x + (i % 3 - 1) * .5, y: at.y + Math.floor(i / 3) * .5 };
     if (!shPath(q.w, q.moveTo, 'u')) { const full = q.moveTo; for (const [o, k] of [[at, .5], [at, .2], [at, 0], [tap, 0]]) { const t = { x: o.x + (full.x - o.x) * k, y: o.y + (full.y - o.y) * k }; if (shPath(q.w, t, 'u')) { q.moveTo = t; break; } } }   /* 24 Dec bug hunt: this place in the group is inside a wall or a prop: stand closer to the spot that was tapped (they stood still for good, and did not fight) */
-    q.order = null; q.target = null; q.loot = null; q.pick = null; q.use = null; ordFx(q.w, q.moveTo, SH_TEAM_COL[shTeamOf(H, q) % 4] || SH_TEAM_COL[0], false, true); q.shPost = H.holdMode ? { ...q.moveTo } : null; q.shPostDoor = null; q.shAim = null; }); { if (H.holdMode && who.length) shFx(at, '🚩 Hold here', '#ffe9b8'); H.holdMode = false; H.aimFor = null; shPanel(); } }
+    q.order = null; q.target = null; q.loot = null; q.pick = null; q.use = null; ordFx(q.w, q.moveTo, SH_TEAM_COL[shTeamOf(H, q) % 4] || SH_TEAM_COL[0], false, true); q.shPost = H.holdMode ? { ...shSolidOut(q.moveTo) } : null;   /* a spot on a desk: the edge of the desk is the post, or he stands off it for good */ q.shPostDoor = null; q.shAim = null; }); { if (H.holdMode && who.length) shFx(at, '🚩 Hold here', '#ffe9b8'); H.holdMode = false; H.aimFor = null; shPanel(); } }
 /* overnight 20 Dec (owner, 19 Dec: "we should refine the stronghold control for the player a little bit... they may have to strategically place survivors, you know, place survivors in certain spots"): first in the Stronghold test, in the game since the owner's yes of 25 Dec.
    Hold: with a team picked, 🚩 Hold and then a tap on the ground posts the pair there (shPost): they hit or shoot what comes in reach but never step off the spot; a tap on a door posts them either side of it, on the near side, facing it (Guard).
    Watch: drag from a holding pair's flag (or tap the flag, then tap) to aim them: they face that way (so do their flashlights), guns reach 25% further inside ±45° that way, and in the gloom they see further that way. Any other order lets the pair go.
@@ -12149,56 +12116,43 @@ function shLegacyPlan(dest) { const k = SH_LAYOF[dest] || 'hall', L = SH_LAY[k],
 /* ---- the Overrun Clinic (the first stronghold, the teaching map). One long corridor with wards off both sides, the operating theatre at the end.
    House rule: patients asleep in their beds get up when someone walks past them, or when a gun goes off near them. Quiet weapons are safer.
    Side goal: the pharmacy locker. Size: 2 wards a side at level 3, one more every 4 levels (6 a side at level 20). ---- */
-function shPlanClinic(lv) { /* 3D.326 real sizes (a tile is about 3.5 m): a four-bed ward is 3 x 3 tiles (real four-bed rooms are 29 to 37 square metres), corridors 2 wide, the theatre 6 x 6 */
-  const n = shLvSize(lv, 2, 6, 4), L = n * 4 - 1, tx = 6 + L + 1, W = tx + 7, P = shNewPlan(W, 15, { theme: 'clinic' });
-  shRoom(P, 'lobby', 0, 4, 5, 5, 'The Lobby', '#cfd6d2'); shRoom(P, 'pharm', 0, 0, 5, 3, 'The Pharmacy', '#d9d4c4'); shRoom(P, 'hall', 6, 6, L, 2, 'The Corridor', '#d9d4c4');
-  shRoom(P, 'theatre', tx, 3, 6, 6, 'The Operating Theatre', '#c9d3d6');
-  shLink(P, 'lobby', 'hall'); shLink(P, 'lobby', 'pharm', true); const thA = shLink(P, 'hall', 'theatre');
-  /* 3D.309 a second way round, behind the south wards: the waiting room (a crowd), the service corridor, the scrub room, the theatre's back door */
-  shRoom(P, 'wait', 0, 10, 5, 5, 'The Waiting Room', '#d6d0c6'); shRoom(P, 'service', 6, 13, L, 2, 'The Service Corridor', '#c4c8c4'); shRoom(P, 'scrub', tx, 10, 6, 5, 'The Scrub Room', '#cdd6d8');
-  shLink(P, 'lobby', 'wait'); shLink(P, 'wait', 'service'); shLink(P, 'service', 'scrub'); const thB = shLink(P, 'scrub', 'theatre');
-  P.spawn.wait = [['walker', 10 + (lv > 8 ? 4 : 0)], ['runner', 2]]; P.spawn.service = [['walker', 2], ['runner', 1]]; P.spawn.scrub = [['walker', 2 + (lv > 10 ? 1 : 0)]];
-  P.weak = [.55, .7];   /* about twice the dead of 3D.277, each with 55% of the health and 70% of the hit (the owner's trade for hordes, W54); the Butcher keeps his */
-  P.hear = 7;           /* a gunshot wakes the dead within 7 tiles, through walls: they come to the squad */
-  P.spawn.lobby = [['walker', 5 + (lv > 6 ? 1 : 0)], ['runner', lv > 8 ? 1 : 0]].filter((q) => q[1]); P.spawn.hall = [['walker', 4 + n], ['runner', 2 + (lv > 10 ? 1 : 0)]];
-  for (let i = 0; i < n; i++) for (const up of [1, 0]) { const id = `w${up ? 'n' : 's'}${i}`, x = 6 + i * 4, y = up ? 2 : 9, locked = (i + up) % 3 === 2, back = !up && !locked && i % 2 === 0;
-    shRoom(P, id, x, y, 3, 3, `Ward ${i * 2 + (up ? 1 : 2)}`, i % 2 ? '#d4dcd8' : '#dfe4e0'); shLink(P, id, 'hall', locked, x + 1, 1); if (back) shLink(P, id, 'service', false, x + 1, 1);   /* 3D.309 some south wards open onto the service corridor */
-    if (locked) { P.locked.push(id); P.lockName[id] = `a locked ward (Ward ${i * 2 + (up ? 1 : 2)})`; }
-    /* four beds, one in each corner; about half hold a patient who will get up */
-    for (const by of [y, y + 2]) for (const bx of [x, x + 2]) { const t = shThing(P, 'bed', bx, by, { r: 0 }); if (!locked && ((bx + by + i + lv) % 5 < 3 + (lv > 9 ? 1 : 0))) t.sleeper = lv > 12 && (bx + by) % 3 === 0 ? 'runner' : 'walker'; }
-    shDeco(P, 'curtain', x, y + 1, { r: 1 }); shDeco(P, 'curtain', x + 2, y + 1, { r: 1, col: i % 2 ? '#a9c9e0' : '#9fd0bd' }); shDeco(P, 'iv', x + .55, y + .45); shDeco(P, 'iv', x + 1.45, y + 2.45); shDeco(P, 'monitor', x + 1.45, y + .4); shDeco(P, 'monitor', x + .55, y + 2.4);
-    if (!back) shDeco(P, up ? 'cabinet' : 'sink', x + 1, up ? y - .32 : y + 2.32, { r: up ? 0 : 2 }); if ((i + up) % 2) shDeco(P, 'blood', x + 1, y + 1.2, { s: .7 });
-    if (!locked) P.spawn[id] = [['walker', 2 + (i % 2)], ...(lv > 7 && i % 3 === 1 ? [['spitter', 1]] : []), ...(lv > 5 && i % 4 === 3 ? [['bloated', 1]] : [])]; }
-  shThing(P, 'locker', 3, 0, { use: 6, label: 'Empty the pharmacy locker', icon: '💊', loot: { meds: 3 + Math.floor(lv / 5), cloth: 2 }, task: 'locker' });
-  P.spawn.pharm = [['walker', 1]];
-  P.spawn.theatre = [['walker', 4 + Math.floor(lv / 6)]]; P.boss = { room: 'theatre', type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011, pat: 'slam' };
-  P.route = ['lobby', 'hall', 'theatre']; P.startRoom = 'lobby'; P.bossRoom = 'theatre'; P.start = { x: 1, y: 5.2 }; P.exit = { x: .6, y: 6.5 }; P.mystT = ['walker', 'runner'];
-  P.who = { room: P.locked[P.locked.length - 1], by: 'hall', flag: 'doctor', name: 'Dr. Ines', job: 'Medic' };   /* 3D.304 she bolted the theatre herself */
-  P.tasks = [{ k: 'boss', label: 'Kill the Butcher of Ward 3' }, { k: 'use', id: 'locker', opt: true, label: 'Side: empty the pharmacy locker' }];
-  /* 3D.311, 3D.313, 3D.326 it should look like a hospital: sheet-vinyl floors with the coloured lines to follow, a green band round the walls, a reception, rows of waiting chairs, curtains, drips and monitors by the beds, trolleys and a crash cart left in the corridor, an operating table with an anaesthetic machine, scrub sinks, and the ambulance that never left */
-  P.noEdgeProps = true; Object.assign(P.floor, { lobby: '#dde4e6', hall: '#dde4e6', pharm: '#dde4e6', wait: '#cfae80', theatre: '#86adb0', scrub: '#a3c3c4', service: '#bdbfba' }); for (const k of Object.keys(P.rooms)) if (/^w[ns]\d/.test(k)) P.floor[k] = '#d6e5e0';
-  P.look = { noYard: 1, plain: 1, cap: '#c9d6d0', dado: '#7fb7a3', dadoH: .3, door: '#9cc7b6', lockDoor: '#b0564a', border: { lobby: { col: '#8fb5ad', w: .14 }, hall: { col: '#8fb5ad', w: .12 }, pharm: { col: '#8fb5ad', w: .14 }, theatre: { col: '#4f7f86', w: .2 }, scrub: { col: '#4f7f86', w: .14 }, wait: { col: '#8a6a44', w: .14 } }, planks: { wait: '#b8935f' },
-    lines: [{ room: 'hall', col: '#c9412e', at: .35, w: .08 }, { room: 'hall', col: '#3c78c9', at: .65, w: .08 }, { room: 'service', col: '#e0b23a', at: .5, w: .08 }], pads: [{ x: 6 + L - .4, y: 6, w: .4, h: 2, col: '#c9412e' }] };
-  P.look.ground = [{ x: -2, y: -2, w: W + 4, h: 19, k: 'paving' }, { x: -8, y: 3, w: 7, h: 8, k: 'asphalt' }, { x: -13, y: -22, w: 5, h: 60, k: 'asphalt' }, { x: W + 1, y: 3, w: 7, h: 7, k: 'paving' }]; P.look.clear = [{ x: -15, y: -22, w: 9, h: 60 }];
-  for (let i = 0; i < n; i++) { const dx = 6 + i * 4 + 1, wc = ['#5aa39a', '#d08a4a', '#7a78b8'][i % 3]; P.look.pads.push({ x: dx, y: 6, w: 1, h: .3, col: wc }, { x: dx, y: 7.7, w: 1, h: .3, col: wc }); }
-  shDeco(P, 'road', -11, 7, { r: 1, len: 40 }); shDeco(P, 'canopy', -1.6, 5.8); shDeco(P, 'bollard', -7.4, 3.6, { n: 3 }); shDeco(P, 'car', -5.6, 3.8, { col: '#b0564a', r: 1 }); shDeco(P, 'car', -3.6, 9.6, { col: '#7a8fa3', r: 1 }); shDeco(P, 'car', -10.6, 12, { col: '#d9c36a', r: 1.3, wreck: 1 }); shDeco(P, 'car', -11.6, 1, { col: '#8a9499', r: 1 });
-  for (const ly of [0, 13]) shDeco(P, 'lamp', -8.2, ly); for (let hx = 2; hx < W - 2; hx += 8) shDeco(P, 'hedge', hx + 1.5, -1.7, { n: 4 }); shDeco(P, 'hedge', -1.7, .6, { n: 3, r: 1 }); shDeco(P, 'hedge', -1.7, 12.6, { n: 3, r: 1 }); shDeco(P, 'helipad', W + 4.4, 6.4); shDeco(P, 'lamp', W + 1.6, 2.6, { r: 2 });
-  shDeco(P, 'pad', -4.4, 6.6, { w: 6, h: 7, bays: 3, col: '#5f6266' }); shDeco(P, 'ambulance', -4.2, 6.2, { r: 0 }); shDeco(P, 'cross', -1.2, 3.4); shDeco(P, 'gurney', -1.8, 7.6, { blood: 1 }); shDeco(P, 'blood', -2, 6.8); shDeco(P, 'wheelchair', -1.4, 4.6);
-  shDeco(P, 'reception', 3.3, 3.9); shDeco(P, 'chairs', 3.5, 8.25, { n: 3, r: 2 }); shDeco(P, 'plant', -.2, 3.8); shDeco(P, 'plant', -.2, 8.2); shDeco(P, 'vending', 4.25, 5.2, { r: 3 }); shDeco(P, 'papers', 2.4, 6.4); shDeco(P, 'wheelchair', 3.2, 6, { r: 1 }); shDeco(P, 'smear', 3, 7.2, { len: 3 }); shDeco(P, 'bin', 1.8, 3.8);
-  for (const wy of [11.5, 12.5, 13.5]) { shDeco(P, 'chairs', .3, wy, { n: 3, col: '#b07a4a' }); shDeco(P, 'chairs', 3.3, wy, { n: 3, col: '#b07a4a' }); } shDeco(P, 'tv', 3.6, 9.62); shDeco(P, 'table', 1.9, 14.2); shDeco(P, 'plant', -.2, 9.8); shDeco(P, 'bin', 4.3, 9.9); shDeco(P, 'papers', 2, 12); shDeco(P, 'blood', 2.2, 13, { s: .8 }); shDeco(P, 'watercooler', 4.3, 11);
-  shDeco(P, 'pills', .4, -.42); shDeco(P, 'pills', 1.6, -.42); shDeco(P, 'counter', 3.4, 1.6, { n: 1 }); shDeco(P, 'papers', 2, 1); shDeco(P, 'cabinet', -.3, 1.4, { r: 1 }); shDeco(P, 'cabinet', 4.3, .6, { r: 3 });
-  for (let i = 0; i < n; i++) { const x = 6 + i * 4; if (i % 2) { shDeco(P, 'gurney', x + 3, 5.75, { blood: i % 3 === 0 }); shDeco(P, 'chairs', x + 3, 8.25, { n: 2, r: 2 }); } else { shDeco(P, 'chairs', x + 3, 5.72, { n: 2 }); shDeco(P, i % 4 ? 'trolley' : 'crashcart', x + 3, 8.25, { r: 2 }); } }
-  shDeco(P, 'wheelchair', 6 + L - 1.2, 7.2, { r: 2 }); shDeco(P, 'smear', 6 + L - 3, 6.6, { len: 4 }); shDeco(P, 'bin', 5.8, 8.2); shDeco(P, 'papers', 8.4, 6.6); shDeco(P, 'crashcart', 5.8, 5.75);
-  shDeco(P, 'optable', tx + 2.6, 5.2); shDeco(P, 'anaesth', tx + 3.9, 4.3); shDeco(P, 'trolley', tx + 1.4, 4.3); shDeco(P, 'iv', tx + 3.6, 6); shDeco(P, 'monitor', tx + 1.6, 6); shDeco(P, 'lightbox', tx + 1.6, 2.6); shDeco(P, 'lightbox', tx + 3.6, 2.6); shDeco(P, 'cabinet', tx + 5.3, 3.4, { r: 3 }); shDeco(P, 'cabinet', tx + 5.3, 4.4, { r: 3 }); shDeco(P, 'screen', tx + .6, 8.2); shDeco(P, 'blood', tx + 3, 6.6, { s: 1.4 }); shDeco(P, 'smear', tx + 4, 7.6, { len: 3, r: 1 }); shDeco(P, 'bin', tx - .2, 3, { col: '#c9412e' }); shDeco(P, 'crashcart', tx + 5.25, 7.6, { r: 3 }); shDeco(P, 'gascyl', tx + 5.3, 5.8, { n: 2, r: 3 });
-  for (const sx of [-.1, .7, 4.3, 5.1]) shDeco(P, 'sink', tx + sx, 9.72); shDeco(P, 'cabinet', tx + 5.3, 12, { r: 3 }); shDeco(P, 'trolley', tx + 1.4, 13.6, { linen: 1 }); shDeco(P, 'bin', tx + 3.4, 14.2, { col: '#c9412e' }); shDeco(P, 'locker', tx + 4.6, 14.3, { n: 3, r: 2 }); shDeco(P, 'gurney', tx + .8, 11.6, { r: 1 });
-  for (let i = 0; i < n; i++) { const x = 6 + i * 4; shDeco(P, i % 2 ? 'trolley' : 'bin', x + 3, 14.3, { linen: 1, col: '#8a9499', r: 2 }); if (i % 2) shDeco(P, 'gascyl', x + 3, 12.7, { n: 2 }); } shDeco(P, 'gurney', 6 + L - 2.6, 14.2);
-  /* 3D.583 Stronghold test only (owner, 19 Dec, the study: "rooms unlocked by keys"): both theatre doors are keycard doors; the staff keycard lies
-     on a fallen nurse in a north ward about half way down. Can't be forced, breached or bombed. */
-  if (SHLAB) { for (const d of [thA, thB]) { P.doors[d][6] = 1; P.doors[d][7] = 'card'; } let wi = Math.floor(n / 2); while ((wi + 1) % 3 === 2) wi = wi + 1 < n ? wi + 1 : wi - 1;   /* a north ward that is not locked */
-    const wx = 6 + wi * 4; shThing(P, 'keycard', wx + 1, 3, { use: 2, label: `Take the nurse's keycard (Ward ${wi * 2 + 1})`, icon: '🪪', fx: 'card', card: 'staff', task: 'card', doneText: '🪪 Staff keycard: the theatre doors open' });
-    P.cards = { staff: { name: 'the staff keycard', where: `on a nurse in Ward ${wi * 2 + 1}` } }; P.tasks.unshift({ k: 'use', id: 'card', label: `Find the staff keycard (Ward ${wi * 2 + 1}): it opens the theatre` }); }
-  P.tip = 'Patients sleep in some of the beds. They get up when someone walks past. A gunshot wakes every one of the dead near it, through the walls, and they come: quiet weapons are safer. There are two ways to the theatre: the corridor past the wards, or round the back through the waiting room.';
-  return P; }
+/* 24 Dec (owner, stronghold review: "New look and new layouts"): the Clinic stands round a garden. Rooms of different sizes, a nurses' station where the
+   ways cross, three ways to the theatre (north corridor, south corridor, across the garden) and one landmark: the rescue helicopter that came down in the garden. */
+function shPlanClinic(lv) { const W = 28, P = shNewPlan(W, 18, { theme: 'clinic' }), TT = '#dde4e6';
+  shRoom(P, 'lobby', 0, 6, 5, 5, 'The Lobby', TT); shRoom(P, 'pharm', 0, 2, 5, 3, 'The Pharmacy', TT); shRoom(P, 'wait', 0, 12, 5, 5, 'The Waiting Room', '#cfae80');
+  shRoom(P, 'station', 6, 8, 2, 3, "The Nurses' Station", TT); shRoom(P, 'hall', 6, 5, 15, 2, 'The North Corridor', TT); shRoom(P, 'service', 6, 12, 15, 2, 'The South Corridor', '#bdbfba');
+  shRoom(P, 'court', 9, 8, 7, 3, 'The Garden', '#77944f'); shRoom(P, 'icu', 17, 8, 4, 3, 'Intensive Care', '#a3c3c4');
+  shRoom(P, 'theatre', 22, 5, 6, 6, 'The Operating Theatre', '#86adb0'); shRoom(P, 'scrub', 22, 12, 6, 5, 'The Scrub Room', '#a3c3c4');
+  const WD = [['wn0', 6, 1, 3, 3, 'Ward 1'], ['wn1', 10, 1, 5, 3, 'The Long Ward'], ['wn2', 16, 1, 2, 3, 'Isolation 1'], ['wn3', 19, 1, 2, 3, 'Isolation 2'], ['ws0', 6, 15, 4, 3, 'Ward 2'], ['ws1', 11, 15, 3, 3, 'Ward 3'], ['ws2', 15, 15, 6, 3, "The Children's Ward"]];
+  for (const [id, x, y, w, h, nm] of WD) shRoom(P, id, x, y, w, h, nm, id === 'ws2' ? '#e6dcc0' : '#d6e5e0');
+  shLink(P, 'lobby', 'station'); shLink(P, 'lobby', 'pharm', true); shLink(P, 'lobby', 'wait'); shLink(P, 'wait', 'service'); shLink(P, 'station', 'hall'); shLink(P, 'station', 'service'); shLink(P, 'station', 'court', false, 9, 1); shLink(P, 'court', 'icu', false, 9, 1);
+  shLink(P, 'icu', 'hall'); shLink(P, 'icu', 'service'); const thA = shLink(P, 'hall', 'theatre'); shLink(P, 'service', 'scrub'); const thB = shLink(P, 'scrub', 'theatre'); shLink(P, 'court', 'service', false, 12, 1);
+  const lock = { wn3: 1, ws1: 1 }; for (const [id, x, y, w, h, nm] of WD) { const N = id[1] === 'n'; shLink(P, id, N ? 'hall' : 'service', !!lock[id], x + (w >> 1), 1); if (lock[id]) { P.locked.push(id); P.lockName[id] = `a locked ward (${nm})`; }
+    const bx = w <= 2 ? [x] : [x - .45, x + w - 1.55, ...(w > 5 ? [x + 2] : [])];   /* a bed lies half a tile to the right of its spot, so these stand against the side walls */
+    for (const X of bx) for (const Y of (N ? [y, y + 2] : [y, y + 2]).slice(0, w <= 2 ? 1 : 2)) { if (Y === (N ? y + 2 : y) && X === x + 2) continue; const t = shThing(P, 'bed', X, Y, { r: 0, room: id }); if (!lock[id] && (Math.ceil(X) + Y) % 3) t.sleeper = lv > 12 && (Math.ceil(X) + Y) % 3 === 1 ? 'runner' : 'walker'; shDeco(P, (Math.ceil(X) + Y) % 2 ? 'iv' : 'monitor', X + .5, Y + .42); }
+    if (w > 2) shDeco(P, 'curtain', x, y + 1, { r: 1, col: N ? '#9fd0bd' : '#a9c9e0' }); if (w > 3) shDeco(P, 'curtain', x + w - 1.4, y + 1, { r: 1, col: '#e0c48a' }); shDeco(P, 'cabinet', x + w - .7, y - .32); if (!lock[id]) P.spawn[id] = [['walker', w > 3 ? 4 : 2], ...(id === 'wn1' && lv > 7 ? [['spitter', 1]] : []), ...(id === 'ws2' && lv > 5 ? [['bloated', 1]] : [])]; }
+  P.layout = 2;   /* a new number whenever rooms, doors or the dead change: a visit remembered from the old layout is dropped (shMemLoad) */
+  P.weak = [.55, .7]; P.hear = 7; Object.assign(P.spawn, { lobby: [['walker', 5 + (lv > 6 ? 1 : 0)]], station: [['walker', 4]], hall: [['walker', 8], ['runner', 3 + (lv > 10 ? 1 : 0)]], service: [['walker', 4], ['runner', 1]], wait: [['walker', 10 + (lv > 8 ? 4 : 0)], ['runner', 2]], court: [['walker', 5], ['runner', 1]], icu: [['walker', 3], ['spitter', 1]], scrub: [['walker', 2 + (lv > 10 ? 1 : 0)]], pharm: [['walker', 1]], theatre: [['walker', 6 + Math.floor(lv / 6)]] });
+  shThing(P, 'locker', 3, 2, { use: 6, label: 'Empty the pharmacy locker', icon: '💊', loot: { meds: 3 + Math.floor(lv / 5), cloth: 2 }, task: 'locker' });
+  P.boss = { room: 'theatre', type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011, pat: 'slam' }; P.route = ['lobby', 'station', 'hall', 'theatre']; P.startRoom = 'lobby'; P.bossRoom = 'theatre'; P.start = { x: 1, y: 7.2 }; P.exit = { x: .6, y: 8.5 }; P.mystT = ['walker', 'runner'];
+  P.who = { room: 'wn3', by: 'hall', flag: 'doctor', name: 'Dr. Ines', job: 'Medic' }; P.tasks = [{ k: 'boss', label: 'Kill the Butcher of Ward 3' }, { k: 'use', id: 'locker', opt: true, label: 'Side: empty the pharmacy locker' }]; P.noEdgeProps = true;
+  P.look = { noYard: 1, plain: 1, cap: '#c9d6d0', dado: '#7fb7a3', dadoH: .3, door: '#9cc7b6', lockDoor: '#b0564a', border: { theatre: { col: '#4f7f86', w: .2 }, icu: { col: '#4f7f86', w: .14 } }, lines: [{ room: 'hall', col: '#c9412e', at: .35, w: .08 }, { room: 'hall', col: '#3c78c9', at: .65, w: .08 }, { room: 'service', col: '#e0b23a', at: .5, w: .08 }], pads: [{ x: 9, y: 9.2, w: 7, h: .6, col: '#b6b2a6' }, { x: 12.2, y: 9.8, w: .6, h: 1.4, col: '#b6b2a6' }],
+    ground: [{ x: -2, y: 0, w: W + 3, h: 19, k: 'paving' }, { x: -8, y: 5, w: 7, h: 8, k: 'asphalt' }, { x: -13, y: -22, w: 5, h: 62, k: 'asphalt' }], clear: [{ x: -15, y: -22, w: 9, h: 62 }] };
+  const D = (...a) => shDeco(P, ...a);
+  D('road', -11, 9, { r: 1, len: 40 }); D('canopy', -1.6, 7.8); D('pad', -4.4, 8.6, { w: 6, h: 7, bays: 3, col: '#5f6266' }); D('ambulance', -4.2, 8.2); D('cross', -1.2, 5.4); D('car', -5.6, 5.8, { col: '#b0564a', r: 1 }); D('car', -3.6, 11.6, { col: '#7a8fa3', r: 1 }); D('car', -10.6, 14, { col: '#d9c36a', r: 1.3, wreck: 1 }); D('gurney', -1.8, 9.6, { blood: 1 }); for (const y of [1, 15]) D('lamp', -8.2, y); D('hedge', 9, -.7, { n: 4 }); D('hedge', 18, -.7, { n: 4 }); D('hedge', -1.7, 14.6, { n: 3, r: 1 });
+  D('reception', 3.3, 5.9); D('chairs', 3.5, 10.25, { n: 3, r: 2 }); D('plant', -.2, 5.8); D('vending', 4.25, 7, { r: 3 }); D('papers', 2.4, 8.4); D('wheelchair', 2.8, 9); D('smear', 3, 9.2, { len: 3 });
+  for (const y of [13.5, 14.5]) { D('chairs', .3, y, { n: 3, col: '#b07a4a' }); D('chairs', 3.3, y, { n: 3, col: '#b07a4a' }); } D('tv', 3.6, 11.62); D('table', 1.9, 16); D('plant', -.2, 11.8); D('blood', 2.2, 15, { s: .8 }); D('pills', .4, 1.58); D('pills', 1.6, 1.58); D('counter', 3.4, 3.6, { n: 1 });
+  D('counter', 6.5, 8.05, { n: 1 }); D('monitor', 6, 9.9); D('papers', 6.6, 9.4); D('filecab', 7.2, 7.72, { n: 2 });
+  D('heli', 12.4, 8.35, { r: .25 }); D('scorch', 12.4, 8.6); D('debris', 10.6, 9.6); D('debris', 14.6, 9.3); D('appletree', 9.3, 7.9); D('appletree', 15.2, 10.1); D('hedge', 10, 10.35, { n: 1 }); D('planter', 14, 10.3, { n: 1 }); D('corpse', 11, 10); D('sofa', 9.6, 9.95, { r: 2 });
+  D('gurney', 9.4, 4.75); D('chairs', 12.8, 4.72, { n: 3 }); D('crashcart', 15.8, 6.25, { r: 2 }); D('wheelchair', 18, 5.6); D('smear', 17, 5.6, { len: 4 }); D('blood', 11, 5.6); D('bin', 19.9, 6.3); D('gurney', 10, 13.25); D('trolley', 14.4, 11.8, { linen: 1 }); D('gascyl', 18.8, 11.75, { n: 2 }); D('papers', 8, 12.6);
+  D('optable', 18.2, 8.9, { r: 1 }); D('monitor', 17.1, 7.9); D('anaesth', 20.1, 7.95); D('monitor', 20, 10.1); D('screen', 19.6, 9.6, { r: 1 }); D('blood', 18.6, 9.6);
+  D('optable', 24.6, 7.2); D('anaesth', 25.9, 6.3); D('trolley', 23.4, 6.3); D('iv', 25.6, 8); D('lightbox', 23.6, 4.6); D('lightbox', 25.6, 4.6); D('cabinet', 27.3, 5.4, { r: 3 }); D('cabinet', 27.3, 6.4, { r: 3 }); D('blood', 25, 8.6, { s: 1.4 }); D('smear', 26, 9.4, { len: 3, r: 1 }); D('gascyl', 27.3, 8, { n: 2, r: 3 });
+  for (const x of [22, 22.8, 26.3, 27.1]) D('sink', x, 11.72); D('locker', 26.6, 16.3, { n: 3, r: 2 }); D('trolley', 23.4, 15.6, { linen: 1 }); D('gurney', 22.8, 14, { r: 1 });
+  /* 3D.583 Stronghold test only (owner, 19 Dec, the study: "rooms unlocked by keys"): both theatre doors are keycard doors; the staff keycard lies on a fallen nurse in the Long Ward. Can't be forced, breached or bombed. */
+  if (SHLAB) { for (const d of [thA, thB]) { P.doors[d][6] = 1; P.doors[d][7] = 'card'; }
+    shThing(P, 'keycard', 12, 2, { use: 2, label: "Take the nurse's keycard (the Long Ward)", icon: '🪪', fx: 'card', card: 'staff', task: 'card', doneText: '🪪 Staff keycard: the theatre doors open' });
+    P.cards = { staff: { name: 'the staff keycard', where: 'on a nurse in the Long Ward' } }; P.tasks.unshift({ k: 'use', id: 'card', label: 'Find the staff keycard (the Long Ward): it opens the theatre' }); }
+  P.tip = 'Patients sleep in some of the beds. They get up when someone walks past. A gunshot wakes every one of the dead near it, through the walls, and they come: quiet weapons are safer. Three ways to the theatre: the north corridor past the wards, the south corridor through the waiting room, or straight across the garden, where the dead gather round the helicopter.'; return P; }
 
 /* which plan a place uses */
 const SH_PLANS = { clinic: shPlanClinic };
@@ -12210,7 +12164,7 @@ const SH_SOLID = { labbench: (t) => [(t.n || 1) * 1.2, .62], fumehood: [1.3, .72
   acrates: [1.4, 1.2], optable: [2, .9], bunk: [2, .9], mtable: [1.8, 1.6], cabinet: [.9, .45], trolley: [.8, .5], plant: [.45, .45], table: [1, .6], chairs: (t) => [(t.n || 1) * .6, .5], atruck: [4.5, 2], jeep: [3, 1.6], iceblocks: [1.6, 1.2],
   forklift: [2, 1.2], lorry: [6.4, 1.9], filler: [1.9, 1.9], canstack: [1.3, 1.1], hooks: (t) => [(t.n || 1) * 1.4, .4], genset: [2, 1], fueltank: [2, 1], dish: [.7, .7], boulder: (t) => [1.2 * (t.s || 1), 1 * (t.s || 1)], lattice: [2.2, 2.2], rack: [1.6, .3], toilet: [.5, .5], monitor: [.45, .45], crashcart: [.85, .55], anaesth: [.8, .65], counter: (t) => [(t.n || 1) * 2.2, .7], iv: [.35, .35], wheelchair: [.6, .6], pumpskid: [1.6, .8], exchanger: (t) => [t.len || 3.2, .95], firemon: [.5, .5], gascyl: (t) => [(t.n || 1) * .34 + .2, .5], scaffold: [2, 1], elecbox: (t) => [(t.n || 1) * .82, .5], growbench: (t) => [(t.n || 1) * 1.2, 1.1], cart: [1.2, .6], watertank: [1.2, 1.2], hosereel: [.6, .4], palm: [.6, .6], sacks: [1, .8], barrow: [1.4, .7], pots: [.8, .8], workbench: [1.8, .7], toolchest: [.9, .55], pallet: [1.3, 1.1], jerrycans: [.8, .6], heli: [5, 2], tyres: [.9, .9], tent: [2.8, 2.8], gamebooth: [2.2, 1.4], foodcart: [1.4, .9], picnic: [1.8, 1.6], striker: [.9, .9], portaloo: (t) => [(t.n || 1) * 1.1, 1], ridecar: [1.6, 1], applecrate: [1, 1], pa: [.9, .9], carousel: [4.6, 4.6], column: [1.6, 1.6], booth: [1.6, 1.2], planter: (t) => [(t.n || 1) * 2.2, .8], potbench: [1.6, .6], sink: [.8, .5], bin: [.4, .4], screen: [1.6, .3], weights: [1.6, .8], whiteboard: [1.7, .12] };
 function shSolids(P) { const g = {}, key = (x, y) => x + ',' + y; for (const [x0, y0, w, h] of Object.values(P.rooms)) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) g[key(x, y)] = 1; const doorT = []; for (const [, , x0, y0, w, h] of P.doors) for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { g[key(x, y)] = 1; doorT.push([x, y]); }
-  const floorN = Object.keys(g).length, blocked = {}, must = [...doorT, ...P.things.map((t) => [Math.floor(t.x), Math.floor(t.y)])]; if (P.start) must.push([Math.floor(P.start.x), Math.floor(P.start.y)]); if (P.exit) must.push([Math.floor(P.exit.x), Math.floor(P.exit.y)]);
+  const floorN = Object.keys(g).length, blocked = {}, must = [...doorT, ...P.things.map((t) => [Math.floor(t.x + (t.k === 'bed' ? .5 : 0)), Math.floor(t.y)])]; if (P.start) must.push([Math.floor(P.start.x), Math.floor(P.start.y)]); if (P.exit) must.push([Math.floor(P.exit.x), Math.floor(P.exit.y)]);
   for (const [dx, dy] of doorT) for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (g[key(dx + ax, dy + ay)]) must.push([dx + ax, dy + ay]);   /* the tile each side of a door stays clear */
   const sound = () => { const s0 = P.start ? [Math.floor(P.start.x), Math.floor(P.start.y)] : must[0]; if (!s0 || blocked[key(s0[0], s0[1])]) return false; const seen = { [key(s0[0], s0[1])]: 1 }, q = [s0]; let n = 1; for (let i = 0; i < q.length; i++) for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = key(q[i][0] + ax, q[i][1] + ay); if (!g[k] || blocked[k] || seen[k]) continue; seen[k] = 1; n++; q.push([q[i][0] + ax, q[i][1] + ay]); }
     return n === floorN - Object.keys(blocked).length && must.every(([x, y]) => seen[key(x, y)]); };
@@ -12291,7 +12245,7 @@ function shZoneSlow(o, who) { const H = S.sh; if (!H || !H.zones || !H.zones.len
 function shZoneHurt(H, live) { const warm = (H.things || []).filter((t) => t.warm && !t.out);
   for (const o of [...live, ...H.zs.filter((z) => z.hp > 0 && !z.human)]) { const z = shZoneAt(H, o.w); if (!z) continue; const isU = live.includes(o);
     let dm = 0; if (z.k === 'fire' && !(o.type === 'burnt')) dm = isU ? 3 : 4; else if (z.k === 'gas' && isU) dm = 2; else if (z.k === 'heat' && isU) dm = 2; else if (z.k === 'cold' && isU && !warm.some((t) => dist(shThingSpot(t), o.w) < (t.warm || 2.5))) dm = 1;
-    if (!dm) continue; o.hp -= dm; o.hitT = 6; if (H.t % 120 === 0) shFx(o.w, { fire: '🔥', gas: '☁', heat: '♨', cold: '❄' }[z.k] + ' -' + dm, '#ffb060'); if (isU && o.hp <= 0) { o.hp = 0; o.mode = 'down'; say(`${o.name} is down!`); } } }
+    if (!dm) continue; o.hp -= dm; o.hitT = 6; o._haz = 1; if (H.t % 120 === 0) shFx(o.w, { fire: '🔥', gas: '☁', heat: '♨', cold: '❄' }[z.k] + ' -' + dm, '#ffb060'); if (isU && o.hp <= 0) { o.hp = 0; o.mode = 'down'; say(`${o.name} is down!`); } } }
 function shHoldTick(H, live) { const h = H.hold; if (!h.on) return; const t = H.things[h.thing]; const inside = live.filter((s) => dist(s.w, shThingSpot(t)) < (t.r || 2)); if (inside.length) { h.p = (h.p || 0) + 1 / 60; if (H.t % 60 === 0) shFx(shThingSpot(t), `⏳ ${Math.floor(h.p)} / ${t.secs || 60} s`, '#ffe9b8'); }
   if (SHLAB && !inside.length && (h.p || 0) < (t.secs || 60)) { if (H.t % 90 === 0) shFx(shThingSpot(t), '⚠ Nobody in the ring', '#ff8a7a'); if (!h.warnT || H.t - h.warnT > 600) { h.warnT = H.t; say('⚠ Nobody is in the ring by the shed: the line stops until someone is.'); } }   /* overnight 20 Dec (playtest: the hold sat at 3 s for 100 s and nothing said why): Stronghold test only */
   if (h.seal != null && h.p >= (t.secs || 20)) { t.sealed = true; for (const z of H.zones) if (z.id === 'gas' + h.seal) z.on = false; shFx(shThingSpot(t), `✅ Tank ${h.seal + 1} sealed`, '#7be08a'); SFX('reward'); H.hold = null; shPanel(); } }   /* 3D.283 one tank's hold done */
@@ -12763,12 +12717,14 @@ const shMemOf = (dest) => (S.shMem || {})[dest] || null;
 const shSecured = (dest) => !!(shMemOf(dest) || {}).secured;
 const shMemLvl = (dest) => (shRemembers(dest) ? (shMemOf(dest) || {}).lvl || SH_SIZE[dest] || 0 : 0);
 function shMemSave(H, won) { if (!H || H.practice || H.camp || !shRemembers(H.dest)) return; const M = (S.shMem ||= {})[H.dest] ||= { dead: [], visits: 0 };
-  M.lvl = H.lvl; M.doors = H.doors.map((d) => d.was || [d.open ? 1 : 0, d.locked ? 1 : 0, d.broken ? 1 : 0]); M.rev = { ...H.rev }; M.myst = JSON.parse(JSON.stringify(H.myst || {})); M.spawnQ = JSON.parse(JSON.stringify(H.spawnQ || []));
+  M.lvl = H.lvl; if (H.plan.layout) M.layout = H.plan.layout; M.doors = H.doors.map((d) => d.was || [d.open ? 1 : 0, d.locked ? 1 : 0, d.broken ? 1 : 0]); M.rev = { ...H.rev }; M.myst = JSON.parse(JSON.stringify(H.myst || {})); M.spawnQ = JSON.parse(JSON.stringify(H.spawnQ || []));
   M.things = H.things.map((t) => { const o = { ...t, prog: 0 }; delete o.carried; if ((o.fx === 'hold' || o.fx === 'seal') && !o.sealed) o.done = false; return o; }); M.zones = JSON.parse(JSON.stringify(H.zones || []));
-  M.dead = [...new Set([...(M.dead || []), ...H.zs.filter((z) => z.key && z.hp <= 0).map((z) => z.key)])]; M.left = H.zs.filter((z) => z.key && z.hp > 0).length + (H.shutZs || []).length; if (H.unsealed) M.unsealed = { ...(M.unsealed || {}), ...H.unsealed }; if (H.whoNew) M[H.plan.who.flag] = S.day;
+  M.dead = [...new Set([...(M.dead || []), ...H.zs.filter((z) => z.key && z.hp <= 0).map((z) => z.key)])]; M.left = H.zs.filter((z) => z.key && z.hp > 0).length + (H.shutZs || []).length; if (H.unsealed) M.unsealed = { ...(M.unsealed || {}), ...H.unsealed }; if (H.whoNew && H.phase === 'done') M[H.plan.who.flag] = S.day;   /* 3D.699 only once the visit is over: a save made during it and then a reload lost her for good, found but never home */
   for (const k of ['lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards']) if (H[k] != null) M[k] = JSON.parse(JSON.stringify(H[k])); if (H.shredF != null) M.shredF = H.shredF;
   M.tasks = (H.tasks || []).map((T) => !!T.done); M.day = S.day; if (won) M.secured = S.day; }
 function shMemLoad(H, stage) { const M = !H.practice && shRemembers(H.dest) ? shMemOf(H.dest) : null;
+  if (stage === 0 && M && M.doors && (M.layout || 1) !== (H.plan.layout || 1)) {   /* the place was rebuilt since the last visit: which door and which of the dead was which no longer fits, so it starts fresh. Who was found and what the story opened stay */
+    for (const k of ['doors', 'rev', 'myst', 'spawnQ', 'things', 'zones', 'dead', 'left', 'lit', 'shut', 'shutVat', 'lastOpen', 'bossDown', 'cards', 'shredF', 'tasks']) delete M[k]; const nm = EXP_DEFS[H.dest].name, tx = 'New rooms inside. The squad starts over.'; logEvent(`${nm} has changed since the last visit: the squad searches it again from the start.`, 'important'); setTimeout(() => showEventPopup({ title: `${nm} has changed`, text: tx, buttons: [{ label: 'Got it', fn: () => { if (S.sh === H && H.tellShut) H.tellShut(); } }] }), 900); H.changed = true; }   /* a card, because the lines at the start of a visit follow each other too fast to read */
   if (stage === 0) { if (!M || !M.doors) return; H.again = true;   /* before anyone is put in the rooms: the place as it was left */
     M.doors.forEach((q, i) => { const d = H.doors[i]; if (d) { d.open = !!q[0]; d.locked = !!q[1]; d.broken = !!q[2]; } }); H.rev = { ...M.rev, [H.plan.startRoom]: 1 }; H.myst = JSON.parse(JSON.stringify(M.myst)); H.spawnQ = JSON.parse(JSON.stringify(M.spawnQ));
     H.things = JSON.parse(JSON.stringify(M.things)); H.zones = JSON.parse(JSON.stringify(M.zones));
@@ -12799,7 +12755,7 @@ function shStoryApply(H) { H.sealed = {}; H.shutZs = []; H.unsealed = {}; H.behi
   /* 20 Dec (overnight bug hunt): a room only the shut one opens (Blackgate: the Warden's gate opens from the sealed control room, or with a bomb) is out of reach too while the town has no explosives, so the boss task counts as shut and "Nothing more here today" can come (a squad left alone stood at the gate for good) */
   if (!['grenade', 'pipebomb', 'molotov'].some((x) => (S.ex || {})[x] > 0)) for (const L of SH_STORY[H.dest] || []) if (H.sealed[L.room]) for (const r of L.also || []) if (SH_ROOMS[r]) H.behind[r] = L.room;
   for (const T of H.tasks) { const r0 = T.k === 'boss' ? H.plan.boss && H.plan.boss.room : null, r = r0 && H.behind[r0] ? H.behind[r0] : T.k === 'boss' ? H.plan.boss && H.plan.boss.room : (H.things.find((t) => t.task === T.id && H.sealed[t.room]) || {}).room; if (r && H.sealed[r] && !T.done) { T.shut = r; if (!T.opt) H.stuck = r; } }
-  const nm = Object.keys(H.sealed).map((r) => H.plan.names[r] || r).join(', '); setTimeout(() => say(`🔐 Shut for now: ${nm}. ${Object.values(H.sealed)[0]}.`, true), 2200); }
+  const nm = Object.keys(H.sealed).map((r) => H.plan.names[r] || r).join(', '); const tell = () => say(`🔐 Shut for now: ${nm}. ${Object.values(H.sealed)[0]}.`, true); if (H.changed) H.tellShut = tell; else setTimeout(tell, 2200); }   /* after the "has changed" card, not under it */
 /* the room that holds the place's own survivor is never a nest or a cache: rolled over before anyone is put in the rooms */
 function shStoryMyst(H) { const W = H.plan && H.plan.who; if (!W || H.practice || !H.myst || !H.myst[W.room]) return; H.myst[W.room] = { kind: 'survivor', who: 1, loot: { meds: 1 }, items: [] }; H.spawnQ = (H.spawnQ || []).filter((q) => q[0] !== W.room); }
 function shStoryWho(H, at) { const W = H.plan && H.plan.who; if (!W || H.who || H.practice) return; H.who = true; if ((shMemOf(H.dest) || {})[W.flag]) return; H.whoNew = true;
@@ -12824,7 +12780,7 @@ function shStoryEnd(H, won, fled, lines, entry) { if (!H || H.practice || H.camp
   /* 25 Dec, owner: 'Screen 2 too much text. We don't always have to tell the player every little detail.' The Still shut line is gone: the place itself says it */ }
 /* the trip card's line for a sealed place: how much is done, and what is still shut */
 function shCardLine(dest) { if (!shRemembers(dest)) return ''; const M = shMemOf(dest), L = shStoryLocks(dest), a = [];
-  if (M && M.doors) a.push(`${(M.dead || []).length} put down, ${M.left || 0} still inside`); if (L.length) a.push(`🔐 ${L.map((q) => esc(q.text)).join('. ')}`);
+  if (M && M.doors) a.push((M.layout || 1) !== shLayoutOf(dest, M.lvl) ? 'new rooms, the squad starts over' : `${(M.dead || []).length} put down, ${M.left || 0} still inside`); if (L.length) a.push(`🔐 ${L.map((q) => esc(q.text)).join('. ')}`);
   return a.length ? `<div class="etLine"><span class="etK">Inside</span> ${a.join(' · ')}</div>` : ''; }
 /* ---------------- strongholds in reach (longer game, step 2, build 1) ----------------
    Owner, 25 Dec, on the card "Make strongholds winnable for a normal squad with visits and friends?": "Yes, visits and friends". No place is made easier.
@@ -13989,7 +13945,7 @@ const exCap = () => 3 + storeTiers();
 function exAdd(id, n) { S.ex = S.ex || {}; const room = Math.max(0, exCap() - (S.ex[id] || 0)), g = Math.min(n, room); S.ex[id] = (S.ex[id] || 0) + g; return g; }
 function boom(at, dmg, r, burn) {   /* an explosion: hurts every zombie and raider in reach */
   let n = 0; for (const z of S.z) { if (z.hp <= 0 || z.zoo) continue; const d = dist(z.w, at); if (d > r) continue; const big = z.type === 'boss' || z.type === 'alpha', k = Math.round(dmg * (d < r * .5 ? 1 : .6) * (big ? .5 : 1)); if (big) z.stunT = tick + 120; z.hp -= k; z.hitT = 12;   /* 3D.110 as approved: bosses take half and are stunned 2 s */ if (burn) z.burnT = 180; n++; zNum(z, null, k, '', '#ffb060', 50); if (z.hp <= 0) { S.kills++; if (z.human) raiderDown(z); } }
-  floats.push({ w: { ...at }, t: burn ? '🔥' : '💥', col: '#ffd070', a: 60, big: true }); (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r, burn: !!burn, t: performance.now() }); SFX('hit'); return n;
+  (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r, burn: !!burn, t: performance.now() }); SFX('hit'); return n;
 }
 function exTick() {   /* every half second: should a fighter throw something? */
   if (S.exAuto === false || !S.ex) return; if ((S.exCD || 0) > tick) return; const have = ['grenade', 'pipebomb', 'molotov'].filter((k) => (S.ex[k] || 0) > 0); if (!have.length) return;
