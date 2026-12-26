@@ -289,7 +289,9 @@ html.cozy .lm { position: relative; }
 .shPanel { background: none; border: 0; box-shadow: none; padding: 0; gap: 6px; max-height: none; overflow: visible; width: min(520px, calc(100vw - 16px)); }
 .shPanel.town { width: auto; }
 /* 3D.485 bug B52: nothing of a stronghold or practice floats over an open menu (Messages, Town...): the bar, the drawer and the pill on top hide while a menu shows */
-html:has(#infoPanel.show) .shPanel, html:has(#infoPanel.show) .shTop, html:has(#infoPanel.show) #shCoach { display: none !important; }
+html:has(#infoPanel.show) .shPanel, html:has(#infoPanel.show) .shTop, html:has(#eventModal .evBox) .shTop, html:has(#eventModal .evBox) .shPanel, html:has(#eventModal .evBox) #shCoach, html:has(#infoPanel.show) #shCoach { display: none !important; }
+/* a card during a visit: the stronghold's tap layer (#shTap) lies over the whole phone, so the card's button could not be pressed. The card takes the taps instead, also beside it */
+html:has(#eventModal .evBox) #shTap { pointer-events: none !important; } html:has(#shTap) #eventModal:has(.evBox) { pointer-events: auto; }
 .shBtns { flex-wrap: nowrap; gap: 5px; }
 .shBtns button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 0 rgba(90, 63, 49, .3); }
 .shBtns button small { font: 700 11px Fredoka, sans-serif; opacity: .75; }
@@ -298,7 +300,7 @@ html:has(#infoPanel.show) .shPanel, html:has(#infoPanel.show) .shTop, html:has(#
 .shSel .nm em { height: 5px; background: #e8dccb; border-radius: 4px; overflow: hidden; display: block; } .shSel .nm em b { display: block; height: 100%; background: #5fae61; }
 .shSel button { flex: 0 0 auto; font: 700 12.5px Fredoka, sans-serif; padding: 6px 8px; border-radius: 10px; border: 1.5px solid rgba(90, 63, 49, .45); background: #ffe9b8; color: #4a3428; cursor: pointer; }
 .shSel button:disabled { opacity: .5; } .shSel button.crit { background: #ffe08a; border-color: #c98a1e; } .shSel button.x { background: #fff8ec; }
-.shTop { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 150px); z-index: 40; max-width: calc(100vw - 24px); background: rgba(255, 248, 236, .94); border: 2px solid var(--cocoa, #5a3f31); border-radius: 14px; padding: 4px 10px; font: 600 12.5px Fredoka, Nunito, sans-serif; color: #4a3428; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; justify-content: center; pointer-events: none; }
+.shTop { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 150px); z-index: 40; width: max-content; max-width: calc(100vw - 24px); background: rgba(255, 248, 236, .94); border: 2px solid var(--cocoa, #5a3f31); border-radius: 14px; padding: 4px 10px; font: 600 12.5px Fredoka, Nunito, sans-serif; color: #4a3428; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; justify-content: center; pointer-events: none; }
 .shTop .shBoss { flex: 1 0 100%; display: flex; gap: 6px; align-items: center; justify-content: center; } .shTop .shBoss em { flex: 0 1 160px; height: 7px; }
 .shTop .sm { color: #8a7666; font-size: 11.5px; }
 @media (max-width: 520px) { .shBtns button { font-size: 12px; padding: 8px 2px; } .shSel button { font-size: 11.5px; padding: 6px 5px; } .shTop { font-size: 11.5px; top: calc(env(safe-area-inset-top, 0px) + 150px); } }
