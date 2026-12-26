@@ -551,15 +551,15 @@ function shTap(px, py) {   /* 3D.118 owner: when a tap lands on several things, 
   const all = (list, h, r, k) => list.map((o) => { const p = ZH3D.shProject(o.w.x, o.w.y, h); return p ? { k, o, d: Math.hypot(p.x - x, p.y - y) } : null; }).filter((c) => c && c.d < r);
   const c = [...all(H.units.filter((q) => q.hp > 0), .9, 34, 'u'), ...all(H.zs.filter((q) => q.hp > 0 && !q.hid && (q.mode !== 'sleep' || H.woke[q.room] || H.rev[q.room])), 1, 40, 'z'),
     ...(H.camp ? all(H.blds.filter((b) => !b.looted || !b.dead), .7, 44, 'b') : []), ...(H.camp ? all(Object.values(H.fence || {}).filter((f) => !f.dead), .4, 26, 'b') : []), ...all(H.doors.map((d, i) => ({ d, i, w: shDoorW(i) })).filter((q) => !q.d.broken), .5, 40, 'd'), ...(H.camp ? [] : all((H.things || []).map((t, i) => ({ t, i, w: shThingSpot(t) })).filter((q) => (q.t.use || q.t.carry) && !q.t.done && q.t.carried == null && !q.t.delivered && H.rev[shRoomAt(q.w)]), .5, 40, 't'))].sort((a, b) => a.d - b.d);
-  const at = (H.sel.length && !H.camp && shStairUnder(H, x, y)) || shUnproject(x, y);
-  if (H.holdMode && H.sel.length) { const d = c.find((q) => q.k === 'd'); if (d && d.d < 30) shAct(d); else if (at) shMoveTo(at); return; }   /* 25 Dec: the tap is the spot (or the door) to hold, whoever stands on it */
+  const onSt = H.sel.length && !H.camp && shStairUnder(H, x, y), at = onSt || shUnproject(x, y), ap = at && !onSt && ZH3D.shProject(at.x, at.y, 0), off = !!ap && Math.hypot(ap.x - x, ap.y - y) > 44;   /* off: a tap on a wall or the ground outside, taken to the nearest floor: that is a walk, never "up the stairs" */
+  if (H.holdMode && H.sel.length) { const d = c.find((q) => q.k === 'd'); if (d && d.d < 30) shAct(d); else if (at) shMoveTo(at, off); return; }   /* 25 Dec: the tap is the spot (or the door) to hold, whoever stands on it */
   /* 25 Dec (review: half the taps on an enemy in a fight opened a list of up to six lines, and the fight ran on under it): a tap on people never asks. An enemy wins over
      whoever is already picked; somebody not picked yet and nearest to the tap is picked. The list is left for a door, a thing or a building with something else on it */
   if (c.length > 1 && (c[0].k === 'z' || c[0].k === 'u')) { const pk = (q) => q.k === 'u' && H.sel.includes(q.o.id), z = c.find((q) => q.k === 'z'); const w = !pk(c[0]) ? c[0] : z || c.find((q) => q.k === 'u' && !pk(q)) || c[0]; shAct(w); return; }
   if (c.length > 1) { shPickMenu(px, py, c, at); return; }
   if (c.length === 1 && (c[0].k !== 'b' || c[0].o.fence)) { shAct(c[0]); return; }
   if (c.length === 1) { shPickMenu(px, py, c, null); return; }
-  if (H.sel.length && at) shMoveTo(at);
+  if (H.sel.length && at) shMoveTo(at, off);
 }
 /* 3D.328 teams of two (owner: "2 person per squad that you can easily click and move them to different locations"): the squad is split in pairs in the order it was picked: A is the first two, B the next two; an odd one out is a team of one. One tap on a team's chip picks both; the next tap on the ground sends them there together. */
 const SH_TEAM_COL = ['#5fb4ff', '#ffb347', '#7be08a', '#e58fd0'];
@@ -578,7 +578,7 @@ function shFollowOff(H) { const fb = { x: 1.8 * 1.8 / H.cz, y: 1.5 * 1.8 / H.cz 
 function shTeams(H) { const out = []; for (let i = 0; i < H.units.length; i += 2) out.push(H.units.slice(i, i + 2)); return out; }
 const shTeamOf = (H, u) => Math.floor(H.units.indexOf(u) / 2);
 function shTeamPick(i) { const H = S.sh, tm = shTeams(H)[i]; if (!tm) return; const ids = tm.filter((q) => q.hp > 0).map((q) => q.id); if (!ids.length) { say('That team is down.'); return; } const same = H.sel.length === ids.length && ids.every((id) => H.sel.includes(id)); H.sel = same ? [] : ids; if (H.sel.length) shFollowOn(H); H.list = false; }
-function shMoveTo(at) { const H = S.sh; H.coachAct = true; at = shStairTap(H, at); const who = H.units.filter((q) => H.sel.includes(q.id) && q.hp > 0); let tap = at;
+function shMoveTo(at, plain) { const H = S.sh; H.coachAct = true; if (!plain) at = shStairTap(H, at); const who = H.units.filter((q) => H.sel.includes(q.id) && q.hp > 0); let tap = at;
   { const mx = who.length > 2 ? .7 : who.length === 2 ? .5 : .2, my = .2 + Math.floor((who.length - 1) / 3) * .5; tap = { x: Math.max(SH_AX + .2, Math.min(SH_AX + shW() - .2, at.x)), y: Math.max(SH_AY + .2, Math.min(SH_AY + shH() - .2, at.y)) }; at = { x: Math.max(SH_AX + mx, Math.min(SH_AX + shW() - mx, at.x)), y: Math.max(SH_AY + .2, Math.min(SH_AY + shH() - my, at.y)) }; }   /* 24 Dec bug hunt: at the edge of the map (or a tap just past it) the whole group moves in, so everyone has a place of their own on the map */
   who.forEach((q, i) => { q.moveTo = who.length === 2 ? { x: at.x + (i ? .3 : -.3), y: at.y } : who.length === 1 ? { x: at.x, y: at.y } : { x: at.x + (i % 3 - 1) * .5, y: at.y + Math.floor(i / 3) * .5 };
     if (!shPath(q.w, q.moveTo, 'u')) { const full = q.moveTo; for (const [o, k] of [[at, .5], [at, .2], [at, 0], [tap, 0]]) { const t = { x: o.x + (full.x - o.x) * k, y: o.y + (full.y - o.y) * k }; if (shPath(q.w, t, 'u')) { q.moveTo = t; break; } } }   /* 24 Dec bug hunt: this place in the group is inside a wall or a prop: stand closer to the spot that was tapped (they stood still for good, and did not fight) */
