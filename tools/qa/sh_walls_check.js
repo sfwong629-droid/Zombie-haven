@@ -1,8 +1,11 @@
 // tools/qa/sh_walls_check.js — 25 Dec: orders in a stronghold never put anyone in a wall, or take them through one (src/game/19-strongholds.js, shFine).
 // Every wall between two rooms, every door locked: an order to a point just inside the wall, then one to the far side. They must still be in the room they started in.
+// Then a team of two and of four sent a short way past furniture into the next room: nobody stops far short (they used to push each other off the turning points).
 // PLACE=lab7,mast: only those maps (a few seconds each, so the maps can run side by side).
 process.env.ZH_NOSERVER = '1'; const Q = require('./sh_lib');
 const MAPS = (process.env.PLACE || 'clinic,prison,sh_spring,sh_summer,sh_autumn,sh_winter,lab7,records,mast').split(',');
+const TEAM = { /* not Clinic 7.5,4.5 to 4.9,4.4: the second one's place there is where nobody can get to, also before 25 Dec */ prison: [[4.5, 1.5, 4.6, 5.1]], sh_spring: [[15.5, 13.5, 18.4, 12.4], [14.5, 13.5, 18.4, 12.6], [15.5, 12.5, 18.1, 12.3], [23.5, 4.5, 20.63, 3.88], [19.5, 8.5, 18.13, 12.13], [22.5, 11.5, 18.38, 12.38]],
+  sh_summer: [[24.5, 12.5, 23.38, 8.88]], sh_autumn: [[17.5, 9.5, 18.88, 12.38]], sh_winter: [[2.5, 7.5, .38, 10.88], [13.5, 6.5, 14.88, 3.13], [22.5, 4.5, 20.63, 2.13]], lab7: [[6.5, 9.5, 4.1, 9.1], [6.5, 5.5, 4.38, 1.88], [13.5, 13.5, 13.63, 9.88], [24.5, 11.5, 22.88, 13.88]], records: [[1.5, 3.5, 5.6, 3.1], [4.5, 7.5, 2.38, 10.38], [28.5, 2.5, 25.38, 2.38]], mast: [[16.5, 1.5, 13.9, 4.1]] };
 (async () => {
   const b = await Q.launch(), p = await Q.open(b, { look: 'glass', expose: 'shTick, shCell, shGrid, shDoorAt' });
   await Q.newGame(p); await Q.clearCards(p); let bad = 0;
@@ -28,7 +31,18 @@ const MAPS = (process.env.PLACE || 'clinic,prison,sh_spring,sh_summer,sh_autumn,
       }
       return { walls, stood, crossed };
     }, m);
-    const ok = r.walls > 0 && !r.stood && !r.crossed; if (!ok) bad++;
+    r.short = await p.evaluate(([m, routes]) => {
+      const S = ZH.S, AX = -150, AY = 2, out = [];
+      for (const n of [2, 4]) { S.sh = null; const sq = []; for (let i = 0; i < n; i++) { const q = ZH.mk('T' + i, 'Guard', 10, 0, 0, 0); q.id = 80000 + i; sq.push(q); } S.sv.push(...sq);
+        ZH.startStronghold(m, sq.map(q => q.id), { practice: true, lv: 12, quiet: true }); S.sv = S.sv.filter(x => !sq.includes(x));
+        const H = S.sh, U = H.units; H.zs = []; H.tasks = []; H.zones = []; for (const u of U) u.max = u.hp = 99999; for (const k in H.plan.rooms) H.rev[k] = H.woke[k] = 1; for (const d of H.doors) d.locked = false;
+        for (const [x, y, tx, ty] of routes) { for (const d of H.doors) d.open = d.broken = false;
+          U.forEach((u, i) => { u.w = { x: AX + x + (i % 3) * .02, y: AY + y + i * .01 }; u.moveTo = u.path = u.pathTo = u.jam = null; u.fineT = u.gone = 0; u.mode = 'free'; });
+          H.sel = U.map(u => u.id); ZH.shMoveTo({ x: AX + tx, y: AY + ty }); const to = U.map(u => ({ ...u.moveTo })); for (let k = 0; k < 2500 && U.some(u => u.moveTo); k++) ZH.shTick();
+          const far = U.map((u, i) => +Math.hypot(u.w.x - to[i].x, u.w.y - to[i].y).toFixed(1)); if (far.some(d => d > 2)) out.push([n, x, y, tx, ty, far]); } }
+      return out;
+    }, [m, TEAM[m] || []]);
+    const ok = !r.short.length && r.walls > 0 && !r.stood && !r.crossed; if (!ok) bad++;
     console.log((ok ? 'ok   ' : 'FAIL ') + m + ' ' + JSON.stringify(r));
   }
   if (p.errs && p.errs.length) { bad++; console.log('FAIL page errors', p.errs.slice(0, 3)); }
