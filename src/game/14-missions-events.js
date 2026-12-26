@@ -460,13 +460,14 @@ function nextEventPopup() {
       + `<div class="txList">${txRows(old)}${old.length && old[old.length - 1].d === S.day ? '' : `<div class="txDay">Today</div>`}</div><div class="txRep"></div></div>`;
     const L = m.querySelector('.txList'), R = m.querySelector('.txRep'), down = () => { L.scrollTop = L.scrollHeight; };
     const typing = (then, ms) => { L.insertAdjacentHTML('beforeend', '<div class="txB them txTy"><i></i><i></i><i></i></div>'); down(); setTimeout(() => { const t = L.querySelector('.txTy'); if (t) t.remove(); then(); }, ms || 850); };
-    const say = (w, t) => { if (!t) return; txLog(k, w, t); L.insertAdjacentHTML('beforeend', txRow({ w, t })); down(); };
+    let held = e.ask && askOpen(e.ask) ? [] : null;   /* an offer opened again: its texts are kept only when the answer is no longer no, so that asking and saying no many times does not fill the chat */
+    const say = (w, t) => { if (!t) return; if (held) held.push([w, t]); else txLog(k, w, t); L.insertAdjacentHTML('beforeend', txRow({ w, t })); down(); };
     /* 3D.389 (owner, 27 Nov: "change the language of the faction in the message to sound like a real conversation"): several short texts, "typing..." before each */
     const seq = (list, done) => { const q = list.filter(Boolean); const step = (i) => { if (i >= q.length) return done(); typing(() => { say('them', q[i]); step(i + 1); }, i ? 300 + Math.min(900, q[i].length * 14) : 850); }; step(0); };
     const close = () => { m.innerHTML = ''; m.classList.remove('txA'); modalOpen = false; nextEventPopup(); };
     const bt2 = bt.map((b) => (b.label === 'OK' && !b.say && e.replyOk ? Object.assign({}, b, { say: e.replyOk }) : b));
     const replies = () => { setTimeout(down, 0);   /* the answers make the texts' part shorter: keep the last text in view */ R.innerHTML = bt2.map((b, i) => `<button data-i="${i}" class="txO${b.rec ? ' go' : ''}"${b.disabled ? ' disabled' : ''}><span>${esc(b.say || b.label)}</span>${txGL(b)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`).join('');
-      R.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt2[+el.dataset.i]; if (!b || b.disabled) return; if (e.ask && b.id) choose(e.ask, b.id); R.innerHTML = ''; say('me', b.say || b.label);
+      R.querySelectorAll('button[data-i]').forEach((el) => { el.onclick = () => { const b = bt2[+el.dataset.i]; if (!b || b.disabled) return; if (e.ask && b.id) choose(e.ask, b.id); if (held && b.id !== 'no') { const q = held; held = null; for (const x of q) txLog(k, ...x); } R.innerHTML = ''; say('me', b.say || b.label);
         const was = txFeel(k), sink = txSink = { out: [] }; try { if (b.fn) b.fn(); } finally { txSink = null; }
         m.querySelector('.txMood').innerHTML = txMood(k);
         const felt = txFelt(k, was);
