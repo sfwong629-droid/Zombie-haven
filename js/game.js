@@ -3556,7 +3556,7 @@ function halfDownWatch() {   /* every game hour */
   if (S.finale || S.sv.length + trkRide().length < HALF_DOWN.min || nowD() < (S.halfDownAt || 0)) return false;
   const n = S.sv.concat(trkRide()).filter((q) => ['down', 'hospital'].includes(q.mode) || q.hp < q.max * HALF_DOWN.hurt).length; if (n * 2 < S.sv.length + trkRide().length) return false;
   S.halfDownAt = nowD() + HALF_DOWN.gap; S.quietUntil = nowD() + HALF_DOWN.quiet; S.graceUntil = Math.max(S.graceUntil || 0, nowD() + HALF_DOWN.wait); S.breathers = (S.breathers || 0) + 1;
-  for (const z of S.z) if (z.human && z.hp > 0 && !z.leader && !z.esc) { z.mode = 'rflee'; z.target = null; z.path = null; }
+  for (const z of S.z) if (z.human && z.hp > 0 && !z.leader && !z.esc) { z.mode = 'rflee'; z.target = null; z.path = null; } ftkTurn();
   const on = S.vanguard || (S.mobLeft || 0) > 0 || (S.dh && S.dh.came && !S.dh.over && S.dh.left > 0) || crisisNight();   /* a horde already on the road is not turned back */
   note('important', '🌄 HALF THE TOWN IS DOWN', { log: `${n} of ${S.sv.length} people are down or badly hurt. ${on ? 'After this horde, no' : 'No'} more zombies or raiders come for a day. Get them back on their feet.` }); return true;
 }
@@ -13840,12 +13840,13 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
      A piece that fills tiles makes them solid ('P'); it is only put down if every building can still be reached. */
   H.deco = [{ k: { toll: 'tk_throne', foundry: 'fd_blast', quar: 'qb_dome', helix: 'hx_tower', hollow: 'hw_spire', green: 'gw_oak' }[H.raid], x: L0.x + L0.w / 2 - .5, y: L0.y + L0.h / 2 - .5, cells: Lc, out: 0 }]; H.gnd = [];
   const BVs = (x) => x >= G.gx - 1 && x <= G.gx + 2, strt = (x, y) => BVs(x) || y === G.sq || y === G.sq + 1 || x <= FX0 + 1 || x >= FX1 - 1 || y <= FY0 + 1 || y >= F1 - 1 || nearW(x, y);
-  const fits = (x, y, tw, th, out) => { if (out && x + tw > FX0 - 1 && x <= FX1 + 1 && y + th > FY0 - 1 && y <= F1 + 1) { for (let yy = y - 1; yy <= y + th; yy++) for (let xx = x - 1; xx <= x + tw; xx++) if (campIn(G, xx, yy)) return false; } for (let yy = y; yy < y + th; yy++) for (let xx = x; xx < x + tw; xx++) { const v = g[yy] && g[yy][xx]; if (out) { if (v !== 'o' || (BVs(xx) && yy > F1) || (G.east && xx > FX1 && (yy === G.east[1] || yy === G.east[1] + 1)) ) return false; } else if (v !== 'y' || strt(xx, yy)) return false; } return true; };
+  const keep = new Set();   /* tiles left free so that something behind them can be seen (their truck) */
+  const fits = (x, y, tw, th, out) => { if (out && x + tw > FX0 - 1 && x <= FX1 + 1 && y + th > FY0 - 1 && y <= F1 + 1) { for (let yy = y - 1; yy <= y + th; yy++) for (let xx = x - 1; xx <= x + tw; xx++) if (campIn(G, xx, yy)) return false; } for (let yy = y; yy < y + th; yy++) for (let xx = x; xx < x + tw; xx++) { const v = g[yy] && g[yy][xx]; if (keep.has(xx + ',' + yy)) return false; if (out) { if (v !== 'o' || (BVs(xx) && yy > F1) || (G.east && xx > FX1 && (yy === G.east[1] || yy === G.east[1] + 1)) ) return false; } else if (v !== 'y' || strt(xx, yy)) return false; } return true; };
   const putD = (k, x, y, tw, th, o, out) => { if (!fits(x, y, tw, th, out)) return null; const cells = []; for (let yy = y; yy < y + th; yy++) for (let xx = x; xx < x + tw; xx++) { cells.push([xx, yy, g[yy][xx]]); g[yy][xx] = 'P'; }
     if (campCheck().length) { for (const [xx, yy, v] of cells) g[yy][xx] = v; return null; } const d = { k, x: x + tw / 2 - .5, y: y + th / 2 - .5, ...(o || {}), cells, out: out ? 1 : 0 }; H.deco.push(d); return d; };
   const nearD = (k, ax, ay, tw, th, o, out, R = 6) => { ax = Math.round(ax); ay = Math.round(ay); for (let r = 0; r <= R; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const d = putD(k, ax + dx, ay + dy, tw, th, o, out); if (d) return d; } return null; };
   const flat = (k, x, y, o) => { H.deco.push({ k, x, y, ...(o || {}) }); }, gnd = (x, y, w, h, k) => { H.gnd.push({ x, y, w, h, k }); };
-  campDress(H, G, { nearD, putD, flat, gnd, W, Ht, open: (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (!g[yy] || g[yy][xx] !== 'y') return false; return true; } });
+  campDress(H, G, { nearD, putD, flat, gnd, W, Ht, open: (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (!g[yy] || g[yy][xx] !== 'y' || keep.has(xx + ',' + yy)) return false; return true; }, keep, at: (x, y) => (g[y] || [])[x] });
   if (H.raid === 'hollow') { /* the old supermarket: long aisles of shelves on the rows between the buildings, with a gap every few shelves */ for (let y = FY0 + 2; y <= F1 - 2; y++) { if (rys.includes(y) || y === G.sq || y === G.sq + 1) continue; for (let x = FX0 + 2; x <= FX1 - 2; x++) { if (x >= G.gx - 1 && x <= G.gx + 2) continue; if ((x - FX0) % 6 === 0 || nearW(x, y)) continue; if ([g[y - 1][x], g[y + 1][x], g[y - 1][x - 1], g[y + 1][x + 1], g[y - 1][x + 1], g[y + 1][x - 1]].some((v) => v && v[0] === 'K')) continue; putP('shelf', x, y, 0); } } }   /* never against a building: every door stays reachable */
   /* what is left of the rows: the faction's own things, two of a kind side by side */
   if (H.raid !== 'hollow' && !K.tidy) for (const row of rows) for (let k = kitNext(), x = lot(row, 1, k); x >= 0; k = kitNext(), x = lot(row, 1, k)) { putP(k, x, row.y, 0); kn++; }
@@ -13902,7 +13903,11 @@ function campReach(H, fresh) { let n = 0; for (const b of H.blds) n += b.dead ? 
 function campDress(H, G, K) { const { nearD, flat, gnd, W, Ht } = K, x0 = G.x0, x1 = G.x1, y0 = G.y0, y1 = G.y1, gx = G.gx, sq = G.sq, r = H.raid, bOf = (t) => H.blds.find((b) => b.type === t), near = (b, dx, dy) => b ? [b.x + (dx || 0), b.y + (dy || 0)] : null;
   const CAR = ['#7a8fa3', '#a34a3a', '#d8d4c6', '#4a6a52', '#3d4a5c', '#c9a23a'];
   gnd(gx - 1, y1 + 1, 4, 44, 'asphalt');   /* the road to the gate */
-  const park = () => nearD('ck_truck', gx + 3, y1 - 4, 2, 1, { yaw: Math.PI + .12 }, 0, 9); if (r !== 'hollow') park();   /* their own truck, parked inside the gate (26 Dec); the Hollow's after their first checkout, or a small market has no room for both */
+  /* their own truck, parked inside the gate (26 Dec) where it can be seen: nothing tall may stand between it and the camera, which looks along (1, 1) on the turned map. Of all the spots near the gate the clearest wins, then the nearest */
+  const fy = ['N', 'W'].includes(CAMP_TURN[r]) ? -1 : 1, front = (x, y, n) => { const o = []; for (let k = 1; k <= n; k++) for (const q of [[x + k, y + k * fy], [x + 1 + k, y + k * fy], [x + k - 1, y + k * fy]]) o.push(q); return o; };
+  const park = () => { const L = []; for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) { const x = gx + 3 + dx, y = y1 - 4 + dy, n = front(x, y, 4).filter(([a, b]) => /^[KP]/.test(K.at(a, b) || '')).length; L.push([n * 3 + Math.max(Math.abs(dx), Math.abs(dy)), x, y]); }
+    for (const [, x, y] of L.sort((a, b) => a[0] - b[0])) if (K.putD('ck_truck', x, y, 2, 1, { yaw: Math.PI + .12 }, 0)) { for (const [a, b] of [...front(x, y, 2), [x - 1, y], [x + 2, y], [x + 3, y], [x + 4, y]]) K.keep.add(a + ',' + b); return; } };
+  if (r !== 'hollow') park();   /* the Hollow's after their first checkout, or a small market has no room for both */
   if (r === 'toll') {   /* 25 Dec (owner: "Rework they map even more to be it better asethetically"): the toll plaza is their throne room. The highway runs through it, the walls are shipping containers, buses and crushed cars (drawn by tollFence), and the ground is theirs: a fighting pit, the tribute heap, a row of bikes, caravans to live in */
     gnd(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, 'tarmac'); gnd(0, sq, W, 2, 'asphalt'); gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'asphalt'); flat('road', W / 2 - .5, sq + .5, { len: W + 16, w: 2, nokerb: 1 });
     if (G.east) { nearD('tollbooth', x1 + 2, sq - 1, 2, 1, { arm: 1 }, 1, 0); nearD('tollbooth', x1 + 2, sq + 2, 2, 1, { arm: -1 }, 1, 0); flat('tollroof', x1 + 2.5, sq + .5, { lanes: 4 }); flat('gantry', x1 + 4.6, sq + .5, { lanes: 4 }); }
@@ -14324,11 +14329,13 @@ function ftkStep(T, vmax, acc, brake) {   /* one tick along its line; true at th
   const N = T.path.length - 1, want = brake ? Math.min(vmax, Math.sqrt(2 * FTK.acc * Math.max(0, N - T.i) * .2) + .003) : vmax; T.v = T.v < want ? Math.min(want, T.v + acc) : want; T.i = Math.min(N, T.i + T.v / .2);
   const p = driveAt(T); T.w.x = p.x; T.w.y = p.y; T.yaw = p.yaw; return T.i >= N - .001; }
 function ftkOut(T) {   /* turns round where it stands and takes the same road back */
-  const back = T.tiles.map((q) => ({ x: q.x + .5, y: q.y + .5 })).reverse().filter((q) => dist(q, T.w) > 1.6), p = { x: T.w.x, y: T.w.y, yaw: T.yaw };
+  const all = T.tiles.map((q) => ({ x: q.x + .5, y: q.y + .5 })), at = all.reduce((b, q, i) => (dist(q, T.w) < dist(all[b], T.w) ? i : b), 0), back = all.slice(0, at + 1).reverse().filter((q) => dist(q, T.w) > 1.6), p = { x: T.w.x, y: T.w.y, yaw: T.yaw };
   const d = back.length > 1 && vehBend(p, (...L) => ({ cut: -1, path: ftkLine([...L.slice().reverse(), ...back]) })); T.path = d ? d.path : ftkLine([T.w, ...(back.length ? back : [{ x: T.tiles[0].x + .5, y: T.tiles[0].y + .5 }])]); T.i = 0; T.v = 0; T.leg = 'out'; T.t = 0; SFX('caralarm'); }
 const ftkClear = (a, b) => vehOpen(a, b) && Wd.stepOk(world, Math.floor(a.x), Math.floor(a.y), Math.floor(b.x), Math.floor(b.y), true);   /* stepOk: past a corner of the fence too */
 function ftkSide(T, i) {   /* a free spot beside it */
   const c = Math.cos(T.yaw), n = Math.sin(T.yaw), s = i % 2 ? 1 : -1; for (const [a, b] of [[-.1 - .5 * (i >> 1), .62 * s], [.5 - .4 * (i >> 1), -.62 * s], [-1.1, .3 * s], [1.2, .3 * s]]) { const p = { x: T.w.x + c * a - n * b, y: T.w.y + n * a + c * b }; if (vehFree(p) && ftkClear(T.w, p)) return p; } return { x: T.w.x, y: T.w.y }; }
+function ftkTurn() {   /* half the town is down: a truck still on its way in turns round, unless its leader is in it */
+  const T = S.ftk; if (T && T.job === 'raid' && T.leg === 'in' && !ftkCrew().some((z) => z.leader || z.esc)) ftkOut(T); }
 const ftkSay = (T, t, shout) => { T.bark = { t, st: shout ? 'shout' : 'talk', f: 210, f0: 210, pri: 2 }; };
 
 /* ---- the raid ---- */
@@ -14349,10 +14356,11 @@ function ftkHome(z) {   /* a raider has reached the truck: his haul goes in, and
 function ftkPull(T) {   /* the Hollow have no engine: two of their dead pull the hearse (they are only looks while they pull) */
   T.pull = [0, 1].map((i) => ({ type: 'walker', cv: 3 + i * 9, hp: 40, max: 40, w: { ...T.w }, phase: i * 17, mode: 'zmarch', stateTicks: 0, moving: true })); ftkHaul(T); }
 function ftkHaul(T) { const c = Math.cos(T.yaw), n = Math.sin(T.yaw); T.pull.forEach((z, i) => { z.w = { x: T.w.x + c * 1.15 - n * (i ? .2 : -.2), y: T.w.y + n * 1.15 + c * (i ? .2 : -.2) }; z.moving = T.v > .004; }); }
-function ftkLoose(T) { if (!T.pull) return; for (const p of T.pull) { if (S.z.filter((z) => z.hp > 0 && !z.human).length >= 60) break; spawn(null, null, 'walker'); const z = S.z[S.z.length - 1]; if (z && !z.human) { z.w = { ...p.w }; z.mode = 'idle'; z.stateTicks = 20; } } T.pull = null; }
+function ftkLoose(T) { if (!T.pull) return; for (const p of T.pull) { if (S.z.filter((z) => z.hp > 0).length >= 60) break; spawn(null, null, 'walker'); const z = S.z[S.z.length - 1]; if (z && !z.human) { z.w = { ...p.w }; z.mode = 'idle'; z.stateTicks = 20; } } T.pull = null; }
 const ftkForget = (s, T) => { if (s.sentZ === T) s.sentZ = null; if (s.cmd && s.cmd.order === T) s.cmd.order = null; if (s.target === T) s.target = null; };
 function ftkWon(T, left) {   /* stopped, or left standing with nobody to drive it: all of it comes back */
   T.leg = 'wreck'; T.t = 0; T.v = 0; T.bark = null; T.left = left ? 1 : 0; const L = { ...T.load }; let bonus = 6 + 2 * (S.lvl || 1); T.load = {};
+  for (const z of S.z) if (z.gp && z.human && z.hp > 0 && !z.escaped && z.loot) { for (const k of ['food', 'water', 'mat']) if (z.loot[k]) { L[k] = (L[k] || 0) + z.loot[k]; z.loot[k] = 0; } z.carried = 0; }   /* the ones still on their way to it drop what they carry */
   for (const [k, n] of Object.entries(L)) if (n) S[k] += n;   /* it was theirs already: no limit */ { const m0 = S.mat; S.mat = Math.max(m0, Math.min(scrapCap(), m0 + bonus)); bonus = Math.round(S.mat - m0); } if (bonus) flow('mat', 'A raider truck', bonus);
   const back = ftkList(L); if (bonus) floats.push({ w: { ...T.w }, t: `+${bonus} ⚙`, col: '#ffe06b', a: 110, big: true }); SFX(left ? 'reward' : 'kill'); renownGain(3, 'Stopped their truck');
   ftkCrew().filter((z) => z.ab).forEach((z, i) => { z.ab = 0; z.w = { ...ftkSide(T, i) }; z.mode = 'rflee'; z.stateTicks = 0; z.path = null; z.home = { x: T.tiles[0].x + .5, y: T.tiles[0].y + .5 }; }); for (const z of ftkCrew()) { z.ftk = 0; z.home = { x: T.tiles[0].x + .5, y: T.tiles[0].y + .5 }; }
@@ -14373,13 +14381,14 @@ const ftkOn = () => { const T = S.ftk; return T ? S.sv.filter((q) => q.target ==
 
 /* ---- the visit ---- */
 function ftkGift(d) {   /* a friend's gift: { k, line, key, more, food, water, mat, item, loot, rp }. It rides in on their truck today */
-  (S.ftkQ ||= []).push({ ...d, day: S.day }); if (!FTK_BY[d.k] || !FTK_BY[d.k].say) ftkDrop(S.ftkQ.pop()); }
+  (S.ftkQ ||= []).push({ ...d, day: S.day, foe: facStand(d.k) === 'enemy' }); if (!FTK_BY[d.k] || !FTK_BY[d.k].say) ftkDrop(S.ftkQ.pop()); }
 function ftkDrop(d) {   /* into the store */
   if (d.food) S.food = keepCap(supplyCap(), S.food, d.food, 'food'); if (d.water) S.water = keepCap(supplyCap(), S.water, d.water, 'water'); if (d.mat) S.mat += d.mat; if (d.item) stashAdd(d.item); if (d.loot) addLoot(d.loot, FACTIONS[d.k].name); if (d.rp) S.rp = (S.rp || 0) + d.rp;
   radio(d.k, rLine(d.line), { key: d.key, more: d.more }); ui(); }
 const ftkCalm = () => !S.sh && !S.cut && !titleOn && !S.truck && !S.drive && !GT && !S.trader && !S.frnd && !zInTown() && !(S.alert > 0) && !S.z.some((z) => z.human && z.hp > 0) && !(typeof dhToday === 'function' && dhToday());
 function ftkQueue() {   /* twice a second */
-  const Q = S.ftkQ; if (!Q || !Q.length || S.sh || S.cut || titleOn) return; const d = Q[0]; if (S.day > d.day || S.hour >= FTK.to) { Q.shift(); ftkDrop(d); return; } if (S.ftk || S.hour < FTK.from || !ftkCalm()) return;
+  const Q = S.ftkQ; if (!Q || !Q.length || S.sh || S.cut || titleOn) return; const d = Q[0], st = facStand(d.k); if (st === 'beaten' || (st === 'enemy' && !d.foe)) { Q.shift(); return; }   /* no friends any more: nothing comes */
+  if (S.day > d.day || S.hour >= FTK.to) { Q.shift(); ftkDrop(d); return; } if (S.ftk || S.hour < FTK.from || !ftkCalm()) return;
   Q.shift(); const e = hwyEnd(), T = ftkNew(d.k, 'visit', { x: e[0], y: e[1] }, FTK.visit); if (!T) { ftkDrop(d); return; } T.gift = d; S.ftk = T; }
 function ftkFolk(T) { const B = FTK_BY[T.k], c = townCentre(); T.ppl = B.who.map((n, i) => { const q = mk(n, B.job, 5, 0, 0, i), p = ftkSide(T, i), a = Math.atan2(c.y - p.y, c.x - p.x), st = { x: p.x + Math.cos(a) * .7, y: p.y + Math.sin(a) * .7 };
     return { ...q, id: 95101 + i, human: true, frnd: true, eq: { weapon: null, armor: ITEMS[B.armor] ? B.armor : null, head: ITEMS[B.head] ? B.head : null, acc: null }, hp: q.max, post: null, w: { ...p }, in: p, stand: vehFree(st) && ftkClear(p, st) ? st : p, faceW: { x: c.x, y: c.y }, mode: 'free', stateTicks: 0, target: null, path: null, moving: false }; }); }
