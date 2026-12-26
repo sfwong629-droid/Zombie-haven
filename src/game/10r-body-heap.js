@@ -11,7 +11,7 @@
    Drawn by js/render3d.js (syncHeaps). window.ZH_HEAP = 0 switches it off (for studies). Check: tools/qa/body_heap_check.js. */
 const HEAP = { lvl: 6, need: { wood: 8, gate: 8, palisade: 11, metal: 14, efence: 14 }, warn: 2, gap: 240, near: 1.6, burn: 260, up: 96, over: 26, rise: 60, land: .75 };
 const HEAP_TOP = { wood: 1.15, gate: 1.5, palisade: 1.95, metal: 1.8, efence: 1.7 };   /* how high it has to get, in the drawing's units */
-const HEAP_HEAVY = new Set(['boss', 'alpha', 'brute', 'riot', 'bloated', 'digger', 'dog', 'leaper', 'raider']);
+const HEAP_HEAVY = new Set(['boss', 'alpha', 'brute', 'riot', 'bloated', 'digger', 'dog', 'leaper', 'raider', 'thrower', 'sporehead', 'rotbomb']);
 const HEAPS = { ver: -1, dead: null, map: null, wv: -1, L: [], st: new Map() };   /* st: what is not saved, by heap: { next, fire } */
 const heapNight = () => (S.hour < 12 ? S.day - 1 : S.day);
 function heapOn() {
@@ -19,16 +19,22 @@ function heapOn() {
   if (isNight() && S.bossOn != null) S.heapN = heapNight();
   return dhCalled() || (isNight() && S.heapN === heapNight());
 }
-function heapOutLab(M) {   /* the part of the map outside the walls: the biggest one */
-  if (M.outLab != null && M.outSig === M.sig) return M.outLab; const n = new Map(); for (const l of M.lab) if (l >= 0) n.set(l, (n.get(l) || 0) + 1);
-  let best = -1, bn = 0; for (const [l, c] of n) if (c > bn) { bn = c; best = l; } M.outSig = M.sig; return M.outLab = best;
+const HOUT = { w: null, sig: '', a: new Uint8Array(0) };
+function heapOutMap() {   /* 1 for every tile outside the walls, as if every gap were mended: one breach does not turn the town into outside */
+  const n = world.edges.size, sig = world.ver + ',' + n; if (HOUT.w === world && HOUT.sig === sig) return HOUT.a; HOUT.w = world; HOUT.sig = sig; const A = HOUT.a = new Uint8Array(COLS * ROWS), Q = [];
+  const go = (x, y) => { if (x >= 0 && y >= 0 && x < COLS && y < ROWS && !A[x * ROWS + y]) { A[x * ROWS + y] = 1; Q.push(x, y); } };
+  for (let x = 0; x < COLS; x++) { go(x, 0); go(x, ROWS - 1); } for (let y = 0; y < ROWS; y++) { go(0, y); go(COLS - 1, y); }
+  while (Q.length) { const y = Q.pop(), x = Q.pop(); if (!Wd.edgeAt(world, 'v', x + 1, y)) go(x + 1, y); if (!Wd.edgeAt(world, 'v', x, y)) go(x - 1, y); if (!Wd.edgeAt(world, 'h', x, y + 1)) go(x, y + 1); if (!Wd.edgeAt(world, 'h', x, y)) go(x, y - 1); }
+  return A;
+}
+function heapOut(e) {   /* which side of a piece is outside: 1 right of or below it, -1 the other, 0 neither. In a fence that does not close, the side away from its middle */
+  const A = heapOutMap(), [a, b] = Wd.edgeTiles(e), oa = Wd.inMap(a.x, a.y) && A[a.x * ROWS + a.y], ob = Wd.inMap(b.x, b.y) && A[b.x * ROWS + b.y]; if (!oa && !ob) return 0; if (oa && ob) { const B = fenceBox(); return (e.s === 'v' ? e.x - (B.x0 + B.x1) / 2 : e.y - (B.y0 + B.y1) / 2) >= 0 ? 1 : -1; } return ob ? 1 : -1;
 }
 const heapKey = (e, o) => `${e.s},${e.x},${e.y},${o}`;   /* o: which side of the line the heap is on, 1 right of or below it */
 function heapSide(e, w) { return (e.s === 'v' ? w.x - e.x : w.y - e.y) >= 0 ? 1 : -1; }
 function heapJoin(z) {   /* the heap a zombie that dies here falls on, or null */
-  if (!heapOn() || !chOn() || z.mode === 'zleap') return null; const M = chMap(), lab = chLab(M, z.w); if (lab < 0 || lab !== heapOutLab(M)) return null;
-  const k = Math.floor(z.w.x) * ROWS + Math.floor(z.w.y); let f = null, bd = 1e9;
-  for (const q of M.fronts) if (q.k === k && !q.e.broken && !q.e.open && HEAP.need[q.e.type]) { const d = Math.abs(q.e.s === 'v' ? z.w.x - q.e.x : z.w.y - q.e.y); if (d < bd) { bd = d; f = q; } }
+  if (!heapOn() || z.mode === 'zleap' || !world.edges || !world.edges.size) return null; const x = Math.floor(z.w.x), y = Math.floor(z.w.y); let f = null, bd = 1e9;
+  for (const [s, ex, ey] of [['v', x, y], ['v', x + 1, y], ['h', x, y], ['h', x, y + 1]]) { const e = Wd.edgeAt(world, s, ex, ey); if (!e || e.broken || e.open || !HEAP.need[e.type]) continue; const d = Math.abs(s === 'v' ? z.w.x - ex : z.w.y - ey); if (d < bd && heapOut(e) === heapSide(e, z.w)) { bd = d; f = { e, m: wc(e) }; } }
   if (!f) return null; const o = heapSide(f.e, z.w), key = heapKey(f.e, o), H = heapList(), own = H.find((h) => h.key === key); let best = own;
   for (const h of H) if (h !== own && h.e.s === f.e.s && h.o === o && Math.hypot(h.m.x - f.m.x, h.m.y - f.m.y) < 1.1 && h.n > (best ? best.n : 0)) best = h;
   return best ? best.key : key;
@@ -61,31 +67,34 @@ function heapStep(z) {   /* up the heap, over the top, down on its face inside a
   else { z.w.x = L.b.x; z.w.y = L.b.y; z.lift = 0; L.p = 2; L.k = (k - HEAP.up - HEAP.over) / HEAP.rise; }
   if (z.stateTicks <= 0) { z.leap = null; z.lift = 0; z.faceB = null; z.siege = true; z.mode = 'zmarch'; z.goalT = 0; z.stateTicks = 10; z.path = null; z.prey = null; }
 }
-function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it */
-  const V = h.e.s === 'v', x = V ? (h.o > 0 ? h.e.x : h.e.x - 1) : h.e.x, y = V ? h.e.y : h.o > 0 ? h.e.y : h.e.y - 1, M = chMap(), out = heapOutLab(M);
-  for (const t of trapMap().values()) if (t.type === 'trench' && t.ch > 0 && Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && chLab(M, { x: t.x + .5, y: t.y + .5 }) === out) return t; return null;
+const heapTile = (h) => (h.e.s === 'v' ? { x: h.o > 0 ? h.e.x : h.e.x - 1, y: h.e.y } : { x: h.e.x, y: h.o > 0 ? h.e.y : h.e.y - 1 });
+function heapTrench(h) {   /* a set Fire Trench on the heap's tile or beside it, on the same side of the wall */
+  const { x, y } = heapTile(h); for (const t of trapMap().values()) if (t.type === 'trench' && t.ch > 0 && Math.abs(t.x - x) <= 1 && Math.abs(t.y - y) <= 1 && heapSide(h.e, { x: t.x + .5, y: t.y + .5 }) === h.o) return t; return null;
 }
 function heapTick() {   /* four times a second */
   if (tick % 15 !== 9 || !(S.dead || []).length || S.sh && S.sh.practice) return; const on = heapOn(), H = heapList(); if (!H.length) return;
-  for (const h of H) { const q = heapState(h), need = HEAP.need[h.e.type];
+  for (const h of H) { const q = heapState(h), need = HEAP.need[h.e.type], V = h.e.s === 'v';
     if (q.fire) { if (tick >= q.fire) { q.fire = 0; q.next = tick + HEAP.gap; const gone = new Set(h.L.map((b) => b.i)); S.dead = S.dead.filter((b) => !gone.has(b.i)); bodyVer++; } continue; }
-    if (!on || !chOn()) continue;
+    if (h.L.some((b) => b.f)) { q.fire = tick + HEAP.burn; continue; }   /* loaded while it was burning */
+    if (!on || h.e.open) continue;
     if (h.n >= need - HEAP.warn) { const t = heapTrench(h);
-      if (t) { t.ch--; if (t.ch <= 0) Wd.bump(world); q.fire = tick + HEAP.burn; SFX('fire'); note('routine', 'The Fire Trench is burning the bodies at the wall.', { at: { ...h.m }, float: '🔥', col: '#ffa040' }); continue; }
+      if (t) { t.ch--; if (t.ch <= 0) Wd.bump(world); q.fire = tick + HEAP.burn; for (const b of h.L) b.f = 1; SFX('crackle'); note('routine', 'The Fire Trench is burning the bodies at the wall.', { at: { ...h.m }, float: '🔥', col: '#ffa040' }); continue; }
       const d = heapNight() + (isNight() ? 'n' : 'd'); if (S.heapTold !== d) { S.heapTold = d; const key = h.key; note('critical', 'Bodies piling up', { key: 'heap', icon: '⚠', at: { ...h.m }, log: 'Bodies are piling up at the wall. Soon zombies can climb over there.', live: () => heapList().some((o) => o.key === key) && heapOn() }); } }
     if (h.n < need) { q.next = Math.max(q.next, tick + 60); continue; } if (tick < q.next && q.next - tick <= HEAP.gap) continue;
-    const M = chMap(), out = heapOutLab(M); let best = null, bd = HEAP.near;
-    for (const z of S.z) { if (z.hp <= 0 || z.human || z.zoo || HEAP_HEAVY.has(z.type) || z.boss || z.gt || z.hold || z.held || z.raid || z.stunT > tick || !['zbreak', 'zmarch', 'idle'].includes(z.mode)) continue; const dd = Math.hypot(z.w.x - h.m.x, z.w.y - h.m.y); if (dd < bd && chLab(M, z.w) === out) { bd = dd; best = z; } }
+    let best = null, bd = HEAP.near;
+    for (const z of S.z) { if (z.hp <= 0 || z.human || z.zoo || HEAP_HEAVY.has(z.type) || z.boss || z.gt || z.hold || z.held || z.raid || z.stunT > tick || !['zbreak', 'zmarch', 'idle'].includes(z.mode)) continue; const dd = Math.hypot(z.w.x - h.m.x, z.w.y - h.m.y); if (dd < bd && heapSide(h.e, z.w) === h.o && !wallCut(z.w, V ? { x: h.e.x + h.o * .1, y: h.m.y } : { x: h.m.x, y: h.e.y + h.o * .1 })) { bd = dd; best = z; } }
     if (best && heapClimb(best, h)) { q.next = tick + HEAP.gap; const d = heapNight() + (isNight() ? 'n' : 'd'); if (S.heapOver !== d) { S.heapOver = d; note('important', '🧟 They are climbing over'); } } }
 }
 /* for the drawing */
 const heapsSeen = () => (S.dead && S.dead.length ? heapList().filter((h) => h.n > 3).map((h) => { h.fire = (HEAPS.st.get(h.key) || {}).fire || 0; return h; }) : []);
-/* test towns: the moment itself, on the side the player can see best */
+/* test towns: the moment itself, on the side the player can see best: the heap is high enough and a crowd stands at it */
 function heapTest() {
-  if ((S.lvl || 1) < HEAP.lvl) return `Bodies pile up from level ${HEAP.lvl}: load a bigger test town.`; S.dh = null; S.z = S.z.filter((z) => !z.dh); S.hour = 21; S.heapN = heapNight(); S.heapTold = S.heapOver = null; if (!chOn()) return 'This town has no wall.';
-  const M = chMap(), out = heapOutLab(M), F = M.fronts.filter((f) => f.out === out && f.e.type !== 'gate').map((f) => ({ f, h: { e: f.e, m: f.m, o: heapSide(f.e, { x: (f.k / ROWS | 0) + .5, y: f.k % ROWS + .5 }) } })).filter((q) => q.h.o > 0 && heapLand(q.h)); if (!F.length) return 'No clear stretch of closed wall. Repair the wall first.';
-  const c = townCentre(), q = F.sort((a, b) => Math.hypot(a.f.m.x - c.x, a.f.m.y - c.y) - Math.hypot(b.f.m.x - c.x, b.f.m.y - c.y))[0], h = q.h, key = heapKey(h.e, h.o), n = HEAP.need[h.e.type] - 3, x = (q.f.k / ROWS) | 0, y = q.f.k % ROWS;
-  for (let i = 0; i < n; i++) { S.dead = bodies(); S.dead.push({ i: S.bodyN = (S.bodyN || 0) + 1, x: x + .5, y: y + .5, t: i % 3 ? 'walker' : 'runner', d: S.day, h: key }); } bodyVer++;
-  const V = h.e.s === 'v'; for (let i = 0; i < 30; i++) { const d = 2 + (i / 6 | 0) * .7, u = (i % 6 - 2.5) * .6, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; if (chLab(M, w) !== out) continue; spawn(null, null, i % 4 === 3 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1]; z.w = w; z.mode = 'zmarch'; z.siege = true; z.stateTicks = 0; }
-  centerOn(h.m.x, h.m.y); return 'Bodies are already piled at this wall. A few more and they climb over.';
+  if ((S.lvl || 1) < HEAP.lvl) return `Bodies pile up from level ${HEAP.lvl}: load a bigger test town.`; S.dh = null; S.z = S.z.filter((z) => !z.dh); S.hour = 21; S.heapN = heapNight(); S.heapTold = S.heapOver = null;
+  const shut = (h, t) => { const b = heapLand(h); return chOn() && chLab(chMap(), { x: t.x + .5, y: t.y + .5 }) !== chLab(chMap(), b); };   /* with a gap somewhere they walk round to it */
+  const c = townCentre(), H = allWalls().filter((e) => e.edge && !e.broken && !e.open && e.type !== 'gate').map((e) => ({ e, m: wc(e), o: heapOut(e) })).filter((h) => { const t = heapTile(h); return h.o > 0 && heapLand(h) && shut(h, t) && Wd.walkable(world, t.x, t.y, true); }).sort((a, b) => Math.hypot(a.m.x - c.x, a.m.y - c.y) - Math.hypot(b.m.x - c.x, b.m.y - c.y)), h = H[0]; if (!h) return 'The wall has a gap, so they just walk in. Try the level 12 town.';
+  const V = h.e.s === 'v', key = heapKey(h.e, h.o), n = HEAP.need[h.e.type] + 1, t = heapTile(h); S.dead = bodies().filter((b) => b.h !== key);
+  for (let i = 0; i < n; i++) S.dead.push({ i: S.bodyN = (S.bodyN || 0) + 1, x: t.x + .5, y: t.y + .5, t: i % 3 ? 'walker' : 'runner', d: S.day, h: key }); bodyVer++; HEAPS.st.set(key, { next: tick + 150, fire: 0 });
+  for (const e of allWalls()) if (!e.broken && dist(wc(e), h.m) < 3) e.hp = e.max;
+  for (let i = 0; i < 30; i++) { const d = .5 + (i / 6 | 0) * .6, u = (i % 6 - 2.5) * .45, w = V ? { x: h.e.x + h.o * d, y: h.m.y + u } : { x: h.m.x + u, y: h.e.y + h.o * d }; if (!Wd.walkable(world, Math.floor(w.x), Math.floor(w.y), true)) continue; spawn(null, null, i % 4 === 3 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1]; z.w = w; z.mode = 'zmarch'; z.siege = true; z.stateTicks = 0; }
+  centerOn(h.m.x, h.m.y); return 'The bodies are piled high. Watch them climb over.';
 }
