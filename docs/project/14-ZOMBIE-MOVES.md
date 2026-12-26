@@ -58,7 +58,7 @@ Their tricks were approved on 17 Nov; the move shows the trick.
 ## Built 25 Dec 2026 (owner, 24 Dec: "Build all six")
 Now in the game: the Runner's tackle, the Burnt's rush, the Brute's hammer, the Alpha's backhand, the Butcher's chop, the Riot zombie's charge, the Dog's lunge, the Crawler's grab, the Spitter's spit, the Thrower's pitch, the Sporehead's claws, the Screamer's scream, the Lasher's swipe, the Mutant's double smash and the Gatling Boss's gun club. Each is timed so that the blow lands with the damage (`ATK_OWN`, js/render3d.js) and is played to its end.
 With them, for everyone: a jolt when hit, four more ways to fall (`tools/art/b3d/moves24.py`), crowds out of step with a second, dragging walk, softer changes of move, and jobs with moves of their own. `tools/qa/motion_check.js` checks it.
-Still to come: the Gatling Boss's braced fire at long range (it needs a game rule), the Rot Bomb's hurried waddle, and the extra moves (W239).
+The extra moves (W239) and the Rot Bomb's clutch and swell are in since 3D.709. Still to come: the Gatling Boss's braced fire at long range in the town (it needs a game rule).
 
 ## Order (owner, 21 Nov, W196: "keep the order")
 One zombie per build, each shown as a sheet first. The zombies seen most come first.
@@ -134,3 +134,15 @@ Owner: "Can you do some animation polishing and add more animation for survivor 
 - A win needs a fight: two or more zombies near somebody, two or more killed, none near for a second. Never in a story scene or on coming home from a stronghold (`townFeel`).
 - In a stronghold the squad reacts to its own (`folk`). Somebody listens only while the two really talk (`mateOf`).
 - `window.ZH_FEEL = 0` turns it all off. How evenly they run: `tools/qa/motion/smooth.js`. Checks: `tools/qa/feel_check.js`; pictures of each one: `tools/qa/motion/feels.js`; speed: `tools/qa/motion/speed_people.js`.
+
+## What everyone does (owner, 26 Dec: "Do all of them")
+
+**3D.709** (live, version 540). All in `js/render3d.js`; only the corner fix changes a rule.
+
+- **Stronghold bosses** warn with their body (`bossTell`): fists held up until the slam lands, head down before a charge, the barrels up before a burst. The pose follows the boss's own timer, so it lands with the damage, and a stun holds it.
+- **Raiders** stuff a sack or smash and burn (`raidAct`). **Fires** are fought with buckets from a tub, or a wet sack when there is no water (`fireAct`). **The wounded** move by how they fell and grow weaker as they bleed (`woePut`, `downAct`).
+- **The trader** (`traderAct`) greets, shows goods, looks in the pack, thanks after the panel closes, waves on leaving, and is afraid with a zombie near.
+- **Pets** (`petRest`; clips from `tools/art/b3d/pet_moves.py`) sit, lie, sniff, shake, growl at a zombie within 5.5 tiles, and are stroked now and then. **Drinking** is a cup at the water (`drinkAct`); a **shock** shakes the whole body (`a.zp`).
+- **Zombies standing about** (`HAB`, `zHab`) breathe, look round and now and then play the move of their kind from the list above. Never with something to chase, at a Scarecrow or frozen. On a boss night the Gatling Boss roars only when the horde is sent.
+- A pose held by its own clock has `d: 99` (`setFeel`): whoever skips `feel()` must clear it (`gtCrew` does). Things in the hands are in `HELD`.
+- Pictures: `tools/qa/motion/doing.js OUT.jpg [names]`, `tools/qa/motion/habits.js OUT.jpg [models]`. Checks: `doing_check.js town|boss`, `town_life_check.js`, `habit_check.js`, `corner_check.js`.
