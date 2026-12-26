@@ -450,7 +450,7 @@ function draw() {
   world.buildings.forEach((b) => vis(b.x + b.w / 2, b.y + b.h / 2) && items.push({ x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y + b.h, fn: () => {   if (selected && selected.ref === b) selectRing(b); drawStaffBadge(b); } }));
   S.z.forEach((z) => { if (z.hp > 0 && vis(z.w.x, z.w.y)) items.push({ ...box(z.w.x, z.w.y, .12), fn: () => drawZombie(z) }); });
   S.sv.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) }));
-  S.sv.forEach((s) => { if (!s.pet || s.mode === 'away' || insideBuilding(s) || (window.ZH3D && ZH3D.petShown && ZH3D.petShown(s))) return; const pp = petPos(s);   /* 21 Dec: the 3D dog replaces the pixel one once its model is in */ items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
+  S.sv.forEach((s) => { if (!s.pet || s.gtRide || s.gtDrive || s.mode === 'away' || insideBuilding(s) || (window.ZH3D && ZH3D.petShown && ZH3D.petShown(s))) return; const pp = petPos(s);   /* 21 Dec: the 3D dog replaces the pixel one once its model is in */ items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
   if (S.trader) items.push({ ...box(S.trader.w.x, S.trader.w.y, .12), fn: drawTrader });
   Iso.sortDrawables(items).forEach((o) => o.fn());
   drawCombatFocus(); drawCmd();  drawObjMarks(); drawAlertMarks(); drawOverview();

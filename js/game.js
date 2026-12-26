@@ -584,7 +584,7 @@ function draw() {
   world.buildings.forEach((b) => vis(b.x + b.w / 2, b.y + b.h / 2) && items.push({ x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y + b.h, fn: () => {   if (selected && selected.ref === b) selectRing(b); drawStaffBadge(b); } }));
   S.z.forEach((z) => { if (z.hp > 0 && vis(z.w.x, z.w.y)) items.push({ ...box(z.w.x, z.w.y, .12), fn: () => drawZombie(z) }); });
   S.sv.forEach((s) => vis(s.w.x, s.w.y) && items.push({ ...box(s.w.x, s.w.y, .12), fn: () => drawHuman(s) }));
-  S.sv.forEach((s) => { if (!s.pet || s.mode === 'away' || insideBuilding(s) || (window.ZH3D && ZH3D.petShown && ZH3D.petShown(s))) return; const pp = petPos(s);   /* 21 Dec: the 3D dog replaces the pixel one once its model is in */ items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
+  S.sv.forEach((s) => { if (!s.pet || s.gtRide || s.gtDrive || s.mode === 'away' || insideBuilding(s) || (window.ZH3D && ZH3D.petShown && ZH3D.petShown(s))) return; const pp = petPos(s);   /* 21 Dec: the 3D dog replaces the pixel one once its model is in */ items.push({ ...box(pp.w.x, pp.w.y, .06), fn: () => drawPet(s, pp) }); });
   if (S.trader) items.push({ ...box(S.trader.w.x, S.trader.w.y, .12), fn: drawTrader });
   Iso.sortDrawables(items).forEach((o) => o.fn());
   drawCombatFocus(); drawCmd();  drawObjMarks(); drawAlertMarks(); drawOverview();
@@ -11599,9 +11599,9 @@ function gtStart() {
   const [d, n] = F; d.hp = d.max; n.hp = n.max; for (const s of F) { s.eq = { ...(s.eq || {}), weapon: 'rifle' }; s.ammo = 5; s.reloadT = 0; s.para = 0; s.dry = false; }
   gtSeat(); document.documentElement.classList.add('gtOn'); gtDom(); gtCam(true); return 'Gun truck';
 }
-function gtBack() { for (const k of GT.keep) { const s = k.s; s.mode = k.mode === 'away' ? 'away' : 'free'; if (k.w) s.w = k.w; s.hp = k.hp; s.eq = k.eq; s.target = null; s.path = null; delete s.gtRide; delete s.gtYaw; } }
-function gtSeat() {   /* the gunner stands in the bed behind the gun; the driver is in the cab and not drawn */
-  const t = GT.t, s = GT.crew[1], c = Math.cos(t.yaw), n = Math.sin(t.yaw); s.gtRide = 1; s.gtYaw = t.aim; s.mode = 'attack'; s.moving = false; s.w = { x: t.w.x - c * .31 - Math.cos(t.aim) * .15, y: t.w.y - n * .31 - Math.sin(t.aim) * .15 };
+function gtBack() { for (const k of GT.keep) { const s = k.s; s.mode = k.mode === 'away' ? 'away' : 'free'; if (k.w) s.w = k.w; s.hp = k.hp; s.eq = k.eq; s.target = null; s.path = null; delete s.gtRide; delete s.gtYaw; delete s.gtDrive; } }
+function gtSeat() {   /* the gunner stands in the bed behind the gun; the driver sits in the cab */
+  const t = GT.t, [d, s] = GT.crew, c = Math.cos(t.yaw), n = Math.sin(t.yaw); s.gtRide = 1; s.gtYaw = t.aim; d.gtDrive = 1; d.mode = 'free'; d.moving = false; d.w = { ...t.w }; s.mode = 'attack'; s.moving = false; s.w = { x: t.w.x - c * .31 - Math.cos(t.aim) * .15, y: t.w.y - n * .31 - Math.sin(t.aim) * .15 };
 }
 /* ---- driving ---- */
 function gtCross(a, b, m) {   /* does the straight way from a to b cut the fence's box (grown by m)? */
@@ -11630,7 +11630,7 @@ function gtGun() {
   const t = GT.t, s = GT.crew[1]; if (t.fire > 0) t.fire--; if (GT.mark && (GT.mark.hp <= 0 || !S.z.includes(GT.mark))) GT.mark = null;
   const z = GT.mark && dist(GT.mark.w, t.w) < GTC.range ? GT.mark : gtPick(t.w, GTC.range * .85), to = z ? Math.atan2(z.w.y - t.w.y, z.w.x - t.w.x) : t.yaw; t.aim += Math.max(-.16, Math.min(.16, gtTurn(t.aim, to))); s.target = null; s.stateTicks = 0;
   if (t.rel > 0) { if (--t.rel === 0) t.mag = GTC.mag; } else if (z && !t.fire && Math.abs(gtTurn(t.aim, to)) < .2) { t.fire = GTC.rate; t.mag--; if (t.mag <= 0) t.rel = GTC.reload; SFX('shot_auto');
-    shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, h: .55 }); if (rnd() < .86 && gtHit(z, GTC.dmg * (.85 + rnd() * .3))) GT.shot++; }
+    shots.push({ a: { x: t.w.x - Math.cos(t.yaw) * .325 + Math.cos(t.aim) * .3, y: t.w.y - Math.sin(t.yaw) * .325 + Math.sin(t.aim) * .3 }, b: { ...z.w }, t: 6, h: .9 });   /* from the end of the gun */ if (rnd() < .86 && gtHit(z, GTC.dmg * (.85 + rnd() * .3))) GT.shot++; }
   gtSeat();
 }
 /* ---- the dead ---- */
@@ -11670,7 +11670,7 @@ function gtApart() { const L = S.z.filter((z) => z.hp > 0 && !z.gtF); for (let i
 /* ---- broken down ---- */
 function gtBroke() {
   const t = GT.t, [d, n] = GT.crew; t.v = 0; GT.ph = 'foot'; GT.goal = null; GT.hold = null; GT.mark = null; SFX('breach'); gtPuff(t.w, 14); const near = GT.box.gates.slice().sort((a, b) => dist(a, t.w) - dist(b, t.w))[0]; GT.home = near;
-  delete n.gtRide; delete n.gtYaw; [d, n].forEach((s, i) => { const a = t.yaw + (i ? -1 : 1) * 1.57; s.w = { x: t.w.x + Math.cos(a) * .75, y: t.w.y + Math.sin(a) * .75 }; gtOut(s.w, .4); s.hp = s.max * .6; s.mode = 'walk'; s.gtCd = 30; s.gtIn = false; s.target = null; }); for (const z of S.z) if (z.hp > 0 && !gtBig(z) && dist(z.w, t.w) < 1.6) z.stunT = tick + 70;   /* a moment to get clear */
+  delete n.gtRide; delete n.gtYaw; delete d.gtDrive; [d, n].forEach((s, i) => { const a = t.yaw + (i ? 1 : -1) * 1.57;   /* the driver by the left door, the gunner over the right side */ s.w = { x: t.w.x + Math.cos(a) * .75, y: t.w.y + Math.sin(a) * .75 }; gtOut(s.w, .4); s.hp = s.max * .6; s.mode = 'walk'; s.gtCd = 30; s.gtIn = false; s.target = null; }); for (const z of S.z) if (z.hp > 0 && !gtBig(z) && dist(z.w, t.w) < 1.6) z.stunT = tick + 70;   /* a moment to get clear */
   gtNews('It broke down! Run for the gate.', true);
 }
 function gtFoot() {
@@ -11699,7 +11699,7 @@ function gtDown(p, id) { if (GT.pause || (GT.ph !== 'drive' && GT.ph !== 'foot')
   GT.pid = id; GT.hold = GT.ph === 'drive' ? { ...p } : null; const w = unproject(p.x, p.y); gtOut(w, .8); gtKeep(w); const at = GT.ph === 'foot' && GT.box.gates.find((q) => dist(q, w) < 1.4); if (at) { GT.home = at; GT.goal = null; } else GT.goal = w; GT.tap = { w: { ...w }, t: performance.now() }; }
 function gtMove(p) { if (GT.hold) { GT.hold.x = p.x; GT.hold.y = p.y; } }
 function gtUp() { if (GT.hold) { const w = unproject(GT.hold.x, GT.hold.y); gtOut(w, .8); gtKeep(w); GT.goal = w; GT.hold = null; } }
-function gtCam(now) { const t = GT.t, on = GT.ph === 'foot' || GT.ph === 'end' ? GT.crew.filter((s) => s.hp > 0 && !s.gtIn && !s.gtRide && s.mode !== 'away') : [], f = on.length ? { x: on.reduce((a, s) => a + s.w.x, 0) / on.length, y: on.reduce((a, s) => a + s.w.y, 0) / on.length } : t.w, ld = on.length ? 0 : t.v * 16, z = GT.zoom || (GT.zoom = Math.max(.8, Math.min(1.3, Math.min(VW, VH) / 400)));
+function gtCam(now) { const t = GT.t, on = GT.ph === 'foot' || GT.ph === 'end' ? GT.crew.filter((s) => s.hp > 0 && !s.gtIn && !s.gtRide && !s.gtDrive && s.mode !== 'away') : [], f = on.length ? { x: on.reduce((a, s) => a + s.w.x, 0) / on.length, y: on.reduce((a, s) => a + s.w.y, 0) / on.length } : t.w, ld = on.length ? 0 : t.v * 16, z = GT.zoom || (GT.zoom = Math.max(.8, Math.min(1.3, Math.min(VW, VH) / 400)));
   const g = { x: f.x + Math.cos(t.yaw) * ld, y: f.y + Math.sin(t.yaw) * ld }, k = now || !GT.cam ? 1 : 1 - Math.pow(.02, Math.min(.1, (performance.now() - GT.camT) / 1000)); GT.camT = performance.now(); GT.cam = GT.cam ? { x: GT.cam.x + (g.x - GT.cam.x) * k, y: GT.cam.y + (g.y - GT.cam.y) * k } : g;
   cam.z = z; const px = (GT.cam.x - GT.cam.y) * BASE_TW / 2 * z, py = (GT.cam.x + GT.cam.y) * BASE_TH / 2 * z; cam.x = -px; cam.y = VH * .52 - ORIGIN_Y - py; }
 /* ---- what the player sees ---- */
@@ -11729,7 +11729,7 @@ function gtDraw() {   /* every drawn frame, over the 3D town */
   for (const f of floats) { if (!f.a0) { f.a0 = f.a; f.dx = 1; f.t0 = now; } f.a = f.a0 - (now - f.t0) * .06; } for (let i = floats.length - 1; i >= 0; i--) if (floats[i].a <= 0) floats.splice(i, 1);
   for (let i = shots.length - 1; i >= 0; i--) if (--shots[i].t <= 0) shots.splice(i, 1);
   const tw = BASE_TW / 2 * cam.z, th = BASE_TH / 2 * cam.z, oval = (w, r, col, a, lw) => { const p = project(w.x, w.y); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(p.x, p.y, r * tw * 1.4, r * th * 1.4, 0, 0, 7); ctx.stroke(); };
-  ctx.save(); GT.fx = GT.fx.filter((f) => now - f.t < 1300); for (const f of GT.fx) { const k = (now - f.t) / 1300, p = project(f.w.x, f.w.y); ctx.globalAlpha = .5 * (1 - k); ctx.fillStyle = '#5b5752'; ctx.beginPath(); ctx.arc(p.x + k * 9, p.y - 26 * cam.z - k * 48 * cam.z, f.r * (1 + k * 1.6) * cam.z, 0, 7); ctx.fill(); }
+  ctx.save(); GT.fx = GT.fx.filter((f) => now - f.t < 1300); for (const f of GT.fx) { if (f.k) continue;   /* the 3D view drew it */ const k = (now - f.t) / 1300, p = project(f.w.x, f.w.y); ctx.globalAlpha = .5 * (1 - k); ctx.fillStyle = '#5b5752'; ctx.beginPath(); ctx.arc(p.x + k * 9, p.y - 26 * cam.z - k * 48 * cam.z, f.r * (1 + k * 1.6) * cam.z, 0, 7); ctx.fill(); }
   if (GT.goal && (GT.ph === 'drive' || GT.ph === 'foot')) { oval(GT.goal, .3 + .04 * Math.sin(now / 130), '#c6ff4d', .9, 3); }
   if (GT.mark && GT.mark.hp > 0) oval(GT.mark.w, gtBig(GT.mark) ? .5 : .34, '#ff6e62', 1, 3.5);
   for (const z of S.z) if (z.hp > 0 && gtBig(z) && z.hp < z.max) { const p = project(z.w.x, z.w.y), y = p.y - CHAR_H * TWs() * 1.75, w = 46; ctx.globalAlpha = 1; ctx.fillStyle = '#000a'; ctx.fillRect(p.x - w / 2 - 1.5, y - 1.5, w + 3, 8); ctx.fillStyle = '#ff6e62'; ctx.fillRect(p.x - w / 2, y, w * z.hp / z.max, 5); }
