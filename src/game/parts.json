@@ -212,6 +212,10 @@
   "starts": "/* ---------------- 26 Dec: lead one survivor in a stronghold, a playable test (Sik Fai: \"How would the joy stick control work for the survivor? And how about the squad control\", and on the plan: \"Yes also let review and audit the joy stick idea ... melee weapon, how the survivor auto behavior interact with the joy duck control, switching Between survivor and squad? Is that easy\") ----------------"
  },
  {
+  "file": "19e-lead-squad.js",
+  "starts": "/* ---------------- 26 Dec: the squad while one survivor is led (19d). Sik Fai: \"I feel like the squad control is getting a little too complex and it kind of not very intuitive. The joystick element is good though I like that.\" ----------------"
+ },
+ {
   "file": "20-raid-camps.js",
   "starts": "/* ---- 3D.116 owner: a raid is a camp map like the town. Their buildings, their guards and workers. Send the squad at a building,"
  },
