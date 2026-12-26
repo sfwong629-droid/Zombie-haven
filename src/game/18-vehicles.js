@@ -55,7 +55,9 @@ function vehReturn(t) {
 const garages = () => world.buildings.filter((b) => b.type === 'garage' && !b.unpaid && !b.burnt);
 const vehHome = () => Object.keys(VEH).filter((k) => k !== 'cart' && vehOf(k) && !vehOf(k).waiting);
 function vehBay(k) {   /* its own Garage: one each, and it keeps it (b.veh) while the others come and go */
-  const G = garages(); let b = G.find((q) => q.veh === k); if (!b) { const H = vehHome(); b = G.find((q) => !q.veh || !H.includes(q.veh)); if (b) b.veh = k; } return b || null; }
+  if (moving && moving.veh === k) return null;   /* lifted for a move: it comes down with its vehicle */
+  const G = garages(); let b = G.find((q) => q.veh === k); if (!b) { const H = vehHome(); b = G.find((q) => !q.veh || !H.includes(q.veh)); }
+  if (b) { b.veh = k; for (const q of world.buildings) if (q !== b && q.veh === k) delete q.veh; } return b || null; }
 const VEH_IN = { car: .045, pickup: .01, van: 0 };   /* how far before the middle of its tile it stands, so that its nose is level with the front */
 function vehSpot(k) {   /* where it stands: its middle, which way its nose points, and the open spot in front of it */
   const b = vehBay(k); if (!b) return null; const r = ((b.rot | 0) & 3) * Math.PI / 2, c = Math.cos(r), n = Math.sin(r), cx = b.x + b.w / 2, cy = b.y + b.h / 2, at = (z) => ({ x: cx + n * z, y: cy + c * z }); return { ...at(VEH_IN[k]), yaw: Math.PI / 2 - r, b, f: at(1) }; }
@@ -68,7 +70,7 @@ function vehLine(P, rev) {   /* corners rounded off, then a point every fifth of
 const mids = (p) => p.slice(1).map((q, i) => ({ x: (p[i].x + q.x) / 2, y: (p[i].y + q.y) / 2 }));   /* through the middle of each step between tiles: stairs become a slant, a gate is met in its middle */
 function vehRoute(k, far) {   /* from its bay to far: { s: its spot, way: points } or null */
   const s = vehSpot(k), at = s && { x: Math.floor(s.f.x), y: Math.floor(s.f.y) }; if (!s || !vehFree(s.f) || !vehOpen(s, s.f) || Wd.buildingAt(world, at.x, at.y)) return null;   /* shut in: no drive to see, it leaves all the same */ const end = { x: Math.floor(far.x), y: Math.floor(far.y) };
-  const m = farmVia(), p = at.x === end.x && at.y === end.y ? [] /* the gate is right in front of it */ : far.road && m ? (() => { const a = Wd.findPath(world, at, m), b = Wd.findPath(world, m, end); return a && b ? [...a, ...b] : Wd.findPath(world, at, end); })() : Wd.findPath(world, at, end); if (!p || (!p.length && (at.x !== end.x || at.y !== end.y))) return null;
+  const m = farmVia(), p = at.x === end.x && at.y === end.y ? [] /* the gate is right in front of it */ : far.road && m ? (() => { const a = Wd.findPath(world, at, m), b = Wd.findPath(world, m, end); if (!a || !b) return Wd.findPath(world, at, end); const o = [at]; for (const q of [...a, ...b]) { const z = o[o.length - 2]; if (z && z.x === q.x && z.y === q.y) o.pop(); else o.push(q); } return o.slice(1); /* and never back the way it came */ })() : Wd.findPath(world, at, end); if (!p || (!p.length && (at.x !== end.x || at.y !== end.y))) return null;
   const T0 = [at, ...p].map((q) => ({ x: q.x + .5, y: q.y + .5 })); return { s, way: [{ x: s.x, y: s.y }, { x: s.x + (s.f.x - s.x) * .9, y: s.y + (s.f.y - s.y) * .9 }, s.f, ...mids(T0), { x: far.x, y: far.y }] }; }
 const vehRoadEnd = () => ({ x: COLS - .5, y: Wd.HWY_Y + .5, road: 1 });
 function vehDrive(k, back, from, crew) {   /* out to the highway, or home from there. crew: who sits in it */
@@ -81,6 +83,7 @@ function vehBack(D) {   /* called home on the way out: it turns round where it i
   if (D.i < 14) { const path = D.path.slice(0, Math.floor(D.i) + 1).reverse(); path.unshift({ x: p.x, y: p.y, a: p.yaw }); return { k: D.k, back: 1, i: 0, v: 0, cut: -1, path: path.length > 1 ? path : [...path, path[0]] }; }   /* hardly out of its bay: straight back in */
   for (const s of [1, -1]) { const side = at(.5, s), up = at(.8, s * .4); if (!d && vehFree(side) && vehFree(up) && vehOpen(p, side)) d = vehWay(D.k, true, side, up, { x: p.x, y: p.y }); }
   d = d || vehWay(D.k, true, { x: p.x, y: p.y }); if (d) d.v = D.v * .5; return d; }
+const vehShut = (a, b) => { const e = Wd.edgeBetween(world, Math.floor(a.x), Math.floor(a.y), Math.floor(b.x), Math.floor(b.y)); return !!e && !e.broken && e.type !== 'gate'; };   /* a piece of fence that still stands */
 function vehWay(k, back, far, ...past) {   /* the line itself, between its bay and far (and on through past: out of a gate) */
   const R = vehRoute(k, far); if (!R) return null; R.way.push(...past); let path, cut = -1;
   if (!back) path = vehLine(R.way); else { const W = R.way.slice().reverse(), s = R.s;

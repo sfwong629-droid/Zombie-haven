@@ -33,7 +33,7 @@ function trkAsk() {
 function trkSet(k) {   /* which one: its health, its speed, its places, and where it stands: in its bay, or at the gate when there is no way from there */
   const h = VEH[k].hd, t = GT.t, g = GT.gate, s = vehSpot(k); GT.k = k; GT.max = h.hp; GT.vk = h.v; GT.hp0 = t.hp = Math.round(h.hp * (1 - (vehOf(k).wear || 0) / 250)); GT.crew = [0, 1, 2, 3].slice(0, h.ride + 1).map((i) => GT.crew[i] || null);
   if (h.ride > 1) for (let i = 1; i <= h.ride; i++) if (!GT.crew[i] && GT.crew.filter(Boolean).length < GT.pick.length - TRK.stay) GT.crew[i] = GT.pick.find((q) => !GT.crew.includes(q)) || null;
-  GT.way = s && vehWay(k, false, { x: g.ix, y: g.iy }, { x: g.x, y: g.y }); if (GT.way) { GT.way.f = 1.25; Object.assign(t, driveAt(GT.way), { w: { x: s.x, y: s.y }, yaw: s.yaw }); delete t.x; delete t.y; }
+  GT.way = s && !vehShut({ x: g.ix, y: g.iy }, g) && vehWay(k, false, { x: g.ix, y: g.iy }, { x: g.x, y: g.y }); if (GT.way) { GT.way.f = 1.25; Object.assign(t, driveAt(GT.way), { w: { x: s.x, y: s.y }, yaw: s.yaw }); delete t.x; delete t.y; }
   else { t.yaw = Math.atan2(g.y - g.iy, g.x - g.ix) || Math.atan2(g.y - GT.c.y, g.x - GT.c.x); t.w = { x: g.x + Math.cos(t.yaw) * .4, y: g.y + Math.sin(t.yaw) * .4 }; } }
 const trkVehs = () => { const K = trkKinds(); return K.length > 1 ? `<div class="rds vhs">${K.map((k) => `<button data-v="${k}" class="${k === GT.k ? 'on' : ''}">${VEH[k].name.replace(' Truck', '')}</button>`).join('')}</div>` : ''; };
 function trkSwap(i) { if (!GT || GT.ph !== 'card') return;   /* a tap on a place: the next free person; a place in the back can stay empty */
@@ -103,7 +103,7 @@ function trkOut(at) {   /* out of the truck and people of the town again: at(i) 
   GT.crew.map((q, i) => [GT.at[i], q]).sort((a, b) => a[0] - b[0]).forEach(([i, q]) => S.sv.splice(Math.min(i, S.sv.length), 0, q)); for (const z of S.z) trkLet(z); }
 const trkSum = () => `${GT.ran} run over, ${GT.shot} shot.`;
 function trkHome() {   /* at the gate: on through it and back into its bay */
-  const g = GT.home, t = GT.t; GT.goal = null; GT.mark = null; GT.way = vehWay(GT.k, true, { x: g.ix, y: g.iy }, { x: g.x, y: g.y }, { ...t.w }); if (!GT.way) { trkDone(); return; } GT.way.f = 1.25; GT.way.v = t.v; for (const z of S.z) trkLet(z); GT.ph = 'in'; }
+  const g = GT.home, t = GT.t; GT.goal = null; GT.mark = null; GT.way = vehShut({ x: g.ix, y: g.iy }, g) ? null : vehWay(GT.k, true, { x: g.ix, y: g.iy }, { x: g.x, y: g.y }, { ...t.w }); if (!GT.way) { trkDone(); return; } GT.way.f = 1.25; GT.way.v = t.v; for (const z of S.z) trkLet(z); GT.ph = 'in'; }
 function trkDone() {
   const v = vehOf(GT.k), k = GT.k, g = GT.home, s = GT.way && vehSpot(k), say0 = trkSum(); if (v) S.veh[k] = trkWear(); trkOut((i) => s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : ({ x: g.ix + (i % 2 ? .3 : -.3), y: g.iy + (i > 1 ? .3 : 0) }));
   const say1 = say0 + (S.veh[k].broken ? ' It needs a repair.' : ''); GT = null; trkOff(); SFX('chime'); note('routine', `${VEH[k].icon} The ${VEH[k].name} is home. ${say1}`, { icon: VEH[k].icon }); banner(`${VEH[k].icon} ${VEH[k].name} home · ${say1}`); saveGame(); }
