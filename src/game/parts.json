@@ -200,6 +200,10 @@
   "starts": "/* ---------------- 26 Dec: the motorcycle, a small playable test (Sik Fai: \"What about motorcycle and bikes?\", and \"Ok\" to: \"Motorcycle: the bait rider ... shall I start the motorcycle test?\") ----------------"
  },
  {
+  "file": "18e-moto-controls.js",
+  "starts": "/* ---------------- 26 Dec: ways to steer the motorcycle test (Sik Fai: \"I think we need to fix the control. Maybe do like a joy stick area for the direction control. Because we can't zoom in and out with the current control. And what about getting on and off the motor cycle or trucks?. We can add a button to rev if anything ... Don't just say yes and see if it if better that way\") ----------------"
+ },
+ {
   "file": "19-strongholds.js",
   "starts": "/* ---- 3D.108 Strongholds as their own map (owner 11 Nov: \"Yes build them\"). The squad of up to 4 leaves the town and fights"
  },

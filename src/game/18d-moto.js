@@ -26,12 +26,13 @@ function mtStart() {
 function mtBack() { if (GT.gap && GT.gap.e) GT.gap.e.broken = GT.gap.was; const T = trapMap(); T.clear(); for (const [k, v] of GT.keepT) T.set(k, v); Wd.bump(world); S.nodeVer = (S.nodeVer || 0) + 1; }
 /* ---- riding ---- */
 function mtDrive() {
-  const t = GT.t; let want = 0, rev = false; if (GT.hold) { const w = unproject(GT.hold.x, GT.hold.y); gtOut(w, .7); gtKeep(w); const p = project(t.w.x, t.w.y), h = GT.hold, on = Math.hypot(h.x - p.x, h.y - p.y + 16 * cam.z) < Math.max(34, .8 * TWs()); if (h.on == null) h.on = on; if (on && h.on && !h.rev) h.rev = { x: h.x, y: h.y }; else if (h.rev && Math.hypot(h.x - h.rev.x, h.y - h.rev.y) > 30 && !on) { h.rev = null; h.on = false; }   /* pressed on the bike (not slid there): it revs, and goes on while the finger stays, though the view may still be moving */
+  const t = GT.t; let want = 0, rev = false; if (GT.wantOff && t.v < .006) { mtOff(); return; } const k = GT.wantOff ? null : mtPush(); if (GT.hold) { const w = unproject(GT.hold.x, GT.hold.y); gtOut(w, .7); gtKeep(w); const p = project(t.w.x, t.w.y), h = GT.hold, on = mtCtl === 'touch' && Math.hypot(h.x - p.x, h.y - p.y + 16 * cam.z) < Math.max(34, .8 * TWs()); if (h.on == null) h.on = on; if (on && h.on && !h.rev) h.rev = { x: h.x, y: h.y }; else if (h.rev && Math.hypot(h.x - h.rev.x, h.y - h.rev.y) > 30 && !on) { h.rev = null; h.on = false; }   /* pressed on the bike (not slid there): it revs, and goes on while the finger stays, though the view may still be moving */
     if (h.rev) { rev = true; GT.goal = null; } else GT.goal = w; }
-  if (GT.goal && dist(GT.goal, t.w) > (GT.hold ? .5 : .3)) { let via = gtVia(t.w, GT.goal); if (via !== GT.goal && dist(via, t.w) < .7) via = gtVia(via, GT.goal);
+  if (k) { const d = mtAlong(t.w, k, .5); GT.goal = null; if (d) { const a = gtTurn(t.yaw, Math.atan2(d.y, d.x)); t.yaw += Math.max(-1, Math.min(1, a * 2.2)) * MTC.turn * (.5 + .5 * Math.min(1, t.v / .03)); want = MTC.v * (Math.abs(a) > 1.9 ? .3 : Math.abs(a) > .9 ? .6 : 1) * Math.max(MTC.crawl, d.n); } }
+  else if (GT.goal && dist(GT.goal, t.w) > (GT.hold ? .5 : .3)) { let via = gtVia(t.w, GT.goal); if (via !== GT.goal && dist(via, t.w) < .7) via = gtVia(via, GT.goal);
     const a = gtTurn(t.yaw, Math.atan2(via.y - t.w.y, via.x - t.w.x)), n = dist(GT.goal, t.w); t.yaw += Math.max(-1, Math.min(1, a * 2.2)) * MTC.turn * (.5 + .5 * Math.min(1, t.v / .03));
     want = MTC.v * (Math.abs(a) > 1.9 ? .3 : Math.abs(a) > .9 ? .6 : 1) * (via !== GT.goal && !GT.hold ? 1 : Math.max(MTC.crawl, Math.min(1, (n - .4) / 2.8))); } else if (!GT.hold) GT.goal = null;   /* the finger near the bike: a crawl; far: flat out */
-  const grip = 1 / (1 + t.cling * .3); want *= grip; t.v = t.v < want ? Math.min(want, t.v + MTC.acc * grip) : Math.max(want, t.v - MTC.brake);
+  if (GT.revB) { rev = true; want *= MTB.slow; }   /* the Rev button: also while riding, slower */ const grip = 1 / (1 + t.cling * .3); want *= grip; t.v = t.v < want ? Math.min(want, t.v + MTC.acc * grip) : Math.max(want, t.v - MTC.brake);
   t.w = { x: t.w.x + Math.cos(t.yaw) * t.v, y: t.w.y + Math.sin(t.yaw) * t.v }; if (gtOut(t.w, .45) && t.v > .04) t.v *= .95;
   for (let x = Math.floor(t.w.x - .5); x <= Math.floor(t.w.x + .5); x++) for (let y = Math.floor(t.w.y - .5); y <= Math.floor(t.w.y + .5); y++) { if (!isTreeSpot(x, y) || gtGone(x, y)) continue; const c = { x: x + .5, y: y + .5 }, r = dist(c, t.w); if (r < .5 && r > .001) { t.w = { x: c.x + (t.w.x - c.x) / r * .5, y: c.y + (t.w.y - c.y) / r * .5 }; t.v *= .97; } }   /* round a tree, not through it */
   gtOut(t.w, .45); gtKeep(t.w); if (rev && !t.rev) SFX('rev'); t.rev = rev ? t.rev + 1 : 0; if (t.rev && t.rev % 66 === 0) SFX('rev'); else if (!t.rev && tick % 16 === 0) SFX('bike');
@@ -39,7 +40,7 @@ function mtDrive() {
 }
 function mtHurt(n) { const t = GT.t; if (GT.ph !== 'drive' || t.safe > tick) return; t.safe = tick + 22;   /* a crowd's hands take turns: there is time to pull away */ const was = t.hp; t.hp = Math.max(0, t.hp - n); t.hitT = 9; gtFloat(t.w, '-' + n, '#ff6e62'); SFX('hurt'); if (was >= 45 && t.hp < 45) gtNews('Rider hurt. Stop at a gate to heal.', true); if (t.hp <= 0) mtCaught(); }
 function mtCaught() {   /* off the bike, and on foot from here (gtFoot) */
-  const t = GT.t, s = GT.crew[0], a = t.yaw - 1.57; t.v = 0; t.ear = 0; t.rev = 0; GT.ph = 'foot'; GT.goal = GT.hold = GT.mark = null; GT.pid = null; GT.home = GT.box.gates.slice().sort((p, q) => dist(p, t.w) - dist(q, t.w))[0]; SFX('breach'); gtPuff(t.w, 8);
+  const t = GT.t, s = GT.crew[0], a = t.yaw - 1.57; t.v = 0; t.ear = 0; t.rev = 0; mtLetGo(); GT.wantOff = false; GT.ph = 'foot'; GT.goal = GT.hold = GT.mark = null; GT.pid = null; GT.home = GT.box.gates.slice().sort((p, q) => dist(p, t.w) - dist(q, t.w))[0]; SFX('breach'); gtPuff(t.w, 8);
   delete s.gtDrive; s.w = { x: t.w.x + Math.cos(a) * .7, y: t.w.y + Math.sin(a) * .7 }; gtOut(s.w, .4); s.hp = s.max * .6; s.mode = 'walk'; s.gtCd = 20; s.gtIn = false; s.target = null; s.gtZ = null; for (const z of S.z) { z.on = 0; if (z.hp > 0 && dist(z.w, t.w) < 1.8) z.stunT = tick + 80; } gtNews('Caught! Run for the gate.', true); }
 /* ---- the dead ---- */
 function mtSpawn(kind, x, y) {
@@ -47,24 +48,25 @@ function mtSpawn(kind, x, y) {
   z.aim = kind === 'brute' ? (east ? { x: B.x1 + m, y: MT_POST[1][1] + rnd() } : { x: MT_POST[0][0] + rnd() - .5, y: B.y1 + m })   /* where a guard can reach it */ : gap ? { x: B.x1 + m, y: GT.gap.y + (rnd() - .5) * 1.2, gap: 1 } : east ? { x: B.x1 + m, y: Math.min(B.y1 - 1, y) } : { x: Math.min(B.x1 - 1, x), y: B.y1 + m }; }
 function mtWaves() {
   if (GT.lull > 0) { if (--GT.lull === 0) { const w = MTW[++GT.wave]; GT.left = w.n; GT.big = w.big || 0; GT.spT = 0; if (w.gap) mtGap(); gtNews(w.say, true); SFX('alarm'); } return; }
-  const W = MTW[GT.wave], B = GT.box; if (GT.left > 0 || GT.big) { if (--GT.spT <= 0 && gtAlive().length < 50) { GT.spT = 400 + rnd() * 120; const side = W.side[Math.floor(rnd() * W.side.length)], c = side === 's' ? { x: B.x0 + 4 + rnd() * 9, y: ROWS - 1.4 } : { x: COLS - 1.4, y: B.y0 + 11 + rnd() * 10 }, at = () => { const w = { x: c.x + (rnd() - .5) * 3, y: c.y + (rnd() - .5) * 4 }; gtKeep(w); return [w.x, w.y]; };
+  const W = MTW[GT.wave], B = GT.box; if (GT.left > 0 || GT.big) { if (--GT.spT <= 0 && gtAlive().length < 50) { GT.spT = 400 + rnd() * 120; const side = W.side[Math.floor(rnd() * W.side.length)], spot = () => (side === 's' ? { x: B.x0 + 4 + rnd() * 9, y: ROWS - 1.4 } : { x: COLS - 1.4, y: B.y0 + 11 + rnd() * 10 }), me = GT.crew[0].w, c = [spot(), spot(), spot(), spot(), spot()].sort((a, b) => dist(b, me) - dist(a, me))[0]   /* not on top of the rider */, at = () => { const w = { x: c.x + (rnd() - .5) * 3, y: c.y + (rnd() - .5) * 4 }; gtKeep(w); return [w.x, w.y]; };
       for (let i = 0; i < 9 && GT.left > 0; i++, GT.left--) mtSpawn(W.kinds[Math.floor(rnd() * W.kinds.length)], ...at()); if (GT.big && GT.left < W.n * .6) { GT.big--; mtSpawn('brute', ...at()); } } return; }
   if (gtAlive().length) return; if (GT.wave >= MTW.length - 1) { GT.ph = 'end'; GT.card = 'won'; SFX('reward'); return; }
-  GT.t.hp = Math.min(100, GT.t.hp + 35); GT.lull = MTC.lull; GT.fence = Math.min(GTC.fence, GT.fence + GTC.fence * .3); for (const t of trapMap().values()) t.ch = TRAP_DEFS[t.type].ch; Wd.bump(world); gtNews('Quiet for now. Traps are set again.'); SFX('chime'); }
+  GT.t.hp = Math.min(100, GT.t.hp + 35); if (GT.off) GT.off.hp = Math.min(100, GT.off.hp + 35); GT.lull = MTC.lull; GT.fence = Math.min(GTC.fence, GT.fence + GTC.fence * .3); for (const t of trapMap().values()) t.ch = TRAP_DEFS[t.type].ch; Wd.bump(world); gtNews('Quiet for now. Traps are set again.'); SFX('chime'); }
 function mtGap() {   /* one length of the east fence is down, and somebody works on it from inside */
   const e = world.edges && [...world.edges.values()].find((q) => q.s === 'v' && q.x === MT_GAP[0] && q.y === MT_GAP[1] && q.type !== 'gate'); GT.gap = { e, was: e ? e.broken : false, x: MT_GAP[0], y: MT_GAP[1] + .5, fix: 0 }; if (e) { e.broken = true; Wd.bump(world); } SFX('breach');
   const s = GT.fixer; if (s) { s.w = { x: MT_GAP[0] - .75, y: MT_GAP[1] + .5 }; s.mode = 'hammer'; s.moving = false; } }
 function mtMend() {
   const G = GT.gap; if (!G || G.done) return; let n = 0; for (const z of S.z) if (z.hp > 0 && dist(z.w, G) < 2.4) n++; G.hot = n; const s = GT.fixer; if (s) s.mode = n ? 'free' : 'hammer'; if (n) return;
-  G.fix += MTC.fix; if (G.fix >= 100) { G.done = 1; if (G.e) { G.e.broken = false; Wd.bump(world); } if (s) { s.mode = 'free'; } gtNews('Fence fixed.'); SFX('build'); } }
+  G.fix += MTC.fix * (mtHelps() && GT.crew[0].mode === 'hammer' ? MTB.mend : 1); if (G.fix >= 100) { G.done = 1; if (G.e) { G.e.broken = false; Wd.bump(world); } if (s) { s.mode = 'free'; } gtNews('Fence fixed.'); SFX('build'); } }
 function mtBash(z) { z.moving = false; z.mode = 'zbash'; const B = GT.box; z.faceB = { x: Math.max(B.x0 + 1, Math.min(B.x1 - 1, z.w.x)), y: Math.max(B.y0 + 1, Math.min(B.y1 - 1, z.w.y)) }; if (z.bite) return; z.bite = 52;
   if (gtBig(z) && !GT.saw.big) { GT.saw.big = 1; GT.saw.fence = 1; gtNews('Stop near the Brute to shoot it.', true); } GT.fence -= gtBig(z) ? 3 : z.aim.gap && !GT.gap.done ? .62 : .38; if (!GT.saw.fence) { GT.saw.fence = 1; gtNews('They are at the fence!', true); } if (Math.random() < .3) SFX('hit'); if (GT.fence <= 0) { GT.fence = 0; GT.ph = 'end'; GT.card = 'fence'; SFX('breach'); } }
 function mtGo(z, to, sp) { const d = dist(to, z.w), k = Math.min(1, sp / Math.max(d, 1e-6)); z.moving = true; z.w = { x: z.w.x + (to.x - z.w.x) * k, y: z.w.y + (to.y - z.w.y) * k }; gtOut(z.w, .3); }
 function mtZed(z, led) {   /* led: how many follow the bike. Returns the new number */
   if (z.hitT > 0) z.hitT--; if (z.hp <= 0) return led; if (z.stunT > tick) { z.moving = false; return led; } const t = GT.t, big = gtBig(z), px = z.w.x, py = z.w.y; if (z.bite > 0) z.bite--; let g = null, foot = GT.ph === 'foot';
   if (foot) { const s = GT.crew[0]; if (!s.gtIn && s.hp > 0 && dist(s.w, z.w) < 8) g = s; }
-  else if (GT.ph === 'drive' && !big && !GT.stay) { const d = dist(t.w, z.w); if (z.on) { if (d <= Math.max(5.5, t.ear + MTC.give)) z.far = 0; else if (++z.far > MTC.slow) { z.on = 0; z.far = 0; led--; z.back = 1; if (!GT.saw.lost) { GT.saw.lost = 1; gtNews('Too far. They turn back.'); } } } else if (d < t.ear && led < MTC.cap) { z.on = 1; led++; GT.best = Math.max(GT.best, led); } if (z.on) g = t; }
-  if (g) { const d = dist(g.w, z.w), fast = z.type === 'runner'; if (d < .6) { z.moving = false; z.mode = 'zattack'; z.target = g; z.stateTicks = 9999; if (g === t) t.cling++; if (!z.bite) { z.bite = 50; if (foot) { g.hp -= 9; g.hitT = 9; gtFloat(g.w, '-9', '#ff6e62'); SFX('hurt'); if (g.hp <= 0) { g.hp = 0; g.mode = 'down'; g.moving = false; SFX('down'); } } else { mtHurt(fast ? MTC.run : MTC.bite); if (GT.ph !== 'drive') return 0; } } }
+  else if (GT.ph === 'drive' && !big && !GT.stay) { const d = dist(t.w, z.w); if (z.on) { if (d <= Math.max(5.5, t.ear + MTC.give)) z.far = 0; else if (++z.far > MTC.slow) { z.on = 0; z.far = 0; led--; z.back = 1; if (!GT.saw.lost) { GT.saw.lost = 1; gtNews('Too far. They turn back.'); } } } else if (d < t.ear && led < MTC.cap) { z.on = 1; led++; GT.best = Math.max(GT.best, led); } if (z.on) g = t; if (GT.off && dist(GT.crew[0].w, z.w) < MTB.near) g = GT.crew[0]; }
+  else if (GT.off && big && dist(GT.crew[0].w, z.w) < 1.6) g = GT.crew[0];
+  if (g) { const d = dist(g.w, z.w), fast = z.type === 'runner'; if (d < .6) { z.moving = false; z.mode = 'zattack'; z.target = g; z.stateTicks = 9999; if (g === t) t.cling++; if (!z.bite) { z.bite = 50; if (GT.off) { if (g === t) mtDent(z); else mtGrab(z); if (GT.ph !== 'drive') return 0; } else if (foot) { g.hp -= 9; g.hitT = 9; gtFloat(g.w, '-9', '#ff6e62'); SFX('hurt'); if (g.hp <= 0) { g.hp = 0; g.mode = 'down'; g.moving = false; SFX('down'); } } else { mtHurt(fast ? MTC.run : MTC.bite); if (GT.ph !== 'drive') return 0; } } }
     else { z.mode = 'zchase'; z.target = null; mtGo(z, g.w, z.spd * (fast ? 1.12 : big ? 1 : MTC.walk)); } }
   else { const a = z.aim; z.target = null; if (dist(a, z.w) < .1) mtBash(z); else { z.mode = 'zmarch'; let to = a; if (gtCross(z.w, a, .4)) { to = gtVia(z.w, a); if (to !== a && dist(to, z.w) < .15) to = a; } mtGo(z, to, z.spd); } }
   if (z.moving) { const k = z.hp, r = GT.crew[0].hp; trapStep(z, px, py); GT.crew[0].hp = r;   /* a mine is the town's own: the rider knows where they lie */ if (k > 0 && z.hp <= 0) mtFell(z); }
@@ -75,18 +77,18 @@ function mtGuards() { for (const s of GT.guard) { const c = s.gtCd, z = gtShoot(
 /* ---- the clock ---- */
 function mtTick() {
   const t = GT.t, s = GT.crew[0]; pvMark(t); for (const o of S.sv) if (o.w) pvMark(o); for (const o of S.z) pvMark(o); tick++; if (tick % 60 === 30 && window.SND) { SND.music(true, S.day); SND.danger(S.z.length > 0, false); }
-  if (GT.ph === 'drive' && !GT.stay) { mtDrive(); s.w = { ...t.w }; s.moving = false; } t.cling = 0;
+  if (GT.ph === 'drive' && !GT.stay) { if (GT.off) mtWalk(); else { mtDrive(); if (!GT.off) { s.w = { ...t.w }; s.moving = false; } } } t.cling = 0;
   let led = GT.ph === 'drive' ? mtLed().length : 0; for (const z of S.z.slice()) { led = mtZed(z, led); if (GT.ph === 'end') return; } GT.led = GT.ph === 'drive' ? mtLed().length : 0;
   if (tick % 10 === 5) { const L = S.z.filter((z) => z.hp > 0); logsTick(); for (const z of L) if (z.hp <= 0) mtFell(z); } for (const z of S.z) if (z.hp <= 0 && !z.cnt && !z.shot) mtFell(z);   /* a mine takes several at once */
   if (tick % 2 === 0) gtApart(); for (const z of S.z) gtOut(z.w, .28); S.z = S.z.filter((z) => z.hp > 0); mtGuards(); mtMend();
-  if (GT.ph === 'drive') { if (!GT.stay) { const c = s.gtCd; s.eq.weapon = 'pistol'; gtShoot(s, rangeOf(s)); if (s.gtCd > c) s.gtCd *= t.v > .012 ? 4 : 2; }   /* one hand on the bars: few shots while riding, more when stopped */
-    mtWaves(); const at = GT.box.gates.find((g) => dist(g, t.w) < 1.7); t.mend = 0; if (at && t.hp < 100 && t.v < .012 && !GT.hold) { if (gtPick(t.w, 1.8)) { if (tick % 90 === 0) gtNews('Too many here to heal.', true); } else { t.mend = 1; t.hp = Math.min(100, t.hp + MTC.mend); if (t.hp >= 100) gtNews('Good as new.'); } } }
-  else if (GT.ph === 'foot') { if (GT.goal && dist(GT.goal, s.w) < .8) { GT.goal = null; GT.home = GT.box.gates.slice().sort((a, b) => dist(a, s.w) - dist(b, s.w))[0]; } gtFoot(); }   /* a tap is a detour: then on to the gate */
+  if (GT.ph === 'drive') { if (!GT.stay && !GT.off) { const c = s.gtCd; s.eq.weapon = 'pistol'; gtShoot(s, rangeOf(s)); if (s.gtCd > c) s.gtCd *= t.v > .012 ? 4 : 2; }   /* one hand on the bars: few shots while riding, more when stopped */
+    mtWaves(); const at = GT.box.gates.find((g) => dist(g, s.w) < 1.7); t.mend = 0; if (at && t.hp < 100 && t.v < .012 && !GT.hold && !GT.stk && !s.moving) { if (gtPick(s.w, 1.8)) { if (tick % 90 === 0) gtNews('Too many here to heal.', true); } else { t.mend = 1; t.hp = Math.min(100, t.hp + MTC.mend); if (t.hp >= 100) gtNews('Good as new.'); } } }
+  else if (GT.ph === 'foot') { if (GT.goal && dist(GT.goal, s.w) < .8) { GT.goal = null; GT.home = GT.box.gates.slice().sort((a, b) => dist(a, s.w) - dist(b, s.w))[0]; } const k = mtPush(); if (k) { GT.goal = { x: s.w.x + k.x * 1.6, y: s.w.y + k.y * 1.6 }; gtOut(GT.goal, .5); gtKeep(GT.goal); } gtFoot(); }   /* a tap is a detour: then on to the gate */
   for (const z of S.z) if (z.hp <= 0) z.shot = 1; }
 /* ---- what the player sees ---- */
 const mtSum = () => `${GT.trap} on traps, ${GT.shot} shot.`;
 const MT_CARDS = {
-  start: () => ['Bait rider', 'Zombies follow the noise. Lead them over the traps.<br>Hold the ground to ride. Hold the bike to rev and call more.', 'Ride'],
+  start: () => ['Bait rider', 'Zombies follow the noise. Lead them over the traps. Rev to call more.', 'Ride'],
   pause: () => ['Paused', '', 'Go on'],
   won: () => ['The town is safe', `${mtSum()}${GT.best > 4 ? ` Longest tail: ${GT.best}.` : ''}`, 'Play again'],
   fence: () => ['The fence fell', `They are in the town. ${mtSum()}`, 'Try again'],
@@ -94,8 +96,9 @@ const MT_CARDS = {
   down: () => ['Nobody made it back', mtSum(), 'Try again'] };
 function mtOver(oval, lab, arrow, seen) {   /* from gtDraw */
   const t = GT.t, now = performance.now(), G = GT.gap; if (GT.ph !== 'drive') return; oval(t.w, t.ear, t.rev ? '#ffd66b' : '#fff', t.rev ? .75 : .38, t.rev ? 3.5 : 2); if (t.rev) oval(t.w, t.ear * (now % 700) / 700, '#ffd66b', .4, 2);
+  if (GT.off) { const n = GT.off.hp; if (seen(t.w)) lab(t.w, `Bike ${Math.round(n)}%`, n < 35 ? '#ff8a78' : '#c6ff4d'); else arrow(t.w, '#c6ff4d', 'Bike'); }
   for (const z of S.z) if (z.on && z.hp > 0) oval(z.w, .2, '#ffd66b', .8, 2.5);
-  if (GT.led) { const p = project(t.w.x, t.w.y), y = p.y - 98 * cam.z, s = GT.led + '/' + MTC.cap; ctx.globalAlpha = 1; ctx.font = '800 15px Manrope, sans-serif'; const w = ctx.measureText(s).width / 2 + 10; ctx.fillStyle = GT.led >= MTC.cap ? '#ffd66b' : '#161a21e8'; ctx.beginPath(); ctx.roundRect(p.x - w, y - 14, w * 2, 27, 13); ctx.fill(); ctx.fillStyle = GT.led >= MTC.cap ? '#1c2410' : '#fff'; ctx.fillText(s, p.x, y + 5); }
+  if (GT.led && !GT.off) { const p = project(t.w.x, t.w.y), y = p.y - 98 * cam.z, s = GT.led + '/' + MTC.cap; ctx.globalAlpha = 1; ctx.font = '800 15px Manrope, sans-serif'; const w = ctx.measureText(s).width / 2 + 10; ctx.fillStyle = GT.led >= MTC.cap ? '#ffd66b' : '#161a21e8'; ctx.beginPath(); ctx.roundRect(p.x - w, y - 14, w * 2, 27, 13); ctx.fill(); ctx.fillStyle = GT.led >= MTC.cap ? '#1c2410' : '#fff'; ctx.fillText(s, p.x, y + 5); }
   if (G && !G.done && seen(G)) lab(G, G.hot ? 'Broken' : `Fixing ${Math.floor(G.fix)}%`, G.hot ? '#ff8a78' : '#c6ff4d');
   if (GT.led > 2) { const L = [...trapMap().values()].filter((q) => q.ch > 0).map((q) => ({ x: q.x + .5, y: q.y + .5 })); if (L.length && !L.some(seen)) arrow({ x: L.reduce((a, q) => a + q.x, 0) / L.length, y: L.reduce((a, q) => a + q.y, 0) / L.length }, '#c6ff4d', 'Traps'); }
   else if (GT.saw.big && S.z.some((z) => gtBig(z) && z.hp > 0)) { const z = S.z.find((q) => gtBig(q) && q.hp > 0); if (!seen(z.w)) arrow(z.w, '#ff8a78', 'Brute'); }
