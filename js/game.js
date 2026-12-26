@@ -4079,15 +4079,15 @@ const edgePlan = new Map();   /* ekey -> { s, x, y, type, op: 'add' | 'up' | 'de
 function edgePlanList() {   /* the plan with what each piece would be now: new / up (affordable), short (not enough stock), del */
   const left = {}; for (const r of ['wood', 'stone', 'mat']) left[r] = S[r] || 0; const cost = {}, out = [];
   for (const p of edgePlan.values()) if (p.op === 'del') { out.push({ ...p, st: 'del' }); for (const [r, v] of Object.entries(bCost(Wd.WALL_DEFS[p.type]))) left[r] = (left[r] || 0) + Math.floor(v * .5); }
-  for (const p of edgePlan.values()) { if (p.op === 'del') continue; const c = bCost(Wd.WALL_DEFS[p.type]), ok = Object.entries(c).every(([r, v]) => (left[r] || 0) >= v);
+  const have = { ...left }; for (const p of edgePlan.values()) { if (p.op === 'del') continue; const c = bCost(Wd.WALL_DEFS[p.type]), ok = Object.entries(c).every(([r, v]) => (left[r] || 0) >= v);
     if (ok) for (const [r, v] of Object.entries(c)) { left[r] -= v; cost[r] = (cost[r] || 0) + v; } out.push({ ...p, st: ok ? (p.op === 'up' ? 'up' : 'new') : 'short' }); }
-  return { list: out, cost };
+  return { list: out, cost, have };
 }
 const edgePlanCost = (pl) => { const c = {}; for (const p of pl.list) if (p.st !== 'del') for (const [r, v] of Object.entries(bCost(Wd.WALL_DEFS[p.type]))) c[r] = (c[r] || 0) + v; return c; };   /* the whole plan, the pieces it is short of included */
 function edgePlanBar() {
   if (!(sel && sel.kind === 'wall' && edgeOn())) return; const wd = Wd.WALL_DEFS[sel.wtype], pl = edgePlanList(), n = (st) => pl.list.filter((p) => p.st === st).length;
   const add = n('new') + n('up'), sh = n('short'), del = n('del');
-  $('confirmName').textContent = edgePlan.size ? [add && `${add} ${sel.wtype === 'spk' ? 'to put spikes on' : 'to build'} · ${costShort(pl.cost) || 'free'}`, sh && `Need ${missText(edgePlanCost(pl))} more`, del && `${del} to take down`].filter(Boolean).join(' · ') : gapHint() || `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · ${sel.wtype === 'spk' ? 'hurts zombies that hit the wall · tap a wall or drag along it' : 'tap a line or drag along the lines'}, then Confirm`;
+  $('confirmName').textContent = edgePlan.size ? [add && `${add} ${sel.wtype === 'spk' ? 'to put spikes on' : 'to build'} · ${costShort(pl.cost) || 'free'}`, sh && `Need ${missText(edgePlanCost(pl), pl.have)} more`, del && `${del} to take down`].filter(Boolean).join(' · ') : gapHint() || `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · ${sel.wtype === 'spk' ? 'hurts zombies that hit the wall · tap a wall or drag along it' : 'tap a line or drag along the lines'}, then Confirm`;
   const yb = $('yesBuild'); yb.style.display = ''; yb.textContent = 'Confirm'; yb.disabled = !(add || del); yb.style.opacity = add || del ? 1 : .45; $('noBuild').textContent = edgePlan.size ? 'Cancel' : 'Done';
 }
 function edgePlanTap(e, type) {
@@ -6065,7 +6065,7 @@ const bCost = (d) => { const c = {}; for (const k of ['wood', 'stone', 'mat', 'c
 const payCost = (c) => { for (const [k, v] of Object.entries(c)) S[k] = (S[k] || 0) - v; };
 const refundCost = (c, f) => { for (const [k, v] of Object.entries(c)) S[k] = (S[k] || 0) + Math.floor(v * f); };
 const costShort = (c) => Object.entries(c).map(([k, v]) => (RES_ICON[k] || '') + ' ' + v).join('  ') || 'free';
-const missText = (c) => Object.entries(c).filter(([k, v]) => (S[k] || 0) < v).map(([k, v]) => (RES_ICON[k] || RES_NAME[k]) + ' ' + (v - Math.floor(S[k] || 0))).join('  ');
+const missText = (c, have = S) => Object.entries(c).filter(([k, v]) => (have[k] || 0) < v).map(([k, v]) => (RES_ICON[k] || RES_NAME[k]) + ' ' + (v - Math.floor(have[k] || 0))).join('  ');   /* have: a plan counts in what it takes down */
 function traderStock() {
   const gear = Object.keys(ITEMS).filter((id) => id !== 'pipe' && ITEMS[id].cost >= 4), st = [];
   while (st.length < 3 && gear.length) { const id = gear.splice(Math.floor(rnd() * gear.length), 1)[0]; st.push({ k: 'item', id, cost: { mat: Math.ceil(ITEMS[id].cost * 1.1), food: 3 } }); }
@@ -14124,9 +14124,10 @@ function defWhy(p, plan) {   /* why a new trap or post can't go at p now; plan: 
 function defPlanList() {   /* the plan with what each would be now: new (affordable), short (not enough stock), del */
   const left = new Proxy({}, { get: (o, r) => r in o ? o[r] : (o[r] = S[r] || 0) }), cost = {}, out = [];   /* any stock a trap uses (fuel too) */
   for (const p of defPlan.values()) if (p.op === 'del') { out.push({ ...p, st: 'del' }); if (p.kind === 'post') left.mat += 1; else if (p.kind === 'outpost') { for (const [r, v] of Object.entries(bCost(OP_DEF))) left[r] += Math.floor(v * .5); } else for (const [r, v] of Object.entries(bCost(TRAP_DEFS[p.type]))) left[r] = (left[r] || 0) + Math.floor(v * .5); }
+  const have = Object.fromEntries(['wood', 'stone', 'mat', 'cloth', 'meds', 'fuel'].map((r) => [r, left[r]]));
   for (const p of defPlan.values()) { if (p.op === 'del') continue; const c = defCost(p), ok = Object.entries(c).every(([r, v]) => (left[r] || 0) >= v);
     if (ok) for (const [r, v] of Object.entries(c)) { left[r] -= v; cost[r] = (cost[r] || 0) + v; } out.push({ ...p, st: ok ? 'new' : 'short' }); }
-  return { list: out, cost };
+  return { list: out, cost, have };
 }
 const defPlanNeed = (pl) => { const c = {}; for (const p of pl.list) if (p.st !== 'del') for (const [r, v] of Object.entries(defCost(p))) c[r] = (c[r] || 0) + v; return c; };   /* the whole plan, what it is short of included */
 function defPlanBar() {
@@ -14134,7 +14135,7 @@ function defPlanBar() {
   const idle = sel.kind === 'outpost' ? `OUTPOST · ${costShort(bCost(OP_DEF))} · ${opList().length}/${opMax()} · tap a Stone Wall or Electric Fence, then Confirm`
     : sel.kind === 'post' ? `GUARD POST · ⚙${POST_COST} · ${gpList().length}/${postMax()} · tap tiles, then Confirm · tap a post to set it up`
     : `${TRAP_DEFS[sel.ttype].name.toUpperCase()} · ${costShort(bCost(TRAP_DEFS[sel.ttype]))} · ${trapMap().size}/${trapMax()}${TRAP_DEFS[sel.ttype].tip ? ' · ' + TRAP_DEFS[sel.ttype].tip : ''} · tap open ground, then Confirm${trapsSpent().some((t) => t.type === sel.ttype) ? ' · tap a spent one to re-arm' : ''}`;
-  $('confirmName').textContent = defPlan.size ? [add && `${add} to build · ${costShort(pl.cost) || 'free'}`, sh && `Need ${missText(defPlanNeed(pl))} more`, del && `${del} to take away`].filter(Boolean).join(' · ') : idle;
+  $('confirmName').textContent = defPlan.size ? [add && `${add} to build · ${costShort(pl.cost) || 'free'}`, sh && `Need ${missText(defPlanNeed(pl), pl.have)} more`, del && `${del} to take away`].filter(Boolean).join(' · ') : idle;
   const yb = $('yesBuild'); yb.style.display = ''; yb.textContent = 'Confirm'; yb.disabled = !(add || del); yb.style.opacity = add || del ? 1 : .45; $('noBuild').textContent = defPlan.size ? 'Cancel' : 'Done';
 }
 function defPlanTap(x, y) {

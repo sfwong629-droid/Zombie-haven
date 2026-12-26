@@ -201,15 +201,15 @@ const edgePlan = new Map();   /* ekey -> { s, x, y, type, op: 'add' | 'up' | 'de
 function edgePlanList() {   /* the plan with what each piece would be now: new / up (affordable), short (not enough stock), del */
   const left = {}; for (const r of ['wood', 'stone', 'mat']) left[r] = S[r] || 0; const cost = {}, out = [];
   for (const p of edgePlan.values()) if (p.op === 'del') { out.push({ ...p, st: 'del' }); for (const [r, v] of Object.entries(bCost(Wd.WALL_DEFS[p.type]))) left[r] = (left[r] || 0) + Math.floor(v * .5); }
-  for (const p of edgePlan.values()) { if (p.op === 'del') continue; const c = bCost(Wd.WALL_DEFS[p.type]), ok = Object.entries(c).every(([r, v]) => (left[r] || 0) >= v);
+  const have = { ...left }; for (const p of edgePlan.values()) { if (p.op === 'del') continue; const c = bCost(Wd.WALL_DEFS[p.type]), ok = Object.entries(c).every(([r, v]) => (left[r] || 0) >= v);
     if (ok) for (const [r, v] of Object.entries(c)) { left[r] -= v; cost[r] = (cost[r] || 0) + v; } out.push({ ...p, st: ok ? (p.op === 'up' ? 'up' : 'new') : 'short' }); }
-  return { list: out, cost };
+  return { list: out, cost, have };
 }
 const edgePlanCost = (pl) => { const c = {}; for (const p of pl.list) if (p.st !== 'del') for (const [r, v] of Object.entries(bCost(Wd.WALL_DEFS[p.type]))) c[r] = (c[r] || 0) + v; return c; };   /* the whole plan, the pieces it is short of included */
 function edgePlanBar() {
   if (!(sel && sel.kind === 'wall' && edgeOn())) return; const wd = Wd.WALL_DEFS[sel.wtype], pl = edgePlanList(), n = (st) => pl.list.filter((p) => p.st === st).length;
   const add = n('new') + n('up'), sh = n('short'), del = n('del');
-  $('confirmName').textContent = edgePlan.size ? [add && `${add} ${sel.wtype === 'spk' ? 'to put spikes on' : 'to build'} · ${costShort(pl.cost) || 'free'}`, sh && `Need ${missText(edgePlanCost(pl))} more`, del && `${del} to take down`].filter(Boolean).join(' · ') : gapHint() || `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · ${sel.wtype === 'spk' ? 'hurts zombies that hit the wall · tap a wall or drag along it' : 'tap a line or drag along the lines'}, then Confirm`;
+  $('confirmName').textContent = edgePlan.size ? [add && `${add} ${sel.wtype === 'spk' ? 'to put spikes on' : 'to build'} · ${costShort(pl.cost) || 'free'}`, sh && `Need ${missText(edgePlanCost(pl), pl.have)} more`, del && `${del} to take down`].filter(Boolean).join(' · ') : gapHint() || `${wd.name.toUpperCase()} · ${costShort(bCost(wd))} a piece · ${sel.wtype === 'spk' ? 'hurts zombies that hit the wall · tap a wall or drag along it' : 'tap a line or drag along the lines'}, then Confirm`;
   const yb = $('yesBuild'); yb.style.display = ''; yb.textContent = 'Confirm'; yb.disabled = !(add || del); yb.style.opacity = add || del ? 1 : .45; $('noBuild').textContent = edgePlan.size ? 'Cancel' : 'Done';
 }
 function edgePlanTap(e, type) {
