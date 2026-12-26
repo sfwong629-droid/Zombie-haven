@@ -71,6 +71,8 @@
   };
   const FX = {   // each: (context, output, start time)
     ...Object.fromEntries(Object.entries(GUNS).map(([k, G]) => [k, (c, o, t) => gun(c, o, t, G)])),
+    bike: (c, o, t) => { tone(c, o, t, 62, .16, 'sawtooth', .035, 50); noise(c, o, t, .07, .03, 260, .8, 'lowpass'); tone(c, o, t + .13, 66, .15, 'sawtooth', .03, 52); },   /* the motorcycle test: the engine turning over, and revved */
+    rev: (c, o, t) => { tone(c, o, t, 58, .55, 'sawtooth', .1, 170, .04); tone(c, o, t + .5, 170, .6, 'sawtooth', .085, 64); tone(c, o, t, 29, 1.1, 'square', .05, 40, .05); noise(c, o, t, 1, .05, 500, .6, 'lowpass'); },
     shot: (c, o, t) => gun(c, o, t, GUNS.shot_pistol),   /* any gun without its own sound */
     shot_arrow: (c, o, t) => {   /* a hunting bow: a soft thwip and a low thrum of the limbs */
       noise(c, o, t, .16, .26, 1900, 2.2, 'bandpass', 380); tone(c, o, t, 105, .08, 'sine', .12, 70, .002); noise(c, o, t, .012, .08, 2600, 2);
