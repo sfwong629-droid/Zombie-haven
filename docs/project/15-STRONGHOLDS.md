@@ -375,7 +375,7 @@ Owner, 19 Dec (voice): stronghold play "closer to like Last Day on Earth... some
   - Checks: `sh_controls_check`, `sh_knockout_check`, `sh_bosses_check`, `sh_polish_check`, `sh_play_check`, `sh_ui_check` (plus the earlier ones). Probe: `tools/balance/sh_probe_lab.js`. Pictures: project files `pictures/strongholds/overnight/`.
   - Still open: the real game's Records Office at level 18 also wipes a squad of 6 (left alone); the bosses are stand-in models; the knockout doesn't move the day forward.
 
-## 15. The six faction camps redrawn (25 Dec; built, NOT live)
+## 15. The six faction camps redrawn (3D.703, live 26 Dec)
 Owner, 25 Dec: "Rework they map even more to be it better asethetically", "they don't have to be all square or rectangular shape", "The landmark of the music should be part of our inside the fence map" and "The entrance direction is the same direction for all of them. Mix them up."
 - Each camp has its own outline, walls and landmark, and the landmark stands inside the walls.
 - **Gates** (`CAMP_TURN`, `campTurn` in 20-raid-camps.js): the Toll Kings west, Checkpoint Bravo north, Helix and the Foundry east, the Hollow and Greenwater south.
