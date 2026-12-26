@@ -3539,7 +3539,7 @@ const bossNear = () => S.day === S.nextBoss || S.day === S.nextBoss - 1 || S.bos
 const HALF_DOWN = { min: 4, hurt: .3, quiet: 1, wait: 1.5, gap: 3 };
 const quietOn = () => (S.quietUntil || 0) > nowD();
 function halfDownWatch() {   /* every game hour */
-  if (S.finale || S.sv.length < HALF_DOWN.min || nowD() < (S.halfDownAt || 0)) return false;
+  if (S.finale || S.sv.length + trkRide().length < HALF_DOWN.min || nowD() < (S.halfDownAt || 0)) return false;
   const n = S.sv.concat(trkRide()).filter((q) => ['down', 'hospital'].includes(q.mode) || q.hp < q.max * HALF_DOWN.hurt).length; if (n * 2 < S.sv.length + trkRide().length) return false;
   S.halfDownAt = nowD() + HALF_DOWN.gap; S.quietUntil = nowD() + HALF_DOWN.quiet; S.graceUntil = Math.max(S.graceUntil || 0, nowD() + HALF_DOWN.wait); S.breathers = (S.breathers || 0) + 1;
   for (const z of S.z) if (z.human && z.hp > 0 && !z.leader && !z.esc) { z.mode = 'rflee'; z.target = null; z.path = null; }
@@ -11677,7 +11677,7 @@ function gtTick() {
 function gtPause() { if (GT.card || (GT.ph !== 'drive' && GT.ph !== 'foot')) return; GT.pause = true; GT.hold = null; GT.pid = null; GT.card = 'pause'; }
 function gtDown(p, id) { if (GT.pause || (GT.ph !== 'drive' && GT.ph !== 'foot')) return; let best = null, bd = Math.max(24, .42 * TWs()); for (const z of S.z) { if (z.hp <= 0 || z.gtF || (GT.real && !trkSees(z))) continue; const q = project(z.w.x, z.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * (gtBig(z) ? .7 : .5))); if (d < bd) { bd = d; best = z; } }
   if (best) { GT.mark = best; if (gtBig(best) || GT.ph === 'foot') return; }
-  if (GT.hold) return; if (GT.real) GT.home = null;   /* a second finger may mark a zombie; the first keeps the wheel */
+  if (GT.hold) return; if (GT.real) { GT.home = null; GT.still = 0; }   /* a second finger may mark a zombie; the first keeps the wheel */
   GT.pid = id; GT.hold = GT.ph === 'drive' ? { ...p } : null; const w = unproject(p.x, p.y); gtOut(w, .8); gtKeep(w); const at = GT.ph === 'foot' && GT.box.gates.find((q) => dist(q, w) < 1.4); if (at) { GT.home = at; GT.goal = null; } else GT.goal = w; GT.tap = { w: { ...w }, t: performance.now() }; }
 function gtMove(p) { if (GT.hold) { GT.hold.x = p.x; GT.hold.y = p.y; } }
 function gtUp() { if (GT.hold) { const w = unproject(GT.hold.x, GT.hold.y); gtOut(w, .8); gtKeep(w); GT.goal = w; GT.hold = null; } }
