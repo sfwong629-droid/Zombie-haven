@@ -231,7 +231,7 @@ class Parts {
         if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(g); } }
       const made = []; let ok = true;
       for (const list of buckets.values()) { const g = mergeGeometries(list); if (!g) { ok = false; break; } if (!LOOK2) g.computeVertexNormals(); made.push(g); }
-      if (ok) { for (const g of made) { const m = new THREE.Mesh(g, toonVC()); m.castShadow = shadows; m.receiveShadow = true; group.add(m); if (th > 0) addHull(m, th); }
+      if (ok) { for (const g of made) { const m = new THREE.Mesh(g, toonVC()); m.castShadow = shadows; m.receiveShadow = true; group.add(m); if (th > 0) { const hl = addHull(m, th); if (fastBox) hl.frustumCulled = true; } }   /* in a stronghold the ink of what is off the screen is skipped too */
         if (this.glow.length) group.add(new THREE.Mesh(mergeGeometries(this.glow), winMat)); this.addGlass(group); return group; }
       for (const g of made) g.dispose(); for (const c of cols) for (const g of this.p[c]) g.deleteAttribute('color'); }
     for (const [c, list] of Object.entries(this.p)) {
@@ -5311,7 +5311,7 @@ function shLookGroup(H) { const g = new THREE.Group(), Q = new Parts(), QF = new
     else if (k === 'tv') { b(.9, .55, .08, '#22252a', 0, .95, 0); b(.8, .45, .09, '#4a6878', 0, .95, .01); b(.06, .7, .06, STEEL, 0, .35, 0); }
     else if (k === 'table') { b(1.0, .06, .6, '#b8a07a', 0, .42, 0); for (const [dx, dz] of [[-.42, -.22], [.42, -.22], [-.42, .22], [.42, .22]]) b(.05, .42, .05, '#8a6a44', dx, .21, dz); b(.3, .03, .22, '#c9412e', -.1, .47, 0, .3); b(.3, .03, .22, '#3c78c9', .2, .47, .05, -.2); }
   }
-  Q.build(g, .03); for (const [c, list] of Object.entries(QF.p)) { const gq = mergeGeometries(list); gq.computeVertexNormals(); const m = new THREE.Mesh(gq, surfMat(c)); m.receiveShadow = true; m.userData.noInk = true; g.add(m); }
+  Q.build(g, .03, true, H.camp ? 0 : 16 * T); for (const [c, list] of Object.entries(QF.p)) { const gq = mergeGeometries(list); gq.computeVertexNormals(); const m = new THREE.Mesh(gq, surfMat(c)); m.receiveShadow = true; m.userData.noInk = true; g.add(m); }
   return g; }
 function shThingsKey(H) { return (H.things || []).map((t) => (t.done ? 1 : 0) + (t.carried != null ? 'c' : '') + (t.delivered ? 'd' : '') + (t.out ? 'o' : '') + t.x + ',' + t.y).join('|') + '/' + (H.zones || []).map((z) => (z.on === false ? 0 : 1) + z.x + ',' + z.y + ',' + z.w).join('|') + '/' + (H.lit ? 1 : 0) + Object.keys(H.rev || {}).length; }
 function shThingsGroup(H) { const g = new THREE.Group(), Q = new Parts(), AX = ZH.SH_AX, AY = ZH.SH_AY, PL = H.plan || {}, glow = [];
