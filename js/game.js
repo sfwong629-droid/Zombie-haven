@@ -7,7 +7,7 @@ if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'session
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.709', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.710', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -12226,6 +12226,9 @@ const shZMin = (H) => (SHLAB && H && !H.camp ? 1.9 : .9);   /* 3D.580 the limit 
 function shCam(H) { let fol = H.free ? [] : shFollowWho(H, H.units.filter((q) => q.hp > 0)); if (H.plan && H.plan.flrs) fol = shFloorFollow(H, fol); if (fol.length) { const cx = fol.reduce((a, s) => a + s.w.x, 0) / fol.length, cy = fol.reduce((a, s) => a + s.w.y, 0) / fol.length, o = H.folOff || { x: 1.8 * 1.8 / H.cz, y: 1.5 * 1.8 / H.cz }; H.cx += (cx + o.x - H.cx) * .05; H.cy += (cy + o.y - H.cy) * .05; if (H.flrSnap) { H.flrSnap = false; H.cx = cx + o.x; H.cy = cy + o.y; } } }   /* also while paused: Follow and a team pick show the squad then too */
 const shStopped = () => !!(S.sh && (S.sh.paused || (S.sh.view && $('shPick'))));   /* Pause, or the list that asks which of two things was meant */
 function shLiveZs() { return S.sh.zs.filter((z) => z.hp > 0); }
+/* 26 Dec (audits): after 20 s of leaving, the visit still waits for someone carrying a thing out (the way is longer than that in the bigger places), but only while they get on and no enemy that is awake is within 8 tiles of anybody (the Gatling Boss hits out to 7): people who are leaving do not fight back */
+function shCarryWait(H, live) { const C = live.filter((q) => q.carry != null && !(H.things[q.carry] || {}).toSpot); H.carryStill = C.some((q) => q.moving) ? 0 : (H.carryStill || 0) + 1;
+  return C.length > 0 && H.carryStill < 120 && !shLiveZs().some((z) => z.mode !== 'sleep' && !z.frozen && live.some((s) => dist(s.w, z.w) < 8)); }
 function shTick() {
   const H = S.sh; if (!H) return;   /* 3D.115 the pace (and the slow-mo while someone is selected) is set in simTick */
   H.t++; const live = H.units.filter((s) => s.hp > 0); if (H.plan && H.plan.solids && H.plan.solids.length) { for (const u of live) shSolidPush(u); for (const z of H.zs) if (z.hp > 0) shSolidPush(z); if (H.allies) for (const a of H.allies) if (a.hp > 0) shSolidPush(a); }
@@ -12235,7 +12238,7 @@ function shTick() {
   /* rooms wake when someone walks in */
   if (!H.camp) for (const z of H.zs) { const zr = shRoomAt(z.w) || z.room; z.hid = z.hp > 0 && (!H.rev[zr] || (!H.lit && (H.plan.dark[zr] || (H.gloom && zr !== H.plan.startRoom)) && !live.some((s) => dist(s.w, z.w) < (H.gloom ? 4 : 3) || (s.shPost && s.shAim != null && shInCone(s, z.w) && dist(s.w, z.w) < 5.6)))); }   /* overnight 20 Dec: a holder's flashlight, aimed, shows the dead further off that way */   /* behind a shut door: unseen. 3D.281 in a dark room: unseen until someone is within 3 tiles */
   if (!H.camp) for (const s of live) { const r = shRoomAt(s.w); if ((r === 'A' || r === 'C') && !H.wing) H.wing = r; if (r) shReveal(r); if (r && !H.woke[r]) { H.woke[r] = H.t; if (!H.seen) H.seen = {}; if (!H.seen[r]) { H.seen[r] = 1; const nm = H.plan.names[r] || H.plan.lockName[r] || 'another room'; if (r !== H.plan.startRoom && nm !== H.lastNm) say(`The squad enters ${nm}.`); H.lastNm = nm; } } }
-  if (H.back) { let home = 0; for (const s of live) { s.target = null; s.mode = 'walk'; if (shGo(s, H.camp ? { x: H.exit.x + (H.units.indexOf(s) % 4 - 1.5) * .5, y: H.exit.y } : shWorld(H.plan.exit.x, H.plan.exit.y + (H.units.indexOf(s) % 3) * .4), .026, 'u')) { home++; s.mode = 'free'; } } if (home === live.length || H.t - H.backT > 1200) return shEnd(false, true); }
+  if (H.back) { const out = H.camp ? H.exit : shWorld(H.plan.exit.x, H.plan.exit.y); let home = 0; for (const s of live) { s.target = null; s.mode = 'walk'; const there = shGo(s, H.camp ? { x: H.exit.x + (H.units.indexOf(s) % 4 - 1.5) * .5, y: H.exit.y } : shWorld(H.plan.exit.x, H.plan.exit.y + (H.units.indexOf(s) % 3) * .4), .026, 'u'); if (there) s.mode = 'free'; if (there || (dist(s.w, out) < 1.6 && (H.camp || shSee(s.w, out)))) home++; } if ((home === live.length && H.t - H.backT > 60) || H.t - H.backT > (shCarryWait(H, live) ? 7200 : 1200)) return shEnd(false, true); }   /* 26 Dec (playtest: "Leave gathered everyone at the exit and never finished"): being at the way out is enough. Each had to stand on an exact point, which they push each other off, so it always ran to the 20 s limit. The first second leaves time to tap Stay */
   const zsLive = shLiveZs();
   if (!H.back) for (const s of H.units) (H.defend ? fcUnit : H.camp ? campUnitAI : shUnitAI)(s, zsLive, live);
   for (const z of zsLive) (H.defend ? fcZed : H.camp ? campEnemyAI : shZombieAI)(z, live);
