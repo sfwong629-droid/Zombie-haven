@@ -11,7 +11,7 @@ const VEH_FIND = { pickup: ['gasstation', 'warehouse', 'houses', 'mall', 'milita
 const vehOf = (k) => (S.veh || {})[k];
 const vehReady = (k) => { const v = vehOf(k); return !!(v && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
 const vehWhyNot = (k) => { const v = vehOf(k); if (!v) return 'Not found yet'; if (v.waiting) return 'Waiting at the gate: needs a free Garage' + (v.need ? ' and ' + v.need : ''); if (v.restoring > 0) return `Being restored: ${v.restoring} day${v.restoring > 1 ? 's' : ''} left`; if (v.broken) return 'Broken down: needs a repair'; if ((S.fuel || 0) < VEH[k].fuel) return `Needs ${VEH[k].fuel} fuel`; return ''; };
-const garageRoom = () => bOf('garage').filter((b) => !b.unpaid).length - Object.keys(VEH).filter((k) => k !== 'cart' && vehOf(k) && !vehOf(k).waiting).length;
+const garageRoom = () => (garages().some((b) => b.type === 'garage2') ? Object.keys(BAYS).length : garages().length) - vehHome().length;
 const vehSeats = () => (expSel.veh && VEH[expSel.veh] && vehReady(expSel.veh) && !(EXP_DEFS[expSel.dest] || {}).stronghold ? VEH[expSel.veh].seats : 0);
 const expMax = () => ((EXP_DEFS[expSel.dest] || {}).stronghold) ? shCap(!!EXP_DEFS[expSel.dest].raid) : EXP_MAX_SQUAD + vehSeats();   /* 3D.114 strongholds up to 6, raids up to 8 */
 const vehLoot = (t) => (t.veh && !t.vehBroke ? VEH[t.veh].loot : 1);
@@ -44,11 +44,47 @@ function vehReturn(t) {
   if (t.veh) { const v = vehOf(t.veh); if (v) { v.wear = Math.min(100, (v.wear || 0) + VEH[t.veh].wear * (t.dest === 'military' ? 1.5 : 1)); if (v.wear >= 100) v.broken = true; } if (!t.vehBroke && t.veh !== 'cart') vehDrive(t.veh, true); }
   if (t.found) oweIn('veh', [t.found, 'The squad brought home'], 1200);
 }
-function vehDrive(k, back) {   /* the vehicle drives between its Garage and the highway (the renderer shows it) */
-  const g = bOf('garage')[0]; if (!g) return; const at = Wd.approachTile(g), end = { x: COLS - 1, y: Wd.HWY_Y }, p = Wd.farmIsOn() ? (() => { const m = farmVia(), a = Wd.findPath(world, at, m), b = Wd.findPath(world, m, end); return a && b ? [...a, ...b] : Wd.findPath(world, at, end); })() : Wd.findPath(world, at, end); if (!p || !p.length) return;
-  const path = [at, ...p].map((q) => ({ x: q.x + .5, y: q.y + .5 })); S.drive = { k, path: back ? path.reverse() : path, i: 0 };
-}
-function driveTick() { const d = S.drive; if (!d) return; d.i += .055; if (d.i >= d.path.length - 1) S.drive = null; }
+/* ---- 26 Dec: the garage the vehicles stand in, and the drive out of it and back (Sik Fai: "I would rather have a good graphic building that hold the actual truck and
+   for the truck to park at in the town. It will look seamless from the truck driving out to the truck driving back"). One and the same vehicle: it stands in its bay, pulls out nose first,
+   goes through a gate and down the road; coming home it swings past its bay and backs in. vehSpot says where each one stands, S.drive is the one that is on its way; the renderer
+   (syncVehicles) only draws what is here. */
+const BAYS = { car: -1.5 / 2.4, pickup: -.1 / 2.4, van: 1.4 / 2.4 };   /* across the Garage, from its middle (tiles); the bays are drawn there too (garage2, js/render3d.js) */
+const garages = () => world.buildings.filter((b) => (b.type === 'garage' || b.type === 'garage2') && !b.unpaid && !b.burnt);
+const vehHome = () => Object.keys(VEH).filter((k) => k !== 'cart' && vehOf(k) && !vehOf(k).waiting);
+function vehSpot(k) {   /* the bay of this vehicle: its middle, which way its nose points, and the open spot in front of it. In the old 2 x 1 Garage: one each, side on */
+  const G = garages(), big = G.find((b) => b.type === 'garage2'), b = big || G[vehHome().indexOf(k)]; if (!b) return null; const r = ((b.rot | 0) & 3) * Math.PI / 2, c = Math.cos(r), n = Math.sin(r), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const at = (x, z) => ({ x: cx + c * x + n * z, y: cy - n * x + c * z }), yaw = big ? Math.PI / 2 - r : -r, p = big ? at(BAYS[k], .06) : at(.28, 0), out = big ? 1.5 : 1.25; return { ...p, yaw, b, f: { x: p.x + Math.cos(yaw) * out, y: p.y + Math.sin(yaw) * out } }; }
+const vehFree = (p) => Wd.inMap(Math.floor(p.x), Math.floor(p.y)) && Wd.walkable(world, Math.floor(p.x), Math.floor(p.y));
+const vehOpen = (a, b) => { const ax = Math.floor(a.x), ay = Math.floor(a.y), bx = Math.floor(b.x), by = Math.floor(b.y); return (ax === bx && ay === by) || !Wd.edgeBetween(world, ax, ay, bx, by); };
+function vehLine(P, rev) {   /* corners rounded off, then a point every fifth of a tile with the way the nose points there: [x, y, yaw] */
+  for (let n = 0; n < 3; n++) { const Q = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; Q.push({ x: a.x * .75 + b.x * .25, y: a.y * .75 + b.y * .25 }, { x: a.x * .25 + b.x * .75, y: a.y * .25 + b.y * .75 }); } Q.push(P[P.length - 1]); P = Q; }
+  const O = [[P[0].x, P[0].y]]; let need = .2; for (let i = 1; i < P.length; i++) { let a = P[i - 1]; const b = P[i]; let d = dist(a, b); while (d >= need) { a = { x: a.x + (b.x - a.x) * need / d, y: a.y + (b.y - a.y) * need / d }; O.push([a.x, a.y]); d -= need; need = .2; } need -= d; } const e = P[P.length - 1]; if (O.length < 2 || need < .19) O.push([e.x, e.y]);
+  return O.map((q, i) => { const a = O[Math.max(0, i - 1)], b = O[Math.min(O.length - 1, i + 1)]; return [q[0], q[1], Math.atan2(b[1] - a[1], b[0] - a[0]) + (rev ? Math.PI : 0)]; }); }
+const mids = (p) => p.slice(1).map((q, i) => ({ x: (p[i].x + q.x) / 2, y: (p[i].y + q.y) / 2 }));   /* through the middle of each step between tiles: stairs become a slant, a gate is met in its middle */
+function vehRoute(k, far) {   /* from its bay to far: { spot, way: points, n: how many of them are the bay and the spot in front } or null */
+  const s = vehSpot(k); if (!s) return null; const clear = vehFree(s.f) && !Wd.buildingAt(world, Math.floor(s.f.x), Math.floor(s.f.y)), at = clear ? { x: Math.floor(s.f.x), y: Math.floor(s.f.y) } : Wd.approachTile(s.b), end = { x: Math.floor(far.x), y: Math.floor(far.y) };
+  const m = farmVia(), p = far.road && m ? (() => { const a = Wd.findPath(world, at, m), b = Wd.findPath(world, m, end); return a && b ? [...a, ...b] : Wd.findPath(world, at, end); })() : Wd.findPath(world, at, end); if (!p || !p.length) return null;
+  const T0 = [at, ...p].map((q) => ({ x: q.x + .5, y: q.y + .5 })); return { s, clear, way: [...(clear ? [{ x: s.x, y: s.y }, s.f] : [T0[0]]), ...mids(T0), { x: far.x, y: far.y }] }; }
+const vehRoadEnd = () => ({ x: COLS - .5, y: Wd.HWY_Y + .5, road: 1 });
+function vehDrive(k, back, from, crew) {   /* out to the highway, or home from there (from: home from another place, such as a gate). crew: who sits in it */
+  const R = vehRoute(k, from || vehRoadEnd()); if (!R) return false; let path, cut = -1;
+  if (!back) path = vehLine(R.way); else { const W = R.way.slice().reverse(), s = R.s;
+    if (!R.clear) path = vehLine(W); else { W.pop(); const f = s.f, c = Math.cos(s.yaw), n = Math.sin(s.yaw), a = W[W.length - 2] || W[0], come = { x: f.x - a.x, y: f.y - a.y };
+      const side = [[-n, c], [n, -c]].map(([x, y]) => ({ x: f.x + x * 1.15, y: f.y + y * 1.15, on: x * come.x + y * come.y })).filter((q) => vehFree(q) && vehOpen(f, q)).sort((p, q) => q.on - p.on)[0];   /* past the bay, on the side it is already heading for */
+      if (side) { const A = vehLine([...W, side]), B = vehLine([side, f, { x: s.x, y: s.y }], true); B[0][2] = A[A.length - 1][2]; cut = A.length - 1; path = [...A, ...B.slice(1)]; } else { path = vehLine([...W, { x: s.x, y: s.y }]); } } }
+  const q2 = (v) => Math.round(v * 1000) / 1000; S.drive = { k, back: back ? 1 : 0, i: 0, v: 0, cut, path: path.map(([x, y, a]) => ({ x: q2(x), y: q2(y), a: q2(a) })), crew: crew && crew.length ? crew.slice(0, 4) : undefined }; return true; }
+const DRV = { v: .055, slow: .022, acc: .0009 };
+function driveStep(d) {   /* one tick along its line; true at the end */
+  const N = d.path.length - 1, L = .2, stop = (d.cut > d.i ? d.cut : N) - d.i, bay = d.back ? (d.cut >= 0 && d.i >= d.cut) : d.i < 8; let want = Math.min(bay ? DRV.slow : DRV.v, Math.sqrt(2 * DRV.acc * Math.max(0, stop) * L) + .003); if (!d.back) want = bay ? DRV.slow : DRV.v;
+  if (d.wait > 0) { d.wait--; d.v = 0; return false; } d.v = d.v < want ? Math.min(want, d.v + DRV.acc) : Math.max(want, d.v - DRV.acc * 1.6); d.i = Math.min(N, d.i + d.v / L); if (d.cut >= 0 && !d.turned && d.i >= d.cut) { d.i = d.cut; d.turned = 1; d.v = 0; d.wait = 14; } return d.i >= N - .001; }
+const driveAt = (d) => { const i = Math.min(d.path.length - 2, Math.floor(d.i)), f = d.i - i, a = d.path[i], b = d.path[i + 1]; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, yaw: a.a + gtTurn(a.a, b.a) * f }; };
+function driveTick() { const d = S.drive; if (!d) return; if (!d.path || d.path.length < 2 || d.path[0].a === undefined) { driveEnd(); return; }   /* a drive saved by an older version */ if (driveStep(d)) driveEnd(); }
+function driveEnd() { const d = S.drive; S.drive = null; vehOut(d && VEH[d.k] ? vehSpot(d.k) : null); }
+function vehOut(s) {   /* whoever rode home climbs out beside the bay */
+  S.sv.filter((q) => q.rideIn).forEach((q, i) => { delete q.rideIn; delete q.gtRide; delete q.gtDrive; delete q.gtAim; const p = s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : q.w; q.w = { ...p }; if (q.hp > 0 && q.mode === 'away') enterFree(q, 0); }); }
+const vehSeen = () => {   /* for the renderer: every motor vehicle that is in town, and where */
+  const D = S.drive, out = []; for (const k of vehHome()) { if (D && D.k === k) continue; if (GT && GT.real && (GT.k || 'pickup') === k) continue; const t = S.trip; if (t && t.veh === k) continue; const s = vehSpot(k); if (s) out.push({ k, x: s.x, y: s.y, yaw: s.yaw, tint: vehOf(k).restoring > 0, up: vehOf(k).restoring > 0 || vehOf(k).broken }); }
+  if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v }); return out; };
 function vehCard() {   /* the Explore screen: pick a vehicle for the trip, build the cart, repair */
   const d = EXP_DEFS[expSel.dest] || {}; if (d.stronghold) return '';
   const own = Object.keys(VEH).filter((k) => vehOf(k)); if (expSel.veh && !vehReady(expSel.veh)) expSel.veh = null;
