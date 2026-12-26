@@ -174,7 +174,7 @@ function cmdTap(px, py) {   /* a tap on the town while command is on: a fighter 
   const near = (L) => L.map((o) => [o, body(o)]).filter(([, d]) => d < r).sort((a, b) => a[1] - b[1]).map(([o]) => o)[0];
   if (CMD.throwMode) { cmdThrow(unproject(px, py)); cmdPanel(); return true; }   /* 3D.452: the tap is where the throw lands */
   if (CMD.holdMode && cmdSel().length) { cmdSend(unproject(px, py), true); cmdPanel(); return true; }   /* 25 Dec: the tap is the spot to hold, whoever stands on it */
-  const u = near(cmdFighters().filter((q) => !insideBuilding(q))), L = cmdSel(), z0 = near(S.z.filter((q) => q.hp > 0 && !q.zoo));
+  const u = near(cmdFighters().filter((q) => !insideBuilding(q))), L = cmdSel(), z0 = near(S.z.filter((q) => q.hp > 0 && !q.zoo && !q.ab)) || (ftkTap(px, py) ? S.ftk : null);
   const z = z0 && L.length && (!u || body(z0) < body(u) || CMD.sel.includes(u.id)) ? z0 : null;   /* in a scrum the zombie wins the tap over the fighter already picked */
   if (u && !z) { CMD.sel = CMD.sel.length === 1 && CMD.sel[0] === u.id ? [] : [u.id]; SFX('click'); cmdPanel(); return true; }
   if (!L.length) { say('Pick a fighter or a team first.', true); return true; }
@@ -209,7 +209,7 @@ function cmdAi(s) {
     return true;
   }
   if (c.order) {   /* the zombie the player marked: kept until it is down or gone */
-    const z = c.order; if (z.hp <= 0 || !S.z.includes(z) || zGone(z)) c.order = null;
+    const z = c.order; if (z.hp <= 0 || !(S.z.includes(z) || (z === S.ftk && ftkLive())) || zGone(z)) c.order = null;
     else if (s.skipZ && s.skipZ.z === z && s.skipZ.t > tick) { c.order = null; say(`${s.name} can't get to that one.`, true); }
     else { if (!cmdFit(s)) return false; if (!fight || s.target !== z) { engage(s, z); if (s.mode === 'chase') s.why = `Attacking the ${(zombieTypes[z.type] || zombieTypes.walker).name.toLowerCase()} you marked`; } return false; }
   }

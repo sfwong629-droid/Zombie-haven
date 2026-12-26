@@ -1175,4 +1175,5 @@ html.glass.phone .expBar { left: 12px; right: 12px; height: 48px; border-radius:
 #ib .tt, html.phone #lpCard .tt { margin: 14px 24px; }
 html body:has(#expBar) #nBot, html.glass.phone body:has(#expBar) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 162px) / var(--u, 1)); }   /* messages sit over the trip bar, not on it */
 html body:has(#expBar):has(#cmdPill) #nBot, html.glass.phone body:has(#expBar):has(#cmdPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 224px) / var(--u, 1)); }
+#ftkStop { position: absolute; left: 0; top: 0; z-index: 30; min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: #d93a2b; color: #fff; font: 800 15px/1 Manrope, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 3px 12px rgba(0, 0, 0, .4); }   /* over a raider truck (20c-faction-trucks.js) */
 html.phone #shTop .fcSay, #shTop .fcSay { display: block; color: #ffe9b8; margin-top: 2px; }

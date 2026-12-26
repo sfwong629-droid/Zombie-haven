@@ -216,6 +216,10 @@
   "starts": "/* ---- A friend calls for help (Sik Fai, 25 Dec: \"sending squad to help greenwater if they are in needed\", picture approved the same day; W234, 15-STRONGHOLDS.md 10.9)."
  },
  {
+  "file": "20c-faction-trucks.js",
+  "starts": "/* ---- The factions' own trucks (Sik Fai, 26 Dec: \"Other faction should also have trucks and vehicle\", pictures approved the same day: \"they stand in the camps, friends drive in"
+ },
+ {
   "file": "21-expedition-ui.js",
   "starts": "/* ---- UI ---- */"
  },

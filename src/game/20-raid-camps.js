@@ -204,6 +204,7 @@ function campReach(H, fresh) { let n = 0; for (const b of H.blds) n += b.dead ? 
 function campDress(H, G, K) { const { nearD, flat, gnd, W, Ht } = K, x0 = G.x0, x1 = G.x1, y0 = G.y0, y1 = G.y1, gx = G.gx, sq = G.sq, r = H.raid, bOf = (t) => H.blds.find((b) => b.type === t), near = (b, dx, dy) => b ? [b.x + (dx || 0), b.y + (dy || 0)] : null;
   const CAR = ['#7a8fa3', '#a34a3a', '#d8d4c6', '#4a6a52', '#3d4a5c', '#c9a23a'];
   gnd(gx - 1, y1 + 1, 4, 44, 'asphalt');   /* the road to the gate */
+  nearD('ck_truck', gx + 3, y1 - 4, 2, 1, { yaw: Math.PI + .12 }, 0, 9);   /* their own truck, parked inside the gate (26 Dec) */
   if (r === 'toll') {   /* 25 Dec (owner: "Rework they map even more to be it better asethetically"): the toll plaza is their throne room. The highway runs through it, the walls are shipping containers, buses and crushed cars (drawn by tollFence), and the ground is theirs: a fighting pit, the tribute heap, a row of bikes, caravans to live in */
     gnd(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, 'tarmac'); gnd(0, sq, W, 2, 'asphalt'); gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'asphalt'); flat('road', W / 2 - .5, sq + .5, { len: W + 16, w: 2, nokerb: 1 });
     if (G.east) { nearD('tollbooth', x1 + 2, sq - 1, 2, 1, { arm: 1 }, 1, 0); nearD('tollbooth', x1 + 2, sq + 2, 2, 1, { arm: -1 }, 1, 0); flat('tollroof', x1 + 2.5, sq + .5, { lanes: 4 }); flat('gantry', x1 + 4.6, sq + .5, { lanes: 4 }); }
