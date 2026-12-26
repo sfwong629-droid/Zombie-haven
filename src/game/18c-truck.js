@@ -1,57 +1,68 @@
 /* ---------------- 26 Dec: the Pickup Truck in a real attack (Sik Fai: "Just for the survivor with gun or cross bow etc range weapon to shoot while the truck is driving") ----------------
-   The town's own Pickup Truck (18-vehicles.js: found on trips, restored and kept in the Garage) can be driven out against a horde. It borrows the wheel, the view and
+   The town's own Pickup Truck, Old Car or Armored Truck (18-vehicles.js: found on trips, restored and kept in the Garage) can be driven out against a horde. It borrows the wheel, the view and
    the shooting pose from the test (18b-gun-truck.js, GT.real is set here), but the town goes on around it: the horde is the town's, each shot is the town's own (strike,
    09), with ammo from the stock, and what the truck costs stays.
-     out   while the town is attacked: 2 fuel, once a night. One drives, up to three ride; whoever has a gun, bow or crossbow shoots
+     out   while the town is attacked: the fuel of a trip, once a night. It pulls out of its bay and through the gate by itself (GT.ph 'out'), then the player has the wheel.
+           One drives, up to three ride; whoever has a gun, bow or crossbow shoots
      truck its health falls with what it runs into and what claws at it; standing at a gate it is patched up for scrap
-     home  the button, or nothing left to fight: it drives to the nearest gate. Its damage becomes wear
+     home  the button, or nothing left to fight: it drives to the nearest gate, in, and back into its bay (GT.ph 'in'). Its damage becomes wear
      down  at 0 it breaks down where it stands (a repair at the Garage, as after a trip). They climb out hurt and are ordinary people of the town again, out past the fence
    Whoever is in it is not in S.sv (as with a squad on a trip), so the town leaves them alone; a save has them at home by the gate. */
-const TRK = { fuel: 2, foes: 3, ram: 70, bite: .2, stay: 1, quiet: 420, wear: 6 };
+const TRK = { foes: 3, ram: 70, bite: .2, stay: 1, quiet: 420, wear: 6 };
 const trkNight = () => (S.hour < 12 ? S.day - 1 : S.day);   /* one drive from noon to noon */
 const trkAble = (q) => q.hp > q.max * .5 && q.w && !q.dummy && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry', 'fieldAid', 'hiding'].includes(q.mode) && !q.rescuing && !q.carrying && !q.fever && !(q.para > 0);
-const trkRide = () => (GT && GT.real && GT.ph === 'drive' ? GT.crew : []);   /* in the truck, so not in S.sv */
+const trkRide = () => (GT && GT.real && ['out', 'drive', 'in'].includes(GT.ph) ? GT.crew : []);   /* in the truck, so not in S.sv */
 const trkFoes = () => cmdFoes().filter((z) => !z.human && trkSees(z));
 const trkLeft = () => S.z.filter((z) => trkSees(z) && (z.on || z.siege || z.human || nearTown(z.w, 3)));   /* the attack: not every zombie that wanders about far off */
-const trkCan = () => !GT && !LT && !titleOn && vehReady('pickup') && !(S.trip && S.trip.veh === 'pickup') && vehOf('pickup').out !== trkNight() && !S.sh && !S.cut && trkFoes().length >= TRK.foes && S.sv.filter(trkAble).length >= TRK.stay + 2;
+const trkKinds = () => (Object.values(S.veh || {}).some((v) => v && v.out === trkNight()) ? [] : ['van', 'pickup', 'car'].filter((k) => vehReady(k) && !(S.trip && S.trip.veh === k) && !(S.drive && S.drive.k === k)));   /* the toughest first */
+const trkCan = () => !GT && !LT && !titleOn && trkKinds().length > 0 && !S.sh && !S.cut && trkFoes().length >= TRK.foes && S.sv.filter(trkAble).length >= TRK.stay + 2;
 const trkBox = () => { const B = fenceBox(), G = gtBox(B).gates.filter((g) => Wd.inMap(Math.floor(g.x), Math.floor(g.y))), x = (B.x0 + B.x1) / 2; return { ...B, gates: G.length ? G : [{ x, y: B.y1 + .95, ix: x, iy: B.y1 - .6 }] }; };   /* a town with no fence yet: in by the south */
 const trkGun = (q) => { const w = weaponOf(q); return w.ranged ? gtDmg(q, w) / (w.rate || 1) + rangeOf(q) * 3 : 0; };
 function trkPill(can) {   /* over Take command */
   let el = $('trkPill'); if (!can || CMD || sel || !$('cmdPill')) { if (el) el.remove(); return; } if (el) return;
-  el = document.createElement('button'); el.id = 'trkPill'; el.innerHTML = `🛻 Drive out <small>· ${TRK.fuel} fuel</small>`; document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); trkAsk(); }; }
+  el = document.createElement('button'); el.id = 'trkPill'; el.innerHTML = `🛻 Drive out <small>· ${VEH[trkKinds()[0]].fuel} fuel</small>`; document.body.appendChild(el); el.onclick = (e) => { e.stopPropagation(); trkAsk(); }; }
 /* ---- who goes ---- */
 function trkAsk() {
   if (!trkCan()) return; trkPill(false); closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null;
   const L = S.sv.filter(trkAble).sort((a, b) => trkGun(b) - trkGun(a)), n = Math.min(4, L.length - TRK.stay), ride = L.slice(0, n - 1), rest = L.filter((q) => !ride.includes(q)).sort((a, b) => isFighter(a) - isFighter(b) || b.hp - a.hp), box = trkBox(), c = townCentre();
   const F = trkFoes(), near = (g) => F.reduce((a, z) => a + dist(z.w, g), 0) / F.length, g = box.gates.reduce((a, b) => (near(b) < near(a) ? b : a));
   GT = { real: 1, ph: 'card', card: 'crew', box, crew: [rest[0], ...ride], pick: L, gate: g, wave: 0, fence: GTC.fence, ran: 0, shot: 0, news: null, pause: false, mark: null, goal: null, hold: null, trees: new Set(), fx: [], saw: {}, home: null, still: 0, mendN: 0,
-    t: { w: { x: g.x, y: g.y }, yaw: Math.atan2(g.y - g.iy, g.x - g.ix) || Math.atan2(g.y - c.y, g.x - c.x), v: 0, hp: Math.round(GTC.hp * (1 - (vehOf('pickup').wear || 0) / 250)), hitT: 0, cling: 0, mend: 0 } };
-  { const t = GT.t; GT.hp0 = t.hp; t.w = { x: g.x + Math.cos(t.yaw) * .4, y: g.y + Math.sin(t.yaw) * .4 }; } S.nodeVer = (S.nodeVer || 0) + 1;
+    t: { w: { x: g.x, y: g.y }, yaw: 0, v: 0, hp: 1, hitT: 0, cling: 0, mend: 0 } };
+  GT.c = c; trkSet(trkKinds()[0]); S.nodeVer = (S.nodeVer || 0) + 1;
   document.documentElement.classList.add('gtOn'); gtDom(); gtCam(true); }
+function trkSet(k) {   /* which one: its health, its speed, its places, and where it stands: in its bay, or at the gate when there is no way from there */
+  const h = VEH[k].hd, t = GT.t, g = GT.gate, s = vehSpot(k); GT.k = k; GT.max = h.hp; GT.vk = h.v; GT.hp0 = t.hp = Math.round(h.hp * (1 - (vehOf(k).wear || 0) / 250)); GT.crew = [0, 1, 2, 3].slice(0, h.ride + 1).map((i) => GT.crew[i] || null);
+  if (h.ride > 1) for (let i = 1; i <= h.ride; i++) if (!GT.crew[i] && GT.crew.filter(Boolean).length < GT.pick.length - TRK.stay) GT.crew[i] = GT.pick.find((q) => !GT.crew.includes(q)) || null;
+  GT.way = s && vehWay(k, false, { x: g.ix, y: g.iy }, { x: g.x, y: g.y }); if (GT.way) { GT.way.f = 1.25; Object.assign(t, driveAt(GT.way), { w: { x: s.x, y: s.y }, yaw: s.yaw }); delete t.x; delete t.y; }
+  else { t.yaw = Math.atan2(g.y - g.iy, g.x - g.ix) || Math.atan2(g.y - GT.c.y, g.x - GT.c.x); t.w = { x: g.x + Math.cos(t.yaw) * .4, y: g.y + Math.sin(t.yaw) * .4 }; } }
+const trkVehs = () => { const K = trkKinds(); return K.length > 1 ? `<div class="rds vhs">${K.map((k) => `<button data-v="${k}" class="${k === GT.k ? 'on' : ''}">${VEH[k].name.replace(' Truck', '')}</button>`).join('')}</div>` : ''; };
 function trkSwap(i) {   /* a tap on a place: the next free person; a place in the back can stay empty */
   const L = GT.pick.filter((q) => !GT.crew.includes(q) || q === GT.crew[i]), k = L.indexOf(GT.crew[i]), n = k + 1 < L.length ? L[k + 1] : i ? null : L[0], full = GT.crew.filter(Boolean).length;
   GT.crew[i] = n && !GT.crew[i] && full >= GT.pick.length - TRK.stay ? null : n; }
-const trkChips = () => `<small>Tap to change</small><div class="rds four">${[0, 1, 2, 3].map((i) => { const q = GT.crew[i], w = q && weaponOf(q); return `<button data-c="${i}">${i ? (q ? esc(q.name.split(' ')[0]) : 'Empty') : esc(q.name.split(' ')[0])}<b>${!i ? 'Driver' : !q ? '+' : w.ranged ? esc(w.name.replace('Hunting ', '').replace(' Rifle', '')) : 'No gun'}</b></button>`; }).join('')}</div>`;
+const trkChips = () => `<small>Tap to change</small><div class="rds four">${GT.crew.map((_, i) => { const q = GT.crew[i], w = q && weaponOf(q); return `<button data-c="${i}">${i ? (q ? esc(q.name.split(' ')[0]) : 'Empty') : esc(q.name.split(' ')[0])}<b>${!i ? 'Driver' : !q ? '+' : w.ranged ? esc(w.name.replace('Hunting ', '').replace(' Rifle', '')) : 'No gun'}</b></button>`; }).join('')}</div>`;
 function trkOff() { document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); S.nodeVer = (S.nodeVer || 0) + 1; cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); setTimeout(nextEventPopup, 0); }
 function trkBack() { GT = null; trkOff(); }   /* changed their mind: nothing was spent */
 function trkGo() {
-  const v = vehOf('pickup'), C = GT.crew.filter(Boolean); if (!vehReady('pickup') || C.some((q) => !S.sv.includes(q))) { trkBack(); return; }
-  if (CMD) cmdEnd(false); S.fuel -= TRK.fuel; v.out = trkNight(); GT.crew = C; GT.at = C.map((q) => S.sv.indexOf(q)); speedSet(1); fightSpeed.was = 0;
+  const v = vehOf(GT.k), C = GT.crew.filter(Boolean); if (!vehReady(GT.k) || C.some((q) => !S.sv.includes(q))) { trkBack(); return; }
+  if (CMD) cmdEnd(false); S.fuel -= VEH[GT.k].fuel; v.out = trkNight(); GT.crew = C; GT.at = C.map((q) => S.sv.indexOf(q)); speedSet(1); fightSpeed.was = 0;
   for (const q of C) { cmdOut(q); opOff(q); q.target = null; q.order = null; q.gtAim = GT.t.yaw; q.gtHalt = 0; q.gtCd = 20; q.gtZ = null; } S.sv = S.sv.filter((q) => !C.includes(q)); for (const z of S.z) if (C.includes(z.target)) { z.target = null; if (z.mode === 'zchase' || z.mode === 'zattack') z.mode = z.siege ? 'zmarch' : 'idle'; }
-  GT.ph = 'drive'; GT.card = null; gtSeat(); saveGame(); }
+  GT.ph = GT.way ? 'out' : 'drive'; GT.card = null; gtSeat(); saveGame(); }
 /* ---- every tick ---- */
-const trkWear = () => { const v = vehOf('pickup') || {}, wear = Math.min(100, (v.wear || 0) + TRK.wear + Math.max(0, Math.round((GT.hp0 - Math.max(0, GT.t.hp)) / 8))); return { ...v, wear, broken: !!v.broken || wear >= 100 }; };   /* what the drive has cost it so far, as if it went home now */
+const trkWear = () => { const v = vehOf(GT.k) || {}, wear = Math.min(100, (v.wear || 0) + TRK.wear + Math.max(0, Math.round((GT.hp0 - Math.max(0, GT.t.hp)) / GT.max * 100 / 8))); return { ...v, wear, broken: !!v.broken || wear >= 100 }; };   /* what the drive has cost it so far, as if it went home now */
 function trkTick() {   /* from simTick, after the clock has moved */
   const t = GT.t; if (GT.ph === 'wreck') { if (tick - GT.wT > 5000) { GT = null; S.nodeVer = (S.nodeVer || 0) + 1; } return; }   /* towed home after five hours */
-  if (GT.ph !== 'drive') return; if (t.hp <= 0) { trkBroke(); return; } pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q);
+  if (GT.ph === 'out' || GT.ph === 'in') { trkRoll(); return; } if (GT.ph !== 'drive') return; if (t.hp <= 0) { trkBroke(); return; } pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q);
   if (tick % 30 === 0) { GT.box = trkBox(); let a = 0, b = 0; for (const w of allWalls()) { b += w.max || w.hp || 1; a += w.broken ? 0 : Math.max(0, w.hp); } GT.fence = b ? GTC.fence * Math.min(1, a / b) : GTC.fence; }
   if (GT.home) GT.goal = GT.hold ? null : { x: GT.home.x, y: GT.home.y }; gtDrive(); trkRam(); if (GT.ph !== 'drive') return; trkGuns();
   for (const q of GT.crew) { q.hunger = Math.min(100, (q.hunger || 0) + .3 / 90); q.thirst = Math.min(100, (q.thirst || 0) + .36 / 90); }
   if (GT.home && !GT.hold && dist(GT.home, t.w) < .75) { trkHome(); return; }
-  { const at = GT.box.gates.find((g) => dist(g, t.w) < 1.7); t.mend = 0; if (at && t.hp < GTC.hp && t.v < .012 && !GT.goal && S.mat >= 1) { if (gtPick(t.w, 1.8)) { if (tick % 90 === 0) gtNews('Too many here to repair.', true); } else { t.mend = 1; t.hp = Math.min(GTC.hp, t.hp + GTC.mend); if ((GT.mendN += GTC.mend) >= 10) { GT.mendN -= 10; S.mat--; } if (tick % 45 === 0) SFX('hammer'); } } }   /* 1 scrap for each tenth of its health */
+  { const at = GT.box.gates.find((g) => dist(g, t.w) < 1.7); t.mend = 0; if (at && t.hp < GT.max && t.v < .012 && !GT.goal && S.mat >= 1) { if (gtPick(t.w, 1.8)) { if (tick % 90 === 0 && tick > (GT.free || 0)) gtNews('Too many here to repair.', true); } else { t.mend = 1; t.hp = Math.min(GT.max, t.hp + GTC.mend); if ((GT.mendN += GTC.mend) >= 10) { GT.mendN -= 10; S.mat--; } if (tick % 45 === 0) SFX('hammer'); } } }   /* 1 scrap for each tenth of its health */
   if (tick % 20 === 0) { const n = trkLeft().length; GT.left = n; GT.still = n || GT.hold ? 0 : GT.still + 20; if (GT.still >= TRK.quiet && !GT.home) { gtNews(S.z.some((z) => z.hp > 0 && !z.zoo && !zGone(z) && z.mode !== 'appear' && fenceGap(z.w) <= 0) ? 'Heading home.' : 'All clear. Heading home.'); trkTurn(); } }
-  if (tick % (t.hp < 20 ? 7 : 16) === 0 && t.hp < 45) gtPuff({ x: t.w.x + Math.cos(t.yaw) * .4, y: t.w.y + Math.sin(t.yaw) * .4 }, 1);
+  if (tick % (gtPc() < 20 ? 7 : 16) === 0 && gtPc() < 45) gtPuff({ x: t.w.x + Math.cos(t.yaw) * .4, y: t.w.y + Math.sin(t.yaw) * .4 }, 1);
 }
+function trkRoll() {   /* between its bay and the gate it drives itself, with everybody in it */
+  const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
+  if (end) { if (GT.ph === 'in') trkDone(); else { GT.ph = 'drive'; GT.way = null; GT.still = 0; GT.free = tick + 240; } } }
 const trkSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;
 function trkTurn() { GT.home = GT.box.gates.reduce((a, b) => (dist(b, GT.t.w) < dist(a, GT.t.w) ? b : a)); GT.hold = null; GT.pid = null; }   /* for home, by the nearest gate */
 function trkGuns() {
@@ -60,7 +71,7 @@ function trkGuns() {
     let z = null; if (w.ranged) { const R = rangeOf(s), ok = (q) => trkSees(q) && !q.gtF && dist(q.w, s.w) <= R; if (GT.mark && ok(GT.mark)) z = GT.mark; else if (s.gtZ && S.z.includes(s.gtZ) && ok(s.gtZ)) z = s.gtZ; else { let bd = 1e9; for (const q of S.z) { if (Math.abs(q.w.x - s.w.x) > R || Math.abs(q.w.y - s.w.y) > R || !ok(q)) continue; const d = dist(q.w, s.w) + (!gtBig(q) && GT.crew.some((o) => o !== s && o.gtZ === q) ? 1.5 : 0); if (d < bd) { bd = d; z = q; } } } }
     s.gtZ = z; const to = z ? Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x) : t.yaw + (s.gtRide === 3 ? 2.6 : s.gtRide === 1 ? -.5 : .5), v = z ? .16 : .06; s.gtAim += Math.max(-v, Math.min(v, gtTurn(s.gtAim, to)));
     if (!z || s.gtCd > 0 || s.reloadT > 0 || Math.abs(gtTurn(s.gtAim, to)) > .2) continue;
-    const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = .88;
+    const n = shots.length; s.target = z; strike(s, false, true); s.target = null; s.comboQ = 0; s.mode = 'attack'; s.stateTicks = 0; s.gtN = (s.gtN || 0) + 1; s.gtCd = Math.round(48 * Math.max(.6, 1 - (stat(s, 'agi') - 5) * .02) * (w.rate || 1)); if (shots.length > n) shots[shots.length - 1].h = { car: .5, van: 1.7 }[GT.k] || .88;
     if (z.hp <= 0) { GT.shot++; s.gtZ = null; } } }
 /* ---- the truck and the dead ---- */
 function trkRam() {
@@ -90,12 +101,14 @@ function trkOut(at) {   /* out of the truck and people of the town again: at(i) 
   GT.crew.forEach((q, i) => { const w = at(i), n = Wd.walkable(world, Math.floor(w.x), Math.floor(w.y)) ? w : ((k) => (k ? { x: k.x + .5, y: k.y + .5 } : w))(Wd.nearestWalkable(world, Math.floor(w.x), Math.floor(w.y))); for (const k of ['gtRide', 'gtDrive', 'gtAim', 'gtZ', 'gtCd', 'gtHalt']) delete q[k]; q.w = { x: n.x, y: n.y }; enterFree(q, 0); });
   GT.crew.map((q, i) => [GT.at[i], q]).sort((a, b) => a[0] - b[0]).forEach(([i, q]) => S.sv.splice(Math.min(i, S.sv.length), 0, q)); for (const z of S.z) trkLet(z); }
 const trkSum = () => `${GT.ran} run over, ${GT.shot} shot.`;
-function trkHome() {
-  const v = vehOf('pickup'), g = GT.home, say0 = trkSum(); if (v) S.veh.pickup = trkWear(); trkOut((i) => ({ x: g.ix + (i % 2 ? .3 : -.3), y: g.iy + (i > 1 ? .3 : 0) }));
-  const say1 = say0 + (S.veh.pickup.broken ? ' It needs a repair.' : ''); GT = null; trkOff(); SFX('chime'); note('routine', `🛻 The truck is home. ${say1}`, { icon: '🛻' }); banner(`🛻 Truck home · ${say1}`); saveGame(); }
+function trkHome() {   /* at the gate: on through it and back into its bay */
+  const g = GT.home, t = GT.t; GT.goal = null; GT.mark = null; GT.way = vehWay(GT.k, true, { x: g.ix, y: g.iy }, { x: g.x, y: g.y }, { ...t.w }); if (!GT.way) { trkDone(); return; } GT.way.f = 1.25; GT.way.v = t.v; for (const z of S.z) trkLet(z); GT.ph = 'in'; }
+function trkDone() {
+  const v = vehOf(GT.k), k = GT.k, g = GT.home, s = GT.way && vehSpot(k), say0 = trkSum(); if (v) S.veh[k] = trkWear(); trkOut((i) => s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : ({ x: g.ix + (i % 2 ? .3 : -.3), y: g.iy + (i > 1 ? .3 : 0) }));
+  const say1 = say0 + (S.veh[k].broken ? ' It needs a repair.' : ''); GT = null; trkOff(); SFX('chime'); note('routine', `${VEH[k].icon} The ${VEH[k].name} is home. ${say1}`, { icon: VEH[k].icon }); banner(`${VEH[k].icon} ${VEH[k].name} home · ${say1}`); saveGame(); }
 function trkBroke() {   /* from gtBroke */
-  const t = GT.t, v = vehOf('pickup'), C = GT.crew; t.v = 0; GT.goal = null; GT.hold = null; GT.pid = null; GT.mark = null; GT.home = null; SFX('breach'); gtPuff(t.w, 14); if (v) { v.broken = true; v.wear = 100; } GT.ph = 'wreck'; GT.wT = tick; S.nodeVer = (S.nodeVer || 0) + 1;   /* the trees stand again before they look for a place to stand */
+  const t = GT.t, v = vehOf(GT.k), C = GT.crew; t.v = 0; GT.goal = null; GT.hold = null; GT.pid = null; GT.mark = null; GT.home = null; SFX('breach'); gtPuff(t.w, 14); if (v) { v.broken = true; v.wear = 100; } GT.ph = 'wreck'; GT.wT = tick; S.nodeVer = (S.nodeVer || 0) + 1;   /* the trees stand again before they look for a place to stand */
   trkOut((i) => { const a = t.yaw + [-1.57, -2.2, 1.57, 3.14][i], r = i === 3 ? 1.05 : .8; return { x: t.w.x + Math.cos(a) * r, y: t.w.y + Math.sin(a) * r }; }); for (const q of C) q.hp = Math.max(1, Math.min(q.hp, q.max * .6)); for (const z of S.z) if (z.hp > 0 && !gtBig(z) && dist(z.w, t.w) < 1.6) z.stunT = tick + 70;   /* a moment to get clear */
-  trkOff(); note('important', '🛻 The truck broke down outside the fence.', { icon: '🛻' }); if (cmdCan() && cmdStart()) { CMD.sel = C.filter(cmdAble).map((q) => q.id); cmdPanel(); } say('🛻 It broke down! Get them home.', true); for (const q of C) if (!(q.cmd && CMD)) fenceBack(q) || trkWalk(q); saveGame(); }
+  trkOff(); note('important', `${VEH[GT.k].icon} The ${VEH[GT.k].name} broke down outside the fence.`, { icon: VEH[GT.k].icon }); if (cmdCan() && cmdStart()) { CMD.sel = C.filter(cmdAble).map((q) => q.id); cmdPanel(); } say('🛻 It broke down! Get them home.', true); for (const q of C) if (!(q.cmd && CMD)) fenceBack(q) || trkWalk(q); saveGame(); }
 function trkWalk(q) { const b = fenceBox(), n = Wd.nearestWalkable(world, Math.floor(Math.max(b.x0 + .5, Math.min(b.x1 - .5, q.w.x))), Math.floor(Math.max(b.y0 + .5, Math.min(b.y1 - .5, q.w.y)))); if (n) { q.mode = 'walk'; q.purpose = 'fence-back'; q.dest = tc(n.x, n.y); q.path = null; q.stateTicks = 900; q.why = 'Getting back inside'; } }
 const trkSaved = () => trkRide().map((q) => { const g = GT.gate, o = { ...q, w: { x: g.ix, y: g.iy }, mode: 'free' }; for (const k of ['gtRide', 'gtDrive', 'gtAim', 'gtZ', 'gtCd', 'gtHalt', 'gtN', 'pv']) delete o[k]; return o; });   /* a save in the middle of a drive has them at home */

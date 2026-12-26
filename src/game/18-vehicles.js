@@ -4,13 +4,14 @@
    squad walks home). A Mechanic repairs them. Loot bonuses stay small (+20% at most) so vehicles don't rush the late game. ---- */
 const VEH = {
   cart:   { name: 'Hand Cart',    icon: '🛒', fuel: 0, loot: 1.1, speed: 1,   seats: 0, safe: 1,   wear: 6,  fix: 2, build: { wood: 6, mat: 2 }, desc: 'No fuel; +10% loot. Runs on complaints.' },
-  car:    { name: 'Old Car',      icon: '🚗', fuel: 1, loot: 1.1, speed: .75, seats: 0, safe: 1,   wear: 14, fix: 4, restore: { mat: 6, fuel: 1 }, days: 2, desc: '1 fuel a trip: trips 25% shorter, +10% loot.' },
-  pickup: { name: 'Pickup Truck', icon: '🛻', fuel: 2, loot: 1.2, speed: .6,  seats: 1, safe: .85, wear: 12, fix: 6, restore: { mat: 12, fuel: 2 }, days: 3, desc: '2 fuel a trip: trips 40% shorter, one more seat, +20% loot. Drives out at a horde once a night. Still smells of somebody\'s dog.' },
-  van:    { name: 'Armored Truck', icon: '🚚', fuel: 4, loot: 1.2, speed: .6, seats: 1, safe: .5,  wear: 10, fix: 10, restore: { mat: 20, stone: 6, fuel: 3 }, days: 4, desc: '4 fuel a trip: trips 40% shorter, half the injuries, one more seat, +20% loot. The family car of the apocalypse.' },
+  car:    { name: 'Old Car',      icon: '🚗', fuel: 1, loot: 1.1, speed: .75, seats: 0, safe: 1,   wear: 14, fix: 4, hd: { hp: 60, v: .75, ride: 1 }, restore: { mat: 6, fuel: 1 }, days: 2, desc: '1 fuel a trip: trips 25% shorter, +10% loot. Drives out at a horde, with two.' },
+  pickup: { name: 'Pickup Truck', icon: '🛻', fuel: 2, loot: 1.2, speed: .6,  seats: 1, safe: .85, wear: 12, fix: 6, hd: { hp: 100, v: 1, ride: 3 }, restore: { mat: 12, fuel: 2 }, days: 3, desc: '2 fuel a trip: trips 40% shorter, one more seat, +20% loot. Drives out at a horde once a night. Still smells of somebody\'s dog.' },
+  van:    { name: 'Armored Truck', icon: '🚚', fuel: 4, loot: 1.2, speed: .6, seats: 1, safe: .5,  wear: 10, fix: 10, hd: { hp: 170, v: 1, ride: 3 }, restore: { mat: 20, stone: 6, fuel: 3 }, days: 4, desc: '4 fuel a trip: trips 40% shorter, half the injuries, one more seat, +20% loot. Drives out at a horde, and takes the most. The family car of the apocalypse.' },
 };
+/* hd: against a horde (18c-truck.js): its health, its speed next to the pickup's, and how many ride along */
 const VEH_FIND = { van: { lvl: 10, at: ['military', 'mall'], ch: .2 }, pickup: { lvl: 7, at: ['gasstation', 'mall'], ch: .22 }, car: { lvl: 4, at: ['houses', 'gasstation'], ch: .3 } };   /* a better one every few levels; the fourth trip to one of its places has it for sure */
 const vehOf = (k) => (S.veh || {})[k];
-const vehReady = (k) => { const v = vehOf(k); return !!(v && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
+const vehReady = (k) => { const v = vehOf(k); return !!(v && !(trkRide().length && GT.k === k) && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
 const vehWhyNot = (k) => { const v = vehOf(k); if (!v) return 'Not found yet'; if (v.waiting) return 'Waiting at the gate: needs a free Garage' + (v.need ? ' and ' + v.need : ''); if (v.restoring > 0) return `Being restored: ${v.restoring} day${v.restoring > 1 ? 's' : ''} left`; if (v.broken) return 'Broken down: needs a repair'; if ((S.fuel || 0) < VEH[k].fuel) return `Needs ${VEH[k].fuel} fuel`; return ''; };
 const garageRoom = () => (garages().some((b) => b.type === 'garage2') ? Object.keys(BAYS).length : garages().length) - vehHome().length;
 const vehSeats = () => (expSel.veh && VEH[expSel.veh] && vehReady(expSel.veh) && !(EXP_DEFS[expSel.dest] || {}).stronghold ? VEH[expSel.veh].seats : 0);
@@ -18,7 +19,7 @@ const expMax = () => ((EXP_DEFS[expSel.dest] || {}).stronghold) ? shCap(!!EXP_DE
 const vehLoot = (t) => (t.veh && !t.vehBroke ? VEH[t.veh].loot : 1);
 const vehSafe = (t) => (t.veh && !t.vehBroke ? VEH[t.veh].safe : 1);
 function vehBuildCart() { if (vehOf('cart')) return false; const c = VEH.cart.build; if ((S.wood || 0) < c.wood || S.mat < c.mat) { say(`A Hand Cart needs ${c.wood} wood and ${c.mat} scrap.`); return false; } S.wood -= c.wood; S.mat -= c.mat; S.veh = S.veh || {}; S.veh.cart = { wear: 0 }; say('🛒 The Hand Cart is ready for trips.', true); ui(); return true; }
-function vehRepair(k) { const v = vehOf(k); if (!v || !v.broken) return false; const cost = VEH[k].fix; if (!S.sv.some((q) => q.job === 'Mechanic' && q.hp > 0) && k !== 'cart') { say('Repairs need a Mechanic in the Haven.'); return false; } if (S.mat < cost) { say(`The repair needs ${cost} scrap.`); return false; } S.mat -= cost; v.broken = false; v.wear = 20; if (k === 'pickup' && GT && GT.ph === 'wreck') { GT = null; S.nodeVer = (S.nodeVer || 0) + 1; } say(`🔧 The ${VEH[k].name} is running again.`, true); ui(); return true; }
+function vehRepair(k) { const v = vehOf(k); if (!v || !v.broken) return false; const cost = VEH[k].fix; if (!S.sv.some((q) => q.job === 'Mechanic' && q.hp > 0) && k !== 'cart') { say('Repairs need a Mechanic in the Haven.'); return false; } if (S.mat < cost) { say(`The repair needs ${cost} scrap.`); return false; } S.mat -= cost; v.broken = false; v.wear = 20; if (GT && GT.ph === 'wreck' && GT.k === k) { GT = null; S.nodeVer = (S.nodeVer || 0) + 1; } say(`🔧 The ${VEH[k].name} is running again.`, true); ui(); return true; }
 function vehDepart(t, k) {   /* called when a trip leaves */
   if (!k || !VEH[k] || !vehReady(k) || (EXP_DEFS[t.dest] || {}).stronghold) return; t.veh = k; S.fuel -= VEH[k].fuel; t.dur = Math.round(t.dur * VEH[k].speed);
   t.log.push(`They took the ${VEH[k].name}.`); if (k !== 'cart' && vehDrive(k, false, null, t.members.map((m) => m.id))) vehSeats2();
@@ -40,7 +41,7 @@ function vehStartRestore(k) { const v = vehOf(k); if (!v || !v.waiting) return; 
   const c = VEH[k].restore, miss = Object.entries(c).filter(([r, n]) => (r === 'mat' ? S.mat : S[r] || 0) < n); if (miss.length) { v.need = miss.map(([r, n]) => `${n} ${RES_NAME[r] || r}`).join(', '); return; }
   for (const [r, n] of Object.entries(c)) { if (r === 'mat') S.mat -= n; else S[r] -= n; } v.waiting = false; v.need = ''; v.restoring = VEH[k].days; }
 function vehDaily() { for (const k of Object.keys(VEH)) { const v = vehOf(k); if (!v) continue; if (v.waiting) vehStartRestore(k);
-    else if (v.restoring > 0) { v.restoring -= S.sv.some((q) => q.job === 'Mechanic' && q.hp > 0) ? 2 : 1; if (v.restoring <= 0) { v.restoring = 0; note('important', `${VEH[k].icon} The ${VEH[k].name} is restored and ready for trips${k === 'pickup' ? '. When a horde comes, tap Drive out' : ''}.`, { icon: VEH[k].icon }); } } } }
+    else if (v.restoring > 0) { v.restoring -= S.sv.some((q) => q.job === 'Mechanic' && q.hp > 0) ? 2 : 1; if (v.restoring <= 0) { v.restoring = 0; note('important', `${VEH[k].icon} The ${VEH[k].name} is restored and ready for trips${VEH[k].hd ? '. When a horde comes, tap Drive out' : ''}.`, { icon: VEH[k].icon }); } } } }
 function vehReturn(t) {
   if (t.veh) { const v = vehOf(t.veh); if (v) { v.wear = Math.min(100, (v.wear || 0) + VEH[t.veh].wear * (t.dest === 'military' ? 1.5 : 1)); if (v.wear >= 100) v.broken = true; } if (!t.vehBroke && t.veh !== 'cart') { const L = S.sv.filter((q) => q.hp > 0 && q.mode === 'free' && t.members.some((m) => m.id === q.id)); if (vehDrive(t.veh, true, null, L.map((q) => q.id))) { for (const q of L.slice(0, 4)) { q.mode = 'away'; q.rideIn = 1; q.path = null; q.target = null; q.why = 'Riding home'; } vehSeats2(); } } }   /* they come home in it, and climb out at the Garage */
   if (t.found) oweIn('veh', [t.found, 'The squad brought home'], 1200);
@@ -67,16 +68,18 @@ function vehRoute(k, far) {   /* from its bay to far: { spot, way: points, n: ho
   const m = farmVia(), p = far.road && m ? (() => { const a = Wd.findPath(world, at, m), b = Wd.findPath(world, m, end); return a && b ? [...a, ...b] : Wd.findPath(world, at, end); })() : Wd.findPath(world, at, end); if (!p || !p.length) return null;
   const T0 = [at, ...p].map((q) => ({ x: q.x + .5, y: q.y + .5 })); return { s, clear, way: [...(clear ? [{ x: s.x, y: s.y }, { x: s.x + (s.f.x - s.x) * .9, y: s.y + (s.f.y - s.y) * .9 }, s.f] : [T0[0]]), ...mids(T0), { x: far.x, y: far.y }] }; }
 const vehRoadEnd = () => ({ x: COLS - .5, y: Wd.HWY_Y + .5, road: 1 });
-function vehDrive(k, back, from, crew) {   /* out to the highway, or home from there (from: home from another place, such as a gate). crew: who sits in it */
-  const R = vehRoute(k, from || vehRoadEnd()); if (!R) return false; let path, cut = -1;
+function vehDrive(k, back, from, crew) {   /* out to the highway, or home from there. crew: who sits in it */
+  const d = vehWay(k, back, from || vehRoadEnd()); if (!d) return false; S.drive = { ...d, crew: crew && crew.length ? crew.slice(0, 4) : undefined }; return true; }
+function vehWay(k, back, far, ...past) {   /* the line itself, between its bay and far (and on through past: out of a gate) */
+  const R = vehRoute(k, far); if (!R) return null; R.way.push(...past); let path, cut = -1;
   if (!back) path = vehLine(R.way); else { const W = R.way.slice().reverse(), s = R.s;
     if (!R.clear) path = vehLine(W); else { W.pop(); W.pop(); const f = s.f, c = Math.cos(s.yaw), n = Math.sin(s.yaw), a = W[W.length - 2] || W[0], come = { x: f.x - a.x, y: f.y - a.y };
       const side = [[-n, c], [n, -c]].map(([x, y]) => ({ x: f.x + x * 1.15, y: f.y + y * 1.15, on: x * come.x + y * come.y })).filter((q) => vehFree(q) && vehOpen(f, q)).sort((p, q) => q.on - p.on)[0];   /* past the bay, on the side it is already heading for */
       if (side) { const A = vehLine([...W, side]), B = vehLine([side, f, { x: s.x + (f.x - s.x) * .9, y: s.y + (f.y - s.y) * .9 }, { x: s.x, y: s.y }], true); B[0][2] = A[A.length - 1][2]; cut = A.length - 1; path = [...A, ...B.slice(1)]; } else { path = vehLine([...W, { x: s.x, y: s.y }]); } } }
-  const q2 = (v) => Math.round(v * 1000) / 1000; S.drive = { k, back: back ? 1 : 0, i: 0, v: 0, cut, path: path.map(([x, y, a]) => ({ x: q2(x), y: q2(y), a: q2(a) })), crew: crew && crew.length ? crew.slice(0, 4) : undefined }; return true; }
+  const q2 = (v) => Math.round(v * 1000) / 1000; return { k, back: back ? 1 : 0, i: 0, v: 0, cut, path: path.map(([x, y, a]) => ({ x: q2(x), y: q2(y), a: q2(a) })) }; }
 const DRV = { v: .055, slow: .022, acc: .0009 };
 function driveStep(d) {   /* one tick along its line; true at the end */
-  const N = d.path.length - 1, L = .2, stop = (d.cut > d.i ? d.cut : N) - d.i, bay = d.back ? (d.cut >= 0 && d.i >= d.cut) : d.i < 8; let want = Math.min(bay ? DRV.slow : DRV.v, Math.sqrt(2 * DRV.acc * Math.max(0, stop) * L) + .003); if (!d.back) want = bay ? DRV.slow : DRV.v;
+  const N = d.path.length - 1, L = .2, stop = (d.cut > d.i ? d.cut : N) - d.i, bay = d.back ? (d.cut >= 0 && d.i >= d.cut) : d.i < 8; let want = Math.min(bay ? DRV.slow : DRV.v, Math.sqrt(2 * DRV.acc * Math.max(0, stop) * L) + .003); if (!d.back) want = bay ? DRV.slow : DRV.v; if (!bay) want *= d.f || 1;
   if (d.wait > 0) { d.wait--; d.v = 0; return false; } d.v = d.v < want ? Math.min(want, d.v + DRV.acc) : Math.max(want, d.v - DRV.acc * 1.6); d.i = Math.min(N, d.i + d.v / L); if (d.cut >= 0 && !d.turned && d.i >= d.cut) { d.i = d.cut; d.turned = 1; d.v = 0; d.wait = 14; } return d.i >= N - .001; }
 const vehCrew = () => { const D = S.drive; if (!D || !D.crew) return []; return D.crew.map((id) => S.sv.find((q) => q.id === id && q.rideIn) || (S.trip && S.trip.members.find((q) => q.id === id))).filter(Boolean); };
 function vehSeats2() { const p = driveAt(S.drive); vehCrew().forEach((q, i) => { if (i) q.gtRide = i; else q.gtDrive = 1; q.w = { x: p.x, y: p.y }; }); }   /* the first drives, the others ride */
@@ -87,7 +90,7 @@ function vehOut(s) {   /* whoever rode home climbs out beside the bay */
   S.sv.filter((q) => q.rideIn).forEach((q, i) => { delete q.rideIn; delete q.gtRide; delete q.gtDrive; delete q.gtAim; const p = s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : q.w; q.w = { ...p }; if (q.hp > 0 && q.mode === 'away') enterFree(q, 0); }); }
 function vehLoad() { if (!S.drive && !S.sv.some((q) => q.rideIn)) return; const d = S.drive; for (const q of (S.trip && S.trip.members) || []) { delete q.gtRide; delete q.gtDrive; } S.drive = null; vehOut(d && d.back && VEH[d.k] ? vehSpot(d.k) : null); }   /* a town closed in the middle of a drive opens with it done: home and out of the vehicle, or on the road */
 const vehSeen = () => {   /* for the renderer: every motor vehicle that is in town, and where */
-  const D = S.drive, out = []; for (const k of vehHome()) { if (D && D.k === k) continue; if (GT && GT.real && (GT.k || 'pickup') === k) continue; const t = S.trip; if (t && t.veh === k) continue; const s = vehSpot(k); if (s) out.push({ k, x: s.x, y: s.y, yaw: s.yaw, tint: vehOf(k).restoring > 0, up: vehOf(k).restoring > 0 || vehOf(k).broken }); }
+  const D = S.drive, out = []; for (const k of vehHome()) { if (D && D.k === k) continue; if (GT && GT.real && GT.k === k) continue; const t = S.trip; if (t && t.veh === k) continue; const s = vehSpot(k); if (s) out.push({ k, x: s.x, y: s.y, yaw: s.yaw, tint: vehOf(k).restoring > 0, up: vehOf(k).restoring > 0 || vehOf(k).broken }); }
   if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v }); return out; };
 function vehCard() {   /* the Explore screen: pick a vehicle for the trip, build the cart, repair */
   const d = EXP_DEFS[expSel.dest] || {}; if (d.stronghold) return '';
