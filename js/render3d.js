@@ -4389,7 +4389,7 @@ const FEELS = {
   heart: { d: 2.4, f: (t) => { const k = bump(t, 0, .3, 1.9, 2.4); return { c: [.05 * k, 0, 0], h: [.12 * k, 0, .16 * k], r: [k, 'c', .04, .135, .155, .5] }; } },
   thank: { d: 2.4, f: (t) => { const k = bump(t, 0, .3, 1.8, 2.4), n = bump(t, .4, .75, 1.1, 1.5); return { c: [.08 * k + .16 * n, 0, 0], h: [.06 * k + .24 * n, 0, 0], l: [k, 'c', .012, .15, .2, .8], r: [k, 'c', -.012, .15, .2, .8], p: [.06 * n, 0, 0, .01 * n] }; } },
   proud: { d: 2.2, arms: 1, f: (t) => { const k = bump(t, 0, .3, 1.7, 2.2), q = bump(t, .3, .5, .62, .85); return { c: [-.1 * k + .1 * q, -.12 * k, 0], h: [-.12 * k + .12 * q, .08 * k, 0], l: [k, 'c', .19, .06 + .1 * q, .13, .7], p: [0, .03 * q, 0, 0] }; } },
-  win: { d: 2.8, arms: 1, f: (t) => { const k = bump(t, .12, .32, 2.3, 2.8), w = bump(t, 0, .12, .16, .3), q = .5 - .5 * Math.cos(Math.max(0, t - .2) * 9) , m = 1 - .22 * t; return { c: [.14 * w - .12 * k, .14 * k, .05 * k], h: [.1 * w - .22 * k, 0, 0], r: [k, -.42, .35 + 1.15 * q * m, .34 - .24 * q, -.06 - .1 * q, 1, .1 + .2 * (1 - q)], l: [k * .8, 'c', .19, .03, .1, .8], p: [.05 * w, .05 * w + .035 * k * (1 - q), 0, 0] }; } },   /* a small crouch first, then the fist, each time a little less */
+  win: { d: 2.8, arms: 1, f: (t) => { const k = bump(t, .12, .32, 2.3, 2.8), w = bump(t, 0, .12, .16, .3), q = .5 - .5 * Math.cos(Math.max(0, t - .2) * 9) , m = 1 - .22 * t; return { c: [.14 * w - .12 * k, .14 * k, .05 * k], h: [.1 * w - .22 * k, 0, 0], r: [k, -.62 + .12 * q, .7 + .75 * q * m, .16, -.12 * q, 1, .02], l: [k * .95, .66 - .12 * q, .55 + .7 * q * m, .16, .12 * q, 1, .02], p: [.05 * w, .05 * w + .035 * k * (1 - q), 0, 0] }; } },   /* a small crouch first, then both fists up, each time a little less */
   clap: { d: 2.6, f: (t) => { const k = bump(t, 0, .25, 2.1, 2.6), q = .07 * Math.abs(Math.sin(t * 11)); return { c: [.03 * k, 0, 0], h: [-.05 * k, 0, AW(t, .9, .08)], l: [k, 'c', .014 + q, .13, .23, .8], r: [k, 'c', -.014 - q, .13, .23, .8], p: [0, .01 + q * .12, 0, 0] }; } },
   wave: { d: 2, f: (t) => { const k = bump(t, 0, .25, 1.6, 2), q = Math.sin(t * 11) * .5 * (1 - .25 * t); return { c: [-.04 * k, -.08 * k, .08 * k], h: [-.08 * k, 0, -.14 * k], r: [k, -.75, .5, .3, -.25 + q, 1, .12], p: [0, .006 * k, .02 * k, 0] }; } },
   nod: { d: 1.3, f: (t) => { const q = bump(t, .1, .35, .4, .7) + .5 * bump(t, .65, .85, .9, 1.2); return { c: [.08 * q, 0, 0], h: [.5 * q, 0, 0] }; } },
@@ -4460,9 +4460,9 @@ const JOG_ARMS = new Set(['wave', 'ache', 'point', 'call', 'signal']), ON_THE_WA
 const CALM = new Set(['free', 'wait', 'walk', 'chat', 'campfire', 'greet', 'idle', 'stay', 'postCombat', 'cutIdle']), FREE_ARMS = /^(idle|talk|sit|sit_f|walk|walk_f|jog)$/, ONE_ARM = /^melee_hold_(idle|walk)$/, NO_ARMS = /^(melee2h_hold|spear_hold|gun_hold|carry)_(idle|walk)$|^(limp_walk|work_|gun_hold_jog|melee_hold_jog)/, STANDS = /^(idle|talk)$|_hold_idle$/;
 const JOBS = /^work_/;
 /* what goes on in town that others react to: looked at four times a second */
-const TOWN = { t: 0, at: 0, halt: false, high: 0, k0: 0, clear: 0, sh: null, dn: new Set(), lv: new Set(), lost: null, ev: [], boom: 0 };
+const TOWN = { t: 0, n: 0, at: 0, halt: false, high: 0, k0: 0, clear: 0, sh: null, dn: new Set(), lv: new Set(), lost: null, ev: [], boom: 0 };
 const nearD = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function townTell(k, w, r, by) { TOWN.ev.push({ k, w: w && { x: w.x, y: w.y }, r, by, t: TOWN.t }); if (TOWN.ev.length > 12) TOWN.ev.shift(); }
+function townTell(k, w, r, by) { TOWN.ev.push({ k, w: w && { x: w.x, y: w.y }, r, by, t: TOWN.t, n: ++TOWN.n }); if (TOWN.ev.length > 12) TOWN.ev.shift(); }
 function townFeel(dt) {
   const O = TOWN, S = G.S; O.halt = !!(G.waits && G.waits());
   const bm = window.ZH_BOOMS && ZH_BOOMS[ZH_BOOMS.length - 1]; if (bm && bm.t !== O.boom) { if (O.boom || performance.now() - bm.t < 500) townTell('boom', bm, 8); O.boom = bm.t; }   /* every frame: the drawing empties this list */
@@ -4478,7 +4478,7 @@ function townFeel(dt) {
     const lv = s._lvT > 24; if (lv && !O.lv.has(s.id)) { O.lv.add(s.id); townTell('up', s.w, 5, s); } else if (!lv) O.lv.delete(s.id);
     const a = people.get(s); if (a && a.o.visible && !dn && CALM.has(s.mode) && !s.sleeping) out.push([s, a]); }
   if (!n) for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) { const [s, a] = out[i], [q, b] = out[j], d = nearD(s.w, q.w); if (d > 1.9 || d < .4) continue;   /* two people passing: a wave or a nod, not every time and not to someone they are cross with */
-    const mv = a.isMov(), mw = b.isMov(); if (!(mv || mw) || (a.hiT || 0) > O.t || (b.hiT || 0) > O.t || s.chatWith || q.chatWith || s.talk || q.talk) continue; a.hiT = O.t + 40 + mvRnd() * 40; b.hiT = O.t + 40 + mvRnd() * 40;
+    const mv = a.isMov(), mw = b.isMov(); if (!(mv || mw) || (mv && mw && Math.cos(a.yaw - b.yaw) > .3) || s.hp < s.max * .4 || q.hp < q.max * .4 || (a.hiT || 0) > O.t || (b.hiT || 0) > O.t || s.chatWith || q.chatWith || s.talk || q.talk) continue; a.hiT = O.t + 40 + mvRnd() * 40; b.hiT = O.t + 40 + mvRnd() * 40;
     const sulk = (s.sulk && s.sulk.w === q.id) || (q.sulk && q.sulk.w === s.id); if (sulk) { feelGo(a, 'huff', q); continue; } const bond = (s.rel && s.rel[q.id]) || 0; if (mvRnd() > .35 + bond / 100) { const [w, o] = mv ? [b, s] : [a, q]; if (!w.fe && !(mv && mw)) w.turnTo = { at: o, till: O.t + .8 + mvRnd() * .8 }; continue; }   /* no greeting: the one standing still only glances up */
     feelGo(a, bond >= 40 && !a.weapon ? 'wave' : 'nod', q); feelGo(b, bond >= 40 && !b.weapon && mvRnd() < .6 ? 'wave' : 'nod', s, .35 + mvRnd() * .3); }
 }
@@ -4486,19 +4486,21 @@ function feelGo(a, k, at, wait = 0, pri = 1) {   /* begin one of FEELS; at: some
   if (!FEELS[k] || (a.fe && a.fe.pri > pri && a.fe.t < (a.fe.d || 9))) return false; a.fe = { k, at: at || null, t: -wait, d: FEELS[k].d || 0, pri }; return true;
 }
 const REACT = {   /* what someone does about it: [feel, seconds before they do] */
-  win: (a, s) => (sorrow(s) ? 'sigh' : TOWN.dn.size ? '' : (s.fear || 0) > 40 || s.hp < s.max * .5 ? 'relief' : a.weapon && WCLASS[a.weapon] === 'gun' ? 'sigh' : ((q) => (q < .5 ? 'win' : q < .65 && !a.weapon ? 'clap' : 'relief'))(mvRnd())), mourn: (a) => (a.fe && a.fe.k === 'weep' ? '' : 'weep'), up: (a) => (a.weapon ? 'nod' : 'clap'), down: () => 'shock', boom: () => 'duck' };
+  win: (a, s) => (sorrow(s) ? 'sigh' : TOWN.dn.size ? '' : (s.fear || 0) > 40 || s.hp < s.max * .5 ? 'relief' : a.weapon && WCLASS[a.weapon] === 'gun' ? 'sigh' : ((q) => (q < .5 ? 'win' : q < .65 && !a.weapon ? 'clap' : 'relief'))(mvRnd())), mourn: (a) => (a.fe && a.fe.k === 'weep' ? '' : 'weep'), up: (a) => (a.weapon ? 'nod' : 'clap'), down: () => (mvRnd() < .65 ? 'shock' : 'startle'), boom: () => 'duck' };
 const ownGrief = (s) => !!(s.pers && s.pers.grief && s.pers.grief.until > G.S.day), hourNow = () => G.S.day * 24 + G.S.hour;
 const sorrow = (s) => ownGrief(s) || (G.S.griefUntil || 0) > hourNow();
 const dryGear = (s) => ['head', 'armor', 'acc'].some((k) => { const it = s.eq && s.eq[k] && G.ITEMS[s.eq[k]]; return it && it.fx === 'rain'; });
 function moodOf(a, s) {   /* how someone carries themselves while nothing else is going on */
-  const S = G.S; a.mdA = 1; if ((s.fear || 0) >= 45) return 'afraid'; if (s.hp < s.max * .4) return 'ache'; if (sorrow(s)) return 'down'; if ((s.fatigue || 0) > 75) { a.mdA = Math.min(1.15, .45 + (s.fatigue - 75) / 25 * .7); return 'tired'; } if (s.sat != null && s.sat < 22) return 'down'; return '';
+  const S = G.S; a.mdA = 1; a.satHi = Math.max(a.satHi ?? s.sat ?? 0, s.sat ?? 0); if (S.cut) return ''; if ((s.fear || 0) >= 45) return 'afraid'; if (s.hp < s.max * .4) return 'ache'; if (sorrow(s)) return 'down'; if ((s.fatigue || 0) > 75) { a.mdA = Math.min(1.15, .45 + (s.fatigue - 75) / 25 * .7); return 'tired'; } if (s.sat != null && s.sat < 15 && a.satHi - s.sat >= 6) return 'down'; return '';   /* everyone arrives with little in the happiness bar: only a fall hangs the head */
 }
 const PASTIME = ['cross', 'akimbo', 'sky', 'shift', 'shift', 'mull', 'shade']   /* the last, a hand against the sun, only by day */;
+const IDLING = new Set([...PASTIME, 'rub']);
 function feel(a, s, dt) {   /* choose what the body shows: a scene first, then what just happened, then words, then the emoji, then the mood */
   if (s.act || s.show || window.ZH_FEEL === 0) { a.fe = null; a.md = ''; a.look = null; return; }
   const f = a.fe; const wait = TOWN.halt && !G.S.cut; if (f) { if (!wait || f.t > 0) f.t += dt; if (f.d && f.t >= f.d) a.fe = null; else if (f.while && !f.while()) a.fe = null; }
+  if (a.fe && IDLING.has(a.fe.k) && a.fe.t > .1 && a.isMov()) a.fe = null;   /* off somewhere: the crossed arms don't come back at the other end */
   const calm = CALM.has(s.mode), arm = FREE_ARMS.test(a.name), busy = !calm && !(s.mode === 'work' || s.mode === 'gather' || s.mode === 'hammer' || s.mode === 'pitch' || s.mode === 'useFacility' || s.mode === 'fieldAid' || s.mode === 'hide');
-  if (!wait) for (const e of TOWN.ev) if (e.t > (a.evT || 0)) { a.evT = e.t; if (a.evT0 == null) { a.evT0 = 1; if (TOWN.t - e.t > 1) continue; } if (e.by === s || busy || TOWN.t - e.t > 2 || (e.w && nearD(e.w, s.w) > e.r) || (!calm && e.k !== 'boom')) continue; const w = REACT[e.k](a, s); feelGo(a, w, e.w ? e.by || e.w : e.k === 'win' && mvRnd() < .6 ? nearPal(s) : null, e.k === 'boom' || e.k === 'down' ? mvRnd() * .1 + (e.w ? nearD(e.w, s.w) * .035 : 0) : .2 + mvRnd() * .9, 3); }   /* the nearest first; after a win some turn to a friend */
+  if (!wait) for (const e of TOWN.ev) if (e.n > (a.evT || 0)) { a.evT = e.n; if (a.evT0 == null) { a.evT0 = 1; if (TOWN.t - e.t > 1) continue; } if (e.by === s || busy || TOWN.t - e.t > 2 || (e.w && nearD(e.w, s.w) > e.r) || (!calm && e.k !== 'boom')) continue; const w = REACT[e.k](a, s); feelGo(a, w, e.w ? e.by || e.w : e.k === 'win' && mvRnd() < .6 ? nearPal(s) : null, e.k === 'boom' || e.k === 'down' ? mvRnd() * .1 + (e.w ? nearD(e.w, s.w) * .035 : 0) : .2 + mvRnd() * .9, 3); }   /* the nearest first; after a win some turn to a friend */
   if (busy) { if (a.fe && a.fe.pri < 9) a.fe = null; a.md = ON_THE_WAY.has(s.mode) ? moodOf(a, s) : ''; a.look = null; return; }
   const mate = s.chatWith || (s.talk && s.talk.q) || (s.talkBy && s.talkBy.talk && s.talkBy.talk.q === s ? s.talkBy : null) || (s.aidBy && s.aidBy.aidTo === s && s.aidBy.aidT > 0 ? s.aidBy : null);
   if (s.mode === 'fieldAid') { const q = s.aidTo; if (q && !a.isMov() && s.aidT > 0) { const k = q.mode === 'down' ? 'tend' : 'dress'; if (!a.fe || a.fe.k !== k) a.fe = { k, at: q, t: 0, d: 0, pri: 2, while: () => s.mode === 'fieldAid' && s.aidT > 0 }; } }
@@ -4509,7 +4511,7 @@ function feel(a, s, dt) {   /* choose what the body shows: a scene first, then w
     if (k) { feelGo(a, k, mate, k === 'weep' ? .2 + mvRnd() * .8 : mvRnd() * .4, 2); if (a.fe && !a.fe.d) a.fe.d = 3; } }
   if (!s.bark) a.bk = null; if (!s.emo) a.em = null;
   const nw = a.fe; if (nw && nw.t >= 0 && !nw.seen) { nw.seen = 1; if (nw.pri === 2 && (nw.k === 'laugh' || nw.k === 'weep')) echoFeel(a, s, nw.k, mate); }
-  if (calm && !wait && a.md0 === 'tired' && !a.fe && !mate && !a.isMov()) { a.rbT = (a.rbT || 0) + dt; if (a.rbT > (a.rbN ??= 5 + mvRnd() * 9)) { a.rbT = 0; a.rbN = 12 + mvRnd() * 14; feelGo(a, mvRnd() < .6 ? 'rub' : 'yawn'); } }
+  if (calm && !wait && !G.S.sh && a.md0 === 'tired' && !a.fe && !mate && !a.isMov()) { a.rbT = (a.rbT || 0) + dt; if (a.rbT > (a.rbN ??= 5 + mvRnd() * 9) && !nearFoe(s)) { a.rbT = 0; a.rbN = 12 + mvRnd() * 14; feelGo(a, mvRnd() < .6 ? 'rub' : 'yawn'); } }
   const wk = JOBS.test(a.name) && !a.isMov(); if (a.fe && a.fe.m && (G.S.cut || a.fe.m !== s.mode || s.para > 0)) a.fe = null;   /* the job is over, or something has hold of them */ if (wk && !G.S.cut) { a.wkT = (a.wkT || 0) + dt; a.wkN ??= 7 + mvRnd() * 14; if (a.wkT > a.wkN && !a.fe && a.name !== 'work_radio' && a.name !== 'work_warm' && !nearFoe(s)) { a.wkT = 0; a.wkN = ((s.fatigue || 0) > 60 ? 8 : 14) + mvRnd() * 12; if (feelGo(a, mvRnd() < .6 ? 'wipe' : 'ease', null, 0, 1)) a.fe.m = s.mode; } }
   a.md = ''; a.mdA = 1; const hurt = calm && !mate && TOWN.dn.size && !a.weapon ? G.S.sv.find((q) => q !== s && q.mode === 'down' && q.w && nearD(q.w, s.w) < 6) : null; if (!a.fe || a.fe.t < 0) { if (mate) a.md = 'hear'; else if (hurt && !a.isMov()) a.md = 'fret'; else if (calm || wk) a.md = moodOf(a, s); }
   a.md0 = a.md; const seat = SEATED.has(a.name); if (seat && !a.fe && !mate && s.mode === 'campfire') { a.sitT = (a.sitT || 0) + dt; if (a.sitT > (a.sitN ??= 3 + mvRnd() * 6)) { a.sitT = 0; a.sitN = 7 + mvRnd() * 8; feelGo(a, mvRnd() < .7 ? 'fire' : 'sky'); } }
@@ -4518,7 +4520,7 @@ function feel(a, s, dt) {   /* choose what the body shows: a scene first, then w
 const answered = (s) => { const q = s.chatWith || (s.talk && s.talk.q) || (s.talkBy && s.talkBy.talk && s.talkBy.talk.q === s ? s.talkBy : null), b = s.bark, c = q && q.bark; return !!(b && c && c.f0 - c.f < b.f0 - b.f); };   /* the other one has begun to speak since: this one listens now, though the words are still up */
 function echoFeel(a, s, k, mate) {   /* a laugh catches on, and somebody close by lays a hand on whoever cries */
   const q = mate || nearPal(s), b = q && people.get(q); if (!b || b.fe || !CALM.has(q.mode) || b.isMov() || sorrow(q) || !b.o.visible) return; const d = nearD(q.w, s.w);
-  if (k === 'laugh') { if (mate) feelGo(b, mvRnd() < .4 ? 'laugh' : 'glad', s, .5 + mvRnd() * .4); } else if (d < 1.05 && !b.weapon) feelGo(b, 'comfort', s, .8 + mvRnd() * .5);
+  if (k === 'laugh') { if (mate) feelGo(b, mvRnd() < .4 ? 'laugh' : 'glad', s, .5 + mvRnd() * .4); } else if (d < .72 && !b.weapon) feelGo(b, 'comfort', s, .8 + mvRnd() * .5);
 }
 const isMovFast = (a) => a.isMov() && a.spd > 1.2;
 const nearFoe = (s) => { let w = null, r = 14; for (const z of foes()) if (z.hp > 0 && z.w) { const d = nearD(z.w, s.w); if (d < r) { r = d; w = z; } } return w; };
