@@ -11847,7 +11847,7 @@ const trkSaved = () => trkRide().map((q) => { const g = GT.gate, o = { ...q, w: 
 const MTC = { v: .062, crawl: .3, acc: .0032, brake: .006, turn: .11, near: 3, ride: 1.6, rev: 7.5, give: 3.2, slow: 50, cap: 20, bite: 5, run: 7, mend: .3, fix: .042, walk: 1.5, lull: 480 };
 const MTW = [{ n: 16, side: 'e', kinds: ['walker', 'walker', 'walker', 'walker', 'walker', 'walker', 'walker', 'runner'], say: 'They come from the east.' },
   { n: 25, side: 'e', gap: 1, kinds: ['walker', 'walker', 'walker', 'walker', 'runner'], say: 'The fence is broken! Lead them away.' },
-  { n: 22, side: 'es', big: 1, kinds: ['walker', 'walker', 'walker', 'runner'], say: 'Last wave. A Brute won’t follow you.' }];
+  { n: 25, side: 'es', big: 1, kinds: ['walker', 'walker', 'walker', 'runner'], say: 'Last wave. A Brute won’t follow you.' }];
 const MT_TRAPS = ['spikes 25 35', 'wire 27 35', 'spikes 28 35', 'trench 30 35', 'spikes 32 35', 'trench 26 36', 'spikes 27 36', 'log 29 36', 'trench 31 36', 'spikes 33 36', 'spikes 25 37', 'trench 27 37', 'spikes 30 37', 'trench 32 37', 'mine 28 38', 'spikes 26 38', 'mine 31 38'], MT_POST = [[28.5, 33.35], [31.35, 24.6]], MT_GUN = ['crossbow', 'pistol'], MT_GAP = [32, 28];
 const mtLed = () => S.z.filter((z) => z.on && z.hp > 0);
 const mtClear = (x, y) => x > 23 && x < 34 && y > 33 && y < 40;   /* no trees over the traps */
@@ -11863,7 +11863,7 @@ function mtStart() {
 function mtBack() { if (GT.gap && GT.gap.e) GT.gap.e.broken = GT.gap.was; const T = trapMap(); T.clear(); for (const [k, v] of GT.keepT) T.set(k, v); Wd.bump(world); S.nodeVer = (S.nodeVer || 0) + 1; }
 /* ---- riding ---- */
 function mtDrive() {
-  const t = GT.t; let want = 0, rev = false; if (GT.hold) { const w = unproject(GT.hold.x, GT.hold.y); gtOut(w, .7); gtKeep(w); const p = project(t.w.x, t.w.y), h = GT.hold, on = Math.hypot(h.x - p.x, h.y - p.y + 16 * cam.z) < Math.max(34, .8 * TWs()); if (on && !h.rev) h.rev = { x: h.x, y: h.y }; else if (h.rev && Math.hypot(h.x - h.rev.x, h.y - h.rev.y) > 30 && !on) h.rev = null;   /* on the bike: it revs, and goes on while the finger stays, though the view may still be moving */
+  const t = GT.t; let want = 0, rev = false; if (GT.hold) { const w = unproject(GT.hold.x, GT.hold.y); gtOut(w, .7); gtKeep(w); const p = project(t.w.x, t.w.y), h = GT.hold, on = Math.hypot(h.x - p.x, h.y - p.y + 16 * cam.z) < Math.max(34, .8 * TWs()); if (h.on == null) h.on = on; if (on && h.on && !h.rev) h.rev = { x: h.x, y: h.y }; else if (h.rev && Math.hypot(h.x - h.rev.x, h.y - h.rev.y) > 30 && !on) { h.rev = null; h.on = false; }   /* pressed on the bike (not slid there): it revs, and goes on while the finger stays, though the view may still be moving */
     if (h.rev) { rev = true; GT.goal = null; } else GT.goal = w; }
   if (GT.goal && dist(GT.goal, t.w) > (GT.hold ? .5 : .3)) { let via = gtVia(t.w, GT.goal); if (via !== GT.goal && dist(via, t.w) < .7) via = gtVia(via, GT.goal);
     const a = gtTurn(t.yaw, Math.atan2(via.y - t.w.y, via.x - t.w.x)), n = dist(GT.goal, t.w); t.yaw += Math.max(-1, Math.min(1, a * 2.2)) * MTC.turn * (.5 + .5 * Math.min(1, t.v / .03));
@@ -11881,7 +11881,7 @@ function mtCaught() {   /* off the bike, and on foot from here (gtFoot) */
 /* ---- the dead ---- */
 function mtSpawn(kind, x, y) {
   const n = S.z.length; gtSpawn(kind, x, y); if (S.z.length === n) return; const z = S.z[n], B = GT.box, m = .47, east = x > B.x1, gap = GT.gap && !GT.gap.done && east && kind !== 'brute';
-  z.aim = gap ? { x: B.x1 + m, y: GT.gap.y + (rnd() - .5) * 1.2, gap: 1 } : east ? { x: B.x1 + m, y: Math.min(B.y1 - 1, y) } : { x: Math.min(B.x1 - 1, x), y: B.y1 + m }; }
+  z.aim = kind === 'brute' ? (east ? { x: B.x1 + m, y: MT_POST[1][1] + rnd() } : { x: MT_POST[0][0] + rnd() - .5, y: B.y1 + m })   /* where a guard can reach it */ : gap ? { x: B.x1 + m, y: GT.gap.y + (rnd() - .5) * 1.2, gap: 1 } : east ? { x: B.x1 + m, y: Math.min(B.y1 - 1, y) } : { x: Math.min(B.x1 - 1, x), y: B.y1 + m }; }
 function mtWaves() {
   if (GT.lull > 0) { if (--GT.lull === 0) { const w = MTW[++GT.wave]; GT.left = w.n; GT.big = w.big || 0; GT.spT = 0; if (w.gap) mtGap(); gtNews(w.say, true); SFX('alarm'); } return; }
   const W = MTW[GT.wave], B = GT.box; if (GT.left > 0 || GT.big) { if (--GT.spT <= 0 && gtAlive().length < 50) { GT.spT = 400 + rnd() * 120; const side = W.side[Math.floor(rnd() * W.side.length)], c = side === 's' ? { x: B.x0 + 4 + rnd() * 9, y: ROWS - 1.4 } : { x: COLS - 1.4, y: B.y0 + 11 + rnd() * 10 }, at = () => { const w = { x: c.x + (rnd() - .5) * 3, y: c.y + (rnd() - .5) * 4 }; gtKeep(w); return [w.x, w.y]; };
@@ -11895,7 +11895,7 @@ function mtMend() {
   const G = GT.gap; if (!G || G.done) return; let n = 0; for (const z of S.z) if (z.hp > 0 && dist(z.w, G) < 2.4) n++; G.hot = n; const s = GT.fixer; if (s) s.mode = n ? 'free' : 'hammer'; if (n) return;
   G.fix += MTC.fix; if (G.fix >= 100) { G.done = 1; if (G.e) { G.e.broken = false; Wd.bump(world); } if (s) { s.mode = 'free'; } gtNews('Fence fixed.'); SFX('build'); } }
 function mtBash(z) { z.moving = false; z.mode = 'zbash'; const B = GT.box; z.faceB = { x: Math.max(B.x0 + 1, Math.min(B.x1 - 1, z.w.x)), y: Math.max(B.y0 + 1, Math.min(B.y1 - 1, z.w.y)) }; if (z.bite) return; z.bite = 52;
-  GT.fence -= gtBig(z) ? 3 : z.aim.gap && !GT.gap.done ? .62 : .38; if (!GT.saw.fence) { GT.saw.fence = 1; gtNews('They are at the fence!', true); } if (Math.random() < .3) SFX('hit'); if (GT.fence <= 0) { GT.fence = 0; GT.ph = 'end'; GT.card = 'fence'; SFX('breach'); } }
+  if (gtBig(z) && !GT.saw.big) { GT.saw.big = 1; GT.saw.fence = 1; gtNews('Stop near the Brute to shoot it.', true); } GT.fence -= gtBig(z) ? 3 : z.aim.gap && !GT.gap.done ? .62 : .38; if (!GT.saw.fence) { GT.saw.fence = 1; gtNews('They are at the fence!', true); } if (Math.random() < .3) SFX('hit'); if (GT.fence <= 0) { GT.fence = 0; GT.ph = 'end'; GT.card = 'fence'; SFX('breach'); } }
 function mtGo(z, to, sp) { const d = dist(to, z.w), k = Math.min(1, sp / Math.max(d, 1e-6)); z.moving = true; z.w = { x: z.w.x + (to.x - z.w.x) * k, y: z.w.y + (to.y - z.w.y) * k }; gtOut(z.w, .3); }
 function mtZed(z, led) {   /* led: how many follow the bike. Returns the new number */
   if (z.hitT > 0) z.hitT--; if (z.hp <= 0) return led; if (z.stunT > tick) { z.moving = false; return led; } const t = GT.t, big = gtBig(z), px = z.w.x, py = z.w.y; if (z.bite > 0) z.bite--; let g = null, foot = GT.ph === 'foot';
@@ -11918,7 +11918,7 @@ function mtTick() {
   if (tick % 2 === 0) gtApart(); for (const z of S.z) gtOut(z.w, .28); S.z = S.z.filter((z) => z.hp > 0); mtGuards(); mtMend();
   if (GT.ph === 'drive') { if (!GT.stay) { const c = s.gtCd; s.eq.weapon = 'pistol'; gtShoot(s, rangeOf(s)); if (s.gtCd > c) s.gtCd *= 2; }   /* one hand on the bars: half as many shots */
     mtWaves(); const at = GT.box.gates.find((g) => dist(g, t.w) < 1.7); t.mend = 0; if (at && t.hp < 100 && t.v < .012 && !GT.hold) { if (gtPick(t.w, 1.8)) { if (tick % 90 === 0) gtNews('Too many here to heal.', true); } else { t.mend = 1; t.hp = Math.min(100, t.hp + MTC.mend); if (t.hp >= 100) gtNews('Good as new.'); } } }
-  else if (GT.ph === 'foot') gtFoot();
+  else if (GT.ph === 'foot') { if (GT.goal && dist(GT.goal, s.w) < .8) { GT.goal = null; GT.home = GT.box.gates.slice().sort((a, b) => dist(a, s.w) - dist(b, s.w))[0]; } gtFoot(); }   /* a tap is a detour: then on to the gate */
   for (const z of S.z) if (z.hp <= 0) z.shot = 1; }
 /* ---- what the player sees ---- */
 const mtSum = () => `${GT.trap} on traps, ${GT.shot} shot.`;
@@ -11935,6 +11935,7 @@ function mtOver(oval, lab, arrow, seen) {   /* from gtDraw */
   if (GT.led) { const p = project(t.w.x, t.w.y), y = p.y - 98 * cam.z, s = GT.led + '/' + MTC.cap; ctx.globalAlpha = 1; ctx.font = '800 15px Manrope, sans-serif'; const w = ctx.measureText(s).width / 2 + 10; ctx.fillStyle = GT.led >= MTC.cap ? '#ffd66b' : '#161a21e8'; ctx.beginPath(); ctx.roundRect(p.x - w, y - 14, w * 2, 27, 13); ctx.fill(); ctx.fillStyle = GT.led >= MTC.cap ? '#1c2410' : '#fff'; ctx.fillText(s, p.x, y + 5); }
   if (G && !G.done && seen(G)) lab(G, G.hot ? 'Broken' : `Fixing ${Math.floor(G.fix)}%`, G.hot ? '#ff8a78' : '#c6ff4d');
   if (GT.led > 2) { const L = [...trapMap().values()].filter((q) => q.ch > 0).map((q) => ({ x: q.x + .5, y: q.y + .5 })); if (L.length && !L.some(seen)) arrow({ x: L.reduce((a, q) => a + q.x, 0) / L.length, y: L.reduce((a, q) => a + q.y, 0) / L.length }, '#c6ff4d', 'Traps'); }
+  else if (GT.saw.big && S.z.some((z) => gtBig(z) && z.hp > 0)) { const z = S.z.find((q) => gtBig(q) && q.hp > 0); if (!seen(z.w)) arrow(z.w, '#ff8a78', 'Brute'); }
   else if (G && G.hot && !seen(G)) arrow(G, '#ffd66b', 'Hole'); }
 /* ---- 3D.108 Strongholds as their own map (owner 11 Nov: "Yes build them"). The squad of up to 4 leaves the town and fights
    through three areas and a boss room in real time, on a separate arena that the camera follows. Live calls: Focus the boss,
