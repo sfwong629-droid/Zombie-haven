@@ -3628,7 +3628,8 @@ function syncPeople(dt, vis) {
   const seen = new Set();
   const TR = G.gt && G.gt() && G.gt().real && G.gt().ph === 'drive' && !(G.S.sh && G.S.sh.view) ? G.gt().crew : null;   /* in the truck; not while the picture is of a stronghold */
   const XT = G.S.cut && G.S.cut.extras && G.S.cut.extras.length ? G.S.cut.extras : G.S.sh ? G.S.sh.units : G.guest ? [G.guest] : null;   /* those in no list of the town */
-  for (const s of (TR || XT ? G.S.sv.concat(XT || [], TR || []) : G.S.sv)) {   /* 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
+  const FR = G.S.frnd && !G.S.cut ? G.S.frnd.ppl : null;   /* a friend's people at your fence (20b-friend-calls.js) */
+  for (const s of (TR || XT || FR ? G.S.sv.concat(XT || [], TR || [], FR || []) : G.S.sv)) {   /* 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
     seen.add(s); let a = people.get(s);
     if (!a && personLate(s)) continue;   /* their head and clothes are still loading: they appear a moment later */
     if (!a) { a = newPerson(s); addHat(a, s.job); people.set(s, a); a.job = s.job; }
