@@ -63,7 +63,7 @@ function trkTick() {   /* from simTick, after the clock has moved */
 }
 function trkRoll() {   /* between its bay and the gate it drives itself, with everybody in it */
   const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
-  if (end) { if (GT.ph === 'in') trkDone(); else { GT.ph = 'drive'; GT.way = null; GT.still = 0; GT.free = tick + 240; } } }
+  if (end) { if (GT.ph === 'in') trkDone(); else { GT.ph = 'drive'; GT.way = null; GT.still = 0; GT.free = tick + 240; if (GT.turn) trkTurn(); } } }
 const trkSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;
 function trkTurn() { GT.home = GT.box.gates.reduce((a, b) => (dist(b, GT.t.w) < dist(a, GT.t.w) ? b : a)); GT.hold = null; GT.pid = null; }   /* for home, by the nearest gate */
 function trkGuns() {
