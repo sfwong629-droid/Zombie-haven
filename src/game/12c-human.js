@@ -35,10 +35,10 @@ function hbFear(s) {
     if (sc.length) { S.hbHold = tick + 3000; bark(s, 'hold', {}, { pri: 1, line: ['Hold together! Back to back!', 'Steady! Stay with me!', 'Breathe. We do this together.'][Math.floor(rnd() * 3)], style: 'shout' }); for (const q of sc) { q.fear = Math.max(0, q.fear - 20); emote(q, '😤', 70); } }
   }
 }
-const hbCrowdN = (s) => { const n = dl(s, 'nerve'); return (n < 0 ? 3 : n > 0 ? 7 : 5) + (hasT(s, 'brave') ? 1 : 0); };   /* how many zombies close make someone back off */
+const hbCrowdN = (s) => { const n = dl(s, 'nerve'); return (n < 0 ? 3 : n > 0 ? 7 : 5) + (hasT(s, 'brave') ? 1 : 0) + (s.focusUntil > tick ? BN.nerve : 0); };   /* how many zombies close make someone back off; more while they go for the boss together */
 function hbBoxed(s) { const q = [0, 0, 0, 0]; for (const z of S.z) if (hbZ(z) && dist(z.w, s.w) < 3.5 && !wallCut(s.w, z.w)) q[(z.w.x >= s.w.x ? 1 : 0) + (z.w.y >= s.w.y ? 2 : 0)] = 1; return q[0] + q[1] + q[2] + q[3] === 4; }
 function hbCrowd(s) {   /* from retreatCheck: too many close and scared enough → fall back for a few seconds */
-  if (!hb() || lastStand() || s.fleeT > 0 || (s.fear || 0) < 50 || tick % 15 !== s.i % 15) return false;
+  if (!hb() || lastStand() || bnUp(s) || s.fleeT > 0 || (s.fear || 0) < 50 || tick % 15 !== s.i % 15) return false;
   let zs = S.z.filter((z) => hbZ(z) && dist(z.w, s.w) < 3); if (zs.length < hbCrowdN(s)) return false; zs = zs.filter((z) => !wallCut(s.w, z.w)); if (zs.length < hbCrowdN(s)) return false;   /* a swarm behind a standing wall is no reason to leave it */
   if (hbBoxed(s)) { if ((s.boxSaid || 0) < tick) { s.boxSaid = tick + 1500; s.why = 'Boxed in on every side: fighting'; emote(s, '😠', 70, true); } return false; }
   const z = zs.sort((a, b) => dist(a.w, s.w) - dist(b.w, s.w))[0]; s.fleeT = 360; s.target = null; s.path = null; startHide(s, z);
@@ -218,7 +218,7 @@ function spotlight() {   /* 7:00: the two with the most going on in the last two
   const line = (q) => { const e = last(q); return e ? `<b>${esc(fn1(q))}:</b> ${esc(e.t)}` : ''; };
   hbN('spotlight');
   showEventPopup({ title: `Today: ${fn1(a)} and ${fn1(b)}`, text: `<div style="display:flex;gap:12px;justify-content:center;margin:6px 0 10px">${face(a)}${face(b)}</div><div style="font-size:15px;line-height:1.45;text-align:left">${line(a)}<br>${line(b)}</div>`,
-    buttons: [{ label: '⭐ Follow them today', rec: true, fn: () => { S.follow = { ids: [a.id, b.id], d: S.day }; } }, { label: 'Later' }] });
+    buttons: [{ label: '⭐ Follow them today', rec: true, fn: () => { S.follow = { ids: [a.id, b.id], d: S.day }; } }, { label: 'Not today' }] });
 }
 function storyHtml(u, tall) {   /* the person's card: their story, newest first */
   if (!stOn() || !u.pers) return ''; const L = (u.pers.story || []).slice(-6).reverse(); if (!L.length) return '';

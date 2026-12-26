@@ -120,9 +120,9 @@ function showMessages(back) {
 }
 function showThread(k, back) {
   endBuildMode(true); closeP(); fac(k).un = 0; const V = RADIO_V[k] || {}, FX = FACTIONS[k] || {};
-  $('ib').innerHTML = `<div class="msThread"><div class="txHd"${FAC_FX[k] ? ' role="button" id="txHdGo"' : ''}><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}<span class="txMood">${txMood(k)}</span></small></div>${FAC_FX[k] ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]} ›</em>` : ''}</div><div class="txList">${txRows(fac(k).msgs || [])}</div></div>`;
+  $('ib').innerHTML = `<div class="msThread"><div class="txHd"${FAC_FX[k] ? ' role="button" id="txHdGo"' : ''}><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}<span class="txMood">${txMood(k)}</span></small></div>${FAC_FX[k] ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]} ›</em>` : ''}</div><div class="txList">${txRows(fac(k).msgs || [])}</div>${((h) => (h ? `<div class="txRep">${h}</div>` : ''))(askBtns(k))}</div>`; askWire($('ib'));
   { const g = $('txHdGo'); if (g) g.onclick = () => showFaction(k, () => showThread(k, back)); }
-  showPanel('Messages', () => showMessages(back)); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight;
+  showPanel('Messages', () => showMessages(back)); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight; $('ib').scrollTop = $('ib').scrollHeight;   /* the newest words, and an offer that is still open, are at the end */
 }
 /* 3D.420: More → Files (W282, story job 19; owner, 5 Dec: Claude's picks, D's folders with E's pages; the Timeline and "What you decided" left out: "It seem to
    break the immersion"). The twelve file threads' 72 papers (25-STORY-FILES.md) come from assets/story/papers.json, made by tools/story/papers_json.py.
@@ -656,8 +656,8 @@ function saveGame(force) {
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   slotMark = markOf(data); if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
-  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
-  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(480); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
+  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && (writeKey(BAK(SAVE_KEY), data) === true || (bakTry !== S.day && (bakTry = S.day, dropShots(), writeKey(BAK(SAVE_KEY), data) === true)))) S.bakDay = S.day;   /* first save of each day becomes the backup */
+  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { for (const w of [860, 480]) { const u = ZH3D.townShot(w); if (!u) break; try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); break; } catch (e) { /* no room: the smaller picture, or the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
   return true;
 }
 function saveFail(why) { const first = !saveErr; saveErr = why; if (first) note('critical', `Saving failed: ${why}`, { key: 'savefail', icon: '💾', live: () => !!saveErr, dyn: () => `Saving failed: ${saveErr}. Export a backup now.`, acts: [{ label: 'Backup', fn: () => showBackup() }] }); }
@@ -692,6 +692,7 @@ function relinkSurvivor(s) {
 const S_INIT = JSON.stringify(S), ROADS_INIT = [...world.roads];
 function resetState() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
 /* the copy that would not open is put aside before the day backup is played on. No room: the menu pictures go first; still no room: this town does not save, so the copy stays where it is */
+let bakTry = 0;   /* the day the pictures last made room for the day backup: once a day is enough */
 const dropShots = () => { for (const k of SLOT_KEYS) { try { localStorage.removeItem(k + '_shot'); } catch (e) { /* ignore */ } } };
 let badHere = false;   /* no room to put it aside: the damaged copy is still in the slot */
 function keepBad(raw) {
