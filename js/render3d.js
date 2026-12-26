@@ -3545,7 +3545,7 @@ function everyday(a, s, anim, hold) {   // returns a clip name when one of the e
 }
 function personAnim(a, s, dt) {
   a.onJob = false;
-  if (a.fe && a.fe.m && a.fe.m === s.mode && !a.isMov()) { a.play('idle'); return; }   /* a short stop at work: up from it, the tool still in the hand (feel) */
+  if (a.fe && a.fe.m && a.fe.m === s.mode && !a.isMov() && !(s.para > 0)) { a.play('idle'); return; }   /* a short stop at work: up from it, the tool still in the hand (feel) */
   const wid = s.mode === 'work' ? null : s.eq && s.eq.weapon, model = wid ? WMODEL[wid] || 'bat' : null, cls = model ? (s.dry && WCLASS[model] === 'gun' ? 'melee' : WCLASS[model]) : null;   /* 3D.77: out of ammo, they swing the gun */
   a.setWeapon(model);
   const arm = s.eq && s.eq.armor && G.ITEMS[s.eq.armor] && (G.ITEMS[s.eq.armor].def || 0) >= 7 && !ARMOR3D[s.eq.armor] && !gearWait(s.eq.armor, a.src === FEMALE3D) && !outfitOf(a, s.eq.armor); a.setArmor(!!arm && !a.arm3d);   /* 3D.148 a fitted 3D armour never gets the old grey plates too */
@@ -4460,6 +4460,7 @@ const nearD = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function townTell(k, w, r, by) { TOWN.ev.push({ k, w: w && { x: w.x, y: w.y }, r, by, t: TOWN.t }); if (TOWN.ev.length > 12) TOWN.ev.shift(); }
 function townFeel(dt) {
   const O = TOWN, S = G.S; O.halt = !!(G.waits && G.waits());
+  const bm = window.ZH_BOOMS && ZH_BOOMS[ZH_BOOMS.length - 1]; if (bm && bm.t !== O.boom) { if (O.boom || performance.now() - bm.t < 500) townTell('boom', bm, 8); O.boom = bm.t; }   /* every frame: the drawing empties this list */
   if (S.cut) { O.high = 0; O.kn = null; O.ev.length = 0; O.t += dt; return; }   /* a story scene places and removes its own zombies: nobody in it cheers or mourns by themselves */
   if (O.halt) return;   /* the game waits (a card, the pause button): what happened is acted on once it goes on */
   O.t += dt; if (O.t < O.at) return; O.at = O.t + .25; const out = [];
@@ -4471,7 +4472,6 @@ function townFeel(dt) {
   for (const s of S.sv) { if (!s.w) continue; const dn = s.mode === 'down'; if (dn && !O.dn.has(s.id)) { O.dn.add(s.id); townTell('down', s.w, 7, s); } else if (!dn) O.dn.delete(s.id);
     const lv = s._lvT > 24; if (lv && !O.lv.has(s.id)) { O.lv.add(s.id); townTell('up', s.w, 5, s); } else if (!lv) O.lv.delete(s.id);
     const a = people.get(s); if (a && a.o.visible && !dn && CALM.has(s.mode) && !s.sleeping) out.push([s, a]); }
-  const bm = window.ZH_BOOMS && ZH_BOOMS[ZH_BOOMS.length - 1]; if (bm && bm.t !== O.boom) { if (O.boom || performance.now() - bm.t < 500) townTell('boom', bm, 8); O.boom = bm.t; }
   if (!n) for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) { const [s, a] = out[i], [q, b] = out[j], d = nearD(s.w, q.w); if (d > 1.9 || d < .4) continue;   /* two people passing: a wave or a nod, not every time and not to someone they are cross with */
     const mv = a.isMov(), mw = b.isMov(); if (!(mv || mw) || (a.hiT || 0) > O.t || (b.hiT || 0) > O.t || s.chatWith || q.chatWith || s.talk || q.talk) continue; a.hiT = O.t + 40 + mvRnd() * 40; b.hiT = O.t + 40 + mvRnd() * 40;
     const sulk = (s.sulk && s.sulk.w === q.id) || (q.sulk && q.sulk.w === s.id); if (sulk) { feelGo(a, 'huff', q); continue; } const bond = (s.rel && s.rel[q.id]) || 0; if (mvRnd() > .35 + bond / 100) continue;
@@ -4503,7 +4503,7 @@ function feel(a, s, dt) {   /* choose what the body shows: a scene first, then w
   else if (s.emo && s.emo !== a.em) { a.em = s.emo; let k = EMO_FEEL[s.emo.t]; if (k === 'afraid' && isMovFast(a)) k = null; if (s.emo.t === '🥕' && !((s.hunger || 0) > 70)) k = 'munch'; if (s.emo.t === '😤' && s.sulk) k = 'huff'; if (k === 'point' && mate) k = 'say'; if (k === 'laugh' && sorrow(s)) k = 'sigh';
     if (k) { feelGo(a, k, mate, k === 'weep' ? .2 + mvRnd() * .8 : mvRnd() * .4, 2); if (a.fe && !a.fe.d) a.fe.d = 3; } }
   if (!s.bark) a.bk = null; if (!s.emo) a.em = null;
-  const wk = JOBS.test(a.name) && !a.isMov(); if (wk) { a.wkT = (a.wkT || 0) + dt; a.wkN ??= 7 + mvRnd() * 14; if (a.wkT > a.wkN && !a.fe && a.name !== 'work_radio' && a.name !== 'work_warm') { a.wkT = 0; a.wkN = ((s.fatigue || 0) > 60 ? 8 : 14) + mvRnd() * 12; if (feelGo(a, mvRnd() < .6 ? 'wipe' : 'ease', null, 0, 1)) a.fe.m = s.mode; } }
+  const wk = JOBS.test(a.name) && !a.isMov(); if (a.fe && a.fe.m && (G.S.cut || a.fe.m !== s.mode || s.para > 0)) a.fe = null;   /* the job is over, or something has hold of them */ if (wk && !G.S.cut) { a.wkT = (a.wkT || 0) + dt; a.wkN ??= 7 + mvRnd() * 14; if (a.wkT > a.wkN && !a.fe && a.name !== 'work_radio' && a.name !== 'work_warm' && !nearFoe(s)) { a.wkT = 0; a.wkN = ((s.fatigue || 0) > 60 ? 8 : 14) + mvRnd() * 12; if (feelGo(a, mvRnd() < .6 ? 'wipe' : 'ease', null, 0, 1)) a.fe.m = s.mode; } }
   a.md = ''; const hurt = calm && !mate && TOWN.dn.size && !a.weapon ? G.S.sv.find((q) => q !== s && q.mode === 'down' && q.w && nearD(q.w, s.w) < 6) : null; if (!a.fe || a.fe.t < 0) { if (mate) a.md = 'hear'; else if (hurt && !a.isMov()) a.md = 'fret'; else if (calm || wk) a.md = moodOf(a, s); }
   const seat = SEATED.has(a.name); if (seat && !a.fe && !mate && s.mode === 'campfire') { a.sitT = (a.sitT || 0) + dt; if (a.sitT > (a.sitN ??= 3 + mvRnd() * 6)) { a.sitT = 0; a.sitN = 7 + mvRnd() * 8; feelGo(a, mvRnd() < .7 ? 'fire' : 'sky'); } }
   const g = a.fe, tt = a.turnTo; if (tt && (TOWN.t > tt.till || g)) a.turnTo = null; const at = g ? g.at : mate || hurt || (a.turnTo && a.turnTo.at) || null; a.look = at ? at.w || at : null;
