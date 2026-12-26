@@ -77,11 +77,12 @@ function zNum(z, s, dmg, pre, col, a) {
 function wallNum(b, dmg) { const o = b._nf; if (o && floats.includes(o) && o.a > 15) { o.n += dmg; o.t = '-' + o.n; return; }
   const f = { w: { x: b.x + b.w / 2 + (rnd() - .5) * .6, y: b.y + b.h / 2 }, t: '-' + dmg, col: '#ffb27a', a: 45, n: dmg, num: 1 }; b._nf = f; floats.push(f); capHitNums(); }
 /* the same rule for walls (owner, 26 Dec: "I see a lot of number popping up"): every blow on a wall piece used to show a number of its own. Now blows on pieces close together
-   add up, and each stretch of wall shows its total at most once every WALL_NUM.every ticks. Check: tools/qa/wall_numbers_check.js */
-const WALL_NUM = { every: 90, near: 3, max: 3 }; let wallSums = [];
+   add up, and each stretch of wall on screen shows its total at most once every WALL_NUM.every ticks, the one that has waited longest first. Check: tools/qa/wall_numbers_check.js */
+const WALL_NUM = { every: 120, near: 3, max: 3 }; let wallSums = [];
 function edgeNum(e, dmg) {
-  const m = wc(e); wallSums = wallSums.filter((q) => q.t <= tick && tick - q.t < 600); let g = wallSums.find((q) => Math.hypot(q.x - m.x, q.y - m.y) < WALL_NUM.near); if (!g) wallSums.push(g = { x: m.x, y: m.y, n: 0, t: tick, at: 0 });
-  g.n += dmg; if (tick < g.at || g.n < 1 || floats.filter((f) => f.wall).length >= WALL_NUM.max) return;
+  const m = wc(e), c = project(m.x, m.y); wallSums = wallSums.filter((q) => q.hit <= tick && tick - q.hit < 600); let g = wallSums.find((q) => Math.hypot(q.x - m.x, q.y - m.y) < WALL_NUM.near); if (!g) wallSums.push(g = { x: m.x, y: m.y, n: 0, t: tick, at: 0 });   /* t: since when it waits; hit: the last blow */
+  g.hit = tick; if (c.x < 0 || c.y < 0 || c.x > VW || c.y > VH) { g.n = 0; g.t = tick; return; }   /* nobody sees it */
+  g.n += dmg; if (tick < g.at || g.n < 1 || floats.filter((f) => f.wall).length >= WALL_NUM.max || wallSums.some((q) => q !== g && q.n >= 1 && q.at <= tick && q.t < g.t && tick - q.hit < 90)) return;
   floats.push({ w: m, t: '-' + Math.round(g.n), col: '#ffb27a', a: 45, num: 1, wall: 1 }); capHitNums(); g.n = 0; g.t = tick; g.at = tick + WALL_NUM.every; }
 let sel = null;            // active build tool: {kind:'building',type} | {kind:'road'}
 let preview = null;        // {x,y,w,h,type,ok,why}
