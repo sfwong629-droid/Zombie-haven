@@ -9,7 +9,7 @@ const DH = { lvl: 3, every: 4, warn: 8, inH: 13, at: 14, share: .5, first: .4, s
 const dhToday = () => !!(S.dh && S.dh.day === S.day);
 const dhSideName = { n: 'north', s: 'south', e: 'east', w: 'west' };
 function dhBlocked() {
-  return (S.lvl || 1) < DH.lvl || S.won || graceOn() || bossNear() || S.bossDay === S.day - 1 || !!S.crisis || !!S.finale;
+  return (S.lvl || 1) < DH.lvl || graceOn() || bossNear() || S.bossDay === S.day - 1 || !!S.crisis || !!S.finale;
 }
 function dhPoint(side) {   /* a walkable tile on that side's map edge, outside the town (as spawnPoint, one side) */
   const B = Wd.BUILD;
@@ -37,6 +37,7 @@ function dayHordeHour() {   /* called every game hour from eventSchedule */
   if (S.nextDH == null) S.nextDH = S.day + 1;   /* a town that reaches level 3 (or a town from before) gets its first one tomorrow at the soonest */
   if (S.dh && S.dh.day !== S.day && !S.dh.came) S.dh = null;   /* a warning from a day that never came (a jump, a reload): drop it */
   if (S.day >= S.nextDH && S.hour === DH.warn && !S.dh) { if (dhBlocked()) S.nextDH = S.day + 1; else dhStart(DH.at); }
+  if (S.dh && S.dh.day === S.day && !S.dh.came && quietOn()) { S.dh = null; S.nextDH = S.day + 1; logEvent('The day horde turned off the road. It is not coming today.', 'important'); ui(); }   /* half the town is down (halfDownWatch) */
   const D = S.dh; if (!D || D.day !== S.day) return;
   if (!D.called && S.hour >= D.inH) dhCallIn();
   if (!D.came && S.hour >= D.at) dhArrive();
@@ -50,7 +51,7 @@ function dhCallIn() {   /* everyone working outside stops and comes in; nobody s
 }
 const dhCalled = () => !!(S.dh && S.dh.day === S.day && S.dh.called && !S.dh.over);   /* no gathering outside while it is on */
 function dhArrive() {
-  const D = S.dh; D.came = true; D.at0 = D.at; D.pt = dhPoint(D.side); D.out = 0; D.kill0 = S.kills || 0;
+  const D = S.dh; D.came = true; D.at0 = D.at; D.pt = dhPoint(D.side); D.out = 0; D.kill0 = S.kills || 0; D.m0 = deedMark();
   const first = Math.max(1, Math.min(Math.round(D.n * DH.first), Math.max(1, mobCap() - activeZ())));
   for (let i = 0; i < first; i++) dhZombie(); D.left = D.n - first; D.gap = Math.max(20, Math.floor(DH.spread / Math.max(1, D.left)));
   SFX('alarm'); note('critical', `🧟 Day horde at the ${dhSideName[D.side]} fence · ${D.n}`, { key: 'dayhorde', log: `The day horde reaches the Haven from the ${dhSideName[D.side]}: ${first} at the fence, ${D.left} still on the road.`, threats: true, live: () => !!(S.dh && S.dh.came && !S.dh.over) }); S.alert = Math.max(S.alert || 0, 1200);
@@ -63,6 +64,7 @@ function dayHordeTick() {   /* every tick, from monsterGeneration */
 }
 function dhWon() {
   const D = S.dh; D.over = true; const ren = Math.round(D.out * DH.ren), scrap = Math.round(D.out * DH.scrap), hurt = S.sv.filter((q) => q.hp > 0 && q.hp < q.max * .6).length;
+  deed('dh'); { const m = D.m0; if (m && dcN('down') === m.down && dcN('die') === m.die) deed('dhDown0'); if (m && dcN('wall') === m.wall) deed('dhWall0'); }
   renownGain(ren, 'Day horde beaten'); S.mat = Math.min(scrapCap(), (S.mat || 0) + scrap);
   const hh = `${String(S.hour).padStart(2, '0')}:00`, lost = (S.fallen || []).filter((f) => f.day === S.day).length;
   showEventPopup({ title: 'Day horde beaten', text: `${D.out} down by ${hh}. ${lost ? lost + (lost > 1 ? ' people' : ' person') + ' lost.' : 'Nobody lost.'}<br><small>They came at lunch. Nobody's offering them dessert.</small>`, gains: `+${ren} renown · +${scrap} scrap${hurt ? ` · ${hurt} hurt` : ''}`, buttons: [{ label: 'OK' }] });

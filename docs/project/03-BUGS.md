@@ -163,6 +163,7 @@ The owner: "Can you do a bugs test for the whole game during the whole game play
 - **One real bug:** B17, found by `profession`. That test stays failing until B17 is fixed (owner, 16 Nov: fix the bugs first, no "known bug" marking).
 
 ## Fixed (last 10)
+- 3D.682: bug hunt of 25 Dec, nine fixes (list in `bug-hunt-dec25/findings.md`, project files): a town could die out inside the truck's three days; a wiped trip still delivered its haul; trips found no weapons or armour; a squad in a stronghold was not counted as living in town; a medkit, a second bandage and a trader's explosives could be paid for nothing; the away news claimed a trip carried on; bodies carted mid-fall stood frozen. Checks: `tools/qa/bug_hunt_fix_check.js`, `tools/qa/body_cart_fall_check.js`.
 - 3D.566: A15 zombies no longer hit a building or a person through a wall on the line. Check: `tests/run_tests.py wallbash`.
 - 3D.471 to 3D.487 (Bugs chat, live 12 Dec, version 390): the ChatGPT playtests' bugs B36 to B42 and B45 to B54, one build each. Each check is named in its row.
 - 3D.456 to 3D.468 (Bugs chat, live 10 Dec, version 386): B44 sound limiter (456), B7 (457), B16 (458), B14 (459), B13 (460), B8 (461), B5 (462), B6 (463), B4 (464), B2 (465, 468), B3 (466), B43 endless chase (467). Each check is named in its row.

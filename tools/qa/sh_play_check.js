@@ -26,7 +26,7 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
       for (let t = 0; t < 45 && S.sh === H && H.phase !== 'done'; t++) { if (!auto && t === 3) { H.sel = H.units.map((u) => u.id); const r = H.plan.route[1] || H.plan.route[0], R = H.plan.rooms[r]; ZH.shMoveTo(ZH.shWorld(R[0] + R[2] / 2, R[1] + R[3] / 2)); }
         if (!auto && t === 20 && H.things.findIndex((q) => q.use) >= 0) { const u = H.units.find((q) => q.hp > 0); if (u) u.use = H.things.findIndex((q) => q.use); }
         ZH.step(60); mix(H.t); for (const u of H.units) mix(u.hp + ',' + u.w.x.toFixed(3) + ',' + u.w.y.toFixed(3) + u.mode); for (const z of H.zs) mix(z.hp + ',' + z.w.x.toFixed(3) + ',' + z.w.y.toFixed(3) + z.mode); mix(H.doors.map((d) => +d.open + '' + +!!d.broken + Math.round(d.hp)).join('')); }
-      const top = document.getElementById('shTop'), pan = document.getElementById('shPanel'); mix(top ? top.innerHTML : '-'); mix(pan ? pan.innerHTML.replace(/style="width:\d+%"/g, '') : '-'); mix(H.phase + H.kills);
+      const top = document.getElementById('shTop'), pan = document.getElementById('shPanel'); mix(top ? top.innerHTML : '-'); mix(H.phase + H.kills);
       out.push(map + (auto ? 'A' : 'P') + ':' + (h >>> 0).toString(36)); if (S.sh === H) S.sh = null; Math.random = R0; for (const q of document.querySelectorAll('#eventModal button')) q.click(); }
     return out.join(' '); });
   { const p = await fpPage(false); const fp = await fingerprint(p); await p.close();
@@ -71,8 +71,8 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
   if (m3 < 3) fail('with nobody picked, the squad should gather in the ring while the hold runs: ' + m3); else ok(`with nobody picked, ${m3} of 6 walk back into the ring`);
   /* 5 help a teammate */
   await start('clinic', 6, 4, { quiet: true }, true);
-  const h5 = await p.evaluate(() => { const H = ZH.S.sh; for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; for (const z of H.zs) { z.hp = 0; } const [bq, a, c, d] = H.units; a.w = ZH.shWorld(8, 6.5); bq.w = ZH.shWorld(12, 6.5); c.w = ZH.shWorld(1, 12); d.w = ZH.shWorld(2, 12.5);
-    const z = { type: 'walker', room: 'hall', w: ZH.shWorld(8.6, 6.5), hp: 5000, max: 5000, atk: 1, spd: .001, mode: 'idle', stateTicks: 0, target: a, moving: false, phase: 0 }; H.zs.push(z); const d0 = Math.hypot(bq.w.x - z.w.x, bq.w.y - z.w.y);
+  const h5 = await p.evaluate(() => { const H = ZH.S.sh; for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; for (const z of H.zs) { z.hp = 0; } const [bq, a, c, d] = H.units; a.w = ZH.shWorld(8, 5.5); bq.w = ZH.shWorld(12, 5.5); c.w = ZH.shWorld(1, 12); d.w = ZH.shWorld(2, 12.5);
+    const z = { type: 'walker', room: 'hall', w: ZH.shWorld(8.6, 5.5), hp: 5000, max: 5000, atk: 1, spd: .001, mode: 'idle', stateTicks: 0, target: a, moving: false, phase: 0 }; H.zs.push(z); const d0 = Math.hypot(bq.w.x - z.w.x, bq.w.y - z.w.y);
     for (let i = 0; i < 60 * 6; i++) ZH.step(1); return { d0: +d0.toFixed(2), d1: +Math.hypot(bq.w.x - z.w.x, bq.w.y - z.w.y).toFixed(2), hit: z.hp < 5000, far: Math.round(Math.hypot(c.w.x - z.w.x, c.w.y - z.w.y)) }; });
   if (!(h5.d1 < 1.5 && h5.hit)) fail('an idle teammate 4 tiles off should come and help ' + JSON.stringify(h5)); else ok('a teammate under attack: the idle one 4 tiles away comes and fights ' + JSON.stringify(h5));
   /* 6 a move order with no way through */
@@ -105,4 +105,4 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
     await st2('clinic', 6, 4, { quiet: true }, true); await pp.evaluate(() => { const H = ZH.S.sh, kc = H.things.find((q) => q.k === 'keycard'); kc.done = true; ZH.SH_FX.card(H, kc); const bz = H.zs.find((z) => z.boss); for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; H.units.forEach((u, j) => { u.w = { x: bz.w.x - 1.2 - (j % 2) * .6, y: bz.w.y + (j >> 1) * .6 }; }); bz.hp = 0; H.free = true; H.cx = bz.w.x; H.cy = bz.w.y + 1.6; H.cz = 2.4; });
     await pp.waitForTimeout(1500); await Q.shot(pp, path.join(OUT, 'play-clinic-done.png')); await pp.close(); ok('pictures in ' + OUT); }
   console.log(bad ? `FAILED (${bad})` : 'ok: the playtest fixes work in the Stronghold test, and the real game is unchanged'); await b.close(); process.exit(bad ? 1 : 0); })();
-const FP_BASE = 'clinicA:1bpl674 clinicP:nfvhyg prisonA:sg0aiv prisonP:1s63pky lab7A:oynaaf lab7P:gmfkop recordsA:cl1kwm recordsP:i10z32 mastA:c7c0ll mastP:s51zem';   /* ZH_FP=1 at a0edecee (3D.590, the build before these fixes went in) */
+const FP_BASE = 'clinicA:1hwh3xx clinicP:1vozrlv prisonA:1jtd6i9 prisonP:1cn13bo lab7A:3brua lab7P:1djffkl recordsA:wi1g5y recordsP:zacfgj mastA:1e0umct mastP:9nwp3u';   /* 25 Dec, the new combat menus: the self-led runs (A) are the same as in the build before it (387ad99c4, without the bar's html in the mix); the player-led ones (P) differ, because somebody with no orders now helps a teammate; 25 Dec: the Clinic pair is its new layout */

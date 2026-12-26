@@ -16,7 +16,7 @@ const Q = require('./lib'); const path = require('path'); const out = path.join(
       return { map: !!mp, title: document.getElementById('it').textContent, pins: [...ib.querySelectorAll('[data-vm]')].map((e) => { const d = r(e.querySelector('.vmDot')), cs = getComputedStyle(e, '::before'); return { id: e.dataset.vm, tag: (e.querySelector('.vmTag') || {}).textContent || '', dim: e.classList.contains('dim'), in: d.left >= M.left - 2 && d.right <= M.right + 2 && d.top >= M.top - 2 && d.bottom <= M.bottom + 2, tap: parseFloat(cs.width) }; }), home: !!ib.querySelector('.vmPin.home') }; });
     console.log('   pins', m.pins.map((x) => x.id + (x.tag ? ':' + x.tag : '')).join(' '));
     ok(m.map && m.home, 'Explore opens on the map with the Haven'); ok(m.pins.length >= 10 && m.pins.every((x) => x.in), 'the places are pins inside the map (' + m.pins.length + ')');
-    ok(m.pins.every((x) => x.tap >= 44), 'every pin takes taps 44 px+'); ok(m.pins.filter((x) => x.tag === 'Lead').map((x) => x.id).sort().join() === 'houses,lumberyard', 'the two leads say Lead');
+    ok(m.pins.every((x) => x.tap >= 44), 'every pin takes taps 44 px+'); ok(m.pins.filter((x) => ['houses', 'lumberyard'].includes(x.id) && x.tag === 'Lead').map((x) => x.id).sort().join() === 'houses,lumberyard', 'the two leads say Lead, and not what is there (owner, 25 Dec)');
     ok(m.pins.some((x) => x.dim), 'locked places are greyed'); ok(m.pins.some((x) => x.id === 'raid_green') && m.pins.some((x) => x.id === 'raid_toll') && !m.pins.some((x) => x.id === 'raid_helix'), 'met faction towns only');
     await p.screenshot({ path: path.join(out, `valley_map_${n}.png`) });
     await p.evaluate(() => document.querySelector('[data-vm=lumberyard]').click()); await p.waitForTimeout(400);

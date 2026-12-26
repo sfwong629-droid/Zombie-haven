@@ -2,8 +2,8 @@
 const xpNeed = (s) => { const p = professions[s.job]; const b = (p && p.master) || 60, l = s.l || 1; return Math.round(l < 5 ? b : b * (1 + (l - 4) * .6)); };
 function masteryCheck(s) {      // experience: each level raises the work boost and the daily ration; capped at LEVEL_CAP
   const p = professions[s.job]; if (!p || s.mastery < xpNeed(s)) return;
-  if ((s.l || 1) < LEVEL_CAP) { bark(s, 'levelUp', {}, { pri: 1 }); s.l = (s.l || 1) + 1; s.mastery = 0; s.mastered = false; s.st = s.st || rollStats(s.job, 1); for (const k of (JOB_STATS[s.job] || [])) s.st[k] = Math.min(STAT_CAP, s.st[k] + 1); syncClass(s); const newSk = learnSkills(s, true); setMaxHp(s); s.hp = Math.min(s.max, s.hp + 8);   /* 3D.259 bug B19 (bug sweep): the new skill first, so its extra health (Hardy, Tough...) counts now, not at the next level-up */ renownGain(1, `${s.name} reached ${s.job} Lv.${s.l}`); levelUpFx(s); banner(`${s.name} reached Lv.${s.l}!`, s); if (newSk.length) note('routine', `${s.name} learned ${newSk.join(', ')} (kept in every profession).`, { at: s.w, float: '★ NEW SKILL', col: '#ffe38a' }); }
-  else if (!s.mastered) { syncClass(s); s.mastered = true; renownGain(2, s.name + ' mastered ' + s.job); note('important', '🎓 ' + s.name + ' mastered ' + s.job + '!', { who: s }); }
+  if ((s.l || 1) < LEVEL_CAP) { bark(s, 'levelUp', {}, { pri: 1 }); s.l = (s.l || 1) + 1; trnUp(s); s.mastery = 0; s.mastered = false; s.st = s.st || rollStats(s.job, 1); for (const k of (JOB_STATS[s.job] || [])) s.st[k] = Math.min(STAT_CAP, s.st[k] + 1); syncClass(s); const newSk = learnSkills(s, true); setMaxHp(s); s.hp = Math.min(s.max, s.hp + 8);   /* 3D.259 bug B19 (bug sweep): the new skill first, so its extra health (Hardy, Tough...) counts now, not at the next level-up */ renownGain(1, `${s.name} reached ${s.job} Lv.${s.l}`); levelUpFx(s); if (ABIL_TXT[s.job] && (s.l === ABIL_LV || s.l === LEVEL_CAP)) abilNew(s); else banner(`${s.name} reached Lv.${s.l}!`, s); if (newSk.length) note('routine', `${s.name} learned ${newSk.join(', ')} (kept in every profession).`, { at: s.w, float: '★ NEW SKILL', col: '#ffe38a' }); }
+  else if (!s.mastered) { syncClass(s); s.mastered = true; deed('master'); renownGain(2, s.name + ' mastered ' + s.job); note('important', '🎓 ' + s.name + ' mastered ' + s.job + '!', { who: s }); }
 }
 
 /* ---------------- supplies: production, staffing, rations, upgrades ---------------- */
@@ -23,7 +23,7 @@ const EMPTY_FAM = ['water', 'farm', 'scrap', 'lumber', 'quarry'], EMPTY_SHARE = 
 const emptyHalf = (b) => !b.staff && !!DEFS[b.type] && !!DEFS[b.type].slot && EMPTY_FAM.includes(DEFS[b.type].fam);
 const emptyK = (b) => (emptyHalf(b) || !checkOk(b) ? (window.ZH_BAL || {}).empty ?? EMPTY_SHARE : 1);
 const farmWater = (b) => (DEFS[b.type].waterUse || 0) * emptyK(b);   /* a farm that grows half drinks half: without this, towns at level 6 ran short of water */
-const prodMult = (b, working = isWorking(b)) => emptyK(b) * (working && b.staff && b.staff.spec && b.staff.spec === b.staff.job ? 1.25 : 1) * earlyFood(b) * (working && b.staff && DEFS[b.type] && DEFS[b.type].fam === 'farm' && gearFx(b.staff, 'farm') ? 1.25 : 1) * powerBoost(b) * (b.fire || b.burnt ? 0 : 1) * (b.unpaid ? .5 : 1) * (working && b.staff ? hungryPen(b.staff) : 1) * (working && b.staff ? TUNE.work : 1) * (1 + combos(b).prod) * (1 + (working && b.staff ? fitBoost(b, b.staff) + traitWork(b.staff) + (BUILDING_STAT[b.type] ? (stat(b.staff, BUILDING_STAT[b.type]) - 5) * .03 : 0) + (hasSkill(b.staff, 'efficient') ? .15 : 0) + (hasSkill(b.staff, 'greenThumb') ? .2 : 0) + (hasSkill(b.staff, 'harvestMaster') && FAM(b.type) === 'food' ? .3 : 0) + (hasSkill(b.staff, 'masterBuilder') && isT(b, 'workshop') ? .2 : 0) : 0));
+const prodMult = (b, working = isWorking(b)) => emptyK(b) * (working && b.staff && b.staff.spec && b.staff.spec === b.staff.job ? 1.25 : 1) * earlyFood(b) * (working && b.staff && DEFS[b.type] && DEFS[b.type].fam === 'farm' && gearFx(b.staff, 'farm') ? 1.25 : 1) * powerBoost(b) * (b.fire || b.burnt ? 0 : 1) * (b.unpaid ? .5 : 1) * (working && b.staff ? hungryPen(b.staff) * slSlow(b.staff) : 1) * (working && b.staff ? TUNE.work : 1) * (1 + combos(b).prod) * (1 + (working && b.staff ? fitBoost(b, b.staff) + traitWork(b.staff) + (BUILDING_STAT[b.type] ? (stat(b.staff, BUILDING_STAT[b.type]) - 5) * .03 : 0) + (hasSkill(b.staff, 'efficient') ? .15 : 0) + (hasSkill(b.staff, 'greenThumb') ? .2 : 0) + (hasSkill(b.staff, 'harvestMaster') && FAM(b.type) === 'food' ? .3 : 0) + (hasSkill(b.staff, 'masterBuilder') && isT(b, 'workshop') ? .2 : 0) : 0));
 const dayLog = { foodIn: 0, waterIn: 0 };
 /* ---------------- V2.15 upkeep: every building costs scrap each day; unpaid buildings run at half output ---------------- */
 const UPKEEP = aliasT({ pallet: .2, pump: .5, greenhouse: .5, coldstore: .4, fuelstill: .3, ammobench: .3, ammofactory: .8, bonfire: .1, inn: .4, house: .2, water: .3, well: .5, farm: .3, field: .5, medic: .4, clinic: .7, hospital: 1.1, canteen: .4, armory: .4, workshop: .6, storage: .3, barracks: .6, scrapyard: .2, gym: .3, library: .3, lounge: .3, range: .4, track: .3, sparring: .3 });
@@ -76,8 +76,8 @@ const researched = (k) => !k || !!(S.res && S.res[k]);
    enough), and the first Workshop's starter notes cover the cheapest project (12-people.js rpStarter), so it can start the moment it is built. */
 const resMat = (k) => (Object.keys(S.res || {}).length ? RESEARCH[k].mat : 0);
 const craftCost = (id) => Math.ceil(ITEMS[id].cost * 1.3) + 1;
-function doResearch(k) { const r = RESEARCH[k]; if (!r || researched(k) || !researched(r.need) || (S.rp || 0) < r.rp || S.mat < resMat(k)) return false; S.rp -= r.rp; S.mat -= resMat(k); S.res = S.res || {}; S.res[k] = true; S.resWeek = (S.resWeek || 0) + 1; banner('🔬 RESEARCHED: ' + r.name.toUpperCase()); SFX('chime'); say(`Research complete: ${r.name} — ${r.desc}.`, true); saveGame(); ui(); return true; }
-function craft(id) { const c = craftCost(id); if (S.mat < c || !Object.entries(RECIPES).some(([k, l]) => researched(k) && l.includes(id)) || !bOf('workshop').length) return false; S.mat -= c; stashAdd(id); SFX('coin'); banner('🛠 CRAFTED ' + ITEMS[id].name.toUpperCase()); say(`Crafted a ${ITEMS[id].name} (−${c} scrap). It's in the stash.`, true); saveGame(); ui(); return true; }
+function doResearch(k) { const r = RESEARCH[k]; if (!r || researched(k) || !researched(r.need) || (S.rp || 0) < r.rp || S.mat < resMat(k)) return false; S.rp -= r.rp; S.mat -= resMat(k); S.res = S.res || {}; S.res[k] = true; S.resWeek = (S.resWeek || 0) + 1; deed('research'); banner('🔬 RESEARCHED: ' + r.name.toUpperCase()); SFX('chime'); say(`Research complete: ${r.name} — ${r.desc}.`, true); saveGame(); ui(); return true; }
+function craft(id) { const c = craftCost(id); if (S.mat < c || !Object.entries(RECIPES).some(([k, l]) => researched(k) && l.includes(id)) || !bOf('workshop').length) return false; S.mat -= c; stashAdd(id); deed('craft'); SFX('coin'); banner('🛠 CRAFTED ' + ITEMS[id].name.toUpperCase()); say(`Crafted a ${ITEMS[id].name} (−${c} scrap). It's in the stash.`, true); saveGame(); ui(); return true; }
 function outPop(b, got, icon, col) {   /* V2.36: each whole unit a building really produced pops above it; the fraction fills its badge ring */
   b.acc = (b.acc || 0) + got; if (b.acc >= 1) { const n = Math.floor(b.acc); b.acc -= n; floats.push({ w: { x: b.x + b.w / 2, y: b.y + b.h / 2 - .2 }, t: `+${n} ${icon}`, col, a: 80 }); }
 }
@@ -150,7 +150,7 @@ const TAP_R = 22;
 function hitSign(px, py, pick, k) { let best = null, bd = 1e9; for (const b of world.buildings) { const c = pick(b); if (!c) continue; const d = Math.hypot(px - c.x, py - c.y); if (d < Math.max(TAP_R, c.r * k) && d < bd) { bd = d; best = b; } } return best; }
 function hitBonus(px, py) { return hitSign(px, py, (b) => b._cb && tick - b._cb.t < 8 ? b._cb : null, 1.5); }
 function drawBonus(b, cx, cy, z) {   /* white glass bubble with the resource icon and the amount, bobbing; tappable */
-  const n = Math.floor(b.bonus || 0); if (n < 1 || !window.ZHIcons) return; const full = TAP_COLLECT && b.trayFull; const im = ZHIcons.img({ water: 'water', food: 'fresh', mat: 'parts', wood: 'wood', stone: 'stone', rp: 'research' }[b.bonusRes]);
+  const n = Math.floor(b.bonus || 0); if (n < 1 || !window.ZHIcons || CMD) return; const full = TAP_COLLECT && b.trayFull; const im = ZHIcons.img({ water: 'water', food: 'fresh', mat: 'parts', wood: 'wood', stone: 'stone', rp: 'research' }[b.bonusRes]);
   const r = (full ? 22 : 19) * z, x = cx, y = cy - 58 * z + Math.sin(tick / (full ? 5 : 10) + b.x) * (full ? 4 : 2.5) * z;
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 8 * z; ctx.shadowOffsetY = 3 * z;
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill(); ctx.shadowColor = 'transparent';
@@ -189,7 +189,7 @@ function collectNight(b) {
 }
 function hitNight(px, py) { const now = performance.now(); return hitSign(px, py, (b) => b._ns && b._ns.ready && now - b._ns.ms < 600 ? b._ns : null, 1.6); }
 function drawNightShift(b, cx, cy, z) {   /* a small moon ring while the job runs; a white bubble with a moon-blue rim when it is done */
-  const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
+  const ns = nsOf(b); if (!ns || !b.ns || !window.ZHIcons || CMD) { b._ns = null; return; } const side = Math.floor(b.bonus || 0) >= 1 ? 40 * z : 0, x = cx + side;
   ctx.save();
   if (!b.ns.ready) { const r = 11 * z, y = cy - 50 * z, k = 1 - Math.max(0, b.ns.t) / b.ns.T;
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(22,30,58,.82)'; ctx.fill();
@@ -315,7 +315,7 @@ function havenReview() {
   if ('SABCD'.indexOf(capG) > 'SABCD'.indexOf(g)) { g = capG; if (lost) why.push(`${lost} lost`); if (dry) why.push(S.food < 1 ? 'no food left' : 'no water left'); if (burnt) why.push(`${burnt} burnt out`); }
   const R = { S: [30, 20, 'Beacon of Hope'], A: [20, 14, 'Thriving Haven'], B: [12, 8, 'Steady Settlement'], C: [6, 4, 'Struggling Camp'], D: [2, 0, 'Barely Holding On'] }[g];
   let item = null; if (g === 'S' || g === 'A') { const pool = ['gloves', 'belt', 'shoes', 'goggles', 'glasses', 'charm', 'dogtags', 'backpack', 'watch', 'kneepads', 'toolbelt', 'walkie', 'medpouch', 'headlamp', 'gasmask']; item = pool[Math.floor(rnd() * pool.length)]; stashAdd(item); }
-  S.mat += R[1]; renownGain(R[0], 'Weekly Haven Review: ' + g); S.titles = S.titles || []; if (!S.titles.includes(R[2])) S.titles.push(R[2]); S.lastReview = { week: Math.floor((S.day - 1) / 7), grade: g, total, sc };
+  S.mat += R[1]; if (g === 'S' || g === 'A') deed('gA'); if ('SAB'.includes(g)) deed('gB'); renownGain(R[0], 'Weekly Haven Review: ' + g); S.titles = S.titles || []; if (!S.titles.includes(R[2])) S.titles.push(R[2]); S.lastReview = { week: Math.floor((S.day - 1) / 7), grade: g, total, sc, title: R[2] };
   showEventPopup({ title: `HAVEN REVIEW · WEEK ${Math.floor((S.day - 1) / 7)} · GRADE ${g}`, text: Object.entries(sc).map(([k, v]) => `${k}: <b>${Math.round(v)}</b>/20`).join('<br>') + `<br><b>Total ${total}/120</b>${why.length ? ` · held to ${g}: ${why.join(', ')}` : ''} — title: <b>${R[2]}</b>`, gains: `+${R[0]} Renown · +${R[1]} scrap${item ? ' · ' + ITEMS[item].name : ''}` });
   weekStart();
 }
@@ -400,9 +400,9 @@ function breakIn() {   /* a zombie gets into a building; whoever is inside is fo
   SFX('alarm'); note('critical', `Zombie inside the ${DEFS[b.type].name}`, { key: 'breakin' + b.x + ',' + b.y, icon: '🧟', log: `A zombie broke into the ${DEFS[b.type].name}! Fighters are on their way.`, at: () => z.w, live: () => z.hp > 0 && S.z.includes(z), threats: true }); return b;
 }
 function incidentRoll() {   /* hourly, from day 2: about one incident every 2 days */
-  if (S.day < 2 || world.buildings.some((b) => b.fire || b.burnt) || rnd() > 1 / 72) return;   /* about one every 3 days, never while a burnt building waits for repair */
+  if (S.day < 2 || fdOn() || world.buildings.some((b) => b.fire || b.burnt) || rnd() > 1 / 72) return;   /* about one every 3 days, never while a burnt building waits for repair */
   if (rnd() < .5) { const c = world.buildings.filter((b) => enclosedB(b) && !b.burnt); if (c.length) startFire(c[Math.floor(rnd() * c.length)], 30, 'An accident'); }
-  else breakIn();
+  else if (!quietOn()) breakIn();
 }
 /* pets */
 const PETS = {
@@ -495,7 +495,7 @@ function traderArrive() {
   const a = hwyEnd(), cx = Math.round((Wd.BUILD.x0 + Wd.BUILD.x1) / 2), cy = Math.round((Wd.BUILD.y0 + Wd.BUILD.y1) / 2), g = traderSpot(cx, cy);
   S.trader = { human: true, w: tc(a[0], a[1]), home: tc(a[0], a[1]), goal: tc(g.x, g.y), mode: 'arrive', stock: traderStock(), ex: TRADES.map(() => 0), path: null, via: farmVia() };
   S.nextTrader = S.day + (bOf('market').length ? 1 : bOf('tradepost').length ? 1 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * 2));   /* 3D.113 the Market Square: a trader every day */   /* 3D.104 a Trading Post brings traders twice as often */
-  barkSomeone('trader', {}, { pri: 1 }); news('town', 'A trader is on the way', 'Tap to see where they are.', () => { if (S.trader && S.trader.w) centerOn(S.trader.w.x, S.trader.w.y); });
+  slSell();   /* the store (14b-story-levels.js) */ barkSomeone('trader', {}, { pri: 1 }); news('town', 'A trader is on the way', 'Tap to see where they are.', () => { if (S.trader && S.trader.w) centerOn(S.trader.w.x, S.trader.w.y); });
 }
 function traderTick() {
   const T = S.trader; if (!T) return; T.moving = false;
@@ -505,7 +505,8 @@ function traderTick() {
 function traderLeave() { if (!S.trader || S.trader.mode === 'leave') return; S.trader.mode = 'leave'; S.trader.path = null; S.trader.via = farmVia(); barkSomeone('traderBye', {}, {}); say('The wandering trader is packing up and leaving.'); }
 function traderBuy(i) {
   const T = S.trader, o = T && T.stock[i]; if (!o || o.sold) return false; const c = priced(o.cost); if (!canPay(c)) return false;
-  for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; SFX('coin');
+  if (o.k === 'ex' && exCap() - ((S.ex || {})[o.id] || 0) < o.n) { say(`No room for ${o.n} more ${EX_DEFS[o.id].name}${o.n > 1 ? 's' : ''}: the shelf holds ${exCap()}.`); return false; }   /* 25 Dec bug hunt: the scrap was taken and no grenade came ("Bought 0 Grenade") */
+  for (const [k, v] of Object.entries(c)) S[k] -= v; o.sold = true; if (!T.dealt) { T.dealt = 1; deed('trade'); } SFX('coin');
   if (o.k === 'item') { stashAdd(o.id); say(`Bought: ${ITEMS[o.id].name}. It's in the stash.`); }
   if (o.k === 'pet') { const p = newPet(o.id); (S.pets = S.pets || []).push(p); say(`Adopted ${p.name} the ${PETS[o.id].name}! Tap a survivor → Pet to give it an owner.`); }
   if (o.k === 'rp') { S.rp = (S.rp || 0) + o.n; say(`Bought research notes: +${o.n} RP.`); }
@@ -514,7 +515,7 @@ function traderBuy(i) {
 }
 function traderTrade(i) {
   const T = S.trader, t = TRADES[i]; if (!T || (T.ex[i] || 0) >= 3) return false; const c = i < 2 ? t.give : priced(t.give); if (!canPay(c)) return false;
-  for (const [k, v] of Object.entries(c)) S[k] -= v; for (const [k, v] of Object.entries(t.get)) S[k] += v; T.ex[i] = (T.ex[i] || 0) + 1; saveGame(); ui(); return true;
+  for (const [k, v] of Object.entries(c)) S[k] -= v; for (const [k, v] of Object.entries(t.get)) S[k] += v; T.ex[i] = (T.ex[i] || 0) + 1; if (!T.dealt) { T.dealt = 1; deed('trade'); } saveGame(); ui(); return true;
 }
 let trTab = 'buy';
 function traderPhone() {   /* 3D.369 (W249, W270): the trader like a shop app: Buy / Swap, one line per offer with its price on the button; the details on a tap */

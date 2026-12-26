@@ -72,7 +72,7 @@ const startTown = async (p) => { await p.click('#hlGo', { noWaitAfter: true }).c
     const d1 = await waitProbe(p, (v) => !v.cut && v.day === 1, 120000, 400);
     ok(!!d1, 'Day 1 begins'); ok(d1 && d1.bm === 'left' && /"charger":1/.test(d1.sc2 || ''), `the pick travelled with the town (bittenMan ${d1 && d1.bm}) and the charger scene is marked done: ${d1 && d1.sc2}`);
     const info = await ev(p, () => ({ name: ZH.S.townName, hq: ZH.world.buildings.some((q) => q.type === 'hq'), save: !!localStorage.getItem('zombieHavenR1') }));
-    ok(info && info.hq && info.name === 'Zombie Haven', `the camp is raised: ${JSON.stringify(info)}`);
+    ok(info && info.hq && info.name === 'The Haven', `the camp is raised: ${JSON.stringify(info)}`);
     // 2. Day 1's other scenes
     console.log('-- 2. Day 1: dusk and the first 06:00');
     await ev(p, () => { ZH.S.z.length = 0; }); await p.waitForTimeout(1500); const quiet = await probe(p);
@@ -90,7 +90,7 @@ const startTown = async (p) => { await p.click('#hlGo', { noWaitAfter: true }).c
     const p = await Q.page(b, { w: 390, h: 844, look: '', expose: 'project' }); await stageStart(p, { opening: 1 }); await ownClock(p); await watchJumps(p); await p.goto(Q.BASE + '/index.html?3d=1&play=1');
     await p.waitForFunction(() => window.ZH && ZH.S && ZH.S.cut && window.ZH3D && ZH3D.people().size, null, { timeout: 240000 }); await ev(p, () => { const C = ZH.S.cut; C.ev.length = 0; C.timer = 0; C.cur = null; });   // Act 2 is played through in the full run; here it is cut short
     const ch = await waitProbe(p, (v) => v.ch > 0, 300000, 300); ok(!!ch && ch.chIn, `the two buttons are on screen and 44 px high: ${ch && ch.chIn}`);
-    await p.click('#scCh button[data-k="help"]'); const hl = [], hp = await waitProbe(p, (v) => v.cur && /Route 9 truck/.test(v.cur.text), 300000, 300, (v) => { if (v.cur && v.cur.text && !v.ch && (!hl.length || hl[hl.length - 1] !== v.cur.who + ': ' + v.cur.text)) hl.push(v.cur.who + ': ' + v.cur.text); });
+    await p.waitForTimeout(1100); await p.click('#scCh button[data-k="help"]'); const hl = [], hp = await waitProbe(p, (v) => v.cur && /Route 9 truck/.test(v.cur.text), 300000, 300, (v) => { if (v.cur && v.cur.text && !v.ch && (!hl.length || hl[hl.length - 1] !== v.cur.who + ': ' + v.cur.text)) hl.push(v.cur.who + ': ' + v.cur.text); });
     ok(!!hp && hl.filter((l) => !/^Marcus: It's your call/.test(l)).join('|') === HELP.map((l) => l.join(': ')).join('|'), `Help him: the ten seconds, word for word: ${JSON.stringify(hl)}`); const J = await ev(p, () => __j); ok(J && !J.bad.length, `nobody jumps in the ten seconds either: ${J && [...new Set(J.bad)].slice(0, 6).join(', ')}`);
     ok((await ev(p, () => ZH.S.bittenMan)) === 'helped', 'the pick is saved as helped'); await p.click('#cutSkip'); await toHello(p); await startTown(p);
     ok((await ev(p, () => ZH.S.bittenMan)) === 'helped', 'helped went through Hello into the town'); await p.close();

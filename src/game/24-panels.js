@@ -81,16 +81,16 @@ const BFOLD = [['shelter', 'Shelter', ['hq', 'tent', 'bonfire', 'medic', 'crates
   ['defend', 'Defence', ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
   ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio']],
   ['fun', 'Fun & training', ['lounge', 'kennel', 'gym', 'library', 'school', 'range', 'track', 'sparring']]];
-function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by */
+function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by. The picture is only drawn when asked for: a list of 55 to pick six from froze a phone (24 Dec) */
   const pp = (key, fb) => { const u = window.ZH3D && ZH3D.ready && ZH3D.pthumb && ZH3D.pthumb(key, 208, 156); return u ? `<img src="${u}" alt="">` : fb; }, ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 30) : '');
   if (lesHid(k)) return null;   /* 23 Dec: taught by a lesson that hasn't come yet */
-  if (k === 'road') return { k, name: 'Road', pic: pp('road', ic('road')), cost: '⚙ ' + Wd.ROAD_COST, lock: '', have: 0, attr: 'data-tool="road"' };
-  if (k === 'post') return { k, name: 'Guard Post', pic: pp('post', ic('post')), cost: '⚙ ' + POST_COST, lock: '', have: gpList().length, max: postMax(), attr: 'data-tool="post"' };
-  if (k === 'outpost') return { k, name: OP_DEF.name, pic: pp('outpost', ic('wall')), cost: costShort(bCost(OP_DEF)), lock: opLock(), have: opList().length, max: opMax(), attr: 'data-tool="outpost"' };
-  if (k.startsWith('trap:')) { const t = k.slice(5), td = TRAP_DEFS[t]; return { k, name: td.name, pic: pp(k, td.icon), cost: costShort(bCost(td)), lock: trapOpen(td) ? '' : 'Level ' + trapLvl(td), have: 0, attr: `data-trap="${t}"` }; }
-  if (k.startsWith('wall:')) { const t = k.slice(5), wd = Wd.WALL_DEFS[t]; return { k, name: wd.name, pic: pp(k, ic(t === 'gate' ? 'door' : t === 'metal' ? 'wall' : 'wood')), cost: costShort(bCost(wd)), lock: (wd.need || 1) > (S.lvl || 1) ? 'Level ' + wd.need : (wd.tier || 1) > hqTier() ? hqName(wd.tier) : S.rank < wd.rank ? 'Level ' + lvlOfRank(wd.rank) : '', have: 0, attr: `data-wall="${t}"` }; }
-  const d = DEFS[k]; if (!d || (d.hidden && !(k === 'hq' && campOpen()))) return null; const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(k, 208, 156);
-  return { k, name: d.name, pic: u ? `<img src="${u}" alt="">` : '', cost: costShort(bCost(d)), lock: buildLock(k).replace('Research: ', '').replace(/^Needs /, ''), have: bOf(k).length, attr: `data-b="${k}"`, b: true };
+  if (k === 'road') return { k, name: 'Road', get pic() { return pp('road', ic('road')); }, cost: '⚙ ' + Wd.ROAD_COST, lock: '', have: 0, attr: 'data-tool="road"' };
+  if (k === 'post') return { k, name: 'Guard Post', get pic() { return pp('post', ic('post')); }, cost: '⚙ ' + POST_COST, lock: '', have: gpList().length, max: postMax(), attr: 'data-tool="post"' };
+  if (k === 'outpost') return { k, name: OP_DEF.name, get pic() { return pp('outpost', ic('wall')); }, cost: costShort(bCost(OP_DEF)), lock: opLock(), have: opList().length, max: opMax(), attr: 'data-tool="outpost"' };
+  if (k.startsWith('trap:')) { const t = k.slice(5), td = TRAP_DEFS[t]; return { k, name: td.name, get pic() { return pp(k, td.icon); }, cost: costShort(bCost(td)), lock: trapOpen(td) ? '' : 'Level ' + trapLvl(td), have: 0, attr: `data-trap="${t}"` }; }
+  if (k.startsWith('wall:')) { const t = k.slice(5), wd = Wd.WALL_DEFS[t]; return { k, name: wd.name, get pic() { return pp(k, ic(t === 'gate' ? 'door' : t === 'metal' ? 'wall' : 'wood')); }, cost: costShort(bCost(wd)), lock: (wd.need || 1) > (S.lvl || 1) ? 'Level ' + wd.need : (wd.tier || 1) > hqTier() ? hqName(wd.tier) : S.rank < wd.rank ? 'Level ' + lvlOfRank(wd.rank) : '', have: 0, attr: `data-wall="${t}"` }; }
+  const d = DEFS[k]; if (!d || (d.hidden && !(k === 'hq' && campOpen()))) return null;
+  return { k, name: d.name, get pic() { const u = window.ZH3D && ZH3D.ready && ZH3D.bthumb && ZH3D.bthumb(k, 208, 156); return u ? `<img src="${u}" alt="">` : ''; }, cost: costShort(bCost(d)), lock: buildLock(k).replace('Research: ', '').replace(/^Needs /, ''), have: bOf(k).length, attr: `data-b="${k}"`, b: true };
 }
 function bSuggest() {   /* up to six: the building the current goal names (ringed), then open buildings the town has none of */
   const o = currentObjective(), all = BFOLD.flatMap((f) => f[2]).map(bItem).filter((x) => x && x.b && !x.lock), txt = o ? (o.desc || '') + ' ' + (o.name || '') : '';
@@ -227,6 +227,9 @@ function refreshNow() {   // keep the open survivor's "Now" card live
   el.outerHTML = h; wireSI($('uNow')); const nd = unitNow(u), dd = $('uDest'), pp = $('uPost'); if (dd && nd.destB) dd.onclick = () => showBuildingInfo(nd.destB); if (pp) pp.onclick = () => showBuildingInfo(u.post);
 }
 function traitCard(u) { const t = TRAITS[u.trait], vn = voiceName(u); return (`<div class="card traitCard"><b>Age ${ageOf(u)}</b>${vn ? ` · ${vn} voice` : ''}${persLine(u) ? `<div class="sm">${esc(persLine(u))} ${habitIcons(u)}</div>` : ''}</div>`) + (t ? `<div class="card traitCard"><b>${t.icon} ${t.name}</b><div class="sm">✔ ${traitGood(u)}</div><div class="sm">✖ ${t.bad}</div></div>` : ''); }
+/* 25 Dec (new-player playtest: "Needs help: Lena, Hurt", and her page had nothing to press): a hurt person's page offers the medkit, as the Take command bar does (cmdMed) */
+const unitHurt = (u) => u.hp > 0 && u.hp < u.max * .5 && !['down', 'hospital', 'away'].includes(u.mode);
+function unitMed(u) { if (!unitHurt(u) || medkits() < 1) return false; const add = Math.round(u.max * .5); S.meds--; u.hp = Math.min(u.max, u.hp + add); floats.push({ w: { ...u.w }, t: '+' + add, col: '#7be08a', a: 60 }); say(`${u.name} used a medkit.`, true); saveGame(); ui(); return true; }
 function unitPanel(u) {   /* 3D.134 owner: the panel was a wall of cards. Now: who they are and what they are doing, then the tabs right under it
      (Status, Gear, Job, About). The class path moved into Job (short) and the full list of everybody's job is under More > Jobs. */
   const keepBack = phoneOn() && selected && selected.kind === 'unit' && selected.ref === u && $('infoPanel').classList.contains('show') && panelBack ? [panelBack, $('pBack').dataset.t] : null;   /* 3D.340: a switch or a gear change redraws the page: the back link stays */
@@ -234,10 +237,10 @@ function unitPanel(u) {   /* 3D.134 owner: the panel was a wall of cards. Now: w
   if (phoneOn()) {   /* 3D.340 (owner, 23 Nov, W249: "how to make it more like iPhone?", then "yes that is a good direction"): a poster header: the person's colour edge to edge,
        the half-body picture standing in it, the name large over it; the back link and the close button float over it (css/phone.css); the parts and lists come from unitExtra */
     const c = PPL_COL[(u.id || 0) % PPL_COL.length], pic = OPTS.pics !== false && window.ZH3D && ZH3D.snap && ZH3D.snap(u, { key: 'kneesup', W: 208, H: 256, half: .54, dy: .67 });
-    $('ib').innerHTML = `<div class="phPoster" style="--c:${c}">${pic ? `<img src="${pic}" alt="">` : `<b>${esc((u.name || '?')[0].toUpperCase())}</b>`}<div class="phPn"><h2>${esc(fullName(u))}${u.immune ? ' 🧬' : ''}${u.resident ? ' 🏠' : ''}${u.partner ? ' 💑' : ''}</h2><small>${esc(u.job)} · Level ${u.l}${u.spec && SPECS[u.spec] ? ' · ' + SPECS[u.spec].name : ''}</small>${persLine(u) ? `<div class="phPersL">${esc(persLine(u))} <span>${habitIcons(u)}</span></div>` : ''}</div></div>`
-      + (u.mode === 'down' ? `<div class="phDown"><b>Bleeding out: ${Math.ceil((u.bleed ?? 0) / 60)} s left</b><button class="act go" id="bandage">Bandage +60 s (${(S.cloth || 0) >= 1 ? '🧵 1' : '⚙ ' + BANDAGE_COST * 2})</button></div>` : '');
+    $('ib').innerHTML = `<div class="phPoster" style="--c:${c}">${pic ? `<img src="${pic}" alt="">` : `<b>${esc((u.name || '?')[0].toUpperCase())}</b>`}<div class="phPn"><h2>${esc(fullName(u))}${u.immune ? ' 🧬' : ''}${u.resident ? ' 🏠' : ''}${u.partner ? ' 💑' : ''}</h2><small>${esc(u.job)} · Level ${u.l}${abilStar(u)}${u.spec && SPECS[u.spec] ? ' · ' + SPECS[u.spec].name : ''}</small>${persLine(u) ? `<div class="phPersL">${esc(persLine(u))} <span>${habitIcons(u)}</span></div>` : ''}</div></div>`
+      + (u.mode === 'down' ? `<div class="phDown"><b>Bleeding out: ${Math.ceil((u.bleed ?? 0) / 60)} s left</b><button class="act go" id="bandage">Bandage +60 s (${(S.cloth || 0) >= 1 ? '🧵 1' : '⚙ ' + BANDAGE_COST * 2})</button></div>` : unitHurt(u) ? `<div class="phDown"><b>Hurt: ${Math.round(u.hp)} of ${u.max}</b>${medkits() >= 1 ? `<button class="act go" id="uMed">Medkit +${Math.round(u.max * .5)} (✚ ${medkits()})</button>` : '<span class="sm">No medkit. A Medical Tent heals.</span>'}</div>` : '');
     showPanel(u.name.toUpperCase()); $('infoPanel').classList.add('phPerson'); $('ib').onscroll = () => $('infoPanel').classList.toggle('scr', $('ib').scrollTop > 150); if (keepBack) { panelBack = keepBack[0]; $('pBack').style.display = 'block'; $('pBack').dataset.t = keepBack[1]; }
-    const bd = $('bandage'); if (bd) bd.onclick = () => { if (useBandage(u)) unitPanel(u); }; unitExtra(u); return;
+    const bd = $('bandage'); if (bd) bd.onclick = () => { if (useBandage(u)) unitPanel(u); }; { const md = $('uMed'); if (md) md.onclick = () => { if (unitMed(u)) unitPanel(u); }; } unitExtra(u); return;
   }
   $('ib').innerHTML = `<div class="card row">${portrait(u)}<div class="sp"><div style="font-size:24px;line-height:22px">${esc(fullName(u))} ${u.immune ? '🧬' : ''}${u.resident ? '🏠' : ''}${u.partner ? '💑' : ''}</div><div class="sm">${u.job} · Lv.${u.l}${u.spec && SPECS[u.spec] ? ' · ' + SPECS[u.spec].name : ''}</div>
     <div class="row"><span class="sm">HP</span><div class="sp">${meter(u.hp / u.max * 100, 'hp')}</div><span class="sm">${Math.ceil(u.hp)}/${u.max}</span></div></div></div>
@@ -265,10 +268,10 @@ const hasSpec = (q, k) => !!(q && q.spec && SPECS[q.spec] && SPECS[q.spec].k ===
 const townHyb = (k) => S.sv.some((q) => q.hp > 0 && q.hyb === k);
 const clsL = (q, j) => ((q.cls && q.cls[j]) || (q.job === j ? { l: q.l } : { l: 0 })).l || 0;
 function specWhy(q) { const sp = SPECS[q.job]; if (!sp) return 'No specialist for this profession'; if (q.spec) return ''; if ((S.lvl || 1) < 4) return 'Needs Haven level 4'; if (clsL(q, q.job) < 5) return `Needs ${q.job} level 5 (now ${clsL(q, q.job)})`; if (specsUsed() >= specSlots()) return `All ${specSlots()} specialist slots are taken`; if (!canPay(SPEC_COST)) return 'Needs ' + missText(SPEC_COST); return ''; }
-function promoteSpec(q) { if (specWhy(q)) return false; payCost(SPEC_COST); q.spec = q.job; SFX('rankup'); renownGain(4, 'Specialist'); banner(`${SPECS[q.job].icon} ${q.name.toUpperCase()} IS NOW A ${SPECS[q.job].name.toUpperCase()}`); saveGame(); return true; }
+function promoteSpec(q) { if (specWhy(q)) return false; payCost(SPEC_COST); q.spec = q.job; SFX('rankup'); deed('spec'); renownGain(4, 'Specialist'); banner(`${SPECS[q.job].icon} ${q.name.toUpperCase()} IS NOW A ${SPECS[q.job].name.toUpperCase()}`); saveGame(); return true; }
 function hybOptions(q) { return HYBRIDS.filter((h) => [h.a, h.b].includes(q.job) || (clsL(q, h.a) >= 1 && clsL(q, h.b) >= 1)); }
 function hybWhy(q, h) { if (q.hyb) return 'Already a hybrid'; if ((S.lvl || 1) < 9) return 'Needs Haven level 9'; if (clsL(q, h.a) < 10 || clsL(q, h.b) < 10) return `Needs level 10 as ${h.a} (${clsL(q, h.a)}) and ${h.b} (${clsL(q, h.b)})`; if (hybsUsed() >= hybSlots()) return `All ${hybSlots()} hybrid slots are taken`; if (S.sv.filter((o) => o.hyb === h.k).length >= 2) return 'Two of these already'; if (!canPay(HYB_COST)) return 'Needs ' + missText(HYB_COST); return ''; }
-function promoteHyb(q, k) { const h = HYBRIDS.find((x) => x.k === k); if (!h || hybWhy(q, h)) return false; payCost(HYB_COST); q.hyb = k; SFX('rankup'); renownGain(8, 'Hybrid'); banner(`${h.icon} ${q.name.toUpperCase()} BECOMES A ${h.name.toUpperCase()}`); saveGame(); return true; }
+function promoteHyb(q, k) { const h = HYBRIDS.find((x) => x.k === k); if (!h || hybWhy(q, h)) return false; payCost(HYB_COST); q.hyb = k; SFX('rankup'); deed('hyb'); renownGain(8, 'Hybrid'); banner(`${h.icon} ${q.name.toUpperCase()} BECOMES A ${h.name.toUpperCase()}`); saveGame(); return true; }
 function classHtml(u) {   /* profession level → Specialist → Hybrid, as three chips; a button only when a promotion is open */
   const sp = SPECS[u.job], c = clsL(u, u.job), sw = specWhy(u), hy = hybOptions(u).filter((h) => !hybWhy(u, h)).slice(0, 3), hb = u.hyb && HYBRIDS.find((h) => h.k === u.hyb);
   const step = (on, t) => `<span style="padding:2px 7px;border-radius:9px;background:${on ? 'var(--gold)' : 'rgba(255,255,255,.12)'};color:${on ? '#1b1206' : 'inherit'}">${t}</span>`;
@@ -318,7 +321,8 @@ function phUnitBody(u, picking, gearPick, busy) {
     return sec('Needs') + grp(bar('heart', 'Health', u.hp / u.max * 100, '#ff5b6b', Math.ceil(u.hp) + '/' + u.max) + bar('food', 'Food', 100 - hu, '#f0a24a', hu >= 100 ? 'Starving' : hu >= 75 ? 'Very hungry' : hu >= 50 ? 'Getting hungry' : 'Fed') + bar('water', 'Water', 100 - th, '#5db4ff', th >= 100 ? 'Dying of thirst' : th >= 75 ? 'Very thirsty' : th >= 50 ? 'Thirsty' : 'Fine') + bar('bed', 'Rest', 100 - fa, '#7fd6a8', fa >= 75 ? 'Exhausted' : fa >= 50 ? 'Tired' : 'Rested') + bar('happy', 'Mood', sa, '#b79bff', sa < 25 ? 'Unhappy' : sa < 50 ? 'Low' : sa < 75 ? 'Content' : 'Happy'))
       + note(esc(moodLine(u))) + '<div id="phNow">' + careLine(u) + `<div class="flWrap">${flLine(u)}</div>`
       + sec('Today') + grp(row('Now', esc(PRIO[n.prio][0] + (doing ? ' · ' + doing : ''))) + (n.dest ? row('Going to', esc(n.dest), n.destB ? 'uDest' : '') : '') + row('Works at', post ? esc('the ' + DEFS[post.type].name) + (onShift(u) ? ' · on shift' : '') : 'No workplace', post ? 'uPost' : '') + row('Lives in', home ? esc('the ' + DEFS[home.type].name) : 'No home of their own')) + '</div>'
-      + sec('Orders') + grp(`<div class="phR gTog"><span class="k on">Gather when free</span><span class="v"></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}" aria-label="Gather when free"><i></i></button></div>`);
+      + sec('Orders') + grp(`<div class="phR gTog"><span class="k on">Gather when free</span><span class="v"></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}" aria-label="Gather when free"><i></i></button></div>`)
+      + (stayAsk(u) ? '<button class="act go phWide" id="uStay">Let them stay for good</button>' : '');
   }
   if (uTab === 'gear') {
     if (gearPick) {
@@ -340,6 +344,7 @@ function phUnitBody(u, picking, gearPick, busy) {
   const sk = (u.skills || []).map((k) => tall('', SKILLS[k].name, esc(SKILLS[k].desc))).join(''), xp = u.l >= LEVEL_CAP ? 100 : u.mastery / xpNeed(u) * 100, other = CLASS_LIST.filter((j) => u.cls[j] && j !== u.job);
   return sec('Job') + grp(`<div class="phR"${busy ? '' : ' id="chgJob" role="button"'}><span class="k">Job</span><span class="v">${esc(u.job)}${busy ? ' · can\'t change while hurt' : ''}</span>${busy ? '' : ch}</div>`
       + `<div class="phR phBar"><b class="w">Level ${u.l}${u.l >= LEVEL_CAP ? ' (max)' : ''}</b><span class="phBarT"><i style="width:${Math.round(xp)}%;background:#e6d36a"></i></span></div>`) + note(esc(nextSkillText(u, u.job)))
+    + (ABIL_TXT[u.job] ? sec('Ability') + grp(tall('', ABIL_TXT[u.job].name + (abilStar(u) || ''), esc(abilRank(u) ? ABIL_TXT[u.job].d(abilRank(u) - 1) : `At job level ${ABIL_LV}`))) : '')
     + sec('Path') + classHtml(u)
     + sec('Skills') + (sk ? grp(sk) : note('No skills yet: reach level 3 in any job.'))
     + (other.length ? sec('Other jobs') + grp(other.map((j) => row(j, 'Level ' + u.cls[j].l)).join('')) : '');
@@ -354,7 +359,7 @@ function unitExtra(u, picking = false, gearPick = null, tab = null) {
   const ph = phoneOn();
   if (ph) body = phUnitBody(u, picking, gearPick, busy);
   else
-  if (uTab === 'stats') body = statsHtml(u) + nowCard(u) + `<div class="card row gTog"><span class="sp"><b>${window.ZHIcons ? ZHIcons.svg('wood', 20) : '🪵'} Gather</b><div class="sm">${chopOn(u) ? 'Chops and gathers when free' : 'Never gathers'}</div></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}"><i></i></button></div>`;
+  if (uTab === 'stats') body = statsHtml(u) + nowCard(u) + `<div class="card row gTog"><span class="sp"><b>${window.ZHIcons ? ZHIcons.svg('wood', 20) : '🪵'} Gather</b><div class="sm">${chopOn(u) ? 'Chops and gathers when free' : 'Never gathers'}</div></span><button class="tgl${chopOn(u) ? ' on' : ''}" id="uChop" aria-pressed="${chopOn(u)}"><i></i></button></div>` + (stayAsk(u) ? '<button class="act go" id="uStay">Let them stay for good</button>' : '');
   else if (uTab === 'about') body = traitCard(u) + bondsHtml(u);
   else if (uTab === 'gear') {
     body = gearHtml(u, gearPick);
@@ -368,6 +373,7 @@ function unitExtra(u, picking = false, gearPick = null, tab = null) {
   box.innerHTML = (ph ? `<div class="phActs">${[['stats', 'Status'], ['gear', 'Gear'], ['skills', 'Job'], ['about', 'About']].map(([k, t]) => `<button data-tab="${k}" class="${k === uTab ? 'on' : ''}">${phG(k)}<span>${t}</span></button>`).join('')}</div>` : tabBar([['stats', 'Status'], ['gear', 'Gear'], ['skills', 'Job'], ['about', 'About']], uTab)) + body;
   const old = $('unitExtra'); if (old) old.remove(); $('ib').appendChild(box); wireSI(box); wireSI($('ib'));
   { const us = $('uSpec'); if (us) us.onclick = () => { if (promoteSpec(u)) unitPanel(u); }; box.querySelectorAll('[data-hyb]').forEach((b) => { b.onclick = () => { if (promoteHyb(u, b.dataset.hyb)) unitPanel(u); }; }); const uj = $('uJobs'); if (uj) uj.onclick = () => showJobs(() => unitPanel(u));
+    const st = $('uStay'); if (st) st.onclick = () => { residentYes(u); saveGame(); unitPanel(u); };
     const cb = $('uChop'); if (cb) cb.onclick = () => { u.chop = !chopOn(u); if (!u.chop && (u.purpose === 'gath-out' || u.mode === 'gather')) { u.gatherAt = null; enterFree(u, 10); } saveGame(); unitPanel(u); }; const nd = unitNow(u), dd = $('uDest'), pp = $('uPost'); if (dd && nd.destB) dd.onclick = () => showBuildingInfo(nd.destB); if (pp) pp.onclick = () => showBuildingInfo(u.post); }
   box.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => unitExtra(u, false, null, b.dataset.tab); });
   const cj = $('chgJob'); if (cj && !busy) cj.onclick = () => unitExtra(u, true);
@@ -411,7 +417,7 @@ function showPeoplePhone() {
   endBuildMode(true); closeP(); const all = S.sv.slice(), find = all.length >= PPL_FIND; if (PF.f === 'hurt' || !find) PF.f = 'all'; if (!find) PF.q = '';
   const ord = PPL_GROUPS.map((g) => g[0]), nF = all.filter(isFighter).length, L = all.filter((q) => PF.f === 'all' || (PF.f === 'fight') === isFighter(q)).sort((a, b) => ord.indexOf(pplGroup(a)) - ord.indexOf(pplGroup(b)) || (b.l || 1) - (a.l || 1) || a.name.localeCompare(b.name));
   const row = (s) => { const hp = Math.max(0, Math.min(1, s.hp / s.max)), dn = s.mode === 'down', bad = pplGroup(s) === 'help';
-    return `<div class="phRow" data-sv="${s.id}" data-n="${esc(fullName(s).toLowerCase())}"><span class="pjW">${pplFace(s)}<i class="pjB">${window.ZHIcons ? ZHIcons.svg(JOB_BADGE[s.job] || 'person', 15) : ''}</i></span><div class="phTx"><b>${esc(s.name)}</b>${dn ? `<small class="low">${pplWord(s)}</small>` : ''}</div>`
+    return `<div class="phRow" data-sv="${s.id}" data-n="${esc(fullName(s).toLowerCase())}"><span class="pjW">${pplFace(s)}<i class="pjB">${window.ZHIcons ? ZHIcons.svg(JOB_BADGE[s.job] || 'person', 15) : ''}</i></span><div class="phTx"><b>${esc(s.name)}${abilStar(s)}</b>${dn ? `<small class="low">${pplWord(s)}</small>` : ''}</div>`
       + (dn ? '<button class="act go phMini" data-dn="rescue">Rescue</button><button class="act phMini" data-dn="bandage">Bandage</button>' : `<span class="pjS${bad ? ' low' : ''}">${pplWord(s)}</span><span class="phHp${hp < .35 ? ' low' : hp < .7 ? ' mid' : ''}"><i style="width:${Math.round(hp * 100)}%"></i></span>`) + '</div>'; };
   /* 3D.378 (W249): slide a row to the left for quick actions, like the phone's mail list: Find (show them on the map), Job */
   const sw = (s) => `<div class="phSw" data-swid="${s.id}"><div class="phSwT">${row(s)}<div class="phSwA">${[['find', 'Find', 'blue'], ['job', 'Job', 'grey']].map(([k, t, c]) => `<button class="phSwB ${c}" data-swa="${k}">${t}</button>`).join('')}</div></div></div>`;
@@ -554,7 +560,7 @@ function perimText() {
 function expandInfo() { const t = (S.terr || 0) + 1, n = Wd.TERRITORY[t]; return n ? { n, hqOk: t <= hqTier(), ok: t <= hqTier() && S.ren >= n.ren && canPay(bCost(n)) } : null; }
 function expandTerritory() {   /* V2.13: more land to build on, more zombies to hold off */
   const e = expandInfo(); if (!e || !e.ok) return false; payCost(bCost(e.n)); S.terr = (S.terr || 0) + 1; Wd.setTerritory(S.terr); Wd.bump(world); landGrewNote();   /* 3D.100: traps inside the new walls stay (they go anywhere now) */
-  banner('🗺 TERRITORY EXPANDED'); say(`The Haven claimed more land (tier ${S.terr}). More zombies will come, from more directions.`, true); renownGain(3, 'Territory expanded'); saveGame(); ui(); return true;
+  banner('🗺 TERRITORY EXPANDED'); say(`The Haven claimed more land (tier ${S.terr}). More zombies will come, from more directions.`, true); lqDue = true; renownGain(3, 'Territory expanded'); saveGame(); ui(); return true;
 }
 /* 3D.342 (owner, 23 Nov, W249: the five menu targets, "Yes for the same pattern", "next"): Town in the phone look opened on the town's four bars, Food, Water, Beds, Walls (owner: "no ring, use bar"), each with a few words, then what would
    fill them as rows that open the right building; everything else is grouped lists. Same ids as the old panel, so showTown wires both. */
@@ -587,7 +593,7 @@ function townPhoneHtml(st) {
     const F = S.sv.filter((q) => isFighter(q) && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode)).length, ex = Object.keys(EX_DEFS).reduce((a, k) => a + ((S.ex || {})[k] || 0), 0), c = S.crisis, C = c && CRISES[c.k];
     h += (C ? tpGrp(`<div class="phR crisis"><span class="em">${C.icon}</span><span class="k">${esc(C.name)}</span><span class="v bad">Now</span></div><div class="phR cdesc">${esc(C.desc)}</div>` + (C.act ? `<div class="phR"><button class="act go phWide in" id="crisisAct">${esc(C.actLabel)}</button></div>` : '')) : '')
       + `<div class="tpG">${wallTile()}${tpTile('fighters', 'person', 'Fighters', F, !F)}${tpTile('ammo', 'ammo', 'Ammo', Math.floor(S.ammo || 0), (S.ammo || 0) < 1)}${tpTile('ex', 'bomb', 'Explosives', ex)}</div>`
-      + tpGrp(tpGo('tFight', 'fight', 'Fight settings') + tpGo('shPrac', 'target', 'Practice'));
+      + tpGrp((S.nem ? tpGo('tNem', 'horde', esc(S.nem.nm), 'Back on day ' + S.nextBoss) : '') + tpGo('tFight', 'fight', 'Fight settings') + tpGo('shPrac', 'target', 'Practice'));
   } else if (tTab === 'fight') {
     h += tpGrp(`<div class="phR"><span class="k">Fall back at</span><input class="sp" type="range" id="retreatR" min="15" max="60" step="5" value="${S.retreat}" aria-label="Fighters fall back at this much health"><span id="retreatV">${S.retreat}%</span></div>`
         + `<div class="phR gTog"><span class="k">Throw explosives</span><span class="v"></span><button class="tgl${S.exAuto === false ? '' : ' on'}" id="tExAuto" aria-pressed="${S.exAuto !== false}" aria-label="Auto-throw"><i></i></button></div>`)
@@ -601,21 +607,26 @@ function townPhoneHtml(st) {
     const pets = S.sv.filter((q) => q.pet), B = S.banners || [];
     h += tpGrp(tpRow('People', `${popText()}`) + tpRow('Residents', residents()) + tpRow('Couples', S.sv.filter((q) => q.partner).length / 2 | 0) + tpRow('Children', (S.kids || []).length))
       + (pets.length || (S.pets || []).length ? sec('Pets') + tpGrp(pets.map((q) => tpRow(esc(q.pet.name), 'with ' + esc(q.name))).join('') + ((S.pets || []).length ? tpRow('Waiting for someone', S.pets.length) : '')) : '')
-      + sec('The Haven') + tpGrp(tpRow('Weekly review', S.lastReview ? `Week ${S.lastReview.week}: ${S.lastReview.grade}` : 'Day 8') + (S.titles || []).map((t) => tpRow('Title', esc(t))).join('') + (B.length ? tpRow('Banners', B.map((b) => (BANNER_ROUTES[b.route] || {}).icon || '🚩').join('')) : '') + (S.medals ? tpRow('Crisis medals', S.medals) : ''))
+      + sec('The Haven') + tpGrp(tpRow('Weekly review', S.lastReview ? `Week ${S.lastReview.week}: ${S.lastReview.grade}` : 'Day 8') + ((t) => (t ? tpRow('Title', esc(t)) : ''))((S.lastReview && S.lastReview.title) || (S.titles || []).slice(-1)[0]) + (B.length ? tpRow('Banners', B.map((b) => (BANNER_ROUTES[b.route] || {}).icon || '🚩').join('')) : '') + (S.medals ? tpRow('Crisis medals', S.medals) : ''))
       + (S.fallen.length ? sec('Memorial') + tpGrp(S.fallen.map((f) => tpRow(esc(f.name), `${f.job}, day ${f.day}`)).join('')) : '');
   } else {
     const L = S.lvl || 1, rc = rankConds(), left = rc ? rc.filter((r) => !r.ok).length : 0, b = townBars(st), unpaid = world.buildings.filter((x) => x.unpaid).length, n = S.sv.length, hl = Math.min(n, Math.max(0, unhoused().length - campCap()));
-    h += `<div class="phCard tpLv"><span><b>Level ${L}</b><small>${S.lvUp ? `Level ${S.lvUp.to} in ${lvLeftText()}` : !rc ? 'Highest level' : left ? `${left} goal${left === 1 ? '' : 's'} to level ${L + 1}` : `Ready for level ${L + 1}`}</small></span>${rc || S.lvUp ? `<button class="act${rc && !left && !S.lvUp ? ' go' : ''}" id="tUpg">${S.lvUp ? 'View' : 'Upgrade'}</button>` : ''}</div>`
+    h += `<div class="phCard tpLv"><span><b>Level ${L}</b><small>${!rc ? 'Highest level' : left ? `${lqSum().tot} of ${lqSum().bar} renown` : `Ready for level ${L + 1}`}</small></span>${rc ? `<button class="act${!left ? ' go' : ''}" id="tUpg">Upgrade</button>` : (S.lvGifts || []).length ? '<button class="act go" id="tUpg">Gift</button>' : ''}</div>`
       + `<div class="tpG">${tpTile('food', 'meal', 'Food', supplyWord('food', st.fDays, st.fNet), b.food.low, b.food.low ? 'farm' : '')}${tpTile('water', 'water', 'Water', supplyWord('water', st.wDays, st.wNet), b.water.low, b.water.low ? 'barrel' : '')}${tpTile('beds', 'bed', 'Beds', `${n - hl} of ${n}`, b.beds.low, b.beds.low ? 'tent' : '')}${wallTile()}</div>`
-      + tpGrp((unpaid ? tpGo('tUnpaid', 'parts', 'Not enough scrap', `${unpaid} at half speed`, true) : '') + (S.trader ? tpGo('tTrade', 'shop', 'Trader', S.trader.mode === 'leave' ? 'Leaving' : 'Until 19:00') : '') + tpGo('tDef', 'shield', 'Defense') + tpGo('tEvents', 'party', 'Events') + tpGo('tPol', 'flag', 'Policy', POLICIES[policy()].name));
+      + tpGrp((unpaid ? tpGo('tUnpaid', 'parts', 'Not enough scrap', `${unpaid} at half speed`, true) : '') + (S.trader ? tpGo('tTrade', 'shop', 'Trader', S.trader.mode === 'leave' ? 'Leaving' : 'Until 19:00') : '') + (repNeed().n ? tpGo('tRepAll', 'wrench', 'Repair all', S.repAll ? repWait() || 'Under way' : `${repNeed().n} damaged`, repNeed().a > 0) : '') + tpGo('tDef', 'shield', 'Defense') + tpGo('tEvents', 'party', 'Events') + tpGo('tPol', 'flag', 'Policy', POLICIES[policy()].name));
   }
   return h + '</div>';
+}
+function repAllCard() {   /* what is damaged, what it takes, one button (11b-trained.js) */
+  const N = repNeed(); if (!N.n) return showTown('overview'); const C = repCost();
+  $('ib').innerHTML = `<div class="phTown tp">${tpGrp([[N.a, 'Wrecks'], [N.b, 'Damaged buildings'], [N.c, 'Damaged walls']].filter((x) => x[0]).map((x) => tpRow(x[1], x[0])).join(''))}<div class="phSec">Cost</div>${tpGrp(Object.entries(C).map(([k, v]) => `<div class="phR"><span class="k">${RES_ICON[k] || ''} ${RES_NAME[k] || k}</span><span class="v${(S[k] || 0) < v ? ' low' : ''}">${Math.floor(S[k] || 0)} / ${v}</span></div>`).join(''))}<button class="act go phWide" id="repGo">${S.repAll ? repWait() || 'Under way' : 'Repair all'}</button>${S.repAll ? '<button class="act phWide" id="repStop">Stop repairs</button>' : ''}</div>`;
+  showPanel('Repair all', () => showTown('overview')); $('pBack').dataset.t = 'Town'; const g = $('repGo'); g.disabled = !!S.repAll; g.onclick = () => { repairAll(); showTown('overview'); }; { const x = $('repStop'); if (x) x.onclick = () => { S.repAll = 0; say('Only the usual repairs now.'); showTown('overview'); }; }
 }
 const TP_PAGE = { defense: ['Defense', 'overview', 'Town'], fight: ['Fight settings', 'defense', 'Defense'], policy: ['Policy', 'overview', 'Town'], records: ['Town records', null, 'People'] };
 function townPhoneWire() {   /* the title and the way back, and the taps the old Town panel does not have */
   const pg = TP_PAGE[tTab]; showPanel(pg ? pg[0] : 'Town', pg ? (pg[1] ? () => showTown(pg[1]) : showSurvivors) : null); if (pg) $('pBack').dataset.t = pg[2];
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
-  on('tDef', () => showTown('defense')); on('tFight', () => showTown('fight')); on('tPol', () => showTown('policy')); on('tEvents', () => showUpgrade('events')); on('tUnpaid', () => showResource('mat'));
+  on('tDef', () => showTown('defense')); on('tRepAll', repAllCard); on('tFight', () => showTown('fight')); on('tNem', () => showNem()); on('tPol', () => showTown('policy')); on('tEvents', () => showUpgrade('events')); on('tUnpaid', () => showResource('mat'));
   const T = { food: () => showResource('food'), water: () => showResource('water'), beds: () => buildDetail('tent', () => showTown('overview')), walls: () => { if (gapCount().n || shutIn()) showGaps(); else { say(outsideText() || 'The wall is closed.'); outsideGo(); } }, fighters: () => { PF.f = 'all'; showSurvivors(); }, ammo: () => showInventory(), ex: () => showTown('fight') };
   $('ib').querySelectorAll('[data-tile]').forEach((e) => { e.onclick = (ev) => { if (ev.target.closest('button')) return; const k = e.dataset.tile, f = e.querySelector('[data-fill]'); if (k === 'walls' && f) f.click(); else T[k](); }; });
 }
@@ -629,7 +640,7 @@ function showTown(tab) {
   else if (tTab === 'overview') {
     h += `<div class="card"><b>Town policy</b><div class="row" style="gap:4px;flex-wrap:wrap;margin:4px 0">${Object.entries(POLICIES).map(([k, q]) => `<button class="act${policy() === k ? ' go' : ''}" data-pol="${k}" style="flex:1 1 45%;margin:0;padding:6px 4px;font-size:17px">${q.icon} ${q.name}</button>`).join('')}</div><div class="sm">${POLICIES[policy()].desc}</div></div>`;
     h += `<div class="card"><div style="font-size:23px">Level ${S.lvl || 1} <span class="sm">· Era ${eraOf().n}: ${eraOf().name} · threat ☠${threatNow()}</span></div>`
-      + (S.lvUp ? `<div class="sm">🏗 Upgrading to level ${S.lvUp.to}: ${lvLeftText()} left</div><button class="act" id="tUpg">Upgrade progress</button>` : rankConds() ? `<div class="sm">Next level: ${rankConds().filter((r) => r.ok).length}/${rankConds().length} goals met</div><button class="act${S.rankReady ? ' go' : ''}" id="tUpg">🏡 Upgrade the Haven</button>` : '<div>Highest level reached.</div>') + '</div>'
+      + (rankConds() ? `<div class="sm">Level ${(S.lvl || 1) + 1}: ${lqSum().tot} of ${lqSum().bar} renown</div><button class="act${S.rankReady ? ' go' : ''}" id="tUpg">🏡 Upgrade the Haven</button>` : '<div>Highest level reached.</div>') + '</div>'
       + `<div class="card"><div class="kv"><div><span>🥕 Food</span><span style="color:${st.fNet < 0 ? 'var(--bad)' : 'var(--good)'}">${net(st.fNet)}/day</span></div><div><span class="sm">lasts</span><span>${S.food < 1 ? 'none left' : days(st.fDays)}</span></div>
          <div><span>💧 Water</span><span style="color:${st.wNet < 0 ? 'var(--bad)' : 'var(--good)'}">${net(st.wNet)}/day</span></div><div><span class="sm">lasts</span><span>${S.water < 1 ? 'none left' : days(st.wDays)}</span></div>
          <div><span>⚙ Upkeep</span><span>−${upkeepTotal().toFixed(1)}/day</span></div><div><span class="sm">storage cap</span><span>${supplyCap()}</span></div></div>
@@ -665,7 +676,7 @@ function showTown(tab) {
   const tt = $('tTrade'); if (tt) tt.onclick = showTrader;
   const tx = $('tExpand'); if (tx) tx.onclick = () => { if (expandTerritory()) showTown(); };
   { const ea = $('tExAuto'); if (ea) ea.onclick = () => { S.exAuto = S.exAuto === false; showTown(phoneOn() ? 'fight' : 'defense'); }; }
-  { const pr = $('shPrac'); if (pr) pr.onclick = () => showShPractice(() => showTown('defense')); const qc = $('quarClean'); if (qc) qc.onclick = () => { quarClean(); showTown('factions'); }; const pk = $('pkBuy'); if (pk) pk.onclick = () => { buyPickles(); showTown('defense'); }; { const st = $('stBuy'); if (st) st.onclick = () => { buySteel(); showTown('defense'); }; } $('ib').querySelectorAll('[data-raid]').forEach((b) => { b.onclick = () => { expSel.force = b.dataset.raid; expSel.ids = null; showExpedition(); }; }); }
+  { const pr = $('shPrac'); if (pr) pr.onclick = () => showShPractice(() => showTown('defense')); const qc = $('quarClean'); if (qc) qc.onclick = () => { quarClean(); showTown('factions'); }; askWire($('ib')); const pk = $('pkBuy'); if (pk) pk.onclick = () => { buyPickles(); showTown('defense'); }; { const st = $('stBuy'); if (st) st.onclick = () => { buySteel(); showTown('defense'); }; } $('ib').querySelectorAll('[data-raid]').forEach((b) => { b.onclick = () => { expSel.force = b.dataset.raid; expSel.ids = null; showExpedition(); }; }); }
   { const ca = $('crisisAct'); if (ca) ca.onclick = () => { const c = S.crisis; if (c && CRISES[c.k].act && CRISES[c.k].act()) showTown('defense'); }; }
   { const w = $('tDefHow'), hw = $('ib').querySelector('.phHow'); if (w && hw) w.onclick = () => { const o = hw.style.display === 'none'; hw.style.display = o ? '' : 'none'; if (o) hw.scrollIntoView({ block: 'nearest' }); }; }   /* 3D.371 */
   const tu = $('tUpg'); if (tu) tu.onclick = () => showUpgrade('rank');

@@ -4,7 +4,7 @@
 >
 > Owner, 19 Dec, 01:03 to 01:05 (voice): "One is okay." On 5 and 6: "What's the point of having the fire lit? ... It doesn't have any positive or negative effect. So why would the player be bother trying to keep it, you know, lit?" "Do the same for all the other options ... like Fallout ... they make you tap each of the rooms to collect the power or water or whatever, so that's constant."
 
-**Ideas 1 and 5 are live: 3D.614, version 445** (owner, 19 Dec: "Let's do it"; 22 Dec: "Start and make it go live"). Check `tools/qa/night_play_check.js`. The rest are ideas only. Every other idea now says what it actually does for the town. Numbers are first guesses for the Balance chat to tune.
+**Ideas 1 and 5 are live: 3D.614, version 445** (owner, 19 Dec: "Let's do it"; 22 Dec: "Start and make it go live"). Check `tools/qa/night_play_check.js`. **Ideas 8 and 9 are built, not live** (24 Dec, the longer game, step 1): they need a trained Engineer or Mechanic, and a trained Medic, at job level 5 (`src/game/11b-trained.js`). The rest are ideas only. Every other idea now says what it actually does for the town. Numbers are first guesses for the Balance chat to tune.
 
 ## The rule for every idea
 - Each tap has a real payoff: more stock, fewer people hurt, faster kills, or a new person or lead.

@@ -33,5 +33,9 @@ assert len(out) == 12 and all(len(t['p']) == 6 for t in out), [(t['n'], len(t['p
 out.append({'k': 'denny', 'n': 'Denny Marsh', 'p': [
     {'t': "Denny's name tag", 'w': 'his phone, at the gate', 'h': '<b>DENNY</b><br>Millbrook Elementary · Kitchen<br><br><i class="fpNote">Day 1, the camp road: Denny Marsh</i>', 'l': 3},
     {'t': "Denny's soup recipe", 'w': 'June, from Greenwater', 'h': '<b>School-kitchen soup, for 40</b> <i>(hand-copied, in pencil)</i><br>2 big onions<br>6 carrots, 6 potatoes<br>A cabbage, and whatever is green<br>Water to the line on the big pot<br>Salt at the end, not the start<br>Simmer till the kids come in<br><br>Pea faces optional. They eat more with them.<br>— D.M.', 'l': 5}]})
+# 24 Dec, the longer game, step 1: two papers the story hands over (14b-story-levels.js), from 22-STORY-TEXTS.md: "Army rations" and "Ben's loft".
+out.append({'k': 'deals', 'n': 'The contracts', 'p': [
+    {'t': "The army's contract", 'w': "a dead quartermaster's document case", 'h': '<b>One pack per soldier, per day. Term: ten years.</b>', 'l': 10},
+    {'t': 'A growing contract', 'w': "Ben's loft", 'h': "<b>A growing contract</b><br><i>(signed by Ben's uncle, with a note in the same hand)</i><br><br>Gone to Sunnyside to have it out with them. Back Friday.", 'l': 12}]})
 p = os.path.join(R, 'assets/story/papers.json'); json.dump(out, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
 print(p, os.path.getsize(p), 'bytes,', sum(len(t['p']) for t in out), 'papers')

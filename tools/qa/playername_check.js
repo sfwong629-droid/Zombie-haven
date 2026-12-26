@@ -20,9 +20,9 @@ const skipped = () => { try { localStorage.setItem('zombieHavenOpts', JSON.strin
     await p.click('#ptPick'); await p.waitForSelector('#meIn', { timeout: 10000 });
     ok(!(await p.$('#meNo')), 'no Skip on the name page');
     ok(await p.evaluate(() => { const B = document.getElementById('hlBox'); return B && B.dataset.pg === 'me' && /Your Name/.test(B.innerText) && !!document.getElementById('meLast'); }), 'a full setup page: Your Name, First and Last');
-    ok(await p.evaluate(() => document.getElementById('meOk').disabled), 'Continue waits for a first name');
-    await p.fill('#meLast', 'Hale'); await p.waitForTimeout(150); ok(await p.evaluate(() => document.getElementById('meOk').disabled), 'a last name alone is not enough');
-    await p.fill('#meIn', 'Robin'); await p.waitForTimeout(200); ok(await p.evaluate(() => !document.getElementById('meOk').disabled), 'a first name typed: Continue lights up');
+    await p.click('#meOk'); await p.waitForTimeout(200); ok(await p.evaluate(() => /Type a first name/.test(document.querySelector('.hlSub').textContent) && !!document.getElementById('meOk')), 'Continue with no name says what is missing');
+    await p.fill('#meLast', 'Hale'); await p.waitForTimeout(150); await p.click('#meOk'); await p.waitForTimeout(200); ok(await p.evaluate(() => !!document.getElementById('meOk')), 'a last name alone is not enough');
+    await p.fill('#meIn', 'Robin'); await p.waitForTimeout(200); ok(await p.evaluate(() => !document.getElementById('meOk').disabled), 'a first name typed: Continue is ready');
     await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.waitForTimeout(250); await Q.shot(p, path.join(out, `playername_ask_${n}.png`));
     const r = await p.evaluate(() => { const B = document.getElementById('meOk').getBoundingClientRect(), I = document.getElementById('meIn').getBoundingClientRect(), L = document.getElementById('meLast').getBoundingClientRect(); return { bh: B.height, ih: Math.min(I.height, L.height), inside: B.bottom <= innerHeight && I.top >= 0 && L.bottom <= B.top && B.right <= innerWidth }; });
     ok(r.bh >= 44 && r.ih >= 44 && r.inside, 'button and fields 44 px+ and on screen ' + JSON.stringify(r));
