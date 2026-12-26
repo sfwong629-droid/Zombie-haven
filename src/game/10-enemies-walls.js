@@ -292,7 +292,7 @@ function rai(z) {
     || (z.mode === 'rsneak' && RK(z).steal && !z.ftk && S.sv.find((q) => q.hp > 0 && isFighter(q) && !insideBuilding(q) && !['down', 'hospital'].includes(q.mode) && dist(q.w, z.w) < 2.4));   /* sneaking: steer clear of zombies and fighters */
   if (zz) { const dx = z.w.x - zz.w.x, dy = z.w.y - zz.w.y, l = Math.hypot(dx, dy) || 1; z.evadeTo = { x: z.w.x + dx / l * 1.8, y: z.w.y + dy / l * 1.8 }; z.evadeT = 40; z.path = null; return; }
   // fight survivors who come close (or defend the haul)
-  let foe = null, fd = z.mode === 'rsneak' && RK(z).steal ? (z.ftk ? 0 : 1.1) : 2.2; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s)) { const dd = dist(s.w, z.w); if (dd < fd) { fd = dd; foe = s; } }
+  let foe = null, fd = z.ftk && RK(z).steal && ['rsneak', 'rsteal'].includes(z.mode) ? 0 : z.mode === 'rsneak' && RK(z).steal ? 1.1 : 2.2; for (const s of S.sv) if (s.hp > 0 && !['down', 'hospital'].includes(s.mode) && !insideBuilding(s)) { const dd = dist(s.w, z.w); if (dd < fd) { fd = dd; foe = s; } }
   if (foe && z.mode !== 'rflee') { z.target = foe; z.mode = 'zchase'; z.path = null; return; }
   if (z.mode === 'rsneak') {
     z.sneakT = (z.sneakT || 0) + 1; if (z.sneakT > 4000) { z.mode = 'rflee'; z.path = null; return; }   /* gives up after ~4 game hours */
@@ -305,7 +305,7 @@ function rai(z) {
     if (z.stateTicks <= 0) { startFire(b, 40, 'A raider set it alight'); z.mode = 'rflee'; z.path = null; } return;
   }
   if (z.mode === 'rsteal') {
-    z.moving = false; if (z.stateTicks > 0) { z.stateTicks--; return; } z.stateTicks = z.ftk ? 40 : 70;   /* 24 Dec: nothing counted this down, so a Thief took one thing and stood there for good, and a Firebug never lit anything */
+    z.moving = false; if (z.stateTicks > 0) { z.stateTicks--; return; } z.stateTicks = z.ftk ? 90 : 70;   /* 24 Dec: nothing counted this down, so a Thief took one thing and stood there for good, and a Firebug never lit anything */
     const k = ['food', 'water', 'mat'].filter((q) => S[q] >= 1).sort(() => rnd() - .5)[0];
     const g = k ? Math.max(1, Math.min(z.ftk ? ftkGrab() : 1, Math.floor(S[k] * .08))) : 0; z.grabs = z.grabs || 0; if (k && z.grabs < (z.ftk ? 2 : 4)) { S[k] -= g; z.loot[k] += g; z.carried += g; z.grabs++; floats.push({ w: { ...z.w }, t: `−${g} ` + SHORT_ICON[k] + ' stolen', col: '#ff8a7a', a: 70 }); }
     if (!k || z.grabs >= (z.ftk ? 2 : 4)) { z.mode = 'rflee'; z.path = null; } return;

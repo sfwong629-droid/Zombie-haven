@@ -162,6 +162,7 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
   putP('banner', G.gx - 2, F1 - 1, 0); putP('banner', G.gx + 3, F1 - 1, 2);
   const inside = (d) => !!d.cells && !d.out;   /* what stands outside the walls blocks nobody */
   while (campCheck().length && H.deco.some(inside)) { const i = H.deco.map(inside).lastIndexOf(true), d = H.deco[i]; for (const [xx, yy, v] of d.cells) g[yy][xx] = v; H.deco.splice(i, 1); }   /* 3D.339 */
+  if (!H.deco.some((d) => d.k === 'ck_truck')) nearD('ck_truck', G.gx + 4, F1 + 3, 2, 1, { yaw: Math.PI + .12 }, 1, 14);   /* no room left inside: outside, by the gate */
   for (const d of H.deco) delete d.cells;
   if (!H.practice) for (const r of ((S.fac || {})[H.raid] || {}).ruins || []) { if (S.day - r.d >= 10) continue; const b = H.blds.find((q) => q.type === r.t && !q.dead); if (b) { b.dead = true; b.looted = true; b.hp = 0; b.wasRuin = true; } }   /* still in ruins from the last raid */
   /* the people: guards on posts and patrols, workers going about their jobs, the leader by the hall */
@@ -204,7 +205,7 @@ function campReach(H, fresh) { let n = 0; for (const b of H.blds) n += b.dead ? 
 function campDress(H, G, K) { const { nearD, flat, gnd, W, Ht } = K, x0 = G.x0, x1 = G.x1, y0 = G.y0, y1 = G.y1, gx = G.gx, sq = G.sq, r = H.raid, bOf = (t) => H.blds.find((b) => b.type === t), near = (b, dx, dy) => b ? [b.x + (dx || 0), b.y + (dy || 0)] : null;
   const CAR = ['#7a8fa3', '#a34a3a', '#d8d4c6', '#4a6a52', '#3d4a5c', '#c9a23a'];
   gnd(gx - 1, y1 + 1, 4, 44, 'asphalt');   /* the road to the gate */
-  nearD('ck_truck', gx + 3, y1 - 4, 2, 1, { yaw: Math.PI + .12 }, 0, 9);   /* their own truck, parked inside the gate (26 Dec) */
+  const park = () => nearD('ck_truck', gx + 3, y1 - 4, 2, 1, { yaw: Math.PI + .12 }, 0, 9); if (r !== 'hollow') park();   /* their own truck, parked inside the gate (26 Dec); the Hollow's after their first checkout, or a small market has no room for both */
   if (r === 'toll') {   /* 25 Dec (owner: "Rework they map even more to be it better asethetically"): the toll plaza is their throne room. The highway runs through it, the walls are shipping containers, buses and crushed cars (drawn by tollFence), and the ground is theirs: a fighting pit, the tribute heap, a row of bikes, caravans to live in */
     gnd(x0 + 1, y0 + 1, x1 - x0 - 1, y1 - y0 - 1, 'tarmac'); gnd(0, sq, W, 2, 'asphalt'); gnd(gx - 1, sq + 2, 4, y1 - sq - 1, 'asphalt'); flat('road', W / 2 - .5, sq + .5, { len: W + 16, w: 2, nokerb: 1 });
     if (G.east) { nearD('tollbooth', x1 + 2, sq - 1, 2, 1, { arm: 1 }, 1, 0); nearD('tollbooth', x1 + 2, sq + 2, 2, 1, { arm: -1 }, 1, 0); flat('tollroof', x1 + 2.5, sq + .5, { lanes: 4 }); flat('gantry', x1 + 4.6, sq + .5, { lanes: 4 }); }
@@ -245,7 +246,7 @@ function campDress(H, G, K) { const { nearD, flat, gnd, W, Ht } = K, x0 = G.x0, 
     let ci = 0; for (let x = x0 + 1; x <= x1 - 1; x++) { if (x >= gx - 2 && x <= gx + 3) continue; flat('bayline', x - .5, y1 + 2.5, {}); if ((x * 7 + 3) % 5 < 2) nearD('car', x, y1 + 2, 1, 2, { r: 1, col: CAR[ci++ % 6], wreck: ci % 3 === 0 ? 1 : 0 }, 1, 0); else if ((x * 7 + 3) % 5 === 3) nearD('trolleys', x, y1 + 2, 1, 1, { n: 3, r: 1 }, 1, 0); }
     nearD('trolleybay', gx - 4, y1 + 2, 1, 2, { r: 1 }, 1, 1);
     nearD('hw_altar', gx - 5, sq - 3, 2, 2, {}, 0, 4) || nearD('hw_altar', gx + 4, sq + 3, 2, 2, {}, 0, 12); nearD('hw_pews', gx - 5, sq + 2, 2, 2, {}, 0, 5); nearD('hw_freezer', gx + 5, y0 + 2, 2, 1, {}, 0, 5); nearD('hw_freezer', gx - 6, y0 + 2, 2, 1, {}, 0, 5); flat('hw_ring', gx + .5, sq + 3.6, {});
-    for (const dx of [-3, -5, -7]) nearD('checkout', gx + dx, y1 - 2, 1, 1, { r: 1 }, 0, 3); for (const dx of [4, 6, 8]) nearD('checkout', gx + dx, y1 - 2, 1, 1, { r: 1 }, 0, 3);
+    for (const dx of [-3, 0, -5, -7, 4, 6, 8]) { if (dx) nearD('checkout', gx + dx, y1 - 2, 1, 1, { r: 1 }, 0, 3); else park(); }
     nearD('trolleys', gx - 2, y1 - 3, 1, 1, { n: 4 }, 0, 2); nearD('trolleys', gx + 3, sq + 2, 1, 1, { n: 2, r: 1 }, 0, 2);
     const st = bOf('storage'); if (st) { nearD('canstack', st.x + 1, st.y, 1, 1, { h: 3 }, 0, 3); nearD('pallet', st.x - 1, st.y, 1, 1, { tarp: 1 }, 0, 3); }
     gnd(gx + 2, y0 - 4, 6, 3, 'asphalt'); nearD('lorry', gx + 3, y0 - 3, 2, 1, { col: '#3f7a4a' }, 1, 2); nearD('pallet', gx + 6, y0 - 3, 1, 1, {}, 1, 2); nearD('canstack', gx + 7, y0 - 3, 1, 1, { h: 2 }, 1, 2);
