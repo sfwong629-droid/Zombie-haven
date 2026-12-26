@@ -12191,8 +12191,8 @@ function shThrow(at) { const H = S.sh, k = ['grenade', 'pipebomb', 'molotov'].fi
   const thr = H.units.filter((s) => s.hp > 0 && (!H.sel.length || H.sel.includes(s.id))).sort((a, b) => dist(a.w, at) - dist(b.w, at))[0]; if (!thr || dist(thr.w, at) > 6) { say('Too far: get someone within 6 tiles.'); return false; }
   const E = EX_DEFS[k || 'pipebomb']; if (!H.practice) S.ex[k]--; let n = 0;
   if (!H.camp) shThaw(H, at, E.r); for (const z of shLiveZs()) { const d = dist(z.w, at); if (d > E.r || z.frozen) continue; const kk = Math.round(E.dmg * (d < E.r * .5 ? 1 : .6) * (z.boss ? .5 : 1)); z.hp -= kk; z.hitT = 12; if (z.boss) z.stuckT = H.t + 120; if (E.burn) z.burnT = 180; if (z.mode === 'sleep') z.mode = 'idle'; shFx(z.w, '-' + kk, '#ffb060'); n++; if (z.hp <= 0) H.kills++; }
-  if (H.camp) for (const f of Object.values(H.fence || {})) if (!f.dead && dist(f.w, at) < E.r) { const kk = Math.round(E.dmg * 1.5); f.hp -= kk; f.hitT = 12; if (f.hp <= 0) campFall(f); if (!H.alarm && H.zs.some((q) => q.hp > 0 && !q.worker && dist(q.w, at) < 10)) campAlarm(at, 'The blast was heard'); }
-  if (H.camp) for (const b of H.blds) if (!b.dead && campDist({ w: at }, b) < E.r) { const kk = Math.round(E.dmg * 1.5); b.hp -= kk; b.hitT = 12; shFx(b.w, '-' + kk, '#ffb060'); if (b.hp <= 0) campFall(b); campAlarm(at, 'The blast woke the camp'); }
+  if (H.camp && !H.defend) for (const f of Object.values(H.fence || {})) if (!f.dead && dist(f.w, at) < E.r) { const kk = Math.round(E.dmg * 1.5); f.hp -= kk; f.hitT = 12; if (f.hp <= 0) campFall(f); if (!H.alarm && H.zs.some((q) => q.hp > 0 && !q.worker && dist(q.w, at) < 10)) campAlarm(at, 'The blast was heard'); }
+  if (H.camp && !H.defend) for (const b of H.blds) if (!b.dead && campDist({ w: at }, b) < E.r) { const kk = Math.round(E.dmg * 1.5); b.hp -= kk; b.hitT = 12; shFx(b.w, '-' + kk, '#ffb060'); if (b.hp <= 0) campFall(b); campAlarm(at, 'The blast woke the camp'); }
   H.doors.forEach((d, i) => { if (d.sealed) { if (dist(shDoorW(i), at) < E.r) shFx(shDoorW(i), '🔐 It holds', '#ffe9b8'); return; } if (!d.broken && dist(shDoorW(i), at) < E.r) { shDoorOpen(d, 'break'); shFx(shDoorW(i), 'Door blown open!', '#ffb060'); } });
   for (const s of H.units) if (s.hp > 0 && dist(s.w, at) < E.r * .8) { const kk = Math.round(E.dmg * .25); s.hp = Math.max(0, s.hp - kk); shFx(s.w, '-' + kk, '#ff6e62'); }
   (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r: E.r, burn: !!E.burn, t: performance.now() }); SFX('hit'); H.throwMode = false; shPanel(); return true; }
@@ -13617,7 +13617,7 @@ function campUnitAI(s, zs, live) {
   if (s.shPost) return shHoldAI(s, zs, reach);   /* 25 Dec: sent to hold a spot */
   if (s.order && s.order.hp <= 0) s.order = null;
   const st = s.stance || 'attack', hurt = s.hp < s.max * .3;
-  if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.exit, .026, 'u'); return; }
+  if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.safe || H.exit, .026, 'u'); return; }
   let t = s.order && !s.order.bld ? s.order : null; if (!t && !s.order && H.focus && H.alarm) t = shBossUp(H);
   if (!t) { let bd = st === 'hold' ? reach + .2 : w.ranged ? Math.max(reach, 3) : 3.2; for (const z of zs) { const d0 = dist(s.w, z.w); if (!campFair(H, z, d0)) continue;   /* 3D.130 while the camp has not seen them the squad holds its fire (the riflemen used to open up on the gate guards at once, so no raid was ever quiet); it still defends itself at arm's length and attacks whoever you point at */ if (d0 < bd) { bd = d0; t = z; } } }
   if (!t && s.order && s.order.bld) t = s.order;
@@ -13719,7 +13719,7 @@ function showShPractice(back) {
    Rules: it never rings while the player is away, about once in six real days, never on a boss day or the day before; nobody dies on it; the size of the herd
    follows the town's level, never the day count.
    S.fcall = { next: real time (ms) of the next call at the earliest, d: game day it may ring from, st: '' | 'ring' | 'go' | 'fight', day, ids, owed: 1 while they owe you a night } ---- */
-const FC = { lvl: 5, wait: 6 * 864e5, days: 6, max: 4, home: 3, homes: 5, homeHp: 260, ren: 12, ruin: 3, see: 3, gapS: 14, every: 10, hold: 2.3, firstS: 20, n0: 60, last: 3, sly: .6, share: [.18, .22, .28, .32] };
+const FC = { lvl: 5, wait: 6 * 864e5, days: 6, max: 4, home: 3, homes: 5, homeHp: 260, ren: 12, ruin: 3, see: 3, gapS: 14, every: 10, hold: 2.3, firstS: 20, n0: 66, last: 3, sly: .7, share: [.18, .22, .28, .32] };
 const FC_WHO = [['June', 'crossbow'], ['Will', 'shovel'], ['Nell', 'bow']];
 const fcS = () => (S.fcall ||= { next: 0, d: S.day + 2, st: '' });
 const fcFit = (q) => q.hp > q.max * .5 && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
@@ -13730,7 +13730,7 @@ const fcCanRing = () => (S.lvl || 1) >= FC.lvl && facOk('green') && shAllyOf('gr
 function fcHour() {   /* every game hour, from facHour */
   if (!S.fcall && !shAllyOf('green')) return; const C = fcS();
   if (C.st === 'fight' && !S.sh) C.st = 'go';   /* the app closed in the middle: June asks again */
-  if (C.st === 'go') { if ((S.day > C.day || S.hour >= 20) && !S.sh && !S.cut) fcLeave(); return; }
+  if (C.st === 'go') { if (!alerts.has('fcall')) fcNote(); if ((S.day > C.day || S.hour >= 20) && !S.sh && !S.cut) fcLeave(); return; }
   if (C.st === 'ring') { if (S.hour >= 9 && S.hour <= 17 && fcCanRing()) fcRing(); return; }
   if (S.hour >= 10 && S.hour <= 16 && S.day >= (C.d || 0) && Date.now() >= (C.next || 0) && fcCanRing()) fcRing();
 }
@@ -13778,10 +13778,11 @@ function fcSetup() { const H = S.sh, G = H.cg, g = H.grid, F1 = G.y1; H.alarm = 
   const from = shWorld(G.gx, F1 + 3), near = (L) => L.filter((b) => !b.dead && fcWay(from, campSpot(b, { w: from }))).sort((a, b) => dist(a.w, from) - dist(b.w, from)), isHome = (b) => ['cabin', 'house'].includes(b.type), hs = near(H.blds.filter(isHome)).slice(0, FC.homes), cd = DEFS.cabin;
   if (hs.length < FC.homes) for (const b of near(H.blds.filter((q) => !isHome(q) && !q.special && q.bw === cd.w && q.bh === cd.h && DEFS[q.type].role !== 'hq'))) { if (hs.length >= FC.homes) break; b.type = 'cabin'; b.name = cd.name; b.icon = ''; hs.push(b); }   /* a small camp has room for only two or three cabins: some of its other lots are homes tonight, so five always stand */
   H.homes = hs; for (const b of H.blds) { b.looted = true; b.loot = {}; b.items = []; b.keys = null; } for (const b of hs) { b.home = true; b.hp = b.max = FC.homeHp; b.looted = false; }
-  const u = H.units; u.forEach((s, i) => { const k = H.gaps[u.length > 2 && i >= 2 ? 1 : 0]; s.w = shWorld(k.x - .5 + (i % 2) * .9 - .2, F1 - 1.4); s.stance = 'attack'; s.fcAt = null; s.fcOwn = false; });
-  shAllies(H, FC_WHO.map(([n, w]) => ['Farmer', w, n, 'green']), shWorld); u.slice(-3).forEach((s, i) => { s.w = shWorld((H.gaps[0].x + H.gaps[1].x) / 2 - 1.2 + i * 1.1, F1 - 2.2); s.eq.head = ITEMS.strawhat ? 'strawhat' : null; });
+  const mid = (H.gaps[0].x + H.gaps[1].x) / 2 - .5, open = (x, y) => shOpen(Math.round(x), Math.round(y), 'u') === true, u = H.units; H.safe = [5, 4, 6, 3].flatMap((d) => [0, 1, -1, 2, -2].map((e) => [Math.round(mid) + e, F1 - d])).filter(([x, y]) => open(x, y)).map(([x, y]) => shWorld(x, y))[0] || shWorld(G.gx, F1 - 3);   /* "Play safe" backs off to here, not out of the gate */
+  u.forEach((s, i) => { s.w = shWorld(mid - .5 + (i % 2) * 1, F1 - 2.2 - Math.floor(i / 2) * .9);   /* the squad starts between the gaps: who holds which one is up to you */ s.stance = 'attack'; s.fcAt = null; s.fcOwn = false; });
+  shAllies(H, FC_WHO.map(([n, w]) => ['Farmer', w, n, 'green']), shWorld); u.slice(-3).forEach((s, i) => { s.w = shWorld(H.gaps[0].x - 1.4 + i * .9, F1 - 2); s.eq.head = ITEMS.strawhat ? 'strawhat' : null; });
   const nn = Math.round(FC.n0 * (.55 + .1125 * u.filter((s) => !s.ally).length)); H.wv = { i: 0, n: FC.share.map((k) => Math.max(3, Math.round(nn * k))), q: [], at: H.t + 60 * FC.firstS, said: false, big: 1 + Math.floor((H.lvl || 5) / 7) };
-  H.cx = SH_AX + (H.gaps[0].x + H.gaps[1].x) / 2 + 1.5; H.cy = SH_AY + F1 + .7; H.cz = innerWidth < 360 ? 1.15 : 1.32; H.free = true; }   /* both gaps in view; and they stay there when you pick a team */
+  const nar = innerWidth < 360; H.cx = SH_AX + mid + (nar ? 3.85 : 1.35); H.cy = SH_AY + F1 + (nar ? 3.85 : 1.35); H.cz = nar ? 1 : 1.32; H.free = true; }   /* both gaps in view; and they stay there when you pick a team */
 const fcGapsOf = (i) => (i === 0 ? [0] : i === 1 ? [1] : [0, 1]);
 const fcMark = (at, t, col = '#ffe9b8') => { S.sh.fx.push({ w: { ...at }, t, col, a: 150 }); };
 function fcTick(H, live) { const W = H.wv, F1 = H.cg.y1, up = H.zs.filter((z) => z.hp > 0).length;

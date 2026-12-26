@@ -340,7 +340,7 @@ function campUnitAI(s, zs, live) {
   if (s.shPost) return shHoldAI(s, zs, reach);   /* 25 Dec: sent to hold a spot */
   if (s.order && s.order.hp <= 0) s.order = null;
   const st = s.stance || 'attack', hurt = s.hp < s.max * .3;
-  if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.exit, .026, 'u'); return; }
+  if (st === 'back' && hurt && zs.some((z) => dist(z.w, s.w) < 3)) { s.mode = 'walk'; shGo(s, H.safe || H.exit, .026, 'u'); return; }
   let t = s.order && !s.order.bld ? s.order : null; if (!t && !s.order && H.focus && H.alarm) t = shBossUp(H);
   if (!t) { let bd = st === 'hold' ? reach + .2 : w.ranged ? Math.max(reach, 3) : 3.2; for (const z of zs) { const d0 = dist(s.w, z.w); if (!campFair(H, z, d0)) continue;   /* 3D.130 while the camp has not seen them the squad holds its fire (the riflemen used to open up on the gate guards at once, so no raid was ever quiet); it still defends itself at arm's length and attacks whoever you point at */ if (d0 < bd) { bd = d0; t = z; } } }
   if (!t && s.order && s.order.bld) t = s.order;
