@@ -5245,7 +5245,7 @@ function facVeh(k) {
 }
 const VTOWN = {};
 function vehTown(k) {   /* the vehicle itself, one of each: parked, driving out, driving home */
-  if (VTOWN[k]) return VTOWN[k]; const f = k.startsWith('f_'), g = f ? facVeh(k.slice(2)) : k === 'pickup' ? gtModel() : vehArt(k), U = g.userData; if (!f) vehFit(g, k); if (U.fire && !f) { U.body.remove(U.fire); U.fire = null; } if (U.beam) { g.remove(U.beam); U.beam = null; } if (U.gore) for (const q of U.gore) q.visible = false; if (U.dents) U.dents.visible = false; if (U.engine) U.engine.visible = false; if (!f) U.k = k; U.mv = {}; return (VTOWN[k] = g); }
+  if (VTOWN[k]) return VTOWN[k]; const f = k.startsWith('f_'), g = f ? facVeh(k.slice(2)) : k === 'pickup' ? gtModel() : vehArt(k), U = g.userData; if (!f) vehFit(g, k); else { U.fire = fire2(U.k === 'car' ? .85 : 1.0, U.k === 'car' ? .62 : .98, 0, .75, { light: false, embers: 8 }); U.fire.userData.f2.lvl = 0; U.body.add(U.fire); } if (U.fire && !f) { U.body.remove(U.fire); U.fire = null; } if (U.beam) { g.remove(U.beam); U.beam = null; } if (U.gore) for (const q of U.gore) q.visible = false; if (U.dents) U.dents.visible = false; if (U.engine) U.engine.visible = false; if (!f) U.k = k; U.mv = {}; return (VTOWN[k] = g); }
 function vehMove(m, o, dt) {   /* wheels that turn and steer, a body that leans and dips; standing in its bay it is still */
   const U = m.userData, K = U.mv, x = o.x * T, z = o.y * T, W = U.k === 'pickup' ? GTW3 : VWH[U.k], c = Math.cos(o.yaw), n = Math.sin(o.yaw), new0 = K.x === undefined || Math.hypot(x - K.x, z - K.z) > 2, h = Math.max(dt || 0, .001);
   const d = new0 ? 0 : (x - K.x) * c + (z - K.z) * n, dy = new0 ? 0 : Math.atan2(Math.sin(o.yaw - K.yaw), Math.cos(o.yaw - K.yaw)); K.x = x; K.z = z; K.yaw = o.yaw; if (new0) Object.assign(K, { v: 0, p: 0, r: 0, st: 0, dist: 0 });
@@ -5263,7 +5263,7 @@ function syncVehicles(dt) { gtSync(dt);
   { const R = G.S.ftk; if (R && R.w && !G.S.cut) want.set('f_' + R.k, { town: true, out: true, x: R.w.x, y: R.w.y, yaw: R.yaw, go: R.v > .001, wreck: R.leg === 'wreck' && !R.left }); }   /* 20c-faction-trucks.js: raiders or a friend */
   for (const [k, m] of vehShown) if (!want.has(k)) { scene.remove(m); vehShown.delete(k); }
   for (const [k, o] of want) { let m = vehShown.get(k); if (!m) { m = o.town ? vehTown(k) : vehModel(k); scene.add(m); vehShown.set(k, m); }
-    if (o.town) { m.userData.low = !!o.low; vehMove(m, o, dt); if (o.out && m.userData.fire) { const F = m.userData.fire.userData.f2; F.lvl += ((o.wreck ? .55 : 0) - F.lvl) * Math.min(1, dt * 3); if (o.wreck) m.userData.body.rotation.set(.07, 0, -.05); } continue; }
+    if (o.town) { m.userData.low = !!o.low; vehMove(m, o, dt); if (o.out && m.userData.fire) { const F = m.userData.fire.userData.f2; F.lvl += ((o.wreck ? .85 : 0) - F.lvl) * Math.min(1, dt * 3); if (o.wreck) { m.userData.body.rotation.set(.09, 0, -.07); m.userData.body.getWorldQuaternion(m.userData.fire.quaternion).invert(); } }   /* the flames face the camera whichever way it stands */ continue; }
     if (o.drive) { m.position.set(o.x * T, 0, o.y * T); m.rotation.y = -o.yaw; continue; }
     const b = o.b, r = ((b.rot | 0) & 3) * Math.PI / 2, odd = r % Math.PI !== 0, w = (odd ? b.h : b.w) * T, d = (odd ? b.w : b.h) * T, lx = o.x * w, lz = o.z * d;
     m.position.set((b.x + b.w / 2) * T + Math.cos(r) * lx + Math.sin(r) * lz, 0, (b.y + b.h / 2) * T - Math.sin(r) * lx + Math.cos(r) * lz); m.rotation.y = r + (o.cart ? Math.PI / 2 : 0); m.scale.setScalar(o.cart ? 1.05 : .92);
