@@ -12118,9 +12118,9 @@ const shZMin = (H) => (SHLAB && H && !H.camp ? 1.9 : .9);   /* 3D.580 the limit 
 function shCam(H) { let fol = H.free ? [] : shFollowWho(H, H.units.filter((q) => q.hp > 0)); if (H.plan && H.plan.flrs) fol = shFloorFollow(H, fol); if (fol.length) { const cx = fol.reduce((a, s) => a + s.w.x, 0) / fol.length, cy = fol.reduce((a, s) => a + s.w.y, 0) / fol.length, o = H.folOff || { x: 1.8 * 1.8 / H.cz, y: 1.5 * 1.8 / H.cz }; H.cx += (cx + o.x - H.cx) * .05; H.cy += (cy + o.y - H.cy) * .05; if (H.flrSnap) { H.flrSnap = false; H.cx = cx + o.x; H.cy = cy + o.y; } } }   /* also while paused: Follow and a team pick show the squad then too */
 const shStopped = () => !!(S.sh && (S.sh.paused || (S.sh.view && $('shPick'))));   /* Pause, or the list that asks which of two things was meant */
 function shLiveZs() { return S.sh.zs.filter((z) => z.hp > 0); }
-/* 26 Dec (audits): after 20 s of leaving, the visit still waits for someone carrying a thing out (the way is longer than that in the bigger places), but only while they get on and no enemy that is awake is near anybody: people who are leaving do not fight back */
+/* 26 Dec (audits): after 20 s of leaving, the visit still waits for someone carrying a thing out (the way is longer than that in the bigger places), but only while they get on and no enemy that is awake is within 8 tiles of anybody (the Gatling Boss hits out to 7): people who are leaving do not fight back */
 function shCarryWait(H, live) { const C = live.filter((q) => q.carry != null && !(H.things[q.carry] || {}).toSpot); H.carryStill = C.some((q) => q.moving) ? 0 : (H.carryStill || 0) + 1;
-  return C.length > 0 && H.carryStill < 120 && !shLiveZs().some((z) => z.mode !== 'sleep' && !z.frozen && live.some((s) => dist(s.w, z.w) < 5)); }
+  return C.length > 0 && H.carryStill < 120 && !shLiveZs().some((z) => z.mode !== 'sleep' && !z.frozen && live.some((s) => dist(s.w, z.w) < 8)); }
 function shTick() {
   const H = S.sh; if (!H) return;   /* 3D.115 the pace (and the slow-mo while someone is selected) is set in simTick */
   H.t++; const live = H.units.filter((s) => s.hp > 0); if (H.plan && H.plan.solids && H.plan.solids.length) { for (const u of live) shSolidPush(u); for (const z of H.zs) if (z.hp > 0) shSolidPush(z); if (H.allies) for (const a of H.allies) if (a.hp > 0) shSolidPush(a); }
