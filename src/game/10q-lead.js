@@ -58,8 +58,8 @@ function ltStart() {
   LT = { wave: -1, lull: 1, card: 'start', k0: S.kills, up: 0, tail: 0 }; S.z.length = 0; S.trader = null; S.dh = null; S.crisis = null; S.bossOn = null; S.nextBoss = S.day + 99; S.hour = 20; speedSet(1); S.testTown.freeAmmo = true;
   const G = ['rifle', 'assault', 'bat', 'magnum']; F.forEach((q, i) => { q.eq = { ...(q.eq || {}), weapon: G[i % G.length] }; q.hp = q.max; q.fatigue = q.hunger = q.thirst = 0; q.wounded = false; const w = ITEMS[q.eq.weapon]; q.ammo = w.mag || 0; q.dry = false; q.reloadT = 0; q.fleeT = 0; });
   const B = Wd.BUILD, c = LT.c = { x: (B.x0 + B.x1) / 2, y: (B.y0 + B.y1) / 2 }; F.slice(0, 4).forEach((q, i) => { const t = Wd.nearestWalkable(world, Math.floor(c.x) + i % 2, Math.floor(c.y) + 1 + (i >> 1)); if (t) { cmdOut(q); q.w = { x: t.x + .5, y: t.y + .5 }; } }); LT.lead = F[0].id; LT.men = F.slice(0, 4); LT.squad = LT.men.map((q) => q.id);
-  for (const q of S.sv) if (!F.slice(0, 4).includes(q)) { q.mode = 'away'; q.hp = q.max; q.stable = false; q.rescuer = null; q.path = null; q.target = null; q.moving = false; }   /* a squad of four: enough to change teams, few enough that leading counts */
-  ltWave(); centerOn(c.x, c.y, Math.max(.9, Math.min(1.4, VW / 360))); ltCard(); return 'Lead a survivor'; }
+  S.sv.splice(0, S.sv.length, ...LT.men);   /* a squad of four and nobody else in town: enough to change teams, few enough that leading counts (nothing here is saved) */
+  ltWave(); centerOn(c.x, c.y, Math.max(1.4, Math.min(1.7, VW / 260))); ltCard(); return 'Lead a survivor'; }
 function ltWave() {   /* a wave comes in at three corners of the town, away from the picked */
   const W = LT_WAVES[++LT.wave], B = Wd.BUILD, P = S.sv.find((q) => q.id === LT.lead) || S.sv[0], C = [[B.x0 + 2, B.y0 + 2], [B.x1 - 2, B.y0 + 2], [B.x1 - 2, B.y1 - 2], [B.x0 + 2, B.y1 - 2]].map(([x, y]) => ({ x, y })).sort((a, b) => dist(b, P.w) - dist(a, P.w)).slice(0, 3);
   for (let i = 0; i < W.n + (W.big || 0); i++) { const c = C[i % 3], t = Wd.nearestWalkable(world, Math.floor(c.x + (rnd() - .5) * 5), Math.floor(c.y + (rnd() - .5) * 5)); if (t) { const n = S.z.length; spawn(t.x + .5, t.y + .5, i >= W.n ? 'brute' : W.kinds[i % W.kinds.length]); if (S.z.length > n) { const z = S.z[S.z.length - 1]; z.lt = 1; z.hp = z.max = Math.min(z.max, i >= W.n ? 170 : 34); } } }
@@ -69,7 +69,7 @@ function ltTop() {   /* the wave and how many are left: the only line over the t
 function ltTick() {
   if (LT.card) return; if (S.hour !== 20) S.hour = 20; LT.up++; for (let i = S.z.length - 1; i >= 0; i--) if (!S.z[i].lt) S.z.splice(i, 1);   /* only the test's own */
   { const F = cmdFighters(); if (F.length) for (const z of S.z) if (z.hp > 0 && z.mode === 'idle' && !(z.stunT > tick)) { const o = F.reduce((a, b) => (dist(b.w, z.w) < dist(a.w, z.w) ? b : a)); if (dist(o.w, z.w) > 3) { followPath(z, o.w, CHASE * .62); z.moving = true; } } }   /* the ones who see nobody from afar come anyway */
-  if (LT.up % 20 === 0) { for (const q of S.sv) if (!LT.squad.includes(q.id) && q.mode !== 'away') { q.mode = 'away'; q.path = null; q.target = null; q.moving = false; }
+  if (LT.up % 20 === 0) { for (let i = S.sv.length - 1; i >= 0; i--) if (!LT.men.includes(S.sv[i])) S.sv.splice(i, 1);
     const F = cmdFighters(); for (const z of S.z) if (F.length && z.hp > 0 && (!z.target || !(z.target.hp > 0)) && ['idle', 'wander', 'zmarch', 'free', 'walk', 'zwander', 'zwalk'].includes(z.mode)) { z.target = F.reduce((a, b) => (dist(b.w, z.w) < dist(a.w, z.w) ? b : a)); z.mode = 'zchase'; z.path = null; z.blocked = 0; } ltTop(); }
   if (!cmdFighters().length) { LT.card = 'down'; ldStop(); ltCard(); return; } const n = S.z.filter((z) => z.hp > 0).length, last = LT.wave >= LT_WAVES.length - 1;
   if (n !== LT.n) { LT.n = n; LT.tail = 0; } else if (n && ++LT.tail > 1200) { LT.tail = 0; ltPull(); }
