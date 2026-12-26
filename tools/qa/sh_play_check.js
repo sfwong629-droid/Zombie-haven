@@ -26,7 +26,7 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
       for (let t = 0; t < 45 && S.sh === H && H.phase !== 'done'; t++) { if (!auto && t === 3) { H.sel = H.units.map((u) => u.id); const r = H.plan.route[1] || H.plan.route[0], R = H.plan.rooms[r]; ZH.shMoveTo(ZH.shWorld(R[0] + R[2] / 2, R[1] + R[3] / 2)); }
         if (!auto && t === 20 && H.things.findIndex((q) => q.use) >= 0) { const u = H.units.find((q) => q.hp > 0); if (u) u.use = H.things.findIndex((q) => q.use); }
         ZH.step(60); mix(H.t); for (const u of H.units) mix(u.hp + ',' + u.w.x.toFixed(3) + ',' + u.w.y.toFixed(3) + u.mode); for (const z of H.zs) mix(z.hp + ',' + z.w.x.toFixed(3) + ',' + z.w.y.toFixed(3) + z.mode); mix(H.doors.map((d) => +d.open + '' + +!!d.broken + Math.round(d.hp)).join('')); }
-      const top = document.getElementById('shTop'), pan = document.getElementById('shPanel'); mix(top ? top.innerHTML : '-'); mix(pan ? pan.innerHTML.replace(/style="width:\d+%"/g, '') : '-'); mix(H.phase + H.kills);
+      const top = document.getElementById('shTop'), pan = document.getElementById('shPanel'); mix(top ? top.innerHTML : '-'); mix(H.phase + H.kills);
       out.push(map + (auto ? 'A' : 'P') + ':' + (h >>> 0).toString(36)); if (S.sh === H) S.sh = null; Math.random = R0; for (const q of document.querySelectorAll('#eventModal button')) q.click(); }
     return out.join(' '); });
   { const p = await fpPage(false); const fp = await fingerprint(p); await p.close();

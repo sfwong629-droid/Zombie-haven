@@ -132,25 +132,30 @@ function radioNext() {
 }
 /* 3D.159 the UX study: the night ends with ONE morning card (walkers stopped, damage, who is hurt, who was lost or arrived)
    instead of scattered messages. Facts first, the joke last. */
-const allIds = () => S.sv.map((q) => q.id).concat(S.trip ? S.trip.members.map((m) => m.id) : [], S.sh && S.sh.units ? S.sh.units.map((m) => m.id) : []);   /* 3D.161 a squad out on a trip still lives here */
-function nightStart() { S.nightLog = { day: S.day, kills: S.kills || 0, dmg: 0, ids: allIds(), fallen: (S.fallen || []).length, st: { food: S.food || 0, water: S.water || 0, wood: S.wood || 0, mat: S.mat || 0 }, h: [] }; }
+const allIds = () => S.sv.concat(trkRide()).map((q) => q.id).concat(S.trip ? S.trip.members.map((m) => m.id) : [], S.sh && S.sh.units ? S.sh.units.map((m) => m.id) : []);   /* 3D.161 a squad out on a trip still lives here */
+function nightStart() { deedNight0(); S.nightLog = { day: S.day, kills: S.kills || 0, dmg: 0, ids: allIds(), fallen: (S.fallen || []).length, st: { food: S.food || 0, water: S.water || 0, wood: S.wood || 0, mat: S.mat || 0 }, h: [] }; }
 /* 3D.481 bug B48: "Open the map" tapped the Explore button 0.2 s later, which did nothing if another card was in the way (seen during a fight).
    It now opens Explore itself, as soon as no card is showing (up to 20 s) */
 function openMapSoon(n = 0) { const m = $('eventModal'); if ((m && m.innerHTML.trim()) || S.cut) { if (n < 100) setTimeout(() => openMapSoon(n + 1), 200); return; } showExplore(); }
 function morningCard() {
   const L = S.nightLog; S.nightLog = null; if (!L || S.cut || titleOn) return;
   if (scDawn(() => morningCard())) { S.nightLog = L; return; }   /* W321: the four by the fire, then the card */
+  bnLast = L;   /* the boss may still be on his way out with the food: bnFell */
   const k = (S.kills || 0) - L.kills, lost = Math.max(0, (S.fallen || []).length - (L.fallen || 0));   /* 3D.161 play-test: squads coming home were counted as "Joined" and squads out as "Lost" */
   const joined = S.sv.filter((q) => !L.ids.includes(q.id)).map((q) => q.name), hurt = S.sv.filter((q) => q.hp < q.max * .6).map((q) => q.name);
   const dmgB = world.buildings.filter((b) => b.max && b.hp < b.max).length;
   const rows = [`🧟 Walkers stopped: ${k}`, `🏚 Buildings damaged: ${dmgB}${L.dmg ? ` (${L.dmg} damage)` : ''}`, `🩹 Hurt: ${hurt.length ? hurt.join(', ') : 'nobody'}`];
+  const at = rows.length, bnLine = () => (L.bn ? [`☠ ${bnWords(L.bn)}` + (L.bn.food || L.bn.mat ? `: ${L.bn.food} food and ${L.bn.mat} scrap` : '')] : []);
   if (lost) rows.push(`🕯 Lost: ${(S.fallen || []).slice(-lost).map((f) => f.name).join(', ')}`); if (joined.length) rows.push(`👋 Joined: ${joined.join(', ')}`);
   { const sad = S.sv.filter((q) => q.resident && (q.sat || 0) < 15).sort((a, b) => (a.sat || 0) - (b.sat || 0)); if (sad.length) rows.push(`💔 Unhappy: ${sad.slice(0, 2).map((q) => `${q.name} ${moodLine(q)}`).join('; ')}${sad.length > 2 ? ` and ${sad.length - 2} more` : ''}`); }   /* 3D.168 */
-  const quip = lost ? 'We light a candle and get back to work.' : hurt.length ? 'Bandages first, breakfast second.' : dmgB ? "Grab a hammer, we've got things to fix." : k === 0 ? 'Quiet night. Suspiciously quiet. Enjoy it.' : S.sv.some((q) => q.hp < q.max * .9 || q.fever || q.wounded) ? 'Everyone is still here. That counts as a good night.' : 'Not a scratch on anyone. The tea is still terrible.';   /* 3D.161 it said "Not a scratch" under a list of hurt people */
+  const quip = lost ? 'We light a candle and get back to work.' : hurt.length ? 'Bandages first, breakfast second.' : dmgB ? "Grab a hammer, we've got things to fix." : k === 0 && !L.bn ? 'Quiet night. Suspiciously quiet. Enjoy it.' : S.sv.some((q) => q.hp < q.max * .9 || q.fever || q.wounded) ? 'Everyone is still here. That counts as a good night.' : 'Not a scratch on anyone. The tea is still terrible.';   /* 3D.161 it said "Not a scratch" under a list of hurt people */
   memMorning(L, k, lost, joined);   /* 3D.392: the night's moments for Memories */
+  if (phoneOn() && fdMorning(k, lost)) return;   /* 13c-first-day.js */
   const made = phoneOn() && madeIt(k);   /* 3D.407: the first morning, "You made it" first */
-  if (phoneOn()) { showEventPopup({ title: 'Last night', report: morningReport(L, k, lost, joined, hurt, dmgB, quip), buttons: [{ label: made ? 'Open the map' : 'Good morning', rec: !!made, fn: made ? () => openMapSoon() : undefined }] }); memWeek(); return; }   /* 3D.381; 3D.392 a week's Memories after the report */
-  showEventPopup({ title: `🌅 MORNING · DAY ${S.day}`, text: rows.map(esc).join('<br>') + `<br><br><i>${quip}</i>`, buttons: [{ label: 'Good morning' }] });
+  if (phoneOn()) { const tale = storyNightHtml();   /* once: reading it starts the next night's list */
+    showEventPopup({ title: 'Last night', get report() { return morningReport(L, k, lost, joined, hurt, dmgB, quip, tale); },   /* written when it is shown: it can wait behind another card while the stores are won back */ buttons: [{ label: made ? 'Open the map' : 'Good morning', rec: !!made, fn: made ? () => openMapSoon() : undefined }] }); memWeek(); return; }   /* 3D.381; 3D.392 a week's Memories after the report */
+  const words = () => [...rows.slice(0, at), ...bnLine(), ...rows.slice(at)].map(esc).join('<br>') + `<br><br><i>${quip}</i>`;
+  const card = { title: `🌅 MORNING · DAY ${S.day}`, text: words(), valid: () => { card.text = meSub(words()); return true; },   /* asked just before it is shown: the boss's line as it stands now */ buttons: [{ label: 'Good morning' }] }; showEventPopup(card);
 }
 /* 3D.392 (W249, fun idea 11, Memories; owner, 23 Nov: "I like 1 to 6"; 27 Nov: "Yes ok push and next"): the town keeps its moments
    (S.mem: who joined, who was lost, each level, each Banner or new friends, the first of each building) and each night's kills (S.memN).
@@ -212,7 +217,7 @@ function showMemories(back) {   /* More → Memories: every week kept, newest fi
    report: how many were put down, large, with a bar for each hour of the night; then one line for each thing that matters (hurt, lost, joined,
    damaged, unhappy: only when there are any, the names on a tap), the stock overnight as signs and numbers, who put down the most, and the joke
    last in small grey. Same facts as the old card. */
-function morningReport(L, k, lost, joined, hurt, dmgB, quip) {
+function morningReport(L, k, lost, joined, hurt, dmgB, quip, tale) {
   const h = (L.h || []).slice(), per = h.map((v, i) => Math.max(0, v - (i ? h[i - 1] : L.kills))), mx = Math.max(1, ...per), sv = (id) => S.sv.find((q) => q.id === +id);
   const bars = per.length ? `<div class="rpBars">${per.map((v, i) => `<i style="height:${v ? Math.max(6, Math.round(v / mx * 100)) : 2}%" title="${(20 + i) % 24}:00 · ${v}"></i>`).join('')}</div><div class="rpAx"><span>20:00</span><span>00:00</span><span>06:00</span></div>` : '';
   const row = (ic, t, v, dt, cls) => `<div class="phR rpR${dt ? ' rpT' : ''}" ${dt ? 'role="button"' : ''}><span class="rpI">${ic}</span><span class="tx"><b>${t}</b>${dt ? `<small class="dt">${esc(dt)}</small>` : ''}</span><span class="v ${cls || ''}">${v}</span></div>`;
@@ -220,11 +225,11 @@ function morningReport(L, k, lost, joined, hurt, dmgB, quip) {
   const gone = lost ? (S.fallen || []).slice(-lost).map((f) => f.name).join(', ') : '';   /* one or two names stand in the row itself; more open with a tap, like Hurt and Joined */
   let rows = (hurt.length ? row('🩹', 'Hurt', hurt.length, hurt.join(', '), 'bad') : '') + (lost ? row('🕯', 'Lost', lost < 3 ? esc(gone) : lost, lost < 3 ? '' : gone, 'bad') : '') + (joined.length ? row('👋', 'Joined', joined.length, joined.join(', '), 'good') : '')
     + (dmgB ? row('🏚', 'Damaged', `${dmgB} building${dmgB > 1 ? 's' : ''}`, '', 'bad') : '') + (sad.length ? row('💔', 'Unhappy', sad.length, sad.map((q) => q.name).join(', '), 'bad') : '');
-  if (!rows) rows = row('✓', 'Everyone safe', '', '', 'good');
+  if (!rows) rows = row('✓', 'Everyone safe', '', '', 'good'); rows = bnRow(row, L) + rows;
   const st = L.st, d = st ? [['food', '🥕'], ['water', '💧'], ['wood', '🪵'], ['mat', '⚙']].map(([key, ic]) => [ic, Math.round((S[key] || 0) - (st[key] || 0))]).filter(([, v]) => v) : [];
   const best = Object.entries(L.by || {}).map(([id, n]) => [sv(id), n]).filter(([q]) => q).sort((a, b) => b[1] - a[1])[0];
   return `<div class="rpHd">Haven report · Day ${S.day}</div><div class="rpT1">Last night</div><div class="rpBig"><b>${k}</b> put down</div>${bars}`
-    + storyNightHtml() + `<div class="phCard">${rows}</div>`
+    + tale + `<div class="phCard">${rows}</div>`
     + (d.length ? `<div class="phSec">Stock overnight</div><div class="phCard"><div class="phR rpSt">${d.map(([ic, v]) => `<span class="${v > 0 ? 'good' : 'bad'}">${ic} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('')}</div></div>` : '')
     + (best ? `<div class="phSec">Most put down</div><div class="phCard"><div class="phR tall rpBest">${pplFace(best[0])}<span class="tx"><b>${esc(best[0].name)}</b><small>${esc(best[0].job)}</small></span><span class="v">${best[1]}</span></div></div>` : '')
     + `<div class="rpQ">${esc(quip)}</div>`;
@@ -298,4 +303,5 @@ function nStack(id) {
 }
 function say(t, log = false) { nStack('nBot'); if (log) logEvent(t, 'important'); const e = $('say'); e.textContent = t; e.style.opacity = 1; clearTimeout(say.t); say.t = setTimeout(() => (e.style.opacity = 0), 1700); document.body.classList.add('sayOn'); clearTimeout(say.t2); const off = () => { if (+getComputedStyle(e).opacity > .05) { say.t2 = setTimeout(off, 150); return; } document.body.classList.remove('sayOn'); }; say.t2 = setTimeout(off, 2000); }   /* 3D.499: sayOn keeps the Search pill off the line while it shows and fades; 3D.502: it waits until the line has really faded (a busy phone could run the timers before the fade) */
 function screenToast(t, log) { note('important', t, log ? { log } : {}); }
-function renownGain(n, why = '') { if (!isFinite(n)) n = 0; if (!isFinite(S.ren)) S.ren = 0; S.ren += n; const el = $('ren'); if (el) { el.parentElement.classList.remove('renFlash'); void el.offsetWidth; el.parentElement.classList.add('renFlash'); } note(n >= 5 ? 'important' : 'routine', `★ RENOWN +${n}${why ? ' · ' + why : ''}`); ui(); }   /* V2.34: small gains only flash the Renown wheel and go to the log */
+function renownGain(n, why = '', own = false) {   /* own: a must-do goal, a deed or a level pays it: it is not everyday renown (14b) */
+  if (!isFinite(n)) n = 0; if (!isFinite(S.ren)) S.ren = 0; S.ren += Math.round(n); if (!own) lqEvery(n); n = Math.round(n); const el = $('ren'); if (el) { el.parentElement.classList.remove('renFlash'); void el.offsetWidth; el.parentElement.classList.add('renFlash'); } note(n >= 5 ? 'important' : 'routine', `★ RENOWN +${n}${why ? ' · ' + why : ''}`); ui(); }   /* V2.34: small gains only flash the Renown wheel and go to the log */

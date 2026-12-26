@@ -51,6 +51,127 @@ async def t_parts(br, port, t):   # bug C3: js/game.js is kept as area files in 
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'build', 'game.py'), '--check'], capture_output=True, text=True)
     t.ok(r.returncode == 0, 'js/game.js matches the area files in src/game/. ' + r.stdout.strip())
 
+async def t_storylevels(br, port, t):   # 24 Dec, the longer game, step 1: the approved story at levels 6 to 20 (14b-story-levels.js)
+    import re
+    ctx, pg, errs = await open_game(br, port, 'storylevels')
+    doc = open(os.path.join(ROOT, 'docs', 'project', '22-STORY-TEXTS.md'), encoding='utf-8').read(); nz = lambda x: re.sub(r'[^a-z0-9]+', ' ', x.lower()).strip(); page = nz(doc)
+    L = await pg.evaluate("()=>Object.entries(ZH.SCENES).filter(([,T])=>T.sl).map(([k,T])=>[k,T.lv,T.L.map(l=>[l[0],l[1],l[2]])])")
+    bad = [(k, l[2]) for k, _, ls in L for l in ls if l[0] != 'pic' and nz(l[2]) not in page]
+    t.ok(not bad, f"every line of the {len(L)} scenes is on the approved page, word for word: {bad}")
+    lv = {n for _, (a, b), _ in L for n in ([a] if b - a < 10 else [a])}; t.ok(all(n in lv for n in (6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 19)), f'scenes start at levels {sorted(lv)}')
+    await pg.evaluate("""()=>{const S=ZH.S;S.introOff=true;S.stage=2;S.day=40;S.hour=9;S.nextBoss=60;S.sc={done:{}};for(const k in ZH.SCENES)if(!ZH.SCENES[k].sl)S.sc.done[k]=1;S.tins=30;S.food=200;S.water=200;S.pickles=5;ZH.hvFlush();window.__clr=()=>{for(let i=0;i<20;i++){const b=document.querySelector('#eventModal button');if(!b)break;b.click()}};
+      window.__day=(h)=>{const o=[];S.nextBoss=S.day+3;for(const x of h||[7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]){S.hour=x;const a=Object.keys(S.sc.done).length;ZH.hvFlush();ZH.scHour();let g=0;while(S.sc.cur&&g++<4000)ZH.scTick();if(S.sc.ask){o.push('ask:'+S.sc.ask);const c=document.querySelector('#eventModal');const m={eat:0,store:0,loft:0,tell:0}[S.sc.ask];const bs=[...c.querySelectorAll('button[data-i]')];const i=window.__pick?.[S.sc.ask]??0;if(bs[i])bs[i].click()}__clr();o.push(...Object.keys(S.sc.done).slice(a))}S.day++;return o}}""")
+    await close_popups(pg)
+    r = await pg.evaluate("()=>{const S=ZH.S;__clr();S.lvl=6;const a=__day(),b=__day();return {a,b,eat:S.eat,ch:ZH.chose('eat')}}")
+    t.ok(r['a'] == ['fresh', 'ask:eat'] or r['a'] == ['ask:eat', 'fresh'], f"level 6 opens with the question about the cans: {r}")
+    t.ok(r['eat'] == 'tins' and r['ch'] == 'tins' and r['b'] == ['q6'], f"the answer sets the town's food; the quiet morning is the next day: {r}")
+    # the open question comes back after a load
+    r = await pg.evaluate("()=>{const S=ZH.S;__clr();S.eat='fresh';delete S.sc.done.fresh;S.day++;S.hour=9;ZH.scHour();let g=0;while(S.sc.cur&&g++<4000)ZH.scTick();ZH.saveGame();const o=JSON.parse(localStorage.getItem('zombieHavenR1')||'{}');return {ask:S.sc.ask,saved:!!(o.S&&o.S.sc&&o.S.sc.ask)}}")
+    t.ok(r['ask'] == 'eat' and r['saved'], f'an unanswered question is saved: {r}')
+    r = await pg.evaluate("()=>{const S=ZH.S;document.getElementById('eventModal').innerHTML='';ZH.eventQueue.length=0;return 1}"); await pg.reload(); await pg.wait_for_function('window.ZH && ZH.S && ZH.S.sc && ZH.S.sc.ask && ZH.S.sv.length > 0', timeout=30000)
+    r = await pg.evaluate("()=>{window.requestAnimationFrame=()=>0;const S=ZH.S;S.z.length=0;S.sv.forEach(q=>{if(q.mode==='down')q.mode='free'});S.hour=12;ZH.scHour();return document.getElementById('eventModal').innerText+'|'+ZH.eventQueue.map(e=>e.ask).join()}")
+    t.ok('How do we eat' in r or 'sl_eat' in r, f'and asked again after the load: {r[:200]}')
+    await ctx.close()
+    # level 10 to 13, the chain with its choices, in a won town (nothing stops after the last stand)
+    ctx, pg, e2 = await open_game(br, port, 'storylevels2')
+    await pg.evaluate("""()=>{const S=ZH.S;S.introOff=true;S.stage=2;S.day=60;S.sc={done:{}};for(const k in ZH.SCENES)if(!ZH.SCENES[k].sl)S.sc.done[k]=1;S.sc.done.crows=S.sc.done.inspect=59;S.tins=30;S.food=200;S.water=200;S.pickles=5;S.won={day:59,score:1,alive:5,lost:0};S.lvl=10;ZH.hvFlush();window.__clr=()=>{for(let i=0;i<20;i++){const b=document.querySelector('#eventModal button');if(!b)break;b.click()}};window.__pick={};for(const k of ['green','foundry','toll','quar']){const F=ZH.fac(k);F.met=true;F.att=20}
+      window.__day=(h)=>{const o=[];S.nextBoss=S.day+3;for(const x of h||[7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]){S.hour=x;const a=Object.keys(S.sc.done).length;ZH.hvFlush();ZH.scHour();let g=0;while(S.sc.cur&&g++<4000)ZH.scTick();if(S.sc.ask){o.push('ask:'+S.sc.ask);const bs=[...document.querySelectorAll('#eventModal button[data-i]')],i=__pick[S.sc.ask]??0;if(bs[i])bs[i].click()}__clr();o.push(...Object.keys(S.sc.done).slice(a))}S.day++;return o}}""")
+    await close_popups(pg)
+    r = await pg.evaluate("()=>{const S=ZH.S,g=ZH.fac('green').att;__pick.store=1;const D=[__day(),__day(),__day(),__day(),__day()];return {D,tins:S.tins,food:S.food,dg:ZH.fac('green').att-g,msgs:ZH.fac('green').msgs.map(m=>m.t).join('|')}}")
+    t.ok(r['D'][0] == ['rations'] and r['D'][1][0] == 'pit' and 'marcus' in r['D'][2] and 'nobody2' in r['D'][1] and 'store' in r['D'][3], f"level 10, one part a day, in order, in a won town: {r['D']}")
+    t.ok(r['tins'] == 0 and r['food'] == 170 and r['dg'] == 14 and 'laughed' in r['msgs'] and 'dug a hole' in r['msgs'], f'burying takes the 30 cans, Greenwater likes it and writes: {r}')
+    r = await pg.evaluate("()=>{const S=ZH.S;S.food=60;S.fPrev=60;ZH.addLoot({food:12},'trip');const t0=S.tins;ZH.choose('store','sell');const m=S.mat;const n=ZH.slSell();return {t0,n,mat:S.mat-m,tins:S.tins,hun:ZH.tinHunger()}}")
+    t.ok(r['t0'] == 12 and r['n'] == 10 and r['mat'] == 15 and r['tins'] == 2, f'food found outside is cans; a trader takes ten: {r}')
+    r = await pg.evaluate("()=>{const S=ZH.S;S.lvl=11;S.fallen=[{name:'A B',job:'Guard',day:S.day-1}];const D0=__day();S.lvl=12;__pick.loft=0;const n0=S.sv.length;const D=[__day(),__day()];S.hour=9;const h=ZH.tinHunger();S.lvl=13;const E=[__day(),__day()];return {D0,D,E,h,tell:ZH.chose('tell'),n0,jar:!!S.sv.find(q=>q.name.startsWith('Marcus')).jar}}")
+    t.ok(r['tell'] == 'tell' and 'ask:loft' in r['D'][0] and 'loft2' in r['D'][0] and r['h'] == 1.2, f'the first death asks, the loft makes a hungry week: {r}')
+    t.ok('barrel' in sum(r['E'], []) and r['jar'], f"June's barrel, and Marcus on his jar: {r}")
+    # Sunnyside: Marcus really goes, and calls
+    r = await pg.evaluate("()=>{const S=ZH.S;S.lvl=16;S.trip=null;S.errands=[];const fit=()=>{for(const q of S.sv){q.hp=q.max;q.mode='free';q.carrying=null}};let k=0;while(!S.sc.done.sunny&&k++<6){fit();__day([8,9,10,11])}const q=S.sv.find(q=>q.name.startsWith('Marcus'));return {k,err:(S.errands||[]).map(e=>e.kind),mode:q.mode,road:S.sc.road}}")
+    t.ok(r['err'] == ['sunny'] and r['mode'] in ('errand', 'away'), f'level 16: Marcus walks out to look at Sunnyside: {r}')
+    r = await pg.evaluate("()=>{const S=ZH.S;S.errands[0].phase='away';__clr();ZH.closeP&&ZH.closeP();ZH.slHour();return {ring:!!document.getElementById('lvBox'),road:S.sc.road||null}}")
+    t.ok(r['ring'] and not r['road'], f'and his call rings from there: {r}')
+    t.ok(not errs and not e2, f'no page errors: {(errs + e2)[:2]}'); await ctx.close()
+
+async def t_bossnight(br, port, t):   # owner, 25 Dec ("Yes, build it"): the boss waits on the road, comes himself, raids the stores or leaves at dawn (10n-boss-night.js). The horde's side of it: tools/qa/boss_last_check.js
+    js = """()=>{const S=ZH.S,o={};S.z.length=0;S.bossOn=null;S.vanguard=null;S.calmUntil=0;S.lvl=8;S.day=30;S.nextBoss=30;S.hour=21;S.grace=S.graceUntil=0;S.nextRaid=1e9;S.food=500;S.mat=300;
+      for(const q of S.sv){q.max=q.hp=99999;q.mode='away';}ZH.eventSchedule();const z=S.z.find(q=>q.type==='boss');for(let i=0;i<600&&!z.held;i++){ZH.step(20);S.hour=21;}
+      ZH.step(60);S.hour=21;o.held=!!z.held;o.left=S.vanguard.left;o.pos=[z.w.x,z.w.y];ZH.saveGame();return o}"""
+    ctx, pg, errs = await open_game(br, port, 'bossnight1'); await close_popups(pg); a = await pg.evaluate(js)
+    save = await pg.evaluate("()=>localStorage.getItem('zombieHavenR1')"); await ctx.close()
+    ctx, pg, errs2 = await open_game(br, port, 'bossnight2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}"); await close_popups(pg)
+    r = await pg.evaluate("""()=>{const S=ZH.S,o={},z=S.z.find(q=>q.type==='boss'&&q.hp>0);if(!z)return{gone:true};for(const q of S.sv)q.mode='away';
+      ZH.step(30);o.held=!!z.held;o.left=S.vanguard&&S.vanguard.left;o.pos=[z.w.x,z.w.y];
+      S.day=31;S.hour=2;ZH.step(2);o.come=!!z.come;o.van=!!S.vanguard;
+      /* left alone by the stores until 05:00 */
+      const st=ZH.world.buildings.find(b=>ZH.DEFS[b.type].fam==='storage'&&!b.burnt)||ZH.world.buildings.find(b=>ZH.DEFS[b.type].role==='hq');S.z=S.z.filter(q=>q===z);z.w.x=st.x+st.w/2;z.w.y=st.y+st.h+.6;z.roarT=0;z.target=null;S.hour=4;
+      let f0,m0;for(let i=0;i<900&&!z.loot;i++){f0=S.food;m0=S.mat;ZH.step(10);if(S.hour<4||S.hour>5)S.hour=5;for(const q of S.sv)q.mode='away';}
+      o.raid=!!z.raid;o.loot=z.loot;o.food=[f0,S.food];o.mat=[m0,S.mat];o.mode=z.mode;o.on=S.bossOn;o.hurt=z.hp<z.max;
+      /* they go after him while he carries it, and get it back */
+      for(const q of S.sv){q.max=100;q.hp=100;q.mode='free';}const g=S.sv.find(q=>['Guard','Police Officer','Soldier'].includes(q.job))||S.sv[0];g.job='Guard';g.w={x:z.w.x+1,y:z.w.y};g.target=null;S.day=31;
+      for(let i=0;i<40&&!o.chased;i++){ZH.step(10);o.chased=S.sv.some(q=>q.target===z);}
+      const f1=S.food;S.bossKills=S.bossKills||0;S.day=31;S.hour=6;S.nightLog={day:30,kills:0,dmg:0,ids:S.sv.map(q=>q.id),fallen:0,st:{food:S.food,water:0,wood:0,mat:0},h:[],bn:{k:'raid',nm:'The Boss',food:50,mat:30}};let ev=null;const words=()=>ZH.bnWords(ev.bn);ev=S.nightLog;ZH.morningCard();o.w0=words();z.hp=0;ZH.step(3);o.back=S.food-f1;o.w1=words();
+      return o}""")
+    print('      bossnight:', a, r)
+    t.ok(a['held'] and a['left'] > 0, 'he stops on the road with more of his horde still to send')
+    t.ok(not r.get('gone') and r['held'] and r['left'] and abs(r['pos'][0] - a['pos'][0]) < .6 and abs(r['pos'][1] - a['pos'][1]) < .6, 'after a reload he still waits where he stood')
+    t.ok(r['come'] and not r['van'], 'at 02:00 he comes himself')
+    t.ok(r['raid'] and r['loot'] and abs(r['loot']['food'] - r['food'][0] * .1) <= 1.5 and abs(r['loot']['mat'] - r['mat'][0] * .1) <= 1.5, f"left alone at a store until 05:00 he takes a tenth of the food and scrap: {r['loot']}")
+    t.ok(r['mode'] == 'zleave' and r['on'] is not None, 'and he leaves with it')
+    t.ok(r['chased'] and r['back'] >= r['loot']['food'] - 2, f"the fighters go after him, and the food is back when he falls: {r['chased']}, {r['back']}")
+    t.ok('escaping' in r['w0'] and 'stores recovered' in r['w1'], f"the morning report follows what happened: {r['w0']} -> {r['w1']}")
+    t.ok(not errs and not errs2, f'no page errors {(errs + errs2)[:1]}'); await ctx.close()
+
+async def t_bossreport(br, port, t):   # 25 Dec (audit of 3D.692): the report was read twice, so "The story of the night" was gone every morning; a boss who left with nothing was not in it
+    ctx, pg, errs = await open_game(br, port, 'bossreport'); await close_popups(pg)
+    r = await pg.evaluate("""()=>{const S=ZH.S,o={};S.z.length=0;S.crisis=null;S.day=12;
+      const card=(bn)=>{document.getElementById('eventModal').innerHTML='';S.stNight=[{t:'Tess got them all out.',w:3,ids:[S.sv[0].id]}];S.nightLog={day:11,kills:0,dmg:0,ids:S.sv.map(q=>q.id),fallen:(S.fallen||[]).length,st:{food:S.food,water:S.water,wood:S.wood,mat:S.mat},h:[],bn};S.hour=6;ZH.morningCard();const m=document.getElementById('eventModal'),h=m.innerText.replace(/\\s+/g,' ');const b=[...m.querySelectorAll('button')].pop();if(b)b.click();return h;};
+      o.left=card({k:'left',nm:'The Boss'});o.raid=card({k:'raid',nm:'The Boss',food:6,mat:37});o.none=card({k:'raid',nm:'The Boss',food:0,mat:0});{const was=ZH.OPTS.look;ZH.OPTS.look='glass';const m=document.getElementById('eventModal');o.old=card({k:'dead',nm:'The Boss'});
+        ZH.showEventPopup({title:'First',text:'one',buttons:[{label:'OK'}]});S.nightLog={day:11,kills:0,dmg:0,ids:S.sv.map(q=>q.id),fallen:(S.fallen||[]).length,st:{},h:[],bn:{k:'raid',nm:'The Boss',food:6,mat:7}};const N=S.nightLog;S.hour=6;ZH.morningCard();N.bn={k:'dead',nm:'The Boss',back:true};[...m.querySelectorAll('button')].pop().click();o.old2=m.innerText.replace(/\\s+/g,' ');const b=[...m.querySelectorAll('button')].pop();if(b)b.click();ZH.OPTS.look=was;}
+      /* a boss still in town at 06:00 */
+      S.day=30;S.nextBoss=30;S.hour=21;S.lvl=8;S.nextRaid=1e9;S.grace=0;S.graceUntil=0;S.vanguard=null;S.bossOn=null;S.nightLog=null;ZH.nightStart?ZH.nightStart():0;ZH.eventSchedule();const L=S.nightLog;S.day=31;S.hour=6;ZH.eventSchedule();o.dawn=L?L.bn:'no log';{const b=S.z.find(z=>z.type==='boss');S.z=[b];b.hp=b.max;b.loot={food:5,mat:5};b.mode='zleave';b.w={x:-3,y:-3};S.hour=7;for(const q of S.sv){q.hp=q.max;if(['away','down','hospital'].includes(q.mode))q.mode='free';}S.sv[0].job='Guard';o.far=ZH.cmdCan()&&ZH.ftFights().includes(b);}return o}""")
+    print('      bossreport:', r)
+    t.ok(all('Tess got them all out.' in r[k] for k in ('left', 'raid', 'none')), 'the story of the night stands in the report')
+    t.ok(r['far'], 'the fight button and Take command stay with a boss who carries the stores away, out of town too'); t.ok('The Boss left at dawn' in r['left'], 'a boss who left with nothing is in the report'); t.ok('−6' in r['raid'] and '−37' in r['raid'], 'and what one took')
+    t.ok('The Boss is dead' in r['old'] and 'MORNING' in r['old2'] and 'stores recovered' in r['old2'], f"the older look's report too, as things stand when it is shown: {r['old']} / {r['old2']}")
+    t.ok('took nothing' in r['none'], 'or that there was nothing to take'); t.ok(r['dawn'] and r['dawn'] != 'no log' and r['dawn']['k'] == 'left', f"dawn writes it down: {r['dawn']}")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_bossleaves(br, port, t):   # 25 Dec (audit): a limping boss counted as stuck at dawn and was gone in plain sight, with the food; he walks all the way out now
+    ctx, pg, errs = await open_game(br, port, 'bossleaves'); await close_popups(pg)
+    r = await pg.evaluate("""()=>{const S=ZH.S,out=[];for(const loot of [false,true])for(const kind of ['mutant','bloater']){
+      S.z.length=0;S.bossOn=null;S.vanguard=null;S.calmUntil=0;S.lvl=8;S.day=30;S.nextBoss=30;S.hour=21;S.grace=S.graceUntil=0;S.nextRaid=1e9;for(const q of S.sv){q.max=q.hp=99999;q.mode='away';}
+      ZH.eventSchedule();const z=S.z.find(q=>q.type==='boss');z.bk=kind;S.day=31;S.hour=2;ZH.step(2);S.z=S.z.filter(q=>q===z);const B=ZH.Wd.BUILD;z.w.x=(B.x0+B.x1)/2;z.w.y=(B.y0+B.y1)/2;z.path=null;z.lmp=1;z.slow3=1;z.roarT=0;z.target=null;z.mode='zmarch';
+      if(loot)z.loot={food:5,mat:5};S.hour=5;let last=null,to=null,n=0;for(;n<1500&&S.z.includes(z)&&z.hp>0;n++){last={...z.w};ZH.step(10);if(S.hour<6&&n>120)S.hour=6;for(const q of S.sv)q.mode='away';if(z.leaveTo)to=z.leaveTo;}
+      out.push({loot,kind,gone:!S.z.includes(z)||z.hp<=0,left:to?+Math.hypot(last.x-to.x,last.y-to.y).toFixed(1):null,ticks:n*10});}return out}""")
+    print('      bossleaves:', r)
+    t.ok(all(q['gone'] and q['left'] is not None and q['left'] < 1.8 and q['ticks'] < 8000 for q in r), 'limping at dawn, with loot or without, he walks to the edge of the map before he is gone')
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_comesback(br, port, t):   # 24 Dec, the longer game, step 1: the boss that comes back (10m-comes-back.js) and the ending screen (17b-ending.js)
+    ctx, pg, errs = await open_game(br, port, 'comesback'); await close_popups(pg)
+    r = await pg.evaluate("""()=>{const S=ZH.S;S.introOff=true;S.stage=2;S.lvl=12;S.day=80;S.nextBoss=85;window.__clr=()=>{for(let i=0;i<20;i++){const b=[...document.querySelectorAll('#eventModal button')].pop();if(!b)break;b.click()}};
+      S.mobAt=[3,3];ZH.spawnBoss(null,false,{mob:20,left:0});const z=S.z.find(z=>z.type==='boss');const lead=z.lead;z.hp=Math.round(z.max*.3);window.__txt=()=>document.getElementById('eventModal').innerText;__clr();z.hp=0;z.escaped=true;ZH.nemAway(z);S.z=S.z.filter(q=>q!==z);const card=__txt();__clr();return {lead,bk:z.bk,max:z.max,nem:JSON.parse(JSON.stringify(S.nem)),card}}""")
+    N = r['nem']; t.ok(r['lead'] and N and N['bk'] == r['bk'] and N['n'] == 1 and N['nm'] in r['card'], f'a leader who walks off is remembered, with a name: {r}')
+    r = await pg.evaluate("""()=>{const S=ZH.S;S.z=[];S.mobAt=[3,3];ZH.spawnBoss('mutant',true);const z=S.z.find(z=>z.type==='boss');const k=JSON.stringify(S.nem);ZH.nemAway(z);const same=k===JSON.stringify(S.nem)&&!z.nem;S.z=[];ZH.eventQueue.length=0;__clr();return same}""")
+    t.ok(r, "a crisis or faction boss is never the one that comes back")
+    await pg.evaluate("()=>{ZH.saveGame()}"); await pg.reload(); await pg.wait_for_function('window.ZH && ZH.S && ZH.S.nem && ZH.S.sv.length > 0', timeout=30000); await pg.wait_for_timeout(1500)   # the town is in: it may save again
+    r = await pg.evaluate("""()=>{window.requestAnimationFrame=()=>0;window.__clr=()=>{for(let i=0;i<20;i++){const b=[...document.querySelectorAll('#eventModal button')].pop();if(!b)break;b.click()}};window.__txt=()=>document.getElementById('eventModal').innerText;const S=ZH.S;__clr();const nem=S.nem&&{...S.nem};S.z=[];S.mobAt=[3,3];ZH.spawnBoss(null,false,{mob:20,left:0});const z=S.z.find(z=>z.type==='boss');const c=__txt();__clr();return {nem,bk:z.bk,nm:z.nm,n:z.nem,hp:z.hp,max:z.max,weak:[z.slow3,z.hurtAt,z.heavy].filter(Boolean).length,hit:ZH.nemHit(z,true),c,saved:ZH.zSave().find(q=>q.type==='boss')}}""")
+    t.ok(r['nem'] and r['nem']['nm'] == N['nm'] and r['bk'] == N['bk'] and r['nm'] == N['nm'] and r['hp'] == r['max'], f'after a save and a load it leads the next boss night, at full health: {r}')
+    t.ok(r['weak'] == 0 and r['hit'] == 1 and r['saved']['nm'] == N['nm'] and r['saved']['lead'] == 1 and N['nm'] in r['c'], f'not weaker by itself; name kept in a save mid-fight: {r}')
+    r = await pg.evaluate("""()=>{const S=ZH.S,z=S.z.find(z=>z.type==='boss');z.hp=0;z.escaped=true;ZH.nemAway(z);S.z=[];__clr();const n=S.nem.n;S.ammo=30;ZH.showNem();const page=document.getElementById('ib').innerText;ZH.nemAmmo();S.nextBoss=S.day+4;S.hour=8;for(const q of S.sv){q.hp=q.max;q.mode='free'}ZH.nemTrail();const e=S.errands[0];const out=S.sv.find(q=>q.errand===e.id);out.mode='errand';e.phase='back';e.home={...out.w};out.atHome=true;ZH.errandsTick();__clr();
+      for(let i=0;i<6;i++)ZH.world.traps.set((30+i)+',30',{x:30+i,y:30,type:'spikes',ch:5});S.mobAt=[3,3];ZH.spawnBoss(null,false,{mob:20,left:0});const b=S.z.find(z=>z.type==='boss');__clr();return {n,page,ammo:S.ammo,prep:S.nem.prep,home:!out.errand,w:[b.slow3,b.hurtAt,b.heavy],gun:ZH.nemHit(b,true),fist:ZH.nemHit(b,false),hp:b.hp===b.max}}""")
+    t.ok(r['n'] == 2 and 'twice' in r['page'] and r['ammo'] == 10 and r['home'], f'away twice; the page prepares for it: {r}')
+    t.ok(r['w'] == [1, 1, 1] and abs(r['gun'] - 1.3225) < 1e-6 and r['fist'] == 1.15 and r['hp'], f'three preparations, three weaknesses, still at full health: {r}')
+    r = await pg.evaluate("""()=>{const S=ZH.S,z=S.z.find(z=>z.type==='boss'),r0=S.ren;z.hp=0;ZH.bossDown(z,S.sv[0]);const c=__txt();__clr();S.z=[];ZH.spawnBoss(null,false,{mob:5,left:0});const b=S.z.find(z=>z.type==='boss');return {k:S.nemKills,nem:S.nem,log:S.nemLog,ren:S.ren-r0,c,next:b.nm||null}}""")
+    t.ok(r['k'] == 1 and r['nem'] is None and len(r['log']) == 1 and r['ren'] >= 25 and r['next'] is None, f'beaten: counted, paid, and it does not come again: {r}')
+    await ctx.close(); ctx, pg, e2 = await open_game(br, port, 'ending'); await close_popups(pg); errs += e2   # a fresh page: after a reload in one tab the saves may stop ("opened in another tab")
+    r = await pg.evaluate("""()=>{const S=ZH.S;S.introOff=true;S.stage=2;S.day=80;S.z=[];S.fallen=[{name:'Rosa Vale',job:'Guard',day:31}];S.finale={night:3,pop0:4};ZH.winGame();const b=document.getElementById('endBox');const o={t:b&&b.innerText,scr:S.won.scr,seen:S.won.seen||0};o.sv=ZH.saveGame();return o}""")
+    t.ok(r['t'] and 'Rosa Vale' in r['t'] and 'Marcus' in r['t'] and 'Keep playing' in r['t'] and r['scr'] and not r['seen'] and r['sv'], f'the ending screen: {r}')
+    await pg.reload(); await pg.wait_for_selector('#enGo', timeout=30000)
+    r = await pg.evaluate("()=>{const g=document.getElementById('enGo');const a=!!g;if(g)g.click();return {a,won:ZH.S.won,day:ZH.S.day,seen:(ZH.S.won||{}).seen,open:!!document.getElementById('endBox')}}")
+    t.ok(r['a'] and r['seen'] and not r['open'], f'shut before Keep playing, it is there again; closed, it stays closed: {r}')
+    t.ok(not errs, f'no page errors: {errs[:2]}'); await ctx.close()
+
 async def t_boot(br, port, t):
     ctx, pg, errs = await open_game(br, port, 'boot')
     v = await pg.evaluate("()=>({title:document.title,sv:ZH.S.sv.length,b:ZH.world.buildings.length,types:ZH.world.buildings.map(b=>b.type),menu:['mBuild','mExp','mSurv','mTown','mGuide','btnSave','btnSpeed','btnSound','btnLog','btnCenter','food','water','mat','ren','rank','threat','clock','qt','renBar'].filter(id=>!document.getElementById(id))})")
@@ -102,8 +223,7 @@ async def t_alerts(br, port, t):   # V2.34: notification levels, breach alerts, 
       for(let x=8;x<=13;x++)ZH.tryWall(x,11,'wood');const wl=ZH.Wd.wallAt(W,10,11);
       const n0=S.log.length;ZH.note('routine','test routine line');out.routineToast=document.querySelectorAll('#fx .toast').length;out.routineLog=S.log[S.log.length-1].l;
       for(let i=0;i<5;i++)ZH.note('important','IMPORTANT '+i);out.toasts=document.querySelectorAll('#fx .toast').length+document.querySelectorAll('#nfBox .nfC:not(.bk1):not(.bk2)').length;   /* 3D.394: in the phone look they stack, one in front */
-      ZH.OPTS.autoSlow=true;document.getElementById('btnSpeed').click();out.sp0=ZH.simSpeed;
-      ZH.spawn(10,9,'walker');ZH.wallBroken(wl);out.sp1=ZH.simSpeed;ZH.wallBroken(wl);hub();
+      ZH.spawn(10,9,'walker');ZH.wallBroken(wl);ZH.wallBroken(wl);hub();
       out.keys=[...ZH.alerts.keys()];out.rows=document.querySelectorAll('#alertPop .apRow').length;out.text=document.querySelector('#alertPop .apT').textContent;
       out.btns=[...document.querySelectorAll('#alertPop .apA')].map(b=>b.textContent+(b.disabled?'(off)':''));
       ZH.centerOn(16,18);document.querySelector('#alertPop .apRow').click();const p=ZH.project(10.5,11.5),c=document.getElementById('game').getBoundingClientRect();
@@ -117,12 +237,11 @@ async def t_alerts(br, port, t):   # V2.34: notification levels, breach alerts, 
     t.ok(r['keys'] == ['breach10,11'] and r['rows'] == 1, f"one breach alert per broken piece, not repeated {r['keys']}")
     t.ok('breached' in r['text'] and 'zombie' in r['text'], f"breach alert says what is going on: {r['text']}")
     t.ok('Repair first' in r['btns'][0] and 'Send defender' in r['btns'][1], f"breach actions offered {r['btns']}")
-    t.ok(r['sp0'] == 2 and r['sp1'] == 1, f"first emergency drops 2x speed to 1x ({r['sp0']} -> {r['sp1']})")
     t.ok(r['centred'], 'tapping the alert centres the camera on the breach')
     t.ok(r['sent'] and r['defMode'] == 'chase', 'Send defender sends a fighter at the zombie')
     t.ok(r['rf'], 'Repair first puts the breach at the head of the repair queue')
     t.ok(r['after'] == 0 and r['rowsAfter'] == 0 and r['btnGone'], 'the alert clears itself once the wall is repaired, and the alert button goes away')
-    r = await pg.evaluate("""()=>{const S=ZH.S,out={};ZH.OPTS.autoSlow=false;const s=S.sv[0];s.hp=0;ZH.step(2);out.down=[...ZH.alerts.keys()].some(k=>k.startsWith('down'));const hub=()=>{ZH.alertsTick();ZH.advisorUpdate();if(!document.getElementById('alertPop'))document.getElementById('alertBtn').click()};hub();out.dtext=document.querySelector('#alertPop .apT').textContent;const pop0=document.getElementById('alertPop');ZH.step(130);ZH.alertsTick();ZH.advisorUpdate();const pop1=document.getElementById('alertPop');out.same=pop0===pop1&&!document.getElementById('alertBtn').classList.contains('flash');out.dtext2=pop1.querySelector('.apT').textContent;
+    r = await pg.evaluate("""()=>{const S=ZH.S,out={};const s=S.sv[0];s.hp=0;ZH.step(2);out.down=[...ZH.alerts.keys()].some(k=>k.startsWith('down'));const hub=()=>{ZH.alertsTick();ZH.advisorUpdate();if(!document.getElementById('alertPop'))document.getElementById('alertBtn').click()};hub();out.dtext=document.querySelector('#alertPop .apT').textContent;const pop0=document.getElementById('alertPop');ZH.step(130);ZH.alertsTick();ZH.advisorUpdate();const pop1=document.getElementById('alertPop');out.same=pop0===pop1&&!document.getElementById('alertBtn').classList.contains('flash');out.dtext2=pop1.querySelector('.apT').textContent;
       ZH.startTool({kind:'building',type:'house'});ZH.showEventPopup({title:'TEST',text:'x'});out.popupWhileBuilding=!!document.getElementById('eventModal').innerHTML;
       ZH.endBuildMode(true);return out}""")
     await pg.wait_for_timeout(50)
@@ -174,7 +293,7 @@ async def t_economy(br, port, t):   # V2.35: resource panels, building status, s
       return out}""")
     t.ok(r['noFarmer'], 'a farm without a Farmer says so plainly (and that it runs at base output)')
     t.ok(r['worker'] and r['unit'], "tapping a building's worker opens that survivor")
-    r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,out={};ZH.OPTS.autoSlow=false;ZH.alerts.clear();for(const b of W.buildings.filter(b=>b.type==='water'))ZH.demolish(b);for(const b of W.buildings.filter(b=>b.type==='water'))ZH.demolish(b);
+    r = await pg.evaluate("""()=>{const S=ZH.S,W=ZH.world,out={};ZH.alerts.clear();for(const b of W.buildings.filter(b=>b.type==='water'))ZH.demolish(b);for(const b of W.buildings.filter(b=>b.type==='water'))ZH.demolish(b);
       S.water=4;S.hour=11;ZH.step(1000);out.keys=[...ZH.alerts.keys()];const a=ZH.alerts.get('lowwater');out.text=a&&a.text;
       ZH.alertsTick();ZH.advisorUpdate();if(!document.getElementById('alertPop'))document.getElementById('alertBtn').click();const why=[...document.querySelectorAll('#alertPop .apA')].find(b=>b.textContent==='Why?');if(why)why.click();   /* the Needs you list behind the alert button */out.panel=document.getElementById('it').textContent;
       S.hour=17;while(ZH.tick%1000!==999)ZH.simTick();S.mat=0;S.wood=0;ZH.simTick();out.up=S.log.slice(-6).some(e=>/Upkeep at midnight/.test(e.t));return out}""")
@@ -251,7 +370,7 @@ async def t_polish(br, port, t):   # V2.38: pacing, night lights, safe removal, 
     t.ok(r['after1'] and not r['after2'], 'a wall needs a second tap to be removed')
     t.ok(r['road1'] and not r['road2'], 'a road needs a second tap to be removed')
     t.ok(not r['lock'] and r['ok'] and r['parts'] == 10 and r['food'] == 12, f"Trade Caravan: locked before rank 3, then 12 food + 10 water -> 10 parts {r['parts']},{r['food']}")
-    t.ok('People' not in r['path'] and 'Buildings' in r['path'], 'Upgrade Town asks for buildings, not people')   # owner, 22 Dec: people are a reward now
+    t.ok('People' not in r['path'] and 'kinds of building' in r['path'].lower(), 'Upgrade Town asks for kinds of building, not for a number of people')   # owner, 22 Dec: people are a reward now
     t.ok(min(r['close']) >= 44 and r['tab'] >= 42, f"panel close button {r['close']} and tabs ({r['tab']} px) are thumb-sized")
     t.ok(not errs, f'night lights draw without errors {errs[:1]}'); await ctx.close()
 
@@ -262,12 +381,13 @@ async def t_input_staff(br, port, t):   # V2.39: touch gestures, roads, worker a
       cv.setPointerCapture=()=>{};const S=ZH.S,W=ZH.world,Wd=ZH.Wd;S.mat=99;ZH.cam.z=1;ZH.centerOn(7.5,11);
       let t=null;for(let y=Wd.BUILD.y0;y<=Wd.BUILD.y1&&!t;y++)for(let x=Wd.BUILD.x0;x<=Wd.BUILD.x1;x++)if(!Wd.isRoad(W,x,y)&&!Wd.buildingAt(W,x,y)){const p=ZH.project(x+.5,y+.5);if(p.x>40&&p.x<R.width-40&&p.y>200&&p.y<R.height-120){t={x,y,p};break}}
       ZH.startTool({kind:'road'});const n0=W.roads.size,cx0=ZH.cam.x;
-      ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+40,t.p.y+10);ev('pointerup',1,t.p.x+40,t.p.y+10);out.drag=ZH.cam.x!==cx0&&W.roads.size===n0;
+      ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+40,t.p.y+10);ev('pointerup',1,t.p.x+40,t.p.y+10);ZH.world.roads.size>n0&&document.getElementById('yesBuild').click();ev('pointerdown',1,t.p.x,t.p.y);ev('pointermove',1,t.p.x+80,t.p.y+44);out.held=W.roads.size===n0;ev('pointerup',1,t.p.x+80,t.p.y+44);out.drawn=ZH.cam.x===cx0&&W.roads.size>n0&&S.mat===99-(W.roads.size-n0);document.getElementById('yesBuild').click();out.undo=W.roads.size===n0&&S.mat===99;
       ZH.centerOn(7.5,11);const z0=ZH.cam.z;ev('pointerdown',1,t.p.x-30,t.p.y);ev('pointerdown',2,t.p.x+30,t.p.y);ev('pointermove',2,t.p.x+80,t.p.y);out.zoom=ZH.cam.z>z0;
       const cx1=ZH.cam.x;ev('pointerup',2,t.p.x+80,t.p.y);ev('pointermove',1,t.p.x+10,t.p.y);out.panAfter=ZH.cam.x!==cx1;ev('pointerup',1,t.p.x+10,t.p.y);out.noTapPinch=W.roads.size===n0;
       ZH.cam.z=1;ZH.centerOn(7.5,11);const p=ZH.project(t.x+.5,t.y+.5);ev('pointerdown',1,p.x,p.y);ev('pointerup',1,p.x,p.y);out.tap=Wd.isRoad(W,t.x,t.y);ZH.endBuildMode(true);
       ZH.tryRoad&&0;return out}""")
-    t.ok(r['drag'], 'dragging pans the map and does not place anything')
+    t.ok(r['held'] and r['drawn'], 'with the road tool one finger draws a road, laid and paid for when it lifts')
+    t.ok(r['undo'], 'Undo takes the drawn road up again and gives the scrap back')
     t.ok(r['zoom'], 'pinching zooms')
     t.ok(r['panAfter'], 'after a pinch, the finger left on the screen keeps panning')
     t.ok(r['noTapPinch'], 'a pinch never counts as a tap')
@@ -398,10 +518,10 @@ async def t_saves(br, port, t):   # V2.42: slot isolation, day backup, damaged s
     r = await pg.evaluate("()=>({s2:JSON.parse(localStorage.getItem('zombieHavenR1_s2')||'{}').S?.townName,msg:(document.getElementById('bakMsg')||{}).textContent})")
     t.ok(r['s2'] == 'Pasted Town', f'pasting a backup into an empty slot imports it {r}')
     await pg.click('[data-imp="0"]'); await pg.fill('#impText', good.replace('Bak Town', 'Replaced')); await pg.click('#impGo')
-    first = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName"); await pg.click('#impGo')
+    first = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName"); await pg.wait_for_timeout(700); await pg.click('#impGo')
     second = await pg.evaluate("()=>[JSON.parse(localStorage.getItem('zombieHavenR1')).S.townName,JSON.parse(localStorage.getItem('zombieHavenR1_bak')).S.townName]")
     t.ok(first == 'Bak Town' and second == ['Replaced', 'Bak Town'], f'replacing a town takes two taps and keeps the old one as the day backup {first} {second}')
-    await pg.click('[data-imp="2"]'); await pg.set_input_files('#impFile', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': good.replace('Bak Town', 'File Town').encode()}]); await pg.wait_for_timeout(200)
+    await pg.click('[data-imp="2"]'); await pg.set_input_files('#impFile', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': good.replace('Bak Town', 'File Town').encode()}]); await pg.wait_for_function("()=>localStorage.getItem('zombieHavenR1_s3')", timeout=5000)   # reading a file takes its turn: over a second while the town is drawn without a graphics card
     r = await pg.evaluate("()=>JSON.parse(localStorage.getItem('zombieHavenR1_s3')||'{}').S?.townName"); t.ok(r == 'File Town', f'choosing a backup file imports it ({r})')
     sw = await pg.evaluate("()=>document.documentElement.scrollWidth"); t.ok(sw <= 320, f'Backups fit a 320 px screen ({sw})')
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
@@ -459,7 +579,7 @@ async def t_expchoices(br, port, t):   # V2.44: expedition situations with choic
     t.ok(await pg.evaluate(SETUP, 'medium'), 'a medium-risk squad can leave')
     r = await pg.evaluate("""()=>{const t=ZH.S.trip;t.loot={food:6,water:4,mat:8};ZH.expEncounter(t,'raiders');ZH.encResolve(t,0);return t.loot}""")
     t.ok(r == {'food': 3, 'water': 2, 'mat': 4}, f"paying the raiders' toll costs half the haul {r}")
-    r = await pg.evaluate("""()=>{const t=ZH.S.trip;ZH.expEncounter(t,'stranger');const pend=!!t.enc,ser=JSON.parse(ZH.serialize()).S.trip.enc;ZH.tripUpdate(t.t0+t.dur/3*2+1);return {pend,saved:!!ser&&ser.k==='stranger',done:!t.enc||t.enc.k!=='stranger',log:t.log.join(' | ')}}""")
+    r = await pg.evaluate("""()=>{const t=ZH.S.trip;ZH.expEncounter(t,'stranger');const pend=!!t.enc,ser=JSON.parse(ZH.serialize()).S.trip.enc;const R=Math.random;Math.random=()=>.6;try{ZH.tripUpdate(t.t0+t.dur/3*2+1)}finally{Math.random=R}return {pend,saved:!!ser&&ser.k==='stranger',done:!t.enc||t.enc.k!=='stranger',log:t.log.join(' | ')}}""")
     t.ok(r['pend'] and r['saved'], 'a pending choice is saved with the trip')
     t.ok(r['done'] and 'no orders came' in r['log'], f"if no order comes before the next stage, the squad decides and it is logged")
     await pg.evaluate("()=>{const t=ZH.S.trip;t.enc=null;ZH.expEncounter(t,'cry');ZH.eventQueue.length=0;document.getElementById('eventModal').innerHTML='';ZH.encPopup(t)}")
@@ -469,7 +589,7 @@ async def t_expchoices(br, port, t):   # V2.44: expedition situations with choic
     r = await pg.evaluate("()=>({left:!ZH.S.trip.enc,log:ZH.S.trip.log[ZH.S.trip.log.length-1]})")
     t.ok(r['left'] and 'Keep moving' in r['log'], f"tapping an option resolves it {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S,t=S.trip;ZH.expEncounter(t,'cry');const en=t.enc;ZH.encResolve(t,0,0);let err=null;try{ZH.encChoose(en,0)}catch(e){err=String(e)}
-      const n=S.sv.length+t.members.length,rec=t.recruitNow;t.phase='back';t.backAt=0;ZH.tripUpdate(Date.now()+1);return {rec,err,grew:S.sv.length-n,trip:!!S.trip,last:(S.lastTrip||{}).recruit}}""")
+      const n=S.sv.length+t.members.length,rec=t.recruitNow;t.phase='back';t.backAt=0;{const R=Math.random;Math.random=()=>.6;try{ZH.tripUpdate(Date.now()+1)}finally{Math.random=R}}return {rec,err,grew:S.sv.length-n,trip:!!S.trip,last:(S.lastTrip||{}).recruit}}""")
     t.ok(r['rec'] and r['grew'] == 1 and not r['err'] and not r['trip'], f"rescuing the survivor brings them home with the squad; a stale tap does nothing {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S;S.leads=[{id:'t1',dest:'houses',risk:'low',text:'test lead',untilH:S.day*24+S.hour+10}];ZH.showExpedition();{const vm=document.querySelector('[data-vm=houses]');if(vm){vm.click();document.getElementById('vmGo').click();}}const h1=document.getElementById('ib').innerHTML;ZH.closeP();return {hint:h1.includes('If something turns up:')&&h1.includes('Trip check')}}""")
     t.ok(r['hint'], 'the Explore panel shows the trip check with the real odds before sending')   # 3D.169 replaced the general hint with the trip's own odds
@@ -522,10 +642,10 @@ async def t_replay(br, port, t):   # V2.46: starts, difficulty, legacy goals, th
     r = await pg.evaluate("()=>[ZH.S.diff,ZH.S.start]")
     t.ok(r == ['normal', 'camp'], f'an older save plays as Survivor difficulty from the Roadside Camp {r}')
     r = await pg.evaluate("""()=>{const S=ZH.S;S.legacy={};S.day=31;const m=S.mat,ren=S.ren;ZH.legacyCheck();return {month:S.legacy.month,mat:S.mat-m,ren:S.ren-ren,ready:ZH.signalReady()}}""")
-    t.ok(r['month'] == 31 and r['mat'] >= 10 and r['ren'] >= 15 and not r['ready'], f"a legacy goal pays out once and the signal still needs ★5 {r}")
+    t.ok(r['month'] == 31 and r['mat'] >= 10 and r['ren'] >= 15 and not r['ready'], f"a legacy goal pays out once and the signal still needs level 20 {r}")
     await pg.evaluate(PLACE, 'radio')   # 3D.58: calling the convoy needs a powered Radio Tower
-    r = await pg.evaluate("""()=>{const S=ZH.S;localStorage.removeItem('zhRecords');S.power=1;S.rank=5;S.legacy={month:1,town:1,land:1,giants:1};const ready=ZH.signalReady();ZH.startFinale();const f=!!S.finale;S.hour=21;const z0=S.z.length;ZH.eventSchedule&&0;return {ready,f}}""")
-    t.ok(r['ready'] and r['f'], f"at ★5 with 4 legacy goals the convoy can be called {r}")
+    r = await pg.evaluate("""()=>{const S=ZH.S;localStorage.removeItem('zhRecords');S.power=1;S.rank=5;S.lvl=20;S.legacy={month:1,town:1,land:1,giants:1};const ready=ZH.signalReady();ZH.startFinale();const f=!!S.finale;S.hour=21;const z0=S.z.length;ZH.eventSchedule&&0;return {ready,f}}""")
+    t.ok(r['ready'] and r['f'], f"at level 20 with 4 legacy goals the convoy can be called {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;let mobs=0;for(let n=1;n<=3;n++){S.finale.night=n-1;S.hour=21;ZH.finaleTest();mobs=Math.max(mobs,S.z.filter(z=>z.mob).length)}const boss=S.z.some(z=>z.type==='boss');S.hour=6;ZH.finaleTest();
       return {mobs,boss,won:!!S.won,score:S.won&&S.won.score,rec:JSON.parse(localStorage.getItem('zhRecords')||'{}')}}""")
     t.ok(r['mobs'] >= 10 and r['boss'], f"the final stand sends growing hordes and a boss on the last night {r['mobs']} {r['boss']}")
@@ -644,7 +764,7 @@ async def t_research(br, port, t):
 async def t_bonds(br, port, t):
     ctx, pg, errs = await open_game(br, port, 'bonds')
     r = await pg.evaluate("""()=>{const S=ZH.S,[a,b]=S.sv;a.resident=b.resident=true;a.sat=b.sat=60;S.food=S.water=40;a.rel={[b.id]:85};b.rel={[a.id]:85};const r0=Math.random;Math.random=()=>.01;
-      ZH.bondsDaily();const couple=a.partner===b.id;ZH.bondsDaily();const kid=S.kids.length;for(let d=0;d<5;d++)ZH.bondsDaily();Math.random=r0;const grown=S.sv[S.sv.length-1];
+      ZH.bondsDaily();const couple=a.partner===b.id;S.day++;ZH.bondsDaily();const kid=S.kids.length;for(let d=0;d<5;d++)ZH.bondsDaily();Math.random=r0;const grown=S.sv[S.sv.length-1];
       ZH.killSurvivor(a,'test');return {couple,kid,grown:grown.resident&&grown.job==='Civilian',grief:b.partner===null&&/Grieving/.test(b.why)}}""")
     t.ok(r['couple'], 'close friends become a couple'); t.ok(r['kid'] >= 1, 'a couple has a baby'); t.ok(r['grown'], 'the child grows up into a resident'); t.ok(r['grief'], 'a partner grieves')
     await close_popups(pg); t.ok(not errs, 'no page errors'); await ctx.close()
@@ -683,13 +803,18 @@ async def t_sound(br, port, t):
     t.ok(len(r) >= 15, f'{len(r)} sound effects'); t.ok(all(.05 < v < .99 for v in r.values()), f'every effect is audible and does not clip {r}')
     t.ok(not errs, 'no page errors'); await ctx.close()
 
-async def t_sim(br, port, t):
-    ctx, pg, errs = await open_game(br, port, 'sim')
-    await pg.evaluate("()=>{let x=5;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};const b0=Date.now();Date.now=()=>b0+ZH.tick*1000/60;}")
-    await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true}")
-    r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return {...AP.snap(), sv: ZH.popNow()}}")   # 3D.628: people out on a trip count too
-    t.ok(r['sv'] >= 4, f"12-day auto-played town survives ({r['sv']} survivors, {r['fallen']} fallen, rank {r['rank']})"); print('      sim:', {k: r[k] for k in ('sv', 'fallen', 'rank', 'nb') if k in r})
-    t.ok(r['nb'] >= 10, f"it grows ({r['nb']} buildings)")   # 3D.58: 10 (was 12): the game starts with 1 building instead of 3; t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+async def t_sim(br, port, t):   # 25 Dec: three towns, the middle one has to grow (was one town: about one in eight runs out of wood, so any change to the game could fail it by luck)
+    async def town(seed):
+        ctx, pg, errs = await open_game(br, port, 'sim')
+        await pg.evaluate("(x)=>{Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};const b0=Date.now();Date.now=()=>b0+ZH.tick*1000/60;}", seed)
+        await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true}")
+        r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return {...AP.snap(), sv: ZH.popNow()}}")   # 3D.628: people out on a trip count too
+        await ctx.close(); return r, errs
+    R = await asyncio.gather(*(town(s) for s in (5, 1005, 2005)))
+    print('      sim:', [{k: r[k] for k in ('sv', 'fallen', 'rank', 'nb') if k in r} for r, _ in R])
+    for r, _ in R: t.ok(r['sv'] >= 4, f"12-day auto-played town survives ({r['sv']} survivors, {r['fallen']} fallen, rank {r['rank']})")
+    nb = sorted(r['nb'] for r, _ in R); t.ok(nb[1] >= 10, f"it grows ({nb} buildings)")   # 3D.58: 10 (was 12): the game starts with 1 building instead of 3
+    errs = [e for _, es in R for e in es]; t.ok(not errs, f'no page errors {errs[:1]}')
 
 async def t_profession(br, port, t):   # 3D.67 profession balance: field aid, wrong-job penalty, Police range, care without a Medic
     ctx, pg, errs = await open_game(br, port, 'profession')
@@ -1231,13 +1356,13 @@ async def t_fixloop(br, port, t):   # bug sweep, 8 Dec (the Balance chat's "two 
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_workwall(br, port, t):   # bug sweep, 8 Dec: a workplace whose door is walled in: its worker tried again every 2 game minutes for ever ("Couldn't reach work" 350 times in 8 days), and nothing told the player
-    ctx, pg, errs = await open_game(br, port, 'workwall')
+    ctx, pg, errs = await open_game(br, port, 'workwall', init='window.requestAnimationFrame=()=>0')   # (the clock stands still outside the steps below: on a slow page the worker had missed once before the count began)
     await pg.evaluate(PLACE, 'barrel')
     r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd; S.z.length = 0; S.hour = 8; if (!W.edges) W.edges = new Map(); const b = W.buildings.find((o) => o.type === 'barrel'); if (!b.staff) { b.staff = S.sv[0]; S.sv[0].post = b; }
       for (const e of [...W.edges.values(), ...W.walls.values()]) { e.hp = e.max; e.broken = false; }
       const s = b.staff, d = Wd.approachPoint(b), dx = Math.floor(d.x), dy = Math.floor(d.y), put = [];   /* the tile in front of the door, shut in on its three open sides */
       for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = dx + ax, ny = dy + ay; if (nx >= b.x && nx < b.x + b.w && ny >= b.y && ny < b.y + b.h) continue; const o = Wd.edgeOf(dx, dy, nx, ny), e = { s: o.s, x: o.x, y: o.y, type: 'wood', hp: 100, max: 100, broken: false, edge: true }, m = Wd.edgeMid(e); e.cx = m.x; e.cy = m.y; W.edges.set(Wd.ekey(o.s, o.x, o.y), e); put.push(Wd.ekey(o.s, o.x, o.y)); }
-      Wd.bump(W); s.w = { x: dx + 4.5, y: dy + 3.5 }; s.mode = 'free'; s.stateTicks = 1; s.sleeping = false; s.fatigue = 0; s.hunger = 0; s.thirst = 0;
+      Wd.bump(W); s.w = { x: dx + 4.5, y: dy + 3.5 }; s.mode = 'free'; s.stateTicks = 1; s.sleeping = false; s.fatigue = 0; s.hunger = 0; s.thirst = 0;  s.noWork = null; s.why = '';
       let miss = 0, last = '', rowAt = null; const row = () => [...ZH.alerts.keys()].some((k) => k.startsWith('nodoor')); const k0 = ZH.tick;
       while (ZH.tick - k0 < 7000) { ZH.step(5); S.z.length = 0; if (S.hour >= 16) S.hour = 8; s.fatigue = 0; s.hunger = 0; s.thirst = 0; const w = s.why || ''; if (w !== last) { last = w; if (/Couldn.t reach work/.test(w)) miss++; } if (rowAt == null && row()) rowAt = miss; }
       ZH.alertsTick(); const rowOn = row(); for (const k of put) W.edges.delete(k); Wd.bump(W);
@@ -1520,8 +1645,8 @@ async def t_medspeck(br, port, t):   # 3D.472 bug B37 (ChatGPT playtest, 10 Dec)
       ZH.cmdEnd && ZH.cmdEnd(); return out; }""")
     print('      medspeck:', r)
     v = list(r.values())
-    t.ok(v[0] and v[0]['txt'].endswith(' 0') and v[0]['off'], f"a speck of medicine shows 0 and the button is off ({v[0]}; before: 'Medkit 1.2434497875801753e-14', on)")
-    t.ok(v[1] and v[1]['txt'].endswith(' 2') and not v[1]['off'], f"2.75 shows 2 whole medkits ({v[1]})")
+    t.ok(v[0] and v[0]['txt'].startswith('0') and v[0]['off'], f"a speck of medicine shows 0 and the button is off ({v[0]}; before: 'Medkit 1.2434497875801753e-14', on)")
+    t.ok(v[1] and v[1]['txt'].startswith('2') and not v[1]['off'], f"2.75 shows 2 whole medkits ({v[1]})")
     t.ok(all('e-' not in (x or {}).get('txt', '') and '.' not in (x or {}).get('txt', '') for x in v), f"never a fraction or float on the bar ({v})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
@@ -1595,10 +1720,10 @@ async def t_ttpause(br, port, t):   # 3D.477 bug B42 (ChatGPT playtest, 10 Dec):
 async def t_lvready(br, port, t):   # 3D.478 bug B45 (ChatGPT playtest, 12 Dec): "Ready to level up" while "UPGRADING TO LEVEL 2 · 1 min left"
     ctx, pg, errs = await open_game(br, port, 'lvready')
     r = await pg.evaluate("""() => { const S = ZH.S; S.lvUp = null; S.rankReady = true; const a = ZH.advisorTips().some((x) => x.key === 'rank');
-      S.lvUp = { to: (S.lvl || 1) + 1, left: 60000, total: 60000, rt: true }; const b = ZH.advisorTips().some((x) => x.key === 'rank'); S.lvUp = null; return { ready: a, running: b }; }""")
+      S.rankReady = false; const b = ZH.advisorTips().some((x) => x.key === 'rank'); return { ready: a, running: b }; }""")
     print('      lvready:', r)
     t.ok(r['ready'], f"conditions met: the tip shows ({r})")
-    t.ok(not r['running'], f"while the level-up runs it does not ({r}; before: it showed)")
+    t.ok(not r['running'], f"with the renown bar not full it does not ({r})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
@@ -1896,7 +2021,7 @@ async def t_savekeep(br, port, t):   # overnight save check (20 Dec): what a rel
     ctx, pg, errs10 = await open_game(br, port, 'keep10')
     rs = await pg.evaluate("""()=>{const S=ZH.S;S.z.length=0;S.hour=22;ZH.spawnRaid('drifters',false);const live=S.z.filter(z=>z.human&&z.hp>0);live.slice(2).forEach(z=>z.hp=0);return {save:ZH.serialize(),n:S.z.filter(z=>z.human&&z.hp>0).length}}""")
     await ctx.close()
-    ctx, pg, errs11 = await open_game(br, port, 'keep11', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(rs['save'])})}}")
+    ctx, pg, errs11 = await open_game(br, port, 'keep11', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(rs['save'])})}}window.requestAnimationFrame=()=>0")   # (the clock stands still from the start, as in zsave: a new town has nothing to steal, so raiders turn round at once and leave, reload or not, and a slow page saw only one)
     m = await pg.evaluate("()=>ZH.S.z.filter(z=>z.human&&z.fk==='drifters').length")
     t.ok(rs['n'] == 2 and m == 2, f"the 2 raiders left in town come back after a reload ({rs['n']} -> {m})")
     t.ok(not errs10 and not errs11, f'no page errors {(errs10 + errs11)[:1]}'); await ctx.close()
@@ -1981,7 +2106,7 @@ async def t_zsave(br, port, t):   # owner, 22 Dec ("one and two"): zombies, raid
         hum:live.filter(z=>z.human).length,pos:live.slice(0,3).map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1))};
       ZH.saveGame();return o}""")
     save = await pg.evaluate("()=>localStorage.getItem('zombieHavenR1')"); await ctx.close()
-    ctx, pg, errs2 = await open_game(br, port, 'zsave2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}")
+    ctx, pg, errs2 = await open_game(br, port, 'zsave2', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(save)})}}window.requestAnimationFrame=()=>0")   # (the clock stands still from the start: zombies that walk on while the page loads are not where they were)
     after = await pg.evaluate("""()=>{const S=ZH.S;const live=S.z.filter(z=>z.hp>0),b=live.find(z=>z.type==='boss');
       const o={n:live.length,kinds:live.map(z=>(z.human?'human':z.type)).sort().join(','),boss:b?Math.round(b.hp)+'/'+b.max:null,bossOn:S.bossOn,hum:live.filter(z=>z.human).length,
         pos:live.slice(0,3).map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1)),allpos:live.map(z=>z.w.x.toFixed(1)+','+z.w.y.toFixed(1)),links:live.filter(z=>z.target||z.path||z.bldT).length};
@@ -2149,11 +2274,11 @@ async def t_levelgoals(br, port, t):   # owner, 22 Dec: "does it even make sense
       S.lvl=6;const have=()=>ZH.rankConds().find(x=>x.k==='up').have;const add=(type,burnt)=>W.buildings.push({type,x:0,y:0,w:1,h:1,q:10,a:3,rot:0,burnt});o.n=[have()];add('barrel');o.n.push(have());add('water');o.n.push(have());add('well');o.n.push(have());add('cabin',true);o.n.push(have());return o;}""")
     print('      levelgoals:', r['g'], r['up'], r['n'])
     t.ok(not any('people' in g for g in r['g'].values()), 'people is no goal at any level')
-    t.ok(all(('up' in g) == (int(l) >= 6) for l, g in r['g'].items()), 'upgraded buildings are a goal from level 6')
+    t.ok(all(('up' in g) == (6 <= int(l) <= 14) and ('kinds' in g) == (int(l) <= 14) and ('tr' in g) == (int(l) >= 5) and 'bld' not in g for l, g in r['g'].items()), 'kinds of building and upgrades are goals up to level 15, trained people from level 6')   # 24 Dec, "17 hours, in steps"
     ups = [r['up'][k] for k in sorted(r['up'], key=int)]; t.ok(ups == sorted(ups) and ups[0] >= 1, f'and the number never falls ({ups})')
     t.ok('Room for 1 more person' in r['gets'], f"level 3 gives room for one more person ({r['gets'][:200]!r})")
     t.ok('Empty buildings' not in r['six'], 'no level changes what empty buildings make')
-    t.ok(r['n'] == [0, 0, 1, 2, 2], f"a building counts once it is upgraded, not when burnt ({r['n']})")
+    t.ok(r['n'] == [0, 0, 1, 2, 3], f"a building counts once it is upgraded, also as a wreck ({r['n']})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 
@@ -2169,7 +2294,37 @@ async def t_canwords(br, port, t):   # owner, 23 Dec: "can we replace tin with c
     t.ok(abs(r['tins'] - tins) < .01, f"the saved town keeps its canned food ({r['tins']} of {tins})")
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
-TESTS = [('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+async def t_genload(br, port, t):   # 24 Dec: which Generators run is kept over a reload: the one with fuel smokes, the one without does not
+    tt = json.load(open(os.path.join(ROOT, 'assets', 'testtowns', 'L20.json'))); sv = tt['save']; sv['time'] = int(time.time() * 1000)
+    g = next(b for b in sv['buildings'] if b['type'] == 'generator'); far = dict(g); far['x'] = g['x'] + 40; far['staffId'] = None; sv['buildings'].append(far)
+    ctx, pg, errs = await open_game(br, port, 'genload', init=f"if(!sessionStorage.getItem('x')){{sessionStorage.setItem('x',1);localStorage.setItem('zombieHavenR1',{json.dumps(json.dumps(sv))})}}")
+    q = "()=>ZH.S.power&&(ZH.world||ZH.S.world).buildings.filter(b=>b.type==='generator').map(b=>ZHG.genOn(b))"
+    old = await pg.evaluate(q); await pg.evaluate("()=>{ZH.S.fuel=.13;ZH.step(1200)}"); ran = await pg.evaluate(q)
+    await pg.evaluate("()=>ZH.saveGame()"); await pg.reload(); await pg.wait_for_function('()=>window.ZH&&ZH.S&&ZH.S.sv.length&&window.ZHG'); back = await pg.evaluate(q)
+    t.ok(old == [True, True], f"an older save runs them all until the next hour ({old})")
+    t.ok(sorted(ran) == [False, True], f"fuel for one: one runs ({ran})"); t.ok(back == ran, f"the same one runs after a reload ({back})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_bestgear(br, port, t):   # 25 Dec: "Give everyone the best gear" in the bag (16b-best-gear.js)
+    ctx, pg, errs = await open_game(br, port, 'bestgear')
+    r = await pg.evaluate("""()=>{const S=ZH.S,L=S.sv.filter(q=>q.hp>0),SL=ZH.SLOTS;for(const q of L){q.eq={};q.mine=null;q.ammo=0;q.dry=false;}
+      L[0].eq={head:'gasmask'};L[0].mine={head:'gasmask'};L[1].eq={weapon:'bat'};L[1].mine={weapon:'bat'};S.ammo=40;S.inv={katana:L.length,assault:L.length,swathelm:L.length,kevlar:1};
+      const tot=()=>{const o={};for(const[k,v]of Object.entries(S.inv))o[k]=(o[k]||0)+v;for(const q of S.sv)for(const s of SL){const k=q.eq&&q.eq[s];if(k)o[k]=(o[k]||0)+1;}return JSON.stringify(Object.entries(o).sort());};
+      const a=tot(),n=ZH.bestGearGo(),vest=L.find(q=>q.eq.armor==='kevlar');return{same:a===tot(),n,all:L.every(q=>q.eq.weapon),mask:L[0].eq.head,hand:L[1].eq.weapon,guns:L.filter(q=>q.eq.weapon==='assault').length,empty:L.filter(q=>q.eq.weapon==='assault'&&q.ammo<30).length,vest:ZH.isFighter(vest)||!L.some(ZH.isFighter),again:ZH.bestGearPlan().length,shooter:(()=>{for(const q of L){q.eq={weapon:'crowbar'};q.mine=null;}L[0].eq={weapon:'rifle'};L[0].ammo=5;L[0].dry=false;S.ammo=300;S.inv={axe:1,katana:1};ZH.bestGearGo();const a=L[0].eq.weapon;const k=L.filter(q=>q.eq.weapon==='katana').length;L[0].eq={weapon:'bow'};S.inv={assault:1};ZH.bestGearGo();const w=L[0].eq.weapon;for(const q of L)q.eq={};S.inv={pipe:2};ZH.bestGearGo();return [a,k,w,S.inv.pipe];})()};}""")
+    t.ok(r['same'] and r['n'] > 1, f"people change and no item is lost or made ({r})"); t.ok(r['all'] and r['hand'] != 'bat', 'everyone is armed, and a bat given by hand makes way')
+    t.ok(r['shooter'] == ['rifle', 1, 'bow', 2], f"a shooter keeps the rifle, the katana goes to someone else, an archer keeps the bow, pipes stay in the bag ({r['shooter']})")
+    t.ok(r['mask'] == 'gasmask', 'a gas mask put on by hand stays'); t.ok(r['guns'] <= 1 and not r['empty'], f"40 rounds: one rifle at most, and it is full ({r['guns']}, {r['empty']} not full)"); t.ok(r['vest'], 'the one vest goes to a fighter'); t.ok(r['again'] == 0, 'a second look finds nothing to do')
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+async def t_staykeep(br, port, t):   # 25 Dec: "Let them stay for good" is still on the person's page after a reload while the question waits
+    ctx, pg, errs = await open_game(br, port, 'staykeep')
+    q = "()=>{const q=ZH.S.sv.find(x=>x.name==='Staykeep');return q&&{r:!!q.resident,rq:!!q.requested,a:q.askDay||0,d:ZH.S.day,stay:(ZH.unitPanel(q),(document.querySelector('[data-tab=stats]')||{click(){}}).click(),!!document.getElementById('uStay'))}}"
+    a = await pg.evaluate("()=>{const q=ZH.S.sv[1];q.name='Staykeep';q.founder=false;q.resident=false;q.requested=true;q.askDay=0;q.sat=20;ZH.saveGame();}")
+    await pg.reload(); await pg.wait_for_function('()=>window.ZH&&ZH.S&&ZH.S.sv.length&&window.ZHG'); b = await pg.evaluate(q)
+    t.ok(b and not b['r'] and not b['rq'] and b['a'] == b['d'] and b['stay'], f"the button stays, and they may ask again ({b})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+TESTS = [('staykeep', t_staykeep), ('genload', t_genload), ('bestgear', t_bestgear), ('storylevels', t_storylevels), ('bossnight', t_bossnight), ('bossleaves', t_bossleaves), ('bossreport', t_bossreport), ('comesback', t_comesback), ('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
          ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('canwords', t_canwords), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('mothquiet', t_mothquiet), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():

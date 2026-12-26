@@ -4,7 +4,7 @@
 //  2. Guard: Hold, then a tap on a door: the pair stands either side of the doorway on the near side, facing it; the chip says so.
 //  3. Watch: a drag from the pair's flag (real pointer events on the tap layer) aims them: facing changes, a gun reaches 25% further in a ±45° cone, not outside it.
 //  4. Pause: the stronghold's clock and the dead stop; an order given while paused runs after Go.
-//  5. The real game (no ZH_SHLAB): no Hold, no Pause, no posts.
+//  5. The real game (no ZH_SHLAB): the same since 25 Dec (the owner's yes to the review of the combat menus).
 // Prints ok: ... or FAIL: ... No server needed.
 const Q = require('./sh_lib');
 const EXP = 'shReachTo, shAimTeam, shFlags, shInCone, shCell, dist';
@@ -14,10 +14,10 @@ async function start(b, lab) { const p = await Q.open(b, { expose: EXP }); if (l
   const p = await start(b, true);
   /* 1. Hold */
   const h = await p.evaluate(() => { const H = ZH.S.sh, A = H.units.slice(0, 2), out = {}; ZH.shCall('clear'); document.querySelector('#shPanel .shT[data-c="team:0"]').click(); const hb = document.querySelector('#shPanel [data-c="hold"]'); out.btn = !!hb; if (hb) hb.click(); out.mode = !!H.holdMode;
-    const at = ZH.shWorld(3, 6); ZH.shMoveTo(at); out.posts = A.map((u) => !!u.shPost); out.modeAfter = !!H.holdMode; ZH.shCall('clear'); ZH.step(240); out.onSpot = A.map((u) => +ZH.dist(u.w, u.shPost).toFixed(2));
+    const at = ZH.shWorld(2.6, 7.3); ZH.shMoveTo(at);   /* clear of the front desk */ out.posts = A.map((u) => !!u.shPost); out.modeAfter = !!H.holdMode; ZH.shCall('clear'); ZH.step(240); out.onSpot = A.map((u) => +ZH.dist(u.w, u.shPost).toFixed(2));
     out.tag = (document.querySelector('#shPanel .shT[data-c="team:0"] .shHoldT') || {}).textContent || '';
     /* the dead come round the corner from the hall: three walkers just past the lobby's east door */
-    H.doors[2].open = true; H.rev.hall = 1; H.woke.hall = H.t; const zs = H.zs.filter((z) => z.hp > 0 && !z.boss).slice(0, 3); zs.forEach((z, i) => { z.w = ZH.shWorld(6.5 + i * .6, 6.3 + (i % 2) * .6); z.mode = 'idle'; z.room = 'hall'; z.hp = z.max = 400; z.frozen = false; z.stuckT = 0; z.bed = false; });
+    H.doors[2].open = true; H.rev.hall = 1; H.woke.hall = H.t; const zs = H.zs.filter((z) => z.hp > 0 && !z.boss && z.type === 'walker').slice(0, 3); for (const z of H.zs) if (!zs.includes(z) && !z.boss && /^(lobby|station|hall|service|wait|court)$/.test(z.room)) z.hp = 0; zs.forEach((z, i) => { z.w = ZH.shWorld(6.5 + i * .6, 6.3 + (i % 2) * .6); z.mode = 'idle'; z.room = 'hall'; z.hp = z.max = 400; z.frozen = false; z.stuckT = 0; z.bed = false; });
     const hp0 = zs.reduce((a, z) => a + z.hp, 0); let far = 0, near = 1e9; for (let k = 0; k < 20; k++) { ZH.step(60); for (const u of A) far = Math.max(far, ZH.dist(u.w, u.shPost)); for (const z of zs) if (z.hp > 0) near = Math.min(near, ZH.dist(z.w, A[0].w)); }
     out.far = +far.toFixed(2); out.near = +near.toFixed(2); out.dealt = hp0 - zs.reduce((a, z) => a + Math.max(0, z.hp), 0); out.still = A.every((u) => !!u.shPost);
     /* any other order lets them go */
@@ -58,7 +58,7 @@ async function start(b, lab) { const p = await Q.open(b, { expose: EXP }); if (l
     ZH.shCall('team:1'); const B = H.units.slice(2, 4), to = ZH.shWorld(2, 10); ZH.shMoveTo(to); out.order = B.every((u) => !!u.moveTo && !u.shPost); const b0 = B.map((u) => ({ ...u.w })); ZH.shCall('clear');
     ZH.step(300); out.dt = H.t - t0; out.zMoved = +ZH.dist(z.w, zw).toFixed(3); out.bMoved = +Math.max(...B.map((u, i) => ZH.dist(u.w, b0[i]))).toFixed(3); out.anim = ZHG.paused();
     document.querySelector('#shPanel [data-c="pause"]').click(); out.after = !!H.paused; ZH.step(600); out.dt2 = H.t - t0; out.arrived = B.map((u) => +ZH.dist(u.w, to).toFixed(2)); z.hp = 0; return out; });
-  ok(ps.btn && ps.paused && /▶/.test(ps.label), `pause: no Pause button or it did not pause (${JSON.stringify(ps)})`); ok(ps.dt === 0 && ps.zMoved === 0 && ps.bMoved === 0, `pause: time ran on while paused (t +${ps.dt}, the dead moved ${ps.zMoved}, the squad ${ps.bMoved})`);
+  ok(ps.btn && ps.paused && /Go/.test(ps.label), `pause: no Pause button or it did not pause (${JSON.stringify(ps)})`); ok(ps.dt === 0 && ps.zMoved === 0 && ps.bMoved === 0, `pause: time ran on while paused (t +${ps.dt}, the dead moved ${ps.zMoved}, the squad ${ps.bMoved})`);
   ok(ps.order, 'pause: an order was not taken while paused'); ok(ps.anim === true, 'pause: the 3D view kept animating'); ok(!ps.after && ps.dt2 > 500 && ps.arrived.every((d) => d < 1), `pause: after Go the order did not play out (${ps.arrived}, t +${ps.dt2})`);
   console.log(`pause: 300 ticks paused, the clock moved ${ps.dt}, the dead ${ps.zMoved}, the squad ${ps.bMoved}; the order given while paused ran after Go (${ps.arrived} from the spot)`);
   const bar = await p.evaluate(() => { ZH.S.sh.view = true; ZH.shCall('team:0'); const r = [...document.querySelectorAll('#shPanel .shBtns button, #shPanel .shSel button')].map((e) => { const q = e.getBoundingClientRect(); return { c: e.dataset.c, w: Math.round(q.width), r: Math.round(q.right) }; }); ZH.shCall('clear'); return r; });
@@ -68,8 +68,8 @@ async function start(b, lab) { const p = await Q.open(b, { expose: EXP }); if (l
   const r = await start(b, false);
   const real = await r.evaluate(() => { const H = ZH.S.sh, out = {}; out.pauseBtn = !!document.querySelector('#shPanel [data-c="pause"]'); ZH.shCall('team:0'); out.holdBtn = !!document.querySelector('#shPanel [data-c="hold"]'); ZH.shCall('hold'); ZH.shCall('pause'); out.mode = !!H.holdMode; out.paused = !!H.paused;
     ZH.shMoveTo(ZH.shWorld(3, 6)); out.posts = H.units.some((u) => u.shPost); ZH.shAct({ k: 'd', o: { d: H.doors[2], i: 2, w: ZH.shDoorW(2) } }); out.door = H.units.some((u) => u.shPostDoor != null); const t0 = H.t; ZH.step(60); out.dt = H.t - t0; out.tags = document.querySelectorAll('#shPanel .shHoldT').length; out.flags = ZH.shFlags(H).length; return out; });
-  ok(!real.pauseBtn && !real.holdBtn && !real.mode && !real.paused && !real.posts && !real.door && real.dt === 60 && !real.tags && !real.flags, `real game: the new controls leak into the real game (${JSON.stringify(real)})`);
-  console.log(`real game: no Hold, no Pause, no posts, the clock runs (${JSON.stringify(real)})`);
+  ok(real.pauseBtn && real.holdBtn && real.mode && real.paused && real.posts&& real.dt === 0, `real game: Hold or Pause does not work (${JSON.stringify(real)})`);
+  console.log(`real game: Hold and Pause work too (${JSON.stringify(real)})`);
   if (r.errs.length) { console.log('page errors:', r.errs.slice(0, 5)); bad.push('page errors (real game)'); }
-  console.log(bad.length ? 'FAIL:\n  ' + bad.join('\n  ') : 'ok: Stronghold test squad controls: Hold keeps a pair on its spot, Guard posts a pair by a door, Watch aims them (facing, +25% gun reach in a ±45° cone), Pause stops the clock and orders play out on Go; the real game has none of it');
+  console.log(bad.length ? 'FAIL:\n  ' + bad.join('\n  ') : 'ok: Stronghold test squad controls: Hold keeps a pair on its spot, Guard posts a pair by a door, Watch aims them (facing, +25% gun reach in a ±45° cone), Pause stops the clock and orders play out on Go; the real game has it too');
   await b.close(); process.exit(bad.length ? 1 : 0); })().catch((e) => { console.log('FAIL:', e.message); process.exit(1); });

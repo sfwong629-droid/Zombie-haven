@@ -29,6 +29,22 @@ One text, one glowing thing to tap, one reward. Texts are one short line (W270).
 | 7 | 06:00: **"You made it."** A tick for each step, and **Explore installs** ("Amy found a road map") | Open the map | The goal list carries on as texts in the same chat |
 Pictures: 4 (the first text and one app), 5 (the group chat), 6 (an app installing), 7 (the call), 8 (the first morning).
 
+### 3a. The escape is played since 24 Dec (`src/game/25c-escape.js`, 3D.675)
+- **Hold the gap** (after the camp's alarm): since 24 Dec every tap on a zombie is a hit of the player's own, in the same moment (burst, sound, knocked back, three put it down), and it also sends Marcus and Lena there, while Amy and Ben pack. 24 seconds at most, each kill the player led brings the packs nearer; it cannot be lost and needs no tap.
+- **The choice** asks "Do we stop for him?" with a bar that runs out in 12 s (no answer: Keep running).
+- **The truck**: two Baseball Bats and two Work Jackets, one tap gives them to Marcus and Lena, who wear them in the town (`S.escG`). By itself after 25 s. Skipped (25 Dec, with the new Skip): the gear is given all the same. Only the checks' old Skip, straight to Hello, still leaves it for the first night.
+- Skip works all along, but takes nothing in the first 1.5 s of a played piece or while a tapping streak goes on (`scSkipHeld`).
+- **25 Dec (owner: "thats ok"; live in 3D.684): Skip ends only the piece on screen** (`sceneSkip`): talk jumps to the next played piece or question, the fight ends, the question is Keep running, the truck still gives its gear. Before, any Skip went straight to Hello, and two of three new players missed the whole escape that way.
+
+### 3b. The first day since 24 Dec (`src/game/13c-first-day.js`)
+Only in a town that starts through the opening with the lessons on; older towns, tips off and the chat off go on as before. `S.fd.ph` says where it is.
+1. **Start turns the stage into the town** (`stageToTown`): no second loading screen, except with a legacy start.
+2. **The camp in two taps** (a spot, Build), then the Rain Barrel with the full Build lesson. No zombies and no zombie cards by day.
+3. **One thing before dark**: close the gap (a gate and a piece of fence), a Scarecrow, or a Medical Tent. What it costs is topped up, so it never waits for wood. **Wait until dark** runs to 20:00, this evening only.
+4. **The first night**: ten weak Walkers from the north; Marcus and Lena have the two bats and jackets already, and the Take command lesson is taught in this fight. The Medical Tent heals each fighter once below 75%. Nobody bleeds out in it, and nobody else comes that night.
+5. **The first morning**: one card (what was picked, the man on the road, Haven level 2, days to the boss night), then a newcomer stands at the gate. Nobody else before day 3, and no town event on day 2.
+Not taught any more on day 1: the gear lesson (it stays for towns that skip the first day's order). The other lessons keep their spread.
+
 ## 4. What would be new (each its own build, shown first)
 1. **The prologue lock screens** (a year ago, one year later). The lock screen exists (3D.397).
 2. **Hello**: the naming step as a phone's first set-up.
@@ -43,7 +59,7 @@ Owner, 28 Nov, 18:30: **"Yes on W280"**: both are in; the battery with the first
 9. **Found phones**: now and then a zombie drops a phone with one photo or one last text: its "Who it was" (W206).
 
 ## 5. Rules
-- Skip on every opening screen; **Skip setup** on Hello gives a full dock and no texts, for returning players.
+- Skip on every opening screen (from 25 Dec each Skip ends only the piece on screen, see 3a); **Skip setup** on Hello gives a full dock and no texts, for returning players.
 - Towns saved before this keep every app.
 - One text at a time, six words or fewer; nothing a player can't do yet is on screen.
 - Works offline; the texts are written lines, no AI.

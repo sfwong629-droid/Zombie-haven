@@ -119,7 +119,7 @@ function flMorning() { if (!S.fl) return; const tn = tinsNow(), m = eatMode(), t
   if (dry && S.flDry !== S.day) { S.flDry = S.day; say('No pickles left for the daily jars.'); } }
 function flDeath(s) { const v = flOf(s);
   if (v >= FL.line) { const b = { id: ++S.seq, name: s.name, fem: (() => { try { return window.ZHChars && ZHChars.look(s).sex === 'f'; } catch (e) { return false; } })(), w: { ...(s.w || sitePoint()) }, t: nowH() + FL.hours }; (S.bodies = S.bodies || []).push(b); return b; }
-  S.graves = (S.graves || 0) + 1; if (!S.grave1 && (S.lvl || 1) >= FL.show) { S.grave1 = S.day; const n = s.name.split(' ')[0]; setTimeout(() => showEventPopup({ title: `🪦 ${n.toUpperCase()} DIDN'T GET UP`, text: 'They waited all night to be sure. In the morning they dug a grave instead of building a fire. Anyone who dies below the line is buried, and stays down.', buttons: [{ label: 'OK', fn: () => {} }] }), 300); }
+  S.graves = (S.graves || 0) + 1; if (!S.grave1 && (S.lvl || 1) >= FL.show) { S.grave1 = S.day; const n = s.name.split(' ')[0]; setTimeout(() => showEventPopup({ title: `🪦 ${n.toUpperCase()} DIDN'T GET UP`, text: 'They sat with the body until they were sure. Then they dug a grave instead of building a fire. Anyone who dies below the line is buried, and stays down.', buttons: [{ label: 'OK', fn: () => {} }] }), 300); }
   return null; }
 function bodySee(id) { const b = (S.bodies || []).find((x) => x.id === id); if (!b || b.by) return false; const q = S.sv.filter((x) => x.hp > 0 && !['down', 'hospital', 'away'].includes(x.mode)).sort((x, y) => dist(x.w, b.w) - dist(y.w, b.w))[0]; if (!q) { say('Nobody is free to see to the body.'); return false; }
   b.by = q.name; b.done = nowH() + FL.work; q.fatigue = Math.min(100, (q.fatigue || 0) + 8); q.why = `Seeing to ${b.name.split(' ')[0]}'s body`; say(`${q.name.split(' ')[0]} is seeing to ${b.name.split(' ')[0]}'s body.`); bodyDraw(); return true; }
@@ -168,7 +168,7 @@ function killSurvivor(s, cause) {
   let near = 0;
   for (const q of S.sv) { const close = dist(q.w, s.w) < 6 || (q.job === s.job); const d = close ? 6 : 2; q.sat = Math.max(0, q.sat - d); moodAdd(q, -d, s.name + ' died'); if (close) near++; }
   S.griefUntil = nowH() + 18; for (const q of S.sv) emote(q, '😢', 160, true); barkSomeone('grief', { other: s.name }, { pri: 2 }, s.w);   /* V3D.14 mourning */
-  S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause, trait: s.trait });
+  deed('die'); S.fallen = S.fallen || []; S.fallen.push({ name: s.name, job: s.job, l: s.l, day: S.day, cause, trait: s.trait });
   const body = S.fl ? flDeath(s) : null; logEvent(`${s.name} died: ${cause}.`, 'important');   /* 24 Dec: the event log had no line for a death */
   if (!S.fl && s.w && !insideBuilding(s)) {   /* V3D.21: the dead rise again: a walker in their clothes gets up where they fell (towns from before story job 4) */
     const n0 = S.z.length; spawn(Math.floor(s.w.x), Math.floor(s.w.y), 'walker'); const z = S.z.length > n0 ? S.z[S.z.length - 1] : null;
@@ -198,6 +198,7 @@ function starve(s) {
 function useBandage(s) {
   if (s.mode !== 'down') return false;
   BANDAGE_COST = researched('medicine') ? 1 : 2; BANDAGE_TICKS = researched('medicine') ? 5400 : 3600;
+  if (s.bleed != null && s.bleed > bleedMax() + BANDAGE_TICKS - 600) { say(s.name + '\'s bandage is fresh: another one adds nothing yet.'); return false; }   /* 25 Dec bug hunt: a second bandage took the cloth and added nothing (the timer was at its limit) */
   if ((S.cloth || 0) >= 1) S.cloth -= 1; else if ((S.meds || 0) >= 1) S.meds -= 1; else if (S.mat >= BANDAGE_COST * 2) S.mat -= BANDAGE_COST * 2; else { say('A bandage needs 1 cloth, 1 meds or ' + BANDAGE_COST * 2 + ' scrap.'); return false; }   /* 3D.163 play-test: a town died with 20 meds in store and no cloth; meds now patch a wound too */   /* V3D.25: bandages are cloth; scrap rags cost double */ if (s.bleed == null) s.bleed = bleedMax(); s.bleed = Math.min(s.bleed + BANDAGE_TICKS, bleedMax() + BANDAGE_TICKS); s.warned = false; say('Bandaged ' + s.name + ' · +60 s'); ui(); return true;
 }
 const routing = () => { let d = 0; for (const q of S.sv) if (q.mode === 'down') d++;   /* speed study (20 Dec): a count, no list (asked for every survivor every tick) */ return d >= 3 || (d >= 2 && S.z.some((z) => z.type === 'boss' && z.hp > 0)); };   /* V2.37: the fight is being lost */
