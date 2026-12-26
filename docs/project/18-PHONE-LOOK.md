@@ -193,7 +193,7 @@ The full text of the two items as they stood in `05-NOW.md` on 25 Nov (moved her
 One screen for trips, strongholds and raids (`src/game/21b-squad-screen.js`); the glass look keeps its list. Tap a face to take them out, a + or somebody in the list to add them.
 - Roles: Medic; Scavenger is a Scout; Guard or Police Officer with a gun, bow or crossbow is a Shooter, otherwise Front; everyone else is a Worker (half damage in fights). An armed Scout counts as a shooter in the advice.
 - Pick for me: fights take fronts and shooters in pairs, and a medic when there are 5 places or more; supply trips take a fighter, a medic, a scout, then the fittest. Two always stay home, and so does whoever the town's food and water hang on.
-- The line under the faces names one gap that somebody at home could fill, or "Low power" under 85% of the recommended power.
+- The line under the faces names one gap that somebody at home could fill, then "No medic" in a fight with five places or more, then "Low power" under 85% of the recommended power and "A bit weak" from 85 to 99%. The power number is red, amber and green at the same limits.
 - In a fight, the pairs (A, B, C) are the teams, through `S.shOrder`.
 - Saved squads: `S.squads`, three at most. Somebody hurt is skipped, never taken out of the saved squad.
 
