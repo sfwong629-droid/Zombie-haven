@@ -11825,8 +11825,9 @@ function trkSwap(i) {   /* a tap on a place: the next free person; a place in th
   GT.crew[i] = n && !GT.crew[i] && full >= GT.pick.length - TRK.stay ? null : n; }
 const trkChips = () => `<small>Tap to change</small><div class="rds four">${GT.crew.map((_, i) => { const q = GT.crew[i], w = q && weaponOf(q); return `<button data-c="${i}">${i ? (q ? esc(q.name.split(' ')[0]) : 'Empty') : esc(q.name.split(' ')[0])}<b>${!i ? 'Driver' : !q ? '+' : w.ranged ? esc(w.name.replace('Hunting ', '').replace(' Rifle', '')) : 'No gun'}</b></button>`; }).join('')}</div>`;
 function trkOff() { document.documentElement.classList.remove('gtOn'); const o = $('gt'); if (o) o.remove(); S.nodeVer = (S.nodeVer || 0) + 1; cmdPill(cmdCan()); hvHead(); if (phoneOn()) liveUpdate(); setTimeout(nextEventPopup, 0); }
-function trkBack() { GT = null; trkOff(); }   /* changed their mind: nothing was spent */
+function trkBack() { if (!GT || GT.ph !== 'card') return; GT = null; trkOff(); }   /* changed their mind: nothing was spent */
 function trkGo() {
+  if (!GT || GT.ph !== 'card') return;   /* a second tap before the card is gone: they are on their way already */
   const v = vehOf(GT.k), C = GT.crew.filter(Boolean); if (!vehReady(GT.k) || C.some((q) => !S.sv.includes(q))) { trkBack(); return; }
   if (CMD) cmdEnd(false); S.fuel -= VEH[GT.k].fuel; v.out = trkNight(); GT.crew = C; GT.at = C.map((q) => S.sv.indexOf(q)); speedSet(1); fightSpeed.was = 0;
   for (const q of C) { cmdOut(q); opOff(q); q.target = null; q.order = null; q.gtAim = GT.t.yaw; q.gtHalt = 0; q.gtCd = 20; q.gtZ = null; } S.sv = S.sv.filter((q) => !C.includes(q)); for (const z of S.z) if (C.includes(z.target)) { z.target = null; if (z.mode === 'zchase' || z.mode === 'zattack') z.mode = z.siege ? 'zmarch' : 'idle'; }
