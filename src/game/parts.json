@@ -104,6 +104,10 @@
   "starts": "/* ---------------- a swarm pushes an opened gate; people mind the gates ----------------"
  },
  {
+  "file": "10r-body-heap.js",
+  "starts": "/* ---------------- the dead pile up against the fence, and the rest climb over ----------------"
+ },
+ {
   "file": "10l-cleanup.js",
   "starts": "/* ---------------- the clean-up: bodies stay where they fell, a crew carts them out, you light the pile ----------------"
  },

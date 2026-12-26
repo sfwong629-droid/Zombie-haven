@@ -2900,7 +2900,7 @@ class Actor {
       const h = this.hist || (this.hist = []); this.ht = (this.ht || 0) + dt; h.push([this.ht, x, z]); while (h.length > 2 && this.ht - h[0][0] > .15) h.shift();
       const v = Math.min(8, Math.hypot(x - this.last.x, z - this.last.z) / dt / scale), span = this.ht - h[0][0], vn = span > .04 ? Math.hypot(x - h[0][1], z - h[0][2]) / span / scale : v;
       this.spd += (v - this.spd) * Math.min(1, dt * 5); this.movT = vn > .07 ? 0 : (this.movT ?? 9) + dt; }   /* 3D.57: slow drifts (.07+) walk too, never glide in the idle pose */   /* 3D.41 movT: time since the body last really moved (raw, no smoothing lag) */   // V3D.20 ground speed (model units / s) for stride matching
-    const gy = groundH(x, z); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale * (this.vs || 1)); this.last = { x, z }; jolt(this);
+    const gy = groundH(x, z) + (heapN && G.heapY ? G.heapY(wx, wy) : 0); this.o.position.set(x, gy, z); this.o.rotation.y = this.yaw; this.o.scale.setScalar(scale * (this.vs || 1)); this.last = { x, z }; jolt(this);
     this.sh.position.set(x, gy + .02, z); this.sh.scale.setScalar(scale);
     if (this.beam) { this.beam.position.set(x + Math.sin(this.yaw) * .25, gy + .05, z + Math.cos(this.yaw) * .25); this.beam.rotation.y = this.yaw + Math.PI; this.beam.visible = this.o.visible && glowNow > .05;   /* 3D.564: the flashlight fades in with the dusk (was on at once at .3) */ }
   }
@@ -3710,6 +3710,9 @@ function zombieAnim(a, z) {
   if (z.turned && z.mode === 'appear' && z.stateTicks > 70) { a.play('collapse', true); return; }
   if ((z.mode === 'zdig' || z.mode === 'zunder' || z.mode === 'zsurface' || z.mode === 'zbrush') && a.acts) { const c = z.mode === 'zsurface' ? 'digger_burst' : z.mode === 'zbrush' ? 'digger_brush' : 'digger_dig'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.540 the Digger's dig, its burst out of the ground and the brush-off */
   if ((z.mode === 'zraise' || z.mode === 'zpulse') && a.acts) { const c = z.mode === 'zraise' ? 'nurse_raise' : 'nurse_pulse'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.548 the Nurse gets a fallen zombie up; takes her own pulse */
+  if (z.mode === 'zleap' && z.leap && z.leap.heap && a.acts) {   /* over a heap of the dead (10r-body-heap.js): on all fours up it, then down on its face and up again */
+    const kd = a.acts.knockdown; a.attacking = false; if (z.leap.p === 2 && kd) { if (a.name !== 'knockdown') a.play('knockdown', true, true); kd.paused = true; kd.time = KD.fl + (KD.end - KD.fl) * (z.leap.k || 0); a.downed = true; return; }
+    if (a.acts.crawl) { a.movT = 0; a.spd = Math.max(a.spd, .5); a.play('crawl'); return; } }
   if ((z.mode === 'zleap' || z.mode === 'zperch') && a.acts) { const c = z.mode === 'zleap' ? 'leaper_jump' : 'leaper_perch'; if (a.acts[c]) { if (a.name !== c) a.play(c, true, true); a.attacking = false; return; } }   /* 3D.453 the Leaper's hurdle and gargoyle crouch */   // V3D.21: a survivor who died falls, lies still, then gets up a zombie
   if (z.mode === 'zrecover' && z.moving === false && a.attacking && !a.again && a.cur && a.cur.isRunning()) return;   /* the blow is played out: it was cut off the moment the damage landed */
   if (z.type === 'raider' && z.mode === 'zattack') { if (!a.attacking || !a.cur.isRunning()) { z.swingN = (z.swingN || 0) + 1; a.play(z.ranged || (a.src && a.src.kind === 'gatling') ? 'gun_fire' : twoSwing(a, a.weapon, z.swingN) || (z.swingN % 2 ? 'melee_swing_a' : 'melee_swing_b'), true, true); a.attacking = true; } return; }   /* 3D.114 raiders fight like people; 3D.207 with both hands on the big weapons */
@@ -3797,7 +3800,7 @@ function syncZombies(dt, vis) {
     const tgt = z.target && z.target.w && (z.mode === 'zattack' || z.mode === 'attack') ? z.target.w : ((z.mode === 'zbash' || z.mode === 'zhold' || z.decoy) && z.moving === false || z.mode === 'zraise') && z.faceB ? z.faceB : null;
     const bk = z.type === 'boss' && z.bk && window.ZH && ZH.BOSS_KINDS && ZH.BOSS_KINDS[z.bk];   /* 3D.80 a boss kind with its own model uses its own size */
     if (z.show) { const sh = z.show; if (sh.yaw == null) sh.yaw = SHOW_YAW; if (sh.turn) sh.yaw += dt * .8; a.yaw = sh.yaw; }   /* 3D.183 Zombie test: turning on the spot (a full turn in 8 s) */
-    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.lmp) { a.lmpT = (a.lmpT || 0) + Math.min(a.spd, 1.2) * dt * 5.5; const d = Math.max(0, Math.sin(a.lmpT)); a.o.rotation.z = -.05 - .15 * d; a.o.position.y -= .05 * d; }   /* a leg caught in a trap: he drops to one side at every other step */ if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75; if (z.gtF) gtThrown(a, z); else if (z.gt) a.o.rotation.x = a.o.rotation.z = 0;   /* thrown by the gun truck */   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
+    a.place(z.w.x, z.w.y, tgt, dt, z.type === 'raider' ? 1 : z.mk && a.src && a.src.zkey === z.mk ? ZMODEL[z.mk].sc || 1 : a.big || z.draw || z.big || (a.dogM ? 1 : bk && a.bossOwn ? bk.sc : ZSC[z.type] || 1)); if (z.show) zombieShow(a, z); else zombieAnim(a, z); if (z.act) a.actS = z; tickMixer(a, dt, vis); if (z.lmp) { a.lmpT = (a.lmpT || 0) + Math.min(a.spd, 1.2) * dt * 5.5; const d = Math.max(0, Math.sin(a.lmpT)); a.o.rotation.z = -.05 - .15 * d; a.o.position.y -= .05 * d; }   /* a leg caught in a trap: he drops to one side at every other step */ if (z.leap && z.leap.heap) { a.o.position.y = groundH(z.w.x * T, z.w.y * T) + z.lift; a.lp = a.lp || 0; a.lr = a.lr || 0; a.o.rotation.set(z.leap.p === 0 ? -.55 : z.leap.p === 1 ? .5 : 0, a.yaw, 0, 'YXZ'); } else if (z.mode === 'zleap' && z.lift > 0) a.o.position.y += z.lift * .75; if (z.gtF) gtThrown(a, z); else if (z.gt) a.o.rotation.x = a.o.rotation.z = 0;   /* thrown by the gun truck */   /* overnight 20 Dec: z.draw, a Stronghold test boss's size on screen when it should look bigger than its body (the Ringleader: a hunched walker) */   /* 3D.453 the Leaper's hurdle clears a person-high fence (LEAP.lift) */ if (z.hid) a.o.position.y = -60;   /* 3D.115 behind a shut door */
   }
   syncFallen(dt, vis, seen);   /* 3D.548 */
   for (const [z, a] of zeds) if (!seen.has(z) && a.fell) { zeds.delete(z); a.fell = null; bodyFell(z, a); dead.set(a, 3); }   /* a body the Nurse never got to: it sinks away from where it lies (no second fall) */
@@ -3849,7 +3852,7 @@ function syncPets(dt, vis) {
    Once a body's fall has played (LIE.still seconds) its pose is frozen into a plain shape (lieDown). The town keeps CLEAN.max of them; stronghold kills sink as before.
    A body with an id (bid) is drawn in one of three places: on the ground, on a cart (somebody's, or one left standing), or on the pile. */
 const LIE = { still: 2.9, sink: 1.2, cell: .03 };
-const lying = [], sinking = [], bodyA = new Map(); let lieClock = 0, bodySeen = -1, bodyArr = null, bodyMiss = false, cartN = 0;
+let heapN = 0; const lying = [], sinking = [], bodyA = new Map(); let lieClock = 0, bodySeen = -1, bodyArr = null, bodyMiss = false, cartN = 0;
 function bodyFell(z, a) { a.stay = z.bid != null; a.bid = z.bid; a.sc0 = a.o.scale.x; if (a.stay) bodyA.set(z.bid, a); }
 /* a frozen body is a plain shape: its lying pose is worked out once for each kind of model, made lighter (corners closer than LIE.cell are joined),
    and every body of that kind is drawn together with the rest (an InstancedMesh for each shape and material). Its live figure, with its bones,
@@ -3900,7 +3903,7 @@ function lieDraw() {   /* every lying body into its shape's set */
 function bodyMake(b) {   /* a body with no figure yet (after a reload, or one of Lena's): made lying down */
   const z = { type: b.t, mk: b.mk, bk: b.bk, cv: b.cv || 0 }; if (MALE.v2 && zWaiting(z)) return null;
   const a = newZed(z); a.bid = b.i; a.stay = true; const sc = zedScale(a, z); a.place(b.x || 0, b.y || 0, null, 0, sc); a.sc0 = sc; a.yaw = (b.i * 2.399) % 6.283; a.o.rotation.y = a.yaw; a.play(fallOf(a, b.i), true, true);
-  if (a.cur) { a.cur.time = a.cur.getClip().duration; a.mixer.update(0); } bodyA.set(b.i, a); lieDown(a); return a;
+  if (a.cur) { a.cur.time = a.cur.getClip().duration; a.mixer.update(0); } bodyA.set(b.i, a); lieDown(a); a.made = true; return a;
 }
 const lieDrop = (a) => { const i = lying.indexOf(a); if (i >= 0) { lying.splice(i, 1); lieDirty = true; } };
 function syncBodies(dt) {
@@ -3922,7 +3925,23 @@ function syncBodies(dt) {
       if (k && Math.hypot(k.position.x - x, k.position.z - z) < 2.5) { g.position.copy(k.position); g.rotation.y = k.rotation.y; } else { g.position.set(x, groundH(x, z), z); g.rotation.y = (c.i * 2.399) % 6.283; } } onCart(c.L, g); }
   if (cartsG.size > stand.length) for (const [i, g] of cartsG) if (!stand.some((c) => c.i === i)) { scene.remove(g); cartsG.delete(i); }
   syncBurn(S.burn && S.burn.st ? S.pile : S.burn); syncOvens();   /* no ring of stones for the furnace, unless a pile still stands outside */
-  syncPile(dt, P, need, missed); lieDraw();
+  syncHeaps(dt); syncPile(dt, P, need, missed); lieDraw();
+}
+/* the heaps against the wall (src/game/10r-body-heap.js): each body of a heap slides from where it fell to its place in it; a dark mound fills the middle.
+   Places: tiles out from the wall, tiles along it, layer. */
+const HEAP_AT = [[.24, -.4, 0], [.24, .36, 0], [.55, -.12, 0], [.52, .5, 0], [.24, -.08, 1], [.26, .5, 1], [.48, .12, 1], [.22, -.34, 2], [.24, .22, 2], [.4, -.04, 2], [.22, -.08, 3], [.22, .36, 3], [.36, .1, 3], [.2, .1, 4], [.2, -.3, 4], [.8, -.5, 0], [.82, .6, 0], [.26, .95, 0], [.26, -.95, 0], [.54, -.85, 0], [.5, .95, 0]];
+const heapG = new Map();
+function syncHeaps(dt) {
+  const H = !G.heaps || (G.S.sh && G.S.sh.view) ? [] : G.heaps(); heapN = H.length; if (!H.length && !heapG.size) return; const seen = new Set();
+  for (const h of H) { seen.add(h.key); const V = h.e.s === 'v', wx = (d, u) => (V ? h.e.x + h.o * d : h.m.x + u) * T, wz = (d, u) => (V ? h.m.y + u : h.e.y + h.o * d) * T;
+    let g = heapG.get(h.key); if (!g) { g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), toon('#7d7a6c')); m.castShadow = m.receiveShadow = true; g.add(m); g.userData.m = m; g.userData.h = 0; scene.add(g); heapG.set(h.key, g); }
+    const U = g.userData, left = h.fire ? Math.max(0, Math.min(1, (h.fire - G.tick()) / 260)) : 1, sink = h.fire ? .25 + .75 * left : 1; U.h += (h.h * .58 * sink - U.h) * Math.min(1, dt * 2); const x0 = wx(.3, .05), z0 = wz(.3, .05), gy = groundH(x0, z0);
+    g.position.set(x0, gy - .02, z0); U.m.scale.set((V ? .25 : .46) * T, Math.max(.01, U.h), (V ? .46 : .25) * T);
+    if (h.fire && !U.f) { U.f = [fire2(0, .3, 0, 1.2), fire2(V ? .1 : -.8, .15, V ? -.8 : .1, .8, { light: false }), fire2(V ? .1 : .8, .15, V ? .8 : .1, .8, { light: false })]; for (const q of U.f) { q.userData.f2.lvl = 0; g.add(q); } nrmSkipT = 0; } if (U.f) for (const q of U.f) q.userData.f2.lvl = h.fire ? Math.min(1, (1 - left) * 6, left * 5 + .1) : 0;
+    h.L.forEach((b, j) => { const a = bodyA.get(b.i); if (!a || !a.parts || dead.has(a) || a.at !== 'lie') return; const q = HEAP_AT[j] || [.3 + (j * .37) % .6, ((j * .61) % 1 - .5) * 1.9, 0], r1 = ((b.i * 13) % 11) / 11 - .5, r2 = ((b.i * 7) % 9) / 9 - .5, key = h.key + j + (h.fire ? 'f' : '');
+      if (a.hk !== key) { const c = Math.cos(a.rot[1]) * a.sc, n = Math.sin(a.rot[1]) * a.sc, p = a.hip; a.hk = key; a.hf = [a.pos.x + p.x * c + p.z * n, a.pos.y, a.pos.z - p.x * n + p.z * c, ...a.rot]; a.ht = a.made ? 1 : 0; a.made = false; const x = wx(q[0], q[1] + r2 * .12), z = wz(q[0], q[1] + r2 * .12), yaw = (V ? 0 : Math.PI / 2) + (j % 2 ? Math.PI : 0) + r1 * 1.3; let dy = yaw - a.rot[1]; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.hg = [x, groundH(x, z) + q[2] * .36 * (h.fire ? .4 : 1) + (q[2] ? .06 : 0), z, r2 * .35, a.rot[1] + dy, r1 * .35]; if (a.ht) a.ht = .999; if (h.fire && !a.char) { a.char = true; lieDirty = true; } }
+      if (a.ht < 1) { a.ht = Math.min(1, a.ht + dt / (h.fire ? 3 : .8)); const t = a.ht * a.ht * (3 - 2 * a.ht), F = a.hf, E = a.hg, m = F.map((v, i) => v + (E[i] - v) * t); bodyPut(a, m[0], m[1], m[2], m[4], m[3], m[5]); } }); }
+  for (const [k, g] of heapG) if (!seen.has(k)) { const U = g.userData; U.h -= dt * .8; if (U.f) for (const q of U.f) q.userData.f2.lvl = Math.max(0, q.userData.f2.lvl - dt); if (U.h > .02) U.m.scale.y = U.h; else { scene.remove(g); U.m.geometry.dispose(); heapG.delete(k); } }
 }
 const cartsG = new Map(); let burnG = null;
 /* the burn spot: a ring of stones round a bare dark patch; it is there from the first clean-up on, with or without a pile on it */
