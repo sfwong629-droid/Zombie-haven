@@ -16,7 +16,9 @@ const maps = process.argv[2] ? process.argv[2].split(',') : ALL;
         const H = ZH.S.sh; if (!H) return { why: 'the visit did not start' }; const P = H.plan, AX = ZH.SH_AX, AY = ZH.SH_AY;
         for (const z of H.zs) { if (H.camp || z.boss) { z.atk = 0; z.spd = 0; z.stuckT = 1e9; } else z.hp = 0; } H.phase = 'fight'; ZH.step(30);   /* the dead are out of it: this is about the walk */
         for (const d of H.doors || []) { d.open = true; d.locked = false; }
-        if (mode === 'spread out' || mode === 'on Hold') { const at = []; if (H.camp) { for (let y = 0; y < H.gh; y++) for (let x = 0; x < H.gw; x++) if (ZH.shOpen(x, y, 'u') === true) at.push({ x: x + AX, y: y + AY }); }
+        if (mode === 'spread out' || mode === 'on Hold') { const at = []; if (H.camp) { const op = (x, y) => ZH.shOpen(x, y, 'u') === true, in0 = new Set(), q = [], add = (x, y) => { const k = x + ',' + y; if (!in0.has(k) && op(x, y)) { in0.add(k); q.push([x, y]); } }, ex0 = Math.floor(H.exit.x - AX), ey0 = Math.floor(H.exit.y - AY);
+            for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) add(ex0 + x, ey0 + y); while (q.length) { const [x, y] = q.pop(); add(x + 1, y); add(x - 1, y); add(x, y + 1); add(x, y - 1); }   /* only where somebody can get to: a fenced plot in a camp is shut on all sides */
+            for (let y = 0; y < H.gh; y++) for (let x = 0; x < H.gw; x++) if (in0.has(x + ',' + y)) at.push({ x: x + AX, y: y + AY }); }
           else for (const rn of P.route) { const R = P.rooms[rn]; if (!R) continue; for (let k = 0; k < 80; k++) { const w = ZH.shWorld(R[0] + .3 + ((k * 7) % 17) / 17 * (R[2] - .6), R[1] + .3 + ((k * 5) % 13) / 13 * (R[3] - .6)); if (ZH.shRoomAt(w) === rn) { at.push(w); break; } } }
           H.units.forEach((u, i) => { const L = mode === 'on Hold' && !H.camp ? at.slice(0, 3) : at; u.w = { ...L[Math.floor((i + .5) / H.units.length * L.length)] }; u.path = null; if (mode === 'on Hold') u.shPost = { ...u.w }; }); }
         if (mode === 'two down') for (const u of H.units.slice(0, 2)) u.hp = 0;
