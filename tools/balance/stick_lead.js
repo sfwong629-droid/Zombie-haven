@@ -4,7 +4,7 @@
 // fair   the same, but half a second after something awake is near, a tap on it: a walking squad does not fight until it is told to
 // easy   leads and lets go when something is near; never steps back
 // dodge  leads, steps back from blows and out of the slam a quarter of a second after they begin
-// HARD=1.6 makes every zombie that much tougher and harder hitting.
+// HARD=1.2 makes every zombie that much tougher and harder hitting than on the page.
 // All have three medkits, used under 30% health. Hold and stick give the leader the same legs, so they are one player here.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), http = require('http'); const ROOT = path.join(__dirname, '..', '..'), T = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json' };
 const [, , OUT, N, ...W] = process.argv, L = W.length ? W : ['tap', 'fair', 'easy', 'dodge'].flatMap((p) => ['machete', 'sledge', 'rifle'].map((g) => p + ':' + g));
