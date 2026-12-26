@@ -71,7 +71,7 @@ const shHf = (s) => (s.max > 0 ? Math.max(0, Math.min(1, (s.hp || 0) / s.max)) :
 const shPower = (ms, full) => Math.round(ms.reduce((a, s) => a + (8 * (s.l || 1) + ((weaponOf(s) || {}).atk || 0)) * (full ? 1 : shHf(s)), 0));
 const shLvGrow = (lv, D) => 1 + (D && D.grow != null ? D.grow : .03) * Math.max(0, (lv || 1) - 9);   /* a place's own 'grow' overrides the 3% */   /* 19 Dec stronghold pass: enemies grow 3% a level past level 9, and the recommended power with them */
 const shRecNow = (dest) => { const D = SH_DEFS[dest]; return Math.round(D.rec * (D.raid ? 1 : shLvGrow(Math.max(1, Math.min(20, shMemLvl(dest) || S.lvl || 1)), D.recGrow != null ? { grow: D.recGrow } : D))); };   /* 20 Dec: 'recGrow' = how fast the recommended power grows a level past 9 when it differs from the enemies' own growth (a place whose map grows with the level) */
-const shCap = (raid) => Math.min(raid ? 8 : 6, 4 + (bOf('barracks').some((b) => !b.unpaid) ? 1 : 0) + ((S.lvl || 1) >= 12 ? 1 : 0) + (raid ? (vehOf('van') && !vehOf('van').broken ? 2 : vehOf('pickup') && !vehOf('pickup').broken ? 1 : vehOf('cart') ? 1 : 0) : 0));
+const shCap = (raid) => Math.min(raid ? 8 : 6, 4 + (bOf('barracks').some((b) => !b.unpaid) ? 1 : 0) + ((S.lvl || 1) >= 12 ? 1 : 0) + (raid ? (vehOf('van') && !vehOf('van').broken ? 2 : ['pickup', 'car'].some((k) => vehOf(k) && !vehOf(k).broken) || vehOf('cart') ? 1 : 0) : 0));
 /* the grid */
 var SHG = null;
 const shW = () => (S.sh && S.sh.camp ? S.sh.gw : S.sh && S.sh.plan ? S.sh.plan.W : SH_GW), shH = () => (S.sh && S.sh.camp ? S.sh.gh : S.sh && S.sh.plan ? S.sh.plan.H : SH_GH);
