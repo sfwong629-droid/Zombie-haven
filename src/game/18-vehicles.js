@@ -9,8 +9,9 @@ const VEH = {
 };
 const VEH_FIND = { pickup: ['gasstation', 'warehouse', 'houses', 'mall', 'military'], van: ['military', 'mall', 'warehouse'] };
 const vehOf = (k) => (S.veh || {})[k];
-const vehReady = (k) => { const v = vehOf(k); return !!(v && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
-const vehWhyNot = (k) => { const v = vehOf(k); if (!v) return 'Not found yet'; if (v.waiting) return 'Waiting at the gate: needs a free Garage' + (v.need ? ' and ' + v.need : ''); if (v.restoring > 0) return `Being restored: ${v.restoring} day${v.restoring > 1 ? 's' : ''} left`; if (v.broken) return 'Broken down: needs a repair'; if ((S.fuel || 0) < VEH[k].fuel) return `Needs ${VEH[k].fuel} fuel`; return ''; };
+const vehOut = (k) => k === 'pickup' && !!GT && !!GT.real && GT.ph === 'drive';   /* driving out there right now (18c-truck.js) */
+const vehReady = (k) => { const v = vehOf(k); return !!(v && !vehOut(k) && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
+const vehWhyNot = (k) => { const v = vehOf(k); if (!v) return 'Not found yet'; if (vehOut(k)) return 'Out driving'; if (v.waiting) return 'Waiting at the gate: needs a free Garage' + (v.need ? ' and ' + v.need : ''); if (v.restoring > 0) return `Being restored: ${v.restoring} day${v.restoring > 1 ? 's' : ''} left`; if (v.broken) return 'Broken down: needs a repair'; if ((S.fuel || 0) < VEH[k].fuel) return `Needs ${VEH[k].fuel} fuel`; return ''; };
 const garageRoom = () => bOf('garage').filter((b) => !b.unpaid).length - Object.keys(VEH).filter((k) => k !== 'cart' && vehOf(k) && !vehOf(k).waiting).length;
 const vehSeats = () => (expSel.veh && VEH[expSel.veh] && vehReady(expSel.veh) && !(EXP_DEFS[expSel.dest] || {}).stronghold ? VEH[expSel.veh].seats : 0);
 const expMax = () => ((EXP_DEFS[expSel.dest] || {}).stronghold) ? shCap(!!EXP_DEFS[expSel.dest].raid) : EXP_MAX_SQUAD + vehSeats();   /* 3D.114 strongholds up to 6, raids up to 8 */
