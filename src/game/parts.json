@@ -224,6 +224,10 @@
   "starts": "/* ---- UI ---- */"
  },
  {
+  "file": "21b-squad-screen.js",
+  "starts": "/* ---------------- 26 Dec: the squad screen (Sik Fai, on the card \"Pick a squad screen to build\": \"A: faces in a row\") ----------------"
+ },
+ {
   "file": "22-field-aid.js",
   "starts": "/* ---------------- 3D.67 Medic field aid. A Medic patches the hurt where they stand and gets the downed back on their feet, but only so far:"
  },
