@@ -2802,7 +2802,7 @@ function hitWatch(a, o, from, big) {   /* health gone with the hit flash on: the
 const foes = () => (G.S.sh ? G.S.sh.zs : G.S.z);   /* in a stronghold or a camp the enemies are its own */
 function hitFrom(o, list, r) { let w = null; for (const q of list) if (q.target === o && q.w && q.hp > 0) { const d = Math.hypot(q.w.x - o.w.x, q.w.y - o.w.y); if (d < r) { r = d; w = q.w; } } return w; }   /* the nearest one fighting it */
 function jolt(a) {   /* the whole body: pushed back a little by a hit; leaning into a start, a stop and a turn */
-  const o = a.o, f = a.flinch; if (f) { const k = Math.sin(Math.min(1, f.t / .45) * Math.PI) * .09 * f.p; o.position.x += f.wx * k; o.position.z += f.wz * k; }
+  const o = a.o, f = a.flinch; if (a.zp && a.lbOk === false) { o.position.x += Math.sin(a.zp * 71) * .035; o.position.z += Math.sin(a.zp * 93) * .035; }   /* an infected dog in a shock */ if (f) { const k = Math.sin(Math.min(1, f.t / .45) * Math.PI) * .09 * f.p; o.position.x += f.wx * k; o.position.z += f.wz * k; }
   if ((a.lp || a.lr || o.rotation.x || o.rotation.z)) { const up = DOWNED.test(a.name) ? 0 : 1; o.rotation.set(a.lp * up, a.yaw, a.lr * up, 'YXZ'); }
 }
 function level(a, dt) { const k = Math.max(0, 1 - dt * 8), r = a.o.rotation; r.x = Math.abs(r.x * k) < .002 ? 0 : r.x * k; r.z = Math.abs(r.z * k) < .002 ? 0 : r.z * k; a.lp = a.lr = 0; }   /* a body that falls while leaning comes to lie flat */
@@ -2875,7 +2875,7 @@ class Actor {
     if (this.cur && this.cur !== n) this.cur.fadeOut(fd);
     n.reset(); n.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat); n.clampWhenFinished = true; n.fadeIn(this.cur && this.cur !== n ? fd : 0).play(); if (sync) n.time = sync * n.getClip().duration;   /* walk to jog: the same foot stays in front */
     this.cur = n; this.name = name;
-    { const sit = SEATED.has(name); if (sit && !this.seat) { this.seat = seatLog(); this.o.add(this.seat); } if (this.seat) this.seat.visible = sit; }   /* 3D.571 the log under anyone sitting */
+    { const sit = SEATED.has(name) && !this.kind; if (sit && !this.seat) { this.seat = seatLog(); this.o.add(this.seat); } if (this.seat) this.seat.visible = sit; }   /* 3D.571 the log under anyone sitting */
     this.setExpr(EXPR_OF_CLIP[name] || this.mood || 'neutral');
   }
   hands() { if (!this.fing.length) return; const fist = FISTY(this.name) || (this.fe && FISTFUL.has(this.fe.k)) || (this.weapon && /hold|walk|idle|run/.test(this.name)); const ang = fist ? 2.007 : .14; HQX.setFromEuler(HEX.set(ang, 0, 0)); for (const [b, q0] of this.fing) b.quaternion.copy(q0).multiply(HQX); }   /* 3D.107 fist when fighting, holding a tool or carrying; open otherwise (as on the Animation Board) */
@@ -3823,7 +3823,7 @@ const PET3D = { dog: { url: 'assets/characters/ai3d_v2/pet_dog.glb', sc: .8, gai
 function petLoad(k) { if (PETSRC[k] || PETLOAD[k]) return; PETLOAD[k] = true; load(PET3D[k].url).then((g) => { g.scene.traverse((o) => { if (o.isSkinnedMesh && !g.body) g.body = o; }); toonScene(g.scene, null, true); g.stride = {}; PETSRC[k] = g; }).catch((e) => { console.warn('pet model', k, e); }); }
 /* a pet while its owner stands still: it shakes itself, sniffs about, sits down, after a while lies down; growls at a zombie that comes near, and is glad when it is stroked */
 function petRest(a, s, pp, dt) {
-  a.still = (a.still || 0) + dt; let z = null, r = 5.5; for (const q of foes()) if (q.hp > 0 && q.w && !q.zoo && q.mode !== 'appear') { const d = nearD(q.w, pp.w); if (d < r) { r = d; z = q; } }
+  a.still = (a.still || 0) + dt; if (TOWN.halt && !G.S.cut) return; let z = null, r = 5.5; for (const q of G.S.z) if (q.hp > 0 && q.w && !q.zoo && q.mode !== 'appear') { const d = nearD(q.w, pp.w); if (d < r) { r = d; z = q; } }
   const face = (w) => { const y = Math.atan2(w.x - pp.w.x, w.y - pp.w.y) - a.yaw, d = Math.atan2(Math.sin(y), Math.cos(y)); a.yaw += d * Math.min(1, dt * 7); a.o.rotation.y = a.yaw; }, o = people.get(s), go = (c, secs) => { a.petDo = c; a.petT = secs; a.play(c, c === 'shake', c === 'shake'); };
   if (!a.acts.sit) { a.play('idle'); return; }
   if (z) { face(z.w); a.petDo = ''; a.still = Math.min(a.still, 3); a.play('growl'); return; }
@@ -3844,8 +3844,8 @@ function syncPets(dt, vis) {
     if (!PETSRC[k]) { petLoad(k); continue; }
     seen.add(s); let a = pets.get(s); if (a && a.kind !== k) { a.dispose(); pets.delete(s); a = null; }
     if (!a) { const m = zMats['pet' + k] ||= nightLit(new THREE.MeshToonMaterial({ map: PETSRC[k].body.material.map, gradientMap: grad }), .2); a = new Actor(PETSRC[k], m, true); a.kind = k; a.idleT = (s.i || 0) % 9; pets.set(s, a); }
-    const pp0 = G.petPos(s), ow = people.get(s); a.nr = (a.nr || 0) + ((ow && ow.fe && ow.fe.k === 'stroke' && ow.fe.t < 4 ? 1 : 0) - (a.nr || 0)) * Math.min(1, dt * 3.5); const nr = a.nr * .16, pp = a.nr < .01 ? pp0 : { w: { x: pp0.w.x + (s.w.x - pp0.w.x) * nr, y: pp0.w.y + (s.w.y - pp0.w.y) * nr } }; a.place(pp.w.x, pp.w.y, null, dt, P.sc);   /* it comes closer to be stroked */
-    if (a.isMov() || a.spd > .12) { a.idleT = 0; a.still = 0; a.petDo = ''; const gi = P.gaits.findIndex((g) => g[0] === a.name);   // a little hysteresis, so it doesn't flick between gaits
+    const pp0 = G.petPos(s), ow = people.get(s); a.nr = (a.nr || 0) + ((ow && ow.fe && ow.fe.k === 'stroke' && ow.fe.t < 4 ? 1 : 0) - (a.nr || 0)) * Math.min(1, dt * 3.5); const nr = a.nr * .16, pp = a.nr < .01 ? pp0 : { w: { x: pp0.w.x + (s.w.x - pp0.w.x) * nr, y: pp0.w.y + (s.w.y - pp0.w.y) * nr } }; const by = a.nr > .01 && !(ow && ow.isMov()); a.place(pp.w.x, pp.w.y, by ? s.w : null, dt, P.sc);   /* it comes closer to be stroked */
+    if (!by && (a.isMov() || a.spd > .12)) { a.idleT = 0; a.still = 0; a.petDo = ''; const gi = P.gaits.findIndex((g) => g[0] === a.name);   // a little hysteresis, so it doesn't flick between gaits
       a.play(P.gaits.find((g, i) => a.spd < g[2] * (i < gi ? .85 : i === gi ? 1.15 : 1))[0]); }
     else petRest(a, s, pp, dt);
     { const g = P.gaits.find((x) => x[0] === a.name); if (a.cur) a.cur.timeScale = g ? Math.max(.7, Math.min(1.35, a.spd / g[1])) : 1; }
@@ -4525,11 +4525,13 @@ function drinkAct(a, s, dt) {
 /* the wandering trader: greets who comes by, holds up the goods, looks through the pack, thanks you for a deal, waves on leaving */
 function traderAct(a, T, dt) {
   const f = a.fe; if (f) { f.t += dt; if (f.d && f.t >= f.d) a.fe = null; } a.actS = T; a.md = ''; const wait = TOWN.halt && !G.S.cut, sold = (T.stock || []).filter((o) => o.sold).length + (T.ex || []).reduce((n, q) => n + (q || 0), 0); a.look = null;
-  if (a.trS != null && sold > a.trS) { a.fe = null; feelGo(a, mvRnd() < .5 ? 'thank' : 'nod', null, 0, 3); a.trN = 5; } a.trS = sold;
+  if (a.trS != null && sold > a.trS) a.trB = 1; if (a.trB && !wait) { a.trB = 0; a.fe = null; feelGo(a, mvRnd() < .5 ? 'thank' : 'nod', null, 0, 3); a.trN = 5; }   /* once the trade panel is closed */ a.trS = sold;
   if (T.mode === 'leave' && a.trM && a.trM !== 'leave') { a.fe = null; feelGo(a, 'wave', null, .3, 2); } a.trM = T.mode;
   const down = a.fe && a.fe.k === 'rummage' && a.fe.t > .35 && a.fe.t < a.fe.d - .45; { const g = held(a, 'pack'); g.userData.down = down; } if (a.fe && a.fe.k === 'show' && a.fe.t > .25 && a.fe.t < 3) held(a, 'item');
   if (T.mode !== 'stay' || a.isMov()) { if (a.fe && /show|rummage/.test(a.fe.k)) a.fe = null; return; }
-  let q = null, r = 4.5; for (const s of folk()) if (s.hp > 0 && s.w && !G.insideBuilding(s) && s.mode !== 'away' && s.mode !== 'down') { const d = nearD(s.w, T.w); if (d < r) { r = d; q = s; } }
+  let q = null, r = 6; for (const z of G.S.z) if (z.hp > 0 && z.w && !z.zoo) { const d = nearD(z.w, T.w); if (d < r) { r = d; q = z; } }
+  if (q) { a.look = q.w; if (!wait && (!a.fe || a.fe.k !== 'afraid')) { a.fe = null; feelGo(a, 'afraid', q, 0, 2); a.trN = 3; } return; }   /* no business with a zombie about */
+  r = 4.5; for (const s of G.S.sv) if (s.hp > 0 && s.w && !s.sleeping && !G.insideBuilding(s) && s.mode !== 'away' && s.mode !== 'down') { const d = nearD(s.w, T.w); if (d < r) { r = d; q = s; } }
   if (q && !(a.fe && a.fe.k === 'rummage')) { a.look = q.w; } if (wait || (a.fe && a.fe.t < (a.fe.d || 9))) return;
   if (q && a.trQ !== q && !(a.trH && TOWN.t < a.trH)) { a.trQ = q; a.trH = TOWN.t + 14; feelGo(a, 'wave', q, 0, 2); const b = people.get(q); if (b && CALM.has(q.mode) && !b.fe && !b.weapon) feelGo(b, mvRnd() < .5 ? 'wave' : 'nod', T, .7); a.trN = 3; return; }
   a.trN = (a.trN ?? 4) - dt; if (a.trN > 0) return; a.trN = 3.5 + mvRnd() * 5; const L = q ? ['show', 'show', 'say', 'offer', 'rummage'] : ['rummage', 'show', 'mull', 'sky', 'shift']; a.trK = ((a.trK ?? 0) + 1 + (mvRnd() * (L.length - 1) | 0)) % L.length; feelGo(a, L[a.trK], q);
@@ -4650,7 +4652,7 @@ function moodOf(a, s) {   /* how someone carries themselves while nothing else i
   const S = G.S; a.mdA = 1; a.satHi = Math.max(a.satHi ?? s.sat ?? 0, s.sat ?? 0); if (S.cut) return ''; if ((s.fear || 0) >= 45) return 'afraid'; if (s.hp < s.max * .4) return 'ache'; if (sorrow(s)) return 'down'; if ((s.fatigue || 0) > 75) { a.mdA = Math.min(1.15, .45 + (s.fatigue - 75) / 25 * .7); return 'tired'; } if (s.sat != null && s.sat < 15 && a.satHi - s.sat >= 6) return 'down'; return '';   /* everyone arrives with little in the happiness bar: only a fall hangs the head */
 }
 const PASTIME = ['cross', 'akimbo', 'shift', 'shift', 'mull', 'sky', 'shade']   /* the last, a hand against the sun, only by day; the last two not in a stronghold */;
-const IDLING = new Set([...PASTIME, 'rub']);
+const IDLING = new Set([...PASTIME, 'rub', 'stroke']);
 function feel(a, s, dt) {   /* choose what the body shows: a scene first, then what just happened, then words, then the emoji, then the mood */
   if (s.act || s.show || window.ZH_FEEL === 0) { a.fe = null; a.md = ''; a.look = null; return; }
   const f = a.fe; const wait = TOWN.halt && !G.S.cut; if (f) { if (!wait || f.t > 0) f.t += dt; if (f.d && f.t >= f.d) a.fe = null; else if (f.while && !f.while()) a.fe = null; }
@@ -4690,7 +4692,7 @@ function tickMixer(a, dt, vis) {
   const st = a.cur && strideOf(a); if (st) { const run = /run/.test(a.name), slow = run && !recRun(a); a.cur.timeScale = Math.max(.15, Math.min((run ? 1.25 : 1.45) * (G.simSpeed ? G.simSpeed() : 1), (a.spd / st) * (slow ? .85 : 1))); }   /* 3D.197 the survivors' run is a recording of a real run: it plays at its true pace, with no 85% slow-down (that was for the old hand-made run, and still is for the zombies') */   /* the caps grow with the 2x/3x game speed so nobody skates */   /* 3D.123 owner: the run played too fast; it now plays at 85% and no clip is pushed past 1.25x (run) or 1.45x (walk) */   /* 3D.57: slow walkers step slowly instead of skating (min was .35) */   /* 3D.45 audit: at 2x-3x game speed the old cap of 3 left the feet skating (the 'sliding' the owner saw) */
   a.acc += dt; _sph.center.set(a.o.position.x, .6, a.o.position.z);
   const seen = _fr.intersectsSphere(_sph), every = !seen ? .25 : (a.lite && zCount > 40 ? (TEX_CAP && zCount > 150 ? 1 / 15 : 1 / 30) : 0);   /* 3D.596 (owner, 20 Dec, of the 300 and 500 hordes: "it still has a little lack"): on a touch screen, with more than 150 about, the plain zombies step their animation 15 times a second */
-  if (a.acc >= every) { const lt = a.acc; actOff(a); layOff(a); a.mixer.update(lt); if (a.hands) a.hands(); if (seen) layPut(a, lt); else if (a.flinch) a.flinch = null; if (a.actS) actPut(a, lt); if (a.held) heldPut(a, lt); a.acc = 0; }   /* two layers over the clip, taken off in the opposite order: a hit or posture, then a scene's acting */
+  if (a.acc >= every) { const lt = a.acc; actOff(a); layOff(a); a.mixer.update(lt); if (a.hands) a.hands(); if (seen) layPut(a, lt); else { a.flinch = null; a.zp = 0; } if (a.actS) actPut(a, lt); if (a.held) heldPut(a, lt); a.acc = 0; }   /* two layers over the clip, taken off in the opposite order: a hit or posture, then a scene's acting */
   const cs = seen && a.cur && CLIP_SFX[a.name]; if (cs) { const d = a.cur.getClip().duration, ph = d ? (a.cur.time % d) / d : 0; if (a.sfxPh != null && a.sfxPh < cs[0] && ph >= cs[0] && window.SND) SND.play(cs[1]); a.sfxPh = ph; } else a.sfxPh = null;   /* 3D.57 the axe and hammer sound when the tool lands */
 }
 /* 3D.58 animation tracker: for each survivor, compares how fast the body really moves (over the last .3 s) with what the

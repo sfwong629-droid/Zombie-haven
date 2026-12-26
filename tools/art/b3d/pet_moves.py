@@ -26,8 +26,8 @@ def pose(P):
 def loop(T, n, a=1., ph=0.): return a * math.sin(2 * math.pi * (T * n + ph))   # n whole waves a clip: it closes
 def nod(T, a0, a1, b0, b1): s = lambda x: x * x * (3 - 2 * x); return s(min(1, max(0, (T - a0) / (a1 - a0)))) * (1 - s(min(1, max(0, (T - b0) / (b1 - b0)))))
 def sit(T):
-    pant = 0 if CAT else loop(T, 8, .8); look = 26 * nod(T, .08, .2, .4, .5) - 30 * nod(T, .55, .66, .84, .95); th = 44 if CAT else 40
-    return dict(hips=(-.03, -.245 if not CAT else -.235, turn(th + pant * .3)), chest=turn(8), neck=turn(-18 + pant, look * .4), head=turn((-26 if not CAT else -40) + pant * .6, look * .6, look * .15), tail=turn(-34, loop(T, 6 if not CAT else 2, 26 if not CAT else 12)), fupper=(.055, 0, -.025, 0), bthigh=(-.10, -.005, .035, 0))
+    pant = 0 if CAT else loop(T, 8, .8); look = 26 * nod(T, .08, .2, .4, .5) - 30 * nod(T, .55, .66, .84, .95); th = 33 if CAT else 40
+    return dict(hips=(-.03, -.245 if not CAT else -.235, turn(th + pant * .3)), chest=turn(8), neck=turn(-18 + pant, look * .4), head=turn((-26 if not CAT else -29) + pant * .6, look * .6, look * .15), tail=turn(-34, loop(T, 6 if not CAT else 2, 26 if not CAT else 12)), fupper=(.055 if not CAT else .03, 0, -.025, 0), bthigh=(-.10, -.005, .035, 0))
 def lie(T):
     br = loop(T, 2, .006); dz = 14 * nod(T, .3, .5, .72, .9)
     return dict(hips=(0, -.235 + br * .4, turn(2)), chest=turn(3 + br * 100), neck=turn((-16 if not CAT else 4) - dz, 10 * nod(T, .1, .2, .3, .4)), head=turn((-2 if not CAT else -10) - dz * .5, 14 * nod(T, .1, .2, .3, .4)), tail=turn(-22 if not CAT else -66, 18 + loop(T, 1, 9)), fupper=(.0 if CAT else .01, -.012, -.03, 0), bthigh=(-.07, -.012, .03, 0), polefupper=Vector((.25, 1, .0)), polebthigh=Vector((.55, -1, .0)))
