@@ -1,0 +1,14 @@
+// tools/qa/land_words_check.js — 25 Dec (Sik Fai, on the new words for Marcus and the radio: "Yes, use them"). Land grows by itself with the Haven's level, so the chat for "More Land"
+// says so: Marcus's ask and how, the picture (More, Guide, Goals), and Show me rings More. Nothing names the old "Expand territory" button. ONE=phone runs one size. Picture: runs/ui_samples/land_words_<size>.png.
+const Q = require('./lib'), path = require('path'), out = path.join(__dirname, '../../runs/ui_samples'); let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('  FAIL ' + m); } };
+(async () => { const b = await Q.launch();
+  for (const [n, w, h] of [['phone', 390, 844], ['phoneN', 320, 568], ['phoneL', 430, 932]].filter((x) => !process.env.ONE || x[0] === process.env.ONE)) {
+    const p = await Q.page(b, { w, h, look: '', expose: 'HV, OBJ_GUIDE, GUIDE, hvSnip, hvRing' }); await Q.newGame(p); await p.evaluate(() => { ZH.S.introOff = true; ZH.S.stage = 2; }); await p.waitForTimeout(600); await Q.clearCards(p);
+    const r = await p.evaluate(() => { const T = ZH.HV['More Land'], o = ZH.OBJ_GUIDE['More Land'](), d = document.createElement('div'); d.id = 'lwT'; d.className = 'hvRow'; d.style.cssText = 'position:fixed;left:8px;top:200px;z-index:9999'; d.innerHTML = ZH.hvSnip(T.snip); document.body.appendChild(d);
+      const q = d.firstChild.getBoundingClientRect(); return { t: T.t, how: T.how.join(' '), snip: d.innerText.replace(/\s+/g, ' '), svg: d.querySelectorAll('svg').length, right: q.right, act: o.act.label, req: o.reqs[0] }; });
+    ok(/as the town grows/.test(r.t) && /grows by itself/.test(r.how) && /Tap Goals, then Level/.test(r.how), `${n}: Marcus: ${JSON.stringify(r)}`); ok(/More.*Guide.*Goals/.test(r.snip) && r.svg >= 1 && r.right <= w, `${n}: the picture fits: ${JSON.stringify(r)}`); ok(r.act === 'Open Goals' && r.req.label === 'Haven level 4' && !r.req.ok, `${n}: the mission card`);
+    await p.screenshot({ path: path.join(out, `land_words_${n}.png`) });
+    const g = await p.evaluate(() => { document.getElementById('lwT').remove(); ZH.S.hvShow = ZH.HV['More Land'].show.slice(); ZH.hvRing(); const a = document.getElementById('hvRing'), m = document.getElementById('mGuide'); if (!a || !m) return { a: !!a, m: !!m }; const x = a.getBoundingClientRect(), y = m.getBoundingClientRect(); return { on: x.left + x.width / 2 > y.left && x.left + x.width / 2 < y.right }; });
+    ok(g.on, `${n}: Show me rings More: ${JSON.stringify(g)}`); await p.evaluate(() => document.getElementById('mGuide').click()); await p.waitForTimeout(500); ok(!(await p.evaluate(() => document.getElementById('hvRing'))), `${n}: and the ring goes when More opens`);
+    ok(!p.errs.length, `${n}: no page errors: ${p.errs[0]}`); await p.close(); }
+  await b.close(); console.log(bad ? `land_words_check: ${bad} FAILED` : 'land_words_check: PASS'); process.exit(bad ? 1 : 0); })();
