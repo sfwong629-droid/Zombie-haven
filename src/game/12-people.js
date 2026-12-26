@@ -56,7 +56,7 @@ function rpStarter() {   /* V3D.13: the first research is a tutorial: the first 
   logEvent(`The new ${wn} came with a box of old notes: +${RP_STARTER} research points. The first project costs no scrap.`, 'important');
 }
 function assignHomes() {
-  for (const b of world.buildings) if (isT(b, 'house') && b.owner && !S.sv.some((q) => q.id === b.owner)) b.owner = null;
+  for (const b of world.buildings) if (isT(b, 'house') && b.owner && !allIds().includes(b.owner)) b.owner = null;   /* 3D.702 audit: out in the truck, on a trip or at a stronghold, it is still their House */
   const free = world.buildings.filter((b) => isT(b, 'house') && !b.owner && !b.burnt); if (!free.length) return;
   const want = S.sv.filter((q) => q.hp > 0 && !homeOf(q) && (q.resident || (q.daysHere || 0) >= 3)).sort((a, b) => (b.resident ? 1 : 0) - (a.resident ? 1 : 0) || (b.daysHere || 0) - (a.daysHere || 0) || a.id - b.id);
   for (const b of free) { const q = want.shift(); if (!q) break; b.owner = q.id; banner(`🏠 ${q.name} has a home now!`, q); logEvent(`${q.name} moved into a House of their own: they rest faster and get happier there.`, 'routine'); }
@@ -347,14 +347,14 @@ function autoStaff() {           // one slot per building; a matching profession
   const lean = first ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
   if (lean) {
     const idle = S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
-    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
+    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away' && !trkRide().includes(b.staff)).sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
     if (from) { const f = from.staff; releasePost(from); to.staff = f; f.post = to; note('routine', `${f.name} moves to the ${DEFS[to.type].name}.`); }
   }
   /* and the ones that make the most get their workers first */
   const worth = (b) => ((DEFS[b.type] || {}).out || 0) + (lean && isFam(b, lean) ? 99 : 0);
   for (const b of world.buildings.slice().sort((x, y) => worth(y) - worth(x))) {
     const d = DEFS[b.type]; if (!d) continue; if (!d.slot || b.burnt) { releasePost(b); continue; } const jobs = STAFF_JOBS[d.fam] || [];
-    if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
+    if (b.staff && !trkRide().includes(b.staff) && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
     if (b.noStaff) continue;   /* V3D.13: the player chose 'nobody' */
     if (b.staff) continue;
     const c = S.sv.filter((q) => !q.post && q.hp > 0 && !['down', 'hospital'].includes(q.mode) && jobs.includes(q.job)).sort((x, y) => (y.l - x.l) || (dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b))));
