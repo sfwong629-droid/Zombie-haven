@@ -35,7 +35,7 @@ const campB = () => world.buildings.find((b) => DEFS[b.type] && DEFS[b.type].rol
 const unhoused = () => S.sv.filter((q) => !homeOf(q) && !housingOf(q));
 const campCap = () => { const c = campB(); return c ? CAMP_CAP[c.type] || 10 : 0; };
 function housingTidy() {   // drop residents who left or died; old saves get their beds filled once
-  for (const b of world.buildings) if (isHousing(b)) b.res = (b.res || []).filter((id) => S.sv.some((q) => q.id === id) || (S.trip && S.trip.members.some((m) => m.id === id)) || (S.sh && S.sh.units.some((m) => m.id === id))).slice(0, cap(b));
+  for (const b of world.buildings) if (isHousing(b)) b.res = (b.res || []).filter((id) => S.sv.some((q) => q.id === id) || trkRide().some((q) => q.id === id) || (S.trip && S.trip.members.some((m) => m.id === id)) || (S.sh && S.sh.units.some((m) => m.id === id))).slice(0, cap(b));
   S.housingV = 1; fillBeds(null, true);   /* 3D.263 bug B22 (owner, W203): people move into a free bed by themselves, every hour (longest-staying first); the player can still choose who lives where */
 }
 function fillBeds(only, auto) {   // put unhoused survivors into empty beds (longest-staying first)
@@ -56,7 +56,7 @@ function rpStarter() {   /* V3D.13: the first research is a tutorial: the first 
   logEvent(`The new ${wn} came with a box of old notes: +${RP_STARTER} research points. The first project costs no scrap.`, 'important');
 }
 function assignHomes() {
-  for (const b of world.buildings) if (isT(b, 'house') && b.owner && !S.sv.some((q) => q.id === b.owner)) b.owner = null;
+  for (const b of world.buildings) if (isT(b, 'house') && b.owner && !allIds().includes(b.owner)) b.owner = null;   /* 3D.702 audit: out in the truck, on a trip or at a stronghold, it is still their House */
   const free = world.buildings.filter((b) => isT(b, 'house') && !b.owner && !b.burnt); if (!free.length) return;
   const want = S.sv.filter((q) => q.hp > 0 && !homeOf(q) && (q.resident || (q.daysHere || 0) >= 3)).sort((a, b) => (b.resident ? 1 : 0) - (a.resident ? 1 : 0) || (b.daysHere || 0) - (a.daysHere || 0) || a.id - b.id);
   for (const b of free) { const q = want.shift(); if (!q) break; b.owner = q.id; banner(`🏠 ${q.name} has a home now!`, q); logEvent(`${q.name} moved into a House of their own: they rest faster and get happier there.`, 'routine'); }
@@ -75,7 +75,7 @@ const roomWhy = () => { const c = popCap(), beds = bedCount(), rr = rankRoom(), 
   if (rr <= beds) { const rk = S.rank || 1, nx = 3 * rk + 1; return { k: 'level', t: `Haven level ${S.lvl || 1} makes room for ${Math.max(8, rr)}` + (rk < 5 ? `; level ${nx} makes room for ${Math.max(8, rr) + 4}` : '; more ground (territory) makes room') }; }
   return { k: 'beds', t: `${beds} beds: build Tents or Cabins for more` }; };
 const waitingCouples = () => S.sv.filter((q) => q.partner && q.id < q.partner && !(S.kids || []).some((k) => k.parents.includes(q.id))).length;
-const popNow = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice && S.sh.phase !== 'done' ? S.sh.units.filter((q) => !q.ally).length : 0) + (S.kids || []).length;   /* 25 Dec bug hunt: a squad inside a stronghold lives here too (the town took 26 people for 22 beds while four were inside); not while shEnd is bringing them home, they are in S.sv by then */
+const popNow = () => S.sv.length + trkRide().length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice && S.sh.phase !== 'done' ? S.sh.units.filter((q) => !q.ally).length : 0) + (S.kids || []).length;   /* 25 Dec bug hunt: a squad inside a stronghold lives here too (the town took 26 people for 22 beds while four were inside); not while shEnd is bringing them home, they are in S.sv by then */
 /* places left for someone new. Taken already: the newcomer at the gate until they are answered, a survivor walking home with a squad, and Denny once he was asked to come */
 const newRoom = () => popCap() - popNow() - (guest && guest.mode !== 'leave' ? 1 : 0) - (S.trip ? +S.trip.recruitNow || 0 : 0) - (S.denny && S.denny.pick === 'come' && !S.denny.in ? 1 : 0);
 const bornRoom = () => popNow() < bedCount();
@@ -182,7 +182,7 @@ function focusBoss(quiet) { const b = S.z.find((z) => z.type === 'boss' && z.hp 
 let hiddenAt = 0;
 const AWAY_MIN_PER_H = 10, AWAY_MAX_H = 24;   /* 3D.293 (overnight branch; owner, 21 Nov, W175, rule 1 of 13-LONG-GAME: time away pays up to about a day's production; was 8 game hours, a third of a day). 24 game hours fill after 4 real hours away. */
 function statAdd(k, n = 1) { S.stat = S.stat || {}; S.stat[k] = (S.stat[k] || 0) + n; }
-function awayCredit(ms) {
+function awayCredit(ms) { if (testHas() || gtCtl()) return null;   /* the gun truck test: no hours away */
   if (titleOn || S.stageOpen || S.finale || !(ms > 0)) return null; lvTick(); const built = sitesAway(ms);   /* 3D.305 building carries on while away. 3D.104 a level upgrade keeps going while away; 3D.166 at the away rate, uncapped */ const hours = Math.min(AWAY_MAX_H, Math.floor(ms / 60000 / AWAY_MIN_PER_H)); goalsTick(); const gate = gateAway(hours);
   if (hours < 1 && built && phoneOn()) { lockScreen(ms, 0, {}, built, gate); return { hours: 0, got: {}, built }; }   /* 3D.385; 3D.397 the lock screen */
   if (hours < 1) return built ? (note('important', '🌅 WHILE YOU WERE AWAY', { log: `${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` }), { hours: 0, got: {}, built }) : null; const got = {};
@@ -347,14 +347,14 @@ function autoStaff() {           // one slot per building; a matching profession
   const lean = first ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
   if (lean) {
     const idle = S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
-    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
+    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away' && !trkRide().includes(b.staff)).sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
     if (from) { const f = from.staff; releasePost(from); to.staff = f; f.post = to; note('routine', `${f.name} moves to the ${DEFS[to.type].name}.`); }
   }
   /* and the ones that make the most get their workers first */
   const worth = (b) => ((DEFS[b.type] || {}).out || 0) + (lean && isFam(b, lean) ? 99 : 0);
   for (const b of world.buildings.slice().sort((x, y) => worth(y) - worth(x))) {
     const d = DEFS[b.type]; if (!d) continue; if (!d.slot || b.burnt) { releasePost(b); continue; } const jobs = STAFF_JOBS[d.fam] || [];
-    if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
+    if (b.staff && !trkRide().includes(b.staff) && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
     if (b.noStaff) continue;   /* V3D.13: the player chose 'nobody' */
     if (b.staff) continue;
     const c = S.sv.filter((q) => !q.post && q.hp > 0 && !['down', 'hospital'].includes(q.mode) && jobs.includes(q.job)).sort((x, y) => (y.l - x.l) || (dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b))));

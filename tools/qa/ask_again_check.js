@@ -29,9 +29,11 @@ async function size(b, [n, w, h]) {
     if (k === 'foundry4' || k === 'green2') { const s = await p.evaluate(([k, f]) => { const S = ZH.S, m = S.mat, d = S.meds; S.mat = 3; S.meds = 0; ZH.showThread(f); const b = document.querySelector(`#ib [data-askre="${k}"]`), o = [b.disabled, b.innerText.replace(/\s+/g, ' ')]; b.click(); const card = !!document.getElementById('eventModal').innerHTML; S.mat = m; S.meds = d; ZH.showThread(f); return [...o, card]; }, [k, f]);
       ok(s[0] && /short/.test(s[1]) && !s[2], `${n} ${k}: grey when short: ${s[1]}`); if (k === 'foundry4') await pic('grey'); }
     if (k === 'green2') { await p.evaluate(() => ZH.askTick()); ok(await p.evaluate(() => ZH.hubItems().some((q) => /June's sick child · 2 days left/.test(q.text))), `${n} ${k}: in Needs you with the days left`); }
-    await p.evaluate((k) => document.querySelector(`#ib [data-askre="${k}"]`).click(), k); await answers(2); await tap(-1); await okd();
+    const log = () => p.evaluate((f) => ZH.fac(f).msgs.map((m) => m.t).join('|'), f), l0 = await log();
+    await p.evaluate((k) => document.querySelector(`#ib [data-askre="${k}"]`).click(), k); await answers(2); await tap(-1); await okd(); const l1 = await log(); ok(l0 === l1, `${n} ${k}: a second no adds nothing to the chat`);
     ok(await p.evaluate(([k, f, a]) => ZH.fac(f).att === a && ZH.askOpen(k) && ![...document.querySelectorAll('#eventModal .txCtx')].some((x) => /pen (for|in)/.test(x.textContent)), [k, f, r.att]), `${n} ${k}: a second no costs nothing and says nothing more`); await shut();
     await p.evaluate(([k, f]) => { ZH.showThread(f); document.querySelector(`#ib [data-askre="${k}"]`).click(); }, [k, f]); await answers(2); const m0 = await p.evaluate(() => [ZH.S.mat, ZH.S.meds]); await tap(0); await okd(); await shut(); await p.waitForTimeout(500); await shut();
+    const l2 = await log(); ok(l2.startsWith(l0) && l2.split('|').length >= l0.split('|').length + 3, `${n} ${k}: a yes is kept in the chat`);
     const y = await p.evaluate(([k, f]) => { ZH.showThread(f); const o = { ally: !!ZH.fac(f).ally, att: ZH.fac(f).att, war: !!ZH.fac(f).war || !!ZH.fac(f).revenge, open: ZH.askOpen(k), btn: !!document.querySelector('#ib [data-askre]'), mat: ZH.S.mat, meds: ZH.S.meds, q: ZH.S.storyQ.map((x) => x.id) }; ZH.closeP(); return o; }, [k, f]);
     ok(!y.open && !y.btn && (k === 'foundry4' ? y.att === 0 && !y.war && y.mat === m0[0] - 60 : k === 'green2' ? y.meds === m0[1] - 2 && y.q.includes('green4') : y.ally), `${n} ${k}: yes works and the button goes ${JSON.stringify(y)}`);
   }
