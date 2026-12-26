@@ -707,7 +707,7 @@ function lesCan() {
   return k;
 }
 function lesTick() {
-  if (gtHas()) return;   /* the gun truck test: no lessons over it */
+  if (testHas()) return;   /* a playable test: no lessons over it */
   if (LES) { lesDraw(); return; }
   const k = lesCan(); if (!k) return;
   LES = { k, b: lesB(k) }; if (fdOn()) { if (k === 'camp') LES.quick = 1; if (k === 'lead') LES.fn = 1; } if (k === 'move') { const mb = lesMoveB(); LES.tb = mb; LES.x0 = mb.x; LES.y0 = mb.y; LES.r0 = mb.rot | 0; centerOn(mb.x + mb.w / 2, mb.y + mb.h / 2); } if (k === 'gear') { LES.tb = lesFighter(); uTab = 'stats'; centerOn(LES.tb.w.x, LES.tb.w.y); } if (k === 'lead') LES.z = S.z.filter((z) => z.tut && z.hp > 0); if (LES_X[k]) LES_X[k].go(); if (LES.b === 'explore' && !hasApp('explore')) appInstall('explore'); S.hvShow = null; const H = S.hv; H.head = 0; hvHead(); const r = $('hvRing'); if (r) r.remove();

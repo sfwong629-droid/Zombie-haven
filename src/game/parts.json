@@ -68,6 +68,10 @@
   "starts": "/* ---------------- one combat menu for the town (Take command, 10d) and the strongholds and raids (19) ---------------- */"
  },
  {
+  "file": "10q-lead.js",
+  "starts": "/* ---------------- 26 Dec: lead a survivor by holding the ground, a playable test (Sik Fai, of the gun truck: \"i like the truck game, does the surivior take command has the same tap movement, it feels good\") ----------------"
+ },
+ {
   "file": "10o-fight-tap.js",
   "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
