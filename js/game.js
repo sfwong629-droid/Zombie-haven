@@ -11544,7 +11544,7 @@ function vehCard() {   /* the Explore screen: pick a vehicle for the trip, build
    Won: the last wave is down. Lost: the fence gives way, or nobody of them gets home. */
 const GTC = { v: .06, acc: .0022, brake: .005, turn: .075, len: .72, wid: .42, ram: .026, hp: 100, fence: 480, mend: .2, see: 4, lose: 7.5, run: .034 };
 /* where they stand in the back (model units, as in js/render3d.js: x forward, z to the right), and what the test can hand them */
-const GT_SEAT = [[-.4, -.21], [-.52, .23], [-.93, -.04]], GT_S = 1.3 / 2.4, GT_KIT = { pistol: 'Pistol', rifle: 'Rifle', crossbow: 'Crossbow', shotgun: 'Shotgun', smg: 'SMG', bow: 'Bow', bat: 'Bat' }; let gtKit = ['rifle', 'crossbow', 'pistol'];
+const GT_SEAT = [[-.4, -.21], [-.52, .23], [-.93, -.04]], GT_S = 1.1 / 2.4 /* GTS in js/render3d.js, over a tile */, GT_KIT = { pistol: 'Pistol', rifle: 'Rifle', crossbow: 'Crossbow', shotgun: 'Shotgun', smg: 'SMG', bow: 'Bow', bat: 'Bat' }; let gtKit = ['rifle', 'crossbow', 'pistol'];
 const GTW = [{ n: 18, side: 's', kinds: ['walker', 'walker', 'walker', 'walker', 'runner'], big: 0, say: 'They come from the south.' },
   { n: 32, side: 'e', kinds: ['walker', 'walker', 'runner', 'walker', 'burnt'], big: 1, say: 'Now from the east, with a Brute.' },
   { n: 38, side: 'se', kinds: ['walker', 'runner', 'walker', 'burnt'], big: 1, boss: 1, say: 'Last wave, with the Butcher.' }];
