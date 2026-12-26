@@ -19,16 +19,16 @@ function showTestTowns(msg) {
     list.querySelectorAll('[data-tt]').forEach((el) => { el.onclick = () => ttLoad(+el.dataset.tt, keep, idx); });
   }).catch((e) => { list.innerHTML = `<div class="card sm" id="ttMsg">The test towns could not be loaded (${esc(String(e && e.message || e))}).</div>`; });
 }
-async function ttPut(lvl, idx) {   /* a ready-made town into slot 3; answers { ok, why } */
+async function ttPut(lvl, idx) {   /* a ready-made town into slot 3; answers { ok, why }; file: 1 when the file itself was the trouble */
   const t = idx.towns.find((q) => q.lvl === lvl); let o;
-  try { const r = await fetch(TT_DIR + t.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); o = await r.json(); } catch (e) { return { ok: false, why: 'Could not load the level ' + lvl + ' town (' + (e && e.message || e) + ').' }; }
-  const sv = o.zhBackup ? o.save : o; if (!sv || !sv.S) { return { ok: false, why: 'The level ' + lvl + ' town file is damaged.' }; }
+  try { const r = await fetch(TT_DIR + t.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); o = await r.json(); } catch (e) { return { ok: false, file: 1, why: 'Could not load the level ' + lvl + ' town (' + (e && e.message || e) + ').' }; }
+  const sv = o.zhBackup ? o.save : o; if (!sv || !sv.S) { return { ok: false, file: 1, why: 'The level ' + lvl + ' town file is damaged.' }; }
   sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl;
   return importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv));
 }
 async function ttLoad(lvl, keep, idx) {
   if (keep && ttArm !== lvl) { ttArm = lvl; askAt = performance.now(); showTestTowns(); return; } if (keep && tooFast()) return;
-  const w = await ttPut(lvl, idx); ttArm = null; if (!w.ok) { showTestTowns(w.why); return; }
+  const w = await ttPut(lvl, idx); if (!w.file) ttArm = null; if (!w.ok) { showTestTowns(w.why); return; }
   playSlot(TT_SLOT);
 }
 /* 3D.423 W274 step 2: jump buttons in a test town. A small "Test" button (only in a test town, hidden while a menu is open) opens a sheet of
