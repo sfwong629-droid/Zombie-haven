@@ -57,13 +57,13 @@ function applyStart(key) {   /* builds the opening town for a starting condition
 }
 const LEGACY = [
   { id: 'month', icon: '📅', name: 'A Month of Dawns', desc: 'Survive 30 days', prog: () => [S.day - 1, 30] },
-  { id: 'town', icon: '👥', name: 'A Real Town', desc: '12 people living in the Haven', prog: () => [S.sv.length + (S.trip ? S.trip.members.length : 0), 12] },
-  { id: 'land', icon: '🗺️', name: 'Room to Breathe', desc: 'Expand the territory 3 times', prog: () => [S.terr || 0, 3] },
-  { id: 'giants', icon: '☠️', name: 'Giant Slayers', desc: 'Defeat 4 Mutant Bosses', prog: () => [S.bossKills || 0, 4] },
+  { id: 'town', icon: '👥', name: 'A Real Town', desc: '12 people in town', prog: () => [S.sv.length + (S.trip ? S.trip.members.length : 0), 12] },
+  { id: 'land', icon: '🗺️', name: 'Room to Breathe', desc: 'Land grows 3 times', prog: () => [S.terr || 0, 3] },
+  { id: 'giants', icon: '☠️', name: 'Giant Slayers', desc: 'Defeat 4 bosses in town', prog: () => [S.bossKills || 0, 4] },
   { id: 'know', icon: '🔬', name: 'Know-How', desc: 'Finish 6 research projects', prog: () => [Object.keys(S.res || {}).filter((k) => S.res[k]).length, 6] },
-  { id: 'trips', icon: '🧭', name: 'Far Horizons', desc: 'Send out 12 expeditions', prog: () => [S.expCount || 0, 12] },
-  { id: 'family', icon: '👶', name: 'Next Generation', desc: 'A child grows up in the Haven', prog: () => [S.grown || 0, 1] },
-  { id: 'masters', icon: '🎖️', name: 'Old Hands', desc: '3 survivors master a profession', prog: () => [S.sv.filter((q) => q.mastered).length, 3] },
+  { id: 'trips', icon: '🧭', name: 'Far Horizons', desc: 'Finish 12 trips', prog: () => [S.expCount || 0, 12] },
+  { id: 'family', icon: '👶', name: 'Next Generation', desc: 'A child grows up', prog: () => [S.grown || 0, 1] },
+  { id: 'masters', icon: '🎖️', name: 'Old Hands', desc: '3 people master a job', prog: () => [S.sv.filter((q) => q.mastered).length, 3] },
 ];
 const LEGACY_NEED = 4, FINALE_NIGHTS = 3;
 const legacyDone = () => LEGACY.filter((g) => (S.legacy || {})[g.id]).length;
