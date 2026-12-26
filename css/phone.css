@@ -741,7 +741,10 @@ html.phone .hvSt.on { box-shadow: 0 0 0 3px #c8f04a; }
 html.phone .hvPic { width: 72px; height: 54px; border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, .08); display: grid; place-items: center; } html.phone .hvPic img { width: 100%; height: 100%; object-fit: cover; }
 html.phone .hvPic.hvTx { width: 76px; height: 54px; padding: 0 6px; font-size: 11.5px; font-weight: 700; line-height: 1.2; text-align: center; }
 html.phone .hvArr { font-style: normal; font-size: 20px; opacity: .6; }
-@media (max-width: 389px) { html.phone .hvSnip:has(.hvSt:nth-of-type(3)) { gap: 3px; padding: 6px; } html.phone .hvSnip:has(.hvSt:nth-of-type(3)) .hvSt { padding: 3px; } html.phone .hvSnip:has(.hvSt:nth-of-type(3)) .hvPic { width: 58px; padding: 0 2px; } }   /* 26 Dec: three steps fit their bubble on narrow phones */
+html.phone .hvSnip { flex: 0 1 auto; min-width: 0; box-sizing: border-box; } html.phone .hvSnip .hvSt { flex: 0 1 auto; min-width: 0; text-align: center; }   /* 26 Dec: the small pictures of what to tap keep their own size; the story photos' rule further down (same class) made them 200 px wide, so the last step was off the screen */
+html.phone .hvSnip .hvPic { width: 72px; min-height: 0; max-width: 100%; flex: none; box-sizing: border-box; } html.phone .hvSnip .hvPic.hvTx { width: 76px; }
+html.phone .hvSnip:has(.hvSt:nth-of-type(3)) { gap: 4px; padding: 8px; } html.phone .hvSnip:has(.hvSt:nth-of-type(3)) .hvPic { width: 64px; padding: 0 3px; }
+@media (max-width: 359px) { html.phone .hvSnip:has(.hvSt:nth-of-type(3)) { gap: 2px; padding: 5px; } html.phone .hvSnip:has(.hvSt:nth-of-type(3)) .hvSt { padding: 3px; } html.phone .hvSnip:has(.hvSt:nth-of-type(3)) .hvPic { width: 56px; } }
 html.phone .hvThread { display: flex; flex-direction: column; } html.phone .hvReply { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 2px 4px; }
 html.phone .hvReply button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: rgba(255, 255, 255, .14); color: #fff; font: 700 15px -apple-system, system-ui, sans-serif; } html.phone .hvReply button.go { background: #c8f04a; color: #1c2408; }
 
