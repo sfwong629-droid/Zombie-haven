@@ -280,7 +280,7 @@ function cutChoice(cb) {
 }
 /* Day 1's scenes: only in a safe moment (nobody of the dead near the four, no card open); once each; only in a town that started through Hello (S.sc2) */
 function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen || sel || moving || CMD || gtCtl() || trkRide().length) return false;   /* W328: nor while you are placing a building or leading the fighters */ if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); if (crew.some((q) => ['away', 'down', 'hospital'].includes(q.mode))) return false;   /* W328: the scene stands the four up and sends them back to town, so it waits until they are all there and on their feet */
-  return !S.z.some((z) => z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
+  return !S.z.some((z) => !z.ab && z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
 function scDay1Tick() {
   const D = S.sc2; if (!D || S.cut) return;
   if (!D.dusk && (S.day > 1 || S.hour >= 19)) { D.dusk = 1; if (S.day === 1 && phoneOn()) hvDusk(); }   /* W332: texts, not a scene. radioHour sends them at 19:00; this is for a town saved between then and the old scene */

@@ -705,7 +705,7 @@ let repairFrac = 0;
    worker every second for days: "Repairing the wood fence", never moving, never doing anything else. Such a piece is now left alone for 3 game hours and the next one is taken. */
 const fixSkip = new WeakMap(), fixSkipped = (wl) => { const t = fixSkip.get(wl); return t > tick && t - tick <= 3000; };
 function autoRepair() {   // every second: send someone to the most damaged segment that can be worked on (3D.374: pieces on the lines too)
-  const near = (wl) => S.z.some((z) => z.hp > 0 && dist(z.w, wc(wl)) < 2.6), inGap = (wl) => !wl.edge && (S.z.some((z) => z.hp > 0 && Math.floor(z.w.x) === wl.x && Math.floor(z.w.y) === wl.y) || S.sv.some((q) => Math.floor(q.w.x) === wl.x && Math.floor(q.w.y) === wl.y));
+  const near = (wl) => S.z.some((z) => !z.ab && z.hp > 0 && dist(z.w, wc(wl)) < 2.6), inGap = (wl) => !wl.edge && (S.z.some((z) => !z.ab && z.hp > 0 && Math.floor(z.w.x) === wl.x && Math.floor(z.w.y) === wl.y) || S.sv.some((q) => Math.floor(q.w.x) === wl.x && Math.floor(q.w.y) === wl.y));
   const cand = allWalls().filter((wl) => wl.hp < wl.max).sort((a, b) => a.hp / a.max - b.hp / b.max);
   if (repairFirst && (repairFirst.hp >= repairFirst.max || !wallLive(repairFirst))) repairFirst = null;
   const busy = S.sv.filter((q) => q.mode === 'fix' && q.fixW), taken = (wl) => busy.some((q) => (q.fixW.s || '') === (wl.edge ? wl.s : '') && q.fixW.x === wl.x && q.fixW.y === wl.y);

@@ -68,7 +68,7 @@ function gtHurt(n) { const t = GT.t; if (GT.ph !== 'drive' || t.hp <= 0) return;
 function gtPuff(w, n) { for (let i = 0; i < n; i++) GT.fx.push({ w: { x: w.x + (Math.random() - .5) * .5, y: w.y + (Math.random() - .5) * .5 }, t: performance.now(), r: 7 + Math.random() * 8 }); if (GT.fx.length > 60) GT.fx.splice(0, GT.fx.length - 60); }
 /* ---- shooting ---- */
 function gtHit(z, n, s) { z.hp -= n; z.hitT = 9; if (z.hp > 0) { if (gtBig(z)) gtFloat(z.w, '-' + Math.round(n), '#ffe9b8'); return false; } S.kills++; if (GT.mark === z) GT.mark = null; if (z.type === 'boss') { gtNews('The Butcher is down.'); SFX('reward'); } return true; }
-function gtPick(w, r) { let b = null, bd = r; for (const z of S.z) { if (z.hp <= 0 || z.gtF) continue; const d = dist(z.w, w); if (d < bd) { bd = d; b = z; } } return b; }
+function gtPick(w, r) { let b = null, bd = r; for (const z of S.z) { if (z.ab || z.hp <= 0 || z.gtF) continue; const d = dist(z.w, w); if (d < bd) { bd = d; b = z; } } return b; }
 const gtDmg = (s, w) => (4 + w.atk * .55 + stat(s, w.ranged ? 'per' : 'str') * .6 + (professions[s.job]?.combat || 0) + skillDmg(s)) * (w.ranged && hasSkill(s, 'marksman') ? 1.25 : 1) * friendBoost(s) * (isFighter(s) ? 1 : TUNE.nfDmg) * (s.spec && (hasSpec(s, 'swat') || hasSpec(s, 'marksman')) ? 1.2 : 1);   /* strike() in 09-posts-survivor-ai.js, without its combos, orders and hunger */
 function gtShoot(s, R, up) {   /* one of them, in the back or on foot: aims, fires and reloads their own weapon. Returns what they aim at */
   const w = weaponOf(s); if (s.gtCd > 0) s.gtCd--; else if (s.reloadT > 0) { if (--s.reloadT <= 0) reloadGun(s); } const ok = (z) => z && z.hp > 0 && !z.gtF && S.z.includes(z) && dist(z.w, s.w) <= R; let z = ok(GT.mark) ? GT.mark : ok(s.gtZ) && !GT.crew.some((q) => q !== s && q.gtZ === s.gtZ && !gtBig(s.gtZ)) ? s.gtZ : null;
@@ -141,7 +141,7 @@ function gtTick() {
 }
 /* ---- taps and the view ---- */
 function gtPause() { if (GT.card || !['out', 'drive', 'in', 'foot'].includes(GT.ph)) return; GT.pause = true; GT.hold = null; GT.pid = null; GT.card = 'pause'; }
-function gtDown(p, id) { if (GT.pause || (GT.ph !== 'drive' && GT.ph !== 'foot')) return; let best = null, bd = Math.max(24, .42 * TWs()); for (const z of S.z) { if (z.hp <= 0 || z.gtF || (GT.real && !trkSees(z))) continue; const q = project(z.w.x, z.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * (gtBig(z) ? .7 : .5))); if (d < bd) { bd = d; best = z; } }
+function gtDown(p, id) { if (GT.pause || (GT.ph !== 'drive' && GT.ph !== 'foot')) return; let best = null, bd = Math.max(24, .42 * TWs()); for (const z of S.z) { if (z.ab || z.hp <= 0 || z.gtF || (GT.real && !trkSees(z))) continue; const q = project(z.w.x, z.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * (gtBig(z) ? .7 : .5))); if (d < bd) { bd = d; best = z; } }
   if (best) { GT.mark = best; if (gtBig(best) || GT.ph === 'foot') return; }
   if (GT.hold) return; if (GT.real) { GT.home = null; GT.still = 0; }   /* a second finger may mark a zombie; the first keeps the wheel */
   GT.pid = id; GT.hold = GT.ph === 'drive' ? { ...p } : null; const w = unproject(p.x, p.y); gtOut(w, .8); gtKeep(w); const at = GT.ph === 'foot' && GT.box.gates.find((q) => dist(q, w) < 1.4); if (at) { GT.home = at; GT.goal = null; } else GT.goal = w; GT.tap = { w: { ...w }, t: performance.now() }; }

@@ -160,14 +160,14 @@ function hardshipCheck() {
     if (q && rnd() < .6) { S.sv = S.sv.filter((v) => v !== q); for (const b of world.buildings) if (b.staff === q) b.staff = null; S.left = (S.left || 0) + 1; goneAdd(q);
       note('critical', `${q.name} left the Haven`, { icon: '🎒', ttl: 12000 /* W147's extra: nothing can be done about it, so the row goes by itself after 12 game hours; the event log keeps it */, log: `${q.name} couldn't take another day without ${S.food < 1 ? 'food' : 'water'} and left to find somewhere better.` }); } }
 }
-function orderEscorts(q) { const zs = S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 4); if (!zs.length) return [];
+function orderEscorts(q) { const zs = S.z.filter((z) => !z.ab && z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 4); if (!zs.length) return [];
   const esc = S.sv.filter((f) => isFighter(f) && canFight(f) && f.hp >= f.max * .6 && !f.rescuing && !f.carrying && !['down', 'hospital', 'away', 'errand', 'chase', 'attack', 'recover'].includes(f.mode)).sort((a, b) => dist(a.w, q.w) - dist(b.w, q.w)).slice(0, 2);
   esc.forEach((f, i) => { f.sentZ = zs[i % zs.length]; engage(f, f.sentZ); f.why = `Clearing the way to ${q.name}`; }); return esc; }
 /* Claude's playthrough, 24 Dec: with nine people down the green Rescue did nothing at all: the reason was a line under the open People page */
 function rescueNo(q, t) { if (!(layerUp() || document.getElementById('alertPop'))) say(t); else { tapT = performance.now(); showEventPopup({ title: `NOBODY CAN GO FOR ${q.name.split(' ')[0].toUpperCase()} YET`, text: `${t}<br><br>A Bandage buys ${q.name.split(' ')[0]} more time.` }); } }
 function orderRescue(q) {   /* the player's call: escorts clear the way and a rescuer goes in even if zombies are close */
   if (!q || q.mode !== 'down') return false;
-  const crowd0 = S.z.filter((z) => z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 4).length, esc = orderEscorts(q);
+  const crowd0 = S.z.filter((z) => !z.ab && z.hp > 0 && !z.zoo && z.mode !== 'zleave' && dist(z.w, q.w) < 4).length, esc = orderEscorts(q);
   if (crowd0 && !esc.length) { rescueNo(q, `No fighter is fit to cover a rescue of ${q.name} yet. With zombies this close it takes a fighter who is free and has at least 60% health.`); return false; }   /* 3D.75: no cover, no rescue into zombies */ q.ordered = true;
   if (!q.rescuer) assignRescue(); if (!q.rescuer) { rescueNo(q, `Nobody can reach ${q.name} right now: everyone is hurt, busy or cut off.${esc.length ? ` ${esc.map((f) => f.name).join(' and ')} will clear the way first.` : ' The first one who can will go.'}`); return esc.length > 0; } say(q.rescuer ? `${q.rescuer.name} is going for ${q.name}${esc.length ? ', ' + esc.map((f) => f.name).join(' and ') + ' covering' : ''}.` : `Nobody can reach ${q.name} right now.`);
   return !!q.rescuer || esc.length > 0;
