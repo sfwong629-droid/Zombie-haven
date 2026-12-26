@@ -338,7 +338,7 @@ html.glass .shPair { border: 1px solid var(--edge); } html.glass .shPair.on { bo
 body:has(#alertPop) #cmdPill, body:has(#infoPanel.show) #cmdPill, body:has(#eventModal:not(:empty):not(.live)) #cmdPill, html.shView #cmdPill, #app.cutMode ~ #cmdPill, #app.titleMode ~ #cmdPill { display: none !important; }
 /* 24 Dec (the auditor: with a squad out the trip bar lay on a card and covered its buttons on a small phone) */
 body:has(#eventModal:not(:empty):not(.live)) #expBar { display: none !important; }
-body:has(#cmdPill) #srPill, html.cmdOn #srPill, html.cmdOn #lmenu, html.cmdOn #bottom, html.cmdOn #dock { display: none !important; }
+body:has(#cmdPill) #srPill, body:has(> #trkPill.au) #srPill, html.cmdOn #srPill, html.cmdOn #lmenu, html.cmdOn #bottom, html.cmdOn #dock { display: none !important; }
 body:has(#infoPanel.show) #cmdPanel { display: none !important; }
 body:has(#lootRev) #cmdPanel, body:has(#lootRev) #cmdPill { display: none !important; }   /* 24 Dec: nor over the loot window */
 .cmdPanel .shBtns button.cmdBack, html.glass .cmdPanel .shBtns button.cmdBack { background: #c6f24e; color: #1d2a05; border-color: transparent; }
@@ -405,11 +405,18 @@ html.cmdOn #quest #qt, html.cmdOn #gauge, html.cmdOn #alertBtn, html.cmdOn #aler
 html.shlab #ib .vehB { min-height: 34px; min-width: 34px; justify-content: center; }
 html.shlabPage #plaque, html.shlabPage #quest, html.shlabPage #gauge, html.shlabPage #alerts { display: none !important; }
 /* 24 Dec (Claude's playtest): a card lay under the Take command bar and the raid bar (both at 40, the bar later in the page): "Good morning" could not be tapped. The bar steps aside while a card is up. */
-body:has(#eventModal:not(:empty)) .shPanel { visibility: hidden; }
+body:has(#eventModal:not(:empty)) .shPanel, body:has(#eventModal:not(:empty)) .shFlr { visibility: hidden !important; }
 .shSt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .shSt button { min-height: 44px; font: 700 12.5px Fredoka, sans-serif; padding: 6px 2px; border-radius: 10px; border: 1.5px solid rgba(90, 63, 49, .45); background: #ffe9b8; color: #4a3428; cursor: pointer; white-space: nowrap; }
 html.glass .shSt button { background: var(--gl2); border: 1px solid var(--edge); color: var(--tx); font-family: var(--f); font-weight: 800; border-radius: 12px; }
 .shSt button.on, html.glass .shSt button.on { background: #c6f24e; color: #1d2a05; border-color: transparent; }
+/* 25 Dec: a stronghold's floors: one button each, highest on top */
+.shFlr { position: fixed; right: 10px; top: 40%; z-index: 41; display: flex; flex-direction: column; gap: 5px; }
+.shFlr button { position: relative; width: 44px; height: 44px; padding: 0 0 6px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(16, 22, 28, .72); color: #fff; font: 800 17px/1 Manrope, system-ui, sans-serif; }
+.shFlr button b { white-space: nowrap; font-weight: 800; }
+.shFlr button.on { background: #b8f23a; color: #14210a; border-color: #b8f23a; }
+.shFlr button i { position: absolute; left: 0; right: 0; bottom: 3px; font: 900 11px/8px system-ui, sans-serif; letter-spacing: 0; color: #ffd668; }
+.shFlr button.on i { color: #14210a; }
 /* 25 Dec: the way to a fight that is off the screen (10o-fight-tap.js), under the recenter button; and the bag's one button (16b-best-gear.js) */
 #bottom #fightTap { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 48px; height: 52px; padding: 0 0 6px; border: 0; border-radius: 24px; background: #d93a2b; color: #fff; }
 html.shortScr:not(.cmdOn) #bottom #fightTap { position: absolute; right: calc(100% + 14px); top: 0; }   /* a phone on its side: beside the column, clear of Build */
@@ -422,6 +429,10 @@ html.cmdOn.shortScr #bottom:has(#fightTap) { margin-top: -12px; }   /* over the 
 #trkPill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 164px); z-index: 39; min-height: 44px; padding: 0 18px; border: 0; border-radius: 24px; background: #c6f24e; color: #1d2a05; font: 800 16px Manrope, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 6px 18px #0006; }
 #trkPill small { font-weight: 600; font-size: 14px; } #trkPill:active { transform: translateX(-50%) scale(.96); }
 body:has(#expBar) #trkPill { bottom: calc(env(safe-area-inset-bottom, 0px) + 220px); }
-body:not(:has(> #cmdPill)) #trkPill, body:has(#alertPop) #trkPill, body:has(#infoPanel.show) #trkPill, body:has(#eventModal:not(:empty):not(.live)) #trkPill, body:has(#lootRev) #trkPill, body:has(#lesCard) #trkPill, body:has(> #lkBox) #trkPill, #app.cutMode ~ #trkPill, #app.titleMode ~ #trkPill { display: none !important; }
+body:not(:has(> #cmdPill)) #trkPill:not(.au), body:has(#alertPop) #trkPill, body:has(#infoPanel.show) #trkPill, body:has(#eventModal:not(:empty):not(.live)) #trkPill, body:has(#lootRev) #trkPill, body:has(#lesCard) #trkPill, body:has(> #lkBox) #trkPill, #app.cutMode ~ #trkPill, #app.titleMode ~ #trkPill { display: none !important; }
 html body:has(> #trkPill) #nBot, html.glass.phone body:has(> #trkPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 220px) / var(--u, 1)); }
 html body:has(#expBar):has(> #trkPill) #nBot, html.glass.phone body:has(#expBar):has(> #trkPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 276px) / var(--u, 1)); }
+/* Auto: a survivor drives; it stays while they are out. A tap takes the wheel */
+#trkPill.low { background: #ff8a78; color: #2a0b06; } body:not(:has(> #cmdPill)) #trkPill.au { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } body:has(#expBar):not(:has(> #cmdPill)) #trkPill.au { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); } html.cmdOn body #trkPill.au { bottom: calc(var(--cmdH, 200px) * var(--u, 1) + 8px) !important; }
+html.cmdOn body:has(> #trkPill.au) #nBot { bottom: calc(var(--cmdH, 200px) + 60px / var(--u, 1)) !important; }
+html.gtOn #trkPill, html.shView #trkPill { display: none !important; }

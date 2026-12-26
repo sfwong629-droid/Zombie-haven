@@ -1,6 +1,6 @@
 // tools/qa/w300_check.js — W300 (owner, 13 Dec, 12:08: "6 yes"): the strongholds after the probe.
 // (1) more of the dead at the Records Office (its first two floors) and at the Dusk Radio Mast (the waves while the line is held);
-// (2) the Burning Refinery's recipe is behind the valves: locked until both are shut, and the valves are at the far end of the pipe racks;
+// (2) the Burning Refinery's recipe is behind the valves: locked until both are shut, and one valve is at the far end of the pipe racks, the other up on the walkways;
 // (3) Helix Lab 7: someone who goes down lets go of the job they were on, so the tables can be taken by someone else.
 // The win rates are measured with tools/balance/sh_probe2.js (numbers in docs/project/08-BALANCE.md, section 12, W300); this check only guards the changes.
 const Q = require('./sh_lib');
@@ -9,12 +9,12 @@ const Q = require('./sh_lib');
     const rec = P.records(15), cnt = (l) => (l || []).reduce((a, q) => a + q[1], 0); out.recLand0 = cnt(rec.spawn.land0); out.recFloor01 = ['land0', 'a0', 'b0', 'c0', 'land1', 'a1', 'c1'].reduce((a, k) => a + cnt(rec.spawn[k]), 0);
     const m = P.mast(20); out.mastWaves = m.waves.reduce((a, w) => a + cnt(w.list), 0); out.mastBrutes = m.waves.reduce((a, w) => a + cnt(w.list.filter((q) => q[0] === 'brute')), 0);
     const f = P.sh_summer(10), recipe = f.things.find((t) => t.task === 'recipe'), valves = f.things.filter((t) => t.task === 'valves'), racks = f.rooms.racks;
-    out.recipeNeed = recipe.need; out.recipeText = !!recipe.needText; out.valvesFar = valves.every((v) => v.room === 'racks' && v.x >= racks[0] + racks[2] - 2); out.valveN = valves.length; return out; });
+    out.recipeNeed = recipe.need; out.recipeText = !!recipe.needText; out.valvesFar = valves.some((v) => v.room === 'racks' && v.x >= racks[0] + racks[2] - 2) && valves.some((v) => v.room === 'ring'); out.valveN = valves.length; return out; });
   if (r.recLand0 < 10) bad.push(`Records Office: ${r.recLand0} dead at Reception (want 10)`);
   if (r.recFloor01 < 30) bad.push(`Records Office: ${r.recFloor01} dead on the first two floors (want 30 or more)`);
   if (r.mastWaves < 50 || r.mastBrutes < 4) bad.push(`Mast at level 20: ${r.mastWaves} in the waves, ${r.mastBrutes} Brutes (want 50 or more and 4)`);
   if (r.recipeNeed !== 'valves' || !r.recipeText) bad.push('Refinery: the recipe does not wait for the valves');
-  if (!r.valvesFar || r.valveN !== 2) bad.push('Refinery: the two valves are not at the far end of the pipe racks');
+  if (!r.valvesFar || r.valveN !== 2) bad.push('Refinery: the valves are not at the far end of the pipe racks and up on the walkways');
   /* the recipe can't be taken until both valves are shut */
   const st = await Q.practice(p, 'sh_summer', 10, 4, true); if (!st.ok) bad.push('Refinery: practice did not start');
   const ref = await p.evaluate(() => { const H = ZH.S.sh, ready = (t) => !t.need || H.things.filter((q) => q.task === t.need).every((q) => q.done), rc = H.things.find((t) => t.task === 'recipe'); const a = ready(rc); H.things.filter((t) => t.task === 'valves').forEach((t) => { t.done = true; }); const b = ready(rc); ZH.S.sh = null; return { a, b }; });

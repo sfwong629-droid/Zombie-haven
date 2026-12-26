@@ -196,7 +196,7 @@ function unitNow(u) {
   else if (m === 'walk' && u.dest) dest = u.purpose === 'patrol' ? 'the north road' : u.purpose && u.purpose.startsWith('scav') ? 'outside the walls' : 'the road';
   return { prio, dest, destB };
 }
-function activityText(u) { return u.mode === 'down' ? 'Bleeding out!' : u.mode === 'hospital' ? 'In care' : u.mode === 'away' ? 'On expedition' : u.why || u.mode; }
+function activityText(u) { return u.mode === 'down' ? 'Bleeding out!' : u.mode === 'hospital' ? 'In care' : u.mode === 'away' ? (u.rideIn ? u.why : 'On expedition') : u.why || u.mode; }
 const bar = (f, col) => `<div style="height:7px;background:#1d242b;border-radius:4px;margin:3px 0;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.round(100 * Math.max(0, Math.min(1, f)))}%;background:${col};border-radius:4px"></i></div>`;
 function careLine(u) {   /* V2.36: rescue and treatment progress, from the real timers */
   if (u.fever) return `<div class="fvWrap">${feverLine(u)}</div>`;   /* story job 3 */
@@ -425,7 +425,7 @@ function showPeoplePhone() {
   const groups = part('help', 'Needs help', H) + part('rest', H.length ? 'Everyone else' : '', R);
   $('ib').innerHTML = `<div class="phList">` + (find ? `<label class="phSearch"><span class="phMag"></span><input id="pplQ" type="search" placeholder="Search" autocomplete="off" value="${esc(PF.q || '')}"></label>`
     + `<div class="phSeg">${[['all', 'All', all.length], ['fight', 'Fighters', nF], ['work', 'Workers', all.length - nF]].map(([k, t, n]) => `<button data-pff="${k}" class="${PF.f === k ? 'on' : ''}">${t} ${n}</button>`).join('')}</div>` : '')
-    + (groups || '<p class="sm">Nobody fits this filter.</p>') + `<p class="phNone sm" style="display:none">Nobody by that name.</p><div class="phCard phRec"><div class="phR" id="pplRec" role="button"><span class="k">Town records</span><span class="v">${popText()} people</span><i class="phChv">${phG('ch', 14)}</i></div></div></div>`;
+    + (groups || '<p class="sm">Nobody fits this filter.</p>') + `<p class="phNone sm" style="display:none">Nobody by that name.</p>${trkRide().length ? `<div class="phCard phRec"><div class="phR" id="pplTrk"><span class="k">In the truck</span><span class="v" style="white-space:normal;text-align:right">${trkRide().map((q) => esc(q.name.split(' ')[0])).join(', ')}</span></div></div>` : ''}<div class="phCard phRec"><div class="phR" id="pplRec" role="button"><span class="k">Town records</span><span class="v">${popText()} people</span><i class="phChv">${phG('ch', 14)}</i></div></div></div>`;
   showPanel('People'); pfWire($('ib'), showSurvivors);
   const q = $('pplQ'), filt = () => { const v = (PF.q = q.value).trim().toLowerCase(); let any = false; $('ib').querySelectorAll('.phGrp').forEach((g) => { let n = 0; g.querySelectorAll('.phRow').forEach((r) => { const ok = !v || r.dataset.n.includes(v); r.closest('.phSw').style.display = ok ? '' : 'none'; if (ok) n++; }); g.style.display = n ? '' : 'none'; if (n) any = true; }); const no = $('ib').querySelector('.phNone'); if (no) no.style.display = any || !groups ? 'none' : ''; };
   if (q) { q.oninput = filt; if (PF.q) filt(); }
@@ -463,7 +463,7 @@ function swAct(id, k) {
 function showSurvivors() {
   if (phoneOn()) return showPeoplePhone();
   endBuildMode(true); closeP(); const L = pfList(S.sv.slice());
-  $('ib').innerHTML = `<div class="sm" style="margin-bottom:6px">👥 ${popText('/')} · 🛏 ${bedCount()}</div>` + pfBar() + '<div class="lst">' + (L.map((s) => `<div class="card" data-sv="${s.id}">${portrait(s)}<div class="sp" style="min-width:0"><div>${esc(fullName(s))} <span title="${TRAITS[s.trait] ? TRAITS[s.trait].name : ''}">${traitIcon(s)}</span> <span class="sm">${s.job} Lv.${s.l}</span></div>${meter(s.hp / s.max * 100, 'hp')}<div class="sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:${(s.sat || 0) < 25 ? 'var(--bad)' : '#ff9fbd'}">♥${Math.round(s.sat || 0)}</span> · ${esc(activityText(s))}</div></div><span class="sm">›</span></div>`).join('') || '<p class="sm">Nobody fits this filter.</p>') + '</div>';
+  $('ib').innerHTML = `<div class="sm" style="margin-bottom:6px">👥 ${popText('/')} · 🛏 ${bedCount()}${trkRide().length ? ` · 🛻 ${trkRide().length}` : ''}</div>` + pfBar() + '<div class="lst">' + (L.map((s) => `<div class="card" data-sv="${s.id}">${portrait(s)}<div class="sp" style="min-width:0"><div>${esc(fullName(s))} <span title="${TRAITS[s.trait] ? TRAITS[s.trait].name : ''}">${traitIcon(s)}</span> <span class="sm">${s.job} Lv.${s.l}</span></div>${meter(s.hp / s.max * 100, 'hp')}<div class="sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:${(s.sat || 0) < 25 ? 'var(--bad)' : '#ff9fbd'}">♥${Math.round(s.sat || 0)}</span> · ${esc(activityText(s))}</div></div><span class="sm">›</span></div>`).join('') || '<p class="sm">Nobody fits this filter.</p>') + '</div>';
   showPanel('People'); pfWire($('ib'), showSurvivors);
   $('ib').querySelectorAll('[data-sv]').forEach((el) => { el.onclick = () => { const s = S.sv.find((q) => q.id === +el.dataset.sv); if (s) { centerOn(s.w.x, s.w.y); unitPanel(s); panelBack = showSurvivors; $('pBack').style.display = 'block'; $('pBack').dataset.t = 'People'; } }; });
 }
