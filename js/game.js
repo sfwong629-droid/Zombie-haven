@@ -7,7 +7,7 @@ if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'session
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.711', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.712', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -14551,8 +14551,10 @@ function sqPick(dest) {   /* the ids, in the order of the teams: a front and a s
 function sqNeed(dest, ms) {   /* [words, all well]: only what somebody at home could fill (two always stay there), and what a fight cannot do without */
   if (!ms.length) return ['', false]; const n = (k) => ms.filter((q) => sqRole(q) === k).length, free = S.sv.filter((q) => !ms.includes(q) && expEligible(q) && !expKey(q)), home = (k) => free.some((q) => sqRole(q) === k);
   if (sqFight(dest)) { const cap = expMax(), h = ms.filter(sqShoots).length, w = sqWant(cap), room = Math.min(cap - ms.length, S.sv.length - EXP_HOME_MIN - ms.length), arms = free.filter(isFighter).length, more = S.sv.length - EXP_HOME_MIN > ms.length; if (!h) return ['No shooter', false];
-    if (h < w && more && free.some(sqShoots)) return [`${w - h} more shooter${w - h > 1 ? 's' : ''}`, false]; if (!n('Front') && more && home('Front')) return ['No front', false]; if (room > 0 && arms) return [`Room for ${Math.min(room, arms)} more`, false]; if (n('Worker') && arms) return ['Swap in fighters', false];
-    return shPower(ms) < shRecNow(dest) * .85 ? ['Low power', false] : ['Good squad', true]; }
+    if (h < w && more && free.some(sqShoots)) return [`${w - h} more shooter${w - h > 1 ? 's' : ''}`, false]; if (!n('Front') && more && home('Front')) return ['No front', false];
+    const med = !n('Medic') && Math.min(cap, S.sv.length - EXP_HOME_MIN) >= 5 && S.sv.some((q) => q.job === 'Medic' && !ms.includes(q) && expEligible(q)) ? 1 : 0;   /* as Pick for me: a fight with five places keeps one for a medic, the town's only one too */
+    if (room > med && arms) return [`Room for ${Math.min(room - med, arms)} more`, false]; if (n('Worker') && arms) return ['Swap in fighters', false]; if (med) return ['No medic', false];
+    const pw = shPower(ms), rc = shRecNow(dest); return pw < rc * .85 ? ['Low power', false] : pw < rc ? ['A bit weak', false] : ['Good squad', true]; }
   if (!ms.some(isFighter)) return ['No fighter', false]; if (S.sv.length - EXP_HOME_MIN > ms.length) for (const k of ['Medic', 'Scout']) if (!n(k) && home(k)) return ['No ' + k.toLowerCase(), false];
   return ['Good mix', true];
 }
@@ -14583,7 +14585,7 @@ function sqHtml(d, dest, ids, members, pv, lootTxt, prz) {
   const saved = (S.squads || []).map((o, i) => { const L = sqCan(o), on = i === at; if (i === del) return `<span class="sqC del"><button class="sqX" data-sqy="${i}">Remove?</button></span>`; return `<span class="sqC${on ? ' on' : ''}${L.length ? '' : ' no'}"><button data-sq="${i}">${esc(o.n)}</button>${on || full || !L.length ? `<button class="sqX" data-sqx="${i}" aria-label="Remove ${esc(o.n)}">✕</button>` : ''}</span>`; }).join(''), isSaved = at >= 0;
   const miss = need[1] ? '' : /shooter/.test(need[0]) ? 'Shooter' : /medic/.test(need[0]) ? 'Medic' : /scout/.test(need[0]) ? 'Scout' : '', RK = ['Front', 'Shooter', 'Scout', 'Medic', 'Worker'], fits = (q) => +(miss === 'Shooter' ? sqShoots(q) : sqRole(q) === miss);
   const rest = S.sv.filter((q) => !ids.includes(q.id)).sort((a, b) => expEligible(b) - expEligible(a) || fits(b) - fits(a) || (st ? (sqRole(a) === 'Worker') - (sqRole(b) === 'Worker') : 0) || (b.l || 1) - (a.l || 1) || RK.indexOf(sqRole(a)) - RK.indexOf(sqRole(b)));
-  return `<div id="sqAll"><div class="card expTop sqTop">${prz ? pzRow(prz, 'big') : ''}<div class="sqH"><b>${esc(d.name)}${sub ? `<small>${sub}</small>` : ''}</b>${st ? `<span class="sqPw" style="color:${pw >= rc * .85 ? '#9be28a' : pw >= rc * .7 ? '#ffb36b' : '#ff8a7a'}">${pw}<small> / ${rc} power</small></span>` : `<span class="sqPw">${ids.length}<small> / ${cap}</small></span>`}</div>`
+  return `<div id="sqAll"><div class="card expTop sqTop">${prz ? pzRow(prz, 'big') : ''}<div class="sqH"><b>${esc(d.name)}${sub ? `<small>${sub}</small>` : ''}</b>${st ? `<span class="sqPw" style="color:${pw >= rc ? '#9be28a' : pw >= rc * .85 ? '#ffb36b' : '#ff8a7a'}">${pw}<small> / ${rc} power</small></span>` : `<span class="sqPw">${ids.length}<small> / ${cap}</small></span>`}</div>`
     + `<div class="sqL${cap > 6 ? ' two' : ''}">${pairs}</div><div class="sqW"><span id="expWhy" class="${why || !need[1] ? '' : 'good'}">${esc(why || need[0])}</span><button class="act" id="sqPick">Pick for me</button></div>`
     + `<button class="act go" id="expGo" ${ids.length ? '' : 'disabled'}>${st ? 'Enter' : `Send squad · ${expGoHrs()} h`}</button>`
     + `${vehCard()}${d.raid ? '<div class="etLine sm">Break in, take what you can, leave by the gate</div>' : ''}${st ? shVisitLine(dest) + shCardLine(dest) : ''}<div class="etLine"><span class="etK">Cost</span> 🥕${pv.need} 💧${pv.need}${pv.short ? ' <span style="color:var(--bad)">(short: riskier)</span>' : ''}</div><div class="etLine"><span class="etK">${prz ? 'Also' : 'Loot'}</span> ${lootTxt || '×' + pv.mult.toFixed(1)}</div>${st ? '' : tripCheck(dest, expSel.risk, members, pv)}</div>`
