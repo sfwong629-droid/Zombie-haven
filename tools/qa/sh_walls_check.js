@@ -7,7 +7,7 @@ const MAPS = (process.env.PLACE || 'clinic,prison,sh_spring,sh_summer,sh_autumn,
 const TEAM = { /* not Clinic 7.5,4.5 to 4.9,4.4: the second one's place there is where nobody can get to, also before 25 Dec */ prison: [[4.5, 1.5, 4.6, 5.1]], sh_spring: [[15.5, 13.5, 18.4, 12.4], [14.5, 13.5, 18.4, 12.6], [15.5, 12.5, 18.1, 12.3], [23.5, 4.5, 20.63, 3.88], [19.5, 8.5, 18.13, 12.13], [22.5, 11.5, 18.38, 12.38]],
   sh_summer: [[24.5, 12.5, 23.38, 8.88]], sh_autumn: [[17.5, 9.5, 18.88, 12.38]], sh_winter: [[2.5, 7.5, .38, 10.88], [13.5, 6.5, 14.88, 3.13], [22.5, 4.5, 20.63, 2.13]], lab7: [[6.5, 9.5, 4.1, 9.1], [6.5, 5.5, 4.38, 1.88], [13.5, 13.5, 13.63, 9.88], [24.5, 11.5, 22.88, 13.88]], records: [[1.5, 3.5, 5.6, 3.1], [4.5, 7.5, 2.38, 10.38], [28.5, 2.5, 25.38, 2.38]], mast: [[16.5, 1.5, 13.9, 4.1]] };
 (async () => {
-  const b = await Q.launch(), p = await Q.open(b, { look: 'glass', expose: 'shTick, shCell, shGrid, shDoorAt' });
+  const b = await Q.launch(), p = await Q.open(b, { look: 'glass', expose: 'shTick, shCell, shGrid, shDoorAt, shPath, shGuardDoor, shDoorW' });
   await Q.newGame(p); await Q.clearCards(p); let bad = 0;
   for (const m of MAPS) {
     const r = await p.evaluate(m => {
@@ -40,6 +40,10 @@ const TEAM = { /* not Clinic 7.5,4.5 to 4.9,4.4: the second one's place there is
           U.forEach((u, i) => { u.w = { x: AX + x + (i % 3) * .02, y: AY + y + i * .01 }; u.moveTo = u.path = u.pathTo = u.jam = null; u.fineT = u.gone = 0; u.mode = 'free'; });
           H.sel = U.map(u => u.id); ZH.shMoveTo({ x: AX + tx, y: AY + ty }); const to = U.map(u => ({ ...u.moveTo })); for (let k = 0; k < 2500 && U.some(u => u.moveTo); k++) ZH.shTick();
           const far = U.map((u, i) => +Math.hypot(u.w.x - to[i].x, u.w.y - to[i].y).toFixed(1)); if (far.some(d => d > 2)) out.push([n, x, y, tx, ty, far]); } }
+      /* a door guarded twice, with something else in between (26 Dec: the second order was measured against the end of the first and gave up on the way) */
+      const H = S.sh, u = H.units[0], w0 = { ...u.w }, far = H.doors.map((d, i) => [i, (ZH.shPath(u.w, ZH.shDoorW(i), 'u') || []).length]).sort((a, b) => b[1] - a[1])[0]; H.blocks = [];
+      for (const o of H.units) if (o !== u) o.hp = 0; for (const d of H.doors) d.open = true;
+      for (let n = 0; n < 2; n++) { u.w = { ...w0 }; u.moveTo = u.path = u.jam = u.shPost = null; for (let k = 0; k < 60; k++) ZH.shTick(); H.sel = [u.id]; ZH.shGuardDoor(far[0]); if (!u.moveTo) break; const to = { ...u.moveTo }; for (let k = 0; k < 5000 && u.moveTo; k++) ZH.shTick(); const d = Math.hypot(u.w.x - to.x, u.w.y - to.y); if (d > 1) out.push(['guard', n, far, +d.toFixed(1)]); }
       return out;
     }, [m, TEAM[m] || []]);
     const ok = !r.short.length && r.walls > 0 && !r.stood && !r.crossed; if (!ok) bad++;
