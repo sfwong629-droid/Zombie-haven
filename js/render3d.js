@@ -3635,8 +3635,9 @@ function makeCart() {   // V3D.17 rescue cart: a wooden barrow on two wheels wit
 function syncPeople(dt, vis) {
   townFeel(dt);
   const seen = new Set();
-  const TR = G.S.sh ? [] : (G.gt && G.gt() && G.gt().real && ['out', 'drive', 'in'].includes(G.gt().ph) ? G.gt().crew : []).concat(G.vehCrew().filter((q) => !G.S.sv.includes(q)));   /* in the truck, or in the one that is on its way */
-  for (const s of G.S.sv.concat(TR, G.S.cut && G.S.cut.extras && G.S.cut.extras.length ? G.S.cut.extras : G.S.sh ? G.S.sh.units : G.guest ? [G.guest] : [])) {   /* 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
+  const TR = G.S.sh && G.S.sh.view ? [] : (G.gt && G.gt() && G.gt().real && ['out', 'drive', 'in'].includes(G.gt().ph) ? G.gt().crew : []).concat(G.vehCrew().filter((q) => !G.S.sv.includes(q)));   /* in the truck, or in the one that is on its way; not while the picture is of a stronghold */
+  const XT = G.S.cut && G.S.cut.extras && G.S.cut.extras.length ? G.S.cut.extras : G.S.sh ? G.S.sh.units : G.guest ? [G.guest] : null;   /* those in no list of the town */
+  for (const s of (TR.length || XT ? G.S.sv.concat(XT || [], TR) : G.S.sv)) {   /* 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
     seen.add(s); let a = people.get(s);
     if (!a && personLate(s)) continue;   /* their head and clothes are still loading: they appear a moment later */
     if (!a) { a = newPerson(s); addHat(a, s.job); people.set(s, a); a.job = s.job; }

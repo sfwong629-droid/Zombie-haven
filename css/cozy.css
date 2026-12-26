@@ -338,7 +338,7 @@ html.glass .shPair { border: 1px solid var(--edge); } html.glass .shPair.on { bo
 body:has(#alertPop) #cmdPill, body:has(#infoPanel.show) #cmdPill, body:has(#eventModal:not(:empty):not(.live)) #cmdPill, html.shView #cmdPill, #app.cutMode ~ #cmdPill, #app.titleMode ~ #cmdPill { display: none !important; }
 /* 24 Dec (the auditor: with a squad out the trip bar lay on a card and covered its buttons on a small phone) */
 body:has(#eventModal:not(:empty):not(.live)) #expBar { display: none !important; }
-body:has(#cmdPill) #srPill, html.cmdOn #srPill, html.cmdOn #lmenu, html.cmdOn #bottom, html.cmdOn #dock { display: none !important; }
+body:has(#cmdPill) #srPill, body:has(> #trkPill.au) #srPill, html.cmdOn #srPill, html.cmdOn #lmenu, html.cmdOn #bottom, html.cmdOn #dock { display: none !important; }
 body:has(#infoPanel.show) #cmdPanel { display: none !important; }
 body:has(#lootRev) #cmdPanel, body:has(#lootRev) #cmdPill { display: none !important; }   /* 24 Dec: nor over the loot window */
 .cmdPanel .shBtns button.cmdBack, html.glass .cmdPanel .shBtns button.cmdBack { background: #c6f24e; color: #1d2a05; border-color: transparent; }
