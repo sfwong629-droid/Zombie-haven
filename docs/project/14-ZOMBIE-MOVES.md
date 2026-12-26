@@ -119,3 +119,18 @@ One move that is not an attack for every zombie, played every now and then or be
 
 ## The Alpha's blade (23 Nov, W265 to W267)
 The Alpha is the second zombie allowed a weapon: a big rusted blade (`tools/art/b3d/alpha_blade.py`, approved W266). He stands with it hanging, tip on the ground; walks and runs dragging it behind, the left arm swinging at his side; his attack lifts it slowly from the drag and swings it quickly across; he waves the others on with it. Previews in `tools/art/b3d/zmove_alpha.py`; **approved 23 Nov** (owner: "Looks good").
+
+## Survivors: what they do and feel (owner, 25 Dec)
+
+Owner: "Can you do some animation polishing and add more animation for survivor that light corresponding to their action, emotion, reaction etc?" **3D.700** (live, version 531).
+
+- 60 small movements (`FEELS` in `js/render3d.js`) are added on top of the clip a person is playing: the head, chest, arms and hips. The knees give and the feet stay put. A hand is given a place on the body, so it really lands on the face or the belly.
+- `feel()` only reads what the game already says, and changes no rule: the emoji over a head (`EMO_FEEL`), the words in a bubble (`BARK_FEEL`, `barkFeel`), health, tiredness, fear, grief, the weather and who stands near.
+- In order: a story scene's own acting, then what just happened (`REACT`: the last zombie falls, a friend goes down, a level up, an explosion), then words, then the emoji, then the mood (`moodOf`: afraid, hurt, grieving, tired, low).
+- Nobody cheers while the town mourns or a friend lies bleeding. Nothing plays in a fight. At a jog the arms keep swinging.
+- A weapon in the right hand stays there and the left hand does the gesture. With both hands full only the head, chest and knees play.
+- At work people stop now and then, wipe the brow or stretch the back, and go on.
+- Owner, 26 Dec: "Do a couple more polish on the trucks art and the animation art before publishing." Two more rounds: the body is a soft spring that settles (`actPut`), everyone has their own size of movement and one in four is left-handed (`townAct`), a laugh catches on and a friend lays a hand on someone who cries (`echoFeel`), tired people rub their eyes, someone standing glances up at a person passing.
+- A win needs a fight: two or more zombies near somebody, two or more killed, none near for a second. Never in a story scene or on coming home from a stronghold (`townFeel`).
+- In a stronghold the squad reacts to its own (`folk`). Somebody listens only while the two really talk (`mateOf`).
+- `window.ZH_FEEL = 0` turns it all off. How evenly they run: `tools/qa/motion/smooth.js`. Checks: `tools/qa/feel_check.js`; pictures of each one: `tools/qa/motion/feels.js`; speed: `tools/qa/motion/speed_people.js`.
