@@ -131,4 +131,13 @@ function slCard() {
   o = document.createElement('div'); o.id = 'gt'; o.style.zIndex = 9500; o.innerHTML = `<div class="card"><h2>${end ? (e.won ? 'Cleared' : e.fled ? 'Left' : 'Squad lost') : 'Lead a squad'}</h2><p>${end ? `${slT(e.t)} · ${e.up} of 6 standing` : 'Start the power, then kill the Butcher.'}</p><small>Controls</small>${row('way', SL_WAY, slWay)}<p>${SL_WAY[slWay][1]}</p><small>Your weapon</small>${row('wpn', SL_ARM, slWpn)}<button data-g="go">${end ? 'Again' : 'Start'}</button></div>`; document.body.appendChild(o);
   o.querySelectorAll('[data-way]').forEach((b) => { b.onclick = () => { slWay = b.dataset.way; SFX('click'); slCard(); }; }); o.querySelectorAll('[data-wpn]').forEach((b) => { b.onclick = () => { slWpn = b.dataset.wpn; SFX('click'); slCard(); }; });
   o.querySelector('[data-g]').onclick = () => { if (performance.now() - at < 400) return; SFX('click'); SLT.card = null; o.remove(); slStart(); }; }
+/* the page starts in the test town itself: no title and no second load of the page. Without the town there is no test, so it asks for it again and never goes on to the normal game */
+async function slTown() {
+  const el = $('loading'), say0 = el.textContent;
+  for (let n = 1; ; n++) {
+    try { if ((await ttPut(12, await ttIndex())).ok) break; } catch (e) { /* no connection: again below */ }
+    if (n % 3) { await new Promise((go) => setTimeout(go, 1000)); continue; }
+    el.textContent = 'Couldn’t load. Tap to try again.'; await new Promise((go) => el.addEventListener('click', go, { once: true })); el.textContent = say0;
+  }
+}
 function slWait() { if (townIn && worldOK && !titleOn) { slArm = false; if (testTown()) { awayFrom = 0; eventQueue.length = 0; { const l = $('lkBox'); if (l) l.remove(); } { const m = $('eventModal'); if (m) { m.innerHTML = ''; m.className = ''; } } modalOpen = false; closePick(); closeP(); if (CMD) cmdEnd(true); LES = null; SLT = { way: slWay, best: {}, card: 'start', fin: null }; slCard(); } } }

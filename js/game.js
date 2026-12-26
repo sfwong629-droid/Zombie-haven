@@ -1,8 +1,11 @@
 /* Zombie Haven V2.6 — game (single IIFE; built from tools/parts/p1..p3 by tools/build_game.sh). */
 (function () {
 'use strict';
-if (window.ZH_TRUCK || window.ZH_LEAD || window.ZH_STICK) for (const n of ['localStorage', 'sessionStorage']) {   /* a playable test's own page keeps everything under names of its own: it can never touch a town saved by the real game at the same address */
-  let R = null; try { R = window[n]; } catch (e) { /* storage blocked */ } const P = window.ZH_STICK ? 'stickTest:' : 'gunTruckTest:', bar = () => { if (!R) throw new Error('storage blocked'); return R; };
+if (window.ZH_STICK) for (const n of ['localStorage', 'sessionStorage']) {   /* the leader test's page keeps nothing: what the game stores is held in memory while the page is open. A phone can forget a page's storage between two loads, and the test then opened the normal game */
+  const M = new Map(n === 'localStorage' ? [['zhSlot', '3']] : []);
+  Object.defineProperty(window, n, { configurable: true, value: { getItem: (k) => M.get(String(k)) ?? null, setItem: (k, v) => { M.set(String(k), String(v)); }, removeItem: (k) => { M.delete(String(k)); } } });
+} else if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'sessionStorage']) {   /* a playable test's own page keeps everything under names of its own: it can never touch a town saved by the real game at the same address */
+  let R = null; try { R = window[n]; } catch (e) { /* storage blocked */ } const P = 'gunTruckTest:', bar = () => { if (!R) throw new Error('storage blocked'); return R; };
   Object.defineProperty(window, n, { configurable: true, value: { getItem: (k) => bar().getItem(P + k), setItem: (k, v) => bar().setItem(P + k, v), removeItem: (k) => bar().removeItem(P + k) } });
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
@@ -10,9 +13,9 @@ const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.
 const VERSION = '2.57.0', BUILD_TAG = '3D.705', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
-const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
+const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(window.ZH_STICK ? '3d=1' : location.search);
 let SLOT = 1, SLOT_UNREAD = false; try { let k = null; try { k = sessionStorage.getItem('zhSlot'); } catch (e) { /* this browser keeps nothing per tab */ } SLOT = Math.min(3, Math.max(1, +(k || localStorage.getItem('zhSlot')) || 1)); } catch (e) { SLOT_UNREAD = true; /* storage blocked: which town was open is not known */ }   /* 3D.484 bug B51: this tab's own town first (sessionStorage is per tab and survives a reload); with two tabs open, reloading one opened the other's town, the last one saved */
-let titleOn = false, SAVE_KEY = SLOT_KEYS[SLOT - 1];   /* 25 Dec: both change once, when the title's page becomes the opening (stageHere, 27-test-pages-title-backups.js) */ const SKIP_TITLE = ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut', 'bld', 'shlab'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), BLD = QS.has('bld'), SHLAB = QS.has('shlab') || !!window.ZH_SHLAB, ZOO = QS.has('zoo') || GEAR || SVT || BLD || QS.has('shlab');   /* 3D.580 ?shlab = Stronghold test (owner, 19 Dec: "do a stronghold test app... I don't want to mix it into the actual game"): the new stronghold play lives only there */   /* ?bld = Building test (owner, 18 Dec) */   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
+let titleOn = false, SAVE_KEY = SLOT_KEYS[SLOT - 1];   /* 25 Dec: both change once, when the title's page becomes the opening (stageHere, 27-test-pages-title-backups.js) */ const SKIP_TITLE = !!window.ZH_STICK || ['test', 's', 'play', 'tune', 'zoo', 'gear', 'svt', 'cut', 'bld', 'shlab'].some((k) => QS.has(k)), GEAR = QS.has('gear'), SVT = QS.has('svt'), BLD = QS.has('bld'), SHLAB = QS.has('shlab') || !!window.ZH_SHLAB, ZOO = QS.has('zoo') || GEAR || SVT || BLD || QS.has('shlab');   /* 3D.580 ?shlab = Stronghold test (owner, 19 Dec: "do a stronghold test app... I don't want to mix it into the actual game"): the new stronghold play lives only there */   /* ?bld = Building test (owner, 18 Dec) */   /* 3D.190 ?svt = Survivor test */   /* 3D.151 ?gear = gear test page (never saves, like ?zoo) */   /* 3D.32 ?zoo = zombie test page (never saves) */
 /* V2.42 save safety: a day backup per slot (<key>_bak), a copy of a save that would not load (<key>_bad), a session id so a second tab on the same slot is noticed */
 const BAK = (k) => k + '_bak', BAD = (k) => k + '_bad', SID = Math.random().toString(36).slice(2, 10);
 let saveBlocked = '', saveErr = '', loadedFrom = '';
@@ -13690,6 +13693,15 @@ function slCard() {
   o = document.createElement('div'); o.id = 'gt'; o.style.zIndex = 9500; o.innerHTML = `<div class="card"><h2>${end ? (e.won ? 'Cleared' : e.fled ? 'Left' : 'Squad lost') : 'Lead a squad'}</h2><p>${end ? `${slT(e.t)} · ${e.up} of 6 standing` : 'Start the power, then kill the Butcher.'}</p><small>Controls</small>${row('way', SL_WAY, slWay)}<p>${SL_WAY[slWay][1]}</p><small>Your weapon</small>${row('wpn', SL_ARM, slWpn)}<button data-g="go">${end ? 'Again' : 'Start'}</button></div>`; document.body.appendChild(o);
   o.querySelectorAll('[data-way]').forEach((b) => { b.onclick = () => { slWay = b.dataset.way; SFX('click'); slCard(); }; }); o.querySelectorAll('[data-wpn]').forEach((b) => { b.onclick = () => { slWpn = b.dataset.wpn; SFX('click'); slCard(); }; });
   o.querySelector('[data-g]').onclick = () => { if (performance.now() - at < 400) return; SFX('click'); SLT.card = null; o.remove(); slStart(); }; }
+/* the page starts in the test town itself: no title and no second load of the page. Without the town there is no test, so it asks for it again and never goes on to the normal game */
+async function slTown() {
+  const el = $('loading'), say0 = el.textContent;
+  for (let n = 1; ; n++) {
+    try { if ((await ttPut(12, await ttIndex())).ok) break; } catch (e) { /* no connection: again below */ }
+    if (n % 3) { await new Promise((go) => setTimeout(go, 1000)); continue; }
+    el.textContent = 'Couldn’t load. Tap to try again.'; await new Promise((go) => el.addEventListener('click', go, { once: true })); el.textContent = say0;
+  }
+}
 function slWait() { if (townIn && worldOK && !titleOn) { slArm = false; if (testTown()) { awayFrom = 0; eventQueue.length = 0; { const l = $('lkBox'); if (l) l.remove(); } { const m = $('eventModal'); if (m) { m.innerHTML = ''; m.className = ''; } } modalOpen = false; closePick(); closeP(); if (CMD) cmdEnd(true); LES = null; SLT = { way: slWay, best: {}, card: 'start', fin: null }; slCard(); } } }
 /* ---- 3D.116 owner: a raid is a camp map like the town. Their buildings, their guards and workers. Send the squad at a building,
    bring it down, then decide whether to stop and loot it (a water building gives water, and so on). The good stuff (gear, guns,
@@ -16723,6 +16735,7 @@ document.addEventListener('visibilitychange', () => { if (window.SND) SND.pause(
 async function init() {
   await loadAll(); resize();
   if (!SKIP_TITLE) { titleOn = true; document.getElementById('app').classList.add('titleMode'); }
+  if (window.ZH_STICK) await slTown();
   const restored = titleOn || ZOO ? null : loadGame();
   if (!restored) {
     let o = {}; if (!titleOn) { try { o = JSON.parse(localStorage.getItem('zhNewOpts') || '{}') || {}; NEW_KEYS.add('zhNewOpts'); } catch (e) { o = {}; } } const tq = (k) => QS.get(k);   /* V2.46: chosen on the new-game screen (?start=&diff= for testing) */
@@ -16731,7 +16744,7 @@ async function init() {
   } else { if (!Array.isArray(restored.zs)) for (let i = 0; i < 3; i++) spawn();   /* only a save from before zombies were kept (3D.620): with its own zombies back, three more came with every load and stayed */ if (restored.cam && restored.cam.z) { cam.z = restored.cam.z; cam.x = restored.cam.x; cam.y = restored.cam.y; clampCam(); } }
   townIn = true; townAt = Date.now(); setTimeout(slotWatch, 2500); if (hiddenAt || document.hidden) hiddenAt = Date.now();   /* loaded while hidden: the load itself counts the time up to now */   /* the town is in: saves are allowed from here (saveGame) */
   if (!restored || !restored.cam) centerOn(7.5 + OFF, 10 + OFF, Math.max(.7, Math.min(1.1, VW / 430)) * ((1.25)));
-  if (titleOn) { $('loading').style.display = 'none'; showTitle(); if (window.ZH_TRUCK || window.ZH_LEAD || window.ZH_STICK) ttIndex().then((x) => ttLoad(12, false, x)); requestAnimationFrame(frame); return; }
+  if (titleOn) { $('loading').style.display = 'none'; showTitle(); if (window.ZH_TRUCK || window.ZH_LEAD) ttIndex().then((x) => ttLoad(12, false, x)); requestAnimationFrame(frame); return; }
   if (!restored) { let nm = null; try { nm = localStorage.getItem('zhNewName'); NEW_KEYS.add('zhNewName'); } catch (e) { /* ignore */ } if (nm) S.townName = nm.slice(0, 22); }
   if (QS.get('shtest')) setTimeout(() => showShPractice(), 1200);   /* 3D.114 the practice page */
   if (S.cutPending) { const cp = S.cutPending; delete S.cutPending; if (cp === 'opening') openingStart(); else cutStart('build'); } else if (QS.get('cut') && CUTS[QS.get('cut')]) playCut(QS.get('cut'));   /* W321 ?cut=test: a scene of the player, in a new game without the opening */ autoStaff(); tripUpdate(); expTick(); if (S.trip && S.trip.enc) encPopup(S.trip); if (!S.mission && !S.cut) beginMission(); updateZoomLabel(); ui(); $('loading').style.display = 'none'; requestAnimationFrame(frame);
@@ -16762,13 +16775,16 @@ function showTestTowns(msg) {
     list.querySelectorAll('[data-tt]').forEach((el) => { el.onclick = () => ttLoad(+el.dataset.tt, keep, idx); });
   }).catch((e) => { list.innerHTML = `<div class="card sm" id="ttMsg">The test towns could not be loaded (${esc(String(e && e.message || e))}).</div>`; });
 }
+async function ttPut(lvl, idx) {   /* a ready-made town into slot 3; answers { ok, why } */
+  const t = idx.towns.find((q) => q.lvl === lvl); let o;
+  try { const r = await fetch(TT_DIR + t.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); o = await r.json(); } catch (e) { return { ok: false, why: 'Could not load the level ' + lvl + ' town (' + (e && e.message || e) + ').' }; }
+  const sv = o.zhBackup ? o.save : o; if (!sv || !sv.S) { return { ok: false, why: 'The level ' + lvl + ' town file is damaged.' }; }
+  sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl;
+  return importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv));
+}
 async function ttLoad(lvl, keep, idx) {
   if (keep && ttArm !== lvl) { ttArm = lvl; askAt = performance.now(); showTestTowns(); return; } if (keep && tooFast()) return;
-  const t = idx.towns.find((q) => q.lvl === lvl); let o;
-  try { const r = await fetch(TT_DIR + t.file, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); o = await r.json(); } catch (e) { showTestTowns('Could not load the level ' + lvl + ' town (' + (e && e.message || e) + ').'); return; }
-  const sv = o.zhBackup ? o.save : o; if (!sv || !sv.S) { showTestTowns('The level ' + lvl + ' town file is damaged.'); return; }
-  sv.S.testTown = { lvl, build: idx.build || '' }; sv.S.townName = 'Test · Level ' + lvl;
-  const w = importBackup(TT_SLOT, JSON.stringify(o.zhBackup ? { ...o, save: sv } : sv)); ttArm = null; if (!w.ok) { showTestTowns(w.why); return; }
+  const w = await ttPut(lvl, idx); ttArm = null; if (!w.ok) { showTestTowns(w.why); return; }
   playSlot(TT_SLOT);
 }
 /* 3D.423 W274 step 2: jump buttons in a test town. A small "Test" button (only in a test town, hidden while a menu is open) opens a sheet of
