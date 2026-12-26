@@ -35,7 +35,7 @@ const campB = () => world.buildings.find((b) => DEFS[b.type] && DEFS[b.type].rol
 const unhoused = () => S.sv.filter((q) => !homeOf(q) && !housingOf(q));
 const campCap = () => { const c = campB(); return c ? CAMP_CAP[c.type] || 10 : 0; };
 function housingTidy() {   // drop residents who left or died; old saves get their beds filled once
-  for (const b of world.buildings) if (isHousing(b)) b.res = (b.res || []).filter((id) => S.sv.some((q) => q.id === id) || (S.trip && S.trip.members.some((m) => m.id === id)) || (S.sh && S.sh.units.some((m) => m.id === id))).slice(0, cap(b));
+  for (const b of world.buildings) if (isHousing(b)) b.res = (b.res || []).filter((id) => S.sv.some((q) => q.id === id) || trkRide().some((q) => q.id === id) || (S.trip && S.trip.members.some((m) => m.id === id)) || (S.sh && S.sh.units.some((m) => m.id === id))).slice(0, cap(b));
   S.housingV = 1; fillBeds(null, true);   /* 3D.263 bug B22 (owner, W203): people move into a free bed by themselves, every hour (longest-staying first); the player can still choose who lives where */
 }
 function fillBeds(only, auto) {   // put unhoused survivors into empty beds (longest-staying first)
@@ -75,7 +75,7 @@ const roomWhy = () => { const c = popCap(), beds = bedCount(), rr = rankRoom(), 
   if (rr <= beds) { const rk = S.rank || 1, nx = 3 * rk + 1; return { k: 'level', t: `Haven level ${S.lvl || 1} makes room for ${Math.max(8, rr)}` + (rk < 5 ? `; level ${nx} makes room for ${Math.max(8, rr) + 4}` : '; more ground (territory) makes room') }; }
   return { k: 'beds', t: `${beds} beds: build Tents or Cabins for more` }; };
 const waitingCouples = () => S.sv.filter((q) => q.partner && q.id < q.partner && !(S.kids || []).some((k) => k.parents.includes(q.id))).length;
-const popNow = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice && S.sh.phase !== 'done' ? S.sh.units.filter((q) => !q.ally).length : 0) + (S.kids || []).length;   /* 25 Dec bug hunt: a squad inside a stronghold lives here too (the town took 26 people for 22 beds while four were inside); not while shEnd is bringing them home, they are in S.sv by then */
+const popNow = () => S.sv.length + trkRide().length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice && S.sh.phase !== 'done' ? S.sh.units.filter((q) => !q.ally).length : 0) + (S.kids || []).length;   /* 25 Dec bug hunt: a squad inside a stronghold lives here too (the town took 26 people for 22 beds while four were inside); not while shEnd is bringing them home, they are in S.sv by then */
 /* places left for someone new. Taken already: the newcomer at the gate until they are answered, a survivor walking home with a squad, and Denny once he was asked to come */
 const newRoom = () => popCap() - popNow() - (guest && guest.mode !== 'leave' ? 1 : 0) - (S.trip ? +S.trip.recruitNow || 0 : 0) - (S.denny && S.denny.pick === 'come' && !S.denny.in ? 1 : 0);
 const bornRoom = () => popNow() < bedCount();
@@ -182,7 +182,7 @@ function focusBoss(quiet) { const b = S.z.find((z) => z.type === 'boss' && z.hp 
 let hiddenAt = 0;
 const AWAY_MIN_PER_H = 10, AWAY_MAX_H = 24;   /* 3D.293 (overnight branch; owner, 21 Nov, W175, rule 1 of 13-LONG-GAME: time away pays up to about a day's production; was 8 game hours, a third of a day). 24 game hours fill after 4 real hours away. */
 function statAdd(k, n = 1) { S.stat = S.stat || {}; S.stat[k] = (S.stat[k] || 0) + n; }
-function awayCredit(ms) { if (testHas()) return null;   /* the gun truck test: no hours away */
+function awayCredit(ms) { if (testHas() || gtCtl()) return null;   /* the gun truck test: no hours away */
   if (titleOn || S.stageOpen || S.finale || !(ms > 0)) return null; lvTick(); const built = sitesAway(ms);   /* 3D.305 building carries on while away. 3D.104 a level upgrade keeps going while away; 3D.166 at the away rate, uncapped */ const hours = Math.min(AWAY_MAX_H, Math.floor(ms / 60000 / AWAY_MIN_PER_H)); goalsTick(); const gate = gateAway(hours);
   if (hours < 1 && built && phoneOn()) { lockScreen(ms, 0, {}, built, gate); return { hours: 0, got: {}, built }; }   /* 3D.385; 3D.397 the lock screen */
   if (hours < 1) return built ? (note('important', '🌅 WHILE YOU WERE AWAY', { log: `${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` }), { hours: 0, got: {}, built }) : null; const got = {};

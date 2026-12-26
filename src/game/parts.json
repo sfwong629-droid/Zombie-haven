@@ -192,6 +192,10 @@
   "starts": "/* ---------------- 25 Dec: the truck, a small playable test (Sik Fai, on the card \"Which vehicle idea do you want to play first?\": \"Gun truck\") ----------------"
  },
  {
+  "file": "18c-truck.js",
+  "starts": "/* ---------------- 26 Dec: the Pickup Truck in a real attack (Sik Fai: \"Just for the survivor with gun or cross bow etc range weapon to shoot while the truck is driving\") ----------------"
+ },
+ {
   "file": "19-strongholds.js",
   "starts": "/* ---- 3D.108 Strongholds as their own map (owner 11 Nov: \"Yes build them\"). The squad of up to 4 leaves the town and fights"
  },
