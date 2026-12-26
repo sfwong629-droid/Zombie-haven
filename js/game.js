@@ -11562,16 +11562,20 @@ function vehCard() {   /* the Explore screen: pick a vehicle for the trip, build
   for (const k of own) if (vehOf(k).broken) extra.push(`<button class="vehB" data-vfix="${k}">🔧 Repair the ${VEH[k].name}<small>${k === 'cart' ? 2 : k === 'pickup' ? 6 : 10} scrap${k === 'cart' ? '' : ' · needs a Mechanic'}</small></button>`);
   return `<div class="etLine vehLine"><span class="etK">Vehicle</span><button class="vehB ${!expSel.veh ? 'on' : ''}" data-veh="">🚶 On foot</button>${own.map(btn).join('')}${extra.join('')}</div>${expSel.veh ? `<div class="sm">${esc(VEH[expSel.veh].desc)}</div>` : ''}`;
 }
-/* ---------------- 25 Dec: the gun truck, a small playable test (Sik Fai, on the card "Which vehicle idea do you want to play first?": "Gun truck") ----------------
-   "is there anything fun we can do? Have the survivor drive around the map and shoot them? The vehicle might have hp?" One survivor drives, one shoots
-   from the back, and the truck runs the dead over. Only on a page with window.ZH_TRUCK, or in a test town (Test > Jump to > Gun truck). While it runs
+/* ---------------- 25 Dec: the truck, a small playable test (Sik Fai, on the card "Which vehicle idea do you want to play first?": "Gun truck") ----------------
+   "is there anything fun we can do? Have the survivor drive around the map and shoot them? The vehicle might have hp?" 26 Dec, after playing it: "Can you rework to
+   not be a gun truck? Just for the survivor with gun or cross bow etc range weapon to shoot while the truck is driving". One drives, up to three ride in the back and
+   shoot with what they carry, and the truck runs the dead over. Only on a page with window.ZH_TRUCK, or in a test town (Test > Jump to > Truck). While it runs
    the town's own clock work stands still (simTick hands over to gtTick) and nothing is saved.
      drive  tap or hold the ground: the truck goes there, round the fence (gtVia). What it drives into is thrown aside; big ones stop it and dent it.
-     shoot  the gunner fires at the nearest by himself; a tap on a zombie marks it. A tap on a big one only marks it: ramming those hurts.
+     shoot  each rider fires at the nearest by themselves, as far, as hard and as fast as their own weapon does in the town, and reloads it; a tap on a zombie
+            marks it for all of them. With a melee weapon they only ride. On the start card a tap on a rider changes the weapon.
      health what it hits and what claws at it wears it down. The more that hold on to it, the slower it pulls away. Standing at a gate mends it.
-     foot   at 0 it stops for good where it is: the two climb out hurt and run for a gate, shooting. A tap sends them another way.
-   Won: the last wave is down. Lost: the fence gives way, or nobody of the two gets home. */
-const GTC = { v: .075, acc: .0022, brake: .005, turn: .075, len: .72, wid: .42, ram: .026, hp: 100, fence: 480, mag: 24, rate: 13, reload: 130, dmg: 16, range: 6.5, mend: .2, see: 4, lose: 7.5, run: .034 };
+     foot   at 0 it stops for good where it is: they all climb out hurt and run for a gate, fighting. A tap sends them another way.
+   Won: the last wave is down. Lost: the fence gives way, or nobody of them gets home. */
+const GTC = { v: .075, acc: .0022, brake: .005, turn: .075, len: .72, wid: .42, ram: .026, hp: 100, fence: 480, mend: .2, see: 4, lose: 7.5, run: .034 };
+/* where they stand in the back (model units, as in js/render3d.js: x forward, z to the right), and what the test can hand them */
+const GT_SEAT = [[-.4, -.21], [-.52, .23], [-.93, -.04]], GT_S = 1.3 / 2.4, GT_KIT = { pistol: 'Pistol', rifle: 'Rifle', crossbow: 'Crossbow', shotgun: 'Shotgun', smg: 'SMG', bow: 'Bow', bat: 'Bat' }; let gtKit = ['rifle', 'crossbow', 'pistol'];
 const GTW = [{ n: 18, side: 's', kinds: ['walker', 'walker', 'walker', 'walker', 'runner'], big: 0, say: 'They come from the south.' },
   { n: 32, side: 'e', kinds: ['walker', 'walker', 'runner', 'walker', 'burnt'], big: 1, say: 'Now from the east, with a Brute.' },
   { n: 44, side: 'se', kinds: ['walker', 'runner', 'walker', 'burnt'], big: 2, boss: 1, say: 'Last wave, with the Butcher.' }];
@@ -11592,17 +11596,17 @@ function gtStart() {
   if (GT) gtBack(); const box = gtBox(), up = S.sv.filter((s) => s.hp > 0 && s.w && s.mode !== 'away'); if (!box.gates.length) return 'Needs a fence with a gate.'; if (up.length < 2) return 'Needs two people at home.'; awayFrom = 0; { const l = $('lkBox'); if (l) l.remove(); }
   eventQueue.length = 0; { const m = $('eventModal'); if (m) { m.innerHTML = ''; m.className = ''; } } modalOpen = false; closePick(); closeP(); if (CMD) cmdEnd(true); LES = null; for (const i of ['lesCard', 'lesRing', 'lesSpot']) { const e = $(i); if (e) e.remove(); }   /* 25 Dec (Sik Fai: "I can't press the button to start driving"): a lesson, hidden under the test, took every tap (lesGate) */
   S.z.length = 0; S.trader = null; S.dh = null; S.crisis = null; S.vanguard = null; S.bossOn = null; S.bags = []; S.drive = null; selected = null; sel = null; speedSet(1); S.hour = 20; tick += 1000 - tick % 1000; floats.length = 0; shots.length = 0;
-  const F = up.filter(isFighter).concat(up.filter((s) => !isFighter(s))).slice(0, 2), g = box.gates.reduce((a, b) => (b.y > a.y ? b : a));
+  const F = up.filter(isFighter).concat(up.filter((s) => !isFighter(s))).slice(0, 4), g = box.gates.reduce((a, b) => (b.y > a.y ? b : a));
   GT = { ph: 'card', card: 'start', box, keep: S.sv.map((s) => ({ s, mode: s.mode, w: s.w && { ...s.w }, hp: s.hp, eq: { ...(s.eq || {}) } })), crew: F, wave: -1, left: 0, spT: 0, lull: 60, fence: GTC.fence, ran: 0, shot: 0, t0: tick, news: null, pause: false, mark: null, goal: null, hold: null, trees: new Set(), fx: [], saw: {},
-    t: { w: { x: g.x, y: g.y + .6 }, yaw: 0, v: 0, hp: GTC.hp, aim: 0, mag: GTC.mag, fire: 0, hitT: 0, cling: 0, mend: 0 } };
+    t: { w: { x: g.x, y: g.y + .6 }, yaw: 0, v: 0, hp: GTC.hp, hitT: 0, cling: 0, mend: 0 } };
   for (const s of S.sv) { s.mode = 'away'; s.path = null; s.target = null; }
-  const [d, n] = F; d.hp = d.max; n.hp = n.max; for (const s of F) { s.eq = { ...(s.eq || {}), weapon: 'rifle' }; s.ammo = 5; s.reloadT = 0; s.para = 0; s.dry = false; }
-  gtSeat(); document.documentElement.classList.add('gtOn'); gtDom(); gtCam(true); return 'Gun truck';
+  S.testTown.freeAmmo = true; for (const s of F) { s.hp = s.max; s.para = 0; s.gtAim = 0; } gtArmUp();
+  gtSeat(); document.documentElement.classList.add('gtOn'); gtDom(); gtCam(true); return 'Truck';
 }
-function gtBack() { for (const k of GT.keep) { const s = k.s; s.mode = k.mode === 'away' ? 'away' : 'free'; if (k.w) s.w = k.w; s.hp = k.hp; s.eq = k.eq; s.target = null; s.path = null; delete s.gtRide; delete s.gtYaw; delete s.gtDrive; } }
-function gtSeat() {   /* the gunner stands in the bed behind the gun; the driver sits in the cab */
-  const t = GT.t, [d, s] = GT.crew, c = Math.cos(t.yaw), n = Math.sin(t.yaw); s.gtRide = 1; s.gtYaw = t.aim; d.gtDrive = 1; d.mode = 'free'; d.moving = false; d.w = { ...t.w }; s.mode = 'attack'; s.moving = false; s.w = { x: t.w.x - c * .31 - Math.cos(t.aim) * .15, y: t.w.y - n * .31 - Math.sin(t.aim) * .15 };
-}
+function gtArmUp() { GT.crew.forEach((s, i) => { const k = i ? gtKit[(i - 1) % gtKit.length] : 'pistol', w = ITEMS[k]; s.eq = { ...(s.eq || {}), weapon: k }; s.ammo = w.mag || 0; s.reloadT = 0; s.dry = false; s.gtCd = 20 + i * 9; s.gtZ = null; }); }   /* the driver has a pistol, for when they are on foot */
+function gtBack() { for (const k of GT.keep) { const s = k.s; s.mode = k.mode === 'away' ? 'away' : 'free'; if (k.w) s.w = k.w; s.hp = k.hp; s.eq = k.eq; s.target = null; s.path = null; delete s.gtRide; delete s.gtAim; delete s.gtDrive; delete s.gtZ; delete s.gtCd; delete s.gtIn; delete s.gtN; s.reloadT = 0; } }
+function gtSeat() {   /* the driver sits in the cab, the others stand in the back */
+  const t = GT.t, c = Math.cos(t.yaw), n = Math.sin(t.yaw); GT.crew.forEach((s, i) => { s.moving = false; if (!i) { s.gtDrive = 1; s.mode = 'free'; s.w = { ...t.w }; return; } const [x, z] = GT_SEAT[i - 1]; s.gtRide = i; s.mode = 'attack'; s.w = { x: t.w.x + (c * x - n * z) * GT_S, y: t.w.y + (n * x + c * z) * GT_S }; }); }
 /* ---- driving ---- */
 function gtCross(a, b, m) {   /* does the straight way from a to b cut the fence's box (grown by m)? */
   const B = GT.box, d = [b.x - a.x, b.y - a.y]; let t0 = 0, t1 = 1; for (const [p, q, lo, hi] of [[a.x, d[0], B.x0 - m, B.x1 + m], [a.y, d[1], B.y0 - m, B.y1 + m]]) { if (Math.abs(q) < 1e-6) { if (p <= lo || p >= hi) return false; continue; } let u = (lo - p) / q, v = (hi - p) / q; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); } return t1 - t0 > 1e-3; }
@@ -11626,13 +11630,16 @@ function gtPuff(w, n) { for (let i = 0; i < n; i++) GT.fx.push({ w: { x: w.x + (
 /* ---- shooting ---- */
 function gtHit(z, n, s) { z.hp -= n; z.hitT = 9; if (z.hp > 0) { if (gtBig(z)) gtFloat(z.w, '-' + Math.round(n), '#ffe9b8'); return false; } S.kills++; if (GT.mark === z) GT.mark = null; if (z.type === 'boss') { gtNews('The Butcher is down.'); SFX('reward'); } return true; }
 function gtPick(w, r) { let b = null, bd = r; for (const z of S.z) { if (z.hp <= 0 || z.gtF) continue; const d = dist(z.w, w); if (d < bd) { bd = d; b = z; } } return b; }
-function gtGun() {
-  const t = GT.t, s = GT.crew[1]; if (t.fire > 0) t.fire--; if (GT.mark && (GT.mark.hp <= 0 || !S.z.includes(GT.mark))) GT.mark = null;
-  const z = GT.mark && dist(GT.mark.w, t.w) < GTC.range ? GT.mark : gtPick(t.w, GTC.range * .85), to = z ? Math.atan2(z.w.y - t.w.y, z.w.x - t.w.x) : t.yaw; t.aim += Math.max(-.16, Math.min(.16, gtTurn(t.aim, to))); s.target = null; s.stateTicks = 0;
-  if (t.rel > 0) { if (--t.rel === 0) t.mag = GTC.mag; } else if (z && !t.fire && Math.abs(gtTurn(t.aim, to)) < .2) { t.fire = GTC.rate; t.mag--; if (t.mag <= 0) t.rel = GTC.reload; SFX('shot_auto');
-    shots.push({ a: { x: t.w.x - Math.cos(t.yaw) * .325 + Math.cos(t.aim) * .3, y: t.w.y - Math.sin(t.yaw) * .325 + Math.sin(t.aim) * .3 }, b: { ...z.w }, t: 6, h: .9 });   /* from the end of the gun */ if (rnd() < .86 && gtHit(z, GTC.dmg * (.85 + rnd() * .3))) GT.shot++; }
-  gtSeat();
-}
+const gtDmg = (s, w) => (4 + w.atk * .55 + stat(s, w.ranged ? 'per' : 'str') * .6 + (professions[s.job]?.combat || 0) + skillDmg(s)) * (w.ranged && hasSkill(s, 'marksman') ? 1.25 : 1);   /* as strike() in 09-posts-survivor-ai.js reckons it */
+function gtShoot(s, R, up) {   /* one of them, in the back or on foot: aims, fires and reloads their own weapon. Returns what they aim at */
+  const w = weaponOf(s); if (s.gtCd > 0) s.gtCd--; if (s.reloadT > 0) { if (--s.reloadT <= 0) reloadGun(s); } const ok = (z) => z && z.hp > 0 && !z.gtF && S.z.includes(z) && dist(z.w, s.w) <= R; let z = ok(GT.mark) ? GT.mark : ok(s.gtZ) && !GT.crew.some((q) => q !== s && q.gtZ === s.gtZ && !gtBig(s.gtZ)) ? s.gtZ : null;
+  if (!z) { let bd = 1e9; for (const q of S.z) { if (!ok(q)) continue; const d = dist(q.w, s.w) + (!gtBig(q) && GT.crew.some((o) => o !== s && o.gtZ === q) ? 1.5 : 0); if (d < bd) { bd = d; z = q; } } }   /* the nearest, but not the one a friend already has */
+  s.gtZ = z; if (!z) return null; const to = Math.atan2(z.w.y - s.w.y, z.w.x - s.w.x); if (up) { s.gtAim += Math.max(-.16, Math.min(.16, gtTurn(s.gtAim, to))); if (Math.abs(gtTurn(s.gtAim, to)) > .2) return z; }
+  if (s.gtCd > 0 || s.reloadT > 0) return z; s.gtCd = Math.round(46 * (w.rate || 1)); s.gtN = (s.gtN || 0) + 1; if (w.mag && --s.ammo <= 0) s.reloadT = Math.round((w.reload || 2) * 60); SFX(hitSfx(w));
+  if (w.ranged) shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6, h: up ? .88 : 0, bow: w.kind === 'bow' }); if (gtHit(z, gtDmg(s, w) * (.9 + rnd() * .2)) && w.ranged) GT.shot++; return z; }
+function gtGuns() {   /* everyone in the back */
+  const t = GT.t; if (GT.mark && (GT.mark.hp <= 0 || !S.z.includes(GT.mark))) GT.mark = null; gtSeat();
+  for (const s of GT.crew.slice(1)) { s.target = null; s.stateTicks = 0; if (!weaponOf(s).ranged || !gtShoot(s, rangeOf(s), true)) s.gtAim += Math.max(-.06, Math.min(.06, gtTurn(s.gtAim, t.yaw + (s.gtRide === 3 ? 2.6 : (s.gtRide === 1 ? -.5 : .5))))); } }   /* nothing in reach: they keep watch, each their own way */
 /* ---- the dead ---- */
 function gtSpawn(kind, x, y) { const boss = kind === 'boss', d = zombieTypes[kind], hp = boss ? 540 : kind === 'brute' ? 190 : kind === 'runner' ? 26 : 36;
   S.z.push({ type: kind, ...(boss ? { bk: 'butcher', boss: true } : {}), pw: 1, w: { x, y }, hp, max: hp, cool: 0, phase: rnd() * 100, mode: 'zmarch', moving: true, stateTicks: 0, target: null, path: null, siege: false, gt: 1, spd: boss ? .0145 : kind === 'runner' ? .031 : kind === 'brute' ? .0115 : .0135 + rnd() * .003, bite: 0 }); if (!d) S.z.pop(); }
@@ -11669,16 +11676,16 @@ function gtRam() {   /* the truck against bodies */
 function gtApart() { const L = S.z.filter((z) => z.hp > 0 && !z.gtF); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i].w, b = L[j].w, dx = b.x - a.x; if (dx > .42 || dx < -.42) continue; const dy = b.y - a.y; if (dy > .42 || dy < -.42) continue; const d = Math.hypot(dx, dy) || .01, r = gtBig(L[i]) || gtBig(L[j]) ? .42 : .3; if (d >= r) continue; const m = Math.min(.012, (r - d) / 2) / d; L[i].w = { x: a.x - dx * m, y: a.y - dy * m }; L[j].w = { x: b.x + dx * m, y: b.y + dy * m }; } }
 /* ---- broken down ---- */
 function gtBroke() {
-  const t = GT.t, [d, n] = GT.crew; t.v = 0; GT.ph = 'foot'; GT.goal = null; GT.hold = null; GT.mark = null; SFX('breach'); gtPuff(t.w, 14); const near = GT.box.gates.slice().sort((a, b) => dist(a, t.w) - dist(b, t.w))[0]; GT.home = near;
-  delete n.gtRide; delete n.gtYaw; delete d.gtDrive; [d, n].forEach((s, i) => { const a = t.yaw + (i ? 1 : -1) * 1.57;   /* the driver by the left door, the gunner over the right side */ s.w = { x: t.w.x + Math.cos(a) * .75, y: t.w.y + Math.sin(a) * .75 }; gtOut(s.w, .4); s.hp = s.max * .6; s.mode = 'walk'; s.gtCd = 30; s.gtIn = false; s.target = null; }); for (const z of S.z) if (z.hp > 0 && !gtBig(z) && dist(z.w, t.w) < 1.6) z.stunT = tick + 70;   /* a moment to get clear */
+  const t = GT.t; t.v = 0; GT.ph = 'foot'; GT.goal = null; GT.hold = null; GT.mark = null; SFX('breach'); gtPuff(t.w, 14); const near = GT.box.gates.slice().sort((a, b) => dist(a, t.w) - dist(b, t.w))[0]; GT.home = near;
+  GT.crew.forEach((s, i) => { const a = t.yaw + [-1.57, -2.2, 1.57, 3.14][i], r = i === 3 ? 1.05 : .8;   /* the driver by the left door, the others over the sides and the tail */ delete s.gtRide; delete s.gtDrive; s.w = { x: t.w.x + Math.cos(a) * r, y: t.w.y + Math.sin(a) * r }; gtOut(s.w, .4); s.hp = s.max * .6; s.mode = 'walk'; s.gtCd = 30 + i * 7; s.gtIn = false; s.target = null; s.gtZ = null; }); for (const z of S.z) if (z.hp > 0 && !gtBig(z) && dist(z.w, t.w) < 1.6) z.stunT = tick + 70;   /* a moment to get clear */
   gtNews('It broke down! Run for the gate.', true);
 }
 function gtFoot() {
-  for (const [i, s] of GT.crew.entries()) { if (s.hp <= 0 || s.gtIn) continue; if (s.hitT > 0) s.hitT--; const to = GT.goal || GT.home, g = { x: to.x + (GT.goal ? (i ? .3 : -.3) : 0), y: to.y }, via = gtVia(s.w, g), d = dist(via, s.w), gate = GT.box.gates.find((q) => dist(q, s.w) < .7);
+  for (const [i, s] of GT.crew.entries()) { if (s.hp <= 0 || s.gtIn) continue; if (s.hitT > 0) s.hitT--; const to = GT.goal || GT.home, g = { x: to.x + (GT.goal ? (i % 2 ? .3 : -.3) : 0), y: to.y + (GT.goal ? (i > 1 ? .45 : 0) : 0) }, via = gtVia(s.w, g), d = dist(via, s.w), gate = GT.box.gates.find((q) => dist(q, s.w) < .7);
     if (gate && !GT.goal) { s.gtIn = true; s.mode = 'away'; SFX('chime'); gtFloat(s.w, '✓', '#a9e8a0'); continue; }
-    if (s.gtCd > 0) s.gtCd--; const z = GT.mark && dist(GT.mark.w, s.w) < 6 ? GT.mark : gtPick(s.w, 4.6); if (z && !s.gtCd) { s.gtCd = 34; SFX('shot_rifle'); shots.push({ a: { ...s.w }, b: { ...z.w }, t: 6 }); if (gtHit(z, 18)) GT.shot++; }
-    if (d > .12) { s.mode = 'walk'; s.moving = true; const k = Math.min(1, GTC.run / d); s.w = { x: s.w.x + (via.x - s.w.x) * k, y: s.w.y + (via.y - s.w.y) * k }; gtOut(s.w, .35); } else { s.moving = false; s.mode = z ? 'attack' : 'free'; s.target = z || null; s.stateTicks = s.gtCd; } }
-  if (GT.wave >= GTW.length - 1 && GT.left <= 0 && !GT.big && !GT.boss && !gtAlive().length) { GT.ph = 'end'; GT.card = 'won'; SFX('reward'); return; }   /* the last of them fell with the truck, or to the two on foot */
+    const z = gtShoot(s, rangeOf(s) + (weaponOf(s).ranged ? 0 : .15));
+    if (d > .12) { s.mode = 'walk'; s.moving = true; const k = Math.min(1, GTC.run / d); s.w = { x: s.w.x + (via.x - s.w.x) * k, y: s.w.y + (via.y - s.w.y) * k }; gtOut(s.w, .35); } else { s.moving = false; s.mode = z ? 'attack' : 'free'; s.target = z || null; s.stateTicks = s.gtCd || 0; } }
+  if (GT.wave >= GTW.length - 1 && GT.left <= 0 && !GT.big && !GT.boss && !gtAlive().length) { GT.ph = 'end'; GT.card = 'won'; SFX('reward'); return; }   /* the last of them fell with the truck, or to those on foot */
   if (GT.crew.every((s) => s.hp <= 0 || s.gtIn)) { GT.ph = 'end'; GT.card = GT.crew.some((s) => s.gtIn) ? 'home' : 'down'; }
 }
 /* ---- the clock ---- */
@@ -11687,7 +11694,7 @@ function gtTick() {
   if (tick % 60 === 30 && window.SND) { SND.music(true, S.day); SND.danger(S.z.length > 0, false); }
   if (GT.ph === 'drive') { gtDrive(); gtRam(); }
   const L = S.z; for (let i = 0; i < L.length; i++) { gtZed(L[i]); if (GT.ph === 'end') return; } if (tick % 2 === 0) gtApart(); S.z = L.filter((z) => z.hp > 0);
-  if (GT.ph === 'drive') { gtGun(); gtWaves(); const at = GT.box.gates.find((g) => dist(g, t.w) < 1.7), close = at && t.hp < GTC.hp && t.v < .012 && !GT.goal; t.mend = 0; if (close) { if (gtPick(t.w, 1.8)) { if (tick % 90 === 0) gtNews('Too many here to repair.', true); } else { t.mend = 1; t.hp = Math.min(GTC.hp, t.hp + GTC.mend); if (tick % 45 === 0) SFX('hammer'); if (t.hp >= GTC.hp) gtNews('Good as new.'); } } }
+  if (GT.ph === 'drive') { gtGuns(); gtWaves(); const at = GT.box.gates.find((g) => dist(g, t.w) < 1.7), close = at && t.hp < GTC.hp && t.v < .012 && !GT.goal; t.mend = 0; if (close) { if (gtPick(t.w, 1.8)) { if (tick % 90 === 0) gtNews('Too many here to repair.', true); } else { t.mend = 1; t.hp = Math.min(GTC.hp, t.hp + GTC.mend); if (tick % 45 === 0) SFX('hammer'); if (t.hp >= GTC.hp) gtNews('Good as new.'); } } }
   else if (GT.ph === 'foot') { gtFoot(); }
   if (tick % (t.hp < 20 ? 7 : 16) === 0 && t.hp < 45) gtPuff({ x: t.w.x + Math.cos(t.yaw) * .4, y: t.w.y + Math.sin(t.yaw) * .4 }, 1);
 }
@@ -11709,21 +11716,22 @@ function gtCss() {
     #gt .top{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);display:flex;gap:8px;align-items:stretch}#gt .box{flex:1;min-height:48px;background:#161a21e8;border:1px solid #ffffff2b;border-radius:17px;padding:9px 14px;display:grid;grid-template-columns:auto 1fr;gap:5px 10px;align-items:center;font-size:13px}#gt .bar{height:9px;border-radius:5px;background:#ffffff26;overflow:hidden}#gt .bar i{display:block;height:100%;width:100%;border-radius:5px;background:#ffb340}#gt .bar.f i{background:#8fd0ff}#gt .bar.low i{background:#ff6e62}
     #gt .wv{min-width:58px;border-radius:17px;background:#161a21e8;border:1px solid #ffffff2b;display:grid;place-content:center;text-align:center;font-size:17px;font-weight:800;line-height:1.1}#gt .wv small{display:block;font-size:12px;font-weight:700;color:#c5cbd6}#gt .rb{width:48px;min-height:48px;border-radius:17px;background:#161a21e8;border:1px solid #ffffff2b;font-size:17px}
     #gt .news{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);max-width:min(430px,calc(100vw - 24px));width:max-content;background:#161a21e0;border:1px solid #ffffff2b;border-radius:15px;padding:8px 14px;line-height:1.25;text-align:center;transition:opacity .3s}#gt .news.hot{border-color:#ff8a78}
-    #gt .card{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 20px);margin:auto;max-width:430px;background:#161a21f2;border:1px solid #ffffff33;border-radius:26px;padding:20px;pointer-events:auto;font-weight:600;line-height:1.4}#gt .card h2{margin:0 0 6px;font-size:25px;font-weight:800;line-height:1.15}#gt .card p{margin:0 0 12px;color:#dbe0e8}#gt .card button+button{background:#ffffff1f;color:#fff;margin-top:8px}#gt .card button{width:100%;min-height:52px;border-radius:17px;font-weight:800;}#gt .card button[data-g=go]{background:#c6ff4d;color:#1c2410}#gt:has(.card) .rb{visibility:hidden}@media (max-height:480px){#gt .top{left:0;right:0;margin:auto;width:min(536px,calc(100vw - 24px))}#gt .news{top:auto;bottom:calc(env(safe-area-inset-bottom) + 12px)}}`; document.head.appendChild(c); }
+    #gt .card{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 20px);margin:auto;max-width:430px;background:#161a21f2;border:1px solid #ffffff33;border-radius:26px;padding:20px;pointer-events:auto;font-weight:600;line-height:1.4}#gt .card h2{margin:0 0 6px;font-size:25px;font-weight:800;line-height:1.15}#gt .card p{margin:0 0 12px;color:#dbe0e8}#gt .card small{display:block;font-size:13px;color:#c5cbd6;margin:0 0 6px}#gt .rds{display:flex;gap:8px;margin:0 0 12px}#gt .rds button{flex:1;min-width:0;min-height:56px;padding:4px;background:#ffffff14;border:1px solid #ffffff2b;color:#c5cbd6;font-size:13px;line-height:1.3;margin:0}#gt .rds b{display:block;font-size:14px;color:#fff}#gt .card [data-g]+[data-g]{background:#ffffff1f;color:#fff;margin-top:8px}#gt .card button{width:100%;min-height:52px;border-radius:17px;font-weight:800;}#gt .card button[data-g=go]{background:#c6ff4d;color:#1c2410}#gt:has(.card) .rb{visibility:hidden}@media (max-height:480px){#gt .top{left:0;right:0;margin:auto;width:min(536px,calc(100vw - 24px))}#gt .news{top:auto;bottom:calc(env(safe-area-inset-bottom) + 12px)}}`; document.head.appendChild(c); }
 }
 function gtDom() { gtCss();
   let o = $('gt'); if (o) o.remove(); o = document.createElement('div'); o.id = 'gt'; o.innerHTML = '<div class="top"><div class="box"><span>Truck</span><div class="bar t"><i></i></div><span>Fence</span><div class="bar f"><i></i></div></div><div class="wv"><small>Wave</small><b></b></div><button class="rb" id="gtPause" aria-label="Pause">⏸</button></div><div class="news" style="opacity:0"></div>'; document.body.appendChild(o);
   $('gtPause').onclick = gtPause; gtDom.card = null;
 }
 const gtGone = (x, y) => GT.trees.has(x + ',' + y) || ((x < GT.box.x0 || x >= GT.box.x1 || y < GT.box.y0 || y >= GT.box.y1) && (x * 7 + y * 13 + x * y) % 5 < 3);   /* flattened, or thinned out so the truck and the dead can be seen */
-const gtSum = () => `${GT.ran} run over, ${GT.shot} shot.`, gtNm = (i) => GT.crew[i].name.split(' ')[0];
+const gtSum = () => `${GT.ran} run over, ${GT.shot} shot.`, gtNm = (s) => esc(s.name.split(' ')[0]), gtAll = (L) => (L.length > 1 ? L.slice(0, -1).map(gtNm).join(', ') + ' and ' + gtNm(L[L.length - 1]) + ' are' : gtNm(L[0]) + ' is');
 const GT_CARDS = {
-  start: () => ['Gun truck', `Keep them off the fence.<br>Hold to drive. Run them over.<br>Tap a zombie to aim.<br>Repair at a gate.`, 'Drive'],
+  start: () => ['Truck', `Keep them off the fence.<br>Hold to drive. Run them over.<br>Tap a zombie to aim. Repair at a gate.`, 'Drive'],
   pause: () => ['Paused', '', 'Go on'],
   won: () => ['The town is safe', `${gtSum()}${GT.best > 2 ? ` Best run: ${GT.best} in a row.` : ''}`, 'Play again'],
   fence: () => ['The fence fell', `They are in the town. ${gtSum()}`, 'Try again'],
-  home: () => { const d = GT.crew.find((s) => !s.gtIn); return ['The truck is wrecked', `${d ? `${esc(d.name.split(' ')[0])} is down out there.` : `${esc(gtNm(0))} and ${esc(gtNm(1))} made it home.`} ${gtSum()}`, 'Try again']; },
-  down: () => ['Nobody made it back', `${esc(gtNm(0))} and ${esc(gtNm(1))} are down. ${gtSum()}`, 'Try again'] };
+  home: () => { const D = GT.crew.filter((s) => !s.gtIn); return ['The truck is wrecked', `${D.length ? `${gtAll(D)} down out there.` : 'Everyone made it home.'} ${gtSum()}`, 'Try again']; },
+  down: () => ['Nobody made it back', gtSum(), 'Try again'] };
+const gtRiders = () => `<small>Tap to change weapon</small><div class="rds">${GT.crew.slice(1).map((s, i) => `<button data-r="${i}" aria-label="Change weapon">${gtNm(s)}<b>${GT_KIT[gtKit[i]]}</b></button>`).join('')}</div>`;   /* tap: the next weapon */
 function gtDraw() {   /* every drawn frame, over the 3D town */
   const now = performance.now(), t = GT.t; gtCam();
   for (const f of floats) { if (!f.a0) { f.a0 = f.a; f.dx = 1; f.t0 = now; } f.a = f.a0 - (now - f.t0) * .06; } for (let i = floats.length - 1; i >= 0; i--) if (floats[i].a <= 0) floats.splice(i, 1);
@@ -11743,9 +11751,10 @@ function gtDraw() {   /* every drawn frame, over the 3D town */
   ctx.restore(); ctx.globalAlpha = 1; for (const f of floats) floatCozy(f, project(f.w.x, f.w.y));
   const o = $('gt'); if (!o) return; const q = (s) => o.querySelector(s), put = (el, k, v) => { if (el.style[k] !== v) el.style[k] = v; }; put(q('.bar.t i'), 'width', Math.round(t.hp / GTC.hp * 100) + '%'); q('.bar.t').classList.toggle('low', t.hp < 35); put(q('.bar.f i'), 'width', Math.round(GT.fence / GTC.fence * 100) + '%'); q('.bar.f').classList.toggle('low', GT.fence < GTC.fence * .35);
   { const w = Math.max(1, GT.wave + 1) + '/' + GTW.length, b = q('.wv b'); if (b.textContent !== w) b.textContent = w; } { const n = q('.news'), N = GT.news, on = N && !GT.card && now - N.at < 4200; if (on && n.textContent !== N.t) n.textContent = N.t; n.classList.toggle('hot', !!(N && N.hot)); put(n, 'opacity', on ? '1' : '0'); }
-  if (gtDom.card !== GT.card) { gtDom.card = GT.card; const c0 = q('.card'); if (c0) c0.remove(); if (GT.card) { const C = GT_CARDS[GT.card](), c = document.createElement('div'); c.className = 'card'; const was = GT.card, more = (was === 'pause' ? '<button data-g="again">Start over</button>' : '') + (window.ZH_TRUCK || was === 'start' ? '' : '<button data-g="leave">Leave</button>'); c.innerHTML = `<h2>${C[0]}</h2>${C[1] ? `<p>${C[1]}</p>` : ''}<button data-g="go">${C[2]}</button>${more}`; o.appendChild(c); const at = now;
-    c.querySelectorAll('button').forEach((b) => { b.onclick = () => { if (performance.now() - at < (was === 'pause' ? 150 : 500)) return; SFX('click'); if (b.dataset.g === 'leave') { location.reload(); return; }   /* nothing was saved: the test town comes back as it was last saved */
-      GT.pause = false; if (was === 'pause' && b.dataset.g === 'go') { GT.card = null; return; } if (was !== 'start') { const m = gtStart(); if (m !== 'Gun truck') return; } GT.ph = 'drive'; GT.card = null; gtNews(`${gtNm(0)} drives. ${gtNm(1)} shoots.`); }; }); } }
+  if (gtDom.card !== GT.card) { gtDom.card = GT.card; const c0 = q('.card'); if (c0) c0.remove(); if (GT.card) { const C = GT_CARDS[GT.card](), c = document.createElement('div'); c.className = 'card'; const was = GT.card, more = (was === 'pause' ? '<button data-g="again">Start over</button>' : '') + (window.ZH_TRUCK || was === 'start' ? '' : '<button data-g="leave">Leave</button>'); c.innerHTML = `<h2>${C[0]}</h2>${C[1] ? `<p>${C[1]}</p>` : ''}${was === 'pause' ? '' : gtRiders()}<button data-g="go">${C[2]}</button>${more}`; o.appendChild(c); const at = now;
+    c.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => { const K = Object.keys(GT_KIT), i = +b.dataset.r; gtKit[i] = K[(K.indexOf(gtKit[i]) + 1) % K.length]; b.lastChild.textContent = GT_KIT[gtKit[i]]; SFX('click'); if (was === 'start') gtArmUp(); }; });
+    c.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { if (performance.now() - at < (was === 'pause' ? 150 : 500)) return; SFX('click'); if (b.dataset.g === 'leave') { location.reload(); return; }   /* nothing was saved: the test town comes back as it was last saved */
+      GT.pause = false; if (was === 'pause' && b.dataset.g === 'go') { GT.card = null; return; } if (was !== 'start') { const m = gtStart(); if (m !== 'Truck') return; } GT.ph = 'drive'; GT.card = null; gtNews(`${GT.crew[0].name.split(' ')[0]} drives.`); }; }); } }
 }
 function gtWait() { if (townIn && worldOK && !titleOn) { gtArm = false; if (testTown()) gtStart(); } }
 
@@ -16165,7 +16174,7 @@ const TT_JUMPS = [
   { k: 'roam', ic: '🧟', t: 'Daytime roamers', s: 'A group comes to the fence', go() { if (S.hour < 7 || S.hour >= 18) S.hour = 10; const n = roamGroup(4); return n ? `${n} zombies are coming to the fence. A banner says which side.` : 'No room for a roaming group right now (too many zombies about).'; } },
   { k: 'dayhorde', ic: '☀️', t: 'Day horde', s: 'Warned now, at the fence in an hour', go() { if (S.hour < 7 || S.hour >= 18) S.hour = 8; S.dh = null; S.z = S.z.filter((z) => !z.dh); dhStart(S.hour + 1); return `Day horde: about ${S.dh.n} from the ${dhSideName[S.dh.side]} at ${String(S.dh.at).padStart(2, '0')}:00.`; } },
   ...[100, 200, 300, 400, 500].map((n) => ({ k: 'h' + n, ic: '🧟', t: 'Horde of ' + n, s: n === 500 ? 'The biggest crowd the game was tested with' : n + ' zombies come at night from every side', go: () => ttHorde(n) })),   /* 3D.594 (owner, 20 Dec: "where can I test the 300 zombie"); 3D.596 100, 200 and 400 too ("Can you generate town with 100, 200, and 400 zombie test also") */
-  { k: 'gtruck', ic: '🛻', t: 'Gun truck', s: 'Drive, shoot and run them over', go: () => gtStart() },   /* 18b-gun-truck.js */
+  { k: 'gtruck', ic: '🛻', t: 'Truck', s: 'Drive, shoot and run them over', go: () => gtStart() },   /* 18b-gun-truck.js */
   { k: 'lead', ic: '🏃', t: 'Lead a survivor', s: 'Hold to run, they shoot as they go', go: () => ltStart() },   /* 10q-lead.js */
   { k: 'raid', ic: '🏴', t: 'Raiders', s: 'Toll Kings at the gate', go() { spawnRaid('toll'); return 'Raiders are coming in off the highway.'; } },
   { k: 'guest', ic: '👋', t: 'Newcomer', s: 'Someone walks up and waves', go() { if (guest) return 'Someone is already at the gate.'; if (zInTown()) return 'Not while zombies are in town: newcomers wait for a clear street.'; if (newRoom() <= 0) return `The town is full (${popText()}): ${roomWhy().k === 'beds' ? 'nobody new can come until there is a bed' : roomWhy().t}.`; S.food = Math.max(S.food || 0, 5); S.water = Math.max(S.water || 0, 5); visitorArrival(true); return guest ? `${guest.name} is walking up the highway. Their card shows when they reach the town.` : 'Nobody came this time.'; } },

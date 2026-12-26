@@ -1,4 +1,4 @@
-// The gun truck test (25 Dec): node tools/qa/gun_truck_check.js [play|ram|idle|far] [outDir] [WxH] [runs]
+// The truck test (25 Dec): node tools/qa/gun_truck_check.js [play|ram|idle|far] [outDir] [WxH] [runs]
 //   play: a fair player: drives through the thickest crowd, marks big ones and keeps clear of them, repairs under 40; ram: drives at everything and never repairs;
 //   idle: touches nothing; far: breaks the truck down at the far corner and watches the two run home. Prints what happened; fails on a page error or a small or hidden button.
 const Q = require('./lib.js'), fs = require('fs'); const MODE = process.argv[2] || 'play', OUT = process.argv[3] || '/tmp/gt', [W, H] = (process.argv[4] || '390x844').split('x').map(Number), RUNS = +(process.argv[5] || 1);
