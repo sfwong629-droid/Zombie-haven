@@ -13,7 +13,7 @@ const MTW = [{ n: 16, side: 'e', kinds: ['walker', 'walker', 'walker', 'walker',
   { n: 25, side: 'es', big: 1, kinds: ['walker', 'walker', 'walker', 'runner'], say: 'Last wave. A Brute won’t follow you.' }];
 const MT_TRAPS = ['spikes 25 35', 'wire 27 35', 'spikes 28 35', 'trench 30 35', 'spikes 32 35', 'trench 26 36', 'spikes 27 36', 'log 29 36', 'trench 31 36', 'spikes 33 36', 'spikes 25 37', 'trench 27 37', 'spikes 30 37', 'trench 32 37', 'mine 28 38', 'spikes 26 38', 'mine 31 38'], MT_POST = [[28.5, 33.35], [31.35, 24.6]], MT_GUN = ['crossbow', 'pistol'], MT_GAP = [32, 28];
 const mtLed = () => S.z.filter((z) => z.on && z.hp > 0);
-const mtClear = (x, y) => x > 23 && x < 34 && y > 33 && y < 40;   /* no trees over the traps */
+const mtClear = (x, y) => { const B = GT.box; return (x > 23 && x < 34 && y > 33 && y < 40) || (x >= B.x0 - 2 && x <= B.x1 + 1 && y >= B.y0 - 2 && y <= B.y1 + 1); };   /* no trees over the traps, nor beside the fence, where the bike would catch on them */
 function mtStart() {
   if (GT && GT.moto) mtBack(); const m = gtStart(); if (m !== 'Truck') return m; const B = GT.box, who = GT.crew[0], guard = GT.crew.slice(1, 3);
   for (const s of GT.crew) { delete s.gtRide; if (s !== who) { s.mode = 'away'; s.moving = false; } }
@@ -40,7 +40,7 @@ function mtDrive() {
 }
 function mtHurt(n) { const t = GT.t; if (GT.ph !== 'drive' || t.safe > tick) return; t.safe = tick + 22;   /* a crowd's hands take turns: there is time to pull away */ const was = t.hp; t.hp = Math.max(0, t.hp - n); t.hitT = 9; gtFloat(t.w, '-' + n, '#ff6e62'); SFX('hurt'); if (was >= 45 && t.hp < 45) gtNews('Rider hurt. Stop at a gate to heal.', true); if (t.hp <= 0) mtCaught(); }
 function mtCaught() {   /* off the bike, and on foot from here (gtFoot) */
-  const t = GT.t, s = GT.crew[0], a = t.yaw - 1.57; t.v = 0; t.ear = 0; t.rev = 0; mtLetGo(); GT.wantOff = false; GT.ph = 'foot'; GT.goal = GT.hold = GT.mark = null; GT.pid = null; GT.home = GT.box.gates.slice().sort((p, q) => dist(p, t.w) - dist(q, t.w))[0]; SFX('breach'); gtPuff(t.w, 8);
+  const t = GT.t, s = GT.crew[0], a = t.yaw - 1.57; t.v = 0; t.ear = 0; t.rev = 0; mtLetGo(); GT.wantOff = false; GT.fled = 1; GT.ph = 'foot'; GT.goal = GT.hold = GT.mark = null; GT.pid = null; GT.home = GT.box.gates.slice().sort((p, q) => dist(p, t.w) - dist(q, t.w))[0]; SFX('breach'); gtPuff(t.w, 8);
   delete s.gtDrive; s.w = { x: t.w.x + Math.cos(a) * .7, y: t.w.y + Math.sin(a) * .7 }; gtOut(s.w, .4); s.hp = s.max * .6; s.mode = 'walk'; s.gtCd = 20; s.gtIn = false; s.target = null; s.gtZ = null; for (const z of S.z) { z.on = 0; if (z.hp > 0 && dist(z.w, t.w) < 1.8) z.stunT = tick + 80; } gtNews('Caught! Run for the gate.', true); }
 /* ---- the dead ---- */
 function mtSpawn(kind, x, y) {
