@@ -3619,7 +3619,7 @@ function makeCart() {   // V3D.17 rescue cart: a wooden barrow on two wheels wit
 function syncPeople(dt, vis) {
   townFeel(dt);
   const seen = new Set();
-  const TR = G.gt && G.gt() && G.gt().real && G.gt().ph === 'drive' ? G.gt().crew : null;   /* in the truck */
+  const TR = G.gt && G.gt() && G.gt().real && G.gt().ph === 'drive' && !G.S.sh ? G.gt().crew : null;   /* in the truck */
   for (const s of (TR ? G.S.sv.concat(TR) : G.S.cut && G.S.cut.extras && G.S.cut.extras.length ? G.S.sv.concat(G.S.cut.extras) : G.S.sh ? G.S.sv.concat(G.S.sh.units) : G.guest ? G.S.sv.concat([G.guest]) : G.S.sv)) {   /* 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
     seen.add(s); let a = people.get(s);
     if (!a && personLate(s)) continue;   /* their head and clothes are still loading: they appear a moment later */
