@@ -297,7 +297,7 @@ function statsHtml(u) {
   const rows = ['str', 'agi', 'int', 'end', 'per', 'cha'].map((k) => { const base = (u.st && u.st[k]) || 5, tot = stat(u, k), main = (JOB_STATS[u.job] || []).includes(k);
     return `<div class="statC${main ? ' main' : ''}">${SI(k)}${phoneOn() ? `<em class="stN">${SI_LABEL[k]}</em>` : ''}<b>${tot}</b>${tot !== base ? `<small>${tot > base ? '+' : ''}${tot - base}</small>` : ''}</div>`; }).join('');
   const w = weaponOf(u), dmg = Math.round(4 + w.atk * .55 + (w.ranged ? stat(u, 'per') : stat(u, 'str')) * .6 + (professions[u.job]?.combat || 0) + skillDmg(u));
-  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ ${phoneOn() ? 'Damage ' : ''}<b>${dmg}</b></span><span>🛡 ${phoneOn() ? 'Armor ' : ''}<b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">${phoneOn() ? `gold = ${u.job}` : `gold = ${u.job} stats`}</span></div>`;
+  return `<div class="statG">${rows}</div><div class="row" style="gap:16px;margin-top:6px"><span>⚔ ${phoneOn() ? 'Total damage ' : ''}<b>${dmg}</b></span><span>🛡 ${phoneOn() ? 'Armor ' : ''}<b>${Math.round(dmgReduce(u) * 100)}%</b></span><span class="sm" style="margin-left:auto">${phoneOn() ? `gold = ${u.job}` : `gold = ${u.job} stats`}</span></div>`;
 }
 function gearHtml(u, picking) {
   if (picking) {
