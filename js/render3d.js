@@ -4737,7 +4737,7 @@ function gtPose(a, s) {   /* one rider: aims while there is something to aim at,
   if (shot) { a.play(c === 'pistol' ? 'pistol_fire' : 'gun_fire', true, true); a.gtFire = 1; return true; }
   if (s.reloadT > 0 && !(a.gtFire && a.cur.time < .3)) { a.gtFire = 0; a.play(a.acts.gun_reload ? 'gun_reload' : 'gun_hold_idle'); return false; }
   if (a.gtFire && a.cur && a.cur.isRunning()) return false; a.gtFire = 0;
-  if (c === 'pistol' && s.gtZ) { a.play('pistol_fire', true); a.cur.time = Math.min(a.cur.time, .02); return false; } a.play(c === 'pistol' ? 'melee_hold_idle' : 'gun_hold_idle'); return false; }
+  if (s.gtZ) { a.play(c === 'pistol' ? 'pistol_fire' : 'gun_fire', true); a.cur.time = Math.min(a.cur.time, .02); return false; }   /* the weapon stays up, held at the first moment of the shot */ a.play(c === 'pistol' ? 'melee_hold_idle' : 'gun_hold_idle'); return false; }
 function gtCrew(a, s, dt, vis) {   /* true: posed here, nothing else moves them this frame */
   const ride = s.gtRide || s.gtDrive; gtLet(a); if (!ride) { if (a.gtOut === undefined) return false; a.gtOut += dt; const k = Math.min(1, a.gtOut / .55); if (a.seat) a.seat.visible = false; _gq.copy(a.o.position); if (k < 1) { a.sh.visible = false; if (a.beam) a.beam.visible = false; }
     if (gtG && a.gtP) { const by = gtG.localToWorld(new THREE.Vector3(...GTOFF[a.gtSeat || 0])); if (k < .5) { a.o.position.lerpVectors(a.gtP, by, k * 2); if (a.gtSeat) a.o.position.y += Math.sin(k * 2 * Math.PI) * .5; } else a.o.position.lerpVectors(by, _gq, k * 2 - 1); }   /* the driver out by the door, the others over the sides and the tail */
