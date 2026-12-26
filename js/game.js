@@ -11781,7 +11781,7 @@ function trkGo() {
   GT.ph = 'drive'; GT.card = null; gtSeat(); saveGame(); }
 /* ---- Auto (Sik Fai, 26 Dec: "Would the survivor auto drive the truck?" "Yes do it"): whoever sits at the wheel drives, the player has the town ---- */
 function trkAuto() { GT.auto = 1; GT.goal = GT.hold = GT.pid = GT.mark = null; GT.lap = 0; trkOff(); trkPill(false); }
-function trkWheel() { if (!GT || !GT.auto || GT.ph !== 'drive') return; if (CMD) cmdEnd(false); closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null; GT.auto = 0; GT.goal = GT.home = GT.cam = GT.news = null; speedSet(1); trkPill(false); S.nodeVer = (S.nodeVer || 0) + 1; document.documentElement.classList.add('gtOn'); gtDom(); gtCam(true); }
+function trkWheel() { if (!GT || !GT.auto || GT.ph !== 'drive') return; if (CMD) cmdEnd(false); closePick(); closeP(); selected = null; if (typeof LIVE !== 'undefined') LIVE.open = null; GT.auto = GT.still = 0; GT.goal = GT.home = GT.cam = GT.news = null; speedSet(1); trkPill(false); S.nodeVer = (S.nodeVer || 0) + 1; document.documentElement.classList.add('gtOn'); gtDom(); gtCam(true); }
 function trkSteer() {   /* three times a second: loops close to the fence, through the small ones, round the big ones, and home in good time */
   const t = GT.t, B = GT.box; if (GT.home) return; if (t.hp < 35) { trkTurn(); return; }
   const L = trkLeft().filter((z) => !z.gtF && fenceGap(z.w) < 4), big = L.filter(gtBig), near = big.reduce((a, z) => (dist(z.w, t.w) < (a ? dist(a.w, t.w) : 3) ? z : a), null); GT.mark = near;
