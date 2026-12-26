@@ -122,7 +122,7 @@ The Alpha is the second zombie allowed a weapon: a big rusted blade (`tools/art/
 
 ## Survivors: what they do and feel (owner, 25 Dec)
 
-Owner: "Can you do some animation polishing and add more animation for survivor that light corresponding to their action, emotion, reaction etc?" Built, not live yet, no build number yet.
+Owner: "Can you do some animation polishing and add more animation for survivor that light corresponding to their action, emotion, reaction etc?" **3D.700** (live, version 531).
 
 - 60 small movements (`FEELS` in `js/render3d.js`) are added on top of the clip a person is playing: the head, chest, arms and hips. The knees give and the feet stay put. A hand is given a place on the body, so it really lands on the face or the belly.
 - `feel()` only reads what the game already says, and changes no rule: the emoji over a head (`EMO_FEEL`), the words in a bubble (`BARK_FEEL`, `barkFeel`), health, tiredness, fear, grief, the weather and who stands near.
@@ -132,4 +132,5 @@ Owner: "Can you do some animation polishing and add more animation for survivor 
 - At work people stop now and then, wipe the brow or stretch the back, and go on.
 - Owner, 26 Dec: "Do a couple more polish on the trucks art and the animation art before publishing." Two more rounds: the body is a soft spring that settles (`actPut`), everyone has their own size of movement and one in four is left-handed (`townAct`), a laugh catches on and a friend lays a hand on someone who cries (`echoFeel`), tired people rub their eyes, someone standing glances up at a person passing.
 - A win needs a fight: two or more zombies near somebody, two or more killed, none near for a second. Never in a story scene or on coming home from a stronghold (`townFeel`).
+- In a stronghold the squad reacts to its own (`folk`). Somebody listens only while the two really talk (`mateOf`).
 - `window.ZH_FEEL = 0` turns it all off. How evenly they run: `tools/qa/motion/smooth.js`. Checks: `tools/qa/feel_check.js`; pictures of each one: `tools/qa/motion/feels.js`; speed: `tools/qa/motion/speed_people.js`.
