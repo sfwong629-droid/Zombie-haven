@@ -380,7 +380,7 @@ Owner, 25 Dec: "Rework they map even more to be it better asethetically", "they 
 - Each camp has its own outline, walls and landmark, and the landmark stands inside the walls.
 - **Gates** (`CAMP_TURN`, `campTurn` in 20-raid-camps.js): the Toll Kings west, Checkpoint Bravo north, Helix and the Foundry east, the Hollow and Greenwater south.
 - `H.cg` stays in the directions the camp was drawn in; `H.box`, the exit, the buildings and the fence are turned. `campAt(G, x, y)`, `campBack` and `campFrom(G, w)` convert.
-- Fights were tuned with `tools/balance/sh_camps.js`: Toll Kings 1.25, Foundry .6, the Hollow 1.15.
+- Fights were tuned with `tools/balance/sh_camps.js`: Toll Kings 1.45, Foundry .9, Checkpoint Bravo .9, the Hollow 1.35 (26 Dec, after the squad learned to help each other in 3D.689; 12 raids a level and player, as often won as the camps of 3D.699). A campSpot, and where anybody starts, is always a tile that can be walked to (`campReach`).
 
 ## Strongholds in reach (25 Dec; longer game, step 2, build 1; built, not live)
 Owner, 25 Dec, on a card: "Yes, visits and friends". No place is made easier. Code: `src/game/19c-stronghold-visits.js`.

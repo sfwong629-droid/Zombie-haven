@@ -21,16 +21,16 @@ const CAMP_KIT = {
 };
 const CAMP_PLAN = {   /* 20 Dec balance sweep (tools/balance/sh_camps.js): tough set so a town's usual squad at the level it meets the faction gets out with full bags about half the time (sneaking in with medkits: about 8 in 10). Was: toll .95, foundry 1.4, quar 1.1, helix 1.2, hollow 1, green 1.1 */
   toll: { dirt: ['#9a8566', '#93805f', '#9e896a', '#8d7a5c'], path: '#b59c74', flag: '#b83a2e', inner: ['hq3', 'armory', 'ammobench'], mid: ['warehouse', 'storage', 'workshop', 'medic', 'kennel', 'generator', 'crates'], outer: ['barrel', 'barrel', 'well', 'farm', 'farm', 'tent', 'tent', 'tent', 'scrapyard', 'bonfire', 'bonfire'],
-    guards: [['raider', 5], ['raiderG', 3]], workers: 5, tough: 1.25, reinFirst: 70, reinEvery: 30, reinN0: 3, reinMax: 8, hear: 5, ground: '#8a7d68', yard: '#9a8a70', fence: '#6b4a2e' },
+    guards: [['raider', 5], ['raiderG', 3]], workers: 5, tough: 1.45, reinFirst: 70, reinEvery: 30, reinN0: 3, reinMax: 8, hear: 5, ground: '#8a7d68', yard: '#9a8a70', fence: '#6b4a2e' },
   foundry: { dirt: ['#8b857b', '#837d73', '#8f897e', '#7d776d'], path: '#a39a8a', flag: '#c9772e',
     inner: ['hq3', 'workshop', 'armory'], mid: ['warehouse', 'generator', 'ammobench', 'scrapyard', 'storage', 'quarry', 'crates'], outer: ['scrapyard', 'lumber', 'barrel', 'well', 'cabin', 'cabin', 'cabin', 'generator', 'bonfire', 'crates', 'tent'],
-    guards: [['raiderG', 4], ['raider', 5]], workers: 6, tough: .6, reinFirst: 35, reinEvery: 28, reinN0: 3, reinMax: 9, hear: 6, ground: '#77736d', yard: '#857f76', fence: '#4f4a46' },
+    guards: [['raiderG', 4], ['raider', 5]], workers: 6, tough: .9, reinFirst: 35, reinEvery: 28, reinN0: 3, reinMax: 9, hear: 6, ground: '#77736d', yard: '#857f76', fence: '#4f4a46' },
   quar: { dirt: ['#8c8e74', '#85876d', '#909278', '#7f8168'], path: '#a8a88c', flag: '#4d6b45', inner: ['hq3', 'armory', 'ammofactory'], mid: ['barracks', 'clinic', 'generator', 'storage', 'warehouse', 'radio', 'crates'], outer: ['tent', 'tent', 'tent', 'tent', 'floodlight', 'floodlight', 'barrel', 'well', 'bonfire', 'crates', 'kennel'],
-    guards: [['raiderG', 5], ['raider', 3]], workers: 4, tough: .82, reinFirst: 30, reinEvery: 28, reinN0: 3, reinMax: 9, hear: 6, ground: '#7d8068', yard: '#888a72', fence: '#55583f' },
+    guards: [['raiderG', 5], ['raider', 3]], workers: 4, tough: .9, reinFirst: 30, reinEvery: 28, reinN0: 3, reinMax: 9, hear: 6, ground: '#7d8068', yard: '#888a72', fence: '#55583f' },
   helix: { dirt: ['#a9afb1', '#a2a8aa', '#aeb4b6', '#9ba1a3'], path: '#c6cbcc', flag: '#3f8fb5', inner: ['hq3', 'hospital', 'workshop'], mid: ['generator', 'generator', 'coldstore', 'clinic', 'storage', 'pump', 'kennel'], outer: ['tent', 'tent', 'tent', 'floodlight', 'floodlight', 'solar', 'solar', 'barrel', 'crates', 'kennel', 'medic'],
     guards: [['raiderG', 5], ['raider', 4]], workers: 5, tough: .89, reinFirst: 30, reinEvery: 26, reinN0: 3, reinMax: 10, hear: 6, ground: '#9aa0a2', yard: '#aeb4b6', fence: '#7d8588' },
   hollow: { dirt: ['#6f6672', '#69606c', '#746b77', '#635b66'], path: '#877e8a', flag: '#7a5aa8', inner: ['hq2', 'canteen', 'storage'], mid: ['medic', 'crates', 'crates', 'bonfire', 'bonfire', 'bonfire', 'kennel'], outer: ['tent', 'tent', 'tent', 'tent', 'tent', 'tent', 'farm', 'barrel', 'bonfire', 'bonfire', 'kennel'],
-    guards: [['raider', 9], ['raiderB', 2]], workers: 8, tough: 1.15, reinFirst: 50, reinEvery: 24, reinN0: 4, reinMax: 12, hear: 4, ground: '#6d6470', yard: '#776d79', fence: '#463f49' },
+    guards: [['raider', 9], ['raiderB', 2]], workers: 8, tough: 1.35, reinFirst: 50, reinEvery: 24, reinN0: 4, reinMax: 12, hear: 4, ground: '#6d6470', yard: '#776d79', fence: '#463f49' },
   green: { dirt: ['#93a45a', '#8c9d54', '#98a95f', '#869750'], path: '#b89a66', flag: '#5f9a3c', inner: ['hq2', 'armory', 'clinic'], mid: ['storage', 'greenhouse', 'canteen', 'well', 'crates', 'medic'], outer: ['field', 'field', 'field', 'farm', 'farm', 'barrel', 'barrel', 'water', 'cabin', 'cabin', 'cabin', 'bonfire'],
     guards: [['raiderB', 3], ['raider', 3]], workers: 7, tough: 2.4, reinFirst: 55, reinEvery: 30, reinN0: 2, reinMax: 6, hear: 5, ground: '#7f8f5e', yard: '#93a06a', fence: '#8a6038' },
 };
@@ -187,11 +187,17 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
   if (H.raid === 'foundry') { const fur = H.props.filter((p) => p.k === 'furnace' || p.k === 'chimney'); for (const p of fur.slice(0, 6)) H.zones.push({ k: 'heat', x: p.x - 1, y: p.y - 1, w: 3, h: 3, on: true });
     const ws = H.blds.find((b) => b.type === 'workshop'); if (ws) H.zones.push({ k: 'heat', x: ws.x - 1, y: ws.y - 1, w: ws.bw + 2, h: ws.bh + 2, on: true }); }
   for (const z of H.zs) { const c = shCell(z.w); if ((g[c.y] || [])[c.x] !== 'P') continue; let done = false; for (let r = 1; r <= 3 && !done; r++) for (let dy = -r; dy <= r && !done; dy++) for (let dx = -r; dx <= r && !done; dx++) if ((g[c.y + dy] || [])[c.x + dx] === 'y') { z.w = shWorld(c.x + dx, c.y + dy); if (z.home) z.home = { ...z.w }; done = true; } }   /* 3D.339 nobody is posted inside a set piece */
-  /* where the squad starts: on the road outside the gate */
-  H.units.forEach((s, i) => { s.w = shWorld(G.gx - .6 + (i % 4) * .75, F1 + 2.2 + Math.floor(i / 4) * .8); });
+  /* where the squad starts: on the road outside the gate; where the gate is at the back, a step to the side, or its tower hides them */
+  H.units.forEach((s, i) => { s.w = shWorld(G.gx - .6 + ({ quar: 1.2, toll: 1.6 }[H.raid] || 0) + (i % 4) * (H.raid === 'quar' ? .6 : .75), F1 + 2.2 + Math.floor(i / 4) * .8); });
   S.sh.cx = SH_AX + G.gx + 2; S.sh.cy = SH_AY + F1; S.sh.cz = G.n > 20 ? 1.3 : 1.5;
   campTurn(H, G, CAMP_TURN[H.raid]);
+  const R = campReach(H, true); for (const z of H.zs) { const c = shCell(z.w); if (R.has(c.x + ',' + c.y)) continue; let done = false; for (let r = 1; r <= 8 && !done; r++) for (let dy = -r; dy <= r && !done; dy++) for (let dx = -r; dx <= r && !done; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && (H.grid[c.y + dy] || [])[c.x + dx] === 'y' && R.has((c.x + dx) + ',' + (c.y + dy))) { z.w = shWorld(c.x + dx, c.y + dy); if (z.home) z.home = { ...z.w }; done = true; } }   /* nobody starts in a corner closed off by buildings and props */
 }
+/* the tiles that can be walked to from the road (a fence or a building that falls opens more) */
+let campRc = null;
+function campReach(H, fresh) { let n = 0; for (const b of H.blds) n += b.dead ? 1 : 0; for (const k in H.fence) n += H.fence[k].dead ? 1 : 0; if (!fresh && campRc && campRc.H === H && campRc.n === n) return campRc.R;
+  const c = shCell(H.exit), R = new Set([c.x + ',' + c.y]), q = [[c.x, c.y]]; while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { const k = a + ',' + b; if (!R.has(k) && shOpen(a, b, 'u')) { R.add(k); q.push([a, b]); } } }
+  campRc = { H, n, R }; return R; }
 /* 3D.339 each camp's set pieces. Sizes: a tile is about 3.5 m, so a road lane is one tile, a car 1.4 x 0.7, a 20-foot container 1.7 x 0.7,
    a toll island half a tile wide, an army tent 1.4 x 2.3, a barn 3 x 2. Anchors are given from the gate, the square and the fence, so the
    same camp is dressed the same way at every level. */
@@ -298,6 +304,7 @@ function campRules(H, live) { for (const l of H.lights || []) if (l.on) l.a += l
 function campDist(s, t) { if (!t.bld) return dist(s.w, t.w); const x0 = SH_AX + t.x, y0 = SH_AY + t.y, dx = Math.max(x0 - s.w.x, 0, s.w.x - (x0 + t.bw)), dy = Math.max(y0 - s.w.y, 0, s.w.y - (y0 + t.bh)); return Math.hypot(dx, dy); }
 function campSpot(b, s) {   /* a free tile beside the building, spread out by who is going */
   const g = S.sh.grid, c = []; for (let y = b.y - 1; y <= b.y + b.bh; y++) for (let x = b.x - 1; x <= b.x + b.bw; x++) { if (x >= b.x && x < b.x + b.bw && y >= b.y && y < b.y + b.bh) continue; const v = g[y] && g[y][x]; if (v === 'y' || v === 'o' || v === 'G') c.push(shWorld(x, y)); }
+  const R = campReach(S.sh), ok = c.filter((w) => { const k = shCell(w); return R.has(k.x + ',' + k.y); }); if (ok.length) c.splice(0, c.length, ...ok);   /* only sides that can be walked to */
   c.sort((a, q) => dist(a, s.w) - dist(q, s.w)); return c[S.sh.units.indexOf(s) % Math.max(1, Math.min(3, c.length))] || c[0] || b.w; }
 function campAlarm(at, why) { const H = S.sh; if (!H || H.alarm) return; H.alarm = true; H.reinAt = H.t + 60 * ((CAMP_PLAN[H.raid] || {}).reinFirst || 50); H.reinN = 0; for (const z of H.zs) { z.asleep = false; z.joinAt = H.t + Math.round(60 * Math.max(0, dist(z.w, at) - 5) * 3.5); }   /* 3D.140 the camp is smaller: guards far from the shout take a while to arrive (3.5 s a tile past 5) instead of all landing at once */ SFX('alarm'); shFx(at, '❗ ' + (why || 'Spotted!'), '#ff6e62'); say(`${why || 'The squad was spotted'}: the whole camp is on alert!`);
   const hq = H.blds.find((b) => DEFS[b.type].role === 'hq' && !b.dead); for (const z of H.zs) if (z.hp > 0) { z.mode = 'idle'; if (z.worker) z.hide = hq ? campSpot(hq, H.units[0]) : z.home; } shPanel(); }
