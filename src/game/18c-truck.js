@@ -29,7 +29,7 @@ function trkAsk() {
     t: { w: { x: g.x, y: g.y }, yaw: Math.atan2(g.y - g.iy, g.x - g.ix) || Math.atan2(g.y - c.y, g.x - c.x), v: 0, hp: Math.round(GTC.hp * (1 - (vehOf('pickup').wear || 0) / 250)), hitT: 0, cling: 0, mend: 0 } };
   { const t = GT.t; GT.hp0 = t.hp; t.w = { x: g.x + Math.cos(t.yaw) * .4, y: g.y + Math.sin(t.yaw) * .4 }; } S.nodeVer = (S.nodeVer || 0) + 1;
   document.documentElement.classList.add('gtOn'); gtDom(); gtCam(true); }
-function trkSwap(i) {   /* a tap on a place: the next free person; a place in the back can stay empty */
+function trkSwap(i) { if (!GT || GT.ph !== 'card') return;   /* a tap on a place: the next free person; a place in the back can stay empty */
   const L = GT.pick.filter((q) => !GT.crew.includes(q) || q === GT.crew[i]), k = L.indexOf(GT.crew[i]), n = k + 1 < L.length ? L[k + 1] : i ? null : L[0], full = GT.crew.filter(Boolean).length;
   GT.crew[i] = n && !GT.crew[i] && full >= GT.pick.length - TRK.stay ? null : n; }
 const trkChips = () => `<small>Tap to change</small><div class="rds four">${[0, 1, 2, 3].map((i) => { const q = GT.crew[i], w = q && weaponOf(q); return `<button data-c="${i}">${i ? (q ? esc(q.name.split(' ')[0]) : 'Empty') : esc(q.name.split(' ')[0])}<b>${!i ? 'Driver' : !q ? '+' : w.ranged ? esc(w.name.replace('Hunting ', '').replace(' Rifle', '')) : 'No gun'}</b></button>`; }).join('')}</div>`;
