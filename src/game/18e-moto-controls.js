@@ -8,18 +8,20 @@ const MTB = { r: 48, leash: 80, dead: .16, quick: 300, zmin: .55, zmax: 2, slow:
 const MT_CTL = { touch: ['Touch', 'Hold the ground to ride. Hold the bike to rev.'], mixed: ['Touch + Rev', 'Hold the ground to ride.'], stick: ['Stick + Rev', 'Your thumb is the stick, anywhere.'] };
 let mtCtl = 'stick';
 const mtStick = () => mtCtl === 'stick';
-function mtLetGo() { GT.hold = null; GT.pid = null; GT.stk = null; GT.pin = null; GT.revB = false; GT.fin = new Map(); }
+function mtLetGo() { GT.hold = null; GT.pid = null; GT.stk = null; GT.pin = null; GT.revB = false; for (const f of (GT.fin || (GT.fin = new Map())).values()) { f.x0 = f.x; f.y0 = f.y; f.gone = 0; } }   /* a finger still down may take the wheel again (mtMove) */
+function mtSteer(p, id) { if (mtStick()) { GT.stk = { id, bx: p.x, by: p.y, x: p.x, y: p.y }; GT.goal = null; } else gtDown(p, id, true); }
 /* ---- fingers: the first steers, a second one zooms; two at once only zoom ---- */
-function mtDown(p, id, at) {
+function mtDown(p, id, at, first) {   /* first: no other finger is on the glass */
+  if (first) { mtLetGo(); GT.fin.clear(); }
   if (GT.pause || GT.card || (GT.ph !== 'drive' && GT.ph !== 'foot')) return; const F = GT.fin || (GT.fin = new Map()), now = at || performance.now(); if (F.size >= 2) return; const was = GT.goal; F.set(id, { x: p.x, y: p.y, x0: p.x, y0: p.y, t: now, was });
-  if (F.size === 1) { if (mtStick()) { GT.stk = { id, bx: p.x, by: p.y, x: p.x, y: p.y }; GT.goal = null; } else gtDown(p, id, true); return; }
-  const o = [...F.entries()].find(([k]) => k !== id)[1], both = !o.gone && (!!GT.stk || now - o.t < MTB.quick); let a = null; if (both || (!GT.stk && !GT.hold)) { GT.goal = o.was || null; GT.stk = null; GT.hold = null; GT.pid = null; } else a = GT.stk ? { x: GT.stk.bx, y: GT.stk.by } : { x: o.x, y: o.y };   /* a: where the steering thumb stood, so that steering doesn't zoom */
+  if (F.size === 1) { mtSteer(p, id); return; }
+  const o = [...F.entries()].find(([k]) => k !== id)[1], both = !o.gone && (GT.stk ? !mtPush() : now - o.t < MTB.quick); let a = null; if (both || (!GT.stk && !GT.hold)) { GT.goal = o.was || null; GT.stk = null; GT.hold = null; GT.pid = null; } else a = GT.stk ? { x: GT.stk.bx, y: GT.stk.by } : { x: o.x, y: o.y };   /* a: where the steering thumb stood, so that steering doesn't zoom */
   GT.pin = { id, a, z: GT.zoom || cam.z, d: 0 }; GT.pin.d = mtPinch(); }
 function mtPinch() { const L = [...GT.fin.values()], q = GT.fin.get(GT.pin.id), o = GT.pin.a || L.find((f) => f !== q); return Math.max(40, Math.hypot(q.x - o.x, q.y - o.y)); }
 function mtMove(p, id) {
-  const f = GT.fin && GT.fin.get(id); if (!f) return; f.x = p.x; f.y = p.y; if (Math.hypot(f.x - f.x0, f.y - f.y0) > 14) f.gone = 1; const k = GT.stk; if (k && k.id === id) { k.x = p.x; k.y = p.y; const d = Math.hypot(k.x - k.bx, k.y - k.by); if (d > MTB.leash) { k.bx = k.x - (k.x - k.bx) / d * MTB.leash; k.by = k.y - (k.y - k.by) / d * MTB.leash; } }   /* pushed far out, the ring comes along, so turning back is quick */
+  const f = GT.fin && GT.fin.get(id); if (!f) return; f.x = p.x; f.y = p.y; if (Math.hypot(f.x - f.x0, f.y - f.y0) > 14) f.gone = 1; if (f.gone && GT.fin.size === 1 && !GT.stk && !GT.hold && !GT.card && !GT.wantOff && (GT.ph === 'drive' || GT.ph === 'foot')) mtSteer({ x: f.x0, y: f.y0 }, id); const k = GT.stk; if (k && k.id === id) { k.x = p.x; k.y = p.y; const d = Math.hypot(k.x - k.bx, k.y - k.by); if (d > MTB.leash) { k.bx = k.x - (k.x - k.bx) / d * MTB.leash; k.by = k.y - (k.y - k.by) / d * MTB.leash; } }   /* pushed far out, the ring comes along, so turning back is quick */
   else if (GT.pid === id) gtMove(p); if (GT.pin && GT.fin.size === 2) GT.zoom = Math.max(MTB.zmin, Math.min(MTB.zmax, GT.pin.z * mtPinch() / GT.pin.d)); }
-function mtUp(id) { if (!GT.fin || !GT.fin.delete(id)) return; GT.pin = null; if (GT.stk && GT.stk.id === id) GT.stk = null; if (GT.pid === id) { if (GT.hold && GT.hold.rev) { GT.hold = null; GT.goal = null; } else gtUp(); GT.pid = null; } }
+function mtUp(id) { if (!GT.fin || !GT.fin.delete(id)) return; GT.pin = null; for (const f of GT.fin.values()) if (!GT.stk || GT.stk.id === id) { f.x0 = f.x; f.y0 = f.y; f.gone = 0; } if (GT.stk && GT.stk.id === id) GT.stk = null; if (GT.pid === id) { if (GT.hold && GT.hold.rev) { GT.hold = null; GT.goal = null; } else gtUp(); GT.pid = null; } }
 function mtPush() {   /* the stick as a way over the ground: x, y (length 1) and n, how far it is pushed. null: not pushed */
   const k = GT.stk; if (!k) return null; const sx = k.x - k.bx, sy = k.y - k.by, n = Math.hypot(sx, sy) / MTB.r; if (n < MTB.dead) return null; const a = sx / BASE_TW, b = sy / BASE_TH, x = a + b, y = b - a, d = Math.hypot(x, y) || 1; return { x: x / d, y: y / d, n: Math.min(1, n) }; }
 function mtAlong(w, d, m) {   /* pushed at the fence: along it, not round the town by the corner */
