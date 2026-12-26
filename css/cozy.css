@@ -405,14 +405,15 @@ html.cmdOn #quest #qt, html.cmdOn #gauge, html.cmdOn #alertBtn, html.cmdOn #aler
 html.shlab #ib .vehB { min-height: 34px; min-width: 34px; justify-content: center; }
 html.shlabPage #plaque, html.shlabPage #quest, html.shlabPage #gauge, html.shlabPage #alerts { display: none !important; }
 /* 24 Dec (Claude's playtest): a card lay under the Take command bar and the raid bar (both at 40, the bar later in the page): "Good morning" could not be tapped. The bar steps aside while a card is up. */
-body:has(#eventModal:not(:empty)) .shPanel { visibility: hidden; }
+body:has(#eventModal:not(:empty)) .shPanel, body:has(#eventModal:not(:empty)) .shFlr { visibility: hidden !important; }
 .shSt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .shSt button { min-height: 44px; font: 700 12.5px Fredoka, sans-serif; padding: 6px 2px; border-radius: 10px; border: 1.5px solid rgba(90, 63, 49, .45); background: #ffe9b8; color: #4a3428; cursor: pointer; white-space: nowrap; }
 html.glass .shSt button { background: var(--gl2); border: 1px solid var(--edge); color: var(--tx); font-family: var(--f); font-weight: 800; border-radius: 12px; }
 .shSt button.on, html.glass .shSt button.on { background: #c6f24e; color: #1d2a05; border-color: transparent; }
 /* 25 Dec: a stronghold's floors: one button each, highest on top */
-.shFlr { position: fixed; right: 10px; top: 40%; z-index: 41; display: grid; grid-auto-flow: column; grid-auto-columns: 44px; gap: 5px; pointer-events: none; }
-.shFlr button { pointer-events: auto; position: relative; width: 44px; height: 44px; padding: 0 0 6px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(16, 22, 28, .72); color: #fff; font: 800 17px/1 Manrope, system-ui, sans-serif; }
+.shFlr { position: fixed; right: 10px; top: 40%; z-index: 41; display: flex; flex-direction: column; gap: 5px; }
+.shFlr button { position: relative; width: 44px; height: 44px; padding: 0 0 6px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(16, 22, 28, .72); color: #fff; font: 800 17px/1 Manrope, system-ui, sans-serif; }
+.shFlr button b { white-space: nowrap; font-weight: 800; }
 .shFlr button.on { background: #b8f23a; color: #14210a; border-color: #b8f23a; }
 .shFlr button i { position: absolute; left: 0; right: 0; bottom: 3px; font: 900 11px/8px system-ui, sans-serif; letter-spacing: 0; color: #ffd668; }
 .shFlr button.on i { color: #14210a; }
