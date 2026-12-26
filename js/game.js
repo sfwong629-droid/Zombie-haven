@@ -13790,7 +13790,7 @@ function campTurn(H, G, dir) { if (!dir) return; G.turn = dir; const side = dir 
   for (const b of H.blds) { rect(b, 'bw', 'bh'); if (side) b.rot = 1; b.w = shWorld(b.x + b.bw / 2 - .5, b.y + b.bh / 2 - .5); }
   const F = {}; for (const f of Object.values(H.fence)) { tile(f); if (f.d) f.d = f.d.map(dirOf); if (f.n) f.n = dirOf(f.n); f.w = shWorld(f.x, f.y); F[f.x + ',' + f.y] = f; } H.fence = F;
   for (const p of H.props) { tile(p); if (side) p.r = (5 - p.r) % 4; }
-  for (const d of H.deco) { tile(d); if (side) d.r = (5 - (d.r || 0)) % 4; } for (const q of H.gnd) rect(q, 'w', 'h'); for (const z of H.zones) rect(z, 'w', 'h');
+  for (const d of H.deco) { tile(d); if (side) d.r = (5 - (d.r || 0)) % 4; if (d.k === 'ck_truck') { const v = dirOf([Math.cos(d.yaw), -Math.sin(d.yaw)]); d.yaw = Math.atan2(-v[1], v[0]); } } for (const q of H.gnd) rect(q, 'w', 'h'); for (const z of H.zones) rect(z, 'w', 'h');
   for (const t of H.towers) tile(t); for (const l of H.lights || []) { [l.x, l.y] = campAt(G, l.x - .5, l.y - .5); l.x += .5; l.y += .5; }
   for (const u of [...H.units, ...H.zs]) { u.w = campFrom(G, u.w); if (u.home) u.home = campFrom(G, u.home); }
   { const [ax, ay] = campAt(G, G.x0, G.y0), [bx, by] = campAt(G, G.x1, G.y1); H.box = [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)]; }
@@ -14342,6 +14342,7 @@ const ftkSay = (T, t, shout) => { T.bark = { t, st: shout ? 'shout' : 'talk', f:
 
 /* ---- the raid ---- */
 function ftkRaid(fk, from, zs) {   /* called by spawnRaid: true if they come by truck */
+  if (S.ftk && S.ftk.leg === 'wreck') S.ftk = null;   /* an old wreck makes room */
   if (!FTK_BY[fk] || S.ftk || S.truck || !zs.length) return false; let T = ftkNew(fk, 'raid', { x: from[0], y: from[1] }, FTK.gap); if (!T) { const e = hwyEnd(); T = ftkNew(fk, 'raid', { x: e[0], y: e[1] }, FTK.gap); } if (!T) return false;   /* started right by the fence: from the end of the road, then */
   T.hp = T.max = Math.round((FTK.hp + FTK.hpL * (S.lvl || 1)) * FTK_BY[fk].hp); S.ftk = T; for (const z of zs) { z.ftk = 1; z.gp = 1; z.ab = 1; z.w = { x: T.w.x, y: T.w.y }; if (RK(z).steal) z.hp = z.max = Math.round(z.max * FTK.tough); } if (fk === 'hollow') ftkPull(T); return true; }
 const ftkGrab = () => (S.ftk && S.ftk.leg === 'stop' ? 2 + Math.floor((S.lvl || 1) / 4) : 1);   /* with a truck to put it in, a Thief grabs two armfuls, bigger in a bigger town */
@@ -14432,11 +14433,12 @@ let ftkRm = null, ftkRmN = 0;
 function ftkRoom() {   /* what the button must keep clear of: the buttons along the bottom, and the column on the right */
   if (ftkRm && ftkRmN-- > 0) return ftkRm; ftkRmN = 5; const o = cv.getBoundingClientRect(), box = (id) => { const e = $(id), r = e && e.getBoundingClientRect(); return r && r.width > 4 && r.height > 4 ? r : null; }; let y = VH - 90;
   for (const id of ['lmenu', 'cmdPill', 'trkPill', 'expBar', 'srPill', 'hvHead', 'fdWait', 'skipDawn', 'shPanel', 'radioCard']) { const r = box(id); if (r && r.top - o.top > VH * .4) y = Math.min(y, r.top - o.top); } for (const e of ($('nBot') || {}).children || []) { const r = e.getBoundingClientRect(); if (r.height > 4 && r.top - o.top > VH * .4) y = Math.min(y, r.top - o.top); }
-  const b = box('bottom'); return ftkRm = { y, r: b && b.left - o.left > VW / 2 ? { x: b.left - o.left, y0: b.top - o.top, y1: b.bottom - o.top } : null }; }
+  const top = [box('alertBtn'), box('quest'), box('gauge'), ...[...($('nTop') || {}).children || []].map((e) => e.getBoundingClientRect())].filter((r) => r && r.height > 4 && r.top - o.top < VH * .4).map((r) => ({ x0: r.left - o.left, x1: r.right - o.left, y: r.bottom - o.top }));
+  const b = box('bottom'); return ftkRm = { y, top, r: b && b.left - o.left > VW / 2 ? { x: b.left - o.left, y0: b.top - o.top, y1: b.bottom - o.top } : null }; }
 function ftkFrame() {
-  const show = ftkLive() && !ftkSh() && !S.cut && !titleOn && !modalOpen && !sel && !CMD && !moving && !LES && !GT && !menuPaused() && ftkMore(S.ftk), T = S.ftk; if (!show) { if (ftkBtn) { ftkBtn.remove(); ftkBtn = null; } return; }
+  const show = ftkLive() && !ftkSh() && !S.cut && !titleOn && !modalOpen && !sel && !CMD && !moving && !LES && !gtCtl() && !menuPaused() && ftkMore(S.ftk), T = S.ftk; if (!show) { if (ftkBtn) { ftkBtn.remove(); ftkBtn = null; } return; }
   const p = project(T.w.x, T.w.y); if (p.x < 0 || p.x > VW || p.y < 90 || p.y > VH - 60) { if (ftkBtn) ftkBtn.style.display = 'none'; return; }
-  const R = ftkRoom(), up = p.y - CHAR_H * TWs() * 1.25 - 52; let y = p.y + 16; if (y + 52 > R.y) y = Math.min(up, R.y - 52); y = Math.max(100, y); const side = R.r && y + 44 > R.r.y0 - 6 && y < R.r.y1 + 6, x = Math.max(76, Math.min((side ? R.r.x : VW) - 76, p.x));   /* under the truck; over it when it stands low on the screen */
+  const R = ftkRoom(), up = p.y - CHAR_H * TWs() * 1.25 - 52; let y = p.y + 16; if (y + 52 > R.y) y = Math.min(up, R.y - 52); y = Math.max(100, y); for (const q of R.top.sort((a, c) => a.y - c.y)) if (y < q.y + 6 && Math.max(76, Math.min(VW - 76, p.x)) + 74 > q.x0 && Math.max(76, Math.min(VW - 76, p.x)) - 74 < q.x1) y = q.y + 6; const side = R.r && y + 44 > R.r.y0 - 6 && y < R.r.y1 + 6, x = Math.max(76, Math.min((side ? R.r.x : VW) - 76, p.x));   /* under the truck; over it when it stands low on the screen */
   if (!ftkBtn) { ftkBtn = document.createElement('button'); ftkBtn.id = 'ftkStop'; ftkBtn.textContent = 'Stop the truck'; ftkBtn.onclick = (e) => { e.stopPropagation(); ftkSend(); }; worldEl.appendChild(ftkBtn); }
   ftkBtn.style.display = ''; ftkBtn.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translateX(-50%)`; }
 const ftkTap = (px, py) => { if (!ftkLive()) return false; const T = S.ftk, p = project(T.w.x, T.w.y); return Math.hypot(px - p.x, py - (p.y - CHAR_H * TWs() * .35)) < Math.max(30, .7 * TWs()); };
@@ -15287,7 +15289,8 @@ const EX_DEFS = { pipebomb: { name: 'Pipe Bomb', icon: '💣', dmg: 60, r: 1.6, 
 const exCap = () => 3 + storeTiers();
 function exAdd(id, n) { S.ex = S.ex || {}; const room = Math.max(0, exCap() - (S.ex[id] || 0)), g = Math.min(n, room); S.ex[id] = (S.ex[id] || 0) + g; return g; }
 function boom(at, dmg, r, burn) {   /* an explosion: hurts every zombie and raider in reach */
-  let n = 0; for (const z of S.z) { if (z.hp <= 0 || z.zoo) continue; const d = dist(z.w, at); if (d > r) continue; const big = z.type === 'boss' || z.type === 'alpha', k = Math.round(dmg * (d < r * .5 ? 1 : .6) * (big ? .5 : 1)); if (big) z.stunT = tick + 120; z.hp -= k; z.hitT = 12;   /* 3D.110 as approved: bosses take half and are stunned 2 s */ if (burn) z.burnT = 180; n++; zNum(z, null, k, '', '#ffb060', 50); if (z.hp <= 0) { S.kills++; if (z.human) raiderDown(z); } }
+  let n = 0; for (const z of S.z) { if (z.hp <= 0 || z.zoo || z.ab) continue; const d = dist(z.w, at); if (d > r) continue; const big = z.type === 'boss' || z.type === 'alpha', k = Math.round(dmg * (d < r * .5 ? 1 : .6) * (big ? .5 : 1)); if (big) z.stunT = tick + 120; z.hp -= k; z.hitT = 12;   /* 3D.110 as approved: bosses take half and are stunned 2 s */ if (burn) z.burnT = 180; n++; zNum(z, null, k, '', '#ffb060', 50); if (z.hp <= 0) { S.kills++; if (z.human) raiderDown(z); } }
+  if (ftkLive() && dist(S.ftk.w, at) <= r) { const T = S.ftk, k = Math.round(dmg); T.hp -= k; T.hitT = 12; n++; zNum(T, null, k, '', '#ffb060', 50); }   /* the raiders' truck; those sitting in it are safe while it holds */
   (window.ZH_BOOMS ||= []).push({ x: at.x, y: at.y, r, burn: !!burn, t: performance.now() }); SFX('hit'); return n;
 }
 function exTick() {   /* every half second: should a fighter throw something? */

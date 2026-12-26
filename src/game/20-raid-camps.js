@@ -93,7 +93,7 @@ function campTurn(H, G, dir) { if (!dir) return; G.turn = dir; const side = dir 
   for (const b of H.blds) { rect(b, 'bw', 'bh'); if (side) b.rot = 1; b.w = shWorld(b.x + b.bw / 2 - .5, b.y + b.bh / 2 - .5); }
   const F = {}; for (const f of Object.values(H.fence)) { tile(f); if (f.d) f.d = f.d.map(dirOf); if (f.n) f.n = dirOf(f.n); f.w = shWorld(f.x, f.y); F[f.x + ',' + f.y] = f; } H.fence = F;
   for (const p of H.props) { tile(p); if (side) p.r = (5 - p.r) % 4; }
-  for (const d of H.deco) { tile(d); if (side) d.r = (5 - (d.r || 0)) % 4; } for (const q of H.gnd) rect(q, 'w', 'h'); for (const z of H.zones) rect(z, 'w', 'h');
+  for (const d of H.deco) { tile(d); if (side) d.r = (5 - (d.r || 0)) % 4; if (d.k === 'ck_truck') { const v = dirOf([Math.cos(d.yaw), -Math.sin(d.yaw)]); d.yaw = Math.atan2(-v[1], v[0]); } } for (const q of H.gnd) rect(q, 'w', 'h'); for (const z of H.zones) rect(z, 'w', 'h');
   for (const t of H.towers) tile(t); for (const l of H.lights || []) { [l.x, l.y] = campAt(G, l.x - .5, l.y - .5); l.x += .5; l.y += .5; }
   for (const u of [...H.units, ...H.zs]) { u.w = campFrom(G, u.w); if (u.home) u.home = campFrom(G, u.home); }
   { const [ax, ay] = campAt(G, G.x0, G.y0), [bx, by] = campAt(G, G.x1, G.y1); H.box = [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)]; }
