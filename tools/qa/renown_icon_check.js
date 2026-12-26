@@ -12,7 +12,7 @@ const Q = require('./lib');
     const tag = `${w}x${h}`; console.log(tag, JSON.stringify(r));
     if (r.none) { bad.push(tag + ': no star in the Renown chip'); await p.close(); continue; }
     if (!r.svg) bad.push(tag + ': the star is not drawn as an icon'); if (r.sr.w < 12 || r.sr.h < 12) bad.push(tag + ': the star is drawn too small');
-    if (!r.left) bad.push(tag + ': the star is not left of the level Renown');
+    if (!r.left) bad.push(tag + ': the star is not left of the level');
     if (r.gr.l < 0 || r.gr.r > r.vw || r.gr.t < 0 || r.gr.b > r.vh) bad.push(tag + ': the Renown chip runs off the screen');
     if (r.sr.l < r.gr.l - 1 || r.sr.r > r.gr.r + 1) bad.push(tag + ': the star sticks out of the chip');
     if (r.hits.length) bad.push(tag + ': the chip overlaps ' + r.hits.join(', ')); if (!r.onChip) bad.push(tag + ': a tap on the star does not reach the chip');
