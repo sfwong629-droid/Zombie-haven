@@ -7,8 +7,9 @@ const Q = require('./sh_lib');
     const text = () => p.evaluate(() => document.getElementById('eventModal').textContent);
     const line = await p.evaluate(() => { const S = ZH.S; for (const q of S.sv) q.max = q.hp = 300; S.shMem = S.shMem || {}; S.shMem.clinic = { doors: [[1, 0, 0]], dead: ['a', 'b'], left: 31 }; const l = ZH.shCardLine('clinic'); ZH.startStronghold('clinic', S.sv.slice(0, 3).map((q) => q.id), { auto: false }); return l; });
     ok(/new rooms/.test(line) && !/31 still/.test(line), `${w}x${h}: the trip card says the rooms are new, not the old count`);
-    await p.waitForTimeout(4000); ok(/has changed/.test(await text()), `${w}x${h}: a card says the Clinic has changed`); ok(await press(), `${w}x${h}: its button works with a real tap`);
-    ok(/Shut for now/.test(await p.evaluate(() => document.getElementById('say').textContent)), `${w}x${h}: then the line about the theatre`);
+    const till = (id, re) => p.waitForFunction(([i, r]) => new RegExp(r).test(document.getElementById(i).textContent), [id, re], { timeout: 25000 }).catch(() => 0);   /* the first drawing of a big place takes a while on a busy computer */
+    await till('eventModal', 'has changed'); ok(/has changed/.test(await text()), `${w}x${h}: a card says the Clinic has changed`); ok(await press(), `${w}x${h}: its button works with a real tap`);
+    await till('say', 'Shut for now'); ok(/Shut for now/.test(await p.evaluate(() => document.getElementById('say').textContent)), `${w}x${h}: then the line about the theatre`);
     await p.evaluate(() => ZH.showEventPopup({ title: 'Test', text: 'Test', buttons: [{ label: 'Got it' }] })); await p.waitForTimeout(500); ok(await press(), `${w}x${h}: any other card during a visit can be pressed too`);
     ok(await p.evaluate(() => { const e = document.getElementById('shPanel'); return !!e && getComputedStyle(e).display !== 'none' && getComputedStyle(document.getElementById('shTap')).pointerEvents !== 'none'; }), `${w}x${h}: afterwards the squad's bar and the taps on the map are back`);
     ok(!p.errs.length, `${w}x${h}: no page errors ${p.errs[0] || ''}`); await p.close(); }
