@@ -55,6 +55,11 @@ Their tricks were approved on 17 Nov; the move shows the trick.
 | Soldier (female) | The squad's medic | **Tend**: drags a wounded zombie back and pats it down; a short shove as attack. No gun. Previews `zmove_soldier.py tend`, `shove`, 7 Dec; approved 8 Dec |
 | Delivery Driver | A Route 9 driver still on his round (`09-STORY.md`) | **Ram**: runs the trolley into the target |
 
+## Built 25 Dec 2026 (owner, 24 Dec: "Build all six")
+Now in the game: the Runner's tackle, the Burnt's rush, the Brute's hammer, the Alpha's backhand, the Butcher's chop, the Riot zombie's charge, the Dog's lunge, the Crawler's grab, the Spitter's spit, the Thrower's pitch, the Sporehead's claws, the Screamer's scream, the Lasher's swipe, the Mutant's double smash and the Gatling Boss's gun club. Each is timed so that the blow lands with the damage (`ATK_OWN`, js/render3d.js) and is played to its end.
+With them, for everyone: a jolt when hit, four more ways to fall (`tools/art/b3d/moves24.py`), crowds out of step with a second, dragging walk, softer changes of move, and jobs with moves of their own. `tools/qa/motion_check.js` checks it.
+Still to come: the Gatling Boss's braced fire at long range (it needs a game rule), the Rot Bomb's hurried waddle, and the extra moves (W239).
+
 ## Order (owner, 21 Nov, W196: "keep the order")
 One zombie per build, each shown as a sheet first. The zombies seen most come first.
 
