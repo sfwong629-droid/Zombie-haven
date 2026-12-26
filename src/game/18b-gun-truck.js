@@ -199,5 +199,5 @@ function gtDraw() {   /* every drawn frame, over the 3D town */
       if (b.dataset.g === 'back') { trkBack(); return; } if (was === 'crew') { trkGo(); return; }
       GT.pause = false; if (was === 'pause' && b.dataset.g === 'go') { GT.card = null; return; } if (was !== 'start') { const m = GT.moto ? mtStart() : gtStart(); if (m !== 'Truck') return; } GT.ph = 'drive'; GT.card = null; }; }); } }
 }
-function gtWait() { if (townIn && worldOK && !titleOn) { gtArm = false; if (testTown()) (window.ZH_MOTO ? mtStart : gtStart)(); } }
+function gtWait() { if (townIn && worldOK && !titleOn) { gtArm = false; if (window.ZH_MOTO) gtArm = mtStart() !== 'Truck';   /* the page has nothing else to show: try again */ else if (testTown()) gtStart(); } }
 

@@ -14,6 +14,15 @@ const MTW = [{ n: 16, side: 'e', kinds: ['walker', 'walker', 'walker', 'walker',
 const MT_TRAPS = ['spikes 25 35', 'wire 27 35', 'spikes 28 35', 'trench 30 35', 'spikes 32 35', 'trench 26 36', 'spikes 27 36', 'log 29 36', 'trench 31 36', 'spikes 33 36', 'spikes 25 37', 'trench 27 37', 'spikes 30 37', 'trench 32 37', 'mine 28 38', 'spikes 26 38', 'mine 31 38'], MT_POST = [[28.5, 33.35], [31.35, 24.6]], MT_GUN = ['crossbow', 'pistol'], MT_GAP = [32, 28];
 const mtLed = () => S.z.filter((z) => z.on && z.hp > 0);
 const mtClear = (x, y) => { const B = GT.box; return (x > 23 && x < 34 && y > 33 && y < 40) || (x >= B.x0 - 2 && x <= B.x1 + 1 && y >= B.y0 - 2 && y <= B.y1 + 1); };   /* no trees over the traps, nor beside the fence, where the bike would catch on them */
+/* the page starts in the test town itself: no title and no second load of the page. Without the town there is no test, so it asks for it again and never goes on to the normal game */
+async function mtTown() {
+  const el = $('loading'), say0 = el.textContent;
+  for (let n = 1; ; n++) {
+    try { if ((await ttPut(12, await ttIndex())).ok) break; } catch (e) { /* no connection: again below */ }
+    if (n % 3) { await new Promise((go) => setTimeout(go, 1000)); continue; }
+    el.textContent = 'Couldn’t load. Tap to try again.'; await new Promise((go) => el.addEventListener('click', go, { once: true })); el.textContent = say0;
+  }
+}
 function mtStart() {
   if (GT && GT.moto) mtBack(); const m = gtStart(); if (m !== 'Truck') return m; const B = GT.box, who = GT.crew[0], guard = GT.crew.slice(1, 3);
   for (const s of GT.crew) { delete s.gtRide; if (s !== who) { s.mode = 'away'; s.moving = false; } }
