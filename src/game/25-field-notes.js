@@ -307,7 +307,7 @@ function bStatus(b) {
   if (isDaily(b)) return { c: 'var(--good)', t: 'Full output: ' + checkNote(b) };
   return { c: 'var(--good)', t: 'Open' };
 }
-function nextTier(b) { const d = DEFS[b.type]; return Object.entries(DEFS).filter(([, n]) => n.fam === d.fam && (n.tier || 1) > (d.tier || 1)).sort((a, z) => (a[1].tier || 1) - (z[1].tier || 1))[0] || null; }
+function nextTier(b) { const d = DEFS[b.type]; if (!d.fam) return null; return Object.entries(DEFS).filter(([, n]) => n.fam === d.fam && (n.tier || 1) > (d.tier || 1)).sort((a, z) => (a[1].tier || 1) - (z[1].tier || 1))[0] || null; }
 let bTab = 'overview', bTabRef = null;
 /* 3D.377 (W249, W270): a placed building's Details, Research and Craft tabs in the phone look: grouped rows, one line each, the price on a button
    (lime when it can be paid), what a thing does on a tap, the descriptions and tips behind How it works. Same data-res / data-craft as the old tabs. */

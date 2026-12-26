@@ -9607,13 +9607,13 @@ let kindOf = null;   /* a Tent, a Cabin and a Stone House are one kind */
 function bldKind(t) { if (!kindOf) { kindOf = {}; const from = {}; for (const [k, d] of Object.entries(DEFS)) if (d.next) from[d.next] = k; from.fuelburn = 'fuelstill'; for (const k in DEFS) { let r = k; while (from[r]) r = from[r]; kindOf[k] = r; } } return kindOf[t]; }
 const kindSkip = (t) => !DEFS[t] || t === 'pole' || t === 'bonfire';
 const kindsN = () => new Set(world.buildings.filter((b) => !kindSkip(b.type)).map((b) => bldKind(b.type))).size;   /* a wreck counts: it is still there, waiting for repair */
-const kindsLeft = () => { const h = new Set(world.buildings.map((b) => bldKind(b.type))); return Object.entries(DEFS).filter(([k, d]) => !kindSkip(k) && (!d.hidden || k === 'hq') && !h.has(bldKind(k)) && (d.tier || 1) <= hqTier() && (d.lvl || 1) <= (S.lvl || 1) && (bldKind(k) === k || k === 'fuelburn')).map(([, d]) => d.name); };
+const kindsLeft = () => { const h = new Set(world.buildings.map((b) => bldKind(b.type))); return Object.entries(DEFS).filter(([k, d]) => !kindSkip(k) && (!d.hidden || k === 'hq') && !h.has(bldKind(k)) && (d.tier || 1) <= hqTier() && (d.lvl || 1) <= (S.lvl || 1) && (bldKind(k) === k || k === 'fuelburn' || k === 'garage2')).map(([, d]) => d.name); };
 const kindsHint = () => { const L = kindsLeft(), n = DEFS['hq' + (hqTier() + 1)], h = n && (n.rank || 1) <= (S.rank || 1) ? n : null; return L[0] ? ` · next: ${L[0]}${L.length < 3 && h ? ', or the ' + h.name : ''}` : h ? ` · next: the ${h.name}` : ''; };   /* few kinds left: a bigger Camp opens more */
 const dcN = (k) => (S.dc && S.dc[k]) || 0;
 const lqSince = (k) => dcN(k) - (((lqNow() || {}).base || {})[k] || 0);
 function deed(k, n = 1) { S.dc = S.dc || {}; S.dc[k] = (S.dc[k] || 0) + n; lqDue = true; }   /* something that can count for a deed was done; the next lqTick looks */
 let lqDue = false;
-const fenceUp = () => allWalls().filter((w) => !w.broken).length, stands = (k) => world.buildings.some((b) => b.type === k && !b.burnt);
+const fenceUp = () => allWalls().filter((w) => !w.broken).length, stands = (k) => world.buildings.some((b) => isT(b, k) && !b.burnt);
 const facN = (f) => Object.values(S.fac || {}).filter((F) => F && f(F)).length;
 const nextBossText = () => { const d = (S.nextBoss || 0) - S.day; return S.bossOn != null || S.vanguard ? 'It is on now' : d <= 0 ? 'Next boss: tonight' : d === 1 ? 'Next boss: tomorrow' : `Next boss: in ${d} days`; };
 const evCost = (k) => Object.entries(TOWN_EVENTS[k].cost).map(([r, v]) => `${v} ${r === 'mat' ? 'scrap' : r}`).join(', ');
@@ -9641,11 +9641,11 @@ const DEEDS = () => ({
   4: [cnt('research', 'Finish a research project', 'At the Workbench or Workshop'), dTrip('lumberyard', 'Search the Lumber Yard'), dEvent('sports'), cnt('craft', 'Make an item or a tool', 'At the Workbench or Workshop'), fight(dBoss('Stand through a boss night', '', 'boss'))],
   5: [own(`Build the ${DEFS.hq2.name}`, `Upgrade the ${DEFS.hq.name}`, () => (hqTier() >= 2 ? 1 : 0)), dEvent('feast'), cnt('spec', 'Train a Specialist', 'Someone at level 5 in their job', 1, 'people'), dTrip('houses', 'Search the Houses'), fight(dDay('', 'dh'))],
   6: [cnt('trip:medium', 'Finish a medium-risk trip', 'High risk counts too', 1, 'explore'), dTrain(6), dStore(50), cnt('trade', 'Make a deal with the trader', 'They stay until 19:00'), dEvent('market'), fight(dBoss('A boss night, nobody lost', '', 'bossLost0'))],
-  7: [dTrip('mall', 'Search the Shopping Mall'), { t: 'Armour for every fighter', s: 'Two fighters or more', go: 'people', n: () => Math.max(2, fightersNow().length), have: () => fightersNow().filter((q) => q.eq && q.eq.armor).length }, dBuild('garage'), dMade(150), dTrip('pharmacy', 'Search the Pharmacy'), fight(dDay(', nobody down', 'dhDown0'))],
+  7: [dTrip('mall', 'Search the Shopping Mall'), { t: 'Armour for every fighter', s: 'Two fighters or more', go: 'people', n: () => Math.max(2, fightersNow().length), have: () => fightersNow().filter((q) => q.eq && q.eq.armor).length }, dBuild('garage', 'Build a Garage'), dMade(150), dTrip('pharmacy', 'Search the Pharmacy'), fight(dDay(', nobody down', 'dhDown0'))],
   8: [own(`Build the ${DEFS.hq3.name}`, `Upgrade the ${DEFS.hq2.name}`, () => (hqTier() >= 3 ? 1 : 0)), cnt('research', 'Finish 2 research projects', 'At the Workshop', 2), dTrip('military', 'Search the Checkpoint'), dEvent('caravan'), cnt('craft', 'Make 3 items or tools', 'At the Workshop', 3), fight(dBoss('Stand through a boss night', '', 'boss'))],
   9: [dEvent('festival', '12 people, mood 60'), dBuild('generator'), dTrip('lumberyard', 'Search the Lumber Yard'), dTrip('gasstation', 'Search the Gas Station'), cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), fight(cnt('sh', 'Win a stronghold', 'From Explore', 1, 'explore'))],
   10: [own('Arm 6 people', 'A weapon and armour each', () => S.sv.filter((q) => q.eq && q.eq.weapon && q.eq.armor).length, 6, 'people'), cnt('trip:highAll', 'A high-risk trip, all home', 'Everyone comes back', 1, 'explore'), dTrain(10), cnt('gB', 'Get a B in the Haven Review', 'Once a week'), own('Train a Hybrid', 'Level 10 in two jobs', () => Math.max(dcN('hyb'), hybsUsed()), 1, 'people'), fight(own('Clear Blackgate Prison', 'From Explore', () => ((S.shCleared || {}).prison ? 1 : 0), 1, 'explore'))],
-  11: [dBuild('hospital'), own('Restore a vehicle', 'Found on trips. Needs a Garage', () => ['pickup', 'van'].filter((k) => { const v = vehOf(k); return v && !v.waiting && !(v.restoring > 0); }).length, 1, 'explore'), dTrip('quarrysite', 'Search the Old Quarry'), dEvent('bonfire'), cnt('trade', 'Trade on 2 visits', 'Any deal with the trader', 2), fight(dBoss('A boss night, the walls hold', '', 'bossWall0'))],
+  11: [dBuild('hospital'), own('Restore a vehicle', 'Found on trips. Needs a Garage', () => ['car', 'pickup', 'van'].filter((k) => { const v = vehOf(k); return v && !v.waiting && !(v.restoring > 0); }).length, 1, 'explore'), dTrip('quarrysite', 'Search the Old Quarry'), dEvent('bonfire'), cnt('trade', 'Trade on 2 visits', 'Any deal with the trader', 2), fight(dBoss('A boss night, the walls hold', '', 'bossWall0'))],
   12: [own('Power 3 buildings', 'All running at once', powerN, 3, 'build'), cnt('master', 'Master a job', 'Level 10 and all the practice', 1, 'people'), dEvent('sports'), dTrip('warehouse', 'Search the Warehouse District'), cnt('craft', 'Make 4 items or tools', 'At the Workshop', 4), fight(own('Beat a faction leader', 'In their camp or at your gate', beatenN, 1, 'explore'))],
   13: [cnt('spec', 'Train 2 Specialists', 'At level 5 in their job', 2, 'people'), dBuild('ammofactory', 'Build an Ammo Factory'), cnt('ev', 'Hold 3 events', 'One a day', 3, 'events'), dTrip('pharmacy', 'Search the Pharmacy'), fight(dDay('', 'dh')), fight(dNem())],
   14: [cnt('trip:medium', 'Finish 3 hard trips', 'Medium or high risk', 3, 'explore'), dBuild('greenhouse'), cnt('gA', 'Get an A in the Haven Review', 'Once a week'), dMade(300), fight(dBoss('A boss night, nobody down', '', 'bossDown0'))],
@@ -10589,6 +10589,7 @@ function applySave(raw, legacy, prev, whole) {   /* whole: not if a child, a bui
     S.z = Array.isArray(d.zs) ? zLoad(d.zs) : []; S.dig = []; S.requests = []; setMap(S.map); S.sv.forEach(relinkSurvivor); kidsRename();   /* a town saved before the babies' names were fixed: anyone called "Kid 3" gets a real name on load */ if (S.ammo === undefined) S.ammo = 24; S.terr = S.terr || 0; if (!S.lvl) S.lvl = 1 + 3 * Math.max(0, (S.rank || 1) - 1); S.banners = S.banners || []; S.terr = Math.max(S.terr, terrOfLvl(S.lvl)); Wd.setTerritory(S.terr); edgesSwitch();   /* 3D.351 */   /* 3D.104 old saves: each old star = 3 levels */ S.inv = S.inv || {}; for (const w of (S.spare || [])) { const id = Object.keys(ITEMS).find((k) => ITEMS[k].name === (w && w[0])); if (id && id !== 'pipe') stashAdd(id); } S.spare = []; if (S.nextRaid === undefined) S.nextRaid = S.day + 1.6; if (S.nextBoss === undefined) S.nextBoss = Math.max(3, Math.ceil(S.day / 3) * 3); S.pets = S.pets || []; S.posts = (S.posts || []).filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)); S.log = S.log || []; S.kids = S.kids || []; if (S.nextTrader === undefined) S.nextTrader = S.day + 1; if (S.trader) { S.trader.path = null; S.trader.ex = S.trader.ex || [0, 0, 0, 0]; } if (S.trip) S.trip.members.forEach((m) => { if (!TRAITS[m.trait]) m.trait = rollTrait(m); });
     for (const b of world.buildings) { if (b._staffId) { const q = S.sv.find((x) => x.id === b._staffId); if (q) { b.staff = q; q.post = b; } } delete b._staffId; }
     for (const q of S.sv) if (q.careB) { const [x, y] = q.careB, b = world.buildings.find((o) => o.x === x && o.y === y); if (b && q.mode === 'hospital') q.careAt = b; delete q.careB; }
+    vehLoad();
     if ((S.owed || []).length) setTimeout(owedLoad, 1500); if ((S.obit || []).length) setTimeout(obitLoad, 1500); setTimeout(endingLoad, 1600);
     if (!(d.buildings || []).some((b) => b.res)) fillBeds(null);   /* overnight bug hunt, 20 Dec: a save from before residents were kept (every save up to 3D.585, the test towns) has empty Tents; filled at once, not at the next hour, or everyone who goes to bed before then sleeps rough all night */
     genRun = S.power ? gens().filter((g) => g.gOn !== 0) : [];   /* only the Generators that had fuel this hour run (and smoke) after a load; an older save doesn't say, so all of them do */
@@ -10803,7 +10804,7 @@ function expAutoSquad(size = 3) {   // a balanced squad of healthy, fed, idle pe
 const expPlain = (s) => { const o = {}; for (const k in s) if (!SKIP.has(k)) o[k] = s[k]; return o; };
 function expSafety(ms) { return ms.reduce((a, s) => a + 1 + .08 * (s.l || 1) + .05 * (professions[s.job]?.combat || 0) + .03 * weaponOf(s).atk / 10 + .02 * (((itemOf(s, 'armor') || {}).def) || 0) + (s.pet && s.pet.kind === 'dog' ? .03 : 0) + (hasSpec(s, 'ranger') ? .1 : 0), 0) / (ms.length || 1) + (townHyb('pathfinder') ? .08 : 0) + (townHyb('tracker') ? .08 : 0); }   /* 3D.104 a dog scouts ahead */
 const expTraitLoot = (ms) => (1 + .15 * ms.filter((m) => hasT(m, 'scrounger')).length) * (ms.length <= 2 ? 1 + .25 * ms.filter((m) => hasT(m, 'loner')).length : 1);   /* V2.43 */
-const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members))) * (t.short ? 1.5 : 1) * vehSafe(t);   /* 3D.109 the Armored Van */
+const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members))) * (t.short ? 1.5 : 1) * vehSafe(t);   /* 3D.109 the Armored Truck */
 /* 3D.169 play-test (Explorer: "show trip cost and real odds before sending"). The same numbers the trip rolls, for the whole trip */
 /* 25 Dec (new-player playtest: one tap on the bright Send squad lost Ben for good on day 2; the odds stood in small grey print): a trip that may kill somebody, or that
    takes the town's last water or food, asks once more on the button itself. The same numbers as the Trip check below. */
@@ -11473,16 +11474,16 @@ function showEnding(o = {}) {
 }
 function endingLoad() { if (S.won && S.won.scr && !S.won.seen) showEnding(); }   /* scr: won with this screen; a town that won before it existed is not stopped by it */
 /* ---- 3D.109 Vehicles (owner 11 Nov: "Do all three"). From the Explosives and Vehicles study: the Hand Cart is built from the
-   start; the Pickup Truck and the Armored Van are found as wrecks on trips, towed home and restored in a Garage (one motor
-   vehicle per Garage). A trip can take one vehicle: it costs fuel, wears it, and a worn one can break down on the road (the
+   start; the Old Car, the Pickup Truck and the Armored Truck are found as wrecks on trips, towed home and restored in a Garage (26 Dec: three
+   bays; one vehicle in each old Small Garage). A trip can take one vehicle: it costs fuel, wears it, and a worn one can break down on the road (the
    squad walks home). A Mechanic repairs them. Loot bonuses stay small (+20% at most) so vehicles don't rush the late game. ---- */
 const VEH = {
-  cart:   { name: 'Hand Cart',    icon: '🛒', fuel: 0, loot: 1.1, speed: 1,   seats: 0, safe: 1,   wear: 6,  build: { wood: 6, mat: 2 }, desc: 'No fuel; +10% loot. Runs on complaints.' },
-  car:    { name: 'Old Car',      icon: '🚗', fuel: 1, loot: 1.1, speed: .75, seats: 0, safe: 1,   wear: 14, restore: { mat: 6, fuel: 1 }, days: 2, desc: '1 fuel a trip: trips 25% shorter, +10% loot.' },
-  pickup: { name: 'Pickup Truck', icon: '🛻', fuel: 2, loot: 1.2, speed: .6,  seats: 1, safe: .85, wear: 12, restore: { mat: 12, fuel: 2 }, days: 3, desc: '2 fuel a trip: trips 40% shorter, one more seat, +20% loot. Drives out at a horde once a night. Still smells of somebody\'s dog.' },
-  van:    { name: 'Armored Van',  icon: '🚐', fuel: 4, loot: 1.2, speed: .75, seats: 1, safe: .5,  wear: 10, restore: { mat: 20, stone: 6, fuel: 3 }, days: 4, desc: '4 fuel a trip: half the injuries, one more seat, +20% loot. The family car of the apocalypse.' },
+  cart:   { name: 'Hand Cart',    icon: '🛒', fuel: 0, loot: 1.1, speed: 1,   seats: 0, safe: 1,   wear: 6,  fix: 2, build: { wood: 6, mat: 2 }, desc: 'No fuel; +10% loot. Runs on complaints.' },
+  car:    { name: 'Old Car',      icon: '🚗', fuel: 1, loot: 1.1, speed: .75, seats: 0, safe: 1,   wear: 14, fix: 4, restore: { mat: 6, fuel: 1 }, days: 2, desc: '1 fuel a trip: trips 25% shorter, +10% loot.' },
+  pickup: { name: 'Pickup Truck', icon: '🛻', fuel: 2, loot: 1.2, speed: .6,  seats: 1, safe: .85, wear: 12, fix: 6, restore: { mat: 12, fuel: 2 }, days: 3, desc: '2 fuel a trip: trips 40% shorter, one more seat, +20% loot. Drives out at a horde once a night. Still smells of somebody\'s dog.' },
+  van:    { name: 'Armored Truck', icon: '🚚', fuel: 4, loot: 1.2, speed: .6, seats: 1, safe: .5,  wear: 10, fix: 10, restore: { mat: 20, stone: 6, fuel: 3 }, days: 4, desc: '4 fuel a trip: trips 40% shorter, half the injuries, one more seat, +20% loot. The family car of the apocalypse.' },
 };
-const VEH_FIND = { pickup: ['gasstation', 'warehouse', 'houses', 'mall', 'military'], van: ['military', 'mall', 'warehouse'] };
+const VEH_FIND = { van: { lvl: 10, at: ['military', 'mall'], ch: .2 }, pickup: { lvl: 7, at: ['gasstation', 'mall'], ch: .22 }, car: { lvl: 4, at: ['houses', 'gasstation'], ch: .3 } };   /* a better one every few levels; the fourth trip to one of its places has it for sure */
 const vehOf = (k) => (S.veh || {})[k];
 const vehReady = (k) => { const v = vehOf(k); return !!(v && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
 const vehWhyNot = (k) => { const v = vehOf(k); if (!v) return 'Not found yet'; if (v.waiting) return 'Waiting at the gate: needs a free Garage' + (v.need ? ' and ' + v.need : ''); if (v.restoring > 0) return `Being restored: ${v.restoring} day${v.restoring > 1 ? 's' : ''} left`; if (v.broken) return 'Broken down: needs a repair'; if ((S.fuel || 0) < VEH[k].fuel) return `Needs ${VEH[k].fuel} fuel`; return ''; };
@@ -11492,7 +11493,7 @@ const expMax = () => ((EXP_DEFS[expSel.dest] || {}).stronghold) ? shCap(!!EXP_DE
 const vehLoot = (t) => (t.veh && !t.vehBroke ? VEH[t.veh].loot : 1);
 const vehSafe = (t) => (t.veh && !t.vehBroke ? VEH[t.veh].safe : 1);
 function vehBuildCart() { if (vehOf('cart')) return false; const c = VEH.cart.build; if ((S.wood || 0) < c.wood || S.mat < c.mat) { say(`A Hand Cart needs ${c.wood} wood and ${c.mat} scrap.`); return false; } S.wood -= c.wood; S.mat -= c.mat; S.veh = S.veh || {}; S.veh.cart = { wear: 0 }; say('🛒 The Hand Cart is ready for trips.', true); ui(); return true; }
-function vehRepair(k) { const v = vehOf(k); if (!v || !v.broken) return false; const cost = k === 'cart' ? 2 : k === 'pickup' ? 6 : 10; if (!S.sv.some((q) => q.job === 'Mechanic' && q.hp > 0) && k !== 'cart') { say('Repairs need a Mechanic in the Haven.'); return false; } if (S.mat < cost) { say(`The repair needs ${cost} scrap.`); return false; } S.mat -= cost; v.broken = false; v.wear = 20; if (k === 'pickup' && GT && GT.ph === 'wreck') { GT = null; S.nodeVer = (S.nodeVer || 0) + 1; } say(`🔧 The ${VEH[k].name} is running again.`, true); ui(); return true; }
+function vehRepair(k) { const v = vehOf(k); if (!v || !v.broken) return false; const cost = VEH[k].fix; if (!S.sv.some((q) => q.job === 'Mechanic' && q.hp > 0) && k !== 'cart') { say('Repairs need a Mechanic in the Haven.'); return false; } if (S.mat < cost) { say(`The repair needs ${cost} scrap.`); return false; } S.mat -= cost; v.broken = false; v.wear = 20; if (k === 'pickup' && GT && GT.ph === 'wreck') { GT = null; S.nodeVer = (S.nodeVer || 0) + 1; } say(`🔧 The ${VEH[k].name} is running again.`, true); ui(); return true; }
 function vehDepart(t, k) {   /* called when a trip leaves */
   if (!k || !VEH[k] || !vehReady(k) || (EXP_DEFS[t.dest] || {}).stronghold) return; t.veh = k; S.fuel -= VEH[k].fuel; t.dur = Math.round(t.dur * VEH[k].speed);
   t.log.push(`They took the ${VEH[k].name}.`); if (k !== 'cart' && vehDrive(k, false, null, t.members.map((m) => m.id))) vehSeats2();
@@ -11502,13 +11503,13 @@ function vehStage(t) {   /* each stage a worn vehicle may break down */
   if (rnd() < ch) { t.vehBroke = true; v.broken = true; t.dur = Math.round(t.dur / VEH[t.veh].speed); t.log.push(`Stage ${t.stage}: the ${VEH[t.veh].name} broke down. The squad leaves it and walks; someone will tow it home.`); }
 }
 function vehFind(t) {   /* last stage of a trip: a wreck that might run again */
-  if (t.found) return; if (!vehOf('pickup') && (S.lvl || 1) >= 7 && ['gasstation', 'mall'].includes(t.dest) && (S.vehTry = (S.vehTry || 0) + 1) > 3) { t.found = 'pickup'; delete S.vehTry; t.log.push('They found a Pickup Truck that might run again, and towed it home.'); return; }   /* 26 Dec: from level 7 the fourth trip to one of these two has it, if luck did not */
-  for (const k of ['van', 'pickup']) { if (vehOf(k) || !(VEH_FIND[k] || []).includes(t.dest)) continue; const ch = k === 'pickup' ? ((S.lvl || 1) >= 3 ? .22 : 0) : ((S.lvl || 1) >= 6 ? (t.dest === 'military' ? .3 : .12) : 0);
-    if (rnd() < ch) { t.found = k; t.log.push(`They found a ${VEH[k].name} that might run again, and towed it home.`); return; } }
+  if (t.found) return; const L = S.lvl || 1, old = S.vehTry, T = S.vehTry = typeof old === 'number' ? { pickup: old } : old || {};   /* up to 3D.702 a number, for the pickup alone */
+  for (const [k, f] of Object.entries(VEH_FIND)) { if (vehOf(k) || L < f.lvl || !f.at.includes(t.dest)) continue; T[k] = (T[k] || 0) + 1;
+    if (T[k] > 3 || rnd() < f.ch) { t.found = k; delete T[k]; t.log.push(`They found ${/^[AEIOU]/.test(VEH[k].name) ? 'an' : 'a'} ${VEH[k].name} that might run again, and towed it home.`); return; } }
 }
 function vehArrive(k, why) {   /* a found vehicle reaches the Haven: restored in a free Garage, or it waits at the gate */
   S.veh = S.veh || {}; S.veh[k] = { wear: 30, waiting: true }; vehStartRestore(k); const v = S.veh[k];
-  note('important', `${VEH[k].icon} ${why}: a ${VEH[k].name}! ` + (v.waiting ? `It waits at the gate until there is a free Garage${v.need ? ' and ' + v.need : ''}.` : `A Garage is restoring it (${v.restoring} days).`), { icon: VEH[k].icon });
+  note('important', `${VEH[k].icon} ${why}: ${/^[AEIOU]/.test(VEH[k].name) ? 'an' : 'a'} ${VEH[k].name}! ` + (v.waiting ? `It waits at the gate until there is a free Garage${v.need ? ' and ' + v.need : ''}.` : `A Garage is restoring it (${v.restoring} days).`), { icon: VEH[k].icon });
 }
 function vehStartRestore(k) { const v = vehOf(k); if (!v || !v.waiting) return; if (garageRoom() <= 0) { v.need = ''; return; }
   const c = VEH[k].restore, miss = Object.entries(c).filter(([r, n]) => (r === 'mat' ? S.mat : S[r] || 0) < n); if (miss.length) { v.need = miss.map(([r, n]) => `${n} ${RES_NAME[r] || r}`).join(', '); return; }
@@ -11527,7 +11528,7 @@ const BAYS = { car: -1.5 / 2.4, pickup: -.1 / 2.4, van: 1.4 / 2.4 };   /* across
 const garages = () => world.buildings.filter((b) => (b.type === 'garage' || b.type === 'garage2') && !b.unpaid && !b.burnt);
 const vehHome = () => Object.keys(VEH).filter((k) => k !== 'cart' && vehOf(k) && !vehOf(k).waiting);
 function vehSpot(k) {   /* the bay of this vehicle: its middle, which way its nose points, and the open spot in front of it. In the old 2 x 1 Garage: one each, side on */
-  const G = garages(), big = G.find((b) => b.type === 'garage2'), b = big || G[vehHome().indexOf(k)]; if (!b) return null; const r = ((b.rot | 0) & 3) * Math.PI / 2, c = Math.cos(r), n = Math.sin(r), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const G = garages(), big = G.find((b) => b.type === 'garage2'), b = big || G[Math.max(0, vehHome().indexOf(k))]; if (!b) return null; const r = ((b.rot | 0) & 3) * Math.PI / 2, c = Math.cos(r), n = Math.sin(r), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
   const at = (x, z) => ({ x: cx + c * x + n * z, y: cy - n * x + c * z }), yaw = big ? Math.PI / 2 - r : -r, p = big ? at(BAYS[k], .06) : at(.28, 0), out = big ? 1.5 : 1.25; return { ...p, yaw, b, f: { x: p.x + Math.cos(yaw) * out, y: p.y + Math.sin(yaw) * out } }; }
 const vehFree = (p) => Wd.inMap(Math.floor(p.x), Math.floor(p.y)) && Wd.walkable(world, Math.floor(p.x), Math.floor(p.y));
 const vehOpen = (a, b) => { const ax = Math.floor(a.x), ay = Math.floor(a.y), bx = Math.floor(b.x), by = Math.floor(b.y); return (ax === bx && ay === by) || !Wd.edgeBetween(world, ax, ay, bx, by); };
@@ -11559,6 +11560,7 @@ function driveTick() { const d = S.drive; if (!d) return; if (!d.path || d.path.
 function driveEnd() { const d = S.drive; for (const q of vehCrew()) { delete q.gtRide; delete q.gtDrive; } S.drive = null; vehOut(d && VEH[d.k] ? vehSpot(d.k) : null); }
 function vehOut(s) {   /* whoever rode home climbs out beside the bay */
   S.sv.filter((q) => q.rideIn).forEach((q, i) => { delete q.rideIn; delete q.gtRide; delete q.gtDrive; delete q.gtAim; const p = s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : q.w; q.w = { ...p }; if (q.hp > 0 && q.mode === 'away') enterFree(q, 0); }); }
+function vehLoad() { if (!S.drive && !S.sv.some((q) => q.rideIn)) return; const d = S.drive; for (const q of (S.trip && S.trip.members) || []) { delete q.gtRide; delete q.gtDrive; } S.drive = null; vehOut(d && d.back && VEH[d.k] ? vehSpot(d.k) : null); }   /* a town closed in the middle of a drive opens with it done: home and out of the vehicle, or on the road */
 const vehSeen = () => {   /* for the renderer: every motor vehicle that is in town, and where */
   const D = S.drive, out = []; for (const k of vehHome()) { if (D && D.k === k) continue; if (GT && GT.real && (GT.k || 'pickup') === k) continue; const t = S.trip; if (t && t.veh === k) continue; const s = vehSpot(k); if (s) out.push({ k, x: s.x, y: s.y, yaw: s.yaw, tint: vehOf(k).restoring > 0, up: vehOf(k).restoring > 0 || vehOf(k).broken }); }
   if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v }); return out; };
@@ -11567,7 +11569,7 @@ function vehCard() {   /* the Explore screen: pick a vehicle for the trip, build
   const own = Object.keys(VEH).filter((k) => vehOf(k)); if (expSel.veh && !vehReady(expSel.veh)) expSel.veh = null;
   const btn = (k) => { const ok = vehReady(k), why = vehWhyNot(k), v = vehOf(k); return `<button class="vehB ${expSel.veh === k ? 'on' : ''}" data-veh="${k}" ${ok ? '' : 'disabled'} title="${esc(why || VEH[k].desc)}">${VEH[k].icon} ${VEH[k].name}<small>${ok ? (VEH[k].fuel ? VEH[k].fuel + ' fuel · ' : '') + 'wear ' + Math.round(v.wear || 0) + '%' : esc(why)}</small></button>`; };
   const extra = []; if (!vehOf('cart')) extra.push(`<button class="vehB" data-vbuild="cart">🛒 Build a Hand Cart<small>${VEH.cart.build.wood} wood · ${VEH.cart.build.mat} scrap</small></button>`);
-  for (const k of own) if (vehOf(k).broken) extra.push(`<button class="vehB" data-vfix="${k}">🔧 Repair the ${VEH[k].name}<small>${k === 'cart' ? 2 : k === 'pickup' ? 6 : 10} scrap${k === 'cart' ? '' : ' · needs a Mechanic'}</small></button>`);
+  for (const k of own) if (vehOf(k).broken) extra.push(`<button class="vehB" data-vfix="${k}">🔧 Repair the ${VEH[k].name}<small>${VEH[k].fix} scrap${k === 'cart' ? '' : ' · needs a Mechanic'}</small></button>`);
   return `<div class="etLine vehLine"><span class="etK">Vehicle</span><button class="vehB ${!expSel.veh ? 'on' : ''}" data-veh="">🚶 On foot</button>${own.map(btn).join('')}${extra.join('')}</div>${expSel.veh ? `<div class="sm">${esc(VEH[expSel.veh].desc)}</div>` : ''}`;
 }
 /* ---------------- 25 Dec: the truck, a small playable test (Sik Fai, on the card "Which vehicle idea do you want to play first?": "Gun truck") ----------------
@@ -11946,7 +11948,7 @@ const shHf = (s) => (s.max > 0 ? Math.max(0, Math.min(1, (s.hp || 0) / s.max)) :
 const shPower = (ms, full) => Math.round(ms.reduce((a, s) => a + (8 * (s.l || 1) + ((weaponOf(s) || {}).atk || 0)) * (full ? 1 : shHf(s)), 0));
 const shLvGrow = (lv, D) => 1 + (D && D.grow != null ? D.grow : .03) * Math.max(0, (lv || 1) - 9);   /* a place's own 'grow' overrides the 3% */   /* 19 Dec stronghold pass: enemies grow 3% a level past level 9, and the recommended power with them */
 const shRecNow = (dest) => { const D = SH_DEFS[dest]; return Math.round(D.rec * (D.raid ? 1 : shLvGrow(Math.max(1, Math.min(20, shMemLvl(dest) || S.lvl || 1)), D.recGrow != null ? { grow: D.recGrow } : D))); };   /* 20 Dec: 'recGrow' = how fast the recommended power grows a level past 9 when it differs from the enemies' own growth (a place whose map grows with the level) */
-const shCap = (raid) => Math.min(raid ? 8 : 6, 4 + (bOf('barracks').some((b) => !b.unpaid) ? 1 : 0) + ((S.lvl || 1) >= 12 ? 1 : 0) + (raid ? (vehOf('van') && !vehOf('van').broken ? 2 : vehOf('pickup') && !vehOf('pickup').broken ? 1 : vehOf('cart') ? 1 : 0) : 0));
+const shCap = (raid) => Math.min(raid ? 8 : 6, 4 + (bOf('barracks').some((b) => !b.unpaid) ? 1 : 0) + ((S.lvl || 1) >= 12 ? 1 : 0) + (raid ? (vehOf('van') && !vehOf('van').broken ? 2 : ['pickup', 'car'].some((k) => vehOf(k) && !vehOf(k).broken) || vehOf('cart') ? 1 : 0) : 0));
 /* the grid */
 var SHG = null;
 const shW = () => (S.sh && S.sh.camp ? S.sh.gw : S.sh && S.sh.plan ? S.sh.plan.W : SH_GW), shH = () => (S.sh && S.sh.camp ? S.sh.gh : S.sh && S.sh.plan ? S.sh.plan.H : SH_GH);
@@ -14603,7 +14605,7 @@ function tabStuck() {
 }
 const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The first sentence is also the toast when it is built. Numbers live in the Makes / Uses table. */
   townhall: 'Meetings, but with a roof. +3 renown a day and one more Specialist and Hybrid slot.', market: 'Capitalism survived the apocalypse. A trader comes every day.', watertower: 'A very tall drink. Pumps 30 water a day with power, a quarter without.',
-  garage: 'Smells of oil and bad decisions. Holds one vehicle and fixes up the wrecks your squads find.',
+  garage: 'Smells of oil and bad decisions. Holds one vehicle and fixes up the wrecks your squads find.', garage2: 'Smells of oil and bad decisions. Three bays: fixes up the wrecks your squads find and parks them.',
   hq: 'Home, sort of. Upgrade it to unlock better buildings and more land.', hq2: 'Now with actual walls. Unlocks Timber buildings.', hq3: 'Good luck knocking on this door. Unlocks the Stone tier.',
   tent: 'Two beds and one zipper that sticks. Upgrade to a Cabin, then a Stone House.', cabin: 'Three beds and a door that shuts. Luxury.', stonehouse: 'Four beds, zero draughts. People wake up nearly cheerful.',
   house: 'One long-time resident, one front door, no roommates.', inn: 'Four beds and a guest book nobody signs.',
@@ -14631,7 +14633,7 @@ const BDESC = {   /* 3D.134 owner: funny first, facts second, and short. The fir
   floodlight: 'Zombies hate paparazzi. With power, zombies within 5 tiles are slowed at night.', turbine: 'Free power, slightly squeaky. +2 power, day and night.', solar: 'Sunshine, finally useful. +3 power in daylight.', pole: 'A stick with a job. Carries the Generator\'s boost 5 tiles further.',
   ammofactory: 'For when one bench is not enough. With power and a daily check it makes 64 rounds a day.',
 };
-const BCAT = [['live', 'Living', ['tent', 'bonfire', 'barrel', 'farm', 'canteen', 'crates', 'bench', 'scrapyard', 'tradepost', 'kennel', 'garage', 'townhall', 'market', 'watertower', 'lumber', 'pallet', 'quarry', 'generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio', 'pump', 'greenhouse', 'coldstore']], ['care', 'Care', ['medic']],
+const BCAT = [['live', 'Living', ['tent', 'bonfire', 'barrel', 'farm', 'canteen', 'crates', 'bench', 'scrapyard', 'tradepost', 'kennel', 'garage2', 'townhall', 'market', 'watertower', 'lumber', 'pallet', 'quarry', 'generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio', 'pump', 'greenhouse', 'coldstore']], ['care', 'Care', ['medic']],
   ['train', 'Train', ['gym', 'library', 'school', 'lounge', 'range', 'track', 'sparring']], ['defend', 'Defend', ['road', 'wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']]];
 let bCat = 'live';
 function bImg(k, bw, bh) {   /* a picture of the 3D building, fitted to a box (empty until the 3D view is ready) */
@@ -14649,7 +14651,7 @@ function wallIcon(t) { if (GLASS && window.ZHIcons) return ZHIcons.svg(t === 'ga
    The Glass look keeps the tabbed grid. */
 const BFOLD = [['shelter', 'Shelter', ['hq', 'tent', 'bonfire', 'medic', 'crates', 'townhall']], ['food', 'Food & water', ['barrel', 'farm', 'canteen', 'watertower', 'pump', 'greenhouse', 'coldstore']],
   ['defend', 'Defence', ['wall:wood', 'wall:spk', 'wall:palisade', 'wall:metal', 'wall:efence', 'wall:gate', 'outpost', 'post', 'trap:decoy', 'trap:log', 'floodlight', 'trap:spikes', 'trap:wire', 'trap:lure', 'trap:trench', 'trap:mine', 'armory', 'ammobench', 'ammofactory', 'barracks']],
-  ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio']],
+  ['work', 'Work', ['bench', 'scrapyard', 'lumber', 'pallet', 'quarry', 'road', 'tradepost', 'market', 'garage2']], ['power', 'Power', ['generator', 'turbine', 'solar', 'pole', 'fuelburn', 'radio']],
   ['fun', 'Fun & training', ['lounge', 'kennel', 'gym', 'library', 'school', 'range', 'track', 'sparring']]];
 function bItem(k) {   /* one thing the Build menu offers, whatever its kind: name, picture, cost, what locks it, how many the town has, and the attribute its tap is wired by. The picture is only drawn when asked for: a list of 55 to pick six from froze a phone (24 Dec) */
   const pp = (key, fb) => { const u = window.ZH3D && ZH3D.ready && ZH3D.pthumb && ZH3D.pthumb(key, 208, 156); return u ? `<img src="${u}" alt="">` : fb; }, ic = (n) => (window.ZHIcons ? ZHIcons.svg(n, 30) : '');
@@ -15561,7 +15563,7 @@ function bStatus(b) {
   if (isDaily(b)) return { c: 'var(--good)', t: 'Full output: ' + checkNote(b) };
   return { c: 'var(--good)', t: 'Open' };
 }
-function nextTier(b) { const d = DEFS[b.type]; return Object.entries(DEFS).filter(([, n]) => n.fam === d.fam && (n.tier || 1) > (d.tier || 1)).sort((a, z) => (a[1].tier || 1) - (z[1].tier || 1))[0] || null; }
+function nextTier(b) { const d = DEFS[b.type]; if (!d.fam) return null; return Object.entries(DEFS).filter(([, n]) => n.fam === d.fam && (n.tier || 1) > (d.tier || 1)).sort((a, z) => (a[1].tier || 1) - (z[1].tier || 1))[0] || null; }
 let bTab = 'overview', bTabRef = null;
 /* 3D.377 (W249, W270): a placed building's Details, Research and Craft tabs in the phone look: grouped rows, one line each, the price on a button
    (lime when it can be paid), what a thing does on a tap, the descriptions and tips behind How it works. Same data-res / data-craft as the old tabs. */
@@ -16591,7 +16593,7 @@ function bldDraw() {
 }
 function bldShow(t) { bldType = t; bldAng = 0; bldGo(); bldDraw(); const b = document.querySelector(`#zooPanel .zc[data-t="${t}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 function bldStart() {
-  S.mission = null; simSpeed = 1; S.z = []; BLD_LIST = Object.keys(DEFS).filter((t) => t !== 'house' && t !== 'inn'); bldLayout();   /* owner 19 Dec ("Yes, drop them"): the old hidden House and Shelter are left out */ S.veh = { pickup: {}, cart: {} };   /* owner 19 Dec: the Garage shows the vehicle the player owns; the test parks a pickup in it */
+  S.mission = null; simSpeed = 1; S.z = []; BLD_LIST = Object.keys(DEFS).filter((t) => t !== 'house' && t !== 'inn'); bldLayout();   /* owner 19 Dec ("Yes, drop them"): the old hidden House and Shelter are left out */ S.veh = { car: {}, pickup: {}, van: {}, cart: {} };   /* owner 19 Dec: the Garage shows the vehicle the player owns; the test parks a pickup in it */
   const st = document.createElement('div'); st.id = 'bldStage'; st.innerHTML = '<img id="bldImg" alt="">';
   Object.assign(st.style, { display: 'none', position: 'absolute', left: '0', right: '0', top: 'env(safe-area-inset-top)', bottom: '0', zIndex: '21', background: 'radial-gradient(ellipse at 50% 62%, #6f8a4a 0%, #4a6236 45%, #1c2620 100%)', touchAction: 'none' });
   const d = document.createElement('div'); d.id = 'zooPanel'; d.className = 'zooPanel svt';

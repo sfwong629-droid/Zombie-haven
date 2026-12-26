@@ -4774,7 +4774,7 @@ function inkButton() {
 let ready = false, lastT = 0, frames = 0, fpsT = 0;
 
 
-/* 3D.109 vehicles: low-detail toon models (Hand Cart, Pickup Truck, Armored Van). Parked in their Garage, or driving the
+/* 3D.109 vehicles: low-detail toon models (Hand Cart, Pickup Truck, Armored Truck). Parked in their Garage, or driving the
    road between the Garage and the highway when a trip leaves or comes home. Never placed on top of a building. */
 const VEHM = {};
 function vehModel(k) {
@@ -4797,7 +4797,7 @@ function vehModel(k) {
 }
 const vehShown = new Map();
 /* W313 (Story build chat, 13 Dec; step 3b of 22-STORY-TEXTS.md): the opening's props, shown only while the scene plays (G.S.cut.props, tile
-   places set by the scene). The overturned Route 9 truck is the game's Armored Van model tipped on its side, made bigger, with five crates
+   places set by the scene). The overturned Route 9 truck is the game's old Armored Van model tipped on its side, made bigger, with five crates
    spilled beside it; the farm's old barn is the barn of the stronghold maps, with a pair of boots by its door. Stand-ins until real models. */
 let openG = null;
 function syncOpening() {
