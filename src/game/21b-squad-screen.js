@@ -36,7 +36,7 @@ function sqSave(dest, ids) {
 }
 function sqLoad(o) {
   const L = sqCan(o), out = o.ids.map((id) => S.sv.find((q) => q.id === id)).filter((q) => q && !expEligible(q)); if (!L.length) { expMsg('Nobody in it can go now'); return; }
-  expSel.ids = L; expMsg.t = ''; const over = o.ids.length - out.length - L.length > 0 && L.length === expMax();
+  expSel.ids = L; expMsg.t = ''; const over = o.ids.filter((id) => S.sv.some((q) => q.id === id)).length - out.length > L.length;   /* somebody who died or left is not 'too many' */
   if (out.length) expMsg(`${out.map((q) => q.name).join(', ')} can’t go`); else if (over) expMsg(`Only ${expMax()} can go`);
 }
 const sqTeams = (ids) => { S.shOrder = [...ids, ...(S.shOrder || []).filter((id) => !ids.includes(id))]; };   /* the pairs on the screen are the teams in the fight (startStronghold sorts by it) */
@@ -54,11 +54,11 @@ function sqHtml(d, dest, ids, members, pv, lootTxt, prz) {
   const saved = (S.squads || []).map((o, i) => { const L = sqCan(o), on = i === at; if (i === del) return `<span class="sqC del"><button class="sqX" data-sqy="${i}">Remove?</button></span>`; return `<span class="sqC${on ? ' on' : ''}${L.length ? '' : ' no'}"><button data-sq="${i}">${esc(o.n)}</button>${on || full || !L.length ? `<button class="sqX" data-sqx="${i}" aria-label="Remove ${esc(o.n)}">✕</button>` : ''}</span>`; }).join(''), isSaved = at >= 0;
   const miss = need[1] ? '' : /shooter/.test(need[0]) ? 'Shooter' : /medic/.test(need[0]) ? 'Medic' : /scout/.test(need[0]) ? 'Scout' : '', RK = ['Front', 'Shooter', 'Scout', 'Medic', 'Worker'], fits = (q) => +(miss === 'Shooter' ? sqShoots(q) : sqRole(q) === miss);
   const rest = S.sv.filter((q) => !ids.includes(q.id)).sort((a, b) => expEligible(b) - expEligible(a) || fits(b) - fits(a) || (st ? (sqRole(a) === 'Worker') - (sqRole(b) === 'Worker') : 0) || (b.l || 1) - (a.l || 1) || RK.indexOf(sqRole(a)) - RK.indexOf(sqRole(b)));
-  return `<div id="sqAll"><div class="card expTop sqTop">${prz ? pzRow(prz, 'big') : ''}<div class="sqH"><b>${esc(d.name)}${sub ? `<small>${sub}</small>` : ''}</b>${st ? `<span class="sqPw" style="color:${pw >= rc ? '#9be28a' : pw >= rc * .85 ? '#ffb36b' : '#ff8a7a'}">${pw}<small> / ${rc} power</small></span>` : `<span class="sqPw">${ids.length}<small> / ${cap}</small></span>`}</div>`
+  return `<div id="sqAll"><div class="card expTop sqTop">${prz ? pzRow(prz, 'big') : ''}<div class="sqH"><b>${esc(d.name)}${sub ? `<small>${sub}</small>` : ''}</b>${st ? `<span class="sqPw" style="color:${pw >= rc * .85 ? '#9be28a' : pw >= rc * .7 ? '#ffb36b' : '#ff8a7a'}">${pw}<small> / ${rc} power</small></span>` : `<span class="sqPw">${ids.length}<small> / ${cap}</small></span>`}</div>`
     + `<div class="sqL${cap > 6 ? ' two' : ''}">${pairs}</div><div class="sqW"><span id="expWhy" class="${why || !need[1] ? '' : 'good'}">${esc(why || need[0])}</span><button class="act" id="sqPick">Pick for me</button></div>`
     + `<button class="act go" id="expGo" ${ids.length ? '' : 'disabled'}>${st ? 'Enter' : `Send squad · ${expGoHrs()} h`}</button>`
     + `${vehCard()}${d.raid ? '<div class="etLine sm">Break in, take what you can, leave by the gate</div>' : ''}${st ? shVisitLine(dest) + shCardLine(dest) : ''}<div class="etLine"><span class="etK">Cost</span> 🥕${pv.need} 💧${pv.need}${pv.short ? ' <span style="color:var(--bad)">(short: riskier)</span>' : ''}</div><div class="etLine"><span class="etK">${prz ? 'Also' : 'Loot'}</span> ${lootTxt || '×' + pv.mult.toFixed(1)}</div>${st ? '' : tripCheck(dest, expSel.risk, members, pv)}</div>`
-    + `<div class="sqSv">${saved}${ids.length && !isSaved && !full ? '<button class="sqAdd" id="sqSave">+ Save</button>' : ''}</div>`
+    + `<div class="sqSv">${saved}${ids.length && !isSaved && !full ? `<button class="sqAdd" id="sqSave" aria-label="Save squad">${saved && S.squads.length > 1 ? '+' : '+ Save'}</button>` : ''}</div>`
     + `<div class="sqLs" id="sqLs">${rest.map((q) => { const ok = expEligible(q), w = q.eq && q.eq.weapon; return `<button class="sqQ${ok ? '' : ' off'}" data-s="${q.id}" style="${sqVar(q)}">${pplFace(q)}<span class="n">${esc(q.name)}<small>${ok ? (sqRole(q) === 'Worker' ? q.job : sqRole(q)) : esc((expBlock(q) || 'busy').replace(/^./, (c) => c.toUpperCase()))}</small></span>${w ? itemIcon(w, 'weapon') : ''}<span class="l">Lv ${q.l || 1}</span><i>+</i></button>`; }).join('')}</div></div>`;
 }
 /* What comes under the finger after a redraw is not what was tapped, so the second half of a double tap (the same spot, soon after) does nothing; Go and ✕ wait
