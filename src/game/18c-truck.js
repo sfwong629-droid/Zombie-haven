@@ -62,7 +62,7 @@ function trkTick() {   /* from simTick, after the clock has moved */
   if (tick % (gtPc() < 20 ? 7 : 16) === 0 && gtPc() < 45) gtPuff({ x: t.w.x + Math.cos(t.yaw) * .4, y: t.w.y + Math.sin(t.yaw) * .4 }, 1);
 }
 function trkRoll() {   /* between its bay and the gate it drives itself, with everybody in it */
-  const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
+  const t = GT.t, d = GT.way, end = driveStep(d), p = driveAt(d); GT.low = d.back ? vehLow(d) : d.i < 8; pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q); t.w = { x: p.x, y: p.y }; t.v = d.v; t.yaw += Math.max(-GTC.turn, Math.min(GTC.turn, gtTurn(t.yaw, p.yaw))); gtSeat(); for (const q of GT.crew) q.gtAim = t.yaw;
   if (end) { if (GT.ph === 'in') trkDone(); else { GT.ph = 'drive'; GT.way = null; GT.still = 0; GT.free = tick + 240; if (GT.turn) trkTurn(); } } }
 const trkSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;
 function trkTurn() { GT.home = GT.box.gates.reduce((a, b) => (dist(b, GT.t.w) < dist(a, GT.t.w) ? b : a)); GT.hold = null; GT.pid = null; }   /* for home, by the nearest gate */
@@ -95,7 +95,7 @@ function trkStep(z) {   /* from zai, before anything else it might do out there:
   const t = GT.t, d = dist(t.w, z.w), big = gtBig(z), def = zDef(z); if (!(z.on ? d < GTC.lose : d < GTC.see)) { trkLet(z); return false; }
   if (!z.on) { if (z.mode === 'zattack' || z.mode === 'zrecover' || (z.target && z.target.hp > 0 && z.target.w && dist(z.target.w, z.w) < d * .7)) return false; z.on = 1; z.col = null; z.wallT = null; z.bldT = null; z.path = null; z.target = null; z.bite = 20; }
   if (z.cool > 0) z.cool--; if (z.bite > 0) z.bite--; z.stateTicks = 30;
-  if (d < (big ? 1.1 : .86)) { z.moving = false; z.mode = 'zattack'; z.target = t; z.stateTicks = 9999; if (!z.bite) { z.bite = 54; gtHurt(def.atk * Math.sqrt(zPw(z)) * TRK.bite); if (Math.random() < .35) SFX('hit'); } return true; }
+  if (d < (big ? 1 : .78)) { z.moving = false; z.mode = 'zattack'; z.target = t; z.stateTicks = 9999; if (!z.bite) { z.bite = 54; gtHurt(def.atk * Math.sqrt(zPw(z)) * TRK.bite); if (Math.random() < .35) SFX('hit'); } return true; }
   z.mode = 'zchase'; z.target = t; z.moving = true; const x = z.w.x, y = z.w.y; moveSlide(z, t.w, def.chase * (big ? 1.25 : 1.1) * (isNight() || z.dh ? 1 : DAY_SLOW)); if (Math.hypot(z.w.x - x, z.w.y - y) < 1e-4) z.moving = false; return true; }
 /* ---- the end of it ---- */
 function trkOut(at) {   /* out of the truck and people of the town again: at(i) says where */

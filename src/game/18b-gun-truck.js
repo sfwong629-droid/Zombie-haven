@@ -9,7 +9,7 @@
      health what it hits and what claws at it wears it down. The more that hold on to it, the slower it pulls away. Standing at a gate mends it.
      foot   at 0 it stops for good where it is: they all climb out hurt and run for a gate, fighting. A tap sends them another way.
    Won: the last wave is down. Lost: the fence gives way, or nobody of them gets home. */
-const GTC = { v: .06, acc: .0022, brake: .005, turn: .075, len: .72, wid: .42, ram: .026, hp: 100, fence: 480, mend: .2, see: 4, lose: 7.5, run: .034 };
+const GTC = { v: .06, acc: .0022, brake: .005, turn: .075, len: .56, wid: .38, ram: .026, hp: 100, fence: 480, mend: .2, see: 4, lose: 7.5, run: .034 };
 /* where they stand in the back (model units, as in js/render3d.js: x forward, z to the right), and what the test can hand them */
 const GT_SEAT = [[-.4, -.21], [-.52, .23], [-.93, -.04]], GT_SEATS = { car: [[-.16, 0]], van: [[-.1, -.2], [-.5, .22], [-.95, -.05]] }, GT_S = 1.1 / 2.4 /* GTS in js/render3d.js, over a tile */, GT_KIT = { pistol: 'Pistol', rifle: 'Rifle', crossbow: 'Crossbow', shotgun: 'Shotgun', smg: 'SMG', bow: 'Bow', bat: 'Bat' }; let gtKit = ['rifle', 'crossbow', 'pistol'];
 const GTW = [{ n: 18, side: 's', kinds: ['walker', 'walker', 'walker', 'walker', 'runner'], big: 0, say: 'They come from the south.' },
@@ -95,7 +95,7 @@ function gtZed(z) {
   if (z.hitT > 0) z.hitT--; if (z.gtF) return gtFly(z); if (z.hp <= 0) return; if (z.stunT > tick) { z.moving = false; return; }
   const t = GT.t, foot = GT.ph === 'foot', big = gtBig(z); let g = null, r = .3;   /* what it is after: whoever is on foot, the truck when it is near, else the fence */
   if (foot) { let bd = 9; for (const s of GT.crew) if (!s.gtIn && s.hp > 0 && dist(s.w, z.w) < bd) { bd = dist(s.w, z.w); g = s; } if (g) r = .5; }
-  if (!g && !foot) { const d = dist(t.w, z.w); if (z.on ? d < GTC.lose : d < GTC.see) z.on = 1; else z.on = 0; if (z.on) { g = t; r = big ? 1.1 : .86; } }
+  if (!g && !foot) { const d = dist(t.w, z.w); if (z.on ? d < GTC.lose : d < GTC.see) z.on = 1; else z.on = 0; if (z.on) { g = t; r = big ? 1 : .78; } }
   if (z.bite > 0) z.bite--;
   if (!g) { const B = GT.box, m = .38, p = { x: Math.max(B.x0 - m, Math.min(B.x1 + m, z.w.x)), y: Math.max(B.y0 - m, Math.min(B.y1 + m, z.w.y)) }, d = dist(p, z.w);
     if (d < .12) { z.moving = false; z.mode = 'zbash'; z.faceB = { x: Math.max(B.x0 + 1, Math.min(B.x1 - 1, z.w.x)), y: Math.max(B.y0 + 1, Math.min(B.y1 - 1, z.w.y)) }; if (!z.bite) { z.bite = 52; GT.fence -= z.type === 'boss' ? 6 : big ? 3.5 : .55; if (!GT.saw.fence) { GT.saw.fence = 1; gtNews('They are at the fence!', true); } if (Math.random() < .3) SFX('hit'); if (GT.fence <= 0) { GT.fence = 0; GT.ph = 'end'; GT.card = 'fence'; SFX('breach'); } } return; }

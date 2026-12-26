@@ -1,6 +1,6 @@
 /* ---- 3D.109 Vehicles (owner 11 Nov: "Do all three"). From the Explosives and Vehicles study: the Hand Cart is built from the
-   start; the Old Car, the Pickup Truck and the Armored Truck are found as wrecks on trips, towed home and restored in a Garage (26 Dec: three
-   bays; one vehicle in each old Small Garage). A trip can take one vehicle: it costs fuel, wears it, and a worn one can break down on the road (the
+   start; the Old Car, the Pickup Truck and the Armored Truck are found as wrecks on trips, towed home and restored in a Garage (one
+   vehicle in each). A trip can take one vehicle: it costs fuel, wears it, and a worn one can break down on the road (the
    squad walks home). A Mechanic repairs them. Loot bonuses stay small (+20% at most) so vehicles don't rush the late game. ---- */
 const VEH = {
   cart:   { name: 'Hand Cart',    icon: '🛒', fuel: 0, loot: 1.1, speed: 1,   seats: 0, safe: 1,   wear: 6,  fix: 2, build: { wood: 6, mat: 2 }, desc: 'No fuel; +10% loot. Runs on complaints.' },
@@ -12,8 +12,8 @@ const VEH = {
 const VEH_FIND = { van: { lvl: 10, at: ['military', 'mall'], ch: .2 }, pickup: { lvl: 7, at: ['gasstation', 'mall'], ch: .22 }, car: { lvl: 4, at: ['houses', 'gasstation'], ch: .3 } };   /* a better one every few levels; the fourth trip to one of its places has it for sure */
 const vehOf = (k) => (S.veh || {})[k];
 const vehReady = (k) => { const v = vehOf(k); return !!(v && !(trkRide().length && GT.k === k) && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
-const vehWhyNot = (k) => { const v = vehOf(k); if (!v) return 'Not found yet'; if (v.waiting) return 'Waiting at the gate: needs room in a Garage' + (v.need ? ' and ' + v.need : ''); if (v.restoring > 0) return `Being restored: ${v.restoring} day${v.restoring > 1 ? 's' : ''} left`; if (v.broken) return 'Broken down: needs a repair'; if ((S.fuel || 0) < VEH[k].fuel) return `Needs ${VEH[k].fuel} fuel`; return ''; };
-const garageRoom = () => (garages().some((b) => b.type === 'garage2') ? Object.keys(BAYS).length : garages().length) - vehHome().length;
+const vehWhyNot = (k) => { const v = vehOf(k); if (!v) return 'Not found yet'; if (v.waiting) return 'Waiting at the gate: needs a free Garage' + (v.need ? ' and ' + v.need : ''); if (v.restoring > 0) return `Being restored: ${v.restoring} day${v.restoring > 1 ? 's' : ''} left`; if (v.broken) return 'Broken down: needs a repair'; if ((S.fuel || 0) < VEH[k].fuel) return `Needs ${VEH[k].fuel} fuel`; return ''; };
+const garageRoom = () => garages().length - vehHome().length;
 const vehSeats = () => (expSel.veh && VEH[expSel.veh] && vehReady(expSel.veh) && !(EXP_DEFS[expSel.dest] || {}).stronghold ? VEH[expSel.veh].seats : 0);
 const expMax = () => ((EXP_DEFS[expSel.dest] || {}).stronghold) ? shCap(!!EXP_DEFS[expSel.dest].raid) : EXP_MAX_SQUAD + vehSeats();   /* 3D.114 strongholds up to 6, raids up to 8 */
 const vehLoot = (t) => (t.veh && !t.vehBroke ? VEH[t.veh].loot : 1);
@@ -52,12 +52,13 @@ function vehReturn(t) {
    for the truck to park at in the town. It will look seamless from the truck driving out to the truck driving back"). One and the same vehicle: it stands in its bay, pulls out nose first,
    goes through a gate and down the road; coming home it swings past its bay and backs in. vehSpot says where each one stands, S.drive is the one that is on its way; the renderer
    (syncVehicles) only draws what is here. */
-const BAYS = { car: -1.5 / 2.4, pickup: -.1 / 2.4, van: 1.4 / 2.4 };   /* across the Garage, from its middle (tiles); the bays are drawn there too (garage2, js/render3d.js) */
-const garages = () => world.buildings.filter((b) => (b.type === 'garage' || b.type === 'garage2') && !b.unpaid && !b.burnt);
+const garages = () => world.buildings.filter((b) => b.type === 'garage' && !b.unpaid && !b.burnt);
 const vehHome = () => Object.keys(VEH).filter((k) => k !== 'cart' && vehOf(k) && !vehOf(k).waiting);
-function vehSpot(k) {   /* the bay of this vehicle: its middle, which way its nose points, and the open spot in front of it. In the old 2 x 1 Garage: one each, side on */
-  const G = garages(), big = G.find((b) => b.type === 'garage2'), b = big || G[Math.max(0, vehHome().indexOf(k))]; if (!b) return null; const r = ((b.rot | 0) & 3) * Math.PI / 2, c = Math.cos(r), n = Math.sin(r), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-  const at = (x, z) => ({ x: cx + c * x + n * z, y: cy - n * x + c * z }), yaw = big ? Math.PI / 2 - r : -r, p = big ? at(BAYS[k], .06) : at(.28, 0), out = big ? 1.5 : 1.25; return { ...p, yaw, b, f: { x: p.x + Math.cos(yaw) * out, y: p.y + Math.sin(yaw) * out } }; }
+function vehBay(k) {   /* its own Garage: one each, and it keeps it (b.veh) while the others come and go */
+  const G = garages(); let b = G.find((q) => q.veh === k); if (!b) { const H = vehHome(); b = G.find((q) => !q.veh || !H.includes(q.veh)); if (b) b.veh = k; } return b || null; }
+const VEH_IN = { car: .045, pickup: .01, van: 0 };   /* how far before the middle of its tile it stands, so that its nose is level with the front */
+function vehSpot(k) {   /* where it stands: its middle, which way its nose points, and the open spot in front of it */
+  const b = vehBay(k); if (!b) return null; const r = ((b.rot | 0) & 3) * Math.PI / 2, c = Math.cos(r), n = Math.sin(r), cx = b.x + b.w / 2, cy = b.y + b.h / 2, at = (z) => ({ x: cx + n * z, y: cy + c * z }); return { ...at(VEH_IN[k]), yaw: Math.PI / 2 - r, b, f: at(1) }; }
 const vehFree = (p) => Wd.inMap(Math.floor(p.x), Math.floor(p.y)) && Wd.walkable(world, Math.floor(p.x), Math.floor(p.y));
 const vehOpen = (a, b) => { let x = Math.floor(a.x), y = Math.floor(a.y); for (let i = 1; i <= 8; i++) { const u = Math.floor(a.x + (b.x - a.x) * i / 8), v = Math.floor(a.y + (b.y - a.y) * i / 8); if ((u !== x || v !== y) && Wd.edgeBetween(world, x, y, u, v)) return false; x = u; y = v; } return true; };   /* no fence on the line from a to b */
 function vehLine(P, rev) {   /* corners rounded off, then a point every fifth of a tile with the way the nose points there: [x, y, yaw] */
@@ -65,10 +66,10 @@ function vehLine(P, rev) {   /* corners rounded off, then a point every fifth of
   const O = [[P[0].x, P[0].y]]; let need = .2; for (let i = 1; i < P.length; i++) { let a = P[i - 1]; const b = P[i]; let d = dist(a, b); while (d >= need) { a = { x: a.x + (b.x - a.x) * need / d, y: a.y + (b.y - a.y) * need / d }; O.push([a.x, a.y]); d -= need; need = .2; } need -= d; } const e = P[P.length - 1]; if (O.length < 2 || need < .19) O.push([e.x, e.y]);
   return O.map((q, i) => { const a = O[Math.max(0, i - 1)], b = O[Math.min(O.length - 1, i + 1)]; return [q[0], q[1], Math.atan2(b[1] - a[1], b[0] - a[0]) + (rev ? Math.PI : 0)]; }); }
 const mids = (p) => p.slice(1).map((q, i) => ({ x: (p[i].x + q.x) / 2, y: (p[i].y + q.y) / 2 }));   /* through the middle of each step between tiles: stairs become a slant, a gate is met in its middle */
-function vehRoute(k, far) {   /* from its bay to far: { spot, way: points, n: how many of them are the bay and the spot in front } or null */
-  const s = vehSpot(k); if (!s) return null; const open = vehFree(s.f) && vehOpen(s, s.f) && !Wd.buildingAt(world, Math.floor(s.f.x), Math.floor(s.f.y)), at = open ? { x: Math.floor(s.f.x), y: Math.floor(s.f.y) } : Wd.approachTile(s.b), clear = open || (!!at && dist({ x: at.x + .5, y: at.y + .5 }, s) < 2.4); if (!open && clear) s.f = { x: at.x + .5, y: at.y + .5 };   /* something stands right in front of the bay: slantwise, past it */ const end = { x: Math.floor(far.x), y: Math.floor(far.y) };
+function vehRoute(k, far) {   /* from its bay to far: { s: its spot, way: points } or null */
+  const s = vehSpot(k), at = s && { x: Math.floor(s.f.x), y: Math.floor(s.f.y) }; if (!s || !vehFree(s.f) || !vehOpen(s, s.f) || Wd.buildingAt(world, at.x, at.y)) return null;   /* shut in: no drive to see, it leaves all the same */ const end = { x: Math.floor(far.x), y: Math.floor(far.y) };
   const m = farmVia(), p = at.x === end.x && at.y === end.y ? [] /* the gate is right in front of it */ : far.road && m ? (() => { const a = Wd.findPath(world, at, m), b = Wd.findPath(world, m, end); return a && b ? [...a, ...b] : Wd.findPath(world, at, end); })() : Wd.findPath(world, at, end); if (!p || (!p.length && (at.x !== end.x || at.y !== end.y))) return null;
-  const T0 = [at, ...p].map((q) => ({ x: q.x + .5, y: q.y + .5 })); return { s, clear, way: [...(clear ? [{ x: s.x, y: s.y }, { x: s.x + (s.f.x - s.x) * .9, y: s.y + (s.f.y - s.y) * .9 }, s.f] : [T0[0]]), ...mids(T0), { x: far.x, y: far.y }] }; }
+  const T0 = [at, ...p].map((q) => ({ x: q.x + .5, y: q.y + .5 })); return { s, way: [{ x: s.x, y: s.y }, { x: s.x + (s.f.x - s.x) * .9, y: s.y + (s.f.y - s.y) * .9 }, s.f, ...mids(T0), { x: far.x, y: far.y }] }; }
 const vehRoadEnd = () => ({ x: COLS - .5, y: Wd.HWY_Y + .5, road: 1 });
 function vehDrive(k, back, from, crew) {   /* out to the highway, or home from there. crew: who sits in it */
   const D = S.drive, on = D && D.path && D.path.length > 1 && D.path[0].a !== undefined, who = crew && crew.length ? crew.slice(0, 4) : undefined;
@@ -83,7 +84,7 @@ function vehBack(D) {   /* called home on the way out: it turns round where it i
 function vehWay(k, back, far, ...past) {   /* the line itself, between its bay and far (and on through past: out of a gate) */
   const R = vehRoute(k, far); if (!R) return null; R.way.push(...past); let path, cut = -1;
   if (!back) path = vehLine(R.way); else { const W = R.way.slice().reverse(), s = R.s;
-    if (!R.clear) path = vehLine(W); else { W.pop(); W.pop(); const f = s.f, c = Math.cos(s.yaw), n = Math.sin(s.yaw), a = W[W.length - 2] || W[0], come = { x: f.x - a.x, y: f.y - a.y };
+    { W.pop(); W.pop(); const f = s.f, c = Math.cos(s.yaw), n = Math.sin(s.yaw), a = W[W.length - 2] || W[0], come = { x: f.x - a.x, y: f.y - a.y };
       const side = [[-n, c], [n, -c]].map(([x, y]) => ({ x: f.x + x * 1.15, y: f.y + y * 1.15, on: x * come.x + y * come.y })).filter((q) => vehFree(q) && vehOpen(f, q)).sort((p, q) => q.on - p.on)[0];   /* past the bay, on the side it is already heading for */
       if (side) { const A = vehLine([...W, side]), B = vehLine([side, f, { x: s.x + (f.x - s.x) * .9, y: s.y + (f.y - s.y) * .9 }, { x: s.x, y: s.y }], true); B[0][2] = A[A.length - 1][2]; cut = A.length - 1; path = [...A, ...B.slice(1)]; } else { path = vehLine([...W, { x: s.x, y: s.y }]); } } }
   const q2 = (v) => Math.round(v * 1000) / 1000; return { k, back: back ? 1 : 0, i: 0, v: 0, cut, path: path.map(([x, y, a]) => ({ x: q2(x), y: q2(y), a: q2(a) })) }; }
@@ -99,9 +100,10 @@ function driveEnd() { const d = S.drive; for (const q of vehCrew()) { delete q.g
 function vehClimb(s) {   /* whoever rode home climbs out beside the bay */
   S.sv.filter((q) => q.rideIn).forEach((q, i) => { delete q.rideIn; delete q.gtRide; delete q.gtDrive; delete q.gtAim; const p = s && vehFree(s.f) ? { x: s.f.x + (i % 2 ? .25 : -.25), y: s.f.y + (i > 1 ? .25 : -.2) } : q.w; q.w = { ...p }; if (q.hp > 0 && q.mode === 'away') enterFree(q, 0); }); }
 function vehLoad() { for (const q of S.sv) { delete q.gtRide; delete q.gtDrive; } if (!S.drive && !S.sv.some((q) => q.rideIn)) return; const d = S.drive; for (const q of (S.trip && S.trip.members) || []) { delete q.gtRide; delete q.gtDrive; } S.drive = null; vehClimb(d && d.back && VEH[d.k] ? vehSpot(d.k) : null); }   /* a town closed in the middle of a drive opens with it done: home and out of the vehicle, or on the road */
+const vehLow = (d) => !!d && (d.back ? d.path.length - 1 - d.i : d.i) < 8;   /* under the roof of its Garage: who stands in the back sits down */
 const vehSeen = () => {   /* for the renderer: every motor vehicle that is in town, and where */
   const D = S.drive, out = []; for (const k of vehHome()) { if (D && D.k === k) continue; if (GT && GT.real && GT.k === k) continue; const t = S.trip; if (t && t.veh === k && !(D && D.next && D.next.k === k)) continue; const s = vehSpot(k); if (s) out.push({ k, x: s.x, y: s.y, yaw: s.yaw, tint: vehOf(k).restoring > 0, up: vehOf(k).restoring > 0 || vehOf(k).broken }); }
-  if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v }); return out; };
+  if (D && D.path && D.path.length > 1 && D.path[0].a !== undefined) out.push({ k: D.k, ...driveAt(D), go: 1, v: D.v, low: vehLow(D) }); return out; };
 function vehCard() {   /* the Explore screen: pick a vehicle for the trip, build the cart, repair */
   const d = EXP_DEFS[expSel.dest] || {}; if (d.stronghold) return '';
   const own = Object.keys(VEH).filter((k) => vehOf(k)); if (expSel.veh && !vehReady(expSel.veh)) expSel.veh = null;
