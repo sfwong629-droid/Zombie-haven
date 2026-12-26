@@ -486,9 +486,13 @@ function gapTool(e, type) {   /* what a tap on a marked gap puts there: a road's
   if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
   say('The last gap gets a Gate, so your people can get in and out.', true); return 'gate';
 }
+function gapPrice() {   /* what closing every marked gap costs, the gate in the last one included (gapTool), and whether there is one; null when it depends on the order of the taps */
+  const M = objMarks, G = M.spots.filter((q) => q.edge); if (M.gaps >= GAP_MAX || LES || G.length !== M.gaps || G.some((q) => { const x = world.edges.get(Wd.ekey(q.edge.s, q.edge.x, q.edge.y)); return x && x.broken; })) return null;
+  const n = G.filter((q) => q.label === 'gate').length || (gapGateIn() ? 0 : 1), c = {}; for (let i = 0; i < G.length; i++) for (const [r, v] of Object.entries(bCost(Wd.WALL_DEFS[i < n ? 'gate' : sel.wtype]))) c[r] = (c[r] || 0) + v; return { c, gate: n > 0 };
+}
 function gapHint() {   /* what the wall tool's bar says while gaps are marked: the bar lies over the message line on a phone, so the message alone was not seen */
-  const M = objMarks; if (!M || !M.gaps) return ''; const gate = M.gate || (M.spots.length === 1 && M.spots[0].label === 'gate'), c = costShort(bCost(Wd.WALL_DEFS[gate ? 'gate' : sel.wtype]));
-  return M.gate ? `NO GATE · ${c} · people inside can't get out: tap ${M.spots.length ? 'the glowing piece, or any other,' : 'a piece of the wall,'} then Confirm` : gate ? `LAST GAP · GATE · ${c} · tap the glowing line, then Confirm` : `${M.gaps >= GAP_MAX ? GAP_MAX + '+' : M.gaps} GAP${M.gaps > 1 ? 'S' : ''} · ${c} a piece · tap a glowing line, then Confirm`;
+  const M = objMarks; if (!M || !M.gaps) return ''; const gate = M.gate || (M.spots.length === 1 && M.spots[0].label === 'gate'), c = costShort(bCost(Wd.WALL_DEFS[gate ? 'gate' : sel.wtype])), all = M.gate || gate ? null : gapPrice();
+  return M.gate ? `NO GATE · ${c} · people inside can't get out: tap ${M.spots.length ? 'the glowing piece, or any other,' : 'a piece of the wall,'} then Confirm` : gate ? `LAST GAP · GATE · ${c} · tap the glowing line, then Confirm` : `${M.gaps >= GAP_MAX ? GAP_MAX + '+' : M.gaps} GAP${M.gaps > 1 ? 'S' : ''} · ${all ? costShort(all.c) + (all.gate ? ', with a gate' : '') : c + ' a piece'} · tap a glowing line, then Confirm`;
 }
 let planT = 0;
 function gapEdgeAt(wx, wy) {   /* a tap on a marked gap's tile (or right by its line) walls that gap's line */
