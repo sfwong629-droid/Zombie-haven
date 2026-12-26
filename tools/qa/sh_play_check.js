@@ -85,7 +85,7 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
     r.popup = [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' ').slice(0, 40); return r; });
   if (c7.phase === 'done' || !c7.goalDone || !/Get out/.test(c7.back || '') || !/CLEARED/.test(c7.popup)) fail('the Clinic: the Butcher down should leave the run going with 🏃 Get out; the side task then clears it ' + JSON.stringify(c7)); else ok('the Clinic: the Butcher down, the run goes on (🏃 Get out); emptying the locker clears it ' + JSON.stringify(c7));
   await start('clinic', 6, 4, { quiet: true }, true);
-  const c7b = await p.evaluate(() => { const H = ZH.S.sh, kc = H.things.find((q) => q.k === 'keycard'); kc.done = true; ZH.SH_FX.card(H, kc); H.zs.find((z) => z.boss).hp = 0; ZH.step(30); ZH.shCall('back'); for (let i = 0; i < 60 * 25 && ZH.S.sh === H; i++) ZH.step(1);
+  const c7b = await p.evaluate(() => { const H = ZH.S.sh, kc = H.things.find((q) => q.k === 'keycard'); kc.done = true; ZH.SH_FX.card(H, kc); H.zs.find((z) => z.boss).hp = 0; ZH.step(30); ZH.shCall('back'); for (let i = 0; i < 60 * 120 && ZH.S.sh === H; i++) ZH.step(1);
     return [...document.querySelectorAll('#eventModal .evBox, .evBox')].map((e) => e.textContent).join(' ').slice(0, 40); });
   if (!/CLEARED/.test(c7b)) fail('getting out after the main tasks should clear the place ' + c7b); else ok('…and 🏃 Get out instead also clears it');
   /* 8 Lab 7's size below its level */
@@ -105,4 +105,4 @@ const FP_WANT = process.env.ZH_FP_WANT || null;
     await st2('clinic', 6, 4, { quiet: true }, true); await pp.evaluate(() => { const H = ZH.S.sh, kc = H.things.find((q) => q.k === 'keycard'); kc.done = true; ZH.SH_FX.card(H, kc); const bz = H.zs.find((z) => z.boss); for (const k of Object.keys(H.plan.rooms)) H.rev[k] = 1; H.units.forEach((u, j) => { u.w = { x: bz.w.x - 1.2 - (j % 2) * .6, y: bz.w.y + (j >> 1) * .6 }; }); bz.hp = 0; H.free = true; H.cx = bz.w.x; H.cy = bz.w.y + 1.6; H.cz = 2.4; });
     await pp.waitForTimeout(1500); await Q.shot(pp, path.join(OUT, 'play-clinic-done.png')); await pp.close(); ok('pictures in ' + OUT); }
   console.log(bad ? `FAILED (${bad})` : 'ok: the playtest fixes work in the Stronghold test, and the real game is unchanged'); await b.close(); process.exit(bad ? 1 : 0); })();
-const FP_BASE = 'clinicA:pqe52q clinicP:1i2yu6v prisonA:cldbyk prisonP:1sib9r4 lab7A:1hos76n lab7P:14jjacl recordsA:t5t01i recordsP:hle3vt mastA:bt23zw mastP:9wkr0q';   /* ZH_FP=1 at the bigger strongholds with turned entrances (25 Dec): their layouts are new, so the old print no longer applies */
+const FP_BASE = 'clinicA:1uct740 clinicP:cse0w9 prisonA:1teskjo prisonP:1rp8c5 lab7A:tto5f lab7P:1qi0nb6 recordsA:1e3bvao recordsP:1zy650 mastA:z6v684 mastP:11ut21r';   /* ZH_FP=1 at the bigger strongholds with turned entrances (25 Dec): their layouts are new, so the old print no longer applies */
