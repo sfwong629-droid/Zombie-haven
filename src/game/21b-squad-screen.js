@@ -28,10 +28,10 @@ function sqNeed(dest, ms) {   /* [words, all well]: only what somebody at home c
   return ['Good mix', true];
 }
 /* ---- saved squads: S.squads = [{ n: name, ids }]. Somebody who left, or is hurt today, is only skipped, never taken out of it ---- */
-const sqCan = (o) => { const L = o.ids.filter((id) => S.sv.some((q) => q.id === id && expEligible(q))).slice(0, expMax()); return sqKeep(L); };
+const sqCan = (o) => o.ids.filter((id) => S.sv.some((q) => q.id === id && expEligible(q))).slice(0, expMax());
 const sqSame = (a, b) => a.length > 0 && a.length === b.length && a.every((id) => b.includes(id));
 function sqSave(dest, ids) {
-  const L = (S.squads ||= []); if (!ids.length) return; if (L.length >= SQ_MAX) { expMsg('Tap a saved squad, then its ✕'); return; }
+  const L = (S.squads ||= []); if (!ids.length) return; if (L.length >= SQ_MAX) { expSel.sqFull = true; expMsg('Remove one first'); return; }
   const w = sqFight(dest) ? 'Fights' : 'Supplies'; let n = w; for (let i = 2; L.some((o) => o.n === n); i++) n = w + ' ' + i; L.push({ n, ids: ids.slice() }); saveGame();
 }
 function sqLoad(o) {
@@ -49,22 +49,27 @@ function sqHtml(d, dest, ids, members, pv, lootTxt, prz) {
   const st = sqFight(dest), cap = expMax(), sl = [...members, ...Array(Math.max(0, cap - members.length)).fill(null)], need = sqNeed(dest, members), why = expPreWhy(ids), ld = expSel.force ? null : (S.leads || []).find((l) => l.id === expSel.lead);
   let pairs = ''; for (let i = 0; i < sl.length; i += 2) { const p = sl.slice(i, i + 2); pairs += `<div class="sqP" style="flex-grow:${p.length}"><div class="sqR">${p.map(sqSlot).join('')}</div>${st ? `<i>${String.fromCharCode(65 + i / 2)}</i>` : ''}</div>`; }
   const pw = st ? shPower(members) : 0, rc = st ? shRecNow(dest) : 0, sub = ld ? `${EXP_RISK[expSel.risk].label} risk · ${Math.max(1, Math.round(ld.untilH - nowH()))} h left` : '';
+  const full = expSel.sqFull; expSel.sqFull = false;   /* no place for a fourth: every saved squad shows its ✕ once, and the one just made is not lost */
   const same = (S.squads || []).map((o) => sqSame(sqCan(o), ids)), at = same[expSel.sqAt] ? expSel.sqAt : same.indexOf(true);   /* two can come down to the same people: one is lit */
-  const saved = (S.squads || []).map((o, i) => { const L = sqCan(o), on = i === at; return `<span class="sqC${on ? ' on' : ''}${L.length ? '' : ' no'}"><button data-sq="${i}">${esc(o.n)}</button>${on || !L.length ? `<button class="sqX" data-sqx="${i}" aria-label="Remove ${esc(o.n)}">✕</button>` : ''}</span>`; }).join(''), isSaved = at >= 0;
+  const saved = (S.squads || []).map((o, i) => { const L = sqCan(o), on = i === at; return `<span class="sqC${on ? ' on' : ''}${L.length ? '' : ' no'}"><button data-sq="${i}">${esc(o.n)}</button>${on || full || !L.length ? `<button class="sqX" data-sqx="${i}" aria-label="Remove ${esc(o.n)}">✕</button>` : ''}</span>`; }).join(''), isSaved = at >= 0;
   const miss = need[1] ? '' : /shooter/.test(need[0]) ? 'Shooter' : /medic/.test(need[0]) ? 'Medic' : /scout/.test(need[0]) ? 'Scout' : '', RK = ['Front', 'Shooter', 'Scout', 'Medic', 'Worker'], fits = (q) => +(miss === 'Shooter' ? sqShoots(q) : sqRole(q) === miss);
   const rest = S.sv.filter((q) => !ids.includes(q.id)).sort((a, b) => expEligible(b) - expEligible(a) || fits(b) - fits(a) || (st ? (sqRole(a) === 'Worker') - (sqRole(b) === 'Worker') : 0) || (b.l || 1) - (a.l || 1) || RK.indexOf(sqRole(a)) - RK.indexOf(sqRole(b)));
   return `<div id="sqAll"><div class="card expTop sqTop">${prz ? pzRow(prz, 'big') : ''}<div class="sqH"><b>${esc(d.name)}${sub ? `<small>${sub}</small>` : ''}</b>${st ? `<span class="sqPw" style="color:${pw >= rc ? '#9be28a' : pw >= rc * .85 ? '#ffb36b' : '#ff8a7a'}">${pw}<small> / ${rc} power</small></span>` : `<span class="sqPw">${ids.length}<small> / ${cap}</small></span>`}</div>`
     + `<div class="sqL${cap > 6 ? ' two' : ''}">${pairs}</div><div class="sqW"><span id="expWhy" class="${why || !need[1] ? '' : 'good'}">${esc(why || need[0])}</span><button class="act" id="sqPick">Pick for me</button></div>`
     + `<button class="act go" id="expGo" ${ids.length ? '' : 'disabled'}>${st ? 'Enter' : `Send squad · ${expGoHrs()} h`}</button>`
     + `${vehCard()}${d.raid ? '<div class="etLine sm">Break in, take what you can, leave by the gate</div>' : ''}${st ? shVisitLine(dest) + shCardLine(dest) : ''}<div class="etLine"><span class="etK">Cost</span> 🥕${pv.need} 💧${pv.need}${pv.short ? ' <span style="color:var(--bad)">(short: riskier)</span>' : ''}</div><div class="etLine"><span class="etK">${prz ? 'Also' : 'Loot'}</span> ${lootTxt || '×' + pv.mult.toFixed(1)}</div>${st ? '' : tripCheck(dest, expSel.risk, members, pv)}</div>`
-    + `<div class="sqSv">${saved}${ids.length && !isSaved ? '<button class="sqAdd" id="sqSave">+ Save</button>' : ''}</div>`
+    + `<div class="sqSv">${saved}${ids.length && !isSaved && !full ? '<button class="sqAdd" id="sqSave">+ Save</button>' : ''}</div>`
     + `<div class="sqLs" id="sqLs">${rest.map((q) => { const ok = expEligible(q), w = q.eq && q.eq.weapon; return `<button class="sqQ${ok ? '' : ' off'}" data-s="${q.id}" style="${sqVar(q)}">${pplFace(q)}<span class="n">${esc(q.name)}<small>${ok ? (sqRole(q) === 'Worker' ? q.job : sqRole(q)) : esc((expBlock(q) || 'busy').replace(/^./, (c) => c.toUpperCase()))}</small></span>${w ? itemIcon(w, 'weapon') : ''}<span class="l">Lv ${q.l || 1}</span><i>+</i></button>`; }).join('')}</div></div>`;
 }
-let sqT = 0;   /* when the screen was last redrawn after a tap. What comes under the finger after a redraw is not what was tapped: the second half of a double tap does nothing, and ✕ and Go wait a little longer */
-const sqAgain = (keep) => { const ib = $('ib'), y = ib.scrollTop; showExpedition(); if (keep) ib.scrollTop = y; sqT = performance.now(); };   /* showPanel goes to the top; adding people from the list stays where it was */
+/* What comes under the finger after a redraw is not what was tapped, so the second half of a double tap (the same spot, soon after) does nothing; Go and ✕ wait
+   a little longer. Two quick taps on two people both count. sqT: when this screen was last drawn, for whatever reason; sqP: where the last tap was. */
+let sqT = 0, sqP = null;
+document.addEventListener('click', (e) => { if (!e.detail) return; const p = sqP, t = e.target; sqP = { x: e.clientX, y: e.clientY }; if (!p || !t.closest || !t.closest('#sqAll') || Math.hypot(p.x - sqP.x, p.y - sqP.y) > 28) return;
+  if (e.timeStamp - sqT < (t.closest('#expGo, .sqX') ? 700 : 300)) { e.stopPropagation(); e.preventDefault(); } }, true);
+const sqAgain = (keep) => { const ib = $('ib'), y = ib.scrollTop; showExpedition(); if (keep && $('sqAll')) ib.scrollTop = y; };   /* showPanel goes to the top; adding people from the list, or picking a vehicle, stays where it was */
 function sqWire(dest, ids) {
   const pk = $('sqPick'), sv = $('sqSave'), all = (k, f) => $('ib').querySelectorAll(`[data-${k}]`).forEach((b) => { b.onclick = () => f(+b.dataset[k], b); });
-  $('sqAll').addEventListener('click', (e) => { const slow = e.target.closest('#expGo, .sqX'); if (e.timeStamp - sqT < (slow ? 700 : 300)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  sqT = performance.now();
   pk.onclick = () => { expSel.ids = sqPick(dest); expMsg.t = ''; sqAgain(); }; if (sv) sv.onclick = () => { sqSave(dest, ids); sqAgain((S.squads || []).some((o) => sqSame(o.ids, ids))); };
   all('sq', (i) => { expSel.sqAt = i; sqLoad(S.squads[i]); sqAgain(); }); all('sqx', (i) => { S.squads.splice(i, 1); expSel.sqAt = null; saveGame(); sqAgain(true); });
   all('sqadd', () => $('sqLs').scrollIntoView({ block: 'start', behavior: 'smooth' }));
