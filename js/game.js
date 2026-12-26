@@ -76,6 +76,13 @@ function zNum(z, s, dmg, pre, col, a) {
   const f = { w: { ...z.w }, t: pre + '-' + dmg, col, a, n: dmg, pre, num: 1 }; z._nf = f; floats.push(f); capHitNums(); }
 function wallNum(b, dmg) { const o = b._nf; if (o && floats.includes(o) && o.a > 15) { o.n += dmg; o.t = '-' + o.n; return; }
   const f = { w: { x: b.x + b.w / 2 + (rnd() - .5) * .6, y: b.y + b.h / 2 }, t: '-' + dmg, col: '#ffb27a', a: 45, n: dmg, num: 1 }; b._nf = f; floats.push(f); capHitNums(); }
+/* the same rule for walls (owner, 26 Dec: "I see a lot of number popping up"): every blow on a wall piece used to show a number of its own. Now blows on pieces close together
+   add up, and each stretch of wall shows its total at most once every WALL_NUM.every ticks. Check: tools/qa/wall_numbers_check.js */
+const WALL_NUM = { every: 90, near: 3, max: 3 }; let wallSums = [];
+function edgeNum(e, dmg) {
+  const m = wc(e); wallSums = wallSums.filter((q) => q.t <= tick && tick - q.t < 600); let g = wallSums.find((q) => Math.hypot(q.x - m.x, q.y - m.y) < WALL_NUM.near); if (!g) wallSums.push(g = { x: m.x, y: m.y, n: 0, t: tick, at: 0 });
+  g.n += dmg; if (tick < g.at || g.n < 1 || floats.filter((f) => f.wall).length >= WALL_NUM.max) return;
+  floats.push({ w: m, t: '-' + Math.round(g.n), col: '#ffb27a', a: 45, num: 1, wall: 1 }); capHitNums(); g.n = 0; g.t = tick; g.at = tick + WALL_NUM.every; }
 let sel = null;            // active build tool: {kind:'building',type} | {kind:'road'}
 let preview = null;        // {x,y,w,h,type,ok,why}
 let selected = null;       // {kind:'building'|'unit', ref}
@@ -3679,7 +3686,7 @@ function zai0(z) {
     if (leapStart(z, wl)) return;   /* 3D.453 the Leaper clears a Wood Fence or a Gate */
     if (digStart(z, wl)) return;   /* 3D.540 the Digger goes under it */
     if (chLetGo(z)) return;   /* 10i-chase: the person it was after has moved on */
-    if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = z._zap = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ if (wl.spk && !z.human) { const k = Wd.WALL_DEFS.spk.dmg; z.hp -= k; z.hitT = 9; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } zNum(z, null, k, '', '#ffcf6a', 40); }   /* Wall Spikes: every blow on the wall costs the zombie */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; floats.push({ w: wc(wl), t: '-' + Math.round(dmg), col: '#ffb27a', a: 45 }); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
+    if (z.stateTicks <= 0) { const dmg = d.atk * zPw(z) * (z.type === 'brute' ? 2.5 : z.type === 'boss' ? 4 : 1); if (wl.type === 'efence' && S.power) { z.hp -= 6; z.hitT = z._zap = 9; wl.zapN = (wl.zapN || 0) + 1; /* the 3D fence flashes at each shock */ zNum(z, null, 6, '⚡', '#9fd8ff', 40); }   /* 3D.104 Electric Fence */ if (wl.spk && !z.human) { const k = Wd.WALL_DEFS.spk.dmg; z.hp -= k; z.hitT = 9; S.trapHits = (S.trapHits || 0) + 1; if (z.hp <= 0) { S.kills++; S.trapKills = (S.trapKills || 0) + 1; } zNum(z, null, k, '', '#ffcf6a', 40); }   /* Wall Spikes: every blow on the wall costs the zombie */ const dmg2 = townHyb('fortifier') ? dmg * .8 : dmg; wl.hp -= dmg2 - dmg; wl.hp -= dmg; wl.hit = 14; edgeNum(wl, dmg2); z.stateTicks = z.type === 'brute' ? 60 : z.type === 'runner' ? 34 : 46;
       if (wl.hp <= 0) wallBroken(wl); }
     if (z.off) return;   /* on his way out he breaks through whoever stands by */
     let best = null, bd = 1.1; for (const s of S.sv) if (!farOff(s.w, z.w, bd) && s.hp > 0 && !svDH(s.mode)) {   /* 3D.566: someone just across the wall it is breaking is not a reason to stop */ const dd = dist(s.w, z.w); if (dd < bd && !insideBuilding(s) && !boxHid(s) && !wallSplit(z.w, s.w)) { bd = dd; best = s; } }
