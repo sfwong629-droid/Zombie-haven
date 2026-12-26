@@ -4,6 +4,7 @@
 # left hand) comes up level at hip height, pointing ahead; the right arm hangs as in idle. The barrels spin up (the gun arm shakes,
 # harder and harder), then a long burst: the kick shakes the gun, the chest and the head every frame while the upper body sweeps the gun right,
 # left and back to the middle; then the shaking dies away and he settles back. Starts and ends exactly on his first idle pose.
+# In the game (26 Dec): ZH_SPIN=1.15 ZH_SECS=2.95 ZH_SWEEP=9, so that he fires as the stronghold rule does (70 ticks of warning, 72 of fire).
 # Rig: +X his left, -Y forward, +Z up. Env: ZH_SWEEP (degrees each way, 24), ZH_SECS (3.0), ZH_LEAN (14), ZH_TWIST (chest turned towards the gun, 8), ZH_KICK (recoil shake, 1.0).
 import bpy, sys, os, math, json
 from mathutils import Matrix, Vector, Quaternion
@@ -52,7 +53,7 @@ BASE = {b.name: b.rotation_quaternion.copy() for b in PB}; BASE_LOC = PB['pelvis
 FOOT0 = {s: (wpos('foot.' + s), wpos('foot.' + s, True)) for s in 'LR'}   # ankle, toe
 STANCE = {'L': Vector((.06, -.07, 0)), 'R': Vector((-.07, .07, 0))}        # left foot out and forward, right foot out and back
 order = [b.name for b in PB]; KEY = {b: {'rot': [], 'loc': []} for b in order}
-nf = int(round(SECS * FPS)); T_IN, T_SPIN, T_BURST, T_END = .30 / SECS, .75 / SECS, (SECS - .55) / SECS, (SECS - .25) / SECS
+nf = int(round(SECS * FPS)); T_IN, T_SPIN, T_BURST, T_END = .30 / SECS, float(os.environ.get('ZH_SPIN', .75)) / SECS, (SECS - .55) / SECS, (SECS - .25) / SECS
 def jit(t, f, ph): return math.sin(2 * math.pi * f * t * SECS + ph)
 for i in range(nf + 1):
     t = i / nf; goto()
