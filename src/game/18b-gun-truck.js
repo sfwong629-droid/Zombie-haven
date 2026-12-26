@@ -139,8 +139,8 @@ function gtTick() {
   if (tick % (t.hp < 20 ? 7 : 16) === 0 && t.hp < 45) gtPuff({ x: t.w.x + Math.cos(t.yaw) * .4, y: t.w.y + Math.sin(t.yaw) * .4 }, 1);
 }
 /* ---- taps and the view ---- */
-function gtPause() { if (GT.card || (GT.ph !== 'drive' && GT.ph !== 'foot')) return; GT.pause = true; GT.hold = null; GT.pid = null; if (GT.moto) mtLetGo(); GT.card = 'pause'; }
-function gtDown(p, id, own) { if (GT.moto && !own) { mtDown(p, id); return; }   /* 18e-moto-controls.js */ if (GT.pause || (GT.ph !== 'drive' && GT.ph !== 'foot')) return; let best = null, bd = Math.max(24, .42 * TWs()); if (!GT.moto) for (const z of S.z) { if (z.hp <= 0 || z.gtF || (GT.real && !trkSees(z))) continue; const q = project(z.w.x, z.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * (gtBig(z) ? .7 : .5))); if (d < bd) { bd = d; best = z; } }
+function gtPause() { if (GT.card || (GT.ph !== 'drive' && GT.ph !== 'foot')) return; GT.pause = true; GT.hold = null; GT.pid = null; if (GT.moto) { mtLetGo(); GT.goal = null; } GT.card = 'pause'; }
+function gtDown(p, id, own, when) { if (GT.moto && !own) { mtDown(p, id, when); return; }   /* 18e-moto-controls.js */ if (GT.pause || (GT.ph !== 'drive' && GT.ph !== 'foot')) return; let best = null, bd = Math.max(24, .42 * TWs()); if (!GT.moto) for (const z of S.z) { if (z.hp <= 0 || z.gtF || (GT.real && !trkSees(z))) continue; const q = project(z.w.x, z.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * (gtBig(z) ? .7 : .5))); if (d < bd) { bd = d; best = z; } }
   if (best) { GT.mark = best; if (gtBig(best) || GT.ph === 'foot') return; }
   if (GT.hold) return; if (GT.real) GT.home = null;   /* a second finger may mark a zombie; the first keeps the wheel */
   GT.pid = id; GT.hold = GT.ph === 'drive' ? { ...p } : null; const w = unproject(p.x, p.y); gtOut(w, .8); gtKeep(w); const at = GT.ph === 'foot' && GT.box.gates.find((q) => dist(q, w) < 1.4); if (at) { GT.home = at; GT.goal = null; } else GT.goal = w; GT.tap = { w: { ...w }, t: performance.now() }; }
