@@ -19,12 +19,12 @@ function sqPick(dest) {   /* the ids, in the order of the teams: a front and a s
   if (out.length < 3) for (const q of expAutoSquad()) if (out.length < Math.min(3, lim) && !out.includes(q)) out.push(q);   /* a small town: whoever can, as before */
   return sqKeep(out.map((q) => q.id));
 }
-function sqNeed(dest, ms) {   /* [words, all well]: only what somebody at home could fill, and what a fight cannot do without */
+function sqNeed(dest, ms) {   /* [words, all well]: only what somebody at home could fill (two always stay there), and what a fight cannot do without */
   if (!ms.length) return ['', false]; const n = (k) => ms.filter((q) => sqRole(q) === k).length, free = S.sv.filter((q) => !ms.includes(q) && expEligible(q) && !expKey(q)), home = (k) => free.some((q) => sqRole(q) === k);
-  if (sqFight(dest)) { const cap = expMax(), h = ms.filter(sqShoots).length, w = sqWant(cap), room = Math.min(cap - ms.length, S.sv.length - EXP_HOME_MIN - ms.length), arms = free.filter(isFighter).length; if (!h) return ['No shooter', false];
-    if (h < w && free.some(sqShoots)) return [`${w - h} more shooter${w - h > 1 ? 's' : ''}`, false]; if (room > 0 && arms) return [`Room for ${Math.min(room, arms)} more`, false]; if (n('Worker') && arms) return ['Swap in fighters', false];
+  if (sqFight(dest)) { const cap = expMax(), h = ms.filter(sqShoots).length, w = sqWant(cap), room = Math.min(cap - ms.length, S.sv.length - EXP_HOME_MIN - ms.length), arms = free.filter(isFighter).length, more = S.sv.length - EXP_HOME_MIN > ms.length; if (!h) return ['No shooter', false];
+    if (h < w && more && free.some(sqShoots)) return [`${w - h} more shooter${w - h > 1 ? 's' : ''}`, false]; if (!n('Front') && more && home('Front')) return ['No front', false]; if (room > 0 && arms) return [`Room for ${Math.min(room, arms)} more`, false]; if (n('Worker') && arms) return ['Swap in fighters', false];
     return shPower(ms) < shRecNow(dest) * .85 ? ['Low power', false] : ['Good squad', true]; }
-  if (!ms.some(isFighter) && free.some(isFighter)) return ['No fighter', false]; for (const k of ['Medic', 'Scout']) if (!n(k) && home(k)) return ['No ' + k.toLowerCase(), false];
+  if (!ms.some(isFighter)) return ['No fighter', false]; if (S.sv.length - EXP_HOME_MIN > ms.length) for (const k of ['Medic', 'Scout']) if (!n(k) && home(k)) return ['No ' + k.toLowerCase(), false];
   return ['Good mix', true];
 }
 /* ---- saved squads: S.squads = [{ n: name, ids }]. Somebody who left, or is hurt today, is only skipped, never taken out of it ---- */
@@ -49,9 +49,9 @@ function sqHtml(d, dest, ids, members, pv, lootTxt, prz) {
   const st = sqFight(dest), cap = expMax(), sl = [...members, ...Array(Math.max(0, cap - members.length)).fill(null)], need = sqNeed(dest, members), why = expPreWhy(ids), ld = expSel.force ? null : (S.leads || []).find((l) => l.id === expSel.lead);
   let pairs = ''; for (let i = 0; i < sl.length; i += 2) { const p = sl.slice(i, i + 2); pairs += `<div class="sqP" style="flex-grow:${p.length}"><div class="sqR">${p.map(sqSlot).join('')}</div>${st ? `<i>${String.fromCharCode(65 + i / 2)}</i>` : ''}</div>`; }
   const pw = st ? shPower(members) : 0, rc = st ? shRecNow(dest) : 0, sub = ld ? `${EXP_RISK[expSel.risk].label} risk · ${Math.max(1, Math.round(ld.untilH - nowH()))} h left` : '';
-  const full = expSel.sqFull; expSel.sqFull = false;   /* no place for a fourth: every saved squad shows its ✕ once, and the one just made is not lost */
+  const full = expSel.sqFull, del = expSel.sqDel; expSel.sqFull = false; expSel.sqDel = null;   /* no place for a fourth: every saved squad shows its ✕ once, and the one just made is not lost */
   const same = (S.squads || []).map((o) => sqSame(sqCan(o), ids)), at = same[expSel.sqAt] ? expSel.sqAt : same.indexOf(true);   /* two can come down to the same people: one is lit */
-  const saved = (S.squads || []).map((o, i) => { const L = sqCan(o), on = i === at; return `<span class="sqC${on ? ' on' : ''}${L.length ? '' : ' no'}"><button data-sq="${i}">${esc(o.n)}</button>${on || full || !L.length ? `<button class="sqX" data-sqx="${i}" aria-label="Remove ${esc(o.n)}">✕</button>` : ''}</span>`; }).join(''), isSaved = at >= 0;
+  const saved = (S.squads || []).map((o, i) => { const L = sqCan(o), on = i === at; if (i === del) return `<span class="sqC del"><button class="sqX" data-sqy="${i}">Remove?</button></span>`; return `<span class="sqC${on ? ' on' : ''}${L.length ? '' : ' no'}"><button data-sq="${i}">${esc(o.n)}</button>${on || full || !L.length ? `<button class="sqX" data-sqx="${i}" aria-label="Remove ${esc(o.n)}">✕</button>` : ''}</span>`; }).join(''), isSaved = at >= 0;
   const miss = need[1] ? '' : /shooter/.test(need[0]) ? 'Shooter' : /medic/.test(need[0]) ? 'Medic' : /scout/.test(need[0]) ? 'Scout' : '', RK = ['Front', 'Shooter', 'Scout', 'Medic', 'Worker'], fits = (q) => +(miss === 'Shooter' ? sqShoots(q) : sqRole(q) === miss);
   const rest = S.sv.filter((q) => !ids.includes(q.id)).sort((a, b) => expEligible(b) - expEligible(a) || fits(b) - fits(a) || (st ? (sqRole(a) === 'Worker') - (sqRole(b) === 'Worker') : 0) || (b.l || 1) - (a.l || 1) || RK.indexOf(sqRole(a)) - RK.indexOf(sqRole(b)));
   return `<div id="sqAll"><div class="card expTop sqTop">${prz ? pzRow(prz, 'big') : ''}<div class="sqH"><b>${esc(d.name)}${sub ? `<small>${sub}</small>` : ''}</b>${st ? `<span class="sqPw" style="color:${pw >= rc ? '#9be28a' : pw >= rc * .85 ? '#ffb36b' : '#ff8a7a'}">${pw}<small> / ${rc} power</small></span>` : `<span class="sqPw">${ids.length}<small> / ${cap}</small></span>`}</div>`
@@ -63,14 +63,20 @@ function sqHtml(d, dest, ids, members, pv, lootTxt, prz) {
 }
 /* What comes under the finger after a redraw is not what was tapped, so the second half of a double tap (the same spot, soon after) does nothing; Go and ✕ wait
    a little longer. Two quick taps on two people both count. sqT: when this screen was last drawn, for whatever reason; sqP: where the last tap was. */
-let sqT = 0, sqP = null;
-document.addEventListener('click', (e) => { if (!e.detail) return; const p = sqP, t = e.target; sqP = { x: e.clientX, y: e.clientY }; if (!p || !t.closest || !t.closest('#sqAll') || Math.hypot(p.x - sqP.x, p.y - sqP.y) > 28) return;
+let sqT = 0, sqP = null, sqWas = [];   /* sqWas: where everybody was before the last redraw. The first of two quick taps moves the others up a place: the second still means who was there */
+document.addEventListener('click', (e) => { if (!e.detail) return; const p = sqP, t = e.target; sqP = { x: e.clientX, y: e.clientY }; if (!p || !t.closest || !t.closest('#sqAll')) return;
+  if (Math.hypot(p.x - sqP.x, p.y - sqP.y) > 28) { const w = e.timeStamp - sqT < 350 && sqWas.find((o) => e.clientX >= o.l && e.clientX <= o.r && e.clientY >= o.t && e.clientY <= o.b), b = t.closest('[data-s]'); if (!w || (b && b.dataset.s === w.id)) return;
+    e.stopPropagation(); e.preventDefault(); const q = document.querySelector(`#sqAll [data-s="${w.id}"]`); if (q) q.click(); return; }
   if (e.timeStamp - sqT < (t.closest('#expGo, .sqX') ? 700 : 300)) { e.stopPropagation(); e.preventDefault(); } }, true);
-const sqAgain = (keep) => { const ib = $('ib'), y = ib.scrollTop; showExpedition(); if (keep && $('sqAll')) ib.scrollTop = y; };   /* showPanel goes to the top; adding people from the list, or picking a vehicle, stays where it was */
+const sqAgain = (keep) => { const ib = $('ib'), y = ib.scrollTop, was = [...ib.querySelectorAll('#sqAll [data-s]')].map((b) => { const o = b.getBoundingClientRect(); return { id: b.dataset.s, l: o.left, r: o.right, t: o.top, b: o.bottom }; }); showExpedition(); sqWas = was; if (keep && $('sqAll')) ib.scrollTop = y; };   /* showPanel goes to the top; adding people from the list, or picking a vehicle, stays where it was */
+function sqLine() {   /* a refusal has been up for its five seconds: back to what is missing */
+  const e = $('sqAll') && $('expWhy'); if (!e || (expMsg.t && performance.now() - expMsg.at < 5000)) return; const ms = (expSel.ids || []).map((id) => S.sv.find((q) => q.id === id)).filter(Boolean), why = expPreWhy(expSel.ids || []), need = sqNeed(expSel.dest, ms);
+  e.textContent = why || need[0]; e.className = why || !need[1] ? '' : 'good';
+}
 function sqWire(dest, ids) {
   const pk = $('sqPick'), sv = $('sqSave'), all = (k, f) => $('ib').querySelectorAll(`[data-${k}]`).forEach((b) => { b.onclick = () => f(+b.dataset[k], b); });
-  sqT = performance.now();
+  sqT = performance.now(); sqWas = [];
   pk.onclick = () => { expSel.ids = sqPick(dest); expMsg.t = ''; sqAgain(); }; if (sv) sv.onclick = () => { sqSave(dest, ids); sqAgain((S.squads || []).some((o) => sqSame(o.ids, ids))); };
-  all('sq', (i) => { expSel.sqAt = i; sqLoad(S.squads[i]); sqAgain(); }); all('sqx', (i) => { S.squads.splice(i, 1); expSel.sqAt = null; saveGame(); sqAgain(true); });
+  all('sq', (i) => { expSel.sqAt = i; sqLoad(S.squads[i]); sqAgain(); }); all('sqx', (i) => { expSel.sqDel = i; sqAgain(true); }); all('sqy', (i) => { S.squads.splice(i, 1); expSel.sqAt = null; saveGame(); sqAgain(true); });
   all('sqadd', () => $('sqLs').scrollIntoView({ block: 'start', behavior: 'smooth' }));
 }
