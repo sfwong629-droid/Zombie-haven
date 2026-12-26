@@ -79,7 +79,7 @@ function mtTick() {
   let led = GT.ph === 'drive' ? mtLed().length : 0; for (const z of S.z.slice()) { led = mtZed(z, led); if (GT.ph === 'end') return; } GT.led = GT.ph === 'drive' ? mtLed().length : 0;
   if (tick % 10 === 5) { const L = S.z.filter((z) => z.hp > 0); logsTick(); for (const z of L) if (z.hp <= 0) mtFell(z); } for (const z of S.z) if (z.hp <= 0 && !z.cnt && !z.shot) mtFell(z);   /* a mine takes several at once */
   if (tick % 2 === 0) gtApart(); for (const z of S.z) gtOut(z.w, .28); S.z = S.z.filter((z) => z.hp > 0); mtGuards(); mtMend();
-  if (GT.ph === 'drive') { if (!GT.stay) { const c = s.gtCd; s.eq.weapon = 'pistol'; gtShoot(s, rangeOf(s)); if (s.gtCd > c) s.gtCd *= 2; }   /* one hand on the bars: half as many shots */
+  if (GT.ph === 'drive') { if (!GT.stay) { const c = s.gtCd; s.eq.weapon = 'pistol'; gtShoot(s, rangeOf(s)); if (s.gtCd > c) s.gtCd *= t.v > .012 ? 4 : 2; }   /* one hand on the bars: few shots while riding, more when stopped */
     mtWaves(); const at = GT.box.gates.find((g) => dist(g, t.w) < 1.7); t.mend = 0; if (at && t.hp < 100 && t.v < .012 && !GT.hold) { if (gtPick(t.w, 1.8)) { if (tick % 90 === 0) gtNews('Too many here to heal.', true); } else { t.mend = 1; t.hp = Math.min(100, t.hp + MTC.mend); if (t.hp >= 100) gtNews('Good as new.'); } } }
   else if (GT.ph === 'foot') { if (GT.goal && dist(GT.goal, s.w) < .8) { GT.goal = null; GT.home = GT.box.gates.slice().sort((a, b) => dist(a, s.w) - dist(b, s.w))[0]; } gtFoot(); }   /* a tap is a detour: then on to the gate */
   for (const z of S.z) if (z.hp <= 0) z.shot = 1; }
