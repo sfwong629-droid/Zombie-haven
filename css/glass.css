@@ -66,6 +66,7 @@ html.glass #lmenu { left: 12px; right: 12px; top: auto; bottom: calc(14px + env(
 html.glass .lm { width: 60px; height: 64px; border-radius: 16px; background: none !important; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--mu); font-size: 11px; font-weight: 700; gap: 0; }
 html.glass .lm i { height: 36px; }
 html.glass .lm .zi { width: 36px; height: 36px; }
+html:not(.phone) #lmenu .dkI { display: none; }   /* the phone look's app icons: with that look off each button keeps its own icon only */
 html.glass #mExp { order: 1; } html.glass #mSurv { order: 2; } html.glass #mBuild { order: 3; } html.glass #mTown { order: 4; } html.glass #mGuide { order: 5; }
 html.glass #mBuild { width: 78px; height: 78px; margin-top: -36px; border-radius: 50%; background: var(--lime) !important; color: var(--limeInk); font-size: 12px; font-weight: 800; box-shadow: 0 8px 22px rgba(0, 0, 0, .35), inset 0 2px 0 rgba(255, 255, 255, .45); }
 html.glass #mBuild .zi { width: 40px; height: 40px; }
