@@ -5,7 +5,7 @@
    Rules: it never rings while the player is away, about once in six real days, never on a boss day or the day before; nobody dies on it; the size of the herd
    follows the town's level, never the day count.
    S.fcall = { next: real time (ms) of the next call at the earliest, d: game day it may ring from, st: '' | 'ring' | 'go' | 'fight', day, ids, owed: 1 while they owe you a night } ---- */
-const FC = { lvl: 5, wait: 6 * 864e5, days: 6, max: 4, home: 3, homes: 5, homeHp: 260, ren: 12, ruin: 3, see: 3, gapS: 14, every: 10, hold: 2.3, firstS: 20, n0: 60, last: 3, share: [.18, .22, .28, .32] };
+const FC = { lvl: 5, wait: 6 * 864e5, days: 6, max: 4, home: 3, homes: 5, homeHp: 260, ren: 12, ruin: 3, see: 3, gapS: 14, every: 10, hold: 2.3, firstS: 20, n0: 60, last: 3, sly: .6, share: [.18, .22, .28, .32] };
 const FC_WHO = [['June', 'crossbow'], ['Will', 'shovel'], ['Nell', 'bow']];
 const fcS = () => (S.fcall ||= { next: 0, d: S.day + 2, st: '' });
 const fcFit = (q) => q.hp > q.max * .5 && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
@@ -76,7 +76,7 @@ function fcTick(H, live) { const W = H.wv, F1 = H.cg.y1, up = H.zs.filter((z) =>
     for (let k = 0; k < n; k++) W.q.push([W.i === 3 && k >= 4 && k < 4 + W.big ? 'brute' : k % 5 === 4 && lv >= 7 ? 'runner' : k % 7 === 6 ? 'bloated' : 'walker', gs[k % gs.length], H.t + k * FC.every]); W.i++; W.said = false; W.at = 1e12; }
   while (W.q.length && W.q[0][2] <= H.t && up < 45) { const [ty, k] = W.q.shift(), gp = H.gaps[k], zd = zombieTypes[ty] || zombieTypes.walker, x = Math.max(1, Math.min(H.gw - 2, gp.x - .5 + (rnd() - .5) * 5)), gr = 1 + .015 * Math.max(0, (H.lvl || 5) - 5);
     let w = shWorld(x, H.gh - 1); { const c = shCell(w); if (shOpen(c.x, c.y, 'z') !== true) w = shWorld(gp.x - .5, H.gh - 1); }
-    H.zs.push({ type: ty, human: false, room: 'y', w, gate: k, hp: Math.round(zd.hp * gr), max: Math.round(zd.hp * gr), atk: zd.atk * gr, spd: (zd.chase || .012) * (1.1 + rnd() * .35), off: (rnd() - .5) * 3.4, sly: rnd() < .35, mode: 'idle', stateTicks: 0, target: null, moving: false, phase: rnd() * 100 }); break; }
+    H.zs.push({ type: ty, human: false, room: 'y', w, gate: k, hp: Math.round(zd.hp * gr), max: Math.round(zd.hp * gr), atk: zd.atk * gr, spd: (zd.chase || .012) * (1.1 + rnd() * .35), off: (rnd() - .5) * 3.4, sly: rnd() < FC.sly, mode: 'idle', stateTicks: 0, target: null, moving: false, phase: rnd() * 100 }); break; }
   if (W.at > 1e11 && !W.q.length && (up <= 2 || (W.i < 4 && H.t % 60 === 0 && up <= 5))) { if (W.i < 4) W.at = H.t + 60 * FC.gapS; else if (!up) return shEnd(true); }
   if (H.homes.length && H.homes.every((b) => b.dead)) return shEnd(false); }
 function fcZed(z, live) { const H = S.sh; if (z.stuckT > H.t) { z.moving = false; return; }
