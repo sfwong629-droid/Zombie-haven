@@ -13469,7 +13469,8 @@ const SH_STORY = {
   prison: [{ room: 'control', also: ['warden'], why: () => { const f = (S.fac || {}).quar; return (S.keyItems || {}).proof1 || (f && f.met && (f.ally || (f.att || 0) >= 20)) ? '' : "The control room has an army seal: Quarantine Command shut the prison in the first week. Get on Command's good side, or take their keys from Checkpoint Bravo"; } }],
   lab7: [{ room: 'base', why: () => ((S.fac || {}).helix && S.fac.helix.met ? '' : "The vault is behind a wall panel in the basement: only Voss's plans show which one. Meet Helix first") }],
 };
-const shStoryLocks = (dest) => (SH_STORY[dest] || []).filter((L) => !((shMemOf(dest) || {}).unsealed || {})[L.room]).map((L) => ({ room: L.room, text: L.why() })).filter((L) => L.text);
+/* 26 Dec: the room somebody opens from the inside (L.who) is open only once they are home: opened in a visit that was cut short, it is bolted again, or a squad could win by the back way without ever meeting them */
+const shStoryLocks = (dest) => (SH_STORY[dest] || []).filter((L) => L.who || !((shMemOf(dest) || {}).unsealed || {})[L.room]).map((L) => ({ room: L.room, text: L.why() })).filter((L) => L.text);
 function shStoryApply(H) { H.sealed = {}; H.shutZs = []; H.unsealed = {}; H.behind = {}; if (H.practice || H.camp || !H.plan) return; const shut = shStoryLocks(H.dest);
   for (const L of SH_STORY[H.dest] || []) if (!shut.some((q) => q.room === L.room)) H.unsealed[L.room] = 1;   /* open on this visit: it stays open */
   for (const L of shut) { if (!SH_ROOMS[L.room]) continue; H.sealed[L.room] = L.text;
