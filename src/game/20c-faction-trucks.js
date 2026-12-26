@@ -6,7 +6,7 @@
    S.ftk = the one truck in town: { k: faction, job: 'raid' | 'visit', leg: 'in' | 'stop' | 'go' | 'out' | 'wreck', path, i, v, w, yaw, hp, max, load, tiles, end, t, ppl }.
    It is not in S.z: it bites nobody, counts as no raider, and nobody goes for it unless the player says so. Its raiders are (z.ftk; z.ab: sitting in it).
    S.ftkQ = gifts on their way. The models are facVeh in js/render3d.js; nothing here knows how they look. ---- */
-const FTK = { v: .055, acc: .0009, out: .042, outAcc: .00016, gap: 2, visit: 1, go: 200, wait: 6500, last: 900, stay: 520, wreck: 5000, send: 4, hp: 150, hpL: 26, from: 8, to: 17 };
+const FTK = { v: .055, acc: .0009, out: .042, outAcc: .00016, gap: 2, visit: 1, go: 200, wait: 6500, last: 900, tough: 1.8, stay: 520, wreck: 5000, send: 4, hp: 150, hpL: 26, from: 8, to: 17 };
 const FTK_BY = {   /* hp: how tough the truck is; say: a friend's words when they stop */
   toll: { hp: .85, go: 'Load it up!' },
   green: { hp: .8, go: 'Load it up!', job: 'Farmer', who: ['June', 'Will'], head: 'strawhat', say: ['We brought carrots!', 'Fresh from the field!', 'Eat something green!'] },
@@ -40,10 +40,10 @@ const ftkSay = (T, t, shout) => { T.bark = { t, st: shout ? 'shout' : 'talk', f:
 /* ---- the raid ---- */
 function ftkRaid(fk, from, zs) {   /* called by spawnRaid: true if they come by truck */
   if (!FTK_BY[fk] || S.ftk || S.truck || !zs.length) return false; const T = ftkNew(fk, 'raid', { x: from[0], y: from[1] }, FTK.gap); if (!T) return false;
-  T.hp = T.max = Math.round((FTK.hp + FTK.hpL * (S.lvl || 1)) * FTK_BY[fk].hp); S.ftk = T; for (const z of zs) { z.ftk = 1; z.gp = 1; z.ab = 1; z.w = { x: T.w.x, y: T.w.y }; } if (fk === 'hollow') ftkPull(T); return true; }
+  T.hp = T.max = Math.round((FTK.hp + FTK.hpL * (S.lvl || 1)) * FTK_BY[fk].hp); S.ftk = T; for (const z of zs) { z.ftk = 1; z.gp = 1; z.ab = 1; z.w = { x: T.w.x, y: T.w.y }; if (RK(z).steal) z.hp = z.max = Math.round(z.max * FTK.tough); } if (fk === 'hollow') ftkPull(T); return true; }
 const ftkGrab = () => (S.ftk && S.ftk.leg === 'stop' ? 2 + Math.floor((S.lvl || 1) / 2) : 1);   /* with a truck to put it in, a Thief grabs two armfuls, bigger in a bigger town */
 const ftkRun = (z) => (z.ftk && RK(z).steal && !z.leader ? 1.45 : 1);   /* a Thief with a truck waiting makes a run for it: he does not turn away from every fighter he sees. On foot they did, and hardly ever got to the store */
-const ftkFlee = (z) => (z.ftk && RK(z).steal ? .25 : RK(z).flee);
+const ftkFlee = (z) => (z.ftk && RK(z).steal ? .12 : RK(z).flee);
 const ftkRetry = (z) => { if (!z.ftk || (z.ftkF = (z.ftkF || 0) + 1) > 6) return false; z.path = null; return true; };   /* somebody was in the way: try again */
 function ftkAboard(z) {   /* zai: sitting in the truck. true: nothing else to do */
   if (!z.ab) return false; const T = S.ftk; if (!T || T.job !== 'raid') { z.ab = 0; z.ftk = 0; z.mode = 'rflee'; z.path = null; return false; }

@@ -12470,7 +12470,7 @@ function shBar(H) { const el = $('shPanel'); if (!el || !H) return;   /* 25 Dec:
   cbPut(el, 'bar', `<div class="shBtns cbBar">${cbB('list', '👥', 'Squad', { on: !!H.list })}${cbB('med', cbMedIcon(), 'Heal', { n: H.practice ? '∞' : medkits(), dis: no })}${cbB('throw', '💣', 'Bomb', { n: H.practice ? '∞' : exN, dis: !exN && !H.practice, cls: H.throwMode ? 'amber' : '' })}${cbPause(H.paused)}${cbB('view', '🏠', 'Town')}${H.back ? cbB('back', '✋', 'Stay', { cls: 'amber', title: 'Stop leaving' }) : cbB('back', '🏃', out ? 'Get out' : 'Leave', { title: out ? 'Out, with everything they carry' : 'Everyone goes back to the way in' })}</div>`); }
 /* 3D.128 a short coach the first time you lead a squad: three cards that move on as you do each thing */
 const SH_COACH = ['<b>You lead.</b> Tap A or B to pick two people, or tap one survivor.', '<b>Give an order.</b> Tap the ground, an enemy or a door.', '<b>The bar.</b> Heal, Bomb, Pause. Leave gets everyone out.'];
-function shCoach() { const H = S.sh; let el = $('shCoach'); const on = H && H.view && !S.shCoached && H.phase !== 'done' && !H.list;
+function shCoach() { const H = S.sh; let el = $('shCoach'); const on = H && H.view && !S.shCoached && H.phase !== 'done' && !H.list && !(H.defend && H.sel.length && innerHeight < 640);   /* on a short phone it lay on the second gap of a friend's hedge once a team was picked; the top line says what to do there */
   if (!on) { if (el) el.remove(); return; }
   const st = H.coachSt = Math.min(3, Math.max(H.coachSt || 0, H.coachAct ? 2 : H.sel.length ? 1 : 0));
   if (!el) { el = document.createElement('div'); el.id = 'shCoach'; el.className = 'shCoach'; document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); S.shCoached = true; el.remove(); if (SHLAB && S.sh && S.sh.pauseStart) { S.sh.paused = false; S.sh.pauseStart = false; shPanel(); } }); }
@@ -14189,7 +14189,7 @@ function fcSetup() { const H = S.sh, G = H.cg, g = H.grid, F1 = G.y1; H.alarm = 
   const spots = (at < G.gx ? [[-1, 3], [-2, 3], [-1, 4], [-2, 4], [0, 3], [0, 4], [-3, 3], [0, 5]] : [[2, 2], [3, 2], [2, 3], [1, 3], [0, 3], [3, 3], [1, 4], [2, 4]]).map(([e, d]) => [G.gx + e, F1 - d]).filter(([x, y]) => open(x, y));   /* they come in by the gate and wait there with June's people: the other gap is empty until somebody is sent */
   u.forEach((s, i) => { const c = spots[i] || spots[0] || [G.gx, F1 - 2]; s.w = shWorld(c[0], c[1]); s.stance = 'attack'; s.fcAt = null; s.fcOwn = false; });
   shAllies(H, FC_WHO.map(([n, w]) => ['Farmer', w, n, 'green']), shWorld); u.slice(-3).forEach((s, i) => { s.w = shWorld(H.gaps[0].x - 1.4 + i * .9, F1 - 2); s.eq.head = ITEMS.strawhat ? 'strawhat' : null; });
-  const nn = Math.round(FC.n0 * Math.min(1, .75 + .0625 * Math.max(0, (H.lvl || 5) - 5)) * (.55 + .1125 * u.filter((s) => !s.ally).length)); H.wv = { i: 0, n: FC.share.map((k) => Math.max(3, Math.round(nn * k))), q: [], at: H.t + 60 * FC.firstS, said: false, big: 1 + Math.floor((H.lvl || 5) / 7) };
+  const nn = Math.round(FC.n0 * Math.min(1, .75 + .0625 * Math.max(0, (H.lvl || 5) - 5)) * (.7 + .075 * u.filter((s) => !s.ally).length)); H.wv = { i: 0, n: FC.share.map((k) => Math.max(3, Math.round(nn * k))), q: [], at: H.t + 60 * FC.firstS, said: false, big: 1 + Math.floor((H.lvl || 5) / 7) };
   const nar = innerWidth < 360, side = at < G.gx ? .4 : 0; H.cx = SH_AX + mid + (nar ? 3.2 : 1.35) + side; H.cy = SH_AY + F1 + (nar ? 3.2 : 1.35) - side; H.cz = nar ? .92 : 1.25; H.free = true; H.view0 = { cx: H.cx, cy: H.cy, cz: H.cz }; H.away = false; }   /* both gaps in view; and they stay there when you pick a team */
 const fcGapsOf = (i) => (i === 0 ? [0] : i === 1 ? [1] : [0, 1]);
 const fcMark = (at, t, col = '#ffe9b8') => { S.sh.fx.push({ w: { ...at }, t, col, a: 150 }); };
@@ -14284,7 +14284,7 @@ const frSave = (G) => ({ ...G, ppl: G.ppl.map(({ target, path, pathGoal, pathVer
    S.ftk = the one truck in town: { k: faction, job: 'raid' | 'visit', leg: 'in' | 'stop' | 'go' | 'out' | 'wreck', path, i, v, w, yaw, hp, max, load, tiles, end, t, ppl }.
    It is not in S.z: it bites nobody, counts as no raider, and nobody goes for it unless the player says so. Its raiders are (z.ftk; z.ab: sitting in it).
    S.ftkQ = gifts on their way. The models are facVeh in js/render3d.js; nothing here knows how they look. ---- */
-const FTK = { v: .055, acc: .0009, out: .042, outAcc: .00016, gap: 2, visit: 1, go: 200, wait: 6500, last: 900, stay: 520, wreck: 5000, send: 4, hp: 150, hpL: 26, from: 8, to: 17 };
+const FTK = { v: .055, acc: .0009, out: .042, outAcc: .00016, gap: 2, visit: 1, go: 200, wait: 6500, last: 900, tough: 1.8, stay: 520, wreck: 5000, send: 4, hp: 150, hpL: 26, from: 8, to: 17 };
 const FTK_BY = {   /* hp: how tough the truck is; say: a friend's words when they stop */
   toll: { hp: .85, go: 'Load it up!' },
   green: { hp: .8, go: 'Load it up!', job: 'Farmer', who: ['June', 'Will'], head: 'strawhat', say: ['We brought carrots!', 'Fresh from the field!', 'Eat something green!'] },
@@ -14318,10 +14318,10 @@ const ftkSay = (T, t, shout) => { T.bark = { t, st: shout ? 'shout' : 'talk', f:
 /* ---- the raid ---- */
 function ftkRaid(fk, from, zs) {   /* called by spawnRaid: true if they come by truck */
   if (!FTK_BY[fk] || S.ftk || S.truck || !zs.length) return false; const T = ftkNew(fk, 'raid', { x: from[0], y: from[1] }, FTK.gap); if (!T) return false;
-  T.hp = T.max = Math.round((FTK.hp + FTK.hpL * (S.lvl || 1)) * FTK_BY[fk].hp); S.ftk = T; for (const z of zs) { z.ftk = 1; z.gp = 1; z.ab = 1; z.w = { x: T.w.x, y: T.w.y }; } if (fk === 'hollow') ftkPull(T); return true; }
+  T.hp = T.max = Math.round((FTK.hp + FTK.hpL * (S.lvl || 1)) * FTK_BY[fk].hp); S.ftk = T; for (const z of zs) { z.ftk = 1; z.gp = 1; z.ab = 1; z.w = { x: T.w.x, y: T.w.y }; if (RK(z).steal) z.hp = z.max = Math.round(z.max * FTK.tough); } if (fk === 'hollow') ftkPull(T); return true; }
 const ftkGrab = () => (S.ftk && S.ftk.leg === 'stop' ? 2 + Math.floor((S.lvl || 1) / 2) : 1);   /* with a truck to put it in, a Thief grabs two armfuls, bigger in a bigger town */
 const ftkRun = (z) => (z.ftk && RK(z).steal && !z.leader ? 1.45 : 1);   /* a Thief with a truck waiting makes a run for it: he does not turn away from every fighter he sees. On foot they did, and hardly ever got to the store */
-const ftkFlee = (z) => (z.ftk && RK(z).steal ? .25 : RK(z).flee);
+const ftkFlee = (z) => (z.ftk && RK(z).steal ? .12 : RK(z).flee);
 const ftkRetry = (z) => { if (!z.ftk || (z.ftkF = (z.ftkF || 0) + 1) > 6) return false; z.path = null; return true; };   /* somebody was in the way: try again */
 function ftkAboard(z) {   /* zai: sitting in the truck. true: nothing else to do */
   if (!z.ab) return false; const T = S.ftk; if (!T || T.job !== 'raid') { z.ab = 0; z.ftk = 0; z.mode = 'rflee'; z.path = null; return false; }
