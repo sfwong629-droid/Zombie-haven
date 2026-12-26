@@ -31,10 +31,17 @@ const maps = process.argv[2] ? process.argv[2].split(',') : ALL;
   /* someone carrying a needed thing out of the far end is waited for (the 20 s limit cut them off), and with nobody carrying the limit still holds */
   for (const m of maps.filter((q) => !q.startsWith('raid_'))) {
     await Q.practice(p, m, 12, 4, true, { auto: false });
-    const r = await p.evaluate(() => { const S = ZH.S, H = S.sh; H.phase = 'fight'; for (const z of H.zs) { if (z.boss) { z.atk = 0; z.spd = 0; z.stuckT = 1e9; } else z.hp = 0; } for (const d of H.doors) { d.open = true; d.locked = false; } ZH.step(5);
+    const r = await p.evaluate(() => { const S = ZH.S, H = S.sh; H.phase = 'fight'; for (const z of H.zs) { if (z.boss) { z.atk = 0; z.spd = 0; z.stuckT = 1e9; z.w = { x: z.w.x + 500, y: z.w.y }; } else z.hp = 0; } for (const d of H.doors) { d.open = true; d.locked = false; } ZH.step(5);
       const L = H.things.map((t, i) => ({ t, i })).filter((q) => q.t.carry && !q.t.toSpot), q = L[L.length - 1]; if (!q) return null; const u = H.units[0]; u.w = ZH.shWorld(q.t.x, q.t.y); u.path = null; u.carry = q.i; q.t.carried = u.id; const t0 = H.t; ZH.shCall('back');
       for (let i = 0; i < 7400 && S.sh === H && H.phase !== 'done'; i++) ZH.step(1); return { from: q.t.room, delivered: !!q.t.delivered, ticks: H.t - t0 }; });
-    if (!r) continue; if (!r.delivered || r.ticks > 7000) { bad++; console.log('FAIL: ' + m + ': the carrier should get it out ' + JSON.stringify(r)); } else console.log('ok: ' + m + ': the carrier gets it out ' + JSON.stringify(r)); }
+    if (!r) continue; if (!r.delivered || r.ticks > 7000) { bad++; console.log('FAIL: ' + m + ': the carrier should get it out ' + JSON.stringify(r)); } else console.log('ok: ' + m + ': the carrier gets it out ' + JSON.stringify(r));
+    /* the wait never leaves people standing defenceless: an enemy awake beside those at the way out, or a carrier who is shut in, ends it at the old 20 s */
+    for (const why of ['an enemy near', 'shut in']) { await Q.practice(p, m, 12, 4, true, { auto: false });
+      const e = await p.evaluate((why) => { const S = ZH.S, H = S.sh; H.phase = 'fight'; const foe = H.zs.find((z) => !z.boss); for (const z of H.zs) { if (z.boss || z === foe) { z.atk = 0; z.spd = 0; z.stuckT = 1e9; } else z.hp = 0; } for (const d of H.doors) { d.open = true; d.locked = false; } ZH.step(5);
+        const L = H.things.map((t, i) => ({ t, i })).filter((q) => q.t.carry && !q.t.toSpot), q = L[L.length - 1], u = H.units[0]; u.w = ZH.shWorld(q.t.x, q.t.y); u.path = null; u.carry = q.i; q.t.carried = u.id;
+        if (why === 'shut in') { foe.hp = 0; H.doors.forEach((d) => { d.open = false; d.broken = false; d.locked = true; }); } else { foe.hp = foe.max = 1e6; foe.mode = 'idle'; foe.w = { x: H.units[1].w.x + .5, y: H.units[1].w.y }; }
+        const t0 = H.t; ZH.shCall('back'); for (let i = 0; i < 7400 && S.sh === H && H.phase !== 'done'; i++) { if (why !== 'shut in') { foe.mode = 'idle'; foe.w = { x: H.units[1].w.x + .5, y: H.units[1].w.y }; } ZH.step(1); } return H.t - t0; }, why);
+      if (e > 1330) { bad++; console.log(`FAIL: ${m}: ${why}: the wait should end at 20 s, it took ${e} ticks`); } else console.log(`ok: ${m}: ${why}: out after ${e} ticks`); } }
   await Q.practice(p, maps[0], 10, 4, true, { auto: false });
   const st = await p.evaluate(() => { const H = ZH.S.sh; H.phase = 'fight'; ZH.shCall('back'); ZH.step(30); const early = ZH.S.sh === H && H.phase !== 'done'; ZH.shCall('back'); ZH.step(120); return { early, stay: ZH.S.sh === H && H.phase !== 'done' && !H.back }; });
   if (!st.early || !st.stay) { bad++; console.log('FAIL: Stay, half a second after Leave, should keep them in ' + JSON.stringify(st)); } else console.log('ok: Stay, half a second after Leave, keeps them in');
