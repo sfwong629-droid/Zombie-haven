@@ -35,7 +35,7 @@ const campB = () => world.buildings.find((b) => DEFS[b.type] && DEFS[b.type].rol
 const unhoused = () => S.sv.filter((q) => !homeOf(q) && !housingOf(q));
 const campCap = () => { const c = campB(); return c ? CAMP_CAP[c.type] || 10 : 0; };
 function housingTidy() {   // drop residents who left or died; old saves get their beds filled once
-  for (const b of world.buildings) if (isHousing(b)) b.res = (b.res || []).filter((id) => S.sv.some((q) => q.id === id) || (S.trip && S.trip.members.some((m) => m.id === id)) || (S.sh && S.sh.units.some((m) => m.id === id))).slice(0, cap(b));
+  for (const b of world.buildings) if (isHousing(b)) b.res = (b.res || []).filter((id) => S.sv.some((q) => q.id === id) || trkRide().some((q) => q.id === id) || (S.trip && S.trip.members.some((m) => m.id === id)) || (S.sh && S.sh.units.some((m) => m.id === id))).slice(0, cap(b));
   S.housingV = 1; fillBeds(null, true);   /* 3D.263 bug B22 (owner, W203): people move into a free bed by themselves, every hour (longest-staying first); the player can still choose who lives where */
 }
 function fillBeds(only, auto) {   // put unhoused survivors into empty beds (longest-staying first)
@@ -56,7 +56,7 @@ function rpStarter() {   /* V3D.13: the first research is a tutorial: the first 
   logEvent(`The new ${wn} came with a box of old notes: +${RP_STARTER} research points. The first project costs no scrap.`, 'important');
 }
 function assignHomes() {
-  for (const b of world.buildings) if (isT(b, 'house') && b.owner && !S.sv.some((q) => q.id === b.owner)) b.owner = null;
+  for (const b of world.buildings) if (isT(b, 'house') && b.owner && !allIds().includes(b.owner)) b.owner = null;   /* 3D.702 audit: out in the truck, on a trip or at a stronghold, it is still their House */
   const free = world.buildings.filter((b) => isT(b, 'house') && !b.owner && !b.burnt); if (!free.length) return;
   const want = S.sv.filter((q) => q.hp > 0 && !homeOf(q) && (q.resident || (q.daysHere || 0) >= 3)).sort((a, b) => (b.resident ? 1 : 0) - (a.resident ? 1 : 0) || (b.daysHere || 0) - (a.daysHere || 0) || a.id - b.id);
   for (const b of free) { const q = want.shift(); if (!q) break; b.owner = q.id; banner(`🏠 ${q.name} has a home now!`, q); logEvent(`${q.name} moved into a House of their own: they rest faster and get happier there.`, 'routine'); }
@@ -75,9 +75,9 @@ const roomWhy = () => { const c = popCap(), beds = bedCount(), rr = rankRoom(), 
   if (rr <= beds) { const rk = S.rank || 1, nx = 3 * rk + 1; return { k: 'level', t: `Haven level ${S.lvl || 1} makes room for ${Math.max(8, rr)}` + (rk < 5 ? `; level ${nx} makes room for ${Math.max(8, rr) + 4}` : '; more ground (territory) makes room') }; }
   return { k: 'beds', t: `${beds} beds: build Tents or Cabins for more` }; };
 const waitingCouples = () => S.sv.filter((q) => q.partner && q.id < q.partner && !(S.kids || []).some((k) => k.parents.includes(q.id))).length;
-const popNow = () => S.sv.length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice && S.sh.phase !== 'done' ? S.sh.units.filter((q) => !q.ally).length : 0) + (S.kids || []).length;   /* 25 Dec bug hunt: a squad inside a stronghold lives here too (the town took 26 people for 22 beds while four were inside); not while shEnd is bringing them home, they are in S.sv by then */
+const popNow = () => S.sv.length + trkRide().length + (S.trip ? S.trip.members.length : 0) + (S.sh && !S.sh.practice && S.sh.phase !== 'done' ? S.sh.units.filter((q) => !q.ally).length : 0) + (S.kids || []).length;   /* 25 Dec bug hunt: a squad inside a stronghold lives here too (the town took 26 people for 22 beds while four were inside); not while shEnd is bringing them home, they are in S.sv by then */
 /* places left for someone new. Taken already: the newcomer at the gate until they are answered, a survivor walking home with a squad, and Denny once he was asked to come */
-const newRoom = () => popCap() - popNow() - (guest && guest.mode !== 'leave' ? 1 : 0) - (S.trip && S.trip.recruitNow ? 1 : 0) - (S.denny && S.denny.pick === 'come' && !S.denny.in ? 1 : 0);
+const newRoom = () => popCap() - popNow() - (guest && guest.mode !== 'leave' ? 1 : 0) - (S.trip ? +S.trip.recruitNow || 0 : 0) - (S.denny && S.denny.pick === 'come' && !S.denny.in ? 1 : 0);
 const bornRoom = () => popNow() < bedCount();
 const coupleBed = () => (waitingCouples() && bedCount() - popNow() <= 1 ? 1 : 0);   /* the last free bed is kept for a couple without a child (was one bed for every couple, which shut the gate about 10 people early) */
 const popText = (sep = ' of ') => (popNow() > popCap() ? `${popNow()}` : `${popNow()}${sep}${popCap()}`);   /* a town over the limit says 27, not 27 of 24 */
@@ -182,7 +182,7 @@ function focusBoss(quiet) { const b = S.z.find((z) => z.type === 'boss' && z.hp 
 let hiddenAt = 0;
 const AWAY_MIN_PER_H = 10, AWAY_MAX_H = 24;   /* 3D.293 (overnight branch; owner, 21 Nov, W175, rule 1 of 13-LONG-GAME: time away pays up to about a day's production; was 8 game hours, a third of a day). 24 game hours fill after 4 real hours away. */
 function statAdd(k, n = 1) { S.stat = S.stat || {}; S.stat[k] = (S.stat[k] || 0) + n; }
-function awayCredit(ms) {
+function awayCredit(ms) { if (testHas() || gtCtl()) return null;   /* the gun truck test: no hours away */
   if (titleOn || S.stageOpen || S.finale || !(ms > 0)) return null; lvTick(); const built = sitesAway(ms);   /* 3D.305 building carries on while away. 3D.104 a level upgrade keeps going while away; 3D.166 at the away rate, uncapped */ const hours = Math.min(AWAY_MAX_H, Math.floor(ms / 60000 / AWAY_MIN_PER_H)); goalsTick(); const gate = gateAway(hours);
   if (hours < 1 && built && phoneOn()) { lockScreen(ms, 0, {}, built, gate); return { hours: 0, got: {}, built }; }   /* 3D.385; 3D.397 the lock screen */
   if (hours < 1) return built ? (note('important', '🌅 WHILE YOU WERE AWAY', { log: `${built === 1 ? 'A building job was' : built + ' building jobs were'} finished while you were away.` }), { hours: 0, got: {}, built }) : null; const got = {};
@@ -228,11 +228,11 @@ function lockScreen(ms, hours, got, built, gate) {
   if (gate) n('people', `${gate} at the gate`, 'Waiting to be let in.');
   if (S.trip) n('explore', 'Squad still out', `${(EXP_DEFS[S.trip.dest] || {}).name || 'In the valley'}`);
   if (S.rankReady) n('town', `Haven level ${(S.lvl || 1) + 1}`, 'Ready');
-  const wg = (v, l) => `<div class="lkWg"><b>${v}</b><small>${l}</small></div>`;
+  const wg = (ic, v, l) => `<div class="lkWg"><b>${ic} ${v}</b><small>${l}</small></div>`;
   let box = $('lkBox'); if (box) box.remove(); box = document.createElement('div'); box.id = 'lkBox';
-  box.innerHTML = `<div class="lkBg"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}${(() => { const w = wxLine(); return w ? ` · <span class="lkWx">${w}</span>` : ''; })()}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
-    + `<div class="lkWgs">${wg(Math.floor(S.food), 'Food')}${wg(Math.floor(S.water), 'Water')}${wg(S.sv.length, 'People')}${wg(!mx ? '–' : gapCount().n ? 'Open' : Math.round(hp / mx * 100) + '%', 'Walls')}</div>`
-    + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="${fmName()}">${appTile('moFm', 22)}</button><button class="lkSw" id="lkSw">Swipe up to play</button>`;
+  box.dataset.sky = lockSky(S.hour); box.innerHTML = `<div class="lkBg"></div><div class="lkSky"></div><div class="lkD">Day ${S.day} · ${se ? se.name : ''}${(() => { const w = wxLine(); return w ? ` · <span class="lkWx">${w}</span>` : ''; })()}</div><div class="lkT">${String(S.hour).padStart(2, '0')}:00</div>`
+    + `<div class="lkWgs">${wg('🥕', Math.floor(S.food), 'Food')}${wg('💧', Math.floor(S.water), 'Water')}${wg('👥', S.sv.length, 'People')}${wg('🧱', !mx ? '–' : gapCount().n ? 'Open' : Math.round(hp / mx * 100) + '%', 'Walls')}</div>`
+    + `<div class="lkNs">${N.slice(0, 4).join('')}</div><button class="lkC" id="lkFm" aria-label="${fmName()}">${appTile('moFm', 22)}</button>${LOCK_UP}<button class="lkSw" id="lkSw">Swipe up to play</button>`;
   document.body.appendChild(box);
   const open = () => { if ($('lkBox') !== box || box.classList.contains('out')) return; let c = 0; for (const b of world.buildings) if ((b.bonus || 0) >= 1 && collectBonus(b)) c++; box.classList.add('out'); setTimeout(() => box.remove(), 320); };
   $('lkSw').onclick = open; $('lkFm').onclick = () => { open(); setTimeout(() => showFM(null), 340); };
@@ -258,18 +258,18 @@ const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear
 const weekKey = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d.getTime()); };   /* weeks start on Monday */
 const GOALS_DAILY = {
   kills:   { icon: '🧟', name: 'Clear the streets', desc: (n) => `Defeat ${n} zombies`, n: () => 12 + 4 * S.rank, now: () => S.kills || 0, reward: { mat: 6 } },
-  trays:   { icon: '🧺', name: 'Bring it in', desc: (n) => `Collect from production bubbles ${n} times`, n: () => 8, now: () => (S.stat || {}).trays || 0, reward: { food: 4, water: 4 } },
+  trays:   { icon: '🧺', name: 'Bring it in', desc: (n) => `Collect ${n} supply bubbles`, n: () => 8, now: () => (S.stat || {}).trays || 0, reward: { food: 4, water: 4 } },
   produce: { icon: '🌾', name: 'Stock up', desc: (n) => `Produce ${n} food and water`, n: () => 15 + 5 * S.rank, now: () => S.produced || 0, reward: { mat: 5 } },
-  build:   { icon: '🔨', name: 'Raise something', desc: () => 'Finish a building or an upgrade', n: () => 1, now: () => world.buildings.length + world.buildings.reduce((a, b) => a + (DEFS[b.type].tier || 1), 0), reward: { wood: 5, mat: 3 } },
-  exped:   { icon: '🧭', name: 'Head out', desc: () => 'Send out an expedition', n: () => 1, now: () => (S.stat || {}).exp || 0, reward: { cloth: 2, meds: .5 } },
-  saved:   { icon: '🩹', name: 'Nobody left behind', desc: () => 'Bring someone back from being down', n: () => 1, now: () => (S.stat || {}).saved || 0, reward: { meds: 1 } },
-  study:   { icon: '🔬', name: 'Learn something', desc: () => 'Finish a research topic', n: () => 1, now: () => Object.keys(RESEARCH).filter((k) => researched(k)).length, reward: { mat: 6 } },
+  build:   { icon: '🔨', name: 'Raise something', desc: () => 'Finish a building or upgrade', n: () => 1, now: () => world.buildings.length + world.buildings.reduce((a, b) => a + (DEFS[b.type].tier || 1), 0), reward: { wood: 5, mat: 3 } },
+  exped:   { icon: '🧭', name: 'Head out', desc: () => 'Send a squad out', n: () => 1, now: () => (S.stat || {}).exp || 0, reward: { cloth: 2, meds: .5 } },
+  saved:   { icon: '🩹', name: 'Nobody left behind', desc: () => 'Rescue someone', n: () => 1, now: () => (S.stat || {}).saved || 0, reward: { meds: 1 } },
+  study:   { icon: '🔬', name: 'Learn something', desc: () => 'Finish a research project', n: () => 1, now: () => Object.keys(RESEARCH).filter((k) => researched(k)).length, reward: { mat: 6 } },
 };
 const GOALS_WEEKLY = {
-  grow:    { icon: '👥', name: 'A growing Haven', desc: (n) => `Have ${n} people living in the Haven`, n: () => Math.min(NEW_MAX, popNow() + ((S.lvl || 1) < PACE_LVL ? 1 : 3)), now: () => popNow(), abs: true, reward: { mat: 20, food: 10, water: 10 } },
-  rank:    { icon: '🏡', name: 'Moving up', desc: () => 'Raise the Haven one level', n: () => 1, now: () => S.lvl || 1, reward: { mat: 25, wood: 10 } },
-  hunter:  { icon: '⚔', name: 'Hold the line', desc: (n) => `Defeat ${n} zombies this week`, n: () => 120 + 20 * S.rank, now: () => S.kills || 0, reward: { mat: 15, meds: 2 } },
-  builder: { icon: '🏗', name: 'Town planner', desc: (n) => `Finish ${n} buildings or upgrades`, n: () => 5, now: () => GOALS_DAILY.build.now(), reward: { mat: 15, wood: 15, stone: 8 } },
+  grow:    { icon: '👥', name: 'A growing Haven', desc: (n) => `${n} people in town`, n: () => Math.min(NEW_MAX, popNow() + ((S.lvl || 1) < PACE_LVL ? 1 : 3)), now: () => popNow(), abs: true, reward: { mat: 20, food: 10, water: 10 } },
+  rank:    { icon: '🏡', name: 'Moving up', desc: () => 'Gain one Haven level', n: () => 1, now: () => S.lvl || 1, reward: { mat: 25, wood: 10 } },
+  hunter:  { icon: '⚔', name: 'Hold the line', desc: (n) => `Defeat ${n} zombies`, n: () => 120 + 20 * S.rank, now: () => S.kills || 0, reward: { mat: 15, meds: 2 } },
+  builder: { icon: '🏗', name: 'Town planner', desc: (n) => `${n} buildings or upgrades`, n: () => 5, now: () => GOALS_DAILY.build.now(), reward: { mat: 15, wood: 15, stone: 8 } },
 };
 function seededPick(keys, k, seed) { let x = 0; for (const c of seed) x = (x * 31 + c.charCodeAt(0)) >>> 0; const a = keys.slice(), out = []; while (out.length < k && a.length) { x = (x * 1103515245 + 12345) >>> 0; out.push(a.splice(x % a.length, 1)[0]); } return out; }
 function makeGoal(set, id) { const g = set[id], n = g.n(); return { id, n, start: g.abs ? 0 : g.now(), done: false, claimed: false }; }
@@ -347,14 +347,14 @@ function autoStaff() {           // one slot per building; a matching profession
   const lean = first ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
   if (lean) {
     const idle = S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
-    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
+    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away' && !trkRide().includes(b.staff)).sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
     if (from) { const f = from.staff; releasePost(from); to.staff = f; f.post = to; note('routine', `${f.name} moves to the ${DEFS[to.type].name}.`); }
   }
   /* and the ones that make the most get their workers first */
   const worth = (b) => ((DEFS[b.type] || {}).out || 0) + (lean && isFam(b, lean) ? 99 : 0);
   for (const b of world.buildings.slice().sort((x, y) => worth(y) - worth(x))) {
     const d = DEFS[b.type]; if (!d) continue; if (!d.slot || b.burnt) { releasePost(b); continue; } const jobs = STAFF_JOBS[d.fam] || [];
-    if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
+    if (b.staff && !trkRide().includes(b.staff) && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
     if (b.noStaff) continue;   /* V3D.13: the player chose 'nobody' */
     if (b.staff) continue;
     const c = S.sv.filter((q) => !q.post && q.hp > 0 && !['down', 'hospital'].includes(q.mode) && jobs.includes(q.job)).sort((x, y) => (y.l - x.l) || (dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b))));
@@ -397,8 +397,8 @@ function queueResidentRequest(s) { S.requests.push({ type: 'resident', s }); sho
 function showNextRequest() {
   const box = $('requestBox'); if (!box || box.innerHTML || !S.requests.length) return; const q = S.requests[0], s = q.s;
   box.innerHTML = `<div class="request frame"><b class="out">🏠 Wants to stay for good</b><br>${esc(s.name)} (${s.job}, here ${Math.max(1, Math.round(s.daysHere || 1))} day${Math.round(s.daysHere || 1) > 1 ? 's' : ''}) wants to become a resident. <span style="color:#ff9ab0">♥${Math.floor(s.sat)}</span><br><button class="act go out" id="acceptReq">Accept</button><button class="act out" id="declineReq">Not yet</button></div>`; hvHead();
-  $('acceptReq').onclick = () => { s.resident = true; renownGain(4, 'New resident'); say(s.name + ' became a resident!', true); S.requests.shift(); box.innerHTML = ''; showNextRequest(); hvHead(); ui(); };
-  $('declineReq').onclick = () => { s.requested = false; s.askDay = S.day + 3;   /* 24 Dec: it was asked again four hours after Not yet */ s.sat = Math.max(20, s.sat - 5); S.requests.shift(); box.innerHTML = ''; showNextRequest(); hvHead(); ui(); };
+  $('acceptReq').onclick = () => residentYes(s);
+  $('declineReq').onclick = () => { s.requested = false; s.askDay = S.day + 3;   /* 24 Dec: it was asked again four hours after Not yet */ s.sat = Math.max(20, s.sat - 5); S.requests.shift(); box.innerHTML = ''; say(`You can still say yes on ${s.name}'s page.`); showNextRequest(); hvHead(); ui(); };
 }
 const ARRIVE = { low: 8000, high: 14000 };   /* 3D.72: growth is the goal, and the rank limit keeps the town from filling too fast */    /* V3D.21 ticks between newcomers at the gate (1000 ticks = 1 game hour): every 12 h below 60% of the room, every 24 h above (was 1.1 h / 2.2 h: the town filled in 2 days) */
 /* Owner, 22 Dec: "the people that are coming, and it's just way too rapid. We have like two or three already or before level one." Up to level

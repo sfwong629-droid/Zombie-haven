@@ -66,8 +66,12 @@
  {
   "file": "10p-combat-bar.js",
   "starts": "/* ---------------- one combat menu for the town (Take command, 10d) and the strongholds and raids (19) ---------------- */"
-  },
-  {
+ },
+ {
+  "file": "10q-lead.js",
+  "starts": "/* ---------------- 26 Dec: lead a survivor by holding the ground, a playable test (Sik Fai, of the gun truck: \"i like the truck game, does the surivior take command has the same tap movement, it feels good\") ----------------"
+ },
+ {
   "file": "10o-fight-tap.js",
   "starts": "/* ---------------- one tap to a fight that is off the screen (owner, 25 Dec: \"yes to both\") ---------------- */"
  },
@@ -152,12 +156,20 @@
   "starts": "/* ---------------- levels from renown and deeds ----------------"
  },
  {
+  "file": "14c-ask-again.js",
+  "starts": "/* ---------------- a \"no\" that can become a yes ---------------- */"
+ },
+ {
   "file": "15-save.js",
   "starts": "/* ---------------- save / load / migration ---------------- */"
  },
  {
   "file": "16-loot-expeditions.js",
   "starts": "/* ---------------- V3D.25 loot rarity, the crate-style loot reveal, and the Stash ---------------- */"
+ },
+ {
+  "file": "16b-trip-prize.js",
+  "starts": "/* ---------------- 25 Dec the prize of a trip: what the squad goes after, and the moment they reach for it ----------------"
  },
  {
   "file": "16b-best-gear.js",
@@ -174,6 +186,14 @@
  {
   "file": "18-vehicles.js",
   "starts": "/* ---- 3D.109 Vehicles (owner 11 Nov: \"Do all three\"). From the Explosives and Vehicles study: the Hand Cart is built from the"
+ },
+ {
+  "file": "18b-gun-truck.js",
+  "starts": "/* ---------------- 25 Dec: the truck, a small playable test (Sik Fai, on the card \"Which vehicle idea do you want to play first?\": \"Gun truck\") ----------------"
+ },
+ {
+  "file": "18c-truck.js",
+  "starts": "/* ---------------- 26 Dec: the Pickup Truck in a real attack (Sik Fai: \"Just for the survivor with gun or cross bow etc range weapon to shoot while the truck is driving\") ----------------"
  },
  {
   "file": "19-strongholds.js",

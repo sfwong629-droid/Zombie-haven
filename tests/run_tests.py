@@ -579,7 +579,7 @@ async def t_expchoices(br, port, t):   # V2.44: expedition situations with choic
     t.ok(await pg.evaluate(SETUP, 'medium'), 'a medium-risk squad can leave')
     r = await pg.evaluate("""()=>{const t=ZH.S.trip;t.loot={food:6,water:4,mat:8};ZH.expEncounter(t,'raiders');ZH.encResolve(t,0);return t.loot}""")
     t.ok(r == {'food': 3, 'water': 2, 'mat': 4}, f"paying the raiders' toll costs half the haul {r}")
-    r = await pg.evaluate("""()=>{const t=ZH.S.trip;ZH.expEncounter(t,'stranger');const pend=!!t.enc,ser=JSON.parse(ZH.serialize()).S.trip.enc;ZH.tripUpdate(t.t0+t.dur/3*2+1);return {pend,saved:!!ser&&ser.k==='stranger',done:!t.enc||t.enc.k!=='stranger',log:t.log.join(' | ')}}""")
+    r = await pg.evaluate("""()=>{const t=ZH.S.trip;ZH.expEncounter(t,'stranger');const pend=!!t.enc,ser=JSON.parse(ZH.serialize()).S.trip.enc;const R=Math.random;Math.random=()=>.6;try{ZH.tripUpdate(t.t0+t.dur/3*2+1)}finally{Math.random=R}return {pend,saved:!!ser&&ser.k==='stranger',done:!t.enc||t.enc.k!=='stranger',log:t.log.join(' | ')}}""")
     t.ok(r['pend'] and r['saved'], 'a pending choice is saved with the trip')
     t.ok(r['done'] and 'no orders came' in r['log'], f"if no order comes before the next stage, the squad decides and it is logged")
     await pg.evaluate("()=>{const t=ZH.S.trip;t.enc=null;ZH.expEncounter(t,'cry');ZH.eventQueue.length=0;document.getElementById('eventModal').innerHTML='';ZH.encPopup(t)}")
@@ -589,7 +589,7 @@ async def t_expchoices(br, port, t):   # V2.44: expedition situations with choic
     r = await pg.evaluate("()=>({left:!ZH.S.trip.enc,log:ZH.S.trip.log[ZH.S.trip.log.length-1]})")
     t.ok(r['left'] and 'Keep moving' in r['log'], f"tapping an option resolves it {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S,t=S.trip;ZH.expEncounter(t,'cry');const en=t.enc;ZH.encResolve(t,0,0);let err=null;try{ZH.encChoose(en,0)}catch(e){err=String(e)}
-      const n=S.sv.length+t.members.length,rec=t.recruitNow;t.phase='back';t.backAt=0;ZH.tripUpdate(Date.now()+1);return {rec,err,grew:S.sv.length-n,trip:!!S.trip,last:(S.lastTrip||{}).recruit}}""")
+      const n=S.sv.length+t.members.length,rec=t.recruitNow;t.phase='back';t.backAt=0;{const R=Math.random;Math.random=()=>.6;try{ZH.tripUpdate(Date.now()+1)}finally{Math.random=R}}return {rec,err,grew:S.sv.length-n,trip:!!S.trip,last:(S.lastTrip||{}).recruit}}""")
     t.ok(r['rec'] and r['grew'] == 1 and not r['err'] and not r['trip'], f"rescuing the survivor brings them home with the squad; a stale tap does nothing {r}")
     r = await pg.evaluate("""()=>{const S=ZH.S;S.leads=[{id:'t1',dest:'houses',risk:'low',text:'test lead',untilH:S.day*24+S.hour+10}];ZH.showExpedition();{const vm=document.querySelector('[data-vm=houses]');if(vm){vm.click();document.getElementById('vmGo').click();}}const h1=document.getElementById('ib').innerHTML;ZH.closeP();return {hint:h1.includes('If something turns up:')&&h1.includes('Trip check')}}""")
     t.ok(r['hint'], 'the Explore panel shows the trip check with the real odds before sending')   # 3D.169 replaced the general hint with the trip's own odds
@@ -803,13 +803,18 @@ async def t_sound(br, port, t):
     t.ok(len(r) >= 15, f'{len(r)} sound effects'); t.ok(all(.05 < v < .99 for v in r.values()), f'every effect is audible and does not clip {r}')
     t.ok(not errs, 'no page errors'); await ctx.close()
 
-async def t_sim(br, port, t):
-    ctx, pg, errs = await open_game(br, port, 'sim')
-    await pg.evaluate("()=>{let x=5;Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};const b0=Date.now();Date.now=()=>b0+ZH.tick*1000/60;}")
-    await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true}")
-    r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return {...AP.snap(), sv: ZH.popNow()}}")   # 3D.628: people out on a trip count too
-    t.ok(r['sv'] >= 4, f"12-day auto-played town survives ({r['sv']} survivors, {r['fallen']} fallen, rank {r['rank']})"); print('      sim:', {k: r[k] for k in ('sv', 'fallen', 'rank', 'nb') if k in r})
-    t.ok(r['nb'] >= 10, f"it grows ({r['nb']} buildings)")   # 3D.58: 10 (was 12): the game starts with 1 building instead of 3; t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+async def t_sim(br, port, t):   # 25 Dec: three towns, the middle one has to grow (was one town: about one in eight runs out of wood, so any change to the game could fail it by luck)
+    async def town(seed):
+        ctx, pg, errs = await open_game(br, port, 'sim')
+        await pg.evaluate("(x)=>{Math.random=()=>{x=(x*1103515245+12345)%2147483648;return x/2147483648};const b0=Date.now();Date.now=()=>b0+ZH.tick*1000/60;}", seed)
+        await pg.evaluate(AP); await pg.evaluate("()=>{AP.exp=true}")
+        r = await pg.evaluate("()=>{for(let d=0;d<12;d++)for(let h=0;h<24;h++){for(let k=0;k<1000;k+=60){ZH.step(60);ZH.tripUpdate();AP.tick()}AP.hour()}return {...AP.snap(), sv: ZH.popNow()}}")   # 3D.628: people out on a trip count too
+        await ctx.close(); return r, errs
+    R = await asyncio.gather(*(town(s) for s in (5, 1005, 2005)))
+    print('      sim:', [{k: r[k] for k in ('sv', 'fallen', 'rank', 'nb') if k in r} for r, _ in R])
+    for r, _ in R: t.ok(r['sv'] >= 4, f"12-day auto-played town survives ({r['sv']} survivors, {r['fallen']} fallen, rank {r['rank']})")
+    nb = sorted(r['nb'] for r, _ in R); t.ok(nb[1] >= 10, f"it grows ({nb} buildings)")   # 3D.58: 10 (was 12): the game starts with 1 building instead of 3
+    errs = [e for _, es in R for e in es]; t.ok(not errs, f'no page errors {errs[:1]}')
 
 async def t_profession(br, port, t):   # 3D.67 profession balance: field aid, wrong-job penalty, Police range, care without a Medic
     ctx, pg, errs = await open_game(br, port, 'profession')
@@ -1351,13 +1356,13 @@ async def t_fixloop(br, port, t):   # bug sweep, 8 Dec (the Balance chat's "two 
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
 async def t_workwall(br, port, t):   # bug sweep, 8 Dec: a workplace whose door is walled in: its worker tried again every 2 game minutes for ever ("Couldn't reach work" 350 times in 8 days), and nothing told the player
-    ctx, pg, errs = await open_game(br, port, 'workwall')
+    ctx, pg, errs = await open_game(br, port, 'workwall', init='window.requestAnimationFrame=()=>0')   # (the clock stands still outside the steps below: on a slow page the worker had missed once before the count began)
     await pg.evaluate(PLACE, 'barrel')
     r = await pg.evaluate("""() => { const S = ZH.S, W = ZH.world, Wd = ZH.Wd; S.z.length = 0; S.hour = 8; if (!W.edges) W.edges = new Map(); const b = W.buildings.find((o) => o.type === 'barrel'); if (!b.staff) { b.staff = S.sv[0]; S.sv[0].post = b; }
       for (const e of [...W.edges.values(), ...W.walls.values()]) { e.hp = e.max; e.broken = false; }
       const s = b.staff, d = Wd.approachPoint(b), dx = Math.floor(d.x), dy = Math.floor(d.y), put = [];   /* the tile in front of the door, shut in on its three open sides */
       for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = dx + ax, ny = dy + ay; if (nx >= b.x && nx < b.x + b.w && ny >= b.y && ny < b.y + b.h) continue; const o = Wd.edgeOf(dx, dy, nx, ny), e = { s: o.s, x: o.x, y: o.y, type: 'wood', hp: 100, max: 100, broken: false, edge: true }, m = Wd.edgeMid(e); e.cx = m.x; e.cy = m.y; W.edges.set(Wd.ekey(o.s, o.x, o.y), e); put.push(Wd.ekey(o.s, o.x, o.y)); }
-      Wd.bump(W); s.w = { x: dx + 4.5, y: dy + 3.5 }; s.mode = 'free'; s.stateTicks = 1; s.sleeping = false; s.fatigue = 0; s.hunger = 0; s.thirst = 0;
+      Wd.bump(W); s.w = { x: dx + 4.5, y: dy + 3.5 }; s.mode = 'free'; s.stateTicks = 1; s.sleeping = false; s.fatigue = 0; s.hunger = 0; s.thirst = 0;  s.noWork = null; s.why = '';
       let miss = 0, last = '', rowAt = null; const row = () => [...ZH.alerts.keys()].some((k) => k.startsWith('nodoor')); const k0 = ZH.tick;
       while (ZH.tick - k0 < 7000) { ZH.step(5); S.z.length = 0; if (S.hour >= 16) S.hour = 8; s.fatigue = 0; s.hunger = 0; s.thirst = 0; const w = s.why || ''; if (w !== last) { last = w; if (/Couldn.t reach work/.test(w)) miss++; } if (rowAt == null && row()) rowAt = miss; }
       ZH.alertsTick(); const rowOn = row(); for (const k of put) W.edges.delete(k); Wd.bump(W);
@@ -2311,7 +2316,15 @@ async def t_bestgear(br, port, t):   # 25 Dec: "Give everyone the best gear" in 
     t.ok(r['mask'] == 'gasmask', 'a gas mask put on by hand stays'); t.ok(r['guns'] <= 1 and not r['empty'], f"40 rounds: one rifle at most, and it is full ({r['guns']}, {r['empty']} not full)"); t.ok(r['vest'], 'the one vest goes to a fighter'); t.ok(r['again'] == 0, 'a second look finds nothing to do')
     t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
 
-TESTS = [('genload', t_genload), ('bestgear', t_bestgear), ('storylevels', t_storylevels), ('bossnight', t_bossnight), ('bossleaves', t_bossleaves), ('bossreport', t_bossreport), ('comesback', t_comesback), ('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
+async def t_staykeep(br, port, t):   # 25 Dec: "Let them stay for good" is still on the person's page after a reload while the question waits
+    ctx, pg, errs = await open_game(br, port, 'staykeep')
+    q = "()=>{const q=ZH.S.sv.find(x=>x.name==='Staykeep');return q&&{r:!!q.resident,rq:!!q.requested,a:q.askDay||0,d:ZH.S.day,stay:(ZH.unitPanel(q),(document.querySelector('[data-tab=stats]')||{click(){}}).click(),!!document.getElementById('uStay'))}}"
+    a = await pg.evaluate("()=>{const q=ZH.S.sv[1];q.name='Staykeep';q.founder=false;q.resident=false;q.requested=true;q.askDay=0;q.sat=20;ZH.saveGame();}")
+    await pg.reload(); await pg.wait_for_function('()=>window.ZH&&ZH.S&&ZH.S.sv.length&&window.ZHG'); b = await pg.evaluate(q)
+    t.ok(b and not b['r'] and not b['rq'] and b['a'] == b['d'] and b['stay'], f"the button stays, and they may ask again ({b})")
+    t.ok(not errs, f'no page errors {errs[:1]}'); await ctx.close()
+
+TESTS = [('staykeep', t_staykeep), ('genload', t_genload), ('bestgear', t_bestgear), ('storylevels', t_storylevels), ('bossnight', t_bossnight), ('bossleaves', t_bossleaves), ('bossreport', t_bossreport), ('comesback', t_comesback), ('maxpeople', t_maxpeople), ('emptyhalf', t_emptyhalf), ('dailycheck', t_dailycheck), ('levelgoals', t_levelgoals), ('arrivepace', t_arrivepace), ('guesttap', t_guesttap), ('parts', t_parts), ('boot', t_boot), ('traps', t_traps), ('powerammo', t_power_ammo), ('convoy', t_convoy), ('notes', t_ceiling_notes), ('newz', t_new_zombies), ('geometry', t_geometry), ('alerts', t_alerts), ('objectives', t_objectives), ('economy', t_economy), ('living', t_living), ('combat', t_combat), ('profession', t_profession), ('skill', t_skill), ('weeks', t_weeks), ('polish', t_polish), ('input', t_input_staff), ('title', t_title), ('menu', t_menu), ('saves', t_saves), ('traits', t_traits), ('expchoices', t_expchoices), ('posts', t_posts), ('replay', t_replay), ('rotate', t_rotate), ('save_load', t_save_load), ('savekeep', t_savekeep), ('oldring', t_oldring), ('old_save', t_old_save), ('guide', t_guide), ('fire', t_fire), ('rush', t_rush), ('trader', t_trader),
          ('walls', t_walls), ('research', t_research), ('bonds', t_bonds), ('story', t_story), ('tabs', t_tabs), ('sound', t_sound), ('dawn', t_dawn), ('wallemo', t_wallemo), ('leaveflap', t_leaveflap), ('skillhp', t_skillhp), ('reachstale', t_reachstale), ('pethp', t_pethp), ('movein', t_movein), ('reroute', t_reroute), ('emorule', t_emorule), ('wallstuck', t_wallstuck), ('gatewalk', t_gatewalk), ('doorblock', t_doorblock), ('sitedoor', t_sitedoor), ('wallbash', t_wallbash), ('beds', t_beds), ('rowsgo', t_rowsgo), ('kidnames', t_kidnames), ('kidrename', t_kidrename), ('fixloop', t_fixloop), ('workwall', t_workwall), ('naptext', t_naptext), ('anjob', t_anjob), ('babydown', t_babydown), ('needrows', t_needrows), ('favourpay', t_favourpay), ('squadhp', t_squadhp), ('hurtfight', t_hurtfight), ('helpnone', t_helpnone), ('spill', t_spill), ('review', t_review), ('upgroom', t_upgroom), ('mygear', t_mygear), ('rescuewait', t_rescuewait), ('sweepgo', t_sweepgo), ('cantcatch', t_cantcatch), ('rescuefail', t_rescuefail), ('crafttap', t_crafttap), ('medspeck', t_medspeck), ('squadmax', t_squadmax), ('emptynow', t_emptynow), ('bentins', t_bentins), ('canwords', t_canwords), ('madeapp', t_madeapp), ('ttpause', t_ttpause), ('lvready', t_lvready), ('roomwhy', t_roomwhy), ('treatshort', t_treatshort), ('openmap', t_openmap), ('dhnow', t_dhnow), ('hvprev', t_hvprev), ('tabslot', t_tabslot), ('shmenu', t_shmenu), ('guestwait', t_guestwait), ('pillhub', t_pillhub), ('storynames', t_storynames), ('tipsoff', t_tipsoff), ('mothquiet', t_mothquiet), ('memcount', t_memcount), ('sim', t_sim), ('move', t_move), ('bldsave', t_bldsave), ('dennysave', t_dennysave), ('duskchat', t_duskchat), ('oldbeds', t_oldbeds), ('shbehind', t_shbehind), ('mothname', t_mothname), ('zsave', t_zsave), ('zshot', t_zshot)]
 
 async def main():

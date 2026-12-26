@@ -11,7 +11,7 @@ function bKeep(b) { const o = {}; for (const k of B_KEEP) if (b[k] != null && b[
    3 of 46 zombies and the night was over; a day horde, raiders and Denny's walker vanished the same way. Each zombie is saved as its own plain
    fields; links to people, buildings, walls and other zombies (target, path, the building it bashes...) are left out and found again after the
    load. A Digger under the ground (S.dig, out of S.z) comes back on top, where it went under. */
-const Z_DROP = new Set(['target', 'path', 'pathGoal', 'pathVer', 'prog', 'stuck', 'lastD', 'moving', 'bldT', 'wallT', 'faceB', 'dest', 'reroute', 'nearT', 'dig', 'goal', 'goalT', 'prey', 'preyT', 'brk', 'brkT', 'chF', 'chT', 'chG', 'chW']);   /* prey to chW: who or which gate it is after (10i-chase.js), picked again */
+const Z_DROP = new Set(['target', 'path', 'pathGoal', 'pathVer', 'prog', 'stuck', 'lastD', 'moving', 'bldT', 'wallT', 'faceB', 'dest', 'reroute', 'nearT', 'dig', 'goal', 'goalT', 'prey', 'preyT', 'brk', 'brkT', 'chF', 'chT', 'chG', 'chW', 'gtF', 'gtUp', 'gtRoll', 'ramT', 'bite', 'on']);   /* prey to chW: who or which gate it is after (10i-chase.js), picked again */
 function zSave() {
   const refs = new Set([...S.sv, ...world.buildings, ...S.z, ...world.walls.values()]);
   const plain = (v, d) => { if (v === null || typeof v !== 'object') return typeof v !== 'function'; if (d > 3 || refs.has(v)) return false; if (Array.isArray(v)) return v.length <= 64 && v.every((x) => plain(x, d + 1)); if (Object.getPrototypeOf(v) !== Object.prototype) return false; for (const k in v) if (!plain(v[k], d + 1)) return false; return true; };
@@ -27,9 +27,9 @@ function serialize() {
   S.mapOff = OFF;   /* 3D.101: this save uses the 40x42 map */
   S.tk = tick;
   delete S.raidKeep; delete S.bossKeep;   /* owner, 22 Dec ("one and two": save the zombies): every zombie, raider and the boss is saved in zs (below); raidKeep and bossKeep are only read from older saves */
-  const sv = S.sv.map((s) => { const o = {}; for (const k in s) if (!SKIP.has(k)) o[k] = s[k]; if (s.mode === 'hospital' && s.careAt && world.buildings.includes(s.careAt)) o.careB = [s.careAt.x, s.careAt.y]; return o; });   /* 24 Dec bug hunt: careB: where a patient lies. Without it everyone came out as from the camp's tent (55% health) after a load */
+  const sv = S.sv.concat(trkSaved()).map((s) => { const o = {}; for (const k in s) if (!SKIP.has(k)) o[k] = s[k]; if (s.mode === 'hospital' && s.careAt && world.buildings.includes(s.careAt)) o.careB = [s.careAt.x, s.careAt.y]; return o; });   /* 24 Dec bug hunt: careB: where a patient lies. Without it everyone came out as from the camp's tent (55% health) after a load */
   if (S.sh) shMemSave(S.sh);   /* 3D.302 a game saved with a squad inside keeps what they have done there */
-  const zs = zSave(); const { requests, sv: _sv, z: _z, sh: _sh, dig: _dig, ...rest } = S; if (rest.truck && rest.truck.medics) rest.truck = { ...rest.truck, medics: rest.truck.medics.map(({ carrying, target, path, pathGoal, pathVer, arrG, ...m }) => m) };   /* 3D.306: a medic is saved without its links to people (it finds its patient again by carryId) */ if (rest.frnd) rest.frnd = frSave(rest.frnd); if (_sh && !_sh.practice) { rest.shHome = _sh.units.filter((s) => !s.ally).map((s) => { const o = {}; for (const k in s) if (!SKIP.has(k) && k !== 'target' && k !== 'shHome') o[k] = s[k]; return o; }); rest.shLeft = { dest: _sh.dest, raid: _sh.raid || null, defend: _sh.defend || undefined }; }   /* 3D.125: a practice squad is never saved into the town */   /* 3D.108 a squad inside a stronghold is saved as having fallen back */
+  const zs = zSave(); const { requests, sv: _sv, z: _z, sh: _sh, dig: _dig, ...rest } = S; if (trkRide().length) rest.veh = { ...rest.veh, pickup: trkWear() };   /* in the middle of a drive: home, with the damage so far */ if (rest.truck && rest.truck.medics) rest.truck = { ...rest.truck, medics: rest.truck.medics.map(({ carrying, target, path, pathGoal, pathVer, arrG, ...m }) => m) };   /* 3D.306: a medic is saved without its links to people (it finds its patient again by carryId) */ if (rest.frnd) rest.frnd = frSave(rest.frnd); if (_sh && !_sh.practice) { rest.shHome = _sh.units.filter((s) => !s.ally).map((s) => { const o = {}; for (const k in s) if (!SKIP.has(k) && k !== 'target' && k !== 'shHome') o[k] = s[k]; return o; }); rest.shLeft = { dest: _sh.dest, raid: _sh.raid || null, defend: _sh.defend || undefined }; }   /* 3D.125: a practice squad is never saved into the town */   /* 3D.108 a squad inside a stronghold is saved as having fallen back */
   return JSON.stringify({ sid: SID, version: VERSION, S: rest, sv, zs, roads: [...world.roads], walls: [...world.walls.values()].map((w) => [w.x, w.y, w.type, Math.round(w.hp), w.broken ? 1 : 0]), edges: edgesSave(), traps: [...trapMap().values()].map((t) => [t.x, t.y, t.type, t.ch]), buildings: (moving && !world.buildings.includes(moving) ? [...world.buildings, moving] : world.buildings).map((b) => ({ type: b.type, x: b.x, y: b.y, rot: (b.rot | 0) & 3, w: b.w, h: b.h, q: b.q, a: b.a, unpaid: !!b.unpaid, fire: b.fire || 0, burnt: !!b.burnt, rushT: b.rushT || 0, rushes: b.rushes || 0, staffId: b.staff ? b.staff.id : null, ...bKeep(b) })), cam: { x: cam.x, y: cam.y, z: cam.z }, time: Date.now() });
 }
 function writeKey(key, data) { try { localStorage.setItem(key, data); return true; } catch (e) { return e || new Error('blocked'); } }
@@ -120,9 +120,9 @@ function showMessages(back) {
 }
 function showThread(k, back) {
   endBuildMode(true); closeP(); fac(k).un = 0; const V = RADIO_V[k] || {}, FX = FACTIONS[k] || {};
-  $('ib').innerHTML = `<div class="msThread"><div class="txHd"${FAC_FX[k] ? ' role="button" id="txHdGo"' : ''}><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}<span class="txMood">${txMood(k)}</span></small></div>${FAC_FX[k] ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]} ›</em>` : ''}</div><div class="txList">${txRows(fac(k).msgs || [])}</div></div>`;
+  $('ib').innerHTML = `<div class="msThread"><div class="txHd"${FAC_FX[k] ? ' role="button" id="txHdGo"' : ''}><span class="txAv" style="--txc:${V.col || '#888'}">${FX.icon || ''}</span><div class="txWho"><b>${esc(FX.name || k)}</b><small>${esc(V.who || '')}<span class="txMood">${txMood(k)}</span></small></div>${FAC_FX[k] ? `<em class="fcSt ${facStand(k)}">${FAC_ST[facStand(k)]} ›</em>` : ''}</div><div class="txList">${txRows(fac(k).msgs || [])}</div>${((h) => (h ? `<div class="txRep">${h}</div>` : ''))(askBtns(k))}</div>`; askWire($('ib'));
   { const g = $('txHdGo'); if (g) g.onclick = () => showFaction(k, () => showThread(k, back)); }
-  showPanel('Messages', () => showMessages(back)); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight;
+  showPanel('Messages', () => showMessages(back)); $('pBack').dataset.t = 'Messages'; const L = $('ib').querySelector('.txList'); if (L) L.scrollTop = L.scrollHeight; $('ib').scrollTop = $('ib').scrollHeight;   /* the newest words, and an offer that is still open, are at the end */
 }
 /* 3D.420: More → Files (W282, story job 19; owner, 5 Dec: Claude's picks, D's folders with E's pages; the Timeline and "What you decided" left out: "It seem to
    break the immersion"). The twelve file threads' 72 papers (25-STORY-FILES.md) come from assets/story/papers.json, made by tools/story/papers_json.py.
@@ -648,6 +648,7 @@ function packSafe() {
 function saveGame(force) {
   if (ZOO) return;   /* 3D.32 the test page never touches your saves */
   if (!townIn || titleOn || saveBlocked) return false;
+  if ((GT && !GT.real) || LT) return false;   /* the gun truck test is never saved */
   if (S.cut) return false;   /* 3D.102 never save half-way through the opening cutscene (the camp is not up yet) */
   { const k = slotCheck(); if (k === 'blocked') { saveFail(NO_STORE); return false; } if (k) { slotLost(k); return false; } }
   S.savedAt = saveStamp(); let data; try { data = serialize(); } catch (e) { try { data = packSafe(); } catch (x) { saveFail('the town could not be packed (' + e.message + ')'); return false; } }
@@ -656,8 +657,8 @@ function saveGame(force) {
   if (r !== true) { saveFail(/quota/i.test(r.name + r.message) ? 'the browser storage is full' : 'the browser blocked storage (private browsing?)'); return false; }
   slotMark = markOf(data); if (saveErr) { saveErr = ''; renderAlerts(); }
   if (NEW_KEYS.size) { for (const k of NEW_KEYS) { try { localStorage.removeItem(k); } catch (x) { /* ignore */ } } NEW_KEYS.clear(); }
-  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && writeKey(BAK(SAVE_KEY), data) === true) S.bakDay = S.day;   /* first save of each day becomes the backup */
-  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { const u = ZH3D.townShot(480); if (u) { try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); } catch (e) { /* no room: the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
+  S.lastSave = tick; savedAtMs = Date.now(); if (S.bakDay !== S.day && (writeKey(BAK(SAVE_KEY), data) === true || (bakTry !== S.day && (bakTry = S.day, dropShots(), writeKey(BAK(SAVE_KEY), data) === true)))) S.bakDay = S.day;   /* first save of each day becomes the backup */
+  if (phoneOn() && window.ZH3D && ZH3D.townShot && (force || (typeof document !== 'undefined' && document.hidden && Date.now() - shotAt > 5000))) { for (const w of [860, 480]) { const u = ZH3D.townShot(w); if (!u) break; try { localStorage.setItem(SAVE_KEY + '_shot', u); shotAt = Date.now(); break; } catch (e) { /* no room: the smaller picture, or the lock screen keeps the title's town */ } } }   /* 3D.408: the lock screen's wallpaper. Owner, 22 Dec ("one and two": fix the stutter): taken only when the game goes to the background or back to the title, no longer by the autosave once a minute inside a game step (a full extra 3D render and a JPEG: 380 ms to 1 s with a big horde) */
   return true;
 }
 function saveFail(why) { const first = !saveErr; saveErr = why; if (first) note('critical', `Saving failed: ${why}`, { key: 'savefail', icon: '💾', live: () => !!saveErr, dyn: () => `Saving failed: ${saveErr}. Export a backup now.`, acts: [{ label: 'Backup', fn: () => showBackup() }] }); }
@@ -685,13 +686,14 @@ function relinkSurvivor(s) {
   if (s.haul) { S[s.haul.r] = (S[s.haul.r] || 0) + s.haul.n; s.haul = null; } else if (s.carriedLoot && s.carryAmt > 0 && RES_ICON[s.carriedLoot]) { const k = s.carriedLoot; S[k] = Math.max(S[k] || 0, Math.min(resCap(k), (S[k] || 0) + s.carryAmt)); }   /* 24 Dec bug hunt: what a gatherer was bringing home vanished at a load */ s.carriedLoot = null; s.carryAmt = 0; s.gjob = null; s.hammerJob = null; s.gatherAt = null;   /* V3D.23 */
   if (s.mode === 'postCombat') { s.mode = 'free'; s.stateTicks = 40; } if (!s.id) s.id = ++S.seq;
   if (s.founder) s.resident = true;   /* 3D.618: the four were asked "wants to stay for good" in older towns */
-  if (s.requested && !s.resident) s.requested = false;   /* overnight save check: the waiting "can I stay?" card is not saved, so they ask again (they never did) */
+  if (s.requested && !s.resident) { s.requested = false; s.askDay = s.askDay || S.day || 1; /* they have asked: the button on their page stays (stayAsk) */ }   /* overnight save check: the waiting "can I stay?" card is not saved, so they ask again (they never did) */
 }
 /* V2.42: try the slot, then its day backup; only a slot with no save at all falls back to the pre-V2.6 keys. A save that fails to load is copied aside and the slot is
    locked against autosave, so a bug or a damaged file can never be replaced by a fresh town. */
 const S_INIT = JSON.stringify(S), ROADS_INIT = [...world.roads];
 function resetState() { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, JSON.parse(S_INIT)); world.roads = new Set(ROADS_INIT); world.buildings = []; world.walls = new Wd.KMap(); world.edges = new Wd.EMap(); world.traps = new Map(); Wd.setTerritory(0); if (EDGE_Q) S.edgeWalls = true; Wd.bump(world); }
 /* the copy that would not open is put aside before the day backup is played on. No room: the menu pictures go first; still no room: this town does not save, so the copy stays where it is */
+let bakTry = 0;   /* the day the pictures last made room for the day backup: once a day is enough */
 const dropShots = () => { for (const k of SLOT_KEYS) { try { localStorage.removeItem(k + '_shot'); } catch (e) { /* ignore */ } } };
 let badHere = false;   /* no room to put it aside: the damaged copy is still in the slot */
 function keepBad(raw) {
@@ -751,7 +753,7 @@ function mendSave(D) {
   for (const k of ['trn', 'civ']) if (k in D && (!D[k] || typeof D[k] !== 'object' || Array.isArray(D[k]))) delete D[k]; if ('lvOld' in D && !Number.isFinite(D.lvOld)) delete D.lvOld;
 }
 /* and no save without its ID counter gives a new person an ID that is taken */
-function mendSeq() { const L = (v) => (Array.isArray(v) ? v : []), ids = [...L(S.sv), ...L(S.trip && S.trip.members), ...L(S.shHome), ...L(S.bodies), ...L(S.kids)].map((q) => q && +q.id).filter(Number.isFinite); S.seq = Math.max(Number.isFinite(S.seq) ? S.seq : 0, ...ids); }
+function mendSeq() { const L = (v) => (Array.isArray(v) ? v : []), ids = [...L(S.sv), ...trkRide(), ...L(S.trip && S.trip.members), ...L(S.shHome), ...L(S.bodies), ...L(S.kids)].map((q) => q && +q.id).filter(Number.isFinite); S.seq = Math.max(Number.isFinite(S.seq) ? S.seq : 0, ...ids); }
 /* 3D.101: a save from before the map grew: move everything OFF tiles east and south (every {x, y} point, "x,y" keys, road, wall and
    trap rows); the camera recentres. */
 function shiftSave(d) {
