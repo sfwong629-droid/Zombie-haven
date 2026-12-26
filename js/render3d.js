@@ -3646,8 +3646,8 @@ function makeCart() {   // V3D.17 rescue cart: a wooden barrow on two wheels wit
 function syncPeople(dt, vis) {
   townFeel(dt);
   const seen = new Set();
-  const TR = G.gt && G.gt() && G.gt().real && G.gt().ph === 'drive' ? G.gt().crew : null;   /* in the truck */
-  for (const s of (TR ? G.S.sv.concat(TR) : G.S.cut && G.S.cut.extras && G.S.cut.extras.length ? G.S.sv.concat(G.S.cut.extras) : G.S.sh ? G.S.sv.concat(G.S.sh.units) : G.guest ? G.S.sv.concat([G.guest]) : G.S.sv)) {   /* 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
+  const TR = G.gt && G.gt() && G.gt().real && G.gt().ph === 'drive' ? G.gt().crew : G.vehCrew().filter((q) => !G.S.sv.includes(q));   /* in the truck, or in the one that is on its way */
+  for (const s of (TR.length ? G.S.sv.concat(TR) : G.S.cut && G.S.cut.extras && G.S.cut.extras.length ? G.S.sv.concat(G.S.cut.extras) : G.S.sh ? G.S.sv.concat(G.S.sh.units) : G.guest ? G.S.sv.concat([G.guest]) : G.S.sv)) {   /* 3D.108 the stronghold squad too; 3D.134 the newcomer walking in */
     seen.add(s); let a = people.get(s);
     if (!a && personLate(s)) continue;   /* their head and clothes are still loading: they appear a moment later */
     if (!a) { a = newPerson(s); addHat(a, s.job); people.set(s, a); a.job = s.job; }
@@ -3656,7 +3656,7 @@ function syncPeople(dt, vis) {
     if (carried && ra && ra.cart && ra.cart.visible) {   // V3D.17: ride in the rescuer's cart, lying down
       a.show(true); const c = ra.cart; a.o.position.set(c.position.x, .34, c.position.z); a.o.rotation.set(0, c.rotation.y + Math.PI, 0); a.yaw = c.rotation.y + Math.PI; a.o.scale.setScalar(.9); a.sh.visible = false;
       personAnim(a, s, dt); tickMixer(a, dt, vis); continue; }
-    const hidden = s.mode === 'away' || !s.w || G.insideBuilding(s) || carried;
+    const hidden = (s.mode === 'away' && !(s.gtRide || s.gtDrive)) || !s.w || G.insideBuilding(s) || carried;
     a.show(!hidden); if (hidden) { if (a.cart) a.cart.visible = false; continue; }
     const tgt = (s.mode === 'attack' || s.mode === 'chase') && s.target && s.target.w;
     if (s.cutSnap) { s.cutSnap = 0; a.last = null; a.hist = null; a.spd = 0; a.movT = 9; const f = s.cutFace || s.faceW; if (f) a.yaw = Math.atan2(f.x - s.w.x, f.y - s.w.y); }   /* W326: a scene put them here while the picture was black: they already face the right way */
@@ -5002,25 +5002,38 @@ function gtPose(a, s) {   /* one rider: aims while there is something to aim at,
   if (s.reloadT > 0 && !(a.gtFire && a.cur.time < .3)) { a.gtFire = 0; a.play(a.acts.gun_reload ? 'gun_reload' : 'gun_hold_idle'); return false; }
   if (a.gtFire && a.cur && a.cur.isRunning()) return false; a.gtFire = 0;
   if (s.gtZ) { a.play(c === 'pistol' ? 'pistol_fire' : 'gun_fire', true); a.cur.time = Math.min(a.cur.time, .02); return false; }   /* the weapon stays up, held at the first moment of the shot */ a.play(c === 'pistol' ? 'melee_hold_idle' : 'gun_hold_idle'); return false; }
+const VSEAT = { pickup: { drive: [.06, .3, -.2], wheel: 1, ride: GTSEAT.map(([x, z]) => [x, GTDECK, z]) }, car: { drive: [-.02, .1, -.19], sit: 1, ride: [[-.02, .1, .19], [-.5, .1, -.19], [-.5, .1, .19]] }, van: { drive: [.42, .34, -.22], ride: [[-.1, 1.48, -.2], [-.5, 1.48, .22], [-.95, 1.48, -.05]] } };   /* where they sit or stand, in model units */
 function gtCrew(a, s, dt, vis) {   /* true: posed here, nothing else moves them this frame */
   const ride = s.gtRide || s.gtDrive; gtLet(a); if (!ride) { if (a.gtOut === undefined) return false; a.gtOut += dt; const k = Math.min(1, a.gtOut / .55); if (a.seat) a.seat.visible = false; _gq.copy(a.o.position); if (k < 1) { a.sh.visible = false; if (a.beam) a.beam.visible = false; }
     if (gtG && a.gtP) { const by = gtG.localToWorld(new THREE.Vector3(...GTOFF[a.gtSeat || 0])); if (k < .5) { a.o.position.lerpVectors(a.gtP, by, k * 2); if (a.gtSeat) a.o.position.y += Math.sin(k * 2 * Math.PI) * .5; } else a.o.position.lerpVectors(by, _gq, k * 2 - 1); }   /* the driver out by the door, the others over the sides and the tail */
     a.o.rotation.x = a.o.rotation.z = 0; if (k >= 1) { delete a.gtOut; a.gtP = null; a.gtN = undefined; a.sh.visible = true; nrmSkipT = 0; } return false; }
-  if (!gtG) return false; const U = gtG.userData, q = G.gt().t, K = U.sp, face = s.gtRide ? s.gtAim : q.yaw, w = face - q.yaw; a.spd = 0; a.movT = 9; a.hist = null; a.sh.visible = false; a.gtOut = 0; a.gtSeat = s.gtRide || 0; if (a.beam) a.beam.visible = false; a.yaw = Math.PI / 2 - face; let shot = false;
-  if (s.gtRide) { const p = GTSEAT[s.gtRide - 1]; _gp.set(p[0], GTDECK, p[1]); shot = gtPose(a, s); a.setExpr(s.gtZ ? 'angry' : 'neutral'); }
-  else { _gp.set(.06, .3, -.2); a.setWeapon(null); a.play('sit'); if (a.seat) a.seat.visible = false; }
+  const town = !(G.gt() && G.gt().crew.includes(s)) && G.S.drive && vehShown.get(G.S.drive.k); if (!gtG && !town) return false; const host = town || gtG, U = host.userData, K = town ? { p: 0, r: 0, rv: 0, pv: 0, steer: U.mv.st || 0 } : U.sp, q = town ? { yaw: U.mv.yaw || 0 } : G.gt().t, SE = VSEAT[town ? U.k : 'pickup'], face = s.gtRide && !town ? s.gtAim : q.yaw, w = face - q.yaw; a.spd = 0; a.movT = 9; a.hist = null; a.sh.visible = false; a.gtOut = 0; a.gtSeat = s.gtRide || 0; if (a.beam) a.beam.visible = false; a.yaw = Math.PI / 2 - face; let shot = false;
+  if (s.gtRide && SE.sit) { _gp.set(...SE.ride[s.gtRide - 1]); a.setWeapon(null); a.play('sit'); if (a.seat) a.seat.visible = false; }
+  else if (s.gtRide) { _gp.set(...SE.ride[s.gtRide - 1]); shot = gtPose(a, s); a.setExpr(s.gtZ ? 'angry' : 'neutral'); }
+  else { _gp.set(...SE.drive); a.setWeapon(null); a.play('sit'); if (a.seat) a.seat.visible = false; }
   U.body.localToWorld(_gp); a.o.position.copy(_gp); a.gtP = (a.gtP || new THREE.Vector3()).copy(_gp); a.o.rotation.order = 'YXZ'; a.o.rotation.set(0, a.yaw, 0); a.o.rotation.x = -(K.p * Math.cos(w)) + K.r * Math.sin(w); a.o.rotation.z = K.r * Math.cos(w) + K.p * Math.sin(w); tickMixer(a, dt, vis);
   if (shot) { K.rv += Math.sin(w) * .12; K.pv += Math.cos(w) * .06; const it = G.ITEMS[s.eq.weapon]; if (it && it.kind !== 'bow') gtBit(true, _gp.setY(_gp.y + .75).clone(), [Math.sin(face) * -1.3 + Math.random() * .4, 2 + Math.random(), Math.cos(face) * 1.3 + Math.random() * .4]); }   /* a shell out of the side, a small push on the springs */
-  if (s.gtDrive) { const wh = K.steer * -1.4; gtReach(a, [-1, 1].map((e) => U.body.localToWorld(new THREE.Vector3(.4 + Math.sin(wh) * e * .03, .92 + Math.sin(wh) * e * .07, -.2 + Math.cos(wh) * e * .09)))); } return true; }
+  if (s.gtDrive && SE.wheel) { const wh = K.steer * -1.4; gtReach(a, [-1, 1].map((e) => U.body.localToWorld(new THREE.Vector3(.4 + Math.sin(wh) * e * .03, .92 + Math.sin(wh) * e * .07, -.2 + Math.cos(wh) * e * .09)))); } return true; }
+const VTOWN = {};
+function vehTown(k) {   /* the vehicle itself, one of each: parked, driving out, driving home */
+  if (VTOWN[k]) return VTOWN[k]; const g = k === 'pickup' ? gtModel() : vehArt(k), U = g.userData; g.scale.setScalar(GTS); if (U.fire) { U.body.remove(U.fire); U.fire = null; } if (U.beam) { g.remove(U.beam); U.beam = null; } if (U.gore) for (const q of U.gore) q.visible = false; if (U.dents) U.dents.visible = false; if (U.engine) U.engine.visible = false; U.k = k; U.mv = {}; return (VTOWN[k] = g); }
+function vehMove(m, o, dt) {   /* wheels that turn and steer, a body that leans and dips; standing in its bay it is still */
+  const U = m.userData, K = U.mv, x = o.x * T, z = o.y * T, W = U.k === 'pickup' ? GTW3 : VWH[U.k], c = Math.cos(o.yaw), n = Math.sin(o.yaw), new0 = K.x === undefined || Math.hypot(x - K.x, z - K.z) > 2, h = Math.max(dt || 0, .001);
+  const d = new0 ? 0 : (x - K.x) * c + (z - K.z) * n, dy = new0 ? 0 : Math.atan2(Math.sin(o.yaw - K.yaw), Math.cos(o.yaw - K.yaw)); K.x = x; K.z = z; K.yaw = o.yaw; if (new0) Object.assign(K, { v: 0, p: 0, r: 0, st: 0, dist: 0 });
+  if (dt > 0) { const v = K.v + (d / h - K.v) * Math.min(1, dt * 10), a = (v - K.v) / h, t = dy / h; K.v = v; K.dist += d; K.p += (Math.max(-.05, Math.min(.05, a * .006)) - K.p) * Math.min(1, dt * 6); K.r += (Math.max(-.06, Math.min(.06, -t * v * .008)) - K.r) * Math.min(1, dt * 6); K.st += (Math.max(-.55, Math.min(.55, Math.abs(v) > .15 ? t * 1.6 / v : 0)) - K.st) * Math.min(1, dt * 7); }
+  m.position.set(x, o.go ? groundH(x, z) : .06, z); m.rotation.set(0, -o.yaw, 0); const on = o.go ? 1 : 0; U.body.position.y = on * (Math.sin(performance.now() / 1000 * 47) * .003 + Math.sin(K.dist * 2.3) * .01 * Math.min(1, Math.abs(K.v) / 4)); U.body.rotation.set(on * K.r, 0, on * K.p);
+  if (K.cast !== !o.go) { K.cast = !o.go; m.traverse((q) => { if (!q.isMesh) return; if (q.userData.cs0 === undefined) q.userData.cs0 = q.castShadow; q.castShadow = q.userData.cs0 && K.cast; }); renderer.shadowMap.needsUpdate = true; }   /* the sun's shadows are not redrawn every frame: on the move it has only the soft one under it */
+  for (const w of U.wheels) { w.w.rotation.z -= d / (W.r * GTS); w.h.rotation.y = w.f > 0 ? -K.st * on : 0; } if (U.hood) U.hood.rotation.z = o.up && !o.go ? 1.0 : 0; if (U.engine) U.engine.visible = !!(o.up && !o.go);
+  if (U.lamps) { const nt = o.go ? Math.max(.12, glowNow) : 0; for (const l of U.lamps) { l.m.material.color.set(o.go ? 0xfff4d2 : 0x8f8a7c); l.s.material.opacity = nt * .75; } for (const l of U.tails) l.s.material.opacity = o.go ? .4 : 0; }
+}
 function syncVehicles(dt) { gtSync(dt);
-  const V = G.S.veh || {}, D = G.S.drive, gs = G.world.buildings.filter((b) => b.type === 'garage' && !b.unpaid), want = new Map();
-  const motors = ['van', 'pickup'].filter((k) => V[k] && !V[k].waiting), trip = G.S.trip;
-  motors.forEach((k, i) => { if (D && D.k === k) return; if (k === 'pickup' && G.gt() && G.gt().real) return;   /* it is out in the horde */ if (trip && trip.veh === k && !trip.vehBroke) return; if (V[k].broken && trip && trip.veh === k) return; const b = gs[i]; if (b) want.set(k, { b, x: .14, z: 0, tint: V[k].restoring > 0 }); });
-  if (V.cart && gs[0] && !(trip && trip.veh === 'cart')) want.set('cart', { b: gs[0], x: -.37, z: .36, cart: true });
-  if (D && D.path && D.path.length > 1) { const i = Math.min(D.path.length - 2, Math.floor(D.i)), f = D.i - i, a = D.path[i], c = D.path[i + 1]; want.set(D.k, { drive: true, x: a.x + (c.x - a.x) * f, y: a.y + (c.y - a.y) * f, yaw: Math.atan2(c.y - a.y, c.x - a.x) }); }
+  const V = G.S.veh || {}, want = new Map(), gs = G.world.buildings.filter((b) => b.type === 'garage' && !b.unpaid), gb = G.world.buildings.find((b) => b.type === 'garage2' && !b.unpaid && !b.burnt) || gs[0], trip = G.S.trip;
+  for (const q of G.vehs()) want.set(q.k, { ...q, town: true });   /* 18-vehicles.js says where each one is: in its bay, or on its way */
+  if (V.cart && gb && !(trip && trip.veh === 'cart')) want.set('cart', gb.type === 'garage2' ? { b: gb, x: -.12, z: -.36, cart: true } : { b: gb, x: -.37, z: .36, cart: true });
   { const R = G.S.truck; if (R && R.path && R.path.length > 1) { const i = Math.min(R.path.length - 2, Math.floor(R.i)), f = Math.min(1, R.i - i), a = R.path[i], c = R.path[i + 1]; want.set('gwtruck', { drive: true, x: a.x + (c.x - a.x) * f, y: a.y + (c.y - a.y) * f, yaw: Math.atan2(c.y - a.y, c.x - a.x) }); } }   /* 3D.288 the rescue truck */
   for (const [k, m] of vehShown) if (!want.has(k)) { scene.remove(m); vehShown.delete(k); }
-  for (const [k, o] of want) { let m = vehShown.get(k); if (!m) { m = vehModel(k); scene.add(m); vehShown.set(k, m); }
+  for (const [k, o] of want) { let m = vehShown.get(k); if (!m) { m = o.town ? vehTown(k) : vehModel(k); scene.add(m); vehShown.set(k, m); }
+    if (o.town) { vehMove(m, o, dt); continue; }
     if (o.drive) { m.position.set(o.x * T, 0, o.y * T); m.rotation.y = -o.yaw; continue; }
     const b = o.b, r = ((b.rot | 0) & 3) * Math.PI / 2, odd = r % Math.PI !== 0, w = (odd ? b.h : b.w) * T, d = (odd ? b.w : b.h) * T, lx = o.x * w, lz = o.z * d;
     m.position.set((b.x + b.w / 2) * T + Math.cos(r) * lx + Math.sin(r) * lz, 0, (b.y + b.h / 2) * T - Math.sin(r) * lx + Math.cos(r) * lz); m.rotation.y = r + (o.cart ? Math.PI / 2 : 0); m.scale.setScalar(o.cart ? 1.05 : .92);
