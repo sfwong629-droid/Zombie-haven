@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.699', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.700', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -2701,7 +2701,7 @@ function bark(s, key, v = {}, o = {}) {
   if (!pri && ((s.barkNext || 0) > tick || barkGlobalT > tick || S.sv.filter((q) => q.bark).length >= 2)) return false;
   const L = o.line ? { t: barkFill(o.line, v), st: o.style || 'talk' } : barkLine(key, v, s); if (!L) return false;
   const f = o.f || Math.min(330, 150 + L.t.length * 4);
-  s.bark = { t: GLASS ? L.t : L.t.toUpperCase(), st: o.style || L.st, f, f0: f, pri }; s.emo = null;
+  s.bark = { t: GLASS ? L.t : L.t.toUpperCase(), st: o.style || L.st, f, f0: f, pri, k: o.k || key }; s.emo = null;
   s.barkNext = tick + 1800 + Math.floor(rnd() * 1200); barkGlobalT = tick + (pri ? 60 : 260); return true;
 }
 function barkSomeone(key, v, o = {}, near, not) {
@@ -15762,7 +15762,7 @@ function simTick() { Wd.touch(); cmdTick(); fightTick();
 }
 let last = 0, acc = 0; const STEP = 1000 / 60;
 /* what the 3D renderer (js/render3d.js) reads each frame */
-window.ZHG = { genOn: (b) => !!S.power && genRun.includes(b), bodyVer: () => bodyVer, ordMarks: () => ordMarks().concat(burnMark()), opLift: (s) => opLift(s), opLive: (p) => opLive(p), opClear: (x, y) => opClear(x, y), blood: () => OPTS.blood !== false, thinInk: () => OPTS.thinInk === true, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(S.sh ? S.sh.view && shStopped() : CMD && CMD.paused) };
+window.ZHG = { genOn: (b) => !!S.power && genRun.includes(b), bodyVer: () => bodyVer, ordMarks: () => ordMarks().concat(burnMark()), waits: () => !sceneRuns() && !!(modalOpen || menuPaused()), opLift: (s) => opLift(s), opLive: (p) => opLive(p), opClear: (x, y) => opClear(x, y), blood: () => OPTS.blood !== false, thinInk: () => OPTS.thinInk === true, FARM_SALV, fallen, NURSE, edgeDraft: () => edgeGhost(), defGhost: () => defGhost(), fpsCap: () => FPS_CAP, get guest() { return guest; }, shots, CAR_SPOTS, BIN_SPOTS, treeState, nodeState, nodeList: () => nodeList(), ROCK_SPOTS, nodeVer: () => S.nodeVer || 0, jobList: () => jobList(), jobReady, season: () => seasonOf().id, tick: () => tick, preview: () => (sel && sel.kind === 'building' ? preview : null), world, S, cam, BASE_TW, COLS, ROWS, Wd, DEFS, ITEMS, corpses, TREE_SPOTS, CRATE_SPOTS, VW: () => VW, VH: () => VH, unproject, humanAnim, facing, insideBuilding, petPos, beingCarried, wreckSpots, simSpeed: () => (S.sh && S.sh.view ? (S.sh.sel.length || S.sh.ring ? SH_SLOW : SH_PACE) : simSpeed), paused: () => modalOpen || titleOn || !!(S.sh ? S.sh.view && shStopped() : CMD && CMD.paused) };
 const movers = () => { const l = S.sv.concat(S.z); if (S.trader) l.push(S.trader); if (S.cut && S.cut.extras) l.push(...S.cut.extras); return l; };
 /* speed study (20 Dec): o.pv is only ever replaced by a new object (nobody writes into one), so the {x, y} this tick loop made last time can be
    written over in place. PV_OWN marks such an object with whom it was made for; anything else (a pv from a save, a scene, a copy of the person)
