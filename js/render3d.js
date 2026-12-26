@@ -4347,14 +4347,14 @@ function townAct(a, s, T) {   /* the town's own acting (feel() chose it), cut to
   return [L, R, F && F.fast ? 18 : g ? 5 + 13 * Math.min(1, a.mdT / .45) : 5];
 }
 function actPut(a, dt) {
-  const s = a.actS, k = s && s.act && ACTS[s.act] ? s.act : ''; if (!a.actL) { const B = {}; a.o.traverse((n) => { if (n.isBone && ACT_B.includes(n.name)) B[n.name] = n; }); a.actM = B; a.actP = new THREE.Vector3(); a.actL = Object.values(B).map((n) => ({ n, q: new THREE.Quaternion() })); a.actOk = ACT_B.every((n) => B[n]) && B.chest.parent === B.pelvis && B.upperarmL.parent === B.chest && B.thighL.parent === B.pelvis; a.actV = new Float32Array(24); a.actW = new Float32Array(24); }
+  if (!(dt > 0)) dt = .001; const s = a.actS, k = s && s.act && ACTS[s.act] ? s.act : ''; if (!a.actL) { const B = {}; a.o.traverse((n) => { if (n.isBone && ACT_B.includes(n.name)) B[n.name] = n; }); a.actM = B; a.actP = new THREE.Vector3(); a.actL = Object.values(B).map((n) => ({ n, q: new THREE.Quaternion() })); a.actOk = ACT_B.every((n) => B[n]) && B.chest.parent === B.pelvis && B.upperarmL.parent === B.chest && B.thighL.parent === B.pelvis; a.actV = new Float32Array(24); a.actW = new Float32Array(24); }
   if (!a.actOk) return; const n = k + '|' + (s.actN || 0); if (a.actK !== n) { a.actK = n; a.actT = 0; } a.actT += dt; a.mdT = (a.mdT || 0) + dt; const V = a.actV, T = [0, 0, 0, 0, 0, 0, ...NOARM, ...NOARM, 0, 0, 0, 0]; let aL = null, aR = null, rate = 7;
   if (k) { const [c, h, L, R] = ACTS[k](a.actT + (k === 'jolt' ? 0 : ((s.id | 0) % 7) * .37)); for (let i = 0; i < 3; i++) { T[i] = c[i]; T[3 + i] = h[i]; } for (let i = 0; i < 7; i++) { T[6 + i] = L[i]; T[13 + i] = R[i]; }
     if (s.actAt && k !== 'jolt') { let d = Math.atan2(s.actAt.x - s.w.x, s.actAt.y - s.w.y) - a.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); d = Math.abs(d) > 2.5 ? 0 : Math.max(-1.15, Math.min(1.15, d)); T[4] += d * .68; T[1] += d * .32; } }   /* the eyes go to whoever is talking: most of it the head, the rest the chest */
   else [aL, aR, rate] = townAct(a, s, T);
   const e = k === 'jolt' ? 1 : Math.min(1, dt * rate); let sum = 0; const W = a.actW;
   if (k) for (let i = 0; i < 24; i = i === 5 ? 20 : i + 1) { V[i] += (T[i] - V[i]) * e; W[i] = 0; }
-  else for (let i = 0; i < 24; i = i === 5 ? 20 : i + 1) { const w = Math.min(rate * (i > 5 ? 1.15 : i > 2 ? 1.35 : 1), 1.1 / Math.max(dt, .001)); W[i] += ((T[i] - V[i]) * w * w - W[i] * 1.5 * w) * dt; V[i] += W[i] * dt; }   /* the body is a soft spring: the hips and head go first, the chest follows, and it settles instead of stopping dead */
+  else for (let i = 0; i < 24; i = i === 5 ? 20 : i + 1) { const u = rate * (i > 5 ? 1.15 : i > 2 ? 1.35 : 1) * dt; W[i] = (W[i] + (T[i] - V[i]) * u * u / dt) / (1 + 1.5 * u + u * u); V[i] += W[i] * dt; }   /* the body is a soft spring: the hips and head go first, the chest follows, and it settles instead of stopping dead. Worked out so that a long frame can't make it swing up (feel_check) */
   for (let i = 0; i < 6; i++) sum += Math.abs(V[i]) + Math.abs(W[i]) * .1; for (let i = 20; i < 24; i++) sum += Math.abs(V[i]) * 3; sum += V[6] + V[13];
   if (!k && !aL && !aR && sum < .012) { V.fill(0); W.fill(0); a.actK = ''; if (!a.fe && !a.md && !a.look) a.actS = null; return; }
   const B = a.actM; for (const b of a.actL) b.q.copy(b.n.quaternion); a.actP.copy(B.pelvis.position); a.actOn = true;
@@ -4389,7 +4389,7 @@ const FEELS = {
   heart: { d: 2.4, f: (t) => { const k = bump(t, 0, .3, 1.9, 2.4); return { c: [.05 * k, 0, 0], h: [.12 * k, 0, .16 * k], r: [k, 'c', .04, .135, .155, .5] }; } },
   thank: { d: 2.4, f: (t) => { const k = bump(t, 0, .3, 1.8, 2.4), n = bump(t, .4, .75, 1.1, 1.5); return { c: [.08 * k + .16 * n, 0, 0], h: [.06 * k + .24 * n, 0, 0], l: [k, 'c', .012, .15, .2, .8], r: [k, 'c', -.012, .15, .2, .8], p: [.06 * n, 0, 0, .01 * n] }; } },
   proud: { d: 2.2, arms: 1, f: (t) => { const k = bump(t, 0, .3, 1.7, 2.2), q = bump(t, .3, .5, .62, .85); return { c: [-.1 * k + .1 * q, -.12 * k, 0], h: [-.12 * k + .12 * q, .08 * k, 0], l: [k, 'c', .19, .06 + .1 * q, .13, .7], p: [0, .03 * q, 0, 0] }; } },
-  win: { d: 2.8, arms: 1, f: (t) => { const k = bump(t, .12, .32, 2.3, 2.8), w = bump(t, 0, .12, .16, .3), q = .5 - .5 * Math.cos(Math.max(0, t - .2) * 9) , m = 1 - .22 * t; return { c: [.14 * w - .12 * k, .14 * k, .05 * k], h: [.1 * w - .22 * k, 0, 0], r: [k, -.32, .5 + .8 * q * m, .3 - .2 * q, -.12, 1, .12 + .15 * (1 - q)], l: [k * .8, 'c', .19, .03, .1, .8], p: [.05 * w, .05 * w + .035 * k * (1 - q), 0, 0] }; } },   /* a small crouch first, then the fist, each time a little less */
+  win: { d: 2.8, arms: 1, f: (t) => { const k = bump(t, .12, .32, 2.3, 2.8), w = bump(t, 0, .12, .16, .3), q = .5 - .5 * Math.cos(Math.max(0, t - .2) * 9) , m = 1 - .22 * t; return { c: [.14 * w - .12 * k, .14 * k, .05 * k], h: [.1 * w - .22 * k, 0, 0], r: [k, -.42, .35 + 1.15 * q * m, .34 - .24 * q, -.06 - .1 * q, 1, .1 + .2 * (1 - q)], l: [k * .8, 'c', .19, .03, .1, .8], p: [.05 * w, .05 * w + .035 * k * (1 - q), 0, 0] }; } },   /* a small crouch first, then the fist, each time a little less */
   clap: { d: 2.6, f: (t) => { const k = bump(t, 0, .25, 2.1, 2.6), q = .07 * Math.abs(Math.sin(t * 11)); return { c: [.03 * k, 0, 0], h: [-.05 * k, 0, AW(t, .9, .08)], l: [k, 'c', .014 + q, .13, .23, .8], r: [k, 'c', -.014 - q, .13, .23, .8], p: [0, .01 + q * .12, 0, 0] }; } },
   wave: { d: 2, f: (t) => { const k = bump(t, 0, .25, 1.6, 2), q = Math.sin(t * 11) * .5 * (1 - .25 * t); return { c: [-.04 * k, -.08 * k, .08 * k], h: [-.08 * k, 0, -.14 * k], r: [k, -.75, .5, .3, -.25 + q, 1, .12], p: [0, .006 * k, .02 * k, 0] }; } },
   nod: { d: 1.3, f: (t) => { const q = bump(t, .1, .35, .4, .7) + .5 * bump(t, .65, .85, .9, 1.2); return { c: [.08 * q, 0, 0], h: [.5 * q, 0, 0] }; } },
@@ -4422,7 +4422,7 @@ const FEELS = {
   huff: { d: 3.4, f: (t) => { const k = bump(t, 0, .35, 2.8, 3.4); return { c: [-.05 * k, .1 * k, 0], h: [-.03 * k, bump(t, .3, .7, 2.4, 3) * .5, .05 * k], l: [k, 'c', -.09, .08, .17, .9], r: [k, 'c', .09, .055, .19, .9], p: [0, 0, .02 * k, 0] }; } },
   no: { d: 2, f: (t) => { const k = bump(t, 0, .25, 1.5, 2); return { c: [.04 * k, 0, 0], h: [.08 * k, Math.sin(t * 7) * .32 * k, 0], r: [k * .9, -.35, -.7, .6, -.1 + Math.sin(t * 7) * .4, .35, 1] }; } },
   /* talking */
-  say: { arms: 1, f: (t) => { const k = Math.sin(t * 1.3) > -.35 ? 1 : .3; return { c: [.05 + AW(t, .8, .03), AW(t, .35, .1), 0], h: [AW(t, 1.3, .09), AW(t, .4, .1), AW(t, .5, .07)], r: [.9 * k, -.34, -.62, .62, -.15 + AW(t, .6, .3), .3 + AW(t, 1.3, .4), .95], l: [.8 * (1.15 - k), .34, -.65, .6, .1, .25 + AW(t, 1.1, .35), 1] }; } },
+  say: { arms: 1, f: (t) => { const k = .3 + .7 * up01(Math.sin(t * 1.3), -.65, .1); return { c: [.05 + AW(t, .8, .03), AW(t, .35, .1), 0], h: [AW(t, 1.3, .09), AW(t, .4, .1), AW(t, .5, .07)], r: [.9 * k, -.34, -.62, .62, -.15 + AW(t, .6, .3), .3 + AW(t, 1.3, .4), .95], l: [.8 * (1.15 - k), .34, -.65, .6, .1, .25 + AW(t, 1.1, .35), 1] }; } },
   ask: { arms: 1, f: (t) => { const k = bump(t, .1, .45, 1.6, 2.1); return { c: [.07, 0, 0], h: [-.04 + AW(t, .9, .05), 0, .17 * k], l: [k, .5, -.5, .6, .45, .1, .9], r: [k, -.5, -.5, .6, -.45, .1, .9] }; } },
   call: { arms: 1, f: (t) => { const q = AW(t, 1.9, 1); return { c: [.12 + q * .04, 0, 0], h: [-.12, 0, 0], l: [.95, 'h', .1, -.02, .2, .9], r: [.95, -.55, .5, .55, -.2 + q * .35, .95, .35] }; } },
   hear: { f: (t) => ({ c: [.04, AW(t, .11, .05), 0], h: [.02 + .26 * Math.max(0, AW(t, .42, 1)) ** 5, 0, AW(t, .12, .08)] }) },
@@ -4447,7 +4447,7 @@ const FEELS = {
   /* a short stop in the middle of work */
   wipe: { d: 2, f: (t) => { const k = bump(t, 0, .35, 1.6, 2), q = up01(t, .5, 1.3); return { c: [-.08 * k, 0, 0], h: [-.08 * k, (.14 - .28 * q) * k, 0], l: [k, 'h', .12 - .15 * q, .1, .215, 1.1] }; } },
   rub: { d: 2.4, f: (t) => { const k = bump(t, 0, .4, 1.9, 2.4), q = Math.sin(t * 7) * .012 * k; return { c: [.1 * k, 0, 0], h: [.2 * k, q * 3, .08 * k], r: [k, 'h', -.035 + q, .045, .19, .6], p: [.02 * k, .012 * k, 0, 0] }; } },   /* a hand over tired eyes */
-  comfort: { d: 3, f: (t) => { const k = bump(t, 0, .45, 2.4, 3), q = Math.sin(t * 5) * .05 * bump(t, .6, .8, 1.8, 2.1); return { c: [.13 * k, .1 * k, .04 * k], h: [.12 * k, 0, .15 * k], r: [k, -.14, -.02 + q, .97, .1, .1 + q, 1], p: [.04 * k, .008 * k, 0, 0] }; } },   /* a hand on somebody's shoulder */
+  comfort: { d: 3, f: (t) => { const k = bump(t, 0, .45, 2.4, 3), q = Math.sin(t * 5) * .05 * bump(t, .6, .8, 1.8, 2.1); return { c: [.13 * k, .1 * k, .04 * k], h: [.12 * k, 0, .15 * k], r: [k, -.16, .02 + q, .97, .1, .14 + q, .98], p: [.04 * k, .008 * k, 0, 0] }; } },   /* a hand on somebody's shoulder */
   ease: { d: 2.4, f: (t) => { const k = bump(t, 0, .4, 1.9, 2.4); return { c: [-.24 * k, 0, 0], h: [-.14 * k, AW(t, .4, .08), 0], l: [k, 'c', .1, -.14, -.07, 1.4], p: [-.08 * k, 0, 0, -.02 * k] }; } },
 };
 /* the emoji over a head -> what the body does with it */
@@ -4479,7 +4479,7 @@ function townFeel(dt) {
     const a = people.get(s); if (a && a.o.visible && !dn && CALM.has(s.mode) && !s.sleeping) out.push([s, a]); }
   if (!n) for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) { const [s, a] = out[i], [q, b] = out[j], d = nearD(s.w, q.w); if (d > 1.9 || d < .4) continue;   /* two people passing: a wave or a nod, not every time and not to someone they are cross with */
     const mv = a.isMov(), mw = b.isMov(); if (!(mv || mw) || (a.hiT || 0) > O.t || (b.hiT || 0) > O.t || s.chatWith || q.chatWith || s.talk || q.talk) continue; a.hiT = O.t + 40 + mvRnd() * 40; b.hiT = O.t + 40 + mvRnd() * 40;
-    const sulk = (s.sulk && s.sulk.w === q.id) || (q.sulk && q.sulk.w === s.id); if (sulk) { feelGo(a, 'huff', q); continue; } const bond = (s.rel && s.rel[q.id]) || 0; if (mvRnd() > .35 + bond / 100) continue;
+    const sulk = (s.sulk && s.sulk.w === q.id) || (q.sulk && q.sulk.w === s.id); if (sulk) { feelGo(a, 'huff', q); continue; } const bond = (s.rel && s.rel[q.id]) || 0; if (mvRnd() > .35 + bond / 100) { const [w, o] = mv ? [b, s] : [a, q]; if (!w.fe && !(mv && mw)) w.turnTo = { at: o, till: O.t + .8 + mvRnd() * .8 }; continue; }   /* no greeting: the one standing still only glances up */
     feelGo(a, bond >= 40 && !a.weapon ? 'wave' : 'nod', q); feelGo(b, bond >= 40 && !b.weapon && mvRnd() < .6 ? 'wave' : 'nod', s, .35 + mvRnd() * .3); }
 }
 function feelGo(a, k, at, wait = 0, pri = 1) {   /* begin one of FEELS; at: somebody ({w}) or a place ({x, y}) they turn to */
@@ -4518,7 +4518,7 @@ function feel(a, s, dt) {   /* choose what the body shows: a scene first, then w
 const answered = (s) => { const q = s.chatWith || (s.talk && s.talk.q) || (s.talkBy && s.talkBy.talk && s.talkBy.talk.q === s ? s.talkBy : null), b = s.bark, c = q && q.bark; return !!(b && c && c.f0 - c.f < b.f0 - b.f); };   /* the other one has begun to speak since: this one listens now, though the words are still up */
 function echoFeel(a, s, k, mate) {   /* a laugh catches on, and somebody close by lays a hand on whoever cries */
   const q = mate || nearPal(s), b = q && people.get(q); if (!b || b.fe || !CALM.has(q.mode) || b.isMov() || sorrow(q) || !b.o.visible) return; const d = nearD(q.w, s.w);
-  if (k === 'laugh') { if (mate) feelGo(b, mvRnd() < .4 ? 'laugh' : 'glad', s, .5 + mvRnd() * .4); } else if (d < 1.35 && !b.weapon) feelGo(b, 'comfort', s, .8 + mvRnd() * .5);
+  if (k === 'laugh') { if (mate) feelGo(b, mvRnd() < .4 ? 'laugh' : 'glad', s, .5 + mvRnd() * .4); } else if (d < 1.05 && !b.weapon) feelGo(b, 'comfort', s, .8 + mvRnd() * .5);
 }
 const isMovFast = (a) => a.isMov() && a.spd > 1.2;
 const nearFoe = (s) => { let w = null, r = 14; for (const z of foes()) if (z.hp > 0 && z.w) { const d = nearD(z.w, s.w); if (d < r) { r = d; w = z; } } return w; };
