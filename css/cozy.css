@@ -418,3 +418,10 @@ html.cmdOn.shortScr #bottom:has(#fightTap) { margin-top: -12px; }   /* over the 
 #fightTap small { font: 700 12px/1 Manrope, system-ui, sans-serif; } #fightTap .ftA { position: absolute; inset: 0; pointer-events: none; } #fightTap .ftA::after { content: ''; position: absolute; left: calc(50% + 27px); top: 50%; margin-top: -6px; border: 6px solid transparent; border-left: 8px solid #ff5a4a; border-right: 0; }
 #invBestN { min-height: 48px; margin: 0 0 10px; display: flex; align-items: center; justify-content: center; font: 700 16px Manrope, system-ui, sans-serif; }
 #invBest { display: block; width: 100%; min-height: 48px; margin: 0 0 10px; font-size: 16px; }
+/* 26 Dec: the Pickup Truck against a horde (18c-truck.js): its pill stands over Take command */
+#trkPill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 164px); z-index: 39; min-height: 44px; padding: 0 18px; border: 0; border-radius: 24px; background: #c6f24e; color: #1d2a05; font: 800 16px Manrope, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 6px 18px #0006; }
+#trkPill small { font-weight: 600; font-size: 14px; } #trkPill:active { transform: translateX(-50%) scale(.96); }
+body:has(#expBar) #trkPill { bottom: calc(env(safe-area-inset-bottom, 0px) + 220px); }
+body:not(:has(> #cmdPill)) #trkPill, body:has(#alertPop) #trkPill, body:has(#infoPanel.show) #trkPill, body:has(#eventModal:not(:empty):not(.live)) #trkPill, body:has(#lootRev) #trkPill, body:has(#lesCard) #trkPill, body:has(> #lkBox) #trkPill, #app.cutMode ~ #trkPill, #app.titleMode ~ #trkPill { display: none !important; }
+html body:has(> #trkPill) #nBot, html.glass.phone body:has(> #trkPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 220px) / var(--u, 1)); }
+html body:has(#expBar):has(> #trkPill) #nBot, html.glass.phone body:has(#expBar):has(> #trkPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 276px) / var(--u, 1)); }
