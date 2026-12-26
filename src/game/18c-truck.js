@@ -111,5 +111,15 @@ function trkBroke() {   /* from gtBroke */
   trkOut((i) => { const a = t.yaw + [-1.57, -2.2, 1.57, 3.14][i], r = i === 3 ? 1.05 : .8; return { x: t.w.x + Math.cos(a) * r, y: t.w.y + Math.sin(a) * r }; }); for (const q of C) q.hp = Math.max(1, Math.min(q.hp, q.max * .6)); for (const z of S.z) if (z.hp > 0 && !gtBig(z) && dist(z.w, t.w) < 1.6) z.stunT = tick + 70;   /* a moment to get clear */
   trkOff(); note('important', '🛻 The truck broke down outside the fence.', { icon: '🛻' }); if (!auto && cmdCan() && cmdStart()) { CMD.sel = C.filter(cmdAble).map((q) => q.id); cmdPanel(); } say('🛻 It broke down! Get them home.', true); for (const q of C) if (!(q.cmd && CMD)) fenceBack(q) || trkWalk(q); saveGame(); }
 function trkWalk(q) { const b = fenceBox(), n = Wd.nearestWalkable(world, Math.floor(Math.max(b.x0 + .5, Math.min(b.x1 - .5, q.w.x))), Math.floor(Math.max(b.y0 + .5, Math.min(b.y1 - .5, q.w.y)))); if (n) { q.mode = 'walk'; q.purpose = 'fence-back'; q.dest = tc(n.x, n.y); q.path = null; q.stateTicks = 900; q.why = 'Getting back inside'; } }
-/* (Auto: a save has them at home too) */
 const trkSaved = () => trkRide().map((q) => { const g = GT.gate, o = { ...q, w: { x: g.ix, y: g.iy }, mode: 'free' }; for (const k of ['gtRide', 'gtDrive', 'gtAim', 'gtZ', 'gtCd', 'gtHalt', 'gtN', 'pv']) delete o[k]; return o; });   /* a save in the middle of a drive has them at home */
+/* ---- a page for trying it (window.ZH_TRUCK = 'town'): the test town at night, armed, with one horde after the other; no cards or lessons ---- */
+function trkTest() {
+  if (!testTown()) return; { const l = $('lkBox'); if (l) l.remove(); } awayFrom = 0; eventQueue.length = 0; { const m = $('eventModal'); if (m) { m.innerHTML = ''; m.className = ''; } } modalOpen = false; closeP(); LES = null; for (const i of ['lesCard', 'lesRing', 'lesSpot']) { const e = $(i); if (e) e.remove(); }
+  const K = ['rifle', 'crossbow', 'pistol', 'shotgun', 'bow']; let k = 0; for (const q of S.sv) if (isFighter(q)) { q.eq = { ...(q.eq || {}), weapon: K[k++ % K.length] }; q.dry = false; q.ammo = weaponOf(q).mag || 0; }
+  S.z.length = 0; S.trip = null; S.dh = null; S.hour = 20; S.nextBoss = S.day + 9; S.nextRaid = S.day + 9; S.veh = { ...(S.veh || {}), pickup: { wear: 0 } }; let n = 0;
+  const keep = () => {
+    if (S.sh || !world) return; S.fuel = Math.max(S.fuel, 10); S.ammo = Math.max(S.ammo, 150); S.mat = Math.max(S.mat, 40); if (S.hour >= 5 && S.hour < 19) S.hour = 20; if (!GT) S.veh.pickup = { wear: 0 };
+    if (S.sv.filter(trkAble).length < 6) for (const q of S.sv) { if (q.mode === 'down' || q.mode === 'hospital') enterFree(q, 0); q.hp = q.max; q.fever = null; }
+    if (S.z.filter((z) => z.hp > 0 && fenceGap(z.w) < 9).length >= 6) return; const B = fenceBox(), s = n++ % 4, W = B.x1 - B.x0, H = B.y1 - B.y0;
+    for (let i = 0; i < 34; i++) { spawn(null, null, i % 17 === 16 ? 'brute' : i % 5 === 4 ? 'runner' : 'walker'); const z = S.z[S.z.length - 1], a = .1 + .8 * rnd(), d = 3 + rnd() * 3; z.w = s === 0 ? { x: B.x0 + W * a, y: B.y1 + d } : s === 1 ? { x: B.x1 + d, y: B.y0 + H * a } : s === 2 ? { x: B.x0 + W * a, y: B.y0 - d } : { x: B.x0 - d, y: B.y0 + H * a }; gtKeep(z.w); z.siege = true; z.mode = 'zmarch'; } };
+  keep(); setInterval(keep, 3000); { const c = trkBox().gates[0]; centerOn(c.x, c.y, 1); } }

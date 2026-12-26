@@ -16,7 +16,7 @@ const GTW = [{ n: 18, side: 's', kinds: ['walker', 'walker', 'walker', 'walker',
   { n: 32, side: 'e', kinds: ['walker', 'walker', 'runner', 'walker', 'burnt'], big: 1, say: 'Now from the east, with a Brute.' },
   { n: 38, side: 'se', kinds: ['walker', 'runner', 'walker', 'burnt'], big: 1, boss: 1, say: 'Last wave, with the Butcher.' }];
 var GT = null, gtArm = !!window.ZH_TRUCK;
-const gtCtl = () => !!GT && GT.ph !== 'wreck' && !GT.auto, gtHas = () => !!(GT && !GT.real) || (gtArm && testTown());   /* gtHas: the test runs, or is about to */
+const gtCtl = () => !!GT && GT.ph !== 'wreck' && !GT.auto, gtHas = () => !!(GT && !GT.real) || ((gtArm || window.ZH_TRUCK === 'town') && testTown());   /* gtHas: the test runs, or is about to */
 const gtBig = (z) => z.type === 'brute' || z.type === 'boss' || z.type === 'alpha' || !!z.leader;
 const gtNews = (t, hot) => { GT.news = { t, hot: !!hot, at: performance.now() }; };
 const gtFloat = (w, t, col = '#fff') => { if (floats.length < 40) floats.push({ w: { ...w }, t, col, a: 60 }); };
@@ -199,5 +199,5 @@ function gtDraw() {   /* every drawn frame, over the 3D town */
       if (b.dataset.g === 'back') { trkBack(); return; } if (was === 'crew') { trkGo(); return; }
       GT.pause = false; if (was === 'pause' && b.dataset.g === 'go') { GT.card = null; return; } if (was !== 'start') { const m = gtStart(); if (m !== 'Truck') return; } GT.ph = 'drive'; GT.card = null; }; }); } }
 }
-function gtWait() { if (townIn && worldOK && !titleOn) { gtArm = false; if (testTown()) gtStart(); } }
+function gtWait() { if (townIn && worldOK && !titleOn) { gtArm = false; if (testTown()) (window.ZH_TRUCK === 'town' ? trkTest : gtStart)(); } }
 
