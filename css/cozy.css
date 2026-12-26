@@ -426,5 +426,5 @@ body:not(:has(> #cmdPill)) #trkPill:not(.au), body:has(#alertPop) #trkPill, body
 html body:has(> #trkPill) #nBot, html.glass.phone body:has(> #trkPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 220px) / var(--u, 1)); }
 html body:has(#expBar):has(> #trkPill) #nBot, html.glass.phone body:has(#expBar):has(> #trkPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 276px) / var(--u, 1)); }
 /* Auto: a survivor drives; it stays while they are out. A tap takes the wheel */
-#trkPill.low { background: #ff8a78; color: #2a0b06; } body:not(:has(> #cmdPill)) #trkPill.au { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } body:has(#expBar):not(:has(> #cmdPill)) #trkPill.au { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); } html.cmdOn body #trkPill.au { bottom: calc(var(--cmdH, 200px) + 8px); }
-html.gtOn #trkPill { display: none !important; }
+#trkPill.low { background: #ff8a78; color: #2a0b06; } body:not(:has(> #cmdPill)) #trkPill.au { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } body:has(#expBar):not(:has(> #cmdPill)) #trkPill.au { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); } html.cmdOn body #trkPill.au { bottom: calc(var(--cmdH, 200px) * var(--u, 1) + 8px); }
+html.gtOn #trkPill, html.shView #trkPill { display: none !important; }
