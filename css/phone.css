@@ -981,12 +981,9 @@ html.phone #lesCard #lesSkip { flex: none; background: none; border: 0; color: #
 html.phone #lesCard .lsStep { display: flex; align-items: baseline; gap: 10px; margin: 8px 2px 6px; }
 html.phone #lesCard .lsN { flex: none; font-size: 13px; font-weight: 700; color: #1c2408; background: #c8f04a; border-radius: 999px; padding: 2px 9px; }
 html.phone #lesCard .lsStep b { font-size: 21px; line-height: 1.15; }
-html.phone #lesCard .lsDots { display: flex; gap: 5px; margin: 0 2px; }
-html.phone #lesCard .lsDots i { flex: 1; height: 4px; border-radius: 2px; background: #dcdfd4; }
-html.phone #lesCard .lsDots i.d { background: #8aa83a; } html.phone #lesCard .lsDots i.on { background: #c8f04a; }
+html.phone #lesCard .lsStep.one { align-items: center; margin: 2px; } html.phone #lesCard .lsStep.one b { flex: 1; min-width: 0; } html.phone #lesCard .lsStep.one #lesSkip { min-height: 32px; }
 html.phone #lesCard.end { top: 50%; transform: translate(-50%, -50%); text-align: center; padding: 14px 16px 16px; }
-html.phone #lesCard.end .lsTop { text-align: left; }
-html.phone #lesCard .lsDone { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px 0 4px; font-size: 22px; }
+html.phone #lesCard .lsDone { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0; font-size: 22px; }
 html.phone #lesCard .lsDone i { font-style: normal; width: 30px; height: 30px; border-radius: 50%; background: #c8f04a; color: #1c2408; font-size: 18px; line-height: 30px; }
 html.phone #lesCard .lsSub { font-size: 14px; color: #5b6152; margin-bottom: 12px; }
 html.phone #lesCard #lesPlay { width: 100%; font-size: 18px; padding: 11px; border-radius: 14px; }

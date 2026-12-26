@@ -3,7 +3,7 @@
 'use strict';
 const Iso = window.ZHIso, Wd = window.ZHWorld;
 const SFX = (n) => { if (window.SND) SND.play(n); };   /* V2.21 sound (js/sound.js) */
-const VERSION = '2.57.0', BUILD_TAG = '3D.698', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
+const VERSION = '2.57.0', BUILD_TAG = '3D.699', PREV_KEY = 'zombieHavenV25', OLD_KEY = 'zombieHavenV2';
 const medkits = () => Math.floor((S.meds || 0) + 1e-6);   /* 3D.472 bug B37: medicine is spent in quarters and tenths, so a float speck stayed ("Medkit 1.2434497875801753e-14") and the button offered a kit that wasn't there. The bars show and use whole medkits only */
 /* V2.40 save slots: slot 1 keeps the old key, so existing towns carry over */
 const SLOT_KEYS = ['zombieHavenR1', 'zombieHavenR1_s2', 'zombieHavenR1_s3']   /* V3D.22 resources: fresh saves (old towns are not converted) */, QS = new URLSearchParams(location.search);
@@ -7949,7 +7949,7 @@ function lesStep() {   /* [n, of, words, the element or a {x, y, w, h} box to ri
   if (sel && sel.kind === 'building' && sel.type === LES.b) {
     if (preview && preview.ok) return [5, 5, 'Tap Build to place it', $('yesBuild')];
     if (!LES.spot) LES.spot = LES.b === 'hq' && S.campAt && Wd.placementCheck(world, S.campAt.x, S.campAt.y, DEFS.hq, null).ok ? { x: S.campAt.x, y: S.campAt.y } : suggestSpot(LES.b);   /* only where the camera looks first */
-    return [4, 5, preview && !preview.ok ? "That spot won't work. Try another" : LES.b === 'barrel' || LES.b === 'hq' ? 'Tap any open spot inside the fence' : 'Tap any open spot', null, 1];   /* 23 Dec (owner: "the tutorial should not lock where the building will go"): no lit tile, no snapping; any open spot */
+    return [4, 5, preview && !preview.ok ? "That spot won't work. Try another" : LES.b === 'barrel' || LES.b === 'hq' ? 'Tap any spot inside the fence' : 'Tap any open spot', null, 1];   /* 23 Dec (owner: "the tutorial should not lock where the building will go"): no lit tile, no snapping; any open spot */
   }
   if (lesPanel() && $('bdGo')) return [3, 5, 'Tap Build', $('bdGo')];
   if (lesPanel() && $('bMain')) { const t = hvBuildTile(LES.b); if (t) return [2, 5, `Tap ${nm}`, t]; const f = hvBuildFold(LES.b); return [2, 5, `Tap ${nm}`, f && $('ib').querySelector(`[data-chip="${f}"]`)]; }
@@ -7961,13 +7961,14 @@ function lesDraw() {
   if (LES.end) {
     const sig = 'end'; ['lesRing', 'lesSpot'].forEach((id) => { const e = $(id); if (e) e.remove(); });
     if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = 'end';
-      c.innerHTML = `<div class="lsTop">${hvFace(hvBy(T.who), 34)}<span class="lsAsk">${esc(hvBy(T.who))}: ${esc(T.t)}</span></div><div class="lsDone"><i>✓</i><b>${LES_END[LES.b] ? esc(lesName()) : LES.b === 'demo' ? "That's Demolish" : esc(lesName()) + (LES.b === 'move' ? ' moved' : lesExp() ? ' sent' : lesWall() ? ' is up' : ' marked')}</b></div><div class="lsSub">${LES_END[LES.b] ? LES_END[LES.b][1] : LES.b === 'move' ? 'Moving is free. ↻ turns a building, so its door faces where you want.' : LES.b === 'demo' ? 'Taking something down gives back half its wood and scrap. A site you change your mind about comes off the same way.' : lesExp() ? 'They come back on their own, even with the game closed.' : LES.b === 'hq' ? 'They put it up themselves. You just point.' : LES.k === LES_FENCE && lesFenceMore() ? `Still open: ${lesGaps()}. Close the fence before the first boss night: Build, then Wood Fence.` : LES.k === LES_FENCE && !findGaps(1).length ? 'The fence has no gaps left.' : lesWall() ? 'Each piece goes up as soon as you confirm.' : 'They carry the wood over and build it. You just point.'}</div><button class="act go" id="lesPlay">Play</button>`;
+      c.innerHTML = `<div class="lsDone"><i>✓</i><b>${LES_END[LES.b] ? esc(lesName()) : LES.b === 'demo' ? "That's Demolish" : esc(lesName()) + (LES.b === 'move' ? ' moved' : lesExp() ? ' sent' : lesWall() ? ' is up' : ' marked')}</b></div><div class="lsSub">${LES_END[LES.b] ? LES_END[LES.b][1] : LES.b === 'move' ? 'Moving is free.' : LES.b === 'demo' ? 'You get half the wood and scrap back.' : lesExp() ? 'They come back even with the game closed.' : LES.b === 'hq' ? 'They build it. You just point.' : LES.k === LES_FENCE && lesFenceMore() ? `Gaps left: ${lesGaps()}. Close them before the first boss night.` : LES.k === LES_FENCE && !findGaps(1).length ? 'No gaps left.' : lesWall() ? 'It goes up as soon as you confirm.' : 'They build it. You just point.'}</div><button class="act go" id="lesPlay">Play</button>`;
       $('lesPlay').onclick = () => lesStop(false); }
     return;
   }
   const [n, of, words, tg, map] = lesStep(), sig = `${n}|${words}`; if (LES.end) return;   /* the step itself can end the lesson (Demolish: Done) */
   if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.className = LES.low ? 'low' : '';
-    c.innerHTML = `<div class="lsTop">${hvFace(hvBy(T.who), 34)}<span class="lsAsk">${esc(hvBy(T.who))}: ${esc(T.t)}</span><button id="lesSkip">Skip</button></div><div class="lsStep"><span class="lsN">${n}/${of}</span><b>${esc(words)}</b></div>${LES.run ? `<div class="lsSub">Tap the next zombie to send them at it.${LES.fn && FD_PICK[S.fd.pick] ? ' ' + FD_PICK[S.fd.pick].sub : ''}</div>` : ''}<div class="lsDots">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'd' : i === n - 1 ? 'on' : ''}"></i>`).join('')}</div>`;
+    if (LES.n0 == null) LES.n0 = n; const say = n === LES.n0, skip = '<button id="lesSkip">Skip</button>';   /* 25 Dec (Sik Fai, less text: "Yes, build it"): who asks speaks on the first step only; after it, just what to tap */
+    c.innerHTML = `${say ? `<div class="lsTop">${hvFace(hvBy(T.who), 34)}<span class="lsAsk">${esc(hvBy(T.who))}: ${esc(T.t)}</span>${skip}</div>` : ''}<div class="lsStep${say ? '' : ' one'}"><span class="lsN">${n}/${of}</span><b>${esc(words)}</b>${say ? '' : skip}</div>${LES.run ? `<div class="lsSub">Tap the next zombie to send them at it.${LES.fn && FD_PICK[S.fd.pick] ? ' ' + FD_PICK[S.fd.pick].sub : ''}</div>` : ''}`;
     $('lesSkip').onclick = () => { if (LES && LES.b === 'burn' && lesPile()) { const x = document.querySelector('#eventModal button[data-i="1"]'); if (x) x.click(); } endBuildMode(true); closeP(); { const k = LES && fdOn() && LES.k; lesStop(true); if (k) fdSkip(k); } }; }
   if (map && n === 4 && !lesWall() && !lesTool() && LES.spot && !LES.cen) { LES.cen = 1; const d = DEFS[LES.b]; centerOn(LES.spot.x + d.w / 2, LES.spot.y + d.h / 2); }
   if ((n === 2 || LES.b === 'gear') && tg && tg.scrollIntoView && LES.sc !== sig) { LES.sc = sig; tg.scrollIntoView({ block: LES.b === 'gear' ? 'center' : 'nearest' }); }
@@ -8017,10 +8018,10 @@ function lesFoot(b) { if (!b) return null; const pts = [project(b.x, b.y), proje
    runs for the fight itself (LES.run) and the last card comes when all five are down. The goal "Defeat 3 Walkers" waits for the lesson (lesHold), and the
    old first-fight text is only sent when the lessons are off or two days have gone by. Check: tools/qa/combat_lesson_check.js */
 const LES_HORDE = 5;
-const LES_END = { gear: ['Armed and ready', 'New gear goes to the stash. Tap anyone, then Gear, to change what they wear.'], lead: ["That's Take command", 'The red button comes up at every attack. With nobody leading, they fight on their own.'],
-  outpost: ['Outpost built', 'The best free shooter goes up at night, or when zombies come near. Tap it to pick who, and when.'],
-  get policy() { return [POLICIES[policy()].name, `${POLICIES[policy()].desc} Change it any day: Town, then Policy.`]; }, get fightset() { return [`Fall back at ${S.retreat}%`, 'Below that much health they get out of the fight. Brave people stay a little longer, cautious ones go sooner.']; },
-  get clean() { return ['On their way', `They search the bodies, then take them to ${S.burn && S.burn.st ? 'the furnace at the Fuel Still' : 'the ring of stones outside the fence'}.`]; }, burn: ['Up in smoke', 'Everyone feels better once they are burned. Forget, and somebody lights it the next evening.'], get fever() { return LES && LES.none ? ['Three days in bed', 'A jar of pickles breaks the fever overnight. Greenwater has them, once they like you. Medicine helps the odds.'] : LES && LES.med ? ['Medicine given', 'It helps, but it does not break the fever. A jar of pickles does; Greenwater has them.'] : ['Pickles given', 'The fever should break by morning. Greenwater has more, once they like you.']; } };
+const LES_END = { gear: ['Armed and ready', 'To change gear, tap anyone, then Gear.'], lead: ["That's Take command", 'Look for the red button at every attack.'],
+  outpost: ['Outpost built', 'A shooter goes up at night. Tap it to pick who.'],
+  get policy() { return [POLICIES[policy()].name, 'Change it any day: Town, then Policy.']; }, get fightset() { return [`Fall back at ${S.retreat}%`, 'Below that health, they leave the fight.']; },
+  get clean() { return ['On their way', `Bodies go to ${S.burn && S.burn.st ? 'the furnace at the Fuel Still' : 'the ring of stones outside the fence'}.`]; }, burn: ['Up in smoke', 'Everyone feels better once the bodies burn.'], get fever() { return LES && LES.none ? ['Three days in bed', 'Pickles break the fever. Greenwater has them, once they like you.'] : LES && LES.med ? ['Medicine given', 'Medicine helps. Only pickles break the fever: ask Greenwater.'] : ['Pickles given', 'The fever should break by morning.']; } };
 const lesHold = () => lesOK() && S.stage === 1 && !!S.tut && !S.tut.fight && !lesDoneK('lead') && S.day <= (S.tut.d1 || S.day) + 2;   /* two days at most: a lesson that cannot start never holds the town back */
 const lesFighter = () => { const L = cmdFighters().filter((q) => !insideBuilding(q) && !(q.eq && q.eq.weapon === 'bat')); return L.find((q) => q.job === 'Guard') || L[0] || null; };
 function lesGearGift() { S.gifts = S.gifts || {}; S.gifts.walkers = 1; stashAdd('bat', 2); stashAdd('jacket', 2); }
@@ -8236,7 +8237,7 @@ function fdStep() {
   if (!sel || (trap ? sel.kind !== 'trap' : sel.type !== LES.b)) { startTool(trap ? { kind: 'trap', ttype: LES.b.slice(5) } : { kind: 'building', type: LES.b });
     if (!LES.cen) { LES.cen = 1; const c = trap ? fdNear() : LES.b === 'hq' && S.campAt ? { x: S.campAt.x + 1, y: S.campAt.y + 1 } : campB() || fdNear(); centerOn(c.x, c.y, Math.max(cam.z, 1.1)); } }
   if (trap ? defPlan.size : preview && preview.ok) return [2, 2, trap ? 'Tap Confirm' : 'Tap Build', $('yesBuild'), 1];
-  return [1, 2, !trap && preview ? "That spot won't work. Try another" : LES.b === 'hq' ? 'Tap any open spot inside the fence' : 'Tap any open spot', null, 1];
+  return [1, 2, !trap && preview ? "That spot won't work. Try another" : LES.b === 'hq' ? 'Tap any spot inside the fence' : 'Tap any open spot', null, 1];
 }
 function fdSkip(k) {   /* Skip on the pick: the four put it up themselves */
   if (k === 'fdDecoy') { const c = fdNear(), T = []; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) T.push([Math.floor(c.x) + x, Math.floor(c.y) + y]); T.sort((a, b) => dist({ x: a[0] + .5, y: a[1] + .5 }, c) - dist({ x: b[0] + .5, y: b[1] + .5 }, c)); const t = T.find(([x, y]) => trapOkTile(x, y) && !trapAt(x, y)); if (t) tryTrap(t[0], t[1], 'decoy'); }
