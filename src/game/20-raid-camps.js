@@ -189,7 +189,7 @@ function campBuild() {   /* lay out the camp: a fenced compound, the gate south,
   for (const z of H.zs) { const c = shCell(z.w); if ((g[c.y] || [])[c.x] !== 'P') continue; let done = false; for (let r = 1; r <= 3 && !done; r++) for (let dy = -r; dy <= r && !done; dy++) for (let dx = -r; dx <= r && !done; dx++) if ((g[c.y + dy] || [])[c.x + dx] === 'y') { z.w = shWorld(c.x + dx, c.y + dy); if (z.home) z.home = { ...z.w }; done = true; } }   /* 3D.339 nobody is posted inside a set piece */
   /* where the squad starts: on the road outside the gate; where the gate is at the back, a step to the side, or its tower hides them */
   H.units.forEach((s, i) => { s.w = shWorld(G.gx - .6 + ({ quar: 1.2, toll: 1.6 }[H.raid] || 0) + (i % 4) * (H.raid === 'quar' ? .6 : .75), F1 + 2.2 + Math.floor(i / 4) * .8); });
-  S.sh.cx = SH_AX + G.gx + 2; S.sh.cy = SH_AY + F1; S.sh.cz = G.n > 20 ? 1.3 : 1.5;
+  S.sh.cx = SH_AX + G.gx + (H.raid === 'toll' ? .4 : 2); S.sh.cy = SH_AY + F1; S.sh.cz = G.n > 20 ? 1.3 : 1.5;
   campTurn(H, G, CAMP_TURN[H.raid]);
   const R = campReach(H, true); for (const z of H.zs) { const c = shCell(z.w); if (R.has(c.x + ',' + c.y)) continue; let done = false; for (let r = 1; r <= 8 && !done; r++) for (let dy = -r; dy <= r && !done; dy++) for (let dx = -r; dx <= r && !done; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && (H.grid[c.y + dy] || [])[c.x + dx] === 'y' && R.has((c.x + dx) + ',' + (c.y + dy))) { z.w = shWorld(c.x + dx, c.y + dy); if (z.home) z.home = { ...z.w }; done = true; } }   /* nobody starts in a corner closed off by buildings and props */
 }
