@@ -1141,7 +1141,7 @@ function truckTick() {
 }
 function helpTick() {
   { const h0 = S.help || {};
-    const allDown = S.sv.some((q) => q.mode === 'down') && S.sv.every((q) => q.mode === 'down' || q.mode === 'hospital');
+    const allDown = !trkRide().length && S.sv.some((q) => q.mode === 'down') && S.sv.every((q) => q.mode === 'down' || q.mode === 'hospital');
     /* 3D.326 (Balance chat; owner, 23 Nov: "The truck also comes when people are bleeding out and no one can reach them"): someone down is in
        the last stretch of bleeding out (the "bleeding out!" warning) and nobody is on the way to them. Still at most once every 3 game days. */
     const unreached = S.sv.filter((q) => q.mode === 'down' && !q.stable && !q.rescuer && q.bleed != null && q.bleed <= BLEED_CALL);
@@ -3540,7 +3540,7 @@ const HALF_DOWN = { min: 4, hurt: .3, quiet: 1, wait: 1.5, gap: 3 };
 const quietOn = () => (S.quietUntil || 0) > nowD();
 function halfDownWatch() {   /* every game hour */
   if (S.finale || S.sv.length < HALF_DOWN.min || nowD() < (S.halfDownAt || 0)) return false;
-  const n = S.sv.filter((q) => ['down', 'hospital'].includes(q.mode) || q.hp < q.max * HALF_DOWN.hurt).length; if (n * 2 < S.sv.length) return false;
+  const n = S.sv.concat(trkRide()).filter((q) => ['down', 'hospital'].includes(q.mode) || q.hp < q.max * HALF_DOWN.hurt).length; if (n * 2 < S.sv.length + trkRide().length) return false;
   S.halfDownAt = nowD() + HALF_DOWN.gap; S.quietUntil = nowD() + HALF_DOWN.quiet; S.graceUntil = Math.max(S.graceUntil || 0, nowD() + HALF_DOWN.wait); S.breathers = (S.breathers || 0) + 1;
   for (const z of S.z) if (z.human && z.hp > 0 && !z.leader && !z.esc) { z.mode = 'rflee'; z.target = null; z.path = null; }
   const on = S.vanguard || (S.mobLeft || 0) > 0 || (S.dh && S.dh.came && !S.dh.over && S.dh.left > 0) || crisisNight();   /* a horde already on the road is not turned back */
@@ -6356,7 +6356,7 @@ function rpStarter() {   /* V3D.13: the first research is a tutorial: the first 
   logEvent(`The new ${wn} came with a box of old notes: +${RP_STARTER} research points. The first project costs no scrap.`, 'important');
 }
 function assignHomes() {
-  for (const b of world.buildings) if (isT(b, 'house') && b.owner && !S.sv.some((q) => q.id === b.owner)) b.owner = null;
+  for (const b of world.buildings) if (isT(b, 'house') && b.owner && !allIds().includes(b.owner)) b.owner = null;   /* 3D.702 audit: out in the truck, on a trip or at a stronghold, it is still their House */
   const free = world.buildings.filter((b) => isT(b, 'house') && !b.owner && !b.burnt); if (!free.length) return;
   const want = S.sv.filter((q) => q.hp > 0 && !homeOf(q) && (q.resident || (q.daysHere || 0) >= 3)).sort((a, b) => (b.resident ? 1 : 0) - (a.resident ? 1 : 0) || (b.daysHere || 0) - (a.daysHere || 0) || a.id - b.id);
   for (const b of free) { const q = want.shift(); if (!q) break; b.owner = q.id; banner(`🏠 ${q.name} has a home now!`, q); logEvent(`${q.name} moved into a House of their own: they rest faster and get happier there.`, 'routine'); }
@@ -6647,14 +6647,14 @@ function autoStaff() {           // one slot per building; a matching profession
   const lean = first ? 'farm' : st.wNet < 0 && st.wNet < st.fNet - 4 ? 'water' : st.fNet < 0 && st.fNet < st.wNet - 4 ? 'farm' : '';
   if (lean) {
     const idle = S.sv.some((q) => !q.post && q.hp > 0 && !['down', 'hospital', 'away'].includes(q.mode) && q.job === 'Farmer'), to = world.buildings.filter((b) => isFam(b, lean) && !b.staff && !b.noStaff && !b.burnt).sort((x, y) => DEFS[y.type].out - DEFS[x.type].out)[0];
-    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away').sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
+    const from = !idle && to && (lean === 'farm' || world.buildings.filter(grown).length > 1) && world.buildings.filter((b) => isFam(b, lean === 'water' ? 'farm' : 'water') && b.staff && !b.manual && b.staff.job === 'Farmer' && b.staff.hp > 0 && b.staff.mode !== 'away' && !trkRide().includes(b.staff)).sort((x, y) => DEFS[x.type].out - DEFS[y.type].out)[0];
     if (from) { const f = from.staff; releasePost(from); to.staff = f; f.post = to; note('routine', `${f.name} moves to the ${DEFS[to.type].name}.`); }
   }
   /* and the ones that make the most get their workers first */
   const worth = (b) => ((DEFS[b.type] || {}).out || 0) + (lean && isFam(b, lean) ? 99 : 0);
   for (const b of world.buildings.slice().sort((x, y) => worth(y) - worth(x))) {
     const d = DEFS[b.type]; if (!d) continue; if (!d.slot || b.burnt) { releasePost(b); continue; } const jobs = STAFF_JOBS[d.fam] || [];
-    if (b.staff && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
+    if (b.staff && !trkRide().includes(b.staff) && (!S.sv.includes(b.staff) || (!jobs.includes(b.staff.job) && !b.manual && !(b.staff.job === 'Civilian' && !S.sv.some((q) => !q.post && jobs.includes(q.job) && q.hp > 0))))) releasePost(b);   /* a Civilian stands in until a matching worker is free */
     if (b.noStaff) continue;   /* V3D.13: the player chose 'nobody' */
     if (b.staff) continue;
     const c = S.sv.filter((q) => !q.post && q.hp > 0 && !['down', 'hospital'].includes(q.mode) && jobs.includes(q.job)).sort((x, y) => (y.l - x.l) || (dist(x.w, Wd.doorPoint(b)) - dist(y.w, Wd.doorPoint(b))));
@@ -11685,6 +11685,7 @@ function gtCam(now) { const t = GT.t, on = GT.ph === 'foot' || GT.ph === 'end' ?
   const g = { x: f.x + Math.cos(t.yaw) * ld, y: f.y + Math.sin(t.yaw) * ld }, k = now || !GT.cam ? 1 : 1 - Math.pow(.02, Math.min(.1, (performance.now() - GT.camT) / 1000)); GT.camT = performance.now(); GT.cam = GT.cam ? { x: GT.cam.x + (g.x - GT.cam.x) * k, y: GT.cam.y + (g.y - GT.cam.y) * k } : g;
   cam.z = z; const px = (GT.cam.x - GT.cam.y) * BASE_TW / 2 * z, py = (GT.cam.x + GT.cam.y) * BASE_TH / 2 * z; cam.x = -px; cam.y = VH * (GT.ph === 'card' && VH > VW ? .3 : .52) - ORIGIN_Y - py; }
 /* ---- what the player sees ---- */
+function gtTop() { if (!(GT.topY > 0) || tick % 60 === 0) { const b = document.querySelector('#gt .box'); GT.topY = b ? b.getBoundingClientRect().bottom + 6 : 0; } return GT.topY; }   /* labels stay under the bar at the top */
 function gtCss() {
   if (!$('gtCss')) { const c = document.createElement('style'); c.id = 'gtCss'; c.textContent = `html.gtOn body *:not(canvas):not(:has(canvas)):not(#gt):not(#gt *):not(#worldLoad):not(#worldLoad *):not(#crash):not(#crash *){visibility:hidden!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
     #gt{position:fixed;inset:0;z-index:70;pointer-events:none;font:700 15px Manrope,Nunito,sans-serif;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none}#gt button{font:inherit;color:inherit;border:0;pointer-events:auto;touch-action:manipulation}
@@ -11719,7 +11720,7 @@ function gtDraw() {   /* every drawn frame, over the 3D town */
   for (const z of S.z) if (z.hp > 0 && gtBig(z) && z.hp < z.max) { const p = project(z.w.x, z.w.y), y = p.y - CHAR_H * TWs() * 1.75, w = 46; ctx.globalAlpha = 1; ctx.fillStyle = '#000a'; ctx.fillRect(p.x - w / 2 - 1.5, y - 1.5, w + 3, 8); ctx.fillStyle = '#ff6e62'; ctx.fillRect(p.x - w / 2, y, w * z.hp / z.max, 5); }
   if (GT.ph === 'foot') for (const s of GT.crew) if (s.hp > 0 && !s.gtIn) { const p = project(s.w.x, s.w.y), y = p.y - CHAR_H * TWs() * 1.2, w = 38; ctx.globalAlpha = 1; ctx.fillStyle = '#000a'; ctx.fillRect(p.x - w / 2 - 1.5, y - 1.5, w + 3, 8); ctx.fillStyle = '#8be28f'; ctx.fillRect(p.x - w / 2, y, w * s.hp / s.max, 5); }
   /* a gate that can mend, and which way the dead are when none is in sight */
-  ctx.textAlign = 'center'; ctx.font = '800 15px Manrope, sans-serif'; const lab = (w, s, col) => { const p = project(w.x, w.y), W = ctx.measureText(s).width / 2 + 10; ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(p.x - W, p.y - 74 * cam.z - 14, W * 2, 27, 13); ctx.fill(); ctx.fillStyle = '#1c2410'; ctx.fillText(s, p.x, p.y - 74 * cam.z + 5); };
+  ctx.textAlign = 'center'; ctx.font = '800 15px Manrope, sans-serif'; const labTop = GT.real ? gtTop() : 0; const lab = (w, s, col) => { const p = project(w.x, w.y), W = ctx.measureText(s).width / 2 + 10, Y = Math.max(p.y - 74 * cam.z - 14, labTop); ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(p.x - W, Y, W * 2, 27, 13); ctx.fill(); ctx.fillStyle = '#1c2410'; ctx.fillText(s, p.x, Y + 19); };
   const seen = (w) => { const p = project(w.x, w.y); return p.x > 10 && p.x < VW - 10 && p.y > Math.min(120, VH * .2) && p.y < VH - 10; }, arrow = (w, col, txt) => { const p = project(w.x, w.y), cx = VW / 2, cy = VH * .54, a = Math.atan2(p.y - cy, p.x - cx), rx = VW / 2 - 30, ry = Math.max(VH / 2 - 150, VH * .32), k = Math.min(rx / Math.max(.01, Math.abs(Math.cos(a))), ry / Math.max(.01, Math.abs(Math.sin(a)))), x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k; ctx.save(); ctx.translate(x, y); ctx.globalAlpha = .95; if (txt) { ctx.fillStyle = col; ctx.font = '800 14px Manrope, sans-serif'; ctx.fillText(txt, -Math.cos(a) * 26, 5 - Math.sin(a) * 24); } ctx.rotate(a); ctx.fillStyle = col; ctx.strokeStyle = '#000b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); };
   if (GT.ph === 'drive') { const near = GT.box.gates.slice().sort((a, b) => dist(a, t.w) - dist(b, t.w))[0]; if (t.hp < 70) { if (seen(near)) lab(near, t.mend ? 'Repairing' : 'Repair', '#c6ff4d'); else if (t.hp < 45) arrow(near, '#c6ff4d', '🔧'); }
     const Z = gtAlive(); if (Z.length && !Z.some((z) => seen(z.w))) { const z = Z.reduce((a, b) => (dist(b.w, t.w) < dist(a.w, t.w) ? b : a)); arrow(z.w, '#ff6e62', '' + Z.length); } }
@@ -11764,7 +11765,7 @@ function trkAsk() {
   const F = trkFoes(), near = (g) => F.reduce((a, z) => a + dist(z.w, g), 0) / F.length, g = box.gates.reduce((a, b) => (near(b) < near(a) ? b : a));
   GT = { real: 1, ph: 'card', card: 'crew', box, crew: [rest[0], ...ride], pick: L, gate: g, wave: 0, fence: GTC.fence, ran: 0, shot: 0, news: null, pause: false, mark: null, goal: null, hold: null, trees: new Set(), fx: [], saw: {}, home: null, still: 0, mendN: 0,
     t: { w: { x: g.x, y: g.y }, yaw: Math.atan2(g.y - g.iy, g.x - g.ix) || Math.atan2(g.y - c.y, g.x - c.x), v: 0, hp: Math.round(GTC.hp * (1 - (vehOf('pickup').wear || 0) / 250)), hitT: 0, cling: 0, mend: 0 } };
-  { const t = GT.t; t.w = { x: g.x + Math.cos(t.yaw) * .4, y: g.y + Math.sin(t.yaw) * .4 }; } S.nodeVer = (S.nodeVer || 0) + 1;
+  { const t = GT.t; GT.hp0 = t.hp; t.w = { x: g.x + Math.cos(t.yaw) * .4, y: g.y + Math.sin(t.yaw) * .4 }; } S.nodeVer = (S.nodeVer || 0) + 1;
   document.documentElement.classList.add('gtOn'); gtDom(); gtCam(true); }
 function trkSwap(i) {   /* a tap on a place: the next free person; a place in the back can stay empty */
   const L = GT.pick.filter((q) => !GT.crew.includes(q) || q === GT.crew[i]), k = L.indexOf(GT.crew[i]), n = k + 1 < L.length ? L[k + 1] : i ? null : L[0], full = GT.crew.filter(Boolean).length;
@@ -11778,7 +11779,7 @@ function trkGo() {
   for (const q of C) { cmdOut(q); opOff(q); q.target = null; q.order = null; q.gtAim = GT.t.yaw; q.gtHalt = 0; q.gtCd = 20; q.gtZ = null; } S.sv = S.sv.filter((q) => !C.includes(q)); for (const z of S.z) if (C.includes(z.target)) { z.target = null; if (z.mode === 'zchase' || z.mode === 'zattack') z.mode = z.siege ? 'zmarch' : 'idle'; }
   GT.ph = 'drive'; GT.card = null; gtSeat(); saveGame(); }
 /* ---- every tick ---- */
-const trkWear = () => { const v = vehOf('pickup') || {}, wear = Math.min(100, (v.wear || 0) + TRK.wear + Math.round((GTC.hp - Math.max(0, GT.t.hp)) / 8)); return { ...v, wear, broken: !!v.broken || wear >= 100 }; };   /* what the drive has cost it so far, as if it went home now */
+const trkWear = () => { const v = vehOf('pickup') || {}, wear = Math.min(100, (v.wear || 0) + TRK.wear + Math.max(0, Math.round((GT.hp0 - Math.max(0, GT.t.hp)) / 8))); return { ...v, wear, broken: !!v.broken || wear >= 100 }; };   /* what the drive has cost it so far, as if it went home now */
 function trkTick() {   /* from simTick, after the clock has moved */
   const t = GT.t; if (GT.ph === 'wreck') { if (tick - GT.wT > 5000) { GT = null; S.nodeVer = (S.nodeVer || 0) + 1; } return; }   /* towed home after five hours */
   if (GT.ph !== 'drive') return; if (t.hp <= 0) { trkBroke(); return; } pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q);
@@ -11787,7 +11788,7 @@ function trkTick() {   /* from simTick, after the clock has moved */
   for (const q of GT.crew) { q.hunger = Math.min(100, (q.hunger || 0) + .3 / 90); q.thirst = Math.min(100, (q.thirst || 0) + .36 / 90); }
   if (GT.home && !GT.hold && dist(GT.home, t.w) < .75) { trkHome(); return; }
   { const at = GT.box.gates.find((g) => dist(g, t.w) < 1.7); t.mend = 0; if (at && t.hp < GTC.hp && t.v < .012 && !GT.goal && S.mat >= 1) { if (gtPick(t.w, 1.8)) { if (tick % 90 === 0) gtNews('Too many here to repair.', true); } else { t.mend = 1; t.hp = Math.min(GTC.hp, t.hp + GTC.mend); if ((GT.mendN += GTC.mend) >= 10) { GT.mendN -= 10; S.mat--; } if (tick % 45 === 0) SFX('hammer'); } } }   /* 1 scrap for each tenth of its health */
-  if (tick % 20 === 0) { const n = trkLeft().length; GT.left = n; GT.still = n ? 0 : GT.still + 20; if (GT.still === TRK.quiet) { gtNews('All clear. Heading home.'); trkTurn(); } }
+  if (tick % 20 === 0) { const n = trkLeft().length; GT.left = n; GT.still = n || GT.hold ? 0 : GT.still + 20; if (GT.still >= TRK.quiet && !GT.home) { gtNews(S.z.some((z) => z.hp > 0 && !z.zoo && !zGone(z) && z.mode !== 'appear' && fenceGap(z.w) <= 0) ? 'Heading home.' : 'All clear. Heading home.'); trkTurn(); } }
   if (tick % (t.hp < 20 ? 7 : 16) === 0 && t.hp < 45) gtPuff({ x: t.w.x + Math.cos(t.yaw) * .4, y: t.w.y + Math.sin(t.yaw) * .4 }, 1);
 }
 const trkSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;

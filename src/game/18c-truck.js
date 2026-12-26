@@ -26,7 +26,7 @@ function trkAsk() {
   const F = trkFoes(), near = (g) => F.reduce((a, z) => a + dist(z.w, g), 0) / F.length, g = box.gates.reduce((a, b) => (near(b) < near(a) ? b : a));
   GT = { real: 1, ph: 'card', card: 'crew', box, crew: [rest[0], ...ride], pick: L, gate: g, wave: 0, fence: GTC.fence, ran: 0, shot: 0, news: null, pause: false, mark: null, goal: null, hold: null, trees: new Set(), fx: [], saw: {}, home: null, still: 0, mendN: 0,
     t: { w: { x: g.x, y: g.y }, yaw: Math.atan2(g.y - g.iy, g.x - g.ix) || Math.atan2(g.y - c.y, g.x - c.x), v: 0, hp: Math.round(GTC.hp * (1 - (vehOf('pickup').wear || 0) / 250)), hitT: 0, cling: 0, mend: 0 } };
-  { const t = GT.t; t.w = { x: g.x + Math.cos(t.yaw) * .4, y: g.y + Math.sin(t.yaw) * .4 }; } S.nodeVer = (S.nodeVer || 0) + 1;
+  { const t = GT.t; GT.hp0 = t.hp; t.w = { x: g.x + Math.cos(t.yaw) * .4, y: g.y + Math.sin(t.yaw) * .4 }; } S.nodeVer = (S.nodeVer || 0) + 1;
   document.documentElement.classList.add('gtOn'); gtDom(); gtCam(true); }
 function trkSwap(i) {   /* a tap on a place: the next free person; a place in the back can stay empty */
   const L = GT.pick.filter((q) => !GT.crew.includes(q) || q === GT.crew[i]), k = L.indexOf(GT.crew[i]), n = k + 1 < L.length ? L[k + 1] : i ? null : L[0], full = GT.crew.filter(Boolean).length;
@@ -40,7 +40,7 @@ function trkGo() {
   for (const q of C) { cmdOut(q); opOff(q); q.target = null; q.order = null; q.gtAim = GT.t.yaw; q.gtHalt = 0; q.gtCd = 20; q.gtZ = null; } S.sv = S.sv.filter((q) => !C.includes(q)); for (const z of S.z) if (C.includes(z.target)) { z.target = null; if (z.mode === 'zchase' || z.mode === 'zattack') z.mode = z.siege ? 'zmarch' : 'idle'; }
   GT.ph = 'drive'; GT.card = null; gtSeat(); saveGame(); }
 /* ---- every tick ---- */
-const trkWear = () => { const v = vehOf('pickup') || {}, wear = Math.min(100, (v.wear || 0) + TRK.wear + Math.round((GTC.hp - Math.max(0, GT.t.hp)) / 8)); return { ...v, wear, broken: !!v.broken || wear >= 100 }; };   /* what the drive has cost it so far, as if it went home now */
+const trkWear = () => { const v = vehOf('pickup') || {}, wear = Math.min(100, (v.wear || 0) + TRK.wear + Math.max(0, Math.round((GT.hp0 - Math.max(0, GT.t.hp)) / 8))); return { ...v, wear, broken: !!v.broken || wear >= 100 }; };   /* what the drive has cost it so far, as if it went home now */
 function trkTick() {   /* from simTick, after the clock has moved */
   const t = GT.t; if (GT.ph === 'wreck') { if (tick - GT.wT > 5000) { GT = null; S.nodeVer = (S.nodeVer || 0) + 1; } return; }   /* towed home after five hours */
   if (GT.ph !== 'drive') return; if (t.hp <= 0) { trkBroke(); return; } pvMark(t); for (const q of GT.crew) if (q.w) pvMark(q);
@@ -49,7 +49,7 @@ function trkTick() {   /* from simTick, after the clock has moved */
   for (const q of GT.crew) { q.hunger = Math.min(100, (q.hunger || 0) + .3 / 90); q.thirst = Math.min(100, (q.thirst || 0) + .36 / 90); }
   if (GT.home && !GT.hold && dist(GT.home, t.w) < .75) { trkHome(); return; }
   { const at = GT.box.gates.find((g) => dist(g, t.w) < 1.7); t.mend = 0; if (at && t.hp < GTC.hp && t.v < .012 && !GT.goal && S.mat >= 1) { if (gtPick(t.w, 1.8)) { if (tick % 90 === 0) gtNews('Too many here to repair.', true); } else { t.mend = 1; t.hp = Math.min(GTC.hp, t.hp + GTC.mend); if ((GT.mendN += GTC.mend) >= 10) { GT.mendN -= 10; S.mat--; } if (tick % 45 === 0) SFX('hammer'); } } }   /* 1 scrap for each tenth of its health */
-  if (tick % 20 === 0) { const n = trkLeft().length; GT.left = n; GT.still = n ? 0 : GT.still + 20; if (GT.still === TRK.quiet) { gtNews('All clear. Heading home.'); trkTurn(); } }
+  if (tick % 20 === 0) { const n = trkLeft().length; GT.left = n; GT.still = n || GT.hold ? 0 : GT.still + 20; if (GT.still >= TRK.quiet && !GT.home) { gtNews(S.z.some((z) => z.hp > 0 && !z.zoo && !zGone(z) && z.mode !== 'appear' && fenceGap(z.w) <= 0) ? 'Heading home.' : 'All clear. Heading home.'); trkTurn(); } }
   if (tick % (t.hp < 20 ? 7 : 16) === 0 && t.hp < 45) gtPuff({ x: t.w.x + Math.cos(t.yaw) * .4, y: t.w.y + Math.sin(t.yaw) * .4 }, 1);
 }
 const trkSees = (z) => z.hp > 0 && !z.zoo && !zGone(z) && !['appear', 'zleave', 'rflee', 'zdig', 'zunder'].includes(z.mode) && fenceGap(z.w) > 0;
