@@ -11,7 +11,7 @@ const fcS = () => (S.fcall ||= { next: 0, d: S.day + 2, st: '' });
 const fcFit = (q) => q.hp > q.max * .5 && !['down', 'hospital', 'away', 'errand', 'rescueTo', 'rescueCarry'].includes(q.mode);
 const fcCap = () => Math.max(1, Math.min(FC.max, S.sv.length - FC.home));
 const fcBest = () => S.sv.filter(fcFit).sort((a, b) => (isFighter(b) - isFighter(a)) || shPower([b]) - shPower([a])).slice(0, fcCap()).map((q) => q.id);
-const fcBusy = () => !!(S.sh || S.cut || S.finale || S.crisis || titleOn || skipping || graceOn() || dhToday() || (S.help && (S.help.owe || S.help.coming)));
+const fcBusy = () => !!(S.sh || GT || S.cut || S.finale || S.crisis || titleOn || skipping || graceOn() || dhToday() || (S.help && (S.help.owe || S.help.coming)));
 const fcCanRing = () => (S.lvl || 1) >= FC.lvl && facOk('green') && shAllyOf('green') && !bossNear() && !fcBusy() && S.sv.length >= FC.home + 2 && S.sv.filter(fcFit).length >= FC.home + 1;
 function fcHour() {   /* every game hour, from facHour */
   if (!S.fcall && !shAllyOf('green')) return; const C = fcS();
@@ -43,7 +43,8 @@ function fcPick() { const C = fcS(); if (C.st !== 'go') return; C.ids = (C.ids |
   $('ib').querySelectorAll('[data-q]').forEach((el) => { el.onclick = () => { const id = +el.dataset.q, i = C.ids.indexOf(id); if (i >= 0) { if (C.ids.length < 2) return say('Someone has to go.'); C.ids.splice(i, 1); } else { if (C.ids.length >= cap) return say(cap < FC.max ? `Keep ${FC.home} at home.` : 'Four at most.'); C.ids.push(id); } const y = $('ib').scrollTop; fcPick(); $('ib').scrollTop = y; }; });
   $('fcOk').onclick = () => { closeP(); saveGame(); if (S.day > C.day || S.hour >= 20) fcLeave(); }; }
 const panelIs = (k) => $('infoPanel').classList.contains('show') && !!$('ib').querySelector('.fcP') && k === 'fcall';
-function fcLeave() { if (fcUp) return; const C = fcS(); if (!shAllyOf('green') || !facOk('green') || S.finale) { fcRest(); return; }   /* things changed since the call */
+function fcLeave() { if (fcUp || GT) return;   /* the truck is out: they leave once it is home (asked again every hour) */
+  const C = fcS(); if (!shAllyOf('green') || !facOk('green') || S.finale) { fcRest(); return; }   /* things changed since the call */
   const cap = fcCap(), want = Math.min(cap, Math.max(1, (C.ids || []).length)); C.ids = (C.ids || []).filter((id) => S.sv.some((q) => q.id === id && fcFit(q))).slice(0, cap); for (const id of fcBest()) if (C.ids.length < want && !C.ids.includes(id)) C.ids.push(id);   /* someone hurt or away since: the next best takes the place, and the card says who goes */
   if (!C.ids.length) { fcRest(); fcRuin(1); logEvent('🌿 Nobody was fit to go to Greenwater. June says they will manage.', 'important'); return; }
   fcUp = true; fcCallCard('"We can hear them. There are two gaps in the hedge and not enough of us."', `Going: ${C.ids.map((id) => esc(S.sv.find((q) => q.id === id).name)).join(', ')}`, [

@@ -14,13 +14,14 @@ async function one(b, name, part) { const [w, h] = SIZES[name]; let bad = 0; con
   if (flow) {
   /* the call and when it may ring */
   await F(town); ok(await F('fcCanRing()'), 'a friend at level 9 can call on a quiet day');
-  const no = { 'the day before a boss night': 'S.nextBoss = 41', 'a boss day': 'S.nextBoss = 40', 'below level 5': 'S.lvl = 4', 'not a friend': 'S.fac.green.ally = false; S.fac.green.att = 20', 'too few people': 'S.sv.length = 4', 'a crisis': 'S.crisis = {}', 'a favour still owed': 'S.help.owe = { day: 41 }' };
-  for (const [k, c] of Object.entries(no)) { await F(town); ok(!(await F(`(() => { ${c}; fcHour(); return fcUp || fcCanRing(); })()`)), 'no call: ' + k); }
+  const no = { 'the day before a boss night': 'S.nextBoss = 41', 'a boss day': 'S.nextBoss = 40', 'below level 5': 'S.lvl = 4', 'not a friend': 'S.fac.green.ally = false; S.fac.green.att = 20', 'too few people': 'S.sv.length = 4', 'a crisis': 'S.crisis = {}', 'a favour still owed': 'S.help.owe = { day: 41 }', 'the truck is out': 'GT = { real: 1, ph: "card", crew: [] }' };
+  for (const [k, c] of Object.entries(no)) { await F(town); ok(!(await F(`(() => { ${c}; fcHour(); const o = fcUp || fcCanRing(); GT = null; return o; })()`)), 'no call: ' + k); }
   await F(town); ok(!(await F(`(() => { S.fcall.next = Date.now() + 1e8; fcHour(); return fcUp; })()`)), 'no call before the real days have passed');
   await F(town + '; fcHour()'); await p.waitForTimeout(500); ok(await p.evaluate(() => /herd on our road/.test(document.getElementById('eventModal').textContent)), 'June calls'); ok(await inside('.clBox, .clR'), 'the call fits the screen');
   await p.evaluate(() => document.querySelector('.clR.yes').click()); await p.waitForTimeout(500); ok(await p.evaluate(() => document.querySelectorAll('.fcR.on').length) === 4 && await F('S.fcall.st') === 'go', 'yes: four are ticked already');
   await p.evaluate(() => document.querySelector('.fcR:not(.on)').click()); ok(await F('S.fcall.ids.length') === 4, 'never a fifth'); await p.evaluate(() => document.querySelector('.fcR.on').click()); ok(await F('S.fcall.ids.length') === 3, 'a tap takes someone off');
   ok(await inside('#fcOk'), 'Ready is on the screen'); await p.evaluate(() => document.getElementById('fcOk').click()); await F('fcHour()'); ok(!(await F('fcUp')), 'nothing more before 20:00');
+  await F('S.hour = 20; GT = { real: 1, ph: "card", crew: [] }; fcHour(); GT = null'); ok(!(await F('fcUp')) && await F('S.fcall.st') === 'go', 'the truck is out at 20:00: they wait for it');
   await F('S.hour = 20; fcHour()'); await p.waitForTimeout(400); const n0 = await F('S.sv.length'); await p.evaluate(() => document.querySelector('.clR.yes').click()); await p.waitForTimeout(700);
   ok(await F('!!S.sh && S.sh.defend === "green" && S.sh.units.length === 6 && S.sh.gaps.length === 2 && S.sh.homes.length === 5'), 'the defence: three of ours, three of theirs, two gaps, five homes'); ok(await F('popAll()') === n0, 'their people do not count as ours'); ok(await inside('#shTop, #shPanel button'), 'the bar and the top line fit');
   /* the app closes in the middle */
