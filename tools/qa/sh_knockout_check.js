@@ -29,7 +29,7 @@ const PIC = process.argv[2] || '/mnt/project-files/pictures/strongholds/overnigh
   ok(before === after, 'practice: the town changed'); await Q.clearCards(p);
   await p.evaluate(() => { ZH.S.fac.green.ally = false; ZH.S.fac.green.att = 10; });   /* no friendly faction for the real run: the last one standing */
   // 2: a real run
-  r = await p.evaluate(() => { const S = ZH.S; S.lvl = 12; S.food = 99; S.water = 99; S.shTryDay = {}; const sq = S.sv.slice(0, 3); sq[0].eq = { ...sq[0].eq, weapon: sq[0].eq.weapon || 'machete', armor: 'kevlar', head: 'swathelm', acc: null }; sq[1].eq = { ...sq[1].eq, armor: null, head: null, acc: 'gloves' }; sq[2].eq = { ...sq[2].eq, armor: null, head: null, acc: null };
+  r = await p.evaluate(() => { document.getElementById('infoPanel').classList.remove('show');   /* the practice page is open again after a practice run, and the card waits for it */ const S = ZH.S; S.lvl = 12; S.food = 99; S.water = 99; S.shTryDay = {}; const sq = S.sv.slice(0, 3); sq[0].eq = { ...sq[0].eq, weapon: sq[0].eq.weapon || 'machete', armor: 'kevlar', head: 'swathelm', acc: null }; sq[1].eq = { ...sq[1].eq, armor: null, head: null, acc: 'gloves' }; sq[2].eq = { ...sq[2].eq, armor: null, head: null, acc: null };
     for (const q of sq) { q.max = q.hp = 400; } return ZH.startStronghold('clinic', sq.map((q) => q.id), { quiet: true, auto: false }); });
   ok(r.ok, 'the real Clinic did not start ' + r.why);
   await p.waitForTimeout(1500); await Q.clearCards(p); await p.waitForTimeout(500); await Q.clearCards(p);
