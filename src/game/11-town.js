@@ -472,7 +472,7 @@ const bCost = (d) => { const c = {}; for (const k of ['wood', 'stone', 'mat', 'c
 const payCost = (c) => { for (const [k, v] of Object.entries(c)) S[k] = (S[k] || 0) - v; };
 const refundCost = (c, f) => { for (const [k, v] of Object.entries(c)) S[k] = (S[k] || 0) + Math.floor(v * f); };
 const costShort = (c) => Object.entries(c).map(([k, v]) => (RES_ICON[k] || '') + ' ' + v).join('  ') || 'free';
-const missText = (c) => Object.entries(c).filter(([k, v]) => (S[k] || 0) < v).map(([k, v]) => (RES_ICON[k] || RES_NAME[k]) + ' ' + (v - Math.floor(S[k] || 0))).join('  ');
+const missText = (c, have = S) => Object.entries(c).filter(([k, v]) => (have[k] || 0) < v).map(([k, v]) => (RES_ICON[k] || RES_NAME[k]) + ' ' + (v - Math.floor(have[k] || 0))).join('  ');   /* have: a plan counts in what it takes down */
 function traderStock() {
   const gear = Object.keys(ITEMS).filter((id) => id !== 'pipe' && ITEMS[id].cost >= 4), st = [];
   while (st.length < 3 && gear.length) { const id = gear.splice(Math.floor(rnd() * gear.length), 1)[0]; st.push({ k: 'item', id, cost: { mat: Math.ceil(ITEMS[id].cost * 1.1), food: 3 } }); }
