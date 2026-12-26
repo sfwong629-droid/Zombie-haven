@@ -375,6 +375,13 @@ Owner, 19 Dec (voice): stronghold play "closer to like Last Day on Earth... some
   - Checks: `sh_controls_check`, `sh_knockout_check`, `sh_bosses_check`, `sh_polish_check`, `sh_play_check`, `sh_ui_check` (plus the earlier ones). Probe: `tools/balance/sh_probe_lab.js`. Pictures: project files `pictures/strongholds/overnight/`.
   - Still open: the real game's Records Office at level 18 also wipes a squad of 6 (left alone); the bosses are stand-in models; the knockout doesn't move the day forward.
 
+## 15. The six faction camps redrawn (3D.703, live 26 Dec)
+Owner, 25 Dec: "Rework they map even more to be it better asethetically", "they don't have to be all square or rectangular shape", "The landmark of the music should be part of our inside the fence map" and "The entrance direction is the same direction for all of them. Mix them up."
+- Each camp has its own outline, walls and landmark, and the landmark stands inside the walls.
+- **Gates** (`CAMP_TURN`, `campTurn` in 20-raid-camps.js): the Toll Kings west, Checkpoint Bravo north, Helix and the Foundry east, the Hollow and Greenwater south.
+- `H.cg` stays in the directions the camp was drawn in; `H.box`, the exit, the buildings and the fence are turned. `campAt(G, x, y)`, `campBack` and `campFrom(G, w)` convert.
+- Fights were tuned with `tools/balance/sh_camps.js`: Toll Kings 1.45, Foundry .9, Checkpoint Bravo .9, the Hollow 1.35 (26 Dec, after the squad learned to help each other in 3D.689; 12 raids a level and player, as often won as the camps of 3D.699). A campSpot, and where anybody starts, is always a tile that can be walked to (`campReach`).
+
 ## Strongholds in reach (25 Dec; longer game, step 2, build 1; built, not live)
 Owner, 25 Dec, on a card: "Yes, visits and friends". No place is made easier. Code: `src/game/19c-stronghold-visits.js`.
 - **The count.** In a sealed place (Clinic, Prison, Lab 7, Records Office, Mast) the top pill shows "☠ 6 of 58": the dead put down, of all that were there, over every visit. It is read from `S.shMem`, nothing new is saved. The plant's three parts remember too, so they show it as well. The total is the dead that were in the place; any that arrive later in waves are not in it. Ready for the map build on `claude/project-thread-a5wz45`, which gives plans a layout number (`P.layout`) and drops a visit remembered from an older layout: such a visit is not counted (`shLayoutOf`); until that build is in, every layout is 1.
