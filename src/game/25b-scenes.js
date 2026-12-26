@@ -19,7 +19,7 @@ let cutLook = 'A';   /* owner, 15 Dec: look A (a bubble over the head, the name 
 const cutRead = (t) => 2500 + 45 * t.length;   /* ms a line stays: about 2.5 s + 45 ms a character */
 const sceneWho = (n) => { const x = S.cut && (S.cut.extras || []).find((q) => q.cutName === n); if (x) return x; const crew = S.sv.slice(0, 4); return crew.find((q) => (q.name || '').split(' ')[0] === n) || crew[CUT_BOY[n]] || crew[0]; };
 function playCut(id, o) {
-  const D = CUTS[id]; if (!D || (S.cut && !(o && o.chain)) || S.sh || gtCtl()) return false; o = o || {};
+  const D = CUTS[id]; if (!D || (S.cut && !(o && o.chain)) || S.sh || gtCtl() || trkRide().length) return false; o = o || {};
   const crew = S.sv.slice(0, 4), ev = [];
   const C = S.cut = { ph: 'scene', scene: id, t: 0, line: 0, lineT: 0, z0: cutZoom(), cam0: o.cam0 || { x: cam.x, y: cam.y, z: cam.z }, extras: [], later: [], back: o.back || crew.map((q) => ({ w: { ...q.w }, mode: q.mode })), ev, last: 0, timer: 0, cur: null, hr: D.hr != null ? D.hr : null, then: o.then || null, after: o.after || null, props: null, walks: [], zw: [], zs: [] };
   if (o.from) { C.props = o.from.props; C.zs = o.from.zs; C.extras = o.from.extras; C.lift = o.from.lift; C.hr = o.from.hr; }   /* the next act: everything stays as it was until its first cut */
@@ -279,7 +279,7 @@ function cutChoice(cb) {
   const pick = (k) => { if (done) return; done = true; el.remove(); cb(k); }; el.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const now = performance.now(); if (now < ready) { ready = Math.min(t0 + 2500, Math.max(ready, now + 600)); return; } pick(b.dataset.k); }; }); return pick;
 }
 /* Day 1's scenes: only in a safe moment (nobody of the dead near the four, no card open); once each; only in a town that started through Hello (S.sc2) */
-function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen || sel || moving || CMD || gtCtl()) return false;   /* W328: nor while you are placing a building or leading the fighters */ if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); if (crew.some((q) => ['away', 'down', 'hospital'].includes(q.mode))) return false;   /* W328: the scene stands the four up and sends them back to town, so it waits until they are all there and on their feet */
+function scSafe() { if (S.cut || S.sh || S.trip && S.trip.enc || cardOpen() || modalOpen || sel || moving || CMD || gtCtl() || trkRide().length) return false;   /* W328: nor while you are placing a building or leading the fighters */ if (typeof radioOn !== 'undefined' && radioOn) return false; const crew = S.sv.slice(0, 4); if (crew.some((q) => ['away', 'down', 'hospital'].includes(q.mode))) return false;   /* W328: the scene stands the four up and sends them back to town, so it waits until they are all there and on their feet */
   return !S.z.some((z) => z.hp > 0 && !z.zoo && crew.some((q) => dist(q.w, z.w) < 12)); }
 function scDay1Tick() {
   const D = S.sc2; if (!D || S.cut) return;

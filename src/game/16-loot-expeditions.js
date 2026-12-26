@@ -186,18 +186,18 @@ function expBlock(s) {   // why a survivor can't go on an expedition (null = fre
 }
 const expEligible = (s) => s.hp > 0 && s.hp >= s.max * .6 && s.hunger < 75 && s.thirst < 75 && !s.rescuing && !s.carrying && ['free', 'wait', 'postCombat', 'work', 'goWork', 'walk', 'goFacility', 'useFacility', 'clean'].includes(s.mode);
 const expFit = (s) => (s.hp / s.max) * (1 - Math.max(s.hunger, s.thirst) / 200) * (1 + .1 * (s.l || 1));
+const expKey = (q) => world.buildings.some((b) => b.staff === q && DEFS[b.type] && (DEFS[b.type].fam === 'water' || DEFS[b.type].fam === 'farm')) || (expKind(q) === 'medic' && S.sv.filter((v) => expKind(v) === 'medic' && v.hp > 0).length < 2);   /* keeps the town fed or watered, or is its only medic */
 function expAutoSquad(size = 3) {   // a balanced squad of healthy, fed, idle people: one guard, one medic, one scavenger, then the fittest
   /* 3D.618 (fresh-player check: the squad picked for you took the only farmer and the only medic): people who keep the town fed and watered, and an only medic, go last */
-  const key = (q) => world.buildings.some((b) => b.staff === q && DEFS[b.type] && (DEFS[b.type].fam === 'water' || DEFS[b.type].fam === 'farm')) || (expKind(q) === 'medic' && S.sv.filter((v) => expKind(v) === 'medic' && v.hp > 0).length < 2);
-  const pool = S.sv.filter(expEligible).sort((a, b) => expFit(b) * (key(b) ? .4 : 1) - expFit(a) * (key(a) ? .4 : 1)), out = [], limit = Math.max(0, Math.min(EXP_MAX_SQUAD, size, S.sv.length - EXP_HOME_MIN));
-  for (const k of ['guard', 'medic', 'scav']) { const c = pool.find((q) => expKind(q) === k && !out.includes(q) && !key(q)); if (c && out.length < limit) out.push(c); }
+  const pool = S.sv.filter(expEligible).sort((a, b) => expFit(b) * (expKey(b) ? .4 : 1) - expFit(a) * (expKey(a) ? .4 : 1)), out = [], limit = Math.max(0, Math.min(EXP_MAX_SQUAD, size, S.sv.length - EXP_HOME_MIN));
+  for (const k of ['guard', 'medic', 'scav']) { const c = pool.find((q) => expKind(q) === k && !out.includes(q) && !expKey(q)); if (c && out.length < limit) out.push(c); }
   for (const q of pool) if (out.length < limit && !out.includes(q)) out.push(q);
   return out;
 }
 const expPlain = (s) => { const o = {}; for (const k in s) if (!SKIP.has(k)) o[k] = s[k]; return o; };
 function expSafety(ms) { return ms.reduce((a, s) => a + 1 + .08 * (s.l || 1) + .05 * (professions[s.job]?.combat || 0) + .03 * weaponOf(s).atk / 10 + .02 * (((itemOf(s, 'armor') || {}).def) || 0) + (s.pet && s.pet.kind === 'dog' ? .03 : 0) + (hasSpec(s, 'ranger') ? .1 : 0), 0) / (ms.length || 1) + (townHyb('pathfinder') ? .08 : 0) + (townHyb('tracker') ? .08 : 0); }   /* 3D.104 a dog scouts ahead */
 const expTraitLoot = (ms) => (1 + .15 * ms.filter((m) => hasT(m, 'scrounger')).length) * (ms.length <= 2 ? 1 + .25 * ms.filter((m) => hasT(m, 'loner')).length : 1);   /* V2.43 */
-const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members))) * (t.short ? 1.5 : 1) * vehSafe(t);   /* 3D.109 the Armored Van */
+const expRiskMult = (t) => Math.min(1.6, Math.max(.5, 1.3 / expSafety(t.members))) * (t.short ? 1.5 : 1) * vehSafe(t);   /* 3D.109 the Armored Truck */
 /* 3D.169 play-test (Explorer: "show trip cost and real odds before sending"). The same numbers the trip rolls, for the whole trip */
 /* 25 Dec (new-player playtest: one tap on the bright Send squad lost Ben for good on day 2; the odds stood in small grey print): a trip that may kill somebody, or that
    takes the town's last water or food, asks once more on the button itself. The same numbers as the Trip check below. */

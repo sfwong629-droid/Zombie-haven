@@ -382,6 +382,7 @@ Owner, 25 Dec: "Should some of these stronghold map be bigger like hospital and 
 - **Writing code for a turned place:** never assume "in from the left". `shInward(P)` is the way in, `shDeep(H, room, …)` a spot deep in a room, `P.at(x, y)` where a drawn tile went. `P.start` keeps 3 x 2 free tiles.
 - **Difficulty** was set by test fights (`tools/balance/sh_sweep.js`): the aim is about half won by a normal squad and most won by a careful one.
 - **The new fingerprint** in `tools/qa/sh_play_check.js` (`FP_BASE`) belongs to these layouts.
+- **Leaving** (3D.710): being within 1.6 tiles of `P.exit` (or the camp's `H.exit`), in sight of it, counts as out; the visit ends when everyone standing is there, not before one second (time to tap Stay) and at the latest after 20 s. Somebody carrying a thing out is waited for up to 2 minutes, only while no awake enemy is within 8 tiles of anybody (`shCarryWait`). Check: `tools/qa/sh_leave_check.js`.
 
 ## 15. The six faction camps redrawn (3D.703, live 26 Dec)
 Owner, 25 Dec: "Rework they map even more to be it better asethetically", "they don't have to be all square or rectangular shape", "The landmark of the music should be part of our inside the fence map" and "The entrance direction is the same direction for all of them. Mix them up."
@@ -389,6 +390,14 @@ Owner, 25 Dec: "Rework they map even more to be it better asethetically", "they 
 - **Gates** (`CAMP_TURN`, `campTurn` in 20-raid-camps.js): the Toll Kings west, Checkpoint Bravo north, Helix and the Foundry east, the Hollow and Greenwater south.
 - `H.cg` stays in the directions the camp was drawn in; `H.box`, the exit, the buildings and the fence are turned. `campAt(G, x, y)`, `campBack` and `campFrom(G, w)` convert.
 - Fights were tuned with `tools/balance/sh_camps.js`: Toll Kings 1.45, Foundry .9, Checkpoint Bravo .9, the Hollow 1.35 (26 Dec, after the squad learned to help each other in 3D.689; 12 raids a level and player, as often won as the camps of 3D.699). A campSpot, and where anybody starts, is always a tile that can be walked to (`campReach`).
+
+## 16. A friend calls for help (3D.707, live 26 Dec, version 538)
+Greenwater, when they are friends, calls for help. The player picks a team, and the fight plays on their farm with the Take command controls.
+- The hedge has two gaps: the gate and a second one, to the right of the gate where there is room. The zombies come in waves for the homes. Two teams, one a gap, is the way to win; a team nobody leads mostly loses from level 8.
+- People nobody sent only fight within 2 tiles, the farmers within 4.5. After 15 seconds with nothing happening the next wave comes, so a fight can't stall.
+- "Both gaps" shows both at once; a red mark at the screen's edge shows a home under attack, and a tap goes there. Your own bombs spare the homes and the hedge.
+- The call waits while the truck is out, and comes back after a load.
+- Code `src/game/20b-friend-calls.js` (numbers in `FC`), check `tools/qa/friend_call_check.js`.
 
 ## Strongholds in reach (25 Dec; longer game, step 2, build 1; built, not live)
 Owner, 25 Dec, on a card: "Yes, visits and friends". No place is made easier. Code: `src/game/19c-stronghold-visits.js`.
