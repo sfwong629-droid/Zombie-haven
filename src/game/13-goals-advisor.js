@@ -239,7 +239,7 @@ function hvSpot(el) {   /* above the dock and as wide as it: on a PC it used to 
 function hvHead() {   /* the chat head over the town, above the dock */
   document.body.classList.toggle('placing', !!sel || !!moving);   /* the stay card waits from the moment a tool is in hand (glass.css) */
   let el = $('hvHead'); const H = S.hv, T = H && H.cur && HV[H.cur];
-  if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd() && !LES && !$('cmdPill') && !fdWaitOn && !(fdOn() && S.fd.ph === 'fight')) {   /* 17 Dec: the opener waits: the head asks you in */
+  if (phoneOn() && hvHeld() && !S.hvOff && !titleOn && !S.sh && !hvIsOpen() && !sel && !hvCmd() && !trkRide().length && !LES && !$('cmdPill') && !fdWaitOn && !(fdOn() && S.fd.ph === 'fight')) {   /* 17 Dec: the opener waits: the head asks you in */
     if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
     hvSpot(el);
     if (el.dataset.sig === 'hold') return; el.dataset.sig = 'hold';
@@ -247,7 +247,7 @@ function hvHead() {   /* the chat head over the town, above the dock */
     $('hvOpen').onclick = () => showHaven(); $('hvOpenB').onclick = () => showHaven(); return;
   }
   if (H && H.headBack && !hvIsOpen()) { if (H.headBack === H.cur && !(H.doneK && H.doneK[H.cur]) && !S.hvShow) H.head = 1; H.headBack = 0; }   /* 17 Dec: an ask that came in while you read the thread waits over the town when you shut it */
-  if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel || hvCmd() || S.sv.some((q) => q.mode === 'down') || hvSiteUp(H.cur)) { if (el) el.remove(); return; }   /* 3D.618 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
+  if (!phoneOn() || !H || !H.head || !T || titleOn || S.sh || LES || sel || hvCmd() || trkRide().length || S.sv.some((q) => q.mode === 'down') || hvSiteUp(H.cur)) { if (el) el.remove(); return; }   /* 3D.618 (fresh-player check, 20 Dec): the head sat on the placement and fence bars (Cancel, Build, Confirm could not be tapped); it waits while you place */
   if (!el) { el = document.createElement('div'); el.id = 'hvHead'; document.body.appendChild(el); }
   const last = [...H.msgs].reverse().find((m) => m.k === H.cur && m.a), sig = H.cur + '|' + (last ? last.n : '') + '|' + hvBy(T.who);   /* 3D.539: the ask, not the last text */
   hvSpot(el);
@@ -486,9 +486,13 @@ function gapTool(e, type) {   /* what a tap on a marked gap puts there: a road's
   if (objMarks.gaps >= GAP_MAX || gapGateIn() || LES || G.some((q) => q !== g && !edgePlan.has(k(q.edge)))) return type;
   say('The last gap gets a Gate, so your people can get in and out.', true); return 'gate';
 }
+function gapPrice() {   /* what closing every marked gap costs, the gate in the last one included (gapTool), and whether there is one; null when it depends on the order of the taps */
+  const M = objMarks, G = M.spots.filter((q) => q.edge); if (M.gaps >= GAP_MAX || LES || G.length !== M.gaps || G.some((q) => { const x = world.edges.get(Wd.ekey(q.edge.s, q.edge.x, q.edge.y)); return x && x.broken; })) return null;
+  const n = G.filter((q) => q.label === 'gate').length || (gapGateIn() ? 0 : 1), c = {}; for (let i = 0; i < G.length; i++) for (const [r, v] of Object.entries(bCost(Wd.WALL_DEFS[i < n ? 'gate' : sel.wtype]))) c[r] = (c[r] || 0) + v; return { c, gate: n > 0 };
+}
 function gapHint() {   /* what the wall tool's bar says while gaps are marked: the bar lies over the message line on a phone, so the message alone was not seen */
-  const M = objMarks; if (!M || !M.gaps) return ''; const gate = M.gate || (M.spots.length === 1 && M.spots[0].label === 'gate'), c = costShort(bCost(Wd.WALL_DEFS[gate ? 'gate' : sel.wtype]));
-  return M.gate ? `NO GATE · ${c} · people inside can't get out: tap ${M.spots.length ? 'the glowing piece, or any other,' : 'a piece of the wall,'} then Confirm` : gate ? `LAST GAP · GATE · ${c} · tap the glowing line, then Confirm` : `${M.gaps >= GAP_MAX ? GAP_MAX + '+' : M.gaps} GAP${M.gaps > 1 ? 'S' : ''} · ${c} a piece · tap a glowing line, then Confirm`;
+  const M = objMarks; if (!M || !M.gaps) return ''; const gate = M.gate || (M.spots.length === 1 && M.spots[0].label === 'gate'), c = costShort(bCost(Wd.WALL_DEFS[gate ? 'gate' : sel.wtype])), all = M.gate || gate ? null : gapPrice();
+  return M.gate ? `NO GATE · ${c} · people inside can't get out: tap ${M.spots.length ? 'the glowing piece, or any other,' : 'a piece of the wall,'} then Confirm` : gate ? `LAST GAP · GATE · ${c} · tap the glowing line, then Confirm` : `${M.gaps >= GAP_MAX ? GAP_MAX + '+' : M.gaps} GAP${M.gaps > 1 ? 'S' : ''} · ${all ? costShort(all.c) + (all.gate ? ', with a gate' : '') : c + ' a piece'} · tap a glowing line, then Confirm`;
 }
 let planT = 0;
 function gapEdgeAt(wx, wy) {   /* a tap on a marked gap's tile (or right by its line) walls that gap's line */
@@ -799,7 +803,7 @@ function lesDraw() {
   Object.assign(r.style, { left: q.left - 5 + 'px', top: q.top - 5 + 'px', width: q.width + 10 + 'px', height: q.height + 10 + 'px' });
 }
 function lesGate(e) {   /* while a lesson is on, only the ringed thing (or the map, on the map step) and the coach card take a tap */
-  if (!LES || !e.isTrusted && !window.ZH_LES_GATE || lesCardUp()) return; const t = e.target; if (t && t.closest && t.closest('#lesCard')) return;
+  if (!LES || gtCtl() || !e.isTrusted && !window.ZH_LES_GATE || lesCardUp()) return; const t = e.target; if (t && t.closest && t.closest('#lesCard')) return;
   if (LES.end) { e.stopPropagation(); e.preventDefault(); return; }
   if ((LES.map && (t === cv || t.tagName === 'CANVAS')) || (sel && t && t.closest && t.closest('#confirmBar'))) return;   /* placing: the map step takes the map; the bar (Build, Confirm, Cancel) always works */
   if (LES.run && t && t.closest && t.closest('#cmdPanel, #cmdPill')) return;   /* the lesson's fight: the whole command bar works */

@@ -11,8 +11,9 @@ const VEH = {
 /* hd: against a horde (18c-truck.js): its health, its speed next to the pickup's, and how many ride along */
 const VEH_FIND = { van: { lvl: 10, at: ['military', 'mall'], ch: .2 }, pickup: { lvl: 7, at: ['gasstation', 'mall'], ch: .22 }, car: { lvl: 4, at: ['houses', 'gasstation'], ch: .3 } };   /* a better one every few levels; the fourth trip to one of its places has it for sure */
 const vehOf = (k) => (S.veh || {})[k];
-const vehReady = (k) => { const v = vehOf(k); return !!(v && !(trkRide().length && GT.k === k) && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
-const vehWhyNot = (k) => { const v = vehOf(k); if (!v) return 'Not found yet'; if (v.waiting) return 'Waiting at the gate: needs a free Garage' + (v.need ? ' and ' + v.need : ''); if (v.restoring > 0) return `Being restored: ${v.restoring} day${v.restoring > 1 ? 's' : ''} left`; if (v.broken) return 'Broken down: needs a repair'; if ((S.fuel || 0) < VEH[k].fuel) return `Needs ${VEH[k].fuel} fuel`; return ''; };
+const vehOut = (k) => trkRide().length > 0 && GT.k === k;   /* driving out there right now (18c-truck.js) */
+const vehReady = (k) => { const v = vehOf(k); return !!(v && !vehOut(k) && !v.broken && !(v.restoring > 0) && !v.waiting && (S.fuel || 0) >= VEH[k].fuel); };
+const vehWhyNot = (k) => { const v = vehOf(k); if (!v) return 'Not found yet'; if (vehOut(k)) return 'Out driving'; if (v.waiting) return 'Waiting at the gate: needs a free Garage' + (v.need ? ' and ' + v.need : ''); if (v.restoring > 0) return `Being restored: ${v.restoring} day${v.restoring > 1 ? 's' : ''} left`; if (v.broken) return 'Broken down: needs a repair'; if ((S.fuel || 0) < VEH[k].fuel) return `Needs ${VEH[k].fuel} fuel`; return ''; };
 const garageRoom = () => garages().length - vehHome().length;
 const vehSeats = () => (expSel.veh && VEH[expSel.veh] && vehReady(expSel.veh) && !(EXP_DEFS[expSel.dest] || {}).stronghold ? VEH[expSel.veh].seats : 0);
 const expMax = () => ((EXP_DEFS[expSel.dest] || {}).stronghold) ? shCap(!!EXP_DEFS[expSel.dest].raid) : EXP_MAX_SQUAD + vehSeats();   /* 3D.114 strongholds up to 6, raids up to 8 */

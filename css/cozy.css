@@ -422,6 +422,10 @@ html.cmdOn.shortScr #bottom:has(#fightTap) { margin-top: -12px; }   /* over the 
 #trkPill { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 164px); z-index: 39; min-height: 44px; padding: 0 18px; border: 0; border-radius: 24px; background: #c6f24e; color: #1d2a05; font: 800 16px Manrope, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 6px 18px #0006; }
 #trkPill small { font-weight: 600; font-size: 14px; } #trkPill:active { transform: translateX(-50%) scale(.96); }
 body:has(#expBar) #trkPill { bottom: calc(env(safe-area-inset-bottom, 0px) + 220px); }
-body:not(:has(> #cmdPill)) #trkPill, body:has(#alertPop) #trkPill, body:has(#infoPanel.show) #trkPill, body:has(#eventModal:not(:empty):not(.live)) #trkPill, body:has(#lootRev) #trkPill, body:has(#lesCard) #trkPill, body:has(> #lkBox) #trkPill, #app.cutMode ~ #trkPill, #app.titleMode ~ #trkPill { display: none !important; }
+body:not(:has(> #cmdPill)) #trkPill:not(.au), body:has(#alertPop) #trkPill, body:has(#infoPanel.show) #trkPill, body:has(#eventModal:not(:empty):not(.live)) #trkPill, body:has(#lootRev) #trkPill, body:has(#lesCard) #trkPill, body:has(> #lkBox) #trkPill, #app.cutMode ~ #trkPill, #app.titleMode ~ #trkPill { display: none !important; }
 html body:has(> #trkPill) #nBot, html.glass.phone body:has(> #trkPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 220px) / var(--u, 1)); }
 html body:has(#expBar):has(> #trkPill) #nBot, html.glass.phone body:has(#expBar):has(> #trkPill) #nBot { bottom: calc((env(safe-area-inset-bottom, 0px) + 276px) / var(--u, 1)); }
+/* Auto: a survivor drives; it stays while they are out. A tap takes the wheel */
+#trkPill.low { background: #ff8a78; color: #2a0b06; } body:not(:has(> #cmdPill)) #trkPill.au { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } body:has(#expBar):not(:has(> #cmdPill)) #trkPill.au { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); } html.cmdOn body #trkPill.au { bottom: calc(var(--cmdH, 200px) * var(--u, 1) + 8px) !important; }
+html.cmdOn body:has(> #trkPill.au) #nBot { bottom: calc(var(--cmdH, 200px) + 60px / var(--u, 1)) !important; }
+html.gtOn #trkPill, html.shView #trkPill { display: none !important; }
