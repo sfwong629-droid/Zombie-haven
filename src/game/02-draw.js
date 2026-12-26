@@ -384,7 +384,7 @@ function wreckSpots() {
 const DEBRIS_SPOTS = [[3, 3], [6, 3], [9, 2], [12, 3], [1, 8], [14, 9], [0, 17], [5, 18], [11, 18], [15, 6], [15, 18]].map(SH);
 function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.clearRect(0, 0, VW, VH); if (window.ZH3D) ZH3D.frame(); if (S.sh && S.sh.view) { shDraw(); return; } if (gtArm) gtWait(); if (ldArm) ldWait(); ldView(); if (gtCtl() && window.ZH3D && ZH3D.ready) { gtDraw(); return; }
+  ctx.clearRect(0, 0, VW, VH); if (window.ZH3D) ZH3D.frame(); if (SLT) slDom(); if (S.sh && S.sh.view) { shDraw(); return; } if (gtArm) gtWait(); if (ldArm) ldWait(); if (slArm) slWait(); ldView(); if (gtCtl() && window.ZH3D && ZH3D.ready) { gtDraw(); return; }
   if ((!(window.ZH3D && ZH3D.ready))) {   /* 3D.76: say the world is still loading (big model files on a phone connection) instead of an empty screen */
     const t0 = draw.t0 || (draw.t0 = performance.now()), sec = Math.round((performance.now() - t0) / 1000);
     ctx.fillStyle = '#10241f'; ctx.fillRect(0, 0, VW, VH); ctx.textAlign = 'center'; ctx.fillStyle = '#e8f0e0'; ctx.font = '600 20px Fredoka, sans-serif';

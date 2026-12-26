@@ -8,7 +8,7 @@
 const LDC = { wait: 130, speed: 1.9, near: .16, tap: 300, reach: 60 };
 var LD = null, LT = null, ldArm = !!window.ZH_LEAD;
 const LT_WAVES = [{ n: 14, kinds: ['walker'] }, { n: 22, kinds: ['walker', 'walker', 'runner'] }, { n: 30, kinds: ['walker', 'runner', 'burnt', 'walker'], big: 3 }];
-const testHas = () => gtHas() || !!LT || (ldArm && testTown());   /* a playable test runs, or is about to: no lessons, cards, hours away or saving */
+const testHas = () => gtHas() || slHas() || !!LT || (ldArm && testTown());   /* a playable test runs, or is about to: no lessons, cards, hours away or saving */
 const ldOn = () => !!(LT && CMD && !CMD.paused && !CMD.holdMode && !CMD.throwMode);
 const ldBody = (L, p) => { const r = Math.max(26, .45 * TWs()); let b = null, bd = r; for (const o of L) { const q = project(o.w.x, o.w.y), d = Math.hypot(p.x - q.x, p.y - (q.y - CHAR_H * TWs() * .5)); if (d < bd) { bd = d; b = o; } } return b; };
 const ldFoe = (p) => ldBody(S.z.filter((z) => z.hp > 0 && !z.zoo), p);

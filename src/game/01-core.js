@@ -1,8 +1,8 @@
 /* Zombie Haven V2.6 — game (single IIFE; built from tools/parts/p1..p3 by tools/build_game.sh). */
 (function () {
 'use strict';
-if (window.ZH_TRUCK || window.ZH_LEAD) for (const n of ['localStorage', 'sessionStorage']) {   /* a playable test's own page keeps everything under names of its own: it can never touch a town saved by the real game at the same address */
-  let R = null; try { R = window[n]; } catch (e) { /* storage blocked */ } const P = 'gunTruckTest:', bar = () => { if (!R) throw new Error('storage blocked'); return R; };
+if (window.ZH_TRUCK || window.ZH_LEAD || window.ZH_STICK) for (const n of ['localStorage', 'sessionStorage']) {   /* a playable test's own page keeps everything under names of its own: it can never touch a town saved by the real game at the same address */
+  let R = null; try { R = window[n]; } catch (e) { /* storage blocked */ } const P = window.ZH_STICK ? 'stickTest:' : 'gunTruckTest:', bar = () => { if (!R) throw new Error('storage blocked'); return R; };
   Object.defineProperty(window, n, { configurable: true, value: { getItem: (k) => bar().getItem(P + k), setItem: (k, v) => bar().setItem(P + k, v), removeItem: (k) => bar().removeItem(P + k) } });
 }
 const Iso = window.ZHIso, Wd = window.ZHWorld;
