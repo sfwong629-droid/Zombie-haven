@@ -97,7 +97,7 @@ function ftkRaidTick(T) {
   if (!C.length && T.leg !== 'out') { ftkWon(T, true); return; }   /* nobody left to drive it */
   if (T.leg === 'stop') { if (tick % 20) return; const out = C.filter((z) => !z.ab), thief = out.some((z) => RK(z).steal && !z.esc && !z.leader), rest = out.filter((z) => !z.leader && !z.esc), late = T.t > FTK.wait || T.t > (T.end || 1e9);
     if (thief) T.end = 0; else T.end ||= T.t + FTK.last;   /* it does not wait long for the ones still fighting */
-    if (!thief) for (const z of rest) if (z.mode !== 'rflee' && z.mode !== 'appear') { z.mode = 'rflee'; z.target = null; z.path = null; }   /* the haul is in, or there is nobody left to steal: everyone back to the truck */
+    if (!thief || late) for (const z of late ? out : rest) if (z.mode !== 'rflee' && z.mode !== 'appear') { z.mode = 'rflee'; z.target = null; z.path = null; }   /* the haul is in, or there is nobody left to steal: everyone back to the truck */
     if (C.some((z) => z.ab) && (late || (!out.length && T.t > 120))) { T.leg = 'go'; T.t = 0; for (const z of out) z.ftk = 0; note('important', ftkFull(T) ? 'Their truck is leaving with your things' : 'Their truck is leaving', { icon: '🛻', at: () => (S.ftk ? S.ftk.w : T.w), live: ftkLive }); } return; }
   if (T.leg === 'go') { if (T.t > FTK.go) ftkOut(T); return; }   /* the engine takes a moment to start */
   if (ftkStep(T, FTK.out, FTK.outAcc, false)) ftkAway(T); }
