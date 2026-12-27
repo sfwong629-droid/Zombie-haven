@@ -141,7 +141,7 @@ function canDeliver(s) { if (s.dest && dist(s.w, s.dest) < 1.4) return true;
   const alt = reachDepot(s, s.dest);
   if (s.haul) { const h = s.haul, x = jobById(h.id); if (x) x.j.inb[h.r] = Math.max(0, (x.j.inb[h.r] || 0) - h.n); s.carriedLoot = h.r; s.carryAmt = h.n; s.haul = null; }   /* the site can't be reached: it goes back to storage instead */
   if (s.gjob != null) { const jb = jobById(s.gjob); if (jb) jb.j.inb[s.carriedLoot] = Math.max(0, (jb.j.inb[s.carriedLoot] || 0) - (s.carryAmt || 0)); s.gjob = null; }
-  if (alt) { s.dest = alt; s.path = null; s.stateTicks = 2400; s.mode = 'walk'; s.purpose = 'gath-back'; s.why = 'That door is blocked: taking the load round to another'; return false; }
+  if (alt) { s.dest = alt; s.path = null; s.stateTicks = 2400; s.mode = 'walk'; s.purpose = 'gath-back'; s.why = 'That door is blocked: taking the load around to another'; return false; }
   s.purpose = null; s.path = null; s.mode = 'free'; s.stateTicks = 600; s.dest = null; s.why = "Can't reach a storage door with this load: is the entrance walled in?";
   if (S.noDropDay !== S.day) { S.noDropDay = S.day; note('important', '📦 A LOAD CAN\'T GET IN', { log: `${s.name} can't reach a storage door with their load. Check that storage and HQ entrances aren't walled off and that the fence has a gate.`, at: s.w }); }
   return false; }

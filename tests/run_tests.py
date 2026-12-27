@@ -1438,7 +1438,7 @@ async def t_favourpay(br, port, t):   # 3D.457 bug B7: Greenwater's favour with 
     for look in ('phone', 'glass'):
         r = await pg.evaluate("""(look) => { const S = ZH.S; ZH.OPTS.look = look; S.z.length = 0; const m = document.getElementById('eventModal'); m.innerHTML = ''; m.className = ''; ZH.closeEvent && ZH.closeEvent();
           S.help = { owe: { day: S.day, food: 30, water: 20 } }; S.food = 29; S.water = 50;
-          for (let k = 0; k < 400 && !/favour/i.test(m.textContent); k++) { ZH.step(1); const bx = m.querySelectorAll('button'); if (m.innerHTML && !/favour/i.test(m.textContent) && bx.length) bx[bx.length - 1].click(); }   /* other cards first (a start-of-game card) are closed */
+          for (let k = 0; k < 400 && !/favou?r/i.test(m.textContent); k++) { ZH.step(1); const bx = m.querySelectorAll('button'); if (m.innerHTML && !/favou?r/i.test(m.textContent) && bx.length) bx[bx.length - 1].click(); }   /* other cards first (a start-of-game card) are closed */
           const bs = [...m.querySelectorAll('button')].map((b) => ({ t: (b.getAttribute('aria-label') || b.textContent).trim(), d: b.disabled }));
           const pay = bs.find((b) => /^Pay/.test(b.t)); const txt = m.textContent;
           const no = [...m.querySelectorAll('button')].find((x) => /Refuse/.test(x.getAttribute('aria-label') || x.textContent)); if (no) no.click(); for (let k = 0; k < 5 && m.innerHTML; k++) { const bx = m.querySelectorAll('button'); if (!bx.length) break; bx[bx.length - 1].click(); } return { pay, short: /short/i.test(txt), txt: txt.slice(0, 260) }; }""", look)

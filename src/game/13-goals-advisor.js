@@ -10,7 +10,7 @@ const GUIDE = [   /* tip: the short answer to How? on the Goals page (25 Dec, le
   { name: 'Gear Up', tip: 'Build an Armory, or tap a person, then Gear.', desc: 'Armor for one person', hint: 'Build an Armory: survivors buy basic gear there on their own when you have spare scrap. Or tap a survivor → Gear to pick from the stash.', done: () => S.sv.some((q) => q.eq && q.eq.armor), parts: 4, ren: 5 },
   { name: 'Train Up', tip: 'Build one. People train there and get stronger.', desc: 'A Gym, Library or Lounge', hint: 'Survivors train in their free time: 100% training = +1 permanent stat. Strength helps fighters and farmers, Intelligence helps medics and research, Charisma helps happiness and trading.', done: () => ['gym', 'library', 'lounge', 'range', 'track', 'sparring'].some((t) => bOf(t).length), parts: 4, ren: 5 },
   { name: 'Research', tip: 'Build a Workbench, tap it and pick a project.', desc: 'Finish a research project', hint: 'Build a Workbench and tap it. An Engineer working there makes research points faster. Research unlocks gear recipes and town upgrades.', done: () => Object.keys(S.res || {}).length >= 1, parts: 5, ren: 6 },
-  { name: 'Hold the Line', tip: 'Build → Wood Fence. Drag along the lines, then Confirm.', desc: 'Build 10 wall pieces', hint: 'Build → Wood Fence or Gate, then tap or drag along the lines round the town and press Confirm. Most zombies come from the north. A broken piece turns to rubble and is repaired automatically.', done: () => wallCount() >= 10, parts: 5, ren: 6 },
+  { name: 'Hold the Line', tip: 'Build → Wood Fence. Drag along the lines, then Confirm.', desc: 'Build 10 wall pieces', hint: 'Build → Wood Fence or Gate, then tap or drag along the lines around the town and press Confirm. Most zombies come from the north. A broken piece turns to rubble and is repaired automatically.', done: () => wallCount() >= 10, parts: 5, ren: 6 },
   { name: 'Go Out There', tip: 'Tap Explore, pick a place, then a squad.', desc: 'Send a squad out', hint: 'EXPEDITION → pick a place, a risk level and a squad. Trips run while you play and bring back supplies, scrap and sometimes gear or new survivors.', done: () => !!S.trip || (S.expCount || 0) > 0, parts: 5, ren: 6 },
   { name: 'More Land', tip: 'Land grows by itself as your Haven levels up.', desc: 'Get more land', hint: 'Every few Haven levels, the land grows by itself. More land to build on, and more zombies, from more directions.', done: () => (S.terr || 0) >= 1, parts: 6, ren: 8 },
 ];
@@ -28,7 +28,7 @@ const TUT = {   /* W136 (approved 19 Nov; built in the dialogue pass, 16 Dec): t
   'Gear Up': ["Some info for anyone out there: a jacket stops more teeth than you'd think.", 'Build an Armory and people buy basic gear themselves. Or tap a survivor, then Gear, and pick from the stash.'],
   'Train Up': ["Brains and muscles both go soft if you don't use them. Build a Gym, a Library or a Lounge.", 'People train there in their free time. Every full bar is a point they keep for good.'],
   Research: ['Build a Workbench and tap it to pick a project.', 'An Engineer works it fastest. Research unlocks gear recipes and town upgrades.'],
-  'Hold the Line': ['Callers say most of the dead come from the north. Give them something to bump into.', 'Tap Build, then Wood Fence or Gate. Drag along the lines round your town, then Confirm. Ten pieces will do for now.'],
+  'Hold the Line': ['Callers say most of the dead come from the north. Give them something to bump into.', 'Tap Build, then Wood Fence or Gate. Drag along the lines around your town, then Confirm. Ten pieces will do for now.'],
   'Go Out There': ["There's a whole world of supplies out there. It bites, but it's there.", 'Tap Explore, pick a place, a risk and a squad. Trips keep going with the game closed. Leave a fighter at home, please.'],
   'More Land': ['Feeling cramped? Level up your Haven, and the land grows with it.', 'More room to build. More sides for trouble to come from, too. Still worth it.'],
 };
@@ -70,7 +70,7 @@ const HV = {
   /* 24 Dec (owner: "start step by step lessions"): the clean-up, the burn pile and bite fever; aside: 1 = asked beside the goal, which stays open. Stand-in words for the Story chat */
   clean: { aside: 1, who: 'Amy', t: "We can't leave them lying there. Can someone clear the bodies away?", pre: [['Lena', "um. nobody's picking up the dead zombies??"]], how: ['Tap Clean up at the top, then pick who goes.', "Whoever goes checks the pockets too. Sometimes there's something in there we can use."], done: [['Lena', 'why is it always me'], ['Amy', 'Because you do it well. Wear gloves, please.']] },
   burn: { aside: 1, who: 'Marcus', t: "There's a big pile of them out there now. Light it when you're ready.", how: ['Tap Light the pile at the top, then Light it. It takes a little wood.'], done: [['Lena', 'ok that is a big fire 🔥'], ['Marcus', "Good. That's done properly."]] },
-  fever: { aside: 1, get who() { return (S.tut || {}).feverBy || 'Amy'; }, t: "One of us has bite fever. Please look at what we can give them.", get how() { return ['Tap People, then the one who is sick.', scStore().done.bite2 ? "A jar of pickles cures it overnight. Medicine helps them hang on, but it won't cure it." : "Medicine helps them hang on, but it won't cure it. June says pickles help with bites, so it's worth a try."]; }, get done() { return [[this.who, "Thank you. I'll sit with them tonight."]]; } },
+  fever: { aside: 1, get who() { return (S.tut || {}).feverBy || 'Amy'; }, t: "One of us has bite fever. Please look at what we can give them.", get how() { return ['Tap People, then the one who is sick.', scStore().done.bite2 ? "A jar of pickles cures it overnight. Medicine helps them hang on, but it won't cure it." : `Medicine helps them hang on, but it won't cure it. ${((S.fac || {}).green || {}).met ? 'June' : 'Ben'} says pickles help with bites, so it's worth a try.`]; }, get done() { return [[this.who, "Thank you. I'll sit with them tonight."]]; } },
   fightset: { aside: 1, who: 'Marcus', t: "One of these nights is going to go badly. How badly hurt should we be before we fall back?", how: ['Tap Town, then Defense, then Fight settings.', 'A higher number gets us out sooner. A lower one keeps us in the fight.'], done: [['Marcus', "Understood. I'll tell the others."], ['Lena', "i'm still not running from a walker"]] },
   policy: { aside: 1, who: 'Amy', t: "We can't do everything at once. What should come first, the work, the fighting or some rest?", how: ['Tap Town, then Policy, then pick one.', 'You can change it any day.'], done: [['Amy', "Thank you. It's easier when everyone knows."]] },
   outpost: { aside: 1, who: 'Marcus', t: "This wall is strong enough to stand on now. Let's put a platform behind it, so one of us can shoot down.", how: ['Tap Build, then Outpost, then a piece of Stone Wall or Electric Fence.', 'Only someone with a gun or a bow goes up. Tap the Outpost to pick who, and when.'], done: [['Lena', 'dibs'], ['Marcus', 'We take turns, Lena.']], show: ['build', 'outpost'] },
@@ -118,7 +118,8 @@ const hvBy = (n) => (!hvGone(n) ? n : ['Marcus', 'Lena', 'Amy', 'Ben'].find((x) 
 /* 27 Dec (dialogue review): a line said by somebody else than it was written for: Lena types in lower case, the others in sentences */
 const hvVox = (from, by, t) => (typeof t !== 'string' || from === by || (from !== 'Lena' && by !== 'Lena') ? t
   : by === 'Lena' ? t.toLowerCase().replace(/([^.])\.$/, '$1')
-  : t.replace(/(^|[.!?] +)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I').replace(/([a-z\d])$/, '$1.'));
+  : t.replace(/(^|[.!?] +)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I').replace(/\b(marcus|lena|amy|ben|june|moth|denny|sunnyside|helix)\b/g, (m) => m[0].toUpperCase() + m.slice(1))
+    .replace(/([^.!?]*[a-z\d])$/i, (m) => m + (/^\W*(so |but |and |wait |ben )?(who|what|why|where|when|how|is|are|do|does|did|can|could|should|would|will)\b/i.test(m) ? '?' : '.')));
 const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
 function hvBurst(items, o) {
   const H = hv(), L = (items || []).map((x) => (Array.isArray(x) ? { w: x[0], t: x[1] } : x)).filter((x) => x && (x.w || x.rx || x.wait));
@@ -147,7 +148,7 @@ function hvPut(it) {
   if (it.w && !HV_RAW[it.w] && !it.a && !hvLive(it.w)) return;   /* nobody there to say it (the ask is always sent) */
   const by = it.a ? hvBy(it.w) : it.w, m = hvLog(by, hvVox(it.w, by, it.t), it.k); if (it.a) m.a = 1;
   if (it.hd && H.cur === it.k && !(H.doneK && H.doneK[it.k])) { H.head = hvIsOpen() ? 0 : 1; H.headBack = hvIsOpen() ? it.k : 0; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop'); }
-  if (it.nf) hvNote(it.nf, m.w, it.t); hvThreadUpd();
+  if (it.nf) hvNote(it.nf, m.w, m.t); hvThreadUpd();
 }
 function hvPump() {
   if (hvTm) return; if (scMid()) { if (!hvScene()) return; }   /* W331: a scene is being told; the queue waits for its end */

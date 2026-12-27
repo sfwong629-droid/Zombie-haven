@@ -335,7 +335,7 @@ function bTabPhone(b, d, cb) {
     h += how('The Workshop makes research points each day, more with an Engineer on shift. A project costs research points and scrap (the first one costs no scrap). Tap a project to see what it does.');
   } else if (bTab === 'craft') {
     const ico = (id) => window.ZHItemIcons && ZHItemIcons.has(id) ? ZHItemIcons.svg(id, 34) : (window.ZHItems && ZHItems.icon(id) ? `<img class="pix" src="${ZHItems.icon(id)}" alt="">` : '📦');
-    const SETS = { blades: 'Blades', firearms: 'Firearms', bodyArmor: 'Armour', gadgets: 'Gadgets' }, sets = Object.entries(RECIPES).filter(([k]) => researched(k));
+    const SETS = { blades: 'Blades', firearms: 'Firearms', bodyArmor: 'Armor', gadgets: 'Gadgets' }, sets = Object.entries(RECIPES).filter(([k]) => researched(k));
     h += grp(row('Scrap', `⚙ ${Math.floor(S.mat)}`) + row('Goes to', 'the stash'));
     h += sets.map(([k, l]) => sec(SETS[k] || RESEARCH[k].name) + grp(l.map((id) => { const c = craftCost(id), ok = S.mat >= c;
       return `<div class="phR tall trO" role="button"><span class="th">${ico(id)}</span><span class="tx"><b>${esc(ITEMS[id].name)}</b>${ok ? '' : `<small class="bad">Need ⚙${c - Math.floor(S.mat)}</small>`}<small class="dt">${itemText(ITEMS[id])}${iQuip(id)}</small></span><button class="act phMini${ok ? ' go' : ' off'}"${ok ? ` data-craft="${id}"` : ''}><span class="pc">⚙${c}</span></button></div>`; }).join(''))).join('');

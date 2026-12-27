@@ -373,7 +373,7 @@ Six papers. The Toll Kings: a bikers' club that holds the highway and a fort ful
 **☐ Paper 2 · The clubhouse chore board, copied down** · the Kings' old clubhouse on a trip, from level 8 · 🟢
 > **KINGS MC · THIS WEEK**
 > Bar: Deke · Trash: Tiny (it's your turn, Tiny) · Bikes washed by Saturday, all of them
-> Sunday ride: **cancelled**, the 9 is blocked past Hollis
+> Sunday ride: **canceled**, the 9 is blocked past Hollis
 > Whoever borrowed the socket set, put it back
 > **Friday: the King's birthday.** 70. Bring a dish. Something cooked. He says he's sick of everything coming out of a can and I'm not arguing with him on his birthday. — R
 > Tab owed: Deke $40 · Mouse $12 · Tiny $0 (how)

@@ -2,7 +2,7 @@
 
 > Owner, 27 Dec: "Run a review and check on all existing dialogue and text of the survivor. Check to see if they make sense and consistency in style and language. Audit every conservation to make sure they sound human. Do this minimum 3 times and with an auditor"
 
-282 lines changed. Three full passes: (1) sense, facts and grammar; (2) a separate auditor read every conversation and listed 36 points, all fixed; (3) everything read again for style and each survivor's voice.
+300 lines changed. Three full passes: (1) sense, facts and grammar; (2) a separate auditor read every conversation and listed 36 points, all fixed; (3) everything read again for style and each survivor's voice. A second, fresh auditor then checked the finished build: two real problems and eleven small ones, all fixed.
 
 **What was wrong**
 1. **Level 6 to 19.** The two earlier checks had polished the first days; many later scenes were still short riddles. They are now whole, ordinary sentences.
@@ -59,7 +59,7 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | ...Then you're past it, Marcus. | ...Then you already have enough of it in you, Marcus. |
 | Meaning what. | Enough for what? |
 | Meaning when you die, you get up. Unless we find something that clears it. | Enough that you'll get up again when you die. Unless we find something that clears it out of you. |
-| We know, hon. We tried telling people the first month. They laughed. Then they stopped answering. | Lena sent me the photo of that contract. We already knew it was the cans. We told some people in the first month, but they laughed at us. After that we kept quiet, and I'm not proud of it. |
+| We know, hon. We tried telling people the first month. They laughed. Then they stopped answering. | We saw the photo of that contract. We already knew it was the cans. We told some people in the first month, but they laughed at us. After that we kept quiet, and I'm not proud of it. |
 | Prove it. | I got the photo of your contract. That's one old piece of paper. Prove it. |
 | everybody dies of something | saw your photo about the cans. everybody dies of something |
 | One old army contract won't do it. They won't take our word either. We need the company's own paper. | Nobody believes us. One old army contract isn't enough. We need papers from the company itself. |
@@ -72,7 +72,7 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | ok, marcus. | ...ok. i promise |
 | so do we sell them? like rook does? your call. | so what do we do with all these cans? do we keep selling them, now that we know what's in them? it's your call |
 | Everyone here ate what I ate. Do we tell them? | Everyone here has eaten the same cans as me. Do we tell them what it does? |
-| A year I've done this and never once asked why. | Everyone who died this year got back up, and we had to put them down. I never once asked why. |
+| A year I've done this and never once asked why. | Almost everyone who died this year got back up, and we had to put them down. I never once asked why. |
 | There's a man out there. Walking with them. | There's a man out there, and he's walking with the zombies! |
 | they're not touching him | they're not even touching him |
 | Is that... the farmer off the label? | Is that... the farmer from the label on the cans? |
@@ -134,6 +134,8 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 
 | Before | After |
 |---|---|
+| Build → Wood Fence or Gate, then tap or drag along the lines round the town and press Confirm. Most zombies come from the north. A broken piece turns to rubble and is repaired automatically. | Build → Wood Fence or Gate, then tap or drag along the lines around the town and press Confirm. Most zombies come from the north. A broken piece turns to rubble and is repaired automatically. |
+| Tap Build, then Wood Fence or Gate. Drag along the lines round your town, then Confirm. Ten pieces will do for now. | Tap Build, then Wood Fence or Gate. Drag along the lines around your town, then Confirm. Ten pieces will do for now. |
 | Set it off, and the dead go and shout at the car instead of your walls. | Set it off, and the dead will go for the car instead of your walls. |
 | tap it and set it off. they'll go and shout at the car instead of our fence | tap it and set it off. they'll all go for the car instead of our fence |
 | Good. Now you know how. | That's better. And we got some of the wood back. |
@@ -179,6 +181,7 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | Forgemaster Hale comes in person, without the armour for once. "Two towns are harder to beat than one, so I think we should team up. Sister towns?" | Forgemaster Hale comes in person, without the armor for once. "Two towns are harder to beat than one, so I think we should team up. Sister towns?" |
 | Give us ${c} scrap and we'll stop the raids. | Give us ${c} scrap and we'll ${F.war ? 'stop the raids' : 'leave your town alone'}. |
 | A travelling medic asks for shelter for the night. | A traveling medic asks for shelter for the night. |
+| Defences: | Defenses: |
 | I've eaten beans for a year. I can't even taste them any more, and I'm still hungry after. | I've eaten beans for a year. I can't even taste them anymore, and I'm still hungry after. |
 | the zombies we killed last week | all the zombies we killed so far |
 | They were grey when we killed them. Now look at the colour of them. | They were gray when we killed them. Now look at the color of them. |
@@ -222,6 +225,7 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | First beans are up. | Our first beans are ready to pick 🌱 |
 | nothing else goes in till someone taps it | it can't hold any more until you tap it and bring it in |
 | There was a box of old research notes in the new ${wn}. | I found a box of old research notes in the new ${wn}. |
+| ${(other / 'the edge of town').toLowerCase()} on every side. Clear round it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free). | ${(other / 'the edge of town').toLowerCase()} on every side. Clear around it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free). |
 | Upgrade cancelled: delivered materials went back to the stockpile. | Upgrade canceled: delivered materials went back to the stockpile. |
 | a row with | a fight with |
 | ${s.name} isn't as jumpy any more: five hard nights. | ${s.name} isn't as jumpy anymore: five hard nights. |
@@ -267,9 +271,13 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | The streets were clear and nobody was down by the time they got here. "Looks like you managed. No charge this time." They turn the truck round. | The streets were clear and nobody was down by the time they got here. "Looks like you managed. No charge this time." They turn the truck around. |
 | ${self ? 'Nobody answered the radio, so they came anyway. ' : ''}${led ? `Horn blaring, they are leading ${led} zombie${led === 1 ? '' : 's'} out of town down the highway` : 'The streets were clear'}, and their medics ${S.truck ? 'are carrying' : 'carried'} ${saved} of your people into care. "Two days from now, we'll come by for that favour." | ${self ? 'Nobody answered the radio, so they came anyway. ' : ''}${led ? `Horn blaring, they are leading ${led} zombie${led === 1 ? '' : 's'} out of town down the highway` : 'The streets were clear'}, and their medics ${S.truck ? 'are carrying' : 'carried'} ${saved} of your people into care. "Two days from now, we'll come by for that favor." |
 | "Our truck's outside, horn off this time. We've come for that favour you owe us." | "Our truck's outside, horn off this time. We've come for that favor you owe us." |
+| 📻 NO MORE FAVOURS | 📻 NO MORE FAVORS |
+| 🚚 GREENWATER CAME FOR THE FAVOUR | 🚚 GREENWATER CAME FOR THE FAVOR |
+| That door is blocked: taking the load round to another | That door is blocked: taking the load around to another |
 | Prioritise Production | Prioritize Production |
 | Two garden plots and a full pantry, but only three people and few scrap. Strong food, weak defence. | Two garden plots and a full pantry, but only three people and few scrap. Strong food, weak defense. |
 | The defences finished off the | The defenses finished off the |
+| PARALYSED | PARALYZED |
 | Not that gate. Going round. | Not that gate. I'll go around. |
 | Give one person a weapon and armour | Give one person a weapon and armor |
 | In Build, under Defence | In Build, under Defense |
@@ -277,7 +285,6 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | A weapon and armour each | A weapon and armor each |
 | now: ${cur ? esc(cur.name) : 'nothing'} · armour ${a} → ${it.def / 0} | now: ${cur ? esc(cur.name) : 'nothing'} · armor ${a} → ${it.def / 0} |
 | In the operating theatre, something huge is waiting. | In the operating room, something huge is waiting. |
-| A seasonal stronghold, autumn only. The rides are closed. The visitors are not. | A seasonal stronghold, fall only. The rides are closed. The visitors are not. |
 | Steel, fuel, and the hardest camp on the map. They forged their own armour and their own rules. | Steel, fuel, and the hardest camp on the map. They forged their own armor and their own rules. |
 | Sandbags, rifles and the best armoury for miles. They shoot first and do the paperwork later. | Sandbags, rifles and the best armory for miles. They shoot first and do the paperwork later. |
 | Blackgate Prison: the guards locked themselves in with the dead. Whoever clears it takes the armoury | Blackgate Prison: the guards locked themselves in with the dead. Whoever clears it takes the armory |
@@ -290,14 +297,18 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | The squad took the long way round. | The squad took the long way around. |
 | A heavy crate under a tarp, half buried in mud. Stencilled letters, mostly numbers. | A heavy crate under a tarp, half buried in mud. Stenciled letters, mostly numbers. |
 | 🏈 A SPORTS SHOP | 🏈 A SPORTING GOODS STORE |
+| A sports shop with the shutter jammed a foot off the floor. | A sporting goods store with the shutter jammed a foot off the floor. |
+| The squad left the shop alone. | The squad left the store alone. |
+| The Operating Theatre | The Operating Room |
 | The armoury | The armory |
 | / Everything went black.../ ${pr ? 'They would come' : 'The squad came'} round at the Haven's gate the next morning. Nobody died. | / Everything went black.../ ${pr ? 'They would come' : 'The squad came'} to at the Haven's gate the next morning. Nobody died. |
 | The Theatre Corridor | The Surgery Corridor |
 | Theatre 2 | Operating Room 2 |
-| The Operating Theatre | The Operating Room |
 | The Lift Lobby | The Elevator Lobby |
 | Lights on, and the lift runs: from the ground floor straight up to the theatre | Lights on, and the elevator runs: from the ground floor straight up to the operating room |
 | Side: start the boiler (the lift) | Side: start the boiler (the elevator) |
+| 🪪 Staff keycard: the theatre doors open | 🪪 Staff keycard: the operating room doors open |
+| Find the staff keycard (the Long Ward): it opens the theatre | Find the staff keycard (the Long Ward): it opens the operating room |
 | The Butcher is on the top floor. The stairs are at opposite ends, so you cross every floor, or start the boiler in the basement and take the lift straight up. Patients sleep in some of the beds and get up when someone walks past. A gunshot wakes every one of the dead near it: quiet weapons are safer. | The Butcher is on the top floor. The stairs are at opposite ends, so you cross every floor, or start the boiler in the basement and take the elevator straight up. Patients sleep in some of the beds and get up when someone walks past. A gunshot wakes every one of the dead near it: quiet weapons are safer. |
 | The lift is dead. It needs the power on. | The elevator is dead. It needs the power on. |
 | The boiler rumbles, the lights come up, and the lift starts to hum. | The boiler rumbles, the lights come up, and the elevator starts to hum. |
@@ -305,15 +316,18 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | the armoury | the armory |
 | Clear out the armoury | Clear out the armory |
 | Side: clear out the armoury (below) | Side: clear out the armory (below) |
+| The recipe is in the control room's fire safe, and it stays shut while the fuel lines burn. One valve is at the far end of the pipe racks, the other up on the walkways round the cracking tower. | The recipe is in the control room's fire safe, and it stays shut while the fuel lines burn. One valve is at the far end of the pipe racks, the other up on the walkways around the cracking tower. |
 | Lights on, and the goods lift runs from the ice vault up to the cold store | Lights on, and the freight elevator runs from the ice vault up to the cold store |
 | Side: start the generator (the goods lift) | Side: start the generator (the freight elevator) |
 | Away from the burning barrels the cold slowly hurts. The ice is in the bunker under the hangar: start its generator and the goods lift brings you up in the cold store. Some of the dead are frozen in the ice: a blast near them thaws them out. The Gatling Boss spins up before he fires: get behind cover or out of his line. | Away from the burning barrels the cold slowly hurts. The ice is in the bunker under the hangar: start its generator and the freight elevator brings you up in the cold store. Some of the dead are frozen in the ice: a blast near them thaws them out. The Gatling Boss spins up before he fires: get behind cover or out of his line. |
 | The Post Room | The Mail Room |
 | Lights on, the lift runs to the third floor, and every security door opens: the cages too | Lights on, the elevator runs to the third floor, and every security door opens: the cages too |
 | No power: the tower is dark. The generator in the basement turns the lights on, runs the lift up to the cold floor and opens every security door, and the cages with them. The code to the vault is in the Director's office, at the top. On the sealed floor a service duct runs behind Containment, for those who would rather not meet what is in there. | No power: the tower is dark. The generator in the basement turns the lights on, runs the elevator up to the cold floor and opens every security door, and the cages with them. The code to the vault is in the Director's office, at the top. On the sealed floor a service duct runs behind Containment, for those who would rather not meet what is in there. |
+| The dish swings round to the valley. Now the line in Moth's shed can be fixed. | The dish swings around to the valley. Now the line in Moth's shed can be fixed. |
 | The theatre is bolted from the inside. Somebody who worked here would know the staff way in: she may still be in the wards | The operating room is bolted from the inside. Somebody who worked here would know the staff way in: she may still be in the wards |
 | A ward door opens from the inside. ${W.name}: "You're alive! I locked the operating theatre myself, with that thing still inside. I can show you the staff way in. Just please take me with you after." | A ward door opens from the inside. ${W.name}: "You're alive! I locked the operating room myself, with that thing still inside. I can show you the staff way in. Just please take me with you after." |
 | The ${e} gate crashes down. Their bikes will have to go round to the ${m} gate: patrols come slower. | The ${e} gate crashes down. Their bikes will have to go around to the ${m} gate: patrols come slower. |
+| Site cancelled. | Site canceled. |
 | Four beds, zero draughts. People wake up nearly cheerful. | Four beds, zero drafts. People wake up nearly cheerful. |
 | Defence | Defense |
 | Spits from a few tiles away. Acid reflux, weaponised. | Spits from a few tiles away. Acid reflux, weaponized. |
@@ -327,7 +341,11 @@ The papers' own changes are in `25-STORY-FILES.md` (spelling, plain American wor
 | Build → Defend: Wood Fence, Log Palisade (Lodge), Stone Wall (Headquarters) or Gate, then tap or drag along the lines between tiles round the town and press Confirm. Walls take no land. Put a stronger wall on a weaker one to upgrade it. Close every gap to SEAL the perimeter. Broken walls turn to rubble; workers repair them. Zombies are bad at doors. | Build → Defend: Wood Fence, Log Palisade (Lodge), Stone Wall (Headquarters) or Gate, then tap or drag along the lines between tiles around the town and press Confirm. Walls take no land. Put a stronger wall on a weaker one to upgrade it. Close every gap to SEAL the perimeter. Broken walls turn to rubble; workers repair them. Zombies are bad at doors. |
 | Build → Defence: Scarecrows, Spike Strips, Barbed Wire and the Swinging Log go on any open ground, best on the zombies' paths. They wear out: re-arm with scrap and wood before night. Wall Spikes go on a wall and hurt whatever hits it. Scouts warn you at noon when a boss is coming. Rude surprises, on purpose. | Build → Defense: Scarecrows, Spike Strips, Barbed Wire and the Swinging Log go on any open ground, best on the zombies' paths. They wear out: re-arm with scrap and wood before night. Wall Spikes go on a wall and hurt whatever hits it. Scouts warn you at noon when a boss is coming. Rude surprises, on purpose. |
 | Neighbour bonuses | Neighbor bonuses |
+| Armour | Armor |
 | / Neighbour bonuses/ ${cb.names.length}/ | / Neighbor bonuses/ ${cb.names.length}/ |
 | / ${bImg(b.type, 84, 76)}/ ● ${st.t}/ ${io.out.length / io.use.length ? `/ Each day/ ${io.out.length ? `/ Makes/ ${out}/ ` : ''}${cb.names.length ? `/ ★ ${cb.names.length} neighbour bonus${cb.names.length > 1 ? 'es' : ''}/ ` : ''}/ | / ${bImg(b.type, 84, 76)}/ ● ${st.t}/ ${io.out.length / io.use.length ? `/ Each day/ ${io.out.length ? `/ Makes/ ${out}/ ` : ''}${cb.names.length ? `/ ★ ${cb.names.length} neighbor bonus${cb.names.length > 1 ? 'es' : ''}/ ` : ''}/ |
 | / ★ ${cb.names.length} neighbour bonus${cb.names.length > 1 ? 'es' : ''}/ | / ★ ${cb.names.length} neighbor bonus${cb.names.length > 1 ? 'es' : ''}/ |
 | / Neighbour bonuses/ ★ ${cb.names.join('/ ★ ')}/ | / Neighbor bonuses/ ★ ${cb.names.join('/ ★ ')}/ |
+| 🛡 ${n} people in SWAT armour and helmets with top weapons, at full health, every gun loaded, and the guns never run out in this town. Now call a horde from Jump to. | 🛡 ${n} people in SWAT armor and helmets with top weapons, at full health, every gun loaded, and the guns never run out in this town. Now call a horde from Jump to. |
+| Top armour, helmet and weapon for all | Top armor, helmet and weapon for all |
+| Cancelled. | Canceled. |

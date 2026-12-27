@@ -93,8 +93,8 @@ function shPlanClinic(lv) { const A = 28 + SH_FLOOR_GAP, B = A + 28 + SH_FLOOR_G
   for (const x of [8.8, 11]) D('shelves', C + x, 2.8, { n: 2 }); D('acrates', C + 8.6, 4.8); for (const x of [15.6, 17, 18.4, 19.8]) D('cabinet', C + x, 2.7); D('gascyl', C + 20.4, 4.6, { n: 2, r: 3 }); D('drums', C + 26.1, 9.8); D('pipe', C + 24, 10.4, { n: 3 }); D('trolley', C + 22.4, 9.6);
   /* Stronghold test only (owner, 19 Dec: "rooms unlocked by keys"): the theatre's doors are keycard doors; the staff keycard lies on a fallen nurse in the Long Ward. The lift goes round them. */
   if (SHLAB) { for (const d of [thA, thB]) { P.doors[d][6] = 1; P.doors[d][7] = 'card'; }
-    shThing(P, 'keycard', A + 14, 2, { use: 2, label: "Take the nurse's keycard (the Long Ward)", icon: '🪪', fx: 'card', card: 'staff', task: 'card', doneText: '🪪 Staff keycard: the theatre doors open' });
-    P.cards = { staff: { name: 'the staff keycard', where: 'on a nurse in the Long Ward, first floor' } }; P.tasks.unshift({ k: 'use', id: 'card', label: 'Find the staff keycard (the Long Ward): it opens the theatre' }); }
+    shThing(P, 'keycard', A + 14, 2, { use: 2, label: "Take the nurse's keycard (the Long Ward)", icon: '🪪', fx: 'card', card: 'staff', task: 'card', doneText: '🪪 Staff keycard: the operating room doors open' });
+    P.cards = { staff: { name: 'the staff keycard', where: 'on a nurse in the Long Ward, first floor' } }; P.tasks.unshift({ k: 'use', id: 'card', label: 'Find the staff keycard (the Long Ward): it opens the operating room' }); }
   P.tip = 'The Butcher is on the top floor. The stairs are at opposite ends, so you cross every floor, or start the boiler in the basement and take the elevator straight up. Patients sleep in some of the beds and get up when someone walks past. A gunshot wakes every one of the dead near it: quiet weapons are safer.'; return P; }
 
 /* which plan a place uses */
@@ -389,7 +389,7 @@ SH_FX.drain = (H, t) => { const z = (H.zones || []).find((q) => q.id === t.drain
    House rule: fire creeps along the fuel lines a section at a time until the line's valve is shut; a clock: the tank farm goes up.
    Get the first Freshlock recipe from the control room and get out before the clock runs out. */
 function shPlanSummer(lv) { /* 3D.325 real sizes (a tile is about 3.5 m): the pipe-rack alley is 4 deep (racks are 6 to 10 m wide), the control room 5 x 4, a product tank about 10 m across in a bund of its own, the process unit 7 x 10 */
-  /* 25 Dec (owner: "bigger", "2, 3 or more floors", "Yes, all 12, grandest first"), second layout: three levels. Over the yard a catwalk runs from the control room's roof to the walkways round the cracking tower
+  /* 25 Dec (owner: "bigger", "2, 3 or more floors", "Yes, all 12, grandest first"), second layout: three levels. Over the yard a catwalk runs from the control room's roof to the walkways around the cracking tower
      (or up the stairs at its foot); the second fuel valve is up there, and Cinder burns on the very top. */
   const n = 5, L = n * 4, tx = 6 + L + 1, W = tx + 8, X1 = W + SH_FLOOR_GAP, X2 = X1 + 21 + SH_FLOOR_GAP, P = shNewPlan(X2 + 10, 14, { theme: 'prison', wall: '#6b5d52', ground: '#8a6f58', layout: 2 });
   shFloor(P, 0, 'The refinery', 0, 0, W - 1, 14, { tag: 'G' }); shFloor(P, 1, 'The walkways', X1, 0, 21, 11, { tag: '1', open: 1, legs: 2 }); shFloor(P, 2, 'The top of the tower', X2, 1, 9, 9, { tag: '2', open: 1, legs: 2 });
@@ -401,7 +401,7 @@ function shPlanSummer(lv) { /* 3D.325 real sizes (a tile is about 3.5 m): the pi
   for (let i = 0; i < n; i++) shThing(P, 'tank', 8 + i * 4, 12, { look: i % 2 ? '#c9c9c9' : '#d9b233' });
   /* W300 (owner, 13 Dec: "6 yes"): the recipe is behind the valves. It sits in the control room's fire safe, which stays shut while the lines burn,
      and the two valves are at the far end of the pipe racks, by the cracking tower: the squad crosses the racks and back before it can take the recipe out (was: grab it by the gate and walk out, 27 to 39 s). */
-  shThing(P, 'desk', 7, 1); shThing(P, 'files', 10, 1, { carry: true, use: 6, label: 'first Freshlock recipe', task: 'recipe', icon: '📜', need: 'valves', needText: "The recipe is in the control room's fire safe, and it stays shut while the fuel lines burn. One valve is at the far end of the pipe racks, the other up on the walkways round the cracking tower." });
+  shThing(P, 'desk', 7, 1); shThing(P, 'files', 10, 1, { carry: true, use: 6, label: 'first Freshlock recipe', task: 'recipe', icon: '📜', need: 'valves', needText: "The recipe is in the control room's fire safe, and it stays shut while the fuel lines burn. One valve is at the far end of the pipe racks, the other up on the walkways around the cracking tower." });
   /* two fuel lines run down the racks; each burns forward a section every few seconds until its valve is shut */
   P.lines = [{ y: 5, h: 1, valve: 'v1' }, { y: 8, h: 1, valve: 'v2' }]; P.lines.forEach((l, k) => shThing(P, 'valve', k ? X1 + 18 : 6 + L - 1, k ? 9 : 6, { use: 8, fast: ['Mechanic', 'Engineer'], label: `Shut fuel line ${k + 1}`, icon: '🔧', fx: 'valve', line: k, task: 'valves' }));
   P.clock = 420 - Math.min(90, lv * 4);   /* seconds until the tank farm goes up */
@@ -752,7 +752,7 @@ function shPlanMast(lv) { /* 25 Dec 2026, second layout (owner: "bigger", "2, 3 
     for (const wv of P.waves) wv.list = wv.list.map(([ty, n2]) => [ty, ty === 'brute' ? Math.min(n2, 1) : Math.round(n2 * .7)]); }   /* the waves are 30% smaller and the second brings one Brute: measured in sh_play_check's notes */
   P.tasks.push({ k: 'use', id: 'siren', opt: true, label: 'Side: the bunker siren' });
   return P; }
-SH_FX.dish = () => { banner('📡 THE DISH TURNS'); say("The dish swings round to the valley. Now the line in Moth's shed can be fixed."); };
+SH_FX.dish = () => { banner('📡 THE DISH TURNS'); say("The dish swings around to the valley. Now the line in Moth's shed can be fixed."); };
 SH_FX.siren = (H) => { const w = (H.plan.waves || []).find((q) => q.first && !q.sent); if (w) w.sent = true; H.siren = H.t; banner('📢 THE SIREN WAILS'); say(w ? 'Far off, the old siren starts to howl. The first of the ring turn and go after it.' : 'The old siren howls over the valley, too late for the first of them.'); SFX('alarm'); };
 SH_PLANS.mast = shPlanMast;
 SH_FX.hold = (H, t, s) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 0 }; t.done = true; banner('📡 HOLD THE SHED'); say('The line is open. Keep someone in the ring by the shed for a minute.');

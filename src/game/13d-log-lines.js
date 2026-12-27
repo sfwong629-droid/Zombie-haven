@@ -27,7 +27,7 @@ const LOG_RULES = [
   [/^(.+) picked up (.+)\.$/, '🩹', '$1 picked up $2', 'resc$2', 1],
   [/^(.+) reached (safety|the .+?)(?: \(no medical bed free.*)?\.$/, '🩹', '$1 got to $2', 'resc$1', 1],
   [/^(.+) recovered and returned\.$/, '❤️', logWho('recovered'), 'well', 1],
-  [/^(.+) stabilised (.+) \(/, '🩹', '$2 needs a medical bed', 'resc$2', 1],
+  [/^(.+) stabili[sz]ed (.+) \(/, '🩹', '$2 needs a medical bed', 'resc$2', 1],
   [/^(.+) got (.+) back on their feet/, '🩹', '$1 got $2 up again', 'resc$2', 1],
   [/^(?:.+) is trapped in the (.+) while .+ breaks in/, '🚪', { one: (m) => m[0].split(' is trapped')[0], say: (a, m) => `${logList(a)} trapped in the ${m[1]}` }, 'trap$1'],
   [/^(?:.+) slipped out of the (.+) before it fell/, '🚪', { one: (m) => m[0].split(' slipped out')[0], say: (a, m) => `${logList(a)} escaped the ${m[1]}` }, 'esc$1'],

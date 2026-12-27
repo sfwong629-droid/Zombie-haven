@@ -24,7 +24,7 @@ function zooLine() {
    It reads ITEMS, so a new item shows up here by itself. Never saves. */
 function gearGallery() {
   if ($('gearPanel')) return; const sp0 = simSpeed; simSpeed = 0; const a3 = (id) => !!(window.ZH3D && ZH3D.armor3d && ZH3D.armor3d(id));
-  const TABS = [['armor', 'Armour'], ['head', 'Helmets'], ['weapon', 'Weapons'], ['acc', 'Accessories']], by = (sl) => Object.keys(ITEMS).filter((k) => ITEMS[k].slot === sl).sort((a, b) => (a3(b) ? 1 : 0) - (a3(a) ? 1 : 0) || (ITEMS[a].cost || 0) - (ITEMS[b].cost || 0));
+  const TABS = [['armor', 'Armor'], ['head', 'Helmets'], ['weapon', 'Weapons'], ['acc', 'Accessories']], by = (sl) => Object.keys(ITEMS).filter((k) => ITEMS[k].slot === sl).sort((a, b) => (a3(b) ? 1 : 0) - (a3(a) ? 1 : 0) || (ITEMS[a].cost || 0) - (ITEMS[b].cost || 0));
   const fem = (q) => { try { return !!(window.ZHChars && ZHChars.look(q).sex === 'f'); } catch (e) { return false; } }, M = S.sv.find((q) => !fem(q)) || S.sv[0], F = S.sv.find((q) => fem(q)) || S.sv[1] || M;
   const fig = (s, id, pose) => { const it = ITEMS[id], old = s.eq; s.eq = { weapon: null, armor: null, head: null, acc: null, [it.slot]: id }; let u = null; try { u = ZH3D.figure(s, pose); } catch (e) { /* a broken item must not break the page */ } s.eq = old; return u; };
   const d = document.createElement('div'); d.id = 'gearPanel'; d.className = 'gearPanel'; let tab = 'armor', job = 0;
@@ -43,7 +43,7 @@ function gearGallery() {
 }
 /* 3D.152 the gear test on the map: one dummy survivor per item, lined up north of the camp, with a few Walkers to fight.
    Tabs pick the slot; the line-up reads ITEMS, so new gear appears by itself. Never saves. */
-const GEAR_TABS = [['armor', 'Armour'], ['head', 'Helmets'], ['weapon', 'Weapons'], ['acc', 'Accessories']];
+const GEAR_TABS = [['armor', 'Armor'], ['head', 'Helmets'], ['weapon', 'Weapons'], ['acc', 'Accessories']];
 let gearTab = 'armor';
 function gearLine() {
   const a3 = (id) => !!(window.ZH3D && ZH3D.armor3d && ZH3D.armor3d(id)), ids = Object.keys(ITEMS).filter((k) => ITEMS[k].slot === gearTab).sort((a, b) => (a3(b) ? 1 : 0) - (a3(a) ? 1 : 0) || (ITEMS[a].cost || 0) - (ITEMS[b].cost || 0));
@@ -473,15 +473,15 @@ function prologue(done) {
   box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
   (async () => {
     await sleep(3400); if (fin) return;
-    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(2300); if (fin) return;
+    add(nf('plMum', '#5d6b7a', 'M', 'Mom', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(2300); if (fin) return;
     add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(2300); if (fin) return;
     add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(2300); if (fin) return;
     clock('21:05', .64); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; });
-    add(nf('plMum2', '#5d6b7a', 'M', 'Mum', 'now', 'are you watching the news', 'ring me')); await sleep(2300); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
+    add(nf('plMum2', '#5d6b7a', 'M', 'Mom', 'now', 'are you watching the news', 'ring me')); await sleep(2300); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
     add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(1700); if (fin) return;
     await clip('v8'); if (fin) return;
     clock('23:40', .41); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; glow(''); });
-    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(850); if (fin) return; }
+    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mom', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(850); if (fin) return; }
     add(nf('plEm', '#7d1f1f', '!', 'Emergency alert', 'now', 'Do not bring your dead to hospital'), 'event'); await sleep(1500); if (fin) return;
     ns().classList.add('plBuzz'); sfx('buzz'); await sleep(900); if (fin) return; sfx('buzz'); await sleep(1000); if (fin) return;
     box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
@@ -652,7 +652,7 @@ async function exportBackup(i, how) {   /* how: 'share' (iPhone share sheet: Fil
     if (how === 'share') { const f = new File([text], name, { type: 'application/json' }); if (!(navigator.canShare && navigator.canShare({ files: [f] }))) return exportBackup(i, 'file'); await navigator.share({ files: [f], title: name }); markExported(i); return 'Backup shared.'; }
     if (how === 'copy') { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text); else { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } markExported(i); return 'Backup copied: paste it into Notes or a message to keep it.'; }
     const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); markExported(i); return 'Backup saved as ' + name;
-  } catch (e) { return e && e.name === 'AbortError' ? 'Cancelled.' : 'Could not export (' + ((e && e.message) || e) + '). Try Copy.'; }
+  } catch (e) { return e && e.name === 'AbortError' ? 'Canceled.' : 'Could not export (' + ((e && e.message) || e) + '). Try Copy.'; }
 }
 const verNum = (v) => String(v || '0').split('.').map((n) => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 function parseBackup(text) {

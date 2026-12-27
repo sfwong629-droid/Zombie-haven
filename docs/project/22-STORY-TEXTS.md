@@ -270,7 +270,7 @@
 
 **The texts nobody believed** · level 10, the same night · the threads · 🔴 **polished**
 - *(Lena sends a photo of the contract to every faction you know.)*
-1. ✉️ June: "Lena sent me the photo of that contract. We already knew it was the cans. We told some people in the first month, but they laughed at us. After that we kept quiet, and I'm not proud of it."
+1. ✉️ June: "We saw the photo of that contract. We already knew it was the cans. We told some people in the first month, but they laughed at us. After that we kept quiet, and I'm not proud of it."
 2. ✉️ Hale: "I got the photo of your contract. That's one old piece of paper. Prove it."
 3. ✉️ The Toll Kings: "saw your photo about the cans. everybody dies of something"
 4. ✉️ Okafor: *(the photo shows "Read 23:14". No reply.)*
@@ -292,7 +292,7 @@
 
 **The first death after the pit** · levels 10 to 12, when one of your people dies · 💬 · **choice** **polished**
 1. *(no words)* The four see to the body before it can get up, as everyone has for a year.
-2. 💬 Ben: "Everyone who died this year got back up, and we had to put them down. I never once asked why."
+2. 💬 Ben: "Almost everyone who died this year got back up, and we had to put them down. I never once asked why."
 3. 💬 Marcus, to you: "Everyone here has eaten the same cans as me. Do we tell them what it does?"
 - ↩︎ **Tell them** · + The sick are watched at night. Nobody is caught by surprise · − Mood drops. A few people leave
 - ↩︎ **Keep it among the four** · + The town stays calm · − The first one who dies in their sleep gets up in the bunkhouse

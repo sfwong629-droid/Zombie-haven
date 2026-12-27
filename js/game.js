@@ -1171,11 +1171,11 @@ function helpTick() {
       showEventPopup({ title: 'Greenwater is calling', call: { who: RADIO_V.green.who, from: 'Greenwater · at your gate', icon: '🌿', col: RADIO_V.green.col, via: 'Radio call',
         line: '"Our truck\'s outside, horn off this time. We\'ve come for that favor you owe us."', sub: `${o.food} 🥕 ${o.water} 💧${ok ? '' : ' · short ' + missText({ food: o.food, water: o.water })}` },   /* 3D.457 bug B7: say how much is missing */
         buttons: [{ label: ok ? 'Pay' : 'Pay · short ' + missText({ food: o.food, water: o.water }), disabled: !ok, fn: () => { h.owe = null; pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
-          { label: 'Refuse', fn: () => { h.owe = null; h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); return; }
+          { label: 'Refuse', fn: () => { h.owe = null; h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVORS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); return; }
     const ok2 = canPay({ food: o.food, water: o.water }), miss = ok2 ? '' : missText({ food: o.food, water: o.water });   /* 3D.457 bug B7: a greyed Pay with no reason looked broken; say what's missing */
-    showEventPopup({ title: '🚚 GREENWATER CAME FOR THE FAVOUR', text: `Greenwater's truck is back, horn off this time. The people who carried your fallen into care ask for ${o.food} food and ${o.water} water.${ok2 ? '' : ` You're short ${miss}, so you can't pay right now.`}`, buttons: [
+    showEventPopup({ title: '🚚 GREENWATER CAME FOR THE FAVOR', text: `Greenwater's truck is back, horn off this time. The people who carried your fallen into care ask for ${o.food} food and ${o.water} water.${ok2 ? '' : ` You're short ${miss}, so you can't pay right now.`}`, buttons: [
       { label: ok2 ? `Pay (${o.food} 🥕 ${o.water} 💧)` : `Pay · short ${miss}`, disabled: !ok2, fn: () => { h.owe = null; pay({ food: o.food, water: o.water }); renownGain(5, 'Kept your word'); result('🤝 SQUARED AWAY', 'They load the truck and nod. "Call us if you need us. We\'ll bring the horn."'); } },
-      { label: 'Refuse', fn: () => { h.owe = null; h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVOURS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); }
+      { label: 'Refuse', fn: () => { h.owe = null; h.next = S.day + 7; for (const q of S.sv) { q.sat = Math.max(0, (q.sat || 0) - 4); moodAdd(q, -4, 'refused the radio'); } result('📻 NO MORE FAVORS', "Greenwater won't answer the radio for a week. Your people feel bad about it."); } }] }); }
 }
 function slipOut(q, b) {   /* out the back to the next shelter, away from the zombies; nowhere left = cornered */
   const zs = S.z.filter((z) => z.hp > 0 && !z.zoo); let best = null, bs = -1e9;
@@ -2181,7 +2181,7 @@ function canDeliver(s) { if (s.dest && dist(s.w, s.dest) < 1.4) return true;
   const alt = reachDepot(s, s.dest);
   if (s.haul) { const h = s.haul, x = jobById(h.id); if (x) x.j.inb[h.r] = Math.max(0, (x.j.inb[h.r] || 0) - h.n); s.carriedLoot = h.r; s.carryAmt = h.n; s.haul = null; }   /* the site can't be reached: it goes back to storage instead */
   if (s.gjob != null) { const jb = jobById(s.gjob); if (jb) jb.j.inb[s.carriedLoot] = Math.max(0, (jb.j.inb[s.carriedLoot] || 0) - (s.carryAmt || 0)); s.gjob = null; }
-  if (alt) { s.dest = alt; s.path = null; s.stateTicks = 2400; s.mode = 'walk'; s.purpose = 'gath-back'; s.why = 'That door is blocked: taking the load round to another'; return false; }
+  if (alt) { s.dest = alt; s.path = null; s.stateTicks = 2400; s.mode = 'walk'; s.purpose = 'gath-back'; s.why = 'That door is blocked: taking the load around to another'; return false; }
   s.purpose = null; s.path = null; s.mode = 'free'; s.stateTicks = 600; s.dest = null; s.why = "Can't reach a storage door with this load: is the entrance walled in?";
   if (S.noDropDay !== S.day) { S.noDropDay = S.day; note('important', '📦 A LOAD CAN\'T GET IN', { log: `${s.name} can't reach a storage door with their load. Check that storage and HQ entrances aren't walled off and that the fence has a gate.`, at: s.w }); }
   return false; }
@@ -3741,7 +3741,7 @@ function zai0(z) {
     const q = z.target;
     if (z.stateTicks === 52 && q && q.hp > 0 && q.w && !insideBuilding(q) && q.mode !== 'away' && !['down', 'hospital'].includes(q.mode) && dist(q.w, z.w) < LASH_R + .25) {
       if (['Guard', 'Police Officer', 'SWAT'].includes(q.job) && rnd() < .5) floats.push({ w: { ...q.w }, t: 'BRACED!', col: '#C6FF4D', a: 60, big: true });
-      else { z.pulling = q; z.pullT = 34; q.para = LASH_PARA; const dmg = Math.max(1, Math.round(zHitDmg(z, d, q) * .5)); q.hp -= dmg; q.hitT = 9; SFX('hurt'); callHelp(q, z); emote(q, '😵', 90, true); floats.push({ w: { ...q.w }, t: '-' + dmg + ' PARALYSED', col: '#ff6e62', a: 70 }); }
+      else { z.pulling = q; z.pullT = 34; q.para = LASH_PARA; const dmg = Math.max(1, Math.round(zHitDmg(z, d, q) * .5)); q.hp -= dmg; q.hitT = 9; SFX('hurt'); callHelp(q, z); emote(q, '😵', 90, true); floats.push({ w: { ...q.w }, t: '-' + dmg + ' PARALYZED', col: '#ff6e62', a: 70 }); }
     }
     if (z.stateTicks <= 0) { z.lash = false; z.lashCd = 420 + rnd() * 120; z.mode = z.target && z.target.hp > 0 ? 'zchase' : 'idle'; } return; }
   if (z.mode === 'zattack' && z.type === 'sporehead') { z.moving = false; if ([91, 63, 30].includes(z.stateTicks) && z.target && z.target.hp > 0 && !insideBuilding(z.target) && !wallSplit(z.w, z.target.w) && dist(z.w, z.target.w) < ZREACH + .5) { const dmg = zHitDmg(z, d, z.target); z.target.hp -= dmg; z.target.hitT = 9; SFX('hurt'); callHelp(z.target, z); impactFx(z, z.target.w); floats.push({ w: { ...z.target.w }, t: '-' + dmg, col: '#ff6e62', a: 55 }); }
@@ -6706,7 +6706,7 @@ function upgradeSpots(b, n) {
       if (!any && !other) other = c.why || ''; } }
   const byT = new Map(); for (const [o, k] of hit) { const e = byT.get(o.type) || { k: 0, n: 0 }; e.k += k; e.n++; byT.set(o.type, e); }
   const top = [...byT.entries()].sort((p, q) => q[1].k - p[1].k).slice(0, 2).map(([t, e]) => 'the ' + DEFS[t].name + (e.n > 1 ? 's' : '')), many = top.length > 1 || [...byT.values()].some((e) => e.n > 1);
-  return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} or the ${DEFS[b.type].name} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear round it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
+  return { ok: false, why: `No room for the ${n.name} (${n.w}×${n.h}) here: ` + (top.length ? `${top.join(' and ')} ${many ? 'are' : 'is'} in the way. Move ${many ? 'one' : 'it'} or the ${DEFS[b.type].name} (tap it, then Move: it's free) and try again.` : `${(other || 'the edge of town').toLowerCase()} on every side. Clear around it, or move the ${DEFS[b.type].name} (tap it, then Move: it's free).`) };
 }
 function upgradeBuilding(b, place) {
   const c = upgradeCheck(b); if (!c.ok) { say(c.why); return false; }
@@ -7281,7 +7281,7 @@ const GUIDE = [   /* tip: the short answer to How? on the Goals page (25 Dec, le
   { name: 'Gear Up', tip: 'Build an Armory, or tap a person, then Gear.', desc: 'Armor for one person', hint: 'Build an Armory: survivors buy basic gear there on their own when you have spare scrap. Or tap a survivor → Gear to pick from the stash.', done: () => S.sv.some((q) => q.eq && q.eq.armor), parts: 4, ren: 5 },
   { name: 'Train Up', tip: 'Build one. People train there and get stronger.', desc: 'A Gym, Library or Lounge', hint: 'Survivors train in their free time: 100% training = +1 permanent stat. Strength helps fighters and farmers, Intelligence helps medics and research, Charisma helps happiness and trading.', done: () => ['gym', 'library', 'lounge', 'range', 'track', 'sparring'].some((t) => bOf(t).length), parts: 4, ren: 5 },
   { name: 'Research', tip: 'Build a Workbench, tap it and pick a project.', desc: 'Finish a research project', hint: 'Build a Workbench and tap it. An Engineer working there makes research points faster. Research unlocks gear recipes and town upgrades.', done: () => Object.keys(S.res || {}).length >= 1, parts: 5, ren: 6 },
-  { name: 'Hold the Line', tip: 'Build → Wood Fence. Drag along the lines, then Confirm.', desc: 'Build 10 wall pieces', hint: 'Build → Wood Fence or Gate, then tap or drag along the lines round the town and press Confirm. Most zombies come from the north. A broken piece turns to rubble and is repaired automatically.', done: () => wallCount() >= 10, parts: 5, ren: 6 },
+  { name: 'Hold the Line', tip: 'Build → Wood Fence. Drag along the lines, then Confirm.', desc: 'Build 10 wall pieces', hint: 'Build → Wood Fence or Gate, then tap or drag along the lines around the town and press Confirm. Most zombies come from the north. A broken piece turns to rubble and is repaired automatically.', done: () => wallCount() >= 10, parts: 5, ren: 6 },
   { name: 'Go Out There', tip: 'Tap Explore, pick a place, then a squad.', desc: 'Send a squad out', hint: 'EXPEDITION → pick a place, a risk level and a squad. Trips run while you play and bring back supplies, scrap and sometimes gear or new survivors.', done: () => !!S.trip || (S.expCount || 0) > 0, parts: 5, ren: 6 },
   { name: 'More Land', tip: 'Land grows by itself as your Haven levels up.', desc: 'Get more land', hint: 'Every few Haven levels, the land grows by itself. More land to build on, and more zombies, from more directions.', done: () => (S.terr || 0) >= 1, parts: 6, ren: 8 },
 ];
@@ -7299,7 +7299,7 @@ const TUT = {   /* W136 (approved 19 Nov; built in the dialogue pass, 16 Dec): t
   'Gear Up': ["Some info for anyone out there: a jacket stops more teeth than you'd think.", 'Build an Armory and people buy basic gear themselves. Or tap a survivor, then Gear, and pick from the stash.'],
   'Train Up': ["Brains and muscles both go soft if you don't use them. Build a Gym, a Library or a Lounge.", 'People train there in their free time. Every full bar is a point they keep for good.'],
   Research: ['Build a Workbench and tap it to pick a project.', 'An Engineer works it fastest. Research unlocks gear recipes and town upgrades.'],
-  'Hold the Line': ['Callers say most of the dead come from the north. Give them something to bump into.', 'Tap Build, then Wood Fence or Gate. Drag along the lines round your town, then Confirm. Ten pieces will do for now.'],
+  'Hold the Line': ['Callers say most of the dead come from the north. Give them something to bump into.', 'Tap Build, then Wood Fence or Gate. Drag along the lines around your town, then Confirm. Ten pieces will do for now.'],
   'Go Out There': ["There's a whole world of supplies out there. It bites, but it's there.", 'Tap Explore, pick a place, a risk and a squad. Trips keep going with the game closed. Leave a fighter at home, please.'],
   'More Land': ['Feeling cramped? Level up your Haven, and the land grows with it.', 'More room to build. More sides for trouble to come from, too. Still worth it.'],
 };
@@ -7341,7 +7341,7 @@ const HV = {
   /* 24 Dec (owner: "start step by step lessions"): the clean-up, the burn pile and bite fever; aside: 1 = asked beside the goal, which stays open. Stand-in words for the Story chat */
   clean: { aside: 1, who: 'Amy', t: "We can't leave them lying there. Can someone clear the bodies away?", pre: [['Lena', "um. nobody's picking up the dead zombies??"]], how: ['Tap Clean up at the top, then pick who goes.', "Whoever goes checks the pockets too. Sometimes there's something in there we can use."], done: [['Lena', 'why is it always me'], ['Amy', 'Because you do it well. Wear gloves, please.']] },
   burn: { aside: 1, who: 'Marcus', t: "There's a big pile of them out there now. Light it when you're ready.", how: ['Tap Light the pile at the top, then Light it. It takes a little wood.'], done: [['Lena', 'ok that is a big fire 🔥'], ['Marcus', "Good. That's done properly."]] },
-  fever: { aside: 1, get who() { return (S.tut || {}).feverBy || 'Amy'; }, t: "One of us has bite fever. Please look at what we can give them.", get how() { return ['Tap People, then the one who is sick.', scStore().done.bite2 ? "A jar of pickles cures it overnight. Medicine helps them hang on, but it won't cure it." : "Medicine helps them hang on, but it won't cure it. June says pickles help with bites, so it's worth a try."]; }, get done() { return [[this.who, "Thank you. I'll sit with them tonight."]]; } },
+  fever: { aside: 1, get who() { return (S.tut || {}).feverBy || 'Amy'; }, t: "One of us has bite fever. Please look at what we can give them.", get how() { return ['Tap People, then the one who is sick.', scStore().done.bite2 ? "A jar of pickles cures it overnight. Medicine helps them hang on, but it won't cure it." : `Medicine helps them hang on, but it won't cure it. ${((S.fac || {}).green || {}).met ? 'June' : 'Ben'} says pickles help with bites, so it's worth a try.`]; }, get done() { return [[this.who, "Thank you. I'll sit with them tonight."]]; } },
   fightset: { aside: 1, who: 'Marcus', t: "One of these nights is going to go badly. How badly hurt should we be before we fall back?", how: ['Tap Town, then Defense, then Fight settings.', 'A higher number gets us out sooner. A lower one keeps us in the fight.'], done: [['Marcus', "Understood. I'll tell the others."], ['Lena', "i'm still not running from a walker"]] },
   policy: { aside: 1, who: 'Amy', t: "We can't do everything at once. What should come first, the work, the fighting or some rest?", how: ['Tap Town, then Policy, then pick one.', 'You can change it any day.'], done: [['Amy', "Thank you. It's easier when everyone knows."]] },
   outpost: { aside: 1, who: 'Marcus', t: "This wall is strong enough to stand on now. Let's put a platform behind it, so one of us can shoot down.", how: ['Tap Build, then Outpost, then a piece of Stone Wall or Electric Fence.', 'Only someone with a gun or a bow goes up. Tap the Outpost to pick who, and when.'], done: [['Lena', 'dibs'], ['Marcus', 'We take turns, Lena.']], show: ['build', 'outpost'] },
@@ -7389,7 +7389,8 @@ const hvBy = (n) => (!hvGone(n) ? n : ['Marcus', 'Lena', 'Amy', 'Ben'].find((x) 
 /* 27 Dec (dialogue review): a line said by somebody else than it was written for: Lena types in lower case, the others in sentences */
 const hvVox = (from, by, t) => (typeof t !== 'string' || from === by || (from !== 'Lena' && by !== 'Lena') ? t
   : by === 'Lena' ? t.toLowerCase().replace(/([^.])\.$/, '$1')
-  : t.replace(/(^|[.!?] +)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I').replace(/([a-z\d])$/, '$1.'));
+  : t.replace(/(^|[.!?] +)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\bi\b/g, 'I').replace(/\b(marcus|lena|amy|ben|june|moth|denny|sunnyside|helix)\b/g, (m) => m[0].toUpperCase() + m.slice(1))
+    .replace(/([^.!?]*[a-z\d])$/i, (m) => m + (/^\W*(so |but |and |wait |ben )?(who|what|why|where|when|how|is|are|do|does|did|can|could|should|would|will)\b/i.test(m) ? '?' : '.')));
 const hvIsOpen = () => !!($('ib') && $('infoPanel') && $('infoPanel').classList.contains('show') && $('ib').querySelector('.hvThread'));
 function hvBurst(items, o) {
   const H = hv(), L = (items || []).map((x) => (Array.isArray(x) ? { w: x[0], t: x[1] } : x)).filter((x) => x && (x.w || x.rx || x.wait));
@@ -7418,7 +7419,7 @@ function hvPut(it) {
   if (it.w && !HV_RAW[it.w] && !it.a && !hvLive(it.w)) return;   /* nobody there to say it (the ask is always sent) */
   const by = it.a ? hvBy(it.w) : it.w, m = hvLog(by, hvVox(it.w, by, it.t), it.k); if (it.a) m.a = 1;
   if (it.hd && H.cur === it.k && !(H.doneK && H.doneK[it.k])) { H.head = hvIsOpen() ? 0 : 1; H.headBack = hvIsOpen() ? it.k : 0; S.hvShow = null; hvHead(); if (typeof SFX === 'function') SFX('pop'); }
-  if (it.nf) hvNote(it.nf, m.w, it.t); hvThreadUpd();
+  if (it.nf) hvNote(it.nf, m.w, m.t); hvThreadUpd();
 }
 function hvPump() {
   if (hvTm) return; if (scMid()) { if (!hvScene()) return; }   /* W331: a scene is being told; the queue waits for its end */
@@ -8418,7 +8419,7 @@ const LOG_RULES = [
   [/^(.+) picked up (.+)\.$/, '🩹', '$1 picked up $2', 'resc$2', 1],
   [/^(.+) reached (safety|the .+?)(?: \(no medical bed free.*)?\.$/, '🩹', '$1 got to $2', 'resc$1', 1],
   [/^(.+) recovered and returned\.$/, '❤️', logWho('recovered'), 'well', 1],
-  [/^(.+) stabilised (.+) \(/, '🩹', '$2 needs a medical bed', 'resc$2', 1],
+  [/^(.+) stabili[sz]ed (.+) \(/, '🩹', '$2 needs a medical bed', 'resc$2', 1],
   [/^(.+) got (.+) back on their feet/, '🩹', '$1 got $2 up again', 'resc$2', 1],
   [/^(?:.+) is trapped in the (.+) while .+ breaks in/, '🚪', { one: (m) => m[0].split(' is trapped')[0], say: (a, m) => `${logList(a)} trapped in the ${m[1]}` }, 'trap$1'],
   [/^(?:.+) slipped out of the (.+) before it fell/, '🚪', { one: (m) => m[0].split(' slipped out')[0], say: (a, m) => `${logList(a)} escaped the ${m[1]}` }, 'esc$1'],
@@ -9136,7 +9137,7 @@ function rankConds() {
 function updWhat(nl, from, rk = S.rank || 1, done = false) {
   const nr = rankOfLvl(nl), o = [], short = (x) => x.replace(/ \(after [^)]+\)/g, '');
   if (nr > rk) for (const x of rankUnlocks(nr)) { if (/^(Buildings|Walls|Traps|Events): /.test(x)) o.push(short(x)); }
-  { const df = [...Object.values(TRAP_DEFS).filter((d) => d.lvl === nl), ...Object.values(Wd.WALL_DEFS).filter((d) => d.need === nl)].map((d) => d.name); if (df.length) o.push('Defences: ' + df.join(', ')); }
+  { const df = [...Object.values(TRAP_DEFS).filter((d) => d.lvl === nl), ...Object.values(Wd.WALL_DEFS).filter((d) => d.need === nl)].map((d) => d.name); if (df.length) o.push('Defenses: ' + df.join(', ')); }
   if (terrOfLvl(nl) > terrOfLvl(from)) o.push('More land for the Haven');
   if (eraOf(nl) !== eraOf(from)) o.unshift(`Era ${eraOf(nl).n} · ${eraOf(nl).name}`);
   if (roomLine(nl)) o.push(roomLine(nl)); else if ((nr > rk || nl === PACE_LVL) && rankRoom() - (done && nr > rk ? 4 : 0) < NEW_MAX) o.push(`Room for ${Math.min(NEW_MAX, rankRoom() + (done || nr === rk ? 0 : 4))} people`);
@@ -9525,7 +9526,7 @@ slScene('pit', [10, 20], () => !!slDone('rations') && slDay(8, 16), [['say', 'Ma
   ['say', 'Amy', "It's called Freshlock. It builds up in your body, and it doesn't hurt you while you're alive. But once there's enough of it in you, you get up again after you die. It doesn't matter what you die of."],
   ['say', 'Amy', "We've all had a year of it. What matters is how much you ate before that."], ['say', 'Ben', 'Hardly any. My family grew our own food.'], ['say', 'Lena', 'some. mostly when my mom was working late'], ['say', 'Marcus', 'I had lunch in the company cafeteria every workday, for eleven years.'], ['say', 'Amy', '...Then you already have enough of it in you, Marcus.'], ['say', 'Marcus', 'Enough for what?'], ['say', 'Amy', "Enough that you'll get up again when you die. Unless we find something that clears it out of you."]],
   { key: ['Amy'], skip: (i) => (i >= 14 && !scWho('Marcus')), end: () => { S.sc.f0 = (S.fallen || []).length; } });
-slScene('nobody', [10, 20], () => slDone('pit') === S.day && slDay(17, 22), [], { more: 1, end: () => { if (slFac('green')) facText('green', ["Lena sent me the photo of that contract. We already knew it was the cans. We told some people in the first month, but they laughed at us. After that we kept quiet, and I'm not proud of it."]); if (slFac('foundry')) facText('foundry', ["I got the photo of your contract. That's one old piece of paper. Prove it."]); if (slFac('toll')) facText('toll', ['saw your photo about the cans. everybody dies of something']); } });
+slScene('nobody', [10, 20], () => slDone('pit') === S.day && slDay(17, 22), [], { more: 1, end: () => { if (slFac('green')) facText('green', ["We saw the photo of that contract. We already knew it was the cans. We told some people in the first month, but they laughed at us. After that we kept quiet, and I'm not proud of it."]); if (slFac('foundry')) facText('foundry', ["I got the photo of your contract. That's one old piece of paper. Prove it."]); if (slFac('toll')) facText('toll', ['saw your photo about the cans. everybody dies of something']); } });
 slScene('nobody2', [10, 20], () => slDone('nobody') === S.day && slDay(17, 23), [['say', 'Amy', "Nobody believes us. One old army contract isn't enough. We need papers from the company itself."]], { more: 1, key: ['Amy'] });
 slScene('marcus', [10, 20], () => slDone('pit') && S.day > slDone('pit') && slDay(18, 23), [['say', 'Marcus', 'Ben, I need you to put a bar across my door tonight. On the outside.'], ['say', 'Ben', 'On the outside? Marcus...'], ['say', 'Marcus', 'Yes, on the outside. Please.'], ['say', 'Marcus', "Lena, if I die in my sleep, I'll get up again. If that happens, I need you to put me down."], ['say', 'Marcus', "It has to be you. Don't let Ben do it. He'd never get over it."], ['say', 'Lena', "don't talk like that"], ['say', 'Lena', '...ok. i promise']], { more: 1, key: ['Marcus', 'Lena', 'Ben'] });
 const SL_STORE = "so what do we do with all these cans? do we keep selling them, now that we know what's in them? it's your call";
@@ -9534,7 +9535,7 @@ slScene('store', [10, 20], () => slDone('marcus') && S.day > slDone('marcus') &&
    cans the town holds are gone. Found food is cans from here on (slFound, from addLoot): before, nothing ever added a can, so by level 10 there were none to sell. */
 const SL_CANS = 10, SL_CAN_PAY = 1.5;
 const slCans = () => (S.eat === 'none' ? Math.floor(S.tinStore || 0) : tinsNow());
-SL_ASK.store = () => { const n = slCans(); return { who: hvBy('Lena'), lines: [[hvBy('Lena'), SL_STORE]], opts: [
+SL_ASK.store = () => { const n = slCans(); return { who: hvBy('Lena'), lines: [[hvBy('Lena'), hvVox('Lena', hvBy('Lena'), SL_STORE)]], opts: [
   { id: 'sell', label: 'Keep selling', gain: `+${SL_CANS * SL_CAN_PAY} ⚙️ scrap for ${SL_CANS} cans · Each trader buys up to 10`, fn: () => { facAdd('green', -12); } },
   { id: 'bury', label: 'Bury them', lose: `${n ? `−${n} 🥫 can${n === 1 ? '' : 's'} of food · ` : ''}You can never sell cans`, fn: () => { facAdd('green', 14); if (S.eat === 'none') S.tinStore = 0; else { S.food = Math.max(0, S.food - tinsNow()); S.tins = 0; S.fPrev = S.food; } S.sc.dug = S.day; } }] }; };
 function slSell() { if (chose('store') !== 'sell' || S.tins == null) return 0; const spare = S.eat === 'none' ? 1e9 : Math.max(0, Math.floor((S.food || 0) - 2 * rationNeed().f)), n = Math.min(SL_CANS, slCans(), spare), g = Math.round(n * SL_CAN_PAY); if (n < 1) return 0;
@@ -9542,7 +9543,7 @@ function slSell() { if (chose('store') !== 'sell' || S.tins == null) return 0; c
 function slFound(n) { if (S.tins == null || !(n > 0)) return; if (S.eat === 'none') { S.food -= n; S.tinStore = (S.tinStore || 0) + n; } else { S.food -= n; tinsNow(); S.food += n; S.tins += n; } S.fPrev = S.food; }   /* food brought home from a trip or a crate is in cans */
 /* ---- levels 10 to 14: the first death after the pit ---- */
 const SL_TELL = 'Everyone here has eaten the same cans as me. Do we tell them what it does?';
-slScene('tell', [10, 14], () => slDone('pit') && (S.fallen || []).length > (S.sc.f0 || 0) && S.fallen[S.fallen.length - 1].day >= S.day - 2 && slDay(7, 20), [['say', 'Ben', "Everyone who died this year got back up, and we had to put them down. I never once asked why."], ['say', 'Marcus', SL_TELL]], { more: 1, end: () => slAsk('tell') });
+slScene('tell', [10, 14], () => slDone('pit') && (S.fallen || []).length > (S.sc.f0 || 0) && S.fallen[S.fallen.length - 1].day >= S.day - 2 && slDay(7, 20), [['say', 'Ben', "Almost everyone who died this year got back up, and we had to put them down. I never once asked why."], ['say', 'Marcus', SL_TELL]], { more: 1, end: () => slAsk('tell') });
 function slLeavers() { const f = new Set(Object.keys(HV_CAST)), par = new Set((S.kids || []).flatMap((k) => k.parents || [])); if (S.sv.length <= 10) return []; return S.sv.filter((q) => q.hp > 0 && !f.has(q.name.split(' ')[0]) && !q.partner && !q.immune && !q.denny && !par.has(q.id) && !par.has(q.name) && !['down', 'hospital', 'away', 'errand'].includes(q.mode)).sort((a, b) => (a.sat || 0) - (b.sat || 0)).slice(0, 2); }
 SL_ASK.tell = () => { const n = slLeavers().length; return { who: hvBy('Marcus'), lines: [[hvBy('Marcus'), SL_TELL]], opts: [
   { id: 'tell', label: 'Tell them', gain: 'Dead bodies are handled at once', lose: n ? (n === 1 ? 'One person leaves' : 'Two people leave') : '', fn: slTold },
@@ -10811,7 +10812,7 @@ const EXP_DEFS = {
   /* 3D.111 Endgame C: seasonal strongholds, from Haven level 15. One per season (7 days), cleared once per season. */
   sh_spring: { name: 'The Drowned Greenhouse', icon: '🌱', desc: 'A seasonal stronghold, spring only. The plants are thriving. Nobody else is.', risks: ['high'], lock: () => seasonLock('spring'), loot: { food: [3, 5], meds: [2, 3], cloth: [2, 3] }, gear: 3, stronghold: true, lines: ['The squad wades in.'] },
   sh_summer: { name: 'The Burning Refinery', icon: '☀️', desc: 'A seasonal stronghold, summer only. On fire for years and still not bored of it.', risks: ['high'], lock: () => seasonLock('summer'), loot: { fuel: [3, 5], mat: [3, 5], ammo: [8, 12] }, gear: 3, stronghold: true, lines: ['Heat shimmers over the tanks.'] },
-  sh_autumn: { name: 'The Harvest Fair', icon: '🍂', desc: 'A seasonal stronghold, fall only. The rides are closed. The visitors are not.', risks: ['high'], lock: () => seasonLock('autumn'), loot: { food: [4, 6], cloth: [2, 4], wood: [4, 6] }, gear: 3, stronghold: true, lines: ['Rides creak in the wind.'] },
+  sh_autumn: { name: 'The Harvest Fair', icon: '🍂', desc: 'A seasonal stronghold, autumn only. The rides are closed. The visitors are not.', risks: ['high'], lock: () => seasonLock('autumn'), loot: { food: [4, 6], cloth: [2, 4], wood: [4, 6] }, gear: 3, stronghold: true, lines: ['Rides creak in the wind.'] },
   sh_winter: { name: 'The Frozen Depot', icon: '❄️', desc: 'A seasonal stronghold, winter only. Army surplus, frozen fresh.', risks: ['high'], lock: () => seasonLock('winter'), loot: { mat: [4, 6], stone: [3, 5], ammo: [10, 14] }, gear: 3.5, stronghold: true, lines: ['Snow drifts against the hangar doors.'] },
   raid_toll: { name: "Raid: the Toll Kings' fort", icon: '👑', desc: 'A truck-yard fort on the highway: break what you like, carry what you can, out through the gate. Pay the toll? No.', risks: ['high'], lock: () => { const f = (S.fac || {}).toll; return !f || !f.met ? 'Meet the Toll Kings first' : f.goneUntil > S.day ? `They are scattered until day ${f.goneUntil}` : f.raidUntil > S.day ? `On high alert after the last raid: wait until day ${f.raidUntil}` : ''; }, loot: { mat: [4, 6], fuel: [1, 3], ammo: [6, 10] }, gear: 2, stronghold: true, raid: true, lines: ['The squad creeps up on the fort.'] },
   raid_foundry: { name: 'Raid: the Foundry yard', icon: '🏭', desc: 'Steel, fuel, and the hardest camp on the map. They forged their own armor and their own rules.', risks: ['high'], lock: () => { const f = (S.fac || {}).foundry; return !f || !f.met ? 'Meet the Foundry first' : f.ally ? 'They are your sister town' : f.goneUntil > S.day ? `They are scattered until day ${f.goneUntil}` : f.raidUntil > S.day ? `On high alert after the last raid: wait until day ${f.raidUntil}` : ''; }, loot: { mat: [6, 9], fuel: [2, 4], stone: [3, 5] }, gear: 2, stronghold: true, raid: true, lines: ['The squad follows the smoke to the Foundry.'] },
@@ -11032,9 +11033,9 @@ const EXP_ENC = {
   freezer: { at: ['mall'], title: '🧊 THE FOOD COURT FREEZER', text: 'A walk-in freezer at the food court, door shut. It hums. It should not be humming.', opts: [
     { id: 'open', label: 'Open it carefully', chk: 'per', tr: { cautious: .08 }, win: { food: [2, 4] }, fail: 'hurt2', winT: '{who} checked the seal first: {got}.', failT: 'It was full, but not of food. {who} got hurt.' },
     { id: 'leave', label: 'Leave it humming', safe: true, winT: 'The squad let it hum.' }] },
-  sports: { at: ['mall'], title: '🏈 A SPORTING GOODS STORE', text: 'A sports shop with the shutter jammed a foot off the floor.', opts: [
+  sports: { at: ['mall'], title: '🏈 A SPORTING GOODS STORE', text: 'A sporting goods store with the shutter jammed a foot off the floor.', opts: [
     { id: 'crawl', label: 'Crawl under the shutter', chk: 'agi', job: { Scavenger: .1 }, tr: { scrounger: .1 }, win: { item: 1 }, fail: 'hurt', winT: '{who} came back out with {got}.', failT: 'The shutter dropped an inch with {who} under it.' },
-    { id: 'leave', label: 'Leave it', safe: true, winT: 'The squad left the shop alone.' }] },
+    { id: 'leave', label: 'Leave it', safe: true, winT: 'The squad left the store alone.' }] },
   forklift: { at: ['warehouse'], title: '🚜 A FORKLIFT PINS A STACK', text: 'A forklift has tipped onto a stack of steel shelving. Good scrap underneath.', opts: [
     { id: 'lift', label: 'Lever it off', chk: 'str', job: { Engineer: .12 }, win: { mat: [3, 4] }, fail: 'hurt', winT: '{who} levered it clear: {got}.', failT: 'The forklift settled back down, partly on {who}.' },
     { id: 'drive', label: 'Hot-wire it and back it off', chk: 'int', job: { Mechanic: .2 }, win: { mat: [2, 3], fuel: [1, 1] }, fail: 'none', winT: '{who} backed it off and drained the tank: {got}.', failT: '{who} could not start it. Nothing lost.' },
@@ -12074,7 +12075,7 @@ const SH_DEFS = {
   clinic: { tough: 1.82,   /* the first stronghold, met with bats and a pistol: 1.38 beat a real early squad too often */ rec: 275, areas: [
     { name: 'The Lobby', spawn: [['walker', 6], ['runner', 2]] },
     { name: 'The Wards', spawn: [['walker', 6], ['runner', 2], ['bloated', 1], ['spitter', 1]] },
-    { name: 'The Operating Theatre', spawn: [['walker', 3]], boss: { type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011 } } ],
+    { name: 'The Operating Room', spawn: [['walker', 3]], boss: { type: 'brute', name: 'The Butcher of Ward 3', hp: 680, atk: 12, big: 1.6, spd: .011 } } ],
     floor: ['#cfd6d2', '#d9d4c4', '#c9d3d6'], wall: '#e6ece6', props: 'clinic', side: 'A supply closet', wings: ['The East Ward', 'The Storerooms'] },
   prison: { tough: 0.93,   /* 3D.442 (Balance chat, stronghold probe, tools/balance/sh_probe2.js): was 1.5, set for the old room plan. On the map of 3D.278 the control room's lever lets every cell out at once, and a squad left to itself at the recommended power was wiped 12 times in 12 (at every town level); at .75 it wins about 7 in 10 */ rec: 460, areas: [
     { name: 'The Outer Yard', spawn: [['walker', 7], ['runner', 2], ['riot', 1]] },
@@ -12861,8 +12862,8 @@ function shPlanClinic(lv) { const A = 28 + SH_FLOOR_GAP, B = A + 28 + SH_FLOOR_G
   for (const x of [8.8, 11]) D('shelves', C + x, 2.8, { n: 2 }); D('acrates', C + 8.6, 4.8); for (const x of [15.6, 17, 18.4, 19.8]) D('cabinet', C + x, 2.7); D('gascyl', C + 20.4, 4.6, { n: 2, r: 3 }); D('drums', C + 26.1, 9.8); D('pipe', C + 24, 10.4, { n: 3 }); D('trolley', C + 22.4, 9.6);
   /* Stronghold test only (owner, 19 Dec: "rooms unlocked by keys"): the theatre's doors are keycard doors; the staff keycard lies on a fallen nurse in the Long Ward. The lift goes round them. */
   if (SHLAB) { for (const d of [thA, thB]) { P.doors[d][6] = 1; P.doors[d][7] = 'card'; }
-    shThing(P, 'keycard', A + 14, 2, { use: 2, label: "Take the nurse's keycard (the Long Ward)", icon: '🪪', fx: 'card', card: 'staff', task: 'card', doneText: '🪪 Staff keycard: the theatre doors open' });
-    P.cards = { staff: { name: 'the staff keycard', where: 'on a nurse in the Long Ward, first floor' } }; P.tasks.unshift({ k: 'use', id: 'card', label: 'Find the staff keycard (the Long Ward): it opens the theatre' }); }
+    shThing(P, 'keycard', A + 14, 2, { use: 2, label: "Take the nurse's keycard (the Long Ward)", icon: '🪪', fx: 'card', card: 'staff', task: 'card', doneText: '🪪 Staff keycard: the operating room doors open' });
+    P.cards = { staff: { name: 'the staff keycard', where: 'on a nurse in the Long Ward, first floor' } }; P.tasks.unshift({ k: 'use', id: 'card', label: 'Find the staff keycard (the Long Ward): it opens the operating room' }); }
   P.tip = 'The Butcher is on the top floor. The stairs are at opposite ends, so you cross every floor, or start the boiler in the basement and take the elevator straight up. Patients sleep in some of the beds and get up when someone walks past. A gunshot wakes every one of the dead near it: quiet weapons are safer.'; return P; }
 
 /* which plan a place uses */
@@ -13157,7 +13158,7 @@ SH_FX.drain = (H, t) => { const z = (H.zones || []).find((q) => q.id === t.drain
    House rule: fire creeps along the fuel lines a section at a time until the line's valve is shut; a clock: the tank farm goes up.
    Get the first Freshlock recipe from the control room and get out before the clock runs out. */
 function shPlanSummer(lv) { /* 3D.325 real sizes (a tile is about 3.5 m): the pipe-rack alley is 4 deep (racks are 6 to 10 m wide), the control room 5 x 4, a product tank about 10 m across in a bund of its own, the process unit 7 x 10 */
-  /* 25 Dec (owner: "bigger", "2, 3 or more floors", "Yes, all 12, grandest first"), second layout: three levels. Over the yard a catwalk runs from the control room's roof to the walkways round the cracking tower
+  /* 25 Dec (owner: "bigger", "2, 3 or more floors", "Yes, all 12, grandest first"), second layout: three levels. Over the yard a catwalk runs from the control room's roof to the walkways around the cracking tower
      (or up the stairs at its foot); the second fuel valve is up there, and Cinder burns on the very top. */
   const n = 5, L = n * 4, tx = 6 + L + 1, W = tx + 8, X1 = W + SH_FLOOR_GAP, X2 = X1 + 21 + SH_FLOOR_GAP, P = shNewPlan(X2 + 10, 14, { theme: 'prison', wall: '#6b5d52', ground: '#8a6f58', layout: 2 });
   shFloor(P, 0, 'The refinery', 0, 0, W - 1, 14, { tag: 'G' }); shFloor(P, 1, 'The walkways', X1, 0, 21, 11, { tag: '1', open: 1, legs: 2 }); shFloor(P, 2, 'The top of the tower', X2, 1, 9, 9, { tag: '2', open: 1, legs: 2 });
@@ -13169,7 +13170,7 @@ function shPlanSummer(lv) { /* 3D.325 real sizes (a tile is about 3.5 m): the pi
   for (let i = 0; i < n; i++) shThing(P, 'tank', 8 + i * 4, 12, { look: i % 2 ? '#c9c9c9' : '#d9b233' });
   /* W300 (owner, 13 Dec: "6 yes"): the recipe is behind the valves. It sits in the control room's fire safe, which stays shut while the lines burn,
      and the two valves are at the far end of the pipe racks, by the cracking tower: the squad crosses the racks and back before it can take the recipe out (was: grab it by the gate and walk out, 27 to 39 s). */
-  shThing(P, 'desk', 7, 1); shThing(P, 'files', 10, 1, { carry: true, use: 6, label: 'first Freshlock recipe', task: 'recipe', icon: '📜', need: 'valves', needText: "The recipe is in the control room's fire safe, and it stays shut while the fuel lines burn. One valve is at the far end of the pipe racks, the other up on the walkways round the cracking tower." });
+  shThing(P, 'desk', 7, 1); shThing(P, 'files', 10, 1, { carry: true, use: 6, label: 'first Freshlock recipe', task: 'recipe', icon: '📜', need: 'valves', needText: "The recipe is in the control room's fire safe, and it stays shut while the fuel lines burn. One valve is at the far end of the pipe racks, the other up on the walkways around the cracking tower." });
   /* two fuel lines run down the racks; each burns forward a section every few seconds until its valve is shut */
   P.lines = [{ y: 5, h: 1, valve: 'v1' }, { y: 8, h: 1, valve: 'v2' }]; P.lines.forEach((l, k) => shThing(P, 'valve', k ? X1 + 18 : 6 + L - 1, k ? 9 : 6, { use: 8, fast: ['Mechanic', 'Engineer'], label: `Shut fuel line ${k + 1}`, icon: '🔧', fx: 'valve', line: k, task: 'valves' }));
   P.clock = 420 - Math.min(90, lv * 4);   /* seconds until the tank farm goes up */
@@ -13520,7 +13521,7 @@ function shPlanMast(lv) { /* 25 Dec 2026, second layout (owner: "bigger", "2, 3 
     for (const wv of P.waves) wv.list = wv.list.map(([ty, n2]) => [ty, ty === 'brute' ? Math.min(n2, 1) : Math.round(n2 * .7)]); }   /* the waves are 30% smaller and the second brings one Brute: measured in sh_play_check's notes */
   P.tasks.push({ k: 'use', id: 'siren', opt: true, label: 'Side: the bunker siren' });
   return P; }
-SH_FX.dish = () => { banner('📡 THE DISH TURNS'); say("The dish swings round to the valley. Now the line in Moth's shed can be fixed."); };
+SH_FX.dish = () => { banner('📡 THE DISH TURNS'); say("The dish swings around to the valley. Now the line in Moth's shed can be fixed."); };
 SH_FX.siren = (H) => { const w = (H.plan.waves || []).find((q) => q.first && !q.sent); if (w) w.sent = true; H.siren = H.t; banner('📢 THE SIREN WAILS'); say(w ? 'Far off, the old siren starts to howl. The first of the ring turn and go after it.' : 'The old siren howls over the valley, too late for the first of them.'); SFX('alarm'); };
 SH_PLANS.mast = shPlanMast;
 SH_FX.hold = (H, t, s) => { H.hold = { on: true, thing: H.things.indexOf(t), p: 0 }; t.done = true; banner('📡 HOLD THE SHED'); say('The line is open. Keep someone in the ring by the shed for a minute.');
@@ -15252,7 +15253,7 @@ function confirmTile(kind, x, y, msg) { const k = kind + x + ',' + y, now = perf
 function demoSay(t) { say(t); if (sel && sel.kind === 'demolish') $('confirmName').textContent = t; }   /* 24 Dec: the message line lies under the Demolish bar, so "Tap Camp again" was never seen: the bar says it too */
 function drawTileConfirm() { if (!tileConfirm || performance.now() - tileConfirm.t > 4000) return; diamond(tileConfirm.x, tileConfirm.y, 'rgba(226,91,85,.55)', '#ffb0a8'); }
 function tryDemolish(px, py, x, y) {   /* V2.33: one Demolish tool for buildings, roads and walls (buildings need a second tap to confirm) */
-  { const st = (S.sites || []).find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); if (st) { if (!confirmTile('s', x, y, `Tap the ${DEFS[st.type].name} site again to cancel it (delivered materials come back).`)) return; for (const [k, v] of Object.entries(st.got || {})) S[k] = (S[k] || 0) + v; S.sites.splice(S.sites.indexOf(st), 1); world.sites = S.sites; Wd.bump(world); say('Site cancelled.'); saveGame(); ui(); return; } }   /* V3D.23 */
+  { const st = (S.sites || []).find((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); if (st) { if (!confirmTile('s', x, y, `Tap the ${DEFS[st.type].name} site again to cancel it (delivered materials come back).`)) return; for (const [k, v] of Object.entries(st.got || {})) S[k] = (S[k] || 0) + v; S.sites.splice(S.sites.indexOf(st), 1); world.sites = S.sites; Wd.bump(world); say('Site canceled.'); saveGame(); ui(); return; } }   /* V3D.23 */
   const b = hitBuilding(px, py) || Wd.buildingAt(world, x, y);
   if (b && LES && LES.b === 'demo' && DEFS[b.type].role === 'hq' && demoPick === b) { say('Not the camp. We need somewhere to sleep.'); return; }   /* 23 Dec: the lesson never takes the camp down */
   if (b) { if (demoPick === b) { demoPick = null; selected = null; if (DEFS[b.type].role === 'hq' && !LES) { endBuildMode(true); demoAsk(b); return; } demolish(b); startTool({ kind: 'demolish' }); return; } demoPick = b; selected = { kind: 'building', ref: b }; demoSay(`Tap ${DEFS[b.type].name} again to demolish it (+${Math.floor(DEFS[b.type].mat * .5)} scrap).`); return; }
@@ -16599,7 +16600,7 @@ function bTabPhone(b, d, cb) {
     h += how('The Workshop makes research points each day, more with an Engineer on shift. A project costs research points and scrap (the first one costs no scrap). Tap a project to see what it does.');
   } else if (bTab === 'craft') {
     const ico = (id) => window.ZHItemIcons && ZHItemIcons.has(id) ? ZHItemIcons.svg(id, 34) : (window.ZHItems && ZHItems.icon(id) ? `<img class="pix" src="${ZHItems.icon(id)}" alt="">` : '📦');
-    const SETS = { blades: 'Blades', firearms: 'Firearms', bodyArmor: 'Armour', gadgets: 'Gadgets' }, sets = Object.entries(RECIPES).filter(([k]) => researched(k));
+    const SETS = { blades: 'Blades', firearms: 'Firearms', bodyArmor: 'Armor', gadgets: 'Gadgets' }, sets = Object.entries(RECIPES).filter(([k]) => researched(k));
     h += grp(row('Scrap', `⚙ ${Math.floor(S.mat)}`) + row('Goes to', 'the stash'));
     h += sets.map(([k, l]) => sec(SETS[k] || RESEARCH[k].name) + grp(l.map((id) => { const c = craftCost(id), ok = S.mat >= c;
       return `<div class="phR tall trO" role="button"><span class="th">${ico(id)}</span><span class="tx"><b>${esc(ITEMS[id].name)}</b>${ok ? '' : `<small class="bad">Need ⚙${c - Math.floor(S.mat)}</small>`}<small class="dt">${itemText(ITEMS[id])}${iQuip(id)}</small></span><button class="act phMini${ok ? ' go' : ' off'}"${ok ? ` data-craft="${id}"` : ''}><span class="pc">⚙${c}</span></button></div>`; }).join(''))).join('');
@@ -17302,12 +17303,12 @@ const TT_JUMPS = [
 ];
 /* 3D.594: the speed study's horde (tools/perf/bench.js horde300/horde500) as a test-town jump: it turns 22:00 and n zombies of the common kinds come in from the map's edges, at their normal strength, so it is a real fight as well as a speed test */
 function ttHorde(n) { S.hour = 22; const kinds = ['walker', 'runner', 'walker', 'burnt']; for (let i = 0; i < n; i++) spawn(null, null, kinds[i % 4]); return `🧟 A horde of ${n}: it is 22:00 and they are coming from every side.`; }
-/* 3D.596: every survivor gets SWAT armour and helmet, dog tags and a top weapon (in turn: assault rifle, katana, shotgun, hunting rifle, magnum, machete), full health and full ammo. Their old gear goes to the stash. */
+/* 3D.596: every survivor gets SWAT armor and helmet, dog tags and a top weapon (in turn: assault rifle, katana, shotgun, hunting rifle, magnum, machete), full health and full ammo. Their old gear goes to the stash. */
 const TT_WPN = ['assault', 'katana', 'shotgun', 'rifle', 'magnum', 'machete'];
 function ttGearUp() { let n = 0; for (const q of S.sv) { if (q.hp <= 0 && q.mode === 'down') continue; q.eq = q.eq || {}; const want = { weapon: TT_WPN[n % TT_WPN.length], armor: 'swatarmor', head: 'swathelm', acc: 'dogtags' };
     for (const [k, id] of Object.entries(want)) { if (!ITEMS[id]) continue; const old = q.eq[k]; if (old && old !== 'pipe' && old !== id) stashAdd(old); q.eq[k] = id; (q.mine = q.mine || {})[k] = id; }   /* mine: the Armory leaves it on */
     const w = ITEMS[q.eq.weapon]; if (w && w.mag) { q.ammo = w.mag; q.dry = false; q.reloadT = 0; }   /* 3D.598 (owner, 20 Dec: "The top gear button should also max out the ammo"): a full magazine each, free; before, each gun was loaded from the town's stock before it was filled, so in a town with little ammo the guns came up empty */ setMaxHp(q); q.hp = q.max; n++; }
-  S.ammo = ammoCap(); S.testTown.freeAmmo = true; return `🛡 ${n} people in SWAT armour and helmets with top weapons, at full health, every gun loaded, and the guns never run out in this town. Now call a horde from Jump to.`; }
+  S.ammo = ammoCap(); S.testTown.freeAmmo = true; return `🛡 ${n} people in SWAT armor and helmets with top weapons, at full health, every gun loaded, and the guns never run out in this town. Now call a horde from Jump to.`; }
 const ttGuest = () => guest;   /* for the check */
 function ttJump(k) { const j = TT_JUMPS.find((q) => q.k === k); if (!j || !testTown()) return ''; ttSheetClose(); const m = j.go(); say(m, true); ui(); return m; }
 function ttSheetClose() { const o = $('ttSheet'); if (o) o.remove(); }
@@ -17331,7 +17332,7 @@ const TT_TOOLS = [
   { k: 'day', ic: '⏭', t: 'Skip a day', s: 'The game runs fast for 24 hours', go: () => ttRun(24) },
   { k: 'fill', ic: '📦', t: 'Fill the stock', s: 'Every store up to its cap', go() { S.food = supplyCap(); S.water = supplyCap(); S.wood = matCap(); S.stone = matCap(); S.mat = scrapCap(); S.cloth = rareCap(); S.meds = rareCap(); S.fuel = rareCap(); S.ammo = ammoCap(); return 'The stores are full.'; } },
   { k: 'level', ic: '⬆', t: 'Level up', s: 'The next level now, no conditions', go() { if ((S.lvl || 1) >= LV_MAX) return 'Already at the top level.'; const to = (S.lvUp && S.lvUp.to) || (S.lvl || 1) + 1; S.lvUp = { to, left: 1, total: 1, rt: true, banner: false }; levelUpDone(); return `The Haven is level ${S.lvl}.`; } },
-  { k: 'gear', ic: '🛡', t: 'Gear everyone up', s: 'Top armour, helmet and weapon for all', go: ttGearUp },   /* 3D.596 (owner, 20 Dec: "I also want a town with geared up surivior to see how they handle the zombies horde") */
+  { k: 'gear', ic: '🛡', t: 'Gear everyone up', s: 'Top armor, helmet and weapon for all', go: ttGearUp },   /* 3D.596 (owner, 20 Dec: "I also want a town with geared up surivior to see how they handle the zombies horde") */
   { k: 'spawn', ic: '🧟', t: 'Spawn zombies', s: 'Any kind, just outside the town', sub: true },
 ];
 const ttOne = (k) => k === 'boss' || (zombieTypes[k].hp || 0) >= 200;   /* a boss or an alpha comes alone */
@@ -17394,7 +17395,7 @@ function zooLine() {
    It reads ITEMS, so a new item shows up here by itself. Never saves. */
 function gearGallery() {
   if ($('gearPanel')) return; const sp0 = simSpeed; simSpeed = 0; const a3 = (id) => !!(window.ZH3D && ZH3D.armor3d && ZH3D.armor3d(id));
-  const TABS = [['armor', 'Armour'], ['head', 'Helmets'], ['weapon', 'Weapons'], ['acc', 'Accessories']], by = (sl) => Object.keys(ITEMS).filter((k) => ITEMS[k].slot === sl).sort((a, b) => (a3(b) ? 1 : 0) - (a3(a) ? 1 : 0) || (ITEMS[a].cost || 0) - (ITEMS[b].cost || 0));
+  const TABS = [['armor', 'Armor'], ['head', 'Helmets'], ['weapon', 'Weapons'], ['acc', 'Accessories']], by = (sl) => Object.keys(ITEMS).filter((k) => ITEMS[k].slot === sl).sort((a, b) => (a3(b) ? 1 : 0) - (a3(a) ? 1 : 0) || (ITEMS[a].cost || 0) - (ITEMS[b].cost || 0));
   const fem = (q) => { try { return !!(window.ZHChars && ZHChars.look(q).sex === 'f'); } catch (e) { return false; } }, M = S.sv.find((q) => !fem(q)) || S.sv[0], F = S.sv.find((q) => fem(q)) || S.sv[1] || M;
   const fig = (s, id, pose) => { const it = ITEMS[id], old = s.eq; s.eq = { weapon: null, armor: null, head: null, acc: null, [it.slot]: id }; let u = null; try { u = ZH3D.figure(s, pose); } catch (e) { /* a broken item must not break the page */ } s.eq = old; return u; };
   const d = document.createElement('div'); d.id = 'gearPanel'; d.className = 'gearPanel'; let tab = 'armor', job = 0;
@@ -17413,7 +17414,7 @@ function gearGallery() {
 }
 /* 3D.152 the gear test on the map: one dummy survivor per item, lined up north of the camp, with a few Walkers to fight.
    Tabs pick the slot; the line-up reads ITEMS, so new gear appears by itself. Never saves. */
-const GEAR_TABS = [['armor', 'Armour'], ['head', 'Helmets'], ['weapon', 'Weapons'], ['acc', 'Accessories']];
+const GEAR_TABS = [['armor', 'Armor'], ['head', 'Helmets'], ['weapon', 'Weapons'], ['acc', 'Accessories']];
 let gearTab = 'armor';
 function gearLine() {
   const a3 = (id) => !!(window.ZH3D && ZH3D.armor3d && ZH3D.armor3d(id)), ids = Object.keys(ITEMS).filter((k) => ITEMS[k].slot === gearTab).sort((a, b) => (a3(b) ? 1 : 0) - (a3(a) ? 1 : 0) || (ITEMS[a].cost || 0) - (ITEMS[b].cost || 0));
@@ -17843,15 +17844,15 @@ function prologue(done) {
   box.addEventListener('pointerup', (e) => { if (!e.target.closest('#plSkip') && box._wake) box._wake(); });
   (async () => {
     await sleep(3400); if (fin) return;
-    add(nf('plMum', '#5d6b7a', 'M', 'Mum', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(2300); if (fin) return;
+    add(nf('plMum', '#5d6b7a', 'M', 'Mom', 'now', 'Sunday dinner?', esc(meSub('you coming{, me}? i’m doing the roast')))); await sleep(2300); if (fin) return;
     add(nf('plMk', '#3f9a5a', '🛒', 'Valley Market', 'now', 'Your order is ready', 'Collect from bay 4')); await sleep(2300); if (fin) return;
     add(nf('plGc', '#4a7fd0', '💬', 'St. Mary’s Parents', 'now', 'Who’s doing the bake sale list??', '12 new messages')); await sleep(2300); if (fin) return;
     clock('21:05', .64); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; });
-    add(nf('plMum2', '#5d6b7a', 'M', 'Mum', 'now', 'are you watching the news', 'ring me')); await sleep(2300); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
+    add(nf('plMum2', '#5d6b7a', 'M', 'Mom', 'now', 'are you watching the news', 'ring me')); await sleep(2300); if (fin) return;   /* 3D.562: in place of the Forever Fresh advert */
     add(nf('pl6', '#c0392b', '6', 'Channel 6', 'now', 'Breaking: stay indoors', 'Tap to watch' + PLAY)); glow('pl6'); await sleep(1700); if (fin) return;
     await clip('v8'); if (fin) return;
     clock('23:40', .41); box.querySelectorAll('.plN').forEach((e) => { const w = e.querySelector('.a span:last-child'); if (w) w.textContent = '2 h ago'; glow(''); });
-    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mum', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(850); if (fin) return; }
+    for (let n = 1; n <= 4; n++) { if (n === 1) add(nf('plMc', '#5d6b7a', 'M', 'Mom', 'now', 'Missed call (1)'), 'buzz'); else { const e = $('plMc'); e.querySelector('b').textContent = `Missed call (${n})`; e.classList.remove('plBump'); void e.offsetWidth; e.classList.add('plBump'); sfx('buzz'); } await sleep(850); if (fin) return; }
     add(nf('plEm', '#7d1f1f', '!', 'Emergency alert', 'now', 'Do not bring your dead to hospital'), 'event'); await sleep(1500); if (fin) return;
     ns().classList.add('plBuzz'); sfx('buzz'); await sleep(900); if (fin) return; sfx('buzz'); await sleep(1000); if (fin) return;
     box.insertAdjacentHTML('beforeend', PT_CRACK.replace('class="ptCrack"', 'class="ptCrack draw"')); sfx('glass'); await sleep(1700); if (fin) return;
@@ -18022,7 +18023,7 @@ async function exportBackup(i, how) {   /* how: 'share' (iPhone share sheet: Fil
     if (how === 'share') { const f = new File([text], name, { type: 'application/json' }); if (!(navigator.canShare && navigator.canShare({ files: [f] }))) return exportBackup(i, 'file'); await navigator.share({ files: [f], title: name }); markExported(i); return 'Backup shared.'; }
     if (how === 'copy') { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text); else { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } markExported(i); return 'Backup copied: paste it into Notes or a message to keep it.'; }
     const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); markExported(i); return 'Backup saved as ' + name;
-  } catch (e) { return e && e.name === 'AbortError' ? 'Cancelled.' : 'Could not export (' + ((e && e.message) || e) + '). Try Copy.'; }
+  } catch (e) { return e && e.name === 'AbortError' ? 'Canceled.' : 'Could not export (' + ((e && e.message) || e) + '). Try Copy.'; }
 }
 const verNum = (v) => String(v || '0').split('.').map((n) => +n || 0).reduce((a, n) => a * 1000 + n, 0);
 function parseBackup(text) {
