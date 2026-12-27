@@ -141,11 +141,11 @@ const sceneRuns = () => !!(S.cut && S.cut.scene) && !lockOn();   /* W328: a scen
    it stops at once if anything turns up (walkers, a raid, an emergency). Before the last of the night's three waves it is
    "Fast-forward to the next wave" and stops when that wave arrives. */
 let skipping = null;
-const nightClear = () => isNight() && !S.finale && !S.trip && !S.sh && !S.z.some((z) => z.hp > 0 && !z.human) && ![...alerts.values()].some((a) => !a.dismissed && !a.quiet);
+const nightClear = () => isNight() && !S.finale && !S.trip && !S.sh && !S.z.some((z) => z.hp > 0 && !z.human) && ![...alerts.values()].some((a) => !a.dismissed && !a.quiet && !(a.key === 'hx' && fac('helix').raidAt > S.day));
 function skipDawnTick() {
   if (typeof document === 'undefined') return; const w = nStack('nBot'); if (!w) return; let b = $('skipDawn');
   fdWaitTick(); if (skipping && skipping.dusk) { if (!fdOn() || S.fd.ph !== 'wait' || S.hour >= FD_DARK || S.day > 1 || modalOpen || S.cut) { simSpeed = skipping.sp; $('btnSpeed').textContent = simSpeed + '×'; skipping = null; } return; }   /* Wait until dark (13c-first-day.js) */
-  if (skipping && (!isNight() || (S.hour >= 4 && S.hour < 6) || S.z.some((z) => z.hp > 0 && !z.human) || modalOpen)) { simSpeed = skipping.sp; $('btnSpeed').textContent = simSpeed + '×'; skipping = null; }
+  if (skipping && (!isNight() || (S.hour >= 4 && S.hour < 6) || S.z.some((z) => z.hp > 0 && !z.human) || (S.hx && S.hx.on) || modalOpen)) { simSpeed = skipping.sp; $('btnSpeed').textContent = simSpeed + '×'; skipping = null; }
   /* 3D.564 owner, 17 Dec ("too sudden"): Skip night stops at 04:00, so the dawn (first grey 04:00 to full day 10:00) plays at the chosen speed, not in one second at 30x */
   const show = !skipping && nightClear() && S.hour !== 4 && S.hour !== 5, last = nightWave() === 2 && (S.nightSpawned || 0) >= Math.round((S.nightCap || 0) * NIGHT_WAVES.reduce((a, b) => a + b, 0));   /* nights come in three waves (20:00, 23:00, 02:00) */
   if (!b && show) { b = document.createElement('button'); b.id = 'skipDawn'; b.className = 'skipDawn'; w.appendChild(b);
