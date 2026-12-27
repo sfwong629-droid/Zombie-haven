@@ -44,7 +44,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const DPR_MAX = Math.min(1.5, devicePixelRatio || 1); let dpr = DPR_MAX; renderer.setPixelRatio(dpr);
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
-let size = [0, 0];
+let size = [0, 0], eyeNear = 0;
 function placeCamera() {
   const VW = G.VW(), VH = G.VH(), c = G.cam;
   if (size[0] !== VW || size[1] !== VH) { size = [VW, VH]; renderer.setSize(VW, VH, false); }
@@ -57,6 +57,9 @@ function placeCamera() {
   { const TD = window.ZH3D && window.ZH3D.topDown;   // 3D.436 a picture-taking view straight down (the QA pictures of the whole map): ZH3D.topDown = { x, y, ppu } in tiles and pixels per tile
     if (TD) { const u = TD.ppu / T; cam.left = -VW / 2 / u; cam.right = VW / 2 / u; cam.top = VH / 2 / u; cam.bottom = -VH / 2 / u; cam.position.set(TD.x * T, 120, TD.y * T); cam.up.set(0, 0, -1); cam.lookAt(TD.x * T, 0, TD.y * T); } }
   cam.updateProjectionMatrix();
+  const E = !H && G.S.cut && G.S.cut.eye; inkMat.uniforms.persp.value = E ? 1 : 0;   /* 27 Dec: a scene may look through the player's own eyes (25b-scenes.js scEye): E = where the eyes are and what they look at, in tiles; h, lh heights in the world's units */
+  if (E) { const nr = E.near || .15, tp = Math.tan(E.fov * (VW > VH ? .72 : 1) * Math.PI / 360) * nr, rt = tp * VW / VH; cam.position.set(E.x * T, E.h, E.y * T); cam.lookAt(E.lx * T, E.lh, E.ly * T); cam.updateMatrixWorld();
+    cam.projectionMatrix.makePerspective(-rt, rt, tp, -tp, nr, 400); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); eyeNear = nr; } else eyeNear = 0;
 }
 
 const GLOW = { value: 0 };   // 0 by day, 1 at night: the outline pass lights people by it
@@ -729,6 +732,7 @@ function buildForest() {
     if (!inB && h2 < .10) bushes.push([...at(.2 + .6 * h3, .2 + .6 * h1), 1 + h2 * 6, h3]);
     if (h3 < (inB ? .3 : .12)) pebbles.push([...at(.15 + .7 * h2, .15 + .7 * h1), 1.5 + h1 * 1.4, h2]);
   }
+  if (G.Wd.farmIsOn()) { const px = (G.Wd.FARM.pit.x + 1) * T, pz = (G.Wd.FARM.pit.y + 1) * T; for (const L of [barrels, junk, tyres, planks]) for (let i = L.length - 1; i >= 0; i--) if (Math.hypot(L[i][0] - px, L[i][1] - pz) < 2.4 * T) L.splice(i, 1); }   /* 27 Dec: nothing stands between the seats round the uncle's fire pit (a barrel hid Ben) */
   for (const t of [...planks, ...junk, ...barrels, ...tyres, ...lone]) t[2] *= 1.45;   // sized against the survivors
   forest.push(instD(planksG, planks, (r) => ['#8a6a44', '#7a6248', '#9a7a52', '#6e5a44'][(r * 4) | 0], true));
   forest.push(instD(planksG, piles.map((t) => [t[0], t[1], 2.2, t[3]]), (r) => ['#8a6a44', '#9a7a52', '#6e5a44'][(r * 3) | 0], true)); forest.push(instD(planksG, piles.map((t) => [t[0] + .15, t[1] - .1, 1.8, t[3] + .3]), () => '#7a6248'));
@@ -3717,7 +3721,7 @@ function syncPeople(dt, vis) {
     { const clean = s.mode === 'clean' && s.clC == null, still = clean && (s.clP === 'load' || s.clP === 'drop'), pushing = (s.mode === 'rescueCarry' && s.carrying) || clean; if (pushing && !a.cart) a.cart = makeCart();   // the cart rolls ahead of the rescuer, or of someone clearing bodies (it stands still while they load it)
       if (a.cart) { const was = a.cart.visible; a.cart.visible = !!pushing; if (pushing && !(still && was)) { a.cart.position.set(a.o.position.x + Math.sin(a.yaw) * .95, 0, a.o.position.z + Math.cos(a.yaw) * .95); a.cart.rotation.y = a.yaw; } } }
     { const wn = a.weapon && a.w[a.weapon]; if (wn) { if (!wn.userData.q0) wn.userData.q0 = wn.quaternion.clone();   // V3D.16 reload: the gun tips down and rattles
-        if (s.reloadT > 0 && !a.isMov() && !a.acts.gun_reload) { a.play(WCLASS[a.weapon] === 'gun' ? 'gun_hold_idle' : 'melee_hold_idle'); wn.quaternion.copy(wn.userData.q0).multiply(_rq.setFromEuler(_re.set(-.9 + .18 * Math.sin(performance.now() / 60), 0, .25))); } else wn.quaternion.copy(wn.userData.q0); } } if (a.beam && a.beam.visible && !(G.S.sh && G.S.sh.view && G.S.sh.gloom) && (s.sleeping || s.mode === 'campfire' || s.mode === 'chat' || s.mode === 'useFacility' || s.mode === 'work' || s.mode === 'hospital' || s.mode === 'down' || (!a.isMov() && !['chase', 'attack', 'recover', 'postCombat'].includes(s.mode) && s.purpose !== 'patrol'))) a.beam.visible = false;   /* 3D.62 owner: the flashlight's orange pool stayed on round people asleep or standing about; it's on only while they walk or fight at night */ tickMixer(a, dt, vis); if (TRACK.on) trackActor(a, s, dt);
+        if (s.reloadT > 0 && !a.isMov() && !a.acts.gun_reload) { a.play(WCLASS[a.weapon] === 'gun' ? 'gun_hold_idle' : 'melee_hold_idle'); wn.quaternion.copy(wn.userData.q0).multiply(_rq.setFromEuler(_re.set(-.9 + .18 * Math.sin(performance.now() / 60), 0, .25))); } else wn.quaternion.copy(wn.userData.q0); } } if (a.beam && a.beam.visible && !(G.S.sh && G.S.sh.view && G.S.sh.gloom) && (s.folk || s.sleeping || s.mode === 'campfire' || s.mode === 'chat' || s.mode === 'useFacility' || s.mode === 'work' || s.mode === 'hospital' || s.mode === 'down' || (!a.isMov() && !['chase', 'attack', 'recover', 'postCombat'].includes(s.mode) && s.purpose !== 'patrol'))) a.beam.visible = false;   /* 3D.62 owner: the flashlight's orange pool stayed on round people asleep or standing about; it's on only while they walk or fight at night */ tickMixer(a, dt, vis); if (TRACK.on) trackActor(a, s, dt);
   }
   const T = G.S.trader;   // V3D.17 the wandering trader: a survivor-style figure in purple with a straw hat and a pack
   if (T && T.w) { seen.add(T); let a = people.get(T); if (!a) { a = new Actor(MALE, jobMaterial('Trader', 'happy', { sk: 2, hr: 3 }), false, (e) => jobMaterial('Trader', e, { sk: 2, hr: 3 })); addHat(a, 'Farmer', true); a.setWeapon(null); a.setArmor(false); people.set(T, a); }
@@ -4257,7 +4261,7 @@ function tickFire2(dt) {
     U.emb.E.forEach((e, k) => { e.t += dt / e.life; if (e.t >= 1) { e.t = 0; e.life = .8 + Math.random() * 1.4; e.x = (Math.random() - .5) * .35 * s; e.z = (Math.random() - .5) * .35 * s; e.vx = (Math.random() - .5) * .5; e.vz = (Math.random() - .5) * .5; }
       const up = e.t * (1.6 + e.life) * s, sw = Math.sin(t * 3 + k) * .12 * e.t; pa.setXYZ(k, e.x + e.vx * e.t * s + sw, .25 * s + up, e.z + e.vz * e.t * s); });
     pa.needsUpdate = true; U.emb.pts.material.opacity = lvl; U.emb.pts.visible = lvl > .05;
-    for (const sp of U.sm) { sp.userData.t += dt * .55; if (sp.userData.t > 3) sp.userData.t -= 3; const k = sp.userData.t / 3; sp.position.set(Math.sin(t * .7 + k * 4) * .15 * s, (1.3 + k * 2.4) * s, 0); sp.scale.setScalar((.5 + k * 1.5) * s); sp.material.opacity = .32 * (1 - k) * Math.min(1, k * 4) * Math.max(U.smk || .3, lvl); }
+    for (const sp of U.sm) { sp.userData.t += dt * .55; if (sp.userData.t > 3) sp.userData.t -= 3; const k = sp.userData.t / 3; sp.position.set(Math.sin(t * .7 + k * 4) * .15 * s, (1.3 + k * 2.4) * s, 0); sp.scale.setScalar((.5 + k * 1.5) * s); sp.material.opacity = .32 * (1 - k) * Math.min(1, k * 4) * Math.max(U.smk || .3, lvl) * (G.S.cut && G.S.cut.eye ? .35 : 1); }
     if (U.light) U.light.intensity = 13 * s * s * lvl * fk * U.lk;
   }
 }
@@ -4439,6 +4443,7 @@ const ACTS = {
   point: (t) => [[.1, .1, 0], [-.02, AW(t, .5, .05), 0], NOARM, [.98, -.12, .02 + AW(t, 1.1, .06), 1, .02, .06 + AW(t, 1.1, .06), 1]],
   plead: (t) => [[.24, AW(t, .5, .05), 0], [-.1 + AW(t, 1.2, .08), 0, .08], [.95, .3, -.3, .95, -.05, .3 + AW(t, 1.2, .2), 1], [.95, -.3, -.3, .95, .05, .3 + AW(t, 1.2, .2), 1]],
   warm: (t) => [[.16, 0, 0], [.1 + AW(t, .2, .06), AW(t, .17, .12), 0], [.92, .22, -.6, .8, -.22, .06 + AW(t, 2.1, .05), 1 + AW(t, 2.1, .14)], [.92, -.22, -.6, .8, .22, .06 - AW(t, 2.1, .05), 1 - AW(t, 2.1, .14)]],
+  maul: (t) => [[.75 + AW(t, .9, .12), AW(t, .7, .2), 0], [.3 + AW(t, 1.3, .15), AW(t, .8, .25), 0], [.9, .3, -.8, .7, .1, -.8 + AW(t, 1.6, .25), .7], [.9, -.3, -.8, .7, -.1, -.8 - AW(t, 1.6, .25), .7]],   /* the dead, bent over someone who is down */
   jolt: (t) => { const k = Math.exp(-t * 5.5) * Math.cos(t * 9); return [[-.75 * k, .35 * k, 0], [-.6 * k, 0, .3 * k], [.8 * Math.max(0, k), .8, .2, .5, .7, .6, .5], [.8 * Math.max(0, k), -.8, .2, .5, -.7, .6, .5]]; } };
 const ACT_B = ['pelvis', 'chest', 'neck', 'head', 'upperarmL', 'upperarmR', 'forearmL', 'forearmR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'], _aq = Array.from({ length: 12 }, () => new THREE.Quaternion()), _ae = new THREE.Euler(), _av = new THREE.Vector3(), _aw = new THREE.Vector3(), AID = new THREE.Quaternion(), _ap = Array.from({ length: 12 }, () => new THREE.Vector3()), _knee = [new THREE.Vector3(), new THREE.Vector3()];
 const LEGS = ['L', 'R'].map((n, i) => ({ n, x: i ? -1 : 1, q: new THREE.Quaternion(), at: new THREE.Vector3() }));   /* kept between pictures, so that nothing is thrown away */
@@ -4846,31 +4851,33 @@ nrmMat.onBeforeCompile = (sh) => {   /* USE_SKINNING is only defined in the vert
   sh.vertexShader = 'varying float vSk; attribute float lieSk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_SKINNING\nvSk = 1.;\n#else\nvSk = lieSk;\n#endif\n');
   sh.fragmentShader = 'varying float vSk;\n' + sh.fragmentShader.replace(/}\s*$/, 'gl_FragColor.a = 1. - .5 * vSk;\n}'); };
 const inkMat = new THREE.ShaderMaterial({
-  uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, tAll: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 },
+  uniforms: { tCol: { value: null }, tDep: { value: null }, tNrm: { value: null }, tAll: { value: null }, px: { value: new THREE.Vector2() }, near: { value: .1 }, far: { value: 400 }, persp: { value: 0 },
     r: { value: 1.5 }, dJump: { value: .14 }, nBreak: { value: .5 }, slope: { value: .1 }, strength: { value: .95 }, ink: { value: new THREE.Color(0x22160f) }, uGlow: GLOW },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   /* 24 Dec, art review (owner: "All of them"). The line's strength is the share of an 8-point ring that lies on a nearer thing, so it fades over a pixel
      (it was on or off, which left little steps along every slanted edge). Points are read in opposite pairs: on a slope one side is as much nearer as the
      other is farther, and that part is taken off, so sloping ground is never taken for an edge. In the normals pass alpha 1 = things, .5 = people and
      zombies, .25 = leaves. Inside corners get a thinner, lighter line; people the full dark one; lines on other things take some of their colour. */
-  fragmentShader: `uniform sampler2D tCol, tDep, tNrm, tAll; uniform vec2 px; uniform float near, far, r, dJump, nBreak, slope, strength, uGlow; uniform vec3 ink; varying vec2 vUv;
-    float D(vec2 u){ return near + texture2D(tDep, u).x * (far - near); }
+  fragmentShader: `uniform sampler2D tCol, tDep, tNrm, tAll; uniform vec2 px; uniform float near, far, persp, r, dJump, nBreak, slope, strength, uGlow; uniform vec3 ink; varying vec2 vUv;
+    float Z(float d){ return persp > .5 ? near * far / (far - d * (far - near)) : near + d * (far - near); }
+    float D(vec2 u){ return Z(texture2D(tDep, u).x); }
     float person(float a){ return step(.35, a) * step(a, .75); }
-    float outer = 0., inner = 0., byP = 0., nq = 0.;
+    float outer = 0., inner = 0., byP = 0., nq = 0., dJ = .14;
     void tap(vec4 t, float q, float back, vec3 n0, float thing, float leaf0){   // q: how much farther than here this point is; back: the same for the opposite point
       vec3 n = t.xyz * 2. - 1.; float solid = step(.5, length(n)), leaf = step(t.a, .35), jump = -q - clamp(back, 0., slope);
-      float hit = smoothstep(dJump, dJump * 1.8, jump) * solid * (1. - leaf0 * leaf); outer += hit; nq = min(nq, q);
+      float hit = smoothstep(dJ, dJ * 1.8, jump) * solid * (1. - leaf0 * leaf); outer += hit; nq = min(nq, q);
       inner += smoothstep(nBreak, nBreak * 1.6, 1. - dot(n0, n)) * step(abs(q), .6) * solid * thing;
       byP = max(byP, step(.01, hit) * person(t.a)); }
     void main(){
-      float c = D(vUv); vec4 t0 = texture2D(tNrm, vUv), col = texture2D(tCol, vUv); vec3 n0 = t0.xyz * 2. - 1.;
+      float c = D(vUv); dJ = dJump * (persp > .5 ? max(1., c * .4) : 1.); vec4 t0 = texture2D(tNrm, vUv), col = texture2D(tCol, vUv); vec3 n0 = t0.xyz * 2. - 1.;
       float solid0 = step(.5, length(n0)), thing = solid0 * step(.75, t0.a), leaf0 = solid0 * step(t0.a, .35), isP = solid0 * person(t0.a);
       for (int i = 0; i < 4; i++) { float a = float(i) * .785398 + .2; vec2 o = vec2(cos(a), sin(a)) * r * 1.08 * px;
         float q1 = D(vUv + o) - c, q2 = D(vUv - o) - c;
         tap(texture2D(tNrm, vUv + o), q1, q2, n0, thing, leaf0); tap(texture2D(tNrm, vUv - o), q2, q1, n0, thing, leaf0); }
       byP = max(byP, isP);
       float e = max(smoothstep(.03, .27, outer / 8.) * mix(.86, 1., byP), smoothstep(.06, .4, inner / 8.) * .6);
-      float hid = c - (near + texture2D(tAll, vUv).x * (far - near));   /* tAll: depth of everything, also what is not inked. A stronghold wall in front hides lines and light on what is behind it */
+      if (persp > .5) e *= 1. - (1. - byP) * smoothstep(4.5, 8., c);   /* through the player's eyes: only people keep their line further off, so none shows through the flames */
+      float hid = c - Z(texture2D(tAll, vUv).x);   /* tAll: depth of everything, also what is not inked. A stronghold wall in front hides lines and light on what is behind it */
       e *= 1. - smoothstep(.4, .7, hid + nq);
       vec3 g = col.rgb, W = vec3(.3, .59, .11); vec3 line = mix(g * .22, ink, max(byP, .45));
       if (isP > .5 && hid < .4) {
@@ -4908,7 +4915,7 @@ function hideOff() {
 const LOD = { S: null, on: SPEED.on && !/[?&]lod=0/.test(location.search), ERR: [.0045, .0018], PX: .2, geos: new Set(), used: [] };
 if (LOD.on) import('three/addons/libs/meshopt_simplifier.module.js').then(async (m) => { await m.MeshoptSimplifier.ready; if (m.MeshoptSimplifier.supported) LOD.S = m.MeshoptSimplifier; }).catch((e) => console.warn('fewer faces: off', e));
 function lodSee(o) { const g = o.isSkinnedMesh && o.geometry; if (g && g.index && g.index.count > 6000 && g.attributes.normal && g.attributes.uv && !g.groups.length) { LOD.geos.add(g); if (!g.userData.lodSc) g.userData.lodSc = Math.max(1, o.matrixWorld.getMaxScaleOnAxis()); } }   /* (a boss is drawn bigger than his model) */
-const lodLevel = () => { const k = (cam.top - cam.bottom) > 0 ? size[1] / (cam.top - cam.bottom) * dpr : 1e9; return LOD.ERR.findIndex((e) => e * k <= LOD.PX); };   /* 0 the shortest list, 1 the middle one, -1 the full model */
+const lodLevel = () => { if (G.S.cut && G.S.cut.eye) return 1; const k = (cam.top - cam.bottom) > 0 ? size[1] / (cam.top - cam.bottom) * dpr : 1e9; return LOD.ERR.findIndex((e) => e * k <= LOD.PX); };   /* 0 the shortest list, 1 the middle one, -1 the full model */
 function lodOn() {
   if (!LOD.S || LOD.used.length) return; const L = lodLevel(); if (L < 0) return;
   for (const g of LOD.geos) { const l = g.userData.lod, ix = l && (l[L] || l[1]); if (ix) { LOD.used.push(g, g.index); g.index = ix; } }
@@ -4988,7 +4995,7 @@ function renderInk() {
   renderer.setRenderTarget(null);
   const u = inkMat.uniforms, ppu = (G.BASE_TW / 2 * G.cam.z) / (T / SQ2);   // CSS px per world unit
   u.tCol.value = inkRT.texture; u.tDep.value = nrmRT.depthTexture; u.tAll.value = inkRT.depthTexture; u.tNrm.value = nrmRT.texture; u.px.value.set(1 / _db.x, 1 / _db.y);
-  u.near.value = cam.near; u.far.value = cam.far; u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; { const thin = G.thinInk && G.thinInk(); if (thin) u.r.value *= .5; u.strength.value = thin ? .75 : .95; } u.slope.value = 2.6 * u.r.value / dpr / ppu;   /* the steepest ground's rise in depth across the ring (the camera looks down 30 degrees: 1.7 a unit on the flat) */   /* owner 23 Dec: Settings → Thinner outlines (half as thick, a little lighter) */
+  u.near.value = eyeNear || cam.near; u.far.value = cam.far; u.r.value = Math.max(1.2, Math.min(3, ppu * .018)) * dpr; { const thin = G.thinInk && G.thinInk(); if (thin) u.r.value *= .5; u.strength.value = thin ? .75 : .95; } u.slope.value = 2.6 * u.r.value / dpr / ppu;   /* the steepest ground's rise in depth across the ring (the camera looks down 30 degrees: 1.7 a unit on the flat) */   /* owner 23 Dec: Settings → Thinner outlines (half as thick, a little lighter) */
   renderer.render(inkScene, inkCam); drawFx(inkRT.depthTexture);
 }
 function inkButton() {
@@ -5036,13 +5043,13 @@ function syncOpening() {
   if (openG) { scene.remove(openG); openG = null; }
   nrmSkipT = 0;   /* W326: the new fire is left out of the ink pass at once (it had a drawn box round it for its first frames) */
   openG = new THREE.Group(); openG.name = 'opening'; openG.userData.key = key; openG.userData.fl = []; scene.add(openG); const Q = new Parts();
-  const flame = (x, z, s, glowR, y0 = 0) => { if (NEWFIRE) { openG.add(fire2(x, y0 - .05, z, s * 1.35)); }
+  const flame = (x, z, s, glowR, y0 = 0, o) => { if (NEWFIRE) { openG.add(fire2(x, y0 - .05, z, s * 1.35, o)); }
     const m = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.4, 7), new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: .92 })); m.position.set(x, y0 + s * .7, z); m.scale.set(s * .6, s, s * .6); m.renderOrder = 3; m.visible = !NEWFIRE; openG.add(m); openG.userData.fl.push({ m, ph: x * 3 + z, s, flame: 1 });
     if (!window.__glowTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 2, 64, 64, 64); gr.addColorStop(0, 'rgba(255,150,60,1)'); gr.addColorStop(.45, 'rgba(255,110,30,.4)'); gr.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); window.__glowTex = new THREE.CanvasTexture(cv); }
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(glowR * 1.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(x, .06, z); pool.renderOrder = 2; openG.add(pool); openG.userData.fl.push({ m: pool, ph: z * 5, s: 1, o: .5 }); };
-  const ring = (X, Z) => { const R = new Parts();
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; R.put(dode(.17, 0), i % 2 ? '#8c8478' : '#7a7368', M4(X + Math.cos(a) * .55, .1, Z + Math.sin(a) * .55, a)); }
-    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI + .3; R.put(cyl(.06, .07, .6, 6), '#5a3b23', M4(X + Math.cos(a) * .06, .2, Z + Math.sin(a) * .06, a, 0, .9)); } R.put(new THREE.CircleGeometry(.45, 12).rotateX(-Math.PI / 2), '#2a201a', M4(X, .02, Z)); R.build(openG, .02); };
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(glowR * 1.3, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); pool.position.set(x, .15, z); pool.renderOrder = 2; openG.add(pool); openG.userData.fl.push({ m: pool, ph: z * 5, s: 1, o: .5 }); };
+  const ring = (X, Z, lit) => { const R = new Parts();   /* lit: a fire with no light of its own has its stones and logs painted in the glow */
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; R.put(dode(.17, 0), lit ? (i % 2 ? '#e09a5c' : '#cf8450') : i % 2 ? '#8c8478' : '#7a7368', M4(X + Math.cos(a) * .55, .1, Z + Math.sin(a) * .55, a)); }
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI + .3; R.put(cyl(.06, .07, .6, 6), lit ? '#c0592c' : '#5a3b23', M4(X + Math.cos(a) * .06, .2, Z + Math.sin(a) * .06, a, 0, .9)); } R.put(new THREE.CircleGeometry(.45, 12).rotateX(-Math.PI / 2), '#2a201a', M4(X, .02, Z)); R.build(openG, .02); };
   if (P0.camp) { const c = P0.camp, X = (dx) => (c.x + dx) * T, Z = (dz) => (c.y + dz) * T, AX = ZH.SH_AX, AY = ZH.SH_AY;   /* W321 Act 2: the highway camp, from the game's own pieces: the town's canvas tents, the maps' car wrecks and the strongholds' drums, crates, tyres and sandbags, the town's wood fence and the razor wire */
     const D = [], at = (dx, dz) => ({ x: c.x + dx - AX - .5, y: c.y + dz - AY - .5 });   /* a deco piece sits where its centre is (tile units from the camp's middle) */
     const car = (dx, dz, r, col, k = 'car') => D.push({ k, ...at(dx, dz), r, col, wreck: 1 });
@@ -5057,7 +5064,7 @@ function syncOpening() {
     for (const [x, y] of tiles) wl.add(x + ',' + y); const has = (x, y) => wl.has(x + ',' + y);
     for (const [x, y, br] of tiles) wallPiece(FP, { x, y, type: 'wood', hp: 100, max: 100, broken: br }, has, (x + .5) * T, (y + .5) * T); FP.build(openG, .03);
     const pool = (x, z, r, o) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: window.__glowTex, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, .07, z); m.renderOrder = 2; openG.add(m); };
-    ring(X(0), Z(0)); flame(X(0), Z(0), .8, 3.6);   /* W326: a fire on the road the four can sit round, in place of the burning drums */
+    ring(X(0), Z(0)); flame(X(0), Z(0), .8, 3.6); if (c.f2) { ring(c.f2.x * T, c.f2.y * T, 1); flame(c.f2.x * T, c.f2.y * T, .7, 3.4, 0, { light: false }); }   /* the second fire's light on the ground is a picture: one real light in the scene is enough for a phone */   /* W326: a fire on the road the four can sit round, in place of the burning drums */
     for (const [dx, dz] of [[-3.0, 1.2]]) pool(X(dx), Z(dz), 3.2, .32);   /* the lamps' light, so the tents read in the dark */
     for (const [dx, dz] of [[-3.2, 2.7], [3.5, 3.5], [5.9, 2.6]]) pool(X(dx), Z(dz), 2.4, .2); }
   if (P0.pit) { const c = P0.pit, X = c.x * T, Z = c.y * T; ring(X, Z);   /* W321 Act 4: the uncle's fire pit: a ring of stones and his last fire in it, still laid */
@@ -6453,7 +6460,7 @@ function syncFx(dt) {
   fxGeo.instanceCount = n; if (n) for (const a of ['iP', 'iS', 'iC', 'iX']) { const t = fxGeo.attributes[a]; t.clearUpdateRanges && t.clearUpdateRanges(); t.addUpdateRange && t.addUpdateRange(0, n * 4); t.needsUpdate = true; }
   const nt = Math.max(0, Math.min(1, glowNow)); fxMat.uniforms.uAmb.value.set(1 - .56 * nt, 1 - .52 * nt, 1 - .36 * nt);
 }
-function drawFx(dep) { if (!fxGeo.instanceCount) return; const u = fxMat.uniforms; u.uDep.value = dep ? 1 : 0; u.tDep.value = dep || null; fxMat.depthTest = !dep;   /* outlines off: no depth picture to read, so the screen's own depth hides what is behind a roof or a tree */ renderer.getDrawingBufferSize(_db); u.uPx.value.set(1 / _db.x, 1 / _db.y); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(fxScene, cam); renderer.autoClear = ac; }
+function drawFx(dep) { if (!fxGeo.instanceCount || eyeNear) return;   /* (not through the player's eyes: its depth is read for the town's own camera) */ const u = fxMat.uniforms; u.uDep.value = dep ? 1 : 0; u.tDep.value = dep || null; fxMat.depthTest = !dep;   /* outlines off: no depth picture to read, so the screen's own depth hides what is behind a roof or a tree */ renderer.getDrawingBufferSize(_db); u.uPx.value.set(1 / _db.x, 1 / _db.y); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(fxScene, cam); renderer.autoClear = ac; }
 window.ZFX = { rot: fxRot, spit: fxSpit, level: fxLevel, clear: () => { fxF.length = fxL.length = fxE.length = 0; }, n: () => fxGeo.instanceCount };
 // ---------------------------------------------------------------- portraits (V3D.12): the People page's chest-up shots
 // rendered from the real 3D survivor in their outfit, weapon and armour (cached per look)
@@ -6650,7 +6657,7 @@ function townShot(w) {   /* 3D.408: a small picture of the town as it is now, fo
   try { w = w || 240; hideOff(); lodOn(); const bg0 = shFloorClip(H_view()); try { if (INK) renderInk(); else { showHulls(true); renderer.render(scene, cam); } } finally { lodOff(); showOff(); renderer.clippingPlanes = NO_CLIP; if (bg0) scene.background = bg0; } const src = renderer.domElement; if (!src.width) return null;
     const h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return c.toDataURL('image/jpeg', w > 600 ? .74 : .62); } catch (e) { return null; }
 }
-window.ZH3D = { lod: LOD, lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
+window.ZH3D = { lod: LOD, warmHeads: (L) => L.forEach((k) => HEADS[k] && wardLoad('h', k)), lyingLook: () => { const P = lying.flatMap((a) => a.parts); return { mats: new Set(P.map((q) => q.m.uuid)).size, rest: P.length > 0 && P.every((q) => q.g.attributes.lieR) }; },   /* tools/qa/figures_check.js: the frozen bodies' clothes */
   makeBuilding,   /* tools/qa/bad_signal_check.js */
   roadAt: (x, y) => { const t = RU.uRoad.value; if (!t) return false; const i = Math.floor((x - RU.uRO.value.x) * ROAD_SD), j = Math.floor((y - RU.uRO.value.y) * ROAD_SD), w = t.image.width; return i >= 0 && j >= 0 && i < w && j < t.image.height && t.image.data[j * w + i] < 128; },   /* tools/qa/road_check.js: is this point drawn as road */
   gateClash: (k, e) => {   /* tools/qa/gate_arch_check.js: what of the gate or fence stands inside a vehicle's way, the arch's lowest point over the way, the top of the vehicle with its riders, how long the wheel tracks are, and how far off the ground */
